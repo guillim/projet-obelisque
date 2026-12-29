@@ -1,8 +1,8 @@
 // Personnage à pied : cercle 2D, déplacement direct, collisions avec le décor et les voitures.
 import * as det from './maths';
-import { AIRES, borner, dansAire, revAires } from './zones';
+import { borner, dansAire } from './zones';
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, ecartV, enHauteur, HAUT_AUTO, rayonV, type CarState } from './car';
-import { boxU, boxV, halfX, halfY, revSolides, STATICS, staticGap, staticZ, turnX, turnY, WORLD, type BoxShape, type SolidShape, type StaticShape } from './world';
+import { BASSIN, fixesPres, GRID_M, mouillees, boxU, boxV, STATICS, staticGap, staticZ, turnX, turnY, type BoxShape, type SolidShape, type StaticShape } from './world';
 import { estPente, hauteurPente, volAuDessus } from './pentes';
 import { avancerGlisse, type Glisse } from './glisse';
 
@@ -123,7 +123,6 @@ export function pousserCoin(s: WalkerState): void {
 // B818 : un bassin est rempli de boîtes qui se recouvrent, et la poussée de l'une ramène dans l'autre : un corps arrivé au milieu y restait debout.
 // Qui est encore dans un bassin après la poussée en sort à pied, par le bord le plus proche que rien d'autre ne ferme, quoi que fasse sa commande : la même
 // règle pour le joueur, les autres joueurs, les passants et les corps à terre, puisque tous passent par `collideStatics`.
-const BASSIN = 'zone-bassin';
 /** Pas de sortie (m) à chaque appel, et vitesse (m/s) donnée au corps ; plus loin que LOIN m, il reste où il est. */
 const SORTIE = 0.1, SORTIE_V = 6, LOIN = 40;
 /** Une poussée plus longue (m) n'est pas un contact : une grande boîte de bassin jetterait le corps à l'autre bord en un pas (B1084). */
@@ -135,6 +134,19 @@ export function ecartBassin(x: number, y: number): number {
   const pres = fixesPres(x, y); let e = Infinity; if (pres && !mouillees.has(pres)) return e;
   for (let k = 0, n = pres ? pres.length : STATICS.length; k < n; k++) { const sh = STATICS[pres ? pres[k] : k]; if (sh.tag === BASSIN) e = Math.min(e, staticGap(sh, x, y)); }
   return e;
+}
+/** Un corps en (x, y) entre-t-il de plus de `tol` (m) dans l'objet fixe de rang `i` ? */
+const entame = (i: number, x: number, y: number, tol: number): boolean => WALKER_R - staticGap(STATICS[i], x, y) > tol && !estPente(STATICS[i].tag);
+let refus = 0;
+/** Un corps au sol à l'un des points (x, y à la suite) entre-t-il de plus de `tol` (m) dans un objet fixe ? Arrêté au premier, dont le rang est essayé
+ *  d'abord la fois suivante : d'un point au voisin, c'est le plus souvent la même boîte de bassin qui refuse (B1111). */
+export function serre(points: readonly number[], tol: number): boolean {
+  if (refus < STATICS.length) for (let p = 0; p < points.length; p += 2) if (entame(refus, points[p], points[p + 1], tol)) return true;
+  for (let p = 0; p < points.length; p += 2) {
+    const x = points[p], y = points[p + 1], pres = fixesPres(x, y);
+    for (let k = 0, n = pres ? pres.length : STATICS.length; k < n; k++) { const i = pres ? pres[k] : k; if (entame(i, x, y, tol)) { refus = i; return true; } }
+  }
+  return false;
 }
 /** En (x, y) : 1 libre, 0 trop près de quelque chose, -1 dans un obstacle qui n'est pas un bassin. */
 function place(x: number, y: number): number {
@@ -156,7 +168,15 @@ function sortirBassin(s: WalkerState, x0: number, y0: number, vx: number, vy: nu
   // déjà en route : il garde son cap, sauf si un autre bord est plus proche de 6 m ; sinon il hésiterait sans fin entre deux bords
   let k = -1, d = LOIN;
   if (det.hypot(vx, vy) > 4) { const q = Math.round(det.atan2(vy, vx) * 8 / Math.PI) & 15, e = sortieVers(x0, y0, q, LOIN); if (e <= LOIN) { k = q; d = e - 6; } }
-  for (let q = 0; q < 16; q++) { const e = sortieVers(x0, y0, q, d - 0.25); if (e < d) { d = e; k = q; } }
+  // les seize caps avancent ensemble, un bit pour chaque cap fermé : la première place libre est la plus proche, sans traverser tout le bassin (B1111)
+  let fermes = 0, trouve = -1;
+  for (let e = 0.25; e <= d - 0.25 && trouve < 0 && fermes !== 0xffff; e += 0.25) for (let q = 0; q < 16; q++) {
+    if (fermes >> q & 1) continue;
+    const p = place(x0 + det.cos(q * Math.PI / 8) * e, y0 + det.sin(q * Math.PI / 8) * e);
+    if (p > 0) { trouve = q; break; }
+    if (p < 0) fermes |= 1 << q;
+  }
+  if (trouve >= 0) k = trouve;
   if (k < 0) return;
   const c = det.cos(k * Math.PI / 8), n = det.sin(k * Math.PI / 8);
   s.x = x0 + c * SORTIE; s.y = y0 + n * SORTIE; s.vx = c * SORTIE_V; s.vy = n * SORTIE_V;
@@ -189,40 +209,6 @@ function pushFromTurned(s: WalkerState, sh: BoxShape): void {
   let du = 0, dv = 0;                      // à l'intérieur : sortir par le côté le plus proche
   if (sh.hw - Math.abs(u) < sh.hh - Math.abs(v)) du = (Math.sign(u) || 1) * (sh.hw + WALKER_R) - u; else dv = (Math.sign(v) || 1) * (sh.hh + WALKER_R) - v;
   s.x += turnX(sh, du, dv); s.y += turnY(sh, du, dv);
-}
-/** Rangs dans STATICS des objets à moins de GRID_M + WALKER_R (2,42 m) de (x, y), et d'autres un peu plus loin ; null hors de la grille : tous. */
-export function fixesPres(x: number, y: number): readonly number[] | null {
-  if (gridN !== revSolides() || gridA !== revAires()) buildGrid();
-  const gx = Math.floor((x + GRID_OX) / GRID_C) + gridI, gy = Math.floor((y + GRID_OY) / GRID_C) + gridJ;
-  return gx >= 0 && gy >= 0 && gx < GRID_W && gy < GRID_H ? grid[gy * GRID_W + gx] : null;
-}
-// Grille des objets fixes : cases de GRID_C m ; un objet est dans chaque case que touche sa boîte élargie de WALKER_R + GRID_M.
-// Les lisses de la rue Royale (tag ouv-lisse) changent de taille en jeu : elles sont dans toutes les cases. Reconstruite si STATICS grandit.
-// T195, T381 : la grille couvre aussi les zones ouvertes (shared/zones.ts `AIRES`), par rangées de cases ajoutées de chaque côté de
-// celle de la place (`gridI`, `gridJ` : cases ajoutées à l'ouest et au sud), dont les cases ne bougent pas ; refaite quand une zone s'ouvre ou se ferme (dans le pas de
-// simulation qui suit, pas dans le chantier de la zone : durée dans docs/lieux/moteur.md).
-const GRID_C = 4, GRID_M = 2, GRID_OX = WORLD.halfW + 40, GRID_OY = WORLD.halfH + 40, GRID_W0 = Math.ceil(2 * GRID_OX / GRID_C), GRID_H0 = Math.ceil(2 * GRID_OY / GRID_C);
-/** Case sans rien, la même partout : loin de la place la grille en a des dizaines de milliers. */
-const VIDE: number[] = [];
-/** Cases à portée d'un bassin : ailleurs `ecartBassin` répond sans rien parcourir (B1091). */
-const mouillees = new Set<readonly number[]>();
-let grid: number[][] = [], gridN = -1, gridA = -1, GRID_W = GRID_W0, GRID_H = GRID_H0, gridI = 0, gridJ = 0;
-function buildGrid(): void {
-  GRID_W = GRID_W0; GRID_H = GRID_H0; gridI = gridJ = 0;
-  for (let i = 0; i < AIRES.length; i++) {
-    const b = AIRES[i];
-    GRID_W = Math.max(GRID_W, Math.ceil((b.x + halfX(b) + 40 + GRID_OX) / GRID_C)); GRID_H = Math.max(GRID_H, Math.ceil((b.y + halfY(b) + 40 + GRID_OY) / GRID_C));
-    gridI = Math.max(gridI, Math.ceil((halfX(b) + 40 - b.x - GRID_OX) / GRID_C)); gridJ = Math.max(gridJ, Math.ceil((halfY(b) + 40 - b.y - GRID_OY) / GRID_C));
-  }
-  GRID_W += gridI; GRID_H += gridJ; const ox = GRID_OX + gridI * GRID_C, oy = GRID_OY + gridJ * GRID_C;
-  grid = new Array<number[]>(GRID_W * GRID_H).fill(VIDE); mouillees.clear(); gridN = revSolides(); gridA = revAires();
-  for (let i = 0; i < STATICS.length; i++) {
-    const sh = STATICS[i], all = sh.tag === 'ouv-lisse', e = WALKER_R + GRID_M + 1e-3;
-    const hw = sh.kind === 'circle' ? sh.r : halfX(sh), hh = sh.kind === 'circle' ? sh.r : halfY(sh);
-    const ax = all ? 0 : Math.max(0, Math.floor((sh.x - hw - e + ox) / GRID_C)), bx = all ? GRID_W - 1 : Math.min(GRID_W - 1, Math.floor((sh.x + hw + e + ox) / GRID_C));
-    const ay = all ? 0 : Math.max(0, Math.floor((sh.y - hh - e + oy) / GRID_C)), by = all ? GRID_H - 1 : Math.min(GRID_H - 1, Math.floor((sh.y + hh + e + oy) / GRID_C));
-    for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) { const k = y * GRID_W + x; if (grid[k] === VIDE) grid[k] = [i]; else grid[k].push(i); if (sh.tag === BASSIN) mouillees.add(grid[k]); }
-  }
 }
 
 // Vrai si l'objet fixe sh coupe le segment (x0, y0) → (x1, y1), ou le contient (rien n'est alloué : débris et coups l'appellent souvent).

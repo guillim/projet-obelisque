@@ -1,0 +1,16 @@
+{
+ "//": "Écrit par lieu.py montmartre --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [769, 1104, 1116, 1307],
+ "liste": [
+  {"osm": "w54572719", "nom": "Théâtre national de l'Opéra Comique", "genre": "théâtre", "x": 836, "y": 1078, "dist": 0, "vu": "oui", "facade": 108, "rang": 1},
+  {"osm": "r1085186", "nom": "Hôtel de Mercy-Argenteau", "genre": "monument", "x": 1011, "y": 1306, "dist": 1, "vu": "oui", "facade": 39, "rang": 1},
+  {"osm": "n7104031376", "nom": "immeuble de bureaux, bd des Italiens", "genre": "connu", "x": 894, "y": 1158, "dist": 0, "vu": "oui", "facade": 166, "rang": 2},
+  {"osm": "n4954891336", "nom": "grand magasin, 2 Boulevard Haussmann", "genre": "grand magasin", "x": 916, "y": 1273, "dist": 1, "vu": "oui", "facade": 99, "rang": 2},
+  {"osm": "w54564626", "nom": "ancien siège de banque, bd des Italiens", "genre": "classé", "x": 743, "y": 1059, "dist": 42, "vu": "oui", "facade": 86, "rang": 2},
+  {"osm": "r1085247", "nom": "Hôtel des Ventes de Drouot", "genre": "connu", "x": 891, "y": 1408, "dist": 76, "vu": "oui", "facade": 46, "rang": 2, "aussi": ["Commissariat de police de Paris 9e arrondissement", "Bibliothèque Drouot"]},
+  {"osm": "n1427702658", "nom": "Théâtre des Variétés", "genre": "théâtre", "x": 1099, "y": 1267, "dist": 0, "vu": "non", "facade": 7, "rang": 3},
+  {"osm": "n253987375", "nom": "hôtel", "genre": "hôtel", "x": 1135, "y": 1271, "dist": 11, "vu": "oui", "facade": 14, "rang": 3},
+  {"osm": "w769711630", "nom": "fontaine", "genre": "fontaine", "x": 914, "y": 1187, "dist": 16, "vu": "non", "facade": 0, "rang": 3},
+  {"osm": "n4440260838", "nom": "hôtel", "genre": "hôtel", "x": 874, "y": 1127, "dist": 22, "vu": "non", "facade": 0, "rang": 3},
+  {"osm": "n10804882603", "nom": "restaurant, 7 Rue du Faubourg Montmartre", "genre": "classé", "x": 1133, "y": 1346, "dist": 24, "vu": "non", "facade": 0, "rang": 3}
+ ]
+}

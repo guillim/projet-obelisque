@@ -2,10 +2,10 @@
 
 Décision du propriétaire (26 déc.), après les grands magasins du boulevard : « pour chaque emplacement, on fasse des recherches réelles sur les magasins qui y sont actuellement et qu'on mette l'équivalent en charte graphique, en logo approximatif, pour avoir une version de Paris au plus proche de ce qui est possible ». Vaut pour tout lieu nouveau et pour les lieux déjà faits. Modèle : T530 (`haussmann.md`, `details-haussmann.md` section 6).
 
-Reprendre une rue existante, numéro par numéro : le prompt prêt à coller est dans `devantures.md`.
+Dessiner les devantures, rue nouvelle ou à refaire : l'agent `builder-devanture-simple`, un numéro à la fois (`devantures.md`).
 
 ## Le relevé (étape b)
-- **Qui est là** : `shop`, `amenity`, `tourism`, `office`, `name` et `brand` du relevé OpenStreetMap, avec l'adresse et la date de la donnée ; recoupés par des photos de moins de deux ans (Panoramax, Wikimedia Commons, Mapillary) et par le site du commerce. **En cas de conflit, OpenStreetMap fait foi, la photo ne donne que l'allure** (propriétaire, 29 déc.) : un commerce vu en photo mais absent d'OpenStreetMap ne se dessine pas (`devantures.md`). **Ni Google Maps ni Street View.**
+- **Qui est là** : `shop`, `amenity`, `tourism`, `office`, `name` et `brand` du relevé OpenStreetMap, avec l'adresse et la date de la donnée ; recoupés par des photos de moins de deux ans (Panoramax, Wikimedia Commons, Mapillary) et par le site du commerce. **En cas de conflit, la preuve datée la plus récente gagne, OpenStreetMap en cas de doute** (29 déc.) : `python3 tools/lieux/qui_est_la.py` décide (`devantures.md`). **Ni Google Maps ni Street View.**
 - **Un tableau par lieu** dans `docs/details-<nom>.md` : position et longueur de façade, métier, nom réel, nom du jeu, teintes mesurées (devanture, store, lettres, lumière), forme et place de l'enseigne, ce que montre la vitrine, source et date. Le vrai nom d'une **marque** n'est écrit que là : ni dans le jeu, ni dans le code, ni dans un nom de fichier ou d'essai. Un petit indépendant garde son vrai nom dans le jeu, marqué « (réel) » à la colonne du jeu.
 - **Trier** : devant les vues principales et les plus connus, enseigne et vitrine propres ; les autres, métier et couleurs justes avec un nom court ; le reste, devanture ordinaire à la bonne teinte.
 

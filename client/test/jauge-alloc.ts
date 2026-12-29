@@ -1,4 +1,4 @@
-// Combien d'objets une fonction crée-t-elle à chaque appel ? Commun à alloc-nuit et alloc-noel.
+// Combien d'objets une fonction crée-t-elle à chaque appel ? Commun à alloc-nuit, alloc-noel, alloc-festival et aux autres essais de mémoire.
 // Jauge : le profileur d'allocations de V8, réglé pour relever chaque allocation (intervalle d'un octet), objets déjà ramassés
 // compris. On compte les objets de plus de 16 octets : tableaux, objets, fermetures. Les 16 octets sont ceux d'un nombre que
 // V8 met en boîte quand il traverse un appel non fondu dans l'appelant : cela dépend de son compilateur, pas du code du jeu,

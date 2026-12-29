@@ -12,7 +12,8 @@ def noter(journal):
     d = os.open(journal, os.O_WRONLY | os.O_APPEND | os.O_CREAT)
     def crochet(quoi, a):
         if quoi == 'open' and isinstance(a[0], (str, bytes)): sens, f = 'E' if isinstance(a[1], str) and a[1][:1] in ('w', 'x') else 'L', a[0]
-        elif quoi == 'os.rename': sens, f = 'E', a[1]
+        elif quoi == 'os.rename': os.write(d, ('E%s\n' % os.path.realpath(os.fsdecode(a[0]))).encode()); sens, f = 'E', a[1]
+        elif quoi == 'os.remove': sens, f = 'E', a[0]                              # T758 : l'ancienne version qu'il efface
         else: return
         os.write(d, ('%s%s\n' % (sens, os.path.realpath(os.fsdecode(f)))).encode())
     sys.addaudithook(crochet)

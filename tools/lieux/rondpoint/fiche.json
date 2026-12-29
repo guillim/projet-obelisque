@@ -2,7 +2,7 @@
   "//": "Brouillon de lieu.py --nouveau : `aire`, `voile`, `coiffes`, `ecran` sont réécrits à chaque construction, sauf ceux que nomme `style.main`.",
   "rang": 20,
   "paquet": {
-    "version": 13,
+    "version": 15,
     "constructeur": "rondpoint",
     "releve": {
       "bbox": [
@@ -215,6 +215,16 @@
         ]
       ],
       "arbres_haut": 15.5,
+      "arbres_tailles": {
+        "bas": 5.0,
+        "haut": 14.6,
+        "demi": 2.9
+      },
+      "allees": [
+        7.5,
+        7.5,
+        17.0
+      ],
       "herbe": [
         136,
         152,

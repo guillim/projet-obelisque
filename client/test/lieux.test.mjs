@@ -17,7 +17,7 @@ const HORS_JEU = Lieux.HORS_JEU ?? [], TOUS = [...ZONES, ...HORS_JEU];
 
 describe('fiches des lieux', () => {
   it('métiers (T741) : catalogue, empreinte et paquet disent la même version', () => {
-    const l = json('tools/lieux/commun/metiers.json'); expect(METIERS).toEqual(Object.fromEntries(Object.entries(l).map(([n, m]) => [n, m.version])));
+    const { '//': _, ...l } = json('tools/lieux/commun/metiers.json'); expect(METIERS).toEqual(Object.fromEntries(Object.entries(l).map(([n, m]) => [n, m.version])));
     for (const [n, m] of Object.entries(l)) expect(createHash('sha256').update(lire(`client/public/zones/${nomPaquet(paquetMetier(n))}`)).digest('hex'), n).toBe(m.sha256);
   });
   it('un lieu du catalogue par fiche, dans l\'ordre des rangs, et rien d\'autre', () => {

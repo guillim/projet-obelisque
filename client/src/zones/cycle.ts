@@ -27,6 +27,8 @@ export interface Entree {
   /** T481 : voulue d'emblée (le joueur va y être posé) : la règle d'approche joue où qu'il soit. */ vise?: boolean;
   /** T499 : rien ne cache la porte (chaîne sans murs) : la voisine prend la place de son image de loin (LARGE m), pas à PRES m, en pleine vue. */ large?: boolean;
   /** Le chemin du retour : la zone s'ouvre quel que soit le nombre d'échecs, sans attendre REPRISE. */ retour?: boolean;
+  /** T737b : gardée, mais montée avec un autre déblai que celui qu'il lui faut : elle se referme et se recharge, même avec mon joueur dedans (il est dans la cabine, écran noir). */ refaire?: boolean;
+  /** T735 : gardée pour la course, qui l'attend pour partir : après un échec, nouvel essai au bout d'INSISTE s. */ insiste?: boolean;
   /** T651 : distance d'approche propre à ce passage (m), à la place de PRES et de LARGE : le `retourA` du lieu où est mon joueur, pour sa parente. */ pres?: number;
   /** T625 : mon joueur conduit une voiture (un lieu `pietons` d'une chaîne, derrière des murs, ne charge pas à son seul passage). */ roule?: boolean;
 }
@@ -58,7 +60,7 @@ export const REGLES = {
   /** Ligne de veille : à VEILLE m au-delà de la porte on est « dedans » ; on en ressort à VEILLE - MARGE. */ VEILLE: 30, MARGE: 2.5,
   /** Signe à la porte d'une zone retenue : SIGNE_S s au plus, puis lisse immobile (un téléphone qui reste à la finesse minimale n'ouvrira pas). */ SIGNE_S: 20,
   /** Après un échec, nouvel essai au bout de REESSAI s ; à ECHECS échecs de suite, un seul essai toutes les REESSAI + REPRISE s (T441 :
-   *  la porte ne se ferme jamais pour de bon). */ REESSAI: 30, ECHECS: 3, REPRISE: 120,
+   *  la porte ne se ferme jamais pour de bon). */ REESSAI: 30, ECHECS: 3, REPRISE: 120, /** T735 */ INSISTE: 4,
   /** T441 : un chargement échoue après ARRET s sans rien recevoir ni décoder, ou LONG s en tout, comptées en temps de jeu : la page en
    *  arrière-plan ne compte pas. */ ARRET: 20, LONG: 120,
   /** T600 : le paquet du lieu reçu, ses annexes ont encore ANNEXE s (de jeu) ; au-delà il s'ouvre sans elles. */ ANNEXE: 8,
@@ -103,6 +105,7 @@ export const retenue = (c: Cycle, z: ZoneCat, e: Entree): boolean => c.etat === 
 export function avancer(c: Cycle, z: ZoneCat, e: Entree): Ordre {
   const va = (etat: Etat, o: Ordre): Ordre => { c.etat = etat; c.depuis = e.t; c.loin = -1; return o; };
   const p = profondeur(z, e.x, e.y), horsPlace = e.ici ?? p > bordPlace(z);
+  if (e.refaire && (c.etat === 'chantier' || c.etat === 'ouverte' || c.etat === 'dedans')) return va('repos', 'liberer');
   switch (c.etat) {
     case 'repos':
       if (c.echecs >= REGLES.ECHECS && !e.retour && e.t - c.depuis >= REGLES.REPRISE) c.echecs = REGLES.ECHECS - 1;
@@ -130,6 +133,6 @@ export function avancer(c: Cycle, z: ZoneCat, e: Entree): Ordre {
     case 'dedans':
       return p < REGLES.VEILLE - REGLES.MARGE || e.ici === false ? va('ouverte', 'reveil') : 'rien';
     case 'echec':
-      return e.t - c.depuis >= REGLES.REESSAI ? va('repos', 'rien') : 'rien';
+      return e.t - c.depuis >= (e.insiste ? REGLES.INSISTE : REGLES.REESSAI) ? va('repos', 'rien') : 'rien';
   }
 }

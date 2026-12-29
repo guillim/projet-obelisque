@@ -5,7 +5,7 @@
 // (© les contributeurs d'OpenStreetMap, ODbL). Ce fichier-ci n'ajoute que ce que la donnée ne contient pas : voies de jeu,
 // ligne de départ, zones de promenade. Mobilier urbain : shared/furniture-data.ts (tools/map/furniture.py).
 import * as det from './maths';
-import { AIRES, PLACE, dansZone, desinscrire, inscrire, trottoirZone, zoneOuverte, type ZoneSim, voituresPres } from './zones';
+import { AIRES, PLACE, dansZone, desinscrire, inscrire, revAires, trottoirZone, zoneOuverte, type ZoneSim, voituresPres } from './zones';
 import { OSM_BALUSTRADES, OSM_BLOCKS, OSM_FOUNTAINS, OSM_ISLAND, OSM_ISLETS, OSM_LAMPS, OSM_PAVILIONS, OSM_PLAZA, OSM_REF, OSM_ROADS, OSM_ROSTRAL, OSM_SIGNALS } from './map-data';
 import { PARIS_DIR_ISLETS } from './marks-data';
 import { BUS_POLES, BUS_SHELTERS, MORRIS, OSM_BIKE_RACKS, OSM_BINS, OSM_CAMERAS, OSM_METRO, PARIS_BORNES, PARIS_BORNES_HAUTES, PARIS_MUSOIRS } from './furniture-data';
@@ -126,7 +126,11 @@ export const reliefEn = (x: number, y: number): number => (relief !== null && x 
 /** Monde de Noël : la patinoire est de niveau avec le terre-plein, même là où elle déborde sur la chaussée (shared/noel.ts). */
 let glace: ((x: number, y: number) => boolean) | null = null;
 export const poserGlace = (f: typeof glace): void => { glace = f; };
+/** Grand Prix (T735) : le ruban d'enrobé couvre chaussée et trottoirs à une seule hauteur, partout où la course passe : à l'ouest des palais (0 : aucun). */
+let ruban = 0;
+export const poserRuban = (h: number): void => { ruban = h; };
 export function groundAt(x: number, y: number): number {
+  if (ruban > 0 && x < -440) return ruban;
   if (relief !== null && x > 106.5) return relief(x, y);
   if (glace !== null && glace(x, y)) return SLAB_H;
   const s = surfaceAt(x, y);
@@ -340,7 +344,8 @@ export const STATICS: StaticShape[] = [
   ...TRUCK_BOXES.map(([x, y, hw, hh]): StaticShape => ({ kind: 'box', x, y, hw, hh, tag: 'truck' })),
   // Scène du concert (T24, shared/concert.ts) : plateau, puis les deux enceintes posées au sol devant ses coins
   ...STAGE_BOXES.map(([x, y, hw, hh], k): StaticShape => ({ kind: 'box', x, y, hw, hh, tag: k ? 'enceinte' : 'scene' })),
-  // Toilettes de chantier du passage secret (T64a, shared/passage.ts) : cabines tournées, d'où un cercle par cabine
+  // Toilettes de chantier du passage secret (T64a, shared/passage.ts) : cabines tournées, d'où un cercle par cabine ; celle du Grand Prix
+  // est un solide de son lieu, hors de la place (zones/paquet.ts)
   ...CABINES.map(({ x, y }): StaticShape => ({ kind: 'circle', x, y, r: CABINE_R, tag: 'cabine' })),
   // Mosaïque de pixels (T64e, shared/mosaique.ts) : mur tourné, une rangée de cercles le long de sa base
   ...MUR_CERCLES.map(({ x, y }): StaticShape => ({ kind: 'circle', x, y, r: MUR_R, tag: 'mosaique' })),
@@ -737,6 +742,47 @@ export function deplacerRond(b: StaticShape, x: number, y: number): void {
   poserRonds([b], false);
   const s = retires.get(b); b.x = x; b.y = y; if (s) { s.x = x; s.y = y; }
   poserRonds([b], true);
+}
+
+// La grille des objets fixes : qui cherche ce qu'un corps ou une voiture touche ne parcourt que ceux de sa case (T62b, B1111).
+/** Étiquette des boîtes d'eau d'un bassin. */
+export const BASSIN = 'zone-bassin';
+/** Une case garde tout ce qui est à moins de GRID_M d'un corps (rayon 0,42 m) : poussé moins loin, il n'a rien de plus à essayer. */
+export const GRID_M = 2;
+const PORTEE = GRID_M + 0.42;
+/** Rangs dans STATICS des objets à moins de PORTEE (2,42 m) de (x, y), et d'autres un peu plus loin ; null hors de la grille : tous. */
+export function fixesPres(x: number, y: number): readonly number[] | null {
+  if (gridN !== revSolides() || gridA !== revAires()) buildGrid();
+  const gx = Math.floor((x + GRID_OX) / GRID_C) + gridI, gy = Math.floor((y + GRID_OY) / GRID_C) + gridJ;
+  return gx >= 0 && gy >= 0 && gx < GRID_W && gy < GRID_H ? grid[gy * GRID_W + gx] : null;
+}
+// Grille des objets fixes : cases de GRID_C m ; un objet est dans chaque case que touche sa boîte élargie de PORTEE.
+// Les lisses de la rue Royale (tag ouv-lisse) changent de taille en jeu : elles sont dans toutes les cases. Reconstruite si STATICS grandit.
+// T195, T381 : la grille couvre aussi les zones ouvertes (shared/zones.ts `AIRES`), par rangées de cases ajoutées de chaque côté de
+// celle de la place (`gridI`, `gridJ` : cases ajoutées à l'ouest et au sud), dont les cases ne bougent pas ; refaite quand une zone s'ouvre ou se ferme (dans le pas de
+// simulation qui suit, pas dans le chantier de la zone : durée dans docs/lieux/moteur.md).
+const GRID_C = 4, GRID_OX = WORLD.halfW + 40, GRID_OY = WORLD.halfH + 40, GRID_W0 = Math.ceil(2 * GRID_OX / GRID_C), GRID_H0 = Math.ceil(2 * GRID_OY / GRID_C);
+/** Case sans rien, la même partout : loin de la place la grille en a des dizaines de milliers. */
+const VIDE: number[] = [];
+/** Cases à portée d'un bassin : ailleurs `ecartBassin` répond sans rien parcourir (B1091). */
+export const mouillees = new Set<readonly number[]>();
+let grid: number[][] = [], gridN = -1, gridA = -1, GRID_W = GRID_W0, GRID_H = GRID_H0, gridI = 0, gridJ = 0;
+function buildGrid(): void {
+  GRID_W = GRID_W0; GRID_H = GRID_H0; gridI = gridJ = 0;
+  for (let i = 0; i < AIRES.length; i++) {
+    const b = AIRES[i];
+    GRID_W = Math.max(GRID_W, Math.ceil((b.x + halfX(b) + 40 + GRID_OX) / GRID_C)); GRID_H = Math.max(GRID_H, Math.ceil((b.y + halfY(b) + 40 + GRID_OY) / GRID_C));
+    gridI = Math.max(gridI, Math.ceil((halfX(b) + 40 - b.x - GRID_OX) / GRID_C)); gridJ = Math.max(gridJ, Math.ceil((halfY(b) + 40 - b.y - GRID_OY) / GRID_C));
+  }
+  GRID_W += gridI; GRID_H += gridJ; const ox = GRID_OX + gridI * GRID_C, oy = GRID_OY + gridJ * GRID_C;
+  grid = new Array<number[]>(GRID_W * GRID_H).fill(VIDE); mouillees.clear(); gridN = revSolides(); gridA = revAires();
+  for (let i = 0; i < STATICS.length; i++) {
+    const sh = STATICS[i], all = sh.tag === 'ouv-lisse', e = PORTEE + 1e-3;
+    const hw = sh.kind === 'circle' ? sh.r : halfX(sh), hh = sh.kind === 'circle' ? sh.r : halfY(sh);
+    const ax = all ? 0 : Math.max(0, Math.floor((sh.x - hw - e + ox) / GRID_C)), bx = all ? GRID_W - 1 : Math.min(GRID_W - 1, Math.floor((sh.x + hw + e + ox) / GRID_C));
+    const ay = all ? 0 : Math.max(0, Math.floor((sh.y - hh - e + oy) / GRID_C)), by = all ? GRID_H - 1 : Math.min(GRID_H - 1, Math.floor((sh.y + hh + e + oy) / GRID_C));
+    for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) { const k = y * GRID_W + x; if (grid[k] === VIDE) grid[k] = [i]; else grid[k].push(i); if (sh.tag === BASSIN) mouillees.add(grid[k]); }
+  }
 }
 
 // Zones de promenade des piétons d'ambiance [xmin, xmax, ymin, ymax] : terre-plein, intérieur des huit anciens fossés,

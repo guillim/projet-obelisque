@@ -28,6 +28,8 @@ vi.mock('../src/densite', () => ({ fleeBonus: () => 0 }));
 vi.mock('../src/equipement', () => ({ construireEquipement: function* () { return { objets: [], debut: rien, fin: rien, poser: rien }; } }));
 vi.mock('../src/audio', () => ({ crisse: rien, grelots: rien, thud: rien, grondement: rien, barrit: rien, petard: rien, souffle: rien }));
 vi.mock('../src/input', () => ({ look: { tapes: 0 }, readStick: () => ({ x: 0, y: 0 }) }));
+// le salon du Grand Prix construit son écran au branchement : ce test n'a pas de page
+vi.mock('../src/jeu/gp-salon', () => ({ brancherSalon: rien }));
 vi.mock('../src/net', () => ({ net: { online: false, id: 1 } }));
 
 const M = await import('../src/jeu/monde') as unknown as Factice;

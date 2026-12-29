@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
+import { LIEUX } from './bassins.mjs';
 import { DECALAGES, portEssai } from './port.mjs';
 import { reserver, utiliser } from './verrou-dist.mjs';
 
@@ -94,4 +95,41 @@ describe('verrou de server/dist (B132)', () => {
     expect(m).toMatch(/\} finally \{\n\s*const b = spawnSync\('npm', \['run', 'build'\], \{ cwd: path\.join\(R, 'server'\)/);
     expect(lire('relais.test.mjs')).toContain('utiliser()'); expect(lire('port.mjs')).toContain('utiliser()');
   });
+});
+
+// T768 : un banc définit des essais que d'autres fichiers appellent, par part, clé ou vitesse. Une part sans fichier ne rougit nulle part : elle n'est pas jouée.
+describe('essais découpés : chaque part d\'un banc est appelée une fois, et une seule (T768)', () => {
+  const fichiers = fs.readdirSync(ICI).filter(f => /\.(mjs|ts)$/.test(f)), estEssai = f => /\.test\.\w+$/.test(f);
+  const trouver = (f, re) => { const m = re.exec(lire(f)); if (!m) throw new Error(`${f} : ${re} introuvable`); return m[1]; };
+  const parts = f => Array.from({ length: +trouver(f, /^const PARTS = (\d+)/m) }, (_, i) => `${i}`);
+  const type = (f, fonction) => trouver(f, new RegExp(`${fonction} = \\(\\w+: ([^)]*)\\)`)).split('|').map(x => x.trim().slice(1, -1));
+  /** Ce que chaque fonction à paramètre doit recevoir, lu dans le banc ; les vitesses n'y sont écrites nulle part : elles le sont ici. */
+  const ATTENDU = {
+    't423-banc.mjs basDeLImage': () => parts('t423-banc.mjs'),
+    'lieu-banc.mjs lieux': () => parts('lieu-banc.mjs'),
+    'file-joueur-banc.ts autourDuComptoir': () => parts('file-joueur-banc.ts'),
+    't1084-banc.mjs bassins': () => Object.keys(LIEUX).map(k => `LIEUX.${k}`),
+    'b1091-banc.mjs bassins': () => Object.keys(LIEUX).map(k => `LIEUX.${k}`),
+    't573-banc.mjs essais': () => ['rues', ...[...trouver('t573-banc.mjs', /\bTAGS = \{([^}]*)\}/).matchAll(/(\w+):/g)].map(m => m[1])],
+    'banc-gestes.ts auHasard': () => type('banc-gestes.ts', 'auHasard'),
+    't245-corps-banc.ts sortirDeLaFoule': () => type('t245-corps-banc.ts', 'sortirDeLaFoule'),
+    't550-portes-banc.mjs auxPortes': () => ['8', '14', '34'],
+    't652-banc.mjs rueEntiere': () => ['8', '14'],
+  };
+  // les fonctions exportées qui définissent des essais : { 'banc fonction': a-t-elle un paramètre }
+  const fonctions = {}, appels = {};
+  for (const f of fichiers) if (!estEssai(f)) for (const bloc of lire(f).split(/^(?=export )/m)) {
+    const m = /^export (?:const (\w+) = \(?([^)=]*)|(?:async )?function (\w+)\(([^)]*))/.exec(bloc);
+    if (m && /\b(describe|it)(\.each\([^)]*\))?\(/.test(bloc)) fonctions[`${f} ${m[1] ?? m[3]}`] = !!(m[2] ?? m[4]).trim();
+  }
+  for (const f of fichiers) if (estEssai(f)) for (const [, noms, de] of lire(f).matchAll(/^import \{([^}]*)\} from '\.\/([\w.-]+)'/gm)) {
+    const banc = [de, `${de}.ts`].find(b => fichiers.includes(b));
+    for (const nom of noms.split(',').map(x => x.trim())) if (`${banc} ${nom}` in fonctions)
+      for (const [, args] of lire(f).matchAll(new RegExp(`(?:^|; )(?:await )?${nom}\\(([^)]*)\\)`, 'gm')))
+        (appels[`${banc} ${nom}`] ??= []).push(...args.split(',').map(x => x.trim().replace(/^'|'$/g, '')));
+  }
+  it('la table ci-dessus dit les fonctions à paramètre, toutes et rien d\'autre', () => {
+    expect(Object.keys(fonctions).filter(k => fonctions[k]).sort()).toEqual(Object.keys(ATTENDU).sort());
+  });
+  it.each(Object.keys(fonctions))('%s', k => { expect((appels[k] ?? []).sort()).toEqual((ATTENDU[k]?.() ?? ['']).sort()); });
 });

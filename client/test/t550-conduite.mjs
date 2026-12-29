@@ -1,5 +1,5 @@
 // T550 : une voiture (le vrai stepCar) qui suit un trajet dans les vrais lieux en chaîne, avec leurs vrais paquets et le vrai moteur des
-// zones. Sert à t550-portes.test.mjs. L'horloge est simulée : IPS images par seconde, et un prix en ms par étape du chantier.
+// zones. Sert à t550-portes-banc.mjs, t652-banc.mjs, porte-voiture.mjs et aux essais de raccord. L'horloge est simulée : IPS images par seconde, et un prix en ms par étape du chantier.
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { DEFAULT_CAR, ecartV, heurt, makeCar, rayonV, stepCar } from '@shared/car';

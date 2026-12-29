@@ -107,3 +107,7 @@ D'après `docs/details-etoile-photos.md` § 1 et § 7 (photos regardées, jamais
 - **Limites** : `style.sel` 100 (deux fois le base64 du paquet a écrit par hasard un nom refusé) ; porte ouverte pas regardée.
 
 Paquet v12 (fusion du 27 déc.) : rebâti sur `georgev` v10 et `rondpoint` v12 ; les devantures lointaines suivent, et le repli reprend les façades de `rondpoint` v11 (le paquet v11 datait d'avant). 1 680 732 octets.
+
+## T701b (29 déc. 2026, v14) : la vue du Rond-Point refaite
+
+`repli-*` relu dans `rondpoint` v15 (rideaux, haies) et `loin-georgev-*` dans `georgev` v12. Porte x -1000 fermée, le sol manquait derrière la barrière (le ciel à sa place) : même cause et même correction que `champs.md`, « T701b ». 1 656 612 → 1 650 204 octets, 58 341 triangles au pire, 43 appels inchangés.

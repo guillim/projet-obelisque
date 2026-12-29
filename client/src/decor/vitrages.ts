@@ -9,6 +9,8 @@
 // `uVi.x` à 0 (rue Royale, zones) : l'ancien calcul, au bit près.
 import { suivreRenvois, type Monde } from '../soleil';
 
+export const VITRE_REFLET = 1.9, VITRE_LEVEE = 0.22;   // T38 : gain du reflet d'environnement sur les vitres des façades (1 + gain), relèvement de leur normale
+
 /** `pente` : inclinaison d'un carreau pour ± 1 dans le masque ; `levee` : relèvement commun (le bleu plutôt que la bande d'horizon) ;
  *  `f0` : part renvoyée de face ; `ciel` : gain et teinte du ciel renvoyé (moins bleu que lui : le verre et la poussière) ; `pierre` : ce
  *  que renvoient colonnes et plafond, vus de dos donc à l'ombre, en part de la lumière d'ambiance ; `piece` : lumière de la pièce, de même. */

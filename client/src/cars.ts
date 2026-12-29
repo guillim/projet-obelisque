@@ -742,6 +742,8 @@ export interface Fleet {
   /** ce qui est cassé sur la voiture (shared/dommages.ts, `visible`) ; 0 : neuve. roue (B140) : la roue qu'une épave a perdue, dans
    *  l'ordre de `APLAT_XY` (shared/dommages.ts, `rouePerdue`), −1 si elle a ses quatre roues */
   degats(i: number, m: number, roue?: number): void;
+  /** volet du DRS de la monoplace i (T759) : 0 fermé, 1 ouvert ; sans effet sur une voiture abîmée */
+  volet(i: number, k: number): void;
   /** niveau de détail affiché à la dernière image : 3 détaillé (T47), 2 proche, 1 intermédiaire, 0 lointain, −1 coque (T112, voiture garée très loin) */
   lod(i: number): number;
   /** voiture que la caméra suit (celle qu'on conduit), −1 si aucune : toujours détaillée, quelle que soit la distance de la caméra */
@@ -840,6 +842,14 @@ const BOSSE_SOMMET = `
   bosseF = max( bFl, max( bAv, bAr ) );
   if ( aPiece.x > 0.5 && aPiece.x < 1.5 && ( aBosse2.z > 2.5 || abs( aBosse2.z - 2.0 + bL ) < 0.5 ) ) transformed = vec3( 0.0, 0.5, 0.0 );
  }`;
+// Volet du DRS (T759) : une monoplace qui l'ouvre porte −1 (ouvert) à 0 (fermé) à la place de ses rétroviseurs partis ; elle n'a pas de
+// dégâts en course. Le volet se couche de 34° autour de son bord arrière, l'air passe dessous.
+export const VOLET_AXE = [-2.36, 1];
+const VOLET_SOMMET = `
+ if ( aBosse2.z < 0.0 && aPiece.x < 0.5 && aPiece.y > 0.5 ) {
+  float vA = - 0.6 * aBosse2.z; vec2 vO = vec2( ${VOLET_AXE[0].toFixed(2)}, ${VOLET_AXE[1].toFixed(2)} ), vD = transformed.xy - vO;
+  transformed.xy = vO + vec2( cos( vA ) * vD.x - sin( vA ) * vD.y, sin( vA ) * vD.x + cos( vA ) * vD.y );
+ }`;
 const VITRE_SOMMET = '( aPiece.x < 1.5 ? 0.0 : aPiece.x < 2.5 ? aVitre.x : aPiece.x < 3.5 ? ( position.z < 0.0 ? aVitre.y : aVitre.z ) : aVitre.w )';
 type Partie = 'tole' | 'vitre' | 'feu' | 'garniture' | 'loin';
 // Teinte d'instance d'une épave, par modèle : un rouge négatif la distingue d'une peinture (`vernis`), et sa valeur donne ses foyers au
@@ -850,7 +860,7 @@ function cabosse<M extends THREE.Material>(m: M, partie: Partie, lueur = 0): M {
   const avant = m.onBeforeCompile, cle = m.customProgramCacheKey(), pixel = partie === 'tole' || partie === 'vitre' || partie === 'loin';
   m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r);
     sh.vertexShader = `attribute vec2 aPiece; attribute vec4 aBosse; attribute vec4 aBosse2; attribute vec4 aVitre;\n${partie === 'garniture' || partie === 'loin' ? CONDUCTEUR_TABLES + '\n' : ''}${pixel ? 'varying vec4 vBosse;\n' : ''}${partie === 'vitre' ? 'varying vec3 vBris;\n' : ''}` + sh.vertexShader
-      .replace('#include <begin_vertex>', `#include <begin_vertex>${BOSSE_SOMMET}
+      .replace('#include <begin_vertex>', `#include <begin_vertex>${BOSSE_SOMMET}${partie === 'garniture' || partie === 'loin' ? VOLET_SOMMET : ''}
  ${pixel ? 'vBosse = vec4( position, bosseF );' : ''}
  ${partie === 'vitre' ? `vBris = vec3( aPiece, ${EPAVE_GLSL} ? 3.0 : ${VITRE_SOMMET} );` : ''}
  ${partie === 'loin' ? `if ( ${EPAVE_GLSL} ) {
@@ -955,7 +965,8 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   // leur entourage de vitres, leurs barres de toit et leurs joncs sont le même chrome qu'au modèle détaillé
   const trimProcheMat = ombreCuite(cabosse(parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), false), 'garniture')); trimProcheMat.name = 'voiture-garnitures';
   const wheelHDMat = ombreCuite(parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), true)); wheelHDMat.name = 't47-roues';
-  const cnt = [n, n, models.filter(m => m === 2).length, models.filter(m => m === 3).length];   // la monoplace et la moto ne changent jamais de place
+  // la moto ne change jamais de place ; la monoplace a huit places, les concurrents du Grand Prix s'y repeignent (jeu/gp.ts)
+  const cnt = [n, n, Math.max(8, models.filter(m => m === 2).length), models.filter(m => m === 3).length];
   // capacité de n par modèle : le modèle d'une voiture peut changer en jeu (T21 : voiture prise à la circulation)
   const tour = (g: THREE.BufferGeometry, c: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(c * 3), 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aTour', a); return a; };
   const lampMat = cabosse(maskedTint(new THREE.MeshBasicMaterial({ vertexColors: true }), `step(color.g * ${STOP_RAPPORT.toFixed(1)} + 0.02, color.r)`), 'feu');
@@ -1102,6 +1113,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
     lod: i => st[i].hd ? 3 : st[i].hid ? -1 : st[i].lod, suivie(i) { suivie = i; }, figees(on) { figees = on; },
     set(i, x, y, h, steer, roll = 0, pitch = 0) { const c = st[i]; c.x = x; c.y = y; c.h = h; c.roll = roll; c.pitch = pitch; c.est = steer === undefined; if (steer !== undefined) c.steer = steer; },
     tour(i, z, p, l, r) { const c = st[i]; c.oz = z; c.op = p; c.ol = l; c.or = r; }, conduit(i, qui) { const c = st[i]; if (c.qui === qui) return; c.qui = qui; c.casse[7] = etatEpave(c.suie, c.roue, qui); }, cabre(i, a) { st[i].cab = a; }, pilote: corps.pose,
+    volet(i, k) { const c = st[i]; if (c.m === 0) c.casse[6] = 0 - k; },
     boum(i, s, suie) { const c = st[i]; c.z = s ? s.z : 0; c.rx = s ? s.rx : 0; c.rz = s ? s.rz : 0; c.cx = s ? s.cx : 0; c.cz = s ? s.cz : 0; c.ton = !!s && s.tonneau; c.suie = suie; c.casse[7] = etatEpave(suie, c.roue, c.qui); },
     degats(i, m, roue = -1) {
       // les roues d'ici : droite puis gauche

@@ -1,5 +1,5 @@
 // Passage secret (T64a) et sa nuit (T64b) : entrer dans la cabine marquée d'arc-en-ciel (bouton MONTER devenu ENTRER, puis
-// RETOUR À PARIS ; l'usage du bouton s'inscrit dans jeu/passage.ts, la séquence conduit mon corps depuis pas.ts).
+// QUITTER ; l'usage du bouton s'inscrit dans jeu/passage.ts, la séquence conduit mon corps depuis pas.ts).
 import { camera, renderer, scene } from '../monde';
 import { etatPassage } from '../passage';
 import { auVolant } from '../voiture';

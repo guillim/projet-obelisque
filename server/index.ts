@@ -14,6 +14,8 @@ import { ouvrirLeaderboard } from './leaderboard';
 import { ACTES, BOUGE_M, cadence, envoyer, LIMITES } from './garde';
 import { serveurHttp } from './page';
 import { ouvrirPrises } from './prises';
+import { ouvrirGp } from './gp';
+import { GP_PROTO } from '../shared/gp-salon';
 import { AI_TAKE_R, AI_TAKE_V, makeTraffic, replaceDelay, retireAi, stepTraffic, type AiCar } from '../shared/traffic';
 import { emoteAllowed, emoteId } from '../shared/emote';
 import { nameOr } from '../shared/names';
@@ -116,13 +118,14 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       p.color = num(msg.color, 0, 0xffffff, 0xe9b548) | 0; p.pf = num(msg.pf, 0, 9, 0) | 0;
       p.ready = true;
       p.compact = msg.c === 1; p.rythme = p.compact && msg.r === 1; p.gestes = p.rythme && msg.g === 1; p.file.length = 0; p.entier = true; p.avant = !(msg.vo >= 2);
-      send(p, { t: 'welcome', v: PROTO, id: p.id, jeton: p.jeton, z: ZONES_PROTO, vo: VOIES });
+      send(p, { t: 'welcome', v: PROTO, id: p.id, jeton: p.jeton, z: ZONES_PROTO, vo: VOIES, gp: GP_PROTO });
       broadcast(room, roster(room)); send(p, board(room)); { const l = lb.lignes(); if (l) send(p, { t: 'rec', l }); } send(p, { t: 'tag', it: room.it });
       for (const [i, [dx, dy]] of room.down) send(p, { t: 'prop', i, dx, dy });
       send(p, { t: 'deg', l: [...room.deg.keys()].map(i => etat(room, i)), tout: 1 });   // voitures abîmées et épaves
       send(p, balState(room, Date.now()));                                         // poteaux vides ou garnis, pour qui arrive en cours de partie
       break;
     }
+    case 'gp': gp.message(p, msg, Date.now()); break;   // T764 : server/gp.ts
     case 'grimpe': {   // T56b : relayé aux autres, après un contrôle de bon sens (à pied, près de sa position, au plus un début par 0,2 s)
       const g = makeGrimpe(), now = Date.now();
       if (!p.ready || p.m !== 0 || !lireGrimpe(g, msg)) return;
@@ -446,6 +449,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
 function tick(): void {
   const room = salle;
   if (!room.players.size) return;
+  gp.tour(Date.now());
     // Jeu du chat : dès deux joueurs, l'un est le chat ; il passe le rôle en touchant quelqu'un
     const ready = [...room.players.values()].filter(q => q.ready && q.lastMs), now = Date.now();
     let it = room.players.get(room.it);
@@ -556,7 +560,7 @@ function reprend(ws: WebSocket, jeton: unknown): Player | undefined {
 }
 function quitte(p: Player): void {
   const room = p.room;
-  jetons.delete(p.jeton);
+  jetons.delete(p.jeton); gp.quitte(p, Date.now());
   if (p.car >= 0) room.cars[p.car].owner = -1;
   room.players.delete(p.id);
   for (const q of room.players.values()) { q.hitBy.delete(p.id); q.hits.delete(p.id); }
@@ -568,6 +572,7 @@ function quitte(p: Player): void {
 // T706 : sans DATABASE_URL, le tableau reste en mémoire (local, essais)
 const lb = ouvrirLeaderboard(process.env.DATABASE_URL ? basePostgres(process.env.DATABASE_URL) : baseMemoire(), l => broadcast(salle, { t: 'rec', l }));
 void lb.charger();
+const gp = ouvrirGp<Player>({ texte: send, trame: (p, t) => envoyer(p.ws, t, p.compact) });
 const server = serveurHttp((req, res) => lb.http(req, res));
 const prises = ouvrirPrises<Player>(server, { entre, reprend, quitte, message: (p, msg) => onMessage(p.room, p, msg), pseudoPris: msg => msg.lb === 1 && !lb.admis(msg.name, msg.k) });
 const battement = setInterval(tick, 1000 / SEND_HZ);

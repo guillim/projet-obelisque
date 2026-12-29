@@ -66,3 +66,15 @@ export const basinMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 export const vcStone = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 export const lam = (color: number, o: THREE.MeshLambertMaterialParameters = {}) => new THREE.MeshLambertMaterial({ color, ...o });
 export const T = (x: number, y: number, z: number, ry = 0, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(s, s, s));
+
+/** L'étiquette de nom au-dessus d'un joueur ou d'une voiture. */
+export function buildLabel(text: string): THREE.Sprite {
+  const tex = canvasTex(256, 64, g => {
+    g.font = '600 30px -apple-system, "Segoe UI", Roboto, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const w = Math.min(244, g.measureText(text).width + 28);
+    g.fillStyle = 'rgba(42,34,51,0.72)'; roundRect(g, 128 - w / 2, 10, w, 44, 14); g.fill();
+    g.fillStyle = '#fff'; g.fillText(text, 128, 33, 228);
+  });
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  sp.scale.set(2.0, 0.5, 1); return sp;
+}

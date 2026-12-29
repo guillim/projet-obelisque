@@ -4,7 +4,7 @@ import { randomInt } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { cleanName } from '../shared/names';
 import { PAGE_HOTE } from '../shared/proto';
-import { cleNom, lignes, ranger, tableau, type EpreuveRec, type Ligne, type Tableau } from '../shared/records';
+import { cleNom, IDS, lignes, ranger, tableau, type EpreuveRec, type Ligne, type Tableau } from '../shared/records';
 import { verifier } from '../shared/trace/verif';
 import { empreinte, type Base, type Pseudo } from './base';
 import { adresse, cadence, origineAdmise, quotaEcritures, reseauDe } from './garde';
@@ -115,7 +115,7 @@ export function ouvrirLeaderboard(base: Base, change: (l: Ligne[]) => void, surR
       }
       // un temps annulé à la main ne revient pas au tableau par le renvoi de sa trace
       let entre = false; if (!deja?.annule) retenir(() => { entre = ranger(T, e, moi.pseudo, s) || entre; }); if (entre) change(lignes(T));
-      return [200, { l: lignes(T), ...(neuf && { code: neuf }) }];
+      return [200, { l: lignes(T), ev: IDS, ...(neuf && { code: neuf }) }];
     });
   }
 
@@ -150,7 +150,7 @@ export function ouvrirLeaderboard(base: Base, change: (l: Ligne[]) => void, surR
     }
     if (req.method === 'GET' && url === '/leaderboard') {
       if (qui !== undefined && !borne(qui, 'lire', 30, 1000)) rendre(429, { why: 'essais' });
-      else void charger().then(() => (lu ? rendre(200, { l: lignes(T) }) : rendre(503, { why: 'base' })));
+      else void charger().then(() => (lu ? rendre(200, { l: lignes(T), ev: IDS }) : rendre(503, { why: 'base' })));
       return true;
     }
     if (req.method !== 'POST') { rendre(405); return true; }

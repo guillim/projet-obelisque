@@ -2,7 +2,7 @@
   "//": "Brouillon de lieu.py --nouveau : `aire`, `voile`, `coiffes`, `ecran` sont réécrits à chaque construction, sauf ceux que nomme `style.main`.",
   "rang": 22,
   "paquet": {
-    "version": 11,
+    "version": 13,
     "constructeur": "brouillon",
     "releve": {
       "bbox": [
@@ -791,6 +791,26 @@
           "sans": [
             "etoile-peinture"
           ],
+          "silhouettes": {
+            "zone": [
+              -2040,
+              -60,
+              -1889,
+              55
+            ],
+            "copies": [
+              [
+                "reverbere-loin",
+                "i-reverbere"
+              ]
+            ],
+            "autos": [
+              -2000,
+              -35,
+              -1889,
+              30
+            ]
+          },
           "fondre": [
             [
               "mur-ombre",

@@ -10,7 +10,7 @@ import { makeProps } from '@shared/world';
 import { BAS, HAUTS, NB_HAUTS } from '../src/personnages/tenues';
 import { AMBIANCE, COIFFURES, distincts, ecartHaut, JOUEUR, MODELES, PLACES, TOUR, basPlace, coiffurePlace, hautPlace, modelePlace, placeDe, rangPlace, sosieFile, sosieGroupe } from '../src/personnages/sosies';
 import { banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { fichierPaquet } from './paquet-commite';
 
 const ENV = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};

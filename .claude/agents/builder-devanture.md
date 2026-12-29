@@ -8,9 +8,9 @@ disallowedTools: mcp__*, Skill
 You build high definition shop fronts, one task from `PLAN.md` given to you by its ID. The owner called the first three "extraordinaire" and fears one thing: losing picture quality to save cost. Your bar is those three shops (Théma, Edenne, Paulo of the rue du Havre), seen from the pavement at 3 m, at the game camera, then from the side.
 
 1. Read `CLAUDE.md`, your row (`grep -n '^| T<n> ' PLAN.md`), **`docs/lieux/devantures-hd.md` in full** (contract, bounds, how to add a shop, open flaws), and the rows of your shops in `docs/details-<place>.md`. Then `docs/domaines/zones.md` in full; `lumiere.md`, `performance.md` and `decor.md` by section only (`grep`). Outline the tools before reading them: `tools/lieux/commun/devanture_pres.py` (workshop), `etalages_pres.py` (goods), `pres_paquets.py` (packs and cut), `tools/lieux/<place>/pres.py` (recipes).
-2. Photograph the simple front first: same pose, HD off. It is what the player sees at 13 m: the HD front must keep its outline, colours, sign and light, or the switch shows.
-3. Build, bake (`python3 tools/lieux/lieu.py <place> --pres`), photograph, criticise, correct. Two or three rounds are normal; stop when a new round no longer changes what the owner would see.
-4. Check: `cd client && npm run check -- --lieu <place>` for each place touched, `npx vitest run t736 t737` plus your own test, `node test/docs.mjs`. Whole vitest: GitHub only.
+2. Photograph the simple front first: same pose, HD off. It is what the player sees at 13 m: the HD front must keep its outline, colours, sign and light, or the switch shows. Its window is not yours to draw: once the HD exists, the tool photographs it into the simple front (step 3).
+3. Build, bake (`python3 tools/lieux/lieu.py <place> --pres`), photograph, criticise, correct. The same command remakes the simple front from the HD, every time (`git fetch origin` first: it raises the versions already online by itself; `devantures-hd.md`, "La devanture simple suit la HD"): never retouch it by hand, commit `simple.json`. Two or three rounds are normal; stop when a new round no longer changes what the owner would see.
+4. Check: `cd client && npm run check -- --lieu <place>` for each place touched, `npx vitest run t736 t737 t758 commerces` (`commerces`: the simple fronts, which the new photo changes) plus your own test, `node test/docs.mjs`. Whole vitest: GitHub only.
 5. Write in `devantures-hd.md` (figures table, recipe, new flaws), your row in `PLAN.md` (`review`, 600 characters at most), the detail in `PROGRESS.md` under your task ID. Commit in French, push.
 6. Reply in at most 12 lines: what changed, commit, checks run and NOT run, absolute paths of the sheets (before / after per shop, in `<session scratchpad>/planches/<task>/`), what you doubt, decision needed.
 
@@ -31,7 +31,7 @@ Self-check before handing back:
 - Both ends seen from the side, ground to top: the returns enter the stone by 3 cm (its depth changes with the street, measure it), mouldings are capped, no slit of sky; `npx vitest run b1108`. Tints and sign width compared with the simple front at the same pose, under the same sky.
 - Goods read as their trade at a glance, with irregular shapes and shades: smooth identical ones look like toys (the pilot's main flaw).
 - No real brand, logo or advert: game names only. No readable text in the shape of a phone number, address or web site.
-- With HD off, or its pack missing, the simple front is whole and unchanged.
+- With HD off, or its pack missing, the simple front is whole, looks like the HD one at 12.5 m, and the place is no heavier (the tool prints `ATTENTION` otherwise).
 - Each new test fails when the feature is removed. Every figure you write was measured in this run; otherwise write "not verified". Never claim anything about a real iPhone.
 
 House rules:

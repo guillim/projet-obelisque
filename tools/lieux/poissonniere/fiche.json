@@ -1,0 +1,322 @@
+{
+  "//": "T802 : brouillon, fin du bd Montmartre, carrefour de la rue Montmartre et bd Poissonnière (docs/details-poissonniere.md). Fermé (`horsJeu`), parent `montmartre` pas encore relevé, `bonnenouvelle` viendra après. Repère du lieu : origine à la porte, y le long du boulevard (cap 12,18°), x à droite (sud-est). `repere` fixe la rue droite. Au raccord, écrire : `catalogue.parent` \"montmartre\", `fermeture` \"barriere\", `porte` -2 (refusés tant que la fiche parente n'existe pas).",
+  "rang": 37,
+  "paquet": {
+    "version": 2,
+    "constructeur": "brouillon",
+    "releve": {
+      "bbox": [
+        2.3416,
+        48.8695,
+        2.348,
+        48.8729
+      ],
+      "cadre": [
+        1085.0,
+        1485.0,
+        1235.0,
+        1430.0
+      ],
+      "opencities": true
+    },
+    "style": {
+      "genre": "boulevard",
+      "gorge": 17.0,
+      "hauteur": 21.0,
+      "maisons": true,
+      "repere": [
+        1109.0,
+        1291.0,
+        12.18
+      ],
+      "cadre": [
+        -45,
+        45,
+        -10,
+        378
+      ],
+      "etages_max": 8,
+      "sol": [
+        512,
+        1536
+      ],
+      "barriere": [
+        -18.6,
+        16.0
+      ],
+      "essences": {
+        "Sophora": [
+          [
+            0.9,
+            1.02,
+            0.66
+          ],
+          0.9,
+          1.05
+        ],
+        "Styphnolobium": [
+          [
+            0.9,
+            1.02,
+            0.66
+          ],
+          0.9,
+          1.05
+        ]
+      },
+      "garees": true,
+      "aire": [
+        [
+          -18.58,
+          -3.0,
+          15.1,
+          48.0,
+          -0.35
+        ],
+        [
+          -17.63,
+          45.0,
+          16.97,
+          310.2,
+          -0.35
+        ],
+        [
+          -16.8,
+          307.0,
+          15.5,
+          319.3,
+          -0.35
+        ],
+        [
+          -14.2,
+          316.0,
+          15.5,
+          324.0,
+          -0.35
+        ],
+        [
+          -14.2,
+          321.2,
+          17.87,
+          329.0,
+          -0.35
+        ],
+        [
+          -16.6,
+          325.9,
+          18.0,
+          368.0,
+          -0.35
+        ],
+        [
+          -40.0,
+          40.8,
+          -13.5,
+          54.0
+        ],
+        [
+          13.0,
+          45.0,
+          40.0,
+          57.8
+        ],
+        [
+          -40.0,
+          243.2,
+          -13.5,
+          255.0
+        ],
+        [
+          13.0,
+          263.8,
+          38.6,
+          271.4
+        ],
+        [
+          13.0,
+          321.8,
+          40.0,
+          328.2
+        ]
+      ],
+      "fonds": [
+        [
+          -18.2,
+          174.6,
+          -18.1,
+          194.2,
+          5,
+          9
+        ],
+        [
+          17.6,
+          195.0,
+          17.6,
+          182.0,
+          5,
+          9
+        ]
+      ],
+      "terrasses": 3,
+      "ouverts": [
+        [
+          0,
+          377
+        ]
+      ],
+      "mobilier_copies": [
+        "reverbere",
+        "potelet",
+        "borne",
+        "corbeille",
+        "banc"
+      ]
+    }
+  },
+  "catalogue": {
+    "octetsMax": 2097152,
+    "fermeture": "grille",
+    "porte": -1,
+    "proto": 16,
+    "x": 1109.0,
+    "y": 1291.0,
+    "nx": 0.977,
+    "ny": 0.211,
+    "aire": [
+      [
+        1130.626,
+        1297.448,
+        25.5,
+        16.84,
+        11.83
+      ],
+      [
+        1282.533,
+        1328.793,
+        132.6,
+        17.3,
+        11.83
+      ],
+      [
+        1414.964,
+        1357.705,
+        6.15,
+        16.15,
+        11.83
+      ],
+      [
+        1421.934,
+        1357.879,
+        4.0,
+        14.85,
+        11.83
+      ],
+      [
+        1427.169,
+        1357.797,
+        3.9,
+        16.035,
+        11.83
+      ],
+      [
+        1448.288,
+        1363.517,
+        21.05,
+        17.3,
+        11.83
+      ],
+      [
+        1149.689,
+        1327.148,
+        6.6,
+        13.25,
+        12.18
+      ],
+      [
+        1164.834,
+        1275.941,
+        6.4,
+        13.5,
+        12.18
+      ],
+      [
+        1346.849,
+        1369.704,
+        5.9,
+        13.25,
+        12.18
+      ],
+      [
+        1376.02,
+        1322.24,
+        3.8,
+        12.8,
+        12.18
+      ],
+      [
+        1432.275,
+        1333.666,
+        3.2,
+        13.5,
+        12.18
+      ]
+    ],
+    "carte": {
+      "noms": [
+        [
+          "Boulevard Montmartre",
+          1134,
+          1296
+        ],
+        [
+          "Boulevard Poissonnière",
+          1300,
+          1333
+        ]
+      ]
+    },
+    "remplace": [],
+    "voile": [
+      {
+        "recul": 120,
+        "noms": [
+          "t163-peinture",
+          "t244-traces",
+          "ombres-mobilier",
+          "bordure",
+          "eau-bassin",
+          "t111-quai",
+          "t38-seine"
+        ]
+      },
+      {
+        "recul": 200,
+        "noms": [
+          "t64-mosaique",
+          "t64-cabines",
+          "t64-porte",
+          "noel-porte-cabine",
+          "d5-balpierre",
+          "d5-balustres",
+          "d5-drapeaux",
+          "ouv-lisses",
+          "moto-bequille"
+        ]
+      }
+    ],
+    "ecran": {
+      "haut": 17,
+      "baies": [
+        [
+          2.2,
+          5.0
+        ],
+        [
+          24,
+          5.0
+        ]
+      ]
+    }
+  },
+  "horsJeu": "T802 : brouillon, pas encore raccordé à `montmartre` (B1204)"
+}

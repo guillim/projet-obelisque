@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { PLACE, ROYALE_MURS } from '@shared/zones';
 import { peindrePignon, uvPignon } from './decor/pignon';
 import { JOUR, OMBRE_JOUR, PIERRE_SOLEIL_JOUR, suivreRenvois, T36 } from './soleil';
+import { voiler } from './zones/pres-lumiere';
 import { cuireHiver, peindreHiver } from './decor/hiver-loin';
 import { QUAI } from './pierre';
 import { sansFeuilles } from './decor/feuillage';
@@ -887,6 +888,8 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // multiplication par sommet, rien par pixel.
   { const brume = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { brume.call(mat, s, r); s.uniforms.uFeuNuit = FEUILLAGE_LOIN; s.uniforms.uSolNuit = SOL_LOIN; s.uniforms.uMurNuit = MUR_LOIN; s.uniforms.uTemple = TEMPLE_LOIN;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uFeuNuit, uSolNuit, uMurNuit, uTemple;').replace('#include <color_vertex>', `#include <color_vertex>\n if ( uv.y > ${((V_ZINC[1] + V_FEU[0]) / 2).toFixed(3)} && uv.y < ${(V_FEU[1] + 0.005).toFixed(3)} ) vColor.rgb *= uFeuNuit; else if ( uv.y > ${V_SOL_SEUIL.toFixed(3)} ) vColor.rgb *= uSolNuit; else vColor.rgb *= -position.z > ${TEMPLE_Y.toFixed(1)} && -position.z < ${(2 * MADELEINE.y - TEMPLE_Y).toFixed(1)} && abs(position.x) < 23.0 ? uTemple : uMurNuit;`); }; }
+  // T743 : ce programme sert aussi aux toits de la rue Royale et au dedans des devantures proches
+  const zinc = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true }); voiler(mat, zinc);
   const pont = poserPont(V, new Maille(lum), bank, far, mat);   // pont à pylônes (T562)
   const gv = V.geo(true), ville = new THREE.Mesh(gv.geo, mat);
   ville.name = 'lointain-ville'; ville.matrixAutoUpdate = false; ville.frustumCulled = false; scene.add(ville);
@@ -905,7 +908,7 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // T618 : témoin sans dessin de l'Arc peint à l'horizon : le lieu qui dessine le vrai le nomme dans `remplace`, sa carte se replie alors
   const arc = new THREE.Object3D(); arc.name = 'arc-loin'; scene.add(arc);
   reunirLieux(scene, [{ m: jardin }, { m: louvre, coupe: gl.net, pres: () => pres }, { m: rue }, { m: quai }, { m: champs }, { m: ouest }, { m: musee, si: riveMontree(scene) }]);
-  const toits = new THREE.Mesh(royale.geo().geo, new THREE.MeshBasicMaterial({ map: tex, vertexColors: true }));   // brouillard de la scène, comme les façades qu'il coiffe
+  const toits = new THREE.Mesh(royale.geo().geo, zinc);   // brouillard de la scène, comme les façades qu'il coiffe
   toits.name = 'lointain-royale'; toits.matrixAutoUpdate = false; scene.add(toits);
   const pano = new THREE.Mesh(panoramaGeo(L[0], L[2], haze, bank, far), new THREE.MeshBasicMaterial({ map: panoramaTexture(haze), vertexColors: true, transparent: true, alphaTest: 0.05, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false, toneMapped: false }));
   // T295 : l'horizon peint ne passe pas par la fonction de tons, et la dernière ligne du ciel est maintenant, à l'écran, la couleur

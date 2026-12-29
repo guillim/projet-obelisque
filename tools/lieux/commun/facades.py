@@ -44,6 +44,7 @@ def maisons_tirees(L, graine, larg=(18.4, 13.8, 20.7, 16.1, 23.0, 11.5), et=(6, 
     return r
 
 
+H_PLAT = 3.56                                      # B961 : bas de l'entablement du dessin, au-dessus d'un rez-de-chaussée posé à part
 H_VIT, VIDE = 4.16, 5.8                            # T566 : bas du mur au-dessus des commerces ; vide entre deux commerces à partir duquel l'immeuble garde son rez-de-chaussée dessiné
 
 
@@ -68,6 +69,7 @@ class Facades:
         self.balcons = BALCONS
         self.nu = None                                                            # T570 : (s0, s1, z0, z1), le mur nu d'un rez-de-chaussée resté à plat
         self.vitrines, self.baies, self.bois = [], [], None                        # T566 : commerces du front en cours [(s0, s1, clef, lieu)] ; baies laissées ouvertes [(milieu, arc ?, clef)] ; façades de bois continues : (clefs, haut)
+        self.rez_plat = None                                                      # B961 : pose le rez-de-chaussée d'une maison à plat (sinon celui du dessin de l'atlas), jusqu'à `H_PLAT`
         self.souches_une = 0                                                      # T554 : une souche par immeuble au lieu de deux jusqu'à ce relief
         self.souche_fine = True                                                   # couronnement et mitron des souches
         self.second_ton = True                                                    # deux tons de pierre pour les genres 'N' (trois appels)
@@ -235,8 +237,10 @@ class Facades:
             ton_b = genre == 'N' and self.second_ton and (im * 5 + graine * 3) % 7 in (1, 4, 6)
             M.soleil = (MUR_SOLEIL_B if soleil else MUR_DOS_B) if ton_b else (MUR_SOLEIL if soleil else MUR_DOS); M.ombre = OMBRE_B if ton_b else OMBRE_A
             pi, pc = (PIERRE_B, PIERRE_CB) if ton_b else (PIERRE, PIERRE_C)
+            ras = genre == 'N' and self.rez_plat and not self.vitrines
             for c in range(0, n, nb):                                            # le dessin de l'immeuble, répété sur sa largeur
-                m = min(nb, n - c); quad(sa + c * wb, sa + (c + m) * wb, 0, z0 := H_VIT if self.vitrines else 0, 0, h, ux, ux + m * bay, A.Z_NORD + z0, A.Z_NORD + h)
+                m = min(nb, n - c); quad(sa + c * wb, sa + (c + m) * wb, 0, z0 := H_VIT if self.vitrines else H_PLAT if ras else 0, 0, h, ux, ux + m * bay, A.Z_NORD + z0, A.Z_NORD + h)
+            if ras: self.rez_plat(M.soleil, p, (nx, ny, 0), (tx, ty, 0), sa, sb, n, im + graine, relief)
             if self.vitrines:                                                    # T566 : rez-de-chaussée ouvert ; le dessin de l'immeuble n'y reste que sur les travées entières des longs vides
                 for ga, gb in trous(self.vitrines, L):
                     for b in range(n):
@@ -260,7 +264,7 @@ class Facades:
                         saillie(P, sa + 0.15, sb - 0.15, z - 0.12, z + 0.08, 0.55, pc, 'hb' + bouts)
                         M.mur(x0 + tx * (sa + 0.2) + nx * 0.5, y0 + ty * (sa + 0.2) + ny * 0.5, x0 + tx * (sb - 0.2) + nx * 0.5, y0 + ty * (sb - 0.2) + ny * 0.5, nx, ny, z + 1.0, z0=z + 0.08,
                               v0=(A.Z_FER + 0.02) / AH, v1=(A.Z_FER + 0.97) / AH)
-                for b in range(n):                                               # devantures en applique et stores des boutiques droites
+                for b in range(0 if ras else n):                                 # devantures en applique et stores des boutiques droites
                     sc = sa + (b + 0.5) * wb; hz = (b * 7919 + (im + graine) * 104729) % 97 / 97.0; bd = b % nb
                     if self.vitrines and not any(ga - 0.05 < sc - wb / 2 and sc + wb / 2 < gb + 0.05 for ga, gb in trous(self.vitrines, L)): continue
                     if d == 1 and bd == 0: applique(sc - 1.45 * wb / bay, sc + 1.45 * wb / bay, 3.6, ux + 0.5 * bay - 1.45, ux + 0.5 * bay + 1.45, A.Z_NORD, DEVANTURES[(b * 3 + im * 5 + graine) % len(DEVANTURES)])

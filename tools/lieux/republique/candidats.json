@@ -1,0 +1,24 @@
+{
+ "//": "Écrit par lieu.py republique --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [2544, 1448, 2895, 1691],
+ "liste": [
+  {"osm": "w450130138", "nom": "Place de la République", "genre": "place", "x": 2751, "y": 1570, "dist": 0, "vu": "oui", "facade": 564, "rang": 1},
+  {"osm": "r983904", "nom": "Caserne Vérines", "genre": "connu", "x": 2698, "y": 1664, "dist": 0, "vu": "oui", "facade": 293, "rang": 1},
+  {"osm": "w56457505", "nom": "Église Sainte-Elisabeth", "genre": "culte", "x": 2577, "y": 1326, "dist": 187, "vu": "oui", "facade": 22, "rang": 1},
+  {"osm": "w313420244", "nom": "Miroir d'Eau", "genre": "fontaine", "x": 2657, "y": 1586, "dist": 0, "vu": "oui", "facade": 71, "rang": 2},
+  {"osm": "w227150549", "nom": "Monument à la République", "genre": "œuvre", "x": 2721, "y": 1567, "dist": 0, "vu": "oui", "facade": 46, "rang": 2},
+  {"osm": "w313420213", "nom": "République", "genre": "classé", "x": 2753, "y": 1558, "dist": 0, "vu": "oui", "facade": 34, "rang": 2},
+  {"osm": "w56347022", "nom": "Le République", "genre": "théâtre", "x": 2582, "y": 1535, "dist": 1, "vu": "oui", "facade": 14, "rang": 2},
+  {"osm": "n711007572", "nom": "Théâtre Déjazet", "genre": "théâtre", "x": 2812, "y": 1441, "dist": 2, "vu": "oui", "facade": 57, "rang": 2},
+  {"osm": "n7356623336", "nom": "boutique, 180 Rue du Temple", "genre": "classé", "x": 2692, "y": 1482, "dist": 2, "vu": "oui", "facade": 49, "rang": 2},
+  {"osm": "w63201555", "nom": "Bourse du travail", "genre": "connu", "x": 2536, "y": 1646, "dist": 14, "vu": "oui", "facade": 37, "rang": 2},
+  {"osm": "n13907525586", "nom": "PA_955", "genre": "œuvre", "x": 2808, "y": 1407, "dist": 30, "vu": "oui", "facade": 20, "rang": 2},
+  {"osm": "n1635047339", "nom": "Le Gibus", "genre": "connu", "x": 2850, "y": 1721, "dist": 73, "vu": "oui", "facade": 28, "rang": 2, "aussi": ["Apollo Théâtre"]},
+  {"osm": "w76910095", "nom": "Square Frédérick Lemaître", "genre": "jardin", "x": 2846, "y": 1840, "dist": 179, "vu": "oui", "facade": 13, "rang": 2},
+  {"osm": "n706744257", "nom": "hôtel", "genre": "hôtel", "x": 2545, "y": 1573, "dist": 0, "vu": "oui", "facade": 112, "rang": 3},
+  {"osm": "n12565341501", "nom": "Le Donjon - Escape The Room", "genre": "curiosité", "x": 2749, "y": 1572, "dist": 0, "vu": "oui", "facade": 1, "rang": 3},
+  {"osm": "n293982721", "nom": "hôtel, 10 Place de la République", "genre": "hôtel", "x": 2845, "y": 1601, "dist": 1, "vu": "oui", "facade": 171, "rang": 3},
+  {"osm": "w63196904", "nom": "hôtel", "genre": "hôtel", "x": 2574, "y": 1695, "dist": 8, "vu": "non", "facade": 6, "rang": 3},
+  {"osm": "w56347066", "nom": "hôtel, 4 Rue Meslay", "genre": "hôtel", "x": 2640, "y": 1514, "dist": 10, "vu": "oui", "facade": 35, "rang": 3},
+  {"osm": "n12518524676", "nom": "galerie", "genre": "galerie", "x": 2736, "y": 1476, "dist": 16, "vu": "non", "facade": 0, "rang": 3}
+ ]
+}

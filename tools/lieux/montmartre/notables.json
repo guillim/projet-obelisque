@@ -1,0 +1,230 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {
+   "osm": "w54572719",
+   "nom": "Théâtre national de l'Opéra Comique",
+   "x": 836,
+   "y": 1078,
+   "rang": 1,
+   "etat": "à faire",
+   "traits": [
+    "façade de théâtre en pierre claire sur la place Boieldieu, dos au boulevard",
+    "arcades et colonnes à l'étage (connaissance générale, non vérifié)",
+    "toit en zinc (non vérifié)"
+   ],
+   "sources": [
+    "OSM ; aucune photo regardée"
+   ],
+   "tache": "T801",
+   "cout": "au plus 2 000 triangles, à la main"
+  },
+  {
+   "osm": "r1085186",
+   "nom": "Hôtel de Mercy-Argenteau",
+   "x": 1011,
+   "y": 1306,
+   "rang": 1,
+   "etat": "à faire",
+   "traits": [
+    "hôtel particulier du XVIIIe au coin de la rue (non vérifié)",
+    "façade de 39 m (relevé)",
+    "pierre claire"
+   ],
+   "sources": [
+    "OSM ; aucune photo regardée"
+   ],
+   "tache": "T801",
+   "cout": "au plus 1 000 triangles"
+  },
+  {
+   "osm": "n7104031376",
+   "nom": "immeuble de bureaux, bd des Italiens",
+   "x": 894,
+   "y": 1158,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "façade de 166 m (relevé)",
+    "pierre de taille (non vérifié)",
+    "occupant à nom de métier"
+   ],
+   "sources": [
+    "OSM ; aucune photo regardée"
+   ],
+   "tache": "T801",
+   "cout": "au plus 1 500 triangles"
+  },
+  {
+   "osm": "n4954891336",
+   "nom": "grand magasin, 2 Boulevard Haussmann",
+   "x": 916,
+   "y": 1273,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "grand magasin d'angle, 99 m de façade (relevé)",
+    "rotonde d'angle (non vérifié)",
+    "vitrines au rez-de-chaussée"
+   ],
+   "sources": [
+    "OSM ; aucune photo regardée"
+   ],
+   "tache": "T801",
+   "cout": "au plus 1 500 triangles"
+  },
+  {
+   "osm": "w54564626",
+   "nom": "ancien siège de banque, bd des Italiens",
+   "x": 743,
+   "y": 1059,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "grande façade de pierre classée, 86 m (relevé)",
+    "pavillon central à horloge (non vérifié)",
+    "grandes baies"
+   ],
+   "sources": [
+    "OSM ; Bouwens van der Boijen (mort en 1907), non vérifié"
+   ],
+   "tache": "T801",
+   "cout": "au plus 2 000 triangles"
+  },
+  {
+   "osm": "r1085247",
+   "nom": "Hôtel des Ventes de Drouot",
+   "x": 891,
+   "y": 1408,
+   "rang": 2,
+   "etat": "pas visible",
+   "traits": [
+    "bâtiment des années 1976-1980, hors de l'aire (76 m)",
+    "architectes morts depuis moins de 70 ans : ne pas reproduire sans le propriétaire",
+    "façade sculpturale (non vérifié)"
+   ],
+   "sources": [
+    "OSM ; connaissance générale, non vérifié"
+   ],
+   "raison": "rue Drouot, au-delà de l'amorce ; œuvre protégée"
+  },
+  {
+   "osm": "n1427702658",
+   "nom": "Théâtre des Variétés",
+   "x": 1099,
+   "y": 1267,
+   "rang": 3,
+   "etat": "à faire",
+   "traits": [
+    "petit fronton triangulaire entre deux immeubles plus hauts",
+    "deux niveaux de colonnes",
+    "enseigne lumineuse rouge"
+   ],
+   "sources": [
+    "Panoramax, vue à 360° du 19 févr. 2025, regardée"
+   ],
+   "tache": "T801",
+   "cout": "au plus 1 500 triangles, colonnes comprises"
+  },
+  {
+   "osm": "n253987375",
+   "nom": "hôtel",
+   "x": 1135,
+   "y": 1271,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [],
+   "raison": "hôtel sans façade singulière relevée"
+  },
+  {
+   "osm": "w769711630",
+   "nom": "fontaine",
+   "x": 914,
+   "y": 1187,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "0 m de façade au relevé : non vu"
+  },
+  {
+   "osm": "n4440260838",
+   "nom": "hôtel",
+   "x": 874,
+   "y": 1127,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [],
+   "raison": "hôtel sans façade singulière relevée"
+  },
+  {
+   "osm": "n10804882603",
+   "nom": "restaurant, 7 Rue du Faubourg Montmartre",
+   "x": 1133,
+   "y": 1346,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "rue du Faubourg-Montmartre, au-delà de la porte de sortie"
+  },
+  {
+   "osm": "ajout-grevin",
+   "nom": "musée de cire (Musée Grévan) et son entrée",
+   "x": 1057,
+   "y": 1299,
+   "rang": 1,
+   "etat": "à faire",
+   "traits": [
+    "porche en arc à décor ocre et or",
+    "bandeau rouge au nom du musée, devanture rouge à affiches",
+    "colonne à spectacles sur le trottoir devant"
+   ],
+   "sources": [
+    "Panoramax, vue à 360° du 19 févr. 2025, regardée",
+    "position estimée, non relevée"
+   ],
+   "tache": "T801",
+   "cout": "au plus 1 500 triangles"
+  },
+  {
+   "osm": "ajout-jouffroy",
+   "nom": "entrée du passage Jouffroy",
+   "x": 1065,
+   "y": 1301,
+   "rang": 1,
+   "etat": "à faire",
+   "traits": [
+    "arche au rez-de-chaussée d'un hôtel clair",
+    "nom du passage en lettres au-dessus",
+    "trois étages de fenêtres et balustrade au-dessus"
+   ],
+   "sources": [
+    "Panoramax, vue à 360° du 19 févr. 2025, regardée",
+    "position : allée OSM"
+   ],
+   "tache": "T801",
+   "cout": "au plus 800 triangles"
+  },
+  {
+   "osm": "ajout-panoramas",
+   "nom": "entrée du passage des Panoramas",
+   "x": 1073,
+   "y": 1269,
+   "rang": 1,
+   "etat": "à faire",
+   "traits": [
+    "porche bas face au passage Jouffroy (connaissance générale)",
+    "verrière à l'intérieur, non à dessiner au premier paquet",
+    "enseignes suspendues (non vérifié)"
+   ],
+   "sources": [
+    "allée OSM ; entrée non identifiée sur les photos regardées"
+   ],
+   "tache": "T801",
+   "cout": "au plus 800 triangles"
+  }
+ ]
+}

@@ -33,9 +33,11 @@ import { mosaique } from './decor/mosaique';
 import { nuit } from './decor/nuit';
 import { fusion } from './decor/fusion';
 import { listeDeLoin } from './decor/fenetre';
-import { canvasTex, roundRect } from './decor/outils';
+import { buildLabel, canvasTex } from './decor/outils';
 
 export { OMBRE_CENTRE, SH };   // définis dans soleil.ts
+// défini dans decor/outils.ts : qui n'a besoin que de l'étiquette ne charge pas tout le décor
+export { buildLabel };
 
 /** Pièces du décor, dans l'ordre de construction (celui d'avant T59d : maillages et matériaux sont créés dans cet ordre, dont
  *  dépendent le tri du rendu, le préchauffage T34 et les tâches différées). Un nouvel élément de décor : un fichier dans
@@ -170,17 +172,6 @@ export function buildTagMarker(): THREE.Sprite {
 }
 
 // ---------- Étiquettes et cœurs ----------
-
-export function buildLabel(text: string): THREE.Sprite {
-  const tex = canvasTex(256, 64, g => {
-    g.font = '600 30px -apple-system, "Segoe UI", Roboto, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const w = Math.min(244, g.measureText(text).width + 28);
-    g.fillStyle = 'rgba(42,34,51,0.72)'; roundRect(g, 128 - w / 2, 10, w, 44, 14); g.fill();
-    g.fillStyle = '#fff'; g.fillText(text, 128, 33, 228);
-  });
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-  sp.scale.set(2.0, 0.5, 1); return sp;
-}
 
 let _heart: THREE.CanvasTexture | null = null;
 export function buildHeart(): THREE.Sprite {

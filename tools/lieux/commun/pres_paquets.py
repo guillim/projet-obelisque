@@ -2,20 +2,24 @@
 
   python3 tools/lieux/lieu.py <nom> --pres         # les deux, sur le paquet déjà construit, en quelques secondes
   python3 tools/lieux/lieu.py <nom> --pres --refaire-a-part <cle>   # T749 : sur demande du propriétaire, rebâtit aussi cet intérieur à part
+  python3 tools/lieux/lieu.py --metier <métier>    # T758 : le métier, puis tous les lieux qui le portent, photos des devantures simples comprises
+Une version déjà en ligne dont le paquet change monte toute seule, et l'outil le dit (T758).
   (B1109 : ajouter --accepter-les-changements si le code qui le dessine a changé depuis son paquet)
 
 `paquet.pres` dit où est chaque devanture (contrat du moteur) et jusqu'à quelle hauteur elle remplace la simple (`haut`) ; sa recette est
 dans `tools/lieux/<nom>/pres.py` (`RECETTES`). `paquet.pres_coupe` nomme les maillages qui cèdent : `entiers`, triangle par triangle,
 seulement ceux qui tiennent dans la boîte de la devanture ; `tailles`, coupés net à ses côtés et à
 son plafond (les murs qui passent derrière la glace) ; `fonds`, à ses côtés sur toute leur hauteur (la toile cachée derrière ces murs). Rien ne change à l'image tant qu'aucune devanture proche n'est montrée : les bouts restent dessinés."""
-import hashlib, importlib, importlib.util, json, math, os, sys
+import hashlib, importlib, importlib.util, json, math, os, sys, tempfile
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [ICI, os.path.join(ICI, '..', '..', 'map')]
 import numpy as np
 
 import annexe as AN
+import avant_photos
 import fiches
+import simple_pres
 import zones as Z
 from zones_outils import Maille
 
@@ -37,28 +41,61 @@ def maille(nom, mat, q, ordre=0, **o):
 def triangles(mailles): return sum(len(m['m'].idx) // 3 for m in mailles)
 
 
-def metier(nom):
-    """T741 : le paquet d'un métier : son atlas, et ses pièces dans leur repère, éclairées dans sa boutique modèle. Rend ce qu'une adresse en compte."""
-    fiche = fiches.metiers()[nom]; A = importlib.import_module('metier_' + nom).modele(); P = A.palettes[-1]; tex, mat = P.textures(); mailles = [maille(n, mat['nom'], q, modele=True) for n, q in A.pieces().items()]
-    b64, _ = Z.paquet('metier-' + nom, fiche['version'], *RIEN, mailles, tex, [mat]); f = os.path.join(fiches.SORTIE, fiches.nom_metier(nom, fiche['version'])); sha = hashlib.sha256(b64).hexdigest()
+def metier(nom, adresses=False):
+    """`adresses` (T758, `--metier`) : tous ses lieux sont refaits à la suite ; sa version monte si elle est en ligne, au lieu de refuser. T741 : le paquet d'un métier : son atlas, et ses pièces dans leur repère, éclairées dans sa boutique modèle. Rend ce qu'une adresse en compte."""
+    fiche = dict(fiches.metiers().get(nom) or {'version': 1}); P, mat, mailles, faire = atelier_metier(nom, fiche); b64 = faire()
+    if adresses and fiches.change_en_ligne(fiches.nom_metier(nom, fiche['version']), b64): enlever(fiches.nom_metier(nom, fiche['version'])); fiche['version'] = fiches.monter(nom); b64 = faire()
+    f = os.path.join(fiches.SORTIE, fiches.nom_metier(nom, fiche['version'])); sha = hashlib.sha256(b64).hexdigest()
     usage, publie, ici = [n for n, _ in fiches.adresses_du_metier(nom)], fiches.en_ligne(os.path.basename(f)), open(f, 'rb').read() if os.path.exists(f) else None
-    if publie not in (None, b64) or (ici not in (None, b64) and len(usage) > 1):      # pas encore en ligne et une seule adresse : il se refait librement
-        raise SystemExit('métier %s v%d : son paquet change, et %s : monter `version` dans metiers.json et celle de ses adresses (%s)' % (nom, fiche['version'], 'il est déjà en ligne' if publie not in (None, b64) else '%d devantures s\'en servent' % len(usage), ', '.join(sorted(set(usage)))))
+    if publie not in (None, b64) or (ici not in (None, b64) and len(usage) > 1 and not adresses):      # pas encore en ligne et une seule adresse : il se refait librement
+        raise SystemExit('métier %s v%d : son paquet change, et %s : monter `version` dans metiers.json et celle de ses adresses (%s), ou lancer `python3 tools/lieux/lieu.py --metier %s`, qui fait tout' % (nom, fiche['version'], 'il est déjà en ligne' if publie not in (None, b64) else '%d devantures s\'en servent' % len(usage), ', '.join(sorted(set(usage))), nom))
     if len(b64) > OCTETS: raise SystemExit('métier %s : %d octets sur %d' % (nom, len(b64), OCTETS))
     print('métier %s : %d pièces, %d triangles, %d octets, %.2f Mio de textures' % (nom, len(mailles), triangles(mailles), len(b64), P.octets() / 1048576)); fiches.ecrire(f, b64)
-    tous = {**fiches.metiers(), nom: {'version': fiche['version'], 'sha256': sha}}; fiches.ecrire(fiches.METIERS, json.dumps(tous, ensure_ascii=False, indent=1) + '\n'); return {'version': fiche['version'], 'sha': sha[:12], 'mat': mat['nom'], 'gpu': P.octets(), 'tri': {m['nom']: triangles([m]) for m in mailles}}
+    fiches.ecrire_metiers({**fiches.metiers(), nom: {'version': fiche['version'], 'sha256': sha}}); return {'version': fiche['version'], 'sha': sha[:12], 'mat': mat['nom'], 'gpu': P.octets(), 'tri': {m['nom']: triangles([m]) for m in mailles}}
 
 
-def paquet(nom, p, recettes, metiers):
-    recette, plafond = recettes.RECETTES[p['cle']]; A = recette(*coins(p)); A.cuire(recettes.PROF, plafond); lus = A.mailles(); tex, mats = A.textures(); plus, tri, gpu, m = None, 0, A.octets_textures(), metiers.get(p.get('metier'))
+def atelier_metier(nom, fiche):
+    """La palette, le matériau, les maillages du métier et de quoi en faire le paquet, à la version que dit `fiche` à l'appel ; rien n'est écrit."""
+    A = importlib.import_module('metier_' + nom).modele(); P = A.palettes[-1]; tex, mat = P.textures(); mailles = [maille(n, mat['nom'], q, modele=True) for n, q in A.pieces().items()]
+    return P, mat, mailles, lambda: Z.paquet('metier-' + nom, fiche['version'], *RIEN, mailles, tex, [mat])[0]
+
+
+def enlever(f):
+    f = os.path.join(fiches.SORTIE, f)
+    if os.path.exists(f): os.remove(f)
+
+
+def refaire_metier(nom):
+    """T758 : le métier, et la place faite à ses adresses : celles bâties pour un autre paquet que le sien s'effacent, avec une version de plus si elles sont en ligne."""
+    if nom not in fiches.modules_metiers(): raise SystemExit('métier inconnu : %s (%s) : il lui faut tools/lieux/commun/metier_%s.py' % (nom, ', '.join(fiches.modules_metiers()), nom))
+    tous, l = fiches.fiches(), fiches.adresses_du_metier(nom)
+    for n in sorted({n for n, _ in l}): fiches.verifier_a_part(n, tous[n])         # avant d'écrire quoi que ce soit
+    m = metier(nom, True)
+    for n, p in l:
+        f = '%s-pres-%s-v%d.txt' % (n, p['cle'], p['version']); ici = os.path.join(fiches.SORTIE, f)
+        if os.path.exists(ici) and AN.lire(ici)[0].get('metier') != {'nom': nom, 'version': m['version'], 'sha': m['sha']}:
+            enlever(f)
+            if fiches.en_ligne(f, sans_git=False) is not None: fiches.monter(n, p['cle'])
+
+
+def assembler(nom, p, A, metiers):
+    """Le paquet d'une adresse, de son atelier cuit : (de quoi le refaire à la version de `p`, ses octets, triangles et textures comptés, métier compris). Rien n'est écrit."""
+    lus = A.mailles(); tex, mats = A.textures(); plus, tri, gpu, m = None, 0, A.octets_textures(), metiers.get(p.get('metier'))
     if bool(m) != (len(A.palettes) > 1): raise SystemExit('%s : la fiche et la recette ne disent pas le même métier' % p['cle'])
     if m:                                                                          # T741 : le dedans est au métier, ses pièces ne sont ici qu'une liste de places
         mats.insert(1, dict(nom=m['mat'])); plus = {'metier': {'nom': p['metier'], 'version': m['version'], 'sha': m['sha']}, 'pieces': [[n, *(round(v, 3) for v in q)] for n, *q in A.poses]}; tri = sum(m['tri'][q[0]] for q in A.poses); gpu += m['gpu']
     mailles = [maille('pres-%s%s' % (p['cle'], '-voile' if k == len(lus) - 1 else '-dedans' * k), mats[k]['nom'], q, min(k, 1)) for k, q in enumerate(lus)]
-    b64, _ = Z.paquet('%s-pres-%s' % (nom, p['cle']), p['version'], *RIEN, mailles, tex, [q for q in mats if 'base' in q], plus=plus); tri += triangles(mailles)
+    faire = lambda: Z.paquet('%s-pres-%s' % (nom, p['cle']), p['version'], *RIEN, mailles, tex, [q for q in mats if 'base' in q], plus=plus)[0]; b64 = faire(); tri += triangles(mailles)
+    return faire, b64, tri, gpu
+
+
+def paquet(nom, p, recettes, metiers):
+    recette, plafond = recettes.RECETTES[p['cle']]; A = recette(*coins(p)); A.cuire(recettes.PROF, plafond)
+    faire, b64, tri, gpu = assembler(nom, p, A, metiers); fichier = lambda: '%s-pres-%s-v%d.txt' % (nom, p['cle'], p['version'])
     print('%s : %d triangles, %d octets, %.2f Mio de textures ; %s' % (p['cle'], tri, len(b64), gpu / 1048576, A.compte))
     if tri > TRIANGLES or len(b64) > min(OCTETS, p.get('octetsMax', OCTETS)) or gpu > TEXTURES: raise SystemExit('%s : AU-DESSUS DES BORNES (%d triangles, %d octets)' % (p['cle'], TRIANGLES, OCTETS))
-    fiches.ecrire(os.path.join(fiches.SORTIE, '%s-pres-%s-v%d.txt' % (nom, p['cle'], p['version'])), b64)
+    if fiches.change_en_ligne(fichier(), b64): enlever(fichier()); p['version'] = fiches.monter(nom, p['cle']); b64 = faire()
+    fiches.ecrire(os.path.join(fiches.SORTIE, fichier()), b64)
     if 'aPart' in p: p['aPart']['sha256'] = hashlib.sha256(b64).hexdigest(); fiches.noter_a_part(nom, p['cle'], p['aPart']['sha256']); fiches.noter_verrou(nom, p)
 
 
@@ -90,12 +127,18 @@ def tailler(A, faces, repere, plans):
     return {k: np.concatenate(v) for k, v in A.items()}, dedans, dehors
 
 
-def couper(nom, fiche):
-    """Range à la fin des maillages du lieu, sous `pres/<cle>`, ce que chaque devanture proche remplace. Garde les coupes des annexes ; relancer refait la même."""
-    regle = fiche['paquet']['pres_coupe']; chemin = os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, fiche)); prof = charger(nom).PROF
-    if not os.path.exists(chemin):                                                # nouvelle version : le dernier paquet construit
+def paquet_du_lieu(nom, fiche):
+    """Où est le paquet du lieu ; à une nouvelle version, c'est le dernier construit, sous son nouveau nom."""
+    chemin = os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, fiche))
+    if not os.path.exists(chemin):
         v = next(v for v in range(fiche['paquet']['version'] - 1, 0, -1) if os.path.exists(os.path.join(fiches.SORTIE, '%s-v%d.txt' % (nom, v)))); os.rename(os.path.join(fiches.SORTIE, '%s-v%d.txt' % (nom, v)), chemin)
-    doc, binaire = AN.lire(chemin); neufs, avant = {}, sum(m['tri'] for m in doc['mailles'])
+    return chemin
+
+
+def couper(nom, fiche, doc, binaire, chemin):
+    """Range à la fin des maillages du lieu, sous `pres/<cle>`, ce que chaque devanture proche remplace. Garde les coupes des annexes ; relancer refait la même. Écrit `chemin`, laisse `doc`."""
+    regle = fiche['paquet']['pres_coupe']; prof = charger(nom).PROF; doc = json.loads(json.dumps(doc))
+    neufs, avant = {}, sum(m['tri'] for m in doc['mailles'])
     for m in doc['mailles']:
         if m['nom'] not in regle['entiers'] + regle['tailles'] + regle['fonds']: continue
         pl, size = bool(m.get('plans')), 4 if m['u32'] else 2
@@ -117,8 +160,8 @@ def couper(nom, fiche):
         reste, neuves = eventail(reste), [(c, eventail(l)) for c, l in neuves]; bouts += neuves; m.pop('coupes', None); tout = np.concatenate([reste, *(s for _, s in bouts)])
         sert, tout = np.unique(tout, return_inverse=True); neufs[m['nom']] = ({k: v[sert] for k, v in A.items()}, tout.reshape(-1, 3))      # sans les sommets d'essai des faces restées entières
         if bouts: m['coupes'] = [[k, len(s)] for k, s in bouts]
-    doc['version'] = fiche['paquet']['version']; octets = AN.ecrire(doc, binaire, neufs, chemin)
-    print('%s : %d octets, %d triangles (%+d) ; cèdent %s' % (os.path.basename(chemin), octets, sum(m['tri'] for m in doc['mailles']), sum(m['tri'] for m in doc['mailles']) - avant, {p['cle']: {m['nom']: n for m in doc['mailles'] for c, n in m.get('coupes', []) if c == 'pres/' + p['cle']} for p in fiche['paquet']['pres']}))
+    octets = AN.ecrire(doc, binaire, neufs, chemin)
+    print('%s, sans ses photos : %d octets, %d triangles (%+d) ; cèdent %s' % (nom, octets, sum(m['tri'] for m in doc['mailles']), sum(m['tri'] for m in doc['mailles']) - avant, {p['cle']: {m['nom']: n for m in doc['mailles'] for c, n in m.get('coupes', []) if c == 'pres/' + p['cle']} for p in fiche['paquet']['pres']}))
 
 
 def charger(nom):
@@ -133,7 +176,14 @@ def construire(nom, paquets=True, refaire=(), accepter=False):
         recettes, l = charger(nom), [p for p in fiche['paquet']['pres'] if p['cle'] not in gardees]; noms = sorted({p['metier'] for p in l if p.get('metier')})
         for n in noms: fiches.verifier_versions(n)                                # avant d'écrire quoi que ce soit
         m = {n: metier(n) for n in noms}; [paquet(nom, p, recettes, m) for p in l]
-    couper(nom, fiche); fiches.empreinte(nom, fiche)
+    f = fiches.nom_paquet(nom, fiche); ici = paquet_du_lieu(nom, fiche); doc, b = avant_photos.lire(nom, ici)      # T758 : toujours depuis le lieu d'avant ses photos (B1161)
+    with tempfile.TemporaryDirectory() as d:
+        coupe, neuf = (os.path.join(d, x) for x in ('coupe.txt', 'neuf.txt')); couper(nom, fiche, doc, b, coupe)
+        if simple_pres.peindre(nom, fiche, coupe, ici, neuf, sum(m['tri'] for m in doc['mailles'])): octets = avant_photos.noter(nom, doc, b, neuf); print('%s : lieu d\'avant les photos gardé, %d octets' % (nom, octets))
+        doc, b = AN.lire(neuf); doc['version'] = fiche['paquet']['version']; AN.ecrire(doc, b, {}, ici)
+    if fiches.change_en_ligne(f, open(ici, 'rb').read()):
+        doc, b = AN.lire(ici); doc['version'] = fiche['paquet']['version'] = fiches.monter(nom); AN.ecrire(doc, b, {}, os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, fiche))); enlever(f)
+    fiches.empreinte(nom, fiche)
 
 
-if __name__ == '__main__': construire(sys.argv[1], '--coupe' not in sys.argv, [a.split('=', 1)[1] for a in sys.argv if a.startswith('--refaire-a-part=')], '--accepter-les-changements' in sys.argv)
+if __name__ == '__main__': refaire_metier(sys.argv[2]) if sys.argv[1] == '--metier' else construire(sys.argv[1], '--coupe' not in sys.argv, [a.split('=', 1)[1] for a in sys.argv if a.startswith('--refaire-a-part=')], '--accepter-les-changements' in sys.argv)

@@ -11,6 +11,7 @@
 // --vues : captures du banc chaud (qa/chaud/).
 // Options : --fast (tsc, vitest, build) · --lot=i/n (vitest : une part des fichiers, pour la CI) · --only=a,b (toutes passes) · --profond · --impact[=réf] · --vues · --skip=a,b · --seq=nom[,nom] (anim) · --jobs=N (1 = à la suite) · --paquet (étapes d'actions avec les personnes du paquet T74)
 //           --lieu <nom> [<nom>…] (T364 : le temps de faire un lieu, sous la minute : son contrôle, les essais des zones, tsc, docs, garde de la base ; `--fast` en entier une fois à la fin)
+//           --selection[=<base>] (T766, CI des PR : seuls les essais concernés par le changement depuis <base> ; test/selection.mjs)
 //           --resume (même code exigé : commit, diff et fichiers non suivis identiques) · --keepGoing · --lockWait=<min> (défaut 45)
 // Ports : MULTI_PORT (multi, défaut 2599) ; HD_PORT (hd) vaut MULTI_PORT + 100 si MULTI_PORT est donné et HD_PORT non ; de même
 // PROCHES_PORT (proches) vaut MULTI_PORT + 200, T83_PORT (t83) MULTI_PORT + 300.
@@ -30,6 +31,20 @@ const opt = Object.fromEntries(process.argv.slice(2).map(a => { const m = a.matc
 const list = v => (typeof v === 'string' ? v.split(',').filter(Boolean) : []);
 const logDir = path.join(root, '..', 'qa', '.logs'); fs.mkdirSync(logDir, { recursive: true }); for (const f of ['vitest.json', 'durees.json']) fs.rmSync(path.join(logDir, f), { force: true });
 
+// T766 : sur une PR, `--selection=<base>` ne garde que les essais que le changement peut faire rougir (test/selection.mjs) ; le lot est
+// alors découpé ici, parmi les essais retenus, et vitest doit en lancer exactement ce nombre.
+let retenus = null;
+if (opt.selection) {
+  const { selection } = await import('./selection.mjs'), { partage, dureeEssai } = await import('./lots.mjs');
+  const r = selection(typeof opt.selection === 'string' ? opt.selection : 'origin/main'), relatifs = r.essais.map(f => f.replace(/^client\//, ''));
+  const [i, n] = typeof opt.lot === 'string' ? opt.lot.split('/').map(Number) : [1, 1], lots = partage(relatifs, n);
+  retenus = lots[i - 1].fichiers;
+  const total = fs => Math.round(fs.reduce((a, f) => a + dureeEssai(f), 0));
+  // quatre essais à la fois sur une machine de GitHub, et aucun lot plus court que son plus long fichier
+  const prevu = Math.round(Math.max(0, ...lots.map(l => Math.max(l.total / 4, ...l.fichiers.map(f => dureeEssai(f))))));
+  console.log(`sélection : ${r.tout ? 'tout' : 'choix'}, ${r.essais.length} essais (${r.raison}) ; ce lot : ${retenus.length} fichiers, ${total(retenus)} s d'essais ; lot le plus long prévu ≈ ${prevu} s`);
+}
+
 const statePath = path.join(logDir, 'etat.json');
 function readState() { try { return JSON.parse(fs.readFileSync(statePath, 'utf8')); } catch { return null; } }
 const node = f => ['node', [`test/${f}.mjs`]];
@@ -38,7 +53,7 @@ const deuxCorps = f => ['sh', ['-c', `node test/${f}.mjs && node --import ./test
 const STEPS = [
   { name: 'base', cmd: ['node', ['test/garde-base.mjs']], fast: true },   // T728 : structure de la base hors de server/schema.ts
   { name: 'tsc', cmd: ['npx', ['tsc', '--noEmit']], fast: true },
-  { name: 'vitest', cmd: ['npx', ['vitest', 'run', '--reporter=default', '--reporter=json', '--outputFile.json=../qa/.logs/vitest.json', '--reporter=./test/durees.mjs', ...(typeof opt.lot === 'string' ? [`--shard=${opt.lot}`] : [])]], fast: true },
+  { name: 'vitest', cmd: ['npx', ['vitest', 'run', '--reporter=default', '--reporter=json', '--outputFile.json=../qa/.logs/vitest.json', '--reporter=./test/durees.mjs', ...(typeof opt.lot === 'string' && !opt.selection ? [`--shard=${opt.lot}`] : [])]], fast: true },
   { name: 'build', cmd: ['npx', ['vite', 'build']], fast: true },
   { name: 'server', cmd: ['npm', ['run', 'build', '--prefix', '../server']], rapide: true },
   { name: 'chaud', cmd: ['node', ['test/chaud.mjs', ...(opt.vues ? ['--vues'] : [])]], rapide: true },   // T63 : banc chaud (accueil, préchauffage, hud, budgets)
@@ -148,6 +163,8 @@ if (opt.fast) steps = STEPS.filter(s => s.fast);
 if (lieu) steps = STEPS.filter(s => s.lieu || s.name === 'base' || s.name === 'tsc' || s.name === 'docs').map(s => ({ ...s, fast: false }));
 if (opt.only) steps = steps.filter(s => list(opt.only).includes(s.name));
 if (opt.skip) steps = steps.filter(s => !list(opt.skip).includes(s.name));
+// aucun fichier pour ce lot : vitest, sans filtre, les lancerait tous
+if (retenus) steps = steps.flatMap(s => s.name !== 'vitest' ? [s] : retenus.length ? [{ ...s, cmd: ['npx', [...s.cmd[1], ...retenus]] }] : []);
 // --paquet : les étapes d'actions jouent avec les personnes du paquet (T74, avec-paquet.mjs) ; --impact le prend de lui-même
 // quand le paquet ou le rendu des personnes change (--paquet=0 pour s'en passer)
 const paquet = opt.paquet === '0' ? false : !!opt.paquet || paquetImpact;
@@ -216,6 +233,10 @@ function analyse(r) {
   } else if (n === 'vitest' || n === 'zones') {
     const m = text.match(/Tests\s+(?:(\d+) failed \| )?(\d+) passed(?: \| \d+ \w+)? \((\d+)\)/);
     info.push(m ? `${m[2]}/${m[3]} tests` : 'tests ?'); if (m?.[1]) ok = false;
+    if (n === 'vitest' && retenus) {
+      const lances = +(text.match(/Test Files\s+.*\((\d+)\)/)?.[1] ?? 0);
+      info.push(`${lances}/${retenus.length} fichiers`); if (lances !== retenus.length) ok = false;
+    }
   } else if (n === 'build') {
     try { info.push(`index.html ${fs.statSync(path.join(root, 'dist/index.html')).size} o`); } catch { ok = false; info.push('dist/index.html absent'); }
   } else if (n === 'server') {

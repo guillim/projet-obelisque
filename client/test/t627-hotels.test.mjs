@@ -10,7 +10,7 @@ const fiche = JSON.parse(readFileSync(new URL('../../tools/lieux/etoile/fiche.js
 const [X0, Y0] = ST.repere, jeu = ([x, y]) => ({ x: X0 - y, y: Y0 + x }), AL = 23, AH = 46;
 const HOTELS = ST.volumes.find(v => v.genre === 'marechal').dans.map(jeu);
 // pièces de l'atlas, en mètres (facade_gare.py : Z0 = 28,5 ; zones_royale_facades.py : zinc de 43,9 à 45)
-// T683 : ardoise à lucarnes de 40,2 à 43,9, une lucarne par travée de 3,83 m
+// T683 : ardoise à lucarnes de 40,2 à 43,9, une lucarne peinte par travée de 3,83 m
 const BAIE = [6, 7.8, 28.5, 31.5], CANNELE = [8, 8.8, 28.5, 31.5], ARDOISE = [-1, 99, 40.2, 43.9], TRAVEE = 23 / 6;
 const lu = charger('etoile').then(({ paquet: P }) => {
   const r = [];
@@ -24,24 +24,17 @@ const dans = ([u0, u1, v0, v1]) => T => T.every(q => q.u >= u0 && q.u <= u1 && q
 const pres = (h, d) => T => T.every(q => Math.hypot(q.x - h.x, q.y - h.y) < d);
 
 describe("T627 : les hôtels des Maréchaux sur l'atlas des façades", () => {
-  it('quatorze hôtels au relevé de la fiche', () => { expect(HOTELS.length).toBe(14); });
+  it('quatorze emprises au relevé de la fiche (T702 : douze hôtels, deux paires se touchent)', () => { expect(HOTELS.length).toBe(14); });
   // T683 (photos de l'anneau, docs/details-etoile-photos.md §3) : haut comble d'ardoise à lucarnes à la place de la balustrade et du zinc bas.
-  // Le paquet ne garde pas les pans qu'on ne voit de nulle part : trois côtés au moins par hôtel. Sur le paquet v6 : aucun brisis, 16 à 18,4 m de zinc.
-  it("chaque hôtel a son brisis d'ardoise, du dessus de la corniche (15 m) à 18,9 m, par morceaux d'une à six lucarnes, et plus de balustrade", async () => {
+  // T702 : un pan d'ardoise par travée, pris entre deux lucarnes peintes de l'atlas (les lucarnes sont en relief : t702-hotels.test.mjs).
+  it("chaque hôtel a son brisis d'ardoise nue, du dessus de la corniche (15 m) à 18,9 m, un pan par travée, et plus de balustrade", async () => {
     const { murs } = await lu, brisis = murs.filter(dans(ARDOISE)).filter(T => Math.max(...T.map(q => q.z)) > 18.89 && Math.min(...T.map(q => q.z)) < 15.01);
-    expect(brisis.length).toBeGreaterThanOrEqual(HOTELS.length * 3 * 2);
-    for (const h of HOTELS) {
-      const B = brisis.filter(T => T.some(q => Math.hypot(q.x - h.x, q.y - h.y) < 30)); expect(B.length).toBeGreaterThanOrEqual(6);
-      // un morceau couvre un nombre entier de travées de l'atlas (une lucarne chacune), six au plus : lu sur le triangle qui tient son
-      // bord bas (deux sommets à 15 m) ; chaque hôtel montre au moins douze lucarnes
-      const L = B.filter(T => T.filter(q => q.z < 15.01).length === 2).map(T => (Math.max(...T.map(q => q.u)) - Math.min(...T.map(q => q.u))) / TRAVEE);
-      expect(L.length).toBe(B.length / 2);
-      for (const l of L) { expect(Math.abs(l - Math.round(l))).toBeLessThan(0.02); expect(Math.round(l)).toBeGreaterThanOrEqual(1); expect(Math.round(l)).toBeLessThanOrEqual(6); }
-      expect(L.reduce((n, l) => n + Math.round(l), 0)).toBeGreaterThanOrEqual(12);
-    }
-    // entre la corniche et 16,2 m, il n'y a plus que le brisis : balustres et dés sont ôtés (le comble fait 5 m sur 20, un quart)
-    const reste = murs.filter(T => HOTELS.some(h => pres(h, 26)(T)) && Math.min(...T.map(q => q.z)) > 14.99 && Math.max(...T.map(q => q.z)) < 16.2);
-    expect(reste.length).toBe(0);
+    // hittorff.py, `NU` : l'ardoise sans lucarne peinte, entre la fin de l'une et le début de la suivante
+    expect(brisis.filter(T => T.some(q => q.u < 0.5 * TRAVEE + 1.04 || q.u > 1.5 * TRAVEE - 0.97)).length).toBe(0);
+    // le bord bas d'un pan : le triangle à deux sommets à 15 m
+    for (const h of HOTELS) expect(brisis.filter(T => T.filter(q => q.z < 15.01).length === 2 && T.some(q => Math.hypot(q.x - h.x, q.y - h.y) < 30)).length).toBeGreaterThanOrEqual(12);
+    const balustres = murs.filter(dans([9, 15, 28.5, 29.5])).filter(T => HOTELS.some(h => pres(h, 30)(T)) && Math.min(...T.map(q => q.z)) > 14.99);
+    expect(balustres.length).toBe(0);
   });
   it("chaque hôtel a ses portes-fenêtres à imposte au rez-de-chaussée (0 à 4,2 m) et ses pilastres cannelés sur deux étages", async () => {
     const { murs } = await lu, portes = murs.filter(dans(BAIE)).filter(T => Math.max(...T.map(q => q.z)) < 4.21), pilastres = murs.filter(dans(CANNELE)).filter(T => Math.min(...T.map(q => q.z)) > 5.4 && Math.max(...T.map(q => q.z)) < 14.31);

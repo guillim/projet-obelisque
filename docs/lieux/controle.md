@@ -1,6 +1,6 @@
 # Contrôle d'acceptation d'un lieu (T361)
 
-Depuis `client/` : `node test/lieu.mjs <nom> [--json] [--images]` (sans nom : toutes les zones de `ZONES`). Les mêmes règles passent dans `--fast` (`test/lieu.test.mjs`). **À lancer dès le premier paquet d'un lieu**, avant toute passe de détail. Aucun code par lieu : catalogue et paquet suffisent.
+Depuis `client/` : `node test/lieu.mjs <nom> [--json] [--images]` (sans nom : toutes les zones de `ZONES`). Les mêmes règles passent dans `--fast` (`test/lieu-1` à `lieu-3.test.mjs`, banc `lieu-banc.mjs` ; `lieu.test.mjs` montre chaque règle en défaut). **À lancer dès le premier paquet d'un lieu**, avant toute passe de détail. Aucun code par lieu : catalogue et paquet suffisent.
 
 | Règle | Refuse |
 |---|---|

@@ -12,14 +12,13 @@ import { OMBRE_FACADE, OMBRE_FONCE, OMBRE_JOUR, ombreMur, ombreSurSol, PIERRE_SO
 import { flags } from '../saison';
 import { FENETRES, fenetreShader, lueurMasque, poserFen, poserFenPavillon } from './fenetres-nuit';
 import { ATLAS, peindreAtlas, peindrePorte, PORTES, portesPres, soubassement, surAtlas } from './portes';
-import { appareil, bois, coulure, MENUISERIE, peindreBois, peindreCarreaux, vitrageShader, type Vis } from './vitrages';
+import { appareil, bois, coulure, MENUISERIE, peindreBois, peindreCarreaux, VITRE_LEVEE, VITRE_REFLET, vitrageShader, type Vis } from './vitrages';
 import { CLE_ARCADES, hdInscrire, hdMurShader } from '../hd';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LANTERNON, lanternonGeo } from './lanternon';
 import { frontonParts } from './fronton';
 import type { Decor } from './contexte';
 
-const VITRE_REFLET = 1.9, VITRE_LEVEE = 0.22;   // T38 : gain du reflet d'environnement sur les vitres des façades (1 + gain), relèvement de leur normale
 const STONE = '#dfdcd3';
 function stoneBase(g: G, w: number, h: number, color = STONE, seed = 2): void { g.fillStyle = color; g.fillRect(0, 0, w, h); speckle(g, w, h, w * h / 60, 0.035, seed); }
 

@@ -115,6 +115,31 @@ class Maisons(FC.Facades):
             for k in range(n): u, v = (z0 + (z1 - z0) * i / n for i in (k, k + 1)); M.face([q(a, u), q(b, u), q(b, v), q(a, v)], (nx, ny, 0), uv=[(s / A.AL, (Z_REFEND + e) / A.AH) for s, e in ((a % 9, 0.01), (a % 9 + b - a, 0.01), (a % 9 + b - a, 1.29), (a % 9, 1.29))])
         return mur
 
+    def poser_rez_plat(self, m, p, N, G, sa, sb, n, graine, relief):
+        """B961 (`rdc_sobre` "retours") : le rez-de-chaussée d'une maison restée à plat (retour sur une rue de côté, pan coupé), comme `rdc_sobre`
+        sur les fronts qu'on longe : croisées de l'atlas dans les refends, une porte d'immeuble ; renfoncées de 27 cm si `relief` est 2, posées sur le mur sinon."""
+        P, H, L, D = self.P, FC.H_PLAT, sb - sa, (-G[0], -G[1], 0); w = L / n; creux = relief >= 2; pc = FC.PIERRE_C
+        def face(a, b, z0, z1, pr, u0, u1, v0, v1): m.face([p(a, pr, z0), p(b, pr, z0), p(b, pr, z1), p(a, pr, z1)], N, uv=[(u / AL, v / AH) for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))])
+        def mur(a, b, z0, z1):
+            k = max(1, math.ceil((b - a) / 9.0)); q = max(1, round((z1 - z0) / 1.25)); e = (z1 - z0) / q
+            if b - a > 0.02 and z1 - z0 > 0.02: [face(u, u + (b - a) / k, z0 + e * j, z0 + e * (j + 1), 0.0, u % 11, u % 11 + (b - a) / k, Z_REFEND + 0.01, Z_REFEND + min(1.29, e)) for u in (a + (b - a) * i / k for i in range(k)) for j in range(q)]
+        def baie(u, v, z0, z1, u0, u1, v0, v1):
+            face(u, v, z0, z1, -0.27 if creux else 0.03, u0, u1, v0, v1)
+            if not creux: return
+            for s, d, k in ((u, G, 0.6), (v, D, 0.95)): P.plan([p(s, -0.27, z0), p(s, 0, z0), p(s, 0, z1), p(s, -0.27, z1)], pc, d, k)
+            P.plan([p(u, -0.27, z1), p(v, -0.27, z1), p(v, 0, z1), p(u, 0, z1)], pc, (0, 0, -1), 0.5)
+        porte = graine * 5 % n if L > 7 else -1; deb = sa
+        if not creux: mur(sa, sb, 0.0, H)
+        for b in range(n):
+            sc = sa + (b + 0.5) * w; oui = b == porte; dl = min(1.05 if oui else 0.58, w / 2 - 0.25)
+            if dl < 0.4: continue
+            u, v, z0, z1 = sc - dl, sc + dl, 0.0 if oui else 1.12, 3.2 if oui else 3.12
+            if creux: mur(deb, u, 0.0, H); mur(u, v, 0.0, z0); mur(u, v, z1, H); deb = v
+            if oui: q = (6 + graine % 2) * L_VITRINE; baie(u, v, z0, z1, q + 0.02, q + L_VITRINE - 0.02, Z_VITRINE, Z_VITRINE + H_VITRINE - 0.02); continue
+            q = (b * 5 + graine) % 17 * L_CROISEE; baie(u, v, z0, z1, q + 0.02, q + L_CROISEE - 0.02, Z_CROISEE + 0.01, Z_CROISEE + 1.99)
+            P.plan([p(u - 0.1, 0.12, z0 - 0.14), p(v + 0.1, 0.12, z0 - 0.14), p(v + 0.1, 0.12, z0), p(u - 0.1, 0.12, z0)], pc, N); P.plan([p(u - 0.1, 0, z0), p(v + 0.1, 0, z0), p(v + 0.1, 0.12, z0), p(u - 0.1, 0.12, z0)], pc, (0, 0, 1))
+        if creux: mur(deb, sb, 0.0, H)
+
     def plate(self, x0, y0, x1, y1, nx, ny, h, ton, graine, coupes):
         """T530 : le côté d'un grand magasin qu'on ne longe pas : le dessin de l'atlas à plat, sa corniche et son comble."""
         self.second_ton, t = False, self.second_ton; tenu, self.comble = self.comble, (2.0, 3.3); FC.Facades.rangee(self, x0, y0, x1, y1, nx, ny, 'N', 1 if math.dist((x0, y0), (x1, y1)) > 7 else 0, graine, coupes, [(0.0, math.dist((x0, y0), (x1, y1)), h, ton)]); self.second_ton, self.comble = t, tenu

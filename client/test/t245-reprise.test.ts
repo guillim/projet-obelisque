@@ -9,7 +9,7 @@ import { addAmbient, stepAmbient } from '@shared/ambiance';
 import { APPUI } from '@shared/escalade';
 import { makeProps } from '@shared/world';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { buildConcertView, type ConcertView } from '../src/concert';
 import { SAC, porte } from '../src/personnages/accessoires';
 import { graineTenue } from '../src/personnages/motifs';

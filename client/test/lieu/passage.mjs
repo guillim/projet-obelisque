@@ -109,11 +109,13 @@ export function pousser(x, y, h, s) { const w = makeWalker(x, y, h); for (let i 
 /** Les contrôles sans moteur d'une porte : { id: { ok (null : non jugé), mesure, points, aide } }. `A`, `B` : `charger` des deux lieux, dans l'ordre de la porte. */
 export function controlerPorte(p, A, B, sims = monterDuo(A, B)) {
   const r = {}, duo = [A, B], C = chemin(p, sims, !p.voiture);
+  // T701b : à plus de 5 m de la porte, ce n'est plus la barrière (`rondpoint` range dans `porte` les cloisons de ses haies)
   // la barrière que chaque paquet dessine se tient à la porte du catalogue : celle du premier lieu juste après, celle du second avant son aire
   const loinDe = [], centres = [];
   const mesures = [[A, `porte-${p.b}${p.suffixe}`], [B, p.lien ? `porte-${p.a}${p.suffixe}` : 'porte']].map(([q, nom], rang) => {
     const m = q.paquet.mailles.find(v => v.nom === nom); if (!m) { loinDe.push(`${q.cat.nom} ne dessine pas ${nom}`); return '-'; }
-    const a = m.att.position.a; let s0 = 1e9, s1 = -1e9, d0 = 1e9, d1 = -1e9; for (let i = 0; i < a.length; i += 3) { const [s, d] = versPorte(p, a[i], -a[i + 2]); s0 = Math.min(s0, s); s1 = Math.max(s1, s); d0 = Math.min(d0, d); d1 = Math.max(d1, d); }
+    const a = m.att.position.a; let s0 = 1e9, s1 = -1e9, d0 = 1e9, d1 = -1e9; for (let i = 0; i < a.length; i += 3) { const [s, d] = versPorte(p, a[i], -a[i + 2]); if (Math.abs(s) > 5) continue; s0 = Math.min(s0, s); s1 = Math.max(s1, s); d0 = Math.min(d0, d); d1 = Math.max(d1, d); }
+    if (s1 < s0) { loinDe.push(`${nom} de ${q.cat.nom} n'a rien à moins de 5 m de la porte`); return '-'; }
     // une barrière droite tient dans son créneau, une barrière en arc le touche
     const [c0, c1] = rang ? [-4.5, -2.2] : [-1, 2]; centres.push((d0 + d1) / 2);
     if (s1 - s0 < 1.5 ? s0 < c0 || s1 > c1 : s0 > c1 || s1 < c0) loinDe.push(`${nom} de ${q.cat.nom} est de ${m1(s0)} à ${m1(s1)} m le long de la porte, attendu entre ${c0} et ${c1}`);

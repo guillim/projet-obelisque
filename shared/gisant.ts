@@ -2,9 +2,9 @@
 // ne finit ni la poitrine ni la tête dedans, sur le dos comme à plat ventre. Mêmes règles pour tous les corps. Les voitures sont
 // traitées à part (contacts.ts), le joueur et le promeneur à pied restent des cercles (walker.ts, pushFromProps).
 import * as det from './maths';
-import { collideStatics, fixesPres, WALKER_R } from './walker';
+import { collideStatics, WALKER_R } from './walker';
 import { hauteurPente } from './pentes';
-import { boxU, boxV, halfX, halfY, leveesLisses, mobilierPres, propNearest, pushFromProps, staticGap, revSolides, STATICS, turnX, turnY, type Prop, type StaticShape } from './world';
+import { fixesPres, boxU, boxV, halfX, halfY, leveesLisses, mobilierPres, propNearest, pushFromProps, staticGap, revSolides, STATICS, turnX, turnY, type Prop, type StaticShape } from './world';
 import type { Ped } from './peds';
 import { bornerCorps, dansAire } from './zones';
 

@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 13,
+  "version": 15,
   "constructeur": "boutiques_malesherbes",
   "releve": {
    "bbox": [
@@ -1325,10 +1325,14 @@
    "tailles": [],
    "fonds": [
     "malesherbes-sol"
+   ],
+   "cede": [
+    "eglise",
+    "monuments"
    ]
   }
  },
- "sha256": "d8aa94a87f8f78b7800db7603fc0497271cc22663a1b7bb717d1cf07a605fa59",
+ "sha256": "6692a0d0cd46e0ab4c69be3f19acbe69ff8d93cb296398b518715b7ae449ef3f",
  "pres": {
   "malesherbes-pres-paulino-v1.txt": "abe2345595f57cb248a27d1b91b9e29663a470ce5a48b32bcb2f983c3684c9e4"
  }

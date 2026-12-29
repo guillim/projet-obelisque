@@ -15,7 +15,7 @@ vi.mock('../src/jeu/monde', async () => {
 
 // au milieu de la rue Royale, et dans la Madeleine
 const R = ZONES[0], X = 0, Y = 300, DE = { x: 0, y: 0 };
-const patienter = () => new Promise(r => setTimeout(r, 1));
+const patienter = (ms = 1) => new Promise(r => setTimeout(r, ms));
 
 describe('saut à la finesse au minimum', () => {
   it('charge quand même, redemande aussitôt après un échec, et la marche garde sa règle', async () => {
@@ -96,7 +96,7 @@ describe('saut à la finesse au minimum', () => {
     expect(r.ouverte).toBe(false); expect(r.s).toBeLessThan(17);
   }, 30000);
   // T755 : des `fetch` qui échouent vraiment. `demande(n, bon)` répond au n-ième ; `cachee(image)` : la page est quittée
-  async function coupures({ demande, cachee = () => false, enLigne = true, cache = null, decodeur }) {
+  async function coupures({ demande, cachee = () => false, enLigne = true, cache = null, decodeur, repos = 1 }) {
     vi.resetModules();
     let horloge = 1000, images = 0, ecoute, etait = false;
     const page = { baseURI: 'http://essai/', hidden: false, addEventListener: (_, f) => { ecoute = f; } }, bon = paquet(R, []), demandes = [];
@@ -113,7 +113,7 @@ describe('saut à la finesse au minimum', () => {
     const attendre = async () => {
       horloge += 500; images++;
       page.hidden = cachee(images); if (page.hidden && !etait) ecoute?.(); etait = page.hidden;
-      await patienter();
+      await patienter(repos);
     };
     jeu.imageDesZones(true, false, false);
     const t0 = horloge, panne = await jeu.allerZones(X, Y, DE, attendre);
@@ -140,7 +140,8 @@ describe('saut à la finesse au minimum', () => {
     ['accès refusé', () => new Response('', { status: 403 }), true, 'refus'],
     ['paquet illisible', () => new Response('AAAAAAAAAAAAAAAA'), true, 'autre'],
   ])('%s : dit tout de suite, une seule demande', async (_, demande, enLigne, quoi) => {
-    const r = await coupures({ demande, enLigne });
+    // l'horloge avance de 500 ms par image, le décodage prend du temps réel : à 1 ms par image, une machine chargée dépassait 3 s (T768)
+    const r = await coupures({ demande, enLigne, repos: 40 });
     expect(r.panne).toMatchObject({ quoi }); expect(r.demandes).toHaveLength(1); expect(r.s).toBeLessThan(3);
   }, 30000);
   it('app quittée : la demande en cours échoue, rien n\'est redemandé avant le retour', async () => {

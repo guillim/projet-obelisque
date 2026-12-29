@@ -52,8 +52,9 @@ async function toutConstruire(): Promise<void> {
   });
   // créés à la demande : nom d'un autre joueur
   const { buildLabel } = await import('../src/scene'); scene.add(buildLabel('Alice'));
-  // la foire des Tuileries, montée avec sa zone
+  // la foire des Tuileries et la rame voie 2 de Saint-Lazare, montées avec leur zone
   { const { monterFoire } = await import('../src/decor/foire'), pas = monterFoire(); let r = pas.next(); while (!r.done) r = pas.next(); scene.add(...r.value.mailles); }
+  { const { monterRame } = await import('../src/decor/train'), pas = monterRame(); let r = pas.next(); while (!r.done) r = pas.next(); scene.add(...r.value.mailles); }
   compiler();
   // la nuit, puis le monde de Noël avec ses variantes enneigées, puis retour à Paris
   const nuit = await import('../src/decor/nuit'), noel = await import('../src/decor/noel'), { accorder } = await import('../src/neige');

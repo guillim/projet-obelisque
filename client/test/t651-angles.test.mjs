@@ -20,7 +20,7 @@ async function sommets(re) {
 
 describe('T651 : angles arrondis et immeuble récent de la rue La Fayette', () => {
   it('la fiche demande les angles, les variantes, les rez-de-chaussée sobres et nomme un immeuble récent', () => {
-    expect(style.angles_arrondis).toBe(true); expect(style.variantes).toBe(true); expect(style.rdc_sobre).toBe(true); expect(style.recents.length).toBeGreaterThan(0);
+    expect(style.angles_arrondis).toBe(true); expect(style.variantes).toBe(true); expect(style.rdc_sobre).toBeTruthy(); expect(style.recents.length).toBeGreaterThan(0);
   });
 
   it("B1010 : des pans de façade suivent l'angle arrondi d'une rangée à l'autre, et le paquet les porte jusqu'à la corniche", async () => {

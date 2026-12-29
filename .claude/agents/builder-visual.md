@@ -14,6 +14,8 @@ You implement exactly one visual task from `PLAN.md`, given to you by its ID. Th
 5. Update the task's row in `PLAN.md` (status `review` when you hand back, never `done`: only the merger archives a task once merged, and `node test/docs.mjs` refuses a `done` row in "Next"; state, what remains, limits; at most 600 characters) and append the technical detail to a section of `PROGRESS.md` whose heading carries the task ID. Commit (French message).
 6. Reply to the orchestrator in at most 12 lines: what changed, the commit hash, the exact check command you ran and its summary line, which steps were NOT run, the absolute paths of your evidence sheets (copied to `<session scratchpad>/planches/<task>/`, outside your worktree, which disappears with its `qa/`), what you could not verify, any decision needed from the owner. No code, logs or file contents.
 
+Shop fronts of a street are not yours: `builder-devanture-simple` draws them, one per number. In a new place you lay ordinary fronts and wire `numeros/` (`docs/lieux/devantures.md`, « Rue nouvelle »).
+
 Building a place: read `docs/domaines/zones.md` in full, and the other domain files by section only (`grep`), as `CLAUDE.md` rule 5 says.
 
 Setup of a fresh worktree: `npm ci` in `client/` and in `server/` (since T62b `npx vitest run` builds the server and starts it for `test/relais.test.mjs`).

@@ -1,10 +1,9 @@
 {
- "boulangerie": {
-  "version": 1,
-  "sha256": "d5270eb3cfe92b58ba96580e34966d62119b9ee09ce31e6ace59685097561080"
- },
- "restaurant": {
-  "version": 1,
-  "sha256": "1ddf5de27061d0afaef9712dd4e0b3c72b3d9b1bf5c3d44b13c3f3fb54a46af2"
- }
+ "beaute": {"version": 1, "sha256": "ca196e99a9eec7d88c20e3cb76b9e7acb75c0fd26969a89941cc1b8797467884"},
+ "bijoux": {"version": 1, "sha256": "880e0d956cc98656e540e05c836ce50d102b729bddf212e27f543d2cbf8ab443"},
+ "boulangerie": {"version": 1, "sha256": "d5270eb3cfe92b58ba96580e34966d62119b9ee09ce31e6ace59685097561080"},
+ "cafe": {"version": 1, "sha256": "335320143df2649f936364deef6d1d3ae9e922a3fce2fdb26a5e01064dedb68d"},
+ "restaurant": {"version": 1, "sha256": "1ddf5de27061d0afaef9712dd4e0b3c72b3d9b1bf5c3d44b13c3f3fb54a46af2"},
+ "vetements": {"version": 1, "sha256": "bee34de5604b3962e3ac91381c9498b6db1039427cf4b330ca51090f3a8cf91d"},
+ "//": "une ligne par métier (lieu.py --metier)"
 }

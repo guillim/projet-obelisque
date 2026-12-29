@@ -3,7 +3,8 @@
 // Contenu en version 2 (T191) : attributs de sommet libres, textures, matériaux dérivés de ceux de la place.
 import { inflateRaw } from '../blob';
 import { boiteAire, type ZoneCat, type ZoneSim } from '@shared/zones';
-import type { SolidShape } from '@shared/world';
+import { CABINE_R, COURSE, HOTE, TOUTES_CABINES } from '@shared/passage';
+import { STATIC_Z, type SolidShape } from '@shared/world';
 
 /** Un maillage cuit hors ligne, dans le repère du rendu. Ses attributs (nom → tableau et nombre de composantes) sont ceux de la
  *  géométrie de la place qui porte le même matériau : sans cela le programme ne serait plus le sien. `ombre` : reçoit l'ombre
@@ -13,7 +14,7 @@ export interface MailleZone { /** T192 : modèle d'instances, en coordonnées lo
 export interface TexZone { nom: string; l: number; h: number; c: number; data: Uint8Array; rep: boolean; aniso: number; srgb: boolean; type: string }
 /** Un matériau de la zone : celui de la place nommé `base`, avec d'autres textures (propriété du matériau ou uniforme posé par son
  *  crochet) et, au besoin, une autre couleur. Même programme que `base` : rien n'est lié. */
-export interface MatZone { nom: string; base: string; tex: Record<string, string>; coul?: [number, number, number]; /** T302 (B650) : nombres donnés à des uniformes du crochet de la base (même programme). */ uni?: Record<string, number>; /** T505 : ne s'ouvre jamais entre la caméra et le joueur. */ plein?: number; /** T271 : opacité d'un matériau déjà transparent (l'eau, sous laquelle est son reflet). */ opac?: number; /** T737 : une seule face, vers la rue : la vitre d'une devanture proche se dessine en un appel au lieu de deux, avec le programme de la première passe (déjà lié). */ recto?: number }
+export interface MatZone { nom: string; base: string; tex: Record<string, string>; coul?: [number, number, number]; /** T302 (B650) : nombres donnés à des uniformes du crochet de la base (même programme). */ uni?: Record<string, number | number[]>; /** T505 : ne s'ouvre jamais entre la caméra et le joueur. */ plein?: number; /** T271 : opacité d'un matériau déjà transparent (l'eau, sous laquelle est son reflet). */ opac?: number; /** T737 : une seule face, vers la rue : la vitre d'une devanture proche se dessine en un appel au lieu de deux, avec le programme de la première passe (déjà lié). */ recto?: number }
 /** Emplacements de vie d'une zone (vides pour le pilote ; T191) : passants d'ambiance [x, y, cap], voitures garées
  *  [x, y, cap, modèle, couleur], mobilier fixe [genre, x, y, cap]. */
 export interface VieZone { gens: number[][]; garees: number[][]; mobilier: (string | number)[][]; /** T261 : pelouses et massifs, où les promeneurs ne marchent pas */ pelouses?: number[][][] }
@@ -98,6 +99,8 @@ export function lirePaquet(brut: Uint8Array, cat: Pick<ZoneCat, 'nom' | 'version
   sim.pietons = cat.pietons;
   sim.dessus = (cat.coiffes ?? []).flatMap(c => doc.sim.solides.filter(s => s.tag === c.sur).map((s): SolidShape => ({ kind: 'box', x: s.x, y: s.y, hw: c.demi, hh: c.demi, tag: 'zone-dessus', z: c.z })));
   for (const m of cat.murs ?? []) sim.solides.push({ kind: 'box', ...m, tag: 'zone-mur', z: 20 });
+  // la cabine du Grand Prix, dessinée par la page (decor/cabines.ts), est dans ce lieu : solide tant qu'il est ouvert
+  if (cat.nom === HOTE) sim.solides.push({ kind: 'circle', x: TOUTES_CABINES[COURSE].x, y: TOUTES_CABINES[COURSE].y, r: CABINE_R, tag: 'cabine', z: STATIC_Z.cabine });
   return { ...doc.metier && { metier: doc.metier, pieces: doc.pieces ?? [] }, inst, nom: doc.nom, version: doc.version, source: doc.source, sim, vie: doc.vie, tex, mats: doc.mats, mailles, octets, gpu };
 }
 

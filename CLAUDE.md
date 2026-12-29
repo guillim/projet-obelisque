@@ -2,28 +2,29 @@
 
 Read this first. With `docs/domaines/`, it records what we are building, why each technical decision was made, and the rules that must keep holding. Update them whenever a decision changes. Shared task list, done and planned: `PLAN.md`: every agent reads and updates it. Technical history is in `PROGRESS.md`.
 
-> **Look up the rules yourself, before you edit.** This file holds only what every task needs. The decisions, budgets, traps, file map, limits and checks of each part of the game are in `docs/domaines/`. Every agent, builder, reviewer or contributor, MUST open the domain file of each path it is about to touch and read it in full first: nobody will paste those rules in the brief.
+> **Look up the rules before you edit.** This file holds only what every task needs. The decisions, budgets, traps, file map, limits and checks of each part of the game are in `docs/domaines/`. Every agent, builder, reviewer or contributor, MUST open the domain file of each path it is about to touch and read it in full first: nobody will paste those rules in the brief.
 >
 > 1. Find your paths in the table below and read every file named on their rows, in full, before the first edit.
 > 2. Touching several domains means reading each of their files.
 > 3. A rule you do not find here is in the domain file: look there (`grep -rn <word> docs/domaines/`) before assuming none.
 > 4. A new decision, limit, file or check is written in its domain file, in the same commit as the code. This file changes only for a rule that applies to everyone.
 5. Adding a place: skill `ajouter-un-lieu`. Building it: `zones.md` in full, the needed sections (grep) of `decor.md`, `lumiere.md` and `performance.md`.
+6. **Shop fronts of a street, redone or new: always `builder-devanture-simple`**, one per number (owner, 29 Dec): `docs/lieux/devantures.md`.
 
 | If you touch these paths | Read this file first, in full |
 |---|---|
 | `client/src/neige.ts`, `client/src/equipement.ts`, `client/src/scene.ts`, `client/src/decor/`, `client/src/facades.ts`, `client/src/lointain.ts`, `client/src/ornements.ts`, `client/src/sculpture.ts`, `client/src/pierre.ts`, `client/src/marks.ts`, `client/src/saison.ts`, `client/src/temporaire.ts`, `client/src/sol-vie.ts`, `client/src/densite.ts`, `shared/world.ts`, `shared/map-data.ts`, `shared/marks-data.ts`, `shared/furniture-data.ts`, `shared/deux-roues.ts`, `tools/map/`, `tools/arbres/` | `docs/domaines/decor.md` |
 | `client/src/soleil.ts`, `client/src/contact.ts`, `client/src/porteurs.ts`, `client/src/decor/ciel.ts`, `client/src/decor/sol.ts`, `client/src/decor/sol-texture.ts`, `client/src/sol-vie.ts`, `client/src/decor/sud.ts`, `client/src/decor/nuit.ts`, `shared/nuit.ts`, `client/src/ornements.ts`, and any light, shadow, reflection, material or colour, anywhere | `docs/domaines/lumiere.md` |
 | `client/src/people.ts`, `client/src/personnages/`, `client/src/humans-data.ts`, `client/src/far-data.ts`, `client/src/yeux-data.ts`, `client/src/anim-data.ts`, `tools/humans/`, `tools/anim/` | `docs/domaines/personnages.md` |
-| `shared/maths.ts`, `shared/comportements/`, `shared/peds.ts`, `shared/but.ts`, `shared/npc.ts`, `shared/friend.ts`, `shared/crepes.ts`, `shared/camion.ts`, `shared/concert.ts`, `shared/foule-humeur.ts`, `shared/ambiance.ts`, `shared/pigeons.ts`, `client/src/concert.ts`, `client/src/concert-*.ts`, `client/src/crepes.ts`, `client/src/crowd-data.ts`, `client/src/foule-fin-data.ts`, `client/src/densite.ts`, `client/src/jeu/foule.ts`, `client/src/jeu/pnj.ts`, `client/src/personnages/` (it also draws the concert and ambient crowds), `tools/humans/foule.mjs` | `docs/domaines/comportements.md` |
-| `client/src/main.ts`, `client/src/graine.ts`, `client/src/jeu/`, `shared/gisant.ts`, `shared/stade.ts`, `shared/vitesse.ts`, `client/index.html`, `client/src/input.ts`, `client/src/tuning.ts`, `client/src/audio*.ts`, `client/src/guet.ts`, `client/src/emotes.ts`, `client/src/balloons.ts`, `shared/actor.ts`, `shared/cibles.ts`, `shared/hug.ts`, `shared/punch.ts`, `shared/chute.ts`, `shared/kick.ts`, `shared/coups.ts`, `shared/takedown.ts`, `shared/duo.ts`, `shared/passage.ts`, `shared/noel.ts`, `shared/glisse.ts`, `shared/biathlon.ts`, `shared/mosaique.ts`, `shared/festival*.ts`, `shared/playa.ts`, `shared/cube.ts`, `client/src/techno.ts`, `shared/drones.ts`, `shared/balloon.ts`, `shared/emote.ts`, `shared/names.ts`, `shared/lap.ts`, `shared/walker.ts`, `shared/escalade.ts`, `shared/trottinette.ts`, `shared/montures.ts`, `shared/contourne.ts`, `shared/siege.ts`, `shared/sprint.ts`, `shared/pentes.ts` | `docs/domaines/jeu.md` |
+| `shared/maths.ts`, `shared/comportements/`, `shared/peds.ts`, `shared/but.ts`, `shared/npc.ts`, `shared/friend.ts`, `shared/crepes.ts`, `shared/camion.ts`, `shared/concert.ts`, `shared/foule-humeur.ts`, `shared/ambiance.ts`, `shared/pigeons.ts`, `client/src/concert.ts`, `client/src/concert-*.ts`, `client/src/crepes.ts`, `client/src/crowd-data.ts`, `client/src/foule-fin-data.ts`, `client/src/densite.ts`, `client/src/jeu/foule.ts`, `client/src/jeu/pnj.ts`, `client/src/personnages/` (also draws crowds), `tools/humans/foule.mjs` | `docs/domaines/comportements.md` |
+| `client/src/main.ts`, `client/src/graine.ts`, `client/src/jeu/`, `shared/gp*.ts`, `shared/drs.ts`, `shared/gisant.ts`, `shared/stade.ts`, `shared/vitesse.ts`, `client/index.html`, `client/src/input.ts`, `client/src/tuning.ts`, `client/src/audio*.ts`, `client/src/guet.ts`, `client/src/emotes.ts`, `client/src/balloons.ts`, `shared/actor.ts`, `shared/cibles.ts`, `shared/hug.ts`, `shared/punch.ts`, `shared/chute.ts`, `shared/kick.ts`, `shared/coups.ts`, `shared/takedown.ts`, `shared/duo.ts`, `shared/passage.ts`, `shared/noel.ts`, `shared/glisse.ts`, `shared/biathlon.ts`, `shared/mosaique.ts`, `shared/festival*.ts`, `shared/playa.ts`, `shared/cube.ts`, `client/src/techno.ts`, `shared/drones.ts`, `shared/balloon.ts`, `shared/emote.ts`, `shared/names.ts`, `shared/lap.ts`, `shared/walker.ts`, `shared/escalade.ts`, `shared/trottinette.ts`, `shared/montures.ts`, `shared/contourne.ts`, `shared/siege.ts`, `shared/sprint.ts`, `shared/pentes.ts` | `docs/domaines/jeu.md` |
 | `client/src/cars*.ts`, `shared/looping.ts`, `shared/drift.ts`, `shared/cabre.ts`, `shared/garees.ts`, `client/src/jeu/looping.ts`, `client/src/effects.ts`, `client/src/explosion.ts`, `client/src/debris.ts`, `client/src/jeu/explosions.ts`, `shared/explosion.ts`, `shared/dommages.ts`, `shared/contacts.ts`, `client/src/jeu/contacts.ts`, `client/src/battes.ts`, `client/src/jeu/batte.ts`, `client/src/jeu/voiture.ts`, `client/src/tuning.ts`, `shared/car.ts`, `shared/traffic.ts`, `shared/world.ts` (lanes, parked cars) | `docs/domaines/voitures.md` |
 | `server/`, `shared/proto.ts`, `shared/instantane.ts`, `shared/diffusion.ts`, `shared/records.ts`, `shared/trace/`, `client/src/net.ts`, `client/src/jeu/reseau.ts` | `docs/domaines/reseau.md` |
 | `client/src/prechauffe.ts`, `client/src/elague.ts`, `client/src/finesse.ts`, `client/src/jeu/boucle.ts`, `client/src/blob.ts`, `client/src/ycc.ts`, `tools/blob.py`, and any new mesh, texture, material or draw call, anywhere | `docs/domaines/performance.md` |
 | `client/src/hd.ts`, `client/public/tex/`, `tools/tex/` | `docs/domaines/textures-hd.md` |
 | `client/test/`, `client/package.json`, `client/package-lock.json`, `client/tsconfig.json`, `client/vitest.config.ts`, `qa/`, `docs/`, `.claude/`, and any document at the root (what `docs.mjs` enforces) | `docs/domaines/tests.md` |
 | `.github/`, `.githooks/`, `deploy/`, `render.yaml`, `client/vite.config.ts`, `client/build-cdn.mjs`, `client/dist-cdn/`, publishing | `docs/domaines/livraison.md` |
-| `client/src/zones/`, `client/public/zones/`, `shared/zones.ts`, `shared/portes.ts`, `shared/foire*.ts`, `tools/map/zones*.py`, `shared/lieux/`, `tools/lieux/` | `docs/domaines/zones.md` |
+| `client/src/zones/`, `client/public/zones/`, `shared/zones.ts`, `shared/portes.ts`, `shared/foire*.ts`, `shared/train*.ts`, `tools/map/zones*.py`, `shared/lieux/`, `tools/lieux/` | `docs/domaines/zones.md` |
 
 Owner: Guillim (GitHub `guillim`). He tests on his own iPhone and gives feedback in short messages, French or English. Code comments, commit messages, docs and UI text (translated: `jeu.md`) are in French; keep that.
 
@@ -101,13 +102,13 @@ Only the decisions every task needs. All the others, with reasons and costs, are
 
 ## 5. Repository map
 
-The map is the "Files" section of each domain file.
+See each domain file's "Files".
 
 - `shared/`: deterministic simulation and protocol, no rendering imports (`shared/comportements/`: pedestrian behaviours).
 - `client/src/`: the game (`jeu/` loop, actions, interface; `personnages/`; `decor/`; one file per other subject). `client/test/`: tests.
 - `server/`: HTTP static, `ws` relay and checks. `tools/`: offline generators (`humans/`, `anim/`, `tex/`, `map/`, `blob.py`).
 - `docs/domaines/`: rules, map and checks by domain. `docs/design.md` (technical overview), `docs/details-concorde.md` (the square), `docs/details-royale-tuileries.md`, `docs/lieux/` (zones).
-- `PLAN.md` (open tasks, backlog), `PLAN-archive.md` (finished tasks, one-line Done list, log, closed backlog, ID map of the 18 Dec merge of `main`), `PROGRESS.md` (technical log), `.claude/agents/` (nine agents; HD shops: `builder-devanture`, `builder-interieur`), `deploy/`, `README.md`, `CONTRIBUTING.md` (what a contributor or their agent runs before a PR).
+- `PLAN.md` (open tasks, backlog), `PLAN-archive.md` (finished tasks, one-line Done list, log, closed backlog, ID map of 18 Dec), `PROGRESS.md` (technical log), `.claude/agents/` (nine agents; HD shops: `builder-devanture`, `builder-interieur`), `deploy/`, `README.md`, `CONTRIBUTING.md` (before a PR).
 
 ## 6. Commands
 
@@ -164,8 +165,8 @@ Rules for the orchestrator:
 
 - **It does not implement.** No editing source files, no running builds, bakes or test suites, no reading large files or tool output in the main context. Its tools are `CLAUDE.md`, `PLAN.md`, short git commands, and subagents.
 - **It delegates every task** to a `builder` subagent (`.claude/agents/builder.md`), one task ID from `PLAN.md` per subagent. Independent tasks can run in parallel; tasks touching the same files run one after another.
-- **Builders check themselves before handing back** (from main, 16 Dec): the self-check list is in the builder agent files (game camera, edge cases run, collisions, tests that can fail, neighbours, cost, claims backed by numbers). When a review finds a new recurring kind of finding, add it there.
-- **Who runs what** (owner, 23 Dec): targeted tests for all; GitHub runs the whole vitest. Rendering tests run only after the owner's yes (§7): agents recommend them in their report, the orchestrator asks him.
+- **Builders check themselves before handing back** (16 Dec): the self-check list is in the builder agent files (game camera, edge cases run, collisions, tests that can fail, neighbours, cost, claims backed by numbers). When a review finds a new recurring kind of finding, add it there.
+- **Who runs what** (owner, 23 Dec): targeted tests for all; GitHub runs vitest, whole on `main`. Rendering tests run only after the owner's yes (§7): agents recommend them in their report, the orchestrator asks him.
 - **Keep the start-up small** (from main): `PLAN.md` holds open tasks only; when a task is merged, its row moves to `PLAN-archive.md` and one line goes to "Done" at the top of `PLAN-archive.md` (the log is there too). `CLAUDE.md` holds only what everyone needs, the rest is in `docs/domaines/` (T68, 22 Dec); `docs.mjs` fails if either file grows back. Agents read their row (`grep -n '^| T7 ' PLAN.md`) their domain files and their section of `PROGRESS.md`, not whole files. `PLAN.md`, `PROGRESS.md` and `PLAN-archive.md` merge as unions (`.gitattributes`).
 - **Briefs are short (20 Dec).** The agent files hold the standard procedure (branch, push, checks, self-check, report). A brief gives only: the task ID, the owner's words, the base and branch to push, what to avoid touching because of parallel work, and the deliverables if unusual. Never ask an agent for rendering tests without the owner's yes (§7), and say so in the brief when he gave it. The merger pushes the integration branch; `main` moves by pull request.
 - **The orchestrator gives out the IDs (owner, 22 Dec).** On 21 Dec three parallel branches each took B126. Every brief names the task ID and reserves two backlog IDs for what the builder finds on the way (e.g. "backlog IDs B133, B134"); builders, reviewers and mergers never pick an ID themselves. Before reserving, look at every remote branch, not only `main`, because other contributors number tasks too: `git fetch -q origin; git grep -hoE '\b[BT][0-9]{2,3}\b' $(git branch -r | grep -v '>') -- PLAN.md PLAN-archive.md PROGRESS.md | sort -Vu`, then take the numbers after the highest one, also skipping those reserved in briefs still running. An unused reserved ID is simply lost.
@@ -184,8 +185,4 @@ Rules for the orchestrator:
 
 Exception: a change of a few lines to a document, or a one-line answer to the owner, does not need a subagent.
 
-Starting a new session: read `CLAUDE.md`, read `PLAN.md`, check "Waiting on the owner", then take the first `todo` task in "Next" and delegate it.
-
-## 10. Open items
-
-See `PLAN.md`: "Waiting on the owner" and "Next".
+New session: read `CLAUDE.md`, `PLAN.md`, check "Waiting on the owner", then take the first `todo` task in "Next" and delegate it.

@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 16,
+  "version": 17,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -455,7 +455,7 @@
      "part": 0.6
     },
     "casenoire": {
-     "metier": "culture",
+     "metier": "jeux",
      "rang": "T",
      "c": [
       20,
@@ -581,7 +581,7 @@
      "rang0": 2
     },
     "interimsante": {
-     "metier": "banque",
+     "metier": "emploi",
      "rang": "T",
      "c": [
       232,
@@ -607,7 +607,7 @@
      "pierre": true
     },
     "rondeval": {
-     "metier": "banque",
+     "metier": "emploi",
      "rang": "T",
      "c": [
       30,
@@ -824,7 +824,7 @@
    "voisines_distinctes": "fronts",
    "angles_arrondis": true,
    "variantes": true,
-   "rdc_sobre": true,
+   "rdc_sobre": "retours",
    "recents": [
     [
      16.0,
@@ -832,6 +832,8 @@
     ]
    ],
    "recente": {
+    "piece": true,
+    "reflet": true,
     "trame": 1.35,
     "verre": [
      118,
@@ -969,5 +971,5 @@
    ]
   }
  },
- "sha256": "696f6492dae0c7cd5179acd661c22f36b30a15b0797ea5e1939bc38e6b7a7247"
+ "sha256": "6e16e15a59131c4ddcabd8c574bf9ae514f5f4d65da41bb67991495f616279e4"
 }

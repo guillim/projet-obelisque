@@ -11,7 +11,7 @@ import { animerGrille } from '../decor/portail';
 import { net } from '../net';
 import { droits, GEL, type Droits } from '../zones/cycle';
 import { decalageCiel, placeHorsDePortee, reculDe, VUE } from '../zones/recul';
-import { brancherZones, etatZones, imageZones, oublierEchecs, pasZones, portesFermees, presZones, viserZones } from '../zones/zones';
+import { brancherZones, etatZones, imageZones, oublierEchecs, pasZones, portesFermees, presZones, viserZones, zonesGardees } from '../zones/zones';
 import { camera, renderer, scene } from './monde';
 import { LIEU_MAX_MS, patience, zonesDuLieu, type ZoneAttendue } from './attente-lieu';
 import { imagePlaceLoin, inscrirePlaceLoin } from './place-loin';
@@ -37,7 +37,7 @@ export const attenteZones = (): string => (coupees ? 'coupées (?zones=0)' : dro
 // objets gardés : aucune allocation par pas
 const ETAT = { enLigne: false, serveurZones: false, ailleurs: false, banc: false, attente: '' }, DROITS: Droits = { peutCharger: false, doitFermer: false, raison: '' };
 function droitsJeu(): Droits {
-  ETAT.enLigne = net.online; ETAT.serveurZones = net.zones; ETAT.ailleurs = GEL.ailleurs || toutFermer; ETAT.banc = GEL.banc; ETAT.attente = attente;
+  ETAT.enLigne = net.online && !zonesGardees(); ETAT.serveurZones = net.zones; ETAT.ailleurs = GEL.ailleurs || toutFermer; ETAT.banc = GEL.banc; ETAT.attente = zonesGardees() ? '' : attente;
   return droits(ETAT, DROITS);
 }
 

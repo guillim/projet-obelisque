@@ -1,22 +1,14 @@
 // T361 : contrôle d'acceptation de chaque lieu de `ZONES` (docs/lieux/controle.md), les mêmes règles que `node test/lieu.mjs <nom>`.
-// Puis chaque règle est montrée en défaut sur une copie abîmée : d'un lieu déjà monté, on change une pièce (paquet, solides, dessin).
+// Les lieux eux-mêmes : lieu-1 à lieu-3 (lieu-banc.mjs). Ici, chaque règle est montrée en défaut sur une copie abîmée : d'un lieu déjà monté, on change une pièce (paquet, solides, dessin).
 import { describe, expect, it } from 'vitest';
 import { BAS, charger, controler, EAUX, EXCEPTIONS, HORS_JEU, juger, marcher, OEIL, PAS, preparer, ZONES } from './lieu/index.mjs';
 import { CHARGES_MAX } from '@shared/zones';
 import { defautsCarrefour, sousCarrefour } from './lieu/chaine.mjs';
 
-const lieux = new Map();
-for (const z of [...ZONES, ...HORS_JEU]) { const { cat, paquet } = await charger(z.nom); lieux.set(z.nom, preparer(cat, paquet)); }
-const resultats = new Map([...lieux].map(([nom, k]) => [nom, controler(k)]));
-
-describe('lieux', () => {
-  for (const { nom } of [...ZONES, ...HORS_JEU]) it(`${nom} : toutes les règles passent, aux exceptions connues près`, () => {
-    const r = juger(nom, structuredClone(resultats.get(nom)), EXCEPTIONS);
-    expect(Object.entries(r).filter(([, v]) => !v.ok).map(([id, v]) => `${id} : ${v.mesure} ${JSON.stringify(v.points)}`)).toEqual([]);
-    // une exception devenue inutile est une ligne à retirer
-    for (const e of EXCEPTIONS.filter(e => e.zone === nom)) { expect(resultats.get(nom)[e.regle].ok, `${e.zone} ${e.regle}`).toBe(false); expect(r[e.regle].connu).toBeTruthy(); }
-  });
-});
+// Ici, seulement les lieux abîmés plus bas et ceux des carrefours ; chacun est contrôlé dans lieu-1 à lieu-3 (T768).
+const ABIMES = ['royale', 'madeleine', 'tuileries', 'carrousel'], TOUS = [...ZONES, ...HORS_JEU], lieux = new Map();
+for (const z of TOUS) if (ABIMES.includes(z.nom) || z.carrefour?.length || TOUS.some(q => q.carrefour?.includes(z.nom))) { const { cat, paquet } = await charger(z.nom); lieux.set(z.nom, preparer(cat, paquet)); }
+const resultats = new Map(['royale', 'madeleine'].map(nom => [nom, controler(lieux.get(nom))]));
 
 const K = lieux.get('royale'), R = resultats.get('royale'), M = lieux.get('madeleine'), J = lieux.get('tuileries');
 /** La règle `id` sur une copie de `k`, jugée aux exceptions connues : elle doit échouer. */
@@ -41,7 +33,7 @@ function vide(k, x0, y0, r = 2) {
 const ecarter = (k, x0, x1, d) => paquet(k, { mailles: k.paquet.mailles.map(m => { const a = Float32Array.from(m.att.position.a); for (let i = 0; i < a.length; i += 3) if (a[i] > x0 && a[i] < x1) a[i + 2] += Math.sign(a[i + 2]) * d; return { ...m, att: { ...m.att, position: { ...m.att.position, a } } }; }) });
 it('T607 : chaque carrefour du catalogue tient son budget avec les vrais paquets, voisins hors du jeu compris', () => {
   const vus = [];
-  for (const z of [...ZONES, ...HORS_JEU].filter(q => q.carrefour?.length)) {
+  for (const z of TOUS.filter(q => q.carrefour?.length)) {
     const v = z.carrefour.filter(n => lieux.has(n));
     // T608 : trois voisines gardées au plus, donc chaque groupe de trois ; un lieu y est mesuré sans ce que les autres remplacent (`sousCarrefour`)
     for (let ote = -1; ote < (v.length >= CHARGES_MAX ? v.length : 0); ote++) {

@@ -1,0 +1,18 @@
+{
+ "//": "Écrit par lieu.py capucines --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [494, 878, 794, 1159],
+ "liste": [
+  {"osm": "w54564626", "nom": "Ancien Siège du Crédit Lyonnais", "genre": "classé", "x": 743, "y": 1059, "dist": 0, "vu": "oui", "facade": 168, "rang": 1},
+  {"osm": "w54564592", "nom": "Palais de Hanovre", "genre": "connu", "x": 628, "y": 949, "dist": 0, "vu": "oui", "facade": 159, "rang": 1, "aussi": ["Pathé BNP Paribas"]},
+  {"osm": "n11126996661", "nom": "Paradox Museum", "genre": "musée", "x": 601, "y": 999, "dist": 0, "vu": "oui", "facade": 89, "rang": 2},
+  {"osm": "n1670553012", "nom": "grand magasin, Boulevard des Capucines", "genre": "grand magasin", "x": 500, "y": 914, "dist": 0, "vu": "oui", "facade": 45, "rang": 2},
+  {"osm": "n1670553014", "nom": "café", "genre": "enseigne", "x": 555, "y": 958, "dist": 0, "vu": "oui", "facade": 22, "rang": 2},
+  {"osm": "n3702669825", "nom": "boutique", "genre": "classé", "x": 528, "y": 884, "dist": 1, "vu": "oui", "facade": 36, "rang": 2},
+  {"osm": "w69221119", "nom": "Pathé Palace", "genre": "cinéma", "x": 548, "y": 982, "dist": 3, "vu": "oui", "facade": 37, "rang": 2},
+  {"osm": "w54564593", "nom": "Le Centorial", "genre": "connu", "x": 795, "y": 932, "dist": 13, "vu": "oui", "facade": 222, "rang": 2},
+  {"osm": "w54572719", "nom": "Théâtre national de l'Opéra Comique", "genre": "théâtre", "x": 836, "y": 1078, "dist": 20, "vu": "oui", "facade": 14, "rang": 2},
+  {"osm": "n13460852524", "nom": "Stellar", "genre": "connu", "x": 619, "y": 853, "dist": 77, "vu": "oui", "facade": 62, "rang": 2},
+  {"osm": "n3109085232", "nom": "UGC Opéra", "genre": "cinéma", "x": 651, "y": 1043, "dist": 0, "vu": "oui", "facade": 71, "rang": 3},
+  {"osm": "n1481765835", "nom": "hôtel, 32 Boulevard des Italiens", "genre": "hôtel", "x": 643, "y": 1034, "dist": 0, "vu": "oui", "facade": 49, "rang": 3},
+  {"osm": "n7799376282", "nom": "hôtel, 5 Rue de Marivaux", "genre": "hôtel", "x": 813, "y": 1048, "dist": 23, "vu": "non", "facade": 0, "rang": 3}
+ ]
+}

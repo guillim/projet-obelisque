@@ -41,6 +41,8 @@ import { car as carCfg, carOf } from '../tuning';
 import { ding, honk, thud } from '../audio';
 import { net, sendHit, sendLap, sendState } from '../net';
 import { ai, AI_N, allCarStates, avoid, balloons, cars, coinGot, coins, crowd, DT, folk, honkAt, lap, meBody, minds, obstacles, PED_N, pedCars, pedFlyIn, pedGo, peds, pedSt, shown, specPos, TOUCH_MS, TOUR_CLE, walker, world, wPrev, pedVus } from './monde';
+import { etatAbsent, stepGp } from './gp';
+import { enGp } from './gp-etat';
 import { carFree, driving, knockPropBy, mode, myState } from './voiture';
 import { hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, sepVolBas, SPEC_HUG, stepHugs } from './calins';
 import { acts, stepImpacts } from './coups';
@@ -97,8 +99,8 @@ export function step(): void {
     for (let i = 0; i < AI_N; i++) if (ai[i].gone === Infinity) ai[i].gone = 5;   // de nouveau hors ligne : la remplaçante revient d'elle-même
   }
   choisirVoies(ai, net.online ? net.voies : VOIES);   // T194 : les voies et les règles que le serveur joint connaît
-  stepTraffic(ai, obstacles, DT, folk, !net.online);
-  if (net.online && net.aiS) for (let i = 0; i < AI_N && i < net.aiS.length; i++) {
+  if (!enGp()) stepTraffic(ai, obstacles, DT, folk, !net.online);
+  if (net.online && net.aiS && !enGp()) for (let i = 0; i < AI_N && i < net.aiS.length; i++) {
     // Voiture prise (partie) ou remplaçante revenue, d'après le serveur
     if (net.aiS[i] < 0) { if (ai[i].gone === 0) retireAi(ai, i, Infinity); continue; }
     if (ai[i].gone > 0) { restoreAi(ai, i, net.aiS[i], net.aiG?.[i] ?? ai[i].gen + 1); continue; }
@@ -149,7 +151,7 @@ export function step(): void {
     else stepCar(s, IDLE_INPUT, carOf(i), DT);
     if (s.hit > 0) { const p = parkedHit(s); if (p >= 0) crash(i, p, s.hit); else if (!surBarriere(heurt.x, heurt.y, barrieres())) obstacle(i, heurt.x, heurt.y, heurt.nx, heurt.ny, s.hit, FIXE); }   // voiture garée (fixe) : le choc vient du décor
     c.yawRate = (s.h - c.ph) / DT; c.accel = (s.vf - vf0) / DT;
-    suivreRelief(c, i === driving);
+    suivreRelief(c, i === driving, i === driving && (volant.throttle > 0 || volant.brake > 0));
   }
   for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {
     const a = cars[i], b = cars[j], si = simulated(i), sj = simulated(j);
@@ -176,11 +178,12 @@ export function step(): void {
     carVsProps(s, carCfg, world.props, (k, v) => { knockPropBy(s, k, v); thud(0.5); couche(i, k, v); });
   }
 
+  stepGp();   // T733 : la course (sans effet hors de son monde)
   if (mode === 'car') {
     stepPassage();   // le passage ne survit pas hors du mode à pied
     const c = cars[driving], ps = c.s, sol = !enLAir(driving);   // sol : pas en l'air dans le looping
     // Chocs avec la circulation : la voiture automatique ne dévie pas, c'est le joueur qui rebondit
-    for (let k = 0; k < AI_N && sol; k++) {
+    for (let k = 0; k < AI_N && sol && !enGp(); k++) {
       const a = ai[k], v = heurteAuto(ps, a.st, carCfg);
       if (v > 0) { a.v *= 0.6; crash(driving, cars.length + k, v); }
     }
@@ -308,11 +311,11 @@ function couche(i: number, k: number, v: number): void {
 }
 export function netSend(): void {
   if (!net.online) return;
-  const st: Record<string, unknown> = myState();
+  const st: Record<string, unknown> = enGp() ? etatAbsent() : myState();
   const cs: number[][] = [];
   for (let i = 0; i < cars.length; i++) {
     const c = cars[i];
-    if (i !== driving && c.touched > nowMs && net.carOwner[i] === -1) cs.push([i, +c.s.x.toFixed(2), +c.s.y.toFixed(2), +c.s.h.toFixed(2)]);
+    if (!enGp() && i !== driving && c.touched > nowMs && net.carOwner[i] === -1) cs.push([i, +c.s.x.toFixed(2), +c.s.y.toFixed(2), +c.s.h.toFixed(2)]);
   }
   if (cs.length) st.cs = cs;
   if (mode === 'foot' && jeSuisAssis()) st.fy = FY_ASSIS;

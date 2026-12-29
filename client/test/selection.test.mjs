@@ -1,0 +1,138 @@
+// T766 : le choix des essais d'une PR n'en oublie pas, et le contrôle exigé par la règle de main échoue dès qu'un travail n'est pas vert.
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { choisir, graphe, lire, selection } from './selection.mjs';
+
+// un petit dépôt : deux essais indépendants, un banc, un outil lancé, un dossier parcouru, un document lu
+const DEPOT = {
+  'client/test/a.test.ts': "import { a } from '../src/a'; import './banc'; import type { T } from '../src/types';",
+  'client/test/banc.ts': "const s = readFileSync(new URL('../index.html', import.meta.url)); const n = `../public/zones/${nom}.txt`;",
+  'client/test/b.test.mjs': "import { b } from '../../shared/b'; spawn('node', ['tools/outil.mjs']);",
+  'client/test/c.test.ts': "readdirSync(path.join(RACINE, 'shared/lieux')); readFileSync(path.join(d, 'fiche.json'));",
+  'client/test/d.test.mjs': "readFileSync('docs/regle.md'); const u = '?bench'; const m = `${x}-${y}`;",
+  'client/test/e.test.ts': '', 'client/test/f.test.ts': '',
+  'client/src/a.ts': "export * from './commun';", 'client/src/commun.ts': "const adresse = 'client/test/e.test.ts';", 'client/src/types.ts': '',
+  'client/src/seul.ts': '', 'client/index.html': '', 'client/public/zones/z-v1.txt': '',
+  'shared/b.ts': '', 'shared/lieux/x.ts': '', 'tools/outil.mjs': "import './aide.mjs';", 'tools/aide.mjs': '',
+  'tools/lieux/x/fiche.json': '', 'docs/regle.md': '', 'docs/autre.md': '', 'README.md': '', '.github/workflows/publication.yml': '',
+  'client/package.json': '',
+};
+const G = graphe(Object.keys(DEPOT).sort(), f => DEPOT[f]);
+const noms = (...changes) => {
+  const r = choisir(changes.map(([etat, fichier]) => ({ etat, fichier })), G);
+  return r.tout ? 'tout' : r.essais.map(f => f.replace(/^client\/test\/|\.test\.\w+$/g, '')).join(' ');
+};
+const m = f => noms(['M', f]);
+
+describe('choix des essais d\'un changement', () => {
+  it('suit les imports, les bancs, les chaînes, les motifs et les outils lancés', () => {
+    expect(m('client/src/commun.ts')).toBe('a');
+    expect(m('client/index.html')).toBe('a');
+    expect(m('client/public/zones/z-v1.txt')).toBe('a');
+    expect(m('shared/b.ts')).toBe('b');
+    expect(m('tools/aide.mjs')).toBe('b');
+    expect(m('shared/lieux/x.ts')).toBe('c');
+    expect(m('tools/lieux/x/fiche.json')).toBe('c');
+    expect(m('docs/regle.md')).toBe('d');
+  });
+  it('un essai changé ou nouveau tourne', () => {
+    expect(noms(['A', 'client/test/e.test.ts'])).toBe('e');
+    expect(noms(['M', 'client/test/e.test.ts'], ['M', 'shared/b.ts'])).toBe('b e');
+  });
+  it('un document que personne ne lit ne lance rien', () => expect(m('docs/autre.md')).toBe(''));
+  it('dans le doute, tout : suppression, fichier inconnu, fichiers qui décident, liste vide', () => {
+    expect(noms(['D', 'client/src/parti.ts'])).toBe('tout');
+    expect(noms(['T', 'client/src/a.ts'])).toBe('tout');
+    expect(noms(['D', 'docs/autre.md'])).toBe('tout');
+    expect(m('client/src/seul.ts')).toBe('tout');
+    // un type seul n'est pas un import à l'exécution : personne ne le lit
+    expect(m('client/src/types.ts')).toBe('tout');
+    expect(m('client/package.json')).toBe('tout');
+    expect(m('.github/workflows/publication.yml')).toBe('tout');
+    for (const f of ['server/package-lock.json', 'client/vitest.config.ts', 'client/vite.config.ts', 'client/tsconfig.json', 'client/test/selection.mjs', 'client/test/check.mjs', 'client/test/lots.mjs', 'client/test/durees-essais.json']) {
+      expect([f, choisir([{ etat: 'M', fichier: f }], G).tout]).toEqual([f, true]);
+    }
+    expect(choisir([], G).tout).toBe(true);
+  });
+  it('un essai qui lance un sous-processus, lui-même ou par un banc, tourne à chaque changement', () => {
+    const d = {
+      'client/test/g.test.mjs': "import { execFileSync } from 'node:child_process'; execFileSync('grep', ['-r', 'x', 'src']);",
+      'client/test/h.test.ts': "import './lanceur';", 'client/test/lanceur.ts': "const { spawn } = await import('child_process' as string);",
+      'client/test/i.test.ts': "import '../src/jeu';", 'client/src/jeu.ts': '', 'docs/autre.md': '',
+    };
+    const g = graphe(Object.keys(d).sort(), f => d[f]);
+    const choix = f => choisir([{ etat: 'M', fichier: f }], g).essais.map(e => path.basename(e)).join(' ');
+    expect(choix('client/src/jeu.ts')).toBe('g.test.mjs h.test.ts i.test.ts');
+    expect(choix('docs/autre.md')).toBe('g.test.mjs h.test.ts');
+  });
+  it('les essais sont ceux de vitest, où qu\'ils soient sous client/', () => {
+    const d = { 'client/src/zz.test.ts': '', 'client/test/zz.spec.mjs': '', 'client/zz.test.tsx': '', 'client/test/zz.ts': '', 'tools/zz.test.ts': '' };
+    expect([...graphe(Object.keys(d), f => d[f]).keys()]).toEqual(['client/src/zz.test.ts', 'client/test/zz.spec.mjs', 'client/zz.test.tsx']);
+  });
+  it('les chaînes du jeu ne sont pas des lectures', () => expect(G.get('client/test/a.test.ts').fichiers.has('client/test/e.test.ts')).toBe(false));
+  it('une chaîne calculée devient un motif', () => {
+    expect(lire('x.mjs', "f(`../zones/${n}.txt`); g('../src/' + f + '.ts');").chaines).toEqual(['../zones/*.txt', '../src/*.ts']);
+  });
+});
+
+describe('sur le dépôt réel', () => {
+  let tous, seul, g;
+  beforeAll(() => {
+    g = graphe(execFileSync('git', ['ls-files'], { cwd: new URL('../..', import.meta.url), encoding: 'utf8' }).split('\n').filter(Boolean));
+    tous = choisir([{ etat: 'M', fichier: 'shared/maths.ts' }], g);
+    seul = choisir([{ etat: 'M', fichier: 'docs/domaines/tests.md' }], g);
+  });
+  it('un fichier commun lance tout, un document presque rien', () => {
+    expect(tous.tout).toBe(true);
+    expect(seul.tout).toBe(false);
+    expect(seul.essais.length).toBeLessThan(tous.essais.length / 10);
+  });
+  it('des lectures connues sont vues', () => {
+    const lit = (e, f) => g.get(`client/test/${e}`).fichiers.has(f);
+    expect(lit('selection.test.mjs', '.github/workflows/publication.yml')).toBe(true);
+    expect(lit('lots.test.mjs', 'client/test/t302.test.mjs')).toBe(true);
+    expect(lit('relais.test.mjs', 'server/index.ts')).toBe(true);
+    expect(lit('lieux.test.mjs', 'tools/lieux/vignon/fiche.json')).toBe(true);
+    // nommé dans un JSON, par un `../nom.json`, par un motif `**/`
+    expect(lit('notables.test.mjs', 'client/src/decor/sud.ts')).toBe(true);
+    expect(lit('t492-scans.test.mjs', 'tools/lieux/commun/hommes_illustres.json')).toBe(true);
+    expect(lit('maths.test.ts', 'shared/gp.ts')).toBe(true);
+    // un motif à accolades de import.meta.glob
+    expect(lit('sons-coups.test.ts', 'client/src/jeu/plaquage.ts')).toBe(true);
+  });
+  it('une recherche lancée dans un dossier (`grep -r src`) n\'échappe pas au choix', () => {
+    for (const f of ['client/src/cars.ts', 'client/src/decor/cabines.ts', 'client/src/temporaire.ts', 'client/src/effects.ts', 'client/src/decor/peinture.ts']) {
+      expect([f, choisir([{ etat: 'M', fichier: f }], g).essais.includes('client/test/zones-moteur.test.mjs')]).toEqual([f, true]);
+    }
+  });
+  it('sans base lisible, tout', () => {
+    const r = selection('pas-une-base');
+    expect(r.tout).toBe(true);
+    expect(r.raison).toMatch(/choix impossible/);
+  });
+});
+
+describe('publication.yml', () => {
+  const CI = readFileSync(new URL('../../.github/workflows/publication.yml', import.meta.url), 'utf8');
+  const travail = id => CI.split(/^  (?=[\w-]+:\n)/m).find(b => b.startsWith(`${id}:\n`));
+  const barriere = travail('tests');
+  it('le contrôle exigé garde son nom, attend les essais et la construction, même sautés', () => {
+    expect(barriere).toContain('name: Vérifications (tsc, vitest, build)\n    needs: [essais, construction]\n    if: always()\n');
+    expect(travail('documents')).toContain("name: Documents (n'empêche pas la publication)\n");
+  });
+  it('il échoue dès qu\'un travail n\'est pas vert', () => {
+    const commande = barriere.match(/run: (test .*)$/m)[1];
+    const vert = (essais, construction) => {
+      try { execFileSync('bash', ['-e', '-c', commande.replace('${{ needs.essais.result }}', essais).replace('${{ needs.construction.result }}', construction)]); return true; } catch { return false; }
+    };
+    const etats = ['success', 'failure', 'cancelled', 'skipped'];
+    for (const e of etats) for (const c of etats) expect([e, c, vert(e, c)]).toEqual([e, c, e === 'success' && c === 'success']);
+  });
+  it('la sélection ne vaut que sur une PR, avec la base à portée', () => {
+    expect(travail('essais')).toContain("${{ github.event_name == 'pull_request' && '--selection=HEAD^1' || '' }}");
+    expect(travail('essais')).toContain('fetch-depth: 2');
+    expect(CI.match(/--selection/g)).toHaveLength(1);
+  });
+});

@@ -4,7 +4,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { hugNear, HUG_DIST, HUG_GESTURE_S, HUG_NEAR, HUG_SIDE, HUG_STEP_S } from '@shared/hug';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 
 // @ts-expect-error process : module Node, absent des types du client
 const MESURE = !!process.env.T245_MESURE;

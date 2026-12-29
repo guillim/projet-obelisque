@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { makeCrowd } from '@shared/concert';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { GENRE_FOULE, GENRE_PROMENEUR } from '../src/personnages/rendu';
 import { Lot, boutABout, lotir, parClasse, Fiches } from '../src/personnages/lots';
 import { crowdMat, matFondu } from '../src/personnages/materiaux';

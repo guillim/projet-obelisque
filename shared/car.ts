@@ -3,9 +3,9 @@ import * as det from './maths';
 import { AIRES_V, horsAire, versAire } from './zones';
 const VERS = { x: 0, y: 0 };
 import { spareHidden } from './proto';
-import { boxU, boxV, KNOCK_SPEED, PROP_DRAG, propNearest, staticGap, staticZ, STATICS, turnX, turnY, WORLD, type Prop, type SolidShape, type StaticShape } from './world';
+import { fixesPres, boxU, boxV, KNOCK_SPEED, PROP_DRAG, propNearest, staticGap, staticZ, STATICS, turnX, turnY, WORLD, type Prop, type SolidShape, type StaticShape } from './world';
 import { G } from './looping';
-import { estPente, etale, gradientPente, pasRelief, rebondir, volAuDessus, type Gradient, type Relief } from './pentes';
+import { appui, DEMI_AUTO, estPente, etale, gradientPente, lacher, LOIN, pasRelief, POUSSEE, presPente, rebondir, volAuDessus, type Gradient, type Relief } from './pentes';
 
 export interface CarConfig {
   maxSpeed: number;        // m/s
@@ -126,8 +126,9 @@ export function stepCar(s: CarState, inp: CarInput, c: CarConfig, dt: number): v
 
   touche = false;
   s.ax = s.x; s.ay = s.y;
+  const pas = det.hypot(s.vx, s.vy) * dt;
   avance(s, c, dt);
-  if (touche) deloge(s, c, x0, y0, h0);
+  if (touche) deloge(s, c, x0, y0, h0, pas);
 }
 
 // Un pas rapide (moto : 1 m) sauterait par-dessus un solide fin : quand le décor est à portée, il est découpé en tranches d'au plus
@@ -158,10 +159,18 @@ function avance(s: CarState, c: CarConfig, dt: number): void {
 // en repart par où elle est venue.
 const COINCE = 0.04;       // m : enfoncement toléré après les poussées
 let touche = false;
-function deloge(s: CarState, c: CarConfig, x0: number, y0: number, h0: number): void {
+function deloge(s: CarState, c: CarConfig, x0: number, y0: number, h0: number, pas: number): void {
   let pen = enfonce(s, s.x, s.y, s.h);
   for (let k = 0; k < 3 && pen > COINCE; k++) { collide(s, c); pen = enfonce(s, s.x, s.y, s.h); }
-  if (pen <= COINCE || enfonce(s, x0, y0, h0) > COINCE) return;
+  // des bassins faits de lattes emboîtées la jetaient d'un coup de l'autre côté, 27 m plus loin (B1125)
+  const d = det.hypot(s.x - x0, s.y - y0), jetee = d > pas + RENTRE;
+  if (pen <= COINCE && !jetee) return;
+  const avant = enfonce(s, x0, y0, h0);
+  if (avant > COINCE) {
+    // déjà enfoncée : près d'une pyramide elle en sort peu à peu, ou d'un saut (prise) ; ailleurs, la poussée la dégage
+    if (jetee && presPente(x0, y0, AUTOUR)) { const k = (pas + POUSSEE) / d; s.x = x0 + (s.x - x0) * k; s.y = y0 + (s.y - y0) * k; }
+    return;
+  }
   s.x = x0; s.y = y0; s.h = h0; s.vx = s.vy = s.vf = 0;
 }
 /** Plus grand enfoncement (m) des deux cercles de la voiture, posée en (x, y, h), dans le décor fixe ou hors de la place. */
@@ -171,14 +180,35 @@ function enfonce(s: CarState, x: number, y: number, h: number): number {
   for (let k = 0; k < 3; k++) {
     const off = k === 0 ? O : k === 1 ? -O : 0, px = x + cos * off, py = y + sin * off;
     if (k < 2) m = Math.max(m, horsAire(px, py, R, AIRES_V));
-    for (let i = 0; i < STATICS.length; i++) {
-      const sh = STATICS[i]; if (passe(s, sh) || k === 2 && !fin(sh)) continue;
-      const e = R + (sh.kind === 'circle' ? sh.r : Math.max(sh.hw, sh.hh) * 1.5);
-      if (Math.abs(px - sh.x) > e || Math.abs(py - sh.y) > e) continue;
-      m = Math.max(m, R - staticGap(sh, px, py) + (sh.kind === 'circle' && sh.rv !== undefined ? sh.rv - sh.r : 0));
-    }
+    // seuls ceux de la case : à plus de 2,42 m, rien n'enfonce (rayon 1 m, 0,45 m de plus pour une borne)
+    const pres = fixesPres(px, py), n = pres ? pres.length : STATICS.length;
+    for (let i = 0; i < n; i++) m = Math.max(m, dansSolide(s, R, px, py, k, STATICS[pres ? pres[i] : i]));
   }
   return m;
+}
+/** Enfoncement (m) du cercle k (0 avant, 1 arrière, 2 milieu) centré en (px, py) dans un objet ; 0 s'il en est loin ou ne le touche pas. */
+function dansSolide(s: CarState, R: number, px: number, py: number, k: number, sh: StaticShape): number {
+  if (passe(s, sh) || k === 2 && !fin(sh)) return 0;
+  const e = R + (sh.kind === 'circle' ? sh.r : Math.max(sh.hw, sh.hh) * 1.5);
+  if (Math.abs(px - sh.x) > e || Math.abs(py - sh.y) > e) return 0;
+  return R - staticGap(sh, px, py) + (sh.kind === 'circle' && sh.rv !== undefined ? sh.rv - sh.r : 0);
+}
+/** `enfonce(…) <= COINCE`, arrêté au premier objet qui dit non ; le rang de celui-ci est essayé d'abord la fois suivante : d'un point au voisin, c'est
+ *  le plus souvent la même boîte de bassin qui refuse (B1111). */
+let refus = 0;
+function tient(s: CarState, x: number, y: number): boolean {
+  const R = rayonV(s), O = ecartV(s), cos = det.cos(s.h), sin = det.sin(s.h);
+  if (refus < STATICS.length) for (let k = 0; k < 3; k++) {
+    const off = k === 0 ? O : k === 1 ? -O : 0;
+    if (dansSolide(s, R, x + cos * off, y + sin * off, k, STATICS[refus]) > COINCE) return false;
+  }
+  for (let k = 0; k < 3; k++) {
+    const off = k === 0 ? O : k === 1 ? -O : 0, px = x + cos * off, py = y + sin * off;
+    const pres = fixesPres(px, py), n = pres ? pres.length : STATICS.length;
+    for (let i = 0; i < n; i++) { const r = pres ? pres[i] : i; if (dansSolide(s, R, px, py, k, STATICS[r]) > COINCE) { refus = r; return false; } }
+    if (k < 2 && horsAire(px, py, R, AIRES_V) > COINCE) return false;
+  }
+  return true;
 }
 
 /** Dernier choc de stepCar ou de carVsCircle contre un obstacle : point de contact et normale (de l'obstacle vers la voiture). À lire tout
@@ -253,19 +283,62 @@ export function freinePente(s: CarState, dt: number): void {
   s.vx -= gp.gx * k; s.vy -= gp.gy * k;
 }
 /** T594 : après le pas d'une voiture parti de (x0, y0), sa hauteur sur une pente ou en l'air (`r`, recopiée dans s.z) ; `menee` : la
- *  pente la retient. Vrai au pas où elle retombe. */
-export function reliefAuto(s: CarState, r: Relief, x0: number, y0: number, menee: boolean, dt: number): boolean {
+ *  pente la retient ; `gaz` : on accélère ou l'on freine. Vrai au pas où elle retombe. */
+export function reliefAuto(s: CarState, r: Relief, x0: number, y0: number, menee: boolean, dt: number, gaz = false): boolean {
   const volait = r.air;
   pasRelief(r, s, x0, y0, true, dt);
   s.z = r.z; s.vol = r.air;
   const pose = volait && !r.air;
+  const entre = (x: number, y: number, z: number): number => { s.vol = true; s.z = z; const e = enfonce(s, x, y, s.h); s.vol = false; s.z = r.z; return e; };
   // retombée dans un solide (un bassin) : elle rebondit jusqu'à la place libre
   if (pose) {
-    const entre = (x: number, y: number, z: number): number => { s.vol = true; s.z = z; const e = enfonce(s, x, y, s.h); s.vol = false; s.z = r.z; return e; };
-    s.vol = rebondir(r, s, enfonce(s, s.x, s.y, s.h) <= RENTRE, (x, y) => enfonce(s, x, y, s.h) <= COINCE, entre);
+    s.vol = rebondir(r, s, enfonce(s, s.x, s.y, s.h) <= RENTRE, (x, y) => tient(s, x, y), entre);
   }
+  if (!r.air && menee && gaz && s.hit > 0 && prise(s)) {
+    r.tenu = (r.tenu ?? 0) + dt;
+    if (r.delai === undefined && r.tenu > COLLE_S) r.delai = sortSeule(s) ? PATIENCE : COLLE_S;
+    if (r.delai !== undefined && r.tenu > r.delai) {
+      const de = r.rang ?? 0.5; r.rang = de + PART;
+      s.vol = rebondir(r, s, false, (x, y) => repart(s, x, y), entre, de, de + PART - 0.5, ALLURE);
+      if (r.air || r.rang > LOIN) lacher(r);
+    }
+  } else lacher(r);
   if (!r.air && menee && r.z > 0.3) freinePente(s, dt);
   return pose;
+}
+// B1125 : ni les gaz ni la marche arrière ne sortaient la voiture du verre, où la margelle du pied la tient et la pente l'y presse, ni d'un
+// coin entre deux bassins. Tenue COLLE_S secondes, elle saute jusqu'à la place libre la plus proche d'où l'on peut rouler.
+const COLLE_V = 3, COINCE_V = 0.6, COLLE_S = 0.6, ESSAI = 0.3;
+// B1128 : si une autre commande suffirait, on lui laisse PATIENCE secondes ; la recherche avance de PART m par pas (2,4 ms d'un coup avant), le vol va à ALLURE m/s.
+const PATIENCE = 2, PART = 2, ALLURE = 14;
+/** Autour d'une pyramide (m) : ses bassins, où la voiture peut se coincer. */
+export const AUTOUR = 30;
+const surVerre = (s: CarState, x: number, y: number): boolean => appui(x, y, s.h, DEMI_AUTO) > 0;
+const devant = (s: CarState, x: number, y: number, d: number): boolean => tient(s, x + det.cos(s.h) * d, y + det.sin(s.h) * d);
+/** Tenue sur le verre par ce qu'elle touche, ou au sol près d'une pyramide, sans place devant ni derrière. */
+function prise(s: CarState): boolean {
+  const v = det.hypot(s.vx, s.vy);
+  if (v >= COLLE_V) return false;
+  if (surVerre(s, s.x, s.y)) return true;
+  return v < COINCE_V && presPente(s.x, s.y, AUTOUR) && !devant(s, s.x, s.y, ESSAI) && !devant(s, s.x, s.y, -ESSAI);
+}
+/** Hors du verre, la voiture y tient et peut en repartir, en avant ou en arrière ; la moto, qui tourne court, aussi en braquant (saut médian de 20 à 11 m). */
+const repart = (s: CarState, x: number, y: number): boolean => tient(s, x, y) && !surVerre(s, x, y)
+  && (devant(s, x, y, 1.5) && devant(s, x, y, 3) || devant(s, x, y, -1.5) && devant(s, x, y, -3) || s.fin === true && sortSeule({ ...s, x, y }));
+/** Une commande tenue (avant ou arrière, droit, braqué à moitié ou à fond) la mène-t-elle hors du verre, à SORTIE m au moins, par un chemin libre ?
+ *  Le tracé seul, ni la pente ni l'élan : d'où un délai (PATIENCE) et pas un refus. */
+const SORTIE = 3, ARC = 8, COURBE = 0.235, COURBE_MOTO = 0.325;
+function sortSeule(s: CarState): boolean {
+  for (let k = 0; k < 10; k++) {
+    const a = k < 5 ? 0.5 : -0.5, v = (k % 5 - 2) / 2 * (s.fin ? COURBE_MOTO : COURBE) * a / 2;
+    let x = s.x, y = s.y, h = s.h;
+    for (let d = 0.5; d <= ARC; d += 0.5) {
+      h += v; x += det.cos(h) * a; y += det.sin(h) * a; h += v;
+      if (enfonce(s, x, y, h) > RENTRE) break;
+      if (d >= SORTIE && appui(x, y, h, DEMI_AUTO) === 0) return true;
+    }
+  }
+  return false;
 }
 /** Enfoncement (m) qu'une retombée résout par les poussées ordinaires, sans rebond. */
 const RENTRE = 0.25;

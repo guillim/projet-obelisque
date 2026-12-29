@@ -1,5 +1,6 @@
 // T481 : en solo, la partie reprend là où la précédente s'est arrêtée. Seul le lieu est retenu (localStorage, rien n'est envoyé).
 // Ni les pages « #test » ni le banc ne lisent ni n'écrivent ; en ligne non plus. Règles : jeu/lieu-memoire.ts.
+import { enGp } from './gp-etat';
 import { Carnet, decoderLieu, placeLibre, zoneAbsente, type Lieu } from './lieu-memoire';
 import { GEL } from '../zones/cycle';
 import { allCarStates, cars, el, sx0, sy0, sh0, TEST, walker, wPrev } from './monde';
@@ -36,7 +37,7 @@ export function reprendreLieu(): void {
 export function noterLieu(dt: number): void {
   if (!carnet) return;
   const s = mode === 'car' ? cars[driving].s : walker;
-  ecrire(carnet.noter(dt, s.x, s.y, s.h, GEL.ailleurs));
+  ecrire(carnet.noter(dt, s.x, s.y, s.h, GEL.ailleurs || enGp()));
 }
 // iOS ferme les pages sans prévenir : on écrit aussi dès que la page s'en va ou passe en arrière-plan
 const partir = (): void => { if (carnet) ecrire(carnet.vider()); };

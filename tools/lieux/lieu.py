@@ -6,6 +6,7 @@
   python3 tools/lieux/lieu.py <nom> --nouveau --style rue|boulevard|jardin --cadre x0,x1,y0,y1 [--porte x,y,nx,ny] [--releve]
   python3 tools/lieux/lieu.py <nom> --annexes            # T600 : ne refait que les annexes, sur le paquet déjà construit
   python3 tools/lieux/lieu.py <nom> --pres               # T737 : ne refait que les devantures proches et leur coupe, sur le paquet déjà construit
+  python3 tools/lieux/lieu.py --metier <métier>         # T758 : un dedans commun (boulangerie, restaurant) et tous les lieux qui le portent, photos des devantures simples comprises ; monte les versions déjà en ligne
   python3 tools/lieux/lieu.py <nom> --pres --refaire-a-part <cle>   # T749 : rebâtit un intérieur à part (demande du propriétaire), sinon jamais touché
   python3 tools/lieux/lieu.py --catalogue               # ne refait que shared/lieux/ (aucun relevé)
   python3 tools/lieux/lieu.py <nom>|concorde --notables # édifices notables du relevé brut (docs/lieux/notables.md) ; ne bâtit rien
@@ -100,7 +101,9 @@ def batir(noms, tours=1, annexes=False, pres=False, refaire=(), accepter=False):
             except subprocess.CalledProcessError: return False
             finally:
                 if f: f.seek(0); print('\n=== %s\n%s' % (n, f.read()), end='', flush=True); f.close()
-        rates, reste = T.tournee(noms, T.liens(noms, tous), un, lambda n: T.entrees(journal(n)), lambda: T.etat([F.LIEUX, F.SORTIE]), de_front(), tours, lambda q: print(q, flush=True))
+        def lus(n): L, E = T.entrees(journal(n)); return (L - E if pres else L), E      # T758 : --pres relit puis réécrit le paquet du lieu, `simple.json` et `avant-photos.zon` ; ce n'est pas un voisin qui a changé
+        rates, reste = (T.passe(noms, T.liens(noms, tous), un, de_front()), []) if pres and len(noms) > 1 else T.tournee(noms,      # T758 : --pres ne lit aucun voisin
+                                  T.liens(noms, tous), un, lus, lambda: T.etat([F.LIEUX, F.SORTIE]), de_front(), tours, lambda q: print(q, flush=True))
     if rates: raise SystemExit('échec : %s' % ', '.join(rates))
     F.generer()
     if reste: print('\nà refaire, ou relancer avec --tours (un paquet ou une fiche lus ont changé depuis) : %s' % ', '.join(reste))
@@ -109,11 +112,16 @@ def batir(noms, tours=1, annexes=False, pres=False, refaire=(), accepter=False):
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument('noms', nargs='*', metavar='nom'); a.add_argument('--tours', action='store_true'); a.add_argument('--releve', action='store_true'); a.add_argument('--nouveau', action='store_true'); a.add_argument('--catalogue', action='store_true'); a.add_argument('--notables', action='store_true'); a.add_argument('--annexes', action='store_true'); a.add_argument('--pres', action='store_true'); a.add_argument('--refaire-a-part', action='append', default=[], metavar='cle'); a.add_argument('--accepter-les-changements', action='store_true')
+    a.add_argument('noms', nargs='*', metavar='nom'); a.add_argument('--tours', action='store_true'); a.add_argument('--releve', action='store_true'); a.add_argument('--nouveau', action='store_true'); a.add_argument('--catalogue', action='store_true'); a.add_argument('--notables', action='store_true'); a.add_argument('--annexes', action='store_true'); a.add_argument('--pres', action='store_true'); a.add_argument('--metier', metavar='metier'); a.add_argument('--refaire-a-part', action='append', default=[], metavar='cle'); a.add_argument('--accepter-les-changements', action='store_true')
     liste = lambda s: [float(v) for v in s.split(',')]
     a.add_argument('--cadre', type=liste); a.add_argument('--porte', type=liste); a.add_argument('--hauteur', type=float, default=20.0); a.add_argument('--style', choices=('rue', 'boulevard', 'jardin'), default='rue')
     o = a.parse_args()
     if o.catalogue: F.generer(); return
+    avant = F.versions()
+    if o.metier:                                                                   # T758 : un dedans commun, et tous ses lieux, photos comprises
+        if len(sys.argv) != 3: a.error('--metier <métier> : seul, il trouve ses lieux lui-même')
+        lancer(os.path.join(ICI, 'commun', 'pres_paquets.py'), '--metier', o.metier); o.pres, o.noms = True, sorted({n for n, _ in F.adresses_du_metier(o.metier)})
+        if not o.noms: print('métier %s : aucune adresse' % o.metier); F.generer(); return
     if not o.noms: a.error('nom du lieu attendu')
     if o.refaire_a_part and (not o.pres or len(o.noms) > 1 or o.nouveau): a.error('--refaire-a-part : avec --pres, un seul lieu')
     if o.accepter_les_changements and not o.refaire_a_part: a.error('--accepter-les-changements : avec --refaire-a-part')
@@ -145,7 +153,8 @@ def main():
             open(f, 'w', encoding='utf-8').write(json.dumps(d, ensure_ascii=False, indent=2) + '\n'); lancer('zones.py', nom)
         print('premier jet : %d %% du plafond (%s), %d %% visés' % (100 * part_prise(nom, F.fiches()[nom])[0], part_prise(nom, F.fiches()[nom])[1], 100 * PREMIER_JET)); F.generer(); reste = []
     else: reste = batir(o.noms, TOURS if o.tours else 1, o.annexes, o.pres, o.refaire_a_part, o.accepter_les_changements)
-    lourds = 0
+    lourds, tous, ici = 0, F.fiches(), F.versions(); montees = ['%s v%d -> v%d' % (q, avant[q], v) for q, v in ici.items() if avant.get(q, v) != v]
+    print('\nversions montées : %s' % (' ; '.join(montees) + ' (`git add -A client/public/zones tools/lieux shared/lieux`)' if montees else 'aucune'))
     for nom in o.noms:
         paquet = os.path.join(F.SORTIE, F.nom_paquet(nom, tous[nom])); n, plafond = os.path.getsize(paquet), tous[nom]['catalogue']['octetsMax']; lourds += n > plafond
         print('\n%s : %s, %d octets sur %d%s' % (nom, os.path.relpath(paquet, F.RACINE), n, plafond, ' : AU-DESSUS DU PLAFOND' if n > plafond else ''))

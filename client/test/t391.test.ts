@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { makeCrowd } from '@shared/concert';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { lireGeo } from '../src/personnages/proches';
 import { fichierPaquet } from './paquet-commite';
 import { inflateRaw } from '../src/blob';
@@ -89,7 +89,8 @@ describe('décor : la fenêtre des grands maillages', () => {
 // 232 077 depuis (blocs vus de dos écartés, suites en un seul appel, fontaines et colonnes allégées au loin) ; plus 1 %
 // T433 : 202 061, 165 577 et 226 397, la voiture, la monoplace et la moto du départ garées ailleurs (remises à leur ancienne place, l'essai passe)
 // T501 : 230 027 pour la dernière (deux barrières de plus, bordures, rue de Rivoli et quai derrière elles) ; 204 264 pour la première, avec la rue de T502 ; plus 1 %
-const PLAFOND = [206300, 167200, 232300];
+// T733 : la sixième cabine (orange, à l'écart du rang), 339 triangles de plus au-dessus de la deuxième vue (167 539 mesurés)
+const PLAFOND = [206300, 168000, 232300];
 
 describe('gens : promeneurs éloignés, ombre portée, toile de fond', () => {
   const N = 6; let b: Banc; const cam = new THREE.PerspectiveCamera(60, 667 / 297, 0.5, 1500), noms = (re: RegExp) => b.S.children.filter((o): o is THREE.InstancedMesh => re.test(o.name));

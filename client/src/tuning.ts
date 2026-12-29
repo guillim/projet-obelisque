@@ -8,8 +8,10 @@ export interface CamConfig { dist: number; height: number; lookAhead: number; st
 export const DEFAULT_CAM: CamConfig = { dist: 7.2, height: 2.95, lookAhead: 5, stiffness: 4.5, fov: 60, fovBoost: 14 };
 export const car: CarConfig = { ...DEFAULT_CAR };
 /** Réglages de conduite de la voiture partagée i (la monoplace et la moto ont les leurs). */
-export const carOf = (i: number): CarConfig => (i === F1_SLOT ? F1_CAR : i === MOTO_SLOT ? (hiver ? SCOOTER : MOTO_CAR) : car);
-let hiver = false;
+export const carOf = (i: number): CarConfig => (i === F1_SLOT ? f1 : i === MOTO_SLOT ? (hiver ? SCOOTER : MOTO_CAR) : car);
+let hiver = false, f1: CarConfig = F1_CAR;
+/** Grand Prix : la monoplace volet ouvert ou fermé (shared/drs.ts). */
+export const reglerF1 = (c: CarConfig): void => { f1 = c; };
 /** Monde de Noël : la moto devient un scooter des neiges. */
 export const setHiver = (on: boolean) => { hiver = on; };
 export const cam: CamConfig = { ...DEFAULT_CAM };
@@ -32,6 +34,11 @@ export function cadrePied(lift: number, bal: number, trott: number, recul = 1.3)
   PIED.haut = foot.camHeight + lift * 1.05 + bal * (CAM_BALLON.height - foot.camHeight) + trott * 0.3;
   return PIED;
 }
+/** La part de vitesse que suit le recul de la caméra : un choc ou une retombée arrête la voiture d'un coup, la caméra se rapproche sans
+ *  à-coup (B1125). En route rien ne change : accélérer ou freiner à fond reste
+ *  sous RYTHME (1/s), sauf au dernier pas d'un arrêt, 0,017 d'écart. */
+const RYTHME = 1;
+export const suivreVite = (suivie: number, vite: number, dt: number): number => suivie + Math.max(-RYTHME * dt, Math.min(RYTHME * dt, vite - suivie));
 /** Au volant : `vite` part de la vitesse maximale (0 à 1). */
 export function cadreAuto(vite: number, moto: boolean): Cadre {
   AUTO.recul = moto ? CAM_MOTO.dist + vite * CAM_MOTO.vite : cam.dist + vite * 1.6; AUTO.haut = moto ? CAM_MOTO.height : cam.height;

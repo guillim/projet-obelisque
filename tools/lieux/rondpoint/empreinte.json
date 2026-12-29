@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 13,
+  "version": 15,
   "constructeur": "rondpoint",
   "releve": {
    "bbox": [
@@ -213,6 +213,16 @@
     ]
    ],
    "arbres_haut": 15.5,
+   "arbres_tailles": {
+    "bas": 5.0,
+    "haut": 14.6,
+    "demi": 2.9
+   },
+   "allees": [
+    7.5,
+    7.5,
+    17.0
+   ],
    "herbe": [
     136,
     152,
@@ -332,5 +342,5 @@
    }
   }
  },
- "sha256": "e877347d37e6348c2698b06bb7b4e0b2d4811b40838c23d5fbf7d6d29c2befa6"
+ "sha256": "601a0f1ce7f291476313be0d2c9ccb9a9d554b1fe2ed73cb129b234fae260db6"
 }

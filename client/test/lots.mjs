@@ -33,7 +33,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const jobs = JSON.parse(gh(`${R}/runs/${passage}/jobs?per_page=100`)).jobs.filter(j => j.name.startsWith('Essais (lot '));
   if (!jobs.length || jobs.some(j => j.conclusion !== 'success')) { console.error('il faut un passage dont tous les lots sont verts'); process.exit(1); }
   for (const j of jobs) {
-    const m = gh(`${R}/jobs/${j.id}/logs`).match(/durées \(s\) : (\{.*\})/);
+    const journal = gh(`${R}/jobs/${j.id}/logs`), m = journal.match(/durées \(s\) : (\{.*\})/);
+    // une PR peut n'avoir lancé qu'une partie des essais (T766) : la liste se réécrit d'après un passage entier
+    if (journal.includes('sélection : choix')) { console.error(`${j.name} : essais choisis, il faut un passage de main ou une PR qui lance tout`); process.exit(1); }
     if (!m) { console.error(`${j.name} : ligne « durées (s) » absente`); process.exit(1); }
     Object.assign(durees, JSON.parse(m[1]));
   }

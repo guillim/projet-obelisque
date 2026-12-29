@@ -1,0 +1,243 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {
+   "osm": "w54895808",
+   "nom": "Hôtel de Montholon",
+   "x": 1254,
+   "y": 1289,
+   "rang": 1,
+   "etat": "à faire",
+   "traits": [
+    "façade en retrait derrière une terrasse plantée au-dessus des boutiques",
+    "ordre colossal ionique (colonnes engagées, pilastres selon les sources)",
+    "corps blanc plus bas que ses deux voisins"
+   ],
+   "sources": [
+    "https://www.pop.culture.gouv.fr/notice/merimee/PA00086073",
+    "https://www.techno-science.net/fr/definitions/francois-soufflot-le-romain",
+    "Panoramax (Etalab 2.0 / CC BY-SA 4.0), 2025-02"
+   ],
+   "tache": "T802",
+   "cout": "façade propre dans l'atlas, terrasse en volume : non chiffré"
+  },
+  {
+   "osm": "w69220486",
+   "nom": "Hôtel de Mercy-Argenteau",
+   "x": 1077,
+   "y": 1306,
+   "rang": 1,
+   "etat": "à faire",
+   "traits": [
+    "hôtel du dix-huitième siècle, hors de l'aire",
+    "musée Grévin à côté, côté 9e",
+    "à dessiner avec le lieu voisin `montmartre`"
+   ],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "tache": "T802",
+   "cout": "porté par `montmartre` : non chiffré"
+  },
+  {
+   "osm": "n1679523256",
+   "nom": "café",
+   "x": 1163,
+   "y": 1325,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "café à terrasse au pied d'un immeuble",
+    "relevé par OSM sans nom propre",
+    "devanture non identifiée sur les photos"
+   ],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "tache": "T802",
+   "cout": "devanture simple : non chiffré"
+  },
+  {
+   "osm": "n1427128372",
+   "nom": "Théâtre des Nouveautés",
+   "x": 1283,
+   "y": 1349,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "lettres rouges et blanches « Théâtre des Nouveautés » sur fond noir en retour sur le trottoir",
+    "enseigne du cinéma voisin (Max Linder, n° 24) sur le même front noir",
+    "immeuble d'angle arrondi en pierre crème, grande porte cochère vert sombre en plein cintre"
+   ],
+   "sources": [
+    "Panoramax (Etalab 2.0 / CC BY-SA 4.0), 2025-02",
+    "OpenStreetMap"
+   ],
+   "tache": "T802",
+   "cout": "devantures et deux enseignes ; aujourd'hui une façade de rue générique (`fonds`) : non chiffré"
+  },
+  {
+   "osm": "n690982176",
+   "nom": "Le Grand Rex",
+   "x": 1507,
+   "y": 1353,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "long mur blanc courbe au nom en grandes lettres",
+    "tour étagée couronnée d'une enseigne",
+    "enseigne verticale sur le bloc voisin"
+   ],
+   "sources": [
+    "Panoramax (Etalab 2.0 / CC BY-SA 4.0), 2025-02"
+   ],
+   "tache": "T802",
+   "cout": "appartient au lieu suivant `bonnenouvelle` : hors de ce paquet"
+  },
+  {
+   "osm": "n10804882603",
+   "nom": "restaurant, 7 Rue du Faubourg Montmartre",
+   "x": 1133,
+   "y": 1346,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "hors de l'aire, dans une rue voisine, au-delà de l'amorce ; non vu en jeu, rang abaissé"
+  },
+  {
+   "osm": "r549743",
+   "nom": "Hôtel Rivié",
+   "x": 1447,
+   "y": 1284,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "hors de l'aire, dans une rue voisine, au-delà de l'amorce ; non vu en jeu, rang abaissé"
+  },
+  {
+   "osm": "n1427128361",
+   "nom": "Le Palace",
+   "x": 1150,
+   "y": 1374,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "hors de l'aire, dans une rue voisine, au-delà de l'amorce ; non vu en jeu, rang abaissé"
+  },
+  {
+   "osm": "n1426955714",
+   "nom": "Le Métropole",
+   "x": 1423,
+   "y": 1280,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "hors de l'aire, dans une rue voisine, au-delà de l'amorce ; non vu en jeu, rang abaissé"
+  },
+  {
+   "osm": "n1427128321",
+   "nom": "Théâtre du Nord-Ouest",
+   "x": 1114,
+   "y": 1382,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "hors de l'aire, dans une rue voisine, au-delà de l'amorce ; non vu en jeu, rang abaissé"
+  },
+  {
+   "osm": "n620894893",
+   "nom": "Café Oscar",
+   "x": 1167,
+   "y": 1205,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "hors de l'aire, dans une rue voisine, au-delà de l'amorce ; non vu en jeu, rang abaissé"
+  },
+  {
+   "osm": "r1085307",
+   "nom": "banque",
+   "x": 1330,
+   "y": 1517,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "hors de l'aire, dans une rue voisine, au-delà de l'amorce ; non vu en jeu, rang abaissé"
+  },
+  {
+   "osm": "w54653652",
+   "nom": "Chambre de Commerce",
+   "x": 1184,
+   "y": 1101,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "hors de l'aire, dans une rue voisine, au-delà de l'amorce ; non vu en jeu, rang abaissé"
+  },
+  {
+   "osm": "n10790623705",
+   "nom": "hôtel, 17 Boulevard Poissonnière",
+   "x": 1315,
+   "y": 1307,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap",
+    "Panoramax (Etalab 2.0 / CC BY-SA 4.0), 2025-02"
+   ],
+   "raison": "hôtel : immeuble courant, seule la devanture à dessiner"
+  },
+  {
+   "osm": "n253987375",
+   "nom": "hôtel",
+   "x": 1135,
+   "y": 1271,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap",
+    "Panoramax (Etalab 2.0 / CC BY-SA 4.0), 2025-02"
+   ],
+   "raison": "hôtel : immeuble courant, seule la devanture à dessiner"
+  },
+  {
+   "osm": "n1427702658",
+   "nom": "Théâtre des Variétés",
+   "x": 1099,
+   "y": 1267,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "appartient au lieu voisin `montmartre`, hors de l'aire"
+  }
+ ]
+}

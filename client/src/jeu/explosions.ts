@@ -2,6 +2,7 @@
 // Un choc est dosé par sa vitesse de rapprochement (léger, moyen) ; la boule de feu, le souffle, la suie et le grand bruit
 // n'arrivent que lorsqu'une voiture devient une épave (T67).
 // Indices de voiture : ceux de la flotte, les mêmes sur tous les téléphones (partagées, puis automatiques, puis garées).
+import { enGp } from './gp-etat';
 import { hypot } from '@shared/maths';
 import { FOULE_REDUITE } from '../finesse';
 import { ai, AI_N, boomFx, cars, carSrc, crowdShown, debris, DT, fleet, fleetColors, fleetModels, meBody, parked, PED_N, peds, pedSt, shown, TOUCH_MS, walker } from './monde';
@@ -152,6 +153,8 @@ function montreCasse(i: number, bruit: boolean, leger = false): void {
 const obstFin = new Map<number, number>();                    // fin du délai de chaque voiture (s)
 /** La voiture i vient de heurter un obstacle en (x, y) à la vitesse v ; (nx, ny) : de l'obstacle vers la voiture ; genre : FIXE ou MOBILIER. */
 export function obstacle(i: number, x: number, y: number, nx: number, ny: number, v: number, genre: number): void {
+  // T734 : en course, les barrières arrêtent sans rien abîmer
+  if (enGp()) return;
   v = Math.round(v * 10) / 10; const t = nowMs / 1000, p = pos(i);
   if (!gravite(v) || !p || horsService(i) || t < (obstFin.get(i) ?? -Infinity)) return;
   obstFin.set(i, t + OBST_CD);

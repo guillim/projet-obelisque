@@ -207,4 +207,20 @@ describe.skipIf(!outils)('l\'outil entier, sur une copie du dépôt et des bouti
     git('rm', '-q', '--cached', `${Z}/metier-boulangerie-v${V}.txt`); git('commit', '-qm', 'pas en ligne'); git('update-ref', 'refs/remotes/origin/main', 'HEAD');
     q = C.outil('--pres'); expect(q.status, q.stderr).toBe(0); expect(sha(C.metier(V))).not.toBe(tout[`metier-boulangerie-v${V}.txt`]); expect(lire(path.join(C.r, METIERS)).boulangerie.sha256).toBe(sha(C.metier(V)));
   }, 180_000);
+
+  it('T758 : `--metier` monte les versions en ligne et rebâtit le métier, ses adresses et leurs lieux, photos comprises ; relancé, il ne monte plus rien ; l\'intérieur à part garde ses octets ; `--pres` monte seul celles de son lieu', () => {
+    const C = copie('commande'), git = (...a) => { const q = spawnSync('git', ['-C', C.r, '-c', 'user.name=essai', '-c', 'user.email=essai@users.noreply.github.com', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' }); expect(q.status, q.stderr).toBe(0); };
+    const metier = () => spawnSync('python3', [path.join(C.r, 'tools/lieux/lieu.py'), '--metier', 'boulangerie'], { encoding: 'utf8', env: env(C.r) }), enLigne = () => { git('add', Z); git('commit', '-qm', 'en ligne'); git('update-ref', 'refs/remotes/origin/main', 'HEAD'); };
+    const simple = () => lire(path.join(C.r, 'tools/lieux/havre/simple.json')), v0 = lire(C.fiche).paquet.version, lieu = v => `havre-v${v}.txt`;
+    C.marquer('temoin'); let q = C.outil('--pres', '--refaire-a-part', 'temoin'); expect(q.status, q.stderr).toBe(0); git('init', '-q'); enLigne(); const avant = C.tout(), marque = simple().marque;
+    mie(C); q = metier(); expect(q.status, q.stderr).toBe(0); let t = C.tout();
+    expect(lire(path.join(C.r, METIERS)).boulangerie).toEqual({ version: V + 1, sha256: t[`metier-boulangerie-v${V + 1}.txt`] }); expect(['temoin', 'une', 'deux'].map(c => C.entree(c).version)).toEqual([1, 2, 2]); expect(lire(C.fiche).paquet.version).toBe(v0 + 1);
+    expect(t['havre-pres-temoin-v1.txt']).toBe(avant['havre-pres-temoin-v1.txt']); expect(Object.keys(t).sort()).toEqual([lieu(v0 + 1), `metier-boulangerie-v${V + 1}.txt`, ...['deux-v2', 'temoin-v1', 'une-v2'].map(c => `havre-pres-${c}.txt`)].sort());
+    // la photo de la devanture simple a été refaite d'après ce métier-là
+    expect(simple().marque).not.toBe(marque); expect(simple().hd.une).toEqual({ 'havre-pres-une-v2.txt': t['havre-pres-une-v2.txt'], [`metier-boulangerie-v${V + 1}.txt`]: t[`metier-boulangerie-v${V + 1}.txt`] });
+    expect(q.stdout).toMatch(/versions montées : métier boulangerie v\d+ -> v\d+ ; .*havre, devanture deux v1 -> v2/); expect(fs.readFileSync(path.join(C.r, 'shared/lieux/havre.ts'), 'utf8')).toMatch(new RegExp(`version: ?${v0 + 1}\\b|"version": ?${v0 + 1}\\b`));
+    q = metier(); expect(q.status, q.stderr).toBe(0); expect(q.stdout).toContain('versions montées : aucune'); expect(C.tout()).toEqual(t);
+    enLigne(); C.changer(PRES, 'TEINTE = (60, 90, 70)', 'TEINTE = (120, 40, 30)'); q = C.outil('--pres'); expect(q.status, q.stderr).toBe(0); t = C.tout();
+    expect(['temoin', 'une', 'deux'].map(c => C.entree(c).version)).toEqual([1, 3, 3]); expect(lire(C.fiche).paquet.version).toBe(v0 + 2); expect(t[`metier-boulangerie-v${V + 1}.txt`]).toBeTruthy(); expect(q.stdout).not.toContain('à refaire'); expect(fautes(C.r)).toEqual([]);
+  }, 240_000);
 });

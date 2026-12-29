@@ -4,13 +4,13 @@
 
 # Projet Obélisque
 
-**La place de la Concorde en monde ouvert, dans le navigateur de ton téléphone.** Un jeu de rue original sur une seule petite carte très soignée, aux dimensions réelles : on s'y promène, on conduit, on prend un double looping, on fait un câlin aux passants. Une adresse, rien à installer.
+**Un morceau de Paris en monde ouvert, dans le navigateur de ton téléphone.** Un jeu de rue original, parti de la place de la Concorde aux dimensions réelles et qui s'étend maintenant aux rues autour : on se promène, on conduit, on prend un double looping, on fait un câlin aux passants. Une adresse, rien à installer.
 
 ### [Jouer maintenant : guillim.github.io/projet-obelisque](https://guillim.github.io/projet-obelisque/)
 
-Sur téléphone, tenu en paysage, commandes tactiles. En solo, ou à plusieurs avec SE CONNECTER.
+Sur téléphone, tenu en paysage, commandes tactiles. En solo tout de suite, ou à plusieurs avec SE CONNECTER.
 
-> **In English.** Projet Obélisque is an original open-world street game for phones that runs in the browser, on one small, carefully made map: the Place de la Concorde in Paris, at real size. Walk or drive around the obelisk, take the double loop, hug passers-by, find the concert and the night festival. Nothing to install: [open the link](https://guillim.github.io/projet-obelisque/) on a phone held in landscape. Play solo, or join other players with SE CONNECTER (a free server that may take about a minute to wake up; multiplayer has not been tried between real phones yet). The code is under the MIT licence; the map and other third-party data keep their own. The rest of this page is in French.
+> **In English.** Projet Obélisque is an original open-world street game for phones that runs in the browser. It started as the Place de la Concorde in Paris, at real size, and now reaches the streets around it: the Champs-Élysées up to the Étoile, the Tuileries and the Louvre, the Opéra, the Saint-Lazare station, the place de Clichy. Walk, drive, ride a bike or a scooter, take the double loop, hug passers-by, race against the clock. Nothing to install: [open the link](https://guillim.github.io/projet-obelisque/) on a phone held in landscape. The interface follows your browser's language (ten languages, English included). Play solo, or join other players with the online button (a free server that may take about a minute to wake up; multiplayer has not been tried between real phones yet). Want to help? Start with [`CONTRIBUTING.md`](CONTRIBUTING.md); it is in French, like the code comments and most of the docs. The code is under the MIT licence; the map and other third-party data keep their own. The rest of this page is in French.
 
 ## En images
 
@@ -23,89 +23,130 @@ Sur téléphone, tenu en paysage, commandes tactiles. En solo, ou à plusieurs a
   <img src="docs/marketing/captures/06-nuit.jpg" width="49%" alt="Le festival de nuit : ciel violet, guirlandes sur l'obélisque, un groupe de personnes sous les candélabres">
 </p>
 
-Captures du jeu telles quelles, interface comprise, prises le 23 déc. 2026 sur la version `e58c2ff` de `main`, paquets de photos et de personnes chargés ; aucune retouche (`docs/marketing/README.md` dit comment les refaire). Plan de la place : © OpenStreetMap contributors.
+Captures de la place et de ses alentours immédiats, telles quelles, interface comprise, prises le 23 déc. 2026 sur la version `e58c2ff` de `main`, paquets de photos et de personnes chargés ; aucune retouche ; les rues ouvertes depuis n'y sont pas (`docs/marketing/README.md` dit comment les refaire). Plan de la place : © OpenStreetMap contributors.
+
+## Où l'on va
+
+On commence sur la place de la Concorde. Au bord, les rues s'ouvrent quand on s'en approche ; 35 lieux se suivent aujourd'hui, à pied et en voiture sauf mention contraire.
+
+| Direction | Lieux |
+|---|---|
+| **Vers l'ouest** | les Champs-Élysées et leurs jardins, le Rond-Point, l'avenue jusqu'à la place de l'Étoile et l'Arc de triomphe |
+| **Vers l'est** | le jardin des Tuileries (à pied, avec sa fête foraine), le Carrousel et la Cour Carrée (à pied), la cour Napoléon et ses pyramides, la rue de Rivoli, le quai, la place Vendôme |
+| **Vers le nord** | la rue Royale, la Madeleine, le boulevard Haussmann et les grands magasins, l'Opéra, les rues La Fayette, Le Peletier et de Maubeuge |
+| **Vers le nord-ouest** | la gare Saint-Lazare et sa salle des pas perdus (à pied), la rue d'Amsterdam jusqu'à la place de Clichy, le boulevard Malesherbes, la place Saint-Augustin |
+
+Il y a aussi des passages secrets vers des mondes parallèles. On ne dit pas où : cherche.
+
+La liste exacte est dans `shared/lieux/`, l'histoire de chaque lieu dans `docs/lieux/`.
 
 ## Ce qu'on y fait
 
-- **Se promener ou conduire.** 8 véhicules partagés, dont une monoplace et une moto de course bien plus rapides ; 14 voitures de circulation sur les voies réelles (on peut aussi prendre l'une d'elles) ; 36 promeneurs, une foule d'ambiance, des pigeons.
-- **Double looping**, à prendre à plus de 71 km/h, et **frein à main** pour déraper, même sur place (trop serré, c'est le tonneau) ; roue arrière et roue avant à moto.
-- **Gestes entre personnes**, mêmes règles pour tout le monde (joueur, autre joueur, promeneur) : câlin (la personne câlinée devient un ami qui te suit et te défend 2 min), coup de poing, coup de pied, plaquage au sol à deux. Rien de violent : personne n'est blessé, tout le monde se relève.
-- **Chocs de voitures dosés par la vitesse**, jusqu'à l'épave en feu, remplacée par une voiture neuve au bout de 20 s. Une batte de baseball aussi, pour les voitures seulement.
-- **Lieux et rencontres** : petit concert avec 150 spectateurs et sa musique, camion à crêpes avec sa file d'attente, ballon cœur à l'hélium qui emporte à 10 m, et des passages secrets : l'un vers un festival de nuit, l'autre vers une place gelée de Noël (patins, skis, biathlon).
-- **Défis** : tour chronométré de l'îlot, 14 pièces d'or, jeu du chat en multijoueur (voir « Jouer »).
-- **Émoticônes** au-dessus des têtes (jamais de texte libre) et pseudo choisi par le joueur.
-- **À pied, on franchit les obstacles** (bornes, barrières, blocs) sans bouton.
-- **Décor** : obélisque, fontaines animées, pavillons et statues sculptés, colonnes rostrales, candélabres, palais, mobilier urbain renversable, marquages, chantiers de l'hiver 2026.
+- **Se déplacer.** 8 véhicules partagés, dont une monoplace et une moto de course bien plus rapides ; les voitures garées et celles de la circulation se prennent aussi. Vélos, scooters et trottinettes garés se prennent partout ; dans les Tuileries, rosalies, quads et motos tout-terrain.
+- **Faire des figures.** Double looping, à prendre à plus de 71 km/h en voiture ; frein à main pour déraper (trop serré, c'est le tonneau) ; roue arrière et roue avant à moto ; les pyramides du Louvre servent de tremplins.
+- **Croiser du monde.** Sur la place, 36 promeneurs qui ont leurs buts et leur mémoire, une foule de 200 personnes, un concert et ses 150 spectateurs, un camion à crêpes et sa file, des pigeons.
+- **Gestes entre personnes**, avec les mêmes règles pour tout le monde (joueur, autre joueur, promeneur) : câlin (la personne devient un ami qui te suit et te défend 2 min), coup de poing, coup de pied, plaquage. Personne n'est blessé, tout le monde se relève.
+- **Franchir les obstacles** à pied, sans bouton : bornes, barrières, voitures, scène. On peut aussi s'asseoir sur les bancs.
+- **S'amuser.** Grande roue, autos tamponneuses et montagnes russes aux Tuileries ; ballon cœur qui t'emporte à 10 m ; neuf émoticônes, dont le selfie.
+- **Se mesurer.** Tour chronométré, 14 pièces d'or, courses de ski et de patinage, avec un classement des meilleurs temps ; jeu du chat à plusieurs.
 
 <details>
-<summary>Le détail des chocs et du pseudo</summary>
+<summary>Le détail des chocs de voitures</summary>
 
-- Une voiture qui en heurte une autre : choc dosé par la vitesse. À plus de 11 km/h, étincelles, poussière, éclats et bruit de tôle ; à plus de 29 km/h, davantage, le moteur fume, des débris volent, la voiture se soulève du côté touché et pivote. Personne ne tombe. Au troisième choc, ou d'un seul coup à plus de 100 km/h, la voiture est une épave : alors seulement la boule de feu, le souffle qui renverse les personnes proches (elles se relèvent), le conducteur éjecté (il se relève), la voiture noire, en feu, inutilisable, remplacée par une neuve au bout de 20 s.
-- Pseudo tapé par le joueur dans le parcours SE CONNECTER (2 à 16 lettres, chiffres, espaces, tirets, apostrophes ; un nom tiré au sort est proposé).
+Le choc est dosé par la vitesse. À plus de 11 km/h, étincelles, poussière et bruit de tôle ; à plus de 29 km/h, le moteur fume, des débris volent, la voiture pivote. Au troisième choc entre voitures, ou d'un seul coup à plus de 100 km/h, c'est l'épave : boule de feu, souffle qui renverse les personnes proches, conducteur éjecté (tous se relèvent), puis une voiture neuve au bout de 20 s. Heurter un mur ou un poteau abîme aussi la voiture : tôle, vitres, pneus, direction. Une batte de baseball existe, pour les voitures seulement.
 
 </details>
 
-Jeu original : aucun nom, logo, personnage ni ressource d'un jeu existant ; voitures sans marque. Projet indépendant, sans lien avec la Ville de Paris. Les règles de chaque partie du jeu et leurs limites connues sont dans `docs/domaines/`.
+Jeu original : aucun nom, logo, personnage ni ressource d'un jeu existant ; voitures sans marque, enseignes connues sous un nom déformé. Projet indépendant, sans lien avec la Ville de Paris.
 
-## Jouer
+## Comment jouer
 
-**https://guillim.github.io/projet-obelisque/** : le jeu, sur téléphone, en paysage. Rien à installer ; la page pèse 3 Mo environ, puis deux paquets facultatifs (photos et ciel, 1,5 Mo ; personnes détaillées, 6 Mo) arrivent une fois la partie commencée. Chaque push sur `main` qui passe les tests met cette page à jour.
+| Pour | On fait |
+|---|---|
+| Commencer | JOUER (seul, tout de suite) ou SE CONNECTER (à plusieurs) |
+| Marcher, courir, sprinter | le joystick : plus on le pousse, plus on va vite |
+| Prendre une voiture, un vélo, une trottinette | MONTER, qui apparaît à côté ; puis SORTIR ou DESCENDRE |
+| Conduire | le joystick seul ; FREIN À MAIN pour déraper ; KLAXON |
+| Agir avec quelqu'un | CÂLIN, POING, PIED, PLAQUER |
+| Se repérer | le bouton carte, à côté des émoticônes : plan de Paris et lieux ouverts |
 
-- **Multijoueur** : bouton SE CONNECTER. Le serveur public est sur une offre gratuite : il s'endort sans joueur et met environ une minute à se réveiller ; 24 joueurs au plus en tout. Il n'a pas encore été essayé entre de vrais téléphones. On peut aussi lancer son propre serveur (commandes ci-dessous).
-- Pensé pour l'iPhone, où la fluidité passe avant tout le reste. Tout ce qui est récent n'a pas encore été vérifié sur un vrai téléphone : la liste est dans `CLAUDE.md` §2.
+Les textes suivent la langue du navigateur : français, anglais, espagnol, allemand, italien, portugais, russe, arabe, chinois simplifié, hindi ; anglais pour les autres. En solo, on reprend là où l'on s'était arrêté.
 
-## Lancer
-```
-# récupérer le dépôt : clone léger (tout l'historique, mais les anciens fichiers ne sont téléchargés qu'au besoin ; un clone complet pèse environ 2 Go)
-git clone --filter=blob:none https://github.com/guillim/projet-obelisque.git
+**À plusieurs.** Le serveur public est sur une offre gratuite : il s'endort sans joueur et met environ une minute à se réveiller. 48 joueurs au plus en tout. On choisit un pseudo de 2 à 16 caractères ; il n'y a pas de texte libre entre joueurs, seulement les émoticônes. Un lieu tout neuf peut rester fermé en ligne tant que le serveur, mis à jour à la main, ne le connaît pas ; en solo il est ouvert.
 
-# client (Three.js 0.187.0, Vite, TypeScript strict)
-cd client && npm ci
-npm run dev                      # développement
-npx vite build                   # → client/dist/index.html, une seule page autonome (jeu solo)
-npm run check -- --fast          # vérifications courantes (tsc, vitest, build, docs) ; les tests de rendu, longs, seulement sur demande
+**Téléchargement.** La page pèse 4,5 Mo (2,3 Mo compressée). Ensuite arrivent, pendant la partie, les photos de façades et de ciel (1,5 Mo), les personnes détaillées (jusqu'à 9,7 Mo) et chaque lieu quand on s'en approche (2 Mo au plus environ). Mieux vaut le Wi-Fi la première fois.
 
-# serveur multijoueur (relais WebSocket qui sert aussi la page)
-cd server && npm ci && npm run build && npm start     # port 2567
-```
-Chaque téléphone fait autorité sur son propre joueur ; le serveur relaie les états 15 fois par seconde, vérifie le bon sens des déplacements et des gestes, et possède l'état partagé. Le serveur public est décrit par `render.yaml` (`docs/domaines/reseau.md`).
+## Où en est le projet
 
+- Le jeu change presque chaque jour : tout ce qui est fusionné dans `main` et passe les vérifications est publié automatiquement.
+- Il est pensé pour l'iPhone, où la fluidité passe avant tout le reste. Le propriétaire l'essaie sur le sien, mais **la plupart des nouveautés récentes n'ont jamais été vérifiées sur un vrai téléphone**, et le multijoueur jamais entre deux vrais téléphones.
+- Rien n'est promis sur ordinateur, même si un clavier marche (flèches ou ZQSD).
+- Limites connues : en tête de chaque fichier de `docs/domaines/`. Tâches en cours et idées : `PLAN.md`.
 
 ## Contribuer
 
-`CONTRIBUTING.md` dit ce qu'un contributeur, ou son agent, lance avant une pull request (les vérifications rapides, moins d'une minute). À lire d'abord : `CLAUDE.md`, surtout §3 (règles strictes : jeu original, ressources libres, pas de marque) et §7 (vérifications), puis le fichier de `docs/domaines/` de chaque chemin touché.
+Les pull requests sont bienvenues, écrites à la main ou avec un agent. [`CONTRIBUTING.md`](CONTRIBUTING.md) donne le chemin : par où commencer, comment prendre une tâche, quoi lancer avant d'ouvrir une PR.
+
+## Lancer le jeu chez soi
+
+```
+# clone léger (un clone complet pèse environ 2 Go)
+git clone --filter=blob:none https://github.com/guillim/projet-obelisque.git
+cd projet-obelisque/client && npm ci
+npm run dev                      # développement
+npx vite build                   # → client/dist/index.html, une seule page (jeu solo)
+
+# vérifications courantes, depuis client/
+npx tsc --noEmit
+node test/docs.mjs
+npx vitest run <essais touchés>  # la liste entière tourne sur GitHub, à chaque PR
+
+# serveur multijoueur (relais WebSocket qui sert aussi la page), depuis server/
+npm ci && npm run build && npm start     # port 2567
+```
+
+Technique : Three.js 0.187.0, Vite, TypeScript strict. Chaque téléphone fait autorité sur son propre joueur ; le serveur relaie les états 15 fois par seconde, vérifie le bon sens des déplacements et des gestes, et possède l'état partagé. Vue d'ensemble : [`docs/design.md`](docs/design.md).
 
 ## Organisation du dépôt
 
 | Dossier | Contenu |
 |---|---|
-| `shared/` | simulation déterministe et protocole, sans rendu ; le client et le serveur l'utilisent tous les deux |
-| `client/` | le jeu (`src/`), ses vérifications (`test/`) |
-| `server/` | relais WebSocket (et la page, en local) |
-| `tools/` | générateurs hors ligne (plan, personnages, animations, textures) |
-| `docs/` | `domaines/` (décisions, carte des fichiers et vérifications de chaque partie du jeu), `design.md` (conception technique), `marketing/` (logo, captures, visuels et textes prêts à poster) |
+| `shared/` | simulation déterministe et protocole, sans rendu ; commun au client et au serveur |
+| `client/` | le jeu (`src/`), ses vérifications (`test/`), les paquets chargés en jeu (`public/`) |
+| `server/` | relais WebSocket, classement (et la page, en local) |
+| `tools/` | générateurs hors ligne (plan, lieux, personnages, animations, textures) |
+| `docs/` | `domaines/` (règles et décisions de chaque partie du jeu), `lieux/` (les lieux et comment les bâtir), `design.md` (conception technique), `marketing/` (logo, captures, textes prêts à poster) |
 | `deploy/`, `render.yaml` | publication de la page ; serveur sur Render |
 
-Règles communes : `CLAUDE.md` ; tâches ouvertes : `PLAN.md` ; tâches finies et journal : `PLAN-archive.md` ; historique technique : `PROGRESS.md`.
+Règles communes : `CLAUDE.md` ; tâches ouvertes : `PLAN.md` ; tâches finies : `PLAN-archive.md` ; historique technique : `PROGRESS.md`.
 
 ## Licence
 
 Le code et les visuels faits dans ce dépôt sont sous licence MIT (`LICENSE`). Ce qui vient de tiers garde sa propre licence, détaillée dans « Crédits » : le plan et le mobilier tirés d'OpenStreetMap (ODbL, dont `shared/map-data.ts` et `tools/map/concorde.json`), les données de la Ville de Paris (ODbL elles aussi, dont `shared/marks-data.ts`, `shared/furniture-data.ts` et `tools/map/data-details/`), les modèles Microsoft Rocketbox (MIT, © Microsoft), les corps, animations et photos en CC0.
 
 ## Crédits
+
+**Plan et données de carte : © [les contributeurs d'OpenStreetMap](https://www.openstreetmap.org/copyright), licence ODbL.** Aussi : © Ville de Paris (ODbL), © IGN (Licence Ouverte 2.0), modèles Microsoft Rocketbox (MIT), sculptures d'après des scans CC BY 4.0. Le détail, source par source, est dans les volets.
+
 **Remerciements** — Guillaume Lancrenon.
 
-**Enseignes** — lettres et emblèmes dessinés pour ce jeu (`tools/lieux/commun/enseignes.py`, `enseignes_rue.py`), sans aucun logo réel. Les marques connues portent un nom volontairement déformé, clin d'œil parodique, sans lien ni affiliation avec elles. Des petits commerces indépendants apparaissent sous leur vrai nom, à leur vraie adresse, d'après OpenStreetMap et des photos libres, sans affiliation, partenariat ni approbation de leur part.
+<details>
+<summary>Plan, voirie et carte</summary>
 
 **Plan de la place** — dimensions et positions (terre-plein, anciens fossés, fontaines, pavillons, balustrades, colonnes rostrales, candélabres, feux, arbres, façades, quai et pont) : © les contributeurs d'OpenStreetMap, données sous licence ODbL (https://www.openstreetmap.org/copyright). Extraction : `tools/map/extract.py` ; le fichier dérivé `shared/map-data.ts` et `tools/map/concorde.json` restent sous ODbL. Le téléchargement brut n'est ni versionné ni embarqué.
 
-**Sculptures du Louvre** — sculptures du Louvre d'après des scans 3D sous licence CC BY 4.0, réduits et modifiés : HoangHiepVu (Louis XIV ; arc du Carrousel et ses soldats), pattarrian (Montaigne), Pholution (Goethe et Schiller), B.CHAMPIER (François Rude), percapto (La Montagne, Les Trois Nymphes, L'Action enchaînée, Hommage à Cézanne), 3Dystopia (La France victorieuse, Faune au chevreau), iceb (Thésée), crlnvl (Retour de chasse), via Sketchfab ; sources et modèles : `tools/lieux/commun/scans/LICENCES.md`. Licence : https://creativecommons.org/licenses/by/4.0/. Les quatre façades de l'arc sont peintes d'après le même scan. Les sculptures de l'Arc de triomphe de l'Étoile sont composées par le code à partir de ces mêmes modèles réduits. Places des hommes illustres de la cour Napoléon d'après le plan « Hommes illustres - Palais du Louvre.svg », Paris 16, Wikimedia Commons, licence CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
-
-**Personnages proches (paquet facultatif, T74) et corps des foules, inclus dans la page (T78)** — modèles Microsoft Rocketbox (https://github.com/microsoft/Microsoft-Rocketbox), Copyright (c) 2020 Microsoft, licence MIT : texte dans `tools/humans/proches/LICENCE-Rocketbox-MIT.md` et, à côté du paquet, `client/public/tex/LICENCE-Rocketbox-MIT.txt`. Les fichiers d'origine ne sont pas dans le dépôt ; `tools/humans/proches/pack.py` les ramène sur nos 22 os et efface les imprimés.
+**Voirie et mobilier** — passages piétons, îlots directionnels, positions de l'éclairage, de la signalisation et des bornes : © Ville de Paris, opendata.paris.fr, données sous licence ODbL (https://opendatacommons.org/licenses/odbl/ ; jeux `plan-de-voirie-passages-pietons`, `plan-de-voirie-ilots-directionnels`, `plan-de-voirie-mobiliers-urbains-bornes-barrieres-potelets`, `signalisation-tricolore`, `eclairage-public` : licence lue dans le catalogue le 25 déc. 2026, qui ne donne la Licence Ouverte pour aucun d'eux) ; les tables dérivées restent sous ODbL, le téléchargement brut n'est ni versionné ni embarqué (`tools/map/marks.py` → `shared/marks-data.ts`, `tools/map/furniture.py` → `shared/furniture-data.ts`, `tools/map/data-details/`). Bordures abaissées, corbeilles, arceaux, bouches de métro et caméras : © les contributeurs d'OpenStreetMap, ODbL.
 
 **Fond de la carte du joueur (T471)** — contour de Paris, jardin du Luxembourg et jardin des Plantes : © les contributeurs d'OpenStreetMap (ODbL) ; voies, voies d'eau, espaces verts et îlots : © Ville de Paris, opendata.paris.fr, jeux `voie`, `plan-de-voirie-voies-deau`, `espaces_verts`, `plan-de-voirie-emprises-ilots-prives` (ODbL). Simplifiés par `tools/map/carte.py` dans `client/src/jeu/carte-data.ts` ; les relevés bruts ne sont pas versionnés.
 
+</details>
+
+<details>
+<summary>Rues et lieux autour de la place</summary>
+
 **Arbres de la rue Tronchet (T382) et du boulevard Haussmann jusqu'à la place Saint-Augustin (T454)** — positions et hauteurs : © Ville de Paris, opendata.paris.fr, jeu `les-arbres`, licence ODbL ; le relevé brut n'est pas versionné.
+
+**Boulevard des Capucines et des Italiens (T800)** — arbres, bordures et volumes : © Ville de Paris (ODbL) ; hauteurs : IGN BD TOPO (Licence Ouverte 2.0) ; commerces : © les contributeurs d'OpenStreetMap (ODbL).
 
 **Boulevard Malesherbes (T583)** — plan, bâtiments, voies et mobilier : © les contributeurs d'OpenStreetMap (ODbL) ; arbres, bordures, kiosques, murs et portes : © Ville de Paris, opendata.paris.fr (ODbL) ; le relevé brut n'est pas versionné.
 
@@ -124,20 +165,30 @@ Le code et les visuels faits dans ce dépôt sont sous licence MIT (`LICENSE`). 
 **Boulevard Haussmann vers l'ouest et place Saint-Augustin (T454, T470)** — hauteurs des immeubles et des monuments : © IGN, BD TOPO®, Licence Ouverte 2.0 (https://geoservices.ign.fr/bdtopo) ; le relevé brut n'est pas versionné.
 
 **Rue Le Peletier et suite de la rue La Fayette (T652)** — hauteurs des immeubles : © IGN, BD TOPO®, Licence Ouverte 2.0 (https://geoservices.ign.fr/bdtopo) ; le relevé brut n'est pas versionné.
-**Rue de Maubeuge, de Châteaudun à la Chapelle (T711 à T715)** — hauteurs des immeubles et de la gare du Nord : © IGN, BD TOPO®, Licence Ouverte 2.0 (https://geoservices.ign.fr/bdtopo) ; orthophoto de l'IGN (même licence) regardée, non copiée ; le relevé brut n'est pas versionné.
-**Hauteurs d'égout des immeubles des lieux neufs (T633)** — carte : [OpenCities](https://opencities.dev), © [les contributeurs d'OpenStreetMap](https://www.openstreetmap.org/copyright), données sous licence [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) ; hauteurs : © IGN, BD TOPO® (https://geoservices.ign.fr/bdtopo), Licence Ouverte 2.0. Seuls les nombres sont lus (`tools/map/opencities.py`, `docs/lieux/opencities.md`) : ni leurs modèles ni leurs façades ; les fichiers téléchargés ne sont ni versionnés ni livrés.
 
-**Écorce des arbres (T302)** — relief tiré de la photo « Bark Brown 02 » de Rob Tuytel, Poly Haven (https://polyhaven.com/a/bark_brown_02), CC0 1.0 : `tools/arbres/ecorce.py` → `client/src/decor/ecorce-data.ts` ; la photo d'origine n'est pas dans le dépôt. Écorce des platanes de la rue Royale : photo « Bark Platanus » de Dimitrios Savva, Poly Haven (https://polyhaven.com/a/bark_platanus), CC0 1.0 : `tools/map/zones_royale_platanes.py` → paquet `client/public/zones/royale-v13.txt` ; photo d'origine hors dépôt.
+**Rue de Maubeuge, de Châteaudun à la Chapelle (T711 à T715)** — hauteurs des immeubles et de la gare du Nord : © IGN, BD TOPO®, Licence Ouverte 2.0 (https://geoservices.ign.fr/bdtopo) ; orthophoto de l'IGN (même licence) regardée, non copiée ; le relevé brut n'est pas versionné.
+
+**Hauteurs d'égout des immeubles des lieux neufs (T633)** — carte : [OpenCities](https://opencities.dev), © [les contributeurs d'OpenStreetMap](https://www.openstreetmap.org/copyright), données sous licence [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) ; hauteurs : © IGN, BD TOPO® (https://geoservices.ign.fr/bdtopo), Licence Ouverte 2.0. Seuls les nombres sont lus (`tools/map/opencities.py`, `docs/lieux/opencities.md`) : ni leurs modèles ni leurs façades ; les fichiers téléchargés ne sont ni versionnés ni livrés.
 
 **Photos de référence** — des photos libres de Panoramax (Licence Ouverte 2.0, CC BY-SA 4.0) et de Wikimedia Commons ont été regardées pour dessiner les lieux ; aucune n'est copiée, ni dans le dépôt ni dans le jeu. Sources, lieu par lieu : `docs/details-concorde.md`, `docs/details-royale-tuileries.md`, `docs/details-haussmann.md`, `docs/details-augustin.md`, `docs/details-pepiniere.md`, `docs/details-amsterdam.md`, `docs/details-clichy.md`, `docs/details-louvre-*.md`, `docs/details-rivoli-commerces.md`, `docs/details-fayette.md`, `docs/details-maubeuge-sud.md`, `docs/details-maubeuge-nord.md`.
 
-**Voirie et mobilier** — passages piétons, îlots directionnels, positions de l'éclairage, de la signalisation et des bornes : © Ville de Paris, opendata.paris.fr, données sous licence ODbL (https://opendatacommons.org/licenses/odbl/ ; jeux `plan-de-voirie-passages-pietons`, `plan-de-voirie-ilots-directionnels`, `plan-de-voirie-mobiliers-urbains-bornes-barrieres-potelets`, `signalisation-tricolore`, `eclairage-public` : licence lue dans le catalogue le 25 déc. 2026, qui ne donne la Licence Ouverte pour aucun d'eux) ; les tables dérivées restent sous ODbL, le téléchargement brut n'est ni versionné ni embarqué (`tools/map/marks.py` → `shared/marks-data.ts`, `tools/map/furniture.py` → `shared/furniture-data.ts`, `tools/map/data-details/`). Bordures abaissées, corbeilles, arceaux, bouches de métro et caméras : © les contributeurs d'OpenStreetMap, ODbL.
+</details>
+
+<details>
+<summary>Personnages et animations</summary>
+
+**Personnages proches (paquet facultatif, T74) et corps des foules, inclus dans la page (T78)** — modèles Microsoft Rocketbox (https://github.com/microsoft/Microsoft-Rocketbox), Copyright (c) 2020 Microsoft, licence MIT : texte dans `tools/humans/proches/LICENCE-Rocketbox-MIT.md` et, à côté du paquet, `client/public/tex/LICENCE-Rocketbox-MIT.txt`. Les fichiers d'origine ne sont pas dans le dépôt ; `tools/humans/proches/pack.py` les ramène sur nos 22 os et efface les imprimés.
 
 **Personnages** — corps, visages, mains et squelette : maillage de base et cibles MakeHuman / MPFB2 (makehumancommunity), CC0. Textures, vêtements, coiffures et expressions : générés par le code de ce dépôt.
 
 **Animations** — clips de la « Universal Animation Library » 1 et 2 de Quaternius, CC0, recalés hors ligne sur notre squelette de 22 os (`tools/anim/retarget.py` → `client/src/anim-data.ts`). Les clips du plaquage au sol à deux sont écrits par code (`tools/anim/prise.py`). Les fichiers d'origine ne sont ni versionnés ni embarqués.
 
-**Photos du paquet facultatif** (pierre des façades et des monuments, ciel) — ambientCG « Tiles143 », Poly Haven « Beige Wall 002 » et « Kloofendal 48d Partly Cloudy (Pure Sky) », CC0 (`tools/tex/pack.py`, `tools/tex/ciel.py`). Les fichiers d'origine ne sont ni versionnés ni embarqués ; seul le paquet encodé l'est (`client/public/tex/`).
+</details>
+
+<details>
+<summary>Sculptures, œuvres et enseignes</summary>
+
+**Sculptures du Louvre** — sculptures du Louvre d'après des scans 3D sous licence CC BY 4.0, réduits et modifiés : HoangHiepVu (Louis XIV ; arc du Carrousel et ses soldats), pattarrian (Montaigne), Pholution (Goethe et Schiller), B.CHAMPIER (François Rude), percapto (La Montagne, Les Trois Nymphes, L'Action enchaînée, Hommage à Cézanne), 3Dystopia (La France victorieuse, Faune au chevreau), iceb (Thésée), crlnvl (Retour de chasse), via Sketchfab ; sources et modèles : `tools/lieux/commun/scans/LICENCES.md`. Licence : https://creativecommons.org/licenses/by/4.0/. Les quatre façades de l'arc sont peintes d'après le même scan. Les sculptures de l'Arc de triomphe de l'Étoile sont composées par le code à partir de ces mêmes modèles réduits. Places des hommes illustres de la cour Napoléon d'après le plan « Hommes illustres - Palais du Louvre.svg », Paris 16, Wikimedia Commons, licence CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
 
 **Œuvres représentées, gare Saint-Lazare (T453)** — « L'Heure de tous » et « Consigne à vie », Arman, 1985 : œuvres protégées, © leurs ayants droit, redessinées par le code de ce dépôt (`tools/lieux/commun/oeuvres.py`) sans fichier de tiers ; la licence MIT ne couvre pas ces deux œuvres.
 
@@ -145,9 +196,22 @@ Le code et les visuels faits dans ce dépôt sont sous licence MIT (`LICENSE`). 
 
 **Œuvres représentées, jardins des Champs-Élysées (T575)** — « Bouquet of Tulips », Jeff Koons, 2019, © Jeff Koons, et « Salon », Alison Saar, 2024, © Alison Saar : œuvres protégées, redessinées par le code de ce dépôt (`tools/lieux/commun/oeuvres_champs.py`) sans fichier de tiers ; la licence MIT ne couvre pas ces deux œuvres.
 
-**Tout le reste** (textures, sculptures, voitures, musique, sons) est généré par le code de ce dépôt.
+**Enseignes** — lettres et emblèmes dessinés pour ce jeu (`tools/lieux/commun/enseignes.py`, `enseignes_rue.py`), sans aucun logo réel. Les marques connues portent un nom volontairement déformé, clin d'œil parodique, sans lien ni affiliation avec elles. Des petits commerces indépendants apparaissent sous leur vrai nom, à leur vraie adresse, d'après OpenStreetMap et des photos libres, sans affiliation, partenariat ni approbation de leur part.
+
+</details>
+
+<details>
+<summary>Photos, écorces, logo et le reste</summary>
+
+**Photos du paquet facultatif** (pierre des façades et des monuments, ciel) — ambientCG « Tiles143 », Poly Haven « Beige Wall 002 » et « Kloofendal 48d Partly Cloudy (Pure Sky) », CC0 (`tools/tex/pack.py`, `tools/tex/ciel.py`). Les fichiers d'origine ne sont ni versionnés ni embarqués ; seul le paquet encodé l'est (`client/public/tex/`).
+
+**Écorce des arbres (T302)** — relief tiré de la photo « Bark Brown 02 » de Rob Tuytel, Poly Haven (https://polyhaven.com/a/bark_brown_02), CC0 1.0 : `tools/arbres/ecorce.py` → `client/src/decor/ecorce-data.ts` ; la photo d'origine n'est pas dans le dépôt. Écorce des platanes de la rue Royale : photo « Bark Platanus » de Dimitrios Savva, Poly Haven (https://polyhaven.com/a/bark_platanus), CC0 1.0 : `tools/map/zones_royale_platanes.py` → paquet `client/public/zones/royale-v13.txt` ; photo d'origine hors dépôt.
 
 **Logo et visuels** (`docs/marketing/`) : dessinés et composés par le code de ce dépôt, à partir de captures du jeu (on y voit donc aussi les photos et les personnes créditées plus haut) ; lettrage du logo tracé à la main, sans police.
+
+**Tout le reste** (textures, sculptures, voitures, musique, sons) est généré par le code de ce dépôt.
+
+</details>
 
 <p align="center">
   <picture>

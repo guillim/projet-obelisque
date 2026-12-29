@@ -131,3 +131,17 @@ def modele():
         A.bloc(5.55, 6.85, -0.07, -0.02, SOL, 0.45, 'bois', 'fah'); A.bloc(5.55, 6.85, -0.08, -0.02, 2.16, 2.32, 'bois', 'fahb'); A.bloc(0, L, 0, 0.14, 2.66, 3.45, 'bois', 'fbh')
         A.face([(0, 0.15, 3.31), (L, 0.15, 3.31), (L, 1.2, 3.19), (0, 1.2, 3.19)], 'bois', (0, 0, 1)); A.pan(0, L, 2.77, 3.19, 1.2, 'bois'); [A.face([(s, 0.15, 3.31), (s, 1.2, 3.19), (s, 1.2, 2.78), (s, 1.08, 2.8)], 'bois', (g, 0, 0)) for s, g in ((0, -1), (L, 1))]
     A.cuire(PROF, HAUT); return A
+
+
+# T776 : les boutiques de démonstration du banc (banc_metier.py) ; `modele()` ne les lit pas, le paquet n'en dépend pas
+DEMOS = {
+    'etroite': dict(largeur=4.5, porte=(3.2, 4.3), salle=dict(etals=((0.2, 3.0),), comptoir=(0.3, 2.7), ardoises=((1.0, 2.1, 1.36, 2.48),)), pieces=[
+        *[('miche', s, -1.85, COMPTOIR) for s in (0.6, 1.05)], ('caisse', 2.2, -1.9, COMPTOIR), ('suspension', 0.9, -1.15, 2.2), ('suspension', 2.3, -1.15, 2.2),
+        ('baguettes-1', 0.5, -0.45, ETAL), ('gradin-miches', 1.3, -0.42, ETAL), ('gateaux-1', 2.4, -0.42, ETAL), ('corbeille-croissants', 2.9, -0.32, ETAL)]),
+    'large': dict(largeur=11.0, porte=(0.45, 1.75), salle=dict(etals=((1.95, 6.3), (6.55, 10.8)), comptoir=(5.6, 10.3), ardoises=((2.0, 3.1, 1.36, 2.48), (4.0, 5.1, 1.27, 2.43))),
+        lampes=[*LAMPES, (9.3, -1.15, 2.35, 1.5), (10.2, -0.3, 2.5, 0.55), (9.6, -2.2, 2.7, 1.3)], pieces=[
+        *[('miche', s, -1.85, COMPTOIR) for s in (6.0, 6.5, 7.0)], ('caisse', 8.2, -1.9, COMPTOIR), *[('corbeille-comptoir', s, -1.9, COMPTOIR) for s in (9.2, 9.7)],
+        *[('suspension', s, -1.15, 2.2) for s in (1.1, 2.9, 4.7, 6.5, 8.3, 10.1)],
+        ('gradin-viennoiseries', 2.8, -0.45, ETAL), ('tarte-citron', 3.9, -0.3, ETAL), ('tarte-framboise', 4.25, -0.3, ETAL), ('tarte-chocolat', 4.6, -0.3, ETAL), ('gateaux-2', 5.5, -0.42, ETAL),
+        ('gradin-miches', 7.2, -0.42, ETAL), ('baguettes-1', 8.2, -0.42, ETAL), ('gateaux-1', 9.6, -0.42, ETAL), ('corbeille-croissants', 10.45, -0.34, ETAL)]),
+}

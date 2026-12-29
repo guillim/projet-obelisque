@@ -9,6 +9,7 @@ import { ANNEXE, cleAnnexe, nomPaquet, paquetAnnexe, paquetMetier, paquetPres, Z
 import * as Lieux from '@shared/lieux';
 import { boxU, boxV, fermerZone, GRILLE, halfX, halfY, ouvrirZone, PORTE_MIN, staticGap, STATICS, stepClosures } from '@shared/world';
 import { WALKER_R } from '@shared/walker';
+import { hauteurPlateau, PLATEAUX } from '@shared/pentes';
 import { asseoir } from '@shared/comportements/assis';
 import { garer, passagesPeints, peupler } from '@shared/comportements/vie-zones';
 import { siegesDe } from '@shared/siege';
@@ -19,6 +20,7 @@ import { buildLointain } from '../../src/lointain';
 import { PLIS, riveLoin } from '../../src/decor/rive-loin';
 import { vendomeLoin } from '../../src/decor/vendome-loin';
 import { Decor } from '../../src/decor/contexte';
+import { cabines } from '../../src/decor/cabines';
 import { materiauxPalais, palais } from '../../src/decor/palais';
 import { SH } from '../../src/soleil';
 
@@ -86,7 +88,7 @@ export function nomsPlace() {
   const source = [...fs.readdirSync(path.join(src, 'decor')).filter(f => f.endsWith('.ts')).map(f => path.join('decor', f)), 'lointain.ts'].map(f => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
   return new Set([...noms, ...[...source.matchAll(/\.name = '([^']+)'/g)].map(m => m[1])]);
 }
-/** Les pièces de la place autour des sorties (lointain et palais), dans la scène du jeu : [nom, géométrie en repère du monde]. */
+/** Les pièces de la place autour des sorties (lointain, palais) et les cabines, dans la scène du jeu : [nom, géométrie en repère du monde]. */
 export function place() {
   if (pieces) return pieces;
   const avant = { document: globalThis.document, location: globalThis.location };
@@ -96,7 +98,8 @@ export function place() {
     buildLointain(scene, SH, 0xc4d4e4, OSM_REF.south.bankY, OSM_REF.south.farBankY); riveLoin(scene); vendomeLoin(scene);
     const d = new Decor(new THREE.Scene(), null);
     d.skyTex = new THREE.CanvasTexture(document.createElement('canvas')); d.sunDir = new THREE.Vector3(-0.6, 0.5, 0.6).normalize();
-    materiauxPalais(d); palais(d);
+    // les cabines aussi : celle du Grand Prix, dessinée par la page, est dans un lieu (T737b)
+    materiauxPalais(d); palais(d); cabines(d);
     pieces = [];
     noms = new Set();
     for (const s of [scene, d.scene]) { s.updateMatrixWorld(true); s.traverse(o => {
@@ -164,9 +167,9 @@ export function marcher(G, cat, sim, statics) {
 
 /** Appelle `f(x, y, hauteur)` (repère de la simulation ou du modèle) tous les `pas` m sur les triangles d'un maillage entre 0,15 et
  *  3,5 m de haut. `R` [x0, y0, x1, y1] : rien au-dehors ; un grand triangle est d'abord coupé en quatre, pour écarter ce qui dépasse. */
-export function echantillons(pos, idx, f, pas = 0.15, R = null) {
+export function echantillons(pos, idx, f, pas = 0.15, R = null, zMax = 3.5) {
   const tri = (ax, ay, az, bx, by, bz, cx, cy, cz) => {
-    if (Math.max(az, bz, cz) < 0.15 || Math.min(az, bz, cz) > 3.5) return;
+    if (Math.max(az, bz, cz) < 0.15 || Math.min(az, bz, cz) > zMax) return;
     if (R && (Math.max(ax, bx, cx) < R[0] || Math.min(ax, bx, cx) > R[2] || Math.max(ay, by, cy) < R[1] || Math.min(ay, by, cy) > R[3])) return;
     const l = Math.max(Math.hypot(bx - ax, by - ay, bz - az), Math.hypot(cx - ax, cy - ay, cz - az), Math.hypot(cx - bx, cy - by, cz - bz));
     if (l > 8) {
@@ -193,9 +196,10 @@ export const BAS = 1, CORPS = 2, GENOU = 4, OEIL = 8, EAUX = 16;
  *  dessiné par la place (`murs`) et les voitures garées. */
 export function dessiner(G, cat, paquet, monde, seulRepli = false) {
   const d = new Uint8Array(G.n);
-  const poser = (x, y, z) => { const c = G.c(x, y); if (c < 0 || z <= 0.15) return;
-    d[c] |= (z <= 2 ? BAS : 0) | (z > 0.9 && z < 1.1 ? CORPS : 0) | (z > 0.45 && z < 0.55 ? GENOU : 0) | (Math.abs(z - foot.camHeight) < 0.3 ? OEIL : 0); };
+  const poser = (x, y, z) => { const c = G.c(x, y), zr = z - hauteurPlateau(x, y); if (c < 0 || zr <= 0.15) return;
+    d[c] |= (zr <= 2 ? BAS : 0) | (zr > 0.9 && zr < 1.1 ? CORPS : 0) | (zr > 0.45 && zr < 0.55 ? GENOU : 0) | (Math.abs(zr - foot.camHeight) < 0.3 ? OEIL : 0); };
   const rect = [G.X0, G.Y0, G.X0 + G.L * PAS, G.Y0 + G.H * PAS];
+  const zMax = 3.5 + PLATEAUX.reduce((m, p) => p.x + p.r >= rect[0] && p.x - p.r <= rect[2] && p.y + p.r >= rect[1] && p.y - p.r <= rect[3] ? Math.max(m, p.haut) : m, 0);
   for (const m of paquet.mailles) {
     // T383 : la vue lointaine de la zone parente n'est dessinée que quand celle-ci n'est pas là : on ne s'en approche jamais
     // T625 : `seulRepli` ne rend qu'elle (règle des arrêts : au bord de l'aire, c'est la vue de repli qui se dessine quand le parent n'est pas là, et lui-même sinon)
@@ -207,7 +211,7 @@ export function dessiner(G, cat, paquet, monde, seulRepli = false) {
       if (s < 1e-6) continue;
       G.autour((ax + bx + cx) / 3, (ay + by + cy) / 3, Math.max(Math.hypot(bx - ax, by - ay), Math.hypot(cx - ax, cy - ay)), c => { const x = G.x(c), y = G.y(c), u = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / s, v = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / s; if (u >= 0 && v >= 0 && u + v <= 1) d[c] |= EAUX; });
     } }
-    if (!PLAT.includes(base)) echantillons(m.att.position.a, m.idx, poser, 0.15, rect);
+    if (!PLAT.includes(base)) echantillons(m.att.position.a, m.idx, poser, 0.15, rect, zMax);
   }
   if (seulRepli) return d;
   const modeles = new Map(paquet.mailles.filter(m => m.modele).map(m => { const p = []; echantillons(m.att.position.a, m.idx, (x, y, z) => p.push(x, y, z), 0.12); return [m.nom, p]; }));

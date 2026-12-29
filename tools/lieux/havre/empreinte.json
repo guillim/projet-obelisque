@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 22,
+  "version": 25,
   "constructeur": "croisee",
   "releve": {
    "bbox": [
@@ -1725,10 +1725,11 @@
    ],
    "fonds": [
     "havre-sol"
-   ]
+   ],
+   "cede": "magasins"
   }
  },
- "sha256": "7c1d010b3cd92036a4fdcca80dd22668971da3358ff92c55990a5f3168b2e20d",
+ "sha256": "490aeec8a162a2c44bc4b9992295b3c84c8e511ab2e9ddd2b5bfad3c99ae3ee3",
  "annexes": {
   "havre-pepiniere-v7.txt": "a1e6f7401e7a5bb6cde9b3e9ae421e9eec099c9de817bc0c1fd5ab5ea3fb28e5"
  },

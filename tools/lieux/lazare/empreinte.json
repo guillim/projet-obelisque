@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 2,
+  "version": 4,
   "constructeur": "lazare",
   "style": {
    "repere": [
@@ -10,5 +10,5 @@
    ]
   }
  },
- "sha256": "750e1f2583092ac9f64e38c538d69f746245eaa630f11fd623e8995b5150b086"
+ "sha256": "4c4484572f6e07c715d7c6db8eec5d5a845c38f0d80c7b1e7db3ce2dab794567"
 }

@@ -2,12 +2,12 @@
 // descente, sans rendu et sans savoir qui conduit ; le jeu les branche (client/src/jeu/trottinette.ts). Voir docs/domaines/jeu.md.
 import * as det from './maths';
 import { ecartV, enHauteur, rayonV, type CarState } from './car';
-import { collideStatics, crosses, ecartBassin, horsVoitures, makeWalker, pousserCoin, pousserHors, WALKER_R, type WalkerState } from './walker';
+import { collideStatics, crosses, ecartBassin, horsVoitures, makeWalker, pousserCoin, pousserHors, serre, WALKER_R, type WalkerState } from './walker';
 import { DEUX_ROUES, DR_MOTO } from './deux-roues';
 import { G_MOTO, G_QUAD, G_ROSALIE, G_SCOOTER, G_VELO, GENRES, PARC, rondsDe } from './montures';
 import { boxU, boxV, deplacerRond, poserRonds, propNearest, pushFromProps, SCOOTER_R, SCOOTERS, STATICS, VELOS_PLACE, type Prop, type StaticShape } from './world';
 import { borner, dansAire, ZONES } from './zones';
-import { assiette, estPente, etale, hauteurPente, pasRelief, razRelief, rebondir, relief, type Assiette, type Relief } from './pentes';
+import { assiette, estPente, etale, hauteurPente, pasRelief, razRelief, rebondir, relief, tangageVol, tenueK, type Assiette, type Relief } from './pentes';
 
 // Conduite et cotes de chaque genre d'engin : montures.ts (la trottinette est le genre 0 : 7,2 m/s, 26 km/h).
 export const FY_TROTT = GENRES[0].fy, V_TROTT = GENRES[0].v, FREIN_TROTT = GENRES[0].frein;
@@ -194,6 +194,15 @@ function libre(m: Monture, s: WalkerState, x: number, y: number, tol: number): b
   essai.x = x; essai.y = y; caisse(m, essai);
   return det.hypot(essai.x - x, essai.y - y) <= tol;
 }
+const points: number[] = [];
+// peut-il se poser en (x, y) ? Jusqu'à 1 700 points par retombée : ceux où son corps ou un coin entre dans quelque chose sont écartés d'abord, les
+// poussées de `libre` coûtent bien plus, dans l'eau surtout (B1111)
+function posee(m: Monture, s: WalkerState, x: number, y: number): boolean {
+  const c = det.cos(s.h), n = det.sin(s.h), l = GENRES[m.genre].caisse;
+  points.length = 0; points.push(x, y);
+  for (const [av, co] of l) points.push(x + c * av - n * co, y + n * av + c * co);
+  return !serre(points, COINCE) && libre(m, s, x, y, COINCE);
+}
 // en vol à la hauteur z, de combien (m) il entre dans un obstacle en (x, y)
 function entre(m: Monture, s: WalkerState, x: number, y: number, z: number): number {
   essai.z = z; essai.vol = true; essai.h = s.h; essai.x = x; essai.y = y; essai.vx = essai.vy = 0; pousserHors(essai); caisse(m, essai);
@@ -225,7 +234,7 @@ function avance(m: Monture, s: WalkerState, a: Autour, dt: number): number {
     if (volait && !m.rel.air) {
       if (rebond) m.v *= 0.3;
       s.vol = false;
-      if (rebondir(m.rel, s, libre(m, s, s.x, s.y, RENTRE), (x, y) => libre(m, s, x, y, COINCE), (x, y, z) => entre(m, s, x, y, z))) s.vol = true;
+      if (rebondir(m.rel, s, libre(m, s, s.x, s.y, RENTRE), (x, y) => posee(m, s, x, y), (x, y, z) => entre(m, s, x, y, z))) s.vol = true;
     }
     s.z = m.rel.z;
   }
@@ -248,8 +257,8 @@ export const aDeuxRoues = (genre: number): boolean => genre !== G_QUAD && genre 
 const cible: Assiette = { p: 0, r: 0 };
 // la tenue rejoint la surface (ou la trajectoire) en un dixième de seconde
 function tenir(m: Monture, s: WalkerState, dt: number): void {
-  if (m.rel.air) { cible.p = det.atan2(m.rel.vz, Math.max(4, m.v)); cible.r = 0; } else assiette(s.x, s.y, s.h, aDeuxRoues(m.genre), cible);
-  const k = Math.min(1, 12 * dt);
+  if (m.rel.air) { cible.p = tangageVol(m.rel, m.v, s.h); cible.r = 0; } else assiette(s.x, s.y, s.h, aDeuxRoues(m.genre), cible);
+  const k = Math.min(1, tenueK(m.rel) * dt);
   m.tenue.p += (cible.p - m.tenue.p) * k; m.tenue.r += (cible.r - m.tenue.r) * k;
 }
 function avancerTrott(m: Monture, l: readonly Trott[], s: WalkerState, mx: number, my: number, a: Autour, dt: number): number {

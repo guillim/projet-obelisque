@@ -10,11 +10,13 @@ const ENTRE = l => `ne se touchent pas, le mur part quand ${l}, entre les deux, 
 const CONNUS = {
   // voisins directs : à corriger, un lieu à la fois
   'opera > garnier': [221, 'à corriger : loin-fayette-volumes dans la rue'], 'opera > fayette': [18, 'à corriger : murs de l\'angle, trois mètres'],
-  'fayette > garnier': [161, 'à corriger : murs de fayette au bord de la place Diaghilev'], 'louvre > galerie': [245, 'à corriger : mur de fond du guichet (244 avant B1066 : la voûte va 0,5 m plus loin, jusqu\'à l\'arche du quai)'],
+  'fayette > garnier': [319, 'à corriger : murs de fayette au bord de la place Diaghilev (161 avant B961 : mêmes murs, mêmes places ; les baies posées à 3 cm devant se comptent une seconde fois)'], 'louvre > galerie': [245, 'à corriger : mur de fond du guichet (244 avant B1066 : la voûte va 0,5 m plus loin, jusqu\'à l\'arche du quai)'],
   'pepiniere > malesherbes': [127, 'à corriger : murs au croisement'], 'haussmann > havre': [24, 'loin-augustin-mur, vu du boulevard à 611 pixels au plus : gardé'],
   'havre > augustin': [206, 'fond de la rue vu de havre à environ 1 000 pixels : gardé'], 'augustin > havre': [728, 'à corriger : murs d\'augustin rue de la Pépinière'],
   // `paix` est fermé (`horsJeu`) : la façade qui ferme la rue derrière sa porte doit rester debout jusqu'au raccord (B1085), qui l'ôtera
   'vendome > paix': [93, 'à ôter au raccord (B1085) : la façade qui ferme la rue de la Paix'], 'rivoli > paix': [197, 'à ôter au raccord (B1085) : la copie lointaine de cette façade, 93, et son sol, 104'],
+  // `capucines` est fermé (`horsJeu`), même cas que `paix` : `garnier`, ouvert, garde le pan qui ferme le boulevard jusqu'au raccord (B1216)
+  'garnier > capucines': [164, 'à ôter au raccord (B1216) : la façade de `garnier` qui ferme le boulevard des Capucines (159 avant T828 : même mur, dont un potelet de capucines, déplacé depuis, cachait 6 points)'],
   // lieux qui ne se touchent pas
   'vignon > haussmann': [118, ENTRE('tronchet')], 'royale > malesherbes': [1634, ENTRE('madeleine')], 'madeleine > haussmann': [2, ENTRE('tronchet')], 'tronchet > malesherbes': [291, ENTRE('madeleine')],
   'haussmann > garnier': [582, ENTRE('opera')], 'haussmann > fayette': [137, ENTRE('opera')], 'havre > clichy': [40, ENTRE('amsterdam')],

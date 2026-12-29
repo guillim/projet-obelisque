@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { ACT_DUO_A, ACT_DUO_B, GENRE_FOULE, GENRE_JOUEUR } from '../src/people';
 import { CRANS, MARGE, SEUILS, VITESSE, cranDe, reglage, suivre, type Reglage } from '../src/personnages/charge';
 import { CORPS } from '../src/jeu/rang-joueurs';

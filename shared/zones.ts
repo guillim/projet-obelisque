@@ -85,6 +85,9 @@ export interface ZoneCat {
    *  T500 : à LOIN_M ou plus, aucun mur ne cache la place : elle et la zone parente, vues d'ici, sont peintes dans `repli`, et la place sort
    *  du dessin dans l'image même où la zone parente en sort. Plus grand que la profondeur de l'aire : la place se voit de partout (`sansMurs`). */
   sansPlace?: number;
+  /** T702 : la vue lointaine que ma parente donne de moi porte déjà mes voitures garées (`vue.silhouettes`) : les vraies sont entières dès l'image
+   *  de l'échange ; leur fondu d'entrée laisserait la rue vide deux secondes. */
+  gareesVues?: number;
   /** T668b : la porte est percée dans une façade (la salle des pas perdus) : à plus de RASANTE_M et sous cet angle avec le mur (son sinus), l'épaisseur
    *  du mur la cache. Sans cela, `lazare` restait en vue de toute la cour du Havre, ne cédait jamais, et la rue d'Amsterdam n'ouvrait pas. */
   rasante?: number;

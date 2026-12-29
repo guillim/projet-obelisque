@@ -1,5 +1,5 @@
-// T361 : contrôle d'acceptation d'un lieu, le même pour toute zone de `ZONES`, sans navigateur. Utilisé par `test/lieu.test.mjs`
-// (dans `--fast`) et par `node test/lieu.mjs <nom>`. Chaque règle rend { ok, mesure, valeur, points, aide } ; `valeur` se compare aux
+// T361 : contrôle d'acceptation d'un lieu, le même pour toute zone de `ZONES`, sans navigateur. Utilisé par `test/lieu-banc.mjs`
+// (joué par `lieu-1` à `lieu-3.test.mjs`, dans `--fast`) et par `node test/lieu.mjs <nom>`. Chaque règle rend { ok, mesure, valeur, points, aide } ; `valeur` se compare aux
 // exceptions connues (`exceptions.mjs`), plus grand étant pire.
 import { staticGap } from '@shared/world';
 import { ANNEXE, boiteAire, coupePres, PRES, ZONES } from '@shared/zones';
@@ -9,6 +9,7 @@ import { garer } from '@shared/comportements/vie-zones';
 import { glisseMur, dansBoite, PRES_MIN, suivi, TAGS_PALAIS, tenirCamera } from '../../src/zones/camera-mur';
 import { niveauModele } from '../../src/zones/inst';
 import { foot } from '../../src/tuning';
+import { hauteurPlateau } from '@shared/pentes';
 import { BAS, baseDe, CORPS, dessiner, EAUX, GENOU, grille, HORS_JEU, marcher, monter, nomsPlace, OEIL, PAS, place, profondeur } from './monde.mjs';
 
 // `coupe` et `masse` (pour mille des poses de caméra) : la caméra à pied n'a pas de collision (B712), aucun lieu avec un mur n'est à 0 ;
@@ -191,7 +192,7 @@ function materiaux(k) {
 function camera(k) {
   const { G, g, d, cat, monde } = k, z = { aire: monde.sim.aire, cat }, out = [0, 0];
   const dedans = (x, y) => profondeur(cat, x, y) <= 0 || z.aire.some(b => dansBoite(b, x, y)) && !cat.murs?.some(b => dansBoite(b, x, y));
-  const blocs = monde.statics.filter(s => s.kind !== 'circle' && (s.z ?? 0) >= foot.camHeight && Math.min(s.hw, s.hh) >= 0.8);
+  const blocs = monde.statics.filter(s => s.kind !== 'circle' && (s.z ?? 0) - hauteurPlateau(s.x, s.y) >= foot.camHeight && Math.min(s.hw, s.hh) >= 0.8);
   let poses = 0, dehors = 0, derriere = [], coupe = [], masse = [], pres = [];
   // une pose tous les 3 m
   for (let j = 6; j < G.H; j += 12) for (let i = 6; i < G.L; i += 12) {
@@ -295,7 +296,8 @@ function murs(cat, listes) {
 function raccord(k) {
   const { cat, paquet } = k;
   const hub = murs(cat, place().filter(p => cat.remplace.includes(p.nom)).map(p => [p.geo.attributes.position.array, p.geo.index?.array]));
-  const zone = murs(cat, paquet.mailles.filter(m => !m.modele).map(m => [m.att.position.a, m.idx]));
+  // T701b : un rideau d'arbres taillés (`z-feuilles`, `z-loin-…-feuilles`) est haut, droit et long comme un mur, sans en être un
+  const zone = murs(cat, paquet.mailles.filter(m => !m.modele && !/feuilles/.test(m.mat)).map(m => [m.att.position.a, m.idx]));
   const ecarts = [];
   for (const [cle, a] of hub) {
     const b = zone.get(cle); if (!b) continue;

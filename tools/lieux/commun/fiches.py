@@ -50,6 +50,16 @@ def noms_annexes(nom, fiche):
     return ['%s-%s%s-v%d.txt' % (nom, a['voisin'], '-' + a['porte'] if a.get('porte') else '', a['version']) for a in fiche['paquet'].get('annexes', [])]
 
 
+def prises(nom, feuilles):
+    """T758 : (feuille, lieu, règle) pour chacune de ces feuilles du paquet de `nom` qu'un autre lieu prend ou compare place par place (`facades`, `atlas_ici`
+    de sa vue du voisin) : la changer ici déferait l'autre, à son prochain bâti ou dans test/t664. Une annexe se vérifie dans son paquet (`simple_pres.peindre`)."""
+    def vues(o):
+        if isinstance(o, dict): yield o
+        for v in o.values() if isinstance(o, dict) else o if isinstance(o, list) else (): yield from vues(v)
+    return [(c, n, k) for n, f in fiches().items() if n != nom for v in vues(f['paquet'].get('style', {})) if v.get('nom') == nom
+            for k in ('facades', 'atlas_ici') if v.get(k) for c in feuilles if c in ('facade', 'facade-m')]
+
+
 CHAMPS_PRES = ('cle', 'version', 'x', 'y', 'nx', 'ny', 'demi', 'octetsMax', 'metier')
 
 
@@ -60,20 +70,51 @@ def noms_pres(nom, fiche):
 
 def metiers():
     """T741 : {métier : version, empreinte et poids de son paquet}, commun à tous les lieux."""
-    return json.load(open(METIERS, encoding='utf-8'))
+    return {n: m for n, m in json.load(open(METIERS, encoding='utf-8')).items() if n != '//'}
+
+
+def ecrire_metiers(tous):
+    """T776 : une ligne par métier, chacune finie par une virgule : deux métiers ajoutés en parallèle se fusionnent par union (.gitattributes)."""
+    lignes = ''.join(' %s: %s,\n' % (json.dumps(n), json.dumps(m, ensure_ascii=False)) for n, m in sorted(tous.items()))
+    ecrire(METIERS, '{\n' + lignes + ' "//": "une ligne par métier (lieu.py --metier)"\n}\n')
+
+
+def modules_metiers():
+    """T776 : les métiers qui ont leur module, cuits ou pas encore : aucune liste à tenir."""
+    return sorted(os.path.basename(f)[len('metier_'):-3] for f in glob.glob(os.path.join(LIEUX, 'commun', 'metier_*.py')))
 
 
 def nom_metier(m, version): return 'metier-%s-v%d.txt' % (m, version)
 
 
-def en_ligne(f):
+def en_ligne(f, sans_git=True):
     """T749 : le paquet `f` tel que les téléphones ont pu le garder : celui d'`origin/main`, d'où le jeu est publié ; None s'il n'y est pas.
-    Sans Git ni `origin/main` pour le dire, celui qui est là compte comme publié."""
+    Sans Git ni `origin/main` pour le dire, celui qui est là compte comme publié (`sans_git=False` : on ne sait pas, donc None)."""
     git = lambda *a: subprocess.run(['git', '-C', RACINE, *a], capture_output=True)
     haut = git('rev-parse', '--show-toplevel').stdout.decode().strip()
     if haut and os.path.realpath(haut) == os.path.realpath(RACINE) and not git('rev-parse', '--verify', '--quiet', 'origin/main^{commit}').returncode:
         q = git('show', 'origin/main:client/public/zones/' + f); return None if q.returncode else q.stdout
-    f = os.path.join(SORTIE, f); return open(f, 'rb').read() if os.path.exists(f) else None
+    f = os.path.join(SORTIE, f); return open(f, 'rb').read() if sans_git and os.path.exists(f) else None
+
+
+def change_en_ligne(f, octets):
+    """T758 : le paquet `f` d'`origin/main` n'est pas celui-ci : les téléphones garderaient l'ancien, il faut une version de plus."""
+    return en_ligne(f, sans_git=False) not in (None, octets)
+
+
+def monter(nom, cle=None):
+    """T758 : une version de plus au lieu, à sa devanture `cle`, ou (`nom` seul, inconnu des lieux) au métier ; le reste du fichier ne bouge pas. Rend la nouvelle version."""
+    lieu = os.path.join(LIEUX, nom, 'fiche.json'); f = lieu if os.path.exists(lieu) else METIERS; t = open(f, encoding='utf-8').read(); qui = lambda d: d['paquet'] if f == lieu and not cle else next(p for p in d['paquet']['pres'] if p['cle'] == cle) if cle else d[nom]
+    but = json.loads(t); v = qui(but)['version'] + 1; qui(but)['version'] = v
+    for m in re.finditer(r'("version"\s*:\s*)%d\b' % (v - 1), t):                # celle des `version` du texte qui donne la fiche voulue, et elle seule
+        neuf = t[:m.start()] + m[1] + str(v) + t[m.end():]
+        if json.loads(neuf) == but: ecrire(f, neuf); print('VERSION : %s%s passe de v%d à v%d (la v%d est en ligne)' % (nom, ' ' + cle if cle else '', v - 1, v, v - 1)); return v
+    raise SystemExit('%s : `version` introuvable' % f)
+
+
+def versions():
+    """{ce qui a une version : sa version} : lieux, devantures, métiers."""
+    l = fiches(); return {**{'métier ' + n: m['version'] for n, m in metiers().items()}, **{n: f['paquet']['version'] for n, f in l.items()}, **{'%s, devanture %s' % (n, p['cle']): p['version'] for n, f in l.items() for p in f['paquet'].get('pres', [])}}
 
 
 def adresses_du_metier(nom):
@@ -89,7 +130,7 @@ def verifier_versions(nom):
         if not os.path.exists(f): continue
         d = zlib.decompress(base64.b64decode(open(f, 'rb').read())[4:]); m = json.loads(d[8:8 + int.from_bytes(d[4:8], 'little')]).get('metier')
         if m and (m['nom'], m['version']) != (nom, v): vieilles.append('%s : %s (v%d, faite pour %s v%d)' % (n, p['cle'], p['version'], m['nom'], m['version']))
-    if vieilles: raise SystemExit('métier %s v%d : rien n\'est écrit ; monter d\'abord `version` de ces adresses dans leur fiche, et effacer leur ancien paquet : %s' % (nom, v, ' ; '.join(vieilles)))
+    if vieilles: raise SystemExit('métier %s v%d : rien n\'est écrit ; monter d\'abord `version` de ces adresses dans leur fiche, et effacer leur ancien paquet : %s ; ou tout d\'un coup : `python3 tools/lieux/lieu.py --metier %s`' % (nom, v, ' ; '.join(vieilles), nom))
 
 
 def verifier_pres(tous):

@@ -1,12 +1,12 @@
 // Passage secret (T64a) : près de la porte de la cabine marquée d'arc-en-ciel, le bouton MONTER (#enter, touche E / Entrée)
-// devient ENTRER (RETOUR À PARIS dans la place de nuit). Un appui lance la séquence : la porte s'ouvre, on entre, elle se
+// devient ENTRER (QUITTER dans la place de nuit). Un appui lance la séquence : la porte s'ouvre, on entre, elle se
 // referme, l'écran s'éteint sur un choc sourd puis un grondement, une lumière colorée paraît sous la porte, le titre, et l'on
 // ressort de la même cabine dans l'autre monde. Les commandes sont gelées pendant la séquence (durée fixe, DUREE_PASSAGE) ;
 // un coup ou une chute avant d'avoir franchi le seuil l'annule. Le monde de nuit est propre à chaque téléphone.
 import { flying } from '@shared/balloon';
 import { GEL } from '../zones/cycle';
-import { inWorld } from '@shared/world';
-import { ARRET, CABINE_DEMI, CABINES, devantPorte, ENGAGE, ETAPES, etapeA, GIVREE, presPorte, SECRETE, type Etape } from '@shared/passage';
+import { garderZones, lieuPret } from '../zones/zones';
+import { ARRET, ATTENTE_HOTE, CABINE_DEMI, COURSE, HOTE, SECOURS, TOUTES_CABINES, devantPorte, ENGAGE, ETAPES, etapeA, finDirecte, GIVREE, presPorte, SECRETE, type Etape } from '@shared/passage';
 import { body, camera, DT, el, fx, meBody, renderer, scene, walker, wPrev } from './monde';
 import { mode, ajouterUsageMonter, enEntree } from './voiture';
 import { setAbri, setVerrou } from './etat';
@@ -21,17 +21,20 @@ import { inscrire } from '../decor/devant';
 import { lampesNoel, lampesNuit } from '../personnages/lampes';
 import { basculerNoel, preparerNoel } from '../decor/noel';
 import { entrerNoel, sortirNoel } from './noel';
+import { brancherGp, entrerGp, sortirGp } from './gp';
 import { grondement, thud } from '../audio';
 import { t as texte } from './langue';
+import { pasFeuilles } from './feuilles';
 
-type Monde = 'jour' | 'nuit' | 'noel';
+type Monde = 'jour' | 'nuit' | 'noel' | 'gp';
 /** Cabine empruntée (la dernière dont on a approché la porte), et ce qui en dépend : place devant, dedans, cap vers la porte. */
-const passageDe = (n: number) => { const cab = CABINES[n]; return { n, cab, seuil: devantPorte(cab, ARRET), dedansP: devantPorte(cab, -CABINE_DEMI - 0.12), vers: cab.h + Math.PI }; };
-const PORTES_ = [passageDe(SECRETE), passageDe(GIVREE)];
+const passageDe = (n: number) => { const cab = TOUTES_CABINES[n]; return { n, cab, seuil: devantPorte(cab, ARRET), dedansP: devantPorte(cab, -CABINE_DEMI - 0.12), vers: cab.h + Math.PI }; };
+const PORTES_ = [passageDe(SECRETE), passageDe(GIVREE), passageDe(COURSE)];
 let ici = PORTES_[0];
 /** Monde où mène la cabine empruntée : celui de sa porte, ou Paris de jour si l'on y est déjà. */
-const vers = (): Monde => { const m = ici.n === GIVREE ? 'noel' : 'nuit'; return monde === m ? 'jour' : m; };
-const TITRES: Record<Monde, [string, string]> = { jour: ['PARIS', 'PLACE DE LA CONCORDE'], nuit: ['CONCORDE PLAYA', 'WELCOME TO THE PLAYA'], noel: ['CONCORDE ON ICE', texte('joyeuxNoel')] };
+const vers = (): Monde => { const m = ici.n === GIVREE ? 'noel' : ici.n === COURSE ? 'gp' : 'nuit'; return monde === m ? 'jour' : m; };
+// T761 : « jour » est la carte du retour, la même quel que soit le monde quitté
+const TITRES: Record<Monde, [string, string]> = { jour: [texte('retourParis'), 'PLACE DE LA CONCORDE'], nuit: ['CONCORDE PLAYA', 'WELCOME TO THE PLAYA'], noel: ['CONCORDE ON ICE', texte('joyeuxNoel')], gp: ['GRAND PRIX', texte('gpSousTitre')] };
 const rang = (e: Etape) => ETAPES.findIndex(s => s[0] === e);
 const ecran = el('passage');
 
@@ -40,6 +43,7 @@ let t = -1;                       // s depuis le début de la séquence ; -1 : p
 let pret = false;                 // assez près de la porte pour entrer (recalculé à chaque pas)
 let depart = { x: 0, y: 0, h: 0 };
 let bascule = false, titre = false, sonne = false;
+let attendu = 0;                  // T737b : s passées écran noir à attendre le lieu de la cabine
 
 export const enPassage = () => t >= 0;
 export const presDeLaPorte = () => pret;
@@ -48,27 +52,32 @@ export function dedans(): boolean { const s = t >= 0 ? etapeA(t) : null; return 
 /** Cap vers lequel la caméra se tourne pendant le passage, null sinon : elle regarde la porte, puis, le monde changé sous l'écran noir,
  *  le long des cabines vers le cœur de la place (T433 : la première image du festival ou de Noël n'est plus une rangée de cabines, et
  *  le joystick poussé droit devant y mène au lieu de ramener à la porte). */
-const ARRIVEE = 1.35;
-export const passageCam = (): number | null => t < 0 ? null : bascule ? ici.vers + ARRIVEE : ici.vers;
+// T737b : à la cabine du Grand Prix, vers la façade du Petit Palais
+const ARRIVEE = 1.35, ARRIVEE_GP = 2;
+export const passageCam = (): number | null => t < 0 ? null : bascule ? ici.vers + (ici.n === COURSE ? ARRIVEE_GP : ARRIVEE) : ici.vers;
 
 function commencer(): void {
-  t = 0; bascule = titre = sonne = false; pret = false;
+  t = attendu = 0; bascule = titre = sonne = false; pret = false;
   depart = { x: walker.x, y: walker.y, h: walker.h };
   body.classList.add('passage'); setVerrou(true);
-  // le titre n'est écrit dans la page qu'au passage : rien ne le trahit avant d'avoir franchi la porte ; celui du retour reste le nom du monde quitté
-  const but = vers(), [a, b] = TITRES[but === 'jour' ? monde : but]; ecran.firstElementChild!.textContent = a; ecran.lastElementChild!.textContent = b; ecran.classList.toggle('givre', ici.n === GIVREE);
+  // le titre n'est écrit dans la page qu'au passage : rien ne le trahit avant d'avoir franchi la porte
+  const but = vers(), [a, b] = TITRES[but]; ecran.firstElementChild!.textContent = a; ecran.lastElementChild!.textContent = b;
+  ecran.classList.toggle('givre', but === 'noel'); ecran.classList.toggle('gp', but === 'gp'); ecran.classList.toggle('retour', but === 'jour');
 }
+// T733 : « Quitter » touché pendant la course, à pied devant la cabine
+brancherGp(() => { ici = PORTES_[2]; commencer(); });
 function finir(): void {
   t = -1; setAbri(false); vuePassage?.ouvrir(0, ici.n); vuePassage?.lueur(0, 0, ici.n); renderer.toneMappingExposure = expoBase();
   ecran.classList.remove('on'); body.classList.remove('passage'); setVerrou(false);
+  if (monde !== 'gp') garderZones([]);   // T737b : le lieu de la cabine revient à la règle ordinaire
 }
 basculerNuit(scene, renderer, false);   // retient l'exposition, le ciel et la brume du jour avant tout fondu
 // MONTER mène d'abord ici : près de la porte, il fait entrer ; pendant le passage, il ne fait rien
 ajouterUsageMonter({
   pret: () => pret,
   prend: () => { if (t >= 0) return true; if (!pret || enEntree()) return false; commencer(); return true; },
-  libelle: () => vers() !== 'jour' ? texte('entrer') : texte('retourParis'),
-  aria: () => vers() !== 'jour' ? texte('entrerAria') : texte('retourParisAria'),
+  libelle: () => vers() !== 'jour' ? texte('entrer') : texte('quitter'),
+  aria: () => vers() !== 'jour' ? texte('entrerAria') : texte('quitterMondeAria'),
   icone: 'porte',
 });
 
@@ -83,16 +92,24 @@ function place(x: number, y: number, h: number): void {
 /** Un pas de simulation (tous modes : hors du mode à pied, aucun passage ne reste actif). Vrai si le passage conduit le joueur : la marche, les gestes et les commandes attendent. */
 export function stepPassage(): boolean {
   // T190 : aucune zone ne charge ni ne reste ouverte pendant un passage ou dans un autre monde que la place de jour
-  GEL.ailleurs = t >= 0 || monde !== 'jour';
+  GEL.ailleurs = monde !== 'gp' && (t >= 0 || monde !== 'jour');
   if (t >= 0 && mode !== 'foot') finir();
+  vuePassage?.pres(camera.position.x, -camera.position.z); pasFeuilles(monde === 'jour');
   if (t < 0) {
     const pres = PORTES_.find(p => presPorte(walker.x, walker.y, p.n)); if (pres) ici = pres;
-    pret = !!pres && inWorld(walker.x, walker.y) && mode === 'foot' && !enEntree() && !lulled() && !busy() && meBody.down <= 0 && meBody.stag <= 0 && !flying(meBody.fly);
+    // T737b : sans condition d'être sur la place, la cabine du Grand Prix est dans un lieu
+    pret = !!pres && mode === 'foot' && !enEntree() && !lulled() && !busy() && meBody.down <= 0 && meBody.stag <= 0 && !flying(meBody.fly);
     return false;
   }
   t += DT;
+  // T737b : la cabine du Grand Prix est dans un lieu, remonté sans les arbres de la piste à l'aller, avec eux au retour : l'écran reste noir
+  // jusqu'à ce qu'il soit là, ATTENTE_HOTE s au plus ; à l'aller la grille prend alors la suite de l'attente, au retour on sort sur la place
+  if (ici.n === COURSE && bascule && etapeA(t)?.e !== 'titre' && etapeA(t - DT)?.e === 'titre' && !lieuPret(HOTE)) {
+    if ((attendu += DT) < ATTENTE_HOTE) t -= DT;
+    else if (monde === 'jour') { place(SECOURS.x, SECOURS.y, SECOURS.h); wPrev.x = walker.x; wPrev.y = walker.y; wPrev.h = walker.h; walker.vx = walker.vy = 0; finir(); return false; }
+  }
   const s = etapeA(t);
-  if (!s) { finir(); walker.vx = walker.vy = 0; return false; }
+  if (!s || finDirecte(ici.cab, monde !== 'jour', s.e)) { finir(); walker.vx = walker.vy = 0; return false; }
   if (rang(s.e) < rang(ENGAGE) && (meBody.down > 0 || meBody.stag > 0 || meBody.duo > 0 || flying(meBody.fly))) { finir(); return false; }   // dérangé avant le seuil
   setAbri(rang(s.e) >= rang(ENGAGE));   // le seuil franchi, plus rien ne m'atteint (etat.ts)
   const k = doux(s.k), { seuil, dedansP } = ici, VERS_CABINE = ici.vers, out = ici.cab.h;
@@ -126,10 +143,11 @@ export function stepPassage(): boolean {
 export function changerMonde(m: Monde): void {
   if (monde === 'noel' && m !== 'noel') { sortirNoel(); basculerNoel(scene, renderer, false); lampesNoel(false); }
   if (monde === 'nuit' && m !== 'nuit') { ecarterFoule(null); basculerNuit(scene, renderer, false); lampesNuit(false); }
+  if (monde === 'gp' && m !== 'gp') sortirGp();
   if (monde !== m) apaiser();
   body.classList.toggle('ailleurs', m !== 'jour');   // T471 : ni carte ni bouton de carte hors de Paris
   monde = m; fx.vider();   // la gomme et la fumée d'un monde ne passent pas dans l'autre (T244)
-  if (m === 'nuit') { basculerNuit(scene, renderer, true); lampesNuit(true); ecarterFoule(surPiste); } else if (m === 'noel') { basculerNoel(scene, renderer, true); lampesNoel(true); entrerNoel(); }
+  if (m === 'nuit') { basculerNuit(scene, renderer, true); lampesNuit(true); ecarterFoule(surPiste); } else if (m === 'gp') entrerGp(); else if (m === 'noel') { basculerNoel(scene, renderer, true); lampesNoel(true); entrerNoel(); }
   // T263 : ce que ce monde a posé suit la règle du décor tramé (decor/devant.ts)
   inscrire(scene);
 }

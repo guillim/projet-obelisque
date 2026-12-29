@@ -182,6 +182,8 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;background
 .soleil,.rayons{left:calc(50% - 108*var(--u));bottom:calc(88*var(--u));width:calc(216*var(--u));height:calc(216*var(--u));border-radius:50%;background:#fff3d3;transform-origin:50%;animation:q-sou 3.4s ease-in-out infinite alternate}
 .rayons{background:none;opacity:.3;animation:q-ray 48s linear infinite}
 .rayons svg{transform:scale(1.85)}
+/* T760 : la chaussée, sous .rue : une pièce du dessin, posée avant .soir pour prendre sa lumière */
+.chau{left:0!important;right:0;width:auto!important;height:calc(30*var(--u));background:#dcbd8d}
 .soir{inset:-50vh 0!important;width:auto!important;background:radial-gradient(circle at 50% 45%,rgba(255,214,110,.3),rgba(240,130,60,.24) 40%,rgba(196,72,78,.32));transition:opacity 2.5s}
 .pou{opacity:0;animation:q-pou .9s ease-out backwards}
 .nuage{animation:q-der 46s ease-in-out infinite alternate}
@@ -221,26 +223,30 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;background
 @keyframes q-dra{from{transform:skewY(-5deg)}to{transform:skewY(6deg) scaleX(.9)}}
 @keyframes q-tou{0%,8%{transform:none}45%,to{transform:rotate(-360deg)}}
 @keyframes q-par{0%,to{opacity:0}40%,70%{opacity:1}}
-@keyframes q-va{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 @keyframes q-tre{to{transform:translateY(-.8px)}}
-.bas{position:relative;padding:4px calc(14px + var(--sr)) calc(12px + var(--sb)) calc(14px + var(--sl))}
-.dits{height:1.4em;overflow:hidden}
-.dits p{margin:0;will-change:transform}
-.dits span{height:1.4em;display:flex;align-items:center;justify-content:center}
-.barre{position:relative;width:min(400px,62vw);height:5px;margin:21px auto 0;border-radius:3px;background:rgba(42,34,51,.18)}
-.barre>*,.barre b{position:absolute;inset:0;border-radius:3px}
-.barre i{background:var(--ink);transform:scaleX(0);transform-origin:0}
-.barre u{overflow:hidden}
-.barre b{background:linear-gradient(90deg,rgba(255,240,205,0),rgba(255,240,205,.75),rgba(255,240,205,0));animation:q-va 1.8s ease-in-out infinite}
-.barre i,.barre s{transition:transform 1.1s cubic-bezier(.3,.6,.3,1)}
-.barre s svg{position:absolute;left:-18px;bottom:2px;width:36px!important;color:#c9402f;animation:q-tre .32s ease-in-out infinite alternate}
-.barre .but{left:auto;right:-11px;top:auto;width:12px!important}
-.reste{height:1.3em;margin-top:7px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
-#charge .panne,#charge .lent,#charge button,#charge .tourne,#charge.panne .dits,#charge.panne .barre,#charge.panne .reste,#charge.lent .dits{display:none}
+.bas{position:relative;padding:6px calc(14px + var(--sr)) calc(12px + var(--sb)) calc(14px + var(--sl))}
+/* T760 : la fenêtre garde la place de --l lignes, de quoi loger la plus longue phrase de toute langue (essai : ecran-charge.test.mjs) ; une
+   phrase courte y est centrée, ce qui l'espace de la rue et du temps restant */
+.dits{--l:2;line-height:1.25;height:calc(var(--l)*1.25em + .3em);overflow:hidden}
+.dits p{margin:0;will-change:transform,opacity}
+.dits span{height:calc(var(--l)*1.25em + .3em);display:flex;align-items:center;justify-content:center;text-wrap:balance}
+#charge .panne,#charge .lent{margin-top:10px}
+/* T760 : la rue du dessin est la barre. --p, de 0 à 1 : le bitume (i) et la voiture (s) avancent ensemble, le nez de la voiture au bout du
+   parcours ; départ et drapeau se comptent depuis les bords de l'écran, jamais en unités du dessin, qui déborde */
+.rue{position:absolute;left:0;right:0;bottom:calc(-24*var(--u));height:calc(30*var(--u));--d:calc(var(--sl) + 82*var(--u));--f:calc(var(--sr) + 36*var(--u))}
+.rue>*,.rue i:before{position:absolute;top:0;bottom:0}
+.rue i,.rue s{left:var(--d);right:var(--f);transform:translateX(calc(var(--p,0)*100%));transition:transform 1.1s cubic-bezier(.3,.6,.3,1)}
+.rue i:before{content:"";right:calc(100% + 36*var(--u));width:100vw;background:#5d5566}
+.rue u{left:0;right:0;top:calc(14*var(--u));height:calc(2*var(--u));background:repeating-linear-gradient(90deg,#fdf3da 0 calc(26*var(--u)),transparent 0 calc(46*var(--u)))}
+.rue b{right:calc(var(--f) - 10*var(--u));width:calc(10*var(--u));background:repeating-conic-gradient(var(--ink) 0 25%,#fff 0 50%) 0 0/calc(10*var(--u)) calc(10*var(--u))}
+#charge .but{top:auto;bottom:calc(28*var(--u));right:calc(var(--f) - 29*var(--u));width:calc(27*var(--u))}
+.rue s div{position:absolute;right:100%;bottom:calc(3*var(--u));width:calc(74*var(--u));color:#c9402f;animation:q-tre .32s ease-in-out infinite alternate}
+.reste{min-height:1.3em;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+#charge .panne,#charge .lent,#charge button,#charge .tourne,#charge.panne .dits,#charge.panne .rue>:not(u),#charge.panne .reste,#charge.lent .dits{display:none}
 #charge.panne .panne,#charge.lent .lent,#charge.panne button,#charge.lent button{display:block}
 #charge button{margin:8px auto 0;min-height:48px;padding:0 26px;border-radius:14px;border:2px solid var(--ink);background:var(--ink);color:#fff;font:inherit;letter-spacing:1px}
 #charge .tourne{font-size:14px;font-weight:600;opacity:.8;margin-top:10px}
-@media (orientation:portrait){.dits,.dits span{height:2.7em}.bas{padding-bottom:22vh}}
+@media (orientation:portrait){.dits{--l:3}.reste{min-height:2.6em}.bas{padding-bottom:22vh}}
 @media (orientation:portrait) and (pointer:coarse){#charge .tourne{display:block}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* T473 : mouvement réduit, l'écran de chargement vit quand même, par des fondus seulement */
@@ -299,11 +305,10 @@ html.loupe,html.loupe *{touch-action:pinch-zoom!important}
 <div class="dits" aria-hidden="true"><p><span data-t="chargement">Chargement de la place…</span></p></div>
 <div class="panne" data-t="panne">Le jeu n'a pas pu démarrer sur cet appareil.</div>
 <div class="lent" data-t="lent">C'est long : le réseau est peut-être coupé.</div>
-<div class="barre"><i></i><u><b></b></u><svg class="but" viewBox="0 0 12 20"><use href="#q-dra"/></svg><s><svg viewBox="0 0 62 24"><use href="#q-car"/></svg></s></div>
 <div class="reste" aria-hidden="true"></div>
 <button type="button" onclick="location.reload()" data-t="recharger">RECHARGER</button>
 <div class="tourne" data-t="tourneCharge">⟳ Tourne ton téléphone en paysage</div>
-<noscript><style>#charge .dits,#charge .barre{display:none}</style>Ce jeu a besoin de JavaScript.</noscript>
+<noscript><style>#charge .dits{display:none}</style>Ce jeu a besoin de JavaScript.</noscript>
 </div>
 </div>
 <div id="coin" aria-hidden="true"></div>
@@ -330,7 +335,7 @@ tra 528 75:~2a2233 1.2 5 4M3 75V14h212v61M8 14l7-9h188l7 9M313 75V14h212v61M318 
 cim 0 0:~2a2233 1.2 5 4M10 188c-22-14-12-50 10-52 14-18 40-14 44 2 0-26 40-34 48-6 26-14 46 2 40 22 12 16 2 34-12 34z
 trb 840 216:~2a2233 1.2 5 4M389 214v-7h62v7M401 207v-27h38v27M405.5 177L411 17l9-13 9 13 5.5 160M766 117a49 49 0 1 1-.1 0<use href="#q-trd"/><use href="#q-trd" x="280"/><use href="#q-cim"/><use href="#q-cim" x="690"/>
 trd 0 0:~2a2233 1.2 5 4M226 204h108l-4 10H230zM248 173h64c-3 9-15 12-28 12h-8c-13 0-25-3-28-12zM261 151h38c-2 7-10 9-17 9h-4c-7 0-15-2-17-9zM277 204l3-19 3 19
-dra 0 0:#2a2233M0 0h1.5v20H0z#fffM1 0h11v8H1z#2a2233M1 0h3v4H1zM7 0h2.5v4H7zM4 4h3v4H4zM9.5 4H12v4H9.5z
+dra 12 20:#2a2233M0 0h1.5v20H0z#fffM1 0h11v8H1z#2a2233M1 0h3v4H1zM7 0h2.5v4H7zM4 4h3v4H4zM9.5 4H12v4H9.5z
 cre 14 6:&e6a84c 5 M3 3h8~a5662b 1 M3 3h8
 ha1 339 62:#ecd5abM0 14h339v48H0z#d3b68bM80 14h2v48h-2zM155 14h2v48h-2zM241 14h2v48h-2zM306 14h2v48h-2zM0 14h339v2H0z~a68a74 6 3.5 5.5M4 23h332M4 35h332M4 47h332~6d5a62 7 6 3M4 57.5h332
 ha2 339 62:#8b8ba0M0 14l5-10h72l4 6h70l5-7h80l5 9h66l4-6h28v9H0z
@@ -351,10 +356,8 @@ obe 36 160:#dc9470M4 160L8.5 0h19L32 160z#b76a50M19 0h8.5L32 160H19z
 gly 36 160:<g opacity=".55">~8f4d3b 4.5 3 3 6 4 2 3 5 5M13.5 8L12 154M23.5 12l2 142</g>
 lo1 112 112:@56 111 60 4#5d5566M12 111l9-32h5l-5 32zM100 111l-9-32h-5l5 32z
 lo2 112 112:~fdf3da 10 M56 7a49 49 0 1 1-.1 0~c9402f 10 12.83M56 7a49 49 0 1 1-.1 0~2a2233 2 M56 12.5a43.5 43.5 0 1 1-.1 0
-so1 1240 110:#dcbd8dM0 58h1240v30H0z
-so2 1240 110:~fdf3da 2 26 20M0 73h1240
-so3 1240 110:<g opacity=".5">~b98f63 1.2 M0 12h1240M0 27h1240M0 45h1240M0 106h1240</g>
-so4 1240 110:<g opacity=".5">~b98f63 1.2 M596 2L540 58M644 2l56 56M540 2L396 58M700 2l144 56M470 2L226 58M770 2l244 56M380 2L30 58M860 2l350 56M530 88l-20 20M710 88l20 20M340 88l-60 20M900 88l60 20M150 88L40 110M1090 88l110 22</g>
+so3 1240 110:<g opacity=".5">~b98f63 1.2 M0 12h1240M0 27h1240M0 45h1240</g>
+so4 1240 110:<g opacity=".5">~b98f63 1.2 M596 2L540 58M644 2l56 56M540 2L396 58M700 2l144 56M470 2L226 58M770 2l244 56M380 2L30 58M860 2l350 56</g>
 ban 30 14:@15 14 17 1.5#2f3f3fM3 14V3h2v11zM25 14V3h2v11z#8a5a3cM0 6h30v3H0zM1 0h28v4H1z
 bor 92 8:&5d5566 2.6 M2 7V3M24 7V3M46 7V3M68 7V3M90 7V3
 fla 14 20:#5f6380M0 0h1.2v20H0z#2f5f9eM1 0h4v8H1z#fffM5 0h4v8H5z#c9402fM9 0h4v8H9z
@@ -405,9 +408,6 @@ coe 26 50:#d8433aM13 25C-4 13 3-2 13 5c10-7 17 8 0 20z~2a2233 .7 M13 25v24`.spli
 23 160 25 16 gen - marche color:#b7508a;animation-direction:alternate-reverse;animation-duration:19s
 47 40 27 15 gen - marche color:#2f5f9e;animation-duration:31s
 31 -120 21 24 tro - auto color:#e9b548;animation-duration:12.7s;animation-direction:reverse
-6 100 -7 56 car - auto color:#f7ecd4;animation-direction:reverse;animation-duration:9.1s
-18 -230 -7 54 car - auto color:#4f7f72;animation-direction:reverse;animation-duration:13.3s;animation-delay:-3s
-4 -34 -23 68 car - auto color:#c9402f
 5 -110 15 15 pig g pic
 16 128 15 15 pig g pic animation-delay:-1.9s
 34 60 18 13 pig g pic animation-delay:-.8s
@@ -425,9 +425,8 @@ coe 26 50:#d8433aM13 25C-4 13 3-2 13 5c10-7 17 8 0 20z~2a2233 .7 M13 25v24`.spli
 21 -264 64 218 pa4 t=
 0 0 0 0 0 sol
 1 -620 -46 1240 so3 f
-3 -620 -46 1240 so1 f
-4 -620 -46 1240 so2 f
 2 -620 -46 1240 so4 f
+0 0 -24 0 0 chau
 86 0 0 0 0 soir
 55 -420 40 840 trb trace
 44 -612 56 58 tre g=
@@ -462,7 +461,8 @@ coe 26 50:#d8433aM13 25C-4 13 3-2 13 5c10-7 17 8 0 20z~2a2233 .7 M13 25v24`.spli
 70 -274 31 15 gen g color:#e9b548
 78 216 28 15 gen g color:#b7508a
 81 232 29 14 gen g color:#7a9a56
-88 -260 88 520 lue lue`).join('') + '</div>' + vie.slice(4).join('');
+88 -260 88 520 lue lue`).join('') + '</div>' + vie.slice(4).join('') +
+    '<div class="rue"><i></i><u></u><b></b>' + svg('dra').replace('<svg', '<svg class="but"') + '<s><div>' + svg('car') + '</div></s></div>';
   // de l'ordre à l'avancement : les poses sont réparties également de 0 à 97 %
   rang.sort(function (a, b) { return a - b; });
   var p = [].slice.call(c.querySelectorAll('[data-o]')).sort(function (a, b) { return a.dataset.o - b.dataset.o; }), n = 0, der = 0, m = 0;
@@ -478,7 +478,7 @@ coe 26 50:#d8433aM13 25C-4 13 3-2 13 5c10-7 17 8 0 20z~2a2233 .7 M13 25v24`.spli
 
   // Phrases, par étape. Elles racontent, sans dire l'état exact du travail ; la barre et le temps, eux, disent vrai. Les astuces sont
   // vérifiées dans le code (FRIEND_T, escalade.ts, drift.ts, BAL_TOP, COINS, looping.ts, siege.ts) ; jamais un mot du passage secret.
-  var P = [], A = [], L = [], N = 12, G = matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 320, debuts = [0], vu = 0, bande = c.querySelector('.dits p');
+  var P = [], A = [], L = [], N = 12, debuts = [0], vu = 0, bande = c.querySelector('.dits p');
   (window.tx ? tx.phrases : `page:déplie le plan de la place|réveille les pavés|cherche où se garer|demande son chemin|fait chauffer le soleil|accorde les klaxons|cherche le mode d'emploi
 sol:pose les pavés un par un|cherche la plage sous les pavés|efface les traces de pneus|balaie avant ton arrivée
 monuments:redresse l'obélisque|dore la pointe de l'obélisque|remplit les fontaines|brosse les chevaux de marbre
@@ -498,12 +498,12 @@ astuce:après un câlin, un passant te suit deux minutes|près d'une voiture, to
   });
   function melange(l) { for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = l[i]; l[i] = l[j]; l[j] = x; } }
   melange(P); melange(A);
-  // Une seule bande de douze lignes, menée par une seule animation (Web Animations : le compositeur la fait défiler même fil principal
-  // bloqué, et « animations réduites » ne l'arrête pas, elle saute alors d'une ligne à l'autre sans glisser). Deux lignes d'astuces, 3,2 s ;
-  // les autres 2 s. On ne réécrit que des lignes passées, ou à plus de 3 s de paraître : ce qui est changé juste avant un blocage ne
-  // s'affiche qu'après lui.
+  // Une seule bande de douze lignes, menée par une seule animation (Web Animations : le compositeur la joue même fil principal bloqué, et
+  // « animations réduites » ne l'arrête pas). T760 : la phrase s'éteint, la bande change de ligne pendant qu'on ne voit rien, la suivante
+  // s'allume à la même place : jamais deux phrases ni une lettre tranchée. Deux lignes d'astuces, 3,2 s ; les autres 2 s. On ne réécrit que
+  // des lignes passées, ou à plus de 3 s de paraître : ce qui est changé juste avant un blocage ne s'affiche qu'après lui.
   function astuce(k) { return k % N % 5 == 3; }
-  function ecrire(k, x) { k %= N; L[k] = x; e[k].textContent = x[1]; if (!k) e[N].textContent = x[1]; }
+  function ecrire(k, x) { k %= N; L[k] = x; e[k].textContent = x[1]; }
   // la prochaine de la réserve, de cette étape si elle est nommée (jamais une déjà vue) ; une phrase vue retourne au bout de la file
   function prendre(l, etape) { for (var i = 0; i < l.length; i++) if (!etape || l[i][0] == etape && !l[i][2]) return l.splice(i, 1)[0]; }
   function depuis() { return anim.startTime == null ? 0 : performance.now() - anim.startTime; }
@@ -524,14 +524,13 @@ astuce:après un câlin, un passant te suit deux minutes|près d'une voiture, to
       if (L[k % N][0] != etape && (x = prendre(P, etape))) { P.unshift(L[k % N]); ecrire(k, x); }
     }
   };
-  bande.innerHTML = Array(N + 2).join('<span></span>');
+  bande.innerHTML = Array(N + 1).join('<span></span>');
   var e = bande.children, poses = [];
   for (var i = 0; i < N; i++) { ecrire(i, prendre(astuce(i) ? A : P, i ? '' : 'page')); debuts.push(debuts[i] + (astuce(i) ? 3200 : 2000)); }
-  for (i = 0; i <= N; i++) {
-    var y = 'translateY(' + -100 * i / (N + 1) + '%)';
-    poses.push({ transform: y, offset: debuts[i] / debuts[N] });
-    if (i < N) poses.push({ transform: y, offset: (debuts[i + 1] - G) / debuts[N], easing: 'cubic-bezier(.5,0,.2,1)' });
-  }
+  // chaque phrase : allumée en 180 ms, éteinte 180 ms avant les 40 ms où la bande change de ligne ; la dernière pose revient à la première
+  for (i = 0; i <= N; i++) [[0, 0], [180, 1], [-220, 1], [-40, 0]].slice(0, i < N ? 4 : 1).forEach(function (q) {
+    poses.push({ transform: 'translateY(' + -100 * (i % N) / N + '%)', opacity: q[1], offset: ((q[0] < 0 ? debuts[i + 1] : debuts[i]) + q[0]) / debuts[N] });
+  });
   var anim = bande.animate(poses, { duration: debuts[N], iterations: Infinity });
   c.batir(0);
   // pendant l'arrivée de la page, le dessin commence seul. Pas d'écouteur « animationiteration » : un seul, et Chrome fait une image du fil
@@ -550,7 +549,7 @@ astuce:après un câlin, un passant te suit deux minutes|près d'une voiture, to
 // trop ancien, réponse tronquée), le message d'échec et RECHARGER s'affichent : tout de suite si une erreur a été vue, 3 s plus tard
 // sinon. Une erreur seule ne décide rien : elle peut venir d'un autre script que le jeu (page hôte), impossible à distinguer du nôtre.
 // Au bout de 45 s sans jeu (réseau coupé en route : la page reste « en chargement » sans aucun événement), RECHARGER est proposé
-// sous la barre, qui continue : la page ne sait pas distinguer un réseau lent d'un réseau mort.
+// sous les phrases, la voiture continue : la page ne sait pas distinguer un réseau lent d'un réseau mort.
 // T444 : dès que le script du jeu tourne (data-vit), c'est lui qui veille (jeu/chargement.ts) : il se monte par tranches, bien après
 // « load », et sait distinguer un téléphone lent d'un blocage.
 (function (c) {
@@ -567,7 +566,7 @@ astuce:après un câlin, un passant te suit deux minutes|près d'une voiture, to
 // (vite.config.ts). La part est un temps : ce qui est passé sur ce qui est passé et ce qui reste, montage compris (`MONTAGE_MS`, la somme
 // du barème de jeu/chargement.ts avec une carte graphique moyenne, ou les durées de la dernière visite). Le jeu reprend de là (data-part),
 // sans recul. Aucun temps annoncé ici : ni le téléphone ni sa carte graphique ne sont encore mesurés (T472).
-// Dessin : les pièces et la barre de l'écran (T458) ; jeu/ecran-charge.ts prend la suite.
+// Dessin : les pièces et la rue de l'écran (T458, T760) ; jeu/ecran-charge.ts prend la suite.
 (function (c) {
   var TOTAL = +'__LONGUEUR__', MONTAGE_MS = 13500, su = 0, part = 0, debut = 0, l0 = 0;
   if (!(TOTAL > 0)) return;
@@ -582,8 +581,7 @@ astuce:après un câlin, un passant te suit deux minutes|près d'une voiture, to
     part = Math.max(part, t / (t + r + (su || MONTAGE_MS)));
     c.dataset.part = part;
     c.batir(part);
-    c.querySelector('.barre i').style.transform = 'scaleX(' + part + ')';
-    c.querySelector('.barre s').style.transform = 'translateX(' + part * 100 + '%)';
+    c.querySelector('.rue').style.setProperty('--p', part);
   }, 250);
 })(document.getElementById('charge'));
 </script>
@@ -616,6 +614,35 @@ body.car #tag{top:calc(8px + var(--st))}
 #plan{left:calc(56px + var(--sl))}
 #plan.on{z-index:5}
 body.passage #plan,body.ailleurs #plan{display:none}
+#gp{display:none;position:fixed;inset:0;pointer-events:none;z-index:4;font-weight:800;color:#fff;text-shadow:0 1px 4px #000a}
+body.gp #gp{display:block}body.passage #gp{display:none}body.gp #enter,body.gp #exit,body.gp #lap{display:none!important}
+#gpHaut{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);display:flex;gap:14px;white-space:nowrap;background:#0009;border-radius:999px;padding:6px 14px;font-size:clamp(12px,2.6vw,17px);font-variant-numeric:tabular-nums}
+#gpFeux{position:absolute;top:22%;left:0;right:0;text-align:center;font-size:clamp(44px,12vw,96px);letter-spacing:.08em}
+#gpNote{position:absolute;bottom:22%;left:22%;right:22%;text-align:center;font-size:clamp(12px,2.4vw,16px);font-weight:600}
+#gp button{pointer-events:auto;border:1px solid #fff6;border-radius:999px;background:#000a;color:#fff;font:inherit;padding:8px 16px}
+#gpQuitter{position:absolute;top:calc(env(safe-area-inset-top) + 44px);left:50%;transform:translateX(-50%);font-size:12px!important;font-weight:600!important}
+/* T756 : la rampe des cinq feux prend la place du bandeau jusqu'au départ ; la petite carte du circuit, en haut à droite */
+#gpRampe{display:none;position:absolute;top:calc(var(--st) + 6px);left:50%;transform:translateX(-50%);gap:8px;padding:6px 10px;border-radius:12px;background:#0b0c0fd9}
+#gpRampe i{width:32px;height:32px;border-radius:50%;background:#33110f}
+#gpRampe:is(.f1,.f2,.f3,.f4,.f5) i:first-child,#gpRampe:is(.f2,.f3,.f4,.f5) i:nth-child(2),#gpRampe:is(.f3,.f4,.f5) i:nth-child(3),#gpRampe:is(.f4,.f5) i:nth-child(4),#gpRampe.f5 i:nth-child(5){background:#ff1f1f;box-shadow:0 0 10px #ff2a2a}
+#gpRampe.vert i{background:#2dff5a;box-shadow:0 0 10px #2dff5a}
+#gp.depart #gpRampe{display:flex}#gp.depart #gpHaut{display:none}#gp.depart #gpQuitter{top:calc(var(--st) + 58px)}
+#gpCarte{position:absolute;top:calc(var(--st) + 6px);right:calc(var(--sr) + 8px);width:clamp(140px,25vw,230px);border-radius:12px;background:#0b0c0f59}
+#gp.fini #gpCarte{display:none}
+#gpAspi{position:absolute;right:calc(var(--sr) + 148px);bottom:calc(var(--sb) + 122px);transform:translateX(50%);padding:3px 9px;border-radius:999px;font-size:12px;letter-spacing:.04em;white-space:nowrap;color:#0b0c0f;background:#7fd8ff;text-shadow:none}
+#gpFin{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:auto;background:#000c;border-radius:16px;padding:12px 22px;text-align:center;max-height:80vh;overflow:auto;touch-action:pan-y}
+#gp.fini #gpFin{display:block}#gp.fini #gpQuitter{display:none}
+#gpListe{margin:8px 0;padding-left:22px;text-align:left;font-size:clamp(11px,2.4vw,15px);line-height:1.35}#gpListe .moi{color:#ffd34d}
+#gpRecord{position:absolute;top:36%;left:0;right:0;text-align:center;font-size:clamp(18px,4.5vw,34px);color:#ffd34d}
+#gpAbsolu{font-size:clamp(11px,2.2vw,14px);line-height:1.35;margin:4px 0}#gpAbsolu:empty{display:none}#gpAbsolu b{display:block;color:#ffd34d}
+/* T764 : la salle d'attente, au-dessus de la grille ; des boutons au pouce, tout tient en 568 × 320 */
+#gpSalon{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:min(540px,calc(100vw - 2*var(--sl) - 16px));max-height:calc(100vh - 16px);overflow:auto;touch-action:pan-y;pointer-events:auto;background:#000d;border-radius:16px;padding:12px 16px;text-align:center}
+#gp.salon #gpSalon{display:block}#gp.salon>:not(#gpSalon){display:none}
+#gpSalon ol{display:grid;grid-template:repeat(4,26px)/1fr 1fr;grid-auto-flow:column;gap:4px 10px;margin:10px 0;padding:0;list-style:none;font-size:15px}
+#gpSalon li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:26px;border-radius:8px;background:#fff2}#gpSalon .moi{color:#ffd34d}
+#gpSalon p{margin:0 0 10px;min-height:2.6em;font-size:13px;font-weight:600;line-height:1.3}
+#gpSalon div{display:flex;gap:8px;justify-content:center}#gpSalon button{min-height:46px;padding:4px 14px;font-size:14px}#gpSalon .or{background:#e9b548;color:#15171b;text-shadow:none}#gpSalon button:disabled{opacity:.45}
+#gpFin button{margin:0 4px}#gpEncore{text-transform:uppercase}
 #carte{position:fixed;inset:0;z-index:4;display:none;overflow:hidden;background:#a59fa3;touch-action:none}
 #carte.on{display:block;animation:carte .18s}
 @keyframes carte{from{opacity:0}}
@@ -739,6 +766,18 @@ body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,
 #passage b{font-size:clamp(26px,6.5vw,54px);letter-spacing:.16em;font-weight:800;opacity:0;transform:scale(.96);transition:opacity .9s .5s,transform 2.6s .5s;background:linear-gradient(90deg,#ff4d4d,#ffb23d,#ffe94d,#5ee36a,#4da3ff,#b46bff);-webkit-background-clip:text;background-clip:text;color:transparent}
 #passage.givre b{background:linear-gradient(180deg,#fff 15%,#cfeaff 55%,#7cc4ff);-webkit-background-clip:text;background-clip:text}
 #passage span{font-size:clamp(12px,2.6vw,18px);letter-spacing:.42em;opacity:0;transition:opacity .9s 1.3s}
+/* T734 : la carte du Grand Prix, drapeau à damier en haut et en bas, cinq feux de départ qui s'allument un à un */
+#passage.gp{background:conic-gradient(#f4f4f0 25%,#15161a 0 50%,#f4f4f0 0 75%,#15161a 0) top left/44px 44px repeat-x,conic-gradient(#f4f4f0 25%,#15161a 0 50%,#f4f4f0 0 75%,#15161a 0) bottom left/44px 44px repeat-x,#000}
+#passage.gp::before{content:'';width:220px;height:44px;margin-bottom:6px;background:radial-gradient(circle,#ff1f1f 0 13px,#5a0d0d 14px 16px,transparent 17px) 0 0/44px 44px repeat-x;clip-path:inset(0 100% 0 0)}
+#passage.gp.on::before{animation:gpfeux 1.5s steps(5,end) .5s forwards}
+@keyframes gpfeux{to{clip-path:inset(0 0 0 0)}}
+#passage.gp b{background:none;color:#fff;font-style:italic;text-shadow:0 3px 0 #d5121c}
+/* T761 : le retour à Paris, le soir sur la Concorde ; le dessin n'existe que sur cette carte */
+#passage svg{display:none;position:absolute;left:0;bottom:0;width:100%;height:52%}
+#passage.retour{background:linear-gradient(#141a34,#2f2a4c 38%,#7a4a5c 68%,#e29a62 92%,#2a2233 92%);box-sizing:border-box;padding:0 calc(16px + var(--sr)) 30vh calc(16px + var(--sl))}
+#passage.retour svg{display:block}
+#passage.retour b{background:none;color:var(--stone);font-size:clamp(24px,5.6vw,46px)}
+#passage.retour span{color:var(--gold)}
 #passage.on b{opacity:1;transform:scale(1)}#passage.on span{opacity:.85}
 body.passage .pedal,body.passage #emote{display:none!important}
 body.trott .pedal:not(#enter){display:none!important}body.trott #enter{font-size:8.6px;letter-spacing:0}
@@ -767,7 +806,8 @@ body.trott .pedal:not(#enter){display:none!important}body.trott #enter{font-size
 <div id="fade"></div>
 <div id="tele" role="dialog" aria-labelledby="teleNom"><div><b id="teleNom"></b><span data-t="teleQuestion">S'y téléporter ?</span><button id="teleNon" data-t="annuler">ANNULER</button><button id="teleOui" data-t="aller">ALLER</button></div></div>
 <div id="tele-mot" role="status"></div><div id="saut" aria-hidden="true"><span data-t="chargementLieu">Chargement du lieu…</span></div>
-<div id="passage" aria-hidden="true"><b></b><span></span></div>
+<div id="gp"><div id="gpHaut"><span id="gpTour"></span><span id="gpPlace"></span><span id="gpTemps"></span></div><span id="gpAspi" role="status" hidden></span><div id="gpRampe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div id="gpRecord" aria-live="polite"></div><canvas id="gpCarte" aria-hidden="true"></canvas><div id="gpFeux"></div><div id="gpNote"></div><button id="gpQuitter" data-t="quitter">QUITTER</button><div id="gpFin"><span data-t="arrivee">ARRIVÉE</span><div id="gpAbsolu"></div><ol id="gpListe"></ol><button id="gpEncore" data-t="recommencer">Recommencer</button><button id="gpRentrer" data-t="quitter">QUITTER</button></div></div>
+<div id="passage" aria-hidden="true"><b></b><span></span><svg viewBox="0 0 400 110" preserveAspectRatio="xMidYMax slice"><path fill="#ffd58a" opacity=".55" d="M150 104a50 50 0 0 1 100 0z"/><path fill="#3b2b45" d="M0 66h116v4h-116zM2 70h112v4h-112zM6 74h4v22h-4zM17 74h4v22h-4zM28 74h4v22h-4zM39 74h4v22h-4zM50 74h4v22h-4zM61 74h4v22h-4zM72 74h4v22h-4zM83 74h4v22h-4zM94 74h4v22h-4zM105 74h4v22h-4zM0 96h116v14h-116zM284 66h116v4h-116zM286 70h112v4h-112zM290 74h4v22h-4zM301 74h4v22h-4zM312 74h4v22h-4zM323 74h4v22h-4zM334 74h4v22h-4zM345 74h4v22h-4zM356 74h4v22h-4zM367 74h4v22h-4zM378 74h4v22h-4zM389 74h4v22h-4zM284 96h116v14h-116z"/><path fill="none" stroke="#f4e7cc" stroke-width="1.4" stroke-linecap="round" opacity=".8" d="M146 76V66M138 77q-8-4-11 8M154 77q8-4 11 8M132 87q-7 1-8 10M160 87q7 1 8 10M254 76V66M246 77q-8-4-11 8M262 77q8-4 11 8M240 87q-7 1-8 10M268 87q7 1 8 10"/><path fill="#2a2233" d="M124 98h44l-4 6h-36zM143 80h6v18h-6zM132 86h28q-4 6-14 6t-14-6zM138 76h16q-3 5-8 5t-8-5zM232 98h44l-4 6h-36zM251 80h6v18h-6zM240 86h28q-4 6-14 6t-14-6zM246 76h16q-3 5-8 5t-8-5zM192 34h16l3 62h-22zM185 96h30v6h-30zM180 102h40v8h-40zM0 104h400v6h-400z"/><path fill="#e9b548" d="M192 34l8-13 8 13z"/></svg></div>
 <div id="murmure" aria-live="polite"></div>
 
 <style>

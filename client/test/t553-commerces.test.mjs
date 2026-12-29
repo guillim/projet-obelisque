@@ -70,8 +70,9 @@ function coupe(relief, A, B) {
 
 describe.each(Object.entries(LIEUX))('T553, T557, T570 : commerces du lieu %s', (nom, [nombre, avecNom]) => {
   let P, faces, moities, relief, verre; const COMMERCES = commerces(nom), NOMMES = COMMERCES.filter(c => !MUETS.includes(c.cle));
-  /** Les noms d'un commerce : grands rectangles debout, à hauteur de bandeau, dont la lecture est plus longue que haute (le fond tiré à côté lit un texel). */
-  const noms = c => faces.filter(f => { const z = bornes(f.P, 2); return du(c, f.P) && z[0] > 2.2 && z[1] - z[0] > 0.3 && z[1] - z[0] < 0.75 && long(f.P) > 1.2 && Math.abs(f.U[1][0] - f.U[0][0]) * 1024 > 30 && Math.abs(mur(c, f.P)[1][0] - mur(c, f.P)[0][0]) > 0.99 * long(f.P); });
+  /** Les noms d'un commerce : grands rectangles debout, à hauteur de bandeau, dont la lecture est plus longue que haute (le fond tiré à côté lit un texel) ;
+   *  sur la façade ou devant elle : à 60 cm derrière la glace, un morceau de la photo du dedans (T758) a la même forme. */
+  const noms = c => faces.filter(f => { const z = bornes(f.P, 2); return du(c, f.P) && bornes(mur(c, f.P), 1)[0] > -0.25 && z[0] > 2.2 && z[1] - z[0] > 0.3 && z[1] - z[0] < 0.75 && long(f.P) > 1.2 && Math.abs(f.U[1][0] - f.U[0][0]) * 1024 > 30 && Math.abs(mur(c, f.P)[1][0] - mur(c, f.P)[0][0]) > 0.99 * long(f.P); });
   beforeAll(async () => {
     P = (await charger(nom, false)).paquet;
     faces = P.mailles.filter(m => /-boutiques-(ombre|soleil)$/.test(m.nom)).flatMap(rectangles);

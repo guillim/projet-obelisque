@@ -19,7 +19,7 @@ const TRANCHE = 100;
 const MAILLE = 0.5;
 
 export interface Porte { x: number; y: number; nx: number; ny: number }
-export interface Garee { x: number; y: number; h: number; model: number; color: number; /** T300 : de quoi la retrouver d'un chargement à l'autre, et ses ronds */ cle: string; ronds: SolidShape[] }
+export interface Garee { x: number; y: number; h: number; model: number; color: number; /** T702 : déjà vue de loin (`gareesVues`) */ vue?: boolean; /** T300 : de quoi la retrouver d'un chargement à l'autre, et ses ronds */ cle: string; ronds: SolidShape[] }
 /** `pelouses` (T261) : polygones où les promeneurs ne marchent pas (pelouses et massifs d'un jardin) ; le joueur, lui, y passe. */
 type Vie = { gens: number[][]; garees: number[][]; pelouses?: number[][][] };
 

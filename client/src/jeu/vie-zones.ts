@@ -4,10 +4,12 @@ import * as THREE from 'three';
 import * as det from '@shared/maths';
 import { GENS, poserVitrines, VITRINES } from '@shared/comportements/enfants';
 import { CHARGES_MAX, zoneOuverte } from '@shared/zones';
+import { hauteurPlateau } from '@shared/pentes';
 import { accorder, fermer, haltes, installer, placer, rangsDe, tenue, ZGAREES_PAR, ZGENS_N, type Garee, type Peuple } from '@shared/comportements/vie-zones';
 import { rangsGarees, viesOuvertes } from '../zones/zones';
 import { AI_N, cars, concertView, crowd, DT, fleet, fleetColors, parked } from './monde';
 import { rendrePassants } from './foule';
+import { enGp } from './gp-etat';
 import { grouperPassants, oublierPassants } from './foule-memoire';
 import { sortie } from './sorties';
 import { partAuto } from '../zones/recul';
@@ -26,7 +28,7 @@ export const vieLa = (): boolean => la.length > 0;
 /** Un pas de simulation, avant celui de la foule. */
 export function pasVieZone(): void {
   pasVitrines();
-  const v = viesOuvertes();
+  const v = enGp() ? [] : viesOuvertes();
   for (let k = la.length - 1; k >= 0; k--) if (!v.includes(la[k])) {
     rendrePassants(rangsDe(crowd, la[k])); lever.fill(undefined);
     for (const i of fermer(crowd, la[k])) paraitre(i, 0);
@@ -100,7 +102,7 @@ export function imageVieZone(camera: THREE.Camera, dt: number): void {
     const i = fin + k; if (!t.de[k]) continue;
     if (attente[k]) {
       if (loin[k] >= portee || montres >= MONTRES) continue;
-      corps.center.set(crowd.hx[i], 0.9, -crowd.hy[i]);
+      corps.center.set(crowd.hx[i], 0.9 + hauteurPlateau(crowd.hx[i], crowd.hy[i]), -crowd.hy[i]);
       const vu = cadre.intersectsSphere(corps);
       if (vu && loin[k] < APPARAIT_D) continue;
       montres++; attente[k] = 0; crowd.out[i] = 0; m[i] = vu ? 0 : 1;
@@ -129,11 +131,12 @@ export function partEntree(d: number, t: number, ouverte: boolean): number {
   return ouverte ? Math.max(lisse, borne((ENTREE_PRES - d) / ENTREE_BANDE)) : lisse;
 }
 function dessinerGarees(cx: number, cy: number, dt: number): void {
-  const n0 = cars.length + AI_N + parked.length, ouvertes = rangsGarees();
+  const n0 = cars.length + AI_N + parked.length, ouvertes = enGp() ? [] : rangsGarees();
   for (let i = 0; i < ouvertes.length; i++) {
     const l = ouvertes[i]; if (rangs.some(r => r.l === l)) continue;
+    // T702 : la vue lointaine montrait déjà ces voitures, elles y sont dès cette image ;
     // la même rue rouverte pendant que ses voitures repartaient : elles reprennent où elles en étaient
-    const k = rangs.findIndex(r => r.l[0].cle === l[0].cle), r: Rang = { l, entree: k < 0 ? 0 : rangs[k].entree, ouverte: true };
+    const k = rangs.findIndex(r => r.l[0].cle === l[0].cle), r: Rang = { l, entree: l[0].vue ? ENTREE_ETALE + ENTREE_S : k < 0 ? 0 : rangs[k].entree, ouverte: true };
     if (k < 0) rangs.push(r); else rangs[k] = r;
     for (const g of l) rangDe.set(g, r);
   }

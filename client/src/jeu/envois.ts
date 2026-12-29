@@ -1,7 +1,7 @@
 // Les temps qui partent au leaderboard (T706), sans DOM ni jeu : en attente sur le téléphone jusqu'à ce que le serveur les confirme (hors ligne,
 // serveur endormi), tableau reçu qui remplace celui du téléphone, pseudo réservé et son code. Le jeu n'attend jamais.
 import { cleanName } from '@shared/names';
-import { entrerait, IDS, lignes, rangerTout, tableau, type EpreuveRec, type Tableau } from '@shared/records';
+import { entrerait, IDS, lignes, RECENTES, rangerTout, tableau, type EpreuveRec, type Tableau } from '@shared/records';
 
 export interface Memoire { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
 export interface Monde {
@@ -21,6 +21,7 @@ export interface Monde {
   refuse(): void;
 }
 interface Attente { s: number; tr: string; v: string }
+const VIDE: [string, number][] = [];
 const PSEUDO = 'obelisque.name', CLE = 'obelisque.cle', CODE = 'obelisque.code', FILE = 'obelisque.envois', TABLEAU = 'obelisque.leaderboard';
 export const RETOUR_MS = 30_000, RETOUR_MAX_MS = 300_000;
 
@@ -45,6 +46,10 @@ export function creerEnvois(m: Monde) {
   /** La carte ne s'ouvre qu'une fois par question : « Plus tard » tient jusqu'à la prochaine ouverture de la page, le temps reste en attente. */
   let posee: string | null | undefined;
   function demander(pris: string | null): void { if (posee === pris) return; posee = pris; m.demander(pris); }
+
+  // les épreuves que le serveur dit connaître : une récente qu'il n'annonce pas attend (un serveur d'avant la refuserait pour de bon)
+  const connues = new Set<EpreuveRec>();
+  const annonce = (ev: unknown) => { if (Array.isArray(ev)) for (const id of RECENTES) if (ev.includes(id)) connues.add(id); };
 
   /** La clé secrète de ce téléphone, tirée au premier besoin. */
   function cle(): string {
@@ -80,7 +85,8 @@ export function creerEnvois(m: Monde) {
     try {
       const r = await appeler('/leaderboard');
       if (!r.ok) throw new Error(String(r.status));
-      recevoir(((await r.json()) as { l?: unknown }).l); lu = true; delai = RETOUR_MS;
+      const d = (await r.json()) as { l?: unknown; ev?: unknown };
+      annonce(d.ev); recevoir(d.l); lu = true; delai = RETOUR_MS;
     } catch { revenir(); return; }
     // un temps resté sans pseudo (« plus tard », page rechargée) : redemandé
     if (attend() && !pseudo()) demander(null);
@@ -92,7 +98,7 @@ export function creerEnvois(m: Monde) {
     enCours = true; let plusTard = false;
     try {
       for (const id of IDS) {
-        const a = file[id]; if (!a) continue;
+        const a = file[id]; if (!a || (RECENTES.includes(id) && !connues.has(id))) continue;
         if (!entre(id, a.s)) { delete file[id]; garder(); continue; }
         const nom = pseudo(); if (!nom) break;
         const garde = lire(CODE) as { n?: string } | null;
@@ -103,8 +109,8 @@ export function creerEnvois(m: Monde) {
         // trop d'envois depuis cette adresse (cadence, ou 100 écritures en 24 h) : il attend, les autres essaient
         if (r.status === 429) { plusTard = true; continue; }
         if (!r.ok) throw new Error(String(r.status));
-        const rep = (await r.json()) as { l?: unknown; code?: string };
-        recevoir(rep.l); delai = RETOUR_MS;
+        const rep = (await r.json()) as { l?: unknown; ev?: unknown; code?: string };
+        annonce(rep.ev); recevoir(rep.l); delai = RETOUR_MS;
         if (file[id] === a) { delete file[id]; garder(); }
         if (rep.code) { ecrire(CODE, JSON.stringify({ n: nom, code: rep.code })); m.reserve(nom, rep.code); }
       }
@@ -116,15 +122,20 @@ export function creerEnvois(m: Monde) {
 
   return {
     ouvrir, envoyer, recevoir, cle, pseudo,
+    /** Les trois meilleurs du tableau (vide tant qu'on n'en sait rien) ; la même liste tant que le tableau n'est pas remplacé. */
+    meilleurs(id: EpreuveRec): [string, number][] { return recu ? T[id] : VIDE; },
+    /** Des temps attendent sans pseudo (notés `muet`) : la carte le demande. */
+    relancer(): void { if (m.api && attend() && !pseudo()) demander(null); },
     /** Le meilleur temps du tableau, et de qui ; null tant qu'on n'en sait rien. */
     absolu(id: EpreuveRec): { nom: string; t: number } | null { const q = recu ? T[id][0] : undefined; return q ? { nom: q[0], t: q[1] } : null; },
-    /** Je viens de finir, `trace` à l'appui (null : la course ne compte pas) : vrai si c'est mieux que le record absolu connu. */
-    noter(id: EpreuveRec, t: number, trace: string | null): boolean {
+    /** Je viens de finir, `trace` à l'appui (null : la course ne compte pas) : vrai si c'est mieux que le record absolu connu.
+     *  `muet` : pas de carte maintenant (on roule), `relancer` la demandera. */
+    noter(id: EpreuveRec, t: number, trace: string | null, muet = false): boolean {
       if (!m.api || !trace) return false;
       const s = Math.round(t * 100) / 100, a = this.absolu(id), vieux = file[id];
       if ((vieux && vieux.s <= s) || !entre(id, s)) return false;
       file[id] = { s, tr: trace, v: m.version }; garder();
-      if (pseudo()) void envoyer(); else demander(null);
+      if (pseudo()) void envoyer(); else if (!muet) demander(null);
       return !!a && s < a.t;
     },
     /** Le pseudo choisi sur la carte : les temps en attente partent sous ce nom. */

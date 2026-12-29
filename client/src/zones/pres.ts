@@ -49,8 +49,9 @@ const geometrie = (m: MailleZone): number => m.idx.byteLength + Object.values(m.
 /** T741 (B1085) : ce qu'une devanture montée tient en mémoire (octets) : ses textures, puis sa géométrie, dans le jeu et dans la carte, pièces du
  *  métier `m` comprises. Ses images décodées n'y sont plus : chacune est rendue une fois envoyée à la carte. */
 export const pese = (q: PaquetZone, m?: PaquetZone): number => q.gpu + 2 * (q.mailles.reduce((n, o) => n + geometrie(o), 0) + (q.pieces ?? []).reduce((n, [nom]) => n + geometrie(m!.mailles.find(o => o.nom === nom)!), 0));
-/** De même pour un métier : son atlas, et ses modèles, gardés dans le jeu seulement. */
-export const peseMetier = (m: PaquetZone): number => m.gpu + m.mailles.reduce((n, o) => n + geometrie(o), 0);
+/** De même pour un métier : son atlas ; ses modèles, gardés dans le jeu seulement ; et son masque (quatre canaux), qu'il relit à chaque devanture
+ *  qui arrive pour cuire la lumière de sa salle (T743). */
+export const peseMetier = (m: PaquetZone): number => m.gpu + m.tex.reduce((n, t) => n + (t.c === 4 ? 4 * t.l * t.h : 0), 0) + m.mailles.reduce((n, o) => n + geometrie(o), 0);
 /** T741 (B1085) : ce qu'il faut rendre avant de charger `p`, une chose par image ; null : la place y est ; `p` : rien à rendre, elle attend.
  *  D'abord les métiers dont personne ne se sert, le plus ancien, puis la devanture cachée la plus lointaine, si elle l'est de 3 m de plus que
  *  `p` : deux boutiques aussi proches ne se chassent pas l'une l'autre. */

@@ -122,7 +122,7 @@ def ecrire(doc, ancien, neufs, chemin, poses={}):
         else:
             for k, (o, n, c) in m['att'].items(): m['att'][k] = [poser(ancien[o:o + 4 * n]), n, c]
             o, n = m['idx']; m['idx'] = [poser(ancien[o:o + large * n]), n]
-    for t in doc['tex']: o, n = t['o']; t['o'] = [poser(ancien[o:o + n]), n]
+    for t in doc['tex']: o, n = t['o']; v = t.pop('data', None) or ancien[o:o + n]; t['o'] = [poser(v), len(v)]      # `data` (T758) : une image refaite
     for i in doc.get('inst', []): o, n = i['poses']; v = poses[i['nom']].astype('<f4').tobytes() if i['nom'] in poses else ancien[o:o + 4 * n]; i['poses'] = [poser(v), len(v) // 4]
     j = json.dumps(doc, separators=(',', ':'), ensure_ascii=False).encode('utf-8'); j += b' ' * (-len(j) % 4)
     brut = b'ZON1' + struct.pack('<I', len(j)) + j + bytes(out)
@@ -319,6 +319,8 @@ def construire(nom):
         v = next((v for v in range(fiche['paquet']['version'] - 1, 0, -1) if os.path.exists(os.path.join(fiches.SORTIE, '%s-v%d.txt' % (nom, v)))), None)
         if v is None: raise SystemExit('%s : paquet principal absent, le construire d\'abord' % nom)
         os.rename(os.path.join(fiches.SORTIE, '%s-v%d.txt' % (nom, v)), chemin)
+    if lire(chemin)[0].get('simple'):                                              # T758 : `--annexes` redécoupe le lieu d'avant ses photos ; elles sont reposées ensuite
+        import avant_photos; doc, b = avant_photos.lire(nom, chemin); ecrire(json.loads(json.dumps(doc)), b, {}, chemin)
     principal = decouper(nom, fiche, F, chemin)
     totaux = [annexe(nom, fiche, F, a, principal) for a in fiche['paquet']['annexes']]
     fiches.empreinte(nom, fiche)

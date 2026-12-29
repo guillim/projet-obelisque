@@ -25,15 +25,15 @@ PELOUSE, GRAVIER, FER_NOIR, BAHUT, BORNE, BORNE_HAUT = (88, 102, 62), (194, 184,
 # de 3,5 m chacun, soit 20 à 25 pixels par mètre), un pour le dessus.
 HAIE, HAIE_FACE, HAIE_DESSUS = (0.5, 0.66, 0.56), ((99, 120, 187, 148), (300, 64, 370, 88), (48, 153, 123, 181)), (59, 184, 186, 192)
 # T683, la ceinture d'arbres (docs/details-etoile-photos.md §3). Le relevé de la Ville a 498 arbres, en rangs autour de l'anneau (85, 94 et
-# 103 m de l'Arc) et le long des avenues ; 82 étaient plantés, un sur cinq. La chaussée du plan est plus large que la vraie : le rang de
-# 85 m y tombe (53 arbres), il n'est pas planté. `CEINTURE` : jusqu'à ce rayon, tous ceux qui sont sur le trottoir (les rangs de 94 et de
-# 103 m) ; au-delà, un sur `RESTE`. `STABILISE` : la bande de sol stabilisé sous ces rangs (rayons), sa teinte sur les dalles.
-CEINTURE, RESTE, STABILISE, SABLE = 105.5, 5, (83.2, 106.5), (1.03, 0.975, 0.89)
+# 103 m de l'Arc) et le long des avenues. T702 : la chaussée ramenée à sa bordure (83 m), le rang de 85 m tient sur le trottoir.
+# `CEINTURE` : jusqu'à ce rayon, tous ; au-delà, un sur `RESTE`. `STABILISE` : la bande de sol stabilisé sous ces rangs (rayons), sa teinte
+# sur les dalles.
+CEINTURE, RESTE, STABILISE, SABLE = 105.5, 5, (86.2, 106.5), (1.03, 0.975, 0.89)
 # T683 : les barreaux des grilles en copies, par panneaux de `PANNEAU` barreaux, montrés à moins de `VUE_BARREAUX` mètres (2,6 cm de large :
 # moins d'un demi-pixel au-delà) ; le pas du mobilier le long des bordures, par pièce (son pas dans `Brouillon.meubler_rue`), 3 sinon
 PANNEAU, VUE_BARREAUX, H_GRILLE, PAS_MOBILIER = 7, 45, 1.8, {26.0: 1.5, 19.0: 0.75}
+TOIT = 9.0                                                 # profondeur du comble d'un rang d'avenue hors du cadre : à 3,4 m, le premier toit se lisait comme une lame debout (T702)
 PAS_GRILLE = 0.36                                          # un barreau tous les 36 cm, tous tournés vers la place
-PRES = 15.0                                                # une baie de front se perce si le joueur passe à moins de tant de mètres
 # tours du fond de l'axe ouest, sans modèle réel : [écart à l'axe, distance après le fond, largeur, profondeur, hauteur]
 TOURS = ((-128, 130, 30, 26, 74), (-92, 190, 24, 24, 108), (-58, 110, 28, 22, 62), (-34, 240, 20, 20, 134), (30, 160, 26, 24, 92), (58, 260, 22, 22, 144), (90, 120, 32, 24, 70), (124, 200, 24, 24, 104))
 
@@ -50,7 +50,11 @@ class Etoile(C.Croisee):
     def __init__(self, nom, fiche, d):
         """T620 : le plan refait pour un boulevard bâti (`Brouillon`) oublie les immeubles dessinés à part (`volumes`) : ils lui sont redits.
         Les quatre pelouses du relevé débordaient de 8 m devant les grilles, floues, sur le sol où l'on marche : ôtées, `v_marechal` pose la sienne."""
-        super().__init__(nom, fiche, d); self.barreaux = []; p = self.p; cx, cy = next((q['x'], q['y']) for q in self.st['pieces'] if q['genre'] == 'arc')
+        super().__init__(nom, fiche, d); self.barreaux = []; cx, cy = next((q['x'], q['y']) for q in self.st['pieces'] if q['genre'] == 'arc')
+        # T702 : ce plan refait portait aussi les deux hôtels de la place de la Concorde (`PLN.HUB`), posés ici en travers de l'anneau, et la
+        # chaussée du relevé de rues : 5 à 8 m trop large. Le voici sans eux, la chaussée aux bordures de la Ville.
+        self.p = p = C.B.PLN.Plan(self.d, self.p.cadre, self.s, 'rue', hub=[])
+        p.chaussee = p.chaussee_aux_bordures(*self.st['bordures_depuis'])
         p.herbe &= np.hypot(p.X[None, :] - cx, p.Y[:, None] - cy) > 140.0
         p.exclus = {q for q, (c, _) in enumerate(p.immeubles) if any(dedans(c, *v) for g in self.st.get('volumes', []) for v in g['dans'])}; self.rangs = p.rangees()
 
@@ -94,8 +98,18 @@ class Etoile(C.Croisee):
         Fe.masque[q] = (0, 0, GRAIN_SABLE, 0); Fe.rgb[q] *= np.array(SABLE)
 
     def immeubles_pierre(self):
-        super().immeubles_pierre(); self.FA.vitrines, self.FA.coin, self.FA.isole, self.FA.nu = [], False, True, None
+        self.nus = []; super().immeubles_pierre(); self.FA.vitrines, self.FA.coin, self.FA.isole, self.FA.nu = [], False, False, None
+        for k, (x0, y0, x1, y1, nx, ny, h) in enumerate(self.nus):                    # T702 : les murs que le relevé laissait nus face à la place
+            L = math.dist((x0, y0), (x1, y1)); self.FA.rangee(x0, y0, x1, y1, nx, ny, 'N', 0, 11 + k, (0, 0), maisons=[(0.0, L, h, k % 3)], toit=min(9.0, L))
+        self.FA.isole = True
         for q in self.fuites: self.avenue_loin(*q)
+
+    def pan_nu(self, a, b, z, h, n):
+        """T702 : un mur nu du noyau d'un immeuble (`volumes.noyau`), long de plus de 4 m et vu de l'aire de jeu, reçoit une façade à fenêtres et
+        son toit, dans l'alignement de l'immeuble (le noyau est 70 cm derrière), au lieu d'un aplat gris de 20 m."""
+        if z or math.dist(a, b) < 4 or not self.p.se_voit((*a, *b, *n)): return False
+        u = ((b[0] - a[0]) / math.dist(a, b) * 0.6, (b[1] - a[1]) / math.dist(a, b) * 0.6)
+        self.nus.append((a[0] - u[0] + n[0] * 0.7, a[1] - u[1] + n[1] * 0.7, b[0] + u[0] + n[0] * 0.7, b[1] + u[1] + n[1] * 0.7, *n, h + 0.3)); return True
 
     def avenue_loin(self, av, a, b, centre):
         """T620 : l'avenue continue hors du cadre, là où l'on ne va pas. `av` : [cap vu de l'Arc (degrés du jeu), longueur, étages, arbres par
@@ -114,13 +128,13 @@ class Etoile(C.Croisee):
         for (d, o), cote in zip(D, (-1, 1)):                                      # cote : où est l'axe, le long de g
             L = fin - le(o); k = max(1, round(L / 36)); M = [(L * i / k, L * (i + 1) / k, FC.haut_maison(etages - (graine + i * 5 + cote) % 3 % 2), (graine + i + cote) % 3) for i in range(k)]
             p0, p1 = (o, P(o, L)) if cote < 0 else (P(o, L), o)
-            self.FA.rangee(*p0, *p1, g[0] * cote, g[1] * cote, 'N', 0, graine + cote, (0, 0), maisons=M if cote < 0 else [(L - q[1], L - q[0], *q[2:]) for q in M[::-1]], toit=3.4)
+            self.FA.rangee(*p0, *p1, g[0] * cote, g[1] * cote, 'N', 0, graine + cote, (0, 0), maisons=M if cote < 0 else [(L - q[1], L - q[0], *q[2:]) for q in M[::-1]], toit=TOIT)
             for i, ecart in [(i, e) for e in ((13.0, 27.0) if voulu else (min(7.0, large * 0.14),)) for i in range(rang + (2 if voulu else 0))]:      # arbres du trottoir, comme ceux de la place
                 x, y = P(o, 7.0 + i * 16.0 + (5.0 if cote > 0 else 0.0), cote * ecart); h = (int(x * 7.3) * 31 + int(y * 5.1) * 17) % 100 / 100; rot, ech = round(h * 6.283, 3), round(0.95 + 0.3 * ((h * 7.3) % 1), 3)
                 self.poses.setdefault('platane', []).extend([round(x, 2), 0.0, round(-y, 2), rot, ech]); self.H.arbre(round(x, 2), round(y, 2), rot, ech)
         for (d, o), e, cote in zip(D, E, (-1, 1)) if voulu else ():                 # l'épaule : du front du relevé au rang écarté, 1,5 m passé le bord du cadre, face à l'Arc
             k = (e - tr(a)) / (tr(b) - tr(a)); o0 = P((a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k), 1.5); p0, p1 = (P(o, 1.5), o0) if cote < 0 else (o0, P(o, 1.5)); L = math.dist(p0, p1)
-            self.FA.rangee(*p0, *p1, (p1[1] - p0[1]) / L, -(p1[0] - p0[0]) / L, 'N', 0, graine + 3 + cote, (0, 0), maisons=[(0.0, L, FC.haut_maison(etages), (graine + cote) % 3)], toit=3.4)
+            self.FA.rangee(*p0, *p1, (p1[1] - p0[1]) / L, -(p1[0] - p0[0]) / L, 'N', 0, graine + 3 + cote, (0, 0), maisons=[(0.0, L, FC.haut_maison(etages), (graine + cote) % 3)], toit=TOIT)
         (_, oa), (_, ob) = D; wt = max(4.0, large * 0.17) / large; La, Lb = fin - le(oa) + 34.0, fin - le(ob) + 34.0
         for f0, f1, c in ((0.0, 0.085, DALLAGE), (0.085, 0.33, PELOUSE), (0.33, 0.67, PAVE), (0.67, 0.915, PELOUSE), (0.915, 1.0, DALLAGE)) if voulu else ((0.0, wt, DALLAGE), (wt, 1.0 - wt, PAVE), (1.0 - wt, 1.0, DALLAGE)):      # le sol, 4 cm sous la feuille du lieu qu'il recouvre sur 3 m
             Q = lambda f, s: (*P((oa[0] + (ob[0] - oa[0]) * f, oa[1] + (ob[1] - oa[1]) * f), (La + (Lb - La) * f) * s), -0.04)
@@ -160,19 +174,20 @@ class Etoile(C.Croisee):
         trapèze tourné vers l'Arc : front à son rayon le plus court, flancs le long des avenues, dos sur la rue circulaire. T627 : façades et
         comble sur l'atlas des façades (`hittorff.py`), dans les murs du lieu ; un jardin entre la grille et le front. L'ombre portée se calcule
         sur un trapèze rentré de 2,3 m : les bandes droites d'un volume tourné débordaient de ses murs et le mettaient lui-même à l'ombre."""
-        cx, cy = next((q['x'], q['y']) for q in self.st['pieces'] if q['genre'] == 'arc'); nb = [0, 0]
-        pres = lambda x, y: any(C.B.PLN.dans_boite(q, x, y, -PRES) for q in self.aire)
-        for g, c in enumerate([self.p.immeubles[i][0] for i in sorted(self.p.exclus) if any(dedans(self.p.immeubles[i][0], *d) for d in v['dans'])]):
+        cx, cy = next((q['x'], q['y']) for q in self.st['pieces'] if q['genre'] == 'arc'); nb = [0, 0]; lots = []
+        for c in [self.p.immeubles[i][0] for i in sorted(self.p.exclus) if any(dedans(self.p.immeubles[i][0], *d) for d in v['dans'])]:      # T702 : deux emprises qui se touchent sont les deux moitiés d'un même hôtel, de 40 m
+            t = [q for q in lots if min(math.dist(m, n) for m in q for n in c) < 1.0]; lots = [q for q in lots if q not in t] + [sum(t, []) + [tuple(q) for q in c]]
+        for g, c in enumerate(lots):
             mx, my = sum(q[0] for q in c) / len(c) - cx, sum(q[1] for q in c) / len(c) - cy; er = (mx / math.hypot(mx, my), my / math.hypot(mx, my)); et = (er[1], -er[0])
             Q = [((x - cx) * et[0] + (y - cy) * et[1], (x - cx) * er[0] + (y - cy) * er[1]) for x, y in c]; r0, r1 = min(q[1] for q in Q), max(q[1] for q in Q)
             av, ar = [q[0] for q in Q if q[1] < r0 + 7], [q[0] for q in Q if q[1] > r1 - 7]; W = lambda t, r: (cx + et[0] * t + er[0] * r, cy + et[1] * t + er[1] * r)
-            K = [W(min(av), r0), W(max(av), r0), W(max(ar), r1), W(min(ar), r1)]; Ko = [W(min(av) + 2.3, r0 + 2.3), W(max(av) - 2.3, r0 + 2.3), W(max(ar) - 2.3, r1 - 2.3), W(min(ar) + 2.3, r1 - 2.3)]; self.ombre_poly(K, 19.0)
+            K = [W(min(av), r0), W(max(av), r0), W(max(ar), r1), W(min(ar), r1)]; Ko = [W(min(av) + 2.3, r0 + 2.3), W(max(av) - 2.3, r0 + 2.3), W(max(ar) - 2.3, r1 - 2.3), W(min(ar) + 2.3, r1 - 2.3)]; self.ombre_poly(K, 19.0); B = []
             for xm, y0, y1 in bandes(Ko, 4.0, min(q[0] for q in Ko), max(q[0] for q in Ko)): self.O.boite(xm - 2, y0, xm + 2, y1, 0, 19.0)
             for k, (a, b) in enumerate(zip(K, K[1:] + K[:1])):
-                L = math.dist(a, b); q = HI.facade(self.FA, a, b, 'fcdc'[k], pres, g * 3 + k); nb = [nb[0] + q[0], nb[1] + q[1]]
+                L = math.dist(a, b); B.append(HI.facade(self.FA, a, b, 'fcdc'[k], g * 3 + k))
                 self.murs_sol.append((*a, *b, (b[1] - a[1]) / L, -(b[0] - a[0]) / L)); self.perces.add(self.murs_sol[-1])
-            HI.comble(self.FA, K); self.jardin(W, min(av) + 1.5, max(av) - 1.5, r0)
-        print('  hôtels des Maréchaux : %d baies percées, %d posées à plat' % tuple(nb))
+            HI.comble(self.FA, K, B); self.jardin(W, min(av) + 1.5, max(av) - 1.5, r0); nb = [nb[0] + len(B[0]), nb[1] + len(B[1]) + len(B[3])]
+        print('  hôtels des Maréchaux : %d, %d travées en relief, %d à plat' % (len(lots), *nb))
 
     _plein = None
 

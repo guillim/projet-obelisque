@@ -2,7 +2,7 @@
   "//": "Champs-Élysées, avenue basse (T613, docs/details-elysees.md). Tenu à la main dans son repère : y le long de l'avenue vers l'Étoile (ouest), x vers le nord.",
   "rang": 21,
   "paquet": {
-    "version": 13,
+    "version": 14,
     "constructeur": "brouillon",
     "releve": {
       "bbox": [

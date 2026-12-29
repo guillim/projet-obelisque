@@ -6,7 +6,7 @@ import { ROT_DEG } from '@shared/map-data';
 import { STAGE } from '@shared/concert';
 import { TRUCK } from '@shared/camion';
 import { LOOP } from '@shared/looping';
-import { ARRET, CABINES, devantPorte, GIVREE, SECRETE } from '@shared/passage';
+import { ARRET, COURSE, devantPorte, GIVREE, SECRETE, TOUTES_CABINES } from '@shared/passage';
 import { hypot } from '@shared/maths';
 import { ALPHABET, FOND } from './carte-data';
 
@@ -39,13 +39,13 @@ function dansBoite([bx, by, w, h, a = 0]: readonly number[], x: number, y: numbe
   return Math.abs((x - bx) * c + (y - by) * s) <= w && Math.abs((y - by) * c - (x - bx) * s) <= h;
 }
 /** T721 (owner, 28 déc.) : les deux entrées secrètes montrées sur la carte, chacune devant SA porte. Rien d'autre du secret n'y est. */
-export const ENTREES = [['playa', 'Concorde Playa', SECRETE], ['patin', 'Concorde on Ice', GIVREE]] as const;
+export const ENTREES = [['playa', 'Concorde Playa', SECRETE], ['patin', 'Concorde on Ice', GIVREE], ['course', 'Grand Prix', COURSE]] as const;
 export const porteDe = (signe: string): { t: string; x: number; y: number; h: number } | null => {
   const e = ENTREES.find(q => q[0] === signe); if (!e) return null;
-  const c = CABINES[e[2]]; return { t: e[1], ...devantPorte(c, ARRET), h: c.h + Math.PI };
+  const c = TOUTES_CABINES[e[2]]; return { t: e[1], ...devantPorte(c, ARRET), h: c.h + Math.PI };
 };
 /** Teinte du rond d'un repère (les autres : encre). */
-export const TEINTES: Record<string, string> = { playa: '#c2491d', patin: '#1f6fb5' };
+export const TEINTES: Record<string, string> = { playa: '#c2491d', patin: '#1f6fb5', course: '#b3262a' };
 /** Signes des repères : tracés sur une grille de 24, comme jeu/icones.ts. */
 export const SIGNES: Record<string, string> = {
   concert: 'M9 17V6l9-2v11M9 9l9-2M4.5 17a2.25 2.25 0 1 0 4.5 0 2.25 2.25 0 1 0-4.5 0M13.5 15a2.25 2.25 0 1 0 4.5 0 2.25 2.25 0 1 0-4.5 0',
@@ -57,6 +57,7 @@ export const SIGNES: Record<string, string> = {
   boucle: 'M2.5 19h19M12 19a7 7 0 1 1 5-2.2M12 19c4 0 6.5-.5 9-3',
   playa: 'M12 21c0-5 0-8 1-11M13 10C10 6 6 7 4 10M13 10c-1-5-5-6-7-5M13 10c2-4 5-5 7-3M13 10c3-1 6 1 6 4M5 21h14',
   patin: 'M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4 12 6.5 14.5 4M9.5 20l2.5-2.5 2.5 2.5',
+  course: 'M6 21V3M6 4h13l-3 4.5 3 4.5H6M10.3 4v9M14.6 4v9M6 8.5h10',
 };
 export interface Lieu { boites: BoiteCat[]; jardin: boolean; ouvert: boolean; noms: Nom[]; dessin: [string, ...number[]][] }
 /** Nom ou repère à écrire : p, son point ; demi, la demi-largeur (m) de ce qui l'entoure (assez grand : le nom s'écrit dessus). */

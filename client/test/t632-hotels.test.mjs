@@ -40,45 +40,48 @@ function touche(T, o, d, portee) {
   return false;
 }
 
+/** Les arcades du rez-de-chaussée des hôtels : sommet de l'imposte en éventail (hittorff.py : 3,5 + 0,68 m) et direction de la place. */
+async function arcades() {
+  const r = [];
+  for (const T of (await lu).murs.filter(dans(BAIE))) for (const q of T) {
+    if (Math.abs(q.z - 4.18) > 0.02 || !HOTELS.some(h => pres(h, 30)([q])) || r.some(p => Math.hypot(p.q.x - q.x, p.q.y - q.y) < 0.4)) continue;
+    const n = normale(T), l = Math.hypot(n[0], n[1]); r.push({ q, n: [n[0] / l, n[1] / l] });
+  }
+  return r;
+}
+
 describe("T632 : façades pleines, vitres sombres et haie de feuillage des hôtels des Maréchaux", () => {
   // hauteurs visées au-dessus de chaque porte-fenêtre : sous la croisée de l'étage noble, entre les deux croisées, au-dessus de celle de
   // l'attique, et la face de la corniche. Sur la v4 le mur manquait aux trois premières devant les 76 baies percées, et la corniche partout où
   // la façade passe 17 m (`pignons.degager` la prenait pour un pignon nu).
   it("au-dessus de chaque porte-fenêtre, un rayon venu de la place touche le mur à 5,9, 10,7, 13,8 et 14,65 m, et le brisis d'ardoise à 16,5 m (T683)", async () => {
-    const { murs } = await lu, eventails = murs.filter(dans(BAIE)).filter(T => haut(T) < 4.21 && haut(T) > 4.1); let rayons = 0, perdus = 0;
-    for (const h of HOTELS) {
-      const M = murs.filter(pres(h, 40)), vus = new Set();
-      for (const T of eventails.filter(pres(h, 30))) {
-        const n = normale(T), l = Math.hypot(n[0], n[1]), c = [(T[0].x + T[1].x + T[2].x) / 3, (T[0].y + T[1].y + T[2].y) / 3], clef = T.map(q => q.x.toFixed(1)).sort().join(' ');
-        // une porte, deux triangles : on vise son milieu, celui de son bord haut (commun aux deux)
-        const b = T.filter(q => q.z > 4.1), m = b.length === 2 ? [(b[0].x + b[1].x) / 2, (b[0].y + b[1].y) / 2] : c; if (b.length !== 2 || vus.has(clef)) continue; vus.add(clef);
-        for (const z of [5.9, 10.7, 13.8, 14.65, 16.5]) { rayons++; if (!touche(M, [m[0] + n[0] / l * 3, m[1] + n[1] / l * 3, z], [-n[0] / l, -n[1] / l, 0], 4)) perdus++; }
-      }
-    }
-    // 14 fronts et 28 flancs : 213 portes au relevé (76 percées, 137 posées), une visée par porte et par hauteur
+    const { murs } = await lu, M = new Map(HOTELS.map(h => [h, murs.filter(pres(h, 40))])); let rayons = 0, perdus = 0;
+    for (const { q, n } of await arcades()) for (const z of [5.9, 10.7, 13.8, 14.65, 16.5]) { rayons++; if (!touche(M.get(leSien([q, q, q])), [q.x + n[0] * 3, q.y + n[1] * 3, z], [-n[0], -n[1], 0], 4)) perdus++; }
+    // T702 : 112 arcades percées sur les fronts, 120 posées sur les flancs, moins celles que nul ne voit ; une visée par arcade et par hauteur
     expect(rayons).toBeGreaterThanOrEqual(5 * 200); expect(perdus).toBe(0);
   });
   it("la porte-fenêtre est une croisée aux vitres sombres sous l'imposte en éventail : plus de carreaux brillants de la pièce BAIE", async () => {
     const { murs } = await lu, hotel = T => HOTELS.some(h => pres(h, 30)(T)), baie = murs.filter(dans(BAIE)).filter(hotel);
     expect(baie.length).toBeGreaterThanOrEqual(2 * 200); expect(baie.filter(T => T.some(q => q.v < 29.99)).length).toBe(0);
-    // sous chaque imposte (2,9 m), une croisée posée au sol
-    const portes = murs.filter(dans(CROISEE)).filter(hotel).filter(T => bas(T) < 0.1 && haut(T) < 2.91);
-    expect(portes.length).toBe(baie.length);
+    // sous chaque imposte (3,5 m), une croisée posée sur l'appui (0,75 m)
+    const portes = murs.filter(dans(CROISEE)).filter(hotel).filter(T => Math.abs(bas(T) - 0.75) < 0.02 && Math.abs(haut(T) - 3.5) < 0.02);
+    expect((await arcades()).filter(({ q }) => !portes.some(T => T.every(p => Math.hypot(p.x - q.x, p.y - q.y) < 0.7))).length).toBe(0);
   });
   // `voisin.elaguer` ôte du paquet les triangles qui tournent le dos à tout endroit où peut être la caméra : le pan de dos de huit hôtels.
   // Aucun pan de front ni de flanc ne doit partir avec.
-  // T683 : le comble est un brisis d'ardoise (15 à 18,9 m), par morceaux de six lucarnes : un à trois quadrilatères par côté.
+  // T702 : le comble est un brisis d'ardoise (15 à 18,9 m), un pan de deux triangles par travée : sept ou quatorze au front, cinq par flanc.
   it("comble : le brisis du front et ceux des deux flancs de chaque hôtel sont là ; seuls des pans de dos manquent", async () => {
-    const brisis = (await lu).murs.filter(dans(ARDOISE)).filter(T => haut(T) > 18.89 && bas(T) < 15.01); let dos = 0;
+    const brisis = (await lu).murs.filter(dans(ARDOISE)).filter(T => haut(T) > 18.89 && bas(T) < 15.01), cotes = []; let dos = 0;
     for (const h of HOTELS) {
       const r = Math.hypot(h.x - CX, h.y - CY), er = [(h.x - CX) / r, (h.y - CY) / r];
       const P = brisis.filter(T => leSien(T) === h).map(T => { const n = normale(T), l = Math.hypot(n[0], n[1]); return [(n[0] * er[0] + n[1] * er[1]) / l, (n[1] * er[0] - n[0] * er[1]) / l]; });
       const front = P.filter(c => c[0] < -0.7).length, flancs = [-1, 1].map(sg => P.filter(c => Math.abs(c[0]) <= 0.7 && c[1] * sg > 0).length);
-      expect(front).toBeGreaterThanOrEqual(2); expect(front % 2).toBe(0);
-      for (const n of flancs) { expect(n).toBeGreaterThanOrEqual(2); expect(n % 2).toBe(0); }
+      expect(front).toBe(front > 14 ? 28 : 14); cotes.push(...flancs);
       dos += P.filter(c => c[0] > 0.7).length;
     }
-    expect(dos % 2).toBe(0); expect(dos).toBeLessThanOrEqual(HOTELS.length * 2 * 2);
+    // les quatre côtés par lesquels deux emprises se touchent n'ont pas de flanc ; ailleurs, cinq pans, moins le triangle que nul ne voit
+    expect(cotes.filter(n => n === 0).length).toBe(4); expect(cotes.filter(n => n >= 9).length).toBe(24);
+    expect(dos).toBeLessThanOrEqual(HOTELS.length * 2 * 2);
   });
   it("la haie de chaque jardin est dans les feuillages du lieu (matière des houppiers), plus dans les volumes en aplats", async () => {
     const { feuilles, volumes } = await lu, basse = T => haut(T) < 1.3 && haut(T) > 1.0;

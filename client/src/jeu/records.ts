@@ -22,7 +22,7 @@ export const envois = creerEnvois({
 export const absolu = (id: EpreuveRec) => envois.absolu(id);
 /** Mon dernier tour en voiture vient de battre le record absolu (affiché le temps de l'éclair du chrono). */
 export const neuf = { tour: false };
-export const noter = (id: EpreuveRec, t: number, trace: string | null): boolean => envois.noter(id, t, trace);
+export const noter = (id: EpreuveRec, t: number, trace: string | null, muet?: boolean): boolean => envois.noter(id, t, trace, muet);
 net.onRecords = l => envois.recevoir(l);
 // de retour en ligne ou sur la page : ce qui attend repart sans attendre son heure
 if (typeof addEventListener === 'function') {

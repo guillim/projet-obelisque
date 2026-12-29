@@ -1,0 +1,21 @@
+{
+ "//": "Écrit par lieu.py saintmartin --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [2118, 1443, 2557, 1588],
+ "liste": [
+  {"osm": "w63195971", "nom": "Théâtre de la Porte-Saint-Martin", "genre": "théâtre", "x": 2197, "y": 1508, "dist": 0, "vu": "oui", "facade": 103, "rang": 1},
+  {"osm": "w63201528", "nom": "Théâtre de la Renaissance", "genre": "théâtre", "x": 2158, "y": 1492, "dist": 0, "vu": "oui", "facade": 69, "rang": 1},
+  {"osm": "r3178897", "nom": "Porte Saint-Martin", "genre": "monument", "x": 2102, "y": 1470, "dist": 11, "vu": "oui", "facade": 41, "rang": 1},
+  {"osm": "n3920636763", "nom": "Théâtre B0", "genre": "théâtre", "x": 2423, "y": 1502, "dist": 0, "vu": "oui", "facade": 17, "rang": 2},
+  {"osm": "n5022633096", "nom": "Comédie Saint-Martin", "genre": "théâtre", "x": 2307, "y": 1471, "dist": 0, "vu": "oui", "facade": 15, "rang": 2},
+  {"osm": "w78548956", "nom": "Buste du Baron Taylor", "genre": "œuvre", "x": 2441, "y": 1544, "dist": 0, "vu": "oui", "facade": 12, "rang": 2},
+  {"osm": "w78548940", "nom": "Buste de Johann Strauss", "genre": "œuvre", "x": 2405, "y": 1539, "dist": 0, "vu": "oui", "facade": 11, "rang": 2},
+  {"osm": "w63201446", "nom": "hôtel, 40 Rue René Boulanger", "genre": "hôtel", "x": 2480, "y": 1606, "dist": 1, "vu": "oui", "facade": 17, "rang": 2},
+  {"osm": "w63202689", "nom": "Hôtel de Rosambo", "genre": "classé", "x": 2315, "y": 1562, "dist": 9, "vu": "oui", "facade": 33, "rang": 2},
+  {"osm": "w56347022", "nom": "Le République", "genre": "théâtre", "x": 2582, "y": 1535, "dist": 17, "vu": "oui", "facade": 14, "rang": 2},
+  {"osm": "w63195535", "nom": "Hôtel de Sechtré", "genre": "classé", "x": 2290, "y": 1576, "dist": 27, "vu": "oui", "facade": 22, "rang": 2},
+  {"osm": "w63202943", "nom": "Centre Jean Verdier", "genre": "palais", "x": 2383, "y": 1643, "dist": 54, "vu": "oui", "facade": 14, "rang": 2, "aussi": ["Bibliothèque Claire Bretécher"]},
+  {"osm": "n706744257", "nom": "hôtel", "genre": "hôtel", "x": 2545, "y": 1573, "dist": 0, "vu": "oui", "facade": 88, "rang": 3},
+  {"osm": "w63196115", "nom": "hôtel", "genre": "hôtel", "x": 2155, "y": 1517, "dist": 1, "vu": "oui", "facade": 10, "rang": 3},
+  {"osm": "w63201739", "nom": "hôtel", "genre": "hôtel", "x": 2416, "y": 1581, "dist": 10, "vu": "oui", "facade": 23, "rang": 3},
+  {"osm": "w63200578", "nom": "hôtel", "genre": "hôtel", "x": 2226, "y": 1525, "dist": 20, "vu": "non", "facade": 0, "rang": 3}
+ ]
+}

@@ -9,8 +9,8 @@ Le critère : **une commande peut-elle dire que c'est juste ?** Oui : `sonnet`. 
 |---|---|---|
 | Relevé, dimensions, notables, tableau des commerces | `sonnet` | sources citées ; l'orchestrateur vérifie que des photos ont été vues (T616 n'en avait vu aucune) |
 | Premier brouillon par `lieu.py --nouveau` | `sonnet` | `check --lieu` vert |
-| Poser d'après un tableau : enseignes, bancs, potelets, arbres déjà modelés | `sonnet`, à l'essai | budget donné, puis une planche regardée par l'orchestrateur ; raté une fois : `opus` |
-| Devantures simples d'un numéro (`devantures.md`) | `sonnet` moyen (`builder-devanture-simple`, propriétaire, 29 déc.), à l'essai | témoin aux yeux neufs, noms cachés (`temoin-devantures`) ; ratée deux fois : `builder-visual` |
+| Poser d'après un tableau : bancs, potelets, arbres déjà modelés | `sonnet`, à l'essai | budget donné, puis une planche regardée par l'orchestrateur ; raté une fois : `opus` |
+| Devantures simples d'un numéro, rue nouvelle ou à refaire (`devantures.md`) | `sonnet` moyen (`builder-devanture-simple`, propriétaire, 29 déc.), à l'essai | témoin aux yeux neufs, noms cachés (`temoin-devantures`) ; ratée deux fois : `builder-visual` |
 | Traversées à pied et en voiture, essais rouges, mise à jour d'essais | `sonnet` | l'essai rougit sans la correction ; ne jamais élargir un seuil pour passer au vert |
 | Réseau simple (`BORNE_M`, `ZONES_PROTO`), catalogue, versions, docs, archivage | `sonnet` | essais ciblés, `docs.mjs` |
 | Reconstruire, mesurer, comparer des octets | `sonnet` | la sortie de la commande dans le rapport |

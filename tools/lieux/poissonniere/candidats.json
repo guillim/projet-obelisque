@@ -1,0 +1,21 @@
+{
+ "//": "Écrit par lieu.py poissonniere --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [1102, 1261, 1472, 1385],
+ "liste": [
+  {"osm": "w54895808", "nom": "Hôtel de Montholon", "genre": "classé", "x": 1254, "y": 1289, "dist": 0, "vu": "oui", "facade": 83, "rang": 1},
+  {"osm": "w69220486", "nom": "Hôtel de Mercy-Argenteau", "genre": "monument", "x": 1077, "y": 1306, "dist": 22, "vu": "oui", "facade": 34, "rang": 1, "aussi": ["Musée Grévin"]},
+  {"osm": "n1679523256", "nom": "café", "genre": "enseigne", "x": 1163, "y": 1325, "dist": 0, "vu": "oui", "facade": 44, "rang": 2},
+  {"osm": "n1427128372", "nom": "Théâtre des Nouveautés", "genre": "théâtre", "x": 1283, "y": 1349, "dist": 0, "vu": "oui", "facade": 19, "rang": 2, "aussi": ["Max Linder Panorama"]},
+  {"osm": "n690982176", "nom": "Le Grand Rex", "genre": "cinéma", "x": 1507, "y": 1353, "dist": 1, "vu": "oui", "facade": 75, "rang": 2, "aussi": ["Rex Studio"]},
+  {"osm": "n10804882603", "nom": "restaurant, 7 Rue du Faubourg Montmartre", "genre": "classé", "x": 1133, "y": 1346, "dist": 4, "vu": "oui", "facade": 10, "rang": 2},
+  {"osm": "r549743", "nom": "Hôtel Rivié", "genre": "classé", "x": 1447, "y": 1284, "dist": 28, "vu": "oui", "facade": 33, "rang": 2},
+  {"osm": "n1427128361", "nom": "Le Palace", "genre": "théâtre", "x": 1150, "y": 1374, "dist": 28, "vu": "oui", "facade": 19, "rang": 2, "aussi": ["Académie Internationale de Comédie Musicale"]},
+  {"osm": "n1426955714", "nom": "Le Métropole", "genre": "théâtre", "x": 1423, "y": 1280, "dist": 30, "vu": "oui", "facade": 28, "rang": 2},
+  {"osm": "n1427128321", "nom": "Théâtre du Nord-Ouest", "genre": "théâtre", "x": 1114, "y": 1382, "dist": 40, "vu": "oui", "facade": 28, "rang": 2},
+  {"osm": "n620894893", "nom": "Café Oscar", "genre": "théâtre", "x": 1167, "y": 1205, "dist": 53, "vu": "oui", "facade": 8, "rang": 2},
+  {"osm": "r1085307", "nom": "banque", "genre": "classé", "x": 1330, "y": 1517, "dist": 101, "vu": "oui", "facade": 20, "rang": 2},
+  {"osm": "w54653652", "nom": "Chambre de Commerce", "genre": "classé", "x": 1184, "y": 1101, "dist": 151, "vu": "oui", "facade": 27, "rang": 2},
+  {"osm": "n10790623705", "nom": "hôtel, 17 Boulevard Poissonnière", "genre": "hôtel", "x": 1315, "y": 1307, "dist": 0, "vu": "oui", "facade": 66, "rang": 3},
+  {"osm": "n253987375", "nom": "hôtel", "genre": "hôtel", "x": 1135, "y": 1271, "dist": 1, "vu": "oui", "facade": 35, "rang": 3},
+  {"osm": "n1427702658", "nom": "Théâtre des Variétés", "genre": "théâtre", "x": 1099, "y": 1267, "dist": 8, "vu": "non", "facade": 7, "rang": 3}
+ ]
+}

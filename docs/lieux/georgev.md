@@ -71,3 +71,5 @@ Même méthode et mêmes clefs de fiche que `elysees` (T616, T619, T622).
 - **Limites** : porte ouverte, les deux lieux dessinés ensemble : pas regardé ; ressaut de 0,7 m entre les deux aires au mur nord et de 3,8 m au mur sud (véranda d'`elysees`), où celui qui longe le mur doit s'écarter ; le repli n'a ni réverbères ni passants.
 
 Paquet v10 (fusion du 27 déc.) : rebâti avec les outils communs, qui savent maintenant écrire « à » et « û » en bas de casse. Seule la feuille des devantures change.
+
+Paquet v12 (T702, 29 déc.) : la vue de l'Étoile gagne candélabres et voitures (`docs/lieux/etoile.md`) : 2 889 à 4 079 triangles, 1 632 736 à 1 638 704 octets. Rebâti avec les outils d'avant, le repli d'`elysees` et quelques potelets changeaient déjà : seuls les `loin-etoile-*` viennent de T702.
