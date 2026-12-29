@@ -1,0 +1,17 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {"osm": "w75748174", "nom": "Temple des Batignolles", "x": -748, "y": 1795, "rang": 1, "etat": "", "traits": [], "sources": []},
+  {"osm": "n5313847661", "nom": "Édicule Guimard", "x": -810, "y": 1683, "rang": 2, "etat": "", "traits": [], "sources": []},
+  {"osm": "w22468221", "nom": "Lycée Chaptal", "x": -839, "y": 1529, "rang": 2, "etat": "", "traits": [], "sources": []},
+  {"osm": "r1807486", "nom": "Enedis Batignolles", "x": -813, "y": 1852, "rang": 2, "etat": "", "traits": [], "sources": []},
+  {"osm": "w75750171", "nom": "Poste électrique des Batignolles", "x": -832, "y": 1848, "rang": 2, "etat": "", "traits": [], "sources": []},
+  {"osm": "w75748751", "nom": "Mairie du 17e arrondissement", "x": -829, "y": 1921, "rang": 2, "etat": "", "traits": [], "sources": []},
+  {"osm": "n9542944874", "nom": "hôtel, 1 Rue Darcet", "x": -600, "y": 1916, "rang": 3, "etat": "", "traits": [], "sources": []},
+  {"osm": "w75748710", "nom": "hôtel, 4 Rue Darcet", "x": -589, "y": 1937, "rang": 3, "etat": "", "traits": [], "sources": []},
+  {"osm": "w75749542", "nom": "hôtel, Rue Darcet", "x": -609, "y": 1922, "rang": 3, "etat": "", "traits": [], "sources": []},
+  {"osm": "w75749013", "nom": "hôtel, 5 Rue du Mont-Dore", "x": -730, "y": 1818, "rang": 3, "etat": "", "traits": [], "sources": []},
+  {"osm": "n9991390163", "nom": "galerie", "x": -598, "y": 1799, "rang": 3, "etat": "", "traits": [], "sources": []},
+  {"osm": "w75750653", "nom": "hôtel", "x": -662, "y": 1885, "rang": 3, "etat": "", "traits": [], "sources": []}
+ ]
+}

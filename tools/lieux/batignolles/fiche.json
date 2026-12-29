@@ -1,0 +1,1329 @@
+{
+  "//": "Boulevard des Batignolles, de la place de Clichy à la bouche de métro Rome (docs/details-batignolles.md). Premier morceau de la liaison Clichy – Étoile. Repère du lieu : origine à la porte, y le long du boulevard (cap 222,92°, vers le sud-ouest), x à droite (nord-ouest, 17e arr.) ; façades à ±21,05 m.",
+  "rang": 44,
+  "paquet": {
+    "version": 1,
+    "constructeur": "batignolles",
+    "releve": {
+      "bbox": [
+        2.3198,
+        48.88,
+        2.3279,
+        48.8854
+      ],
+      "cadre": [
+        -870.0,
+        -440.0,
+        1600.0,
+        2020.0
+      ],
+      "opencities": true
+    },
+    "style": {
+      "genre": "rue",
+      "gorge": 21.0,
+      "hauteur": 20.0,
+      "maisons": true,
+      "repere": [
+        -506.95,
+        1961.64,
+        222.92
+      ],
+      "cadre": [
+        -52,
+        52,
+        -12,
+        540
+      ],
+      "etages_max": 7,
+      "barrieres_basses": true,
+      "main": [
+        "ecran",
+        "voile"
+      ],
+      "barriere": [
+        -17,
+        20.7
+      ],
+      "arbres_releve": [
+        -12,
+        12,
+        -9,
+        530
+      ],
+      "essences": {
+        "Celtis": [
+          [
+            0.86,
+            0.98,
+            0.62
+          ],
+          1.0,
+          1.0
+        ],
+        "Ulmus": [
+          [
+            0.84,
+            0.95,
+            0.6
+          ],
+          1.0,
+          1.05
+        ],
+        "Tilia": [
+          [
+            0.95,
+            1.05,
+            0.62
+          ],
+          1.0,
+          1.0
+        ]
+      },
+      "arbres_mini": 0.4,
+      "aire": [
+        [
+          -18.4,
+          -3,
+          20.7,
+          12
+        ],
+        [
+          -20.7,
+          9.6,
+          20.7,
+          418
+        ],
+        [
+          18,
+          49.1,
+          34,
+          57.8
+        ],
+        [
+          18,
+          87,
+          32,
+          94.6
+        ],
+        [
+          18,
+          176,
+          29.3,
+          197
+        ],
+        [
+          18,
+          245.3,
+          31,
+          253.7
+        ],
+        [
+          18,
+          337.2,
+          32,
+          344.3
+        ],
+        [
+          -34,
+          176,
+          -18,
+          187.8
+        ],
+        [
+          -34,
+          241.3,
+          -18,
+          251.8
+        ],
+        [
+          -23.4,
+          361.4,
+          -18,
+          375.4
+        ]
+      ],
+      "bordures_depuis": [
+        -13,
+        60
+      ],
+      "bordures_aussi": [
+        [
+          13,
+          30
+        ],
+        [
+          13,
+          140
+        ],
+        [
+          13,
+          300
+        ],
+        [
+          -13,
+          220
+        ],
+        [
+          -13,
+          300
+        ],
+        [
+          -11,
+          -20
+        ],
+        [
+          13,
+          -12
+        ]
+      ],
+      "debouches": [
+        [
+          -19.5,
+          172,
+          190
+        ],
+        [
+          -19.5,
+          238,
+          254
+        ],
+        [
+          -19.5,
+          359,
+          379
+        ],
+        [
+          19.5,
+          48,
+          58
+        ],
+        [
+          19.5,
+          85,
+          96
+        ],
+        [
+          19.5,
+          175,
+          200
+        ],
+        [
+          19.5,
+          243,
+          254
+        ],
+        [
+          19.5,
+          335,
+          345
+        ]
+      ],
+      "fonds": [
+        [
+          21.05,
+          300.6,
+          21.05,
+          293.0,
+          5,
+          8
+        ]
+      ],
+      "garees": true,
+      "sol": [
+        768,
+        1152
+      ],
+      "relief": 1.5,
+      "hauteurs": "mesurees",
+      "angles_arrondis": true,
+      "sans_mitoyens": true,
+      "portee": 125.0,
+      "clarte": 1.24,
+      "grain_route": [
+        0.06,
+        0.03
+      ],
+      "ombrage": [
+        0.5,
+        0.32,
+        4
+      ],
+      "pied": [
+        0.3,
+        1.8
+      ],
+      "ombre_chaude": [
+        0.13,
+        0.04,
+        -0.1
+      ],
+      "voisines_distinctes": "fronts",
+      "sans_axe": true,
+      "sans_verandas": 4.5,
+      "terrasses": 4,
+      "terre_plein": {
+        "demi": 1.4,
+        "piste": [
+          [
+            -5.2,
+            -4
+          ],
+          [
+            -5.2,
+            304
+          ],
+          [
+            -8.6,
+            314
+          ],
+          [
+            -8.6,
+            418
+          ]
+        ],
+        "terre": [
+          [
+            -8.3,
+            -6.75,
+            -2,
+            86
+          ],
+          [
+            -8.3,
+            -6.75,
+            97,
+            166
+          ],
+          [
+            -8.3,
+            -6.75,
+            192,
+            244
+          ],
+          [
+            -8.3,
+            -6.75,
+            254,
+            306
+          ],
+          [
+            6.0,
+            7.7,
+            18,
+            86
+          ],
+          [
+            6.0,
+            7.7,
+            97,
+            166
+          ],
+          [
+            6.0,
+            7.7,
+            197,
+            244
+          ],
+          [
+            6.0,
+            7.7,
+            254,
+            306
+          ]
+        ],
+        "jardins": [
+          {
+            "genre": "massif",
+            "cadre": [
+              -5.2,
+              4.3,
+              311,
+              331.5
+            ]
+          },
+          {
+            "genre": "grille",
+            "cadre": [
+              -5.2,
+              4.1,
+              338.5,
+              353
+            ],
+            "dedans": [
+              -3.2,
+              2.4,
+              340.8,
+              350.6
+            ]
+          },
+          {
+            "genre": "terrain",
+            "cadre": [
+              -5.2,
+              4.3,
+              359.5,
+              380.5
+            ],
+            "sol": [
+              196,
+              140,
+              122
+            ]
+          },
+          {
+            "genre": "massif",
+            "cadre": [
+              -5.2,
+              3.8,
+              382.8,
+              403
+            ]
+          }
+        ],
+        "wallace": [
+          [
+            4.7,
+            30.6
+          ]
+        ],
+        "sanisettes": [
+          [
+            4.7,
+            18.5
+          ],
+          [
+            4.6,
+            101.2
+          ]
+        ],
+        "garees": [
+          9.75,
+          9.1,
+          410
+        ],
+        "domes": [
+          [
+            -24.0,
+            7.2,
+            25.6,
+            3.0
+          ]
+        ]
+      },
+      "fronts_large": 20,
+      "pas_sol": 4,
+      "pas": {
+        "position": 128,
+        "normal": 64,
+        "uv": 1024,
+        "color": 64
+      },
+      "mobilier_copies": [
+        "reverbere",
+        "potelet",
+        "borne",
+        "corbeille"
+      ],
+      "trottoir_enrobe": {
+        "ton": [
+          161,
+          167,
+          151
+        ],
+        "route": [
+          0.97,
+          1.01,
+          1.03
+        ],
+        "reprises": 40
+      },
+      "lignes": [
+        [
+          -15.2,
+          0,
+          418,
+          0.06,
+          3.0,
+          7.0
+        ],
+        [
+          14.4,
+          0,
+          418,
+          0.06,
+          3.0,
+          7.0
+        ]
+      ],
+      "boutiques": {
+        "bg-hippo": {
+          "metier": "grill",
+          "rang": "E",
+          "c": [
+            150,
+            30,
+            34
+          ],
+          "nom": "HIPPOPOTAMOS",
+          "genre": "baton",
+          "store": [
+            168,
+            32,
+            38
+          ]
+        },
+        "bg-auchan": {
+          "metier": "epicerie",
+          "rang": "E",
+          "c": [
+            196,
+            30,
+            40
+          ],
+          "nom": "AUCHON",
+          "lettres": [
+            255,
+            250,
+            245
+          ]
+        },
+        "bg-nicolas": {
+          "metier": "cave",
+          "rang": "T",
+          "c": [
+            112,
+            24,
+            40
+          ],
+          "nom": "VINICOLAS",
+          "genre": "plume"
+        },
+        "bg-julia": {
+          "metier": "beaute",
+          "rang": "T",
+          "c": [
+            236,
+            214,
+            214
+          ],
+          "nom": "JULIA LÉO BEAUTÉ",
+          "lettres": [
+            60,
+            40,
+            44
+          ],
+          "genre": "plume"
+        },
+        "bg-crunchy": {
+          "metier": "grill",
+          "rang": "T",
+          "c": [
+            222,
+            120,
+            34
+          ],
+          "nom": "CRUNCHY POULET"
+        },
+        "bg-gouttes": {
+          "metier": "cave",
+          "rang": "T",
+          "c": [
+            52,
+            30,
+            38
+          ],
+          "nom": "LES GOUTTES DE DIEU",
+          "genre": "plume"
+        },
+        "bg-pressing": {
+          "metier": "laverie",
+          "rang": "T",
+          "c": [
+            60,
+            110,
+            160
+          ],
+          "nom": "PRESSING SEKENET"
+        },
+        "bg-digital": {
+          "metier": "bazar",
+          "rang": "T",
+          "c": [
+            28,
+            30,
+            34
+          ],
+          "nom": "DIGITAL SMOKED"
+        },
+        "bg-ava": {
+          "metier": "mode",
+          "rang": "T",
+          "c": [
+            44,
+            42,
+            46
+          ],
+          "nom": "AVA STORE",
+          "genre": "plume"
+        },
+        "bg-naturalia": {
+          "metier": "primeur",
+          "rang": "E",
+          "c": [
+            62,
+            104,
+            52
+          ],
+          "nom": "NATURALIO"
+        },
+        "bg-animalis": {
+          "metier": "animaux",
+          "rang": "E",
+          "c": [
+            200,
+            28,
+            36
+          ],
+          "nom": "ANIMALOS",
+          "lettres": [
+            255,
+            255,
+            255
+          ]
+        },
+        "bg-office": {
+          "metier": "bazar",
+          "rang": "E",
+          "c": [
+            236,
+            234,
+            230
+          ],
+          "nom": "OFFICE DESPOT",
+          "lettres": [
+            196,
+            28,
+            34
+          ]
+        },
+        "bg-saveurs": {
+          "metier": "pain",
+          "rang": "T",
+          "c": [
+            120,
+            72,
+            40
+          ],
+          "nom": "LES SAVEURS DE BATIGNOLLES",
+          "genre": "plume",
+          "store": [
+            150,
+            70,
+            36
+          ]
+        },
+        "bg-gourmand": {
+          "metier": "tables",
+          "rang": "T",
+          "c": [
+            110,
+            36,
+            34
+          ],
+          "nom": "LE 27 GOURMAND",
+          "genre": "plume",
+          "store": [
+            168,
+            32,
+            38
+          ]
+        },
+        "bg-flor": {
+          "metier": "fleurs",
+          "rang": "T",
+          "c": [
+            46,
+            84,
+            60
+          ],
+          "nom": "FLOR DES BATIGNOLLES",
+          "genre": "plume"
+        },
+        "bg-legende": {
+          "metier": "primeur",
+          "rang": "T",
+          "c": [
+            52,
+            110,
+            56
+          ],
+          "nom": "LÉGENDE FRUITS"
+        },
+        "bg-picard": {
+          "metier": "ecran",
+          "rang": "T",
+          "c": [
+            32,
+            76,
+            150
+          ],
+          "nom": "PIKARD"
+        },
+        "bg-obatignolles": {
+          "metier": "pain",
+          "rang": "T",
+          "c": [
+            88,
+            56,
+            40
+          ],
+          "nom": "O'BATIGNOLLES",
+          "store": [
+            120,
+            60,
+            40
+          ]
+        },
+        "bg-schmidt": {
+          "metier": "cuisine",
+          "rang": "E",
+          "c": [
+            54,
+            54,
+            58
+          ],
+          "nom": "SCHMIDI"
+        },
+        "bg-vase": {
+          "metier": "beaute",
+          "rang": "T",
+          "c": [
+            196,
+            156,
+            168
+          ],
+          "nom": "VASE DE BEAUTÉ",
+          "genre": "plume"
+        },
+        "bg-tchip": {
+          "metier": "coiffure",
+          "rang": "T",
+          "c": [
+            226,
+            60,
+            120
+          ],
+          "nom": "TCHAP"
+        },
+        "bg-soleil": {
+          "metier": "tables",
+          "rang": "T",
+          "c": [
+            160,
+            34,
+            34
+          ],
+          "nom": "AU SOLEIL LEVANT",
+          "genre": "plume"
+        },
+        "bg-carrefour": {
+          "metier": "epicerie",
+          "rang": "E",
+          "c": [
+            44,
+            120,
+            70
+          ],
+          "nom": "CARROUF CITY"
+        },
+        "bg-paradis": {
+          "metier": "tables",
+          "rang": "E",
+          "c": [
+            230,
+            110,
+            40
+          ],
+          "nom": "LE PARADY DU FRUIT",
+          "store": [
+            226,
+            92,
+            40
+          ]
+        },
+        "bg-james": {
+          "metier": "grill",
+          "rang": "T",
+          "c": [
+            206,
+            72,
+            44
+          ],
+          "nom": "JAMES BUNN"
+        },
+        "bg-buna": {
+          "metier": "cafe",
+          "rang": "T",
+          "c": [
+            64,
+            88,
+            84
+          ],
+          "nom": "BUNA"
+        },
+        "bg-moncey": {
+          "metier": "brasserie",
+          "rang": "E",
+          "c": [
+            118,
+            28,
+            32
+          ],
+          "nom": "LE MONCEY",
+          "genre": "plume",
+          "store": [
+            168,
+            32,
+            38
+          ],
+          "terrasse": [
+            0.75
+          ]
+        },
+        "bg-yamato": {
+          "metier": "tables",
+          "rang": "T",
+          "c": [
+            38,
+            38,
+            44
+          ],
+          "nom": "YAMATO"
+        },
+        "bg-recolte": {
+          "metier": "primeur",
+          "rang": "T",
+          "c": [
+            96,
+            120,
+            64
+          ],
+          "nom": "LA RÉCOLTE",
+          "genre": "plume"
+        },
+        "bg-panda": {
+          "metier": "grill",
+          "rang": "T",
+          "c": [
+            170,
+            30,
+            34
+          ],
+          "nom": "TRAITEUR PANDA"
+        },
+        "bg-nocibe": {
+          "metier": "beaute",
+          "rang": "E",
+          "c": [
+            190,
+            30,
+            110
+          ],
+          "nom": "NOCIBAY"
+        },
+        "bg-lefranc": {
+          "metier": "epicerie",
+          "rang": "E",
+          "c": [
+            34,
+            66,
+            54
+          ],
+          "nom": "MAISON LEFRANG",
+          "lettres": [
+            236,
+            214,
+            160
+          ],
+          "genre": "plume"
+        },
+        "bg-comptoir": {
+          "metier": "bijoux",
+          "rang": "T",
+          "c": [
+            48,
+            54,
+            70
+          ],
+          "nom": "LE COMPTOIR D'OR",
+          "genre": "plume"
+        },
+        "bg-copy": {
+          "metier": "bazar",
+          "rang": "T",
+          "c": [
+            196,
+            36,
+            34
+          ],
+          "nom": "COPY-STOP"
+        },
+        "bg-info": {
+          "metier": "telephones",
+          "rang": "T",
+          "c": [
+            44,
+            92,
+            150
+          ],
+          "nom": "INFORMATIQUE DES BATIGNOLLES"
+        },
+        "bg-bourse": {
+          "metier": "or",
+          "rang": "T",
+          "c": [
+            74,
+            60,
+            40
+          ],
+          "nom": "À LA BOURSE D'OR",
+          "genre": "plume"
+        },
+        "bg-pancer": {
+          "metier": "optique",
+          "rang": "T",
+          "c": [
+            40,
+            44,
+            60
+          ],
+          "nom": "OLIVIER PANCER",
+          "genre": "plume"
+        },
+        "bg-rosso": {
+          "metier": "tables",
+          "rang": "T",
+          "c": [
+            176,
+            34,
+            36
+          ],
+          "nom": "IL ROSSO",
+          "genre": "plume",
+          "store": [
+            176,
+            34,
+            36
+          ],
+          "terrasse": [
+            0.75
+          ]
+        },
+        "bg-rome": {
+          "metier": "brasserie",
+          "rang": "E",
+          "c": [
+            120,
+            34,
+            30
+          ],
+          "nom": "LE PARIS ROME",
+          "genre": "plume",
+          "store": [
+            150,
+            34,
+            34
+          ],
+          "terrasse": [
+            0.75
+          ]
+        }
+      },
+      "commerces": [
+        [
+          -1,
+          9.0,
+          19.0,
+          "bg-hippo"
+        ],
+        [
+          -1,
+          30.0,
+          40.0,
+          "bg-auchan"
+        ],
+        [
+          -1,
+          57.75,
+          64.25,
+          "bg-nicolas"
+        ],
+        [
+          -1,
+          65.0,
+          71.0,
+          "bg-julia"
+        ],
+        [
+          -1,
+          71.5,
+          77.5,
+          "bg-crunchy"
+        ],
+        [
+          -1,
+          78.0,
+          84.0,
+          "bg-gouttes"
+        ],
+        [
+          -1,
+          96.5,
+          103.5,
+          "bg-pressing"
+        ],
+        [
+          -1,
+          105.5,
+          111.5,
+          "bg-digital"
+        ],
+        [
+          -1,
+          112.0,
+          118.0,
+          "bg-ava"
+        ],
+        [
+          -1,
+          123.0,
+          133.0,
+          "bg-naturalia"
+        ],
+        [
+          -1,
+          141.0,
+          151.0,
+          "bg-animalis"
+        ],
+        [
+          -1,
+          156.0,
+          168.0,
+          "bg-office"
+        ],
+        [
+          -1,
+          191.25,
+          197.75,
+          "bg-saveurs"
+        ],
+        [
+          -1,
+          198.5,
+          205.5,
+          "bg-gourmand"
+        ],
+        [
+          -1,
+          206.75,
+          213.25,
+          "bg-flor"
+        ],
+        [
+          -1,
+          219.0,
+          226.0,
+          "bg-legende"
+        ],
+        [
+          -1,
+          227.5,
+          234.5,
+          "bg-picard"
+        ],
+        [
+          -1,
+          256.5,
+          263.5,
+          "bg-obatignolles"
+        ],
+        [
+          -1,
+          267.5,
+          276.5,
+          "bg-schmidt"
+        ],
+        [
+          -1,
+          285.5,
+          291.5,
+          "bg-vase"
+        ],
+        [
+          -1,
+          305.0,
+          312.0,
+          "bg-tchip"
+        ],
+        [
+          -1,
+          316.5,
+          323.5,
+          "bg-soleil"
+        ],
+        [
+          -1,
+          381.5,
+          392.5,
+          "bg-carrefour"
+        ],
+        [
+          1,
+          0.5,
+          9.5,
+          "bg-paradis"
+        ],
+        [
+          1,
+          15.5,
+          22.5,
+          "bg-james"
+        ],
+        [
+          1,
+          29.75,
+          36.25,
+          "bg-buna"
+        ],
+        [
+          1,
+          38.5,
+          47.5,
+          "bg-moncey"
+        ],
+        [
+          1,
+          59.0,
+          66.0,
+          "bg-yamato"
+        ],
+        [
+          1,
+          76.5,
+          83.5,
+          "bg-recolte"
+        ],
+        [
+          1,
+          105.25,
+          110.75,
+          "bg-panda"
+        ],
+        [
+          1,
+          128.0,
+          137.0,
+          "bg-nocibe"
+        ],
+        [
+          1,
+          139.75,
+          146.25,
+          "bg-lefranc"
+        ],
+        [
+          1,
+          147.5,
+          152.5,
+          "bg-comptoir"
+        ],
+        [
+          1,
+          153.5,
+          160.5,
+          "bg-copy"
+        ],
+        [
+          1,
+          208.75,
+          215.25,
+          "bg-info"
+        ],
+        [
+          1,
+          216.75,
+          223.25,
+          "bg-bourse"
+        ],
+        [
+          1,
+          231.5,
+          238.5,
+          "bg-pancer"
+        ],
+        [
+          1,
+          254.5,
+          263.5,
+          "bg-rosso"
+        ],
+        [
+          1,
+          406.0,
+          416.0,
+          "bg-rome"
+        ],
+        [
+          -1,
+          87,
+          93.5,
+          "pharmacie"
+        ],
+        [
+          1,
+          201,
+          207.5,
+          "pharmacie"
+        ],
+        [
+          1,
+          164,
+          172,
+          "banque"
+        ]
+      ]
+    }
+  },
+  "catalogue": {
+    "octetsMax": 2097152,
+    "fermeture": "grille",
+    "porte": -1,
+    "proto": 16,
+    "x": -506.95,
+    "y": 1961.64,
+    "nx": -0.732305,
+    "ny": -0.680977,
+    "aire": [
+      [
+        -511.028,
+        1959.418,
+        7.5,
+        19.55,
+        42.92
+      ],
+      [
+        -663.517,
+        1816.047,
+        204.2,
+        20.7,
+        42.92
+      ],
+      [
+        -563.797,
+        1944.282,
+        4.35,
+        8.0,
+        42.92
+      ],
+      [
+        -590.468,
+        1918.115,
+        3.8,
+        7.0,
+        42.92
+      ],
+      [
+        -659.63,
+        1851.957,
+        10.5,
+        5.65,
+        42.92
+      ],
+      [
+        -706.344,
+        1809.678,
+        4.2,
+        6.5,
+        42.92
+      ],
+      [
+        -773.507,
+        1747.905,
+        3.55,
+        7.0,
+        42.92
+      ],
+      [
+        -622.451,
+        1818.73,
+        5.9,
+        8.0,
+        42.92
+      ],
+      [
+        -669.794,
+        1774.705,
+        5.25,
+        8.0,
+        42.92
+      ],
+      [
+        -762.635,
+        1695.61,
+        7.0,
+        2.7,
+        42.92
+      ]
+    ],
+    "carte": {
+      "noms": [
+        [
+          "Boulevard des Batignolles",
+          -660,
+          1819
+        ]
+      ]
+    },
+    "remplace": [],
+    "voile": [
+      {
+        "recul": 120,
+        "noms": [
+          "t163-peinture",
+          "t244-traces",
+          "ombres-mobilier",
+          "bordure",
+          "eau-bassin",
+          "t111-quai",
+          "t38-seine"
+        ]
+      },
+      {
+        "recul": 200,
+        "noms": [
+          "t64-mosaique",
+          "t64-cabines",
+          "t64-porte",
+          "noel-porte-cabine",
+          "d5-balpierre",
+          "d5-balustres",
+          "d5-drapeaux",
+          "ouv-lisses",
+          "moto-bequille"
+        ]
+      }
+    ],
+    "ecran": {
+      "haut": 17,
+      "baies": [
+        [
+          2.2,
+          5.0
+        ]
+      ]
+    }
+  },
+  "horsJeu": "brouillon, pas encore raccordé à `clichy`"
+}
