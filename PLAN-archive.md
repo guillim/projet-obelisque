@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 29 Dec: T775 (PR #356, reviewed), the top 3 records on a sheet taped to the back of the Grand Prix and Christmas cabins, REGARDER then DÉZOOMER. Known: walking along the wall, the button waits for the view to turn towards the sheet; without a server the sheets stay blank. Not run: rendering suites, frame time, iPhone.
 - 29 Dec: T768 (PR #351, reviewed), longest tests split into files that share benches, no check removed; a guard checks every part has its file. Open: B1145.
 - 29 Dec: T758 (PR #346, reviewed), a simple front is the photo of its HD front, always, made by the tool. Follow-up after the review: a remake starts from the place before its photos (`avant-photos.zon`), so remakes no longer wear the sheet (B1161), weigh against that place (B1162), and t758 no longer freezes four weights (B1163). Not run: rendering tests (`check` alone, `--impact`, `--profond`, `regression`, `multi`, `ab`, `perf`), iPhone.
 - 29 Dec: B1138, B1140, B1141 (PR #349), Grand Prix: slipstream (+8 % top speed, player and AI alike) and AI driving where the track opens and closes, about 6 passes a race in the wide stretches instead of 1 (simulation); server trace check accepts honest laps in the slipstream. Not run: rendering tests, `multi`, frame time, iPhone, two real phones. Server to redeploy (owner's yes awaited).
@@ -1746,6 +1747,7 @@ les notes ci-dessous disent l'état de chacun avant la réunion.
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T743 | HD trade fronts in the shade: unlit inside, light baked on arrival (not the identical picture: `devantures-hd.md`). Owner sees no difference (29 Dec). Frame time ×0.86 (one shop full screen), ×0.96 (10 m). Fresh-eyes review 29 Dec, its test and doc gaps closed. Not seen on iPhone | done | builder-devanture | T737; `devantures-hd.md` |
+| T775 | Records top 3 on a paper taped to the back of the Grand Prix and Christmas cabins (owner, 29 Dec) | done | builder | PR #356. `decor.md`, `jeu.md`. Real board, repainted when it changes, empty lines left blank. Behind the cabin, REGARDER (two eyes) glides the camera to the sheet, DÉZOOMER back; stick, blow, hug, car or passage end it. No frame-time measurement; marker font and reading move to see on his iPhone. |
 ## Backlog fermé le 29 déc. (tri du plan, accord du propriétaire)
 
 Raison, puis ancien texte.
