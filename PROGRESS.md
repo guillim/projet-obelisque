@@ -11478,3 +11478,19 @@ Règles et limites : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `
 - **Corrigé** par `catalogue.rendus` (`zones/rendus.ts`, au décodage, paquets inchangés) : `louvre`→`galerie` 244 points → 0 (quatre triangles, deux pans de 18 m) ; `augustin`→`havre` 728 → 541, tous sur des bouts que le carrefour `pepiniere` ôtait déjà en jeu (187 réels → 0).
 - **Vu** (SwiftShader, `?zones=1`, saut par le lieu retenu) : le pan barrait la vue du quai depuis `galerie`, plus de trou après ; à `havre`, un pan de façade d'`augustin` disparaît, la façade de `havre` et le ciel sont derrière. Appels de dessin inchangés (même maillages).
 - **Contrôles** : tsc, `t715-murs`, `louvre`, `augustin`, `zones*`, `b1091-louvre`, `t1084-louvre`, `t892`, `t194-bout`, `t499-chaine` (14 fichiers, 166 tests avant l'ajout au document), `docs.mjs`. Non faits : essais de rendu, temps d'image, vitest entier, iPhone.
+## T1062, lot B : coiffeur, maroquinerie, couture, lingerie (30 décembre 2026)
+
+- **Fait** : quatre intérieurs partagés et leur garniture automatique (`metier_*.py`, `garnir_*.py`), sans aucune adresse posée. Pièces, styles et défauts : `docs/lieux/devantures-hd.md`, une section par métier.
+
+| Métier | Commerces relevés (boutiques) | Pièces | Paquet (octets) | Atelier : étroite / large | Garniture, au plus | Temps |
+|---|---|---|---|---|---|---|
+| `coiffeur` | `coiffure` (9), enseigne de barbier | 41 | 298 448 | 3 651 / 4 935 | 5 912 | 44 min |
+| `maroquinerie` | `sacs` (11), dont un bagagiste et deux selliers | 56 | 304 244 | 2 241 / 4 119 | 5 898 | 12 min |
+| `couture` | `couture` (12), `mariee` (1), `m-ne-retouches` | 41 | 321 988 | 2 660 / 4 279 | 5 904 | 13 min |
+| `lingerie` | `lingerie` (6), `calecon` (1), `bas` (1) | 46 | 361 488 | 2 484 / 4 374 | 5 908 | 20 min |
+
+- **Mesuré** en triangles, façade neutre comprise ; garnitures essayées sur 74 façades blanches par métier (2,4 à 14 m, porte à gauche, au centre, à droite ou sans, quatre décors) : aucune refusée par la sonde. 3,16 Mio de textures par adresse.
+- **Couture n'est pas une variante de `vetements`** : des pièces uniques sur buste, dans un salon ou un atelier. `vetements` n'a pas changé d'un octet.
+- **Piège trouvé** : `Atelier.face` ne garde que les quatre premiers points d'un contour, sans le dire. Écharpes, linge plié et chaussettes étaient ouverts ; `poly` (`metier_couture.py`) les découpe. Relevé sur les quatre métiers du lot : plus aucun contour de ce genre.
+- **L'image plate vue de loin** se fait seule quand une boutique est posée (`simple_pres.py`) : il n'y en a pas encore, faute d'adresse.
+- **Non faits** : vue en jeu (le banc `banc-metier.mjs` a dépassé son délai sur le coiffeur, machine chargée ; les planches viennent du rendu de l'atelier), essais de rendu, temps d'image, vitest entier, iPhone.

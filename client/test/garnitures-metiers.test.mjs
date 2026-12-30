@@ -147,6 +147,10 @@ describe.skipIf(!python)('T1049 : trois garnitures automatiques', () => {
     const r = garnies([['couture', 0], ['couture', 1], ['mariee', 0], ['homme:m-ne-retouches', 0]]); voisines(r.filter(x => x.commerce === 'couture'), 0, 1);
     for (const x of r) { const c = x.commerce, quoi = `${c} ${x.facade}`; expect(dans(x, /^(mariee-|voile)/) > 0, quoi).toBe(c === 'mariee'); expect(dans(x, /^(toile|machine|table-coupe|bobines)$/) > 0, quoi).toBe(c === 'homme:m-ne-retouches'); if (c === 'couture') expect(dans(x, /^(robe-|tailleur|cape)/), quoi).toBeGreaterThan(0); }
   });
+  it('lingerie : le linge de nuit sur buste, les caleçons sur leur corde, les chaussettes au portant', { timeout: 120000 }, () => {
+    const r = garnies([['lingerie', 0], ['lingerie', 1], ['calecon', 0], ['bas', 0]]); voisines(r.filter(x => x.commerce === 'lingerie'), 0, 1);
+    for (const x of r) { const c = x.commerce, quoi = `${c} ${x.facade}`; expect(dans(x, /^(nuit|peignoir)-/) > 0, quoi).toBe(c === 'lingerie'); expect(dans(x, /^(corde|calecon-|pyjama-raye)/) > 0, quoi).toBe(c === 'calecon'); expect(dans(x, /^(rateau|corbeille)$/) > 0, quoi).toBe(c === 'bas'); }
+  });
 });
 }
 
@@ -221,7 +225,7 @@ for peints in ((C.MUR, C.MURS, {'zinc': 'chene', 'coffee': 'chene', 'salon': 'ch
     for nom, (m0, m1) in peints[1].items():
         for d, a in [(d, a / 100) for d in (0.0, 0.55, 1.2) for a in range(6, 500) if tourne(d, a / 100, a / 100 + 5.3, m1 - m0)][:20]: quoi = nom; C.salle(A(a + 5.36), murs=((a, a + 5.3, nom, d),), peints=peints); n += 1
 cas = {}
-for m in ('agence', 'bijoux', 'boulangerie', 'coiffeur', 'couture', 'hotel', 'maroquinerie', 'rapide', 'restaurant'):      # T1064 : chaque métier a sa boucle, et sa garde
+for m in ('agence', 'bijoux', 'boulangerie', 'coiffeur', 'couture', 'hotel', 'lingerie', 'maroquinerie', 'rapide', 'restaurant'):      # T1064 : chaque métier a sa boucle, et sa garde
     M = importlib.import_module('metier_' + m); quoi = m; styles = getattr(M, 'STYLES', {None: {'mur': (0.0, M.MUR)}}); cas[m] = 0
     for style, S in styles.items():
         w = S['mur'][1] - S['mur'][0]; tour = m in ('bijoux', 'hotel')               # ces deux-là font le tour de la pièce : trois murs, lus depuis depart + 4 w
@@ -264,7 +268,7 @@ print(json.dumps(n))`, 100000);
     const r = lancer(`
 import pres_auto as P, fiches
 C = next(v for v in vars(P).values() if isinstance(v, type) and hasattr(v, 'eteindre')); vus = []
-for m in ('rapide', 'agence', 'coiffeur', 'maroquinerie', 'couture'):
+for m in ('rapide', 'agence', 'coiffeur', 'maroquinerie', 'couture', 'lingerie'):
     for az in range(0, 360, 45):
         t = np.array([math.cos(math.radians(az)), math.sin(math.radians(az))]); e = C(m, 1, t, np.array([t[1], -t[0]]), 6.0, True)
         vus += [n for n in e.pieces for s in (0.6, 2.0, 3.0, 4.2, 5.4) for d, z in ((-1.6, 1.13), (-2.7, 1.0), (-0.4, 1.1)) if e.piece(n, s, d, z, 0) >= P.ECLAT]

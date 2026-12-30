@@ -27,6 +27,7 @@ Pour un agent qui pose ou reprend une devanture : chaque métier ci-dessous a so
 | `coiffeur` | `metier_coiffeur.py`, `garnir_coiffeur.py` | `salon`, `barbier` : 4 décors chacun | 2,4 à 14 m |
 | `maroquinerie` | `metier_maroquinerie.py`, `garnir_maroquinerie.py` | `sacs`, `bagages`, `malles` : 4 décors chacun | 2,4 à 14 m |
 | `couture` | `metier_couture.py`, `garnir_couture.py` | `maison`, `mariee`, `atelier` : 4 décors chacun | 2,4 à 14 m |
+| `lingerie`, `calecon`, `bas` | `metier_lingerie.py`, `garnir_lingerie.py` | `lingerie`, `calecon`, `bas` : 4 décors chacun | 2,4 à 14 m |
 
 Largeurs : « 2,4 à 14 m » est la plage des façades relevées et essayées à blanc (sonde), hors de laquelle l'outil refuse. La pharmacie refuse aussi 2,52 à 3,07 m, 3,72 à 4,06 m et 4,91 à 5,04 m (aucun nombre de travées ne tombe à 12 % près).
 
@@ -963,6 +964,27 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 | `lustre` ; `abat-jour` ; `rampe` | 510 ; 88 ; 32 | lampes pendues à 2,15 |
 
 **Défauts restants** : les robes du mur du fond sont peintes, à plat vues de biais ; les escarpins sont anguleux à moins de 1,5 m.
+
+### La lingerie, les caleçons et les bas (T1062)
+
+`tools/lieux/commun/metier_lingerie.py`, métier `lingerie`. Aucune adresse encore. Rien de sexuel : linge de nuit sur buste de couturière, linge plié, boîtes ; aucune image de personne.
+
+- **Ce qui se lit** : à 8 m, le peignoir et la chemise de nuit, la corde à linge de caleçons, ou le mur de chaussettes en dégradé ; à 3 m, bretelles, ceinture nouée, passepoils, écrins de papier de soie, tiroirs entrouverts.
+- **Trois styles**, `salle(A, style=…)` : `lingerie` (alcôves cintrées, rideau prune), `calecon` (casiers de hêtre, corde et pinces), `bas` (chaussettes pendues, boîtes par couleur, tiroirs vert sapin). `comptoirs`, `ton`, `bas`, `depart` comme la couture.
+- **`HAUTS`**, le dessus des socles ; **`MARCHES`** [(d, z)], les marches du présentoir ; `TABLE`, le dessus de la table ronde. Poser à +0,012.
+- **`poly`** (`metier_couture.py`) : un contour de plus de quatre points. `Atelier.face` en perd les autres sans le dire.
+
+| Pièces | Triangles | Taille (m) |
+|---|---|---|
+| `peignoir-*` ; `nuit-*` ; `pyjama-*` | 526 ; 440 ; 468 | 1,50 de haut, 0,45 à 0,65 de large |
+| `corde` ; `rateau` ; `portant` | 540 ; 764 ; 490 | 1,94 ; 1,04 ; 1,14 de large |
+| `calecon-*` ; `corbeille` ; `mules-*` | 114 à 126 ; 372 ; 180 | posés sur `socle-*` (64) |
+| `pile-*` ; `ecrin-*` ; `boites-*` | 60 à 90 ; 118 ; 60 à 72 | 0,26 à 0,36 de large |
+| `chiffonnier` ; `table` ; `presentoir` ; `cabine` | 344 ; 312 ; 38 ; 354 | 0,8 ; 1,0 ; 0,9 ; 1,1 de large |
+| `psyche` ; `pouf-*` ; `lavande` ; `caisse` ; `sachets-*` | 126 ; 188 ; 466 ; 110 ; 64 | |
+| `cadre-*` ; `opale` ; `cloche-*` | 26 ; 368 ; 228 | au mur ; lampes pendues à 2,15 |
+
+**Défauts restants** : le linge des alcôves et les chaussettes du mur du fond sont peints, à plat vus de biais ; la rayure d'une chaussette du portant se lit en tirets ; le reflet de la psyché est peint, en marches d'escalier vu de près.
 
 ## Intérieurs à part
 Un intérieur demandé par le propriétaire pour une adresse précise, différent du standard de son métier. Il n'appartient qu'à cette adresse.

@@ -153,6 +153,9 @@ def buste(A, m='lin', bas=0.84, cap=True):
     pied(A); S = [s for s in CORPS if s[0] >= bas - 1e-6]; drape(A, S, m, 10, 0, 0.5, 0)
     if cap: A.tour(0, -0.005, 1.44, [(0.056, 0), (0.05, 0.014), (0.014, 0.022), (0.02, 0.05), (0, 0.062)], 'c-noyer', 8)
 def _col(A, m='lin'): A.tour(0, -0.005, 1.44, [(0.056, 0), (0.05, 0.014), (0.014, 0.022), (0.02, 0.05), (0, 0.062)], 'c-noyer', 8); drape(A, [CORPS[0], CORPS[1], (1.375, 0.166, 0.084), (1.3, 0.164, 0.094)], m, 8, 0, 0.5, 0)
+def poly(A, P, m, n, k=None, u=None):
+    """Un contour convexe de plus de quatre points : `Atelier.face` ne prend que des triangles et des quadrilatères et perd le reste sans le dire."""
+    for i in range(1, len(P) - 1, 2): I = [0, i, i + 1] + ([i + 2] if i + 2 < len(P) else []); A.face([P[j] for j in I], m, n, k=k, u=(u and [u[j] for j in I]) or ([0.0, 0.05, 0.05] if len(I) == 3 and A.mat[m][3] else None))
 def _g(s, e=0.006): z, a, b, *r = s; return (z, a + e, b + e, *(r or (0,)))
 
 
@@ -247,7 +250,7 @@ def miroir(A):
         A.face([q(0, -0.03, 1.86), q(1, -0.03, 1.86), q(1, 0.014, 1.86), q(0, 0.014, 1.86)], 'or', (0, 0, 1)); [A.tour(x, y, 0, [(0.02, 0), (0.02, 0.06)], 'or', 5) for x, y in ((x0, y0), (x1, y1))]
 def rouleau(A, x, d, z, l, r, m, fin=None):
     """Un rouleau de tissu couché le long de `s`, son tube de carton au bout."""
-    A.fuseau((x - l / 2, d, z + r), (x + l / 2, d, z + r), r, m, 9, 1, 1, 0.98); [A.face([(x + g * l / 2, d + r * 0.98 * math.cos(t), z + r + r * 0.98 * math.sin(t)) for t in (2 * math.pi * k / 8 for k in range(8))], fin or m, (g, 0, 0), k=0.8, u=[0.1 * k for k in range(8)] if A.mat[fin or m][3] else None) for g in (-1, 1)]
+    A.fuseau((x - l / 2, d, z + r), (x + l / 2, d, z + r), r, m, 9, 1, 1, 0.98); [poly(A, [(x + g * l / 2, d + r * 0.98 * math.cos(t), z + r + r * 0.98 * math.sin(t)) for t in (2 * math.pi * k / 8 for k in range(8))], fin or m, (g, 0, 0), k=0.8) for g in (-1, 1)]
 def rouleaux(A):
     """Le râtelier aux tissus, 1,1 m : sept rouleaux sur trois barres, un pan qui pend."""
     for x in (-0.55, 0.55): [tube(A, [(x, -0.18, 0), (x, 0.0, 1.35)], 0.018, 'chene', 4), tube(A, [(x, 0.24, 0), (x, 0.0, 1.35)], 0.018, 'chene', 4)]
@@ -259,7 +262,7 @@ def table_coupe(A):
     w, h = 0.75, 0.88; A.bloc(-w, w, -0.36, 0.36, h - 0.05, h, 'chene', 'fgdhb', 0.6); [A.bloc(a, a + 0.06, b, b + 0.06, 0, h - 0.05, 'chene', 'fagd') for a in (-w + 0.04, w - 0.1) for b in (-0.32, 0.26)]; A.bloc(-w + 0.06, w - 0.06, -0.28, 0.28, 0.22, 0.245, 'chene', 'fgdh', 0.6); rouleau(A, -0.3, 0.05, 0.245, 0.5, 0.07, 'c-champagne'); rouleau(A, 0.3, 0.05, 0.245, 0.46, 0.065, 'c-rubis'); rouleau(A, 0.28, -0.12, 0.245, 0.5, 0.06, 'c-ciel')
     A.face([(-0.62, 0.362, h + 0.004), (0.12, 0.362, h + 0.004), (0.1, -0.3, h + 0.004), (-0.6, -0.3, h + 0.004)], 'c-saphir', (0, 0, 1)); n = 10
     for k in range(n): a, b = -0.62 + 0.074 * k, -0.62 + 0.074 * (k + 1); e = lambda x: 0.03 * math.sin(x * 26); g = lambda x: 0.4 - 0.05 * math.sin(x * 4); A.face([(a, 0.363, h + 0.004), (b, 0.363, h + 0.004), (b, 0.385 + e(b), g(b)), (a, 0.385 + e(a), g(a))], 'c-saphir', (0, 1, 0.1), normales=[(-0.78 * math.cos(x * 26) * t, 1, 0.1) for x, t in ((a, 0.2), (b, 0.2), (b, 1), (a, 1))])
-    A.face([(-0.5, 0.2, h + 0.007), (-0.38, 0.3, h + 0.007), (-0.1, 0.26, h + 0.007), (-0.02, 0.05, h + 0.007), (-0.12, -0.2, h + 0.007), (-0.46, -0.18, h + 0.007)], 'c-papier', (0, 0, 1)); A.face([(-0.45, 0.16, h + 0.009), (-0.12, 0.2, h + 0.009), (-0.12, 0.206, h + 0.009), (-0.45, 0.166, h + 0.009)], 'c-crayon', (0, 0, 1))
+    poly(A, [(-0.5, 0.2, h + 0.007), (-0.38, 0.3, h + 0.007), (-0.1, 0.26, h + 0.007), (-0.02, 0.05, h + 0.007), (-0.12, -0.2, h + 0.007), (-0.46, -0.18, h + 0.007)], 'c-papier', (0, 0, 1)); A.face([(-0.45, 0.16, h + 0.009), (-0.12, 0.2, h + 0.009), (-0.12, 0.206, h + 0.009), (-0.45, 0.166, h + 0.009)], 'c-crayon', (0, 0, 1))
     for g in (-1, 1): A.face([(0.3 - 0.008 * g, 0.12, h + 0.014), (0.3 + 0.008 * g, 0.11, h + 0.014), (0.3 + 0.03 * g, 0.28, h + 0.012)], 'c-acier', (0, 0, 1)); A.tour(0.3 - 0.026 * g, 0.07, h, [(0.026, 0), (0.026, 0.012), (0.014, 0.014)], 'c-noir', 8)
     A.tour(0.55, 0.16, h, [(0.032, 0), (0.032, 0.018), (0.01, 0.018)], 'c-jaune', 10); tube(A, [(0.55, 0.19, h + 0.006), (0.62, 0.24, h + 0.006), (0.7, 0.2, h + 0.006), (0.72, 0.1, h + 0.006)], 0.006, 'c-jaune', 3); [A.bloc(x, x + 0.045, y, y + 0.02, h, h + 0.012, m, 'fgdh') for x, y, m in ((0.42, 0.24, 'c-corail'), (0.48, 0.27, 'c-ciel'))]; A.fuseau((0.55, -0.16, h), (0.55, -0.16, h + 0.075), 0.05, 'c-rubis', 8, 3, 1, 0.5); [A.fuseau((0.55 + x, -0.16 + y, h + 0.06), (0.55 + x * 1.6, -0.16 + y * 1.6, h + 0.1), 0.004, m, 3, 1, 1, 1) for x, y, m in ((-0.02, 0.02, 'c-jaune'), (0.02, 0.025, 'c-blanc'), (0.0, 0.035, 'c-ciel'))]
 def machine(A):
