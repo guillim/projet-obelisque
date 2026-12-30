@@ -1,4 +1,5 @@
 // Rendu d'une image : cœurs, ballons, joueurs distants, champ, secousse, caméra.
+import { poseTente, vueTente } from './tente';
 import { enGp } from './gp-etat';
 import { hauteurPente, type Assiette } from '@shared/pentes';
 import { camPente, enginSur, surPente } from './assiette';
@@ -311,7 +312,7 @@ export function render(alpha: number, dt: number): void {
     q.angry = angry(minds[i]); q.smile = (minds[i].fr > 0 || sf === 2 || hd !== 0) && !angry(minds[i]); q.crowd = queued; q.hold = crepes.hold[i] > 0;
     q.sert = i === pren || (i === VENDOR && serviceTendu(crepes) > 0); q.selfie = sf; q.huddle = hd; q.parle = parle;
     if (danse) { const t = concertClock() / BAR + (i % 3 === 0 ? i * 0.37 : i % 3 === 1 ? (i % 4) / 4 : (i % 2) / 2); q.loop = i % 3; q.loopT = t - Math.floor(t); }
-    people.pose(SLOT_PED + i, poseRasseoir(i, poseLever(i, poseEmote(PEDK(i), SLOT_PED + i, poseGlisse(i, duoPose(i, q))))), nowMs / 1000);
+    people.pose(SLOT_PED + i, poseTente(i, poseRasseoir(i, poseLever(i, poseEmote(PEDK(i), SLOT_PED + i, poseGlisse(i, duoPose(i, q)))))), nowMs / 1000);
   }
   if (mode === 'car') { if (enNoel()) poseScooter(vueS.x, vueS.y, vueS.h, cars[driving].roll); else people.hide(SLOT_ME); }
   renderRemotes(dt); renderHearts(); renderBalloons(alpha); coins.update(nowMs / 1000);
@@ -388,7 +389,7 @@ export function render(alpha: number, dt: number): void {
     camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16);
     champ(cam.fov + 7 * partSprint() + champSkis() + (GENRES[maTrott.genre].moteur && maTrott.e ? 9 * maTrott.v / 17 : 0), dt);
   }
-  vueTir(); imageFoire(nowMs / 1000); imageTrain(nowMs / 1000); if (vueFoire(dt) || vueTraineau(dt) || vueTrain(dt)) people.hide(SLOT_ME);
+  vueTir(); imageFoire(nowMs / 1000); imageTrain(nowMs / 1000); if (vueFoire(dt) || vueTraineau(dt) || vueTrain(dt) || vueTente(dt)) people.hide(SLOT_ME);
   vueImposee?.();
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
   crepeView.update(nowMs / 1000, camera, crepes, people, pedVus, SLOT_PED, mode === 'foot' ? SLOT_ME : -1, tels, mainsSelfie);

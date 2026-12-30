@@ -20,6 +20,8 @@ import { elephantsIdx, elephantsMorceaux, elephantsN, poserElephants } from './e
 import { ELEPHANTS, FUSEES_MAX } from '@shared/playa';
 import { ARTIFICE_N, artificeIdx, poserArtifice } from './artifice';
 import { BEAT, PUBLIC, PUBLIC_N } from './public-nuit';
+import { tenteDehors } from './tente';
+import { TENTE } from '@shared/festival-tente';
 
 // Les corps sont éclairés par leurs propres lumières : leurs couleurs de sommets dépassent 1 (la lune seule les laisserait noirs).
 // Même matière, même programme ; on ne les voit que de nuit.
@@ -825,8 +827,12 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
   }
   // T390 : le cube n'a pas d'appel de dessin à lui : son corps, immobile et de même matière, est avec les sculptures ; sa lumière avec les feux
   const [cubeCorps, cubeLum] = cube?.objets.map(o => (o as THREE.Mesh).geometry) ?? []; if (cube) corps.push(cubeCorps);
-  const fixes = seul(mergeGeometries(corps)!); fixes.name = 'festival-corps'; fenetrer(fixes); yield;
-  const lumMat = matLum(), lumieresFixes = new THREE.Mesh(mergeGeometries(lum)!, lumMat); lumieresFixes.name = 'festival-lumieres'; fenetrer(lumieresFixes); yield;
+  // la grande tente du bain de gong (decor/tente.ts) : à la fin, chacune derrière sa coupe, pour que les blocs d'avant restent les mêmes
+  const compte = (l: THREE.BufferGeometry[]) => l.reduce((n, g) => n + g.attributes.position.count, 0);
+  const tente = tenteDehors(), coupeCorps = compte(corps), coupeLum = compte(lum); yield;
+  corps.push(poser(eclaire(tente.corps), TENTE)); lum.push(poser(lumieres(tente.lum), TENTE)); yield;
+  const fixes = seul(mergeGeometries(corps)!); fixes.name = 'festival-corps'; fenetrer(fixes, [coupeCorps]); yield;
+  const lumMat = matLum(), lumieresFixes = new THREE.Mesh(mergeGeometries(lum)!, lumMat); lumieresFixes.name = 'festival-lumieres'; fenetrer(lumieresFixes, [coupeLum]); yield;
   // pieuvre : tentacules et flammes, dans le repère de la pieuvre
   const N_ELEPHANTS = elephantsN(); O_ARTIFICE = NF + N_ELEPHANTS.lum; O_SCENE = O_ARTIFICE + ARTIFICE_N; O_ALLUM = O_SCENE + NS; O_VELOS = O_ALLUM + NA; yield;
   const bi = elephantsIdx(); yield;

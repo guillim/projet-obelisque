@@ -21,7 +21,10 @@ export const GENS_U = { uGensCiel: { value: new THREE.Color() }, uGensSol: { val
  *  brûle pas, laissait un visage noir devant une glace claire. Gains sur ce que les personnes reçoivent du ciel et du sol. */
 export const GENS_NEIGE = { ciel: 1.25, sol: 1.7 } as const;
 /** À chaque image : `ciel` et `sol`, l'hémisphère de la scène (couleur × force) ; `nuit` : la nuit du festival ; `neige` : Noël. */
+/** Dans la grande tente (jeu/tente.ts) : la lumière dorée d'une fin d'après-midi, du ciel (la toile) et du sol (les tapis). */
+export const GENS_TENTE = { on: false, ciel: [1.05, 0.78, 0.45], sol: [0.6, 0.42, 0.24] };
 export function suivreGens(ciel: THREE.Color, sol: THREE.Color, nuit: boolean, neige = false): void {
+  if (GENS_TENTE.on) { GENS_U.uGensCiel.value.fromArray(GENS_TENTE.ciel); GENS_U.uGensSol.value.fromArray(GENS_TENTE.sol); return; }
   if (nuit) { GENS_U.uGensCiel.value.setRGB(GENS_NUIT.ciel[0], GENS_NUIT.ciel[1], GENS_NUIT.ciel[2]); GENS_U.uGensSol.value.setRGB(GENS_NUIT.sol[0], GENS_NUIT.sol[1], GENS_NUIT.sol[2]); }
   else { GENS_U.uGensCiel.value.copy(ciel); GENS_U.uGensSol.value.copy(sol); if (neige) { GENS_U.uGensCiel.value.multiplyScalar(GENS_NEIGE.ciel); GENS_U.uGensSol.value.multiplyScalar(GENS_NEIGE.sol); } }
 }

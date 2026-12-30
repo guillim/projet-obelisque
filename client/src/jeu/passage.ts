@@ -11,6 +11,7 @@ import { body, camera, DT, el, fx, meBody, renderer, scene, walker, wPrev } from
 import { mode, ajouterUsageMonter, enEntree } from './voiture';
 import { setAbri, setVerrou } from './etat';
 import { surPiste } from '@shared/playa';
+import { sousTente } from '@shared/festival-tente';
 import { ecarterFoule } from './foule';
 import { apaiser } from './temoins';
 import { lulled } from './calins';
@@ -147,10 +148,13 @@ export function changerMonde(m: Monde): void {
   if (monde !== m) apaiser();
   body.classList.toggle('ailleurs', m !== 'jour');   // T471 : ni carte ni bouton de carte hors de Paris
   monde = m; fx.vider();   // la gomme et la fumée d'un monde ne passent pas dans l'autre (T244)
-  if (m === 'nuit') { basculerNuit(scene, renderer, true); lampesNuit(true); ecarterFoule(surPiste); } else if (m === 'gp') entrerGp(); else if (m === 'noel') { basculerNoel(scene, renderer, true); lampesNoel(true); entrerNoel(); }
+  if (m === 'nuit') { basculerNuit(scene, renderer, true); lampesNuit(true); ecarterFoule(horsDesPieces); } else if (m === 'gp') entrerGp(); else if (m === 'noel') { basculerNoel(scene, renderer, true); lampesNoel(true); entrerNoel(); }
   // T263 : ce que ce monde a posé suit la règle du décor tramé (decor/devant.ts)
   inscrire(scene);
 }
+/** La foule de nuit ne passe ni sur la piste des éléphants ni sous la grande tente. */
+/** La nuit, la foule laisse libres la piste des éléphants et le sol de la grande tente (noel-foule.test.ts). */
+export const horsDesPieces = (x: number, y: number) => surPiste(x, y) || sousTente(x, y);
 function lerpCap(a: number, b: number, k: number): number { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; }
 
 /** Pour les tests : état du passage. */

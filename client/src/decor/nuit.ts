@@ -8,6 +8,7 @@
 // sont préchauffés au chargement (T34). Le reste n'est que valeurs d'uniformes (lumières, brume, exposition, teintes).
 // De nuit : +3 appels de dessin mesurés (lasers, flaques, lanternes) et 6 pour le festival (T64c, decor/festival.ts) ;
 // aucune passe plein écran.
+import { poserTenteNuit } from './tente';
 import { fenetrer } from './fenetre';
 import * as THREE from 'three';
 import { EDGE, groundAt, STATICS, WORLD } from '@shared/world';
@@ -354,6 +355,7 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   PUBLIC.on = n;   // T443 : le public de la scène-son, dessiné avec la foule du concert
   // les pièces du festival sont solides de nuit seulement (joueur, promeneurs, voitures, ballon)
   poserFestival(n);
+  poserTenteNuit(n);   // la grande tente du bain de gong, solide de nuit seulement
   poserCubeNuit(n);   // T64d : le cube arc-en-ciel, solide de nuit seulement
   eauNuit(n);   // l'eau des fontaines aux couleurs de l'arc-en-ciel (decor/monuments.ts)
   habitsFestival(n);   // tenues de festival pour les passants et les foules (personnages/tenues.ts)

@@ -367,6 +367,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - `tools/map/` — `extract.py` (OpenStreetMap → `shared/map-data.ts`), `carte.py` (T471: grey Paris of the player's map → `client/src/jeu/carte-data.ts`, `jeu.md`), `marks.py` (→ `marks-data.ts`), `furniture.py` (→ `furniture-data.ts`), `data-details/` (derived positions, OSM + Paris open data); raw downloads git-ignored. `tools/blob.py` packs the compact data blocks. `tools/arbres/cartes.py` (T141: the four far-tree pictures and their 24-vertex cut-out fans → `client/src/decor/arbres-loin-data.ts`; needs numpy, scipy, pillow with WebP; `python3 tools/arbres/cartes.py [preview folder]`, 8 s).
 - T399: `decor/sol-humide.ts` (puddle list, damp outline, shared noise), `decor/sol-depots.ts` (pure: what lies where, geometry), `decor/sol-vivant.ts` (leaf tile, material, water reflection, index choice).
 - `client/src/decor/notables-loin.ts` — T558: Orsay, US embassy, the painted Invalides dome, and the far cards kept at their true place (`VRAIS`, `poserVrais`). T618: the Arc's card (`ARC_LOIN`, `poserArc`).
+- gong tent (`decor/tente.ts`: the tent seen from outside, canvas in `festival-corps` and glows in `festival-lumieres`, each behind its own cut in `fenetrer`; `decor/tente-dedans.ts`: the interior group `tente-dedans`, unlit vertex colours on the festival lights' program with normal blending, built in slices during the entry and kept)
 
 ## Checks
 

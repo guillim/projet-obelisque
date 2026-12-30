@@ -1,5 +1,6 @@
 // Son synthétisé (aucun fichier) : moteur lié à la vitesse, crissement en dérapage, musique du concert (T24).
 import { brancherCorps, couperCorps } from './audio-corps';
+import { sourdine } from './audio-sourdine';
 let ctx: AudioContext | null = null;
 let cityGain: GainNode, fountainGain: GainNode;
 let sifOsc: OscillatorNode, sifGain: GainNode, sifV = 0;
@@ -258,7 +259,7 @@ function musStep(k: number, at: number): void {
 /** dist : distance de l'auditeur à la scène (m) ; t : horloge des boucles de danse (s). */
 export function updateConcert(dist: number, t: number): void {
   if (!ctx) return;
-  const k = Math.max(0, 1 - dist / 60), vol = 0.32 * k ** 1.7 * partConcert;
+  const k = Math.max(0, 1 - dist / 60), vol = 0.32 * k ** 1.7 * (1 - sourdine.k) * partConcert;   // la grande tente l'étouffe (audio-sourdine.ts)
   if (!musBus) { musBus = ctx.createGain(); musBus.gain.value = 0; musLp = ctx.createBiquadFilter(); musLp.type = 'lowpass'; musLp.frequency.value = 2000; musBus.connect(musLp).connect(ctx.destination); }
   musBus.gain.setTargetAtTime(vol, ctx.currentTime, 0.3); musLp.frequency.setTargetAtTime(700 + 11000 * k * k, ctx.currentTime, 0.3);   // de loin, les aigus se perdent
   if (vol < 0.002) { musNext = -1; return; }

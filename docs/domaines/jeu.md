@@ -334,6 +334,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 - `input.ts`
 - `tuning.ts`
 - `shared/walker.ts` (movement on foot) and `shared/lap.ts` (lap timer) are listed with the world in `decor.md`.
+- gong tent of the festival night: `festival-tente.ts` (in `shared/`: place at (12, −93), night-only solid, entrance reach, the nine steps of the entry sequence, the interior frame of the replayed photo), `festival-gong.ts` (in `shared/`: the 96 s gong-bath score read by image and sound, the mallet arm), `audio-gong.ts` (two gongs of eight partials, drone and chimes as held voices, no node per strike), `audio-sourdine.ts` (the tent's muffling of concert and techno, a dependency-free module so audio mocks need nothing), `jeu/tente.ts`, `jeu/actions/tente.ts` (MONTER → ENTRER, white frame and fades in HTML, borrowed bodies, camera path, SORTIR); tests `tente.test.ts`, `gong.test.ts`, `tente.mjs`
 
 ## Checks
 
