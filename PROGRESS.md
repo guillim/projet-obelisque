@@ -11500,7 +11500,7 @@ Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `corbeille` 
 
 ## T1121 : marche capturée du héros, vue de dos (30 décembre, essai sur branche)
 
-- **Fait.** `tools/anim/marche.mjs` porte neuf clips de marche Rocketbox (MIT) sur nos 22 os : `client/src/marche-data.ts` (21 756 octets), trois foulées de 26 images par sexe. `locomotion.ts` les joue pour le joueur, les joueurs distants et les promeneurs détaillés ; virage au pas (buste, pieds). `shared/`, vitesses, course et sprint inchangés.
+- **Fait.** `tools/anim/marche.mjs` porte neuf clips de marche Rocketbox (MIT) sur nos 22 os : `client/src/personnages/marche-data.ts` (21 756 octets), trois foulées de 26 images par sexe. `locomotion.ts` les joue pour le joueur, les joueurs distants et les promeneurs détaillés ; virage au pas (buste, pieds). `shared/`, vitesses, course et sprint inchangés.
 - **Sur les os, à 1,45 m/s, avant → après** (`T1121_MESURE=1`). Homme : écart des pieds 17,2 → 17,8 cm, roulis des épaules 4,3 → 10,9°, du bassin 9,0 → 8,1°, balancement du buste 1,5 → 9,6°, bras gauche/droit 54/54 → 61/44°, bras écartés 4 → 15,5/11,3°. Femme : 17,3 → 14,2 cm, 4,3 → 5,1°, 9,0 → 8,5°, 2,1 → 3,2°, 43/43 → 46/58°, 4 → 10,9/10,5°. Virage à 1,6 rad/s : buste tourné de 6,4° et penché de 2,3 à 2,7° de plus vers l'intérieur.
 - **Mains dans le corps** : femme joueuse 4,2 cm → 0, f1 3,2 → 0. **Glissement** (moyenne, 95e centile) : 0,001 et 0,000 m/s tout droit, 0,010 et 0,043 en virage.
 - **Demi-tour en marchant**, 12 instants de la foulée, 3 corps, 120 Hz : pieds 5,8 à 6,6 cm par image en moyenne avant, 5,6 à 6,4 après ; mains 4,2 à 5,2 → 5,8 à 6,3. Un seul instant tirait le résultat au sort : `arrets.test.ts` en moyenne huit.

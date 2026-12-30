@@ -1,5 +1,5 @@
 // Marche du joueur et des promeneurs (T1121) : de vraies marches capturées (Microsoft Rocketbox, licence MIT, notice dans
-// tools/humans/proches/LICENCE-Rocketbox-MIT.md) portées sur nos 22 os. Écrit client/src/marche-data.ts, une boucle de plusieurs
+// tools/humans/proches/LICENCE-Rocketbox-MIT.md) portées sur nos 22 os. Écrit client/src/personnages/marche-data.ts, une boucle de plusieurs
 // foulées différentes par sexe, au format de anim-data.ts (22 rotations, bassin, garde au sol).
 // Usage, depuis client/ : node ../tools/anim/marche.mjs <dossier des .fbx>   (jamais dans le dépôt)
 // Source : dépôt microsoft/Microsoft-Rocketbox, Assets/Animations/all_animations_max_motextr_xy/<nom>.max.fbx, enregistrés en <nom>.fbx.
@@ -137,7 +137,7 @@ const segs = [], clips = []; let taille = 0;
 for (const s of sorties) { segs.push([taille, s.data.length, 16, 70, 1, -1]); clips.push({ name: s.nom, n: s.n, foulees: s.foulees, dur: s.dur, speed: s.speed, off: taille / 2 }); taille += s.data.byteLength; }
 const brut = new Uint8Array(taille);
 segs.forEach(([o, n, , k], q) => { const a = sorties[q].data, m = n / k; for (let c = 0; c < k; c++) { let prec = 0; for (let i = 0; i < m; i++) { const v = a[c + i * k] & 0xffff; let d = (v - prec) & 0xffff; prec = v; if (d >= 0x8000) d -= 0x10000; const zz = ((d << 1) ^ (d >> 31)) & 0xffff, j = o + c * m + i; brut[j] = zz & 255; brut[j + n] = zz >> 8; } } });
-const b64 = zlib.deflateRawSync(Buffer.from(brut), { level: 9 }).toString('base64'), but = new URL('../../client/src/marche-data.ts', ICI);
+const b64 = zlib.deflateRawSync(Buffer.from(brut), { level: 9 }).toString('base64'), but = new URL('../../client/src/personnages/marche-data.ts', ICI);
 fs.writeFileSync(but, ['// Fichier généré par tools/anim/marche.mjs — ne pas modifier à la main.',
   '// Marches capturées de Microsoft Rocketbox (licence MIT, © Microsoft ; notice : tools/humans/proches/LICENCE-Rocketbox-MIT.md), portées sur nos 22 os.',
   `export const MARCHE = ${JSON.stringify({ clips, segs, taille })};`, `export const MARCHE_BIN = '${b64}';`, ''].join('\n'));

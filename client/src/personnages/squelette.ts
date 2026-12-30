@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { META } from '../humans-data';
 import { ANIM, ANIM_BIN } from '../anim-data';
-import { MARCHE, MARCHE_BIN } from '../marche-data';
+import { MARCHE, MARCHE_BIN } from './marche-data';
 import { unpackBlob, type Seg } from '../blob';
 
 export const NB = META.bones.length, B = Object.fromEntries(META.bones.map((n, i) => [n, i])) as Record<string, number>;
