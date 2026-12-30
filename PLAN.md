@@ -44,6 +44,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1063 | Rue des Mathurins : intérieurs automatiques, temps mesuré (accord du propriétaire, 30 déc.) | doing | builder-devanture | Suivre « Garnir une rue », `docs/lieux/devantures-hd.md` ; noter le temps de chaque étape, pour estimer une nouvelle rue. Backlog réservé : B1540, B1541 |
 | T1061 | Rattacher environ 40 commerces à une pièce qui existe (accord du propriétaire, 30 déc. ; après T1056 et la rue des Mathurins) | todo | builder-devanture | 25 `cantine asiatique` vers `asiatique`, 8 `emploi` et 7 `voyages` vers `agence` ; vérifier chaque enseigne, certaines clés sont mal étiquetées |
 | T1062 | Quatorze intérieurs partagés nouveaux, avec leur garniture (accord du propriétaire, 30 déc. ; après T1061) | todo | builder-interieur | Dans l'ordre, boutiques comptées sur les 1 052 des rues : bazar et tabac 20, souvenirs 17, téléphones et télévisions 17, coiffeur 16, meubles, literie et rideaux 15, vaisselle et cuisine 15, caviste 14, maroquinerie 13, librairie et papeterie 14, couture 12 (variante de `vetements` ?), sport 8, photo et cinéma 8, serrurier et outillage 8, lingerie 6 à 8 |
+| T1080 | Voitures garées aux mêmes distances que la circulation, dix voitures proches au plus (propriétaire, 30 déc.) | review | builder-visual | Proche à 32 m, détaillée à 16 m, intermédiaire à 45 m ; `NEAR_MAX` 10, `HD_MAX` 2 ; allégée au-delà de 19 m. Temps d'image (logiciel, 6 paires) : `f-balustrade` +3,9 %, place `t1080-garees` +4,9 %, nuit `n-t1080-nord` +3,3 % (16 paires), **rue Royale +16,1 puis +12,9 %, au-dessus des 5 % : au propriétaire de décider**. Plafond T432 relevé à 242 900. Non vu sur iPhone. Détail : `voitures.md` |
 
 ## Rues en cours
 
@@ -164,7 +165,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B1057 | Godot south of Sèze: nos. 1–4 out of reach, bare corner (`vignon.md`) | todo |
 | B1058 | Godot shops misplaced, Grainette (`vignon.md`) | todo |
 | B1059 | Beside Godot no. 8: nos. 6, 10 and its door unlike the photo (`vignon.md`) | todo |
-| B1031 | T715: walls of a neighbour inside an open place, 28 pairs named in `t715-murs`; worst: `rohan`→`tuileries`, `royale`→`malesherbes`, `rivoli`→`carrousel`, `augustin`→`havre` | todo |
 | B1032 | T726: `havre`: 151 draw calls at (58 ; 659), rebuild, bare horizon, lamp-post (8.1 ; 889) hit in a tight turn. Detail: `PLAN-archive.md` |
 | B1112 | (B1101) Loose leaf tufts, small trees: shared model, 19 packs | todo |
 | B1142 | (T767) Near HD fronts: skip objects out of view or behind the frontage | todo | ×0.89–0.91 at 3 m; needs a proven wall rectangle per street |

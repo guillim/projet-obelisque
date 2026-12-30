@@ -16,7 +16,8 @@ import { lancer } from './navigateur.mjs';
 const VUES = {
   place: { 'oeil-ile': [-6, -34, 69], depart: [24.5, -45, 132] },
   // T1054 : références jugées fluides (rue Royale ; grand axe des Tuileries, loin de la foire) et lieux du Louvre à Notre-Dame
-  royale: { nord: [0, 200, 90], sud: [0, 330, 270] },
+  // T1080 : `garees`, l'endroit d'où l'on voit le plus de voitures garées à moins de 32 m
+  royale: { nord: [0, 200, 90], sud: [0, 330, 270], garees: [-10.8, 278.1, 0] },
   arts: { 'quai-est': [1200, -143, 6], 'quai-ouest': [1320, -120, 190], pont: [1427, -178, 97], institut: [1428, -190, 277] },
   colonnade: { facade: [1560, 57, 180], eglise: [1530, 55, 0], pire: [1573, 66.4, 150], 'place-nord': [1548, 135, 280] },
   pontneuf: { quai: [1560, -48, 10], pont: [1744, -45, 270], statue: [1740, -201, 180], dauphine: [1790, -212, 0],
