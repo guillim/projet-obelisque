@@ -26,6 +26,7 @@ Pour un agent qui pose ou reprend une devanture : chaque métier ci-dessous a so
 | `hotel` | `metier_hotel.py`, `garnir_hotel.py` | `salon` | voir `metier_hotel.py` |
 | `coiffeur` | `metier_coiffeur.py`, `garnir_coiffeur.py` | `salon`, `barbier` : 4 décors chacun | 2,4 à 14 m |
 | `maroquinerie` | `metier_maroquinerie.py`, `garnir_maroquinerie.py` | `sacs`, `bagages`, `malles` : 4 décors chacun | 2,4 à 14 m |
+| `couture` | `metier_couture.py`, `garnir_couture.py` | `maison`, `mariee`, `atelier` : 4 décors chacun | 2,4 à 14 m |
 
 Largeurs : « 2,4 à 14 m » est la plage des façades relevées et essayées à blanc (sonde), hors de laquelle l'outil refuse. La pharmacie refuse aussi 2,52 à 3,07 m, 3,72 à 4,06 m et 4,91 à 5,04 m (aucun nombre de travées ne tombe à 12 % près).
 
@@ -940,6 +941,28 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 | `rouleaux` ; `parapluies` ; `fauteuil-*` ; `cloche-*`, `cierges` | 237 ; 410 ; 202 ; 144, 179 | lampes pendues à 2,15 |
 
 **Défauts restants** : les sacs du mur du fond sont peints, à plat vus de biais ; les anses sont un peu anguleuses à moins de 1,5 m.
+
+### La couture (T1062)
+
+`tools/lieux/commun/metier_couture.py`, métier `couture`. Aucune adresse encore. **Pourquoi pas une variante de `vetements`** : on y montre des pièces uniques sur buste de couturière, dans un salon ou un atelier, et non du prêt-à-porter sur portants ; rien de `vetements` n'est changé.
+
+- **Ce qui se lit** : à 8 m, la robe, le tailleur ou la cape sur leur buste, les robes blanches, ou le mur de tissus en rouleaux ; à 3 m, plis, ceintures, boutons d'or, dentelle, épingles, patrons, bobines.
+- **Trois styles**, `salle(A, style=…)` : `maison` (boiseries gris perle, filets d'or, alcôve de velours), `mariee` (alcôve rose, voiles en feston, arches), `atelier` (rouleaux, bobines, patrons de carton). `comptoirs` [(s0, s1)] : bureau de boiserie ou meuble de mercier ; `ton`, `bas`, `depart`.
+- **`drape(A, S, m, …)`** : une étoffe à godets tendue sur des anneaux, creux plus sombres ; **`buste`**, **`pied`** : le buste de toile, sans tête ni anatomie. À reprendre par les métiers suivants.
+- `m-ne-retouches` (Malesherbes) est relevée `homme` ; son enseigne « Retouches » la range en `atelier`.
+
+| Pièces | Triangles | Taille (m) |
+|---|---|---|
+| `robe-soir` ; `robe-bal`, `robe-poudre` ; `tailleur` ; `cape` | 456 ; 496 ; 546 ; 384 | 1,50 de haut, 0,55 à 1,0 de large |
+| `mariee-tulle` ; `mariee-dentelle` ; `voile` | 516 ; 480 ; 376 | 1,50 à 1,65 de haut, 0,7 à 1,1 de large |
+| `toile` ; `buste` ; `housses` | 476 ; 260 ; 578 | 1,50 de haut ; portant de 1,1 |
+| `table-coupe` ; `machine` ; `rouleaux` ; `bobines` | 384 ; 289 ; 248 ; 360 | 1,5 ; 0,9 ; 1,1 de large ; 0,9 au mur |
+| `meridienne` ; `chaise-doree` ; `podium` ; `miroir` ; `paravent-*` | 194 ; 138 ; 312 ; 102 ; 106 | 1,4 ; 0,4 ; 1,24 ; 1,56 ; 1,44 de large |
+| `croquis-*` ; `chevalet-*` | 26 ; 40 | 0,55 × 0,72 ; 1,36 de haut |
+| `chapeau-*` ; `escarpins-*` ; `bouquet` ; `coupons` ; `boites` ; `caisse` | 236 ; 80 ; 332 ; 50 ; 100 ; 148 | posés sur `socle-*` (98) ou le comptoir |
+| `lustre` ; `abat-jour` ; `rampe` | 510 ; 88 ; 32 | lampes pendues à 2,15 |
+
+**Défauts restants** : les robes du mur du fond sont peintes, à plat vues de biais ; les escarpins sont anguleux à moins de 1,5 m.
 
 ## Intérieurs à part
 Un intérieur demandé par le propriétaire pour une adresse précise, différent du standard de son métier. Il n'appartient qu'à cette adresse.

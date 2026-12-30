@@ -8,6 +8,7 @@
  "chaussures": {"version": 1, "sha256": "57ce574a57052b79b4eb98a71322c8ea2aa73b0f3f55336f8d901c98c8dc1a5d"},
  "chocolatier": {"version": 1, "sha256": "cf7f80441b01faafb9bb46e06ebb8f4839165a5334d8921d04a57705f50b1f12"},
  "coiffeur": {"version": 1, "sha256": "2846d5a42f5615cd6db1cbdd675d37974ae176403ff189e81774a9f3a4df3a92"},
+ "couture": {"version": 1, "sha256": "b670c3a8de74fa4ee285b855828b7826e78f203f80fe9ea4f33ef64e4cc556db"},
  "epicerie": {"version": 1, "sha256": "4d851ce68a63416927833ba73c5318785e9884f8c60fc6e86d6fa15400b3ea8c"},
  "hotel": {"version": 1, "sha256": "05915a0aa96cdeddf0effcf973d2f8b7b81595e788c79bb1f1dea38b3690c438"},
  "maroquinerie": {"version": 1, "sha256": "eea5b83b363b2e6822f3e01ed257c8c0fa5aed35f5b59e12db7a206eb0813fd9"},
