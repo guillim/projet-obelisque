@@ -65,8 +65,17 @@ Teintes : pierre nettoyée (214, 201, 176) (supposé ; médiane mesurée sur la 
 - Faible : massifs en pavés de feuilles, tilleuls ronds et non taillés en rideau, anges et Vierge en silhouettes, eau plus sombre que sur les photos.
 - **Bouts de rue ouverts (v11)** : plus aucune façade en travers. Potelets ou barrière à la limite, sol, trottoirs et arbres prolongés derrière. Rue de la Cité : marché aux fleurs, Hôtel-Dieu, pont Notre-Dame et rive droite ; rue d'Arcole : pont d'Arcole et rive droite ; rue du Cloître : pont Saint-Louis et maisons de l'île Saint-Louis ; square et promenade : grille et haie du square, jardin de la pointe, quais, pont de l'Archevêché. Tracés du relevé OSM. (supposé) : hauteurs, étages et dessin des maisons et de l'arrière de l'Hôtel-Dieu, pavillons du marché, profil et nombre des arches, hauteur des arbres.
 - **Coin du quai (v11)** : le coin au nord de la porte d'`orfevres`, vers (2270,6 ; -353), est coupé en biais ; le marcheur ne s'y arrête plus.
-- Budget v11 : 59 349 triangles (règle 60 000), 35 appels, 1 684 008 octets, 20,7 Mio de textures. Payé par `caches.py`, qui juge aussi la sculpture de la cathédrale (`caches.modeles`) et retire les faces qui ne couvrent jamais plus de 3 pixels.
-- Faible (v11) : sol nu et sans grain derrière les barrières, d'un ton différent des dalles ; arrière de l'Hôtel-Dieu très simple ; socle à l'ombre. Vu d'ici avec `orfevres` ouvert, l'ouest du pont Notre-Dame dépend du sol de ce lieu, qui n'y dessine pas le grand bras.
+
+## Points faibles repris (T993, 30 déc., paquet v12)
+
+- **Sol derrière les barrières** (`style.suites`, `commun/sol_suite.py`) : le motif du bord de la feuille (dalles, bordures, chaussée) continue jusqu'à y -118 rues de la Cité et d'Arcole, x 2648 au moins côté Cloître, square et promenade. Il s'arrête un peu avant le bord : la lumière cuite du dernier rang faisait une raie claire.
+- **Arrière de l'Hôtel-Dieu** (`arriere`, `commun/hotel_dieu_arriere.py`) : emprises du relevé OpenStreetMap ; deux longs corps, ailes, cours, mur de soubassement à balustrade, portail bleu rue d'Arcole. **Supposé** : hauteurs d'étage et de baie, lues sur des photos libres sans cote ; aucun détail ajouté hors photo.
+- **Horizon** depuis la promenade : maisons et arbres lointains au bout des vues. Le voile clair qui reste au ras du ciel est celui du ciel commun à tous les lieux, laissé tel quel.
+- **Un seul mur par endroit avec `orfevres`** : les pavillons d'angle sont dessinés ici, la longue façade de la caserne là-bas (`docs/details-orfevres.md`). Le pavillon a un retour nu au ressaut de la caserne (`retours` du genre `masse`), d'un seul tenant pour que `caches.py` n'en ôte pas de morceaux.
+- **Portails** : statues des ébrasements en ronde bosse au lieu de reliefs.
+- **Dessin** : la cathédrale et les masses sont deux modèles (`cathedrale`, `masses`) ; le sol passe après les volumes (`performance.md`).
+- **Budget v12** : 67 946 triangles au pire (exception du propriétaire : 80 000, ce lieu seul, `docs/lieux/controle.md`), 36 appels, 1 772 264 octets, 20,7 Mio de textures.
+- Faible : ombre en marches sur le mur de terrasse arrière, près de la barrière de la Cité ; socle de Charlemagne à l'ombre ; au loin, l'ouest du pont Notre-Dame n'a pas le grand bras ; jour vertical entre deux maisons de la rive gauche, vu de (2285 ; -360), déjà là avant.
 - Reste : douze vraies boutiques, monument à Jean-Paul II.
 
 ## Sources
