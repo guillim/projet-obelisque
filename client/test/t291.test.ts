@@ -155,7 +155,7 @@ describe('T291 : sol vécu, fonctions pures', () => {
 
 describe('T291 : écart de ton du sol la nuit', () => {
   it('à Noël le facteur vaut exactement 1, de jour le gain du sol (T295) aux pavés ; la nuit il pivote sur le ton entre pavés et dallages', () => {
-    expect(solVecu('noel')).toEqual([1, 0]); expect(solVecu('jour')[0] + solVecu('jour')[1] * SOL_VECU_JOUR.pivot).toBeCloseTo(SOL_JOUR, 6); expect(SOL_JOUR).toBeGreaterThan(0.7); expect(SOL_JOUR).toBeLessThan(0.96);   // T1124 : pavés au soleil remontés (0,75 avant), les grandes ombres reprennent la lumière
+    expect(solVecu('noel')).toEqual([1, 0]); expect(solVecu('jour')[0] + solVecu('jour')[1] * SOL_VECU_JOUR.pivot).toBeCloseTo(SOL_JOUR, 6); expect(SOL_JOUR).toBeGreaterThan(0.7); expect(SOL_JOUR).toBeLessThan(0.85);
     const f = Math.fround, [x, y] = solVecu('nuit').map(f), k = (l: number) => f(x + f(y * f(l)));
     for (const l of [0, 0.2, 0.5, 0.82, 1]) expect(f(1 + f(0 * f(l)))).toBe(1);
     expect(k(SOL_VECU_NUIT.pivot)).toBeCloseTo(1, 6);

@@ -105,10 +105,11 @@ export const OMBRE_DU_JOUR: readonly number[] = [0.145, 0.172, 0.23];
 export const OMBRE_SOL = { value: [...OMBRE_DU_JOUR] };
 /** T1124 : à l'ombre, le sol de jour est une masse. `fin` : part du contraste de la pierre (joints, dessus usés) retirée en pleine ombre ;
  *  `plein` : part ajoutée à la couverture d'une ombre cuite (celle des arbres, 0,89, se ferme) ; `paves` : relief ajouté aux joints
- *  des pavés (0,45 la nuit et à Noël : la valeur d'avant ; négatif de jour : la chaussée se calme). Uniforme partagé ; la nuit et à Noël `fin` et
+ *  des pavés (0,45 la nuit et à Noël : la valeur d'avant ; négatif de jour : la chaussée se calme) ;
+ *  `pres` : ce qui leur revient autour du joueur, où `fin` est aussi réduit de moitié. Uniforme partagé ; la nuit et à Noël `fin` et
  *  `plein` valent 0 et leurs deux facteurs exactement 1. */
-export const MASSE_JOUR = { fin: 0.8, plein: 0.15, paves: -0.1 };
-export const solMasse = (jour: boolean): [number, number, number] => jour ? [MASSE_JOUR.fin, MASSE_JOUR.plein, MASSE_JOUR.paves] : [0, 0, 0.45];
+export const MASSE_JOUR = { fin: 0.8, plein: 0.15, paves: -0.1, pres: 0.28 };
+export const solMasse = (jour: boolean): [number, number, number, number] => jour ? [MASSE_JOUR.fin, MASSE_JOUR.plein, MASSE_JOUR.paves, MASSE_JOUR.pres] : [0, 0, 0.45, 0];
 export const SOL_MASSE = { value: solMasse(true) };
 /** (B173, T115) Sur un sol sombre, le pied de la courbe de tons fonce et bleuit l'ombre plus que sur les dalles claires : à
  *  l'écran elle ne gardait que 0,28 de la lumière du sol au soleil sur l'enrobé (0,335 sur les dalles) pour un bleu / rouge de
@@ -122,7 +123,7 @@ export const OMBRE_FONCE = { seuil: 0.5, gain: [0.62, 0.52, 0.34], carre: [0, 0,
  *  ombre / soleil des dalles d'avant (0,304 / 0,338 / 0,417), de 0,14 à 0,47 de luminance, à 2,7 % près. La même part partout :
  *  la tache (`contact.ts`) n'a donc plus qu'une teinte de jour. La nuit et Noël gardent `OMBRE_FONCE`, par les mêmes uniformes
  *  (`SOL_FONCE`, `SOL_FONCE2`, posés par `eclairer`) : trois multiplications-additions de plus par pixel du sol. */
-/** T1124 (B1527) : refait de la même façon sur l'ombre d'aujourd'hui (`OMBRE_DU_JOUR`) et le sol plus clair au soleil : de 0,14 à 0,6 de
+/** T1124 (B1527) : refait de la même façon sur l'ombre d'aujourd'hui (`OMBRE_DU_JOUR`) : de 0,14 à 0,6 de
  *  luminance, l'ombre garde à l'écran, par canal, la part de lumière qu'elle a sur les dalles (0,237 / 0,289 / 0,406), à 5 % près. */
 export const OMBRE_FONCE_JOUR = { seuil: 0.5, gain: [-0.14, -0.21, -0.2], carre: [1.53, 1.34, 0.95] };
 type Fonce = { readonly seuil: number, readonly gain: readonly number[], readonly carre: readonly number[] };
@@ -164,13 +165,12 @@ export const REFLET_SOL_JOUR: readonly number[] = [1.48, 1.52, 1.66], SOL_REFLET
  *  les flaques des réverbères le sol n'est plus une nappe unie. Uniforme partagé, posé par `eclairer`. */
 export const SOL_VECU_NUIT = { pivot: 0.64, pente: 0.8 };
 /** (T295, B622) Gain du sol de jour : le sol clair, 60 % de l'image, tenait la médiane de l'image à 154–167 sur 255 quand les
- *  références du propriétaire sont à 80–126. Par le facteur de T291, donc sans opération de plus ; la nuit et Noël gardent 1.
- *  T1124 : 0,94 (0,75 avant) : les ombres, plus grandes et plus pleines, tiennent la médiane ; le soleil peut redevenir franc. */
-export const SOL_JOUR = 0.94;
+ *  références du propriétaire sont à 80–126. Par le facteur de T291, donc sans opération de plus ; la nuit et Noël gardent 1. */
+export const SOL_JOUR = 0.75;
 /** (T436) Le jour aussi, l'écart de ton du sol est creusé : `SOL_JOUR` vaut au `pivot` (les pavés, qui ne bougent pas), les dalles au
- *  soleil remontent, l'enrobé et la crasse descendent un peu (T1124 : pente 0,2, 0,7 avant : l'écart de ton passe aux ombres, le sol se calme). Le plein soleil peut remonter
+ *  soleil remontent (× 0,95 à leur luminance cuite de 0,78, contre 0,75), l'enrobé et la crasse descendent un peu. Le plein soleil peut remonter
  *  parce que l'ombre des nuages (`decor/nuages.ts`) en reprend ailleurs. Mêmes deux nombres, donc aucune opération de plus. */
-export const SOL_VECU_JOUR = { pivot: 0.5, pente: 0.2 };
+export const SOL_VECU_JOUR = { pivot: 0.5, pente: 0.7 };
 export const solVecu = (monde: Monde): [number, number] => monde === 'nuit' ? [1 - SOL_VECU_NUIT.pente * SOL_VECU_NUIT.pivot, SOL_VECU_NUIT.pente]
   : monde === 'jour' ? [SOL_JOUR - SOL_VECU_JOUR.pente * SOL_VECU_JOUR.pivot, SOL_VECU_JOUR.pente] : [1, 0];
 export const SOL_VECU: { value: [number, number] } = { value: solVecu('jour') };
