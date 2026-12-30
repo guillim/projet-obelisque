@@ -26,6 +26,7 @@ Pour un agent qui pose ou reprend une devanture : chaque métier ci-dessous a so
 | `hotel` | `metier_hotel.py`, `garnir_hotel.py` | `salon` | voir `metier_hotel.py` |
 | `bazar` | `metier_bazar.py`, `garnir_bazar.py` | `bazar` (petits prix), `tabac` (buraliste) ; 6 variantes | 2,4 à 14 m |
 | `souvenirs` | `metier_souvenirs.py`, `garnir_souvenirs.py` | `souvenirs` ; 2 salles, 6 vitrines, 12 variantes | 2,4 à 14 m |
+| `telephones` | `metier_telephones.py`, `garnir_telephones.py` | `telephones`, `televiseurs` ; 2 salles, 4 genres (téléphones, réparation, télévisions, ordinateurs), 9 vitrines | 2,4 à 14 m |
 
 Largeurs : « 2,4 à 14 m » est la plage des façades relevées et essayées à blanc (sonde), hors de laquelle l'outil refuse. La pharmacie refuse aussi 2,52 à 3,07 m, 3,72 à 4,06 m et 4,91 à 5,04 m (aucun nombre de travées ne tombe à 12 % près).
 
@@ -959,6 +960,36 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 **Mesures** (`banc_metier.py`) : 41 pièces, 10 635 triangles, 371 308 octets, atlas 2,19 Mio. Étroite : 2 476 triangles dedans, 2 826 en tout ; large : 4 358 et 4 852 ; 3,16 Mio. À blanc, huit façades de 2,4 à 14 m : aucune refusée, 5 891 triangles au plus.
 
 **Défauts** : le mur est peint, sans relief de biais ; sur les façades de plus de 10 m, la même pièce de vitrine revient deux ou trois fois.
+
+### Les téléphones et les télévisions (T1062)
+
+`metier_telephones.py`, métier `telephones`, deux styles : `salle(A, style, comptoirs, depart, ton, bas)`.
+
+- **`boutique`** : à 8 m, le mur de coques de toutes les couleurs, les cercles de lumière et le téléphone géant (1,35 m) ; à 3 m, tables d'essai, casques, montres, tourniquet, boîtes. Le réparateur y a en plus l'établi à lampe-loupe et le caisson lumineux « REPARATION ».
+- **`ecrans`** : à 8 m, le mur de télévisions allumées sur anthracite ; à 3 m, machine à laver, enceintes, petit électroménager, aspirateur, ordinateurs.
+- **Images** : fonds d'écran, paysages et affiches dessinés par nous ; ni marque, ni icône connue, ni prix.
+- **Hauteurs** : comptoir `C` ; `rail` et `anneau` à 2,15, `caisson-*` à 2,25, `affiche-*` et `ecran-*` au mur à 1,85.
+- **Tri** (`garnir_telephones.py`) : par commerce ; `cy-repar` en réparation, `eldelo` en ordinateurs.
+
+| Pièces | Triangles | Largeur × hauteur × profondeur (m) |
+|---|---|---|
+| `geant-bleu` ; `geant-vague` ; `telephones` | 62 ; 62 ; 228 | 0,64 × 1,34 × 0,35 ; 0,64 × 1,34 × 0,35 ; 0,50 × 0,24 × 0,18 |
+| `tablettes` ; `table-demo` ; `montres` | 40 ; 556 ; 234 | 0,66 × 0,29 × 0,17 ; 1,60 × 1,14 × 0,76 ; 0,40 × 0,26 × 0,10 |
+| `casques` ; `enceintes` ; `nomades` | 696 ; 282 ; 336 | 0,74 × 0,30 × 0,24 ; 0,63 × 0,36 × 0,25 ; 0,60 × 0,13 × 0,21 |
+| `tourniquet` ; `boites` ; `etabli` | 280 ; 120 ; 358 | 0,48 × 1,58 × 0,48 ; 0,50 × 0,31 × 0,28 ; 0,84 × 0,53 × 0,40 |
+| `tele-mer` ; `tele-monts` ; `ecran-mural` | 44 ; 44 ; 12 | 1,24 × 0,78 × 0,24 ; 0,94 × 0,61 × 0,24 ; 1,10 × 0,63 × 0,03 |
+| `ecran-mer` ; `meuble-tele` ; `barre-son` | 12 ; 88 ; 32 | 1,10 × 0,63 × 0,03 ; 1,44 × 0,45 × 0,41 ; 1,19 × 0,33 × 0,22 |
+| `colonne` ; `lave-linge` ; `petit-menager` | 204 ; 162 ; 416 | 0,30 × 1,05 × 0,36 ; 0,60 × 0,85 × 0,61 ; 0,72 × 0,34 × 0,18 |
+| `aspirateur` ; `portables` ; `poste` | 169 ; 52 ; 166 | 0,26 × 1,14 × 0,25 ; 0,83 × 0,23 × 0,37 ; 0,91 × 0,47 × 0,44 |
+| `table-ecrans` ; `cube-blanc` ; `cube-corail` | 148 ; 10 ; 10 | 1,66 × 1,05 × 0,78 ; 0,44 × 0,26 × 0,44 ; 0,42 × 0,42 × 0,42 |
+| `cube-turquoise` ; `cube-ardoise` ; `cube-nuit` | 10 ; 12 ; 12 | 0,44 × 0,30 × 0,44 ; 0,46 × 0,28 × 0,46 ; 0,42 × 0,46 × 0,42 |
+| `affiche-casque` ; `affiche-ecran` ; `caisson-reparation` | 34 ; 34 ; 24 | 0,84 × 0,84 × 0,04 ; 0,84 × 0,84 × 0,04 ; 0,92 × 0,82 × 0,06 |
+| `caisson-reprise` ; `caisse` ; `anneau` | 24 ; 34 ; 138 | 0,92 × 0,82 × 0,06 ; 0,62 × 0,43 × 0,36 ; 0,84 × 0,50 × 0,84 |
+| `rail` | 154 | 1,20 × 0,24 × 0,17 |
+
+**Mesures** (`banc_metier.py`) : 37 pièces, 5 299 triangles, 214 524 octets, atlas 2,19 Mio. Étroite : 2 232 triangles dedans, 2 582 en tout ; large : 1 997 et 2 491 ; 3,16 Mio. À blanc, huit façades de 2,4 à 14 m : aucune refusée, 5 900 triangles au plus.
+
+**Défauts** : le mur peint est sans relief de biais ; le vendeur d'ordinateurs garde les machines à laver peintes au fond ; à 14 m les téléphones géants reviennent.
 
 ## Intérieurs à part
 Un intérieur demandé par le propriétaire pour une adresse précise, différent du standard de son métier. Il n'appartient qu'à cette adresse.
