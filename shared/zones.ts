@@ -122,6 +122,8 @@ export interface ZoneCat {
   /** Pièces du lointain de la place cachées tant que la zone est montrée (noms de maillages). T381 : ou du paquet de la zone parente
    *  (`zone-<parent>-<maille>`). */
   remplace: string[];
+  /** T1101 : murs du paquet rendus à un voisin montré : triangles de `maille` entièrement dans `boite` [x0, y0, x1, y1] (zones/rendus.ts). */
+  rendus?: { maille: string; voisin: string; boite: [number, number, number, number] }[];
   /** T286 : au-dessus de chaque solide du paquet de marque `sur`, un solide en hauteur seulement (`ZoneSim.dessus`), carré de
    *  demi-côté `demi`, sommet à `z`. */
   coiffes?: { sur: string; demi: number; z: number }[];

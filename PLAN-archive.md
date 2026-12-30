@@ -13,6 +13,7 @@ Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la 
 
 ## Done (one line per merged task, newest first)
 - 30 déc. : T1056 (PR 422), T1063 et T1064, outil de pose corrigé (murs voisins, coins de rue, soleil des rues en biais, façade changée, `--retirer`) et rue des Mathurins, 16 boutiques garnies (`mathurins` v11). Non faits : essais de rendu, iPhone.
+- 30 déc. : T1101 (B1031), les murs qui barraient la rue côté quai au pied du Louvre (lieu `galerie`) et la rue de la Pépinière vers `havre` partent quand le voisin est montré (`catalogue.rendus`, sans refaire de paquet) ; les autres paires du relevé ne sont jamais à l'image.
 - 30 déc. : relevé des branches : `capucines`, `montmartre` (T846, T847, T874 à T939, PR 408) et sept lignes de rues en jeu quittent `PLAN.md` ; « Pris ailleurs » y dit qui tient quoi.
 - 30 déc. : T1090 (heure dorée), la lumière du jour devient celle d'une fin d'après-midi : soleil doré, ombres bleues, voile doré vers le soleil, ciel photo rééclairé, liseré sur les gens ; nuit et Noël inchangés (`t1090.test.ts`). Adoptée par le propriétaire sur planches. Retour : `git revert` de la fusion. Non vérifiés : iPhone, temps d'image avec les paquets, tout test de rendu. Restent B1525, B1526, B1527.
 - 30 déc. : T1048 à T1052, intérieurs et garnitures automatiques de treize métiers (PR 417) ; relue, mode d'emploi corrigé par T1056.
@@ -859,6 +860,8 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 | D15 | Repo pushed to GitHub, `CLAUDE.md` and this plan written | 16 Dec | — |
 
 ## Backlog clos
+
+- B1031 (T715, clos par T1101, 30 déc.) : murs d'un voisin dans un lieu ouvert. Corrigés : `louvre`→`galerie`, `augustin`→`havre`. Les autres paires ne sont jamais à l'image là où l'on marche (vérifié par `t715-murs`), sauf `haussmann`→`havre` et `havre`→`augustin`, gardées pour la vue, et les deux de `paix` (B1085).
 
 28 Dec (B886, room in `PLAN.md`): settled halves of three rows removed, what is left stays there under the same ID. Original text:
 - B1300 (T823, 29 déc.) : coin noir au-dessus du passage est de `carree` ; corrigé, `docs/details-colonnade.md`, étape 7.
