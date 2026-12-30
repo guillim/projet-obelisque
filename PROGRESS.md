@@ -11401,6 +11401,12 @@ Adoptée par le propriétaire sur planches avant / après (30 déc. : « ça me 
   Le passage de 19 à 4 % sur `n-t1080-nord` entre 2 et 3 n'est pas expliqué : cette vue n'a pas de voiture allégée ; le bruit d'une série à l'autre est de cet ordre.
 - **T432, quatrième vue** : les 20 000 triangles de plus (225 042 → 244 980) sont deux voitures garées, à 9,6 et 12,1 m de la caméra, passées de l'intermédiaire (4 336 à elles deux) au détaillé (24 300). Tout à l'image : ce compte ne contient pas d'ombre. Roues vues de dos : 240 580. Plafond 227 500 → 242 900, les trois autres inchangés.
 - **Pas fait** : essais de rendu, bascule de 16 à 19 m image par image, iPhone.
+- **Corrections de relecture (30 décembre).**
+  - Tour sur place, rue Royale, un tour en (-10,8 ; 278,1) et un en (-4 ; 300), circulation figée : 24 changements de niveau (19 + 5) avant, 0 après. Cause : seules les voitures dans le champ se disputaient les places, à une distance prise depuis une caméra qui tourne à 4,7 m du joueur. `fleet.centre` ; l'essai du tour compte 14 changements sur l'ancien `cars.ts`. Circulation en marche : il en reste 2, sur deux voitures (20 avant).
+  - `royale.garees`, circulation retirée : 141 691 → 136 665 triangles, 85 → 82 appels.
+  - Roues : essai `JANTE_CUITE` [0x505050, 0x989898] et [0x888888, 0xb8b8b8], retiré (citadine 110 → 99 pour 92 devant la façade, mais 70 → 65 pour 80 dans la rue ; SUV à 34,9 m, 63 → 60 pour 74).
+  - Garée (-7,7 ; 226,4) qui perd puis reprend le détail en marchant : une voiture de la circulation plus proche prend une des deux places (vu à la 5e de six marches ; elle arrivait en (1,6 ; 217,2)). Laissé tel quel.
+
 ## T1070 : mobilier commun des rues, essai sur `haussmann` et `garnier` (30 décembre)
 
 Règles et limites : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `client/src/zones/mobilier.ts`, `mobilier-modeles.ts`, `tools/map/feuilles_fines.py`, `client/test/t1070-mobilier.test.ts`.
