@@ -11445,6 +11445,17 @@ Ce qu'elle mesure, comment noter un résultat, limites : `docs/domaines/performa
 - **Jeu inchangé** : `dist/index.html` de 4 995 191 octets, même sha256 avec et sans la page (écart 0).
 - **Essayé sur ordinateur** (Chrome, paliers raccourcis, aucun chiffre à garder) : choix du modèle, téléphone tenu droit puis retourné, Stop puis reprise, onglet caché, page rechargée en plein palier, carte graphique reprise, processeur ralenti cinq fois (seuils trouvés, arrêt sous 30), test de chaleur raccourci. Puis dans un cadre d'une autre origine, comme sur claude.ai : départ, 37 paquets lus, copie, résultat retrouvé après rechargement. Si le cadre refuse le stockage, la page prévient au départ et un rechargement perd l'essai.
 - **Non vérifié** : tout iPhone, la page menée au bout dans l'artefact lui-même (il demande une connexion), le verrou d'écran (refusé dans un cadre : l'écran peut se mettre en veille, la page le voit et s'arrête). Essais de rendu et vitest entier non lancés.
+## T1110 : corbeilles de rue à sac plastique vert (30 décembre)
+
+Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `corbeille` dans `client/src/zones/mobilier-modeles.ts`, `mobilier.ts`, `client/test/t1070-mobilier.test.ts`.
+
+- Retrouvées : 9 dans haussmann, 9 dans garnier, 41 triangles cuits chacune ; le modèle en a 340. Page + 1 533 octets (4 929 248 → 4 930 781). Aucun matériau ni maillage de plus : 0 appel, 0 programme.
+- Triangles : + 299 par corbeille à moins de 20 m. À (175 ; 1068), la vue la plus chargée connue : + 9 362 → + 9 661 contre le parent de T1070 (calculé : une corbeille en portée, vue non reprise). En marchant, la marge de l'échange peut en garder une seconde (+ 9 960). Balayage de la rue au pas de 1 m (3 m avant) : 9 118 triangles de mobilier au plus, sans les arbres.
+- Seuil : essayé à 30 m, le maximum du balayage (pas de 3 m) montait à 9 734 pour un écart de quelques points d'écran ; gardé à 20 m.
+- Vu : au cap 0 le poteau sautait d'un quart de tour à l'échange (les pièces cuites suivent la rue) ; son côté est lu dans la pièce cuite.
+- Sac opaque, lu comme du plastique à 3 m sur les captures ; un matériau transparent n'a pas été essayé.
+- Non vérifié : temps d'image (aucun modèle ni distance déjà en place n'a changé), iPhone, échange image par image.
+
 ## T1101 : murs d'un lieu voisin dans l'aire d'un lieu ouvert (B1031, 30 déc. 2026)
 
 - **Diagnostic.** `zones.ts` (`dessiner`) ne dessine un lieu en plus du mien que s'il partage une porte avec le mien, s'il est du même carrefour, ou si les deux sont des sorties de la place. `rohan`→`tuileries`, `rivoli`→`carrousel`, `pepiniere`→`malesherbes` ne remplissent aucune condition : jamais à l'image là où l'on marche, rien changé. `royale`→`malesherbes` : seulement au carrefour `madeleine`, qui ôte alors le mur. `t715-murs` vérifie ces raisons.
