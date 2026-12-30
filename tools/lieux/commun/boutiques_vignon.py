@@ -92,6 +92,7 @@ def mosaique():
     return t
 
 
+PV.METIERS['serrurerie'] = PV.METIERS['vide']                                            # le serrurier garde le sol et le mur peints de son relevé : aucun octet de la rue ne bouge
 PV.PIECES.update({'mosaique-abeilles': mosaique, 'jambons': jambons, 'annonces': annonces, 'clefs': clefs, 'parapluies': parapluies, 'timbres': timbres})
 
 N_ = (24, 24, 26)
@@ -123,7 +124,7 @@ LISTE = [
     ('VE', 115, 7, 'rucher', "LA MAISON DU MIEL", 'bio', 'P', 'D', dict(c=(31, 74, 92), l=(226, 190, 110), cadre=(206, 168, 92), fond='f-alveoles', pieces=('pots', 'bocaux', 'huiles'), bas=0.6, emb=abeille, g='plume')),
     ('VE', 121, 4, 'fleurdelune', 'Belle Fleur', 'beaute', 'E', 'E', dict(c=(232, 200, 204), l=(150, 70, 90), g='main', pieces=('roses',), fond='f-rose', bas=0.25)), ('VE', 131, 5, 'lueurs', "Les Lumières du Temps", 'beaute', 'T', 'E', dict(g='main')),
     ('VE', 136, 4, 'bureaux', 'BUREAUX', 'vide', 'T', 'E', dict(l=(110, 108, 104), pieces=(), fond='f-blanc')), ('VE', 145, 5, 'sakuya', 'KOYA', 'salonthe', 'T', 'D', dict(c=(60, 70, 40), st=(110, 150, 60), l=(240, 236, 214))),
-    ('VE', 150.5, 5, 'serrurerie', 'SERRURERIE', 'vide', 'T', 'K', dict(c=(120, 124, 128), l=BLANC, pieces=('clefs',), fond='f-gris')), ('VE', 157, 3.6, 'angele', "Angélique Chiba", 'chocolat', 'T', 'J', dict(c=(232, 120, 50), l=BLANC, g='plume')),
+    ('VE', 150.5, 5, 'serrurerie', 'SERRURERIE', 'serrurerie', 'T', 'K', dict(c=(120, 124, 128), l=BLANC, pieces=('clefs',), fond='f-gris')), ('VE', 157, 3.6, 'angele', "Angélique Chiba", 'chocolat', 'T', 'J', dict(c=(232, 120, 50), l=BLANC, g='plume')),
     ('VE', 162, 5, 'rouefolle', 'LA ROUE LIBER', 'sport', 'T', 'D', dict(c=(24, 60, 50), l=BLANC, pieces=('velo',), fond='f-gris')), ('VE', 170, 4, 'azur', 'CASA ZUR', 'tables', 'T', 'F', dict(st=(40, 36, 40))),
     ('VE', 175.5, 6, 'marmite', 'Le Roi du Pot-au-Feu', 'brasserie', 'P', 'G', dict(c=(44, 30, 28), st=ROUGE, l=BLANC, g='main', pieces=('table1', 'comptoir'), fond='f-bistro')), ('VE', 183, 4, 'poivresel', 'SPICED', 'tables', 'T', 'G', {}),
     ('VE', 191, 5, 'hartmann', 'WILLMAN', 'mode', 'T', 'A', dict(c=N_)), ('VE', 199, 7, 'agence', 'AGENCE', 'vide', 'T', 'E', dict(c=(222, 206, 160), l=(110, 84, 40), pieces=('annonces',), fond='f-blanc')),
