@@ -11770,3 +11770,10 @@ Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `client/src/
 - **Teinte à l'écran**, pixels sombres de la vue, pièce simple puis détaillée : `haussmann` de près 5,7 / 18,2 / 21,3 puis 5,9 / 17,1 / 16,1 (28,4 de bleu avant la retouche) ; `garnier` à la caméra du jeu 18,8 / 21,3 / 26,9 puis 18,7 / 21,6 / 26,4.
 - **Coûts.** Triangles par pièce inchangés (111 à 194, lanterne 450), donc temps d'image non remesuré. Page 4 987 502 → 4 987 984 octets (+ 482). Étape la plus longue du relevé 15,2 ms (hors navigateur, Mac). Balayage : 0 retour, 0 éclair, 13 199 sommets.
 - **Non vérifié** : iPhone, échange image par image, vitest entier, autres essais de rendu.
+
+## 2026-12-30 — T1210 : boulevard des Batignolles, du métro Rome à la place Prosper-Goubaux (`villiers`)
+
+- **Fait** : 441 m de boulevard au bout de `batignolles`, ouverts aux piétons et aux voitures : pont sur les voies de Saint-Lazare, lycée Chaptal, théâtre Hébertot, manège, horloge et buste de la place, 31 devantures. `ZONES_PROTO` 24 : fermé en ligne tant que le serveur n'est pas redéployé.
+- **Coût** : 82 % des octets, 83 % des triangles, 85 % des appels, 86 % des textures ; `batignolles` v2 à 86, 81, 90 et 87 %.
+- **Écarts** : au-dessus des 75 % visés pour un premier paquet ; sept commerces sans devanture propre. Barrières de `batignolles` 101 → 85 : son cadre s'arrête à la porte, les autres étaient au-delà.
+- **Non vérifié** : iPhone, temps d'image réel.

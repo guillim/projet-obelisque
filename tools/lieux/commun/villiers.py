@@ -133,7 +133,7 @@ class Villiers(BA.Batignolles):
             for i in range(k): a, b = y0 + (y1 - y0) * i / k, y0 + (y1 - y0) * (i + 1) / k; z0, z1 = (0.6, 1.45) if i % 2 else (1.45, 0.6); [V.plan([(x + e * 0.03, a, z0), (x + e * 0.03, b, z1), (x + e * 0.03, b, z1 + 0.1), (x + e * 0.03, a, z0 + 0.1)], ACIER, (e, 0, 0)) for e in (-1, 1)]
         for i, t0, t1 in v['rames']: self.rame(v, i, t0, t1)
         for a, b in v['grilles']: self.grille_lances(a, b)
-        for z, ton, P in v.get('sols', []): V.plan([(x, y, z) for x, y in P], ton, (0, 0, 1))       # le sol des rues de côté que la vue de repli du voisin ne couvre pas
+        for z, ton, P in v.get('sols', []): V.plan([(x, y, z) for x, y in P], tuple(ton), (0, 0, 1))       # le sol des rues de côté que la vue de repli du voisin ne couvre pas
 
     def rame(self, v, i, t0, t1):
         """Une rame de banlieue sans marque : caisse blanche, bande de fenêtres, bas de caisse bleu."""
@@ -175,6 +175,7 @@ class Villiers(BA.Batignolles):
         for a, b in ((a0, c0), (c1, b1)): self.aile(M, a, b, g, fond)
         for a, b, vide in ((ya, a0, 0), (b1, yb, 1)): self.angle(M, a, b, v['haut_angle'], fond, vide)
         self.avant_corps(Mur(V, x + 0.18, 1), c0, c1, v['haut_centre'], fond, x)
+        M.bloc(c1 + 0.35, c1 + 1.0, 1.75, 2.35, 0.06, (112, 108, 104), 'h'); M.rect(c1 + 0.4, c1 + 0.95, 1.8, 2.3, (206, 200, 190), 0.07)      # la plaque à la mémoire des élèves juifs déportés, sans texte
         F, z = self.F, SL.SLAB_H; xg = x + 0.52                                       # la grille basse au pied du mur
         for a, b in ((ya + 0.4, (c0 + c1) / 2 - 2.4), ((c0 + c1) / 2 + 2.4, yb - 0.4)):
             for h in (0.2, 0.95): F.plan([(xg, a, z + h), (xg, b, z + h), (xg, b, z + h + 0.04), (xg, a, z + h + 0.04)], FER, (1, 0, 0))
