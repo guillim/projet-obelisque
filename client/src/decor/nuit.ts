@@ -27,6 +27,7 @@ import { habitsFestival } from '../personnages/tenues';
 import { DRONES, spectacle } from '@shared/drones';
 import { abscisseAllumeur, ALLUMEURS, heureMeneur, poserFestival, procheRoute, surRoute } from '@shared/festival';
 import { construireCube, poserCubeNuit } from './cube';
+import { poserEnvolNuit } from './envol';
 import type { Decor } from './contexte';
 import { heureMur, MUR_TUILERIES } from './mur';
 import { FEN_NOEL, FEN_REGLAGE, fenetresDeNuit, fenetresLoin } from './fenetres-nuit';
@@ -355,6 +356,7 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   // les pièces du festival sont solides de nuit seulement (joueur, promeneurs, voitures, ballon)
   poserFestival(n);
   poserCubeNuit(n);   // T64d : le cube arc-en-ciel, solide de nuit seulement
+  poserEnvolNuit(n);   // l'Envol, la statue ailée : solide de nuit seulement
   eauNuit(n);   // l'eau des fontaines aux couleurs de l'arc-en-ciel (decor/monuments.ts)
   habitsFestival(n);   // tenues de festival pour les passants et les foules (personnages/tenues.ts)
   if (n) { departAllumeurs(horloge); v.festival.maj(horloge); poserLasers(origine, horloge); allumerLampes(tempsAllumeurs(horloge)); }   // une première pose ; ensuite avant chaque rendu

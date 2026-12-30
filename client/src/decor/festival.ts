@@ -20,6 +20,8 @@ import { elephantsIdx, elephantsMorceaux, elephantsN, poserElephants } from './e
 import { ELEPHANTS, FUSEES_MAX } from '@shared/playa';
 import { ARTIFICE_N, artificeIdx, poserArtifice } from './artifice';
 import { BEAT, PUBLIC, PUBLIC_N } from './public-nuit';
+import { envol } from './envol';
+import { ENVOL } from '@shared/envol';
 
 // Les corps sont éclairés par leurs propres lumières : leurs couleurs de sommets dépassent 1 (la lune seule les laisserait noirs).
 // Même matière, même programme ; on ne les voit que de nuit.
@@ -823,6 +825,9 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
     corps.push(poser(eclaire(geo, f.metal ? METAL_ECLAT : ECLAT), p)); yield;
     lum.push(poser(lumieres(f.lum), p)); yield;
   }
+  // l'Envol : tôle et fentes déjà colorées par sommet (deux bruns, lumière du jaune à la braise), versées telles quelles dans les mêmes maillages
+  const e = envol(); yield;
+  corps.push(poser(e.corps, ENVOL)); lum.push(poser(e.lum, ENVOL)); yield;
   // T390 : le cube n'a pas d'appel de dessin à lui : son corps, immobile et de même matière, est avec les sculptures ; sa lumière avec les feux
   const [cubeCorps, cubeLum] = cube?.objets.map(o => (o as THREE.Mesh).geometry) ?? []; if (cube) corps.push(cubeCorps);
   const fixes = seul(mergeGeometries(corps)!); fixes.name = 'festival-corps'; fenetrer(fixes); yield;
