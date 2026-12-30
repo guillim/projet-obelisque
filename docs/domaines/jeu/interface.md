@@ -21,7 +21,6 @@ What the player touches and reads. Texts and languages: `docs/domaines/jeu/langu
 - **Emotes, never text chat (owner, 17 Dec, T23):** nine fixed emoji, shown 3 s (`EMOTE_MS`), at most one per second and per person (`EMOTE_GAP_MS`), checked by the server too. The typed pseudo is the only free text others see. "bonjour" and "danse" come with a body gesture, the same for every body (T119, B28; `poseEmote` in `jeu/emoticones.ts`; drawing in `personnages.md`), with no new message.
 - **Ninth emote, the selfie (T129, B120; `E_SELFIE`, rank 8):** the eight first keep their place on the ring, the ninth is a disc of the same size right of the ring (left when there is no room). The gesture holds standing or walking up to 2.4 m/s; above, or when the body is not drawn for a quarter of a second, it stops for good and only the bubble stays. While the arm is up the bubble sits 0.4 m higher. The server accepts rank 8 through the shared `emoteId`; a pedestrian answers it like any emote, never by a selfie. Its camera: `docs/domaines/jeu/camera.md`.
 - **Reading a records sheet (T775, owner, 29 Dec; `jeu/feuilles-plan.ts`, `jeu/feuilles.ts`, `jeu/actions/feuilles.ts`, key L):** the sheets on the back of the Grand Prix and Christmas cabins show the board the phone has (`envois.meilleurs`). On foot within 2.4 m of the back and turned towards it, REGARDER shows above POING; the camera glides in 0.6 s to 0.63 m from the sheet; the same spot shows DÉZOOMER and the other pedals hide. DÉZOOMER or pushing the stick glides back (a stick still held at the press must first be let go). Blow, fall, hug, action, emote, ride or teleport end it by the same glide; car, passage or another world at once. **No control is ever locked.** Being offered widens the place (0.3 m, 0.25 m aside) so the button does not flicker. Anyone within 0.8 m of the camera or between it and the sheet is not drawn on my screen only. Camera step between two frames below 0.35 m, interruptions included (tested).
-- **Reading the obelisk's sign (T1130; `jeu/actions/pancarte.ts`, key I):** on foot in front of the pedestal's Tuileries face, from the granite to 9.5 m (5 m beyond the railing) and 4 m each side, LIRE shows in REGARDER's place (1 m of margin before it goes). It opens the message in large over the game, which goes on; the cross, a touch outside or LIRE again closes it, and so does anything that takes the player away (hit, down, hugged, teleport, passage, car, scooter, balloon, too far). The message stays in French in every language. No finger is taken over. Removal list: `docs/domaines/decor/sculpture.md`, « Pancarte du piédestal ».
 - **Other worlds' entrances stay secret:** nothing in the start screen, the HUD or `README.md` hints at the passage (`docs/domaines/jeu/nuit.md`).
 
 ## Limits
@@ -36,7 +35,6 @@ What the player touches and reads. Texts and languages: `docs/domaines/jeu/langu
 - social and places: `emote.ts`, `names.ts` (suggested names and the pseudo sanitiser `cleanName`, shared by client and server), `balloon.ts`, `crepes.ts` (truck, vendor, queue; entry point of `camion.ts` and `comportements/file-crepes.ts`), `concert.ts` (stage, 150 places, pushing and return).
 - `jeu/icones.ts` (T93: the buttons' line icons, default icon; no DOM, lowest layer)
 - `jeu/emoticones.ts` (emote bubbles, pedestrian reactions, relay)
-- `jeu/actions/pancarte.ts` (T1130: LIRE in front of the obelisk's sign, and the message in large)
 - `jeu/feuilles-plan.ts` (T775: what each records sheet says, when it is drawn, where REGARDER is offered, the camera's progress; no rendering), `jeu/feuilles.ts` (wired to the board, the camera and the people in the way) and `jeu/actions/feuilles.ts` (the button)
 - `jeu/hud.ts` (in-game readouts)
 - `jeu/accueil.ts` (start screen)
@@ -47,7 +45,6 @@ What the player touches and reads. Texts and languages: `docs/domaines/jeu/langu
 
 One line per test; what each proves in full: `histoire/interface.md`, "Checks".
 
-- `t1130.test.ts` (LIRE and its message; see `decor/sculpture.md`)
 - `t775.test.ts` (sheets, REGARDER only behind the cabin, zoom, return and each forced exit, passer-by not drawn; see `decor.md`) and `t775-dos.test.mjs` in vitest (T775: walking from the door round to the back of both cabins, real solids and real zone engine, control without the cabin)
 - `zoom.test.ts` in vitest (T450: the real script of `index.html` on a fake page: second tap cancelled, click given back once, slide, fields, pinch, zoomed page, scrolling panels)
 - `depart.test.ts` in vitest (T433): the obelisk is in the first image of the 48 places, beside the player and not behind; free path and vehicles, see `voitures.md`.

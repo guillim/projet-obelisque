@@ -11571,15 +11571,24 @@ Demande du propriétaire : `CLAUDE.md` « beaucoup trop gros », « en dessous d
 - **Non vérifié** : aucun chiffre du §2 n'a été remesuré, d'où leur retrait. Langue : les fichiers déplacés restent en anglais, comme l'ancien `CLAUDE.md`.
 - **Non faits** : vitest entier, tout essai de rendu.
 
+## T1161 : tenue et cheveux du héros vus de dos (30 décembre)
+
+Règles, coût et limites : `docs/domaines/personnages/heros.md`. Outils : `tools/humans/tenue/LISEZMOI.md`. Adoptée par le propriétaire le 30 décembre ; branche `t1122-heros-tenue` (la tâche s'est appelée T1122, puis deux autres numéros pris par `main`).
+
+- **Démarche** : un tissu peint gardait la silhouette du corps ; un maillage à part, cousu et simulé hors ligne dans six poses, donne l'ampleur, l'ourlet et les manches froncées. Mélange des plis dans le nuanceur de sommets, poids sur le CPU.
+- **Seconde passe** : haut arrêté à la hanche avec bord-côte (on lisait une tunique), encolure ronde à la base du cou, sans bande de couleur ; mêmes plis chez la femme ; normales du pantalon adoucies ; écusson agrandi sans mot et poignets de 6 cm (à 10 m, rouge, bleu et vert se distinguent sur capture ; avec le petit écusson, non).
+- **Plis en mouvement** : plus grand déplacement propre d'un pli en une image à 120 Hz, sans inertie : 13,6 mm à la marche, 35,5 mm au demi-tour ; avec : 4,6 mm et 5,9 mm au pire (départ, virage, arrêt, course, demi-tour, h1 et f1).
+- **Poids** : page 5 053 926 → 5 072 071 octets (+ 18 145) ; paquet + 304 774 octets (deux fichiers). Tissu : 4 000 triangles par personne habillée.
+- **Mini-mesure** (rendu logiciel, B/A contre `main`, 16 paires, aucune mesure voisine pendant) : + 2,6 % au cadrage visé, + 5,1 % de près, + 5,7 % à six joueurs ; cette dernière refaite seule : + 6,0 %. Première version : + 7,0, + 4,6 et + 16,2 %. Une série faite pendant la mesure d'une autre session (+ 8,0, − 0,2, + 15,8 %) est écartée. Ce qui a payé : tissu pour deux joueurs au plus, 5 400 → 4 000 triangles, mèches moins nombreuses, plus larges, sans ombre et non dessinées quand personne ne les porte. Arrêt aux 30 minutes prévues.
+- **Pièges** : `ab.mjs` se lance ici avec `node --import ./test/avec-paquet.mjs`. `people.hide` et l'horloge du jeu : une capture par `shot` seule fige l'horloge, la relève de la tenue n'y avance pas. Un corps réduit à des points garde une bande à l'entrejambe. Le jean peint, bleui par sa texture, a sa propre teinte (`JEAN_PEINT`). Tout fichier de `tex/` se déclare dans `deploy/publication.mjs`.
+- **Vu** (puce graphique du Mac) : soleil, contre-jour, ombre, nuit ; gestes à un instant chacun ; film de la marche, 40 images de suite au départ et au virage : aucun pli ne saute. Noël vu à la première passe seulement. Les plis du dos sont plus doux en marche qu'à l'arrêt.
+- **Ombre des nuages (T1160)** : absente de `main` à la fusion ; planches et film faits sans elle. Vérifié sur une fusion d'essai jetée : les nuanceurs du tissu, du corps et des mèches lisent tous la part de soleil du nuage. `main` fusionnée ensuite avec T1160 : quatre captures, deux corps à deux endroits à l'ombre d'un nuage, haut, pantalon et cheveux s'assombrissent avec le sol.
+- **Non faits** : essais de rendu, vitest entier, iPhone ; escalade, trottinette, conducteur, batte en main, changement de niveau image par image. `t298-chargement`, « copie locale lente », échoue aussi sur `main` sur ce Mac.
 ## T1130 : pancarte du piédestal et bouton LIRE (30 décembre)
+## T1130 : pancarte du piédestal, posée puis retirée (30 décembre)
 
-Décision, coût et liste de retrait : `docs/domaines/decor/sculpture.md`, « Pancarte du piédestal » ; bouton : `docs/domaines/jeu.md`.
+Pancarte du piédestal de l'obélisque et son bouton, posés le 30 décembre et retirés le même jour à la demande du propriétaire.
 
-- **Taille et hauteur.** Premier essai 3,3 × 2,6 m, milieu à 3,52 m : depuis la grille, la première ligne sortait par le haut de l'image. Retenu 3,3 × 2,3 m, milieu à 2,79 m : tout le texte tient au-dessus des pointes et de la tête du joueur. Gain de la peinture 1,25 neutre (gris bleu à l'ombre) puis 1,6 / 1,5 / 1,3.
-- **Coût.** Page 4 942 266 → 4 948 378 octets contre le parent ee7b66e6f. Programmes 126 → 126, textures 134 → 135 (page `#test`, sans paquets). Triangles calculés sur la géométrie : 322.
-- **Vu** (Chrome, écran de téléphone émulé, 844 × 390 et 667 × 320) : jour, festival, monde de Noël ; ouvert au toucher sur LIRE, fermé au toucher à côté.
-- **Essai rougi** par : mode voiture retiré, côté du piédestal retiré, choc retiré, marge à 0, une lettre changée.
-- **Non vérifié** : iPhone, encoches réelles, temps d'image, `regression`, vitest entier.
 ## T1123 : `decor.md` lisible en entier, sujets et histoire à part (30 décembre)
 
 - **Pourquoi.** Les docs de domaine pesaient 1,5 Mo et la règle demandait de les lire en entier (B1552). `decor.md` : 310 913 octets, 442 lignes, dont des puces de plusieurs milliers de caractères.
@@ -11694,3 +11703,49 @@ Dernier domaine converti selon `docs/domaines/METHODE.md`. Aucun code touché.
 - **Confronté au code** (boucle jetable : chaque identifiant entre accents graves cherché dans `client/src`, `shared`, `server/src`) : les quelque 190 identifiants cités existent tous. Constantes chiffrées relues dans le code, identiques au document : `NEAR_MAX` 10, `NEAR_DIST` 32, `HYST` 5, `MID_DIST` 60, `HD_MAX` 2, `HD_DIST` 16, `HD_HYST` 4, `ALLEGE` 19, `ALLEGE_HYST` 3, `GEL_NEAR` 9, `GEL_MID` 26, `GAREE_PORTE` 9, `MID_AI` 45, `PERSON_CLEAR` 1,8, `STAY_R` 3,4, `AI_TAKE_R` 3,2, `LANE_END` 130, `BOUT_COIN` 4, `RENTRE_S` 60, `PAS_M` 0,25, `FRANC` 3, `ROULE_S` 1,1, `FAUCHE_V` 1,6, `HAUT_AUTO` 1,2, `ROUE_M` 8, `STOP_RAPPORT` 8, `ALPHA_COTE` 0,46, `VERNIS_VITRE` 0,68, `PLAFOND` 2,5, `AVANCE` 2,5, `LUEUR_JOUR` 0,14, `OMBRE_BORD` 2, `GAREE_ECH` 1,002, `GAREE_MARGE` 0,6.
 - **Renvois.** `docs/regles/strictes.md` (batte → `voitures/batte.md`). Laissés tels quels, toujours justes puisque le document court garde son nom et aiguille : la ligne de `docs/regles/domaines.md`, `lumiere.md`, `performance.md`, `reseau.md`, `personnages.md` (tâches parallèles ou hors domaine), les sujets de `decor/` et `jeu/`, `docs/lieux/`, quatre commentaires du code.
 - **Vérifié.** `python3 tools/docs/domaine.py couverture` : 101 numéros, 0 introuvable (2 dans l'histoire seule : B124, T432) ; 131 noms de fichiers, 0 introuvable (4 dans l'histoire seule : `CLAUDE.md`, `ab-zones.mjs`, `jeu.md`, et `client/src/cars-hd.ts` écrit autrement dans son sujet) ; `node test/docs.mjs` : 0 échec. Aucun essai vitest ne lit `voitures.md`. **Non lancés :** vitest (entier ou ciblé), tout essai de rendu. **Non vérifié :** chaque phrase des règles gardées n'a pas été rejouée contre le code, seulement les identifiants et les constantes citées ; les sections « Files » et « Checks » des sujets sont coupées à 2 000 et 420 caractères par l'outil, le détail complet est dans l'histoire.
+## T1062, lot A : bazar et tabac, souvenirs, téléphones et télévisions, sport, photo et cinéma (30 décembre)
+
+- **Commun** : `commerce_pres.py`, des outils sans couleur ; la garde contre la boucle sans fin y est écrite une fois. Aucun métier en ligne touché, aucune boutique posée.
+- **Bazar et tabac** : premier jet refusé par le poids (455 ko), ramené à 381 ko en ôtant les moitiés cachées et les facettes de trop ; 84 garnitures de tabac refusées (meuble à journaux trop près du mur de côté), puis 0. Tri relu sur toutes les rues : 8 bazars, 3 buralistes, 8 refus nommés.
+- **Souvenirs** : deux salles (boulevard, arcade) parce que seize boutiques se suivent rue de Rivoli. Rayures de la marinière refaites (trop larges, en travers à l'encolure), parapluie remis à l'endroit. À blanc : 0 refus. Tri relu : 16 boutiques.
+- **Téléphones et télévisions** : une salle claire, une sombre, quatre genres. Corrigé : casques peints qui ressemblaient à des perruques, boules de l'écran peint qui en débordaient, coins des téléphones arrondis. À blanc : 0 refus. Tri relu : 11 boutiques (7 téléphones, 1 réparateur, 2 télévisions, 1 ordinateurs).
+- **Sport** : trois salles, six genres. Corrigé : torses troués de face (normales non tournées avec le mannequin), ballon de rugby ouvert au bout, haltères décentrées. Paquet ramené de 587 à 398 Ko : sections cachées, normales partagées des chaussures, raquettes retirées (aucune boutique de tennis). À blanc : 0 refus. Tri relu : 8 boutiques (2 course, 1 football, 2 yoga, 1 vélo, 1 montagne, 1 tous sports).
+- **Photo et cinéma** : deux salles. Corrigé : porte capitonnée peinte tout en or, ampoules grises, titres de film coupés, lampe devant l'enseigne pendue. Paquet ramené de 405 à 368 Ko (grains de popcorn et ampoules plus simples, dos cachés). À blanc : 0 refus. Tri relu : 3 cinémas, 0 photo ; 2 refusées (une banque, une enseigne illisible).
+- **Accents** : RÉPARATION, ÉCRANS, SÉANCES, IDENTITÉ (l'alphabet des enseignes les a déjà) ; « 10:08 » et « 14:30 » : ses deux points n'existent pas, `_heure` les pose. Téléphones 214 564 octets, photo et cinéma 368 100. Souvenirs : la plaque « QUAI DES ARTS » débordait, « PARIS » illisible sur l'affiche ; 370 740 octets.
+- **Banc photo en jeu, « metier pret:false »** : une page `#test` n'a pas de boucle d'animation, et le banc n'appelait jamais `imageDesZones` ; le chantier ne vivait que pendant `allerZones`. Mesuré dans la copie : 21 images de zones puis plus aucune en 123 s et 182 tours ; 17 de même en 138 s, y compris en laissant courir 5 645 images du navigateur. Avec l'appel : montrée en 7 tours, 5 s. Ni le jeu ni les paquets n'étaient en cause.
+## T1062, lot B : coiffeur, maroquinerie, couture, lingerie (30 décembre 2026)
+
+- **Fait** : quatre intérieurs partagés et leur garniture automatique (`metier_*.py`, `garnir_*.py`), sans aucune adresse posée. Pièces, styles et défauts : `docs/lieux/devantures-hd.md`, une section par métier.
+
+| Métier | Commerces relevés (boutiques) | Pièces | Paquet (octets) | Atelier : étroite / large | Garniture, au plus | Temps |
+|---|---|---|---|---|---|---|
+| `coiffeur` | `coiffure` (9), enseigne de barbier | 41 | 298 448 | 3 651 / 4 935 | 5 912 | 44 min |
+| `maroquinerie` | `sacs` (11), dont un bagagiste et deux selliers | 56 | 304 248 | 2 241 / 4 119 | 5 898 | 12 min |
+| `couture` | `couture` (12), `mariee` (1), `m-ne-retouches` | 41 | 321 992 | 2 660 / 4 279 | 5 904 | 13 min |
+| `lingerie` | `lingerie` (6), `calecon` (1), `bas` (1) | 46 | 361 488 | 2 484 / 4 374 | 5 908 | 20 min |
+
+- **Mesuré** en triangles, façade neutre comprise ; garnitures essayées sur 74 façades blanches par métier (2,4 à 14 m, porte à gauche, au centre, à droite ou sans, quatre décors) : aucune refusée par la sonde. 3,16 Mio de textures par adresse.
+- **Couture n'est pas une variante de `vetements`** : des pièces uniques sur buste, dans un salon ou un atelier. `vetements` n'a pas changé d'un octet.
+- **Piège trouvé** : `Atelier.face` ne garde que les quatre premiers points d'un contour, sans le dire. Écharpes, linge plié et chaussettes étaient ouverts ; `poly` (`metier_couture.py`) les découpe. Relevé sur les quatre métiers du lot : plus aucun contour de ce genre.
+- **Étoiles de soleil** : un métal de rugosité 0,35 à 0,4 passait la borne de 9 (31,5 sur l'anneau de la cabine). Laiton à 0,5 comme au coiffeur et à l'agence : 8,5 au plus sur les trois métiers corrigés. Un nouveau métier garde ses métaux à 0,5 ou plus.
+- **L'image plate vue de loin** se fait seule quand une boutique est posée (`simple_pres.py`) : il n'y en a pas encore, faute d'adresse.
+- **Non faits** : vue en jeu (le banc `banc-metier.mjs` a dépassé son délai sur le coiffeur, machine chargée ; les planches viennent du rendu de l'atelier), essais de rendu, temps d'image, vitest entier, iPhone.
+## T1062, lot C : maison, table, cave, puis librairie et quincaillerie (30 déc.)
+
+- **Trois premiers métiers.** `maison` (meubles, literie, rideaux, tapis ; 40 pièces, 11 000 triangles, 355 404 octets), `table` (cuisine, cristal, porcelaine, couteaux, argenterie ; 34 pièces, 11 895, 396 464), `cave` (vin, eau-de-vie, bulles ; 25 pièces, 9 674, 299 484). Aucune boutique posée, aucun paquet en ligne changé.
+- **Boutiques en attente rangées** (essai sur toutes les rues, sans écrire) : maison 11 (dont madurelle, 20,4 m, et mt-tavan, 15,5 m, refusées par la largeur), table 13, cave 12.
+- **Un groupe de vitrine se pose aussi à l'envers** (`sens`) : ses décalages doivent tenir des deux côtés, car seule la place est retournée, pas la pièce. Trouvé par la sonde (bols contre moulins), repris dans tous les groupes du lot.
+- **Orfèvres (B1540)** : ceux en ligne restent des bijoutiers ; `table` a un genre `argenterie` prêt, que rien n'appelle encore.
+- **Deux derniers métiers.** `librairie` (livres, papier, jeux ; 30 pièces, 8 381 triangles, 313 388 octets), `quincaillerie` (outils, clefs ; 22 pièces, 8 018, 269 324). Boutiques en attente rangées : librairie 9 (dont une de 24 m, refusée par la largeur), quincaillerie 2 (`mage` ; `serrurerie`, encore relevée « vide », donc refusée tant que son commerce n'est pas corrigé).
+- **Piège.** `anneaux` ne sait pas tourner autour d'un axe exactement vertical (division par zéro) : employer `tour`.
+- **Retouches après relecture.** L'ardoise du caviste paraissait à l'envers : c'était l'outil d'aperçu de l'atelier, qui dessinait tout en miroir, pas le métier (outil corrigé, planches refaites, sens vérifié dans le jeu) ; `ROSÉ` a son accent. Chaises au mur sur leur propre panneau à patères. Tirets noirs des nappes : le dessus s'arrêtait derrière deux plis, il les déborde maintenant. Couteau géant bridé sur un panneau. Argenterie : `mur-argent` et une travée d'argent peinte dans le mur du cristal, payées en retirant les faces tournées vers le mur (`sans_dos`). Paquets : maison 356 920 octets, table 398 316 (35 pièces, 11 803 triangles), cave 299 532.
+- **Relevés de Maubeuge** : leurs commerces `cles` et `outils` n'étaient rangés nulle part, `quincaillerie` les prend. **Serrurerie de la rue Tronchet** : enseigne « SERRURERIE » et clefs en vitrine, son commerce passe de « vide » à `serrurerie`, avec le même sol et le même mur peints ; boutique non posée.
+
+## T1062, réunion des trois lots (30 décembre)
+
+- **Trente métiers, rien de posé.** Fusion sans écraser. Conflits (tables de `metiers.json`, liste des essais, documents) : toutes les entrées des trois lots gardées. `garnitures.py` ne trouve aucun commerce réclamé deux fois.
+- **Paquets.** Les 30 métiers rebâtis après la fusion donnent l'octet près des fichiers rangés : les 16 en ligne n'ont pas bougé, les 14 nouveaux sont bien ceux de leur source.
+- **Un essai cassé par la réunion seule** : « l'outil refuse une boutique sans métier prêt » prenait `clarence` (mariée), que le lot B range en couture. Il prend `erenie` (bain) ; le jour où « bain » aura son métier, changer encore d'exemple.
+- **`t776`** : un essai de 600 s pour tous les métiers devient un essai par métier (120 s chacun), plus un qui vérifie que la commande sans nom les prend tous. Mêmes bornes.
+- **`Atelier.face`** perd les points au-delà du quatrième. Recherche sur tous les modèles, 177 façades bâties et les adresses à la main : un seul appel en dépend, la lampe de `librairie`. Non corrigé, B1556.
+- **Poids** contre `origin/main` : page +148 octets (4 971 261), fichiers publiés +4 655 944 octets (113 356 236), soit les 14 paquets, chargés seulement quand une boutique les portera.

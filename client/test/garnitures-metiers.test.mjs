@@ -102,8 +102,8 @@ from devanture_pres import Atelier
 G.lire = functools.cache(G.lire); PA.ESSAIS = 1; ECLATS = type('E', (), {'eteindre': lambda s, l, *_: l})()
 FACADES = {'etroite': (3.0, [0.2, 1.3], [[1.4, 2.8]]), 'bout': (5.0, [0.2, 1.5], [[1.6, 4.8]]), 'large': (8.0, [3.3, 4.7], [[0.2, 3.2], [4.8, 7.8]]), 'pleine': (4.5, None, [[0.2, 4.3]])}
 def facade(nom, commerce):
-    L, porte, baies = FACADES[nom]
-    return {'boutique': nom, 'commerce': commerce, 'a': [0, 0], 'b': [L, 0], 'zh': 2.78, 'zs': 0.42, 'av': 0.1, 'piles': [0.2, L - 0.2], 'porte': porte, 'baies': baies, 'c': [23, 60, 48], 'cadre': [31, 28, 24], 'pierre': False, 'rang': 'T', 'lumiere': {k: [1, 1, 1] for k in 'ngdhb'}}
+    L, porte, baies = FACADES[nom]; commerce, _, b = commerce.partition(':')      # « commerce:clé » : une boutique rangée par sa clé
+    return {'boutique': b or nom, 'commerce': commerce, 'a': [0, 0], 'b': [L, 0], 'zh': 2.78, 'zs': 0.42, 'av': 0.1, 'piles': [0.2, L - 0.2], 'porte': porte, 'baies': baies, 'c': [23, 60, 48], 'cadre': [31, 28, 24], 'pierre': False, 'rang': 'T', 'lumiere': {k: [1, 1, 1] for k in 'ngdhb'}}
 r = []
 for commerce, k in json.loads(sys.argv[1]):
     m, genre, _ = G.ranger(facade('large', commerce)); M = importlib.import_module('metier_' + m); M.palette = functools.cache(M.palette); tri = {}
@@ -133,6 +133,53 @@ describe.skipIf(!python)('T1049 : trois garnitures automatiques', () => {
   it('opticien : des lunettes sur chaque façade', { timeout: 120000 }, () => {
     const r = garnies([['optique', 0], ['optique', 1]]); voisines(r, 0, 1);
     for (const x of r) expect(dans(x, /^(vue|sol)-/), x.facade).toBeGreaterThan(2);
+  });
+  // T1062, lot B : un métier par essai, façades et sonde communes au bloc
+  it('coiffeur : des glaces et leurs fauteuils partout ; l\'enseigne tournante chez le barbier seul', { timeout: 120000 }, () => {
+    const r = garnies([['coiffure', 0], ['coiffure', 1], ['coiffure:barbier', 0], ['coiffure:barbier', 1]]); voisines(r.filter(x => x.commerce === 'coiffure'), 0, 1); voisines(r.filter(x => x.commerce !== 'coiffure'), 0, 1);
+    for (const x of r) { const barbe = x.commerce !== 'coiffure'; expect(dans(x, /^coiffeuse/), x.facade).toBeGreaterThan(0); expect(dans(x, /^fauteuil-/), x.facade).toBe(dans(x, /^coiffeuse/)); expect(dans(x, /^enseigne/) > 0, `${x.commerce} ${x.facade}`).toBe(barbe); expect(dans(x, /^(tete-|casque-)/) > 0 && barbe).toBe(false); }
+  });
+  it('maroquinerie : la bagagerie a ses valises, le sellier ses malles et son établi, la maison de sacs ni l\'un ni l\'autre', { timeout: 120000 }, () => {
+    const r = garnies([['sacs', 0], ['sacs', 1], ['sacs:sacocherie', 0], ['sacs:cuir', 0]]); voisines(r.filter(x => x.commerce === 'sacs'), 0, 1);
+    for (const x of r) { const c = x.commerce, quoi = `${c} ${x.facade}`; expect(dans(x, /^valise-(grise|bleue|corail|verte|moutarde)$/) > 0, quoi).toBe(c === 'sacs:sacocherie'); expect(dans(x, /^malle/) > 0, quoi).toBe(c === 'sacs:cuir'); if (c === 'sacs') expect(dans(x, /^(rabat|cabas|seau|lune|cartable)-/), quoi).toBeGreaterThan(0); }
+  });
+  it('couture : le mariage a ses robes blanches, les retouches leurs outils, la maison ses pièces du soir', { timeout: 120000 }, () => {
+    const r = garnies([['couture', 0], ['couture', 1], ['mariee', 0], ['homme:m-ne-retouches', 0]]); voisines(r.filter(x => x.commerce === 'couture'), 0, 1);
+    for (const x of r) { const c = x.commerce, quoi = `${c} ${x.facade}`; expect(dans(x, /^(mariee-|voile)/) > 0, quoi).toBe(c === 'mariee'); expect(dans(x, /^(toile|machine|table-coupe|bobines)$/) > 0, quoi).toBe(c === 'homme:m-ne-retouches'); if (c === 'couture') expect(dans(x, /^(robe-|tailleur|cape)/), quoi).toBeGreaterThan(0); }
+  });
+  it('lingerie : le linge de nuit sur buste, les caleçons sur leur corde, les chaussettes au portant', { timeout: 120000 }, () => {
+    const r = garnies([['lingerie', 0], ['lingerie', 1], ['calecon', 0], ['bas', 0]]); voisines(r.filter(x => x.commerce === 'lingerie'), 0, 1);
+    for (const x of r) { const c = x.commerce, quoi = `${c} ${x.facade}`; expect(dans(x, /^(nuit|peignoir)-/) > 0, quoi).toBe(c === 'lingerie'); expect(dans(x, /^(corde|calecon-|pyjama-raye)/) > 0, quoi).toBe(c === 'calecon'); expect(dans(x, /^(rateau|corbeille)$/) > 0, quoi).toBe(c === 'bas'); }
+  });
+});
+
+// T1062 : une page `#test` n'a pas de boucle d'animation ; un banc photo qui n'avance pas les zones lui-même attend une devanture qui ne se montrera jamais.
+it('T1062 : le banc photo d\'un métier fait avancer le chantier de sa devanture à chaque tour d\'attente', () => {
+  const lire = f => fs.readFileSync(path.join(DEPOT, 'client', f), 'utf8'), etat = lire('test/banc-metier.mjs').match(/const etat = [^\n]*/)[0].replace(/\s+/g, ' ');
+  expect(etat).toMatch(/import\('\/src\/jeu\/zones\.ts'\)\)\.imageDesZones\(.*__game\.render\(/);
+  expect(lire('src/jeu/zones.ts')).toContain('export function imageDesZones(');
+});
+// T1062, lot A : cinq commerces de passage, mêmes façades. Chacun se reconnaît à ses marchandises, jamais à celles du voisin.
+describe.skipIf(!python)('T1062, lot A', () => {
+  it('bazar et tabac : seaux et gondoles chez l\'un, comptoir et cigares chez l\'autre', { timeout: 120000 }, () => {
+    const r = garnies([['bazar', 0], ['bazar', 1], ['tabac', 0], ['tabac', 1]]); voisines(r.filter(x => x.commerce === 'bazar'), 0, 1); voisines(r.filter(x => x.commerce === 'tabac'), 0, 1);
+    for (const x of r) { const menage = dans(x, /^(gondole|seaux|bassines|balais|ballons|bac-|cabas|boites|arrosoirs|peluches|flacons)/), fumeur = dans(x, /^(carotte|cigares|pipes|briquets|grattage)/); if (x.commerce === 'bazar') { expect(menage, x.facade).toBeGreaterThan(1); expect(fumeur).toBe(0); } else { expect(fumeur, x.facade).toBeGreaterThan(1); expect(menage).toBe(0); } }
+  });
+  it('souvenirs : la tour et les cartes, jamais les seaux du bazar', { timeout: 120000 }, () => {
+    const r = garnies([['souvenirs', 0], ['souvenirs', 1]]); voisines(r, 0, 1);
+    for (const x of r) { expect(dans(x, /^(tour|boule|porte-cles|tasses|tee-|aimants|assiettes|berets|bac-cartes|affiche|plaque)/), x.facade).toBeGreaterThan(1); expect(dans(x, /^(gondole|seaux|balais|carotte|cigares)/)).toBe(0); }
+  });
+  it('téléphones et télévisions : téléphones chez l\'un, écrans et machines chez l\'autre', { timeout: 120000 }, () => {
+    const r = garnies([['telephones', 0], ['telephones', 1], ['televiseurs', 0], ['televiseurs', 1]]); voisines(r.filter(x => x.commerce === 'telephones'), 0, 1); voisines(r.filter(x => x.commerce === 'televiseurs'), 0, 1);
+    for (const x of r) { const mobile = dans(x, /^(geant|telephones|table-demo|tourniquet|anneau|caisson)/), ecran = dans(x, /^(tele-|ecran-|lave-linge|petit-menager|aspirateur|colonne|table-ecrans|rail)/); if (x.commerce === 'telephones') { expect(mobile, x.facade).toBeGreaterThan(1); expect(ecran).toBe(0); } else { expect(ecran, x.facade).toBeGreaterThan(1); expect(mobile).toBe(0); } }
+  });
+  it('sport : course, football, yoga, vélo et montagne ont chacun leurs objets', { timeout: 120000 }, () => {
+    const r = garnies([['sport', 0], ['sport', 1]]); voisines(r, 0, 1);
+    for (const x of r) { expect(dans(x, /^(coureur|podium|chaussures-)/), x.facade).toBeGreaterThan(0); expect(dans(x, /^(yogi|velo-|randonneur|tente)/)).toBe(0); }
+  });
+  it('image : la photo a ses appareils, le cinéma ses affiches', { timeout: 120000 }, () => {
+    const r = garnies([['image', 0], ['image', 1]]); voisines(r, 0, 1);
+    for (const x of r) { expect(dans(x, /^(appareil|objectifs|boite-lumiere|tirages)/), x.facade).toBeGreaterThan(0); expect(dans(x, /^(affiche-|projecteur|cornets|fauteuils)/)).toBe(0); }
   });
 });
 }
@@ -208,10 +255,10 @@ for peints in ((C.MUR, C.MURS, {'zinc': 'chene', 'coffee': 'chene', 'salon': 'ch
     for nom, (m0, m1) in peints[1].items():
         for d, a in [(d, a / 100) for d in (0.0, 0.55, 1.2) for a in range(6, 500) if tourne(d, a / 100, a / 100 + 5.3, m1 - m0)][:20]: quoi = nom; C.salle(A(a + 5.36), murs=((a, a + 5.3, nom, d),), peints=peints); n += 1
 cas = {}
-for m in ('agence', 'bijoux', 'boulangerie', 'hotel', 'rapide', 'restaurant'):      # T1064 : chaque métier a sa boucle, et sa garde
+for m in ('agence', 'bazar', 'bijoux', 'boulangerie', 'cave', 'coiffeur', 'couture', 'hotel', 'image', 'librairie', 'lingerie', 'maison', 'maroquinerie', 'quincaillerie', 'rapide', 'restaurant', 'souvenirs', 'sport', 'table', 'telephones'):      # T1064 : chaque métier a sa boucle, et sa garde
     M = importlib.import_module('metier_' + m); quoi = m; styles = getattr(M, 'STYLES', {None: {'mur': (0.0, M.MUR)}}); cas[m] = 0
     for style, S in styles.items():
-        w = S['mur'][1] - S['mur'][0]; tour = m in ('bijoux', 'hotel')               # ces deux-là font le tour de la pièce : trois murs, lus depuis depart + 4 w
+        w = S['mur'][1] - S['mur'][0]; tour = m in ('bijoux', 'hotel', 'maison', 'table', 'cave', 'librairie', 'quincaillerie')               # ceux-là font le tour de la pièce : trois murs, lus depuis depart + 4 w
         vus = [(L, d) for L in (5.0, 8.4, 9.7, 12.3) for d in (k / 100 for k in range(-int(w * 100), int(w * 100))) if (any(tourne(q, 0.0, l, w) for q, l in ((d + 4 * w, L - 0.12), (d + 4 * w - 2.93, 2.93), (d + 4 * w + L - 0.12, 2.93))) if tour else tourne(d, 0.06, L - 0.06, w))]
         for L, d in vus[:12]: M.salle(A(L), *([()] if m == 'boulangerie' else []), depart=d, **({'style': style} if style else {})); cas[m] += 1
 print(json.dumps({'tableaux': [len(B.mur(L / 10, m * L / 100)[1]) for L in range(25, 99) for m in range(1, 10)], 'cas': n, 'metiers': cas}))`], { cwd: DEPOT, encoding: 'utf8', timeout: 60000 });
@@ -251,7 +298,7 @@ print(json.dumps(n))`, 100000);
     const r = lancer(`
 import pres_auto as P, fiches
 C = next(v for v in vars(P).values() if isinstance(v, type) and hasattr(v, 'eteindre')); vus = []
-for m in ('rapide', 'agence'):
+for m in ('rapide', 'agence', 'coiffeur', 'maroquinerie', 'couture', 'lingerie'):
     for az in range(0, 360, 45):
         t = np.array([math.cos(math.radians(az)), math.sin(math.radians(az))]); e = C(m, 1, t, np.array([t[1], -t[0]]), 6.0, True)
         vus += [n for n in e.pieces for s in (0.6, 2.0, 3.0, 4.2, 5.4) for d, z in ((-1.6, 1.13), (-2.7, 1.0), (-0.4, 1.1)) if e.piece(n, s, d, z, 0) >= P.ECLAT]
@@ -280,6 +327,42 @@ print(json.dumps({n: [len(P), sorted(k for k in importlib.import_module('garnir_
 });
 }
 
+{
+const lancer = code => JSON.parse(execFileSync('python3', ['-c', `import sys, json, importlib; sys.path[:0] = ['tools/lieux/commun', 'tools/map']\nimport garnitures as G\n${code}`], { cwd: DEPOT, encoding: 'utf8', timeout: 100000 }).trim().split('\n').pop());
+
+describe.skipIf(!python)('T1062, lot C : maison, table, cave, librairie, quincaillerie', () => {
+  it('chaque commerce va à son métier, et une enseigne voisine reste refusée', () => {
+    const r = lancer(`R = G.lire()
+def ou(b, c):
+    try: return G.ranger({'boutique': b, 'commerce': c}, R)[:2]
+    except Exception as e: return None
+print(json.dumps([ou(b, c) for b, c in (('x', 'meubles'), ('x', 'maison'), ('x', 'literie'), ('x', 'rideaux'), ('p-tapis', 'x'), ('retouches', 'rideaux'), ('x', 'cuisine'), ('x', 'cristal'), ('x', 'porcelaine'), ('x', 'couteaux'), ('bultenhof', 'cuisine'), ('x', 'cavistes'), ('chardon', 'cave'), ('m-rodrere', 'cavistes'), ('x', 'culture'), ('x', 'livres'), ('x', 'papeterie'), ('x', 'jeux'), ('am-joujou', 'x'), ('x', 'bricolage'), ('serrurerie', 'vide'), ('x', 'outils'), ('x', 'cles'), ('x', 'vide'), ('mt-serrurier', 'brasserie'))]))`);
+    const refus = q => !q || !q[0];
+    expect(r.slice(0, 5)).toEqual([['maison', 'meubles'], ['maison', 'meubles'], ['maison', 'literie'], ['maison', 'rideaux'], ['maison', 'tapis']]); expect(refus(r[5])).toBe(true);
+    expect(r.slice(6, 10)).toEqual([['table', 'cuisine'], ['table', 'cristal'], ['table', 'porcelaine'], ['table', 'couteaux']]); expect(refus(r[10])).toBe(true);
+    expect(r.slice(11, 14)).toEqual([['cave', 'vin'], ['cave', 'eau-de-vie'], ['cave', 'bulles']]);
+    expect(r.slice(14, 19)).toEqual([['librairie', 'livres'], ['librairie', 'livres'], ['librairie', 'papier'], ['librairie', 'jeux'], ['librairie', 'jeux']]);
+    expect(r.slice(19, 23)).toEqual([['quincaillerie', 'outils'], ['quincaillerie', 'clefs'], ['quincaillerie', 'outils'], ['quincaillerie', 'clefs']]);
+    for (const x of r.slice(23)) expect(x?.[0]).not.toBe('quincaillerie');      // « Au Serrurier » est une brasserie
+  });
+  it.each([['maison', 'meubles'], ['table', 'cuisine'], ['cave', 'vin'], ['librairie', 'livres'], ['quincaillerie', 'outils']])('%s : une façade étroite et une large passent la sonde sous 6 000 triangles, et deux voisines diffèrent', (metier, genre) => {
+    const r = lancer(`import pres_auto as PA
+PA.ESSAIS = 1; r = {}
+class S:
+    def eteindre(s, l, *a, **k): return l
+def facade(L, p): return dict(a=(0, 0), b=(L, 0), baies=[[0.2, p[0] - 0.1], [p[1] + 0.1, L - 0.2]][:2 if L - p[1] > 0.6 else 1], porte=list(p), zs=0.42, zh=2.6, pierre=False, c=(60, 70, 66), cadre=(40, 40, 40), av=0.08, piles=(0.1, L - 0.1), rang='A')
+for m, g in (('${metier}', '${genre}'),):
+    M = importlib.import_module('metier_' + m); T = {n: round(len(q['idx']) / 3) for n, q in M.modele().pieces().items()}; vus = []
+    for L, p, var in ((3.0, (1.8, 2.8), 0), (8.0, (3.4, 4.6), 0), (8.0, (3.4, 4.6), 1)):
+        v = facade(L, p); A = PA.recette({'cle': 'essai', 'metier': m, 'variante': var}, v, v['a'], v['b'], T, g, S()); vus.append([sum(len(f[0]) - 2 for f in A.F), [q[0] for q in A.poses]])
+    r[m] = [max(t for t, _ in vus), all(q for _, q in vus), vus[1][1] != vus[2][1]]
+print(json.dumps(r))`);
+    expect(Object.keys(r)).toEqual([metier]);
+    for (const [m, [t, plein, differe]] of Object.entries(r)) { expect(t, m).toBeLessThanOrEqual(6000); expect(plein && differe, m).toBe(true); }
+  }, 110000);
+});
+}
+
 describe.skipIf(!python)('T995 : la pose automatique', () => {
   it('l\'outil refuse une boutique faite à la main, à part ou sans métier prêt, et n\'écrit rien', () => {
     const f = new URL('../../tools/lieux/tronchet/fiche.json', import.meta.url), avant = fs.readFileSync(f, 'utf8');
@@ -290,7 +373,7 @@ ecrits = []; fiches.ecrire = lambda f, t: ecrits.append(t)
 def essai(cles):
     try: PA.poser('tronchet', cles); return 'pose'
     except SystemExit as e: return str(e)
-r = {c: essai([c]) for c in ('temple', 'colonnade', 'filacier', 'bout-ferme2', 'nulle-part', 'jamais')}; r['ecrits'] = len(ecrits)
+r = {c: essai([c]) for c in ('temple', 'colonnade', 'erenie', 'bout-ferme2', 'nulle-part', 'jamais')}; r['ecrits'] = len(ecrits)
 vrai = [p for p in fiches.fiches()['tronchet']['paquet']['pres'] if not p.get('auto')]
 v = PA.releve('tronchet'); r['mains'] = sum(1 for c in v if PA.prise(v[c], vrai)); r['vraies'] = len(vrai)
 PA.poser('tronchet'); apres = json.loads(ecrits[-1])['paquet']['pres']; r['gardees'] = [p for p in apres if not p.get('auto')] == vrai
@@ -302,7 +385,7 @@ q = json.loads(ecrits[-1]); a = next(p for p in q['paquet']['pres'] if p.get('au
 try: fiches.verifier_pres({'tronchet': q}); r['part'] = 'accepté'
 except SystemExit: pass
 print('\\n' + json.dumps(r))`], { cwd: DEPOT, encoding: 'utf8' }), r = JSON.parse(s.trim().split('\n').pop());
-    expect(r.temple).toMatch(/faite à la main \(village\)/); expect(r.colonnade).toMatch(/faite à la main/); expect(r.filacier).toMatch(/aucune garniture pour/); expect(r['bout-ferme2']).toMatch(/rue voisine/); expect(r['nulle-part']).toMatch(/inconnue/); expect(r.jamais).toMatch(/jamais : faite à la main/);
+    expect(r.temple).toMatch(/faite à la main \(village\)/); expect(r.colonnade).toMatch(/faite à la main/); expect(r.erenie).toMatch(/aucune garniture pour/); expect(r['bout-ferme2']).toMatch(/rue voisine/); expect(r['nulle-part']).toMatch(/inconnue/); expect(r.jamais).toMatch(/jamais : faite à la main/);
     expect(r).toMatchObject({ ecrits: 0, gardees: true, ajoutees: [], part: 'ok', croise: { marionnette: 'marionnette, tronchet', pierrot: 'pierrot, tronchet' }, chez: [], ote: ['cafelin'] }); expect(r.mains).toBe(r.vraies); expect(fs.readFileSync(f, 'utf8')).toBe(avant);
   }, 180000);
   it('T1063 : au coin de deux rues du même lieu, une seule salle ; une maison à deux façades, un seul décor ; une cantine asiatique ne devient pas un grill', () => {
