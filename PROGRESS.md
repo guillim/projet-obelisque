@@ -11497,3 +11497,15 @@ Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `corbeille` 
 - **Corrigé** par `catalogue.rendus` (`zones/rendus.ts`, au décodage, paquets inchangés) : `louvre`→`galerie` 244 points → 0 (quatre triangles, deux pans de 18 m) ; `augustin`→`havre` 728 → 541, tous sur des bouts que le carrefour `pepiniere` ôtait déjà en jeu (187 réels → 0).
 - **Vu** (SwiftShader, `?zones=1`, saut par le lieu retenu) : le pan barrait la vue du quai depuis `galerie`, plus de trou après ; à `havre`, un pan de façade d'`augustin` disparaît, la façade de `havre` et le ciel sont derrière. Appels de dessin inchangés (même maillages).
 - **Contrôles** : tsc, `t715-murs`, `louvre`, `augustin`, `zones*`, `b1091-louvre`, `t1084-louvre`, `t892`, `t194-bout`, `t499-chaine` (14 fichiers, 166 tests avant l'ajout au document), `docs.mjs`. Non faits : essais de rendu, temps d'image, vitest entier, iPhone.
+
+## T993 : points faibles de `notredame` (30 décembre)
+
+- **Sol** : `commun/sol_suite.py` répète un morceau propre de la feuille derrière les barrières. Le même sol cousu dans la grande feuille aurait coûté sa mémoire ; ici, seulement des triangles.
+- **Arrière de l'Hôtel-Dieu** : `commun/hotel_dieu_arriere.py`, d'après le contour OpenStreetMap et des photos libres (regardées, jamais versées). Premier essai rue de la Cité : + 31 % de temps d'image ; ramené à + 3,6 % en peignant pierres et murs lointains dans les couleurs de sommet, en tirant le sol après les volumes et en sortant l'Hôtel-Dieu du modèle de la cathédrale (`masses`).
+- **Façades en double** : 115 m² avant (67 + 29 + 19), plus aucune au même plan. `notredame` garde les pavillons d'angle, `orfevres` sa longue façade. Deux trous ouverts puis fermés en route : la vitre de la dernière arcade (`labas` taillait trop large) et le retour ouest du pavillon, par où l'on voyait le ciel ; `caches.py` en ôtait des carreaux, il est donc d'un seul tenant.
+- **Horizon** : maisons et arbres au bout de la promenade ; le voile clair qui reste vient du ciel commun, hors de cette tâche.
+- **Budgets** : `notredame` v12, 67 946 triangles au pire, 36 appels, 1 772 264 octets, 20,7 Mio (v11 : 59 349, 35, 1 684 008, 20,7) ; `orfevres` v14, 51 590 triangles, 38 appels, 1 192 632 octets, 16,5 Mio.
+- **Mini-mesure** (base contre T993, 8 paires, rendu logiciel) : parvis - 2,5 % [- 3,1 ; - 2,3], flanc sud - 16,3 %, rue de la Cité + 3,6 % [3,3 ; 4,3]. Prise avant les dernières retouches de raccord (quelques dizaines de triangles) et avant la dernière fusion de `main`.
+- **Essais** : `t993-notredame` (budget de ce lieu et de lui seul, aucun mur en double, arcades pleines, retour plein, sol) ; les cas de raccord échouent sur les paquets fautifs. `t825-facades`, `t826-*` lisent le modèle `masses` et les pans cédés dans la fiche.
+- **Marché aux flèches** : rues de la Cité, d'Arcole et du Cloître, square, promenade, coin du quai ; on s'arrête aux barrières, on glisse et on revient. L'aire de marche n'a pas changé.
+- **Non faits** : vitest entier, `regression`, `multi`, iPhone.

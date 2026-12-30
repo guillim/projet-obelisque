@@ -28,7 +28,7 @@ describe('raccord orfevres – notredame (T826)', () => {
     expect(Math.min(...U)).toBeGreaterThan(0.8); expect(Math.max(...U)).toBeLessThan(1.6); expect(Math.min(...V)).toBeLessThan(-6); expect(Math.max(...V)).toBeGreaterThan(11);
   });
   it('chaque lieu s\'arrête à la ligne ; toute vue de l\'autre est éteinte par un nom qui existe', () => {
-    const loin = (z, sens) => ['quais', 'seine', 'volumes', 'volumes1', 'volumes2', 'sol', 'cathedrale', 'pierre'].map(s => maille(z, `${z.cat.nom}-${s}`)).filter(Boolean).flatMap(centres).filter(c => est(c) * sens > 15 && c[0] > 2150 && c[1] > -480 && c[1] < -340);
+    const loin = (z, sens) => ['quais', 'seine', 'volumes', 'volumes1', 'volumes2', 'sol', 'cathedrale', 'masses', 'pierre'].map(s => maille(z, `${z.cat.nom}-${s}`)).filter(Boolean).flatMap(centres).filter(c => est(c) * sens > 15 && c[0] > 2150 && c[1] > -480 && c[1] < -340);
     expect(loin(O, 1)).toEqual([]); expect(loin(N, -1)).toEqual([]);
     // le pavillon d'angle de la préfecture : sa face du parvis est à `notredame`, aucun relief d'`orfevres` ne la perce
     expect(O.paquet.mailles.filter(m => m.nom.startsWith('orfevres-maisons')).flatMap(centres).filter(c => c[0] > 2281.65 && c[1] > -351.5 && c[1] < -335 && c[2] < 29).length).toBe(0);
