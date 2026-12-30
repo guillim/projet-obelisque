@@ -11430,6 +11430,8 @@ Règles et limites : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `
 - **Boucles sans fin.** L'essai rejoue des départs qui bloquaient pour chacun des sept métiers ; garde ôtée une à une, rouge les sept fois (pour `cafe`, prouvé sur le code de l'essai lancé seul : le fichier entier attend ses autres essais de café).
 - **Mutations des deux nouveaux essais** : sans remettre le soleil, sans le tourner partout, sans `verifier` dans l'outil, sans `verifier` dans `construire`, sans mise à jour de la place, avec la disparue ôtée : rouges les six fois.
 - `--poser <clé faite à la main>` absente du relevé répond « faite à la main ».
+- **Réuni à T1063 (rue des Mathurins).** Les 16 paquets livrés par T1063 portaient la lumière fausse du relevé : refaits avant leur mise en ligne, sous le même numéro. Seule la couleur des sommets du châssis change ; formes, pièces et tableaux de la salle sont égaux, et `mathurins-v11` garde ses octets. Vu à 3 m sur la pharmacie : le montant de la porte, presque jaune, reprend le vert de la devanture simple. `--poser` sans clé laisse la fiche identique, variantes changées à la main comprises.
+- **À blanc, `--poser` puis `--batir`** : `mathurins`, sans clé, mêmes octets qu'ici, en une commande ou deux ; `tronchet`, ses 14 clés, mêmes octets que ceux en ligne, lieu compris. Sans clé, `tronchet` gagnerait deux boutiques devenues possibles, `tisanes` (salon de thé) et `orchange` (bijoux), ses 14 paquets restant identiques ; non posées.
 - Pas essayé : test de rendu, vitest entier, temps d'image, iPhone.
 ## T1063 : rue des Mathurins, intérieurs automatiques et temps mesuré (30 décembre)
 

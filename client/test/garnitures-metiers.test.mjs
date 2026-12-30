@@ -312,12 +312,16 @@ import pres_auto as PA, fiches, garnitures as G
 V = PA.releve('mathurins'); coins = lambda l: {c: n.split()[-1] for c, m, g, n in PA.trier('mathurins', V, l) if n and 'coin de rue' in n}
 r = {'vide': coins([]), 'pose': coins([PA.entree('mtgreville3', 'cafe', V['mtgreville3'], 0)]), 'nusa': G.ranger(V['mtnusa'])[0]}
 ecrits = []; PA.inscrire = lambda n, f, t, l: ecrits.append(l); PA.preparer = lambda n: None
-PA.trier = lambda n, v, l: [(c, 'cafe', 'cafe', None) for c in ('mtcoulisses', 'mtgreville', 'mtwicket', 'mtgreville2')]; PA.releve = lambda n: V; PA.prise = lambda v, l: True      # la fiche repart sans aucune boutique posée
-PA.poser('mathurins'); r['variantes'] = {p['cle']: p['variante'] for p in ecrits[-1]}
+PA.trier = lambda n, v, l: [(c, 'cafe', 'cafe', None) for c in ('mtcoulisses', 'mtgreville', 'mtwicket', 'mtgreville2')]; PA.releve = lambda n: V; lit = json.loads
+def vide(t): d = lit(t); d['paquet']['pres'] = []; return d      # la fiche repart sans aucune boutique posée
+PA.json.loads = vide; PA.poser('mathurins'); json.loads = lit; r['variantes'] = {p['cle']: p['variante'] for p in ecrits[-1]}
+def main(t): d = lit(t); d['paquet']['pres'] = [{**p, 'variante': 7} for p in d['paquet']['pres'] if p['cle'] == 'mtwicket']; return d      # changée à la main, contre un reflet
+PA.json.loads = main; PA.poser('mathurins'); json.loads = lit; r['main'] = {p['cle']: p['variante'] for p in ecrits[-1]}
 print('\\n' + json.dumps(r))`], { cwd: DEPOT, encoding: 'utf8' }).trim().split('\n').pop());
     expect(r.vide).toEqual({ mtwicket2: 'mtwicket', mtgreville3: 'mtgreville2', mtophelie3: 'mtophelie2', mtecrins3: 'mtecrins' });
     expect(r.pose).toMatchObject({ mtgreville: 'mtgreville3', mtgreville2: 'mtgreville3' }); expect(r.pose.mtgreville3).toBeUndefined();      // ce qui est déjà posé garde sa place
     expect(r.nusa).toBeNull(); expect(r.variantes).toEqual({ mtcoulisses: 0, mtgreville: 1, mtwicket: 2, mtgreville2: 1 });
+    expect(r.main).toMatchObject({ mtwicket: 7, mtcoulisses: 8, mtgreville: 9, mtgreville2: 9 });      // T1064 : une `variante` changée à la main survit à `--poser`
   }, 120000);
   it('T1063 : dans un grand hall de palace la plante se pose sur le tapis, jamais dedans', () => {
     const r = JSON.parse(execFileSync('python3', ['-c', `

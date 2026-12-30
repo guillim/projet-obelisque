@@ -1556,21 +1556,21 @@
   "mathurins-augustin-v3.txt": "03fb9b18516778278c5f0aa22d4cb12b2635df6a40ebfd819fbe2368a9ca6f33"
  },
  "pres": {
-  "mathurins-pres-mtarome2-v1.txt": "f3e5d0f4c3786d28722b1c7d0aaac83441979df1201e2425bcaa4ec8b602cf8d",
-  "mathurins-pres-mtchrysope-v1.txt": "7723a01ce89513b2e22fbe275e2cc1f71efa564e4e105d6a6e6cbc9600a159a7",
-  "mathurins-pres-mtpiada-v1.txt": "ab78f3642213930c71c1b459e433bbadcc7671dcc71d37ebd9bd18c3976c8757",
-  "mathurins-pres-mtcoulisses-v1.txt": "25c4b4a64788f712028b7acf6f5f22c9fc902e0240e5814d04790c337bfb8f02",
-  "mathurins-pres-mtgreville-v1.txt": "1d9ac7e318246e4802a1e0cec6661e94a73400556a6e94df0def257b0e0d64c1",
-  "mathurins-pres-mtserrurier-v1.txt": "07adfda3f2b58ee96eb5dd66e8b72448fc7f44eff309aa604c00693baabdd783",
-  "mathurins-pres-mtserrurier2-v1.txt": "648416d1e11d21650d7c041d424e9924a9835f34b7b4ef1c7111ef684969a63c",
-  "mathurins-pres-mtophelie-v1.txt": "50f0bcb615349e724bb99a97e096e36152371a600f21690d86a604a6a5c690a3",
-  "mathurins-pres-mtophelie2-v1.txt": "4b21e7e925f67647b7dc1d616e3dd8690f38bfdba0fe2bd63bee32fb9f96565e",
-  "mathurins-pres-mtecrins-v1.txt": "add95688c04f62b33751371bd2445b9dab3944d2d0d1e7842b1b4463e85b610b",
-  "mathurins-pres-mtecrins2-v1.txt": "c922d3a6333b34e7b305b8a0ab0bb078c1b27f81e3556500ae363c90f1f9572d",
-  "mathurins-pres-mtwicket-v1.txt": "05383dc386076b533a2b1b783c7d320f9fb50d24d09ed4c789a51915184ee36e",
-  "mathurins-pres-mttrinitaires-v1.txt": "9677eb09f08cc502e40adc8f66b1c441fd16071ea0622271c752084bbe8f0879",
-  "mathurins-pres-mtgreville2-v1.txt": "778bb7ba5686db5eddc8152a48c39298d9566970b136573164de1308affc15fc",
-  "mathurins-pres-mtcanberra-v1.txt": "f2b9e1949c8d2d7c9dc298935a32a16cd82c793d8652c05cf59b8b5821a0693b",
-  "mathurins-pres-mtpharmacie-v1.txt": "7f790b55f36edae008fae73c7de13bfa49ad8198251b8f378391bc6f16bb58f5"
+  "mathurins-pres-mtarome2-v1.txt": "52b1f0b62492c3c9697c01fdb20e6f670195e0bf9fb7ea4b4d04d25069b0a1cf",
+  "mathurins-pres-mtchrysope-v1.txt": "2dbb15d63e98be57b943bb3a352959b24f282624c0d40159a05ac3336ad236e7",
+  "mathurins-pres-mtpiada-v1.txt": "9876d01e1afb6c8a9019c5dce06c4e0d7e7c9a0ac0c8f5ea95de78e3491504da",
+  "mathurins-pres-mtcoulisses-v1.txt": "5a9a92edb5a1627b6be87ef44c1e8390fa79743a360a3d4f8040212a80e7b35f",
+  "mathurins-pres-mtgreville-v1.txt": "d21c180da5946a9aef018882ca198c77bc89c8c8f897acaee266d574031ae790",
+  "mathurins-pres-mtserrurier-v1.txt": "a2a51f70c48298718281c30da0b22118fab212def84b8bf11f4d826bf77e8ca7",
+  "mathurins-pres-mtserrurier2-v1.txt": "2b02106856bf61d575df0b3740dfc26038928d4f0ebba8583f5a0097e4510d9f",
+  "mathurins-pres-mtophelie-v1.txt": "baae5aa2e313ae7a4f1f81ba8abc1b5b4d07af7e1fe9f8f778d8c48a910452f1",
+  "mathurins-pres-mtophelie2-v1.txt": "e8c66e2e52dfe14ae0a6a3f90e3843f82bd1b6485eb6ea8c106c41f65053183a",
+  "mathurins-pres-mtecrins-v1.txt": "f2a316c3cc50771a6707de0611e8bc8780451f62eb82186aedf23c30df451d56",
+  "mathurins-pres-mtecrins2-v1.txt": "d3e34b5d6ccc0b6d6da598ac04033e4e53db64fba26d826ca7257a83b69d683e",
+  "mathurins-pres-mtwicket-v1.txt": "8e08f6a37e8d28e46d211873c923f66df8f82d381f31c5a397ef11fe89fcaa76",
+  "mathurins-pres-mttrinitaires-v1.txt": "058d00ab86e4bc5375ce960319c8e73935cc0b2bb10544b45aad3e57de46941e",
+  "mathurins-pres-mtgreville2-v1.txt": "d1defd39b65fe3323c1eea5a6f8a58a93890898a9687a5b5485da7655d31f423",
+  "mathurins-pres-mtcanberra-v1.txt": "e9de6e60043f67b0ff79c6378adbc4e459b3bf22725ba7269ea9f1fb9377cf89",
+  "mathurins-pres-mtpharmacie-v1.txt": "24470f62585b2635434ccc2d2c8ac5a0aed467c38d2310a1c2a3670f04a3954b"
  }
 }
