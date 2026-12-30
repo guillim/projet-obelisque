@@ -11424,3 +11424,27 @@ Règles et limites : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `
 - **Mutations des deux nouveaux essais** : sans remettre le soleil, sans le tourner partout, sans `verifier` dans l'outil, sans `verifier` dans `construire`, sans mise à jour de la place, avec la disparue ôtée : rouges les six fois.
 - `--poser <clé faite à la main>` absente du relevé répond « faite à la main ».
 - Pas essayé : test de rendu, vitest entier, temps d'image, iPhone.
+## T1063 : rue des Mathurins, intérieurs automatiques et temps mesuré (30 décembre)
+
+**Résultat** : 16 façades sur 34 ont leur salle : 4 cafés (`mtcoulisses`, `mtgreville`, `mtgreville2`, `mtwicket`), 4 hôtels (`mtophelie`, `mtophelie2`, `mttrinitaires`, `mtcanberra`), 3 bijoutiers (`mtchrysope`, `mtecrins`, `mtecrins2`), 3 restaurants (`mtpiada`, `mtserrurier`, `mtserrurier2`), une parfumerie (`mtarome2`), une pharmacie (`mtpharmacie`). Annoncées : 21. L'écart : 4 coins de rue dont les salles se traversaient, et DJAVA (`mtnusa`), cantine asiatique prise pour un comptoir à grillades.
+**Refusées, 18** : coins (`mtwicket2`, `mtgreville3`, `mtophelie3`, `mtecrins3`), déjà en HD rue Tronchet (`marionnette`, `lainiers`), cantines asiatiques, T1061 (`mtkochi`, `mtbol`, `mthako`, `mthako2`, `mtnouilles`, `mtnusa`), sans métier (`mtarome1`, `mtarome3`, `mtallure`, `mtprovence`, `mttavan`, `mtencrier`).
+
+| Étape (heure d'horloge, machine partagée) | Utile | Retouche |
+|---|---|---|
+| Préparation (`npm ci`, carte brute) | 35 s | |
+| Relevé et tri | 17 s | |
+| Pose dans la fiche | 20 s | refaite une fois (coins) |
+| Bâti (métiers 19 s, boutiques 48 s, coupe 10 s) | 1 min 25 s | bâti cinq fois en tout |
+| Photos, 96 images, quatre navigateurs | 3 min 7 s | séries refaites (caméra, HD encore là) : 13 min |
+| Essais ciblés | 5 min 45 s | essais corrigés, hôtels, éclats : environ 30 min |
+| `check -- --lieu` | 1 min 6 s | relancé : 2 min 5 s |
+| **Total, 14 h 40 à 15 h 45 UTC : 1 h 05** | **environ 13 min** | **environ 50 min, lecture des images et documents compris** |
+
+- **Par boutique** : 3 s de bâti, 12 s de photos ; 4 min tout compris cette fois.
+- **Défauts de l'outil corrigés** : salles d'un même coin de rue (`coins_de_rue`, `pres_auto.py`) ; plante enfoncée dans le tapis d'un palace, deux hôtels identiques (`garnir_hotel.py`) ; DJAVA (`garnir_rapide.py`) ; une maison à plusieurs façades garde un seul décor (`poser`). Les garnitures de la rue Tronchet ne changent pas : leurs variantes (0 et 1) suivent le même code.
+- **Étoiles de soleil (`t743`)** : `Eclats` laissait la pièce fautive quand 24 cm ne suffisaient pas (jusqu'à 32,9 pour une borne de 12). Cinq boutiques corrigées par leur `variante` et par un tableau sans laiton ; borne inchangée. Remède dans l'outil (tourner la pièce) non fait : `pres_auto.py` est en cours de correction ailleurs.
+- **Essais corrigés, écrits pour la seule rue Tronchet** : `b1108` (nom des mailles, soubassements), `t995` (octets : 40 000 devient 52 100, le plus lourd mesuré par T1048, contrat 400 000 ; bandes du mur peint ; doublons comptés par rue), `t758` (feuille sans photo quand rien n'est fait à la main), `t743` (repasser par la place entre deux lieux).
+- **Vu dans `t743`, pas en jeu** : viser `vignon` en étant dans `mathurins`, à deux pas, n'aboutit pas tant que `mathurins` reste ouvert (`libre`, `zones.ts`) ; un saut par la carte de l'un à l'autre pourrait attendre derrière son écran. À vérifier.
+- **Poids** : lieu 1 173 280 octets (+6 512), 37 284 triangles (+272) ; 16 paquets, 505 112 octets en tout, 44 764 au plus ; 5 908 triangles au plus. La borne des 51 200 octets par lot de trois compte ce que pèse le lieu en plus de sa version sans photos : 0 ici.
+- **Reste** : orfèvres garnis en bijoutiers (B1540) ; cadres trop clairs au soleil (B1541) ; pans coupés encore peints à côté des salles ; quatre façades de rues de côté hors de l'aire de jeu.
+- **Non faits** : essais de rendu, temps d'image, vitest entier, iPhone.

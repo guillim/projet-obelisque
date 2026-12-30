@@ -305,6 +305,35 @@ print('\\n' + json.dumps(r))`], { cwd: DEPOT, encoding: 'utf8' }), r = JSON.pars
     expect(r.temple).toMatch(/faite à la main \(village\)/); expect(r.colonnade).toMatch(/faite à la main/); expect(r.filacier).toMatch(/aucune garniture pour/); expect(r['bout-ferme2']).toMatch(/rue voisine/); expect(r['nulle-part']).toMatch(/inconnue/); expect(r.jamais).toMatch(/jamais : faite à la main/);
     expect(r).toMatchObject({ ecrits: 0, gardees: true, ajoutees: [], part: 'ok', croise: { marionnette: 'marionnette, tronchet', pierrot: 'pierrot, tronchet' }, chez: [], ote: ['cafelin'] }); expect(r.mains).toBe(r.vraies); expect(fs.readFileSync(f, 'utf8')).toBe(avant);
   }, 180000);
+  it('T1063 : au coin de deux rues du même lieu, une seule salle ; une maison à deux façades, un seul décor ; une cantine asiatique ne devient pas un grill', () => {
+    const r = JSON.parse(execFileSync('python3', ['-c', `
+import sys, json; sys.path[:0] = ['tools/lieux/commun', 'tools/map']
+import pres_auto as PA, fiches, garnitures as G
+V = PA.releve('mathurins'); coins = lambda l: {c: n.split()[-1] for c, m, g, n in PA.trier('mathurins', V, l) if n and 'coin de rue' in n}
+r = {'vide': coins([]), 'pose': coins([PA.entree('mtgreville3', 'cafe', V['mtgreville3'], 0)]), 'nusa': G.ranger(V['mtnusa'])[0]}
+ecrits = []; PA.inscrire = lambda n, f, t, l: ecrits.append(l); PA.preparer = lambda n: None
+PA.trier = lambda n, v, l: [(c, 'cafe', 'cafe', None) for c in ('mtcoulisses', 'mtgreville', 'mtwicket', 'mtgreville2')]; PA.releve = lambda n: V; PA.prise = lambda v, l: True      # la fiche repart sans aucune boutique posée
+PA.poser('mathurins'); r['variantes'] = {p['cle']: p['variante'] for p in ecrits[-1]}
+print('\\n' + json.dumps(r))`], { cwd: DEPOT, encoding: 'utf8' }).trim().split('\n').pop());
+    expect(r.vide).toEqual({ mtwicket2: 'mtwicket', mtgreville3: 'mtgreville2', mtophelie3: 'mtophelie2', mtecrins3: 'mtecrins' });
+    expect(r.pose).toMatchObject({ mtgreville: 'mtgreville3', mtgreville2: 'mtgreville3' }); expect(r.pose.mtgreville3).toBeUndefined();      // ce qui est déjà posé garde sa place
+    expect(r.nusa).toBeNull(); expect(r.variantes).toEqual({ mtcoulisses: 0, mtgreville: 1, mtwicket: 2, mtgreville2: 1 });
+  }, 120000);
+  it('T1063 : dans un grand hall de palace la plante se pose sur le tapis, jamais dedans', () => {
+    const r = JSON.parse(execFileSync('python3', ['-c', `
+import sys, json; sys.path[:0] = ['tools/lieux/commun', 'tools/map']
+import pres_auto as PA, garnir_hotel as H, garnitures as G
+mis = []; vrai = PA.Plan.met; PA.Plan.met = lambda P, n, s, d, z, *a: mis.append((n, d, z)) or vrai(P, n, s, d, z, *a)
+E = type('E', (), {'eteindre': lambda s, l, *_: l})(); V = PA.releve('mathurins'); r = {}
+import annexe as AN, fiches, os
+tri = {q['nom']: q['tri'] for q in AN.lire(os.path.join(fiches.SORTIE, fiches.nom_metier('hotel', fiches.metiers()['hotel']['version'])))[0]['mailles']}
+v = V['mttrinitaires']; PA.ESSAIS = 1
+try: PA.recette(PA.entree('mttrinitaires', 'hotel', v, 1), v, v['a'], v['b'], tri, G.ranger(v)[1], E); r['refus'] = ''
+except (SystemExit, G.Refus) as e: r['refus'] = str(e)
+r['z'] = sorted({z for n, d, z in mis if n == 'plante' and d == -0.5}); r['sol'] = G.SOL
+print('\\n' + json.dumps(r))`], { cwd: DEPOT, encoding: 'utf8' }).trim().split('\n').pop());
+    expect(r.refus).toBe(''); expect(Math.max(...r.z)).toBeGreaterThan(r.sol);
+  }, 120000);
 });
 
 // T1056 (« Pose automatique ») : une boutique posée par l'outil n'est jamais bouchée par un mur, d'ici ou d'un voisin, ni ouverte sur la rue d'à côté. Posée à blanc, dans un arbre d'essai :
