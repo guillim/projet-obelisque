@@ -11613,3 +11613,11 @@ Décisions, réglages, chiffres et limites : `docs/domaines/lumiere.md`, « Larg
 - **Temps d'image** (`ab.mjs`, rendu logiciel, machine partagée) : 6 paires, `oeil-ouest` +0,4 %, `depart` +18,2 %, `marine-biais` +8,3 % ; les deux dernières refaites à 16 paires : −1,1 % et −0,7 %. `depart` dépassait la règle des 8 points qui permet de refaire une vue : la mesure à 16 paires est gardée, la première est dite.
 - **Page :** 4 942 266 → 4 943 414 octets, sur la base de la branche.
 - **Bornes d'essais changées :** instantané du jour (`t1090`), ombres des palais (`t322`, `t159`), gain du sol (`t291`), ville lointaine et pierre de jour (`t254`, `t257`), feuillage (`t295`) : les valeurs voulues ont bougé, la raison est écrite sur place. `lumiere` et `t200` : relevés refaits (B1527) ; bleu / rouge du sol sombre à 14 % près (41 % avant), part de lumière à 6 % (12,5 %).
+
+## 2026-12-30 — T1124, 2e passe : nuages de `main`, pavés près du joueur, gens sous les nuages
+
+- **Nuages** de T436 rétablis dans un commit à part (`bf34fae14`) ; seule la place d'ouverture change. Le sol au soleil (`SOL_JOUR`, `SOL_VECU_JOUR`), remonté dans la première passe pour compenser les grandes ombres, revient aussi à `main` : gardé à 0,94, le palais tombait à 1,34.
+- **Gens au plein soleil sous un nuage :** défaut d'avant T1124. `feux.ts` recopiait `lights_fragment_begin` au chargement du module, avant `poserNuages`. Vu en forçant la force du nuage à 0 puis 1 : le sol passait de 213 à 58, le joueur ne bougeait pas d'un niveau. Après la correction, palais de biais : cheveux 108 → 49, sol 97 → 38.
+- **Essayé sans effet** pour rendre des masses au palais et au groupe : pierre au soleil × 1,42 et 1,58, murs puis relief moins assombris. Le groupe est resté entre 1,51 et 1,56, le palais entre 1,41 et 1,49 (quatre heures).
+- **Mesure des lieux :** la première passe ne prenait qu'une heure ; à dix heures la rue Royale part de 1,19 et non 1,23.
+- **Temps d'image** contre un `main` plus ancien (28 ko de page de moins) : `depart` +4,9 %, `marine-biais` +4,6 %, `oeil-ouest` +0,1 % ; refait contre le `main` fusionné, chiffres dans `lumiere.md`.
