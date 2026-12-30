@@ -11621,7 +11621,7 @@ Décision, coût et liste de retrait : `docs/domaines/decor/sculpture.md`, « Pa
 
 Dernier domaine converti selon `docs/domaines/METHODE.md`. Aucun code touché.
 
-- **Tailles (octets).** `docs/domaines/tests.md` 39 475 → 8 475. Sujets : `tests/commande.md` 9 415, `tests/vitest.md` 13 716, `tests/navigateur.md` 8 161, `tests/depot.md` 9 975. Histoire (texte déplacé tel quel) : `commande` 10 002, `vitest` 15 794, `navigateur` 11 337, `depot` 11 665.
+- **Tailles (octets).** `docs/domaines/tests.md` 39 475 → 8 475. Sujets : `tests/commande.md` 9 415, `tests/vitest.md` 13 716, `tests/navigateur.md` 8 161, `tests/depot.md` 9 943. Histoire (texte déplacé tel quel) : `commande` 10 002, `vitest` 15 794, `navigateur` 11 337, `depot` 11 665.
 - **Quatre sujets**, d'après les fichiers et non les anciens titres : la commande `check` et ses options (dont `--lieu`, `--devanture`, ports, verrou de mesure) ; vitest (écrire un essai rapide, bancs, lots, sélection des PR, CI) ; les scripts à navigateur (lanceur, banc chaud, régression, captures) ; les gardes du dépôt (`docs.mjs`, dépôt public, base, images suivies, conversion des domaines).
 - **Découpe.** L'ancien document n'avait pas de section « Checks » et sa section « Files » tenait en une ligne de 4 410 octets : fendue à la main en neuf lignes avant `domaine.py decoupe` (plan `tools/docs/plan-tests.txt`, qui le dit) ; « Files » et « Checks » des sujets écrits ensuite à la main. `assemble` avait coupé à 2 000 caractères la liste des essais vitest et perdu T94, T170, T317 : ligne remise entière, la couverture le montrait (« seulement dans histoire/ »).
 - **Ancien texte lu en entier**, par tranches de 7 à 17 lignes (73 lignes, dont plusieurs de 2 à 4 Ko).
