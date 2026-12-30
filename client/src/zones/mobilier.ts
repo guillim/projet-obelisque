@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type { SolidShape } from '@shared/world';
 import type { PaquetZone } from './paquet';
-import { couper, type Trouvee } from './travees';
+import { allonger, couper, eventail, loin, repere } from './travees';
 import { aire, bruit, F, MODELES, ouvertureRue, part, type Genre, type Modele } from './mobilier-modeles';
 
 /** Triangles ajoutés près du joueur, au plus : modèles entrés moins copies sorties, plus les platanes proches ; tous lieux confondus.
@@ -23,14 +23,10 @@ export const estPres = (d: number, avant: boolean, genre: Genre): boolean => d <
  *  moins (le découpage du paquet en ajoute, ses faces cachées en manquent), et leur aire (m², bornes), qui dit le dessin ; la teinte (linéaire,
  *  rouge) de ses faces au soleil. */
 type Simple = [profil: [number, number][], tri: number, min: number, max: number, ton?: number];
-export const SIMPLES: Record<Exclude<Genre, 'grille' | Trouvee['genre']>, Simple> = {
+export const SIMPLES: Record<Exclude<Genre, 'grille'>, Simple> = {
   borne: [[[9, 0.3]], 22, 0.6, 0.67, 0.4], potelet: [[[9, 0.2]], 12, 0.3, 0.37, 0.042], feu: [[[9, 0.46]], 30, 2.7, 5, 0.034], mat: [[[6.8, 0.3], [9, 0.85]], 25, 3, 4.3, 0.063],
   candelabre: [[[3.9, 0.3], [9, 0.95]], 68, 4.9, 5.2, 0.021], kiosque: [[[9, 2]], 216, 52, 52.6], metro: [[], 135, 19.4, 20.6], corbeille: [[[9, 0.31]], 41, 1.4, 1.5, 0.7],
-};
-/** Les pièces lues par `relever` : l'aire (m²) de chaque dessin admis, d'après la longueur et le nombre de poteaux gardés (barrière à deux faces, à une
- *  seule), puis la teinte au soleil, comme dans `SIMPLES`. */
-export const AIRES: Record<Trouvee['genre'], [aires: (l: number, n: number) => number[], ton: number]> = {
-  travee: [(l, n) => [0.52 * l + 0.43 * n, 0.32 * l + 0.115 * n], 0.047], chaine: [(l, n) => [0.14 * l + 0.323 * n], 0.027], lanterne: [() => [1.885], 0.027],
+  lanterne: [[[0.41, 0.2], [3.2, 0.07], [9, 0.28]], 32, 1.8, 1.97, 0.027], travee: [[], 0, 0, 0, 0.047], chaine: [[], 0, 0, 0, 0.027],
 };
 export interface Piece { genre: Genre; /** travée : longueur, et si elle garde ses deux poteaux */ long?: number; fin?: boolean; x: number; y: number; /** cap du modèle (sim) */ cap: number; /** part du soleil, 0 à 1 */ jour: number; /** [rang du maillage, premier indice du triangle] */ tris: [number, number][]; /** pièce simple posée en copie : rangs du lot et de la copie */ lot?: [number, number]; /** triangles que la pièce simple rend en sortant : ceux d'une copie ; une pièce cuite laisse les siens, dégénérés, à la carte graphique */ simple: number; pres: boolean; /** place du joueur au dernier échange, tant qu'il n'en est pas à `REPOS` mètres */ bx?: number; by?: number }
 /** Un maillage cuit du lieu ; `fixe` : ses indices au-delà bougent (une annexe les réécrit). */
@@ -38,19 +34,16 @@ export interface Cuite { g: THREE.BufferGeometry; fixe: number }
 
 /** Triangles lus et comparaisons triangle × pièce entre deux pauses d'`isoler`. */
 export const PAS = 4000;
-/** Rayon (m) de l'emprise d'une travée autour de sa rangée. */
-const EPAIS = 0.056;
-const rang = (g: Genre): g is Trouvee['genre'] => g in AIRES;
 const NOMS = ['position', 'normal', 'color', 'uv'];
 const angle = (s?: SolidShape) => (s?.kind === 'box' ? Math.atan2(s.sa ?? 0, s.ca ?? 1) : 0);
 type Lue = Piece & { ca: number; sa: number };
 /** Les pièces d'un lieu, d'après sa vie et ses solides ; `tris` encore vides, `ca` et `sa` : le repère de la pièce cuite. */
 function recenser(p: PaquetZone): Lue[] {
-  const l: Lue[] = [], S = p.sim.solides, P = (genre: Genre, x: number, y: number, a = 0, cap = a) => { l.push({ genre, x, y, cap, jour: 1, tris: [], simple: 0, pres: false, ca: Math.cos(a), sa: Math.sin(a) }); };
+  const l: Lue[] = [], S = p.sim.solides, P = (genre: Genre, x: number, y: number, a = 0, cap = a, plus = {}) => { l.push({ ...plus, genre, x, y, cap, jour: 1, tris: [], simple: 0, pres: false, ca: Math.cos(a), sa: Math.sin(a) }); };
   for (const m of p.vie.mobilier) {
     const [g, x, y] = m as [string, number, number];
     if (g === 'reverbere') {
-      const s = S.find(s => s.tag === 'zone-reverbere' && Math.hypot(s.x - x, s.y - y) < 0.05); P(s && s.z! > 6 ? 'mat' : 'candelabre', x, y);
+      const s = S.find(s => s.tag === 'zone-reverbere' && loin(s, { x, y }) < 0.05); P(s && s.z! > 6 ? 'mat' : 'candelabre', x, y);
     }
     else if (g !== 'feu' && g in SIMPLES) P(g as Genre, x, y);
   }
@@ -59,25 +52,22 @@ function recenser(p: PaquetZone): Lue[] {
     // tous n'ont pas de ligne de vie (magenta.py) ; `isoler` lit leur cap
     if (s.tag === 'zone-feu') P('feu', s.x, s.y, 0, NaN);
     // solide de 1,1 m de haut et son mât, à (-1 ; 2,25) de lui dans le repère de la pièce : une bouche de métro (voirie.py), qui descend vers son -y
-    const m = s.tag === 'zone-borne' && s.z === 1.1 && S.find(q => q.z === 3 && Math.abs(Math.hypot(q.x - s.x, q.y - s.y) - 2.462) < 0.02);
+    const m = s.tag === 'zone-borne' && s.z === 1.1 && S.find(q => q.z === 3 && Math.abs(loin(q, s) - 2.462) < 0.02);
     if (m) { const a = Math.atan2(m.y - s.y, m.x - s.x) - 1.989; P('metro', s.x - 0.05 * Math.sin(a), s.y + 0.05 * Math.cos(a), a, a - Math.PI / 2); }
   }
-  for (const r of p.rangs ?? []) { P(r.genre, r.x, r.y, r.cap); Object.assign(l[l.length - 1], { long: r.long, fin: r.fin }); }
+  // au milieu de chaque lisse de bornes, un réverbère, sa cage en biais (garnier.py) ; s'il n'y est pas, `commun` l'écarte
+  for (const r of p.rangs ?? []) { P(r.genre, r.x, r.y, r.cap, r.cap, r); P('lanterne', r.x, r.y, r.cap + Math.PI / 4); }
   return l;
 }
-/** `s` dans le repère de `q` tourné de `a`. */
-const repere = (q: { x: number; y: number }, s: { x: number; y: number }, a: number) => { const dx = s.x - q.x, dy = s.y - q.y, c = Math.cos(a), t = Math.sin(a); return [dx * c + dy * t, dy * c - dx * t]; };
-/** Où sont les pieds d'une pièce lue par `relever`. */
-export const piedsDe = (r: { x: number; y: number; cap: number; long?: number }) => [-1, 1].map(s => ({ x: r.x + s * (r.long ?? 0) / 2 * Math.cos(r.cap), y: r.y + s * (r.long ?? 0) / 2 * Math.sin(r.cap) }));
 function dans(q: Lue, dx: number, dy: number, h: number): boolean {
   // au pied d'un arbre : ce que le lieu y dessine déjà (sa propre grille, une bordure, un bac)
   if (q.genre === 'grille') return h > 0.105 && h < 0.5 && Math.hypot(dx, dy) < 1.1;
-  if (q.genre === 'metro') { const u = dx * q.ca + dy * q.sa, v = dy * q.ca - dx * q.sa; return (Math.abs(u) < 0.92 && Math.abs(v) < 2.07) || Math.hypot(u + 1, v - 2.2) < 0.25; }
-  if (q.genre === 'lanterne') return Math.hypot(dx, dy) < (h < 0.41 ? 0.2 : h < 3.2 ? 0.07 : h < 4 ? 0.28 : 0);
-  if (q.genre === 'travee' || q.genre === 'chaine') {
-    const u = dx * q.ca + dy * q.sa, v = Math.abs(dy * q.ca - dx * q.sa), l = q.long! / 2;
+  const u = dx * q.ca + dy * q.sa, v = dy * q.ca - dx * q.sa;
+  if (q.genre === 'metro') return (Math.abs(u) < 0.92 && Math.abs(v) < 2.07) || Math.hypot(u + 1, v - 2.2) < 0.25;
+  if (q.long) {
+    const l = q.long / 2, e = Math.abs(v);
     // au bout qui n'est pas le sien, le poteau est à la travée suivante : elle n'y prend que ses lisses, plus minces que lui
-    return h < 1.06 && v < EPAIS && u > -l - EPAIS && (q.fin ? u < l + EPAIS : u < l + 0.015 && (v < 0.041 || u < l - 0.06));
+    return h < 1.06 && e < 0.056 && u > -l - 0.056 && u < l + (q.fin ? 0.056 : e < 0.041 ? 0.015 : -0.06);
   }
   return Math.hypot(dx, dy) < (SIMPLES[q.genre][0].find(([z]) => h < z)?.[1] ?? 0);
 }
@@ -109,10 +99,10 @@ function dallage(p: PaquetZone, lu?: Uint8Array): (q: Lue) => boolean {
 /** Attribue à chaque pièce les triangles cuits dont les trois sommets sont chez elle ; ne garde que celles qui ont le dessin de leur modèle. `masque` : les octets de `sol-m`,
  *  que le chantier du lieu lâche une fois envoyés. */
 export function* isoler(p: PaquetZone, cuites: readonly Cuite[], masque?: Uint8Array): Generator<void, Piece[], void> {
-  const l: Lue[] = [], sur = dallage(p, masque), pieds = (p.rangs ?? []).flatMap(piedsDe); let fait = 0;
+  const l: Lue[] = [], sur = dallage(p, masque); let fait = 0;
   for (const q of recenser(p)) { if (q.genre !== 'grille') l.push(q); else { 
     // ni sous le pied d'un autre objet : 0,74 m du tronc au bord de la grille, 0,26 m pour ce pied (candélabre : 0,2 à 0,3 m)
-    if (sur(q) && !p.sim.solides.some(s => s.tag !== 'zone-arbre' && repere(q, s, q.cap).every(u => Math.abs(u) < 1)) && !pieds.some(s => repere(q, s, q.cap).every(u => Math.abs(u) < 0.82))) l.push(q); yield; } }
+    if (sur(q) && !p.sim.solides.some(s => s.tag !== 'zone-arbre' && repere(q, s, q.cap).every(u => Math.abs(u) < 1)) && !p.rangs?.some(r => loin(r, q) < r.long / 2 + 0.7)) l.push(q); yield; } }
   // `T` : clarté cuite des faces du pied au soleil ; de quel côté est ce qui dépasse 1 m (6,8 m pour un mât) : crosse, poteau d'une corbeille, et
   // l'axe des bras d'un candélabre (angle doublé). Ni le solide ni la rue ne le disent partout.
   const tete = l.map(() => [0, 0, 0]);
@@ -130,7 +120,7 @@ export function* isoler(p: PaquetZone, cuites: readonly Cuite[], masque?: Uint8A
         // le disque « sens interdit » accroché à un feu reste au lieu
         if (q.genre === 'feu' && S.every(v => v[2] > 1.95 && v[2] < 2.5) && S.some(v => v[2] !== S[0][2])) continue;
         q.tris.push([m, i]); const T = tete[k]; if (q.genre === 'grille') continue;
-        const ton = rang(q.genre) ? AIRES[q.genre][1] : SIMPLES[q.genre][4], bras = q.genre === 'candelabre';
+        const ton = SIMPLES[q.genre][4], bras = q.genre === 'candelabre';
         for (const [x, y, h] of S) if (h > (q.genre === 'mat' ? 6.8 : 1)) { T[1] += bras ? x * x - y * y : x; T[2] += bras ? 2 * x * y : y; }
         // un feu regarde du côté de sa lentille verte, la seule allumée ; sans elle, son cap reste inconnu et il reste simple
         if (q.genre === 'feu' && coul[a + 1] > 0.2 && coul[a + 1] > 3 * coul[a]) q.cap = Math.atan2(-nor[a + 2], nor[a]);
@@ -139,7 +129,7 @@ export function* isoler(p: PaquetZone, cuites: readonly Cuite[], masque?: Uint8A
       }
     }
   }
-  l.forEach((q, k) => { const [t, x, y] = tete[k], a = Math.atan2(y, x); if (/^ca|^co|^mat/.test(q.genre)) q.cap = q.genre === 'candelabre' ? a / 2 : a; if (t) q.jour = Math.max(0.27, part(t)); });
+  l.forEach((q, k) => { const [t, x, y] = tete[k], a = Math.atan2(y, x); if (/^c[ao]|^mat/.test(q.genre)) q.cap = q.genre === 'candelabre' ? a / 2 : a; if (t) q.jour = Math.max(0.27, part(t)); });
   // un triangle n'a qu'une pièce, la première au bon dessin ; `recenser` met les feux après potelets et mâts, sur lesquels leur large profil mord
   const pris = new Set<number>(), L: Piece[] = [];
   for (const q of l) {
@@ -158,8 +148,9 @@ export function* isoler(p: PaquetZone, cuites: readonly Cuite[], masque?: Uint8A
   });
   return L;
 }
-const commun = ({ genre: g, long = 0, fin }: Pick<Piece, 'genre' | 'long' | 'fin'>, n: number, a: number) => {
-  if (rang(g)) return AIRES[g][0](long, fin ? 2 : 1).some(v => Math.abs(a / v - 1) < 0.04);
+/** Une travée a l'aire que disent sa longueur et ses poteaux : barrière à deux faces, à une seule ; lisse et ses bornes. */
+const commun = ({ genre: g, long, fin }: Pick<Piece, 'genre' | 'long' | 'fin'>, n: number, a: number) => {
+  if (long) return (g === 'chaine' ? [[0.14, 0.323]] : [[0.52, 0.43], [0.32, 0.115]]).some(([l, p]) => Math.abs(a / (l * long + p * (fin ? 2 : 1)) - 1) < 0.04);
   const [, tri, min, max] = SIMPLES[g as keyof typeof SIMPLES]; return n >= tri && a > min && a < max;
 };
 /** Vers le soleil, repère du rendu (`VERS_SOLEIL` de tools/map/zones_outils.py). */
@@ -177,13 +168,13 @@ export function percer(g: THREE.BufferGeometry, x: number, y: number, cap: numbe
     if (t.some(v => P[v * 3 + 1] > 0.3) || demi.some(f => reste.every(p => f(p) <= 0))) { garde.push(...t); continue; }
     for (const f of demi) {
       const [dedans, dehors] = couper(reste, f);
-      for (let k = 2; k < dehors.length; k++) neufs.push(dehors[0], dehors[k - 1], dehors[k]);
+      eventail(neufs, dehors);
       reste = dedans;
     }
   }
   if (!neufs.length) return;
   const n0 = P.length / 3; let o = 2;
-  for (const [nom, a] of A) { const n = a.itemSize; attr(g, nom, new Float32Array([...a.array, ...neufs.flatMap(q => q.slice(o, o + n))]), n); o += n; }
+  for (const [nom, a] of A) { const n = a.itemSize; attr(g, nom, allonger(a.array, neufs, o, n), n); o += n; }
   neufs.forEach((_, j) => garde.push(n0 + j)); g.setIndex(garde);
 }
 
@@ -194,8 +185,8 @@ const TAILLE = [16000, 2600];
 const SACS = 6;
 const MOULES = new Map<string, Modele>();
 const moule = (q: Piece) => {
-  const n = q.genre === 'corbeille' ? bruit(q.x, q.y) * SACS | 0 : +!!q.fin, c = q.genre + n; let g = MOULES.get(c);
-  if (!g) MOULES.set(c, g = MODELES[q.genre](q.fin ? 1 : (n + 0.5) / SACS)); return g;
+  const n = q.genre === 'corbeille' ? bruit(q.x, q.y) * SACS | 0 : q.fin ? SACS - 1 : 0, c = q.genre + n; let g = MOULES.get(c);
+  if (!g) MOULES.set(c, g = MODELES[q.genre]((n + 0.5) / SACS)); return g;
 };
 /** Triangles qu'une pièce ajoute en entrant. */
 export const surplus = (q: Piece) => moule(q).reduce((n, g) => n + (g ? g.index!.count / 3 : 0), -q.simple);
@@ -203,10 +194,10 @@ export const surplus = (q: Piece) => moule(q).reduce((n, g) => n + (g ? g.index!
 /** Écrit un modèle dans les tampons de la réserve : place, puis lumière cuite comme celle des pièces simples (dos au soleil : renvoi chaud de la
  *  rue ; face au soleil : ombre de l'immeuble), écart de ton de la copie. */
 function poser(r: THREE.BufferGeometry, o: number, q: Piece, g: THREE.BufferGeometry): void {
-  const [p, m, k, u] = NOMS.map(n => g.attributes[n]?.array), A = NOMS.map(n => r.attributes[n] as THREE.BufferAttribute | undefined), [P, N, C] = A.map(a => a?.array as Float32Array), c = Math.cos(q.cap), s = Math.sin(q.cap), etire = q.long ? q.long / 2 - 1 : 0, ton = u ? 1 : 0.86 + 0.28 * bruit(q.x, q.y);
+  const [p, m, k, u] = NOMS.map(n => g.attributes[n]?.array), A = NOMS.map(n => r.attributes[n] as THREE.BufferAttribute | undefined), [P, N, C] = A.map(a => a?.array as Float32Array), c = Math.cos(q.cap), s = Math.sin(q.cap), etire = q.long! / 2 - 1 || 0, ton = u ? 1 : 0.86 + 0.28 * bruit(q.x, q.y);
   for (let i = 0, j = 0, a = o * 3, b = o * 4; i < p.length; i += 3, j += 4, a += 3, b += 4) {
-    // une travée est dessinée longue de 2 m : ses poteaux s'écartent, son milieu garde sa forme
-    const x = p[i] + etire * Math.sign(p[i]) * part((Math.abs(p[i]) - 0.08) / 0.8), y = p[i + 1], z = p[i + 2], X = m[i] * c + m[i + 2] * s, Z = m[i + 2] * c - m[i] * s;
+    // une travée est dessinée longue de 2 m : ses poteaux s'écartent sans grossir
+    const x = p[i] + etire * (part(p[i] / 1.8 + 0.5) * 2 - 1), y = p[i + 1], z = p[i + 2], X = m[i] * c + m[i + 2] * s, Z = m[i + 2] * c - m[i] * s;
     const dos = part(0.4 - (X * SOLEIL[0] + m[i + 1] * SOLEIL[1] + Z * SOLEIL[2]) * 3.3), f = (r: number) => ton * ((u ? y < 0.1 : k[j + 3] > 0.9 && q.genre !== 'corbeille') ? 1 : q.jour + (r - q.jour) * dos);
     P[a] = q.x + x * c + z * s; P[a + 1] = y; P[a + 2] = z * c - x * s - q.y; N[a] = X; N[a + 1] = m[i + 1]; N[a + 2] = Z; C[b] = k[j] * f(1.7); C[b + 1] = k[j + 1] * f(1.5); C[b + 2] = k[j + 2] * f(1.32); C[b + 3] = k[j + 3];
   }

@@ -167,32 +167,22 @@ function grille(): Modele {
   for (let k = 0; k < 4; k++) P.push([box(1.44, 0.035, 0.06, 0.03, DALLE + 0.012, 0.72).rotateY(k * PI / 2), 0x94866c, 0.1]);
   return [finir(P, 0.35, 0.1)];
 }
-/** Un tube couché le long de x, de `a` à `b`. */
-const tube = (r: number, n: number, [xa, ya]: number[], [xb, yb]: number[], rangs = 1) => new THREE.CylinderGeometry(r, r, Math.hypot(xb - xa, yb - ya), n, rangs, true).rotateZ(Math.atan2(yb - ya, xb - xa) - PI / 2).translate((xa + xb) / 2, (ya + yb) / 2, 0);
-/** La peinture s'en va là où l'on s'appuie et là où l'on cogne : le fer clair par endroits, sur ce qui regarde le ciel. */
-function ecailler(g: THREE.BufferGeometry): THREE.BufferGeometry {
-  const { position: p, normal: n, color: c } = g.attributes;
-  for (let i = 0; i < p.count; i++) if (n.getY(i) > 0.4 && p.getY(i) > 0.6) { const k = 1 + 2.4 * bruit(Math.round(p.getX(i) * 9), Math.round(p.getY(i) * 40)) ** 2; c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k * 0.96); }
-  return g;
-}
-/** Travée de barrière de trottoir, longue de 2 m le long de x : poteau rond à tête sur sa platine, deux lisses, une croix de Saint-André et sa rosace ;
- *  `n` = 1 : la dernière de la rangée, ses deux poteaux. Le pied traverse le trottoir : la même va sur la chaussée. */
-function travee(n = 0): Modele {
-  const c = 0x3a423e, P: MP[] = [];
-  for (const x of n === 1 ? [-1, 1] : [-1]) P.push([lathe([[0.07, 0], [0.066, 0.12], [0.034, 0.17], [0.031, 0.98], [0.048, 1.02], [0.042, 1.065], [0, 1.09]], 7).translate(x, 0, 0), c, 0.3]);
-  for (const y of [0.255, 0.955]) P.push([tube(0.027, 6, [-1, y], [1, y], 2), c, 0.3]);
-  for (const s of [1, -1]) P.push([tube(0.016, 5, [-0.97, 0.605 - 0.33 * s], [0.97, 0.605 + 0.33 * s]), c, 0.3]);
-  P.push([lathe([[0, 0.028], [0.05, 0.022], [0.05, -0.022], [0, -0.028]].reverse() as [number, number][], 7).rotateX(PI / 2).translate(0, 0.605, 0), c, 0.3]);
-  return [ecailler(finir(P, 0.6, 0.35))];
-}
-/** Borne de fonte tournée et la lisse ronde qui va à la suivante, mêmes conventions que `travee`. */
-function chaine(n = 0): Modele {
-  const c = 0x28302c, P: MP[] = [[tube(0.03, 6, [-1, 0.675], [1, 0.675], 2), c, 0.3]];
-  for (const x of n === 1 ? [-1, 1] : [-1]) P.push([lathe([[0.095, 0], [0.095, 0.15], [0.066, 0.2], [0.05, 0.6], [0.064, 0.63], [0.064, 0.72], [0.048, 0.75], [0.044, 0.8], [0.064, 0.84], [0.05, 0.9], [0, 0.935]], 8).translate(x, 0, 0), c, 0.3]);
-  return [ecailler(finir(P, 0.6, 0.35))];
-}
-/** Le réverbère à une lanterne de la place, son verre à la hauteur et à la largeur de celui des abords de l'Opéra (3,3 à 3,75 m) ; l'arête de sa cage vers +x. */
-const lanterne = (): Modele => [mergeVertices(user(deplacer(lampA(), p => { const k = p.y < 0.96 ? 0.72 : p.y < 4.4 ? 0.7 : 0.88; p.x *= k; p.z *= k; p.y *= 0.739; }), 0.45, 0.8), 1e-3)];
+/** Un tube long de `l`, couché le long de x, à la hauteur `y`, incliné de `a`. */
+const tube = (r: number, y: number, l = 2, a = 0) => new THREE.CylinderGeometry(r, r, l, 6, 1, true).rotateZ(PI / 2 + a).translate(0, y, 0);
+/** Travée longue de 2 m le long de x : un poteau tourné (`profil`) et ses tubes ; `n` > 0,5 : la dernière de la rangée, ses deux poteaux. Le pied traverse
+ *  le trottoir : la même va sur la chaussée. De la rouille, par endroits, sur ce qui regarde le ciel. */
+const rangee = (c: number, profil: [number, number][], tubes: () => THREE.BufferGeometry[]) => (n = 0): Modele => {
+  const g = finir([...(n > 0.5 ? [-1, 1] : [-1]).map(x => lathe(profil, 7).translate(x, 0, 0)), ...tubes()].map((g): MP => [g, c, 0.3]), 0.6, 0.35), { normal: N, color: C } = g.attributes;
+  for (let i = 0; i < N.count; i++) if (N.getY(i) > 0.4) C.array[i * 4] *= 1 + 1.6 * bruit(i, 3) ** 2;
+  return [g];
+};
+/** Barrière de trottoir : poteau à tête sur sa platine, deux lisses, une croix de Saint-André. */
+const travee = rangee(0x3a423e, [[0.07, 0], [0.066, 0.12], [0.034, 0.17], [0.031, 0.98], [0.05, 1.03], [0.035, 1.075], [0, 1.09]],
+  () => [tube(0.027, 0.255), tube(0.027, 0.955), tube(0.016, 0.605, 2.06, 0.32), tube(0.016, 0.605, 2.06, -0.32)]);
+/** Borne de fonte tournée et la lisse ronde qui va à la suivante. */
+const chaine = rangee(0x28302c, [[0.095, 0], [0.09, 0.15], [0.066, 0.2], [0.05, 0.6], [0.065, 0.64], [0.065, 0.71], [0.045, 0.76], [0.06, 0.85], [0, 0.93]], () => [tube(0.03, 0.675)]);
+/** Le réverbère à une lanterne de la place, son verre à la hauteur et à la largeur de celui des abords de l'Opéra (3,3 à 3,75 m) ; une arête de sa cage vers +x. */
+const lanterne = (): Modele => [mergeVertices(user(lampA().scale(0.88, 0.739, 0.88), 0.45, 0.8), 1e-3)];
 export const MODELES = { borne, potelet, feu, mat, candelabre, kiosque, metro, grille, corbeille, travee, chaine, lanterne };
 export type Genre = keyof typeof MODELES;
 

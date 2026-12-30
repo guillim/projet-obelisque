@@ -6,8 +6,8 @@ import * as THREE from 'three';
 import { nomPaquet, ZONES } from '@shared/zones';
 import { deBase64, decompresser, lirePaquet, type PaquetZone } from '../src/zones/paquet';
 import { decouper } from '../src/zones/annexes';
-import { LOIN, monterMobilier, piedsDe, PLAFOND, REPOS, reserveNeuve, SEUIL, servir, surplus, type Lots, type Mobilier } from '../src/zones/mobilier';
-import { relever } from '../src/zones/travees';
+import { LOIN, monterMobilier, PLAFOND, REPOS, reserveNeuve, SEUIL, servir, surplus, type Lots, type Mobilier } from '../src/zones/mobilier';
+import { relever, repere } from '../src/zones/travees';
 import { niveauModele } from '../src/zones/inst';
 import { platanePres, SOMMETS_PLATANE } from '../src/zones/mobilier-modeles';
 
@@ -133,7 +133,7 @@ test('un triangle cuit n’est qu’à une pièce', () => {
   for (const [nom, { mob }] of L) { const t = (mob?.pieces ?? []).flatMap(q => q.tris.map(([m, i]) => `${m} ${i}`)); expect(new Set(t).size, nom).toBe(t.length); }
 });
 test('aucun pied sur une grille d’arbre', () => {
-  for (const [nom, { p, mob }] of L) for (const q of mob?.pieces ?? []) if (q.genre === 'grille') for (const o of mob!.pieces.flatMap(o => (o.long ? piedsDe(o).map(d => ({ ...d, genre: o.genre })) : [o]))) if (o !== q) { const dx = o.x - q.x, dy = o.y - q.y, c = Math.cos(q.cap), s = Math.sin(q.cap); expect(Math.max(Math.abs(dx * c + dy * s), Math.abs(dy * c - dx * s)), `${nom} ${p.nom} ${o.genre} ${o.x} ${o.y}`).toBeGreaterThan(0.74); }
+  for (const [nom, { p, mob }] of L) for (const q of mob?.pieces ?? []) if (q.genre === 'grille') for (const o of mob!.pieces) if (o.long) { const [u, v] = repere(o, q, o.cap); expect(Math.max(Math.abs(u) - o.long / 2, Math.abs(v)), `${nom} ${o.genre} ${o.x} ${o.y}`).toBeGreaterThan(0.74); } else if (o !== q) { const dx = o.x - q.x, dy = o.y - q.y, c = Math.cos(q.cap), s = Math.sin(q.cap); expect(Math.max(Math.abs(dx * c + dy * s), Math.abs(dy * c - dx * s)), `${nom} ${p.nom} ${o.genre} ${o.x} ${o.y}`).toBeGreaterThan(0.74); }
 });
 test('un lieu qui en remplace un autre est servi sans que le joueur bouge', () => {
   const M = new THREE.MeshBasicMaterial(), r = reserveNeuve(M, M), a = L.get('madeleine')!.mob!, b = L.get('notredame')!.mob!, q = b.pieces[0];
