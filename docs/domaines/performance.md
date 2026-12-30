@@ -200,6 +200,25 @@ Build a0bf49d, same evening (far trees as alpha-tested pictures, T141; night lot
 
 Night of 24 to 25 Dec, page online with the second part of the night festival (PR #95 and its +13,080 night triangles, B560) and the finished rue Royale (PR #112), build 230eea1 or ade9259 (T257, T258), online a few minutes later: "Parfaitement fluide" (owner, asked to look at the night festival first; device and view not stated, no report pasted). The night is not lightened for now.
 
+## Load limits on a real iPhone (T1100)
+
+Owner, 30 Dec: find the load from which the game stutters on a real iPhone, his first, then others. The budgets (350,000 triangles, 150 draw calls) are not measured limits, and do not change without his agreement.
+
+**The page.** « Test de charge », a claude.ai artifact private to the owner: https://claude.ai/artifact/PTQV2DGHpGWyjdFLqVHqsA (update: `livraison.md`). It is the game's own `index.html` with `client/charge/page.ts` in place of `main.ts`: same scene, eye-level view of the bench, ratio chosen by the game, photo and people packs loaded. The published game does not contain it (same bytes with and without).
+
+- **Four ramps, each from the normal scene:** triangles (copies of the game's near car, instanced, five calls whatever their number), draw calls (pyramids of 4 triangles, material and shape changing from one call to the next), pixels (same scene, higher ratio), shadows (posts within the ±24 m of the shadow map: one draw in the map, one in the image). Triangles and calls are what Three.js counted for the whole image, shadow map included.
+- **Step:** 4 s, the first ignored. Load × 1.35 until it stutters, then halving down to a 5 % gap. **Stutters:** more than 5 % of images over 20 ms, on two passes of the same step. The ramp stops at the first step under 30 fps (29.5, seen twice), at an image longer than 1 s, or at the ceiling (4 M triangles, 4,000 calls, 8.3 M pixels, 3,000 calls for shadows).
+- **Before:** the normal scene must hold 60; otherwise the page says so and asks to turn Low Power Mode off, with « Mesurer quand même ». 45 s of rest between ramps. Optional: 10 min at 70 % of the triangle limit found, minute by minute.
+- **Kept on the phone** (`localStorage`, `obelisque.palier`) after each step: a page reloaded by Safari shows the last step that held and goes on with the next ramps. Leaving the tab stops cleanly. Nothing goes out: `isole.ts` answers 404 to everything but the packs beside the page.
+- **About 7 min**, 17 with the heat test; an estimate, the real time depends on the phone.
+- **Recording a result:** the copied text goes in the table below with model, iOS version, date. The page marks as worthless what does not come from an iPhone, and `?court` (shortened steps, for trying the page): never copy those here.
+
+| Model | iOS | Date | Triangles 60 / 30 | Calls 60 / 30 | Pixels 60 / 30 | Shadows 60 / 30 | After 10 min |
+|---|---|---|---|---|---|---|---|
+| none yet | | | | | | | |
+
+**Limits.** 60 fps is the screen's cap: the page gives the load where images start to be missed, not the time left on each. Each ramp loads one thing at a time; loads add up in the game. The step under 30 is met on a phone warmed by the previous ones.
+
 ## Files
 
 - `finesse.ts` (pixel-ratio guard: calibration and in-play decisions, pure)
@@ -210,6 +229,7 @@ Night of 24 to 25 Dec, page online with the second part of the night festival (P
 - `personnages/envoi.ts` (T122: upload of the drawn rows of the bone textures)
 - `blob.ts` (synchronous decoder of the compact data blocks written by `tools/blob.py`)
 - `ycc.ts` (luma + chroma textures)
+- `client/charge/` (T1100, page apart, `npm run charge`): `page.ts` (order of the imports), `isole.ts` (closed network), `trame.ts` (image loop), `paliers.ts` (steps, limits, resuming; pure), `charges.ts` (the four loads), `pilote.ts` (the measurement), `carnet.ts` (notebook on the phone), `resultat.ts` (words and copied text), `modeles.ts` (list of models), `ecran.ts` and `ecran.html` (screens), `greffe.ts` (the page made from `index.html`), `vite.config.ts` (build)
 
 ## Measuring frame time
 
@@ -227,6 +247,7 @@ Rule 3b of `CLAUDE.md` (owner, 30 Dec), after the funfair (T930): merged unmeasu
 
 ## Checks
 
+- `test/page-charge.test.ts` (vitest, T1100, no browser: choice of the steps, limits seen twice, stop under 30, ceilings, notebook read again after a reload or a crash, words and margins), `test/page-charge-html.test.mjs` (T1100: the page is grafted onto today's `index.html`, or the build stops; the game does not know it; only `tex/` goes through)
 - `test/ab-zones.mjs` (T781, rendering test, only after the owner's yes except for the mini-measurement, "Measuring frame time"): paired A/B frame time beyond the square. Serves two `dist/` over HTTP with their `zones/`, walks door to door to the place, stops the game loop, then draws the same view on A and B in turn (ratio pinned at 1, as in `ab.mjs`); refuses a view where the place draws nothing; `--vues`, `--images`, `--liste` (meshes drawn), `--masque <regex>[;<regex>…]` (cost of a mesh: B with it hidden against B; several masks in one loading). `--ref place:view,…` (T1054, a place with no "before": each view timed between views of other places, each in its own page; ratio view / reference). `tuileries` (T930): eight views of the funfair (rides and walk) and three of somebody passing on the garden walk 20 m away (along it, facing the fair, back to it), the game clock fixed and the same steps played on A and B. Usage and views at the top of the file. One place takes 3 to 10 minutes, mostly loading the chain twice.
 - `test/banc.test.ts` (vitest, T60: five views of about 31 s, leaf cards in range on the garden view, written path without any random draw, path clear of statics, road and coins, mean, median and 1 % low)
 - `test/banc-course.test.ts` (vitest, T60: `banc.ts` with the game mocked: settling excluded, ratio and pack waits, maximum wait, background restart, place, controls and guard given back, sound unlocked; T113: progress shown, ARRÊTER during the wait, cuts named on the view lines; refused outside the day square, night never loaded or named)

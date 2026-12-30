@@ -11413,3 +11413,13 @@ Règles et limites : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `
 - **`asiatique` v2** : la v1 est partie en ligne avec la PR 417 et la lanterne a changé depuis. `metiers.json` et `metiers.ts` suivent l'ordre écrit par l'outil, gardé par un essai.
 - **`amsterdam`** : 61 façades relevées au lieu de 62, `am-okiliam` étant redessinée à son numéro (T1042).
 - **Non faits** : essais de rendu, temps d'image, vitest entier, iPhone.
+
+## T1100 : page de test de charge sur iPhone (30 décembre)
+
+Ce qu'elle mesure, comment noter un résultat, limites : `docs/domaines/performance.md`, « Load limits on a real iPhone ». Mise à jour de l'artefact : `docs/domaines/livraison.md`.
+
+- **Pas de copie du jeu.** `client/charge/vite.config.ts` part de l'`index.html` du jour et remplace le script du jeu ; s'il change de forme, la construction s'arrête. Les scripts `maj` et `recharge` sont ôtés : ils emmèneraient vers la page publiée.
+- **Le jeu garde sa boucle.** `trame.ts` prend `requestAnimationFrame` avant lui : la mesure lit l'heure de chaque image, et arrête le rendu pendant les pauses.
+- **Jeu inchangé** : `dist/index.html` de 4 995 191 octets, même sha256 avec et sans la page (écart 0).
+- **Essayé sur ordinateur** (Chrome, paliers raccourcis, aucun chiffre à garder) : choix du modèle, téléphone tenu droit puis retourné, Stop puis reprise, onglet caché, page rechargée en plein palier, carte graphique reprise, processeur ralenti cinq fois (seuils trouvés, arrêt sous 30), test de chaleur raccourci. Puis dans un cadre d'une autre origine, comme sur claude.ai : départ, 37 paquets lus, copie, résultat retrouvé après rechargement. Si le cadre refuse le stockage, la page prévient au départ et un rechargement perd l'essai.
+- **Non vérifié** : tout iPhone, la page menée au bout dans l'artefact lui-même (il demande une connexion), le verrou d'écran (refusé dans un cadre : l'écran peut se mettre en veille, la page le voit et s'arrête). Essais de rendu et vitest entier non lancés.

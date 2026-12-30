@@ -1,7 +1,7 @@
 // T1100 : la page de charge est l'index.html du jeu, plus son écran, sans rien qui parle à internet.
 import fs from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { pageDeCharge } from '../charge/vite.config';
+import { pageDeCharge } from '../charge/greffe';
 
 const lire = n => fs.readFileSync(new URL(n, import.meta.url), 'utf8');
 const jeu = lire('../index.html'), ecran = lire('../charge/ecran.html');

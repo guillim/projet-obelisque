@@ -18,6 +18,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | What | Since |
 |---|---|---|
+| T1100 | Ouvrir la page de charge sur l'iPhone (adresse : `performance.md`, « Load limits on a real iPhone ») et renvoyer le texte copié | 30 déc. |
 
 ## Next (ordered)
 
@@ -40,6 +41,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T700, T704, T705 | **Champs-Élysées jusqu'à l'Étoile**, la suite : `docs/lieux/champs-reste.md` | todo | | T700: rendering run, ask the owner |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians look really bad"; he likes cars, fluidity and gameplay) | doing | orchestrator | Stay on WebGL2. Limits: judged on a recent iPhone; same start, at most 25 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Now: T295 (daylight), independent look |
 | T1056 | Pose automatique : murs voisins, relecture de T1053, coins, boucles | review | builder-devanture | `tronchet` v37 et ses 14 paquets v3. L'outil ôte tout mur et tout décor qui traverse une salle, d'ici ou d'un voisin, ou refuse avec le motif ; angle trop aigu refusé (`finchley`) ; `royale` : relevé manquant dit en clair ; boucles gardées dans les sept métiers qui déplient un mur. Fermés : B1487, B1489 à B1492, B1494, B1497, B1512. Reste : la pose de la rue des Mathurins (à part), 5 refus à `pepiniere`. Non faits : rendu, temps d'image, iPhone. `PROGRESS.md` |
+| T1100 | Page de test de charge sur iPhone : triangles, appels, pixels, ombres (propriétaire, 30 déc.) | review | orchestrator | Page à part (`client/charge/`, `npm run charge`), en artefact privé ; le jeu ne change pas d'un octet. Essayée sur ordinateur seulement. Reste : la mesure sur son iPhone, puis les chiffres dans `performance.md` ; budgets inchangés sans son accord |
 | T1070 | Bibliothèque commune de mobilier urbain, essai sur `haussmann` et `garnier` (propriétaire, 30 déc. : « encore trop lisse et pixelisé ») | review | builder-visual | À moins de 20 m, modèles détaillés à la place des pièces cuites : borne, potelet, feu, mât, candélabre, kiosque, bouche de métro ; grille d'arbre, platane proche, feuilles fines. Limites : corbeilles, garde-corps, réverbères à une lanterne encore simples (B1531) ; jamais vu sur iPhone. `moteur.md`, « Mobilier commun » |
 | T1063 | Rue des Mathurins : intérieurs automatiques, temps mesuré (accord du propriétaire, 30 déc.) | doing | builder-devanture | Suivre « Garnir une rue », `docs/lieux/devantures-hd.md` ; noter le temps de chaque étape, pour estimer une nouvelle rue. Backlog réservé : B1540, B1541 |
 | T1061 | Rattacher environ 40 commerces à une pièce qui existe (accord du propriétaire, 30 déc. ; après T1056 et la rue des Mathurins) | todo | builder-devanture | 25 `cantine asiatique` vers `asiatique`, 8 `emploi` et 7 `voyages` vers `agence` ; vérifier chaque enseigne, certaines clés sont mal étiquetées |
