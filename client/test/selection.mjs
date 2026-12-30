@@ -12,8 +12,11 @@ export const RACINE = fileURLToPath(new URL('../../', import.meta.url));
 // le motif de vitest (vitest.config.ts garde celui par défaut), sous client/ entier et pas seulement test/
 export const ESSAI = /^client\/.*\.(test|spec)\.[cm]?[jt]sx?$/;
 // Un changement de l'un d'eux lance tout : ils décident de ce qui tourne, ou de comment.
-export const TOUT = /(^|\/)package(-lock)?\.json$|(^|\/)tsconfig[^/]*\.json$|(^|\/)(vite|vitest)\.config\.\w+$|^\.github\/|^client\/test\/(selection|check|lots|durees|impact)\.mjs$|^client\/test\/durees-essais\.json$/;
+// (les configurations de Vite et vitest du client seules : celle d'une autre page, charge/vite.config.ts, se juge par ses lecteurs)
+export const TOUT = /(^|\/)package(-lock)?\.json$|(^|\/)tsconfig[^/]*\.json$|^(client\/)?(vite|vitest)\.config\.\w+$|^\.github\/|^client\/test\/(selection|check|lots|durees|impact)\.mjs$|^client\/test\/durees-essais\.json$/;
 export const DOCUMENT = /\.md$|^docs\//;
+// Contrôlés par un autre travail de publication.yml, qui les lance à chaque PR : sans essai qui les lise, ils n'en lancent aucun.
+export const HORS_ESSAIS = /^deploy\/publication\.mjs$/;
 /** Au-delà de cette part des essais, autant tout lancer. */
 export const PART_TOUT = 0.8;
 
@@ -66,8 +69,10 @@ export function lire(nom, texte) {
   return { imports, chaines };
 }
 
+const lireFichier = f => fs.readFileSync(path.join(RACINE, f), 'utf8');
+
 /** Pour chaque essai de `fichiers` (chemins depuis la racine), l'ensemble des fichiers dont il dépend. */
-export function graphe(fichiers, contenu = f => fs.readFileSync(path.join(RACINE, f), 'utf8')) {
+export function graphe(fichiers, contenu = lireFichier) {
   const suivis = new Set(fichiers), dossiers = new Map();
   for (const f of fichiers) for (let d = path.posix.dirname(f); d !== '.'; d = path.posix.dirname(d)) { if (!dossiers.has(d)) dossiers.set(d, []); dossiers.get(d).push(f); }
   const noms = new Map();
@@ -139,18 +144,20 @@ export function graphe(fichiers, contenu = f => fs.readFileSync(path.join(RACINE
   return essais;
 }
 
-/** `changes` : [{ etat: 'A' | 'M' | 'D'…, fichier }]. Rend les essais à lancer, et `tout` avec sa raison quand on lance tout. */
-export function choisir(changes, essais) {
+/** `changes` : [{ etat: 'A' | 'M' | 'D'…, fichier }] (un renommage : D puis A). Rend les essais à lancer, et `tout` avec sa raison quand
+ * on lance tout. `avant` : le graphe où les fichiers supprimés figurent encore, pour savoir qui lisait leur chemin. */
+export function choisir(changes, essais, avant = essais) {
   const tous = [...essais.keys()], entier = raison => ({ tout: true, raison, essais: tous });
   if (!changes.length) return entier('aucun changement lu');
   for (const { etat, fichier } of changes) {
     if (TOUT.test(fichier)) return entier(`${fichier} décide de ce qui tourne`);
-    if (etat !== 'A' && etat !== 'M') return entier(`${fichier} supprimé ou renommé`);
+    if (!['A', 'M', 'D'].includes(etat)) return entier(`${fichier} : changement « ${etat} »`);
   }
   const choisis = new Set();
-  for (const { fichier } of changes) {
-    const lecteurs = tous.filter(e => essais.get(e).fichiers.has(fichier));
-    if (!lecteurs.length && !DOCUMENT.test(fichier)) return entier(`aucun essai connu ne lit ${fichier}`);
+  for (const { etat, fichier } of changes) {
+    const g = etat === 'D' ? avant : essais, lecteurs = tous.filter(e => g.get(e)?.fichiers.has(fichier));
+    // un essai supprimé ne tourne plus : ceux qui listent son dossier sont déjà pris
+    if (!lecteurs.length && !DOCUMENT.test(fichier) && !HORS_ESSAIS.test(fichier) && !(etat === 'D' && ESSAI.test(fichier))) return entier(`aucun essai connu ne lit ${fichier}`);
     for (const e of lecteurs) choisis.add(e);
   }
   // ceux qui lancent un sous-processus ou lisent tout le dépôt tournent à chaque changement, documents compris
@@ -169,7 +176,9 @@ export function selection(base) {
     const d = git('diff', '--name-status', '--no-renames', '-z', base, 'HEAD', '--');
     const changes = [];
     for (let i = 0; i < d.length; i += 2) changes.push({ etat: d[i], fichier: d[i + 1] });
-    return choisir(changes, graphe(fichiers));
+    const partis = changes.filter(c => c.etat === 'D').map(c => c.fichier), la = new Set(fichiers);
+    const essais = graphe(fichiers), avant = partis.length ? graphe([...fichiers, ...partis].sort(), f => (la.has(f) ? lireFichier(f) : '')) : essais;
+    return choisir(changes, essais, avant);
   } catch (e) {
     return { tout: true, raison: `choix impossible : ${String(e.message).split('\n')[0]}`, essais: fichiers.filter(f => ESSAI.test(f)) };
   }

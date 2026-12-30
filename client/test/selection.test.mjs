@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { choisir, graphe, lire, selection } from './selection.mjs';
+import { choisir, graphe, lire, selection, TOUT } from './selection.mjs';
 
 // un petit dépôt : deux essais indépendants, un banc, un outil lancé, un dossier parcouru, un document lu
 const DEPOT = {
@@ -42,10 +42,31 @@ describe('choix des essais d\'un changement', () => {
     expect(noms(['M', 'client/test/e.test.ts'], ['M', 'shared/b.ts'])).toBe('b e');
   });
   it('un document que personne ne lit ne lance rien', () => expect(m('docs/autre.md')).toBe(''));
-  it('dans le doute, tout : suppression, fichier inconnu, fichiers qui décident, liste vide', () => {
+  it('un fichier supprimé ou renommé lance les essais qui lisaient son chemin : import, motif, dossier, nom seul', () => {
+    const d = {
+      'client/test/i.test.ts': "import '../src/parti'; import '../src/reste';", 'client/test/m.test.mjs': "readFileSync(new URL('../public/zones/' + n, u));",
+      'client/test/d.test.mjs': "readdirSync(path.join(RACINE, 'shared/lieux'));", 'client/test/n.test.mjs': "readFileSync(path.join(d, 'fiche.json'));",
+      'client/test/z.test.ts': '', 'client/test/y.test.ts': '', 'client/src/reste.ts': '', 'client/public/zones/z-v2.txt': '', 'shared/lieux/x.ts': '',
+    };
+    const partis = ['client/src/parti.ts', 'client/public/zones/z-v1.txt', 'shared/lieux/parti.ts', 'tools/lieux/x/fiche.json', 'client/src/orphelin.ts', 'client/test/vieux.test.ts'];
+    const g = graphe(Object.keys(d).sort(), f => d[f]), avant = graphe([...Object.keys(d), ...partis].sort(), f => d[f] ?? '');
+    const choix = (...c) => { const r = choisir(c.map(([etat, fichier]) => ({ etat, fichier })), g, avant); return r.tout ? 'tout' : r.essais.map(e => path.basename(e).split('.')[0]).join(' '); };
+    expect(choix(['D', 'client/src/parti.ts'])).toBe('i');
+    expect(choix(['D', 'client/public/zones/z-v1.txt'], ['A', 'client/public/zones/z-v2.txt'])).toBe('m');
+    expect(choix(['D', 'shared/lieux/parti.ts'])).toBe('d');
+    expect(choix(['D', 'tools/lieux/x/fiche.json'])).toBe('n');
+    expect(choix(['D', 'client/src/orphelin.ts'])).toBe('tout');
+    // sans le graphe d'avant, personne ne lit le chemin disparu : tout
+    expect(choisir([{ etat: 'D', fichier: 'client/src/parti.ts' }], g).tout).toBe(true);
+  });
+  it('la configuration d\'une autre page et la liste des fichiers publiés ne lancent pas tout', () => {
+    expect(noms(['M', 'deploy/publication.mjs'])).toBe('');
+    expect(TOUT.test('client/charge/vite.config.ts')).toBe(false);
+  });
+  it('dans le doute, tout : suppression sans lecteur, fichier inconnu, fichiers qui décident, liste vide', () => {
     expect(noms(['D', 'client/src/parti.ts'])).toBe('tout');
     expect(noms(['T', 'client/src/a.ts'])).toBe('tout');
-    expect(noms(['D', 'docs/autre.md'])).toBe('tout');
+    expect(noms(['D', 'docs/autre.md'])).toBe('');
     expect(m('client/src/seul.ts')).toBe('tout');
     // un type seul n'est pas un import à l'exécution : personne ne le lit
     expect(m('client/src/types.ts')).toBe('tout');

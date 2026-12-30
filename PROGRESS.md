@@ -11770,3 +11770,48 @@ Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `client/src/
 - **Teinte à l'écran**, pixels sombres de la vue, pièce simple puis détaillée : `haussmann` de près 5,7 / 18,2 / 21,3 puis 5,9 / 17,1 / 16,1 (28,4 de bleu avant la retouche) ; `garnier` à la caméra du jeu 18,8 / 21,3 / 26,9 puis 18,7 / 21,6 / 26,4.
 - **Coûts.** Triangles par pièce inchangés (111 à 194, lanterne 450), donc temps d'image non remesuré. Page 4 987 502 → 4 987 984 octets (+ 482). Étape la plus longue du relevé 15,2 ms (hors navigateur, Mac). Balayage : 0 retour, 0 éclair, 13 199 sommets.
 - **Non vérifié** : iPhone, échange image par image, vitest entier, autres essais de rendu.
+
+## T1200 — CI : durées rafraîchies, tri des essais, `lots.mjs` (30 déc.)
+
+**Fait.** `lots.mjs` passe `--allow-escape-sequences` à `gh api` et recommence sans si `gh` ne le connaît pas ; sans numéro, médiane des 8 derniers passages verts de `main`. `durees-essais.json` réécrit ainsi : 588 fichiers d'au moins 1 s sur 729, 7916 s. Simulation à 7 lots, durées neuves : lot le plus lourd 1382 → 1136 s d'essais cumulés (le plus léger 781 → 1126).
+
+**Fraîcheur.** Travail `durees` sur `main` (artefact `durees-main`), puis accord des lots par l'artefact `durees-passage` du passage (le premier dépôt gagne). Règle et pièges : `docs/domaines/tests/vitest.md`. Prouvé en vitest (`lots.test.mjs`) avec un GitHub simulé ; **non vérifié sur GitHub** : le refus du second dépôt, la relance d'un lot, le travail `durees`, le temps ajouté à chaque lot. `publication.yml` est réservé au propriétaire (`CODEOWNERS`).
+
+**Tri.** Fichier supprimé ou renommé : ses lecteurs (second graphe où il figure encore). `charge/vite.config.ts` ne lance plus tout ; `deploy/publication.mjs` non plus (lancé par « Construction »).
+
+**Rejeu sur les 28 dernières fusions de `main`** (diff fusion^1..fusion, ancien et nouveau `selection.mjs` sur l'arbre de la fusion). Médiane 422 → 422 essais ; « tout » 8 → 6. Les renommages de paquets restent à « tout » parce que la même PR change `shared/zones.ts` (version), lu par plus de 80 % des essais (690 à 700 sur 718 à 728).
+
+| PR | avant | après | après : raison |
+|---|---|---|---|
+| #455 | 476 | 476 | choix |
+| #395 | 728 | 728 | 700 essais sur 728 concernés |
+| #454 | 456 | 456 | choix |
+| #452 | 727 | 505 | choix |
+| #450 | 725 | 425 | choix |
+| #451 | 726 | 726 | 696 essais sur 726 concernés |
+| #449 | 569 | 569 | choix |
+| #448 | 419 | 419 | choix |
+| #447 | 95 | 95 | choix |
+| #446 | 93 | 93 | choix |
+| #445 | 93 | 93 | choix |
+| #444 | 93 | 93 | choix |
+| #443 | 93 | 93 | choix |
+| #442 | 93 | 93 | choix |
+| #441 | 93 | 93 | choix |
+| #440 | 93 | 93 | choix |
+| #439 | 425 | 425 | choix |
+| #438 | 93 | 93 | choix |
+| #437 | 724 | 724 | 694 essais sur 724 concernés |
+| #436 | 512 | 512 | choix |
+| #435 | 74 | 74 | choix |
+| #434 | 408 | 408 | choix |
+| #433 | 570 | 570 | choix |
+| #424 | 721 | 721 | package.json décide |
+| #432 | 719 | 719 | 690 essais sur 719 concernés |
+| #429 | 718 | 718 | 689 essais sur 718 concernés |
+| #430 | 408 | 408 | choix |
+| #420 | 314 | 314 | choix |
+
+**Lectures tracées** (`fs` intercepté dans les ouvriers de vitest ; les imports sont suivis par le graphe et n'y paraissent pas) : #452 et #450, 60 essais laissés chacun (tirage parmi ceux de moins de 15 s), verts, 0 lecture d'un fichier changé. Renommage simulé de `batignolles`, `arts` et `amsterdam-pres-singes` : 361 ou 362 essais sur 728 ; 90 laissés tracés, seuls deux ouvrent un paquet (`capucines`, `montmartre`), aucun des trois renommés ; témoin `t750` lit bien les paquets. Un échantillon n'est pas une preuve pour les autres essais : `main` lance toujours tout.
+
+**Non lancé** : vitest entier, essais de rendu.

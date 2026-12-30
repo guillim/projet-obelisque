@@ -27,6 +27,10 @@ jobs:
     name: Essais (lot ${{ matrix.lot }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # actions : lire les durées mesurées sur main (T1200)
+    permissions:
+      contents: read
+      actions: read
     strategy:
       fail-fast: false
       matrix:
@@ -49,7 +53,27 @@ jobs:
       - name: Installer le client
         run: npm ci
         working-directory: client
+      # T1200 : tous les lots partagent d'après un même fichier de durées, sinon un essai ne tournerait nulle part. Chacun propose celles
+      # du dernier passage de main, un seul dépôt réussit (un artefact ne se remplace pas, même à la relance), tous relisent celui-là.
+      - name: Proposer les durées mesurées sur main
+        run: node test/lots.mjs --proposer="$RUNNER_TEMP/propose/durees-essais.json"
+        working-directory: client
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Déposer la proposition (seule la première compte)
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: durees-passage
+          path: ${{ runner.temp }}/propose/durees-essais.json
+      - name: Relire les durées communes au passage
+        run: node test/lots.mjs --recevoir="$RUNNER_TEMP/durees"
+        working-directory: client
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Essais
+        env:
+          DUREES_ESSAIS: ${{ runner.temp }}/durees/durees-essais.json
         run: npm run check -- --fast --only=vitest --lot=${{ matrix.lot }}/7 ${{ github.event_name == 'pull_request' && '--selection=HEAD^1' || '' }}
         working-directory: client
       - name: Montrer les journaux en cas d'échec
@@ -61,6 +85,33 @@ jobs:
             tail -n 100 "$f"
             echo "::endgroup::"
           done
+
+  # T1200 : sur main, les durées des derniers passages (médiane), que les passages suivants liront. Rien ne l'attend, et son échec ne
+  # rougit rien : la liste versionnée reste là.
+  durees:
+    name: Durées des essais (pour les passages suivants)
+    needs: essais
+    if: github.ref == 'refs/heads/main'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node test/lots.mjs --vers="$RUNNER_TEMP/durees-essais.json"
+        working-directory: client
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: durees-main
+          path: ${{ runner.temp }}/durees-essais.json
+          retention-days: 90
 
   # En même temps que les essais (T766) : types, construction et liste des fichiers publiés.
   construction:
