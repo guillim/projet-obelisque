@@ -80,6 +80,7 @@ Pierre #736a5c, pavillon gris #626157, toit de la chapelle #808483, flèche #5c6
 
 ## Raccord avec `notredame` (T826, 30 déc., paquet v10)
 - **Ligne commune** [2280,2 ; -60] à [2265,9 ; -480], eau coupée à x 2270 (`style.partage`). Au-delà, tout va dans `loin-notredame-volumes`, `-seine` et `-dos`, éteintes quand `notredame` est montré. Les deux pavillons d'angle que la ligne coupait restent entiers d'un seul côté (`ici`). Celui de la préfecture (2274 ; -347) n'a plus sa face du parvis : `notredame` la dessine, ses chaînes et son balcon la perçaient.
+- **Un seul mur par endroit (T993, v14)** : les pavillons d'angle vont entiers à `notredame` (`labas`), la longue façade de la caserne reste ici, coupée au pavillon ((2271,1 ; -60) à (2267,3 ; -352), `lignes` pour `z-rue`). Avant, 115 m² étaient dessinés deux fois. Essai : `t993-notredame`.
 - **Cathédrale vue du quai** : `style.monuments_loin` (`tools/lieux/commun/monument_loin.py`) prend dans le paquet de `notredame` les triangles qui se voient depuis cinq points du quai et du pont (4 px au moins). Même place, même taille ; versée dans la vue, sans appel de plus. Bâtir `notredame` avant.
 - **Budget** : 43 052 triangles, 38 appels, 1 123 804 octets, 16,5 Mio de textures (v8 : 40 171 triangles, 36 appels, 1 084 416 octets).
 - **Faible** : vue fermée, un grand pignon beige et nu ferme la rive gauche à x 2313-2330 ; 38 appels sur 38, plus rien à ajouter sans fondre.

@@ -11442,6 +11442,15 @@ Règles et limites : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `
 - **`amsterdam`** : 61 façades relevées au lieu de 62, `am-okiliam` étant redessinée à son numéro (T1042).
 - **Non faits** : essais de rendu, temps d'image, vitest entier, iPhone.
 
+## T1100 : page de test de charge sur iPhone (30 décembre)
+
+Ce qu'elle mesure, comment noter un résultat, limites : `docs/domaines/performance.md`, « Load limits on a real iPhone ». Mise à jour de l'artefact : `docs/domaines/livraison.md`.
+
+- **Pas de copie du jeu.** `client/charge/vite.config.ts` part de l'`index.html` du jour et remplace le script du jeu ; s'il change de forme, la construction s'arrête. Les scripts `maj` et `recharge` sont ôtés : ils emmèneraient vers la page publiée.
+- **Le jeu garde sa boucle.** `trame.ts` prend `requestAnimationFrame` avant lui : la mesure lit l'heure de chaque image, et arrête le rendu pendant les pauses.
+- **Jeu inchangé** : `dist/index.html` de 4 995 191 octets, même sha256 avec et sans la page (écart 0).
+- **Essayé sur ordinateur** (Chrome, paliers raccourcis, aucun chiffre à garder) : choix du modèle, téléphone tenu droit puis retourné, Stop puis reprise, onglet caché, page rechargée en plein palier, carte graphique reprise, processeur ralenti cinq fois (seuils trouvés, arrêt sous 30), test de chaleur raccourci. Puis dans un cadre d'une autre origine, comme sur claude.ai : départ, 37 paquets lus, copie, résultat retrouvé après rechargement. Si le cadre refuse le stockage, la page prévient au départ et un rechargement perd l'essai.
+- **Non vérifié** : tout iPhone, la page menée au bout dans l'artefact lui-même (il demande une connexion), le verrou d'écran (refusé dans un cadre : l'écran peut se mettre en veille, la page le voit et s'arrête). Essais de rendu et vitest entier non lancés.
 ## T1064 : outil de pose, défauts trouvés à la relecture de T1056 (30 décembre)
 
 - **Soleil faux dans une rue en biais, deux défauts.** (1) `relever` tournait le soleil et ne le remettait pas : le `--batir` de la même commande cuisait sous ce soleil. (2) Les modules déjà chargés gardaient, eux, l'ancien soleil pendant le relevé : la `lumiere` de `devantures.json` était fausse pour toutes les façades de `mathurins` (34), `malesherbes` (67), `amsterdam` (61), `vignon` (132), `augustin` (36) et `havre` (3), aucun autre champ ne changeant. `jour_du_lieu` tourne le soleil partout, puis le rend.
@@ -11510,3 +11519,24 @@ Règles, lieux laissés et raisons : `docs/lieux/moteur.md`, « Mobilier commun 
 - **Trouvé en regardant.** Bras des candélabres en travers selon les lieux (`etoile`, `esplanade`) : le solide ne dit pas leur axe, il est lu dans la pièce. Même lecture pour la crosse des mâts.
 - **Temps d'image** contre l'avant T1070 (`main` du jour, liste de lieux vide), `ab-zones.mjs`, 6 paires, rendu logiciel, Mac chargé par d'autres sessions (charge 15 à 25, donc bruité) : `notredame` potelets + 4,9 % (quartiles + 1,3 à + 14,7), `augustin` + 1,4 % (- 4,3 à + 10,4), `maubeuge3` + 3,8 % (- 0,7 à + 7,1). Coût relatif, pas la cadence d'un téléphone.
 - **Non vérifié** : iPhone, échange image par image, vitest entier, autres essais de rendu.
+## T1120 : caméra à l'épaule et regard au pouce (30 décembre)
+
+Demande du propriétaire (« Lance la caméra »), puis ses plans de référence pour le zoom : corps entier, 51 à 55 % de la hauteur, horizon juste au-dessus de la tête. Règles et valeurs : `docs/domaines/jeu.md`, T1120.
+
+- **Essayé d'abord** 3 m / 1,95 m / 0,38 m, visée à 1,5 m : 47,8 % (corps de 1,75 m), pieds à 4 % du bas. Retenu 2,6 / 1,92 / 0,3, visée à 1,07 m. Mesuré dans le jeu sur deux profils et deux écrans : tête à 33,9 %, pieds à 89,5 % depuis le haut, 55,6 % de haut (cheveux compris, 1,82 m) ; avant 46,9 %, 78,7 %, 31,8 %.
+- **Murs.** `PRES_MIN` 3 → 1,6 m, `GLISSE_MAX` 1,3 → 1,5 m (à 2 m et 1,3 m, 30 poses sur 1 050 sortaient de l'aire au bout de la rue Favart). `ecarterDuMur` reçoit la hauteur visée au lieu de supposer 1,5 m. `TENUE.loin` 3,1 → 2,7.
+- **Essais : bornes changées, et pourquoi.** `t160` : taille 51 à 56 % ; ballon 0,16 m par pas (le recul part de plus près). `t263`, `t290`, `t296`, `t286`, `selfie-cout` : leurs règles ne dépendent pas du recul, leurs cas sont joués dans la vue large, toujours en service. `t292` : 11 personnes au lieu de 12 (caméra 2,1 m plus avant). `t573` : distance au plus court, celle d'une caméra à `PRES_MIN` (2,5 m avant). `t506-t572` : témoin 0,35 au lieu de 0,5 (mesuré 0,39). `t425` : trou du sol connu à `tronchet`, un coin de `royale` couvert à 21,5 % (15 avant ; regardé en jeu, lisible), rayons au sol jusqu'à 17 m au lieu de 29 (au bord sud de la place, plus loin, rien n'est dans la feuille de sol de l'essai), pose dos au pont reculée. `t423` : deux trous d'`orfevres` admis, pose du carrefour déplacée. `camera-mur` : poses et bornes reprises à la nouvelle distance. `cadre.mjs` et `camera-pied.ts` posent la caméra avec l'épaule ; `regles.mjs` sans elle.
+- **Contrôle des lieux.** Exception `camera-masse` de `madeleine` retirée (34,8 → 18,4 pour mille) ; exceptions `camera-coupe` ajoutées à `rohan` (42,2) et `cardinet` (44,1), plafond 40.
+- **Page** : 5 014,36 → 5 016,93 ko (+2,57 ko ; compressée +1,14 ko), avant la fusion de `main`.
+- **Temps d'image** (`ab.mjs`, 6 paires, rendu logiciel, machine chargée par d'autres sessions) : `depart` +3,9 %, `marine` -1,8 %, `d-dense` -1,9 %. Le regard levé n'est pas mesuré : pas de vue équivalente avant ; il compte moins d'appels (74 contre 91 au pied de l'obélisque).
+## T993 : points faibles de `notredame` (30 décembre)
+
+- **Sol** : `commun/sol_suite.py` répète un morceau propre de la feuille derrière les barrières. Le même sol cousu dans la grande feuille aurait coûté sa mémoire ; ici, seulement des triangles.
+- **Arrière de l'Hôtel-Dieu** : `commun/hotel_dieu_arriere.py`, d'après le contour OpenStreetMap et des photos libres (regardées, jamais versées). Premier essai rue de la Cité : + 31 % de temps d'image ; ramené à + 3,6 % en peignant pierres et murs lointains dans les couleurs de sommet, en tirant le sol après les volumes et en sortant l'Hôtel-Dieu du modèle de la cathédrale (`masses`).
+- **Façades en double** : 115 m² avant (67 + 29 + 19), plus aucune au même plan. `notredame` garde les pavillons d'angle, `orfevres` sa longue façade. Deux trous ouverts puis fermés en route : la vitre de la dernière arcade (`labas` taillait trop large) et le retour ouest du pavillon, par où l'on voyait le ciel ; `caches.py` en ôtait des carreaux, il est donc d'un seul tenant.
+- **Horizon** : maisons et arbres au bout de la promenade ; le voile clair qui reste vient du ciel commun, hors de cette tâche.
+- **Budgets** : `notredame` v12, 67 946 triangles au pire, 36 appels, 1 772 264 octets, 20,7 Mio (v11 : 59 349, 35, 1 684 008, 20,7) ; `orfevres` v14, 51 590 triangles, 38 appels, 1 192 632 octets, 16,5 Mio.
+- **Mini-mesure** (base contre T993, 8 paires, rendu logiciel) : parvis - 2,5 % [- 3,1 ; - 2,3], flanc sud - 16,3 %, rue de la Cité + 3,6 % [3,3 ; 4,3]. Prise avant les dernières retouches de raccord (quelques dizaines de triangles) et avant la dernière fusion de `main`.
+- **Essais** : `t993-notredame` (budget de ce lieu et de lui seul, aucun mur en double, arcades pleines, retour plein, sol) ; les cas de raccord échouent sur les paquets fautifs. `t825-facades`, `t826-*` lisent le modèle `masses` et les pans cédés dans la fiche.
+- **Marché aux flèches** : rues de la Cité, d'Arcole et du Cloître, square, promenade, coin du quai ; on s'arrête aux barrières, on glisse et on revient. L'aire de marche n'a pas changé.
+- **Non faits** : vitest entier, `regression`, `multi`, iPhone.

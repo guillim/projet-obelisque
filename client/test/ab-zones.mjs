@@ -24,7 +24,7 @@ const VUES = {
     'porte-arts-aller': [1493, -65.5, 15], 'porte-arts-retour': [1508, -61.5, 195] },
   orfevres: { 'quai-ouest': [1880, -287, -27], quai: [2000, -336, -8], boulevard: [2124, -300, 90], 'pont-michel': [2116, -410, 101],
     'porte-pontneuf-aller': [1844, -268, -27], 'porte-pontneuf-retour': [1857, -275, 153] },
-  notredame: { parvis: [2385, -330, 0], 'parvis-loin': [2320, -332, 3], 'parvis-ouest': [2420, -330, 180], 'flanc-sud': [2470, -382, 25],
+  notredame: { parvis: [2385, -330, 0], 'parvis-loin': [2320, -332, 3], 'parvis-ouest': [2420, -330, 180], 'flanc-sud': [2470, -382, 25], 'cite-nord': [2282, -236, 75],
     'porte-orfevres-aller': [2263, -360, -2], 'porte-orfevres-retour': [2277, -361, 178], potelets: [2595.3, -287.3, 330] },
   // T1111 : là où le mobilier détaillé ajoute le plus de triangles
   augustin: { mobilier: [-454.8, 912.8, 0] }, maubeuge3: { mobilier: [1120.5, 2267.5, 300] },

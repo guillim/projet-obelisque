@@ -8,7 +8,7 @@ Depuis `client/` : `node test/lieu.mjs <nom> [--json] [--images]` (sans nom : to
 | `marche-corps`, `marche-genou` | une face traversable à 1 m (0 case de 25 cm) ou 0,5 m (amas > 4) |
 | `marche-poches` | 4 m² ou plus inatteignables, hors pelouses déclarées (`vie.pelouses`) |
 | `solide-sans-dessin`, `marche-eau` | un solide touchable sans dessin ; marcher sur l'eau (à plus de 3 m sous le sol, elle ne compte que là où rien de dessiné ne porte : un tablier de pont, T824) |
-| `budget-*` | plus de `octetsMax` ou de 1 600 000 octets téléchargés en gzip, 60 000 triangles au pire endroit, 40 appels, 24 Mio de textures, attributs d'un matériau de la place non respectés (avec la marge et la part de chaque sorte) |
+| `budget-*` | plus de `octetsMax` ou de 1 600 000 octets téléchargés en gzip, 60 000 triangles au pire endroit (exception du propriétaire, 30 déc. : 80 000 pour `notredame` seul, `exceptions.mjs`), 40 appels, 24 Mio de textures, attributs d'un matériau de la place non respectés (avec la marge et la part de chaque sorte) |
 | `porte`, `raccord`, `catalogue` | zone non jointe à la place ; murs remplacés décalés (> 0,75 m en plan ou 4 m au faîte sur plus de 10 % des tronçons de 8 m) ; version, aire ou pièce remplacée fausses |
 | `camera-pres`, `-derriere`, `-coupe`, `-masse` | pose tous les 3 m, 8 caps, distance et hauteur lues dans `src/tuning.ts`, `glisseMur` du jeu : à moins de 3 m du joueur ; hors de l'aire malgré la place derrière le joueur ; face à moins de 45 cm (≤ 40 ‰) ; dans un bloc haut (≤ 20 ‰) |
 | `vie-*` | passants et voitures absents d'un cinquième de la profondeur ou loin du fond ; sièges tous près de la porte ; quelqu'un dans un solide |

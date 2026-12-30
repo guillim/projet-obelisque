@@ -73,6 +73,7 @@ let gareActive: GareTrain = 'lazare';
 let dedans = false;
 let presQuai = false;
 let enTrajet = false;
+export const enTrain = (): boolean => enTrajet;
 let gareTrajet: GareTrain = 'lazare';
 let basculeEnCours = false;
 /** État de marche relatif du joueur dans la rame (dx autour de xVoie, dy depuis y0, vitesse et cap local). */
