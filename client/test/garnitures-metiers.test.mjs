@@ -373,7 +373,7 @@ ecrits = []; fiches.ecrire = lambda f, t: ecrits.append(t)
 def essai(cles):
     try: PA.poser('tronchet', cles); return 'pose'
     except SystemExit as e: return str(e)
-r = {c: essai([c]) for c in ('temple', 'colonnade', 'clarence', 'bout-ferme2', 'nulle-part', 'jamais')}; r['ecrits'] = len(ecrits)
+r = {c: essai([c]) for c in ('temple', 'colonnade', 'erenie', 'bout-ferme2', 'nulle-part', 'jamais')}; r['ecrits'] = len(ecrits)
 vrai = [p for p in fiches.fiches()['tronchet']['paquet']['pres'] if not p.get('auto')]
 v = PA.releve('tronchet'); r['mains'] = sum(1 for c in v if PA.prise(v[c], vrai)); r['vraies'] = len(vrai)
 PA.poser('tronchet'); apres = json.loads(ecrits[-1])['paquet']['pres']; r['gardees'] = [p for p in apres if not p.get('auto')] == vrai
@@ -385,7 +385,7 @@ q = json.loads(ecrits[-1]); a = next(p for p in q['paquet']['pres'] if p.get('au
 try: fiches.verifier_pres({'tronchet': q}); r['part'] = 'accepté'
 except SystemExit: pass
 print('\\n' + json.dumps(r))`], { cwd: DEPOT, encoding: 'utf8' }), r = JSON.parse(s.trim().split('\n').pop());
-    expect(r.temple).toMatch(/faite à la main \(village\)/); expect(r.colonnade).toMatch(/faite à la main/); expect(r.clarence).toMatch(/aucune garniture pour/); expect(r['bout-ferme2']).toMatch(/rue voisine/); expect(r['nulle-part']).toMatch(/inconnue/); expect(r.jamais).toMatch(/jamais : faite à la main/);
+    expect(r.temple).toMatch(/faite à la main \(village\)/); expect(r.colonnade).toMatch(/faite à la main/); expect(r.erenie).toMatch(/aucune garniture pour/); expect(r['bout-ferme2']).toMatch(/rue voisine/); expect(r['nulle-part']).toMatch(/inconnue/); expect(r.jamais).toMatch(/jamais : faite à la main/);
     expect(r).toMatchObject({ ecrits: 0, gardees: true, ajoutees: [], part: 'ok', croise: { marionnette: 'marionnette, tronchet', pierrot: 'pierrot, tronchet' }, chez: [], ote: ['cafelin'] }); expect(r.mains).toBe(r.vraies); expect(fs.readFileSync(f, 'utf8')).toBe(avant);
   }, 180000);
   it('T1063 : au coin de deux rues du même lieu, une seule salle ; une maison à deux façades, un seul décor ; une cantine asiatique ne devient pas un grill', () => {

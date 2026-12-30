@@ -11685,3 +11685,12 @@ Décision, coût et liste de retrait : `docs/domaines/decor/sculpture.md`, « Pa
 - **Piège.** `anneaux` ne sait pas tourner autour d'un axe exactement vertical (division par zéro) : employer `tour`.
 - **Retouches après relecture.** L'ardoise du caviste paraissait à l'envers : c'était l'outil d'aperçu de l'atelier, qui dessinait tout en miroir, pas le métier (outil corrigé, planches refaites, sens vérifié dans le jeu) ; `ROSÉ` a son accent. Chaises au mur sur leur propre panneau à patères. Tirets noirs des nappes : le dessus s'arrêtait derrière deux plis, il les déborde maintenant. Couteau géant bridé sur un panneau. Argenterie : `mur-argent` et une travée d'argent peinte dans le mur du cristal, payées en retirant les faces tournées vers le mur (`sans_dos`). Paquets : maison 356 920 octets, table 398 316 (35 pièces, 11 803 triangles), cave 299 532.
 - **Relevés de Maubeuge** : leurs commerces `cles` et `outils` n'étaient rangés nulle part, `quincaillerie` les prend. **Serrurerie de la rue Tronchet** : enseigne « SERRURERIE » et clefs en vitrine, son commerce passe de « vide » à `serrurerie`, avec le même sol et le même mur peints ; boutique non posée.
+
+## T1062, réunion des trois lots (30 décembre)
+
+- **Trente métiers, rien de posé.** Fusion sans écraser. Conflits (tables de `metiers.json`, liste des essais, documents) : toutes les entrées des trois lots gardées. `garnitures.py` ne trouve aucun commerce réclamé deux fois.
+- **Paquets.** Les 30 métiers rebâtis après la fusion donnent l'octet près des fichiers rangés : les 16 en ligne n'ont pas bougé, les 14 nouveaux sont bien ceux de leur source.
+- **Un essai cassé par la réunion seule** : « l'outil refuse une boutique sans métier prêt » prenait `clarence` (mariée), que le lot B range en couture. Il prend `erenie` (bain) ; le jour où « bain » aura son métier, changer encore d'exemple.
+- **`t776`** : un essai de 600 s pour tous les métiers devient un essai par métier (120 s chacun), plus un qui vérifie que la commande sans nom les prend tous. Mêmes bornes.
+- **`Atelier.face`** perd les points au-delà du quatrième. Recherche sur tous les modèles, 177 façades bâties et les adresses à la main : un seul appel en dépend, la lampe de `librairie`. Non corrigé, B1556.
+- **Poids** contre `origin/main` : page +148 octets (4 971 261), fichiers publiés +4 655 944 octets (113 356 236), soit les 14 paquets, chargés seulement quand une boutique les portera.

@@ -1140,7 +1140,7 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 - **Ce qui se lit** : à 8 m, le peignoir et la chemise de nuit, la corde à linge de caleçons, ou le mur de chaussettes en dégradé ; à 3 m, bretelles, ceinture nouée, passepoils, écrins de papier de soie, tiroirs entrouverts.
 - **Trois styles**, `salle(A, style=…)` : `lingerie` (alcôves cintrées, rideau prune), `calecon` (casiers de hêtre, corde et pinces), `bas` (chaussettes pendues, boîtes par couleur, tiroirs vert sapin). `comptoirs`, `ton`, `bas`, `depart` comme la couture.
 - **`HAUTS`**, le dessus des socles ; **`MARCHES`** [(d, z)], les marches du présentoir ; `TABLE`, le dessus de la table ronde. Poser à +0,012.
-- **`poly`** (`metier_couture.py`) : un contour de plus de quatre points. `Atelier.face` en perd les autres sans le dire.
+- **`poly`** (`metier_couture.py`) : un contour de plus de quatre points. `Atelier.face` en perd les autres sans le dire (B1556 : il ne lève pas d'erreur tant que la lampe de `metier_librairie.py` compte dessus).
 
 | Pièces | Triangles | Taille (m) |
 |---|---|---|
