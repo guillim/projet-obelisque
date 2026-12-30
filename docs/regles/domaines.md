@@ -2,11 +2,11 @@
 
 The decisions, budgets, traps, file map, limits and checks of each part of the game are in `docs/domaines/`. Every agent, builder, reviewer or contributor, MUST open the domain file of each path it is about to touch and read it in full first: nobody will paste those rules in the brief.
 
-1. Find your paths in the table below and read every file named on their rows, in full, before the first edit.
+1. Find your paths in the table below and read every file named on their rows, in full, before the first edit. A converted domain (`decor.md`; it has a folder `docs/domaines/<nom>/`): its short file in full, then only the topic files it names for what you touch, in full; `histoire/` is searched, never read whole.
 2. Touching several domains means reading each of their files.
 3. A rule you do not find in `CLAUDE.md` or `docs/regles/` is in the domain file: look there (`grep -rn <word> docs/domaines/`) before assuming none.
-4. A new decision, limit, file or check is written in its domain file, in the same commit as the code. `CLAUDE.md` and `docs/regles/` change only for a rule that applies to everyone.
-5. Adding a place: skill `ajouter-un-lieu`. Building it: `zones.md` in full, the needed sections (grep) of `decor.md`, `lumiere.md` and `performance.md`.
+4. A new decision, limit, file or check is written in its domain file (converted domain: in the topic file, its story in `histoire/<sujet>.md`), in the same commit as the code. A domain file too big to read is converted, one per task: `docs/domaines/METHODE.md`. `CLAUDE.md` and `docs/regles/` change only for a rule that applies to everyone.
+5. Adding a place: skill `ajouter-un-lieu`. Building it: `zones.md` in full, `decor.md` and the topics it names for what you build, the needed sections (grep) of `lumiere.md` and `performance.md`.
 6. **Shop fronts of a street, redone or new: always `builder-devanture-simple`**, one per number (owner, 29 Dec): `docs/lieux/devantures.md`.
 
 | If you touch | Read this first, in full |
@@ -20,6 +20,6 @@ The decisions, budgets, traps, file map, limits and checks of each part of the g
 | `server/`, `shared/proto.ts`, `shared/instantane.ts`, `shared/diffusion.ts`, `shared/records.ts`, `shared/trace/`, `client/src/net.ts`, `client/src/jeu/reseau.ts` | `docs/domaines/reseau.md` |
 | `client/src/prechauffe.ts`, `client/src/elague.ts`, `client/src/finesse.ts`, `client/src/jeu/boucle.ts`, `client/src/blob.ts`, `client/src/ycc.ts`, `client/charge/`, `tools/blob.py`, and any new mesh, texture, material or draw call, anywhere | `docs/domaines/performance.md` |
 | `client/src/hd.ts`, `client/public/tex/`, `tools/tex/` | `docs/domaines/textures-hd.md` |
-| `client/test/`, `client/package.json`, `client/package-lock.json`, `client/tsconfig.json`, `client/vitest.config.ts`, `qa/`, `docs/`, `.claude/`, and any document at the root (what `docs.mjs` enforces) | `docs/domaines/tests.md` |
+| `client/test/`, `client/package.json`, `client/package-lock.json`, `client/tsconfig.json`, `client/vitest.config.ts`, `qa/`, `docs/`, `tools/docs/`, `.claude/`, and any document at the root (what `docs.mjs` enforces) | `docs/domaines/tests.md` |
 | `.github/`, `.githooks/`, `deploy/`, `render.yaml`, `client/vite.config.ts`, `client/build-cdn.mjs`, `client/dist-cdn/`, publishing | `docs/domaines/livraison.md` |
 | `client/src/zones/`, `client/public/zones/`, `shared/zones.ts`, `shared/portes.ts`, `shared/foire*.ts`, `shared/train*.ts`, `tools/map/zones*.py`, `shared/lieux/`, `tools/lieux/` | `docs/domaines/zones.md` |
