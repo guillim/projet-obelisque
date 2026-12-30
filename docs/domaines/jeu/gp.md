@@ -1,6 +1,6 @@
 # Game: Grand Prix (`shared/gp.ts`, `shared/gp-pilote.ts`, `shared/drs.ts`, `jeu/gp*.ts`, `decor/gp*.ts`)
 
-The race world behind the orange cabin (T733 to T765, owner, 28–29 Dec). Messages, clock, records and trace checks of the online race: `reseau.md`. The single-seater and its flap: `voitures.md`. Cabins and the passage: `docs/domaines/jeu/nuit.md`. Zones kept and rebuilt: `zones.md`. Measurements and the figures before each change: the history file.
+The race world behind the orange cabin (T733 to T765, owner, 28–29 Dec). Messages, clock, records and trace checks of the online race: `docs/domaines/reseau/gp.md`. The single-seater and its flap: `voitures.md`. Cabins and the passage: `docs/domaines/jeu/nuit.md`. Zones kept and rebuilt: `zones.md`. Measurements and the figures before each change: the history file.
 
 ## Rules in force
 

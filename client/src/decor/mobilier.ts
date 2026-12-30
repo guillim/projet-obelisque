@@ -19,7 +19,7 @@ import { BUS_PLAQUE, imagesMobilier, materiauImages } from './mobilier-pres';
 /** T251 : [rayon, hauteur] (m) du feu tricolore, qui s'efface entre la caméra et le joueur (efface.ts). */
 export const EFFACE_FEU: [number, number] = [0.13, 3.8];
 /** Borne noire de Paris : pied évasé, fût de fonte, bande blanche réfléchissante, tête en calotte (`n` côtés ; T1070 : aussi le potelet des rues). */
-export const borneNoire = (n: number): Part[] => [[lathe([[0.125, 0], [0.105, 0.07], [0.085, 0.12], [0.08, 0.71]], n), 0x1b1c1c],
+export const borneNoire = (n: number, pied: [number, number][] = [[0.125, 0], [0.105, 0.07]]): Part[] => [[lathe([...pied, [0.085, 0.12], [0.08, 0.71]], n), 0x1b1c1c],
   [lathe([[0.092, 0.71], [0.092, 0.77]], n), 0xf1f0ea], [lathe([[0.092, 0.77], [0.085, 0.86], [0, 0.905]], n), 0x222323]];
 /** Feu tricolore : fût gris « N », tête 3 feux à visières, répétiteur bas, caisson piéton au dos, boîtier bouton (T1070 : `feu` de zones/mobilier-modeles.ts relit ces pièces par leur rang). */
 export const feuTricolore = (): Part[] => [[cyl(0.06, 0.075, 3.2, 7, 0, 1.6, 0), 0x55595b], [cyl(0.09, 0.09, 0.12, 7, 0, 0.06, 0), 0x3a3d3f],
