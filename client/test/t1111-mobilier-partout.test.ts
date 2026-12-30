@@ -12,16 +12,18 @@ import { platanePres, SOMMETS_PLATANE } from '../src/zones/mobilier-modeles';
 const fin = <T,>(g: Generator<void, T, void>): T => { for (;;) { const r = g.next(); if (r.done) return r.value; } };
 /** Lieux sans pièce au dessin commun (docs/lieux/moteur.md, « Mobilier commun ») ; tout autre, présent ou futur, doit en remplacer. */
 const SANS = ['tuileries', 'carrousel', 'louvre', 'carree', 'rivoli', 'rohan', 'lazare', 'invalides', 'cardinet'];
-interface Lieu { p: PaquetZone; mob: Mobilier | null; cachees: Set<string>; index: THREE.BufferAttribute[]; avant: ArrayLike<number>[]; pos: ArrayLike<number>[] }
+interface Lieu { /** triangles de sol en plus autour des bouches de métro */ tremies: number; p: PaquetZone; mob: Mobilier | null; cachees: Set<string>; index: THREE.BufferAttribute[]; avant: ArrayLike<number>[]; pos: ArrayLike<number>[] }
 const L = new Map<string, Lieu>(), J = { x: 0, y: 0 };
 beforeAll(async () => {
   for (const cat of ZONES) {
     const p = lirePaquet(await decompresser(deBase64(fs.readFileSync(new URL(`../public/zones/${nomPaquet(cat)}`, import.meta.url), 'utf8'))), cat);
     const cuits = p.mailles.filter(m => m.mat === 'vcFlat' && !m.modele && !m.annexe).map(m => { const g = new THREE.BufferGeometry(); for (const k in m.att) g.setAttribute(k, new THREE.BufferAttribute(m.att[k].a, m.att[k].t)); g.setIndex(new THREE.BufferAttribute(m.idx.slice(), 1)); return { g, fixe: m.idx.length }; });
+    const sols = p.mailles.filter(m => !m.modele && /^(.+-)?sol$/.test(m.nom)).map(m => { const g = new THREE.BufferGeometry(); for (const k in m.att) g.setAttribute(k, new THREE.BufferAttribute(m.att[k].a, m.att[k].t)); g.setIndex(new THREE.BufferAttribute(m.idx.slice(), 1)); return g; }), faces = () => sols.reduce((n, g) => n + g.index!.count / 3, 0), f0 = faces();
     const cachees = new Set<string>(), niv: Record<number, Uint8Array> = {}, pl = p.mailles.find(m => m.modele && m.nom === 'platane');
     // les platanes détaillés du jeu : à moins de 11 m, et jusqu'à 13 m par la marge (inst.ts)
     const lots: Lots = { cacher: (l, i, oui) => { if (oui) cachees.add(`${l} ${i}`); else cachees.delete(`${l} ${i}`); }, ranger: () => {}, proches: l => { const a = p.inst[l].poses, v = niv[l] ??= new Uint8Array(a.length / 5).fill(1); let n = 0; for (let i = 0; i < v.length; i++) if (!(v[i] = niveauModele(Math.hypot(a[i * 5] - J.x, -a[i * 5 + 2] - J.y), v[i], [11]))) n++; return n; } };
-    L.set(cat.nom, { p, cachees, index: cuits.map(c => c.g.index!), avant: cuits.map(c => c.g.index!.array.slice()), pos: cuits.map(c => c.g.attributes.position.array), mob: fin(monterMobilier(p, cuits, [], lots, pl ? platanePres(pl.att.position.a).index.length / 3 - pl.tri : 0)) });
+    const mob = fin(monterMobilier(p, cuits, sols, lots, pl ? platanePres(pl.att.position.a).index.length / 3 - pl.tri : 0));
+    L.set(cat.nom, { tremies: faces() - f0, p, cachees, index: cuits.map(c => c.g.index!), avant: cuits.map(c => c.g.index!.array.slice()), pos: cuits.map(c => c.g.attributes.position.array), mob });
   }
 }, 120000);
 
@@ -74,6 +76,9 @@ test('sur tous les trottoirs du jeu, tous lieux ouverts, le plafond tient et auc
   // toutes les copies échangées sont debout, à l'échelle 1 : le modèle détaillé n'a pas d'échelle
   for (const [nom, { p, mob }] of L) for (const q of mob?.pieces ?? []) if (q.lot) { const a = p.inst[q.lot[0]].poses, k = q.lot[1] * 5; expect([a[k + 1], a[k + 4]], nom).toEqual([0, 1]); }
   for (const nom in pire) expect(pire[nom], nom).toBeLessThanOrEqual(PLAFOND);
+  // les trémies découpent le sol, dessiné entier dès que le lieu est ouvert : avec celles d'un lieu, de son parent et de ses enfants, 10 000 triangles au plus
+  const tot = ZONES.map(z => ZONES.filter(v => v === z || v.nom === z.parent || v.parent === z.nom).reduce((n, v) => n + L.get(v.nom)!.tremies, 0));
+  console.log('trémies au pire', Math.max(...tot)); expect(Math.max(...tot)).toBeGreaterThan(300); expect(PLAFOND + Math.max(...tot)).toBeLessThanOrEqual(10000);
 });
 test('les bras d’un candélabre et la crosse d’un mât détaillés suivent ceux de la pièce cuite', () => {
   let n = 0;
@@ -99,8 +104,8 @@ test('là où le plafond coupe, un joueur qui piétine de 0,4 m ne fait plus rie
   for (const nom of ['opera', 'amsterdam', 'fayette', 'notredame', 'maubeuge3', 'elysees']) for (const t of L.get(nom)!.p.sim.trottoirs) for (let k = 1; k < t.length; k++) for (let u = 0; u < 1; u += 0.05) {
     const x = J.x = t[k - 1][0] + (t[k][0] - t[k - 1][0]) * u, y = J.y = t[k - 1][1] + (t[k][1] - t[k - 1][1]) * u;
     servir(r, mobs, x, y); if (!attend(x, y).length) continue; coupes++;
-    for (const d of [0.4, 0, -0.4, 0, 0.4, 0, -0.4, 0]) { J.x = x + d; servir(r, mobs, J.x, y); }
-    // (un échange peut en entraîner un autre : deux allers-retours pour se poser)
+    for (let n = 0; n < 4; n++) for (const d of [0.4, 0, -0.4, 0]) { J.x = x + d; servir(r, mobs, J.x, y); }
+    // (un échange peut en entraîner un autre : quatre allers-retours pour se poser)
     const avant = new Set(r.dedans.map(e => e.q));
     for (const d of [0.4, 0, -0.4, 0, 0.4]) { J.x = x + d; servir(r, mobs, J.x, y); expect(new Set(r.dedans.map(e => e.q))).toEqual(avant); }
     // les servies sont les plus proches, à la marge près

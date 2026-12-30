@@ -7,8 +7,9 @@ import type { SolidShape } from '@shared/world';
 import type { PaquetZone } from './paquet';
 import { bruit, MODELES, ouvertureRue, type Genre, type Modele } from './mobilier-modeles';
 
-/** Triangles ajoutés près du joueur, au plus : modèles entrés moins copies sorties, plus les platanes proches ; tous lieux confondus. */
-export const PLAFOND = 10000;
+/** Triangles ajoutés près du joueur, au plus : modèles entrés moins copies sorties, plus les platanes proches ; tous lieux confondus.
+ *  Il reste 1 000 triangles des 10 000 permis pour le sol découpé autour des bouches de métro. */
+export const PLAFOND = 9000;
 /** Seuil (m) de l'échange, et sa marge de part et d'autre. `LOIN` : plus loin pour les genres dont l'échange se voyait à 20 m (couleurs et enseigne du
  *  métro, affiches du kiosque, grille sans version simple) ; peu nombreux ou légers, ils tiennent dans les 10 000 triangles. */
 export const SEUIL = 20, MARGE = 1.5, LOIN: Partial<Record<Genre, number>> = { metro: 45, kiosque: 50, grille: 30 };
@@ -161,7 +162,7 @@ const TAILLE = [16000, 2600];
 const SACS = 6;
 const MOULES = new Map<string, (THREE.BufferGeometry | undefined)[]>();
 const moule = (q: Piece) => {
-  const n = q.genre === 'corbeille' ? Math.floor(bruit(q.x, q.y) * SACS) : 0, c = q.genre + n; let g = MOULES.get(c);
+  const n = q.genre === 'corbeille' ? bruit(q.x, q.y) * SACS | 0 : 0, c = q.genre + n; let g = MOULES.get(c);
   if (!g) { const m: Modele = MODELES[q.genre]((n + 0.5) / SACS); MOULES.set(c, g = [m.metal, m.images]); } return g;
 };
 /** Triangles qu'une pièce ajoute en entrant. */
