@@ -7,7 +7,7 @@ import { nomPaquet, ZONES } from '@shared/zones';
 import { deBase64, decompresser, lirePaquet, type PaquetZone } from '../src/zones/paquet';
 import { decouper } from '../src/zones/annexes';
 import { LOIN, monterMobilier, PLAFOND, REPOS, reserveNeuve, SEUIL, servir, surplus, type Lots, type Mobilier } from '../src/zones/mobilier';
-import { relever, repere } from '../src/zones/travees';
+import { couper, relever, repere } from '../src/zones/travees';
 import { niveauModele } from '../src/zones/inst';
 import { aire, platanePres, SOMMETS_PLATANE } from '../src/zones/mobilier-modeles';
 
@@ -138,8 +138,8 @@ test('barrières de trottoir, bornes à lisse et lanternes : combien par lieu, e
     for (const g of ['travee', 'chaine']) { const n = p.rangs!.filter(r => r.genre === g).length, a = (mob?.pieces ?? []).filter(q => q.genre === g).length; if (a) T[`${nom} ${g}`] = `${a}/${n}`; }
     const l = (mob?.pieces ?? []).filter(q => q.genre === 'lanterne').length; if (l) T[`${nom} lanterne`] = `${l}`;
   }
-  expect(T).toEqual({ 'haussmann travee': '88/90', 'augustin travee': '135/147', 'opera travee': '48/51', 'vendome travee': '33/33', 'mathurins travee': '29/73', 'maubeuge4 travee': '20/20', 'capucines travee': '60/66',
-    'montmartre travee': '54/58', 'batignolles travee': '96/99', 'invalides travee': '80/101', 'garnier chaine': '132/141', 'garnier lanterne': '133' });
+  expect(T).toEqual({ 'haussmann travee': '92/92', 'augustin travee': '138/148', 'opera travee': '52/52', 'vendome travee': '33/33', 'mathurins travee': '25/75', 'maubeuge4 travee': '20/20', 'capucines travee': '68/68',
+    'montmartre travee': '45/58', 'batignolles travee': '98/101', 'invalides travee': '87/101', 'garnier chaine': '131/142', 'garnier lanterne': '134' });
 });
 test('de près, chaque poteau d’une rangée est dessiné une fois, simple ou détaillé', () => {
   const M = new THREE.MeshBasicMaterial(); let vus = 0;
@@ -160,6 +160,28 @@ test('de près, chaque poteau d’une rangée est dessiné une fois, simple ou d
     J.x = J.y = 1e5; servir(r, [l.mob!], J.x, J.y);
   }
   expect(vus).toBeGreaterThan(100);
+});
+/** Ce qu'un triangle cuit (sommets [le long, en travers, haut] dans le repère d'une travée) couvre entre `u0` et `u1`, à hauteur de lisses : sa longueur. */
+const couvre = (V: number[][], u0: number, u1: number) => { let r = V; for (const f of [(s: number[]) => s[0] - u0, (s: number[]) => u1 - s[0], (s: number[]) => 0.05 - s[1], (s: number[]) => s[1] + 0.05, (s: number[]) => s[2] - 0.2, (s: number[]) => 1.02 - s[2]]) if (r.length) r = couper([], r, f); const U = r.map(s => s[0]); return r.length > 2 ? Math.max(...U) - Math.min(...U) : 0; };
+test('aucune barrière cuite ne reste dans une travée détaillée, et une rangée est entière, détaillée ou simple', () => {
+  const restes: string[] = [], melees: string[] = [], doubles: string[] = []; let vues = 0;
+  for (const [nom, l] of L) {
+    const Q = (l.mob?.pieces ?? []).filter(q => q.long), pris = new Set(l.mob?.pieces.flatMap(q => q.tris.map(([m, i]) => `${m} ${i}`)));
+    if (!Q.length) continue;
+    // les triangles cuits que rien ne remplace, bouts d'annexe compris, à hauteur de barrière
+    const T: { V: number[][]; x: number; y: number; r: number }[] = [];
+    l.avant.forEach((I, m) => { const P = l.pos[m]; for (let i = 0; i < I.length; i += 3) { const V = [0, 1, 2].map(c => { const v = I[i + c] * 3; return [P[v], -P[v + 2], P[v + 1]]; }); if (I[i] === I[i + 1] || pris.has(`${m} ${i}`) || V.every(s => s[2] < 0.2) || V.every(s => s[2] > 1.02)) continue; const x = (V[0][0] + V[1][0] + V[2][0]) / 3, y = (V[0][1] + V[1][1] + V[2][1]) / 3; T.push({ V, x, y, r: Math.max(...V.map(s => Math.hypot(s[0] - x, s[1] - y))) }); } });
+    for (const q of Q) {
+      const h = q.long! / 2, ici = `${nom} ${q.x.toFixed(1)} ${q.y.toFixed(1)}`; vues++;
+      const pres = T.filter(t => Math.hypot(t.x - q.x, t.y - q.y) < h + 1 + t.r).map(t => t.V.map(([x, y, z]) => [...repere(q, { x, y }, q.cap), z])).filter(V => V.every(s => Math.abs(s[1]) < 0.06 && (q.genre === 'chaine' ? [0.675] : [0.255, 0.955]).some(h => Math.abs(s[2] - h) < 0.045)));
+      if (pres.some(V => couvre(V, 0.07 - h, h - 0.07) > 0.25)) restes.push(ici);
+      // ni une autre travée détaillée dessus, la même ligne à moins de 10 cm
+      if (Q.some(o => { const [u, v] = repere(q, o, q.cap); return o !== q && Math.abs(v) < 0.1 && Math.abs(u) < (q.long! + o.long!) / 2 - 0.2; })) doubles.push(ici);
+      // de part et d'autre, une lisse cuite qui continue la sienne
+      if (pres.some(V => [[-h - 0.6, -h - 0.1], [h + 0.1, h + 0.6]].some(([a, b]) => couvre(V, a, b) > 0.4))) melees.push(ici);
+    }
+  }
+  expect(vues).toBeGreaterThan(500); expect(restes).toEqual([]); expect(doubles).toEqual([]); expect(melees).toEqual([]);
 });
 test('un triangle cuit n’est qu’à une pièce', () => {
   for (const [nom, { mob }] of L) { const t = (mob?.pieces ?? []).flatMap(q => q.tris.map(([m, i]) => `${m} ${i}`)); expect(new Set(t).size, nom).toBe(t.length); }

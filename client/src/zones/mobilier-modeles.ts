@@ -170,20 +170,20 @@ function grille(): Modele {
 }
 /** Un tube long de `l`, couché le long de x, à la hauteur `y`, incliné de `a`. */
 const tube = (r: number, y: number, l = 2, a = 0) => new THREE.CylinderGeometry(r, r, l, 6, 1, true).rotateZ(PI / 2 + a).translate(0, y, 0);
+/** Peinture des barrières, des bornes à lisse et des lanternes : `vcMetal` y ajoute le bleu du ciel, elle en a donc très peu, pour le vert presque noir des pièces simples. */
+const FONTE = 0x17250c;
 /** Travée longue de 2 m le long de x : un poteau tourné (`profil`) et ses tubes ; `n` > 0,5 : la dernière de la rangée, ses deux poteaux. Le pied traverse
- *  le trottoir : la même va sur la chaussée. De la rouille, par endroits, sur ce qui regarde le ciel. */
-const rangee = (c: number, profil: [number, number][], tubes: () => THREE.BufferGeometry[]) => (n = 0): Modele => {
-  const g = finir([...(n > 0.5 ? [-1, 1] : [-1]).map(x => lathe(profil, 7).translate(x, 0, 0)), ...tubes()].map((g): MP => [g, c, 0.3]), 0.6), { normal: N, color: C } = g.attributes;
-  for (let i = 0; i < N.count; i++) if (N.getY(i) > 0.4) C.array[i * 4] *= 1 + 1.6 * bruit(i, 3) ** 2;
-  return [g];
-};
-/** Barrière de trottoir : poteau à tête sur sa platine, deux lisses, une croix de Saint-André. */
-const travee = rangee(0x3a423e, [[0.07, 0], [0.034, 0.17], [0.031, 0.98], [0.05, 1.03], [0.035, 1.075], [0, 1.09]],
-  () => [tube(0.027, 0.255), tube(0.027, 0.955), ...[0.32, -0.32].map(a => tube(0.016, 0.605, 2.06, a))]);
+ *  le trottoir : la même va sur la chaussée. */
+const rangee = (profil: [number, number][], tubes: () => THREE.BufferGeometry[]) => (n = 0): Modele =>
+  [finir([...(n > 0.5 ? [-1, 1] : [-1]).map(x => lathe(profil, 7).translate(x, 0, 0)), ...tubes()].map((g): MP => [g, FONTE, 0.02]), 0.6)];
+/** Barrière de trottoir : poteau à tête sur sa platine, deux lisses, une croix de Saint-André ; un peu plus fine que la pièce simple, qui reste visible à côté. */
+const travee = rangee([[0.075, 0], [0.045, 0.17], [0.042, 0.98], [0.056, 1.03], [0.038, 1.075], [0, 1.09]],
+  () => [tube(0.033, 0.255), tube(0.033, 0.955), ...[0.32, -0.32].map(a => tube(0.022, 0.605, 2.06, a))]);
 /** Borne de fonte tournée et la lisse ronde qui va à la suivante. */
-const chaine = rangee(0x28302c, [[0.095, 0], [0.09, 0.15], [0.055, 0.22], [0.05, 0.6], [0.07, 0.675], [0.045, 0.75], [0.06, 0.83], [0, 0.92]], () => [tube(0.03, 0.675)]);
-/** Le réverbère à une lanterne de la place, son verre à la hauteur et à la largeur de celui des abords de l'Opéra (3,3 à 3,75 m) ; son dé d'équerre. */
-const lanterne = (): Modele => use(lampA().scale(0.88, 0.739, 0.88));
+const chaine = rangee([[0.095, 0], [0.09, 0.15], [0.055, 0.22], [0.05, 0.6], [0.07, 0.675], [0.045, 0.75], [0.06, 0.83], [0, 0.92]], () => [tube(0.03, 0.675)]);
+/** Le réverbère à une lanterne de la place, son verre à la hauteur et à la largeur de celui des abords de l'Opéra (3,3 à 3,75 m), son dé d'équerre ;
+ *  chapeau et fleuron tassés sous les 3,99 m de la pièce simple. */
+const lanterne = () => use(deplacer(lampA(FONTE).scale(0.88, 0.739, 0.88), p => { p.y = Math.min(p.y, 2.04 + 0.456 * p.y); }));
 export const MODELES = { borne, potelet, feu, mat, candelabre, kiosque, metro, grille, corbeille, travee, chaine, lanterne };
 export type Genre = keyof typeof MODELES;
 

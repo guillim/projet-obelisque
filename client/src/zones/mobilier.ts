@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type { SolidShape } from '@shared/world';
 import type { PaquetZone } from './paquet';
-import { allonger, couper, loin, repere } from './travees';
+import { allonger, couper, loin, repere, type Trouvee } from './travees';
 import { aire, bruit, F, MODELES, ouvertureRue, part, type Genre, type Modele } from './mobilier-modeles';
 
 /** Triangles ajoutés près du joueur, au plus : modèles entrés moins copies sorties, plus les platanes proches ; tous lieux confondus.
@@ -36,7 +36,7 @@ export interface Cuite { g: THREE.BufferGeometry; fixe: number }
 export const PAS = 4000;
 const NOMS = ['position', 'normal', 'color', 'uv'];
 const angle = (s?: SolidShape) => (s?.kind === 'box' ? Math.atan2(s.sa ?? 0, s.ca ?? 1) : 0);
-type Lue = Piece & { ca: number; sa: number };
+type Lue = Piece & Partial<Pick<Trouvee, 'a' | 'doute'>> & { /** sa rangée entière est reconnue */ sure?: boolean; ca: number; sa: number };
 /** Les pièces d'un lieu, d'après sa vie et ses solides ; `tris` encore vides, `ca` et `sa` : le repère de la pièce cuite. */
 function recenser(p: PaquetZone): Lue[] {
   const l: Lue[] = [], S = p.sim.solides, P = (genre: Genre, x: number, y: number, a = 0, cap = a, plus = {}) => { l.push({ ...plus, genre, x, y, cap, jour: 1, tris: [], simple: 0, pres: false, ca: Math.cos(a), sa: Math.sin(a) }); };
@@ -67,7 +67,7 @@ function dans(q: Lue, dx: number, dy: number, h: number): boolean {
   if (q.long) {
     const l = q.long / 2, e = Math.abs(v);
     // au bout qui n'est pas le sien, le poteau est à la travée suivante : elle n'y prend que ses lisses, plus minces que lui
-    return h < 1.06 && e < 0.056 && u > -l - 0.056 && u < l + (q.fin ? 0.056 : e < 0.041 ? 0.015 : -0.06);
+    return h < 1.06 && e < 0.056 && u > -l - 0.08 && u < l + (q.fin ? 0.09 : e < 0.041 ? 0.03 : -0.06);
   }
   return Math.hypot(dx, dy) < (SIMPLES[q.genre][0].find(([z]) => h < z)?.[1] ?? 0);
 }
@@ -106,9 +106,9 @@ export function* isoler(p: PaquetZone, cuites: readonly Cuite[], masque?: Uint8A
   // `T` : clarté cuite des faces du pied au soleil ; de quel côté est ce qui dépasse 1 m (6,8 m pour un mât) : crosse, poteau d'une corbeille, et
   // l'axe des bras d'un candélabre (angle doublé). Ni le solide ni la rue ne le disent partout.
   const tete = l.map(() => [0, 0, 0]);
-  // les pièces rangées par case : un triangle n'est comparé qu'à celles qui sont à moins de 3 m (le métro tient dans 2,8 m), ou de sa demi-longueur
+  // les pièces rangées par case : un triangle n'est comparé qu'à celles qui sont à moins de 4,2 m (le métro tient dans 2,8 m, la plus longue travée fait 8 m)
   const cases = new Map<number, number[]>(), cle = (x: number, y: number) => Math.floor(x / 6) * 1e4 + Math.floor(y / 6);
-  l.forEach((q, k) => { const r = Math.max(3, (q.long ?? 0) / 2 + 0.1), R = [-r, 0, r]; for (const c of new Set(R.flatMap(u => R.map(v => cle(q.x + u, q.y + v))))) cases.set(c, [...cases.get(c) ?? [], k]); });
+  l.forEach((q, k) => { const R = [-4.2, 0, 4.2]; for (const c of new Set(R.flatMap(u => R.map(v => cle(q.x + u, q.y + v))))) cases.set(c, [...cases.get(c) ?? [], k]); });
   for (let m = 0; m < cuites.length; m++) {
     const { g, fixe } = cuites[m], [pos, nor, coul] = NOMS.map(n => g.attributes[n]?.array), idx = g.index!.array;
     for (let i = 0; i < fixe; i += 3) {
@@ -131,11 +131,17 @@ export function* isoler(p: PaquetZone, cuites: readonly Cuite[], masque?: Uint8A
   }
   l.forEach((q, k) => { const [t, x, y] = tete[k], a = Math.atan2(y, x); if (/^c[ao]|^mat/.test(q.genre)) q.cap = q.genre === 'candelabre' ? a / 2 : a; if (t) q.jour = Math.max(0.27, part(t)); });
   // un triangle n'a qu'une pièce, la première au bon dessin ; `recenser` met les feux après potelets et mâts, sur lesquels leur large profil mord
-  const pris = new Set<number>(), L: Piece[] = [];
+  const pris = new Set<number>(), L: Piece[] = [], bon = (q: Lue, marge?: number) => commun(q, q.tris.length, q.tris.reduce((n, [m, i]) => n + aire(cuites[m].g.attributes.position as THREE.BufferAttribute, cuites[m].g.index!.array, i), 0), marge);
+  // une rangée de barrières est détaillée entière ou pas du tout : trois travées sur quatre au bon dessin, les autres rognées par un mur ou à un poteau de trop
+  for (const r of p.rangs!) if (!r.apres) {
+    const G: Lue[] = []; for (let s: Trouvee | undefined = r; s; s = s.suite) G.push(l.find(q => q.a === s!.a)!);
+    if (G.filter(q => bon(q)).length >= 0.75 * G.length && G.every(q => !q.doute && bon(q, 0.35))) for (const q of G) q.sure = true;
+    yield;
+  }
   for (const q of l) {
     const t = q.tris = q.tris.filter(([m, i]) => !pris.has(i * 1000 + m)); if (q.genre === 'grille') { if (!t.length) L.push(q); continue; }
     if ((fait += 3 * t.length) > PAS) { fait = 0; yield; }
-    if (q.cap !== q.cap || !commun(q, t.length, t.reduce((n, [m, i]) => n + aire(cuites[m].g.attributes.position as THREE.BufferAttribute, cuites[m].g.index!.array, i), 0))) continue;
+    if (q.cap !== q.cap || !(q.long ? q.sure : bon(q))) continue;
     for (const [m, i] of t) pris.add(i * 1000 + m);
     L.push(q);
   }
@@ -149,9 +155,9 @@ export function* isoler(p: PaquetZone, cuites: readonly Cuite[], masque?: Uint8A
   return L;
 }
 /** Une travée a l'aire que disent sa longueur et ses poteaux : barrière à deux faces, à une seule ; lisse et ses bornes. */
-const commun = ({ genre: g, long, fin }: Pick<Piece, 'genre' | 'long' | 'fin'>, n: number, a: number) => {
-  if (long) return (g === 'chaine' ? [[0.14, 0.323]] : [[0.52, 0.43], [0.32, 0.115]]).some(([l, p]) => Math.abs(a / (l * long + p * (fin ? 2 : 1)) - 1) < 0.04);
-  const [, tri, min, max] = SIMPLES[g as keyof typeof SIMPLES]; return n >= tri && a > min && a < max;
+const commun = ({ genre: g, long, fin }: Pick<Piece, 'genre' | 'long' | 'fin'>, n: number, a: number, marge = 0.04) => {
+  if (long) return (g === 'chaine' ? [[0.14, 0.323]] : [[0.52, 0.43], [0.32, 0.115]]).some(([l, p]) => Math.abs(a / (l * long + p * (fin ? 2 : 1)) - 1) < marge);
+  const [, tri, bas, haut] = SIMPLES[g as keyof typeof SIMPLES]; return n >= tri && a > bas && a < haut;
 };
 /** Vers le soleil, repère du rendu (`VERS_SOLEIL` de tools/map/zones_outils.py). */
 const SOLEIL = [-0.794, 0.507, 0.336];
