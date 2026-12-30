@@ -154,6 +154,10 @@ describe.skipIf(!python)('T1062, lot A', () => {
     const r = garnies([['sport', 0], ['sport', 1]]); voisines(r, 0, 1);
     for (const x of r) { expect(dans(x, /^(coureur|podium|chaussures-)/), x.facade).toBeGreaterThan(0); expect(dans(x, /^(yogi|velo-|randonneur|tente)/)).toBe(0); }
   });
+  it('image : la photo a ses appareils, le cinéma ses affiches', { timeout: 120000 }, () => {
+    const r = garnies([['image', 0], ['image', 1]]); voisines(r, 0, 1);
+    for (const x of r) { expect(dans(x, /^(appareil|objectifs|boite-lumiere|tirages)/), x.facade).toBeGreaterThan(0); expect(dans(x, /^(affiche-|projecteur|cornets|fauteuils)/)).toBe(0); }
+  });
 });
 }
 
@@ -228,7 +232,7 @@ for peints in ((C.MUR, C.MURS, {'zinc': 'chene', 'coffee': 'chene', 'salon': 'ch
     for nom, (m0, m1) in peints[1].items():
         for d, a in [(d, a / 100) for d in (0.0, 0.55, 1.2) for a in range(6, 500) if tourne(d, a / 100, a / 100 + 5.3, m1 - m0)][:20]: quoi = nom; C.salle(A(a + 5.36), murs=((a, a + 5.3, nom, d),), peints=peints); n += 1
 cas = {}
-for m in ('agence', 'bazar', 'bijoux', 'boulangerie', 'hotel', 'rapide', 'restaurant', 'souvenirs', 'sport', 'telephones'):      # T1064 : chaque métier a sa boucle, et sa garde
+for m in ('agence', 'bazar', 'bijoux', 'boulangerie', 'hotel', 'image', 'rapide', 'restaurant', 'souvenirs', 'sport', 'telephones'):      # T1064 : chaque métier a sa boucle, et sa garde
     M = importlib.import_module('metier_' + m); quoi = m; styles = getattr(M, 'STYLES', {None: {'mur': (0.0, M.MUR)}}); cas[m] = 0
     for style, S in styles.items():
         w = S['mur'][1] - S['mur'][0]; tour = m in ('bijoux', 'hotel')               # ces deux-là font le tour de la pièce : trois murs, lus depuis depart + 4 w

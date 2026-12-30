@@ -28,6 +28,7 @@ Pour un agent qui pose ou reprend une devanture : chaque métier ci-dessous a so
 | `souvenirs` | `metier_souvenirs.py`, `garnir_souvenirs.py` | `souvenirs` ; 2 salles, 6 vitrines, 12 variantes | 2,4 à 14 m |
 | `telephones` | `metier_telephones.py`, `garnir_telephones.py` | `telephones`, `televiseurs` ; 2 salles, 4 genres (téléphones, réparation, télévisions, ordinateurs), 9 vitrines | 2,4 à 14 m |
 | `sport` | `metier_sport.py`, `garnir_sport.py` | `sport` ; 3 salles, 6 genres (course, football, yoga, vélo, montagne, tous sports), 12 vitrines | 2,4 à 14 m |
+| `image` | `metier_image.py`, `garnir_image.py` | `image` ; 2 salles, 2 genres (photo, cinéma), 4 vitrines | 2,4 à 14 m |
 
 Largeurs : « 2,4 à 14 m » est la plage des façades relevées et essayées à blanc (sonde), hors de laquelle l'outil refuse. La pharmacie refuse aussi 2,52 à 3,07 m, 3,72 à 4,06 m et 4,91 à 5,04 m (aucun nombre de travées ne tombe à 12 % près).
 
@@ -1023,6 +1024,38 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 **Mesures** (`banc_metier.py`) : 42 pièces, 397 520 octets (à 2 480 du plafond), atlas 2,19 Mio. Étroite : 1 711 triangles dedans, 2 061 en tout ; large : 3 240 et 3 734 ; 3,16 Mio. À blanc, huit façades de 2,4 à 14 m, six genres : aucune refusée, 5 903 triangles au plus.
 
 **Défauts** : le paquet est plein : une pièce de plus demande d'en alléger une autre ; les ballons du râtelier montrent leurs facettes de près ; à 14 m les maillots reviennent.
+
+### La photo et le cinéma (T1062)
+
+`metier_image.py`, métier `image`, deux styles : `salle(A, style, comptoirs, depart, ton, bas)`.
+
+- **`studio`** (photo) : à 8 m, l'appareil géant de vitrine, le mur ardoise d'appareils et d'objectifs, la bande de film du comptoir ; à 3 m, boîtiers sur gradins, objectifs debout, tirages pendus au fil, chevalet de photos, fond de papier déroulé, borne, agrandisseur.
+- **`cinema`** (hall) : à 8 m, rouge et or, rideaux, ampoules de fronton, portes capitonnées ; à 3 m, projecteur de cabine, bobines, clap, cornets et machine à popcorn, étoile, potelets, fauteuils de salle.
+- **Films** : `film-nuit`, `film-lune`, `film-phare`, inventés ; un nouveau film est une image de 64 × 88 dans `IMAGES`.
+- **Hauteurs** : comptoir `C` ; `spots` et `lustre` à 2,15 ; `caisson-*` à 2,25, jamais une lampe devant ; cadres et affiches au mur à 1,80.
+- **Tri** (`garnir_image.py`) : commerce `image` en photo, les cinémas par clé. `cy-cinema` (Clichy) garde son entrée faite pour lui, relevée `vide` : refusée.
+
+| Pièces | Triangles | Largeur × hauteur × profondeur (m) |
+|---|---|---|
+| `appareil-geant` ; `appareil-pied` ; `appareils` | 391 ; 373 ; 812 | 0,82 × 0,66 × 0,63 ; 0,64 × 1,24 × 0,56 ; 0,72 × 0,28 × 0,35 |
+| `objectifs` ; `boite-lumiere` ; `parapluie` | 802 ; 164 ; 286 | 0,60 × 0,34 × 0,26 ; 0,68 × 1,97 × 0,57 ; 0,79 × 1,81 × 0,53 |
+| `fond-studio` ; `tirages` ; `cadres` | 524 ; 92 ; 52 | 1,32 × 1,93 × 0,74 ; 0,98 × 1,42 × 0,59 ; 0,80 × 0,36 × 0,36 |
+| `albums` ; `pellicules` ; `instantanes` | 54 ; 596 ; 184 | 0,67 × 0,24 × 0,29 ; 0,54 × 0,15 × 0,17 ; 0,60 × 0,11 × 0,23 |
+| `borne` ; `agrandisseur` ; `tabouret` | 74 ; 270 ; 183 | 0,60 × 1,34 × 0,54 ; 0,46 × 0,78 × 0,40 ; 0,37 × 0,69 × 0,38 |
+| `projecteur` ; `bobines` ; `clap` | 672 ; 502 ; 56 | 0,98 × 1,56 × 0,52 ; 0,67 × 0,36 × 0,37 ; 0,44 × 0,53 × 0,10 |
+| `cornets` ; `machine` ; `potelets` | 382 ; 302 ; 578 | 0,59 × 0,38 × 0,29 ; 0,53 × 0,82 × 0,43 ; 1,22 × 0,98 × 0,30 |
+| `fauteuils` ; `rideau` ; `affiche-nuit` | 472 ; 204 ; 22 | 1,23 × 1,02 × 0,57 ; 0,64 × 2,35 × 0,10 ; 0,70 × 1,03 × 0,28 |
+| `affiche-lune` ; `affiche-phare` ; `etoile` | 22 ; 22 ; 272 | 0,70 × 1,03 × 0,28 ; 0,70 × 1,03 × 0,28 ; 0,76 × 0,92 × 0,34 |
+| `plante` ; `cube-blanc` ; `cube-ambre` | 150 ; 10 ; 10 | 0,43 × 1,16 × 0,41 ; 0,46 × 0,40 × 0,46 ; 0,46 × 0,28 × 0,46 |
+| `cube-noir` ; `cube-rouge` ; `caisson-identite` | 18 ; 18 ; 24 | 0,47 × 0,30 × 0,47 ; 0,47 × 0,44 × 0,47 ; 0,92 × 0,70 × 0,08 |
+| `caisson-tirages` ; `caisson-tickets` ; `cadre-mer` | 24 ; 24 ; 34 | 0,92 × 0,70 × 0,08 ; 0,92 × 0,70 × 0,08 ; 1,00 × 0,76 × 0,04 |
+| `cadre-mont` ; `mur-nuit` ; `mur-phare` | 34 ; 34 ; 34 | 1,00 × 0,76 × 0,04 ; 0,76 × 1,04 × 0,04 ; 0,76 × 1,04 × 0,04 |
+| `programme` ; `caisse` ; `spots` | 34 ; 34 ; 144 | 1,16 × 0,88 × 0,04 ; 0,62 × 0,43 × 0,36 ; 1,20 × 0,68 × 0,15 |
+| `lustre` | 218 | 0,75 × 0,57 × 0,76 |
+
+**Mesures** (`banc_metier.py`) : 43 pièces, 367 932 octets, atlas 2,19 Mio. Étroite : 3 702 triangles dedans, 4 052 en tout ; large : 4 332 et 4 826 ; 3,16 Mio. À blanc, huit façades de 2,4 à 14 m, deux genres : aucune refusée, 5 856 triangles au plus.
+
+**Défauts** : aucun magasin de photo dans les rues relevées, ce genre n'est vu qu'au banc ; trois photos reviennent sur les tirages, les cadres et le comptoir ; à 14 m les portes capitonnées reviennent.
 
 ## Intérieurs à part
 Un intérieur demandé par le propriétaire pour une adresse précise, différent du standard de son métier. Il n'appartient qu'à cette adresse.
