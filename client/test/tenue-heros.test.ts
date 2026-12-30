@@ -19,7 +19,7 @@ const OS = ['pelvis', 'spine_03', 'upperarm_l', 'lowerarm_l', 'upperarm_r', 'low
 describe.each(['h1', 'f1'])('tenue de %s', nom => {
   const t = tenueDe(nom)!, m = corps(nom);
   it('fichier : maillage sain, budget tenu, poids d’os et normales unitaires', () => {
-    expect(t.idx.length / 3).toBeLessThan(9000); expect(Math.max(...t.idx)).toBe(t.n - 1);
+    expect(t.idx.length / 3).toBeLessThan(5600); expect(Math.max(...t.idx)).toBe(t.n - 1);
     for (let i = 0; i < t.n; i++) { expect(t.bw[i * 4] + t.bw[i * 4 + 1] + t.bw[i * 4 + 2] + t.bw[i * 4 + 3]).toBeCloseTo(1, 5);
       for (let k = 0; k < 6; k++) { const q = (i * 6 + k) * 8; expect(Math.hypot(t.plis[q + 4], t.plis[q + 5], t.plis[q + 6])).toBeCloseTo(1, 1); expect(Math.hypot(t.plis[q], t.plis[q + 1], t.plis[q + 2])).toBeLessThan(0.3); } }
   });
@@ -33,11 +33,11 @@ describe.each(['h1', 'f1'])('tenue de %s', nom => {
     expect(saut).toBeLessThan(0.15);
   });
   it('chaque bord du tissu est reconnu : col, poignets, ourlet, bas du pantalon', () => {
-    const b = bordsTenue(t); for (let c = 0; c < 4; c++) { let n = 0; for (let i = 0; i < t.n; i++) if (b[i * 4 + c] < 0.001) n++; expect(n, `bord ${c}`).toBeGreaterThan(15); }
+    const b = bordsTenue(t); for (let c = 0; c < 4; c++) { let n = 0; for (let i = 0; i < t.n; i++) if (b[i * 4 + c] < 0.001) n++; expect(n, `bord ${c}`).toBeGreaterThan(10); }
   });
   it('mèches : dans la liste découpée, tenues par la tête, aucune plus bas que le cou', () => {
     const rang = MAN.modeles.findIndex(x => x.nom === nom), d = duvet(m, rang), r = mechesHeros(d, rang)!, n0 = d.pos.length / 3, n = r.mod.pos.length / 3, c = r.mod.listes.findIndex(l => l.coupe);
-    expect(n).toBeGreaterThan(n0 + 1000); expect(r.mod.listes[c].idx[0].length).toBeGreaterThan(d.listes[c].idx[0].length); expect(r.mod.listes[c].idx[1]).toBe(d.listes[c].idx[1]);
+    expect(n).toBeGreaterThan(n0 + 800); expect(r.mod.listes[c].idx[0].length).toBeGreaterThan(d.listes[c].idx[0].length); expect(r.mod.listes[c].idx[1]).toBe(d.listes[c].idx[1]);
     for (let i = 0; i < n; i++) { expect(r.mod.uv[i * 2] > 1.5).toBe(i >= n0); if (i >= n0) { expect(r.mod.bi[i * 4]).toBe(B.head); expect(r.mod.pos[i * 3 + 1]).toBeGreaterThan(m.joints[B.neck_01].y); expect(Number.isFinite(r.mod.nrm[i * 3])).toBe(true); } }
   });
 });

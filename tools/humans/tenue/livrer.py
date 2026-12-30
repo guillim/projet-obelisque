@@ -1,7 +1,7 @@
 """Allège et range la tenue d'un corps dans un fichier du paquet : <sortie>/t1-<m>-tenue.txt (deflate brut, base64), lu par personnages/tenue-heros.ts."""
 import sys,json,zlib,base64,subprocess,os,numpy as np, voir
 from corps import Corps
-CLIENT=os.environ.get('CLIENT',os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../client')); NT=dict(h=int(os.environ.get('TH',5200)),b=int(os.environ.get('TB',3400)))
+CLIENT=os.environ.get('CLIENT',os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../client')); NT=dict(h=int(os.environ.get('TH',3300)),b=int(os.environ.get('TB',2100)))
 SH=dict(h=['N','A','B','RA','RB','U'],b=['N','A','B','RA','RB','S'])
 def allege(X,NN,t,cible):
     """X, NN : jeux de plis [k][n,3]"""

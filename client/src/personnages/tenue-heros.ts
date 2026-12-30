@@ -38,7 +38,7 @@ export function bordsTenue(t: Tenue3D): Float32Array {
 
 // Traits de la pose (13 nombres ; PAS : nombres par ligne des matrices) : pour un côté, direction des deux segments du membre dans le repère du tronc qui le porte, part de
 // celle du membre opposé, torsion. Les poids sont l'inverse des distances aux poses simulées : 1 sur une pose simulée, continus partout.
-const T = 13, OPPOSE = 0.35;
+const T = 13, OPPOSE = 0.35, COUPE_POIDS = 0.08;
 function traits(M: ArrayLike<number>, o: (k: number) => number, dirs: ArrayLike<number>, haut: boolean, droite: boolean, out: Float32Array, w: number, PAS: number): void {
   // colonnes de l'os porteur : son repère
   const tr = o(haut ? 1 : 0), axe = [0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -61,7 +61,9 @@ export function poidsTenue(t: Tenue3D, joints: readonly THREE.Vector3[]): Poids 
   return (mats, off, out, w) => {
     for (let q = 0; q < 4; q++) { traits(mats, k => off + OS[k] * 12, dirs, q < 2, q % 2 === 1, v, 0, 4); let s = 0;
       for (let k = 0; k < JEUX; k++) { let d = 0.01; for (let c = 0; c < T; c++) { const e = v[c] - ex[(q * JEUX + k) * T + c]; d += e * e; } s += out[w + q * JEUX + k] = 1 / (d * d); }
-      for (let k = 0; k < JEUX; k++) out[w + q * JEUX + k] /= s; } };
+      // un poids sous COUPE_POIDS s'éteint, sans saut : l'image courante ne lit que deux ou trois jeux
+      let r = 0; for (let k = 0; k < JEUX; k++) r += out[w + q * JEUX + k] = Math.max(0, out[w + q * JEUX + k] / s - COUPE_POIDS);
+      for (let k = 0; k < JEUX; k++) out[w + q * JEUX + k] /= r; } };
 }
 
 const v3 = (c: ArrayLike<number>) => `vec3( ${Array.from(c, x => x.toFixed(4)).join(', ')} )`;
@@ -75,12 +77,14 @@ if (!LUMIERE.includes('wNL * directLight.color')) throw new Error('tenue : morce
 const SOMMET = `
 attribute vec4 aBord; attribute float aBasT; attribute float aRang; uniform highp sampler2D uPlis; uniform highp sampler2D uPoids; varying vec4 vBord; varying vec4 vTissu; varying vec3 vRepos;
 void plisDe( out vec3 p, out vec3 q, out float ciel ) {
-	int o = gl_VertexID * ${JEUX * 2}, l = o / ${PAR_LIGNE * JEUX * 2}, c = o - l * ${PAR_LIGNE * JEUX * 2}, r = RANG_POIDS, b = aBasT > 0.5 ? 6 : 0;
-	float cote = smoothstep( -0.05, 0.05, position.z ); p = position; q = vec3( 0.0 ); ciel = 0.0;
+	int o = gl_VertexID * ${JEUX * 2}, l = o / ${PAR_LIGNE * JEUX * 2}, c = o - l * ${PAR_LIGNE * JEUX * 2}, r = RANG_POIDS, b = aBasT > 0.5 ? 3 : 0;
+	// les six poids de ce côté du corps : trois lectures, les deux côtés mêlés à la couture ; les poids nuls (coupés sur le CPU) ne lisent rien
+	vec4 A = texelFetch( uPoids, ivec2( b, r ), 0 ), M = texelFetch( uPoids, ivec2( b + 1, r ), 0 ), Z = texelFetch( uPoids, ivec2( b + 2, r ), 0 );
+	float cote = smoothstep( -0.05, 0.05, position.z ), w[ ${JEUX} ]; p = position; q = vec3( 0.0 ); ciel = 0.0;
+	w[ 0 ] = mix( A.x, M.z, cote ); w[ 1 ] = mix( A.y, M.w, cote ); w[ 2 ] = mix( A.z, Z.x, cote ); w[ 3 ] = mix( A.w, Z.y, cote ); w[ 4 ] = mix( M.x, Z.z, cote ); w[ 5 ] = mix( M.y, Z.w, cote );
 	for ( int k = 0; k < ${JEUX}; k ++ ) {
-		float w = mix( texelFetch( uPoids, ivec2( ( b * 2 + k ) / 4, r ), 0 )[ ( b * 2 + k ) - ( ( b * 2 + k ) / 4 ) * 4 ], texelFetch( uPoids, ivec2( ( b * 2 + k + 6 ) / 4, r ), 0 )[ ( b * 2 + k + 6 ) - ( ( b * 2 + k + 6 ) / 4 ) * 4 ], cote );
-		if ( w < 0.004 ) continue;
-		vec4 a = texelFetch( uPlis, ivec2( c + k * 2, l ), 0 ); p += w * a.xyz; ciel += w * a.w; q += w * texelFetch( uPlis, ivec2( c + k * 2 + 1, l ), 0 ).xyz;
+		if ( w[ k ] <= 0.0 ) continue;
+		vec4 a = texelFetch( uPlis, ivec2( c + k * 2, l ), 0 ); p += w[ k ] * a.xyz; ciel += w[ k ] * a.w; q += w[ k ] * texelFetch( uPlis, ivec2( c + k * 2 + 1, l ), 0 ).xyz;
 	}
 	q = normalize( q );
 	// sous le haut, le pantalon rentre : sa taille et ses poches ne percent pas l'ourlet
@@ -99,8 +103,7 @@ const COULEUR = `float roughnessFactor = roughness;
 	// écusson brodé, petit, entre les épaules
 	vec2 qe = vec2( vRepos.z, vRepos.y - vTissu.y ) * ${TENUE.reduit.toFixed(2)};
 	if ( haut > 0.5 && vRepos.x < vTissu.z && abs( qe.x ) < 0.125 && qe.y > -0.1 && qe.y < 0.115 ) { vec3 em = emblemeDos( qe, pxM * ${TENUE.reduit.toFixed(2)} ); toile = mix( toile, vShirt, em.x ); toile = mix( toile, ${v3(TENUE.brode)}, max( em.y, em.z ) ); }
-	diffuseColor.rgb = toile * mix( 1.0, ciel, ${TISSU.creux.toFixed(2)} );
-	if ( ! gl_FrontFacing ) diffuseColor.rgb *= 0.45;`;
+	diffuseColor.rgb = toile * mix( 1.0, ciel, ${TISSU.creux.toFixed(2)} );`;
 
 /** Sous le tissu, le corps se retire vers l'axe du tronc et des membres (nuanceur de sommets du corps proche, joueurs habillés seulement :
  *  code de motif 8) : il ne traverse pas les plis, et ses bords rentrent sous le tissu au lieu de s'ouvrir. */
@@ -138,7 +141,7 @@ export class TenueHeros {
     this.w = new Float32Array(places * 24); this.poids = new THREE.DataTexture(this.w, 6, places, THREE.RGBAFormat, THREE.FloatType); this.poids.needsUpdate = true;
     this.calc = poidsTenue(t, joints);
     let ourlet = 9; for (let i = 0; i < t.n; i++) if (!t.bas[i]) ourlet = Math.min(ourlet, t.base[i * 3 + 1]);
-    const mat = new THREE.MeshStandardMaterial({ roughness: TISSU.rugueux, metalness: 0, side: THREE.DoubleSide }), ep = joints[B.upperarm_l], dos = new THREE.Vector2(ep.y + TENUE.dos, ep.x);
+    const mat = new THREE.MeshStandardMaterial({ roughness: TISSU.rugueux, metalness: 0, side: THREE.FrontSide }), ep = joints[B.upperarm_l], dos = new THREE.Vector2(ep.y + TENUE.dos, ep.x);
     patch(mat, bones, sh => { suivreLumiere(scene); Object.assign(sh.uniforms, { uCielBord: LUM.uCielBord, uJour: LUM.uJour, uPlis: { value: plis }, uPoids: { value: this.poids }, uDos: { value: dos }, uOurlet: { value: ourlet } }); ombreRecue(sh);
       sh.vertexShader = 'uniform vec2 uDos; uniform float uOurlet;' + SOMMET.replace('RANG_POIDS', 'gl_InstanceID') + sh.vertexShader.split('gl_InstanceID').join('int( aRang + 0.5 )')
         .replace('vShirt = aShirt;', 'vShirt = aShirt; vec3 posT, norT; float cielT; plisDe( posT, norT, cielT ); vRepos = position; vBord = aBord; vTissu = vec4( cielT, uDos, aBasT );')
@@ -149,7 +152,9 @@ export class TenueHeros {
       if (!sh.vertexShader.includes('transformed = posT') || !sh.vertexShader.includes('plisDe( posT') || !sh.fragmentShader.includes('vec3 toile') || !sh.fragmentShader.includes('indirectDiffuse *= mix( 0.35') || !sh.fragmentShader.includes('uCielBord.rgb')) throw new Error('tenue : nuanceur');
     });
     mat.customProgramCacheKey = () => 'tenue-heros';
-    this.im = new THREE.InstancedMesh(g, mat, places); this.im.count = 0; this.im.frustumCulled = false; this.im.castShadow = false; this.im.receiveShadow = true; this.im.name = nom; scene.add(this.im);
+    this.im = new THREE.InstancedMesh(g, mat, places); this.im.count = 0; this.im.frustumCulled = false; this.im.castShadow = false; this.im.receiveShadow = true;
+    // avant les corps : ce qu'il cache d'eux n'est pas éclairé
+    this.im.renderOrder = -5; this.im.name = nom; scene.add(this.im);
   }
   debut(): void { this.im.count = 0; }
   /** Habille la personne dont le corps est l'instance `rang` du maillage proche (`mats` : ses matrices à partir de `off`). Faux : plus de place. */
