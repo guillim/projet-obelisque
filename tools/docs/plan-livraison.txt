@@ -1,0 +1,20 @@
+# plan de découpe de livraison.md (T1134) ; numéros de lignes après la scission à la main de la ligne « `deploy/publication.mjs` … » de « Files » (80 à 82)
+# Decisions
+7,9,11,12 copies
+13,14 ci
+15-18 copies
+19-24 page
+25 copies
+27-34 ci
+36 serveur
+38-53 ci
+55-63 serveur
+65 serveur
+67-71 serveur
+# Files
+75 ci
+76 serveur
+77 ci
+79 ci
+80 copies
+81,82 page
