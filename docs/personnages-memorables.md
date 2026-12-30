@@ -129,7 +129,7 @@ Chaque numéro a deux moitiés : la conduite (`shared/`, prouvée par des essais
 |---|---|---|
 | T856a | Socle de conduite : six places partagées entre les personnages, postes, mémoire, gestes et phrases numérotés ; conduite du serveur | fait, à relire |
 | T856c | Un poste dans une zone : il y paraît, y subit tout, y rentre (B1228) | fait, à relire |
-| T856b | Socle d'allure : objets, bulle, sons ; allure du serveur | fait, à relire. Recette : `docs/domaines/personnages.md`, « Look of a character » |
+| T856b | Socle d'allure : objets, bulle, sons ; allure du serveur | fait, à relire. Recette : `docs/domaines/personnages/caracteres.md` |
 | T857a, T859a | Conduite du touriste et des boulistes | fait, à relire |
 | T858a, T860a | Conduite du taxi et du voiturier | fait, à relire |
 | T857b, T859b | Allure du touriste et des boulistes | fait, à relire ; vu à la caméra du jeu, jour et nuit ; sons jamais écoutés |
@@ -141,7 +141,7 @@ Les promeneurs ne vivent que sur la place : trois postes sont donc plus près qu
 
 | Personnage | Poste (x ; y) | Pourquoi là |
 |---|---|---|
-| Serveur | (24 ; 169,6), trottoir à l'angle est de la rue Royale, un guéridon et une chaise à sa gauche | la terrasse est dans la zone de la rue : ce qui manque pour y aller est écrit dans `docs/domaines/comportements.md`, « Caractères » |
+| Serveur | (24 ; 169,6), trottoir à l'angle est de la rue Royale, un guéridon et une chaise à sa gauche | la terrasse est dans la zone de la rue : ce qui manque pour y aller est écrit dans `docs/domaines/comportements/caracteres.md`, « Caractères » |
 | Touriste | (34 ; 20), l'obélisque dans le dos | sur la place |
 | Taxi | (55,17 ; 164,31), contre une voiture garée | sur la place |
 | Boulistes | (96 ; 30), au pied du mur des Tuileries | le jardin est une zone ; cochonnet à 8 m |
@@ -250,7 +250,7 @@ Gestes sans paroles, pour tous : épaules levées et paumes ouvertes avec « pff
 
 Trouvé en route :
 
-- **B1228** : fait (T856c), un poste dans une zone. Règles : `docs/domaines/comportements.md`, « Caractères ».
+- **B1228** : fait (T856c), un poste dans une zone. Règles : `docs/domaines/comportements/caracteres.md`.
 - **B1229** : deux essais dépendent du rang du promeneur choisi, déjà avant T856a : `camion-sortie` (« sans danser », rang 15 : 66 s) et `t413` (« qui cale passe la main » : 3 coups pour six départs sur huit).
 - **B1230** : la bulle d'un personnage peut couvrir en partie l'émoticône du joueur quand il est juste derrière lui (vu avec « J'arrive. »).
 - **B1231** : sans le paquet des personnes, le serveur porte un haut gris uni au lieu du gilet noir à manches blanches.
@@ -261,7 +261,7 @@ Trouvé en route :
 - **B1343** : les conduites ne voient ni les joueurs des autres téléphones ni votre auto garée (`Entree` n'a que le joueur local) : le cycliste ne freine pas devant eux.
 - **B1366** : le trépied de l'influenceur se renverse devant vous, un promeneur ou une auto, la foule de fond s'en écarte (T932) ; les joueurs des autres téléphones le traversent encore.
 - **B1387** : près du touriste perdu, un groupe de six de la foule de fond peut s'arrêter entre lui, le joueur et la caméra, et les cacher (vu à T932).
-- **T932** (fait, 30 décembre) : un rang par personnage ; voir `comportements.md`, « Caractères ». Prix accepté (le propriétaire : « mieux vaut 5 personnages mémorables que 36 un peu bavards » ; la fluidité d'abord, donc aucun promeneur de plus) : 21 passants ordinaires au lieu de 29 sur la place, une file des crêpes plus courte. Les quatre rangs des zones restent vides tant que leur zone est fermée.
+- **T932** (fait, 30 décembre) : un rang par personnage ; voir `docs/domaines/comportements/caracteres.md`. Prix accepté (le propriétaire : « mieux vaut 5 personnages mémorables que 36 un peu bavards » ; la fluidité d'abord, donc aucun promeneur de plus) : 21 passants ordinaires au lieu de 29 sur la place, une file des crêpes plus courte. Les quatre rangs des zones restent vides tant que leur zone est fermée.
 - **T933** (même relecture, fait, 30 décembre) : à la caméra du jeu, les gestes de la dame du banc, de l'agent et de la dame aux pigeons ne se lisaient pas ; ils partent plus près, face à vous, plus grands et plus longs. Reste : de nuit, on voit la main qui compte mais mal combien de doigts ; droit devant vous, votre propre dos peut cacher la dame du banc.
 - **T980** (relecture de T932 et T933, 30 décembre) : plus personne ne fait la queue aux crêpes avec une crêpe en main ; à l'ouverture de sa zone, un personnage est là avec le décor, même de près ; l'agent qui reste à plus de 6 m renonce à son geste.
 

@@ -1,0 +1,28 @@
+# History of `voitures`: garees
+
+Text moved as it was from `docs/domaines/voitures.md` by `tools/docs/domaine.py`. Never read by default: search it (`grep -n <word> docs/domaines/voitures/histoire/garees.md`). The rules in force are in `docs/domaines/voitures/garees.md`; a decision replaced by a later one stays only here. New history is appended at the end.
+
+## What is in the game (as written before the split)
+
+- **Taking a parked car (T300, 25 Dec; below).** MONTER works on every parked car, on the square and in a zone's street.
+- 10 parked cars along the kerbs (solid; spread by 45° sector around the obelisk: west and south lanes, and the north-east roadway, the only road of the east half). Beyond 75 m they are drawn as a 162-triangle hull instead of not at all (T112).
+
+## Decisions (as written before the split)
+
+- **A taken parked car becomes a shared car (T300).** It moves into a spare slot of the fleet, like an AI car that is taken (`adopter`, `jeu/garees.ts`): same pose, model and colour, then crash, damage, bat, climbing, driver, sounds and collisions are those of any shared car. No mesh, material, program or draw call more. Its place is **empty** while it is out: the three solid circles leave `STATICS` and `SOLIDS` (`poserRonds`; the caches built on `STATICS` now read `revSolides`, because one removal plus one return leaves the length unchanged), the parked instance is not drawn, climbing, the bat and crashes skip it, and on the square its **baked shadow is erased** (`decor/sol-garees.ts`: at load the shadow layer around each of the 10 places is kept without the cars; on a take that rectangle is recomposed and copied into the ground texture, which regenerates its mipmaps, and into the people's shadow map). The dark "contact" blot painted under each parked car (`densite.ts`) is gone for good; the oil drops stay. Zone parked cars never had a baked shadow (placed at run time). The nearest car by its middle wins, shared, AI or parked alike.
+- **Where the empty place goes (`shared/garees.ts`).** The place is refilled once its car is no longer in a spare slot (recalled, replaced after a wreck, slot taken again) **and** the player cannot see the place (`enVue`, 150 m or behind the walls) and no car or person stands on it. Offline, a car left alone, with both the car and its place out of view for `RENTRE_S` = 60 s, goes home. One exception (B1234): the taxi driver, who lives 1.5 m from his parked car (`riverain` in `suivre`), does not count for that one place while he stands clear of its solids (more than `BODY_R`); lying, inside the bodywork or for any other place he counts like anyone. A zone that closes and reopens keeps the place empty (key `zone:rank`); a zone does not close while the car is in it (`zoneOccupee`), and online the server's recall sends it home.
+- **Limits of T300.** 4 spare slots for parked and AI cars together: the fifth recycles the farthest free one, even in view if all four are near (it goes back to its own place). Offline, bat damage of a square parked car follows it; online it stays at the parked rank (the car taken is clean, the damage shows again on return). A parked car not yet taken still cannot be climbed or (in a zone) damaged (B576). The Christmas world refuses parked cars like the other cars held by the ice. Online: `reseau.md`. **Not verified:** frame time and the cost of the one-off mipmap rebuild (no timing run), a real iPhone.
+- Parked cars (T39) are extra entries of the instanced car fleet (no new draw call); AI cars use the mid model only up to 45 m (`MID_AI`; shared cars 60 m); their ground pose is computed once, they have no lamp halos, the same distances as the AI cars since T1080 (below) and, beyond 75 m, a hull (T112, below; until then nothing was drawn there, a far car being ~850 triangles).
+- **Parked cars' cast shadow is baked (T172, B363).** `buildFleet` draws no stretched blob for the cars from `stillFrom` on: their shadow is painted into the ground's shadow layer (`ombresGarees`, `decor/sol-texture.ts`; `decor.md`). A parked place that moves, or a new parked model, must keep `PARKED` and `GAREE_OMBRE` in step (`sol-ombres.test.ts`).
+
+## Files (as written before the split)
+
+- `shared/`: `garees.ts` (T300: empty places and their rules), `jeu/garees.ts`, `jeu/sorties.ts`, `decor/sol-garees.ts` (the baked shadow erased and restored)
+- `jeu/voiture.ts` (entering and leaving); parked cars and lanes are in `shared/world.ts`.
+
+## Checks (as written before the split)
+
+- `garees.test.ts` in vitest (T300: solids removed and restored for the 10 places with the walker as control, the taken car rests and drives off from each, refill, abandoned and recycle rules, inference online, shadow recomposition, and the real server giving a spare slot with `claim re` and relaying the car at the parked pose).
+- `caractere-taxi-place.test.ts` in vitest (B1234: the real `stepGarees` and characters' step: the taxi's car hit, taken, driven away, the place refilled out of view and not on him, roof light and bill back; a driver lying there holds the place) and a `riverain` case in `garees.test.ts`.
+- `t172.test.ts` and `sol-ombres.test.ts` in vitest (T172, B363: no stretched blob under a car from `stillFrom` on, a control fleet keeps it; each baked shadow follows its `PARKED` heading).
+- Steps listed elsewhere that also cover this domain (`npm run check -- --only=…`; what a change pulls at a merge is in `client/test/impact.mjs`): `ouvertures` (barriers raised by AI cars), `densite` (parked cars, pigeons and cars), `reflets` (clear coat, glass), `contact`, `but`, `t43`, `concert` (a car pushing), `demarrage`, `perf`, `multi`.
