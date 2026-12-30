@@ -269,12 +269,14 @@ export const LUM = { soleil: { value: new THREE.Vector3(...air('soleil')) }, cie
  *  `lampes` : la lumière chaude des lampadaires de la place, que le shader ne pose que sur le bas des couronnes des premiers
  *  rangs, du côté de la place ; `bois` : teinte du bois (il est éclairé par la scène, dont le festival le rougissait). */
 const NUIT_ARBRES = { soleil: [0.28, 0.36, 1.5], ciel: [0.42, 0.62, 4.2], sol: [0.035, 0.035, 0.035], lampes: [0.07, 0.038, 0.012], bois: [0.05, 0.15, 0.27] } as const;
+/** T1124 : de jour les troncs sont sous leur couronne : plus sombres et un peu froids, ils font masse avec elle. */
+export const BOIS_JOUR = [0.52, 0.52, 0.6] as const;
 let boisArbres: THREE.MeshLambertMaterial | null = null;
 /** Le feuillage n'est pas éclairé par les lumières de la scène (éclairage par sommet, matériau sans éclairage) : quand elles
  *  changent (nuit du passage), on lui donne le rapport de chacune à sa valeur du jour, canal par canal ; (1, 1, 1) : le jour. */
 export function eclairerFeuillage(soleil: THREE.Color, ciel: THREE.Color, sol: THREE.Color, nuit = false, jour = false): void {
   ([['soleil', soleil], ['ciel', ciel], ['sol', sol]] as const).forEach(([k, c]) => { const q: readonly number[] = (nuit ? NUIT_ARBRES[k] : jour ? AIR.feuillage[k] : [1, 1, 1]).map((v, i) => v * DORE[k][i]); LUM[k].value.set(JOUR_LUM[k][0] * c.r * q[0], JOUR_LUM[k][1] * c.g * q[1], JOUR_LUM[k][2] * c.b * q[2]); });
-  const l: readonly number[] = nuit ? NUIT_ARBRES.lampes : [0, 0, 0], b: readonly number[] = nuit ? NUIT_ARBRES.bois : [1, 1, 1];
+  const l: readonly number[] = nuit ? NUIT_ARBRES.lampes : [0, 0, 0], b: readonly number[] = nuit ? NUIT_ARBRES.bois : jour ? BOIS_JOUR : [1, 1, 1];
   LUM.lampes.value.set(l[0], l[1], l[2]); boisArbres?.color.setRGB(b[0], b[1], b[2]);
   GAIN_LOIN.value = nuit ? 0 : GAIN_JOUR;
 }
@@ -445,6 +447,6 @@ vec3 hLum( vec3 n, float hy, float hb, float rim, vec3 lampe ) {
 #else
 	diffuseColor.rgb *= hT * hT * 2.6;
 #endif`); }; }
-  const bois = boisArbres = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const bois = boisArbres = new THREE.MeshLambertMaterial({ vertexColors: true }); bois.color.setRGB(BOIS_JOUR[0], BOIS_JOUR[1], BOIS_JOUR[2]);
   return { opaque, carte, voute, bois };
 }

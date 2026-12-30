@@ -29,7 +29,7 @@ export const AIR = {
   /** Profondeur du bleu du ciel au-dessus de la bande d'horizon (1 = la table `CIEL`). */
   ciel: 1.08,
   /** Lumières de jour du feuillage, par canal, sur celles de T91 : soleil plus olive et chaud, ombre plus froide et sombre. */
-  feuillage: { soleil: [1.26, 1.06, 2.0], ciel: [0.6, 0.74, 1.2], sol: [0.75, 0.75, 1.15] },
+  feuillage: { soleil: [1.36, 1.14, 2.1], ciel: [0.36, 0.46, 0.85], sol: [0.5, 0.5, 0.8] },
 } as const;
 
 /** Azimut du soleil dans le plan du rendu (x, z), normé : là où le voile et la bande d'horizon sont chauds. */
