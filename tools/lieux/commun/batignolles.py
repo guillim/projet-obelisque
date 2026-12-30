@@ -68,7 +68,7 @@ class Batignolles(B.Brouillon):
 
     def peindre_sol(self):
         super().peindre_sol(); Fe, p = self.Fe, self.p; ch = Fe.lire(p, p.chaussee); X, Y = Fe.x, Fe.y; r = np.random.RandomState(17)
-        tp = ~ch & (X > -11.2) & (X < 8.8); bruit = np.round(16 * (0.5 * TR._nappe(r, Fe, 3.4) + 0.5 * TR._nappe(r, Fe, 0.9))) / 16
+        tp = ~ch & (X > -11.2) & (X < 8.8) & (Y < self.tp.get('fin', 1e9)); bruit = np.round(16 * (0.5 * TR._nappe(r, Fe, 3.4) + 0.5 * TR._nappe(r, Fe, 0.9))) / 16
         ombre = 1 + 0.10 * np.clip(Fe.ombre, 0, 1)[..., None] * np.array([1.0, 0.35, -0.9])
         Fe.rgb[tp] = (np.array(ENROBE, float) * (0.93 + 0.14 * bruit[..., None]) * ombre)[tp]; Fe.masque[tp] = (0, 0, 255, 0)
         for x0, x1, y0, y1 in self.tp['terre']:                                     # rangs du bord : bande de terre, un peu inégale
