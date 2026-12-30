@@ -2,9 +2,9 @@
 
 Demande du propriétaire, 28 déc. : « autoriser chaque devanture de magasin / rez-de-chaussée à se charger en haute définition indépendamment si le joueur s'en approche », pour contourner le plafond par quartier (19 lieux sur 35 à 95 % ou plus d'au moins un plafond). Essai accepté le 28 déc. sur trois boutiques, avec photos avant et après.
 
-## Métiers disponibles : où les trouver (T1048 à T1052, 30 déc.)
+## Métiers disponibles : où les trouver (T1048 à T1052, T1062, 30 déc.)
 
-Pour un agent qui pose ou reprend une devanture : chaque métier ci-dessous a son intérieur (`metier_<clé>.py`) et sa garniture (`garnir_<clé>.py`, trouvée toute seule par `garnitures.py`). La liste à jour est sortie par `python3 tools/lieux/commun/garnitures.py` (« attendent encore » : les lieux relevés sans métier).
+Pour un agent qui pose ou reprend une devanture : chaque métier ci-dessous a son intérieur (`metier_<clé>.py`) et sa garniture (`garnir_<clé>.py`, trouvée toute seule par `garnitures.py`). Trente métiers, dont quatorze de T1062 (de `bazar` à `quincaillerie`) prêts mais portés par aucune boutique : poser suffit, rien à cuire. La liste à jour est sortie par `python3 tools/lieux/commun/garnitures.py` (« attendent encore » : les lieux relevés sans métier).
 
 | Clé (`metiers.json`) | Fichier intérieur + garniture | Variantes (genres, décors) | Largeurs admises |
 |---|---|---|---|
@@ -1214,7 +1214,7 @@ Bornes du banc : 6 000 triangles dont 4 500 au plus dedans, 4 Mio dont 1,4 laiss
 - Le banc habille `paulino` de malesherbes (11 m, à l'ombre) dans une copie temporaire du dépôt, port à part : plusieurs bancs à la fois, rien d'écrit dans le jeu. Il lui faut numpy, pillow et Chrome.
 - **Une page `#test` n'a pas de boucle d'animation** : le banc appelle `imageDesZones` à chaque tour d'attente. Sans cela (avant T1062) la devanture restait en `chantier`, `metier.pret` faux, dès que `allerZones` rendait la main avant la fin du chantier : sept minutes d'attente pour rien, au hasard de la vitesse de la machine.
 - Fichiers : `tools/lieux/commun/banc_metier.py` (devanture neutre et mesures), `sonde_metier.py` (la sonde), `client/test/banc-metier.mjs` (photos).
-- Essais : `client/test/t776-metiers.test.mjs`, pour tout métier de `metiers.json` sans y toucher. Démonstrations et outil ne tournent qu'avec numpy et pillow (pas sur GitHub).
+- Essais : `client/test/t776-metiers.test.mjs`, pour tout métier de `metiers.json` sans y toucher, un essai par métier (T1062, délai de 120 s chacun). Démonstrations et outil ne tournent qu'avec numpy et pillow (pas sur GitHub).
 - Plusieurs branches : chaque métier est son module et une ligne de `metiers.json` et `metiers.ts`, fusionnés en union (`.gitattributes`) ; le test refuse un doublon. Ne pas retoucher le dessin partagé (`devanture_pres.py`, `etalages_pres.py`) pour un métier.
 - Limite : le banc ne montre ni le soleil ni une façade de biais à la rue ; la devanture neutre n'a ni store ni enseigne.
 
