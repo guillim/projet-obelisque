@@ -11483,3 +11483,4 @@ Règles et limites : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `
 
 - **Commun** : `commerce_pres.py`, des outils sans couleur ; la garde contre la boucle sans fin y est écrite une fois. Aucun métier en ligne touché, aucune boutique posée.
 - **Bazar et tabac** : premier jet refusé par le poids (455 ko), ramené à 381 ko en ôtant les moitiés cachées et les facettes de trop ; 84 garnitures de tabac refusées (meuble à journaux trop près du mur de côté), puis 0. Tri relu sur toutes les rues : 8 bazars, 3 buralistes, 8 refus nommés.
+- **Souvenirs** : deux salles (boulevard, arcade) parce que seize boutiques se suivent rue de Rivoli. Rayures de la marinière refaites (trop larges, en travers à l'encolure), parapluie remis à l'endroit. À blanc : 0 refus. Tri relu : 16 boutiques.

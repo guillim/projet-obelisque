@@ -25,6 +25,7 @@ Pour un agent qui pose ou reprend une devanture : chaque métier ci-dessous a so
 | `beaute` | `metier_beaute.py`, `garnir_beaute.py` | `parfum`, `savon` (`ongles` à part) | voir `metier_beaute.py` |
 | `hotel` | `metier_hotel.py`, `garnir_hotel.py` | `salon` | voir `metier_hotel.py` |
 | `bazar` | `metier_bazar.py`, `garnir_bazar.py` | `bazar` (petits prix), `tabac` (buraliste) ; 6 variantes | 2,4 à 14 m |
+| `souvenirs` | `metier_souvenirs.py`, `garnir_souvenirs.py` | `souvenirs` ; 2 salles, 6 vitrines, 12 variantes | 2,4 à 14 m |
 
 Largeurs : « 2,4 à 14 m » est la plage des façades relevées et essayées à blanc (sonde), hors de laquelle l'outil refuse. La pharmacie refuse aussi 2,52 à 3,07 m, 3,72 à 4,06 m et 4,91 à 5,04 m (aucun nombre de travées ne tombe à 12 % près).
 
@@ -927,6 +928,37 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 **Mesures** (`banc_metier.py`) : 37 pièces, 10 152 triangles, 381 216 octets, atlas 2,19 Mio. Étroite (tabac) : 3 136 triangles dedans, 3 486 en tout ; large (bazar) : 4 448 et 4 942 ; 3,16 Mio. À blanc, huit façades de 2,4 à 14 m : aucune refusée, 5 844 triangles au plus.
 
 **Défauts** : les lampions et les ballons ont peu de côtés, leur contour se voit à 2 m ; le mur du bazar est peint, ses rayons n'ont pas de relief de biais.
+
+### Les souvenirs (T1062)
+
+`metier_souvenirs.py`, métier `souvenirs`, deux styles : `salle(A, style, comptoirs, depart, ton, bas)`. Rue de Rivoli, seize boutiques se suivent : la variante alterne les deux salles, puis trois vitrines par salle.
+
+- **`boulevard`** : à 8 m, le mur bleu nuit de T-shirts, tasses et aimants qui fait le tour de la pièce, le comptoir à bandes bleue et rouge ; à 3 m, la tour dorée à croisillons (1,62 m), tourniquet de cartes, casquettes, coq, parapluie tricolore.
+- **`arcade`** : à 8 m, le bois vert à niches éclairées et les lanternes ; à 3 m, tours de bronze, boules de neige, assiettes peintes, bérets, foulards, chevalet, bac à gravures, plaques de rue inventées.
+- **Images** : tour, moulin, pont, dômes, dessinés par nous ; ni marque, ni photo, ni prix.
+- **Hauteurs** : comptoir `C` ; `rail` et `lanterne` à 2,15, `parapluie` à 2,2, `affiche-*` à 1,85, `plaque-*` à 2,1.
+- **Tri** (`garnir_souvenirs.py`) : les seize clefs du relevé rangées `souvenirs`, sauf `tabac`, pris par le bazar.
+
+| Pièces | Triangles | Largeur × hauteur × profondeur (m) |
+|---|---|---|
+| `tour-geante` ; `tour-bronze` ; `tour-doree` | 230 ; 230 ; 230 | 0,70 × 1,62 × 0,70 ; 0,40 × 0,92 × 0,40 ; 0,27 × 0,62 × 0,27 |
+| `tours-metal` ; `tours-couleur` ; `boules-neige` | 460 ; 460 ; 906 | 0,61 × 0,30 × 0,18 ; 0,58 × 0,24 × 0,15 ; 0,58 × 0,27 × 0,27 |
+| `boule-geante` ; `tasses` ; `tourniquet-cartes` | 290 ; 688 ; 360 | 0,34 × 0,41 × 0,32 ; 0,60 × 0,19 × 0,26 ; 0,48 × 1,72 × 0,48 |
+| `porte-cles` ; `aimants` ; `bac-cartes` | 828 ; 132 ; 116 | 0,26 × 0,53 × 0,26 ; 0,70 × 1,30 × 0,31 ; 0,90 × 1,06 × 0,50 |
+| `tee-blanc` ; `tee-nuit` ; `tee-mariniere` | 120 ; 120 ; 118 | 0,57 × 1,04 × 0,25 ; 0,57 × 1,04 × 0,25 ; 0,57 × 1,04 × 0,25 |
+| `portant` ; `plies` ; `sacs` | 466 ; 126 ; 190 | 1,09 × 1,44 × 0,51 ; 0,86 × 0,19 × 0,31 ; 0,46 × 1,32 × 0,40 |
+| `berets` ; `foulards` ; `casquettes` | 702 ; 576 ; 402 | 0,71 × 0,58 × 0,44 ; 0,41 × 0,98 × 0,39 ; 0,26 × 0,86 × 0,30 |
+| `coq` ; `assiettes` ; `boites` | 601 ; 222 ; 108 | 0,31 × 0,42 × 0,52 ; 0,72 × 0,31 × 0,31 ; 0,72 × 0,39 × 0,15 |
+| `drapeaux` ; `chevalet` ; `reverbere` | 198 ; 44 ; 268 | 0,36 × 0,52 × 0,20 ; 0,72 × 1,51 × 0,54 ; 0,32 × 2,15 × 0,29 |
+| `gradins` ; `parapluie` ; `socle-rouge` | 874 ; 102 ; 10 | 1,20 × 1,46 × 0,72 ; 0,88 × 0,81 × 0,88 ; 0,42 × 0,24 × 0,42 |
+| `socle-bleu` ; `socle-vert` ; `socle-vert-haut` | 10 ; 12 ; 12 | 0,40 × 0,40 × 0,40 ; 0,42 × 0,24 × 0,42 ; 0,40 × 0,42 × 0,40 |
+| `affiche-tour` ; `affiche-moulin` ; `affiche-pont` | 34 ; 34 ; 34 | 0,64 × 0,88 × 0,04 ; 0,64 × 0,88 × 0,04 ; 0,64 × 0,88 × 0,04 |
+| `plaque-lilas` ; `plaque-quai` ; `caisse` | 10 ; 10 ; 34 | 0,64 × 0,19 × 0,02 ; 0,64 × 0,19 × 0,02 ; 0,62 × 0,43 × 0,36 |
+| `rail` ; `lanterne` | 154 ; 114 | 1,20 × 0,24 × 0,17 ; 0,24 × 0,80 × 0,21 |
+
+**Mesures** (`banc_metier.py`) : 41 pièces, 10 635 triangles, 371 308 octets, atlas 2,19 Mio. Étroite : 2 476 triangles dedans, 2 826 en tout ; large : 4 358 et 4 852 ; 3,16 Mio. À blanc, huit façades de 2,4 à 14 m : aucune refusée, 5 891 triangles au plus.
+
+**Défauts** : le mur est peint, sans relief de biais ; sur les façades de plus de 10 m, la même pièce de vitrine revient deux ou trois fois.
 
 ## Intérieurs à part
 Un intérieur demandé par le propriétaire pour une adresse précise, différent du standard de son métier. Il n'appartient qu'à cette adresse.
