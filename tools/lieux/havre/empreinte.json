@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 25,
+  "version": 27,
   "constructeur": "croisee",
   "releve": {
    "bbox": [
@@ -765,13 +765,13 @@
     },
     {
      "genre": "autocar",
-     "x": 54,
+     "x": 84,
      "y": 146,
      "cap": 181
     },
     {
      "genre": "autocar",
-     "x": 54.5,
+     "x": 84.5,
      "y": 151,
      "cap": 2
     },
@@ -1209,10 +1209,10 @@
     ],
     [
      [
-      -66,
+      -64.3,
       131.69
      ],
-     8,
+     5.8,
      "crousti"
     ],
     [
@@ -1222,6 +1222,22 @@
      ],
      15.2,
      "starbrick"
+    ],
+    [
+     [
+      -71.0,
+      131.45
+     ],
+     5,
+     "beykoz"
+    ],
+    [
+     [
+      60.1,
+      157.8
+     ],
+     3.4,
+     "otocos"
     ]
    ],
    "caches": {
@@ -1260,6 +1276,12 @@
       1187,
       -76,
       1320
+     ],
+     [
+      -76,
+      1190,
+      -10,
+      1265
      ]
     ]
    },
@@ -1387,7 +1409,7 @@
   "annexes": [
    {
     "voisin": "pepiniere",
-    "version": 8,
+    "version": 9,
     "coupe": {
      "long": 0,
      "depuis": 0
@@ -1729,9 +1751,9 @@
    "cede": "magasins"
   }
  },
- "sha256": "490aeec8a162a2c44bc4b9992295b3c84c8e511ab2e9ddd2b5bfad3c99ae3ee3",
+ "sha256": "93ecc0ad030c5441fb61841a11125707266c0c4fba690053e48641b3c8ad23bc",
  "annexes": {
-  "havre-pepiniere-v8.txt": "3b9aa67fbb801ab6db5a982519ce55839912c374c3e89bd2b814e536faf83216"
+  "havre-pepiniere-v9.txt": "7bc3972fada2ffa23bb753abf6dfc9d01611e2f5bf979e01cd2b24891ebcdec5"
  },
  "pres": {
   "havre-pres-helmia-v1.txt": "d8efd74a0387461ea8b60a9b824dcb440595b9ce878c5631ad5f415ddb07d9b5",

@@ -71,6 +71,7 @@ Relevé du 26 décembre 2026. Bâtis : rue Tronchet (T553, `tronchet.md`), rue d
 | Armand Thiery | Armand Théory | Damart | Damarre | Manoukian | Malounian |
 | Ilva | Silva | On Paris | Oh Paris | Atelier NA | Atelier NB |
 | Dégrif des stocks | Dégrif des Socks |   |   |   |   |
+| Sud Express | Sud Exprès |   |   |   |   |
 
 ### Mode, chemises, extérieur
 | Réel | Jeu | Réel | Jeu | Réel | Jeu |
@@ -122,7 +123,7 @@ Relevé du 26 décembre 2026. Bâtis : rue Tronchet (T553, `tronchet.md`), rue d
 | Dr. Martens | Dr. Martiens | Clarks | Clarke | Camper | Campeur |
 | Paraboot | Paraboat | J.M. Weston | J.M. Western | Bowen | Rowen |
 | Finsbury | Finsberry | Manfield | Mainfield | Rudy's | Ruby's |
-| Giuseppe Zanotti | Giuseppe Zenotti | Sergio Bossi | Sergio Bossa |   |   |
+| Giuseppe Zanotti | Giuseppe Zenotti | Sergio Bossi | Sergio Bossa | Tamaris | Tamarin |
 
 ### Montres
 | Réel | Jeu | Réel | Jeu | Réel | Jeu |
@@ -204,7 +205,7 @@ Relevé du 26 décembre 2026. Bâtis : rue Tronchet (T553, `tronchet.md`), rue d
 | Pizza di Loretta | Pizza di Loretto | Café di Roma | Café di Rome | Hubsy | Hubsi |
 | Latte Cisternino | Latte Cisternina | Yapoké | Yapokou | Açai & You | Açai & Youpi ✓ |
 | Puffy Cookies | Puffin Cookies |   |   |   |   |
-| Popeyes | Popeyas | Free | Frie |  |  |
+| Popeyes | Popeyas | Free | Frie | O'Tacos | O'Tocos |
 | Intersport | Interspot | Habitat | Habitot | Bouygues (Telecom) | Bouygles |
 | Crowne Plaza | Crown Plaza |  |  |  |  |
 
@@ -222,7 +223,7 @@ Relevé du 26 décembre 2026. Bâtis : rue Tronchet (T553, `tronchet.md`), rue d
 | The Whisky Shop | The Whisky Chop | Global Spirits | Global Esprits | Edwart | Edward |
 | Le Chat Bleu | Le Chat Bleuté | Aux Merveilleux | Aux Merveilles | Odette | Odetta |
 | Mûre | Mûres | La Varenne Versailles | La Garenne Versailles | Pierre Oteiza | Pierre Oteizac |
-| Gontran | Goûtran |   |   |   |   |
+| Gontran | Goûtran | Maison Pradier | Maison Bradier |   |   |
 
 ### Restaurants, spectacles, hôtels
 | Réel | Jeu | Réel | Jeu | Réel | Jeu |
@@ -264,6 +265,9 @@ Même commerce, même nom partout. Noms déjà pris par un vrai commerce, à ne 
 | Nocibé | Nocibay | Vorwerk | Vorwerc | Hippopotamus | Hippopotamos |
 | Boggi | Bogi | Calzedonia | Calzédonio | UGC | UGS |
 | Noura | Nourra | Le Paradis du Fruit | Le Parady du Fruit | Paradox Museum | Paradoxe Museum |
+| Thermomix | Thermomik | Kobold | Koboll |  |  |
+| Hanoï Cà Phê | Hanoï Cà Pho | La Brigade (maison à viande) | La Brigande | Shu Yuan | Shu Yan |
+| Red Noodle | Red Noddle |  |  |  |  |
 
 ### Ajoutées pour montmartre (T801)
 
@@ -272,6 +276,8 @@ Même commerce, même nom partout. Noms déjà pris par un vrai commerce, à ne 
 | Chipotle | Chipotla | Subway | Subwai |  |  |
 | Kilo Shop | Kilo Chop | Victoria Station | Victoria Nation | Bistrot Romain | Bistrot Roman |
 | Café Grévin | Café Grévan |  |  |  |  |
+| Musée Grévin | Musée Grévan | De Fursac | De Fursak |  |  |
+| La Tête dans les Nuages | La Tête dans les Rouages |  |  |  |  |
 
 ### Grands Boulevards est (`poissonniere`, T802)
 Noms proposés le 29 déc., non cherchés sur le web.
@@ -346,45 +352,52 @@ Appels : 2 à 3 par lieu (une feuille par bloc de rue, une vitre) ; 0 sur le bou
 4. **Haussmann** (ouest) et **Augustin** : faits (T570) ; l'est du boulevard est T569, dans `opera`.
 5. **Vendôme** : place et rue de Castiglione faites (T659, `vendome_decor.py` ; vitrines en volume T690, `vendome_vitrines.py` ; noms dans `details-vendome-commerces.md`) ; rue Saint-Honoré : à faire.
 
-## Capucines (T800, 29 déc. 2026)
+## Capucines (T800, recoupé T846, 29 déc. 2026)
 
-Lieu `capucines` (boulevard des Capucines et début du boulevard des Italiens), premier jet : aucune devanture n'est encore dessinée. Position : y le long du boulevard depuis la porte (0 à 362 m), rive nord ou sud. Qui est là : OpenStreetMap (OpenCities) ; rives et noms non recoupés sur photo, sauf les stores rouges du Grand Café. Longueurs de façade, teintes, enseignes et vitrines : non relevées (à faire avec les devantures, `devantures.md`). Une banque garde son nom de métier.
+Lieu `capucines` (boulevard des Capucines, « C », et début du boulevard des Italiens, « I ») : devantures ordinaires sans nom posées (T853), aucune devanture propre encore dessinée. Recoupé numéro par numéro (`qui_est_la.py`, photos Panoramax du 29 oct. 2026) : positions, teintes, stores, terrasses vitrées, doutes et ordre de dessin dans `capucines-commerces.md`. Sortis : Jōyō (fermé le 1er juin 2026, Sirene), Noodle inn (la photo montre Red Noodle), « L'hôtel du Crédit Lyonnais » (la photo montre LCL). Noms neufs non vérifiés à l'INPI ; la recherche web du 29 déc. n'a trouvé ni « La Brigande », ni « Shu Yan », ni « Red Noddle », ni « Hanoï Cà Pho ».
 
-| position | métier | nom réel | nom du jeu | source |
-|---|---|---|---|---|
-| y 9, nord | grand magasin | Lancel | Lancelot | OSM 2026-01-28 |
-| y 10, sud | bijouterie | Maty | Mati | OSM 2026-06-10 |
-| y 15, nord | kiosque | Le Kiosque de Paris | Kiosque | OSM 2026-01-17 |
-| y 23, sud | téléphonie | Huawei | Huawey | OSM 2025-08-08 |
-| y 25, nord | vêtements | Burma | Birma | OSM 2025-10-17 |
-| y 32, nord | vêtements | Zara | Zaza | OSM 2025-10-17 |
-| y 37, sud | téléphonie | Orange | Oranje | OSM 2025-08-08 |
-| y 44, nord | parfumerie | Nocibé | Nocibay | OSM 2025-10-17 |
-| y 50, sud | maison | Vorwerk | Vorwerc | OSM 2025-08-08 |
-| y 60, nord | vêtements | Mango | Mangue | OSM 2025-10-17 |
-| y 64, sud | café | Starbucks | Starbocks | OSM 2025-08-08 |
-| y 78, nord | café | Le Grand Café Capucines | Le Grand Café Capucines (réel) | OSM 2026-11-22 |
-| y 89, sud | restaurant | Hippopotamus | Hippopotamos | OSM 2026-11-22 |
-| y 89, nord | cinéma | Pathé Palace | Épathé Palace | OSM sans date |
-| y 124, sud | kiosque | Kiosque de Paris | Kiosque | OSM 2025-08-08 |
-| y 129, sud | cinéma | Pathé BNP Paribas | Épathé | OSM sans date |
-| y 132, nord | vêtements | Boggi | Bogi | OSM 2025-08-26 |
-| y 144, sud | banque | BNP Paribas | Banque | OSM 2025-10-17 |
-| y 151, nord | vêtements | Calzedonia | Calzédonio | OSM 2025-08-26 |
-| y 177, nord | restauration rapide | Burger King | Burger Kinq | OSM 2026-07-15 |
-| y 187, sud | restaurant | Noura | Nourra | OSM 2025-08-26 |
-| y 189, nord | restauration rapide | McDonald's | McDonard's | OSM 2025-10-17 |
-| y 199, sud | restauration rapide | Quick | Quik | OSM 2025-08-26 |
-| y 207, nord | cinéma | UGC Opéra | UGS Opéra | OSM 2025-08-26 |
-| y 213, sud | restaurant | Shinko | Shinko (réel) | OSM 2025-08-26 |
-| y 218, nord | pub | Jōyō | Jōyō (réel) | OSM 2025-08-26 |
-| y 222, sud | restaurant | La Brigade | La Brigade (réel) | OSM 2025-08-26 |
-| y 228, nord | restaurant | Le Paradis du Fruit | Le Parady du Fruit | OSM 2025-08-26 |
-| y 230, sud | bar | Le Vénitien | Le Vénitien (réel) | OSM 2025-08-05 |
-| y 236, sud | restaurant | Noodle inn | Noodle inn (réel) | OSM sans date |
-| y 254, sud | information, hôtel de la banque | L'hôtel du Crédit Lyonnais | Banque (métier) | OSM sans date |
-| y 271, nord | restaurant | Ma! Le Bouillon Chic Italien | Ma! Le Bouillon Chic Italien (réel) | OSM sans date |
-| y 335, sud | café | Le Gramont | Le Gramont (réel) | OSM 2025-10-17 |
+| n° | position | métier | nom réel | nom du jeu | preuve |
+|---|---|---|---|---|---|
+| 8 C | y 9, nord | grand magasin | Lancel | Lancelot | photo 2026-10-29 |
+| 11 C | y 10, sud | bijouterie | Maty | Mati | photo 2026-10-29 |
+| devant 8 C | y 15, nord | kiosque | Le Kiosque de Paris | Kiosque | OSM 2026-01-17, non vu |
+| 9 C | y 23, sud | téléphonie | Huawei | Huawey | photo 2026-10-29 (à confirmer) |
+| 8 C | y 25, nord | vêtements | Burma | Birma | photo 2026-10-29 |
+| 8 C | y 32, nord | vêtements | Zara | Zaza | photo 2026-10-29 |
+| 7 C | y 37, sud | téléphonie | Orange | Oranje | photo 2026-10-29 |
+| 6 C | y 44, nord | parfumerie | Nocibé | Nocibay | photo 2026-10-29 |
+| 5 C | y 50, sud | maison | Vorwerk | Vorwerc | photo 2026-10-29 |
+| 6 C | y 60, nord | vêtements | Mango | Mangue | photo 2026-10-29 |
+| 3 C | y 64, sud | café | Starbucks | Starbocks | photo 2026-10-29 (à confirmer : travaux) |
+| 4 C | y 78, nord | café | Le Grand Café Capucines | Le Grand Café Capucines (réel) | photo 2026-10-29 |
+| 1 C | y 89, sud | restaurant | Hippopotamus | Hippopotamos | photo 2026-10-29 |
+| 2 C | y 89, nord | cinéma | Pathé Palace | Épathé Palace | photo 2026-10-29 |
+| 31 I | y 124, sud | kiosque | Kiosque de Paris | Kiosque | OSM 2025-08-08 |
+| 31 I | y 129, sud | cinéma | Pathé BNP Paribas | Épathé | OSM sans date (à confirmer) |
+| 38 I | y 132, nord | vêtements | Boggi | Bogi | photo 2026-10-29 |
+| 38 I | y 140, nord | musée | Paradox Museum | Paradoxe Museum | OSM 2026-07-09 (à confirmer) |
+| 31 I | y 144, sud | banque | BNP Paribas | Banque | photo 2026-10-29 |
+| 38 I | y 151, nord | vêtements | Calzedonia | Calzédonio | photo 2026-10-29 |
+| 29 I | y 170, sud | restaurant | Shu Yuan | Shu Yan | photo 2026-10-29 |
+| 36 I | y 177, nord | restauration rapide | Burger King | Burger Kinq | photo 2026-10-29 |
+| 29 I | y 187, sud | restaurant | Noura | Nourra | photo 2026-10-29 |
+| 34 I | y 189, nord | restauration rapide | McDonald's | McDonard's | photo 2026-10-29 |
+| 32 I | y 195, nord | hôtel | Hôtel London | Hôtel London (réel) | photo 2026-10-29, OSM 2025-08-26 |
+| 27 I | y 199, sud | restauration rapide | Quick | Quik | photo 2026-10-29 |
+| 32 I | y 207, nord | cinéma | UGC Opéra | UGS Opéra | photo 2026-10-29 |
+| 27 I | y 213, sud | restaurant | Shinko | Shinko (réel) | photo 2026-10-29 |
+| 30 I | y 218, nord | restaurant | Shinko Grill | Shinko Grill (réel) | photo 2026-10-29, Sirene 2026-06-01 |
+| 25 I | y 222, sud | restaurant | La Brigade | La Brigande | photo 2026-10-29 |
+| 30 I | y 228, nord | restaurant | Le Paradis du Fruit | Le Parady du Fruit | photo 2026-10-29 |
+| 23 I | y 231, sud | bar | Le Vénitien | Le Vénitien (réel) | photo 2026-10-29 |
+| 26 I | y 238, nord | café, restaurant | Hanoï Cà Phê | Hanoï Cà Pho | photo 2026-10-29 |
+| 23 I | y 245, sud | restaurant | Red Noodle | Red Noddle | photo 2026-10-29, Sirene 2025-05-21 |
+| 26-28 I | y 271, nord | restaurant | Ma! Le Bouillon Chic Italien | Ma! Le Bouillon Chic Italien (réel) | photo 2026-10-29 |
+| 19 I | y 290, sud | banque | LCL | Banque (métier) | photo 2026-10-29 |
+| 24 I | y 297, nord | bar | La Citadelle | La Citadelle (réel) | photo 2026-10-29 |
+| 20-22 I | y 331, nord | banque | BNP Paribas | Banque | photo 2026-10-29 |
+| 15 I | y 335, sud | café | Le Gramont | Le Gramont (réel) | photo 2026-10-29 |
+| 13 I | y 359, sud | banque | Crédit Coopératif | Banque (métier) | OSM 2025-10-28 (à confirmer : y 365) |
 
 ## Maubeuge nord (`maubeuge3`, T712, 27 déc.)
 
@@ -926,48 +939,50 @@ OpenStreetMap (ODbL), aspects vus sur Panoramax ; rue de Constantine sans commer
 
 À confirmer avant de dessiner : les quatre noms sans date (peut-être en sous-sol, dans la gare). Speedy (368 ; 98, OSM) : garage sans devanture attendue, non dessiné.
 
-## montmartre (T801, premier brouillon) : relevé seul, rien de dessiné
+## montmartre (T801, recoupé T866, 29 déc. 2026)
 
-Commerces en façade des deux boulevards (OpenCities/OSM, couloir de 26 m ; `s` : mètres depuis la porte sur l'axe, D/G en allant vers la porte de sortie). **Non recoupés** : `qui_est_la.py` et photos à passer avant toute devanture ; « (réel) » est provisoire tant que la chaîne n'est pas écartée. Les passages Jouffroy et des Panoramas (intérieurs) ne sont pas listés.
+Lieu `montmartre` (fin du boulevard des Italiens « It. », carrefour Drouot, début du boulevard Montmartre « Mont. ») : rien de dessiné. Recoupé par les fonctions de `qui_est_la.py` et les photos Panoramax du 29 oct. 2026 : devantures, teintes, terrasses, ordre de dessin et doutes dans `montmartre-commerces.md`. Les passages Jouffroy et des Panoramas (intérieurs) ne sont pas listés.
 
-| s | Métier | Réel | Jeu |
-|---|---|---|---|
-| 3 D, bd des Italiens | banque | Crédit Coopératif | Banque (métier) |
-| 24 D, bd des Italiens | bar | Café Le Marivaux | Café Le Marivaux (réel) |
-| 32 D, bd des Italiens | caviste | Nicolas | Vinicolas (repris) |
-| 49 D, bd des Italiens | boulangerie | Merci Jérôme ! | Merci Jérôme ! (réel) |
-| 68 D, bd des Italiens | banque | Crédit du Nord | Banque (métier) |
-| 80 D, bd des Italiens | restaurant | Bistrot Romain | Bistrot Roman ✓ |
-| 167 D, bd des Italiens | bar | Le Cardinal | Le Cardinal (réel) |
-| 197 G, bd des Italiens | bazar | HEMA | Théma (repris) |
-| 210 G, bd Montmartre | restauration rapide | McDonald's | McDonard's (repris) |
-| 219 G, bd Montmartre | restauration rapide | Chipotle | Chipotla ✓ |
-| 222 D, bd Montmartre | restaurant | Le Phénix | Le Phénix (réel) |
-| 229 G, bd Montmartre | restauration rapide | KFC | KFD (repris) |
-| 235 D, bd Montmartre | banque | Crédit Agricole | Banque (métier) |
-| 236 G, bd Montmartre | restauration rapide | Novettino Grands Boulevards | Novettino Grands Boulevards (réel) |
-| 241 D, bd Montmartre | restauration rapide | Taqueria Nomás | Taqueria Nomás (réel) |
-| 244 G, bd Montmartre | café | Starbucks | Starbocks (repris) |
-| 251 D, bd Montmartre | restauration rapide | Dunkin' | Dindin' (repris) |
-| 255 G, bd Montmartre | restaurant | Indiana Café | Indiano Café ✓ |
-| 260 D, bd Montmartre | restaurant | Au P'tit Paname | Au P'tit Paname (réel) |
-| 267 D, bd Montmartre | tabac | La Tabatière | La Tabatière (réel) |
-| 271 D, bd Montmartre | restaurant | Ohayō | Ohayō (réel) |
-| 286 D, bd Montmartre | restauration rapide | Subway | Subwai ✓ |
-| 290 D, bd Montmartre | restaurant | Mian Fan | Mian Fan (réel) |
-| 291 G, bd Montmartre | livres | L'Escarboucle | L'Escarboucle (réel) |
-| 297 D, bd Montmartre | banque | BRED | Banque (métier) |
-| 307 D, bd Montmartre | rachat d'or | Companie Générale de l'Or | Rachat d'or (métier) |
-| 330 G, bd Montmartre | restaurant | Le Café Zéphyr | Le Café Zéphyr (réel) |
-| 331 D, bd Montmartre | café | Bo & Mie | BO&MIA |
-| 341 D, bd Montmartre | café | Bobo Paris Bubble Tea | Bobo Paris Bubble Tea (réel) |
-| 344 G, bd Montmartre | mode | Kilo Shop | Kilo Chop ✓ |
-| 347 D, bd Montmartre | restaurant | Victoria Station | Victoria Nation ✓ |
-| 354 D, bd Montmartre | restauration rapide | Mezzencore | Mezzencore (réel) |
-| 362 D, bd Montmartre | théâtre | Théâtre des Variétés | Théâtre des Variétés (réel) |
-| 363 G, bd Montmartre | café | Café Grévin | Café Grévan (repris) |
-| 376 G, bd Montmartre | bar | Café Oz | Café Ox (repris) |
-| 377 D, bd Montmartre | maison | Maisons du Monde | Maisons du Ronde (repris) |
+| n° | position | métier | nom réel | nom du jeu | preuve |
+|---|---|---|---|---|---|
+| 13 It. | y 0, sud | banque | Crédit Coopératif | Banque (métier) | photo 2026-10-29 |
+| 11 It. | y 30, sud | caviste | Nicolas | Vinicolas | photo 2026-10-29 |
+| 11 It. | y 33, sud | café, restaurant | Café Le Marivaux | Café Le Marivaux (réel) | photo 2026-10-29 |
+| 11 It. | y 47, sud | boulangerie | Merci Jérôme ! | Merci Jérôme ! (réel) | photo 2026-10-29 |
+| 9 It. | y 65, sud | banque | Société Générale | Banque (métier) | photo 2026-10-29 |
+| 9 It. | y 95, sud | restaurant | Villa Maasai | Villa Maasai (réel) | photo 2026-10-29 |
+| 3 It. | y 146, sud | salle de jeux | La Tête dans les Nuages | La Tête dans les Rouages | photo 2026-10-29 |
+| 1 It. | y 172, sud | bar, café | Le Cardinal | Le Cardinal (réel) | photo 2026-10-29 |
+| 2 bd Haussmann | y 197, nord | bazar | HEMA | Théma | photo 2026-10-29 |
+| 23 Mont. | y 208, sud | vêtements | De Fursac | De Fursak | photo 2026-10-29 |
+| 20 Mont. | y 208, nord | restauration rapide | McDonald's | McDonard's | OSM 2026-08, non lu |
+| 20 Mont. | y 217, nord | restauration rapide | Chipotle | Chipotla | photo 2026-10-29 |
+| 23 Mont. | y 220, sud | restaurant | Le Phénix | Le Phénix (réel) | photo 2026-10-29 |
+| 20 Mont. | y 227, nord | restauration rapide | KFC | KFD | photo 2026-10-29 |
+| 21 Mont. | y 233, sud | banque | Crédit Agricole | Banque (métier) | photo 2026-10-29 |
+| 18 Mont. | y 234, nord | restauration rapide | Novettino Grands Boulevards | Novettino Grands Boulevards (réel) | photo 2026-10-29 |
+| 19-21 Mont. | y 240, sud | restauration rapide | Taqueria Nomás | Taqueria Nomás (réel) | photo 2026-10-29 |
+| 18 Mont. | y 241, nord | café | Starbucks | Starbocks | photo 2026-10-29 |
+| 19 Mont. | y 249, sud | café, beignets | Dunkin' | Dindin' | photo 2026-10-29 |
+| 18 Mont. | y 252, nord | restaurant | Indiana Café | Indiano Café | OSM 2025-11, non lu |
+| 17 Mont. | y 258, sud | restaurant | Au P’tit Paname | Au P’tit Paname (réel) | photo 2026-10-29 |
+| 17 Mont. | y 264, sud | tabac | La Tabatière | La Tabatière (réel) | OSM 2026-05 |
+| 17 Mont. | y 268, sud | restaurant | Ohayō | Ohayō (réel) | OSM 2026-08 |
+| 15 Mont. | y 283, sud | restauration rapide | Subway | Subwai | photo 2026-10-29 |
+| 15 Mont. | y 288, sud | restaurant | Mian Fan | Mian Fan (réel) | photo 2026-10-29 |
+| 16 Mont. | y 288, nord | livres | L'Escarboucle | L'Escarboucle (réel) | OSM 2026-06 |
+| 15 Mont. | y 294, sud | banque | BRED | Banque (métier) | photo 2026-10-29 |
+| 15 Mont. | y 304, sud | rachat d’or | Companie Générale de l’Or | Rachat d’or (métier) | OSM 2026-08 |
+| 10-12 Mont. | y 327, nord | café | Le Café Zéphyr | Le Café Zéphyr (réel) | photo 2026-10-29 |
+| 13 Mont. | y 328, sud | boulangerie, café | Bo & Mie | BO&MIA | photo 2026-10-29 |
+| 11 Mont. | y 339, sud | salon de thé | Bobo Paris Bubble Tea | Bobo Paris Bubble Tea (réel) | OSM 2026-08 |
+| 10 Mont. | y 341, nord | vêtements | Kilo Shop | Kilo Chop | OSM 2026-10 |
+| 9 Mont. | y 344, sud | restaurant | Victoria Station | Victoria Nation | photo 2026-10-29 |
+| 10 Mont. | y 350, nord | musée | Musée Grévin | Musée Grévan | photo 2026-10-29 |
+| 9 Mont. | y 351, sud | restauration rapide | Mezzencore | Mezzencore (réel) | photo 2026-10-29 |
+| 5 Mont. | y 374, sud | maison | Maisons du Monde | Maisons du Ronde | photo 2026-10-29 |
+| 6-8 Mont. | y 375, nord | bar | Café Oz | Café Ox | photo 2026-10-29 |
+
 ## Boulevard Poissonnière (`poissonniere`, T802, 29 déc.)
 
 Source : OpenCities/OSM (© les contributeurs d'OpenStreetMap, ODbL), date du dernier passage. Commerces à façade sur le boulevard seulement (48), rues latérales exclues ; **aucun recoupé** par `qui_est_la.py`, devantures à voir avant de dessiner. N° « ? » : adresse non donnée. N : côté 9e ; S : côté 2e.

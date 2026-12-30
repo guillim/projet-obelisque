@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 17,
+  "version": 18,
   "constructeur": "pepiniere",
   "releve": {
    "bbox": [
@@ -631,10 +631,10 @@
     ],
     [
      [
-      -19.85,
-      240.7
+      -17.32,
+      240.6
      ],
-     4.0,
+     15.2,
      "starbrick"
     ],
     [
@@ -1057,7 +1057,7 @@
   "annexes": [
    {
     "voisin": "havre",
-    "version": 7,
+    "version": 8,
     "coupe": {
      "long": 0,
      "depuis": 0
@@ -1670,9 +1670,9 @@
    }
   ]
  },
- "sha256": "359ea11a2cd5764d97448e475b4d5d7bbc9e16e3ffc8eb2cd7c27f581c154248",
+ "sha256": "256517edddaee6158e22f60e31bc8ed5274c28fb1143fa52fc67511027194988",
  "annexes": {
-  "pepiniere-havre-v7.txt": "ab2f735488a4cf3fc4ae25f66214997be2c39c36900f0af23783712569d96138",
+  "pepiniere-havre-v8.txt": "04d62e8833145529034d8b6ff2084cfb52ce2746c5cb117567b8de219cf591b4",
   "pepiniere-augustin-v6.txt": "c9afb7f6ebe400fe136c5f1eaebfcd7bccd7eb4f15e550180dffe651f8c5685d",
   "pepiniere-augustin-arcade-v3.txt": "cb4c10e65f8ce8f9e10658cdb514b9c54bdd005784c2775f460dadf3e297b52a",
   "pepiniere-augustin-rome-v4.txt": "f604db50e0bcc8dc09c32b0af809fdca42b1b8667aa4ad6f7094a9bca675591c"

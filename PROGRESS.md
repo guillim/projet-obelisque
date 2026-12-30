@@ -9695,6 +9695,17 @@ toutes rouges. `check -- --lieu` : filtre gardé, les bassins protègent le lieu
 - Part non lissée : saut maximal mesuré 0,86 en un pas (le relecteur disait 0,92) ; la lisser changerait l'équilibre des courses. `shared/drs.ts` : commentaire seul, rien à redéployer.
 - Page : 4 586,60 → 4 587,34 ko (gzip 2 361,93 → 2 362,10). Regard : course forcée au départ sans les lieux (la sonde ne les monte pas), 844×390 en français, signe allumé de lui-même à 2,5 s ; 568×320 en allemand, signe forcé.
 
+## T770 : relevé des devantures autour de la gare Saint-Lazare (29 déc. 2026)
+
+Relevé seul, ni code ni paquet touché. Résultat : tableau « Devantures autour de la gare » de `docs/details-havre.md`, 59 lignes numérotées dans l'ordre de visibilité estimé d'après le plan. Méthode : commerces des fiches `havre`, `amsterdam`, `pepiniere` rapprochés des adresses, état actuel par OpenStreetMap et registre Sirene (`qui_est_la`), vues Panoramax regardées et non copiées, sources déjà écrites dans `details-havre.md` (T552) et `details-pepiniere.md`. HD (non redessinées) : 3 et 5 rue du Havre. Changés : 102 Saint-Lazare, 4 Amsterdam, 6 Havre (travaux). Les arcades de l'hôtel (`paquet.style`, clés `painjour`, `pharmacie`, `quai`, `verres`) ne sont pas dans la liste `commerces` de la fiche `havre`. Non vérifié : ordre de visibilité en jeu, lignes marquées « à confirmer ».
+
+## T769 : un fichier par numéro à `havre`, `pepiniere` et `amsterdam` (29 déc.)
+- `boutiques_numeros.py` (nouveau) : `module(lieu)` rend `boutiques` lui-même sans fichier de numéro, sinon une classe dérivée ; `brouillon.py` l'appelle pour tout lieu sans `style.boutiques` ni `style.boulevard`. `boutiques.py` : `poser` passe par `dessiner`, seul changement. `numeros/__init__.py` : lignes en table (`regler`), `LIEU` pour deux lieux (`vue`).
+- Identité : même relevé, même base, code d'avant et d'après, `lieu.py pepiniere amsterdam havre vignon`. Les 64 paquets de `client/public/zones`, `shared/` et les fichiers de `tools/lieux/<lieu>/` sont identiques octet pour octet. Rien de rebâti n'est poussé.
+- Reconstruire `havre` ou `amsterdam` change leur paquet en ligne (v26, v17), avec l'ancien code comme avec le nouveau.
+- Deux essais jetables bâtis et regardés à la caméra du jeu, puis retirés : `quai` renommé, une boutique neuve sous les arcades 7 et 8, `mandarine` redessinée ; quatre commerces ajoutés (111 et 119 vus en jeu, 105 et 102 bâtis mais cachés ou hors cadre). Le premier a montré qu'une `place` loin de tout mur disparaissait sans un mot : la construction s'arrête maintenant.
+- Budgets, part par devanture, clefs et repère : `docs/lieux/havre.md`, « Devantures : ce qu'un dessinateur doit savoir ».
+- Non fait : aucun test de rendu, vitest entier laissé à GitHub, rien sur iPhone.
 ## T776 : un métier sans adresse, et son banc (29 déc.)
 
 Préalable à T777–T780. Détail d'usage : `docs/lieux/devantures-hd.md`, « Un métier sans adresse ».
@@ -10165,6 +10176,20 @@ Dessin, mesures et limites : `docs/details-esplanade.md`, « Dessiné à l'étap
 - Paquets recuits en v1 (jamais publiés) : bijoux 290 372 octets, vêtements 370 396. Démonstrations dans les bornes.
 - Vu, non corrigé : `tennis` et `souliers` sans ouverture ; une pièce tournée de 180° sur une façade à l'ombre sort orangée.
 
+## T853 : façades de `capucines` (29 déc. 2026)
+
+- Paquet v3 : creux de 0,36 m au rez-de-chaussée et au 1er sur le boulevard, voisines distinctes, 38 devantures ordinaires sans nom, `numeros/` branché.
+- 38 458 triangles, 1 105 291 octets téléchargés, 19,2 Mio de textures, 20 appels. Les textures manqueront d'abord : 0,1 Mio de plus par devanture.
+- Essayé et retiré : les 13 terrasses vitrées en volumes simples, opaques comme des caissons.
+- `t828-capucines` lit l'égout dans le plan du mur, sans les pièces de moins de 2 m (lucarnes, garde-corps) ; valeurs et tolérances inchangées.
+- Non vérifié : iPhone, temps d'image.
+
+## T847, T865, T866 : `montmartre`, dessin 1 et commerces (29 déc. 2026)
+
+- T847, paquet v2 : égouts mesurés (IGN), sept rues latérales praticables sur 29 à 36 m, trottoirs, passages, lignes ; 23 079 triangles, 1 158 492 octets, 17,9 Mio de textures. Combles, travées et bandes cyclables à l'estime.
+- T865 : le brouillon de `capucines` fermait la rue de Marivaux par deux pans au bord du cadre ; ôtés, remplacés par le front est de la rue. `t715-murs` : 135 points puis 0, sans exception ajoutée. Reste B1248.
+- T866 : commerces numéro par numéro ; plusieurs connus du seul OpenStreetMap, à confirmer.
+- Non vérifié : iPhone, temps d'image, les deux lieux ensemble.
 ## T824 : l'eau vue du parapet, pour tous les lieux du fleuve (29 décembre)
 
 - Cause : ni la texture du paquet ni un moiré de mipmaps. `z-seine` dérivait d'`eau-bassin`, l'eau des fontaines : carte de pentes de quatre sinus répétée tous les 10 m, relue tous les 5,9 m, d'où les losanges ; matière éclairée renvoyant la carte d'environnement floue et bleue, d'où le bleu.
@@ -10337,6 +10362,11 @@ Reproduit : voiture prise, emmenée, abandonnée hors de vue et rentrée, la pla
 - Vu en conduite réelle : arrivées en voiture de course, cabossée, en trottinette, à pied ; taxi de jour, de nuit, klaxon, voiture volée. Les vues du voiturier datent d'avant la fusion et le bras tenu au repos.
 - Pas fait : temps d'image, essais de rendu, vitest entier, iPhone, écoute du sifflet. Voiture volée : `GARDE_PLACE` et les mains en porte-voix vus en pose seulement, ou pas du tout pour les secondes.
 
+## T880 : un seul essai pour les devantures numéro par numéro (29 déc.)
+
+CI de la PR 367 rouge : `selection.test.mjs` (essais retenus pour un document au-delà d'un dixième ; un essai qui lance un sous-processus l'est toujours), et `t864-capucines1` sans numpy. Les sept essais par numéro deviennent des cas `client/test/numeros/<module>.mjs`, lus par `devantures-numeros.test.mjs` (un seul lancement de Python). Mesuré : essais retenus pour `docs/domaines/tests.md` 63 sur 592 avant, 57 sur 586 après (plafond 58,6 : la marge est de 1) ; 23 cas verts avec numpy, 1 vert et 22 sautés sans numpy ou sans python3 ; les sept cas de netteté rougissent quand les plaques sont réduites de moitié en largeur, et la garde rougit sans un cas. Sur GitHub (ni numpy ni Pillow), seule cette garde tourne.
+
+Conversion d'un essai à l'ancienne forme : `export const python` (le Python tel quel, qui imprime du JSON), `export const essais = ({ it, expect, lancer, tenir }) => { … }` (le corps du `describe`, sans « s'exécute »).
 ## T788 : traversées à pied de la porte du pont (29 déc.)
 
 Essais : `client/test/t788-traversee.test.mjs` (échoue avec le paquet v7 pour la voiture ; avec un mur posé sur le pont pour le parcours et les promeneurs ; sans la voiture dans `stepWalker` pour le flanc). Bornes : `tools/lieux/commun/bourbon_decor.py`, paquet v8 (relevé refait, reconstruction v7 identique avant le changement). Détail : `docs/details-bourbon.md`.
@@ -10652,6 +10682,9 @@ Consigne : garder le dessin, rendre les images. Tolérance du propriétaire (30 
 - **Relecture** : drapeau de Cuvex, dessous des stores, appuis, fente au pied corrigés dans `simple_pres.py` (`devantures-hd.md`, « Rue Tronchet »). Le nouvel essai a trouvé la fente encore ouverte chez Caramel et Cuvex (coins relus trop tôt), corrigée aussi. Lieu v27 : 53 481 triangles, 1 805 356 octets, 23,831 Mio.
 - Non faits : tests de rendu, temps d'image, vitest entier (GitHub), iPhone.
 
+## T912 : lieu capucines assemblé (paquet v5)
+
+Paquet rebâti une fois avec toutes les devantures de `numeros/` (33 dessinées, 5 peintes exprès). Coffre d’angle : photos Panoramax (29 oct. 2026) et relevé, il est au coin de la rue des Italiens (y ≈ 259,4), pas à y ≈ 270,5 ; déplacé de `italiens_028.py` à `italiens_026.py`, essais ajustés (l’ancien 026 ne posait aucun coffre ; échec sur l’ancien non rejoué). Budgets et partage du reste : `docs/details-capucines.md`, « Lieu assemblé ». 32 vues de chaussée regardées ; planches hors dépôt. Aucune suite de rendu.
 ## T823 : `colonnade`, correction après relecture (30 décembre)
 
 - Métro (entourage Guimard), stèle de verre, bouts du fossé, autocars, porte de l'agence de tourisme : `docs/details-colonnade.md`, dernière section. Nouveau fichier `tools/lieux/commun/colonnade_objets.py` ; `brouillon.py` laisse un lieu fournir sa bouche (`self.guimard`), `garnier_tour.guimard` inchangé pour l'Opéra.
@@ -10676,6 +10709,25 @@ Consigne : garder le dessin, rendre les images. Tolérance du propriétaire (30 
 - Vus en rendu logiciel avec le paquet : gestes à 3 m, 12 m, conduite réelle à la caméra du jeu, jour et nuit.
 - Non fait : essais de rendu, temps d'image, vitest entier, iPhone, écoute des sons.
 
+## T914 : les deux édifices notables de capucines (paquet v6, 30 déc.)
+
+- Ancien siège du Crédit lyonnais et Palais Berlitz, d'après des vues Panoramax redressées ; mesures, sources, choix et coûts : `docs/details-capucines.md`, « Édifices notables ». Code : `tools/lieux/commun/notables_capucines.py`, branché sur `FA.rangee` dans `boutiques_capucines.py`.
+- Quatre défauts trouvés en route : une glace sombre virait au violet (couleurs du paquet au pas de 1/64, trois composantes arrondies à part : ton sombre posé en gris exact, à refaire pour tout ton linéaire sous 0,08) ; des panneaux du mur blanc passaient à l'ombre un par un (ombre lue au nu du relevé, donc dans l'immeuble lui-même : lue 70 cm devant) ; vitrages noirs ou violets et pierre brune orangée (teintes neutres, plus claires) ; haut du Palais Berlitz dessiné à 30 m pour 27,5 m mesurés (corrigé).
+- Première version à 13 309 triangles : cadres de fenêtres faits d'un fond sombre sous les glaces au lieu de montants, retours portés par les piles : 11 597.
+- Essai `client/test/t914-notables-capucines.test.mjs` : cinq de ses six cas échouent sur le paquet v5 ; le sixième (rien n'avance au sol) garde une limite.
+- Le cinéma du 2 Capucines reste « à faire » : un pan de vitrine sombre, ni enseigne ni marquise.
+- Non faits : tests de rendu, temps d'image, vitest entier (GitHub), iPhone.
+
+## T923 : lieu montmartre assemblé (paquet v4, 30 déc.)
+
+Paquet rebâti avec les 18 fichiers de `numeros/` (27 devantures sur 36 clefs). B1400 expliqué par deux constructions de contrôle : l'écart vient des seules devantures, pas du relevé ni d'un défaut. Porte du 11 creusée de 0,27 à 0,31 m : `t873` rougissait sur le paquet rebâti. Budgets, partage du reste et vues : `docs/details-montmartre.md`, « Lieu assemblé ». Non fait : essais de rendu, temps d'image, vues de nuit, iPhone, vitest entier.
+## T921 : arbres et vie de capucines (paquet v7, 30 déc.)
+
+- Deux essences teintées, 35 troncs décalés de 2 m au plus, un retiré, huit réverbères glissés, terrasses à vraies chaises, abris, kiosques, colonnes : choix, coûts et limites dans `docs/details-capucines.md`, « Arbres et vie ». Code : bloc « T921 » de `tools/lieux/commun/boutiques_capucines.py`.
+- Décalages trouvés par programmation dynamique, un côté à la fois : part de chaque nom cachée depuis l'axe et la file opposée, écart minimal gardé entre troncs, passages piétons évités.
+- Trois pièges : le tirage de l'orientation suit la place du tronc, un arbre glissé de 0,3 m peut présenter ses plans de feuilles par la tranche (platane sud 43,9 : décalage changé) ; un toit d'abri à 2,4 m coupe la caméra du piéton (`camera-coupe` à 40,8 pour mille, 39,8 à 2,72 m) ; les clefs de `LAMPES` sont arrondies à la façon de Python.
+- Essai `client/test/t921-arbres-capucines.test.mjs` : cinq de ses six cas échouent sur la v6 (`T921_PAQUET`).
+- Non faits : tests de rendu, temps d'image, vitest entier (GitHub), iPhone.
 ## T789 (second raccord, brief 2) : serveur au niveau 18 et traversées jusqu'à la cour d'honneur
 
 - `ZONES_PROTO` 18, `proto` d'`invalides` 18 (fiche, puis `lieu.py --catalogue`) ; essais `t494` et `t695-niveau` mis à 18.
@@ -10714,6 +10766,10 @@ Trois personnages dont seule la bulle se lisait (relecture de `docs/personnages-
 - Vu en photo de biais, par aucun essai : pierre et acier dans le même plan autour des portes de Kuiten et Cosy (triangles sombres) ; réparé, et tenu par `t931`.
 - Non fait : essais de rendu, temps d'image, vitest entier, iPhone.
 
+## T927 : monuments de montmartre, paquet v5 (30 déc.)
+
+- Mercy-Argenteau, bureaux des Italiens, 2 bd Haussmann et flancs de l'Opéra-Comique (`notables_montmartre_est.py`) ; T925 et T926 réunis dans le même paquet. Banque : non visible.
+- v5 : 1 569 280 octets, 44 374 triangles au pire, 23 appels, 21,5 Mio. Détail, suppositions et piège des pignons : `docs/details-montmartre.md`.
 ## T961 : Champs-Élysées, morceaux suspendus dans le ciel (B1312, B1399 ; 30 déc.)
 
 - `elysees` v16, `rondpoint` v17 ; `tools/lieux/commun/` inchangé, donc aucun autre paquet ne bouge. Causes, réglages et coûts : `docs/lieux/elysees.md` et `rondpoint.md`, « T961 ».
@@ -10732,6 +10788,19 @@ Trois personnages dont seule la bulle se lisait (relecture de `docs/personnages-
 - Essai `t934` : 8 sur 8 ; les 8 échouent sur les paquets de v28. Celui qui compare les clartés demande numpy : il ne tourne pas sur GitHub.
 - Non fait : essais de rendu, temps d'image, vitest entier, iPhone.
 
+## T924 : raccord de capucines à garnier, géométrie et budgets (30 déc.)
+
+- Porte (507 ; 893) ouverte à pied et en voiture ; `capucines` v8, `garnier` v11, `ZONES_PROTO` 17. Chiffres et choix : `docs/details-capucines.md` (« Raccord avec `garnier` »), `docs/lieux/garnier.md` (« T924 »), `docs/lieux/moteur.md` (`prendA`).
+- Causes trouvées : `opera`, caché mais tenu par le `retourA` de `garnier`, gardait la seconde place jusqu'à 40 m ; boîtes d'aire bord à bord, donc mur invisible ; copie lointaine de l'immeuble d'angle à 10 m de la voiture ; fausse bordure en travers de la chaussée.
+- `npm run raccord -- garnier capucines --images` : bon, 18 contrôles, 3 avis (en voiture, ouverture à 6 et 7 m de la porte en projection ; façade lointaine à 21 m en voiture, 31 m à pied).
+- Essais touchés : ligne `capucines > montmartre` (352 points) ajoutée à `CONNUS` de `t715-murs` pour la façade de fermeture, `garnier > capucines` ôtée ; compte d'étapes 1 673 au banc `t550-conduite` ; `t622-garnier` ne compte plus les maillages du raccord. Nouveau : `t924-raccord-capucines`.
+- `proto` 17 dans cinq fiches encore fermées, aucun paquet rebâti ; `montmartre` reste à 16.
+- Non faits : tests de rendu, temps d'image, vitest entier (GitHub), iPhone, traversées.
+
+## T929 : voisins, catalogue et documents de capucines (30 déc.)
+
+- Voisins : `t715-murs`, `zones*`, `lieux`, `t828`, `t924` : 12 fichiers, 181 essais verts, sans rien changer au jeu. Quatre vues (`node test/lieu.mjs capucines --vue …`, rendu logiciel) : de l'Opéra vers les Capucines, retour, bout vers `montmartre` : ni mur en double ni façade de fermeture en trop vus ; 24 à 65 appels, 55 000 à 143 000 triangles. `paix` et `montmartre` restent fermés.
+- README (lieux, crédits, photos ; aucune source CC BY dans `capucines`), `capucines.md`, `grands-boulevards.md`, `zones.md`.
 ## T970 — compteur de joueurs anonyme
 
 - Demande : suivre combien de joueurs jouent. Fait maison, sans identifiant : totaux par jour dans `stats_jours` (table ajoutée à `server/schema.ts`, accord du propriétaire), page privée `/stats`. Décision et limites : `docs/domaines/reseau.md` ; étapes : `livraison.md`.
@@ -10782,6 +10851,29 @@ Repère local I : `RepereLieu(-200, -965, -68.6)`. Écart = part des pixels qui 
 - Agent : au bout d'`ATTENTE`, hors de portée (6 m, 11 m d'une auto) il renonce, avant le geste du sifflet comme avant le carnet ; la faute ne compte pas. Le geste « Circulez » sur les bandes n'est pas touché.
 - Essais : 21 cas vus rouges sur l'ancien code. `caracteres-zones` : l'ancien « à 18 m en vue à l'ouverture, personne » est devenu le cas du pas manqué (mêmes bornes, plus « sur ses pieds » et « de dos à 18 m »). Page : +226 octets.
 
+## T938 : `montmartre` v6, 15, 18 et 23 boulevard Montmartre (30 déc.)
+
+- Paquet rebâti avec les trois fichiers de T935 à T937 (37 devantures) ; trou du mur de l'hôtel de Mercy-Argenteau fermé (B1423), essai dans `t927`. Même trou au 2 bd Haussmann : B1430.
+- v6 : 1 590 220 octets, 1 185 535 téléchargés, 43 490 triangles au pire, 23 appels, 21,9 Mio. Détail : `docs/lieux/montmartre-commerces.md`, « Paquet v6 ».
+## T928 : traversées `garnier` ↔ `capucines` (30 décembre)
+
+- Défaut trouvé : jointures d'aire de 1 m = murs invisibles en voiture ; portées à 2,1 m (v9). Bout sud d'une rue de côté raccourci de 4,5 m (`t423`). `camera-coupe` à sa limite (503/503).
+- `raccord` à 0 (`--sans-bati`) ; aucune suite de rendu ; image d'un bout de rue regardée ; temps d'image et iPhone non vérifiés.
+## T971 : devantures de la gare Saint-Lazare, assemblage de la première vague (30 déc. 2026)
+
+Après la fusion de main, l'essai `t553` plus strict a trouvé deux entrées au fond trop près de la glace (1 rue du Havre 0,25 m, 109 rue Saint-Lazare 0,45 m), creusées à 0,60 m ; il lit aussi désormais les fonds unis de la maille du mobilier.
+
+Ligne du plan : B1455, le numéro T971 ayant aussi servi à la rue Tronchet (deux branches en parallèle) ; fichiers et tests gardent `t971`.
+
+Ex-T776 (numéro pris sur `main` entre-temps). Résultat, budgets et limites : `docs/lieux/havre.md`, « T971 ». Marques : `docs/lieux/commerces.md` ; relevé : `docs/details-havre.md`.
+
+- **Relecture des enseignes d'un seul coup**, contre les quasi-copies : « FRIE » en capitales droites au lieu d'une cursive rouge ; Tamarin en lettres détachées ; M du 119 crème et non jaune ; emblème du 2 rue d'Amsterdam réduit à un sandwich, sans le nom entre deux pains ; trois jetons dorés pour la banque du 1 rue du Havre ; « frying tiger » sans sa seconde ligne, qui touchait les jambages.
+- « Frée » est refusé par la règle des marques (un accent ne compte pas) : le nom de la table, « Frie », est gardé.
+- Versions : `lieu.py` monte seul celle de `havre` et d'`amsterdam`, pas celle de `pepiniere` ni des annexes ; montées à la main dans les fiches.
+- `t769-numeros-havre` : son banc oublie les commerces de la fiche qui n'existent que par un fichier de numéro.
+- Essais, `t971-numeros-gare.test.mjs` : ceux des dessinateurs, réunis.
+- PR 390, deux échecs sur GitHub : `t425` (stores bas du 111 et du 117, raccourcis ; `docs/lieux/havre.md`) et `t971-numeros-gare` (pas de numpy : `client/test/lieu/python-fige.mjs` relit une sortie figée). Pour une version neuve, `lieu.py --tours` lit le paquet du même nom dès `amsterdam` : renommer d'abord l'ancien (`git mv`).
+- Non fait : essais de rendu, vitest entier, temps d'image, iPhone.
 ## T990 : `elysees` v17 et `rondpoint` v18 (30 décembre)
 
 - La bande flottante de T961 : deux triangles de `pierre-a`, le pignon posé par `FA.comble` au bout (-1068,1 ; -36,9) du front. `sans_pignon` donne à ce bout un onglet de 1e-6 : le pignon tombe, le brisis garde sa longueur.

@@ -294,7 +294,7 @@ describe('T789 : la porte des Invalides, moteur des zones compris', () => {
   }, 120_000);
 
   it('serveur de niveau 17 : `esplanade` s\'ouvre, `invalides` n\'est pas demandé et sa barrière arrête ; fermé aussi à 18 ; à 19 il s\'ouvre', async () => {
-    expect([ESPLANADE.proto, INVALIDES.proto, ZONES_PROTO]).toEqual([17, 19, 19]);
+    expect([ESPLANADE.proto, INVALIDES.proto, ZONES_PROTO]).toEqual([17, 19, 21]);
     const w = await neuf(1, -150);
     H.niveau = 17;
     await dansEsplanade(w);

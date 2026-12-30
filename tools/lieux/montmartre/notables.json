@@ -3,21 +3,21 @@
  "liste": [
   {
    "osm": "w54572719",
-   "nom": "Théâtre national de l'Opéra Comique",
+   "nom": "Théâtre national de l'Opéra Comique : ses flancs, rues de Marivaux et Favart",
    "x": 836,
    "y": 1078,
    "rang": 1,
-   "etat": "à faire",
+   "etat": "fait",
    "traits": [
-    "façade de théâtre en pierre claire sur la place Boieldieu, dos au boulevard",
-    "arcades et colonnes à l'étage (connaissance générale, non vérifié)",
-    "toit en zinc (non vérifié)"
+    "pied de pierre à gros refends, petites fenêtres et portes sombres",
+    "long balcon de pierre sur de grosses consoles, balustrade par-dessus",
+    "baies en arc entre des pilastres à l'étage (dessin supposé), forte corniche"
    ],
    "sources": [
-    "OSM ; aucune photo regardée"
+    "docs/details-montmartre.md",
+    "Panoramax (Etalab 2.0, 29 oct. 2026), vues de biais et à contre-jour : pied et balcon seulement"
    ],
-   "tache": "T801",
-   "cout": "au plus 2 000 triangles, à la main"
+   "piece": "tools/lieux/commun/notables_montmartre_est.py def opera"
   },
   {
    "osm": "r1085186",
@@ -25,17 +25,17 @@
    "x": 1011,
    "y": 1306,
    "rang": 1,
-   "etat": "à faire",
+   "etat": "fait",
    "traits": [
-    "hôtel particulier du XVIIIe au coin de la rue (non vérifié)",
-    "façade de 39 m (relevé)",
-    "pierre claire"
+    "longue façade claire de treize travées, plus basse que ses deux voisines",
+    "balcon filant à rampe noire sur consoles au premier étage, très hautes portes-fenêtres",
+    "lucarnes de pierre au-dessus de la corniche, comble de zinc"
    ],
    "sources": [
-    "OSM ; aucune photo regardée"
+    "docs/details-montmartre.md",
+    "Panoramax (Etalab 2.0, 29 oct. 2026 et 5 nov. 2017), regardées et mesurées, rien commité"
    ],
-   "tache": "T801",
-   "cout": "au plus 1 000 triangles"
+   "piece": "tools/lieux/commun/notables_montmartre_est.py def mercy"
   },
   {
    "osm": "n7104031376",
@@ -43,17 +43,17 @@
    "x": 894,
    "y": 1158,
    "rang": 2,
-   "etat": "à faire",
+   "etat": "fait",
    "traits": [
-    "façade de 166 m (relevé)",
-    "pierre de taille (non vérifié)",
-    "occupant à nom de métier"
+    "façade moderne de dalles beiges dans un cadre de béton clair, sans balcon",
+    "grandes vitres décalées d'une travée et d'un étage à l'autre",
+    "dernier étage de verre en retrait, toit plat"
    ],
    "sources": [
-    "OSM ; aucune photo regardée"
+    "docs/details-montmartre.md",
+    "Panoramax (Etalab 2.0, 29 oct. 2026 et 5 nov. 2017), regardées et mesurées, rien commité"
    ],
-   "tache": "T801",
-   "cout": "au plus 1 500 triangles"
+   "piece": "tools/lieux/commun/notables_montmartre_est.py def bureaux"
   },
   {
    "osm": "n4954891336",
@@ -61,25 +61,25 @@
    "x": 916,
    "y": 1273,
    "rang": 2,
-   "etat": "à faire",
+   "etat": "fait",
    "traits": [
-    "grand magasin d'angle, 99 m de façade (relevé)",
-    "rotonde d'angle (non vérifié)",
-    "vitrines au rez-de-chaussée"
+    "grand immeuble presque blanc entre deux coins ronds",
+    "deux niveaux vitrés entre des piles, entresol à arcs, trois étages de hautes fenêtres",
+    "corniche à modillons, attique et lucarnes ; terrasse ronde et mât sur le coin"
    ],
    "sources": [
-    "OSM ; aucune photo regardée"
+    "docs/details-montmartre.md",
+    "Panoramax (Etalab 2.0, 29 oct. 2026 et 5 nov. 2017), regardées et mesurées, rien commité"
    ],
-   "tache": "T801",
-   "cout": "au plus 1 500 triangles"
+   "piece": "tools/lieux/commun/notables_montmartre_est.py def haussmann"
   },
   {
    "osm": "w54564626",
    "nom": "ancien siège de banque, bd des Italiens",
    "x": 743,
    "y": 1059,
-   "rang": 2,
-   "etat": "à faire",
+   "rang": 3,
+   "etat": "pas visible",
    "traits": [
     "grande façade de pierre classée, 86 m (relevé)",
     "pavillon central à horloge (non vérifié)",
@@ -88,15 +88,14 @@
    "sources": [
     "OSM ; Bouwens van der Boijen (mort en 1907), non vérifié"
    ],
-   "tache": "T801",
-   "cout": "au plus 2 000 triangles"
+   "raison": "à plus de 70 m avant la porte d'entrée, dans `capucines` qui le dessine (`notables_capucines.py`, `lyonnais`) ; du bout ouest de la rue jouable on ne voit que l'horizon fermé (vue du 30 déc.)"
   },
   {
    "osm": "r1085247",
    "nom": "Hôtel des Ventes de Drouot",
    "x": 891,
    "y": 1408,
-   "rang": 2,
+   "rang": 3,
    "etat": "pas visible",
    "traits": [
     "bâtiment des années 1976-1980, hors de l'aire (76 m)",
@@ -114,17 +113,17 @@
    "x": 1099,
    "y": 1267,
    "rang": 3,
-   "etat": "à faire",
+   "etat": "fait",
    "traits": [
-    "petit fronton triangulaire entre deux immeubles plus hauts",
-    "deux niveaux de colonnes",
-    "enseigne lumineuse rouge"
+    "petit fronton au médaillon, à 12,9 m, entre deux immeubles plus hauts",
+    "deux niveaux de deux colonnes rondes : porche en bas, loge à balustrade en haut",
+    "lettres rouges lumineuses en travers de la loge, écran sombre dessous"
    ],
    "sources": [
-    "Panoramax, vue à 360° du 19 févr. 2025, regardée"
+    "docs/details-montmartre.md",
+    "Panoramax (Etalab 2.0, 19 févr. 2025 et 29 oct. 2026), regardées, rien commité"
    ],
-   "tache": "T801",
-   "cout": "au plus 1 500 triangles, colonnes comprises"
+   "piece": "tools/lieux/commun/notables_montmartre_sud.py def theatre"
   },
   {
    "osm": "n253987375",
@@ -173,40 +172,40 @@
   {
    "osm": "ajout-grevin",
    "nom": "musée de cire (Musée Grévan) et son entrée",
-   "x": 1057,
-   "y": 1299,
+   "x": 1081,
+   "y": 1304,
    "rang": 1,
-   "etat": "à faire",
+   "etat": "fait",
    "traits": [
-    "porche en arc à décor ocre et or",
-    "bandeau rouge au nom du musée, devanture rouge à affiches",
-    "colonne à spectacles sur le trottoir devant"
+    "porche de marbre rose en arc surbaissé, deux lignes d'or cintrées au-dessus",
+    "relief d'or à plaque rouge, nom du musée en or sous une marquise noire",
+    "devanture rouge en trois panneaux à droite, bannière rouge verticale à gauche"
    ],
    "sources": [
-    "Panoramax, vue à 360° du 19 févr. 2025, regardée",
-    "position estimée, non relevée"
+    "docs/details-montmartre.md",
+    "OpenStreetMap (allée du passage, tracé de l'hôtel)",
+    "Panoramax (CC BY-SA 4.0, 19 févr. 2025), regardée et mesurée, rien copié"
    ],
-   "tache": "T801",
-   "cout": "au plus 1 500 triangles"
+   "piece": "tools/lieux/commun/notables_montmartre_nord.py def _musee"
   },
   {
    "osm": "ajout-jouffroy",
    "nom": "entrée du passage Jouffroy",
-   "x": 1065,
+   "x": 1069,
    "y": 1301,
    "rang": 1,
-   "etat": "à faire",
+   "etat": "fait",
    "traits": [
-    "arche au rez-de-chaussée d'un hôtel clair",
-    "nom du passage en lettres au-dessus",
-    "trois étages de fenêtres et balustrade au-dessus"
+    "arche claire profonde entre colonnes jumelles posées sur des socles bleu nuit",
+    "nom du passage en lettres claires sur une dalle arrondie qui avance d'un mètre",
+    "hôtel clair au-dessus : bandeaux de fenêtres, terrasse à balustrade, corps en retrait entre deux ailes"
    ],
    "sources": [
-    "Panoramax, vue à 360° du 19 févr. 2025, regardée",
-    "position : allée OSM"
+    "docs/details-montmartre.md",
+    "OpenStreetMap (allée du passage, tracé de l'hôtel)",
+    "Panoramax (CC BY-SA 4.0, 19 févr. 2025), regardée et mesurée, rien copié"
    ],
-   "tache": "T801",
-   "cout": "au plus 800 triangles"
+   "piece": "tools/lieux/commun/notables_montmartre_nord.py def _passage_jouffroy"
   },
   {
    "osm": "ajout-panoramas",
@@ -214,17 +213,17 @@
    "x": 1073,
    "y": 1269,
    "rang": 1,
-   "etat": "à faire",
+   "etat": "fait",
    "traits": [
-    "porche bas face au passage Jouffroy (connaissance générale)",
-    "verrière à l'intérieur, non à dessiner au premier paquet",
-    "enseignes suspendues (non vérifié)"
+    "ouverture haute de 6,6 m entre deux piles de pierre grise à chapiteau",
+    "nom en lettres sombres sur le bandeau, corniche à denticules et deux grosses consoles sous le balcon",
+    "couloir profond et sombre entre des boutiques éclairées, enseignes rondes pendues, grille à barreaux"
    ],
    "sources": [
-    "allée OSM ; entrée non identifiée sur les photos regardées"
+    "docs/details-montmartre.md",
+    "Panoramax (Etalab 2.0, 19 févr. 2025 et 29 oct. 2026), regardées, rien commité"
    ],
-   "tache": "T801",
-   "cout": "au plus 800 triangles"
+   "piece": "tools/lieux/commun/notables_montmartre_sud.py def passage"
   }
  ]
 }

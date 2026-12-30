@@ -1,9 +1,9 @@
 {
-  "//": "T800 : boulevard des Capucines et début du boulevard des Italiens, de l'Opéra à la porte vers `montmartre` (783 ; 1126), docs/details-capucines.md. Premier jet, fermé (`horsJeu`), sans raccord avec `garnier`. `style.aire` est tenue à la main, repère du lieu (origine à la porte, y le long du boulevard, x à droite, côté sud).",
+  "//": "T800 : boulevard des Capucines et début du boulevard des Italiens, de l'Opéra à la porte vers `montmartre` (783 ; 1126), docs/details-capucines.md. Raccordé à `garnier` (T924). Le bout vers `montmartre`, encore fermé : façade automatique au bord du cadre (`cadre` finit à 396 ; le remettre à 364 au raccord). `style.aire` est tenue à la main, repère du lieu (origine à la porte, y le long du boulevard, x à droite, côté sud).",
   "rang": 39,
   "paquet": {
-    "version": 2,
-    "constructeur": "brouillon",
+    "version": 10,
+    "constructeur": "boutiques_capucines",
     "releve": {
       "bbox": [
         2.3318,
@@ -20,6 +20,23 @@
       "opencities": true
     },
     "style": {
+      "sans_garees": [
+        [
+          502.81,
+          906.1,
+          1.5
+        ],
+        [
+          508.45,
+          910.89,
+          1.5
+        ],
+        [
+          514.1,
+          915.68,
+          1.5
+        ]
+      ],
       "genre": "rue",
       "gorge": 10.5,
       "hauteur": 20.0,
@@ -33,7 +50,7 @@
         -52,
         52,
         -8,
-        364
+        396
       ],
       "barriere": [
         -15.8,
@@ -49,20 +66,56 @@
         361
       ],
       "essences": {
+        "Platanus-0": [
+          [
+            1.16,
+            1.0,
+            0.6
+          ],
+          1.0,
+          1.0
+        ],
+        "Platanus-1": [
+          [
+            1.3,
+            1.06,
+            0.56
+          ],
+          1.04,
+          0.98
+        ],
+        "Platanus-2": [
+          [
+            1.02,
+            0.96,
+            0.62
+          ],
+          0.98,
+          1.03
+        ],
         "Pterocarya": [
           [
-            1.05,
-            1.18,
-            0.66
+            0.62,
+            0.84,
+            0.6
           ],
-          1.05,
-          0.95
+          1.18,
+          0.86
         ],
         "Celtis": [
           [
-            0.86,
-            0.98,
-            0.62
+            0.6,
+            0.76,
+            0.72
+          ],
+          0.95,
+          1.0
+        ],
+        "Toona": [
+          [
+            0.8,
+            0.8,
+            0.55
           ],
           1.0,
           1.0
@@ -70,7 +123,7 @@
       },
       "aire": [
         [
-          -16.0,
+          -15.75,
           -3,
           17.6,
           71
@@ -106,9 +159,9 @@
           173
         ],
         [
-          -16.9,
+          -16.75,
           167,
-          17.5,
+          17.35,
           239.5
         ],
         [
@@ -245,19 +298,19 @@
         ],
         [
           -16.9,
-          304,
+          302.9,
           17.4,
           330
         ],
         [
           -17.4,
-          329,
+          327.9,
           14.3,
           345
         ],
         [
           -17.4,
-          344,
+          342.9,
           17.2,
           361
         ],
@@ -311,10 +364,10 @@
           -27.1
         ],
         [
-          12.31,
-          110.04,
-          53.31,
-          121.04,
+          13.006,
+          111.667,
+          49.506,
+          122.667,
           -46.3
         ],
         [
@@ -1132,14 +1185,20 @@
         [
           772.0,
           1142.9,
-          806.2,
-          1102.4
+          819.1,
+          1087.1
         ],
         [
           464.5,
           924.8,
           479.8,
           937.7
+        ],
+        [
+          803.2,
+          1075.4,
+          819.6,
+          1089.3
         ]
       ],
       "trottoir_enrobe": {
@@ -1275,6 +1334,14 @@
           297.3,
           6,
           6
+        ],
+        [
+          19.59,
+          381.87,
+          55.99,
+          360.87,
+          7,
+          3.4
         ]
       ],
       "sans_fermeture": [
@@ -1284,24 +1351,380 @@
           19,
           108
         ]
-      ]
+      ],
+      "boulevard": true,
+      "terrasses": 0,
+      "rdc_sobre": "retours",
+      "commerces": [
+        [
+          [
+            -16.29,
+            12.6
+          ],
+          17.6,
+          "cap8-magasin"
+        ],
+        [
+          [
+            -16.27,
+            26.7
+          ],
+          7.4,
+          "cap8-vetements1"
+        ],
+        [
+          [
+            -16.26,
+            35.4
+          ],
+          8.6,
+          "cap8-vetements2"
+        ],
+        [
+          [
+            -16.25,
+            48.6
+          ],
+          13.6,
+          "cap6-parfumerie"
+        ],
+        [
+          [
+            -16.23,
+            65.2
+          ],
+          12.6,
+          "cap6-vetements"
+        ],
+        [
+          [
+            -16.21,
+            82.4
+          ],
+          15.6,
+          "cap4-cafe"
+        ],
+        [
+          [
+            -16.9,
+            94.8
+          ],
+          4.6,
+          "cap2-cinema"
+        ],
+        [
+          [
+            -16.69,
+            132.1
+          ],
+          14.2,
+          "ita38-vetements"
+        ],
+        [
+          [
+            -16.93,
+            152.2
+          ],
+          11.7,
+          "ita38-musee"
+        ],
+        [
+          [
+            -17.12,
+            179.2
+          ],
+          9.0,
+          "ita36-rapide"
+        ],
+        [
+          [
+            -17.16,
+            187.8
+          ],
+          6.6,
+          "ita34-rapide"
+        ],
+        [
+          [
+            -17.2,
+            196.8
+          ],
+          6.4,
+          "ita32-hotel"
+        ],
+        [
+          [
+            -17.25,
+            207.4
+          ],
+          12.6,
+          "ita32-cinema"
+        ],
+        [
+          [
+            -17.32,
+            221.4
+          ],
+          9.4,
+          "ita30-restaurant1"
+        ],
+        [
+          [
+            -17.36,
+            231.0
+          ],
+          7.6,
+          "ita30-restaurant2"
+        ],
+        [
+          [
+            -17.39,
+            237.45
+          ],
+          4.3,
+          "ita26-restaurant"
+        ],
+        [
+          [
+            -17.42,
+            264.5
+          ],
+          10.0,
+          "ita26-cafe"
+        ],
+        [
+          [
+            -17.47,
+            276.2
+          ],
+          11.4,
+          "ita28-restaurant"
+        ],
+        [
+          [
+            -14.42,
+            287.4
+          ],
+          8.0,
+          "ita28-restaurant-b"
+        ],
+        [
+          [
+            -14.47,
+            297.1
+          ],
+          9.6,
+          "ita24-bar"
+        ],
+        [
+          [
+            -17.9,
+            326.4
+          ],
+          6.4,
+          "ita22-banque"
+        ],
+        [
+          [
+            18.68,
+            13.0
+          ],
+          16.4,
+          "cap11-bijouterie"
+        ],
+        [
+          [
+            18.51,
+            26.6
+          ],
+          7.8,
+          "cap9-telephonie"
+        ],
+        [
+          [
+            18.4,
+            34.6
+          ],
+          6.2,
+          "cap7-telephonie"
+        ],
+        [
+          [
+            18.24,
+            47.2
+          ],
+          7.6,
+          "cap5-maison"
+        ],
+        [
+          [
+            18.0,
+            66.0
+          ],
+          14.0,
+          "cap3-cafe"
+        ],
+        [
+          [
+            16.3,
+            94.6
+          ],
+          22.0,
+          "cap1-restaurant"
+        ],
+        [
+          [
+            18.96,
+            143.2
+          ],
+          4.0,
+          "ita31-banque"
+        ],
+        [
+          [
+            18.53,
+            175.4
+          ],
+          13.0,
+          "ita29-restaurant"
+        ],
+        [
+          [
+            18.38,
+            190.8
+          ],
+          12.8,
+          "ita29-brasserie"
+        ],
+        [
+          [
+            18.23,
+            205.6
+          ],
+          12.6,
+          "ita27-rapide"
+        ],
+        [
+          [
+            18.13,
+            216.0
+          ],
+          5.6,
+          "ita27-restaurant"
+        ],
+        [
+          [
+            18.05,
+            224.8
+          ],
+          8.6,
+          "ita25-restaurant"
+        ],
+        [
+          [
+            17.97,
+            233.2
+          ],
+          5.0,
+          "ita23-bar"
+        ],
+        [
+          [
+            17.92,
+            237.9
+          ],
+          3.6,
+          "ita23-restaurant"
+        ],
+        [
+          [
+            17.8,
+            280.0
+          ],
+          9.0,
+          "ita19-banque"
+        ],
+        [
+          [
+            14.5,
+            337.2
+          ],
+          10.4,
+          "ita15-cafe"
+        ],
+        [
+          [
+            17.4,
+            348.2
+          ],
+          8.6,
+          "ita15-cafe-b"
+        ]
+      ],
+      "pas": {
+        "position": 128,
+        "normal": 64,
+        "uv": 4096,
+        "color": 64
+      },
+      "sieges": true,
+      "arbres_mini": 0.64,
+      "fronts_au_voisin": [
+        [
+          484,
+          915,
+          492,
+          924
+        ]
+      ],
+      "repli": {
+        "nom": "garnier",
+        "zone": [
+          -90,
+          -4,
+          90,
+          170
+        ],
+        "sol": [
+          -35,
+          -7,
+          35,
+          60
+        ],
+        "pixels": 900,
+        "paires": true,
+        "yeux": [
+          4,
+          360,
+          16
+        ],
+        "demi": {
+          "garnier": 4,
+          "garnier-m": 4
+        },
+        "fondre": {
+          "z-mur-ombre": "z-mur-dos"
+        },
+        "fond_reel": true,
+        "sans_arbres": true
+      }
     }
   },
   "catalogue": {
     "octetsMax": 2097152,
     "fermeture": "barriere",
     "porte": -2,
-    "proto": 16,
+    "proto": 20,
     "x": 507.0,
     "y": 893.0,
     "nx": 0.76414,
     "ny": 0.64505,
     "aire": [
       [
-        533.497,
-        914.321,
+        533.577,
+        914.225,
         37.0,
-        16.8,
+        16.675,
         40.17
       ],
       [
@@ -1343,7 +1766,7 @@
         662.504,
         1023.879,
         36.25,
-        17.2,
+        17.05,
         40.17
       ],
       [
@@ -1501,23 +1924,23 @@
         40.17
       ],
       [
-        749.392,
-        1097.292,
-        13.0,
+        748.971,
+        1096.937,
+        13.55,
         17.15,
         40.17
       ],
       [
-        763.513,
-        1111.569,
-        8.0,
+        763.093,
+        1111.214,
+        8.55,
         15.85,
         40.17
       ],
       [
-        776.293,
-        1120.459,
-        8.5,
+        775.872,
+        1120.104,
+        9.05,
         17.3,
         40.17
       ],
@@ -1571,10 +1994,10 @@
         13.07
       ],
       [
-        616.452,
-        942.459,
+        616.693,
+        944.696,
         5.5,
-        20.5,
+        18.25,
         -6.13
       ],
       [
@@ -2518,12 +2941,18 @@
         ],
         [
           "Boulevard des Capucines",
-          536,
-          918
+          565,
+          943
         ]
       ]
     },
-    "remplace": [],
+    "remplace": [
+      "zone-garnier-loin-capucines-sol",
+      "zone-garnier-loin-capucines-volumes",
+      "zone-garnier-loin-capucines-mur",
+      "zone-garnier-loin-capucines-mur-dos",
+      "zone-garnier-loin-capucines-feuilles"
+    ],
     "voile": [
       {
         "recul": 120,
@@ -2552,20 +2981,15 @@
         ]
       }
     ],
-    "ecran": {
-      "haut": 17,
-      "baies": [
-        [
-          2.2,
-          5.0
-        ],
-        [
-          24,
-          5.0
-        ]
-      ]
-    },
-    "parent": "garnier"
-  },
-  "horsJeu": "T800 : premier jet, pas encore raccordé à `garnier`, notables et devantures à dessiner"
+    "parent": "garnier",
+    "repli": [
+      "repli-sol",
+      "repli-volumes",
+      "repli-mur",
+      "repli-mur-dos",
+      "repli-mur-garnier"
+    ],
+    "aCote": true,
+    "prendA": 130
+  }
 }

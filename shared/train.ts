@@ -127,14 +127,14 @@ export interface EtatCycleTrain {
   dansCycle: number;
 }
 
-/** Durées du cycle cadencé partagé (s) : 28 s embarquement, 4 s alerte, 26 s aller, 8 s halte Pont-Cardinet, 26 s retour. */
+/** Durées du cycle cadencé partagé (s) : 30 s à Saint-Lazare (26 s + 4 s alerte), 20 s aller, 30 s à Pont-Cardinet, 20 s retour. */
 export const CYCLE_TRAIN = {
-  embarquement: 28,
+  embarquement: 26,
   alerte: 4,
-  aller: 26,
-  terminus: 8,
-  retour: 26,
-  total: 92,
+  aller: 20,
+  terminus: 30,
+  retour: 20,
+  total: 100,
 } as const;
 
 const smooth = (u: number): number => u * u * (3 - 2 * u);

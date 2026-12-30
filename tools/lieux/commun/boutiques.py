@@ -314,9 +314,13 @@ class Boutiques:
         """`g` : le front ; `vides` : [(s0, s1, hauteur, clef)] laissés par `Maisons.front`."""
         x0, y0, x1, y1, nx, ny = g; F = Devanture(self.E[1 if nx * VERS_SOLEIL[0] + ny * VERS_SOLEIL[1] > 0.3 else -1], (x0, y0), (x1, y1), self)
         for s0, s1, h, cle in vides:
-            F.boutique(s0, s1, h, cle, pierre); en_place = any(q[-1] == cle for q in self.places)
+            self.dessiner(F, s0, s1, h, cle, pierre); en_place = any(q[-1] == cle for q in self.places)
             if en_place and BOUTIQUES[cle]['terrasse']: self.tables.append((*F.q((s0 + s1) / 2, 0.0, 0)[:2], nx, ny, s1 - s0, BOUTIQUES[cle]['terrasse'])); self.chaises[self.tables[-1][:2]] = BOUTIQUES[cle]['chaises']
         self.etals += [(*F.q((a + b) / 2, (c + d) / 2, 0)[:2], nx, ny, (b - a) / 2, (d - c) / 2) for a, b, c, d in getattr(F, 'bancs', [])]
+
+    def dessiner(self, F, s0, s1, h, cle, pierre):
+        """Une boutique sur son front ; `boutiques_numeros.py` y met les devantures dessinées une à une (T769)."""
+        F.boutique(s0, s1, h, cle, pierre)
 
     def arcades(self, a, b, jour, n, liste):
         """T557 : commerces sous les `n` arcades de l'hôtel, du mur de `a` à `b` ; `liste` [[première, dernière, clef]] : store ou panneau au nom, une fois par arcade."""

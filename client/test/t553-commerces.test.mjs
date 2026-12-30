@@ -10,7 +10,7 @@ const MUETS = ['ferme2',
   // T696 : `trouville` est à cheval sur la porte x -1465 ; la coupe de T686 n'en garde que 4,2 m de devanture, sans enseigne : en jeu, une petite boutique sans nom (à réécrire, `champs-reste.md`)
   'trouville'];
 /** Lieu : [commerces, dont ceux à enseigne]. */
-const LIEUX = { tronchet: [50, 49], havre: [24, 24], haussmann: [25, 25], augustin: [36, 36], georgev: [42, 41] };
+const LIEUX = { tronchet: [50, 49], havre: [26, 26], haussmann: [25, 25], augustin: [36, 36], georgev: [42, 41] };
 /** Un mur à commerces hors de `rangees.json`, repère du lieu [x0, y0, x1, y1] : le pied des maisons du grand magasin de l'est du boulevard. */
 const AUSSI = { haussmann: [[-15.2, 207.3, -15.4, 296]] };
 const FICHES = Object.fromEntries(Object.keys(LIEUX).map(nom => [nom, JSON.parse(lire(`tools/lieux/${nom}/fiche.json`)).paquet.style]));
@@ -102,7 +102,7 @@ describe.each(Object.entries(LIEUX))('T553, T557, T570 : commerces du lieu %s', 
     expect(cache(c)).toBeGreaterThan(0); relief.pop();
   });
   /** Le dedans d'un commerce, par tranches de 10 cm de sa largeur : combien ont une glace, et lesquelles n'ont pas derrière elle 1,50 m de fond d'un seul tenant.
-   *  Le fond est à 50 cm au moins de la glace de la façade, ou collé à celle d'une porte en retrait ; il peut être rangé dans la maille des glaces (salle éclairée) et en morceaux (T962). */
+   *  Le fond est à 50 cm au moins de la glace de la façade, ou collé à celle d'une porte en retrait ; il peut être rangé dans la maille des glaces (salle éclairée) et en morceaux (T962), ou uni, de teinte de sommet, donc dans la maille du mobilier (gare Saint-Lazare). */
   const PORTE_NUE = ['lansquenet', 'jeandegand', 'louisvoyageur'];   // avenue George V : leur porte en retrait n'a qu'un panneau, rien derrière (mesuré par T971, laissé tel quel)
   const sansFond = (c, T) => {
     const coupes = (L, s) => L.flatMap(M => { const z = []; M.forEach((a, k) => { const b = M[(k + 1) % M.length]; if ((a[0] - s) * (b[0] - s) < 0) { const q = (s - a[0]) / (b[0] - a[0]); z.push([a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q]); } }); return z.length === 2 ? [[Math.max(z[0][0], z[1][0]), Math.min(z[0][1], z[1][1]), Math.max(z[0][1], z[1][1])]] : []; });
@@ -116,7 +116,7 @@ describe.each(Object.entries(LIEUX))('T553, T557, T570 : commerces du lieu %s', 
     return { n, vides };
   };
   it('chaque commerce a une glace et, derrière elle, un fond de 50 cm au moins, sur toute la largeur (témoins : un fond coupé en deux, puis réduit à une lame, se voit)', () => {
-    const T = [...moities, ...P.mailles.filter(m => /-boutiques-verre$/.test(m.nom)).flatMap(triangles)];
+    const T = [...moities, ...P.mailles.filter(m => /-(boutiques-verre|mobilier\d?)$/.test(m.nom)).flatMap(triangles)];
     for (const c of COMMERCES) { const { n, vides } = sansFond(c, T); expect(n, `glace de ${c.cle}`).toBeGreaterThan(5); expect(vides.length / n, `${c.cle} sans fond en ${vides.join(' ')}`).toBeLessThan(0.1); }
     const c = COMMERCES[0], dans = (t, a) => { const s = bornes(mur(c, t), 0); return !du(c, t) || s[1] < a; };
     for (const a of [0, -c.l / 2 + 0.3]) { const { n, vides } = sansFond(c, T.filter(t => dans(t, a))); expect(vides.length / n).toBeGreaterThan(0.3); }

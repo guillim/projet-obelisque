@@ -50,7 +50,7 @@ x;y : point dans le repère (tel que posé, `style.commerces`) ; L : longueur de
 | -8;203 | 12 | supérette (chaîne) | Carrefour City | Carrouf City | gris clair, bandeau blanc, lettres vertes | bandeau | rayons | photo 2025-07 |
 | -8;218 | 11 | hôtel | Best Western Premier Opéra Diamond | Rest Western | noire, marquise noire, or | lettres dorées | hall | photo 2025-08 |
 | -8;228 | 9 | café | GoodNews | Good Nems | sombre, sans, blanc | bandeau | comptoir | photo 2025-07 (devanture sombre vue, nom non lu) |
-| -20;241 | 4 | café (chaîne) | Starbucks | Starbocks | sombre, emblème rond vert | capitales, emblème comète | fauteuils | photo 2025-08 |
+| -17;241 | 15,2 | café (chaîne) | Starbucks | Starbocks | pierre, verrière sombre sur toute la largeur | capitales noires sur la pierre, sans emblème | fauteuils | photo 2025-08 |
 | -30;237 | 6 | brasserie (angle Saint-Lazare) | Le Départ | Le Départ (réel) | rouge sombre, store rouge, or | store, terrasse | tables | E 2026-07 |
 
 ### Pépinière, côté sud

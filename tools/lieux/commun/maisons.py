@@ -52,6 +52,7 @@ def fonds_coupes(m, retraits):
 
 
 class Maisons(FC.Facades):
+    lucarnes = True                                                               # T873 : faux, ni premier rang de lucarnes ni garde-corps d'attique, rien au-dessus de l'égout au nu du mur (`t847-montmartre` mesure l'égout au plus haut du front)
     leger = False                                                                 # T623, `style.leger` : souches sans dos ni mitre
     verre = False                                                                 # T622, `style.verre_gare` : vitrages lus dans l'atlas (verre miroir), portes et pilastres du flanc de gare
 
@@ -396,7 +397,7 @@ class Maisons(FC.Facades):
             uu = lambda s: (s - sa) / w * A.TRAVEE if ardoise else s - sa; toits = M.soleil; ta, tb = sa + c0 * rec, sb - c1 * rec
             if tv != 2: toits.face([p(sa, -0.2, h), p(sb, -0.2, h), p(tb, -rec, f), p(ta, -rec, f)], (nx * 0.87, ny * 0.87, 0.5), uv=[(uu(sa) / AL, zu / AH), (uu(sb) / AL, zu / AH), (uu(tb) / AL, (zu + hu) / AH), (uu(ta) / AL, (zu + hu) / AH)])
             self.soleil.face([p(ta, -rec, f), p(tb, -rec, f), p(tb, -toit, f + 0.5 * (not fixe)), p(ta, -toit, f + 0.5 * (not fixe))], (0, 0, 1), uv=[(0, A.Z_ZINC / AH), (l / AL, A.Z_ZINC / AH), (l / AL, (A.Z_ZINC + A.H_ZINC) / AH), (0, (A.Z_ZINC + A.H_ZINC) / AH)])
-            for b in range(n if genre != 't' and tv != 2 else 0):
+            for b in range(n if genre != 't' and tv != 2 and self.lucarnes else 0):
                 sc = sa + (b + 0.5) * w; q0, q1, zh = sc - 0.9, sc + 0.9, h + 0.1 + 2.6 * min(1.0, hc / 3.4); ur = (b % 6 + 0.5) * A.TRAVEE; fin = -(0.2 + (zh - 0.4 - h) * (rec - 0.2) / hc)
                 if q0 < sa + c0 * rec or q1 > sb - c1 * rec: continue
                 face([(q0, h + 0.1), (q1, h + 0.1), (q1, zh - 0.35), (sc, zh), (q0, zh - 0.35)], [(ur - 0.95, A.Z_ARDOISE + 0.1), (ur + 0.95, A.Z_ARDOISE + 0.1), (ur + 0.95, A.Z_ARDOISE + 2.47), (ur, A.Z_ARDOISE + 2.84), (ur - 0.95, A.Z_ARDOISE + 2.47)], -0.24)
@@ -406,7 +407,7 @@ class Maisons(FC.Facades):
                 P.plan([p(sa, -rec + 0.14, f - 0.2), p(sb, -rec + 0.14, f - 0.2), p(sb, -rec + 0.14, f), p(sa, -rec + 0.14, f)], pc, N); P.plan([p(sa, -rec, f - 0.2), p(sb, -rec, f - 0.2), p(sb, -rec + 0.14, f - 0.2), p(sa, -rec + 0.14, f - 0.2)], pc, (0, 0, -1), 0.72)
                 for s, v in ((sa, D), (sb, G)): P.plan([p(s, -rec, h), p(s, -toit, h), p(s, -toit, f), p(s, -rec, f)], pi, v, 0.9)
                 for b in range(n): sc = sa + (b + 0.5) * w; q = (b * 5 + im) % 17 * L_CROISEE; face([(sc - 0.58, h + 0.35), (sc + 0.58, h + 0.35), (sc + 0.58, h + 2.35), (sc - 0.58, h + 2.35)], [(q + 0.02, Z_CROISEE + 0.01), (q + L_CROISEE - 0.02, Z_CROISEE + 0.01), (q + L_CROISEE - 0.02, Z_CROISEE + 1.99), (q + 0.02, Z_CROISEE + 1.99)], -rec + 0.02)
-                for g, a, b in groupes: u, v = max(a, sa + 0.08), min(b, sb - 0.08); face([(u, h + 0.03), (v, h + 0.03), (v, h + 1.0), (u, h + 1.0)], [(U(u, g), A.Z_FER + 0.01), (U(v, g), A.Z_FER + 0.01), (U(v, g), A.Z_FER + 0.99), (U(u, g), A.Z_FER + 0.99)], large - 0.1)
+                for g, a, b in groupes if self.lucarnes else (): u, v = max(a, sa + 0.08), min(b, sb - 0.08); face([(u, h + 0.03), (v, h + 0.03), (v, h + 1.0), (u, h + 1.0)], [(U(u, g), A.Z_FER + 0.01), (U(v, g), A.Z_FER + 0.01), (U(v, g), A.Z_FER + 0.99), (U(u, g), A.Z_FER + 0.99)], large - 0.1)
             if tv == 3:                                                            # T651 (`variantes`) : haut comble à deux rangs de lucarnes, le second en zinc
                 for b in range(n):
                     sc = sa + (b + 0.5) * w; za = h + 0.35 + 2.6 * min(1.0, hc / 3.4); zb = min(f - 0.25, za + 0.95); pa, pb = (-(0.2 + (z - h) * (rec - 0.2) / hc) for z in (za, zb))

@@ -103,6 +103,9 @@ export interface ZoneCat {
   /** T652 : quand on remonte la rue de ma parente vers la sienne, je cède ma place dès cette distance de ma porte (m), au lieu de VUE_M : entre
    *  mes deux voisines la rue est trop courte (311 m pour `fayette`) pour garder l'une à 150 m et rouvrir l'autre avant ses fronts. */
   cedeA?: number;
+  /** T924 : une voisine hors de vue, que son `retourA` ou sa règle d'approche garde ouverte, me rend la seconde place dès que je suis demandée à moins
+   *  de cette distance de ma porte (m), au lieu de 40 : une voiture arrive sur la barrière de `capucines` pendant qu'`opera` tient encore la place. */
+  prendA?: number;
   /** T706 : demi-largeur (m) autour de l'axe de la porte (une rue droite) hors de laquelle, d'un lieu voisin, les immeubles cachent tout ce que
    *  `repli` montre à l'autre bout : il n'est alors pas dessiné. */
   axe?: number;

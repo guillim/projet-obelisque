@@ -182,7 +182,7 @@ export function pasTrain(): void {
     presQuai = false;
     return;
   }
-  const tSec = nowMs / 1000;
+  const tSec = Date.now() / 1000;
   const c = cycleTrain(tSec);
   dernierCycle = c;
 
@@ -372,7 +372,7 @@ export function vueTrain(dt: number): boolean {
 }
 
 /** À chaque image : déplace la rame le long de la voie 2, coulisse les 6 vantaux et place la rame croisée. */
-export function imageTrain(tSec: number): void {
+export function imageTrain(_tSec?: number): void {
   const d = decors;
   if (!d) return;
   const visible = montree;
@@ -386,6 +386,7 @@ export function imageTrain(tSec: number): void {
   }
   if (!visible) return;
 
+  const tSec = Date.now() / 1000;
   const c = cycleTrain(tSec);
   const s = c.s;
   const glisse = c.ouverture * RAME_V2.courseVantail;

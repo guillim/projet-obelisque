@@ -941,7 +941,7 @@ function relayee(k: number, niveau: number, peutCharger: boolean): boolean {
     const b = zones[j]; situer(j);
     const fermee = b.cycle.etat === 'repos';
     if (fermee ? (E.retour || (peutCharger && b.cycle.echecs < REGLES.ECHECS && niveau >= b.cat.proto)) && approche(b.cat, E) && resteA(j) < resteA(k) - MARGE_CEDE && !tropTot(j) : active(b) && loinLien(j) < loinLien(k) - 3) {
-      presse = fermee && loinLien(j) < BARRIERE && loinLien(k) > REGLES.CEDE; return true;
+      presse = fermee && loinLien(j) < (b.cat.prendA ?? BARRIERE) && loinLien(k) > REGLES.CEDE; return true;
     }
   }
   return false;
