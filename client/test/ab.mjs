@@ -47,6 +47,10 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   't80-jardin': [-90, 62, 2.9],
   // T80 étape 3 : la voûte des arbres de l'ouest vue du ballon (15 m), les couronnes sur les deux tiers de l'image
   'f-t80-ballon': c([-108, 10, 15, -72, 110, 5, 55]),
+  // T1080 : l'endroit de la place d'où l'on voit le plus de voitures garées à moins de 32 m
+  't1080-garees': [-94.7, -56.1, 0],
+  // T1080 : la vue du nord-est de T432 (56, 168, vers le sud), de nuit : deux voitures garées à une dizaine de mètres
+  'n-t1080-nord': [56, 168, -1.5708],
   // T84 : là où les façades remplissent l'image : palais nord à 10 m (galerie, relief proche), vers le fleuve (palais de la rive
   // gauche), palais nord depuis un ballon (15 m)
   't84-palais': [52, 164.8, 1.25], 't84-fleuve': [8, -150, -1.5708], 'f-t84-ballon': c([10, 70, 15, 58, 176, 9, 50]),

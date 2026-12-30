@@ -24,6 +24,7 @@ describe('T995 : pose automatique des intérieurs', () => {
     const q = await lire(paquetPres(z.nom, p)), m = await lire(paquetMetier(p.metier)); expect(q.tex).toHaveLength(0); expect(q.mats).toHaveLength(0); expect(q.mailles).toHaveLength(2);
     const tri = q.mailles.reduce((n, a) => n + a.idx.length / 3, 0) + q.pieces.reduce((n, [nom]) => n + m.mailles.find(a => a.nom === nom).idx.length / 3, 0);
     expect(tri).toBeLessThanOrEqual(6000); expect(tri).toBeGreaterThan(330 * 2 * p.demi); expect(texte(paquetPres(z.nom, p)).length).toBeLessThan(40000); expect(q.pieces.length).toBeGreaterThan(4);
+    if (p.metier === 'vetements') expect(q.pieces.some(e => e[0].startsWith('suspension')), 'sa suspension, première à tomber quand le compte de triangles déborde (T1056)').toBe(true);
     const au = versSoleil(p); expect(q.pieces.every(e => (e[5] ?? 1) === (au ? -1 : 1))).toBe(true);
     const n = q.mailles.find(a => a.mat !== 'vcFlat').att.normal.a; let faces = 0; for (let i = 0; i < n.length; i += 3) if (n[i] * VERS[0] + n[i + 1] * VERS[1] + n[i + 2] * VERS[2] > 0) faces++;
     expect(faces / (n.length / 3)).toBeLessThan(0.5);
@@ -86,16 +87,27 @@ describe('T995 : pose automatique des intérieurs', () => {
     for (const z of LIEUX) {
       const paq = await lire(z), sauf = new Set([...paq.mats.filter(m => m.base === 'sol').map(m => m.nom), ...vitre(paq)]), reste = [];
       for (const [nom, zp, p] of CAS) if (zp === z) {
-        const { baies, porte, zh } = releve(z, p), bords = [...baies, ...porte ? [porte] : []].flatMap(b => [b[0], b[1]]), trou = [[0, Math.min(...bords) + 0.02, Math.max(...bords) - 0.02], [1, -0.06, 0.13], [2, 0.2, zh - 0.02]];
-        for (const [q, m, cle] of pres(paq, p, sauf)) if (cle !== `pres/${p.cle}` && !BARRIERE.test(cle) && rogner(q, trou) > 0.004) reste.push(`${nom} : ${m.nom}`);
+        const { baies, porte, zh } = releve(z, p), bords = [...baies, ...porte ? [porte] : []].flatMap(b => [b[0], b[1]]), trou = [[0, Math.min(...bords) + 0.02, Math.max(...bords) - 0.02], [1, -0.06, 0.13], [2, 0.01, zh - 0.02]];      // depuis le sol : à partir de 0,20 m, un pied de mur restait à la porte de Pierrot (T1056)
+        for (const [q, m, cle] of pres(paq, p, sauf)) if (cle !== `pres/${p.cle}` && !BARRIERE.test(cle) && rogner(q, trou) > 0.001) reste.push(`${nom} : ${m.nom}`);
       }
       expect([...new Set(reste)]).toEqual([]);
     }
   });
-  it.each(CAS)('T1053 : %s, le châssis monte jusque derrière le bandeau, sans jour en haut des glaces', async (_n, z, p) => {
-    const { zh } = releve(z, p), haut = Math.max(...[...pres(await lire(paquetPres(z.nom, p)), p, new Set())].filter(([q, m]) => { const n = croix(moins(q[1], q[0]), moins(q[2], q[0])); return m.mat === 'vcFlat' && q.every(x => x[1] > 0 && x[1] < 0.1) && n[1] < -0.999 * Math.hypot(...n); }).flatMap(([q]) => q.map(x => x[2])));
-    expect(haut).toBeGreaterThan(zh + 0.002); expect(haut).toBeLessThan(zh + 0.02);
-  });
+  it('T1053, T1056 : le châssis monte de 8 à 10 mm derrière le bandeau tel qu\'il est livré, et une patte de bois ferme la fente derrière chaque pile', async () => {
+    const normale = q => { const n = croix(moins(q[1], q[0]), moins(q[2], q[0])), l = Math.hypot(...n) || 1; return n.map(x => x / l); }, dit = {};
+    for (const z of LIEUX) {
+      const paq = await lire(z), sauf = new Set([...paq.mats.filter(m => m.base === 'sol').map(m => m.nom), ...vitre(paq)]);
+      for (const [nom, zp, p] of CAS) if (zp === z) {
+        const { zh, piles } = releve(z, p), l = [...pres(await lire(paquetPres(z.nom, p)), p, new Set())].filter(([, m]) => m.mat === 'vcFlat').map(([q]) => q), milieu = (piles[0] + piles[1]) / 2;
+        const haut = Math.max(...l.filter(q => q.every(x => x[1] > 0 && x[1] < 0.1) && normale(q)[1] < -0.999).flat().map(x => x[2]));      // le devant du châssis
+        // Le bas du bandeau dessiné : ce qui passe au milieu de la vitrine, devant elle, à moins de 3 cm de la hauteur du relevé.
+        const bas = Math.min(...[...pres(paq, p, sauf)].filter(([q, , cle]) => !cle && Math.min(...q.map(x => x[0])) < milieu && Math.max(...q.map(x => x[0])) > milieu && Math.max(...q.map(x => x[1])) > 0.1).map(([q]) => Math.min(...q.map(x => x[2]))).filter(h => Math.abs(h - zh) < 0.03));
+        const patte = [piles[0] - 0.01, piles[1] + 0.01].every(s => l.some(q => q.every(x => Math.abs(x[1] + 0.02) < 0.004) && Math.min(...q.map(x => x[0])) < s - 0.008 && Math.max(...q.map(x => x[0])) > s + 0.008 && Math.max(...q.map(x => x[2])) > zh));
+        if (!(haut - bas > 0.0075 && haut - bas < 0.0115) || !patte) dit[nom] = [haut - bas, patte];
+      }
+    }
+    expect(dit).toEqual({});
+  }, 60000);
   it.each(CAS)('T1053 : %s, ses cloisons sont là où le relevé les dit', async (_n, z, p) => {
     const [g, h] = releve(z, p).retrait ?? [0.05, 0.05], murs = [...pres(await lire(paquetPres(z.nom, p)), p, new Set())].map(([q]) => q).filter(q => Math.max(...q.map(x => x[1])) > -0.2 && Math.max(...q.map(x => x[2])) > 2.4 && Math.max(...q.map(x => x[0])) - Math.min(...q.map(x => x[0])) < 0.002 && Math.min(...q.map(x => x[1])) < -0.25).map(q => q[0][0]);
     expect(Math.min(...murs)).toBeCloseTo(g + 0.01, 2); expect(Math.max(...murs)).toBeCloseTo(2 * p.demi - h - 0.01, 2);

@@ -27,18 +27,6 @@ def murs(L, suite, v, court):
     return l
 
 
-def franc(d, a, b, pas):
-    """Le départ `d` d'un mur peint, décalé d'un centième de millimètre s'il le faut : `salle` avance par pas flottants, et un pas qui tombe un cheveu avant la fin du motif ne l'avance plus (elle tournerait sans fin, B1490)."""
-    for k in range(50):
-        s, q = a, d + k * 1e-5
-        while s < b - 1e-6:
-            l = min(pas - (q + s - a) % pas, b - s)
-            if s + l == s: break
-            s += l
-        else: return q
-    raise SystemExit('aucun départ franc pour un mur de %.2f m' % (b - a))
-
-
 def garnir(P):
     import metier_epicerie as M
     L, v, C, T, genre, g = P.L, P.v, M.C, M.T, P.genre, P.sens; fine, sup = genre in ('fine', 'miel'), genre == 'superette'
@@ -76,5 +64,5 @@ def garnir(P):
     genre in ('primeur', 'vrac') and L > 4 and P.met('balance-pendue', a + 0.3 if g > 0 else b - 0.3, -1.25, 1.95)
     baies, P.baies = P.baies, tables; tables and P.vitrines(TABLES[genre], T, 0.95, (0.12, 0.2)[v % 2], 0.06); P.baies = baies
     bois = 'noyer' if fine else 'chene'; cote = {'primeur': ('fine', 'primeur'), 'vrac': ('primeur', 'fine'), 'fine': ('fine', 'fine'), 'miel': ('fine', 'fine'), 'superette': ('fine', 'fine')}[genre][::g]
-    return M, lambda A: salle(A, M.salle, bar, 'zinc' if fine else 'chene', ('c-marbre', 'chene')[v % 2 and not fine], [(s0, s1, nom, franc(d, s0, min(s1, L - 0.06), M.MURS[nom][1] - M.MURS[nom][0])) for s0, s1, nom, d in fond if nom], ('c-creme', 'c-ivoire')[v % 2], (bois, 0.95), ('noyer' if fine else ('carreau', 'chene')[v % 2] if not sup else 'carreau'), etals, [(s0, s1, -0.95, -0.28, M.TABLE, bois) for s0, s1 in tables],
+    return M, lambda A: salle(A, M.salle, bar, 'zinc' if fine else 'chene', ('c-marbre', 'chene')[v % 2 and not fine], [(s0, s1, nom, d) for s0, s1, nom, d in fond if nom], ('c-creme', 'c-ivoire')[v % 2], (bois, 0.95), ('noyer' if fine else ('carreau', 'chene')[v % 2] if not sup else 'carreau'), etals, [(s0, s1, -0.95, -0.28, M.TABLE, bois) for s0, s1 in tables],
                               [('g', -M.PROF, -1.15, cote[0], 0.0), ('d', -M.PROF, -1.15, cote[1], 0.0)]), rampes(L, (-1.2, 2.45, 1.2, 1.6), (-2.0, 2.65, 0.9, 2.2), (-0.3, 2.55, 0.6, 1.7)), None

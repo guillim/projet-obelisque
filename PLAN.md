@@ -24,14 +24,12 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T993 | `notredame`, points faibles : sol nu derrière les potelets (square, promenade) ; arrière de l'Hôtel-Dieu et son grand mur aveugle ; brume blanche à l'horizon depuis la promenade ; façades en double avec `orfevres` : 67 m² (y -236), 29 m² (x 2273), 19 m² (y -353), les ôter ouvre un trou, pavillon d'angle à 36,7 m contre 25 m pour le toit d'`orfevres` | todo | builder-visual | Après la mesure de fluidité et sa PR éventuelle. Propriétaire, 30 déc. : exception, ce seul lieu peut monter à 80 000 triangles, les autres restent à 60 000 ; limite du contrôle à changer dans cette tâche |
-| T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | Rows `rue:` below. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
+| T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | In the game; `rue:` rows in `PLAN-archive.md`. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
 | T822 | `arts`: quai, pont des Arts | review | builder | v13, porte est ouverte (T824) ; `details-arts.md` |
 | T972 | **Devantures de la gare, seconde vague (`pepiniere`, `amsterdam`)** : rues et relevé T770 (`docs/details-havre.md`) | todo | builder-devanture-simple | 8 rue d'Amsterdam fait (T1042). Le reste, 25 devantures, est arrêté par le propriétaire (30 déc.) : ne rien lancer sans son accord. Un dessinateur par numéro, `devantures.md` |
 | T970 | Compteur de joueurs `/stats` | review | builder | `STATS_CLE` |
 | T823 | `colonnade`: Colonnade, place du Louvre | review | builder | v11, en jeu, relue, corrigée ; reste porte sud ; image et iPhone non mesurés : `docs/lieux/colonnade.md` |
-| T800–T806 | **Grands Boulevards, Opéra to République** (owner, 29 Dec): seven chained places, drafts done; state, order and backlog (B1200–B1218): `docs/lieux/grands-boulevards.md` | doing | | |
-| T874–T883, T886, T893–T899, T902–T929, T935–T939 | `capucines`, `montmartre` | doing | builders | B1240–B1433 (parts) |
-| T846, T847 | `capucines` shops check; `montmartre` drawing 1 | doing | builder | B1222–B1225 |
+| T800–T806 | **Grands Boulevards, Opéra to République** (owner, 29 Dec): seven chained places; state, order and backlog (B1200–B1218): `docs/lieux/grands-boulevards.md` | blocked | | `capucines` et `montmartre` en jeu ; les cinq autres, brouillons, en pause (propriétaire, 30 déc.) |
 | B1160 | Grand Prix, review of PR #349 | review | builder | Merged; not seen on iPhone; detail: `PLAN-archive.md`, `PROGRESS.md` |
 | T740 | `paix`: the other façades | todo | builder-visual | Textures full (`docs/lieux/paix.md`) |
 | B912 | (T594) Basin rims block three faces | todo | | Owner's choice |
@@ -39,15 +37,12 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T457 | **Heavy bakes off the main thread** (ground, wall, clouds, hair), same pixels | todo | builder | After T444 |
 | T700, T704, T705 | **Champs-Élysées jusqu'à l'Étoile**, la suite : `docs/lieux/champs-reste.md` | todo | | T700: rendering run, ask the owner |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians look really bad"; he likes cars, fluidity and gameplay) | doing | orchestrator | Stay on WebGL2. Limits: judged on a recent iPhone; same start, at most 25 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Now: T295 (daylight), independent look |
-| T995 | Intérieurs automatiques, rue Tronchet | review | builder-devanture | `tronchet` v35, `vignon` v19, `haussmann` v23 : quatorze boutiques posées, murs cachés ouverts par l'outil (B1477), vitrine de Café Bouton refermée (B1484). Nouvelle rue : 30 à 45 min pour 15 boutiques posables, 45 min à 1 h 15 pour 30 (`devantures-hd.md`). Restent B1478, 14 sans métier ou garniture. Non faits : rendu, temps d'image, iPhone |
-| T1050 | Garnitures automatiques : épicerie, chocolatier, boulangerie, pharmacie (ex-T1030) | review | builder-devanture | Quatre `garnir_*.py`. À blanc : 11 épiceries sur 12, 9 chocolatiers, 6 boulangeries, 5 pharmacies sur 6 ; refusées : 2 trop larges (plus de 14 m). `beignets` non pris : le métier n'a pas de beignet. Rien n'est inscrit dans un lieu. B1490 : boucle sans fin dans `salle` de `metier_cafe` et `metier_boulangerie`, contournée. B1491 : `intrus` saute un flanc d'immeuble dans les mailles `entiers` (Vignon). Détail : `devantures-hd.md` |
-| T1049 | Garnitures automatiques : bijoux et montres (40), chaussures (26), opticien (21) | review | builder-devanture | `garnir_bijoux.py`, `garnir_chaussures.py`, `garnir_opticien.py` : toutes les façades relevées de 2,4 m et plus passent la sonde du premier coup à blanc, 6 variantes, 5 897 triangles au plus ; douze regardées en jeu dans une copie (face, biais), rien de posé. Ne pas poser `finchley` (angle : la salle sort dans la rue). Avant de poser à Vignon ou Malesherbes : B1489. Limite : `orfevre` en joaillier (B1488). Non faits : essais de rendu, iPhone, relecture |
-| T1053 | Corrections de relecture de T995 : ancienne devanture chez Christine Faure, murs voisins à l'Hôtel Chavanel et au Café Bouton, fente en haut du vitrage, essais | review | builder-devanture | `tronchet` v36 et les 14 paquets v2 (+388 et +1 264 octets). Au coin d'une rue, la cloison passe devant la vitrine du voisin (`retraits`). Aussi réglés : Marionneau, jambage dans la porte de Colombine. `t995` échoue 16 fois sur la version en ligne. Reste B1497. `PROGRESS.md` |
-| T1048 | Garnitures automatiques : café (40 boutiques) et restaurant (110) ; le registre | review | builder-devanture | Registre `garnir_<métier>.py` chargé tout seul ; `garnir_cafe.py` (4 décors), `garnir_restaurant.py` (5 tables, 3 teintes). À blanc sur 78 façades réelles, trois variantes : toutes dans les bornes. Aucune rue publiée. Outil corrigé : cadre décollé du mur, salière dans l'assiette, plantage au refus, bouteilles hors du comptoir, décor simple oublié signalé. Reste : poser dans les rues ; regarder `pepiniere` (B1486). `devantures-hd.md`, « Ajouter une garniture » |
-| T1051 | Intérieurs partagés nouveaux : agence (`banque`, 31 : banques, assurances, intérim, poste) et restauration rapide (`grill`, `rotisserie`, 23), avec leur garniture | review | builder-interieur | Après le registre de T1048. B1492, B1493 |
-| T1052 | Intérieurs partagés nouveaux : cantine asiatique (`comptoir-japonais`, 22) et salon de thé (`salonthe`, `the`, 17), avec leur garniture | review | builder-interieur | `metier_asiatique.py` (38 pièces), `metier_salonthe.py` (34), `garnir_*.py` des deux ; éprouvés à blanc de 3 à 14 m, aucune adresse posée. Boucle sans fin de `metier_cafe.salle` corrigée. `PROGRESS.md`, T1052 |
+| T1056 | Pose automatique : murs voisins, relecture de T1053, coins, boucles | review | builder-devanture | `tronchet` v37 et ses 14 paquets v3. L'outil ôte tout mur et tout décor qui traverse une salle, d'ici ou d'un voisin, ou refuse avec le motif ; angle trop aigu refusé (`finchley`) ; `royale` : relevé manquant dit en clair ; boucles gardées dans les sept métiers qui déplient un mur. Fermés : B1487, B1489 à B1492, B1494, B1497, B1512. Reste : la pose de la rue des Mathurins (à part), 5 refus à `pepiniere`. Non faits : rendu, temps d'image, iPhone. `PROGRESS.md` |
+| T1070 | Bibliothèque commune de mobilier urbain, essai sur `haussmann` et `garnier` (propriétaire, 30 déc. : « encore trop lisse et pixelisé ») | review | builder-visual | Près du joueur (20 m ; grille 30, métro 45, kiosque 50), modèles détaillés à la place des pièces cuites : borne, potelet, feu, mât, candélabre, kiosque, bouche de métro ; grille d'arbre, platane proche, feuilles fines. Limites : corbeilles, garde-corps, réverbères à une lanterne encore simples (B1531) ; jamais vu sur iPhone. `moteur.md`, « Mobilier commun » |
+| T1063 | Rue des Mathurins : intérieurs automatiques, temps mesuré (accord du propriétaire, 30 déc.) | doing | builder-devanture | Suivre « Garnir une rue », `docs/lieux/devantures-hd.md` ; noter le temps de chaque étape, pour estimer une nouvelle rue. Backlog réservé : B1540, B1541 |
 | T1061 | Rattacher environ 40 commerces à une pièce qui existe (accord du propriétaire, 30 déc. ; après T1056 et la rue des Mathurins) | todo | builder-devanture | 25 `cantine asiatique` vers `asiatique`, 8 `emploi` et 7 `voyages` vers `agence` ; vérifier chaque enseigne, certaines clés sont mal étiquetées |
 | T1062 | Quatorze intérieurs partagés nouveaux, avec leur garniture (accord du propriétaire, 30 déc. ; après T1061) | todo | builder-interieur | Dans l'ordre, boutiques comptées sur les 1 052 des rues : bazar et tabac 20, souvenirs 17, téléphones et télévisions 17, coiffeur 16, meubles, literie et rideaux 15, vaisselle et cuisine 15, caviste 14, maroquinerie 13, librairie et papeterie 14, couture 12 (variante de `vetements` ?), sport 8, photo et cinéma 8, serrurier et outillage 8, lingerie 6 à 8 |
+| T1080 | Voitures garées aux mêmes distances que la circulation, dix voitures proches au plus (propriétaire, 30 déc.) | review | builder-visual | Proche à 32 m, détaillée à 16 m, intermédiaire à 45 m ; `NEAR_MAX` 10, `HD_MAX` 2 ; allégée au-delà de 19 m. Temps d'image (logiciel, 6 paires) : `f-balustrade` +3,9 %, place `t1080-garees` +4,9 %, nuit `n-t1080-nord` +3,3 % (16 paires), **rue Royale +16,1 puis +12,9 %, au-dessus des 5 % : au propriétaire de décider**. Plafond T432 relevé à 242 900. Non vu sur iPhone. Détail : `voitures.md` |
 
 ## Rues en cours
 
@@ -55,18 +50,26 @@ One row per street being built, kept by its own branch (owner, 28 Dec). Read eve
 
 | Rue | Branche | Fait | Portes (x ; y) et raccord | Touche aussi |
 |---|---|---|---|---|
-| rue:orfevres (quai des Orfèvres, Palais, Sainte-Chapelle) | `claude/brave-brown-jrwdkw` | en jeu (v13) | `orfevres` → `notredame` (2270 ; -360,4) n (0,999 ; -0,034) |  |
-| rue:notredame (parvis et cathédrale) | `claude/brave-brown-jrwdkw` | en jeu (v11) | à pied |  |
-| rue:arts (quai François-Mitterrand, pont des Arts) | `claude/brave-brown-jrwdkw` | en jeu (v13) | `galerie` → `arts` (1110,5 ; -145,7) n (0,994 ; 0,11), voitures ; `arts` → `pontneuf` (1500 ; -63,6) n (0,9672 ; 0,2541) | `galerie`, `louvre` |
-| rue:colonnade (Colonnade, place du Louvre) | `claude/brave-brown-jrwdkw` | en jeu (v11) | `carree` → `colonnade` (1464,6 ; 53,19) n (0,99305 ; 0,11771), à pied ; `colonnade`, sud vers `pontneuf` (1549,1 ; -36,4) n (0,118 ; -0,993) | `carree` |
-| rue:pontneuf (quai du Louvre, Pont Neuf, Vert-Galant, place Dauphine) | `claude/brave-brown-jrwdkw` | en jeu (v11) | `pontneuf` → `orfevres` (1850 ; -271) n (0,886 ; -0,463) | `arts` |
-| rue:capucines | `claude/peaceful-carson-rl6lf8` | raccordé (T924) | `garnier` → `capucines` (507 ; 893), n (0,76 ; 0,65), voitures | `garnier` |
-| rue:montmartre | `claude/peaceful-carson-rl6lf8` | raccordé (T941 à T944), relu, corrigé (T945) | `capucines` → `montmartre` (783 ; 1126), n (0,76 ; 0,65), voitures | `capucines` |
-| rue:poissonniere | `claude/peaceful-carson-rl6lf8` | brouillon, en pause (propriétaire, 30 déc.) | `montmartre` → `poissonniere` (1109 ; 1291), n (0,977 ; 0,211) |  |
-| rue:bonnenouvelle | `claude/peaceful-carson-rl6lf8` | brouillon, en pause (propriétaire, 30 déc.) | `poissonniere` → `bonnenouvelle` (1466 ; 1366), n (0,979 ; 0,203) |  |
-| rue:saintdenis | `claude/peaceful-carson-rl6lf8` | brouillon, en pause (propriétaire, 30 déc.) | `bonnenouvelle` → `saintdenis` (1797 ; 1416,5), n (0,996 ; 0,091) |  |
-| rue:saintmartin | `claude/peaceful-carson-rl6lf8` | brouillon, en pause (propriétaire, 30 déc.) | `saintdenis` → `saintmartin` (2128,6 ; 1458), n (0,993 ; 0,121) |  |
-| rue:republique | `claude/peaceful-carson-rl6lf8` | brouillon, en pause (propriétaire, 30 déc.) | `saintmartin` → `republique` (2550 ; 1553,5), n (0,977 ; 0,215) |  |
+| rue:poissonniere | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `montmartre` → `poissonniere` (1109 ; 1291), n (0,977 ; 0,211) |  |
+| rue:bonnenouvelle | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `poissonniere` → `bonnenouvelle` (1466 ; 1366), n (0,979 ; 0,203) |  |
+| rue:saintdenis | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `bonnenouvelle` → `saintdenis` (1797 ; 1416,5), n (0,996 ; 0,091) |  |
+| rue:saintmartin | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `saintdenis` → `saintmartin` (2128,6 ; 1458), n (0,993 ; 0,121) |  |
+| rue:republique | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `saintmartin` → `republique` (2550 ; 1553,5), n (0,977 ; 0,215) |  |
+
+## Pris ailleurs (relevé du 30 déc.)
+
+Sujets tenus par une autre branche ou une autre session. Avant d'en prendre un, ou de toucher ces fichiers : `gh api repos/guillim/projet-obelisque/pulls`. Une ligne s'ôte quand sa PR est fusionnée ou fermée.
+
+| Qui | Sujet | À ne pas toucher en parallèle |
+|---|---|---|
+| PR 418 | T1080, voitures garées. **Attend le propriétaire** : +13 à +16 % rue Royale (limite 5 %) | `cars.ts`, `porteurs.ts`, `prechauffe.ts`, `decor/fusion.ts` ; B77, B284 |
+| PR 424 | T1100, page de mesure de charge sur iPhone | `client/charge/` ; ses chiffres d'abord, puis la fluidité (B370, B424, B775) |
+| PR 425 | T1070, corrections du mobilier commun | `zones/mobilier.ts`, `haussmann`, `garnier` ; B748, B1112 |
+| Session « intérieurs magasin » | T1061 à T1063, intérieurs des boutiques | `tools/lieux/commun/metier_*`, `mathurins`, `tronchet`, `vignon` ; B740, B1057 à B1059, B1320, B1324, B1381, B1382, B1385, B1444, B1488, B1493 |
+| PR 395 (Straussette) | T880, `batignolles`, de `clichy` au métro Rome ; cinq morceaux suivent vers l'Étoile | `clichy`, `amsterdam`, `shared/proto.ts` ; B1037, B1038 |
+| PR 419, 420 (Robirobz) | Train Saint-Lazare – Pont-Cardinet | `shared/train.ts`, `jeu/train.ts` |
+| PR 279, 310, 379, 401, 410, 412 (OrqueStoique21) | Nuit du festival : sapin, papillon, manège, gong, tenue à vélo, Envol | `decor/festival.ts`, `decor/nuit.ts`, `jeu/passage.ts`, `jeu/rendu.ts`, `shared/festival.ts` ; B537, B542, B551 |
+| PR 308 (OrqueStoique21) | Butte Montmartre : relief par zone, métro | `zones/zones.ts`, `zones/paquet.ts`, `zones/cycle.ts`, `shared/world.ts`, `relief.ts`, `walker.ts` ; B443, B904 |
 
 ## Backlog (not ordered, not started)
 
@@ -160,7 +163,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B1057 | Godot south of Sèze: nos. 1–4 out of reach, bare corner (`vignon.md`) | todo |
 | B1058 | Godot shops misplaced, Grainette (`vignon.md`) | todo |
 | B1059 | Beside Godot no. 8: nos. 6, 10 and its door unlike the photo (`vignon.md`) | todo |
-| B1031 | T715: walls of a neighbour inside an open place, 28 pairs named in `t715-murs`; worst: `rohan`→`tuileries`, `royale`→`malesherbes`, `rivoli`→`carrousel`, `augustin`→`havre` | todo |
 | B1032 | T726: `havre`: 151 draw calls at (58 ; 659), rebuild, bare horizon, lamp-post (8.1 ; 889) hit in a tight turn. Detail: `PLAN-archive.md` |
 | B1112 | (B1101) Loose leaf tufts, small trees: shared model, 19 packs | todo |
 | B1142 | (T767) Near HD fronts: skip objects out of view or behind the frontage | todo | ×0.89–0.91 at 3 m; needs a proven wall rectangle per street |
@@ -182,12 +184,9 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B1485 | (T1027, vu) Raccord `bourbon`–`esplanade`, porte fermée de face à 72 m : une bande verticale en treillis, haute comme l'image, devant la vue ; la même avec `IMAGES=anciennes`. Cause à chercher | todo |
 | B1481 | (T991) George V: nothing behind the doors of `lansquenet`, `jeandegand`, `louisvoyageur` (`PORTE_NUE` in `t553`) | todo |
 | B1488 | (T1049) Trade `bijoux`: no silverware (cutlery, cups, dishes), so `orfevre` shops show jewels; `builder-interieur` | todo |
-| B1489 | (T1049) Automatic interiors, before Vignon or Malesherbes: `pres_coupe.entiers` misses `vignon-boutiques-ombre1`, `vignon-mobilier1`, `malesherbes-mobilier1`, `-mobilier2` (old goods stay in the window); a neighbour's hidden wall still crosses `faubourgs` (`tronchet`), `meve`, `mroddys` (`augustin`); corner shop `finchley`: the square room sticks out of the slanted side front by about 0.6 m and shows from the side street (refuse or clip it); `pres_auto.batir` line 296 stops on `KeyError: 'paquet'` instead of leaving a refused new shop aside; `relever` cannot replay `royale` | todo |
 | B1442 | (T961) `georgev`: two one-storey bumps drawn 19.5 m high, (-1600; -33) and (-1713; 28), same defect as B1399 | todo |
-| B1453 | (T971 gare) `havre-pepiniere`: bare stone where the café of 43 rue Pasquier stands, seen from the forecourt towards (-281.5; 1103) | todo |
 | B1454 | (T971 gare) `photo_devanture.py` does not find the 2025 photos that exist around the station: cause to find | todo |
-| B1494 | (T1052) `vignon`, `malesherbes` : compléter `pres_coupe.entiers` avant toute pose automatique, sinon les anciennes cartes peintes restent dans la pièce | todo |
-| B1493 | (T1051) `poste` (rue Vignon) : un mur brun du lieu cache le fond de la salle ; à couper avant la pose (voir B1494, B1512) | todo |
+| B1493 | (T1051) `poste` (rue Vignon) : un mur brun du lieu cache le fond de la salle ; à couper avant la pose | todo |
 
 ## For later: multiplayer and server deployment
 
@@ -222,8 +221,6 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B776 | Scuffles differ between phones if started at once | later |
 | B1450 | (T970) Compter les lieux |
 | B1496 | `gp-salon.test.mjs` (T764, classement attendu) est instable : rouge une fois sur `main` (30 déc., run 52733574721), 23/23 trois fois de suite en local ; cause non cherchée | todo |
-| B1512 | (T1048) Pose HD là où deux lieux se touchent : le mur d'un voisin dans le plan de la glace échappe à `intrus` et bouche la vitrine (`psentiment` : `augustin-murs`, `havre-murs-b`) ; `parche` est dessinée aussi par `augustin`, dont la devanture simple reste devant la HD ; `azur` et `pasta` (`vignon`) : `tronchet` garde un mur dans la pièce après `--batir` | todo |
-| B1487 | (T1048) `metier_boulangerie.py`, `salle` : la même boucle du mur du fond que celle qui tournait sans fin au café et au restaurant (reste nul à la jointure des 8,28 m) ; y mettre la même garde | todo |
 | B544 | Left of B365/B364 (T246): a relayed player's climb gets no kept speed, no hands along an oblique edge, no reach, no sloped top; needs the message and the server (see B248) |
 | B249 | Climbing (T56c), online: relay path length, edge normal, post centre and radius, share of a jump down. Detail: `PLAN-archive.md` |
 | B492 | Server (T221, B247): gestures between two people on top. `server/index.ts`: feet within 0.35 m of each other (`memeNiveau`) instead of `low`, height carried in `take`, `npc`, `guard`; then lift the online limits (`niveauDistant`, `findTake`, `npcTarget`) and send the friend message from a top. Detail: `PLAN-archive.md` |
@@ -237,3 +234,8 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1507 | T1041 : une capture de `lieu.mjs --images` attend 44 à 50 s le départ du jeu (préparation complète au GPU, sans objet pour une photo) ; un départ de sonde sans cette préparation raccourcirait surtout `--seul` (93 s) | later |
 | B1508 | (T1041) Une vingtaine de fichiers de `commun/numeros/` citent de vraies marques en en-tête, contre `enseignes.md` (« ni dans le code ») : les retirer à l'assemblage de T972, puis durcir T722 | todo |
 | B1511 | (T1043) `amsterdam` rebâti sans rien changer diffère de sa v18 (sources communes modifiées depuis) : regarder cet écart à l'assemblage de T972 |
+| B1530 | (T1070) Apporter aux trottoirs des rues les rangs de pavés, le caniveau et l'usure du sol de la place (même shader déjà) |
+| B1531 | (T1070) Mobilier commun : étendre `LIEUX_MOBILIER` aux autres lieux ; y ajouter corbeilles, garde-corps et les réverbères à une lanterne des abords de l'Opéra, dessinés sans ligne `vie.mobilier` ; `lampA` de la place leur irait |
+| B1525 | (T1090) Façades des palais creusées en géométrie ou en couleurs de sommets (sous-face des corniches, appuis, bandeau) : repeintes sur leurs toiles seulement, elles ne se voyaient pas à la caméra du jeu |
+| B1526 | (T1090) Faire suivre le soleil doré à ce qui garde le soleil de T91 (`JOUR`, `OMBRE_JOUR`) : ville lointaine cuite, ombres cuites des murs ; recuire les paquets de lieux |
+| B1527 | (T1090) Refaire sur l'ombre dorée du jour les relevés réglés sur celle de T91 : `OMBRE_FONCE_JOUR` (part de lumière + 12 %, bleu / rouge + 40 % des dalles à l'enrobé sombre) et `TACHE_SOL` (tache moins bleue que l'ombre du sol, 4 à 8 niveaux) ; puis resserrer les bornes de `lumiere.test.ts` et `t200.test.ts` |

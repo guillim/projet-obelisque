@@ -18,6 +18,16 @@ import { BUS_PLAQUE, imagesMobilier, materiauImages } from './mobilier-pres';
 
 /** T251 : [rayon, hauteur] (m) du feu tricolore, qui s'efface entre la caméra et le joueur (efface.ts). */
 export const EFFACE_FEU: [number, number] = [0.13, 3.8];
+/** Borne noire de Paris : pied évasé, fût de fonte, bande blanche réfléchissante, tête en calotte (`n` côtés ; T1070 : aussi le potelet des rues). */
+export const borneNoire = (n: number): Part[] => [[lathe([[0.125, 0], [0.105, 0.07], [0.085, 0.12], [0.08, 0.71]], n), 0x1b1c1c],
+  [lathe([[0.092, 0.71], [0.092, 0.77]], n), 0xf1f0ea], [lathe([[0.092, 0.77], [0.085, 0.86], [0, 0.905]], n), 0x222323]];
+/** Feu tricolore : fût gris « N », tête 3 feux à visières, répétiteur bas, caisson piéton au dos, boîtier bouton (T1070 : `feu` de zones/mobilier-modeles.ts relit ces pièces par leur rang). */
+export const feuTricolore = (): Part[] => [[cyl(0.06, 0.075, 3.2, 7, 0, 1.6, 0), 0x55595b], [cyl(0.09, 0.09, 0.12, 7, 0, 0.06, 0), 0x3a3d3f],
+  [box(0.24, 0.8, 0.26, 0, 3.4, 0), 0x1c1f22], [box(0.05, 0.16, 0.16, 0.14, 3.66, 0), 0x5a1512], [box(0.05, 0.16, 0.16, 0.14, 3.4, 0), 0x5c4a12], [box(0.05, 0.16, 0.16, 0.14, 3.14, 0), 0x38e07a],
+  [box(0.1, 0.03, 0.2, 0.19, 3.75, 0), 0x16181a], [box(0.1, 0.03, 0.2, 0.19, 3.49, 0), 0x16181a], [box(0.1, 0.03, 0.2, 0.19, 3.23, 0), 0x16181a],
+  [box(0.12, 0.38, 0.13, 0.08, 1.95, 0.0), 0x1c1f22], [box(0.03, 0.08, 0.08, 0.15, 2.07, 0), 0x6a1a14], [box(0.03, 0.08, 0.08, 0.15, 1.95, 0), 0x6a5814], [box(0.03, 0.08, 0.08, 0.15, 1.83, 0), 0x2fbf68],
+  [box(0.14, 0.44, 0.26, -0.11, 2.6, 0), 0x1c1f22], [box(0.02, 0.15, 0.15, -0.185, 2.71, 0), 0x6e1c16], [box(0.02, 0.15, 0.15, -0.185, 2.5, 0), 0x1f6a3c],
+  [box(0.1, 0.16, 0.08, -0.09, 1.1, 0), 0x8b8f91], [box(0.02, 0.05, 0.05, -0.145, 1.12, 0), 0xd8d4c4]];
 /** Mobilier renversable (T16 D-3) et ses taches d'ombre (T45). */
 export function renversables(d: Decor): void {
   const { scene, inst } = d;
@@ -28,16 +38,7 @@ export function renversables(d: Decor): void {
   const hash = (i: number) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
   // Profils tournés sans couvercle (le dessous ne se voit jamais) : peu de triangles, il y en a plus de 250 sur la place.
   const postGeo = colored([[lathe([[0.125, 0], [0.122, 0.1]], 7), 0x9d978b], [lathe([[0.122, 0.1], [0.085, 0.62], [0.06, 0.665], [0, 0.67]], 7), 0xe4e1d8]]);
-  // Borne noire de Paris : pied évasé, fût de fonte, bande blanche réfléchissante, tête en calotte
-  const borneGeo = colored([[lathe([[0.125, 0], [0.105, 0.07], [0.085, 0.12], [0.08, 0.71]], 6), 0x1b1c1c],
-    [lathe([[0.092, 0.71], [0.092, 0.77]], 6), 0xf1f0ea], [lathe([[0.092, 0.77], [0.085, 0.86], [0, 0.905]], 6), 0x222323]]);
-  // Feu tricolore : fût gris « N », tête 3 feux à visières, répétiteur bas, caisson piéton au dos, boîtier bouton
-  const sigGeo = colored([[cyl(0.06, 0.075, 3.2, 7, 0, 1.6, 0), 0x55595b], [cyl(0.09, 0.09, 0.12, 7, 0, 0.06, 0), 0x3a3d3f],
-    [box(0.24, 0.8, 0.26, 0, 3.4, 0), 0x1c1f22], [box(0.05, 0.16, 0.16, 0.14, 3.66, 0), 0x5a1512], [box(0.05, 0.16, 0.16, 0.14, 3.4, 0), 0x5c4a12], [box(0.05, 0.16, 0.16, 0.14, 3.14, 0), 0x38e07a],
-    [box(0.1, 0.03, 0.2, 0.19, 3.75, 0), 0x16181a], [box(0.1, 0.03, 0.2, 0.19, 3.49, 0), 0x16181a], [box(0.1, 0.03, 0.2, 0.19, 3.23, 0), 0x16181a],
-    [box(0.12, 0.38, 0.13, 0.08, 1.95, 0.0), 0x1c1f22], [box(0.03, 0.08, 0.08, 0.15, 2.07, 0), 0x6a1a14], [box(0.03, 0.08, 0.08, 0.15, 1.95, 0), 0x6a5814], [box(0.03, 0.08, 0.08, 0.15, 1.83, 0), 0x2fbf68],
-    [box(0.14, 0.44, 0.26, -0.11, 2.6, 0), 0x1c1f22], [box(0.02, 0.15, 0.15, -0.185, 2.71, 0), 0x6e1c16], [box(0.02, 0.15, 0.15, -0.185, 2.5, 0), 0x1f6a3c],
-    [box(0.1, 0.16, 0.08, -0.09, 1.1, 0), 0x8b8f91], [box(0.02, 0.05, 0.05, -0.145, 1.12, 0), 0xd8d4c4]]);
+  const borneGeo = colored(borneNoire(6)), sigGeo = colored(feuTricolore());
   const bhGeo = colored([[cyl(0.13, 0.15, 0.92, 9, 0, 0.46, 0), 0xe8e6e0], [cyl(0.135, 0.135, 0.12, 9, 0, 0.78, 0), 0xd86a1e], [cyl(0.15, 0.16, 0.06, 9, 0, 0.03, 0), 0x8e897f], [ball(0.13, 0, 0.92, 0, 1, 0.4, 1), 0xdcdad3]]);
   const propGeo = [postGeo, sigGeo, borneGeo, bhGeo, vaubanGeo()], propMat = [vcSmooth, effacable(vcFlat, EFFACE_FEU[0], EFFACE_FEU[1]), vcSmooth, vcSmooth, vcFlat];
   const slot = props.map(() => 0), meshes: THREE.InstancedMesh[] = [], SANS_TACHE = new THREE.Matrix4().makeScale(0, 0, 0);

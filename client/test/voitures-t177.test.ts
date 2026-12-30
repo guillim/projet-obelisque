@@ -151,7 +151,7 @@ describe('B303 — la circulation s\'efface au bout de ses rues, le saut ne se v
     const scene = new THREE.Scene(), flotte = buildFleet(scene, [0, 1, 0, 1], [0xffffff, 0xffffff, 0xffffff, 0xffffff], 4, 2);
     const cam = new THREE.PerspectiveCamera(55, 844 / 390, 0.3, 900); cam.position.set(0, 0.8, 0); cam.lookAt(1, 0.8, 0); cam.updateMatrixWorld(true);
     const tous = scene.children.filter(o => (o as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[], m4 = new THREE.Matrix4();
-    const loin = tous.find(o => o.geometry.attributes.position.count === G[0].far.attributes.position.count)!, taches = tous.find(o => o.name === 'ombres-voitures')!;
+    const loin = tous.find(o => (o.geometry.index ?? o.geometry.attributes.position).count === G[0].far.attributes.position.count)!, taches = tous.find(o => o.name === 'ombres-voitures')!;
     const image = () => { [[-300, 0], [-300, 0], [90, 0], [-300, 0]].forEach(([x, y], i) => flotte.set(i, x, y, 0, 0)); scene.onBeforeRender(null as never, scene, cam, null as never, null as never, null as never); };
     const taille = (im: THREE.InstancedMesh) => { im.getMatrixAt(0, m4); const e = m4.elements; return Math.hypot(e[0], e[1], e[2]); };
     image(); expect(loin.count).toBe(1); expect(taille(loin)).toBeCloseTo(1, 5); const n1 = taches.count, t1 = taille(taches); expect(n1).toBeGreaterThan(0);

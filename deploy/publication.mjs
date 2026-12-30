@@ -12,7 +12,9 @@ const chaines = t => [...t.matchAll(/'([^']+)'/g)].map(m => m[1]);
 
 // Tous les noms de paquet que le code compose (`${X_VERSION}-…`) ou écrit en clair ('….txt', '….jpg', '….ktx2', '….webp') : une forme
 // nouvelle doit être ajoutée ici et à la liste plus bas, sinon rien n'est publié
-const FORMES = ['${HD_VERSION}-${mat}-${carte}${EXT}', '${CIEL_VERSION}-ciel.jpg', '${PROCHES_VERSION}-manifeste.txt', '${prefixe(m)}-${m.nom}-${s}'];
+// T1070 : les feuilles fines des platanes, un nom entier écrit dans zones.ts ; relu là, il suit un changement de numéro
+const feuilles = trouve(src('zones/zones.ts'), /fetch\('(tex\/feuilles-\d+\.txt)'/, 'tex/feuilles-<n>.txt');
+const FORMES = [feuilles, '${HD_VERSION}-${mat}-${carte}${EXT}', '${CIEL_VERSION}-ciel.jpg', '${PROCHES_VERSION}-manifeste.txt', '${prefixe(m)}-${m.nom}-${s}'];
 // suffixes et extensions, pas des noms entiers
 const MORCEAUX = ['.txt', '.ktx2', '.ktx2.txt', 'geo.txt', 'c.ktx2.txt', 'n.ktx2.txt', 'r.ktx2.txt'];
 // la liste d'empreintes (T120) cite les fichiers des personnes sans les demander : contrôlée plus bas, elle doit dire exactement les mêmes
@@ -48,7 +50,7 @@ const zones = fs.readdirSync(LIEUX).filter(n => fs.existsSync(path.join(LIEUX, n
 });
 if (!zones.length) { console.error('publication : aucune fiche de lieu dans tools/lieux'); process.exit(1); }
 // T317 : version.txt accompagne toujours la page, avec la même version qu'elle
-const liste = ['index.html', 'version.txt', ...photos, ciel, manifeste, ...modeles.flatMap(m => suffixes.map(s => `tex/${m}-${s}`)), 'tex/LICENCE-Rocketbox-MIT.txt', ...zones, ...metiers];
+const liste = ['index.html', 'version.txt', ...photos, ciel, feuilles, manifeste, ...modeles.flatMap(m => suffixes.map(s => `tex/${m}-${s}`)), 'tex/LICENCE-Rocketbox-MIT.txt', ...zones, ...metiers];
 
 const cites = [...src(EMPREINTES).matchAll(/^\s*'([^']+)':/gm)].map(m => `tex/${m[1]}`), personnes = modeles.flatMap(m => suffixes.map(s => `tex/${m}-${s}`));
 const ecart = [...cites.filter(f => !personnes.includes(f)), ...personnes.filter(f => !cites.includes(f))];

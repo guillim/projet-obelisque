@@ -446,7 +446,8 @@ def lanterne_rouge(A):
 def lanterne_papier(A):
     """Le cylindre de papier clair cerclé de bois, comme devant les comptoirs de nuit."""
     P = [(0.09, 0.0)] + [q for k in range(4) for r in ((0.13, 0.148, 0.148, 0.13)[k],) for q in ((r, 0.041 + 0.082 * k), (r - (0.012 if k < 3 else 0.03), 0.082 + 0.082 * k))]
-    A.tour(0, 0, 0, P, 'lumiere', 12, k=2.05); [A.tour(0, 0, z, [(r, 0), (r, 0.024)], 'sombre', 12, k=1.0) for z, r in ((-0.018, 0.092), (0.324, 0.103))]; CA.fil(A, 0.345)
+    for k, e in enumerate((1.2, 1.42, 1.32, 1.1)): A.tour(0, 0, 0, P[2 * k:2 * k + 3], 'c-mie', 12, k=e)            # le papier est chaud, plus clair au niveau de l'ampoule : blanc, il brûlait à 3 m (T1052)
+    [A.tour(0, 0, z, [(r, 0), (r, 0.024)], 'sombre', 12, k=1.0) for z, r in ((-0.018, 0.092), (0.324, 0.103))]; CA.fil(A, 0.345)
 def lanterne_soie(m):
     """La lanterne en goutte des ruelles du Sud : soie de couleur, arêtes de bambou."""
     def f(A):

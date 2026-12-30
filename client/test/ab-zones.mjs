@@ -16,7 +16,8 @@ import { lancer } from './navigateur.mjs';
 const VUES = {
   place: { 'oeil-ile': [-6, -34, 69], depart: [24.5, -45, 132] },
   // T1054 : références jugées fluides (rue Royale ; grand axe des Tuileries, loin de la foire) et lieux du Louvre à Notre-Dame
-  royale: { nord: [0, 200, 90], sud: [0, 330, 270] },
+  // T1080 : `garees`, l'endroit d'où l'on voit le plus de voitures garées à moins de 32 m
+  royale: { nord: [0, 200, 90], sud: [0, 330, 270], garees: [-10.8, 278.1, 0] },
   arts: { 'quai-est': [1200, -143, 6], 'quai-ouest': [1320, -120, 190], pont: [1427, -178, 97], institut: [1428, -190, 277] },
   colonnade: { facade: [1560, 57, 180], eglise: [1530, 55, 0], pire: [1573, 66.4, 150], 'place-nord': [1548, 135, 280] },
   pontneuf: { quai: [1560, -48, 10], pont: [1744, -45, 270], statue: [1740, -201, 180], dauphine: [1790, -212, 0],
@@ -27,6 +28,9 @@ const VUES = {
     'porte-orfevres-aller': [2263, -360, -2], 'porte-orfevres-retour': [2277, -361, 178] },
   etoile: { 'anneau-2036': [-2036, 33, 350], 'anneau-2100': [-2100, 88, 75], 'anneau-2193': [-2193, -62, 224], 'anneau-2240': [-2240, -3.5, 180] },
   rondpoint: { 'vers-est': [-700, -3, 0], 'vers-ouest': [-800, -3, 180], 'palais-face': [-678, -80, 307], 'palais-biais': [-690, -90, 340] },
+  // T1070 : mobilier commun : kiosque et platane, bouche de métro, rang de potelets et d'arbres
+  haussmann: { kiosque: [-54.3, 998.6, 194], metro: [50.5, 1042.4, 194], potelets: [10, 1032.2, 14] },
+  garnier: { candelabre: [434.3, 1080.6, 275], feu: [456, 939, 300], carrefour: [458, 942, 250] },
   fayette: { 'rue-436': [436, 1152, 47], 'rue-470': [470, 1190, 227] },
   // T930 : la foire des Tuileries, boucle arrêtée et horloge fixée (`jouer`). `manege` : 0 la roue après `pas` pas, 1 les autos (la mienne
   // posée en `auto` = [x, y, cap en rad]), 2 le grand huit à `s` m de voie. Sans `manege` : à pied dans l'allée.

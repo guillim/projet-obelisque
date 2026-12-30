@@ -12,6 +12,12 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 30 déc. : T1101 (B1031), les murs qui barraient la rue côté quai au pied du Louvre (lieu `galerie`) et la rue de la Pépinière vers `havre` partent quand le voisin est montré (`catalogue.rendus`, sans refaire de paquet) ; les autres paires du relevé ne sont jamais à l'image.
+- 30 déc. : relevé des branches : `capucines`, `montmartre` (T846, T847, T874 à T939, PR 408) et sept lignes de rues en jeu quittent `PLAN.md` ; « Pris ailleurs » y dit qui tient quoi.
+- 30 déc. : T1090 (heure dorée), la lumière du jour devient celle d'une fin d'après-midi : soleil doré, ombres bleues, voile doré vers le soleil, ciel photo rééclairé, liseré sur les gens ; nuit et Noël inchangés (`t1090.test.ts`). Adoptée par le propriétaire sur planches. Retour : `git revert` de la fusion. Non vérifiés : iPhone, temps d'image avec les paquets, tout test de rendu. Restent B1525, B1526, B1527.
+- 30 déc. : T1048 à T1052, intérieurs et garnitures automatiques de treize métiers (PR 417) ; relue, mode d'emploi corrigé par T1056.
+- 30 déc. : T1053, corrections de relecture de T995 (`tronchet` v36) ; relue, défauts restants repris par T1056.
+- 30 déc. : T995, intérieurs automatiques : quatorze boutiques rue Tronchet, posées par `pres_auto.py`. Restent B1478 et les boutiques sans métier.
 - 30 déc. : T1060, esplanade des Invalides : les deux maisons aux bouts bruns du quai étaient des péniches du relevé, ôtées ; murs nus de deux cours habillés de façades. `esplanade` v13, `bourbon` v15, `invalides` v10. Vu en jeu ; aucun essai de rendu. Restent B1515, B1516.
 - 30 déc. : T1055 (Colonnade ; ferme B1482), devant la Colonnade du Louvre, `carree` et `louvre` ne se dessinent plus que par ce que montre le porche, à image égale. Mesures : `PROGRESS.md`, « T1055 (Colonnade) ». Non vérifiés : iPhone, `regression`, `multi`, `perf`.
 - 30 déc. : T1054 (mesure de fluidité), temps par image d'`arts` à `notredame` contre des lieux jugés fluides, rien de corrigé. Suite : T1055 (Colonnade).
@@ -570,6 +576,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Tâches terminées
+| T1090 | **Heure dorée** (propriétaire, 30 déc. : « ça me semble pas mal, on va fusionner, et on verra plus tard si jamais ça ralentit trop l'app ») : la lumière du jour d'une fin d'après-midi | done | builder-visual | Soleil doré à luminance égale, ombres bleues, voile doré et plus dense vers le soleil, ciel photo rééclairé, liseré sur les gens du paquet ; façades essayées puis retirées (B1525). Nuit et Noël inchangés (`t1090.test.ts`). Dalles rouge − bleu 11 à 19 pour une règle de 12 à 18, accepté. Retour : `git revert` de la fusion. Non vérifié : iPhone, temps d'image avec les paquets, tests de rendu. Restent B1526, B1527. `lumiere.md` |
 | B1455 | **Devantures de la gare, première vague (`havre`)**, ex-T971 (numéro pris aussi par la rue Tronchet) : 21 numéros du relevé T770 (cour et rue du Havre, rue Saint-Lazare, 2 rue d'Amsterdam, 43 rue Pasquier) | done | builder-devanture-simple | Un dessinateur par numéro, témoins, reprises, puis un assemblage : `havre` v27, `pepiniere` et `amsterdam` v18. Relecture faite, reprises en `havre` v28 et `pepiniere` v19 (fonds, stores, `t553` étendu aux `LIGNES`). Puis T972. Limites : 102, 107, 108-110, 111 et 1 Havre « à confirmer » (`docs/details-havre.md`) ; aucun test de rendu, rien vu sur iPhone |
 | T769 | **Devantures autour de la gare Saint-Lazare** (propriétaire, 29 déc.) : brancher `numeros/` pour `havre` | done | builder | Fait, et pour `pepiniere` et `amsterdam` : un fichier par numéro remplace, renomme ou ajoute une devanture, rue et arcades, un seul fichier pour deux lieux ; paquets identiques sans fichier. Budget et clefs : `docs/lieux/havre.md` (T769). Reste : les dessinateurs, puis un assembleur. Limites : 448 triangles libres à `havre` ; rebâtir y déplace 7 petits solides |
 | T770 | Même demande : qui est là, numéro par numéro (cours du Havre et de Rome, rue Saint-Lazare, débuts des rues d'Amsterdam, de Rome et du Havre) | done | builder | Relevé fait : tableau numéroté de `docs/details-havre.md` (59 lignes, « dessiner », « neuf », « HD », « à confirmer »). Reste : un dessinateur par numéro. Limites : ordre de visibilité estimé, non mesuré ; numéros des arcades `verres` et `quai` à établir ; aucun test de rendu |
@@ -849,6 +856,8 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 | D15 | Repo pushed to GitHub, `CLAUDE.md` and this plan written | 16 Dec | — |
 
 ## Backlog clos
+
+- B1031 (T715, clos par T1101, 30 déc.) : murs d'un voisin dans un lieu ouvert. Corrigés : `louvre`→`galerie`, `augustin`→`havre`. Les autres paires ne sont jamais à l'image là où l'on marche (vérifié par `t715-murs`), sauf `haussmann`→`havre` et `havre`→`augustin`, gardées pour la vue, et les deux de `paix` (B1085).
 
 28 Dec (B886, room in `PLAN.md`): settled halves of three rows removed, what is left stays there under the same ID. Original text:
 - B1300 (T823, 29 déc.) : coin noir au-dessus du passage est de `carree` ; corrigé, `docs/details-colonnade.md`, étape 7.
@@ -2139,3 +2148,32 @@ Ses mots : garder ce qui demande beaucoup de travail, faire tout de suite ce qui
 | T825 | `orfevres`: quai des Orfèvres, Palais, Sainte-Chapelle | done | builder | v13, niveau 21, corrigée après relecture ; raccords faits ; reste façades en double (T993), iPhone ; fluidité : comme T824 |
 | T826 | `notredame` | done | builder | v11, niveau 21, bouts ouverts, raccord (i) fait ; 59 349 triangles, au-dessus des 95 % visés (57 000), sous la règle de 60 000 ; reste commerces, raccord (ii), façades en double (T993), iPhone ; fluidité : comme T824 |
 | T824 | `pontneuf`: Pont Neuf, place Dauphine | done | builder | v11, niveau 21, corrigé ; reste B1464, iPhone : `lieux/pontneuf.md` ; fluidité (`arts` et `colonnade` aussi) mesurée après la fusion de la PR 394, un défaut donne une PR dédiée (propriétaire, 30 déc.) |
+| T1048 | Garnitures automatiques : café (40 boutiques) et restaurant (110) ; le registre | done | builder-devanture | Registre `garnir_<métier>.py` chargé tout seul ; `garnir_cafe.py` (4 décors), `garnir_restaurant.py` (5 tables, 3 teintes). À blanc sur 78 façades réelles, trois variantes : toutes dans les bornes. Aucune rue publiée. Outil corrigé : cadre décollé du mur, salière dans l'assiette, plantage au refus, bouteilles hors du comptoir, décor simple oublié signalé. Reste : poser dans les rues ; regarder `pepiniere` (B1486). `devantures-hd.md`, « Ajouter une garniture » |
+| T1049 | Garnitures automatiques : bijoux et montres (40), chaussures (26), opticien (21) | done | builder-devanture | `garnir_bijoux.py`, `garnir_chaussures.py`, `garnir_opticien.py` : toutes les façades relevées de 2,4 m et plus passent la sonde du premier coup à blanc, 6 variantes, 5 897 triangles au plus ; douze regardées en jeu dans une copie (face, biais), rien de posé. Ne pas poser `finchley` (angle : la salle sort dans la rue). Avant de poser à Vignon ou Malesherbes : B1489. Limite : `orfevre` en joaillier (B1488). Non faits : essais de rendu, iPhone, relecture |
+| T1050 | Garnitures automatiques : épicerie, chocolatier, boulangerie, pharmacie (ex-T1030) | done | builder-devanture | Quatre `garnir_*.py`. À blanc : 11 épiceries sur 12, 9 chocolatiers, 6 boulangeries, 5 pharmacies sur 6 ; refusées : 2 trop larges (plus de 14 m). `beignets` non pris : le métier n'a pas de beignet. Rien n'est inscrit dans un lieu. B1490 : boucle sans fin dans `salle` de `metier_cafe` et `metier_boulangerie`, contournée. B1491 : `intrus` saute un flanc d'immeuble dans les mailles `entiers` (Vignon). Détail : `devantures-hd.md` |
+| T1051 | Intérieurs partagés nouveaux : agence (`banque`, 31 : banques, assurances, intérim, poste) et restauration rapide (`grill`, `rotisserie`, 23), avec leur garniture | done | builder-interieur | Après le registre de T1048. B1492, B1493 |
+| T1052 | Intérieurs partagés nouveaux : cantine asiatique (`comptoir-japonais`, 22) et salon de thé (`salonthe`, `the`, 17), avec leur garniture | done | builder-interieur | `metier_asiatique.py` (38 pièces), `metier_salonthe.py` (34), `garnir_*.py` des deux ; éprouvés à blanc de 3 à 14 m, aucune adresse posée. Boucle sans fin de `metier_cafe.salle` corrigée. `PROGRESS.md`, T1052 |
+| B1487 | (T1048) boucle sans fin du mur du fond, `metier_boulangerie.py` | Faite (fermée par T1056, 30 déc.) : garde dans les sept métiers, essai `garnitures-metiers.test.mjs` |
+| B1489 | (T1049) `entiers` incomplet, murs voisins, `finchley`, `KeyError`, `royale` | Faite (fermée par T1056, 30 déc.), essai `garnitures-metiers.test.mjs` |
+| B1494 | (T1052) `vignon`, `malesherbes` : `pres_coupe.entiers` à compléter | Faite (fermée par T1056, 30 déc.) : règle générale, rien à écrire dans les fiches |
+| B1512 | (T1048) mur d'un voisin dans la vitrine, `parche`, `azur`, `pasta` | Faite (fermée par T1056, 30 déc.) : ôté, ou boutique refusée (`parche`) |
+| B1497 | (T1053) coin de Marionneau ouvert sur la salle, vu de la rue des Mathurins ; Café Bouton | Faite (fermée par T1056, 30 déc.) : `garder` dans les fiches de `mathurins` et `vignon` |
+
+## Tâches et rues en jeu (relevé des branches, déplacées de `PLAN.md` le 30 déc.)
+
+Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lignes B de `docs/lieux/grands-boulevards.md`. Statuts d'origine gardés.
+
+| ID | Task | Status | Owner | Notes |
+|---|---|---|---|---|
+| T874–T883, T886, T893–T899, T902–T929, T935–T939 | `capucines`, `montmartre` | doing | builders | B1240–B1433 (parts) |
+| T846, T847 | `capucines` shops check; `montmartre` drawing 1 | doing | builder | B1222–B1225 |
+
+| Rue | Branche | Fait | Portes (x ; y) et raccord | Touche aussi |
+|---|---|---|---|---|
+| rue:orfevres (quai des Orfèvres, Palais, Sainte-Chapelle) | `claude/brave-brown-jrwdkw` | en jeu (v13) | `orfevres` → `notredame` (2270 ; -360,4) n (0,999 ; -0,034) |  |
+| rue:notredame (parvis et cathédrale) | `claude/brave-brown-jrwdkw` | en jeu (v11) | à pied |  |
+| rue:arts (quai François-Mitterrand, pont des Arts) | `claude/brave-brown-jrwdkw` | en jeu (v13) | `galerie` → `arts` (1110,5 ; -145,7) n (0,994 ; 0,11), voitures ; `arts` → `pontneuf` (1500 ; -63,6) n (0,9672 ; 0,2541) | `galerie`, `louvre` |
+| rue:colonnade (Colonnade, place du Louvre) | `claude/brave-brown-jrwdkw` | en jeu (v11) | `carree` → `colonnade` (1464,6 ; 53,19) n (0,99305 ; 0,11771), à pied ; `colonnade`, sud vers `pontneuf` (1549,1 ; -36,4) n (0,118 ; -0,993) | `carree` |
+| rue:pontneuf (quai du Louvre, Pont Neuf, Vert-Galant, place Dauphine) | `claude/brave-brown-jrwdkw` | en jeu (v11) | `pontneuf` → `orfevres` (1850 ; -271) n (0,886 ; -0,463) | `arts` |
+| rue:capucines | `claude/peaceful-carson-rl6lf8` | raccordé (T924) | `garnier` → `capucines` (507 ; 893), n (0,76 ; 0,65), voitures | `garnier` |
+| rue:montmartre | `claude/peaceful-carson-rl6lf8` | raccordé (T941 à T944), relu, corrigé (T945) | `capucines` → `montmartre` (783 ; 1126), n (0,76 ; 0,65), voitures | `capucines` |

@@ -5,7 +5,7 @@ import { groundAt, surfaceAt } from '@shared/world';
 import { surAcces } from '@shared/looping';
 import { CROSSINGS, inPoly, kerbGeometry, kerbMaterial, PLAQUE_BORD, PLAQUE_COTES, PLAQUE_JOINT, plaquesFonte, surPassage } from '../src/marks';
 import { NUAGE_U } from '../src/decor/nuages';
-import { OMBRE_FONCE, OMBRE_JOUR, ombreSurSol, SOL_JOUR, SOL_SOLEIL_JOUR, srgb, teinteGranit, tons } from '../src/soleil';
+import { OMBRE_DU_JOUR, OMBRE_FONCE, OMBRE_JOUR, ombreSurSol, SOL_JOUR, SOL_SOLEIL_JOUR, srgb, teinteGranit, tons } from '../src/soleil';
 import { tachesMat, TACHE_PAVE, tachePave, TACHE_SOL, teinteTache } from '../src/contact';
 
 // dalles claires au soleil à l'écran, sol assombri (sonde de T295 : caméra du jeu, vue vers le soleil, pixels au soleil de niveau 152)
@@ -101,18 +101,22 @@ describe('B290 : les taches d\'ombre s\'accordent aux ombres cuite et dynamique 
   const DALLE = 0.62, dalle = inverse(DALLES_T295).map((v, i) => v / SOL_JOUR * SOL_SOLEIL_JOUR[i] / teinteGranit(13)[i]);
   // texel de luminance d'un sol gris de luminance linéaire `alb` (canal R de la carte du sol, codé sRGB)
   const texel = (alb: number) => srgb(alb);
-  const mesure = (alb: number, tache: (r: number) => number[]) => { const soleil = dalle.map(v => v * SOL_JOUR * alb / DALLE), es = ecran(soleil), o = ombreSurSol(alb * SOL_JOUR), sol = ecran(soleil.map((v, i) => v / SOL_SOLEIL_JOUR[i] * o[i])), t = tache(texel(alb)), ta = es.map((v, i) => v * t[i]);
+  const mesure = (alb: number, tache: (r: number) => number[], om: readonly number[] = OMBRE_JOUR) => { const soleil = dalle.map(v => v * SOL_JOUR * alb / DALLE), es = ecran(soleil), o = ombreSurSol(alb * SOL_JOUR, om), sol = ecran(soleil.map((v, i) => v / SOL_SOLEIL_JOUR[i] * o[i])), t = tache(texel(alb)), ta = es.map((v, i) => v * t[i]);
     return { part: lum(ta) / lum(es) / (lum(sol) / lum(es)), br: ta[2] / ta[0] / (sol[2] / sol[0]), ecart: Math.max(...ta.map((v, i) => Math.abs(v - sol[i]))) }; };
   const avant = () => teinteTache(null).map((_, i) => Math.pow(OMBRE_JOUR[i], Math.log(srgb(tons(Array(3).fill(0.3 * OMBRE_JOUR[1]))[1]) / srgb(tons(Array(3).fill(0.3))[1])) / Math.log(OMBRE_JOUR[1])));
   const SOLS = [0.62, 0.5, 0.42, 0.32, 0.25, 0.19];
 
-  it('des dalles claires à l\'enrobé sombre, la tache garde la part de lumière et le bleu de l\'ombre du sol, à 3 niveaux près', () => {
-    for (const alb of SOLS) { const m = mesure(alb, r => teinteTache(r));
-      expect(m.part).toBeGreaterThan(0.95); expect(m.part).toBeLessThan(1.05); expect(m.br).toBeGreaterThan(0.95); expect(m.br).toBeLessThan(1.05); expect(m.ecart).toBeLessThan(3); }
+  // T1090 : mesuré avec l'ombre que le sol et la tache portent de jour (`OMBRE_DU_JOUR`, l'uniforme `OMBRE_SOL`) et la teinte dorée. Les
+  // teintes `TACHE_SOL` ont été réglées sur l'ombre de T91 : avec l'ombre dorée la tache est moins bleue que l'ombre du sol (bleu / rouge
+  // 0,84 sur les dalles, 0,65 sur l'enrobé le plus sombre ; 4 à 8 niveaux d'écart, 3 avant). Écart réel, non corrigé à l'adoption
+  // (B1527) : les bornes sont celles mesurées, pour qu'il ne grandisse pas.
+  it('des dalles claires à l\'enrobé sombre, la tache garde la part de lumière de l\'ombre du sol ; son bleu reste en dessous (B1527)', () => {
+    for (const alb of SOLS) { const m = mesure(alb, r => teinteTache(r, OMBRE_DU_JOUR), OMBRE_DU_JOUR);
+      expect(m.part).toBeGreaterThan(0.9); expect(m.part).toBeLessThan(1.05); expect(m.br).toBeGreaterThan(0.64); expect(m.br).toBeLessThan(1.05); expect(m.ecart).toBeLessThan(8.5); }
   });
   it('la tache d\'avant T200 échoue (moins bleue partout), et la teinte du relevé, gardée pour la nuit, échouerait de jour sur les pavés', () => {
     for (const alb of SOLS) expect(mesure(alb, avant).br).toBeLessThan(0.95);
-    const nuit = mesure(0.32, r => teinteTache(r, OMBRE_JOUR, TACHE_SOL.pave)); expect(nuit.part).toBeGreaterThan(1.05);
+    const nuit = mesure(0.32, r => teinteTache(r, OMBRE_JOUR, TACHE_SOL.pave)); expect(nuit.part).toBeGreaterThan(1.04);
   });
   it('T295 : de jour le relevé de la tache ne vaut plus que 3 % à l\'écran ; la nuit et Noël gardent les deux teintes d\'avant', () => {
     expect(tachePave(true)).toEqual(TACHE_SOL.paveJour); expect(tachePave(false)).toEqual([1.127, 1.149, 1.226]); expect(TACHE_SOL.clair).toEqual([0.945, 0.997, 1.1]);

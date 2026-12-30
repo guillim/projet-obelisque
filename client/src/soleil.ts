@@ -9,6 +9,12 @@ import { Matrix4, Vector4 } from 'three';
 import { ECLAIRS, ECLAIRS_GLSL, ECLAIRS_U, eclairTeinte } from './decor/eclairs';
 import { STAGE } from '@shared/concert';
 export const JOUR = { soleil: 0xffe9c8, soleilI: 3.1, ciel: 0xc2d4f6, sol: 0xd0c0a0, hemiI: 0.5, env: 0.6 };
+/** Heure dorée (T1090, adoptée le 30 déc.) : les lumières que la scène allume de jour. Un soleil de fin d'après-midi plus doré et un
+ *  peu plus fort (sa teinte plus chaude porte moins de luminance : la même qu'en T91 à 2 % près, `t1090.test.ts`), un ciel d'appoint
+ *  plus bleu et un rebond du sol plus chaud ; la direction ne bouge pas (tout est cuit avec). `JOUR` (T91) reste ce à quoi la ville
+ *  lointaine cuite, les ombres cuites et la nuit se rapportent (B1526) : la nuit et Noël gardent ainsi leurs valeurs ; le feuillage
+ *  suit de jour par `rapportDore`. */
+export const LUMIERES_JOUR = { soleil: 0xffdca2, soleilI: 3.5, ciel: 0xb0c8fc, sol: 0xdcc090, hemiI: 0.5, env: 0.6 };
 export const T36 = { soleil: 0xffe9c8, soleilI: 2.7, ciel: 0xd0dcf2, sol: 0xa8946e, hemiI: 0.5, env: 0.6 };
 /** Couleur sRGB (0xrrggbb) en linéaire. */
 export const lineaire = (hex: number): [number, number, number] => [hex >> 16 & 255, hex >> 8 & 255, hex & 255].map(v => { const c = v / 255;
@@ -16,6 +22,11 @@ export const lineaire = (hex: number): [number, number, number] => [hex >> 16 & 
 /** Rapport, par canal, d'une lumière du jour à ce qu'elle valait en T36 : `soleil`, `ciel` ou `sol` (les deux derniers × l'hémisphère). */
 export const rapportT36 = (k: 'soleil' | 'ciel' | 'sol'): [number, number, number] => { const a = lineaire(JOUR[k]), b = lineaire(T36[k]);
   const i = k === 'soleil' ? JOUR.soleilI / T36.soleilI : JOUR.hemiI / T36.hemiI; return a.map((v, c) => v * i / b[c]) as [number, number, number]; };
+
+/** T1090 : rapport, par canal, d'une lumière de la scène de jour (`LUMIERES_JOUR`) à celle de `JOUR`. Pour ce qui est éclairé hors des
+ *  lumières de la scène et réglé sur `JOUR` (feuillage). */
+export const rapportDore = (k: 'soleil' | 'ciel' | 'sol'): [number, number, number] => { const a = lineaire(LUMIERES_JOUR[k]), b = lineaire(JOUR[k]);
+  const i = k === 'soleil' ? LUMIERES_JOUR.soleilI / JOUR.soleilI : LUMIERES_JOUR.hemiI / JOUR.hemiI; return a.map((v, c) => v * i / b[c]) as [number, number, number]; };
 
 /** Étalonnage (T37, T91), sans passe plein écran : dans la fonction de tons de chaque matériau, la courbe Neutre de Three.js,
  *  puis du contraste et une teinte froide dans les ombres, à peine chaude dans les lumières.
@@ -27,7 +38,10 @@ export const rapportT36 = (k: 'soleil' | 'ciel' | 'sol'): [number, number, numbe
  *  `expo` compense : le gris moyen retrouve son niveau. La nuit du passage a son propre dosage (`contrasteNuit`, sans
  *  teinte) : le shader la reconnaît à l'exposition, seul uniforme commun à tous les matériaux (nuit : `expoNuit`, sous 0,5 ;
  *  la courbe passe du dosage de nuit à celui du jour entre 0,5 et 1). */
-export const TONS = { expo: 1.54, expoNuit: 0.4536, contraste: 1, contrasteNuit: 0.1, pied: 0.34, genou: 0.3, froid: [0.94, 0.985, 1.08], chaud: [1, 0.99, 0.97], plein: 0.4 };
+export const TONS = { expo: 1.54, expoNuit: 0.4536, contraste: 1, contrasteNuit: 0.1, pied: 0.34, genou: 0.3, froid: [0.94, 0.985, 1.08], chaud: [1, 0.99, 0.97], plein: 0.4,
+  /** T1090 : teinte du jour, ombres plus bleues et lumières plus dorées. Elle remplace `froid` et `chaud` au-dessus de l'exposition
+   *  1,25 et n'y touche pas sous 1 : Noël est à 0,74 et prend 48 % de `froid` / `chaud`, qu'il garde tels quels. */
+  dore: { froid: [0.9, 0.98, 1.13], chaud: [1.03, 0.995, 0.92] } };
 const LUMA = [0.3, 0.59, 0.11];
 const NEUTRE = (c: number[], expo: number): number[] => {
   let v = c.map(x => x * expo); const x = Math.min(...v), d = 1 - 0.76;
@@ -40,20 +54,23 @@ export function tons(c: number[], expo = TONS.expo): number[] {
   const n = NEUTRE(c, expo).map(v => Math.max(v, 0)), j = Math.min(1, Math.max(0, expo * 2 - 1)), k = TONS.contrasteNuit + (TONS.contraste - TONS.contrasteNuit) * j;
   const l = n[0] * LUMA[0] + n[1] * LUMA[1] + n[2] * LUMA[2], q = Math.max(1 - l / TONS.genou, 0), f = 1 - k + k * Math.sqrt(l + TONS.pied * q * q);
   const t = Math.min(1, Math.max(0, l * f / TONS.plein));
-  return n.map((v, i) => v * f * (1 - j + j * (TONS.froid[i] + (TONS.chaud[i] - TONS.froid[i]) * t)));
+  const d = TONS.dore, jd = Math.min(1, Math.max(0, expo * 4 - 4));
+  return n.map((v, i) => { const fr = TONS.froid[i] + (d.froid[i] - TONS.froid[i]) * jd, ch = TONS.chaud[i] + (d.chaud[i] - TONS.chaud[i]) * jd;
+    return v * f * (1 - j + j * (fr + (ch - fr) * t)); });
 }
 /** Linéaire de l'écran → valeur sRGB (0 à 1). */
 export const srgb = (v: number): number => v <= 0.0031308 ? v * 12.92 : 1.055 * Math.min(v, 1) ** (1 / 2.4) - 0.055;
 /** Le GLSL de `CustomToneMapping`, à poser dans le bloc `tonemapping_pars_fragment` de Three.js (`jeu/monde.ts`). */
 export function glslTons(): string {
-  const f = (v: number) => v.toFixed(4), v3 = (a: number[]) => `vec3( ${a.map(f).join(', ')} )`;
+  const f = (v: number) => v.toFixed(4), v3 = (a: number[]) => `vec3( ${a.map(f).join(', ')} )`, d = TONS.dore;
+  const dore = ` + clamp( toneMappingExposure * 4.0 - 4.0, 0.0, 1.0 ) * mix( ${v3(d.froid.map((v, i) => v - TONS.froid[i]))}, ${v3(d.chaud.map((v, i) => v - TONS.chaud[i]))}, t )`;
   return `vec3 CustomToneMapping( vec3 color ) {
 	vec3 c = max( NeutralToneMapping( color ), vec3( 0.0 ) );
 	float j = clamp( toneMappingExposure * 2.0 - 1.0, 0.0, 1.0 );
 	float l = dot( c, ${v3(LUMA)} ), q = max( 1.0 - l * ${f(1 / TONS.genou)}, 0.0 );
 	float f = mix( 1.0, sqrt( l + ${f(TONS.pied)} * q * q ), mix( ${f(TONS.contrasteNuit)}, ${f(TONS.contraste)}, j ) );
 	float t = clamp( l * f * ${f(1 / TONS.plein)}, 0.0, 1.0 );
-	return c * ( f * mix( vec3( 1.0 ), mix( ${v3(TONS.froid)}, ${v3(TONS.chaud)}, t ), j ) );
+	return c * ( f * mix( vec3( 1.0 ), mix( ${v3(TONS.froid)}, ${v3(TONS.chaud)}, t )${dore}, j ) );
 }`;
 }
 
@@ -81,7 +98,10 @@ export function ombrePlateau(p: string, soleil: string): string {
  *  Le rouge est tenu près du bleu : le pied de la courbe de tons (Neutral) retire à chaque canal une part du plus faible, ce qui
  *  bleuit et fonce les ombres à l'écran (0,15 / 0,17 / 0,22 donnait bleu / rouge = 1,56 à l'écran sur les pavés). */
 export const OMBRE_JOUR = [0.19, 0.21, 0.26], OMBRE_NUIT = [0.5, 0.54, 0.62];
-export const OMBRE_SOL = { value: [...OMBRE_JOUR] };
+/** T1090 : l'ombre que l'uniforme du sol porte de jour, plus bleue (le ciel seul l'éclaire) et un peu plus creusée. Les ombres cuites
+ *  des murs et les taches gardent `OMBRE_JOUR`, auquel la nuit se rapporte aussi (B1526). */
+export const OMBRE_DU_JOUR: readonly number[] = [0.155, 0.2, 0.3];
+export const OMBRE_SOL = { value: [...OMBRE_DU_JOUR] };
 /** (B173, T115) Sur un sol sombre, le pied de la courbe de tons fonce et bleuit l'ombre plus que sur les dalles claires : à
  *  l'écran elle ne gardait que 0,28 de la lumière du sol au soleil sur l'enrobé (0,335 sur les dalles) pour un bleu / rouge de
  *  1,73 (1,26). L'ombre y garde donc plus de lumière, canal par canal (le rouge d'abord), en proportion de ce qui manque à la
@@ -114,11 +134,15 @@ export const ombreSurSol = (lum: number, ombre: readonly number[] = OMBRE_JOUR, 
  *  rouge / bleu d'avant (185 / 170) sur des dalles plus sombres, dans les 12 à 18 du propriétaire. Recalé sur une vue de jeu
  *  (vers le soleil, dalles les plus claires). Mesuré ensuite avec ces valeurs, même vue : 6,2 sans teinte, −7,8 à 0,1, 12,1
  *  livré (T436 : cible 15 sur des dalles plus claires ; à l'écran 17, 16 et 13 sur trois boîtes au soleil) ; sur trois boîtes de dalles à la caméra du jeu : 16, 12 et 10 (158 / 150 / 142, 154 / 148 / 142, 153 / 148 / 143). */
-export const GRANIT_ROUGE_MOINS_BLEU = 15;
 export const GRANIT_MESURE = { nu: 6.8, par01: 14.9 };
+export const GRANIT_ROUGE_MOINS_BLEU = 15;
 export const teinteGranit = (cible: number): [number, number, number] => { const t = Math.max(-0.15, Math.min(0.15, (GRANIT_MESURE.nu - cible) / GRANIT_MESURE.par01 * 0.1));
   return [1 - t, 1, 1 + t]; };
-export const SOL_SOLEIL_JOUR = teinteGranit(GRANIT_ROUGE_MOINS_BLEU), SOL_SOLEIL = { value: [...SOL_SOLEIL_JOUR] };
+export const SOL_SOLEIL_JOUR = teinteGranit(GRANIT_ROUGE_MOINS_BLEU);
+/** T1090 : la teinte que l'uniforme du sol porte de jour (`SOL_SOLEIL_JOUR` reste celle de la chaussée lointaine cuite de la rue Royale). Le soleil doré réchauffe déjà les dalles et leur ôte du vert (elles
+ *  tiraient au saumon, 159 / 146 / 136, avec la teinte rouge / bleu de `teinteGranit`) : ici ni rouge ajouté, un peu de vert, un peu moins de bleu. */
+export const SOL_SOLEIL_DU_JOUR: readonly number[] = [0.99, 1.02, 0.985];
+export const SOL_SOLEIL: { value: readonly number[] } = { value: [...SOL_SOLEIL_DU_JOUR] };
 /** Part gardée du reflet du soleil sur le sol, de jour (T91 : 0,6, car entier, avec le soleil et l'exposition de T91, il devenait une nappe
  *  beige de 30 m vers le soleil ; T370 : par canal, et multiplié par le ton de la pierre, 0,5 en moyenne : environ 0,76 ;
  *  la nappe est rompue de pierre en pierre ; un peu moins de rouge, un peu plus de bleu : un éclat blanc chaud, pas crème) ; 2 la nuit, soit 1 en moyenne, où la lune garde son reflet d'avant. Uniforme partagé, posé par `basculerNuit`. */

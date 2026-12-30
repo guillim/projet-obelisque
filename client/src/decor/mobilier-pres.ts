@@ -150,7 +150,7 @@ function pierreImage(g: THREE.BufferGeometry, lueur: number): THREE.BufferGeomet
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(Array.from({ length: n }, (_, i) => i)); return rvba(g, lueur);
 }
 /** Rectangle w × h tourné vers +z, qui montre la zone `z` de la texture (1,5 px de marge contre les mipmaps voisins). */
-function image(w: number, h: number, z: Zone, pans = 1, lueur: number = LUEUR.image): THREE.BufferGeometry {
+export function image(w: number, h: number, z: Zone, pans = 1, lueur: number = LUEUR.image): THREE.BufferGeometry {
   const g = new THREE.PlaneGeometry(w, h, pans), uv = g.attributes.uv, m = 1.5, u0 = (z[0] + m) / ATLAS, u1 = (z[0] + z[2] - m) / ATLAS, v0 = 1 - (z[1] + z[3] - m) / ATLAS, v1 = 1 - (z[1] + m) / ATLAS;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
   return rvba(g, lueur);

@@ -1,6 +1,6 @@
 {
- "asiatique": {"version": 1, "sha256": "74f7dfaa2841a209aa3bd4a6693526981eff2522704f43c4bca8ab99ab02ea5c"},
  "agence": {"version": 1, "sha256": "c86bce56c205f8728ff7788798f0ec7a931f6e142faa3879e48022a0c4e7856a"},
+ "asiatique": {"version": 2, "sha256": "01431c8c48525876499b974a2ede8e1338663c3b86726be3cc22ccd687ca929c"},
  "beaute": {"version": 1, "sha256": "ca196e99a9eec7d88c20e3cb76b9e7acb75c0fd26969a89941cc1b8797467884"},
  "bijoux": {"version": 2, "sha256": "9fafc980c23cbdbb11c6492eb93b8677e5024a87da51a329a959d76512d2570d"},
  "boulangerie": {"version": 1, "sha256": "d5270eb3cfe92b58ba96580e34966d62119b9ee09ce31e6ace59685097561080"},

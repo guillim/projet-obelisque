@@ -21,18 +21,6 @@ VITRINES = (
 TABLEAUX, TOUR = (3.55, 7.67, 8.89, 13.01), 16.56                                     # les tableaux noirs peints vides sur le mur (m), endroit puis envers : un seul doit se voir, sous l'ardoise écrite
 
 
-def franc(d, a, b, pas):
-    """Le départ `d` d'un mur peint, décalé d'un centième de millimètre s'il le faut : `salle` avance par pas flottants, et un pas qui tombe un cheveu avant la fin du motif ne l'avance plus (elle tournerait sans fin, B1490)."""
-    for k in range(50):
-        s, q = a, d + k * 1e-5
-        while s < b - 1e-6:
-            l = min(pas - (q + s - a) % pas, b - s)
-            if s + l == s: break
-            s += l
-        else: return q
-    raise SystemExit('aucun départ franc pour un mur de %.2f m' % (b - a))
-
-
 def mur(L, m):
     """(départ du mur peint, milieux des ardoises), la première au plus près de `m` : la boutique ne montre qu'un tableau, celui qu'on écrit. Au-delà de 9,9 m il en vient un second, écrit aussi, comme dans la boutique modèle."""
     vus = lambda d: [s for k in (-1, 0, 1) for t in TABLEAUX if -0.5 < (s := t + k * TOUR - d + 0.06) < L + 0.5]; l = []
@@ -54,4 +42,4 @@ def garnir(P):
     for x, y in P.libres([(s - 0.18, e + 0.18) for s, e, *_ in ardoises], 0.45):
         for s in file(x, y, 0.3, (1.3, 0.8, 1.6, 1.1)[v % 4])[:5]: P.met('suspension', s, -1.15, 2.2)
     P.vitrines(liste, P.Z, 0.92, (0.12, 0.09, 0.1, 0.14)[v % 4] if L > 6.5 else 0.06, 0.1)
-    return M, lambda A: salle(A, M.salle, (), bar, tuple(ardoises), franc(depart, 0.06, L - 0.06, M.MUR)), rampes(L, (-1.15, 2.35, 1.5, 1.7), (-2.2, 2.7, 1.3, 2.4), (-0.3, 2.5, 0.55, 1.7)), 'bois'
+    return M, lambda A: salle(A, M.salle, (), bar, tuple(ardoises), depart), rampes(L, (-1.15, 2.35, 1.5, 1.7), (-2.2, 2.7, 1.3, 2.4), (-0.3, 2.5, 0.55, 1.7)), 'bois'

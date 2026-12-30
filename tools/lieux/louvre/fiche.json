@@ -609,6 +609,18 @@
       "zone-galerie-loin-louvre-palais",
       "zone-galerie-loin-louvre-sol"
     ],
+    "rendus": [
+      {
+        "maille": "louvre-mur-dos-place",
+        "voisin": "galerie",
+        "boite": [
+          1027,
+          -142,
+          1103,
+          -134.5
+        ]
+      }
+    ],
     "voile": [
       {
         "recul": 120,
