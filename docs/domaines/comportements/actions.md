@@ -47,7 +47,7 @@ One line per test; what each proves in full: `histoire/actions.md`, "Checks".
 - vitest `temoins.test.ts` (T316: wall and 10 m, radius by victims, hit back, pedestrians' delay, speed and release at 60 s, a runner through, walls of a zone, roadway and a barrier, thresholds at ±0.2 m, standing crowd and concert without piling or shaking and back home, a walker passing wider, cost per step).
 - `node test/npc.mjs` (pedestrians acting on the player and on each other, a hugged pedestrian hugging back, 13 checks before lot 7 (21 Dec), fewer since: rules moved to vitest)
 - `node test/ami.mjs` (a hug makes a friend: follows without walking through anyone, defends a victim only and fast, 3 max, car wait, 2 min, 16 checks before lot 7 (21 Dec), fewer since: rules moved to vitest)
-- `grimpe.test.ts` (T56b: who climbs, the Heras line with its controls, the stage, a friend beside me on top, knocked mid-gesture, the remote gesture, three seeds of 5 minutes), `comportements.test.ts` (golden hashes, see `tests.md`)
+- `grimpe.test.ts` (T56b: who climbs, the Heras line with its controls, the stage, a friend beside me on top, knocked mid-gesture, the remote gesture, three seeds of 5 minutes), `comportements.test.ts` (golden hashes, see `tests/vitest.md`)
 - `densite-vie`, `selfie`, `npc`, `friend`, `crepes`, `concert`.
 - Steps listed elsewhere that also cover this domain (`npm run check -- --only=…`; what a change pulls at a merge is in `client/test/impact.mjs`): `ballon` (a pedestrian flying), `calin`, `t5`, `takedown`, `punch`, `kick`, `t44` (a pedestrian strikes), `voitures` (AI cars stop for people), `ouvertures`, `demarrage`, `multi`.
 
