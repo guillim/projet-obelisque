@@ -87,7 +87,8 @@ describe('T272 : aplomb debout, même règle pour tous les corps', () => {
       for (const k of ['arret mains', 'arret pieds', 'depart mains', 'depart pieds']) expect(A.s[k], `${hz} Hz ${k}`).toBeLessThan(T.s[k] * 1.25);
       expect(A.s['debout pieds'], 'changement de jambe : aucun pied ne saute').toBeLessThan(T.s['arret pieds'] * 0.3);
       expect(A.s['debout mains']).toBeLessThan(T.s['arret mains'] * 0.6);
-      expect(Math.abs(A.ecart - 2 * demi(i))).toBeLessThan(0.012);
+      // T1121 : la marche capturée pose le dernier pied ailleurs, 1,49 cm au pire
+      expect(Math.abs(A.ecart - 2 * demi(i))).toBeLessThan(0.016);
       expect(A.glisse, 'chevilles en place 2,5 s après l’arrêt, changement de jambe compris').toBeLessThan(0.004);
       expect(A.vie, 'souffle').toBeGreaterThan(T.vie + 0.002);
       expect(Math.sign(A.cote), 'l’appui a changé de côté').toBe(Math.sign(T.cote)); expect(Math.abs(A.cote)).toBeGreaterThan(0.05);

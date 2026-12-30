@@ -64,6 +64,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
 export interface Noyau {
   n: number; rest: THREE.Vector3[][]; corr: THREE.Quaternion[][];
   Q: THREE.Quaternion[]; P: THREE.Vector3[]; mix: Melange;
+  /** corps de femme, par profil (T1121 : la marche capturée qu'il joue) */
+  femme: boolean[];
   /** maillage de repos d'un profil (positions, 4 os et 4 poids par sommet) : mesures du corps affiché (T76) */
   geo(pf: number): { pos: ArrayLike<number>; bi: ArrayLike<number>; bw: ArrayLike<number> };
   /** image précédente : visible, position au sol (x, z du monde), détaillée */

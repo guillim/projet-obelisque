@@ -172,6 +172,8 @@ export interface People {
   crowd(cap: number): CrowdMesh;
 }
 export const PROFILE_COUNT = META.profiles.length;
+/** Rangs des modèles de femme du paquet (T1121 : la marche qu'ils jouent). */
+const FEMMES = new Set(FOULE.filter(m => m.nom[0] === 'f').map(m => m.rang));
 /** Genre d'une personne pour le paquet des personnes proches (look) : promeneur, joueur (le sien ou un autre), tirée de la foule. */
 export const GENRE_PROMENEUR = 0, GENRE_JOUEUR = 1, GENRE_FOULE = 2;
 // Tenues d'été des promeneurs du paquet (T74, listes dans tenues.ts). La « place » d'un promeneur choisit tout : modèle, cheveux, haut
@@ -529,7 +531,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   // Couches de pose (registre.ts) et étapes du cœur, rangées une fois par ORDRE
   const geo = (pf: number) => { const g = meshes[pf][0].im.geometry; return { pos: g.getAttribute('position').array, bi: g.getAttribute('aBi').array, bw: g.getAttribute('aBw').array }; };
   const poings = new Float32Array(n * 2);
-  const noyau: Noyau = { n, rest, corr, Q, P, mix, geo, vis, px, pz, wasNear, exw, gaze, nextBlink, poing: poings };
+  const femme = META.profiles.map(p => !p.male);
+  const noyau: Noyau = { n, rest, corr, Q, P, mix, femme, geo, vis, px, pz, wasNear, exw, gaze, nextBlink, poing: poings };
   const couches = COUCHES.map(f => f(noyau));
   // mesures des corps faites au chargement (profils ici, modèles du paquet à leur arrivée) : aucune au milieu d'une chute (T171)
   for (let pf = 0; pf < meshes.length; pf++) for (const k of couches) k.preparer?.(pf);
@@ -878,7 +881,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       const vari = new Float32Array(variantes.length * 4), cv = new THREE.Color();
       variantes.forEach(([hex, peau], j) => { if (hex === null) vari[j * 4] = -1; else { cv.setHex(hex); vari.set([cv.r, cv.g, cv.b], j * 4); } vari[j * 4 + 3] = peau; });
       mod.poing = mesurerPoing(mod.pos, mod.bi, mod.bw, mod.listes.find(l => !l.coupe)!.idx[0], mod.joints, OS_MAINS, OS_AVANT_BRAS)?.u; poingsU.push(mod.poing ?? POING_NUL);
-      const C0 = corriger(mod.joints), pf = meshes.length; objets.modele(pf - PROFILE_COUNT, mod, rang); rest.push(mod.joints); corr.push(C0); hautProche.push(mod.hauteur);
+      const C0 = corriger(mod.joints), pf = meshes.length; objets.modele(pf - PROFILE_COUNT, mod, rang); rest.push(mod.joints); corr.push(C0); femme.push(FEMMES.has(rang)); hautProche.push(mod.hauteur);
       aligner(C0, mod.joints, ha => paume([mod], ha, mod.joints[ha])); finFoule(rang, mod); enfants?.fin(rang, mod, C0, cartes);
       const slot = slotDe[pf] = FOULE.findIndex(mo => mo.rang === rang);
       // T391 : le troisième niveau est la liste du niveau fin de la foule (mêmes sommets, mêmes textures, sans les triangles qui ne se voient pas à 7 m)
