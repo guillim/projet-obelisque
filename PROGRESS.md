@@ -11566,6 +11566,15 @@ Demande du propriétaire : `CLAUDE.md` « beaucoup trop gros », « en dessous d
 - **Non vérifié** : aucun chiffre du §2 n'a été remesuré, d'où leur retrait. Langue : les fichiers déplacés restent en anglais, comme l'ancien `CLAUDE.md`.
 - **Non faits** : vitest entier, tout essai de rendu.
 
+## T1130 : pancarte du piédestal et bouton LIRE (30 décembre)
+
+Décision, coût et liste de retrait : `docs/domaines/decor/sculpture.md`, « Pancarte du piédestal » ; bouton : `docs/domaines/jeu.md`.
+
+- **Taille et hauteur.** Premier essai 3,3 × 2,6 m, milieu à 3,52 m : depuis la grille, la première ligne sortait par le haut de l'image. Retenu 3,3 × 2,3 m, milieu à 2,79 m : tout le texte tient au-dessus des pointes et de la tête du joueur. Gain de la peinture 1,25 neutre (gris bleu à l'ombre) puis 1,6 / 1,5 / 1,3.
+- **Coût.** Page 4 942 266 → 4 948 378 octets contre le parent ee7b66e6f. Programmes 126 → 126, textures 134 → 135 (page `#test`, sans paquets). Triangles calculés sur la géométrie : 322.
+- **Vu** (Chrome, écran de téléphone émulé, 844 × 390 et 667 × 320) : jour, festival, monde de Noël ; ouvert au toucher sur LIRE, fermé au toucher à côté.
+- **Essai rougi** par : mode voiture retiré, côté du piédestal retiré, choc retiré, marge à 0, une lettre changée.
+- **Non vérifié** : iPhone, encoches réelles, temps d'image, `regression`, vitest entier.
 ## T1123 : `decor.md` lisible en entier, sujets et histoire à part (30 décembre)
 
 - **Pourquoi.** Les docs de domaine pesaient 1,5 Mo et la règle demandait de les lire en entier (B1552). `decor.md` : 310 913 octets, 442 lignes, dont des puces de plusieurs milliers de caractères.
@@ -11575,3 +11584,13 @@ Demande du propriétaire : `CLAUDE.md` « beaucoup trop gros », « en dessous d
 - **Pièges.** `shared/looping.ts` n'était dans la carte du dépôt que parce que `decor.md` écrivait `looping.ts` nu : écrit `decor/looping.ts`, le contrôle 2 est passé rouge ; corrigé dans `mobilier.md`. Le début de la longue ligne « `decor/` (T59d… » avait disparu à la découpe : remis dans l'histoire de `maillages`. Sept essais existants n'étaient nommés que dans un récit : repris sous « Also » dans `camera.md`, `lointain.md`, `mobilier.md`.
 - **Renvois corrigés.** `docs/lieux/champs.md`, `rondpoint.md` (« The west cut » → `decor/lointain.md`), `tuileries.md` (« Wood » → `decor/arbres.md`). Les autres renvois disent `decor.md` sans section et restent justes. Commentaires du code non touchés.
 - **Vérifié.** `node test/docs.mjs` : 43 ok, 0 échec ; `npx vitest run test/impact.test.ts test/selection.test.mjs` : 21 réussis. **Non lancés :** vitest entier (GitHub), tout essai de rendu. **Non vérifié :** chaque règle gardée n'a pas été confrontée une à une au code (seulement les douteuses).
+
+## T1126 : `jeu.md` lisible en entier, sujets et histoire à part (30 décembre)
+
+- **Recette de `docs/domaines/METHODE.md`, outil `tools/docs/domaine.py`, sans les modifier.** Ancien `jeu.md` (166 577 octets sur `main` d2916d833, T1130 compris) découpé par `tools/docs/plan-jeu.txt` en 14 sujets : `boucle`, `gestes`, `escalade`, `camera`, `interface`, `langues`, `carte`, `a-pied`, `montures`, `pentes`, `gp`, `nuit`, `noel`, `sons`. Quatorze et non 8 à 12 : le Grand Prix, la nuit et Noël sont chacun ce qu'une tâche touche, et réunis ils dépassaient 16 000 octets.
+- **Tailles.** Document court 9 568 octets ; sujets 3 408 (`sons`) à 14 150 (`boucle`), 126 702 en tout ; histoire 182 778 (les lots mixtes y sont en double).
+- **Règles remplacées, restées dans l'histoire seulement :** cadrage à pied de T160 (remplacé par T1120, gardé pour `CAM_LARGE`), nom du monde gardé au retour (T64a, remplacé par la carte T761), « PARTEZ » (T756), « pas de téléport » de T471 (T721), petit biathlon de la place (26 déc.), bouton SPRINT et touche Maj (T565), noms générés seulement (T35), fil du ballon vertical (T224), poussée du coup de poing 1,5 m et immunité de plaquage 6 s (valeurs d'avant), public de 60 (T759), huit émoticônes (T129).
+- **Confronté au code** (script jetable : chaque identifiant et fichier entre accents graves cherché dans `client/src`, `shared`, `server`, `tools`, `client/test`) : tous existent sauf `vientDeHaut` (le document le disait déjà disparu, T240), `surroundings.gens` (le paramètre est le type `Entour`, champ `gens`) et des chemins hors Git (`qa/…`, `tools/map/data/`, `version.txt`). Constantes chiffrées des gestes, du sprint, des caméras et du ballon relues dans le code : identiques au document. La ligne d'essai `emote.mjs` décrit encore les noms générés d'avant T35 : notée en limite dans `interface.md`, non corrigée (essai de navigateur).
+- **Essais nommés hors de l'ancienne section « Checks »** (dans le texte des règles) : remis à la main dans « Checks » des sujets ; pour Noël et la nuit, les essais présents dans `client/test/` que l'ancien document ne nommait pas sont listés sans description.
+- **Renvois corrigés** vers les sujets : `docs/regles/strictes.md` (carabine → `jeu/noel.md`, langue de l'interface → `jeu/langues.md`), `docs/regles/projet.md`, `CONTRIBUTING.md`, `decor/{sol,monde,camera,mondes,mobilier}.md`, `tests.md`, `voitures.md`, `reseau.md`. Laissés : `zones.md` (à 12 octets de son plafond), `personnages.md` et `comportements.md` (tâches parallèles), `docs/lieux/malesherbes.md`, les histoires, deux commentaires du code (`jeu/trottinette.ts`, `jeu/textes.ts` : `docs/domaines/jeu.md`, toujours juste).
+- **Vérifié.** `python3 tools/docs/domaine.py couverture` : 188 numéros, 0 introuvable (2 dans l'histoire seule) ; 371 noms de fichiers, 0 introuvable (15 dans l'histoire seule, autres écritures des mêmes fichiers) ; `node test/docs.mjs` : 0 échec. Aucun essai vitest ne lit `jeu.md`. **Non lancés :** vitest (entier ou ciblé), tout essai de rendu. **Non vérifié :** chaque phrase des règles gardées n'a pas été rejouée contre le code, seulement les identifiants et les constantes citées.
