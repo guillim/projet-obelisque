@@ -119,7 +119,7 @@ Technique : Three.js 0.187.0, Vite, TypeScript strict. Chaque téléphone fait a
 | `docs/` | `domaines/` (règles et décisions de chaque partie du jeu), `lieux/` (les lieux et comment les bâtir), `design.md` (conception technique), `marketing/` (logo, captures, textes prêts à poster) |
 | `deploy/`, `render.yaml` | publication de la page ; serveur sur Render |
 
-Règles communes : `CLAUDE.md` ; tâches ouvertes : `PLAN.md` ; tâches finies : `PLAN-archive.md` ; historique technique : `PROGRESS.md`.
+Règles communes : `CLAUDE.md` et `docs/regles/` ; tâches ouvertes : `PLAN.md` ; tâches finies : `PLAN-archive.md` ; historique technique : `PROGRESS.md`.
 
 ## Licence
 

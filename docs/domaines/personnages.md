@@ -1,6 +1,6 @@
 # Domain: characters, rendering and animation
 
-Read in full before editing the paths that the table of `CLAUDE.md` sends here. How pedestrians decide, and also how the concert and ambient crowds are drawn (levels, bone-texture rows, full-character slots, in `rendu.ts` and `materiaux.ts`), is in `comportements.md`: read it too before touching those files; gestures and their rules in `jeu.md`. New decisions, limits, files and checks of this domain are written here, in the same commit as the code.
+Read in full before editing the paths that the table of `docs/regles/domaines.md` sends here. How pedestrians decide, and also how the concert and ambient crowds are drawn (levels, bone-texture rows, full-character slots, in `rendu.ts` and `materiaux.ts`), is in `comportements.md`: read it too before touching those files; gestures and their rules in `jeu.md`. New decisions, limits, files and checks of this domain are written here, in the same commit as the code.
 
 ## What is in the game
 

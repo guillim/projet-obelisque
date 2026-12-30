@@ -5,9 +5,11 @@
 //  4. un nom interdit (CLAUDE.md §3) paraît dans un fichier suivi, un nom de branche ou un message de commit depuis --depuis
 //     (défaut : merge-base avec origin/main ; sur un commit déjà dans main ou sans origin/main, depuis le premier parent). Les noms ne sont pas écrits ici : seules les empreintes
 //     SHA-256 de leur forme normalisée (minuscules, sans accents) le sont ; on compare celles des mots et des paires de mots.
-//  5. (T68) le tableau de CLAUDE.md « chemins → fichier de domaine » est incomplet : fichier de docs/domaines/ non nommé, fichier nommé
+//  5. (T68, T1122) le tableau de docs/regles/domaines.md « chemins → fichier de domaine » est incomplet : fichier de docs/domaines/ non nommé, fichier nommé
 //     disparu, chemin nommé disparu, ou fichier suivi du dépôt sous aucun chemin du tableau ;
-//  6. (T68) CLAUDE.md dépasse 30 000 octets ou PLAN.md 50 000, ou PLAN.md a de nouveau un titre « Done », « Log » ou « Journal »,
+//  6. (T68, T1122) CLAUDE.md dépasse 3 000 octets, un fichier de docs/regles/ son plafond (table REGLES) ou PLAN.md 50 000 ; un fichier de
+//     docs/regles/ n'est pas nommé dans CLAUDE.md, ou CLAUDE.md en nomme un disparu ; un des numéros §1 à §9 cités partout (« CLAUDE.md §3 »)
+//     n'est plus sur une ligne de CLAUDE.md qui nomme un fichier de docs/regles/ ; ou PLAN.md a de nouveau un titre « Done », « Log » ou « Journal »,
 //     ou une ligne de journal datée (« - 20 Dec — … ») ;
 //  9. (T78) le texte complet de la licence MIT des modèles Rocketbox (des formes en sont tirées dans la page) n'est plus dans
 //     client/index.html (en commentaire) ;
@@ -80,8 +82,8 @@ for (const [dossier, dom] of [['client/src/decor', 'decor'], ['client/src/person
   const sans = git('ls-files', dossier).split('\n').filter(x => x.endsWith('.ts') && path.posix.dirname(x) === dossier && !cites.has(path.basename(x)));
   check(`${f} (« Files ») nomme chaque fichier de ${dossier}/`, sans.length === 0, sans.join(', ')); }
 
-// ---- 5. tableau de CLAUDE.md : chemins → fichier de domaine
-{ const table = lire('CLAUDE.md').split('\n').filter(l => /^\|.*\| `docs\/domaines\/[\w-]+\.md` \|$/.test(l)).map(l => l.split('|').slice(1, -1));
+// ---- 5. tableau de docs/regles/domaines.md : chemins → fichier de domaine
+{ const table = lire('docs/regles/domaines.md').split('\n').filter(l => /^\|.*\| `docs\/domaines\/[\w-]+\.md` \|$/.test(l)).map(l => l.split('|').slice(1, -1));
   const cibles = new Set(table.map(c => c[1].trim().replace(/`/g, ''))), chemins = table.flatMap(c => [...c[0].matchAll(/`([^`]+)`/g)].map(m => m[1])).filter(p => p.includes('/'));
   const suivis = git('ls-files').split('\n').filter(f => fs.existsSync(path.join(TOP, f)));
   const sans = DOMAINES.filter(f => !cibles.has(f)), absents = [...cibles].filter(f => !DOMAINES.includes(f));
@@ -91,13 +93,25 @@ for (const [dossier, dom] of [['client/src/decor', 'decor'], ['client/src/person
   const morts = chemins.filter(p => p !== 'qa/' && !suivis.some(f => couvre(p, f)));
   // les fichiers à la racine sont des documents et des réglages communs
   const orphelins = suivis.filter(f => f.includes('/') && !chemins.some(p => couvre(p, f)));
-  check('chaque fichier de docs/domaines/ est nommé dans le tableau de CLAUDE.md', table.length > 0 && sans.length === 0, sans.join(', '));
+  check('chaque fichier de docs/domaines/ est nommé dans le tableau de docs/regles/domaines.md', table.length > 0 && sans.length === 0, sans.join(', '));
   check('chaque fichier de domaine nommé par le tableau existe', absents.length === 0, absents.join(', '));
   check('chaque chemin du tableau existe', morts.length === 0, morts.join(', '));
   check('chaque fichier suivi est sous un chemin du tableau', orphelins.length === 0, orphelins.slice(0, 12).join(', ')); }
 
 // ---- 6. documents lus par tous les agents : ils ne regrossissent pas
-{ for (const [f, max, ou] of [['CLAUDE.md', 30000, 'docs/domaines/'], ['PLAN.md', 50000, 'PLAN-archive.md']]) { const n = Buffer.byteLength(lire(f)); check(`${f} fait au plus ${max} octets`, n <= max, `${n} (le surplus va dans ${ou})`); }
+{ // T1122 : CLAUDE.md est lu à chaque session, il ne porte que les interdits et la table « avant de… lis… » ; le reste est dans docs/regles/
+  const REGLES = { 'domaines.md': 6500, 'strictes.md': 5500, 'projet.md': 7000, 'verifications.md': 4500, 'orchestrateur.md': 8500 };
+  const claude = lire('CLAUDE.md'), regles = git('ls-files', 'docs/regles').split('\n').filter(f => f.endsWith('.md') && fs.existsSync(path.join(TOP, f)));
+  const nommes = [...new Set([...claude.matchAll(/`(docs\/regles\/[\w-]+\.md)`/g)].map(m => m[1]))];
+  const oublies = regles.filter(f => !nommes.includes(f)), disparus = nommes.filter(f => !regles.includes(f)), sansPlafond = regles.filter(f => !(path.basename(f) in REGLES));
+  check('chaque fichier de docs/regles/ est nommé dans CLAUDE.md', regles.length > 0 && oublies.length === 0, oublies.join(', '));
+  check('chaque fichier de docs/regles/ nommé par CLAUDE.md existe', disparus.length === 0, disparus.join(', '));
+  check('chaque fichier de docs/regles/ a son plafond (table REGLES de docs.mjs)', sansPlafond.length === 0, sansPlafond.join(', '));
+  // les renvois « CLAUDE.md §3 » d'une cinquantaine de fichiers passent par ces lignes : le fichier nommé doit porter un titre de ce numéro
+  const perdus = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(n => { const l = claude.split('\n').find(x => new RegExp(`§${n}\\b`).test(x) && /`docs\/regles\/[\w-]+\.md`/.test(x)); const f = l && l.match(/`(docs\/regles\/[\w-]+\.md)`/)[1];
+    return !(f && regles.includes(f) && new RegExp(`^#{1,2} ${n}\\. `, 'm').test(lire(f))); }).map(n => `§${n}`);
+  check('chaque numéro §1 à §9 mène, par une ligne de CLAUDE.md, à un fichier de docs/regles/ qui porte ce titre', perdus.length === 0, perdus.join(', '));
+  for (const [f, max, ou] of [['CLAUDE.md', 3000, 'docs/regles/'], ...regles.filter(f => path.basename(f) in REGLES).map(f => [f, REGLES[path.basename(f)], 'docs/domaines/ ou docs/lieux/']), ['PLAN.md', 50000, 'PLAN-archive.md']]) { const n = Buffer.byteLength(lire(f)); check(`${f} fait au plus ${max} octets`, n <= max, `${n} (le surplus va dans ${ou})`); }
   const revenues = lire('PLAN.md').split('\n').filter(l => /^\s*#{1,6}\s+(Done|Log|Journal)\b/i.test(l) || /^\s*[-*]\s+\**\d{1,2}(er)?\s+[a-zéû]{3,9}\.?\**\s+[—–-]\s/i.test(l)).map(l => l.slice(0, 60));
   check('PLAN.md sans « Done », « Log », « Journal » ni ligne de journal (PLAN-archive.md)', revenues.length === 0, revenues.join(', ')); }
 
