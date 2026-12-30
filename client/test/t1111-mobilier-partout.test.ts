@@ -139,7 +139,7 @@ test('barrières de trottoir, bornes à lisse et lanternes : combien par lieu, e
     const l = (mob?.pieces ?? []).filter(q => q.genre === 'lanterne').length; if (l) T[`${nom} lanterne`] = `${l}`;
   }
   expect(T).toEqual({ 'haussmann travee': '88/90', 'augustin travee': '135/147', 'opera travee': '48/51', 'vendome travee': '33/33', 'mathurins travee': '29/73', 'maubeuge4 travee': '20/20', 'capucines travee': '60/66',
-    'montmartre travee': '54/58', 'invalides travee': '80/101', 'garnier chaine': '132/141', 'garnier lanterne': '133' });
+    'montmartre travee': '54/58', 'batignolles travee': '96/99', 'invalides travee': '80/101', 'garnier chaine': '132/141', 'garnier lanterne': '133' });
 });
 test('de près, chaque poteau d’une rangée est dessiné une fois, simple ou détaillé', () => {
   const M = new THREE.MeshBasicMaterial(); let vus = 0;
