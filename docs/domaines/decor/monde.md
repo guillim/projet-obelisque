@@ -1,6 +1,6 @@
 # Scenery: the world's solids and layout (`shared/world.ts`, `tools/map/`)
 
-What the simulation knows of the square: map, statics, props, surfaces. Lanes and parked cars: `voitures.md`. Climbing: `jeu.md`.
+What the simulation knows of the square: map, statics, props, surfaces. Lanes and parked cars: `voitures.md`. Climbing: `docs/domaines/jeu/escalade.md`.
 
 ## Rules in force
 
@@ -11,7 +11,7 @@ What the simulation knows of the square: map, statics, props, surfaces. Lanes an
 - **Golden digests** (`comportements.test.ts` seeds 0 and 2, long run of `grimpe.test.ts`) move with any change of a static: record them again, and say so.
 - **East metro stairwell (T186, B319).** `METRO` (`world.ts`, `horsLampe`) keeps the stairwell 1 m from the street lamp beside it: (105.2, 37.28), 28 cm north of its survey point; the lamp keeps its surveyed place (105.38, 32.58). Drawing, solid and baked shadow all read `METRO` or `STATICS` (`chemin.test.ts`).
 - **A step ending on a prop's centre (B298, T173).** `pushFromProps` takes the start of the last step (`venu`) and pushes the body out on the side it came from (`prop-centre.test.ts`).
-- **A new solid family blocks climbing until listed** in `shared/escalade.ts` (`CLASSES`, `HAUT`, `PROP_TOP`, `PROFILS`; table in `jeu.md`); a family moved or re-shaped may need its height changed there too (the balloon keeps using `STATIC_Z`) (T56a).
+- **A new solid family blocks climbing until listed** in `shared/escalade.ts` (`CLASSES`, `HAUT`, `PROP_TOP`, `PROFILS`; table in `docs/domaines/jeu/escalade.md`); a family moved or re-shaped may need its height changed there too (the balloon keeps using `STATIC_Z`) (T56a).
 - **Overhead-only solids have a bottom** (`SolidShape.z0`, B610, T1024): see `camera.md`.
 
 ## Limits
@@ -22,6 +22,6 @@ What the simulation knows of the square: map, statics, props, surfaces. Lanes an
 ## Files
 
 - world and movement: `world.ts` (map, statics and their grid `fixesPres`, lanes, props, work sites, balloon posts), `map-data.ts`, `marks-data.ts`, `furniture-data.ts` (generated, do not edit), `walker.ts`, `car.ts`, `traffic.ts`, `peds.ts`, `but.ts` (T51 goals),  `lap.ts`, `proto.ts` (constants, spawns, coins);
-- `tools/map/` — `extract.py` (OpenStreetMap → `shared/map-data.ts`), `carte.py` (T471: grey Paris of the player's map → `client/src/jeu/carte-data.ts`, `jeu.md`), `marks.py` (→ `marks-data.ts`), `furniture.py` (→ `furniture-data.ts`), `data-details/` (derived positions, OSM + Paris open data); raw downloads git-ignored. `tools/blob.py` packs the compact data blocks. `tools/arbres/cartes.py` (T141: the four far-tree pictures and their 24-vertex cut-out fans → `client/src/decor/arbres-loin-data.ts`; needs numpy, scipy, pillow with WebP; `python3 tools/arbres/cartes.py [preview folder]`, 8 s).
+- `tools/map/` — `extract.py` (OpenStreetMap → `shared/map-data.ts`), `carte.py` (T471: grey Paris of the player's map → `client/src/jeu/carte-data.ts`, `docs/domaines/jeu/carte.md`), `marks.py` (→ `marks-data.ts`), `furniture.py` (→ `furniture-data.ts`), `data-details/` (derived positions, OSM + Paris open data); raw downloads git-ignored. `tools/blob.py` packs the compact data blocks. `tools/arbres/cartes.py` (T141: the four far-tree pictures and their 24-vertex cut-out fans → `client/src/decor/arbres-loin-data.ts`; needs numpy, scipy, pillow with WebP; `python3 tools/arbres/cartes.py [preview folder]`, 8 s).
 
 History, measurements and replaced versions: `histoire/monde.md` (search it, do not read it whole).

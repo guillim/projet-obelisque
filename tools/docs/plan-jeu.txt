@@ -1,0 +1,127 @@
+# plan de découpe de jeu.md (T1126) ; lignes de l'ancien document tel qu'il était sur main (d2916d833)
+# What is in the game
+7 gestes
+8 escalade
+9 interface
+10 a-pied boucle
+11-13 nuit
+14 sons
+15 nuit
+16 noel
+17 nuit noel
+18 noel
+# Decisions
+22,23 interface
+24 nuit
+25-30 gestes
+31 gestes camera
+32,33 gestes
+34,36 interface
+37 camera
+38-40 a-pied
+41-43 interface
+44,45 boucle
+46,47 boucle
+48-50 camera
+51,52 gestes
+53 sons
+55 gestes
+56 nuit
+57,58 boucle
+60 interface
+# Grand Prix
+64 gp
+65 gp nuit noel
+66-94 gp
+# Solo resumes
+98-100 carte
+101 a-pied
+102-104 carte
+# City map, teleport
+108-122 carte
+126-138 carte
+# Languages
+142-151 langues
+# Sitting
+155-161 a-pied
+# Kick scooters, park rides, street bikes
+165-173 montures
+177-187 montures
+191-197 montures
+# Climbing
+201,203 escalade
+205-215 escalade
+217-223 escalade
+224,225 escalade gestes
+226 escalade
+227 gestes escalade
+228-237 escalade
+# Slopes
+241 pentes
+243-254 pentes
+# Files
+258 langues
+259,260 carte
+261 pentes
+262-264 montures
+265-268 boucle
+269,270 gestes
+271 a-pied
+272 escalade
+273 interface a-pied
+274-277 boucle
+278,279 boucle
+280 boucle
+281 interface
+282-287 boucle
+288 nuit
+289 gp
+290 nuit
+291,292 noel
+293-296 nuit
+297-300 gestes
+301-303 boucle
+304,306 interface
+307-309 camera
+310,311 boucle
+312,313 a-pied
+314 camera
+315 carte
+316-322 boucle
+323-325 boucle
+326-328 boucle
+329 interface
+330 camera boucle
+331-336 boucle
+337 interface
+338,339 boucle
+340 a-pied
+341 interface
+342,343 sons
+344 interface
+345 camera
+346 a-pied
+# Checks
+351 interface
+352 langues
+353-355 carte
+356,357 interface
+358,359 gestes
+360 gestes camera
+361 interface
+362 a-pied
+363 interface
+364 nuit
+365-371 gp
+372 nuit
+373 interface
+374 nuit
+375 interface
+376 sons
+377 a-pied
+378 gestes interface boucle a-pied
+379 boucle gestes camera
+# ajouts de main pendant la découpe (T1130)
+35 interface
+305 interface
+350 interface
