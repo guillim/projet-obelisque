@@ -49,11 +49,11 @@ describe('T927 : quatre édifices de montmartre', () => {
       expect(creux(M.boite(a, b, -0.6, 0.1, 7, 13))).toBeCloseTo(-0.4, 1); expect(places(M.boite(a, b, 0.26, 0.34, 11.5, 14.5))).toBeGreaterThanOrEqual(n);
     }
   });
-  it('Mercy-Argenteau : pas de jour entre la devanture du 16 et le mur au-dessus (T938, B1423)', () => {
-    const [p, large] = fiche.paquet.style.commerces.find(c => c[2] === 'mon16-livres'), s0 = MERCY.s(...p), T = [];
+  it.each([['Mercy-Argenteau', 'mon16-livres', MERCY], ['2 boulevard Haussmann', 'mhau2-bazar', HAUSSMANN]])('%s : pas de jour entre la devanture et le mur au-dessus (T938, B1423 ; T939, B1430)', (_, id, R) => {
+    const [p, large] = fiche.paquet.style.commerces.find(c => c[2] === id), s0 = R.s(...p), T = [];
     for (const m of d.mailles) {
       if (!m.nom.startsWith('montmartre-') || /sol|loin|repli/.test(m.nom)) continue;
-      const P = attribut(m, 'position').map(([X, h, z]) => { const [x, y] = local(X, -z); return [MERCY.s(x, y), h, MERCY.devant(x, y)]; });
+      const P = attribut(m, 'position').map(([X, h, z]) => { const [x, y] = local(X, -z); return [R.s(x, y), h, R.devant(x, y)]; });
       const pas = m.u32 ? 4 : 2, q = o.subarray(m.idx[0], m.idx[0] + m.idx[1] * pas), r = m.plans ? remettre(q, pas) : q, I = i => pas === 4 ? r.readUInt32LE(4 * i) : r.readUInt16LE(2 * i);
       for (let k = 0; k < m.idx[1]; k += 3) { const F = [P[I(k)], P[I(k + 1)], P[I(k + 2)]]; if (F.every(v => Math.abs(v[0] - s0) < 25 && v[2] > -1.5 && v[2] < 2)) T.push(F); }
     }

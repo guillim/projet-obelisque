@@ -4,6 +4,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { choisir, copier, sourceDuReleve } from './arbre.mjs';
+import { essaisDevanture, filtre, numerosDe, tousLieux } from './lieu/devanture.mjs';
+import { lieuxDemandes, messageEchec, optionsImages, sansServeur } from './lieu/noms.mjs';
 
 const outil = path.resolve(import.meta.dirname, '../../tools/lieux/planche_aveugle.py');
 const outils = spawnSync('python3', ['-c', 'import PIL']).status === 0;
@@ -18,7 +21,7 @@ const python = (code, ...args) => {
 
 // Chaque boutique a sa couleur (jeu et photo la même), les leurres d'autres ; un bandeau blanc sur la façade porte des « lettres » magenta.
 const COULEURS = { Alpha: [30, 60, 200], Beta: [30, 150, 60], Gamma: [200, 140, 20] };
-const LEURRES = [[20, 20, 20], [120, 20, 20], [100, 100, 100], [20, 140, 160]];
+const LEURRES = [[70, 60, 90], [120, 20, 20], [100, 100, 100], [20, 140, 160]];
 const PANNEAU = [100, 40, 400, 120];
 const vue = (image, plus) => ({ image, cadre: [0, 0, 500, 400], ...(plus ?? { masques: [PANNEAU] }) });
 const entree = () => ({ boutiques: Object.keys(COULEURS).map(nom => ({ nom, jeu: vue(`${nom}.png`), photo: vue(`${nom}.png`) })), leurres: LEURRES.map((_, i) => vue(`l${i}.png`)) });
@@ -48,7 +51,7 @@ const proche = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 12);
 
 describe.skipIf(!outils)('planche_aveugle.py', () => {
   beforeAll(() => {
-    const vues = [...Object.entries(COULEURS), ...LEURRES.map((c, i) => [`l${i}`, c])];
+    const vues = [...Object.entries(COULEURS), ...LEURRES.map((c, i) => [`l${i}`, c]), ['noire', [11, 11, 11]]];
     spawnSync('python3', ['-c', `
 import json, sys
 from PIL import Image, ImageDraw
@@ -114,7 +117,10 @@ print(json.dumps(sum(k for k, (r, v, b) in im.getcolors(im.width * im.height) if
 
   it('refuse, sans rien écrire', () => {
     const cas = {
-      'au moins 4 leurres': q => q.leurres.pop(),
+      'au moins 4 leurres lisibles, reçu 3': q => q.leurres.pop(),
+      'trop sombre (clarté 11': q => { q.boutiques[0].photo = vue('noire.png'); },
+      // 200 × 200 : 20 % de la vue tel quel, 40 % une fois agrandi
+      'couvrent 40%': q => { q.boutiques[0].photo.masques = [[100, 40, 300, 240]]; },
       'fichier absent': q => { q.leurres[0].image = 'rien.png'; },
       'hors de l\'image': q => { q.boutiques[0].jeu.cadre = [0, 0, 501, 400]; },
       'donner des "masques"': q => { delete q.boutiques[0].photo.masques; },
@@ -137,6 +143,40 @@ print(json.dumps(sum(k for k, (r, v, b) in im.getcolors(im.width * im.height) if
     expect(fs.existsSync(depot) || fs.existsSync(path.join(tmp, 'y'))).toBe(false);
   }, 60_000);
 
+  it('laisse un leurre illisible de côté, et le dit', () => {
+    const q = entree();
+    q.leurres.push(vue('noire.png'));
+    const r = fabriquer(q);
+    expect(r.status).toBe(0);
+    expect(r.stderr).toContain('leurre 5 : trop sombre');
+    expect(cle(r).photos).toBe(7);
+  }, 60_000);
+
+  it('réserve de rue : cadrée et masquée une fois, jamais l’adresse jugée ; refusée sans six adresses', () => {
+    // six adresses, dont celle qu'on juge ; elle seule est magenta sous son masque et bleue autour
+    const noms = ['Alpha', 'l0', 'l1', 'l2', 'l3', 'Gamma'], d = path.join(tmp, 'reserve'), json = path.join(tmp, 'reserve.json');
+    const demande = L => { fs.writeFileSync(json, JSON.stringify({ leurres: L })); return lancer('--reserve', json, d); };
+    const L = noms.map((n, i) => ({ ...vue(`${n}.png`), adresse: `${i + 1}, rue d'Essai` }));
+    expect(demande(L.slice(1)).stderr).toContain('6 adresses au moins');
+    expect(demande([{ ...L[0], adresse: 'rue sans numéro' }, ...L.slice(1)]).stderr).toContain('avec le numéro');
+    expect(demande([...L, { ...vue('noire.png'), adresse: '9 rue d\'Essai' }]).stderr).toContain('trop sombre');
+    expect(fs.existsSync(d)).toBe(false);
+    fs.writeFileSync(json, JSON.stringify({ leurres: L }));
+    const depot = path.resolve(import.meta.dirname, '../../qa/t748');
+    expect(lancer('--reserve', json, depot).stderr).toContain('dans le dépôt');
+    expect(fs.existsSync(depot)).toBe(false);
+    expect(demande(L).status).toBe(0);
+    // les originaux ne servent plus : la réserve se suffit
+    const q = { boutiques: [{ nom: '1 Rue d’Essai', jeu: vue('Alpha.png'), photo: vue('Alpha.png') }], leurres: 'reserve/leurres.json' };
+    for (const graine of ['1', '2', '3']) {
+      const r = fabriquer(q, '--graine', graine), { cases } = python(LIRE, path.join(r.planches, 'manche_a.jpg'), '1', '6'), juste = cle(r).lettres.A.photo;
+      expect(cases.map(c => c.lettres)).toEqual([0, 0, 0, 0, 0, 0, 0]);
+      expect(cases.slice(1).flatMap((c, i) => proche(c.fond, COULEURS.Alpha) ? [i + 1] : [])).toEqual([juste]);
+    }
+    q.boutiques[0].nom = 'Alpha';
+    expect(fabriquer(q).stderr).toContain('chaque boutique donne son "adresse"');
+  }, 60_000);
+
   it('--corrige : juste ou faux par boutique, et le total ; réponse incomplète refusée', () => {
     const r = fabriquer(entree(), '--graine', '4'), L = cle(r).lettres, f = path.join(r.reponses, 'corrige.json');
     const corrige = s => lancer('--corrige', s, '--cle', f);
@@ -149,4 +189,103 @@ print(json.dumps(sum(k for k, (r, v, b) in im.getcolors(im.width * im.height) if
     expect(s).toContain('1/3 reconnues');
     for (const faux of ['A=1 B=2', `${juste} A=1`, 'A=1 B=2 C=8', 'A=1 B=2 D=3', 'n\'importe quoi']) expect(corrige(faux).status).toBe(2);
   }, 60_000);
+});
+
+// T1041 : les outils d'un dessinateur de devantures. Ici et pas dans un fichier à part : un essai qui lance un processus ou parcourt les essais
+// tourne à chaque pull request, et leur nombre est plafonné (`selection.test.mjs`).
+const lireEssai = f => fs.readFileSync(path.join(import.meta.dirname, f), 'utf8');
+const NUMEROS = path.resolve(import.meta.dirname, '../../tools/lieux/commun/numeros');
+/** Les noms, à la façon de vitest, de `t553` et `t425`, lus dans leurs sources : ceux d'un lieu y sont mis en boucle. */
+function noms() {
+  const liste = (texte, debut) => { const a = texte.indexOf(debut), b = texte.slice(a); expect(a).toBeGreaterThan(0); return b.slice(0, b.indexOf(';')); };
+  const t425 = lireEssai('t425.test.mjs'), t553 = lireEssai('t553-commerces.test.mjs');
+  const poses = [...liste(t425, 'const PLAFONDS').matchAll(/(\w+): \{ couvert/g)].map(m => m[1]);
+  const lieux = [...liste(t553, 'const LIEUX').matchAll(/(\w+): \[/g)].map(m => m[1]);
+  const bloc = t => /describe\('(.+?)'/.exec(t)[1], textes = t => [...t.matchAll(/^ {0,2}it\((['"`])((?:\\.|(?!\1).)+)\1/gm)].map(m => m[2]);
+  return { poses, lieux, tous: [...poses.map(l => `${bloc(t425)} > ${l}`), ...textes(t425).map(n => `${bloc(t425)} > ${n}`), ...lieux.flatMap(l => [`T553, T557, T570 : commerces du lieu ${l} > un essai`]), ...textes(t553).map(n => `T722 : les noms > ${n}`)] };
+}
+
+describe('T1041 : `npm run check -- --devanture <lieu>`', () => {
+  const { poses, lieux, tous } = noms();
+  it('n’écarte, dans les essais des commerces et de la caméra, que ceux d’un autre lieu', () => {
+    expect(poses.length).toBeGreaterThan(6); expect(lieux.length).toBeGreaterThan(3); expect(tous.length).toBeGreaterThan(20);
+    for (const l of tousLieux()) {
+      const re = new RegExp(filtre(l)), autres = [...poses, ...lieux].filter(q => q !== l && tousLieux().includes(q));
+      expect(tous.filter(n => !re.test(n)).map(n => /(?:poses > |du lieu )([\w-]+)/.exec(n)?.[1]).sort(), l).toEqual(autres.sort());
+    }
+  });
+  it('garde ce qui n’est à personne : un essai nouveau, le porche écrit « Havre », les noms de T722', () => {
+    const re = new RegExp(filtre('havre'));
+    for (const n of ['un bloc nouveau > un essai nouveau', tous.find(t => t.includes('porche de la rue du Havre')), tous.find(t => t.startsWith('T722')), 'T425 > la caméra à pied sur toutes les poses > havre']) expect(re.test(n), n).toBe(true);
+    // un lieu dont le nom commence comme un autre n'est pas pris pour lui
+    expect(new RegExp(filtre('a', ['a', 'b'])).test('commerces du lieu bois > x')).toBe(true); expect(new RegExp(filtre('a', ['a', 'b'])).test('commerces du lieu b > x')).toBe(false);
+  });
+  it('chaque numéro de rue est dans un essai lancé, et tout fichier qui parle du lieu est lancé ou annoncé', () => {
+    const fichiers = fs.readdirSync(import.meta.dirname).filter(f => /\.test\.\w+$/.test(f)), vus = new Set();
+    for (const l of tousLieux()) {
+      const N = numerosDe(l); N.forEach(n => vus.add(n)); if (!N.length) continue;
+      const { lances, laisses, sansEssai } = essaisDevanture(l), texte = lances.map(lireEssai).join('\n');
+      expect(N.filter(n => !texte.includes(n) && !fs.existsSync(path.join(import.meta.dirname, 'numeros', `${n}.mjs`))), l).toEqual(sansEssai);
+      expect(fichiers.filter(f => new RegExp(`(?<![\\w-])${l}(?![\\w-])`).test(lireEssai(f)) && !lances.includes(f) && !laisses.includes(f)), l).toEqual([]);
+    }
+    expect(fs.readdirSync(NUMEROS).filter(f => /^[^_].*\.py$/.test(f) && !vus.has(f.slice(0, -3)))).toEqual([]);
+    expect(() => essaisDevanture('nulle-part')).toThrow(/lieu inconnu « nulle-part »/);
+  });
+  it('se lit comme --lieu, et `--seul` arrive jusqu’à la capture', () => {
+    expect(lieuxDemandes(['--devanture', 'havre', '--images'], '--devanture')).toEqual(['havre']); expect(lieuxDemandes(['--devanture=havre'])).toEqual([]);
+    expect(() => lieuxDemandes(['--devanture'], '--devanture')).toThrow(/--devanture attend/);
+    expect(optionsImages(['--devanture', 'havre', '--images', '--seul', '--vue', '1,2,3'])).toEqual(['--images', '--seul', '--vue', '1,2,3']);
+  });
+});
+
+describe('T1041 : un échec dit quoi faire', () => {
+  it('`ws` absent du serveur : la commande à lancer, sinon rien', () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 't1041-'));
+    try {
+      expect(sansServeur(d)).toMatch(/ÉCHEC.*ws[\s\S]*npm ci --prefix \.\.\/server/);
+      fs.mkdirSync(path.join(d, 'node_modules/ws'), { recursive: true }); fs.writeFileSync(path.join(d, 'node_modules/ws/package.json'), '{}');
+      expect(sansServeur(d)).toBeNull();
+    } finally { fs.rmSync(d, { recursive: true }); }
+  });
+  it('une capture perdue : l’étape, la durée, la charge, et un conseil qui dépend de la cause', () => {
+    const m = o => messageEchec({ etape: 'départ du jeu', secondes: 600, raison: 'page.waitForFunction: Timeout 600000ms exceeded.\nCall log: …', charge: 1, coeurs: 4, ...o });
+    expect(m({})).toMatch(/ÉCHEC de la capture, étape « départ du jeu », après 600 s : page\.waitForFunction: Timeout 600000ms exceeded\.\n/); expect(m({})).not.toContain('Call log');
+    expect(m({})).toMatch(/à faire : machine libre et page bloquée/); expect(m({ charge: 12 })).toMatch(/à faire : la machine est surchargée/);
+    expect(m({ raison: 'Target crashed', charge: 12 })).toMatch(/à faire : la page a été coupée/); expect(m({ erreurs: ['x is not a function'], charge: 12 })).toMatch(/erreurs de page : x is not a function[\s\S]*à faire : le jeu a une erreur/);
+    expect(m({ prises: ['/a/b.jpg'] })).toContain('gardées : /a/b.jpg');
+  });
+});
+
+describe('T1043 : un arbre neuf, un essai qui se remet', () => {
+  const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 't1043-'))); afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const poser = (f, t) => { const q = path.join(tmp, f); fs.mkdirSync(path.dirname(q), { recursive: true }); fs.writeFileSync(q, t); };
+  const lu = f => { const q = path.join(tmp, f); return fs.existsSync(q) ? fs.readFileSync(q, 'utf8') : null; };
+  it('prend le relevé de l’arbre le plus complet, puis le plus partagé, sous le nom de la fiche', () => {
+    const D = 'tools/map/data', arbre = n => path.join(tmp, n);
+    poser('a/tools/lieux/bout/fiche.json', '{"paquet":{"releve_de":"tout"}}'); poser('a/tools/lieux/tout/fiche.json', '{"paquet":{}}');
+    expect([sourceDuReleve(arbre('a'), 'bout'), sourceDuReleve(arbre('a'), 'tout')]).toEqual(['tout', 'tout']); expect(() => sourceDuReleve(arbre('a'), 'rien')).toThrow('lieu inconnu');
+    expect(choisir([arbre('a')], 'tout')).toBe(null);
+    for (const [n, t] of [['b', 'vieux'], ['c', 'vieux'], ['d', 'neuf']]) poser(`${n}/${D}/tout.osm`, t);
+    fs.utimesSync(path.join(arbre('d'), D, 'tout.osm'), 2e9, 2e9); expect(['b', 'c'].map(arbre)).toContain(choisir(['d', 'b', 'c'].map(arbre), 'tout'));
+    expect(choisir(['b', 'd'].map(arbre), 'tout')).toBe(arbre('d'));
+    copier(arbre('d'), arbre('a'), 'tout'); expect(lu(`a/${D}/tout.osm`)).toBe('neuf'); expect(fs.readdirSync(path.join(arbre('a'), D))).toEqual(['tout.osm']);
+  });
+  it.skipIf(spawnSync('python3', ['--version']).status !== 0)('--remettre rend tout ce que la construction a changé, jamais les `.py`, et rien si un fichier a été repris', () => {
+    const R = 'r', fiche = `${R}/tools/lieux/bout/fiche.json`, paquet = v => `${R}/client/public/zones/bout-v${v}.txt`, cat = `${R}/shared/lieux/bout.json`, py = `${R}/tools/lieux/commun/numeros/bout_1.py`;
+    const lieux = path.resolve(import.meta.dirname, '../../tools/lieux'), etat = () => [fiche, paquet(1), paquet(2), cat, py].map(lu);
+    spawnSync('git', ['init', '-q', path.join(tmp, R)]); poser(fiche, 'v1'); poser(paquet(1), 'un'); poser(cat, 'c1'); poser(py, 'avant'); const avant = etat();
+    const lance = code => spawnSync('python3', ['-c', `import sys, os; sys.path[:0] = [${JSON.stringify(lieux)}, ${JSON.stringify(path.join(lieux, 'commun'))}]
+import essai
+def batir(echec=False):
+    e = lambda f, t: open(os.path.join(${JSON.stringify(tmp)}, f), 'w').write(t)
+    e('${fiche}', 'v2'); e('${paquet(2)}', 'deux'); os.path.exists(p := os.path.join(${JSON.stringify(tmp)}, '${paquet(1)}')) and os.remove(p); e('${cat}', 'c2')
+    if echec: raise SystemExit('manqué')
+${code}`], { encoding: 'utf8', env: { ...process.env, LIEUX_RACINE: path.join(tmp, R), PYTHONDONTWRITEBYTECODE: '1' } });
+    expect(lance('essai.essayer(batir)').stderr).toBe(''); expect(etat()).toEqual(['v2', null, 'deux', 'c2', 'avant']);
+    poser(py, 'après'); avant[4] = 'après';
+    // un second essai, manqué, repart de l'état d'avant le premier : c'est lui que `--remettre` rend
+    expect(lance('essai.essayer(lambda: batir(True))').stderr).toContain('manqué'); expect(lance('essai.remettre()').stdout).toContain('4 fichiers'); expect(etat()).toEqual(avant);
+    expect(lance('essai.remettre()').stdout).toContain('aucun essai');
+    lance('essai.essayer(batir)'); poser(cat, 'à la main'); const r = lance('essai.remettre()'); expect([r.status, r.stderr.includes('bout.json')]).toEqual([1, true]); expect(etat()).toEqual(['v2', null, 'deux', 'à la main', 'après']);
+  });
 });

@@ -115,7 +115,7 @@ async function marche(p, nom) {
     if (!garde && r.change >= 5) { garde = true; await p.evaluate(([x, s]) => { window.__img(x - 9 * s); window.__img(x); window.__img(x + 3.5 * s); }, [x, sens]); await p.screenshot({ path: path.join(dir, `${nom}-bascule-a.jpg`), type: 'jpeg', quality: 90 });
       await p.evaluate(([x, s]) => { window.__img(x + 4.6 * s); window.__img(x + 3.5 * s); }, [x, sens]); await p.screenshot({ path: path.join(dir, `${nom}-bascule-b.jpg`), type: 'jpeg', quality: 90 }); } }
   const B = R.filter(r => r.change !== 0), bruit = Math.max(...R.map(r => r.bruit));
-  return { aller: B.filter(r => r.change > 0).length, retour: B.filter(r => r.change < 0).length, pire: Math.max(0, ...B.map(r => r.niveau)), bruit, calme: Math.max(...R.filter(r => r.change === 0 && r.frange === 0).map(r => r.niveau)), suite: R.map(r => r.change).join(' ') };
+  return { aller: B.filter(r => r.change > 0).length, retour: B.filter(r => r.change < 0).length, pire: Math.max(0, ...B.map(r => r.niveau)), bruit, calme: Math.max(0, ...R.filter(r => r.change === 0).map(r => r.niveau)), suite: R.map(r => r.change).join(' ') };
 }
 const M = await marche(P, 'apres');
 console.log(`  marche vers les jardins et retour : arbres gagnés ou perdus à chaque réaffectation mesurée : ${M.suite} ; écart d'image dû à un changement de niveau ${c2(M.pire)} au plus ; même pose sans changement de niveau : ${c2(M.calme)} au plus avant/après réaffectation, ${c2(M.bruit)} au plus entre deux rendus`);

@@ -12,7 +12,8 @@ ferme le passage (`ferme`, des boîtes, 1,6 m de haut au plus) est remplacé à 
 voisin montré (clé suivie de `GARDE`). `coupe.murs`, `coupe.large_murs` : `depuis` et `large` des maillages autres que le sol (le sol
 se partage au plan de la porte, les murs un peu derrière le nu des façades). Boîtes de `retirer` : droites [x0, y0, x1, y1] ou
 tournées [x, y, demi-long, demi-large, degrés], au-delà du plan seulement avec `coupe.au_dela` ; avec `garde`, le sol est taillé sur leurs bords.
-`boutiques` : boîtes où tout ce qui n'est ni mur ni sol part sous 4,5 m, sans ce plan (une devanture coupée au nu du mur laissait un panneau). `net` : contours convexes où tout sauf le sol part, taillé sur leurs côtés (T714 : un pan de mur à cheval sur la porte). Sans `barriere` : aucune barrière (celle du paquet principal sert). Les copies (arbres, potelets)
+`boutiques` : boîtes où tout ce qui n'est ni mur ni sol part sous 4,5 m, sans ce plan (une devanture coupée au nu du mur laissait un panneau). `garder` : polygones convexes où rien ne part hors le sol, même devant le plan (T1056 : le coin d'une façade d'ici que le voisin,
+qui ôte alors la sienne, ne dessine pas : sinon un trou). `net` : contours convexes où tout sauf le sol part, taillé sur leurs côtés (T714 : un pan de mur à cheval sur la porte). Sans `barriere` : aucune barrière (celle du paquet principal sert). Les copies (arbres, potelets)
 au-delà d'une porte et hors de l'aire s'en vont comme les solides : le voisin a les siennes."""
 import base64, json, math, os, struct, sys, zlib
 
@@ -219,6 +220,7 @@ def decouper(nom, fiche, F, chemin):
             if porte[4].get('boutiques') and not m['mat'].startswith(SOL) and not m['nom'].startswith((nom + '-murs', nom + '-pierre')):       # devantures, leur relief et le mobilier du pied de façade
                 ici |= (A['position'][:, 1][reste].max(1) < HAUT_BOUTIQUE) & np.any([dans_boite(q[reste].mean(1), centree(b)) for b in porte[4]['boutiques']], axis=0)
             if porte[4].get('oter') and not m['mat'].startswith(SOL): ici |= dans_poly(q[reste].mean(1), porte[4]['oter'])              # T606 : tout sauf le sol, par polygones
+            if porte[4].get('garder') and not m['mat'].startswith(SOL): ici &= ~dans_poly(q[reste].mean(1), porte[4]['garder'])           # T1056 : le bout de façade d'ici, au coin, que le voisin ne dessine pas
             if porte[4].get('paires') == 2 and m['nom'].endswith(VS.FEUILLAGE) and len(reste) > 1: ici = VS.en_paires(reste, ici)          # T714 : une carte de feuillage part entière
             if not ici.any(): continue
             change = True

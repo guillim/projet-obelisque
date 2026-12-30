@@ -93,8 +93,8 @@ export const leveeAssise = (z: number, k: number): number => Math.max(0, z - ASS
  *  pieds soient au sol, jambes encore pliées ; puis il se redresse. haute false : un siège ordinaire, rien de particulier. */
 export function descente(z: number, u: number): { haute: boolean; recul: number; levee: number; assise: number; mains: number } {
   const lisse = (a: number) => { const v = Math.max(0, Math.min(1, a)); return v * v * (3 - 2 * v); };
-  const e1 = lisse(u / 0.55), e2 = lisse((u - 0.55) / 0.45);
-  return { haute: z > ASSISE_Z + 0.1, recul: 1 - 0.5 * e1 - 0.5 * e2, levee: (z - ASSISE_Z) * (1 - e1), assise: 1 - e2, mains: det.sin(det.atan2(0, -1) * Math.max(0, Math.min(1, u / 0.55))) };
+  const av = lisse(u / 0.37), e1 = lisse((u - 0.11) / 0.44), e2 = lisse((u - 0.55) / 0.45);
+  return { haute: z > ASSISE_Z + 0.1, recul: 1 - 0.5 * av - 0.5 * e2, levee: (z - ASSISE_Z) * (1 - e1), assise: 1 - e2, mains: lisse(u / 0.25) };
 }
 /** Le même lever quand la place droit devant est prise (margelle) : d'abord glisser assis le long de la pierre (kt : part restante de
  *  l'écart), puis descendre droit devant comme `descente`, jamais en biais dans l'air. La margelle est ronde (rayon R) : après x mètres de

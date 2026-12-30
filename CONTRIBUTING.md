@@ -7,7 +7,7 @@ Merci de t'intéresser au projet. Cette page suffit pour une première pull requ
 1. **Joue** cinq minutes : https://guillim.github.io/projet-obelisque/, sur un téléphone en paysage.
 2. **Récupère le dépôt** (clone léger, plus bas), règle ton adresse `noreply` et la garde de push (« Ce dépôt est public »).
 3. **Choisis quelque chose de petit** et dis-le (« Prendre une tâche »).
-4. **Lis les règles de ce que tu touches** : `CLAUDE.md` §3 (règles strictes) et §7 (vérifications), puis, en entier, chaque fichier de `docs/domaines/` que le tableau en tête de `CLAUDE.md` indique pour tes chemins. Les règles propres à chaque partie du jeu ne sont que là.
+4. **Lis les règles de ce que tu touches** : `docs/regles/strictes.md` (§3, règles strictes) et `docs/regles/verifications.md` (§7, vérifications), puis, en entier, chaque fichier de `docs/domaines/` que le tableau de `docs/regles/domaines.md` indique pour tes chemins. Les règles propres à chaque partie du jeu ne sont que là.
 5. **Vérifie** ce que tu as changé, puis ouvre la PR vers `main` (« Avant d'ouvrir une pull request »).
 
 Une nouvelle décision, un nouveau fichier ou un nouveau test s'écrit dans le fichier de son domaine, dans le même commit que le code. Code commenté, commits, documentation et textes du jeu sont en français ; une PR décrite en anglais est bienvenue aussi.
@@ -15,14 +15,14 @@ Une nouvelle décision, un nouveau fichier ou un nouveau test s'écrit dans le f
 ## Comment le projet marche
 
 - **Le propriétaire** (`@guillim`) décide de ce qui entre dans le jeu et l'essaie sur son iPhone.
-- **Beaucoup de code est écrit par des agents IA** : une session principale répartit le travail, des agents font chacun une tâche. `CLAUDE.md` est leur mémoire commune ; ses §8 et §9 ne concernent qu'eux. Les règles du jeu et du code valent pour tout le monde.
+- **Beaucoup de code est écrit par des agents IA** : une session principale répartit le travail, des agents font chacun une tâche. `CLAUDE.md` et `docs/regles/` sont leur mémoire commune ; les §8 et §9 (`docs/regles/orchestrateur.md`) ne concernent qu'eux. Les règles du jeu et du code valent pour tout le monde.
 - **`PLAN.md`** est la liste partagée : « Next » (tâches ouvertes), « Rues en cours » (lieux en construction), « Backlog » (idées, `B…`). Une tâche (`T…`) finie part dans `PLAN-archive.md` ; le détail technique va dans `PROGRESS.md`.
 - Vue d'ensemble du code : `docs/design.md`. Carte des fichiers : section « Files » de chaque fichier de `docs/domaines/`.
 
 ## Par quoi commencer
 
 - **Corriger ce que tu vois sur ton téléphone** : dans la PR, dis le modèle, le navigateur, ce que tu faisais et ce qui clochait. Ces essais manquent beaucoup : beaucoup de nouveautés, et tout le multijoueur, n'ont jamais été vus sur de vrais téléphones.
-- **Relire une langue que tu parles** : tous les textes du jeu sont dans `client/src/jeu/textes.ts`, une entrée par texte et dix langues (`docs/domaines/jeu.md`, « Languages »).
+- **Relire une langue que tu parles** : tous les textes du jeu sont dans `client/src/jeu/textes.ts`, une entrée par texte et dix langues (`docs/domaines/jeu/langues.md`).
 - **Corriger un défaut limité** du « Backlog » de `PLAN.md`, dans un seul domaine.
 - **Corriger la documentation** quand elle ne dit plus la vérité.
 
@@ -71,7 +71,7 @@ Le réglage vaut pour le clone entier, tous ses worktrees compris ; une branche 
 
 ## Base de données
 
-La structure de la base (bases, tables) ne s'écrit que dans `server/schema.ts` et toute PR qui la change attend l'approbation de `@guillim` (`docs/domaines/livraison.md`, T728).
+La structure de la base (bases, tables) ne s'écrit que dans `server/schema.ts` et toute PR qui la change attend l'approbation de `@guillim` (`docs/domaines/livraison/ci.md`, T728).
 
 ## Avant d'ouvrir une pull request
 
@@ -98,14 +98,14 @@ Colle-lui ce prompt tel quel :
 ```
 Tu travailles sur le dépôt guillim/projet-obelisque. Avant d'ouvrir (ou de mettre à jour) ma PR, vérifie ce que ma branche change et rends-moi un compte rendu honnête.
 
-1. Lis CLAUDE.md (surtout §3 et §7) avant de commencer. Cherche ensuite les chemins modifiés par ma branche (git diff --name-only origin/main...HEAD) dans le tableau en tête de CLAUDE.md, et lis en entier chaque fichier docs/domaines/*.md qu'il indique : les règles du domaine ne sont que là. Vérifie que ma PR les respecte et que ce qu'elle ajoute (décision, fichier, test, limite) est écrit dans le fichier de son domaine, pas dans CLAUDE.md.
+1. Lis CLAUDE.md, puis docs/regles/strictes.md (§3) et docs/regles/verifications.md (§7) avant de commencer. Cherche ensuite les chemins modifiés par ma branche (git diff --name-only origin/main...HEAD) dans le tableau de docs/regles/domaines.md, et lis en entier chaque fichier docs/domaines/*.md qu'il indique : les règles du domaine ne sont que là. Vérifie que ma PR les respecte et que ce qu'elle ajoute (décision, fichier, test, limite) est écrit dans le fichier de son domaine, pas dans CLAUDE.md ni docs/regles/.
 2. Mets la branche à jour : git fetch origin && git merge origin/main (résous les conflits s'il y en a, sans perdre mon travail). Puis lance node client/test/docs.mjs : s'il signale des captures dans qa/ (branche commencée avant le 22 décembre), retire-les avec la commande qu'il affiche et commite, avant les vérifications.
 3. Installe : cd client && npm ci, puis cd ../server && npm ci.
 4. Lance depuis client/ : npm run types, puis node test/docs.mjs, puis npx vitest run avec les seuls essais de ce que ma branche change (cherche-les : grep -rl <module> test). Pour un lieu : npm run check -- --lieu <nom>. Ne lance pas vitest en entier ni npm run check -- --fast : GitHub le fait sur la PR.
    Ne lance aucun test de rendu (npm run check seul, --impact, --profond, regression, multi) sans mon accord : si tu en juges un indispensable, dis-moi lequel, pourquoi et combien de temps il prend, puis attends ma réponse.
 5. Si une étape échoue, lis son journal et corrige la cause dans le code. Ne modifie jamais un test, un seuil ou un temps limite pour le faire passer, sauf si c'est le test qui est faux, et dis alors pourquoi. Puis relance seulement ce qui a échoué. Si une étape échoue puis passe sans aucun changement, signale-la comme instable.
 6. Si ma PR change ce qu'on voit, ouvre le jeu et regarde ton changement une fois (une capture suffit). Les images vont dans qa/, hors de Git : n'en ajoute aucune au commit, même avec git add -f.
-7. Respecte les règles des fichiers de domaine et celles de CLAUDE.md §3 (le dépôt est public : aucune clé, aucun jeton, aucune adresse e-mail ni donnée personnelle, nulle part ; aucune vraie marque (enseignes proches : `docs/lieux/enseignes.md`), aucun nom de jeu existant dans le code, les commits ou la PR ; aucune personne réelle, même évoquée, hors de `docs/personnes-autorisees.md`, que seul le propriétaire modifie).
+7. Respecte les règles des fichiers de domaine et celles de docs/regles/strictes.md (§3 : le dépôt est public : aucune clé, aucun jeton, aucune adresse e-mail ni donnée personnelle, nulle part ; aucune vraie marque (enseignes proches : `docs/lieux/enseignes.md`), aucun nom de jeu existant dans le code, les commits ou la PR ; aucune personne réelle, même évoquée, hors de `docs/personnes-autorisees.md`, que seul le propriétaire modifie).
 8. Ajoute à la description de la PR :
    - les commandes lancées et leur résultat (pour un lieu, la dernière ligne du résumé, « OK : … étape(s) ») ;
    - le commit testé (git rev-parse --short HEAD) ;

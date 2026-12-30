@@ -112,7 +112,7 @@ def salle(A, etals, comptoir=None, ardoises=(), depart=0.0, prof=PROF, haut=HAUT
     with A.dedans():
         E.piece(A, prof, haut, 'carreau', 'creme', 'creme', 2.62, 0, 0.42); s, fin = 0.06, A.L - 0.06; y = (haut - SOL) / (HAUT - SOL)
         if y > 1 + 1e-9: raise SystemExit('%s : plafond à %.2f m, le mur peint finit à %.2f' % (A.cle, haut, HAUT))
-        while s < fin - 1e-6: k, v = divmod(depart + s - 0.06, MUR); l = min(MUR - v, fin - s); x0, x1 = v / MUR, (v + l) / MUR; A.face([(s, -prof, SOL), (s + l, -prof, SOL), (s + l, -prof, haut), (s, -prof, haut)], ('fond', (1 - x0, 0, 1 - x1, y) if k % 2 else (x0, 0, x1, y)), (0, 1, 0)); s += l
+        while s < fin - 1e-6: k, v = divmod(depart + s - 0.06, MUR); k, v = (k + 1, 0.0) if MUR - v < 1e-9 else (k, v); l = min(MUR - v, fin - s); x0, x1 = v / MUR, (v + l) / MUR; A.face([(s, -prof, SOL), (s + l, -prof, SOL), (s + l, -prof, haut), (s, -prof, haut)], ('fond', (1 - x0, 0, 1 - x1, y) if k % 2 else (x0, 0, x1, y)), (0, 1, 0)); s += l
         for a, b, z0, z1 in ardoises: A.face([(a, -prof + 0.02, z0), (b, -prof + 0.02, z0), (b, -prof + 0.02, z1), (a, -prof + 0.02, z1)], ('ardoise', (0, 0, 1, 1)), (0, 1, 0))
         if comptoir: a, b = comptoir; n = max(1, round((b - a - 0.08) / 1.24)); w = (b - a - 0.08) / n; A.part = 'comptoir'; A.bloc(a, b, -2.25, -1.6, SOL, 0.98, 'bois', 'fgd', 0.7); [E.panneau(A, a + 0.05 + w * k, a + 0.05 + w * (k + 1) - 0.06, 0.24, 0.92, -1.585, 'bois', 0.02, 0.07) for k in range(n)]; A.bloc(a - 0.05, b + 0.05, -2.3, -1.55, 0.98, COMPTOIR, 'carreau', 'fgdh', 0.7)
         for a, b in etals: A.part = 'etal'; A.bloc(a, b, -0.95, -0.06, 0.36, ETAL, 'bois', 'ha', 0.7); A.pan(a, b, SOL, 0.4, -0.95, 'bois', dos=True)

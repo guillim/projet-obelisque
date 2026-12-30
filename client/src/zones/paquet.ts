@@ -1,7 +1,9 @@
 // Paquet d'une zone (T190, docs/domaines/zones.md) : lecture seule, sans rendu. Écrit par tools/map/zones.py.
 // Fichier texte : base64 de [taille décodée u32][flux zlib] ; décodé : « ZON1 », longueur du JSON (u32), JSON, tableaux binaires.
 // Contenu en version 2 (T191) : attributs de sommet libres, textures, matériaux dérivés de ceux de la place.
+import type { Trouvee } from './travees';
 import { inflateRaw } from '../blob';
+import { rendre } from './rendus';
 import { boiteAire, type ZoneCat, type ZoneSim } from '@shared/zones';
 import { CABINE_R, COURSE, HOTE, TOUTES_CABINES } from '@shared/passage';
 import { STATIC_Z, type SolidShape } from '@shared/world';
@@ -35,7 +37,7 @@ export function entrelacer(p: Uint8Array, c: number): Uint8Array {
 }
 /** T741 : une pièce du métier posée dans une devanture : son nom, le long de la façade depuis la gauche, vers la rue, hauteur (m), angle vers la gauche (degrés) ; T995 : -1, ses normales tournent le dos à la rue (trottoir au soleil, B1087 : sa lumière est déjà cuite). */
 export type PosePiece = [string, number, number, number, number, number?];
-export interface PaquetZone { /** T741 : devanture proche dont le dedans est au métier. */ metier?: { nom: string; version: number }; pieces?: PosePiece[]; inst: InstZone[]; nom: string; version: number; source: string; sim: ZoneSim; vie: VieZone; tex: TexZone[]; mats: MatZone[]; mailles: MailleZone[]; octets: number;
+export interface PaquetZone { /** T1170 : barrières, bornes à lisse et lanternes lues dans ses triangles par `relever` (travees.ts), avant tout montage. */ rangs?: Trouvee[]; /** T741 : devanture proche dont le dedans est au métier. */ metier?: { nom: string; version: number }; pieces?: PosePiece[]; inst: InstZone[]; nom: string; version: number; source: string; sim: ZoneSim; vie: VieZone; tex: TexZone[]; mats: MatZone[]; mailles: MailleZone[]; octets: number;
   /** Mémoire graphique des textures, mipmaps compris (octets, calculée). */ gpu: number }
 
 interface Doc {
@@ -67,7 +69,7 @@ export async function decompresser(fichier: Uint8Array): Promise<Uint8Array> {
   return inflateRaw(fichier.subarray(6, fichier.length - 4), taille);
 }
 /** Lit le contenu décodé. Tout écart au format lève une erreur : la zone reste fermée. */
-export function lirePaquet(brut: Uint8Array, cat: Pick<ZoneCat, 'nom' | 'version' | 'pietons' | 'coiffes' | 'murs' | 'solidesVoisins'>, octets = 0): PaquetZone {
+export function lirePaquet(brut: Uint8Array, cat: Pick<ZoneCat, 'nom' | 'version' | 'pietons' | 'coiffes' | 'murs' | 'solidesVoisins' | 'rendus'>, octets = 0): PaquetZone {
   const vue = new DataView(brut.buffer, brut.byteOffset, brut.byteLength);
   if (brut.length < 8 || String.fromCharCode(brut[0], brut[1], brut[2], brut[3]) !== 'ZON1') throw new Error('paquet de zone : en-tête');
   const lj = vue.getUint32(4, true); if (8 + lj > brut.length) throw new Error('paquet de zone : JSON tronqué');
@@ -82,7 +84,7 @@ export function lirePaquet(brut: Uint8Array, cat: Pick<ZoneCat, 'nom' | 'version
     const idx = !m.plans ? brutIdx : m.u32 ? new Uint32Array(remettre(brutIdx, 4)) : new Uint16Array(remettre(brutIdx, 2));
     const att: MailleZone['att'] = {}; for (const k in m.att) { const a = f32([m.att[k][0], m.att[k][1]]); att[k] = { a: m.plans ? new Float32Array(remettre(a, 4 * m.att[k][2])) : a, t: m.att[k][2] }; }
     if (m.coupes && !(m.coupes.every(c => c[1] > 0) && m.coupes.reduce((n, c) => n + c[1] * 3, 0) <= idx.length)) throw new Error('paquet de zone : coupes');
-    return { modele: !!m.modele, nom: m.nom, mat: m.mat, att, idx, tri: m.tri, ombre: !!m.ombre, ordre: m.ordre, portee: m.portee, ...m.coupes && { coupes: m.coupes } };
+    return rendre({ modele: !!m.modele, nom: m.nom, mat: m.mat, att, idx, tri: m.tri, ombre: !!m.ombre, ordre: m.ordre, portee: m.portee, ...m.coupes && { coupes: m.coupes } }, cat.rendus);
   });
   const inst = (doc.inst ?? []).map((d): InstZone => {
     if (d.poses[1] % POSE || !(MODELES_PLACE.includes(d.modele) || [d.modele, ...(d.niveaux ?? []).map(v => v[0])].every((n, k, l) => (n === '' && k > 0 && k === l.length - 1) || mailles.some(m => m.modele && m.nom === n)))) throw new Error(`paquet de zone : instances ${d.nom}`);

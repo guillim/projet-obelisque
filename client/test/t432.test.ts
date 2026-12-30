@@ -50,7 +50,9 @@ describe('T432 : ce que le décor envoie', () => {
     // mesuré le 26 déc. sur cette branche sans les corps des gens (210 099, 218 713, 204 694, 227 263), plus 1 % ; sans les fenêtres : au-dessus
     // T433 : 206 429 et 217 159 pour les deux premières, les trois voitures du départ garées ailleurs (Noël : 206 895 et 209 439)
     // T501 : 202 220 pour la troisième (deux barrières de plus, bordures, rue de Rivoli et quai derrière elles) ; 225 271 pour la dernière ; 208 632 et 219 324 pour les deux premières, 231 817 et 235 071 à Noël, avec la rue de T502 ; plus 1 %
-    const PLAFOND = [210700, 221500, 204200, 227500];
+    // T1080, 30 déc. : 240 580 pour la dernière, plus 1 %. Deux voitures garées à 10 et 12 m y sont passées du modèle intermédiaire au modèle détaillé
+    // (demande du propriétaire : mêmes distances que la circulation) ; temps d'image de cette vue mesuré à +3,3 % (rendu logiciel, 16 paires)
+    const PLAFOND = [210700, 221500, 204200, 242900];
     it('plafond du décor des vues les plus lourdes', () => {
       const avec: number[] = [], sans: number[] = [];
       for (const [x, y, d] of VUES) { FENETRE.active = false; viser(x, y, d); sans.push(compter()); FENETRE.active = true; viser(x, y, d); avec.push(compter()); }

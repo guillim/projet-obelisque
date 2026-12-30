@@ -479,7 +479,7 @@ def salle(A, comptoir=None, facade='zinc', dessus='zinc', murs=(), ton='c-creme'
             if lambris: A.pan(a, b, SOL, bas, -prof, lambris[0], 1.0); n = max(1, round((b - a) / 0.55)); w = (b - a) / n; A.bloc(a, b, -prof, -prof + 0.03, bas - 0.05, bas, lambris[0], 'fh', 1.2); [E.panneau(A, a + w * k + 0.03, a + w * (k + 1) - 0.03, SOL + 0.14, bas - 0.08, -prof + 0.012, lambris[0], 0.01, 0.05) for k in range(n)]
         for a, b, nom, *d in murs:
             m0, m1 = peints[1][nom]; l0 = m1 - m0; s = a; d = d[0] if d else 0.0; b = min(b, s1)
-            while s < b - 1e-6: k, v = divmod(d + s - a, l0); l = min(l0 - v, b - s); q0, q1 = ((m0 + v) / peints[0], (m0 + v + l) / peints[0]) if k % 2 == 0 else ((m1 - v) / peints[0], (m1 - v - l) / peints[0]); A.face([(s, -prof, SOL), (s + l, -prof, SOL), (s + l, -prof, haut), (s, -prof, haut)], ('fond', (q0, 0, q1, (haut - SOL) / (HAUT - SOL))), (0, 1, 0)); s += l
+            while s < b - 1e-6: k, v = divmod(d + s - a, l0); k, v = (k + 1, 0.0) if l0 - v < 1e-9 else (k, v); l = min(l0 - v, b - s); q0, q1 = ((m0 + v) / peints[0], (m0 + v + l) / peints[0]) if k % 2 == 0 else ((m1 - v) / peints[0], (m1 - v - l) / peints[0]); A.face([(s, -prof, SOL), (s + l, -prof, SOL), (s + l, -prof, haut), (s, -prof, haut)], ('fond', (q0, 0, q1, (haut - SOL) / (HAUT - SOL))), (0, 1, 0)); s += l
             c = peints[2][nom]; [A.bloc(x - 0.035, x + 0.035, -prof, -prof + 0.05, SOL, haut, c, 'fgd', 1.2) for x in (a, b) if s0 + 0.1 < x < s1 - 0.1]
         for a, b in banquettes: banquette(A, a, b, coussins, prof)
         if comptoir: bar(A, *comptoir, facade, dessus)

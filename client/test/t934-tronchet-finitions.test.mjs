@@ -1,5 +1,5 @@
 // T934 (docs/lieux/devantures-hd.md, « Rue Tronchet ») : finitions des devantures de la rue, relues dans les paquets publiés, sans rendu.
-import { aLaMain } from './pres-auto.mjs';
+import { autos } from './pres-auto.mjs';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -10,7 +10,7 @@ import { aPart } from './apart-essai.mjs';
 
 const DEPOT = fileURLToPath(new URL('../..', import.meta.url)), chemin = f => `${DEPOT}client/public/zones/${nomPaquet(f)}`;
 const lire = async f => { const t = fs.readFileSync(chemin(f), 'utf8'); return lirePaquet(await decompresser(deBase64(t)), f, t.length); };
-const zone = ZONES.find(z => z.nom === 'tronchet'), adresse = cle => zone.pres.find(p => p.cle === cle), PIERRE = ['kuiten', 'cosy'].filter(c => !aPart('tronchet', c));
+const SEULES = autos('tronchet'), zone = ZONES.find(z => z.nom === 'tronchet'), adresse = cle => zone.pres.find(p => p.cle === cle), PIERRE = ['kuiten', 'cosy'].filter(c => !aPart('tronchet', c));
 /** Un sommet dans le repère de la devanture : le long du mur depuis son bout gauche, vers la rue, hauteur. */
 const vers = (p, a, i) => { const x = a[3 * i] - p.x, y = -a[3 * i + 2] - p.y; return [-x * p.ny + y * p.nx + p.demi, x * p.nx + y * p.ny, a[3 * i + 1]]; };
 /** Le long du mur, de quel côté regarde une face. */
@@ -29,8 +29,8 @@ describe('T934 : finitions de la rue Tronchet', () => {
   });
 
   it('toute la rue, devanture simple : la corniche est fermée à ses deux bouts, on voyait le ciel en triangle', () => {
-    for (const p of aLaMain(zone)) {
-      const l = faces(p).filter(f => f.mat === 'vcFlat' && f.nom === `pres/${p.cle}`).map(f => f.S), L = 2 * p.demi;
+    for (const p of zone.pres) {
+      const l = faces(p).filter(f => f.mat === 'vcFlat' && f.nom === (SEULES.has(p.cle) ? '' : `pres/${p.cle}`)).map(f => f.S), L = 2 * p.demi;
       for (const [s, v] of [[0, -1], [L, 1]]) {
         const bout = l.filter(S => S.every(x => Math.abs(x[0] - s) < 0.08 && x[2] > 2.9) && cote(S) === v); expect(bout.length, `${p.cle} ${v}`).toBeGreaterThan(0);
         expect(etendue(bout, 1)[1], `${p.cle} ${v}`).toBeGreaterThan(0.17);      // le bout suit la corniche jusqu'à son nez, plus loin que le bandeau (0,15)

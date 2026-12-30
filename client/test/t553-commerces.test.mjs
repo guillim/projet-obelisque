@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { charger } from './lieu/index.mjs';
-import { cite, faute, fauteLigne, lignes, marqueDe, marques, nu } from './lieu/marques.mjs';
+import { cite, faute, fauteLigne, lignes, marqueDe, marques, nu, marquesPeintes } from './lieu/marques.mjs';
 
 const lire = f => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
 /** Commerces sans enseigne : un rideau de fer baissé (T571 : les autres locaux vides annoncent leur ouverture). */
@@ -179,6 +179,14 @@ describe('T722 : les noms', () => {
     expect(cite('chez FAUCHON.', 'Fauchon')).toBe(true); expect(cite("L'Éclusette", "L'Écluse")).toBe(false);
     expect(M.filter(m => enseignes.has(nu(m.vrai))).map(m => m.vrai)).toEqual([]);
     expect(M.filter(m => m.vrai.length > 6 && (cite(code, m.vrai) || cite(fiches, m.vrai))).map(m => m.vrai)).toEqual([]);
+  });
+  it('T1041 : ni sur la devanture d’un numéro de rue (`numeros/`), où les lettres sont peintes une à une', () => {
+    const dir = new URL('../../tools/lieux/commun/numeros/', import.meta.url), F = fs.readdirSync(dir).filter(f => /^[^_].*\.py$/.test(f)), source = f => fs.readFileSync(new URL(f, dir), 'utf8');
+    expect(F.length).toBeGreaterThan(50); expect(F.flatMap(f => marquesPeintes(source(f), M).map(v => `${f} : ${v}`))).toEqual([]);
+    // témoins : le vrai nom posé dans un vrai numéro, en capitales, seul ou parmi d'autres mots, puis un nom courant ; en documentation ou en clef, il passe
+    const vrai = source(F[0]), long = M.find(m => m.vrai.length > 6).vrai, court = M.find(m => m.vrai === 'Orange').vrai, avec = ligne => marquesPeintes(`${vrai}\n${ligne}\n`, M);
+    expect(avec(`ecrire(d, 0, 0, 20, '${long.toUpperCase()}', C)`)).toEqual([long]); expect(avec(`ecrire(d, 0, 0, 20, "AU ${long} DE PARIS", C)`)).toEqual([long]); expect(avec(`ecrire(d, 0, 0, 20, '${court.toUpperCase()}', C)`)).toEqual([court]);
+    expect(avec(`"""Vu sur la rue : ${long}."""  # ${long}\nk = '${court.toLowerCase()}'`)).toEqual([]);
   });
 });
 

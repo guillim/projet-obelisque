@@ -19,6 +19,7 @@ import { chemin } from '@shared/comportements/lever';
 import { fontaineDe } from '@shared/comportements/margelles';
 import { OSM_FOUNTAINS } from '@shared/map-data';
 import type { Pose } from '../personnages/couche';
+import { quitterPierre } from '../personnages/assis';
 
 /** En vue, personne ne paraît à moins de APPARAIT_D m de la caméra ; au-delà il sort du sol en MONTEE s (le fondu de T193). */
 export const APPARAIT_D = 45, MONTEE = 1.2;
@@ -183,11 +184,11 @@ export function poseLever(p: number, q: Pose): Pose {
   const dur = dureeLever(l), u = l.t / dur, c = Math.cos(l.h), n = Math.sin(l.h), av = l.dx * c + l.dy * n, tr = l.dy * c - l.dx * n;
   // T341 : devant une margelle, les mains poussent, les pieds arrivent au sol, puis l'on se redresse ; place prise : on glisse d'abord de côté
   const travers = Math.abs(tr) > COTE, dc = travers ? descenteCote(l.z, u, tr, l.R) : null, d = dc ?? descente(l.z, u), k = chemin(u, travers), kr = d.haute ? d.recul : k.kr, cote = dc?.haute ? dc : null, kt = cote ? cote.kt : k.kt, recul = av * kr - (cote ? cote.creux : 0), m = 1 - u * u * (3 - 2 * u);
-  // en l'air (`lift`) et non sur un sol surélevé (`floor`) : l'ombre de contact reste par terre au lieu de flotter devant la pierre
-  if (l.z && d.haute) q.lift = (q.lift ?? 0) + d.levee; else if (l.z) q.floor = (q.floor ?? 0) + leveeAssise(l.z, k.kr);
   q.x += recul * c - tr * kt * n; q.y += recul * n + tr * kt * c;
   // les jambes marchent vers l'avant ; en glissant assis, elles pendent
   q.speed = Math.max(q.speed, cote ? Math.abs(av) * 6 * cote.v * (1 - cote.v) / (0.6 * dur) : det.hypot(l.dx, l.dy) * 6 * u * (1 - u) / dur);
-  q.assise = q.tilt ? 0 : d.haute ? d.assise : m; q.appui = q.tilt || !d.haute ? 0 : d.mains;
+  if (d.haute) return quitterPierre(q, d);
+  if (l.z) q.lift = (q.lift ?? 0) + leveeAssise(l.z, k.kr);
+  q.assise = q.tilt ? 0 : m;
   return q;
 }

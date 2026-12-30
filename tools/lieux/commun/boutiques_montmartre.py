@@ -25,6 +25,7 @@ import notables_montmartre_nord as NO
 import notables_montmartre_sud as NS
 import numeros
 import pieces_vitrine as PV
+import prolonge as PG
 from boutiques import B
 from silhouettes import teinte
 from zones_outils import DOS, VERS_SOLEIL
@@ -32,12 +33,12 @@ from zones_outils import DOS, VERS_SOLEIL
 COUDE, PLI = 28.3, 195.0
 CS, SN = math.cos(math.radians(COUDE)), math.sin(math.radians(COUDE))
 # les nus de façade, repère du lieu, chacun dans le sens de la marche : (x0, y0, x1, y1)
-NUS = {'IN': ((-17.8, -2.3, -17.9, 46.9), (-17.8, 71.2, -17.8, 117.4)), 'IS': ((17.2, -29.9, 17.5, 7.3), (17.5, 22.9, 17.6, 52.6), (17.7, 66.4, 17.5, 180.8)),
+NUS = {'IN': ((-17.8, -2.3, -17.9, 46.9), (-17.8, 71.2, -17.8, 117.4)), 'IS': ((17.35, -7.45, 17.5, 7.3), (17.5, 22.9, 17.6, 52.6), (17.7, 66.4, 17.5, 180.8)),
        'MN': ((-37.8, 162.2, -20.1, 198.0), (-11.2, 215.4, 65.6, 355.3), (65.1, 355.6, 80.9, 384.9)), 'MS': ((17.6, 195.4, 68.4, 288.9), (74.1, 299.4, 114.5, 372.9))}
 # (y de fin, genre et dessin de `Maisons.front`, étages au-dessus du rez-de-chaussée) ; deux voisines n'ont jamais le même dessin. PATINE : les maisons (par leur y de fin) à la pierre du
 # second ton de la place (facades.py `TON_B`)
 MAISONS = {'IN': ((60.0, 'c', 1, 6), (94.5, 'r', 2, 6), (999.0, 'h', 0, 6)),
-           'IS': ((-14.0, 'h', 0, 6), (15.0, 'r', 2, 6), (37.7, 'l', 1, 6), (60.0, 'h', 0, 6), (84.0, 'r', 2, 6), (102.4, 'a', 1, 5), (118.4, 'h', 0, 5), (158.8, 'l', 1, 5), (999.0, 'h', 0, 5)),
+           'IS': ((15.0, 'r', 2, 6), (37.7, 'l', 1, 6), (60.0, 'h', 0, 6), (84.0, 'r', 2, 6), (102.4, 'a', 1, 5), (118.4, 'h', 0, 5), (158.8, 'l', 1, 5), (999.0, 'h', 0, 5)),
            'MN': ((200.0, 'l', 1, 6), (230.1, 'r', 2, 6), (252.0, 'h', 0, 6), (264.0, 'l', 1, 5), (303.0, 'r', 2, 6), (NO.HOTEL[0], 'h', 0, 5), (NO.HOTEL[1], 'l', 1, 6), (367.4, 'h', 0, 6), (372.9, 'l', 1, 5), (388.0, 'r', 2, 4), (999.0, 'h', 0, 5)),
            'MS': ((224.6, 'h', 0, 5), (243.9, 'l', 1, 6), (254.2, 'r', 2, 5), (274.0, 'h', 0, 6), (299.6, 'l', 1, 5), (318.0, 'r', 2, 5), (332.6, 'h', 0, 5), (350.2, 'l', 1, 4), (358.0, 'r', 2, 4), (365.4, 'c', 1, 4), (382.0, 'h', 0, 5), (999.0, 'r', 2, 4))}
 PATINE = {'IN': (94.5,), 'IS': (15.0, 60.0, 102.4, 999.0), 'MN': (252.0, 367.4, 388.0), 'MS': (243.9, 274.0, 318.0, 350.2, 999.0)}
@@ -58,7 +59,7 @@ LISTE = [
     ('MN', 180.2, 12.6, 'mhau2-bazar', '', 'bazar', 'T', 'pierre', dict(p=True, bas=0.3, porte=0.5, pieces=('piles1', 'papiers'))),
     ('MN', 213.5, 10.4, 'mon20-rapide1', '', 'tables', 'T', 'noir', dict(bas=0.14, pieces=('table2', 'comptoir'), fond='f-gris', porte=0.5)), ('MN', 226.4, 6.0, 'mon20-rapide2', '', 'grill', 'T', 'noir', dict(st=ROUGE, pieces=('hamburger',), fond='f-gris')),
     ('MN', 233.4, 5.4, 'mon18-rapide', '', 'tables', 'T', 'noir', dict(c=MARINE, st=(34, 58, 138), raye=(230, 230, 226), cadre=(210, 212, 220), pieces=('plateaux', 'comptoir'))), ('MN', 240.2, 6.6, 'mon18-cafe', '', 'cafe', 'T', 'noir', dict(c=(226, 214, 192), fond='f-sable', porte=0.5)),
-    ('MN', 288.0, 8.4, 'mon16-livres', '', 'culture', 'T', 'pierre', dict(p=True, st=(36, 54, 144), porte=0.5, pieces=('livres1',))), ('MN', 314.0, 17.0, 'mon14-ferme', '', 'vide', 'T', 'noir', dict(c=(66, 48, 38), bouche=(172, 146, 100), fond='f-gris')),
+    ('MN', 288.0, 8.4, 'mon16-livres', '', 'culture', 'T', 'pierre', dict(p=True, st=(36, 54, 144), porte=0.5, pieces=('livres1',))), ('MN', 314.0, 17.0, 'mon14-ferme', '', 'vide', 'T', 'noir', dict(c=(66, 48, 38), fond='f-gris')),
     ('MN', 331.0, 11.6, 'mon12-cafe', '', 'brasserie', 'T', 'noir', dict(c=(28, 42, 36), st=(218, 228, 216), cadre=(92, 112, 100), fond='f-sable', pieces=('comptoir', 'table1'), porte=0.5)), ('MN', 346.4, 7.0, 'mon10-vetements', '', 'vide', 'T', 'gris', dict(bouche=(204, 168, 120), fond='f-gris')),
     ('MN', 380.0, 13.0, 'mon8-bar', '', 'brasserie', 'T', 'noir', dict(st=(32, 32, 34), cadre=(206, 170, 50), fond='f-cave', porte=0.5)),
     # --- boulevard Montmartre, côté sud
@@ -79,6 +80,17 @@ for i, (_, _, _, cle, _, metier, rang, tn, o) in zip(RANGS, LISTE):
 
 
 def marche(rive, x, y): return y if rive[0] == 'I' else PLI + x * SN + (y - PLI) * CS
+
+
+def deplier(x, y):
+    """(u, t) d'un point du lieu : le long du trottoir et en travers de l'axe, dans la rue droite puis dans la rue tournée."""
+    u = PLI + x * SN + (y - PLI) * CS; return (y, x) if y < PLI and u < PLI + 6 else (u, x * CS - (y - PLI) * SN)
+
+
+def replier(u, t):
+    """Le point du lieu à (u, t), le cap du trottoir et celui de la normale vers la rue."""
+    if u < PLI: return t, u, math.pi / 2, 0.0 if t < 0 else math.pi
+    a = math.radians(90 - COUDE); return t * CS + (u - PLI) * SN, PLI - t * SN + (u - PLI) * CS, a, a - math.pi / 2 if t < 0 else a + math.pi / 2
 
 
 def rive_de(x0, y0, x1, y1):
@@ -186,6 +198,28 @@ class Boutiques(BL.Boutiques):
         M, T_, m = super().rendre(nom, fondu); return [q for q in M if q['m'].tri()], T_, m
 
 
+# --- T939 : arbres et vie. Tout est en (u, t) : u le long du trottoir (`marche`), t en travers de l'axe, négatif au nord ; le boulevard Montmartre est tourné de `COUDE`.
+# décalage de chaque tronc le long du trottoir (u du relevé : décalage) : 2 m au plus, sauf 332,5 (2,65 m), que tiennent deux noms du 12 et du 14
+DECALES = {
+    'IS': {45.4: -1.1, 132.2: 0.3, 167.7: 1.2},
+    'MN': {215.8: 0.4, 327.6: -1.4, 332.5: -2.65, 346.2: -1.1, 351.8: -1.3, 377.3: 1.0},
+    'MS': {209.4: -0.7, 220.6: -1.8, 227.4: -0.5, 265.0: -1.4, 271.0: 1.6, 280.7: 0.8, 287.2: -1.9, 331.6: -0.5, 345.8: -1.7, 352.8: -0.4, 362.7: 1.6, 372.2: 0.5}}
+# réverbères du boulevard Montmartre, entre deux troncs et devant aucun nom : le pas ordinaire (`le_long`) ne connaît que la rue droite
+LAMPES = {-11.3: (219.4, 246.4, 275.8, 302.0, 322.2, 355.4, 373.0), 8.0: (248.2, 276.4, 310.6, 338.2, 357.6, 377.0)}
+# terrasses des cafés : rive, nu de la devanture au sol, de u0 à u1, distance de la première table au nu, couleur des chaises (None : le bois du modèle)
+ROUGE_CHAISE, ORANGE_CHAISE = (176, 34, 30), (222, 98, 32)
+TERRASSES = [('IS', 17.3, 23.4, 32.0, 0.8, ROUGE_CHAISE), ('MN', -17.9, 252.4, 263.6, 0.8, ROUGE_CHAISE), ('MN', -18.2, 327.2, 334.8, 1.0, None), ('MS', 15.4, 244.6, 253.4, 0.8, ORANGE_CHAISE),
+             ('MS', 15.4, 254.9, 262.7, 0.8, None), ('MS', 15.4, 337.6, 342.4, 0.8, None), ('MS', 15.4, 344.4, 350.0, 0.8, None), ('MS', 15.4, 351.2, 355.8, 0.8, None)]
+# mobilier du relevé de la Ville et d'OpenStreetMap : pièce, u, t (glissé d'un mètre et demi au plus). Le kiosque du 23 (217 au relevé) est posé devant le 21, sans enseigne : à sa place, il cachait Le Phénix
+RELEVE = [('abri', 104.7, -10.8), ('abri', 158.2, 9.7), ('abri', 250.6, -10.6), ('kiosque', 41.4, 11.0), ('kiosque', 230.8, 8.9), ('colonne', 89.0, -10.4), ('colonne', 301.6, 8.0), ('colonne', 357.9, -11.5)]
+# (x, y) des deux trottoirs sud du boulevard des Italiens, de part et d'autre de la rue de Marivaux, suivant les bordures de la Ville : elles restent ouvertes au fond de la rue et la chaussée débordait par là jusqu'à 2,5 m des murs, arbres compris
+TROTTOIRS = [[(8.2, -30.0), (8.2, 11.4), (8.8, 13.7), (10.4, 15.3), (12.5, 15.6), (13.0, 15.4), (20.4, 12.7), (35.1, 4.2), (35.1, -30.0)],
+             [(8.2, 25.5), (8.2, 53.9), (9.1, 57.0), (11.3, 59.3), (13.9, 59.9), (16.8, 59.0), (60.5, 33.8), (31.1, 11.0), (24.1, 15.0), (15.2, 20.1), (9.3, 23.6), (8.6, 24.2)]]
+BANCS = [(258.6, -10.6), (375.0, 8.1)]
+# T945 : trois bancs que le relevé ne porte pas, là où il laisse 180 m de trottoir sans siège ; à 15 m près le long, au premier endroit libre
+BANCS_PLUS = [(107.0, 8.6), (138.0, -8.6), (212.0, 8.6)]
+
+
 def construire(nom, fiche):
     """Constructeur du lieu (`paquet.constructeur`)."""
     import brouillon as BR
@@ -270,6 +304,72 @@ def construire(nom, fiche):
             for v in range(avant[6], m.n()):
                 if dans(P[3 * v], -P[3 * v + 2]): C[k * v:k * v + 3] = [c * q for c, q in zip(C[k * v:k * v + 3], FC.TON_B)]
 
+        def immeubles_pierre(self):
+            """T945 : au bout est, le boulevard Poissonnière en façades plates, tant que son lieu est fermé (`style.prolonge`)."""
+            super().immeubles_pierre()
+            if 'prolonge' in self.st: PG.facades(self, self.st['prolonge'])
+
+        def nappe(self, sol, xs, rangs, eaux):
+            super().nappe(sol, xs, rangs, eaux)
+            if self.Fe.cote == 0:                                              # `sols_plus` [x0, y0, x1, y1, u, v] : du sol hors du cadre de la feuille, à la teinte du point (u, v)
+                for x0, y0, x1, y1, u, v in self.st.get('sols_plus', []): sol.face([(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0)], (0, 0, 1), uv=[self.Fe.uv(u, v)] * 4)
+
+        def arbres(self):
+            super().arbres()
+            if 'prolonge' in self.st: PG.sol(self, self.st['prolonge']); PG.arbres(self, self.st['prolonge'])
+
+        def tenir_chaussee(self):
+            """T939 : `TROTTOIRS` rendus à la marche."""
+            super().tenir_chaussee(); self.p.chaussee = self.p.chaussee & ~self.p.masque(TROTTOIRS)
+
+        def arbres_releve(self, x0, x1, y0, y1):
+            """T939 : le tronc décalé le long du trottoir selon `DECALES`."""
+            faits, garde, L = set(), self.d['ville']['arbres'], []
+            for a in garde:
+                (x, y), (u, t) = a['p'], deplier(*a['p']); rive = ('I' if u < PLI else 'M') + ('N' if t < 0 else 'S')
+                k = next((k for k in DECALES.get(rive, ()) if abs(k - u) < 0.3 and 7 < abs(t) < 13), None)
+                if k is not None and x0 <= x <= x1 and y0 <= y <= y1: faits.add((rive, k)); a = {**a, 'p': list(replier(u + DECALES[rive][k], t)[:2])}
+                L.append(a)
+            if absents := {(r, k) for r in DECALES for k in DECALES[r]} - faits: raise SystemExit('arbres décalés absents du relevé : %s' % sorted(absents))
+            self.d['ville']['arbres'] = L
+            try: super().arbres_releve(x0, x1, y0, y1)
+            finally: self.d['ville']['arbres'] = garde
+
+        def le_long(self, pas, retrait, *a, **k):
+            """T939 : aux réverbères de la rue droite s'ajoutent ceux de `LAMPES`."""
+            r = super().le_long(pas, retrait, *a, **k)
+            if (pas, retrait) != (26.0, 0.9): return r
+            return r + [(x, y, cap, math.cos(n), math.sin(n)) for t in LAMPES for x, y, cap, n in (replier(u, t) for u in LAMPES[t])]
+
+        def meubler_rue(self):
+            """T939 : le mobilier du relevé d'abord, puis la rue ordinaire, qui pose les terrasses (`BO.tables`, chaises en vrais sièges) puis le reste dans ce qui est libre."""
+            import boutiques_capucines as BC                                       # ici seulement : le module charge les numéros de `capucines`, dont la liste de ce lieu n'a que faire
+            for u, t in BANCS:
+                n = len(self.mobilier); x, y, _, h = replier(u, t); self.banc_simple(x, y, h + math.pi)
+                if len(self.mobilier) == n: raise SystemExit('banc sans place : (%.1f ; %.1f)' % (u, t))
+            for u, t in BANCS_PLUS:
+                n = len(self.mobilier)
+                for du in sorted((k / 2 for k in range(-30, 31)), key=abs):
+                    for dt in (0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.0, 2.5):
+                        x, y, _, h = replier(u + du, t + dt); self.banc_simple(x, y, h + math.pi)
+                        if len(self.mobilier) > n: break
+                    if len(self.mobilier) > n: print('  banc : (%.1f ; %.1f)' % self.rl.jeu(x, y)); break
+                else: raise SystemExit('banc sans place : (%.1f ; %.1f)' % (u, t))
+            for nom, u, t in RELEVE:
+                pts, ray = ([-1.2, 0.0, 1.2], 0.75) if nom == 'abri' else ([0.0], {'kiosque': 1.6, 'colonne': 0.9}[nom])
+                libre = lambda a, b: all(self.ok(*replier(a + v, b)[:2], ray, bord=0.1) for v in pts) and self.p.lire(self.p.jouable, *replier(a, b)[:2])
+                q = next(((u + du, t + dt) for du in (0, 0.5, -0.5, 1, -1, 1.5, -1.5) for dt in (0, 0.4, -0.4, 0.8, -0.8) if libre(u + du, t + dt)), None)
+                if not q: raise SystemExit('%s sans place : (%.1f ; %.1f)' % (nom, u, t))
+                x, y, cap, _ = replier(*q); F, s, m = self.boite(cap - math.pi / 2)(x, y)
+                if nom == 'abri': BC.abri(F, s, m, 0.0, 0.0, 1 if t < 0 else -1)
+                else: getattr(BR.rue(F, s, m), nom)(0.0, 0.0)
+                self.pris += [(*replier(q[0] + v, q[1])[:2], ray) for v in pts]; self.ombre(x, y, 0.7, 1.7 if nom == 'abri' else 0.7, 2.4, 0.5)
+            for rive, nu, u0, u1, d, _ in TERRASSES: x, y, _, h = replier((u0 + u1) / 2, nu); self.BO.tables.append((x, y, math.cos(h), math.sin(h), u1 - u0, (d,)))
+            super().meubler_rue()
+            for x, _, y, h, *_ in np.reshape(self.poses.get('chaise', []), (-1, 5)):   # assise et dossier de couleur, posés sur la chaise du modèle
+                u, t = deplier(x, -y); c = next((c for _, nu, u0, u1, _, c in TERRASSES if c and u0 < u < u1 and abs(t - nu) < 2), None)
+                if c: R = self.boite(h)(x, -y)[0]; R.bloc(-0.2, -0.2, 0.2, 0.2, 0.45, 0.475, c, 'h'); R.bloc(-0.265, -0.2, -0.235, 0.2, 0.52, 0.87, c, 'eo')
+
         def rendre(self):
             moi, garde = self, BR.HA
             def mesurer(bat, g, m): r = HA.maisons(bat, g, m); moi.mesures[tuple(g[:4])] = r; return r
@@ -281,6 +381,7 @@ def construire(nom, fiche):
             finally: BR.HA = garde
             self.nord.verifier(); self.sud.verifier(); self.est.verifier(); n = sum(map(len, NUS.values()))
             if len(self.faits) != n: raise SystemExit('%d fronts de boulevard dessinés sur %d : NUS ne suit plus le relevé' % (len(self.faits), n))
+            if 'prolonge' in self.st: PG.ceder(self, self.st['prolonge'], r[2])
             return r
 
         def _matieres(self, mailles, textures, mats, copies):

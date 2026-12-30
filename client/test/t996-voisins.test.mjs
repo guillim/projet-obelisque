@@ -44,6 +44,17 @@ describe('T996 : rien ne traverse ce qu’un lieu voisin dresse', () => {
     }
     expect(fautes).toEqual([]);
   });
+  it('T1034 : aucun passant debout ni marchant dans un vélo ou un scooter garé, et chaque lieu garde les siens', () => {
+    // la boîte d’un deux-roues garé, le long de son cap
+    const roues = ZONES.flatMap(z => [...z.velos ?? [], ...z.scooters ?? []]).map(([x, y, h]) => ({ x, y, hw: 0.93, hh: 0.28, ca: Math.cos(h), sa: Math.sin(h) }));
+    const fautes = [];
+    for (const [a, A] of LIEUX) for (const [i, q] of A.gens.entries()) for (let d = 0; d <= q.len; d += 0.25) {
+      const x = q.x + q.ux * d, y = q.y + q.uy * d;
+      if (roues.some(s => Math.abs(s.x - x) < 3 && Math.abs(s.y - y) < 3 && jeu(s, x, y) < PRES)) { fautes.push(`${a} ${i} en ${x.toFixed(1)};${y.toFixed(1)}`); break; }
+    }
+    expect(fautes).toEqual([]);
+    for (const [a, A] of LIEUX) if (ZONES.find(z => z.nom === a).velos || ZONES.find(z => z.nom === a).scooters) expect(A.gens.length, a).toBe(150);
+  });
   it('le kiosque de l’Opéra est plein aussi pour `fayette`, qui le dessine quand `opera` manque', () => {
     expect(REPLI.some(m => { const P = m.att.position.a; for (let i = 0; i < P.length; i += 3) if (P[i + 1] > 2 && Math.hypot(P[i] - 448.6, -P[i + 2] - 1153.6) < 2) return true; return false; })).toBe(true);
     expect(LIEUX.get('fayette').propres.filter(s => jeu(s, 448.6, 1153.6) < -1).length).toBe(1);

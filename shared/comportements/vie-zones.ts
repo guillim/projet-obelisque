@@ -4,7 +4,8 @@
 import * as det from '../maths';
 import { A_IDLE, A_TALK, A_WALK, stepAmbient, type AmbCrowd, type Grille } from '../ambiance';
 import { halfX, halfY, LANES, PARKED_OFF, PARKED_R, type SolidShape } from '../world';
-import type { ZoneSim } from '../zones';
+import { ZONES, type ZoneSim } from '../zones';
+import { DR_LONG, DR_R } from '../deux-roues';
 import { noterRepos } from '../foule-humeur';
 import { GENS, LOIN, VITRINES } from './enfants';
 import { installerAssis, oublierFlane, retirerAssis, retours, ASSIS_JARDIN, type Assis } from './assis';
@@ -142,6 +143,11 @@ export function garer(sim: ZoneSim, vie: Vie, porte: Porte, passages: readonly P
 export interface Passant { x: number; y: number; /** marcheur : départ (x, y) du segment et abscisse de départ */ s: number; h: number; loop: number; kind: number; ux: number; uy: number; len: number; v: number; face: number; /** bavards d'un même groupe : un même numéro (mémoire, T345) */ grp?: number }
 export interface Peuple { liste: Passant[]; grille: Grille; boite: [number, number, number, number]; /** gens assis de la zone (assis.ts) */ assis?: readonly Assis[] }
 
+/** T1034 : la boîte de chaque vélo et scooter garé des lieux, le long de son cap. Ceux de tous les lieux : un voisin les dresse aussi sur
+ *  le trottoir. Un engin pris laisse sa place évitée : les passants ne dépendent que du catalogue, les mêmes sur chaque téléphone. */
+const deuxRoues = (): SolidShape[] => ZONES.flatMap(z => [...z.velos ?? [], ...z.scooters ?? []])
+  .map(([x, y, h]): SolidShape => ({ kind: 'box', x, y, hw: DR_LONG + DR_R, hh: DR_R, ca: det.cos(h), sa: det.sin(h), tag: 'monture', z: 1.1 }));
+
 /** Passants d'une zone : marcheurs sur des segments libres des trottoirs (allées d'un jardin : toute l'aire s'il n'en porte pas),
  *  groupes qui discutent, gens devant une vitrine. `sim.solides` doit déjà porter les voitures garées. */
 export function peupler(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, seed = 2701): Peuple {
@@ -203,6 +209,9 @@ export function* peuplerPas(sim: ZoneSim, vie: Vie, porte: Porte, n = ZGENS_N, s
   if (sim.pietons) cases(x0, y0, x1, y1, (k, x, y) => { if ((x - porte.x) * porte.nx + (y - porte.y) * porte.ny < 1) ko[k] |= 1; });
   const genants: SolidShape[] = [...sim.solides, ...(porte.solidesVoisins ?? []).map((v): SolidShape => ({ ...v, kind: 'box', tag: 'zone-voisin' }))];
   for (const s of genants) { const z = forme(s, 0.6); yield* bandes(z.bas, z.haut, z.rangee, (k, x, y) => { if (!(ko[k] & 2) && jeu(s, x, y) < 0.55) ko[k] |= 2; }); }
+  // T1034 : les deux-roues de toute la carte, sans tranche : quelques cases chacun, aucune hors de la grille (une tranche par deux-roues
+  // retardait l'ouverture des lieux)
+  for (const s of deuxRoues()) cases(s.x - 2, s.y - 2, s.x + 2, s.y + 2, (k, x, y) => { if (jeu(s, x, y) < 0.55) ko[k] |= 2; });
   // T482 : on contourne ceux qui regardent une vitrine
   for (const p of GENS) if (VITRINES[p.v].zone === sim.nom) cases(p.x - 1, p.y - 1, p.x + 1, p.y + 1, (k, x, y) => { if (det.hypot(x - p.x, y - p.y) < 0.95) ko[k] |= 2; });
   for (const p of vie.pelouses ?? []) yield* dansContour(p as [number, number][], k => { ko[k] |= 2; });

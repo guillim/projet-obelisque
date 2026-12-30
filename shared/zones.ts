@@ -114,9 +114,16 @@ export interface ZoneCat {
   axe?: number;
   /** T709 : boîtes [x0, y0, x1, y1] de la caméra d'où des immeubles cachent tout ce lieu : ni lui, ni la vue lointaine qui le remplace, n'est dessiné. */
   masque?: readonly (readonly [number, number, number, number])[];
+  /** T1055 : ce lieu est bordé d'une longue façade opaque percée d'un seul passage ; de devant, on ne voit des `lieux` d'en face que ce que montre
+   *  le passage (client/src/zones/porche.ts). Repère de ma porte : `yeux` [s0, s1, t0, t1, z0, z1], la région de la caméra ; `murs`, du plus proche
+   *  au plus lointain, chacun avec les deux bouts de son passage (`face`, `fond`), sa demi-largeur, sa hauteur, le sommet opaque du mur, et ses
+   *  `bouts` en travers pour le premier. */
+  porche?: { lieux: string[]; yeux: readonly [number, number, number, number, number, number]; murs: readonly { face: number; fond: number; demi: number; haut: number; sommet: number; bouts?: readonly [number, number] }[] };
   /** Pièces du lointain de la place cachées tant que la zone est montrée (noms de maillages). T381 : ou du paquet de la zone parente
    *  (`zone-<parent>-<maille>`). */
   remplace: string[];
+  /** T1101 : murs du paquet rendus à un voisin montré : triangles de `maille` entièrement dans `boite` [x0, y0, x1, y1] (zones/rendus.ts). */
+  rendus?: { maille: string; voisin: string; boite: [number, number, number, number] }[];
   /** T286 : au-dessus de chaque solide du paquet de marque `sur`, un solide en hauteur seulement (`ZoneSim.dessus`), carré de
    *  demi-côté `demi`, sommet à `z`. */
   coiffes?: { sur: string; demi: number; z: number }[];

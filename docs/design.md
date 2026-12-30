@@ -1,6 +1,6 @@
 # Projet Obélisque — conception technique
 
-Version courte ; les règles communes sont dans `CLAUDE.md`, les décisions et leurs raisons dans `docs/domaines/` (un fichier par domaine), l'état et les tâches dans `PLAN.md`, l'historique dans `PROGRESS.md`.
+Version courte ; les règles communes sont dans `CLAUDE.md` et `docs/regles/`, les décisions et leurs raisons dans `docs/domaines/` (un fichier par domaine), l'état et les tâches dans `PLAN.md`, l'historique dans `PROGRESS.md`.
 
 ## Principes
 1. Fluidité sur iPhone d'abord : tout gain visuel se paie par une astuce qui garde la cadence.

@@ -142,6 +142,10 @@ Dans le code, x = −v (positif vers l'ouest, côté Fabert). Tout est dans `too
 - Avis restant de `raccord` : de (−199,3 ; −960) au cap −53 on bute sur l'angle dessiné du parapet du pont, sans jour.
 - Limites : marge de 45 Kio sur les octets d'`esplanade`, mais 142 triangles seulement dans `invalides` : plus rien à y ajouter sans rendre. `proto` d'`invalides` 19 : un serveur d'avant garde sa barrière dressée. Non vérifié : iPhone, temps d'image, deux joueurs.
 
+### Péniches et murs de cour (T1060 ; `esplanade` v13)
+
+- Les deux bâtiments du bord du quai étaient des péniches du relevé (`building=boat`) : ôtés. Cause, murs de cour et mesures : `docs/lieux/esplanade.md`, « Péniches et murs nus ».
+
 ## Commerces, œuvres
 
 `docs/lieux/commerces.md` et `tools/lieux/esplanade/notables.json`. Peut-être protégés (auteur non établi) : buste du général Gouraud, stèle Taine (tous deux hors de l'aire).

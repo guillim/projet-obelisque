@@ -8,13 +8,13 @@ import { charger } from './lieu/index.mjs';
 
 const racine = path.resolve(import.meta.dirname, '../..'), { paquet } = await charger('notredame'), lire = f => readFileSync(path.join(racine, f), 'utf8');
 const style = JSON.parse(lire('tools/lieux/notredame/fiche.json')).paquet.style, [ox, oy] = style.repere;
-const pose = paquet.inst.find(i => i.modele === 'cathedrale').poses;
-/** Sommet `o` d'un maillage, dans le repère du jeu ; la pierre des masses est dans le modèle de la cathédrale, posé une fois. */
+const pose = paquet.inst.find(i => i.modele === 'masses').poses;
+/** Sommet `o` d'un maillage, dans le repère du jeu ; la pierre des masses est dans le modèle `masses`, posé une fois comme la cathédrale. */
 const sommet = (p, o, modele) => { if (!modele) return [p[o], -p[o + 2], p[o + 1]]; const [x, y, z, h, e] = pose, c = Math.cos(h) * e, s = Math.sin(h) * e; return [x + p[o] * c + p[o + 2] * s, -(z - p[o] * s + p[o + 2] * c), y + p[o + 1] * e]; };
 /** Les triangles des murs et du relief au nord de y -290, et la couleur de leur premier sommet. */
-const TRI = paquet.mailles.filter(m => m.nom === 'cathedrale' || /-(murs|murs-dos|murs-ombre|pierre|volumes\d*)$/.test(m.nom)).flatMap(m => {
+const TRI = paquet.mailles.filter(m => m.nom === 'masses' || /-(murs|murs-dos|murs-ombre|pierre|volumes\d*)$/.test(m.nom)).flatMap(m => {
   const p = m.att.position.a, c = m.att.color?.a, r = [];
-  for (let k = 0; k < m.idx.length; k += 3) r.push({ s: [0, 1, 2].map(e => sommet(p, m.idx[k + e] * 3, m.nom === 'cathedrale')), c: c && [...c.slice(m.idx[k] * 3, m.idx[k] * 3 + 3)] });
+  for (let k = 0; k < m.idx.length; k += 3) r.push({ s: [0, 1, 2].map(e => sommet(p, m.idx[k + e] * 3, m.nom === 'masses')), c: c && [...c.slice(m.idx[k] * 3, m.idx[k] * 3 + 3)] });
   return r;
 }).filter(q => q.s.some(v => v[1] > -290));
 const moins = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], fois = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

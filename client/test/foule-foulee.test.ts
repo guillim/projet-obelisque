@@ -51,7 +51,7 @@ describe('foulée des marcheurs de la foule d\'ambiance (B196)', () => {
     const { P } = b, pf = 0, attendu = fouleeFoule(0, 1) / FOULE[0].joints[0][1] * META.profiles[pf].joints[0][1];
     P.look(0, pf, 0x808080); P.entree(0, 0);
     let t = 50, tours = 0, av = 0; const v = 1.15;
-    for (let k = 0; k < 600; k++, t += 1 / 60) { P.pose(0, { x: 0, y: k * v / 60, h: Math.PI / 2, phase: 0, speed: v }, t); let d = P.foulee(0) - av; d -= Math.round(d); tours += d; av = P.foulee(0); }
+    for (let k = 0; k < 600; k++, t += 1 / 60) { P.pose(0, { x: 0, y: k * v / 60, h: Math.PI / 2, phase: 0, speed: v, propre: 1 }, t); let d = P.foulee(0) - av; d -= Math.round(d); tours += d; av = P.foulee(0); }
     const mesure = 599 * v / 60 / tours;
     console.log(`B196 : personnage complet (profil 0) ${mesure.toFixed(3)} m par cycle, formule ${attendu.toFixed(3)} m`);
     // le tirage par personne de locomotion.ts (PAS) est de ±5 %

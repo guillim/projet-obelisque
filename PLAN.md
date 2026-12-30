@@ -1,16 +1,16 @@
 # Projet Obélisque — shared plan
 
-Open tasks and owners. Why: `CLAUDE.md`, `docs/domaines/`. Finished: `PLAN-archive.md`.
+Open tasks and owners. Why: `CLAUDE.md`, `docs/regles/`, `docs/domaines/`. Finished: `PLAN-archive.md`.
 
 ## How to use this file
 
-1. **Read** `CLAUDE.md`, then only your task's row: `grep -n '^| T18 ' PLAN.md`, then the `docs/domaines/` files of the paths you will touch (table in `CLAUDE.md`).
+1. **Read** `CLAUDE.md`, then only your task's row: `grep -n '^| T18 ' PLAN.md`, then the `docs/domaines/` files of the paths you will touch (table in `docs/regles/domaines.md`).
 2. **Claim** a task before starting: set `Status` to `doing` and put your name in `Owner`. Commit that first.
 3. **One task, one owner.** To change someone else's task, add a note under it.
 4. **Finish** by setting `Status` to `review` or `blocked` (`docs.mjs` refuses a `done` row here), with `Result` in at most 600 characters (state, what remains, limits), and add a line to the top of "Log" in `PLAN-archive.md`. The detail goes to the task's section of `PROGRESS.md`.
 5. When a task is merged, the orchestrator (or the merger) moves its row to "Tâches terminées" in `PLAN-archive.md` and adds one line at the top of "Done" there. A backlog row that is settled moves to "Backlog clos" there with its reason; if an idea remains, a short row keeps it here under the same ID. `node test/docs.mjs` fails above 50,000 bytes.
 6. **New ideas** go in the backlog (one line, at most 200 characters) under an ID reserved for you in your brief; never pick one yourself (`CLAUDE.md` §9). None left: put the line in your report. Do not start them unless the owner or the orchestrator ordered them into "Next".
-7. **Never mark `done` on trust.** `done` means the checks in `CLAUDE.md` section 7 ran and passed. If something was only checked in emulation, say so.
+7. **Never mark `done` on trust.** `done` means the checks of §7 (`docs/regles/verifications.md`) ran and passed. If something was only checked in emulation, say so.
 
 Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
@@ -18,24 +18,19 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | What | Since |
 |---|---|---|
+| T1100 | Mesurer la charge sur l'iPhone : demander d'abord la mise à jour de l'artefact « Test de charge » (`livraison.md`), l'ouvrir dans Safari (adresse : `performance.md`, « Load limits on a real iPhone »), renvoyer le texte copié. Ses chiffres passent avant la fluidité (B370, B424, B775) | 30 déc. |
 
 ## Next (ordered)
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
-| T825 | `orfevres`: quai des Orfèvres, Palais, Sainte-Chapelle | review | builder | v13, niveau 21, corrigée après relecture ; raccords faits ; reste façades en double (T993), iPhone ; fluidité : comme T824 |
-| T826 | `notredame` | review | builder | v11, niveau 21, bouts ouverts, raccord (i) fait ; 59 349 triangles, au-dessus des 95 % visés (57 000), sous la règle de 60 000 ; reste commerces, raccord (ii), façades en double (T993), iPhone ; fluidité : comme T824 |
-| T993 | `notredame`, points faibles : sol nu derrière les potelets (square, promenade) ; arrière de l'Hôtel-Dieu et son grand mur aveugle ; brume blanche à l'horizon depuis la promenade ; façades en double avec `orfevres` : 67 m² (y -236), 29 m² (x 2273), 19 m² (y -353), les ôter ouvre un trou, pavillon d'angle à 36,7 m contre 25 m pour le toit d'`orfevres` | todo | builder-visual | Après la mesure de fluidité et sa PR éventuelle. Propriétaire, 30 déc. : exception, ce seul lieu peut monter à 80 000 triangles, les autres restent à 60 000 ; limite du contrôle à changer dans cette tâche |
-| T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | Rows `rue:` below. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
+| T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | In the game; `rue:` rows in `PLAN-archive.md`. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
 | T822 | `arts`: quai, pont des Arts | review | builder | v13, porte est ouverte (T824) ; `details-arts.md` |
-| T824 | `pontneuf`: Pont Neuf, place Dauphine | review | builder | v11, niveau 21, corrigé ; reste B1464, iPhone : `lieux/pontneuf.md` ; fluidité (`arts` et `colonnade` aussi) mesurée après la fusion de la PR 394, un défaut donne une PR dédiée (propriétaire, 30 déc.) |
-| T972 | **Devantures de la gare, seconde vague (`pepiniere`, `amsterdam`)** : rues et relevé T770 (`docs/details-havre.md`) | todo | builder-devanture-simple | Reportée par le propriétaire (29 déc.) : seulement une fois B1455 en ligne. Un dessinateur par numéro |
+| T972 | **Devantures de la gare, seconde vague (`pepiniere`, `amsterdam`)** : rues et relevé T770 (`docs/details-havre.md`) | todo | builder-devanture-simple | 8 rue d'Amsterdam fait (T1042). Le reste, 25 devantures, est arrêté par le propriétaire (30 déc.) : ne rien lancer sans son accord. Un dessinateur par numéro, `devantures.md` |
 | T970 | Compteur de joueurs `/stats` | review | builder | `STATS_CLE` |
 | T823 | `colonnade`: Colonnade, place du Louvre | review | builder | v11, en jeu, relue, corrigée ; reste porte sud ; image et iPhone non mesurés : `docs/lieux/colonnade.md` |
-| T800–T806 | **Grands Boulevards, Opéra to République** (owner, 29 Dec): seven chained places, drafts done; state, order and backlog (B1200–B1218): `docs/lieux/grands-boulevards.md` | doing | | |
-| T874–T883, T886, T893–T899, T902–T929, T935–T939 | `capucines`, `montmartre` | doing | builders | B1240–B1433 (parts) |
-| T846, T847 | `capucines` shops check; `montmartre` drawing 1 | doing | builder | B1222–B1225 |
+| T800–T806 | **Grands Boulevards, Opéra to République** (owner, 29 Dec): seven chained places; state, order and backlog (B1200–B1218): `docs/lieux/grands-boulevards.md` | blocked | | `capucines` et `montmartre` en jeu ; les cinq autres, brouillons, en pause (propriétaire, 30 déc.) |
 | B1160 | Grand Prix, review of PR #349 | review | builder | Merged; not seen on iPhone; detail: `PLAN-archive.md`, `PROGRESS.md` |
 | T740 | `paix`: the other façades | todo | builder-visual | Textures full (`docs/lieux/paix.md`) |
 | B912 | (T594) Basin rims block three faces | todo | | Owner's choice |
@@ -43,7 +38,18 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T457 | **Heavy bakes off the main thread** (ground, wall, clouds, hair), same pixels | todo | builder | After T444 |
 | T700, T704, T705 | **Champs-Élysées jusqu'à l'Étoile**, la suite : `docs/lieux/champs-reste.md` | todo | | T700: rendering run, ask the owner |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians look really bad"; he likes cars, fluidity and gameplay) | doing | orchestrator | Stay on WebGL2. Limits: judged on a recent iPhone; same start, at most 25 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Now: T295 (daylight), independent look |
-| T995 | Intérieurs automatiques, rue Tronchet | review | builder-devanture | `tronchet` v35, `vignon` v19, `haussmann` v23 : quatorze boutiques posées, murs cachés ouverts par l'outil (B1477), vitrine de Café Bouton refermée (B1484). Nouvelle rue : 30 à 45 min pour 15 boutiques posables, 45 min à 1 h 15 pour 30 (`devantures-hd.md`). Restent B1478, 14 sans métier ou garniture. Non faits : rendu, temps d'image, iPhone |
+| T1061 | Rattacher environ 40 commerces à une pièce qui existe (accord du propriétaire, 30 déc. ; après T1062 ; sa propre PR) | todo | builder-devanture | 25 `cantine asiatique` vers `asiatique`, 8 `emploi` et 7 `voyages` vers `agence` ; vérifier chaque enseigne, certaines clés sont mal étiquetées ; aux Mathurins (T1063) : `mtkochi`, `mtbol`, `mthako`, `mthako2`, `mtnouilles`, `mtnusa` |
+| T1122 | `CLAUDE.md` court (propriétaire, 30 déc. : « en dessous de 3 ko ») | review | builder | `CLAUDE.md` 29 996 → 2 509 octets : interdits, règles les plus oubliées, table « avant de… lis… » qui porte §1 à §9. Le reste dans `docs/regles/` (5 fichiers, 28 477 octets, lus au besoin). `docs.mjs` : plafonds, fichiers nommés, numéros § ; 8 essais rouges. Agents builder et relecteur lisent `strictes.md` et `verifications.md`. Supprimé : état du 23 déc. détaillé, récits d'incidents (`PROGRESS.md`). Non lancés : vitest entier, rendu |
+| T1123 | Docs de domaine lisibles : `decor.md` d'abord (propriétaire, 30 déc.) | review | builder | `decor.md` 310 913 → 10 249 octets, lu en entier ; 11 sujets dans `docs/domaines/decor/` (3 817 à 15 788 octets) ; l'ancien texte tel quel dans `decor/histoire/` (cherché, jamais lu). `docs.mjs` : plafond 16 000, sujets nommés et existants, « Files » lus dans les sujets ; 5 essais vus rouges. Recette : `docs/domaines/METHODE.md`, outil `tools/docs/domaine.py`. 241 numéros et 321 noms de fichiers retrouvés, 0 manquant. Non lancés : vitest entier, rendu. Reste : autres domaines (B1552) |
+| T1124 | Docs de domaine lisibles : `personnages.md` (propriétaire, 30 déc.) | review | builder | `personnages.md` 269 863 → 10 011 octets ; 12 sujets dans `docs/domaines/personnages/` (7 211 à 15 811), ancien texte dans `histoire/`. Couverture : 161 numéros, 290 fichiers, 0 manquant. Suite : histoire de `paquet` et `tenues` relue en entier, règles remises, 3 erreurs corrigées (PROGRESS). Restent : ligne « Files » périmée de `rendu.md` (`FAR_PAQUET` 18 m, vaut 13,5) ; 2 renvois dans `comportements.md`. Non lancés : vitest entier, rendu |
+| T1125 | Docs de domaine lisibles : `comportements.md` (suite de T1123 ; propriétaire, 30 déc.) | review | builder | `comportements.md` 209 932 → 10 176 octets, lu en entier ; 13 sujets dans `docs/domaines/comportements/` (6 425 à 13 252 octets) ; ancien texte tel quel dans `comportements/histoire/`. Couverture : 177 numéros et 296 noms de fichiers retrouvés, 0 manquant ; 30 numéros en histoire seule. Constantes et fonctions citées cherchées dans le code : aucune disparue. `docs.mjs` vert. Non lancés : vitest, rendu. Reste : renvois « Caractères » de `jeu.md` et `personnages.md` (autres agents) |
+| T1126 | Docs de domaine lisibles : `jeu.md` (propriétaire, 30 déc.) | review | builder | `jeu.md` 166 454 → 9 568 octets, lu en entier ; 14 sujets dans `docs/domaines/jeu/` (3 408 à 14 150 octets) ; l'ancien texte tel quel dans `jeu/histoire/`. Plan `tools/docs/plan-jeu.txt`. T1130 de `main` reporté dans `interface.md`. Couverture : 0 numéro, 0 fichier introuvable. Constantes citées confrontées au code : seule `vientDeHaut` n'existe plus (déjà dit). Renvois d'autres docs pointés sur les sujets. Aucun code, aucun essai de rendu. |
+| T1134 | Docs de domaine lisibles : `reseau.md` et `livraison.md` (propriétaire, 30 déc.) | review | builder | `reseau.md` 55 975 → 7 454 octets, `livraison.md` 32 512 → 6 285, lus en entier ; 6 sujets dans `docs/domaines/reseau/` (`relais`, `lien`, `debit`, `lieux`, `classement`, `gp`), 4 dans `docs/domaines/livraison/` (`copies`, `page`, `ci`, `serveur`), de 4 000 à 10 283 octets ; ancien texte tel quel dans `histoire/`. Couverture : 0 numéro, 0 fichier introuvable ; `docs.mjs` vert. Reste : décision du propriétaire sur les identifiants d'artefact restés dans `livraison/histoire/copies.md` (PROGRESS). Limites : mesures de débit non refaites, réglages Render et GitHub non vérifiés. |
+| T1135 | Docs de domaine lisibles : `tests.md`, le dernier (propriétaire, 30 déc.) | review | builder | `tests.md` 39 475 → 8 475 octets, lu en entier ; 4 sujets dans `docs/domaines/tests/` (`commande`, `vitest`, `navigateur`, `depot` ; 8 161 à 13 716 octets) ; ancien texte tel quel dans `tests/histoire/`. Plan `tools/docs/plan-tests.txt`. Couverture : 77 numéros, 120 fichiers, 0 introuvable. Options, ports, plafonds relus dans le code ; budget du banc chaud corrigé (150 appels, non 140). Reste : relecture. Aucun essai vitest ni de rendu lancé. |
+| T1133 | Docs de domaine lisibles : `performance.md` (suite de T1123 ; propriétaire, 30 déc.) | review | builder | `performance.md` 118 239 → 11 156 octets, lu en entier, « Measuring frame time » gardé tel quel ; 12 sujets dans `docs/domaines/performance/` (1 821 à 7 659 octets) ; l'ancien texte tel quel dans `performance/histoire/`. Plan `tools/docs/plan-performance.txt`. Couverture : 0 numéro, 0 fichier introuvable. Constantes confrontées au code : 2 écarts corrigés (plafonds T390, image bloquée 2 s). B1558 corrigé (renvoi de `personnages/caracteres.md` compris). Aucun code, aucun essai de rendu. |
+| T1131 | Docs de domaine lisibles : `lumiere.md` (propriétaire, 30 déc.) | review | builder | `lumiere.md` 149 281 → 9 614 octets, lu en entier ; 13 sujets dans `docs/domaines/lumiere/` (4 854 à 12 619 octets) ; l'ancien texte tel quel dans `lumiere/histoire/`. Plan `tools/docs/plan-lumiere.txt`. Couverture : 0 numéro, 0 fichier introuvable. 390 noms cités confrontés au code : seule `RIDEAUX` n'existe plus (dit dans `pierre.md`) ; lueur des pièces tranchée à 0,62. Renvois de `main` (4) reportés. Aucun code, aucun essai de rendu, vitest non lancé. |
+| T1132 | Docs de domaine lisibles : `voitures.md` (propriétaire, 30 déc.) | review | builder | `voitures.md` 122 427 → 10 826 octets, lu en entier ; 13 sujets dans `docs/domaines/voitures/` (3 850 à 10 512 octets) ; l'ancien texte tel quel dans `voitures/histoire/`. Plan `tools/docs/plan-voitures.txt`. Couverture : 0 numéro, 0 fichier introuvable. Environ 190 identifiants cités confrontés au code : tous existent. Renvoi de la batte (`strictes.md`) pointé sur son sujet. Aucun code, aucun essai de rendu, vitest non lancé. |
+| T1170 | Barrières de trottoir et lampadaires à une lanterne dans le mobilier commun (propriétaire, 30 déc. : « vas-y lance les barrières et lampadaires ») | review | builder-visual | 547 travées, 132 lisses de bornes et 133 lanternes remplacées près du joueur dans 10 lieux ; plafond de 9 000 inchangé, 0 appel et 0 programme de plus. Près de l'Opéra : + 0,7 à + 2,7 % de temps d'image (A/A : - 0,7 à + 0,6). Page + 2 576 octets. Restent simples : autres dessins (B1600). Limite : la diagonale devient une croix à l'échange, à 20 m. Jamais vu sur iPhone. `moteur.md`, « Mobilier commun » |
 
 ## Rues en cours
 
@@ -51,19 +57,26 @@ One row per street being built, kept by its own branch (owner, 28 Dec). Read eve
 
 | Rue | Branche | Fait | Portes (x ; y) et raccord | Touche aussi |
 |---|---|---|---|---|
-| rue:orfevres (quai des Orfèvres, Palais, Sainte-Chapelle) | `claude/brave-brown-jrwdkw` | en jeu (v13) | `orfevres` → `notredame` (2270 ; -360,4) n (0,999 ; -0,034) |  |
-| rue:notredame (parvis et cathédrale) | `claude/brave-brown-jrwdkw` | en jeu (v11) | à pied |  |
-| rue:arts (quai François-Mitterrand, pont des Arts) | `claude/brave-brown-jrwdkw` | en jeu (v13) | `galerie` → `arts` (1110,5 ; -145,7) n (0,994 ; 0,11), voitures ; `arts` → `pontneuf` (1500 ; -63,6) n (0,9672 ; 0,2541) | `galerie`, `louvre` |
-| rue:colonnade (Colonnade, place du Louvre) | `claude/brave-brown-jrwdkw` | en jeu (v11) | `carree` → `colonnade` (1464,6 ; 53,19) n (0,99305 ; 0,11771), à pied ; `colonnade`, sud vers `pontneuf` (1549,1 ; -36,4) n (0,118 ; -0,993) | `carree` |
-| rue:pontneuf (quai du Louvre, Pont Neuf, Vert-Galant, place Dauphine) | `claude/brave-brown-jrwdkw` | en jeu (v11) | `pontneuf` → `orfevres` (1850 ; -271) n (0,886 ; -0,463) | `arts` |
-| rue:capucines | `claude/peaceful-carson-rl6lf8` | raccordé (T924) | `garnier` → `capucines` (507 ; 893), n (0,76 ; 0,65), voitures | `garnier` |
-| rue:montmartre | `claude/peaceful-carson-rl6lf8` | façades faites | `capucines` → `montmartre` (783 ; 1126), n (0,76 ; 0,65), voitures |  |
-| rue:poissonniere | `claude/peaceful-carson-rl6lf8` | brouillon | `montmartre` → `poissonniere` (1109 ; 1291), n (0,977 ; 0,211) |  |
-| rue:bonnenouvelle | `claude/peaceful-carson-rl6lf8` | brouillon | `poissonniere` → `bonnenouvelle` (1466 ; 1366), n (0,979 ; 0,203) |  |
-| rue:saintdenis | `claude/peaceful-carson-rl6lf8` | brouillon | `bonnenouvelle` → `saintdenis` (1797 ; 1416,5), n (0,996 ; 0,091) |  |
-| rue:saintmartin | `claude/peaceful-carson-rl6lf8` | brouillon | `saintdenis` → `saintmartin` (2128,6 ; 1458), n (0,993 ; 0,121) |  |
-| rue:republique | `claude/peaceful-carson-rl6lf8` | brouillon | `saintmartin` → `republique` (2550 ; 1553,5), n (0,977 ; 0,215) |  |
+| rue:poissonniere | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `montmartre` → `poissonniere` (1109 ; 1291), n (0,977 ; 0,211) |  |
+| rue:bonnenouvelle | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `poissonniere` → `bonnenouvelle` (1466 ; 1366), n (0,979 ; 0,203) |  |
+| rue:saintdenis | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `bonnenouvelle` → `saintdenis` (1797 ; 1416,5), n (0,996 ; 0,091) |  |
+| rue:saintmartin | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `saintdenis` → `saintmartin` (2128,6 ; 1458), n (0,993 ; 0,121) |  |
+| rue:republique | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `saintmartin` → `republique` (2550 ; 1553,5), n (0,977 ; 0,215) |  |
 | rue:batignolles | `claude/lieu-batignolles` | à relire | `clichy` → `batignolles` (-507 ; 1962) | `clichy` |
+
+## Pris ailleurs (relevé du 30 déc.)
+
+Sujets tenus par une autre branche ou une autre session. Avant d'en prendre un, ou de toucher ces fichiers : `gh api repos/guillim/projet-obelisque/pulls`. Une ligne s'ôte quand sa PR est fusionnée ou fermée.
+
+| Qui | Sujet | À ne pas toucher en parallèle |
+|---|---|---|
+| PR 424 | T1100, page de mesure de charge sur iPhone | `client/charge/` ; ses chiffres d'abord, puis la fluidité (B370, B424, B775) |
+| PR 425 | T1070, corrections du mobilier commun | `zones/mobilier.ts`, `haussmann`, `garnier` ; B748, B1112 |
+| Session « intérieurs magasin » | T1061 à T1063, intérieurs des boutiques | `tools/lieux/commun/metier_*`, `mathurins`, `tronchet`, `vignon` ; B740, B1057 à B1059, B1320, B1324, B1381, B1382, B1385, B1444, B1488, B1493 |
+| PR 395 (Straussette) | T880, `batignolles`, de `clichy` au métro Rome ; cinq morceaux suivent vers l'Étoile | `clichy`, `amsterdam`, `shared/proto.ts` ; B1037, B1038 |
+| PR 419, 420 (Robirobz) | Train Saint-Lazare – Pont-Cardinet | `shared/train.ts`, `jeu/train.ts` |
+| PR 279, 310, 379, 401, 410, 412 (OrqueStoique21) | Nuit du festival : sapin, papillon, manège, gong, tenue à vélo, Envol | `decor/festival.ts`, `decor/nuit.ts`, `jeu/passage.ts`, `jeu/rendu.ts`, `shared/festival.ts` ; B537, B542, B551 |
+| PR 308 (OrqueStoique21) | Butte Montmartre : relief par zone, métro | `zones/zones.ts`, `zones/paquet.ts`, `zones/cycle.ts`, `shared/world.ts`, `relief.ts`, `walker.ts` ; B443, B904 |
 
 ## Backlog (not ordered, not started)
 
@@ -71,6 +84,13 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 
 | ID | Idea |
 |---|---|
+| B1550 | (T1120, d'après le code) Manèges, traîneau, train : le pouce ne tourne plus la vue à l'horizontale, `rendu.ts` remet `look.dx` à zéro avant que leur caméra le lise ; la verticale marche | todo |
+| B1551 | (T1120) Trous étroits du sol au pied d'une façade : `tronchet` (-14,3 ; 934,1), `orfevres` vers (2116 ; -414) et (2117 ; -411) ; trouvés par les essais, non vus en jeu | todo |
+| B1594 | (T1161) À plusieurs, quand le vrai tissu passe d'un joueur à un autre (0,5 s), les manches de l'autre paraissent déchirées en vue agrandie | todo |
+| B1590 | (T1161) Cheveux du héros : longues mèches qui bougent et lisière du front, vue de près en touffes ; aujourd'hui des cartes fixes sur le crâne | todo |
+| B1591 | (T1161) Jean du héros vu de face en plein soleil : taches claires dures au genou et à l'entrejambe (normales creusées de `livrer.py`) | todo |
+| B537 | Rouvert (T1034 ; fermé à tort par T1021) : monde de Noël, vus de (36 ; 14) vers le nord, trois morceaux vert sombre du sapin (`noel-sapin-aiguilles`) flottent dans le ciel. La PR #279 s'occupe du sapin | todo |
+| B1486 | (T1034, d'après le code, non vu en jeu) Les passants d'un lieu évitent la place d'un deux-roues, pas l'endroit où un joueur l'a reposé : leur grille est calculée à l'ouverture | todo |
 | B1464 | (T824) `pontneuf`: Monnaie, Mazarine, Institut, Palais and the prow of the Vert-Galant are plain shapes from the bridge | todo |
 | B1157 | (T703) Rond-Point: background buildings (front near y -118) stand over the real gardens and hide the Grand Palais court and Palais d'Antin; open them, then give Antin its relief |
 | B1037 | Clichy: refuge signs, beacons, lights; small round west refuge (`details-clichy.md`) |
@@ -155,7 +175,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B1057 | Godot south of Sèze: nos. 1–4 out of reach, bare corner (`vignon.md`) | todo |
 | B1058 | Godot shops misplaced, Grainette (`vignon.md`) | todo |
 | B1059 | Beside Godot no. 8: nos. 6, 10 and its door unlike the photo (`vignon.md`) | todo |
-| B1031 | T715: walls of a neighbour inside an open place, 28 pairs named in `t715-murs`; worst: `rohan`→`tuileries`, `royale`→`malesherbes`, `rivoli`→`carrousel`, `augustin`→`havre` | todo |
 | B1032 | T726: `havre`: 151 draw calls at (58 ; 659), rebuild, bare horizon, lamp-post (8.1 ; 889) hit in a tight turn. Detail: `PLAN-archive.md` |
 | B1112 | (B1101) Loose leaf tufts, small trees: shared model, 19 packs | todo |
 | B1142 | (T767) Near HD fronts: skip objects out of view or behind the frontage | todo | ×0.89–0.91 at 3 m; needs a proven wall rectangle per street |
@@ -175,6 +194,11 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B1479 | (T995) `pierrot`, simple front: a strip of wall stone shows between the door and the right pile | todo |
 | B1453 | (T971 gare) `havre-pepiniere`: bare stone where the café of 43 rue Pasquier stands, seen from the forecourt towards (-281.5; 1103). Regardée le 30 déc. (T1028) : `havre-pepiniere` à refaire avec T972, gare en travaux ailleurs |
 | B1485 | (T1027, vu) Raccord `bourbon`–`esplanade`, porte fermée de face à 72 m : une bande verticale en treillis, haute comme l'image, devant la vue ; la même avec `IMAGES=anciennes`. Cause à chercher | todo |
+| B1481 | (T991) George V: nothing behind the doors of `lansquenet`, `jeandegand`, `louisvoyageur` (`PORTE_NUE` in `t553`) | todo |
+| B1488 | (T1049) Trade `bijoux`: no silverware (cutlery, cups, dishes), so `orfevre` shops show jewels; `builder-interieur` | todo |
+| B1442 | (T961) `georgev`: two one-storey bumps drawn 19.5 m high, (-1600; -33) and (-1713; 28), same defect as B1399 | todo |
+| B1454 | (T971 gare) `photo_devanture.py` does not find the 2025 photos that exist around the station: cause to find | todo |
+| B1493 | (T1051) `poste` (rue Vignon) : un mur brun du lieu cache le fond de la salle ; à couper avant la pose | todo |
 
 ## For later: multiplayer and server deployment
 
@@ -208,6 +232,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B383 | Server: the 24 h traffic guard counts HTTP answers too, so a `GET /health` loop can lock players out: count sockets only (full text: `PLAN-archive.md`) | T156 review, 24 Dec |
 | B776 | Scuffles differ between phones if started at once | later |
 | B1450 | (T970) Compter les lieux |
+| B1496 | `gp-salon.test.mjs` (T764, classement attendu) est instable : rouge une fois sur `main` (30 déc., run 52733574721), 23/23 trois fois de suite en local ; cause non cherchée | todo |
 | B544 | Left of B365/B364 (T246): a relayed player's climb gets no kept speed, no hands along an oblique edge, no reach, no sloped top; needs the message and the server (see B248) |
 | B249 | Climbing (T56c), online: relay path length, edge normal, post centre and radius, share of a jump down. Detail: `PLAN-archive.md` |
 | B492 | Server (T221, B247): gestures between two people on top. `server/index.ts`: feet within 0.35 m of each other (`memeNiveau`) instead of `low`, height carried in `take`, `npc`, `guard`; then lift the online limits (`niveauDistant`, `findTake`, `npcTarget`) and send the friend message from a top. Detail: `PLAN-archive.md` |
@@ -216,3 +241,22 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B630 | T300: the server should keep which parked place a spare slot holds (snapshot `src`, its own return rule), so late joiners never see a duplicate and abandoned square cars go home online; needs a republished server |
 | B631 | T300: only 4 spare slots for taken AI and parked cars; raising it changes `CAR_SLOTS`, so server and page together |
 | B672 | T326: the relay should hold the scooters' places (late joiners, two phones disagreeing) and take a rider's hit on another player | later |
+| B1515 | (T1060) Bouts d'immeubles minces : deux façades dos à dos de moins de 12 m de haut ont chacune un comble profond de toute l'épaisseur, leurs pignons se croisent et dépassent (`facades.py`, `comble`). Trouvé sur plan, pas regardé : `elysees` (-1352 ; -35), `etoile` (-1880 ; -103), `rondpoint` (-719 ; -91) et (-860 ; 111), `maubeuge4` (1346 ; 2736). Les autres lieux au bord de l'eau perdront leurs bateaux du relevé à leur prochaine construction : à regarder |
+| B1516 | (T1060) `esplanade` : le port des Invalides, en contrebas du quai, n'est pas dessiné (sol plat jusqu'à la Seine) ; le creuser et y amarrer les deux péniches du relevé (`berge_gauche.py` en a le modèle) |
+| B1507 | T1041 : une capture de `lieu.mjs --images` attend 44 à 50 s le départ du jeu (préparation complète au GPU, sans objet pour une photo) ; un départ de sonde sans cette préparation raccourcirait surtout `--seul` (93 s) | later |
+| B1508 | (T1041) Une vingtaine de fichiers de `commun/numeros/` citent de vraies marques en en-tête, contre `enseignes.md` (« ni dans le code ») : les retirer à l'assemblage de T972, puis durcir T722 | todo |
+| B1540 | (T1063) Orfèvres : genre « argenterie » pour `bijoux` (couverts, chandeliers, services) ; Chrysalia et Ercuit, Raynaut (rue des Mathurins) ont une salle de bijoutier derrière une vitrine peinte d'argenterie, l'échange se voit |
+| B1541 | (T1063) Boutiques automatiques au soleil : cadre clair presque blanc et soubassement plus clair que la devanture simple (`dehors`, `pres_auto.py` : ×2,3, quand la feuille au soleil est à ×0,62) ; vaut pour la rue Tronchet, donc paquets livrés à refaire |
+| B1542 | (T1063, T1064) Passer de `mathurins` à `vignon`, à deux pas, par la carte : dans l'essai `t743`, `vignon` ne s'ouvre pas tant que `mathurins` reste ouvert ; l'écran de chargement pourrait attendre. Non vérifié en jeu |
+| B1543 | (T1064) `pres_auto.py --retirer` : le mur qu'une rue voisine cachait pour la boutique ôtée n'est rendu qu'au prochain bâti de cette voisine (invisible, derrière la vitrine peinte) |
+| B1511 | (T1043) `amsterdam` rebâti sans rien changer diffère de sa v18 (sources communes modifiées depuis) : regarder cet écart à l'assemblage de T972 |
+| B1530 | (T1070) Apporter aux trottoirs des rues les rangs de pavés, le caniveau et l'usure du sol de la place (même shader déjà) |
+| B1600 | (T1170) Barrières d'un autre dessin, encore simples : barrières mobiles grises (`fermetures.py`), barrières de l'`esplanade` (environ 1 470 m), grille de `mathurins`, travées rognées contre un mur |
+| B1525 | (T1090) Façades des palais creusées en géométrie ou en couleurs de sommets (sous-face des corniches, appuis, bandeau) : repeintes sur leurs toiles seulement, elles ne se voyaient pas à la caméra du jeu |
+| B1526 | (T1090) Faire suivre le soleil doré à ce qui garde le soleil de T91 (`JOUR`, `OMBRE_JOUR`) : ombres cuites des murs, paquets de lieux à recuire (ville lointaine et chaussée de la rue Royale faites par T1160) |
+| B1592 | (T1160) Un groupe à la limite ombre / soleil et les palais de biais ne gagnent pas en grandes masses : bord d'ombre plus doux de loin, fenêtres et joints des palais à l'ombre moins contrastés |
+| B1552 | (T1122) Fichiers de `docs/domaines/` trop gros pour « lire en entier » : 1 500 197 octets ; `decor` 310 899, `personnages` 266 176, `comportements` 209 918, `jeu` 165 564 |
+| B1554 | (T1123) `.claude/agents/builder-devanture.md` et la compétence `ajouter-un-lieu` disent encore « `decor.md` par section (grep) » : depuis T1123 c'est `decor.md` en entier (10 ko) puis les sujets touchés ; non modifiés par le builder (réglages des agents) | todo |
+| B1556 | (T1062) `Atelier.face` (`devanture_pres.py`) perd sans le dire les points d'un contour au-delà du quatrième. Un seul appel en dépend : les joues de l'abat-jour de `lampe` (`metier_librairie.py`), contours de 5 points, un triangle manque à chacune. Découper cette joue en deux (`poly` de `metier_couture.py`), `lieu.py --metier librairie`, puis lever une erreur dans `face`, avec un essai |
+| B1558 | (T1125) `docs/domaines/performance.md` (« far silhouettes », ligne des tours de main) dit encore 36 triangles par silhouette et un relais à 40 m : depuis la 2e passe de T155 c'est 50 triangles et un relais par personne de 48 à 54 m (`AMB_LOIN`, `concert.ts`) ; `personnages.md` renvoie à `comportements.md`, « Caractères » : c'est `comportements/caracteres.md` **T1133 : corrigé des deux côtés (`performance/budgets.md`, note dans `performance/histoire/budgets.md` ; `personnages/caracteres.md`).** | review |
+| B1562 | (T1131) La compétence `ajouter-un-lieu` dit encore « `decor.md`, `lumiere.md` par section (grep) » alors que ces deux documents sont courts avec des sujets : le corriger demande de raccourcir ailleurs, la compétence est à 7 167 octets pour 7 168 permis (`docs.mjs`). Les deux agents `builder-devanture` et `builder-interieur` sont corrigés pour `lumiere.md`. |

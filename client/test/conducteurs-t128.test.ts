@@ -171,7 +171,7 @@ describe('T128 : conducteur visible', () => {
       expect(v.indexOf('C_HAUTS[ 16 ]')).toBeLessThan(v.indexOf('void main')); expect(v.indexOf('float cQ')).toBeGreaterThan(v.indexOf('void main'));
     }
     // niveaux d'un seul tenant : les lignes du conducteur depuis T177 (pilote de la monoplace au niveau intermédiaire) ; peinture et vitres : aucune ; la roue perdue (T126) est lue sous 16
-    const loin = source(tous.find(o => o.geometry.attributes.position.count === G[0].far.attributes.position.count)!.material as THREE.Material);
+    const loin = source(tous.find(o => (o.geometry.index ?? o.geometry.attributes.position).count === G[0].far.attributes.position.count)!.material as THREE.Material);
     expect(loin).toContain('C_HAUTS'); expect(loin).toContain('floor( mod( aBosse2.w, 16.0 ) * 0.5 )');
     for (const nom of ['t38-peinture', 't38-vitres-voiture']) expect(source(mat(nom))).not.toContain('C_HAUTS');
   });
@@ -181,14 +181,14 @@ describe('T128 : conducteur visible', () => {
     const scene = new THREE.Scene(), flotte = buildFleet(scene, [0, 1, 2, 0], [0xffffff, 0xffffff, 0xffffff, 0xffffff], 3, 3);
     const cam = new THREE.PerspectiveCamera(55, 844 / 390, 0.3, 900); cam.position.set(0, 1.6, 0); cam.lookAt(10, 0.8, 0); cam.updateMatrixWorld(true);
     const tous = scene.children.filter(o => (o as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[];
-    const garn = (nom: string, sommets: number) => tous.find(o => (o.material as THREE.Material).name === nom && o.geometry.attributes.position.count === sommets)!;
+    const garn = (nom: string, sommets: number) => tous.find(o => (o.material as THREE.Material).name === nom && (o.geometry.index ?? o.geometry.attributes.position).count === sommets)!;
     const image = (pos: number[][]) => { pos.forEach(([x, y], i) => flotte.set(i, x, y, 0, 0)); scene.onBeforeRender(null as never, scene, cam, null as never, null as never, null as never); };
     const lu = (im: THREE.InstancedMesh, k = 0) => (im.userData.casse as THREE.InstancedInterleavedBuffer).array[k * 12 + 7];
     const q = allureJoueur(PLAYER_COLORS[1], 2), q2 = allureCirculation(3, 0);
     // SUV à 5 m (détaillé, première instance), citadine à 24 m (proche ordinaire : au-delà des 16 m du niveau détaillé), monoplace à 12 m, garée à 8 m
     const place = [[5, 0], [24, 2], [12, -3], [8, 3]];
     const hd = garn('t47-garnitures', G[0].trimHD.attributes.position.count), proche = garn('voiture-garnitures', G[1].trim.attributes.position.count);
-    const f1 = tous.find(o => (o.material as THREE.Material).name === 'f1-garnitures' && o.geometry.attributes.position.count === F1.trim.attributes.position.count)!;
+    const f1 = tous.find(o => (o.material as THREE.Material).name === 'f1-garnitures' && (o.geometry.index ?? o.geometry.attributes.position).count === F1.trim.attributes.position.count)!;
     const garnitures = tous.filter(o => ['t47-garnitures', 'voiture-garnitures', 'f1-garnitures'].includes((o.material as THREE.Material).name));
     image(place); expect(flotte.lod(0)).toBe(3); expect(flotte.lod(1)).toBe(2);
     // personne nulle part au départ
