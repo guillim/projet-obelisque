@@ -63,7 +63,6 @@ RUE_GAUCHE = [(13, 'cy-canon'), (16, 'cy-allo'), (28, 'cy-bulle'), (33, 'cy-pin'
 LARGE = 5.2                                       # devanture d'un commerce de la rue ; deux voisins se poussent de 0,4 m
 BLOC, PORTEE = 80.0, (90.0, 200.0)                # T624 : mobilier et relief des devantures en blocs de 80 m le long de la rue, dessinés à 90 m ; celui de la place à 200 m
 BAS_POSES = 100.0                                 # T661 : sous cette cote, les commerces de la rue (19 lignes prêtes) ne sont pas posés (T624 : 125 m) ; posés tous, le lieu passait à 46 155 triangles au pire
-BAS_DE_RUE = 176.0                                # T624 : sous cette cote, les devantures de la rue sont un maillage à part, dessiné à 200 m : de la place, il ne l'est plus
 COULOIR = 20.0                                    # T661 : demi-largeur de ce qu'un bloc de la rue garde, dans son avant-dernier bloc (m)
 for _cle, (_m, _r, _c, _nom, _g, _plus) in ENSEIGNES.items():
     _f = _plus.get('store') or _c; _clair = _f[0] * 0.3 + _f[1] * 0.59 + _f[2] * 0.11 > 150
@@ -143,8 +142,6 @@ class Clichy(CR.Croisee):
             if k == n - 2: g, a = trancher(a, 'x', -COULOIR); a, d = trancher(a, 'x', COULOIR); joindre(g, d); loin = g
             if k == n - 1 and loin is not None and loin.tri(): joindre(a, loin)
             if a.tri(): mailles.append(dict(nom='%s-mobilier%d' % (nom, k + 1), mat='vcFlat', m=a, portee=PORTEE[k == n]))
-        for e in [e for e in mailles if e['nom'].startswith(nom + '-boutiques-')]:
-            bas, haut = trancher(e['m'], 'y', BAS_DE_RUE); k = mailles.index(e); mailles[k:k + 1] = [dict(e, m=haut)] + [dict(e, nom=e['nom'] + '-bas', m=bas, portee=PORTEE[1])] * bool(bas.tri())
 
     def vu_de_la_place(self, r):
         """Un front que le plan dit caché (un mur nu et son toit) garde sa façade s'il se voit de l'anneau par-dessus la chaussée :

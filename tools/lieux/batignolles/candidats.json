@@ -1,0 +1,17 @@
+{
+ "//": "Écrit par lieu.py batignolles --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-827, 1662, -493, 1979],
+ "liste": [
+  {"osm": "w75748174", "nom": "Temple des Batignolles", "genre": "culte", "x": -748, "y": 1795, "dist": 0, "vu": "oui", "facade": 60, "rang": 1},
+  {"osm": "n5313847661", "nom": "Édicule Guimard", "genre": "œuvre", "x": -810, "y": 1683, "dist": 0, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "w22468221", "nom": "Lycée Chaptal", "genre": "connu", "x": -839, "y": 1529, "dist": 59, "vu": "oui", "facade": 226, "rang": 2},
+  {"osm": "r1807486", "nom": "Enedis Batignolles", "genre": "classé", "x": -813, "y": 1852, "dist": 62, "vu": "oui", "facade": 33, "rang": 2},
+  {"osm": "w75750171", "nom": "Poste électrique des Batignolles", "genre": "connu", "x": -832, "y": 1848, "dist": 91, "vu": "oui", "facade": 13, "rang": 2},
+  {"osm": "w75748751", "nom": "Mairie du 17e arrondissement", "genre": "mairie", "x": -829, "y": 1921, "dist": 150, "vu": "oui", "facade": 38, "rang": 2, "aussi": ["Bibliothèque des Batignolles"]},
+  {"osm": "n9542944874", "nom": "hôtel, 1 Rue Darcet", "genre": "hôtel", "x": -600, "y": 1916, "dist": 0, "vu": "oui", "facade": 22, "rang": 3},
+  {"osm": "w75748710", "nom": "hôtel, 4 Rue Darcet", "genre": "hôtel", "x": -589, "y": 1937, "dist": 1, "vu": "oui", "facade": 11, "rang": 3},
+  {"osm": "w75749542", "nom": "hôtel, Rue Darcet", "genre": "hôtel", "x": -609, "y": 1922, "dist": 2, "vu": "oui", "facade": 12, "rang": 3},
+  {"osm": "w75749013", "nom": "hôtel, 5 Rue du Mont-Dore", "genre": "hôtel", "x": -730, "y": 1818, "dist": 10, "vu": "oui", "facade": 10, "rang": 3},
+  {"osm": "n9991390163", "nom": "galerie", "genre": "galerie", "x": -598, "y": 1799, "dist": 11, "vu": "oui", "facade": 15, "rang": 3},
+  {"osm": "w75750653", "nom": "hôtel", "genre": "hôtel", "x": -662, "y": 1885, "dist": 12, "vu": "non", "facade": 3, "rang": 3}
+ ]
+}
