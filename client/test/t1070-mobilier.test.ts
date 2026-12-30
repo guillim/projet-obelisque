@@ -80,7 +80,7 @@ test('de près la pièce cuite est dégénérée et le modèle dessiné, de loin
   expect(metal.geometry.drawRange.count).toBe(0); let pire = 0;
   for (const q of mob.pieces) { mob.maj(q.x, q.y); pire = Math.max(pire, mob.mailles.reduce((n, o) => n + o.geometry.drawRange.count / 3, 0)); }
   // partout dans la rue, pas seulement au pied d'une pièce : les modèles entrés moins les pièces cuites parties
-  const N = Object.fromEntries(Object.entries(MODELES).map(([k, f]) => { const o = f(); return [k, (o.metal.index!.count + (o.images?.index!.count ?? 0)) / 3]; }));
+  const N = Object.fromEntries(Object.entries(MODELES).map(([k, f]) => { const o = f(); return [k, (o[0].index!.count + (o[1]?.index!.count ?? 0)) / 3]; }));
   const X = mob.pieces.map(q => q.x), Y = mob.pieces.map(q => q.y); let rue = 0;
   for (let x = Math.min(...X); x < Math.max(...X); x += 1) for (let y = Math.min(...Y); y < Math.max(...Y); y += 1) { const n = mob.pieces.reduce((n, q) => n + (estPres(Math.hypot(q.x - x, q.y - y), true, q.genre) ? N[q.genre] - q.tris.length : 0), 0); rue = Math.max(rue, n); }
   expect(rue).toBeLessThan(9150);
@@ -97,7 +97,7 @@ test('de près la pièce cuite est dégénérée et le modèle dessiné, de loin
 });
 test('les modèles gardent la hauteur et le pied des pièces simples', () => {
   const H = { borne: 0.68, potelet: 1.06, feu: 3.4, mat: 7, candelabre: 5.46, kiosque: 4.3, metro: 3.38, grille: 0.13, corbeille: 1.05 };
-  for (const k in H) { const g = MODELES[k as keyof typeof H](); g.metal.computeBoundingBox(); const b = g.metal.boundingBox!; expect(Math.abs(b.max.y - H[k as keyof typeof H])).toBeLessThan(0.12); expect(b.min.y).toBeGreaterThan(-0.01); }
+  for (const k in H) { const g = MODELES[k as keyof typeof H](); g[0].computeBoundingBox(); const b = g[0].boundingBox!; expect(Math.abs(b.max.y - H[k as keyof typeof H])).toBeLessThan(0.12); expect(b.min.y).toBeGreaterThan(-0.01); }
   const m = L.haussmann.p.mailles.find(m => m.nom === 'platane')!.att.position.a; expect(m.length).toBe(3 * SOMMETS_PLATANE);
   const p = platanePres(m); expect(p.index.length / 3).toBeLessThan(900); expect(p.color.every(v => v >= 0 && v < 1)).toBe(true);
   // la cime et l'aplomb du modèle du paquet
@@ -117,9 +117,9 @@ test('chaque corbeille a son sac, son poteau du côté de la pièce cuite, et ti
       expect(n).toBeGreaterThan(0);
     }
   }
-  const [a, b] = [0.1, 0.8].map(n => MODELES.corbeille(n).metal); expect(a.attributes.position.array).not.toEqual(b.attributes.position.array);
+  const [a, b] = [0.1, 0.8].map(n => MODELES.corbeille(n)[0]); expect(a.attributes.position.array).not.toEqual(b.attributes.position.array);
   for (let n = 0; n < 1; n += 0.05) {
-    const g = MODELES.corbeille(n).metal, p = g.attributes.position.array, k = g.attributes.color.array; expect(g.index!.count / 3).toBeLessThanOrEqual(400); expect(k.every(v => v >= 0)).toBe(true);
+    const g = MODELES.corbeille(n)[0], p = g.attributes.position.array, k = g.attributes.color.array; expect(g.index!.count / 3).toBeLessThanOrEqual(400); expect(k.every(v => v >= 0)).toBe(true);
     // rien ne sort du solide ni de sa pièce de plus de 8 cm, et le sac ne touche pas le sol
     for (let i = 0; i < p.length; i += 3) { expect(Math.hypot(p[i], p[i + 2])).toBeLessThan(0.34); if (k[i / 3 * 4 + 3] > 1.5) expect(p[i + 1]).toBeGreaterThan(0.15); }
   }
