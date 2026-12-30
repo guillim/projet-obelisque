@@ -6,18 +6,19 @@ import * as THREE from 'three';
 import { nomPaquet, ZONES } from '@shared/zones';
 import { deBase64, decompresser, lirePaquet, type PaquetZone } from '../src/zones/paquet';
 import { decouper } from '../src/zones/annexes';
-import { LOIN, monterMobilier, PLAFOND, REPOS, reserveNeuve, SEUIL, servir, surplus, type Lots, type Mobilier } from '../src/zones/mobilier';
+import { LOIN, monterMobilier, piedsDe, PLAFOND, REPOS, reserveNeuve, SEUIL, servir, surplus, type Lots, type Mobilier } from '../src/zones/mobilier';
+import { relever } from '../src/zones/travees';
 import { niveauModele } from '../src/zones/inst';
 import { platanePres, SOMMETS_PLATANE } from '../src/zones/mobilier-modeles';
 
 const fin = <T,>(g: Generator<void, T, void>): T => { for (;;) { const r = g.next(); if (r.done) return r.value; } };
 /** Lieux sans pièce au dessin commun (docs/lieux/moteur.md, « Mobilier commun ») ; tout autre, présent ou futur, doit en remplacer. */
-const SANS = ['tuileries', 'carrousel', 'louvre', 'carree', 'rivoli', 'rohan', 'lazare', 'invalides', 'cardinet'];
+const SANS = ['tuileries', 'carrousel', 'louvre', 'carree', 'rivoli', 'rohan', 'lazare', 'cardinet'];
 interface Lieu { /** triangles de sol en plus autour des bouches de métro */ tremies: number; p: PaquetZone; mob: Mobilier | null; cachees: Set<string>; index: THREE.BufferAttribute[]; avant: ArrayLike<number>[]; pos: ArrayLike<number>[] }
 const L = new Map<string, Lieu>(), J = { x: 0, y: 0 };
 beforeAll(async () => {
   for (const cat of ZONES) {
-    const p = lirePaquet(await decompresser(deBase64(fs.readFileSync(new URL(`../public/zones/${nomPaquet(cat)}`, import.meta.url), 'utf8'))), cat);
+    const p = lirePaquet(await decompresser(deBase64(fs.readFileSync(new URL(`../public/zones/${nomPaquet(cat)}`, import.meta.url), 'utf8'))), cat); fin(relever(p));
     const cuits = p.mailles.filter(m => m.mat === 'vcFlat' && !m.modele && !m.annexe).map(m => { const g = new THREE.BufferGeometry(); for (const k in m.att) g.setAttribute(k, new THREE.BufferAttribute(m.att[k].a, m.att[k].t)); g.setIndex(new THREE.BufferAttribute(m.idx.slice(), 1)); return { g, fixe: m.coupes ? decouper(m, i => i).tete.length : m.idx.length }; });
     const sols = p.mailles.filter(m => !m.modele && /^(.+-)?sol$/.test(m.nom)).map(m => { const g = new THREE.BufferGeometry(); for (const k in m.att) g.setAttribute(k, new THREE.BufferAttribute(m.att[k].a, m.att[k].t)); g.setIndex(new THREE.BufferAttribute(m.idx.slice(), 1)); return g; }), faces = () => sols.reduce((n, g) => n + g.index!.count / 3, 0), f0 = faces();
     const cachees = new Set<string>(), niv: Record<number, Uint8Array> = {}, pl = p.mailles.find(m => m.modele && m.nom === 'platane');
@@ -132,7 +133,7 @@ test('un triangle cuit n’est qu’à une pièce', () => {
   for (const [nom, { mob }] of L) { const t = (mob?.pieces ?? []).flatMap(q => q.tris.map(([m, i]) => `${m} ${i}`)); expect(new Set(t).size, nom).toBe(t.length); }
 });
 test('aucun pied sur une grille d’arbre', () => {
-  for (const [nom, { p, mob }] of L) for (const q of mob?.pieces ?? []) if (q.genre === 'grille') for (const o of mob!.pieces) if (o !== q) { const dx = o.x - q.x, dy = o.y - q.y, c = Math.cos(q.cap), s = Math.sin(q.cap); expect(Math.max(Math.abs(dx * c + dy * s), Math.abs(dy * c - dx * s)), `${nom} ${p.nom} ${o.genre} ${o.x} ${o.y}`).toBeGreaterThan(0.74); }
+  for (const [nom, { p, mob }] of L) for (const q of mob?.pieces ?? []) if (q.genre === 'grille') for (const o of mob!.pieces.flatMap(o => (o.long ? piedsDe(o).map(d => ({ ...d, genre: o.genre })) : [o]))) if (o !== q) { const dx = o.x - q.x, dy = o.y - q.y, c = Math.cos(q.cap), s = Math.sin(q.cap); expect(Math.max(Math.abs(dx * c + dy * s), Math.abs(dy * c - dx * s)), `${nom} ${p.nom} ${o.genre} ${o.x} ${o.y}`).toBeGreaterThan(0.74); }
 });
 test('un lieu qui en remplace un autre est servi sans que le joueur bouge', () => {
   const M = new THREE.MeshBasicMaterial(), r = reserveNeuve(M, M), a = L.get('madeleine')!.mob!, b = L.get('notredame')!.mob!, q = b.pieces[0];

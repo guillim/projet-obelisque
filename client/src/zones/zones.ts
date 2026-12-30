@@ -30,6 +30,7 @@ import { LUM } from '../personnages/lum';
 import { hdBase } from '../hd';
 import { rives } from './rives';
 import { monterMobilier, reserveNeuve, servir, type Mobilier, type Reserve } from './mobilier';
+import { relever } from './travees';
 import { platanePres, SOMMETS_PLATANE } from './mobilier-modeles';
 import { VITRE_LEVEE, VITRE_REFLET, vitreSansPalais } from '../decor/vitrages';
 
@@ -302,6 +303,8 @@ function* chantier(a: Active): Generator<true | void, void, void> {
     const base = materiau(h.scene, d.base); if (!base) throw new Error(`matériau inconnu : ${d.base}`);
     const c = variante(base, d, tex); a.materiaux.push(c); mats.set(d.nom, c);
   }
+  // T1170 : avant les maillages, qui prennent les lisses coupées
+  yield* relever(p);
   const parNom = (nom: string) => { if (!mats.has(nom)) mats.set(nom, materiau(h.scene, nom)); return mats.get(nom) ?? null; };
   const modeles = new Map<string, { geo: THREE.BufferGeometry; mat: string; ordre: number; ombre: boolean }>();
   for (const m of p.mailles) {
