@@ -106,21 +106,25 @@ const COULEUR = `float roughnessFactor = roughness;
 	diffuseColor.rgb = toile * mix( 1.0, ciel, ${TISSU.creux.toFixed(2)} );`;
 
 /** Sous le tissu, le corps se retire vers l'axe du tronc et des membres (nuanceur de sommets du corps proche, joueurs habillés seulement :
- *  code de motif 8) : il ne traverse pas les plis, et ses bords rentrent sous le tissu au lieu de s'ouvrir. */
+ *  code de motif 8) : il ne traverse pas les plis, et ses bords rentrent sous le tissu au lieu de s'ouvrir. Loin des bords il est réduit à un point par membre,
+ *  coude, genou ou poitrine, tenu par un seul os (rendu : son numéro, −1 sinon) : ses triangles cachés n'ont plus de surface à éclairer. */
 export const RENTRER_GLSL = `uniform vec3 uCorpsT[ 7 ];
-void rentrer( inout vec3 p ) {
-	vec3 q = vec3( p.xy, abs( p.z ) ), e = uCorpsT[ 0 ], c = uCorpsT[ 1 ], m = uCorpsT[ 2 ], co = uCorpsT[ 3 ], h = uCorpsT[ 4 ], g = uCorpsT[ 5 ], a = uCorpsT[ 6 ]; vec3 b = q;
+int rentrer( inout vec3 p ) {
+	vec3 q = vec3( p.xy, abs( p.z ) ), e = uCorpsT[ 0 ], c = uCorpsT[ 1 ], m = uCorpsT[ 2 ], co = uCorpsT[ 3 ], h = uCorpsT[ 4 ], g = uCorpsT[ 5 ], a = uCorpsT[ 6 ]; vec3 b = q; bool droite = p.z >= 0.0;
 	if ( q.z > e.z + 0.015 && q.y > h.y - 0.05 ) {
 		vec3 u = c - e, v = m - c; float s = clamp( dot( q - e, u ) / dot( u, u ), 0.0, 1.0 ), t = dot( q - c, v ) / dot( v, v );
+		if ( q.z > e.z + 0.06 && t < 0.3 ) { p = vec3( c.xy, droite ? c.z : - c.z ); return droite ? ${B.lowerarm_r} : ${B.lowerarm_l}; }
 		b = mix( q, t > 0.0 ? c + v * min( t, 1.0 ) : e + u * s, 0.5 * ( 1.0 - smoothstep( 0.36, 0.44, t ) ) );
-	} else if ( q.y > h.y - 0.02 ) {
+	} else if ( q.y > h.y - 0.1 ) {
+		if ( q.y < co.y - 0.17 && q.z < e.z ) { p = vec3( co.x * 0.5, co.y - 0.22, 0.0 ); return ${B.spine_03}; }
 		float k = max( smoothstep( 0.09, 0.13, length( q.xz - vec2( co.x, 0.0 ) ) ), 1.0 - smoothstep( co.y - 0.16, co.y - 0.1, q.y ) ) * ( 1.0 - smoothstep( co.y - 0.01, co.y + 0.01, q.y ) );
 		b.xz = mix( q.xz, vec2( co.x * 0.5, q.z * 0.5 ), 0.32 * k ); b.y -= 0.02 * k * smoothstep( co.y - 0.2, co.y - 0.08, q.y );
 	} else {
+		if ( q.y > a.y + 0.14 && q.y < h.y - 0.22 ) { p = vec3( g.xy, droite ? g.z : - g.z ); return droite ? ${B.calf_r} : ${B.calf_l}; }
 		vec3 x = q.y > g.y ? mix( g, h, clamp( ( q.y - g.y ) / ( h.y - g.y ), 0.0, 1.0 ) ) : mix( a, g, clamp( ( q.y - a.y ) / ( g.y - a.y ), 0.0, 1.0 ) );
 		b.xz = mix( q.xz, x.xz, 0.32 * smoothstep( a.y - 0.01, a.y + 0.05, q.y ) );
 	}
-	p = vec3( b.xy, p.z < 0.0 ? - b.z : b.z );
+	p = vec3( b.xy, droite ? b.z : - b.z ); return - 1;
 }
 `;
 export const uniformesTenue = (J?: readonly THREE.Vector3[]) => ({ uCorpsT: { value: ['upperarm_r', 'lowerarm_r', 'hand_r', 'neck_01', 'thigh_r', 'calf_r', 'foot_r'].map(n => { const v = J ? J[B[n]].clone() : new THREE.Vector3(0, 1, 0); v.z = Math.abs(v.z); return v; }) } });
