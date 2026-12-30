@@ -27,12 +27,12 @@ Captures de la place et de ses alentours immédiats, telles quelles, interface c
 
 ## Où l'on va
 
-On commence sur la place de la Concorde. Au bord, les rues s'ouvrent quand on s'en approche ; 36 lieux se suivent aujourd'hui, à pied et en voiture sauf mention contraire.
+On commence sur la place de la Concorde. Au bord, les rues s'ouvrent quand on s'en approche ; 38 lieux se suivent aujourd'hui, à pied et en voiture sauf mention contraire.
 
 | Direction | Lieux |
 |---|---|
 | **Vers l'ouest** | les Champs-Élysées et leurs jardins, le Rond-Point, l'avenue jusqu'à la place de l'Étoile et l'Arc de triomphe |
-| **Vers l'est** | le jardin des Tuileries (à pied, avec sa fête foraine), le Carrousel et la Cour Carrée (à pied), la cour Napoléon et ses pyramides, la rue de Rivoli, le quai, la place Vendôme |
+| **Vers l'est** | le jardin des Tuileries (à pied, avec sa fête foraine), le Carrousel et la Cour Carrée (à pied), la Colonnade et la place du Louvre (à pied), la cour Napoléon et ses pyramides, la rue de Rivoli, le quai jusqu'à la passerelle des Arts, la place Vendôme |
 | **Vers le nord** | la rue Royale, la Madeleine, le boulevard Haussmann et les grands magasins, l'Opéra, les rues La Fayette, Le Peletier et de Maubeuge |
 | **Vers le sud** | le pont de la Concorde, le palais Bourbon et le quai d'Orsay (à pied) |
 | **Vers le nord-ouest** | la gare Saint-Lazare et sa salle des pas perdus (à pied), la rue d'Amsterdam jusqu'à la place de Clichy, le boulevard Malesherbes, la place Saint-Augustin |
@@ -149,6 +149,8 @@ Le code et les visuels faits dans ce dépôt sont sous licence MIT (`LICENSE`). 
 
 **Pont de la Concorde, palais Bourbon et quai d'Orsay (T783, T788)** — plan, emprises et voies : © les contributeurs d'OpenStreetMap (ODbL) ; arbres, bordures et mobilier relevés : © Ville de Paris, opendata.paris.fr (ODbL) ; hauteurs : © IGN, BD TOPO® (Licence Ouverte 2.0) ; le relevé brut n'est pas versionné. Photos et plaquettes regardées, aucune copiée : `docs/details-bourbon.md`.
 
+**Esplanade des Invalides (T785, T789)** — plan, emprises et voies : © les contributeurs d'OpenStreetMap (ODbL) ; arbres, bordures et mobilier relevés : © Ville de Paris, opendata.paris.fr (ODbL) ; hauteurs : © IGN, BD TOPO® (Licence Ouverte 2.0) ; le relevé brut n'est pas versionné. Photos regardées, aucune copiée : `docs/details-esplanade.md`.
+
 **Boulevard des Capucines et des Italiens (T800)** — arbres, bordures et volumes : © Ville de Paris (ODbL) ; hauteurs : IGN BD TOPO (Licence Ouverte 2.0) ; commerces : © les contributeurs d'OpenStreetMap (ODbL).
 
 **Boulevard Malesherbes (T583)** — plan, bâtiments, voies et mobilier : © les contributeurs d'OpenStreetMap (ODbL) ; arbres, bordures, kiosques, murs et portes : © Ville de Paris, opendata.paris.fr (ODbL) ; le relevé brut n'est pas versionné.
@@ -173,7 +175,7 @@ Le code et les visuels faits dans ce dépôt sont sous licence MIT (`LICENSE`). 
 
 **Hauteurs d'égout des immeubles des lieux neufs (T633)** — carte : [OpenCities](https://opencities.dev), © [les contributeurs d'OpenStreetMap](https://www.openstreetmap.org/copyright), données sous licence [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) ; hauteurs : © IGN, BD TOPO® (https://geoservices.ign.fr/bdtopo), Licence Ouverte 2.0. Seuls les nombres sont lus (`tools/map/opencities.py`, `docs/lieux/opencities.md`) : ni leurs modèles ni leurs façades ; les fichiers téléchargés ne sont ni versionnés ni livrés.
 
-**Photos de référence** — des photos libres de Panoramax (Licence Ouverte 2.0, CC BY-SA 4.0) et de Wikimedia Commons ont été regardées pour dessiner les lieux ; aucune n'est copiée, ni dans le dépôt ni dans le jeu. Sources, lieu par lieu : `docs/details-concorde.md`, `docs/details-royale-tuileries.md`, `docs/details-haussmann.md`, `docs/details-augustin.md`, `docs/details-pepiniere.md`, `docs/details-amsterdam.md`, `docs/details-clichy.md`, `docs/details-louvre-*.md`, `docs/details-rivoli-commerces.md`, `docs/details-fayette.md`, `docs/details-maubeuge-sud.md`, `docs/details-maubeuge-nord.md`, `docs/details-bourbon.md`.
+**Photos de référence** — des photos libres de Panoramax (Licence Ouverte 2.0, CC BY-SA 4.0) et de Wikimedia Commons ont été regardées pour dessiner les lieux ; aucune n'est copiée, ni dans le dépôt ni dans le jeu. Sources, lieu par lieu : `docs/details-concorde.md`, `docs/details-royale-tuileries.md`, `docs/details-haussmann.md`, `docs/details-augustin.md`, `docs/details-pepiniere.md`, `docs/details-amsterdam.md`, `docs/details-clichy.md`, `docs/details-louvre-*.md`, `docs/details-rivoli-commerces.md`, `docs/details-fayette.md`, `docs/details-maubeuge-sud.md`, `docs/details-maubeuge-nord.md`, `docs/details-bourbon.md`, `docs/details-esplanade.md`.
 
 </details>
 

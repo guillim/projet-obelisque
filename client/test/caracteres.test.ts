@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { duoTime } from '@shared/duo';
 import { E_HEART, E_HELLO } from '@shared/emote';
 import { lullBody } from '@shared/hug';
-import { knockPed, makePeds, stepPeds, type Autre, type PedGo } from '@shared/peds';
+import { absenter, knockPed, makePeds, stepPeds, type Autre, type PedGo } from '@shared/peds';
 import { type Entree, entreeVide, LOIN, LOIN_OUT, makeCaracteres, PARLE, PRES, REDITE, V_VOITURE } from '@shared/comportements/caracteres/etat';
 import { CONDUITES } from '@shared/comportements/caracteres/registre';
 import { stepCaracteres } from '@shared/comportements/caracteres/pas';
@@ -12,6 +12,7 @@ import { epingle, POSTES, RANGS, SERVEUR } from '@shared/comportements/caractere
 import { APRES, G, P, PHRASES } from '@shared/comportements/caracteres/textes';
 import { CAFE, FINI, INSISTE, PART, REPOND, REVIENT, SALUE, VEXE } from '@shared/comportements/caracteres/serveur';
 import { makeProps } from '@shared/world';
+import { FOULE_REDUITE } from '../src/finesse';
 
 /** Les six du départ, ceux des rangs. */
 const SIX = POSTES.slice(0, 6);
@@ -54,16 +55,18 @@ describe('tables', () => {
     expect(APRES.length).toBeLessThanOrEqual(POSTES.length); expect(CONDUITES.length).toBe(POSTES.length);
     APRES.forEach((a, q) => { if (a.phrase >= 0) expect(PHRASES[a.phrase].qui).toContain(q); });
   });
-  it('un rang ne tient qu\'un poste, et sous 12 : toujours affiché quand la foule se réduit', () => {
-    expect(new Set(RANGS).size).toBe(6);
-    for (const i of RANGS) expect(i).toBeLessThan(12);
-    expect(makeCaracteres().c.slice(0, 6).map(c => c.rang)).toEqual(RANGS); expect(epingle(8)).toBe(false);
+  it('un rang par personnage, gardé toute la partie, et affiché quand la foule se réduit', () => {
+    expect(new Set(RANGS).size).toBe(POSTES.length);
+    for (const i of RANGS) expect(i).toBeLessThan(FOULE_REDUITE);
+    expect(makeCaracteres().c.map(c => c.rang)).toEqual(POSTES.map((q, k) => q.lieu === undefined ? RANGS[k] : -1)); expect(epingle(8)).toBe(false);
   });
 });
 
 describe('pas commun', () => {
   it('sans joueur, les six tiennent leur poste trois minutes ; rien n\'est joué au-delà de 30 m', () => {
     const b = banc(0, 0); b.va(0, -500);
+    // sans les autres promeneurs : deux qui marchent ensemble peuvent pousser quelqu'un loin de son poste, ce n'est pas l'objet ici
+    b.peds.forEach((p, i) => { if (!RANGS.slice(0, SIX.length).includes(i)) absenter(p); });
     b.run(180, () => { for (const c of b.s.c) { expect(c.geste).toBe(G.REPOS); expect(c.phrase).toBe(-1); } });
     for (const q of SIX) expect(Math.hypot(b.peds[RANGS[POSTES.indexOf(q)]].st.x - q.x, b.peds[RANGS[POSTES.indexOf(q)]].st.y - q.y)).toBeLessThan(0.6);
   });

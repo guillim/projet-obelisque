@@ -38,8 +38,8 @@ export function glisseMur(z: Lieu, x: number, y: number, cx: number, cy: number,
 // tient au point le plus proche de sa place ordinaire d'où l'on voit le joueur (T573 : raccourcir le bras le sortait de l'image). Contre un mur, elle
 // glisse donc le long de lui, puis, quand le recul manque, monte et regarde vers le bas. Tout varie sans saut avec la place et le regard.
 export interface Mur extends Boite { tag: string; z: number; kind?: string }
-/** Solides hauts et longs contre lesquels la caméra se tient. */
-export const TAGS_MUR = new Set(['zone-terrasse', 'zone-kiosque', 'foire-mur']);
+/** Solides hauts contre lesquels la caméra se tient (`zone-pile` : piles et colonnes d'un passage voûté, T823). */
+export const TAGS_MUR = new Set(['zone-terrasse', 'zone-kiosque', 'zone-pile', 'foire-mur']);
 /** T572 : les grands bâtiments posés au milieu d'un lieu ouvert aux voitures (palais des Champs-Élysées) : leurs murs sont pleins eux aussi, et eux seuls. */
 export const TAGS_PALAIS = new Set(['zone-palais']);
 /** `marge` : jeu (m) entre un mur et la ligne de vue ; `relief` : ce que les moulures dessinées dépassent du mur ; `loin` : distance (m) à la poitrine (`buste`) gardée en montant ; `plan` : demi-largeur, demi-hauteur et

@@ -58,12 +58,15 @@ const { promote, rendrePassants } = await import('../src/jeu/foule');
 const { setNearPlayer } = await import('../src/jeu/etat');
 const { grimpeurs, maGrimpe } = await import('../src/jeu/escalade');
 const { temoins } = await import('../src/jeu/temoins');
+const { rixe } = await import('../src/jeu/rixe');
 const { INVITE, veutBien } = await import('../src/jeu/foule-memoire');
 beforeEach(() => {
   peds = makePeds(TOUT); me = makeBody(makeWalker(-60, -100, 0)); minds = makeMinds(TOUT);
   peds.forEach((p, i) => { Object.assign(p.st, { x: -100 + 4 * i, y: -150, vx: 0, vy: 0 }); p.grp = p.lead = -1; p.wait = 1e6; });
   crowd = reserver(addAmbient(makeCrowd(), world.props));
   temoins.auteurs.clear(); temoins.peds.clear(); temoins.foule.clear();
+  // pas de bagarre spontanée entre passants (T401) : ce fichier juge les souvenirs, et une bagarre sortirait un passant de la foule
+  rixe().a = -1; rixe().attente = 1e9;
   H.x = H.y = 0; H.dits.length = 0; impacts.length = duos.length = 0; hugged.clear(); posing.clear();
   horloge += 1e6; setNowMs(horloge); setNearPlayer(-1);
   const voitures: CarState[] = [makeCar(-60, -180, 0)]; M.allCarStates.length = 0; M.allCarStates.push(voitures[0]);

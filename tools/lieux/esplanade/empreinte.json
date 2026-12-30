@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 7,
+  "version": 10,
   "constructeur": "esplanade",
   "releve": {
    "bbox": [
@@ -18,6 +18,192 @@
    "opencities": true
   },
   "style": {
+   "barriere": [
+    -7.4,
+    7.4
+   ],
+   "limite": {
+    "repere": [
+     -264.7,
+     -451.3,
+     -62.22
+    ],
+    "ligne": [
+     [
+      -400,
+      1.5
+     ],
+     [
+      15.2,
+      1.5
+     ],
+     [
+      15.21,
+      -36.5
+     ],
+     [
+      84,
+      -36.5
+     ],
+     [
+      84.01,
+      -42
+     ],
+     [
+      110,
+      -42
+     ],
+     [
+      110.01,
+      -150
+     ],
+     [
+      400,
+      -150
+     ]
+    ],
+    "sol": [
+     [
+      15.1,
+      -4
+     ],
+     [
+      44,
+      -37
+     ],
+     [
+      73,
+      -25.5
+     ],
+     [
+      86.5,
+      -31.5
+     ],
+     [
+      110,
+      -42
+     ],
+     [
+      2000,
+      -150
+     ]
+    ],
+    "cote": "sud",
+    "pre": "repli",
+    "sans": [
+     "z-bordure-11",
+     "z-peinture-11",
+     "z-mur-dos"
+    ],
+    "vue": {
+     "nom": "bourbon",
+     "yeux": [
+      [
+       6,
+       -5
+      ],
+      [
+       6,
+       5
+      ],
+      [
+       20,
+       -5
+      ],
+      [
+       20,
+       5
+      ],
+      [
+       40,
+       -5
+      ],
+      [
+       40,
+       5
+      ],
+      [
+       56,
+       -5
+      ],
+      [
+       56,
+       5
+      ],
+      [
+       75,
+       -5
+      ],
+      [
+       75,
+       5
+      ],
+      [
+       100,
+       -5
+      ],
+      [
+       100,
+       5
+      ]
+     ],
+     "caps": [
+      -28,
+      0,
+      28
+     ],
+     "pixels": 10,
+     "plafond": 2800,
+     "modeles": [
+      [
+       "platane-loin",
+       "platanes"
+      ],
+      [
+       "reverbere-loin",
+       "i-reverbere"
+      ]
+     ],
+     "sans": [
+      "bourbon-peinture",
+      "bourbon-fers"
+     ],
+     "sol": [
+      -300,
+      -100
+     ],
+     "cuits": [
+      "z-monument-fronts",
+      "z-monument-portique",
+      "z-mur",
+      "z-mur-dos",
+      "z-mur-ombre"
+     ],
+     "siens": [
+      "z-feuilles"
+     ],
+     "entiers": [
+      "bourbon-seine"
+     ],
+     "portee": {
+      "volumes": 100,
+      "feuilles": 102
+     },
+     "zone": [
+      -299,
+      -495,
+      2000,
+      2000
+     ],
+     "tenu": [
+      "esplanade-volumes1",
+      -480,
+      -560,
+      -299,
+      -430
+     ]
+    }
+   },
    "genre": "rue",
    "repere": [
     -379,
@@ -143,10 +329,11 @@
      -8
     ],
     [
-     -131,
-     -19,
-     -105,
-     -4
+     -131.4,
+     -20.09,
+     -105.4,
+     -3.69,
+     6.38
     ]
    ],
    "arbres_releve": [
@@ -209,8 +396,23 @@
      3.4,
      "sandwicherie"
     ]
+   ],
+   "caches": {
+    "vus_de": [
+     "bourbon"
+    ],
+    "dessin": {
+     "SEUIL": 4
+    }
+   },
+   "accord": {
+    "clarte": 0.79,
+    "clarte_trottoir": 1.05
+   },
+   "paves_hors": [
+    "Quai d'Orsay"
    ]
   }
  },
- "sha256": "f08fbed3873de65ab29a644bcdc88b4e02457fe48ac397929955574e3e21c104"
+ "sha256": "58f3f720d3f76e0955b38c256df9c775349ab51a95136715db47a0954b766d6f"
 }

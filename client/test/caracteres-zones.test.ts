@@ -91,13 +91,13 @@ describe('il paraît et s\'en va', () => {
       b.run(MONTEE + 0.1, () => { sauts = Math.max(sauts, c.paru - avant); avant = c.paru; }); expect(c.paru).toBe(1); expect(sauts).toBeLessThan(0.02);
     });
   });
-  it('les quatre à la fois, trois zones fermées : une seule place prise, les cinq autres restent à la place', () => {
+  it('les quatre à la fois, trois zones fermées : seul celui de la zone ouverte paraît, ceux de la place restent tenus', () => {
     const b = banc([...PLACE, ...QUATRE]); devant(b, ESSAIS.chaisiere, 30);
-    dans('tuileries', () => { b.run(2); const l = b.s.c.filter(c => c.rang >= 0); expect(l.length).toBe(6); expect(l.filter(c => c.poste.lieu).map(c => c.poste.nom)).toEqual(['chaisiere']); });
+    dans('tuileries', () => { b.run(2); const l = b.s.c.filter(c => c.rang >= 0); expect(l.length).toBe(PLACE.length + 1); expect(l.filter(c => c.poste.lieu).map(c => c.poste.nom)).toEqual(['chaisiere']); });
     b.run(0.1); expect(b.s.c.some(c => c.rang >= 0 && c.poste.lieu)).toBe(false);
-    // sa place est libre : chaque rang est tenu ou absent, jamais un corps sans personnage ; le sien revient à un de la place
+    // son rang reste le sien, absent : chaque rang est tenu ou absent, jamais un corps sans personnage
     b.run(10, () => { for (const r of RANGS) { const tenu = b.s.c.some(c => c.rang === r); expect(tenu).toBe(!b.peds[r].absent); } });
-    expect(b.s.c.filter(c => c.rang >= 0).length).toBe(6);
+    expect(b.s.c.filter(c => c.rang >= 0).length).toBe(PLACE.length);
   });
   it('une table de postes de zones seulement : les six corps sont absents, loin de tout, et ne bougent pas', () => {
     const b = banc(QUATRE); b.run(5); for (const r of RANGS) { expect(b.peds[r].absent).toBe(true); expect(b.peds[r].st.x).toBeGreaterThan(3500); }
@@ -114,7 +114,8 @@ describe('il paraît et s\'en va', () => {
   });
   it('les autres promeneurs, zones fermées ou ouvertes, vivent au millimètre la même vie que sans lui', () => {
     const a = banc([...POSTES]), b = banc([...PLACE, ...QUATRE]); a.place(0, 0, 0); b.place(0, 0, 0);
-    for (let n = 0; n < 1200; n++) { a.pas(); b.pas(); } expect(b.peds.map(p => p.st)).toEqual(a.peds.map(p => p.st));
+    for (let n = 0; n < 1200; n++) { a.pas(); b.pas(); } const autres = (l: typeof a.peds) => l.filter((_, i) => !RANGS.includes(i)).map(p => p.st);
+    expect(autres(b.peds)).toEqual(autres(a.peds));
   });
 });
 

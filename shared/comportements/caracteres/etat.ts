@@ -4,7 +4,7 @@ import * as det from '../../maths';
 import type { Ped } from '../../peds';
 import type { Flock } from '../../pigeons';
 import type { Siege } from '../../siege';
-import { auDepart, type Poste, POSTES, RANGS } from './postes';
+import { type Poste, POSTES, RANGS } from './postes';
 import { G } from './textes';
 
 export const CALME = 120;                // s : sans nouveau cran pendant ce temps, il a tout oublié
@@ -68,17 +68,15 @@ export interface Caractere {
 export interface Caracteres {
   /** Horloge (s). */ t: number; c: Caractere[];
   /** Qui parle (SERVEUR…), -1 : personne. */ parleur: number;
-  /** Pas depuis le dernier examen des places (places.ts). */ examen: number;
-  /** Les places peuvent changer de main : plus de six personnages, ou l'un d'eux dans une zone. */ readonly tourne: boolean;
 }
 /** Conduite d'un personnage : appelée à chaque pas où il est debout, libre, à sa place et à moins de 30 m du joueur. */
 export type Conduite = (s: Caracteres, c: Caractere, p: Ped, e: Entree, dt: number, /** Tous les promeneurs : qui est sur son chemin (cycliste). */ tous: readonly Ped[]) => void;
 
-export const makeCaracteres = (postes: readonly Poste[] = POSTES): Caracteres => { const depart = auDepart(postes); return { t: 0, parleur: -1, examen: 0, tourne: postes.length > RANGS.length || postes.some(q => q.lieu !== undefined), c: postes.map((q, qui) => ({
-  qui, poste: q, rang: RANGS[depart.indexOf(qui)] ?? -1, allure: PAS, quitte: 0, geste: G.REPOS, tg: 0, phrase: -1, tp: 0, face: q.h, pivot: 5, temps: 0, date: -1e9, bx: q.x, by: q.y, marche: false,
+export const makeCaracteres = (postes: readonly Poste[] = POSTES): Caracteres => ({ t: 0, parleur: -1, c: postes.map((q, qui) => ({
+  qui, poste: q, rang: q.lieu === undefined ? RANGS[qui] ?? -1 : -1, allure: PAS, quitte: 0, geste: G.REPOS, tg: 0, phrase: -1, tp: 0, face: q.h, pivot: 5, temps: 0, date: -1e9, bx: q.x, by: q.y, marche: false,
   pres: false, arrive: false, loin: true, e: 0, te: 1e3, n: 0, derniere: -1, dite: -1e9, pris: 0, reac: 0, bloque: 0, secours: 0, essais: 0, dcx: 0, dcy: 0, r: 8560 + qui,
   paru: 1, ouvert: q.lieu === undefined, velo: 0, siege: null, veutAssis: false, assis: 0, via: [], vi: 0, vx: 0, vy: 0,
-  k: 0, cas: 0, note: 0, vu: 0, klaxons: 0, reste: 0, rouge: false, ax: q.x, ay: q.y, ah: 0 })) }; };
+  k: 0, cas: 0, note: 0, vu: 0, klaxons: 0, reste: 0, rouge: false, ax: q.x, ay: q.y, ah: 0 })) });
 
 export const alea = (c: Caractere): number => { c.r = (Math.imul(c.r, 1664525) + 1013904223) >>> 0; return c.r / 4294967296; };
 /** Fait ce geste ; déjà en cours, il continue. */

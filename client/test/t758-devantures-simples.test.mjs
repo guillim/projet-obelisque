@@ -126,7 +126,7 @@ for nom in sys.argv[1:]:
     fiche = fiches.fiches()[nom]; d, b = AN.lire(fiches.os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, fiche))); f = SP.image(d, b, 'boutiques').astype(float).mean(-1)
     for q in json.load(open(SP.etat(nom)))['enseignes']:
         p = next(p for p in fiche['paquet']['pres'] if p['cle'] == q['cle']); x0, y0, x1, y1 = q['texels']; s0, s1, z0, z1, prof = q['place']
-        im = SP.photo(SP.lire_hd(nom, p), 2 * p['demi'], p['haut'] + 0.9, -prof, 126, -2.0); im[np.isnan(im[..., 0])] = np.nanmedian(im[int(z0 * 126):int(z1 * 126)].reshape(-1, 3), 0)
+        im = SP.photo(SP.lire_hd(nom, p), 2 * p['demi'], p['haut'] + 0.9, -prof, 126, -SP.recul(prof)); im[np.isnan(im[..., 0])] = np.nanmedian(im[int(z0 * 126):int(z1 * 126)].reshape(-1, 3), 0)
         im = SP.sans_moulure(SP.srgb(np.clip(SP.extrait(im, 126, s0, s1, z0, z1, x1 - x0, y1 - y0) / 2, 0, 1))).mean(-1)
         r[nom + '/' + q['cle']] = float(np.corrcoef(im.ravel(), f[y0:y1, x0:x1].ravel())[0, 1])
 print(json.dumps(r))`, ...lieux.map(l => l.nom)], { encoding: 'utf8', env: { ...env, LIEUX_RACINE: DEPOT, PYTHONPATH: ['tools/lieux/commun', 'tools/map'].map(d => path.join(DEPOT, d)).join(path.delimiter) } });

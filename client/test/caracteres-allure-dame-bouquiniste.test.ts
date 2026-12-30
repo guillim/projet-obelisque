@@ -6,7 +6,12 @@ import { BANC, BOUQUINISTE } from '@shared/comportements/caracteres/postes';
 import { G } from '@shared/comportements/caracteres/textes';
 import { asseoir } from '@shared/comportements/assis';
 import type { ZoneSim } from '@shared/zones';
-import { baissees } from '../src/personnages/caracteres/dame-banc';
+import * as THREE from 'three';
+import type { Atelier } from '../src/personnages/caracteres/allure';
+import type { Caractere } from '@shared/comportements/caracteres/etat';
+import type { Ped } from '@shared/peds';
+import { lecteur } from '../src/personnages/caracteres/objets';
+import { relevees } from '../src/personnages/caracteres/dame-banc';
 import { page, retourne } from '../src/personnages/caracteres/bouquiniste';
 import { APPUI } from '../src/personnages/caracteres/allure';
 import { ALLURES } from '../src/personnages/caracteres/registre';
@@ -17,6 +22,8 @@ import { banc, marcheur, type Banc } from './banc-pose';
 import { chargerPaquet } from './banc-tenue';
 
 let bc: Banc;
+/** Bras plié (part de sa longueur) et avancée de la main (m) permis : voir l'essai. */
+const PLIE = 0.9, AVANCE = 0.42;
 const DAME = [0, 2, 4, 6], LUI = [1, 3, 5, 7];
 beforeAll(async () => { bc = await banc(20); await chargerPaquet(bc, true); for (const i of DAME) bc.P.habiller(i, ALLURES[BANC].habit); for (const i of LUI) bc.P.habiller(i, ALLURES[BOUQUINISTE].habit); bc.P.commit(0, 0); }, 60000);
 
@@ -39,8 +46,21 @@ describe('dame du banc', () => {
       expect(bassin[1], `${g}`).toBeGreaterThan(SIEGE_BANC.z + 0.03); expect(bassin[1]).toBeLessThan(SIEGE_BANC.z + 0.2); expect(genou[0]).toBeGreaterThan(0.3); expect(pied[1]).toBeGreaterThan(0.03); expect(pied[1]).toBeLessThan(0.16);
     }
   });
-  it('assise, le bras du geste ne retombe pas sur la cuisse', () => {
-    for (const i of DAME) { const [m, t] = apres(i, 1, k => elle(G.TOISE, k, 1), B.hand_r, B.head); expect(t[1] - m[1]).toBeLessThan(0.2); expect(Math.hypot(m[0] - t[0], m[2] - t[2])).toBeLessThan(0.4); }
+  it('jamais le bras tendu devant elle : main levée, coude plié et près du corps pendant tout le geste, assise et debout, des deux côtés', () => {
+    let plie = 0, avance = 0; const v = (n: number): THREE.Vector3 => new THREE.Vector3().fromArray(bc.J, n * 3);
+    for (const u of [1, 0]) for (const i of DAME) for (const y of [-4, 0, 4]) for (const gauche of [true, false]) for (const [g, s] of [[G.TOISE, 3.4], [G.TAPOTE, 3.6]]) {
+      const m = marcheur(bc, i, i, 60); m.pas('', 60, 0, 4, k => ({ ...elle(G.GUETTE, k / 60, u, gauche), viseZ: -y }));
+      for (let n = 0; n < s * 60; n++) {
+        m.pas('', 1, 0, 4, () => ({ ...elle(g, n / 60, u, gauche), viseZ: -y }));
+        for (const [bras, coude, main] of [[B.upperarm_r, B.lowerarm_r, B.hand_r], [B.upperarm_l, B.lowerarm_l, B.hand_l]]) {
+          const e = v(bras), c = v(coude), h = v(main);
+          // plus bas que l'épaule de 10 cm, elle tient le sac ou touche les lattes
+          if (h.y < e.y - 0.1) continue;
+          plie = Math.max(plie, h.distanceTo(e) / (e.distanceTo(c) + c.distanceTo(h))); avance = Math.max(avance, (h.x - e.x) * Math.cos(bc.J[66]) + (h.z - e.z) * Math.sin(bc.J[66]));
+        }
+      }
+    }
+    expect([plie < PLIE, avance < AVANCE], `${plie.toFixed(3)} ${avance.toFixed(3)}`).toEqual([true, true]);
   });
   it('visage tourné vers le passant, la main reste du côté droit de la figure, sans la barrer', () => {
     const de = (y: number): number => { const [m, c] = apres(0, 1, k => ({ ...elle(G.TOISE, k, 1), viseZ: -y }), B.hand_r, B.neck_01); return Math.atan2(-(m[2] - c[2]), m[0] - c[0]) - 0.75 * Math.atan2(y, 4); };
@@ -48,9 +68,27 @@ describe('dame du banc', () => {
   });
   it('elle tapote la place libre, du bon côté, à hauteur des lattes', () => {
     for (const i of DAME) for (const g of [true, false]) {
-      const [q] = apres(i, 2.93, k => elle(G.TAPOTE, k, 1, g), g ? B.hand_l : B.hand_r); expect(q[2] * (g ? -1 : 1)).toBeGreaterThan(0.3); expect(q[1]).toBeGreaterThan(SIEGE_BANC.z + 0.02); expect(q[1]).toBeLessThan(SIEGE_BANC.z + 0.24); }
+      const [q] = apres(i, 4.5, k => elle(G.TAPOTE, k, 1, g), g ? B.hand_l : B.hand_r); expect(q[2] * (g ? -1 : 1)).toBeGreaterThan(0.3); expect(q[1]).toBeGreaterThan(SIEGE_BANC.z + 0.02); expect(q[1]).toBeLessThan(SIEGE_BANC.z + 0.24);
+      const [h] = apres(i, 4.1, k => elle(G.TAPOTE, k, 1, g), g ? B.hand_l : B.hand_r); expect(h[1] - q[1], 'le bras se lève').toBeGreaterThan(0.35); }
   });
-  it('les lunettes descendent le temps de toiser, puis remontent avant la fin du geste', () => { expect([baissees(G.TOISE, 0.2), baissees(G.TOISE, 1), baissees(G.TOISE, 1.6), baissees(G.GUETTE, 1)]).toEqual([0, 1, 0, 0]); });
+  it('elle relève ses lunettes sur le foulard et les rabaisse : les doigts les touchent aux deux bouts, elles ne sautent jamais, même coupées', () => {
+    expect([relevees(G.TOISE, 0.4), relevees(G.TOISE, 1), relevees(G.TOISE, 2.5), relevees(G.TOISE, 3.1), relevees(G.GUETTE, 1)]).toEqual([0, 1, 1, 0, 0]);
+    for (const hz of [60, 120]) for (const coupe of [9, 1.2]) for (const i of DAME) {
+      const m = marcheur(bc, i, i, hz), k = lecteur((n, b, o, r) => bc.P.os(n, b, o, r)), mats: THREE.Matrix4[] = [];
+      const maj = ALLURES[BANC].objets!({ objet() { const n = mats.push(new THREE.Matrix4()) - 1; return { poser(q: THREE.Matrix4) { mats[n] = q.clone(); } }; }, vetement() { /* cousu ailleurs */ } } as unknown as Atelier);
+      const c = { geste: G.GUETTE, tg: 0, assis: 1 } as Caractere, main = new THREE.Vector3(), dir = new THREE.Vector3(), l = new THREE.Vector3(); let avant: THREE.Vector3 | null = null, saut = 0, loin = 0, tete = 0;
+      const joue = (geste: number, s: number): void => { for (let n = 0; n < Math.round(s * hz); n++) {
+        c.geste = geste; c.tg = n / hz; m.pas('', 1, 0, 4, () => elle(geste, c.tg, 1)); expect(k.lire(i)).toBe(true); maj(c, k, {} as Ped, 1 / hz, { s: { t: 0 } as never, volume: 0 }); l.setFromMatrixPosition(mats[0]);
+        k.main(true, main, dir);
+        if (avant) saut = Math.max(saut, avant.distanceTo(l)); avant = l.clone();
+        // quand elles quittent le nez et quand elles y reviennent
+        if (geste === G.TOISE && (Math.abs(c.tg - 0.45) < 0.01 || Math.abs(c.tg - 3.02) < 0.01)) loin = Math.max(loin, main.distanceTo(l));
+        k.place(B.head, main); tete = Math.max(tete, main.distanceTo(l));
+      } };
+      joue(G.GUETTE, 1); joue(G.TOISE, Math.min(3.4, coupe)); joue(G.PINCE, 1);
+      const ou = `${hz} ${coupe} ${i} ${saut.toFixed(3)} ${loin.toFixed(3)}`; expect(saut, ou).toBeLessThan(hz === 60 ? 0.08 : 0.045); expect(loin, ou).toBeLessThan(0.09); expect(tete, 'elles ne quittent pas la tête').toBeLessThan(0.25);
+    }
+  });
   it('changer de geste, s\'asseoir, se lever ou être coupée ne fait sauter ni main ni pied (60 et 120 images/s)', () => {
     for (const hz of [60, 120]) {
       const m = marcheur(bc, 0, 0, hz), n = hz / 60, X = 0; let u = 0;

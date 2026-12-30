@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { COINS, spawnPoint } from '@shared/proto';
 import { COTES } from '@shared/portes';
 import { makePeds, stepPeds } from '@shared/peds';
-import { auDepart, CHAISE, COCHONNET, epingle, POSTES, RANGS, SERVEUR, TABLE, TAXI, TAXI_GAREE } from '@shared/comportements/caracteres/postes';
+import { CHAISE, COCHONNET, epingle, POSTES, RANGS, SERVEUR, TABLE, TAXI, TAXI_GAREE } from '@shared/comportements/caracteres/postes';
 import { laneDist, LANES, makeProps, PARKED, PED_ZONES, staticGap, STATICS, surfaceAt } from '@shared/world';
 /** Ceux de la place ; les postes d'une zone : caracteres-zones.test.ts. */
 const ICI = POSTES.filter(q => q.lieu === undefined);
@@ -22,7 +22,7 @@ describe('postes', () => {
   });
   it('posé là, le décor ne le pousse pas, et un pas de côté le laisse passer', () => {
     const peds = makePeds(42), props = makeProps(); for (let n = 0; n < 120; n++) stepPeds(peds, [], 1 / 60, undefined, props);
-    auDepart(POSTES).forEach((i, k) => { const q = POSTES[i], p = peds[RANGS[k]].st; expect(Math.hypot(p.x - q.x, p.y - q.y), q.nom).toBeLessThan(1e-6); });
+    POSTES.forEach((q, i) => { if (q.lieu !== undefined) return; const p = peds[RANGS[i]].st; expect(Math.hypot(p.x - q.x, p.y - q.y), q.nom).toBeLessThan(1e-6); });
   });
   it('dans aucun solide, corps compris, et un passage de 1,2 m tout autour ; le taxi est contre sa voiture, pas dedans', () => {
     // sans la voiture garée du taxi (contrôle : c'est bien elle, et elle seule, qui est tout près)
@@ -40,8 +40,9 @@ describe('postes', () => {
     expect(TABLE.y).toBeGreaterThan(PED_ZONES[POSTES[SERVEUR].zone][3]);
   });
   it('le tirage des autres promeneurs est celui d\'avant T856a (empreinte relevée sur ce code-là)', () => {
-    const etat = makePeds(42).map((p, i) => epingle(i) ? 0 : [p.st, p.tx, p.ty, p.zone, p.speed, p.wait, p.phase, p.grp, p.slot]);
-    let h = 2166136261; for (const c of JSON.stringify(etat)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; expect(h.toString(16)).toBe('90455486');
+    // les rangs 26 et 30 changent de zone avec T932 : la valeur attendue est celle du code d'avant, ces deux-là écartés aussi
+    const etat = makePeds(42).map((p, i) => epingle(i) || i === 26 || i === 30 ? 0 : [p.st, p.tx, p.ty, p.zone, p.speed, p.wait, p.phase, p.grp, p.slot]);
+    let h = 2166136261; for (const c of JSON.stringify(etat)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; expect(h.toString(16)).toBe('59341a39');
   });
   it('aucun ne se tient dans un passage vers une zone', () => {
     for (const c of COTES) for (const v of c) if (v) for (const q of ICI) {

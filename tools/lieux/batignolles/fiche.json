@@ -1272,7 +1272,7 @@
     "octetsMax": 2097152,
     "fermeture": "barriere",
     "porte": -2,
-    "proto": 17,
+    "proto": 19,
     "x": -506.95,
     "y": 1961.64,
     "nx": -0.732305,

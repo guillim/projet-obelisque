@@ -71,7 +71,7 @@ describe('ce que le jeu leur passe', () => {
     camera.lookAt(110, 5, -20); camera.updateMatrixWorld(); noteCamera(camera.matrixWorld.elements); expect(pas()!.cdx).toBeCloseTo(1);
   });
   it('chaque place a sa consigne, celles des autres promeneurs ne sont pas touchées', () => {
-    pedGo.fill(null); pas(); expect(pedGo.map((g, i) => (g ? i : -1)).filter(i => i >= 0)).toEqual([...RANGS].sort((a, b) => a - b));
+    pedGo.fill(null); pas(); expect(pedGo.map((g, i) => (g ? i : -1)).filter(i => i >= 0)).toEqual(RANGS.filter((_, k) => POSTES[k].lieu === undefined).sort((a, b) => a - b));
   });
 });
 describe('dans le jeu', () => {

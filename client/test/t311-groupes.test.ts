@@ -1,5 +1,6 @@
 // T351, suite de t311.test.ts (T768) : les groupes qui vont au concert.
 import { describe, expect, it } from 'vitest';
+import { epingle } from '@shared/comportements/caracteres/postes';
 import { auPublic, K_CONCERT, makeGoals, stepGoals } from '@shared/but';
 import { makeMind } from '@shared/npc';
 import { STAGE, STAGE_FRONT } from '@shared/concert';
@@ -28,6 +29,8 @@ function suivre(max = 200): { loin: number; ensemble: number; voisin: number; fi
   }
   return { loin, ensemble, voisin, fini: false };
 }
+/** Le premier promeneur ordinaire, seul (T932 : un rang en dur peut être pris par un personnage à caractère). */
+const seul = (): number => M.peds.findIndex((p, k) => k < M.PED_AMB && k !== 8 && p.grp < 0 && !epingle(k));
 describe('les groupes, les lointains et le retour (T351)', () => {
   it('un trio part, danse côte à côte, et repart ensemble', () => {
     expect(partir()).toBe(true);
@@ -55,7 +58,7 @@ describe('les groupes, les lointains et le retour (T351)', () => {
   });
   it('interrompu dans le public, il rentre en le contournant ; sans cette règle il le traverse', () => {
     const essai = (regle: boolean) => {
-      const i = 15, p = M.peds[i]; raz(); graine(5); G.cd.fill(1e9);
+      const i = seul(), p = M.peds[i]; raz(); graine(5); G.cd.fill(1e9);
       const a = 1.15, x = STAGE.x + Math.sin(a) * 8.9, y = STAGE_FRONT + Math.cos(a) * 8.9;
       p.zone = 13; Object.assign(p.st, { x, y, vx: 0, vy: 0 }); G.kind[i] = K_CONCERT; G.ph[i] = 1; G.t[i] = 30; G.ex[i] = 44; G.ey[i] = -68; G.x[i] = x; G.y[i] = y; G.lim[i] = 200;
       pas(); p.stag = 0.5; pas();
@@ -91,7 +94,7 @@ describe('les groupes, les lointains et le retour (T351)', () => {
     expect(essais).toBeGreaterThan(8); expect(fige).toBe(0); expect(seul).toBe(0); expect(contre).toBeGreaterThan(0.3);
   });
   it('de plus de 70 m aussi, on y vient, par moments', () => {
-    const i = 15, p = M.peds[i], buts = makeGoals(M.PED_AMB), go = new Array(M.PED_N).fill(null); raz(); buts.public = c;
+    const i = seul(), p = M.peds[i], buts = makeGoals(M.PED_AMB), go = new Array(M.PED_N).fill(null); raz(); buts.public = c;
     Object.assign(p.st, { x: 40, y: 40 }); p.zone = 13;
     let parti = 0;
     for (let t = 0; t < 600; t++) { buts.cd.fill(1e9); buts.cd[i] = 0; stepGoals(buts, M.peds, M.PED_AMB, go.fill(null), [], M.DT); if (buts.kind[i] === K_CONCERT) { parti++; expect(buts.loin[i]).toBe(1); buts.kind[i] = 0; } }

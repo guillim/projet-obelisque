@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 10,
+  "version": 12,
   "constructeur": "bourbon",
   "releve": {
    "bbox": [
@@ -18,6 +18,188 @@
    "opencities": true
   },
   "style": {
+   "limite": {
+    "repere": [
+     -264.7,
+     -451.3,
+     -62.22
+    ],
+    "ligne": [
+     [
+      -400,
+      1.5
+     ],
+     [
+      62,
+      1.5
+     ],
+     [
+      62.01,
+      -25.5
+     ],
+     [
+      73,
+      -25.5
+     ],
+     [
+      73.01,
+      -31.5
+     ],
+     [
+      86.5,
+      -31.5
+     ],
+     [
+      86.51,
+      -42
+     ],
+     [
+      110,
+      -42
+     ],
+     [
+      110.01,
+      -150
+     ],
+     [
+      400,
+      -150
+     ]
+    ],
+    "sol": [
+     [
+      15.1,
+      -4
+     ],
+     [
+      44,
+      -37
+     ],
+     [
+      73,
+      -25.5
+     ],
+     [
+      86.5,
+      -31.5
+     ],
+     [
+      110,
+      -42
+     ],
+     [
+      2000,
+      -150
+     ]
+    ],
+    "cote": "nord",
+    "pre": "loin-esplanade",
+    "entiers": [
+     "z-monument-quai",
+     "t38-seine"
+    ],
+    "tronc": 8.0,
+    "vue": {
+     "tenu": [
+      "bourbon-palais",
+      -253.5,
+      -470.5,
+      -224,
+      -449
+     ],
+     "nom": "esplanade",
+     "yeux": [
+      [
+       6,
+       -5
+      ],
+      [
+       6,
+       5
+      ],
+      [
+       20,
+       -5
+      ],
+      [
+       20,
+       5
+      ],
+      [
+       40,
+       -5
+      ],
+      [
+       40,
+       5
+      ],
+      [
+       56,
+       -5
+      ],
+      [
+       56,
+       5
+      ],
+      [
+       75,
+       -5
+      ],
+      [
+       75,
+       5
+      ],
+      [
+       100,
+       -5
+      ],
+      [
+       100,
+       5
+      ]
+     ],
+     "caps": [
+      -28,
+      0,
+      28
+     ],
+     "pixels": 8,
+     "plafond": 6500,
+     "modeles": [
+      [
+       "platane-loin",
+       "platanes"
+      ],
+      [
+       "tilleul-loin",
+       "tilleuls"
+      ],
+      [
+       "reverbere-loin",
+       "i-reverbere"
+      ]
+     ],
+     "sans": [
+      "esplanade-peinture",
+      "esplanade-boutiques"
+     ],
+     "garde": [
+      "sol",
+      "bordure-00",
+      "peinture-00"
+     ],
+     "siens": [
+      "z-mur",
+      "z-mur-dos",
+      "z-mur-ombre",
+      "z-feuilles"
+     ],
+     "sol": [
+      -480,
+      -300.2
+     ]
+    }
+   },
    "genre": "rue",
    "gorge": 6.4,
    "hauteur": 20.0,
@@ -124,6 +306,9 @@
     "epreuve": [
      4000,
      783
+    ],
+    "vus_de": [
+     "esplanade"
     ]
    },
    "voisines_distinctes": "fronts",
@@ -151,5 +336,5 @@
    ]
   }
  },
- "sha256": "ae2e36de7457cf89f3ce674ac20960c5913612e23cfe23d8e1f30363242b3fca"
+ "sha256": "b61af5f964160032157732b7b9f28f8950400652496a0930d7cddfd9ce108fd9"
 }

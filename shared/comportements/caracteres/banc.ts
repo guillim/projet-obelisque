@@ -12,11 +12,16 @@ export const SIEGE_BANC: Siege = { x: -114.96, y: -15.81, h: Math.PI / 2, z: 0.4
 const ECART = 0.55;                      // m : entre deux places du banc (shared/siege.ts)
 /** Les deux bouts, où elle se pousse : ouest et est. */
 export const BOUTS: readonly Siege[] = [-1, 1].map(k => ({ ...SIEGE_BANC, x: SIEGE_BANC.x + k * ECART, dx: SIEGE_BANC.dx + k * ECART }));
-/** m : le joueur arrive en deçà du premier, c'est un passage ; il faut être reparti au-delà du second pour un autre. */
-export const PASSE = 8, REPASSE = 11;
-const VOIT = 0.3, TOISE_S = 1.8, INVITE_S = 25, ENCORE = 14;
+/** m : à moins de VUE elle peut vous juger ; elle le fait quand vous serez à PASSE dans ELAN secondes (de plus loin si l'on court : sinon on est
+ *  déjà passé quand les lunettes descendent), ou dès que vous vous éloignez sans être venu si près. Un seul par passage, jusqu'à REPASSE. */
+export const VUE = 8, PASSE = 4.4, REPASSE = 11;
+const ELAN = 0.7, REPART = 0.5;
+/** Le temps de voir, puis celui du geste, dont la phrase au moment où les yeux remontent (T933). */
+const VOIT = 0.3, TOISE_S = 3.4;
+const JUGE_S = 1.5, INVITE_S = 25, ENCORE = 14;
 
-// Étapes (c.e) ; 0 : apaisé, d'où repart un câlin. c.n : ce passage est déjà compté
+// Étapes (c.e) ; 0 : apaisé, d'où repart un câlin. c.n : ce passage est déjà compté ; c.reste : au plus près de ce passage (m, 0 : pas encore
+// vu) ; c.cas : ce qu'elle a vu, dit même si l'on s'arrête pour la regarder ; c.vu : c'est dit
 export const FINI = 0, VEILLE = 1, TOISE = 2, CRITIQUE = 3, INVITE = 4, AVEC = 5, APAISE = 6;
 
 /** Ce qu'elle reproche : ce qu'on porte, puis ce qu'on fait ; -1 : rien (debout, ou au volant). */
@@ -52,7 +57,7 @@ export const conduiteBanc: Conduite = (s: Caracteres, c: Caractere, p: Ped, e: E
   const d = det.hypot(e.x - SIEGE_BANC.dx, e.y - SIEGE_BANC.dy), x = voisin(e);
   if (c.e === FINI) { c.n = d < REPASSE ? 1 : 0; etape(c, VEILLE); }
   if (c.e !== INVITE && c.e !== AVEC) asseoir(c, c.siege ?? SIEGE_BANC);
-  if (d > REPASSE) c.n = 0;
+  if (d > REPASSE) c.n = c.reste = 0;
   // le joueur s'assied sur son banc : la fin, quoi qu'elle faisait
   if (x === x && c.e !== AVEC) { etape(c, AVEC); c.n = 1; }
   if (c.e === AVEC) {
@@ -82,19 +87,17 @@ export const conduiteBanc: Conduite = (s: Caracteres, c: Caractere, p: Ped, e: E
     return;
   }
   if (c.e === VEILLE) {
-    if (c.n === 0 && d < PASSE && grief(e) >= 0) { c.n = 1; cran(s, c); etape(c, TOISE); }
-    else { idle(s, c); return; }
+    if (d < VUE && (!c.reste || d < c.reste)) c.reste = d;
+    if (c.n === 0 && d < VUE && grief(e) >= 0 && (d < PASSE + ELAN * e.v || d > c.reste + REPART)) { c.n = 1; c.cas = grief(e); c.vu = 0; cran(s, c); etape(c, TOISE); }
+    else { idle(s, c); if (c.n === 0 && d < VUE) { c.ax = e.x; c.ay = e.y; } return; }
   }
   c.ax = e.x; c.ay = e.y;
   if (c.e === TOISE) {
     if (c.te < VOIT) { geste(c, G.GUETTE); return; }
-    // le doigt sur les lunettes, des chaussures à la tête
+    // les lunettes en main, des chaussures à la tête ; le verdict tombe quand les yeux arrivent au visage
     geste(c, G.TOISE);
-    if (c.te > VOIT + TOISE_S) {
-      const q = grief(e);
-      etape(c, CRITIQUE);
-      if (q >= 0 && dire(s, c, q, p, e)) geste(c, q === P.HM ? G.PINCE : G.NON); else geste(c, G.PINCE);
-    }
+    if (!c.vu && c.te > VOIT + JUGE_S && dire(s, c, c.cas, p, e)) c.vu = 1;
+    if (c.te > VOIT + TOISE_S) { etape(c, CRITIQUE); geste(c, c.vu && c.cas !== P.HM ? G.NON : G.PINCE); }
     return;
   }
   // CRITIQUE ; au troisième passage, elle se pousse

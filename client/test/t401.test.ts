@@ -179,7 +179,7 @@ describe('une bagarre spontanée (T401)', () => {
   });
 
   it('jamais deux à la fois : une seconde paire bien placée ne commence rien', () => {
-    scene(); Object.assign(peds[2].st, { x: 6, y: 38 }); Object.assign(peds[12].st, { x: 6, y: 42 }); expect(commence()).toBeGreaterThanOrEqual(0);
+    scene(); Object.assign(peds[2].st, { x: 6, y: 38 }); Object.assign(peds[21].st, { x: 6, y: 42 }); expect(commence()).toBeGreaterThanOrEqual(0);
     jusqua(() => { rixe().attente = 0; return minds.filter(m => m.mode === M_HOLD && m.act === A_PUNCH).length > 2; }, 3);
     expect(minds.filter(m => m.mode === M_HOLD && m.act === A_PUNCH).length).toBe(2);
   });
@@ -230,8 +230,8 @@ describe('une bagarre spontanée (T401)', () => {
     // il rentre dans la foule, à sa place
     expect(jusqua(() => (M.promo as Int16Array).indexOf(c) < 0, 40)).toBeGreaterThanOrEqual(0); expect(crowd.out[c]).toBe(0);
     // un passant qui vient de faire un câlin sorti de la foule, puis rentré : pas de bagarre pour lui pendant 20 s
-    const m = monterPassant(), q = promote(m.c) as number; onHug(PEDK(q), PEDK(5)); rendre(q - N); crowd.out[m.c] = 0;
-    minds[14].mode = M_IDLE; H.net.online = false; expect(commence()).toBe(-1);
+    const m = monterPassant(), q = promote(m.c) as number; onHug(PEDK(q), PEDK(20)); rendre(q - N); crowd.out[m.c] = 0;
+    minds[21].mode = M_IDLE; H.net.online = false; expect(commence()).toBe(-1);
     horloge += 21_000; setNowMs(horloge); rixe().attente = 0; expect(commence()).toBeGreaterThanOrEqual(0);
     H.net.online = true;
     // l'autre téléphone
@@ -256,11 +256,11 @@ describe('une bagarre spontanée (T401)', () => {
   it('une crêpe en main, ou un meneur dans la file : pas eux', () => {
     scene(); expect(commence()).toBeGreaterThanOrEqual(0);
     scene(); M.crepes.hold[B] = 30; expect(commence()).toBe(-1);
-    scene(); peds[B].lead = 14; M.crepes.line.push(14); expect(commence()).toBe(-1);
+    scene(); peds[B].lead = 21; M.crepes.line.push(21); expect(commence()).toBe(-1);
   });
 
   it('quelqu\'un entre eux : ils ne commencent pas ; moi qui m\'interpose, à l\'approche ou face à face, je ne suis pas poussé et chacun repart sans colère', () => {
-    scene(); Object.assign(peds[14].st, { x: 0, y: 40 }); minds[14].cd = 99; expect(commence()).toBe(-1);
+    scene(); Object.assign(peds[21].st, { x: 0, y: 40 }); minds[21].cd = 99; expect(commence()).toBe(-1);
     for (const phase of [0, 1]) {
       scene(); expect(commence()).toBeGreaterThanOrEqual(0); expect(jusqua(() => rixe().ph === phase, 10)).toBeGreaterThanOrEqual(0);
       const x = (peds[A].st.x + peds[B].st.x) / 2, y = (peds[A].st.y + peds[B].st.y) / 2; Object.assign(me.st, { x, y });

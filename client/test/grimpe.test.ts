@@ -252,26 +252,29 @@ function longue(graine: number, escalade: boolean) {
   const N = 36, peds = makePeds(N, 77 + graine), props = makeProps(), G = escalade ? makeGrimpeurs(N, entour({ props, gens: peds.map(p => p.st) })) : undefined;
   let r = graine * 977 + 1; const tire = () => (r = (r * 1664525 + 1013904223) >>> 0) / 4294967296;
   const go: (PedGo | null)[] = new Array(N).fill(null);
-  const six = makeCaracteres(POSTES.slice(0, 6)), seuls = entreeVide(); seuls.y = -1e3;
+  const tous = makeCaracteres(), seuls = entreeVide(); seuls.y = -1e3;
   let gestes = 0, hors = 0, long = 0; const avant = new Array(N).fill(AUCUN), duree = new Array(N).fill(0);
   // empreinte FNV-1a des positions et hauteurs, toutes les 10 s
   let trace = 2166136261; const octets = new Uint8Array(new Float64Array(1).buffer), nombre = new Float64Array(octets.buffer);
   const note = (v: number) => { nombre[0] = v; for (const o of octets) trace = Math.imul(trace ^ o, 16777619) >>> 0; };
   for (let n = 0; n < 300 / DT; n++) {
     if (n % 180 === 0) for (let i = 0; i < N; i++) { const a = tire() * 2 * Math.PI; go[i] = n < 120 / DT && tire() < 0.6 ? cours(det.cos(a), det.sin(a)) : null; }
-    // six d'entre eux tiennent leur poste, comme dans le jeu (T856a)
-    stepCaracteres(six, peds, N, go, seuls, DT, MUETS); stepPeds(peds, [], DT, go, props, N, [], G);
+    // les personnages tiennent leur poste, comme dans le jeu (T856a)
+    stepCaracteres(tous, peds, N, go, seuls, DT, MUETS); stepPeds(peds, [], DT, go, props, N, [], G);
     if (n % 600 === 0) for (const p of peds) { note(p.st.x); note(p.st.y); note(p.z + p.fly.alt); }
     if (!G) continue;
     for (let i = 0; i < N; i++) {
+      // T932 : un personnage de zone fermée est rangé hors du monde, il n'y est pas
+      if (peds[i].absent) continue;
       const mv = G.g[i].mv; if (mv !== AUCUN && avant[i] === AUCUN) gestes++; avant[i] = mv;
       duree[i] = enHauteur(G, i, peds[i]) ? duree[i] + DT : 0; long = Math.max(long, duree[i]);
       if (Math.abs(peds[i].st.x) > WORLD.halfW || Math.abs(peds[i].st.y) > WORLD.halfH) hors++;
     }
   }
-  const coinces = peds.filter(p => enfonce(p.st.x, p.st.y)).length;
-  const loin = peds.filter(p => { const z = PED_ZONES[p.zone]; return p.st.x < z[0] - 1 || p.st.x > z[1] + 1 || p.st.y < z[2] - 1 || p.st.y > z[3] + 1; }).length;
-  return { gestes, hors, long, coinces, loin, trace: trace.toString(16), enLAir: G ? peds.filter((p, i) => enHauteur(G, i, p) || p.z + p.fly.alt > 0).length : 0 };
+  const la = peds.filter(p => !p.absent), absents = N - la.length;
+  const coinces = la.filter(p => enfonce(p.st.x, p.st.y)).length;
+  const loin = la.filter(p => { const z = PED_ZONES[p.zone]; return p.st.x < z[0] - 1 || p.st.x > z[1] + 1 || p.st.y < z[2] - 1 || p.st.y > z[3] + 1; }).length;
+  return { absents, gestes, hors, long, coinces, loin, trace: trace.toString(16), enLAir: G ? peds.filter((p, i) => !p.absent && (enHauteur(G, i, p) || p.z + p.fly.alt > 0)).length : 0 };
 }
 // réenregistrées avec T56c (durées de montée et courbes du saut en bas et du passage à deux mains)
 // T123 : graines 1 et 2 réenregistrées pour deux nouveaux solides, les paquets de barrières Vauban rangées contre la clôture des
@@ -319,16 +322,21 @@ function longue(graine: number, escalade: boolean) {
 // deux-roues (au plus près 0,36 m du segment épaissi, leur rayon). Deux-roues couchés dès le départ, les traces d'avant
 // ('dcc20287', '3167dcc9') reviennent (vérifié).
 // T532 : graine 0 refaite pour les solides du plateau (SUR_SCENE) ; retirés, '33322506' revient (vérifié). Graines 1 et 2 inchangées.
-// les six places (T856a) sans la conduite de personne : en ajouter ou en changer une ne touche pas TRACES
+// les personnages (T856a) sans conduite propre : en changer une conduite ne touche pas TRACES
 const MUETS = POSTES.map(() => () => {});
 // T856a : les trois refaites exprès, deux lancers identiques : six promeneurs tiennent leur poste (rangs 3 à 7 et 11).
 // T856b : relevées de même, le serveur recule de 0,4 m ; à son ancienne place, table et chaise gardées, les trois d'avant reviennent (vérifié).
 // T858b (29 Dec) : relevées de même, poste du taxi déplacé de (54,5 ; 164,45) à (55,17 ; 164,31) ; à l'ancien poste les trois d'avant reviennent (vérifié).
-const TRACES = ['b975ecad', '56eb6d69', 'ddabbfd9'];
+// T932 : les trois refaites exprès, deux lancers identiques : chaque personnage a son rang, les rangs 30 et 26 changent de zone et les
+// promeneurs contournent les personnages ; ces trois changements retirés, les trois d'avant reviennent (vérifié le 30 déc.). Tous les
+// personnages sont aussi conduits (muets), plus six : sans conduite, ceux de la place restaient hors de leur zone et faussaient `loin`.
+const TRACES = ['802cf401', '5d819c3b', '211f125b'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
     const a = longue(graine, true);
     expect(a.gestes).toBeGreaterThan(5);
+    // les absents sont les personnages des zones, fermées ici, et eux seuls
+    expect(a.absents).toBe(POSTES.filter(q => q.lieu !== undefined).length);
     expect(a.hors).toBe(0);
     // B330 : bornes fixes, plus de comparaison à une seconde simulation chaotique sans escalade (12 graines mesurées : coincés 0, loin 2 au plus)
     expect(a.coinces).toBe(0);

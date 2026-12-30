@@ -7,7 +7,7 @@ import { box, colored, cyl } from '../../decor/outils';
 import { G } from '@shared/comportements/caracteres/textes';
 import { B } from '../squelette';
 import { auBras, contravention, sifflet } from './agent-regles';
-import { buste, droite, gauche, recul, tete, type Allure, type Geste, type Posture } from './allure';
+import { buste, droite, gauche, recul, tete, type Allure, type GesteVise, type Posture } from './allure';
 import { kepi } from './coiffes';
 import { gant } from './gants';
 import { manche, OS_PAN, pan, sm } from './coutures';
@@ -17,7 +17,7 @@ const dansLeDos = (p: Posture): void => gauche(p, -0.17, 1.02, -0.02, 0.7);
 const carnet = (p: Posture): void => gauche(p, 0.33, 1.22, 0.02, 0.5, -0.5, 0.2);
 const TOUR = 3.2;
 
-const gestes: Record<number, Geste> = {
+const gestes: Record<number, GesteVise> = {
   // le bâton le long de la jambe, le bras tenu même en marchant
   [G.REPOS]: p => { dansLeDos(p); droite(p, 0.05, 0.92, 0.26, 0.1); buste(p, -0.05); tete(p, -0.06); },
   // un bras barre la rue, l'autre fait venir à grands moulinets ; puis il change de bras. Personne ne regarde
@@ -27,16 +27,21 @@ const gestes: Record<number, Geste> = {
     else { gauche(p, x + 0.1, y, 0.42, 0.3); droite(p, 0.08, 1.42, 0.68, 0.1); }
     buste(p, -0.05, (d ? 0.22 : -0.22) * m); tete(p, -0.1, (d ? 0.55 : -0.55) * m);
   },
-  // le sifflet aux lèvres, tout le corps tendu vers vous, le bâton au bout
-  [G.SIFFLE]: (p, tg) => { const k = sm(0.1, 0.4, tg); gauche(p, 0.225, 1.5, 0.03, 0.8, 0, 0.3); droite(p, 0.3 + 0.27 * k, 1.35 + 0.08 * k, 0.12, 0.2); buste(p, 0.12 * k, 0.16 * k); tete(p, -0.1); },
-  // le bâton désigne les bandes, trois fois ; l'autre main compte l'évidence
-  [G.BANDES]: (p, tg) => { const s = Math.abs(Math.sin(tg * 3.6)); droite(p, 0.44 + 0.1 * s, 1.1 - 0.06 * s, 0.14, 0.2, 0, 0.15); gauche(p, 0.14, 1.04, 0.34, 0.9, -1.2, -0.2); buste(p, 0.16 + 0.06 * s, 0.1); tete(p, 0.28 * s, 0.12); },
-  // la main gantée fait revenir, le bâton montre d'où l'on repart
-  [G.REVENEZ]: (p, tg) => { const s = 0.5 + 0.5 * Math.sin(tg * 7); gauche(p, 0.5 - 0.22 * s, 1.36 + 0.1 * s, 0.2, 0.4, -1.4, 0.7 * s); droite(p, 0.38, 0.96, 0.24, 0.3, 0, 0.2); buste(p, -0.08, -0.12); tete(p, -0.12, 0, 0.1 * Math.sin(tg * 2)); },
+  // le sifflet aux lèvres, le bâton brandi au-dessus du képi : il se voit de loin, jusqu'à ce qu'il soit près de vous
+  [G.SIFFLE]: (p, tg) => { const k = sm(0.05, 0.45, tg), s = Math.sin(tg * 9) * k; gauche(p, 0.225, 1.5, 0.03, 0.8, 0, 0.3); droite(p, 0.16 + 0.06 * s, 1.35 + 0.52 * k, 0.24 + 0.05 * s, 0.2); buste(p, 0.08 * k, 0.1 * k); tete(p, -0.1); },
+  // tout le bras vers les bandes, à grands coups, l'autre main sur la hanche : tourné vers vous, c'est de côté que cela se lit
+  [G.BANDES]: (p, tg, _t, v) => {
+    const s = 0.5 + 0.5 * Math.cos(tg * 6), k = sm(0, 0.35, tg), a = Math.atan2(-v.z, v.x), g = a > 0.35, b = Math.max(0.55, Math.min(1.9, Math.abs(a))), r = 0.44 + 0.13 * k - 0.16 * s * k, x = r * Math.cos(b), z = 0.17 + r * Math.sin(b), y = 1.34 + 0.16 * s;
+    if (g) { gauche(p, x, y, z, 0.2, 0, -0.1); droite(p, 0.04, 1.05, 0.28, 1); } else { droite(p, x, y, z, 0.2); gauche(p, 0.04, 1.05, 0.28, 1); }
+    // la tête va des bandes à vous
+    const la = sm(0.2, 0.5, tg % 2) * (1 - sm(1, 1.3, tg % 2)); buste(p, 0.04, (g ? 0.22 : -0.22) * k, (g ? -0.1 : 0.1) * k); tete(p, 0, (g ? 0.7 : -0.7) * la);
+  },
+  // tout le bras fait revenir, à grands moulinets ; le bâton pointe le sol d'où l'on repart
+  [G.REVENEZ]: (p, tg) => { const s = 0.5 + 0.5 * Math.sin(tg * 4.2); gauche(p, 0.36 - 0.16 * s, 1.2 + 0.6 * s, 0.52 - 0.3 * s, 0.4, -1.4, 0.5 * s); droite(p, 0.24, 1.02, 0.44, 0.2); buste(p, -0.08 + 0.05 * s, -0.12); tete(p, -0.12 + 0.12 * s, 0, 0.1 * Math.sin(tg * 2)); },
   // bras en croix, dos cambré : il retient à lui seul une file que personne ne voit
   [G.FILE]: (p, tg) => { const s = 0.02 * Math.sin(tg * 8); gauche(p, 0.05 + s, 1.44, 0.7, 0.1, 0, -1.1); droite(p, 0.05 - s, 1.44, 0.7, 0.1); buste(p, -0.16 + 2 * s, 0.25 * Math.sin(tg * 1.7)); tete(p, -0.1, 0.6 * Math.sin(tg * 1.7)); },
   // la main qui arrête tout : la paume en avant, le bâton dressé
-  [G.STOP]: (p, tg) => { const k = sm(0, 0.35, tg); gauche(p, 0.3 + 0.32 * k, 1.36 + 0.1 * k, 0.16, 0.1, 0, -1.25 * k); droite(p, 0.06, 1.5, 0.5, 0.5, 0, -0.6); buste(p, 0.1 * k, -0.28 * k); tete(p, -0.12, 0.1); },
+  [G.STOP]: (p, tg) => { const k = sm(0, 0.35, tg); gauche(p, 0.3 + 0.18 * k, 1.36 + 0.27 * k, 0.16 + 0.16 * k, 0.1, 0, -1.25 * k); droite(p, 0.08, 1.5 + 0.3 * k, 0.4, 0.4); buste(p, 0.1 * k, -0.28 * k); tete(p, -0.12, 0.1); },
   // il dresse la contravention : le carnet, le stylo qui court, l'œil qui revient sur vous
   [G.PROCES]: (p, tg) => { const vous = sm(1.2, 1.45, tg % 2.2) * (1 - sm(1.85, 2.1, tg % 2.2)); carnet(p); droite(p, 0.34, 1.24 + 0.008 * Math.sin(tg * 31), 0.0 + 0.045 * Math.sin(tg * 9), 0.7, 0, 0.5); buste(p, 0.08); tete(p, 0.36 * (1 - vous) - 0.12 * vous); },
   // il la relit à bout de bras en reculant, l'index suit les lignes
@@ -61,15 +66,20 @@ function moustache(): THREE.BufferGeometry {
   return colored(l);
 }
 
+/** Gants, carnet et contravention plus grands que nature : à 5 m, vus de la caméra du jeu, c'est leur blanc qui porte le geste (T933). */
+const GANT = 1.4, PAPIER = 1.5;
+
 export const agent: Allure = {
   habit: { corps: 0, profil: 0, coiffure: 0, haut: [0.007, 0.012, 0.042], bas: [0.007, 0.011, 0.036], motif: 0 },
   gestes, portee: 34,
+  // ce qu'il montre : le milieu des bandes
+  vise(_c, _p, _s, out) { out.x = -28; out.y = 33; out.z = 0; return 0; },
   objets(a) {
     kepi(a, BLANC, NUIT, NOIR);
-    const gros = (s: 1 | -1): THREE.BufferGeometry => { const g = gant(s, 6); g.computeBoundingBox(); const c = g.boundingBox!.getCenter(new THREE.Vector3()); return g.translate(-c.x, -c.y, -c.z).scale(1.18, 1.18, 1.18).translate(c.x, c.y, c.z); };
+    const gros = (s: 1 | -1): THREE.BufferGeometry => { const g = gant(s, 6); g.computeBoundingBox(); const c = g.boundingBox!.getCenter(new THREE.Vector3()); return g.translate(-c.x, -c.y, -c.z).scale(GANT, GANT, GANT).translate(c.x, c.y, c.z); };
     const gd = a.objet(gros(1)), gg = a.objet(gros(-1)), mous = a.objet(moustache());
     // origine : la main ; le bâton la dépasse un peu derrière
-    const bat = a.objet(colored([[cyl(0.017, 0.013, 0.5, 6).rotateZ(-Math.PI / 2).translate(0.2, 0, 0), BLANC], [cyl(0.019, 0.019, 0.1, 6).rotateZ(-Math.PI / 2), NOIR]]));
+    const bat = a.objet(colored([[cyl(0.023, 0.018, 0.74, 6).rotateZ(-Math.PI / 2).translate(0.32, 0, 0), BLANC], [cyl(0.026, 0.026, 0.1, 6).rotateZ(-Math.PI / 2), NOIR]]));
     const sif = a.objet(colored([[new THREE.CylinderGeometry(0.014, 0.014, 0.02, 7).rotateX(Math.PI / 2), ARGENT], [box(0.04, 0.011, 0.016, -0.022, 0.008), ARGENT]]));
     // carnet à souche dans le plan (x : largeur, y : hauteur), feuille détachée, stylo
     const car = a.objet(colored([[box(0.14, 0.21, 0.014), 0x1c2b4a], [box(0.126, 0.19, 0.006, 0, -0.006, 0.01), 0xfdfcf6], [box(0.14, 0.024, 0.02, 0, 0.1, 0.002), 0xc9ccd2]]));
@@ -113,10 +123,10 @@ export const agent: Allure = {
       else { k.place(B.spine_03, p).addScaledVector(av, 0.155).addScaledVector(cote, 0.05); sif.poser(R.makeBasis(BAS, av, cote).setPosition(p)); }
       const f = contravention(c.geste, c.tg); if (!f.carnet) return;
       // le carnet tourné vers son visage
-      k.place(B.head, p).addScaledVector(Y, 0.06); gau.addScaledVector(av, 0.02).addScaledVector(Y, 0.05); z.copy(p).sub(gau).normalize(); p.crossVectors(Y, z).normalize(); M.makeBasis(p, dir.crossVectors(z, p), z).setPosition(gau); car.poser(M);
+      k.place(B.head, p).addScaledVector(Y, 0.06); gau.addScaledVector(av, 0.02).addScaledVector(Y, 0.05); z.copy(p).sub(gau).normalize(); p.crossVectors(Y, z).normalize(); M.makeBasis(p, dir.crossVectors(z, p), z).setPosition(gau); car.poser(M.scale(p.setScalar(PAPIER)));
       k.main(true, main, dir);
       if (f.stylo) { p.copy(main).addScaledVector(Y, 0.02); sty.poser(R.makeRotationZ(0.35).setPosition(p)); }
-      if (f.feuille > 0) { main.addScaledVector(Y, 0.07); M.setPosition(main); feu.poser(M.scale(p.setScalar(f.feuille))); }
+      if (f.feuille > 0) { main.addScaledVector(Y, 0.07); M.setPosition(main); feu.poser(M.scale(p.setScalar(f.feuille * PAPIER))); }
     };
   },
 };

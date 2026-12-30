@@ -11,6 +11,7 @@ import atlas_louvre as AL
 import fiches
 import voisin as VO
 
+JOUR = (206, 198, 178)                                                       # la place du Louvre au soleil, vue par la voûte de la Colonnade
 DEBUT, FIN, NAIS, RAYON, FLECHE = -2.97, 17.85, 5.3, 2.42, 2.05               # mètres après la porte (dos de la façade de Napoléon, seuil de la cour) ; naissance, demi-largeur et flèche de la voûte
 COUR, LARGE, HAUT = 148.5, 28.0, 31.2                                         # façade du fond : recul de sa toile (entre ses murs et l'image du jour sous son porche), demi-largeur et hauteur vues par l'arche
 DOS, SOLEIL = np.array([2.752, 2.49, 2.0405]), np.array([0.86, 0.83, 0.77])   # gains de `z-palais-dos` et de `z-palais`
@@ -66,7 +67,10 @@ def cuire(mur, voute, cour):
     U, V = grille(*mur); X = DEBUT + U * (FIN - DEBUT); out.append(image(P, np.stack([X, X * 0, V * NAIS], -1), np.array([0.0, 1.0, 0.0]), 0, *mur, DOS))
     U, V = grille(*voute); X = DEBUT + U * (FIN - DEBUT); a = math.pi / 6 * (1 + V); out.append(image(P, np.stack([X, X * 0, X * 0 + NAIS], -1), np.stack([X * 0, RAYON * np.cos(a), FLECHE * np.sin(a)], -1), 0, *voute, DOS))
     E = scene('est', ((130, -LARGE, 0), (160, LARGE, HAUT)), lambda m, M: np.array(M[m]['coul']) * (1 if m == 'z-carree' else OMBRE))
-    U, V = grille(*cour); Y = LARGE * (1 - 2 * U); out.append(image(E, np.stack([Y * 0 + 125, Y, V * HAUT], -1), np.array([1.0, 0.0, 0.0]), 1, *cour, SOLEIL)); return out
+    U, V = grille(*cour); Y = LARGE * (1 - 2 * U); fond = image(E, np.stack([Y * 0 + 125, Y, V * HAUT], -1), np.array([1.0, 0.0, 0.0]), 1, *cour, SOLEIL)
+    # la voûte de la Colonnade est ouverte (T823) : au bout, la place au soleil et non le noir d'un rayon perdu
+    h, l = fond.shape[:2]; bas = np.zeros((h, l), bool); bas[int(h * (1 - 9 / HAUT)):, l // 2 - l // 12:l // 2 + l // 12] = True; fond[bas & (fond.max(-1) < 12)] = JOUR
+    out.append(fond); return out
 
 
 def poser(L, F, c):

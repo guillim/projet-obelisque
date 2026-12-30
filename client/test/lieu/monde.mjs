@@ -201,21 +201,32 @@ export function dessiner(G, cat, paquet, monde, seulRepli = false) {
     d[c] |= (zr <= 2 ? BAS : 0) | (zr > 0.9 && zr < 1.1 ? CORPS : 0) | (zr > 0.45 && zr < 0.55 ? GENOU : 0) | (Math.abs(zr - foot.camHeight) < 0.3 ? OEIL : 0); };
   const rect = [G.X0, G.Y0, G.X0 + G.L * PAS, G.Y0 + G.H * PAS];
   const zMax = 3.5 + PLATEAUX.reduce((m, p) => p.x + p.r >= rect[0] && p.x - p.r <= rect[2] && p.y + p.r >= rect[1] && p.y - p.r <= rect[3] ? Math.max(m, p.haut) : m, 0);
+  /** Les cases que couvrent, vues d'en haut, les triangles d'un maillage tournés vers le ciel, avec leur hauteur. */
+  const remplir = (m, f) => { const p = m.att.position.a; for (let k = 0; k < m.idx.length; k += 3) {
+      const [ax, ay, bx, by, cx, cy] = [0, 1, 2].flatMap(q => [p[m.idx[k + q] * 3], -p[m.idx[k + q] * 3 + 2]]), s = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+      const [az, bz, cz] = [0, 1, 2].map(q => p[m.idx[k + q] * 3 + 1]);
+      // T581 : une nappe tournée vers le bas est un dallage posé sur le sol (bulle.py), pas de l'eau
+      if (s < 1e-6) continue;
+      G.autour((ax + bx + cx) / 3, (ay + by + cy) / 3, Math.max(Math.hypot(bx - ax, by - ay), Math.hypot(cx - ax, cy - ay)), c => { const x = G.x(c), y = G.y(c), u = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / s, v = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / s; if (u >= 0 && v >= 0 && u + v <= 1) f(c, az + u * (bz - az) + v * (cz - az)); });
+  } };
+  // T824 : une rivière passe sous les ponts et les îles ; à plus de `PROFOND` m sous le sol, elle ne compte que là où aucun sol ni tablier dessiné ne porte
+  const PROFOND = 3, fond = [];
   for (const m of paquet.mailles) {
     // T383 : la vue lointaine de la zone parente n'est dessinée que quand celle-ci n'est pas là : on ne s'en approche jamais
     // T625 : `seulRepli` ne rend qu'elle (règle des arrêts : au bord de l'aire, c'est la vue de repli qui se dessine quand le parent n'est pas là, et lui-même sinon)
     if (m.modele || !!cat.repli?.includes(m.nom) !== seulRepli) continue;
     const base = baseDe(paquet, m.mat);
-    if (EAU.includes(base)) { const p = m.att.position.a; for (let k = 0; k < m.idx.length; k += 3) {
-      const [ax, ay, bx, by, cx, cy] = [0, 1, 2].flatMap(q => [p[m.idx[k + q] * 3], -p[m.idx[k + q] * 3 + 2]]), s = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
-      // T581 : une nappe tournée vers le bas est un dallage posé sur le sol (bulle.py), pas de l'eau
-      if (s < 1e-6) continue;
-      G.autour((ax + bx + cx) / 3, (ay + by + cy) / 3, Math.max(Math.hypot(bx - ax, by - ay), Math.hypot(cx - ax, cy - ay)), c => { const x = G.x(c), y = G.y(c), u = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / s, v = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / s; if (u >= 0 && v >= 0 && u + v <= 1) d[c] |= EAUX; });
-    } }
+    if (EAU.includes(base)) remplir(m, (c, z) => { if (z < -PROFOND) fond.push(c); else d[c] |= EAUX; });
     if (!PLAT.includes(base)) echantillons(m.att.position.a, m.idx, poser, 0.15, rect, zMax);
   }
+  if (fond.length) {
+    const porte = new Uint8Array(G.n);
+    for (const m of paquet.mailles) if (!m.modele && !EAU.includes(baseDe(paquet, m.mat))) remplir(m, (c, z) => { if (z > -0.2 && z < 0.5) porte[c] = 1; });
+    for (const c of fond) if (!porte[c]) d[c] |= EAUX;
+  }
   if (seulRepli) return d;
-  const modeles = new Map(paquet.mailles.filter(m => m.modele).map(m => { const p = []; echantillons(m.att.position.a, m.idx, (x, y, z) => p.push(x, y, z), 0.12); return [m.nom, p]; }));
+  const bruts = new Map(paquet.mailles.filter(m => m.modele).map(m => [m.nom, m]));
+  const modeles = new Map([...bruts.values()].map(m => { const p = []; echantillons(m.att.position.a, m.idx, (x, y, z) => p.push(x, y, z), 0.12); return [m.nom, p]; }));
   // un arbre de la place : son tronc, un disque de 25 cm de rayon à hauteur de corps et de genou
   const tronc = [];
   for (let a = 0; a < 6.28; a += 0.5) for (const h of [0.5, 1, 2.9]) tronc.push(0.25 * Math.cos(a), 0.25 * Math.sin(a), h);
@@ -224,6 +235,12 @@ export function dessiner(G, cat, paquet, monde, seulRepli = false) {
     for (let q = 0; q < lot.poses.length; q += 5) {
       const x = lot.poses[q], y = -lot.poses[q + 2], c = Math.cos(lot.poses[q + 3]), s = Math.sin(lot.poses[q + 3]), e = lot.poses[q + 4];
       if (x < G.X0 - 6 || y < G.Y0 - 6 || x > G.X0 + G.L * PAS + 6 || y > G.Y0 + G.H * PAS + 6) continue;
+      // T826 : un monument (cotes divisées par 5, origine à 84 m du sol) : aux cotes du jeu avant d'être échantillonné. Sans sa hauteur, aucun de ses murs ne comptait comme dessiné
+      if (e > 2 && bruts.has(lot.modele)) {
+        const { att: { position: { a } }, idx } = bruts.get(lot.modele), P = new Float32Array(a.length);
+        for (let k = 0; k < a.length; k += 3) { P[k] = x + (a[k] * c + a[k + 2] * s) * e; P[k + 1] = a[k + 1] * e + lot.poses[q + 1]; P[k + 2] = lot.poses[q + 2] + (a[k + 2] * c - a[k] * s) * e; }
+        echantillons(P, idx, poser, 0.15, rect, zMax); continue;
+      }
       for (let k = 0; k < p.length; k += 3) poser(x + (p[k] * c - p[k + 1] * s) * e, y + (p[k] * s + p[k + 1] * c) * e, p[k + 2] * e);
     }
   }

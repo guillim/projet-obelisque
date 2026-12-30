@@ -2,6 +2,7 @@
 // jeu/pnj.ts et jeu/foule.ts avec la vraie foule, dans l'ordre de jeu/pas.ts (pensées, promeneurs, foule).
 // Banc commun : t311-banc.ts ; les groupes : t311-groupes.test.ts.
 import { describe, expect, it } from 'vitest';
+import { epingle } from '@shared/comportements/caracteres/postes';
 import { auPublic, K_CONCERT, makeGoals, stepGoals } from '@shared/but';
 import { AU_CONCERT_MAX } from '@shared/comportements/concert-public';
 import { A_HUG, chase, makeMind, voieNette } from '@shared/npc';
@@ -13,6 +14,8 @@ import { poserCube } from '@shared/cube';
 import type { Factice } from './monde-factice';
 import { c, DUREE, G, GRAINES, H, M, arrive, dort, enRoute, graine, jusqua, loinDesSpectateurs, pas, promote, raz } from './t311-banc';
 
+/** Le premier promeneur ordinaire, seul (T932 : un rang en dur peut être pris par un personnage à caractère). */
+const seul = (): number => M.peds.findIndex((p, k) => k < M.PED_AMB && k !== 8 && p.grp < 0 && !epingle(k));
 describe('un promeneur rejoint le public, puis en repart (T311)', () => {
   it(`${DUREE / 60} minutes sur ${GRAINES} graines : ils arrivent et repartent, six au plus, sans traverser le public, personne coincé`, () => {
     for (let g = 0; g < GRAINES; g++) {
@@ -71,7 +74,7 @@ describe('les cas limites (T311)', () => {
     expect(essais()).toBeGreaterThan(0);
   });
   it('venu d\'un côté du public, il ne prend aucune place qu\'on ne gagne qu\'en le traversant', () => {
-    const buts = makeGoals(M.PED_AMB), go = new Array(M.PED_N).fill(null), i = 15, p = M.peds[i];
+    const buts = makeGoals(M.PED_AMB), go = new Array(M.PED_N).fill(null), i = seul(), p = M.peds[i];
     raz(); buts.public = c; Object.assign(p.st, { x: 57, y: -68 });
     let prises = 0, pire = 9;
     for (let t = 0; t < 300; t++) {
@@ -128,7 +131,7 @@ describe('les cas limites (T311)', () => {
   });
   it('le spectateur qui rentre à sa place ne passe pas à travers un promeneur arrêté sur son chemin', () => {
     raz(); graine(3); G.cd.fill(1e9);
-    const j = 3, k = promote(j), p = M.peds[k], o = M.peds[6], r = k - M.PED_AMB;
+    const j = 3, k = promote(j), p = M.peds[k], o = M.peds[18], r = k - M.PED_AMB;
     expect(k).toBeGreaterThanOrEqual(0);
     // à 6 m de sa place, du côté libre ; le promeneur à mi-chemin, planté
     Object.assign(p.st, { x: c.hx[j], y: c.hy[j] + 6, vx: 0, vy: 0 });

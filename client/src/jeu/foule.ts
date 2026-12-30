@@ -1,6 +1,8 @@
 // Foule du concert et personnes d'ambiance (T24, T39) : poussées par tous les corps, spectateurs promus le temps d'une action.
 import { effraie } from '@shared/comportements/caracteres/dame';
-import { caracteres } from './caracteres';
+import { caracteres, noel } from './caracteres';
+import { INFLUENCEUR } from '@shared/comportements/caracteres/postes';
+import { JAMBES } from '@shared/comportements/caracteres/influenceur';
 import { hypot } from '@shared/maths';
 import { CAR_OFF, CAR_R, carVsCircle, ecartV, enHauteur, rayonV } from '@shared/car';
 import { makeWalker, WALKER_R } from '@shared/walker';
@@ -206,6 +208,8 @@ export function stepConcert(place = true): void {
   for (const c of cars) if (!enHauteur(c.s)) pushCar(c.s.x, c.s.y, c.s.h, c.s);
   for (const a of ai) pushCar(a.st.x, a.st.y, a.st.h);
   for (const q of gros) pushAt(q.x, q.y, q.r);
+  // B1366 : le trépied de l'influenceur, debout au sol : la foule de fond le contourne
+  const tr = caracteres.c[INFLUENCEUR]; if (tr.rang >= 0 && tr.ah && !tr.cas && !noel.actif()) pushAt(tr.ax, tr.ay, JAMBES);
   // Ma voiture lancée renverse qui elle touche (comme un promeneur : il sort de la foule et tombe), au plus autant que de places de réserve ;
   // les autres sont écartés. Chaque choc la freine un peu.
   if (mode === 'car') {

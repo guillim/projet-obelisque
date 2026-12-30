@@ -1,0 +1,366 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {
+   "osm": "r536982",
+   "nom": "Palais de Justice de Paris",
+   "x": 2106,
+   "y": -158,
+   "rang": 1,
+   "etat": "à faire",
+   "traits": [
+    "façade sud de pierre crème pâle, baies en plein cintre, tourelle d’angle",
+    "boulevard : pierre grise, bossages, colonnes, dôme",
+    "grille noire et or de la cour du Mai"
+   ],
+   "sources": [
+    "OSM (29 déc. 2026)",
+    "Ville : volumes bâtis",
+    "Panoramax 74b24ae0, 89ad2aae, c4f9cb07"
+   ],
+   "tache": "T825",
+   "cout": "façades sur mesure et grille : le gros du lieu"
+  },
+  {
+   "osm": "r537263",
+   "nom": "Préfecture de police",
+   "x": 2241,
+   "y": -292,
+   "rang": 1,
+   "etat": "à faire",
+   "traits": [
+    "grand bloc de pierre du Second Empire, à l’est du boulevard",
+    "soubassement à bossages, baies régulières",
+    "toit d’ardoise"
+   ],
+   "sources": [
+    "OSM (29 déc. 2026)",
+    "Ville : volumes bâtis",
+    "Panoramax 46b8ddd9"
+   ],
+   "tache": "T825",
+   "cout": "façade courante haussée ; corps sur la cité à l’estime"
+  },
+  {
+   "osm": "w53601032",
+   "nom": "Tribunal de commerce de Paris",
+   "x": 2164,
+   "y": -154,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "grand dôme au-dessus du boulevard",
+    "façade de pierre du Second Empire",
+    "côté est, au nord de l’aire"
+   ],
+   "sources": [
+    "OSM (29 déc. 2026)",
+    "Ville : volumes bâtis"
+   ],
+   "tache": "T825",
+   "cout": "silhouette et dôme au loin"
+  },
+  {
+   "osm": "r572449",
+   "nom": "Hôtel dit Séguier",
+   "x": 1918,
+   "y": -515,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OSM (29 déc. 2026)"
+   ],
+   "raison": "rive gauche, à 150 m derrière les façades du quai opposé (calcul à plat de l’outil)"
+  },
+  {
+   "osm": "w78328158",
+   "nom": "Pont Saint-Michel",
+   "x": 2098,
+   "y": -401,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "pont de pierre à arches basses, médaillons à N couronné",
+    "parapet plein, candélabres",
+    "chaussée de 18 m, trottoirs larges"
+   ],
+   "sources": [
+    "OSM (29 déc. 2026)",
+    "Ville : volumes bâtis",
+    "Panoramax 752a5f6f"
+   ],
+   "tache": "T825",
+   "cout": "tablier praticable en amorce, arches en profil"
+  },
+  {
+   "osm": "w78328159",
+   "nom": "Petit-Pont - Cardinal Lustiger",
+   "x": 2292,
+   "y": -390,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "arche unique de pierre sur la Seine, vers l’est",
+    "parapet plein",
+    "vu en enfilade depuis le quai"
+   ],
+   "sources": [
+    "OSM (29 déc. 2026)",
+    "Ville : volumes bâtis"
+   ],
+   "tache": "T825",
+   "cout": "silhouette lointaine, une arche"
+  },
+  {
+   "osm": "w53567907",
+   "nom": "Place Dauphine",
+   "x": 1835,
+   "y": -210,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OSM (29 déc. 2026)"
+   ],
+   "raison": "au nord-ouest du Palais, derrière les façades : à `pontneuf`"
+  },
+  {
+   "osm": "n2183872370",
+   "nom": "Tour de l'Horloge",
+   "x": 2108,
+   "y": -127,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "tour carrée à l’angle du Palais",
+    "grande horloge dorée et bleue côté boulevard",
+    "toit haut d’ardoise"
+   ],
+   "sources": [
+    "OSM (29 déc. 2026)"
+   ],
+   "tache": "T825",
+   "cout": "horloge et toit vus en enfilade (détails à l’estime, aucune photo vue)"
+  },
+  {
+   "osm": "w53602684",
+   "nom": "Hôtel-Dieu",
+   "x": 2348,
+   "y": -195,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OSM (29 déc. 2026)"
+   ],
+   "raison": "derrière la Préfecture, côté parvis : à `notredame`"
+  },
+  {
+   "osm": "w53582123",
+   "nom": "Pont au Change",
+   "x": 2120,
+   "y": -44,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OSM (29 déc. 2026)"
+   ],
+   "raison": "à 150 m au nord, hors de l’aire"
+  },
+  {
+   "osm": "w55893102",
+   "nom": "Hôtel Feydeau de Montholon",
+   "x": 1930,
+   "y": -422,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OSM (29 déc. 2026)"
+   ],
+   "raison": "rive gauche, derrière les façades du quai opposé"
+  },
+  {
+   "osm": "w53570003",
+   "nom": "Maison du Barreau",
+   "x": 1877,
+   "y": -168,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OSM (29 déc. 2026)"
+   ],
+   "raison": "cour intérieure derrière la façade sud"
+  },
+  {
+   "osm": "w55886350",
+   "nom": "Hôtel de Luynes",
+   "x": 2003,
+   "y": -448,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OSM (29 déc. 2026)"
+   ],
+   "raison": "rive gauche, derrière les façades du quai opposé"
+  },
+  {
+   "osm": "w1204514081",
+   "nom": "monument",
+   "x": 2371,
+   "y": -334,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OSM (29 déc. 2026)"
+   ],
+   "raison": "à 100 m à l’est de la porte, au lieu `notredame`"
+  },
+  {
+   "osm": "n1427838203",
+   "nom": "Espace Saint-Michel",
+   "x": 2131,
+   "y": -502,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OSM (29 déc. 2026)"
+   ],
+   "raison": "rive gauche au sud du pont, hors de l’aire"
+  },
+  {
+   "osm": "w53574149",
+   "nom": "Pont Neuf",
+   "x": 1734,
+   "y": -266,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OSM (29 déc. 2026)"
+   ],
+   "raison": "à 115 m à l’ouest de la porte, au lieu `pontneuf`"
+  },
+  {
+   "osm": "w55893107",
+   "nom": "Hôtel d'Hercule",
+   "x": 1849,
+   "y": -453,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OSM (29 déc. 2026)"
+   ],
+   "raison": "rive gauche, à l’angle de la rue des Grands Augustins, hors de l’aire"
+  },
+  {
+   "osm": "n191031796",
+   "nom": "Point zéro des Routes de France",
+   "x": 2412,
+   "y": -325,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OSM (29 déc. 2026)"
+   ],
+   "raison": "sur le parvis, au lieu `notredame`"
+  },
+  {
+   "osm": "n1427978194",
+   "nom": "Saint-André des Arts",
+   "x": 1973,
+   "y": -541,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OSM (29 déc. 2026)"
+   ],
+   "raison": "rive gauche, clocher derrière les toits"
+  },
+  {
+   "osm": "w53582122",
+   "nom": "Théâtre de la Ville",
+   "x": 2176,
+   "y": 41,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OSM (29 déc. 2026)"
+   ],
+   "raison": "à 400 m au nord, rive droite, masqué par le Palais"
+  },
+  {
+   "osm": "n677090325",
+   "nom": "café, 3 Boulevard du Palais",
+   "x": 2145,
+   "y": -237,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OSM (29 déc. 2026)"
+   ],
+   "raison": "café d’angle : une enseigne (tableau de commerces.md), façade courante"
+  },
+  {
+   "osm": "r3344870",
+   "nom": "Sainte-Chapelle",
+   "x": 2065,
+   "y": -247,
+   "rang": 1,
+   "etat": "fait",
+   "piece": "tools/lieux/commun/sainte_chapelle.py class SainteChapelle",
+   "traits": [
+    "flèche gris sombre à 75 m au-dessus des toits",
+    "grand toit d’ardoise à crête, tourelles à pinacles",
+    "hautes verrières entre contreforts"
+   ],
+   "sources": [
+    "OSM (29 déc. 2026)",
+    "Ville : volumes bâtis",
+    "Wikipédia, Sainte-Chapelle",
+    "Panoramax 89ad2aae, b3d5ca51"
+   ]
+  },
+  {
+   "osm": "n10026947117",
+   "nom": "Jour & Nuit Culture",
+   "x": 2080,
+   "y": -512,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OSM (29 déc. 2026)"
+   ],
+   "raison": "rive gauche au sud du pont, hors de l’aire"
+  },
+  {
+   "nom": "Tours de Notre-Dame",
+   "x": 2420,
+   "y": -400,
+   "rang": 1,
+   "etat": "à faire",
+   "traits": [
+    "deux tours carrées de pierre claire, 69 m",
+    "rose ouest entre elles",
+    "vues en enfilade au bout du quai du Marché-Neuf"
+   ],
+   "sources": [
+    "Panoramax 528d6a17"
+   ],
+   "tache": "T825",
+   "cout": "décor lointain, à partager avec le lieu notredame"
+  }
+ ]
+}

@@ -26,6 +26,7 @@ import { assembler, distancePres, menageNeuf, menager, noterEchec, noterPage, pe
 import { auSoleil, BASE_DEDANS, CIEL_BAS, figerDedans, lumiereDedans, oeilDe, type Lumiere } from './pres-lumiere';
 import { LUM } from '../personnages/lum';
 import { hdBase } from '../hd';
+import { rives } from './rives';
 import { VITRE_LEVEE, VITRE_REFLET, vitreSansPalais } from '../decor/vitrages';
 
 /** Un paquet nomme ses matériaux ; ce sont ceux de la place, retrouvés par leur nom sur un maillage simple déjà dans la scène
@@ -56,6 +57,9 @@ export function variante(base: THREE.Material, d: MatZone, tex: Map<string, THRE
   if (d.recto) c.side = THREE.FrontSide;
   return c;
 }
+/** T824 : l'eau `z-seine` d'un lieu du fleuve est la Seine de la place elle-même (même matériau, donc même programme et mêmes textures), pas la houle
+ *  des fontaines que son paquet nomme : quatre sinus répétés tous les 10 m, un tissu vu du parapet. Nul pour tout autre matériau. */
+export const eauDuLieu = (scene: THREE.Scene, d: MatZone): THREE.Material | null => (d.nom === 'z-seine' ? materiau(scene, 't38-seine') : null);
 const FORMATS: Record<number, THREE.PixelFormat> = { 1: THREE.RedFormat, 2: THREE.RGFormat, 4: THREE.RGBAFormat };
 const TRANCHE_MS = 4;
 
@@ -272,6 +276,7 @@ function* chantier(a: Active): Generator<true | void, void, void> {
     yield;
   }
   for (const d of p.mats) {
+    const seine = eauDuLieu(h.scene, d); if (seine) { mats.set(d.nom, seine); continue; }
     const base = materiau(h.scene, d.base); if (!base) throw new Error(`matériau inconnu : ${d.base}`);
     const c = variante(base, d, tex); a.materiaux.push(c); mats.set(d.nom, c);
   }
@@ -281,6 +286,7 @@ function* chantier(a: Active): Generator<true | void, void, void> {
     if (!m.modele && !mats.has(m.mat)) mats.set(m.mat, materiau(h.scene, m.mat));
     const mat = mats.get(m.mat); if (!mat && !m.modele) throw new Error(`matériau inconnu : ${m.mat}`);
     const g = geometrieDe(m), traiter = traiteur(a, m, p.mats);
+    if (m.mat === 'z-seine' || m.mat === 't38-seine') rives(g, m.mat === 'z-seine');
     // T783 : l'appareil de la pierre des quais se lit dans `aLocal` (T390), que le paquet n'a pas : ses positions, le même tampon
     if ((mat as THREE.Material | null | undefined)?.userData.local) g.setAttribute('aLocal', g.attributes.position);
     // T600 : les bouts qu'une annexe remplace restent dans les indices, retirés du dessin quand elle les couvre

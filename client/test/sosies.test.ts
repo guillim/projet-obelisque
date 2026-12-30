@@ -9,6 +9,7 @@ import { makeTraffic, stepTraffic } from '@shared/traffic';
 import { makeProps } from '@shared/world';
 import { BAS, HAUTS, NB_HAUTS } from '../src/personnages/tenues';
 import { AMBIANCE, COIFFURES, distincts, ecartHaut, JOUEUR, MODELES, PLACES, TOUR, basPlace, coiffurePlace, hautPlace, modelePlace, placeDe, rangPlace, sosieFile, sosieGroupe } from '../src/personnages/sosies';
+import { epingle } from '@shared/comportements/caracteres/postes';
 import { banc } from './banc-pose';
 import { chargerPaquet } from './banc-tenue';
 import { fichierPaquet } from './paquet-commite';
@@ -41,6 +42,8 @@ function jouer(graine: number, sec: number, veto: boolean, comptees: Int16Array[
       B[c].file += f > 0 ? 1 : 0; B[c].jumeaux += s > 0 ? 1 : 0; B[c].fileMax = Math.max(B[c].fileMax, la.length); B[c].vide += la.length ? 0 : DT / sec; });
     if (n % 30) continue;
     for (let i = 0; i < A; i++) for (let j = i + 1; j < A; j++) {
+      // T932 : un personnage à caractère porte sa propre tenue (Habit), pas celle de sa place : il ne ressemble à personne par elle
+      if (epingle(i) || epingle(j)) continue;
       const d = Math.hypot(peds[i].st.x - peds[j].st.x, peds[i].st.y - peds[j].st.y), g = peds[i].grp >= 0 && peds[i].grp === peds[j].grp;
       if (C && d < 2.5) { C[i * A + j] += 0.5; C[j * A + i] += 0.5; }
       comptees.forEach((pl, c) => { const a = pl[i], b = pl[j], meme = modelePlace(a) === modelePlace(b), D = duree[c];
@@ -114,8 +117,8 @@ function repartir(W: Float32Array, L: Float64Array): Int16Array {
 describe.skipIf(!ENV.SOSIES)('écriture de PLACES', () => { it('huit fois 900 s, graines 100 à 107 (les contrôles jugent sur d\'autres)', async () => {
   const C = new Float32Array(A * A), { peds, crepes } = monde(0); for (let g = 100; g < 108; g++) jouer(g, 900, false, [], C);
   // secondes côte à côte sur 7200 ; un groupe, la file du départ, et le vendeur avec la tête de file (de part et d'autre du comptoir)
-  // comptent comme toujours ensemble ; un fond pour tous les autres
-  const W = C.map((c, k) => { const i = Math.floor(k / A), j = k % A; return i === j ? 0 : (peds[i].grp >= 0 && peds[i].grp === peds[j].grp) || (crepes.line.includes(i) && crepes.line.includes(j)) || (i === VENDOR && j === crepes.line[0]) || (j === VENDOR && i === crepes.line[0]) ? 1e5 : c + 2; });
+  // comptent comme toujours ensemble ; un fond pour tous les autres, plus lourd entre voisins de zone (T932 : les personnages y comptent aussi)
+  const W = C.map((c, k) => { const i = Math.floor(k / A), j = k % A; return i === j ? 0 : (peds[i].grp >= 0 && peds[i].grp === peds[j].grp) || (crepes.line.includes(i) && crepes.line.includes(j)) || (i === VENDOR && j === crepes.line[0]) || (j === VENDOR && i === crepes.line[0]) ? 1e5 : c + 2 + (peds[i].zone === peds[j].zone ? 2000 : 0); });
   const L = await foulees(), pl = repartir(W, L);
   expect(jamaisAuPas().filter(([i, j]) => Math.abs(L[i * A + pl[i]] / L[j * A + pl[j]] - 1) < 0.035), 'au pas').toEqual([]);
   console.log(`export const PLACES = Int16Array.of(${[...pl].join(', ')});`);

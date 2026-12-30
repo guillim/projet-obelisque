@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 27,
+  "version": 29,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -28,6 +28,7 @@
    "gorge": 14.0,
    "hauteur": 22.0,
    "maisons": true,
+   "flancs": true,
    "etages_max": 8,
    "garees": true,
    "sans_bout": "n",
@@ -1787,6 +1788,40 @@
     "ny": 0.0025,
     "demi": 3.4,
     "haut": 3.85
+   },
+   {
+    "cle": "kuiten",
+    "metier": "vetements",
+    "version": 2,
+    "x": -14.3,
+    "y": 689.4,
+    "nx": 1.0,
+    "ny": 0.0,
+    "demi": 2.5,
+    "haut": 3.39
+   },
+   {
+    "cle": "cosy",
+    "metier": "vetements",
+    "version": 2,
+    "x": -14.3,
+    "y": 748.5,
+    "nx": 1.0,
+    "ny": 0.0,
+    "demi": 5.3,
+    "haut": 3.78
+   },
+   {
+    "cle": "village",
+    "metier": "cafe",
+    "version": 1,
+    "x": 14.4491,
+    "y": 794.95,
+    "nx": -0.999996,
+    "ny": 0.00285,
+    "demi": 3.75,
+    "haut": 3.37,
+    "devant": 2.9
    }
   ],
   "pres_coupe": {
@@ -1809,7 +1844,7 @@
    "bords": "glace"
   }
  },
- "sha256": "abe68b2f1608ddef057f2d84460c25e872ffcb6a4cfdb56e49fa04144bc2147c",
+ "sha256": "f9c1fb3e9a3beaa27fde97f6b483167369cbe3e8e43c898e5877668079651b99",
  "annexes": {
   "tronchet-mathurins-v4.txt": "a005358026d32158302187372011ecd0f1135f5953665ed281364e29538d2d04",
   "tronchet-vignon-v5.txt": "551863c963a35ca00b53958326a61e3e9b7c9713e2331bf5c95ee4ebc86152a0",
@@ -1821,6 +1856,9 @@
   "tronchet-pres-jamais-v2.txt": "602d31eb9dea7f110e3abaad9212ef62d00b908146d84f0ead4120dc03c0818b",
   "tronchet-pres-centrale-v1.txt": "28cc6572ef7d3f9de3c40d6435c390e47c45b365765abd6fbfb9b3a8c027ce65",
   "tronchet-pres-cuvex-v1.txt": "3c6cd330d7e36913c926b7455d84f37afc0dc7f3ef142959a89e68fddac9339f",
-  "tronchet-pres-caramel-v1.txt": "906a431a524ab612446edd100f89dcf5fef0b79d8ca6fae58e0f4dd723b6ad74"
+  "tronchet-pres-caramel-v1.txt": "906a431a524ab612446edd100f89dcf5fef0b79d8ca6fae58e0f4dd723b6ad74",
+  "tronchet-pres-kuiten-v2.txt": "14a11c7e232cae22ed0d892d5e9b825f3d00c9d81fa8871b39bfa2007d1c325c",
+  "tronchet-pres-cosy-v2.txt": "0ef0be4a694e5aaeb4c5b2eb859ae94bfa7835d2f988d624a9d04405713823c8",
+  "tronchet-pres-village-v1.txt": "d649bedb0857334f7b872f52c25f6eed46d8c8493af25e2d910e66b1d093d91e"
  }
 }

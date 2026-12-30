@@ -1,5 +1,6 @@
-// La dame du banc (T867b) : tailleur rose à liseré noir, foulard de soie noué sous le menton, très grandes lunettes noires, sac sur les
-// genoux. Le geste qui la signe : un doigt baisse les lunettes, le regard monte des chaussures à la tête, les lunettes remontent.
+// La dame du banc (T867b) : tailleur rose à liseré noir, foulard de soie noué sous le menton, très grandes lunettes noires à monture
+// ivoire, sac sur les genoux. Le geste qui la signe : elle remonte ses lunettes sur le foulard, se penche sur vos chaussures, remonte
+// jusqu'à la tête, les rabaisse. Rien ne quitte la tête et le bras reste plié (T933) : tenues devant elle, on y voyait une arme pointée.
 import * as THREE from 'three';
 import { BOUTS } from '@shared/comportements/caracteres/banc';
 import { G } from '@shared/comportements/caracteres/textes';
@@ -20,8 +21,8 @@ const mains = (p: Posture, v: Vise): void => { mainDroite(p, v); mainGauche(p, v
 const vers = (v: Vise): number => Math.max(-1.15, Math.min(1.15, Math.atan2(-v.z, Math.max(0.05, v.x))));
 const toutDroit = (p: Posture, v: Vise, part = 1): void => { const a = vers(v) * part; buste(p, -0.05, 0.25 * a); tete(p, -0.12, 0.75 * a); };
 
-/** Part baissée des lunettes à l'âge `tg` de son geste : elles glissent, restent au bout du nez, remontent. */
-export const baissees = (geste: number, tg: number): number => geste === G.TOISE ? sm(0.35, 0.55, tg) * (1 - sm(1.38, 1.58, tg)) : 0;
+/** Part relevée des lunettes à l'âge `tg` de son geste : 0 sur le nez, 1 sur le foulard. */
+export const relevees = (geste: number, tg: number): number => geste === G.TOISE ? sm(0.42, 0.85, tg) * (1 - sm(2.72, 3.05, tg)) : 0;
 
 const gestes: Record<number, GesteVise> = {
   [G.REPOS]: (p, _tg, _t, v) => { mains(p, v); buste(p, -0.04); tete(p, -0.08); },
@@ -31,18 +32,19 @@ const gestes: Record<number, GesteVise> = {
   [G.NON]: (p, tg, _t, v) => { mains(p, v); toutDroit(p, v); const k = Math.sin(tg * 7.5) * (1 - sm(1.1, 1.4, tg)); p[18] += 0.3 * k; p[17] += 0.2 * sm(0, 0.3, tg); },
   // les lèvres pincées : le menton monte, le visage se détourne, les épaules se raidissent
   [G.PINCE]: (p, tg, _t, v) => { mains(p, v); toutDroit(p, v); const k = sm(0.15, 0.55, tg); p[14] -= 0.07 * k; p[17] -= 0.26 * k; p[18] -= 0.75 * k * (v.z > 0 ? -1 : 1); },
-  // des chaussures à la tête, par-dessus les verres
+  // les lunettes sur le foulard, elle plonge sur vos chaussures et remonte, lentement, jusqu'à la tête
   [G.TOISE]: (p, tg, _t, v) => {
-    mainGauche(p, v); const b = sm(0.3, 0.6, tg) * (1 - sm(0.75, 1.3, tg)), a = vers(v) * 0.75, doigt = baissees(G.TOISE, tg), x = 0.18 + 0.06 * b, z = 0.11 + 0.05 * Math.max(0, a), c = Math.cos(a), n = Math.sin(a);
-    // le buste prend plus de la moitié du tour : le bras tourne avec le visage et ne le barre pas
-    if (tg < 1.65) droite(p, x * c + z * n, 1.64 - 0.03 * doigt - 0.14 * b, z * c - x * n, 0.75, 0, 0.35); else mainDroite(p, v);
-    buste(p, 0.15 * b - 0.05, 0.6 * a); tete(p, -0.05 + 0.55 * b, 0.4 * a, 0.05);
+    // la main ne quitte le sac que pour les relever, puis pour les rabaisser : elle les suit par la branche, coude plié
+    mainGauche(p, v); const l = relevees(G.TOISE, tg), h = sm(0, 0.3, tg) * (1 - sm(0.92, 1.3, tg)) + sm(2.1, 2.55, tg) * (1 - sm(3.12, 3.4, tg));
+    const b = sm(0.95, 1.3, tg) * (1 - sm(1.55, 2.3, tg)), a = vers(v) * 0.8, c = Math.cos(a), n = Math.sin(a), x = 0.02 - 0.02 * l, y = 1.63 + 0.1 * l, z = 0.1;
+    if (h > 0) droite(p, 0.27 + (x * c + z * n - 0.27) * h, 1.27 + (y - 1.27) * h, 0.09 + (z * c - x * n - 0.09) * h, 0.4 + 0.35 * h, 0, 0.3 + 0.05 * h); else mainDroite(p, v);
+    buste(p, 0.46 * b - 0.1 * (1 - b), 0.65 * a); tete(p, -0.12 + 0.62 * b, 0.35 * a, 0.12 * sm(2.1, 2.4, tg) * (1 - sm(2.7, 3.1, tg)));
   },
-  // trois petites tapes sur les lattes, puis elle vous regarde
+  // trois grandes tapes sur les lattes, la main à hauteur de tête entre chaque, puis elle vous regarde
   [G.TAPOTE]: (p, tg, _t, v) => {
-    const u = tg % 2.2, tape = u < 1.1 ? Math.abs(Math.sin(u / 1.1 * Math.PI * 3)) : 0.25 * sm(1.1, 1.3, u), cote = aGauche(v) ? 1 : -1, k = 1 - sm(1.1, 1.4, u) + sm(2, 2.2, u);
-    if (aGauche(v)) { mainDroite(p, v); gauche(p, 0, 0.92 + 0.1 * tape, 0.47, 0.4, 0, -0.5); } else { mainGauche(p, v); droite(p, 0, 0.92 + 0.1 * tape, 0.47, 0.4, 0, -0.5); }
-    buste(p, 0.06, 0.12 * cote, -0.2 * cote); tete(p, -0.08 + 0.3 * k, 0.65 * cote * k + 0.75 * vers(v) * (1 - k), 0.12 * cote);
+    const u = tg % 3.6, tape = u < 2.4 ? Math.abs(Math.sin(u / 0.8 * Math.PI)) : 0.3 * sm(2.4, 2.7, u) * (1 - sm(3.3, 3.6, u)), cote = aGauche(v) ? 1 : -1, k = 1 - sm(2.4, 2.7, u) + sm(3.3, 3.6, u), y = 0.87 + 0.75 * tape, x = 0.06 + 0.16 * tape, z = 0.5 - 0.22 * tape;
+    if (aGauche(v)) { mainDroite(p, v); gauche(p, x, y, z, 0.4, 0, -0.5); } else { mainGauche(p, v); droite(p, x, y, z, 0.4, 0, -0.5); }
+    buste(p, 0.06, 0.12 * cote, (-0.24 + 0.1 * tape) * cote); tete(p, -0.08 + 0.3 * k, 0.65 * cote * k + 0.75 * vers(v) * (1 - k), 0.12 * cote);
   },
   // penchée vers sa voisine de banc, la main devant la bouche : « et celui-là, alors »
   [G.JUGE]: (p, tg, _t, v) => {
@@ -52,7 +54,9 @@ const gestes: Record<number, GesteVise> = {
   },
 };
 
-const ROSE = 0xd98b9b, NOIR = 0x141317, OR = 0xd9a441, SOIE = 0xf3ead6, MARINE = 0x1d2c5a;
+/** Lunettes sur le foulard : plus grandes, plus haut et en retrait de leur place sur le nez (m), verres levés (rad). */
+const GROSSIES = 1.45, MONTE = 0.1, RETRAIT = 0.03, LEVE = 0.5;
+const ROSE = 0xd98b9b, NOIR = 0x141317, OR = 0xd9a441, SOIE = 0xf3ead6, MARINE = 0x1d2c5a, IVOIRE = 0xf0e4c8;
 const COLS = 17;
 /** Tour du tronc à la hauteur y, à `marge` du corps, à l'angle a (0 : devant, positif vers sa gauche). */
 function ceinture(m: Mesures, y: number, marge: number, a: number, out: THREE.Vector3): void {
@@ -75,10 +79,12 @@ function basque(m: Mesures, i: number, j: number, out: THREE.Vector3, w: number[
 
 /** Lunettes, origine au milieu des deux verres, le visage vers +x : verres larges, un reflet peint, branches. */
 function lunettes(): THREE.BufferGeometry {
-  const l: [THREE.BufferGeometry, number][] = [[box(0.008, 0.01, 0.024, 0, 0.012), NOIR]];
+  const l: [THREE.BufferGeometry, number][] = [[box(0.008, 0.01, 0.024, 0, 0.012), IVOIRE]];
   for (const s of [-1, 1]) {
-    const verre = new THREE.CylinderGeometry(1, 1, 1, 14).rotateZ(Math.PI / 2).scale(0.008, 0.032, 0.037).rotateY(-0.2 * s).translate(-0.006, 0, 0.041 * s);
-    l.push([verre, 0x08080a], [box(0.002, 0.022, 0.007).rotateX(0.7).rotateY(-0.2 * s).translate(0, 0.011, 0.041 * s - 0.01), 0x8fa0b5], [box(0.1, 0.01, 0.005, -0.062, 0.012, 0.079 * s), NOIR]);
+    // la monture est la tranche évasée du verre : elle se voit de face et sépare les deux ronds noirs
+    const pose = (g: THREE.BufferGeometry): THREE.BufferGeometry => g.scale(0.01, 0.034, 0.039).rotateY(-0.2 * s).translate(-0.006, 0, 0.041 * s);
+    const verre = (x: number, r: number, sens: number): THREE.BufferGeometry => pose(new THREE.CircleGeometry(r, 14).rotateY(sens * Math.PI / 2).translate(x, 0, 0));
+    l.push([pose(new THREE.CylinderGeometry(1, 0.78, 1, 14, 1, true).rotateZ(Math.PI / 2)), IVOIRE], [verre(0.5, 0.78, 1), 0x08080a], [verre(-0.5, 1, -1), 0x08080a], [box(0.002, 0.022, 0.007).rotateX(0.7).rotateY(-0.2 * s).translate(0, 0.011, 0.041 * s - 0.01), 0x8fa0b5], [box(0.1, 0.01, 0.005, -0.062, 0.012, 0.079 * s), IVOIRE]);
   }
   return colored(l);
 }
@@ -114,12 +120,15 @@ export const dameBanc: Allure = {
       const y = m.R[B.spine_03].y - 0.02 - 0.085 * b - (j - 1) * 0.013; o.set(m.tranche(y).avant + (i === 1 && j === 1 ? 0.034 : 0.024), y, s * 0.048 + (i - 1) * 0.013); w[0] = 1;
     } });
     const M = new THREE.Matrix4(), L = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Vector3(), r = new THREE.Vector3(), av = new THREE.Vector3(), cote = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
-    let bas = 0;
+    const F = new THREE.Matrix4();
+    let haut = 0;
     return (c, k, _p, dt) => {
-      // les lunettes : au bout du nez le temps de toiser, et elles remontent même si le geste est coupé
-      bas += Math.max(-6 * dt, Math.min(6 * dt, baissees(c.geste, c.tg) - bas));
+      // les lunettes, toujours portées par la tête : sur le nez, ou sur le foulard le temps de toiser ; elles retombent si le geste est coupé
+      haut += Math.max(-4 * dt, Math.min(4 * dt, relevees(c.geste, c.tg) - haut));
       const t = k.os(B.head); k.place(B.head, p); L.copy(t).invert(); p.applyMatrix4(L);
-      lun.poser(M.multiplyMatrices(t, L.makeRotationZ(-0.28 * bas).setPosition(p.x + 0.125 + 0.018 * bas, p.y + 0.085 - 0.03 * bas, 0)));
+      F.multiplyMatrices(t, L.makeTranslation(p.x + 0.125 - RETRAIT * haut, p.y + 0.085 + MONTE * haut, 0));
+      const g = 1 + (GROSSIES - 1) * haut; F.multiply(L.makeRotationZ(LEVE * haut)).multiply(L.makeScale(g, g, g));
+      lun.poser(F);
       no.poser(M.multiplyMatrices(t, L.makeTranslation(p.x + 0.075, p.y - 0.045, 0)));
       // le sac : sur les genoux, assise ; pendu à l'avant-bras gauche, debout
       const e = k.os(B.pelvis).elements; av.set(e[0], 0, e[2]).normalize(); cote.crossVectors(av, Y);
@@ -128,5 +137,5 @@ export const dameBanc: Allure = {
       sa.poser(M.makeBasis(av, Y, cote).setPosition(p.lerp(q, sm(0.3, 0.9, c.assis))));
     };
   },
-  son(geste, volume) { if (geste === G.TAPOTE) for (const t of [0.18, 0.55, 0.92]) tapote(volume, t); },
+  son(geste, volume) { if (geste === G.TAPOTE) for (const t of [0.9, 1.7, 2.5]) tapote(volume, t); },
 };

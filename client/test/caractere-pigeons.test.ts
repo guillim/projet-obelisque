@@ -1,7 +1,7 @@
 // La dame aux pigeons (T872a) : ses miettes, le coupable qui n'est pas toujours vous, le compte, et la volée qui vous suit.
 import { describe, expect, it } from 'vitest';
 import { PIGEONS, POSTES } from '@shared/comportements/caracteres/postes';
-import { APAISE, COUPABLE, SEME } from '@shared/comportements/caracteres/pigeons';
+import { APAISE, COMPTE, COUPABLE, MANQUE, SEME } from '@shared/comportements/caracteres/pigeons';
 import { G } from '@shared/comportements/caracteres/textes';
 import { PAR_JOUEUR, PAR_VOITURE } from '@shared/pigeons';
 import { banc } from './banc-caracteres';
@@ -38,6 +38,14 @@ describe('on fait s\'envoler son vol', () => {
     expect(b.textes().filter(t => t !== 'Gérard, laisse Monique.')).toEqual(['Gérard avait pas fini.', 'Il manque Monique.']);
     for (const g of [G.COUPABLE, G.COMPTE_VOL, G.INDEX_PIGEONS]) expect(b.gestes).toContain(g);
     expect(b.c.temps).toBe(1); expect(b.c.e).toBe(SEME);
+  });
+  it('elle vient compter sous votre nez, face à vous, et « Il manque Monique. » n\'arrive qu\'au doigt qui manque', () => {
+    const b = neuf(); b.run(2); const f = vol(b), [x, y] = f.a, d = (): number => Math.hypot(b.p.st.x - b.e.x, b.p.st.y - b.e.y);
+    b.va(x, y, 3); b.attend(() => b.c.e === COUPABLE, 3); b.va(x + 3, y + 3, 3); b.attend(() => b.c.e === COMPTE, 12);
+    expect(d()).toBeLessThan(3.6); expect(d()).toBeGreaterThan(1); expect(Math.hypot(b.p.st.x - POSTE.x, b.p.st.y - POSTE.y)).toBeLessThan(8.2);
+    b.run(1.5); expect(ecartCap(b, b.e.x, b.e.y)).toBeLessThan(0.2); expect(b.textes()).not.toContain('Il manque Monique.');
+    b.attend(() => b.textes().includes('Il manque Monique.'), 7); expect(b.c.te).toBeGreaterThan(MANQUE); expect(b.c.e).toBe(COMPTE);
+    b.attend(() => b.c.e === SEME, 12); b.run(8); expect(Math.hypot(b.p.st.x - POSTE.x, b.p.st.y - POSTE.y)).toBeLessThan(0.6);
   });
   it('une voiture : c\'est vers elle qu\'elle se tourne, pas vers vous', () => {
     const b = neuf(); b.run(2); const f = vol(b), [x, y] = f.a;

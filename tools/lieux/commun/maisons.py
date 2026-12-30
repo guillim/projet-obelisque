@@ -57,7 +57,7 @@ class Maisons(FC.Facades):
 
     propres = ()                                                                  # T739, `style.facades_propres` : les maisons du front en cours qu'une autre pièce dessine
 
-    def __init__(self, *a, **k): super().__init__(*a, **k); self.fronts = 0; self.perces = 2; self.second_ton = self.souche_fine = False; self.balcons = ((1, 4),); self.civils = set(); self.genres = {}; self.vitrines, self.vides, self.coin = [], [], False; self.variantes = self.sobre = False; self.creux = 0.27; self.cadres = False; self.fin = None; self.recente = None; self.rdc_haut = None; self.hotel = False      # T616 : `rdc_haut`, entablement du rez-de-chaussée (m) quel que soit le genre, `style.rdc` ; T651 : clefs `variantes`, `rdc_sobre`, `recente` de la fiche
+    def __init__(self, *a, **k): super().__init__(*a, **k); self.fronts = 0; self.perces = 2; self.second_ton = self.souche_fine = False; self.balcons = ((1, 4),); self.civils = set(); self.genres = {}; self.vitrines, self.vides, self.coin = [], [], False; self.variantes = self.sobre = False; self.flancs = False; self.creux = 0.27; self.cadres = False; self.fin = None; self.recente = None; self.rdc_haut = None; self.hotel = False      # T616 : `rdc_haut`, entablement du rez-de-chaussée (m) quel que soit le genre, `style.rdc` ; T651 : clefs `variantes`, `rdc_sobre`, `recente` de la fiche
 
     def mats(self):
         # le second ton reste au catalogue des matières : le repli d'un lieu voisin (raccord.py) le lit
@@ -200,12 +200,14 @@ class Maisons(FC.Facades):
             F.plan([p(a, 0.05, zt), p(b, 0.05, zt), p(b, av, ze), p(a, av, ze)], c, (nx, ny, 2)); F.plan([p(a, 0.05, zt - 0.02), p(b, 0.05, zt - 0.02), p(b, av, ze - 0.02), p(a, av, ze - 0.02)], d, (-nx, -ny, -2))
             F.plan([p(a, av, ze - 0.2), p(b, av, ze - 0.2), p(b, av, ze), p(a, av, ze)], c, N, 0.9)
             for s, v in ((a, D), (b, G)): F.plan([p(s, 0.05, zt), p(s, av, ze), p(s, av, ze - 0.2)], c, v, 0.8)
-        def devanture(q0, q1, z1, k):
+        def devanture(q0, q1, z1, k, bouts=(True, True)):
             """Une devanture de la bande des vitrines, en applique de 10 cm : bandeau, soubassement et montants devant, glace 32 cm derrière le mur (à 20, la caméra collée au mur sous un store voyait un peu plus de façade : `t425`)."""
             u0 = k * L_VITRINE + 0.01; fx, fz = (q1 - q0) / (L_VITRINE - 0.02), z1 / H_VITRINE; m, so, ba = FR.MONTANT * fx, FR.SOCLE_V * fz, FR.BANDEAU_V * fz; av, rec = 0.1, 0.32; c = tuple(int(v) for v in FR.BOIS_V[k % 6])
             f = lambda a, b, za, zb, pr: face([(a, za), (b, za), (b, zb), (a, zb)], [(u0 + (a - q0) / fx, Z_VITRINE + za / fz), (u0 + (b - q0) / fx, Z_VITRINE + za / fz), (u0 + (b - q0) / fx, Z_VITRINE + zb / fz), (u0 + (a - q0) / fx, Z_VITRINE + zb / fz)], pr)
             f(q0, q1, ba, z1, av); f(q0, q1, 0, so, av); f(q0, q0 + m, so, ba, av); f(q1 - m, q1, so, ba, av); f(q0 + m, q1 - m, so, ba, -rec)
             tableaux(F, q0 + m, q1 - m, so, ba, rec, c, av); F.plan([p(q0 + m, -rec, so), p(q1 - m, -rec, so), p(q1 - m, av, so), p(q0 + m, av, so)], c, (0, 0, 1))
+            if self.flancs:                                                        # T934 : ses deux bouts, du mur à l'applique ; ouverts de 10 cm, on voyait le ciel derrière le montant
+                for s, v, q in [((q0, D, 1.0), (q1, G, 0.72))[i] for i in (0, 1) if bouts[i]]: F.plan([p(s, -0.03, 0), p(s, av, 0), p(s, av, z1), p(s, -0.03, z1)], c, v, q)
         avant = -1; dessins = []; tenus = P.o, F.o; hauts = []
         if fixe: P.o = F.o = None
         for im, (sa, sb, h, ne, genre, ton) in enumerate(maisons):
@@ -340,7 +342,7 @@ class Maisons(FC.Facades):
                     for za, zb in ((0.0, 1.2), (3.2, haut)): pan(u, v, za, zb, u % 11, u % 11 + v - u, Z_REFEND + 0.01, Z_REFEND + min(1.29, zb - za))
                     face([(u, 1.2), (v, 1.2), (v, 3.2), (u, 3.2)], [(q + 0.02, Z_CROISEE + 0.01), (q + L_CROISEE - 0.02, Z_CROISEE + 0.01), (q + L_CROISEE - 0.02, Z_CROISEE + 1.99), (q + 0.02, Z_CROISEE + 1.99)], -self.creux); tableaux(P, u, v, 1.2, 3.2, self.creux, pc, 0.07 if self.cadres else 0.0); cadre(u, v, 1.2, 3.2); boite(relief_bas(), u - 0.1, v + 0.1, 1.06, 1.2, 0.12, pc, 'h' if self.cadres else 'bj')
                 else:
-                    ds = k * w / 2 - 0.3; pile(deb, sc - ds); z1 = haut - 0.08; nm = max(1, round(2 * ds / 3.3)); [devanture(sc - ds + 2 * ds * j / nm, sc - ds + 2 * ds * (j + 1) / nm, z1, bois) for j in range(nm)]; boite(F, sc - ds - 0.05, sc + ds + 0.05, z1 - 0.03, z1 + 0.09, 0.2, FR.BOIS_V[bois], 'bj')
+                    ds = k * w / 2 - 0.3; pile(deb, sc - ds); z1 = haut - 0.08; nm = max(1, round(2 * ds / 3.3)); [devanture(sc - ds + 2 * ds * j / nm, sc - ds + 2 * ds * (j + 1) / nm, z1, bois, (j == 0, j == nm - 1)) for j in range(nm)]; boite(F, sc - ds - 0.05, sc + ds + 0.05, z1 - 0.03, z1 + 0.09, 0.2, FR.BOIS_V[bois], 'bj')
                     if toile and r.rand() < 0.3: banne(sc - ds + 0.1, sc + ds - 0.1, z1 - 0.05, toile, 0.9)
                     deb = sc + ds
                 b += k

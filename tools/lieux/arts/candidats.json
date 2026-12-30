@@ -1,0 +1,13 @@
+{
+ "//": "Écrit par lieu.py arts --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [1103, -257, 1508, -49],
+ "liste": [
+  {"osm": "w176396893", "nom": "Pont des Arts", "genre": "classé", "x": 1430, "y": -207, "dist": 0, "vu": "oui", "facade": 349, "rang": 2},
+  {"osm": "r2354933", "nom": "Jardin de l'Infante", "genre": "jardin", "x": 1361, "y": -64, "dist": 0, "vu": "oui", "facade": 205, "rang": 2},
+  {"osm": "w200164068", "nom": "Port des Saints-Pères", "genre": "connu", "x": 1175, "y": -282, "dist": 1, "vu": "oui", "facade": 1016, "rang": 2},
+  {"osm": "r967665", "nom": "Institut de France", "genre": "classé", "x": 1470, "y": -303, "dist": 44, "vu": "oui", "facade": 280, "rang": 2, "aussi": ["Bibliothèque Mazarine"]},
+  {"osm": "n4537514537", "nom": "Nicolas de Condorcet", "genre": "monument", "x": 1532, "y": -276, "dist": 93, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "w62297666", "nom": "Hôtel de Garsaulan", "genre": "classé", "x": 1351, "y": -334, "dist": 98, "vu": "oui", "facade": 18, "rang": 2},
+  {"osm": "w62298397", "nom": "Hôtel de Transylvanie", "genre": "classé", "x": 1308, "y": -349, "dist": 140, "vu": "oui", "facade": 45, "rang": 2},
+  {"osm": "w148485612", "nom": "École nationale supérieure des beaux-arts", "genre": "connu", "x": 1282, "y": -455, "dist": 157, "vu": "oui", "facade": 103, "rang": 2}
+ ]
+}

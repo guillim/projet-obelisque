@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { V_PIED, V_VOITURE, SOL_BANDES, SOL_CHAUSSEE } from '@shared/comportements/caracteres/etat';
 import { AGENT, POSTES } from '@shared/comportements/caracteres/postes';
-import { APAISE, CIRCULE, PRES, PROCES, RECUL, RELIT, SIFFLET } from '@shared/comportements/caracteres/agent';
+import { APAISE, ATTENTE, CIRCULE, LISIBLE, PRES, PROCES, RECUL, RELIT, SIFFLET } from '@shared/comportements/caracteres/agent';
 import { solDe } from '@shared/comportements/caracteres/sol';
 import { G } from '@shared/comportements/caracteres/textes';
 import { surfaceAt } from '@shared/world';
@@ -33,6 +33,16 @@ describe('il règle la circulation', () => {
     expect(b.textes()).toEqual(['Et le passage ?']); expect(b.c.e).toBe(CIRCULE);
     faute(b);
     expect(b.textes()).toEqual(['Et le passage ?', 'Revenez. On recommence.']);
+  });
+  it('sifflet de loin, geste de près et de face : il vient à portée de lecture avant de montrer les bandes, et ne vous tourne pas le dos', () => {
+    const b = neuf(); va(b, FAUTE); b.attend(() => b.c.geste === G.SIFFLE, 3); b.attend(() => b.c.geste === G.BANDES, ATTENTE + 1);
+    const d = (): number => Math.hypot(b.p.st.x - b.e.x, b.p.st.y - b.e.y), ecart = (): number => { const a = Math.atan2(b.e.y - b.p.st.y, b.e.x - b.p.st.x) - b.p.st.h; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); };
+    expect(d()).toBeLessThanOrEqual(LISIBLE); let n = 0;
+    b.attend(() => b.c.geste !== G.BANDES, 12, () => { if (n++ > 30 && b.c.geste === G.BANDES) expect(ecart()).toBeLessThan(0.45); }); expect(n).toBeGreaterThan(200);
+  });
+  it('on s\'en va pendant qu\'il vient : le geste part quand même, et il rentre', () => {
+    const b = neuf(); va(b, FAUTE); b.attend(() => b.c.geste === G.SIFFLE, 3); b.e.x = -34; b.e.y = 47;
+    b.attend(() => b.c.geste === G.BANDES, ATTENTE + 1); b.attend(() => b.c.e === CIRCULE, 12);
   });
   it('planté au milieu une minute : un seul sifflet ; au ras du bord, aller-retour : pas une rafale', () => {
     const b = neuf(); va(b, FAUTE); b.run(60);

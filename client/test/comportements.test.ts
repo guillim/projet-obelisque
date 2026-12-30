@@ -159,10 +159,13 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 // les empreintes d'avant reviennent toutes (vérifié) : elles ne gênent personne.
 // T858b (29 Dec) : les trois graines relevées exprès, deux lancers identiques : le poste du taxi passe de (54,5 ; 164,45) à (55,17 ; 164,31),
 // son dos contre la tôle. À l'ancien poste, les empreintes d'avant reviennent toutes (vérifié).
+// T932 (30 déc.) : les trois graines relevées exprès, deux lancers identiques : un rang par personnage à caractère (RANGS), rangs 30 et 26
+// déplacés, les promeneurs contournent les personnages, retour à la file après la crêpe à 30 s, tête de file hors de portée qui renonce.
+// Ces changements retirés ensemble, les empreintes d'avant reviennent toutes (vérifié).
 const S = 100, GOLD: Record<number, string[]> = {
-  0: ['c62d1f48', '42703b26', 'bc63c13f', 'a067af85', 'b45db782', '2d3bb5f6', '54ff80ec', 'b83b1d2e', '275a0efc', 'd4b4548e'],
-  1: ['f5740c69', '7054d505', '0a0ebec2', 'cb713e2e', '31cf84f5', 'f516faa8', 'd2b94bce', 'dc6700e9', 'cb655945', 'bb5bbe85'],
-  2: ['9292d166', 'e7fc3f0b', 'c9a81c0a', 'b8e41a4d', '4e974b03', '5a662121', '645c4f5b', '3d5ffd81', '7c29f3b1', '5209db6e'],
+  0: ['eaf47f7a', '1c3d1139', 'dc3e9a20', 'a58d2abe', '82ca78f4', 'fd9a53a0', 'ef09223b', '7b89b447', '7673c86b', 'ec4d5f60'],
+  1: ['7994ae5d', '0b373de2', '5b9af81f', '5871ef0d', '9a203370', '751b2329', 'eccd04e2', '07298bf2', '0eca31ff', '9fb320c0'],
+  2: ['ce16c98b', 'a25a9726', '5a203103', '1b621ae2', '3a34b074', '47dd5831', '18ac1d7e', '06f9185a', 'e5f1072d', '0e64be85'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

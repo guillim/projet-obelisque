@@ -10,7 +10,7 @@ import { aPart } from './apart-essai.mjs';
 const lire = async f => { const t = fs.readFileSync(new URL(`../public/zones/${nomPaquet(f)}`, import.meta.url), 'utf8'); return { q: lirePaquet(await decompresser(deBase64(t)), f, t.length), octets: t.length }; };
 const zone = ZONES.find(z => z.nom === 'tronchet'), adresse = cle => zone.pres?.find(p => p.cle === cle);
 const METIER = { centrale: 'opticien', cuvex: 'bijoux', caramel: 'chaussures' }, CLES = Object.keys(METIER), SOLEIL = ['cuvex', 'caramel'];
-const TOUTES = ['madeleine', 'croizel', 'jamais', ...CLES], special = cle => aPart('tronchet', cle);
+const TOUTES = ['madeleine', 'croizel', 'jamais', ...CLES, 'kuiten', 'cosy', 'village'], special = cle => aPart('tronchet', cle);
 /** Triangles d'une adresse une fois ses pièces posées. */
 const poses = (q, m) => q.mailles.reduce((n, x) => n + x.idx.length / 3, 0) + q.pieces.reduce((n, [nom]) => n + m.mailles.find(x => x.nom === nom).idx.length / 3, 0);
 /** Un sommet dans le repère de la devanture : le long du mur, vers la rue, hauteur. */
@@ -67,14 +67,14 @@ describe('T901 : trois devantures de plus rue Tronchet', () => {
     const faces = cedes('cuvex').filter(({ S, N, mat }) => N && mat !== 'vcFlat' && Math.max(...S.map(x => x[0])) - Math.min(...S.map(x => x[0])) < 0.02 && Math.min(...S.map(x => x[1])) > 0.16);
     expect(faces.length).toBeGreaterThan(1); for (const f of faces) for (const n of f.N) expect(n).toBeGreaterThan(0.95);
   });
-  it.each(['madeleine', 'croizel', 'jamais', 'caramel'])('%s, devanture simple : le dessous du store a la teinte de la HD, hors du mobilier qui l\'éteint', cle => {
+  it.each(['madeleine', 'croizel', 'jamais', 'caramel', 'village'])('%s, devanture simple : le dessous du store a la teinte de la HD, hors du mobilier qui l\'éteint', cle => {
     const l = cedes(cle).filter(({ S, w, aire }) => w[1] < -0.3 && aire > 0.04 && Math.max(...S.map(x => x[1])) > 0.5 && Math.min(...S.map(x => x[2])) > 2.2);
     expect(l.length).toBeGreaterThan(0); expect(l.filter(f => f.mat === 'vcFlat')).toEqual([]);
   });
   it.each(TOUTES)('%s, devanture simple : l\'appui des vitrines n\'est plus dans le mobilier, et l\'allège est au nu des piles', cle => {
     const l = cedes(cle), appuis = l.filter(({ S, w, aire }) => w[1] > 0.95 && aire > 0.02 && Math.min(...S.map(x => x[1])) < -0.3 && Math.max(...S.map(x => x[1])) > -0.1 && Math.max(...S.map(x => x[2])) < 1.1);
     expect(appuis.length).toBeGreaterThan(1); expect(appuis.filter(f => f.mat === 'vcFlat')).toEqual([]);
-    const p = adresse(cle), devant = l.filter(({ S, w, aire }) => aire > 0.02 && w[0] * p.nx - w[2] * p.ny > 0.95 && Math.min(...S.map(x => x[2])) < 0.05 && S.every(x => x[1] > 0.02 && x[1] < 0.16)), nus = devant.map(f => f.S[0][1]);
+    const p = adresse(cle), devant = l.filter(({ S, w, aire }) => aire > 0.02 && w[0] * p.nx - w[2] * p.ny > 0.95 && Math.min(...S.map(x => x[2])) < 0.05 && S.every(x => x[1] > 0.015 && x[1] < 0.16)), nus = devant.map(f => f.S[0][1]);
     const haut = devant.map(f => Math.max(...f.S.map(x => x[2]))); expect(Math.min(...haut)).toBeLessThan(1.2); expect(Math.max(...haut)).toBeGreaterThan(2);
     expect(Math.max(...nus) - Math.min(...nus)).toBeLessThan(0.01);
   });

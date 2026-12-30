@@ -42,12 +42,27 @@ describe('la dame du banc', () => {
     expect(grief(e)).toBe(-1); e.v = 1.4; expect(grief(e)).toBe(P.HM); e.court = true; expect(grief(e)).toBe(P.ON_COURT); e.batte = true; expect(grief(e)).toBe(P.CES_CHAUSSURES);
     e.batte = false; e.court = false; e.vehicule = V_TROTT; expect(grief(e)).toBe(P.CETTE_HEURE); e.vehicule = V_VOITURE; expect(grief(e)).toBe(-1);
   });
-  it('un passage : le doigt sur les lunettes, puis le verdict ; un seul par passage', () => {
+  it('un passage : elle ôte ses lunettes, puis le verdict ; un seul par passage', () => {
     for (const [v, phrase] of [[1.5, P.HM], [4.5, P.ON_COURT]] as const) {
       const b = nouvelle(), s = suivi(b); passe(b, v, s.note);
       expect(s.gestes, `${v}`).toContain(G.TOISE); expect(s.phrases).toEqual([phrase]); expect(b.c.temps).toBe(1);
     }
     const b = nouvelle(), s = suivi(b); b.marche(X, DEVANT, 1.5, s.note); b.run(30, s.note); expect(b.c.temps).toBe(1); expect(s.phrases).toEqual([P.HM]);
+  });
+  it('elle juge de près, où ça se lit : au pas à moins de 5 m, en courant avant qu\'on soit passé, et de plus loin seulement si l\'on repart', () => {
+    const depart = (v: number, y: number): { d: number; x: number } => {
+      const b = essai(BANC, X - 20, y), l: { d: number; x: number }[] = []; b.run(2);
+      b.marche(X + 16, y, v, () => { if (b.c.geste === G.TOISE && !l.length) l.push({ d: Math.hypot(b.e.x - SIEGE_BANC.dx, b.e.y - SIEGE_BANC.dy), x: b.e.x - X }); }); expect(b.c.temps, `${v} ${y}`).toBe(1); return l[0];
+    };
+    const pas = depart(1.5, DEVANT); expect(pas.d).toBeLessThan(5.2); expect(pas.d).toBeGreaterThan(3); expect(pas.x).toBeLessThan(-2);
+    const court = depart(6, DEVANT); expect(court.x).toBeLessThan(-1.5); expect(court.d).toBeLessThan(8);
+    // passé à 6 m sans venir plus près : elle le juge dans son dos
+    const large = depart(1.5, SIEGE_BANC.dy + 6); expect(large.x).toBeGreaterThan(1.5); expect(large.d).toBeLessThan(7.5);
+  });
+  it('on s\'arrête pour la regarder : elle finit son geste et dit quand même ce qu\'elle avait vu', () => {
+    const b = nouvelle(), s = suivi(b); let t = 0, fin = 0;
+    b.marche(X - 3.5, DEVANT - 1, 4.5, s.note); b.run(5, () => { s.note(); t++; if (!fin && b.c.e === VEILLE) fin = t / 60; });
+    expect(s.phrases).toEqual([P.ON_COURT]); expect(fin).toBeGreaterThan(2.5); expect(fin).toBeLessThan(5);
   });
   it('le passage a sa marge : rester à la limite ne le recompte pas', () => {
     const b = nouvelle(); b.marche(X - PASSE + 0.3, SIEGE_BANC.dy); b.run(3); expect(b.c.temps).toBe(1);

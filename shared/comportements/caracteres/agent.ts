@@ -11,13 +11,16 @@ import { POSTES, AGENT } from './postes';
 import { G, P } from './textes';
 
 // Étapes (c.e). c.cas : sa faute (1 : en voiture) ; c.k : déjà sifflé, il attend qu'on en sorte ; c.reste : secondes sans faute ; c.note : la
-// file de cette traversée est faite ; c.n : quand il a commencé à verbaliser ; c.klaxons compte les coups de sifflet (pour le son) ; (c.ax, c.ay) : où il va.
+// file de cette traversée est faite ; c.n : quand il a commencé à verbaliser, ou son geste après le sifflet (0 : pas encore) ; c.klaxons compte les coups de sifflet (pour le son) ; (c.ax, c.ay) : où il va.
 export const CIRCULE = 0, SIFFLET = 1, FILE = 2, PROCES = 3, RELIT = 4, POUR_MOI = 5, APAISE = 6;
 export const PORTEE = 28;                // m : de lui, les fautes qu'il voit
 const SORTI = 1.5;                       // s hors de faute avant qu'il puisse resiffler
 /** À pied, il vient à PRES m de vous (plus loin que PRES + 0,8, il se remet en route) ; en voiture il reste à distance, sur le terre-plein. */
 export const PRES = 4.5;
 const PRET = 10, PRESSE = 2.6;           // m : d'une voiture ; m/s : son pas pour vous rejoindre
+/** Après le sifflet, son geste attend qu'on puisse le lire (T933) : à LISIBLE m (à pied), à PRET + 1 (en voiture), ou ATTENTE s au plus ;
+ *  tenu TENU s. */
+export const LISIBLE = 6, ATTENTE = 8, TENU = 4.5;
 const APPROCHE = { x0: -22, x1: -12, y0: 26, y1: 44 };
 /** Où il peut venir à pied : la place et le terre-plein (x à partir de `x0`), et les bandes (y de `b0` à `b1`) jusqu'à `ouest`. */
 export const SUR = { x0: -23.5, x1: -8, y0: 22, y1: 48, ouest: -27, b0: 29, b1: 37 };
@@ -56,7 +59,7 @@ function approche(c: Caractere, p: Ped, e: Entree): boolean {
 /** Où relire : sur la chaussée hors des bandes, au plus près de lui sans vous marcher dessus. */
 function recul(p: Ped, e: Entree): number {
   let y = RECUL.nord, mieux = Infinity;
-  for (const v of [RECUL.nord, RECUL.nord + 3, RECUL.sud, RECUL.sud - 3]) {
+  for (const v of [RECUL.nord, RECUL.nord + 3, RECUL.nord + 6, RECUL.sud, RECUL.sud - 3]) {
     const d = Math.abs(v - p.st.y); if (d < mieux && det.hypot(RECUL.x - e.x, v - e.y) >= 3) { mieux = d; y = v; }
   }
   return y;
@@ -71,7 +74,7 @@ export const conduiteAgent: Conduite = (s: Caracteres, c: Caractere, p: Ped, e: 
   if (c.e === CIRCULE || c.e === FILE) {
     if (f && !c.k) {
       c.k = 1; c.cas = f - 1; cran(s, c);
-      if (c.temps >= 3) { etape(c, PROCES); c.n = 0; } else { etape(c, SIFFLET); siffle(c); }
+      if (c.temps >= 3) { etape(c, PROCES); c.n = 0; } else { etape(c, SIFFLET); c.n = 0; siffle(c); }
       return;
     }
   }
@@ -95,16 +98,18 @@ export const conduiteAgent: Conduite = (s: Caracteres, c: Caractere, p: Ped, e: 
   }
   if (c.e === SIFFLET) {
     approche(c, p, e); c.face = cap(p, e.x, e.y);
-    // le doigt sur vous d'abord, la suite une seconde et demie après
-    if (c.te < 1.4) return;
+    // le sifflet d'abord, le bâton en l'air ; la suite une fois arrêté, assez près pour qu'on la lise
+    if (!c.n) {
+      if (c.te < 1.4 || (c.te < ATTENTE && (det.hypot(p.st.vx, p.st.vy) > 0.2 || det.hypot(e.x - p.st.x, e.y - p.st.y) > (c.cas === 1 ? PRET + 1 : LISIBLE)))) return;
+      c.n = c.te;
+    }
     const id = c.cas === 1 ? P.UN_TROTTOIR : c.temps < 2 ? P.LE_PASSAGE : P.RECOMMENCE;
-    // le doigt sur les bandes, la main qui arrête, ou « Revenez »
-    if (id === P.LE_PASSAGE) c.face = cap(p, -30, 33);
+    // le bâton vers les bandes, sans vous tourner le dos, la main qui arrête, ou « Revenez »
     geste(c, id === P.UN_TROTTOIR ? G.STOP : id === P.LE_PASSAGE ? G.BANDES : G.REVENEZ);
     const dit = c.derniere === id && s.t - c.dite <= c.te;
     if (!dit) dire(s, c, id, p, e);
     // la phrase attend son tour (8 s entre deux), pas indéfiniment
-    if (c.te > (dit ? 5 : 9)) rentre(c);
+    if (c.te - c.n > (dit ? TENU : 8)) rentre(c);
     return;
   }
   if (c.e === PROCES) {

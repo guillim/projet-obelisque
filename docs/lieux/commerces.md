@@ -148,6 +148,7 @@ Relevé du 26 décembre 2026. Bâtis : rue Tronchet (T553, `tronchet.md`), rue d
 | Arthus-Bertrand | Arthur-Bertrand | Martin Du Daffoy | Martin Du Daffay | KARAT Diamant Gems | KARAT Diamant Gemme |
 | Miller | Millier | Lydia Courteille | Lydia Corneille | Pascale Monvoisin | Pascale Bonvoisin |
 | Marc Deloche | Marc Deroche | Léopol | Léopold | 58 Facettes | 58 Facéties |
+| Ocarat | Ocaras |   |   |   |   |
 
 ### Table, maison, literie
 | Réel | Jeu | Réel | Jeu | Réel | Jeu |
@@ -254,6 +255,7 @@ Relevé du 26 décembre 2026. Bâtis : rue Tronchet (T553, `tronchet.md`), rue d
 | Moriss Immobilier | Morisse Immobilier | Koala Pressing | Koala Dressing |   |   |
 
 Même commerce, même nom partout. Noms déjà pris par un vrai commerce, à ne pas reprendre : Herbemont, Herbelune, Payotine, Bolinette, Morgane, Tempora, Maillon, Kenzou, La Malletterie, Damaris, Clerks, Burger Baron, Heima, Prêt à Goûter, Prêt à Croquer, Le Comptoir du Malt, Mariella, L'Échappée, L'Arceau, Le Mirador, Le Moussaillon.
+| Cafpi | Cafpy |   |   |   |   |
 
 ### Grands Boulevards (T800)
 | Réel | Jeu | Réel | Jeu | Réel | Jeu |
@@ -818,6 +820,95 @@ OSM, relevé du 27 décembre 2026. **Façades et enseignes non relevées une à 
 | E | restauration rapide | Dunkin' | Dindin' |
 | E | tabac | La Havane | La Havane (réel) |
 | E | pharmacie | Pharmacie Européenne | Pharmacie |
+
+## Colonnade (`colonnade`, T823, 29 déc.)
+
+OSM du 29 décembre 2026, départagé par `qui_est_la.py` ; façades non relevées une à une, noms à l'ardoise non essayés en jeu. Clefs : `docs/details-colonnade.md`, étape 5. Hors champ : rue de Rivoli (85 à 91) et quai du Louvre (14 à 30), pour les lieux qui les longent.
+
+| Où | Métier | Réel | Jeu |
+|---|---|---|---|
+| 6 rue de l'Amiral de Coligny | restaurant | Le Fumoir | Le Fumoir (réel) |
+| 6 rue de l'Amiral de Coligny | courtier | Cafpi | Cafpy |
+| 6 rue de l'Amiral de Coligny | tourisme | Paris Tourisme | Paris Tourisme (réel) |
+| ancienne mairie, place du Louvre | café | Café QJ | Café QJ (réel) |
+| 1 rue Perrault | restaurant | Le Louvre ripaille | Le Louvre ripaille (réel) |
+| 3 rue Perrault | bijouterie | Ocarat | Ocaras |
+| angle du quai, sud | café | Café des Arts | Café des Arts (réel) |
+
+## pontneuf (T824) : relevé des commerces, devantures ordinaires posées, aucune vraie
+
+OpenStreetMap par OpenCities, 29 décembre 2026 ; sondage `qui_est_la.py` (15 et 19 place Dauphine, 13 place du Pont-Neuf, 26 et 30 quai du Louvre : OSM confirmé, le 13 n'est connu que par la Ville). **Façades et enseignes non lues une à une ; les autres numéros ne sont pas recoupés.** Noms du jeu essayés aux sons, sans recherche de doublon. Les commerces de la rive gauche (hors de portée) sont laissés de côté.
+
+| Où (x, y) | Métier | Réel | Jeu |
+|---|---|---|---|
+| (1569, -29) | café | Café des Arts | Café des Arts (réel) |
+| (1588, -27) | souvenirs | Cadeaux - Souvenirs | Souvenirs (métier) |
+| (1591, -23) | tabac | Tabac | Tabac (métier) |
+| (1595, -27) | soins de beauté | Pont neuf beauté | Pont neuf beauté (réel) |
+| (1602, -21) | souvenirs | Souvenirs de Paris | Souvenirs de Paris (réel) |
+| (1611, -24) | restauration rapide | Resto Louvre | Resto Louvre (réel) |
+| (1617, -20) | restauration rapide | La Pyramide | La Pyramide (réel) |
+| (1623, -21) | sacs | Oskar | Oskar (réel) |
+| (1629, -18) | cadeaux | Foroh | Foroh (réel) |
+| (1650, -16) | restaurant | Crêperie Parisienne | Crêperie Parisienne (réel) |
+| (1699, -41) | restaurant | Bonne Table sur Seine | Bonne Table sur Seine (réel) |
+| (1760, -214) | bijoux | Jeanne Danjou & Rousselet | Jeanne Danjou & Rousselet (réel) |
+| (1763, -187) | antiquités | Raphaël Bedos | Raphaël Bedos (réel) |
+| (1763, -195) | bar | Taverne Henry IV | Taverne Henry IV (réel) |
+| (1767, -217) | bar | Fluctuat | Fluctuat (réel) |
+| (1772, -221) | restaurant | Ha Noi 1988 | Ha Noi 1988 (réel) |
+| (1774, -191) | papeterie | Papeteries Gaubert | Papeteries Gaubert (réel) |
+| (1779, -184) | chaussures | Paire & fils | Paire & fils (réel) |
+| (1781, -196) | restaurant | Ma Salle à Manger | Ma Salle à Manger (réel) |
+| (1785, -212) | pâtisserie | Philippe Conticini | Pâtisserie (métier) |
+| (1798, -226) | art | Galerie des Orfèvres | Galerie des Orfèvres (réel) |
+| (1804, -191) | restaurant | La Rose de France | La Rose de France (réel) |
+| (1814, -228) | restaurant | Le Caveau du Palais | Le Caveau du Palais (réel) |
+| (1816, -189) | restaurant | Le Dauphin | Le Dauphin (réel) |
+| (1817, -173) | art | Design Festa Gallery | Design Festa Gallery (réel) |
+| (1828, -235) | restaurant | Le Bar Du Caveau | Le Bar Du Caveau (réel) |
+| (1829, -186) | vin | Napa | Napa (réel) |
+| (1832, -170) | café | Fu de Cha | Fu de Cha (réel) |
+| (1840, -249) | restaurant | Restaurant Paul | Restaurant Paul (réel) |
+
+## Orfèvres (T825, 29 déc. 2026) : relevé, rien de dessiné
+
+OSM, Sirene et terrasses de la Ville (`qui_est_la.py`), 29 décembre 2026 ; façades et enseignes non relevées une à une. Coordonnées du jeu.
+
+| Où | Métier | Réel | Jeu |
+|---|---|---|---|
+| 3 boulevard du Palais (2145,-237), angle | café | Les Deux Palais | Les Deux Palais (réel) |
+| 3 boulevard du Palais (2143,-246) | tailleur | Maison Bosc | Maison Bosc (réel) |
+| 5 boulevard du Palais (2142,-258) | restaurant | L'Annexe | L'Annexe (réel) |
+| 5 boulevard du Palais | souvenirs | (sans nom) | Souvenirs |
+| angle quai du Marché-Neuf (2130,-328) | restauration rapide | Stratto | Stratto (réel) |
+| angle quai du Marché-Neuf (2130,-339) | restaurant | Le Soleil d'or | Le Soleil d'or (réel) |
+| 6 quai du Marché-Neuf (2155,-344) | souvenirs | Souvenir factory . Paris | Souvenir's Factory . Paris (réel, à confirmer) |
+| quai du Marché-Neuf (2171,-343) | souvenirs | Signé France | Signé France (réel) |
+
+Non retenus : la buvette du Palais (dans la cour), le bureau de tabac du 5 (fermé, Sirene 2026), l'accueil de jour du 1 (social, sans enseigne), les commerces de la rive gauche et de la place Dauphine (hors du lieu).
+
+## notredame (T826, 29 déc.) : quatre vraies devantures (✓), douze ordinaires
+OpenStreetMap par OpenCities (dates du 13 mai 2025 au 6 novembre 2026, plusieurs sans date), places recoupées par photo rue d'Arcole seulement. Teintes des stores vues sur photo : les huit de la rue d'Arcole, La Rosace, Au Jongleur ; les six autres supposées ; enseignes non relevées. Clefs : `docs/details-notredame.md`. Aucune marque reconnue : noms réels de petits indépendants (supposés tels). « L'anal Souvenirs » est à lire sur photo (faute de saisie probable) : nom inventé d'ici là.
+
+| Où | Métier | Nom réel | Nom du jeu |
+|---|---|---|---|
+| rue d'Arcole (2443 ; -282), n° 23 | café | Aux Tours de Notre-Dame | Aux Tours de Notre-Dame (réel) ✓ |
+| rue d'Arcole (2442 ; -274), n° 23 | souvenirs | Galerie Notre Dame | Galerie Notre Dame (réel) ✓ |
+| rue d'Arcole (2441 ; -268) | souvenirs | L'anal Souvenirs | Souvenirs de la Cité |
+| rue d'Arcole (2441 ; -257) | souvenirs | Manal Souvenirs | Souvenirs de la Cité |
+| rue d'Arcole (2441 ; -252) | souvenirs | Notre-Dame Cadeaux | Notre-Dame Cadeaux (réel) |
+| rue d'Arcole (2440 ; -242) | souvenirs | Cadeaux Souvenirs | Cadeaux Souvenirs (réel) |
+| rue d'Arcole (2441 ; -237) | souvenirs | Paris Label | Paris Label (réel) |
+| rue d'Arcole (2441 ; -232) | souvenirs | Paris Touch | Paris Touch (réel) |
+| rue du Cloître (2460 ; -284) | café | L'ombre de Notre-Dame | L'ombre de Notre-Dame (réel) |
+| rue du Cloître (2466 ; -284) | souvenirs | Aux chimères de Notre-Dame | Aux chimères de Notre-Dame (réel) |
+| rue du Cloître (2480 ; -284) | restaurant | Crêperie du Cloître | Crêperie du Cloître (réel) |
+| rue du Cloître (2522 ; -283), n° 8 | restaurant | La Rosace | La Rosace (réel) ✓ |
+| rue du Cloître (2533 ; -283), n° 8 | souvenirs | Au Jongleur de Notre Dame | Au Jongleur de Notre Dame (réel) ✓ |
+| rue du Cloître (2599 ; -283) | souvenirs | AMR Souvenirs | AMR Souvenirs (réel) |
+| rue du Cloître (2623 ; -283) | souvenirs | Paris Forever | Paris Forever (réel) |
+| rue du Cloître (2632 ; -283) | pâtisserie | Flan de Notre-Dame | Flan de Notre-Dame (réel) |
 
 ## Esplanade des Invalides (`esplanade`, T784, 29 déc.) : trois devantures ordinaires (T785), sans nom
 

@@ -393,7 +393,8 @@ class Louvre:
         # T504 : la rue de Rivoli et le quai par les guichets, tant que ces lieux ne sont pas là
         VL.par_les_guichets(mailles, textures, mats, 'rohan', 'loin-rohan', self.baies(1), 20.0, 5.4, (-26, 0, 26, 36), 'z-rue', {'vcFlat': (196, 186, 164)}, 5, 36, sans=('rohan-boutiques', 'rohan-grille', 'rohan-verdure', 'rohan-pierre'), nez=0.3, fond=90.0)
         q = VL.arbres_loin('galerie', 'arbres-fond', 'loin-galerie-arbres'); P = np.array(q['poses']).reshape(-1, 5); q['poses'] = P[(P[:, 0] > 960) & (P[:, 0] < 1190) & (P[:, 2] > 270)].reshape(-1).tolist(); copies.append(q)
-        VL.par_les_guichets(mailles, textures, mats, 'galerie', 'loin-galerie', self.baies(-1), 14.6, 8.4, (-30, 0, 30, 46), 'z-rue-dos', {'vcFlat': 'propre', 't111-quai': 'propre', 't38-seine': (112, 120, 108)}, 5, 30, sans=('galerie-verdure',), fond=260.0, pieds=[(x, -z) for x, _, z, *_ in P[(P[:, 0] > 960) & (P[:, 0] < 1190) & (P[:, 2] > 270)]], modeles=[('petitot-loin', 'i-petitot')], fins=PONT_FINS)
+        VL.par_les_guichets(mailles, textures, mats, 'galerie', 'loin-galerie', self.baies(-1), 14.6, 8.4, (-30, 0, 30, 46), 'z-rue-dos', {'vcFlat': 'propre', 't111-quai': 'propre', 't38-seine': (112, 120, 108)}, 5, 30, sans=('galerie-verdure',), fond=260.0, pieds=[(x, -z) for x, _, z, *_ in P[(P[:, 0] > 960) & (P[:, 0] < 1190) & (P[:, 2] > 270)]], modeles=[('petitot-loin', 'i-petitot')], fins=PONT_FINS,
+                              au_dela={'loin-arts': 'z-rue', 'loin-arts-dos': 'z-rue-dos', 'loin-arts-volumes': 'vcFlat'})      # T822 : l'est du quai, que `galerie` range dans la vue d'`arts`
 
     def baies(self, sens): return VL.Baies(self.rl, FIN_N if sens > 0 else FIN_S, [(u, r) for u, _, r in (NORD if sens > 0 else SUD)], sens)
 

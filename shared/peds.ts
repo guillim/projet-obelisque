@@ -10,7 +10,7 @@ import { RISE_RATE, TAKE_IMMUNE, TAKE_RISE } from './takedown';
 import { stepLunge, tickActor } from './actor';
 import { coteChute, TILT_CHUTE } from './chute';
 import { inTruck, TRUCK, VENDOR } from './camion';
-import { AILLEURS, auDepart, poser, POSTES, RANGS } from './comportements/caracteres/postes';
+import { AILLEURS, poser, POSTES, RANGS } from './comportements/caracteres/postes';
 import { barreLaNuit, flane, quitteChaussee, suitMeneur } from './comportements/groupe';
 import { capRetour, oublie, pietine, surveille, conduitGrimpe, enHauteur, tenteGrimpe, type Grimpeurs } from './comportements/grimpe';
 import { occupe } from './escalade';
@@ -53,8 +53,10 @@ function rnd(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525
 export function makePeds(n: number, seed = 77): Ped[] {
   const r = rnd(seed), out: Ped[] = [];
   for (let i = 0; i < n; i++) {
-    // rang 24 (T129) : sur la moitié ouest du trottoir sud, où personne ne vivait (le seul rang de la table qui y mène est pris par un groupe)
-    const zone = i === 24 ? 12 : WEIGHTS[i % WEIGHTS.length], z = ZONES[zone];
+    // rang 24 (T129) : sur la moitié ouest du trottoir sud, où personne ne vivait (le seul rang de la table qui y mène est pris par un groupe) ;
+    // rangs 30 et 26 (T932) : sur la moitié est (son seul habitant, le 15, joue un personnage de zone) et au bord d'un passage piéton
+    // (les 9 et 10 qui y vivaient en jouent deux autres)
+    const zone = i === 24 ? 12 : i === 30 ? 11 : i === 26 ? 4 : WEIGHTS[i % WEIGHTS.length], z = ZONES[zone];
     const p: Ped = { st: makeWalker(z[0] + r() * (z[1] - z[0]), z[2] + r() * (z[3] - z[2]), r() * 6), tx: 0, ty: 0, zone, speed: 1.1 + r() * 0.6, wait: r() * 3, phase: r() * 6, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0, lead: -1, slot: 0, grp: -1, ...actorInit() };
     p.tx = z[0] + r() * (z[1] - z[0]); p.ty = z[2] + r() * (z[3] - z[2]); out.push(p);
     // Petits groupes : sur neuf promeneurs, un trio (0, 1, 2) et un couple (4, 5) ; les suiveurs marchent aux côtés du meneur
@@ -69,10 +71,9 @@ export function makePeds(n: number, seed = 77): Ped[] {
     const v = out[VENDOR], z = ZONES[ZONES.length - 1];
     v.zone = ZONES.length - 1; v.speed = 0.7; v.st.x = v.tx = (z[0] + z[1]) / 2; v.st.y = v.ty = (z[2] + z[3]) / 2; v.st.h = Math.PI; v.wait = 4;
   }
-  // Les personnages à caractère (T856) : les six premiers, posés après le tirage, qui ne bouge donc pas (le groupe d'où vient l'un d'eux
-  // continue sans lui)
-  const depart = auDepart(POSTES);
-  for (let k = 0; k < RANGS.length; k++) if (n > RANGS[k]) { if (k < depart.length) poser(out[RANGS[k]], POSTES[depart[k]]); else absenter(out[RANGS[k]]); }
+  // Les personnages à caractère (T856) : chacun prend son rang après le tirage, qui ne bouge donc pas (un groupe d'où vient l'un d'eux
+  // continue sans lui) ; ceux d'une zone sont absents tant qu'elle n'est pas ouverte (places.ts)
+  POSTES.forEach((q, k) => { if (n > RANGS[k]) { if (q.lieu === undefined) poser(out[RANGS[k]], q); else absenter(out[RANGS[k]]); } });
   return out;
 }
 
@@ -152,6 +153,7 @@ function auBord(a: number, a0: number, lo: number, hi: number, dt: number): numb
 export interface PedGo { dx: number; dy: number; speed: number; fh?: number; pivot?: number; sep?: boolean; keep?: boolean; grimpe?: boolean; attend?: boolean; glisse?: Glisse; vrille?: number }   // glisse, vrille : patineur de Noël (noel.ts), lames et pirouette (rad/s)
 // grimpe (T56b) : fuit, poursuit ou suit, il franchit ce qui l'arrête ; attend : ami posé là-haut à côté de qui il suit
 const SEPARE = 3;                        // m : au-delà, un suiveur doit se rapprocher de son meneur
+const AU_LARGE = 1.4;                    // m : à cette distance d'un personnage, un promeneur commence à s'en écarter
 const SEP = 0.75, SOLID = 0.5;           // m : un ami s'écarte des corps plus proches que SEP, et n'approche jamais à moins de SOLID
 // props : mobilier debout (bornes, potelets, feux…) ; chaque corps le contourne ou bute contre lui dans tous ses états (marche, titube, tombe, au sol, se fend).
 // shown : seuls les shown premiers promeneurs sont affichés (foule réduite) ; un ami ne s'écarte que d'eux.
@@ -207,6 +209,15 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
       const ax = s.x - avoid[k].x, ay = s.y - avoid[k].y, ad = det.hypot(ax, ay), reach = avoid[k].fast ? 9 : 2.2;
       if (p.tilt > 0 || ((g || p.lull > 0) && !avoid[k].fast)) continue;                          // qui agit ne s'écarte pas des personnes ; câliné et engourdi (T33b), il reste contre qui le câline
       if (ad < reach && ad > 0.01) { const w = (1 - ad / reach) * (avoid[k].fast ? 3 : 1.6); dx += ax / ad * w; dy += ay / ad * w; if (avoid[k].fast) speed = 3.6; p.wait = 0; }
+    }
+    // T932 : un promeneur ordinaire contourne les personnages ; sans cela, deux qui marchent ensemble en poussaient un à 30 m de son poste
+    if (!g && (dx || dy)) for (const r of RANGS) {
+      const o = r === i ? undefined : peds[r]; if (!o || o.absent) continue;
+      const ax = s.x - o.st.x, ay = s.y - o.st.y; if (Math.abs(ax) >= AU_LARGE || Math.abs(ay) >= AU_LARGE) continue;
+      const ad = det.hypot(ax, ay); if (ad >= AU_LARGE || ad <= 0.01) continue;
+      // écarté, et dévié du côté qui va dans son sens : de face, il ne reste pas à pousser droit dedans
+      const w = (1 - ad / AU_LARGE) * 2, cote = dx * ay - dy * ax > 0 ? -1 : 1;
+      dx += (ax / ad - cote * ay / ad) * w; dy += (ay / ad + cote * ax / ad) * w;
     }
     if (g?.sep && (dx || dy)) {                                                    // ami (T22) : s'écarte des autres corps au passage
       for (let j = 0; j < shown; j++) { if (j !== i) { const o = peds[j].st, ax = s.x - o.x, ay = s.y - o.y; if (Math.abs(ax) >= SEP || Math.abs(ay) >= SEP) continue; const ad = det.hypot(ax, ay); if (ad < SEP && ad > 0.01) { const w = (1 - ad / SEP) * 2; dx += ax / ad * w; dy += ay / ad * w; } } }

@@ -16,7 +16,11 @@ export const STAY_MIN = 20, STAY_MAX = 60;             // s d'attente dans la fi
 export const SERVE_GAP = 6;                            // s au moins entre deux crêpes servies
 export const PRENDRE = 0.5;                            // s : le client reste au comptoir pendant que la crêpe passe dans sa main (B313)
 export const HOLD_T = 90;                              // s avec la crêpe à la main (il la mange en marchant)
-export const REJOIN_CD = 90;                           // s avant de revenir faire la queue
+export const REJOIN_CD = 90;                           // s avant de revenir faire la queue après l'avoir quittée
+// s avant qu'un servi revienne (T932 : 21 promeneurs ordinaires au lieu de 29, la file se vidait)
+export const APRES_CREPE_CD = 30;
+// s qu'un promeneur en tête, à son heure, reste hors de portée du guichet avant de renoncer
+const BLOQUE_TETE = 8;
 export const ATTRACT_R = 80;                           // m : distance d'où un promeneur peut être attiré
 export const ATTRACT_DT = 2;                           // s entre deux tentatives d'attirer quelqu'un
 export const GENS_MAX = 8;                             // personnes à la file, avec les suiveurs de leurs meneurs (coût d'image, T242) : au-delà, on n'appelle plus de groupe
@@ -214,8 +218,10 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
     const k = q.line[0], b = k === ME ? me : peds[k].st;
     const du = q.arr[k] >= 0 && q.clock >= q.leave[k], pres = !!b && det.hypot(b.x - COUNTER.x, b.y - COUNTER.y) < porteeDe(q, k);
     if (k === ME && du && !pres && (q.loin += dt) >= SERT_ATTENTE) drop(q, ME, ME_PASSE);
+    // T932 : en tête à son heure mais tenu hors de portée (je me tiens devant le guichet) : il renonce, sinon il y restait sans fin
+    else if (k !== ME && du && !pres && (q.idle[k] += dt) >= BLOQUE_TETE) { drop(q, k, REJOIN_CD / 2); q.quit++; const p = peds[k]; p.tx = p.st.x; p.ty = p.st.y; p.wait = 0.4; }
     else if (du && b && pres) {
-      q.stay[k] = q.clock - q.arr[k]; q.lastLeave = q.clock; q.served++; drop(q, k, REJOIN_CD); q.hold[k] = HOLD_T;
+      q.stay[k] = q.clock - q.arr[k]; q.lastLeave = q.clock; q.served++; drop(q, k, APRES_CREPE_CD); q.hold[k] = HOLD_T;
       // un petit groupe fait la queue avec son meneur (peds.ts : ils se tiennent à côté de lui) et repart avec lui, chacun sa crêpe
       if (k !== ME) for (let j = 0; j < Math.min(shown, q.n); j++) if (peds[j].lead === k && peds[j].down <= 0 && det.hypot(peds[j].st.x - b.x, peds[j].st.y - b.y) < 3) q.hold[j] = HOLD_T;
       if (k === ME) mine = true;

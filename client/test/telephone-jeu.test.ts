@@ -40,10 +40,11 @@ describe('telPed, la colle du téléphone en main (T125, B4)', () => {
       if (a) { vus.add(i); n++; }
     }
     // la première version rendait toujours faux : 0 ici
-    expect(vus.size).toBeGreaterThanOrEqual(29); expect(n / 1200).toBeGreaterThan(3); expect(n / 1200).toBeLessThan(9);
+    const libres = [...Array(goals.n).keys()].filter(i => i !== VENDOR && !epingle(i)).length;
+    expect(libres).toBeGreaterThan(18); expect(vus.size).toBe(libres); expect(n / 1200).toBeGreaterThan(3); expect(n / 1200).toBeLessThan(9);
   });
   it('chaque empêchement le range, et lui seul : geste ou parole, selfie, serré, crêpe, à terre, titubant, engourdi, ballon, escalade, colère, câlin', () => {
-    const i = 12, ms = quand(i), p = peds[i];
+    const i = [...Array(goals.n).keys()].find(k => k !== VENDOR && !epingle(k))!, ms = quand(i), p = peds[i];
     const essai = (nom: string, met: () => void, ote: () => void) => {
       expect(telPed(i, false, ms), 'libre avant ' + nom).toBe(true); expect(tels[i]).toBe(1);
       met(); expect(telPed(i, false, ms), nom).toBe(false); ote();

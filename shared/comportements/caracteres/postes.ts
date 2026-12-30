@@ -1,12 +1,13 @@
-// Les personnages à caractère (T856, docs/personnages-memorables.md) : qui ils sont et où chacun se tient ; la table peut grandir. Six
-// promeneurs au plus les jouent (RANGS) : au départ les six premiers de la table, ensuite les plus proches du joueur (places.ts).
+// Les personnages à caractère (T856, docs/personnages-memorables.md) : qui ils sont et où chacun se tient ; la table peut grandir. Chacun a son
+// promeneur à vie (RANGS) : ceux de la place dès le départ, ceux d'une zone quand elle est ouverte (places.ts).
 // Aucun import du monde : peds.ts lit cette table pour les poser.
 import type { Ped } from '../../peds';
 export const SERVEUR = 0, TOURISTE = 1, TAXI = 2, TIREUR = 3, POINTEUR = 4, VOITURIER = 5;
 export const GARDIENNE = 6, CYCLISTE = 7, BANC = 8, BOUQUINISTE = 9, AGENT = 10, INFLUENCEUR = 11, CHAISIERE = 12, PIGEONS = 13;
-/** Les six promeneurs qui jouent les personnages. Sous 12 : encore affichés quand la foule se réduit (FOULE_REDUITE,
- *  client/src/finesse.ts). Trois rangs seuls, l'ancien couple 4-5 et le dernier d'un trio. */
-export const RANGS: readonly number[] = [3, 6, 7, 4, 5, 11];
+/** Le promeneur de chaque personnage, dans l'ordre des constantes ci-dessus. Tous sous FOULE_REDUITE (client/src/finesse.ts) : encore
+ *  affichés quand la foule se réduit. Aucun meneur d'un groupe dont un suiveur resterait, ni le vendeur (8). Un personnage de plus : un
+ *  rang de plus ici, donc un passant de moins. */
+export const RANGS: readonly number[] = [3, 6, 7, 4, 5, 11, 12, 9, 15, 16, 10, 13, 17, 14];
 
 export interface Poste {
   nom: string; x: number; y: number;
@@ -14,7 +15,6 @@ export interface Poste {
   /** Indice dans PED_ZONES : le rectangle de la place le plus proche. Conduit, il peut en sortir. */ zone: number;
   /** Il se déplace : pas de retour au poste quand le joueur s'éloigne, sa conduite continue. */ itinerant?: boolean;
   /** Son poste est dans cette zone (shared/zones.ts), hors de la place : il n'y paraît que zone ouverte. */ lieu?: string;
-  /** Inséparable de celui-ci (son numéro) : ils ont une place tous les deux ou aucun ; à écrire chez les deux. */ avec?: number;
 }
 /** Dans l'ordre des constantes ci-dessus ; on ajoute à la fin. Vérifiés contre le décor par client/test/caracteres-postes.test.ts. */
 export const POSTES: readonly Poste[] = [
@@ -26,8 +26,8 @@ export const POSTES: readonly Poste[] = [
   // le dos touche la tôle (bassin à 0,5 m, il recule de 0,3, client/src/personnages/caracteres/taxi.ts)
   { nom: 'taxi', x: 55.17, y: 164.31, h: Math.PI / 2, zone: 9 },
   // au pied du mur des Tuileries : le jardin est hors des zones de promeneurs
-  { nom: 'tireur', x: 96, y: 30, h: Math.PI / 2, zone: 15, avec: POINTEUR },
-  { nom: 'pointeur', x: 97.3, y: 30.3, h: Math.PI / 2, zone: 15, avec: TIREUR },
+  { nom: 'tireur', x: 96, y: 30, h: Math.PI / 2, zone: 15 },
+  { nom: 'pointeur', x: 97.3, y: 30.3, h: Math.PI / 2, zone: 15 },
   // devant l'hôtel de l'ouest, face à la chaussée
   { nom: 'voiturier', x: -62, y: 166.2, h: -Math.PI / 2, zone: 10 },
   // les huit suivants (T865 à T872), docs/personnages-memorables.md §6 ; ceux d'ailleurs n'y sont que zone ouverte
@@ -60,16 +60,6 @@ export const COCHONNET = { x: 96.5, y: 38 };
 
 /** Ce promeneur joue-t-il un personnage ? Il n'a ni but, ni file, ni ami, ni téléphone, ni riposte : sa conduite est à part. */
 export const epingle = (i: number): boolean => RANGS.indexOf(i) >= 0;
-/** Qui joue au départ : les six premiers de la table qui se tiennent sur la place, deux inséparables ensemble ou pas du tout. Aucune zone n'est
- *  encore ouverte : un poste avec `lieu` attend. */
-export function auDepart(postes: readonly Poste[]): number[] {
-  const l: number[] = [];
-  postes.forEach((q, i) => {
-    if (q.lieu !== undefined || l.includes(i)) return;
-    if (q.avec === undefined) { if (l.length < RANGS.length) l.push(i); } else if (l.length + 1 < RANGS.length && postes[q.avec].lieu === undefined) l.push(i, q.avec);
-  });
-  return l;
-}
 /** Où sont rangés les corps absents : loin de tout, hors de toute grille. */
 export const AILLEURS = 4000;
 /** Pose ce promeneur à ce poste, seul et immobile : caracteres/pas.ts le conduit. */

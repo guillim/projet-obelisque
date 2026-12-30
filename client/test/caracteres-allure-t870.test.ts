@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Caractere, Caracteres } from '@shared/comportements/caracteres/etat';
 import { MARCHE, PIED, PORTEE, POUSSE, RESTE, SUIT, TREPIED } from '@shared/comportements/caracteres/influenceur';
-import { COMPTE, INDEX, SEME } from '@shared/comportements/caracteres/pigeons';
+import { COMPTE, DOIGT, INDEX, MANQUE, SEME } from '@shared/comportements/caracteres/pigeons';
 import { INFLUENCEUR, PIGEONS } from '@shared/comportements/caracteres/postes';
 import { G } from '@shared/comportements/caracteres/textes';
 import type { Ped } from '@shared/peds';
@@ -14,7 +14,7 @@ import { buildStreetLife } from '../src/densite';
 import { APPUI, type Atelier } from '../src/personnages/caracteres/allure';
 import { pied } from '../src/personnages/caracteres/influenceur';
 import { buildObjets, lecteur } from '../src/personnages/caracteres/objets';
-import { capIndex, DURE, JET, poignees, STOP } from '../src/personnages/caracteres/pigeons';
+import { capIndex, DURE, JET, leve, poignees, STOP } from '../src/personnages/caracteres/pigeons';
 import { ALLURES } from '../src/personnages/caracteres/registre';
 import { B } from '../src/personnages/squelette';
 import { banc, marcheur, type Banc } from './banc-pose';
@@ -92,8 +92,20 @@ describe('dame aux pigeons', () => {
   it('l\'index part de son vol, ne revient jamais en arrière, et s\'arrête sur vous', () => {
     for (const de of [-1.2, 0.6, 1.2]) { let a = Math.abs(capIndex(0, de)); expect(a).toBeCloseTo(Math.abs(de), 6); for (let t = 0; t < STOP; t += 1 / 120) { const b = Math.abs(capIndex(t, de)); expect(b).toBeLessThanOrEqual(a + 1e-9); expect(a - b).toBeLessThan(0.08); a = b; } expect(a).toBeLessThan(0.02); expect(Math.abs(capIndex(STOP, de))).toBe(0); }
     // le doigt : d'abord du côté du vol (à sa gauche), puis droit devant elle
-    const s = scene(PIGEONS); Object.assign(s.c, { e: COMPTE, face: 1.2, geste: G.COMPTE_VOL }); s.joue(1); s.c.e = INDEX; s.c.geste = G.INDEX_PIGEONS; s.c.tg = 0; const cote = (): number => -s.main().z;
+    const s = scene(PIGEONS); Object.assign(s.c, { e: COMPTE, ax: 1.1, ay: 2.8, geste: G.COMPTE_VOL }); s.joue(1); s.c.e = INDEX; s.c.geste = G.INDEX_PIGEONS; s.c.tg = 0; const cote = (): number => -s.main().z;
     s.joue(0.4); const vol = cote(); s.joue(2.6); expect(vol - cote()).toBeGreaterThan(0.2);
+  });
+  it('elle compte : la grande main près du visage, tournée vers vous ; un doigt par oiseau, celui de Monique essaie et retombe', () => {
+    const s = scene(PIGEONS), leves = (): number => s.mats.slice(4, 9).filter(m => new THREE.Vector3().setFromMatrixColumn(m!, 1).y > 1.4).length;
+    Object.assign(s.c, { e: COMPTE, geste: G.COMPTE_VOL });
+    for (let n = 0; n <= 4; n++) { s.joue(n ? DOIGT : 0.4); expect(leves(), `${n}`).toBe(n); }
+    s.joue(MANQUE + 1 - s.c.tg); expect(leves()).toBe(4);
+    const v = s.visage(), q = ou(s.mats[3]); expect(Math.abs(q.y - v.y)).toBeLessThan(0.2); expect(Math.abs(q.z - v.z)).toBeGreaterThan(0.2); expect(q.x).toBeGreaterThan(v.x);
+    // d'un tiers de la hauteur de sa tête à la vraie taille, elle passe au double ; coupée, elle se referme sans rester en l'air
+    expect(new THREE.Vector3().setFromMatrixColumn(s.mats[3]!, 1).length()).toBeGreaterThan(2);
+    s.c.geste = G.REPOS; s.c.tg = 0; let avant = 9; s.joue(0.4, () => { const m = s.mats[3], t = m ? new THREE.Vector3().setFromMatrixColumn(m, 1).length() : 0; expect(t).toBeLessThanOrEqual(avant); if (avant < 9) expect(avant - t).toBeLessThan(0.16); avant = t; });
+    expect(s.mats.slice(3, 9)).toEqual([null, null, null, null, null, null]);
+    for (let n = 0; n < 5; n++) for (let t = 0; t < 5; t += 1 / 60) expect(Math.abs(leve(n, t + 1 / 60) - leve(n, t))).toBeLessThan(0.15);
   });
   it('les miettes quittent sa main, tombent, restent au sol, puis disparaissent', () => {
     for (const q of poignees) q.age = 1e9;

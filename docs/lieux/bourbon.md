@@ -29,7 +29,7 @@ Décisions :
 - **Ombre et soleil** : les fronts au nord et à l'est lisent la feuille peinte (`z-monument-fronts`, dérivée de `t38-vitres`), les murs au soleil restent en couleurs de sommet, baies percées. Aucun programme nouveau.
 - **Balustres et barreaux** : deux feuilles découpées par panneau (`z-grille-bourbon`), balustres entre les dés du pont et par endroits sur les quais.
 - **Pas de boutique** : `rdc_sobre: "retours"`, `voisines_distinctes: "fronts"`. `allege_hors_plein` garde leur relief aux fronts des boîtes `relief_plein` malgré `allege`.
-- **Triangles jamais vus ôtés** (`tools/lieux/bourbon/caches.txt`, 4 284 sur 23 579). Les yeux du relevé sont ceux de la seule aire de `bourbon` : **refaire `python3 tools/lieux/commun/caches.py bourbon` puis `lieu.py bourbon` à toute retouche de forme et à l'ouverture d'`esplanade`**, sinon des trous se verront.
+- **Triangles jamais vus ôtés** (`tools/lieux/bourbon/caches.txt`, 4 284 sur 23 579). Les yeux du relevé sont ceux de la seule aire de `bourbon` : **refaire `python3 tools/lieux/commun/caches.py bourbon` puis `lieu.py bourbon` à toute retouche de forme** (yeux d'`esplanade` compris depuis T789), sinon des trous se verront.
 
 Mesuré : 1 093 708 octets, 21 859 triangles au pire, 21 appels, textures 17,9 Mio.
 
@@ -73,9 +73,9 @@ Fichier : `commun/bourbon_decor.py`. Essai : `client/test/t783-decor.test.mjs`.
 - **Traversées** (2e brief, `client/test/t788-traversee.test.mjs`) : aller et retour à pied simulé (trottoirs, deux bouts du quai) sans accroc ; promeneurs du lieu hors des solides ; flanc d'une voiture en demi-tour : on bute, 5 cm de recouvrement au plus ; rechargement au milieu du pont : la place attend le lieu.
 - **Porte à pied** (paquet v8, puis v9) : une voiture butait sur le bord de la place, sans rien de dessiné. 18 bornes d'un parapet à l'autre (y = −170,8), un corps passe entre deux, la moto de course bute dessus (B1247). Deux-roues de ville : entrent, par règle. Les « Vues » ci-dessus sont celles du v7.
 - **Trottoirs ouverts** (B1246, v9) : porte ouverte, les clôtures de la place glissent hors du pont en 4 s ; on passe sur les 38 m de large. Paquet v9 : 1 358 100 octets, 36 028 triangles au pire, 27 appels.
-- Reste : `esplanade` et `invalides` fermés. Non vérifié : rendu, deux joueurs, iPhone.
+- `esplanade` ouvert en T789 (`docs/lieux/esplanade.md`) ; reste `invalides`. Non vérifié : rendu, deux joueurs, iPhone.
 - **`--raccord` refuse la place comme parent** (« parent inconnu ») : raccord vérifié à l'image seulement.
-- **Limite, bout ouest** : un rang de bacs de pierre à buis taillé, haut de 1,50 m, barre toute la sortie d'un bord à l'autre (axe de (−271 ; −441) à (−259 ; −463)) et arrête à pied comme en voiture ; derrière, l'immeuble d'angle et le quai. Ce n'est pas une barrière qui s'ouvre : `porte-esplanade` reste à faire (B1241).
+- **Bout ouest** : un rang de bacs de pierre à buis taillé, haut de 1,50 m ; ouvert à la porte d'`esplanade` en T789 (`docs/details-esplanade.md`).
 - **Corrections de relecture** (paquet v10, `client/test/t788-corr.test.mjs`) : 1 362 504 octets, 36 613 triangles au pire, 27 appels (v9 : 1 358 100, 36 028, 27).
   - Grilles et socles du quai portent le solide `zone-terrasse`, comme les murs du jardin : dos à la grille, la caméra reste du côté du joueur ; collée contre elle, elle monte et regarde vers le bas. Aucun autre lieu ne change. Le point (−0,1 ; −380) est dans la grille : on ne l'atteint pas en marchant, l'image y garde les barreaux.
   - Bassin de l'hôtel de Lassay : place et rayon (4,2 m) du relevé ; margelle à 0,58 m, eau à 0,40 m et jet de 3,5 m **à l'estime**, aucune photo trouvée. Eau sur le matériau de la Seine, jet immobile en pierre blanche : aucun appel de plus.

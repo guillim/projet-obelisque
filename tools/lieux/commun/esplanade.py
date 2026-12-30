@@ -24,9 +24,9 @@ from sol_jardin import GRAIN_SABLE, sol_perce
 from zones_outils import Maille, ReliefRenvoi, trancher
 
 PAS_BARRIERE = 8.0                 # m
+PRES_PORTE = 45.0                  # m : autour de la porte de `bourbon`, ce qui ferme l'aire se voit des deux côtés
 FONTE = (58, 66, 62)
 PORTEE = 80                        # m : au-delà, ni les encadrements des rez-de-chaussée d'une rue, ni les joints et menuiseries de l'aérogare et du pavillon
-COUPE_SUD = 215.0                  # m : les édifices, coupés entre l'ambassade d'Autriche et le centre canadien : au nord on ne dessine plus la rue de Constantine dans son dos
 COUPE_RUE, COUPE_GARE = 265.0, 46.0   # m : les reliefs fins d'une rue, ou de l'aérogare, en deux bouts ; d'un seul tenant, la boîte (droite dans le repère du jeu) atteindrait l'autre rue
 PROCHE = 10.5                      # m : les voisins qui ferment un houppier
 ECART_ARBRES = 6.9                 # m : entre deux arbres hors des quinconces ; les tilleuls des mails y sont tous (`esplanade_decor.py`)
@@ -131,9 +131,18 @@ class Esplanade(B.Brouillon):
         """Barrières de ville à travées larges, d'une seule face : le bord de l'aire fait plus d'un kilomètre. Au bout du passage vers
         `invalides`, rien de fixe : `porte-invalides` y ferme, et 6 m restent libres devant."""
         if min(u[1], w[1]) > SORTIE: return
-        R = Repere(self.F, *u, math.atan2(w[1] - u[1], w[0] - u[0]), self.solide); L = math.dist(u, w); n = max(1, round(L / PAS_BARRIERE))
-        for i in range(n + 1): x = i * L / n; R.bloc(x - 0.05, -0.05, x + 0.05, 0.05, 0, 1.05, FONTE, 's')
-        for z, faces in ((0.22, 's'), (0.92, 'hs')): R.bloc(0, -0.03, L, 0.03, z, z + 0.07, FONTE, faces)
+        L = math.dist(u, w); x, y, nx, ny = self.porte[:4]; d = [(q[0] - x) * nx + (q[1] - y) * ny for q in (u, w)]; e = min(d)
+        if 1.2 < e < 6 and abs(d[1] - d[0]) > 4 and L < 60:                       # T789 : de la porte à la première travée, le bord de l'aire arrêtait sans rien montrer
+            k = (e - 1.2) / abs(d[1] - d[0]); v = ((w[0] - u[0]) * k, (w[1] - u[1]) * k); u, w = ((u[0] - v[0], u[1] - v[1]), w) if d[0] < d[1] else (u, (w[0] + v[0], w[1] + v[1])); L = math.dist(u, w)
+        R = Repere(self.F, *u, math.atan2(w[1] - u[1], w[0] - u[0]), self.solide); n = max(1, round(L / (PAS_BARRIERE / 2 if L > 80 else PAS_BARRIERE)))     # T789 : la longue lisse de l'aérogare, suivie de près, a un poteau tous les 4 m
+        t = max(0.0, min(L, (x - u[0]) * R.c + (y - u[1]) * R.s)); pres = math.dist((x, y), (u[0] + R.c * t, u[1] + R.s * t)) < PRES_PORTE
+        if pres and L < 60:
+            # T789 : autour de la porte de `bourbon`, la caméra passe derrière la barrière, qui n'a qu'une face : il en restait un trait vert au sol. Une haie en bac, comme au bout du quai
+            R.bloc(0, -0.32, L, 0.32, 0, 0.45, (186, 180, 168), 'hsnoe'); R.bloc(0.08, -0.25, L - 0.08, 0.25, 0.45, 1.05, (70, 104, 54), 'hsnoe'); R.solide(L / 2, 0, L / 2, 0.32, 'zone-borne', 1.0); return
+        # T789 : `u` vers `w` laisse l'aire du côté 'n' ; peintes au 's', elles ne montraient au marcheur que leur dessus, un trait noir posé sur le dallage
+        dos = 's' if pres else ''
+        for i in range(n + 1): x = i * L / n; R.bloc(x - 0.05, -0.05, x + 0.05, 0.05, 0, 1.05, FONTE, 'n' + dos)
+        for z, faces in ((0.22, 'n' + dos), (0.92, 'hn' + dos)): R.bloc(0, -0.03, L, 0.03, z, z + 0.07, FONTE, faces)
         R.solide(L / 2, 0, L / 2, 0.1, 'zone-borne', 1.0)
 
     points = staticmethod(lambda a: PLN.points(a)[0])
@@ -284,7 +293,7 @@ class Esplanade(B.Brouillon):
         self.BO.verser(BB.BR.VS.joindre, self.fin, self.V)
         super()._matieres(mailles, textures, mats, copies); BB.BR.VS.joindre(self.nu, self.Q); DC.effacables(mailles, copies)
         mailles += [dict(nom=k, mat='bois-arbre', m=m, modele=True) for k, m in DE.bois()]; copies.append(dict(nom='tilleuls', modele='tilleul', mat='bois-arbre', niveaux=DE.NIVEAUX, poses=self.poses['tilleul']))
-        for bout, q in zip(('', '-sud'), trancher(self.nu, 'y', COUPE_SUD)): mailles.append(dict(nom=self.nom + '-edifices' + bout, mat='vcFlatP', m=q))
+        mailles.append(dict(nom=self.nom + '-edifices', mat='vcFlatP', m=self.nu))      # T789 : d'une pièce, un appel de moins (la coupe au sud a payé l'eau de la vue de `bourbon`)
         BB.BR.VS.joindre(self.fin, self.fin_min); rues = trancher(self.fin, 'x', 0.0)
         fins = [(k + bout, q) for k, m, v in (('gare', self.fin_gare, COUPE_GARE), ('constantine', rues[0], COUPE_RUE), ('fabert', rues[1], COUPE_RUE)) for bout, q in zip('12', trancher(m, 'y', v))]
         for k, m in fins: mailles.append(dict(nom='%s-fin-%s' % (self.nom, k), mat='vcFlatP', m=m, portee=PORTEE))

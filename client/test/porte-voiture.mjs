@@ -33,11 +33,11 @@ export function facadeLointaine(nom, x, y) {
   return [Math.sqrt(d2), quoi];
 }
 /** T720b : à pied, sans lâcher la flèche, d'un point à l'autre, dans le même moteur ; rend ce que rend `rouler`. Arrêté : 3 s sans avancer. */
-async function arpenter(s, points, { apres }) {
+async function arpenter(s, points, { apres, allure = DEFAULT_WALKER.speed }) {
   const r = { chocs: [], vmin: Infinity, lieux: 0, frein: 1 }; let i = 0, cale = 0; H.roule = false;
   for (let p = 0; p < 60 * 180 && i < points.length && cale < 3; p++) {
     const dx = points[i][0] - s.x, dy = points[i][1] - s.y, d = Math.hypot(dx, dy); if (d < 1) { i++; continue; }
-    stepWalker(s, dx / d, dy / d, DEFAULT_WALKER, [], DT); cale = Math.hypot(s.vx, s.vy) < 0.5 ? cale + DT : 0;
+    stepWalker(s, dx / d, dy / d, { ...DEFAULT_WALKER, speed: allure }, [], DT); cale = Math.hypot(s.vx, s.vy) < 0.5 ? cale + DT : 0;
     r.lieux = Math.max(r.lieux, etatZones().filter(z => z.etat !== 'repos' && z.etat !== 'echec').length); apres(s, r); await pas(s);
   }
   H.roule = true; r.arrive = i === points.length; return r;
@@ -47,19 +47,19 @@ async function arpenter(s, points, { apres }) {
  *  (`vers`) s'est ouvert (négatif : elle l'avait déjà passée), `attente` : le temps passé sous 1 m/s, et `pres` : la plus petite distance, pendant le trajet,
  *  entre la voiture et une façade dessinée d'une vue lointaine de cette porte (`facadeLointaine`), lue à chaque image après la tranche des
  *  zones (ce que le rendu dessine), `presDe` : son maillage et où était la voiture. Un troisième nombre dans un point : l'allure à y tenir ;
- *  `pied` : en marchant (T720b). `fin` : où l'on s'est arrêté ; `trop` : plus de deux lieux chargés
+ *  `pied` : en marchant (T720b), à l'allure `allure` (celle de la marche par défaut). `foule` (T822) : les groupes de plus de deux lieux chargés. `fin` : où l'on s'est arrêté ; `trop` : plus de deux lieux chargés
  *  (quatre si l'un est un carrefour), lesquels. */
-export async function passer({ nom, vers, chaine, points, v, reseau = 0.5, pied = false }) {
+export async function passer({ nom, vers, chaine, points, v, reseau = 0.5, pied = false, allure }) {
   const P = points.map(([s, d, w]) => [...depuis(nom, s, d), w]), c = cat(nom), sens = points.at(-1)[0] > points[0][0] ? 1 : -1;
   const h = Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0]), s = await poser(P[0][0], P[0][1], h, v, [...chaine.slice(0, -1), [...depuis(chaine.at(-1), 20, 0), chaine.at(-1)], [P[0][0], P[0][1], chaine.at(-1), 26]]);
   H.reseau = reseau; const deja = zoneOuverte(vers);
-  let ouverte = null, attente = 0, pres = Infinity, presDe = '', trop = '';
+  let ouverte = null, attente = 0, pres = Infinity, presDe = '', trop = ''; const foule = new Set();
   H.image = () => { const [d, quoi] = facadeLointaine(nom, s.x, s.y); if (d < pres) { pres = d; presDe = `${quoi}, voiture à ${(((s.x - c.x) * c.nx + (s.y - c.y) * c.ny)).toFixed(0)} m de la porte`; } };
-  const r = await (pied ? arpenter : rouler)(s, P.slice(1), ...(pied ? [] : [v]), { porte: [c.x, c.y], apres: q => {
+  const r = await (pied ? arpenter : rouler)(s, P.slice(1), ...(pied ? [] : [v]), { porte: [c.x, c.y], allure, apres: q => {
     if (ouverte === null && zoneOuverte(vers)) ouverte = -sens * ((q.x - c.x) * c.nx + (q.y - c.y) * c.ny);
     if (Math.hypot(q.vx, q.vy) < 1) attente += 1 / 60;
-    const la = etatZones().filter(z => z.etat !== 'repos' && z.etat !== 'echec').map(z => z.nom); if (la.length > (la.some(n => cat(n).carrefour) ? CHARGES_MAX : 2)) trop = la.join(', ');
+    const la = etatZones().filter(z => z.etat !== 'repos' && z.etat !== 'echec').map(z => z.nom); if (la.length > 2) foule.add(la.sort().join()); if (la.length > (la.some(n => cat(n).carrefour) ? CHARGES_MAX : 2)) trop = la.join(', ');
   } });
   H.reseau = 0.5; H.image = null;
-  return { ...r, deja, ouverte, attente, pres, presDe, trop, fin: [s.x, s.y] };
+  return { ...r, deja, ouverte, attente, pres, presDe, trop, foule: [...foule], fin: [s.x, s.y] };
 }

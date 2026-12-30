@@ -177,6 +177,7 @@ def paquet(nom, version, sim, vie, mailles, textures, mats, inst=(), plus=None):
         if i.get('teinte'): e['teinte'] = i['teinte']                       # T282 : teinte du dessous du houppier et du bois
         if i.get('tons'): e['tons'] = i['tons']                              # T283 : clarté tirée par copie, de tant à tant
         if i.get('large'): e['large'] = i['large']                         # T271 : arbres élancés (largeur / échelle)
+        if i.get('penche'): e['penche'] = i['penche']                      # T825 : inclinaison la plus forte des arbres du lot (m par m de haut)
         dinst.append(e)
     if dinst: doc['inst'] = dinst
     j = json.dumps(doc, separators=(',', ':'), ensure_ascii=False).encode('utf-8'); j += b' ' * (-len(j) % 4)

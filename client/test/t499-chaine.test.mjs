@@ -10,7 +10,7 @@ vi.mock('../src/jeu/explosions', () => ({ placeLibre: () => true, aSaPlace: () =
 import { makeCar, stepCar } from '@shared/car';
 import { stepClosures } from '@shared/world';
 import { DEFAULT_WALKER, makeWalker, stepWalker } from '@shared/walker';
-import { AIRES_V, LOIN_M, porteEnVue, PORTES, porteVers, rangEn, versAire, VUE_M, ZONES } from '@shared/zones';
+import { AIRES_V, CARREFOURS, CHARGES_MAX, LOIN_M, porteEnVue, PORTES, porteVers, rangEn, versAire, VUE_M, ZONES } from '@shared/zones';
 import { car as REGLAGE } from '../src/tuning';
 import { SPRINT } from '@shared/sprint';
 import { brancherZones, etatZones, gareesOuvertes, imageZones, pasZones } from '../src/zones/zones';
@@ -21,6 +21,19 @@ import { aller, B, dessine, DT, E, jardin, paquetDe, pas, rang, rester, souffler
 const CHAINE = ['tuileries', 'carrousel', 'louvre', 'carree'], [T, C, L, K] = CHAINE.map(rang);
 // l'axe : grande allée, tour du bassin rond, rampe de la terrasse, sous l’arc, tour du rond-point, au sud de la pyramide, passage de l'Horloge, cour
 const TRAJET = [[560, 0], [620, 0], [642, 26], [690, 26], [706, 0], [778, 0], [800, 0], [930, 0.8], [975, 0.8], [1008, 3], [1016, -20], [1072, -20], [1100, 0], [1140, -10], [1160, -31.6], [1205, -31], [1250, -8], [1296, 33.2], [1322, 36.3], [1345, 39], [1385, 58]];
+// T823 : au carrefour, le moteur ouvre en plus les voisines déclarées (`carrefour` des fiches, lu par `CARREFOURS`). Deux lieux de la chaîne au
+// plus ; tout autre lieu ouvert doit être d'un carrefour du lieu où l'on est (son centre ou l'une de ses voisines) ; CHARGES_MAX en tout.
+// Et un seul carrefour à la fois : hors de lui, deux lieux au plus, le mien et un voisin.
+const carrefoursDe = ici => CARREFOURS.flatMap((l, h) => (l.length && (h === ici || l.includes(ici)) ? [[h, ...l].map(k => ZONES[k].nom)] : []));
+/** Les lieux de la chaîne parmi les lieux ouverts `V`, et ce que la règle refuse quand le joueur est dans la zone `ici`. */
+function ouverts(V, ici) {
+  const C = carrefoursDe(ici), D = new Set(C.flat()), chaine = V.filter(n => CHAINE.includes(n)), trop = V.filter(n => !CHAINE.includes(n) && !D.has(n)).map(n => `${n} hors carrefour`);
+  if (chaine.length > 2) trop.push(`chaîne ${chaine}`);
+  if (V.length > CHARGES_MAX) trop.push(`${V.length} lieux`);
+  const seul = c => new Set([ZONES[ici]?.nom, ...V.filter(n => !c.includes(n))].filter(Boolean)).size <= 2;
+  if (![[], ...C].some(seul)) trop.push(`plus d'un carrefour : ${V}`);
+  return { chaine, trop };
+}
 /** À chaque image, une seule vue de chaque chose, la vraie zone ou son image : ce qui manque ou se double, à l'aller et au retour. */
 async function doublons(s) {
   const faux = new Set(); let vu = 0;
@@ -38,10 +51,10 @@ async function doublons(s) {
 }
 
 describe('du jardin à la cour Carrée', () => {
-  for (const [nom, v] of [['en marchant', DEFAULT_WALKER.speed], ['en sprint', SPRINT.v]]) it(`${nom}, aller et retour : jamais arrêté, jamais déplacé, deux lieux dessinés au plus, rien ne part en vue`, async () => {
-    const s = await jardin(), rangs = new Set(); let max = 0; B.retraits = []; B.voir = () => { rangs.add(B.ici); max = Math.max(max, vues().length); };
+  for (const [nom, v] of [['en marchant', DEFAULT_WALKER.speed], ['en sprint', SPRINT.v]]) it(`${nom}, aller et retour : jamais arrêté, jamais déplacé, deux lieux de la chaîne dessinés au plus, rien ne part en vue`, async () => {
+    const s = await jardin(), rangs = new Set(), trop = new Set(); let max = 0; B.retraits = []; B.voir = () => { rangs.add(B.ici); const o = ouverts(vues(), B.ici); max = Math.max(max, o.chaine.length); for (const t of o.trop) trop.add(`${t} (x ${Math.round(s.x / 10) * 10})`); };
     for (const P of [TRAJET, [...TRAJET].reverse()]) { rangs.clear(); const r = await aller(s, P, v); expect(r.saut).toBeLessThan(v * DT * 1.05 + 0.01); expect(r.retenu, r.ou).toBeLessThan(5); expect([...rangs].sort((a, b) => a - b)).toEqual([T, C, L, K].sort((a, b) => a - b)); }
-    expect(max).toBe(2); expect(B.retraits).toEqual([]);
+    expect([...trop]).toEqual([]); expect(max).toBe(2); expect(B.retraits).toEqual([]);
   }, 60000);
   it('à chaque porte, tout droit et de biais, d\'un bord à l\'autre de la gorge : rien n\'arrête, le bord fait glisser', async () => {
     const s = await jardin(), pris = [], P = [[C, 5, [560, 0], []], [L, 8, [975, 0.8], TRAJET.slice(1, 8)], [K, 1.3, [1296, 33.2], TRAJET.slice(9, 16)]];
@@ -60,10 +73,17 @@ describe('du jardin à la cour Carrée', () => {
     const s = await jardin(); let k = 0;
     for (const [fin, a, b, deux] of [[1, [598, 0], [582, 0], ['tuileries', 'carrousel']], [10, [1008, 3], [992, 3], ['carrousel', 'louvre']], [15, [1326, 36.8], [1314, 35.4], ['louvre', 'carree']]]) {
       await aller(s, [...TRAJET.slice(k, fin).filter(p => p[0] < a[0] - 12), b, a], 9); k = fin; await rester(s, 2);
-      let n = 0; const etats = () => deux.map(z => E(rang(z)).etat).join(); B.voir = () => { if (vues().join() !== deux.join() || /repos|charge|chantier/.test(etats())) n++; };
+      let n = 0; const etats = () => deux.map(z => E(rang(z)).etat).join(); B.voir = () => { const o = ouverts(vues(), B.ici); if (o.chaine.join() !== deux.join() || o.trop.length || /repos|charge|chantier/.test(etats())) n++; };
       for (let i = 0; i < 3; i++) await aller(s, [b, a], 7); B.voir = null; expect(n, deux.join()).toBe(0);
     }
   }, 60000);
+  it('témoin : un lieu hors du carrefour, une troisième zone de la chaîne, un lieu de trop ou deux carrefours à la fois sont refusés', () => {
+    expect(ouverts(['louvre', 'carree', 'colonnade'], K).trop).toEqual([]);
+    expect(ouverts(['tuileries', 'carrousel', 'colonnade'], T).trop).toContain('colonnade hors carrefour');
+    expect(ouverts(['carrousel', 'louvre', 'carree'], L).trop).toEqual(['chaîne carrousel,louvre,carree']);
+    expect(ouverts(['carrousel', 'louvre', 'carree', 'colonnade', 'carree'], K).trop).toContain('5 lieux');
+    expect(ouverts(['carrousel', 'louvre', 'galerie', 'colonnade'], L).trop).toEqual(['plus d\'un carrefour : carrousel,louvre,galerie,colonnade']);
+  });
   it('à chaque image, une seule vue de chaque chose : la vraie zone, ou son image, jamais les deux ni aucune', async () => { expect([...await doublons(await jardin())]).toEqual([]); }, 60000);
   it('les deux rues tirées de la ville lointaine paraissent et partent avec elle, du jardin au Louvre, sauf là où leur vrai lieu est dessiné (T501, T502, T504)', async () => {
     const s = await jardin(), f = new Set(), vu = new Set(); B.voir = () => { const v = dessine('lointain-ville'); vu.add(v); for (const n of ['rivoli-loin', 'quai-loin']) if (dessine(n) !== (v && !vues().some(z => ZONES[rang(z)].remplace?.includes(n)))) f.add(`${n} à x = ${Math.round(s.x)}`); };

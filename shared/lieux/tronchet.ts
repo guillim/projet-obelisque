@@ -3,7 +3,7 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 3, zone: {
   nom: "tronchet",
-  version: 27,
+  version: 29,
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,
@@ -20,7 +20,7 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 3, zone: {
   masque: [[44, 662.3, 72, 673]],
   repli: ["repli-eglise", "repli-eglise-dos", "repli-arbres", "repli-mobilier", "repli-sol", "repli-murs", "repli-murs-dos", "repli-murs-b", "repli-murs-dos-b"],
   carrefour: ["vignon", "mathurins", "haussmann"],
-  velos: [[7.72, 868.8, 3.14], [-9.21, 726.5, 3.14], [8.5, 922.8, 0.02], [7.7, 690.5, 3.14], [7.7, 691.5, 3.14], [7.7, 693.5, 3.14]],
+  velos: [[7.72, 868.8, 3.14], [-9.2, 725.5, 3.14], [8.48, 923.8, 0.02], [8.53, 920.8, 0.02], [7.7, 690.5, 3.14], [7.7, 692.5, 3.14]],
   annexes: [{"voisin": "mathurins", "version": 4, "portee": 150}, {"voisin": "vignon", "version": 5, "portee": 150}, {"voisin": "vignon", "porte": "vignon", "version": 3}],
-  pres: [{"cle": "madeleine", "version": 2, "x": -11.558, "y": 679.0, "nx": 0.999972, "ny": -0.007433, "demi": 6.0, "metier": "cafe"}, {"cle": "croizel", "version": 2, "x": -14.3, "y": 696.8, "nx": 1, "ny": 0, "demi": 4.4, "metier": "chocolatier"}, {"cle": "jamais", "version": 2, "x": -14.3, "y": 706.3, "nx": 1, "ny": 0, "demi": 4.5, "metier": "vetements"}, {"cle": "centrale", "version": 1, "x": -14.3, "y": 713.35, "nx": 1, "ny": 0, "demi": 2.15, "metier": "opticien"}, {"cle": "cuvex", "version": 1, "x": 14.199, "y": 706.4, "nx": -0.999996, "ny": 0.002857, "demi": 4.4, "metier": "bijoux"}, {"cle": "caramel", "version": 1, "x": 14.219, "y": 714.6, "nx": -0.999997, "ny": 0.0025, "demi": 3.4, "metier": "chaussures"}],
+  pres: [{"cle": "madeleine", "version": 2, "x": -11.558, "y": 679.0, "nx": 0.999972, "ny": -0.007433, "demi": 6.0, "metier": "cafe"}, {"cle": "croizel", "version": 2, "x": -14.3, "y": 696.8, "nx": 1, "ny": 0, "demi": 4.4, "metier": "chocolatier"}, {"cle": "jamais", "version": 2, "x": -14.3, "y": 706.3, "nx": 1, "ny": 0, "demi": 4.5, "metier": "vetements"}, {"cle": "centrale", "version": 1, "x": -14.3, "y": 713.35, "nx": 1, "ny": 0, "demi": 2.15, "metier": "opticien"}, {"cle": "cuvex", "version": 1, "x": 14.199, "y": 706.4, "nx": -0.999996, "ny": 0.002857, "demi": 4.4, "metier": "bijoux"}, {"cle": "caramel", "version": 1, "x": 14.219, "y": 714.6, "nx": -0.999997, "ny": 0.0025, "demi": 3.4, "metier": "chaussures"}, {"cle": "kuiten", "version": 2, "x": -14.3, "y": 689.4, "nx": 1.0, "ny": 0.0, "demi": 2.5, "metier": "vetements"}, {"cle": "cosy", "version": 2, "x": -14.3, "y": 748.5, "nx": 1.0, "ny": 0.0, "demi": 5.3, "metier": "vetements"}, {"cle": "village", "version": 1, "x": 14.4491, "y": 794.95, "nx": -0.999996, "ny": 0.00285, "demi": 3.75, "metier": "cafe"}],
 } };

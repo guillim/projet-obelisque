@@ -42,7 +42,7 @@ Pierre du pont et des colonnes `#d8d2c2`, pierre salie en pied `#9a907c`, mur de
 
 - **Sol et tablier** : `remplace` éteint `pont-loin`, `bourbon-loin`, `bourbon-massifs`, `esplanade-loin` ; derrière, il n'y a que le socle nu. Le tablier reste **exactement à la hauteur actuelle** : les voitures du trafic y roulent.
 - **Porte ouest** vers `esplanade`, vers (−262 ; −450) : à garder dégagée. L'aire du quai va jusqu'à x ≈ −272.
-- **`caches.py`** : les triangles ôtés ne valent que pour la seule aire de `bourbon`. Refaire `python3 tools/lieux/commun/caches.py bourbon` puis `lieu.py bourbon` à toute retouche de forme et à l'ouverture d'`esplanade`.
+- **`caches.py`** : refaire `python3 tools/lieux/commun/caches.py bourbon` puis `lieu.py bourbon` à toute retouche de forme ; `vus_de` y compte les yeux d'`esplanade` (T789).
 - **Commerces** : aucun sur les fronts de l'aire. Le bar flottant Rosa Bonheur (−266 ; −395), indépendant, se voit du quai.
 - **Droits**, « Silhouettes génériques » (propriétaire, 29 déc.) : Albert Ier (Armand Martial, † 1960), monument Briand (Landowski † 1961, Bouchard † 1960), « La sphère des droits de l'homme » (Walter De Maria † 2013), « Promesse de Bonheur » (M. Papa Rostkowska † 2008). Un volume simple à leur place, sans copier l'œuvre : ni pose, ni visage, ni détail reconnaissable (`notables.json`, champ `droits`).
 
@@ -52,7 +52,7 @@ Pierre du pont et des colonnes `#d8d2c2`, pierre salie en pied `#9a907c`, mur de
 - Hôtels : ni les marches ni les deux sphinx de Lassay ; sa grille dessinée sans photo ; niches du ministère peintes ; bas-reliefs évoqués, pas copiés.
 - Portique : fronton sans personnages en relief, angles peu remplis ; statues lourdes de près, visages sans traits ; drapeaux immobiles.
 - Quai : emplacements du mobilier à l'estime ; fourches nues près de la porte ouest ; peu de passants (8 sur 150 entre le pont et le quai).
-- Bout ouest : un rang de bacs de pierre à buis taillé, haut de 1,50 m, barre toute la sortie d'un bord à l'autre (axe de (−271 ; −441) à (−259 ; −463)) et arrête à pied comme en voiture ; derrière, l'immeuble d'angle et le quai. Ce n'est pas une barrière qui s'ouvre : `porte-esplanade` reste à faire (B1241).
+- Bout ouest : bacs de pierre à buis taillé, hauts de 1,50 m, ouverts sur 15,2 m à la porte d'`esplanade` ; barrière `porte-esplanade` tant qu'elle est fermée (T789, `docs/details-esplanade.md`).
 - Bassin de l'hôtel de Lassay (−103 ; −422) : place et rayon relevés, margelle et jet à l'estime ; le jet ne bouge pas.
 - À l'ouverture de la porte : restent un saut de détail et, à l'est, des immeubles plus bruns (B1240 fait : palais lointain aux cotes du vrai).
 - Serveur au niveau 15 : barrière en place (à redéployer à la main). `--raccord` refuse la place comme parent.
@@ -60,9 +60,7 @@ Pierre du pont et des colonnes `#d8d2c2`, pierre salie en pied `#9a907c`, mur de
 
 ## Backlog
 
-- B1241 : T788 : barrière `porte-esplanade` au bout ouest, dans le paquet de `bourbon` (relevé à refaire), au raccord d'`esplanade`.
 - B1177 : T782 : halos et flaques de nuit des lampadaires du pont de la Concorde (`lampesPont`) ne se replient pas avec `pont-loin` : à faire si `bourbon` ouvre la nuit.
-- B1183 : à l'ouverture d'`esplanade`, relancer `caches.py bourbon` puis `lieu.py bourbon`, sinon des trous se voient.
 - B1197 : T783 : statues de `bourbon` à reprendre de près (visages, plis des draperies) ; elles tiennent à la distance de jeu, pas à 4 m.
 - B1246 (close, paquet v9) : porte ouverte, les deux clôtures de la place glissent en 4 s hors du pont (|x| de 19 à 31,5, contre le quai) et leur solide avec elles ; on marche d'un parapet à l'autre. Refermée, chacune revient et repousse vers la place, sans saut. 18 bornes au lieu de 6 (|x| jusqu'à 17,6), 2,1 m libres entre celles des files automatiques, qui les traversaient avant. Tas, palettes et mini-pelle du pont retirés.
 - B1247 (close, paquet v9) : ces bornes ont une largeur propre aux véhicules (`rv` du solide, 0,75 ou 1,05 m), la moto de course bute dessus et non sur le bord invisible ; un corps à pied passe toujours. Les autres lieux n'ont pas de `rv`.

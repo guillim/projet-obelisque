@@ -16,6 +16,8 @@ import { BAS, baseDe, CORPS, dessiner, EAUX, GENOU, grille, HORS_JEU, marcher, m
 // les plafonds sont ceux des deux zones acceptées (37 ; 19 et 11), arrondis au-dessus
 export const PLAFONDS = { octets: 2_097_152, gzip: 1_600_000, triangles: 60_000, appels: 40, textures: 24 * 1024 * 1024, coupe: 40, masse: 20 };
 /** Attributs de sommet des géométries de la place par matériau de base : un maillage qui diffère lie un programme de plus. */
+// T822 : l'appareil de la pierre des quais part de `aLocal`, comme sur la place (`decor/fusion.ts`) ; un paquet qui ne l'a pas n'a aucun joint
+const JOINTS = { 't111-quai': 'aLocal:3 color:3 normal:3 position:3' };
 const ATTRIBUTS = { sol: 'normal:3 position:3 uv:2', bordure: 'aK:2 normal:3 position:3', peinture: 'aP:4 aQ:4 color:4 normal:3 position:3', 't38-vitres': 'aFen:4 normal:3 position:3 uv:2',
   vcFlat: 'color:3 normal:3 position:3', vcFlatP: 'color:3 normal:3 position:3', 'vcFlat-efface': 'color:3 normal:3 position:3', 'bois-arbre': 'color:3 normal:3 position:3', ajoure: 'color:3 normal:3 position:3 uv:2',
   // B886 : grilles et garde-corps, sur la matière de la grille du jardin (decor/bords.ts)
@@ -179,7 +181,7 @@ function materiauxFaux(paquet) {
   const faux = [], tex = new Set(paquet.tex.map(t => t.nom));
   for (const m of paquet.mats) { if (!ATTRIBUTS[m.base]) faux.push(`base ${m.base} inconnue`); for (const n of Object.values(m.tex)) if (!tex.has(n)) faux.push(`texture ${n} absente`); }
   for (const m of paquet.mailles) { const a = Object.keys(m.att).sort().map(n => `${n}:${m.att[n].t}`).join(' '), base = baseDe(paquet, m.mat);
-    if (a !== ATTRIBUTS[base]) faux.push(`${m.nom} (${base}) : attributs ${a}`); }
+    if (a !== ATTRIBUTS[base] && a !== JOINTS[base]) faux.push(`${m.nom} (${base}) : attributs ${a}`); }
   return faux;
 }
 function materiaux(k) {

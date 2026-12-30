@@ -60,8 +60,10 @@ export const PROTO = 1;
 // 14 (T650) : rues La Fayette et de Maubeuge, positions et gestes jusqu'à 3 500 m
 // 15 : le tour de l'Opéra ouvert aux voitures ; un serveur d'avant ramènerait la voiture sur la place pour les autres joueurs
 // 16 (T788) : le pont de la Concorde et le quai (`bourbon`), et le demi-tour de la circulation sur le pont (traffic.ts) ; un serveur d'avant garde le lieu fermé
-// 17 (T880) : le boulevard des Batignolles, au-delà de la place de Clichy
-export const ZONES_PROTO = 17;
+// 17 (T789) : l'esplanade des Invalides (`esplanade`), ouverte après `bourbon` : un serveur de niveau 16 ne connaît pas son aire
+// 18 (T822) : `arts`, le quai du Louvre jusqu'au pont des Arts ; (T823) `colonnade`, la place du Louvre : un serveur de niveau 17 les garde fermés
+// 19 (T880) : le boulevard des Batignolles, au-delà de la place de Clichy
+export const ZONES_PROTO = 19;
 // T194 : les voies de la circulation que page et serveur connaissent (champ `vo` de `hello` et de `welcome`). 2 : la rue Royale tourne
 // au carrefour Saint-Honoré ; 3 (T420) : couloir d'une personne élargi, saut du coin seulement si la sortie est libre. PROTO ne bouge pas : un serveur sans ce champ fait rouler la page sur les voies d'avant, et le serveur
 // convertit les abscisses pour une page qui ne l'envoie pas.

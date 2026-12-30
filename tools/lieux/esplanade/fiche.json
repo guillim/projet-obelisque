@@ -1,8 +1,8 @@
 {
-  "//": "T784 : brouillon de relevé de l'esplanade des Invalides (docs/details-esplanade.md), derrière `bourbon` (porte sur le quai d'Orsay). Fermé (`horsJeu`) tant que T785 n'a pas fini (étape 1 : volumes, lumière, sol). Cotes du `style` dans le repère du lieu (`repere` : origine à la tête sud du pont Alexandre III, y vers le dôme, x vers l'ouest). `aire`, `voile`, `coiffes`, `ecran` du catalogue sont réécrits à chaque construction. Sortie vers `invalides` prévue vers (−196 ; −975,2), y 500 du repère : l'aire s'arrête à 493, passage à garder dégagé.",
+  "//": "T784 : brouillon de relevé de l'esplanade des Invalides (docs/details-esplanade.md), derrière `bourbon` (porte sur le quai d'Orsay). Ouvert à pied depuis `bourbon` (T789). Cotes du `style` dans le repère du lieu (`repere` : origine à la tête sud du pont Alexandre III, y vers le dôme, x vers l'ouest). `aire`, `voile`, `coiffes`, `ecran` du catalogue sont réécrits à chaque construction. Sortie vers `invalides` prévue vers (−196 ; −975,2), y 500 du repère : l'aire s'arrête à 493, passage à garder dégagé.",
   "rang": 45,
   "paquet": {
-    "version": 7,
+    "version": 10,
     "constructeur": "esplanade",
     "releve": {
       "bbox": [
@@ -20,6 +20,192 @@
       "opencities": true
     },
     "style": {
+      "barriere": [
+        -7.4,
+        7.4
+      ],
+      "limite": {
+        "repere": [
+          -264.7,
+          -451.3,
+          -62.22
+        ],
+        "ligne": [
+          [
+            -400,
+            1.5
+          ],
+          [
+            15.2,
+            1.5
+          ],
+          [
+            15.21,
+            -36.5
+          ],
+          [
+            84,
+            -36.5
+          ],
+          [
+            84.01,
+            -42
+          ],
+          [
+            110,
+            -42
+          ],
+          [
+            110.01,
+            -150
+          ],
+          [
+            400,
+            -150
+          ]
+        ],
+        "sol": [
+          [
+            15.1,
+            -4
+          ],
+          [
+            44,
+            -37
+          ],
+          [
+            73,
+            -25.5
+          ],
+          [
+            86.5,
+            -31.5
+          ],
+          [
+            110,
+            -42
+          ],
+          [
+            2000,
+            -150
+          ]
+        ],
+        "cote": "sud",
+        "pre": "repli",
+        "sans": [
+          "z-bordure-11",
+          "z-peinture-11",
+          "z-mur-dos"
+        ],
+        "vue": {
+          "nom": "bourbon",
+          "yeux": [
+            [
+              6,
+              -5
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              20,
+              -5
+            ],
+            [
+              20,
+              5
+            ],
+            [
+              40,
+              -5
+            ],
+            [
+              40,
+              5
+            ],
+            [
+              56,
+              -5
+            ],
+            [
+              56,
+              5
+            ],
+            [
+              75,
+              -5
+            ],
+            [
+              75,
+              5
+            ],
+            [
+              100,
+              -5
+            ],
+            [
+              100,
+              5
+            ]
+          ],
+          "caps": [
+            -28,
+            0,
+            28
+          ],
+          "pixels": 10,
+          "plafond": 2800,
+          "modeles": [
+            [
+              "platane-loin",
+              "platanes"
+            ],
+            [
+              "reverbere-loin",
+              "i-reverbere"
+            ]
+          ],
+          "sans": [
+            "bourbon-peinture",
+            "bourbon-fers"
+          ],
+          "sol": [
+            -300,
+            -100
+          ],
+          "cuits": [
+            "z-monument-fronts",
+            "z-monument-portique",
+            "z-mur",
+            "z-mur-dos",
+            "z-mur-ombre"
+          ],
+          "siens": [
+            "z-feuilles"
+          ],
+          "entiers": [
+            "bourbon-seine"
+          ],
+          "portee": {
+            "volumes": 100,
+            "feuilles": 102
+          },
+          "zone": [
+            -299,
+            -495,
+            2000,
+            2000
+          ],
+          "tenu": [
+            "esplanade-volumes1",
+            -480,
+            -560,
+            -299,
+            -430
+          ]
+        }
+      },
       "genre": "rue",
       "repere": [
         -379,
@@ -145,10 +331,11 @@
           -8
         ],
         [
-          -131,
-          -19,
-          -105,
-          -4
+          -131.4,
+          -20.09,
+          -105.4,
+          -3.69,
+          6.38
         ]
       ],
       "arbres_releve": [
@@ -211,6 +398,21 @@
           3.4,
           "sandwicherie"
         ]
+      ],
+      "caches": {
+        "vus_de": [
+          "bourbon"
+        ],
+        "dessin": {
+          "SEUIL": 4
+        }
+      },
+      "accord": {
+        "clarte": 0.79,
+        "clarte_trottoir": 1.05
+      },
+      "paves_hors": [
+        "Quai d'Orsay"
       ]
     }
   },
@@ -218,7 +420,7 @@
     "octetsMax": 2097152,
     "fermeture": "barriere",
     "porte": -2,
-    "proto": 16,
+    "proto": 17,
     "pietons": true,
     "x": -264.7,
     "y": -451.3,
@@ -296,11 +498,11 @@
         21.4
       ],
       [
-        -273.331,
-        -456.237,
+        -273.101,
+        -455.728,
         13.0,
-        7.5,
-        21.4
+        8.2,
+        27.78
       ]
     ],
     "carte": {
@@ -316,7 +518,14 @@
     "remplace": [
       "esplanade-loin",
       "esplanade-massifs",
-      "zone-bourbon-bourbon-murs-dos"
+      "zone-bourbon-loin-esplanade-sol",
+      "zone-bourbon-loin-esplanade-bordure-00",
+      "zone-bourbon-loin-esplanade-peinture-00",
+      "zone-bourbon-loin-esplanade-mur",
+      "zone-bourbon-loin-esplanade-mur-dos",
+      "zone-bourbon-loin-esplanade-feuilles",
+      "zone-bourbon-loin-esplanade-volumes",
+      "zone-bourbon-loin-esplanade-fond"
     ],
     "voile": [
       {
@@ -355,8 +564,13 @@
         ]
       ]
     },
+    "repli": [
+      "repli-sol",
+      "repli-seine",
+      "repli-feuilles",
+      "repli-volumes"
+    ],
     "parent": "bourbon",
     "sansPlace": 0
-  },
-  "horsJeu": "T784 : brouillon de relevé, non dessiné (T785)"
+  }
 }

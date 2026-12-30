@@ -20,11 +20,12 @@ const BOUCLE = [[104, 165], [140, 179], [560, 179], [760, 178], [1040, 177], [10
 const TOUR = ['rivoli', 'rohan', 'louvre', 'galerie', 'quai'], place = async () => { const s = makeWalker(60, 150, 0); await rester(s, 1); return s; };
 
 describe('la boucle du Louvre', () => {
-  for (const [nom, v] of [['en marchant', DEFAULT_WALKER.speed], ['en sprint', SPRINT.v]]) it(`${nom}, dans les deux sens : aucun piège, une barrière attendue 2,5 s au plus, deux lieux dessinés au plus, rien ne part en vue`, async () => {
+  for (const [nom, v] of [['en marchant', DEFAULT_WALKER.speed], ['en sprint', SPRINT.v]]) it(`${nom}, dans les deux sens : aucun piège, une barrière attendue 2,5 s au plus, deux lieux dessinés au plus (trois au carrefour du quai), rien ne part en vue`, async () => {
     const s = await place(), ordre = [], coince = []; let max = 0, attente = 0, pire = 0, av = null, n = 0;
+    // T822 : au bout est du quai, `galerie` est un carrefour (`louvre` et `arts`, portes à 48 m) : ces trois-là, et eux seuls, se dessinent ensemble
     // presque immobile : contre la barrière d'une porte qui n'a pas fini de s'ouvrir, c'est une attente, bornée ; ailleurs, un piège
     B.voir = () => {
-      max = Math.max(max, vues().length); if (B.ici !== ordre.at(-1)) ordre.push(B.ici);
+      const V = vues(); max = Math.max(max, V.length - (['galerie', 'louvre', 'arts'].every(k => V.includes(k)) ? 1 : 0)); if (B.ici !== ordre.at(-1)) ordre.push(B.ici);
       if (av && n++ > 60 && Math.hypot(s.x - av[0], s.y - av[1]) < 0.3 * v * DT) { if (PORTES.some(p => Math.abs((s.x - p.x) * p.nx + (s.y - p.y) * p.ny) < 1 && Math.hypot(s.x - p.x, s.y - p.y) < 22)) attente++; else coince.push([Math.round(s.x), Math.round(s.y)].join()); } else { pire = Math.max(pire, attente); attente = 0; }
       av = [s.x, s.y];
     };

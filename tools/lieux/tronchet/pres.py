@@ -1,5 +1,5 @@
-"""T900, T901 : les devantures en haute définition de la rue Tronchet (docs/lieux/devantures-hd.md). Trottoir ouest, à l'ombre : Café Madeleine (12 m), Michel Croizel (8,8 m), Saint Jamais (9 m), Centrale
-d'Optique (4,3 m) ; trottoir est, au soleil (`au_soleil`) : Pierre Cuvex (8,8 m), Caramel (6,8 m). Leur dehors est la façade simple refaite au propre, aux cotes et aux teintes de `boutiques.py` (docs/details-tronchet.md) ; leur dedans vient de leur métier, tel quel.
+"""T900, T901, T931 : les devantures en haute définition de la rue Tronchet (docs/lieux/devantures-hd.md). Trottoir ouest, à l'ombre : Café Madeleine (12 m), Michel Croizel (8,8 m), Saint Jamais (9 m), Centrale
+d'Optique (4,3 m), Kuiten et Cosy (devantures de pierre) ; trottoir est, au soleil (`au_soleil`) : Pierre Cuvex (8,8 m), Caramel (6,8 m), Village Madeleine (store rayé, terrasse). Leur dehors est la façade simple refaite au propre, aux cotes et aux teintes de `boutiques.py` (docs/details-tronchet.md) ; leur dedans vient de leur métier, tel quel.
 Une adresse de plus : sa palette, son nom, sa salle garnie, puis `facade` et `store` à ses cotes. Repère : `s` vers la droite vu de la rue (vers le nord à l'ouest, vers le sud à l'est), `d` vers la rue, `z` vers le haut."""
 import json, math, os, random
 
@@ -30,7 +30,7 @@ def nom(A, cle, toile, h=0.44, pas=146):
     """L'enseigne de la devanture simple (`enseignes_rue.RUE`), même tracé, même corps, même place, sur la toile de la banne. Rend sa largeur en mètres."""
     texte, _, c, genre, e, esp, pente, part, *_ = ER.RUE[cle]; l = ER.prop(cle) * h; w = round(l * pas); H = round(h * pas)
     def traits(d, l_, h_):
-        k = h_ * part; x = (l_ - ER.large(texte, esp, e) * k) / 2; ER.ecrire(d, x, h_ / 2 + k / 2, k, texte, c, e, esp, genre, pente)
+        k = h_ * part; x = (l_ - ER.large(texte, esp, e) * k) / 2; ER.ecrire(d, x, h_ / 2 + k * (0.8 if set(texte) & set('pqgyj') else 1.0) / 2, k, texte, c, e, esp, genre, pente)
     A.tuile('nom', feuille(w, H, toile, traits) * (1 + 0.08 * bruit(H, w, (3, 9), 5))[..., None]); return l
 def facade(A, baies, porte, Z, V, corniche, caissons=3, meneaux=2, imposte=2.25, vantaux=1, poignee='barre', bout=0.2):
     """Soubassement à caissons, glaces dans leurs châssis, pilastres des deux bouts, porte, bandeau et corniche fermés aux bouts (B1108). `c-bandeau` : le bois, mat ; verni, il reflétait le ciel que le store lui cache. `corniche` : (dessous, dessus)."""
@@ -48,6 +48,36 @@ def facade(A, baies, porte, Z, V, corniche, caissons=3, meneaux=2, imposte=2.25,
     A.moulure(0, L, [(0.14, V + 0.03), (0.155, V + 0.035), (0.155, V + 0.055), (0.14, V + 0.06)], 'metal')
     P = [(0.14, z0), (0.19, z0 + 0.02), (0.24, z0 + 0.035), (0.24, z1 - 0.03), (0.05, z1), (0.02, haut)]; A.moulure(0, L, P, 'bois', fin=1.4); [A.face([(x, *P[i]) for i in (0, 2, 3)] + [(x, 0.14, z1 - 0.014)], 'bois', (g, 0, 0)) for x, g in ((0, -1), (L, 1))]
     [A.face([(x, -0.03, z1), (x, 0.05, z1), (x, 0.02, haut), (x, -0.03, haut)], 'bois', (g, 0, 0)) for x, g in ((0, -1), (L, 1))]      # la pierre ne commence qu'à 2 à 4 cm sous `haut` : la corniche s'arrêtait plus bas, on voyait le ciel par-dessus (T901)
+def facade_pierre(A, baies, porte, Z, V, corniche, meneaux=1, imposte=2.12, bout=0.34, assise=0.325, pied=0.19):
+    """T931 : pas de bois ; deux piles de pierre à bossages, dans le prolongement des assises du mur de la maison (la première finit à `pied`), un linteau de pierre plat et des châssis d'acier fins d'un bout à l'autre. Mêmes fermetures que `facade`. 'bois' est la pierre, 'use' celle du pied, 'metal' l'acier."""
+    L = A.L; z0, z1 = corniche; haut = HAUTS[A.cle]; p0, p1 = porte; A.part = 'pierre'; j = 0.028
+    for x0, x1 in ((0.0, bout), (L - bout, L)):
+        A.pan(x0, x1, SOL, V, 0.035, 'c-joint', 1.0); [A.joue(x, -0.09, 0.035, SOL, V, 'bois', q, 1.0) for x, q in ((x0, -1), (x1, 1))]; k = 0; z = pied - assise
+        while z < V - 0.02:
+            a, b = max(SOL - 0.02, z + j / 2), min(V, z + assise - j / 2); mat = 'use' if k == 0 else 'bois'; z += assise
+            if b - a > 0.03: e = 0.012; Q = [(x0, a), (x1, a), (x1, b), (x0, b)]; R_ = [(x0 + e, a + e), (x1 - e, a + e), (x1 - e, b - e), (x0 + e, b - e)]; A.pan(x0 + e, x1 - e, a + e, b - e, 0.07, mat); [A.face([(*Q[i][:1], 0.035, Q[i][1]), (Q[n][0], 0.035, Q[n][1]), (R_[n][0], 0.07, R_[n][1]), (R_[i][0], 0.07, R_[i][1])], mat, o) for i, n, o in ((0, 1, (0, 0.5, -1)), (1, 2, (1, 0.5, 0)), (2, 3, (0, 0.5, 1)), (3, 0, (-1, 0.5, 0)))]
+            if z < V - 0.02: g = x0 == 0; A.joue(x0 if g else x1, 0.035, 0.07, b - 0.012, z + j / 2 + 0.012, 'c-joint', 1 if g else -1, 1.0)      # le bout du joint, contre le mur de la maison : ouvert de 2 cm (B1108)
+            k += 1
+    A.part = 'menuiserie'
+    for a, b in baies: A.bloc(a - 0.01, b + 0.01, -0.08, 0.055, SOL - 0.02, Z, 'use', 'fh', 0.9); E.cadre(A, a, b, Z, V, 'metal', meneaux, 0.055, d0=-0.06, d1=0.035)
+    for a, b in ((max(b for _, b in baies if b <= p0 + 1e-6), p0), (p1, min(a for a, _ in baies if a >= p1 - 1e-6))): gauche = b == p0; A.bloc(a, b, -0.16, 0.06, SOL - 0.02, V, 'bois', 'fg' if gauche else 'fd', 0.7); A.joue(b if gauche else a, 0.05, 0.06, SOL - 0.02, V, 'bois', 1 if gauche else -1, 0.7)
+    # Côté porte, `porte` pose sa joue d'acier dans le plan de la pile, et son plafond dans celui du linteau : la pierre s'arrête à leur bord, sinon les deux clignotent en triangles sombres (T931).
+    E.porte(A, p0, p1, V, 'metal', 'c-laiton', imposte=imposte, soub=0.16)
+    # le linteau en trois hauteurs : d'un seul pan, l'ombre de la corniche descendait jusqu'en bas et le noircissait (T934)
+    A.part = 'linteau'; [A.pan(0, L, a, b, 0.14, 'c-pierre') for a, b in ((V, z0 - 0.2), (z0 - 0.2, z0 - 0.1), (z0 - 0.1, z0 + 0.02))]; [A.plat(a, b, c, 0.14, V, 'c-pierre', False, 1.2) for a, b, c in ((0, p0, -0.16), (p0, p1, 0.05), (p1, L, -0.16))]; [A.joue(x, -0.03, 0.14, V, z1, 'c-pierre', g) for x, g in ((0, -1), (L, 1))]
+    P = [(0.14, z0), (0.2, z0 + 0.012), (0.24, z0 + 0.03), (0.24, z1 - 0.01), (0.05, z1), (0.02, haut)]; A.moulure(0, L, P, 'c-pierre', fin=1.2); [A.face([(x, *P[i]) for i in (0, 2, 3)] + [(x, 0.14, z1 - 0.004)], 'c-pierre', (g, 0, 0)) for x, g in ((0, -1), (L, 1))]
+    [A.face([(x, -0.03, z1), (x, 0.05, z1), (x, 0.02, haut), (x, -0.03, haut)], 'c-pierre', (g, 0, 0)) for x, g in ((0, -1), (L, 1))]
+def estrade(A, a, b, Z, mat, k=0.7):
+    """Le plancher d'une vitrine basse, à la hauteur du seuil de la glace : l'estrade du métier est à 36 cm, trop haute ici."""
+    with A.dedans(): A.part = 'estrade'; A.bloc(a, b, -0.98, -0.06, SOL, Z - 0.004, mat, 'h', 0.6); A.pan(a, b, SOL, Z - 0.004, -0.98, mat, dos=True)
+def teintes(A, liste):
+    """Des pièces du métier dans d'autres teintes : [(nom, s, d, z, angle, {matière: autre matière})]. Même forme ; elles sont cuites dans la salle de l'adresse, la pièce partagée ne change pas. Une matière en `+` est prise dans la palette de l'adresse."""
+    for nom_, s, d, z, a, quoi in liste:
+        i0 = len(A.F)
+        with A.dedans(nom_, (s, d, z, a)): VE.PIECES[nom_](A)
+        A.poses.pop()
+        for i in range(i0, len(A.F)):
+            P, N, mat, *r = A.F[i]; neuf = quoi.get(mat, mat) if isinstance(mat, str) else mat; ici = isinstance(neuf, str) and neuf[0] == '+'; A.F[i] = (P, N, neuf[1:] if ici else neuf, *r); A.de[i] = (0 if ici else A.de[i][0], None)
 def debout(garni):
     """Les meubles posés au sol montent avec lui (`salle`), et ce qui est posé sur leurs tables aussi : sinon leurs pieds y entrent de 12 mm."""
     au_sol = lambda d, z: abs(z - SOL) < 1e-6 and d < 0; tables = [(s, d) for n, s, d, z, *_ in garni if au_sol(d, z) and n.startswith('table')]
@@ -63,23 +93,25 @@ def salle(A, f, *a, **o):
     finally: del A.plat, A.face
 
 
-def store(A, d1, z0, z1, h, bras, n, large, d0=0.15, bord=0.05, lampes=()):
-    """La toile tendue entre ses bras, son lambrequin droit ourlé au nom, son dessous qui suit la pente et son dos fermé (B1108). `large` : largeur du nom."""
+def store(A, d1, z0, z1, h, bras, n, large, d0=0.15, bord=0.05, lampes=(), raye=None):
+    """La toile tendue entre ses bras, son lambrequin droit ourlé au nom, son dessous qui suit la pente et son dos fermé (B1108). `large` : largeur du nom.
+    `raye` (T931) : (matière des bandes noires, bandes de `boutiques.rayures`) ; les autres sont en 'toile', les deux bouts et ce qui est derrière le nom restent noirs."""
     A.part = 'store'; x0, x1 = bord, A.L - bord; w = (x1 - x0) / n; m = (d0 + d1) / 2, (z0 + z1) / 2
-    onde = lambda i: 0.011 * math.sin(i * 2.4) + 0.007 * math.sin(i * 1.1); creux = lambda i: (0.016 + 0.01 * math.sin(i * 1.9)) * (0 < i < n)
+    onde = lambda i: 0.011 * math.sin(i * 2.4) + 0.007 * math.sin(i * 1.1); creux = lambda i: (0.016 + 0.01 * math.sin(i * 1.9)) * (0 < i < n); noir, N, i0, i1 = raye if raye else ('toile', 1, 0, 1)
     for i in range(n):
+        q = i * N // n; bande = noir if q % 2 == 0 else 'toile'; chute = noir if i0 <= q < i1 else bande
         a, b = x0 + w * i, x0 + w * (i + 1); q, r = onde(i), onde(i + 1); u, v = creux(i), creux(i + 1); g = -(r - q) / w * 6
-        A.face([(a, d0, z0), (b, d0, z0), (b, m[0], m[1] - v), (a, m[0], m[1] - u)], 'toile', (g, 1, 0.4)); A.face([(a, m[0], m[1] - u), (b, m[0], m[1] - v), (b, d1 + r, z1), (a, d1 + q, z1)], 'toile', (g, 1, 0.4))
-        A.face([(a, d1 + q * 1.6, z1 - h), (b, d1 + r * 1.6, z1 - h), (b, d1 + r, z1), (a, d1 + q, z1)], 'toile', (g, 1, 0)); A.face([(a, d1 + q * 1.6 + 0.004, z1 - h), (b, d1 + r * 1.6 + 0.004, z1 - h), (b, d1 + r * 1.6 + 0.004, z1 - h + 0.022), (a, d1 + q * 1.6 + 0.004, z1 - h + 0.022)], 'c-ourlet', (0, 1, 0))
-    A.face([(x0, d0, z0 - 0.03), (x1, d0, z0 - 0.03), (x1, d1 - 0.02, z1 - 0.03), (x0, d1 - 0.02, z1 - 0.03)], 'c-dessous', (0, -0.2, -1), 2.0); A.face([(x0, d1 - 0.02, z1 - h), (x1, d1 - 0.02, z1 - h), (x1, d1 - 0.02, z1 - 0.03), (x0, d1 - 0.02, z1 - 0.03)], 'toile', (0, -1, 0))
-    [A.face([(s, d0, z0), (s, d1, z1), (s, d1, z1 - h)], 'toile', (g, 0, 0), u=[0, d1 - d0, d1 - d0]) for s, g in ((x0, -1), (x1, 1))]
+        A.face([(a, d0, z0), (b, d0, z0), (b, m[0], m[1] - v), (a, m[0], m[1] - u)], bande, (g, 1, 0.4)); A.face([(a, m[0], m[1] - u), (b, m[0], m[1] - v), (b, d1 + r, z1), (a, d1 + q, z1)], bande, (g, 1, 0.4))
+        A.face([(a, d1 + q * 1.6, z1 - h), (b, d1 + r * 1.6, z1 - h), (b, d1 + r, z1), (a, d1 + q, z1)], chute, (g, 1, 0)); A.face([(a, d1 + q * 1.6 + 0.004, z1 - h), (b, d1 + r * 1.6 + 0.004, z1 - h), (b, d1 + r * 1.6 + 0.004, z1 - h + 0.022), (a, d1 + q * 1.6 + 0.004, z1 - h + 0.022)], 'c-ourlet', (0, 1, 0))
+    A.face([(x0, d0, z0 - 0.03), (x1, d0, z0 - 0.03), (x1, d1 - 0.02, z1 - 0.03), (x0, d1 - 0.02, z1 - 0.03)], 'c-dessous', (0, -0.2, -1), 2.0); A.face([(x0, d1 - 0.02, z1 - h), (x1, d1 - 0.02, z1 - h), (x1, d1 - 0.02, z1 - 0.03), (x0, d1 - 0.02, z1 - 0.03)], noir, (0, -1, 0))
+    [A.face([(s, d0, z0), (s, d1, z1), (s, d1, z1 - h)], noir, (g, 0, 0), u=[0, d1 - d0, d1 - d0]) for s, g in ((x0, -1), (x1, 1))]
     pente = (z1 - z0) / (d1 - d0); sous = lambda d: z0 + pente * (d - d0) - 0.04
     for s in bras: b_ = sous(0.12) - 0.55; A.face([(s - 0.015, 0.1, b_), (s + 0.015, 0.1, b_), (s + 0.015, d1 - 0.04, sous(d1 - 0.04)), (s - 0.015, d1 - 0.04, sous(d1 - 0.04))], 'use', (0, 0, -1)); [A.face([(s + g * 0.015, 0.1, b_), (s + g * 0.015, d1 - 0.04, sous(d1 - 0.04)), (s + g * 0.015, d1 - 0.04, sous(d1 - 0.04) + 0.03), (s + g * 0.015, 0.1, b_ + 0.03)], 'use', (g, 0, 0)) for g in (-1, 1)]
     for s in lampes: d = d1 - 0.3; A.tour(s, d, sous(d) - 0.05, [(0.045, 0), (0.05, 0.05)], 'metal', 6); A.plat(s - 0.035, s + 0.035, d - 0.035, d + 0.035, sous(d) - 0.049, 'c-lampe', False, k=2.6)
     A.part = 'nom'; x = (A.L - large) / 2; E.affiche(A, 'nom', x, z1 - h, large, h, d1 + 0.03); A.pan(x, x + large, z1 - h, z1 - h + 0.022, d1 + 0.034, 'c-ourlet')      # l'ourlet ne s'arrête pas au nom
-def enseigne(A, cle, k, V):
+def enseigne(A, cle, k, V, d=0.14, francs=''):
     """Le nom en relief sur un bandeau sans store, capitales de `k` au milieu de ses 68 cm, à la largeur qu'il a sur la devanture simple."""
-    texte, _, _, genre, e, esp, *_ = ER.RUE[cle]; A.part = 'nom'; A.lettres(texte, A.L / 2, V + 0.34 - k / 2, 0.14, k, 'c-lettre', 'c-tranche', e, esp, genre, 0.022)
+    texte, _, _, genre, e, esp, *_ = ER.RUE[cle]; A.part = 'nom'; A.lettres(texte, A.L / 2, V + 0.34 - k / 2, d, k, 'c-lettre', 'c-tranche', e, esp, genre, 0.022, francs=francs)
 def drapeau(A, cle, s, z=3.06, h=0.6):
     """L'enseigne en drapeau de la devanture simple, à lire du trottoir : panneau de tôle peint des deux côtés, sa potence de fer."""
     f, fond, c = ER.DRAPEAUX[cle]; A.part = 'drapeau'; d0, d1 = 0.24, 0.24 + h
@@ -138,21 +170,21 @@ def chaise(A, s, d, g, toile, biais=0.0):
     for u, v in ((-0.15, -0.15), (-0.15, 0.15), (0.16, -0.16), (0.16, 0.16)):
         x, y = u * 1.25, v * 1.2; e = 0.013
         for i in range(3): t0, t1 = 2.094 * i, 2.094 * (i + 1); a, b, a1, b1 = math.cos(t0) * e, math.sin(t0) * e, math.cos(t1) * e, math.sin(t1) * e; A.face([pt(x + a, y + b, 0), pt(x + a1, y + b1, 0), pt(u + a1, v + b1, 0.44), pt(u + a, v + b, 0.44)], 'c-rotin', vers(a + a1, b + b1, 0))
-def gueridon(A, s, d):
+def gueridon(A, s, d, n=9):
     """Une table ronde de terrasse : marbre cerclé de laiton, fût et pied de fonte."""
-    A.tour(s, d, SOL + 0.72, [(0.33, 0), (0.335, 0.03)], 'metal', 14); A.tour(s, d, SOL + 0.75, [(0.335, 0), (0, 0.002)], 'c-marbre', 14); A.tour(s, d, SOL + 0.08, [(0.03, 0), (0.022, 0.64)], 'c-fonte', 6); A.tour(s, d, SOL, [(0.21, 0), (0.19, 0.025), (0.035, 0.09)], 'c-fonte', 9)
+    A.tour(s, d, SOL + 0.72, [(0.33, 0), (0.335, 0.03)], 'metal', 14); A.tour(s, d, SOL + 0.75, [(0.335, 0), (0, 0.002)], 'c-marbre', 14); A.tour(s, d, SOL + 0.08, [(0.03, 0), (0.022, 0.64)], 'c-fonte', 6); A.tour(s, d, SOL, [(0.21, 0), (0.19, 0.025), (0.035, 0.09)], 'c-fonte', n)
 def haie(A, s, d0, d1, sel):
     """Un bac de bois peint et sa haie taillée, irrégulière, des rameaux qui dépassent."""
     R = random.Random(sel); w = 0.22; z0, z1 = SOL + 0.04, 0.54; A.bloc(s - w, s + w, d0, d1, z0, z1, 'c-bac', 'fagd', 0.7); [A.bloc(s - w - 0.015, s + w + 0.015, d0 - 0.015, d1 + 0.015, a, b, 'c-bac', 'fagdh') for a, b in ((z1 - 0.05, z1), (z0, z0 + 0.05))]
-    n, m = 6, 3; S = [-1, -0.35, 0.35, 1]; G = lambda: R.uniform(-0.022, 0.022); zt = 1.13
+    n, m = 6 * max(1, round((d1 - d0) / 1.2)), 3; S = [-1, -0.35, 0.35, 1]; G = lambda: R.uniform(-0.022, 0.022); zt = 1.13
     top = [[(s + (w - 0.03) * S[j] + G(), d0 + 0.04 + (d1 - d0 - 0.08) * i / n + G(), zt + (0.045 if j in (1, 2) else -0.02) + 1.4 * G()) for j in range(4)] for i in range(n + 1)]
-    mi = [[(s + (w + 0.0) * g + G(), d0 + 0.03 + (d1 - d0 - 0.06) * i / n + G(), 0.85 + G()) for g in (-1, 1)] for i in range(n + 1)]; f = lambda i, v0, v1: ('haie', (i / n, v0, (i + 1) / n, v1))
+    mi = [[(s + (w + 0.0) * g + G(), d0 + 0.03 + (d1 - d0 - 0.06) * i / n + G(), 0.85 + G()) for g in (-1, 1)] for i in range(n + 1)]; f = lambda i, v0, v1: ('haie', (i % 6 / 6, v0, (i % 6 + 1) / 6, v1))
     for i in range(n):
-        for j in range(m): A.face([top[i][j], top[i + 1][j], top[i + 1][j + 1], top[i][j + 1]], ('haie', (i / n, j / 3, (i + 1) / n, (j + 1) / 3)), (0, 0, 1))
+        for j in range(m): A.face([top[i][j], top[i + 1][j], top[i + 1][j + 1], top[i][j + 1]], ('haie', (i % 6 / 6, j / 3, (i % 6 + 1) / 6, (j + 1) / 3)), (0, 0, 1))
         for k, g in ((0, -1), (1, 1)):
             t = 3 * k; bas = [(s + g * (w - 0.03), mi[q][k][1], 0.53) for q in (i, i + 1)]; A.face([bas[0], bas[1], mi[i + 1][k], mi[i][k]], f(i, 0, 0.5), (g, 0, 0)); A.face([mi[i][k], mi[i + 1][k], top[i + 1][t], top[i][t]], f(i, 0.5, 1), (g, 0, 0.3))
     for i, g in ((0, -1), (n, 1)): b = [(s + x * (w - 0.03), mi[i][0][1], 0.53) for x in (-1, 1)]; A.face([b[0], b[1], mi[i][1], mi[i][0]], ('haie', (0.1, 0, 0.45, 0.5)), (0, g, 0)); A.face([mi[i][0], mi[i][1], top[i][3], top[i][0]], ('haie', (0.1, 0.5, 0.45, 1)), (0, g, 0.2)); A.face([top[i][0], top[i][1], top[i][2], top[i][3]], ('haie', (0.1, 0.8, 0.45, 1)), (0, g, 0.2))
-    for _ in range(10):
+    for _ in range(10 * n // 6):
         x, y = s + R.uniform(-w, w) * 0.85, R.uniform(d0 + 0.08, d1 - 0.08); a, l, h = R.uniform(0, 6.28), R.uniform(0.035, 0.055), R.uniform(0.05, 0.1); q = R.uniform(0, 0.8)
         for u, v in ((math.cos(a) * l, math.sin(a) * l), (-math.sin(a) * l, math.cos(a) * l)): e, k = x + G(), y + G(); A.face([(x - u, y - v, zt - 0.02), (x + u, y + v, zt - 0.02), (e + u * 0.3, k + v * 0.3, zt + h), (e - u * 0.3, k - v * 0.3, zt + h * 0.9)], ('haie', (q, 0.3, q + 0.12, 0.6)), (-v, u, 0.3 * l))
 
@@ -310,4 +342,103 @@ def caramel(a, b):
     return au_soleil(A)
 
 
-RECETTES = {'madeleine': (madeleine, HAUT), 'croizel': (croizel, HAUT), 'jamais': (jamais, HAUT), 'centrale': (centrale, HAUT), 'cuvex': (cuvex, HAUT), 'caramel': (caramel, HAUT)}      # la recette et le plafond de sa pièce
+# ---------------------------------------------------------------- Kuiten
+PIERRE_K, NOIR = (188, 178, 158), (24, 22, 24)
+ZK = 0.2
+LAMPES_KUITEN = [(s, -0.3, 2.45, 0.95) for s in (1.05, 3.95)] + [(s, -1.4, 2.6, 1.15) for s in (0.9, 2.5, 4.1)] + [(s, -2.35, 2.7, 0.95) for s in (0.9, 2.5, 4.1)]
+TEINTES_KUITEN = [
+    ('mannequin-jupe', 0.78, -0.5, ZK, 10, {'coton': 'maille', 'c-vert': 'c-terre', 'c-cuir': 'c-camel'}), ('mannequin-jupe', 4.2, -0.5, ZK, -12, {'coton': '+toile', 'c-vert': 'c-marine', 'c-cuir': 'c-noir'}),
+    ('mannequin-maille', 1.62, -1.55, SOL + 0.012, 14, {'c-canard': 'c-moutarde', 'c-camel': 'c-gris'})]
+GARNI_KUITEN = [
+    ('gradin-chene', 1.42, -0.42, ZK), ('pile-mailles', 1.42, -0.42, ZK + 0.42, 6), ('gradin-chene', 3.58, -0.42, ZK), ('pile-vive', 3.58, -0.42, ZK + 0.42, -6), ('chapeau-feutre', 2.95, -1.42, TV + 0.2, 20),
+    ('etagere-claire', 0.07, -1.35, SOL, 90), ('etagere-claire', 0.07, -2.4, SOL, 90), ('etagere-noyer', 4.93, -1.35, SOL, -90), ('etagere-noyer', 4.93, -2.4, SOL, -90),
+    ('table-chene', 2.5, -1.55, SOL), ('pile-mailles', 2.2, -1.5, TV, -6), ('pile-sombre', 2.55, -1.6, TV, 8), ('pile-vive', 2.88, -1.5, TV, -4),
+    ('suspension-laiton', 2.5, -1.5, 2.15), ('suspension-laiton', 1.15, -0.72, 2.15, 15), ('suspension-laiton', 3.95, -0.62, 2.15)]      # la première à 10 cm du milieu de sa glace : au milieu, l'abat-jour renvoyait le soleil droit dans l'œil (17 ; t743 arrête à 12)
+
+
+def taillee(c):
+    """La teinte claire des piles : le linteau et la corniche sont de la même pierre (T934)."""
+    r, g, b = c; return int(r * 1.13), int(g * 1.12), int(b * 1.11)
+
+
+def pierre_acier(teinte_, acier=(72, 76, 80), autre=(150, 34, 36), tissu='tresse'):
+    """La palette d'une façade de pierre à châssis d'acier : 'toile' y est libre (pas de store), prise par une étoffe que le métier n'a pas."""
+    r, g, b = teinte_; return {**matieres(teinte_, autre, (int(r * 0.84), int(g * 0.84), int(b * 0.85))), 'bois': (taillee(teinte_), 'pierre', 0.16, 0.95, 0.0, 0), 'use': ((int(r * 0.84), int(g * 0.84), int(b * 0.85)), 'pierre', 0.3, 0.95, 0.0, 1), 'toile': (autre, tissu, 0.14, 0.95, 0.0, 2), 'metal': (acier, 'brosse', 0.1, 0.55, 0.3, 3)}
+
+
+def kuiten(a, b):
+    """Pierre à bossages, capitales noires sur le linteau, deux glaces étroites : une maille chacune, l'écrue sur jupe rouille, la rouge sur jupe marine, et des murs de lainages pliés."""
+    A = Atelier('kuiten', a, b, pierre_acier(PIERRE_K), {'c-pierre': (*taillee(PIERRE_K), 0.95), 'c-joint': (128, 119, 104, 0.95), 'c-lettre': NOIR, 'c-tranche': (52, 48, 48), 'c-laiton': (196, 156, 88, 0.4)}, LAMPES_KUITEN, VE.AMBIANCE, VE.CHAUD, metier=VE.palette(), **LARGE)
+    def papier(d, l, h):
+        for i in range(9): x = l * (0.14 + 0.09 * i); [d.line([(x - l * 0.04, h * y), (x, h * (y + 0.04)), (x + l * 0.04, h * y)], fill=(150, 34, 36), width=3) for y in (0.1, 0.17, 0.24, 0.31)]
+        [mot(d, l / 2, h * y, h * q, t, NOIR, 0.15) for t, y, q in (('LAINES', 0.55, 0.1), ('CACHEMIRES', 0.7, 0.07), ('MÉRINOS', 0.84, 0.07))]
+    A.tuile('papier', feuille(80, 88, (244, 240, 230), papier)); E.horaires(A, encre=NOIR); E.voiles(A, fenetre=REFLET); baies, porte = ((0.34, 1.75), (3.25, 4.66)), (1.85, 3.15)
+    salle(A, VE.salle, ('chemises', 'niches'), sol='chene', mur='c-sable', meuble='chene'); [estrade(A, x - 0.28 * (x < 1), y + 0.28 * (y > 4), ZK, 'chene') for x, y in baies]; teintes(A, TEINTES_KUITEN); VE.poser(A, debout(GARNI_KUITEN))
+    facade_pierre(A, baies, porte, ZK, 2.54, (3.22, 3.31)); enseigne(A, 'kujtali', 0.435, 2.54, francs='N')
+    A.part = 'papiers'; E.affiche(A, 'papier', 2.52, 1.2, 0.36, 0.396, -0.035); E.pied(A, 0, A.L)
+    return A
+
+
+# ---------------------------------------------------------------- Cosy
+PIERRE_C = (188, 178, 158)
+ZC = 0.12
+LAMPES_COSY = [(s, -0.3, 2.75, 0.95) for s in (1.1, 2.5, 3.9, 6.7, 8.1, 9.5)] + [(s, -1.5, 2.7, 1.1) for s in (1.0, 2.8, 4.6, 6.0, 7.8, 9.6)] + [(s, -2.4, 2.75, 0.95) for s in (0.9, 2.7, 4.5, 6.3, 8.1, 9.8)]
+MANTEAU = lambda laine, echarpe, bas='c-noir', pull='maille': {'c-camel': laine, 'c-bordeaux': echarpe, 'maille': pull, 'c-noir': bas}
+TEINTES_COSY = [
+    ('mannequin-manteau', 0.95, -0.52, ZC, 8, MANTEAU('c-ivoire', 'c-sable', 'c-gris', 'c-blanc')), ('mannequin-manteau', 3.55, -0.5, ZC, -10, MANTEAU('c-marine', 'c-gris')),
+    ('mannequin-manteau', 7.05, -0.5, ZC, 10, MANTEAU('c-vert', 'c-sable', 'c-noir', 'c-ivoire')), ('mannequin-costume', 9.55, -0.52, ZC, -10, {'c-bordeaux': 'c-noir', 'c-cuir': 'c-noir', 'drap': 'c-gris'}),
+    ('mannequin-jupe', 2.05, -0.62, ZC, -6, {'c-vert': 'c-noir', 'c-cuir': 'c-noir', 'coton': 'c-gris'})]
+GARNI_COSY = [
+    ('cube-blanc', 2.8, -0.5, ZC), ('sac-noir', 2.8, -0.5, ZC + 0.3, 12), ('cube-blanc', 8.25, -0.48, ZC, 6), ('escarpins', 8.25, -0.46, ZC + 0.3, -14),
+    ('portant-vestes', 2.4, -2.2, SOL, 6), ('table-blanche', 7.9, -1.95, SOL), ('pile-sombre', 7.65, -1.9, TV, 6), ('pile-mailles', 8.2, -1.95, TV, -10), ('sac-noir', 7.95, -1.75, TV, 14),
+    ('suspension-noire', 5.95, -1.6, 2.15), ('suspension-noire', 6.75, -1.6, 2.15), ('spots', 2.4, -0.95, HAUT - 0.01), ('spots', 8.2, -0.95, HAUT - 0.01)]
+
+
+def cosy(a, b):
+    """Pierre et grande glace à montants d'acier fins, plancher presque au trottoir ; une salle blanche et vide, cinq silhouettes longues : ivoire, gris, marine, vert, gris de flanelle."""
+    A = Atelier('cosy', a, b, pierre_acier(PIERRE_C), {'c-pierre': (*taillee(PIERRE_C), 0.95), 'c-joint': (128, 119, 104, 0.95), 'c-lettre': NOIR, 'c-tranche': (52, 48, 48), 'c-laiton': (196, 156, 88, 0.4)}, LAMPES_COSY, VE.AMBIANCE, VE.CHAUD, metier=VE.palette(), **LARGE)
+    def papier(d, l, h): d.rectangle([l * 0.05, h * 0.04, l * 0.95, h * 0.96], outline=NOIR, width=2); [mot(d, l / 2, h * y, h * q, t, NOIR, 0.13) for t, y, q in (('HIVER', 0.36, 0.12), ('MANTEAUX', 0.56, 0.07), ('ET LAINES', 0.7, 0.07))]
+    A.tuile('papier', feuille(80, 88, (246, 244, 238), papier)); E.horaires(A, encre=NOIR); E.voiles(A, fenetre=REFLET); baies, porte = ((0.34, 4.55), (6.05, 10.26)), (4.65, 5.95)
+    salle(A, VE.salle, (None, None, 'costumes', None, 'robes'), sol='c-sable', mur='c-laque', meuble='c-laque'); [estrade(A, x - 0.28 * (x < 1), y + 0.28 * (y > 9), ZC, 'c-gris') for x, y in baies]; teintes(A, TEINTES_COSY); VE.poser(A, debout(GARNI_COSY))
+    facade_pierre(A, baies, porte, ZC, 2.94, (3.62, 3.71), meneaux=2, imposte=2.2); enseigne(A, 'kozeme', 0.408, 2.94)
+    A.part = 'papiers'; E.affiche(A, 'papier', 5.32, 1.2, 0.32, 0.352, -0.035); E.pied(A, 0, A.L)
+    return A
+
+
+# ---------------------------------------------------------------- Village Madeleine
+CHARBON, ECRU, OR_CLAIR = (30, 28, 28), (204, 188, 158), (246, 226, 180)
+RANGS_VILLAGE, LIGNES = (1.717, 3.75, 5.783), (0.75, 2.05)                          # les tables de la terrasse simple
+LAMPES_VILLAGE = [(s, d, 1.95, 0.95) for s, d in ((1.75, -1.1), (5.35, -1.5), (6.55, -1.5))] + [(s, -1.5, 2.4, 0.9) for s in (0.9, 2.4, 3.75, 5.2, 6.7)] + [(s, -2.45, 2.6, 0.85) for s in (1.0, 2.9, 4.7, 6.5)] + [(s, 1.6, 2.8, 0.4) for s in (1.5, 3.75, 6.0)]
+GARNI_VILLAGE = [
+    ('cone', 1.75, -1.1, 1.95), ('cone', 5.35, -1.5, 2.05), ('cone', 6.55, -1.5, 2.05),
+    ('table-chene', 1.05, -0.95, SOL), ('fauteuil', 0.6, -1.45, SOL, 30), ('gouter', 1.1, -0.95, T, 10), ('table-chene', 2.4, -1.0, SOL), ('journal', 2.4, -1.0, T, -14),
+    ('vitrine-gateaux', 5.2, -1.85, C), ('machine-cafe', 6.65, -1.95, C)]
+
+
+def village(a, b):
+    """Bois charbon et filets de laiton, le grand store rayé noir et écru, sa guirlande d'ampoules, deux rangs de tables entre des haies ; un salon de thé dedans, comptoir de carreaux blancs."""
+    from boutiques import ampoules, rayures
+    A = Atelier('village', a, b, {**matieres((44, 40, 37), ECRU, (62, 57, 52), (178, 150, 108))}, {'c-bandeau': (40, 36, 34, 0.95), 'c-ourlet': (92, 84, 70), 'c-dessous': (38, 34, 31), 'c-noire': (34, 32, 32, 0.95), 'c-lampe': (255, 236, 200), 'c-rotin': (52, 46, 42), 'c-marbre': (214, 208, 196, 0.35), 'c-fonte': (44, 46, 48, 0.55), 'c-bac': (40, 66, 48, 0.6)}, LAMPES_VILLAGE, CA.AMBIANCE, CA.CHAUD, metier=CA.palette(), **LARGE)
+    l = nom(A, 'temple', (34, 32, 32)); A.tuile('haie', feuillage()); A.tuile('noire', cannage((44, 42, 42), (150, 140, 122))); A.tuile('ecrue', cannage((206, 190, 158), (238, 230, 210))); E.horaires(A, encre=CHARBON)
+    def carte(d, l_, h):
+        d.rectangle([l_ * 0.05, h * 0.035, l_ * 0.95, h * 0.965], outline=(178, 150, 108), width=4); mot(d, l_ / 2, h * 0.18, h * 0.085, 'THÉS', OR_CLAIR, 0.16)
+        for i, t in enumerate(('CAFÉS', 'TARTES', 'BRIOCHES', 'SALADES', 'GAUFRES')): mot(d, l_ / 2, h * (0.35 + 0.13 * i), h * 0.055, t, (236, 228, 208), 0.14)
+    A.tuile('carte', feuille(80, 88, (40, 37, 36), carte)); E.voiles(A, fenetre=REFLET); baies, porte = ((0.2, 3.0), (4.5, 7.3)), (3.1, 4.4)
+    salle(A, CA.salle, comptoir=(4.6, 7.2), facade='metro', dessus='c-marbre', murs=((0.06, 2.74, 'salon'), (4.68, 7.44, 'coffee')), ton='c-sauge', lambris=('c-creme', 1.05), sol='carreau', coussins=()); CA.poser(A, debout(GARNI_VILLAGE))
+    facade(A, baies, porte, 0.42, 2.53, (3.21, 3.3), imposte=2.12, meneaux=1)
+    N, i0, i1, *_ = rayures(A.L - 0.1, l); store(A, 2.8, 3.31, 3.19, 0.44, (0.1, 1.9, 3.75, 5.6, 7.4), 2 * N, l, raye=('c-noire', N, i0, i1))
+    A.part = 'guirlande'; G = [(0.05 + s, 2.75 - z) for s, z in ampoules(A.L - 0.1)]; d = 2.84
+    for (s, z), (t, y) in zip([(0.05, 2.75), *G], [*G, (A.L - 0.05, 2.75)]): A.face([(s, d, z - 0.004), (t, d, y - 0.004), (t, d, y + 0.004), (s, d, z + 0.004)], 'c-noire', (0, 1, 0))
+    for s, z in G: A.tour(s, d, z - 0.012, [(0.014, -0.012), (0.014, 0.02)], 'c-noire', 3); A.tour(s, d, z - 0.075, [(0.0, 0.0), (0.03, 0.022), (0.014, 0.055)], 'c-lampe', 5, k=2.6)
+    A.part = 'terrasse'; J = random.Random(6)
+    for i, s in enumerate(RANGS_VILLAGE):
+        for y in LIGNES:
+            gueridon(A, s, y, 8); [chaise(A, s + g * (0.62 + J.uniform(-0.03, 0.04)), y + J.uniform(-0.04, 0.04), g, 'ecrue' if i % 2 else 'noire', J.uniform(-0.16, 0.16)) for g in (-1, 1)]
+    for s, k in ((0.35, 5), (7.15, 9)): haie(A, s, 0.12, 2.58, k)
+    CA.poser(A, [('journal', RANGS_VILLAGE[1] + 0.1, 0.72, SOL + 0.755, 12), ('flat-white', RANGS_VILLAGE[2] + 0.08, 2.0, SOL + 0.755, -20), ('journal', RANGS_VILLAGE[2] - 0.08, 0.78, SOL + 0.755, -16)])
+    A.part = 'papiers'; E.affiche(A, 'carte', 3.76, 1.2, 0.4, 0.44, -0.035); E.pied(A, 0, A.L)
+    return au_soleil(A)
+
+
+RECETTES = {'madeleine': (madeleine, HAUT), 'croizel': (croizel, HAUT), 'jamais': (jamais, HAUT), 'centrale': (centrale, HAUT), 'cuvex': (cuvex, HAUT), 'caramel': (caramel, HAUT),
+            'kuiten': (kuiten, HAUT), 'cosy': (cosy, HAUT), 'village': (village, HAUT)}      # la recette et le plafond de sa pièce
