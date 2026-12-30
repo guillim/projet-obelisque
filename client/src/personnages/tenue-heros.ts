@@ -58,7 +58,7 @@ export function bordsTenue(t: Tenue3D): Float32Array {
 // Traits de la pose (13 nombres ; PAS : nombres par ligne des matrices) : pour un côté, direction des deux segments du membre dans le repère du tronc qui le porte, part de
 // celle du membre opposé, torsion. Les poids sont l'inverse des distances aux poses simulées : 1 sur une pose simulée, continus partout.
 const T = 13, OPPOSE = 0.35;
-function traits(M: ArrayLike<number>, o: (k: number) => number, dirs: Float32Array, haut: boolean, droite: boolean, out: Float32Array, w: number, PAS: number): void {
+function traits(M: ArrayLike<number>, o: (k: number) => number, dirs: ArrayLike<number>, haut: boolean, droite: boolean, out: Float32Array, w: number, PAS: number): void {
   // colonnes de l'os porteur : son repère
   const tr = o(haut ? 1 : 0), axe = [0, 0, 0, 0, 0, 0, 0, 0, 0];
   for (let c = 0; c < 3; c++) { const x = M[tr + c], y = M[tr + PAS + c], z = M[tr + 2 * PAS + c], l = 1 / (Math.sqrt(x * x + y * y + z * z) || 1); axe[c * 3] = x * l; axe[c * 3 + 1] = y * l; axe[c * 3 + 2] = z * l; }
@@ -73,7 +73,7 @@ function traits(M: ArrayLike<number>, o: (k: number) => number, dirs: Float32Arr
 export interface Poids { (mats: ArrayLike<number>, off: number, out: Float32Array, w: number): void }
 /** Fonction qui écrit les 24 poids d'une pose (haut gauche, haut droit, bas gauche, bas droit : six jeux chacun, de somme 1). */
 export function poidsTenue(t: Tenue3D, joints: readonly THREE.Vector3[]): Poids {
-  const dirs = new Float32Array(OS.length * 3);
+  const dirs: number[] = [];
   for (const [k, a, b] of [[2, 'upperarm_l', 'lowerarm_l'], [3, 'lowerarm_l', 'hand_l'], [4, 'upperarm_r', 'lowerarm_r'], [5, 'lowerarm_r', 'hand_r'], [6, 'thigh_l', 'calf_l'], [7, 'calf_l', 'foot_l'], [8, 'thigh_r', 'calf_r'], [9, 'calf_r', 'foot_r']] as [number, string, string][]) joints[B[b]].clone().sub(joints[B[a]]).normalize().toArray(dirs, k * 3);
   const ex = new Float32Array(4 * JEUX * T), v = new Float32Array(T);
   for (let q = 0; q < 4; q++) for (let k = 0; k < JEUX; k++) traits(t.exemples[(q < 2 ? EXEMPLES.haut : EXEMPLES.bas)[k]], j => j * 9, dirs, q < 2, q % 2 === 1, ex, (q * JEUX + k) * T, 3);
@@ -155,7 +155,7 @@ export class TenueHeros {
     this.calc = poidsTenue(t, joints);
     const mat = new THREE.MeshStandardMaterial({ roughness: TISSU.rugueux, metalness: 0, side: THREE.DoubleSide }), ep = joints[B.upperarm_l], dos = new THREE.Vector2(ep.y + TENUE.dos, ep.x);
     patch(mat, bones, sh => { suivreLumiere(scene); Object.assign(sh.uniforms, { uCielBord: LUM.uCielBord, uJour: LUM.uJour, uPlis: { value: plis }, uPoids: { value: this.poids }, uDos: { value: dos } }); ombreRecue(sh);
-      sh.vertexShader = 'uniform vec2 uDos;' + SOMMET.replace('RANG_POIDS', 'gl_InstanceID') + sh.vertexShader.replaceAll('gl_InstanceID', 'int( aRang + 0.5 )')
+      sh.vertexShader = 'uniform vec2 uDos;' + SOMMET.replace('RANG_POIDS', 'gl_InstanceID') + sh.vertexShader.split('gl_InstanceID').join('int( aRang + 0.5 )')
         .replace('vShirt = aShirt;', 'vShirt = aShirt; vec3 posT, norT; float cielT; plisDe( posT, norT, cielT ); vRepos = position; vBord = aBord; vTissu = vec4( cielT, uDos, aBasT );')
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n\tobjectNormal = norT;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed = posT;');
       sh.fragmentShader = 'uniform float uJour; uniform vec4 uCielBord; varying float vSoleil; varying vec3 vShirt; varying vec4 vBord; varying vec4 vTissu; varying vec3 vRepos;\nconst float gPeau = 0.0; const float gFace = 1.0;\n' + EMBLEME_GLSL + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUMIERE)

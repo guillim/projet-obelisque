@@ -41,6 +41,7 @@ import { COUCHES } from './registre';
 import { YCC_GLSL } from '../ycc';
 import { envoyerLignes } from './envoi';
 import { creerEnfants, type CorpsPose, type Enfants } from './enfants';
+import { mechesHeros } from './coiffe-heros';
 import { TenueHeros, type Tenue3D } from './tenue-heros';
 import { MOTIF_JOUEUR, TENUE_GLSL, corpsMotif, coupeSecours, coupeTenue, grainePromeneur, graineTenue, mesurerMotif, motifDe } from './motifs';
 import { DEGAGE_S, PRISE_S, accessoires } from './accessoires';
@@ -882,7 +883,10 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       // T391 : le troisième niveau est la liste du niveau fin de la foule (mêmes sommets, mêmes textures, sans les triangles qui ne se voient pas à 7 m)
       const loin = mod.listes.map(l => { const f = slot >= 0 ? listeFine(mod, slot, l.coupe) : null; return f?.length ? f : l.idx[2]; });
       // T398 : l'épaisseur des cheveux, au niveau proche (meches.ts)
-      mod = duvet(mod, rang); if (loin.length < mod.listes.length) loin.push(new Uint16Array(0));
+      mod = duvet(mod, rang);
+      // T1122 : les mèches des joueurs, dans le même maillage découpé
+      const co = joueurs.length ? mechesHeros(mod, rang) : null; if (co) mod = { ...co.mod, racine: co.racine };
+      if (loin.length < mod.listes.length) loin.push(new Uint16Array(0));
       // un seul jeu de sommets pour les maillages et les trois niveaux du modèle, qui ne diffèrent que par leur liste de triangles
       const sommets = sommetsProche(mod, loin), verts = sommets.at, proche = teteEntiere(mod.uv, mod.listes[0].idx[0], mod.listes[0].idx[1]);
       const deux = new Float32Array(ROW * n * 2), osDeux = new THREE.DataTexture(deux, NB * 3 + 1, n * 2, THREE.RGBAFormat, THREE.FloatType); osDeux.needsUpdate = true;

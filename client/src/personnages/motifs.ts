@@ -77,7 +77,7 @@ vec3 motifTeinte( vec3 base, vec3 deux, vec2 part ) { return mix( base, deux, pa
 import { EMBLEME, EMBLEME_GLSL } from './embleme';
 /** Tenue du joueur : couleurs fixes (lumière linéaire) et coupe (m), les mêmes nombres dans `TENUE_GLSL`. `ourlet` : bas du
  * haut sous l'épaule quand le modèle n'a pas de corps de foule où le mesurer ; `bras` : épaule → poignet, même cas. */
-export const TENUE = { toile: [0.55, 0.535, 0.50], blanc: [0.80, 0.80, 0.78], ourlet: -0.44, bras: 0.52, manche: 0.13, poignet: 0.05, dos: -0.075, reduit: 2.6, semelle: 0.028 } as const;
+export const TENUE = { toile: [0.52, 0.52, 0.505], blanc: [0.80, 0.80, 0.78], ourlet: -0.44, bras: 0.52, manche: 0.13, poignet: 0.05, dos: -0.075, reduit: 2.6, semelle: 0.028 } as const;
 // Tenue du joueur (code 7 du paquet, drapeau `vRepos.w` des profils de secours : `rendu.ts`, T224) ; un joueur n'a ni corps de foule
 // ni silhouette. T1122 : haut écru mat à manches remontées (le blouson presque noir de T158 cachait tous les plis), bande de la couleur
 // du joueur au bas des manches, petit écusson brodé entre les épaules. De près, le vrai tissu de `tenue-heros.ts` (mêmes couleurs) est posé
