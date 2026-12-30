@@ -24,6 +24,7 @@ Pour un agent qui pose ou reprend une devanture : chaque métier ci-dessous a so
 | `vetements` | `metier_vetements.py`, `garnir_vetements.py` | `femme`, `maille`, `homme`, `enfant` | voir `metier_vetements.py` |
 | `beaute` | `metier_beaute.py`, `garnir_beaute.py` | `parfum`, `savon` (`ongles` à part) | voir `metier_beaute.py` |
 | `hotel` | `metier_hotel.py`, `garnir_hotel.py` | `salon` | voir `metier_hotel.py` |
+| `bazar` | `metier_bazar.py`, `garnir_bazar.py` | `bazar` (petits prix), `tabac` (buraliste) ; 6 variantes | 2,4 à 14 m |
 
 Largeurs : « 2,4 à 14 m » est la plage des façades relevées et essayées à blanc (sonde), hors de laquelle l'outil refuse. La pharmacie refuse aussi 2,52 à 3,07 m, 3,72 à 4,06 m et 4,91 à 5,04 m (aucun nombre de travées ne tombe à 12 % près).
 
@@ -893,6 +894,39 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 **Piège** : `pres_auto.py` écarte de 24 cm au plus toute pièce qui étincelle au soleil ; dans une rangée serrée, elle entre dans sa voisine. Garder l'inox, l'acier et le laiton à 0,5 de rugosité au moins (`t1051` le vérifie).
 
 **Garnitures** (`garnir_agence.py`, `garnir_rapide.py`) : bureau de conseil toujours présent, au fond et face à la porte quand la boutique est étroite et percée au milieu ; guichets pour `poste` et `am-courrier`. Un `grill` est kebab ou burger selon son enseigne (`BOUTIQUES`), sinon un voisin sur deux ; `cy-mangoustan` et `cy-delta`, cantines asiatiques, et `peio`, charcuterie basque aux jambons pendus, sont écartées. Essai à blanc sur 24 vraies façades de cinq lieux (3,5 à 8,9 m) : à la première garniture, aucun défaut à la sonde ; 10 bâties en entier, lumière cuite, 1 221 à 5 646 triangles, 3 à 7 s chacune.
+
+### Cinq commerces de passage (T1062, lot A)
+
+`tools/lieux/commun/commerce_pres.py` porte ce que le bazar, les souvenirs, les téléphones, le sport et la photo ont en commun, sans aucune couleur : `coque` (la salle, avec la garde contre la boucle sans fin, `tour` : le mur peint fait les trois côtés, `lampes` : pavés lumineux), `balle`, `tourne_bloc`, `tuile`, `flacon`, `rangee`, `anneaux`, `caisse`, `tableau`. Chaque métier garde ses matières, son mur et ses marchandises. Contre un mur de côté, garder 8,5 cm (le mur est à 6 cm, son filet en prend 2,5). La `caisse` occupe s − 0,20 à + 0,40.
+
+### Le bazar et le tabac (T1062)
+
+`metier_bazar.py`, métier `bazar`, deux styles : `salle(A, style, comptoirs, depart, ton, bas)`.
+
+- **`bazar`** : à 8 m, le mur rangé par couleurs qui fait le tour de la pièce ; à 3 m, seaux, balais, cage à ballons, bac « petits prix », gondoles en épi.
+- **`tabac`** : à 8 m, la carotte rouge, l'acajou et le mur de paquets neutres ; à 3 m, armoire à cigares éclairée, jeux à gratter, pipes, briquets, presse, armoire à boissons. Unes de magazines, jeux et journaux sont inventés.
+- **Hauteurs** : comptoir `C` ; `carotte` à 1,85, `tirage` à 2,2, `lampions` à 2,05, `reglette` et `opale` à 2,15.
+- **Tri** (`garnir_bazar.py`) : `cy-tabac`, `mon17-tabac` et `tabac` (rangé sous les souvenirs) sont des buralistes ; supérettes, papeteries, maquettes, jouets et grand magasin sont refusés.
+
+| Pièces | Triangles | Largeur × hauteur × profondeur (m) |
+|---|---|---|
+| `gondole-menage` ; `gondole-jouets` ; `gondole-pastel` | 670 ; 390 ; 738 | 1,10 × 1,34 × 0,62 ; 1,10 × 1,34 × 0,62 ; 1,10 × 1,34 × 0,62 |
+| `seaux-vifs` ; `seaux-doux` ; `bassines` | 288 ; 240 ; 276 | 0,32 × 0,43 × 0,32 ; 0,32 × 0,38 × 0,32 ; 0,51 × 0,31 × 0,50 |
+| `balais` ; `ballons` ; `bac-soldes` | 340 ; 600 ; 428 | 0,72 × 1,65 × 0,53 ; 0,55 × 1,08 × 0,55 ; 0,92 × 1,42 × 0,64 |
+| `parapluies` ; `escabeau` ; `paniers` | 450 ; 100 ; 324 | 0,31 × 0,83 × 0,29 ; 0,48 × 1,00 × 0,63 ; 0,52 × 0,60 × 0,46 |
+| `arrosoirs` ; `boites` ; `flacons` | 399 ; 80 ; 306 | 0,65 × 0,33 × 0,35 ; 0,49 × 0,76 × 0,37 ; 0,38 × 0,31 × 0,22 |
+| `peluches` ; `camions` ; `moulins` | 760 ; 185 ; 160 | 0,57 × 0,40 × 0,28 ; 0,42 × 0,15 × 0,21 ; 0,40 × 0,72 × 0,19 |
+| `cabas` ; `lampions` ; `presse` | 168 ; 258 ; 138 | 0,75 × 0,47 × 0,40 ; 0,92 × 0,82 × 0,37 ; 0,90 × 1,50 × 0,34 |
+| `grattage` ; `briquets` ; `pipes` | 24 ; 506 ; 504 | 0,48 × 0,37 × 0,20 ; 0,18 × 0,43 × 0,17 ; 0,44 × 0,16 × 0,14 |
+| `cigares` ; `confiseries` ; `frigo` | 246 ; 382 ; 566 | 0,34 × 0,27 × 0,30 ; 0,67 × 0,17 × 0,19 ; 0,62 × 1,90 × 0,59 |
+| `carotte` ; `tirage` ; `mange-debout` | 28 ; 24 ; 310 | 0,34 × 1,10 × 0,10 ; 0,80 × 0,75 × 0,10 ; 0,60 × 1,20 × 0,58 |
+| `socle-acajou` ; `socle-acajou-haut` ; `cube-jaune` | 12 ; 12 ; 10 | 0,42 × 0,22 × 0,42 ; 0,36 × 0,42 × 0,36 ; 0,42 × 0,24 × 0,42 |
+| `cube-bleu` ; `caisse` ; `reglette` | 10 ; 34 ; 30 | 0,38 × 0,40 × 0,38 ; 0,62 × 0,43 × 0,36 ; 1,20 × 0,20 × 0,10 |
+| `opale` | 156 | 0,28 × 0,80 × 0,28 |
+
+**Mesures** (`banc_metier.py`) : 37 pièces, 10 152 triangles, 381 216 octets, atlas 2,19 Mio. Étroite (tabac) : 3 136 triangles dedans, 3 486 en tout ; large (bazar) : 4 448 et 4 942 ; 3,16 Mio. À blanc, huit façades de 2,4 à 14 m : aucune refusée, 5 844 triangles au plus.
+
+**Défauts** : les lampions et les ballons ont peu de côtés, leur contour se voit à 2 m ; le mur du bazar est peint, ses rayons n'ont pas de relief de biais.
 
 ## Intérieurs à part
 Un intérieur demandé par le propriétaire pour une adresse précise, différent du standard de son métier. Il n'appartient qu'à cette adresse.
