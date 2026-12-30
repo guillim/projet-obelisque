@@ -75,6 +75,37 @@ describe('T1080 : niveaux de détail des voitures garées', () => {
     const t = flotte(13, 1); t.image([LOIN, ...Array(12).fill(5)]); t.f.suivie(0);
     expect(t.image([8, ...Array(12).fill(5)])[0]).toBe(3);
   });
+  // Caméra du jeu : derrière le joueur, à 4,4 m, tournée comme lui ; `recule` : rapprochée par un mur
+  const RECUL = 4.4, vue = (x: number, y: number, a: number, recul = RECUL) => { const c = new THREE.PerspectiveCamera(55, 844 / 390, 0.3, 900), cx = Math.cos(a), cy = Math.sin(a);
+    c.position.set(x - cx * recul, 2.4, -(y - cy * recul)); c.lookAt(x + cx * 2, 1.5, -(y + cy * 2)); c.updateMatrixWorld(true); return c; };
+  // deux files de voitures garées le long d'une rue, de chaque côté : quatorze à moins de 32 m du joueur
+  const RUE = Array.from({ length: 24 }, (_, i) => [i % 2 ? 7.5 : -7.5, (Math.floor(i / 2) - 5.5) * 7.3]);
+  const rue = () => { const t = flotte(RUE.length, 0); RUE.forEach(([x, y], i) => t.f.set(i, x, y, Math.PI / 2, 0)); return t; };
+  it('tourner sur place ne change le niveau d’aucune garée, avec plus de dix voitures à moins de 32 m', () => {
+    expect(RUE.filter(([x, y]) => Math.hypot(x, y) < NEAR_DIST).length).toBeGreaterThan(NEAR_MAX);
+    for (const [x, y] of [[0, 0], [-3.8, 4], [2, -9.5]]) for (const mur of [false, true]) {
+      const t = rue(), vus = new Map<string, number>(); let change = 0, dessinees = 0;
+      const allure = () => RUE.map((_, i) => t.f.lod(i));
+      for (let k = 0; k <= 240; k++) { const a = k * Math.PI / 60, recul = mur && k % 40 > 20 ? 1.2 : RECUL;
+        const cam = vue(x, y, a, recul), fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+        t.f.centre(x, y, RECUL); t.regarder(cam); const l = allure(); dessinees = Math.max(dessinees, t.peinture().vus + t.compte().allegees);
+        RUE.forEach(([u, v], i) => { if (!fr.intersectsSphere(new THREE.Sphere(new THREE.Vector3(u, 0.8, -v), 3.2))) return; const n = `${i}`; if (vus.has(n) && vus.get(n) !== l[i]) change++; vus.set(n, l[i]); }); }
+      expect(change, `en (${x}, ${y})${mur ? ', un mur derrière' : ''}`).toBe(0); expect(vus.size).toBe(RUE.length); expect(dessinees).toBeLessThanOrEqual(NEAR_MAX);
+      // la plus proche du joueur est détaillée, où qu'il regarde
+      const pres = RUE.map(([u, v], i) => [Math.hypot(u - x, v - y), i]).sort((p, q) => p[0] - q[0])[0][1]; expect(t.f.lod(pres)).toBe(3);
+    }
+  });
+  it('en marchant dans la rue, aller et retour, aucune garée vue ne fait un aller-retour de niveau', () => {
+    const t = rue(); let retours = 0;
+    for (const sens of [1, -1]) { const suites = RUE.map(() => [] as number[]);
+      for (let k = 0; k <= 700; k++) { const y = sens * (k * 0.1 - 35); t.f.centre(0.5, y, RECUL); t.regarder(vue(0.5, y, sens * Math.PI / 2)); RUE.forEach((_, i) => { const l = t.f.lod(i), s = suites[i]; if (s[s.length - 1] !== l) s.push(l); }); }
+      // monte puis redescend : jamais deux fois le même niveau du même côté du sommet
+      for (const s of suites) { const m = s.indexOf(Math.max(...s)); if (s.some((l, k) => k > 0 && (k <= m ? l < s[k - 1] : l > s[k - 1]))) retours++; } }
+    expect(retours).toBe(0);
+  });
+  it('vue imposée loin du joueur : la distance redevient celle de la caméra', () => {
+    const t = flotte(1, 0); t.f.centre(300, 300, RECUL); expect(t.image([31.8])[0]).toBe(2); expect(t.image([15.8])[0]).toBe(3);
+  });
   it('prises dans la glace de Noël : les seuils d’avant, 9 m et 26 m', () => {
     const t = flotte(1, 0); t.f.figees(true);
     expect(suite(t, [40, 26.2, 25.8, 15, 9.2, 8.8, 13.8, 14.2, 30.8, 31.2])).toEqual([0, 0, 1, 1, 1, 3, 3, 1, 1, 0]);

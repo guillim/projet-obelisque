@@ -11401,6 +11401,12 @@ Adoptée par le propriétaire sur planches avant / après (30 déc. : « ça me 
   Le passage de 19 à 4 % sur `n-t1080-nord` entre 2 et 3 n'est pas expliqué : cette vue n'a pas de voiture allégée ; le bruit d'une série à l'autre est de cet ordre.
 - **T432, quatrième vue** : les 20 000 triangles de plus (225 042 → 244 980) sont deux voitures garées, à 9,6 et 12,1 m de la caméra, passées de l'intermédiaire (4 336 à elles deux) au détaillé (24 300). Tout à l'image : ce compte ne contient pas d'ombre. Roues vues de dos : 240 580. Plafond 227 500 → 242 900, les trois autres inchangés.
 - **Pas fait** : essais de rendu, bascule de 16 à 19 m image par image, iPhone.
+- **Corrections de relecture (30 décembre).**
+  - Tour sur place, rue Royale, un tour en (-10,8 ; 278,1) et un en (-4 ; 300), circulation figée : 24 changements de niveau (19 + 5) avant, 0 après. Cause : seules les voitures dans le champ se disputaient les places, à une distance prise depuis une caméra qui tourne à 4,7 m du joueur. `fleet.centre` ; l'essai du tour compte 14 changements sur l'ancien `cars.ts`. Circulation en marche : il en reste 2, sur deux voitures (20 avant).
+  - `royale.garees`, circulation retirée : 141 691 → 136 665 triangles, 85 → 82 appels.
+  - Roues : essai `JANTE_CUITE` [0x505050, 0x989898] et [0x888888, 0xb8b8b8], retiré (citadine 110 → 99 pour 92 devant la façade, mais 70 → 65 pour 80 dans la rue ; SUV à 34,9 m, 63 → 60 pour 74).
+  - Garée (-7,7 ; 226,4) qui perd puis reprend le détail en marchant : une voiture de la circulation plus proche prend une des deux places (vu à la 5e de six marches ; elle arrivait en (1,6 ; 217,2)). Laissé tel quel.
+
 ## T1070 : mobilier commun des rues, essai sur `haussmann` et `garnier` (30 décembre)
 
 Règles et limites : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `client/src/zones/mobilier.ts`, `mobilier-modeles.ts`, `tools/map/feuilles_fines.py`, `client/test/t1070-mobilier.test.ts`.
@@ -11474,6 +11480,17 @@ Règles et limites : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `
 - **Poids** : lieu 1 173 280 octets (+6 512), 37 284 triangles (+272) ; 16 paquets, 505 112 octets en tout, 44 764 au plus ; 5 908 triangles au plus. La borne des 51 200 octets par lot de trois compte ce que pèse le lieu en plus de sa version sans photos : 0 ici.
 - **Reste** : orfèvres garnis en bijoutiers (B1540) ; cadres trop clairs au soleil (B1541) ; pans coupés encore peints à côté des salles ; quatre façades de rues de côté hors de l'aire de jeu.
 - **Non faits** : essais de rendu, temps d'image, vitest entier, iPhone.
+## T1110 : corbeilles de rue à sac plastique vert (30 décembre)
+
+Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `corbeille` dans `client/src/zones/mobilier-modeles.ts`, `mobilier.ts`, `client/test/t1070-mobilier.test.ts`.
+
+- Retrouvées : 9 dans haussmann, 9 dans garnier, 41 triangles cuits chacune ; le modèle en a 340. Page + 1 533 octets (4 929 248 → 4 930 781). Aucun matériau ni maillage de plus : 0 appel, 0 programme.
+- Triangles : + 299 par corbeille à moins de 20 m. À (175 ; 1068), la vue la plus chargée connue : + 9 362 → + 9 661 contre le parent de T1070 (calculé : une corbeille en portée, vue non reprise). En marchant, la marge de l'échange peut en garder une seconde (+ 9 960). Balayage de la rue au pas de 1 m (3 m avant) : 9 118 triangles de mobilier au plus, sans les arbres.
+- Seuil : essayé à 30 m, le maximum du balayage (pas de 3 m) montait à 9 734 pour un écart de quelques points d'écran ; gardé à 20 m.
+- Vu : au cap 0 le poteau sautait d'un quart de tour à l'échange (les pièces cuites suivent la rue) ; son côté est lu dans la pièce cuite.
+- Sac opaque, lu comme du plastique à 3 m sur les captures ; un matériau transparent n'a pas été essayé.
+- Non vérifié : temps d'image (aucun modèle ni distance déjà en place n'a changé), iPhone, échange image par image.
+
 ## T1101 : murs d'un lieu voisin dans l'aire d'un lieu ouvert (B1031, 30 déc. 2026)
 
 - **Diagnostic.** `zones.ts` (`dessiner`) ne dessine un lieu en plus du mien que s'il partage une porte avec le mien, s'il est du même carrefour, ou si les deux sont des sorties de la place. `rohan`→`tuileries`, `rivoli`→`carrousel`, `pepiniere`→`malesherbes` ne remplissent aucune condition : jamais à l'image là où l'on marche, rien changé. `royale`→`malesherbes` : seulement au carrefour `madeleine`, qui ôte alors le mur. `t715-murs` vérifie ces raisons.
