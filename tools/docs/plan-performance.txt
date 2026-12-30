@@ -1,0 +1,81 @@
+# plan de découpe de performance.md (T1133) ; lignes de l'ancien document tel qu'il était sur main (7f332feab)
+# Page size and start
+7 budgets prechauffe
+9 budgets couts-decor
+# Decisions
+13,14 mesure
+15,16 couts-decor
+18-20 couts-decor
+22 budgets
+23 prechauffe
+24-32 finesse
+33-35 rapport
+36 prechauffe
+37 personnes
+38,39 donnees
+40 chargement
+41,42 prechauffe
+43-53 ecran-charge
+54-60 chargement
+61 chargement prechauffe
+62 chargement
+63,64 chargement prechauffe
+65,66 chargement
+67-69 budgets
+# mondes bâtis après le chargement, Grand Prix, devantures HD
+70-76 mondes
+77,78 personnes
+80 couts-decor
+81-83 personnes
+84 couts-decor
+85 personnes
+86-97 couts-decor
+98 mondes
+99,100 couts-decor
+101 prechauffe couts-decor
+102-105 couts-decor
+106 personnes
+# vues les plus lourdes, balayages
+107-116 budgets
+117-131 personnes
+132-149 budgets
+150-154 personnes
+155 mondes
+156-159 couts-decor
+160 mondes
+161-167 couts-decor
+169 chargement personnes
+170-174 couts-decor
+# Measured on a real iPhone
+178-196 rapport
+197 rapport ecran-charge
+198 rapport
+199 rapport chargement
+200-203 rapport
+# Load limits on a real iPhone (T1100)
+207-222 charge-iphone
+# Files
+226 finesse
+227,228 rapport
+229 prechauffe chargement ecran-charge
+230 prechauffe
+231 personnes
+232,233 donnees
+234 charge-iphone
+# Measuring frame time
+238-248 mesure
+# Checks
+252 charge-iphone
+253 mesure
+254,255 rapport
+256 finesse
+257 rapport
+258,259 prechauffe
+260 personnes
+261 prechauffe
+262 ecran-charge
+263 chargement
+264 ecran-charge
+265,266 mesure
+267 mesure budgets
+268 budgets
