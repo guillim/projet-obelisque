@@ -1,13 +1,16 @@
 // Allure (T59b, tiré de people.ts) : attente, marche, petite foulée et sprint mélangés selon la vitesse, cycle de pas mené par la
 // distance parcourue, arrêt sur un pas complet, boucle du concert à l'arrêt ; virage et élan (le corps penche).
 import * as THREE from 'three';
-import { B, CLIPS, LOOPC, AX, eul, sstep, tourner } from './squelette';
+import { B, CLIPS, FOULEES, LOOPC, MARCHES, AX, eul, sstep, tourner } from './squelette';
 import { alea, creerMaintiens } from './maintiens';
 import { ORDRE, type FabriqueCouche } from './couche';
 import { hypot } from '@shared/maths';
 
 // Phases du cycle de pas où les deux pieds sont côte à côte (mesurées sur « marche ») : un arrêt finit là, un départ en part
 const STEP_REST = [0.25, 0.75];
+// T1121 : WALK reste la marche des foules (leurs corps la jouent en boucle cuite) ; les autres jouent une marche capturée (MARCHES), par une part
+// `vr` qui monte en 1/VRAIE_S s quand quelqu'un sort d'une foule
+const VRAIE_S = 4;
 const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course;
 // En accélérant, on ne change pas d'allure en moins de ALLURE_T s (T77)
 const ALLURE_T = 0.12;
@@ -26,11 +29,15 @@ const RATT_ARRET = 1.7, MOVE_CALIN = 0.2;
 // (vers l'extérieur seulement : la main ne doit pas entrer dans la hanche).
 const PAS = 0.05, BALANCIER = 0.33, TORSION = 0.05, ROULIS = 0.03, PENCHE = 0.045, ECARTE = 0.045;
 const ARMS = [[B.upperarm_l, B.lowerarm_l, B.hand_l], [B.upperarm_r, B.lowerarm_r, B.hand_r]];
+// Virage au pas (T1121) : par rad/s de rotation, le buste penche (PLI) et se tourne (TOURNE) vers l'intérieur au-dessus du bassin, le pied qui se
+// pose s'ouvre vers le virage (OUVRE : celui de l'intérieur, puis l'autre) et les deux s'écartent de la ligne (LARGE, m) ; plein à W_MAX rad/s
+const PLI = 0.045, TOURNE = 0.07, OUVRE = [0.13, 0.07], LARGE = 0.02, W_MAX = 2.4, PIED_MARCHE = 0.08;
+const DOS: [number, number][] = [[B.spine_01, 0.3], [B.spine_02, 0.35], [B.spine_03, 0.35]];
 // Virage en course : part de l'inclinaison prise par chaque vertèbre, bras intérieur rentré
 const BEND: [number, number][] = [[B.spine_01, 0.25], [B.spine_02, 0.25], [B.spine_03, 0.2]], TUCK = 1.1;
 
 export const locomotion: FabriqueCouche = k => {
-  const { n, Q, mix } = k;
+  const { n, Q, mix, femme } = k;
   // dem : par personne, 6 tirages dans [−1, 1] (pas, balancier, torsion, roulis, penché, écart des bras) ; libre : la foulée part d'une phase tirée, sauf si un test l'a fixée
   const dem = Float32Array.from({ length: n * 6 }, (_, j) => alea(j / 6 | 0, 31 + j % 6) * 2 - 1), libre = new Uint8Array(n).fill(1);
   // T304 : deux places qui se suivent (les membres d'un groupe de promeneurs) n'ont pas la même longueur de pas (suite du nombre d'or,
@@ -41,15 +48,15 @@ export const locomotion: FabriqueCouche = k => {
   // lx, ly en double précision (T124, B310) : en simple, la position arrondie différait de la vraie de quelques micromètres, une « distance »
   // qui, à l'arrêt, poussait la foulée juste au-delà des pieds côte à côte ; elle repartait alors vers le repos suivant, sans fin, et le
   // départ suivant commençait à une phase quelconque
-  const cyc = new Float32Array(n), spd = new Float32Array(n), lx = new Float64Array(n), ly = new Float64Array(n);
+  const cyc = new Float32Array(n), tour = new Uint8Array(n), vr = new Float32Array(n), spd = new Float32Array(n), lx = new Float64Array(n), ly = new Float64Array(n);
   // T3 : cap précédent, vitesse de rotation et accélération lissées (inclinaisons)
   const lh = new Float32Array(n), yawR = new Float32Array(n), acl = new Float32Array(n);
   const qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), ID = new THREE.Quaternion();
-  let dist = 0, wW = 0, wJ = 0, wR = 0;
+  let dist = 0, wW = 0, wJ = 0, wR = 0, vir = 0;
   // Maintiens à l'arrêt (T73) : qui se tient comment et le passage d'un maintien à l'autre, dans maintiens.ts
   const maintiens = creerMaintiens(n, mix, Q);
   return {
-    etat: [dem, libre, a1, a2, mv, cyc, spd, lx, ly, lh, yawR, acl, ...maintiens.etat],
+    etat: [dem, libre, a1, a2, mv, cyc, tour, vr, spd, lx, ly, lh, yawR, acl, ...maintiens.etat],
     debug(i, cycle) { cyc[i] = cycle; libre[i] = 0; },
     foulee: i => cyc[i],
     etapes: [
@@ -70,23 +77,27 @@ export const locomotion: FabriqueCouche = k => {
         const { i, q, dt, hipH, sp } = c;
         // Marche et course : le cycle avance avec la distance parcourue (une foulée du clip = sa longueur réelle à l'échelle du profil), les pieds ne glissent donc pas
         // Trois allures : marche, petite foulée, sprint (gardé pour la vitesse de pointe), fondues deux à deux sur des plages de vitesse étroites
-        const vW = WALK.speed * hipH, vJ = JOG.speed * hipH, vR = RUN.speed * hipH, lim = c.fresh ? 9 : dt / ALLURE_T, bas = c.fresh ? 9 : dt / ALLURE_BAS;
+        const vrai = q.propre === undefined ? 1 : 0, W = MARCHES[femme[c.pf] ? 1 : 0], np = vr[i] = c.fresh ? vrai : Math.max(vr[i] - dt * VRAIE_S, Math.min(vr[i] + dt * VRAIE_S, vrai));
+        const vW = (WALK.speed + (W.speed - WALK.speed) * np) * hipH, dW = WALK.dur + (W.dur - WALK.dur) * np, vJ = JOG.speed * hipH, vR = RUN.speed * hipH, lim = c.fresh ? 9 : dt / ALLURE_T, bas = c.fresh ? 9 : dt / ALLURE_BAS;
         // en accélérant, on ne change pas d'allure en moins de ALLURE_T s : un départ au sprint passait des bras de la marche à ceux de la course en trois images
         const u1 = a1[i] = Math.max(a1[i] - bas, Math.min(sstep(1.55 * vW, 0.74 * vJ, sp), a1[i] + lim)), u2 = a2[i] = Math.max(a2[i] - bas, Math.min(sstep(1.3 * vJ, 0.86 * vR, sp), a2[i] + lim));
         wW = 1 - u1; wJ = u1 * (1 - u2); wR = u1 * u2; // T220 (B300) : à l'échelle du corps dessiné dans le sens de la marche (ex) ; sans tirage pour quelqu'un des foules (son corps de foule n'en a pas)
-        const stride = (vW * WALK.dur * wW + vJ * JOG.dur * wJ + vR * RUN.dur * wR) * c.ex * (sp > vR * 1.1 ? Math.pow(sp / (vR * 1.1), 0.55) : 1);   // au sprint, la foulée s'allonge autant que la cadence monte
-        cyc[i] = ((cyc[i] + dist / (stride * (1 + (q.propre === undefined ? PAS * dem[i * 6] * wW : 0)))) % 1 + 1) % 1;
+        const stride = (vW * dW * wW + vJ * JOG.dur * wJ + vR * RUN.dur * wR) * c.ex * (sp > vR * 1.1 ? Math.pow(sp / (vR * 1.1), 0.55) : 1);   // au sprint, la foulée s'allonge autant que la cadence monte
+        const av = cyc[i] + dist / (stride * (1 + (q.propre === undefined ? PAS * dem[i * 6] * wW : 0))), tr = Math.floor(av);
+        cyc[i] = av - tr; if (tr) tour[i] = ((tour[i] + tr) % FOULEES + FOULEES) % FOULEES;
         const k = q.hug ? sstep(0.85, 0.95, c.calin) : 0, move = c.move = mv[i] = Math.max(c.fresh ? 0 : mv[i] - dt / (MOVE_BAS + (MOVE_CALIN - MOVE_BAS) * k), sstep(0.08, 0.5 * vW, sp - Math.max(0, sp - q.speed) * k));
         // Arrêt : le pas en cours se termine jusqu'aux pieds côte à côte (phases STEP_REST du cycle) au lieu de glisser vers l'attente,
         // et le départ suivant part de là, d'un vrai premier pas. Seulement en ralentissant ou à l'arrêt, sous l'allure de marche.
-        if (move < 1 && q.speed < sp - 0.02 || q.speed < 0.05) { const cc = cyc[i], tg = cc <= STEP_REST[0] ? STEP_REST[0] : cc <= STEP_REST[1] ? STEP_REST[1] : STEP_REST[0] + 1; cyc[i] = (cc + Math.min(tg - cc, dt * (RATT + (RATT_ARRET - RATT) * Math.max(k, 1 - move)))) % 1; }
+        if (move < 1 && q.speed < sp - 0.02 || q.speed < 0.05) { const cc = cyc[i], tg = cc <= STEP_REST[0] ? STEP_REST[0] : cc <= STEP_REST[1] ? STEP_REST[1] : STEP_REST[0] + 1; const f = cc + Math.min(tg - cc, dt * (RATT + (RATT_ARRET - RATT) * Math.max(k, 1 - move))); cyc[i] = f % 1; if (f >= 1) tour[i] = (tour[i] + 1) % FOULEES; }
       } },
       { ordre: ORDRE.BASE, run(c) {
         const { i, q, sol, move } = c;
         const live = (1 - sol) * (1 - c.berce), lp = q.loop !== undefined && q.loop >= 0 ? LOOPC[q.loop] : null, w0 = live * (1 - move);
         if (lp) mix.add(lp, (q.loopT ?? 0) * lp.n, w0);   // concert (T24) : la boucle remplace l'attente
         maintiens.base(c, w0, !!lp);
-        mix.add(WALK, cyc[i] * WALK.n, live * move * wW);
+        const W = MARCHES[femme[c.pf] ? 1 : 0], np = vr[i];
+        mix.add(WALK, cyc[i] * WALK.n, live * move * wW * (1 - np));
+        mix.add(W, (tour[i] + cyc[i]) * W.n / FOULEES, live * move * wW * np);
         mix.add(JOG, cyc[i] * JOG.n, live * move * wJ);
         mix.add(RUN, cyc[i] * RUN.n, live * move * wR);
       } },
@@ -114,7 +125,15 @@ export const locomotion: FabriqueCouche = k => {
           for (let k = 0; k < BEND.length; k++) { qb.setFromAxisAngle(AX, -BEND[k][1] * lean * rk); tourner(Q, BEND[k][0], qb); }
           qb.setFromAxisAngle(AX, -TUCK * lean * rk); tourner(Q, lean > 0 ? B.upperarm_l : B.upperarm_r, qb);
         }
+        const w = vir = (1 - dw) * move * (1 - sol) * (1 - c.berce) * wW * Math.max(-W_MAX, Math.min(W_MAX, yawR[i]));
+        if (Math.abs(w) > 0.01) for (let k = 0; k < DOS.length; k++) { eul(qb, -PLI * w * DOS[k][1], TOURNE * w * DOS[k][1], 0); tourner(Q, DOS[k][0], qb); }
         if (lean !== 0 || look !== 0) { eul(qb, (0.5 + 0.4 * rk) * lean, look, 0); Q[B.head].premultiply(qb); }
+      } },
+      // après l'aplomb (qui demande l'écart et l'ouverture des pieds de qui se tient debout), avant les pieds
+      { ordre: ORDRE.APLOMB + 0.5, run(c) {
+        if (Math.abs(vir) < 0.01) return;
+        c.ouvG += OUVRE[vir > 0 ? 0 : 1] * vir; c.ouvD += OUVRE[vir > 0 ? 1 : 0] * vir;
+        c.ecart = Math.max(c.ecart, PIED_MARCHE + LARGE * Math.abs(vir));
       } },
     ],
   };
