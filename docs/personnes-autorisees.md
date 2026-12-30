@@ -8,6 +8,7 @@ Règle (`CLAUDE.md` §3) : aucune personne réelle dans le jeu, même seulement 
 |---|---|---|---|
 | Fabio Quartararo, pilote de la moto de course | `client/src/cars-moto.ts` | Nom, couleurs et numéro : numéro 20 orange, moto noire et bleue, casque, gants et jambières rouges | 28 déc., en demandant la fusion de la PR 275 ; nom ajouté à sa demande le même jour. La personne n'a pas été consultée. Au retrait : livrée de T170 (émeraude, numéro 75) |
 | Stéphane Guivarc'h (« Guivarch »), footballeur | Nulle part pour l'instant | Nom seulement ; tenue, numéro, visage et voix : à préciser par le propriétaire | 28 déc., à sa demande écrite dans la conversation. La personne n'a pas été consultée. Au retrait : enlever son nom partout |
+| Baptiste Blanc, Lucile et Guillaume | La pancarte du piédestal de l'obélisque (`client/src/decor/pancarte.ts`) | Ces noms dans ce texte seulement ; ni visage ni voix | 30 déc., à sa demande écrite dans la conversation. Consultation des personnes : non précisée. Au retrait : enlever la pancarte et son texte partout |
 
 Pour chaque exception :
 

@@ -1,6 +1,6 @@
 # Scenery: what stands between the camera and the player (`decor/efface.ts`, `decor/devant.ts`, `decor/ouvre.ts`)
 
-The camera never moves to avoid scenery (owner's decision): the scenery in the way dissolves or opens. Four mechanisms, each with its own family of objects. Camera placement itself: `jeu.md`.
+The camera never moves to avoid scenery (owner's decision): the scenery in the way dissolves or opens. Four mechanisms, each with its own family of objects. Camera placement itself: `docs/domaines/jeu/camera.md`.
 
 ## Rules in force
 
