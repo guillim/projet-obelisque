@@ -16,7 +16,7 @@ const { Vector3: V, Quaternion: Qn, Matrix4 } = THREE, RAD = Math.PI / 180, ICI 
 // (m) ; pas : longueur du pas (la même par hauteur de hanche pour les deux sexes) ; bras : bras écartés du corps en plus (degrés, gauche puis droit) ; penche : buste vers l'avant (degrés) ;
 // roulis, balance : ce qu'on multiplie dans le roulis des épaules et le balancement du buste ; n : images par foulée.
 const RECETTE = {
-  h: { corps: 'h1', n: 26, pas: 0.98, ecart: 0.09, bras: [7, 6], penche: 3, roulis: 1.3, balance: 1.05, tete: 0.35, foulees: [
+  h: { corps: 'h1', n: 26, pas: 0.98, ecart: 0.09, bras: [1.5, 2.2], penche: 3, roulis: 1.3, balance: 1.05, tete: 0.35, foulees: [
     { m_walk_cool_02: 0.6, m_walk_neutral: 0.4 }, { m_walk_cool_02: 0.35, m_walk_neutral: 0.45, m_walk_cool_01: 0.2 }, { m_walk_cool_02: 0.75, m_walk_neutral_02: 0.25 }] },
   f: { corps: 'f1', n: 26, pas: 1.024, ecart: 0.068, bras: [5, 4], penche: 5, roulis: 1.5, balance: 1.3, tete: 0.35, foulees: [
     { f_walk_neutral_01: 0.6, f_walk_neutral: 0.4 }, { f_walk_neutral_01: 0.7, f_walk_stroll_01: 0.3 }, { f_walk_neutral_01: 0.4, f_walk_neutral_02: 0.4, f_walk_neutral_03: 0.2 }] },

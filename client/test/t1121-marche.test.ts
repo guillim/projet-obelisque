@@ -38,7 +38,7 @@ const habiller = () => { b.P.look(8, 0, 0x808080, 1); b.P.look(9, 2, 0x808080, 1
 describe('la marche capturée (T1121)', () => {
   it('de dos : épaules qui roulent, bras écartés et inégaux chez l\'homme, buste penché et foulées différentes ; pieds pas plus écartés', () => {
     habiller();
-    for (const [i, epaules, buste, bras] of [[8, 2, 4, 2], [9, 1.1, 1.3, 2]] as const) {
+    for (const [i, epaules, buste, bras] of [[8, 2, 4, 1.6], [9, 1.1, 1.3, 2]] as const) {
       const T = [marche(i, 6.7, { propre: 1 }), marche(i, 6.7)], [A, Z] = T.map(chiffres);
       for (const [nom, c] of [['avant', A], ['après', Z]] as const) dire(NOMS[i], nom, Object.entries(c).map(([k, v]) => k + ' ' + v.toFixed(1)).join(' '));
       if (MESURE) continue;
@@ -62,7 +62,7 @@ describe('la marche capturée (T1121)', () => {
   });
   it('les mains et les avant-bras ne traversent plus le corps', () => {
     habiller();
-    for (const i of [1, 8, 9]) { const { pos, bi, bw } = b.P.maillage(i), nv = pos.length / 3, dom = new Uint8Array(nv), ma: number[] = [], tri: number[] = [], vus = new Set<string>();
+    for (const i of [1, 3, 8, 9]) { const { pos, bi, bw } = b.P.maillage(i), nv = pos.length / 3, dom = new Uint8Array(nv), ma: number[] = [], tri: number[] = [], vus = new Set<string>();
       for (let s = 0; s < nv; s++) { let m = 0; for (let j = 0; j < 4; j++) if (bw[s * 4 + j] > m) { m = bw[s * 4 + j]; dom[s] = bi[s * 4 + j]; } }
       b.S.traverse(o => { const me = o as THREE.Mesh; if (tri.length || !me.isMesh || me.geometry.getAttribute('position')?.array !== pos) return; const x = me.geometry.index!.array, D = me.geometry.drawRange, fin = Math.min(x.length, D.start + D.count); for (let k = D.start; k < fin; k += 3) if (![x[k], x[k + 1], x[k + 2]].some(v => BRAS.has(dom[v]))) tri.push(x[k], x[k + 1], x[k + 2]); });
       for (let s = 0; s < nv; s++) if ([8, 9, 12, 13].includes(dom[s])) { const k = [0, 1, 2].map(a => Math.round(pos[s * 3 + a] * 40)).join(); if (!vus.has(k)) { vus.add(k); ma.push(s); } }
