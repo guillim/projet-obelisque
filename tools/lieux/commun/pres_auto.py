@@ -21,7 +21,7 @@ from garnitures import BORDS, HAUT, PROF, SOL, Plan, Refus, garnitures, ranger
 from zones_outils import lin
 
 DECOR = re.compile('[a-z0-9]+-(boutiques|mobilier)')
-RETRAIT, BAS, TRI_MAX, ESSAIS = 0.3, 0.01, 5912, 6                                                         # sous la borne du moteur (6 000) ; 12 pour les pattes de `chassis`, qui coûtaient une lampe à la plus large (T1056) ; garnitures essayées avant de renoncer
+RETRAIT, COIN, BAS, TRI_MAX, ESSAIS = 0.3, 0.5, 0.01, 5912, 6                                                         # sous la borne du moteur (6 000) ; 12 pour les pattes de `chassis`, qui coûtaient une lampe à la plus large (T1056) ; garnitures essayées avant de renoncer
 
 
 # ---------------------------------------------------------------- le relevé
@@ -247,6 +247,21 @@ def fond_libre(v):
             q = a + S[:, None] * t - w * d - (x, y); c, s = (f(math.radians(g[0] if g else 0)) for f in (math.cos, math.sin))
             if (np.maximum(abs(q @ (c, s)) - l, abs(q @ (-s, c)) - h) < 0.1).any(): return round(float(d) - 0.1, 1)
     return PROF
+def recouvre(p, q):
+    """L'aire (m²) commune aux salles de deux devantures (`x, y, nx, ny, demi`), de cloison à cloison."""
+    n, k = np.array((p['nx'], p['ny'])), np.array((q['nx'], q['ny'])); h = p['demi'] - BORDS
+    G = np.array([np.array((p['x'], p['y'])) + n[::-1] * (-1, 1) * s - n * d for s in np.arange(-h, h, 0.05) for d in np.arange(0.1, PROF - 0.05, 0.05)]) - (q['x'], q['y']); d = -(G @ k)
+    return 0.0025 * int(((abs(G @ (k[::-1] * (-1, 1))) < q['demi'] - BORDS) & (d > 0.1) & (d < PROF - 0.05)).sum())
+def coins_de_rue(vues, l, choix):
+    """T1063 : au coin de deux rues du même lieu, une boutique a deux ou trois façades (deux côtés, un pan coupé), et leurs salles de 3 m se traversent dans l'immeuble : `croisee` ne regarde que les autres lieux.
+    {clé: celle qui garde la place} : d'abord ce qui est déjà posé, puis la plus large. Un coin de moins de `COIN` au fond reste permis."""
+    ici = [(p['cle'], p) for p in l]; hors = {}
+    for cle, m, g, non in sorted(choix, key=lambda c: -math.dist(vues[c[0]]['a'], vues[c[0]]['b'])):
+        if non or any(c == cle for c, _ in ici): continue
+        e = entree(cle, m, vues[cle], 0); autre = next((c for c, p in ici if math.hypot(p['x'] - e['x'], p['y'] - e['y']) < p['demi'] + e['demi'] + 2 * PROF and recouvre(e, p) > COIN), None)
+        if autre: hors[cle] = autre
+        else: ici.append((cle, e))
+    return hors
 def trier(nom, vues, l):
     """[(clé, métier ou None, ce qu'il vend, pourquoi pas)] ; ne force aucun métier."""
     pris = {p['cle'] for p in l if not p.get('auto')}; prets = fiches.metiers(); sortie = []; bouches = functools.lru_cache(None)(lambda: intrus(nom, {c: {**v, 'retrait': (RETRAIT, RETRAIT)} for c, v in vues.items() if ranger(v)[0] in prets}, True))      # à moins de `RETRAIT` d'un bout, c'est la cloison qui rentre
@@ -256,7 +271,7 @@ def trier(nom, vues, l):
             sans if not m else 'garniture écrite, métier « %s » pas encore prêt' % m if m not in prets else 'trop étroite ou trop large (%.1f m)' % L if not 2.4 < L < 14.001 else 'sa salle croise celle d\'une boutique déjà en HD (%s)' % x if (x := croisee(nom, v)) else \
             'sa salle sort de l\'immeuble dans la rue d\'à côté : %.1f m de fond à cet angle, il en faut %.1f' % (x, PROF) if (x := fond_libre(v)) < PROF else 'un mur qu\'on ne peut pas ôter traverse sa salle (%s) : il est déjà rangé pour une troisième rue' % ', '.join(x) if (x := bouches().get(cle)) else None
         sortie.append((cle, None if non else m, genre, non))
-    return sortie
+    coins = coins_de_rue(vues, l, sortie); return [(c, None, g, 'coin de rue : sa salle croise celle de %s' % coins[c]) if c in coins else (c, m, g, non) for c, m, g, non in sortie]
 def entree(cle, metier, v, variante):
     a, b = np.array(v['a']), np.array(v['b']); L = math.dist(a, b); t = (b - a) / L; m = (a + b) / 2
     return dict(cle=cle, metier=metier, auto=True, variante=variante, version=1, x=round(float(m[0]), 3), y=round(float(m[1]), 3), nx=round(float(t[1]), 6), ny=round(float(-t[0]), 6) + 0.0, demi=round(L / 2, 3), haut=v['zh'])
@@ -279,7 +294,8 @@ def poser(nom, cles=()):
     if refus: raise SystemExit('%s : refusé, rien n\'est écrit : %s' % (nom, ' ; '.join('%s : %s' % r for r in refus)))
     for cle, m, g, non in choix:
         if non or (cles and cle not in cles) or any(p['cle'] == cle for p in neuves): continue
-        rang = sum(p.get('metier') == m for p in neuves); neuves.append(entree(cle, m, vues[cle], rang)); print('%s : %s (%s), variante %d' % (cle, m, g, rang))
+        meme = lambda c: re.sub(r'\d+$', '', vues[c]['boutique']) if c in vues else c; soeur = next((p for p in neuves if p.get('auto') and p.get('metier') == m and meme(p['cle']) == meme(cle) and math.dist((p['x'], p['y']), vues[cle]['a']) < 25), None)      # une même maison à plusieurs façades : un seul décor (T1063)
+        rang = soeur['variante'] if soeur else 1 + max((p.get('variante', -1) for p in neuves if p.get('metier') == m), default=-1); neuves.append(entree(cle, m, vues[cle], rang)); print('%s : %s (%s), variante %d' % (cle, m, g, rang))
     if neuves == l: return
     preparer(nom); t = open(f, encoding='utf-8').read()
     inscrire(nom, f, t, neuves)
