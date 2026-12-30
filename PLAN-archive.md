@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 30 déc. : relevé des branches : `capucines`, `montmartre` (T846, T847, T874 à T939, PR 408) et sept lignes de rues en jeu quittent `PLAN.md` ; « Pris ailleurs » y dit qui tient quoi.
 - 30 déc. : T1090 (heure dorée), la lumière du jour devient celle d'une fin d'après-midi : soleil doré, ombres bleues, voile doré vers le soleil, ciel photo rééclairé, liseré sur les gens ; nuit et Noël inchangés (`t1090.test.ts`). Adoptée par le propriétaire sur planches. Retour : `git revert` de la fusion. Non vérifiés : iPhone, temps d'image avec les paquets, tout test de rendu. Restent B1525, B1526, B1527.
 - 30 déc. : T1048 à T1052, intérieurs et garnitures automatiques de treize métiers (PR 417) ; relue, mode d'emploi corrigé par T1056.
 - 30 déc. : T1053, corrections de relecture de T995 (`tronchet` v36) ; relue, défauts restants repris par T1056.
@@ -2155,3 +2156,22 @@ Ses mots : garder ce qui demande beaucoup de travail, faire tout de suite ce qui
 | B1494 | (T1052) `vignon`, `malesherbes` : `pres_coupe.entiers` à compléter | Faite (fermée par T1056, 30 déc.) : règle générale, rien à écrire dans les fiches |
 | B1512 | (T1048) mur d'un voisin dans la vitrine, `parche`, `azur`, `pasta` | Faite (fermée par T1056, 30 déc.) : ôté, ou boutique refusée (`parche`) |
 | B1497 | (T1053) coin de Marionneau ouvert sur la salle, vu de la rue des Mathurins ; Café Bouton | Faite (fermée par T1056, 30 déc.) : `garder` dans les fiches de `mathurins` et `vignon` |
+
+## Tâches et rues en jeu (relevé des branches, déplacées de `PLAN.md` le 30 déc.)
+
+Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lignes B de `docs/lieux/grands-boulevards.md`. Statuts d'origine gardés.
+
+| ID | Task | Status | Owner | Notes |
+|---|---|---|---|---|
+| T874–T883, T886, T893–T899, T902–T929, T935–T939 | `capucines`, `montmartre` | doing | builders | B1240–B1433 (parts) |
+| T846, T847 | `capucines` shops check; `montmartre` drawing 1 | doing | builder | B1222–B1225 |
+
+| Rue | Branche | Fait | Portes (x ; y) et raccord | Touche aussi |
+|---|---|---|---|---|
+| rue:orfevres (quai des Orfèvres, Palais, Sainte-Chapelle) | `claude/brave-brown-jrwdkw` | en jeu (v13) | `orfevres` → `notredame` (2270 ; -360,4) n (0,999 ; -0,034) |  |
+| rue:notredame (parvis et cathédrale) | `claude/brave-brown-jrwdkw` | en jeu (v11) | à pied |  |
+| rue:arts (quai François-Mitterrand, pont des Arts) | `claude/brave-brown-jrwdkw` | en jeu (v13) | `galerie` → `arts` (1110,5 ; -145,7) n (0,994 ; 0,11), voitures ; `arts` → `pontneuf` (1500 ; -63,6) n (0,9672 ; 0,2541) | `galerie`, `louvre` |
+| rue:colonnade (Colonnade, place du Louvre) | `claude/brave-brown-jrwdkw` | en jeu (v11) | `carree` → `colonnade` (1464,6 ; 53,19) n (0,99305 ; 0,11771), à pied ; `colonnade`, sud vers `pontneuf` (1549,1 ; -36,4) n (0,118 ; -0,993) | `carree` |
+| rue:pontneuf (quai du Louvre, Pont Neuf, Vert-Galant, place Dauphine) | `claude/brave-brown-jrwdkw` | en jeu (v11) | `pontneuf` → `orfevres` (1850 ; -271) n (0,886 ; -0,463) | `arts` |
+| rue:capucines | `claude/peaceful-carson-rl6lf8` | raccordé (T924) | `garnier` → `capucines` (507 ; 893), n (0,76 ; 0,65), voitures | `garnier` |
+| rue:montmartre | `claude/peaceful-carson-rl6lf8` | raccordé (T941 à T944), relu, corrigé (T945) | `capucines` → `montmartre` (783 ; 1126), n (0,76 ; 0,65), voitures | `capucines` |

@@ -21,7 +21,7 @@ More ground behind an exit: an entry in `ZONES` (its fiche `tools/lieux/<nom>/fi
 - **Server:** `PROTO` stays 1; online a zone needs `welcome.z` (`ZONES_PROTO`) at least its `proto`. It is redeployed **by hand** (`livraison.md`): until then a new place stays closed online. The relay keeps no zone state.
 - **AI lanes are global.** Changing them or `AI_CARS` breaks old page/server pairs and damage ranks: read `moteur.md`, "Limits". Square traffic and pedestrians are never paused; local crowds sleep more than 160 m out.
 - **Bikes and scooters are rides** (T563, `jeu.md`): `vie.velos`, `vie.scooters` `[x, y, h]`.
-- **Common furniture (T1070, `mobilier.ts`):** detailed models replace baked pieces within 20 m; a piece changed in `mobilier_rue.py` changes `SIMPLES` (`moteur.md`).
+- **Common furniture (T1070, `mobilier.ts`):** detailed models replace baked pieces near the player; a piece changed in `mobilier_rue.py` changes `SIMPLES` (`moteur.md`).
 - **Life is automatic:** passers-by, parked cars come from `aire`, `trottoirs`, `solides` (plus `vie.gens, garees, mobilier, pelouses`), as reserve places of the ambient crowd and fleet, shared by the two streets of a chain (T441): no draw call for people, same actions. Seats: pack chairs and benches. Parked cars: streets only.
 - **The square seen from a zone** fades by distance (people, small furniture, coins, `recul.ts`). A walled zone declares `ecran` (wall height, openings); nothing checks the pack's walls against it. `voile` lists low hub pieces dropped from deep in a zone.
 - **Beyond the square** sky and horizon follow the camera; the walkers' grid follows the open areas; no baked shadow of the square.

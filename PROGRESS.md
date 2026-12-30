@@ -11391,10 +11391,17 @@ Adoptée par le propriétaire sur planches avant / après (30 déc. : « ça me 
 Règles et limites : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `client/src/zones/mobilier.ts`, `mobilier-modeles.ts`, `tools/map/feuilles_fines.py`, `client/test/t1070-mobilier.test.ts`.
 
 - Isolées dans les paquets actuels : haussmann 9 feux, 31 potelets, 22 mâts, 19 bornes, 7 bouches de métro, 1 kiosque (48 grilles d'arbre ajoutées) ; garnier 15 feux, 34 potelets, 19 candélabres, 48 bornes. Une borne de garnier et une bouche d'haussmann sont coupées en deux par le découpage du paquet (30 et 165 triangles au lieu de 22 et 145).
-- Coût : page + 12 287 octets (4 913 663 → 4 925 950, builds de la base et de la branche) ; téléchargement 106 728 octets (`feuilles-1.txt`), après le départ ; + 1 à + 3 appels selon la vue ; au plus 6 338 triangles proches en se tenant sur chaque pièce (vitest) ; aucun programme nouveau.
+- Coût : page + 12 287 octets (4 913 663 → 4 925 950, builds de la base et de la branche) ; téléchargement 106 728 octets (`feuilles-1.txt`), après le départ ; 0 à + 3 appels selon la vue ; au plus 6 338 triangles proches en se tenant sur chaque pièce (vitest) ; aucun programme nouveau.
 - Temps d'image (rendu logiciel, `ab-zones.mjs`, sans `flock`, absent de ce Mac) : haussmann, avant l'ajout des feux et l'allègement final : kiosque + 4,4 %, métro + 3,7 % (6 paires), potelets + 7,2 % à 6 paires puis + 3,0 % à 16 ; garnier, version finale, 6 paires : candélabre − 2,7 %, feu + 4,3 % (quartile haut + 49,6 %, machine chargée), carrefour + 1,2 %
 - Vu : la première version de la grille avait ses lames tournées vers le bas (dalle bleu nuit) ; l'enseigne du métro se tordait quand son mât était déplacé sommet par sommet : les pièces du mât se déplacent d'un bloc.
 - Écarté : corbeille détaillée et côtes du dôme en tubes (limite de 12 Ko de la page).
+- Corrections après relecture (30 décembre) :
+  - Montage : `isoler` comparait chaque triangle à toutes les pièces et ne s'arrêtait qu'entre deux maillages (première étape 40 ms sous vitest) ; pièces rangées par case et pause tous les 4 000 pas : plus longue étape du montage 6 ms, même machine, deux lieux.
+  - Échange : métro 45 m, kiosque 50 m, grille 30 m, le reste 20 m. Au plus 8 840 triangles de mobilier en plus, balayage de toute la rue ; vues relevées contre le parent de T1070 : + 0 à + 3 appels, au plus + 9 362 triangles (175,1068).
+  - Index : une plage ajoutée par un échange entre `recouper` et le rendu suivant remplaçait l'envoi entier ; `refaire` écrit la plage entière. Essai avec le vrai envoi de three sur une fausse carte graphique.
+  - Page + 300 octets (4 928 948 → 4 929 248) ; + 12 587 contre le parent de T1070 (4 916 661).
+  - Temps d'image de la version finale contre le parent de T1070 (`ab-zones.mjs`, 6 paires, rendu logiciel, d'autres programmes du Mac ouverts, charge 8 à 13) : kiosque + 0,2 %, métro + 1,8 %, potelets + 3,0 % (quartile haut + 6,4 %). Remplace les chiffres d'haussmann ci-dessus.
+
 ## T1056 : pose automatique, murs voisins et relecture de T1053 (30 décembre ; d'abord numérotée autrement)
 
 - **Murs et décor cachés, règle générale.** `intrus` regarde la salle **et** l'ouverture entre les piles, dans tous les lieux, mailles de `entiers` comprises. `regle_de` ajoute à la règle du lieu ses mailles `<lieu>-boutiques…` et `<lieu>-mobilier…` : fini l'oubli de `vignon` et de `malesherbes`. Un voisin sans HD s'ouvre aussi (`ouvrir_lieu`).

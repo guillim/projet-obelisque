@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import * as THREE from 'three';
 import { nomPaquet, ZONES } from '@shared/zones';
 import { deBase64, decompresser, lirePaquet, type PaquetZone } from '../src/zones/paquet';
-import { estPres, isoler, LIEUX_MOBILIER, MARGE, monterMobilier, percer, SEUIL, SIMPLES, type Mobilier, type Piece } from '../src/zones/mobilier';
+import { estPres, isoler, LIEUX_MOBILIER, LOIN, MARGE, monterMobilier, PAS, percer, SEUIL, SIMPLES, type Mobilier, type Piece } from '../src/zones/mobilier';
+import { WebGLAttributes } from 'three/src/renderers/webgl/WebGLAttributes.js';
 import { MODELES, ouvertureRue, platanePres, SOMMETS_PLATANE } from '../src/zones/mobilier-modeles';
 
 const fin = <T,>(g: Generator<void, T, void>): T => { for (;;) { const r = g.next(); if (r.done) return r.value; } };
@@ -34,10 +35,38 @@ test('un rayon élargi prend des voisins : le compte n’y est plus, la pièce r
   const S = SIMPLES.mat.profil, avant = S.map(p => [...p] as [number, number]); S.forEach(p => { p[1] = 2; });
   try { expect(compte(fin(isoler(L.haussmann.p, cuites(L.haussmann)))).mat).toBeLessThan(22); } finally { S.splice(0, S.length, ...avant); }
 });
-test('au seuil, un pas de 0,2 m de part et d’autre ne change rien une fois l’échange fait', () => {
-  let pres = false, n = 0; const pas = (d: number) => { const v = estPres(d, pres); if (v !== pres) n++; pres = v; };
-  for (const c of [SEUIL + MARGE, SEUIL, SEUIL - MARGE]) { n = 0; for (let k = 0; k < 40; k++) pas(c + (k % 2 ? 0.2 : -0.2)); expect(n).toBeLessThanOrEqual(1); }
-  expect(estPres(18, false)).toBe(true); expect(estPres(22, true)).toBe(false); expect(MARGE * 2).toBeGreaterThanOrEqual(2);
+test('isoler rend la main : une étape lit peu de places de sommets, quel que soit le nombre de pièces', () => {
+  // compté du dehors, sur les lectures du tampon des places ; au plus 9 par comparaison (trois sommets) et 2 par triangle, plus la dernière case
+  for (const nom of LIEUX_MOBILIER) {
+    let lues = 0, pire = 0, total = 0;
+    const c = L[nom].geos.map(g => { const a = g.attributes.position.array, h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(g.index);
+      h.setAttribute('position', { array: new Proxy(a, { get: (t, k) => { lues++; return t[k as unknown as number]; } }), itemSize: 3 } as unknown as THREE.BufferAttribute); return { g: h, fixe: g.index!.count }; });
+    const it = isoler(L[nom].p, c); for (let r = it.next(); ; r = it.next()) { pire = Math.max(pire, lues); total += lues; lues = 0; if (r.done) break; }
+    expect(total).toBeGreaterThan(20000); expect(pire).toBeLessThan(PAS * 9 + 500);
+  }
+  expect(PAS).toBeLessThanOrEqual(4000);
+});
+test('au seuil de chaque genre, un pas de 0,2 m de part et d’autre ne change rien une fois l’échange fait', () => {
+  for (const g of Object.keys(MODELES) as (keyof typeof MODELES)[]) {
+    const s = LOIN[g] ?? SEUIL; let pres = false, n = 0; const pas = (d: number) => { const v = estPres(d, pres, g); if (v !== pres) n++; pres = v; };
+    for (const c of [s + MARGE, s, s - MARGE]) { n = 0; for (let k = 0; k < 40; k++) pas(c + (k % 2 ? 0.2 : -0.2)); expect(n).toBeLessThanOrEqual(1); }
+    expect(estPres(s - 2, false, g)).toBe(true); expect(estPres(s + 2, true, g)).toBe(false);
+  }
+  expect(MARGE * 2).toBeGreaterThanOrEqual(2);
+});
+test('un échange entre la réécriture d’un index et le rendu suivant n’en perd rien sur la carte graphique', () => {
+  // le vrai envoi de three, sur une fausse carte : un tampon par index
+  type Tampon = { a: Uint16Array | Uint32Array }; let lie: Tampon;
+  const gl = { createBuffer: () => ({}), bindBuffer: (_: number, b: Tampon) => { lie = b; }, bufferData: (_: number, a: Uint16Array) => { lie.a = a.slice(); },
+    bufferSubData: (_: number, o: number, a: Uint16Array, d = 0, n = a.length) => { lie.a.set(a.subarray(d, d + n), o / a.BYTES_PER_ELEMENT); } };
+  const carte = (WebGLAttributes as unknown as (gl: object) => { update: (a: THREE.BufferAttribute, type: number) => void; get: (a: THREE.BufferAttribute) => { buffer: Tampon } })(gl), l = L.haussmann, M = new THREE.MeshBasicMaterial(), geos = l.geos.map(g => { const h = g.clone(); h.setIndex(new THREE.BufferAttribute(g.index!.array.slice(), 1)); return h; });
+  const mob = fin(monterMobilier(l.p, geos.map(g => ({ g, fixe: g.index!.count })), [], M, M)) as Mobilier, rendre = () => geos.forEach(g => carte.update(g.index!, 34963));
+  const pareil = () => geos.forEach(g => expect(carte.get(g.index!).buffer.a).toEqual(g.index!.array));
+  mob.maj(46, 1043); rendre(); pareil();
+  // comme `recouper` : un bout changé loin des pièces, plages vidées ; puis le joueur avance, sans rendu entre les deux
+  for (const g of geos) { const i = g.index!; (i.array as Uint16Array).fill(0, i.count - 30); i.clearUpdateRanges(); i.needsUpdate = true; }
+  mob.refaire(); mob.maj(150, 1070); rendre(); pareil();
+  mob.maj(1e4, 1e4); rendre(); pareil();
 });
 test('de près la pièce cuite est dégénérée et le modèle dessiné, de loin l’inverse, index rendu à l’identique', () => {
   const l = L.haussmann, avant = l.geos.map(g => g.index!.array.slice()), M = new THREE.MeshBasicMaterial();
@@ -45,12 +74,18 @@ test('de près la pièce cuite est dégénérée et le modèle dessiné, de loin
   const b = mob.pieces.find(q => q.genre === 'kiosque')!, metal = mob.mailles[0], base = aire(0);
   expect(metal.userData.loin).toBe(true); let pire = 0;
   for (const q of mob.pieces) { mob.maj(q.x, q.y); pire = Math.max(pire, mob.mailles.reduce((n, o) => n + (o.userData.loin ? 0 : o.geometry.drawRange.count / 3), 0)); }
+  // partout dans la rue, pas seulement au pied d'une pièce : les modèles entrés moins les pièces cuites parties
+  const N = Object.fromEntries(Object.entries(MODELES).map(([k, f]) => { const o = f(); return [k, (o.metal.index!.count + (o.images?.index!.count ?? 0)) / 3]; }));
+  const X = mob.pieces.map(q => q.x), Y = mob.pieces.map(q => q.y); let rue = 0;
+  for (let x = Math.min(...X); x < Math.max(...X); x += 3) for (let y = Math.min(...Y); y < Math.max(...Y); y += 3) { const n = mob.pieces.reduce((n, q) => n + (estPres(Math.hypot(q.x - x, q.y - y), true, q.genre) ? N[q.genre] - q.tris.length : 0), 0); rue = Math.max(rue, n); }
+
+  expect(rue).toBeLessThan(9000);
   mob.maj(b.x, b.y); const pres = mob.pieces.filter(q => q.pres);
   expect(pres.length).toBeGreaterThan(3); expect(aire(base)).toBe(pres.reduce((n, q) => n + q.tris.length, 0)); expect(metal.userData.loin).toBe(false);
   // une annexe réécrit l'index en entier : les pièces cuites restent parties
   l.geos.forEach((g, k) => (g.index!.array as Uint16Array).set(avant[k])); mob.refaire(); expect(aire(base)).toBe(pres.reduce((n, q) => n + q.tris.length, 0));
   mob.maj(1e4, 1e4); l.geos.forEach((g, k) => expect(g.index!.array).toEqual(avant[k])); expect(metal.userData.loin).toBe(true);
-expect(pire).toBeLessThan(10000);
+  expect(pire).toBeLessThan(10000);
   // Garnier, ses candélabres et ses feux : le même budget
   const g = L.garnier, m2 = fin(monterMobilier(g.p, cuites(g), [], M, M)) as Mobilier; let pire2 = 0;
   for (const q of m2.pieces) { m2.maj(q.x, q.y); pire2 = Math.max(pire2, m2.mailles[0].geometry.drawRange.count / 3); }
