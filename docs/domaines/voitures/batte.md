@@ -1,6 +1,6 @@
 # Cars: the baseball bat (`battes.ts`, `jeu/batte.ts`, `jeu/actions/batte.ts`, bat rules of `shared/dommages.ts`)
 
-The one exception to "no weapons". Damage levels and wrecks: `docs/domaines/voitures/accidents.md`. Actions between people: `docs/domaines/jeu/gestes.md`. Rendered heading of the body: `personnages.md`.
+The one exception to "no weapons". Damage levels and wrecks: `docs/domaines/voitures/accidents.md`. Actions between people: `docs/domaines/jeu/gestes.md`. Rendered heading of the body: `docs/domaines/personnages/marche.md`.
 
 ## Rules in force
 
