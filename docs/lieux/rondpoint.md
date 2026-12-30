@@ -115,3 +115,15 @@ Paquet v12 (fusion du 27 déc.) : rebâti avec les outils communs, qui savent ma
 - **Payé par** `caches.txt` refait : yeux de `champs` et d'`elysees` en plus des siens ; une face de plus de 0,15 m² qui ne couvre jamais plus de 2 pixels d'un œil est ôtée, sauf si une des 80 000 caméras libres en montre plus de 8.
 - **Mesures** (`node test/lieu.mjs rondpoint`) : 2 093 908 octets (reste 3 244), 59 912 triangles au pire (reste 88), 42 appels. **Presque plein** : toute pièce de plus se paie ici.
 - **Limites** : des pieds de mur de moins de 50 cm de haut, contre le sol, manquent vus de quelques points éloignés ; quelques pilastres du Grand Palais à plus de 200 m ne sont pas dans l'image (les poses de `poser` ne les voient pas).
+
+## T961, deux retours sans mur au fond de la bouche nord-ouest (30 déc.), paquet v17
+
+- L'immeuble à (-988 ; -58) n'avait pas de mur sur deux retours courts du relevé (2,5 m à x -988,3 ; 1 m à x -991,7) : du trottoir on voyait à travers lui les pignons d'`elysees`, comme deux plaques dans le ciel (B1312), porte ouverte ou fermée.
+- **Réparé** par `style.fonds` (`style.pans` est sans effet ici : ce lieu n'a pas de `repere`), quatre étages, 13,8 m contre 13,7 pour le front voisin. Collisions et portes identiques.
+- `loin-elysees-*` suit `elysees` v16.
+- **Coût** (`node test/lieu.mjs rondpoint`) : 2 093 908 → 2 095 248 octets (reste 1 904), 59 912 → 59 960 triangles au pire (reste 40), 42 appels inchangés.
+- Essai : `client/test/t961-elysees.test.mjs`.
+
+## T990 (30 déc.), paquet v18
+
+`loin-elysees-*` suit `elysees` v17 (mur de côté de l'hôtel bas) ; tout le reste est identique à la v17. 2 095 176 octets (reste 1 976), 59 960 triangles au pire (reste 40), 42 appels.

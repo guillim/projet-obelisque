@@ -9,8 +9,8 @@ import { ACIER, BLANC, BLEU, CREME, NOIRC, OR, ROUGE } from './foire-fixe';
 const TAU = Math.PI * 2, DORE: Matiere = [0.9, 0.85, 0, 0.5];
 
 /** La roue dans son plan, moyeu à l'origine : deux couronnes en treillis, haubans, étoile du moyeu. */
-export function roueMobile(t: Moule, L: Lampions): void {
-  const n = 40, r = ROUE.r, b0 = r - 2.2, at = (k: number, q: number, z: number): V => [Math.sin(k / n * TAU) * q, -Math.cos(k / n * TAU) * q, z], anneau = (q: number, z: number, e: number, m = 50, s = 5): void => t.tube(Array.from({ length: m }, (_, k): V => [Math.sin(k / m * TAU) * q, -Math.cos(k / m * TAU) * q, z]), e, s, true);
+export function roueMobile(t: Moule, L: Lampions, cercle = 50): void {
+  const n = 40, r = ROUE.r, b0 = r - 2.2, at = (k: number, q: number, z: number): V => [Math.sin(k / n * TAU) * q, -Math.cos(k / n * TAU) * q, z], anneau = (q: number, z: number, e: number, m = cercle, s = 5): void => t.tube(Array.from({ length: m }, (_, k): V => [Math.sin(k / m * TAU) * q, -Math.cos(k / m * TAU) * q, z]), e, s, true);
   for (const s of [-1, 1]) {
     const y = s * 1.35; t.en(BLANC, LAQUE); anneau(r, y, 0.13); t.en(ROUGE, LAQUE); anneau(b0, y, 0.085); t.en(BLEU, LAQUE); anneau(r * 0.45, y * 1.06, 0.06, 40, 5);
     t.en(BLANC, LAQUE); for (let k = 0; k < n; k++) { t.tube([at(k, r, y), at(k + (k % 2 ? 1 : -1), b0, y)], 0.045, 4); if (k % 2) continue; t.tube([at(k, 1.3, y * 1.2), at(k, b0, y)], 0.055, 5); }
@@ -25,18 +25,18 @@ export function roueMobile(t: Moule, L: Lampions): void {
 const ovale = (a: number, ax: number, az: number, p: number, h: number, dx = 0): V => { const c = Math.cos(a), s = Math.sin(a); return [dx + Math.sign(c) * Math.abs(c) ** p * ax, h, -Math.sign(s) * Math.abs(s) ** p * az]; };
 /** Une nacelle, origine à son axe : baquet galbé, filets dorés, banquettes capitonnées, dais rayé. */
 export function nacelleGeo(grain = 1): Moule {
-  const t = new Moule(grain), h = -ROUE.pend, P = 0.5, prof: [number, number][] = [[0.45, -0.14], [0.82, -0.1], [0.97, 0.06], [1.02, 0.4], [1, 0.72], [1.04, 0.84]], flanc = (b: number, k: number): [number, number] => { const q = b * (prof.length - 1), i = Math.min(prof.length - 2, Math.floor(q)), f = q - i; return [(prof[i][0] + (prof[i + 1][0] - prof[i][0]) * f) * k, prof[i][1] + (prof[i + 1][1] - prof[i][1]) * f]; };
+  const t = new Moule(grain), pas = grain < 1 ? 1 : 3, h = -ROUE.pend, P = 0.5, prof: [number, number][] = [[0.45, -0.14], [0.82, -0.1], [0.97, 0.06], [1.02, 0.4], [1, 0.72], [1.04, 0.84]], flanc = (b: number, k: number): [number, number] => { const q = b * (prof.length - 1), i = Math.min(prof.length - 2, Math.floor(q)), f = q - i; return [(prof[i][0] + (prof[i + 1][0] - prof[i][0]) * f) * k, prof[i][1] + (prof[i + 1][1] - prof[i][1]) * f]; };
   t.en(0xffffff, TEINTEE).nappe((a, b) => { const [q, z] = flanc(b, 1); return ovale(a * TAU, 0.95 * q, 0.75 * q, P, h + z); }, 18, 5, { ferme: true });
   t.en(0x7a4a2c, CUIR).nappe((a, b) => ovale(a * TAU, 0.93 * (1 - 0.02 * b), 0.72, P, h + 0.02 + 0.82 * b), 14, 1, { ferme: true, inv: true }); t.en(0x6a4a34, CUIR).nappe((a, b) => ovale(a * TAU, 0.93 * (1 - b), 0.72 * (1 - b), P, h + 0.02), 14, 1, { ferme: true });
-  t.en(OR, DORE).tube(Array.from({ length: 20 }, (_, k) => ovale(k / 20 * TAU, 0.985, 0.78, P, h + 0.85)), 0.037, 3, true); t.fin(() => t.tube(Array.from({ length: 20 }, (_, k) => ovale(k / 20 * TAU, 0.985, 0.785, P, h + 0.42)), 0.02, 3, true)); t.boule([0, h - 0.18, 0], 0.13, 0.1, 0.13, 8, 4);
+  t.en(OR, DORE).tube(Array.from({ length: 20 }, (_, k) => ovale(k / 20 * TAU, 0.985, 0.78, P, h + 0.85)), 0.037, 3, true); t.fin(() => t.tube(Array.from({ length: 20 }, (_, k) => ovale(k / 20 * TAU, 0.985, 0.785, P, h + 0.42)), 0.02, 3, true)); if (grain === 1) t.boule([0, h - 0.18, 0], 0.13, 0.1, 0.13, 8, 4);
   // médaillon sur chaque flanc
   t.fin(() => { for (const s of [-1, 1]) { t.en(CREME, LAQUE).tour([0, h + 0.62, s * 0.765], [[0.16, 0], [0.13, 0.025], [0, 0.025]], 12, [0, 0, s]); t.en(ROUGE, LAQUE); for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + Math.PI / 2, o: V = [0, h + 0.62, s * 0.793], q = (u: number, r: number): V => add(o, [Math.cos(u) * r, Math.sin(u) * r, 0]); t.pan(q(a - 0.63, 0.045), q(a, 0.115), q(a + 0.63, 0.045), o, null, true); } } });
   // banquettes : assise, dossier, boutons
   for (const s of [-1, 1]) { t.en(0xa01c2c, CUIR); t.boite([s * 0.64, h + 0.36, 0], [0.24, 0, 0], [0, 0.085, 0], [0, 0, 0.6]); t.boite([s * 0.85, h + 0.63, 0], [0.05, 0.02 * s, 0], [-0.02 * s, 0.22, 0], [0, 0, 0.56]); t.fin(() => { t.en(OR, DORE); for (let k = -1; k <= 1; k++) t.boule([s * 0.795, h + 0.66, k * 0.3], 0.02, 0.02, 0.02, 4, 2); }); }
   // volant central, montants cintrés, dais
-  t.fin(() => { t.en(ACIER, CHROME).tube([[0, h, 0], [0, h + 0.62, 0]], 0.03, 5); t.tour([0, h + 0.62, 0], [[0.2, 0], [0.235, 0.02], [0.2, 0.04], [0, 0.03]], 10); }); for (const x of [-1, 1]) for (const z of [-1, 1]) t.en(OR, DORE).tube(Array.from({ length: 4 }, (_, k): V => { const q = k / 3; return [x * (0.83 + 0.05 * Math.sin(q * Math.PI)), h + 0.84 + q * 1.14, z * (0.56 + 0.05 * Math.sin(q * Math.PI))]; }), 0.024, 4);
-  const m = 16, bord = (a: number, b: number): V => { const k = Math.cos(b * Math.PI / 2), c = 1 + 0.06 * (1 - b) ** 3; return [Math.cos(a) * 1.2 * k * c, h + 1.97 + 0.44 * Math.sin(b * Math.PI / 2) ** 1.25, -Math.sin(a) * 1 * k * c]; };
-  for (let k = 0; k < m; k++) { t.en(k % 2 ? CREME : 0xffffff, k % 2 ? TOILE : TEINTEE); for (const inv of [false, true]) t.nappe((a, b) => bord((k + a) / m * TAU, b), 1, inv ? 1 : 3, { inv }); const a = bord(k / m * TAU, 0), b = bord((k + 1) / m * TAU, 0); t.sansOmbre(() => t.feston(a, b, 0.17, 1, k % 2 ? CREME : 0xffffff, 0, k % 2 ? TOILE : TEINTEE)); }
+  t.fin(() => { t.en(ACIER, CHROME).tube([[0, h, 0], [0, h + 0.62, 0]], 0.03, 5); t.tour([0, h + 0.62, 0], [[0.2, 0], [0.235, 0.02], [0.2, 0.04], [0, 0.03]], 10); }); for (const x of [-1, 1]) for (const z of [-1, 1]) t.en(OR, DORE).tube(Array.from({ length: pas + 1 }, (_, k): V => { const q = k / pas; return [x * (0.83 + 0.05 * Math.sin(q * Math.PI)), h + 0.84 + q * 1.14, z * (0.56 + 0.05 * Math.sin(q * Math.PI))]; }), 0.024, 4);
+  const m = grain < 1 ? 8 : 16, bord = (a: number, b: number): V => { const k = Math.cos(b * Math.PI / 2), c = 1 + 0.06 * (1 - b) ** 3; return [Math.cos(a) * 1.2 * k * c, h + 1.97 + 0.44 * Math.sin(b * Math.PI / 2) ** 1.25, -Math.sin(a) * 1 * k * c]; };
+  for (let k = 0; k < m; k++) { t.en(k % 2 ? CREME : 0xffffff, k % 2 ? TOILE : TEINTEE); for (const inv of [false, true]) t.nappe((a, b) => bord((k + a) / m * TAU, b), 1, inv ? 1 : 3, { inv }); const a = bord(k / m * TAU, 0), b = bord((k + 1) / m * TAU, 0); t.feston(a, b, 0.17, 1, k % 2 ? CREME : 0xffffff, 0, k % 2 ? TOILE : TEINTEE); }
   t.en(OR, DORE).boule([0, h + 2.44, 0], 0.07, 0.1, 0.07, 6, 4); return t;
 }
 /** Wagon : origine au plancher, avant vers +x ; `tete` : le wagon de tête et sa figure de dragon. */
@@ -50,8 +50,8 @@ export function wagonGeo(tete: boolean): Moule {
   for (const z of [-0.32, 0.32]) { t.en(0x2a2d36, CUIR).boite([-0.52, 0.3, z], [0.33, 0.03, 0], [-0.01, 0.1, 0], [0, 0, 0.27], 0); t.nappe((a, b) => { const A = a * Math.PI, w = 0.27 * (1 - 0.35 * b ** 3); return [-0.98 + 0.12 * Math.sin(A) - 0.08 * b, 0.32 + 0.92 * b, z + Math.cos(A) * w]; }, 6, 4); t.nappe((a, b) => [-0.98 - 0.08 * b, 0.32 + 0.92 * b, z + (a * 2 - 1) * 0.27 * (1 - 0.35 * b ** 3)], 1, 3, { inv: true }); t.en(ROUGE, CUIR).boule([-0.9, 1.17, z], 0.08, 0.1, 0.16, 7, 4); t.fin(() => { for (const s of [-1, 1]) t.en(0xf2b705, CUIR).tube([[-0.86, 1.0, z + s * 0.1], [-0.84, 0.72, z + s * 0.1], [-0.78, 0.42, z + s * 0.13]], 0.018, 4); }); }
   t.en(ACIER, CHROME); for (const s of [-1, 1]) t.tube([[0.42, 0.34, s * 0.56], [0.3, 0.72, s * 0.57], [0.12, 0.78, s * 0.54]], 0.024, 5); t.en(0x14151a, CUIR).tube([[0.12, 0.78, -0.54], [0.12, 0.78, 0.54]], 0.055, 8, false, true);
   // roues pincées sur les rails, attelage
-  for (const s of [-1, 1]) for (const x of [-0.8, 0.8]) { t.en(ACIER, CHROME).tour([x, -0.08, s * 0.5], [[0.13, 0], [0.13, 0.1], [0.05, 0.12], [0, 0.12]], 8, [0, 0, s]); t.en(NOIRC, CUIR).boite([x, -0.02, s * 0.6], [0.24, 0, 0], [0, 0.05, 0], [0, 0, 0.05]); } t.en(ACIER, CHROME).tube([[-1.15, -0.03, 0], [-1.5, -0.03, 0]], 0.04, 6);
-  if (tete) dragon(t); else for (const s of [-1, 1]) { t.en(ACIER, CHROME).tour([1.38, 0.34, s * 0.4], [[0.1, -0.05], [0.11, 0.03], [0.09, 0.04]], 12, [1, 0, 0.25 * s]); t.en(0xfff0c0, ENSEIGNE).tour([1.38, 0.34, s * 0.4], [[0.09, 0.03], [0, 0.055]], 12, [1, 0, 0.25 * s]); }
+  for (const s of [-1, 1]) for (const x of [-0.8, 0.8]) { t.en(ACIER, CHROME).tour([x, -0.08, s * 0.5], [[0.13, 0], [0.13, 0.1], [0.05, 0.12], [0, 0.12]], 6, [0, 0, s]); t.en(NOIRC, CUIR).boite([x, -0.02, s * 0.6], [0.24, 0, 0], [0, 0.05, 0], [0, 0, 0.05]); } t.en(ACIER, CHROME).tube([[-1.15, -0.03, 0], [-1.5, -0.03, 0]], 0.04, 6);
+  if (tete) dragon(t); else for (const s of [-1, 1]) { t.en(ACIER, CHROME).tour([1.38, 0.34, s * 0.4], [[0.1, -0.05], [0.11, 0.03], [0.09, 0.04]], 8, [1, 0, 0.25 * s]); t.en(0xfff0c0, ENSEIGNE).tour([1.38, 0.34, s * 0.4], [[0.09, 0.03], [0, 0.055]], 8, [1, 0, 0.25 * s]); }
   return t;
 }
 /** Figure de proue : tête de dragon moulée, gueule ouverte. */
@@ -80,16 +80,16 @@ export function mannequin(leve: boolean, grain = 1): Moule {
 /** Auto tamponneuse, origine au sol, avant vers +x : boudin de caoutchouc, coque laquée à flammes, capot chromé, baquet, volant, perche. */
 export function autoGeo(grain = 1): Moule {
   const t = new Moule(grain), P = 0.72, h1 = 0.78, dedans = (a: number, h: number, k = 1): V => ovale(a, 0.66 * k, 0.5 * k, 0.7, h, -0.26), bord = (a: number): number => h1 + 0.05 * Math.cos(a) + (Math.cos(a) < -0.3 ? 0.1 * (-0.3 - Math.cos(a)) : 0);
-  t.en(0x1a1a1e, [0.3, 0, 0, 0.4]).tube(Array.from({ length: 32 }, (_, k) => ovale(k / 32 * TAU, 0.97, 0.71, P, 0.27)), 0.125, 8, true); t.en(ACIER, CHROME).tube(Array.from({ length: 32 }, (_, k) => ovale(k / 32 * TAU, 0.985, 0.725, P, 0.405)), 0.026, 4, true); t.en(0x101014, MAT).nappe((a, b) => ovale(a * TAU, 0.95 * (1 - b * 0.1), 0.7, P, 0.05 + 0.15 * b), 20, 1, { ferme: true });
+  t.en(0x1a1a1e, [0.3, 0, 0, 0.4]).tube(Array.from({ length: 26 }, (_, k) => ovale(k / 26 * TAU, 0.97, 0.71, P, 0.27)), 0.125, 6, true); t.en(ACIER, CHROME).tube(Array.from({ length: 26 }, (_, k) => ovale(k / 26 * TAU, 0.985, 0.725, P, 0.405)), 0.026, 3, true); t.en(0x101014, MAT).nappe((a, b) => ovale(a * TAU, 0.95 * (1 - b * 0.1), 0.7, P, 0.05 + 0.15 * b), 20, 1, { ferme: true });
   // coque : du boudin au bord du baquet, galbée ; deux moitiés pour que les flammes partent du nez
   for (const s of [-1, 1]) t.en(0xffffff, TEINTEE).nappe((u, b) => { const a = Math.PI * (1 - u) * -s, e = ovale(a, 0.95, 0.69, P, 0.4), i = dedans(a, bord(a)), q = 1 - Math.cos(b * Math.PI / 2), g = Math.sin(b * Math.PI / 2); return [e[0] + (i[0] - e[0]) * (q * 0.85 + b * 0.15), 0.4 + (bord(a) - 0.4) * g ** 0.9 + 0.05 * Math.sin(b * Math.PI) * Math.max(0, Math.cos(a)), e[2] + (i[2] - e[2]) * (q * 0.85 + b * 0.15)]; }, 16, 6, { inv: s < 0, z: ZONE.flammes });
-  t.en(ACIER, CHROME).tube(Array.from({ length: 24 }, (_, k) => { const a = k / 24 * TAU; return dedans(a, bord(a) + 0.005); }), 0.026, 4, true); t.en(0x24262d, CUIR).nappe((a, b) => dedans(a * TAU, bord(a * TAU) - (bord(a * TAU) - 0.2) * b, 1 - 0.06 * b), 20, 2, { ferme: true }); t.en(0x1b1c21, MAT).nappe((a, b) => dedans(a * TAU, 0.2, 0.94 * (1 - b)), 16, 1, { ferme: true });
+  t.en(ACIER, CHROME).tube(Array.from({ length: 22 }, (_, k) => { const a = k / 22 * TAU; return dedans(a, bord(a) + 0.005); }), 0.026, 3, true); t.en(0x24262d, CUIR).nappe((a, b) => dedans(a * TAU, bord(a * TAU) - (bord(a * TAU) - 0.2) * b, 1 - 0.06 * b), 20, 2, { ferme: true }); t.en(0x1b1c21, MAT).nappe((a, b) => dedans(a * TAU, 0.2, 0.94 * (1 - b)), 16, 1, { ferme: true });
   // banquette capitonnée
   t.en(0xb01a26, CUIR).boite([-0.42, 0.37, 0], [0.25, 0.02, 0], [-0.01, 0.08, 0], [0, 0, 0.38], 0.06); for (let k = 0; k < 5; k++) t.nappe((a, b) => { const z = (k + a - 2.5) * 0.152, w = Math.sin(a * Math.PI); return [-0.72 + 0.05 * w ** 0.6 - 0.1 * b + 0.03 * Math.sin(b * Math.PI), 0.4 + 0.72 * b * (1 - 0.1 * (z / 0.38) ** 2), -z]; }, 4, 3); t.nappe((a, b) => { const z = (a * 2 - 1) * 0.38; return [-0.74 - 0.12 * b, 0.4 + 0.72 * b * (1 - 0.1 * (z / 0.38) ** 2), z]; }, 6, 2); t.en(ACIER, CHROME).tube(Array.from({ length: 9 }, (_, k): V => { const z = (k / 4 - 1) * 0.38; return [-0.82, 0.4 + 0.73 * (1 - 0.1 * (z / 0.38) ** 2), z]; }), 0.026, 6, false, true);
   // colonne et volant, tableau de bord
   t.fin(() => { t.en(ACIER, CHROME).tube([[0.42, 0.62, 0], [0.17, 0.85, 0]], 0.028, 6); const o: V = [0.17, 0.86, 0], w: V = [-0.68, 0.73, 0], u: V = [0.73, 0.68, 0], c = Array.from({ length: 16 }, (_, k): V => add(add(o, u, Math.sin(k / 16 * TAU) * 0.165), [0, 0, 1], Math.cos(k / 16 * TAU) * 0.165)); t.en(0x141418, CUIR).tube(c, 0.021, 6, true); t.en(ACIER, CHROME); for (let k = 0; k < 3; k++) t.tube([o, c[[0, 8, 12][k]]], 0.012, 4); t.en(ROUGE, LAQUE).tour(o, [[0.045, 0], [0.03, 0.02], [0, 0.025]], 8, w); });
   // phares, calandre, numéro rond, ailerons
-  for (const s of [-1, 1]) { const o: V = [0.79, 0.64, s * 0.33], w: V = [0.9, 0.25, s * 0.2]; t.en(ACIER, CHROME).tour(o, [[0.05, -0.08], [0.1, 0], [0.105, 0.05], [0.085, 0.06]], 14, w); t.en(0xfff2c8, [1, 0, 0.7, 0.4]).tour(o, [[0.088, 0.05], [0.05, 0.078], [0, 0.085]], 14, w); t.en(0xff2a1a, [1, 0, 0.8, 0.4]).boule([-0.86, 0.62, s * 0.33], 0.05, 0.055, 0.06, 8, 5); t.en(0xffffff, TEINTEE).nappe((a, b) => [-0.45 - 0.5 * a, 0.72 + 0.03 * a + 0.2 * b * a ** 1.6, s * (0.55 - 0.08 * a + 0.05 * b)], 5, 2, { inv: s > 0 }); t.nappe((a, b) => [-0.45 - 0.5 * a, 0.72 + 0.03 * a + 0.2 * b * a ** 1.6, s * (0.53 - 0.08 * a + 0.05 * b)], 5, 2, { inv: s < 0 }); }
+  for (const s of [-1, 1]) { const o: V = [0.79, 0.64, s * 0.33], w: V = [0.9, 0.25, s * 0.2]; t.en(ACIER, CHROME).tour(o, [[0.05, -0.08], [0.1, 0], [0.105, 0.05], [0.085, 0.06]], 10, w); t.en(0xfff2c8, [1, 0, 0.7, 0.4]).tour(o, [[0.088, 0.05], [0.05, 0.078], [0, 0.085]], 10, w); t.en(0xff2a1a, [1, 0, 0.8, 0.4]).boule([-0.86, 0.62, s * 0.33], 0.05, 0.055, 0.06, 8, 5); t.en(0xffffff, TEINTEE).nappe((a, b) => [-0.45 - 0.5 * a, 0.72 + 0.03 * a + 0.2 * b * a ** 1.6, s * (0.55 - 0.08 * a + 0.05 * b)], 5, 2, { inv: s > 0 }); t.nappe((a, b) => [-0.45 - 0.5 * a, 0.72 + 0.03 * a + 0.2 * b * a ** 1.6, s * (0.53 - 0.08 * a + 0.05 * b)], 5, 2, { inv: s < 0 }); }
   t.fin(() => { t.en(ACIER, CHROME); for (let k = -2; k <= 2; k++) t.tube([[0.93 - 0.012 * k * k, 0.46, k * 0.055], [0.87 - 0.012 * k * k, 0.6, k * 0.05]], 0.012, 4); });
   // perche, archet et fanion
   t.en(ACIER, CHROME).tube([[-0.82, 0.5, 0], [-0.82, 1.4, 0], [-0.84, 3.2, 0], [-0.82, 5.02, 0]], q => 0.03 - 0.012 * q, 6); t.boule([-0.82, 0.68, 0], 0.07, 0.07, 0.07, 8, 5); t.en(OR, DORE).tube([[-0.96, 5.03, 0], [-0.82, 5.07, 0], [-0.68, 5.03, 0]], 0.022, 5); t.en(0xffffff, [0.2, 0, 3 / 255, 0.4]).pan([-0.83, 1.95, 0], [-1.18, 1.83, 0], [-1.18, 1.83, 0.001], [-0.83, 1.68, 0], null, true);
@@ -147,20 +147,27 @@ export function monstre(nom: typeof MONSTRES[number]): Moule {
   return t.peindre([0.72, -0.42, 0.34], 0.16, 1.9);
 }
 
-/** Gerbe de la chute d'eau : gouttes de part et d'autre du wagon, posées par `poserGerbe`. */
-const GOUTTES = 220, gd = new Float32Array(GOUTTES * 4);
-let gerbeBase = new Float32Array(0);
+/** Gerbe de la chute d'eau : filets d'eau de part et d'autre du wagon, posés par `poserGerbe`. Un filet est un fuseau à trois pans (cinq sommets :
+ *  queue, anneau, tête), étiré le long de sa vitesse ; des gouttes rondes se lisaient comme des billes grises. */
+const FILETS = 720, gd = new Float32Array(FILETS * 5);
 export function gerbeGeo(): THREE.BufferGeometry {
-  const t = new Moule(); for (let i = 0; i < GOUTTES; i++) { t.en(i % 3 ? 0xffffff : 0xcdeaf5, MAT).nappe((a, b) => { const A = a * TAU, B = b * Math.PI, r = Math.sin(B); return [r * Math.cos(A) * 0.8, -Math.cos(B) * 1.25, -r * Math.sin(A) * 0.8]; }, 5, 3, { ferme: true, teinte: (_, b) => 0.72 + 0.33 * b }); const k = i * 4; gd[k] = (i * 0.618) % 1; gd[k + 1] = (i * 0.7548) % 1; gd[k + 2] = i % 2 ? 1 : -1; gd[k + 3] = 0.05 + 0.11 * ((i * 0.5698) % 1); }
-  const g = t.geo(false); gerbeBase = Float32Array.from(t.p); (g.getAttribute('position') as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage); g.boundingBox!.set(new THREE.Vector3(BASSIN.x0 - 8, 0, -BASSIN.y1 - 8), new THREE.Vector3(BASSIN.x1 + 8, 8, -BASSIN.y0 + 8)); g.boundingBox!.getBoundingSphere(g.boundingSphere!); return g;
+  const t = new Moule(); for (let i = 0; i < FILETS; i++) {
+    const s = t.p.length / 3, k = i * 5, bleu = i % 4 === 0, c = (v: number): number[] => bleu ? [0.62 * v, 0.82 * v, 0.95 * v] : [0.9 * v, 0.97 * v, v]; for (const v of [0.8, 1, 0.92, 0.78, 1]) { t.p.push(0, -5, 0); t.c.push(...c(v)); }
+    for (let j = 0; j < 3; j++) { const m = 1 + j, n = 1 + (j + 1) % 3; t.i.push(s, s + n, s + m, s + 4, s + m, s + n); } gd[k] = (i * 0.618) % 1; gd[k + 1] = (i * 0.7548) % 1; gd[k + 2] = i % 2 ? 1 : -1; gd[k + 3] = 0.018 + 0.045 * ((i * 0.5698) % 1) ** 2; gd[k + 4] = (i * 0.3247) % 1;
+  }
+  const g = t.geo(false); (g.getAttribute('position') as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage); g.boundingBox!.set(new THREE.Vector3(BASSIN.x0 - 8, 0, -BASSIN.y1 - 8), new THREE.Vector3(BASSIN.x1 + 8, 8, -BASSIN.y0 + 8)); g.boundingBox!.getBoundingSphere(g.boundingSphere!); return g;
 }
-/** La gerbe à l'âge `t` (s), le wagon étant entré dans l'eau à x0 et rendu à x (l'écume le suit) ; fausse quand elle est retombée. */
-export function poserGerbe(o: THREE.Mesh, t: number, x0: number, x: number, y: number): boolean {
-  const p = o.geometry.getAttribute('position') as THREE.BufferAttribute, a = p.array as Float32Array, par = a.length / 3 / GOUTTES; let vivante = false;
-  for (let i = 0; i < GOUTTES; i++) {
-    const k = i * 4, ne = gd[k] * 1.1, age = t - ne, xe = x0 + (x - x0) * gd[k], vh = 5.5 + 6 * gd[k + 1], vl = 1.6 + 4.5 * (1 - gd[k + 1]); let r = 0, px = 0, py = 0, pz = 0;
-    if (age > 0) { const h = 0.4 + vh * age - 4.9 * age * age; if (h > 0.3) { r = gd[k + 3] * (1.4 - 0.4 * Math.min(1, age)); px = xe - age * (1.5 + 3 * gd[k + 1]); py = h; pz = -(y + gd[k + 2] * (0.8 + vl * age)); vivante = true; } } else vivante = true;
-    for (let j = i * par; j < (i + 1) * par; j++) { a[3 * j] = gerbeBase[3 * j] * r + px; a[3 * j + 1] = gerbeBase[3 * j + 1] * r + py; a[3 * j + 2] = gerbeBase[3 * j + 2] * r + pz; }
+/** La gerbe à l'âge `t` (s), le wagon étant entré dans l'eau à x0 et rendu à x (l'écume le suit) ; fausse quand elle est retombée. Un filet
+ *  s'amincit en approchant de `oeil` et disparaît à 1,5 m : près de la caméra du passager, il barrait l'écran d'une lame blanche. */
+export function poserGerbe(o: THREE.Mesh, t: number, x0: number, x: number, y: number, oeil: THREE.Vector3): boolean {
+  const p = o.geometry.getAttribute('position') as THREE.BufferAttribute, a = p.array as Float32Array; let vivante = false;
+  for (let i = 0; i < FILETS; i++) {
+    const k = i * 5, j = i * 15, age = t - gd[k] * 1.1, vh = 3 + 7.5 * gd[k + 1] ** 1.6, vl = 0.7 + 4 * gd[k + 4] * (1 - 0.4 * gd[k + 1]), h = 0.4 + vh * age - 4.9 * age * age;
+    if (age <= 0 || h <= 0.3) { vivante ||= age <= 0; a.fill(-5, j, j + 15); continue; } vivante = true;
+    const vx = -1.5 - 3 * gd[k + 1], vy = vh - 9.8 * age, vz = -gd[k + 2] * vl, v = Math.hypot(vx, vy, vz), dx = vx / v, dy = vy / v, dz = vz / v, l = Math.hypot(dx, dz);
+    const X = x0 + (x - x0) * gd[k] + vx * age, Z = -(y + gd[k + 2] * (0.8 + vl * age)), pres = Math.hypot(X - oeil.x, h - oeil.y, Z - oeil.z), r = Math.min(gd[k + 3] * (1.3 - 0.5 * Math.min(1, age)), 0.006 * Math.max(0, pres - 1.5)), long = (0.05 + 0.028 * v) * Math.min(1, pres / 6), ux = -dz / l, uz = dx / l, wx = -uz * dy, wy = uz * dx - ux * dz, wz = ux * dy;
+    a[j] = X - dx * long; a[j + 1] = h - dy * long; a[j + 2] = Z - dz * long; a[j + 12] = X + dx * long * 0.4; a[j + 13] = h + dy * long * 0.4; a[j + 14] = Z + dz * long * 0.4;
+    for (let m = 0; m < 3; m++) { const q = m * TAU / 3, c = Math.cos(q) * r, s = Math.sin(q) * r, n = j + 3 + 3 * m; a[n] = X + ux * c + wx * s; a[n + 1] = h + wy * s; a[n + 2] = Z + uz * c + wz * s; }
   }
   p.needsUpdate = true; return vivante;
 }

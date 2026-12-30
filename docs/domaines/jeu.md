@@ -272,6 +272,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 - `graine.ts` (B219: fixed `Math.random` on `#test` pages, `?graine=N` picks another sequence; the real game is untouched except under `?bench` (measurement bench, same fixed sequence, so the player's body and colour are fixed too), and a test that already replaced `Math.random` keeps its own)
 - `jeu/` (T59a: the former `main.ts` split by domain; T59e: layered, imports only go down, see "Adding a player action" above; a shared `let` written from another module goes through a `set…` setter): `jeu/etat.ts` (per-step shared values: clock, `started`, shake, camera heading and foot yaw, `near…` reach)
 - `jeu/monde.ts` (renderer, camera, cars, people, pedestrians, crowd and the displayed counts, coins, balloons, me)
+- `jeu/comptage.ts` (T970 : compteur anonyme, règles dans `reseau.md` ; une ligne d'information `.mention` sous les boutons de l'accueil).
 - `jeu/records.ts`, `jeu/envois.ts`, `jeu/fiche-pseudo.ts` (T706: absolute records and the pseudo card, rules in `reseau.md`; each event records its trace in `pas.ts` and `stade.ts`, so **anything new that moves the player by more than 6 m in one step during a race must call `sauter`**; the best car lap is kept in `obelisque.tour`, read in `monde.ts`, written in `pas.ts`)
 - `jeu/actions.ts` (registry of player actions; T93: puts the icons in the page's buttons, pressed state)
 - `jeu/icones.ts` (T93: the buttons' line icons, default icon; no DOM, lowest layer)

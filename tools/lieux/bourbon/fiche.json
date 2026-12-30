@@ -2,7 +2,7 @@
   "//": "T781, T783 : dessiné en quatre étapes (pont de la Concorde, palais Bourbon, quai d'Orsay ; docs/details-bourbon.md). Ouvert par T788 (niveau 16 : serveur à redéployer) ; `remplace` : les pièces du lointain de T782 ; porte ouest vers `esplanade` prévue vers (-262 ; -450), à garder dégagée. `aire`, `voile`, `coiffes`, `ecran` sont réécrits à chaque construction, sauf ceux que nomme `style.main`.",
   "rang": 44,
   "paquet": {
-    "version": 12,
+    "version": 14,
     "constructeur": "bourbon",
     "releve": {
       "bbox": [

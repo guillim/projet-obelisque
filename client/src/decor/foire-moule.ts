@@ -21,21 +21,21 @@ export const TEINTEE: Matiere = [0.95, 0, 3 / 255, 0.4];
 
 export class Moule {
   p: number[] = []; n: number[] = []; c: number[] = []; u: number[] = []; m: number[] = []; i: number[] = [];
-  private leger: number[] = []; private menu: number[] = []; private loin: number[] = [];
+  private menu: number[] = []; private loin: number[] = []; private spectre: number[] = [];
   /** `grain` < 1 : la même forme en moins de facettes, pour le lointain (`avecLoin`). */
   constructor(private grain = 1) {}
   private seg(n: number, min: number): number { return this.grain < 1 && n > min ? Math.max(min, Math.round(n * this.grain)) : n; }
   /** Range derrière cette forme sa version de loin : mêmes sommets en un seul tampon, donc aucun appel de dessin de plus. */
-  avecLoin(l: Moule): this { const d = this.p.length / 3; for (const k of ['p', 'n', 'c', 'u', 'm'] as const) for (const x of l[k]) this[k].push(x); for (const a of [l.i, l.leger]) for (const x of a) this.loin.push(x + d); return this; }
+  avecLoin(l: Moule): this { const d = this.p.length / 3; for (const k of ['p', 'n', 'c', 'u', 'm'] as const) for (const x of l[k]) this[k].push(x); for (const x of l.i) this.loin.push(x + d); return this; }
   private r = 1; private g = 1; private b = 1; private mat: Matiere = LAQUE; private col = new THREE.Color(); private pose: THREE.Matrix4 | null = null;
   /** Couleur (hexadécimale) et matière des formes qui suivent ; `k` assombrit ou éclaircit. */
   en(hex: number, mat: Matiere = this.mat, k = 1): this { this.col.setHex(hex); this.r = this.col.r * k; this.g = this.col.g * k; this.b = this.col.b * k; this.mat = mat; return this; }
   /** Les formes tracées par `f` sont posées par la matrice. */
   sous(m: THREE.Matrix4, f: () => void): void { const a = this.pose; this.pose = a ? a.clone().multiply(m) : m; f(); this.pose = a; }
   private vers(l: number[], f: () => void): void { const a = this.i; this.i = l; f(); this.i = a; }
-  /** Formes toujours dessinées, mais sans ombre portée (festons, câbles, moulures). */
-  sansOmbre(f: () => void): void { this.vers(this.leger, f); }
-  /** Petits détails : dessinés de près seulement, sans ombre portée. */
+  /** Tracé dans l'ombre portée seulement : une silhouette à peu de facettes (`ombrer`). Rien d'autre de la foire n'a d'ombre. */
+  spectral(f: () => void): void { this.vers(this.spectre, f); }
+  /** Petits détails : dessinés de près seulement. */
   fin(f: () => void): void { this.vers(this.menu, f); }
   som(p: V, n: V, u = UNI[0], v = UNI[1]): number {
     if (this.pose) { const e = this.pose.elements; p = [e[0] * p[0] + e[4] * p[1] + e[8] * p[2] + e[12], e[1] * p[0] + e[5] * p[1] + e[9] * p[2] + e[13], e[2] * p[0] + e[6] * p[1] + e[10] * p[2] + e[14]]; n = unit([e[0] * n[0] + e[4] * n[1] + e[8] * n[2], e[1] * n[0] + e[5] * n[1] + e[9] * n[2], e[2] * n[0] + e[6] * n[1] + e[10] * n[2]]); }
@@ -89,6 +89,7 @@ export class Moule {
   }
   /** Boîte de centre c et de demi-axes u, v, w (directs) ; `bi` : arêtes adoucies, en mètres. */
   boite(c: V, u: V, v: V, w: V, bi = 0): void {
+    if (this.grain < 1) bi = 0;
     const A = [u, v, w], l = A.map(a => Math.hypot(...a) || 1), N = A.map(unit), coin = (i: number, j: number, k: number, f: number): V => { const s = [i, j, k]; let q = c; for (let x = 0; x < 3; x++) q = add(q, N[x], s[x] * (l[x] - (x === f ? 0 : Math.min(bi, l[x] * 0.8)))); return q; };
     const id: number[][] = []; for (let f = 0; f < 3; f++) for (const s of [-1, 1]) { const a = (f + 1) % 3, b = (f + 2) % 3, e: number[] = []; for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = [0, 0, 0]; q[f] = s; q[a] = x; q[b] = y; e[(x + 1) / 2 + (y + 1)] = this.som(coin(q[0], q[1], q[2], f), fois(N[f], s)); }
       id.push(e); this.i.push(...(s > 0 ? [e[0], e[1], e[3], e[0], e[3], e[2]] : [e[0], e[3], e[1], e[0], e[2], e[3]])); }
@@ -115,11 +116,11 @@ export class Moule {
       for (const e of [1, -1]) for (const q of c) this.som(add(add(o, w, q[0]), [0, 1, 0], q[1]), fois(nn, e)); for (let j = 1; j < 7; j++) this.i.push(s0, s0 + j, s0 + j + 1, s0 + 8, s0 + 9 + j, s0 + 8 + j);
     }
   }
-  get triangles(): number { return (this.i.length + this.leger.length + this.menu.length) / 3; }
+  get triangles(): number { return (this.i.length + this.menu.length) / 3; }
   /** Ombre propre peinte dans les couleurs (monstres du tunnel, matériau sans lumière) : lumière `d`, fond `bas`, liseré froid. */
   peindre(d: V, bas: number, gain: number): this { const w = unit(d); for (let k = 0; k < this.p.length; k += 3) { if (this.m[k / 3 * 4 + 2] > 100) { for (let j = 0; j < 3; j++) this.c[k + j] *= gain * 1.15; continue; } const x = this.n[k] * w[0] + this.n[k + 1] * w[1] + this.n[k + 2] * w[2], l = gain * (bas + (1 - bas) * Math.max(0, x) ** 1.3), s = this.m[k / 3 * 4] / 255 * Math.max(0, x) ** 14 * gain * 0.6; this.c[k] = this.c[k] * l + s; this.c[k + 1] = this.c[k + 1] * l + s; this.c[k + 2] = this.c[k + 2] * l * 1.05 + s; } return this; }
   geo(laque = true): THREE.BufferGeometry {
-    const g = new THREE.BufferGeometry(), ix = [...this.i, ...this.leger, ...this.menu, ...this.loin]; g.setIndex(this.p.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(ix, 1) : new THREE.Uint16BufferAttribute(ix, 1)); g.userData.parts = [this.i.length, this.i.length + this.leger.length, this.i.length + this.leger.length + this.menu.length, this.loin.length];
+    const g = new THREE.BufferGeometry(), s = this.spectre.length, ix = [...this.spectre, ...this.i, ...this.menu, ...this.loin]; g.setIndex(this.p.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(ix, 1) : new THREE.Uint16BufferAttribute(ix, 1)); g.userData.parts = [this.i.length, this.i.length + this.menu.length, this.loin.length, s];
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     if (laque) { g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('aMat', new THREE.Uint8BufferAttribute(this.m, 4, true)); }
     g.computeBoundingBox(); g.computeBoundingSphere(); return g;
@@ -127,11 +128,17 @@ export class Moule {
 }
 
 const oeil = new THREE.Vector3();
-/** Parts de l'index (T930) : l'ombre ne trace que la première ; à plus de `loin` m de `boite` (2,5 m de marge entre les deux sens) les menus détails se taisent, ou la version de loin remplace tout. */
+/** Parts de l'index (T930) : à plus de `loin` m de `boite` (2,5 m de marge entre les deux sens) les menus détails se taisent, ou la version de loin (`avecLoin`) prend la place de tout. */
 export function paliers(o: THREE.Mesh, loin: number, boite: THREE.Box3): void {
-  const g = o.geometry, [ombre, reste, tout, n] = g.userData.parts as [number, number, number, number]; let pres = true;
-  o.onBeforeShadow = () => { g.setDrawRange(0, ombre); }; o.onAfterShadow = () => { g.setDrawRange(0, tout); };
-  o.onBeforeRender = (_r, _s, cam) => { const d = boite.distanceToPoint(oeil.setFromMatrixPosition(cam.matrixWorld)); if (pres ? d > loin + 1.25 : d < loin - 1.25) pres = !pres; if (pres) g.setDrawRange(0, tout); else if (n) g.setDrawRange(tout, n); else g.setDrawRange(0, reste); };
+  const g = o.geometry, [reste, tout, l, s] = g.userData.parts as [number, number, number, number]; let pres = true; g.setDrawRange(s, tout);
+  o.onBeforeRender = (_r, _s, cam) => { const d = boite.distanceToPoint(oeil.setFromMatrixPosition(cam.matrixWorld)); if (pres ? d > loin + 1.25 : d < loin - 1.25) pres = !pres; if (pres || !l) g.setDrawRange(s, pres ? tout : reste); else g.setDrawRange(s + tout, l); };
+}
+/** L'ombre n'a que faire de la planche, que Three.js recopie de la laque : sans elle, c'est le programme d'ombre de la place, sans lecture d'image. */
+const mOmbre = Object.defineProperty(new THREE.MeshDepthMaterial(), 'map', { get: () => null, set: () => undefined });
+/** `o` porte l'ombre de toute la foire : le temps de la passe d'ombre, sa seule silhouette, et pas de teinte d'instance (elle lierait un programme de plus). */
+export function ombrer(o: THREE.InstancedMesh): void {
+  const g = o.geometry, s = g.userData.parts[3] as number, teinte = o.instanceColor; o.castShadow = true; o.customDepthMaterial = mOmbre;
+  o.onBeforeShadow = () => { g.setDrawRange(0, s); o.instanceColor = null; }; o.onAfterShadow = () => { g.setDrawRange(s, Infinity); o.instanceColor = teinte; };
 }
 /** Lumières de la foire : x, sa part de nuit (0 le jour, 1 la nuit) ; y, la force des caissons lumineux. */
 export const FETE = { uFete: { value: new THREE.Vector2(0, 0.12) }, uHeure: { value: 0 } };
@@ -146,8 +153,13 @@ export function laque(planche: THREE.Texture): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, map: planche }); m.name = 'foire-laque';
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { uFete: FETE.uFete, uLSky: LUM.uSky, uLGround: LUM.uGround });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat;\nvarying vec4 vMat;').replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n\tif ( abs( aMat.z - 0.012 ) > 0.004 ) vColor.rgb = color.rgb;\n#endif').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvMat = aMat;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMat;\nuniform vec2 uFete;\nuniform vec3 uLSky;\nuniform vec3 uLGround;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat;\nvarying vec4 vMat;\nvarying float vPeint;').replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n\tif ( abs( aMat.z - 0.012 ) > 0.004 ) vColor.rgb = color.rgb;\n#endif').replace('#include <begin_vertex>', `#include <begin_vertex>\n\tvMat = aMat;\n\tvPeint = step( 0.0005, abs( uv.x - ${UNI[0].toFixed(6)} ) + abs( uv.y - ${UNI[1].toFixed(6)} ) );`)
+      // le vernis s'éteint en fondu de 18 à 30 m : au-delà, il ne se voit plus et coûte autant
+      .replace('#include <project_vertex>', '#include <project_vertex>\n\tvMat.x *= 1.0 - smoothstep( 18.0, 30.0, - mvPosition.z );');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMat;\nvarying float vPeint;\nuniform vec2 uFete;\nuniform vec3 uLSky;\nuniform vec3 uLGround;')
+      // l'aplat ne lit pas la planche : le niveau de réduction (moyenne des deux axes) est calculé, une lecture à la fois : le tiers du prix d'une lecture anisotrope
+      .replace('#include <map_fragment>', `vec2 fDx = dFdx( vMapUv ), fDy = dFdy( vMapUv );
+	if ( vPeint > 0.0 ) { vec2 fT = vec2( textureSize( map, 0 ) ); fDx *= fT; fDy *= fT; diffuseColor *= textureLod( map, vMapUv, max( 0.0, 0.25 * log2( max( 1e-6, dot( fDx, fDx ) * dot( fDy, fDy ) ) ) ) ); }`)
       .replace('#include <opaque_fragment>', `if ( vMat.x > 0.02 ) {
 		vec3 fV = normalize( vViewPosition ), fR = reflect( - fV, normal ), fW = inverseTransformDirection( fR, viewMatrix );
 		float fN = 1.0 - clamp( dot( fV, normal ), 0.0, 1.0 ), fF = mix( 0.05, 0.72, vMat.y ); fF += ( 1.0 - fF ) * fN * fN * fN * fN * 0.8;

@@ -35,8 +35,9 @@ it('hôtels : fenêtres et portes creusent les façades, sur les deux rues', () 
   }
 });
 
+// depuis T789 ces deux pavillons sont ceux de l'hôtel, vus de loin, leur mur à baie vitrée dans la façade cuite
 it('postes du sud : un toit en croupe, plus étroit en montant', () => {
-  const large = (x, z) => { let n = 0; for (let d = -5; d <= 5; d += 0.25) if (tirer([x + d, 500, z], [0, 1, 0], 25, 'esplanade').length) n++; return n; };
+  const large = (x, z) => { let n = 0; for (let d = -5; d <= 5; d += 0.25) if (['volumes', 'facade'].some(m => tirer([x + d, 500, z], [0, 1, 0], 25, 'loin-invalides-' + m).length)) n++; return n; };
   for (const x of [-9.5, 9.5]) { const l = [4, 5.5, 6.5].map(z => large(x, z)); expect(l[2], `${x} : ${l}`).toBeGreaterThan(0); expect(l[0], `${x} : ${l}`).toBeGreaterThan(l[1]); expect(l[1], `${x} : ${l}`).toBeGreaterThan(l[2]); }
 });
 

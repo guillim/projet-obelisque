@@ -40,9 +40,23 @@ describe('il règle la circulation', () => {
     expect(d()).toBeLessThanOrEqual(LISIBLE); let n = 0;
     b.attend(() => b.c.geste !== G.BANDES, 12, () => { if (n++ > 30 && b.c.geste === G.BANDES) expect(ecart()).toBeLessThan(0.45); }); expect(n).toBeGreaterThan(200);
   });
-  it('on s\'en va pendant qu\'il vient : le geste part quand même, et il rentre', () => {
-    const b = neuf(); va(b, FAUTE); b.attend(() => b.c.geste === G.SIFFLE, 3); b.e.x = -34; b.e.y = 47;
-    b.attend(() => b.c.geste === G.BANDES, ATTENTE + 1); b.attend(() => b.c.e === CIRCULE, 12);
+  // T980 : hors de portée de lecture au bout d'ATTENTE (milieu de la chaussée ouest : il bute au bord du terre-plein, à 14 m), il renonce
+  it.each([['au milieu de la chaussée', -37.4, 42], ['parti plus loin pendant qu\'il vient', -34, 47]])('%s : sifflet, attente, pas de geste ni de phrase à %f m ; %f', (_n, x, y) => {
+    const b = neuf(); va(b, { x: -28, y: 44 }); b.attend(() => b.c.geste === G.SIFFLE, 3); b.e.x = x; b.e.y = y;
+    b.attend(() => b.c.e === CIRCULE, ATTENTE + 2, () => expect(b.c.geste).not.toBe(G.BANDES));
+    b.run(12); expect(b.gestes).not.toContain(G.BANDES); expect(b.textes()).toEqual([]); expect(b.c.temps).toBe(0);
+    // revenu à sa portée et reparti en faute, il la relève
+    va(b, TERRE); b.run(9); faute(b); expect(b.textes()).toContain('Et le passage ?');
+  });
+  it('la troisième fois, hors de portée : ni carnet ni relecture de loin ; la suivante, il verbalise', () => {
+    const b = neuf(); faute(b); faute(b); b.run(2); va(b, FAUTE); b.attend(() => b.c.e === PROCES, 3); b.e.x = -37.4; b.e.y = 42;
+    b.attend(() => b.c.e === CIRCULE, ATTENTE + 2, () => expect(b.c.geste).not.toBe(G.PROCES));
+    va(b, TERRE); b.run(9); va(b, FAUTE); b.attend(() => b.c.e === PROCES, 3); b.attend(() => b.c.geste === G.PROCES, 9);
+  });
+  it('en voiture loin de lui : la main qui arrête ne part pas à 20 m', () => {
+    const b = neuf(); Object.assign(b.e, { x: -6, y: 57, vehicule: V_VOITURE }); b.run(ATTENTE + 4);
+    expect(Math.hypot(b.p.st.x - b.e.x, b.p.st.y - b.e.y)).toBeGreaterThan(LISIBLE + 6);
+    expect(b.gestes).toContain(G.SIFFLE); expect(b.textes()).toEqual([]); expect(b.c.e).toBe(CIRCULE);
   });
   it('planté au milieu une minute : un seul sifflet ; au ras du bord, aller-retour : pas une rafale', () => {
     const b = neuf(); va(b, FAUTE); b.run(60);

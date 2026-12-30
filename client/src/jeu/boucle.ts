@@ -1,4 +1,5 @@
 // Garde-fou de performance, boucle d'images, préchauffage, étalonnage, départ.
+import { comptage } from './comptage';
 import { hypot } from '@shared/maths';
 import { render } from './rendu';
 import { imageDesZones } from './zones';
@@ -221,6 +222,7 @@ export function begin(name: string | null): void {
   if (!quandPret(() => begin(name))) return;   // T34 : tout départ passe par ici, une seule fois
   debut(); departs++;
   me.name = name ?? '';
+  comptage.partie(name === null ? 'solo' : 'multi');
   if (name === null) reprendreLieu();
   setStarted(true); startEl.style.display = 'none';
   hdAccueil(false); prochesPartie();

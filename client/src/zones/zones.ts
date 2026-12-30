@@ -6,6 +6,7 @@
 // d'autres textures, donc le même programme. Ce fichier ne connaît pas le jeu : jeu/zones.ts lui donne la scène et, à chaque pas, où est le joueur.
 import { dansBoite } from './camera-mur';
 import * as THREE from 'three';
+import { chauffer } from './chauffe';
 import { desinscrire, inscrire } from '../decor/devant';
 import { fermerZone, GRILLE, ouvrirZone, PORTE_MIN } from '@shared/world';
 import { ANNEXE, CACHE_ZONES, CARREFOURS, cleAnnexe, paquetAnnexe, coupePres, paquetMetier, paquetPres, PRES, type PresCat, CHARGES_MAX, LIEE, LOIN_M, nomPaquet, NIVEAU, PARENT, porteEntre, porteEnVue, porteProche, PAIRE, PORTES, porteVers, rangEn, revAires, sansMurs as estSansMurs, VUE_M, ZONES, type ZoneCat, type ZoneSim } from '@shared/zones';
@@ -256,12 +257,6 @@ function mailleDe(m: MailleZone, nom: string, g: THREE.BufferGeometry, mat: THRE
 }
 /** T425 : une feuille de sol y perd ses écrans dressés (`solPlat`), hors des lieux à pied. */
 const traiteur = (a: Active, m: MailleZone, mats: MatZone[]) => { const plat = !a.cat.pietons && mats.find(d => d.nom === m.mat)?.base === 'sol'; return <T extends Uint16Array | Uint32Array>(i: T): T => (plat ? solPlat(m.att.position.a, i) : i); };
-/** Deux images à taille nulle : tampons envoyés, même programme, même cible et mêmes états que le vrai dessin ; puis cachés, à leur taille. */
-function* chauffer(l: readonly THREE.Mesh[]): Generator<true, void, void> {
-  for (const o of l) { o.matrix.makeScale(1e-5, 1e-5, 1e-5); o.matrixWorldNeedsUpdate = true; o.frustumCulled = false; o.visible = true; hote!.scene.add(o); }
-  const n = images; while (images < n + 2) yield true;
-  for (const o of l) { o.visible = false; o.matrix.identity(); o.matrixWorldNeedsUpdate = true; o.frustumCulled = !o.userData.mobile; }
-}
 /** Le chantier : une étape par texture (envoyée à la carte graphique avec ses mipmaps), une par maillage, puis les programmes, puis une image où tout est dessiné à taille nulle. */
 function* chantier(a: Active): Generator<true | void, void, void> {
   const h = hote!, p = a.paquet!, plus = PLUS.get(a.cat.nom);
@@ -317,7 +312,7 @@ function* chantier(a: Active): Generator<true | void, void, void> {
   inscrire(groupe);
   h.renderer.compileAsync(groupe, h.camera, h.scene).then(() => { lies = true; }, () => { lies = true; });
   const t = performance.now(); while (!lies && performance.now() - t < 3000) yield;
-  yield* chauffer(a.mailles);
+  yield* chauffer(a.mailles, hote!.scene, () => images);
 }
 function liberer(a: Active): void {
   fermerZone(a.cat.nom, a.cat.porte); a.inscrite = false; montrer(a, false);
@@ -565,7 +560,7 @@ function* chantierPres(p: Devanture): Generator<true | void, void, void> {
     const g = geometrieDe(m); g.setIndex(new THREE.BufferAttribute(traiteur(a, m, [...q.mats, ...a.paquet!.mats])(m.idx), 1)); g.computeBoundingSphere(); g.computeBoundingBox();
     const o = mailleDe(m, `zone-${a.cat.nom}-pres-${p.cat.cle}-${m.nom}`, g, mat); o.userData.eteint = o.userData.tue = true; inscrire(o); p.mailles.push(o);
   }
-  yield* chauffer(p.mailles);
+  yield* chauffer(p.mailles, hote!.scene, () => images);
   a.mailles.push(...p.mailles);
 }
 /** À chaque image : la règle, ses ordres, l'échange, puis une tranche d'un seul chantier. `libre` : aucun lieu n'a pris la tranche de cette image. */

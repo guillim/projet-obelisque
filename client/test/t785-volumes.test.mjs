@@ -51,7 +51,8 @@ it('les six parterres ont leur bordure de pierre : un rayon au ras du sol, tiré
 });
 
 it('l\'axe se lit : rien du paquet ne ferme la vue d\'un piéton au nord vers le pont, ni au sud vers le dôme', () => {
-  for (const x of [-4, 0.3, 4]) { expect(tirer([x, 150.3, 3], [0, -1, 0], 400), `nord ${x}`).toEqual([]); expect(tirer([x, 150.3, 3], [0, 1, 0], 600), `sud ${x}`).toEqual([]); }
+  // depuis T789 l'hôtel vu de loin (`loin-invalides-*`) est au bout de l'axe : lui seul a le droit d'y être
+  for (const x of [-4, 0.3, 4]) { expect(tirer([x, 150.3, 3], [0, -1, 0], 400), `nord ${x}`).toEqual([]); expect(tirer([x, 150.3, 3], [0, 1, 0], 600).filter(([n]) => !n.startsWith('loin-invalides-')), `sud ${x}`).toEqual([]); }
 });
 
 it('la porte vers `bourbon` et celle d\'`invalides` (T786) restent dégagées sur 6 m, barrière du bout comprise', () => {

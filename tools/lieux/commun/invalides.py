@@ -11,6 +11,7 @@ import brouillon as B
 import facades as FC
 import gare as GA
 import esplanade_decor as DE
+import invalides_abords as AB
 import invalides_atlas as AT
 import invalides_decor as DI
 import zones_outils as ZO
@@ -273,7 +274,7 @@ class Invalides(Dome, Notables, Facades, B.Brouillon):
         for x0, y0, x1, y1 in ((-41, 26, -11.8, 27), (11.8, 26, 41, 27), (-102, 40, -41, 41), (41, 40, 102, 41), (-102, 41, -101, 150), (101, 41, 102, 150), (-41, 27, -39.6, 41), (39.6, 27, 41, 41)):
             Q.bloc(x0, y0, x1, y1, 0, 0.95, QUAI, 'snoe', 0.95); Q.bloc(x0 - 0.12, y0 - 0.12, x1 + 0.12, y1 + 0.12, 0.95, 1.2, PALE, 'hsnoe'); self.murs_dessines.append((x0, y0, x1, y1))
         # les parapets du pont sur le fossé, de la porte aux pavillons
-        for x0, x1 in ((-6.6, -6.0), (6.0, 6.6)): Q.bloc(x0, 8.0, x1, 25.0, 0, 1.2, QUAI, 'hsnoe'); self.murs_dessines.append((x0, 8.0, x1, 25.0))
+        for x0, x1 in ((-6.6, -6.0), (6.0, 6.6)): Q.bloc(x0, 11.6, x1, 25.0, 0, 1.2, QUAI, 'hsnoe'); self.murs_dessines.append((x0, 11.6, x1, 25.0))
         for x, y in [(s * x, 29.1) for s in (-1, 1) for x in range(16, 40, 6)] + [(s * x, 43.1) for s in (-1, 1) for x in range(46, 100, 18)]:
             self.canon(x, y, 0, -1); self.solide(x, y - 0.1, 0.5, 1.9, 'zone-canon', 1.1)
         for x in (-9.0, 9.0):
@@ -369,7 +370,7 @@ class Invalides(Dome, Notables, Facades, B.Brouillon):
             if all(math.dist(a['p'], b['p']) >= 6.0 for b in gardes): gardes.append(a)
         self.d = {**self.d, 'ville': {**self.d['ville'], 'arbres': gardes}}
         super().arbres_releve(x0, x1, y0, y1); DE.mails(self, sorted(mail, key=lambda a: (a['p'][1], a['p'][0])))
-        P = PELOUSES + [miroir(P) for P in PELOUSES]; self.vertes = P; DI.meubler(self, P, DI.planter_ifs(self, P))
+        P = PELOUSES + [miroir(P) for P in PELOUSES]; self.vertes = P; DI.meubler(self, P, DI.planter_ifs(self, P)); AB.dresser(self)
 
     def fond_sud(self):
         """Le parterre sud et, derrière lui, les immeubles de l'avenue de Tourville : un seul front du relevé, hauteur commune, fenêtres posées (il portait à lui seul la feuille de façades)."""

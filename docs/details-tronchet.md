@@ -18,9 +18,9 @@ Relevé T552, 26 décembre 2026 ; règle : `lieux/enseignes.md` ; noms, tri, bud
 | 771–789 | 18 | fermé, à louer | — | — | deux devantures noires | affiches | T | photo 10/26 |
 | 790–800 | 10 | mode enfant | Ikks Junior | Kikks Junior | gris très clair, deux stores blancs | mannequins | T | photo 10/26 |
 | 801–814 | 13 | mode enfant | Jacadi | Jacadit | ardoise bleutée `#1c201f`, cursive blanche, baie blanche à l'étage | petits habits | E | photo 10/26 |
-| 821–829 | 8 | café | Le Week-end | Le Week-end (réel) | store rouge sombre `#9f5142`, cursive blanche, guirlandes | terrasse | E | photo 10/26 |
-| 829–831 | 3 | montres | Rubber B | Rubber D | noir, capitales blanches | montres | T | photo 10/26 |
-| 832–840 | 8 | sous-vêtements | Arthur | Arthus | boiserie rouge sombre `#451a16`, capitales crème larges, étage compris | caleçons à motifs | P | photo 10/26 |
+| 821–829 | 8 | café | Le Week-end | Le Week-end (réel) | store rouge sombre `#9f5142`, cursive blanche, guirlandes | terrasse ; HD (T971) | E | photo 10/26 |
+| 829–831 | 3 | montres | Rubber B | Rubber D | noir, capitales blanches | montres ; HD (T971) | T | photo 10/26 |
+| 832–840 | 8 | sous-vêtements | Arthur | Arthus | boiserie rouge sombre `#451a16`, capitales crème larges, étage compris | caleçons à motifs ; HD (T971) | P | photo 10/26 |
 | 840–843 | 3 | vapotage | No Smoking Club | No Smocking Club | blanc, écran lumineux | écran | T | photo 10/26 |
 | 843–850 | 7 | lingerie | Etam | Étame | noir `#141315`, écriture blanche fine au centre | ensembles, portants | P | photo 10/26 |
 | 850–856 | 6 | lingerie | Aubade | Aubaine | noir, écriture blanche | grande image noir et blanc | E | photo 10/26 |

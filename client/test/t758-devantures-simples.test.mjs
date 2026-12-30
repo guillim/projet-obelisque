@@ -15,6 +15,8 @@ const lieux = ZONES.filter(z => z.pres?.length), racine = new URL('../public/zon
 const sha = (...x) => { const h = crypto.createHash('sha256'); for (const v of x) h.update(v); return h.digest('hex'); };
 const etat = nom => { try { return JSON.parse(fs.readFileSync(new URL(`../../tools/lieux/${nom}/simple.json`, import.meta.url), 'utf8')); } catch { return null; } };
 const entre = (v, a, b) => v > Math.min(a, b) - 0.02 && v < Math.max(a, b) + 0.02;
+/** Les octets que la fiche d'un lieu accorde à ses photos (T962), 0 si elle n'en dit rien. */
+const enPlus = nom => JSON.parse(fs.readFileSync(new URL(`../../tools/lieux/${nom}/fiche.json`, import.meta.url), 'utf8')).paquet.pres_coupe?.octets_en_plus ?? 0;
 /** Le triangle (s, d, z par sommet) est-il dans cette photo ? Baie : [s0, s1, z0, z1, plan] ; joue : [s, côté qu'elle regarde, avant, plan, z0, z1]. */
 const dans = (b, q) => q.every(r => b.length === 6 ? Math.abs(r[0] - b[0]) < 0.03 && entre(r[1], b[2], b[3]) && entre(r[2], b[4], b[5]) : Math.abs(r[1] - b[4]) < 0.02 && entre(r[0], b[0], b[1]) && entre(r[2], b[2], b[3]));
 /** Un paquet de lieu décodé : son document et ses tableaux. */
@@ -88,10 +90,15 @@ describe('T758 : la devanture simple suit la HD', () => {
       expect(s.doc.simple).toBeUndefined(); expect([...s.gardes.keys()]).toContain('tex/boutiques');
     });
 
+    // T962 (propriétaire, 30 déc.) : 50 Ko de plus par lot de trois boutiques, rue Tronchet seulement, à partir de la dixième ; ailleurs, rien
+    it('le poids accordé en plus ne dépasse pas celui du propriétaire', () => {
+      expect(enPlus(z.nom)).toBeGreaterThanOrEqual(0); expect(enPlus(z.nom)).toBeLessThanOrEqual(z.nom === 'tronchet' ? 51200 * Math.max(0, Math.floor((z.pres.length - 9) / 3)) : 0);
+    });
+
     // B1163 : le lieu avec ses photos contre le même lieu sans elles ; un immeuble de plus compte des deux côtés
     it('les photos n\'alourdissent pas le lieu : octets, triangles, textures décodées', () => {
       const t = texte(z), livre = ouvrir(t), s = avantPhotos(z.nom, livre), a = e.avant;
-      expect(t.length).toBeLessThanOrEqual(a.octets); expect(triangles(livre.doc)).toBeLessThanOrEqual(a.triangles); expect(textures(livre.doc)).toBeLessThanOrEqual(a.textures);
+      expect(t.length).toBeLessThanOrEqual(a.octets + enPlus(z.nom)); expect(triangles(livre.doc)).toBeLessThanOrEqual(a.triangles); expect(textures(livre.doc)).toBeLessThanOrEqual(a.textures);
       // cette référence est bien le poids du lieu de la source, coupe comprise (Node ne compresse pas tout à fait comme Python : un centième)
       const long = Buffer.alloc(8, 'ZON1'); long.writeUInt32LE(s.texte.length, 4); const nu = Math.ceil((4 + deflateSync(Buffer.concat([long, s.texte, s.b]), { level: 9 }).length) / 3) * 4;
       expect(Math.abs(a.octets / nu - 1)).toBeLessThan(0.01); expect(a.textures).toBe(textures(s.doc));

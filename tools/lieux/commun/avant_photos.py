@@ -29,6 +29,11 @@ def morceaux(doc):
     return r
 
 
+def sans_grain(doc):
+    """Les matières sans `uGrainX`, la seule valeur que les photos y écrivent (`simple_pres.rogner`, T971)."""
+    return [{**{k: v for k, v in m.items() if k != 'uni'}, **({'uni': u} if (u := {k: v for k, v in (m.get('uni') or {}).items() if k != 'uGrainX'}) else {})} for m in doc.get('mats') or ()]
+
+
 def lire(nom, chemin):
     """Le lieu d'avant ses photos : (doc, tableaux). Un paquet sans photos (tout juste bâti, ou redécoupé par `--annexes`) est lui-même ce lieu."""
     doc, b = AN.lire(chemin); f = source(nom)
@@ -41,7 +46,7 @@ def lire(nom, chemin):
     for k, (p, l) in morceaux(s['doc']).items():
         v = gardes[k] if k in gardes else bytes(b[ici[k][0]:sum(ici[k])]) if k in ici else b''
         if len(v) == l: avant[p:p + l] = v
-    autres = [k for k in {**doc, **s['doc']} if k not in ('version', 'simple', 'tex', 'mailles', 'inst') and doc.get(k) != s['doc'].get(k)]      # ce que les photos ne touchent pas : retouché dans le paquet, il serait perdu
+    autres = [k for k in {**doc, **s['doc']} if k not in ('version', 'simple', 'tex', 'mailles', 'inst') and (sans_grain(doc) if k == 'mats' else doc.get(k)) != (sans_grain(s['doc']) if k == 'mats' else s['doc'].get(k))]      # ce que les photos ne touchent pas : retouché dans le paquet, il serait perdu
     if autres or empreinte(s['doc'], avant) != s['sha256']: raise SystemExit('%s : le paquet et %s ne vont pas ensemble : %s' % (nom, f, secours))
     return s['doc'], bytes(avant)
 

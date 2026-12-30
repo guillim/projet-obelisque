@@ -263,6 +263,7 @@ Trouvé en route :
 - **B1387** : près du touriste perdu, un groupe de six de la foule de fond peut s'arrêter entre lui, le joueur et la caméra, et les cacher (vu à T932).
 - **T932** (fait, 30 décembre) : un rang par personnage ; voir `comportements.md`, « Caractères ». Prix accepté (le propriétaire : « mieux vaut 5 personnages mémorables que 36 un peu bavards » ; la fluidité d'abord, donc aucun promeneur de plus) : 21 passants ordinaires au lieu de 29 sur la place, une file des crêpes plus courte. Les quatre rangs des zones restent vides tant que leur zone est fermée.
 - **T933** (même relecture, fait, 30 décembre) : à la caméra du jeu, les gestes de la dame du banc, de l'agent et de la dame aux pigeons ne se lisaient pas ; ils partent plus près, face à vous, plus grands et plus longs. Reste : de nuit, on voit la main qui compte mais mal combien de doigts ; droit devant vous, votre propre dos peut cacher la dame du banc.
+- **T980** (relecture de T932 et T933, 30 décembre) : plus personne ne fait la queue aux crêpes avec une crêpe en main ; à l'ouverture de sa zone, un personnage est là avec le décor, même de près ; l'agent qui reste à plus de 6 m renonce à son geste.
 
 ## 7. Sources sur Paris
 

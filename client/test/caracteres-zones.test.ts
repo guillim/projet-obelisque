@@ -71,13 +71,15 @@ describe('les postes', () => {
 const dedans = (p: number[][], x: number, y: number) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; };
 
 describe('il paraît et s\'en va', () => {
-  it.each(LIEUX)('%s : personne zone fermée ; posé au pas où elle s\'ouvre, à plus de 20 m ; à moins, il attend le dos du joueur', (_n, q) => {
-    const b = banc([...PLACE, q]); devant(b, q, DOS + 2); b.run(3); expect(b.corps()).toBeNull();
-    dans(q.lieu!, () => { b.pas(); expect(b.corps()!.st).toMatchObject({ x: q.x, y: q.y, h: q.h }); });
+  // T980 : à l'ouverture il paraît avec le décor, même près et en vue ; ensuite (`DOS`, `LOIN_VUE`) il ne surgit plus sous les yeux
+  it.each(LIEUX)('%s : personne zone fermée ; posé au pas où elle s\'ouvre, même en vue à 8 m ; manqué ce pas, il attend le dos du joueur à plus de 20 m', (_n, q) => {
+    const b = banc([...PLACE, q]); devant(b, q, 8); b.run(3); expect(b.corps()).toBeNull();
+    dans(q.lieu!, () => { b.pas(); expect(b.corps()!.st).toMatchObject({ x: q.x, y: q.y, h: q.h }); expect(b.s.c[PLACE.length].paru).toBe(1); });
     b.pas(); expect(b.corps(), 'sa zone fermée').toBeNull();
-    const f = banc([...PLACE, q]); devant(f, q, DOS - 2);
+    const f = banc([...PLACE, q]); devant(f, q, 1);
     dans(q.lieu!, () => {
-      f.run(3); expect(f.corps(), 'à 18 m, en vue').toBeNull(); devant(f, q, DOS + 3); f.run(3); expect(f.corps(), 'à 23 m, en vue').toBeNull();
+      f.run(3); expect(f.corps(), 'sur ses pieds').toBeNull(); devant(f, q, DOS - 2); f.run(3); expect(f.corps(), 'à 18 m, en vue').toBeNull();
+      devant(f, q, DOS - 2, true); f.run(1); expect(f.corps(), 'à 18 m, de dos').toBeNull(); devant(f, q, DOS + 3); f.run(3); expect(f.corps(), 'à 23 m, en vue').toBeNull();
       devant(f, q, DOS + 3, true); f.run(1); expect(f.corps()!.st).toMatchObject({ x: q.x, y: q.y }); expect(f.s.c[PLACE.length].paru).toBe(1);
     });
   });

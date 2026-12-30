@@ -24,7 +24,7 @@ import { ai, AI_N, aiColor, aiModel, allCarStates, balloonFx, balloons, camera, 
 import { peindreGarees } from './garees';
 import { imageVieZone } from './vie-zones';
 import { ecarterDuMur } from './camera-mur';
-import { imageFoire, vueFoire } from './foire';
+import { imageFoire, trierFoire, vueFoire } from './foire';
 import { imageTrain, vueTrain } from './train';
 import { vueTraineau } from './traineau';
 import { imagePatinoire } from './patinoire';
@@ -401,7 +401,7 @@ export function render(alpha: number, dt: number): void {
   concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car');
   renderAllures(dt); renderBattes(); renderNoel(mode === 'car'); mainsSelfie.length = 0; void top; renderEmotes(); people.commit(camera.position.x, camera.position.z, camera);   // bulles placées avec la caméra de cette image
   if (enNoel()) { imagePatinoire(nowMs / 1000); majNoel(nowMs / 1000, camera); }
-  cadrerZones();   // T706 : après la caméra, avant le tracé
+  trierFoire(camera); cadrerZones();   // T706 : après la caméra, avant le tracé
   noteCamera(camera.matrixWorld.elements);
   // T263 : rien ne cache le joueur (decor/devant.ts) ; caméra posée et tournée, juste avant le tracé
   regarderDevant(camera, dt, renderer.domElement.width, renderer.domElement.height); jumeler(renderer, camera, scene);

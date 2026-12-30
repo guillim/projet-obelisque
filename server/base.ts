@@ -14,7 +14,15 @@ export interface Pseudo { cle: string; pseudo: string; empreinte: string; code: 
 export interface Deja { cle: string; epreuve: string; secondes: number; annule: boolean }
 /** Une ligne de la table, telle que la garde la base en mémoire. */
 export interface Rangee extends Temps { empreinte: string; annule: boolean }
+/** Les compteurs d'un jour de Paris (T970) : des totaux, jamais une ligne par visite. */
+export interface Journee { jour: string; nouveaux: number; revenus: number; repasses: number; solo: number; multi: number; secondes: number }
+export const COMPTEURS = ['nouveaux', 'revenus', 'repasses', 'solo', 'multi', 'secondes'] as const;
+export const journeeVide = (jour: string): Journee => ({ jour, nouveaux: 0, revenus: 0, repasses: 0, solo: 0, multi: 0, secondes: 0 });
 export interface Base {
+  /** Ajoute `j` aux compteurs de son jour. */
+  compter(j: Journee): Promise<void>;
+  /** Les jours comptés depuis `depuis` (compris). */
+  journees(depuis: string): Promise<Journee[]>;
   /** Le meilleur temps non annulé de chaque pseudo, par épreuve, du plus ancien au plus récent ; et les pseudos réservés. */
   charger(): Promise<{ temps: Pick<Temps, 'epreuve' | 'pseudo' | 'secondes'>[]; pseudos: Pseudo[] }>;
   pseudo(cle: string): Promise<Pseudo | null>;
@@ -31,13 +39,15 @@ export interface Base {
 }
 
 export function baseMemoire(temps: Rangee[] = []): Base {
-  const pseudos = new Map<string, Pseudo>();
+  const pseudos = new Map<string, Pseudo>(), jours = new Map<string, Journee>();
   const meilleurs = () => {
     const m = new Map<string, Rangee>();
     for (const t of temps) { const q = t.epreuve + ' ' + t.cle, a = m.get(q); if (!t.annule && (!a || t.secondes < a.secondes)) m.set(q, t); }
     return temps.filter(t => m.get(t.epreuve + ' ' + t.cle) === t);
   };
   return {
+    compter: async j => { const a = jours.get(j.jour) ?? journeeVide(j.jour); for (const k of COMPTEURS) a[k] += j[k]; jours.set(j.jour, a); },
+    journees: async depuis => [...jours.values()].filter(j => j.jour >= depuis).map(j => ({ ...j })),
     charger: async () => ({ temps: meilleurs(), pseudos: [...pseudos.values()].map(p => ({ ...p })) }),
     pseudo: async cle => { const p = pseudos.get(cle); return p ? { ...p } : null; },
     reserver: async p => { const a = pseudos.get(p.cle) ?? p; pseudos.set(p.cle, { ...a }); return { ...a }; },
@@ -67,7 +77,7 @@ export function basePostgres(adresse: string): Base {
   // une adresse illisible : le serveur tourne sans tableau, et son texte (un secret) n'est recopié nulle part
   try { url = new URL(adresse); } catch {
     const non = async (): Promise<never> => { throw Object.assign(new Error('base'), { code: 'ADRESSE_ILLISIBLE' }); };
-    return { charger: non, pseudo: non, reserver: non, changer: non, memeTrace: non, meilleur: non, ajouter: non, elaguer: non, fermer: async () => {} };
+    return { compter: non, journees: non, charger: non, pseudo: non, reserver: non, changer: non, memeTrace: non, meilleur: non, ajouter: non, elaguer: non, fermer: async () => {} };
   }
   const local = /^(localhost|127\.|\[::1\])/.test(url.hostname) || url.hostname === '';
   // les réglages TLS de l'adresse passeraient devant les nôtres : retirés, le certificat d'une base distante est toujours vérifié
@@ -88,6 +98,12 @@ export function basePostgres(adresse: string): Base {
   const un = async <R extends pg.QueryResultRow>(sql: string, v: unknown[]) => (await q<R>(sql, v))[0] ?? null;
   const pseudo = (cle: string) => un<Pseudo>('select cle, pseudo, empreinte, code from pseudos where cle = $1', [cle]);
   return {
+    compter: async j => {
+      await q(`insert into stats_jours (jour, ${COMPTEURS.join(', ')}) values ($1, $2, $3, $4, $5, $6, $7)
+        on conflict (jour) do update set ${COMPTEURS.map(k => `${k} = stats_jours.${k} + excluded.${k}`).join(', ')}`, [j.jour, ...COMPTEURS.map(k => j[k])]);
+    },
+    journees: depuis => q<Journee>(`select to_char(jour, 'YYYY-MM-DD') as jour, nouveaux, revenus, repasses, solo, multi, secondes::float8 as secondes
+      from stats_jours where jour >= $1 order by jour`, [depuis]),
     charger: async () => ({
       temps: await q<Temps>(`select epreuve, pseudo, secondes from (select distinct on (epreuve, cle) id, epreuve, pseudo, secondes
         from leaderboard where not annule order by epreuve, cle, secondes, id) m order by id`),

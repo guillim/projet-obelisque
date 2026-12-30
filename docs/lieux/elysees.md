@@ -120,5 +120,29 @@ Paquet v12 (fusion du 27 déc.) : rebâti sur `georgev` v10 et `rondpoint` v12 ;
 - **Contre-épreuve** (`caches_epreuve.c`, 60 000 autres caméras par aire, plus de 8 pixels sur 1 688 x 780) : de `rondpoint` 30 triangles manquants avant, 0 après ; de `georgev` 8, puis 0 ; du lieu même 187, puis 31 (16,9 m², le plus grand 0,4 m² au-dessus de 40 pixels).
 - **Mesures** (`node test/lieu.mjs elysees`) : 1 651 216 octets (1 650 204 en v14), 58 643 triangles au pire sur 60 000 (58 341), 43 appels (inchangé), textures 20,7 Mio.
 - **Voisins non rebâtis** : dans `rondpoint`, `loin-elysees-volumes` aurait 1 triangle de plus : un mur du fond (-1090 ; 63) de 554 m², 72 pixels au mieux sur 1 688 x 780, à 453 m. Le paquet de `rondpoint` est presque plein : laissé.
-- Vu en passant, présent avant comme après : deux plaques beiges en l'air (`elysees-pierre-a`, B1312) et un grand mur gris nu (`rondpoint-murs-dos-b`, B1313).
+- Vu en passant, présent avant comme après : deux plaques beiges en l'air (`elysees-pierre-a`, B1312, réparé par T961) et un grand mur gris nu (`rondpoint-murs-dos-b`, B1313).
 - Essai : `client/test/t891-voisins.test.mjs` (tombe sur la géométrie des v14 et v13).
+
+## T961 (30 déc. 2026, v16) : rien de suspendu dans le ciel
+
+- **Tranche et cheminée seules à (-1180 ; -34)** (B1399) : `style.fronts` impose sa corniche à tout mur de la plage, y compris une avancée d'un seul niveau (véranda) devant l'immeuble. Seule la face sur l'avenue montait à 22,7 m, ses côtés restaient à 7,5 m. Le calcul (hauteur imposée contre niveaux du relevé et murs qui touchent le front) en trouve trois : x -1178,2 à -1180,6, -1347 à -1351,7 et -1445,6 à -1457,5.
+- **Réparé** : les plages de `fronts` s'arrêtent au vrai front, la véranda garde son niveau, et l'immeuble derrière reçoit la façade qui lui manquait (`style.pans`, hauteurs tenues par `maisons_fixes`). Le pan de -1443,3 à -1457,6 est coupé à x -1448 : d'un seul tenant, il recevait une seconde fois un commerce.
+- **Bande de comble au-dessus de l'hôtel bas** (x -1068 à -1080, y -37, z 10,6 à 13,9), trouvée au même calcul : le pignon du comble d'un front de côté, devant l'étage en retrait. Écarté alors par `fronts_au_voisin`, qui ôtait toute la façade : corrigé en v17 (T990, plus bas).
+- **Deux plaques à (-1017 ; -48) et (-999 ; -53)** (B1312) : ce sont des pignons justes, vus à travers un immeuble de `rondpoint` ouvert sur le côté. Réparé là-bas : `rondpoint.md`, « T961 ».
+- `caches.txt` refait (2 435 triangles jamais vus sur 43 913, 7 min 20).
+- **Coût** (`node test/lieu.mjs elysees`) : 1 651 216 → 1 655 672 octets, 58 643 → 58 916 triangles au pire sur 60 000, 43 appels inchangés. Collisions, portes et vie identiques (`sim` et `vie` du paquet comparés).
+- **Limites** : même défaut des vérandas dans `georgev` (B1442) ; `georgev` n'est pas rebâti, sa vue lointaine garde les anciennes vérandas. Temps d'image non mesuré, rien vu sur iPhone.
+- Essai : `client/test/t961-elysees.test.mjs` (ses six cas tombent sur `elysees` v15 et `rondpoint` v16).
+
+## T990 (30 déc. 2026, v17) : la façade de côté rendue à l'hôtel bas, le toit bas net
+
+- **Mur nu à (-1068 ; -48,9 à -36,9)**, vu à la relecture de T961 : pour ôter la bande flottante, `fronts_au_voisin` avait ôté tout le front (12 m, 10,6 m de haut, arcades et vitrines), et une fente montrait le ciel. La bande n'était que **deux triangles, le pignon** du comble au bout de l'avenue.
+- **Réparé** : `style.sans_pignon` [[x, y], …] (repère du jeu) : le bout de front à moins de 0,5 m du point se dessine sans pignon ; façade et brisis restent. Il sert dès qu'un front finit contre un corps bas dont l'étage est en retrait.
+- **Numéros de façades** : retirer un front ou en ajouter renumérote les voisins, donc change leurs maisons. `rangees.json` est revenu à celui de la v15 plus les six pans de T961 ; les voisins de l'hôtel ont retrouvé leur dessin.
+- **Balcon et bas de fenêtre à travers le toit de zinc** (x -1173, y -43) : l'immeuble de 23 m ajouté par T961 est à 1 à 1,7 m derrière ce toit (7,5 à 10,8 m). `style.pieds` [[x, y, z], …], (x, y) à moins de 2 m du milieu du front : mur nu sous z, ni fenêtre, ni bandeau, ni balcon filant ; l'étage qui commence à z ou plus haut est dessiné entier.
+- Les deux clefs sont dans `brouillon.py` et `maisons.py`, sans effet sur les fiches qui ne les ont pas (`rondpoint` rebâti : seuls ses maillages `loin-elysees-*` changent).
+- **Comparé à la v15, triangle par triangle** : hors de l'hôtel et des trois vérandas (rabaissées exprès par T961), 4 triangles diffèrent, tri des faces jamais vues. Piège rencontré : la cote de `pieds` restait posée sur les fronts dessinés ensuite, et tout le côté nord perdait ses premiers étages ; elle se remet à chaque front, un cas de l'essai le garde.
+- `caches.txt` refait (2 433 triangles jamais vus sur 43 787) ; `style.caches.tenus` garde le mur du fond à l'entrée (x -1002,5 à -998,9, y -56,7), que `t891-voisins` exige. `rondpoint` v18 suit : de là-bas on voyait le mur nu.
+- **Coût** (`node test/lieu.mjs`) : `elysees` 1 655 672 → 1 655 564 octets, 58 916 → 58 792 triangles au pire, 43 appels ; `rondpoint` 2 095 248 → 2 095 176 octets, 59 960 triangles inchangés, 42 appels. Collisions et vie identiques.
+- **Limites** : vue lointaine de `georgev` non rebâtie (son relevé manque ici) ; temps d'image non mesuré, rien vu sur iPhone.
+- Essai : `client/test/t990-elysees.test.mjs` (deux cas tombent sur la v16, celui du pignon sur la v15).

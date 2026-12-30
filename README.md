@@ -151,6 +151,8 @@ Le code et les visuels faits dans ce dépôt sont sous licence MIT (`LICENSE`). 
 
 **Esplanade des Invalides (T785, T789)** — plan, emprises et voies : © les contributeurs d'OpenStreetMap (ODbL) ; arbres, bordures et mobilier relevés : © Ville de Paris, opendata.paris.fr (ODbL) ; hauteurs : © IGN, BD TOPO® (Licence Ouverte 2.0) ; le relevé brut n'est pas versionné. Photos regardées, aucune copiée : `docs/details-esplanade.md`.
 
+**Hôtel des Invalides (T786, T787, T789)** — plan, emprises et voies : © les contributeurs d'OpenStreetMap (ODbL) ; arbres relevés : © Ville de Paris, opendata.paris.fr (ODbL) ; hauteurs : © IGN, BD TOPO® (Licence Ouverte 2.0), lues par OpenCities (ci-dessous) ; le relevé brut n'est pas versionné. Documents du musée de l'Armée, photos et Wikipédia consultés, rien copié : `docs/details-invalides.md`.
+
 **Boulevard des Capucines et des Italiens (T800)** — arbres, bordures et volumes : © Ville de Paris (ODbL) ; hauteurs : IGN BD TOPO (Licence Ouverte 2.0) ; commerces : © les contributeurs d'OpenStreetMap (ODbL).
 
 **Boulevard Malesherbes (T583)** — plan, bâtiments, voies et mobilier : © les contributeurs d'OpenStreetMap (ODbL) ; arbres, bordures, kiosques, murs et portes : © Ville de Paris, opendata.paris.fr (ODbL) ; le relevé brut n'est pas versionné.

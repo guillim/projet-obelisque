@@ -11,6 +11,7 @@ import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, pickSpa
 import { randomBytes } from 'node:crypto';
 import { baseMemoire, basePostgres } from './base';
 import { ouvrirLeaderboard } from './leaderboard';
+import { ouvrirStats } from './stats';
 import { ACTES, BOUGE_M, cadence, envoyer, LIMITES } from './garde';
 import { serveurHttp } from './page';
 import { ouvrirPrises } from './prises';
@@ -570,10 +571,13 @@ function quitte(p: Player): void {
 }
 
 // T706 : sans DATABASE_URL, le tableau reste en mémoire (local, essais)
-const lb = ouvrirLeaderboard(process.env.DATABASE_URL ? basePostgres(process.env.DATABASE_URL) : baseMemoire(), l => broadcast(salle, { t: 'rec', l }));
+const base = process.env.DATABASE_URL ? basePostgres(process.env.DATABASE_URL) : baseMemoire();
+const lb = ouvrirLeaderboard(base, l => broadcast(salle, { t: 'rec', l }));
 void lb.charger();
 const gp = ouvrirGp<Player>({ texte: send, trame: (p, t) => envoyer(p.ws, t, p.compact) });
-const server = serveurHttp((req, res) => lb.http(req, res));
+// T970 : joueurs comptés ; sans STATS_CLE, la page des chiffres n'existe pas
+const stats = ouvrirStats(base, process.env.STATS_CLE);
+const server = serveurHttp((req, res) => lb.http(req, res) || stats.http(req, res));
 const prises = ouvrirPrises<Player>(server, { entre, reprend, quitte, message: (p, msg) => onMessage(p.room, p, msg), pseudoPris: msg => msg.lb === 1 && !lb.admis(msg.name, msg.k) });
 const battement = setInterval(tick, 1000 / SEND_HZ);
 server.listen(PORT, () => console.log(`Projet Obélisque : port ${PORT} (http://localhost:${PORT})`));
@@ -583,7 +587,8 @@ function arret(): void {
   server.close();
   prises.arreter();
   // une écriture en cours se termine ; 10 s au plus, Render en laisse 30
-  const ecrit = Promise.race([lb.finir(), new Promise(r => setTimeout(r, 10_000))]);
+  // les compteurs d'abord : lb.finir ferme la base
+  const ecrit = Promise.race([stats.finir().then(() => lb.finir()), new Promise(r => setTimeout(r, 10_000))]);
   void Promise.all([ecrit, new Promise(r => setTimeout(r, 500))]).then(() => process.exit(0));
 }
 process.once('SIGTERM', arret);

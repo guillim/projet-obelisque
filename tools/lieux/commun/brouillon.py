@@ -249,6 +249,7 @@ class Brouillon:
 
     def immeubles_pierre(self):
         FA, p, rue_ = self.FA, self.p, self.genre == 'rue'; ici_ = (lambda x, y: any(PLN.dans_boite(a, x, y) for a in self.st['aire'])) if 'aire' in self.st else (lambda x, y: p.lire(p.jouable, x, y))
+        FA.pignons = self.st.get('pignons', [])
         FA.creux, FA.cadres = self.st.get('creux_baies', 0.27), self.st.get('cadres_rdc', False)      # T783 : profondeur des baies percées (m) ; T785 : encadrements de pierre au rez-de-chaussée, portes cochères plus larges et creuses, pas de baies de bureaux
         FA.flancs = self.st.get('flancs', False)                                   # T934 : les bouts des devantures en applique et de leurs corniches, fermés
         FA.variantes, FA.sobre, FA.recente = self.st.get('variantes', False), self.st.get('rdc_sobre', False), self.st.get('recente'); FA.rez_plat = FA.poser_rez_plat if FA.sobre == 'retours' else None; self.recents = {k for k, (c, _) in enumerate(p.immeubles) if any(dedans(c, *q) for q in self.st.get('recents', []))}      # T651 : hauts variés, rez-de-chaussée sans boutique inventée, immeubles récents
@@ -364,11 +365,15 @@ class Brouillon:
         for q in sorted({q for g in G for _, _, q in g[8]}) if self.rl else []:    # T385 : le noyau plein de chaque immeuble, 70 cm derrière ses façades : les angles arrondis du relevé n'en ont pas, et on voyait au travers
             c = p.immeubles[q][0]; vue = p.elargir(p.jouable, p.portee)
             if isinstance(self.st.get('repli'), dict) and all(au_voisin(g) for g in G if any(m[2] == q for m in g[8])): continue   # T402 : derrière la porte en biais, le parent dessine tout l'immeuble
+            for x, y, ux, uy in self.st.get('pignons', []):
+                if dedans(c, x - 2 * uy, y + 2 * ux) or dedans(c, x + 2 * uy, y - 2 * ux): c = VO.rogner([tuple(v[:2]) for v in c], x, y, ux, uy)      # T789
             if abs(aire_s(c)) > 100: VO.noyau(self.V, c, HA.corniche(self, q) - 0.3, lambda x, y: p.lire(vue, x, y), couvert, bas, mitoyen if self.st.get('sans_mitoyens') else None, self.pan_nu)
         deco = AD.batir(self, G, graine) if 'angle_deco' in self.st else ()                # T631 : l'immeuble d'angle Art déco dessine lui-même ses fronts
         propres = FP.batir(self, G, N) if 'facades_propres' in self.st else {}              # T739 : {front: maisons} dessinées d'après leur relevé
         for i, (x0, y0, x1, y1, nx, ny, genre, relief, M) in enumerate(G):
             if au_voisin(G[i]) or i in deco: continue
+            # T990 : `style.pieds` [[x, y, z], …], milieu d'un front (à 2 m près) qui monte derrière un toit bas : mur nu jusqu'à l'étage qui commence à z ou plus haut
+            FA.pied = next((z_ for x_, y_, z_ in self.st.get('pieds', []) if math.dist((x_, y_), j((x0 + x1) / 2, (y0 + y1) / 2)) < 2.0), 0.0)
             FA.vitrines = sorted(v for b in self.commerces for v in b.sur(*G[i][:6]))      # T553 : les commerces de la fiche sur ce front ; T569 : ceux de l'est, sur leur propre feuille
             FA.coin = bool(self.BO and self.BO.sur(*G[i][:6]))                         # T570 : un pan coupé de moins de 7 m à commerce est un vrai front (`Maisons.rangee`)
             toit = max(3.4, self.p.epaisseur(x0, y0, x1, y1, nx, ny)) if M else self.fonds_p[i] if i in self.fonds_e else 3.4; L = math.dist((x0, y0), (x1, y1)); coupe = lambda pt: int(any(j != i and k[6] != 'N' and genre != 'N' and k[4] * nx + k[5] * ny < 0.9 and min(math.dist(pt, k[:2]), math.dist(pt, k[2:4])) < 1.2 for j, k in enumerate(G)))
@@ -377,6 +382,8 @@ class Brouillon:
             elif genre != 'N': FA.rangee(x0, y0, x1, y1, nx, ny, 'S', relief, graine[i], (coupe((x0, y0)), coupe((x1, y1))), toit=toit)
             else:
                 m = N[i]; K = (onglet(i, 0), onglet(i, 1)); K = K if sum(K) * FA.comble[0] < L - 0.5 else (0, 0)
+                # T990 : `style.sans_pignon` [[x, y], …] du jeu, le bout d'un front dont le comble s'arrête sans pignon (contre un corps bas en retrait, il flottait devant l'étage) ; la façade et le brisis restent
+                K = tuple(k_ or (1e-6 if any(math.dist(q, j(*pt)) < 0.5 for q in self.st.get('sans_pignon', [])) else 0) for k_, pt in zip(K, ((x0, y0), (x1, y1))))
                 if i in self.cotes: m = [(*v[:3], v[3] or 1 + k % 2) for k, v in enumerate(m)]      # T660 : jamais le dessin à arcades (0) à l'amorce d'une rue de côté : c'était le même rez-de-chaussée partout
                 FA.isole = not M; tenu = FA.perces; FA.perces = 0 if i in self.cotes else min(tenu, self.st.get('perces', 2))      # T660 : les étages d'une rue de côté restent d'un seul panneau       # T557 : étages percés des rangées ; au-dessus, le dessin sculpté de l'atlas
                 plat = self.st.get('rdc_plat') and relief < 2                     # T570 : le front garde son dessin, percé aux seuls commerces
@@ -1213,9 +1220,11 @@ class Brouillon:
                 RA.barriere(Repere(B, q['x'] - q['nx'] * 3.45, q['y'] - q['ny'] * 3.45, math.atan2(q['ny'], q['nx']) - math.pi / 2), *self.st.get('barriere', [-g, g]), 0.0); mailles.append(dict(nom='porte', mat='vcFlat', m=B))
         for q in self.st.get('fermees', []):                                      # T822 : la barrière d'une porte dont le lieu n'est pas encore en jeu
             B = ReliefRenvoi(self.O, (1, 1, 1), FC.RENVOI, 0.4); RA.barriere(Repere(B, q['x'], q['y'], math.atan2(q['ny'], q['nx']) - math.pi / 2), *q['barriere'], 0.0); mailles.append(dict(nom='fermee-' + q['nom'], mat='vcFlat', m=B))
-        if 'limite' in self.st: mailles = LM.partager(self.st['limite'], mailles, copies, self.solides, lambda: ReliefRenvoi(self.O, (1, 1, 1), FC.RENVOI, 0.4), *([self.rl.jeu] if self.rl else []))      # T625 : ce qui est chez le parent, dans la vue de retour
-        if 'vue' in self.st.get('limite', {}): LM.vue(self, self.st['limite'], mailles, copies, textures, mats)      # T789 : ce que l'autre dessine vraiment
-        if 'partage' in self.st: mailles = PQ.partager(self.st['partage'], mailles)      # T822 : la rive du parent, dans la vue de retour
+        lim = self.st.get('limite', []); lim = [lim] if isinstance(lim, dict) else lim                 # T789 : une liste, pour un lieu entre son parent et son enfant
+        for l in lim: mailles = LM.partager(l, mailles, copies, self.solides, lambda: ReliefRenvoi(self.O, (1, 1, 1), FC.RENVOI, 0.4), *([self.rl.jeu] if self.rl else []))      # T625 : ce qui est chez l'autre, dans sa vue
+        for l in lim:
+            if 'vue' in l: LM.vue(self, l, mailles, copies, textures, mats)      # T789 : ce que l'autre dessine vraiment
+        if 'ligne' in self.st.get('partage', {}): mailles = PQ.partager(self.st['partage'], mailles)      # T822 : la rive du parent, dans la vue de retour ; le `partage` de la T559 (`opera`) n'a pas de ligne
         if 'sol_tenu' in self.st: mailles, a = STN.tenir(self.nom, self.st['sol_tenu'], self.st['fleuve']['rives'], mailles); mats += a      # T822 : le sol qui reste quand le parapet s'ouvre
         if 'parent' in self.fiche['catalogue']: VS.elaguer(nom, mailles); mailles = [e for e in mailles if e['m'].tri()]
         for e in mailles:

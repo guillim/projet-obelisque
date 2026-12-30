@@ -1,6 +1,8 @@
 """T571 : un pignon de pierre nu ne recouvre jamais une façade, ni du même lieu ni d'un voisin qu'on voit en même temps.
 Deux rangées qui se touchent à angle droit ont chacune un pignon dans le plan de la façade de l'autre : de grands aplats beiges cachaient les
 étages. `degager`, appelé à l'écriture de tout paquet, taille ces pignons autour de la façade ; ce qui dépasse au-dessus d'elle reste.
+T960 : la vue lointaine d'une rue voisine a ses façades cuites dans le plan exact des vraies, qui la remplacent : prises pour des pignons, elles étaient
+taillées et la rue fermée était trouée. `"entiere": 1` dans l'entrée `voisin` de la fiche la met à l'abri des façades de ce voisin-là (de lui seul).
 Règle tenue par `client/test/t571-pignons.test.mjs` sur toutes les paires de lieux voisins."""
 import json, math, os
 import numpy as np
@@ -71,17 +73,20 @@ def _oter(poly, R):
 
 def degager(nom, mailles, mats):
     """Taille sur place les pignons nus de `mailles` (celles du paquet `nom`) ; rend les mètres carrés ôtés."""
-    ici = [(e['nom'], e['mat'], np.array(e['m'].a['position'], float).reshape(-1, 3), e['m'].idx) for e in mailles if not e.get('modele')]; F = _facades(ici, mats)
+    ici = [(e['nom'], e['mat'], np.array(e['m'].a['position'], float).reshape(-1, 3), e['m'].idx) for e in mailles if not e.get('modele')]; F = [(None, *q) for q in _facades(ici, mats)]
+    r = fiches.fiches()[nom]['paquet'].get('style', {}).get('voisin') or []; entieres = {'loin-' + q['nom'] for q in ([r] if isinstance(r, dict) else r) if q.get('entiere')}
     for v in voisins(nom):
         P = Paquet(v); L = []
         for m in P.doc['mailles']:
             if not m.get('modele') and not m['nom'].startswith(('loin-', 'repli-')): A, i = P.maille(m['nom']); L.append((m['nom'], m['mat'], A['position'].astype(float), i))
-        F += _facades(L, P.doc['mats'])
+        F += [('loin-' + v, *q) for q in _facades(L, P.doc['mats'])]
     if not F: return 0.0
-    T, n = (np.concatenate([q[i] for q in F]) for i in (0, 1)); ote = 0.0
+    ote = 0.0
     for e in mailles:
-        m = e['m']
+        m = e['m']; f = [q for q in F if not (q[0] in entieres and e['nom'].startswith(q[0] + '-'))]
+        if not f: continue
         if e.get('modele') or 'color' not in m.a or 'uv' in m.a or not m.idx: continue
+        T, n = (np.concatenate([q[i] for q in f]) for i in (1, 2))
         G, N, aire, debout = _debout(np.array(m.a['position'], float).reshape(-1, 3), m.idx); garde = []
         for i, t in enumerate(np.array(m.idx).reshape(-1, 3)):
             R = _rectangles(T, n, (N[i], float(G[i, 0, :2] @ N[i]))) if debout[i] and aire[i] > AIRE and G[i, :, 2].max() > BAS else []

@@ -237,6 +237,29 @@ def aplatir(doc, b, M, nom):
     return 0
 
 
+def rogner(doc, b, M, neuves, nom):
+    """T962, `rogne` de la fiche : une feuille de sol dont les cartes ne prennent que la gauche perd sa moitié droite, que rien ne lit, tant que 32 texels de marge restent ; de même sa couleur (`-c`) et son masque (`-m`).
+    Pas un texel lu ne bouge ni ne change (moitiés exactes : les réductions de la carte graphique non plus). Rend les octets de carte graphique gagnés."""
+    t = next(t for t in doc['tex'] if t['nom'] == nom); l = mailles_de(doc, nom); uv = np.concatenate([M[m['nom']][0]['uv'][M[m['nom']][1]].reshape(-1, 2) for m in l]); k = 1
+    if uv.min() < 0 or uv.max() > 1 or not t['c']: raise SystemExit('la feuille %s ne se rogne pas : elle se répète, ou n\'est pas en octets bruts' % nom)
+    while uv[:, 0].max() * t['l'] + 32 <= t['l'] / (2 * k) and not t['l'] // 2 % (2 * k * 8): k *= 2
+    if k == 1: return 0
+    avant = gpu(doc)
+    for q in (q for q in doc['tex'] if q['nom'] in (nom, nom + '-c', nom + '-m')):
+        v = np.frombuffer(q.get('data') or b[q['o'][0]:sum(q['o'])], np.uint8); w = q['l'] // k
+        q['data'] = (v.reshape(q['c'], q['h'], q['l'])[:, :, :w] if q.get('plans') else v.reshape(q['h'], q['l'], q['c'])[:, :w]).tobytes(); q['l'] = w
+    for m in l: M[m['nom']][0]['uv'][:, 0] *= k; neuves.add(m['nom'])
+    for q in (q for q in doc['mats'] if q['base'] == 'sol' and q['tex'].get('map') == nom): q['uni'] = {**q.get('uni', {}), 'uGrainX': round(q.get('uni', {}).get('uGrainX', 1) / k, 6)}      # T971 : `sol.ts` compte le grain du dallage en parts de la feuille ; sans ce rapport, des dalles deux fois plus étroites (v30)
+    return avant - gpu(doc)
+
+
+def libres_d_annexes(nom, fiche, doc, feuilles):
+    """Les murs d'une annexe lisent les feuilles du lieu : une feuille qu'on resserre ou qu'on rogne ne doit en servir aucune (T971 : `rogne` aussi, qu'elle soit ou non dans `cede`)."""
+    for f in (x for x in fiches.noms_annexes(nom, fiche) if feuilles and os.path.exists(os.path.join(fiches.SORTIE, x))):
+        lues = {m['mat'] for m in AN.lire(os.path.join(fiches.SORTIE, f))[0]['mailles']}; prises = [c for c in dict.fromkeys(feuilles) if any(m['nom'] in lues and c in (m.get('tex') or {}).values() for m in doc['mats'])]
+        if prises: raise SystemExit('%s : l\'annexe %s lit %s, qui ne peut ni céder ni se rogner' % (nom, f, ', '.join(prises)))
+
+
 def baies_de(R, idx, verre):
     """Les baies d'une devanture : fonds verticaux de la feuille `boutiques`, fondus quand ils se touchent ; à une porte, le plan passe juste derrière son verre."""
     B = []
@@ -258,7 +281,7 @@ def gpu(doc): return sum(t['l'] * t['h'] * (t['c'] or 4) for t in doc['tex'])
 
 
 def peindre(nom, fiche, chemin, livre, neuf, bati):
-    """Pose les photos sur `chemin`, le lieu coupé et sans photo, et écrit `neuf`. Ce lieu-là est la référence : ni octet, ni triangle (`bati` : les siens avant la coupe), ni texture de plus ;
+    """Pose les photos sur `chemin`, le lieu coupé et sans photo, et écrit `neuf`. Ce lieu-là est la référence : ni octet (sauf `octets_en_plus` de sa coupe, accordé par le propriétaire, T962), ni triangle (`bati` : les siens avant la coupe), ni texture de plus ;
     s'il s'alourdit, on recommence avec moins de texels par mètre, en partant toujours de `DENSITE`. Si `livre`, le paquet en place, porte déjà ces photos-là, `neuf` est lui, et rend False."""
     regle, l = fiche['paquet']['pres_coupe'], fiche['paquet']['pres']
     cedes = [regle['cede']] if isinstance(regle.get('cede'), str) else regle.get('cede', [])
@@ -277,7 +300,7 @@ def peindre(nom, fiche, chemin, livre, neuf, bati):
 
 def poser_photos(nom, fiche, chemin, neuf, bati, densite, cedes, hd, marque, tenues):
     """Un essai à cette densité : son paquet (`octets`), son `simple.json` (`etat`), la densité trouvée et ce qui dépasse. `tenues` garde d'un essai à l'autre ce qui ne dépend pas de la densité."""
-    regle, l = fiche['paquet']['pres_coupe'], fiche['paquet']['pres']; doc, b = AN.lire(chemin)
+    regle, l = fiche['paquet']['pres_coupe'], fiche['paquet']['pres']; doc, b = AN.lire(chemin); accorde = regle.get('octets_en_plus', 0)
     avant = dict(octets=os.path.getsize(chemin), tri=sum(m['tri'] for m in doc['mailles']), gpu=gpu(doc)); M = {}; neuves = set(); bouts = {}
     noms_cartes, noms_verre = ([m['nom'] for m in doc['mailles'] if m['nom'] in regle['entiers'] and next((q for q in doc['mats'] if q['nom'] == m['mat']), {}).get('tex', {}).get('map') == t] for t in (FEUILLE, 'vitrine'))
     for m in doc['mailles']:
@@ -311,17 +334,23 @@ def poser_photos(nom, fiche, chemin, neuf, bati, densite, cedes, hd, marque, ten
             if 'color' in M[n][0]: x = bout(n); x[1] = teinter(M[n][0], R[n], x[1], siennes, vues[p['cle']], face); neuves.add(n)
     tete = {n: np.concatenate([x[1] for x in v]) for n, v in bouts.items()}
     for n in M: M[n][1] = tete[n]
-    for f in (x for x in fiches.noms_annexes(nom, fiche) if cedes and os.path.exists(os.path.join(fiches.SORTIE, x))):                       # les murs d'une annexe lisent les feuilles du lieu
-        lues = {m['mat'] for m in AN.lire(os.path.join(fiches.SORTIE, f))[0]['mailles']}; prises = [c for c in cedes if any(m['nom'] in lues for m in doc['mats'] if m.get('tex', {}).get('map') == c)]
-        if prises: raise SystemExit('%s : l\'annexe %s lit %s, qui ne peut pas céder' % (nom, f, ', '.join(prises)))
+    libres_d_annexes(nom, fiche, doc, [*cedes, *regle.get('rogne', ())])
     rangees = {}; gain = sum(resserrer(doc, b, M, neuves, c, rangees) for c in cedes); plus = gain // (t['l'] * 4) // 8 * 8
-    o, _ = occupe(doc, M, FEUILLE); W, H = t['l'], t['h']; libre = np.zeros((H + plus, W), bool); libre[:H] = np.array(o.filter(ImageFilter.MaxFilter(2 * MARGE + 1))) == 0; libre[H + (MARGE if plus else 0):] = True; F, trous = libre.copy(), tenues.setdefault('trous', [])
-    while not tenues.get('rangé') and len(trous) < 60:
-        r = grand(F)
-        if r[0] < 400: break
-        trous.append(r[1:]); F[r[2]:r[4], r[1]:r[3]] = False
-    tenues['rangé'] = True
+    o, _ = occupe(doc, M, FEUILLE); W, H = t['l'], t['h']; pris_ = np.array(o.filter(ImageFilter.MaxFilter(2 * MARGE + 1))) == 0; reserve = sum(rogner(doc, b, M, neuves, c) for c in regle.get('rogne', ())) // (W * 4) // 8 * 8
+    def agrandie(plus):
+        """La feuille avec `plus` rangées : ses places libres, et leurs plus grands rectangles."""
+        libre = np.zeros((H + plus, W), bool); libre[:H] = pris_; libre[H + (MARGE if plus else 0):] = True; F, trous = libre.copy(), []
+        while len(trous) < 60:
+            r = grand(F)
+            if r[0] < 400: break
+            trous.append(r[1:]); F[r[2]:r[4], r[1]:r[3]] = False
+        return plus, libre, trous
+    plus, libre, trous = tenues.get('rangé') or tenues.setdefault('rangé', agrandie(plus))
     otees = avant['tri'] - sum(m['tri'] if m['nom'] not in bouts else len(tete[m['nom']]) for m in doc['mailles']); surfaces = [(c, x, None) for c, x in baies] + [(c, (0.0, x[2] - x[3], x[4], x[5], x[3]), tuple(x)) for c, x in joues]; boites = [(x[0], x[1] * SERRE if j else x[1], *x[2:]) for _, x, j in surfaces]; bas, haut = 8.0, float(densite); pose = ranger(boites, trous, haut, otees // 2); d = haut
+    if regle.get('rogne') and densite == DENSITE:                                 # la place rognée ailleurs : juste ce qu'il en faut aux photos, et une rangée de carrés pour les teintes d'`unir` ; le reste est rendu
+        while not pose and reserve >= 32: reserve -= 16; plus, libre, trous = agrandie(plus + 16); pose = ranger(boites, trous, haut, otees // 2)
+        if pose and reserve >= 24: plus, libre, trous = agrandie(plus + 24)
+        tenues['rangé'] = plus, libre, trous
     if not pose:
         for _ in range(12): d = (bas + haut) / 2; q = ranger(boites, trous, d, otees // 2); bas, haut, pose = (d, haut, q) if q else (bas, d, pose)
         d = bas
@@ -355,9 +384,9 @@ def poser_photos(nom, fiche, chemin, neuf, bati, densite, cedes, hd, marque, ten
     for n in neuves: q = np.concatenate([x[1] for x in bouts[n]]); sert, q = np.unique(q, return_inverse=True); neufs[n] = ({k: v[sert] for k, v in M[n][0].items()}, q.reshape(-1, 3))
     doc['simple'] = marque; octets = AN.ecrire(doc, b, neufs, neuf, serre=regle.get('bords') == 'glace'); tri = sum(m['tri'] for m in doc['mailles'])
     dit = '%s : photos à %.1f texels/m en %d morceaux, %.1f %% de points trop clairs ; %d octets (%+d), %d triangles (%+d), textures %.3f Mio (%+d octets)' % (nom, d, len(pris['tuiles']), 100 * np.mean(brule), octets, octets - avant['octets'], tri, tri - avant['tri'], gpu(doc) / 786432, gpu(doc) - avant['gpu'])
-    if octets > avant['octets'] - VERSION: print('%s : %+d octets à %.1f texels/m, moins fin' % (nom, octets - avant['octets'], d)); dit += '\nATTENTION %s : la devanture simple pèse plus que ce qu\'elle remplace' % nom
+    if octets > avant['octets'] + accorde - VERSION: print('%s : %+d octets à %.1f texels/m, moins fin' % (nom, octets - avant['octets'], d)); dit += '\nATTENTION %s : la devanture simple pèse plus que ce qu\'elle remplace%s' % (nom, ' et %d octets accordés' % accorde if accorde else '')
     etat_ = {'marque': marque, 'hd': hd, 'avant': {'octets': avant['octets'], 'triangles': avant['tri'], 'coupe': avant['tri'] - bati, 'textures': avant['gpu']}, **{k: pris[k] for k in ('densite', 'baies', 'joues', 'tuiles', 'enseignes')}, **({'otees': rangees} if rangees else {})}
-    return {'octets': open(neuf, 'rb').read(), 'etat': json.dumps(etat_, ensure_ascii=False) + '\n', 'densite': d, 'surplus': octets - avant['octets'] + VERSION, 'dit': dit}
+    return {'octets': open(neuf, 'rb').read(), 'etat': json.dumps(etat_, ensure_ascii=False) + '\n', 'densite': d, 'surplus': octets - avant['octets'] - accorde + VERSION, 'dit': dit}
 
 
 def dehors(p, src, M, R, bout, regle, neuves, plans):

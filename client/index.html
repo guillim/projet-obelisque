@@ -841,6 +841,7 @@ body.debug #stats{display:block}
 #start #pseudo:focus{background:#fff;box-shadow:0 0 0 3px rgba(42,34,51,.25)}
 #start .reroll{width:52px;height:52px;font-size:22px;font-weight:600;border-radius:14px;border:2px solid var(--ink);background:transparent;color:var(--ink)}
 #start .row .big{min-width:150px;min-height:52px;font-size:18px;border-radius:14px}
+#start .mention{margin:0;font-size:11px;opacity:.75}
 #start .msg{min-height:20px;max-width:560px;font-size:14px;font-weight:600}
 #start #pseudoMsg{color:#a3231f}
 #start #lienMsg{font-size:16px;min-height:42px}
@@ -880,6 +881,7 @@ body.debug #stats{display:block}
       <button class="big" id="go" data-t="jouer">JOUER<small>seul, tout de suite</small></button>
       <button class="big alt" id="connect" disabled data-t="seConnecter">SE CONNECTER<small>bientôt disponible</small></button>
     </div>
+    <p class="mention" data-t="comptage">Les parties sont comptées anonymement.</p>
   </div>
   <div class="step" id="sPseudo">
     <label class="lab" for="pseudo" data-t="tapePseudo">Tape ton pseudo (ou garde celui proposé) : les autres joueurs le verront</label>

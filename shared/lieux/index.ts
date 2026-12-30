@@ -73,6 +73,7 @@ export const LIEUX: ZoneCat[] = [
   georgev,
   haussmann,
   havre,
+  invalides,
   lazare,
   louvre,
   madeleine,
@@ -99,7 +100,6 @@ export const LIEUX: ZoneCat[] = [
 export const HORS_JEU: ZoneCat[] = [
   bonnenouvelle,
   capucines,
-  invalides,
   montmartre,
   notredame,
   orfevres,

@@ -4,7 +4,7 @@ Adding a place: skill `ajouter-un-lieu`. 16,000 bytes at most (`docs.mjs`): meas
 
 ## What a zone is
 
-Ground behind an exit: an entry in `ZONES` (its fiche `tools/lieux/<nom>/fiche.json` generates `shared/lieux/`, for page and server) and a pack `client/public/zones/<nom>-v<n>.txt` fetched on approach. `horsJeu`: not in the game. Open: rue Royale, Madeleine, the Champs-Élysées to the Arc (`champs`, `rondpoint`, `elysees`, `georgev`, `etoile`: cars), rues Tronchet, Vignon, bd Haussmann, Malesherbes, Opéra, La Fayette, Le Peletier, Maubeuge, Mathurins, Havre, Amsterdam, Clichy, Batignolles, Saint-Augustin, Tuileries, Louvre, colonnade (on foot), Rivoli, Rohan, quai, galerie, arts, Vendôme (cars), Bourbon, Esplanade (on foot). Owner: start-up unchanged, no black screen, exits shut until ready, per-zone budget.
+Ground behind an exit: an entry in `ZONES` (its fiche `tools/lieux/<nom>/fiche.json` generates `shared/lieux/`, for page and server) and a pack `client/public/zones/<nom>-v<n>.txt` fetched on approach. `horsJeu`: not in the game. Open: rue Royale, Madeleine, the Champs-Élysées to the Arc (`champs` to `etoile`: cars), rues Tronchet, Vignon, bd Haussmann, Malesherbes, Opéra, La Fayette, Le Peletier, Maubeuge, Mathurins, Havre, Amsterdam, Clichy, Batignolles, Saint-Augustin, Tuileries, Louvre, colonnade (on foot), Rivoli, Rohan, quai, galerie, arts, Vendôme (cars), Bourbon, Esplanade, Invalides (on foot). Owner: start-up unchanged, no black screen, exits shut until ready, per-zone budget.
 
 ## Engine rules
 
@@ -44,7 +44,7 @@ A `parent` zone opens from inside it; `liens` adds gates. Two loaded and drawn a
 | Draw calls of any view, look back included | 150 (owner, 25 Dec) |
 | Triangles of the zone, each copy at its level | 60,000; whole view 350,000 |
 | Textures in graphics memory | 24 MB |
-| New shader programs | 0 |
+| New shader programs | 0 (funfair: 4, `tuileries-foire.md`) |
 | Build slice | under 30 ms (software textures excepted, B442) |
 | After closing | no solid, mesh or area left |
 
@@ -55,7 +55,7 @@ Champs (owner, 27 Dec): 69,000 triangles, 46 calls, 2,400,000 bytes; `etoile` (2
 **Draw calls and pack room**
 - Looking back at the square: first measure from the far end and mid-zone; `ecran` if walled; `axe` for a straight street's `repli` (T706).
 - A 280 m mesh behind the camera was drawn: cut into blocks (`trancher`).
-- Leave pack room. Cheap savings: ground light and tint in steps of 3, foliage vertices at 1/64 m, `plans` storage.
+- Leave pack room: ground light and tint in steps of 3, foliage at 1/64 m, `plans`.
 
 **Hand-over at the gate**
 - Shape and colour changed at opening: far (hub) and near share one plan and one baked light; compare closed against open at the same pose.
@@ -122,7 +122,7 @@ A place is a file (`docs/lieux/`: `fiche.md`, `controle.md`). **Notables: `notab
 ## Files
 
 - `shared/`: `zones.ts` (`ZONES`, area registry and queries; `ROYALE_MURS`), `lieux/` (generated: `<nom>.ts`, `index.ts`; never by hand), `world.ts` (`ouvrirZone`, `fermerZone`, gate), `walker.ts` (grid), `proto.ts` (`ZONES_PROTO`); `comportements/vie-zones.ts` (life), `comportements/assis.ts` (seated).
-- `portes.ts` (`shared/`, barriers); `client/src/zones/`: `zones.ts` (`garderZones`; fetch, build, cue), `cycle.ts` (life cycle), `paquet.ts` (reader), `rives.ts`, `pres.ts`, `pres-lumiere.ts` (HD shops), `inst.ts` (copies), `masque.ts` (hub trees), `recul.ts` (distance), `ecran.ts` (walls), `camera-mur.ts`, `deblai.ts` (`jeu.md`).
+- `portes.ts` (`shared/`, barriers); `client/src/zones/`: `zones.ts` (`garderZones`; fetch, build, cue), `cycle.ts` (life cycle), `chauffe.ts` (warm-up), `paquet.ts` (reader), `rives.ts`, `pres.ts`, `pres-lumiere.ts` (HD shops), `inst.ts` (copies), `masque.ts` (hub trees), `recul.ts` (distance), `ecran.ts` (walls), `camera-mur.ts`, `deblai.ts` (`jeu.md`).
 - `client/src/jeu/`: `zones.ts`, `zones-mobiles.ts`, `vie-zones.ts`, `place-loin.ts`, `camera-mur.ts`. Elsewhere: `personnages/assis.ts` and `foule-assis.ts`, `decor/portail.ts`, `lointain.ts` (far scenery).
 - `tools/lieux/`: `lieu.py` (entry), `<nom>/`, `commun/` (`volumes.py`, `saintdenis.py`, `maisons.py`, `facade_relief.py`, `croisee.py`, `etoile.py`, `gare.py`, `facade_gare.py`, `opera.py`, `vitrage.py`, `bulle.py`, `oeuvres.py`, `arc_etoile.py`, `arbre_voyelles.py`, `palais.py`, `scans.py`, `figures.py` (`docs/details-louvre-sculptures.md`), `mobilier_*.py`, `brouillon.py`, `raccord*.py`, `voisin.py`, `voir.rs`, `pignons.py`, `limite.py`, `chez_voisin.py`, `rideau_taille.py`, `fiches.py`, `profil_rue.py`, `lorette.py`, `magenta.py`, `contresens.py`, `*_pres*.py`, `facades_paix*.py`, `numeros/`: `devantures.md`).
 - `tools/map/`: `zones.py` (survey, area, pack writer), `zones_outils.py` (light, walls, ground, atlas), `zones_madeleine.py`, `zones_royale*.py` (`_facades`, `_eglise`, `_sculpture`, `_platanes`), `zones_tuileries*.py` (`_feuil`, `_statues`), `releves.py`, `opencities.py`.

@@ -110,14 +110,14 @@ export function cadrer(pts: readonly Pt[], w: number, h: number, [ht, dr, ba, ga
 }
 /** La vue d'ouverture (T694) : tous les lieux ouverts (`pts`) quand leurs noms tiennent ; sinon de plus en plus près, centrée sur
  *  `moi` sans sortir du plan, jusqu'à ce que chaque nom dont le point est à l'écran y tienne (un peut manquer sous 340 px de haut).
- *  Les autres noms s'atteignent en faisant glisser. */
+ *  Les autres noms s'atteignent en faisant glisser. Jusqu'à six fois plus près (T789 : quatre ne suffisaient plus, les Invalides allongent le plan au sud). */
 export function ouvrir(pts: readonly Pt[], noms: readonly Nom[], moi: Pt, w: number, h: number, large: (n: Nom) => number, gene: (e: number, n: number) => boolean, marge: readonly number[] = [0, 0, 0, 0]): Vue {
   const bords = BORDS.map((b, i) => b + (marge[i] ?? 0)), tout = cadrer(pts, w, h, bords), [ht, dr, ba, ga] = bords;
   const bornes = [0, 1].map(i => [Math.min(...pts.map(p => p[i])), Math.max(...pts.map(p => p[i]))]);
   // centre de la partie libre de l'écran : sur moi, arrêté au bord du plan
   const centre = (i: number, large_: number) => { const [a, b] = bornes[i]; return large_ >= b - a ? (a + b) / 2 : Math.max(a + large_ / 2, Math.min(b - large_ / 2, moi[i])); };
   let v = tout;
-  for (let k = tout.k; k < tout.k * 4; k *= 1.08) {
+  for (let k = tout.k; k < tout.k * 6; k *= 1.08) {
     if (k > tout.k) v = { e: centre(0, (w - ga - dr) / k) + (dr - ga) / 2 / k, n: centre(1, (h - ht - ba) / k) + (ht - ba) / 2 / k, k };
     const champ = champLibre(v, w, h, marge), P = placer(noms, v, large, new Map(), gene, [[moi[0] * k, -moi[1] * k, FLECHE]], false, champ);
     const poses = new Set(P.filter(p => p.c !== ANNEAU).map(p => p.nom));   // un nom rejeté par les anneaux (T669) ne tient pas : le cadre serre encore

@@ -57,7 +57,7 @@ class Maisons(FC.Facades):
 
     propres = ()                                                                  # T739, `style.facades_propres` : les maisons du front en cours qu'une autre pièce dessine
 
-    def __init__(self, *a, **k): super().__init__(*a, **k); self.fronts = 0; self.perces = 2; self.second_ton = self.souche_fine = False; self.balcons = ((1, 4),); self.civils = set(); self.genres = {}; self.vitrines, self.vides, self.coin = [], [], False; self.variantes = self.sobre = False; self.flancs = False; self.creux = 0.27; self.cadres = False; self.fin = None; self.recente = None; self.rdc_haut = None; self.hotel = False      # T616 : `rdc_haut`, entablement du rez-de-chaussée (m) quel que soit le genre, `style.rdc` ; T651 : clefs `variantes`, `rdc_sobre`, `recente` de la fiche
+    def __init__(self, *a, **k): super().__init__(*a, **k); self.fronts = 0; self.perces = 2; self.second_ton = self.souche_fine = False; self.pignons = []; self.balcons = ((1, 4),); self.civils = set(); self.genres = {}; self.vitrines, self.vides, self.coin = [], [], False; self.variantes = self.sobre = False; self.flancs = False; self.pied = 0.0; self.creux = 0.27; self.cadres = False; self.fin = None; self.recente = None; self.rdc_haut = None; self.hotel = False      # T616 : `rdc_haut`, entablement du rez-de-chaussée (m) quel que soit le genre, `style.rdc` ; T651 : clefs `variantes`, `rdc_sobre`, `recente` de la fiche
 
     def mats(self):
         # le second ton reste au catalogue des matières : le repli d'un lieu voisin (raccord.py) le lit
@@ -352,8 +352,9 @@ class Maisons(FC.Facades):
                 for u, v in [(max(sa, u), min(sb, v)) for u, v, _ in prises] + [(sb, sb)]: entre(e, u, bois); e = v
             for a, b in socles: boite(relief_bas(), a, b, 0, 0.5, 0.06, tuple(int(v * 0.88) for v in pi), 'h')
             # --- étages percés, jusqu'au deuxième
-            lu = lambda k, dz: A.RDC + lus[k] * A.ETAGE + dz; filants = [k for k in range(ne) if lus[k] in FR.BALCON[d]][:1 if var == 1 else None]
+            lu = lambda k, dz: A.RDC + lus[k] * A.ETAGE + dz; filants = [k for k in range(ne) if lus[k] in FR.BALCON[d] and Z[k] >= self.pied][:1 if var == 1 else None]
             for k in range(bas):
+                if Z[k] < self.pied: q = math.ceil((Z[k + 1] - Z[k]) / 1.28); v = (Z[k + 1] - Z[k]) / q; [pan(sa, sb, Z[k] + v * i, Z[k] + v * (i + 1), 0.0, sb - sa, Z_REFEND + 0.01, Z_REFEND + 0.01 + v) for i in range(q)]; continue      # T990 : derrière un toit bas
                 z0, z1 = Z[k], Z[k + 1]; kz = (z1 - z0) / A.ETAGE; a_, e_ = fen[lus[k]]; zb, zt = z0 + a_ * kz, z0 + e_ * kz; bande(z0, zb, lu(k, 0), lu(k, a_)); bande(zt, z1, lu(k, e_), lu(k, A.ETAGE)); V0, V1 = lu(k, a_), lu(k, e_)
                 for g, a, b in groupes:
                     m = round((b - a) / w); bords = [a] + [q for j in range(m) for q in (a + (j + 0.5) * w - demi, a + (j + 0.5) * w + demi)] + [b]
@@ -415,6 +416,9 @@ class Maisons(FC.Facades):
                     for s, v in ((sc - 0.42, D), (sc + 0.42, G)): F.plan([p(s, pa, za), p(s, pa, zb), p(s, pb, zb)], FC.PLOMB, v, 0.85)
             for s, v, c in ((sa, D, c0), (sb, G, c1)):
                 if not c and self.pignon(p(s, 0, 0), p(s, -toit, 0)): P.plan([p(s, 0, 12.0), p(s, 0, h), p(s, -rec, f + 0.25), p(s, -toit, f + 0.25), p(s, -toit, 12.0)], pi, v, 0.94)
+                if any(math.dist(p(s, 0, 0)[:2], q[:2]) < 1.5 for q in self.pignons):       # T789 : un pignon nu en vue d'un jardin porte les fenêtres de sa façade (`style.pignons`), du sol à la corniche
+                    ux, _, bay = A.DESSINS[d]; k = 0.04 if s > (sa + sb) / 2 else -0.04; u = (ux + max(1, round(toit / bay)) * bay) / AL; o = [p(s + k, a, z) for a, z in ((0, 0), (-toit, 0), (-toit, h), (0, h))]
+                    (M.soleil if v[0] * VERS_SOLEIL[0] + v[1] * VERS_SOLEIL[1] > FC.DOS else M.dos).face(o, v, uv=[(ux / AL, A.Z_NORD / AH), (u, A.Z_NORD / AH), (u, (A.Z_NORD + h) / AH), (ux / AL, (A.Z_NORD + h) / AH)])
             for s in (sa + 0.5 + c0 * rec, sb - 0.5 - c1 * rec):
                 hs = f + 1.4 + 1.3 * r.rand(); ql = [p(s - 0.4, -rec - 0.3, 0), p(s + 0.4, -rec - 0.3, 0), p(s + 0.4, -rec - 3.0, 0), p(s - 0.4, -rec - 3.0, 0)]; teinte = FC.BRIQUE if r.rand() < 0.6 else pi
                 for i, v in enumerate((N, G, (-nx, -ny, 0), D)):

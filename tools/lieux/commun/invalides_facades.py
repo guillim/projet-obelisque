@@ -188,12 +188,12 @@ class Facades:
         self.relief_porche(ot, yt)
         # le passage : joues et berceau, sombres au milieu
         for y0, y1, ka, kb in ((yt, 154.0, 0.8, 0.5), (154.0, 165.0, 0.5, 0.5), (165.0, FOND, 0.5, 0.8)):
-            for s in (-1, 1): Q.plan([(s * PORCHE, y0, 0), (s * PORCHE, y1, 0), (s * PORCHE, y1, 4.8), (s * PORCHE, y0, 4.8)], PALE, (-s, 0, 0), ks=[ka * 0.85, kb * 0.85, kb, ka])
+            for s in (-1, 1): Q.plan([(s * PORCHE, y0, 0), (s * PORCHE, y1, 0), (s * PORCHE, y1, 4.8), (s * PORCHE, y0, 4.8)], PIERRE, (-s, 0, 0), ks=[ka * 0.85, kb * 0.85, kb, ka])
             for i in range(8):
                 u, v = math.pi * i / 8, math.pi * (i + 1) / 8; q = lambda w, e: (PORCHE * math.cos(w), e, 4.8 + PORCHE * math.sin(w)); m = (u + v) / 2
                 Q.plan([q(u, y0), q(u, y1), q(v, y1), q(v, y0)], PALE, (-math.cos(m), 0, -math.sin(m)), 0.9, ks=[ka, kb, kb, ka])
         for s in (-1, 1):
-            for y0 in (154.0, 160.0, 165.0): Q.bloc(min(s * 2.98, s * PORCHE), y0, max(s * 2.98, s * PORCHE), y0 + 0.9, 0, 4.8, PALE, 'sn' + ('e' if s < 0 else 'o'), 0.6)
+            for y0 in (154.0, 160.0, 165.0): Q.bloc(min(s * 2.98, s * PORCHE), y0, max(s * 2.98, s * PORCHE), y0 + 0.9, 0, 4.8, PIERRE, 'sn' + ('e' if s < 0 else 'o'), 0.6)
 
     # --------------------------------------------------------------- cour d'honneur
     def arcade(self, o, t, n, a, b, z0, z1, X, r, zn, d=0.0, prof=0.8, seg=6, fond=None):

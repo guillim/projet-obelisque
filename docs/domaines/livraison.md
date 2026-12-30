@@ -62,6 +62,12 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 
 Until step 3 the server keeps the board in memory only, lost at each sleep.
 
+**Compteur de joueurs (T970) : ce que seul le propriétaire peut faire.**
+1. Dans Render, service `projet-obelisque` → Environment → ajouter `STATS_CLE` : une longue suite de lettres et de chiffres (16 ou plus), inventée par lui. C'est un mot de passe : jamais dans le dépôt, une PR ou une discussion. La garder dans son trousseau.
+2. Après la fusion : « Manual Deploy » → dernier commit de `main`. Rien n'est compté avant.
+3. Ouvrir `https://projet-obelisque.onrender.com/stats` sur l'iPhone, saisir la clé. Sans la variable, l'adresse répond 404.
+4. Sans la clé, dans Neon, « SQL Editor » : `select jour, nouveaux + revenus as joueurs, nouveaux, revenus, solo + multi as visites, round(secondes / nullif(solo + multi, 0) / 60.0, 1) as minutes_par_visite, solo, multi from stats_jours order by jour desc limit 30;`
+
 ## Files
 
 - `.github/CODEOWNERS` (28 déc. : qui doit approuver un changement de `docs/personnes-autorisees.md` et de la structure de la base, T728).

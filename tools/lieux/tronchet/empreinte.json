@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 29,
+  "version": 32,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -1822,6 +1822,75 @@
     "demi": 3.75,
     "haut": 3.37,
     "devant": 2.9
+   },
+   {
+    "cle": "baleine",
+    "metier": "vetements",
+    "version": 2,
+    "x": -14.3,
+    "y": 766.25,
+    "nx": 1.0,
+    "ny": 0.0,
+    "demi": 4.65,
+    "haut": 3.34,
+    "drapeau": 3.65
+   },
+   {
+    "cle": "iksolo",
+    "metier": "vetements",
+    "version": 2,
+    "x": -14.3,
+    "y": 795.0,
+    "nx": 1.0,
+    "ny": 0.0,
+    "demi": 5.0,
+    "haut": 3.7
+   },
+   {
+    "cle": "jacadabra",
+    "metier": "vetements",
+    "version": 2,
+    "x": -14.3,
+    "y": 803.6,
+    "nx": 1.0,
+    "ny": 0.0,
+    "demi": 3.2,
+    "haut": 3.7
+   },
+   {
+    "cle": "dimanche",
+    "metier": "cafe",
+    "version": 1,
+    "x": -14.3,
+    "y": 824.85,
+    "nx": 1.0,
+    "ny": 0.0,
+    "demi": 3.85,
+    "haut": 3.62,
+    "devant": 2.9
+   },
+   {
+    "cle": "tourmaline",
+    "metier": "bijoux",
+    "version": 1,
+    "x": -14.3,
+    "y": 830.3,
+    "nx": 1.0,
+    "ny": 0.0,
+    "demi": 1.3,
+    "haut": 3.62
+   },
+   {
+    "cle": "artus",
+    "metier": "vetements",
+    "version": 1,
+    "x": -14.3,
+    "y": 835.9,
+    "nx": 1.0,
+    "ny": 0.0,
+    "demi": 3.9,
+    "haut": 3.53,
+    "drapeau": 3.65
    }
   ],
   "pres_coupe": {
@@ -1841,10 +1910,14 @@
     "facade",
     "sol"
    ],
-   "bords": "glace"
+   "bords": "glace",
+   "rogne": [
+    "sol"
+   ],
+   "octets_en_plus": 51200
   }
  },
- "sha256": "f9c1fb3e9a3beaa27fde97f6b483167369cbe3e8e43c898e5877668079651b99",
+ "sha256": "44ee8fa018104c088e4c513be70d90d18d42098ad9cc7c498e89f3677caaf291",
  "annexes": {
   "tronchet-mathurins-v4.txt": "a005358026d32158302187372011ecd0f1135f5953665ed281364e29538d2d04",
   "tronchet-vignon-v5.txt": "551863c963a35ca00b53958326a61e3e9b7c9713e2331bf5c95ee4ebc86152a0",
@@ -1859,6 +1932,12 @@
   "tronchet-pres-caramel-v1.txt": "906a431a524ab612446edd100f89dcf5fef0b79d8ca6fae58e0f4dd723b6ad74",
   "tronchet-pres-kuiten-v2.txt": "14a11c7e232cae22ed0d892d5e9b825f3d00c9d81fa8871b39bfa2007d1c325c",
   "tronchet-pres-cosy-v2.txt": "0ef0be4a694e5aaeb4c5b2eb859ae94bfa7835d2f988d624a9d04405713823c8",
-  "tronchet-pres-village-v1.txt": "d649bedb0857334f7b872f52c25f6eed46d8c8493af25e2d910e66b1d093d91e"
+  "tronchet-pres-village-v1.txt": "d649bedb0857334f7b872f52c25f6eed46d8c8493af25e2d910e66b1d093d91e",
+  "tronchet-pres-baleine-v2.txt": "e7e0576938d8dfa72edde44a71861eeb76316a95e25b67566506879a92986811",
+  "tronchet-pres-iksolo-v2.txt": "5cecdd6cd9485ab4050cfcc3ad82569cc368248c8dc05c9bdf73d87d55506b76",
+  "tronchet-pres-jacadabra-v2.txt": "99812b9bb3a187f41bdac68461b1abc22acf0d81c589fb66d49628d46b22f73f",
+  "tronchet-pres-dimanche-v1.txt": "746cf71d7930be638c1d8fe1c9a6b1486bfad2b8d75398da0346800d34c8673f",
+  "tronchet-pres-tourmaline-v1.txt": "c2666854c40dc6faf895726cdff50a4b377e3f8aaf3ec1611e32f3af917509ee",
+  "tronchet-pres-artus-v1.txt": "98e75245c1eb471382b50c3912e2710e8704773b76cd0b86af8a720f4e4448e8"
  }
 }

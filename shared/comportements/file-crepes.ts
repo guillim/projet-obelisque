@@ -15,10 +15,10 @@ export const Q_MAX = 4, Q_MIN = 3, Q_WALK = 4;         // la file : au plus quat
 export const STAY_MIN = 20, STAY_MAX = 60;             // s d'attente dans la file, de l'arrivée au départ avec la crêpe
 export const SERVE_GAP = 6;                            // s au moins entre deux crêpes servies
 export const PRENDRE = 0.5;                            // s : le client reste au comptoir pendant que la crêpe passe dans sa main (B313)
-export const HOLD_T = 90;                              // s avec la crêpe à la main (il la mange en marchant)
+export const HOLD_T = 30;                              // s avec la crêpe à la main (il la mange en marchant)
 export const REJOIN_CD = 90;                           // s avant de revenir faire la queue après l'avoir quittée
-// s avant qu'un servi revienne (T932 : 21 promeneurs ordinaires au lieu de 29, la file se vidait)
-export const APRES_CREPE_CD = 30;
+// s avant qu'un servi revienne (T932 : 21 promeneurs ordinaires au lieu de 29, la file se vidait) ; jamais avant d'avoir fini la sienne (T980)
+export const APRES_CREPE_CD = HOLD_T;
 // s qu'un promeneur en tête, à son heure, reste hors de portée du guichet avant de renoncer
 const BLOQUE_TETE = 8;
 export const ATTRACT_R = 80;                           // m : distance d'où un promeneur peut être attiré

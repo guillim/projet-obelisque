@@ -65,7 +65,7 @@ Fichier : `commun/bourbon_decor.py`. Essai : `client/test/t783-decor.test.mjs`.
 
 ## Raccord 1 avec la place (T788, 29 déc.)
 
-- **Ouvert** : `horsJeu` retiré, `proto` 16 (`ZONES_PROTO` 16) ; porte nord (0 ; −170,3), à pied. `esplanade` et `invalides` restent fermés ; leur `proto` 2 est à relever à leur ouverture.
+- **Ouvert** : `horsJeu` retiré, `proto` 16 (`ZONES_PROTO` 16) ; porte nord (0 ; −170,3), à pied. `esplanade` puis `invalides`, fermés alors, sont ouverts depuis T789 (niveaux 17 et 19).
 - **Vieux serveur** (niveau 15) : barrière en place, rien n'est demandé. À redéployer à la main.
 - **Circulation** : demi-tour au milieu du pont, porte ouverte (B1175 close, `docs/domaines/voitures.md`).
 - **Vues** (sans passants proches ni photos) : au plus 114 appels et 281 570 triangles, au retour vers la porte. Marge restante pour `esplanade` (paquet v7) : 24 360 triangles et 14 appels.
@@ -73,7 +73,7 @@ Fichier : `commun/bourbon_decor.py`. Essai : `client/test/t783-decor.test.mjs`.
 - **Traversées** (2e brief, `client/test/t788-traversee.test.mjs`) : aller et retour à pied simulé (trottoirs, deux bouts du quai) sans accroc ; promeneurs du lieu hors des solides ; flanc d'une voiture en demi-tour : on bute, 5 cm de recouvrement au plus ; rechargement au milieu du pont : la place attend le lieu.
 - **Porte à pied** (paquet v8, puis v9) : une voiture butait sur le bord de la place, sans rien de dessiné. 18 bornes d'un parapet à l'autre (y = −170,8), un corps passe entre deux, la moto de course bute dessus (B1247). Deux-roues de ville : entrent, par règle. Les « Vues » ci-dessus sont celles du v7.
 - **Trottoirs ouverts** (B1246, v9) : porte ouverte, les clôtures de la place glissent hors du pont en 4 s ; on passe sur les 38 m de large. Paquet v9 : 1 358 100 octets, 36 028 triangles au pire, 27 appels.
-- `esplanade` ouvert en T789 (`docs/lieux/esplanade.md`) ; reste `invalides`. Non vérifié : rendu, deux joueurs, iPhone.
+- `esplanade` puis `invalides` ouverts en T789 (`docs/lieux/esplanade.md`, `invalides.md`) ; paquet v14. Non vérifié : rendu, deux joueurs, iPhone.
 - **`--raccord` refuse la place comme parent** (« parent inconnu ») : raccord vérifié à l'image seulement.
 - **Bout ouest** : un rang de bacs de pierre à buis taillé, haut de 1,50 m ; ouvert à la porte d'`esplanade` en T789 (`docs/details-esplanade.md`).
 - **Corrections de relecture** (paquet v10, `client/test/t788-corr.test.mjs`) : 1 362 504 octets, 36 613 triangles au pire, 27 appels (v9 : 1 358 100, 36 028, 27).

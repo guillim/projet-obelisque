@@ -47,7 +47,7 @@ One command runs the checks and prints a short summary with each step's time (lo
 
 **`npm run raccord -- <parent> <child>` (T720b; `raccord.mjs`, logic in `lieu/passage.mjs`):** builds and judges the join of two neighbouring places, one line per check; no browser without `--images`. Use it instead of writing join scripts: `docs/lieux/controle.md`, "Raccord".
 
-**Default since 27 Dec (owner): tsc, `docs.mjs` and the tests of what changed; the whole vitest (`--fast`) on GitHub only.** Everything below that opens a browser is a rendering test and runs only after the owner's yes (`CLAUDE.md` §7).
+**Default since 27 Dec (owner): tsc, `docs.mjs` and the tests of what changed; the whole vitest (`--fast`) on GitHub only.** Everything below that opens a browser is a rendering test and runs only after the owner's yes (`CLAUDE.md` §7), except the mini-measurement of a big visual overhaul (30 Dec: `performance.md`, "Measuring frame time").
 
 T86 under this rule: `multi` is left out of `--impact` and `--profond` except for network code (`MULTI` in `client/test/impact.mjs`); it is required before a deployment (T9). `chaud`, `passage` and `nuit` use the Mac GPU; `nuit` keeps a second, software browser for what it times.
 

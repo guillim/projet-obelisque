@@ -19,7 +19,7 @@ const SORTI = 1.5;                       // s hors de faute avant qu'il puisse r
 export const PRES = 4.5;
 const PRET = 10, PRESSE = 2.6;           // m : d'une voiture ; m/s : son pas pour vous rejoindre
 /** Après le sifflet, son geste attend qu'on puisse le lire (T933) : à LISIBLE m (à pied), à PRET + 1 (en voiture), ou ATTENTE s au plus ;
- *  tenu TENU s. */
+ *  tenu TENU s. Au bout d'ATTENTE, plus loin que ça, il renonce (T980 : à 14 m on ne lit rien) : ni geste ni phrase, et la faute ne compte pas. */
 export const LISIBLE = 6, ATTENTE = 8, TENU = 4.5;
 const APPROCHE = { x0: -22, x1: -12, y0: 26, y1: 44 };
 /** Où il peut venir à pied : la place et le terre-plein (x à partir de `x0`), et les bandes (y de `b0` à `b1`) jusqu'à `ouest`. */
@@ -65,6 +65,9 @@ function recul(p: Ped, e: Entree): number {
   return y;
 }
 
+const horsPortee = (c: Caractere, p: Ped, e: Entree): boolean => det.hypot(e.x - p.st.x, e.y - p.st.y) > (c.cas === 1 ? PRET + 1 : LISIBLE);
+function renonce(c: Caractere): void { c.temps = Math.max(0, c.temps - 1); rentre(c); }
+
 export const conduiteAgent: Conduite = (s: Caracteres, c: Caractere, p: Ped, e: Entree, dt: number) => {
   const f = faute(p, e);
   c.reste = f ? 0 : c.reste + dt;
@@ -100,7 +103,8 @@ export const conduiteAgent: Conduite = (s: Caracteres, c: Caractere, p: Ped, e: 
     approche(c, p, e); c.face = cap(p, e.x, e.y);
     // le sifflet d'abord, le bâton en l'air ; la suite une fois arrêté, assez près pour qu'on la lise
     if (!c.n) {
-      if (c.te < 1.4 || (c.te < ATTENTE && (det.hypot(p.st.vx, p.st.vy) > 0.2 || det.hypot(e.x - p.st.x, e.y - p.st.y) > (c.cas === 1 ? PRET + 1 : LISIBLE)))) return;
+      if (c.te < 1.4 || (c.te < ATTENTE && (det.hypot(p.st.vx, p.st.vy) > 0.2 || horsPortee(c, p, e)))) return;
+      if (horsPortee(c, p, e)) { renonce(c); return; }
       c.n = c.te;
     }
     const id = c.cas === 1 ? P.UN_TROTTOIR : c.temps < 2 ? P.LE_PASSAGE : P.RECOMMENCE;
@@ -116,6 +120,8 @@ export const conduiteAgent: Conduite = (s: Caracteres, c: Caractere, p: Ped, e: 
     c.face = cap(p, e.x, e.y);
     // il vous rejoint d'abord (8 s au plus), puis il écrit
     if (approche(c, p, e) && c.te < 8) { geste(c, G.REPOS); c.n = c.te; return; }
+    // commencé, il finit ; sinon il attend d'être lu, ou range son carnet
+    if (c.geste !== G.PROCES && horsPortee(c, p, e)) { if (c.te < 8) { geste(c, G.REPOS); c.n = c.te; } else renonce(c); return; }
     geste(c, G.PROCES);
     if (c.te - c.n > 3.5) { etape(c, RELIT); c.allure = PAS; c.ax = RECUL.x; c.ay = recul(p, e); va(c, c.ax, c.ay); }
     return;

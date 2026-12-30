@@ -76,7 +76,8 @@ describe('T559 : le boulevard et l’Opéra', () => {
   });
   it('de la place dans chacun pour la suite : les chiffres de la coupe', () => {
     // [triangles, appels, Mio de texture, octets] à garder libres : à l'est, un peu de marge (T569 y a mis le siège de banque, la Maison et ses commerces) ; à l'ouest, ce que ses commerces ont laissé (T570 : 5 288 triangles, 1 appel, 0,1 Mio, 155 ko)
-    for (const [z, b] of [[est, [6000, 4, 0.5, 300e3]], [ouest, [3000, 1, 0.05, 100e3]]]) {
+    // T960 : 220 ko libres à l'est au lieu de 300, la vue lointaine de la rue La Fayette en a pris 76
+    for (const [z, b] of [[est, [6000, 4, 0.5, 220e3]], [ouest, [3000, 1, 0.05, 100e3]]]) {
       const p = z.paquet, tri = p.mailles.reduce((t, m) => t + (m.modele ? 0 : m.tri), 0), appels = p.mailles.filter(m => !m.modele).length;
       expect(tri + b[0], z.cat.nom).toBeLessThan(60000); expect(appels + b[1], z.cat.nom).toBeLessThanOrEqual(40); expect(p.gpu / 1048576 + b[2], z.cat.nom).toBeLessThanOrEqual(24); expect(p.octets + b[3], z.cat.nom).toBeLessThan(2097152);
     }

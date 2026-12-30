@@ -70,7 +70,9 @@ def construire(nom, fiche):
         if e.get('modele') and not e['nom'].startswith('du-voisin-'): continue
         m = e['m']; retour.maille(m)
         # T652 : la façade qui ferme le bord du cadre là où la rue de l'enfant continue ; ôtée après coup, sol et ombres restent les mêmes à l'octet dans les deux lieux
-        if ici == 1:
+        # T960 : jamais dans les murs cuits d'une vue lointaine (`loin-*`, vcFlat) : le rectangle qui ferme la rue La Fayette ouvrait 20 m de façade dans l'image de
+        # cette même rue. Le sol de la vue (`sol_ici`) reste percé : il porte le mur de fond de la façade ôtée, 6,5 m de haut en travers de la rue
+        if ici == 1 and not (e['nom'].startswith('loin-') and e['mat'] == 'vcFlat'):
             for r in fiche['paquet']['style'].get('sans_fermeture', []): percer(m, *r)
         if e.get('modele'):                                                        # T570 : les commerces en plat, pour les lieux d'à côté ; l'enfant les voit ainsi au loin
             parts[0].append(e if ici == 0 else {**e, 'modele': False}); continue

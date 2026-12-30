@@ -52,7 +52,14 @@ const triangles = m => { const P = suite(m.att.position.a, 3); return suite(m.id
 
 // B1199, puis T789 : l'immeuble inventé du bout ouest n'existe plus. Ce que chaque lieu montre de l'autre porte fermée doit couvrir le même
 // ciel que l'autre lieu ouvert : ni mur en trop, ni jour au travers. Feuillages et copies à part (leur image est ajourée).
-const LOIN = { bourbon: /^loin-esplanade-/, esplanade: /^repli-/ };
+// Ce que chacun montre de l'autre ; les ifs du jardin de l'hôtel, des copies là-bas, sont dans les volumes de la vue : on les pose.
+const LOIN = { bourbon: { esplanade: /^loin-esplanade-/ }, esplanade: { bourbon: /^repli-/, invalides: /^loin-invalides-/ }, invalides: { esplanade: /^repli-/ } };
+const ifs = q => {
+  const i = q.inst.find(v => v.nom === 'ifs'); if (!i) return [];
+  const m = q.mailles.find(v => v.nom === 'if-loin'), P = suite(m.att.position.a, 3), a = [];
+  for (const [x, h, z, r, e] of suite(i.poses, 5)) { const c = Math.cos(r) * e, s = Math.sin(r) * e; for (const [u, v, w] of P) a.push(u * c + w * s + x, v * e + h, -u * s + w * c + z); }
+  const I = [...(m.idx.a ?? m.idx)], n = P.length; return [{ nom: 'ifs', att: { position: { a } }, idx: Array.from({ length: a.length / 3 / n }, (_, k) => I.map(v => v + k * n)).flat() }];
+};
 /** Par colonne d'un demi-degré, de -24° à 24° autour de `cap`, les hauteurs d'œil (0,1°, de -4° à 30°) couvertes par la face des triangles. */
 function couvert(mailles, [ox, oy], cap) {
   const T = mailles.filter(m => !m.modele && !/feuille|platane|arbre|tilleul|porte|sol$|fond$|seine/.test(m.nom)).flatMap(triangles), N = 340, col = [];
@@ -73,7 +80,7 @@ function couvert(mailles, [ox, oy], cap) {
 }
 /** Degrés de ciel, en moyenne par colonne, où l'image porte fermée et l'image porte ouverte ne s'accordent pas. */
 function ecart(ici, la, nomIci, nomLa, oeil, cap) {
-  const F = couvert(ici.mailles, oeil, cap), O = couvert([...ici.mailles.filter(m => !LOIN[nomIci].test(m.nom)), ...la.mailles.filter(m => !LOIN[nomLa].test(m.nom))], oeil, cap);
+  const F = couvert([...ici.mailles, ...ifs(ici)], oeil, cap), O = couvert([...ici.mailles.filter(m => !LOIN[nomIci][nomLa].test(m.nom)), ...ifs(ici), ...la.mailles.filter(m => !LOIN[nomLa][nomIci].test(m.nom)), ...ifs(la)], oeil, cap);
   return F.reduce((s, f, k) => s + f.reduce((n, v, i) => n + (v !== O[k][i]), 0), 0) / 10 / F.length;
 }
 it.each([100, 75, 56])('B1199, T789 : à %i m de la porte, porte fermée ou ouverte, les mêmes façades montent aussi haut, dans les deux sens', async d => {
@@ -81,4 +88,13 @@ it.each([100, 75, 56])('B1199, T789 : à %i m de la porte, porte fermée ou ouve
   const aller = ecart(p, e, 'bourbon', 'esplanade', [OUEST[0] - d * SORTIE[0], OUEST[1] - d * SORTIE[1]], cap), retour = ecart(e, p, 'esplanade', 'bourbon', [OUEST[0] + d * SORTIE[0], OUEST[1] + d * SORTIE[1]], cap + Math.PI);
   // mesuré : 0,06 à 1,00° en moyenne ; avec l'ancienne vue (bourbon v11, esplanade v9), 2,79 à 5,80°
   for (const [n, q] of Object.entries({ aller, retour })) expect(q, n).toBeLessThan(1.5);
+});
+
+// La porte sud : la façade nord de l'hôtel, ses pavillons, le dôme et le jardin d'un côté, l'aérogare et les fronts de l'esplanade de l'autre.
+it.each([100, 75, 56])('T789 : à %i m de la porte des Invalides, porte fermée ou ouverte, le même ciel, dans les deux sens', async d => {
+  const lire = async (n, f, v) => (await charger(n, true, f && { fichier: f, version: Number(v) })).paquet, [X, Y] = [-196, -975.2], n = [0.365, -0.931];
+  const e = await lire('esplanade', process.env.T789_PAQUET, process.env.T789_VERSION), i = await lire('invalides', process.env.T789_HOTEL, process.env.T789_HOTEL_VERSION), cap = Math.atan2(n[1], n[0]);
+  const aller = ecart(e, i, 'esplanade', 'invalides', [X - d * n[0], Y - d * n[1]], cap), retour = ecart(i, e, 'invalides', 'esplanade', [X + d * n[0], Y + d * n[1]], cap + Math.PI);
+  // mesuré : 0,07 à 0,92° ; avec les anciens paquets (esplanade v10, invalides v5), 6,68 à 7,78° à l’aller
+  for (const [k, q] of Object.entries({ aller, retour })) expect(q, k).toBeLessThan(1.5);
 });
