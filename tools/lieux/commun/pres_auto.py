@@ -318,20 +318,23 @@ def poser(nom, cles=()):
     """Inscrit les boutiques possibles dans la fiche ; une entrée faite à la main ne bouge pas d'un caractère. Une `auto` qui n'est plus possible (place prise depuis à la main) s'en va, une façade qui a bougé ou changé de commerce est mise à jour, une façade disparue reste : chaque fois, c'est dit (T1064)."""
     f = os.path.join(fiches.LIEUX, nom, 'fiche.json'); t = open(f, encoding='utf-8').read(); l = json.loads(t)['paquet'].get('pres', []); vues = releve(nom); neuves, dit, parties = list(l), [], []
     choix = trier(nom, vues, neuves); connus = {c: (m, g, non) for c, m, g, non in choix}
+    meme = lambda c: re.sub(r'\d+$', '', vues[c]['boutique']) if c in vues else c
+    def rang(cle, m):
+        soeur = next((p for p in neuves if p['cle'] != cle and p.get('auto') and p.get('metier') == m and meme(p['cle']) == meme(cle) and math.dist((p['x'], p['y']), vues[cle]['a']) < 25), None)      # une même maison à plusieurs façades : un seul décor (T1063)
+        return soeur['variante'] if soeur else 1 + max((p.get('variante', -1) for p in neuves if p['cle'] != cle and p.get('metier') == m), default=-1)
     for p in [p for p in l if p.get('auto')]:
         i, cle = neuves.index(p), p['cle']
         if cle not in connus: dit.append('%s : façade absente du relevé, gardée dans la fiche ; l\'ôter : `--retirer %s`' % (cle, cle)); continue
         m, g, non = connus[cle]; v = vues[cle]
         if non: neuves.remove(p); parties.append(p); dit.append('%s : retirée, %s' % (cle, non)); continue
         if bougee(p, v): p = neuves[i] = {**p, **{k: x for k, x in entree(cle, m, v, 0).items() if k in PLACE}}; dit.append('%s : sa façade a bougé, fiche mise à jour' % cle)
-        if m != p['metier']: dit.append('%s : son commerce a changé, %s devient %s (%s)' % (cle, p['metier'], m, g)); neuves[i] = {**p, 'metier': m}
+        if m != p['metier']: k = rang(cle, m); dit.append('%s : son commerce a changé, %s devient %s (%s), variante %d' % (cle, p['metier'], m, g, k)); neuves[i] = {**p, 'metier': m, 'variante': k}      # la `variante` choisit dans les garnitures d'un métier : celle de l'ancien ne veut plus rien dire
     mains = {p['cle']: p for p in l if not p.get('auto')}; ici = {p['cle'] for p in neuves if p.get('auto')}
     refus = [(c, connus[c][2]) for c in connus if c in cles and connus[c][2]] + [(c, intouchable(mains[c]) if c in mains else 'façade absente du relevé' if c in ici else 'inconnue du lieu') for c in cles if c not in connus]
     if refus: raise SystemExit('%s : refusé, rien n\'est écrit : %s' % (nom, ' ; '.join('%s : %s' % r for r in refus)))
     for cle, m, g, non in choix:
         if non or (cles and cle not in cles) or cle in ici: continue
-        meme = lambda c: re.sub(r'\d+$', '', vues[c]['boutique']) if c in vues else c; soeur = next((p for p in neuves if p.get('auto') and p.get('metier') == m and meme(p['cle']) == meme(cle) and math.dist((p['x'], p['y']), vues[cle]['a']) < 25), None)      # une même maison à plusieurs façades : un seul décor (T1063)
-        rang = soeur['variante'] if soeur else 1 + max((p.get('variante', -1) for p in neuves if p.get('metier') == m), default=-1); neuves.append(entree(cle, m, vues[cle], rang)); dit.append('%s : %s (%s), variante %d' % (cle, m, g, rang))
+        k = rang(cle, m); neuves.append(entree(cle, m, vues[cle], k)); dit.append('%s : %s (%s), variante %d' % (cle, m, g, k))
     if dit: print('\n'.join(dit))
     if neuves == l: return
     preparer(nom); t = open(f, encoding='utf-8').read()
@@ -389,20 +392,27 @@ class Eclats:
         return float(self.pire(tourne(P) + (s, z, d), tourne(N) * self.sens, uv).max(initial=0))
     def eteindre(self, l, murales=(), interdits=()):
         """La garniture sans étoile : la pièce fautive est poussée, au plus près, le long de la rue ou vers le fond ; une pièce accrochée glisse le long de son mur, sans le quitter.
-        `interdits` {(rang, x, y)} : les places où la sonde l'a déjà vue entrer dans une voisine."""
-        pas = sorted([(x, y) for x in np.arange(-0.24, 0.25, 0.04) for y in (0, -0.06, -0.12)], key=lambda q: math.hypot(*q)); return [(n, *min(((s + x, d + y) for x, y in pas if (n not in murales or abs(x * math.cos(math.radians(a - 90)) + y * math.sin(math.radians(a - 90))) < 1e-6) and (i, round(s + x, 3), round(d + y, 3)) not in interdits and self.piece(n, s + x, d + y, z, a) < ECLAT), key=lambda q: math.hypot(q[0] - s, q[1] - d), default=(s, d)), z, a) for i, (n, s, d, z, a) in enumerate(l)]
+        `interdits` {(rang, x, y)} : les places où la sonde l'a déjà vue entrer dans une voisine. `gardees` : les pièces dont aucune place n'éteint l'étoile, laissées où elles sont."""
+        pas = sorted([(x, y) for x in np.arange(-0.24, 0.25, 0.04) for y in (0, -0.06, -0.12)], key=lambda q: math.hypot(*q)); mises = [(n, *min(((s + x, d + y) for x, y in pas if (n not in murales or abs(x * math.cos(math.radians(a - 90)) + y * math.sin(math.radians(a - 90))) < 1e-6) and (i, round(s + x, 3), round(d + y, 3)) not in interdits and self.piece(n, s + x, d + y, z, a) < ECLAT), key=lambda q: math.hypot(q[0] - s, q[1] - d), default=(s, d)), z, a) for i, (n, s, d, z, a) in enumerate(l)]
+        self.gardees = [q for q in mises if self.piece(*q) >= ECLAT]; return mises
 
 
 # ---------------------------------------------------------------- le châssis, aux teintes de la boutique simple
 def clair(c, k): return tuple(min(255, round(x * k)) for x in c)
 def teintes(v):
     pierre = (206, 196, 174); c = pierre if v['pierre'] else tuple(v['c']); return {'bois': c, 'cadre': tuple(v['cadre']), 'use': clair(c, 0.9), 'metal': (196, 150, 84), 'seuil': (150, 144, 136)}
+def bout_de_pied(A, s, g, z1, d):
+    """Ferme, au bout `s` tourné vers `g`, le bas de glace de `E.soubassement` : plinthe, panneau, appui. Devant une façade de pierre, qui n'avance que de 2 cm, rien d'autre ne le cache, et le sol de la salle s'y voyait de biais (T1064)."""
+    p = SOL + 0.09; l = [(d + 0.025, SOL - 0.02, s, 'use'), (d + 0.025, p, s, 'use'), (d, p + 0.02, s, 'bois'), (d, z1 - 0.045, s, None), (d, z1 - 0.045, s + 0.01 * g, 'cadre'), (d + 0.045, z1 - 0.035, s + 0.01 * g, 'cadre'), (d + 0.05, z1 - 0.01, s + 0.01 * g, 'cadre'), (d + 0.03, z1, s, None)]
+    for (d0, z0, x, mat), (d1, h, *_) in zip(l, l[1:]):
+        if mat: A.face([(x, -0.05, z0), (x, d0, z0), (x, d1, h), (x, -0.05, h)], mat, (g, 0, 0), 0.9)
 def chassis(A, v):
     """Soubassement, châssis moulurés, embrasure, porte en relief entre les piles de la boutique simple, sous son bandeau : aux mêmes lignes qu'elle. Il monte 9 mm derrière son bandeau, qui reste et le cache : dans le même plan, les deux clignoteraient ; plus bas, un jour court en haut des glaces (T1053).
     Les 9 mm partent du bandeau tel qu'il est dessiné, au 1/128 m : comptés depuis `zh`, il n'en restait parfois que 0,1 (T1056)."""
     V, av, Z = round(v['zh'] * 128) / 128 + 0.009, v['av'], v['zs']; i0, i1 = v['piles']; A.part = 'menuiserie'; relief = not v['pierre'] and v['rang'] != 'T' and Z > 0.3
     for a, b in v['baies']:
         E.soubassement(A, a, b, Z, 'bois', av - 0.02 if av > 0.05 else av + 0.03, max(1, round((b - a) / 0.95)) if relief else 0, 'cadre', 'use'); E.cadre(A, a, b, Z, V, 'cadre', max(1, math.ceil((b - a) / 3.2)), d1=min(0.05, av + 0.02))
+        if av <= 0.05: bout_de_pied(A, a, -1, Z, av + 0.03); bout_de_pied(A, b, 1, Z, av + 0.03)
     for x, g in ((i0, 1), (i1, -1)): A.joue(x, -0.09, av, SOL - 0.02, V + 0.006, 'bois', g, 0.9); A.pan(*sorted((x, x - g * 0.02)), SOL - 0.02, V + 0.006, -0.02, 'bois')      # une patte derrière la pile : son bord dessiné s'écarte de la joue de 1 à 3 mm (T1056)
     if v['porte']:
         p0, p1 = v['porte']; mat = 'cadre' if v['pierre'] else 'bois'
@@ -429,7 +439,9 @@ def recette(p, v, a, b, tri, genre, eclats):
                         A.part = 'estrade'; [(A.bloc(x, y, -0.95, -0.06, P.Z - 0.05, P.Z, meuble, 'ha', 0.7), A.pan(x, y, SOL, P.Z - 0.05, -0.95, meuble, dos=True)) for x, y in v['baies']]
                 chassis(A, v); reste = TRI_MAX - sum(len(f[0]) - 2 for f in A.F)
             avant = debout(P.mis); mises = eclats.eteindre(avant, getattr(M, 'MURALES', ()), interdits); M.poser(A, mises); vus = sonde_metier.sonder(M, A, [v['porte']] if v['porte'] else [])
-            if not vus: return A
+            if not vus:
+                for n, s, d, *_ in getattr(eclats, 'gardees', ()): print('ATTENTION : %s : « %s » (à %.2f m du bout, %.2f m de fond) garde une étoile de soleil, aucune place à 24 cm près ne l\'éteint : essayer une autre `variante` dans la fiche' % (p['cle'], n, s, -d))
+                return A
             neufs = {(i, round(b[1], 3), round(b[2], 3)) for i, (a_, b) in enumerate(zip(avant, mises)) if tuple(a_[1:3]) != tuple(b[1:3]) and any('%s (%.2f, %.2f, %.2f)' % tuple(b[:4]) in f for f in vus)} - interdits
             if not neufs: break
             interdits |= neufs
