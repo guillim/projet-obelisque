@@ -298,18 +298,19 @@ print(json.dumps([ou(b, c) for b, c in (('x', 'meubles'), ('x', 'maison'), ('x',
     expect(r.slice(19, 21)).toEqual([['quincaillerie', 'outils'], ['quincaillerie', 'clefs']]);
     for (const x of r.slice(21)) expect(x?.[0]).not.toBe('quincaillerie');      // « Au Serrurier » est une brasserie
   });
-  it('une façade étroite et une large passent la sonde sous 6 000 triangles, et deux voisines diffèrent', () => {
+  it.each([['maison', 'meubles'], ['table', 'cuisine'], ['cave', 'vin'], ['librairie', 'livres'], ['quincaillerie', 'outils']])('%s : une façade étroite et une large passent la sonde sous 6 000 triangles, et deux voisines diffèrent', (metier, genre) => {
     const r = lancer(`import pres_auto as PA
 PA.ESSAIS = 1; r = {}
 class S:
     def eteindre(s, l, *a, **k): return l
 def facade(L, p): return dict(a=(0, 0), b=(L, 0), baies=[[0.2, p[0] - 0.1], [p[1] + 0.1, L - 0.2]][:2 if L - p[1] > 0.6 else 1], porte=list(p), zs=0.42, zh=2.6, pierre=False, c=(60, 70, 66), cadre=(40, 40, 40), av=0.08, piles=(0.1, L - 0.1), rang='A')
-for m, g in (('maison', 'meubles'), ('table', 'cuisine'), ('cave', 'vin'), ('librairie', 'livres'), ('quincaillerie', 'outils')):
+for m, g in (('${metier}', '${genre}'),):
     M = importlib.import_module('metier_' + m); T = {n: len(q['idx']) // 3 for n, q in M.modele().pieces().items()}; vus = []
     for L, p, var in ((3.0, (1.8, 2.8), 0), (8.0, (3.4, 4.6), 0), (8.0, (3.4, 4.6), 1)):
         v = facade(L, p); A = PA.recette({'cle': 'essai', 'metier': m, 'variante': var}, v, v['a'], v['b'], T, g, S()); vus.append([sum(len(f[0]) - 2 for f in A.F), [q[0] for q in A.poses]])
     r[m] = [max(t for t, _ in vus), all(q for _, q in vus), vus[1][1] != vus[2][1]]
 print(json.dumps(r))`);
+    expect(Object.keys(r)).toEqual([metier]);
     for (const [m, [t, plein, differe]] of Object.entries(r)) { expect(t, m).toBeLessThanOrEqual(6000); expect(plein && differe, m).toBe(true); }
   }, 110000);
 });
