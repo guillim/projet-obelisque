@@ -43,7 +43,6 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1063 | Rue des Mathurins : intérieurs automatiques, temps mesuré (accord du propriétaire, 30 déc.) | doing | builder-devanture | Suivre « Garnir une rue », `docs/lieux/devantures-hd.md` ; noter le temps de chaque étape, pour estimer une nouvelle rue. Backlog réservé : B1540, B1541 |
 | T1061 | Rattacher environ 40 commerces à une pièce qui existe (accord du propriétaire, 30 déc. ; après T1056 et la rue des Mathurins) | todo | builder-devanture | 25 `cantine asiatique` vers `asiatique`, 8 `emploi` et 7 `voyages` vers `agence` ; vérifier chaque enseigne, certaines clés sont mal étiquetées |
 | T1062 | Quatorze intérieurs partagés nouveaux, avec leur garniture (accord du propriétaire, 30 déc. ; après T1061) | todo | builder-interieur | Dans l'ordre, boutiques comptées sur les 1 052 des rues : bazar et tabac 20, souvenirs 17, téléphones et télévisions 17, coiffeur 16, meubles, literie et rideaux 15, vaisselle et cuisine 15, caviste 14, maroquinerie 13, librairie et papeterie 14, couture 12 (variante de `vetements` ?), sport 8, photo et cinéma 8, serrurier et outillage 8, lingerie 6 à 8 |
-| T1080 | Voitures garées aux mêmes distances que la circulation, dix voitures proches au plus (propriétaire, 30 déc.) | review | builder-visual | Proche à 32 m, détaillée à 16 m, intermédiaire à 45 m ; `NEAR_MAX` 10, `HD_MAX` 2 ; allégée au-delà de 19 m. Temps d'image (logiciel, 6 paires) : `f-balustrade` +3,9 %, place `t1080-garees` +4,9 %, nuit `n-t1080-nord` +3,3 % (16 paires), **rue Royale +16,1 puis +12,9 %, au-dessus des 5 % : au propriétaire de décider**. Plafond T432 relevé à 242 900. Non vu sur iPhone. Détail : `voitures.md` |
 
 ## Rues en cours
 
@@ -63,7 +62,6 @@ Sujets tenus par une autre branche ou une autre session. Avant d'en prendre un, 
 
 | Qui | Sujet | À ne pas toucher en parallèle |
 |---|---|---|
-| PR 418 | T1080, voitures garées. **Attend le propriétaire** : +13 à +16 % rue Royale (limite 5 %) | `cars.ts`, `porteurs.ts`, `prechauffe.ts`, `decor/fusion.ts` ; B77, B284 |
 | PR 424 | T1100, page de mesure de charge sur iPhone | `client/charge/` ; ses chiffres d'abord, puis la fluidité (B370, B424, B775) |
 | PR 425 | T1070, corrections du mobilier commun | `zones/mobilier.ts`, `haussmann`, `garnier` ; B748, B1112 |
 | Session « intérieurs magasin » | T1061 à T1063, intérieurs des boutiques | `tools/lieux/commun/metier_*`, `mathurins`, `tronchet`, `vignon` ; B740, B1057 à B1059, B1320, B1324, B1381, B1382, B1385, B1444, B1488, B1493 |
