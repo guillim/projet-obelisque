@@ -1,0 +1,17 @@
+{
+  "//": "Candidats du lieu `cardinet` (Gare de Pont-Cardinet, 145 rue Cardinet, 75017 Paris — docs/lieux/notables.md).",
+  "emprise": [-1655, 2020, -1550, 2105],
+  "liste": [
+    {
+      "osm": "w110566076",
+      "nom": "Bâtiment voyageurs 1922 — Gare de Pont-Cardinet",
+      "genre": "monument",
+      "x": -1603,
+      "y": 2066,
+      "dist": 0,
+      "vu": "oui",
+      "facade": 34,
+      "rang": 1
+    }
+  ]
+}

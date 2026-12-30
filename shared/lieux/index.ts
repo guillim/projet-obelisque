@@ -7,6 +7,7 @@ import { lieu as batignolles } from './batignolles';
 import { lieu as bonnenouvelle } from './bonnenouvelle';
 import { lieu as bourbon } from './bourbon';
 import { lieu as capucines } from './capucines';
+import { lieu as cardinet } from './cardinet';
 import { lieu as carree } from './carree';
 import { lieu as carrousel } from './carrousel';
 import { lieu as champs } from './champs';
@@ -60,6 +61,7 @@ export const LIEUX: ZoneCat[] = [
   batignolles,
   bourbon,
   capucines,
+  cardinet,
   carree,
   carrousel,
   champs,

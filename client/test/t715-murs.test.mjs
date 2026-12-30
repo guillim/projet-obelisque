@@ -9,7 +9,6 @@ const ENTRE = l => `ne se touchent pas, le mur part quand ${l}, entre les deux, 
 /** Cas trouvés le 28 déc. et pas corrigés par T715 (autres lieux) : [points au plus, raison]. */
 const CONNUS = {
   // voisins directs : à corriger, un lieu à la fois
-  'opera > fayette': [18, 'à corriger : murs de l\'angle, trois mètres'],
   'fayette > garnier': [319, 'même mur qu\'avant B961 (161), recompté : baies posées à 3 cm devant et découpe plus fine ; jamais montré ensemble en jeu, les deux lieux sont enfants d\'opera'], 'louvre > galerie': [245, 'à corriger : mur de fond du guichet (244 avant B1066 : la voûte va 0,5 m plus loin, jusqu\'à l\'arche du quai)'],
   'pepiniere > malesherbes': [127, 'à corriger : murs au croisement'], 'haussmann > havre': [24, 'loin-augustin-mur, vu du boulevard à 611 pixels au plus : gardé'],
   'havre > augustin': [206, 'fond de la rue vu de havre à environ 1 000 pixels : gardé'], 'augustin > havre': [728, 'à corriger : murs d\'augustin rue de la Pépinière'],

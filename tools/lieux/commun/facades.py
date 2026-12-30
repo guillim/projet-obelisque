@@ -71,6 +71,7 @@ class Facades:
         self.vitrines, self.baies, self.bois = [], [], None                        # T566 : commerces du front en cours [(s0, s1, clef, lieu)] ; baies laissées ouvertes [(milieu, arc ?, clef)] ; façades de bois continues : (clefs, haut)
         self.rez_plat = None                                                      # B961 : pose le rez-de-chaussée d'une maison à plat (sinon celui du dessin de l'atlas), jusqu'à `H_PLAT`
         self.souches_une = 0                                                      # T554 : une souche par immeuble au lieu de deux jusqu'à ce relief
+        self.sans_souche = []
         self.souche_fine = True                                                   # couronnement et mitron des souches
         self.second_ton = True                                                    # deux tons de pierre pour les genres 'N' (trois appels)
         neuf = lambda: Maille(M.soleil.attrs, M.soleil.fixes)
@@ -189,6 +190,7 @@ class Facades:
                 if sc > sa + 1.0:
                     hs = f + 2.3 + 0.7 * ((k * 53 + graine * 17) % 7) / 7; q = [p(sc - 0.42, -rec - 0.2, 0), p(sc + 0.42, -rec - 2.9, 0)]
                     xa, xb, ya, yb = min(q[0][0], q[1][0]), max(q[0][0], q[1][0]), min(q[0][1], q[1][1]), max(q[0][1], q[1][1])
+                    if any(math.dist(((xa + xb) / 2, (ya + yb) / 2), q) < 1.5 for q in self.sans_souche): sc += pas; k += 1; continue      # T992 : `style.sans_souche`
                     F.bloc(xa, ya, xb, yb, f - 0.6, hs, BRIQUE, 'snoe')
                     if not self.souche_fine: sc += pas; k += 1; continue
                     F.bloc(xa - 0.08, ya - 0.08, xb + 0.08, yb + 0.08, hs, hs + 0.22, (214, 206, 190), 'hsnoe')

@@ -7,7 +7,7 @@ description: Ajouter un lieu au jeu au-delà de la place (rue, quai, pont, jardi
 Les agents n'ont pas cette compétence : tout passe par le brief. `<nom>` : un mot en minuscules.
 
 ## Règles du lot
-- **Une PR par lieu, dès qu'il est prêt et raccordé** (propriétaire, 28 déc.), jamais une chaîne entière ; `origin/main` fusionné juste avant. Branche `lieu-<nom>`, un agent à la fois ; deux voisins avancent en parallèle, puis se raccordent.
+- **Une PR par lieu, dès qu'il est prêt et raccordé** (propriétaire, 28 déc.), jamais une chaîne entière ; `origin/main` fusionné juste avant. Branche `lieu-<nom>`, un agent à la fois ; voisins en parallèle ; **un lieu dessiné n'attend jamais**.
 - **Tableau « Rues en cours » de `PLAN.md`** : avant tout, lire les lignes de toutes les branches (commande sur place), pousser la sienne, la tenir à chaque étape. Une porte inscrite ne bouge plus sans prévenir la voisine.
 - Une tâche et deux numéros B par étape.
 - Budgets donnés au départ : premier paquet à 75 % au plus des octets, triangles et textures (`lieu.mjs --neuf`). Du reste : 1/2 notables, 1/3 sol et façades, 1/6 arbres et vie ; 95 % au plus. Si une rue doit suivre, garder 4 000 triangles, 6 appels, 62 Ko.

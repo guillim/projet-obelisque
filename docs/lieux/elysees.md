@@ -131,7 +131,7 @@ Paquet v12 (fusion du 27 déc.) : rebâti sur `georgev` v10 et `rondpoint` v12 ;
 - **Deux plaques à (-1017 ; -48) et (-999 ; -53)** (B1312) : ce sont des pignons justes, vus à travers un immeuble de `rondpoint` ouvert sur le côté. Réparé là-bas : `rondpoint.md`, « T961 ».
 - `caches.txt` refait (2 435 triangles jamais vus sur 43 913, 7 min 20).
 - **Coût** (`node test/lieu.mjs elysees`) : 1 651 216 → 1 655 672 octets, 58 643 → 58 916 triangles au pire sur 60 000, 43 appels inchangés. Collisions, portes et vie identiques (`sim` et `vie` du paquet comparés).
-- **Limites** : même défaut des vérandas dans `georgev` (B1442) ; `georgev` n'est pas rebâti, sa vue lointaine garde les anciennes vérandas. Temps d'image non mesuré, rien vu sur iPhone.
+- **Limites** : le même défaut dans `georgev` (B1442) est réparé par T992, qui a aussi relu sa vue lointaine d'ici. Temps d'image non mesuré, rien vu sur iPhone.
 - Essai : `client/test/t961-elysees.test.mjs` (ses six cas tombent sur `elysees` v15 et `rondpoint` v16).
 
 ## T990 (30 déc. 2026, v17) : la façade de côté rendue à l'hôtel bas, le toit bas net
@@ -144,5 +144,5 @@ Paquet v12 (fusion du 27 déc.) : rebâti sur `georgev` v10 et `rondpoint` v12 ;
 - **Comparé à la v15, triangle par triangle** : hors de l'hôtel et des trois vérandas (rabaissées exprès par T961), 4 triangles diffèrent, tri des faces jamais vues. Piège rencontré : la cote de `pieds` restait posée sur les fronts dessinés ensuite, et tout le côté nord perdait ses premiers étages ; elle se remet à chaque front, un cas de l'essai le garde.
 - `caches.txt` refait (2 433 triangles jamais vus sur 43 787) ; `style.caches.tenus` garde le mur du fond à l'entrée (x -1002,5 à -998,9, y -56,7), que `t891-voisins` exige. `rondpoint` v18 suit : de là-bas on voyait le mur nu.
 - **Coût** (`node test/lieu.mjs`) : `elysees` 1 655 672 → 1 655 564 octets, 58 916 → 58 792 triangles au pire, 43 appels ; `rondpoint` 2 095 248 → 2 095 176 octets, 59 960 triangles inchangés, 42 appels. Collisions et vie identiques.
-- **Limites** : vue lointaine de `georgev` non rebâtie (son relevé manque ici) ; temps d'image non mesuré, rien vu sur iPhone.
+- **Limites** : la vue lointaine de `georgev` a été relue par T992 ; la nôtre montre encore haut son corps bas (-1600 ; -33), non visible du trottoir ; temps d'image non mesuré, rien vu sur iPhone.
 - Essai : `client/test/t990-elysees.test.mjs` (deux cas tombent sur la v16, celui du pignon sur la v15).

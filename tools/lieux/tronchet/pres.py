@@ -1,11 +1,12 @@
-"""T900, T901, T931, T962, T971 : les devantures en haute définition de la rue Tronchet (docs/lieux/devantures-hd.md). Trottoir ouest, à l'ombre : Café Madeleine (12 m), Michel Croizel (8,8 m), Saint Jamais (9 m), Centrale
-d'Optique (4,3 m), Kuiten et Cosy (devantures de pierre), Petit Gâteau (9,3 m), Kikks Junior (10 m), Jacadit (6,4 m), Le Week-end (store et terrasse), Rubber D (2,6 m), Arthus (7,8 m) ; trottoir est, au soleil (`au_soleil`) : Pierre Cuvex (8,8 m), Caramel (6,8 m), Village Madeleine (store rayé, terrasse). Leur dehors est la façade simple refaite au propre, aux cotes et aux teintes de `boutiques.py` (docs/details-tronchet.md) ; leur dedans vient de leur métier, tel quel.
+"""T900, T901, T931, T962, T971, T991 : les devantures en haute définition de la rue Tronchet (docs/lieux/devantures-hd.md). Trottoir ouest, à l'ombre : Café Madeleine (12 m), Michel Croizel (8,8 m), Saint Jamais (9 m), Centrale
+d'Optique (4,3 m), Kuiten et Cosy (devantures de pierre), Petit Gâteau (9,3 m), Kikks Junior (10 m), Jacadit (6,4 m), Le Week-end (store et terrasse), Rubber D (2,6 m), Arthus (7,8 m), Étame (6,7 m), Aubaine (5,8 m), Sophie-flore (longue banne) ; trottoir est, au soleil (`au_soleil`) : Pierre Cuvex (8,8 m), Caramel (6,8 m), Village Madeleine (store rayé, terrasse). Leur dehors est la façade simple refaite au propre, aux cotes et aux teintes de `boutiques.py` (docs/details-tronchet.md) ; leur dedans vient de leur métier, tel quel.
 Une adresse de plus : sa palette, son nom, sa salle garnie, puis `facade` et `store` à ses cotes. Repère : `s` vers la droite vu de la rue (vers le nord à l'ouest, vers le sud à l'est), `d` vers la rue, `z` vers le haut."""
 import json, math, os, random
 
 from PIL import Image, ImageDraw
 import numpy as np
 
+import caches as CACHES
 import enseignes_rue as ER
 import etalages_pres as E
 import metier_bijoux as BI
@@ -27,12 +28,12 @@ LARGE = dict(taille=(768, 288), y0=0, libres=((0, 192, 768, 288), (512, 0, 768, 
 # ---------------------------------------------------------------- le dehors, aux cotes de l'adresse
 def matieres(bois, toile, use, metal=(196, 150, 84), grain='peint'):
     return {'bois': (bois, grain, 0.2, 0.4, 0.0, 0), 'use': (use, 'peint', 0.4, 0.7, 0.0, 1), 'toile': (toile, 'toile', 0.16, 0.95, 0.0, 2), 'metal': (metal, 'brosse', 0.12, 0.36, 0.65, 3), 'seuil': ((150, 144, 136), 'pierre', 0.16, 0.9, 0.0, 8)}
-def nom(A, cle, toile, h=0.44, pas=146):
+def nom(A, cle, toile, h=0.44, pas=146, grain=0.08):
     """L'enseigne de la devanture simple (`enseignes_rue.RUE`), même tracé, même corps, même place, sur la toile de la banne. Rend sa largeur en mètres."""
     texte, _, c, genre, e, esp, pente, part, *_ = ER.RUE[cle]; l = ER.prop(cle) * h; w = round(l * pas); H = round(h * pas)
     def traits(d, l_, h_):
         k = h_ * part; x = (l_ - ER.large(texte, esp, e) * k) / 2; ER.ecrire(d, x, h_ / 2 + k * (0.8 if set(texte) & set('pqgyj') else 1.0) / 2, k, texte, c, e, esp, genre, pente)
-    A.tuile('nom', feuille(w, H, toile, traits) * (1 + 0.08 * bruit(H, w, (3, 9), 5))[..., None]); return l
+    A.tuile('nom', feuille(w, H, toile, traits) * (1 + grain * bruit(H, w, (3, 9), 5))[..., None]); return l
 def facade(A, baies, porte, Z, V, corniche, caissons=3, meneaux=2, imposte=2.25, vantaux=1, poignee='barre', bout=0.2, clair=0.0):
     """Soubassement à caissons, glaces dans leurs châssis, pilastres des deux bouts, porte, bandeau et corniche fermés aux bouts (B1108). `c-bandeau` : le bois, mat ; verni, il reflétait le ciel que le store lui cache. `corniche` : (dessous, dessus). `clair` (T962) : le bandeau se coupe à cette distance sous la corniche, dont l'ombre s'arrête là au lieu de le griser jusqu'en bas (comme la pierre, T934)."""
     L = A.L; A.part = 'menuiserie'; z0, z1 = corniche; haut = HAUTS[A.cle]; p0, p1 = porte
@@ -209,9 +210,10 @@ def haie(A, s, d0, d1, sel):
     R = random.Random(sel); w = 0.22; z0, z1 = SOL + 0.04, 0.54; A.bloc(s - w, s + w, d0, d1, z0, z1, 'c-bac', 'fagd', 0.7); [A.bloc(s - w - 0.015, s + w + 0.015, d0 - 0.015, d1 + 0.015, a, b, 'c-bac', 'fagdh') for a, b in ((z1 - 0.05, z1), (z0, z0 + 0.05))]
     n, m = 6 * max(1, round((d1 - d0) / 1.2)), 3; S = [-1, -0.35, 0.35, 1]; G = lambda: R.uniform(-0.022, 0.022); zt = 1.13
     top = [[(s + (w - 0.03) * S[j] + G(), d0 + 0.04 + (d1 - d0 - 0.08) * i / n + G(), zt + (0.045 if j in (1, 2) else -0.02) + 1.4 * G()) for j in range(4)] for i in range(n + 1)]
-    mi = [[(s + (w + 0.0) * g + G(), d0 + 0.03 + (d1 - d0 - 0.06) * i / n + G(), 0.85 + G()) for g in (-1, 1)] for i in range(n + 1)]; f = lambda i, v0, v1: ('haie', (i % 6 / 6, v0, (i % 6 + 1) / 6, v1))
+    mi = [[(s + (w + 0.0) * g + G(), d0 + 0.03 + (d1 - d0 - 0.06) * i / n + G(), 0.85 + G()) for g in (-1, 1)] for i in range(n + 1)]; U = lambda i: 0.04 + 0.92 * (i % 6 if i // 6 % 2 == 0 else 6 - i % 6) / 6      # une fois sur deux à l'envers, et jamais jusqu'au bord de la tuile : la reprise lisait sa voisine, un fil rouge au milieu de la haie (T991)
+    H = lambda v: 0.03 + 0.94 * v; f = lambda i, v0, v1: ('haie', (U(i), H(v0), U(i + 1), H(v1)))
     for i in range(n):
-        for j in range(m): A.face([top[i][j], top[i + 1][j], top[i + 1][j + 1], top[i][j + 1]], ('haie', (i % 6 / 6, j / 3, (i % 6 + 1) / 6, (j + 1) / 3)), (0, 0, 1))
+        for j in range(m): A.face([top[i][j], top[i + 1][j], top[i + 1][j + 1], top[i][j + 1]], f(i, j / 3, (j + 1) / 3), (0, 0, 1))
         for k, g in ((0, -1), (1, 1)):
             t = 3 * k; bas = [(s + g * (w - 0.03), mi[q][k][1], 0.53) for q in (i, i + 1)]; A.face([bas[0], bas[1], mi[i + 1][k], mi[i][k]], f(i, 0, 0.5), (g, 0, 0)); A.face([mi[i][k], mi[i + 1][k], top[i + 1][t], top[i][t]], f(i, 0.5, 1), (g, 0, 0.3))
     for i, g in ((0, -1), (n, 1)): b = [(s + x * (w - 0.03), mi[i][0][1], 0.53) for x in (-1, 1)]; A.face([b[0], b[1], mi[i][1], mi[i][0]], ('haie', (0.1, 0, 0.45, 0.5)), (0, g, 0)); A.face([mi[i][0], mi[i][1], top[i][3], top[i][0]], ('haie', (0.1, 0.5, 0.45, 1)), (0, g, 0.2)); A.face([top[i][0], top[i][1], top[i][2], top[i][3]], ('haie', (0.1, 0.8, 0.45, 1)), (0, g, 0.2))
@@ -238,7 +240,7 @@ def madeleine(a, b):
     for s, k in ((0.35, 3), (11.65, 8)): haie(A, s, 0.12, 1.28, k)
     CA.poser(A, [('flat-white', RANGS[1] - 0.12, 0.8, SOL + 0.755, 20), ('journal', RANGS[1] + 0.12, 0.72, SOL + 0.755, 12), ('journal', RANGS[3] - 0.08, 0.78, SOL + 0.755, -20)])
     A.part = 'papiers'; E.affiche(A, 'carte', 4.78, 1.3, 0.36, 0.396); E.pied(A, 0, A.L)
-    return A
+    return a_lombre(A)
 
 
 # ---------------------------------------------------------------- Michel Croizel
@@ -261,7 +263,7 @@ def croizel(a, b):
     facade(A, ((0.2, 3.65), (5.15, 8.6)), (3.75, 5.05), 0.42, 2.55, (3.21, 3.3), imposte=2.12)
     store(A, 1.2, 3.31, 3.19, 0.44, (0.1, 1.95, 3.7, 5.1, 6.9, 8.7), 18, l)
     A.part = 'papiers'; E.affiche(A, 'maison', 4.42, 1.22, 0.42, 0.385, -0.035); E.pied(A, 0, A.L)
-    return A
+    return a_lombre(A)
 
 
 # ---------------------------------------------------------------- Saint Jamais
@@ -300,7 +302,7 @@ def jamais(a, b):
     facade(A, ((0.2, 3.75), (5.25, 8.8)), (3.85, 5.15), 0.42, 3.04, (3.72, 3.81))
     store(A, 1.2, 3.68, 3.232, 0.442, (0.1, 2.0, 3.8, 5.2, 7.0, 8.9), 18, l)
     A.part = 'papiers'; E.affiche(A, 'papier', 4.6, 1.22, 0.36, 0.396, -0.035); E.pied(A, 0, A.L)
-    return A
+    return a_lombre(A)
 
 
 
@@ -323,7 +325,7 @@ def centrale(a, b):
     salle(A, OP.salle, etals=baies, style='lunetier', depart=0.6); OP.poser(A, debout(GARNI_CENTRALE))
     facade(A, baies, porte, 0.42, 3.04, (3.72, 3.81), caissons=1, meneaux=1); enseigne(A, 'belleroche', 0.19, 3.04); drapeau(A, 'dr-besicles', 0.32)
     A.part = 'papiers'; E.affiche(A, 'papier', 2.18, 1.22, 0.4, 0.4, -0.035); E.pied(A, 0, A.L)
-    return A
+    return a_lombre(A)
 
 
 # ---------------------------------------------------------------- Pierre Cuvex
@@ -407,7 +409,7 @@ def kuiten(a, b):
     salle(A, VE.salle, ('chemises', 'niches'), sol='chene', mur='c-sable', meuble='chene'); [estrade(A, x - 0.28 * (x < 1), y + 0.28 * (y > 4), ZK, 'chene') for x, y in baies]; teintes(A, TEINTES_KUITEN); VE.poser(A, debout(GARNI_KUITEN))
     facade_pierre(A, baies, porte, ZK, 2.54, (3.22, 3.31)); enseigne(A, 'kujtali', 0.435, 2.54, francs='N')
     A.part = 'papiers'; E.affiche(A, 'papier', 2.52, 1.2, 0.36, 0.396, -0.035); E.pied(A, 0, A.L)
-    return A
+    return a_lombre(A)
 
 
 # ---------------------------------------------------------------- Cosy
@@ -433,7 +435,7 @@ def cosy(a, b):
     salle(A, VE.salle, (None, None, 'costumes', None, 'robes'), sol='c-sable', mur='c-laque', meuble='c-laque'); [estrade(A, x - 0.28 * (x < 1), y + 0.28 * (y > 9), ZC, 'c-gris') for x, y in baies]; teintes(A, TEINTES_COSY); VE.poser(A, debout(GARNI_COSY))
     facade_pierre(A, baies, porte, ZC, 2.94, (3.62, 3.71), meneaux=2, imposte=2.2); enseigne(A, 'kozeme', 0.408, 2.94)
     A.part = 'papiers'; E.affiche(A, 'papier', 5.32, 1.2, 0.32, 0.352, -0.035); E.pied(A, 0, A.L)
-    return A
+    return a_lombre(A)
 
 
 # ---------------------------------------------------------------- Village Madeleine
@@ -617,8 +619,8 @@ PLANCHES_KIKKS = [('c-corail', 'c-blanc'), ('c-noir', 'c-moutarde'), ('c-canard'
 
 def kikks(a, b):
     """Bois gris très clair, store blanc au nom anthracite ; une salle moutarde aux meubles noirs, denim et kaki en vitrine, des planches à roulettes au mur."""
-    A = Atelier('iksolo', a, b, {**matieres((214, 212, 206), GRIS_CLAIR, (178, 176, 170), (120, 122, 126)), 'toile': (GRIS_CLAIR, 'toile', 0.03, 0.95, 0.0, 2)}, {'c-lambrequin': (*GRIS_CLAIR, 0.95), 'c-bandeau': (214, 212, 206, 0.95), 'c-ourlet': (196, 194, 188), 'c-dessous': (206, 204, 198)}, LAMPES_KIKKS, VE.AMBIANCE, VE.CHAUD, metier=VE.palette(), **LARGE)
-    l = nom(A, 'iksolo', GRIS_CLAIR)
+    A = Atelier('iksolo', a, b, {**matieres((214, 212, 206), GRIS_CLAIR, (178, 176, 170), (120, 122, 126)), 'toile': (GRIS_CLAIR, 'toile', 0.03, 0.95, 0.0, 2)}, {'c-lambrequin': (234, 235, 231, 0.95), 'c-bandeau': (214, 212, 206, 0.95), 'c-ourlet': (196, 194, 188), 'c-dessous': (206, 204, 198)}, LAMPES_KIKKS, VE.AMBIANCE, VE.CHAUD, metier=VE.palette(), **LARGE)
+    l = nom(A, 'iksolo', GRIS_CLAIR, grain=0.0)      # sans grain, et le lambrequin relevé de l'écart mesuré à l'écran (201, 195, 201 contre 195, 186, 189) : la carte se voyait autour du nom (T991)
     def papier(d, l_, h): d.rectangle([0, h * 0.06, l_, h * 0.4], fill=(222, 164, 52)); [mot(d, l_ / 2, h * y, h * q, t, c, 0.17) for t, y, q, c in (('DENIM', 0.285, 0.13, ANTHRACITE), ('BLOUSONS', 0.58, 0.08, BLANC_CASSE), ('SWEATS', 0.74, 0.08, BLANC_CASSE), ('BASKETS', 0.9, 0.08, BLANC_CASSE))]
     A.tuile('papier', feuille(80, 88, ANTHRACITE, papier)); E.horaires(A, encre=ANTHRACITE); E.voiles(A, fenetre=REFLET); baies, porte = ((0.2, 4.25), (5.75, 9.8)), (4.35, 5.65)
     salle(A, VE.salle, (None, 'chemises', None, None, 'costumes'), estrades=baies, comptoir=(7.6, 9.4), sol='c-gris', mur='c-moutarde', meuble='c-noyer', estrade='c-gris'); teintes(A, TEINTES_KIKKS); VE.poser(A, debout(GARNI_KIKKS))
@@ -848,5 +850,352 @@ def arthus(a, b):
     return a_lombre(A)
 
 
-RECETTES = {'dimanche': (weekend, HAUT), 'tourmaline': (rubber, HAUT), 'artus': (arthus, HAUT), 'madeleine': (madeleine, HAUT), 'croizel': (croizel, HAUT), 'jamais': (jamais, HAUT), 'centrale': (centrale, HAUT), 'cuvex': (cuvex, HAUT), 'caramel': (caramel, HAUT),
+# ---------------------------------------------------------------- T991 : trois voisines qui habillent, chacune la sienne : la nuit rose, la soie noire, les fleurs
+def tissu(A, P, mat, q=4, r=3, u0=0, v0=0, dos=None):
+    """`nappe` pour un imprimé qui se répète (sa tuile est périodique) : une tuile couvre `q` colonnes et `r` rangs. Il se resserre où l'étoffe se fronce et ne montre aucun raccord."""
+    if mat[:2] == 'c-': return nappe(A, P, mat, dos=dos)
+    P = np.asarray(P, float); N = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)); N /= np.linalg.norm(N, axis=2, keepdims=True) + 1e-9
+    for i in range(P.shape[0] - 1):
+        for j in range(P.shape[1] - 1):
+            I = ((i + 1, j), (i + 1, j + 1), (i, j + 1), (i, j)); u, v = (j + u0) % q, (i + v0) % r; k = [N[a] for a in I]; A.face([P[a] for a in I], (mat, (u / q, 1 - (v + 1) / r, (u + 1) / q, 1 - v / r)), sum(k) / 4, normales=k)
+            if dos: A.face([P[a] - 0.004 * N[a] for a in I], dos, -sum(k) / 4)
+def tuyau(pts, rayons, n=8, plat=1.0):
+    """La grille d'une manche ou d'un pli rond autour d'un tracé, à tendre par `tissu`."""
+    P = [np.array(p, float) for p in pts]; m = len(P); a = None; S = []
+    for i in range(m):
+        w = P[min(m - 1, i + 1)] - P[max(0, i - 1)]; w /= np.linalg.norm(w); a = np.cross(w, (0, 1, 0)) if a is None else a - w * (a @ w); a = a / np.linalg.norm(a); b = np.cross(w, a); r = rayons if np.isscalar(rayons) else rayons[i]
+        S.append([P[i] + r * (a * math.cos(t) + b * plat * math.sin(t)) for t in (2 * math.pi * j / n for j in range(n + 1))])
+    return S
+def jamais_vues(A):
+    """Ôte des objets de l'adresse les faces qu'aucun œil de la rue ne voit (`commun/caches.c`, comme les places) : le dos des robes et des bustes, l'envers des boîtes, ce qu'un pli recouvre. Aucune face vue n'est touchée."""
+    import tempfile
+    a_nous = {i for i, (F, (pal, pose)) in enumerate(zip(A.F, A.de)) if pal == 0 and F[4] in ('objet', 'guirlande')}
+    T, de = [], []
+    for i, F in enumerate(A.F): P = F[0]; q = [P[[0, 1, 2]]] + ([P[[0, 2, 3]]] if len(P) == 4 else []); T += q; de += [i] * len(q)
+    yeux = [(s, d, z) for d, pas in ((0.4, 0.35), (0.9, 0.5), (1.8, 0.9), (3.5, 1.4), (8.0, 2.5)) for s in np.arange(-1.6 * d - 1, A.L + 1.6 * d + 1.01, pas) for z in (0.6, 1.25, 1.9, 2.8, 4.2)]
+    with tempfile.TemporaryDirectory() as d: vu = CACHES.dessiner(d, 'caches', np.array(T, '<f4'), np.array(yeux, '<f4'), np.array([i not in a_nous for i in de]), ('-DPOINTS', '-DR=640'))
+    vus = {de[k] for k in np.nonzero(vu)[0]}; return a_nous - vus
+def allege(A):
+    """La boutique sans ses faces `jamais_vues` ; la lumière est cuite avant, avec les objets entiers : l'image est la même."""
+    solide = A.solide; ote = []
+    def sans(faces, *q):
+        if not ote: ote.append(jamais_vues(A) | {i for i, F in enumerate(A.F) if F[0][:, 1].min() > -0.1 and F[0][:, 1].max() < -0.06 and F[0][:, 2].min() > 2.6 and np.ptp(F[0][:, 1]) < 1e-3})      # l'envers du mur au-dessus des glaces ne regarde que la pièce : le jeu ne le montre jamais, la photo de la devanture simple le prenait pour un linteau
+        return solide([i for i in faces if i not in ote[0]], *q)
+    A.solide = sans; return A
+CORPS = np.array([(1.5, 0.056, 0.056), (1.462, 0.1, 0.066), (1.42, 0.168, 0.084), (1.36, 0.176, 0.102), (1.27, 0.166, 0.122), (1.2, 0.148, 0.11), (1.08, 0.12, 0.09), (0.98, 0.15, 0.112), (0.88, 0.178, 0.13), (0.78, 0.182, 0.132)])[::-1]      # un buste de femme : (hauteur, demi-largeur, demi-épaisseur)
+def peau_corps(t, z, o=0.0):
+    """Le point du buste à l'angle `t` (0 : devant) et à la hauteur `z`, `o` au-dessus de la peau."""
+    x, y = (np.interp(z, CORPS[:, 0], CORPS[:, i]) + o for i in (1, 2)); s, c = math.sin(t), math.cos(t); return (x * math.copysign(abs(s) ** 0.86, s), y * math.copysign(abs(c) ** 0.86, c) + (0.012 if z > 1.1 else 0) * max(0, c), z)
+def TOUR(n):
+    """Le tour d'un corps en `n` pans, serrés devant et sur les flancs, plus larges dans le dos (100 degrés tournés vers la pièce) : -pi au milieu du dos, 0 devant."""
+    k = max(1, round(n / 12)); f = 2.27; return [-math.pi + (math.pi - f) * j / k for j in range(k)] + [-f + 2 * f * j / (n - 2 * k) for j in range(n - 2 * k + 1)] + [f + (math.pi - f) * (j + 1) / k for j in range(k)]
+def torse(A, mat='c-peau', bas=1.2, cou=True):
+    """Le buste nu d'une couturière, d'un seul ton, sans tête : ce que l'encolure laisse voir."""
+    Z = [z for z in (1.5, 1.462, 1.42, 1.36, 1.27, 1.2) if z >= bas]; nappe(A, [[peau_corps(t, z) for t in TOUR(10)] for z in Z], mat)
+    if cou: A.tour(0, 0, 1.5, [(0.054, 0), (0.05, 0.05), (0.052, 0.056), (0.0, 0.062)], 'c-bois', 10)
+def haut_robe(A, mat, col=1.42, creux=0.12, dos=1.4, taille=1.08, n=14, q=4, r=3, o=0.007, serre=1.4, aisselle=0.0):
+    """Le corsage : son encolure plonge devant de `creux` (d'autant plus étroite que `serre` est grand), le reste suit le buste jusqu'à la taille."""
+    haut = lambda t: (col if math.cos(t) > 0 else dos) - creux * max(0.0, math.cos(t)) ** serre - aisselle * abs(math.sin(t)) ** 4
+    tissu(A, [[peau_corps(t, haut(t) * (1 - i / 3) + taille * i / 3, o + 0.004 * (i == 1)) for t in TOUR(n)] for i in range(4)], mat, q, r); return haut
+def jupe(A, mat, rangs, n=20, q=4, r=1, graine=1, dos=None, v0=0):
+    """Une jupe : `rangs` [(hauteur, demi-largeur, demi-épaisseur, plis, ourlet qui danse)] ; les plis, inégaux, s'ouvrent vers le bas."""
+    R = random.Random(graine); F = [(1 if j % 2 else -1) * R.uniform(0.5, 1.3) for j in range(n)]; f = [R.uniform(-1, 1) for _ in range(n)]; P = []
+    for z, x, y, p, o in rangs: P.append([(x * (1 + p * F[j % n]) * math.sin(t), y * (1 + p * F[j % n]) * math.cos(t), z + o * f[j % n]) for j, t in enumerate(TOUR(n))])
+    tissu(A, P, mat, q, r, v0=v0, dos=dos)
+def bande(A, P, w, mat, n=(0, 1, 0)):
+    """Un ruban plat qui suit un tracé, large de `w`, posé dans le plan de l'étoffe."""
+    P = [np.array(p, float) for p in P]; L = []
+    for i in range(len(P)): v = P[min(len(P) - 1, i + 1)] - P[max(0, i - 1)]; c = np.cross(v, n); c /= np.linalg.norm(c) + 1e-9; L.append((P[i] - c * w / 2, P[i] + c * w / 2))
+    for (a, b), (c, d) in zip(L, L[1:]): A.face([a, b, d, c], mat, n)
+def noeud(A, w, mat, fonce, h=None, queue=0.55, m=10, n=7, graine=1, coeur=None):
+    """Un nœud de satin large de `w` : deux coques bombées qui reviennent derrière, des plis qui rayonnent du cœur, deux pans fendus qui ondulent. (0, 0, 0) : le cœur."""
+    R = random.Random(graine); L = w / 2; h = h or w * 0.27; D = w * 0.12; V = np.linspace(-1, 1, n + 1)
+    for g in (-1, 1):
+        f0, k = R.uniform(0, 6), R.uniform(0.93, 1.05); G = []
+        for i in range(m + 1):
+            p = 2 * i / m; x = L * k * (1 - math.cos(math.pi * p)) / 2; e = min(1.0, max(0.0, x / L)); y = D * math.sin(math.pi * p) * (1 if p < 1 else 0.7); H = w * 0.055 + (h - w * 0.055) * e ** 0.75
+            G.append([(g * (x - 0.05 * L * v * v * e), y * (1 - 0.35 * v * v) + w * 0.017 * math.sin(5.2 * v + f0) * (1 - e) ** 0.6 * (y > 0), H * v * (1 if v > 0 else 1.12) - 0.07 * w * e * e + w * 0.012 * math.sin(3 * v + f0) * e) for v in V[::g]])
+        nappe(A, G[:m // 2 + 1], mat); nappe(A, G[m // 2:], mat); nappe(A, [r[::-1] for r in G[m // 2:]], fonce)
+        b, o = R.uniform(0.32, 0.42) * w * 0.5, R.uniform(0, 6); l = queue * w * R.uniform(0.92, 1.08); ww = w * 0.075; Q = []
+        for i in range(m // 2 + 1):
+            t = i / (m // 2); Q.append([(g * (0.02 * w + b * t ** 0.8) + (ww * (0.6 + 0.9 * t)) * v, -0.02 * w + 0.028 * w * math.sin(5 * t + o) + 0.012 * w * math.sin(4 * v + o), -l * t + (w * 0.06 * (1 - 1.6 * abs(v)) if t == 1 else 0)) for v in (-1, -0.5, 0, 0.5, 1)])
+        nappe(A, Q, mat, dos=fonce if w > 0.5 else None)
+    c = w * 0.055; nappe(A, [[(c * 1.15 * math.sin(t), D * 0.75 + c * 0.9 * math.cos(t) * (1 - 0.25 * z * z) - c * 0.4, z * c * 1.3) for t in np.linspace(-1.75, 1.75, max(4, n))] for z in ((1, 0.5, -0.5, -1) if w > 0.5 else (1, -1))], coeur or mat)
+def pied_laiton(A, h, r=0.14):
+    """Le pied rond d'un buste et sa tige."""
+    A.tour(0, 0, 0, [(r, 0), (r * 0.97, 0.012), (0.016, 0.024)], 'metal', 12); A.tour(0, 0, 0.02, [(0.011, 0), (0.011, h)], 'metal', 6)
+def bretelles(A, mat, haut, t=0.62, w=0.011):
+    """Deux bretelles fines, de l'encolure au dos, posées sur l'épaule."""
+    for g in (-1, 1):
+        a = peau_corps(g * t, haut(g * t), 0.009); s = g * 0.102; P = [np.array(a), np.array((s, 0.078, 1.42)), np.array((s * 0.98, 0.03, 1.475)), np.array((s * 0.98, -0.03, 1.472)), np.array((s, -0.09, 1.36))]
+        for p, q, n in zip(P, P[1:], ((0, 1, 0.1), (0, 0.8, 0.7), (0, 0, 1), (0, -0.8, 0.5))): A.face([p - (w / 2, 0, 0), p + (w / 2, 0, 0), q + (w / 2, 0, 0), q - (w / 2, 0, 0)], mat, n)
+def nuisette(A, satin, dentelle, bas=0.62, graine=1, creux=0.1, laine=None):
+    """Une chemise de nuit de satin sur un buste de couturière et son pied de laiton : bretelles fines, haut et ourlet de dentelle, plis tombants ; `laine` : le ton du gilet jeté sur les épaules."""
+    pied_laiton(A, 0.8); torse(A); h = haut_robe(A, satin, 1.335, creux, 1.26, 1.06, serre=1.0, aisselle=0.03); bretelles(A, satin, h)
+    tissu(A, [[peau_corps(t, h(t) + 0.012 * (j % 2) - k, 0.011) for j, t in enumerate(TOUR(14))] for k in (0.0, 0.062)], dentelle, 4, 1)
+    e = lambda z: (1.06 - z); jupe(A, satin, [(1.065, 0.13, 0.1, 0.0, 0), (0.92, 0.18, 0.137, 0.015, 0), (0.78, 0.2, 0.152, 0.05, 0), (bas + 0.055, 0.2 + 0.1 * e(bas), 0.152 + 0.1 * e(bas), 0.1, 0.004)], 20, graine=graine); jupe(A, dentelle, [(bas + 0.06, 0.203 + 0.1 * e(bas), 0.155 + 0.1 * e(bas), 0.1, 0.004), (bas, 0.21 + 0.11 * e(bas), 0.16 + 0.11 * e(bas), 0.115, 0.006)], 20, 4, 1, graine=graine)
+    if laine: [tissu(A, tuyau([(g * 0.03, -0.075, 1.5), (g * 0.13, -0.02, 1.47), (g * 0.205, 0.01, 1.36), (g * 0.235, 0.03, 1.16), (g * 0.215, 0.075, 0.96)], (0.03, 0.05, 0.062, 0.058, 0.05), 8), laine) for g in (-1, 1)]
+def peignoir(A, satin, revers, manche='c-peau', bas=0.42, graine=1):
+    """Un déshabillé de satin croisé sur son buste : col châle d'un autre ton, ceinture nouée, manches larges qui tombent."""
+    pied_laiton(A, 0.8); torse(A); haut_robe(A, satin, 1.47, 0.26, 1.48, 1.06, serre=5, n=18, o=0.014); jupe(A, satin, [(1.065, 0.137, 0.107, 0.0, 0), (0.92, 0.19, 0.146, 0.02, 0), (0.72, 0.215, 0.165, 0.05, 0), (bas, 0.262, 0.21, 0.1, 0.008)], 20, graine=graine)
+    P = [(-0.1, -0.02, 1.48), (-0.098, 0.07, 1.44), (-0.078, 0.128, 1.34), (-0.03, 0.146, 1.22), (0.035, 0.125, 1.08)]; [bande(A, [(g * x, y + 0.004 * (g > 0), z) for x, y, z in P], 0.058, revers, (0, 1, 0.25)) for g in (1, -1)]; bande(A, [(0.045, 0.128, 1.05), (0.075, 0.17, 0.86), (0.09, 0.205, 0.62), (0.1, 0.232, bas + 0.005)], 0.045, revers)
+    A.tour(0, 0, 1.045, [(0.136, 0), (0.139, 0.02), (0.136, 0.045)], revers, 14); [bande(A, [(0.05 + 0.012 * k, 0.12, 1.06), (0.06 + 0.03 * k, 0.17, 0.94), (0.052 + 0.055 * k, 0.185, 0.78 - 0.06 * k)], 0.03, revers) for k in (0, 1)]
+    for g in (-1, 1): T = tuyau([(g * 0.1, 0, 1.44), (g * 0.185, 0, 1.38), (g * 0.255, 0.015, 1.2), (g * 0.265, 0.07, 1.0)], (0.045, 0.072, 0.075, 0.092), 8); tissu(A, T, satin); tissu(A, tuyau([(g * 0.264, 0.066, 1.02), (g * 0.266, 0.085, 0.955)], (0.095, 0.1), 8), revers)
+def cintre_pyjama(A, tissu_, passe, graine=1, court=False):
+    """Un pyjama sur son cintre, de face : la veste à col ouvert, son passepoil et ses boutons, le pantalon dessous. (0, 0, 0) : le crochet, sur la tringle."""
+    R = random.Random(graine); f = R.uniform(0, 6); w = 0.21; U = np.linspace(-1, 1, 9); r = lambda z, k, p, m=9: [(w * k * u, 0.045 * math.cos(u * 1.45) + p * math.sin(6 * u + f), z - (0.055 * abs(u) if z > -0.12 else 0)) for u in np.linspace(-1, 1, m)]
+    A.bloc(-0.003, 0.003, -0.003, 0.003, -0.08, 0.02, 'metal', 'fgd'); tissu(A, [r(-0.085, 0.92, 0), r(-0.24, 0.93, 0.004), r(-0.44, 0.9, 0.009), r(-0.66, 0.98, 0.014)], tissu_, 4, 1, dos='c-envers')
+    A.face([(-0.045, 0.03, -0.084), (0.045, 0.03, -0.084), (0.0, 0.055, -0.22)], 'c-envers', (0, 1, 0.1), normales=[(0, 1, 0.1)] * 3)
+    for g in (-1, 1): A.face([(g * 0.04, 0.034, -0.075), (g * 0.085, 0.048, -0.105), (g * 0.075, 0.06, -0.2), (0.0, 0.058, -0.235)], passe, (g * 0.2, 1, 0.3)); tissu(A, tuyau([(g * 0.17, 0, -0.14), (g * 0.24, 0.012, -0.32), (g * 0.235, 0.035, -0.56)], (0.045, 0.052, 0.045), 6), tissu_, 3, 1); tissu(A, tuyau([(g * 0.235, 0.034, -0.55), (g * 0.234, 0.037, -0.575)], 0.048, 6), passe)
+    bande(A, [(0.0, 0.056, -0.235), (0.0, 0.054, -0.45), (0.0, 0.056, -0.655)], 0.008, passe); [A.face([(0.012 + a, 0.0595, z + b) for a, b in ((-0.007, -0.007), (0.007, -0.007), (0.007, 0.007), (-0.007, 0.007))], 'c-creme', (0, 1, 0)) for z in (-0.28, -0.39, -0.5, -0.6)]
+    if not court: [tissu(A, [[(g * 0.09 + 0.088 * k * u, 0.03 * math.cos(u * 1.5) + 0.006 * math.sin(5 * u + f + g), z) for u in np.linspace(-1, 1, 5)] for z, k in ((-0.62, 0.95), (-0.84, 0.95), (-1.06, 1.0), (-1.26, 1.06))], tissu_, 4, 1) for g in (-1, 1)]; [tissu(A, [[(g * 0.09 + 0.094 * u, 0.034 * math.cos(u * 1.5) + 0.006 * math.sin(5 * u + f + g), z) for u in np.linspace(-1, 1, 5)] for z in (-1.25, -1.275)], passe) for g in (-1, 1)]
+def coffret(A, l, p, h, mat, ruban, graine=1):
+    """Une boîte et son couvercle qui déborde, un ruban croisé et son petit nœud."""
+    A.bloc(-l / 2, l / 2, -p / 2, p / 2, 0, h * 0.7, mat, 'fgd'); e = 0.006; A.bloc(-l / 2 - e, l / 2 + e, -p / 2 - e, p / 2 + e, h * 0.7, h, mat, 'fgdhb'); w = 0.014; A.bloc(-w, w, -p / 2, p / 2 + e + 0.002, 0, h + 0.002, ruban, 'fh'); A.plat(-l / 2, l / 2, -w, w, h + 0.0018, ruban); [A.joue(g * (l / 2 + e + 0.001), -w, w, 0, h, ruban, g) for g in (-1, 1)]
+    i0 = len(A.F); noeud(A, l * 0.62, ruban, ruban, l * 0.17, 0.42, 4, 2, graine); c = np.array((0, 0.012, h + l * 0.11)); t = A.tourner(c)
+    for i in range(i0, len(A.F)): A.F[i] = (A.F[i][0] + t, *A.F[i][1:])
+def mule(A, x, y, a, mat, pompon):
+    """Une mule de satin : semelle, talon bobine, la bride et son pompon."""
+    c, s = math.cos(a), math.sin(a); T = lambda u, v, z: (x + u * c + v * s, y - u * s + v * c, z); S = [(-0.11, 0.024, 0.05), (-0.05, 0.026, 0.046), (0.03, 0.036, 0.018), (0.09, 0.036, 0.012), (0.125, 0.014, 0.012)]
+    for (v, w, z), (v1, w1, z1) in zip(S, S[1:]): A.face([T(-w, v, z), T(w, v, z), T(w1, v1, z1), T(-w1, v1, z1)], 'c-creme', (0, 0.2, 1)); [A.face([T(g * w, v, z), T(g * w1, v1, z1), T(g * w1, v1, z1 - 0.012), T(g * w, v, z - 0.012)], mat, (g * c, -g * s, 0)) for g in (-1, 1)]
+    A.tour(*T(0, -0.09, 0)[:2], 0, [(0.018, 0), (0.011, 0.02), (0.02, 0.042)], mat, 6); nappe(A, [[T(0.04 * math.sin(t), v, z0 + 0.046 * k * math.cos(t)) for t in np.linspace(1.5, -1.5, 6)] for v, z0, k in ((0.02, 0.02, 1.0), (0.055, 0.014, 0.95), (0.092, 0.012, 0.7))], mat); p = T(0, 0.075, 0.056); A.fuseau((p[0] - 0.018, p[1], p[2]), (p[0] + 0.018, p[1], p[2]), 0.02, pompon, 6, 3, 1.0, 0.4)
+
+
+# ---------------------------------------------------------------- Étame
+SATIN_NOIR = (22, 21, 24)
+ZE = 0.25
+LAMPES_ETAME = [(s, -0.3, 2.62, 1.05) for s in (0.6, 1.8, 3.0, 4.3)] + [(s, -1.4, 2.6, 1.15) for s in (0.9, 2.6, 4.3, 5.9)] + [(s, -2.35, 2.7, 1.0) for s in (0.9, 2.6, 4.3, 5.9)]
+TEINTES_ETAME = [
+    ('etagere-claire', 0.07, -1.7, SOL + 0.012, 90, {'maille': '+c-creme', 'c-camel': '+c-rose', 'c-sable': '+c-perle', 'c-blanc': '+c-ciel', 'c-gris': '+c-nuit', 'c-sauge': '+c-satin', 'c-vert': '+c-prune', 'c-bordeaux': '+c-prune', 'c-terre': '+c-rose', 'coton': '+c-creme'})]
+GARNI_ETAME = [('cabine-corail', 5.75, -2.98, SOL), ('pouf-terre', 4.75, -2.3, SOL), ('caisse', 3.65, -1.95, CV), ('suspension-laiton', 1.88, -1.72, 2.15), ('suspension-laiton', 4.4, -1.6, 2.15), ('spots', 1.45, -0.95, HAUT - 0.01), ('spots', 4.0, -0.95, HAUT - 0.01)]
+
+
+def imprime(nom_, n=96):
+    """Une tuile de tissu, périodique dans les deux sens : dentelle, satin à pois, à raies fines, à étoiles, et les fleurs de Sophie-flore."""
+    q = n * 4; R = random.Random(sum(map(ord, nom_))); V = {'dentelle': ((236, 178, 186), (252, 244, 238)), 'noire': ((30, 27, 32), (232, 224, 214)), 'pois': ((44, 46, 92), (246, 226, 214)), 'raies': ((244, 226, 222), (198, 92, 116)), 'plumetis': ((244, 236, 224), (206, 120, 138)),
+        'coquelicots': ((198, 40, 38), (252, 240, 224)), 'marguerites': ((24, 92, 74), (250, 246, 234)), 'mimosas': ((238, 184, 56), (250, 244, 226)), 'pivoines': ((40, 62, 128), (244, 158, 172)), 'liberty': ((248, 238, 220), (208, 72, 72))}
+    fond, c = V[nom_]; im = Image.new('RGB', (q, q), fond); d = ImageDraw.Draw(im); tr = lambda f: [f(x, y) for x in (-q, 0, q) for y in (-q, 0, q)]
+    if nom_ in ('dentelle', 'noire'):
+        for i in range(24): x = q * i / 24; tr(lambda X, Y: (d.line([(X + x, Y), (X + x + q, Y + q)], fill=tuple(int(a * 0.72 + b * 0.28) for a, b in zip(fond, c)), width=2), d.line([(X + x, Y + q), (X + x + q, Y)], fill=tuple(int(a * 0.72 + b * 0.28) for a, b in zip(fond, c)), width=2)))
+        for k in range(4):
+            x, y = q * (k + 0.5) / 4, q * 0.4; [d.ellipse([x + math.cos(a) * q * 0.062 - q * 0.036, y + math.sin(a) * q * 0.13 - q * 0.075, x + math.cos(a) * q * 0.062 + q * 0.036, y + math.sin(a) * q * 0.13 + q * 0.075], outline=c, width=7, fill=tuple(int(a_ * 0.45 + b * 0.55) for a_, b in zip(fond, c))) for a in (math.pi * j / 3 for j in range(6))]; d.ellipse([x - q * 0.024, y - q * 0.05, x + q * 0.024, y + q * 0.05], fill=c)
+            tr(lambda X, Y: d.line([(X + x + q * 0.125 + q * 0.03 * math.sin(t), q * t / 12.6) for t in np.arange(0, 12.6, 0.4)], fill=c, width=6)); tr(lambda X, Y: d.arc([X + x - q * 0.125, q * 0.72, X + x + q * 0.125, q * 1.16], 180, 360, fill=c, width=14))
+        d.rectangle([0, 0, q, q * 0.05], fill=c); d.rectangle([0, q * 0.955, q, q], fill=c)
+    elif nom_ == 'raies': [d.rectangle([q * i / 12, 0, q * i / 12 + q * (0.03 if i % 2 else 0.012), q], fill=c) for i in range(12)]
+    elif nom_ in ('pois', 'plumetis'):
+        for i in range(6):
+            for j in range(6): x, y, r = q * (i + 0.5 * (j % 2)) / 6, q * (j + 0.5) / 6, q * (0.028 if nom_ == 'pois' else 0.018); tr(lambda X, Y: d.ellipse([X + x - r, Y + y - r, X + x + r, Y + y + r], fill=c))
+    else:
+        def feuille_(x, y, a, r, f): tr(lambda X, Y: d.polygon([(X + x + r * u * math.cos(a) - r * v * math.sin(a), Y + y + r * u * math.sin(a) + r * v * math.cos(a)) for u, v in ((0, 0), (0.45, 0.26), (1, 0), (0.45, -0.26))], fill=f))
+        def corolle(x, y, r, n_, f, coeur, large=0.42, a0=0.0):
+            for k in range(n_):
+                a = a0 + 2 * math.pi * k / n_; u, v, w = x + math.cos(a) * r * 0.58, y + math.sin(a) * r * 0.58, r * large; f_ = tuple(int(min(255, i * (0.9 + 0.1 * (k % 2)))) for i in f); tr(lambda X, Y: d.polygon([(X + u + math.cos(a) * 0.5 * r * math.cos(t) - math.sin(a) * w * math.sin(t), Y + v + math.sin(a) * 0.5 * r * math.cos(t) + math.cos(a) * w * math.sin(t)) for t in (math.pi * j / 6 for j in range(12))], fill=f_))
+            tr(lambda X, Y: d.ellipse([X + x - r * 0.26, Y + y - r * 0.26, X + x + r * 0.26, Y + y + r * 0.26], fill=coeur))
+        G = {'coquelicots': (4, 0.105, 5, 0.5, (44, 30, 34), (112, 22, 30)), 'marguerites': (5, 0.1, 11, 0.16, (240, 188, 52), (96, 156, 96)), 'mimosas': (4, 0.105, 6, 0.36, (196, 88, 40), (96, 130, 58)), 'pivoines': (4, 0.118, 8, 0.4, (250, 222, 210), (112, 158, 150)), 'liberty': (7, 0.07, 5, 0.42, (240, 190, 70), (84, 124, 86))}[nom_]; m, r, n_, large, coeur, vert = G
+        for i in range(m):
+            for j in range(m):
+                x, y = q * (i + 0.5 * (j % 2) + R.uniform(-0.12, 0.12)) / m, q * (j + 0.5 + R.uniform(-0.12, 0.12)) / m; a = R.uniform(0, 6.28); [feuille_(x, y, a + b, q * r * 1.55, vert) for b in (0.0, 2.3)]; corolle(x, y, q * r * R.uniform(0.82, 1.12), n_, c if (i + 2 * j) % 5 or nom_ != 'liberty' else (70, 104, 170), coeur, large, a)
+                u, v = x + q * 0.5 / m, y + q * 0.06; s = q * r * 0.3; f = c if R.random() < 0.6 else vert; tr(lambda X, Y: d.ellipse([X + u - s, Y + v - s, X + u + s, Y + v + s], fill=f))
+    return Atelier.image(im.resize((n, n), Image.LANCZOS))
+
+
+def etame(a, b):
+    """Bois noir, nom cursif en relief, le nœud rose en drapeau ; derrière une très grande glace basse, un nœud de satin d'un mètre trente pendu au plafond, des chemises de nuit bordées de dentelle, un déshabillé, des pyjamas à passepoil, des boîtes à ruban dans une pièce rose."""
+    A = Atelier('etamine', a, b, matieres(SATIN_NOIR, SATIN_NOIR, (40, 38, 42), (200, 164, 104)), {'c-bandeau': (*SATIN_NOIR, 0.95), 'c-lettre': (246, 242, 238), 'c-tranche': (150, 140, 140), 'c-fer': (52, 50, 52), 'c-peau': (232, 214, 196, 0.6), 'c-bois': (120, 78, 50, 0.4), 'c-creme': (246, 236, 224, 0.45), 'c-satin': (232, 132, 150, 0.36), 'c-ombre': (150, 66, 88, 0.6), 'c-perle': (226, 214, 208, 0.36), 'c-prune': (112, 34, 62, 0.4), 'c-nuit': (42, 48, 92, 0.42), 'c-rose': (244, 190, 198, 0.45), 'c-ciel': (178, 200, 220, 0.42), 'c-envers': (170, 128, 134)}, LAMPES_ETAME, VE.AMBIANCE, VE.CHAUD, metier=VE.palette(), **LARGE)
+    def papier(d, l, h): d.rectangle([l * 0.05, h * 0.04, l * 0.95, h * 0.96], outline=(198, 92, 116), width=3); ER.noeud(d, l / 2, h * 0.27, h * 0.34, (198, 92, 116), (250, 236, 236)); [mot(d, l / 2, h * y, h * q, t, (92, 40, 58), 0.15) for t, y, q in (('NUIT', 0.6, 0.11), ('SATIN', 0.74, 0.08), ('DENTELLE', 0.87, 0.07))]
+    for m in ('dentelle', 'pois', 'raies', 'plumetis'): A.tuile(m, imprime(m), 0.62)
+    A.tuile('papier', feuille(80, 88, (250, 236, 236), papier)); E.horaires(A, encre=(92, 40, 58)); E.voiles(A, fenetre=REFLET); baies, porte = ((0.2, 5.1),), (5.2, 6.5)
+    salle(A, VE.salle, ('niches', None, None), comptoir=(2.95, 4.35), sol='c-sable', mur='c-rose', meuble='c-laque', tapis=(0.8, 2.9, -2.4, -1.2, 'c-blanc')); estrade(A, 0.06, 5.1, ZE, 'c-blanc'); teintes(A, TEINTES_ETAME); VE.poser(A, debout(GARNI_ETAME))
+    chez(A, noeud, 1.42, -0.5, 2.2, 0, 1.3, 'c-satin', 'c-ombre', None, 0.42, 12, 7, 3); A.part = 'cables'; [A.bloc(1.42 + g * 0.3 - 0.0015, 1.42 + g * 0.3 + 0.0015, -0.5, -0.497, 2.32, HAUT, 'metal', 'fgd') for g in (-1, 1)]
+    chez(A, nuisette, 0.62, -0.5, ZE, 14, 'c-perle', 'dentelle', 0.5, 4); chez(A, peignoir, 2.18, -0.55, ZE, -10, 'c-rose', 'c-prune', bas=0.34, graine=7); chez(A, nuisette, 4.62, -0.48, ZE, -14, 'c-prune', 'dentelle', 0.68, 9, 0.12)
+    A.part = 'tringle'; A.bloc(2.75, 4.2, -0.606, -0.594, 1.96, 1.972, 'metal', 'fgdhb'); [A.bloc(s - 0.0015, s + 0.0015, -0.6, -0.597, 1.97, HAUT, 'metal', 'fgd') for s in (2.8, 4.15)]
+    for i, (s, t, p, c) in enumerate(((3.02, 'raies', 'c-prune', False), (3.5, 'pois', 'c-satin', False), (3.96, 'plumetis', 'c-nuit', False))): chez(A, cintre_pyjama, s, -0.6, 1.95, (6, -4, 8)[i], t, p, 3 + i, c)
+    for s, d, z, g, l, p, h, m, r, k in ((1.36, -0.46, ZE, 8, 0.46, 0.36, 0.17, 'c-creme', 'c-satin', 1), (1.4, -0.48, ZE + 0.17, -7, 0.34, 0.28, 0.14, 'c-satin', 'c-creme', 2), (1.37, -0.47, ZE + 0.31, 12, 0.22, 0.2, 0.11, 'c-nuit', 'c-rose', 3), (3.2, -0.34, ZE, -12, 0.38, 0.3, 0.13, 'c-prune', 'c-rose', 4), (3.24, -0.35, ZE + 0.13, 9, 0.25, 0.22, 0.1, 'c-perle', 'c-prune', 5)): chez(A, coffret, s, d, z, g, l, p, h, m, r, k)
+    chez(A, lambda A: (mule(A, -0.06, 0, -0.15, 'c-satin', 'c-creme'), mule(A, 0.06, 0.03, 0.3, 'c-satin', 'c-creme')), 0.98, -0.24, ZE, 8); chez(A, lambda A: (mule(A, -0.06, 0, -0.3, 'c-nuit', 'c-rose'), mule(A, 0.06, 0.02, 0.2, 'c-nuit', 'c-rose')), 3.78, -0.28, ZE, -8)
+    facade(A, baies, porte, ZE, 2.69, (3.37, 3.46), caissons=0, meneaux=2); cursive(A, 'etamine', 0.42, 2.69); drapeau(A, 'dr-noeud', 0.32, 2.95)
+    A.part = 'papiers'; E.affiche(A, 'papier', 5.66, 1.22, 0.36, 0.396, -0.035); E.pied(A, 0, A.L)
+    return a_lombre(allege(A))
+
+
+# ---------------------------------------------------------------- Aubaine
+NOIR_AUBAINE = (24, 22, 25)
+ZA = 0.3
+LAMPES_AUBAINE = [(s, -0.35, 2.7, 1.25) for s in (2.0, 2.9, 3.6, 4.3, 5.2)] + [(s, -1.5, 2.6, 1.1) for s in (0.9, 2.6, 4.4)] + [(s, -2.4, 2.7, 1.0) for s in (0.9, 2.6, 4.4)]
+TEINTES_AUBAINE = [
+    ('portant-robes', 1.0, -2.45, SOL + 0.012, 8, {'bayadere': '+c-perle', 'c-rose': '+c-soie', 'coton': '+c-perle', 'c-vert': '+c-soie', 'c-sable': '+c-creme', 'maille': '+c-creme', 'c-bordeaux': '+c-grenat', 'c-noir': '+c-soie'}),
+    ('table-chene', 3.4, -1.95, SOL + 0.012, 0, {'chene': '+c-soie', 'c-noir': '+metal'})]
+GARNI_AUBAINE = [('pouf-terre', 1.9, -1.6, SOL), ('caisse', 4.9, -1.95, CV), ('miroir', 2.35, -2.6, SOL, 6), ('suspension-noire', 0.85, -1.5, 2.15), ('suspension-noire', 3.4, -1.9, 2.15)]
+
+
+def drapes(l, h, graine=1):
+    """Une photo de soie en noir et blanc, d'un seul calcul : de longs plis qui se croisent, leurs arêtes brillantes et leurs creux noirs. Aucune personne."""
+    Y, X = np.mgrid[0:h * 2, 0:l * 2] / (2.0 * l); R = random.Random(graine); z = np.zeros_like(X); a = R.uniform(0.25, 0.45)
+    X = X + 0.10 * np.sin(2.1 * Y + graine) + 0.05 * np.sin(5.3 * Y + 2.0 * X)
+    for k in range(7):
+        t = a + R.uniform(-0.3, 0.3); f = R.uniform(1.6, 4.6); p = (X * math.cos(t) + Y * math.sin(t)) * f + R.uniform(0, 1) + 0.16 * np.sin(2.4 * (Y * math.cos(t) - X * math.sin(t)) + k); z += (1 - np.abs(2 * (p % 1) - 1) ** R.uniform(1.4, 2.4)) / f * R.uniform(0.35, 0.7)
+    gy, gx = np.gradient(z, 1 / (2.0 * l)); n = np.sqrt(1 + 2.2 * (gx ** 2 + gy ** 2)); lum = np.clip((0.55 * -gx * 1.48 + 0.38 * -gy * 1.48 + 0.62) / n, 0, 1); v = 0.03 + 0.62 * lum ** 1.7 + 0.5 * np.clip(lum - 0.72, 0, 1) ** 1.2 * 2; v *= 0.45 + 0.55 * np.clip((z - z.min()) / np.ptp(z) * 1.5, 0, 1)
+    im = Image.fromarray(np.uint8(np.clip(v * 255, 0, 255))).resize((l, h), Image.LANCZOS); return Atelier.image(Image.merge('RGB', [im.point(lambda q, k=k: int(q * k)) for k in (1.0, 0.985, 0.96)]))
+def agrandie(l, h):
+    """Une dentelle photographiée de tout près, ivoire sur noir : réseau de losanges, une grande fleur et ses feuilles, un feston sur le côté."""
+    q = 3; w, H = l * q, h * q; im = Image.new('L', (w, H), 16); d = ImageDraw.Draw(im); R = random.Random(5); p = w / 15
+    for i in range(-24, 40): d.line([(i * p, 0), (i * p + H * 0.62, H)], fill=82, width=3); d.line([(i * p, 0), (i * p - H * 0.62, H)], fill=82, width=3)
+    def petale(x, y, a, r, e, f=150):
+        P = [(x + r * u * math.cos(a) - r * v * math.sin(a), y + r * u * math.sin(a) + r * v * math.cos(a)) for u, v in [(0.5 - 0.5 * math.cos(t), e * math.sin(t) * (0.75 + 0.25 * math.cos(t * 0.5))) for t in (math.pi * k / 14 for k in range(29))]]; d.polygon(P, fill=f); d.line(P + P[:2], fill=244, width=8, joint='curve'); [d.line([(x + r * 0.12 * math.cos(a), y + r * 0.12 * math.sin(a)), (x + r * 0.8 * math.cos(a + g), y + r * 0.8 * math.sin(a + g))], fill=214, width=3) for g in (-0.16, 0, 0.16)]
+    def rose(x, y, r, n):
+        [petale(x, y, 2 * math.pi * k / n + 0.2, r, 0.3, 128) for k in range(n)]; [petale(x, y, 2 * math.pi * (k + 0.5) / n + 0.2, r * 0.62, 0.32, 176) for k in range(n)]; [d.ellipse([x + r * 0.13 * math.cos(t) - 9, y + r * 0.13 * math.sin(t) - 9, x + r * 0.13 * math.cos(t) + 9, y + r * 0.13 * math.sin(t) + 9], fill=250) for t in (0.785 * k for k in range(8))]
+    T = [(w * (0.5 + 0.2 * math.sin(t * 1.15)), H * t / 6) for t in np.arange(0, 6.05, 0.1)]; d.line(T, fill=236, width=10, joint='curve')
+    for t, g in ((0.35, 1), (0.8, -1), (2.75, 1), (3.15, -1), (3.5, 1), (5.4, -1), (5.75, 1)): x, y = w * (0.5 + 0.2 * math.sin(t * 1.15)), H * t / 6; petale(x, y, math.pi / 2 - g * R.uniform(0.9, 1.4), w * R.uniform(0.24, 0.32), 0.22, 118)
+    rose(w * 0.6, H * 0.3, w * 0.36, 7); rose(w * 0.36, H * 0.74, w * 0.3, 6)
+    for k in range(9): y = H * (k + 0.5) / 9; r = H / 17; d.pieslice([w - r * 1.1, y - r, w + r * 1.1, y + r], 90, 270, fill=120); d.arc([w - r * 1.1, y - r, w + r * 1.1, y + r], 90, 270, fill=246, width=12); d.ellipse([w - r * 0.55, y - 8, w - r * 0.55 + 16, y + 8], fill=16)
+    im = im.resize((l, h), Image.LANCZOS); return Atelier.image(Image.merge('RGB', [im.point(lambda v, k=k: int(v * k)) for k in (1.0, 0.97, 0.92)]))
+def brodee(l=112, h=200):
+    """Un kimono de soie grenat : une branche en fleurs, perle et or, qui monte de l'ourlet."""
+    q = 4; w, H = l * q, h * q; im = Image.new('RGB', (w, H), (142, 24, 42)); d = ImageDraw.Draw(im); R = random.Random(8); B = [(w * (0.1 + 0.62 * t + 0.09 * math.sin(6 * t)), H * (1 - 0.86 * t)) for t in np.linspace(0, 1, 24)]
+    for k, (p, r) in enumerate(zip(B, B[1:])): d.line([p, r], fill=(196, 152, 88), width=int(17 - 0.55 * k))
+    for i in (5, 9, 12, 16, 19): x, y = B[i]; g = 1 if i % 2 else -1; e = (x + g * w * R.uniform(0.16, 0.28), y - H * R.uniform(0.04, 0.1)); d.line([(x, y), ((x + e[0]) / 2, (y + e[1]) / 2 + 12), e], fill=(196, 152, 88), width=7, joint='curve'); B.append(e)
+    for x, y in B[3::2] + B[24:]:
+        x += R.uniform(-14, 14); y += R.uniform(-14, 14); r = w * R.uniform(0.045, 0.08); a0 = R.uniform(0, 6)
+        for k in range(5): a = a0 + 1.2566 * k; u, v = x + math.cos(a) * r * 0.62, y + math.sin(a) * r * 0.62; d.ellipse([u - r * 0.5, v - r * 0.5, u + r * 0.5, v + r * 0.5], fill=((240, 232, 222), (224, 206, 204))[k % 2])
+        d.ellipse([x - r * 0.22, y - r * 0.22, x + r * 0.22, y + r * 0.22], fill=(206, 160, 84))
+    return Atelier.image(im.resize((l, h), Image.LANCZOS))
+def kimono(A, image, doublure, bord):
+    """Un kimono de soie étalé, bras ouverts, sur une potence de laiton : on voit la broderie d'un pan à l'autre, la doublure claire dans l'ouverture, les manches carrées et leur revers."""
+    z1 = 1.52; pied_laiton(A, z1 + 0.05, 0.17); A.bloc(-0.72, 0.72, -0.012, 0.012, z1 - 0.012, z1 + 0.012, 'metal', 'fgdhb'); [A.tour(g * 0.735, 0, z1 - 0.022, [(0.0, 0), (0.022, 0.012), (0.022, 0.032), (0, 0.044)], 'metal', 6) for g in (-1, 1)]
+    Z = (z1 + 0.012, 1.3, 1.0, 0.7, 0.3); f = lambda s, z: 0.035 + (z1 - z) * 0.02 + (0.016 * math.sin(19 * s + 1.3) + 0.008 * math.sin(33 * s)) * min(1, (z1 + 0.05 - z) * 1.6)
+    ouv = lambda z: 0.035 + 0.075 * max(0, (1.2 - z)) / 0.9 if z < 1.2 else 0.035 + 0.05 * max(0, (z - 1.3)) / 0.24
+    for g in (-1, 1):
+        bord_ = [(0.36 + 0.02 * (z1 - z)) for z in Z]; n = 6; P = [[(g * (ouv(z) + (b - ouv(z)) * u), f(g * (ouv(z) + (b - ouv(z)) * u), z), z) for u in np.linspace(0, 1, n + 1)[::g]] for z, b in zip(Z, bord_)]
+        X = lambda s: 0.5 + s / 0.8; Y = lambda z: max(0.0, (z - 0.3) / 1.25); P = np.asarray(P); N = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)); N /= np.linalg.norm(N, axis=2, keepdims=True)
+        for i in range(len(Z) - 1):
+            for j in range(n):
+                I = ((i + 1, j), (i + 1, j + 1), (i, j + 1), (i, j)); k = [N[a] for a in I]; A.face([P[a] for a in I], (image, (X(P[i][j][0]), Y(Z[i + 1]), X(P[i][j + 1][0]), min(1.0, Y(Z[i])))), sum(k) / 4, normales=k)
+        S = lambda z, o: [(g * s, 0.03 + o * math.sin(17 * s + 2 * g) + (z1 - z) * 0.05, z - 0.012 * (s - 0.36) / 0.3) for s in np.linspace(0.365, 0.665, 6)[::g]]; c = 0.09 if g > 0 else 0.62
+        nappe(A, [S(z1 + 0.012, 0.0), S(1.34, 0.012), S(1.1, 0.02), S(0.93, 0.024)], image, part=(c, 0.42, c + 0.3, 0.9) if g > 0 else (0.56, 0.5, 0.98, 1.0)); nappe(A, [[(g * s, 0.036 + 0.016 * math.sin(17 * s + 2 * g) + (z1 - z) * 0.05, z - 0.012 * (s - 0.36) / 0.3) for s in np.linspace(0.6, 0.668, 3)[::g]] for z in (z1 + 0.008, 1.2, 0.93)], bord)
+        bande(A, [(g * (ouv(z) + 0.028), f(g * ouv(z), z) + 0.012, z) for z in (z1 + 0.03, 1.36, 1.2, 0.95, 0.62, 0.3)], 0.066, bord)
+    nappe(A, [[(s, 0.019 + 0.006 * math.sin(20 * s), z) for s in np.linspace(-0.24, 0.24, 7)] for z in (z1, 0.95, 0.36)], doublure); bande(A, [(-0.2, 0.052, 1.5), (0, 0.04, 1.49), (0.2, 0.052, 1.5)], 0.05, bord, (0, 1, 0.3))
+def eventail(A, r, image, bois, ouvert=2.5, n=16):
+    """Un grand éventail ouvert dans son plan : la feuille plissée, un pli sur deux dans l'ombre, les brins, le rivet. (0, 0, 0) : le rivet."""
+    T = [math.pi / 2 + ouvert / 2 - ouvert * i / n for i in range(n + 1)]; y = lambda i, k: (0.012 if i % 2 else -0.012) * k; p = lambda i, k: (r * k * math.cos(T[i]), y(i, k), r * k * math.sin(T[i]))
+    for i in range(n):
+        q = [p(i, 0.5), p(i + 1, 0.5), p(i + 1, 1.0), p(i, 1.0)]; c = np.cross(np.subtract(q[1], q[0]), np.subtract(q[3], q[0])); u = (i % 4) / 4; A.face(q, (image, (u, 0, u + 0.25, 1)), -c if c[1] < 0 else c); m = (T[i] + T[i + 1]) / 2; w = r * 0.022
+        P = np.array((math.cos(m), 0, math.sin(m))); o = np.array((-math.sin(m), 0, math.cos(m))) * w; A.face([P * r * 0.03 - o * 0.7, P * r * 0.52 - o, P * r * 0.52 + o, P * r * 0.03 + o * 0.7], bois, (0, 1, 0))
+    for i, s in ((0, 1), (n, -1)): P = np.array((math.cos(T[i]), 0, math.sin(T[i]))); o = np.array((-math.sin(T[i]), 0, math.cos(T[i]))) * r * 0.03; h = np.array((0, 0.016, 0)); A.face([h - o - P * 0.03, h + P * r * 1.0 - o * 0.7, h + P * r * 1.0 + o * 0.7, h + o - P * 0.03], bois, (0, 1, 0))
+    A.face([(0.013 * math.cos(t), 0.02, 0.013 * math.sin(t)) for t in (math.pi / 2 * k for k in range(4))], 'metal', (0, 1, 0))
+def carres(A, tons, graine=1, l=0.27, p=0.2):
+    """Des soies pliées en carrés sur un socle : chaque pli rond vers la rue, de travers."""
+    R = random.Random(graine); z = 0.0
+    for m in tons:
+        h, w, q, a = R.uniform(0.018, 0.028), l / 2 * R.uniform(0.92, 1.04), p / 2 * R.uniform(0.94, 1.04), R.uniform(-0.16, 0.16); c, s = math.cos(a), math.sin(a); T = lambda u, v, k: (u * c - v * s, u * s + v * c, z + k); V = [(-q, h), (0, h * 1.08), (q - 0.012, h), (q + 0.004, h * 0.5), (q - 0.01, 0.0)]
+        nappe(A, [[T(u * w, v, k) for u in (-1, 0, 1)] for v, k in V], m); [A.face([T(g * w, -q, 0), T(g * w, q - 0.01, 0), T(g * w, q - 0.012, h), T(g * w, -q, h)], m, (g * c, g * s, 0)) for g in (-1, 1)]; z += h
+
+
+def cursive(A, cle, k, V):
+    """`enseigne` pour un nom penché : le relief prend la pente du nom peint sur la devanture simple."""
+    i0 = len(A.F); base = V + 0.34 - k / 2; enseigne(A, cle, k, V); p = ER.RUE[cle][6]; A.F[i0:] = [(P + np.outer(P[:, 2] - base - k / 2, (p, 0, 0)), *q) for P, *q in A.F[i0:]]
+
+
+def aubaine(a, b):
+    """Bois noir jusqu'à la pierre, nom cursif crème, la porte à gauche ; une pièce noire : deux grandes photos de soie et de dentelle derrière deux chemises de satin, la courte et la longue ; à droite un kimono grenat brodé, bras ouverts sous un éventail de dentelle noire ; des carrés pliés sur des socles noirs."""
+    A = Atelier('serenade', a, b, matieres(NOIR_AUBAINE, NOIR_AUBAINE, (42, 40, 44), (196, 156, 92)), {'c-bandeau': (*NOIR_AUBAINE, 0.95), 'c-lettre': (246, 240, 232), 'c-tranche': (156, 146, 132), 'c-peau': (206, 182, 160, 0.6), 'c-bois': (60, 42, 34, 0.4), 'c-creme': (240, 230, 214, 0.42), 'c-perle': (222, 214, 206, 0.34), 'c-soie': (40, 36, 44, 0.32), 'c-grenat': (126, 26, 44, 0.36), 'c-socle': (52, 48, 54, 0.5), 'c-champagne': (214, 180, 134, 0.34), 'c-envers': (120, 110, 104), 'c-mur': (46, 42, 48)}, LAMPES_AUBAINE, VE.AMBIANCE, VE.CHAUD, metier=VE.palette(), taille=(512, 480), y0=0, libres=((0, 192, 336, 480), (336, 192, 448, 392), (448, 192, 512, 392), (336, 392, 512, 480)))
+    def papier(d, l, h): d.rectangle([l * 0.05, h * 0.04, l * 0.95, h * 0.96], outline=(200, 160, 96), width=3); [mot(d, l / 2, h * y, h * q, t, (244, 236, 224), 0.15) for t, y, q in (('SOIE', 0.3, 0.13), ('DENTELLE', 0.52, 0.075), ('KIMONOS', 0.68, 0.075), ('NUIT', 0.84, 0.075))]
+    A.tuile('drapes', drapes(168, 288, 3)); A.tuile('agrandie', agrandie(168, 288)); A.tuile('brodee', brodee(), 0.5); A.tuile('noire', imprime('noire', 64), 0.7); A.tuile('dentelle', imprime('dentelle', 64).mean(2, keepdims=True) * (1.02, 0.97, 0.88), 0.62)
+    A.tuile('papier', feuille(80, 88, NOIR_AUBAINE, papier)); E.horaires(A, (240, 232, 220), NOIR_AUBAINE); E.voiles(A, fenetre=REFLET); baies, porte = ((1.6, 5.6),), (0.2, 1.5)
+    salle(A, VE.salle, (None, None, None), comptoir=(4.1, 5.5), sol='c-gris', mur='c-noir', meuble='c-noyer', tapis=(2.5, 4.3, -2.4, -1.4, 'c-bordeaux')); estrade(A, 1.6, A.L - 0.06, ZA, 'c-noir'); teintes(A, TEINTES_AUBAINE); VE.poser(A, debout(GARNI_AUBAINE))
+    for s, m in ((2.2, 'drapes'), (3.3, 'agrandie')):      # chacune sur son châssis noir, éclairée d'en haut
+        A.part = 'photo-' + m; w, z0, d = 0.53, ZA + 0.16, -0.9; A.bloc(s - w - 0.025, s + w + 0.025, d - 0.03, d - 0.004, z0 - 0.025, z0 + 1.755, 'c-bois', 'fgdhb'); A.face([(s - w, d, z0), (s + w, d, z0), (s + w, d, z0 + 1.73), (s - w, d, z0 + 1.73)], (m, (0, 0, 1, 1)), (0, 1, 0), 0.5)
+        [A.bloc(s + g * 0.4 - 0.002, s + g * 0.4 + 0.002, d - 0.02, d - 0.016, z0 + 1.755, HAUT, 'metal', 'fgd') for g in (-1, 1)]
+    chez(A, kimono, 4.62, -0.55, ZA + 0.06, -3, 'brodee', 'c-perle', 'c-creme')
+    chez(A, nuisette, 2.05, -0.46, ZA, 12, 'c-perle', 'noire', 0.6, 4); chez(A, nuisette, 3.12, -0.48, ZA, -8, 'c-champagne', 'dentelle', 0.24, 9, 0.13)
+    for s, d, l, h in ((2.58, -0.34, 0.34, 0.24), (5.3, -0.32, 0.34, 0.34)): A.part = 'socle-noir'; A.bloc(s - l / 2, s + l / 2, d - 0.16, d + 0.16, ZA, ZA + h, 'c-socle', 'fgdh', 0.5)
+    chez(A, carres, 2.58, -0.34, ZA + 0.24, 6, ('c-soie', 'c-grenat', 'c-perle', 'c-champagne'), 3); chez(A, carres, 5.3, -0.33, ZA + 0.34, -8, ('c-creme', 'c-grenat', 'c-perle'), 5, 0.24, 0.18)
+    chez(A, eventail, 1.84, -0.2, ZA + 0.05, 10, 0.26, 'noire', 'c-bois', 2.4); chez(A, eventail, 4.0, -0.2, ZA + 0.05, 8, 0.29, 'dentelle', 'c-creme', 2.5); chez(A, eventail, 4.62, -0.5, 2.2, 0, 0.44, 'noire', 'c-bois', 2.7, 20)
+    A.part = 'cables'; [A.bloc(4.62 + g * 0.3 - 0.0015, 4.62 + g * 0.3 + 0.0015, -0.512, -0.509, 2.42, HAUT, 'metal', 'fgd') for g in (-1, 1)]
+    chez(A, carres, 3.15, -1.85, TV + 0.012, 10, ('c-perle', 'c-grenat', 'c-soie'), 8); chez(A, carres, 3.65, -1.95, TV + 0.012, -12, ('c-creme', 'c-perle', 'c-soie', 'c-creme'), 9)
+    facade(A, baies, porte, ZA, 3.1, (3.78, 3.87), caissons=0, meneaux=2); cursive(A, 'serenade', 0.449, 3.1)
+    A.F[:] = [(f[0], f[1], 'c-bandeau', *f[3:]) if isinstance(f[2], str) and f[2] == 'bois' and f[0][:, 2].min() > 3.8 and abs(np.array(f[1], float).reshape(-1, 3)[:, 0]).max() < 0.5 else f for f in A.F]      # l'attique au-dessus de la corniche : verni, il reflétait le ciel en bleu (T991)
+    A.part = 'papiers'; E.affiche(A, 'papier', 0.66, 1.22, 0.36, 0.396, -0.035); E.pied(A, 0, A.L)
+    return a_lombre(allege(A))
+
+
+# ---------------------------------------------------------------- Sophie-flore
+VERT_FLORE = (46, 84, 62)
+ZF = 0.42
+LAMPES_FLORE = [(s, -0.3, 2.65, 1.0) for s in (0.55, 1.6, 4.0, 5.05)] + [(s, -1.45, 2.6, 1.15) for s in (0.9, 2.8, 4.7)] + [(s, -2.35, 2.7, 1.0) for s in (0.9, 2.8, 4.7)]
+TEINTES_FLORE = [('table-chene', 2.75, -1.75, SOL + 0.012, 0, {'c-noir': 'c-laque'})]
+GARNI_FLORE = [('etagere-claire', 5.53, -1.55, SOL, -90), ('caisse', 3.95, -1.95, CV), ('suspension-laiton', 1.28, -1.82, 2.15), ('suspension-laiton', 4.6, -1.5, 2.15)]
+
+
+def fleur(A, p, r, petales, coeur='c-mimosa', n=6, vers=(0, 1, 0.1), graine=1):
+    """Une fleur de papier crépon : `n` pétales creusés autour du cœur, tournée vers `vers`."""
+    R = random.Random(graine); w = np.array(vers, float); w /= np.linalg.norm(w); a = np.cross(w, (0, 0, 1.0)); a /= np.linalg.norm(a); b = np.cross(a, w); p = np.array(p, float); o = R.uniform(0, 6)
+    for k in range(n):
+        t = o + 2 * math.pi * k / n; e = a * math.cos(t) + b * math.sin(t); f = -a * math.sin(t) + b * math.cos(t); q = r * R.uniform(0.9, 1.1); h = w * r * (0.32 if k % 2 else 0.2); l = q * (0.62 if n < 8 else 0.42); A.face([p + e * q * 0.1, p + e * q * 0.66 - f * l + h, p + e * q + h * 0.75, p + e * q * 0.66 + f * l + h], petales, w - e * 0.3)
+    A.face([p + w * r * 0.2 + (a * math.cos(t) + b * math.sin(t)) * r * 0.24 for t in (math.pi * k / 3 for k in range(6))], coeur, w) if n > 5 else A.face([p + w * r * 0.2 + (a * math.cos(t) + b * math.sin(t)) * r * 0.26 for t in (math.pi / 2 * k for k in range(4))], coeur, w)
+def feuille_papier(A, p, e, l, w, mat):
+    """Une feuille pliée sur sa nervure, qui part de `p` vers `e`."""
+    p, e = np.array(p, float), np.array(e, float); e /= np.linalg.norm(e); s = np.cross(e, (0, 1, 0)); s /= np.linalg.norm(s) + 1e-9; m = p + e * l * 0.45; [A.face([p, m + s * g * w + (0, 0.012, 0), p + e * l], mat, (g * 0.45 * s[0], 1, g * 0.45 * s[2] + 0.1)) for g in (-1, 1)]
+def guirlande(A, a, b, z, d, graine=1, creux=0.1, pas=0.185):
+    """Une guirlande de fleurs de papier et de feuilles d'un bout à l'autre d'une glace, avec des tiges qui pendent, jamais deux fleurs pareilles côte à côte."""
+    R = random.Random(graine); C = ['c-coquelicot', 'c-creme', 'c-rose', 'c-mimosa', 'c-bleu']; f = lambda s: z - creux * (1 - ((s - (a + b) / 2) / ((b - a) / 2)) ** 2); S = np.linspace(a, b, 9); A.part = 'guirlande'
+    for s, t in zip(S, S[1:]): A.face([(s, d, f(s) - 0.007), (t, d, f(t) - 0.007), (t, d, f(t) + 0.007), (s, d, f(s) + 0.007)], 'c-feuille', (0, 1, 0))
+    n = round((b - a) / pas); k = graine
+    for i in range(n):
+        s = a + (b - a) * (i + 0.5) / n + R.uniform(-0.02, 0.02); k += R.choice((1, 2)); r = R.uniform(0.058, 0.092); y = f(s) + R.uniform(-0.03, 0.03); m = C[k % 5]; fleur(A, (s, d + 0.03, y), r, m, 'c-mimosa' if m != 'c-mimosa' else 'c-coquelicot', 6 if i % 3 else 9, (R.uniform(-0.4, 0.4), 1, R.uniform(-0.45, 0.1)), graine * 40 + i)
+        for g in (-1, 1): feuille_papier(A, (s + g * 0.03, d + 0.01, y), (g * R.uniform(0.5, 1), 0.1, R.uniform(-0.9, 0.8)), R.uniform(0.11, 0.16), 0.026, 'c-feuille' if (i + g) % 3 else 'c-tendre')
+        if i % 3 == 1:
+            l = R.uniform(0.22, 0.42); A.face([(s - 0.0025, d, y - l), (s + 0.0025, d, y - l), (s + 0.0025, d, y), (s - 0.0025, d, y)], 'c-feuille', (0, 1, 0)); [feuille_papier(A, (s, d, y - l * q), (g * 0.8, 0.2, -0.6), 0.075, 0.018, 'c-tendre') for q, g in ((0.4, 1), (0.6, -1))]; fleur(A, (s, d + 0.01, y - l), R.uniform(0.036, 0.05), C[(k + 2) % 5], 'c-creme', 5, (0, 1, -0.4), i)
+def seau(A, h, tons, graine=1, n=9):
+    """Un seau de zinc et son bouquet serré : fleurs tournées de tous côtés, feuilles qui débordent."""
+    R = random.Random(graine); r = h * 0.36; A.tour(0, 0, 0, [(r * 0.78, 0), (r * 0.98, h * 0.93), (r * 1.06, h * 0.96), (r * 0.98, h)], 'metal', 11); A.tour(0, 0, h * 0.45, [(r * 0.89, 0), (r * 0.92, 0.014)], 'metal', 11)
+    for i in range(n):
+        t = 2.4 * i + R.uniform(-0.3, 0.3); q = r * 1.25 * math.sqrt((i + 0.4) / n); p = (q * math.cos(t), q * math.sin(t) * 0.9, h + r * (1.25 - 0.75 * (q / r / 1.25) ** 2) + R.uniform(-0.02, 0.03)); fleur(A, p, R.uniform(0.045, 0.068), tons[i % len(tons)], 'c-mimosa' if tons[i % len(tons)] != 'c-mimosa' else 'c-bois', 6 if i % 2 else 8, (math.cos(t) * q / r, 0.6 + math.sin(t) * 0.5, 0.75), graine * 9 + i)
+    [feuille_papier(A, (r * 0.7 * math.cos(t), r * 0.7 * math.sin(t), h), (math.cos(t), math.sin(t) * 0.6, R.uniform(0.1, 0.9)), R.uniform(0.12, 0.18), 0.03, 'c-feuille' if k % 2 else 'c-tendre') for k, t in enumerate(math.pi * j / 4.5 + 0.2 for j in range(9))]
+def paille(A, r=0.17, ruban='c-coquelicot'):
+    """Un chapeau de paille à large bord un peu gondolé, son ruban et une fleur."""
+    T = TOUR(14); nappe(A, [[(q * r * math.sin(t), q * r * math.cos(t), z + w * math.sin(3 * t + 1)) for t in T] for q, z, w in ((0.5, 0.03, 0), (1.0, 0.012, 0.014))], 'c-paille', dos='c-paille')
+    A.tour(0, 0, 0, [(0.505 * r, 0.026), (0.5 * r, 0.062)], ruban, 14); A.tour(0, 0, 0, [(0.5 * r, 0.062), (0.44 * r, 0.115), (0.3 * r, 0.132), (0, 0.128)], 'c-paille', 14); fleur(A, (0.45 * r, 0.42 * r, 0.05), 0.035, 'c-creme', 'c-mimosa', 5, (0.6, 0.8, 0.4))
+def robe_fleurie(A, imprime_, style, graine=1):
+    """Une femme de vitrine en robe imprimée. `style` : 'corolle' (ceinturée, jupe ronde, manches ballon), 'longue' (volant jusqu'aux chevilles, manches longues), 'chemise' (droite, col et boutons), 'bretelles' (dos nu, grand volant d'épaules, chapeau de paille)."""
+    R = random.Random(graine); P = ((-0.085, 0.04), (0.08, -0.02)) if graine % 2 else ((-0.075, -0.02), (0.09, 0.05)); A.tour(0, 0, 0, [(0.17, 0), (0.17, 0.012), (0, 0.014)], 'c-bois', 12); mat = imprime_; peau = 'c-peau'; torse(A, cou=False)
+    VE.tete(A, 1.545, peau, 0.012, 0.05 * (-1) ** graine); [VE.soulier(A, x, y, 0.014, a, {'corolle': 'c-coquelicot', 'longue': 'c-paille', 'chemise': 'c-bois', 'bretelles': 'c-paille'}[style], 0.235, 0.05, 'c-bois') for (x, y), a in zip(P, (-0.25, 0.3))]
+    if style != 'longue': VE.jambes(A, 0.6, P, peau)
+    if style == 'corolle':
+        haut_robe(A, mat, 1.45, 0.17, 1.44, 1.08, serre=3); jupe(A, mat, [(1.07, 0.128, 0.098, 0, 0), (0.95, 0.205, 0.16, 0.05, 0), (0.74, 0.305, 0.25, 0.1, 0.002), (0.52, 0.37, 0.305, 0.115, 0.012)], 24, 4, 1, graine); A.tour(0, 0, 1.045, [(0.134, 0), (0.134, 0.05)], 'c-creme', 14)
+        i0 = len(A.F); noeud(A, 0.2, 'c-creme', 'c-creme', 0.045, 1.3, 4, 2, 2); t = A.tourner(np.array((0.07, 0.115, 1.07))); A.F[i0:] = [(q + t, *u) for q, *u in A.F[i0:]]
+        for g in (-1, 1): tissu(A, tuyau([(g * 0.125, 0, 1.45), (g * 0.18, 0, 1.42), (g * 0.232, 0, 1.345), (g * 0.25, -0.005, 1.27)], (0.05, 0.084, 0.09, 0.05), 7), mat, 4, 3); VE.bras(A, g, (0.19, 0, 1.39), (0.27, -0.05, 1.14), ((0.17, 0.09, 1.04) if g < 0 else (0.27, 0.05, 0.9)), peau, (0.043, 0.036, 0.025), peau, n=6)
+    elif style == 'longue':
+        haut_robe(A, mat, 1.47, 0.1, 1.47, 1.1, serre=3); jupe(A, mat, [(1.105, 0.132, 0.102, 0, 0), (0.92, 0.19, 0.15, 0.03, 0), (0.68, 0.222, 0.182, 0.065, 0), (0.42, 0.255, 0.215, 0.08, 0.004)], 20, 4, 1, graine); jupe(A, mat, [(0.45, 0.262, 0.222, 0.05, 0.003), (0.29, 0.315, 0.272, 0.12, 0), (0.12, 0.35, 0.3, 0.15, 0.01)], 24, 4, 1, graine + 1); A.tour(0, 0, 1.08, [(0.137, 0), (0.137, 0.034)], 'c-bois', 14)
+        for g in (-1, 1): e, c, p = ((g * 0.12, 0, 1.445), (g * 0.25, -0.03, 1.16), (g * 0.24, 0.06, 0.93) if g > 0 else (-0.2, 0.12, 1.02)); tissu(A, tuyau([e, (g * 0.19, 0, 1.38), c, p], (0.045, 0.062, 0.062, 0.07), 7), mat, 4, 3); q = np.array(p) - c; q /= np.linalg.norm(q); tissu(A, tuyau([np.array(p) - q * 0.01, np.array(p) + q * 0.035], (0.036, 0.034), 6), 'c-bois'); VE.main_(A, np.array(p) + q * 0.03, np.array(p) + q * 0.17, peau)
+    elif style == 'chemise':
+        haut_robe(A, mat, 1.48, 0.12, 1.485, 1.08, serre=5, o=0.012); jupe(A, mat, [(1.085, 0.136, 0.106, 0, 0), (0.92, 0.19, 0.147, 0.025, 0), (0.68, 0.216, 0.168, 0.045, 0), (0.42, 0.236, 0.19, 0.07, 0.006)], 20, 4, 1, graine)
+        for g in (-1, 1): A.face([(g * 0.006, 0.112, 1.385), (g * 0.075, 0.028, 1.505), (g * 0.115, 0.05, 1.468), (g * 0.075, 0.118, 1.37)], 'c-creme', (g * 0.3, 1, 0.5)); tissu(A, tuyau([(g * 0.12, 0, 1.445), (g * 0.19, 0, 1.38), (g * 0.262, -0.03, 1.17)], (0.045, 0.066, 0.062), 7), mat, 4, 3); tissu(A, tuyau([(g * 0.258, -0.028, 1.185), (g * 0.268, -0.033, 1.145)], (0.065, 0.064), 8), 'c-creme'); VE.bras(A, g, (0.19, 0, 1.39), (0.27, -0.035, 1.14), ((0.24, 0.09, 0.93) if g > 0 else (0.17, 0.13, 1.05)), peau, (0.043, 0.036, 0.025), peau, n=6)
+        B = [(1.36, 0.122), (1.26, 0.147), (1.14, 0.128)] + [(0.96, 0.152), (0.82, 0.17), (0.66, 0.182), (0.5, 0.196)]; [A.face([(0.004 + r * math.cos(t), y + 0.004, z + r * math.sin(t)) for t in (math.pi / 2 * k + 0.785 for k in range(4))], 'c-creme', (0, 1, 0)) for z, y in B for r in (0.013,)]; A.tour(0, 0, 1.05, [(0.143, 0), (0.143, 0.042)], 'c-bois', 14)
+    else:
+        h = haut_robe(A, mat, 1.38, 0.07, 1.3, 1.08, serre=1.2, aisselle=0.05); bretelles(A, 'c-coquelicot', h, 0.7, 0.02); tissu(A, [[(np.array(peau_corps(t, max(1.2, h(t) + 0.012 - 0.115 * k), 0.014 + 0.034 * k + (0.016 * k if j % 2 else -0.006 * k)))) for j, t in enumerate(TOUR(18))] for k in (0, 0.5, 1)], mat, 4, 3)
+        jupe(A, mat, [(1.085, 0.13, 0.1, 0, 0), (0.92, 0.2, 0.156, 0.05, 0), (0.66, 0.27, 0.22, 0.095, 0), (0.38, 0.32, 0.268, 0.115, 0.012)], 24, 4, 1, graine); A.tour(0, 0, 1.055, [(0.136, 0), (0.136, 0.032)], 'c-coquelicot', 14)
+        for g in (-1, 1): VE.bras(A, g, (0.185, 0, 1.4), (0.255, -0.03, 1.15), ((0.255, 0.05, 0.9) if g < 0 else (0.2, 0.12, 1.0)), peau, (0.043, 0.036, 0.025), peau, n=6)
+        i0 = len(A.F); paille(A, 0.19); t = A.tourner(np.array((0, -0.01, 1.655))); A.F[i0:] = [(q + t, *u) for q, *u in A.F[i0:]]
+
+
+def sophie_flore(a, b):
+    """Bois vert, longue banne sapin aux lettres crème à empattements, la porte au milieu ; dans chaque glace deux femmes en robe fleurie, jamais la même coupe ni le même imprimé, une guirlande de fleurs de papier au-dessus, des seaux de zinc pleins de bouquets."""
+    A = Atelier('florine', a, b, matieres((58, 92, 70), VERT_FLORE, (44, 72, 54), (176, 180, 182)), {'c-bandeau': (58, 92, 70, 0.95), 'c-ourlet': (38, 70, 52), 'c-dessous': (54, 92, 70), 'c-peau': (238, 226, 206, 0.55), 'c-bois': (134, 88, 52, 0.45), 'c-creme': (248, 240, 222), 'c-coquelicot': (208, 48, 42), 'c-rose': (242, 160, 170), 'c-mimosa': (244, 192, 60), 'c-bleu': (74, 104, 176), 'c-feuille': (62, 112, 66), 'c-tendre': (134, 168, 92), 'c-paille': (222, 188, 126), 'c-ombre': (110, 84, 72)}, LAMPES_FLORE, VE.AMBIANCE, VE.CHAUD, metier=VE.palette(), **LARGE)
+    l = nom(A, 'florine', VERT_FLORE)
+    def papier(d, l_, h):
+        d.rectangle([l_ * 0.05, h * 0.04, l_ * 0.95, h * 0.96], outline=VERT_FLORE, width=3); x, y = l_ / 2, h * 0.25
+        for k in range(6): t = math.pi * k / 3; u, v, r = x + math.cos(t) * h * 0.08, y + math.sin(t) * h * 0.08, h * 0.062; d.ellipse([u - r, v - r, u + r, v + r], fill=(208, 48, 42))
+        d.ellipse([x - h * 0.05, y - h * 0.05, x + h * 0.05, y + h * 0.05], fill=(244, 192, 60)); [mot(d, l_ / 2, h * y, h * q, t, VERT_FLORE, 0.15) for t, y, q in (('ROBES', 0.58, 0.11), ('FLEURIES', 0.73, 0.08), ('ET JUPES', 0.87, 0.07))]
+    for m in ('coquelicots', 'marguerites', 'mimosas', 'pivoines'): A.tuile(m, imprime(m))
+    A.tuile('papier', feuille(80, 88, (248, 240, 222), papier)); E.horaires(A, encre=VERT_FLORE); E.voiles(A, fenetre=REFLET); baies, porte = ((0.2, 2.05), (3.55, 5.4)), (2.15, 3.45)
+    salle(A, VE.salle, ('robes', None, 'couleurs'), comptoir=(3.3, 4.6), sol='chene', mur='c-ivoire', meuble='c-vert', tapis=(1.9, 3.7, -2.3, -1.1, 'c-corail')); [estrade(A, max(0.06, x - 0.28 * (x < 1)), min(A.L - 0.06, y + 0.28 * (y > 5)), ZF, 'chene') for x, y in baies]; teintes(A, TEINTES_FLORE); VE.poser(A, debout(GARNI_FLORE))
+    for s, d, g, m, t, k in ((0.68, -0.5, 14, 'coquelicots', 'corolle', 1), (1.52, -0.58, 4, 'marguerites', 'longue', 2), (4.08, -0.56, -6, 'mimosas', 'chemise', 3), (4.93, -0.5, -14, 'pivoines', 'bretelles', 4)): chez(A, robe_fleurie, s, d, ZF, g, m, t, k)
+    for x, y, g in ((0.27, 1.98, 1), (3.62, 5.33, 2)): guirlande(A, x, y, 2.86, -0.3, g)
+    chez(A, seau, 1.12, -0.26, ZF, 0, 0.2, ('c-coquelicot', 'c-creme', 'c-mimosa'), 1, 7); chez(A, seau, 4.52, -0.25, ZF, 0, 0.21, ('c-bleu', 'c-creme', 'c-rose'), 3, 7); chez(A, paille, 1.84, -0.26, ZF, 10, 0.16, 'c-bleu')
+    chez(A, seau, 2.75, -1.75, TV + 0.012, 0, 0.18, ('c-mimosa', 'c-creme', 'c-coquelicot'), 4, 7)
+    facade(A, baies, porte, ZF, 3.1, (3.78, 3.87), caissons=1, meneaux=1); store(A, 1.2, 3.74, 3.29, 0.44, (0.1, 2.1, 3.5, 5.5), 12, l)
+    A.part = 'papiers'; E.affiche(A, 'papier', 2.62, 1.22, 0.36, 0.396, -0.035); E.pied(A, 0, A.L)
+    return a_lombre(allege(A))
+
+
+RECETTES = {'etamine': (etame, HAUT), 'serenade': (aubaine, HAUT), 'florine': (sophie_flore, HAUT), 'dimanche': (weekend, HAUT), 'tourmaline': (rubber, HAUT), 'artus': (arthus, HAUT), 'madeleine': (madeleine, HAUT), 'croizel': (croizel, HAUT), 'jamais': (jamais, HAUT), 'centrale': (centrale, HAUT), 'cuvex': (cuvex, HAUT), 'caramel': (caramel, HAUT),
             'kuiten': (kuiten, HAUT), 'cosy': (cosy, HAUT), 'village': (village, HAUT), 'baleine': (gateau, HAUT), 'iksolo': (kikks, HAUT), 'jacadabra': (jacadit, HAUT)}      # la recette et le plafond de sa pièce

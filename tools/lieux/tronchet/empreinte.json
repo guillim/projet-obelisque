@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 32,
+  "version": 33,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -1725,7 +1725,7 @@
    {
     "cle": "madeleine",
     "metier": "cafe",
-    "version": 2,
+    "version": 3,
     "x": -11.558,
     "y": 679.0,
     "nx": 0.999972,
@@ -1737,7 +1737,7 @@
    {
     "cle": "croizel",
     "metier": "chocolatier",
-    "version": 2,
+    "version": 3,
     "x": -14.3,
     "y": 696.8,
     "nx": 1,
@@ -1748,7 +1748,7 @@
    {
     "cle": "jamais",
     "metier": "vetements",
-    "version": 2,
+    "version": 3,
     "x": -14.3,
     "y": 706.3,
     "nx": 1,
@@ -1759,7 +1759,7 @@
    {
     "cle": "centrale",
     "metier": "opticien",
-    "version": 1,
+    "version": 2,
     "x": -14.3,
     "y": 713.35,
     "nx": 1,
@@ -1814,7 +1814,7 @@
    {
     "cle": "village",
     "metier": "cafe",
-    "version": 1,
+    "version": 2,
     "x": 14.4491,
     "y": 794.95,
     "nx": -0.999996,
@@ -1838,7 +1838,7 @@
    {
     "cle": "iksolo",
     "metier": "vetements",
-    "version": 2,
+    "version": 3,
     "x": -14.3,
     "y": 795.0,
     "nx": 1.0,
@@ -1860,7 +1860,7 @@
    {
     "cle": "dimanche",
     "metier": "cafe",
-    "version": 1,
+    "version": 2,
     "x": -14.3,
     "y": 824.85,
     "nx": 1.0,
@@ -1891,6 +1891,40 @@
     "demi": 3.9,
     "haut": 3.53,
     "drapeau": 3.65
+   },
+   {
+    "cle": "etamine",
+    "metier": "vetements",
+    "version": 1,
+    "x": -14.3,
+    "y": 846.55,
+    "nx": 1.0,
+    "ny": 0.0,
+    "demi": 3.35,
+    "haut": 3.53,
+    "drapeau": 3.65
+   },
+   {
+    "cle": "serenade",
+    "metier": "vetements",
+    "version": 1,
+    "x": -14.3,
+    "y": 853.1,
+    "nx": 1.0,
+    "ny": 0.0,
+    "demi": 2.9,
+    "haut": 4.54
+   },
+   {
+    "cle": "florine",
+    "metier": "vetements",
+    "version": 1,
+    "x": -14.3,
+    "y": 867.2,
+    "nx": 1.0,
+    "ny": 0.0,
+    "demi": 2.8,
+    "haut": 3.96
    }
   ],
   "pres_coupe": {
@@ -1917,27 +1951,30 @@
    "octets_en_plus": 51200
   }
  },
- "sha256": "44ee8fa018104c088e4c513be70d90d18d42098ad9cc7c498e89f3677caaf291",
+ "sha256": "694358978efd665ad20ecd14a31562de19199c3848c57af4fa3e7f70addacafe",
  "annexes": {
   "tronchet-mathurins-v4.txt": "a005358026d32158302187372011ecd0f1135f5953665ed281364e29538d2d04",
   "tronchet-vignon-v5.txt": "551863c963a35ca00b53958326a61e3e9b7c9713e2331bf5c95ee4ebc86152a0",
   "tronchet-vignon-vignon-v3.txt": "171c70321e05226860da3758cd09125064f4fc1abca81c05a7fd74808bc27c03"
  },
  "pres": {
-  "tronchet-pres-madeleine-v2.txt": "982059df7a155969c02accaaef9651e067b830e38d7d44c27eb2d57d5a06d720",
-  "tronchet-pres-croizel-v2.txt": "46857a3e75aa6f382147988dc3015c2f45074a8355a4e3b8030404f9c449c8b8",
-  "tronchet-pres-jamais-v2.txt": "602d31eb9dea7f110e3abaad9212ef62d00b908146d84f0ead4120dc03c0818b",
-  "tronchet-pres-centrale-v1.txt": "28cc6572ef7d3f9de3c40d6435c390e47c45b365765abd6fbfb9b3a8c027ce65",
+  "tronchet-pres-madeleine-v3.txt": "40391555933d181ec0877673483ba4f18ad6f98fd069a20646e34fa04ac00aeb",
+  "tronchet-pres-croizel-v3.txt": "46a86abca2d297fb30353b31a6736f3e7622d147472d69367214b3c5fa23fa9d",
+  "tronchet-pres-jamais-v3.txt": "6097867de22f99c5f56ebfa0800758bf6c3247b06636754846786d482b71b3b6",
+  "tronchet-pres-centrale-v2.txt": "71499d7d9be8478ed4e7952408c48307e955abc610f134646740f215ff17dab8",
   "tronchet-pres-cuvex-v1.txt": "3c6cd330d7e36913c926b7455d84f37afc0dc7f3ef142959a89e68fddac9339f",
   "tronchet-pres-caramel-v1.txt": "906a431a524ab612446edd100f89dcf5fef0b79d8ca6fae58e0f4dd723b6ad74",
   "tronchet-pres-kuiten-v2.txt": "14a11c7e232cae22ed0d892d5e9b825f3d00c9d81fa8871b39bfa2007d1c325c",
   "tronchet-pres-cosy-v2.txt": "0ef0be4a694e5aaeb4c5b2eb859ae94bfa7835d2f988d624a9d04405713823c8",
-  "tronchet-pres-village-v1.txt": "d649bedb0857334f7b872f52c25f6eed46d8c8493af25e2d910e66b1d093d91e",
+  "tronchet-pres-village-v2.txt": "af5081276e0fb81e985c23b857234df2fa64d29ce23ea955d4202de92bf527a0",
   "tronchet-pres-baleine-v2.txt": "e7e0576938d8dfa72edde44a71861eeb76316a95e25b67566506879a92986811",
-  "tronchet-pres-iksolo-v2.txt": "5cecdd6cd9485ab4050cfcc3ad82569cc368248c8dc05c9bdf73d87d55506b76",
+  "tronchet-pres-iksolo-v3.txt": "7cba7f875566fe50d07d900e797c18ee92b16f129283b30611e38cabea465368",
   "tronchet-pres-jacadabra-v2.txt": "99812b9bb3a187f41bdac68461b1abc22acf0d81c589fb66d49628d46b22f73f",
-  "tronchet-pres-dimanche-v1.txt": "746cf71d7930be638c1d8fe1c9a6b1486bfad2b8d75398da0346800d34c8673f",
+  "tronchet-pres-dimanche-v2.txt": "09ed47655e14c180edeaf0142c1b51e419697900c5da43aad3d2d937c28dc2fb",
   "tronchet-pres-tourmaline-v1.txt": "c2666854c40dc6faf895726cdff50a4b377e3f8aaf3ec1611e32f3af917509ee",
-  "tronchet-pres-artus-v1.txt": "98e75245c1eb471382b50c3912e2710e8704773b76cd0b86af8a720f4e4448e8"
+  "tronchet-pres-artus-v1.txt": "98e75245c1eb471382b50c3912e2710e8704773b76cd0b86af8a720f4e4448e8",
+  "tronchet-pres-etamine-v1.txt": "f0bbe5da6ac73f543d3898fd56992b5ca25754cd3ecb32908c347336a2475c41",
+  "tronchet-pres-serenade-v1.txt": "890ac5c2bcc1e9604d3c493cda7ea8573936d4b99efc14a9c0fd6552019e27a9",
+  "tronchet-pres-florine-v1.txt": "c5f8a889ae1bec57771ae66fe365a373ce161d56400f3f93974faa302efdb9a9"
  }
 }

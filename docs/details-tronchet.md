@@ -22,10 +22,10 @@ Relevé T552, 26 décembre 2026 ; règle : `lieux/enseignes.md` ; noms, tri, bud
 | 829–831 | 3 | montres | Rubber B | Rubber D | noir, capitales blanches | montres ; HD (T971) | T | photo 10/26 |
 | 832–840 | 8 | sous-vêtements | Arthur | Arthus | boiserie rouge sombre `#451a16`, capitales crème larges, étage compris | caleçons à motifs ; HD (T971) | P | photo 10/26 |
 | 840–843 | 3 | vapotage | No Smoking Club | No Smocking Club | blanc, écran lumineux | écran | T | photo 10/26 |
-| 843–850 | 7 | lingerie | Etam | Étame | noir `#141315`, écriture blanche fine au centre | ensembles, portants | P | photo 10/26 |
-| 850–856 | 6 | lingerie | Aubade | Aubaine | noir, écriture blanche | grande image noir et blanc | E | photo 10/26 |
+| 843–850 | 7 | lingerie | Etam | Étame | noir `#141315`, écriture blanche fine au centre | ensembles, portants ; HD (T991) | P | photo 10/26 |
+| 850–856 | 6 | lingerie | Aubade | Aubaine | noir, écriture blanche | grande image noir et blanc ; HD (T991) | E | photo 10/26 |
 | 859–864 | 5 | achat d'or | Gold Union | Gold Réunion | bleu nuit, lettres dorées | affiches | T | photo 10/26 |
-| 864–870 | 6 | mode | Sophie-flore | Sophie-flore (réel) | store vert sombre, lettres anciennes | robes | T | photo 10/26 |
+| 864–870 | 6 | mode | Sophie-flore | Sophie-flore (réel) | store vert sombre, lettres anciennes | robes ; HD (T991) | T | photo 10/26 |
 | 871–877 | 6 | mode | Charles Cotonay | Charles Cotonay (réel) | bois doré, bandeau rouge `#594935` | vitrine pleine | T | photo 10/26 |
 | 877–883 | 6 | lingerie | Princesse tam.tam | Princesse tim.tom | noir, lampes en guirlande | mannequins | T | photo 10/26 |
 | 883–887 | 4 | mode enfant | Colombine et Arlequin | Colombine et Arlequin (réel) | cadre orange vif `#691e08` à l'ombre, lettres dorées | costumes | E | photo 10/26 |

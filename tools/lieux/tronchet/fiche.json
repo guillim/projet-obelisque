@@ -2,7 +2,7 @@
   "//": "Rue Tronchet (T382, docs/details-haussmann.md). Aire, mâts (Ville de Paris, éclairage public, ODbL), bancs, passages, pavés et fond tenus à la main ; arbres du relevé de la Ville.",
   "rang": 3,
   "paquet": {
-    "version": 32,
+    "version": 33,
     "constructeur": "brouillon",
     "releve": {
       "bbox": [
@@ -1727,7 +1727,7 @@
       {
         "cle": "madeleine",
         "metier": "cafe",
-        "version": 2,
+        "version": 3,
         "x": -11.558,
         "y": 679.0,
         "nx": 0.999972,
@@ -1739,7 +1739,7 @@
       {
         "cle": "croizel",
         "metier": "chocolatier",
-        "version": 2,
+        "version": 3,
         "x": -14.3,
         "y": 696.8,
         "nx": 1,
@@ -1750,7 +1750,7 @@
       {
         "cle": "jamais",
         "metier": "vetements",
-        "version": 2,
+        "version": 3,
         "x": -14.3,
         "y": 706.3,
         "nx": 1,
@@ -1761,7 +1761,7 @@
       {
         "cle": "centrale",
         "metier": "opticien",
-        "version": 1,
+        "version": 2,
         "x": -14.3,
         "y": 713.35,
         "nx": 1,
@@ -1816,7 +1816,7 @@
       {
         "cle": "village",
         "metier": "cafe",
-        "version": 1,
+        "version": 2,
         "x": 14.4491,
         "y": 794.95,
         "nx": -0.999996,
@@ -1840,7 +1840,7 @@
       {
         "cle": "iksolo",
         "metier": "vetements",
-        "version": 2,
+        "version": 3,
         "x": -14.3,
         "y": 795.0,
         "nx": 1.0,
@@ -1862,7 +1862,7 @@
       {
         "cle": "dimanche",
         "metier": "cafe",
-        "version": 1,
+        "version": 2,
         "x": -14.3,
         "y": 824.85,
         "nx": 1.0,
@@ -1893,6 +1893,40 @@
         "demi": 3.9,
         "haut": 3.53,
         "drapeau": 3.65
+      },
+      {
+        "cle": "etamine",
+        "metier": "vetements",
+        "version": 1,
+        "x": -14.3,
+        "y": 846.55,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 3.35,
+        "haut": 3.53,
+        "drapeau": 3.65
+      },
+      {
+        "cle": "serenade",
+        "metier": "vetements",
+        "version": 1,
+        "x": -14.3,
+        "y": 853.1,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 2.9,
+        "haut": 4.54
+      },
+      {
+        "cle": "florine",
+        "metier": "vetements",
+        "version": 1,
+        "x": -14.3,
+        "y": 867.2,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 2.8,
+        "haut": 3.96
       }
     ],
     "pres_coupe": {

@@ -109,6 +109,8 @@ class Brouillon:
             d['batiments'] = [b for b in d['batiments'] if len(b.get('s', ())) < 3 or abs(aire_s(b['s'])) > 60 or not any(PLN.dans_boite(a, *b['s'][0]) for a in st['aire'])]
             # T828 : `sans_verandas` (m), une emprise de moins de 60 m² à l'égout plus bas (terrasse vitrée de café) n'est pas un immeuble : elle sortait un corps de façade de 7 m sur le trottoir
             if v := st.get('sans_verandas'): d['batiments'] = [b for b in d['batiments'] if len(b.get('s', ())) < 3 or b.get('egout', 99) > v or abs(aire_s(b['s'])) > 60]
+            # T991 : `kiosques_releve` [[x, y], …] (mètres du jeu) : un kiosque que le relevé donne pour un immeuble (B1470 : 24 m de haut, seul au milieu du carrefour) ; `meubler_rue` le pose
+            for q in st.get('kiosques_releve', []): d['batiments'] = [b for b in d['batiments'] if len(b.get('s', ())) < 3 or not dedans(b['s'], *self.rl.lieu(*q))]
             # T847 : `sans_edicules` (m²), une emprise plus petite que cela à laquelle la Ville ne donne aucun égout (terrasse vitrée, kiosque, passerelle) n'est pas un immeuble
             if v := st.get('sans_edicules'): d['batiments'] = [b for b in d['batiments'] if len(b.get('s', ())) < 3 or b.get('egout') or abs(aire_s(b['s'])) >= v]
             for x, y, n in st.get('etages', []):
@@ -255,6 +257,7 @@ class Brouillon:
     def immeubles_pierre(self):
         FA, p, rue_ = self.FA, self.p, self.genre == 'rue'; ici_ = (lambda x, y: any(PLN.dans_boite(a, x, y) for a in self.st['aire'])) if 'aire' in self.st else (lambda x, y: p.lire(p.jouable, x, y))
         FA.pignons = self.st.get('pignons', [])
+        FA.sans_souche = [self.rl.lieu(*q) if self.rl else q for q in self.st.get('sans_souche', [])]      # T992 : [[x, y], …] du jeu : la souche à moins de 1,5 m du point n'est pas bâtie (toit bas devant les fenêtres de l'immeuble de derrière)
         FA.creux, FA.cadres = self.st.get('creux_baies', 0.27), self.st.get('cadres_rdc', False)      # T783 : profondeur des baies percées (m) ; T785 : encadrements de pierre au rez-de-chaussée, portes cochères plus larges et creuses, pas de baies de bureaux
         FA.flancs = self.st.get('flancs', False)                                   # T934 : les bouts des devantures en applique et de leurs corniches, fermés
         FA.variantes, FA.sobre, FA.recente = self.st.get('variantes', False), self.st.get('rdc_sobre', False), self.st.get('recente'); FA.rez_plat = FA.poser_rez_plat if FA.sobre == 'retours' else None; self.recents = {k for k, (c, _) in enumerate(p.immeubles) if any(dedans(c, *q) for q in self.st.get('recents', []))}      # T651 : hauts variés, rez-de-chaussée sans boutique inventée, immeubles récents
@@ -379,7 +382,7 @@ class Brouillon:
             if au_voisin(G[i]) or i in deco: continue
             # T990 : `style.pieds` [[x, y, z], …], milieu d'un front (à 2 m près) qui monte derrière un toit bas : mur nu jusqu'à l'étage qui commence à z ou plus haut
             FA.pied = next((z_ for x_, y_, z_ in self.st.get('pieds', []) if math.dist((x_, y_), j((x0 + x1) / 2, (y0 + y1) / 2)) < 2.0), 0.0)
-            FA.vitrines = sorted(v for b in self.commerces for v in b.sur(*G[i][:6]))      # T553 : les commerces de la fiche sur ce front ; T569 : ceux de l'est, sur leur propre feuille
+            FA.vitrines = [] if FA.pied else sorted(v for b in self.commerces for v in b.sur(*G[i][:6]))      # T992 : ni commerce derrière un toit bas (celui du corps bas y venait une seconde fois) ; T553 : les commerces de la fiche sur ce front ; T569 : ceux de l'est, sur leur propre feuille
             FA.coin = bool(self.BO and self.BO.sur(*G[i][:6]))                         # T570 : un pan coupé de moins de 7 m à commerce est un vrai front (`Maisons.rangee`)
             toit = max(3.4, self.p.epaisseur(x0, y0, x1, y1, nx, ny)) if M else self.fonds_p[i] if i in self.fonds_e else 3.4; L = math.dist((x0, y0), (x1, y1)); coupe = lambda pt: int(any(j != i and k[6] != 'N' and genre != 'N' and k[4] * nx + k[5] * ny < 0.9 and min(math.dist(pt, k[:2]), math.dist(pt, k[2:4])) < 1.2 for j, k in enumerate(G)))
             if i in self.fronts:
@@ -876,6 +879,7 @@ class Brouillon:
                 if q and not any(c * x > 0 and a - 2 <= y <= b + 2 for c, a, b in self.st.get('garees_rangs', [])): poser(*q, *((0.0, 0.12, 'potelet') if self.st.get('potelets') else (rot, 0.22, 'borne')))
         # T628, `style.bornes_plus` [[x, y] du jeu] : une borne posée à la main, là où l'aire s'arrête sans rien de dessiné
         for q in plus: poser(*q, 0.0, 0.22, 'borne')
+        for q in self.st.get('kiosques_releve', []): x, y = self.rl.lieu(*q); poser(x, y, 0.0, 3.0, 'kiosque'); self.ombre(x, y, 1.4, 1.4, 3.2, 0.7)
         DR = 0
         for b in self.d.get('velos', []):                                          # arceaux à vélos : en épi, perpendiculaires à la voie la plus proche
             w = self.voie(*PLN.points(b)[0])

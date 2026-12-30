@@ -47,6 +47,8 @@ describe('T678 : aucune voiture garée dans la largeur d\'une porte', () => {
   it('toutes les portes et tous les liens du catalogue, sans exception', () => {
     let avec = 0;
     for (const p of PORTES) {
+      // Zone autonome éloignée de la place (ex. gare desservie par train, sans débouché routier sur la Concorde)
+      if (p.a < 0 && (Math.abs(p.x) > PLACE.halfW + 10 || Math.abs(p.y) > PLACE.halfH + 10)) continue;
       const [s0, s1] = ouverture(p), noms = [nomDe(p.a), nomDe(p.b)], l = noms.flatMap(n => barrent(p, GAREES[n] ?? []));
       expect(s1 - s0, `${noms.join(' → ')} : largeur de la porte`).toBeGreaterThan(2.5);
       expect(l, `${noms.join(' → ')}${p.nom ? ' (' + p.nom + ')' : ''}, porte en (${p.x} ; ${p.y})`).toEqual([]);

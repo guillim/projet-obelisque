@@ -82,3 +82,14 @@ Paquet v12 (T702, 29 déc.) : la vue de l'Étoile gagne candélabres et voitures
 - **Mesures** (`node test/lieu.mjs georgev`) : 1 639 504 octets, 54 364 triangles au pire sur 60 000 (54 214 en v13), 39 appels sur 40 (inchangé), textures 21,7 Mio.
 - **Voisins non rebâtis** : dans `etoile`, `repli-volumes` aurait 7 triangles de plus (12,5 m² en tout, à plus de 24 m de haut) : laissé, pas regardé dans le jeu.
 - Essai : `client/test/t891-voisins.test.mjs`.
+
+## T992 (30 déc. 2026, v15) : les deux corps bas ramenés à leur étage (B1442)
+
+- **Défaut**, le même qu'aux vérandas d'`elysees` (T961, T990) : deux avancées d'un étage, (-1600 ; -33) devant la brasserie d'angle et (-1713 ; 28), montaient à 19,5 m avec les fenêtres et le toit du front voisin.
+- **Réparé** dans la fiche : les deux `fronts` s'arrêtent avant elles, quatre `pans` rendent la façade de l'immeuble de derrière (`maisons_fixes`), nue sous 10 m (`pieds`). Les corps bas ont leurs murs à 7,5 m et leur toit de 7,5 à 10,8 m.
+- **Outils communs**, sans effet ailleurs (`elysees` rebâti avec et sans : même fichier) : pas de boutique sur un front `pieds` (elle doublait la vraie, cachée dans le corps bas) ; `style.sans_souche` ôte deux souches de brique plantées devant les nouvelles fenêtres.
+- **Paquets comparés en entier** (v14, v15) : collisions, vie et poses des objets identiques. Hors des deux corps : la maison (-1704 ; 32) passe au soleil ; 110 triangles d'ombre de boutique de plus à la brasserie (caches refaits) ; un triangle de plafond à (-1472 ; -40) ; les vitrines des corps bas, 3,4 m de haut au lieu de 3,9 ; la vue lointaine d'`elysees`, relue dans son v17 (trois vérandas abaissées). Au sol, 224 m² au pied du corps sud retrouvent le soleil, 1,5 m² prennent de l'ombre.
+- **Mesures** (`node test/lieu.mjs georgev`) : 1 641 984 octets (1 639 504 en v14), 54 733 triangles au pire sur 60 000 (54 364), 39 appels sur 40 et textures 21,7 Mio (inchangés).
+- **Voisins non rebâtis** : la vue lointaine d'`elysees` (corps sud) et celle d'`etoile` (corps nord) les montrent encore hauts : au plus 364 et 301 pixels sur 518 400 vus du trottoir, derrière les feuillages (calcul hors du jeu).
+- **Limites** : vu d'en haut, une fente de 0,3 m entre le toit bas et la corniche de derrière, comme partout avec ce générateur ; temps d'image non mesuré, rien vu sur iPhone.
+- Essai : `client/test/t992-georgev.test.mjs` (6 cas sur 10 échouent en v14).

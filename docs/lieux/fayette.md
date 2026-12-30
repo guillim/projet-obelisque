@@ -146,3 +146,13 @@ Un réverbère revenu (18, comme avant T710), glissé de moins de 3 m ; un arcea
 - **Limites** : aux étages, les retours restent à plat ; le reflet est peint pour un regard depuis le trottoir, il ne bouge pas avec la caméra ; les fonds d'îlot, à 50 m de la rue, gardent sur leur tranche le dessin de l'atlas.
 
 **Pas vérifié** : nuit ; temps d'image ; iPhone. Aucune suite de rendu lancée.
+
+## T991 : le coin de la rue Halévy rendu à `opera` (B1440, 30 déc., paquet v19)
+
+- **Défaut** : rue ouverte, `fayette` posait sa copie de la maison du coin (445 à 458 ; 1092 à 1115) devant la boutique rouge d'`opera`, l'enseigne et la vitrine se mêlaient au mur. La maison passe en `volumes` de genre `voisin` : `fayette` n'en garde que l'ombre au sol, `opera` la dessine seul.
+- **`opera` rendu** (cédé à plus de 150 m, redemandé à 195) : le coin ne se voit pas à plus de 72 m de l'origine de la rue. S'il tarde à revenir, `repli.garder` tient la maison entière dans la vue de remplacement : 1 143 triangles, jamais dessinés avec `opera`. Sans cela, un quart des rayons tirés sur le coin passaient au travers.
+- **Tout le lieu comparé** (v18, v19) : seuls partent les murs, la pierre et les volumes de cette maison (342 triangles) ; les feuilles `sol`, `sol-c` et `route-00` changent sous son ombre ; mobilier et collisions inchangés. `loin-fayette-volumes` d'`opera` reçoit 14 petits triangles de mobilier que la copie cachait, (464 à 472 ; 1096 à 1104). `peletier` ne dessine pas ce coin.
+- **Coût** : 1 588 140 puis 1 601 288 octets ; 47 100 puis 47 901 triangles au paquet, 342 de moins à l'image quand `opera` est là.
+- **Essai** : `t991-carrefour.test.mjs` (47 rayons sur la boutique cachés en v18, aucun ensuite ; le coin plein dans la vue de remplacement).
+
+**Pas vérifié** : nuit ; temps d'image ; iPhone. Aucune suite de rendu lancée.

@@ -210,7 +210,7 @@ export function placer(noms: readonly Nom[], v: Vue, large: (n: Nom) => number, 
       const x = nom.p[0] * k, y = -nom.p[1] * k, a = avant.get(nom)?.s; let s = 0, mieux = Infinity, X = 0, Y = 0;
       // son point d'abord, la place d'avant ensuite ; sinon tout autour (seize directions), au plus près, sans croiser un autre trait
       for (let i = 0; i < 81; i++) {
-        const r = i && 17 + 9 * Math.ceil(i / 16), dx = r * Math.cos(i * Math.PI / 8), dy = r * Math.sin(i * Math.PI / 8), u = x + dx, v = y + dy, R = ROND + (i === a ? 1 : 4);
+        const r = i && 17 + 9 * Math.ceil(i / 16), dx = r * Math.cos(i * Math.PI / 8), dy = r * Math.sin(i * Math.PI / 8), u = x + dx, v = y + dy, R = ROND + (i === a ? 1 : 5);
         if (!loin(u, v, R) || !libre([u - R, v - R, u + R, v + R])) continue;
         const m = i && i !== a ? i + [0.4, 0.6, 0.8].filter(t => !loin(x + dx * t, y + dy * t, 0, traits)).length * 24 : i ? -1 : -2;
         if (m < mieux) { mieux = m; s = i; X = dx; Y = dy; }

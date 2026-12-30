@@ -107,7 +107,7 @@ Rebâti ; comparé maille par maille au v15, seule `loin-fayette-volumes` change
 - **La vue** : 8 302 triangles (6 986), dont 1 180 rendus à `garnier` (828).
 - **Écarté** : `pas: 3`, plus léger (1 770 760 octets, 6 938 triangles), mais le témoin de `t854` tombe à 136 points sur 200 demandés.
 - **À la caméra du jeu**, `fayette` fermé : le coin de la rue Halévy est propre, le reste de la rue est presque le même. De la place de l'Opéra (432 ; 912), seul `garnier` est montré : cette vue n'y est pas dessinée. `fayette` ouvert, elle est cachée.
-- **Limite** : au nord du carrefour (408 à 472 ; 1160 à 1208), la vue longe encore à moins de 1,2 m des façades de `opera` ; rien ne se voit sur les images (B1310).
+- **Limite** : au nord du carrefour (408 à 472 ; 1160 à 1208), la vue longe encore à moins de 1,2 m des façades de `opera` ; rien ne se voit sur les images (B1310 ; ôté par T991, v19).
 
 ## T960 : la rue La Fayette fermée n'est plus trouée, la banque n'a plus de fente (30 déc., paquet v17)
 
@@ -129,4 +129,17 @@ Rebâti ; comparé maille par maille au v15, seule `loin-fayette-volumes` change
 
 **Essai** : `t960-opera.test.mjs` (façade de droite pleine mètre par mètre, sol continu jusqu'à 130 m, aucun rayon à travers la banque) ; ses trois essais sont rouges sur le v16.
 
-**Limites**. Rue ouverte, `fayette` dessine sa propre copie du coin de la rue Halévy (445 à 458 ; 1092 à 1115) par-dessus la boutique « Étame » d'`opera` : l'enseigne et la vitrine se mêlent au mur. Le défaut est dans le paquet `fayette`, antérieur, et son relevé manque ici (B1440). B1310 a une autre cause et reste ouvert.
+**Limites**. Rue ouverte, `fayette` dessine sa propre copie du coin de la rue Halévy (445 à 458 ; 1092 à 1115) par-dessus la boutique « Étame » d'`opera` : l'enseigne et la vitrine se mêlent au mur. Le défaut est dans le paquet `fayette`, antérieur (B1440). B1310 a une autre cause. Les deux sont réparés par T991, plus bas et dans `fayette.md`.
+
+## T991 : le carrefour de la rue La Fayette (v18, v19)
+
+**B1470, le pan de façade isolé** (448 ; 1152). C'est le **kiosque à journaux** du carrefour (12 m² au relevé), bâti comme un immeuble de 23 m : un « édicule » de moins de 60 m² n'était ôté que dans l'`aire`. Ni compléter, ni seulement ôter : `kiosques_releve` pose le kiosque du jeu à sa place, et `ilots` rend au carrefour le nez de trottoir de la Ville, que `fayette` dessinait déjà et `opera` non. L'immeuble derrière, que la tranche cachait, reçoit ses fenêtres du 2e au 4e étage (18 triangles). Rien d'autre ne change dans le lieu : mobilier, façades et collisions comparés triangle par triangle.
+
+- **Voisins** : `fayette` (v18) et `haussmann` (v22) dessinaient la même tranche dans leur vue d'`opera` ; rebâtis. `haussmann` le devait aussi pour sa feuille de sol, la même que celle d'`opera` à l'octet (`t559-raccord`). Les outils d'aujourd'hui y changent autre chose, à l'identique quand on le rebâtit sans T991 : huit bornes et corbeilles se déplacent d'environ 0,8 m, deux potelets disparaissent, (-80 ; 1010) et (37 ; 1040), sa vue de `havre` se met à jour. `garnier` ne dessinait pas la tranche.
+- **Essai** : `t991-carrefour.test.mjs`, rouge sur les anciens paquets.
+
+**B1310, la vue doublée au nord du carrefour** (v19 ; 408 à 478 ; 1160 à 1200). Porte de `fayette` fermée, `loin-fayette-volumes` redessinait en murs nus les deux immeubles qu'`opera` dessine lui-même, dans le plan de ses propres fonds ou 0,6 m derrière ses façades. Deux contours d'`ecarter` les ôtent : 22 triangles.
+
+- **Aucun trou** : 18 228 rayons tirés de huit points du carrefour rencontrent le même obstacle à la même distance, avec ou sans ; de 48 m de haut, 38 rayons sur 7 616 touchent le revers d'un mur 0,7 à 1,4 m plus loin, un seul passe une fente au ras d'un toit (419 ; 1174). Porte ouverte, la vue est cachée : rien ne change.
+- **Gardé** : le relief de la vue de (469 ; 1203) à (475 ; 1210) et de (480 ; 1160) à (487 ; 1162), où `opera` n'a qu'un mur nu derrière ; et le pignon (478 ; 1170), visible par-dessus le toit.
+
