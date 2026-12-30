@@ -71,6 +71,10 @@ describe('qui la porte', () => {
     const p = image(5, 0, N); expect(p.modeles, 'un promeneur a le corps du joueur').toContain(j.modeles[0]); expect(p.portees).toBe(0);
     expect(image(40, 1, 1).portees).toBe(0);
   });
+  it('les mèches ne sont dessinées que si quelqu’un de ce corps les porte', () => {
+    const large = () => Math.max(...bc.S.children.filter(o => /^proche-\d+-0-coupe/.test(o.name) && (o as THREE.InstancedMesh).count).map(o => { const g = (o as THREE.InstancedMesh).geometry, u = g.getAttribute('uv'); let m = 0; for (let k = 0; k < g.drawRange.count; k++) m = Math.max(m, u.getX(g.index!.getX(k))); return m; }));
+    image(5, 1, 1); expect(large()).toBeGreaterThan(2); image(5, 0, N); expect(large()).toBeLessThan(1.5);
+  });
   it('à plusieurs, le plus proche seulement ; la relève se fait en fondu, sans aller-retour autour du seuil', () => {
     expect(image(5, 1, 6).portees).toBe(1);
     // le joueur 0 s'éloigne et revient de 0,2 m autour des 8 m où il perd le tissu : son habit ne change qu'une fois

@@ -16,8 +16,8 @@ export const COIFFE_HEROS: Record<number, { crane: number; chignon: number; long
 };
 const SEG = 2;
 
-/** Le modèle avec ses mèches de joueur ; `racine` : place dans l'atlas d'où elles prennent leur couleur. */
-export function mechesHeros(m: Proche, rang: number): { mod: Proche; racine: [number, number] } | null {
+/** Le modèle avec ses mèches de joueur, à la fin de la liste découpée (`sans` : longueur de la liste sans elles) ; `racine` : place dans l'atlas d'où elles prennent leur couleur. */
+export function mechesHeros(m: Proche, rang: number): { mod: Proche; racine: [number, number]; sans: number } | null {
   const o = COIFFE_HEROS[rang], coupe = m.listes.findIndex(l => l.coupe); if (!o || coupe < 0) return null;
   const c: V = [m.joints[B.head].x, m.joints[B.head].y + CENTRE_TETE, m.joints[B.head].z], T = m.listes.find(l => !l.coupe)!.idx[0], P = (i: number): V => [m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]], N = (i: number): V => [m.nrm[i * 3], m.nrm[i * 3 + 1], m.nrm[i * 3 + 2]];
   // cuir chevelu : les triangles de la tête au-dessus du front et derrière les oreilles
@@ -59,5 +59,5 @@ export function mechesHeros(m: Proche, rang: number): { mod: Proche; racine: [nu
   if (n0 + nv > 65535) return null;
   const bi = new Float32Array(nv * 4), bw = new Float32Array(nv * 4); for (let i = 0; i < nv; i++) { bi[i * 4] = B.head; bw[i * 4] = 1; }
   const l = m.listes[coupe], t = new Uint16Array(l.idx[0].length + ix.length); t.set(l.idx[0]); t.set(ix, l.idx[0].length);
-  return { racine: [m.uv[haut * 2], m.uv[haut * 2 + 1]], mod: { ...m, pos: joindre(m.pos, pos), nrm: joindre(m.nrm, nrm), uv: joindre(m.uv, uv), bi: joindre(m.bi, bi), bw: joindre(m.bw, bw), listes: m.listes.map((x, j) => j === coupe ? { coupe: true, idx: [t, x.idx[1], x.idx[2]] } : x) } };
+  return { sans: l.idx[0].length, racine: [m.uv[haut * 2], m.uv[haut * 2 + 1]], mod: { ...m, pos: joindre(m.pos, pos), nrm: joindre(m.nrm, nrm), uv: joindre(m.uv, uv), bi: joindre(m.bi, bi), bw: joindre(m.bw, bw), listes: m.listes.map((x, j) => j === coupe ? { coupe: true, idx: [t, x.idx[1], x.idx[2]] } : x) } };
 }
