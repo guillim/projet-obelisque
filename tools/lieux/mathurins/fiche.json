@@ -2,7 +2,7 @@
   "//": "Rue des Mathurins (T587 brouillon, T588 dessin, T598 d'après photos, T710 rue Pasquier, T714 ouverture ; docs/details-mathurins.md) : tenu à la main.",
   "rang": 28,
   "paquet": {
-    "version": 10,
+    "version": 11,
     "constructeur": "boutiques_mathurins",
     "releve": {
       "bbox": [
@@ -1314,7 +1314,224 @@
           ]
         ]
       }
-    ]
+    ],
+    "pres": [
+      {
+        "cle": "mtarome2",
+        "metier": "beaute",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -220.979,
+        "y": 923.596,
+        "nx": -0.968159,
+        "ny": -0.250335,
+        "demi": 5.25,
+        "haut": 2.78
+      },
+      {
+        "cle": "mtchrysope",
+        "metier": "bijoux",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -110.234,
+        "y": 912.262,
+        "nx": 0.339431,
+        "ny": -0.940631,
+        "demi": 2.8,
+        "haut": 3.1
+      },
+      {
+        "cle": "mtpiada",
+        "metier": "restaurant",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -46.046,
+        "y": 924.976,
+        "nx": -0.336855,
+        "ny": 0.941556,
+        "demi": 4.9,
+        "haut": 3.1
+      },
+      {
+        "cle": "mtcoulisses",
+        "metier": "cafe",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -65.724,
+        "y": 917.936,
+        "nx": -0.336836,
+        "ny": 0.941563,
+        "demi": 1.8,
+        "haut": 3.019
+      },
+      {
+        "cle": "mtgreville",
+        "metier": "cafe",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": -80.577,
+        "y": 912.622,
+        "nx": -0.336851,
+        "ny": 0.941558,
+        "demi": 2.575,
+        "haut": 3.1
+      },
+      {
+        "cle": "mtserrurier",
+        "metier": "restaurant",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": -225.959,
+        "y": 858.783,
+        "nx": -0.363599,
+        "ny": 0.931555,
+        "demi": 6.6,
+        "haut": 2.78
+      },
+      {
+        "cle": "mtserrurier2",
+        "metier": "restaurant",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": -216.056,
+        "y": 856.635,
+        "nx": 0.967979,
+        "ny": 0.251032,
+        "demi": 3.0,
+        "haut": 2.78
+      },
+      {
+        "cle": "mtophelie",
+        "metier": "hotel",
+        "auto": true,
+        "variante": 2,
+        "version": 1,
+        "x": -96.282,
+        "y": 900.66,
+        "nx": 0.998385,
+        "ny": 0.056819,
+        "demi": 3.3,
+        "haut": 2.78
+      },
+      {
+        "cle": "mtophelie2",
+        "metier": "hotel",
+        "auto": true,
+        "variante": 2,
+        "version": 1,
+        "x": -103.455,
+        "y": 904.356,
+        "nx": -0.33929,
+        "ny": 0.940682,
+        "demi": 4.0,
+        "haut": 2.843
+      },
+      {
+        "cle": "mtecrins",
+        "metier": "bijoux",
+        "auto": true,
+        "variante": 2,
+        "version": 1,
+        "x": -158.532,
+        "y": 884.49,
+        "nx": -0.339296,
+        "ny": 0.94068,
+        "demi": 4.55,
+        "haut": 3.1
+      },
+      {
+        "cle": "mtecrins2",
+        "metier": "bijoux",
+        "auto": true,
+        "variante": 2,
+        "version": 1,
+        "x": -163.795,
+        "y": 877.199,
+        "nx": -0.981528,
+        "ny": -0.191319,
+        "demi": 3.0,
+        "haut": 2.78
+      },
+      {
+        "cle": "mtwicket",
+        "metier": "cafe",
+        "auto": true,
+        "variante": 4,
+        "version": 1,
+        "x": -179.217,
+        "y": 877.146,
+        "nx": -0.336943,
+        "ny": 0.941525,
+        "demi": 4.6,
+        "haut": 2.872
+      },
+      {
+        "cle": "mttrinitaires",
+        "metier": "hotel",
+        "auto": true,
+        "variante": 3,
+        "version": 1,
+        "x": -191.927,
+        "y": 872.597,
+        "nx": -0.336946,
+        "ny": 0.941524,
+        "demi": 6.5,
+        "haut": 2.503
+      },
+      {
+        "cle": "mtgreville2",
+        "metier": "cafe",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": -84.456,
+        "y": 905.31,
+        "nx": -0.998572,
+        "ny": -0.053425,
+        "demi": 3.3,
+        "haut": 2.78
+      },
+      {
+        "cle": "mtcanberra",
+        "metier": "hotel",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -187.203,
+        "y": 884.567,
+        "nx": 0.329069,
+        "ny": -0.944306,
+        "demi": 4.6,
+        "haut": 2.987
+      },
+      {
+        "cle": "mtpharmacie",
+        "metier": "pharmacie",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -180.592,
+        "y": 886.871,
+        "nx": 0.329065,
+        "ny": -0.944307,
+        "demi": 1.8,
+        "haut": 3.1
+      }
+    ],
+    "pres_coupe": {
+      "entiers": [],
+      "tailles": [],
+      "fonds": [
+        "mathurins-sol"
+      ]
+    }
   },
   "catalogue": {
     "octetsMax": 2097152,

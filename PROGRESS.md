@@ -11401,6 +11401,12 @@ Adoptée par le propriétaire sur planches avant / après (30 déc. : « ça me 
   Le passage de 19 à 4 % sur `n-t1080-nord` entre 2 et 3 n'est pas expliqué : cette vue n'a pas de voiture allégée ; le bruit d'une série à l'autre est de cet ordre.
 - **T432, quatrième vue** : les 20 000 triangles de plus (225 042 → 244 980) sont deux voitures garées, à 9,6 et 12,1 m de la caméra, passées de l'intermédiaire (4 336 à elles deux) au détaillé (24 300). Tout à l'image : ce compte ne contient pas d'ombre. Roues vues de dos : 240 580. Plafond 227 500 → 242 900, les trois autres inchangés.
 - **Pas fait** : essais de rendu, bascule de 16 à 19 m image par image, iPhone.
+- **Corrections de relecture (30 décembre).**
+  - Tour sur place, rue Royale, un tour en (-10,8 ; 278,1) et un en (-4 ; 300), circulation figée : 24 changements de niveau (19 + 5) avant, 0 après. Cause : seules les voitures dans le champ se disputaient les places, à une distance prise depuis une caméra qui tourne à 4,7 m du joueur. `fleet.centre` ; l'essai du tour compte 14 changements sur l'ancien `cars.ts`. Circulation en marche : il en reste 2, sur deux voitures (20 avant).
+  - `royale.garees`, circulation retirée : 141 691 → 136 665 triangles, 85 → 82 appels.
+  - Roues : essai `JANTE_CUITE` [0x505050, 0x989898] et [0x888888, 0xb8b8b8], retiré (citadine 110 → 99 pour 92 devant la façade, mais 70 → 65 pour 80 dans la rue ; SUV à 34,9 m, 63 → 60 pour 74).
+  - Garée (-7,7 ; 226,4) qui perd puis reprend le détail en marchant : une voiture de la circulation plus proche prend une des deux places (vu à la 5e de six marches ; elle arrivait en (1,6 ; 217,2)). Laissé tel quel.
+
 ## T1070 : mobilier commun des rues, essai sur `haussmann` et `garnier` (30 décembre)
 
 Règles et limites : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `client/src/zones/mobilier.ts`, `mobilier-modeles.ts`, `tools/map/feuilles_fines.py`, `client/test/t1070-mobilier.test.ts`.
@@ -11436,6 +11442,44 @@ Règles et limites : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `
 - **`amsterdam`** : 61 façades relevées au lieu de 62, `am-okiliam` étant redessinée à son numéro (T1042).
 - **Non faits** : essais de rendu, temps d'image, vitest entier, iPhone.
 
+## T1064 : outil de pose, défauts trouvés à la relecture de T1056 (30 décembre)
+
+- **Soleil faux dans une rue en biais, deux défauts.** (1) `relever` tournait le soleil et ne le remettait pas : le `--batir` de la même commande cuisait sous ce soleil. (2) Les modules déjà chargés gardaient, eux, l'ancien soleil pendant le relevé : la `lumiere` de `devantures.json` était fausse pour toutes les façades de `mathurins` (34), `malesherbes` (67), `amsterdam` (61), `vignon` (132), `augustin` (36) et `havre` (3), aucun autre champ ne changeant. `jour_du_lieu` tourne le soleil partout, puis le rend.
+- **Preuve.** `mathurins`, copie de travail, un café et un hôtel : une commande contre deux, mêmes octets sur tout `client/public/zones`. Relevé neuf de `mathurins` identique à l'octet près à un témoin dont le soleil est tourné avant tout import. `tronchet` (pas de `repere`) : relevé identique à celui du dépôt, ses 14 boutiques `auto` ne bougent pas.
+- **Façade changée.** `verifier` arrête `--batir`, et `lieu.py <lieu> --pres`, avant toute écriture : absente, déplacée (plus de 2 mm) ou, pour `--batir`, commerce changé. `--poser` met la fiche à jour et le dit ; une clé absente du relevé reste dans la fiche.
+- **`--retirer <clé>`**, essayé pour de vrai sur la même copie : le lieu retrouve ses 37 012 triangles et les aires de toutes ses mailles, les paquets partent, et reposer les deux boutiques redonne les mêmes octets. Refuse une boutique faite à la main ou à part. Limite : le mur qu'un voisin cache sous `<lieu>/voisin` n'est rendu qu'au prochain bâti de ce voisin (la même clé sert à la jointure des deux rues) ; il est derrière la vitrine peinte.
+- **Boucles sans fin.** L'essai rejoue des départs qui bloquaient pour chacun des sept métiers ; garde ôtée une à une, rouge les sept fois (pour `cafe`, prouvé sur le code de l'essai lancé seul : le fichier entier attend ses autres essais de café).
+- **Mutations des deux nouveaux essais** : sans remettre le soleil, sans le tourner partout, sans `verifier` dans l'outil, sans `verifier` dans `construire`, sans mise à jour de la place, avec la disparue ôtée : rouges les six fois.
+- `--poser <clé faite à la main>` absente du relevé répond « faite à la main ».
+- **Réuni à T1063 (rue des Mathurins).** Les 16 paquets livrés par T1063 portaient la lumière fausse du relevé : refaits avant leur mise en ligne, sous le même numéro. Seule la couleur des sommets du châssis change ; formes, pièces et tableaux de la salle sont égaux, et `mathurins-v11` garde ses octets. Vu à 3 m sur la pharmacie : le montant de la porte, presque jaune, reprend le vert de la devanture simple. `--poser` sans clé laisse la fiche identique, variantes changées à la main comprises.
+- **À blanc, `--poser` puis `--batir`** : `mathurins`, sans clé, mêmes octets qu'ici, en une commande ou deux ; `tronchet`, ses 14 clés, mêmes octets que ceux en ligne, lieu compris. Sans clé, `tronchet` gagnerait deux boutiques devenues possibles, `tisanes` (salon de thé) et `orchange` (bijoux), ses 14 paquets restant identiques ; non posées.
+- Pas essayé : test de rendu, vitest entier, temps d'image, iPhone.
+- **CI de la PR 429, `t1028-drapeaux` rouge (30 déc.)** : l'essai comptait comme « restes » le dehors que toute boutique `auto` garde de la simple. Les 16 façades de `mathurins` en ont, pas `mtarome2` seule : l'arête avant de la corniche (2 triangles, d = 0,24 m, h de 3,18 à 3,87 m selon la façade, toujours au-dessus du bas du bandeau) ; les stores de `mtgreville`, `mtgreville2`, `mtserrurier`, `mtserrurier2` (d = 1,2 à 1,5 m, h ≥ 2,75 m) ; le drapeau de `mttrinitaires` (h de 2,95 à 3,55 m). Aucun en double, aucun devant les glaces ; les châssis HD s'arrêtent à d = 0,13 m et à 2 cm au-dessus du bas du bandeau. L'outil et les paquets ne changent pas. L'essai garde « 0 reste » pour les boutiques faites à la main et vérifie les `auto` autrement (HD sans rien dehors, reste au-dessus des glaces, pas de double) ; il échoue si la HD reprend la corniche, ou si un reste descend d'un mètre.
+
+## T1063 : rue des Mathurins, intérieurs automatiques et temps mesuré (30 décembre)
+
+**Résultat** : 16 façades sur 34 ont leur salle : 4 cafés (`mtcoulisses`, `mtgreville`, `mtgreville2`, `mtwicket`), 4 hôtels (`mtophelie`, `mtophelie2`, `mttrinitaires`, `mtcanberra`), 3 bijoutiers (`mtchrysope`, `mtecrins`, `mtecrins2`), 3 restaurants (`mtpiada`, `mtserrurier`, `mtserrurier2`), une parfumerie (`mtarome2`), une pharmacie (`mtpharmacie`). Annoncées : 21. L'écart : 4 coins de rue dont les salles se traversaient, et DJAVA (`mtnusa`), cantine asiatique prise pour un comptoir à grillades.
+**Refusées, 18** : coins (`mtwicket2`, `mtgreville3`, `mtophelie3`, `mtecrins3`), déjà en HD rue Tronchet (`marionnette`, `lainiers`), cantines asiatiques, T1061 (`mtkochi`, `mtbol`, `mthako`, `mthako2`, `mtnouilles`, `mtnusa`), sans métier (`mtarome1`, `mtarome3`, `mtallure`, `mtprovence`, `mttavan`, `mtencrier`).
+
+| Étape (heure d'horloge, machine partagée) | Utile | Retouche |
+|---|---|---|
+| Préparation (`npm ci`, carte brute) | 35 s | |
+| Relevé et tri | 17 s | |
+| Pose dans la fiche | 20 s | refaite une fois (coins) |
+| Bâti (métiers 19 s, boutiques 48 s, coupe 10 s) | 1 min 25 s | bâti cinq fois en tout |
+| Photos, 96 images, quatre navigateurs | 3 min 7 s | séries refaites (caméra, HD encore là) : 13 min |
+| Essais ciblés | 5 min 45 s | essais corrigés, hôtels, éclats : environ 30 min |
+| `check -- --lieu` | 1 min 6 s | relancé : 2 min 5 s |
+| **Total, 14 h 40 à 15 h 45 UTC : 1 h 05** | **environ 13 min** | **environ 50 min, lecture des images et documents compris** |
+
+- **Par boutique** : 3 s de bâti, 12 s de photos ; 4 min tout compris cette fois.
+- **Défauts de l'outil corrigés** : salles d'un même coin de rue (`coins_de_rue`, `pres_auto.py`) ; plante enfoncée dans le tapis d'un palace, deux hôtels identiques (`garnir_hotel.py`) ; DJAVA (`garnir_rapide.py`) ; une maison à plusieurs façades garde un seul décor (`poser`). Les garnitures de la rue Tronchet ne changent pas : leurs variantes (0 et 1) suivent le même code.
+- **Étoiles de soleil (`t743`)** : `Eclats` laissait la pièce fautive quand 24 cm ne suffisaient pas (jusqu'à 32,9 pour une borne de 12). Cinq boutiques corrigées par leur `variante` et par un tableau sans laiton ; borne inchangée. Remède dans l'outil (tourner la pièce) non fait : `pres_auto.py` est en cours de correction ailleurs.
+- **Essais corrigés, écrits pour la seule rue Tronchet** : `b1108` (nom des mailles, soubassements), `t995` (octets : 40 000 devient 52 100, le plus lourd mesuré par T1048, contrat 400 000 ; bandes du mur peint ; doublons comptés par rue), `t758` (feuille sans photo quand rien n'est fait à la main), `t743` (repasser par la place entre deux lieux).
+- **Vu dans `t743`, pas en jeu** : viser `vignon` en étant dans `mathurins`, à deux pas, n'aboutit pas tant que `mathurins` reste ouvert (`libre`, `zones.ts`) ; un saut par la carte de l'un à l'autre pourrait attendre derrière son écran. À vérifier.
+- **Poids** : lieu 1 173 280 octets (+6 512), 37 284 triangles (+272) ; 16 paquets, 505 112 octets en tout, 44 764 au plus ; 5 908 triangles au plus. La borne des 51 200 octets par lot de trois compte ce que pèse le lieu en plus de sa version sans photos : 0 ici.
+- **Reste** : orfèvres garnis en bijoutiers (B1540) ; cadres trop clairs au soleil (B1541) ; pans coupés encore peints à côté des salles ; quatre façades de rues de côté hors de l'aire de jeu.
+- **Non faits** : essais de rendu, temps d'image, vitest entier, iPhone.
 ## T1110 : corbeilles de rue à sac plastique vert (30 décembre)
 
 Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `corbeille` dans `client/src/zones/mobilier-modeles.ts`, `mobilier.ts`, `client/test/t1070-mobilier.test.ts`.
@@ -11446,3 +11490,10 @@ Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `corbeille` 
 - Vu : au cap 0 le poteau sautait d'un quart de tour à l'échange (les pièces cuites suivent la rue) ; son côté est lu dans la pièce cuite.
 - Sac opaque, lu comme du plastique à 3 m sur les captures ; un matériau transparent n'a pas été essayé.
 - Non vérifié : temps d'image (aucun modèle ni distance déjà en place n'a changé), iPhone, échange image par image.
+
+## T1101 : murs d'un lieu voisin dans l'aire d'un lieu ouvert (B1031, 30 déc. 2026)
+
+- **Diagnostic.** `zones.ts` (`dessiner`) ne dessine un lieu en plus du mien que s'il partage une porte avec le mien, s'il est du même carrefour, ou si les deux sont des sorties de la place. `rohan`→`tuileries`, `rivoli`→`carrousel`, `pepiniere`→`malesherbes` ne remplissent aucune condition : jamais à l'image là où l'on marche, rien changé. `royale`→`malesherbes` : seulement au carrefour `madeleine`, qui ôte alors le mur. `t715-murs` vérifie ces raisons.
+- **Corrigé** par `catalogue.rendus` (`zones/rendus.ts`, au décodage, paquets inchangés) : `louvre`→`galerie` 244 points → 0 (quatre triangles, deux pans de 18 m) ; `augustin`→`havre` 728 → 541, tous sur des bouts que le carrefour `pepiniere` ôtait déjà en jeu (187 réels → 0).
+- **Vu** (SwiftShader, `?zones=1`, saut par le lieu retenu) : le pan barrait la vue du quai depuis `galerie`, plus de trou après ; à `havre`, un pan de façade d'`augustin` disparaît, la façade de `havre` et le ciel sont derrière. Appels de dessin inchangés (même maillages).
+- **Contrôles** : tsc, `t715-murs`, `louvre`, `augustin`, `zones*`, `b1091-louvre`, `t1084-louvre`, `t892`, `t194-bout`, `t499-chaine` (14 fichiers, 166 tests avant l'ajout au document), `docs.mjs`. Non faits : essais de rendu, temps d'image, vitest entier, iPhone.

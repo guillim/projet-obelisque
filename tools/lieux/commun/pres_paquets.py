@@ -187,7 +187,7 @@ def charger(nom):
 
 
 def construire(nom, paquets=True, refaire=(), accepter=False):
-    fiche = fiches.fiches()[nom]; gardees = fiches.verifier_a_part(nom, fiche, refaire, accepter)
+    fiche = fiches.fiches()[nom]; gardees = fiches.verifier_a_part(nom, fiche, refaire, accepter); pres_auto.verifier(nom, fiche['paquet']['pres'])      # T1064 : avant d'écrire quoi que ce soit
     for p in fiche['paquet']['pres']:
         if p['cle'] in gardees: print('%s : intérieur à part (%s, %s), gardé tel quel' % (p['cle'], p['aPart']['demande'], p['aPart']['date']))
     if paquets:
