@@ -177,11 +177,11 @@ const rangee = (c: number, profil: [number, number][], tubes: () => THREE.Buffer
   return [g];
 };
 /** Barrière de trottoir : poteau à tête sur sa platine, deux lisses, une croix de Saint-André. */
-const travee = rangee(0x3a423e, [[0.07, 0], [0.066, 0.12], [0.034, 0.17], [0.031, 0.98], [0.05, 1.03], [0.035, 1.075], [0, 1.09]],
+const travee = rangee(0x3a423e, [[0.07, 0], [0.066, 0.12], [0.034, 0.17], [0.031, 0.98], [0.05, 1.035], [0, 1.09]],
   () => [tube(0.027, 0.255), tube(0.027, 0.955), tube(0.016, 0.605, 2.06, 0.32), tube(0.016, 0.605, 2.06, -0.32)]);
 /** Borne de fonte tournée et la lisse ronde qui va à la suivante. */
-const chaine = rangee(0x28302c, [[0.095, 0], [0.09, 0.15], [0.066, 0.2], [0.05, 0.6], [0.065, 0.64], [0.065, 0.71], [0.045, 0.76], [0.06, 0.85], [0, 0.93]], () => [tube(0.03, 0.675)]);
-/** Le réverbère à une lanterne de la place, son verre à la hauteur et à la largeur de celui des abords de l'Opéra (3,3 à 3,75 m) ; une arête de sa cage vers +x. */
+const chaine = rangee(0x28302c, [[0.095, 0], [0.09, 0.15], [0.055, 0.22], [0.05, 0.6], [0.07, 0.675], [0.045, 0.75], [0.06, 0.83], [0, 0.92]], () => [tube(0.03, 0.675)]);
+/** Le réverbère à une lanterne de la place, son verre à la hauteur et à la largeur de celui des abords de l'Opéra (3,3 à 3,75 m) ; son dé d'équerre. */
 const lanterne = (): Modele => [mergeVertices(user(lampA().scale(0.88, 0.739, 0.88), 0.45, 0.8), 1e-3)];
 export const MODELES = { borne, potelet, feu, mat, candelabre, kiosque, metro, grille, corbeille, travee, chaine, lanterne };
 export type Genre = keyof typeof MODELES;

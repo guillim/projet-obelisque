@@ -47,8 +47,8 @@ export function* relever(p: PaquetZone): Generator<void, void, void> {
       // un sommet : [le long de la rangée, puis tous ses attributs à la suite] ; le triangle d'origine reste, sans aire
       let reste = V.map(v => [repere(a, v, cap)[0], ...A.flatMap(({ a, t }) => [...a.subarray(v.w * t, v.w * t + t)])]);
       U.slice(1).forEach((q, j) => {
-        const o = U[j], fin = !U[j + 2], x = (o.x + q.x) / 2, y = (o.y + q.y) / 2, [apres, f] = couper(reste, s => (fin ? -1 : s[0] - q.u!));
-        if (!R.some(r => loin(r, { x, y }) < 0.2)) R.push({ genre: k ? 'chaine' : 'travee', x, y, cap: vers(o, q), long: q.u! - o.u!, fin });
+        const o = U[j], fin = !U[j + 2], c = { x: (o.x + q.x) / 2, y: (o.y + q.y) / 2 }, [apres, f] = couper(reste, s => (fin ? -1 : s[0] - q.u!));
+        if (!R.some(r => loin(r, c) < 0.2)) R.push({ genre: k ? 'chaine' : 'travee', ...c, cap: vers(o, q), long: q.u! - o.u!, fin });
         eventail(S, f); reste = apres;
       });
       m.idx.fill(V[0].w, i, i + 3);

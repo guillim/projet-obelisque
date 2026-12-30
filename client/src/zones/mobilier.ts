@@ -55,8 +55,8 @@ function recenser(p: PaquetZone): Lue[] {
     const m = s.tag === 'zone-borne' && s.z === 1.1 && S.find(q => q.z === 3 && Math.abs(loin(q, s) - 2.462) < 0.02);
     if (m) { const a = Math.atan2(m.y - s.y, m.x - s.x) - 1.989; P('metro', s.x - 0.05 * Math.sin(a), s.y + 0.05 * Math.cos(a), a, a - Math.PI / 2); }
   }
-  // au milieu de chaque lisse de bornes, un réverbère, sa cage en biais (garnier.py) ; s'il n'y est pas, `commun` l'écarte
-  for (const r of p.rangs ?? []) { P(r.genre, r.x, r.y, r.cap, r.cap, r); P('lanterne', r.x, r.y, r.cap + Math.PI / 4); }
+  // au milieu de chaque lisse de bornes, un réverbère (garnier.py), son dé d'équerre avec elle ; s'il n'y est pas, `commun` l'écarte
+  for (const r of p.rangs!) { P(r.genre, r.x, r.y, r.cap, r.cap, r); P('lanterne', r.x, r.y, r.cap); }
   return l;
 }
 function dans(q: Lue, dx: number, dy: number, h: number): boolean {
@@ -96,13 +96,13 @@ function dallage(p: PaquetZone, lu?: Uint8Array): (q: Lue) => boolean {
     return n;
   };
 }
-/** Attribue à chaque pièce les triangles cuits dont les trois sommets sont chez elle ; ne garde que celles qui ont le dessin de leur modèle. `masque` : les octets de `sol-m`,
+/** Après `relever`, attribue à chaque pièce les triangles cuits dont les trois sommets sont chez elle ; ne garde que celles qui ont le dessin de leur modèle. `masque` : les octets de `sol-m`,
  *  que le chantier du lieu lâche une fois envoyés. */
 export function* isoler(p: PaquetZone, cuites: readonly Cuite[], masque?: Uint8Array): Generator<void, Piece[], void> {
   const l: Lue[] = [], sur = dallage(p, masque); let fait = 0;
   for (const q of recenser(p)) { if (q.genre !== 'grille') l.push(q); else { 
     // ni sous le pied d'un autre objet : 0,74 m du tronc au bord de la grille, 0,26 m pour ce pied (candélabre : 0,2 à 0,3 m)
-    if (sur(q) && !p.sim.solides.some(s => s.tag !== 'zone-arbre' && repere(q, s, q.cap).every(u => Math.abs(u) < 1)) && !p.rangs?.some(r => loin(r, q) < r.long / 2 + 0.7)) l.push(q); yield; } }
+    if (sur(q) && !p.sim.solides.some(s => s.tag !== 'zone-arbre' && repere(q, s, q.cap).every(u => Math.abs(u) < 1)) && !p.rangs!.some(r => loin(r, q) < r.long / 2 + 0.7)) l.push(q); yield; } }
   // `T` : clarté cuite des faces du pied au soleil ; de quel côté est ce qui dépasse 1 m (6,8 m pour un mât) : crosse, poteau d'une corbeille, et
   // l'axe des bras d'un candélabre (angle doublé). Ni le solide ni la rue ne le disent partout.
   const tete = l.map(() => [0, 0, 0]);
