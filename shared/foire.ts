@@ -121,6 +121,13 @@ export function piedsVoie(): [number, number, number][] {
   }
   return pieds;
 }
+/** Baraques (T930) : centre, largeur, profondeur ; ouvertes au sud. `caisse` est ronde (diamètre l). */
+export const STANDS = [
+  { nom: 'caisse', x: 320, y: 139.5, l: 2.6, p: 2.6 }, { nom: 'gaufres', x: 347, y: 142.4, l: 4.6, p: 2.8 }, { nom: 'barbe', x: 436.6, y: 141.6, l: 5.2, p: 3 }, { nom: 'canards', x: 447.4, y: 141.6, l: 6.8, p: 3.2 }, { nom: 'loterie', x: 459, y: 141.6, l: 7.4, p: 3.2 },
+] as const;
+/** Arche d'entrée en travers de l'allée (deux mâts), et mâts des guirlandes : [x, y]. */
+export const ARCHE = { x: 292, y0: 130, y1: 137.4, r: 0.4 };
+export const POTEAUX: readonly (readonly [number, number])[] = [304, 316, 328, 340, 350, 360, 374, 386, 397.4, 413.6, 427, 440.9, 453.3, 466].map(x => [x, 135.2] as const);
 const rect = (x0: number, x1: number, y0: number, y1: number, z: number, tag: string): BoxShape => ({ kind: 'box', x: (x0 + x1) / 2, y: (y0 + y1) / 2, hw: (x1 - x0) / 2, hh: (y1 - y0) / 2, tag, z }) as BoxShape;
 /** Tout ce qu'on heurte à pied. */
 export function solidesFoire(): (BoxShape | { kind: 'circle'; x: number; y: number; r: number; tag: string; z: number })[] {
@@ -131,6 +138,13 @@ export function solidesFoire(): (BoxShape | { kind: 'circle'; x: number; y: numb
   o.push(rect(ROUE.x - 5, ROUE.x + 5, ROUE.y - 1.9, ROUE.y + 1.9, 1, 'foire'));
   // la voie basse, par tronçons de 2 m
   const v = laVoie(); for (let i = 0; i < v.n; i += 8) { const x = v.p[3 * i], y = v.p[3 * i + 1], z = v.p[3 * i + 2]; if (z > 2.7 || v.genre[i] === V_AIR || (x > NOIR.x0 && x < NOIR.x1 && y > NOIR.y0) || (x > BASSIN.x0 && x < BASSIN.x1 && y > BASSIN.y0) || (x > QUAI.x0 && x < QUAI.x1 && y < 139.7)) continue; o.push({ kind: 'circle', x, y, r: 1, tag: 'foire', z }); }
+  for (const s of STANDS) o.push(s.nom === 'caisse' ? { kind: 'circle', x: s.x, y: s.y, r: s.l / 2, tag: 'foire', z: 3.5 } : rect(s.x - s.l / 2, s.x + s.l / 2, s.y - s.p / 2, s.y + s.p / 2, 3.5, 'foire'));
+  for (const y of [ARCHE.y0, ARCHE.y1]) o.push({ kind: 'circle', x: ARCHE.x, y, r: ARCHE.r, tag: 'foire', z: 4.5 });
+  for (const [x, y] of POTEAUX) o.push({ kind: 'circle', x, y, r: 0.2, tag: 'foire', z: 4.5 });
+  // rochers derrière le bassin, poteaux du fond de la gare, gencives et arche du tunnel
+  o.push(rect(BASSIN.x0 - 0.3, BASSIN.x1 + 0.8, BASSIN.y1, BASSIN.y1 + 2.2, 1.5, 'foire')); for (let k = 0; k <= 3; k++) o.push({ kind: 'circle', x: QUAI.x0 + 0.3 + k * (QUAI.x1 - QUAI.x0 - 0.6) / 3, y: 140.6, r: 0.15, tag: 'foire', z: 4.5 });
+  for (const s of [-1, 1]) o.push({ kind: 'circle', x: NOIR.x1 + 0.7, y: 152.5 + s * 2.9, r: 1.1, tag: 'foire', z: 6 });
+  o.push({ kind: 'circle', x: NOIR.x0 - 0.1, y: NOIR.y1 + 0.7, r: 0.6, tag: 'foire', z: 3 });
   for (const [x, y, z] of piedsVoie()) o.push({ kind: 'circle', x, y, r: 0.4, tag: 'foire', z: Math.min(z, 6) });
   return o;
 }

@@ -60,4 +60,10 @@ describe('T854 : place Diaghilev, la vue de la rue La Fayette', () => {
     for (const { s } of rendu) for (const [x, y] of [[s[0], s[1]], [s[2], s[3]]]) { expect(x).toBeGreaterThan(425); expect(x).toBeLessThan(458); expect(y).toBeGreaterThan(1058); expect(y).toBeLessThan(1093.1); }
     expect(m.coupes[0][1] / m.tri).toBeLessThan(0.15); expect(vue.length - rendu.length).toBeGreaterThan(rendu.length);
   });
+  it('T890 : au coin de la rue Halévy, la vue ne redouble plus l\'immeuble que `opera` dessine', async () => {
+    const O = await mursDe(ZONES[rang('opera')]);
+    const coin = (oui) => O.murs.filter(w => (w.nom === VUE) === oui && [[w.s[0], w.s[1]], [w.s[2], w.s[3]]].every(([x, y]) => x > 445 && x < 456 && y > 1096 && y < 1115)).length;
+    // témoin : `opera` y a bien ses propres façades
+    expect(coin(false)).toBeGreaterThan(0); expect(coin(true)).toBe(0);
+  });
 });

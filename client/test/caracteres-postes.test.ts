@@ -12,7 +12,8 @@ describe('postes', () => {
   it('chacun a sa place au sol, hors du décor, du mobilier et des voies', () => {
     const props = makeProps();
     for (const q of [...ICI, { nom: 'cochonnet', ...COCHONNET }, { nom: 'table', ...TABLE }]) {
-      expect(['walk', 'plaza'], q.nom).toContain(surfaceAt(q.x, q.y));
+      // le terre-plein central porte les trois postes au pied de l'obélisque et à la fontaine (T865)
+      expect(['walk', 'plaza', 'island'], q.nom).toContain(surfaceAt(q.x, q.y));
       for (const o of props) expect(Math.hypot(o.x - q.x, o.y - q.y), `${q.nom}, mobilier`).toBeGreaterThan(1);
       for (const l of LANES) expect(laneDist(l, q.x, q.y), `${q.nom}, voie`).toBeGreaterThan(8);
       for (const [x, y] of COINS) expect(Math.hypot(x - q.x, y - q.y), `${q.nom}, pièce`).toBeGreaterThan(5);

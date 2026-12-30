@@ -5,21 +5,23 @@ import { duoTime } from '@shared/duo';
 import { E_HEART, E_HELLO } from '@shared/emote';
 import { lullBody } from '@shared/hug';
 import { knockPed, makePeds, stepPeds, type Autre, type PedGo } from '@shared/peds';
-import { type Entree, entreeVide, LOIN, LOIN_OUT, makeCaracteres, PARLE, PRES, V_VOITURE } from '@shared/comportements/caracteres/etat';
+import { type Entree, entreeVide, LOIN, LOIN_OUT, makeCaracteres, PARLE, PRES, REDITE, V_VOITURE } from '@shared/comportements/caracteres/etat';
 import { CONDUITES } from '@shared/comportements/caracteres/registre';
 import { stepCaracteres } from '@shared/comportements/caracteres/pas';
 import { epingle, POSTES, RANGS, SERVEUR } from '@shared/comportements/caracteres/postes';
 import { APRES, G, P, PHRASES } from '@shared/comportements/caracteres/textes';
-import { CAFE, FINI, INSISTE, REPOND, REVIENT, SALUE, VEXE } from '@shared/comportements/caracteres/serveur';
+import { CAFE, FINI, INSISTE, PART, REPOND, REVIENT, SALUE, VEXE } from '@shared/comportements/caracteres/serveur';
 import { makeProps } from '@shared/world';
 
+/** Les six du départ, ceux des rangs. */
+const SIX = POSTES.slice(0, 6);
 const DT = 1 / 60, N = 42, W = POSTES[SERVEUR];
 const dernier = <T>(l: T[]): T => l[l.length - 1];
 const ecart = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
 /** Un monde avec le joueur là où on le met ; `dit` : chaque phrase commencée, avec son heure. */
 function banc(x = W.x, y = W.y - 60) {
-  const peds = makePeds(N), s = makeCaracteres(), e: Entree = { ...entreeVide(), x, y }, go: (PedGo | null)[] = new Array(N).fill(null), props = makeProps();
+  const peds = makePeds(N), s = makeCaracteres(SIX), e: Entree = { ...entreeVide(), x, y }, go: (PedGo | null)[] = new Array(N).fill(null), props = makeProps();
   const dit: { t: number; qui: number; id: number }[] = [], gestes: number[] = [];
   const c = s.c[SERVEUR], p = peds[RANGS[SERVEUR]], moi: Autre = { x, y, fast: false }, avant = s.c.map(() => -1);
   const b = {
@@ -38,6 +40,8 @@ function banc(x = W.x, y = W.y - 60) {
   };
   return b;
 }
+/** Les phrases qui répondent à un 👋. */
+const REPONSES: number[] = [P.J_ARRIVE, P.J_ARRIVE_2, P.QUAND_MEME, P.SERA_TOUT];
 const loinDe = (b: ReturnType<typeof banc>) => b.va(W.x, W.y - 14), pres = (b: ReturnType<typeof banc>) => b.va(W.x, W.y - 3);
 /** Vexé d'un cran : salué, pas répondu. */
 function vexe() { const b = banc(); loinDe(b); b.run(1); pres(b); b.attend(() => b.c.e === VEXE, 8); return b; }
@@ -53,7 +57,7 @@ describe('tables', () => {
   it('un rang ne tient qu\'un poste, et sous 12 : toujours affiché quand la foule se réduit', () => {
     expect(new Set(RANGS).size).toBe(6);
     for (const i of RANGS) expect(i).toBeLessThan(12);
-    expect(makeCaracteres().c.map(c => c.rang)).toEqual(RANGS); expect(epingle(8)).toBe(false);
+    expect(makeCaracteres().c.slice(0, 6).map(c => c.rang)).toEqual(RANGS); expect(epingle(8)).toBe(false);
   });
 });
 
@@ -61,7 +65,7 @@ describe('pas commun', () => {
   it('sans joueur, les six tiennent leur poste trois minutes ; rien n\'est joué au-delà de 30 m', () => {
     const b = banc(0, 0); b.va(0, -500);
     b.run(180, () => { for (const c of b.s.c) { expect(c.geste).toBe(G.REPOS); expect(c.phrase).toBe(-1); } });
-    for (const q of POSTES) expect(Math.hypot(b.peds[RANGS[POSTES.indexOf(q)]].st.x - q.x, b.peds[RANGS[POSTES.indexOf(q)]].st.y - q.y)).toBeLessThan(0.6);
+    for (const q of SIX) expect(Math.hypot(b.peds[RANGS[POSTES.indexOf(q)]].st.x - q.x, b.peds[RANGS[POSTES.indexOf(q)]].st.y - q.y)).toBeLessThan(0.6);
   });
   it('30 m : une marge, pas de bascule à ±0,2 m du seuil', () => {
     for (const seuil of [LOIN, LOIN_OUT]) {
@@ -77,7 +81,7 @@ describe('pas commun', () => {
     expect(joue()).toBe(joue());
   });
   it('projeté sur la chaussée, il revient à son poste de lui-même, en moins de 40 s', () => {
-    for (const q of POSTES) for (const [ox, oy] of [[2, 6], [2, -6], [-7, 0], [7, 0]]) {
+    for (const q of SIX) for (const [ox, oy] of [[2, 6], [2, -6], [-7, 0], [7, 0]]) {
       // le taxi, jeté derrière sa voiture garée, doit en faire le tour : c'est lui qui éprouve le détour
       const b = banc(0, -500), p = b.peds[RANGS[POSTES.indexOf(q)]]; Object.assign(p.st, { x: q.x + ox, y: q.y + oy });
       b.attend(() => Math.hypot(p.st.x - q.x, p.st.y - q.y) < 0.2, 40); b.run(5);
@@ -148,20 +152,57 @@ describe('le serveur', () => {
   it('trois 👋 à la suite, d\'une seconde : jamais deux phrases à moins de 8 s, et le café arrive', () => {
     const b = vexe(); b.va(W.x - 2, W.y - 1); for (let k = 0; k < 12 && b.c.e !== CAFE; k++) { b.pas(E_HELLO); b.run(1); }
     expect(b.c.e).toBe(CAFE); b.attend(() => b.c.e === FINI, 25); expect(dernier(b.textes())).toBe('Ça sera tout.');
-    for (let k = 1; k < b.dit.length; k++) expect(b.dit[k].t - b.dit[k - 1].t).toBeGreaterThanOrEqual(8 - 1e-6);
+    // entre deux réponses à vos 👋, seule la bulle d'avant compte
+    for (let k = 1; k < b.dit.length; k++) expect(b.dit[k].t - b.dit[k - 1].t).toBeGreaterThanOrEqual((REPONSES.includes(b.dit[k].id) ? PARLE : 8) - 1e-6);
   });
-  it('une demi-heure au hasard : 8 s entre deux phrases, jamais deux fois de suite la même, une seule bulle à la fois', () => {
+  it('le 👋 juste après « Bonjour, hein. » : il part aussitôt, et « J\'arrive. » sort dès que la bulle est finie', () => {
+    const b = vexe(); b.va(W.x - 2, W.y - 1); b.run(0.5); b.pas(E_HELLO); expect(b.c.e).toBe(PART); b.run(PARLE);
+    expect(b.textes()).toEqual(['Bonjour, hein.', 'J\'arrive.']); const d = b.dit[1].t - b.dit[0].t; expect(d).toBeGreaterThanOrEqual(PARLE - 1e-6); expect(d).toBeLessThan(PARLE + 0.1);
+    // une seule réponse par 👋, même resté là plus d'une minute
+    b.run(70); expect(b.textes().filter(t => t === 'J\'arrive.').length).toBe(1);
+  });
+  it('le troisième 👋 : « Ça sera tout. » dès qu\'il sert le café, sans attendre 8 s', () => {
+    const b = vexe(); b.va(W.x - 2, W.y - 1); b.run(9); b.pas(E_HELLO); b.run(9); b.pas(E_HELLO); b.run(9); b.pas(E_HELLO);
+    b.attend(() => b.c.geste === G.CAFE, 10); const t = b.attend(() => dernier(b.textes()) === 'Ça sera tout.', 12); expect(t).toBeLessThan(1.6);
+  });
+  it('👋 pendant qu\'une bulle est en cours : « Ah. Quand même. » vient après elle', () => {
+    const b = banc(); loinDe(b); b.run(1); pres(b); b.attend(() => b.c.geste === G.SALUE, 2);
+    Object.assign(b.c, { phrase: P.EN_PAUSE, tp: 0 }); b.s.parleur = SERVEUR; b.pas(E_HELLO); b.run(PARLE + 1.5);
+    expect(dernier(b.textes())).toBe('Ah. Quand même.'); expect(b.c.e).toBe(FINI);
+  });
+  it('il vous a répondu et vous restez là : il ne vous salue pas une seconde fois', () => {
+    const b = banc(); loinDe(b); b.run(1); pres(b); b.attend(() => b.c.geste === G.SALUE, 2); b.pas(E_HELLO); b.run(5); b.gestes.length = 0;
+    b.run(REVIENT * 3, () => expect([FINI]).toContain(b.c.e)); expect(b.gestes).not.toContain(G.SALUE);
+  });
+  it('vexé et vous restez planté à côté plus de deux minutes, ou café servi et vous restez : il ne vous salue pas de nouveau', () => {
+    for (const cafe of [false, true]) {
+      const b = vexe(); b.va(W.x - 2, W.y - 1); if (cafe) for (let k = 0; k < 12 && b.c.e !== CAFE; k++) { b.pas(E_HELLO); b.run(1); }
+      b.run(30); b.gestes.length = 0; b.run(250, () => b.va(b.p.st.x - 2, b.p.st.y - 1));
+      expect(b.c.temps).toBe(0); expect(b.gestes).not.toContain(G.SALUE);
+    }
+  });
+  it('une demi-heure au hasard : 8 s entre deux phrases (une réponse : la bulle finie), la même pas avant 60 s, une seule bulle', () => {
     const b = banc(); let r = 7; const u = () => (r = (Math.imul(r, 1664525) + 1013904223) >>> 0) / 4294967296;
     for (let n = 0; n < 30 * 60; n++) {
       if (u() < 0.15) b.va(W.x + (u() - 0.5) * 26, W.y - 1 - u() * 14);
       b.pas(u() < 0.2 ? E_HELLO : -1); b.run(1, () => expect(b.s.c.filter(c => c.phrase >= 0).length).toBeLessThanOrEqual(1));
     }
     expect(new Set(b.dit.map(d => d.id)).size).toBe(7); expect(b.dit.length).toBeGreaterThan(10);
-    for (let k = 1; k < b.dit.length; k++) { expect(b.dit[k].t - b.dit[k - 1].t).toBeGreaterThanOrEqual(8 - 1e-6); expect(b.dit[k].id).not.toBe(b.dit[k - 1].id); }
+    for (let k = 1; k < b.dit.length; k++) {
+      const d = b.dit[k].t - b.dit[k - 1].t; expect(d).toBeGreaterThanOrEqual((REPONSES.includes(b.dit[k].id) ? PARLE : 8) - 1e-6);
+      if (b.dit[k].id === b.dit[k - 1].id) expect(d).toBeGreaterThanOrEqual(REDITE - 1e-6);
+    }
   });
-  it('vexé puis laissé tranquille deux minutes : il a oublié, et salue de nouveau', () => {
-    const b = vexe(); loinDe(b); b.run(115); expect(b.c.temps).toBe(1); b.run(6); expect(b.c.temps).toBe(0); expect(b.c.e).toBe(FINI);
-    b.run(REVIENT); pres(b); b.attend(() => b.c.geste === G.SALUE, 2);
+  it('vexé, laissé 150 s puis retrouvé en revenant tout droit : il salue de nouveau, et se revexe avec la même phrase', () => {
+    const b = vexe(); b.va(W.x, W.y - 40); b.run(150); expect(b.c.temps).toBe(0);
+    for (let y = 40; y > 3; y -= 1.5 * DT) { b.va(W.x, W.y - y); b.pas(); }
+    b.attend(() => b.c.geste === G.SALUE, 3); b.attend(() => b.c.e === VEXE, 8); expect(b.textes()).toEqual(['Bonjour, hein.', 'Bonjour, hein.']);
+  });
+  it('café servi puis quitté : il reste calme à votre retour ; laissé en plein service deux minutes, il repart de zéro', () => {
+    const b = vexe(); b.va(W.x - 2, W.y - 1); for (let k = 0; k < 12 && b.c.e !== CAFE; k++) { b.pas(E_HELLO); b.run(1); }
+    expect(b.c.e).toBe(CAFE); b.va(W.x, W.y - 40); b.run(150);
+    for (let y = 40; y > 3; y -= 1.5 * DT) { b.va(W.x, W.y - y); b.pas(); }
+    b.attend(() => b.c.geste === G.SALUE, 3);
   });
   it('une phrase s\'éteint au bout de trois secondes, et ne porte pas au-delà de 12 m', () => {
     const b = vexe(); const t = b.attend(() => b.c.phrase < 0, 5); expect(t).toBeLessThan(PARLE + 0.05); expect(t).toBeGreaterThan(PARLE - 0.1);
@@ -170,6 +211,11 @@ describe('le serveur', () => {
 });
 
 describe('interrompu', () => {
+  it('un second câlin, une minute après : « On se connaît ? » de nouveau', () => {
+    const b = banc(); loinDe(b); b.run(1); b.va(W.x, W.y - 2);
+    for (let k = 0; k < 2; k++) { lullBody(b.p); b.attend(() => b.p.lull <= 0, 10); b.run(65); }
+    expect(b.textes().filter(t => t === 'On se connaît ?').length).toBe(2);
+  });
   it('un câlin désarme, même vexé trois fois : « On se connaît ? », et tout est oublié', () => {
     const b = vexe(); b.run(INSISTE * 2 + 10); expect(b.c.temps).toBe(3); lullBody(b.p); b.pas(); expect(b.c.geste).toBe(G.REPOS);
     b.attend(() => b.p.lull <= 0, 10); b.run(1); expect(dernier(b.textes())).toBe('On se connaît ?'); expect(b.c.geste).toBe(G.RAIDE);

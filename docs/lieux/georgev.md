@@ -73,3 +73,12 @@ Même méthode et mêmes clefs de fiche que `elysees` (T616, T619, T622).
 Paquet v10 (fusion du 27 déc.) : rebâti avec les outils communs, qui savent maintenant écrire « à » et « û » en bas de casse. Seule la feuille des devantures change.
 
 Paquet v12 (T702, 29 déc.) : la vue de l'Étoile gagne candélabres et voitures (`docs/lieux/etoile.md`) : 2 889 à 4 079 triangles, 1 632 736 à 1 638 704 octets. Rebâti avec les outils d'avant, le repli d'`elysees` et quelques potelets changeaient déjà : seuls les `loin-etoile-*` viennent de T702.
+
+## T891 (29 déc. 2026, v14) : les murs que seuls les voisins voient
+
+- **Défaut**, le même qu'au théâtre Marigny (T855) : des 1 224 triangles ôtés, 14 (88 m²) se voyaient de l'aire d'`elysees` et 33 (125 m²) de celle d'`etoile`, ceux-ci à moins de 40 pixels à la contre-épreuve. Le pire : le flanc x -1492,2, y 54,7 à 58,1, haut de 26 m. Du trottoir des Champs, vers (-1445 ; 17) cap 140, on voyait une fente de ciel de 4 pixels sur 633 entre deux boutiques.
+- **Réparé** : `style.caches` { `creux`, `vus_de` [`elysees`, `etoile`], `epreuve` [80 000 caméras, 8 pixels] }. Les voisins gardent 47 triangles de plus, la contre-épreuve 117.
+- **Contre-épreuve** (60 000 autres caméras par aire, plus de 8 pixels) : d'`elysees` 7 triangles manquants avant, 0 après ; d'`etoile` 7, puis 0 ; du lieu même 127, puis 17 (21,4 m², dont une ombre de boutique de 5,8 m² à (-1601 ; -34)).
+- **Mesures** (`node test/lieu.mjs georgev`) : 1 639 504 octets, 54 364 triangles au pire sur 60 000 (54 214 en v13), 39 appels sur 40 (inchangé), textures 21,7 Mio.
+- **Voisins non rebâtis** : dans `etoile`, `repli-volumes` aurait 7 triangles de plus (12,5 m² en tout, à plus de 24 m de haut) : laissé, pas regardé dans le jeu.
+- Essai : `client/test/t891-voisins.test.mjs`.

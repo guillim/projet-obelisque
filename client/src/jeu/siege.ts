@@ -9,6 +9,7 @@ import { flying } from '@shared/balloon';
 import { siegesPres } from '../zones/zones';
 import { allCarStates, crowd, DT, meBody, walker, world } from './monde';
 import { gensAutour } from './foule';
+import { caracteres } from './caracteres';
 import { lulled } from './calins';
 import { mode } from './voiture';
 import type { Pose } from '../people';
@@ -31,6 +32,8 @@ export function siegeOffert(): Siege | null {
   if (!pres.length) return null;
   let n = gensAutour(walker.x, walker.y, PORTEE_SIEGE + 1.5, gens);
   (crowd.assis ?? []).forEach((s, i) => { if (s && !crowd.out[i] && Math.abs(s.x - walker.x) < 4 && Math.abs(s.y - walker.y) < 4) { gens[n++] = s.x; gens[n++] = s.y; } });
+  // et la place d'un personnage assis (la dame du banc)
+  for (const c of caracteres.c) if (c.siege && c.assis > 0 && c.rang >= 0) { gens[n++] = c.siege.x; gens[n++] = c.siege.y; }
   const dehors = { voitures: [], cars: allCarStates, props: world.props, gens: [] };
   let best: Siege | null = null, bd = PORTEE_SIEGE;
   for (const s of pres) {

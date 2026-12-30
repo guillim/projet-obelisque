@@ -10053,6 +10053,12 @@ Reproduit : voiture prise, emmenée, abandonnée hors de vue et rentrée, la pla
 - Premier passage au banc : maison trop pâle, plateaux du comptoir délavés, rochers sans contraste. Corrigé : bruns plus profonds, niches moins jaunes, fonds de plateau champagne.
 - Vues de près (démonstrations provisoires, 1,15 m puis 0,75 m de la façade). Refaits : macarons (crème et collerette au lieu d'un disque plat), sucettes (spirale entière), rochers (caissette et feuille froissée), cabosse (deux rangs de plus), couvercle du coffret ; ruban tombé devant le coffret retiré, il semblait flotter.
 - Sonde de T850 : démonstrations sans défaut ; dans le modèle, un coffret entrait dans un socle, écarté de 5 cm.
+
+## T891 : elysees et georgev, les murs que seuls les voisins voient (29 déc.)
+
+- Méthode : paquet bâti sans rien ôter, triangles ôtés dessinés un à un depuis les yeux de chaque voisin, puis 60 000 caméras libres par aire. Chiffres et repères : `docs/lieux/elysees.md` et `docs/lieux/georgev.md`, sections T891.
+- Leçon : le calcul hors du jeu surestime. Il donnait 6 418 pixels au mur de dos d'`elysees` ; dans le jeu, le pignon de `rondpoint` en cache presque tout. La preuve est venue d'une même image du jeu, triangles rendus ôtés puis remis.
+- `rondpoint` et `etoile` rebâtis pour voir, puis remis : 1 et 7 triangles de plus dans leurs vues lointaines, sans changement de version.
 ## T856b : l'allure des personnages à caractère, et le serveur vexé (29 déc.)
 
 - Recette et noms exacts : `docs/domaines/personnages.md`, « Look of a character ».
@@ -10118,3 +10124,134 @@ Essais : `client/test/t788-traversee.test.mjs` (échoue avec le paquet v7 pour l
 - Photo de loin de Vignon à 34,0 texels/m au lieu de 34,2 : l'ajustement de l'outil à son plafond d'octets.
 - Essais `B1231` de `t750` et `t745` : rouges avec les anciens paquets, verts avec les nouveaux.
 - Non fait : tests de rendu, vitest entier, iPhone.
+
+## T865 : socle des huit personnages suivants (T865 à T872), 29 décembre
+
+- Huit postes à la fin de `POSTES` (les six premiers inchangés), huit conduites vides, numéros `G` 46 à 103 et `P` 33 à 64, lignes ordinaires dans `APRES`.
+- `Entree` : `siege`, `batte`, `court`, `cycle`, `sol`, `vols`. Capacités : `velo.ts`, `assis.ts`, `suivre` et coupable d'envol (`shared/pigeons.ts`), `dame.ts`, `sol.ts`. `PED_ZONES` inchangé : un personnage donne toujours sa consigne, les rectangles ne le bornent pas.
+- Piste cyclable : un potelet du décor est posé dessus (-23,63 ; -22,57), la ligne de roulage passe à y = -21,9. La piste croise des voies de voitures vers x = -30 : le cycliste n'a pas été essayé dans la circulation.
+- Essais adaptés à une table de quatorze : `caracteres*` et `caractere-taxi-place` se réduisent aux six de la place quand ils suivent un rang.
+- Non fait : aucun essai de rendu (dessin de l'assise non vu), rien d'essayé sur iPhone.
+
+## T856e : la conduite des cinq personnages, après la relecture à yeux neufs (29 déc.)
+
+- **Touriste** : `c.n` retient à la question s'il avait le monument dans le dos (corps détourné de plus de 1,3 rad) ou devant lui. Devant : question, nez dans le plan, puis « OH ! » 2 s après au plus tôt, la phrase elle-même attendant 8 s. Essai : au bout depuis les 8 départs et les 4 côtés, à ses 5 places (poste et 4).
+- **Serveur** : mémoire retombée et joueur au loin, il repasse en veille. Les quatre autres n'ont pas le défaut (leur conduite finit d'elle-même).
+- **Répliques** (`etat.ts`) : même phrase de nouveau après 60 s ; `repondre` n'attend que la bulle (👋, klaxon, voiture cognée ou détruite, concert du taxi). La ligne du câlin garde les 8 s.
+- **Boules** : un promeneur pousse toujours, sans incident (B1233).
+- **Essais** : chacun rougit quand on retire ce qu'il protège (`noteEmote`, écouteur du klaxon, les deux `!c.pres` du serveur, la remise en veille, les 60 s, `repondre`, la branche « devant » du touriste, le promeneur coupable). Essais réécrits : intervalles de 8 s (serveur, taxi), serveur vexé après deux minutes, touriste abordé du côté de la tour, passant des boules. `GOLD` et `TRACES` inchangés.
+- **Poids des cinq** (mesuré par la relecture, pas refait ici) : page de 4 638 398 à 4 711 154 octets, +72 756 (+1,6 %).
+## T866a, T869a, T870a, T872a : conduite du cycliste, de l'agent, de l'influenceur et de la dame aux pigeons, 29 décembre
+
+- `shared/comportements/caracteres/{cycliste,agent,influenceur,pigeons}.ts`, leurs lignes `APRES`, cycliste et influenceur itinérants, `tous` (les promeneurs) passé aux conduites. Détail des scènes : `docs/domaines/comportements.md`, « Caractères ».
+- Cycliste, 240 s par graine (77, 3, 1234) avec la vraie circulation : 19, 19, 18 demi-tours tous aux bouts, 1, 1, 3 arrêts, auto la plus proche 9,4, 9,4, 10,8 m, immobile 1,7 s au plus. Piste entière vers l'ouest (x = -50), graine 77 : auto à 2,5 m et borne à 0,36 m, l'essai rougit.
+- Agent pendant sa contravention, avec la circulation : auto la plus proche à 5,7 m.
+- Essais `caractere-{cycliste,agent,influenceur,pigeons}.test.ts` ; les protections principales retirées une à une les font rougir.
+- Non fait : essais de rendu, vitest entier, iPhone, dessin des quatre.
+## T865a, T867a, T868a, T871a : conduite des quatre personnages d'ailleurs, 29 décembre
+
+`gardienne.ts`, `banc.ts`, `bouquiniste.ts`, `chaisiere.ts` et leurs lignes `APRES`. Hors des quatre fichiers, une ligne dans `client/src/jeu/siege.ts` : la place d'un personnage assis n'est plus offerte au joueur. Essais `caractere-{gardienne,dame,bouquiniste,chaisiere}.test.ts` (banc commun `essai-caractere.ts`), sur les vrais paquets ; chaque protection principale a été retirée pour voir l'essai rougir. Écarts : la gardienne s'assied sur son seau au troisième passage sur le mouillé ; « troisième passage » de la dame : troisième arrivée à moins de 8 m ; bouquiniste : une fin seulement après 1 s d'arrêt, jamais deux fois la même caisse de suite ; chaisière : sur 23 chaises essayées, une (x 249,4) la fait passer un moment devant. Non fait : aucun essai de rendu, rien vu à l'écran, l'allure reste à faire.
+
+## T856e, suite : essais rouges en CI (mondes réduits)
+
+Depuis le socle des huit (T865), les essais qui montent la boucle avec un monde réduit tombaient : pas de `vie` (lu par `caracteres-pas.ts`), puis, plus de six postes rendant les places mobiles, `stepPlaces` indexait des rangs de promeneurs absents. Les deux lectures sont gardées ; en jeu rien ne change (`vie` et les 42 promeneurs existent toujours). `GOLD` et `TRACES` inchangés.
+
+## Allure du cycliste furieux et de l'agent au sifflet, 29 décembre (T866b, T869b)
+
+- Cycliste : casque blanc à fentes, gilet jaune fluo à bandes grises, pinces à pantalon, vélo orangé du parc (`jeu/velo-caractere.ts`). `selle.ts` sait poser le pied à terre et tenir un vélo poussé. PEINTURE : d'abord montrée à droite, la caisse et le guidon cachaient la main ; elle est passée à gauche, tronc penché.
+- Agent : képi blanc à bandeau, tunique bleu nuit, baudrier, gants et avant-bras blancs, bâton, sifflet, carnet. Tout en bleu, il se perdait dans les arbres à 15 m. Aucun insigne, mot ni drapeau.
+- Coût mesuré : maillage commun 6 852 -> 8 984 triangles, 12 078 avec les deux de T870b et T872b (cycliste 660, agent 1 472, ramené de 2 356), toujours 1 appel ; vélo 1 appel et 760 triangles en vue, 0 hors de vue ; page 4 733 933 -> 4 745 493 octets, 2 407 356 -> 2 411 872 compressée (parent ae55c423).
+- Regardé en rendu logiciel avec le paquet des personnes : gestes à 3 m et à 12 m, vraie conduite à la caméra du jeu, jour et nuit. L'essai rougit quand on retire le pied à terre, la main sur le vélo poussé ou le bras qui lâche le guidon (un à un).
+- Non fait : essais de rendu, temps d'image, vitest entier, iPhone, écoute de la sonnette et du sifflet.
+## T870b, T872b : l'allure de l'influenceur et de la dame aux pigeons (29 déc.)
+
+- Influenceur : veste crème ouverte, maillot noir, chapeau sombre à large bord, lunettes de soleil ; trépied à anneau lumineux et téléphone allumé, sans marque. Dame : manteau, col et chapeau prune, ruban, plume, perles, gants blancs, sac de papier.
+- **Défaut de conduite prouvé et corrigé** : il poussait le trépied à 0,87 m, hors de portée du bras. Il s'en approche d'abord (`aPortee`, 0,8 m au plus). Essai rouge avec l'ancienne conduite (0,869 pour une borne de 0,85). À 0,8 m, le buste se penche pour que le doigt touche.
+- Volée qui suit : chaque oiseau a sa place et sa course (`trotte`, `densite.ts`). Avant, la volée était posée d'un bloc sur le joueur. L'essai a trouvé un oiseau à 0,20 m du joueur en marche : tenu à 0,65 m au moins.
+- Trépied reposé : il partait du point où l'influenceur l'avait pris, saut de 0,62 m en une image trouvé par l'essai ; il part maintenant de sa main.
+- Mains entre deux gestes : moins de 8 cm par image à 60 images/s, 4,5 cm à 120. Rôle perdu d'un coup : 9,2 cm, la main tombe du chapeau (n'arrive pas en vue).
+- 1 310 et 1 784 triangles pour 1 000 visés, aucun appel de plus dans le maillage commun. Page : +15 787 octets, +6 261 compressés (parent 4 733 933).
+- Trouvé en mesurant : le maillage commun partait en entier dès qu'un personnage était à moins de 90 m, même dans le dos. Il ne part plus que si l'un d'eux, ou son poste, est dans le champ (obélisque, quatre directions sur huit : un appel et 9 946 triangles de moins).
+- Vus en émulation, avec le paquet : chaque geste posé à 3 m et à 12 m, et la conduite réelle à la caméra du jeu, de jour et de nuit, volée comprise.
+- Pas fait : temps d'image, essais de rendu, vitest entier, iPhone, écoute du papier et du déclencheur.
+
+## T865b, T871b : l'allure de la gardienne et de la chaisière (29 déc.)
+
+- Gardienne : blouse à fleurs, fichu noué, bigoudis, gants roses, serpillière, seau. Chaisière : chapeau de paille à roses et plume, jupe longue, sacoche, rouleau et ruban de 24 tickets. Conduite inchangée (seul `viseTrace` est exporté).
+- Au sol, crochet `sol` d'une allure : un maillage, 34 triangles, un appel, le mouillé et 16 traces. Première version lue comme une ombre : reflet doublé et liseré clair au bord. Fenêtres reflétées qui grouillaient de loin : fondues en un ton.
+- Trouvé en captures : hanches mesurées qui prenaient les mains pendantes (corne sur la jupe) ; couture de derrière ouverte en marchant (poids différents sur ses deux bords) ; main droite dans la jupe au repos et en époussetant ; blouse fendue sur les cuisses, assise.
+- Joueur assis : le ticket est tendu à hauteur de son visage, vu à la caméra du jeu sur trois chaises de suite.
+- Triangles : 1 390 et 1 098 (1 000 visés), 14 566 dans le maillage commun, à douze. Page : 4 769 305 octets, +19 585 ; compressée +8 074 (parent 4 749 720). Appels dans les scènes : 129 au plus.
+- Vues en émulation, avec le paquet : chaque geste posé à 3 m et des gestes à 12 m, puis la conduite réelle à la caméra du jeu, de jour et de nuit (trois passages sur le mouillé, trois chaises). « Merci » après avoir contourné : vu posé seulement.
+- Pas fait : temps d'image, essais de rendu, vitest entier, iPhone, écoute des trois bruits.
+
+## T865d : conduite des personnages, quatre gags qu'on voit (30 déc.)
+
+- Trépied de l'influenceur : renversé par le joueur, un promeneur ou une voiture, relevé par lui quand la place est libre ; porté, il ne touche personne. Banc (600 s, 5 graines, joueur à côté) : des promeneurs le font tomber 3 fois sur la graine 77 (25 s à terre au total), 0 sur les quatre autres. La foule ambiante et les autres téléphones ne sont pas vus.
+- Agent : à la troisième faute il vient à 4 ou 5 m et verbalise tourné vers vous ; il recule toujours sur la chaussée hors passage, c'est la chute du gag.
+- Cycliste et gardienne : arrêt et seau décalés de 1,5 m en travers de la caméra.
+- Regardé à la caméra du jeu (jour, rendu logiciel). Les six premiers essais nouveaux échouent avec l'ancienne conduite des trois premiers, celui de la gardienne avec la sienne. L'essai de l'influenceur « à portée de bras » compte désormais la prise (`PORTE`) et non la chute.
+## T890 : `opera` v16, la vue de la rue La Fayette suit `fayette` v17 (29 déc.)
+
+- Reconstruction simple : vue de 6 986 à 8 794 triangles, mais `t854` tombe à 194 points de témoin sur 200 : des demi-panneaux manquaient. `paires` : 9 300 triangles. Avec `ecarter` (copie du coin de la rue Halévy) : 8 302.
+- Le mur en trop existait déjà en v15 : 544 triangles de la vue dans l'emprise de cet immeuble. Trouvé en rendant la même pose avec et sans le maillage : 13 % de l'image changeait.
+- Vu à la caméra du jeu, `fayette` refusé par le serveur (porte fermée) : cinq poses avant / après, sans trou de ciel ni mur en travers.
+- L'essai du coin est rouge avec le paquet v15, vert avec le v16.
+- Voisins non rebâtis. Non fait : tests de rendu, vitest entier, temps d'image, nuit, iPhone.
+
+## T892 : `pepiniere` v17, les murs et toits que seuls les voisins voient (29 déc.)
+
+- Réponse à B1261 : oui, le défaut de Marigny existait, en petit. Mesuré avec le paquet v16, 8 000 caméras de jeu par état, 844 x 390 : 268 faces ôtées laissaient un vrai trou de plus de 5 pixels dans au moins une vue (110 de plus de 25, 37 de plus de 100). À l'image, deux endroits : la caserne vue d'`augustin`, les toits vus de `havre`.
+- **Compter les vrais trous, pas les faces ôtées** : une première mesure donnait 221 faces de plus de 100 pixels, presque toutes doublées à 1 à 3 cm par un mur du voisin (`havre-volumes2`, `haussmann` et ses `loin-havre-*`). Ne compter que les pixels où, sans la face, rien n'est dessiné à moins de 5 cm derrière.
+- `vus_de` ne suffit pas ici : `caches.py` juge avec les bouts fermés du lieu (`coupes`), que l'ouverture d'une porte retire. Avec lui, depuis `havre`, encore 126 faces (70, 35) ; depuis `augustin` 8 (6, 3). Le budget permettant de tout dessiner, la liste est réduite par `tenus` à 4 triangles.
+- Sans aucune liste, `t715-murs` est rouge (`pepiniere > haussmann` : 181 points, 167 admis) : d'où les 4 triangles, un dos de mur dessiné porte d'`augustin` fermée.
+- Le jeu refuse un paquet dont la version n'est pas celle de son catalogue et rend le joueur à la place : pour une image « après », construire la page de la branche, ne pas substituer le fichier.
+- Fait : tsc, `docs.mjs`, `check --lieu pepiniere`, dix fichiers d'essais visés. Non fait : tests de rendu, vitest entier, temps d'image, nuit, iPhone.
+## T900 : rue Tronchet en HD, Café Madeleine, Michel Croizel, Saint Jamais (29 déc.)
+
+- `tools/lieux/tronchet/pres.py` : trois recettes, aides communes prêtes pour T901. Le relevé et la fiche mettent les trois à l'ouest (le brief disait est) ; largeurs de la devanture simple, 12, 8,8 et 9 m.
+- 5 963, 5 502 et 5 713 triangles ; 134 628, 64 580 et 64 420 octets. Lieu v26 : 55 521 triangles au pire (55 813 en v25), 39 appels, 23,8 Mio, 1 823 768 octets.
+- Outils : champ `devant` d'une adresse (`pres_paquets.py`, terrasse du café) ; densité arrondie qui débordait d'un texel (`simple_pres.py`).
+- Corrigé sur photos : dalles de la rue mêlées au parquet (sol à +12 mm, meubles avec lui), bandeau violet ou bleu sous le store (bois mat, par une couleur : une matière de plus décalait l'atlas), jour de ciel au-dessus du plafond du café, ourlet coupé sous le nom, deux affiches « CARTE », dessous de store.
+- Faux ami : après `__game.shot`, la boucle s'arrête et l'échange simple / HD ne se fait plus ; appeler `imageDesZones` avant la photo, sinon les deux images sont les mêmes.
+- Sonde `--adresse` : rien aux trois. Essai `t900` : rouge avec le catalogue d'avant.
+- Non faits : tests de rendu, temps d'image, ΔE simple / HD, vitest entier (GitHub), iPhone.
+
+## T930 : la foire des Tuileries redessinée (29 déc.)
+
+Demande : « améliore les graphismes de la fête foraine, que ça ressemble à une vraie fête foraine et pas à un truc de pixels moche », sans toucher à la logique.
+
+- **Dessin.** `decor/foire.ts` n'assemble plus que des morceaux : `foire-fixe.ts` (voie, gare, bassin, piste, pied de roue, tunnel, stands, arche, guirlandes, lueurs), `foire-mobile.ts` (roue, nacelles, wagons, dragon de tête, mannequins, autos, monstres, gerbe), `foire-moule.ts` (`Moule`, laque, ampoules, `paliers`, `FETE`), `foire-atlas.ts` (planche peinte 2048 × 1024), `foire-lettres.ts` (alphabet de cirque). `foire-geo.ts` garde `Tas` pour le train et les montures, sans ses ampoules ni sa police.
+- **Solides ajoutés** (`solidesFoire`) : stands, arche, mâts, rochers du bassin, poteaux du fond de la gare, gencives et arche du tunnel. Voie, manèges, commandes, durées et réseau inchangés.
+- **Triangles par l'index.** Première version à 499 000 sur la gueule. Remèdes : parts d'index (ombre, toujours, menus détails, loin), pièces fines sans ombre, facettes réduites. Les pièces qu'on voit toujours de près en manège (voie, nacelles) ne gagnent rien aux paliers : là, seules les facettes comptent.
+- **Coût, de jour, avant → après** (appels / triangles, rendu logiciel) : allée 54/152 635 → 60/184 023 ; roue 44/131 613 → 48/149 975 ; autos 43/127 620 → 48/176 382 ; gare 45/129 102 → 51/154 445 ; tunnel 43/120 145 → 49/141 167 ; est 110/246 960 → 117/276 622 ; stands 45/120 659 → 50/158 783 ; gueule 111/268 447 → 119/298 589. Tours complets : roue 112/315 185 → 113/343 928 ; autos 68/155 177 → 72/215 198 ; grand huit 110/312 014 → 120/348 638.
+- **Programmes** : 131 → 137. Les deux jumeaux de `foire-laque` naissent dans la seconde qui suit l'ouverture, à pied, sans monter ; aucun ne naît à l'embarquement ensuite.
+- **Page** : 4721884 → 4788255 octets, même base.
+- **Test** : `test/foire-dessin.test.ts`. Il a trouvé des poteaux de gare, des rochers et la gueule sans solide, et le crâne et les tours qui dépassaient dans le tunnel noir.
+- **Non mesuré** : temps d'image, iPhone. Suites de rendu non lancées.
+## T901 : rue Tronchet en HD, Centrale d'Optique, Pierre Cuvex, Caramel, et relecture de T900 (30 déc.)
+
+- 5 541, 5 894 et 5 328 triangles ; 62 180, 181 988 et 135 372 octets. Lieu v27 : 55 357 triangles au pire, 39 appels, 23,83 Mio, 1 804 512 octets (v26 : 1 823 768).
+- Relecture : corniches fermées (B1325), `simple_pres.py` de nouveau sans effet sur `havre`, `vignon`, `malesherbes`, `amsterdam` (rejoués, identiques), appuis et plafonds de la simple, carrés sombres (B1323). Trou d'un pixel des simples, plus ancien : B1324.
+- Fausses pistes : les nuages (deux photos à des instants différents, pas un défaut) ; la normale des plafonds (`vcFlat` recalcule la sienne : seule la matière compte).
+- `avant-photos.zon` passe de 436 731 à 1 042 146 octets (dépôt seul, jamais téléchargé) : il garde les feuilles qui cèdent.
+- Essai `t901`, 22 cas. Contre-preuves : paquets de T900, les trois cas du jour rouges ; lieu v26, les six cas du plafond et celui de l'effacement rouges.
+- Non faits : tests de rendu, temps d'image, ΔE simple / HD, vitest entier (GitHub), iPhone.
+
+### T901, correction : CI rouge de la PR #376 et relecture (30 déc.)
+
+- **t383, t389** (faîte, y 824) : fausse alerte. Murs identiques de v25 à v27, mais 288 rangées ôtées de `facade` ; l'essai écartait les lucarnes par leur rangée dans une feuille de 2048. Il reconvertit (`rangee`, `raccord.mjs`).
+- **t451** : feuille raccourcie exprès. L'attente compte les rangées ôtées, seuil d'octets inchangé. 1604 des 1760 rangées gardées, comparées avant / après : écart moyen 1,29 sur 255, 99e centile 5, finesse 9,33 → 9,28 ; pas de perte vue.
+- **t384** (y 707,8) : la salle de Caramel tourne sa normale d'éclairage vers l'ombre (B1087) ; l'essai lit maintenant le sens de tracé du triangle.
+- **t743 caramel** (0,167) : référence de l'essai trop grossière en vue rasante (0,296 au lieu de 0,412), rendue exacte. Restait 2,8 % d'écart, **vrai défaut du jeu** : `figerDedans` rangeait les matières par rugosité au 1/32. Rugosité exacte : 0 à 3 matières de plus par adresse.
+- **Relecture** : drapeau de Cuvex, dessous des stores, appuis, fente au pied corrigés dans `simple_pres.py` (`devantures-hd.md`, « Rue Tronchet »). Le nouvel essai a trouvé la fente encore ouverte chez Caramel et Cuvex (coins relus trop tôt), corrigée aussi. Lieu v27 : 53 481 triangles, 1 805 356 octets, 23,831 Mio.
+- Non faits : tests de rendu, temps d'image, vitest entier (GitHub), iPhone.
+
+## T867b, T868b : l'allure de la dame du banc et du bouquiniste (30 déc.)
+
+- Trois défauts prouvés et corrigés pour qu'elle soit assise pour de vrai : `poseLever` effaçait la pose assise des personnages (elle était debout dans le banc) ; les bras du geste retombaient sur les cuisses (bras posés après `assis.ts`) ; une passante assise du décor occupait sa place (`RESERVE` 1,2 m). Les essais rougissent sans les deux derniers ; le premier n'a que les captures.
+- Lunettes baissées, visage tourné vers le passant : le bras barrait la figure ; le buste prend 60 % du tour. Essai rouge avec l'ancienne version.
+- Bouquiniste : le marque-page partait du doigt levé si l'image sautait 0,1 s ; il part du livre à la première image. Les caisses sont déjà dans le lieu, rien ajouté.
+- Coût : 1 970 triangles pour les deux (12 078 -> 14 048 avant l'arrivée de la gardienne et de la chaisière), aucun appel de plus dans le maillage commun ; page 4 761 229 -> 4 772 415 octets, 2 417 661 -> 2 421 603 compressée.
+- Vus en rendu logiciel avec le paquet : gestes à 3 m, 12 m, conduite réelle à la caméra du jeu, jour et nuit.
+- Non fait : essais de rendu, temps d'image, vitest entier, iPhone, écoute des sons.

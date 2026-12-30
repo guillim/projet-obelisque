@@ -5,11 +5,13 @@ import { charger } from './lieu/index.mjs';
 
 const { fronts } = JSON.parse(fs.readFileSync(new URL('../../tools/lieux/tronchet/fiche.json', import.meta.url), 'utf8')).paquet.style;
 let P; beforeAll(async () => { P = (await charger('tronchet')).paquet; });
-/** Faces des murs tournées vers la rue du côté `s`, entre y0 et y1 : [recul depuis le plan du front (m), hauteur, y]. */
+/** Sommets des faces tournées vers la rue du côté `s`, entre y0 et y1 : [recul depuis le plan du front (m), hauteur, y]. Le côté se lit au tour du
+ *  triangle, celui que le jeu dessine : la normale ne dit que la lumière, et au soleil les salles des boutiques la tournent vers l'ombre (B1087, T901). */
 function faces(s, y0, y1, nom = 'tronchet-murs') {
   const r = [];
-  for (const m of P.mailles) { if (!m.nom.startsWith(nom) || !m.att.normal) continue; const A = m.att.position.a, N = m.att.normal.a;
-    for (let i = 0; i < A.length; i += 3) { const x = A[i] * s, y = -A[i + 2]; if (y > y0 && y < y1 && N[i] * s < -0.95 && x < 16) r.push([x, A[i + 1], y]); } }
+  for (const m of P.mailles) { if (!m.nom.startsWith(nom) || !m.att.normal) continue; const A = m.att.position.a;
+    for (let t = 0; t < m.idx.length; t += 3) { const q = [0, 1, 2].map(k => m.idx[t + k] * 3), [a, b, c] = q, e = k => A[b + k] - A[a + k], f = k => A[c + k] - A[a + k], n = [e(1) * f(2) - e(2) * f(1), e(2) * f(0) - e(0) * f(2), e(0) * f(1) - e(1) * f(0)];
+      if (n[0] * s / Math.hypot(...n) < -0.95) for (const i of q) { const x = A[i] * s, y = -A[i + 2]; if (y > y0 && y < y1 && x < 16) r.push([x, A[i + 1], y]); } } }
   return r;
 }
 describe('T384 : maisons de la rue Tronchet', () => {

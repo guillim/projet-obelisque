@@ -5,11 +5,14 @@ import * as det from '../../maths';
 import { free } from '../../actor';
 import type { Ped, PedGo } from '../../peds';
 import type { Prop } from '../../world';
-import { cap, CALME, type Caractere, type Caracteres, chezLui, type Conduite, dire, type Entree, etape, geste, LOIN, LOIN_OUT, oublier, PARLE, PRES, PRES_OUT } from './etat';
+import { deloger, pasAssis } from './assis';
+import { cap, CALME, type Caractere, type Caracteres, chezLui, type Conduite, dire, type Entree, etape, geste, LOIN, LOIN_OUT, oublier, PARLE, PAS, PRES, PRES_OUT } from './etat';
 import { detour } from './detour';
+import { heurtTrepied } from './influenceur';
 import { cache, MONTEE, stepPlaces } from './places';
-import { poser, RANGS } from './postes';
+import { INFLUENCEUR, poser, RANGS } from './postes';
 import { CONDUITES } from './registre';
+import { EN_SELLE, POUSSE } from './velo';
 import { APRES, APRES_ORDINAIRE, G } from './textes';
 
 const CALIN = 1, CHUTE = 2;
@@ -27,10 +30,10 @@ const GOS: PedGo[] = RANGS.map(() => ({ dx: 0, dy: 0, speed: 0, fh: 0, sep: true
 export function stepCaracteres(s: Caracteres, peds: Ped[], shown: number, go: (PedGo | null)[], e: Entree, dt: number, conduites: readonly Conduite[] = CONDUITES, props: readonly Prop[] = AUCUN): void {
   s.t += dt; stepPlaces(s, peds, e);
   if (s.parleur >= 0) { const c = s.c[s.parleur]; if (c.phrase < 0 || c.tp >= PARLE) s.parleur = -1; }
-  for (let q = 0; q < s.c.length; q++) { const c = s.c[q]; if (c.rang >= 0 && c.rang < shown) go[c.rang] = pas(s, c, peds[c.rang], e, dt, conduites[q], props); }
+  for (let q = 0; q < s.c.length; q++) { const c = s.c[q]; if (c.rang >= 0 && c.rang < shown) { if (q === INFLUENCEUR) heurtTrepied(c, peds[c.rang], e, peds); go[c.rang] = pas(s, c, peds[c.rang], e, dt, conduites[q], props, peds); } }
 }
 
-function pas(s: Caracteres, c: Caractere, p: Ped, e: Entree, dt: number, conduite: Conduite, props: readonly Prop[]): PedGo | null {
+function pas(s: Caracteres, c: Caractere, p: Ped, e: Entree, dt: number, conduite: Conduite, props: readonly Prop[], tous: readonly Ped[]): PedGo | null {
   if (c.paru < 1) c.paru = Math.min(1, c.paru + dt / MONTEE);
   c.tg += dt; c.te += dt;
   if (c.phrase >= 0 && (c.tp += dt) >= PARLE) c.phrase = -1;
@@ -40,7 +43,10 @@ function pas(s: Caracteres, c: Caractere, p: Ped, e: Entree, dt: number, conduit
   if (!free(p) || p.lull > 0) {
     // pris : la bulle s'éteint, le geste s'arrête
     if (p.lull > 0) c.pris |= CALIN; if (p.down > 0 || p.tilt > 0.3) c.pris |= CHUTE;
-    c.phrase = -1; c.reac = 0; c.marche = false; c.bloque = c.secours = 0; geste(c, G.REPOS); return go0(g, p.st.h, 5);
+    c.phrase = -1; c.reac = 0; c.marche = false; c.bloque = c.secours = 0; geste(c, G.REPOS); deloger(c, dt);
+    // secoué, le cycliste est descendu de selle
+    if (c.velo === EN_SELLE) { c.velo = POUSSE; c.allure = PAS; }
+    return go0(g, p.st.h, 5);
   }
   if (c.pris) {
     const calin = (c.pris & CALIN) !== 0, a = APRES[c.qui] ?? APRES_ORDINAIRE; c.pris = 0; c.reac = REAC;
@@ -48,7 +54,7 @@ function pas(s: Caracteres, c: Caractere, p: Ped, e: Entree, dt: number, conduit
     if (calin) { oublier(c); c.n = 0; etape(c, 0); if (!c.poste.itinerant) chezLui(c); c.face = cap(p, e.x, e.y); geste(c, a.calin); if (a.phrase >= 0) dire(s, c, a.phrase, p, e); }
     else { c.te = 0; c.face = p.st.h; geste(c, a.releve); }
   }
-  if (c.reac > 0) { c.reac -= dt; return go0(g, c.face, 5); }
+  if (c.reac > 0) { c.reac -= dt; deloger(c, dt); return go0(g, c.face, 5); }
   // sa zone s'est refermée pendant qu'il était sur la place : il attend là que personne ne le voie (places.ts)
   if (!c.ouvert) { c.marche = false; geste(c, G.REPOS); return go0(g, p.st.h, 5); }
   // un itinérant n'a pas de poste à tenir : sa conduite garde la main, même au loin
@@ -65,7 +71,9 @@ function pas(s: Caracteres, c: Caractere, p: Ped, e: Entree, dt: number, conduit
     if (c.essais > ESSAIS && q.lieu !== undefined && seul && cache(e, p.st.x, p.st.y) && cache(e, q.x, q.y)) poser(p, q);
     c.secours = 0; c.bloque = 0; if (c.essais > ESSAIS) c.essais = 0;
   }
-  if (r > (c.marche ? ARRIVE : ECARTE)) {
+  // assis et envoyé ailleurs : il se relève d'abord
+  if (c.assis > 0 && r > ECARTE) c.veutAssis = false;
+  if (c.assis <= 0 && r > (c.marche ? ARRIVE : ECARTE)) {
     const part = !c.marche; if (part) { c.marche = true; c.bloque = c.essais = 0; }
     c.bloque = p.amp < 0.15 ? c.bloque + dt : 0;
     let vx = ex, vy = ey, v = r;
@@ -82,13 +90,14 @@ function pas(s: Caracteres, c: Caractere, p: Ped, e: Entree, dt: number, conduit
     if (c.bloque > BLOQUE) { c.essais++; c.secours = c.essais > ESSAIS ? SECOURS : COTE * c.essais; c.dcx = -vy / v; c.dcy = vx / v; }
     g.dx = vx / v; g.dy = vy / v; g.speed = Math.min(c.allure, 0.25 + r * 2);
     // envoyé quelque part, sa conduite garde la main en chemin ; il rentre à son poste sans elle
-    if (envoye) conduite(s, c, p, e, dt); else geste(c, G.REPOS);
+    if (envoye) conduite(s, c, p, e, dt, tous); else geste(c, G.REPOS);
     return g;
   }
   c.marche = false;
   c.pivot = 5;
   if (seul) { c.face = q.h; geste(c, G.REPOS); return go0(g, c.face, 5); }
-  conduite(s, c, p, e, dt);
+  conduite(s, c, p, e, dt, tous);
+  pasAssis(c, p, dt);
   return go0(g, c.face, c.pivot);
 }
 const go0 = (g: PedGo, h: number, pivot: number): PedGo => { g.dx = g.dy = g.speed = 0; g.fh = h; g.pivot = pivot; return g; };

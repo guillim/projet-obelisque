@@ -9,7 +9,8 @@ import { flying } from '@shared/balloon';
 import type { SolidShape } from '@shared/world';
 import { cris, catapulte, cliquet, gerbe, orgueForain, rugir, tampon, ventTrain } from '../audio-foire';
 import { viserSujet } from '../decor/efface';
-import { monterFoire, poserGerbe, type Foire } from '../decor/foire';
+import { eclairerSol, monterFoire, poserGerbe, type Foire } from '../decor/foire';
+import { ecranAmpoules, suivreFete } from '../decor/foire-moule';
 import { expoBase } from '../decor/nuit';
 import { look, readStick, touchesTenues } from '../input';
 import type { Pose } from '../people';
@@ -109,8 +110,8 @@ export function imageFoire(t: number): void {
   const f = foire; if (!f) return; const vu = montree && camera.position.x > 90;
   for (const o of f.mobiles) o.visible = vu; if (!vu) { if (!montree) orgueForain(0); return; }
   // dans le noir, rien de la foire dehors ne se voit : autant d'appels de dessin en moins
-  if (abord === M_HUIT && dedans > 0.9) f.roue.visible = f.ampoulesRoue.visible = f.nacelles.visible = f.boudins.visible = f.caisses.visible = f.pilotes.visible = false;
-  const e = 0.5 + 0.5 * Math.sin(t * 4.2); f.lampes[0].color.setScalar(0.45 + 0.75 * e); f.lampes[1].color.setScalar(0.45 + 0.75 * (1 - e));
+  if (abord === M_HUIT && dedans > 0.9) f.roue.visible = f.ampoulesRoue.visible = f.nacelles.visible = f.caisses.visible = f.pilotes.visible = false;
+  suivreFete(t); ecranAmpoules(renderer.domElement.height); eclairerSol(f);
   // la roue
   const a = angleRoue(t); M.makeRotationZ(a).setPosition(ROUE.x, ROUE.z, -ROUE.y); poser(f.roue, M); poser(f.ampoulesRoue, M);
   for (let k = 0; k < ROUE.n; k++) { nacelle(k, a, na); const b = 0.035 * Math.sin(t * 1.3 + k * 1.7); f.nacelles.setMatrixAt(k, M.makeRotationZ(b).setPosition(na[0], na[1] + ROUE.pend, -ROUE.y)); } f.nacelles.instanceMatrix.needsUpdate = true;
@@ -118,8 +119,8 @@ export function imageFoire(t: number): void {
   let n = 0; for (let k = 0; k < TRAIN.wagons; k++) { surVoie(train.s - k * TRAIN.pas, q); repere(q, M); if (k === 1) { f.train.boundingSphere!.center.set(q.x, q.z, -q.y); f.passagers.boundingSphere!.center.set(q.x, q.z, -q.y); } if (k === 0) poser(f.tete, M); else f.train.setMatrixAt(k - 1, M); for (const s of [-0.32, 0.32]) { if (k === 0 && abord === M_HUIT) continue; if ((k * 2 + (s > 0 ? 1 : 0)) % 5 === 3) continue; f.passagers.setMatrixAt(n++, I.makeTranslation(0, 0, s).premultiply(M)); } }
   f.passagers.count = n; f.train.instanceMatrix.needsUpdate = f.passagers.instanceMatrix.needsUpdate = true;
   // les autos
-  n = 0; for (let i = 0; i < AUTO.n; i++) { const c = autos.autos[i]; M.makeRotationY(c.h).setPosition(c.x, 0.18, -c.y); f.boudins.setMatrixAt(i, M); f.caisses.setMatrixAt(i, M); if (i !== 0 || abord !== M_AUTOS) f.pilotes.setMatrixAt(n++, I.makeTranslation(0.05, 0.02, 0).premultiply(M)); }
-  f.pilotes.count = n; f.boudins.instanceMatrix.needsUpdate = f.caisses.instanceMatrix.needsUpdate = f.pilotes.instanceMatrix.needsUpdate = true;
+  n = 0; for (let i = 0; i < AUTO.n; i++) { const c = autos.autos[i]; M.makeRotationY(c.h).setPosition(c.x, 0.18, -c.y); f.caisses.setMatrixAt(i, M); if (i !== 0 || abord !== M_AUTOS) f.pilotes.setMatrixAt(n++, I.makeTranslation(0.05, 0.02, 0).premultiply(M)); }
+  f.pilotes.count = n; f.caisses.instanceMatrix.needsUpdate = f.pilotes.instanceMatrix.needsUpdate = true;
   // les monstres : seulement quand le train approche
   for (let k = 0; k < f.monstres.length; k++) {
     const o = f.monstres[k], d = GUETS[k] - train.s; o.visible = d < (k === 4 ? 60 : 34) && d > (k === 0 ? -30 : -5); if (!o.visible) continue;

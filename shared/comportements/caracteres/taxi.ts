@@ -5,7 +5,7 @@ import * as det from '../../maths';
 import { IMPACTS_HS } from '../../explosion';
 import type { Ped } from '../../peds';
 import { PARKED } from '../../world';
-import { alea, CALME, cap, type Caractere, type Caracteres, chezLui, type Conduite, cran, dire, type Entree, etape, geste, oublier, tourne, V_PIED, va } from './etat';
+import { alea, aParle, CALME, cap, type Caractere, type Caracteres, chezLui, type Conduite, cran, dire, type Entree, etape, geste, oublier, repondre, tourne, V_PIED, va } from './etat';
 import { POSTES, TAXI, TAXI_GAREE } from './postes';
 import { G, P } from './textes';
 
@@ -95,7 +95,7 @@ export const conduiteTaxi: Conduite = (s: Caracteres, c: Caractere, p: Ped, e: E
   }
   if (c.e === CIEL) {
     c.face = cap(p, e.x, e.y); geste(c, G.CIEL);
-    dire(s, c, P.CONCERT, p, e);
+    repondre(s, c, P.CONCERT, p, e);
     if (c.te > CIEL_S) { cran(s, c); etape(c, APAISE); }
     return;
   }
@@ -103,7 +103,7 @@ export const conduiteTaxi: Conduite = (s: Caracteres, c: Caractere, p: Ped, e: E
   if (c.e === CRI) {
     c.face = cap(p, AUTO.x, AUTO.y);
     if (!tourne(c, p) && c.te < 1) return;
-    geste(c, G.CIEL); dire(s, c, P.MA_VOITURE, p, e);
+    geste(c, G.CIEL); repondre(s, c, P.MA_VOITURE, p, e);
     if (c.te > CRI_S) { if (e.taxiLa) { c.k = 1; etape(c, TOUR); } else etape(c, GARDE); }
     return;
   }
@@ -117,16 +117,18 @@ export const conduiteTaxi: Conduite = (s: Caracteres, c: Caractere, p: Ped, e: E
   if (c.e === ECRIT) {
     geste(c, G.PAUME);
     const id = phraseNote(c.note), dit = c.derniere === id && s.t - c.dite <= c.te;
-    if (!dit && c.te > 0.8) dire(s, c, id, p, e);
+    if (!dit && c.te > 0.8) repondre(s, c, id, p, e);
     if (c.te > (dit ? ECRIT_S : ECRIT_MAX)) termine(c);
     return;
   }
   // GARDE : il se plante au milieu de sa place vide
   if (e.taxiLa) { termine(c); return; }
   va(c, AUTO.x, AUTO.y);
-  if (e.klaxon > 0) { geste(c, G.KLAXON); c.tg = 0; dire(s, c, P.POUET, p, e); }
+  if (e.klaxon > 0) { geste(c, G.KLAXON); c.tg = 0; }
+  // il mime le klaxon, et le répète tout haut dès qu'aucune bulle ne le gêne
+  if (c.geste === G.KLAXON && !aParle(s, c, c.tg)) repondre(s, c, P.POUET, p, e);
   if (c.marche || det.hypot(p.st.x - AUTO.x, p.st.y - AUTO.y) > 0.6) return;
   c.face = POSTE.h;
-  if (c.geste !== G.KLAXON || c.tg > 1.2) geste(c, G.GARDE_PLACE);
+  if (c.geste !== G.KLAXON || (c.tg > 1.2 && s.parleur < 0)) geste(c, G.GARDE_PLACE);
   if (pied && c.arrive) dire(s, c, P.MA_PLACE, p, e);
 };

@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BALLOON_SPOTS, BINS, BUS_POLE_LIST, EDGE_LAMPS, lanePoint, laneS, LANES, MORRIS_COLS, PARKED, SHELTERS, surfaceAt as solVrai, surfaceSansSorties as surfaceAt, WORLD } from '@shared/world';
-import { FLIGHT, type Flock, makeFlocks, type Mover, stepFlocks } from '@shared/pigeons';
+import { FLIGHT, type Flock, makeFlocks, type Mover, stepFlocks, type Near } from '@shared/pigeons';
 export { fleeBonus } from '@shared/pigeons';
 import { CROSSINGS, surPassage } from './marks';
 import { hypot } from '@shared/maths';
@@ -120,11 +120,13 @@ export interface StreetLife {
   /** t : horloge (s) ; cam : caméra de l'image ; foc : le joueur (à pied ou en voiture) ; cars : voitures automatiques (elles font aussi fuir) ;
    *  near(x, y, r) : quelqu'un d'autre que le joueur (promeneur, personne d'ambiance, autre joueur) se tient-il à moins de r m du point ?
    *  avec vite, le rayon de chacun grandit de fleeBonus(sa vitesse) ; drive : le joueur est au volant (foc est sa voiture). */
-  update(t: number, cam: THREE.Camera, foc: Mover, cars: readonly { st: Mover }[], near?: (x: number, y: number, r: number, vite?: boolean) => boolean, drive?: boolean): void;
+  update(t: number, cam: THREE.Camera, foc: Mover, cars: readonly { st: Mover }[], near?: Near, drive?: boolean): void;
   /** Appelé à chaque envol d'une volée, avec sa distance au joueur (m) : le bruit d'ailes. */
   onTakeoff: ((dist: number) => void) | null;
   /** Tests : état des volées ([x, y] du point où elles sont posées ou vont se poser, en vol ou non, [ox, oy] leur autre point d'appui) et nombre de pigeons. */
   flocks(): { x: number; y: number; flying: boolean; ox: number; oy: number }[]; birds: number;
+  /** Les volées elles-mêmes, pour les personnages (jeu/caracteres-pas.ts). */
+  readonly vols: readonly Flock[];
 }
 export function buildStreetLife(scene: THREE.Scene): StreetLife {
   // Volées de pigeons (simulation dans shared/pigeons.ts) : un seul maillage instancié
@@ -132,9 +134,29 @@ export function buildStreetLife(scene: THREE.Scene): StreetLife {
   const N = off.length / 4, im = new THREE.InstancedMesh(pigeonGeo(), new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, N));
   im.count = N; im.frustumCulled = false; im.castShadow = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im);
   const M = new THREE.Matrix4(), E = new THREE.Euler(0, 0, 0, 'YZX'), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3();
+  // Volée qui suit quelqu'un (T872b, `Flock.suit`) : chaque oiseau court après sa place à lui, trottine de près, volette au ras du sol quand
+  // il est distancé, regarde où il va ; `sui` : x, y, cap, part d'ailes ouvertes de chacun. Elle repart d'où ils sont.
+  const sui = new Float32Array(N * 4), suivie = new Uint8Array(flocks.length), quand = new Float32Array(flocks.length); let moiX = 0, moiY = 0;
+  const trotte = (f: Flock, t: number, base: number) => {
+    const q = f.at ? f.b : f.a, z = f.at ? f.gb : f.ga, n = flocks.indexOf(f), dt = Math.min(0.1, Math.max(0, t - quand[n])), neuf = !suivie[n]; suivie[n] = 1; quand[n] = t;
+    for (let k = 0; k < f.n; k++) {
+      const i = f.i0 + k, o = i * 4, u = off[o + 3], w = t * 0.35 + u * 40; let x = q[0] + off[o] + Math.sin(w) * 0.25, y = q[1] + off[o + 1] + Math.cos(w * 0.8) * 0.25;
+      if (neuf) { sui[o] = x; sui[o + 1] = y; sui[o + 2] = off[o + 2] + Math.sin(w * 0.6) * 1.2; sui[o + 3] = 0; }
+      // ils se pressent autour de vous, jamais dans vos jambes
+      x = q[0] + (x - q[0]) * 0.75; y = q[1] + (y - q[1]) * 0.75; const mx = x - moiX, my = y - moiY, md = hypot(mx, my); if (md < 0.75) { const e = 0.75 / (md || 1); x = moiX + mx * e; y = moiY + my * e; }
+      const dx = x - sui[o], dy = y - sui[o + 1], d = hypot(dx, dy), v = d < 0.12 ? 0 : Math.min(7.5, d * (1.6 + u)), a = v > 0 ? Math.atan2(dy, dx) : Math.atan2(moiY - sui[o + 1], moiX - sui[o]), de = a - sui[o + 2];
+      if (v > 0) { sui[o] += dx / d * Math.min(d, v * dt); sui[o + 1] += dy / d * Math.min(d, v * dt); }
+      const px = sui[o] - moiX, py = sui[o + 1] - moiY, pd = hypot(px, py); if (pd < 0.65) { const e = 0.65 / (pd || 1); sui[o] = moiX + px * e; sui[o + 1] = moiY + py * e; }
+      sui[o + 2] += Math.atan2(Math.sin(de), Math.cos(de)) * Math.min(1, 9 * dt); sui[o + 3] += ((v > 1.5 ? 1 : 0) - sui[o + 3]) * Math.min(1, 7 * dt);
+      const vol = sui[o + 3], peck = v > 0 ? 0 : Math.max(0, Math.sin(t * 4 + u * 50)) ** 4, pas = v > 0 ? Math.abs(Math.sin(t * 16 + u * 30)) * 0.015 : 0;
+      E.set(Math.sin(t * 26 + u * 30) * 0.55 * vol, sui[o + 2], 0.18 * vol - 0.75 * peck * (1 - vol)); P.set(sui[o], z + pas + vol * (0.22 + 0.5 * u + 0.12 * Math.sin(t * 5 + u * 20)), -sui[o + 1]); S.set(1, 1, 1 + 1.7 * vol);
+      M.compose(P, Q.setFromEuler(E), S); im.setMatrixAt(base + k, M);
+    }
+  };
   // base : première instance de la volée dans le maillage pour cette image (seules les volées visibles sont dessinées)
   const place = (f: Flock, t: number, base: number) => {
-    const fly = t - f.t0, from = f.at ? f.a : f.b, to = f.at ? f.b : f.a, gTo = f.at ? f.gb : f.ga, gFrom = f.at ? f.ga : f.gb;   // posée sur « to » ; en vol, elle vient de « from »
+    const fly = t - f.t0, from = f.at ? f.a : f.b, to = f.at ? f.b : f.a, gTo = f.at ? f.gb : f.ga, gFrom = f.at ? f.ga : f.gb, n = flocks.indexOf(f);   // posée sur « to » ; en vol, elle vient de « from »
+    if (f.suit > 0 && fly > FLIGHT * 1.1 + 0.5) { trotte(f, t, base); return; }
     for (let k = 0; k < f.n; k++) {
       const i = f.i0 + k, ox = off[i * 4], oy = off[i * 4 + 1], hd = off[i * 4 + 2], u = off[i * 4 + 3], dur = FLIGHT * (0.8 + 0.3 * u), e = Math.min(1, Math.max(0, (fly - u * 0.45) / dur));
       if (e >= 1 || fly < 0) {
@@ -142,7 +164,7 @@ export function buildStreetLife(scene: THREE.Scene): StreetLife {
         const w = t * 0.35 + u * 40, x = to[0] + ox + Math.sin(w) * 0.25, y = to[1] + oy + Math.cos(w * 0.8) * 0.25, peck = Math.max(0, Math.sin(t * 2.3 + u * 50)) ** 6;
         E.set(0, hd + Math.sin(w * 0.6) * 1.2, -0.75 * peck); P.set(x, gTo, -y); S.set(1, 1, 1);
       } else {
-        const k2 = e * e * (3 - 2 * e), sx = from[0] + ox, sy = from[1] + oy, x = sx + (to[0] + ox - sx) * k2 + Math.sin(e * Math.PI) * Math.cos(hd) * 2.2, y = sy + (to[1] + oy - sy) * k2 + Math.sin(e * Math.PI) * Math.sin(hd) * 2.2;
+        const k2 = e * e * (3 - 2 * e), sx = suivie[n] ? sui[i * 4] : from[0] + ox, sy = suivie[n] ? sui[i * 4 + 1] : from[1] + oy, x = sx + (to[0] + ox - sx) * k2 + Math.sin(e * Math.PI) * Math.cos(hd) * 2.2, y = sy + (to[1] + oy - sy) * k2 + Math.sin(e * Math.PI) * Math.sin(hd) * 2.2;
         E.set(Math.sin(t * 24 + u * 30) * 0.55, Math.atan2(to[1] - from[1], to[0] - from[0]), 0.25 - 0.5 * e); P.set(x, gFrom + (gTo - gFrom) * k2 + 0.1 + Math.sin(e * Math.PI) * (3.4 + 2.2 * u), -y); S.set(1, 1, 2.7);
       }
       M.compose(P, Q.setFromEuler(E), S); im.setMatrixAt(base + k, M);
@@ -152,13 +174,14 @@ export function buildStreetLife(scene: THREE.Scene): StreetLife {
   im.instanceMatrix.needsUpdate = true;
   const frustum = new THREE.Frustum(), PV = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 9);
   const vie: StreetLife = {
-    birds: N, onTakeoff: null,
+    birds: N, onTakeoff: null, vols: flocks,
     flocks: () => flocks.map(f => { const q = f.at ? f.b : f.a, o = f.at ? f.a : f.b; return { x: q[0], y: q[1], flying: f.live, ox: o[0], oy: o[1] }; }),
     update(t, cam, foc, cars, near, drive = false) {
-      stepFlocks(flocks, t, foc, cars, near, drive, vie.onTakeoff);
+      stepFlocks(flocks, t, foc, cars, near, drive, vie.onTakeoff); moiX = foc.x; moiY = foc.y;
       const cx = cam.position.x, cy = -cam.position.z; let used = 0;
       frustum.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-      for (const f of flocks) {
+      for (let n = 0; n < flocks.length; n++) {
+        const f = flocks[n]; if (!f.live && f.suit <= 0) suivie[n] = 0;
         // dessinée à moins de 50 m et dans le champ (en vol : sphère autour du trajet) ; au-delà, un pigeon fait moins de trois pixels
         const p2 = f.at ? f.b : f.a, p1 = f.at ? f.a : f.b; ball.center.set(f.live ? (p1[0] + p2[0]) / 2 : p2[0], 2, f.live ? -(p1[1] + p2[1]) / 2 : -p2[1]); ball.radius = f.live ? 18 : 5;
         if (hypot(p2[0] - cx, p2[1] - cy) < 50 && frustum.intersectsSphere(ball)) { place(f, t, used); used += f.n; }

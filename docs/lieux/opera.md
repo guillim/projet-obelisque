@@ -95,5 +95,16 @@ Défaut : `loin-fayette-volumes`, copie cuite de la façade que `fayette` invent
 - **Choix** : ses 828 triangles du côté de `garnier` (sur 6 986) sont rangés à la fin du maillage sous la clé `garnier/voisin` (`style.limite.rendre`) ; le moteur ne les dessine plus quand `garnier` est montré. Le reste de la rue La Fayette se voit toujours de la place.
 - **Écarté** : le maillage dans `remplace` de `garnier` (plus de rue au loin) ; une maille à part (41 appels sur 40) ; le pan versé dans `loin-garnier-volumes` (dessiné deux fois, `fayette` ouvert, qui a le même).
 - **`opera` seul et `fayette` ouvert** : mêmes triangles, mêmes sommets, mêmes textures qu'en v14, dans un autre ordre d'indices.
-- **Paquet** : le v14 réécrit par `annexe.ecrire` avec `Limite.rendre`, pas rebâti : rebâtir reprend aussi `fayette` v17 (la vue passe de 6 986 à 8 794 triangles, 10 428 octets de plus, 1 324 triangles rendus). La fiche porte la clé : la prochaine construction la garde (B1260).
+- **Paquet** : le v14 réécrit par `annexe.ecrire` avec `Limite.rendre`, pas rebâti : rebâtir reprend aussi `fayette` v17 (la vue passe de 6 986 à 8 794 triangles, 10 428 octets de plus, 1 324 triangles rendus). La fiche porte la clé ; rebâti depuis (T890).
 - **Vérifié** par `t854-diaghilev` (vrai moteur, les deux ordres d'ouverture) et `t715-murs`.
+
+## T890 : la rue La Fayette suit `fayette` v17 (29 déc., paquet v16)
+
+Rebâti ; comparé maille par maille au v15, seule `loin-fayette-volumes` change. 1 780 564 octets (v15 : 1 772 884), 1 329 238 téléchargés, 49 275 triangles au pire (47 959), 40 appels, 23,2 Mio.
+
+- **`paires`** : sans lui, le tri des triangles vus laissait des demi-panneaux, donc des trous de ciel au rez-de-chaussée du pan rendu à `garnier`. Un panneau dont une moitié est vue est gardé entier.
+- **`ecarter`** : la vue contenait aussi la copie que `fayette` a de l'immeuble du coin de la rue Halévy (445 à 458 ; 1092 à 1115), que `opera` dessine déjà. `fayette` fermé, un mur brun sortait de la façade et bouchait le fond de la vitrine rouge. Deux contours l'ôtent ; `t854-diaghilev` compte zéro mur de la vue à cet endroit.
+- **La vue** : 8 302 triangles (6 986), dont 1 180 rendus à `garnier` (828).
+- **Écarté** : `pas: 3`, plus léger (1 770 760 octets, 6 938 triangles), mais le témoin de `t854` tombe à 136 points sur 200 demandés.
+- **À la caméra du jeu**, `fayette` fermé : le coin de la rue Halévy est propre, le reste de la rue est presque le même. De la place de l'Opéra (432 ; 912), seul `garnier` est montré : cette vue n'y est pas dessinée. `fayette` ouvert, elle est cachée.
+- **Limite** : au nord du carrefour (408 à 472 ; 1160 à 1208), la vue longe encore à moins de 1,2 m des façades de `opera` ; rien ne se voit sur les images (B1310).

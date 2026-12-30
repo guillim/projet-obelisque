@@ -7,7 +7,7 @@ import { knockPed, makePeds, stepPeds, type Autre, type PedGo } from '@shared/pe
 import { type Entree, entreeVide, makeCaracteres } from '@shared/comportements/caracteres/etat';
 import { stepCaracteres } from '@shared/comportements/caracteres/pas';
 import { COCHONNET, POINTEUR, RANGS, TIREUR } from '@shared/comportements/caracteres/postes';
-import { ACCORD, COUPABLE, deplace, DISPUTE, FIGE, JEU, MESURE, MOI, partie, PIETON, RAYON, REMET, stepBoules, TOUCHE, VOIT, VOITURE, type Moi } from '@shared/comportements/caracteres/boulistes';
+import { ACCORD, COUPABLE, deplace, DISPUTE, FIGE, JEU, MESURE, MOI, partie, PERSONNE, RAYON, REMET, stepBoules, TOUCHE, VOIT, VOITURE, type Moi } from '@shared/comportements/caracteres/boulistes';
 import { G, P, PHRASES } from '@shared/comportements/caracteres/textes';
 import { makeProps, staticGap, STATICS } from '@shared/world';
 
@@ -20,7 +20,7 @@ function banc() {
   const peds = makePeds(N), s = makeCaracteres(), e: Entree = { ...entreeVide(), x: BORD.x, y: BORD.y }, go: (PedGo | null)[] = new Array(N).fill(null), props = makeProps();
   const a = s.c[TIREUR], b2 = s.c[POINTEUR], pa = peds[RANGS[TIREUR]], pb = peds[RANGS[POINTEUR]], q = partie(s), autre: Autre = { x: 0, y: 0, fast: false };
   const moi: Moi = { x: BORD.x, y: BORD.y, h: 0, vx: 0, vy: 0, frappe: false }, autos = [makeCar(0, 0, 0)];
-  // les autres promeneurs, au loin : l'allée est dans une zone de promenade, et un passant qui touche le cochonnet compte aussi
+  // les autres promeneurs, au loin : l'allée est dans une zone de promenade, un passant qui touche le cochonnet le pousserait
   peds.forEach((p, i) => { if (!RANGS.includes(i)) { p.st.x = p.tx = -70; p.st.y = p.ty = 40; p.wait = 1e9; p.zone = 2; } });
   const dit: { t: number; qui: number; id: number }[] = [], gestes: number[] = [], phases: number[] = [], avant = [-1, -1];
   const b = {
@@ -71,7 +71,6 @@ describe('qui pousse le cochonnet', () => {
     ['le joueur en courant', MOI, b => b.traverse(6)],
     ['un coup de pied à 70 cm', MOI, b => { b.va(b.q.x - 0.7, b.q.y); b.moi.frappe = true; b.run(0.2); b.moi.frappe = false; }],
     ['une voiture', VOITURE, b => { const c = b.autos[0]; Object.assign(c, { x: b.q.x - 3, y: b.q.y, h: 0, vx: 4, vy: 0 }); b.run(0.4, () => { c.x += 4 * DT; }); Object.assign(c, { x: 0, y: 0, vx: 0 }); }],
-    ['un promeneur', PIETON, b => { const st = b.peds[20].st; st.x = b.q.x - 0.3; st.y = b.q.y; st.vx = 1.3; b.peds[20].wait = 9; b.pas(); st.x = 0; }],
   ];
   for (const [nom, qui, pousse] of pousseurs) it(`${nom} : il roule, ils se figent, regardent le cochonnet puis le coupable, le remettent`, () => {
     const b = lance(); b.phases.length = 0; pousse(b); expect(b.q.ph).toBe(FIGE); expect(b.q.qui).toBe(qui); expect(b.a.temps).toBe(1); expect(b.b.temps).toBe(1);
@@ -85,6 +84,11 @@ describe('qui pousse le cochonnet', () => {
     b.reprend(); expect(b.q.z).toBe(0);
     // il l'a mesuré, puis décalé d'un rien
     const d = Math.hypot(b.q.x - COCHONNET.x, b.q.y - COCHONNET.y); expect(d).toBeGreaterThan(0.01); expect(d).toBeLessThan(0.05);
+  });
+  it('un promeneur le pousse aussi, mais ce n\'est pas une gêne : la partie continue, puis le remet en place (B1233)', () => {
+    const b = lance(); b.phases.length = 0; const st = b.peds[20].st; st.x = b.q.x - 0.3; st.y = b.q.y; st.vx = 1.3; b.peds[20].wait = 9; b.pas(); st.x = 0;
+    expect(b.q.ph).toBe(JEU); expect(b.q.qui).toBe(PERSONNE); expect(deplace(b.q)).toBe(true); expect(b.a.temps).toBe(0); expect(b.b.temps).toBe(0);
+    b.attend(() => b.q.ph === REMET, 40); b.reprend(); expect(b.phases).not.toContain(FIGE); expect(b.a.temps).toBe(0);
   });
   it('à côté, personne ne bronche : un corps à 45 cm, une voiture à 1,5 m, un joueur planté dessus sans bouger', () => {
     const b = lance(); b.va(b.q.x - TOUCHE - 0.05, b.q.y - 1); b.moi.vy = 1.5; for (let n = 0; n < 80; n++) { b.moi.y += 1.5 * DT; b.pas(); }

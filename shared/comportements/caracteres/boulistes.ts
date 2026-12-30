@@ -15,8 +15,8 @@ import { G, P } from './textes';
 
 /** Phases de la partie (Partie.ph). */
 export const JEU = 0, MESURE = 1, FIGE = 2, VOIT = 3, COUPABLE = 4, ACCORD = 5, DISPUTE = 6, REMET = 7;
-/** Qui a poussé (Partie.qui). */
-export const PERSONNE = 0, MOI = 1, PIETON = 2, VOITURE = 3;
+/** Qui a poussé (Partie.qui). Un promeneur pousse aussi, mais ce n'est pas un incident. */
+export const PERSONNE = 0, MOI = 1, VOITURE = 2;
 export const LANCERS = 4;                // boules jouées par manche
 export const LANCE_A = 0.9, VOL = 1.1, TOUR_S = 2.8;   // s : la boule quitte la main, son vol, un lancer entier
 export const MESURE_S = 10, FIGE_S = 1.2, VOIT_S = 1.6, COUPABLE_S = 2, ACCORD_S = 6, DISPUTE_S = 8;
@@ -37,7 +37,7 @@ export interface Partie {
   /** Les boules : 0 et 1 au tireur, 2 et 3 au pointeur. */ boules: Boule[];
   /** Phase, temps passé dedans (s), son étape (REMET : 0 il va le chercher, 1 il le porte, 2 il mesure). */ ph: number; pt: number; et: number;
   /** Lancers faits dans la manche, et rang de la manche. */ tour: number; manche: number;
-  /** Le coupable : MOI, PIETON ou VOITURE, son rang, et où il est. */ qui: number; qi: number; qx: number; qy: number;
+  /** Le coupable : MOI ou VOITURE, le rang de la voiture, et où il est. */ qui: number; qi: number; qx: number; qy: number;
   /** Répliques dites dans la phase ; chacun est arrivé à sa place (tireur, pointeur). */ dit: number; pret: boolean[];
   /** REMET : `pt` au dernier pas de marche ; heure du dernier pas des vols, et du temps commun. */ depuis: number; vu: number; vuChrono: number;
 }
@@ -109,7 +109,7 @@ export function stepBoules(s: Caracteres, peds: readonly Ped[], shown: number, m
     }
     for (let j = 0; j < shown; j++) {
       if (j === a.rang || j === b.rang) continue;
-      const st = peds[j].st; if (Math.abs(st.x - o.x) < TOUCHE && Math.abs(st.y - o.y) < TOUCHE && corps(o, st.x, st.y, st.vx, st.vy, TOUCHE) && n < 0) { qui = PIETON; qi = j; }
+      const st = peds[j].st; if (Math.abs(st.x - o.x) < TOUCHE && Math.abs(st.y - o.y) < TOUCHE) corps(o, st.x, st.y, st.vx, st.vy, TOUCHE);
     }
     for (let j = 0; j < autos.length; j++) { const c = autos[j]; if (Math.abs(c.x - o.x) < 3 && Math.abs(c.y - o.y) < 3 && voiture(o, c) && n < 0) { qui = VOITURE; qi = j; } }
     roule(o, dt);
@@ -117,7 +117,6 @@ export function stepBoules(s: Caracteres, peds: readonly Ped[], shown: number, m
   if (qui !== PERSONNE) pousse(s, q, peds, qui, qi);
   // le coupable se suit des yeux, où qu'il aille
   if (q.qui === MOI && moi) { q.qx = moi.x; q.qy = moi.y; }
-  else if (q.qui === PIETON) { q.qx = peds[q.qi].st.x; q.qy = peds[q.qi].st.y; }
   else if (q.qui === VOITURE && autos[q.qi]) { q.qx = autos[q.qi].x; q.qy = autos[q.qi].y; }
 }
 /** Le cochonnet vient d'être chassé : un nouvel incident, sauf pendant un autre ou tant qu'ils sont calmés. */

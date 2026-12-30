@@ -171,7 +171,7 @@ function avancerLevers(dt: number): void {
 /** La pose du promeneur p, pendant qu'il se lève : du siège vers sa place debout. Un coup qui le couche l'emporte sur la pose assise. */
 export function poseLever(p: number, q: Pose): Pose {
   const l = lever[p];
-  q.assise = q.appui = 0;
+  // assis d'une autre façon (un personnage sur son banc, jeu/allures.ts) : sa pose reste
   if (!l) return q;
   const dur = l.z ? LEVER_HAUT_S : LEVER_S, u = l.t / dur, c = Math.cos(l.h), n = Math.sin(l.h), av = l.dx * c + l.dy * n, tr = l.dy * c - l.dx * n;
   // T341 : droit devant une margelle, les mains poussent, les pieds arrivent au sol, puis l'on se redresse

@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 14,
+  "version": 15,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -953,8 +953,24 @@
       ]
      ]
     }
+   },
+   "caches": {
+    "creux": [
+     "loin-",
+     "porte",
+     "repli-"
+    ],
+    "vus_de": [
+     "rondpoint",
+     "georgev"
+    ],
+    "epreuve": [
+     80000,
+     5,
+     8
+    ]
    }
   }
  },
- "sha256": "2b9479761cd57a834287a8ec99525797988638b379428ca8f86acebe327b8575"
+ "sha256": "e494736cfe853fc043170532868953adb3f1ec8238bc55b28793eeb2e3d144be"
 }

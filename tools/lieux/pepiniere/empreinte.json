@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 16,
+  "version": 17,
   "constructeur": "pepiniere",
   "releve": {
    "bbox": [
@@ -24,6 +24,34 @@
     925,
     33.1
    ],
+   "caches": {
+    "tenus": [
+     [
+      -999,
+      -999,
+      184,
+      999
+     ],
+     [
+      187,
+      -999,
+      999,
+      999
+     ],
+     [
+      184,
+      -999,
+      187,
+      419
+     ],
+     [
+      184,
+      424,
+      187,
+      999
+     ]
+    ]
+   },
    "cadre": [
     -60,
     185,
@@ -1029,7 +1057,7 @@
   "annexes": [
    {
     "voisin": "havre",
-    "version": 6,
+    "version": 7,
     "coupe": {
      "long": 0,
      "depuis": 0
@@ -1331,7 +1359,7 @@
    },
    {
     "voisin": "augustin",
-    "version": 5,
+    "version": 6,
     "coupe": {
      "long": 0,
      "depuis": 0,
@@ -1642,10 +1670,10 @@
    }
   ]
  },
- "sha256": "822223f910ae1acfd0b1d254bffe49080596f73025f77ac9363b804c91c3f7a2",
+ "sha256": "359ea11a2cd5764d97448e475b4d5d7bbc9e16e3ffc8eb2cd7c27f581c154248",
  "annexes": {
-  "pepiniere-havre-v6.txt": "16b5f4a374f32fffdca0cbe0948244c93c529e7347cc368bae7aa053495dac47",
-  "pepiniere-augustin-v5.txt": "2a8c0e45599da2abba26ed20f3915365b18df1b59adef37bddc8cea4417ba24f",
+  "pepiniere-havre-v7.txt": "ab2f735488a4cf3fc4ae25f66214997be2c39c36900f0af23783712569d96138",
+  "pepiniere-augustin-v6.txt": "c9afb7f6ebe400fe136c5f1eaebfcd7bccd7eb4f15e550180dffe651f8c5685d",
   "pepiniere-augustin-arcade-v3.txt": "cb4c10e65f8ce8f9e10658cdb514b9c54bdd005784c2775f460dadf3e297b52a",
   "pepiniere-augustin-rome-v4.txt": "f604db50e0bcc8dc09c32b0af809fdca42b1b8667aa4ad6f7094a9bca675591c"
  }

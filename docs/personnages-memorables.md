@@ -52,7 +52,7 @@ Les phrases sont des propositions. Les emplacements restent à vérifier dans le
 
 - **Obsession** : la tour Eiffel, qui est **juste derrière lui**. **Objet** : un plan déplié trop grand. **Silhouette** : bob, valise à roulettes.
 - **Quand on ne fait rien** : il s'arrête net, tourne le plan d'un quart, puis encore, repart, revient.
-- **Le jeu** : « Excusez-moi… la tour Eiffel ? » Il vous suit du regard : en passant derrière lui, vous le faites se retourner vers la tour. C'est au joueur de trouver.
+- **Le jeu** : « Excusez-moi… la tour Eiffel ? » Il vous suit du regard : en passant derrière lui, vous le faites se retourner vers la tour. C'est au joueur de trouver. S'il l'a déjà devant lui en posant sa question (on l'aborde du côté de la tour), il la pose le nez dans son plan, puis le baisse et la voit : « OH ! », la photo. Il l'avait sous les yeux depuis le début.
 - **Geste signature** : il la voit, les bras en l'air : « OH ! » Photo, avec le doigt devant l'objectif.
 - **Chute** : la prochaine fois, il est ailleurs (Tuileries, rue Royale, place Vendôme) et cherche… l'obélisque. Toujours ce qu'il a dans le dos.
 
@@ -91,6 +91,7 @@ Les phrases sont des propositions. Les emplacements restent à vérifier dans le
 - **Câlin** : il désarme toujours. Le serveur : « On se connaît ? » Le taxi : « Bon. Montez. » (et il ne démarre pas). Le voiturier : raide comme un piquet.
 - **Provoqués**, ils râlent, ils ne se battent pas : conduite à part, comme le vendeur de crêpes.
 - **Mémoire** : par joueur et par personnage, un compteur de 0 à 3 et sa date. Il s'efface avec la partie.
+- **Répliques** : 8 s entre deux phrases d'un même personnage, un seul parleur à la fois. La même phrase ne revient pas avant 60 s (beaucoup n'en ont qu'une par situation). Une phrase qui répond à un geste du joueur (👋, klaxon, coup sur la voiture) n'attend que la fin de la bulle en cours.
 - **Un son chacun**, par la synthèse qui existe : cuillère sur plateau, roulettes, klaxon, boules qui claquent, sifflet.
 
 ### Choix pris par défaut
@@ -150,7 +151,7 @@ Le propriétaire les juge ensemble sur son iPhone. Numéros de réserve pour ce 
 
 ## 6. Les huit suivants (T865 à T872)
 
-Demandés par le propriétaire le 29 décembre : « Une fois que tu auras mis en place les 5 premiers, je veux bien que tu bosses sur les 8 suivants et que tu les mettes en place et que tu merges dans la foulée. » Mêmes règles (sections 2 et 4), même socle. Numéros de réserve : B1261 à B1276.
+Demandés par le propriétaire le 29 décembre : « Une fois que tu auras mis en place les 5 premiers, je veux bien que tu bosses sur les 8 suivants et que tu les mettes en place et que tu merges dans la foulée. » Mêmes règles (sections 2 et 4), même socle. Numéros de réserve : B1340 à B1355.
 
 Quatorze personnes en tout, mais **six au plus tenues à la fois** : les plus proches du joueur. Sinon la place perdrait ses passants. Quatre des huit vivent hors de la place, dans des lieux chargés à l'approche. Les emplacements viennent du code et n'ont pas été regardés dans le jeu.
 
@@ -237,10 +238,13 @@ Boulistes et serveur ne sont pas déplacés : leur conduite cite encore la place
 
 | Tâches | Livrable | État |
 |---|---|---|
-| T866a, T869a, T870a, T872a | Conduite des quatre de la place : cycliste, agent, influenceur, pigeons | après les cinq |
-| T865a, T867a, T868a, T871a | Conduite des quatre d'ailleurs : gardienne, banc, bouquiniste, chaisière | après les cinq |
-| T866b, T869b, T870b, T872b | Allure des quatre de la place | après leur conduite |
-| T865b, T867b, T868b, T871b | Allure des quatre d'ailleurs | après leur conduite |
+| T865 à T872, socle | Huit postes, conduites vides, numéros `G`, `P`, lignes, `Entree`, vélo, banc, volée qui suit | fait |
+| T866a, T869a, T870a, T872a | Conduite des quatre de la place : cycliste, agent, influenceur, pigeons | fait (cycliste raccourci, « trottoir » de l'agent = terre-plein) |
+| T865a, T867a, T868a, T871a | Conduite des quatre d'ailleurs : gardienne, banc, bouquiniste, chaisière | fait (allure à faire) |
+| T866b, T869b | Allure du cycliste et de l'agent | fait (jamais vus sur iPhone, sons jamais écoutés) |
+| T870b, T872b | Allure de l'influenceur et de la dame aux pigeons | fait (vus en émulation, jour et nuit ; pas sur iPhone, son jamais écouté) |
+| T865b, T871b | Allure de la gardienne et de la chaisière | fait, à juger à l'œil sur iPhone |
+| T867b, T868b | Allure de la dame du banc et du bouquiniste | fait (vus en émulation, jour et nuit ; pas sur iPhone, sons jamais écoutés) |
 
 Gestes sans paroles, pour tous : épaules levées et paumes ouvertes avec « pff » ; « mon œil » ; la main molle de « oh là là » ; la main à plat au-dessus de la tête, « j'en ai marre » ; la bise à deux.
 
@@ -251,9 +255,11 @@ Trouvé en route :
 - **B1230** : la bulle d'un personnage peut couvrir en partie l'émoticône du joueur quand il est juste derrière lui (vu avec « J'arrive. »).
 - **B1231** : sans le paquet des personnes, le serveur porte un haut gris uni au lieu du gilet noir à manches blanches.
 - **B1232** : le cochonnet et les boules ne sont poussés ni par les pigeons ni par les joueurs des autres téléphones.
-- **B1233** : les passants traversent l'allée des boulistes (0 à 4 incidents en 10 min sans le joueur, 5 graines) : à l'œil, décider s'ils doivent la contourner.
+- **B1233** (fait, 29 décembre) : les passants traversent l'allée des boulistes (0 à 4 incidents en 10 min sans le joueur, 5 graines) : à l'œil, décider s'ils doivent la contourner. Fait (T856e, 29 décembre) : un passant n'est plus une gêne, seul le joueur (et les voitures) en sont une.
 - **B1234** (fait, 29 décembre) : le taxi, à 1,5 m de sa voiture, ne la retient plus tant qu'il se tient debout hors de sa carrosserie ; prise, elle revient comme les autres et il garde sa note. Reproduit avant de corriger (`caractere-taxi-place.test.ts`).
 - **B1238** : file des crêpes, défaut ancien vu à T856d : la tête et le second peuvent se croiser (le second debout entre la tête et le comptoir, à sa propre place) et se bloquer pour de bon ; vu avec le joueur tenu 2,8 m en retrait, 3 graines sur 80 (8, 20, 75) servent 15 crêpes ou moins en 10 min.
+- **B1343** : les conduites ne voient ni les joueurs des autres téléphones ni votre auto garée (`Entree` n'a que le joueur local) : le cycliste ne freine pas devant eux.
+- **B1366** : le trépied de l'influenceur se renverse devant vous, un promeneur ou une auto, mais la foule de fond et les joueurs des autres téléphones le traversent encore.
 
 ## 7. Sources sur Paris
 

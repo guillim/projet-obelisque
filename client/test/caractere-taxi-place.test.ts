@@ -7,10 +7,12 @@ vi.mock('../src/jeu/monde', async () => {
   const peds = makePeds(42);
   return { AI_N: 14, ai: Array.from({ length: 14 }, () => ({ gone: 1, st: { x: 0, y: 0 } })), cars: CAR_SLOTS.map(([x, y, h]) => ({ s: makeCar(x, y, h), px: x, py: y, ph: h, remote: false, touched: 0 })),
     carSrc: CAR_SLOTS.map(() => -1), fleetColors: [], fleetModels: [], DT: 1 / 60, TOUCH_MS: 1000, peds, pedSt: peds.map(p => p.st), pedGo: new Array(42).fill(null), PED_N: 42, pedVus: 42, shown: () => true,
-    walker: { x: 0, y: 0, h: 0, vx: 0, vy: 0 }, meBody: { lg: { t: 0, dur: 0 } }, allCarStates: [], world: { props: [] } };
+    walker: { x: 0, y: 0, h: 0, vx: 0, vy: 0 }, meBody: { lg: { t: 0, dur: 0 } }, allCarStates: [], world: { props: [] }, vie: { vols: [] } };
 });
 vi.mock('../src/jeu/voiture', () => ({ get mode() { return jeu.mode; }, get driving() { return jeu.driving; } }));
-vi.mock('../src/jeu/trottinette', () => ({ enTrott: () => false }));
+vi.mock('../src/jeu/trottinette', () => ({ enTrott: () => false, maTrott: { genre: 0 } }));
+vi.mock('../src/jeu/batte', () => ({ batteEnMain: () => false }));
+vi.mock('../src/jeu/siege', () => ({ jeSuisAssis: () => false, monSiege: { siege: null } }));
 vi.mock('../src/decor/noel', () => ({ enNoel: () => false }));
 vi.mock('../src/decor/sol-garees', () => ({ ombreGaree: () => {} }));
 vi.mock('../src/audio', () => ({ honk: () => {} }));
@@ -33,6 +35,8 @@ import { pasCaracteres } from '../src/jeu/caracteres-pas';
 import { adopter, placeDe, reservePour, stepGarees } from '../src/jeu/garees';
 import { AI_N, cars, DT, pedGo, peds, walker } from '../src/jeu/monde';
 
+// la table réduite aux six de la place : sans tour de places, le taxi garde son rang d'un bout à l'autre
+caracteres.c.splice(6); Object.assign(caracteres, { tourne: false });
 const T = POSTES[TAXI], AUTO = PARKED[TAXI_GAREE], props = makeProps(), c = caracteres.c[TAXI], p = peds[RANGS[TAXI]];
 const ronds = STATICS.filter(s => s.tag === 'garee' && Math.hypot(s.x - AUTO.x, s.y - AUTO.y) < 1.5);
 degats.de = i => (i === cars.length + AI_N + TAXI_GAREE ? jeu.chocs : 0);

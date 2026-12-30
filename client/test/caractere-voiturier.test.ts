@@ -106,6 +106,10 @@ describe('ce qu\'il juge', () => {
     // une seule fois tant qu'on reste
     const n = b.gestes.length; b.run(3); expect(b.gestes.slice(n)).not.toContain(G.CHAUSSURES);
   });
+  it('une seconde venue à pied, une minute plus tard : « Livraison ? » de nouveau', () => {
+    const b = banc(); b.arrive(V_PIED, -1, 0, W.x, W.y - 2.5); b.run(10); b.e.y = W.y - 25; b.run(60);
+    b.arrive(V_PIED, -1, 0, W.x, W.y - 2.5); b.run(10); expect(b.textes()).toEqual(['Livraison ?', 'Livraison ?']);
+  });
   it('passer sans s\'arrêter, ou s\'arrêter un instant, n\'est pas arriver', () => {
     const b = banc(); Object.assign(b.e, { vehicule: V_COURSE, voiture: 2, x: W.x + 30, y: ICI.y, h: Math.PI, v: 6 });
     b.run(10, () => { b.e.x -= 6 * DT; expect(b.c.e).toBeLessThanOrEqual(VEILLE); });

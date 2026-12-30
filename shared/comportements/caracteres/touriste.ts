@@ -1,9 +1,10 @@
-// Le touriste perdu (T857a) : il demande son chemin en vous suivant des yeux, et ce qu'il cherche est toujours dans son dos. Passez du
-// bon côté, il se retourne assez pour le voir : « OH ! », la photo. La fois d'après il est ailleurs, hors de votre vue, et cherche
-// l'obélisque. `c.temps` : les fois qu'il a demandé. `c.n` : au repos le temps de son manège, en question 1 s'il a perdu la cible de vue.
+// Le touriste perdu (T857a) : il demande son chemin en vous suivant des yeux. Ce qu'il cherche est dans son dos : passez du bon côté, il
+// se retourne assez pour le voir, « OH ! », la photo. S'il l'a déjà devant lui en posant sa question, il la pose le nez dans son plan,
+// puis baisse le plan et le voit : il l'avait sous les yeux depuis le début. La fois d'après il est ailleurs, hors de votre vue, et
+// cherche l'obélisque. `c.temps` : les fois qu'il a demandé. `c.n` : au repos le temps de son manège, en question DOS ou DEVANT.
 import * as det from '../../maths';
 import type { Ped } from '../../peds';
-import { cap, type Caractere, type Caracteres, type Conduite, cran, dire, ecart, type Entree, etape, geste, V_PIED, va } from './etat';
+import { aParle, cap, type Caractere, type Caracteres, type Conduite, cran, dire, ecart, type Entree, etape, geste, V_PIED, va } from './etat';
 import { cache } from './places';
 import { type Poste, POSTES, TOURISTE } from './postes';
 import { G, P } from './textes';
@@ -21,9 +22,11 @@ export const PLACES_TOURISTE: readonly { x: number; y: number; zone: number }[] 
 ];
 /** Étapes (c.e) ; 0 : son manège, d'où repart un câlin. */
 export const FLANE = 0, DEMANDE = 1, VOIT = 2, PHOTO = 3, TROUVE = 4;
+/** En question (c.n) : où était ce qu'il cherche quand il l'a posée ; 0 : pas encore posée. */
+const DOS = 1, DEVANT = 2;
 export const SUIT = 2.5;                 // rad/s : au plus, quand il vous suit des yeux
 export const DANS_LA_VUE = 0.6;          // rad : il voit ce qu'il cherche quand son corps en est tourné à moins que cela
-export const PERDU = 1.3;                // rad : il faut d'abord qu'il en ait été détourné d'autant depuis qu'il vous parle
+export const PERDU = 1.3;                // rad : corps plus détourné que cela à la question, il l'a dans le dos ; sinon devant lui
 export const CHERCHE = 2;                // s au moins après sa question avant de voir
 export const OH_S = 2.5, PHOTO_S = 4;
 export const PAS_DE_COTE = 1.4;          // m : son va-et-vient, de part et d'autre de sa place
@@ -69,15 +72,15 @@ export const conduiteTouriste: Conduite = (s: Caracteres, c, p, e) => {
   }
   if (c.e === DEMANDE) {
     if (!moi) { c.n = 0; etape(c, FLANE); return; }
-    c.face = cap(p, e.x, e.y); c.pivot = SUIT;
-    const vers = ecart(p.st.h, cap(p, but.x, but.y)), dit = c.dite > s.t - c.te - 0.001;
-    if (dit && vers > PERDU) c.n = 1;
+    // le nez dans son plan, il ne suit plus personne
+    c.face = c.n === DEVANT ? p.st.h : cap(p, e.x, e.y); c.pivot = SUIT;
+    const vers = ecart(p.st.h, cap(p, but.x, but.y)), dit = aParle(s, c, c.te);
     if (!dit && ecart(p.st.h, c.face) < 0.5) {
       const a = tour ? P.TOUR_EIFFEL : P.OBELISQUE, b = tour ? P.TOUR_OU : P.OBELISQUE_OU;
-      if (dire(s, c, c.derniere === a ? b : a, p, e)) cran(s, c);
+      if (dire(s, c, c.derniere === a ? b : a, p, e)) { cran(s, c); c.n = vers > PERDU ? DOS : DEVANT; }
     }
-    geste(c, c.phrase >= 0 || !dit ? G.DEMANDE : G.PLAN);
-    if (dit && c.n === 1 && s.t - c.dite > CHERCHE && vers < DANS_LA_VUE) {
+    geste(c, c.n !== DEVANT && (c.phrase >= 0 || !dit) ? G.DEMANDE : G.PLAN);
+    if (dit && s.t - c.dite > CHERCHE && (c.n === DEVANT || (c.n === DOS && vers < DANS_LA_VUE))) {
       // trouvé : il ira chercher autre chose ailleurs, dès que personne ne le verra
       (c as { poste: Poste }).poste = { ...c.poste, itinerant: true };
       etape(c, VOIT);

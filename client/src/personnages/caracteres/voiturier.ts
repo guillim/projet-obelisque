@@ -6,6 +6,7 @@ import { box, colored, cyl } from '../../decor/outils';
 import { G } from '@shared/comportements/caracteres/textes';
 import { B } from '../squelette';
 import { buste, droite, gauche, recul, tete, type Allure, type Geste, type Posture } from './allure';
+import { gant } from './gants';
 import { manche, OS_PAN, pan, sm } from './coutures';
 import { auDoigt, chapeauEnMain } from './voiturier-regles';
 
@@ -40,18 +41,12 @@ const gestes: Record<number, Geste> = {
   [G.EPOUSSETE]: (p, tg) => { const s = Math.sin(tg * 12), b = sm(0.9, 1.2, tg); dansLeDos(p); droite(p, 0.22, 1.36 - 0.2 * b, -0.17 + 0.03 * s + 0.14 * b, 0.6, 0, 0.4 + 0.3 * s); tete(p, 0.28, 0.3 * (1 - b)); },
 };
 
-const DRAP = 0x5c1220, OR = 0xe0a92e, BLANC = 0xf6f4ee;
+const DRAP = 0x5c1220, OR = 0xe0a92e;
 /** Haut-de-forme (origine : dessous du bord, au milieu ; tête du modèle h1). */
 function chapeau(): THREE.BufferGeometry {
   const l: [THREE.BufferGeometry, number][] = [[cyl(0.118, 0.105, 0.2, 18, 0, 0.1), 0x131316], [cyl(0.109, 0.108, 0.036, 18, 0, 0.026), 0x7c1a2b], [cyl(0.166, 0.166, 0.012, 20, 0, 0.004), 0x131316]];
   for (const [g] of l) g.scale(1.16, 1, 0.96);
   return colored(l);
-}
-/** Gant, dans le repère du corps au repos (main du modèle h1) : paume, doigts, pouce et revers ; `s` : son côté (1 droite). */
-function gant(s: number): THREE.BufferGeometry {
-  const oeuf = (x: number, y: number, z: number, a: number, b: number, c: number, r: number, inc: number): [THREE.BufferGeometry, number] => { const g = new THREE.SphereGeometry(1, 9, 7); g.scale(a, b, c); g.rotateZ(r); g.rotateX(-inc * s); g.translate(x, y, z * s); return [g, BLANC]; };
-  const revers = new THREE.CylinderGeometry(0.044, 0.036, 0.06, 10); revers.rotateX(-0.42 * s); revers.rotateZ(0.25); revers.translate(0.074, 1.055, 0.583 * s);
-  return colored([oeuf(0.097, 0.985, 0.62, 0.053, 0.056, 0.031, 0.25, 0.35), oeuf(0.112, 0.932, 0.634, 0.054, 0.046, 0.026, 0.2, 0.05), oeuf(0.143, 0.975, 0.588, 0.018, 0.045, 0.019, 0.35, -0.3), [revers, BLANC]]);
 }
 /** Deux rangs de boutons dorés sur la poitrine du modèle h1 (repère du corps au repos). */
 function boutons(): THREE.BufferGeometry {

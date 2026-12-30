@@ -47,6 +47,7 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   /** 0 à 1 : en schuss, ramassé, mains devant */ schuss?: number; glisse?: number; gPhase?: number; gPousse?: number; vrille?: number; assisRoulis?: number;
   /** T326 (trottinette.ts) : debout sur une trottinette, part de la pose (0 à 1) ; inclinaison en virage (rad, positive à gauche). */
   /** pente sous ses pieds : le corps à terre s'y couche (T670) */ incline?: { gx: number; gy: number }; trott?: number; trottRoulis?: number; /** cabré de l'engin sur une pente (rad, nez en l'air, T594) */ trottTangage?: number; /** Rang dans GENRES (shared/montures.ts) et tour du pédalier (rad). */ trottGenre?: number; trottPhase?: number;
+  /** T866b (selle.ts) : à l'arrêt en selle, part du pied gauche posé au sol ; descendu, part de sa main droite sur le guidon du vélo qu'il pousse à sa droite. */ trottPied?: number; trottCote?: number;
   /** Geste du corps avec une émoticône (T119, emote.ts) : emo, rang de l'émoticône montrée (shared/emote.ts) ; emoT, secondes depuis qu'elle l'est. */
   emo?: number; emoT?: number;
   /** Maintien à l'arrêt (T73, maintiens.ts) : parle, il parle à quelqu'un (gestes des mains) ; maintien : rang imposé, sinon tiré par personne ;
@@ -99,6 +100,8 @@ export interface Ctx {
   /** T272 : demi-écart voulu des chevilles (m du monde, 0 : rien) et ouverture voulue de chaque pied (rad, signée) ; pieds.ts ne les applique
    *  que pied en l'air, au départ d'un petit pas ou sur une personne nouvelle : un pied posé ne glisse pas (aplomb.ts). */
   ecart: number; ouvG: number; ouvD: number;
+  /** T866b : part de chaque bras, gauche et droit, que le geste d'un personnage à caractère prend (TENUE) ; selle.ts lâche d'autant le guidon. */
+  lacheG: number; lacheD: number;
   /** virage (VIRAGE) : inclinaison latérale, tangage, part de course */
   lean: number; pitch: number; rk: number;
   /** appui (APPUI) : part « posé au sol » ; cap rendu de la racine (cap.ts dès LISSAGE, T99 ; chute.ts à CAP) */

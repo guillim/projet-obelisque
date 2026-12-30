@@ -296,6 +296,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 - `jeu/pnj.ts` (pedestrian decisions)
 - `jeu/caracteres.ts` (T856a: state of the named characters, my emote, horn and image cuts noted for them, `silence`, `sortie`, `deZone`) and `jeu/caracteres-pas.ts` (fills their `Entree`, runs their step after `stepNpcs`): `comportements.md`, "Caractères"
 - `client/src/jeu/allures.ts` (T856b): at each frame, outfit, props, bubble and sound of the named characters, from `Caractere.rang`; recipe in `personnages.md`, "Look of a character".
+- `client/src/jeu/velo-caractere.ts` (T866b): the angry cyclist's bike, drawn with the park rides' mesh: ridden, stopped foot down, pushed, left on its stand when he is hit or hugged.
 - `jeu/emoticones.ts` (emote bubbles, pedestrian reactions, relay)
 - `jeu/feuilles-plan.ts` (T775: what each records sheet says, when it is drawn, where REGARDER is offered, the camera's progress; no rendering), `jeu/feuilles.ts` (wired to the board, the camera and the people in the way) and `jeu/actions/feuilles.ts` (the button)
 - `jeu/selfie-vue.ts` (B322: the selfie camera's move, no rendering) and `jeu/selfie.ts` (what interrupts it, what is free around me)

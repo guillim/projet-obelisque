@@ -31,7 +31,7 @@ export const aPortee = (d: number, avant: boolean): boolean => d < OBJETS_D + (a
 interface Couture { v: Vetement; debut: number; os0: number }
 /** Objets d'un personnage. */
 export interface Lot { /** à chaque image, avant ses objets : tout redevient absent */ vider(): void; /** ses vêtements sur ce corps */ habiller(k: Corps, corps: number, repos: () => CorpsRepos): void }
-export interface Objets { mesh: THREE.Mesh; fin(): void }
+export interface Objets { mesh: THREE.Mesh; fin(vu?: boolean): void }
 
 /** `faire` crée les objets de chacun avec l'atelier qu'on lui donne ; `lots[i]` : les siens. */
 export function buildObjets(scene: THREE.Scene, faire: ((a: Atelier) => void)[]): Objets & { lots: Lot[] } {
@@ -77,13 +77,15 @@ export function buildObjets(scene: THREE.Scene, faire: ((a: Atelier) => void)[])
     sh.vertexShader = 'attribute vec4 aOs; attribute vec4 aPo; uniform highp sampler2D uMats;\nmat4 matDe( float b ) { int i = int( b + 0.5 ); return mat4( texelFetch( uMats, ivec2( 0, i ), 0 ), texelFetch( uMats, ivec2( 1, i ), 0 ), texelFetch( uMats, ivec2( 2, i ), 0 ), texelFetch( uMats, ivec2( 3, i ), 0 ) ); }\n' + sh.vertexShader
       .replace('#include <beginnormal_vertex>', 'mat4 skC = aPo.x * matDe( aOs.x ); if ( aPo.x < 0.999 ) skC += aPo.y * matDe( aOs.y ) + aPo.z * matDe( aOs.z ) + aPo.w * matDe( aOs.w );\n#include <beginnormal_vertex>\nobjectNormal = mat3( skC ) * objectNormal;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = ( skC * vec4( transformed, 1.0 ) ).xyz;');
-    sh.fragmentShader = 'varying float vSoleil;\n' + sh.fragmentShader.replace('#include <lights_lambert_pars_fragment>', THREE.ShaderChunk.lights_lambert_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color * vSoleil;'));
+    sh.fragmentShader = 'varying float vSoleil;\n' + sh.fragmentShader.replace('#include <lights_lambert_pars_fragment>', THREE.ShaderChunk.lights_lambert_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color * vSoleil;'))
+      // une teinte au-dessus de 1 brille d'elle-même du surplus, de jour comme de nuit (l'écran de l'influenceur)
+      .replace('#include <opaque_fragment>', 'outgoingLight += max( vColor.rgb - 1.0, 0.0 );\n#include <opaque_fragment>');
     if (!sh.fragmentShader.includes('directLight.color * vSoleil;') || sh.vertexShader.split('skC').length !== 5) throw new Error('caracteres : nuanceur');
   };
   mat.customProgramCacheKey = () => 'caracteres';
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'caracteres'; mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh);
-  return { mesh, lots, fin() { mesh.visible = pose; if (pose) tex.needsUpdate = true; pose = false; } };
+  return { mesh, lots, fin(vu = true) { mesh.visible = pose && vu; if (pose && vu) tex.needsUpdate = true; pose = false; } };
 }
 
 const V = new THREE.Vector3(), poids: number[] = [];

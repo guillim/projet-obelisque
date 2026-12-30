@@ -23,7 +23,7 @@ import simple_pres
 import zones as Z
 from zones_outils import Maille
 
-DEVANT, DERRIERE, JEU = 1.3, 2.6, 0.12                                            # la boîte d'une devanture : banne comprise, étal simple compris
+DEVANT, DERRIERE, JEU = 1.3, 2.6, 0.12                                            # la boîte d'une devanture : banne comprise, étal simple compris ; `devant` d'une adresse la porte plus loin (T900 : grand store et terrasse)
 ROGNE = 0.05                                                                      # les murs taillés s'arrêtent dans l'épaisseur des murs de la pièce
 TRIANGLES, OCTETS, TEXTURES = 6000, 400_000, 4 * 1024 * 1024                      # bornes du moteur (shared/zones.ts, `PRES`)
 
@@ -154,7 +154,7 @@ def couper(nom, fiche, doc, binaire, chemin):
                 plans = lambda q: np.stack([q[..., 2] - haut, ROGNE - q[..., 0], q[..., 0] - L + ROGNE, q[..., 1] + 0.02, -prof - 0.02 - q[..., 1]], -1)      # > 0 : hors de la pièce ; la hauteur d'abord, le haut du mur n'est plus recoupé
                 A, pris, reste = tailler(A, reste, repere, plans)
             else:
-                q = repere(A['position'])[np.array(reste)]; ici = ((q[..., 0] > -JEU) & (q[..., 0] < 2 * p['demi'] + JEU) & (q[..., 1] > -DERRIERE) & (q[..., 1] < DEVANT) & (q[..., 2] < p['haut'])).all(1); pris, reste = [[f for f, v in zip(reste, ici) if v == k] for k in (True, False)]
+                q = repere(A['position'])[np.array(reste)]; ici = ((q[..., 0] > -JEU) & (q[..., 0] < 2 * p['demi'] + JEU) & (q[..., 1] > -DERRIERE) & (q[..., 1] < p.get('devant', DEVANT)) & (q[..., 2] < p['haut'])).all(1); pris, reste = [[f for f, v in zip(reste, ici) if v == k] for k in (True, False)]
             if len(pris): neuves.append(('pres/' + p['cle'], pris))
         eventail = lambda l: np.array([(f[0], a, b) for f in l for a, b in zip(f[1:], f[2:])], int).reshape(-1, 3)
         reste, neuves = eventail(reste), [(c, eventail(l)) for c, l in neuves]; bouts += neuves; m.pop('coupes', None); tout = np.concatenate([reste, *(s for _, s in bouts)])

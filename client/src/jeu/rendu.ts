@@ -46,7 +46,7 @@ import { remotes } from './reseau';
 import { posee } from './poses';
 import { eclaircirPromeneurs, concertClock, someoneNear } from './foule';
 import { mainsSelfie, poseEmote, renderEmotes } from './emoticones';
-import { poseCaractere, renderAllures } from './allures';
+import { dessinerVelo, poseCaractere, renderAllures } from './allures';
 import { noteCamera, sortie } from './caracteres';
 import { cameraSelfie, oublierSelfie } from './selfie';
 import { cameraLecture, oublierLecture } from './feuilles';
@@ -170,6 +170,7 @@ function renderTrotts(bx: number, by: number, bh: number): void {
     const u = e.u * e.u * (3 - 2 * e.u), d = e.de;
     poserTrott(e.genre, e.k, d ? d.x + (e.x - d.x) * u : e.x, d ? d.y + (e.y - d.y) * u : e.y, d ? lerpAngle(d.h, e.h, u) : e.h, bequille(e.genre) * (1 - u) - e.roulis * u, e.z > 0 ? hauteurPente(e.x, e.y) + e.z : 0);
   }
+  dessinerVelo(trottVues);
   trottVues.fin();
 }
 // les autres joueurs du plus proche au plus loin (rang-joueurs.ts), la même liste d'une image à l'autre

@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 25,
+  "version": 27,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -1719,12 +1719,108 @@
      ]
     ]
    }
-  ]
+  ],
+  "pres": [
+   {
+    "cle": "madeleine",
+    "metier": "cafe",
+    "version": 2,
+    "x": -11.558,
+    "y": 679.0,
+    "nx": 0.999972,
+    "ny": -0.007433,
+    "demi": 6.0,
+    "haut": 3.9,
+    "devant": 1.6
+   },
+   {
+    "cle": "croizel",
+    "metier": "chocolatier",
+    "version": 2,
+    "x": -14.3,
+    "y": 696.8,
+    "nx": 1,
+    "ny": 0,
+    "demi": 4.4,
+    "haut": 3.36
+   },
+   {
+    "cle": "jamais",
+    "metier": "vetements",
+    "version": 2,
+    "x": -14.3,
+    "y": 706.3,
+    "nx": 1,
+    "ny": 0,
+    "demi": 4.5,
+    "haut": 3.88
+   },
+   {
+    "cle": "centrale",
+    "metier": "opticien",
+    "version": 1,
+    "x": -14.3,
+    "y": 713.35,
+    "nx": 1,
+    "ny": 0,
+    "demi": 2.15,
+    "haut": 3.88
+   },
+   {
+    "cle": "cuvex",
+    "metier": "bijoux",
+    "version": 1,
+    "x": 14.199,
+    "y": 706.4,
+    "nx": -0.999996,
+    "ny": 0.002857,
+    "demi": 4.4,
+    "haut": 3.57
+   },
+   {
+    "cle": "caramel",
+    "metier": "chaussures",
+    "version": 1,
+    "x": 14.219,
+    "y": 714.6,
+    "nx": -0.999997,
+    "ny": 0.0025,
+    "demi": 3.4,
+    "haut": 3.85
+   }
+  ],
+  "pres_coupe": {
+   "entiers": [
+    "tronchet-boutiques-ombre",
+    "tronchet-boutiques-soleil",
+    "tronchet-boutiques-verre",
+    "tronchet-mobilier1"
+   ],
+   "tailles": [],
+   "fonds": [
+    "tronchet-sol"
+   ],
+   "cede": [
+    "eglise",
+    "magasins",
+    "facade",
+    "sol"
+   ],
+   "bords": "glace"
+  }
  },
- "sha256": "07edf8d6bd31b34a9e76ea49a2394f4998619d24899b67ce42d3ee970e7b4b60",
+ "sha256": "abe68b2f1608ddef057f2d84460c25e872ffcb6a4cfdb56e49fa04144bc2147c",
  "annexes": {
   "tronchet-mathurins-v4.txt": "a005358026d32158302187372011ecd0f1135f5953665ed281364e29538d2d04",
   "tronchet-vignon-v5.txt": "551863c963a35ca00b53958326a61e3e9b7c9713e2331bf5c95ee4ebc86152a0",
   "tronchet-vignon-vignon-v3.txt": "171c70321e05226860da3758cd09125064f4fc1abca81c05a7fd74808bc27c03"
+ },
+ "pres": {
+  "tronchet-pres-madeleine-v2.txt": "982059df7a155969c02accaaef9651e067b830e38d7d44c27eb2d57d5a06d720",
+  "tronchet-pres-croizel-v2.txt": "46857a3e75aa6f382147988dc3015c2f45074a8355a4e3b8030404f9c449c8b8",
+  "tronchet-pres-jamais-v2.txt": "602d31eb9dea7f110e3abaad9212ef62d00b908146d84f0ead4120dc03c0818b",
+  "tronchet-pres-centrale-v1.txt": "28cc6572ef7d3f9de3c40d6435c390e47c45b365765abd6fbfb9b3a8c027ce65",
+  "tronchet-pres-cuvex-v1.txt": "3c6cd330d7e36913c926b7455d84f37afc0dc7f3ef142959a89e68fddac9339f",
+  "tronchet-pres-caramel-v1.txt": "906a431a524ab612446edd100f89dcf5fef0b79d8ca6fae58e0f4dd723b6ad74"
  }
 }

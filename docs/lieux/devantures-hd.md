@@ -42,11 +42,11 @@ Précisions du contrat, posées par le moteur :
 
 **Refaire** : `python3 tools/lieux/lieu.py havre --pres` (paquets proches, puis coupe du paquet du lieu ; même fichier à chaque fois). `--annexes` et la construction entière refont la coupe à leur suite.
 
-**Une autre boutique** : une recette dans `tools/lieux/<nom>/pres.py` ; une ligne de `paquet.pres` (`cle`, `version`, `x`, `y`, `nx`, `ny`, `demi`, `haut` : plafond de la pièce) ; les maillages qui cèdent dans `paquet.pres_coupe` : `entiers` (triangle par triangle), `tailles` (murs coupés aux côtés et au plafond), `fonds` (toile cachée derrière ces murs, sur toute sa hauteur). Le lieu change de version.
+**Une autre boutique** : une recette dans `tools/lieux/<nom>/pres.py` ; une ligne de `paquet.pres` (`cle`, `version`, `x`, `y`, `nx`, `ny`, `demi`, `haut` : plafond de la pièce ; `devant`, facultatif, 1,3 m par défaut : jusqu'où la devanture simple s'efface côté rue, 1,6 au Café Madeleine pour son store et sa terrasse) ; les maillages qui cèdent dans `paquet.pres_coupe` : `entiers` (triangle par triangle), `tailles` (murs coupés aux côtés et au plafond), `fonds` (toile cachée derrière ces murs, sur toute sa hauteur). Le lieu change de version.
 
 **Les bouts et la teinte (B1108)**, à vérifier à chaque adresse :
 - **Le retour de chaque bout entre de 3 cm dans la pierre voisine**, du sol au haut du bandeau. La pierre n'est pas partout au même fond : à zéro rue du Havre, rue Vignon et boulevard Malesherbes, à 6 ou 7 cm derrière la façade rue d'Amsterdam (`PIERRE`), où des retours arrêtés à 3 cm laissaient voir le ciel. Le bout des moulures se ferme aussi (`A.face`). Essai : `b1108-retours.test.mjs` lit toutes les adresses de `pres`, une nouvelle y entre seule ; il ne voit ni les moulures ni un jour de moins de 5 cm de haut.
-- **Les teintes se règlent sur photo**, HD éteinte puis allumée à la même pose, jamais d'après le RVB de la fiche : l'affichage éclaircit les tons sombres. Comparer sous le même ciel : le lambrequin simple ne bouge pas avec les nuages, la HD si.
+- **Les teintes se règlent sur photo**, HD éteinte puis allumée à la même pose, jamais d'après le RVB de la fiche : l'affichage éclaircit les tons sombres. Comparer sous le même ciel, **nuages arrêtés** : une ombre de nuage qui passe entre les deux photos les fait croire différentes (T901 ; rue Tronchet la simple et la HD pâlissent ensemble, ailleurs le lambrequin simple ne bouge pas).
 - **L'enseigne reprend `LETTRES` de `enseignes_rue.py`** (graisse, espacement) et la hauteur de lettre du simple : sinon le nom change de largeur à l'échange.
 - **Dessous de store** : le faire suivre la pente. À plat, il dépasse sous la joue et y ouvre un cran, vu de côté ; les deux Paulo ont ce même dessin (lu dans leurs recettes, pas photographié), non repris.
 
@@ -58,6 +58,12 @@ Précisions du contrat, posées par le moteur :
 | Paulo, bd Malesherbes (T742) | 5 987 | 78 184, plus le métier (131 132) | 3,34 Mio, dont métier 1,95 | 3 |
 | Le Roi du Pot-au-Feu, rue Vignon (T750) | 5 984 | 65 484, plus le métier (184 220) | 3,48 Mio, dont métier 1,95 | 3 |
 | Land&Donkeys, rue d'Amsterdam (T745) | 5 613 | 86 684, plus le métier (131 132) | 3,34 Mio, dont métier 1,95 | 3 |
+| Café Madeleine, rue Tronchet (T900, v2) | 5 985 | 133 920, plus le métier (390 904) | 3,72 Mio, dont métier 2,19 | 3 |
+| Michel Croizel, rue Tronchet (T900, v2) | 5 520 | 63 852, plus le métier (380 720) | 3,96 Mio, dont métier 2,43 | 3 |
+| Saint Jamais, rue Tronchet (T900, v2) | 5 731 | 63 768, plus le métier (370 892) | 3,84 Mio, dont métier 2,31 | 3 |
+| Centrale d'Optique, rue Tronchet (T901) | 5 541 | 62 180, plus le métier (245 008) | 3,96 Mio, dont métier 2,43 | 3 |
+| Pierre Cuvex, rue Tronchet (T901) | 5 894 | 181 988, plus le métier (300 576) | 3,96 Mio, dont métier 2,43 | 3 |
+| Caramel, rue Tronchet (T901) | 5 328 | 135 372, plus le métier (236 440) | 3,99 Mio, dont métier 2,56 | 3 |
 
 `havre` v22 : 2 017 708 octets (v21 : 2 015 724). **Éteintes, 80 triangles de plus qu'avant** (59 867 au pire endroit, 59 787 en v21) : les murs et la toile qui passent d'une boutique à l'autre sont partagés au bord de chaque pièce. L'image éteinte est celle de `origin/main` aux cinq poses : seuls passants, voitures, ombres et personnage diffèrent, comme entre deux photos de `main`.
 
@@ -407,7 +413,7 @@ Parfumeries, cosmétiques, savons et soins (pas les pharmacies) : `metier-beaute
 
 ### Bijoux et montres (T780)
 
-`tools/lieux/commun/metier_bijoux.py`, métier `bijoux` : grands joailliers, horlogers, bijoutiers de quartier, montres à petit prix. Aucune adresse encore ; vu au banc seulement. `metier-bijoux-v2.txt`, 49 pièces, 7 415 triangles, 300 576 octets.
+`tools/lieux/commun/metier_bijoux.py`, métier `bijoux` : grands joailliers, horlogers, bijoutiers de quartier, montres à petit prix. Première rue : Pierre Cuvex (T901), au soleil. `metier-bijoux-v2.txt`, 49 pièces, 7 415 triangles, 300 576 octets.
 
 - **Ce qui se lit** : à 8 m, niches éclairées ou rayons de montres, étal cerclé de laiton, lustre ou pendules ; à 3 m, bustes, plateaux, montres, comptoir éclairé.
 - **Deux styles** dans le même atlas, `salle(A, style=…)` : `feutre` (boiseries vertes à filets dorés, niches, acajou, velours nuit) et `clair` (mur pâle, rayons de montres, marbre, laque blanche). Le mur peint fait 4,14 m par style, lu en aller et retour depuis `depart`.
@@ -415,7 +421,7 @@ Parfumeries, cosmétiques, savons et soins (pas les pharmacies) : `metier-beaute
 - **Deux voisines différentes** : changer de style, puis `depart`, `cotes`, l'écran, et la marchandise de tête (bustes, gradins de montres ou bracelets).
 - **Contraste** : buste sombre devant l'écran clair, montres sur velours. Clair sur clair, la marchandise disparaît à 3 m (premier essai).
 - **L'éclat** : un bijou est plus petit que la maille de la lumière cuite ; `luit` impose la lumière de chaque facette. L'or, l'argent et l'or rose sont des couleurs passées en métal (`METAL`). Aucun programme nouveau.
-- **Façade au soleil (B1087)** : poser `pendule-*-soleil` ou `applique-soleil` à 180° au même endroit : mêmes points, normale vers le fond. Vérifié par le calcul, pas dans une rue au soleil.
+- **Façade au soleil (B1087)** : poser `pendule-*-soleil` ou `applique-soleil` à 180° au même endroit : mêmes points, normale vers le fond. Vérifié par le calcul ; Pierre Cuvex, au soleil, prend l'autre voie, `au_soleil` (« Rue Tronchet »).
 - **À part** : `Atelier(…, {**BI.MATIERES}, {**BI.COULEURS}, …, chaud=BI.CHAUD, **BI.ATLAS)`, puis `BI.peindre(A)`, `BI.salle`, `BI.poser`. Essayé hors ligne, sans paquet.
 
 | Pièces | Triangles | Largeur × hauteur × profondeur de la première (m) | Quoi |
@@ -449,7 +455,7 @@ Parfumeries, cosmétiques, savons et soins (pas les pharmacies) : `metier-beaute
 
 ### Les chaussures (T840)
 
-`tools/lieux/commun/metier_chaussures.py`, métier `chaussures` : bottiers, chausseurs, boutiques de baskets. Aucune adresse encore ; vu au banc seulement.
+`tools/lieux/commun/metier_chaussures.py`, métier `chaussures` : bottiers, chausseurs, boutiques de baskets. Première rue : Caramel (T901), au soleil.
 
 - **Ce qui se lit** : à 8 m, les rayons du sol au plafond et leurs filets de lumière ; à 3 m, les souliers de la vitrine, le fauteuil ou le banc d'essayage, la glace basse, les boîtes.
 - **La chaussure** : `forme` bâtit une coque ouverte (semelle, talon, doublure jusqu'au fond, languette, nœud ou bride) sur huit formes (`FORMES`). Sa peau est une image dépliée de 96 × 40 texels (`peau`) : du talon à la pointe en abscisse, de la semelle au col en ordonnée, la doublure et les petites couleurs au-dessus. Un modèle de plus : une ligne dans `MODELES`, une place dans l'atlas.
@@ -490,7 +496,7 @@ Défauts laissés : les reflets de la vitre tachent les murs de côté unis et l
 
 ### Opticiens (T841)
 
-`tools/lieux/commun/metier_opticien.py`, métier `opticien` : enseignes claires, lunetiers de quartier, créateurs. Aucune adresse encore ; vu au banc seulement.
+`tools/lieux/commun/metier_opticien.py`, métier `opticien` : enseignes claires, lunetiers de quartier, créateurs. Première rue : Centrale d'Optique (T901), à l'ombre.
 
 - **Ce qui se lit** : à 8 m, le mur de montures rétroéclairé, la monture géante pendue, l'échelle de lecture ; à 3 m, présentoirs, têtes à lunettes, gradins, table de vente et sa chaise ; à 1 m, chaque monture a deux cercles ouverts, un pont, deux branches et un éclat sur le verre.
 - **Deux styles** dans le même atlas, `salle(A, style=…)` : `clair` (rayons blancs et corail, miroirs, laque) et `lunetier` (noyer, bleu canard, petits tiroirs, échelle peinte). Le mur peint fait 3,45 m par style, repris du début au bout depuis `depart`, jamais à l'envers : il porte des lettres.
@@ -653,7 +659,7 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 
 ### Le chocolatier (T845)
 
-`tools/lieux/commun/metier_chocolatier.py`, métier `chocolatier` : chocolats, confiserie, macarons. Aucune adresse encore ; vu au banc seulement.
+`tools/lieux/commun/metier_chocolatier.py`, métier `chocolatier` : chocolats, confiserie, macarons. Première rue : Michel Croizel (T900), à l'ombre.
 
 - **Ce qui se lit** : à 8 m, le mur de coffrets ou de bocaux éclairé, la vitrine-comptoir, les pyramides ou la tablette géante ; à 3 m, bonbons décorés, tablettes, ballotins à ruban, sucettes.
 - **Deux styles** dans le même atlas, `salle(A, style=…)` : `maison` (brun profond, laiton, marbre, chêne) et `confiserie` (menthe, rose, crème, sol en damier). Le mur peint fait 8,28 m, lu depuis `depart`, puis repris du début.
@@ -764,12 +770,32 @@ Bornes du banc : 6 000 triangles dont 4 500 au plus dedans, 4 Mio dont 1,4 laiss
 | Land&Donkeys | 21,8 → 11,2 | 13,5 → 12,4 | 40,4 | `amsterdam` v17 : 1 617 764 (−684), 46 680 (−32) |
 | Le Roi du Pot-au-Feu | 24,1 → 11,1 | 10,7 → 7,7 | 34,0 | `vignon` v18 : 1 640 476 (−432), 55 900 (−68) |
 | Paulo, bd Malesherbes | 11,3 → 6,5 | 12,1 → 9,4 | 37,6 | `malesherbes` v15 : 1 839 668 (−4 276), 43 524 (−13) |
+| Les six de la rue Tronchet (T900, T901) | non mesuré | non mesuré | 42,0 | `tronchet` v27 : 1 804 512 (−20 520), 53 481 (−512) |
 
 ΔE mesurés à la première livraison. Refaites depuis le lieu bâti, les six devantures donnent le même écart qu'elle, à 0,4 près au plus (mêmes poses, même cadre pour les deux, un peu plus large que celui du tableau). Textures décodées : 13 312 octets de moins (`havre`), 16 384 de moins (`malesherbes`), autant qu'avant ailleurs. Appels de la vue, devanture simple, mêmes poses au Roi du Pot-au-Feu : 14, 16, 16, 15 avant comme après. Voisins : la feuille `boutiques` est encodée une seule fois de plus que le lieu bâti, quel que soit le nombre de reprises : sur les texels que lisent les autres boutiques, 3,4 à 4,4 sur 255 d'écart moyen au canal le plus touché, 62 au pire.
 
 **Limites.** La photo est plate : de biais à 45°, étagères et lampes glissent encore à l'échange. La glace simple garde ses propres reflets. Sur l'enseigne, la moulure qui passe devant en vue de rue est ôtée le fond du nom et le reste du bandeau prennent la même teinte, celle de sa toile (les nuances de la toile dessinaient un cadre clair autour de LAND&DONKEYS) : l'accent de THÉMA, qui déborde de la carte, y est rogné. « VIENNOISERIE » et « SALON DE THÉ » du store de Malesherbes n'existent qu'en HD. Une seule densité par lieu.
 
 **La nuit** : aucune boutique de ces lieux n'est dessinée, ni simple ni HD : tous les lieux sont fermés (`client/src/jeu/zones.ts`, `toutFermer`). Il n'y a donc pas d'échange de nuit.
+
+## Rue Tronchet (T900, T901)
+
+Six adresses, `tools/lieux/tronchet/pres.py` : café Madeleine, Croizel, Saint Jamais, Centrale d'Optique côté ouest (ombre), Cuvex et Caramel côté est (soleil) ; premières rues de leurs six métiers. Largeurs de la devanture simple (12, 8,8 et 9 m), pas celles du relevé (15, 8 et 10), sinon l'échange se voit.
+
+- **Ajouter une boutique ici** : une fonction (matières, `facade`, `store`, `salle`, garniture), une ligne dans `RECETTES`, une dans `paquet.pres`. Les aides sont communes à la rue.
+- **Sol de la pièce 12 mm au-dessus du trottoir** (`salle`, `debout`) : le sol de la rue (z 0,10) passe sous les immeubles, et ses dalles se mêlaient au parquet. Meubles et objets posés sur leurs tables montent avec lui, sinon la sonde les dit enfoncés. Autres adresses HD : non regardées (B1320).
+- **Bois sous un store : mat** (couleur `c-bandeau`). Verni, le bandeau reflétait le ciel que le store lui cache : violet au café et chez Saint Jamais, bleu nuit chez Croizel, à 3 m de face. Mat, il retrouve le brun ou le vert de la devanture simple (rouge, vert, bleu sur la photo : 39, 7, 19 → 42, 5, 3 au café). Pas une matière de plus : une sixième bande décale l'atlas (vu : tables du café rouges, ourlet déchiré), et ni l'outil ni les essais ne le disent.
+- **`cede: ["eglise", "magasins", "facade", "sol"]`** : sans rangées cédées, photos à 16,9 texels/m et lieu plus lourd ; avec les deux premières 37,0 ; avec les quatre 42,0, et plus léger. `bandes` (`simple_pres.py`) sait raccourcir une feuille de mur qui se répète. Avant / après aux mêmes poses, église, magasins et façades : pas de différence vue ; écart moyen 1,21, 1,86 et 1,45 sur 255 (`sol` : 0).
+- **Corniche fermée jusqu'au mur (T901)** : le haut de la HD s'arrêtait 4 à 5 cm sous la pierre, on y voyait le ciel. `HAUTS` monte la corniche jusqu'à `haut` (d 0,02), joues comprises. L'essai `t901` mesure haut de la HD et bas du mur ; il échoue avec les trois paquets de T900. Calcul sur les autres lieux : fermé, sauf `marceau` au Havre, environ 1 cm (B1325).
+- **Au soleil : `au_soleil` (T901, B1087)** : Pierre Cuvex et Caramel sont côté est. Les pièces du métier ne savent pas s'y tourner : la salle est cuite sur place, normales vers l'ombre, donc `pieces` vide et paquet plus lourd (135 à 182 Ko contre 62). Vu au soleil et sous un nuage, nuages arrêtés : la simple et la HD vont ensemble.
+- **Taches sombres carrées sur les murs clairs** : c'étaient les « fenêtres » du reflet peint par `voiles` (`etalages_pres.py`), bleu nuit. Ici `voiles(A, fenetre=REFLET)`, gris clair ; les autres adresses gardent le bleu nuit, octet pour octet (B1323).
+- **`pres_coupe.bords: "glace"` (T901)** : le sol et le plafond des baies de la simple prennent la teinte que la HD montre au ras de la glace. Sans lui, bande orange au pied de la vitrine, **visible à 11,5 m, donc à l'échange**. `vcFlat` est en `flatShading` : il ignore la normale du paquet, éteint les faces vers le bas (sable du sol) et orange celles vers le haut. Sols et plafonds passent donc dans la maille des photos, sur un seul texel de la bonne teinte (`texel`).
+- **Même option, relecture de T901** (`deplier`, `unir`) : dessous, flancs et dos d'un store (brun foncé chez Caramel, saumon en HD) et, au soleil, bois du devant quittent `vcFlat` pour la feuille `boutiques`, chaque teinte HD peinte dans un carré libre de 16 texels ; le drapeau prend la normale de la rue (celui de Cuvex était gris, crème en HD) ; l'allège avance de 2 cm au nu des piles (fente vue de biais ; reste 7 mm au plus, l'arrondi du paquet, 1/128 m). Aucun triangle de plus. L'essai `t901` garde ces quatre points ; il échoue sur l'ancien paquet. Ne concerne que cette rue : `havre`, `vignon`, `malesherbes` et `amsterdam`, rejoués de force, sortent identiques.
+- **`TRACE_GLACE`** (`simple_pres.py`) : à monter quand le code de `bords` change, sinon l'outil répond « à jour » et ne refait rien. `TRACE` seul referait tous les lieux.
+- **`otees`** (`simple.json`) : rangées ôtées de `facade` par `bandes` (288 sur 2048). Les essais des murs (`test/lieu/raccord.mjs`, t451) les relisent pour retrouver la bonne rangée.
+- **Essais de la rue**, depuis `client/` : `npx vitest run $(grep -lis tronchet test/*.test.mjs) t736 t737 t743 t758 t767 commerces b1108` (environ 4 min 30). Choisir par numéro de tâche avait manqué t383, t384, t389, t451 et t743 : CI rouge sur la PR #376.
+- **Densité arrondie** (`simple_pres.py`) : 37,04 noté 37,0 donnait à un morceau un texel de trop, hors de sa baie. L'outil descend tant que l'arrondi **ôte** un texel ; un texel de plus ne déborde pas. La première version (T900) changeait aussi `havre`, `vignon` et `malesherbes` sans monter leur version : rejoués avec celle-ci, eux et `amsterdam` sortent identiques.
+- **Défauts restants** : globes et petites lampes de la simple aux bords en escalier à 3 m (42 texels/m) ; appui des vitrines de la simple uni, plus large que celui de la HD (sa teinte est maintenant celle de la HD) ; bois au soleil un peu plus rose dans la simple, vu de près ; soffite de la porte de Croizel rosé dans la simple, blanc en HD ; trou d'un pixel au coin haut des simples de Saint Jamais, Centrale et Croizel, déjà là en v25 (B1324) ; grand panneau bleu uni chez Cuvex (il vient du métier) ; terrasse simple du café plus grossière que la HD ; mannequins sans visage.
 
 ## Reste à faire
 

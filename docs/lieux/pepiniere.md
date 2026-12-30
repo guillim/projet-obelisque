@@ -39,7 +39,7 @@ Détail, sources et limites : `docs/details-pepiniere.md`, « T597 ».
 
 **Contrôle** (`npm run check -- --lieu pepiniere`) : tsc, lieu (pepiniere v3 : OK) et zones (233 essais) verts ; `docs` échoue sur `mathurins-v2.txt` seulement (T598). Paquet 1 588 624 octets (76 %), 1 186 025 téléchargés (74 %), 49 310 triangles au pire (82 %), 25 appels, 21,4 Mio de textures (89 %). v2 : 1 591 268, 52 585, 25, 21,5.
 
-**Réserve sous 90 %** : 4 690 triangles, 298 Ko, 11 appels. Payé par `caches.py` (2 042 triangles jamais vus, `tools/lieux/pepiniere/caches.txt`, à refaire si le bâti change) et l'atlas du Cercle à 70 % (717 × 468).
+**Réserve sous 90 %** : 4 690 triangles, 298 Ko, 11 appels. Payé par `caches.py` (2 042 triangles jamais vus, `tools/lieux/pepiniere/caches.txt` ; réduit à 4 par T892) et l'atlas du Cercle à 70 % (717 × 468).
 
 **Fait** : 75 commerces d'après photos (66 lignes vues), bordure du couloir de bus, deux enseignes de la rue de Rome éclaircies pour se lire à 8 m.
 
@@ -194,3 +194,13 @@ Détail et limites : `docs/details-pepiniere.md`, « T605 ». Noms de T604, hach
 - **Points des portes** glissés le long du même plan pour garder 20 m d'élan : `arcade` (-193,02 ; 987,48), `rome` (-112,43 ; 1008,41).
 - **Barrières de ville du bout côté `havre`** : reculées avec l'aire, elles restaient porte ouverte ; le contour `oter` les suit. `t606` lit ce bout au catalogue au lieu de le tenir en dur.
 - **Comptes d'étapes** de `t550-conduite`, mesurés : `pepiniere` 2 428, `augustin` 1 421 (1 240 avant), `havre` 2 516 (2 380 avant).
+
+### T892 : les faces que seuls les voisins voient, paquet v17 (annexes `havre` v7, `augustin` v6, `havre-pepiniere` v8)
+
+- **Le défaut** (celui de Marigny, T855) : `caches.txt` n'avait été jugé que depuis nos rues. Deux trous se voyaient à la caméra du jeu : une bande de mur de la caserne, (-327 ; 976) à (-316 ; 979), h 12 à 19,9 m, depuis `augustin` à (-321 ; 951,7) ; des joues de lucarnes et bouts de pente du toit vers (-315 ; 1075), h 23 à 28 m, depuis `havre` à (-295 ; 1099) et (-310 ; 1128). On y voyait le ciel.
+- **Réparé** : la liste ne garde plus que 4 triangles (elle en ôtait 1 914 du paquet) ; tout le reste est dessiné. `style.caches.tenus` couvre le lieu sauf un coin : le dos de mur de (-48 ; 999) à (-45 ; 1 001), dessiné porte d'`augustin` fermée seulement, qui tombe dans la rue de `haussmann` (`t715-murs` le refuse).
+- **`vus_de` essayé, écarté** : refaite avec `havre`, `augustin`, `haussmann` et `mathurins`, la liste ôtait encore des dos de mur vus de `havre` vers (-330 ; 1112), cachés par le bout fermé côté `havre`, qui n'est pas dessiné porte ouverte.
+- **Coût** : 50 530 triangles dans le paquet (48 642 en v16) ; au pire 55 405 sur 60 000 ; appels 38 sur 40, inchangés ; 1 628 940 octets sur 2 097 152 (1 623 228 en v16). Temps d'image non mesuré.
+- **`havre-pepiniere` v8** : la vue que `havre` a de nous est tirée de notre paquet, elle a changé (9 triangles de moins, 13 de plus, jusqu'à 257 m²). Les vues d'`augustin` sont gardées à la main, inchangées.
+- **Relevé du jour** : une pièce de mobilier de rue en moins (22 triangles, un solide), sans rapport avec la réparation.
+- **Essai** : `client/test/t892-pepiniere.test.mjs`, rouge avec le paquet v16.

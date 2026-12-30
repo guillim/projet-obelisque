@@ -9,8 +9,10 @@ import { epingle, poser, type Poste, POSTES, RANGS } from '@shared/comportements
 import { makeProps } from '@shared/world';
 import { boiteAire, desinscrire, inscrire } from '@shared/zones';
 
+/** Les six de la place du départ. */
+const PLACE = POSTES.slice(0, 6);
 const DT = 1 / 60, N = 42, VELO = 9, QUAI = 13;
-const ESSAI: Poste[] = [...POSTES,
+const ESSAI: Poste[] = [...PLACE,
   { nom: 'a', x: -30, y: 20, h: 0, zone: 13 }, { nom: 'b', x: 20, y: -20, h: 0, zone: 13 }, { nom: 'c', x: -20, y: -60, h: 0, zone: 0 },
   { nom: 'velo', x: 60, y: -120, h: 0, zone: 12, itinerant: true }, { nom: 'd', x: -60, y: -120, h: 0, zone: 12 },
   { nom: 'e', x: 10, y: 60, h: 0, zone: 0 }, { nom: 'f', x: -10, y: 62, h: 0, zone: 0 }, { nom: 'quai', x: 0, y: -128, h: -Math.PI / 2, zone: 12 }];

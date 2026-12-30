@@ -68,7 +68,7 @@ describe('chauffeur de taxi', () => {
   });
   it('le lumineux : vert, rouge s\'il en veut à celui qui est là, absent si on a volé la voiture', () => {
     const pose: number[] = [], places: THREE.Matrix4[] = []; let n = 0;
-    const a: Atelier = { objet: () => { const k = n++; return { poser: M => { pose.push(k); places.push(M.clone()); } }; }, vetement: () => {} }, f = ALLURES[TAXI].fixes!(a), auto = PARKED[TAXI_GAREE], vu = (rouge: boolean, pres: boolean) => { pose.length = 0; f({ rouge, pres } as Caractere); return [...pose]; };
+    const a: Atelier = { objet: () => { const k = n++; return { poser: M => { pose.push(k); places.push(M.clone()); } }; }, vetement: () => {} }, f = ALLURES[TAXI].fixes!(a), auto = PARKED[TAXI_GAREE], vu = (rouge: boolean, pres: boolean) => { pose.length = 0; f({ rouge, pres } as Caractere, 0); return [...pose]; };
     expect(vu(false, true)).toEqual([0]); expect(vu(true, true)).toEqual([1]); expect(vu(true, false)).toEqual([0]);
     const e = places[0].elements; expect(Math.abs(e[12] - TOIT.x)).toBeLessThan(1e-6); expect(Math.abs(e[14] + TOIT.y)).toBeLessThan(1e-6);
     const avant = auto.vide; try { auto.vide = true; expect(vu(true, true)).toEqual([]); } finally { auto.vide = avant; }

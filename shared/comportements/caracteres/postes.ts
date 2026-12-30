@@ -3,6 +3,7 @@
 // Aucun import du monde : peds.ts lit cette table pour les poser.
 import type { Ped } from '../../peds';
 export const SERVEUR = 0, TOURISTE = 1, TAXI = 2, TIREUR = 3, POINTEUR = 4, VOITURIER = 5;
+export const GARDIENNE = 6, CYCLISTE = 7, BANC = 8, BOUQUINISTE = 9, AGENT = 10, INFLUENCEUR = 11, CHAISIERE = 12, PIGEONS = 13;
 /** Les six promeneurs qui jouent les personnages. Sous 12 : encore affichés quand la foule se réduit (FOULE_REDUITE,
  *  client/src/finesse.ts). Trois rangs seuls, l'ancien couple 4-5 et le dernier d'un trio. */
 export const RANGS: readonly number[] = [3, 6, 7, 4, 5, 11];
@@ -29,6 +30,23 @@ export const POSTES: readonly Poste[] = [
   { nom: 'pointeur', x: 97.3, y: 30.3, h: Math.PI / 2, zone: 15, avec: TIREUR },
   // devant l'hôtel de l'ouest, face à la chaussée
   { nom: 'voiturier', x: -62, y: 166.2, h: -Math.PI / 2, zone: 10 },
+  // les huit suivants (T865 à T872), docs/personnages-memorables.md §6 ; ceux d'ailleurs n'y sont que zone ouverte
+  // gardienne : trottoir est de la rue Royale, dos à la première porte cochère
+  { nom: 'gardienne', lieu: 'royale', x: 13.3, y: 230.4, h: Math.PI, zone: 19 },
+  // cycliste : sur la piste au sud de l'obélisque, dans sa moitié nord (un potelet est sur l'autre, en x = -23,6)
+  { nom: 'cycliste', itinerant: true, x: 20, y: -21.9, h: Math.PI, zone: 13 },
+  // dame du banc : debout devant le premier banc des Champs-Élysées (son siège : banc.ts)
+  { nom: 'dame du banc', lieu: 'champs', x: -115, y: -14.9, h: Math.PI / 2, zone: 12 },
+  // bouquiniste : sur le quai, dos au parapet, devant la Grande Galerie
+  { nom: 'bouquiniste', lieu: 'galerie', x: 925, y: -181.2, h: 1.7, zone: 15 },
+  // agent : au bout est du passage (-34,9 ; 33,1) du terre-plein, tourné vers les bandes
+  { nom: 'agent', x: -11.5, y: 35.5, h: Math.PI, zone: 0 },
+  // influenceur : 2 m devant la fontaine nord, dos à elle ; devant lui, la place de son trépied
+  { nom: 'influenceur', itinerant: true, x: 0.3, y: 53.4, h: -Math.PI / 2, zone: 0 },
+  // chaisière : derrière les chaises du bassin rond des Tuileries
+  { nom: 'chaisière', lieu: 'tuileries', x: 233, y: 37.2, h: -1.26, zone: 15 },
+  // dame aux pigeons : à 3 m de la volée la plus proche de l'obélisque (point d'appui (9,4 ; 23,8)), tournée vers elle
+  { nom: 'dame aux pigeons', x: 10.9, y: 26.6, h: -2.06, zone: 0 },
 ];
 /** Le guéridon du serveur, à sa gauche quand il regarde la place (il sert donc de profil : on voit la tasse), et sa chaise vide, contre la
  *  façade, hors de la zone des promeneurs : pleins (STATICS de shared/world.ts), dessinés par client/src/decor/terrasse.ts. Rayon et

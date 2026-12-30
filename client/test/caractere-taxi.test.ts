@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { duoTime } from '@shared/duo';
 import { lullBody } from '@shared/hug';
 import { knockPed, makePeds, stepPeds, type Autre, type PedGo } from '@shared/peds';
-import { CALME, type Entree, entreeVide, LOIN_OUT, makeCaracteres, PRES, PRES_OUT, V_VOITURE } from '@shared/comportements/caracteres/etat';
+import { CALME, type Entree, entreeVide, LOIN_OUT, PARLE, makeCaracteres, PRES, PRES_OUT, V_VOITURE } from '@shared/comportements/caracteres/etat';
 import { stepCaracteres } from '@shared/comportements/caracteres/pas';
 import { POSTES, poser, RANGS, TAXI, TAXI_GAREE } from '@shared/comportements/caracteres/postes';
 import { DUEL, feuRouge, FLANE, GARDE, KLAXON_PAS, phraseNote, TOUR } from '@shared/comportements/caracteres/taxi';
@@ -143,6 +143,30 @@ describe('la voiture cognée', () => {
   });
 });
 
+describe('une réponse n\'attend que la bulle en cours', () => {
+  it('cognée juste après « C\'est pas ma direction. » : la note sort sans attendre 8 s', () => {
+    const b = banc(); vu(b); b.run(0.5); expect(b.textes()).toEqual(['C\'est pas ma direction.']); b.choc(1); b.attend(() => b.c.geste === G.PAUME, 60);
+    const t = b.attend(() => b.textes().includes('Mille deux.'), 12); expect(t).toBeLessThan(1);
+    b.run(PARLE); b.choc(2); const u = b.attend(() => b.textes().includes('Deux mille quatre.'), 30); expect(b.dit[2].t - b.dit[1].t).toBeLessThan(u + 1e-6 + PARLE);
+    b.attend(() => b.c.geste === G.PAUME, 1);
+  });
+  it('détruite juste après qu\'il a parlé : « Ma voiture ! » quand même', () => {
+    const b = banc(); vu(b); b.run(2); b.choc(3); b.run(3); expect(b.textes()).toEqual(['C\'est pas ma direction.', 'Ma voiture !']);
+  });
+  it('partie, il dit « C\'est ma place. » ; vous klaxonnez aussitôt : « Pouet pouet ! » à la fin de sa bulle', () => {
+    const b = banc(); b.run(1);
+    sansAuto(() => {
+      b.va(T.x, T.y + 20); b.e.taxiLa = false; b.attend(() => b.c.e === GARDE, 8); b.attend(() => b.c.geste === G.GARDE_PLACE, 8); b.run(9);
+      vu(b); b.run(0.3); expect(b.textes().slice(-1)).toEqual(['C\'est ma place.']); b.pas(1); b.run(PARLE);
+      expect(b.textes().slice(-1)).toEqual(['Pouet pouet !']); const d = b.dit.slice(-2); expect(d[1].t - d[0].t).toBeLessThan(PARLE + 0.1);
+    });
+  });
+  it('revenu à pied après une minute, il redit « C\'est pas ma direction. » ; avant, il se tait', () => {
+    const b = banc(); b.run(1); vu(b); b.run(2); b.va(T.x, T.y + 20); b.run(30); vu(b); b.run(2); expect(b.dit.length).toBe(1);
+    b.va(T.x, T.y + 20); b.run(30); vu(b); b.run(2); expect(b.textes()).toEqual(['C\'est pas ma direction.', 'C\'est pas ma direction.']);
+  });
+});
+
 describe('sa voiture partie', () => {
   it('il crie, se plante dans sa place vide, klaxonne à la bouche, et revient à sa portière avec elle', () => {
     const b = banc(); b.run(1);
@@ -196,7 +220,7 @@ describe('déplacé en plein tour', () => {
 });
 
 describe('les règles de tous', () => {
-  it('dix minutes au hasard : 8 s entre deux phrases, jamais deux fois de suite la même, rien que les siennes', () => {
+  it('dix minutes au hasard : 8 s entre deux phrases (une réponse : la bulle finie), la même pas avant 60 s, rien que les siennes', () => {
     const b = banc(); let r = 3, chocs = 0; const u = () => (r = (Math.imul(r, 1664525) + 1013904223) >>> 0) / 4294967296;
     for (let n = 0; n < 600; n++) {
       if (u() < 0.1) b.va(T.x + (u() - 0.5) * 20, T.y + 1 + u() * 14);
@@ -204,7 +228,11 @@ describe('les règles de tous', () => {
       b.pas(u() < 0.25 ? 1 : 0); b.run(1);
     }
     expect(b.dit.length).toBeGreaterThan(8);
-    for (let k = 1; k < b.dit.length; k++) { expect(b.dit[k].t - b.dit[k - 1].t).toBeGreaterThanOrEqual(8 - 1e-6); expect(b.dit[k].id).not.toBe(b.dit[k - 1].id); }
+    const reponses: number[] = [P.POUET, P.MILLE, P.QUATRE_MILLE, P.TROIS_MILLE, P.QUATRE_HUIT, P.CINQ_MILLE, P.SIX_MILLE, P.INTERETS, P.TVA, P.MA_VOITURE, P.CONCERT];
+    for (let k = 1; k < b.dit.length; k++) {
+      const d = b.dit[k].t - b.dit[k - 1].t; expect(d).toBeGreaterThanOrEqual((reponses.includes(b.dit[k].id) ? PARLE : 8) - 1e-6);
+      if (b.dit[k].id === b.dit[k - 1].id) expect(d).toBeGreaterThanOrEqual(60 - 1e-6);
+    }
     for (const d of b.dit) expect(PHRASES[d.id].qui).toContain(TAXI);
     expect(PHRASES[P.POUET].texte).toBe('Pouet pouet !');
   });

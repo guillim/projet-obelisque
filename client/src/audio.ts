@@ -343,9 +343,25 @@ export function coupDeSifflet(volume = 1): void {
   }
   bruit(0.7, u => (u < 0.24 || u > 0.35 ? 1 : 0) * 0.5, 'highpass', 2600, 2600, 0.02 * volume, 0.25);
 }
+/** Sonnette de vélo (T866b) : deux coups de timbre, « dring-dring ». */
+export function sonnette(volume = 1): void { if (!ctx || volume <= 0.04) return; for (const r of [0, 0.045, 0.14, 0.185]) cloche(r < 0.1 ? 2090 : 2160, 0.075 * volume, 0.42, r); }
 /** Tasse posée sur le marbre (T856b) : soucoupe, puis cuillère. */
 export function tasse(volume = 1, retard = 0): void { if (!ctx || volume <= 0.04) return; cloche(1900, 0.05 * volume, 0.1, retard); cloche(3150, 0.03 * volume, 0.22, retard + 0.07); }
+/** Une page qu'on tourne, un livre qu'on secoue (T868b) : papier froissé, puis la page qui retombe. */
+export function feuillet(volume = 1, retard = 0): void { if (!ctx || volume <= 0.04) return; bruit(0.22, u => Math.sin(Math.PI * u) * (0.5 + 0.5 * Math.random()), 'bandpass', 2400, 5200, 0.3 * volume, retard); bruit(0.05, u => (1 - u) ** 2, 'lowpass', 1500, 600, 0.35 * volume, retard + 0.2); }
+/** La paume sur les lattes d'un banc (T867b). */
+export function tapote(volume = 1, retard = 0): void { if (!ctx || volume <= 0.04) return; bruit(0.07, u => (1 - u) ** 3, 'lowpass', 520, 190, 0.8 * volume, retard); }
 /** Boule de pétanque qui tombe dans le sable (T859b) ; `choc` : elle en a touché une autre, acier contre acier. */
 export function boule(volume = 1, choc = false): void { if (!ctx || volume <= 0.04) return; bruit(0.12, u => (1 - u) ** 3, 'lowpass', 420, 120, 0.9 * volume); if (choc) { cloche(2150, 0.11 * volume, 0.16); cloche(2830, 0.08 * volume, 0.12, 0.012); } }
+/** Le téléphone de l'influenceur (T870b) : deux bips du retardateur, puis l'obturateur, au bout de ses trois pas. */
+export function declencheur(volume = 1): void { if (!ctx || volume <= 0.04) return; for (const r of [2.5, 3.1]) cloche(1760, 0.022 * volume, 0.07, r); for (const [r, f] of [[3.7, 4200], [3.78, 2600]]) bruit(0.035, u => (1 - u) ** 3, 'bandpass', f, f * 0.7, 0.5 * volume, r); }
+/** Papier du sac de miettes (T872b) : trois froissements. */
+export function papier(volume = 1, retard = 0): void { if (!ctx || volume <= 0.04) return; for (const r of [0, 0.09, 0.2]) bruit(0.07, u => Math.sin(Math.PI * u) * (Math.random() < 0.35 ? 1 : 0.15), 'highpass', 2600, 3800, 0.16 * volume, retard + r); }
 /** Un cahot de valise à roulettes sur le pavé (T857b) : deux petites roues dures, jamais tout à fait pareilles. */
 export function roulette(volume = 1): void { if (!ctx || volume <= 0.04) return; const f = 700 + 500 * Math.random(); for (const r of [0, 0.028]) bruit(0.035, u => (1 - u) ** 2, 'bandpass', f, f * 0.6, 0.4 * volume, r); }
+/** La serpillière mouillée passée sur le trottoir (T865b) : deux allers-retours de drap trempé. */
+export function serpilliere(volume = 1): void { if (!ctx || volume <= 0.04) return; for (const [r, f] of [[0, 900], [0.32, 1250]]) bruit(0.28, u => Math.sin(u * Math.PI) ** 2, 'bandpass', f, f * 1.6, 0.32 * volume, r); }
+/** Le seau de fer posé et qui prend un poids (T865b). */
+export function seau(volume = 1): void { if (!ctx || volume <= 0.04) return; cloche(410, 0.1 * volume, 0.35, 0.3); cloche(655, 0.06 * volume, 0.25, 0.32); bruit(0.09, u => (1 - u) ** 2, 'lowpass', 500, 160, 0.5 * volume, 0.3); }
+/** Un ticket arraché du rouleau, d'un coup sec (T871b), `retard` secondes plus tard. */
+export function ticket(volume = 1, retard = 0): void { if (!ctx || volume <= 0.04) return; bruit(0.13, (u, i) => (i % 190 < 95 ? 1 : 0.35) * (1 - u), 'highpass', 1700, 4200, 0.3 * volume, retard); }

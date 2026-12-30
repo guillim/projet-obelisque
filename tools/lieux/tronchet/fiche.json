@@ -2,7 +2,7 @@
   "//": "Rue Tronchet (T382, docs/details-haussmann.md). Aire, mâts (Ville de Paris, éclairage public, ODbL), bancs, passages, pavés et fond tenus à la main ; arbres du relevé de la Ville.",
   "rang": 3,
   "paquet": {
-    "version": 25,
+    "version": 27,
     "constructeur": "brouillon",
     "releve": {
       "bbox": [
@@ -1721,7 +1721,89 @@
           ]
         ]
       }
-    ]
+    ],
+    "pres": [
+      {
+        "cle": "madeleine",
+        "metier": "cafe",
+        "version": 2,
+        "x": -11.558,
+        "y": 679.0,
+        "nx": 0.999972,
+        "ny": -0.007433,
+        "demi": 6.0,
+        "haut": 3.9,
+        "devant": 1.6
+      },
+      {
+        "cle": "croizel",
+        "metier": "chocolatier",
+        "version": 2,
+        "x": -14.3,
+        "y": 696.8,
+        "nx": 1,
+        "ny": 0,
+        "demi": 4.4,
+        "haut": 3.36
+      },
+      {
+        "cle": "jamais",
+        "metier": "vetements",
+        "version": 2,
+        "x": -14.3,
+        "y": 706.3,
+        "nx": 1,
+        "ny": 0,
+        "demi": 4.5,
+        "haut": 3.88
+      },
+      {
+        "cle": "centrale",
+        "metier": "opticien",
+        "version": 1,
+        "x": -14.3,
+        "y": 713.35,
+        "nx": 1,
+        "ny": 0,
+        "demi": 2.15,
+        "haut": 3.88
+      },
+      {
+        "cle": "cuvex",
+        "metier": "bijoux",
+        "version": 1,
+        "x": 14.199,
+        "y": 706.4,
+        "nx": -0.999996,
+        "ny": 0.002857,
+        "demi": 4.4,
+        "haut": 3.57
+      },
+      {
+        "cle": "caramel",
+        "metier": "chaussures",
+        "version": 1,
+        "x": 14.219,
+        "y": 714.6,
+        "nx": -0.999997,
+        "ny": 0.0025,
+        "demi": 3.4,
+        "haut": 3.85
+      }
+    ],
+    "pres_coupe": {
+      "entiers": [
+        "tronchet-boutiques-ombre",
+        "tronchet-boutiques-soleil",
+        "tronchet-boutiques-verre",
+        "tronchet-mobilier1"
+      ],
+      "tailles": [],
+      "fonds": [
+        "tronchet-sol"
+      ],
+      "cede": ["eglise", "magasins", "facade", "sol"], "bords": "glace"
+    }
   },
   "catalogue": {
     "octetsMax": 2097152,

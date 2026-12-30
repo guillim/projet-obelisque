@@ -68,9 +68,13 @@ export interface Allure {
   /** Les gestes qu'il fait, par numéro (`G`, textes.ts) ; un geste absent laisse la posture de repos. */ gestes: Readonly<Record<number, GesteVise>>;
   /** Appelé une fois au chargement : crée ses objets, rend ce qui les pose à chaque image où on le voit. */
   objets?(a: Atelier): (c: Caractere, k: Corps, p: Ped, dt: number, e: Autour) => void;
-  /** Ce qui reste en place sans lui (le lumineux sur son toit) : posé même quand il est hors du champ ou de l'autre côté du mur. */ fixes?(a: Atelier): (c: Caractere) => void;
+  /** Ce qu'il a fait au sol (le mouillé de la gardienne) : un maillage à lui, créé une fois au chargement ; rend ce qui le tient à jour à chaque
+   *  image, avec lui ou sans lui (`la` : faux dans un autre monde). */
+  sol?(scene: THREE.Scene): (c: Caractere, s: Caracteres, la: boolean, camera: THREE.Vector3, dt: number) => void;
+  /** Ce qui reste en place sans lui (le lumineux sur son toit) : posé même quand il est hors du champ ou de l'autre côté du mur. */ fixes?(a: Atelier): (c: Caractere, dt: number) => void;
   /** Range dans `out` le point du monde visé (x, y de la simulation, z au-dessus du sol) et rend le `cas` donné au geste. */
   vise?(c: Caractere, p: Ped, s: Caracteres, out: { x: number; y: number; z: number }): number;
+  /** À combien de mètres de la caméra on ne l'entend plus (14 sinon). */ portee?: number;
   /** Son bruit : appelé quand le geste commence, avec le volume (0 à 1, distance comprise). */ son?(geste: number, volume: number): void;
 }
 /** Jambe d'appui (Pose.maintien) de tous les personnages à l'arrêt : la même quel que soit le promeneur, sinon le bassin recule d'une

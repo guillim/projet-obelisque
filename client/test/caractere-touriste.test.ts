@@ -6,8 +6,9 @@ import { knockPed, makePeds, stepPeds, type Autre, type PedGo } from '@shared/pe
 import { type Entree, entreeVide, makeCaracteres, V_VOITURE } from '@shared/comportements/caracteres/etat';
 import { stepCaracteres } from '@shared/comportements/caracteres/pas';
 import { POSTES, RANGS, TOURISTE } from '@shared/comportements/caracteres/postes';
-import { cible, DEMANDE, FLANE, OBELISQUE, PLACES_TOURISTE, SUIT, TOUR_EIFFEL, TROUVE, VOIT } from '@shared/comportements/caracteres/touriste';
+import { CHERCHE, cible, DEMANDE, FLANE, OBELISQUE, PLACES_TOURISTE, SUIT, TOUR_EIFFEL, TROUVE, VOIT } from '@shared/comportements/caracteres/touriste';
 import { G, P, PHRASES } from '@shared/comportements/caracteres/textes';
+import { spawnPoint } from '@shared/proto';
 import { laneDist, LANES, makeProps, PED_ZONES, staticGap, STATICS, surfaceAt } from '@shared/world';
 import { VRAIS } from '../src/decor/notables-loin';
 
@@ -88,10 +89,33 @@ describe('le touriste perdu', () => {
     b.run(0.5, () => { saut = Math.max(saut, ecart(b.p.st.h, h)); h = b.p.st.h; });
     expect(saut).toBeGreaterThan(0.01); expect(saut).toBeLessThanOrEqual(SUIT * DT + 1e-9);
   });
-  it('abordé du côté de la tour, il ne la voit pas tant qu\'il n\'en a pas été détourné', () => {
-    const b = banc(); b.run(1); b.autour(b.versCible()); b.run(12); expect(b.c.e).toBe(DEMANDE); expect(b.gestes).not.toContain(G.OH);
-    // détourné, puis ramené
-    const h = b.versCible(); b.autour(h + 2.5); b.run(3); b.autour(h); b.attend(() => b.c.e === VOIT, 4);
+  it('abordé du côté de la tour : il demande le nez dans son plan, puis le baisse et la voit, « OH ! », la photo', () => {
+    const b = banc(); b.run(1); b.autour(b.versCible()); b.attend(() => b.dit.length === 1, 4);
+    expect(b.c.geste).toBe(G.PLAN); const t = b.attend(() => b.c.e === VOIT, 4); expect(t).toBeGreaterThan(CHERCHE - 0.1);
+    b.attend(() => b.c.e === TROUVE, 8); expect(b.textes()).toEqual(['Excusez-moi… la tour Eiffel ?', 'OH !']); expect(b.gestes).toContain(G.PHOTO);
+  });
+  it('le gag va au bout depuis chacun des départs et par les quatre côtés, à chacune de ses places', () => {
+    const departs = Array.from({ length: 8 }, (_, id) => spawnPoint(id));
+    let devant = 0, dos = 0;
+    PLACES_TOURISTE.forEach((q, i) => {
+      const but = i === 0 ? TOUR_EIFFEL : OBELISQUE;
+      const origines = [...departs.map(d => [d[0], d[1]]), ...[0, 1, 2, 3].map(k => [q.x + 14 * Math.cos(k * Math.PI / 2), q.y + 14 * Math.sin(k * Math.PI / 2)])];
+      origines.forEach(([ox, oy], n) => {
+        const b = banc(), ou = `place ${i}, origine ${n}`;
+        const h = i === 0 ? W.h : Math.atan2(q.y - but.y, q.x - but.x);
+        Object.assign(b.c, { poste: { ...W, x: q.x, y: q.y, h, zone: q.zone }, bx: q.x, by: q.y, face: h });
+        Object.assign(b.p, { zone: q.zone, tx: q.x, ty: q.y }); Object.assign(b.p.st, { x: q.x, y: q.y, h });
+        b.va(ox, oy); b.run(1);
+        for (let k = 0; k < 40000 && Math.hypot(b.e.x - b.p.st.x, b.e.y - b.p.st.y) > 3; k++) {
+          const dx = b.p.st.x - b.e.x, dy = b.p.st.y - b.e.y, d = Math.hypot(dx, dy), v = Math.min(3 * DT, d); b.va(b.e.x + dx / d * v, b.e.y + dy / d * v); b.pas();
+        }
+        b.run(5);
+        if (b.c.e === DEMANDE) { dos++; contourne(b); } else devant++;
+        b.attend(() => b.c.e === TROUVE, 12); expect(b.textes().slice(-1), ou).toEqual(['OH !']); expect(b.gestes, ou).toContain(G.PHOTO);
+      });
+    });
+    // les deux chemins ont servi
+    expect(devant).toBeGreaterThan(10); expect(dos).toBeGreaterThan(10);
   });
   it('en passant derrière lui : il la voit, « OH ! », les bras puis la photo, puis il relit son plan', () => {
     const b = trouve(); expect(ecart(b.p.st.h, b.versCible())).toBeLessThan(0.7);

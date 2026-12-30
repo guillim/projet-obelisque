@@ -17,6 +17,8 @@ import { fermerZone, makeProps, ouvrirZone, type Prop, staticGap, STATICS } from
 import { dansAire, nomPaquet, type ZoneSim, ZONES } from '@shared/zones';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
 
+/** Les six de la place du départ. */
+const PLACE = POSTES.slice(0, 6);
 const DT = 1 / 60, N = 42;
 /** Les postes vérifiés, écrits tels quels dans docs/personnages-memorables.md. */
 const ESSAIS = {
@@ -53,7 +55,7 @@ function banc(postes: Poste[], props: Prop[] = makeProps(), conduites: Conduite[
 /** Joueur à `d` mètres du poste, qui le regarde (`dos` : qui lui tourne le dos). */
 const devant = (b: ReturnType<typeof banc>, q: Poste, d: number, dos = false) => b.place(q.x + d * Math.cos(q.h), q.y + d * Math.sin(q.h), q.h + (dos ? 0 : Math.PI));
 /** La table du jeu et ce poste ; sa zone vient de s'ouvrir, le joueur est loin : il est à son poste. */
-const pose = (q: Poste, props?: Prop[]) => { const b = banc([...POSTES, q], props); devant(b, q, 30); b.run(0.1); expect(b.corps(), q.nom).not.toBeNull(); b.run(MONTEE); return b; };
+const pose = (q: Poste, props?: Prop[]) => { const b = banc([...PLACE, q], props); devant(b, q, 30); b.run(0.1); expect(b.corps(), q.nom).not.toBeNull(); b.run(MONTEE); return b; };
 
 describe('les postes', () => {
   it('chacun est dans l\'aire de sa zone, à un corps et demi du décor, et hors des pelouses', () => {
@@ -70,17 +72,17 @@ const dedans = (p: number[][], x: number, y: number) => { let r = false; for (le
 
 describe('il paraît et s\'en va', () => {
   it.each(LIEUX)('%s : personne zone fermée ; posé au pas où elle s\'ouvre, à plus de 20 m ; à moins, il attend le dos du joueur', (_n, q) => {
-    const b = banc([...POSTES, q]); devant(b, q, DOS + 2); b.run(3); expect(b.corps()).toBeNull();
+    const b = banc([...PLACE, q]); devant(b, q, DOS + 2); b.run(3); expect(b.corps()).toBeNull();
     dans(q.lieu!, () => { b.pas(); expect(b.corps()!.st).toMatchObject({ x: q.x, y: q.y, h: q.h }); });
     b.pas(); expect(b.corps(), 'sa zone fermée').toBeNull();
-    const f = banc([...POSTES, q]); devant(f, q, DOS - 2);
+    const f = banc([...PLACE, q]); devant(f, q, DOS - 2);
     dans(q.lieu!, () => {
       f.run(3); expect(f.corps(), 'à 18 m, en vue').toBeNull(); devant(f, q, DOS + 3); f.run(3); expect(f.corps(), 'à 23 m, en vue').toBeNull();
-      devant(f, q, DOS + 3, true); f.run(1); expect(f.corps()!.st).toMatchObject({ x: q.x, y: q.y }); expect(f.s.c[POSTES.length].paru).toBe(1);
+      devant(f, q, DOS + 3, true); f.run(1); expect(f.corps()!.st).toMatchObject({ x: q.x, y: q.y }); expect(f.s.c[PLACE.length].paru).toBe(1);
     });
   });
   it.each(LIEUX)('%s : en pleine vue, il sort de terre, et pas à moins de 45 m', (_n, q) => {
-    const b = banc([...POSTES, q]), c = b.s.c[POSTES.length]; devant(b, q, LOIN_VUE - 2);
+    const b = banc([...PLACE, q]), c = b.s.c[PLACE.length]; devant(b, q, LOIN_VUE - 2);
     dans(q.lieu!, () => {
       // l'ouverture se fait dans la vie d'un autre : au pas où elle s'ouvre, le joueur est contre le poste
       const d = { x: b.e.x, y: b.e.y }; b.e.x = q.x; b.e.y = q.y; b.pas(); Object.assign(b.e, d);
@@ -90,7 +92,7 @@ describe('il paraît et s\'en va', () => {
     });
   });
   it('les quatre à la fois, trois zones fermées : une seule place prise, les cinq autres restent à la place', () => {
-    const b = banc([...POSTES, ...QUATRE]); devant(b, ESSAIS.chaisiere, 30);
+    const b = banc([...PLACE, ...QUATRE]); devant(b, ESSAIS.chaisiere, 30);
     dans('tuileries', () => { b.run(2); const l = b.s.c.filter(c => c.rang >= 0); expect(l.length).toBe(6); expect(l.filter(c => c.poste.lieu).map(c => c.poste.nom)).toEqual(['chaisiere']); });
     b.run(0.1); expect(b.s.c.some(c => c.rang >= 0 && c.poste.lieu)).toBe(false);
     // sa place est libre : chaque rang est tenu ou absent, jamais un corps sans personnage ; le sien revient à un de la place
@@ -107,11 +109,11 @@ describe('il paraît et s\'en va', () => {
     b.place(-20, 0, 0); b.run(1); expect(b.corps()).toBeNull();
   });
   it('l\'image coupée par un voyage : à l\'arrivée il est déjà là, tout près et en face', () => {
-    const q = ESSAIS.chaisiere, b = banc([...POSTES, q]); b.place(0, 0, 0); b.run(1);
-    dans(q.lieu, () => { devant(b, q, 6); b.e.coupe = true; b.pas(); b.e.coupe = false; expect(b.corps()!.st).toMatchObject({ x: q.x, y: q.y }); expect(b.s.c[POSTES.length].paru).toBe(1); });
+    const q = ESSAIS.chaisiere, b = banc([...PLACE, q]); b.place(0, 0, 0); b.run(1);
+    dans(q.lieu, () => { devant(b, q, 6); b.e.coupe = true; b.pas(); b.e.coupe = false; expect(b.corps()!.st).toMatchObject({ x: q.x, y: q.y }); expect(b.s.c[PLACE.length].paru).toBe(1); });
   });
   it('les autres promeneurs, zones fermées ou ouvertes, vivent au millimètre la même vie que sans lui', () => {
-    const a = banc([...POSTES]), b = banc([...POSTES, ...QUATRE]); a.place(0, 0, 0); b.place(0, 0, 0);
+    const a = banc([...POSTES]), b = banc([...PLACE, ...QUATRE]); a.place(0, 0, 0); b.place(0, 0, 0);
     for (let n = 0; n < 1200; n++) { a.pas(); b.pas(); } expect(b.peds.map(p => p.st)).toEqual(a.peds.map(p => p.st));
   });
 });
