@@ -2074,7 +2074,7 @@
     "metier": "vetements",
     "auto": true,
     "variante": 18,
-    "version": 3,
+    "version": 4,
     "x": 14.366,
     "y": 765.6,
     "nx": -0.999996,
@@ -2172,7 +2172,7 @@
   "tronchet-pres-welline-v3.txt": "867d9d88a4e4bee14f85d594847b439374fa35f793a4965553b49e7b124a38a6",
   "tronchet-pres-celadon-v3.txt": "96aa8a49bdc381fc804361cd7b72861acdf70c5a128cadb972eb736e5ed315c4",
   "tronchet-pres-marechal-v3.txt": "1360b74656506155b5990a80106fc445b7b8615ff7558e7b4cababbc33b6c0ef",
-  "tronchet-pres-christelle-v3.txt": "56e1c72b458947022a04dc957d642371909659d424d30354b8a66a5a2c1fecaf",
+  "tronchet-pres-christelle-v4.txt": "9fc818d2cb7b021da58b68065df74e96b7abd87fa44f8ba4e546f430cdeed230",
   "tronchet-pres-marionnette-v3.txt": "e190cfcac2b2f79a2dc08528c198736300af3a925678231b80e737a4da8e854c",
   "tronchet-pres-cafelin-v3.txt": "18dbba06296e308478c13571f42d5aff0bde1819c6e466ae36530c35e62af356"
  }
