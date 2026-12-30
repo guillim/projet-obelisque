@@ -8,14 +8,13 @@ import { SH } from '../soleil';
 export const NUAGES = {
   /** Côté de la tuile (m) et de l'image (texels) ; elle ne revient donc jamais deux fois dans la place. */
   tuile: 360, px: 128,
-  /** Part du soleil retirée au cœur d'un nuage : presque une ombre portée (T1124 ; 0,74 avant, un voile qui se lisait comme un ton de sol). */
-  force: 0.9,
+  /** Part du soleil retirée au cœur d'un nuage : un voile, jamais une ombre portée (elle, en retire tout). */
+  force: 0.74,
   /** Des nuages de beau temps, posés un par un (un bruit seuillé semait des miettes claires de 3 m) : grille `cases` (décalée d'un rang sur deux),
-   *  part de cases vides, demi-largeur (m), lobes par nuage, et bord du cœur au plein soleil, en parts de la demi-largeur. T1124 : plus
-   *  petits et plus nets, pour que le clair et le sombre tiennent ensemble dans une vue ; à 15–24 m ils mettaient des vues entières à l'ombre. */
-  cases: [8, 8], vide: 0.15, taille: [9, 14], lobes: 6, bord: [0.86, 1.25], graine: 10,
-  /** Vent (m/s) et place du nuage à l'ouverture du jeu (m) : de 12 à 44 s, le joueur au départ est à l'ombre, le sol devant lui au soleil. */
-  vent: [1.1, 0.35], depart: [66, 270],
+   *  part de cases vides, demi-largeur (m), lobes par nuage, et bord du cœur au plein soleil, en parts de la demi-largeur : 5 à 8 m de fondu. */
+  cases: [10, 10], vide: 0.18, taille: [7, 12], lobes: 6, bord: [0.6, 1.4], graine: 3,
+  /** Vent (m/s) et place du nuage à l'ouverture du jeu (m). T1124 : de 12 à 44 s le joueur au départ est au soleil, une ombre devant lui à 12–25 m. */
+  vent: [1.1, 0.35], depart: [114, 12],
   /** Hauteur (m) où le nuage commence à lâcher ce qu'il ombre, et où il n'y touche plus : les palais, au fond, restent au soleil. */
   haut: [7, 19],
 } as const;
