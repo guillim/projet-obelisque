@@ -18,7 +18,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | What | Since |
 |---|---|---|
-| T1100 | Ouvrir la page de charge sur l'iPhone (adresse : `performance.md`, « Load limits on a real iPhone ») et renvoyer le texte copié | 30 déc. |
+| T1100 | Mesurer la charge sur l'iPhone : demander d'abord la mise à jour de l'artefact « Test de charge » (`livraison.md`), l'ouvrir dans Safari (adresse : `performance.md`, « Load limits on a real iPhone »), renvoyer le texte copié. Ses chiffres passent avant la fluidité (B370, B424, B775) | 30 déc. |
 
 ## Next (ordered)
 
@@ -38,7 +38,6 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T457 | **Heavy bakes off the main thread** (ground, wall, clouds, hair), same pixels | todo | builder | After T444 |
 | T700, T704, T705 | **Champs-Élysées jusqu'à l'Étoile**, la suite : `docs/lieux/champs-reste.md` | todo | | T700: rendering run, ask the owner |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians look really bad"; he likes cars, fluidity and gameplay) | doing | orchestrator | Stay on WebGL2. Limits: judged on a recent iPhone; same start, at most 25 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Now: T295 (daylight), independent look |
-| T1100 | Page de test de charge sur iPhone : triangles, appels, pixels, ombres (propriétaire, 30 déc.) | review | orchestrator | Page à part (`client/charge/`, `npm run charge`), en artefact privé ; le jeu ne change pas d'un octet. Essayée sur ordinateur seulement. **Ne pas fusionner** (propriétaire, 30 déc.) : la branche `t1100-charge-iphone` reste ouverte et ne sert que pour mesurer (`livraison.md`). Reste : la mesure sur son iPhone, puis les chiffres dans `performance.md` ; budgets inchangés sans son accord |
 | T1062 | Quatorze intérieurs partagés nouveaux, avec leur garniture (accord du propriétaire, 30 déc. ; après la rue des Mathurins ; avant T1061 ; sa propre PR) | todo | builder-interieur | Dans l'ordre, boutiques comptées sur les 1 052 des rues : bazar et tabac 20, souvenirs 17, téléphones et télévisions 17, coiffeur 16, meubles, literie et rideaux 15, vaisselle et cuisine 15, caviste 14, maroquinerie 13, librairie et papeterie 14, couture 12 (variante de `vetements` ?), sport 8, photo et cinéma 8, serrurier et outillage 8, lingerie 6 à 8 |
 | T1061 | Rattacher environ 40 commerces à une pièce qui existe (accord du propriétaire, 30 déc. ; après T1062 ; sa propre PR) | todo | builder-devanture | 25 `cantine asiatique` vers `asiatique`, 8 `emploi` et 7 `voyages` vers `agence` ; vérifier chaque enseigne, certaines clés sont mal étiquetées ; aux Mathurins (T1063) : `mtkochi`, `mtbol`, `mthako`, `mthako2`, `mtnouilles`, `mtnusa` |
 | T1070 | Bibliothèque commune de mobilier urbain, essai sur `haussmann` et `garnier` (propriétaire, 30 déc. : « encore trop lisse et pixelisé ») | review | builder-visual | Près du joueur (20 m ; grille 30, métro 45, kiosque 50), modèles détaillés à la place des pièces cuites : borne, potelet, feu, mât, candélabre, kiosque, bouche de métro ; grille d'arbre, platane proche, feuilles fines. Limites : garde-corps, réverbères à une lanterne encore simples (B1531) ; jamais vu sur iPhone. `moteur.md`, « Mobilier commun » |
@@ -62,7 +61,6 @@ Sujets tenus par une autre branche ou une autre session. Avant d'en prendre un, 
 
 | Qui | Sujet | À ne pas toucher en parallèle |
 |---|---|---|
-| PR 424 | T1100, page de mesure de charge sur iPhone | `client/charge/` ; ses chiffres d'abord, puis la fluidité (B370, B424, B775) |
 | PR 425 | T1070, corrections du mobilier commun | `zones/mobilier.ts`, `haussmann`, `garnier` ; B748, B1112 |
 | Session « intérieurs magasin » | T1061 à T1063, intérieurs des boutiques | `tools/lieux/commun/metier_*`, `mathurins`, `tronchet`, `vignon` ; B740, B1057 à B1059, B1320, B1324, B1381, B1382, B1385, B1444, B1488, B1493 |
 | PR 395 (Straussette) | T880, `batignolles`, de `clichy` au métro Rome ; cinq morceaux suivent vers l'Étoile | `clichy`, `amsterdam`, `shared/proto.ts` ; B1037, B1038 |
