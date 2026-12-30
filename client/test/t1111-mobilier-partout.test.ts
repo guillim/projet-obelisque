@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import * as THREE from 'three';
 import { nomPaquet, ZONES } from '@shared/zones';
 import { deBase64, decompresser, lirePaquet, type PaquetZone } from '../src/zones/paquet';
-import { estPres, monterMobilier, PLAFOND, reserveNeuve, servir, surplus, type Lots, type Mobilier } from '../src/zones/mobilier';
+import { decouper } from '../src/zones/annexes';
+import { LOIN, monterMobilier, PLAFOND, REPOS, reserveNeuve, SEUIL, servir, surplus, type Lots, type Mobilier } from '../src/zones/mobilier';
 import { niveauModele } from '../src/zones/inst';
 import { platanePres, SOMMETS_PLATANE } from '../src/zones/mobilier-modeles';
 
@@ -17,16 +18,18 @@ const L = new Map<string, Lieu>(), J = { x: 0, y: 0 };
 beforeAll(async () => {
   for (const cat of ZONES) {
     const p = lirePaquet(await decompresser(deBase64(fs.readFileSync(new URL(`../public/zones/${nomPaquet(cat)}`, import.meta.url), 'utf8'))), cat);
-    const cuits = p.mailles.filter(m => m.mat === 'vcFlat' && !m.modele && !m.annexe).map(m => { const g = new THREE.BufferGeometry(); for (const k in m.att) g.setAttribute(k, new THREE.BufferAttribute(m.att[k].a, m.att[k].t)); g.setIndex(new THREE.BufferAttribute(m.idx.slice(), 1)); return { g, fixe: m.idx.length }; });
+    const cuits = p.mailles.filter(m => m.mat === 'vcFlat' && !m.modele && !m.annexe).map(m => { const g = new THREE.BufferGeometry(); for (const k in m.att) g.setAttribute(k, new THREE.BufferAttribute(m.att[k].a, m.att[k].t)); g.setIndex(new THREE.BufferAttribute(m.idx.slice(), 1)); return { g, fixe: m.coupes ? decouper(m, i => i).tete.length : m.idx.length }; });
     const sols = p.mailles.filter(m => !m.modele && /^(.+-)?sol$/.test(m.nom)).map(m => { const g = new THREE.BufferGeometry(); for (const k in m.att) g.setAttribute(k, new THREE.BufferAttribute(m.att[k].a, m.att[k].t)); g.setIndex(new THREE.BufferAttribute(m.idx.slice(), 1)); return g; }), faces = () => sols.reduce((n, g) => n + g.index!.count / 3, 0), f0 = faces();
     const cachees = new Set<string>(), niv: Record<number, Uint8Array> = {}, pl = p.mailles.find(m => m.modele && m.nom === 'platane');
-    // les platanes détaillés du jeu : à moins de 11 m, et jusqu'à 13 m par la marge (inst.ts)
-    const lots: Lots = { cacher: (l, i, oui) => { if (oui) cachees.add(`${l} ${i}`); else cachees.delete(`${l} ${i}`); }, ranger: () => {}, proches: l => { const a = p.inst[l].poses, v = niv[l] ??= new Uint8Array(a.length / 5).fill(1); let n = 0; for (let i = 0; i < v.length; i++) if (!(v[i] = niveauModele(Math.hypot(a[i * 5] - J.x, -a[i * 5 + 2] - J.y), v[i], [11]))) n++; return n; } };
+    // les platanes détaillés du jeu : jusqu'au premier niveau du lot (11 m, 32 m à `champs`), et 2 m de plus par la marge (inst.ts)
+    const lots: Lots = { cacher: (l, i, oui) => { if (oui) cachees.add(`${l} ${i}`); else cachees.delete(`${l} ${i}`); }, ranger: () => {}, proches: l => { const a = p.inst[l].poses, v = niv[l] ??= new Uint8Array(a.length / 5).fill(1); let n = 0; for (let i = 0; i < v.length; i++) if (!(v[i] = niveauModele(Math.hypot(a[i * 5] - J.x, -a[i * 5 + 2] - J.y), v[i], [p.inst[l].niveaux[0]?.[1] ?? 1e9]))) n++; return n; } };
     const mob = fin(monterMobilier(p, cuits, sols, lots, pl ? platanePres(pl.att.position.a).index.length / 3 - pl.tri : 0));
     L.set(cat.nom, { tremies: faces() - f0, p, cachees, index: cuits.map(c => c.g.index!), avant: cuits.map(c => c.g.index!.array.slice()), pos: cuits.map(c => c.g.attributes.position.array), mob });
   }
 }, 120000);
 
+/** Ce qui peut être ouvert avec un lieu : lui, son parent, ses enfants. */
+const famille = (z: (typeof ZONES)[number]) => ZONES.filter(o => o === z || o.nom === z.parent || o.parent === z.nom).map(o => L.get(o.nom)!);
 test('chaque lieu de la bibliothèque remplace des pièces, tous ses potelets et tous ses feux, et aucune grille ne va dans un jardin', () => {
   const table: Record<string, string> = {};
   for (const [nom, { p, mob }] of L) {
@@ -44,41 +47,19 @@ test('chaque lieu de la bibliothèque remplace des pièces, tous ses potelets et
   // « genre remplacées/simples », lu avec `--silent=false`
   console.log(JSON.stringify(table, null, 1));
   // les potelets et les feux du jeu ont tous l'un des dessins communs : un paquet qui en change laisserait les siens simples
-  for (const nom in table) expect(table[nom], nom).not.toMatch(/(potelet|feu) \d+\//);
+  // (à `pontneuf`, deux copies ne se dessinent plus, dans la trémie du métro ; à `pepiniere`, `mathurins` et `vignon`, huit potelets sont dans un bout qu'une annexe retire)
+  const simples = Object.fromEntries(Object.entries(table).flatMap(([nom, s]) => { const m = /(potelet|feu) \d+\/\d+/.exec(s); return m ? [[nom, m[0]]] : []; }));
+  expect(simples).toEqual({ pontneuf: 'potelet 431/2', pepiniere: 'potelet 283/1', mathurins: 'potelet 94/3', vignon: 'potelet 50/4' });
   // une grille va sous les arbres de trottoir, pas dans les jardins ni sur l'enrobé des Boulevards, qui ont leur propre pied d'arbre
   for (const nom of ['tronchet', 'capucines', 'montmartre', 'colonnade']) expect(table[nom], nom).toMatch(/grille 0\//);
   expect(Number(/grille (\d+)/.exec(table.champs)![1])).toBeLessThan(40); expect(Number(/grille (\d+)/.exec(table.notredame)![1])).toBeLessThan(20);
 });
-test('sur tous les trottoirs du jeu, tous lieux ouverts, le plafond tient et aucune pièce ne se dessine deux fois', () => {
-  const M = new THREE.MeshBasicMaterial(), r = reserveNeuve(M, M), mobs = [...L.values()].flatMap(l => (l.mob ? [l.mob] : [])), pire: Record<string, number> = {}; let bornees = 0, points = 0, som = 0, tri = 0, places = 0;
-  for (const [nom, { p }] of L) for (const t of p.sim.trottoirs) for (let k = 1; k < t.length; k++) {
-    const [a, b] = [t[k - 1], t[k]], d = Math.hypot(b[0] - a[0], b[1] - a[1]), N = Math.max(1, Math.ceil(d / 3));
-    for (let i = 0; i < N; i++) {
-      J.x = a[0] + (b[0] - a[0]) * i / N; J.y = a[1] + (b[1] - a[1]) * i / N; servir(r, mobs, J.x, J.y); points++;
-      const plus = r.dedans.reduce((n, e) => n + surplus(e.q), 0) + mobs.reduce((n, m) => n + m.arbres(), 0); pire[nom] = Math.max(pire[nom] ?? 0, plus);
-      let dehors = false; for (const m of mobs) for (const q of m.pieces) if (!q.pres && estPres(Math.hypot(q.x - J.x, q.y - J.y), false, q.genre)) dehors = true; if (dehors) bornees++;
-      // la première refusée l'est par le plafond, pas faute d'un trou dans la réserve (une pièce servie compte 3 m plus proche)
-      if (dehors) {
-        // une pièce chassée perd ses 3 m d'avance : le compte se pose en quelques passages
-        for (let n = 0; n < 4; n++) { r.x = 1e9; servir(r, mobs, J.x, J.y); }
-        const d = (q: { x: number; y: number }) => Math.hypot(q.x - J.x, q.y - J.y), [q = null] = mobs.flatMap(m => m.pieces.filter(q => !q.pres && estPres(d(q), false, q.genre))).sort((a, b) => d(a) - d(b));
-        if (q && r.dedans.reduce((n, e) => n + (d(e.q) - 3 < d(q) + 1e-6 ? surplus(e.q) : 0), surplus(q)) + mobs.reduce((n, m) => n + m.arbres(), 0) <= PLAFOND) places++;
-      }
-      for (const k of [0, 1]) { const l = r.dedans.filter(e => e.n[k]).sort((a, b) => a.o[k] - b.o[k]); l.forEach((e, i) => { if (i && l[i - 1].o[k] + l[i - 1].n[k] > e.o[k]) throw new Error(`deux pièces au même endroit de la réserve, ${nom}`); }); }
-      som = Math.max(som, r.dedans.reduce((n, e) => n + e.n[0], 0)); tri = Math.max(tri, r.mailles[0].geometry.drawRange.count / 3);
-    }
-  }
-  console.log('points', points, 'bornés', bornees, 'sommets', som, 'triangles', tri, JSON.stringify(pire));
-  // loin de tout, chaque lieu est rendu tel qu'il était : index cuits et copies
-  J.x = J.y = 1e5; servir(r, mobs, J.x, J.y); expect(r.dedans.length).toBe(0); expect(r.mailles.some(o => o.visible)).toBe(false);
-  for (const [nom, l] of L) { expect(l.cachees.size, nom).toBe(0); l.index.forEach((a, k) => expect(a.array, nom).toEqual(l.avant[k])); }
-  expect(points).toBeGreaterThan(3000); expect(places).toBe(0);
-  // toutes les copies échangées sont debout, à l'échelle 1 : le modèle détaillé n'a pas d'échelle
+test('les trémies tiennent dans les 1 000 triangles laissés sous les 10 000, et les copies échangées sont debout', () => {
+  // le sol découpé est dessiné entier dès que le lieu est ouvert : un lieu, son parent et ses enfants
+  const tot = ZONES.map(z => famille(z).reduce((n, v) => n + v.tremies, 0));
+  expect(Math.max(...tot)).toBeGreaterThan(300); expect(PLAFOND + Math.max(...tot)).toBeLessThanOrEqual(10000);
+  // le modèle détaillé n'a ni hauteur de pose ni échelle
   for (const [nom, { p, mob }] of L) for (const q of mob?.pieces ?? []) if (q.lot) { const a = p.inst[q.lot[0]].poses, k = q.lot[1] * 5; expect([a[k + 1], a[k + 4]], nom).toEqual([0, 1]); }
-  for (const nom in pire) expect(pire[nom], nom).toBeLessThanOrEqual(PLAFOND);
-  // les trémies découpent le sol, dessiné entier dès que le lieu est ouvert : avec celles d'un lieu, de son parent et de ses enfants, 10 000 triangles au plus
-  const tot = ZONES.map(z => ZONES.filter(v => v === z || v.nom === z.parent || v.parent === z.nom).reduce((n, v) => n + L.get(v.nom)!.tremies, 0));
-  console.log('trémies au pire', Math.max(...tot)); expect(Math.max(...tot)).toBeGreaterThan(300); expect(PLAFOND + Math.max(...tot)).toBeLessThanOrEqual(10000);
 });
 test('les bras d’un candélabre et la crosse d’un mât détaillés suivent ceux de la pièce cuite', () => {
   let n = 0;
@@ -98,18 +79,63 @@ test('le platane et l’atlas de feuilles échangés sont les mêmes partout où
   }
   expect(atlas.size).toBe(1);
 });
-test('là où le plafond coupe, un joueur qui piétine de 0,4 m ne fait plus rien changer', () => {
-  const M = new THREE.MeshBasicMaterial(), r = reserveNeuve(M, M), mobs = [...L.values()].flatMap(l => (l.mob ? [l.mob] : [])); let coupes = 0;
-  const attend = (x: number, y: number) => mobs.flatMap(m => m.pieces.filter(q => !q.pres && estPres(Math.hypot(q.x - x, q.y - y), false, q.genre)));
-  for (const nom of ['opera', 'amsterdam', 'fayette', 'notredame', 'maubeuge3', 'elysees']) for (const t of L.get(nom)!.p.sim.trottoirs) for (let k = 1; k < t.length; k++) for (let u = 0; u < 1; u += 0.05) {
-    const x = J.x = t[k - 1][0] + (t[k][0] - t[k - 1][0]) * u, y = J.y = t[k - 1][1] + (t[k][1] - t[k - 1][1]) * u;
-    servir(r, mobs, x, y); if (!attend(x, y).length) continue; coupes++;
-    for (let n = 0; n < 4; n++) for (const d of [0.4, 0, -0.4, 0]) { J.x = x + d; servir(r, mobs, J.x, y); }
-    // (un échange peut en entraîner un autre : quatre allers-retours pour se poser)
-    const avant = new Set(r.dedans.map(e => e.q));
-    for (const d of [0.4, 0, -0.4, 0, 0.4]) { J.x = x + d; servir(r, mobs, J.x, y); expect(new Set(r.dedans.map(e => e.q))).toEqual(avant); }
-    // les servies sont les plus proches, à la marge près
-    const loin = Math.max(...[...avant].map(q => Math.hypot(q.x - x, q.y - y))); for (const q of attend(x, y)) expect(Math.hypot(q.x - x, q.y - y)).toBeGreaterThan(loin - 4);
+/** Marche le long de tous les trottoirs, chaque lieu ouvert avec sa famille : pièces sorties puis rentrées (ou l'inverse) en moins de 3 m de marche, et
+ *  distance de la plus proche restée simple, par genre. Relecture du 30 déc. : 145 retours au pas de 0,31 m, une borne simple à 9,5 m, un kiosque à 11,2 m.
+ *  Là où tout tient de loin sous le plafond, un point tous les 3 m suffit. */
+const marcher = (pas: number) => {
+  const M = new THREE.MeshBasicMaterial(), simple: Record<string, [number, string]> = {}; let retours = 0, eclairs = 0, metres = 0, points = 0, coupes = 0, deborde = 0, places = 0, sommets = 0;
+  for (const z of ZONES) {
+    const mobs = famille(z).flatMap(o => o.mob ?? []), r = reserveNeuve(M, M), dist = (q: { x: number; y: number }) => Math.hypot(q.x - J.x, q.y - J.y); if (!mobs.length) continue;
+    const pieces = mobs.flatMap(m => m.pieces), arbres = () => mobs.reduce((n, m) => n + m.arbres(), 0);
+    for (const t of L.get(z.nom)!.p.sim.trottoirs) {
+      const bouge = new Map<object, number>(); let odo = 0, calme = 0; J.x = 1e6;
+      for (let k = 1; k < t.length; k++) {
+        const [a, b] = [t[k - 1], t[k]], d = Math.hypot(b[0] - a[0], b[1] - a[1]), N = Math.max(1, Math.floor(d / pas));
+        for (let i = 0; i < N; i++) {
+          const x = a[0] + (b[0] - a[0]) * i / N, y = a[1] + (b[1] - a[1]) * i / N, saut = Math.hypot(x - J.x, y - J.y); if (saut < 1e5) { odo += saut; metres += saut; calme -= saut; }
+          J.x = x; J.y = y; if (calme > 0) continue;
+          // tout ce qui peut entrer d'ici à 3 m, et quatre platanes de plus : sous le plafond, rien ne sera coupé
+          if (pieces.reduce((n, q) => n + (dist(q) < (LOIN[q.genre] ?? SEUIL) + 5 ? surplus(q) : 0), arbres() + 1500) < PLAFOND) calme = 3;
+          const avant = r.dedans.map(e => e.q); servir(r, mobs, J.x, J.y); points++;
+          const apres = r.dedans.map(e => e.q), change = (q: object, compte: () => void) => { if (odo - (bouge.get(q) ?? -9) < 3) compte(); bouge.set(q, odo); };
+          for (const q of avant) if (!q.pres) change(q, () => eclairs++);
+          for (const q of apres) if (!avant.includes(q)) change(q, () => retours++);
+          const reste = PLAFOND - apres.reduce((n, q) => n + surplus(q), 0) - arbres(); if (reste < 0) deborde++;
+          sommets = Math.max(sommets, r.dedans.reduce((n, e) => n + e.n[0], 0));
+          for (const k of [0, 1]) { const l = r.dedans.filter(e => e.n[k]).sort((a, b) => a.o[k] - b.o[k]); if (l.some((e, i) => i && l[i - 1].o[k] + l[i - 1].n[k] > e.o[k])) throw new Error(`deux pièces au même endroit de la réserve, ${z.nom}`); }
+          let coupe = false;
+          for (const q of pieces) if (!q.pres && dist(q) < (LOIN[q.genre] ?? SEUIL) - 1.5) {
+            coupe = true;
+            // simple par le plafond ou son repos, jamais faute d'un trou dans la réserve
+            if (q.bx !== q.bx && surplus(q) <= reste && Math.hypot(q.x - r.x, q.y - r.y) < (LOIN[q.genre] ?? SEUIL) - 1.5) places++;
+            // les premiers mètres suivent un saut d'un trottoir à l'autre : tout y vient d'entrer et rien ne cède encore
+            if (dist({ x: t[0][0], y: t[0][1] }) > REPOS && dist(q) < (simple[q.genre]?.[0] ?? 1e9)) simple[q.genre] = [dist(q), `${z.nom} (${q.x.toFixed(1)} ; ${q.y.toFixed(1)}), joueur (${J.x.toFixed(1)} ; ${J.y.toFixed(1)})`];
+          }
+          if (coupe) coupes++;
+        }
+      }
+    }
+    // loin de tout, chaque lieu est rendu tel qu'il était : index cuits et copies
+    J.x = J.y = 1e5; servir(r, mobs, J.x, J.y); expect(r.dedans.length).toBe(0); expect(r.mailles.map(o => o.geometry.drawRange.count)).toEqual([0, 0]);
   }
-  expect(coupes).toBeGreaterThan(5);
+  for (const [nom, l] of L) { expect(l.cachees.size, nom).toBe(nom === 'pontneuf' ? 2 : 0); l.index.forEach((a, k) => expect(a.array, nom).toEqual(l.avant[k])); }
+  console.log('pas', pas, 'mètres', Math.round(metres), 'points', points, 'coupés', coupes, 'retours', retours, 'éclairs', eclairs, 'sommets', sommets, JSON.stringify(simple));
+  return { retours, eclairs, metres, coupes, deborde, places, simple };
+};
+test.each([0.31, 0.56])('au pas de %s m sur tous les trottoirs, le plafond tient, rien ne clignote et rien de proche ne reste simple', pas => {
+  const m = marcher(pas); expect(m.metres).toBeGreaterThan(100000); expect(m.coupes).toBeGreaterThan(1000);
+  expect([m.retours, m.eclairs, m.deborde, m.places]).toEqual([0, 0, 0, 0]);
+  // une grosse pièce proche passe avant de petites lointaines : kiosques, bouches et grilles, vus de plus loin, cèdent plus tôt
+  for (const g in m.simple) expect(m.simple[g][0], `${g} ${m.simple[g][1]}`).toBeGreaterThan(g in LOIN ? 15 : 10);
+}, 200000);
+test('un triangle cuit n’est qu’à une pièce', () => {
+  for (const [nom, { mob }] of L) { const t = (mob?.pieces ?? []).flatMap(q => q.tris.map(([m, i]) => `${m} ${i}`)); expect(new Set(t).size, nom).toBe(t.length); }
+});
+test('aucun pied sur une grille d’arbre', () => {
+  for (const [nom, { p, mob }] of L) for (const q of mob?.pieces ?? []) if (q.genre === 'grille') for (const o of mob!.pieces) if (o !== q) { const dx = o.x - q.x, dy = o.y - q.y, c = Math.cos(q.cap), s = Math.sin(q.cap); expect(Math.max(Math.abs(dx * c + dy * s), Math.abs(dy * c - dx * s)), `${nom} ${p.nom} ${o.genre} ${o.x} ${o.y}`).toBeGreaterThan(0.74); }
+});
+test('un lieu qui en remplace un autre est servi sans que le joueur bouge', () => {
+  const M = new THREE.MeshBasicMaterial(), r = reserveNeuve(M, M), a = L.get('madeleine')!.mob!, b = L.get('notredame')!.mob!, q = b.pieces[0];
+  J.x = q.x; J.y = q.y; servir(r, [a], q.x, q.y); expect(r.dedans.length).toBe(0); servir(r, [b], q.x, q.y); expect(r.dedans.some(e => e.q === q)).toBe(true);
+  J.x = J.y = 1e5; servir(r, [b], 1e5, 1e5); expect(REPOS).toBeGreaterThan(3);
 });
