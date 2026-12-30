@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 30 déc. : T1130 (PR 439), pancarte du piédestal de l'obélisque et son bouton, posés le 30 décembre et retirés le même jour à la demande du propriétaire.
 - 30 déc. : T1062, quatorze intérieurs partagés de plus et leur garniture automatique (bazar et tabac, souvenirs, téléphones, sport, photo et cinéma, coiffeur, maroquinerie, couture, lingerie, maison, table, cave, librairie, quincaillerie) : trente métiers prêts, aucune boutique posée. Non faits : essais de rendu, iPhone.
 - 30 déc. : T1160, ombre et soleil de jour : portiques des palais, troncs et sous-bois plus sombres, ville lointaine et rue Royale au soleil doré, ouverture du jeu au soleil, gens qui s'assombrissent sous un nuage. Adoptée par le propriétaire sur planches (« Yes, merge it ») ; nuages plus sombres essayés puis retirés. Gain modeste : palais et groupes ne gagnent pas en grandes masses (B1592). Non vérifiés : iPhone, essais de rendu.
 - 30 déc. : T1121, marche du héros vue de dos : vraies marches capturées (Rocketbox, MIT) pour le joueur, les joueurs distants et les promeneurs détaillés, trois foulées par sexe, virage au pas. Adoptée par le propriétaire sur vidéo, « Yes, arms closer » : bras de l'homme ramenés d'un tiers. Non vérifiés : iPhone, essais de rendu. Les foules gardent l'ancienne marche.

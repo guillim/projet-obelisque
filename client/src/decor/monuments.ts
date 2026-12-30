@@ -6,7 +6,6 @@ import { basinMat, box, canvasTex, colored, lam, T, vcStone } from './outils';
 import { pierreAuSoleil, pierreSansSoleil } from '../soleil';
 import { CLE_ARCADES, hdMurShader } from '../hd';
 import { portesAllumees } from './portes';
-import { pancarte } from './pancarte';
 import { aoSol } from '../contact';
 import { balusterPanels, balusterTexture, grimeMaterial, setSoot } from '../saison';
 import { basinGeo, curtainGeo, curtainTexture, peindreNappe, fountainMetal, obeliskMetal, pavilionStatue, pedestalBox, pedestalTextures, TRES_LOIN, TRES_MARGE, waterGeo } from '../ornements';
@@ -42,7 +41,7 @@ export function obelisque(d: Decor): void {
   // T254 : pierre de nuit sur le piédestal (le seul programme de plus de la tâche)
   const pedM = new THREE.MeshStandardMaterial({ map: ped.map, roughnessMap: ped.orm, metalnessMap: ped.orm, roughness: 1, metalness: 1, envMapIntensity: 1.4 });
   pedM.onBeforeCompile = sh => pierreAuSoleil(sh, false, 'relief'); pedM.customProgramCacheKey = () => 't254-piedestal';
-  pancarte(add(pedestalBox(4.1, 4.2), pedM, 0, 3.1, 0) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>);
+  add(pedestalBox(4.1, 4.2), pedM, 0, 3.1, 0);
   // fût de granit rose : signes abstraits en creux (ombre et arête claire peintes), cartouches, épaufrures et coulures (T7)
   // T254 : le fût prend la pierre de nuit (classe `aiguille`) sans programme de plus : même matériau Lambert à texture que
   // les arcades des palais, il en emprunte le crochet et la clé, avec une teinte de soleil neutre (le jour ne bouge pas)
