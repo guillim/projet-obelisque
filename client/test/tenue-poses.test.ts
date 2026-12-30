@@ -1,4 +1,4 @@
-// T1122 : sort de quoi calculer les plis de la tenue des joueurs (tools/humans/tenue/) : corps de repos et matrices des os aux poses
+// T1123 : sort de quoi calculer les plis de la tenue des joueurs (tools/humans/tenue/) : corps de repos et matrices des os aux poses
 // du jeu. N'écrit que sur demande : TENUE_POSES=<dossier> npx vitest run test/tenue-poses.test.ts
 import { describe, it } from 'vitest';
 import * as THREE from 'three';
@@ -12,7 +12,7 @@ import type { Pose } from '../src/people';
 
 // @ts-expect-error variable de Node, absente des types du client
 const OU = process.env.TENUE_POSES ?? '';
-describe.skipIf(!OU)('poses pour la tenue des joueurs (T1122)', () => {
+describe.skipIf(!OU)('poses pour la tenue des joueurs (T1123)', () => {
   it('écrit les corps et leurs poses', async () => {
     const { lireGeo } = await import('../src/personnages/proches'), { META } = await import('../src/personnages/squelette').then(async () => ({ META: (await import('../src/humans-data')).META }));
     const man = JSON.parse(fichierPaquet('manifeste')) as { modeles: { nom: string; fichiers: { geo: { taille: number } } }[] };

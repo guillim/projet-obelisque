@@ -1,4 +1,4 @@
-// T1122 : la tenue en tissu et les mèches des joueurs. Fichiers livrés, mélange des plis selon la pose, qui les porte.
+// T1123 : la tenue en tissu et les mèches des joueurs. Fichiers livrés, mélange des plis selon la pose, qui les porte.
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { banc, type Banc } from './banc-pose';

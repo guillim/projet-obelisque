@@ -27,7 +27,7 @@ export interface Proche {
   listes: { coupe: boolean; idx: Uint16Array[] }[];
   /** Charnières des doigts mesurées à l'arrivée du modèle (T313, poing.ts) ; absent : la main cuite reste telle quelle. */
   poing?: Float32Array;
-  /** T1122 (coiffe-heros.ts) : place dans l'atlas de la couleur des mèches ajoutées aux joueurs. */
+  /** T1123 (coiffe-heros.ts) : place dans l'atlas de la couleur des mèches ajoutées aux joueurs. */
   racine?: [number, number];
 }
 
@@ -155,7 +155,7 @@ const RELIEF = THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normal
 /** T398, avant le rejet des pixels : taille d'un pixel dans la pose de repos (m) ; le contour des cartes de cheveux suit les mèches. */
 const CONTOUR = `float pxM = length( fwidth( vRepos ) ) * 0.6;
 #ifdef DOUBLE_SIDED
-	// T1122 : une mèche de joueur (UV hors de l'atlas, coiffe-heros.ts) : sa matière est lue le long de la carte, sa couleur à la racine
+	// T1123 : une mèche de joueur (UV hors de l'atlas, coiffe-heros.ts) : sa matière est lue le long de la carte, sa couleur à la racine
 	bool brin = vMapUv.x > 1.5;
 	if ( brin ) {
 		vec2 b = vec2( fract( vMapUv.x ), vMapUv.y - 2.0 ); float r = floor( vMapUv.x ) * 0.618, cote = 2.0 * b.x - 1.0;

@@ -1,4 +1,4 @@
-// Tenue en tissu d'un modèle porté par les joueurs (T1122), lue dans le paquet commité ; undefined pour les autres modèles.
+// Tenue en tissu d'un modèle porté par les joueurs (T1123), lue dans le paquet commité ; undefined pour les autres modèles.
 import { inflateRaw } from '../src/blob';
 import { TENUE_VERSION } from '../src/personnages/paquet';
 import { lireTenue, type Tenue3D } from '../src/personnages/tenue-fichier';
