@@ -3,12 +3,14 @@
   python3 tools/lieux/commun/pres_auto.py <lieu>                  # relève le lieu et dit ce qu'il ferait de chaque boutique ; n'ajoute rien
   python3 tools/lieux/commun/pres_auto.py <lieu> --poser [clé …]  # inscrit ces boutiques (ou toutes les possibles) dans la fiche, `auto`
   python3 tools/lieux/commun/pres_auto.py <lieu> --batir          # les bâtit, elles seules, et refait la coupe du lieu ; `lieu.py <lieu> --pres` les bâtit avec les autres
+  python3 tools/lieux/commun/pres_auto.py <lieu> --retirer clé …  # ôte ces boutiques posées : fiche, paquet et coupe du lieu ; la devanture simple reste
 
 Le dehors reste celui de la devanture simple : piles, enseigne, store, corniche ne bougent pas. Entre les piles, sous le bandeau, ses cartes peintes cèdent à un
 châssis, un soubassement et une porte en relief, à ses couleurs (`vcFlat`, aucune texture), et à la pièce du métier. Rien n'est dessiné par boutique : la place, la
 largeur, les baies, la porte et les teintes viennent du constructeur du lieu (`relever`), la garniture de `garnir_<métier>.py` (`garnitures.py`), sur des pièces à leur vraie taille.
-Une boutique faite à la main, ou à part, n'est jamais touchée : une place déjà prise par une entrée sans `auto` est refusée (`prise`)."""
-import functools, importlib, json, math, os, re, sys
+Une boutique faite à la main, ou à part, n'est jamais touchée : une place déjà prise par une entrée sans `auto` est refusée (`prise`).
+Une façade qui a bougé, ou changé de commerce, depuis la pose : `--poser` met la fiche à jour et le dit ; `--batir` seul refuse (`verifier`). Disparue du relevé, elle reste dans la fiche tant qu'on ne la retire pas (T1064)."""
+import contextlib, functools, importlib, json, math, os, re, sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [ICI, os.path.join(ICI, '..', '..', 'map')]
@@ -33,9 +35,27 @@ def constructeur(nom, f):
     source = f['paquet'].get('releve_de', nom); src = os.path.join(zones.HERE, 'data', source + '.osm')
     if not os.path.exists(src) or not os.path.getsize(src): raise SystemExit('%s : relevé absent, tools/map/data/%s.osm : le télécharger d\'abord (`python3 tools/map/zones.py %s --fetch`)' % (nom, source, source))
     return lambda: faire(src, zones.projection())
+@contextlib.contextmanager
+def jour_du_lieu(style):
+    """T1064 : le soleil vu du repère de la rue (`style.repere`, `style.rasant`), le temps de faire tourner son constructeur ; après, celui du jeu, pour bâtir. Beaucoup de modules en gardent une copie prise à leur chargement (`boutiques.VERS_SOLEIL`) :
+    elles suivent, à l'aller comme au retour. Sans l'aller, une rue en biais était relevée du mauvais côté du soleil ; sans le retour, `--poser … --batir` cuisait les boutiques sous un autre soleil que `--batir` seul."""
+    import zones_outils as Z
+    lire = lambda: {n: getattr(Z, n) for n in ('SH', 'VERS_SOLEIL', 'DOS')}; jeu = lire()
+    def partout(de, vers):
+        for m in list(sys.modules.values()):
+            for k, v in list(vars(m).items()) if hasattr(m, '__dict__') else ():
+                for n in de:
+                    if v is de[n] and de[n] is not vers[n]: setattr(m, k, vers[n])
+    if 'repere' in style: Z.tourner_soleil(importlib.import_module('repere').RepereLieu(*style['repere']).a)
+    if 'rasant' in style: Z.raser(style['rasant'])
+    rue = lire(); partout(jeu, rue)
+    try: yield
+    finally: partout(rue, jeu)
 def relever(nom):
     """Fait tourner le constructeur du lieu et note chaque devanture qu'il pose : place, baies, teintes, et la lumière qu'il donne à une face blanche dans cinq directions. N'écrit que `devantures.json`."""
-    import boutiques, zones_outils
+    with jour_du_lieu(fiches.fiches()[nom]['paquet'].get('style', {})): return _relever(nom)
+def _relever(nom):
+    import boutiques
     f = fiches.fiches()[nom]; style = f['paquet'].get('style', {}); vues = {}; origine = boutiques.Devanture.boutique; faire = constructeur(nom, f); siennes = {tuple(q) for q in style.get('commerces', []) if len(q) == 4}
     def boutique(self, s0, s1, H, cle, pierre):
         if (l := getattr(self.R, 'liste', None)) and not {*map(tuple, l)} <= siennes: return origine(self, s0, s1, H, cle, pierre)      # `royale` et `madeleine` se bâtissent d'un seul tenant : à chacune les siennes
@@ -53,8 +73,6 @@ def relever(nom):
                        c=list(b['c']), cadre=list(b['cadre']), pierre=bool(b['pierre']), rang=b['rang'], lumiere=lum)
         return origine(self, s0, s1, H, cle, pierre)
     rep = importlib.import_module('repere').RepereLieu(*style['repere']) if 'repere' in style else None
-    if rep: zones_outils.tourner_soleil(rep.a)
-    if 'rasant' in style: zones_outils.raser(style['rasant'])
     boutiques.Devanture.boutique = boutique; chemin = os.path.join(fiches.LIEUX, nom, 'fiche.json'); texte = open(chemin, encoding='utf-8').read()
     try: faire()
     except (FileNotFoundError, SystemExit) as e:                                    # les constructeurs conseillent `lieu.py --releve`, qui rebâtit aussi le lieu publié
@@ -270,19 +288,53 @@ def preparer(nom):
         fiches.ecrire(f, neuf); print('%s : fiche préparée (%s)' % (nom, ', '.join('`%s`' % k for k in manque)))
     if not os.path.exists(r := os.path.join(fiches.LIEUX, nom, 'pres.py')):
         fiches.ecrire(r, '"""Les devantures en haute définition de `%s` (docs/lieux/devantures-hd.md) : toutes posées par `pres_auto.py`, aucune faite à la main."""\nPROF, HAUT = %s, %s\nRECETTES = {}\n' % (nom, PROF, HAUT)); print('%s : `pres.py` écrit' % nom)
+PLACE = ('x', 'y', 'nx', 'ny', 'demi', 'haut')
+def bougee(p, v): e = entree(p['cle'], p['metier'], v, p['variante']); return any(abs(p[k] - e[k]) > 0.002 for k in PLACE)
+def verifier(nom, l, metier=False):
+    """T1064 : refuse de couper ou de bâtir une boutique `auto` que le relevé ne montre plus là où la fiche la met : elle était bâtie à l'ancienne place, avec les coupes de la nouvelle. `metier` : et si son commerce a changé."""
+    vues = releve(nom) if (l := [p for p in l if p.get('auto')]) else {}; non = []
+    for p in l:
+        if not (v := vues.get(p['cle'])): non.append('%s : façade absente du relevé ; l\'ôter : `--retirer %s`' % (p['cle'], p['cle']))
+        elif bougee(p, v): non.append('%s : sa façade a bougé depuis la pose ; `--poser` met la fiche à jour' % p['cle'])
+        elif metier and (m := ranger(v)[0]) != p['metier']: non.append('%s : son commerce a changé (%s ; la fiche dit %s) ; `--poser` met la fiche à jour' % (p['cle'], m or ranger(v)[2], p['metier']))
+    if non: raise SystemExit('%s : refusé, rien n\'est bâti : %s' % (nom, ' ; '.join(non)))
+def intouchable(p): return 'intérieur à part, l\'outil n\'y touche pas' if 'aPart' in p else 'faite à la main, l\'outil n\'y touche pas'
 def poser(nom, cles=()):
-    """Inscrit les boutiques possibles dans la fiche ; une entrée faite à la main ne bouge pas d'un caractère. Une `auto` qui n'est plus possible (place prise depuis à la main) s'en va."""
-    f = os.path.join(fiches.LIEUX, nom, 'fiche.json'); t = open(f, encoding='utf-8').read(); l = json.loads(t)['paquet'].get('pres', []); vues = releve(nom); neuves = [p for p in l if not p.get('auto') or (p['cle'] in vues and not prise(vues[p['cle']], l))]
-    choix = trier(nom, vues, neuves); connus = {c for c, *_ in choix}; hors = {c: non for c, m, g, non in choix if non}
-    for p in [p for p in neuves if p.get('auto') and p['cle'] in hors]: neuves.remove(p); print('%s : retirée, %s' % (p['cle'], hors[p['cle']]))
-    refus = [(c, non) for c, m, g, non in choix if c in cles and non] + [(c, 'inconnue du lieu') for c in cles if c not in connus]
+    """Inscrit les boutiques possibles dans la fiche ; une entrée faite à la main ne bouge pas d'un caractère. Une `auto` qui n'est plus possible (place prise depuis à la main) s'en va, une façade qui a bougé ou changé de commerce est mise à jour, une façade disparue reste : chaque fois, c'est dit (T1064)."""
+    f = os.path.join(fiches.LIEUX, nom, 'fiche.json'); t = open(f, encoding='utf-8').read(); l = json.loads(t)['paquet'].get('pres', []); vues = releve(nom); neuves, dit, parties = list(l), [], []
+    choix = trier(nom, vues, neuves); connus = {c: (m, g, non) for c, m, g, non in choix}
+    for p in [p for p in l if p.get('auto')]:
+        i, cle = neuves.index(p), p['cle']
+        if cle not in connus: dit.append('%s : façade absente du relevé, gardée dans la fiche ; l\'ôter : `--retirer %s`' % (cle, cle)); continue
+        m, g, non = connus[cle]; v = vues[cle]
+        if non: neuves.remove(p); parties.append(p); dit.append('%s : retirée, %s' % (cle, non)); continue
+        if bougee(p, v): p = neuves[i] = {**p, **{k: x for k, x in entree(cle, m, v, 0).items() if k in PLACE}}; dit.append('%s : sa façade a bougé, fiche mise à jour' % cle)
+        if m != p['metier']: dit.append('%s : son commerce a changé, %s devient %s (%s)' % (cle, p['metier'], m, g)); neuves[i] = {**p, 'metier': m}
+    mains = {p['cle']: p for p in l if not p.get('auto')}; ici = {p['cle'] for p in neuves if p.get('auto')}
+    refus = [(c, connus[c][2]) for c in connus if c in cles and connus[c][2]] + [(c, intouchable(mains[c]) if c in mains else 'façade absente du relevé' if c in ici else 'inconnue du lieu') for c in cles if c not in connus]
     if refus: raise SystemExit('%s : refusé, rien n\'est écrit : %s' % (nom, ' ; '.join('%s : %s' % r for r in refus)))
     for cle, m, g, non in choix:
-        if non or (cles and cle not in cles) or any(p['cle'] == cle for p in neuves): continue
-        rang = sum(p.get('metier') == m for p in neuves); neuves.append(entree(cle, m, vues[cle], rang)); print('%s : %s (%s), variante %d' % (cle, m, g, rang))
+        if non or (cles and cle not in cles) or cle in ici: continue
+        rang = sum(p.get('metier') == m for p in neuves); neuves.append(entree(cle, m, vues[cle], rang)); dit.append('%s : %s (%s), variante %d' % (cle, m, g, rang))
+    if dit: print('\n'.join(dit))
     if neuves == l: return
     preparer(nom); t = open(f, encoding='utf-8').read()
-    inscrire(nom, f, t, neuves)
+    inscrire(nom, f, t, neuves); jeter(nom, parties)
+def jeter(nom, l):
+    """Ôte les paquets de ces boutiques ; rend combien il y en avait."""
+    l = [f for p in l if os.path.exists(f := paquet_de(nom, p))]; [os.remove(f) for f in l]; return len(l)
+def oter(nom, cles):
+    """`--retirer` (T1064) : ces boutiques posées s'en vont de la fiche, leurs paquets avec, et la devanture simple du lieu revient entière.
+    Un mur caché qu'un VOISIN avait cédé reste rangé chez lui jusqu'à son prochain bâti entier : sa clé `<lieu>/voisin` est aussi celle de la couture des deux rues, on ne peut pas les démêler, et rien ne s'en voit (il était derrière la vitrine peinte, et n'est ôté que cette rue ouverte)."""
+    import pres_paquets as PP
+    l = fiches.fiches()[nom]['paquet'].get('pres', []); siennes = {p['cle']: p for p in l}
+    if not cles: raise SystemExit('%s : `--retirer` veut les clés des boutiques à ôter' % nom)
+    if non := ['%s : %s' % (c, intouchable(siennes[c]) if c in siennes else 'pas posée ici') for c in cles if not siennes.get(c, {}).get('auto')]: raise SystemExit('%s : refusé, rien n\'est écrit : %s' % (nom, ' ; '.join(non)))
+    verifier(nom, [p for p in l if p['cle'] not in cles])
+    for c in cles: retirer(nom, c); print('%s : retirée' % c)
+    if not jeter(nom, [siennes[c] for c in cles]): fiches.generer(); return              # jamais bâties : rien n'est coupé pour elles
+    PP.construire(nom, paquets=False)
+    fiches.generer(); fiches.empreinte(nom, fiches.fiches()[nom])
 def retirer(nom, cle): f = os.path.join(fiches.LIEUX, nom, 'fiche.json'); t = open(f, encoding='utf-8').read(); inscrire(nom, f, t, [p for p in json.loads(t)['paquet']['pres'] if p['cle'] != cle])
 def inscrire(nom, f, t, neuves):
     voulu = json.loads(t); voulu['paquet']['pres'] = neuves
@@ -385,7 +437,7 @@ def dehors(A, v):
 def assembler(nom, p, metiers):
     """Comme `pres_paquets.assembler`, pour une entrée `auto` : (de quoi refaire le paquet, ses octets, triangles et textures comptés, métier compris, ce qu'il contient)."""
     import pres_paquets as PP, zones as Z, zones_outils
-    v = releve(nom)[p['cle']]; m = metiers[p['metier']]; genre = ranger(v)[1]; a, b = PP.coins(p); t = (b - a) / math.dist(a, b); n = np.array((p['nx'], p['ny'])); soleil = n @ zones_outils.VERS_SOLEIL[:2] > 0; ec = Eclats(p['metier'], m['version'], t, n, math.dist(a, b), soleil); A = recette(p, v, a, b, m['tri'], genre, ec); A.cuire(PROF, HAUT); A.V = []
+    verifier(nom, [p], True); v = releve(nom)[p['cle']]; m = metiers[p['metier']]; genre = ranger(v)[1]; a, b = PP.coins(p); t = (b - a) / math.dist(a, b); n = np.array((p['nx'], p['ny'])); soleil = n @ zones_outils.VERS_SOLEIL[:2] > 0; ec = Eclats(p['metier'], m['version'], t, n, math.dist(a, b), soleil); A = recette(p, v, a, b, m['tri'], genre, ec); A.cuire(PROF, HAUT); A.V = []
     piece = A.solide([i for i, d in enumerate(A.de) if d == (1, None)], A.palettes[1], A.k.get, lambda P, N: (A.place(P), N), (A.t, A.n))
     if soleil: N = piece['normal']; N[abs(N - (n[0], 0.0, -n[1])).max(1) < 1e-6] *= -1      # B1087 : cuite comme à l'ombre, la pièce tourne le dos au soleil de la rue
     P, N = piece['position'], piece['normal']; local = lambda V, o: np.stack([(np.stack([V[:, 0], -V[:, 2]], 1) - o) @ t, V[:, 1], (np.stack([V[:, 0], -V[:, 2]], 1) - o) @ n], 1); N[ec.pire(local(P, a), local(N, 0), piece['uv']) > ECLAT] = (-n[0], 0.0, n[1])      # un bouton de tiroir de la salle ne se pousse pas : il perd son étoile
@@ -413,7 +465,7 @@ def batir(nom):
     import time, pres_paquets as PP
     l = [p for p in fiches.fiches()[nom]['paquet'].get('pres', []) if p.get('auto')]
     if not l: raise SystemExit('%s : aucune boutique posée par l\'outil : `--poser` d\'abord' % nom)
-    noms = sorted({p['metier'] for p in l})
+    verifier(nom, l, True); noms = sorted({p['metier'] for p in l})
     for n in noms: fiches.verifier_versions(n)
     retraits(nom); debut = time.time(); m = {n: PP.metier(n) for n in noms}; milieu = time.time(); neuves = {p['cle'] for p in l if not os.path.exists(paquet_de(nom, p))}
     for p in list(l):
@@ -434,6 +486,7 @@ if __name__ == '__main__':
     nom, *l = sys.argv[1:]
     if l == ['--batir']: sys.exit(batir(nom))
     if l == ['--ouvrir']: sys.exit(ouvrir_lieu(nom))                          # appelé par `lieu.py` après un bâti entier
+    if l[:1] == ['--retirer']: sys.exit(oter(nom, l[1:]))
     vues = relever(nom); sortie = trier(nom, vues, fiches.fiches()[nom]['paquet'].get('pres', []))
     for cle, m, g, non in sortie: print('%-14s %s' % (cle, non or '%s (%s)' % (m, g)))
     print('%d devantures, %d possibles' % (len(sortie), sum(not n for *_, n in sortie)))

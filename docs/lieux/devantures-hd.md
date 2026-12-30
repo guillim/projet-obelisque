@@ -44,6 +44,7 @@ python3 tools/map/releves.py <lieu> --dossier tools/map/data --fetch   # 1. une 
 python3 tools/lieux/commun/pres_auto.py <lieu>                         # 2. relève les façades et dit, pour chacune, le métier ou le motif du refus
 python3 tools/lieux/commun/pres_auto.py <lieu> --poser <clé> …         # 3. inscrit ces boutiques dans la fiche (sans clé : toutes les possibles)
 python3 tools/lieux/commun/pres_auto.py <lieu> --batir                 # 4. bâtit leurs paquets, coupe le lieu et ses voisins, refait les vitrines simples
+python3 tools/lieux/commun/pres_auto.py <lieu> --retirer <clé> …       # au besoin : ôte une boutique posée et son paquet, rend sa devanture simple
 ```
 
 - **La 2 écrit un fichier**, `tools/lieux/<lieu>/devantures.json` (le relevé), et rien d'autre : à valider avec la pose, à effacer si l'on ne pose rien.
@@ -53,12 +54,13 @@ python3 tools/lieux/commun/pres_auto.py <lieu> --batir                 # 4. bât
 
 **Ce que l'outil refuse, et quoi faire**
 - *Aucune garniture pour « … »* : le métier n'existe pas encore. Ne pas forcer un métier voisin.
-- *Cantine asiatique* : la pièce `asiatique` est prête, mais ces commerces ne lui sont pas encore rattachés. C'est la tâche T1061 : ne pas le faire en passant.
+- *Cantine asiatique* : les commerces étiquetés `comptoir-japonais` ont déjà la pièce `asiatique`, rien à faire. Seuls ceux que l'outil refuse sous le nom « cantine asiatique » attendent la tâche T1061 : ne pas les rattacher en passant.
 - *Pharmacie* : elles sont rangées sous d'autres commerces. **Inscrire sa clé** dans `BOUTIQUES` de `garnir_pharmacie.py` (`moderne` ou `ancien`) **avant** de poser, sinon elle devient une parfumerie. Relire la liste de la commande 2 : toute enseigne de pharmacie doit y dire `pharmacie`.
 - *Boutique d'angle* : plus rien à vérifier au plan. L'outil mesure la profondeur libre avant l'autre rue et refuse s'il manque de la place (il en faut 3 m).
 - *Mur qu'on ne peut pas ôter*, ou `LAISSÉE DE CÔTÉ` pendant `--batir` : la boutique garde sa devanture simple, la rue continue.
 - *Trop étroite ou trop large* : 2,4 à 14 m, et les trois plages de la pharmacie.
 - *Faite à la main*, *à part* : on n'y touche jamais.
+- *La façade a changé depuis la pose* (T1064). Déplacée, élargie, ou commerce changé : `--batir` refuse et la nomme, `--poser <clé>` met la fiche à jour et le dit. Disparue du relevé : la fiche la garde et l'outil le dit à chaque pose ; elle ne sort que par `--retirer <clé>`.
 
 **Après le bâti**
 1. Regarder chaque boutique à 3 m, de face et des deux biais, HD coupée puis montrée (`__game.presZones(false|true)`), **les rues voisines affichées** (`__game.zones()` : état `ouverte`) : un mur voisin ne se voit que de biais, et si sa rue est là. Un défaut se corrige dans l'outil, jamais au cas par cas ; puis reprendre à la commande 4.
@@ -1081,6 +1083,10 @@ Il relève place, largeur, baies, porte et teintes en rejouant le constructeur d
 - **Le devant aussi.** `cede` va à 14 cm devant la façade, même pour une devanture de pierre (Christine Faure gardait 19 triangles, 17,3 m², de sa vitrine peinte). `baie` ôte entre les piles ce que la maison y avance : un jambage de pierre mordait de 10 cm sur la porte de Colombine et Arlequin.
 - **Le châssis monte 4 mm derrière le bandeau.** Il s'arrêtait 6 mm dessous, et un jour courait en haut des glaces.
 
+**Rue en biais (`repere`, T1064).** Le lieu se bâtit avec le soleil tourné de l'angle de la rue. Le relevé fait pareil (`jour_du_lieu`), puis remet le soleil du jeu : `--poser … --batir` en une commande donne les mêmes octets qu'en deux. Avant, la forme en une commande cuisait la lumière sous un soleil faux, et le relevé notait une `lumiere` fausse pour les rues en biais. **Un `devantures.json` de rue en biais écrit avant T1064 est à refaire**, et ses boutiques à rebâtir. `tronchet` n'est pas en biais : rien n'y change.
+
+**Limite de `--retirer`** : un mur qu'un voisin cache tant que cette rue est ouverte n'est pas rendu tout de suite ; il est derrière la vitrine peinte, donc invisible, et revient quand le voisin est rebâti.
+
 **Une boutique que rien ne garnit** (la sonde refuse tout) est laissée de côté, `LAISSÉE DE CÔTÉ` à l'écran, et la rue continue ; si elle était déjà livrée, l'outil s'arrête.
 
 **Deux voisines du même métier** : la variante décale mannequins, meubles du fond, teinte du mur, comptoir et côté du comptoir. Un mannequin ne revient qu'une fois tous les autres sortis.
@@ -1143,7 +1149,7 @@ Un local de moins de 2,4 m reste refusé par l'outil (`amcarats`, `amcordonnier`
 | `garnir_pharmacie.py` | par leur clé seulement : elles sont rangées sous `beaute` ou `vide`. Une pharmacie qui n'y est pas inscrite devient une parfumerie | officine claire (postes séparés, écrans) ou ancienne (boiseries, bocaux), ordre des rayons, affiche |
 
 - **Un mur peint porte ses propres tableaux vides.** Celui de la boulangerie en a deux : `mur` choisit le départ et le sens pour qu'un seul se voie, sous l'ardoise écrite ; au-delà de 9,9 m il en vient un second, écrit aussi, comme dans la boutique modèle. Un autre mur peint : regarder d'abord ce qui y est dessiné.
-- **Boucle sans fin (B1487, B1490, B1492, fermées).** `salle` avance le long du mur par pas flottants ; un pas qui tombe un cheveu avant la fin du motif n'avançait plus. Les sept métiers qui déplient leur mur ainsi (`agence`, `bijoux`, `boulangerie`, `cafe`, `hotel`, `rapide`, `restaurant`) passent au motif suivant quand le reste est nul (`k + 1, 0.0`). **Un métier neuf le fait aussi** ; `garnitures-metiers.test.mjs` rejoue des départs qui bloquaient.
+- **Boucle sans fin (B1487, B1490, B1492, fermées).** `salle` avance le long du mur par pas flottants ; un pas qui tombe un cheveu avant la fin du motif n'avançait plus. Les sept métiers qui déplient leur mur ainsi (`agence`, `bijoux`, `boulangerie`, `cafe`, `hotel`, `rapide`, `restaurant`) passent au motif suivant quand le reste est nul (`k + 1, 0.0`). **Un métier neuf le fait aussi** ; `garnitures-metiers.test.mjs` rejoue, pour chacun des sept, des départs qui bloquaient : ôter la garde d'un seul le fait rougir (T1064 ; avant, deux métiers sur sept étaient protégés). Un métier neuf s'ajoute à la liste de cet essai.
 
 ### Une nouvelle rue : temps
 

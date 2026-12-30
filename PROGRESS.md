@@ -11413,3 +11413,14 @@ Règles et limites : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `
 - **`asiatique` v2** : la v1 est partie en ligne avec la PR 417 et la lanterne a changé depuis. `metiers.json` et `metiers.ts` suivent l'ordre écrit par l'outil, gardé par un essai.
 - **`amsterdam`** : 61 façades relevées au lieu de 62, `am-okiliam` étant redessinée à son numéro (T1042).
 - **Non faits** : essais de rendu, temps d'image, vitest entier, iPhone.
+
+## T1064 : outil de pose, défauts trouvés à la relecture de T1056 (30 décembre)
+
+- **Soleil faux dans une rue en biais, deux défauts.** (1) `relever` tournait le soleil et ne le remettait pas : le `--batir` de la même commande cuisait sous ce soleil. (2) Les modules déjà chargés gardaient, eux, l'ancien soleil pendant le relevé : la `lumiere` de `devantures.json` était fausse pour toutes les façades de `mathurins` (34), `malesherbes` (67), `amsterdam` (61), `vignon` (132), `augustin` (36) et `havre` (3), aucun autre champ ne changeant. `jour_du_lieu` tourne le soleil partout, puis le rend.
+- **Preuve.** `mathurins`, copie de travail, un café et un hôtel : une commande contre deux, mêmes octets sur tout `client/public/zones`. Relevé neuf de `mathurins` identique à l'octet près à un témoin dont le soleil est tourné avant tout import. `tronchet` (pas de `repere`) : relevé identique à celui du dépôt, ses 14 boutiques `auto` ne bougent pas.
+- **Façade changée.** `verifier` arrête `--batir`, et `lieu.py <lieu> --pres`, avant toute écriture : absente, déplacée (plus de 2 mm) ou, pour `--batir`, commerce changé. `--poser` met la fiche à jour et le dit ; une clé absente du relevé reste dans la fiche.
+- **`--retirer <clé>`**, essayé pour de vrai sur la même copie : le lieu retrouve ses 37 012 triangles et les aires de toutes ses mailles, les paquets partent, et reposer les deux boutiques redonne les mêmes octets. Refuse une boutique faite à la main ou à part. Limite : le mur qu'un voisin cache sous `<lieu>/voisin` n'est rendu qu'au prochain bâti de ce voisin (la même clé sert à la jointure des deux rues) ; il est derrière la vitrine peinte.
+- **Boucles sans fin.** L'essai rejoue des départs qui bloquaient pour chacun des sept métiers ; garde ôtée une à une, rouge les sept fois (pour `cafe`, prouvé sur le code de l'essai lancé seul : le fichier entier attend ses autres essais de café).
+- **Mutations des deux nouveaux essais** : sans remettre le soleil, sans le tourner partout, sans `verifier` dans l'outil, sans `verifier` dans `construire`, sans mise à jour de la place, avec la disparue ôtée : rouges les six fois.
+- `--poser <clé faite à la main>` absente du relevé répond « faite à la main ».
+- Pas essayé : test de rendu, vitest entier, temps d'image, iPhone.
