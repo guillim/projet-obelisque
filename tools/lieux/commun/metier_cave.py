@@ -34,7 +34,7 @@ def ardoise(l=96, h=140):
     """L'ardoise du caviste : trois mots à la craie, une grappe, des filets."""
     m = 4; im = Image.new('RGB', (l * m, h * m), (38, 42, 42)); d = ImageDraw.Draw(im); R = random.Random(2); C = (238, 234, 220)
     for _ in range(26): x, y = R.random() * l * m, R.random() * h * m; d.line([(x, y), (x + R.uniform(-60, 60), y + 9)], (46, 50, 50), 10)
-    c = l * m / 2; mots = ((104, 'ROUGE', (214, 96, 84)), (82, 'BLANC', (238, 226, 160)), (60, 'ROSE', (236, 168, 150)), (38, 'BULLES', C)); [E.mot(d, c, (h - y) * m, 13 * m, t, k, 0.16) for y, t, k in mots]
+    c = l * m / 2; mots = ((104, 'ROUGE', (214, 96, 84)), (82, 'BLANC', (238, 226, 160)), (60, 'ROSÉ', (236, 168, 150)), (38, 'BULLES', C)); [E.mot(d, c, (h - y) * m, 13 * m, t, k, 0.16) for y, t, k in mots]
     for i, (x, y) in enumerate(((0, 0), (1, 0), (2, 0), (0.5, 0.85), (1.5, 0.85), (1, 1.7))): X, Y = c - 26 + 26 * x, 26 + 26 * y; d.ellipse([X - 13, Y - 13, X + 13, Y + 13], (150, 90, 150), C, 3)
     d.line([(c - 20 * m, (h - 28) * m), (c + 20 * m, (h - 28) * m)], C, 5); [d.line([(c - 26 * m, (h - y) * m), (c + (10 + 5 * (y % 3)) * m, (h - y) * m)], (170, 168, 158), 5) for y in (20, 12)]; return Atelier.image(im.resize((l, h), Image.LANCZOS))
 def pochoir(k, l=96, h=64):

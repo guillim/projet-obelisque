@@ -22,6 +22,7 @@ MUR, HAUTEUR, FOND = 8.28, HAUT - SOL, -PROF + 0.004
 X0 = (0.0, 2.6, 4.5, 6.4, MUR)
 COMPTOIR, ETAL, NAPPE, GRADIN = SOL + 0.96, SOL + 0.8, SOL + 0.752, SOL + 0.6                # les dessus où l'on pose
 STYLES = {n: dict(sol=s, mur=(X0[i] + 0.02, X0[i + 1] - 0.02)) for i, (n, s) in enumerate((('cuivre', ('marbre', 'dalles', 0.4)), ('cristal', ('noyer', 'lames', 0.12)), ('faience', ('olivier', 'lames', 0.17)), ('lames', ('noyer', 'lames', 0.17))))}
+STYLES['argent'] = dict(sol=STYLES['cristal']['sol'], mur=((X0[1] + X0[2]) / 2 + 0.02, X0[2] - 0.02))                    # la travée d'argent seule
 
 MATIERES = {
     'olivier': ((190, 142, 88), 'bois', 0.26, 0.6, 0.0, 5), 'noyer': ((98, 62, 42), 'bois', 0.24, 0.55, 0.0, 4), 'cuivre': ((206, 118, 72), 'brosse', 0.07, 0.5, 0.45, 5), 'argent': ((206, 206, 202), 'brosse', 0.05, 0.5, 0.45, 5),
@@ -57,6 +58,17 @@ def _assiette(p, x, y, r, k, e=0.03):
     m = (q < 0.95) & (q > 0.68) & (np.cos(a * (9 + 2 * k)) > (-0.2 if k in (1, 2) else 0.2)) | (q < 0.93) & (q > 0.86) | (q < 0.34) & (np.cos(a * 5) > 0.1 - q); p.c[z][m] = lin(F)
 
 
+def _argent(p, x0, x1, y, h, n, R):
+    """Une tablette d'orfèvre sur velours bleu : timbales, plats debout, cafetières, chandeliers ou soupières d'argent, le reflet clair d'un côté et sombre de l'autre."""
+    z, X, Y = p._zone(x0, x1, y, y + h); p.e[z] = 0.0; p.c[z] = lin((58, 74, 124)) * (0.6 + 0.9 * np.exp(-((Y - y - h * 0.4) / (h * 0.6)) ** 2))[..., None]; m = (6, 3, 4, 5, 3)[n]
+    for k in range(m):
+        x = x0 + (x1 - x0) * (k + 0.5) / m; c = tuple(q * R.uniform(0.97, 1.03) for q in (170, 174, 182)); vif, noir = (250, 250, 248), (112, 118, 128); t = lambda q, e=0.03: p.tour(x, y, q, e, c, 0.7); reflet = lambda a, b, q, l=0.007: (p.boite(x - q - l, x - q + l, y + a, y + b, 0.07, vif), p.boite(x + q, x + q + 1.6 * l, y + a, y + b, 0.07, noir))
+        if n == 0: t([(0, 0.032), (0.012, 0.028), (0.02, 0.012), (0.04, 0.03), (0.13, 0.044)]); reflet(0.05, 0.12, 0.018)
+        elif n == 1: r = (0.115, 0.14, 0.12)[k]; p.boule(x, y + r, r, r, 0.03, c, 0, 0.15, 0.6); p.boule(x, y + r, r * 0.8, r * 0.8, 0.04, noir, 0, 0.1, 0.9); p.boule(x + 0.004, y + r - 0.004, r * 0.74, r * 0.74, 0.045, (188, 192, 198), 0, 0.2, 0.8); p.boule(x - r * 0.25, y + r * 1.3, r * 0.3, r * 0.16, 0.06, vif, 0.6, 0.2)
+        elif n == 2: t([(0, 0.045), (0.015, 0.035), (0.04, 0.06), (0.1, 0.066), (0.17, 0.04), (0.2, 0.034), (0.22, 0.038), (0.25, 0.014), (0.28, 0.012)]); reflet(0.04, 0.16, 0.026); p.boite(x + 0.06, x + 0.088, y + 0.15, y + 0.162, 0.04, (70, 44, 32)); p.boite(x + 0.078, x + 0.09, y + 0.07, y + 0.162, 0.04, (70, 44, 32)); p.boite(x - 0.092, x - 0.055, y + 0.14, y + 0.156, 0.035, c)
+        elif n == 3: t([(0, 0.05), (0.015, 0.045), (0.03, 0.012), (0.09, 0.02), (0.1, 0.01), (0.17, 0.014), (0.18, 0.028), (0.2, 0.024)]); p.boite(x - 0.009, x + 0.009, y + 0.2, y + 0.33 - 0.03 * (k % 2), 0.03, (246, 238, 214)); p.boite(x - 0.006, x - 0.001, y + 0.04, y + 0.17, 0.05, vif)
+        else: t([(0, 0.06), (0.02, 0.035), (0.04, 0.09), (0.1, 0.115), (0.115, 0.12), (0.12, 0.1), (0.17, 0.06), (0.19, 0.012), (0.215, 0.018)]); p.boite(x - 0.118, x + 0.118, y + 0.104, y + 0.112, 0.06, noir); reflet(0.05, 0.1, 0.05)
+    p.boite(x0, x1, y - 0.03, y, 0.09, (206, 170, 102))
 def _mur(A):
     """Quatre murs : `cuivre` 2,6 m, `cristal`, `faience` et `lames` 1,9 m chacun."""
     p = Peinture(MUR, HAUTEUR, (704, 256), (222, 214, 200)); R = random.Random(17); halos = []
@@ -81,12 +93,13 @@ def _mur(A):
             else: cocotte(x + r * 1.1, y, r, teinte(R, C[(k * 3 + n * 2) % 8], 0.04))
             x += 2.3 * r + 0.06
     p.boite(a, b, 0, 0.66, 0.1, (236, 226, 206)); [p.boite(0.04 + 0.64 * k, 0.6 + 0.64 * k, 0.12, 0.62, 0.115, (226, 214, 192)) for k in range(4)]; [p.boule(0.32 + 0.64 * k, 0.5, 0.022, 0.022, 0.135, (150, 108, 60), 0, 0.2) for k in range(4)]; p.boite(a, b, 0, 0.09, 0.06, (60, 54, 48)); halos += [(0.8, 1.75, 0.5), (2.0, 1.75, 0.5)]
-    # 2. le cristal : trois travées de laque nuit, tablettes éclairées par-derrière, verres à pied, carafes, vases
+    # 2. le cristal et l'argent : deux travées de laque nuit ; à gauche verres à pied, carafes et vases éclairés par-derrière, à droite l'orfèvre (`argent` ne lit qu'elle)
     a, b = X0[1], X0[2]; p.boite(a, b, 0, HAUTEUR, 0.08, (28, 36, 60)); w = (b - a) / 2
     for i in range(2):
         x0, x1 = a + w * i + 0.07, a + w * (i + 1) - 0.07
         for n, (y, h) in enumerate(((0.78, 0.36), (1.18, 0.34), (1.56, 0.34), (1.94, 0.4), (2.38, 0.3))):
-            z, X, Y = p._zone(x0, x1, y, y + h); p.e[z] = 0.0; p.c[z] = lin((150, 172, 192)) * (0.75 + 1.1 * np.exp(-((Y - y) / (h * 0.55)) ** 2))[..., None]; genre = (n + 2 * i) % 5; m = (7, 4, 8, 5, 6)[genre]
+            if i: _argent(p, x0, x1, y, h, n, R); halos.append(((x0 + x1) / 2, y + 0.2, 0.3)); continue
+            z, X, Y = p._zone(x0, x1, y, y + h); p.e[z] = 0.0; p.c[z] = lin((150, 172, 192)) * (0.75 + 1.1 * np.exp(-((Y - y) / (h * 0.55)) ** 2))[..., None]; genre = n; m = (7, 4, 8, 5, 6)[genre]
             for k in range(m):
                 x = x0 + (x1 - x0) * (k + 0.5) / m; v = R.uniform(0.92, 1.06); c = tuple(q * v for q in ((250, 252, 252), (232, 244, 250), (250, 246, 236))[k % 3])
                 if genre in (0, 2): p.tour(x, y, [(0, 0.033), (0.008, 0.03), (0.012, 0.005), (0.11, 0.005), (0.13, 0.03), (0.17, 0.042), (0.24, 0.034)][:7], 0.03, c, 0.6); p.boite(x - 0.03, x + 0.03, y + 0.165, y + 0.171, 0.06, (120, 150, 172)); genre == 2 and k % 2 and p.boite(x - 0.034, x + 0.034, y + 0.14, y + 0.165, 0.05, ((150, 40, 60), (40, 90, 140))[k % 4 // 2])
@@ -265,8 +278,9 @@ def manche(A, c, a, l, mat, lame=0.8, ouvert=2.6, e=0.02, ep=0.008, n=6):
     for i in range(3): A.face([Q(*haut[i]), Q(*haut[i + 1]), Q(*[(x, (y + z) / 2) for (x, y), (_, z) in zip(haut, bas)][i + 1]), Q(*[(x, (y + z) / 2) for (x, y), (_, z) in zip(haut, bas)][i])], 'argent', (0, 1, 0.4)); A.face([Q(*[(x, (y + z) / 2) for (x, y), (_, z) in zip(haut, bas)][i]), Q(*[(x, (y + z) / 2) for (x, y), (_, z) in zip(haut, bas)][i + 1]), Q(*bas[i + 1]), Q(*bas[i])], 'c-acier', (0, 1, -0.5), k=1.25)
 MANCHES = ('noyer', 'c-corne', 'c-creme', 'olivier', 'c-rouge', 'c-noir')
 def geant(A):
-    """Le couteau géant, 1,5 m ouvert : l'enseigne du coutelier, au mur (`z` : son bas)."""
-    manche(A, (0.0, 0.03, 0.12), 0.1, 0.72, 'olivier', 0.92, 2.72, 0.07, 0.022); [A.tour(x, 0.012, z, [(0.012, -0.012), (0.012, 0.012)], 'c-noir', 5) for x, z in ((0.3, 0.05), (-0.3, 0.16))]
+    """Le couteau géant, 1,35 m ouvert : l'enseigne du coutelier, tenu par deux brides de laiton sur sa planche vissée au mur (`z` : son bas)."""
+    A.bloc(-0.72, 0.82, 0, 0.022, -0.07, 0.42, 'noyer', 'fgdhb'); A.pan(-0.685, 0.785, -0.035, 0.385, 0.024, 'c-creme')
+    manche(A, (0.0, 0.047, 0.12), 0.1, 0.72, 'olivier', 0.92, 2.72, 0.07, 0.022); [A.bloc(x, x + 0.035, 0.022, d, z, w, 'c-or', 'fgdhb') for x, d, z, w in ((0.42, 0.079, 0.005, 0.2), (-0.34, 0.058, 0.15, 0.31))]
 def eventail(A):
     """Sept couteaux pliants en éventail sur leur panneau de velours, debout."""
     A.bloc(-0.34, 0.34, -0.05, -0.005, 0, 0.46, 'noyer', 'agdh'); A.pan(-0.34, 0.34, 0, 0.46, -0.005, 'noyer'); A.pan(-0.315, 0.315, 0.025, 0.435, -0.003, 'c-velours'); A.bloc(-0.34, 0.34, -0.16, 0.06, 0, 0.016, 'noyer', 'fagdh')
@@ -297,9 +311,15 @@ def argenterie(A):
     A.tour(0, 0, 0, [(0.24, 0), (0.27, 0.018)], 'argent', 16); A.tour(0, 0, 0, [(0.27, 0.019), (0.245, 0.008), (0, 0.008)], 'argent', 16, k=1.1); s = -0.09
     A.tour(s, -0.02, 0.008, [(0.04, 0), (0.075, 0.08), (0.07, 0.14), (0.035, 0.2), (0.04, 0.22), (0, 0.255)], 'argent', 10); A.tour(s, -0.02, 0.26, [(0.006, 0), (0.013, 0.012), (0, 0.026)], 'noyer', 6); tube(A, [(s + 0.06, -0.02, 0.09), (s + 0.12, -0.02, 0.14), (s + 0.135, -0.02, 0.2)], 0.01, 'argent', 5, dur=0.4); tube(A, [(s - 0.05, -0.02, 0.18), (s - 0.115, -0.02, 0.18), (s - 0.12, -0.02, 0.1), (s - 0.07, -0.02, 0.07)], 0.008, 'noyer', 5, dur=0.3)
     A.tour(0.12, 0.05, 0.008, [(0.03, 0), (0.05, 0.04), (0.045, 0.075), (0.02, 0.1), (0, 0.11)], 'argent', 9); [creux(A, x, y, 0.008, 0.03, 0.07, 'argent', 'c-or', 7, 0.8) for x, y in ((0.02, 0.15), (0.12, -0.11), (0.05, -0.17))]
+def mur_argent(A):
+    """Le mur de l'orfèvre, 1,3 × 1,2 m : trois grands plats d'argent sur velours, et la tablette où l'adresse pose chandeliers et service (`z` : le dessus de la tablette)."""
+    A.bloc(-0.65, 0.65, 0, 0.025, -0.1, 1.1, 'noyer', 'fgdhb'); A.pan(-0.61, 0.61, -0.06, 1.06, 0.027, 'c-velours', 0.6); A.bloc(-0.65, 0.65, 0.027, 0.5, -0.035, 0, 'noyer', 'fgdhb')
+    for x, r, z in ((-0.4, 0.17, 0.83), (0.0, 0.2, 0.78), (0.4, 0.17, 0.83)): anneaux(A, (x, 0.03, z), (0, 1, 0), [(r, 0.0), (r * 0.94, 0.022), (r * 0.66, 0.006), (0, 0.006)], 'argent', 12)
 def nappee(A):
     """La console nappée, 1,1 × 0,5 m, linge à plis devant, dessus à 0,752 m."""
-    A.bloc(-0.56, 0.56, -0.25, 0.22, 0.72, 0.75, 'nappe', 'agdh', 0.6); SC.drape(A, -0.57, 0.57, 0.008, 0.752, 0.24, 'nappe', 9, 0.02); [SC.drape(_cote(A, g), -0.24, 0.23, 0.008, 0.752, 0.57, 'nappe', 4, 0.014) for g in (-1, 1)]
+    # le dessus déborde les plis et retombe en arrondi par-devant eux : arrêté derrière, il laissait voir le vide entre deux plis, en tirets noirs
+    a, b, c, e, h, z = 0.575, 0.597, 0.25, 0.274, 0.752, 0.728; A.plat(-a, a, -0.25, c, h, 'nappe'); A.face([(-b, e, z), (b, e, z), (a, c, h), (-a, c, h)], 'nappe', (0, 1, 1)); [A.face([(g * b, -0.25, z), (g * b, e, z), (g * a, c, h), (g * a, -0.25, h)], 'nappe', (g, 0, 1)) for g in (-1, 1)]
+    SC.drape(A, -0.585, 0.585, 0.008, 0.735, 0.24, 'nappe', 9, 0.02); [SC.drape(_cote(A, g), -0.24, 0.255, 0.008, 0.735, 0.57, 'nappe', 4, 0.014) for g in (-1, 1)]
 class _cote:
     """L'atelier vu de côté : ce qui est dessiné face à la rue se retrouve contre un bout (`g` = 1 à droite, -1 à gauche)."""
     def __init__(self, A, g): self.A, self.g = A, g; self.mat = A.mat
@@ -326,26 +346,33 @@ def spots(A):
     for x in (-0.45, 0.0, 0.45): A.tour(x, 0, -0.08, [(0.012, 0), (0.012, 0.05)], 'c-noir', 4); anneaux(A, (x, -0.03, -0.09), (0, 0.8, -0.6), [(0.0, 0), (0.036, 0), (0.042, 0.11)], 'c-noir', 9, dur=0.2); anneaux(A, (x, 0.055, -0.154), (0, 0.8, -0.6), [(0.04, 0), (0, 0.002)], 'lumiere', 9, k=2.6, dur=0)
 
 
+def sans_dos(f):
+    """Sans les faces tournées droit vers le mur : personne ne les voit de la rue, la pièce y est posée sans tourner."""
+    def g(A):
+        i = len(A.F); f(A); dos = [k for k in range(i, len(A.F)) if (lambda P: np.cross(P[1] - P[0], P[2] - P[0]))(A.F[k][0])[1] / (np.linalg.norm(np.cross(A.F[k][0][1] - A.F[k][0][0], A.F[k][0][2] - A.F[k][0][0])) + 1e-12) < -0.97]
+        for k in reversed(dos): A.compte[A.part] -= len(A.F[k][0]) - 2; del A.F[k], A.de[k]
+    return g
 PIECES = {
     'cocottes': cocottes, 'cocotte-rouge': cocotte_rouge, 'batterie': batterie, 'suspendues': suspendues, 'piano': piano, 'robot-rouge': robot('c-rouge'), 'moulins': moulins, 'billot': billot, 'bols': bols, 'etal': etal,
     'gradin': gradin, 'verres': verres, 'gobelets': gobelets, 'vase': vase, 'coupe': coupe, 'lustre': lustre, 'mise': mise, 'assiettes-bleu': assiettes(0), 'assiettes-or': assiettes(1), 'assiettes-citron': assiettes(2), 'grands-plats': grande, 'the': the, 'soupiere': soupiere,
-    'geant': geant, 'eventail': eventail, 'tableau': tableau, 'lames': cuisine, 'menagere': menagere, 'candelabre': candelabre, 'argenterie': argenterie, 'nappee': nappee, 'armoire': armoire, 'caisse': caisse, 'spots': spots}
-MURALES = ('geant', 'tableau')
+    'geant': geant, 'eventail': eventail, 'tableau': tableau, 'lames': cuisine, 'menagere': menagere, 'candelabre': candelabre, 'argenterie': argenterie, 'mur-argent': mur_argent, 'nappee': nappee, 'armoire': armoire, 'caisse': caisse, 'spots': spots}
+PIECES = {n: f if n.startswith('robot') else sans_dos(f) for n, f in PIECES.items()}
+MURALES = ('geant', 'tableau', 'mur-argent')
 SIEGES = {}
 PENDUS = {'suspendues': 2.06, 'lustre': 2.2}                                         # la hauteur de ce qui pend au plafond
 MODELE = [
-    ('tableau', 0.57, FOND, 1.61), ('geant', 1.7, FOND, 2.37), ('mise', 0.75, -2.3, SOL), ('etal', 0.72, -1.3, SOL), ('piano', 0.63, -0.65, SOL), ('nappee', 1.76, -0.7, SOL), ('gradin', 1.82, -1.35, SOL), ('suspendues', 0.74, -2.7, 2.06),
-    ('lustre', 0.43, -2.15, 2.2), ('batterie', 1.88, -2.8, SOL), ('armoire', 1.91, -2.3, SOL), ('argenterie', 2.59, -1.8, SOL), ('menagere', 2.59, -1.2, SOL), ('grands-plats', 1.6, -0.3, SOL), ('bols', 1.79, -1.9, SOL), ('the', 2.64, -2.75, SOL),
-    ('vase', 2.64, -0.8, SOL), ('spots', 0.72, -1.75, 2.94), ('caisse', 2.38, -0.3, SOL), ('cocottes', 2.71, -2.4, SOL), ('eventail', 3.21, -0.35, SOL), ('assiettes-bleu', 3.2, -2.05, SOL), ('assiettes-or', 3.2, -1.75, SOL), ('assiettes-citron', 3.2, -1.45, SOL),
-    ('soupiere', 3.16, -1.05, SOL), ('cocotte-rouge', 3.15, -2.4, SOL), ('billot', 3.24, -0.7, SOL), ('verres', 3.47, -2.85, SOL), ('gobelets', 3.7, -1.15, SOL), ('coupe', 3.74, -2.55, SOL), ('moulins', 3.8, -2.25, SOL), ('lames', 3.87, -2, SOL),
-    ('candelabre', 3.8, -1.8, SOL), ('robot-rouge', 3.67, -1.5, SOL)]
+    ('mur-argent', 0.77, FOND, 1.61), ('tableau', 1.92, FOND, 1.61), ('geant', 3.14, FOND, 2.29), ('mise', 0.75, -2.3, SOL), ('etal', 0.72, -1.3, SOL), ('piano', 0.63, -0.65, SOL), ('nappee', 1.77, -0.7, SOL), ('gradin', 1.82, -1.35, SOL),
+    ('suspendues', 0.74, -2.25, 2.06), ('lustre', 0.43, -1.7, 2.2), ('batterie', 1.88, -2.8, SOL), ('armoire', 1.91, -1.85, SOL), ('argenterie', 2.59, -1.35, SOL), ('menagere', 1.69, -2.25, SOL), ('bols', 2.39, -2.35, SOL), ('grands-plats', 1.56, -0.3, SOL),
+    ('vase', 2.59, -2.75, SOL), ('the', 2.69, -0.9, SOL), ('spots', 0.72, -2.9, 2.94), ('caisse', 2.38, -0.25, SOL), ('cocottes', 2.71, -1.95, SOL), ('eventail', 2.76, -0.5, SOL), ('assiettes-bleu', 3.05, -2.4, SOL), ('assiettes-or', 3.15, -0.3, SOL),
+    ('assiettes-citron', 3.2, -2.85, SOL), ('cocotte-rouge', 3.18, -1.6, SOL), ('billot', 3.19, -1.3, SOL), ('soupiere', 3.16, -2.05, SOL), ('verres', 3.42, -1.05, SOL), ('gobelets', 3.33, -0.8, SOL), ('coupe', 3.59, -2.5, SOL), ('moulins', 3.43, -0.6, SOL),
+    ('lames', 3.72, -2.2, SOL), ('candelabre', 3.65, -2, SOL), ('robot-rouge', 3.62, -1.7, SOL)]
 
 
 # ---------------------------------------------------------------- l'adresse
 def salle(A, style='cuivre', comptoirs=(), depart=0.0, prof=PROF, haut=HAUT):
-    """La pièce dans l'un des quatre `STYLES` ; `comptoirs` [(s0, s1)], dessus à `COMPTOIR`, la façade à 2 m de la vitre. Le mur peint en fait le tour, lu depuis `depart`."""
+    """La pièce dans l'un des cinq `STYLES` ; `comptoirs` [(s0, s1)], dessus à `COMPTOIR`, la façade à 2 m de la vitre. Le mur peint en fait le tour, lu depuis `depart`."""
     with A.dedans():
-        SC.coque(A, STYLES[style], MUR, depart, prof, haut); c = {'cuivre': ('laque', 'olivier', 'c-or', 'cadres'), 'cristal': ('c-nuit', 'marbre', 'c-or', 'cadres'), 'faience': ('c-ciel', 'olivier', 'c-blanc', 'cadres'), 'lames': ('noyer', 'marbre', 'c-or', 'lames')}[style]
+        SC.coque(A, STYLES[style], MUR, depart, prof, haut); c = {'cuivre': ('laque', 'olivier', 'c-or', 'cadres'), 'cristal': ('c-nuit', 'marbre', 'c-or', 'cadres'), 'argent': ('c-nuit', 'marbre', 'c-or', 'cadres'), 'faience': ('c-ciel', 'olivier', 'c-blanc', 'cadres'), 'lames': ('noyer', 'marbre', 'c-or', 'lames')}[style]
         for a, b in comptoirs: SC.comptoir(A, a, b, COMPTOIR, *c)
 def poser(A, liste): SC.poser(A, liste, PIECES)
 SALLE = dict(style='cuivre')

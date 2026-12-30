@@ -289,14 +289,14 @@ describe.skipIf(!python)('T1062, lot C : maison, table, cave, librairie, quincai
 def ou(b, c):
     try: return G.ranger({'boutique': b, 'commerce': c}, R)[:2]
     except Exception as e: return None
-print(json.dumps([ou(b, c) for b, c in (('x', 'meubles'), ('x', 'maison'), ('x', 'literie'), ('x', 'rideaux'), ('p-tapis', 'x'), ('retouches', 'rideaux'), ('x', 'cuisine'), ('x', 'cristal'), ('x', 'porcelaine'), ('x', 'couteaux'), ('bultenhof', 'cuisine'), ('x', 'cavistes'), ('chardon', 'cave'), ('m-rodrere', 'cavistes'), ('x', 'culture'), ('x', 'livres'), ('x', 'papeterie'), ('x', 'jeux'), ('am-joujou', 'x'), ('x', 'bricolage'), ('serrurerie', 'vide'), ('x', 'vide'), ('mt-serrurier', 'brasserie'))]))`);
+print(json.dumps([ou(b, c) for b, c in (('x', 'meubles'), ('x', 'maison'), ('x', 'literie'), ('x', 'rideaux'), ('p-tapis', 'x'), ('retouches', 'rideaux'), ('x', 'cuisine'), ('x', 'cristal'), ('x', 'porcelaine'), ('x', 'couteaux'), ('bultenhof', 'cuisine'), ('x', 'cavistes'), ('chardon', 'cave'), ('m-rodrere', 'cavistes'), ('x', 'culture'), ('x', 'livres'), ('x', 'papeterie'), ('x', 'jeux'), ('am-joujou', 'x'), ('x', 'bricolage'), ('serrurerie', 'vide'), ('x', 'outils'), ('x', 'cles'), ('x', 'vide'), ('mt-serrurier', 'brasserie'))]))`);
     const refus = q => !q || !q[0];
     expect(r.slice(0, 5)).toEqual([['maison', 'meubles'], ['maison', 'meubles'], ['maison', 'literie'], ['maison', 'rideaux'], ['maison', 'tapis']]); expect(refus(r[5])).toBe(true);
     expect(r.slice(6, 10)).toEqual([['table', 'cuisine'], ['table', 'cristal'], ['table', 'porcelaine'], ['table', 'couteaux']]); expect(refus(r[10])).toBe(true);
     expect(r.slice(11, 14)).toEqual([['cave', 'vin'], ['cave', 'eau-de-vie'], ['cave', 'bulles']]);
     expect(r.slice(14, 19)).toEqual([['librairie', 'livres'], ['librairie', 'livres'], ['librairie', 'papier'], ['librairie', 'jeux'], ['librairie', 'jeux']]);
-    expect(r.slice(19, 21)).toEqual([['quincaillerie', 'outils'], ['quincaillerie', 'clefs']]);
-    for (const x of r.slice(21)) expect(x?.[0]).not.toBe('quincaillerie');      // « Au Serrurier » est une brasserie
+    expect(r.slice(19, 23)).toEqual([['quincaillerie', 'outils'], ['quincaillerie', 'clefs'], ['quincaillerie', 'outils'], ['quincaillerie', 'clefs']]);
+    for (const x of r.slice(23)) expect(x?.[0]).not.toBe('quincaillerie');      // « Au Serrurier » est une brasserie
   });
   it.each([['maison', 'meubles'], ['table', 'cuisine'], ['cave', 'vin'], ['librairie', 'livres'], ['quincaillerie', 'outils']])('%s : une façade étroite et une large passent la sonde sous 6 000 triangles, et deux voisines diffèrent', (metier, genre) => {
     const r = lancer(`import pres_auto as PA

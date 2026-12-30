@@ -905,9 +905,9 @@ Meubles et literie (`maison`), arts de la table (`table`), et la suite du lot pl
 
 | Métier | Signes à 3 m | Pièces | Triangles | Octets |
 |---|---|---|---|---|
-| `maison` | meubles : canapé d'angle, fauteuils, bibliothèque, chaises au mur ; literie : matelas en coupe, lit fait, piles de linge ; rideaux : tentures nouées, mur de rouleaux ; tapis : roulés, en pile, au mur | 40 | 11 000 | 355 404 |
-| `table` | cuisine : casseroles pendues, piano, cocottes empilées, carreaux verts ; cristal : verrerie éclairée, consoles nappées, lustre ; porcelaine : assiettes au mur, table dressée ; couteaux : barres de lames, couteau géant, éventails | 34 | 11 895 | 396 464 |
-| `cave` | vin : casiers en losanges, fûts de dégustation, caisses marquées, ardoise, échelle ; eau-de-vie : flacons d'ambre éclairés, alambic de cuivre, tonnelet ; bulles : niches de pierre blanche, pupitre, seau, pyramide de coupes | 25 | 9 674 | 299 484 |
+| `maison` | meubles : canapé d'angle, fauteuils, bibliothèque, chaises au mur ; literie : matelas en coupe, lit fait, piles de linge ; rideaux : tentures nouées, mur de rouleaux ; tapis : roulés, en pile, au mur | 40 | 11 078 | 356 920 |
+| `table` | cuisine : casseroles pendues, piano, cocottes empilées, carreaux verts ; cristal : verrerie éclairée, consoles nappées, lustre ; porcelaine : assiettes au mur, table dressée ; couteaux : barres de lames, couteau géant sur son panneau, éventails ; argenterie : murs de pièces d'argent sur velours bleu, plats au mur, candélabres, services | 35 | 11 803 | 398 316 |
+| `cave` | vin : casiers en losanges, fûts de dégustation, caisses marquées, ardoise, échelle ; eau-de-vie : flacons d'ambre éclairés, alambic de cuivre, tonnelet ; bulles : niches de pierre blanche, pupitre, seau, pyramide de coupes | 25 | 9 674 | 299 532 |
 | `librairie` | livres : murs de reliures, piles, livre ouvert, globe ; papier : plans, carnets, rouleaux, tourniquet ; jeux : tours de boîtes, échecs, dés, train, figurines, cubes, fanions | 30 | 8 381 | 313 388 |
 | `quincaillerie` | clefs : panneaux de clefs, clef et cadenas géants, coffre-fort, machine à tailler, poignées ; outils : panneau perforé, établi et étau, servante rouge, bacs de vis, scies, pots, dévidoir, ou meuble à petits tiroirs | 22 | 8 018 | 269 324 |
 
@@ -916,7 +916,9 @@ Meubles et literie (`maison`), arts de la table (`table`), et la suite du lot pl
 - `argenterie` (couverts, candélabres, plateaux) attend B1540 : les orfèvres déjà en ligne restent des bijoutiers, rien n'est changé chez eux.
 - Refusés exprès (`SAUF`) : retouches, le grand magasin de l'angle, cuisines posées et plans de travail.
 - Une cave à cigares (`the`) reste refusée : rien ne l'y range.
-- Reste : `table` est à 4 ko de sa borne d'octets, toute pièce de plus en demande une de moins ; l'étal du coutelier montre dessous de la vaisselle.
+- **Argenterie et cristal partagent un mur peint** : l'orfèvre n'en lit que la travée d'argent, le cristallier alterne verre et argent.
+- Une pièce accrochée (`chaises-mur`, `mur-argent`, `geant`) apporte son panneau et ses attaches : le mur peint derrière a déjà ses étagères.
+- Reste : `table` est à 1,7 ko de sa borne d'octets, toute pièce de plus en demande une de moins ; l'étal du coutelier montre dessous de la vaisselle.
 
 ## Intérieurs à part
 Un intérieur demandé par le propriétaire pour une adresse précise, différent du standard de son métier. Il n'appartient qu'à cette adresse.

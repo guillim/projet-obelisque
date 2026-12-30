@@ -26,10 +26,11 @@ def garnir(P):
         fond = [(1.35, [('mise', 0, -2.05, 0, 0)]), (1.1, [('armoire', 0, -2.8, 0, 0)])]; style, bord, lustre = 'faience', 0.64, v % 2
     elif g == 'couteaux':
         vitrine = [etal(1.3, ('eventail', -0.26, -0.55, 0, 0), ('moulins', 0.35, -0.5, 0, 0)), etal(1.3, ('lames', -0.28, -0.55, 0, 0), ('billot', 0.31, -0.52, 0, 0)), etal(1.3, ('menagere', 0.34, -0.5, 0, 0), ('eventail', -0.27, -0.55, 0, 0))]
-        fond = [(1.5, [('geant', 0, F, 1.35, 0), ('etal', 0, -2.65, 0, 0), ('lames', -0.2, -2.7, E, 0)]), (1.05, [('tableau', 0, F, 1.0, 0)])]; style, bord = 'lames', 0.68
+        fond = [(1.6, [('geant', -0.05, F, 1.35, 0), ('etal', 0, -2.65, 0, 0), ('lames', -0.2, -2.7, E, 0)]), (1.05, [('tableau', 0, F, 1.0, 0)])]; style, bord = 'lames', 0.68
     else:
         vitrine = [nappe(1.25, ('argenterie', -0.24, -0.52, 0, 0), ('candelabre', 0.3, -0.58, 0, 0)), nappe(1.25, ('menagere', -0.24, -0.5, 0, 0), ('coupe', 0.3, -0.52, 0, 0)), nappe(1.25, ('candelabre', -0.33, -0.58, 0, 0), ('argenterie', 0.24, -0.52, 0, 0))]
-        fond = [(1.35, [('mise', 0, -2.05, 0, 0)]), (1.1, [('armoire', 0, -2.8, 0, 0)])]; style, bord, lustre = 'cristal', 0.64, True
+        mur = lambda *o: [('mur-argent', 0, F, 1.25, 0), *((n, x, F + d, 1.262, 0) for n, x, d in o)]          # l'argent au mur
+        fond = [(1.42, [*mur(('candelabre', -0.4, 0.22), ('candelabre', 0.4, 0.22)), ('nappee', 0, -2.6, 0, 0), ('menagere', -0.29, -2.57, N, 0), ('argenterie', 0.29, -2.6, N, 0)]), (1.42, [*mur(('argenterie', -0.3, 0.34), ('candelabre', 0.33, 0.22)), ('mise', 0, -2.0, 0, 0)])]; style, bord, lustre = 'argent', 0.64, True
     k = v % len(vitrine); vitrine = vitrine[k:] + vitrine[:k]
     vitrine.append((0.6, [({'cuisine': 'cocotte-rouge', 'cristal': 'vase', 'porcelaine': 'soupiere', 'couteaux': 'menagere', 'argenterie': 'candelabre'}[g], 0, -0.5, 0, 0)]) if haut else (0.95, [('gradin', 0, -0.55, 0, 0), *{'cuisine': [('cocotte-rouge', 0, -0.72, 0.612, 0), ('moulins', 0, -0.37, 0.212, 0)], 'cristal': [('verres', 0, -0.73, 0.612, 0), ('gobelets', 0, -0.345, 0.212, 0)], 'porcelaine': [('grands-plats', 0, -0.75, 0.612, 0), ('gobelets', 0, -0.345, 0.212, 0)], 'couteaux': [('eventail', 0, -0.7, 0.612, 0)], 'argenterie': [('candelabre', 0, -0.73, 0.612, 0)]}[g]]))
     bar = P.comptoir(min(1.9, max(1.1, L * 0.17))) if L > 3.4 else None

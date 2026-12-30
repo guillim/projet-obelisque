@@ -204,9 +204,10 @@ def miroir(A):
     from metier_bijoux import poly
     poly(A, [(x, 0.012, 0.4 + z) for x, z in P], 'reflet', [uv(p) for p in P], n); anneaux(A, (0, 0.0, 0.4), n, [(0.4, 0.0), (0.4, 0.028), (0.376, 0.028), (0.376, 0.012)], 'c-laiton', 20, dur=0.6)
 def chaises_mur(A):
-    """Deux chaises pendues au mur, comme chez les marchands de meubles : elles se voient au-dessus de tout (`z` : le bas des pieds)."""
+    """Deux chaises pendues au mur, comme chez les marchands de meubles : leur pan de mur uni, qui cache l'étagère et les cadres peints, et leurs patères (`z` : le bas des pieds)."""
+    A.bloc(-0.72, 0.72, 0, 0.018, -0.1, 1.1, 'chene', 'fgdhb'); A.pan(-0.69, 0.69, -0.07, 1.07, 0.02, 'c-ivoire', 0.4)
     for x, m, s, z in ((-0.36, 'terre', 'chene', 0.0), (0.36, 'c-sauge', 'noyer', 0.07)):
-        A.tour(x, 0.06, z + 0.82, [(0.01, -0.02), (0.01, 0.02)], 'c-noir', 4); [tube(A, [(x + 0.19 * a, 0.05, z), (x + 0.17 * a, 0.12, z + 0.44)], 0.014, s, 4, dur=0.1) for a in (-1, 1)]; [tube(A, [(x + 0.2 * a, 0.44, z + 0.02), (x + 0.17 * a, 0.36, z + 0.44)], 0.014, s, 4, dur=0.1) for a in (-1, 1)]
+        A.bloc(x - 0.27, x + 0.27, 0.018, 0.032, z + 0.535, z + 0.6, 'chene', 'fgdhb'); [A.bloc(x + q - 0.012, x + q + 0.012, 0.03, 0.085, z + 0.592, z + 0.62, 'c-laiton', 'fgdhb') for q in (-0.09, 0.09)]; [tube(A, [(x + 0.19 * a, 0.05, z), (x + 0.17 * a, 0.12, z + 0.44)], 0.014, s, 4, dur=0.1) for a in (-1, 1)]; [tube(A, [(x + 0.2 * a, 0.44, z + 0.02), (x + 0.17 * a, 0.36, z + 0.44)], 0.014, s, 4, dur=0.1) for a in (-1, 1)]
         mou(A, x - 0.2, x + 0.2, 0.05, 0.42, z + 0.43, z + 0.49, m, 0.03); [tube(A, [(x + 0.17 * a, 0.06, z + 0.46), (x + 0.18 * a, 0.03, z + 0.86)], 0.013, s, 4, dur=0.1) for a in (-1, 1)]; mou(A, x - 0.2, x + 0.2, 0.02, 0.06, z + 0.62, z + 0.87, m, 0.02)
 def lampe(A, s=0.0, z=0.0):
     """La lampe à poser : pied de grès, abat-jour allumé, 0,5 m."""
@@ -335,7 +336,7 @@ EN_LAIR = ('rideau-', 'etoffe-')
 SIEGES = {'canape-angle': (0, 1), 'fauteuil-coque': (0, 1), 'chaise-canne': (0, 1), 'chaise-noyer': (0, 1), 'chaises-mur': None}
 PENDUS = {'papier': 2.15, 'osier': 2.1}                                             # la hauteur de ce qui pend au plafond
 MODELE = [
-    ('tapis-mur', 0.8, FOND, 0.16), ('tapis-bleu', 2.2, FOND, 0.16), ('chaises-mur', 3.49, FOND, 1.77), ('miroir', 4.52, FOND, 1.91), ('canape-angle', 1.28, -2.45, SOL), ('lit', 3.24, -1.85, SOL), ('tapis-sol', 5.02, -2.3, SOL), ('table-longue', 1.02, -1, SOL),
+    ('tapis-mur', 0.8, FOND, 0.16), ('tapis-bleu', 2.2, FOND, 0.16), ('chaises-mur', 3.64, FOND, 1.61), ('miroir', 4.82, FOND, 1.91), ('canape-angle', 1.28, -2.45, SOL), ('lit', 3.24, -1.85, SOL), ('tapis-sol', 5.02, -2.3, SOL), ('table-longue', 1.02, -1, SOL),
     ('table-ronde', 4.62, -1.05, SOL), ('table-coupe', 6.02, -1.25, SOL), ('pile-tapis', 6.64, -2.55, SOL), ('tapis-roules', 7.27, -1.45, SOL), ('matelas-debout', 2.67, -0.85, SOL), ('matelas-coupe', 7.92, -2.6, SOL), ('gigogne', 8.18, -1.85, SOL), ('buffet', 0.87, -0.35, SOL),
     ('arc', 5.81, -0.55, SOL), ('fauteuil-coque', 8.13, -1.05, SOL), ('rouleaux', 6.94, -0.6, SOL), ('bibliotheque', 7.88, -0.45, SOL), ('papier', 0.39, -2.65, 2.15), ('rideau-terre', 9.29, -0.55, SOL), ('couvert', 8.85, -2.65, SOL), ('oreillers', 8.88, -1.25, SOL),
     ('plante', 6.32, -1.85, SOL), ('osier', 0.37, -2.05, 2.1), ('liasses', 8.94, -0.85, SOL), ('chaise-canne', 9, -2.15, SOL), ('chaise-noyer', 9.5, -2.65, SOL), ('rideau-raye', 4.34, -0.25, SOL), ('rideau-sapin', 6.14, -0.25, SOL), ('chevet', 2.19, -1.2, SOL),

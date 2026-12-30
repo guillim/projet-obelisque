@@ -1,7 +1,7 @@
 """Les serruriers et les magasins d'outillage posés tout seuls (T1062, lot C). Contrat : `garnitures.py`."""
 from garnitures import HAUT, SOL, file, rampes, salle
 
-COMMERCES = {'bricolage': 'outils', 'quincaillerie': 'outils', 'outillage': 'outils', 'serrurerie': 'clefs'}
+COMMERCES = {'bricolage': 'outils', 'quincaillerie': 'outils', 'outillage': 'outils', 'outils': 'outils', 'serrurerie': 'clefs', 'cles': 'clefs'}
 BOUTIQUES = {'serrurerie': 'clefs'}                                                     # relevée « vide », son enseigne dit serrurier
 SAUF = {}
 
