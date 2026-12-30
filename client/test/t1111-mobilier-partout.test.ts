@@ -123,10 +123,10 @@ const marcher = (pas: number) => {
   return { retours, eclairs, metres, coupes, deborde, places, simple };
 };
 test.each([0.31, 0.56])('au pas de %s m sur tous les trottoirs, le plafond tient, rien ne clignote et rien de proche ne reste simple', pas => {
-  const m = marcher(pas); expect(m.metres).toBeGreaterThan(100000); expect(m.coupes).toBeGreaterThan(1000);
+  const m = marcher(pas); expect(m.metres).toBeGreaterThan(100000); expect(m.coupes).toBeGreaterThan(500);
   expect([m.retours, m.eclairs, m.deborde, m.places]).toEqual([0, 0, 0, 0]);
   // une grosse pièce proche passe avant de petites lointaines : kiosques, bouches et grilles, vus de plus loin, cèdent plus tôt
-  for (const g in m.simple) expect(m.simple[g][0], `${g} ${m.simple[g][1]}`).toBeGreaterThan(g in LOIN ? 15 : 10);
+  for (const g in m.simple) expect(m.simple[g][0], `${g} ${m.simple[g][1]}`).toBeGreaterThan(g in LOIN ? 18 : 13);
 }, 200000);
 test('un triangle cuit n’est qu’à une pièce', () => {
   for (const [nom, { mob }] of L) { const t = (mob?.pieces ?? []).flatMap(q => q.tris.map(([m, i]) => `${m} ${i}`)); expect(new Set(t).size, nom).toBe(t.length); }

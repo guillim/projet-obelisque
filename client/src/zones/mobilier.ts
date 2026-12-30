@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type { SolidShape } from '@shared/world';
 import type { PaquetZone } from './paquet';
-import { bruit, MODELES, ouvertureRue, type Genre, type Modele } from './mobilier-modeles';
+import { aire, bruit, F, MODELES, ouvertureRue, part, type Genre, type Modele } from './mobilier-modeles';
 
 /** Triangles ajoutés près du joueur, au plus : modèles entrés moins copies sorties, plus les platanes proches ; tous lieux confondus.
  *  Il reste 1 000 triangles des 10 000 permis pour le sol découpé autour des bouches de métro. */
@@ -67,11 +67,9 @@ function dans(q: Lue, dx: number, dy: number, h: number): boolean {
  *  du lieu (`sol-m`, second canal), en quatre points au moins sur cinq, le centre et les coins (le bord d'un trottoir a parfois sa bande). Terre, sable, gazon et enrobé n'en ont pas. */
 function dallage(p: PaquetZone, lu?: Uint8Array): (q: Lue) => boolean {
   const m = p.mailles.find(m => m.nom === `${p.nom}-sol`), t = p.tex.find(t => t.nom === 'sol-m'); if (!m || !t) return () => false;
-  const masque = lu ?? t.data;
   const P = m.att.position.a, U = m.att.uv.a, I = m.idx, A = new THREE.BufferAttribute(P, 3), B = new THREE.Vector3(), O = new THREE.Vector3();
   // les faces à plat au niveau du trottoir ou juste au-dessus
-  const plats: number[] = [], lire = (i: number) => aire(A, I, i);
-  for (let i = 0; i < I.length; i += 3) { const h = P[I[i] * 3 + 1]; if (h > 0.09 && h < 0.5 && P[I[i + 1] * 3 + 1] === h && P[I[i + 2] * 3 + 1] === h && lire(i)) plats.push(i); }
+  const lire = (i: number) => aire(A, I, i), plats = [...I.keys()].filter(i => { const h = P[I[i] * 3 + 1]; return i % 3 < 1 && h > 0.09 && h < 0.5 && P[I[i + 1] * 3 + 1] === h && P[I[i + 2] * 3 + 1] === h && lire(i); });
   return s => {
     let n = false;
     for (const i of plats) {
@@ -83,7 +81,7 @@ function dallage(p: PaquetZone, lu?: Uint8Array): (q: Lue) => boolean {
       // la feuille est plaquée d'un bloc : même hors de ce triangle, il donne le bon point du masque
       const dalle = ([x, y]: number[]) => {
         situer(x, y); const L = (k: number, n: number) => ((B.x * U[I[i] * 2 + k] + B.y * U[I[i + 1] * 2 + k] + B.z * U[I[i + 2] * 2 + k]) % 1 + 1) % 1 * n | 0;
-        return masque[(L(1, t.h) * t.l + L(0, t.l)) * t.c + 1] > 190;
+        return (lu ?? t.data)[(L(1, t.h) * t.l + L(0, t.l)) * t.c + 1] > 190;
       };
       n = [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].filter(dalle).length > 3;
     }
@@ -123,7 +121,7 @@ export function* isoler(p: PaquetZone, cuites: readonly Cuite[], masque?: Uint8A
       }
     }
   }
-  l.forEach((q, k) => { const [t, x, y] = tete[k], a = Math.atan2(y, x); if (/^c|^mat/.test(q.genre)) q.cap = q.genre === 'candelabre' ? a / 2 : a; if (t) q.jour = Math.min(1, Math.max(0.27, t)); });
+  l.forEach((q, k) => { const [t, x, y] = tete[k], a = Math.atan2(y, x); if (/^c|^mat/.test(q.genre)) q.cap = q.genre === 'candelabre' ? a / 2 : a; if (t) q.jour = Math.max(0.27, part(t)); });
   // un triangle n'a qu'une pièce, la première au bon dessin ; `recenser` met les feux après potelets et mâts, sur lesquels leur large profil mord
   const pris = new Set<number>(), L: Piece[] = [];
   for (const q of l) {
@@ -142,8 +140,6 @@ export function* isoler(p: PaquetZone, cuites: readonly Cuite[], masque?: Uint8A
   });
   return L;
 }
-const F = new THREE.Triangle();
-const aire = (P: THREE.BufferAttribute, I: ArrayLike<number>, i: number) => F.setFromAttributeAndIndices(P, I[i], I[i + 1], I[i + 2]).getArea();
 const commun = (g: Exclude<Genre, 'grille'>, n: number, a: number) => { const [, tri, min, max] = SIMPLES[g]; return n >= tri && a > min && a < max; };
 /** Vers le soleil, repère du rendu (`VERS_SOLEIL` de tools/map/zones_outils.py). */
 const SOLEIL = [-0.794, 0.507, 0.336];
@@ -176,10 +172,10 @@ export function percer(g: THREE.BufferGeometry, x: number, y: number, cap: numbe
 const TAILLE = [16000, 2600];
 /** Sacs différents : une corbeille prend l'un d'eux d'après sa place. */
 const SACS = 6;
-const MOULES = new Map<string, (THREE.BufferGeometry | undefined)[]>();
+const MOULES = new Map<string, Modele>();
 const moule = (q: Piece) => {
   const n = q.genre === 'corbeille' ? bruit(q.x, q.y) * SACS | 0 : 0, c = q.genre + n; let g = MOULES.get(c);
-  if (!g) { const m: Modele = MODELES[q.genre]((n + 0.5) / SACS); MOULES.set(c, g = [m.metal, m.images]); } return g;
+  if (!g) MOULES.set(c, g = MODELES[q.genre]((n + 0.5) / SACS)); return g;
 };
 /** Triangles qu'une pièce ajoute en entrant. */
 export const surplus = (q: Piece) => moule(q).reduce((n, g) => n + (g ? g.index!.count / 3 : 0), -q.simple);
@@ -190,7 +186,7 @@ function poser(r: THREE.BufferGeometry, o: number, q: Piece, g: THREE.BufferGeom
   const [p, m, k, u] = NOMS.map(n => g.attributes[n]?.array), A = NOMS.map(n => r.attributes[n] as THREE.BufferAttribute | undefined), [P, N, C] = A.map(a => a?.array as Float32Array), c = Math.cos(q.cap), s = Math.sin(q.cap), ton = u ? 1 : 0.86 + 0.28 * bruit(q.x, q.y);
   for (let i = 0, j = 0, a = o * 3, b = o * 4; i < p.length; i += 3, j += 4, a += 3, b += 4) {
     const x = p[i], y = p[i + 1], z = p[i + 2], X = m[i] * c + m[i + 2] * s, Z = m[i + 2] * c - m[i] * s;
-    const dos = Math.min(1, Math.max(0, 0.4 - (X * SOLEIL[0] + m[i + 1] * SOLEIL[1] + Z * SOLEIL[2]) * 3.3)), f = (r: number) => ton * ((u ? y < 0.1 : k[j + 3] > 0.9 && q.genre !== 'corbeille') ? 1 : q.jour + (r - q.jour) * dos);
+    const dos = part(0.4 - (X * SOLEIL[0] + m[i + 1] * SOLEIL[1] + Z * SOLEIL[2]) * 3.3), f = (r: number) => ton * ((u ? y < 0.1 : k[j + 3] > 0.9 && q.genre !== 'corbeille') ? 1 : q.jour + (r - q.jour) * dos);
     P[a] = q.x + x * c + z * s; P[a + 1] = y; P[a + 2] = z * c - x * s - q.y; N[a] = X; N[a + 1] = m[i + 1]; N[a + 2] = Z; C[b] = k[j] * f(1.7); C[b + 1] = k[j + 1] * f(1.5); C[b + 2] = k[j + 2] * f(1.32); C[b + 3] = k[j + 3];
   }
   if (u) (A[3]!.array as Float32Array).set(u, o * 2);
@@ -218,7 +214,7 @@ function trou(r: Reserve, k: number, n: number): number {
  *  la distance rapportée à la portée du genre, adoucie (un kiosque à 20 m vaut une borne à 11,5 m), donc une grosse pièce proche avant de petites
  *  lointaines ; en tête, celles qu'un échange récent retient (`REPOS`). */
 export function servir(r: Reserve, lieux: Mobilier[], x: number, y: number): void {
-  if (Math.hypot(x - r.x, y - r.y) < 0.3 && lieux.length === r.lieux.length && lieux.every((m, k) => m === r.lieux[k])) return;
+  if (Math.hypot(x - r.x, y - r.y) < 0.3 && !r.lieux[lieux.length] && lieux.every((m, k) => m === r.lieux[k])) return;
   r.x = x; r.y = y; r.lieux = lieux;
   let reste = PLAFOND; const l: [number, Piece, Mobilier][] = [], garde = new Map<Piece, Mobilier>(), sales = new Set<Mobilier>();
   for (const m of lieux) {
