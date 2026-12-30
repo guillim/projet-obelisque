@@ -102,6 +102,8 @@ void plisDe( out vec3 p, out vec3 q, out float ciel ) {
 		vec4 a = texelFetch( uPlis, ivec2( c + k * 2, l ), 0 ); p += w * a.xyz; ciel += w * a.w; q += w * texelFetch( uPlis, ivec2( c + k * 2 + 1, l ), 0 ).xyz;
 	}
 	q = normalize( q );
+	// sous le haut, le pantalon rentre : sa taille et ses poches ne percent pas l'ourlet
+	if ( b > 0 ) p -= q * 0.028 * smoothstep( uOurlet + 0.01, uOurlet + 0.07, position.y );
 }
 `;
 const COULEUR = `float roughnessFactor = roughness;
@@ -115,7 +117,7 @@ const COULEUR = `float roughnessFactor = roughness;
 	toile = mix( toile, vec3( dot( toile, vec3( 0.3, 0.55, 0.15 ) ) ) * vec3( 1.25, 1.3, 1.35 ), vTissu.w * smoothstep( 0.55, 1.0, ciel ) * 0.6 );
 	// écusson brodé, petit, entre les épaules
 	vec2 qe = vec2( vRepos.z, vRepos.y - vTissu.y ) * ${TENUE.reduit.toFixed(2)};
-	if ( haut > 0.5 && vRepos.x < vTissu.z && abs( qe.x ) < 0.125 && qe.y > -0.1 && qe.y < 0.115 ) { vec3 em = emblemeDos( qe, pxM * ${TENUE.reduit.toFixed(2)} ); toile = mix( toile, vShirt, em.x ); toile = mix( toile, vShirt * 0.55, max( em.y, em.z ) ); }
+	if ( haut > 0.5 && vRepos.x < vTissu.z && abs( qe.x ) < 0.125 && qe.y > -0.1 && qe.y < 0.115 ) { vec3 em = emblemeDos( qe, pxM * ${TENUE.reduit.toFixed(2)} ); toile = mix( toile, vShirt, em.x ); toile = mix( toile, ${v3(TENUE.brode)}, max( em.y, em.z ) ); }
 	diffuseColor.rgb = toile * mix( 1.0, ciel, ${TISSU.creux.toFixed(2)} );
 	if ( ! gl_FrontFacing ) diffuseColor.rgb *= 0.45;`;
 
@@ -153,9 +155,10 @@ export class TenueHeros {
     const plis = new THREE.DataTexture(demi, large, lignes, THREE.RGBAFormat, THREE.HalfFloatType); plis.needsUpdate = true;
     this.w = new Float32Array(places * 24); this.poids = new THREE.DataTexture(this.w, 6, places, THREE.RGBAFormat, THREE.FloatType); this.poids.needsUpdate = true;
     this.calc = poidsTenue(t, joints);
+    let ourlet = 9; for (let i = 0; i < t.n; i++) if (!t.bas[i]) ourlet = Math.min(ourlet, t.base[i * 3 + 1]);
     const mat = new THREE.MeshStandardMaterial({ roughness: TISSU.rugueux, metalness: 0, side: THREE.DoubleSide }), ep = joints[B.upperarm_l], dos = new THREE.Vector2(ep.y + TENUE.dos, ep.x);
-    patch(mat, bones, sh => { suivreLumiere(scene); Object.assign(sh.uniforms, { uCielBord: LUM.uCielBord, uJour: LUM.uJour, uPlis: { value: plis }, uPoids: { value: this.poids }, uDos: { value: dos } }); ombreRecue(sh);
-      sh.vertexShader = 'uniform vec2 uDos;' + SOMMET.replace('RANG_POIDS', 'gl_InstanceID') + sh.vertexShader.split('gl_InstanceID').join('int( aRang + 0.5 )')
+    patch(mat, bones, sh => { suivreLumiere(scene); Object.assign(sh.uniforms, { uCielBord: LUM.uCielBord, uJour: LUM.uJour, uPlis: { value: plis }, uPoids: { value: this.poids }, uDos: { value: dos }, uOurlet: { value: ourlet } }); ombreRecue(sh);
+      sh.vertexShader = 'uniform vec2 uDos; uniform float uOurlet;' + SOMMET.replace('RANG_POIDS', 'gl_InstanceID') + sh.vertexShader.split('gl_InstanceID').join('int( aRang + 0.5 )')
         .replace('vShirt = aShirt;', 'vShirt = aShirt; vec3 posT, norT; float cielT; plisDe( posT, norT, cielT ); vRepos = position; vBord = aBord; vTissu = vec4( cielT, uDos, aBasT );')
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n\tobjectNormal = norT;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed = posT;');
       sh.fragmentShader = 'uniform float uJour; uniform vec4 uCielBord; varying float vSoleil; varying vec3 vShirt; varying vec4 vBord; varying vec4 vTissu; varying vec3 vRepos;\nconst float gPeau = 0.0; const float gFace = 1.0;\n' + EMBLEME_GLSL + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUMIERE)
