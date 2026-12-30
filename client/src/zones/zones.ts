@@ -29,6 +29,8 @@ import { auSoleil, BASE_DEDANS, CIEL_BAS, figerDedans, lumiereDedans, oeilDe, ty
 import { LUM } from '../personnages/lum';
 import { hdBase } from '../hd';
 import { rives } from './rives';
+import { LIEUX_MOBILIER, monterMobilier, type Mobilier } from './mobilier';
+import { platanePres, SOMMETS_PLATANE } from './mobilier-modeles';
 import { VITRE_LEVEE, VITRE_REFLET, vitreSansPalais } from '../decor/vitrages';
 
 /** Un paquet nomme ses matériaux ; ce sont ceux de la place, retrouvés par leur nom sur un maillage simple déjà dans la scène
@@ -78,7 +80,7 @@ interface Active {
   cat: ZoneCat; cycle: Cycle; essai: number; /** T441 : temps de jeu (s) depuis le dernier progrès du chargement, et depuis son début ; la page est passée en arrière-plan pendant cet essai. */ arret: number; duree: number; absente: boolean; /** T755 : le texte du paquet est en main (cache ou réseau) : ce qui reste est au téléphone. */ enMain: boolean; coupe: AbortController | null; paquet: PaquetZone | null; etatPaquet: Entree['paquet']; raison: string;
   /** T735 : ce qui a retiré du paquet ce qu'une course a sur sa route (null : rien, le lieu ordinaire). */ deblai: Deblai | null;
   /** Textures et matériaux du paquet, par leur nom (T736 : une devanture proche peut s'en servir). */ tex: Map<string, THREE.Texture>; mats: Map<string, THREE.Material | null>;
-  retenue: number; mailles: THREE.Mesh[]; textures: THREE.Texture[]; materiaux: THREE.Material[]; bitmaps: Map<string, ImageBitmap>; geometries: THREE.BufferGeometry[]; copies: Copies | null; /** T283 : pièces de la place voilées au fond de la zone, et si elles le sont. */ voiles: THREE.Object3D[][]; voile: boolean[]; garees: Garee[]; assis: Assis[]; sieges: Siege[]; peuple: Peuple | null; montree: boolean; /** T381, chaîne de zones : solides et aire inscrits. */ inscrite: boolean; chantier: Generator<true | void, void, void> | null; fini: boolean; t0: number; tRecu: number; mes: MesuresZone | null;
+  retenue: number; mailles: THREE.Mesh[]; textures: THREE.Texture[]; materiaux: THREE.Material[]; bitmaps: Map<string, ImageBitmap>; geometries: THREE.BufferGeometry[]; copies: Copies | null; /** T1070 */ mobilier: Mobilier | null; /** T283 : pièces de la place voilées au fond de la zone, et si elles le sont. */ voiles: THREE.Object3D[][]; voile: boolean[]; garees: Garee[]; assis: Assis[]; sieges: Siege[]; peuple: Peuple | null; montree: boolean; /** T381, chaîne de zones : solides et aire inscrits. */ inscrite: boolean; chantier: Generator<true | void, void, void> | null; fini: boolean; t0: number; tRecu: number; mes: MesuresZone | null;
 }
 /** Ce que le jeu ajoute à une zone (la foire des Tuileries, jeu/foire.ts) : ses obstacles, inscrits avec ceux du paquet, ses maillages, montés
  *  par le même chantier puis montrés avec les autres (un maillage de `mobiles` règle lui-même sa vue), et l'annonce de l'ouverture. */
@@ -96,7 +98,7 @@ const annexesDe = (cat: ZoneCat): Annexe[] => (cat.annexes ?? []).flatMap(x => {
   const k = ZONES.indexOf(cat), j = ZONES.findIndex(z => z.nom === x.voisin), i = PORTES.findIndex(p => ((p.a === k && p.b === j) || (p.a === j && p.b === k)) && (p.nom ?? '') === (x.porte ?? ''));
   return j < 0 || i < 0 ? [] : [{ cle: cleAnnexe(x), paq: paquetAnnexe(cat.nom, x), voisin: j, porte: i, portee: x.portee ?? ANNEXE.PORTEE, etat: 'attente' as const, coupe: null, pres: false, vue: false, coupee: false, parti: false }];
 });
-const zones: Active[] = ZONES.map(cat => ({ deblai: null, desaxe: false, annexes: annexesDe(cat), attente: -1, coupes: [], cat, cycle: cycleNeuf(), essai: 0, arret: 0, duree: 0, recu: 0, absente: false, enMain: false, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', retenue: -1, mailles: [], geometries: [], copies: null, voiles: (cat.voile ?? []).map(() => []), voile: (cat.voile ?? []).map(() => false), garees: [], assis: [], sieges: [], peuple: null, montree: false, inscrite: false, textures: [], materiaux: [], bitmaps: new Map(), chantier: null, fini: false, tex: new Map(), mats: new Map(), t0: 0, tRecu: 0, mes: null }));
+const zones: Active[] = ZONES.map(cat => ({ deblai: null, desaxe: false, annexes: annexesDe(cat), attente: -1, coupes: [], cat, cycle: cycleNeuf(), essai: 0, arret: 0, duree: 0, recu: 0, absente: false, enMain: false, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', retenue: -1, mailles: [], geometries: [], copies: null, mobilier: null, voiles: (cat.voile ?? []).map(() => []), voile: (cat.voile ?? []).map(() => false), garees: [], assis: [], sieges: [], peuple: null, montree: false, inscrite: false, textures: [], materiaux: [], bitmaps: new Map(), chantier: null, fini: false, tex: new Map(), mats: new Map(), t0: 0, tRecu: 0, mes: null }));
 export function brancherZones(h: Hote): void {
   hote = h;
   document.addEventListener?.('visibilitychange', () => {
@@ -265,13 +267,27 @@ function partVue(a: Active, g: THREE.BufferGeometry, ordre: number, transparent:
   const i = g.index!.array as Uint16Array, r = vusDuPorche(c, g.attributes.position.array, i, !transparent); if (!r) return null;
   g.setIndex(new THREE.BufferAttribute(r.idx, 1)); g.setDrawRange(0, i.length); return { tout: i.length, tranches: r.tranches, ordre };
 }
+/** T1070 : l'atlas de feuilles deux fois plus fin (tools/map/feuilles_fines.py), mêmes cases que celui des paquets, demandé une fois et partagé ;
+ *  absent, le lieu garde le sien. */
+let feuilles: Promise<THREE.Texture> | null = null;
+async function feuillesFines(a: Active, h: Hote): Promise<void> {
+  const m = a.mats.get('z-feuilles') as THREE.MeshBasicMaterial | undefined; if (!m || location.protocol === 'file:') return;
+  try {
+    const t = await (feuilles ??= (async () => {
+      const p = { tex: [{ nom: 'f', c: 0, type: 'image/webp', aniso: 4, srgb: true, data: deBase64(await (await fetch('tex/feuilles-1.txt', { credentials: 'same-origin' })).text()) } as TexZone] } as PaquetZone, im = new Map<string, ImageBitmap>();
+      await decoder(p, im, () => false, () => {}); const x = textureDe(p.tex[0], im.get('f'));
+      h.renderer.initTexture(x); return x;
+    })());
+    m.map?.dispose(); m.map = t;
+  } catch { /* le lieu garde son atlas */ }
+}
 /** Le chantier : une étape par texture (envoyée à la carte graphique avec ses mipmaps), une par maillage, puis les programmes, puis une image où tout est dessiné à taille nulle. */
 function* chantier(a: Active): Generator<true | void, void, void> {
   const h = hote!, p = a.paquet!, plus = PLUS.get(a.cat.nom);
   a.deblai?.(p);
   if (plus) { p.sim.solides.push(...plus.solides()); if (plus.aires) p.sim.aire.push(...plus.aires()); }   // avant les gens : personne ne traverse un manège ou un train
   const mats = a.mats = new Map(), tex = a.tex = new Map<string, THREE.Texture>();
-  let attendu = 0;
+  let attendu = 0; const commun = LIEUX_MOBILIER.includes(a.cat.nom);
   for (const t of p.tex) {
     // B549 : une texture ne s'envoie pas dans l'image où un autre paquet envoie les siennes, sauf à attendre trop longtemps
     while (envoiEnCours && attendu < ATTENTE_MAX) { attendu++; yield; }
@@ -288,6 +304,7 @@ function* chantier(a: Active): Generator<true | void, void, void> {
   for (const m of p.mailles) {
     if (!m.modele && !mats.has(m.mat)) mats.set(m.mat, materiau(h.scene, m.mat));
     const mat = mats.get(m.mat); if (!mat && !m.modele) throw new Error(`matériau inconnu : ${m.mat}`);
+    if (m.modele && m.nom === 'platane' && commun && m.att.position.a.length === 3 * SOMMETS_PLATANE) { const { index, ...att } = platanePres(m.att.position.a); m.idx = index; for (const k in att) m.att[k] = { a: att[k as keyof typeof att], t: 3 }; }
     const g = geometrieDe(m), traiter = traiteur(a, m, p.mats);
     if (m.mat === 'z-seine' || m.mat === 't38-seine') rives(g, m.mat === 'z-seine');
     // T783 : l'appareil de la pierre des quais se lit dans `aLocal` (T390), que le paquet n'a pas : ses positions, le même tampon
@@ -307,6 +324,13 @@ function* chantier(a: Active): Generator<true | void, void, void> {
     a.copies = monterCopies(h.scene, a.cat.nom, p.inst, modeles, parNom, n => p.mats.find(d => d.nom === n)?.base ?? n);
     a.copies.maj(joueurX, joueurY); a.mailles.push(...a.copies.mailles); a.geometries.push(...a.copies.geometries);
     yield;
+  }
+  if (commun) {
+    // T1070 : les pièces simples cuites cèdent la place, de près, à celles de la bibliothèque commune
+    const metal = materiau(h.scene, 'vcMetal'), im = h.scene.getObjectByName('t321-affiches') as THREE.Mesh | undefined, de = (mat: string) => a.mailles.filter(o => (o.material as THREE.Material).name === mat && !o.userData.vus && !o.userData.annexe).map(o => o.geometry);
+    if (metal && im) a.mobilier = yield* monterMobilier(p, de('vcFlat').map(g => ({ g, fixe: a.coupes.find(c => c.g === g)?.d.tete.length ?? g.index!.count })), de('z-sol'), metal, hdBase(im.material as THREE.Material));
+    if (a.mobilier) { a.mailles.push(...a.mobilier.mailles); a.geometries.push(...a.mobilier.mailles.map(o => o.geometry)); }
+    void feuillesFines(a, h); yield;
   }
   if (plus) { const q = yield* plus.mailles(); for (const o of q.mailles) { o.userData.mobile = q.mobiles.includes(o); a.mailles.push(o); a.geometries.push(o.geometry); } yield; }
   // T280 puis T270 : gens assis et voitures garées (leurs solides rejoignent ceux du paquet avant l'ouverture) puis passants, par tranches
@@ -330,7 +354,7 @@ function liberer(a: Active): void {
   for (const m of a.materiaux) m.dispose();
   for (const t of a.textures) t.dispose();
   for (const b of a.bitmaps.values()) b.close();
-  a.sieges = []; a.mailles = []; a.geometries = []; a.copies = null; a.materiaux = []; a.textures = []; a.tex = new Map(); a.mats = new Map(); a.bitmaps = new Map(); a.paquet = null; a.chantier = null; a.fini = false; a.attente = -1; a.coupes = [];
+  a.sieges = []; a.mailles = []; a.geometries = []; a.copies = a.mobilier = null; a.materiaux = []; a.textures = []; a.tex = new Map(); a.mats = new Map(); a.bitmaps = new Map(); a.paquet = null; a.chantier = null; a.fini = false; a.attente = -1; a.coupes = [];
   for (const x of a.annexes) { x.coupe?.abort(); x.coupe = null; x.etat = 'attente'; x.pres = x.vue = x.coupee = x.parti = false; } a.etatPaquet = 'attente'; a.essai++; a.coupe?.abort(); a.coupe = null;
 }
 /** T283 : un maillage du paquet qui a une portée rétrécit vers le sol sur son dernier cinquième, puis n'est plus dessiné. */
@@ -457,7 +481,8 @@ function reglerAnnexes(a: Active): void {
 /** Retire du dessin les bouts que les annexes ou les devantures proches (T736) remplacent ; `cle` : les seuls maillages qui portent ce bout-là. */
 function recouper(a: Active, cle?: string): void {
   const cachees = boutsCaches(a.annexes, zones.filter(z => z.montree).map(z => z.cat.nom)); for (const p of DEVANTURES) if (p.a === a && p.montree) cachees.add(coupePres(p.cat.cle));
-  for (const { g, d } of a.coupes) if (cle === undefined || d.bouts.some(b => b[0] === cle)) { const i = g.index!; g.setDrawRange(0, garder(d, i.array as Uint16Array, cachees)); i.needsUpdate = true; }
+  for (const { g, d } of a.coupes) if (cle === undefined || d.bouts.some(b => b[0] === cle)) { const i = g.index!; g.setDrawRange(0, garder(d, i.array as Uint16Array, cachees)); i.clearUpdateRanges(); i.needsUpdate = true; }
+  a.mobilier?.refaire();
 }
 /** T736 : les devantures en haute définition de tous les lieux (docs/lieux/devantures-hd.md) : règle dans pres.ts, chacune chargée et rendue à part. */
 interface Devanture extends Proche { metier: Metier | null; a: Active; cat: PresCat; coupe: AbortController | null; raison: string; /** Temps de jeu (s) passé à télécharger. */ duree: number; /** Son propre paquet est arrivé. */ arrivee: boolean; recue: Recue; chantier: Generator<true | void, void, void> | null; mailles: THREE.Mesh[]; textures: THREE.Texture[]; materiaux: THREE.Material[] }
@@ -1030,6 +1055,7 @@ export function imageZones(envoi = false, tranche = TRANCHE_MS): void {
     const vue = a.montree;
     if (vue && a.annexes.length) reglerAnnexes(a);
     if (vue && a.copies && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) a.copies.maj(joueurX, joueurY);
+    if (vue) a.mobilier?.maj(joueurX, joueurY);
     // T271 : ce que la caméra a tout entier dans son dos n'est pas dessiné
     if (hote && vue && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) {
       if (a.cat.axe) desaxer(a);
