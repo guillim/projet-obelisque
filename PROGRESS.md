@@ -11617,7 +11617,7 @@ Décision, coût et liste de retrait : `docs/domaines/decor/sculpture.md`, « Pa
 - **Renvois corrigés** vers les sujets : `docs/regles/strictes.md` (carabine → `jeu/noel.md`, langue de l'interface → `jeu/langues.md`), `docs/regles/projet.md`, `CONTRIBUTING.md`, `decor/{sol,monde,camera,mondes,mobilier}.md`, `tests.md`, `voitures.md`, `reseau.md`. Laissés : `zones.md` (à 12 octets de son plafond), `personnages.md` et `comportements.md` (tâches parallèles), `docs/lieux/malesherbes.md`, les histoires, deux commentaires du code (`jeu/trottinette.ts`, `jeu/textes.ts` : `docs/domaines/jeu.md`, toujours juste).
 - **Vérifié.** `python3 tools/docs/domaine.py couverture` : 188 numéros, 0 introuvable (2 dans l'histoire seule) ; 371 noms de fichiers, 0 introuvable (15 dans l'histoire seule, autres écritures des mêmes fichiers) ; `node test/docs.mjs` : 0 échec. Aucun essai vitest ne lit `jeu.md`. **Non lancés :** vitest (entier ou ciblé), tout essai de rendu. **Non vérifié :** chaque phrase des règles gardées n'a pas été rejouée contre le code, seulement les identifiants et les constantes citées.
 
-## 2026-12-30 — T1160 : grandes masses d'ombre et de soleil, de jour (essai, à juger)
+## 2026-12-30 — T1160 : grandes masses d'ombre et de soleil, de jour (adoptée le 30 décembre avec la 2e passe)
 
 Décisions, réglages, chiffres et limites : `docs/domaines/lumiere/sol.md` (règles), `docs/domaines/lumiere/histoire/sol.md` (récit et chiffres). Quatre commits de code, un par piste, dans l'ordre : sol et nuages, arbres, bâtiments, ville lointaine.
 
