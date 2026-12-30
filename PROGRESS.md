@@ -11566,7 +11566,7 @@ Demande du propriétaire : `CLAUDE.md` « beaucoup trop gros », « en dessous d
 - **Non vérifié** : aucun chiffre du §2 n'a été remesuré, d'où leur retrait. Langue : les fichiers déplacés restent en anglais, comme l'ancien `CLAUDE.md`.
 - **Non faits** : vitest entier, tout essai de rendu.
 
-## T1123 : tenue et cheveux du héros vus de dos (30 décembre)
+## T1125 : tenue et cheveux du héros vus de dos (30 décembre)
 
 Règles, coût et limites : `docs/domaines/personnages.md` (« Player's cloth outfit », « Player's hair strands »). Outils : `tools/humans/tenue/LISEZMOI.md`. Essai sur la branche `t1122-heros-tenue` (la tâche s'appelait T1122 au départ).
 

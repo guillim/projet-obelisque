@@ -181,7 +181,7 @@ export const GENRE_PROMENEUR = 0, GENRE_JOUEUR = 1, GENRE_FOULE = 2;
 // Une personne qui attend son nouveau corps et reste en vue le prend quand même au-delà de SWAP_DIST de la caméra (les deux corps
 // y sont à leur niveau lointain, hauts d'une vingtaine de pixels), la plus lointaine d'abord, une seule toutes les SWAP_MS (en
 // temps et non en images : dix personnes en 3 s quelle que soit la cadence)
-/** Joueurs habillés en tissu à la fois, par corps (T1123) : NEAR_MAX borne déjà les corps détaillés. */
+/** Joueurs habillés en tissu à la fois, par corps (T1125) : NEAR_MAX borne déjà les corps détaillés. */
 const TENUES_MAX = 6;
 // clarté du tissu peint des profils de secours, ramenée à 1 sous la tenue du joueur (T224), comme `uTissu` sur ceux du paquet
 const HAUT_CLAIR = 1.3;
@@ -299,7 +299,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   // T431 : les deux niveaux éloignés d'un modèle du paquet sont les fiches d'un lot (`paire` vide) : comptés et remplis comme les autres, dessinés ensemble
   // pres (T432) : distance de la personne détaillée la plus proche dessinée dans l'image, liste complète ou non, et les deux suites d'indices
   // vus, ombres (T391) : instances dessinées dans l'image, et dans la carte d'ombre (les premières sont les mêmes)
-  interface Mesh { vus: number; ombres: number; pres?: { d: number; fin: boolean; suite: [number, number][] }; paire: [THREE.Material, THREE.Material][]; fondu: THREE.InstancedBufferAttribute; im: THREE.InstancedMesh; bones: THREE.DataTexture; data: Float32Array; shirt: THREE.InstancedBufferAttribute; ex: THREE.InstancedBufferAttribute | null; plus?: THREE.InstancedMesh[]; joueur?: boolean; bas?: THREE.InstancedBufferAttribute; chev?: THREE.InstancedBufferAttribute; motif?: THREE.InstancedBufferAttribute; vari?: Float32Array; /** T1123 : le tissu des joueurs, sur le corps détaillé */ tenue?: TenueHeros }
+  interface Mesh { vus: number; ombres: number; pres?: { d: number; fin: boolean; suite: [number, number][] }; paire: [THREE.Material, THREE.Material][]; fondu: THREE.InstancedBufferAttribute; im: THREE.InstancedMesh; bones: THREE.DataTexture; data: Float32Array; shirt: THREE.InstancedBufferAttribute; ex: THREE.InstancedBufferAttribute | null; plus?: THREE.InstancedMesh[]; joueur?: boolean; bas?: THREE.InstancedBufferAttribute; chev?: THREE.InstancedBufferAttribute; motif?: THREE.InstancedBufferAttribute; vari?: Float32Array; /** T1125 : le tissu des joueurs, sur le corps détaillé */ tenue?: TenueHeros }
   const meshes: Mesh[][] = [], lots: (() => void)[] = [], rest: THREE.Vector3[][] = [];
   // T176 : charnières des doigts de chaque corps (profils, puis modèles du paquet dans l'ordre de leur arrivée)
   const poingsU: Float32Array[] = [];
@@ -804,7 +804,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           // un joueur garde la couleur de son pantalon d'aujourd'hui
           if (genre[i] === GENRE_JOUEUR) m.bas?.setXYZ(k, JEAN[0], JEAN[1], JEAN[2]); else m.bas?.setXYZ(k, -1, 0, 0);
           m.chev?.setXYZW(k, -1, 0, 0, 1); m.motif?.setW(k, codeDe(i));
-          // T1123 : un joueur détaillé, dans l'image et hors d'un fondu, porte la tenue en tissu ; le code 8 retire son corps dessous
+          // T1125 : un joueur détaillé, dans l'image et hors d'un fondu, porte la tenue en tissu ; le code 8 retire son corps dessous
           if (m.tenue && habille && trame === 0 && genre[i] === GENRE_JOUEUR && m.tenue.poser(k, src, off, col[i * 3], col[i * 3 + 1], col[i * 3 + 2])) m.motif!.setW(k, codeDe(i) + 1); }
         // mains qui se ferment (T313, corps du paquet au niveau proche) : après les os de la ligne, effacées avant la distance de coupure comme les expressions
         if (lvl === 0 && m.bas) { const f = cx === undefined || cz === undefined ? 1 : 1 - sstep(EX_FADE[0], EX_FADE[1], hypot(px[i] - cx, pz[i] - cz));
@@ -888,7 +888,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       const loin = mod.listes.map(l => { const f = slot >= 0 ? listeFine(mod, slot, l.coupe) : null; return f?.length ? f : l.idx[2]; });
       // T398 : l'épaisseur des cheveux, au niveau proche (meches.ts)
       mod = duvet(mod, rang);
-      // T1123 : les mèches des joueurs, dans le même maillage découpé
+      // T1125 : les mèches des joueurs, dans le même maillage découpé
       const co = joueurs.length ? mechesHeros(mod, rang) : null; if (co) mod = { ...co.mod, racine: co.racine };
       if (loin.length < mod.listes.length) loin.push(new Uint16Array(0));
       // un seul jeu de sommets pour les maillages et les trois niveaux du modèle, qui ne diffèrent que par leur liste de triangles

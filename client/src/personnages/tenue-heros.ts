@@ -1,4 +1,4 @@
-// Tenue ample des joueurs vus de près (T1123) : un haut clair à manches remontées et un pantalon droit, dans un maillage à part posé
+// Tenue ample des joueurs vus de près (T1125) : un haut clair à manches remontées et un pantalon droit, dans un maillage à part posé
 // sur le corps du paquet (h1, f1). Les plis ne sont pas dessinés : ils viennent de vraies simulations de tissu faites hors ligne, une
 // par pose (tools/humans/tenue/), ramenées dans la pose de repos. Le nuanceur de sommets mélange ces six jeux selon la pose du moment,
 // côté gauche et côté droit à part : les plis changent avec le bras, la torsion et le pas, sans calcul de tissu en jeu.

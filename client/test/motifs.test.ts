@@ -149,7 +149,7 @@ describe('T158, deuxième passe : attributs du matériau de foule et tenue du jo
     // un joueur ne reçoit aucun motif de passant
     expect(couleurs([0.5, 0.3, 0.1], MOTIF_JOUEUR)).toEqual([[0.5, 0.3, 0.1], [0.5, 0.3, 0.1]]); expect(part([0, 1.2, 0.1], MOTIF_JOUEUR, { x: 0.2, y: 1.4 })).toBe(0);
   });
-  it('haut clair (T1123) : chacune des couleurs de joueur (col, poignets, écusson) s’en détache, il ne brûle pas au soleil, et le jean est bien plus sombre', () => {
+  it('haut clair (T1125) : chacune des couleurs de joueur (col, poignets, écusson) s’en détache, il ne brûle pas au soleil, et le jean est bien plus sombre', () => {
     const lum = (c: ArrayLike<number>) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], l = PLAYER_COLORS.map(h => lum(new THREE.Color(h).toArray()));
     if (mesure) console.log('luminance haut', lum(TENUE.toile).toFixed(4), 'jean', lum(JEAN).toFixed(4), 'joueurs', l.map(x => x.toFixed(3)).join(' '));
     const ecart = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);

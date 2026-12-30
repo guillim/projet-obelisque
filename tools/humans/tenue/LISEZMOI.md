@@ -1,4 +1,4 @@
-# Tenue en tissu des joueurs (T1123)
+# Tenue en tissu des joueurs (T1125)
 
 Produit `client/public/tex/t1-<modèle>-tenue.txt` : le haut et le pantalon des joueurs, avec six jeux de plis simulés par corps.
 Ne sert que hors ligne. Il faut `numpy`, `scipy`, `numba` et `pillow` (essayé avec 2.5.5, 1.18.1, 0.68.1 et 13.0.0), et `npm ci` dans `client/`.

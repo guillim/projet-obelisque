@@ -16,7 +16,7 @@ it('une empreinte par fichier de modèle du paquet, égale à celle du fichier d
   const version = PROCHES_VERSION, man = JSON.parse(fichierPaquet('manifeste')) as { version: string; modeles: { nom: string; v?: string; joueurs: number[] }[] };
   expect(man.version).toBe(version);
   const vraies: Record<string, string> = {};
-  // T1123 : et la tenue des modèles que portent les joueurs
+  // T1125 : et la tenue des modèles que portent les joueurs
   for (const m of man.modeles) for (const s of ['geo.txt', 'c.ktx2.txt', 'n.ktx2.txt', 'r.ktx2.txt', ...m.joueurs.length ? ['tenue.txt'] : []]) {
     const nom = `${s === 'tenue.txt' ? TENUE_VERSION : m.v ?? version}-${m.nom}-${s}`, b = lire('../public/tex/' + nom) as Uint8Array;
     vraies[nom] = await empreinte(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer, crypto.subtle);

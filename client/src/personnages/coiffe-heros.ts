@@ -1,4 +1,4 @@
-// Mèches des joueurs vus de près (T1123) : des cartes étroites et courbes plantées sur le crâne, du même maillage découpé que le duvet
+// Mèches des joueurs vus de près (T1125) : des cartes étroites et courbes plantées sur le crâne, du même maillage découpé que le duvet
 // (meches.ts) : aucun appel de dessin de plus, aucune texture. Elles séparent les cheveux en mèches, donnent un contour irrégulier et
 // un peu d'épaisseur. Un promeneur du même modèle ne les a pas : le nuanceur les replie (code de motif sous 7).
 // Une carte se reconnaît à ses UV, hors de l'atlas : u = 2 + rang + travers (0,02 à 0,98), v = 2 + avancée (0 racine, 1 pointe).

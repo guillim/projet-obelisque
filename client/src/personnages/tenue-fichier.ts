@@ -1,4 +1,4 @@
-// Lecture du fichier de tenue des joueurs (T1123) : sans rendu, pour que le chargeur du paquet (paquet.ts) ne tire pas les matériaux.
+// Lecture du fichier de tenue des joueurs (T1125) : sans rendu, pour que le chargeur du paquet (paquet.ts) ne tire pas les matériaux.
 /** Jeux de plis d'un sommet : une pose simulée chacun. */
 export const JEUX = 6;
 export interface Tenue3D { n: number; base: Float32Array; idx: Uint16Array; plis: Float32Array; bi: Float32Array; bw: Float32Array; bas: Uint8Array; exemples: number[][] }

@@ -9,7 +9,7 @@ const [fa, fb, nPairs = '20', onlyV] = process.argv.slice(2);
 const b = await lancer({ logiciel: true });
 // 60 s de simulation d'abord (file du camion à crêpes formée, comme en jeu), figures sculptées différées calculées
 const open = async f => { const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }); const p = await ctx.newPage();
-  // T1123 : en rendu logiciel sur une machine chargée, le délai de 15 s des paquets coupait les personnes ; le chargement n'est pas chronométré
+  // T1125 : en rendu logiciel sur une machine chargée, le délai de 15 s des paquets coupait les personnes ; le chargement n'est pas chronométré
   await p.addInitScript(() => { const s = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...a) => s(f, ms === 15000 ? 300000 : ms, ...a); });
   await p.goto('file://' + f + '#test'); await p.waitForFunction(() => window.__game, null, { timeout: 120000 }); await p.waitForTimeout(5000);
   // T52 : si la page charge le paquet de textures photo (?hd=1), la mesure attend qu'il soit posé
@@ -88,8 +88,8 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   // T74 : là où les personnes remplissent le plus l'écran : 6 puis 36 promeneurs tournés vers la caméra de jeu, de 3 à 11 m devant le
   // joueur au départ (6 au niveau proche, les autres au niveau lointain) ; une seule personne de près : `visage`
   'p-6': [24.5, -45, 2.3, 'gens', 6], 'p-36': [24.5, -45, 2.3, 'gens', 36],
-  // T1123 : le héros de dos au cadrage serré, puis de près, puis six joueurs habillés devant la caméra du jeu
-  't1123-dos': [40, -5, 0.06, 'dos', 2.85, 2.15], 't1123-pres': [40, -5, 0.06, 'dos', 1.25, 1.62], 't1123-six': [40, -5, 0.06, 'joueurs', 5],
+  // T1125 : le héros de dos au cadrage serré, puis de près, puis six joueurs habillés devant la caméra du jeu
+  't1125-dos': [40, -5, 0.06, 'dos', 2.85, 2.15], 't1125-pres': [40, -5, 0.06, 'dos', 1.25, 1.62], 't1125-six': [40, -5, 0.06, 'joueurs', 5],
   // T76 : trois couples de promeneurs en pleine étreinte, de profil, à 3,5 m devant le joueur (caméra du jeu), 0,75 s après le début du geste
   'p-calin': [24.5, -45, 2.3, 'calin', 3],
   // T83 : là où la caméra de jeu voit le plus de gens des foules sous 10,5 m après la mise en place : 4 marcheurs et 4 personnes arrêtées,

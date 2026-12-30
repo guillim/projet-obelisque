@@ -99,7 +99,7 @@ function demander(nom: string, basse: boolean, differe = false, sansCopie = fals
 }
 const prefixe = (m: Modele): string => m.v ?? PROCHES_VERSION;
 const fichiersDe = (m: Modele): string[] => SUFFIXES.map(s => `${prefixe(m)}-${m.nom}-${s}`);
-/** T1123 : le tissu de la tenue des joueurs, pour les modèles qu'ils portent (tools/humans/tenue/) ; facultatif : sans lui la tenue reste peinte. */
+/** T1125 : le tissu de la tenue des joueurs, pour les modèles qu'ils portent (tools/humans/tenue/) ; facultatif : sans lui la tenue reste peinte. */
 export const TENUE_VERSION = 't1';
 const fichierTenue = (m: Modele): string[] => m.joueurs.length ? [`${TENUE_VERSION}-${m.nom}-tenue.txt`] : [];
 async function chercherTenue(m: Modele, basse: boolean): Promise<Tenue3D | undefined> {
