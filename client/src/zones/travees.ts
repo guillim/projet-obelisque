@@ -17,40 +17,43 @@ export function couper(S: number[][], poly: number[][], f: (p: number[]) => numb
   for (let k = 2; k < dehors.length; k++) S.push(dehors[0], dehors[k - 1], dehors[k]);
   return dedans;
 }
-/** Une travée va d'un poteau au suivant (`x`, `y` : son milieu ; `long`) et garde le premier ; la dernière de la rangée (`fin`) garde les deux. */
-export interface Trouvee extends Point { genre: 'travee' | 'chaine'; cap: number; long: number; fin: boolean }
+/** Le dessus d'un poteau : `n` sommets vus, sa place `u` le long de la lisse en cours ; `seul` : une lisse le dépasse et n'en trouve pas d'autre. */
+interface Poteau extends Point { n?: number; u?: number; seul?: boolean }
+/** Une travée va du poteau `a` au suivant, `b` (`x`, `y` : son milieu ; `long`) et garde le premier ; la dernière de la rangée (`fin`) garde les deux. */
+export interface Trouvee extends Point { genre: 'travee' | 'chaine'; a: Poteau; b: Poteau; cap: number; long: number; suite?: Trouvee; fin?: boolean; /** a une travée avant elle */ apres?: boolean; /** jamais détaillée */ doute?: boolean }
 /** Hauteur du dessus d'un poteau, puis du milieu de ses lisses, hautes de 7 cm : barrière (gare.py), bornes à lisse (garnier_tour.py). */
 const RANGS = [[1.05, 0.255, 0.955], [0.9, 0.675]];
 /** Relève ces pièces dans les maillages `vcFlat` de `p` (`p.rangs`) et y coupe les lisses, un maillage par étape. */
 export function* relever(p: PaquetZone): Generator<void, void, void> {
-  const R: Trouvee[] = p.rangs = [], M = p.mailles.filter(m => m.mat === 'vcFlat' && !m.modele && !m.annexe), pieds: (Point & { n: number; u?: number })[][] = [[], []], lisses: [MailleZone, number, number, (Point & { w: number })[]][] = [];
-  for (const m of M) {
-    const P = m.att.position.a;
+  const R: Trouvee[] = p.rangs = [], pieds: Poteau[][] = [[], []], lisses: [MailleZone, [number, number, (Point & { w: number })[]][]][] = [];
+  for (const m of p.mailles) if (m.mat === 'vcFlat' && !m.modele && !m.annexe) {
+    const P = m.att.position.a, l: (typeof lisses)[0][1] = []; lisses.push([m, l]);
     for (let i = 0; i < finTete(m); i += 3) {
       const V = [0, 1, 2].map(c => { const w = m.idx[i + c], v = w * 3; return { x: P[v], y: -P[v + 2], h: P[v + 1], w }; }), vers = (z: number, e: number) => V.every(v => Math.abs(v.h - z) < e);
       RANGS.forEach(([z, ...L], k) => {
         // `x`, `y` : le centre des `n` sommets déjà vus de ce dessus
-        if (vers(z, 0.004)) for (const v of V) { let q = pieds[k].find(q => loin(q, v) < 0.15); if (!q) pieds[k].push(q = { ...v, n: 0 }); q.n++; q.x += (v.x - q.x) / q.n; q.y += (v.y - q.y) / q.n; }
-        if (L.some(z => vers(z, 0.039))) lisses.push([m, i, k, V]);
+        if (vers(z, 0.004)) for (const v of V) { let q = pieds[k].find(q => loin(q, v) < 0.15); if (!q) pieds[k].push(q = { ...v, n: 0 }); q.n!++; q.x += (v.x - q.x) / q.n!; q.y += (v.y - q.y) / q.n!; }
+        if (L.some(z => vers(z, 0.039))) l.push([i, k, V]);
       });
     }
     yield;
   }
-  for (const m of M) {
+  for (const [m, L] of lisses) {
     const S: number[][] = [], A = Object.values(m.att), n = m.att.position.a.length / 3;
-    for (const [o, i, k, V] of lisses) if (o === m) {
-      // une lisse a ses sommets à ses deux bouts : du premier au plus éloigné, la rangée ; `U` : ses poteaux, chacun à sa distance `u` du premier bout
-      const vers = (a: Point, b: Point) => Math.atan2(b.y - a.y, b.x - a.x), [a, c, d] = V, b = loin(a, c) > loin(a, d) ? c : d, cap = vers(a, b), l = loin(a, b) / 2;
-      const U = pieds[k].filter(q => { const [u, v] = repere(a, q, cap); q.u = u; return Math.abs(u - l) < l + 0.08 && Math.abs(v) < 0.05; }).sort((p, q) => p.u! - q.u!);
-      if (!U[1]) continue;
-      // un sommet : [le long de la rangée, puis tous ses attributs à la suite] ; le triangle d'origine reste, sans aire
-      let reste = V.map(v => [repere(a, v, cap)[0], ...A.flatMap(({ a, t }) => [...a.subarray(v.w * t, v.w * t + t)])]);
-      U.slice(1).forEach((q, j) => {
-        const o = U[j], fin = !U[j + 2], c = { x: (o.x + q.x) / 2, y: (o.y + q.y) / 2 };
-        if (!R.some(r => loin(r, c) < 0.2)) R.push({ genre: k ? 'chaine' : 'travee', ...c, cap: vers(o, q), long: q.u! - o.u!, fin });
-        reste = couper(S, reste, s => (fin ? -1 : s[0] - q.u!));
+    for (const [i, k, V] of L) {
+      const droite = (a: Point, b: Point) => ({ a, b, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, cap: Math.atan2(b.y - a.y, b.x - a.x), long: loin(a, b) });
+      // une lisse a ses sommets à ses deux bouts : sa diagonale donne son milieu `c` et sa demi-longueur `l`, l'arête d'après sa direction, toujours dans le même sens
+      const [c, d] = V.map((v, j) => droite(v, V[(j + 1) % 3])).sort((p, q) => q.long - p.long), l = c.long / 2, cap = Math.sin(d.cap + 2) < 0 ? d.cap + Math.PI : d.cap;
+      // les poteaux de sa ligne ; elle fait une travée de chaque écart qu'elle couvre au tiers, le reste rogné par un mur ou un autre objet
+      const U = pieds[k].filter(q => { const [u, v] = repere(c, q, cap); q.u = u; return Math.abs(v) < 0.07; }).sort((p, q) => p.u! - q.u!);
+      // un poteau au bout de la lisse n'a rien à couper ; un sommet : [le long de la rangée, puis tous ses attributs à la suite] ; le triangle d'origine reste, sans aire
+      let reste = V.map(v => [repere(c, v, cap)[0], ...A.flatMap(({ a, t }) => [...a.subarray(v.w * t, v.w * t + t)])]), coupee = false;
+      U.forEach((q, j) => {
+        const o = U[j - 1], u = q.u!; if (o && Math.min(u, l) - Math.max(o.u!, -l) > (u - o.u!) / 3 && !R.some(r => r.a === o && r.b === q)) R.push({ genre: k ? 'chaine' : 'travee', ...droite(o, q) });
+        if (Math.abs(u) < l - 0.1) { reste = couper(S, reste, s => s[0] - u); coupee = true; }
+        if (Math.abs(u) < l + 0.1 && (!o && u > 0.5 - l || !U[j + 1] && u < l - 0.5)) q.seul = true;
       });
-      m.idx.fill(V[0].w, i, i + 3);
+      if (coupee) { couper(S, reste, () => -1); m.idx.fill(V[0].w, i, i + 3); }
     }
     if (!S.length) continue;
     let o = 1;
@@ -58,4 +61,7 @@ export function* relever(p: PaquetZone): Generator<void, void, void> {
     // devant : les bouts qu'une annexe remplace se comptent depuis la fin
     m.idx = new (m.idx.constructor as Uint16ArrayConstructor)([...S.map((_, j) => n + j), ...m.idx]); yield;
   }
+  for (const r of R) { r.suite = R.find(q => q.a === r.b); if (r.suite) r.suite.apres = true; else r.fin = true; }
+  // rien n'est sûr quand deux travées partent du même poteau ou y finissent (un poteau d'une autre rangée s'en mêle), ni quand une lisse continue sans poteau
+  for (const r of R) r.doute = r.fin && r.b.seul || !r.apres && r.a.seul || R.some(q => q !== r && (q.a === r.a || q.b === r.b));
 }

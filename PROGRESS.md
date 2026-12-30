@@ -11762,3 +11762,11 @@ Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `client/src/
 - **Montage** : étape la plus longue du relevé 24,3 ms, au premier lieu lu (code froid, hors navigateur, Mac) ; 13,3 ms au pire ensuite.
 - **Temps d'image**, `garnier`, `ab-zones.mjs`, rendu logiciel, deux tours de 8 paires, témoin A/A avant chacun. `bornes` + 1,9 et + 2,7 % (A/A - 0,1 et + 0,2) : sort du bruit. `lisse` + 1,3 et + 0,7 % (A/A - 0,6 et - 0,7). `candelabre` + 1,1 et + 1,0 % (A/A - 0,5 et + 0,6). Appels égaux partout, jusqu'à 5 962 triangles de plus. Mesuré avant les derniers retraits (quelques triangles par poteau, page) et la fusion de `main`.
 - **Non vérifié** : iPhone, échange image par image, vitest entier, autres essais de rendu.
+
+### Retouches après relecture (30 décembre, branche `t1170-retouches`)
+
+- **Restes cuits.** Le nouvel essai en trouvait cinq sur la version en ligne, pas deux : `haussmann` (-39,6 ; 1022,0), `montmartre` (856,7 ; 1250,9), `augustin` (-88,4 ; 1015,1, un bout d'annexe), `mathurins` (-224,6 ; 868,6), et `capucines` (770,7 ; 1139,1), une dalle voisine et non une lisse. Causes : lisse rognée avant son poteau, direction prise sur la diagonale d'une lisse (de biais de 7 cm), poteau d'une autre rangée. 0 maintenant.
+- **Rangées entières.** Travées remplacées 547 → 560 : `haussmann` 92 (88), `augustin` 138 (135), `opera` 52 (48), `capucines` 68 (60), `invalides` 87 (80), `vendome` 33 et `maubeuge4` 20 (pareil), `mathurins` 25 (29), `montmartre` 45 (54). Perdues : 13, gagnées : 26. `garnier` : lisses 131 (132), lanternes 134 (133).
+- **Teinte à l'écran**, pixels sombres de la vue, pièce simple puis détaillée : `haussmann` de près 5,7 / 18,2 / 21,3 puis 5,9 / 17,1 / 16,1 (28,4 de bleu avant la retouche) ; `garnier` à la caméra du jeu 18,8 / 21,3 / 26,9 puis 18,7 / 21,6 / 26,4.
+- **Coûts.** Triangles par pièce inchangés (111 à 194, lanterne 450), donc temps d'image non remesuré. Page 4 987 502 → 4 987 984 octets (+ 482). Étape la plus longue du relevé 15,2 ms (hors navigateur, Mac). Balayage : 0 retour, 0 éclair, 13 199 sommets.
+- **Non vérifié** : iPhone, échange image par image, vitest entier, autres essais de rendu.
