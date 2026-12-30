@@ -1,16 +1,16 @@
 # Projet Obélisque — shared plan
 
-Open tasks and owners. Why: `CLAUDE.md`, `docs/domaines/`. Finished: `PLAN-archive.md`.
+Open tasks and owners. Why: `CLAUDE.md`, `docs/regles/`, `docs/domaines/`. Finished: `PLAN-archive.md`.
 
 ## How to use this file
 
-1. **Read** `CLAUDE.md`, then only your task's row: `grep -n '^| T18 ' PLAN.md`, then the `docs/domaines/` files of the paths you will touch (table in `CLAUDE.md`).
+1. **Read** `CLAUDE.md`, then only your task's row: `grep -n '^| T18 ' PLAN.md`, then the `docs/domaines/` files of the paths you will touch (table in `docs/regles/domaines.md`).
 2. **Claim** a task before starting: set `Status` to `doing` and put your name in `Owner`. Commit that first.
 3. **One task, one owner.** To change someone else's task, add a note under it.
 4. **Finish** by setting `Status` to `review` or `blocked` (`docs.mjs` refuses a `done` row here), with `Result` in at most 600 characters (state, what remains, limits), and add a line to the top of "Log" in `PLAN-archive.md`. The detail goes to the task's section of `PROGRESS.md`.
 5. When a task is merged, the orchestrator (or the merger) moves its row to "Tâches terminées" in `PLAN-archive.md` and adds one line at the top of "Done" there. A backlog row that is settled moves to "Backlog clos" there with its reason; if an idea remains, a short row keeps it here under the same ID. `node test/docs.mjs` fails above 50,000 bytes.
 6. **New ideas** go in the backlog (one line, at most 200 characters) under an ID reserved for you in your brief; never pick one yourself (`CLAUDE.md` §9). None left: put the line in your report. Do not start them unless the owner or the orchestrator ordered them into "Next".
-7. **Never mark `done` on trust.** `done` means the checks in `CLAUDE.md` section 7 ran and passed. If something was only checked in emulation, say so.
+7. **Never mark `done` on trust.** `done` means the checks of §7 (`docs/regles/verifications.md`) ran and passed. If something was only checked in emulation, say so.
 
 Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
@@ -18,12 +18,12 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | What | Since |
 |---|---|---|
+| T1100 | Mesurer la charge sur l'iPhone : demander d'abord la mise à jour de l'artefact « Test de charge » (`livraison.md`), l'ouvrir dans Safari (adresse : `performance.md`, « Load limits on a real iPhone »), renvoyer le texte copié. Ses chiffres passent avant la fluidité (B370, B424, B775) | 30 déc. |
 
 ## Next (ordered)
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T993 | `notredame`, points faibles : sol nu derrière les potelets (square, promenade) ; arrière de l'Hôtel-Dieu et son grand mur aveugle ; brume blanche à l'horizon depuis la promenade ; façades en double avec `orfevres` : 67 m² (y -236), 29 m² (x 2273), 19 m² (y -353), les ôter ouvre un trou, pavillon d'angle à 36,7 m contre 25 m pour le toit d'`orfevres` | todo | builder-visual | Après la mesure de fluidité et sa PR éventuelle. Propriétaire, 30 déc. : exception, ce seul lieu peut monter à 80 000 triangles, les autres restent à 60 000 ; limite du contrôle à changer dans cette tâche |
 | T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | In the game; `rue:` rows in `PLAN-archive.md`. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
 | T822 | `arts`: quai, pont des Arts | review | builder | v13, porte est ouverte (T824) ; `details-arts.md` |
 | T972 | **Devantures de la gare, seconde vague (`pepiniere`, `amsterdam`)** : rues et relevé T770 (`docs/details-havre.md`) | todo | builder-devanture-simple | 8 rue d'Amsterdam fait (T1042). Le reste, 25 devantures, est arrêté par le propriétaire (30 déc.) : ne rien lancer sans son accord. Un dessinateur par numéro, `devantures.md` |
@@ -39,8 +39,8 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians look really bad"; he likes cars, fluidity and gameplay) | doing | orchestrator | Stay on WebGL2. Limits: judged on a recent iPhone; same start, at most 25 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Now: T295 (daylight), independent look |
 | T1062 | Quatorze intérieurs partagés nouveaux, avec leur garniture (accord du propriétaire, 30 déc. ; après la rue des Mathurins ; avant T1061 ; sa propre PR) | todo | builder-interieur | Dans l'ordre, boutiques comptées sur les 1 052 des rues : bazar et tabac 20, souvenirs 17, téléphones et télévisions 17, coiffeur 16, meubles, literie et rideaux 15, vaisselle et cuisine 15, caviste 14, maroquinerie 13, librairie et papeterie 14, couture 12 (variante de `vetements` ?), sport 8, photo et cinéma 8, serrurier et outillage 8, lingerie 6 à 8 |
 | T1061 | Rattacher environ 40 commerces à une pièce qui existe (accord du propriétaire, 30 déc. ; après T1062 ; sa propre PR) | todo | builder-devanture | 25 `cantine asiatique` vers `asiatique`, 8 `emploi` et 7 `voyages` vers `agence` ; vérifier chaque enseigne, certaines clés sont mal étiquetées ; aux Mathurins (T1063) : `mtkochi`, `mtbol`, `mthako`, `mthako2`, `mtnouilles`, `mtnusa` |
-| T1070 | Bibliothèque commune de mobilier urbain, essai sur `haussmann` et `garnier` (propriétaire, 30 déc. : « encore trop lisse et pixelisé ») | review | builder-visual | Près du joueur (20 m ; grille 30, métro 45, kiosque 50), modèles détaillés à la place des pièces cuites : borne, potelet, feu, mât, candélabre, kiosque, bouche de métro ; grille d'arbre, platane proche, feuilles fines. Limites : garde-corps, réverbères à une lanterne encore simples (B1531) ; jamais vu sur iPhone. `moteur.md`, « Mobilier commun » |
-| T1110 | Corbeilles de rue à sac plastique vert dans le mobilier commun (propriétaire, 30 déc. : « plus réaliste avec les poubelles de Paris qui ont un sac plastique vert en dessous ») | review | builder-visual | Les 9 d'`haussmann` et les 9 de `garnier`, à moins de 20 m : poteau, cerceau, sac pendu à plis, contenu deviné, chacune un peu différente ; 340 triangles, aucun appel ni programme de plus. Sac opaque. Limites : simples au-delà de 20 m et dans les autres lieux (B1531) ; temps d'image non mesuré ; jamais vu sur iPhone. `moteur.md`, « Mobilier commun » |
+| T1122 | `CLAUDE.md` court (propriétaire, 30 déc. : « en dessous de 3 ko ») | review | builder | `CLAUDE.md` 29 996 → 2 509 octets : interdits, règles les plus oubliées, table « avant de… lis… » qui porte §1 à §9. Le reste dans `docs/regles/` (5 fichiers, 28 477 octets, lus au besoin). `docs.mjs` : plafonds, fichiers nommés, numéros § ; 8 essais rouges. Agents builder et relecteur lisent `strictes.md` et `verifications.md`. Supprimé : état du 23 déc. détaillé, récits d'incidents (`PROGRESS.md`). Non lancés : vitest entier, rendu |
+| T1111 | Mobilier commun étendu à toutes les zones (propriétaire, 30 déc. : « aucun problème pour étendre tout ce mobilier à toutes les autres zones » ; ce qui est dessiné autrement reste) | review | builder-visual | 37 lieux sur 46 ; 9 sans pièce au dessin commun. Réserve unique, 9 000 triangles au plus près du joueur, 2 appels au plus. Temps d'image + 1,4 à + 4,9 % (3 vues, Mac chargé). Limites : au-delà du plafond, les pièces les plus loin restent simples ; jamais vu sur iPhone. `moteur.md`, « Mobilier commun » |
 
 ## Rues en cours
 
@@ -74,6 +74,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 
 | ID | Idea |
 |---|---|
+| B1550 | (T1120, d'après le code) Manèges, traîneau, train : le pouce ne tourne plus la vue à l'horizontale, `rendu.ts` remet `look.dx` à zéro avant que leur caméra le lise ; la verticale marche | todo |
+| B1551 | (T1120) Trous étroits du sol au pied d'une façade : `tronchet` (-14,3 ; 934,1), `orfevres` vers (2116 ; -414) et (2117 ; -411) ; trouvés par les essais, non vus en jeu | todo |
 | B537 | Rouvert (T1034 ; fermé à tort par T1021) : monde de Noël, vus de (36 ; 14) vers le nord, trois morceaux vert sombre du sapin (`noel-sapin-aiguilles`) flottent dans le ciel. La PR #279 s'occupe du sapin | todo |
 | B1486 | (T1034, d'après le code, non vu en jeu) Les passants d'un lieu évitent la place d'un deux-roues, pas l'endroit où un joueur l'a reposé : leur grille est calculée à l'ouverture | todo |
 | B1464 | (T824) `pontneuf`: Monnaie, Mazarine, Institut, Palais and the prow of the Vert-Galant are plain shapes from the bridge | todo |
@@ -236,7 +238,8 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1543 | (T1064) `pres_auto.py --retirer` : le mur qu'une rue voisine cachait pour la boutique ôtée n'est rendu qu'au prochain bâti de cette voisine (invisible, derrière la vitrine peinte) |
 | B1511 | (T1043) `amsterdam` rebâti sans rien changer diffère de sa v18 (sources communes modifiées depuis) : regarder cet écart à l'assemblage de T972 |
 | B1530 | (T1070) Apporter aux trottoirs des rues les rangs de pavés, le caniveau et l'usure du sol de la place (même shader déjà) |
-| B1531 | (T1070) Mobilier commun : étendre `LIEUX_MOBILIER` aux autres lieux ; y ajouter garde-corps et les réverbères à une lanterne des abords de l'Opéra, dessinés sans ligne `vie.mobilier` ; `lampA` de la place leur irait |
+| B1531 | (T1070, T1111) Mobilier commun, reste : garde-corps des paquets et réverbères à une lanterne des abords de l'Opéra, dessinés sans ligne `vie.mobilier` ; `lampA` de la place leur irait |
 | B1525 | (T1090) Façades des palais creusées en géométrie ou en couleurs de sommets (sous-face des corniches, appuis, bandeau) : repeintes sur leurs toiles seulement, elles ne se voyaient pas à la caméra du jeu |
 | B1526 | (T1090) Faire suivre le soleil doré à ce qui garde le soleil de T91 (`JOUR`, `OMBRE_JOUR`) : ville lointaine cuite, ombres cuites des murs ; recuire les paquets de lieux |
 | B1527 | (T1090) Refaire sur l'ombre dorée du jour les relevés réglés sur celle de T91 : `OMBRE_FONCE_JOUR` (part de lumière + 12 %, bleu / rouge + 40 % des dalles à l'enrobé sombre) et `TACHE_SOL` (tache moins bleue que l'ombre du sol, 4 à 8 niveaux) ; puis resserrer les bornes de `lumiere.test.ts` et `t200.test.ts` |
+| B1552 | (T1122) Fichiers de `docs/domaines/` trop gros pour « lire en entier » : 1 500 197 octets ; `decor` 310 899, `personnages` 266 176, `comportements` 209 918, `jeu` 165 564 |

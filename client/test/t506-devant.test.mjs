@@ -7,7 +7,8 @@ import { boxU, boxV } from '@shared/world';
 import { charger } from './lieu/index.mjs';
 import { DEVANT, envahit, etatDevant, partDevant, regarderDevant } from '../src/decor/devant';
 import { viserSujet } from '../src/decor/efface';
-import { dansBoite, glisseMur } from '../src/zones/camera-mur';
+import { dansBoite } from '../src/zones/camera-mur';
+import { cameraPied } from './camera-pied';
 import { foot } from '../src/tuning';
 
 const L = 844, H = 390, camera = new THREE.PerspectiveCamera(62, L / H, 0.5, 900), lieux = [];
@@ -15,8 +16,8 @@ beforeAll(async () => { for (const nom of ['quai', 'galerie', 'rivoli', 'rohan']
 afterAll(() => { for (const { sim } of lieux) desinscrire(sim.nom); });
 /** Une image du jeu à pied en (x, y) au cap h. */
 function image(l, x, y, h, dt = 1) {
-  const cx = Math.cos(h), cy = Math.sin(h), out = [0, 0]; glisseMur({ aire: l.aire, cat: l.cat }, x - cx * foot.camDist, y - cy * foot.camDist, cx, cy, out);
-  camera.position.set(x - cx * foot.camDist + out[0], foot.camHeight, -(y - cy * foot.camDist + out[1])); camera.lookAt(x + cx * 2.4 + out[0], 1.25, -(y + cy * 2.4 + out[1])); camera.updateMatrixWorld();
+  const cx = Math.cos(h), cy = Math.sin(h), c = cameraPied(l, x, y, h);
+  camera.position.set(c.x, c.z, -c.y); camera.lookAt(x + cx * 2 + c.dx, foot.camVise, -(y + cy * 2 + c.dy)); camera.updateMatrixWorld();
   viserSujet(x, 0, -y, 0.3, 0.3); regarderDevant(camera, dt, L, H); return { x: camera.position.x, y: -camera.position.z, z: foot.camHeight };
 }
 const pixel = (x, y, z) => { const v = new THREE.Vector3(x, z, -y).applyMatrix4(camera.matrixWorldInverse), d = -v.z; v.applyMatrix4(camera.projectionMatrix); return [(v.x + 1) * L / 2, (v.y + 1) * H / 2, d]; };
@@ -63,7 +64,7 @@ describe('T506 : piliers des galeries', () => {
   const devant = (l, cam, x, y) => piliers(l).filter(s => { const dx = x - cam.x, dy = y - cam.y, D = Math.hypot(dx, dy), t = ((s.x - cam.x) * dx + (s.y - cam.y) * dy) / D; return t > 0.7 && t < D - 1.2 && Math.abs((s.x - cam.x) * dy - (s.y - cam.y) * dx) / D < 0.3; });
   it('un pilier devant moi s\'ouvre en entier, du sol à l\'arc ; ni le sol, ni ceux de derrière', () => {
     let vus = 0;
-    for (const [nom, x, y, cap] of [['rivoli', 200, 190.5, 0], ['rohan', 690, 190.5, 90], ...Array.from({ length: 60 }, (_, i) => ['rivoli', 240 + i * 0.7, 190.2, 90]), ...Array.from({ length: 60 }, (_, i) => ['rohan', 700 + i * 0.7, 190, 80])]) {
+    for (const [nom, x, y, cap] of [['rivoli', 200, 190.5, 0], ['rohan', 690, 190.5, 90], ...Array.from({ length: 60 }, (_, i) => ['rivoli', 240 + i * 0.7, 191.3, 90]), ...Array.from({ length: 60 }, (_, i) => ['rohan', 700 + i * 0.7, 189.1, 80])]) {
       const l = lieux.find(q => q.nom === nom), h = cap * Math.PI / 180; image(l, 0, 0, 0); const cam = image(l, x, y, h); if (etatDevant().facade) continue;
       for (const s of devant(l, cam, x, y)) { vus++;
         for (const z of [0.3, 1.2, 2.5, 3.8]) for (const e of [-1, 1]) { const q = pixel(s.x + e * s.hw * 0.9, s.y, z); if (cadre(q)) expect(partDevant(...q), `${nom} (${x} ; ${y} ; ${cap}) pilier (${s.x} ; ${s.y}) à ${z} m`).toBe(1); }
@@ -79,7 +80,7 @@ describe('T506 : piliers des galeries', () => {
       for (let i = 0; i <= n; i++) {
         const x = x0 + (x1 - x0) * i / n; image(l, x, y, h, 1 / 120); const dos = pixel(x, y, 0.9)[2] - 0.8;
         // un pilier devant mon dos, tant qu'il y est : sa part effacée d'une image à l'autre
-        for (const q of s) { const v = pixel(q.x, q.y, 3.2), a = av.get(q); if (!cadre(v) || v[2] > dos || v[2] < 1) { av.delete(q); continue; } const p = partDevant(...v), d = a ? Math.sign(p - a.p) : 0; if (a) { saut = Math.max(saut, Math.abs(p - a.p)); if (d && a.d && d !== a.d) tours++; } max = Math.max(max, p); av.set(q, { p, d: d || a?.d || 0 }); }
+        for (const q of s) { const v = pixel(q.x, q.y, 1.6), a = av.get(q); if (!cadre(v) || v[2] > dos || v[2] < 0.6) { av.delete(q); continue; } const p = partDevant(...v), d = a ? Math.sign(p - a.p) : 0; if (a) { saut = Math.max(saut, Math.abs(p - a.p)); if (d && a.d && d !== a.d) tours++; } max = Math.max(max, p); av.set(q, { p, d: d || a?.d || 0 }); }
       }
       R.push([nom, x0, +saut.toFixed(3), tours, max]);
     }

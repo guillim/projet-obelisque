@@ -1,6 +1,6 @@
 # Domain: cars and traffic
 
-Read in full before editing the paths that the table of `CLAUDE.md` sends here. Paint, glass and reflections: also `lumiere.md`. New decisions, limits, files and checks of this domain are written here, in the same commit as the code.
+Read in full before editing the paths that the table of `docs/regles/domaines.md` sends here. Paint, glass and reflections: also `lumiere.md`. New decisions, limits, files and checks of this domain are written here, in the same commit as the code.
 
 ## What is in the game
 

@@ -6,7 +6,10 @@ import * as THREE from 'three';
 import { DEVANT, DEVANT_FRAG, admis, avecTrame, dehors, etatDevant, fondre, horsDevant, inscrire, jumeler, obstrue, partDevant, regarderDevant, suivre, tramable, trame } from '../src/decor/devant';
 import { effacer, viserSujet } from '../src/decor/efface';
 import { SOLIDS, WORLD, type SolidShape } from '@shared/world';
-import { foot } from '../src/tuning';
+import { CAM_LARGE } from '../src/tuning';
+
+// T1120 : ces règles ne dépendent pas du recul ; leurs cas sont mesurés dans la vue large (trottinette, neige, cube), celle de tous avant T1120
+const foot = { camDist: CAM_LARGE.dist, camHeight: CAM_LARGE.height };
 
 const CORPS: [number, number] = [0.3, 0.3], AUTO: [number, number] = [0.95, 2.3];
 /** Caméra du jeu à pied (repère de la simulation) : celle de src/tuning.ts. */

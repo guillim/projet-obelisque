@@ -47,6 +47,10 @@ class Masse:
                     if d > g: self.O.boite(g, u, d, w, 0, self.egout(xm, (u + w) / 2))
             r.append((c, self.v['haut']))
         for q in self.parties: r += self.corps(*q)
+        # T993 : un mur mitoyen dont le voisin est en retrait, donc que la rue voit : nu, à l'égout de son corps ; d'un seul tenant, sinon caches.py en ôte des carreaux
+        for xa, ya, xb, yb in self.v.get('retours', []):
+            a, b = self.rl.lieu(xa, ya), self.rl.lieu(xb, yb); L = math.dist(a, b); t = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); n = (t[1], -t[0])
+            Mur(self.P, self.FA, *a, *t, *n, teinte=self.teinte).quad(0, L, 0, self.egout((a[0] + b[0]) / 2 - n[0], (a[1] + b[1]) / 2 - n[1]), 0, self.teinte, ps=99, pz=99)
         return r
 
     def mur(self, a, b):

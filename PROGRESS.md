@@ -11442,6 +11442,15 @@ Règles et limites : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `
 - **`amsterdam`** : 61 façades relevées au lieu de 62, `am-okiliam` étant redessinée à son numéro (T1042).
 - **Non faits** : essais de rendu, temps d'image, vitest entier, iPhone.
 
+## T1100 : page de test de charge sur iPhone (30 décembre)
+
+Ce qu'elle mesure, comment noter un résultat, limites : `docs/domaines/performance.md`, « Load limits on a real iPhone ». Mise à jour de l'artefact : `docs/domaines/livraison.md`.
+
+- **Pas de copie du jeu.** `client/charge/vite.config.ts` part de l'`index.html` du jour et remplace le script du jeu ; s'il change de forme, la construction s'arrête. Les scripts `maj` et `recharge` sont ôtés : ils emmèneraient vers la page publiée.
+- **Le jeu garde sa boucle.** `trame.ts` prend `requestAnimationFrame` avant lui : la mesure lit l'heure de chaque image, et arrête le rendu pendant les pauses.
+- **Jeu inchangé** : `dist/index.html` de 4 995 191 octets, même sha256 avec et sans la page (écart 0).
+- **Essayé sur ordinateur** (Chrome, paliers raccourcis, aucun chiffre à garder) : choix du modèle, téléphone tenu droit puis retourné, Stop puis reprise, onglet caché, page rechargée en plein palier, carte graphique reprise, processeur ralenti cinq fois (seuils trouvés, arrêt sous 30), test de chaleur raccourci. Puis dans un cadre d'une autre origine, comme sur claude.ai : départ, 37 paquets lus, copie, résultat retrouvé après rechargement. Si le cadre refuse le stockage, la page prévient au départ et un rechargement perd l'essai.
+- **Non vérifié** : tout iPhone, la page menée au bout dans l'artefact lui-même (il demande une connexion), le verrou d'écran (refusé dans un cadre : l'écran peut se mettre en veille, la page le voit et s'arrête). Essais de rendu et vitest entier non lancés.
 ## T1064 : outil de pose, défauts trouvés à la relecture de T1056 (30 décembre)
 
 - **Soleil faux dans une rue en biais, deux défauts.** (1) `relever` tournait le soleil et ne le remettait pas : le `--batir` de la même commande cuisait sous ce soleil. (2) Les modules déjà chargés gardaient, eux, l'ancien soleil pendant le relevé : la `lumiere` de `devantures.json` était fausse pour toutes les façades de `mathurins` (34), `malesherbes` (67), `amsterdam` (61), `vignon` (132), `augustin` (36) et `havre` (3), aucun autre champ ne changeant. `jour_du_lieu` tourne le soleil partout, puis le rend.
@@ -11500,3 +11509,49 @@ Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `corbeille` 
 - **Corrigé** par `catalogue.rendus` (`zones/rendus.ts`, au décodage, paquets inchangés) : `louvre`→`galerie` 244 points → 0 (quatre triangles, deux pans de 18 m) ; `augustin`→`havre` 728 → 541, tous sur des bouts que le carrefour `pepiniere` ôtait déjà en jeu (187 réels → 0).
 - **Vu** (SwiftShader, `?zones=1`, saut par le lieu retenu) : le pan barrait la vue du quai depuis `galerie`, plus de trou après ; à `havre`, un pan de façade d'`augustin` disparaît, la façade de `havre` et le ciel sont derrière. Appels de dessin inchangés (même maillages).
 - **Contrôles** : tsc, `t715-murs`, `louvre`, `augustin`, `zones*`, `b1091-louvre`, `t1084-louvre`, `t892`, `t194-bout`, `t499-chaine` (14 fichiers, 166 tests avant l'ajout au document), `docs.mjs`. Non faits : essais de rendu, temps d'image, vitest entier, iPhone.
+
+## T1111 : mobilier commun dans tous les lieux (30 décembre)
+
+Règles, lieux laissés et raisons : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `client/src/zones/mobilier.ts`, `inst.ts` (copies cachées), `zones.ts` (réserve, `servir`), `client/test/t1111-mobilier-partout.test.ts`.
+
+- **Lieux.** 37 lieux ouverts sur 46 remplacent des pièces (`quai` et `galerie` : grilles d'arbre seulement) ; 9 n'ont rien au dessin commun. Les brouillons fermés (`paix`, `republique`…) suivront à leur ouverture. Tous les potelets et tous les feux du jeu sont remplacés. Le feu à socle large et lentilles à six pans est dessiné dans `boutiques_capucines.py` (13 dans `capucines`), pas dans `magenta.py` ; les deux sont remplacés.
+- **Mémoire.** La réserve commune fait 0,88 Mo (calculé), quel que soit le lieu ; les copies posées d'avance de T1070 demandaient environ 2 Mo pour `haussmann` seul (estimé d'après les sommets).
+- **Page** : + 3 063 octets contre `origin/main`. Aucun téléchargement ni programme de plus (130 = 130 et 135 = 135 dans les vues relevées).
+- **Plafond.** Relevé d'abord à 10 000 : `augustin` montait à + 10 060 contre l'avant T1070, parce que le sol découpé autour des bouches de métro (310 triangles pour `haussmann`, 356 pour `havre`) n'était pas compté. Ramené à 9 000 ; trémies d'un lieu, de son parent et de ses enfants : 952 au pire. 44 454 points de trottoir balayés, 1 030 où le plafond coupe.
+- **Montage.** Première version : jusqu'à 154 ms d'un seul tenant (recherche des grilles dans tout le sol à chaque arbre). Les faces à plat sont triées une fois par lieu : étape la plus longue 13,7 ms (`montmartre`), 12,4 ms (`royale`), Mac chargé, hors navigateur. `servir` : 0,08 ms en médiane, 3,4 ms au pire.
+- **Trouvé en regardant.** Bras des candélabres en travers selon les lieux (`etoile`, `esplanade`) : le solide ne dit pas leur axe, il est lu dans la pièce. Même lecture pour la crosse des mâts.
+- **Temps d'image** contre l'avant T1070 (`main` du jour, liste de lieux vide), `ab-zones.mjs`, 6 paires, rendu logiciel, Mac chargé par d'autres sessions (charge 15 à 25, donc bruité) : `notredame` potelets + 4,9 % (quartiles + 1,3 à + 14,7), `augustin` + 1,4 % (- 4,3 à + 10,4), `maubeuge3` + 3,8 % (- 0,7 à + 7,1). Coût relatif, pas la cadence d'un téléphone ; mesuré avant la fusion de la caméra à l'épaule (T1120) et de `notredame` v12, non refait après.
+- **Non vérifié** : iPhone, échange image par image, vitest entier, autres essais de rendu.
+## T1120 : caméra à l'épaule et regard au pouce (30 décembre)
+
+Demande du propriétaire (« Lance la caméra »), puis ses plans de référence pour le zoom : corps entier, 51 à 55 % de la hauteur, horizon juste au-dessus de la tête. Règles et valeurs : `docs/domaines/jeu.md`, T1120.
+
+- **Essayé d'abord** 3 m / 1,95 m / 0,38 m, visée à 1,5 m : 47,8 % (corps de 1,75 m), pieds à 4 % du bas. Retenu 2,6 / 1,92 / 0,3, visée à 1,07 m. Mesuré dans le jeu sur deux profils et deux écrans : tête à 33,9 %, pieds à 89,5 % depuis le haut, 55,6 % de haut (cheveux compris, 1,82 m) ; avant 46,9 %, 78,7 %, 31,8 %.
+- **Murs.** `PRES_MIN` 3 → 1,6 m, `GLISSE_MAX` 1,3 → 1,5 m (à 2 m et 1,3 m, 30 poses sur 1 050 sortaient de l'aire au bout de la rue Favart). `ecarterDuMur` reçoit la hauteur visée au lieu de supposer 1,5 m. `TENUE.loin` 3,1 → 2,7.
+- **Essais : bornes changées, et pourquoi.** `t160` : taille 51 à 56 % ; ballon 0,16 m par pas (le recul part de plus près). `t263`, `t290`, `t296`, `t286`, `selfie-cout` : leurs règles ne dépendent pas du recul, leurs cas sont joués dans la vue large, toujours en service. `t292` : 11 personnes au lieu de 12 (caméra 2,1 m plus avant). `t573` : distance au plus court, celle d'une caméra à `PRES_MIN` (2,5 m avant). `t506-t572` : témoin 0,35 au lieu de 0,5 (mesuré 0,39). `t425` : trou du sol connu à `tronchet`, un coin de `royale` couvert à 21,5 % (15 avant ; regardé en jeu, lisible), rayons au sol jusqu'à 17 m au lieu de 29 (au bord sud de la place, plus loin, rien n'est dans la feuille de sol de l'essai), pose dos au pont reculée. `t423` : deux trous d'`orfevres` admis, pose du carrefour déplacée. `camera-mur` : poses et bornes reprises à la nouvelle distance. `cadre.mjs` et `camera-pied.ts` posent la caméra avec l'épaule ; `regles.mjs` sans elle.
+- **Contrôle des lieux.** Exception `camera-masse` de `madeleine` retirée (34,8 → 18,4 pour mille) ; exceptions `camera-coupe` ajoutées à `rohan` (42,2) et `cardinet` (44,1), plafond 40.
+- **Page** : 5 014,36 → 5 016,93 ko (+2,57 ko ; compressée +1,14 ko), avant la fusion de `main`.
+- **Temps d'image** (`ab.mjs`, 6 paires, rendu logiciel, machine chargée par d'autres sessions) : `depart` +3,9 %, `marine` -1,8 %, `d-dense` -1,9 %. Le regard levé n'est pas mesuré : pas de vue équivalente avant ; il compte moins d'appels (74 contre 91 au pied de l'obélisque).
+## T993 : points faibles de `notredame` (30 décembre)
+
+- **Sol** : `commun/sol_suite.py` répète un morceau propre de la feuille derrière les barrières. Le même sol cousu dans la grande feuille aurait coûté sa mémoire ; ici, seulement des triangles.
+- **Arrière de l'Hôtel-Dieu** : `commun/hotel_dieu_arriere.py`, d'après le contour OpenStreetMap et des photos libres (regardées, jamais versées). Premier essai rue de la Cité : + 31 % de temps d'image ; ramené à + 3,6 % en peignant pierres et murs lointains dans les couleurs de sommet, en tirant le sol après les volumes et en sortant l'Hôtel-Dieu du modèle de la cathédrale (`masses`).
+- **Façades en double** : 115 m² avant (67 + 29 + 19), plus aucune au même plan. `notredame` garde les pavillons d'angle, `orfevres` sa longue façade. Deux trous ouverts puis fermés en route : la vitre de la dernière arcade (`labas` taillait trop large) et le retour ouest du pavillon, par où l'on voyait le ciel ; `caches.py` en ôtait des carreaux, il est donc d'un seul tenant.
+- **Horizon** : maisons et arbres au bout de la promenade ; le voile clair qui reste vient du ciel commun, hors de cette tâche.
+- **Budgets** : `notredame` v12, 67 946 triangles au pire, 36 appels, 1 772 264 octets, 20,7 Mio (v11 : 59 349, 35, 1 684 008, 20,7) ; `orfevres` v14, 51 590 triangles, 38 appels, 1 192 632 octets, 16,5 Mio.
+- **Mini-mesure** (base contre T993, 8 paires, rendu logiciel) : parvis - 2,5 % [- 3,1 ; - 2,3], flanc sud - 16,3 %, rue de la Cité + 3,6 % [3,3 ; 4,3]. Prise avant les dernières retouches de raccord (quelques dizaines de triangles) et avant la dernière fusion de `main`.
+- **Essais** : `t993-notredame` (budget de ce lieu et de lui seul, aucun mur en double, arcades pleines, retour plein, sol) ; les cas de raccord échouent sur les paquets fautifs. `t825-facades`, `t826-*` lisent le modèle `masses` et les pans cédés dans la fiche.
+- **Marché aux flèches** : rues de la Cité, d'Arcole et du Cloître, square, promenade, coin du quai ; on s'arrête aux barrières, on glisse et on revient. L'aire de marche n'a pas changé.
+- **Non faits** : vitest entier, `regression`, `multi`, iPhone.
+
+## T1122 : `CLAUDE.md` court, règles communes dans `docs/regles/` (30 décembre)
+
+Demande du propriétaire : `CLAUDE.md` « beaucoup trop gros », « en dessous de 3 ko » ; des règles écrites (une PR par lieu, `main` fusionné une fois, un lieu dessiné n'attend jamais) n'étaient pas suivies, noyées dans 30 000 octets.
+
+- **Tailles** : `CLAUDE.md` 29 996 → 2 509 octets. `docs/regles/` : `domaines.md` 5 621 (tableau chemins → domaine, règles 1 à 6), `strictes.md` 4 753 (§3), `projet.md` 6 279 (§1, §2, §4, §5), `verifications.md` 4 072 (§6, §7, 3b), `orchestrateur.md` 7 752 (§8, §9) ; 28 477 en tout, lus au besoin.
+- **Renvois** : les « `CLAUDE.md` §n » d'une cinquantaine de fichiers restent justes par la table de `CLAUDE.md`, qui porte chaque numéro sur la ligne du fichier où est son titre. Réécrits : les trois agents builder, le relecteur, le fusionneur, `builder-devanture`, `builder-interieur`, `CONTRIBUTING.md`, l'en-tête de `PLAN.md`, l'en-tête de onze fichiers de domaine, `tests.md`, `README.md`, `design.md`.
+- **`docs.mjs`** : plafond de `CLAUDE.md` à 3 000 ; plafond par fichier de `docs/regles/` (table `REGLES`) ; chaque fichier de `docs/regles/` nommé dans `CLAUDE.md`, chaque fichier nommé existe ; chaque numéro §1 à §9 mène à un fichier qui porte ce titre ; le tableau des chemins est lu dans `docs/regles/domaines.md`. Huit essais temporaires, tous rouges puis remis : `CLAUDE.md` à 3 109 octets, `projet.md` à 7 079, fichier non nommé, fichier nommé disparu, « §7 » retiré, titre « 4. » retiré, ligne `livraison` retirée du tableau, tableau absent de `domaines.md`.
+- **Ajoutées à `CLAUDE.md` depuis leur source** (`docs/lieux/modeles.md`, compétence `ajouter-un-lieu`) : une PR par lieu, `main` fusionné une fois juste avant la PR, un lieu dessiné n'attend jamais.
+- **Supprimé, pas déplacé** : le détail du §2 (taille de page 3,32 Mo et des paquets, inventaire du jeu, longue liste « jamais vérifié sur un vrai appareil » du 23 déc. : remplacée par « tout est à tenir pour non essayé sur téléphone sauf mot du propriétaire ») ; les récits d'incidents (19, 20, 21 déc., PR #11 de six heures, `qa/` à 96 % du dépôt, 83 000 jetons au départ d'un agent) ; « nine agents ». L'exception de la carabine du biathlon n'est plus « proposée » : le monde de Noël est dans `main`.
+- **Non vérifié** : aucun chiffre du §2 n'a été remesuré, d'où leur retrait. Langue : les fichiers déplacés restent en anglais, comme l'ancien `CLAUDE.md`.
+- **Non faits** : vitest entier, tout essai de rendu.

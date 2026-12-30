@@ -21,7 +21,7 @@ More ground behind an exit: an entry in `ZONES` (its fiche `tools/lieux/<nom>/fi
 - **Server:** `PROTO` stays 1; online a zone needs `welcome.z` (`ZONES_PROTO`) at least its `proto`. It is redeployed **by hand** (`livraison.md`): until then a new place stays closed online. The relay keeps no zone state.
 - **AI lanes are global.** Changing them or `AI_CARS` breaks old page/server pairs and damage ranks: read `moteur.md`, "Limits". Square traffic and pedestrians are never paused; local crowds sleep more than 160 m out.
 - **Bikes and scooters are rides** (T563, `jeu.md`): `vie.velos`, `vie.scooters` `[x, y, h]`.
-- **Common furniture (T1070, `mobilier.ts`):** detailed models replace baked pieces near the player; a piece changed in `mobilier_rue.py` changes `SIMPLES` (`moteur.md`).
+- **Common furniture (T1111, `mobilier.ts`):** detailed models replace baked pieces near the player; a changed drawing changes `SIMPLES` (`moteur.md`).
 - **Life is automatic:** passers-by, parked cars come from `aire`, `trottoirs`, `solides` (plus `vie.gens, garees, mobilier, pelouses`), as reserve places of the ambient crowd and fleet, shared by the two streets of a chain (T441): no draw call for people, same actions. Seats: pack chairs and benches. Parked cars: streets only.
 - **The square seen from a zone** fades by distance (people, small furniture, coins, `recul.ts`). A walled zone declares `ecran` (wall height, openings); nothing checks the pack's walls against it. `voile` lists low hub pieces dropped from deep in a zone.
 - **Beyond the square** sky and horizon follow the camera; the walkers' grid follows the open areas; no baked shadow of the square.
@@ -63,7 +63,7 @@ Champs (owner, 27 Dec): 69,000 triangles, 46 calls, 2,400,000 bytes; `etoile` (2
 - Covering the hub with coplanar walls flickers: hide it (`remplace`), do not cover. Hub tree pictures that stay true must stay drawn (`massifsJardin` `garde`).
 
 **Camera and dissolve**
-- Façades cut or hid the hero: camera 0.85 m off the edge, 3 m from him (`camera-mur.ts`); thin flanks: `ZoneCat.murs`; palace inside the area: tag `zone-palais`, it slides, rises (T573).
+- Façades cut or hid the hero: camera 0.85 m off the edge, 1.6 m from him (`camera-mur.ts`); thin flanks: `ZoneCat.murs`; palace inside the area: tag `zone-palais`, it slides, rises (T573).
 - Pack furniture never dissolves (baked meshes, trunks on `vcFlat`): use `vcFlat-efface` or the wood material; overhead things need `coiffes` (every solid tagged `zone-table` gets a canopy).
 - The dissolve opened on the void behind a shop front: a backing wall 0.55 m behind every façade, on a `sol`-derived material.
 
@@ -133,6 +133,6 @@ A place is a file (`docs/lieux/`: `fiche.md`, `controle.md`). **Notables: `notab
 Vitest (`client/test/`):
 
 - `notables.test.mjs`, `lieu*.test.mjs` (`controle.md`), `lieu/` (its rules), `lieux.test.mjs` (fiche, catalogue, packs), `lieu.mjs` (`--court`, `--vue`, `--images`; `--neuf`: 75 % warning).
-- Engine: `zones.test.mjs`, `zones-moteur.test.mjs`, `zones-cycle.test.ts`, `zones-mobiles`, `t494`, `t710-rangs`, `zones-chaine`, `zones-boucle`, `t1055-`, `t383-`, `t389-`, `t402-`, `t455-`, `t499-`, `t709-`, `t504-`, `t695-`, `t582-carrefour` (`t582-essai.mjs`), `t608-carrefour`, `t600-annexes`, `t442`, `t451-relief`, `t452`, `t384-`, `t492-`, `t633-opencities`, `t625-`, `t680-`, `t681-`, `t685-`, `t686-`, `zones-ecran.test.ts`, `place-loin.test.ts`, `camera-mur.test.ts`, `vie-zones.test.ts`, `assis.test.ts`, `t286-`, `t739-`, `t441-`, `t550-portes`, `t668b-portes`, `t551-finitions`, `t571-`, `t602-rasant`, `t651-` to `t656-`, `t678-debouches`, `t720-voir`, `t736-`, `t737-`, `t741-`, `t743-`, `t744-`, `t995-`, `t1070-`, `t606-`, `t682-` (`.test.mjs`), `relais.test.mjs`.
+- Engine: `zones.test.mjs`, `zones-moteur.test.mjs`, `zones-cycle.test.ts`, `zones-mobiles`, `t494`, `t710-rangs`, `zones-chaine`, `zones-boucle`, `t1055-`, `t383-`, `t389-`, `t402-`, `t455-`, `t499-`, `t709-`, `t504-`, `t695-`, `t582-carrefour` (`t582-essai.mjs`), `t608-carrefour`, `t600-annexes`, `t442`, `t451-relief`, `t452`, `t384-`, `t492-`, `t633-opencities`, `t625-`, `t680-`, `t681-`, `t685-`, `t686-`, `zones-ecran.test.ts`, `place-loin.test.ts`, `camera-mur.test.ts`, `vie-zones.test.ts`, `assis.test.ts`, `t286-`, `t739-`, `t441-`, `t550-portes`, `t668b-portes`, `t551-finitions`, `t571-`, `t602-rasant`, `t651-` to `t656-`, `t678-debouches`, `t720-voir`, `t736-`, `t737-`, `t741-`, `t743-`, `t744-`, `t995-`, `t1070-`, `t1111-`, `t606-`, `t682-` (`.test.mjs`), `relais.test.mjs`.
 - Places: `t6*-amsterdam`, `t6*-clichy`, `havre`, `tuileries.test.mjs`, `t285`, `t287` (garden); `t580-`, `t260`, `t271`, `t282`, `t284`, `t302` (rue Royale) (`.test.mjs`).
 - `zones.mjs` (browser).

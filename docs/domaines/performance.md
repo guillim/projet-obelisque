@@ -1,6 +1,6 @@
 # Domain: fluidity, load and start-up
 
-Read in full before editing the paths that the table of `CLAUDE.md` sends here. Applies to every new mesh, texture, material or draw call. Rule 3b (measure frame time before and after) is in `CLAUDE.md` §7. New decisions, limits, files and checks of this domain are written here, in the same commit as the code.
+Read in full before editing the paths that the table of `docs/regles/domaines.md` sends here. Applies to every new mesh, texture, material or draw call. Rule 3b (measure frame time before and after) is in `CLAUDE.md` §7. New decisions, limits, files and checks of this domain are written here, in the same commit as the code.
 
 ## Page size and start
 
@@ -169,6 +169,8 @@ T302 (25 Dec): the bark tile of the trees is embedded in the page (`decor/ecorce
 - **People models before the tap (T298, 25 Dec; `personnages.md`).** The four other models of the people pack are downloaded from the opening of the page (after the player's, one at a time, low priority, network only) and posed behind the start screen after the player's, without holding the start; before the start the upload queue sends 256 KB a frame instead of 64 (`OCTETS_ACCUEIL` in `hd.ts`; in play 64 KB as before). The start waits for the player's model and, when its files are already there, the other-sex model. Software rendering, three alternated runs, calibration end to ready: 194, 215, 191 ms before (one model), 141, 186, 243 ms after (two models); opening to ready 18.8, 25.2, 19.3 s before and 21.7, 24.5, 31.7 s after, which the shared machine cannot resolve (**not verified that the early downloads cost nothing before the calibration; `demarrage` and `charge` not run**). In play nothing new: same queue, one model decoded per task as before, fewer of them after the tap. No GPU memory more at the end; while the start screen is up, up to 6 MB of base64 files wait in memory (1.2 MB before; computed from the file sizes). Page +985 bytes (3,512,290 → 3,513,275).
 - **Cost of the lived-in ground (T399, 25 Dec).** One draw call and one program; at most 8,202 triangles added over 187 places × 8 headings; T391's night ceilings raised for it by 1 to 3 % (`t391.test.ts`); page + 27 KB (+ 23.4 first pass, + 3.3 second), nothing downloaded. The ground shader is unchanged: only pixels covered by a drift or water are drawn a second time (two texture reads for a drift; three and noise for water). Load: 154–224 ms for the placement, 50–69 ms for the leaf tile, 27–35 ms for the buffers, on a busy 4-core machine under Node. Index choice 0.35–0.48 ms, once per 3 m. About 2.8 MB of vertices (first pass; 2.4 MB, 66,447 × 36 bytes, since 26 Dec). **Frame time not measured** (`ab.mjs` needs the owner's yes): the view to measure is a puddle or a drift filling the foreground.
 
+**Expensive ground after what hides it (T993, `notredame`).** At street ends the ground, the dearest material, was shaded and then covered by façades. The ground mesh now draws after the buildings (order 0.5), plain volumes first (-0.5), and the Hôtel-Dieu is its own model (`masses`), so the cathedral is culled with it out of view. Against the previous build, same views (8 pairs, software renderer): parvis -2.5 %, south flank -16.3 %, rue de la Cité (`cite-nord` in `ab-zones.mjs`) +3.6 %, with 8,600 more triangles at worst.
+
 **Scooters and motos taken away (T594).** A street two-wheeler more than 8 m from its place moves to a third mesh, `t325-emmenes` (same vertex buffers as the near level, own index), which zones never hide: one more draw call while at least one is away, none otherwise.
 
 ## Measured on a real iPhone
@@ -200,6 +202,25 @@ Build a0bf49d, same evening (far trees as alpha-tested pictures, T141; night lot
 
 Night of 24 to 25 Dec, page online with the second part of the night festival (PR #95 and its +13,080 night triangles, B560) and the finished rue Royale (PR #112), build 230eea1 or ade9259 (T257, T258), online a few minutes later: "Parfaitement fluide" (owner, asked to look at the night festival first; device and view not stated, no report pasted). The night is not lightened for now.
 
+## Load limits on a real iPhone (T1100)
+
+Owner, 30 Dec: find the load from which the game stutters on a real iPhone, his first, then others. The budgets (350,000 triangles, 150 draw calls) are not measured limits, and do not change without his agreement.
+
+**The page.** « Test de charge », a claude.ai artifact private to the owner: https://claude.ai/artifact/PTQV2DGHpGWyjdFLqVHqsA (update: `livraison.md`). It is the game's own `index.html` with `client/charge/page.ts` in place of `main.ts`: same scene, eye-level view of the bench, ratio chosen by the game, photo and people packs loaded. The published game does not contain it (same bytes with and without).
+
+- **Four ramps, each from the normal scene:** triangles (copies of the game's near car, instanced, five calls whatever their number), draw calls (pyramids of 4 triangles, material and shape changing from one call to the next), pixels (same scene, higher ratio), shadows (posts within the ±24 m of the shadow map: one draw in the map, one in the image). Triangles and calls are what Three.js counted for the whole image, shadow map included.
+- **Step:** 4 s, the first ignored. Load × 1.35 until it stutters, then halving down to a 5 % gap. **Stutters:** more than 5 % of images over 20 ms, on two passes of the same step. The ramp stops at the first step under 30 fps (29.5, seen twice), at an image longer than 1 s, or at the ceiling (4 M triangles, 4,000 calls, 8.3 M pixels, 3,000 calls for shadows).
+- **Before:** the normal scene must hold 60; otherwise the page says so and asks to turn Low Power Mode off, with « Mesurer quand même ». 45 s of rest between ramps. Optional: 10 min at 70 % of the triangle limit found, minute by minute.
+- **Kept on the phone** (`localStorage`, `obelisque.palier`) after each step: a page reloaded by Safari shows the last step that held and goes on with the next ramps. Leaving the tab stops cleanly. Nothing goes out: `isole.ts` answers 404 to everything but the packs beside the page.
+- **About 7 min**, 17 with the heat test; an estimate, the real time depends on the phone.
+- **Recording a result:** the copied text goes in the table below with model, iOS version, date. The page marks as worthless what does not come from an iPhone, and `?court` (shortened steps, for trying the page): never copy those here.
+
+| Model | iOS | Date | Triangles 60 / 30 | Calls 60 / 30 | Pixels 60 / 30 | Shadows 60 / 30 | After 10 min |
+|---|---|---|---|---|---|---|---|
+| none yet | | | | | | | |
+
+**Limits.** 60 fps is the screen's cap: the page gives the load where images start to be missed, not the time left on each. Each ramp loads one thing at a time; loads add up in the game. The step under 30 is met on a phone warmed by the previous ones.
+
 ## Files
 
 - `finesse.ts` (pixel-ratio guard: calibration and in-play decisions, pure)
@@ -210,6 +231,7 @@ Night of 24 to 25 Dec, page online with the second part of the night festival (P
 - `personnages/envoi.ts` (T122: upload of the drawn rows of the bone textures)
 - `blob.ts` (synchronous decoder of the compact data blocks written by `tools/blob.py`)
 - `ycc.ts` (luma + chroma textures)
+- `client/charge/` (T1100, page apart, `npm run charge`): `page.ts` (order of the imports), `isole.ts` (closed network), `trame.ts` (image loop), `paliers.ts` (steps, limits, resuming; pure), `charges.ts` (the four loads), `pilote.ts` (the measurement), `carnet.ts` (notebook on the phone), `resultat.ts` (words and copied text), `modeles.ts` (list of models), `ecran.ts` and `ecran.html` (screens), `greffe.ts` (the page made from `index.html`), `vite.config.ts` (build)
 
 ## Measuring frame time
 
@@ -227,6 +249,7 @@ Rule 3b of `CLAUDE.md` (owner, 30 Dec), after the funfair (T930): merged unmeasu
 
 ## Checks
 
+- `test/page-charge.test.ts` (vitest, T1100, no browser: choice of the steps, limits seen twice, stop under 30, ceilings, notebook read again after a reload or a crash, words and margins), `test/page-charge-html.test.mjs` (T1100: the page is grafted onto today's `index.html`, or the build stops; the game does not know it; only `tex/` goes through)
 - `test/ab-zones.mjs` (T781, rendering test, only after the owner's yes except for the mini-measurement, "Measuring frame time"): paired A/B frame time beyond the square. Serves two `dist/` over HTTP with their `zones/`, walks door to door to the place, stops the game loop, then draws the same view on A and B in turn (ratio pinned at 1, as in `ab.mjs`); refuses a view where the place draws nothing; `--vues`, `--images`, `--liste` (meshes drawn), `--masque <regex>[;<regex>…]` (cost of a mesh: B with it hidden against B; several masks in one loading). `--ref place:view,…` (T1054, a place with no "before": each view timed between views of other places, each in its own page; ratio view / reference). `tuileries` (T930): eight views of the funfair (rides and walk) and three of somebody passing on the garden walk 20 m away (along it, facing the fair, back to it), the game clock fixed and the same steps played on A and B. Usage and views at the top of the file. One place takes 3 to 10 minutes, mostly loading the chain twice.
 - `test/banc.test.ts` (vitest, T60: five views of about 31 s, leaf cards in range on the garden view, written path without any random draw, path clear of statics, road and coins, mean, median and 1 % low)
 - `test/banc-course.test.ts` (vitest, T60: `banc.ts` with the game mocked: settling excluded, ratio and pack waits, maximum wait, background restart, place, controls and guard given back, sound unlocked; T113: progress shown, ARRÊTER during the wait, cuts named on the view lines; refused outside the day square, night never loaded or named)
