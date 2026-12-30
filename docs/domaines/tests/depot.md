@@ -33,7 +33,7 @@ What `node test/docs.mjs` refuses, the guard of the public repository, the datab
 ## Files
 
 - `client/test/` — `docs.mjs` (T58, T68, T70, T175, T360, T364, T1122, T1123: the checks numbered in its header), `garde-public.mjs` and `garde-public.test.mjs` (T157), `garde-base.mjs` and `garde-base.test.mjs` (T728).
-- `tools/docs/domaine.py` (T1123: splits a big domain file into history files by a plan of line numbers, assembles topic files, counts the T/B numbers and file names found again; `tools/docs/plan-decor.txt` is the plan used for `decor.md`; one plan per converted domain, `tools/docs/plan-comportements.txt`, `plan-jeu.txt`, `plan-personnages.txt`, `plan-tests.txt`).
+- `tools/docs/domaine.py` (T1123: splits a big domain file into history files by a plan of line numbers, assembles topic files, counts the T/B numbers and file names found again; `tools/docs/plan-decor.txt` is the plan used for `decor.md`; one plan per converted domain, `tools/docs/plan-<nom>.txt`, here `tools/docs/plan-tests.txt`).
 - `docs/marketing/` (T150) — `README.md` (what each file is for, logo usage, colours, ready-to-paste copy in French and English, what may be claimed), `logo/` (icon and horizontal logo as SVG for light and dark backgrounds, icon PNG at 512), `captures/` (six game captures, 1280×720), `banniere.jpg`, `apercu-github.jpg`, `carre.jpg`, `story.jpg`, `source/` (`logo.mjs` writes the SVGs, lettering drawn by hand, no font; `captures.mjs` and `vues.mjs` take the captures from a build served with both packs; `compose.mjs` renders the compositions and the PNG).
 - `docs/regles/` (the five rule files that `CLAUDE.md` names), `docs/domaines/METHODE.md` (T1123), `.githooks/pre-push` (B374).
 
