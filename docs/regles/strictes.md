@@ -30,7 +30,7 @@ Anyone can read every file, every commit of every branch, PR texts and CI logs, 
 - **Same rules for everyone (owner, 17 Dec).** Every action between people (hug, punch, takedown, kick, car hit) works the same whoever does it and whoever receives it: player, other player, pedestrian (PNJ). Pedestrians can do to the player everything the player can do to them, and the player receives exactly the same effects (stagger, fall, get-up, lull). Code actions once, actor-agnostic, in `shared/`.
 - Impacts are non-graphic. Nobody is hurt; people always get back up. This covers car hits, punches, kicks and takedowns: no blood, no injury, no weapons. Two exceptions:
   - a baseball bat (owner, 23 Dec), used on cars only and never in hand during an action with a person (`docs/domaines/voitures.md`);
-  - the biathlon rifle of the Christmas world, which never leaves the range and only hits its plates (`docs/domaines/jeu.md`).
+  - the biathlon rifle of the Christmas world, which never leaves the range and only hits its plates (`docs/domaines/jeu/noel.md`).
 
 ## Engineering
 
@@ -38,4 +38,4 @@ Anyone can read every file, every commit of every branch, PR texts and CI logs, 
 - Keep the game a single self-contained HTML file (`vite-plugin-singlefile`) that starts and plays on its own. It may be followed by optional packs fetched after play starts (owner's go, 20 Dec: same origin, versioned names; the game stays on its built-in textures if a pack is missing, slow or unsupported). The artifact host blocks WebSocket, so the page published there is solo only.
 - Simulation code in `shared/` must stay deterministic and free of rendering imports; client and server both use it.
 - Before saying something works, run the checks of §7 (`docs/regles/verifications.md`) and say plainly what was not verified on a real iPhone.
-- Code comments, commit messages, docs and UI text (translated: `docs/domaines/jeu.md`) are in French; keep that.
+- Code comments, commit messages, docs and UI text (translated: `docs/domaines/jeu/langues.md`) are in French; keep that.

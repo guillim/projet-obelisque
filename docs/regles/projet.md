@@ -50,7 +50,7 @@ Only the decisions every task needs. All the others, with reasons and costs, are
 - the old entry files (`main.ts`, `people.ts`, `scene.ts`, `peds.ts`, `but.ts`) stay as thin entry points that keep their exported names, so other domains' imports do not move;
 - a file over ~500 lines is split along its domain.
 
-How to add a pedestrian goal: `docs/domaines/comportements.md`; a player action: `docs/domaines/jeu.md`; a pose: `docs/domaines/personnages.md`.
+How to add a pedestrian goal: `docs/domaines/comportements.md`; a player action: `docs/domaines/jeu/boucle.md`; a pose: `docs/domaines/personnages.md`.
 
 ## 5. Repository map
 

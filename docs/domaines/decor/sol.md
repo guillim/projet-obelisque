@@ -40,7 +40,7 @@ What is underfoot on the square. Its light, sheen, puddle reflections, the singl
 - `decor/sol.ts` (ground mesh and shader, kerbs, far ground)
 - `marks.ts` (kerbs, manhole covers, gutters, tactile strips; the road paint left it in T163)
 - `decor/peinture.ts` (T163: road paint as one mesh of ribbons over the ground, its coverage filter, wear and material; built by `sols`)
-- `densite.ts` (T39: ground wear painting, pigeons; the scooters moved to `jeu/trottinettes.ts` with T326, `jeu.md`)
+- `densite.ts` (T39: ground wear painting, pigeons; the scooters moved to `jeu/trottinettes.ts` with T326, `docs/domaines/jeu/montures.md`)
 - `sol-vie.ts` (T46: slab tints, gutters, stains and cracks painted into the ground bake; west gardens and their tree shadows)
 - T399: `decor/sol-humide.ts` (puddle list, damp outline, shared noise), `decor/sol-depots.ts` (pure: what lies where, geometry), `decor/sol-vivant.ts` (leaf tile, material, water reflection, index choice).
 

@@ -1,6 +1,6 @@
 # Scenery: the other worlds: festival night, Christmas, funfair and train pieces (`decor/nuit.ts`, `decor/festival.ts`, `decor/cube.ts`, `decor/noel*.ts`, `neige.ts`, …)
 
-Scenery that exists only in the night of the passage or in the Christmas world, and the night dress of the square. Light, colours and night stone: `lumiere.md`. Places, rules and music: `jeu.md`.
+Scenery that exists only in the night of the passage or in the Christmas world, and the night dress of the square. Light, colours and night stone: `lumiere.md`. Places, rules and music: `docs/domaines/jeu/nuit.md`, `docs/domaines/jeu/noel.md`.
 
 ## Rules in force
 
