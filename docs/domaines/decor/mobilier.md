@@ -48,7 +48,7 @@ What stands on the square at eye level. Lamps and their light: `lumiere.md`. The
 - `decor/terrasse.ts` (T856b: the offended waiter's round table and striped chair, at `TABLE` and `CHAISE` of `shared/comportements/caracteres/postes.ts`; solid in `STATICS`; merged into the ornaments mesh by `mobilier-pres.ts`, no draw call).
 - `decor/mobilier-pres.ts` (T321: advertising column, metro entrance and bus plate; `COLONNE`, `BOUCHE`, `ZONES` of the texture; `mobilierMetal` hands the iron to the ornaments mesh, `imagesMobilier` and `materiauImages` make the mesh `t321-affiches`, stone of the stairwells included, `LUEUR` and `PLAFONNIER` its night light, `ouverturesMetro` gives the ground its holes)
 - `decor/carrosserie.ts` (T297: shell, roof, flank with wheel arches, wheel, glass tone shared by the fixed vehicles), `decor/engins.ts` (T297: coach, van, merge with the ornaments, level by draw range: `engins`, `siteProche`, `plageEngins`), `decor/pelle.ts` (T297: mini-digger)
-- `decor/camion-caisse.ts` (T294: body of the crêpe truck, near and far level in one geometry, `caisseCamion`; sizes shared with `crepes.ts` in `CAISSE`; decision, cost and limits in `comportements.md`)
+- `decor/camion-caisse.ts` (T294: body of the crêpe truck, near and far level in one geometry, `caisseCamion`; sizes shared with `crepes.ts` in `CAISSE`; decision, cost and limits in `comportements/crepes.md`)
 - `temporaire.ts` (work sites, Heras, trench, Vauban)
 
 ## Checks
