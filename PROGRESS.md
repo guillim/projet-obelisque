@@ -11792,3 +11792,56 @@ Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `client/src/
 t423-rues est dominé par `decor/devant.ts` (T1202). Reste au profil de t823 : `pasZones` 8 % (logique répartie), `siegesDe` 6,5 % (18 % avant).
 
 **Limites.** Gain dans la page non mesuré (les recherches et `travees.ts` y servent aussi). Essais de rendu et vitest complet non lancés. `t241-alloc` (vue du concert, 19 Ko contre 10) échoue ici de la même façon sur la base.
+## T1202 : foule et devantures, calculs répétés (30 décembre)
+
+- **Foule.** 94 % du temps propre de `suitMeneur`, et l'appel en ligne le plus lourd de `stepPedsInner`, venaient de `STATICS.some(...)` sur la place d'un suiveur. `fixeContre(x, y, r)` (`world.ts`) pose la question à la grille des piétons (`fixesPres`), qui se refait aussi quand le dernier objet de `STATICS` change à longueur égale. `contourneBlocs` (`peds.ts`) l'utilise aussi. Le parcours des voisins entre piétons n'a pas bougé (42 piétons, meneur lu par son indice : coût faible au profil).
+- **Devant la caméra.** `obstrue`, `envahit`, `pilierDevant` parcouraient tous les solides des lieux ouverts (24 865 dans le banc, qui les ouvre tous ; en jeu, quelques lieux à la fois). `decor/tranches.ts` borne les tranches de 32 solides d'affilée (marge 1 m) : même ordre, même réponse, aucune allocation par image hors changement de longueur d'une liste.
+- **Preuve.** États complets de 6 graines, plusieurs milliers de pas, empreintes identiques avant et après. `t1202-voisins.test.mjs` compare recherche rapide et parcours complet ; rouge quand on rétrécit la boîte d'une tranche ou qu'on saute un candidat de la grille.
+- **CPU `user`, ce Mac, un ouvrier, deux passes alternées (avant → après).** `caracteres-arrivees` 45,7 et 40,8 → 24,7 et 24,2 ; `t423` 36,7 et 35,9 → 16,0 et 15,5 ; `t423-rues` 36,2 et 37,3 → 17,7 et 17,7. Les trois délais de 60 s de `caracteres-arrivees` sont retirés (180 s de la règle T223).
+- **Non fait.** `lieu-1` (20 s de CPU) : le temps est dans le banc `test/lieu/` (B1624). Aucun essai de rendu, temps d'image et gain dans la page non mesurés.
+## T1200 — CI : durées rafraîchies, tri des essais, `lots.mjs` (30 déc.)
+
+**Fait.** `lots.mjs` passe `--allow-escape-sequences` à `gh api` et recommence sans si `gh` ne le connaît pas ; sans numéro, médiane des 8 derniers passages verts de `main`. `durees-essais.json` réécrit ainsi : 588 fichiers d'au moins 1 s sur 729, 7916 s. Simulation à 7 lots, durées neuves : lot le plus lourd 1382 → 1136 s d'essais cumulés (le plus léger 781 → 1126).
+
+**Fraîcheur.** Travail `durees` sur `main` (artefact `durees-main`) ; chaque lot lit seul le plus récent déposé au moins 60 s avant le `created_at` du passage (gardé à la relance : passage 52792079764, essais 1 et 2, 16:29:57 les deux ; `run_started_at` 16:29:57 puis 16:34:44). Aucun artefact : liste versionnée ; GitHub muet : quelques essais sur environ 20 s, puis le lot échoue. Pas mesuré sur GitHub ; sur ce Mac, le pas prend 0,75 à 0,78 s sans artefact (deux demandes), le téléchargement d'un artefact n'est pas mesuré. **Non vérifié sur GitHub** : le travail `durees`, l'empreinte commune aux 7 lots. `publication.yml` est réservé au propriétaire (`CODEOWNERS`).
+
+**Tri.** Fichier supprimé ou renommé : ses lecteurs (second graphe où il figure encore). `charge/vite.config.ts` ne lance plus tout ; `deploy/publication.mjs` non plus (lancé par « Construction »). Fichier de `shared/lieux/` dont seules des versions changent (textes comparés entiers, ces nombres neutralisés) : traité comme les paquets concernés. Les versions sont là et dans `metiers.ts`, pas dans `shared/zones.ts` comme la première passe l'écrivait à tort.
+
+**Rejeu sur les 28 dernières fusions de `main`** (diff fusion^1..fusion, ancien et nouveau `selection.mjs` sur l'arbre de la fusion). Médiane 422 → 422 essais ; « tout » 8 → 4.
+
+Les cinq PR à paquets renommés ou ajoutés : #437 (724 → 475) et #432 (719 → 472) ne changent que des versions au catalogue. Les trois autres changent davantage et restent à « tout » : #395 (lieu neuf : `shared/proto.ts` lance tout à lui seul, `lieux/index.ts`, `batignolles.ts`, `clichy.ts` 728 chacun ; `amsterdam.ts`, versions seules, 477), #451 (`lieux/metiers.ts` : métiers ajoutés, 726), #429 (`lieux/mathurins.ts` : devantures ajoutées, 718). #424 : `client/package.json`.
+
+| PR | avant | après | après : raison |
+|---|---|---|---|
+| #455 | 476 | 476 | choix |
+| #395 | 728 | 728 | 700 essais sur 728 concernés |
+| #454 | 456 | 456 | choix |
+| #452 | 727 | 505 | choix |
+| #450 | 725 | 425 | choix |
+| #451 | 726 | 726 | 696 essais sur 726 concernés |
+| #449 | 569 | 569 | choix |
+| #448 | 419 | 419 | choix |
+| #447 | 95 | 95 | choix |
+| #446 | 93 | 93 | choix |
+| #445 | 93 | 93 | choix |
+| #444 | 93 | 93 | choix |
+| #443 | 93 | 93 | choix |
+| #442 | 93 | 93 | choix |
+| #441 | 93 | 93 | choix |
+| #440 | 93 | 93 | choix |
+| #439 | 425 | 425 | choix |
+| #438 | 93 | 93 | choix |
+| #437 | 724 | 475 | choix |
+| #436 | 512 | 512 | choix |
+| #435 | 74 | 74 | choix |
+| #434 | 408 | 408 | choix |
+| #433 | 570 | 570 | choix |
+| #424 | 721 | 721 | package.json décide |
+| #432 | 719 | 472 | choix |
+| #429 | 718 | 718 | 689 essais sur 718 concernés |
+| #430 | 408 | 408 | choix |
+| #420 | 314 | 314 | choix |
+
+**Lectures tracées** (`fs` intercepté dans les ouvriers de vitest ; les imports sont suivis par le graphe et n'y paraissent pas). #452 et #450 : 60 essais laissés chacun, 0 lecture d'un fichier changé. #437 et #432 : 110 essais laissés chacun (tirage parmi ceux de moins de 20 s), verts, 0 lecture d'un fichier changé, 0 lecture d'une version montée (accesseur posé sur les lieux changés ; témoin `lieux.test` : 8 lectures). Sans ce filtre, #437 montrait 15 essais lisant les versions des annexes, inchangées, au chargement du jeu. Renommage simulé de trois paquets : 361 ou 362 essais sur 728, aucun des 90 laissés tracés n'ouvre un des trois. Un échantillon n'est pas une preuve pour les autres essais : `main` lance toujours tout.
+
+**Non lancé** : vitest entier, essais de rendu.
