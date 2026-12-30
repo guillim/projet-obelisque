@@ -30,7 +30,7 @@ import { brasSelfie, brasTenu, poserSelfie, poserTenu } from './selfie';
 import { silhouettes, type Silhouettes } from './silhouettes';
 import type { Habit } from './caracteres/allure';
 import type { CorpsRepos } from './caracteres/objets';
-import { JEAN, HAUTS, BAS, ORIGINE_HAUT, ORIGINE_BAS, MONDE, hautMonde, basMonde, habitsHiver } from './tenues';
+import { JEAN_PEINT, HAUTS, BAS, ORIGINE_HAUT, ORIGINE_BAS, MONDE, hautMonde, basMonde, habitsHiver } from './tenues';
 import { HIVER_U, codeJoueur } from './hiver';
 import { basPlace, coiffurePlace, hautPlace, modelePlace } from './sosies';
 import { splitPlanes, patch, crowdMat, texturerFoule, matFondu, suivreLumiere, ombreRecue, SKIN_LIGHT } from './materiaux';
@@ -181,8 +181,8 @@ export const GENRE_PROMENEUR = 0, GENRE_JOUEUR = 1, GENRE_FOULE = 2;
 // Une personne qui attend son nouveau corps et reste en vue le prend quand même au-delà de SWAP_DIST de la caméra (les deux corps
 // y sont à leur niveau lointain, hauts d'une vingtaine de pixels), la plus lointaine d'abord, une seule toutes les SWAP_MS (en
 // temps et non en images : dix personnes en 3 s quelle que soit la cadence)
-/** Joueurs habillés en tissu à la fois, par corps (T1125) : NEAR_MAX borne déjà les corps détaillés. */
-// T1125 : le vrai tissu et les mèches pour le joueur suivi et l'autre joueur le plus proche (`loin` m, `marge` de plus pour les perdre) ; ils sortent du corps et y
+/** Joueurs habillés en tissu à la fois, par corps (T1161) : NEAR_MAX borne déjà les corps détaillés. */
+// T1161 : le vrai tissu et les mèches pour le joueur suivi et l'autre joueur le plus proche (`loin` m, `marge` de plus pour les perdre) ; ils sortent du corps et y
 // rentrent en `duree` s. Les autres gardent la tenue peinte, aux mêmes couleurs.
 const HABIT = { loin: 8, marge: 1.5, duree: 0.5 };
 const TENUES_MAX = 4;
@@ -302,7 +302,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   // T431 : les deux niveaux éloignés d'un modèle du paquet sont les fiches d'un lot (`paire` vide) : comptés et remplis comme les autres, dessinés ensemble
   // pres (T432) : distance de la personne détaillée la plus proche dessinée dans l'image, liste complète ou non, et les deux suites d'indices
   // vus, ombres (T391) : instances dessinées dans l'image, et dans la carte d'ombre (les premières sont les mêmes)
-  interface Mesh { /** cheveux découpés d'un corps de joueur (T1125) : nombre d'indices sans et avec ses mèches, portées à cette image */ meches?: { g: THREE.BufferGeometry; sans: number; avec: number; on: boolean }; vus: number; ombres: number; pres?: { d: number; fin: boolean; suite: [number, number][] }; paire: [THREE.Material, THREE.Material][]; fondu: THREE.InstancedBufferAttribute; im: THREE.InstancedMesh; bones: THREE.DataTexture; data: Float32Array; shirt: THREE.InstancedBufferAttribute; ex: THREE.InstancedBufferAttribute | null; plus?: THREE.InstancedMesh[]; joueur?: boolean; bas?: THREE.InstancedBufferAttribute; chev?: THREE.InstancedBufferAttribute; motif?: THREE.InstancedBufferAttribute; vari?: Float32Array; /** T1125 : le tissu des joueurs, sur le corps détaillé */ tenue?: TenueHeros }
+  interface Mesh { /** cheveux découpés d'un corps de joueur (T1161) : nombre d'indices sans et avec ses mèches, portées à cette image */ meches?: { g: THREE.BufferGeometry; sans: number; avec: number; on: boolean }; vus: number; ombres: number; pres?: { d: number; fin: boolean; suite: [number, number][] }; paire: [THREE.Material, THREE.Material][]; fondu: THREE.InstancedBufferAttribute; im: THREE.InstancedMesh; bones: THREE.DataTexture; data: Float32Array; shirt: THREE.InstancedBufferAttribute; ex: THREE.InstancedBufferAttribute | null; plus?: THREE.InstancedMesh[]; joueur?: boolean; bas?: THREE.InstancedBufferAttribute; chev?: THREE.InstancedBufferAttribute; motif?: THREE.InstancedBufferAttribute; vari?: Float32Array; /** T1161 : le tissu des joueurs, sur le corps détaillé */ tenue?: TenueHeros }
   const meshes: Mesh[][] = [], lots: (() => void)[] = [], rest: THREE.Vector3[][] = [];
   // T176 : charnières des doigts de chaque corps (profils, puis modèles du paquet dans l'ordre de leur arrivée)
   const poingsU: Float32Array[] = [];
@@ -767,7 +767,10 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           if (lent[i] < 0 || dtl < 0 || dtl > 0.5) lent[i] = but; else if (dtl > 0) lent[i] = suivreLentille(lent[i], but, dtl); }
         // qui porte le vrai tissu : le joueur que suit la caméra, et le plus proche des autres
         const X = cam ? cam.position.x : cx ?? 0, Z = cam ? cam.position.z : cz ?? 0; let autre = -1, dA = HABIT.loin;
-        const suivi = (i: number) => S.w > 0 && hypot(px[i] - S.x, pz[i] - S.z) < 0.3;
+        // sans sujet connu (vue fixe, règle d'effacement au repos), le plus proche de la caméra en tient lieu
+        let moi = -1, dM = S.w > 0 ? 0.3 : HABIT.loin; const mx = S.w > 0 ? S.x : X, mz = S.w > 0 ? S.z : Z;
+        for (let i = 0; i < n; i++) { if (!vis[i] || genre[i] !== GENRE_JOUEUR) continue; const d = hypot(px[i] - mx, pz[i] - mz) - (S.w > 0 || !tissu[i] ? 0 : HABIT.marge); if (d < dM) { dM = d; moi = i; } }
+        const suivi = (i: number) => i === moi;
         for (let i = 0; i < n; i++) { if (!vis[i] || genre[i] !== GENRE_JOUEUR || suivi(i)) continue; const d = hypot(px[i] - X, pz[i] - Z) - (tissu[i] ? HABIT.marge : 0); if (d < dA) { dA = d; autre = i; } }
         for (let i = 0; i < n; i++) { if (!vis[i] || genre[i] !== GENRE_JOUEUR) { vetu[i] = -1; tissu[i] = 0; continue; }
           const but = tissu[i] = i === autre || suivi(i) ? 1 : 0, pas = dtl / HABIT.duree; vetu[i] = vetu[i] < 0 || dtl < 0 || dtl > 0.5 ? but : vetu[i] < but ? Math.min(but, vetu[i] + pas) : Math.max(but, vetu[i] - pas); } }
@@ -811,9 +814,9 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         else if (m.bas && tenRang[i] >= 0) { const o = i * 12; m.motif!.setW(k, motifDe(graineTenue(ten, o))); m.shirt.setXYZ(k, ten[o], ten[o + 1], ten[o + 2]); m.bas.setXYZ(k, ten[o + 3], ten[o + 4], ten[o + 5]); tenueMonde(m.shirt, m.bas, k, ten, o); m.chev!.setXYZW(k, ten[o + 6], ten[o + 7], ten[o + 8], ten[o + 9]); }
         else { if (habit[i]) m.shirt.setXYZ(k, ...habit[i].haut); else m.shirt.setXYZ(k, !m.bas && genre[i] === GENRE_JOUEUR ? -1 - col[i * 3] : col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
           // un joueur garde la couleur de son pantalon d'aujourd'hui
-          if (genre[i] === GENRE_JOUEUR) m.bas?.setXYZ(k, JEAN[0], JEAN[1], JEAN[2]); else m.bas?.setXYZ(k, -1, 0, 0);
+          if (genre[i] === GENRE_JOUEUR) m.bas?.setXYZ(k, JEAN_PEINT[0], JEAN_PEINT[1], JEAN_PEINT[2]); else m.bas?.setXYZ(k, -1, 0, 0);
           m.chev?.setXYZW(k, -1, 0, 0, 1); m.motif?.setW(k, codeDe(i));
-          // T1125 : un joueur détaillé, dans l'image et hors d'un fondu : ses mèches, et le tissu s'il est arrivé ; son corps ne se retire qu'une fois le tissu sorti
+          // T1161 : un joueur détaillé, dans l'image et hors d'un fondu : ses mèches, et le tissu s'il est arrivé ; son corps ne se retire qu'une fois le tissu sorti
           if (m.motif && lvl === 0 && habille && trame === 0 && genre[i] === GENRE_JOUEUR && vetu[i] > 0) { if (m.meches) m.meches.on = true; const mis = m.tenue?.poser(i, horloge, k, vetu[i], src, off, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]) ?? false;
             m.motif.setW(k, codeDe(i) + 16 * Math.min(mis ? 16 : 15, Math.floor(vetu[i] * 16))); } }
         // mains qui se ferment (T313, corps du paquet au niveau proche) : après les os de la ligne, effacées avant la distance de coupure comme les expressions
@@ -900,7 +903,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       const loin = mod.listes.map(l => { const f = slot >= 0 ? listeFine(mod, slot, l.coupe) : null; return f?.length ? f : l.idx[2]; });
       // T398 : l'épaisseur des cheveux, au niveau proche (meches.ts)
       mod = duvet(mod, rang);
-      // T1125 : les mèches des joueurs, dans le même maillage découpé
+      // T1161 : les mèches des joueurs, dans le même maillage découpé
       const co = joueurs.length ? mechesHeros(mod, rang) : null; if (co) mod = { ...co.mod, racine: co.racine };
       if (loin.length < mod.listes.length) loin.push(new Uint16Array(0));
       // un seul jeu de sommets pour les maillages et les trois niveaux du modèle, qui ne diffèrent que par leur liste de triangles

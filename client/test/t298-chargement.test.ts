@@ -11,7 +11,7 @@ const TEXTE = fichierPaquet('manifeste'), MAN = JSON.parse(TEXTE) as { version: 
 const V = MAN.version, NM = MAN.modeles.length, MOI = MAN.modeles.find(m => m.joueurs.includes(0))!;
 const AUTRE = MAN.modeles.find(m => m.joueurs.length > 0 && m.nom[0] !== MOI.nom[0])!;
 const ORDRE = [MOI.nom, AUTRE.nom, ...MAN.modeles.map(m => m.nom).filter(n => n !== MOI.nom && n !== AUTRE.nom)];
-/** Fichiers d'un modèle : géométrie et trois cartes, plus la tenue en tissu de ceux que portent les joueurs (T1125). */
+/** Fichiers d'un modèle : géométrie et trois cartes, plus la tenue en tissu de ceux que portent les joueurs (T1161). */
 const nb = (nom: string): number => MAN.modeles.find(m => m.nom === nom)!.joueurs.length ? 5 : 4;
 const jusque = (k: number): number => 1 + ORDRE.slice(0, k).reduce((n, m) => n + nb(m), 0), TOUS = jusque(NM);
 const modeleDe = (fichier: string): string => fichier.split('-')[1];
@@ -134,7 +134,7 @@ describe('ce qui ne change pas', () => {
     expect(haut.noms().length).toBe(TOUS);
     expect(MONDE).toContain("FINESSE_CLE = 'obelisque.finesse'"); expect(MONDE).toMatch(/PR_MIN = 0\.75\b/);
   });
-  it('tenue en tissu manquante (T1125) : tous les modèles sont posés quand même, le joueur garde sa tenue peinte', async () => {
+  it('tenue en tissu manquante (T1161) : tous les modèles sont posés quand même, le joueur garde sa tenue peinte', async () => {
     const j = await monter({ absents: n => n.endsWith('-tenue.txt') });
     j.inscrire(); await vider(); j.p.prochesAvance({} as never); await j.paquets(); await vider();
     expect(j.noms().some(n => n.endsWith('-tenue.txt'))).toBe(true); expect(j.poses.map(x => x.nom)).toEqual(ORDRE); expect(j.p.prochesEtat().raison).toBe('');

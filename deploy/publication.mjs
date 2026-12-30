@@ -38,7 +38,7 @@ const v = trouve(paquet, /PROCHES_VERSION = '(\w+)'/, 'PROCHES_VERSION'), suffix
 const ciel = `tex/${vCiel}-ciel.jpg${ext.endsWith('.txt') ? '.txt' : ''}`;
 const manifeste = `tex/${v}-manifeste.txt`;
 const lus = fs.existsSync(path.join(DIST, manifeste)) ? JSON.parse(fs.readFileSync(path.join(DIST, manifeste), 'utf8')).modeles : [], modeles = lus.map(m => `${m.v ?? v}-${m.nom}`);
-// T1125 : la tenue en tissu des modèles que portent les joueurs, facultative en jeu mais toujours publiée
+// T1161 : la tenue en tissu des modèles que portent les joueurs, facultative en jeu mais toujours publiée
 const vTenue = trouve(paquet, /TENUE_VERSION = '(\w+)'/, 'TENUE_VERSION'), tenues = lus.filter(m => m.joueurs.length).map(m => `tex/${vTenue}-${m.nom}-tenue.txt`);
 // la notice de licence accompagne les personnes, le code ne la demande pas
 // T190 : un paquet par lieu (sa fiche, tools/lieux/<nom>/fiche.json), récupéré à l'approche ; sans lui la sortie reste fermée

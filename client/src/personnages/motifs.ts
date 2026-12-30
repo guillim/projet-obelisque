@@ -4,7 +4,7 @@
 // +x devant, y en haut, z sur les côtés, bras à 45° vers le bas.
 // Code d'une personne : partie entière = le motif, partie décimale = le tirage de la seconde couleur.
 //   0 uni · 1 raies fines · 2 raies larges · 3 carreaux · 4 manches contrastées · 5 empiècement (haut du buste et manches) ·
-//   6 bande de poitrine · 7 tenue du joueur (haut écru, bas des manches et petit écusson du dos de sa couleur : `TENUE_GLSL`) ; 8 : la même, sous le tissu de `tenue-heros.ts` (T1125)
+//   6 bande de poitrine · 7 tenue du joueur (haut écru, bas des manches et petit écusson du dos de sa couleur : `TENUE_GLSL`) ; 8 : la même, sous le tissu de `tenue-heros.ts` (T1161)
 // LA TEINTE D'UNE PERSONNE RESTE LA COULEUR MOYENNE DE SON HAUT. Les silhouettes lointaines (silhouettes.ts), les règles de sosies
 // et les teintes de tenues.ts lisent cette teinte : un motif ne la déplace donc pas. Ses deux couleurs sont tirées de part et
 // d'autre de la teinte M, sur la droite qui va de M à une couleur de contraste : base = M − κ g, seconde = M + κ d, avec
@@ -77,9 +77,9 @@ vec3 motifTeinte( vec3 base, vec3 deux, vec2 part ) { return mix( base, deux, pa
 import { EMBLEME, EMBLEME_GLSL } from './embleme';
 /** Tenue du joueur : couleurs fixes (lumière linéaire) et coupe (m), les mêmes nombres dans `TENUE_GLSL`. `ourlet` : bas du
  * haut sous l'épaule quand le modèle n'a pas de corps de foule où le mesurer ; `bras` : épaule → poignet, même cas. */
-export const TENUE = { toile: [0.52, 0.52, 0.505], blanc: [0.80, 0.80, 0.78], ourlet: -0.44, bras: 0.52, manche: 0.13, poignet: 0.05, dos: -0.075, reduit: 2, brode: [0.05, 0.055, 0.08], semelle: 0.028 } as const;
+export const TENUE = { toile: [0.52, 0.52, 0.505], blanc: [0.80, 0.80, 0.78], ourlet: -0.44, bras: 0.52, manche: 0.13, poignet: 0.06, dos: -0.09, reduit: 1.35, brode: [0.05, 0.055, 0.08], semelle: 0.028 } as const;
 // Tenue du joueur (code 7 du paquet, drapeau `vRepos.w` des profils de secours : `rendu.ts`, T224) ; un joueur n'a ni corps de foule
-// ni silhouette. T1125 : haut écru mat à manches remontées (le blouson presque noir de T158 cachait tous les plis), bande de la couleur
+// ni silhouette. T1161 : haut écru mat à manches remontées (le blouson presque noir de T158 cachait tous les plis), bande de la couleur
 // du joueur au bas des manches, petit écusson brodé entre les épaules. De près, le vrai tissu de `tenue-heros.ts` (mêmes couleurs) est posé
 // dessus ; ce texte peint reste vu au loin, sur les corps de secours et sans le fichier de la tenue. La manche couvre la peau du bras
 // jusqu'à `manche` m du poignet : un modèle en manches courtes a la même tenue.

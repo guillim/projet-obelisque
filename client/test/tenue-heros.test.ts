@@ -1,4 +1,4 @@
-// T1125 : la tenue en tissu et les mèches des joueurs. Fichiers livrés, mélange des plis selon la pose, qui les porte.
+// T1161 : la tenue en tissu et les mèches des joueurs. Fichiers livrés, mélange des plis selon la pose, qui les porte.
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { banc, type Banc } from './banc-pose';
@@ -13,7 +13,7 @@ import { lireGeo, type Proche } from '../src/personnages/proches';
 import { B } from '../src/personnages/squelette';
 
 // @ts-expect-error variable de Node, absente des types du client
-const mesure = !!process.env.T1125_MESURE;
+const mesure = !!process.env.T1161_MESURE;
 const MAN = JSON.parse(fichierPaquet('manifeste')) as { modeles: { nom: string; joueurs: number[]; fichiers: { geo: { taille: number } } }[] };
 const corps = (nom: string): Proche => { const m = MAN.modeles.find(x => x.nom === nom)!; return lireGeo(inflateRaw(Uint8Array.from(atob(fichierPaquet(`${nom}-geo`)), c => c.charCodeAt(0)), m.fichiers.geo.taille).buffer as ArrayBuffer); };
 const OS = ['pelvis', 'spine_03', 'upperarm_l', 'lowerarm_l', 'upperarm_r', 'lowerarm_r', 'thigh_l', 'calf_l', 'thigh_r', 'calf_r'].map(n => B[n]);
@@ -75,8 +75,8 @@ describe('qui la porte', () => {
     const large = () => Math.max(...bc.S.children.filter(o => /^proche-\d+-0-coupe/.test(o.name) && (o as THREE.InstancedMesh).count).map(o => { const g = (o as THREE.InstancedMesh).geometry, u = g.getAttribute('uv'); let m = 0; for (let k = 0; k < g.drawRange.count; k++) m = Math.max(m, u.getX(g.index!.getX(k))); return m; }));
     image(5, 1, 1); expect(large()).toBeGreaterThan(2); image(5, 0, N); expect(large()).toBeLessThan(1.5);
   });
-  it('à plusieurs, le plus proche seulement ; la relève se fait en fondu, sans aller-retour autour du seuil', () => {
-    expect(image(5, 1, 6).portees).toBe(1);
+  it('à plusieurs, le joueur suivi et le plus proche des autres seulement ; la relève se fait en fondu, sans aller-retour autour du seuil', () => {
+    expect(image(5, 1, 6).portees).toBe(2);
     // le joueur 0 s'éloigne et revient de 0,2 m autour des 8 m où il perd le tissu : son habit ne change qu'une fois
     for (let i = 0; i < N; i++) bc.P.hide(i); bc.P.look(0, 0, 0xe0603a, 1); let T = 50, avant = -1, sens = 0, dernier = 0, saut = 0; const m = maillages();
     const pas = (d: number) => { T += 1 / 60; bc.P.pose(0, { x: 0, y: 0, h: 0, phase: 0, speed: 0 }, T); bc.P.commit(d, 0); const q = m.find(o => o.visible), r = q ? (q.geometry.getAttribute('aRang') as THREE.InstancedBufferAttribute).getX(0) % 1 : 0.95, part = 1 - r / 0.95;

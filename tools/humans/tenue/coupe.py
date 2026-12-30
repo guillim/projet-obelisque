@@ -1,4 +1,4 @@
-"""Patron de la tenue (T1125) : surface décalée du corps au repos, haut à manches remontées et pantalon droit."""
+"""Patron de la tenue (T1161) : surface décalée du corps au repos, haut à manches remontées et pantalon droit."""
 import numpy as np
 from scipy import ndimage as nd
 from scipy.spatial import cKDTree

@@ -1,4 +1,4 @@
-"""Corps de repos d'un joueur, squelette et matrices de pose (T1125)."""
+"""Corps de repos d'un joueur, squelette et matrices de pose (T1161)."""
 import json, numpy as np
 PAR=dict(pelvis=None,spine_01='pelvis',spine_02='spine_01',spine_03='spine_02',neck_01='spine_03',head='neck_01')
 for s in('l','r'):

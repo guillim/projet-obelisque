@@ -1,4 +1,4 @@
-"""Tissu : contraintes de position (XPBD), posé sur le corps du jeu dans une pose, sans élan (T1125)."""
+"""Tissu : contraintes de position (XPBD), posé sur le corps du jeu dans une pose, sans élan (T1161)."""
 import numpy as np, numba as nb
 from scipy.spatial import cKDTree
 from coupe import voisins,bords

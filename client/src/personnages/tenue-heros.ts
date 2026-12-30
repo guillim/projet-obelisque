@@ -1,4 +1,4 @@
-// Tenue ample des joueurs vus de près (T1125) : un haut clair à manches remontées et un pantalon droit, dans un maillage à part posé
+// Tenue ample des joueurs vus de près (T1161) : un haut clair à manches remontées et un pantalon droit, dans un maillage à part posé
 // sur le corps du paquet (h1, f1). Les plis ne sont pas dessinés : ils viennent de vraies simulations de tissu faites hors ligne, une
 // par pose (tools/humans/tenue/), ramenées dans la pose de repos. Le nuanceur de sommets mélange ces six jeux selon la pose du moment,
 // côté gauche et côté droit à part : les plis changent avec le bras, la torsion et le pas, sans calcul de tissu en jeu.
@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { B, NB } from './squelette';
 import { JEUX, type Tenue3D } from './tenue-fichier';
-import { EMBLEME_GLSL } from './embleme';
+import { EMBLEME, EMBLEME_GLSL } from './embleme';
 import { GENS_DORES } from './gens-dores';
 import { LUM, ombreRecue, patch, suivreLumiere } from './materiaux';
 import { TENUE } from './motifs';
@@ -76,7 +76,7 @@ export function suivrePoids(memo: Float32Array, o: number, but: ArrayLike<number
 
 const v3 = (c: ArrayLike<number>) => `vec3( ${Array.from(c, x => x.toFixed(4)).join(', ')} )`;
 /** Réglages du tissu : rugosité ; part du creux des plis dans la couleur ; largeurs du col, des poignets de la couleur du joueur et du bord-côte du bas (m). */
-export const TISSU = { rugueux: 0.92, creux: 0.5, col: 0.018, poignet: 0.045, ourlet: 0.045 } as const;
+export const TISSU = { rugueux: 0.92, creux: 0.5, col: 0.018, poignet: 0.06, ourlet: 0.045 } as const;
 const LUMIERE = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color * vSoleil;')
   .replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );', `
 	float nlR = dot( geometryNormal, directLight.direction ), wNL = saturate( ( nlR + 0.08 ) / 1.08 );
@@ -112,7 +112,7 @@ const COULEUR = `float roughnessFactor = roughness;
 	toile = mix( toile, vec3( dot( toile, vec3( 0.3, 0.55, 0.15 ) ) ) * vec3( 1.25, 1.3, 1.35 ), vTissu.w * smoothstep( 0.55, 1.0, ciel ) * 0.6 );
 	// écusson brodé, petit, entre les épaules
 	vec2 qe = vec2( vRepos.z, vRepos.y - vTissu.y ) * ${TENUE.reduit.toFixed(2)};
-	if ( haut > 0.5 && vRepos.x < vTissu.z && abs( qe.x ) < 0.125 && qe.y > -0.1 && qe.y < 0.115 ) { vec3 em = emblemeDos( qe, pxM * ${TENUE.reduit.toFixed(2)} ); toile = mix( toile, vShirt, em.x ); toile = mix( toile, ${v3(TENUE.brode)}, max( em.y, em.z ) ); }
+	if ( haut > 0.5 && vRepos.x < vTissu.z && abs( qe.x ) < ${EMBLEME.large} && qe.y > ${EMBLEME.bas} && qe.y < ${EMBLEME.haut} ) { vec3 em = emblemeDos( qe, pxM * ${TENUE.reduit.toFixed(2)} ); toile = mix( toile, vShirt, em.x ); toile = mix( toile, ${v3(TENUE.brode)}, max( em.y, em.z ) ); }
 	diffuseColor.rgb = toile * mix( 1.0, ciel, ${TISSU.creux.toFixed(2)} );`;
 
 /** Sous le tissu, le corps se retire vers l'axe du tronc et des membres (nuanceur de sommets du corps proche, joueurs habillés seulement :

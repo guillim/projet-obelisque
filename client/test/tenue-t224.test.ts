@@ -45,7 +45,7 @@ describe('blouson du joueur sur les profils de secours (B384)', () => {
   });
 });
 
-describe('écusson (B384, T258, T1125)', () => {
+describe('écusson (B384, T258, T1161)', () => {
   it('un seul, brodé au dos et réduit ; rien sur la poitrine', () => {
     expect(TENUE_GLSL).not.toContain('disque'); expect(TENUE_GLSL).toContain('if ( p.x < 0.0 && abs( q.x ) < '); expect(TENUE_GLSL).toContain(`emblemeDos( q, px * ${TENUE.reduit.toFixed(3)} ) * buste`);
   });

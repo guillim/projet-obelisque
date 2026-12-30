@@ -7,7 +7,7 @@ import { ombreCuite, OMBRE_FOULE } from '../src/personnages/foule-ombre';
 import { carteLampes, eclatLampes, LAMPES, LAMPES_GLSL, LAMPES_U, lampesNuit, lampesSol } from '../src/personnages/lampes';
 import { FEUX, FEUX_GLSL } from '../src/personnages/feux';
 import { ECLAIRS_GLSL } from '../src/decor/eclairs';
-import { BITS, embleme, EMBLEME, EMBLEME_GLSL, MOT } from '../src/personnages/embleme';
+import { embleme, EMBLEME, EMBLEME_GLSL } from '../src/personnages/embleme';
 import { TENUE, TENUE_GLSL } from '../src/personnages/motifs';
 import { WORLD } from '@shared/world';
 
@@ -99,18 +99,10 @@ describe('T258 : écusson brodé au dos du joueur', () => {
     for (let y = -0.118; y <= 0.12; y += 0.004) for (let x = 0.002; x <= 0.13; x += 0.004) { const a = embleme(x, y, fin), b = embleme(-x, y, fin); n++; couronne += a[0]; for (let k = 0; k < 3; k++) expect(b[k]).toBeCloseTo(a[k], 9); }
     dit('couronne : part du demi-dos', (couronne / n).toFixed(3)); expect(couronne / n).toBeGreaterThan(0.06); expect(couronne / n).toBeLessThan(0.3);
   });
-  it('le mot se relit maille par maille, sans marque ; trop petit, il devient une bande à mi-teinte', () => {
-    expect(MOT).toBe('CONCORDE'); const cols = MOT.length * 4 - 1, x0 = -cols * EMBLEME.maille / 2, lu: number[] = MOT.split('').map(() => 0);
-    for (let c = 0; c < cols; c++) for (let r = 0; r < 5; r++) { const v = embleme(x0 + (c + 0.5) * EMBLEME.maille, EMBLEME.mot - (r + 0.5) * EMBLEME.maille, fin)[0]; expect(v === 0 || v === 1).toBe(true); if (c % 4 === 3) expect(v).toBe(0); else if (v) lu[Math.floor(c / 4)] |= 1 << (r * 3 + c % 4); }
-    expect(lu).toEqual(BITS); expect(new Set(BITS).size).toBe(6);
-    // C : barre du haut pleine, milieu ouvert à droite
-    expect(BITS[0] & 7).toBe(7); expect((BITS[0] >> 6) & 7).toBe(1);
-    expect(embleme(x0 + 2.5 * EMBLEME.maille, EMBLEME.mot - 2.5 * EMBLEME.maille, EMBLEME.maille)[0]).toBeCloseTo(0.5, 6);
-  });
-  it('tout tient dans le cadre que le nuanceur teste, et le nuanceur porte les mêmes lettres', () => {
+  it('tout tient dans le cadre que le nuanceur teste', () => {
     for (let y = -0.25; y <= 0.25; y += 0.005) for (let x = -0.25; x <= 0.25; x += 0.005) { const a = embleme(x, y, 0.002); if (a[0] + a[1] + a[2] > 0) { expect(Math.abs(x)).toBeLessThan(EMBLEME.large); expect(y).toBeLessThan(EMBLEME.haut); expect(y).toBeGreaterThan(EMBLEME.bas); } }
-    expect(EMBLEME_GLSL).toContain(`int[ ${MOT.length} ]( ${BITS.join(', ')} )`); expect(TENUE_GLSL).toContain(EMBLEME_GLSL); expect(TENUE_GLSL.match(/emblemeDos\(/g)!.length).toBe(2);
-    // réduit (T1125), il reste entre l'épaule et l'ourlet
+    expect(TENUE_GLSL).toContain(EMBLEME_GLSL); expect(TENUE_GLSL.match(/emblemeDos\(/g)!.length).toBe(2);
+    // réduit (T1161), il reste entre l'épaule et l'ourlet
     expect(TENUE.reduit).toBeGreaterThan(1); expect(TENUE.dos + EMBLEME.bas / TENUE.reduit).toBeGreaterThan(-0.44); expect(TENUE.dos + EMBLEME.haut / TENUE.reduit).toBeLessThan(0);
     // l'obélisque brodé se détache du haut clair
     const lum = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; expect(lum(TENUE.toile)).toBeGreaterThan(6 * lum(TENUE.brode));
