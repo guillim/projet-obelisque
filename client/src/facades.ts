@@ -56,7 +56,7 @@ export function ombrer(hex: number, k: V3): number { const c = new THREE.Color(h
  *  l'embrasure des arcades garde au fond. La nuit, rien à renvoyer : les valeurs d'avant ; à Noël la neige renvoie plus, sans chaleur
  *  (`suivreRenvois`, soleil.ts). */
 export const RELEVE: Record<Monde, { teinte: V3; loggia: V3; galerie: [number, number]; nu: number; fond: V3 }> = {
-  jour: { teinte: [1.5, 1.33, 1.04], loggia: [2.3, 1.85, 0.5], galerie: [2.25, 1], nu: 1.75, fond: [0.68, 0.62, 0.53] },
+  jour: { teinte: [1.32, 1.2, 1.06], loggia: [1.35, 0.95, 0.3], galerie: [1.2, 0.4], nu: 1.15, fond: [0.34, 0.31, 0.29] },
   nuit: { teinte: [1, 1, 1], loggia: [1.65, 1.35, 0], galerie: [0.8, 0.3], nu: 1, fond: [0.42, 0.42, 0.42] },
   noel: { teinte: [1.3, 1.25, 1.15], loggia: [2.3, 1.8, 0.5], galerie: [2.1, 1], nu: 1.6, fond: [0.62, 0.6, 0.57] } };
 /** Loggia : bas et haut du mur du fond, dessous de l'entablement. L'entablement avance de 6,8 m devant ce mur : le soleil ne

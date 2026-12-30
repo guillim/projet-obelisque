@@ -47,11 +47,11 @@ describe('T254 : pierre de nuit', () => {
     // un matériau de mobilier enveloppé par aoSol reçoit la même ligne, neutre ; la pierre demandée avant ou après aoSol reste la pierre
     const m = aoSol(new THREE.MeshLambertMaterial()), sh = shader('lambert'); m.onBeforeCompile(sh as never, null as never);
     expect(compte(sh.fragmentShader, LIGNE)).toBe(1); expect((sh.uniforms.pierreNuitA as { value: number[] }).value).toEqual([1, 1, 1]);
-    pierreDeNuit(true); expect((sh.uniforms.pierreNuitA as { value: number[] }).value).toEqual([1, 1, 1]); pierreDeNuit(false);
+    pierreDeNuit('nuit'); expect((sh.uniforms.pierreNuitA as { value: number[] }).value).toEqual([1, 1, 1]); pierreDeNuit('jour');
     const avant = shader('lambert'); pierreAuSoleil(avant); pierreAuSoleil(avant, false); expect(avant.uniforms.pierreNuitA).toBe(PIERRE_NUIT.relief.a);
   });
-  it('le jour, le facteur vaut exactement 1 à toute hauteur, en flottants simples comme dans le shader', () => {
-    pierreDeNuit(true); pierreDeNuit(false);
+  it('à Noël, le facteur vaut exactement 1 à toute hauteur, en flottants simples comme dans le shader', () => {
+    pierreDeNuit('nuit'); pierreDeNuit('noel');
     for (const k of CLASSES) {
       expect(PIERRE_NUIT[k].a.value).toEqual([1, 1, 1]); expect(PIERRE_NUIT[k].b.value.slice(0, 3)).toEqual([0, 0, 0]);
       for (let y = -6; y <= 40; y += 0.37) {
@@ -62,7 +62,7 @@ describe('T254 : pierre de nuit', () => {
     }
   });
   it('la nuit : chaude au pied, bleu-violet sombre en haut, sans marche ; le mur des palais plus sombre que ses colonnes', () => {
-    pierreDeNuit(true);
+    pierreDeNuit('nuit');
     // (T257 : la classe `bordure`, 12 cm de haut, a le même facteur à toute hauteur ; elle est vérifiée dans `t257.test.ts` ;
     // T321 : `bouche`, les trémies du métro, est à l'envers, sombre dessous et neutre au-dessus : `t321.test.ts`)
     for (const k of CLASSES.filter(c => c !== 'bordure' && c !== 'bouche')) {
@@ -81,7 +81,7 @@ describe('T254 : pierre de nuit', () => {
     const col = facteurPierreNuit('relief', 12), mur = facteurPierreNuit('mur', 12); for (let c = 0; c < 3; c++) expect(col[c]).toBeGreaterThan(1.3 * mur[c]);
     // un piédestal ou le mur des Tuileries (4 à 6 m) portent un dégradé visible : le haut renvoie moins de 60 % du rouge du pied
     expect(facteurPierreNuit('relief', 4.3)[0]).toBeLessThan(0.6 * facteurPierreNuit('relief', 0)[0]);
-    pierreDeNuit(false);
+    pierreDeNuit('jour');
   });
 });
 
@@ -90,10 +90,13 @@ describe('T254 : les mondes', () => {
   scene.fog = new THREE.Fog(0xffffff, 1, 100); scene.add(new THREE.DirectionalLight(), new THREE.HemisphereLight());
   const chantier = new THREE.MeshBasicMaterial({ color: 0x808060 }), autre = new THREE.MeshBasicMaterial({ color: 0x808060 }); chantier.userData.chantier = true;
   scene.add(new THREE.Mesh(new THREE.BufferGeometry(), chantier), new THREE.Mesh(new THREE.BufferGeometry(), autre));
-  it('la pierre de nuit ne vaut que pour la nuit du festival : neutre le jour et à Noël', () => {
+  it('la pierre de nuit ne vaut que pour la nuit du festival : neutre à Noël, une autre valeur le jour', () => {
     eclairer(scene, rendu, NUIT); expect(PIERRE_NUIT.relief.a.value).toEqual([...PIERRE_NUIT_REGLAGE.relief.haut]); expect(PIERRE_NUIT.mur.b.value[3]).toBe(1 / PIERRE_NUIT_REGLAGE.mur.h);
     eclairer(scene, rendu, NOEL); for (const k of CLASSES) { expect(PIERRE_NUIT[k].a.value).toEqual([1, 1, 1]); expect(PIERRE_NUIT[k].b.value.slice(0, 3)).toEqual([0, 0, 0]); }
-    eclairer(scene, rendu, NUIT); eclairer(scene, rendu, null); for (const k of CLASSES) expect(facteurPierreNuit(k, 3)).toEqual([1, 1, 1]);
+    eclairer(scene, rendu, NUIT); eclairer(scene, rendu, null);
+    // T1124 : de jour les murs et le relief perdent de l'ambiance, un peu plus au pied, le rouge d'abord ; les autres classes gardent 1
+    for (const k of CLASSES) { const p = facteurPierreNuit(k, 0), h = facteurPierreNuit(k, 30); if (k !== 'mur' && k !== 'relief') { expect(p).toEqual([1, 1, 1]); expect(h).toEqual([1, 1, 1]); continue; }
+      for (let c = 0; c < 3; c++) { expect(p[c]).toBeLessThan(h[c]); expect(p[c]).toBeGreaterThan(0.35); expect(h[c]).toBeLessThan(0.85); } expect(h[0]).toBeLessThan(h[2]); }
   });
   it('les volumes de chantier prennent la teinte du monde, les autres matières sans éclairage non, et le jour revient tel quel', () => {
     eclairer(scene, rendu, null); for (const _ of relever()) { /* relevé de la scène */ }

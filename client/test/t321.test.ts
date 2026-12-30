@@ -176,13 +176,13 @@ describe('T321 — la trémie la nuit (reprise B668)', () => {
     /** Lumière renvoyée par une surface blanche sous le sol, hors lune : `haut` = 1 pour une marche, 0,5 pour un mur (part de ciel). */
     const renvoi = (haut: number, classe: boolean) => { const f = classe ? facteurPierreNuit('bouche', 0) : [1, 1, 1], b = PIERRE_NUIT.bouche.b.value;
       return [0, 1, 2].map(k => (ciel[k] * haut + sol[k] * (1 - haut)) * NUIT.hemi.i / Math.PI * f[k] - (classe ? b[k] * PLAFONNIER : 0)); };
-    pierreDeNuit(true);
+    pierreDeNuit('nuit');
     // sans la classe, le défaut d'origine : un mur plus de deux fois plus rouge que vert et que bleu
     const avant = renvoi(0.5, false); expect(avant[0]).toBeGreaterThan(2 * Math.max(avant[1], avant[2]));
     for (const haut of [0.5, 1]) { const [r, v, b] = renvoi(haut, true); expect(Math.max(r, v, b) / Math.min(r, v, b)).toBeLessThan(1.5); expect(r + v + b).toBeGreaterThan(0.6); }
     // les affiches (hauteur 9 dans le shader) gardent exactement leur lumière, la nuit aussi
     expect(facteurPierreNuit('bouche', 9)).toEqual([1, 1, 1]);
-    pierreDeNuit(false); expect(facteurPierreNuit('bouche', 0)).toEqual([1, 1, 1]); expect(PIERRE_NUIT.bouche.b.value.slice(0, 3)).toEqual([0, 0, 0]);
+    pierreDeNuit('jour'); expect(facteurPierreNuit('bouche', 0)).toEqual([1, 1, 1]); expect(PIERRE_NUIT.bouche.b.value.slice(0, 3)).toEqual([0, 0, 0]);
     expect(NOEL.hemi.sol).not.toBe(NUIT.hemi.sol);
     // le matériau lit bien cette classe, et ajoute la lueur à partir des mêmes uniformes
     const sh = { uniforms: {} as Record<string, unknown>, vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader };

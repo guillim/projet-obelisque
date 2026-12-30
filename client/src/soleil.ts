@@ -211,7 +211,7 @@ const PIERRE_NEUTRE = { value: [1, 1, 1] };
  *  saumon, quelles que soient sa hauteur et sa place. Les matériaux de pierre multiplient donc leur lumière d'ambiance par
  *  `a + b.rgb × f²`, où f descend de 1 au sol à 0 à la hauteur 1 / b.a (hauteur du monde) : chaude et dorée au pied, là où
  *  seraient les projecteurs et où portent les réverbères, bleu-violet sombre en haut, où il ne reste que le ciel. Le jour et à
- *  Noël a = 1 et b.rgb = 0 : le facteur vaut exactement 1 et l'image ne bouge pas. Trois classes, chacune sa paire d'uniformes
+ *  Noël a = 1 et b.rgb = 0 (de jour aussi avant T1124, qui assombrit `mur` et `relief` : `PIERRE_JOUR`) : le facteur vaut exactement 1 et l'image ne bouge pas. Trois classes, chacune sa paire d'uniformes
  *  partagés : `relief` (colonnes, entablements, piédestaux, balustrades, mur des Tuileries), `mur` (murs des palais, plus
  *  sombres et plus froids pour que les colonnes s'en détachent), `aiguille` (le fût de l'obélisque : granit rose clair et chaud
  *  au pied, sombre et bleuté vers la pointe, T255).
@@ -228,20 +228,27 @@ export const PIERRE_NUIT_REGLAGE = {
   // de la couleur 1 − pied. Neutre dès `h` : affiches et enseignes, dans le même matériau, ne bougent pas (hauteur fixée par sommet).
   bouche: { haut: [1, 1, 1], pied: [0.1, 0.2, 0.36], h: 1 },
 } as const;
+/** T1124 : de jour aussi la pierre des murs perd de sa lumière d'ambiance, par les mêmes uniformes : un mur au soleil y perd peu, un mur à l'ombre
+ *  ou dos au soleil devient une masse sombre et froide, un peu plus au pied. Noël garde le facteur 1. */
+export const PIERRE_JOUR: Partial<Record<keyof typeof PIERRE_NUIT_REGLAGE, { haut: readonly number[]; pied: readonly number[] }>> = {
+  relief: { haut: [0.6, 0.66, 0.8], pied: [0.46, 0.51, 0.63] },
+  mur: { haut: [0.5, 0.57, 0.74], pied: [0.38, 0.43, 0.56] },
+};
 export type ClassePierre = keyof typeof PIERRE_NUIT_REGLAGE;
 const classeNuit = (h: number) => ({ a: { value: [1, 1, 1] }, b: { value: [0, 0, 0, 1 / h] } });
 export const PIERRE_NUIT: Record<ClassePierre, ReturnType<typeof classeNuit>> = {
   relief: classeNuit(PIERRE_NUIT_REGLAGE.relief.h), mur: classeNuit(PIERRE_NUIT_REGLAGE.mur.h), aiguille: classeNuit(PIERRE_NUIT_REGLAGE.aiguille.h), bordure: classeNuit(PIERRE_NUIT_REGLAGE.bordure.h), bouche: classeNuit(PIERRE_NUIT_REGLAGE.bouche.h),
 };
 const NUIT_NEUTRE = classeNuit(1);
-/** Pose (vrai) ou retire (faux) la pierre de nuit : seules des valeurs d'uniformes changent. */
-export function pierreDeNuit(n: boolean): void {
+/** Pose la pierre d'un monde : seules des valeurs d'uniformes changent. */
+export function pierreDeNuit(monde: Monde): void {
   for (const k of Object.keys(PIERRE_NUIT) as ClassePierre[]) {
-    const r = PIERRE_NUIT_REGLAGE[k], u = PIERRE_NUIT[k];
-    u.a.value = n ? [...r.haut] : [1, 1, 1];
-    u.b.value = n ? [r.pied[0] - r.haut[0], r.pied[1] - r.haut[1], r.pied[2] - r.haut[2], 1 / r.h] : [0, 0, 0, 1 / r.h];
+    const { h } = PIERRE_NUIT_REGLAGE[k], r = monde === 'nuit' ? PIERRE_NUIT_REGLAGE[k] : monde === 'jour' ? PIERRE_JOUR[k] : undefined, u = PIERRE_NUIT[k];
+    u.a.value = r ? [...r.haut] : [1, 1, 1];
+    u.b.value = r ? [r.pied[0] - r.haut[0], r.pied[1] - r.haut[1], r.pied[2] - r.haut[2], 1 / h] : [0, 0, 0, 1 / h];
   }
 }
+pierreDeNuit('jour');
 /** Jumeau TypeScript de la ligne du shader : facteur de la lumière d'ambiance d'une pierre à la hauteur `y` (m). */
 export function facteurPierreNuit(k: ClassePierre, y: number): number[] {
   const u = PIERRE_NUIT[k], f = Math.min(1, Math.max(0, 1 - y * u.b.value[3]));
