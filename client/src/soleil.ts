@@ -98,10 +98,19 @@ export function ombrePlateau(p: string, soleil: string): string {
  *  Le rouge est tenu près du bleu : le pied de la courbe de tons (Neutral) retire à chaque canal une part du plus faible, ce qui
  *  bleuit et fonce les ombres à l'écran (0,15 / 0,17 / 0,22 donnait bleu / rouge = 1,56 à l'écran sur les pavés). */
 export const OMBRE_JOUR = [0.19, 0.21, 0.26], OMBRE_NUIT = [0.5, 0.54, 0.62];
-/** T1090 : l'ombre que l'uniforme du sol porte de jour, plus bleue (le ciel seul l'éclaire) et un peu plus creusée. Les ombres cuites
+/** T1090 : l'ombre que l'uniforme du sol porte de jour, plus bleue (le ciel seul l'éclaire) et plus creusée (T1160 : creusée encore, moins
+ *  bleue : 0,155 / 0,2 / 0,3 avant, qui tirait au marine une fois l'ombre plus basse). Les ombres cuites
  *  des murs et les taches gardent `OMBRE_JOUR`, auquel la nuit se rapporte aussi (B1526). */
-export const OMBRE_DU_JOUR: readonly number[] = [0.155, 0.2, 0.3];
+export const OMBRE_DU_JOUR: readonly number[] = [0.145, 0.172, 0.23];
 export const OMBRE_SOL = { value: [...OMBRE_DU_JOUR] };
+/** T1160 : à l'ombre, le sol de jour est une masse. `fin` : part du contraste de la pierre (joints, dessus usés) retirée en pleine ombre ;
+ *  `plein` : part ajoutée à la couverture d'une ombre cuite (celle des arbres, 0,89, se ferme) ; `paves` : relief ajouté aux joints
+ *  des pavés (0,45 la nuit et à Noël : la valeur d'avant ; négatif de jour : la chaussée se calme) ;
+ *  `pres` : ce qui leur revient autour du joueur, où `fin` est aussi réduit de moitié. Uniforme partagé ; la nuit et à Noël `fin` et
+ *  `plein` valent 0 et leurs deux facteurs exactement 1. */
+export const MASSE_JOUR = { fin: 0.8, plein: 0.15, paves: -0.1, pres: 0.28 };
+export const solMasse = (jour: boolean): [number, number, number, number] => jour ? [MASSE_JOUR.fin, MASSE_JOUR.plein, MASSE_JOUR.paves, MASSE_JOUR.pres] : [0, 0, 0.45, 0];
+export const SOL_MASSE = { value: solMasse(true) };
 /** (B173, T115) Sur un sol sombre, le pied de la courbe de tons fonce et bleuit l'ombre plus que sur les dalles claires : à
  *  l'écran elle ne gardait que 0,28 de la lumière du sol au soleil sur l'enrobé (0,335 sur les dalles) pour un bleu / rouge de
  *  1,73 (1,26). L'ombre y garde donc plus de lumière, canal par canal (le rouge d'abord), en proportion de ce qui manque à la
@@ -114,7 +123,9 @@ export const OMBRE_FONCE = { seuil: 0.5, gain: [0.62, 0.52, 0.34], carre: [0, 0,
  *  ombre / soleil des dalles d'avant (0,304 / 0,338 / 0,417), de 0,14 à 0,47 de luminance, à 2,7 % près. La même part partout :
  *  la tache (`contact.ts`) n'a donc plus qu'une teinte de jour. La nuit et Noël gardent `OMBRE_FONCE`, par les mêmes uniformes
  *  (`SOL_FONCE`, `SOL_FONCE2`, posés par `eclairer`) : trois multiplications-additions de plus par pixel du sol. */
-export const OMBRE_FONCE_JOUR = { seuil: 0.44, gain: [-0.03, -0.11, -0.31], carre: [1.31, 1.3, 1.24] };
+/** T1160 (B1527) : refait de la même façon sur l'ombre d'aujourd'hui (`OMBRE_DU_JOUR`) : de 0,14 à 0,6 de
+ *  luminance, l'ombre garde à l'écran, par canal, la part de lumière qu'elle a sur les dalles (0,237 / 0,289 / 0,406), à 5 % près. */
+export const OMBRE_FONCE_JOUR = { seuil: 0.5, gain: [-0.14, -0.21, -0.2], carre: [1.53, 1.34, 0.95] };
 type Fonce = { readonly seuil: number, readonly gain: readonly number[], readonly carre: readonly number[] };
 export const solFonce = (jour: boolean): { a: number[], b: number[] } => { const f: Fonce = jour ? OMBRE_FONCE_JOUR : OMBRE_FONCE; return { a: [...f.gain, 1 / f.seuil], b: [...f.carre] }; };
 export const SOL_FONCE = { value: solFonce(true).a }, SOL_FONCE2 = { value: solFonce(true).b };
@@ -200,7 +211,7 @@ const PIERRE_NEUTRE = { value: [1, 1, 1] };
  *  saumon, quelles que soient sa hauteur et sa place. Les matériaux de pierre multiplient donc leur lumière d'ambiance par
  *  `a + b.rgb × f²`, où f descend de 1 au sol à 0 à la hauteur 1 / b.a (hauteur du monde) : chaude et dorée au pied, là où
  *  seraient les projecteurs et où portent les réverbères, bleu-violet sombre en haut, où il ne reste que le ciel. Le jour et à
- *  Noël a = 1 et b.rgb = 0 : le facteur vaut exactement 1 et l'image ne bouge pas. Trois classes, chacune sa paire d'uniformes
+ *  Noël a = 1 et b.rgb = 0 (de jour aussi avant T1160, qui assombrit `mur` et `relief` : `PIERRE_JOUR`) : le facteur vaut exactement 1 et l'image ne bouge pas. Trois classes, chacune sa paire d'uniformes
  *  partagés : `relief` (colonnes, entablements, piédestaux, balustrades, mur des Tuileries), `mur` (murs des palais, plus
  *  sombres et plus froids pour que les colonnes s'en détachent), `aiguille` (le fût de l'obélisque : granit rose clair et chaud
  *  au pied, sombre et bleuté vers la pointe, T255).
@@ -217,20 +228,27 @@ export const PIERRE_NUIT_REGLAGE = {
   // de la couleur 1 − pied. Neutre dès `h` : affiches et enseignes, dans le même matériau, ne bougent pas (hauteur fixée par sommet).
   bouche: { haut: [1, 1, 1], pied: [0.1, 0.2, 0.36], h: 1 },
 } as const;
+/** T1160 : de jour aussi la pierre des murs perd de sa lumière d'ambiance, par les mêmes uniformes : un mur au soleil y perd peu, un mur à l'ombre
+ *  ou dos au soleil devient une masse sombre et froide, un peu plus au pied. Noël garde le facteur 1. */
+export const PIERRE_JOUR: Partial<Record<keyof typeof PIERRE_NUIT_REGLAGE, { haut: readonly number[]; pied: readonly number[] }>> = {
+  relief: { haut: [0.6, 0.66, 0.8], pied: [0.46, 0.51, 0.63] },
+  mur: { haut: [0.5, 0.57, 0.74], pied: [0.38, 0.43, 0.56] },
+};
 export type ClassePierre = keyof typeof PIERRE_NUIT_REGLAGE;
 const classeNuit = (h: number) => ({ a: { value: [1, 1, 1] }, b: { value: [0, 0, 0, 1 / h] } });
 export const PIERRE_NUIT: Record<ClassePierre, ReturnType<typeof classeNuit>> = {
   relief: classeNuit(PIERRE_NUIT_REGLAGE.relief.h), mur: classeNuit(PIERRE_NUIT_REGLAGE.mur.h), aiguille: classeNuit(PIERRE_NUIT_REGLAGE.aiguille.h), bordure: classeNuit(PIERRE_NUIT_REGLAGE.bordure.h), bouche: classeNuit(PIERRE_NUIT_REGLAGE.bouche.h),
 };
 const NUIT_NEUTRE = classeNuit(1);
-/** Pose (vrai) ou retire (faux) la pierre de nuit : seules des valeurs d'uniformes changent. */
-export function pierreDeNuit(n: boolean): void {
+/** Pose la pierre d'un monde : seules des valeurs d'uniformes changent. */
+export function pierreDeNuit(monde: Monde): void {
   for (const k of Object.keys(PIERRE_NUIT) as ClassePierre[]) {
-    const r = PIERRE_NUIT_REGLAGE[k], u = PIERRE_NUIT[k];
-    u.a.value = n ? [...r.haut] : [1, 1, 1];
-    u.b.value = n ? [r.pied[0] - r.haut[0], r.pied[1] - r.haut[1], r.pied[2] - r.haut[2], 1 / r.h] : [0, 0, 0, 1 / r.h];
+    const { h } = PIERRE_NUIT_REGLAGE[k], r = monde === 'nuit' ? PIERRE_NUIT_REGLAGE[k] : monde === 'jour' ? PIERRE_JOUR[k] : undefined, u = PIERRE_NUIT[k];
+    u.a.value = r ? [...r.haut] : [1, 1, 1];
+    u.b.value = r ? [r.pied[0] - r.haut[0], r.pied[1] - r.haut[1], r.pied[2] - r.haut[2], 1 / h] : [0, 0, 0, 1 / h];
   }
 }
+pierreDeNuit('jour');
 /** Jumeau TypeScript de la ligne du shader : facteur de la lumière d'ambiance d'une pierre à la hauteur `y` (m). */
 export function facteurPierreNuit(k: ClassePierre, y: number): number[] {
   const u = PIERRE_NUIT[k], f = Math.min(1, Math.max(0, 1 - y * u.b.value[3]));

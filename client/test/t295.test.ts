@@ -57,7 +57,7 @@ describe('T295 : le voile dans les blocs de Three.js', () => {
     eclairerFeuillage(un, un, un, false); const noel = lu(); eclairerFeuillage(un, un, un, true); const nuit = lu();
     (['soleil', 'ciel', 'sol'] as const).forEach((k, q) => { for (let i = 0; i < 3; i++) expect(jour[q][i] / noel[q][i]).toBeCloseTo(AIR.feuillage[k][i], 5); });
     // au soleil plus olive (le bleu monte plus que le vert), à l'ombre plus froid et plus sombre (le rouge baisse)
-    expect(AIR.feuillage.soleil[2]).toBeGreaterThan(AIR.feuillage.soleil[1] * 1.3); expect(AIR.feuillage.ciel[0]).toBeLessThan(0.95); expect(AIR.feuillage.ciel[2]).toBeGreaterThan(1.1);
+    expect(AIR.feuillage.soleil[2]).toBeGreaterThan(AIR.feuillage.soleil[1] * 1.3); expect(AIR.feuillage.ciel[0]).toBeLessThan(0.95); expect(AIR.feuillage.ciel[2]).toBeGreaterThan(AIR.feuillage.ciel[0] * 1.9);   // T1160 : le dessous des couronnes est plus sombre, toujours froid
     expect(nuit[0][2] / noel[0][2]).toBeCloseTo(1.5, 5);
     expect(nuitSrc).toContain('L === NUIT, L === null);');
     eclairerFeuillage(un, un, un, false, true);

@@ -9,10 +9,13 @@ import { boucheMetro, image, ouvertureBouche } from '../decor/mobilier-pres';
 import { candelabra, MAT, mparts, type MP } from '../ornements';
 
 export const DALLE = 0.1;
-export interface Modele { metal: THREE.BufferGeometry; images?: THREE.BufferGeometry }
+/** Métal, puis images. */
+export type Modele = [metal: THREE.BufferGeometry, images?: THREE.BufferGeometry];
 const { stone, glow, bronze } = MAT;
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
-const lisse = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** Ramène entre 0 et 1. */
+export const part = (v: number) => Math.min(1, Math.max(0, v));
+const lisse = (a: number, b: number, v: number) => { const t = part((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const bruit = (a: number, b: number) => { const s = sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
 const deplacer = (g: THREE.BufferGeometry, f: (p: THREE.Vector3) => void) => { const p = g.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { f(v.fromBufferAttribute(p, i)); p.setXYZ(i, v.x, v.y, v.z); } return g; };
 /** Défauts d'usage, dans les couleurs de sommet : pied sali d'éclaboussures, coulures verticales, taches ; `force` 0 à 1. Le verre et les lampes restent propres. */
@@ -26,28 +29,36 @@ function user(g: THREE.BufferGeometry, force: number, haut = 0.45): THREE.Buffer
   }
   return g;
 }
-const finir = (parts: MP[], force: number, haut?: number) => mergeVertices(user(mparts(parts), force, haut), 1e-3);
+export const F = new THREE.Triangle();
+/** Aire du triangle qui commence à l'indice `i`. */
+export const aire = (P: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, I: ArrayLike<number>, i: number) => F.setFromAttributeAndIndices(P as THREE.BufferAttribute, I[i], I[i + 1], I[i + 2]).getArea();
+const finir = (parts: MP[], force: number, haut?: number) => {
+  const g = mergeVertices(user(mparts(parts), force, haut), 1e-3), a = [...g.index!.array];
+  // la pointe d'un tour laisse un triangle sans aire par côté : jamais vu, toujours payé
+  return g.setIndex(a.filter((_, i) => aire(g.attributes.position, a, i - i % 3)));
+};
 
 /** Borne de granit tournée à tête de fonte. */
-const borne = (): Modele => ({ metal: finir([
+const borne = (): Modele => [finir([
   [lathe([[0.2, 0], [0.2, 0.14], [0.17, 0.45], [0.15, 0.5]], 12), 0x9c9382, stone],
   [lathe([[0.125, 0.5], [0.13, 0.52], [0.115, 0.585], [0.09, 0.64], [0.045, 0.672], [0, 0.68]], 10), 0x35302a, 0.2],
-], 0.8, 0.25) });
-/** Potelet : la borne noire de la place, à la hauteur et au pied de celui des rues. */
-const potelet = (): Modele => ({ metal: finir(borneNoire(10).map(([g, c]): MP => [g.scale(0.72, 1.17, 0.72), c, 0.25]), 0.6) });
+], 0.8, 0.25)];
+/** Potelet : la borne noire de la place, à la hauteur et au pied de celui des rues ; 8 côtés, et sans l'anneau du pied, que le trottoir couvre. */
+const potelet = (): Modele => [finir(borneNoire(8, [[0.118, 0]]).map(([g, c]): MP => [g.scale(0.72, 1.17, 0.72), c, 0.25]), 0.6)];
 /** Feu : les caissons de celui de la place, tête ramenée à 3,4 m ; fût rond sur embase évasée, lentilles bombées sous visières rondes ; le vert allumé. */
 function feu(): Modele {
-  const P: MP[] = [[lathe([[0.14, 0], [0.14, 0.14], [0.08, 0.55], [0.05, 0.62], [0.05, 2.65]], 12), 0x3a3d3b, 0.3]];
+  const P: MP[] = [[lathe([[0.14, 0], [0.14, 0.14], [0.08, 0.55], [0.05, 0.62], [0.05, 2.65]], 8), 0x3a3d3b, 0.3]];
   // ni le fût ni les visières plates ; ce qui a moins de 6 cm d'épaisseur est une lentille (ou le bouton)
   feuTricolore().forEach(([g, c], k) => {
     g.computeBoundingBox(); const b = g.boundingBox!, m = b.getCenter(new THREE.Vector3()), r = (b.max.y - b.min.y) * 0.58, y = m.y > 2.4 ? -0.4 : 0, s = Math.sign(m.x), devant = m.y > 3 && m.x > 0.1, tourner = (q: THREE.BufferGeometry, x: number) => q.rotateZ(-s * PI / 2).translate(m.x + s * x, m.y + y, 0);
     if (k < 2 || c === 0x16181a) return;
     if (b.max.x - b.min.x > 0.06) return void P.push([g.translate(0, y, 0), c, 0.2]);
-    P.push([tourner(lathe([[r, 0], [r * 0.7, r * 0.35], [0, r * 0.5]], 14), -0.015), c, k === 5 ? MAT.ecran : 0.3]);
+    // les trois grandes lentilles sont bombées ; les petites, presque plates, affleurent leur caisson
+    P.push([tourner(lathe(devant ? [[r, 0], [r * 0.7, r * 0.35], [0, r * 0.5]] : [[r, 0.015], [0, 0.03]], 10), -0.015), c, k === 5 ? MAT.ecran : 0.3]);
     // visière : demi-tube, dehors puis dedans (le miroir retourne ses faces)
-    if (devant) for (const z of [1, -1]) P.push([tourner(new THREE.CylinderGeometry(0.115, 0.115, 0.14, 10, 1, true, PI, PI).scale(1, 1, z), 0.05), 0x16181a, 0.2]);
+    if (devant) for (const z of [1, -1]) P.push([tourner(new THREE.CylinderGeometry(0.115, 0.115, 0.14, 6, 1, true, PI, PI).scale(1, 1, z), 0.05), 0x16181a, 0.2]);
   });
-  return { metal: finir(P, 0.7, 0.6) };
+  return [finir(P, 0.7, 0.6)];
 }
 /** Mât moderne de 7 m : platine boulonnée, gaine, fût rond conique, crosse et tête plate à diodes vers +x. */
 function mat(): Modele {
@@ -57,12 +68,12 @@ function mat(): Modele {
     [cyl(0.17, 0.12, 0.09, 14).scale(2.05, 1, 0.82).translate(0.4, 6.945, 0), sombre, 0.35], [box(0.44, 0.012, 0.17, 0.43, 6.894, 0), 0xf0ead2, glow],
   ];
   for (let k = 0; k < 4; k++) P.push([cyl(0.02, 0.022, 0.045, 6, 0.155, DALLE + 0.045, 0.155).rotateY(k * PI / 2), 0x9a9c9a, bronze]);
-  return { metal: finir(P, 0.55, 0.9) };
+  return [finir(P, 0.55, 0.9)];
 }
 /** Le candélabre à trois lanternes de la place, ramené à la hauteur et au pied de celui des rues. */
 function candelabre(): Modele {
   const g = deplacer(candelabra(), p => { const k = p.y < 0.33 ? 0.55 : p.y < 1.29 ? 0.72 : 0.94; p.x *= k; p.z *= k; p.y *= 0.93; });
-  return { metal: mergeVertices(user(g, 0.45, 0.8), 1e-3) };
+  return [mergeVertices(user(g, 0.45, 0.8), 1e-3)];
 }
 /** Kiosque à journaux vert à huit pans : soubassement à panneaux, vitrines d'affiches et de journaux, marquise à festons, dôme à côtes, épi. */
 function kiosque(): Modele {
@@ -92,7 +103,7 @@ function kiosque(): Modele {
   const dome = lathe([[1.8, 2.58], [1.66, 2.72], [1.36, 3.05], [1.08, 3.26], [0.76, 3.42], [0.5, 3.5]], 48);
   deplacer(dome, p => { const m = Math.abs(sin((Math.atan2(p.x, p.z) - Q) * 4)), r = 0.93 + 0.07 * Math.sqrt(m); p.x *= r; p.z *= r; }); dome.computeVertexNormals(); P.push([dome, 0x4a7362, 0.34]);
   P.push([lathe([[0.54, 3.48], [0.42, 3.6], [0.42, 3.72], [0.5, 3.76], [0.12, 3.92], [0.07, 3.98], [0.12, 4.07], [0, 4.3]], 14), V, F]);
-  return { metal: finir(P, 0.75, 0.8), images: mergeGeometries(I)! };
+  return [finir(P, 0.75, 0.8), mergeGeometries(I)!];
 }
 /** Demi-longueur du modèle de métro des rues, et ce qu'il ouvre dans le sol : [x0, x1, demi-largeur], descente vers +x. */
 const METRO_L = 2.9, METRO_K = 1.905 / METRO_L;
@@ -104,7 +115,7 @@ function metro(): Modele {
     p.y += DALLE;
   });
   const images = [b.pierre, ...b.images].map((g, k) => adapter(g.index ? g.toNonIndexed() : g, k > 0 && k < 5));
-  return { metal: mergeVertices(user(mergeGeometries([adapter(mparts(b.fonte.slice(0, -4))), adapter(mparts(b.fonte.slice(-4)), true)])!, 0.4), 1e-3), images: mergeVertices(mergeGeometries(images)!) };
+  return [mergeVertices(user(mergeGeometries([adapter(mparts(b.fonte.slice(0, -4))), adapter(mparts(b.fonte.slice(-4)), true)])!, 0.4), 1e-3), mergeVertices(mergeGeometries(images)!)];
 }
 /** Corbeille de rue à sac apparent : poteau sur platine, cerceau, sac de plastique vert pendu, son bord retourné par-dessus. `n` (0 à 1) : la copie
  *  (tour, plis, remplissage, penchant). Le sac est opaque, dans la classe du verre dépoli (`glow` : sans métal, reflet doux, un reste de clarté) ;
@@ -117,7 +128,7 @@ function corbeille(n = 0.5): Modele {
     const p: number[] = [], c: number[] = [], I: number[] = [];
     rangs.forEach((f, q) => { for (let i = 0; i < N; i++) {
       const a = i * 2 * PI / N, [x, y, z, ...t] = f(i, cos(a), sin(a)); p.push(x, y, z); c.push(...t, glow);
-      if (q) { const j = (i + 1) % N, u = q * N, v = u - N, t = [v + i, v + j, u + j, v + i, u + j, u + i]; I.push(...dedans ? t.slice(0, q > 1 ? 3 : 6).reverse() : t); }
+      if (q) { const j = (i + 1) % N, u = q * N, v = u - N, t = [v + i, v + j, u + j, v + i, u + j, u + i]; I.push(...dedans ? t.reverse() : t); }
     } });
     const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)).setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); g.setIndex(I); g.computeVertexNormals(); return [g, -1, glow];
   };
@@ -142,7 +153,7 @@ function corbeille(n = 0.5): Modele {
     nappe([rang(0.918, 0.232, 1), rang(0.76, 0.19, 0.33, 0, 0.015, 0.1), rang(0.6, 0, 0.08)], true),
     [cyl(0.03, 0.03, 0.95, 6, 0.27, 0.575), V, 0.3], [box(0.07, 0.09, 0.05, 0.245, 0.9), V, 0.3], [cyl(0.13, 0.135, 0.02, 8, 0.2, DALLE + 0.01), V, stone],
   ];
-  return { metal: finir(P, 0.7, 0.3).rotateY(0.2 * h(2, 2)) };
+  return [finir(P, 0.7, 0.3).rotateY(0.2 * h(2, 2))];
 }
 /** Grille de fonte au pied d'un arbre : trois rangs de lames rayonnantes dans un cadre carré, la terre dessous. */
 function grille(): Modele {
@@ -154,7 +165,7 @@ function grille(): Modele {
   const lames = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); lames.computeVertexNormals();
   const P: MP[] = [[lames, 0x8a7c64, 0.1], [new THREE.PlaneGeometry(1.4, 1.4).rotateX(-PI / 2).translate(0, DALLE + 0.008, 0), 0x3a2a18, stone]];
   for (let k = 0; k < 4; k++) P.push([box(1.44, 0.035, 0.06, 0.03, DALLE + 0.012, 0.72).rotateY(k * PI / 2), 0x94866c, 0.1]);
-  return { metal: finir(P, 0.35, 0.1) };
+  return [finir(P, 0.35, 0.1)];
 }
 export const MODELES = { borne, potelet, feu, mat, candelabre, kiosque, metro, grille, corbeille };
 export type Genre = keyof typeof MODELES;
