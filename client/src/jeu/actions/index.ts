@@ -16,6 +16,7 @@ import './emote';
 import './carte';
 import './siege';
 import './feuilles';
+import './pancarte';
 import './foire';
 import './patinoire';
 import './train';
