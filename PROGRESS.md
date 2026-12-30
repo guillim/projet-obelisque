@@ -11770,3 +11770,50 @@ Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `client/src/
 - **Teinte à l'écran**, pixels sombres de la vue, pièce simple puis détaillée : `haussmann` de près 5,7 / 18,2 / 21,3 puis 5,9 / 17,1 / 16,1 (28,4 de bleu avant la retouche) ; `garnier` à la caméra du jeu 18,8 / 21,3 / 26,9 puis 18,7 / 21,6 / 26,4.
 - **Coûts.** Triangles par pièce inchangés (111 à 194, lanterne 450), donc temps d'image non remesuré. Page 4 987 502 → 4 987 984 octets (+ 482). Étape la plus longue du relevé 15,2 ms (hors navigateur, Mac). Balayage : 0 retour, 0 éclair, 13 199 sommets.
 - **Non vérifié** : iPhone, échange image par image, vitest entier, autres essais de rendu.
+
+## T1200 — CI : durées rafraîchies, tri des essais, `lots.mjs` (30 déc.)
+
+**Fait.** `lots.mjs` passe `--allow-escape-sequences` à `gh api` et recommence sans si `gh` ne le connaît pas ; sans numéro, médiane des 8 derniers passages verts de `main`. `durees-essais.json` réécrit ainsi : 588 fichiers d'au moins 1 s sur 729, 7916 s. Simulation à 7 lots, durées neuves : lot le plus lourd 1382 → 1136 s d'essais cumulés (le plus léger 781 → 1126).
+
+**Fraîcheur.** Travail `durees` sur `main` (artefact `durees-main`) ; chaque lot lit seul le plus récent déposé au moins 60 s avant le `created_at` du passage (gardé à la relance : passage 52792079764, essais 1 et 2, 16:29:57 les deux ; `run_started_at` 16:29:57 puis 16:34:44). Aucun artefact : liste versionnée ; GitHub muet : quelques essais sur environ 20 s, puis le lot échoue. Pas mesuré sur GitHub ; sur ce Mac, le pas prend 0,75 à 0,78 s sans artefact (deux demandes), le téléchargement d'un artefact n'est pas mesuré. **Non vérifié sur GitHub** : le travail `durees`, l'empreinte commune aux 7 lots. `publication.yml` est réservé au propriétaire (`CODEOWNERS`).
+
+**Tri.** Fichier supprimé ou renommé : ses lecteurs (second graphe où il figure encore). `charge/vite.config.ts` ne lance plus tout ; `deploy/publication.mjs` non plus (lancé par « Construction »). Fichier de `shared/lieux/` dont seules des versions changent (textes comparés entiers, ces nombres neutralisés) : traité comme les paquets concernés. Les versions sont là et dans `metiers.ts`, pas dans `shared/zones.ts` comme la première passe l'écrivait à tort.
+
+**Rejeu sur les 28 dernières fusions de `main`** (diff fusion^1..fusion, ancien et nouveau `selection.mjs` sur l'arbre de la fusion). Médiane 422 → 422 essais ; « tout » 8 → 4.
+
+Les cinq PR à paquets renommés ou ajoutés : #437 (724 → 475) et #432 (719 → 472) ne changent que des versions au catalogue. Les trois autres changent davantage et restent à « tout » : #395 (lieu neuf : `shared/proto.ts` lance tout à lui seul, `lieux/index.ts`, `batignolles.ts`, `clichy.ts` 728 chacun ; `amsterdam.ts`, versions seules, 477), #451 (`lieux/metiers.ts` : métiers ajoutés, 726), #429 (`lieux/mathurins.ts` : devantures ajoutées, 718). #424 : `client/package.json`.
+
+| PR | avant | après | après : raison |
+|---|---|---|---|
+| #455 | 476 | 476 | choix |
+| #395 | 728 | 728 | 700 essais sur 728 concernés |
+| #454 | 456 | 456 | choix |
+| #452 | 727 | 505 | choix |
+| #450 | 725 | 425 | choix |
+| #451 | 726 | 726 | 696 essais sur 726 concernés |
+| #449 | 569 | 569 | choix |
+| #448 | 419 | 419 | choix |
+| #447 | 95 | 95 | choix |
+| #446 | 93 | 93 | choix |
+| #445 | 93 | 93 | choix |
+| #444 | 93 | 93 | choix |
+| #443 | 93 | 93 | choix |
+| #442 | 93 | 93 | choix |
+| #441 | 93 | 93 | choix |
+| #440 | 93 | 93 | choix |
+| #439 | 425 | 425 | choix |
+| #438 | 93 | 93 | choix |
+| #437 | 724 | 475 | choix |
+| #436 | 512 | 512 | choix |
+| #435 | 74 | 74 | choix |
+| #434 | 408 | 408 | choix |
+| #433 | 570 | 570 | choix |
+| #424 | 721 | 721 | package.json décide |
+| #432 | 719 | 472 | choix |
+| #429 | 718 | 718 | 689 essais sur 718 concernés |
+| #430 | 408 | 408 | choix |
+| #420 | 314 | 314 | choix |
+
+**Lectures tracées** (`fs` intercepté dans les ouvriers de vitest ; les imports sont suivis par le graphe et n'y paraissent pas). #452 et #450 : 60 essais laissés chacun, 0 lecture d'un fichier changé. #437 et #432 : 110 essais laissés chacun (tirage parmi ceux de moins de 20 s), verts, 0 lecture d'un fichier changé, 0 lecture d'une version montée (accesseur posé sur les lieux changés ; témoin `lieux.test` : 8 lectures). Sans ce filtre, #437 montrait 15 essais lisant les versions des annexes, inchangées, au chargement du jeu. Renommage simulé de trois paquets : 361 ou 362 essais sur 728, aucun des 90 laissés tracés n'ouvre un des trois. Un échantillon n'est pas une preuve pour les autres essais : `main` lance toujours tout.
+
+**Non lancé** : vitest entier, essais de rendu.
