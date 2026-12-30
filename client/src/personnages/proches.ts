@@ -10,6 +10,7 @@ import { HIVER_GLSL, HIVER_U, TASSER_GLSL, uniformesBonnet } from './hiver';
 import { MOTIF_GLSL, TENUE, TENUE_GLSL, coupeTenue, corpsMotif, moyMotif } from './motifs';
 import { YEUX_GLSL, uniformesYeux } from './yeux';
 import { POING_NUL, poingNuanceur } from './poing';
+import { PLAYA } from './playa-velo';
 import { LUM, ombreRecue, patch, suivreLumiere } from './materiaux';
 
 /** Les trois cartes d'un modèle, en un seul atlas chacune : couleur (alpha : découpe des cheveux), normales, et R = haut du
@@ -107,6 +108,10 @@ const CARTE = `float roughnessFactor = roughness;
 	diffuseColor.rgb *= mix( vec3( 1.0 ), tonMeche( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), gChev );
 	if ( gChev > 0.02 ) diffuseColor.rgb = min( diffuseColor.rgb, vec3( 0.72 ) );
 	diffuseColor.rgb = mix( diffuseColor.rgb, min( pow( lumT * uTissu.z, uTissu.w ) * vBas.rgb, vec3( 0.94 ) ), texelRoughness.a * step( 0.0, vBas.r ) );
+	// tenue playa (playa-velo.ts) : à vélo la nuit, la peau du modèle là où étaient le haut (manches du blouson comprises) et le bas ;
+	// corps lisse, 20 % du relief du tissu ; les baskets restent (plus bas) ; ni ourlet, ni revers, ni délavé, ni toile du blouson
+	gNu = vMotif.a >= ${PLAYA.code.toFixed(1)} ? saturate( ( vMotif.a - ${PLAYA.code.toFixed(1)} ) / ${PLAYA.part.toFixed(2)} ) * max( hautW, texelRoughness.a ) * ( 1.0 - tete ) : 0.0;
+	diffuseColor.rgb = mix( diffuseColor.rgb, uPeau * ${(1 / 0.9).toFixed(3)} * mix( 1.0, clamp( pliM, 0.7, 1.25 ), 0.2 ), gNu ); gPeau = max( gPeau, gNu );
 	// T393 : tenue d'hiver du monde de Noël (hiver.ts) ; la peau couverte et les cheveux sous le bonnet sortent de leurs masques
 	if ( uHiver > 0.5 ) { diffuseColor.rgb = hiver( diffuseColor.rgb, vRepos, vMotif.a, uCorps, uCoupe.x, pxM, hautM, vBas.rgb, lumT * uCoupe.y, max( hautW, texelRoughness.a ), gPeau ); roughnessFactor = mix( 0.85, roughnessFactor, step( texelRoughness.b, gPeau ) );
 		float laineB = sousBonnet( vRepos, vMotif.a, pxM ); gChev *= 1.0 - laineB; roughnessFactor = mix( roughnessFactor, 0.92, laineB ); }
@@ -115,17 +120,17 @@ const CARTE = `float roughnessFactor = roughness;
 	// uJambes : |z| de la hanche, hauteur de l'entrejambe, hauteur et |z| de la cheville (articulations au repos).
 	float azV = abs( vRepos.z ), axeV = mix( uJambes.w, uJambes.x, saturate( ( vRepos.y - uJambes.z ) / ( uJambes.y - uJambes.z ) ) );
 	float volume = 1.0 - ${VOLUME.jambes.toFixed(2)} * ( 1.0 - smoothstep( uJambes.y - 0.03, uJambes.y + 0.05, vRepos.y ) ) * ( 1.0 - smoothstep( 0.2 * axeV, 1.05 * axeV, azV ) );
-	volume *= 1.0 - ${VOLUME.ourlet.toFixed(2)} * texelRoughness.a * ( 1.0 - smoothstep( 0.0, 0.1, uCorps.y + uCoupe.z - vRepos.y ) );
+	volume *= 1.0 - ${VOLUME.ourlet.toFixed(2)} * texelRoughness.a * ( 1.0 - gNu ) * ( 1.0 - smoothstep( 0.0, 0.1, uCorps.y + uCoupe.z - vRepos.y ) );
 	volume *= 1.0 - ${VOLUME.flanc.toFixed(2)} * hautW * smoothstep( 0.72 * uCorps.x, uCorps.x, azV ) * ( 1.0 - smoothstep( uCorps.x, uCorps.x + 0.02, azV ) ) * smoothstep( -0.08, -0.16, vRepos.y - uCorps.y );
 	diffuseColor.rgb *= volume;
 	if ( vMotif.a >= 7.0 ) {
 		// le joueur. Blouson : toile lisse, le soleil accroche les épaules et les plis de la carte de normales (un aplat sombre sinon)
-		roughnessFactor = mix( roughnessFactor, ${JOUEUR.lisse.toFixed(2)}, hautW );
+		roughnessFactor = mix( roughnessFactor, ${JOUEUR.lisse.toFixed(2)}, hautW );   // la peau playa (gNu) repasse par gPeau, plus bas
 		// jean : revers clair au bas de la jambe ; délavé le long de l'axe de chaque jambe, devant et derrière (avec l'ombre de
 		// l'intérieur, la jambe se lit comme un cylindre et non comme un aplat)
 		float bas = texelRoughness.a, revers = bas * ( 1.0 - smoothstep( uJambes.z + ${JOUEUR.revers.toFixed(3)} - pxM, uJambes.z + ${JOUEUR.revers.toFixed(3)} + pxM, vRepos.y ) );
 		float delave = bas * ( 1.0 - smoothstep( 0.15 * axeV, 0.75 * axeV, abs( azV - axeV ) ) ) * smoothstep( uJambes.z + 0.1, uJambes.z + 0.3, vRepos.y );
-		diffuseColor.rgb *= 1.0 + ${JOUEUR.clair.toFixed(2)} * revers + ${JOUEUR.delave.toFixed(2)} * delave;
+		diffuseColor.rgb *= 1.0 + ( ${JOUEUR.clair.toFixed(2)} * revers + ${JOUEUR.delave.toFixed(2)} * delave ) * ( 1.0 - gNu );
 		// chaussures : baskets blanches jusqu'au-dessus de la cheville, peau du cou-de-pied comprise (chaussette) ; elles se lisaient
 		// comme des pieds nus. Semelle plus claire que la tige, relief gardé de la carte.
 		float chaus = ( 1.0 - smoothstep( uJambes.z + ${JOUEUR.tige.toFixed(3)} - pxM, uJambes.z + ${JOUEUR.tige.toFixed(3)} + pxM, vRepos.y ) ) * ( 1.0 - tete ) * ( 1.0 - bas );
@@ -146,7 +151,7 @@ const CARTE = `float roughnessFactor = roughness;
 // celle d'une boule autour de la tête, et retournée elle assombrissait une carte sur deux.
 const NORMALE = THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '');
 if (NORMALE.includes('normal *= faceDirection')) throw new Error('proches : morceau de nuanceur introuvable (envers)');
-const RELIEF = THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * ( 1.0 - smoothstep( 8.5, 12.5, length( vViewPosition ) ) );');
+const RELIEF = THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * ( 1.0 - smoothstep( 8.5, 12.5, length( vViewPosition ) ) ) * ( 1.0 - 0.8 * gNu );');
 /** T398, avant le rejet des pixels : taille d'un pixel dans la pose de repos (m) ; le contour des cartes de cheveux suit les mèches. */
 const CONTOUR = `float pxM = length( fwidth( vRepos ) ) * 0.6;
 #ifdef DOUBLE_SIDED
@@ -157,6 +162,7 @@ const CONTOUR = `float pxM = length( fwidth( vRepos ) ) * 0.6;
 	else diffuseColor.a += ( gMeche.x - 0.5 ) * ${MECHES.contour.toFixed(2)} * ( 1.0 - abs( 2.0 * diffuseColor.a - 1.0 ) );
 	// T434 : sous un bonnet les cheveux sont tassés ; dessinées, leurs cartes traversaient la laine
 	if ( uHiver > 0.5 ) diffuseColor.a *= 1.0 - sousBonnet( vRepos, vMotif.a, pxM );
+	else if ( vMotif.a >= ${PLAYA.code.toFixed(1)} ) diffuseColor.a *= 1.0 - sousBonnet( vRepos, 7.0, pxM );   // sous la casquette playa
 #endif
 #include <alphatest_fragment>`;
 /** T398 : relief des mèches et des boucles (pente de leur hauteur, en mètres), après la carte de normales. */
@@ -193,8 +199,8 @@ export function matProche(k: CartesProche, bones: THREE.DataTexture, pres: boole
   patch(mat, bones, sh => {
     suivreLumiere(scene); sh.uniforms.uCielBord = LUM.uCielBord; sh.uniforms.uTissu = { value: tissu }; sh.uniforms.uChev = { value: chev }; sh.uniforms.uPeau = { value: peau }; sh.uniforms.uCorps = { value: corps }; sh.uniforms.uCoupe = { value: taille }; sh.uniforms.uJambes = { value: jambes }; sh.uniforms.uMoy = { value: moyMotif(rang) }; sh.uniforms.uHiver = HIVER_U.uHiver; sh.uniforms.uMeches = { value: carteMeches(co[2]) }; sh.uniforms.uCoiffe = { value: coiffe }; sh.uniforms.uTeteC = { value: teteC }; Object.assign(sh.uniforms, uniformesYeux(rang), uniformesBonnet(rang)); ombreRecue(sh);
     // T398 : sur la tête, que les motifs ne touchent pas, vBaseM porte l'axe des mèches (celui de l'épi), dans le repère de la caméra
-    sh.vertexShader = 'uniform vec4 uCoiffe; attribute vec4 aBas; attribute vec4 aChev; varying vec4 vBas; varying vec4 vChev; uniform vec3 uMoy; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;\n' + MOTIF_GLSL + HIVER_GLSL + TASSER_GLSL + sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n\tobjectNormal = norB;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed += posB - position;').replace('attribute vec3 aShirt;', 'attribute vec4 aShirt;').replace('vShirt = aShirt;', 'vec3 posB = position, norB = normal; if ( uHiver > 0.5 ) tasser( posB, norB, aShirt.w ); float aMotif = aShirt.w; vShirt = aShirt.rgb; vBas = aBas; vChev = aChev; vRepos = posB; { vec3 deuxM; vBaseM = motifCouleurs( aShirt.rgb, aMotif, uMoy, deuxM ); vMotif = vec4( deuxM, aMotif ); } if ( uv.y > 0.66668 ) vBaseM = normalize( normalMatrix * ( mat3( skM ) * vec3( uCoiffe.xy, 0.0 ) ) );');
-    sh.fragmentShader = 'uniform vec4 uCielBord; uniform vec4 uTissu; uniform vec2 uChev; uniform vec3 uPeau; uniform vec2 uCorps; uniform vec3 uCoupe; uniform vec4 uJambes; varying float vSoleil; varying vec3 vShirt; varying vec4 vBas; varying vec4 vChev; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;\nfloat gPeau = 0.0; float gFace = 1.0;\n' + MECHES_GLSL + TEINTE_CHEVEUX + MOTIF_GLSL + TENUE_GLSL + HIVER_GLSL + YEUX_GLSL + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUMIERE)
+    sh.vertexShader = 'uniform sampler2D roughnessMap; uniform vec4 uCoiffe; attribute vec4 aBas; attribute vec4 aChev; varying vec4 vBas; varying vec4 vChev; uniform vec3 uMoy; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;\n' + MOTIF_GLSL + HIVER_GLSL + TASSER_GLSL + sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n\tobjectNormal = norB;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed += posB - position;').replace('attribute vec3 aShirt;', 'attribute vec4 aShirt;').replace('vShirt = aShirt;', 'vec3 posB = position, norB = normal; if ( uHiver > 0.5 ) tasser( posB, norB, aShirt.w ); else if ( aShirt.w >= ' + PLAYA.code.toFixed(1) + ' ) { tasser( posB, norB, 7.0 ); vec4 vetM = texture2D( roughnessMap, uv ); posB -= norB * ' + PLAYA.rentre.toFixed(4) + ' * saturate( ( aShirt.w - ' + PLAYA.code.toFixed(1) + ' ) / ' + PLAYA.part.toFixed(2) + ' ) * max( vetM.r * step( uv.y, 0.66668 ), vetM.a ); } float aMotif = aShirt.w; vShirt = aShirt.rgb; vBas = aBas; vChev = aChev; vRepos = posB; { vec3 deuxM; vBaseM = motifCouleurs( aShirt.rgb, aMotif, uMoy, deuxM ); vMotif = vec4( deuxM, aMotif ); } if ( uv.y > 0.66668 ) vBaseM = normalize( normalMatrix * ( mat3( skM ) * vec3( uCoiffe.xy, 0.0 ) ) );');
+    sh.fragmentShader = 'uniform vec4 uCielBord; uniform vec4 uTissu; uniform vec2 uChev; uniform vec3 uPeau; uniform vec2 uCorps; uniform vec3 uCoupe; uniform vec4 uJambes; varying float vSoleil; varying vec3 vShirt; varying vec4 vBas; varying vec4 vChev; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;\nfloat gPeau = 0.0; float gFace = 1.0; float gNu = 0.0;\n' + MECHES_GLSL + TEINTE_CHEVEUX + MOTIF_GLSL + TENUE_GLSL + HIVER_GLSL + YEUX_GLSL + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUMIERE)
       .replace('#include <alphatest_fragment>', CONTOUR).replace('#include <roughnessmap_fragment>', CARTE).replace('#include <normal_fragment_begin>', NORMALE).replace('#include <normal_fragment_maps>', RELIEF + RELIEF_MECHE).replace('#include <opaque_fragment>', BORD).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 	// peau : reflet moins « plastique » (moitié moins fort, jamais plus lisse que 0,62 ; les yeux ne sont pas de la peau)
 	material.specularColor *= 1.0 - 0.55 * gPeau; material.roughness = mix( material.roughness, max( material.roughness, 0.62 ), gPeau );

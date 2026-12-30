@@ -194,6 +194,10 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - **Limits:** where rides were left is not shared: a phone that joins later sees them at home, and a borrowed one may not be the one actually taken; a ride left on ground closed here may go home on this phone while it stays there on the other. The zone scooters use one matte material, not the square's paint. Rue du Havre: one rack (-249.5 ; 1104.6) has no room for its bike (`brouillon.py` says so). A chained street whose barrier has not lowered yet shows its racks before its bikes; bikes are drawn within 90 m only; the four park tints replace the street ones; riderless bikes of the night festival are not these.
 - Check: `trottinette-jeu.test.ts` (closed place: left on the square, borrowed, left on closed ground), `velos.test.mjs` (each bike and scooter of each place mounted from a walked spot against the real solids and ridden away, close and reopen, square racks and scooters, no baked bike or scooter left, fade).
 
+## Playa outfit on a bike at night (owner spec, 30 Dec; `personnages/playa-velo.ts`)
+
+- During the festival night, a player riding a bike (`G_VELO`: garden, street and rack bikes) wears the playa outfit: smooth skin-coloured mannequin body with no anatomical detail, own sneakers and socks, a silver holographic cap with a yellow beaded chin cord and gold sunglasses. It fades in and out with mounting and dismounting (0.3 s). By day, on foot, on a kick scooter or any other ride: the usual outfit. Same for the other players seen on bikes, computed on each phone with no network change. Rule and drawing: `personnages.md`, "Playa outfit on a bike at night"; the owner validates the rule.
+
 ## Climbing (T56a)
 
 **Where a pose layer reads it (T56b, for T56c)**, the same `Grimpe` for every drawn person, all in `client/src/jeu/escalade.ts`: my character `maGrimpe`; pedestrian or friend `i` `grimpeurs.g[i]` (feet height `peds[i].fly.alt`); another player `grimpeDistante(id)` (feet height `r.fy`), `undefined` when not gesturing.
