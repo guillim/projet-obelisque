@@ -27,6 +27,7 @@ Pour un agent qui pose ou reprend une devanture : chaque métier ci-dessous a so
 | `bazar` | `metier_bazar.py`, `garnir_bazar.py` | `bazar` (petits prix), `tabac` (buraliste) ; 6 variantes | 2,4 à 14 m |
 | `souvenirs` | `metier_souvenirs.py`, `garnir_souvenirs.py` | `souvenirs` ; 2 salles, 6 vitrines, 12 variantes | 2,4 à 14 m |
 | `telephones` | `metier_telephones.py`, `garnir_telephones.py` | `telephones`, `televiseurs` ; 2 salles, 4 genres (téléphones, réparation, télévisions, ordinateurs), 9 vitrines | 2,4 à 14 m |
+| `sport` | `metier_sport.py`, `garnir_sport.py` | `sport` ; 3 salles, 6 genres (course, football, yoga, vélo, montagne, tous sports), 12 vitrines | 2,4 à 14 m |
 
 Largeurs : « 2,4 à 14 m » est la plage des façades relevées et essayées à blanc (sonde), hors de laquelle l'outil refuse. La pharmacie refuse aussi 2,52 à 3,07 m, 3,72 à 4,06 m et 4,91 à 5,04 m (aucun nombre de travées ne tombe à 12 % près).
 
@@ -990,6 +991,38 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 **Mesures** (`banc_metier.py`) : 37 pièces, 5 299 triangles, 214 524 octets, atlas 2,19 Mio. Étroite : 2 232 triangles dedans, 2 582 en tout ; large : 1 997 et 2 491 ; 3,16 Mio. À blanc, huit façades de 2,4 à 14 m : aucune refusée, 5 900 triangles au plus.
 
 **Défauts** : le mur peint est sans relief de biais ; le vendeur d'ordinateurs garde les machines à laver peintes au fond ; à 14 m les téléphones géants reviennent.
+
+### Le magasin de sport (T1062)
+
+`metier_sport.py`, métier `sport`, trois styles : `salle(A, style, comptoirs, depart, ton, bas)`.
+
+- **`stade`** : à 8 m, le mur de chaussures de course, les maillots numérotés, la piste rouge au sol ; à 3 m, coureur en foulée ou footballeur le pied sur le ballon, podium, banc d'essayage, râtelier de ballons.
+- **`sommet`** : mur d'escalade, sacs et duvets sur bardage ; randonneur, tente, skis, chaussures montantes, ou les vélos et leurs casques.
+- **`studio`** : murs rosés, miroirs ronds, tapis roulés ; mannequin en posture de l'arbre, gros ballon, panier de tapis.
+- **Mannequins** : sans visage, articulés par `corps(A, s, d, z, a, J, haut, bas…)` ; `J` donne les articulations, une nouvelle pose est un nouveau `J`.
+- **Hauteurs** : comptoir `C` ; `tubes`, `globe`, `lanterne` à 2,15 ; `affiche-*` et `tableau-terrain` au mur à 1,80.
+- **Tri** (`garnir_sport.py`) : commerce `sport` en course ; les autres sports par clé, d'après l'enseigne.
+
+| Pièces | Triangles | Largeur × hauteur × profondeur (m) |
+|---|---|---|
+| `coureur` ; `footballeur` ; `yogi` | 603 ; 747 ; 591 | 1,00 × 1,81 × 0,62 ; 0,87 × 1,77 × 0,55 ; 0,77 × 1,87 × 0,48 |
+| `randonneur` ; `velo-rouge` ; `velo-ville` | 877 ; 664 ; 664 | 0,69 × 1,78 × 0,77 ; 1,70 × 0,96 × 0,44 ; 1,70 × 0,99 × 0,61 |
+| `chaussures-vives` ; `chaussures-sobres` ; `podium` | 378 ; 252 ; 240 | 0,82 × 0,39 × 0,21 ; 0,63 × 0,37 × 0,19 ; 1,08 × 0,55 × 0,38 |
+| `maillot-raies` ; `maillot-rouge` ; `maillot-jaune` | 135 ; 135 ; 135 | 0,64 × 1,42 × 0,28 ; 0,64 × 1,42 × 0,28 ; 0,64 × 1,42 × 0,28 |
+| `ballons` ; `ratelier` ; `portant` | 340 ; 500 ; 330 | 0,75 × 0,24 × 0,34 ; 0,86 × 1,32 × 0,32 ; 1,14 × 1,46 × 0,52 |
+| `halteres` ; `panier-tapis` ; `tapis` | 434 ; 268 ; 135 | 1,14 × 0,40 × 0,26 ; 0,49 × 0,70 × 0,39 ; 0,98 × 0,23 × 0,52 |
+| `gros-ballon` ; `casques-velo` ; `tapis-course` | 204 ; 254 ; 128 | 0,58 × 0,60 × 0,58 ; 0,54 × 0,36 × 0,27 ; 1,42 × 1,32 × 0,68 |
+| `sacs` ; `tente` ; `chaussures-montagne` | 376 ; 124 ; 209 | 0,81 × 0,60 × 0,25 ; 1,26 × 0,80 × 0,73 ; 0,60 × 0,38 × 0,61 |
+| `skis` ; `gourdes` ; `coupe` | 164 ; 230 ; 224 | 0,44 × 1,60 × 0,24 ; 0,49 × 0,27 × 0,15 ; 0,31 × 0,37 × 0,20 |
+| `banc` ; `boites` ; `plante` | 146 ; 60 ; 174 | 1,20 × 0,56 × 0,60 ; 0,67 × 0,34 × 0,22 ; 0,63 × 0,85 × 0,53 |
+| `cube-rouge` ; `cube-blanc` ; `caisse-bois` | 10 ; 10 ; 18 | 0,46 × 0,30 × 0,46 ; 0,44 × 0,44 × 0,44 ; 0,47 × 0,30 × 0,47 |
+| `cube-bouleau` ; `affiche-courir` ; `affiche-sommets` | 10 ; 34 ; 34 | 0,46 × 0,28 × 0,46 ; 0,76 × 1,00 × 0,04 ; 0,76 × 1,00 × 0,04 |
+| `affiche-souffle` ; `tableau-terrain` ; `caisse` | 34 ; 34 ; 34 | 0,76 × 1,00 × 0,04 ; 1,24 × 0,84 × 0,04 ; 0,62 × 0,43 × 0,36 |
+| `tubes` ; `globe` ; `lanterne` | 48 ; 124 ; 175 | 1,44 × 0,44 × 0,30 ; 0,36 × 0,80 × 0,34 ; 0,40 × 0,80 × 0,40 |
+
+**Mesures** (`banc_metier.py`) : 42 pièces, 397 520 octets (à 2 480 du plafond), atlas 2,19 Mio. Étroite : 1 711 triangles dedans, 2 061 en tout ; large : 3 240 et 3 734 ; 3,16 Mio. À blanc, huit façades de 2,4 à 14 m, six genres : aucune refusée, 5 903 triangles au plus.
+
+**Défauts** : le paquet est plein : une pièce de plus demande d'en alléger une autre ; les ballons du râtelier montrent leurs facettes de près ; à 14 m les maillots reviennent.
 
 ## Intérieurs à part
 Un intérieur demandé par le propriétaire pour une adresse précise, différent du standard de son métier. Il n'appartient qu'à cette adresse.

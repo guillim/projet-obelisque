@@ -16,6 +16,7 @@
  "restaurant": {"version": 1, "sha256": "1ddf5de27061d0afaef9712dd4e0b3c72b3d9b1bf5c3d44b13c3f3fb54a46af2"},
  "salonthe": {"version": 1, "sha256": "756823c29c9faaa550254861b0528cbb5c7ddd6ab0c2cb18b3568b9eea2044f0"},
  "souvenirs": {"version": 1, "sha256": "c082690421f40a67cab46f3276ebac345b561b71f5b6c46909235685a033e723"},
+ "sport": {"version": 1, "sha256": "43b33bbe99122c0709a16adbff5077bed81f039023e76bff3fa9eb887d2b1b72"},
  "telephones": {"version": 1, "sha256": "c4f94ab8d5910d5350e02eed4de4a09f3b1312573b01aa22e7f2a3fdbb505506"},
  "vetements": {"version": 2, "sha256": "e92396d77c978db38816cf524e108ed53c51aed5c33787f9a03467c77d8d5b79"},
  "//": "une ligne par métier (lieu.py --metier)"
