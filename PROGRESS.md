@@ -11573,7 +11573,7 @@ Demande du propriétaire : `CLAUDE.md` « beaucoup trop gros », « en dessous d
 
 ## T1161 : tenue et cheveux du héros vus de dos (30 décembre)
 
-Règles, coût et limites : `docs/domaines/personnages/heros.md`. Outils : `tools/humans/tenue/LISEZMOI.md`. Essai sur la branche `t1122-heros-tenue` (la tâche s'est appelée T1122, puis deux autres numéros pris par `main`).
+Règles, coût et limites : `docs/domaines/personnages/heros.md`. Outils : `tools/humans/tenue/LISEZMOI.md`. Adoptée par le propriétaire le 30 décembre ; branche `t1122-heros-tenue` (la tâche s'est appelée T1122, puis deux autres numéros pris par `main`).
 
 - **Démarche** : un tissu peint gardait la silhouette du corps ; un maillage à part, cousu et simulé hors ligne dans six poses, donne l'ampleur, l'ourlet et les manches froncées. Mélange des plis dans le nuanceur de sommets, poids sur le CPU.
 - **Seconde passe** : haut arrêté à la hanche avec bord-côte (on lisait une tunique), encolure ronde à la base du cou, sans bande de couleur ; mêmes plis chez la femme ; normales du pantalon adoucies ; écusson agrandi sans mot et poignets de 6 cm (à 10 m, rouge, bleu et vert se distinguent sur capture ; avec le petit écusson, non).

@@ -1,6 +1,6 @@
 # Characters: the player's cloth outfit and hair strands (`personnages/tenue-heros.ts`, `tenue-fichier.ts`, `coiffe-heros.ts`, `tools/humans/tenue/`)
 
-T1161, 30 Dec, trial on a branch, pack bodies h1 and f1 only. The painted twin and every other garment: `tenues.md`; the pack: `paquet.md`; delivery of `tex/`: `docs/domaines/textures-hd.md`. Measurements: `PROGRESS.md`, "tenue et cheveux du héros".
+T1161, adopted by the owner on 30 Dec on video (« Yes merge it », cost over the limit with six players accepted), pack bodies h1 and f1 only. The painted twin and every other garment: `tenues.md`; the pack: `paquet.md`; delivery of `tex/`: `docs/domaines/textures-hd.md`. Measurements: `PROGRESS.md`, "tenue et cheveux du héros".
 
 ## Rules in force
 
