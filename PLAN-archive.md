@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 30 déc. : T1130 (PR 439), pancarte du piédestal de l'obélisque et son bouton, posés le 30 décembre et retirés le même jour à la demande du propriétaire.
 - 30 déc. : T1121, marche du héros vue de dos : vraies marches capturées (Rocketbox, MIT) pour le joueur, les joueurs distants et les promeneurs détaillés, trois foulées par sexe, virage au pas. Adoptée par le propriétaire sur vidéo, « Yes, arms closer » : bras de l'homme ramenés d'un tiers. Non vérifiés : iPhone, essais de rendu. Les foules gardent l'ancienne marche.
 - 30 déc. : T1070 (PR 425) et T1110 (PR 428), mobilier commun détaillé près du joueur, essai sur `haussmann` et `garnier`, puis corbeilles à sac vert ; T1070 essayé et validé par le propriétaire sur son iPhone. Suite dans tous les lieux : T1111.
 - 30 déc. : T1100 (PR 424), page de test de charge pour iPhone, à part du jeu (`client/charge/`, `npm run charge`, artefact privé) ; fusionnée pour suivre le jeu et servir quand on veut mesurer. Non faits : essais de rendu, iPhone, aucun chiffre encore.

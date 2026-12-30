@@ -17,7 +17,7 @@ The Place de la Concorde at real size and layout (OpenStreetMap and City of Pari
 | `decor/sol*.ts`, `sol-vie.ts`, `decor/calepinage.ts`, `decor/peinture.ts`, `marks.ts`, `densite.ts`, kerbs, covers, baked ground shadows, standing height | `docs/domaines/decor/sol.md` |
 | `decor/feuillage.ts`, `decor/arbres*.ts`, `decor/allure.ts`, `saison.ts`, `tools/arbres/`, wind, frost on trees | `docs/domaines/decor/arbres.md` |
 | `facades.ts`, `pierre.ts`, `decor/palais.ts`, `decor/vitrages.ts`, `decor/portes.ts`, `decor/pignon.ts`, `decor/fronton.ts`, `decor/lanternon.ts`, stone, glazing | `docs/domaines/decor/facades.md` |
-| `sculpture.ts`, `ornements.ts`, `decor/monuments.ts`, `decor/pancarte.ts`, `decor/chevaux.ts`, `decor/marbre.ts`, obelisk, fountains, statues, pavilions | `docs/domaines/decor/sculpture.md` |
+| `sculpture.ts`, `ornements.ts`, `decor/monuments.ts`, `decor/chevaux.ts`, `decor/marbre.ts`, obelisk, fountains, statues, pavilions | `docs/domaines/decor/sculpture.md` |
 | `decor/mur.ts`, `decor/verdure.ts`, `decor/bords.ts`, `decor/sud.ts`, `decor/sorties-est.ts`, `decor/portail.ts`, railings, quay, bridge, exits | `docs/domaines/decor/bords.md` |
 | `lointain.ts`, `decor/*-loin.ts`, `decor/ville-lieux.ts`, `decor/notables-loin.ts`, `decor/ciel*.ts`, `decor/air.ts`, far city, far tree masses, landmarks, far pieces a place replaces | `docs/domaines/decor/lointain.md` |
 | `decor/mobilier*.ts`, `decor/reverberes.ts`, `decor/deux-roues.ts`, `shared/deux-roues.ts`, `decor/details.ts`, `decor/abri.ts`, `decor/volumes.ts`, `decor/engins.ts`, `decor/pelle.ts`, `decor/carrosserie.ts`, `temporaire.ts`, `decor/cabines.ts`, `decor/mosaique.ts`, `decor/looping.ts`, `decor/gp.ts`, coins, start line | `docs/domaines/decor/mobilier.md` |
