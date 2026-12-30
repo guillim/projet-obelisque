@@ -139,6 +139,10 @@ describe.skipIf(!python)('T1049 : trois garnitures automatiques', () => {
     const r = garnies([['coiffure', 0], ['coiffure', 1], ['coiffure:barbier', 0], ['coiffure:barbier', 1]]); voisines(r.filter(x => x.commerce === 'coiffure'), 0, 1); voisines(r.filter(x => x.commerce !== 'coiffure'), 0, 1);
     for (const x of r) { const barbe = x.commerce !== 'coiffure'; expect(dans(x, /^coiffeuse/), x.facade).toBeGreaterThan(0); expect(dans(x, /^fauteuil-/), x.facade).toBe(dans(x, /^coiffeuse/)); expect(dans(x, /^enseigne/) > 0, `${x.commerce} ${x.facade}`).toBe(barbe); expect(dans(x, /^(tete-|casque-)/) > 0 && barbe).toBe(false); }
   });
+  it('maroquinerie : la bagagerie a ses valises, le sellier ses malles et son établi, la maison de sacs ni l\'un ni l\'autre', { timeout: 120000 }, () => {
+    const r = garnies([['sacs', 0], ['sacs', 1], ['sacs:sacocherie', 0], ['sacs:cuir', 0]]); voisines(r.filter(x => x.commerce === 'sacs'), 0, 1);
+    for (const x of r) { const c = x.commerce, quoi = `${c} ${x.facade}`; expect(dans(x, /^valise-(grise|bleue|corail|verte|moutarde)$/) > 0, quoi).toBe(c === 'sacs:sacocherie'); expect(dans(x, /^malle/) > 0, quoi).toBe(c === 'sacs:cuir'); if (c === 'sacs') expect(dans(x, /^(rabat|cabas|seau|lune|cartable)-/), quoi).toBeGreaterThan(0); }
+  });
 });
 }
 
@@ -213,7 +217,7 @@ for peints in ((C.MUR, C.MURS, {'zinc': 'chene', 'coffee': 'chene', 'salon': 'ch
     for nom, (m0, m1) in peints[1].items():
         for d, a in [(d, a / 100) for d in (0.0, 0.55, 1.2) for a in range(6, 500) if tourne(d, a / 100, a / 100 + 5.3, m1 - m0)][:20]: quoi = nom; C.salle(A(a + 5.36), murs=((a, a + 5.3, nom, d),), peints=peints); n += 1
 cas = {}
-for m in ('agence', 'bijoux', 'boulangerie', 'coiffeur', 'hotel', 'rapide', 'restaurant'):      # T1064 : chaque métier a sa boucle, et sa garde
+for m in ('agence', 'bijoux', 'boulangerie', 'coiffeur', 'hotel', 'maroquinerie', 'rapide', 'restaurant'):      # T1064 : chaque métier a sa boucle, et sa garde
     M = importlib.import_module('metier_' + m); quoi = m; styles = getattr(M, 'STYLES', {None: {'mur': (0.0, M.MUR)}}); cas[m] = 0
     for style, S in styles.items():
         w = S['mur'][1] - S['mur'][0]; tour = m in ('bijoux', 'hotel')               # ces deux-là font le tour de la pièce : trois murs, lus depuis depart + 4 w
@@ -256,7 +260,7 @@ print(json.dumps(n))`, 100000);
     const r = lancer(`
 import pres_auto as P, fiches
 C = next(v for v in vars(P).values() if isinstance(v, type) and hasattr(v, 'eteindre')); vus = []
-for m in ('rapide', 'agence', 'coiffeur'):
+for m in ('rapide', 'agence', 'coiffeur', 'maroquinerie'):
     for az in range(0, 360, 45):
         t = np.array([math.cos(math.radians(az)), math.sin(math.radians(az))]); e = C(m, 1, t, np.array([t[1], -t[0]]), 6.0, True)
         vus += [n for n in e.pieces for s in (0.6, 2.0, 3.0, 4.2, 5.4) for d, z in ((-1.6, 1.13), (-2.7, 1.0), (-0.4, 1.1)) if e.piece(n, s, d, z, 0) >= P.ECLAT]

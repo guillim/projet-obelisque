@@ -25,6 +25,7 @@ Pour un agent qui pose ou reprend une devanture : chaque métier ci-dessous a so
 | `beaute` | `metier_beaute.py`, `garnir_beaute.py` | `parfum`, `savon` (`ongles` à part) | voir `metier_beaute.py` |
 | `hotel` | `metier_hotel.py`, `garnir_hotel.py` | `salon` | voir `metier_hotel.py` |
 | `coiffeur` | `metier_coiffeur.py`, `garnir_coiffeur.py` | `salon`, `barbier` : 4 décors chacun | 2,4 à 14 m |
+| `maroquinerie` | `metier_maroquinerie.py`, `garnir_maroquinerie.py` | `sacs`, `bagages`, `malles` : 4 décors chacun | 2,4 à 14 m |
 
 Largeurs : « 2,4 à 14 m » est la plage des façades relevées et essayées à blanc (sonde), hors de laquelle l'outil refuse. La pharmacie refuse aussi 2,52 à 3,07 m, 3,72 à 4,06 m et 4,91 à 5,04 m (aucun nombre de travées ne tombe à 12 % près).
 
@@ -918,6 +919,27 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 | `globe` ; `anneau` ; `plante-haute` ; `socle-*` | 119 ; 132 ; 272 ; 90 | lampes pendues à 2,15 |
 
 **Défaut restant** : les boucles de `tete-boucles` sont en gros grains, visibles à moins de 2 m.
+
+### La maroquinerie (T1062)
+
+`tools/lieux/commun/metier_maroquinerie.py`, métier `maroquinerie`. Aucune adresse encore. Aucun nom ni monogramme : la toile des malles est rayée, jamais semée de motifs.
+
+- **Ce qui se lit** : à 8 m, les niches éclairées et leurs sacs, les valises de couleur ou les malles empilées ; à 3 m, rabats piqués, fermoirs, anses, cadenas, cuirs roulés, outils du sellier.
+- **Trois styles**, `salle(A, style=…)` : `sacs` (niches, travertin), `bagages` (rayonnages, parquet), `malles` (vert sombre, casiers, râtelier). `comptoirs` [(s0, s1)] : travertin, lames de noyer ou grande malle ; `ton`, `bas`, `depart`.
+- **`coquille(A, S, large, hauteur, …)`** : sol, plafond, murs de côté et mur peint d'une salle, avec la garde des bandes ; à reprendre par les métiers suivants. **`loft`** : un corps souple en anneaux arrondis ; `decale` pousse ce qui vient d'être dessiné.
+
+| Pièces | Triangles | Taille (m) |
+|---|---|---|
+| `rabat-*` ; `cabas-*` ; `seau-*` ; `lune-*` ; `cartable-*` | 204 à 216 ; 210 ; 232 ; 190 ; 206 | 0,22 à 0,40 de large |
+| `polochon-*` ; `dos-*` ; `boite-*` | 194 ; 304 ; 204 | 0,50 ; 0,30 ; 0,36 de large |
+| `valise-grise`, `-bleue`, `-moutarde`, `-corail`, `-verte` ; `valise-cuir`, `-vin` | 176 à 212 ; 142 | 0,54 à 0,76 ; 0,36 de haut |
+| `malle`, `malle-haute` ; `malle-armoire` | 180 ; 366 | 0,86 et 0,62 de large ; 0,93 × 1,12 |
+| `table` ; `etagere` ; `etabli` ; `bloc-*` | 142 ; 104 ; 378 ; 14 à 20 | 1,3 ; 1,0 × 1,55 ; 1,3 ; 0,24 à 0,78 de haut |
+| `portefeuilles-*` ; `ceintures` ; `gants-*` ; `paquets` | 64 ; 480 ; 348 ; 112 | 0,54 ; 0,60 ; 0,25 ; 0,55 de large |
+| `ceintures-mur` ; `cadre-*` ; `paravent-*` | 502 ; 26 ; 122 | au mur ; 0,86 × 1,50 |
+| `rouleaux` ; `parapluies` ; `fauteuil-*` ; `cloche-*`, `cierges` | 237 ; 410 ; 202 ; 144, 179 | lampes pendues à 2,15 |
+
+**Défauts restants** : les sacs du mur du fond sont peints, à plat vus de biais ; les anses sont un peu anguleuses à moins de 1,5 m.
 
 ## Intérieurs à part
 Un intérieur demandé par le propriétaire pour une adresse précise, différent du standard de son métier. Il n'appartient qu'à cette adresse.
