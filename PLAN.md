@@ -84,6 +84,9 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 |---|---|
 | B1550 | (T1120, d'après le code) Manèges, traîneau, train : le pouce ne tourne plus la vue à l'horizontale, `rendu.ts` remet `look.dx` à zéro avant que leur caméra le lise ; la verticale marche | todo |
 | B1551 | (T1120) Trous étroits du sol au pied d'une façade : `tronchet` (-14,3 ; 934,1), `orfevres` vers (2116 ; -414) et (2117 ; -411) ; trouvés par les essais, non vus en jeu | todo |
+| B1594 | (T1161) À plusieurs, quand le vrai tissu passe d'un joueur à un autre (0,5 s), les manches de l'autre paraissent déchirées en vue agrandie | todo |
+| B1590 | (T1161) Cheveux du héros : longues mèches qui bougent et lisière du front, vue de près en touffes ; aujourd'hui des cartes fixes sur le crâne | todo |
+| B1591 | (T1161) Jean du héros vu de face en plein soleil : taches claires dures au genou et à l'entrejambe (normales creusées de `livrer.py`) | todo |
 | B537 | Rouvert (T1034 ; fermé à tort par T1021) : monde de Noël, vus de (36 ; 14) vers le nord, trois morceaux vert sombre du sapin (`noel-sapin-aiguilles`) flottent dans le ciel. La PR #279 s'occupe du sapin | todo |
 | B1486 | (T1034, d'après le code, non vu en jeu) Les passants d'un lieu évitent la place d'un deux-roues, pas l'endroit où un joueur l'a reposé : leur grille est calculée à l'ouverture | todo |
 | B1464 | (T824) `pontneuf`: Monnaie, Mazarine, Institut, Palais and the prow of the Vert-Galant are plain shapes from the bridge | todo |

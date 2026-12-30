@@ -9,6 +9,7 @@ import { fichierPaquet } from './paquet-commite';
 import { compter, LIMITES, preparer, type Compte } from './nuanceurs';
 // @ts-expect-error module Node, absent des types du client
 import { readdirSync, readFileSync } from 'node:fs';
+import { tenueDe } from './tenue-commitee';
 
 // chaque matériau du jeu est noté à sa création, avec la ligne qui l'a créé
 const CREES = vi.hoisted(() => [] as { m: unknown; pile: string }[]);
@@ -48,7 +49,7 @@ async function toutConstruire(): Promise<void> {
   man.modeles.forEach((m, k) => {
     const octets = Uint8Array.from(atob(fichierPaquet(m.nom + '-geo').trim()), c => c.charCodeAt(0));
     // le paquet est compressé : mêmes octets que le jeu après sa décompression
-    people.modele(lireGeo(inflateRaw(octets, m.fichiers.geo.taille).buffer as ArrayBuffer), cartesAttente(), k, man.modeles.length, m.joueurs, [[null, 1]], true);
+    people.modele(lireGeo(inflateRaw(octets, m.fichiers.geo.taille).buffer as ArrayBuffer), cartesAttente(), k, man.modeles.length, m.joueurs, [[null, 1]], true, tenueDe(m.nom));
   });
   // créés à la demande : nom d'un autre joueur
   const { buildLabel } = await import('../src/scene'); scene.add(buildLabel('Alice'));

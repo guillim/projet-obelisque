@@ -95,7 +95,7 @@ describe('T272 : aplomb debout, même règle pour tous les corps', () => {
     }
   });
   it('volume peint, jean et baskets : dans le matériau proche, les baskets et le jean pour le joueur seul, jambes mesurées par modèle', async () => {
-    const THREE = await import('three'), { matProche, cartesAttente, lireGeo, VOLUME, JOUEUR } = await import('../src/personnages/proches'), { fichierPaquet } = await import('./paquet-commite'), { inflateRaw } = await import('../src/blob');
+    const THREE = await import('three'), { matProche, cartesAttente, lireGeo, VOLUME } = await import('../src/personnages/proches'), { fichierPaquet } = await import('./paquet-commite'), { inflateRaw } = await import('../src/blob');
     const os = new THREE.DataTexture(new Float32Array(16), 4, 1, THREE.RGBAFormat, THREE.FloatType), scene = new THREE.Scene();
     const man = JSON.parse(fichierPaquet('manifeste')) as { modeles: { nom: string; fichiers: { geo: { taille: number } } }[] };
     for (const [k, m] of man.modeles.entries()) {
@@ -107,7 +107,7 @@ describe('T272 : aplomb debout, même règle pour tous les corps', () => {
       expect(j.x).toBeGreaterThan(0.05); expect(j.x).toBeLessThan(0.15); expect(j.y).toBeGreaterThan(0.6); expect(j.y).toBeLessThan(0.95); expect(j.z).toBeGreaterThan(0.04); expect(j.z).toBeLessThan(0.14); expect(j.w).toBeGreaterThan(0.03);
       // le volume est pour tout le monde (avant la branche du joueur), baskets et jean dans la branche du joueur
       expect(iV).toBeGreaterThan(0); expect(f.indexOf('diffuseColor.rgb *= volume;', iV + 1)).toBe(-1); expect(iJ).toBeGreaterThan(iV); expect(iC).toBeGreaterThan(iJ); expect(iD).toBeGreaterThan(iJ);
-      expect(f).toContain('gPeau *= 1.0 - chaus;'); expect(f).toContain(`roughnessFactor = mix( roughnessFactor, ${JOUEUR.lisse.toFixed(2)}, hautW );`);
+      expect(f).toContain('gPeau *= 1.0 - chaus;');
     }
     for (const v of Object.values(VOLUME)) { expect(v).toBeGreaterThan(0.15); expect(v).toBeLessThan(0.45); }
   });

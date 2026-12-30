@@ -11571,6 +11571,20 @@ Demande du propriétaire : `CLAUDE.md` « beaucoup trop gros », « en dessous d
 - **Non vérifié** : aucun chiffre du §2 n'a été remesuré, d'où leur retrait. Langue : les fichiers déplacés restent en anglais, comme l'ancien `CLAUDE.md`.
 - **Non faits** : vitest entier, tout essai de rendu.
 
+## T1161 : tenue et cheveux du héros vus de dos (30 décembre)
+
+Règles, coût et limites : `docs/domaines/personnages/heros.md`. Outils : `tools/humans/tenue/LISEZMOI.md`. Adoptée par le propriétaire le 30 décembre ; branche `t1122-heros-tenue` (la tâche s'est appelée T1122, puis deux autres numéros pris par `main`).
+
+- **Démarche** : un tissu peint gardait la silhouette du corps ; un maillage à part, cousu et simulé hors ligne dans six poses, donne l'ampleur, l'ourlet et les manches froncées. Mélange des plis dans le nuanceur de sommets, poids sur le CPU.
+- **Seconde passe** : haut arrêté à la hanche avec bord-côte (on lisait une tunique), encolure ronde à la base du cou, sans bande de couleur ; mêmes plis chez la femme ; normales du pantalon adoucies ; écusson agrandi sans mot et poignets de 6 cm (à 10 m, rouge, bleu et vert se distinguent sur capture ; avec le petit écusson, non).
+- **Plis en mouvement** : plus grand déplacement propre d'un pli en une image à 120 Hz, sans inertie : 13,6 mm à la marche, 35,5 mm au demi-tour ; avec : 4,6 mm et 5,9 mm au pire (départ, virage, arrêt, course, demi-tour, h1 et f1).
+- **Poids** : page 5 053 926 → 5 072 071 octets (+ 18 145) ; paquet + 304 774 octets (deux fichiers). Tissu : 4 000 triangles par personne habillée.
+- **Mini-mesure** (rendu logiciel, B/A contre `main`, 16 paires, aucune mesure voisine pendant) : + 2,6 % au cadrage visé, + 5,1 % de près, + 5,7 % à six joueurs ; cette dernière refaite seule : + 6,0 %. Première version : + 7,0, + 4,6 et + 16,2 %. Une série faite pendant la mesure d'une autre session (+ 8,0, − 0,2, + 15,8 %) est écartée. Ce qui a payé : tissu pour deux joueurs au plus, 5 400 → 4 000 triangles, mèches moins nombreuses, plus larges, sans ombre et non dessinées quand personne ne les porte. Arrêt aux 30 minutes prévues.
+- **Pièges** : `ab.mjs` se lance ici avec `node --import ./test/avec-paquet.mjs`. `people.hide` et l'horloge du jeu : une capture par `shot` seule fige l'horloge, la relève de la tenue n'y avance pas. Un corps réduit à des points garde une bande à l'entrejambe. Le jean peint, bleui par sa texture, a sa propre teinte (`JEAN_PEINT`). Tout fichier de `tex/` se déclare dans `deploy/publication.mjs`.
+- **Vu** (puce graphique du Mac) : soleil, contre-jour, ombre, nuit ; gestes à un instant chacun ; film de la marche, 40 images de suite au départ et au virage : aucun pli ne saute. Noël vu à la première passe seulement. Les plis du dos sont plus doux en marche qu'à l'arrêt.
+- **Ombre des nuages (T1160)** : absente de `main` à la fusion ; planches et film faits sans elle. Vérifié sur une fusion d'essai jetée : les nuanceurs du tissu, du corps et des mèches lisent tous la part de soleil du nuage. `main` fusionnée ensuite avec T1160 : quatre captures, deux corps à deux endroits à l'ombre d'un nuage, haut, pantalon et cheveux s'assombrissent avec le sol.
+- **Non faits** : essais de rendu, vitest entier, iPhone ; escalade, trottinette, conducteur, batte en main, changement de niveau image par image. `t298-chargement`, « copie locale lente », échoue aussi sur `main` sur ce Mac.
+## T1130 : pancarte du piédestal et bouton LIRE (30 décembre)
 ## T1130 : pancarte du piédestal, posée puis retirée (30 décembre)
 
 Pancarte du piédestal de l'obélisque et son bouton, posés le 30 décembre et retirés le même jour à la demande du propriétaire.
