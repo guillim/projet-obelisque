@@ -3,6 +3,7 @@ import type { ZoneCat } from '../zones';
 import { lieu as amsterdam } from './amsterdam';
 import { lieu as arts } from './arts';
 import { lieu as augustin } from './augustin';
+import { lieu as batignolles } from './batignolles';
 import { lieu as bonnenouvelle } from './bonnenouvelle';
 import { lieu as bourbon } from './bourbon';
 import { lieu as capucines } from './capucines';
@@ -57,6 +58,7 @@ export const LIEUX: ZoneCat[] = [
   amsterdam,
   arts,
   augustin,
+  batignolles,
   bourbon,
   capucines,
   cardinet,

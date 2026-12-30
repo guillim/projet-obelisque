@@ -2,7 +2,7 @@
   "//": "Rue d'Amsterdam, de la rue de Liège à la place de Clichy, et la place (T617, docs/details-clichy.md). `repere` : la rue, en biais, est l'axe y, la porte l'origine. Enfant de `amsterdam` (T664, `repli`) ; hors du jeu tant que celui-ci n'est pas raccordé à `havre`.",
   "rang": 25,
   "paquet": {
-    "version": 12,
+    "version": 13,
     "constructeur": "clichy",
     "releve": {
       "bbox": [
@@ -108,10 +108,11 @@
           468
         ],
         [
-          -44,
-          399,
-          -27,
-          431
+          -49.31,
+          399.16,
+          -12.11,
+          429.16,
+          108.67
         ]
       ],
       "bordures_aussi": [
@@ -745,6 +746,13 @@
           -75,
           240,
           -67,
+          374,
+          6
+        ],
+        [
+          -75,
+          430,
+          -67,
           500,
           6
         ],
@@ -1025,6 +1033,13 @@
           -203.31,
           1610.23,
           24.82
+        ],
+        [
+          -629.79,
+          1861.8,
+          -469.79,
+          1981.8,
+          132.92
         ]
       ],
       "fonds": [
@@ -1049,7 +1064,43 @@
           53.7,
           5
         ]
-      ]
+      ],
+      "voisin": {
+        "nom": "batignolles",
+        "zone": [
+          -46,
+          0,
+          60,
+          440
+        ],
+        "sol": [
+          -21,
+          7,
+          21,
+          300
+        ],
+        "pixels": 700,
+        "yeux": [
+          2,
+          70,
+          16
+        ],
+        "barriere": [
+          -18.4,
+          20.5,
+          0.6
+        ],
+        "large": 21,
+        "fondre": {
+          "z-mur-ombre": "z-mur-dos"
+        },
+        "fond_reel": true,
+        "atlas_ici": true,
+        "troncs": [
+          "platanes"
+        ],
+        "portee_arbres": 90
+      }
     }
   },
   "catalogue": {
@@ -1133,11 +1184,11 @@
         24.25
       ],
       [
-        -500.816,
-        1970.801,
-        8.5,
-        16.0,
-        24.25
+        -496.104,
+        1972.002,
+        15.0,
+        18.6,
+        42.92
       ]
     ],
     "carte": {
