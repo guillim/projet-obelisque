@@ -71,7 +71,7 @@ Le réglage vaut pour le clone entier, tous ses worktrees compris ; une branche 
 
 ## Base de données
 
-La structure de la base (bases, tables) ne s'écrit que dans `server/schema.ts` et toute PR qui la change attend l'approbation de `@guillim` (`docs/domaines/livraison.md`, T728).
+La structure de la base (bases, tables) ne s'écrit que dans `server/schema.ts` et toute PR qui la change attend l'approbation de `@guillim` (`docs/domaines/livraison/ci.md`, T728).
 
 ## Avant d'ouvrir une pull request
 
