@@ -15,6 +15,7 @@ import { inflateRaw } from '../blob';
 import { deBase64, hdAvance, hdEnvoyer, hdEtat, hdLiberer, hdSuite, lireKtx2 } from '../hd';
 import type * as THREE from 'three';
 import { lireGeo } from './proches';
+import { lireTenue, type Tenue3D } from './tenue-heros';
 import type { People } from './rendu';
 import { cacheProches, lireModele, type Lu } from './paquet-cache';
 import { EMPREINTES } from './paquet-empreintes';
@@ -98,6 +99,19 @@ function demander(nom: string, basse: boolean, differe = false, sansCopie = fals
 }
 const prefixe = (m: Modele): string => m.v ?? PROCHES_VERSION;
 const fichiersDe = (m: Modele): string[] => SUFFIXES.map(s => `${prefixe(m)}-${m.nom}-${s}`);
+/** T1122 : le tissu de la tenue des joueurs, pour les modèles qu'ils portent (tools/humans/tenue/) ; facultatif : sans lui la tenue reste peinte. */
+export const TENUE_VERSION = 't1';
+const fichierTenue = (m: Modele): string[] => m.joueurs.length ? [`${TENUE_VERSION}-${m.nom}-tenue.txt`] : [];
+async function chercherTenue(m: Modele, basse: boolean): Promise<Tenue3D | undefined> {
+  const [nom] = fichierTenue(m); if (!nom) return undefined;
+  try {
+    const buf = await demander(nom, basse), o = new Uint8Array(buf), k = o.indexOf(58);
+    // « taille:base64 » : la taille décompressée est en tête, le manifeste ne connaît pas ce fichier
+    const t = lireTenue(inflateRaw(new Uint8Array(deBase64(buf.slice(k + 1))), parseInt(new TextDecoder().decode(o.subarray(0, k)))).buffer as ArrayBuffer);
+    if (duCache.has(nom)) etat.cache++; else { etat.recus += buf.byteLength; void copie.ranger(adresse(nom), buf, EMPREINTES[nom]); }
+    return t;
+  } catch { void copie.oublier(adresse(nom)); return undefined; } finally { demandes.delete(nom); }
+}
 const lireManifeste = (basse: boolean, differe = false): Promise<Manifeste> => manifeste ??= demander(`${PROCHES_VERSION}-manifeste.txt`, basse, differe).then(b => {
   const m = JSON.parse(new TextDecoder().decode(b)) as Manifeste; if (m.version !== PROCHES_VERSION) throw new Error('version');
   void copie.menage(); return m; });
@@ -118,8 +132,9 @@ async function poser(man: Manifeste, m: Modele, basse: boolean): Promise<boolean
   const tex: THREE.Texture[] = envois.map(e => e!.t);
   // envoyé par morceaux, image après image
   try { await Promise.all(envois.map(e => e!.fin)); } catch (e) { for (const t of tex) hdLiberer(t); throw e; }
+  const tenue = await chercherTenue(m, basse);
   gens!.doublures(doubluresDe(man.modeles));
-  gens!.modele(geo, { c: tex[0], n: tex[1], r: tex[2] }, man.modeles.indexOf(m), man.modeles.length, m.joueurs, m.cheveux.map(([h, p]) => [h === null ? null : parseInt(h, 16), p]), sansBoucle || !parti);
+  gens!.modele(geo, { c: tex[0], n: tex[1], r: tex[2] }, man.modeles.indexOf(m), man.modeles.length, m.joueurs, m.cheveux.map(([h, p]) => [h === null ? null : parseInt(h, 16), p]), sansBoucle || !parti, tenue);
   etat.modeles.push(m.nom); etat.etat = 'actif';
   // le modèle est posé : ses fichiers venus du réseau sont rangés pour la prochaine visite (sans attendre, sans erreur possible)
   for (const x of lus) if (!x.copie) void copie.ranger(adresse(x.nom), x.buf, EMPREINTES[x.nom]);
@@ -171,7 +186,7 @@ export function prochesInscrire(people: People, joueur: () => number): void {
     let suivants = false;
     for (const m of ordreDe(man.modeles, joueur())) {
       if (parti) return;
-      await Promise.all(fichiersDe(m).map(n => demander(n, true, true, false, suivants)));
+      await Promise.all([...fichiersDe(m), ...fichierTenue(m)].map(n => demander(n, true, true, false, suivants)));
       if (finesseBasse()) return;
       suivants = true;
     } }).catch(() => undefined);

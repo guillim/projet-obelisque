@@ -16,7 +16,7 @@ export const ORIGINE_HAUT = teintes([null, null, null, null, 0x7a5a9a, 0x2f6b52,
 /** Hauts des promeneurs dessinés en profils de repli, sans le paquet (0xrrggbb). */
 export const HAUTS_REPLI = [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xf2dc3c, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0x9fd8c0, 0x54406a, 0xe8e2d2, 0x7a8f4a, 0xb0485a];
 /** Jean des joueurs dans les corps du paquet (T158) : le bas de la tenue du joueur, le même pour tous. */
-export const JEAN = teintes([0x2e4268]);
+export const JEAN = teintes([0x47566f]);
 
 // Nuit du festival (T64c) : tenues de festival du désert, sans nom ni costume d'un groupe réel. T393 : une foule de nuit est d'abord
 // sombre et froide (noir, marine, cuir pétrole, velours prune et bouteille, jean) ; quatre hauts sur dix-sept et un bas sur neuf sont vifs,

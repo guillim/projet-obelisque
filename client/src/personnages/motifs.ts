@@ -4,7 +4,7 @@
 // +x devant, y en haut, z sur les côtés, bras à 45° vers le bas.
 // Code d'une personne : partie entière = le motif, partie décimale = le tirage de la seconde couleur.
 //   0 uni · 1 raies fines · 2 raies larges · 3 carreaux · 4 manches contrastées · 5 empiècement (haut du buste et manches) ·
-//   6 bande de poitrine · 7 tenue du joueur (blouson sombre, manches et disque du dos de la couleur du joueur : `TENUE_GLSL`)
+//   6 bande de poitrine · 7 tenue du joueur (haut écru, bas des manches et petit écusson du dos de sa couleur : `TENUE_GLSL`) ; 8 : la même, sous le tissu de `tenue-heros.ts` (T1122)
 // LA TEINTE D'UNE PERSONNE RESTE LA COULEUR MOYENNE DE SON HAUT. Les silhouettes lointaines (silhouettes.ts), les règles de sosies
 // et les teintes de tenues.ts lisent cette teinte : un motif ne la déplace donc pas. Ses deux couleurs sont tirées de part et
 // d'autre de la teinte M, sur la droite qui va de M à une couleur de contraste : base = M − κ g, seconde = M + κ d, avec
@@ -77,15 +77,12 @@ vec3 motifTeinte( vec3 base, vec3 deux, vec2 part ) { return mix( base, deux, pa
 import { EMBLEME, EMBLEME_GLSL } from './embleme';
 /** Tenue du joueur : couleurs fixes (lumière linéaire) et coupe (m), les mêmes nombres dans `TENUE_GLSL`. `ourlet` : bas du
  * haut sous l'épaule quand le modèle n'a pas de corps de foule où le mesurer ; `bras` : épaule → poignet, même cas. */
-export const TENUE = { nuit: [0.024, 0.026, 0.033], blanc: [0.80, 0.80, 0.78], ourlet: -0.44, bras: 0.52, maillot: 0.022, cote: 0.05, poignet: 0.07, dos: -0.165, ecusson: [-0.078, -0.1, 0.034], semelle: 0.028, satin: 0.9 } as const;
+export const TENUE = { toile: [0.55, 0.535, 0.50], blanc: [0.80, 0.80, 0.78], ourlet: -0.44, bras: 0.52, manche: 0.13, poignet: 0.05, dos: -0.075, reduit: 2.6, semelle: 0.028 } as const;
 // Tenue du joueur (code 7 du paquet, drapeau `vRepos.w` des profils de secours : `rendu.ts`, T224) ; un joueur n'a ni corps de foule
-// ni silhouette. Blouson sombre à manches
-// longues de la couleur du joueur, disque de cette couleur dans le dos, écusson rond sur la poitrine à gauche (le même disque,
-// déplacé et réduit devant : z, y sous l'épaule, rayon), bords-côtes sombres à liseré (ourlet, poignets),
-// fermeture devant, maillot blanc qui dépasse sous l'ourlet. Pas de liseré au col (T164) : une ligne à hauteur constante court
-// sur le dessus des épaules et du dos, presque horizontal, où quelques millimètres de pli la coupent en points et en pâtés ;
-// ourlet et poignets coupent leur surface en travers, leur liseré reste un trait. La manche couvre la peau du bras jusqu'au poignet : sur un modèle
-// en manches courtes le bras nu devient la manche (c'était « un gilet sur des bras nus »).
+// ni silhouette. T1122 : haut écru mat à manches remontées (le blouson presque noir de T158 cachait tous les plis), bande de la couleur
+// du joueur au bas des manches, petit écusson brodé entre les épaules. De près, le vrai tissu de `tenue-heros.ts` (mêmes couleurs) est posé
+// dessus ; ce texte peint reste vu au loin, sur les corps de secours et sans le fichier de la tenue. La manche couvre la peau du bras
+// jusqu'à `manche` m du poignet : un modèle en manches courtes a la même tenue.
 // p : repos ; C : couleur du joueur ; corps : (z de la couture, y de l'épaule) ; coupe : (épaule → poignet, ·, bas du haut sous
 // l'épaule) ; px : pixel (m). poids : masque du haut à l'entrée, étendu à la peau couverte ; pli : relief du tissu (celui de la
 // peau, pliPeau, sous la manche) ; peau : masque de peau, annulé sous la manche. Rend la teinte du tissu.
@@ -94,21 +91,13 @@ vec3 tenueJoueur( vec3 p, vec3 C, vec2 corps, vec3 coupe, float px, inout float 
 	float az = abs( p.z ), dy = p.y - corps.y;
 	float manche = smoothstep( corps.x - px, corps.x + ${n(COUPE.couture)} + px, az ) * step( ${n(COUPE.bras)}, az - corps.x + dy ), buste = 1.0 - manche;
 	float t = ( az - corps.x - dy ) * 0.7071;
-	float couvre = manche * ( 1.0 - smoothstep( coupe.x - 0.02 - px, coupe.x - 0.02 + px, t ) ) * peau;
+	float couvre = manche * ( 1.0 - smoothstep( coupe.x - ${n(TENUE.manche)} - px, coupe.x - ${n(TENUE.manche)} + px, t ) ) * peau;
 	if ( couvre > poids ) pli = pliPeau;
 	poids = max( poids, couvre ); peau *= 1.0 - couvre;
-	// T272 : satin, le haut du dos et les épaules prennent le ciel (un aplat presque noir sinon : aucun volume ne s'y lisait)
-	vec3 nuit = ${v3(TENUE.nuit)} * ( 1.0 + ${n(TENUE.satin)} * smoothstep( -0.34, 0.02, dy ) );
-	vec3 rond = ${v3(TENUE.ecusson)};
-	float disque = buste * step( 0.0, p.x ) * ( 1.0 - smoothstep( rond.z - px, rond.z + px, length( vec2( p.z, dy ) - rond.xy ) ) );
-	vec3 col = mix( nuit, C, max( manche, disque ) );
-	if ( p.x < 0.0 && az < ${n(EMBLEME.large)} && dy > ${n(TENUE.dos + EMBLEME.bas)} && dy < ${n(TENUE.dos + EMBLEME.haut)} ) { vec3 em = emblemeDos( vec2( p.z, dy - ${n(TENUE.dos)} ), px ) * buste; col = mix( mix( mix( col, C, em.x ), ${v3(EMBLEME.ivoire)}, em.y ), ${v3(EMBLEME.or)}, em.z ); }
-	float ho = dy - coupe.z - ${n(TENUE.maillot)}, cote = buste * step( 0.0, ho ) * ( 1.0 - smoothstep( ${n(TENUE.cote)} - px, ${n(TENUE.cote)} + px, ho ) );
-	float tp = t - ( coupe.x - ${n(TENUE.poignet)} ), poignet = manche * smoothstep( -px, px, tp );
-	float bord = max( cote, poignet ), u = mix( ho, tp, poignet );
-	col = mix( col, mix( nuit, C, 1.0 - smoothstep( 0.007 - px, 0.007 + px, abs( u - 0.025 ) ) ), bord );
-	col = mix( col, mix( nuit, C, 0.5 ), buste * step( 0.0, p.x ) * ( 1.0 - bord ) * ( 1.0 - smoothstep( 0.004, 0.004 + px, az ) ) );
-	return mix( col, ${v3(TENUE.blanc)}, buste * ( 1.0 - smoothstep( -px, px, ho ) ) );
+	vec3 col = mix( ${v3(TENUE.toile)}, C, manche * smoothstep( -px, px, t - ( coupe.x - ${n(TENUE.manche + TENUE.poignet)} ) ) );
+	vec2 q = vec2( p.z, dy - ${n(TENUE.dos)} ) * ${n(TENUE.reduit)};
+	if ( p.x < 0.0 && abs( q.x ) < ${n(EMBLEME.large)} && q.y > ${n(EMBLEME.bas)} && q.y < ${n(EMBLEME.haut)} ) { vec3 em = emblemeDos( q, px * ${n(TENUE.reduit)} ) * buste; col = mix( mix( col, C, em.x ), C * 0.55, max( em.y, em.z ) ); }
+	return col;
 }
 `;
 
