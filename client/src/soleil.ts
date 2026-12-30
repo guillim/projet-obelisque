@@ -98,12 +98,12 @@ export function ombrePlateau(p: string, soleil: string): string {
  *  Le rouge est tenu près du bleu : le pied de la courbe de tons (Neutral) retire à chaque canal une part du plus faible, ce qui
  *  bleuit et fonce les ombres à l'écran (0,15 / 0,17 / 0,22 donnait bleu / rouge = 1,56 à l'écran sur les pavés). */
 export const OMBRE_JOUR = [0.19, 0.21, 0.26], OMBRE_NUIT = [0.5, 0.54, 0.62];
-/** T1090 : l'ombre que l'uniforme du sol porte de jour, plus bleue (le ciel seul l'éclaire) et plus creusée (T1124 : creusée encore, moins
+/** T1090 : l'ombre que l'uniforme du sol porte de jour, plus bleue (le ciel seul l'éclaire) et plus creusée (T1160 : creusée encore, moins
  *  bleue : 0,155 / 0,2 / 0,3 avant, qui tirait au marine une fois l'ombre plus basse). Les ombres cuites
  *  des murs et les taches gardent `OMBRE_JOUR`, auquel la nuit se rapporte aussi (B1526). */
 export const OMBRE_DU_JOUR: readonly number[] = [0.145, 0.172, 0.23];
 export const OMBRE_SOL = { value: [...OMBRE_DU_JOUR] };
-/** T1124 : à l'ombre, le sol de jour est une masse. `fin` : part du contraste de la pierre (joints, dessus usés) retirée en pleine ombre ;
+/** T1160 : à l'ombre, le sol de jour est une masse. `fin` : part du contraste de la pierre (joints, dessus usés) retirée en pleine ombre ;
  *  `plein` : part ajoutée à la couverture d'une ombre cuite (celle des arbres, 0,89, se ferme) ; `paves` : relief ajouté aux joints
  *  des pavés (0,45 la nuit et à Noël : la valeur d'avant ; négatif de jour : la chaussée se calme) ;
  *  `pres` : ce qui leur revient autour du joueur, où `fin` est aussi réduit de moitié. Uniforme partagé ; la nuit et à Noël `fin` et
@@ -123,7 +123,7 @@ export const OMBRE_FONCE = { seuil: 0.5, gain: [0.62, 0.52, 0.34], carre: [0, 0,
  *  ombre / soleil des dalles d'avant (0,304 / 0,338 / 0,417), de 0,14 à 0,47 de luminance, à 2,7 % près. La même part partout :
  *  la tache (`contact.ts`) n'a donc plus qu'une teinte de jour. La nuit et Noël gardent `OMBRE_FONCE`, par les mêmes uniformes
  *  (`SOL_FONCE`, `SOL_FONCE2`, posés par `eclairer`) : trois multiplications-additions de plus par pixel du sol. */
-/** T1124 (B1527) : refait de la même façon sur l'ombre d'aujourd'hui (`OMBRE_DU_JOUR`) : de 0,14 à 0,6 de
+/** T1160 (B1527) : refait de la même façon sur l'ombre d'aujourd'hui (`OMBRE_DU_JOUR`) : de 0,14 à 0,6 de
  *  luminance, l'ombre garde à l'écran, par canal, la part de lumière qu'elle a sur les dalles (0,237 / 0,289 / 0,406), à 5 % près. */
 export const OMBRE_FONCE_JOUR = { seuil: 0.5, gain: [-0.14, -0.21, -0.2], carre: [1.53, 1.34, 0.95] };
 type Fonce = { readonly seuil: number, readonly gain: readonly number[], readonly carre: readonly number[] };
@@ -211,7 +211,7 @@ const PIERRE_NEUTRE = { value: [1, 1, 1] };
  *  saumon, quelles que soient sa hauteur et sa place. Les matériaux de pierre multiplient donc leur lumière d'ambiance par
  *  `a + b.rgb × f²`, où f descend de 1 au sol à 0 à la hauteur 1 / b.a (hauteur du monde) : chaude et dorée au pied, là où
  *  seraient les projecteurs et où portent les réverbères, bleu-violet sombre en haut, où il ne reste que le ciel. Le jour et à
- *  Noël a = 1 et b.rgb = 0 (de jour aussi avant T1124, qui assombrit `mur` et `relief` : `PIERRE_JOUR`) : le facteur vaut exactement 1 et l'image ne bouge pas. Trois classes, chacune sa paire d'uniformes
+ *  Noël a = 1 et b.rgb = 0 (de jour aussi avant T1160, qui assombrit `mur` et `relief` : `PIERRE_JOUR`) : le facteur vaut exactement 1 et l'image ne bouge pas. Trois classes, chacune sa paire d'uniformes
  *  partagés : `relief` (colonnes, entablements, piédestaux, balustrades, mur des Tuileries), `mur` (murs des palais, plus
  *  sombres et plus froids pour que les colonnes s'en détachent), `aiguille` (le fût de l'obélisque : granit rose clair et chaud
  *  au pied, sombre et bleuté vers la pointe, T255).
@@ -228,7 +228,7 @@ export const PIERRE_NUIT_REGLAGE = {
   // de la couleur 1 − pied. Neutre dès `h` : affiches et enseignes, dans le même matériau, ne bougent pas (hauteur fixée par sommet).
   bouche: { haut: [1, 1, 1], pied: [0.1, 0.2, 0.36], h: 1 },
 } as const;
-/** T1124 : de jour aussi la pierre des murs perd de sa lumière d'ambiance, par les mêmes uniformes : un mur au soleil y perd peu, un mur à l'ombre
+/** T1160 : de jour aussi la pierre des murs perd de sa lumière d'ambiance, par les mêmes uniformes : un mur au soleil y perd peu, un mur à l'ombre
  *  ou dos au soleil devient une masse sombre et froide, un peu plus au pied. Noël garde le facteur 1. */
 export const PIERRE_JOUR: Partial<Record<keyof typeof PIERRE_NUIT_REGLAGE, { haut: readonly number[]; pied: readonly number[] }>> = {
   relief: { haut: [0.6, 0.66, 0.8], pied: [0.46, 0.51, 0.63] },

@@ -92,7 +92,7 @@ describe('ombre sur un sol sombre (B173, relevé refait pour le sol assombri de 
     ref.canaux.forEach((v, i) => { expect(v / (eo[i] / es[i])).toBeGreaterThan(0.96); expect(v / (eo[i] / es[i])).toBeLessThan(1.04); });
   });
   // T436 : le soleil un peu plus chaud (cible 15) prend 0,1 % de trop à l'enrobé ; borne de 1,06 à 1,065
-  // T1124 (B1527) : relevé refait sur l'ombre que le sol porte de jour (`OMBRE_DU_JOUR`) ; l'écart de T1090 (12 % de part, 40 % de bleu / rouge) est corrigé
+  // T1160 (B1527) : relevé refait sur l'ombre que le sol porte de jour (`OMBRE_DU_JOUR`) ; l'écart de T1090 (12 % de part, 40 % de bleu / rouge) est corrigé
   it('même part de lumière et même teinte des dalles à l\'enrobé sombre, gain du jour compris', () => {
     const jour = (l: number) => ombreSurSol(l, OMBRE_DU_JOUR), refJ = mesure(DALLE, jour);
     for (const alb of ALB) { const m = mesure(alb * SOL_JOUR, jour);

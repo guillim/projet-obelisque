@@ -13,7 +13,7 @@ export const NUAGES = {
   /** Des nuages de beau temps, posés un par un (un bruit seuillé semait des miettes claires de 3 m) : grille `cases` (décalée d'un rang sur deux),
    *  part de cases vides, demi-largeur (m), lobes par nuage, et bord du cœur au plein soleil, en parts de la demi-largeur : 5 à 8 m de fondu. */
   cases: [10, 10], vide: 0.18, taille: [7, 12], lobes: 6, bord: [0.6, 1.4], graine: 3,
-  /** Vent (m/s) et place du nuage à l'ouverture du jeu (m). T1124 : de 12 à 44 s le joueur au départ est au soleil, une ombre devant lui à 12–25 m. */
+  /** Vent (m/s) et place du nuage à l'ouverture du jeu (m). T1160 : de 12 à 44 s le joueur au départ est au soleil, une ombre devant lui à 12–25 m. */
   vent: [1.1, 0.35], depart: [114, 12],
   /** Hauteur (m) où le nuage commence à lâcher ce qu'il ombre, et où il n'y touche plus : les palais, au fond, restent au soleil. */
   haut: [7, 19],

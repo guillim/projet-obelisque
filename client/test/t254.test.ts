@@ -94,7 +94,7 @@ describe('T254 : les mondes', () => {
     eclairer(scene, rendu, NUIT); expect(PIERRE_NUIT.relief.a.value).toEqual([...PIERRE_NUIT_REGLAGE.relief.haut]); expect(PIERRE_NUIT.mur.b.value[3]).toBe(1 / PIERRE_NUIT_REGLAGE.mur.h);
     eclairer(scene, rendu, NOEL); for (const k of CLASSES) { expect(PIERRE_NUIT[k].a.value).toEqual([1, 1, 1]); expect(PIERRE_NUIT[k].b.value.slice(0, 3)).toEqual([0, 0, 0]); }
     eclairer(scene, rendu, NUIT); eclairer(scene, rendu, null);
-    // T1124 : de jour les murs et le relief perdent de l'ambiance, un peu plus au pied, le rouge d'abord ; les autres classes gardent 1
+    // T1160 : de jour les murs et le relief perdent de l'ambiance, un peu plus au pied, le rouge d'abord ; les autres classes gardent 1
     for (const k of CLASSES) { const p = facteurPierreNuit(k, 0), h = facteurPierreNuit(k, 30); if (k !== 'mur' && k !== 'relief') { expect(p).toEqual([1, 1, 1]); expect(h).toEqual([1, 1, 1]); continue; }
       for (let c = 0; c < 3; c++) { expect(p[c]).toBeLessThan(h[c]); expect(p[c]).toBeGreaterThan(0.35); expect(h[c]).toBeLessThan(0.85); } expect(h[0]).toBeLessThan(h[2]); }
   });

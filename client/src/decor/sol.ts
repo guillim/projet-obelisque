@@ -107,7 +107,7 @@ export const SOL_CARTE_GLSL = `
 	// basse fréquence, cuite dans la texture de sol, casse la répétition de 2,4 m. Une seule lecture du détail par pixel (revue de D-2).
 	float fd = clamp( 1.45 - lfD * 4.5, 0.3, 1.0 );
 	// (T163) de près le grain de l'enrobé est plus marqué (× 1,6 sous 1,5 cm par pixel, rien au-delà de 5 cm) : il se lisait lisse
-	// (T1124) 1 autour du joueur (10 m de la caméra), 0 à 16 m : le relief y revient, le lointain reste calme
+	// (T1160) 1 autour du joueur (10 m de la caméra), 0 à 16 m : le relief y revient, le lointain reste calme
 	float solPres = clamp( ( 16.0 - vViewPosition.z ) / 6.0, 0.0, 1.0 );
 	dt = 0.5 + ( dt - 0.5 ) * fd * ( 1.0 + SOL_PAVES * wm.r + 0.6 * wm.b * ( 1.0 - grand ) * clamp( 1.4 - lfD * 50.0, 0.0, 1.0 ) );
 	// (la teinte basse fréquence qui casse la répétition est cuite dans la texture de sol : plus de lecture floue ici)
@@ -198,7 +198,7 @@ export function* sols(d: Decor): Generator<undefined, void, void> {
 	// Noël, par les uniformes solFonce et solFonce2 ; rien ne change au-dessus du seuil).
 	{ float sr = clamp( 1.0 - dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * solFonce.a, 0.0, 1.0 );
 	  vec3 so = mix( solOmbre * ( 1.0 + sr * ( solFonce.rgb + solFonce2 * sr ) ), solSoleil, solReste );
-	  // T1124 : à l'ombre le grain de la pierre s'efface vers son ton moyen (dt = 0,5) : une masse, pas la même dentelle qu'au soleil
+	  // T1160 : à l'ombre le grain de la pierre s'efface vers son ton moyen (dt = 0,5) : une masse, pas la même dentelle qu'au soleil
 	  so *= mix( 1.0, 0.5 / max( dt, 0.12 ), solMasse.x * ( 1.0 - 0.5 * solPres ) * ( 1.0 - solReste ) );
 	  reflectedLight.directDiffuse *= so; reflectedLight.indirectDiffuse *= so; reflectedLight.directSpecular *= solReflet * ( solReste * SOL_ECLAT ); }`)
       .replace('#include <opaque_fragment>', SOL_NUIT_GLSL + '\n#include <opaque_fragment>')

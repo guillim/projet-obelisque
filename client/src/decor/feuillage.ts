@@ -269,7 +269,7 @@ export const LUM = { soleil: { value: new THREE.Vector3(...air('soleil')) }, cie
  *  `lampes` : la lumière chaude des lampadaires de la place, que le shader ne pose que sur le bas des couronnes des premiers
  *  rangs, du côté de la place ; `bois` : teinte du bois (il est éclairé par la scène, dont le festival le rougissait). */
 const NUIT_ARBRES = { soleil: [0.28, 0.36, 1.5], ciel: [0.42, 0.62, 4.2], sol: [0.035, 0.035, 0.035], lampes: [0.07, 0.038, 0.012], bois: [0.05, 0.15, 0.27] } as const;
-/** T1124 : de jour les troncs sont sous leur couronne : plus sombres et un peu froids, ils font masse avec elle. */
+/** T1160 : de jour les troncs sont sous leur couronne : plus sombres et un peu froids, ils font masse avec elle. */
 export const BOIS_JOUR = [0.52, 0.52, 0.6] as const;
 let boisArbres: THREE.MeshLambertMaterial | null = null;
 /** Le feuillage n'est pas éclairé par les lumières de la scène (éclairage par sommet, matériau sans éclairage) : quand elles

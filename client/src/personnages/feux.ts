@@ -32,7 +32,7 @@ const AMBIANTE = 'getAmbientLightIrradiance( ambientLightColor )';
 // T393 : l'hémisphère de la scène, avec l'ambiance des personnes à la place de ses deux couleurs (gens-nuit.ts ; le jour, les mêmes valeurs)
 const HEMISPHERE = 'getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal )';
 /** Le bloc des lumières, lu quand un matériau se compile et non au chargement du module : `poserNuages` le modifie entre les deux, et les gens
- *  gardaient le plein soleil sous un nuage (T1124). */
+ *  gardaient le plein soleil sous un nuage (T1160). */
 const lumieres = (): string => { const l = THREE.ShaderChunk.lights_fragment_begin.replace(AMBIANTE, 'getAmbientLightIrradiance( vFeu )').replace(HEMISPHERE, 'mix( uGensSol, uGensCiel, 0.5 * dot( geometryNormal, hemisphereLights[ i ].direction ) + 0.5 )');
   if (!l.includes('( vFeu )') || !l.includes('mix( uGensSol')) throw new Error('feux : morceau de nuanceur introuvable'); return l; };
 /** Pose la lumière des feux sur un matériau éclairé par Three.js. `point` et `normale` : expressions du sommet, dans le monde. */

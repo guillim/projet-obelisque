@@ -11617,7 +11617,7 @@ Décision, coût et liste de retrait : `docs/domaines/decor/sculpture.md`, « Pa
 - **Renvois corrigés** vers les sujets : `docs/regles/strictes.md` (carabine → `jeu/noel.md`, langue de l'interface → `jeu/langues.md`), `docs/regles/projet.md`, `CONTRIBUTING.md`, `decor/{sol,monde,camera,mondes,mobilier}.md`, `tests.md`, `voitures.md`, `reseau.md`. Laissés : `zones.md` (à 12 octets de son plafond), `personnages.md` et `comportements.md` (tâches parallèles), `docs/lieux/malesherbes.md`, les histoires, deux commentaires du code (`jeu/trottinette.ts`, `jeu/textes.ts` : `docs/domaines/jeu.md`, toujours juste).
 - **Vérifié.** `python3 tools/docs/domaine.py couverture` : 188 numéros, 0 introuvable (2 dans l'histoire seule) ; 371 noms de fichiers, 0 introuvable (15 dans l'histoire seule, autres écritures des mêmes fichiers) ; `node test/docs.mjs` : 0 échec. Aucun essai vitest ne lit `jeu.md`. **Non lancés :** vitest (entier ou ciblé), tout essai de rendu. **Non vérifié :** chaque phrase des règles gardées n'a pas été rejouée contre le code, seulement les identifiants et les constantes citées.
 
-## 2026-12-30 — T1124 : grandes masses d'ombre et de soleil, de jour (essai, à juger)
+## 2026-12-30 — T1160 : grandes masses d'ombre et de soleil, de jour (essai, à juger)
 
 Décisions, réglages, chiffres et limites : `docs/domaines/lumiere/sol.md` (règles), `docs/domaines/lumiere/histoire/sol.md` (récit et chiffres). Quatre commits de code, un par piste, dans l'ordre : sol et nuages, arbres, bâtiments, ville lointaine.
 
@@ -11627,10 +11627,10 @@ Décisions, réglages, chiffres et limites : `docs/domaines/lumiere/sol.md` (rè
 - **Page :** 4 942 266 → 4 943 414 octets, sur la base de la branche.
 - **Bornes d'essais changées :** instantané du jour (`t1090`), ombres des palais (`t322`, `t159`), gain du sol (`t291`), ville lointaine et pierre de jour (`t254`, `t257`), feuillage (`t295`) : les valeurs voulues ont bougé, la raison est écrite sur place. `lumiere` et `t200` : relevés refaits (B1527) ; bleu / rouge du sol sombre à 14 % près (41 % avant), part de lumière à 6 % (12,5 %).
 
-## 2026-12-30 — T1124, 2e passe : nuages de `main`, pavés près du joueur, gens sous les nuages
+## 2026-12-30 — T1160, 2e passe : nuages de `main`, pavés près du joueur, gens sous les nuages
 
 - **Nuages** de T436 rétablis dans un commit à part (`bf34fae14`) ; seule la place d'ouverture change. Le sol au soleil (`SOL_JOUR`, `SOL_VECU_JOUR`), remonté dans la première passe pour compenser les grandes ombres, revient aussi à `main` : gardé à 0,94, le palais tombait à 1,34.
-- **Gens au plein soleil sous un nuage :** défaut d'avant T1124. `feux.ts` recopiait `lights_fragment_begin` au chargement du module, avant `poserNuages`. Vu en forçant la force du nuage à 0 puis 1 : le sol passait de 213 à 58, le joueur ne bougeait pas d'un niveau. Après la correction, palais de biais : cheveux 108 → 49, sol 97 → 38.
+- **Gens au plein soleil sous un nuage :** défaut d'avant T1160. `feux.ts` recopiait `lights_fragment_begin` au chargement du module, avant `poserNuages`. Vu en forçant la force du nuage à 0 puis 1 : le sol passait de 213 à 58, le joueur ne bougeait pas d'un niveau. Après la correction, palais de biais : cheveux 108 → 49, sol 97 → 38.
 - **Essayé sans effet** pour rendre des masses au palais et au groupe : pierre au soleil × 1,42 et 1,58, murs puis relief moins assombris. Le groupe est resté entre 1,51 et 1,56, le palais entre 1,41 et 1,49 (quatre heures).
 - **Mesure des lieux :** la première passe ne prenait qu'une heure ; à dix heures la rue Royale part de 1,19 et non 1,23.
 - **Temps d'image** contre un `main` plus ancien (28 ko de page de moins) : `depart` +4,9 %, `marine-biais` +4,6 %, `oeil-ouest` +0,1 % ; refait contre le `main` fusionné, chiffres dans `docs/domaines/lumiere/histoire/sol.md`.

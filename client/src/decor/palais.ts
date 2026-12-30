@@ -412,7 +412,7 @@ export function palais(d: Decor): void {
   // part de soleil que les façades d'en face lui renvoient (`ROYALE_REBOND`, la même que dans la feuille de sol du paquet). Déjà à l'ombre,
   // elle ne reçoit pas celle des nuages (T436).
   const chaussee = lam(0xafab94), so = ombreSurSol(0.3, OMBRE_JOUR, OMBRE_FONCE).map((v, i) => v * (1 - ROYALE_REBOND) + SOL_SOLEIL_JOUR[i] * ROYALE_REBOND);
-  // T1124 : de jour, l'ombre de la feuille de sol du paquet (couverture 1 − `ROYALE_REBOND`, un peu fermée par `MASSE_JOUR`) et sa teinte
+  // T1160 : de jour, l'ombre de la feuille de sol du paquet (couverture 1 − `ROYALE_REBOND`, un peu fermée par `MASSE_JOUR`) et sa teinte
   const reste = 1 - (1 - ROYALE_REBOND) * (1 + MASSE_JOUR.plein * (1 - ROYALE_REBOND) ** 2), sj = ombreSurSol(0.3, OMBRE_DU_JOUR, OMBRE_FONCE_JOUR).map((v, i) => v * (1 - reste) + SOL_SOLEIL_DU_JOUR[i] * reste);
   renvoyer(chaussee, chaussee.color.toArray().map((v, i) => v * so[i]), sj.map((v, i) => v / so[i]));
   add(mergeGeometries([ch(-RUE, RUE, WORLD.halfH, ra[0]), ch(-ra[2], ra[3], ra[0], ra[1]), ch(-ra[2] - 14, ra[3] + 14, ra[1], rb[0]), ch(-rb[2], rb[3], rb[0], 475)]), chaussee).name = 'royale-chaussee';

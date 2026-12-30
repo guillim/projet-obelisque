@@ -1,4 +1,4 @@
-// T1124 — de jour l'ombre est une masse (sol, arbres, murs, ville lointaine) ; la nuit du festival et Noël gardent leurs valeurs.
+// T1160 — de jour l'ombre est une masse (sol, arbres, murs, ville lointaine) ; la nuit du festival et Noël gardent leurs valeurs.
 // Sans navigateur : les vraies bascules de monde (`eclairer`) et les mêmes calculs que les shaders.
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
@@ -17,14 +17,14 @@ const clore = (g: number, plein: number) => Math.min(g * (1 + plein * g * g), 1)
 const grain = (reste: number, plein: number, pres = 0) => { const fin = plein * (1 - 0.5 * pres), v = [0.65, 0.35].map(dt => dt * (1 + (0.5 / Math.max(dt, 0.12) - 1) * fin * (1 - reste))); return (v[0] - v[1]) / (v[0] + v[1]); };
 
 /** Les blocs de Three.js après `poserAir` et `poserNuages`, dans l'ordre du jeu : les modules des gens sont chargés avant. */
-describe('T1124 : les gens passent à l\'ombre des nuages', () => {
+describe('T1160 : les gens passent à l\'ombre des nuages', () => {
   it('un corps et ses lumières lisent la part de soleil du nuage ; le liseré doré aussi', () => {
     poserAir(); poserNuages(); const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: '#include <lights_fragment_begin>' };
     feuSurCorps(sh, 'transformed', 'objectNormal'); expect(sh.fragmentShader).toContain('directLight.color *= vAir.z;'); expect(sh.fragmentShader).toContain('mix( uGensSol');
     expect(GENS_DORES).toContain('float solG = vSoleil * vAir.z;'); expect(GENS_DORES.match(/vSoleil/g)).toHaveLength(2);
   });
 });
-describe('T1124 : grandes masses d\'ombre et de soleil', () => {
+describe('T1160 : grandes masses d\'ombre et de soleil', () => {
   it('nuit et Noël : ni grain retiré, ni ombre fermée, ni nuage ; le jour revient après', () => {
     for (const L of [NUIT, NOEL, null, NOEL, NUIT, null]) { eclairer(scene, rendu, L);
       expect(S.SOL_MASSE.value).toEqual(L ? [0, 0, 0.45, 0] : [S.MASSE_JOUR.fin, S.MASSE_JOUR.plein, S.MASSE_JOUR.paves, S.MASSE_JOUR.pres]); expect(NUAGE_U.uNuage.value[3]).toBeCloseTo(L ? 0 : NUAGES.force, 6);

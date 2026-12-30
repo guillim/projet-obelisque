@@ -23,7 +23,7 @@ describe('T322 : murs à l\'ombre des palais du nord', () => {
   it('de jour : la même pierre, chaude, nettement plus sombre qu\'au soleil, plus claire vers le sol, plus sombre sous le plafond', () => {
     expect(FROID).toBeLessThan(0.9);
     for (const o of [ombreLoggia(LOGGIA.bas), ombreLoggia(13), ombreGalerie(0), ombreGalerie(2), ombreNue()]) {
-      // T1124 : le portique est une masse sombre derrière ses colonnes (0,45 à 0,8 de la pierre au soleil avant), à peine chaude, jamais ardoise
+      // T1160 : le portique est une masse sombre derrière ses colonnes (0,45 à 0,8 de la pierre au soleil avant), à peine chaude, jamais ardoise
       expect(o[0] / o[2]).toBeGreaterThan(1.02); expect(o[0] / o[2]).toBeLessThan(1.45); expect(o[0]).toBeGreaterThan(o[1]); expect(o[1]).toBeGreaterThan(o[2]);
       expect(lum(o)).toBeGreaterThan(0.24); expect(lum(o)).toBeLessThan(0.5); }
     for (const [f, y] of [[ombreLoggia, [LOGGIA.bas, 13, 17.5, LOGGIA.haut]], [ombreGalerie, [0, 2, 4, plafondArc]]] as const)

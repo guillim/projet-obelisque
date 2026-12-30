@@ -140,7 +140,7 @@ describe('T257 : les mondes et la ville de nuit', () => {
     expect(MUR_LOIN.value.toArray()).toEqual(new THREE.Vector3(...MUR_LOIN_NUIT).toArray()); expect(MUR_LOIN_NUIT[2]).toBeGreaterThan(MUR_LOIN_NUIT[0] * 1.8); expect(Math.max(...MUR_LOIN_NUIT)).toBeLessThan(1);
     const f = facteurPierreNuit('bordure', 0.06); expect(f[0]).toBeLessThan(0.55); expect(f[0]).toBeLessThan(f[1] * 0.7); expect(facteurPierreNuit('bordure', 0.12)).toEqual(facteurPierreNuit('bordure', 0));
     for (const L of [NOEL, null]) { eclairer(sc, rendu, L); expect(PHARES.nuit).toBe(L !== null); if (!L) expect(sc.getObjectByName('t257-phares')!.visible).toBe(false);
-      // T1124 : de jour la ville lointaine suit le soleil doré ; à Noël et la nuit, une seule teinte pour l'ombre et le soleil
+      // T1160 : de jour la ville lointaine suit le soleil doré ; à Noël et la nuit, une seule teinte pour l'ombre et le soleil
       expect(MUR_LOIN.value.toArray()).toEqual(L ? [1, 1, 1] : [...LOIN_JOUR.soleil]); expect(MUR_LOIN_OMBRE.value.toArray()).toEqual(L ? [1, 1, 1] : [...LOIN_JOUR.ombre]); expect(facteurPierreNuit('bordure', 0.06)).toEqual([1, 1, 1]); }
     lointainNuit(true); expect(MUR_LOIN.value.x).toBe(MUR_LOIN_NUIT[0]); expect(MUR_LOIN_OMBRE.value.toArray()).toEqual(MUR_LOIN.value.toArray()); lointainNuit(true, NOEL.lointain); expect(MUR_LOIN.value.toArray()).toEqual([1, 1, 1]); lointainNuit(false);
     expect(nuitSource).toMatch(/pharesDeNuit\(L !== null, scene\)/);

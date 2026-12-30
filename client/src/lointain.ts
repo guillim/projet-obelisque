@@ -52,7 +52,7 @@ export interface TeinteLoin { feuillage: readonly [number, number, number]; sol:
  *  deux, restait kaki clair à côté des palais passés au bleu-violet, et ses fenêtres allumées ne s'y lisaient pas. Par sommet,
  *  neutre de jour et à Noël (qui ne la donne pas : la ville y est recuite sous sa lune, `decor/hiver-loin.ts`). */
 export const MUR_LOIN = { value: new THREE.Vector3(1, 1, 1) }, MUR_LOIN_NUIT = [0.36, 0.4, 0.78] as const;
-/** T1124 (B1526) — la ville lointaine de jour suit le soleil doré : elle reste cuite sous le soleil de T91, auquel la nuit se rapporte, et ce que
+/** T1160 (B1526) — la ville lointaine de jour suit le soleil doré : elle reste cuite sous le soleil de T91, auquel la nuit se rapporte, et ce que
  *  la cuisson a mis au soleil (vert de sommet au-delà de `de` à `a`) prend `soleil`, le reste `ombre`, plus sombre et plus froid. Par sommet. */
 export const LOIN_JOUR = { soleil: [1.1, 1.0, 0.8], ombre: [0.58, 0.68, 0.92], de: 0.22, a: 0.5 } as const, MUR_LOIN_OMBRE = { value: new THREE.Vector3(...LOIN_JOUR.ombre) };
 MUR_LOIN.value.fromArray(LOIN_JOUR.soleil);

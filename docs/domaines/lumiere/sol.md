@@ -20,8 +20,8 @@ How the ground takes the light by day. What is painted in the bake (slabs, wear,
 - **Colours painted in the bake (T253 paving layout, T293 lived-in ground) change nothing in the light:** they take the granite tint, the single shadow and the night like any ground texel; the mean tone is kept (a 12 % wash under the rest). Values: `docs/domaines/decor/sol.md`.
 - **Water on the ground (T399; `decor/sol-vivant.ts`).** A puddle has no camera and no render target: one read of the sky dome's image (`CIEL_VU`: painted, photo or night) on puddle pixels only, at 60 % of the reflected height and partly desaturated; then the reflected ray meets the box of the square (palaces north, trees, east wall) and the obelisk's axis. Reflectance is real water's (Schlick). It is a thin film: each slab has its height and tilt on the ground's own grid, so slabs come out at the edge. While the photo sky fades in, the reflection passes through one plain tone. At night the sky is halved and greyed and the lamps come from T395's strip `uSolBande`. Leaves, papers and grates take the baked shade and T395's light map, like the road paint.
 - **Washed doorstep, rue Royale (T865b; `personnages/caracteres/gardienne-sol.ts`):** neither a pass nor a texture: the reflected ray meets a flat façade or the sky; far windows blend into one tone (kept sharp, they crawled). Rules and cost: `docs/domaines/personnages/caracteres.md`.
-- **Shade as a mass by day (T1124, trial; `MASSE_JOUR`, `solMasse`, `SOL_MASSE` in `soleil.ts`; neutral at night and at Christmas).** `fin` 0.8 of the stone's fine contrast fades where the sun does not reach; `plein` closes a baked shade by the cube of its coverage (the trees' 0.89 becomes full); `paves` −0.1 calms the setts far away. **Around the player** (`solPres`: 1 up to 10 m from the camera, 0 at 16 m) `pres` 0.28 gives the setts about half their relief back and `fin` is halved: without it they read as asphalt.
-- **Clouds stay T436's (T1124):** only `depart` moved, so that from 12 to 44 s the player starts in the sun with a shade 12 to 25 m ahead. Stronger, crisper, larger ones turned whole foregrounds flat grey. Compare a view at several clocks, never one.
+- **Shade as a mass by day (T1160, trial; `MASSE_JOUR`, `solMasse`, `SOL_MASSE` in `soleil.ts`; neutral at night and at Christmas).** `fin` 0.8 of the stone's fine contrast fades where the sun does not reach; `plein` closes a baked shade by the cube of its coverage (the trees' 0.89 becomes full); `paves` −0.1 calms the setts far away. **Around the player** (`solPres`: 1 up to 10 m from the camera, 0 at 16 m) `pres` 0.28 gives the setts about half their relief back and `fin` is halved: without it they read as asphalt.
+- **Clouds stay T436's (T1160):** only `depart` moved, so that from 12 to 44 s the player starts in the sun with a shade 12 to 25 m ahead. Stronger, crisper, larger ones turned whole foregrounds flat grey. Compare a view at several clocks, never one.
 
 ## Limits
 
@@ -36,7 +36,7 @@ How the ground takes the light by day. What is painted in the bake (slabs, wear,
 - `decor/nuages.ts` (T436: settings `NUAGES`, `carteNuages`, shared `NUAGE_U`, `poserNuages`, `nuagesDeJour`, `glisserNuages`, GLSL `nuageSol` / `nuageEnHaut`, `surPlat`)
 - `decor/air.ts` (T295: day haze: settings `AIR`, `poserAir`, GLSL `airVoile` / `airCouleur`, twins `voileAir`, `lobeAir`, `couleurAir`, `versToile`); in `decor/ciel.ts`: `CIEL`, `accorderCiel`; in `soleil.ts`: `SOL_JOUR`, `OMBRE_FONCE_JOUR`, `solFonce`, `SOL_FONCE`, `SOL_FONCE2`; in `contact.ts`: `tachePave`, `TACHE_PAVE`.
 - The ground shader is in `decor/sol.ts` (map in `decor.md`).
-- `soleil.ts` (T1124: `MASSE_JOUR`, `SOL_MASSE`), `decor/sol.ts` (`solPres`)
+- `soleil.ts` (T1160: `MASSE_JOUR`, `SOL_MASSE`), `decor/sol.ts` (`solPres`)
 
 ## Checks
 
@@ -49,4 +49,4 @@ One line per test; what each proves in full: `histoire/sol.md`, "Checks".
 - `node test/ressemblance.mjs` (T42, the two viewpoints of the owner's photos, captures in `qa/t42/`; slabs and cobbles in the sun read grey granite (red − blue ≤ 18, owner, 23 Dec; 12 before), the underside of the fountain basin reads dark green bronze; 3 checks)
 
 History, measurements and replaced versions: `histoire/sol.md` (search it, do not read it whole).
-- `t1124.test.ts` in vitest (T1124: night and Christmas neutral; grain whole in the sun, two thirds lost in the shade, half of it back around the player; tree shade closed; people read the cloud)
+- `t1160.test.ts` in vitest (T1160: night and Christmas neutral; grain whole in the sun, two thirds lost in the shade, half of it back around the player; tree shade closed; people read the cloud)
