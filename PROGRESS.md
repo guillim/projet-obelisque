@@ -11552,3 +11552,13 @@ Demande du propriétaire : `CLAUDE.md` « beaucoup trop gros », « en dessous d
 - **Supprimé, pas déplacé** : le détail du §2 (taille de page 3,32 Mo et des paquets, inventaire du jeu, longue liste « jamais vérifié sur un vrai appareil » du 23 déc. : remplacée par « tout est à tenir pour non essayé sur téléphone sauf mot du propriétaire ») ; les récits d'incidents (19, 20, 21 déc., PR #11 de six heures, `qa/` à 96 % du dépôt, 83 000 jetons au départ d'un agent) ; « nine agents ». L'exception de la carabine du biathlon n'est plus « proposée » : le monde de Noël est dans `main`.
 - **Non vérifié** : aucun chiffre du §2 n'a été remesuré, d'où leur retrait. Langue : les fichiers déplacés restent en anglais, comme l'ancien `CLAUDE.md`.
 - **Non faits** : vitest entier, tout essai de rendu.
+
+## T1130 : pancarte du piédestal et bouton LIRE (30 décembre)
+
+Décision, coût et liste de retrait : `docs/domaines/decor.md`, « Pancarte du piédestal » ; bouton : `docs/domaines/jeu.md`.
+
+- **Taille et hauteur.** Premier essai 3,3 × 2,6 m, milieu à 3,52 m : depuis la grille, la première ligne sortait par le haut de l'image. Retenu 3,3 × 2,3 m, milieu à 2,79 m : tout le texte tient au-dessus des pointes et de la tête du joueur. Gain de la peinture 1,25 neutre (gris bleu à l'ombre) puis 1,6 / 1,5 / 1,3.
+- **Coût.** Page 4 942 266 → 4 948 378 octets contre le parent ee7b66e6f. Programmes 126 → 126, textures 134 → 135 (page `#test`, sans paquets). Triangles calculés sur la géométrie : 322.
+- **Vu** (Chrome, écran de téléphone émulé, 844 × 390 et 667 × 320) : jour, festival, monde de Noël ; ouvert au toucher sur LIRE, fermé au toucher à côté.
+- **Essai rougi** par : mode voiture retiré, côté du piédestal retiré, choc retiré, marge à 0, une lettre changée.
+- **Non vérifié** : iPhone, encoches réelles, temps d'image, `regression`, vitest entier.
