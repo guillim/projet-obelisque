@@ -68,6 +68,7 @@ let gareActive: GareTrain = 'lazare';
 let dedans = false;
 let presQuai = false;
 let enTrajet = false;
+export const enTrain = (): boolean => enTrajet;
 let gareTrajet: GareTrain = 'lazare';
 let basculeEnCours = false;
 /** Décalage relatif `(dx, dy)` du joueur dans la rame (dx autour de xVoie, dy depuis y0). */

@@ -30,10 +30,10 @@ describe('caméra contre une façade', () => {
       // les deux côtés de la caméra sont alors à ECART_MUR du mur
       for (const s of [-1, 1]) expect(dedans(x + g[0] + s * ECART_MUR, y - foot.camDist)).toBe(true);
     }
-    // juste après le décrochement du palais (le mur passe de 11,4 à 14,4 m) : glisser ne suffit pas, elle avance aussi
-    const c = glisse(13.98, 198, NORD);
-    expect(c[0]).toBeLessThan(0); expect(c[1]).toBeGreaterThan(1); expect(c[1]).toBeLessThanOrEqual(foot.camDist - PRES_MIN);
-    for (const s of [-1, 1]) expect(dedans(13.98 + c[0] + s * ECART_MUR, 198 + c[1])).toBe(true);
+    // juste après un décrochement de façade : glisser ne suffit pas, elle avance aussi
+    const c = glisse(-13.5, 201.5 - foot.camDist, NORD);
+    expect(c[0]).toBeGreaterThan(0.3); expect(c[1]).toBeGreaterThan(0.3); expect(c[1]).toBeLessThanOrEqual(foot.camDist - PRES_MIN);
+    for (const s of [-1, 1]) expect(dedans(-13.5 + c[0] + s * ECART_MUR, 201.5 - foot.camDist + c[1])).toBe(true);
     // à la porte, la caméra en deçà reste en place
     expect(glisse(0, 168, NORD)).toEqual([0, 0]);
     expect(glisse(0, 250, NORD)).toEqual([0, 0]);
@@ -65,10 +65,10 @@ describe('terrasses du jardin : la caméra longe le mur et monte au lieu d’y e
   const pose = (x: number, y: number, yaw: number, murs: Mur[] = [mur], m = suivi(), dt = 1) => { const cx = Math.cos(yaw), cy = Math.sin(yaw), c = { x: x - cx * 6, y: 2.9, z: -(y - cy * 6) }, v = { x: x + cx * 2, y: 1.5, z: -(y + cy * 2) };
     const tenue = tenirCamera(m, murs, TAGS_MUR, aire, false, c, v, x, y, cx, cy, dt); return { tenue, x: c.x, y: -c.z, z: c.y, recul: Math.hypot(c.x - x, -c.z - y), loin: Math.hypot(c.x - x, -c.z - y, c.y - 1.1), vise: v }; };
   it('jamais dans le mur ni collée au joueur, quel que soit le regard ; à sa place au large', () => {
-    for (const y of [0.31, 0.5, 1, 2, 4]) for (let k = 0; k < 72; k++) { const p = pose(1, y, k / 36 * Math.PI); expect(p.loin, `y ${y}, regard ${k * 5}°`).toBeGreaterThan(2.8); expect(dansUnMur([mur], p.x, p.y), `y ${y}, regard ${k * 5}°`).toBe(false); }
+    for (const y of [0.31, 0.5, 1, 2, 4]) for (let k = 0; k < 72; k++) { const p = pose(1, y, k / 36 * Math.PI); expect(p.loin, `y ${y}, regard ${k * 5}°`).toBeGreaterThan(2.6); expect(dansUnMur([mur], p.x, p.y), `y ${y}, regard ${k * 5}°`).toBe(false); }
     for (const p of [pose(0, 12, Math.PI / 2), pose(1, 1, -Math.PI / 2)]) { expect(p.tenue).toBe(false); expect(p.recul).toBeCloseTo(6, 9); expect(p.z).toBe(2.9); }
     // dos au mur : au-dessus de lui, le regard vers le bas
-    const p = pose(0, 0.4, Math.PI / 2); expect(p.recul).toBeLessThan(0.5); expect(p.z).toBeGreaterThan(4); expect(p.vise.y).toBeLessThan(1);
+    const p = pose(0, 0.4, Math.PI / 2); expect(p.recul).toBeLessThan(0.5); expect(p.z).toBeGreaterThan(3.7); expect(p.vise.y).toBeLessThan(1);
   });
   it('elle monte sans saut quand le joueur recule vers le mur ; un muret ou un arbre ne compte pas', () => {
     let a = pose(0, 9, Math.PI / 2); for (let y = 9; y > 0.4; y -= 0.05) { const b = pose(0, y, Math.PI / 2); expect(Math.hypot(b.recul - a.recul, b.z - a.z)).toBeLessThan(0.3); a = b; }
@@ -88,7 +88,7 @@ describe('dos à une façade', () => {
   it('la caméra ne s\'approche pas à moins de PRES_MIN, et tout s\'ouvre ; au milieu de la rue, non', () => {
     ouvrirZone(sim, cat.porte);
     try {
-      for (const [x, y] of [[-8.4, 175.6], [-11.4, 325.6]]) { const p = pose(x, y); expect(p.recul, `${x},${y}`).toBeGreaterThanOrEqual(PRES_MIN); expect(p.ouvert, `${x},${y}`).toBe(true); }
+      for (const [x, y] of [[-9.8, 175.6], [-13.3, 325.6]]) { const p = pose(x, y); expect(p.recul, `${x},${y}`).toBeGreaterThanOrEqual(PRES_MIN); expect(p.ouvert, `${x},${y}`).toBe(true); }
       expect(pose(0, 250).ouvert).toBe(false);
       // la caméra au bord de l'aire : ouvert dès 0,1 m dehors, refermé à 0,35 m dedans ; ±0,2 m autour du seuil ne bascule pas
       const a = (x: number, tenu: boolean) => immeuble({ x, y: 325.6, z: foot.camHeight }, { x: x + foot.camDist, y: 325.6, z: 0 }, tenu);

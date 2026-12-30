@@ -190,7 +190,7 @@ function materiaux(k) {
 }
 
 // ---------------------------------------------------------------- caméra
-/** Poses tous les 2 m et huit caps : la caméra à pied du jeu (`jeu/rendu.ts` : `camDist` derrière, `camHeight`) puis `glisseMur`. */
+/** Poses tous les 2 m et huit caps : la caméra à pied du jeu (`jeu/rendu.ts` : `camDist` derrière, `camHeight` ; sans le décalage d'épaule de T1120, 0,3 m, qu'un mur annule) puis `glisseMur`. */
 function camera(k) {
   const { G, g, d, cat, monde } = k, z = { aire: monde.sim.aire, cat }, out = [0, 0];
   const dedans = (x, y) => profondeur(cat, x, y) <= 0 || z.aire.some(b => dansBoite(b, x, y)) && !cat.murs?.some(b => dansBoite(b, x, y));
@@ -205,7 +205,7 @@ function camera(k) {
       let px = x - cx * foot.camDist, py = y - cy * foot.camDist;
       (k.glisse ?? glisseMur)(z, px, py, cx, cy, out); px += out[0]; py += out[1]; poses++;
       // T572, T573 : contre un palais au milieu du lieu, elle longe le mur et monte (`jeu/camera-mur.ts`)
-      const cam = { x: px, y: foot.camHeight, z: -py }, court = !cat.pietons && tenirCamera(suivi(), monde.statics, TAGS_PALAIS, z.aire, false, cam, { x: x + cx * 2, y: 1.5, z: -(y + cy * 2) }, x, y, cx, cy, 1);
+      const cam = { x: px, y: foot.camHeight, z: -py }, court = !cat.pietons && tenirCamera(suivi(), monde.statics, TAGS_PALAIS, z.aire, false, cam, { x: x + cx * 2, y: foot.camVise, z: -(y + cy * 2) }, x, y, cx, cy, 1, foot.camVise);
       px = cam.x; py = -cam.z;
       if (!court && Math.hypot(px - x, py - y) < PRES_MIN - 1e-6) pres.push(pt(x, y, `cap ${h * 45}, caméra à ${arrondi(Math.hypot(px - x, py - y))} m`));
       // de la place derrière soi (le segment est dans l'aire) : la caméra doit y être aussi

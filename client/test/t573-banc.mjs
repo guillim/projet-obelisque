@@ -11,6 +11,8 @@ import { PRES_MIN, TAGS_MUR, TAGS_PALAIS } from '../src/zones/camera-mur';
 
 const RUES = [['tronchet', 2], ['haussmann', 2]], TAGS = { champs: TAGS_PALAIS, tuileries: TAGS_MUR }, V = new THREE.Vector3(), DT = 1 / 60;
 const PTS = {};
+/** T1120 : distance de la caméra à la poitrine, au plus court : celle d'une caméra à PRES_MIN du joueur (2,5 m quand elle partait de 4,7 m). */
+const PLUS_PRES = Math.hypot(PRES_MIN, foot.camHeight - 1.1) - 0.03;
 const mursDe = (o, tags) => o.solides.filter(s => tags.has(s.tag) && s.z > 1.75);
 /** Le segment, en hauteur aussi, traverse-t-il un mur ? */
 const barre = (murs, a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.05); for (let i = 0; i <= n; i++) { const t = i / Math.max(1, n), x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, z = a[2] + (b[2] - a[2]) * t; if (murs.some(s => z < s.z && staticGap(s, x, y) < 0)) return true; } return false; };
@@ -22,7 +24,7 @@ function defauts(pres7, x, y) {
   const P = [1.7, 1.2, 0.95].map(z => V.set(x, z, -y).project(camera).clone());
   if (P.some(p => p.z > 1 || Math.abs(p.x) > 0.8 || Math.abs(p.y) > 0.97)) r.push('hors du cadre');
   if ([1.7, 1.2].some(z => barre(pres, [x, y, z], cam))) r.push('caché');
-  const d = Math.hypot(cam[0] - x, cam[1] - y, c.y - 1.1); if (d < 2.5 || d > 6) r.push('distance');
+  const d = Math.hypot(cam[0] - x, cam[1] - y, c.y - 1.1); if (d < PLUS_PRES || d > 6) r.push('distance');
   // les coins du plan proche
   for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { V.set(a, b, -1).unproject(camera); if (pres.some(s => V.y < s.z && staticGap(s, V.x, -V.z) < 0)) { r.push('plan proche'); break; } }
   return r;
@@ -64,7 +66,7 @@ export const essais = quoi => describe('T573 : le joueur reste dans l\'image con
     }
     S.sort((a, b) => a - b); expect(S.length).toBeGreaterThan(20000); expect(faux).toEqual({}); expect(pire[0], pire[1]).toBeLessThan(1.1); expect(S[Math.floor(S.length * 0.999)]).toBeLessThan(0.7); expect(tour[0], tour[1]).toBeLessThan(26);
   }, 120000);
-  if (nom === 'rues') it('les rues gardent leur règle : dos à une façade, la caméra à 3 m au moins, à sa hauteur, le joueur dans le cadre', () => {
+  if (nom === 'rues') it('les rues gardent leur règle : dos à une façade, la caméra à PRES_MIN au moins, à sa hauteur, le joueur dans le cadre', () => {
     for (const [nom] of RUES) {
       const o = ouvrir(nom), P = PTS[nom].filter(([x, y]) => !dansAire(x, y, 1.5)), faux = []; expect(P.length).toBeGreaterThan(50);
       for (const [x, y] of P) for (let k = 0; k < 16; k++) { poser(o, x, y, k * Math.PI / 8); const c = camera.position; if (c.y !== foot.camHeight || Math.hypot(c.x - x, -c.z - y) < PRES_MIN - 1e-6 || defauts(() => [], x, y).length) faux.push([nom, x, y, k * 22.5]); }

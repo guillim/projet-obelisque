@@ -7,7 +7,10 @@ import { SOLIDS, type SolidShape } from '@shared/world';
 import { STAGE } from '@shared/concert';
 import { WALKER_R } from '@shared/walker';
 import { poserFestival } from '@shared/festival';
-import { foot } from '../src/tuning';
+import { CAM_LARGE } from '../src/tuning';
+
+// T1120 : ces règles ne dépendent pas du recul ; leurs cas sont mesurés dans la vue large (trottinette, neige, cube), celle de tous avant T1120
+const foot = { camDist: CAM_LARGE.dist, camHeight: CAM_LARGE.height };
 
 const L = 1334, H = 594;
 const camera = new THREE.PerspectiveCamera(60, L / H, 0.5, 1600), p = new THREE.Vector3();

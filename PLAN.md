@@ -43,6 +43,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1061 | Rattacher environ 40 commerces à une pièce qui existe (accord du propriétaire, 30 déc. ; après T1056 et la rue des Mathurins) | todo | builder-devanture | 25 `cantine asiatique` vers `asiatique`, 8 `emploi` et 7 `voyages` vers `agence` ; vérifier chaque enseigne, certaines clés sont mal étiquetées |
 | T1062 | Quatorze intérieurs partagés nouveaux, avec leur garniture (accord du propriétaire, 30 déc. ; après T1061) | todo | builder-interieur | Dans l'ordre, boutiques comptées sur les 1 052 des rues : bazar et tabac 20, souvenirs 17, téléphones et télévisions 17, coiffeur 16, meubles, literie et rideaux 15, vaisselle et cuisine 15, caviste 14, maroquinerie 13, librairie et papeterie 14, couture 12 (variante de `vetements` ?), sport 8, photo et cinéma 8, serrurier et outillage 8, lingerie 6 à 8 |
 | T1080 | Voitures garées aux mêmes distances que la circulation, dix voitures proches au plus (propriétaire, 30 déc.) | review | builder-visual | Proche à 32 m, détaillée à 16 m, intermédiaire à 45 m ; `NEAR_MAX` 10, `HD_MAX` 2 ; allégée au-delà de 19 m. Temps d'image (logiciel, 6 paires) : `f-balustrade` +3,9 %, place `t1080-garees` +4,9 %, nuit `n-t1080-nord` +3,3 % (16 paires), **rue Royale +16,1 puis +12,9 %, au-dessus des 5 % : au propriétaire de décider**. Plafond T432 relevé à 242 900. Non vu sur iPhone. Détail : `voitures.md` |
+| T1120 | Caméra à pied plus proche, à l'épaule, et regard qui se lève et se baisse au pouce (propriétaire, 30 déc.) | review | builder-visual | ESSAI, branche `t1120-camera-epaule`, sans PR : il juge sur captures. 2,6 m derrière, 1,92 m de haut, 0,3 m à droite ; héros 55,6 % de la hauteur (31,8 avant), pieds visibles ; regard +37° / -30°. Temps d'image (logiciel, 6 paires, machine chargée) : `depart` +3,9 %, `marine` -1,8 %, `d-dense` -1,9 %. Reste : son avis, une main fermée de près (B645), iPhone. Détail : `jeu.md` |
 
 ## Rues en cours
 
@@ -77,6 +78,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 
 | ID | Idea |
 |---|---|
+| B1550 | (T1120, d'après le code) Manèges, traîneau, train : le pouce ne tourne plus la vue à l'horizontale, `rendu.ts` remet `look.dx` à zéro avant que leur caméra le lise ; la verticale marche | todo |
+| B1551 | (T1120) Trous étroits du sol au pied d'une façade : `tronchet` (-14,3 ; 934,1), `orfevres` vers (2116 ; -414) et (2117 ; -411) ; trouvés par les essais, non vus en jeu | todo |
 | B537 | Rouvert (T1034 ; fermé à tort par T1021) : monde de Noël, vus de (36 ; 14) vers le nord, trois morceaux vert sombre du sapin (`noel-sapin-aiguilles`) flottent dans le ciel. La PR #279 s'occupe du sapin | todo |
 | B1486 | (T1034, d'après le code, non vu en jeu) Les passants d'un lieu évitent la place d'un deux-roues, pas l'endroit où un joueur l'a reposé : leur grille est calculée à l'ouverture | todo |
 | B1464 | (T824) `pontneuf`: Monnaie, Mazarine, Institut, Palais and the prow of the Vert-Galant are plain shapes from the bridge | todo |

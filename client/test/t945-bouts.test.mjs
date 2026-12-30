@@ -7,7 +7,8 @@ import { desinscrire, inscrire } from '@shared/zones';
 import { charger } from './lieu/index.mjs';
 import { lirePaquet } from '../src/zones/paquet';
 import { dehors } from '../src/decor/devant';
-import { dansBoite, glisseMur } from '../src/zones/camera-mur';
+import { dansBoite } from '../src/zones/camera-mur';
+import { cameraPied } from './camera-pied';
 import { foot } from '../src/tuning';
 
 const R = 0.35, rad = Math.PI / 180;
@@ -40,11 +41,11 @@ describe('T945 : bouts des rues de montmartre', () => {
     // à moins d'un mètre d'une façade la caméra lui rentre dedans et elle s'ouvre, comme partout
     for (const [s, t, x, y] of p) { if (s < -6 || Math.abs(t) > b[4] - 1 || Math.round(s * 10) % 4 || Math.round(t * 10) % 4) continue;
       for (const d of [-24, -12, 0, 12, 24]) {
-        const h = (b[3] + 180 + d) * rad, cx = Math.cos(h), cy = Math.sin(h), out = [0, 0], X = x - cx * foot.camDist, Y = y - cy * foot.camDist;
+        const h = (b[3] + 180 + d) * rad, cx = Math.cos(h), cy = Math.sin(h), X = x - cx * foot.camDist, Y = y - cy * foot.camDist;
         // la caméra derrière une façade de côté : la règle ordinaire des murs, pas celle du bout
         if (Math.abs(-(X - b[1]) * Math.sin(b[3] * rad) + (Y - b[2]) * Math.cos(b[3] * rad)) > b[4] - 0.4) continue;
-        glisseMur({ aire: sim.aire, cat }, X, Y, cx, cy, out); poses++;
-        if (dehors({ x: X + out[0], y: Y + out[1], z: foot.camHeight }, { x, y, z: 0 }, false)) sorties.push(`${x.toFixed(1)}, ${y.toFixed(1)}, écart ${d}`);
+        const c = cameraPied({ aire: sim.aire, cat }, x, y, h); poses++;
+        if (dehors(c, { x, y, z: 0 }, false)) sorties.push(`${x.toFixed(1)}, ${y.toFixed(1)}, écart ${d}`);
       } }
     expect(poses).toBeGreaterThan(200); expect(sorties.slice(0, 6), `${sorties.length} sur ${poses} poses`).toEqual([]);
   }, 60000);
