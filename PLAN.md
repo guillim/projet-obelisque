@@ -1,16 +1,16 @@
 # Projet Obélisque — shared plan
 
-Open tasks and owners. Why: `CLAUDE.md`, `docs/domaines/`. Finished: `PLAN-archive.md`.
+Open tasks and owners. Why: `CLAUDE.md`, `docs/regles/`, `docs/domaines/`. Finished: `PLAN-archive.md`.
 
 ## How to use this file
 
-1. **Read** `CLAUDE.md`, then only your task's row: `grep -n '^| T18 ' PLAN.md`, then the `docs/domaines/` files of the paths you will touch (table in `CLAUDE.md`).
+1. **Read** `CLAUDE.md`, then only your task's row: `grep -n '^| T18 ' PLAN.md`, then the `docs/domaines/` files of the paths you will touch (table in `docs/regles/domaines.md`).
 2. **Claim** a task before starting: set `Status` to `doing` and put your name in `Owner`. Commit that first.
 3. **One task, one owner.** To change someone else's task, add a note under it.
 4. **Finish** by setting `Status` to `review` or `blocked` (`docs.mjs` refuses a `done` row here), with `Result` in at most 600 characters (state, what remains, limits), and add a line to the top of "Log" in `PLAN-archive.md`. The detail goes to the task's section of `PROGRESS.md`.
 5. When a task is merged, the orchestrator (or the merger) moves its row to "Tâches terminées" in `PLAN-archive.md` and adds one line at the top of "Done" there. A backlog row that is settled moves to "Backlog clos" there with its reason; if an idea remains, a short row keeps it here under the same ID. `node test/docs.mjs` fails above 50,000 bytes.
 6. **New ideas** go in the backlog (one line, at most 200 characters) under an ID reserved for you in your brief; never pick one yourself (`CLAUDE.md` §9). None left: put the line in your report. Do not start them unless the owner or the orchestrator ordered them into "Next".
-7. **Never mark `done` on trust.** `done` means the checks in `CLAUDE.md` section 7 ran and passed. If something was only checked in emulation, say so.
+7. **Never mark `done` on trust.** `done` means the checks of §7 (`docs/regles/verifications.md`) ran and passed. If something was only checked in emulation, say so.
 
 Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
@@ -39,6 +39,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians look really bad"; he likes cars, fluidity and gameplay) | doing | orchestrator | Stay on WebGL2. Limits: judged on a recent iPhone; same start, at most 25 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Now: T295 (daylight), independent look |
 | T1062 | Quatorze intérieurs partagés nouveaux, avec leur garniture (accord du propriétaire, 30 déc. ; après la rue des Mathurins ; avant T1061 ; sa propre PR) | todo | builder-interieur | Dans l'ordre, boutiques comptées sur les 1 052 des rues : bazar et tabac 20, souvenirs 17, téléphones et télévisions 17, coiffeur 16, meubles, literie et rideaux 15, vaisselle et cuisine 15, caviste 14, maroquinerie 13, librairie et papeterie 14, couture 12 (variante de `vetements` ?), sport 8, photo et cinéma 8, serrurier et outillage 8, lingerie 6 à 8 |
 | T1061 | Rattacher environ 40 commerces à une pièce qui existe (accord du propriétaire, 30 déc. ; après T1062 ; sa propre PR) | todo | builder-devanture | 25 `cantine asiatique` vers `asiatique`, 8 `emploi` et 7 `voyages` vers `agence` ; vérifier chaque enseigne, certaines clés sont mal étiquetées ; aux Mathurins (T1063) : `mtkochi`, `mtbol`, `mthako`, `mthako2`, `mtnouilles`, `mtnusa` |
+| T1122 | `CLAUDE.md` court (propriétaire, 30 déc. : « en dessous de 3 ko ») | review | builder | `CLAUDE.md` 29 996 → 2 509 octets : interdits, règles les plus oubliées, table « avant de… lis… » qui porte §1 à §9. Le reste dans `docs/regles/` (5 fichiers, 28 477 octets, lus au besoin). `docs.mjs` : plafonds, fichiers nommés, numéros § ; 8 essais rouges. Agents builder et relecteur lisent `strictes.md` et `verifications.md`. Supprimé : état du 23 déc. détaillé, récits d'incidents (`PROGRESS.md`). Non lancés : vitest entier, rendu |
 | T1111 | Mobilier commun étendu à toutes les zones (propriétaire, 30 déc. : « aucun problème pour étendre tout ce mobilier à toutes les autres zones » ; ce qui est dessiné autrement reste) | review | builder-visual | 37 lieux sur 46 ; 9 sans pièce au dessin commun. Réserve unique, 9 000 triangles au plus près du joueur, 2 appels au plus. Temps d'image + 1,4 à + 4,9 % (3 vues, Mac chargé). Limites : au-delà du plafond, les pièces les plus loin restent simples ; jamais vu sur iPhone. `moteur.md`, « Mobilier commun » |
 
 ## Rues en cours
@@ -241,3 +242,4 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1525 | (T1090) Façades des palais creusées en géométrie ou en couleurs de sommets (sous-face des corniches, appuis, bandeau) : repeintes sur leurs toiles seulement, elles ne se voyaient pas à la caméra du jeu |
 | B1526 | (T1090) Faire suivre le soleil doré à ce qui garde le soleil de T91 (`JOUR`, `OMBRE_JOUR`) : ville lointaine cuite, ombres cuites des murs ; recuire les paquets de lieux |
 | B1527 | (T1090) Refaire sur l'ombre dorée du jour les relevés réglés sur celle de T91 : `OMBRE_FONCE_JOUR` (part de lumière + 12 %, bleu / rouge + 40 % des dalles à l'enrobé sombre) et `TACHE_SOL` (tache moins bleue que l'ombre du sol, 4 à 8 niveaux) ; puis resserrer les bornes de `lumiere.test.ts` et `t200.test.ts` |
+| B1552 | (T1122) Fichiers de `docs/domaines/` trop gros pour « lire en entier » : 1 500 197 octets ; `decor` 310 899, `personnages` 266 176, `comportements` 209 918, `jeu` 165 564 |

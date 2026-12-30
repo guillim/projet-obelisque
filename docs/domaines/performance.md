@@ -1,6 +1,6 @@
 # Domain: fluidity, load and start-up
 
-Read in full before editing the paths that the table of `CLAUDE.md` sends here. Applies to every new mesh, texture, material or draw call. Rule 3b (measure frame time before and after) is in `CLAUDE.md` §7. New decisions, limits, files and checks of this domain are written here, in the same commit as the code.
+Read in full before editing the paths that the table of `docs/regles/domaines.md` sends here. Applies to every new mesh, texture, material or draw call. Rule 3b (measure frame time before and after) is in `CLAUDE.md` §7. New decisions, limits, files and checks of this domain are written here, in the same commit as the code.
 
 ## Page size and start
 
