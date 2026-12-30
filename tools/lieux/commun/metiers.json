@@ -1,6 +1,7 @@
 {
  "agence": {"version": 1, "sha256": "c86bce56c205f8728ff7788798f0ec7a931f6e142faa3879e48022a0c4e7856a"},
  "asiatique": {"version": 2, "sha256": "01431c8c48525876499b974a2ede8e1338663c3b86726be3cc22ccd687ca929c"},
+ "bazar": {"version": 1, "sha256": "2e444a2e95f256fd50e42b9b78ef9560470712a4ea0512ff589487ef5b23d426"},
  "beaute": {"version": 1, "sha256": "ca196e99a9eec7d88c20e3cb76b9e7acb75c0fd26969a89941cc1b8797467884"},
  "bijoux": {"version": 2, "sha256": "9fafc980c23cbdbb11c6492eb93b8677e5024a87da51a329a959d76512d2570d"},
  "boulangerie": {"version": 1, "sha256": "d5270eb3cfe92b58ba96580e34966d62119b9ee09ce31e6ace59685097561080"},
@@ -9,11 +10,15 @@
  "chocolatier": {"version": 1, "sha256": "cf7f80441b01faafb9bb46e06ebb8f4839165a5334d8921d04a57705f50b1f12"},
  "epicerie": {"version": 1, "sha256": "4d851ce68a63416927833ba73c5318785e9884f8c60fc6e86d6fa15400b3ea8c"},
  "hotel": {"version": 1, "sha256": "05915a0aa96cdeddf0effcf973d2f8b7b81595e788c79bb1f1dea38b3690c438"},
+ "image": {"version": 1, "sha256": "b38c9b3968e2ba343b86d908409dcba046964374833fd5d3b68cf9e32385de52"},
  "opticien": {"version": 1, "sha256": "74a8685709fe6b2cacba36e6a2ca329a4db839ac543cd05206726a9ddaa2c472"},
  "pharmacie": {"version": 1, "sha256": "787c10f3c8603613dcfa7db1ba82522a7d1dd21a71cb094794b96fba8398d28f"},
  "rapide": {"version": 1, "sha256": "2464401aaa718ef39d13a0aff951cac5c95de49979828dcd3e18dc9d75a6eb57"},
  "restaurant": {"version": 1, "sha256": "1ddf5de27061d0afaef9712dd4e0b3c72b3d9b1bf5c3d44b13c3f3fb54a46af2"},
  "salonthe": {"version": 1, "sha256": "756823c29c9faaa550254861b0528cbb5c7ddd6ab0c2cb18b3568b9eea2044f0"},
+ "souvenirs": {"version": 1, "sha256": "3ff0516ac3954332bf17c8a5a8c3e7ec2438518a5a95b49cf9eec1ed1cf31922"},
+ "sport": {"version": 1, "sha256": "43b33bbe99122c0709a16adbff5077bed81f039023e76bff3fa9eb887d2b1b72"},
+ "telephones": {"version": 1, "sha256": "6a3ee3c38c7a04e33ce23821c3e1129c50b3860ec7193aa3b152f5c184e4e4ea"},
  "vetements": {"version": 2, "sha256": "e92396d77c978db38816cf524e108ed53c51aed5c33787f9a03467c77d8d5b79"},
  "//": "une ligne par métier (lieu.py --metier)"
 }

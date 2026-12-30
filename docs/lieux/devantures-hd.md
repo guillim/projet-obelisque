@@ -24,6 +24,11 @@ Pour un agent qui pose ou reprend une devanture : chaque métier ci-dessous a so
 | `vetements` | `metier_vetements.py`, `garnir_vetements.py` | `femme`, `maille`, `homme`, `enfant` | voir `metier_vetements.py` |
 | `beaute` | `metier_beaute.py`, `garnir_beaute.py` | `parfum`, `savon` (`ongles` à part) | voir `metier_beaute.py` |
 | `hotel` | `metier_hotel.py`, `garnir_hotel.py` | `salon` | voir `metier_hotel.py` |
+| `bazar` | `metier_bazar.py`, `garnir_bazar.py` | `bazar` (petits prix), `tabac` (buraliste) ; 6 variantes | 2,4 à 14 m |
+| `souvenirs` | `metier_souvenirs.py`, `garnir_souvenirs.py` | `souvenirs` ; 2 salles, 6 vitrines, 12 variantes | 2,4 à 14 m |
+| `telephones` | `metier_telephones.py`, `garnir_telephones.py` | `telephones`, `televiseurs` ; 2 salles, 4 genres (téléphones, réparation, télévisions, ordinateurs), 9 vitrines | 2,4 à 14 m |
+| `sport` | `metier_sport.py`, `garnir_sport.py` | `sport` ; 3 salles, 6 genres (course, football, yoga, vélo, montagne, tous sports), 12 vitrines | 2,4 à 14 m |
+| `image` | `metier_image.py`, `garnir_image.py` | `image` ; 2 salles, 2 genres (photo, cinéma), 4 vitrines | 2,4 à 14 m |
 
 Largeurs : « 2,4 à 14 m » est la plage des façades relevées et essayées à blanc (sonde), hors de laquelle l'outil refuse. La pharmacie refuse aussi 2,52 à 3,07 m, 3,72 à 4,06 m et 4,91 à 5,04 m (aucun nombre de travées ne tombe à 12 % près).
 
@@ -894,6 +899,164 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 
 **Garnitures** (`garnir_agence.py`, `garnir_rapide.py`) : bureau de conseil toujours présent, au fond et face à la porte quand la boutique est étroite et percée au milieu ; guichets pour `poste` et `am-courrier`. Un `grill` est kebab ou burger selon son enseigne (`BOUTIQUES`), sinon un voisin sur deux ; `cy-mangoustan` et `cy-delta`, cantines asiatiques, et `peio`, charcuterie basque aux jambons pendus, sont écartées. Essai à blanc sur 24 vraies façades de cinq lieux (3,5 à 8,9 m) : à la première garniture, aucun défaut à la sonde ; 10 bâties en entier, lumière cuite, 1 221 à 5 646 triangles, 3 à 7 s chacune.
 
+### Cinq commerces de passage (T1062, lot A)
+
+`tools/lieux/commun/commerce_pres.py` porte ce que le bazar, les souvenirs, les téléphones, le sport et la photo ont en commun, sans aucune couleur : `coque` (la salle, avec la garde contre la boucle sans fin, `tour` : le mur peint fait les trois côtés, `lampes` : pavés lumineux), `balle`, `tourne_bloc`, `tuile`, `flacon`, `rangee`, `anneaux`, `caisse`, `tableau`. Chaque métier garde ses matières, son mur et ses marchandises. Contre un mur de côté, garder 8,5 cm (le mur est à 6 cm, son filet en prend 2,5). La `caisse` occupe s − 0,20 à + 0,40.
+
+### Le bazar et le tabac (T1062)
+
+`metier_bazar.py`, métier `bazar`, deux styles : `salle(A, style, comptoirs, depart, ton, bas)`.
+
+- **`bazar`** : à 8 m, le mur rangé par couleurs qui fait le tour de la pièce ; à 3 m, seaux, balais, cage à ballons, bac « petits prix », gondoles en épi.
+- **`tabac`** : à 8 m, la carotte rouge, l'acajou et le mur de paquets neutres ; à 3 m, armoire à cigares éclairée, jeux à gratter, pipes, briquets, presse, armoire à boissons. Unes de magazines, jeux et journaux sont inventés.
+- **Hauteurs** : comptoir `C` ; `carotte` à 1,85, `tirage` à 2,2, `lampions` à 2,05, `reglette` et `opale` à 2,15.
+- **Tri** (`garnir_bazar.py`) : `cy-tabac`, `mon17-tabac` et `tabac` (rangé sous les souvenirs) sont des buralistes ; supérettes, papeteries, maquettes, jouets et grand magasin sont refusés.
+
+| Pièces | Triangles | Largeur × hauteur × profondeur (m) |
+|---|---|---|
+| `gondole-menage` ; `gondole-jouets` ; `gondole-pastel` | 670 ; 390 ; 738 | 1,10 × 1,34 × 0,62 ; 1,10 × 1,34 × 0,62 ; 1,10 × 1,34 × 0,62 |
+| `seaux-vifs` ; `seaux-doux` ; `bassines` | 288 ; 240 ; 276 | 0,32 × 0,43 × 0,32 ; 0,32 × 0,38 × 0,32 ; 0,51 × 0,31 × 0,50 |
+| `balais` ; `ballons` ; `bac-soldes` | 340 ; 600 ; 428 | 0,72 × 1,65 × 0,53 ; 0,55 × 1,08 × 0,55 ; 0,92 × 1,42 × 0,64 |
+| `parapluies` ; `escabeau` ; `paniers` | 450 ; 100 ; 324 | 0,31 × 0,83 × 0,29 ; 0,48 × 1,00 × 0,63 ; 0,52 × 0,60 × 0,46 |
+| `arrosoirs` ; `boites` ; `flacons` | 399 ; 80 ; 306 | 0,65 × 0,33 × 0,35 ; 0,49 × 0,76 × 0,37 ; 0,38 × 0,31 × 0,22 |
+| `peluches` ; `camions` ; `moulins` | 760 ; 185 ; 160 | 0,57 × 0,40 × 0,28 ; 0,42 × 0,15 × 0,21 ; 0,40 × 0,72 × 0,19 |
+| `cabas` ; `lampions` ; `presse` | 168 ; 258 ; 138 | 0,75 × 0,47 × 0,40 ; 0,92 × 0,82 × 0,37 ; 0,90 × 1,50 × 0,34 |
+| `grattage` ; `briquets` ; `pipes` | 24 ; 506 ; 504 | 0,48 × 0,37 × 0,20 ; 0,18 × 0,43 × 0,17 ; 0,44 × 0,16 × 0,14 |
+| `cigares` ; `confiseries` ; `frigo` | 246 ; 382 ; 566 | 0,34 × 0,27 × 0,30 ; 0,67 × 0,17 × 0,19 ; 0,62 × 1,90 × 0,59 |
+| `carotte` ; `tirage` ; `mange-debout` | 28 ; 24 ; 310 | 0,34 × 1,10 × 0,10 ; 0,80 × 0,75 × 0,10 ; 0,60 × 1,20 × 0,58 |
+| `socle-acajou` ; `socle-acajou-haut` ; `cube-jaune` | 12 ; 12 ; 10 | 0,42 × 0,22 × 0,42 ; 0,36 × 0,42 × 0,36 ; 0,42 × 0,24 × 0,42 |
+| `cube-bleu` ; `caisse` ; `reglette` | 10 ; 34 ; 30 | 0,38 × 0,40 × 0,38 ; 0,62 × 0,43 × 0,36 ; 1,20 × 0,20 × 0,10 |
+| `opale` | 156 | 0,28 × 0,80 × 0,28 |
+
+**Mesures** (`banc_metier.py`) : 37 pièces, 10 152 triangles, 381 216 octets, atlas 2,19 Mio. Étroite (tabac) : 3 136 triangles dedans, 3 486 en tout ; large (bazar) : 4 448 et 4 942 ; 3,16 Mio. À blanc, huit façades de 2,4 à 14 m : aucune refusée, 5 844 triangles au plus.
+
+**Défauts** : les lampions et les ballons ont peu de côtés, leur contour se voit à 2 m ; le mur du bazar est peint, ses rayons n'ont pas de relief de biais.
+
+### Les souvenirs (T1062)
+
+`metier_souvenirs.py`, métier `souvenirs`, deux styles : `salle(A, style, comptoirs, depart, ton, bas)`. Rue de Rivoli, seize boutiques se suivent : la variante alterne les deux salles, puis trois vitrines par salle.
+
+- **`boulevard`** : à 8 m, le mur bleu nuit de T-shirts, tasses et aimants qui fait le tour de la pièce, le comptoir à bandes bleue et rouge ; à 3 m, la tour dorée à croisillons (1,62 m), tourniquet de cartes, casquettes, coq, parapluie tricolore.
+- **`arcade`** : à 8 m, le bois vert à niches éclairées et les lanternes ; à 3 m, tours de bronze, boules de neige, assiettes peintes, bérets, foulards, chevalet, bac à gravures, plaques de rue inventées.
+- **Images** : tour, moulin, pont, dômes, dessinés par nous ; ni marque, ni photo, ni prix.
+- **Hauteurs** : comptoir `C` ; `rail` et `lanterne` à 2,15, `parapluie` à 2,2, `affiche-*` à 1,85, `plaque-*` à 2,1.
+- **Tri** (`garnir_souvenirs.py`) : les seize clefs du relevé rangées `souvenirs`, sauf `tabac`, pris par le bazar.
+
+| Pièces | Triangles | Largeur × hauteur × profondeur (m) |
+|---|---|---|
+| `tour-geante` ; `tour-bronze` ; `tour-doree` | 230 ; 230 ; 230 | 0,70 × 1,62 × 0,70 ; 0,40 × 0,92 × 0,40 ; 0,27 × 0,62 × 0,27 |
+| `tours-metal` ; `tours-couleur` ; `boules-neige` | 460 ; 460 ; 906 | 0,61 × 0,30 × 0,18 ; 0,58 × 0,24 × 0,15 ; 0,58 × 0,27 × 0,27 |
+| `boule-geante` ; `tasses` ; `tourniquet-cartes` | 290 ; 688 ; 360 | 0,34 × 0,41 × 0,32 ; 0,60 × 0,19 × 0,26 ; 0,48 × 1,72 × 0,48 |
+| `porte-cles` ; `aimants` ; `bac-cartes` | 828 ; 132 ; 116 | 0,26 × 0,53 × 0,26 ; 0,70 × 1,30 × 0,31 ; 0,90 × 1,06 × 0,50 |
+| `tee-blanc` ; `tee-nuit` ; `tee-mariniere` | 120 ; 120 ; 118 | 0,57 × 1,04 × 0,25 ; 0,57 × 1,04 × 0,25 ; 0,57 × 1,04 × 0,25 |
+| `portant` ; `plies` ; `sacs` | 466 ; 126 ; 190 | 1,09 × 1,44 × 0,51 ; 0,86 × 0,19 × 0,31 ; 0,46 × 1,32 × 0,40 |
+| `berets` ; `foulards` ; `casquettes` | 702 ; 576 ; 402 | 0,71 × 0,58 × 0,44 ; 0,41 × 0,98 × 0,39 ; 0,26 × 0,86 × 0,30 |
+| `coq` ; `assiettes` ; `boites` | 601 ; 222 ; 108 | 0,31 × 0,42 × 0,52 ; 0,72 × 0,31 × 0,31 ; 0,72 × 0,39 × 0,15 |
+| `drapeaux` ; `chevalet` ; `reverbere` | 198 ; 44 ; 268 | 0,36 × 0,52 × 0,20 ; 0,72 × 1,51 × 0,54 ; 0,32 × 2,15 × 0,29 |
+| `gradins` ; `parapluie` ; `socle-rouge` | 874 ; 102 ; 10 | 1,20 × 1,46 × 0,72 ; 0,88 × 0,81 × 0,88 ; 0,42 × 0,24 × 0,42 |
+| `socle-bleu` ; `socle-vert` ; `socle-vert-haut` | 10 ; 12 ; 12 | 0,40 × 0,40 × 0,40 ; 0,42 × 0,24 × 0,42 ; 0,40 × 0,42 × 0,40 |
+| `affiche-tour` ; `affiche-moulin` ; `affiche-pont` | 34 ; 34 ; 34 | 0,64 × 0,88 × 0,04 ; 0,64 × 0,88 × 0,04 ; 0,64 × 0,88 × 0,04 |
+| `plaque-lilas` ; `plaque-quai` ; `caisse` | 10 ; 10 ; 34 | 0,64 × 0,19 × 0,02 ; 0,64 × 0,19 × 0,02 ; 0,62 × 0,43 × 0,36 |
+| `rail` ; `lanterne` | 154 ; 114 | 1,20 × 0,24 × 0,17 ; 0,24 × 0,80 × 0,21 |
+
+**Mesures** (`banc_metier.py`) : 41 pièces, 10 635 triangles, 370 740 octets, atlas 2,19 Mio. Étroite : 2 476 triangles dedans, 2 826 en tout ; large : 4 358 et 4 852 ; 3,16 Mio. À blanc, huit façades de 2,4 à 14 m : aucune refusée, 5 891 triangles au plus.
+
+**Défauts** : le mur est peint, sans relief de biais ; sur les façades de plus de 10 m, la même pièce de vitrine revient deux ou trois fois.
+
+### Les téléphones et les télévisions (T1062)
+
+`metier_telephones.py`, métier `telephones`, deux styles : `salle(A, style, comptoirs, depart, ton, bas)`.
+
+- **`boutique`** : à 8 m, le mur de coques de toutes les couleurs, les cercles de lumière et le téléphone géant (1,35 m) ; à 3 m, tables d'essai, casques, montres, tourniquet, boîtes. Le réparateur y a en plus l'établi à lampe-loupe et le caisson lumineux « REPARATION ».
+- **`ecrans`** : à 8 m, le mur de télévisions allumées sur anthracite ; à 3 m, machine à laver, enceintes, petit électroménager, aspirateur, ordinateurs.
+- **Images** : fonds d'écran, paysages et affiches dessinés par nous ; ni marque, ni icône connue, ni prix.
+- **Hauteurs** : comptoir `C` ; `rail` et `anneau` à 2,15, `caisson-*` à 2,25, `affiche-*` et `ecran-*` au mur à 1,85.
+- **Tri** (`garnir_telephones.py`) : par commerce ; `cy-repar` en réparation, `eldelo` en ordinateurs.
+
+| Pièces | Triangles | Largeur × hauteur × profondeur (m) |
+|---|---|---|
+| `geant-bleu` ; `geant-vague` ; `telephones` | 62 ; 62 ; 228 | 0,64 × 1,34 × 0,35 ; 0,64 × 1,34 × 0,35 ; 0,50 × 0,24 × 0,18 |
+| `tablettes` ; `table-demo` ; `montres` | 40 ; 556 ; 234 | 0,66 × 0,29 × 0,17 ; 1,60 × 1,14 × 0,76 ; 0,40 × 0,26 × 0,10 |
+| `casques` ; `enceintes` ; `nomades` | 696 ; 282 ; 336 | 0,74 × 0,30 × 0,24 ; 0,63 × 0,36 × 0,25 ; 0,60 × 0,13 × 0,21 |
+| `tourniquet` ; `boites` ; `etabli` | 280 ; 120 ; 358 | 0,48 × 1,58 × 0,48 ; 0,50 × 0,31 × 0,28 ; 0,84 × 0,53 × 0,40 |
+| `tele-mer` ; `tele-monts` ; `ecran-mural` | 44 ; 44 ; 12 | 1,24 × 0,78 × 0,24 ; 0,94 × 0,61 × 0,24 ; 1,10 × 0,63 × 0,03 |
+| `ecran-mer` ; `meuble-tele` ; `barre-son` | 12 ; 88 ; 32 | 1,10 × 0,63 × 0,03 ; 1,44 × 0,45 × 0,41 ; 1,19 × 0,33 × 0,22 |
+| `colonne` ; `lave-linge` ; `petit-menager` | 204 ; 162 ; 416 | 0,30 × 1,05 × 0,36 ; 0,60 × 0,85 × 0,61 ; 0,72 × 0,34 × 0,18 |
+| `aspirateur` ; `portables` ; `poste` | 169 ; 52 ; 166 | 0,26 × 1,14 × 0,25 ; 0,83 × 0,23 × 0,37 ; 0,91 × 0,47 × 0,44 |
+| `table-ecrans` ; `cube-blanc` ; `cube-corail` | 148 ; 10 ; 10 | 1,66 × 1,05 × 0,78 ; 0,44 × 0,26 × 0,44 ; 0,42 × 0,42 × 0,42 |
+| `cube-turquoise` ; `cube-ardoise` ; `cube-nuit` | 10 ; 12 ; 12 | 0,44 × 0,30 × 0,44 ; 0,46 × 0,28 × 0,46 ; 0,42 × 0,46 × 0,42 |
+| `affiche-casque` ; `affiche-ecran` ; `caisson-reparation` | 34 ; 34 ; 24 | 0,84 × 0,84 × 0,04 ; 0,84 × 0,84 × 0,04 ; 0,92 × 0,82 × 0,06 |
+| `caisson-reprise` ; `caisse` ; `anneau` | 24 ; 34 ; 138 | 0,92 × 0,82 × 0,06 ; 0,62 × 0,43 × 0,36 ; 0,84 × 0,50 × 0,84 |
+| `rail` | 154 | 1,20 × 0,24 × 0,17 |
+
+**Mesures** (`banc_metier.py`) : 37 pièces, 5 299 triangles, 214 564 octets, atlas 2,19 Mio. Étroite : 2 232 triangles dedans, 2 582 en tout ; large : 1 997 et 2 491 ; 3,16 Mio. À blanc, huit façades de 2,4 à 14 m : aucune refusée, 5 900 triangles au plus.
+
+**Défauts** : le mur peint est sans relief de biais ; le vendeur d'ordinateurs garde les machines à laver peintes au fond ; à 14 m les téléphones géants reviennent.
+
+### Le magasin de sport (T1062)
+
+`metier_sport.py`, métier `sport`, trois styles : `salle(A, style, comptoirs, depart, ton, bas)`.
+
+- **`stade`** : à 8 m, le mur de chaussures de course, les maillots numérotés, la piste rouge au sol ; à 3 m, coureur en foulée ou footballeur le pied sur le ballon, podium, banc d'essayage, râtelier de ballons.
+- **`sommet`** : mur d'escalade, sacs et duvets sur bardage ; randonneur, tente, skis, chaussures montantes, ou les vélos et leurs casques.
+- **`studio`** : murs rosés, miroirs ronds, tapis roulés ; mannequin en posture de l'arbre, gros ballon, panier de tapis.
+- **Mannequins** : sans visage, articulés par `corps(A, s, d, z, a, J, haut, bas…)` ; `J` donne les articulations, une nouvelle pose est un nouveau `J`.
+- **Hauteurs** : comptoir `C` ; `tubes`, `globe`, `lanterne` à 2,15 ; `affiche-*` et `tableau-terrain` au mur à 1,80.
+- **Tri** (`garnir_sport.py`) : commerce `sport` en course ; les autres sports par clé, d'après l'enseigne.
+
+| Pièces | Triangles | Largeur × hauteur × profondeur (m) |
+|---|---|---|
+| `coureur` ; `footballeur` ; `yogi` | 603 ; 747 ; 591 | 1,00 × 1,81 × 0,62 ; 0,87 × 1,77 × 0,55 ; 0,77 × 1,87 × 0,48 |
+| `randonneur` ; `velo-rouge` ; `velo-ville` | 877 ; 664 ; 664 | 0,69 × 1,78 × 0,77 ; 1,70 × 0,96 × 0,44 ; 1,70 × 0,99 × 0,61 |
+| `chaussures-vives` ; `chaussures-sobres` ; `podium` | 378 ; 252 ; 240 | 0,82 × 0,39 × 0,21 ; 0,63 × 0,37 × 0,19 ; 1,08 × 0,55 × 0,38 |
+| `maillot-raies` ; `maillot-rouge` ; `maillot-jaune` | 135 ; 135 ; 135 | 0,64 × 1,42 × 0,28 ; 0,64 × 1,42 × 0,28 ; 0,64 × 1,42 × 0,28 |
+| `ballons` ; `ratelier` ; `portant` | 340 ; 500 ; 330 | 0,75 × 0,24 × 0,34 ; 0,86 × 1,32 × 0,32 ; 1,14 × 1,46 × 0,52 |
+| `halteres` ; `panier-tapis` ; `tapis` | 434 ; 268 ; 135 | 1,14 × 0,40 × 0,26 ; 0,49 × 0,70 × 0,39 ; 0,98 × 0,23 × 0,52 |
+| `gros-ballon` ; `casques-velo` ; `tapis-course` | 204 ; 254 ; 128 | 0,58 × 0,60 × 0,58 ; 0,54 × 0,36 × 0,27 ; 1,42 × 1,32 × 0,68 |
+| `sacs` ; `tente` ; `chaussures-montagne` | 376 ; 124 ; 209 | 0,81 × 0,60 × 0,25 ; 1,26 × 0,80 × 0,73 ; 0,60 × 0,38 × 0,61 |
+| `skis` ; `gourdes` ; `coupe` | 164 ; 230 ; 224 | 0,44 × 1,60 × 0,24 ; 0,49 × 0,27 × 0,15 ; 0,31 × 0,37 × 0,20 |
+| `banc` ; `boites` ; `plante` | 146 ; 60 ; 174 | 1,20 × 0,56 × 0,60 ; 0,67 × 0,34 × 0,22 ; 0,63 × 0,85 × 0,53 |
+| `cube-rouge` ; `cube-blanc` ; `caisse-bois` | 10 ; 10 ; 18 | 0,46 × 0,30 × 0,46 ; 0,44 × 0,44 × 0,44 ; 0,47 × 0,30 × 0,47 |
+| `cube-bouleau` ; `affiche-courir` ; `affiche-sommets` | 10 ; 34 ; 34 | 0,46 × 0,28 × 0,46 ; 0,76 × 1,00 × 0,04 ; 0,76 × 1,00 × 0,04 |
+| `affiche-souffle` ; `tableau-terrain` ; `caisse` | 34 ; 34 ; 34 | 0,76 × 1,00 × 0,04 ; 1,24 × 0,84 × 0,04 ; 0,62 × 0,43 × 0,36 |
+| `tubes` ; `globe` ; `lanterne` | 48 ; 124 ; 175 | 1,44 × 0,44 × 0,30 ; 0,36 × 0,80 × 0,34 ; 0,40 × 0,80 × 0,40 |
+
+**Mesures** (`banc_metier.py`) : 42 pièces, 397 520 octets (à 2 480 du plafond), atlas 2,19 Mio. Étroite : 1 711 triangles dedans, 2 061 en tout ; large : 3 240 et 3 734 ; 3,16 Mio. À blanc, huit façades de 2,4 à 14 m, six genres : aucune refusée, 5 903 triangles au plus.
+
+**Défauts** : le paquet est plein : une pièce de plus demande d'en alléger une autre ; les ballons du râtelier montrent leurs facettes de près ; à 14 m les maillots reviennent.
+
+### La photo et le cinéma (T1062)
+
+`metier_image.py`, métier `image`, deux styles : `salle(A, style, comptoirs, depart, ton, bas)`.
+
+- **`studio`** (photo) : à 8 m, l'appareil géant de vitrine, le mur ardoise d'appareils et d'objectifs, la bande de film du comptoir ; à 3 m, boîtiers sur gradins, objectifs debout, tirages pendus au fil, chevalet de photos, fond de papier déroulé, borne, agrandisseur.
+- **`cinema`** (hall) : à 8 m, rouge et or, rideaux, ampoules de fronton, portes capitonnées ; à 3 m, projecteur de cabine, bobines, clap, cornets et machine à popcorn, étoile, potelets, fauteuils de salle.
+- **Films** : `film-nuit`, `film-lune`, `film-phare`, inventés ; un nouveau film est une image de 64 × 88 dans `IMAGES`.
+- **Hauteurs** : comptoir `C` ; `spots` et `lustre` à 2,15 ; `caisson-*` à 2,25, jamais une lampe devant ; cadres et affiches au mur à 1,80.
+- **Tri** (`garnir_image.py`) : commerce `image` en photo, les cinémas par clé. `cy-cinema` (Clichy) garde son entrée faite pour lui, relevée `vide` : refusée.
+
+| Pièces | Triangles | Largeur × hauteur × profondeur (m) |
+|---|---|---|
+| `appareil-geant` ; `appareil-pied` ; `appareils` | 391 ; 373 ; 812 | 0,82 × 0,66 × 0,63 ; 0,64 × 1,24 × 0,56 ; 0,72 × 0,28 × 0,35 |
+| `objectifs` ; `boite-lumiere` ; `parapluie` | 802 ; 164 ; 286 | 0,60 × 0,34 × 0,26 ; 0,68 × 1,97 × 0,57 ; 0,79 × 1,81 × 0,53 |
+| `fond-studio` ; `tirages` ; `cadres` | 524 ; 92 ; 52 | 1,32 × 1,93 × 0,74 ; 0,98 × 1,42 × 0,59 ; 0,80 × 0,36 × 0,36 |
+| `albums` ; `pellicules` ; `instantanes` | 54 ; 596 ; 184 | 0,67 × 0,24 × 0,29 ; 0,54 × 0,15 × 0,17 ; 0,60 × 0,11 × 0,23 |
+| `borne` ; `agrandisseur` ; `tabouret` | 74 ; 270 ; 183 | 0,60 × 1,34 × 0,54 ; 0,46 × 0,78 × 0,40 ; 0,37 × 0,69 × 0,38 |
+| `projecteur` ; `bobines` ; `clap` | 672 ; 502 ; 56 | 0,98 × 1,56 × 0,52 ; 0,67 × 0,36 × 0,37 ; 0,44 × 0,53 × 0,10 |
+| `cornets` ; `machine` ; `potelets` | 382 ; 302 ; 578 | 0,59 × 0,38 × 0,29 ; 0,53 × 0,82 × 0,43 ; 1,22 × 0,98 × 0,30 |
+| `fauteuils` ; `rideau` ; `affiche-nuit` | 472 ; 204 ; 22 | 1,23 × 1,02 × 0,57 ; 0,64 × 2,35 × 0,10 ; 0,70 × 1,03 × 0,28 |
+| `affiche-lune` ; `affiche-phare` ; `etoile` | 22 ; 22 ; 272 | 0,70 × 1,03 × 0,28 ; 0,70 × 1,03 × 0,28 ; 0,76 × 0,92 × 0,34 |
+| `plante` ; `cube-blanc` ; `cube-ambre` | 150 ; 10 ; 10 | 0,43 × 1,16 × 0,41 ; 0,46 × 0,40 × 0,46 ; 0,46 × 0,28 × 0,46 |
+| `cube-noir` ; `cube-rouge` ; `caisson-identite` | 18 ; 18 ; 24 | 0,47 × 0,30 × 0,47 ; 0,47 × 0,44 × 0,47 ; 0,92 × 0,70 × 0,08 |
+| `caisson-tirages` ; `caisson-tickets` ; `cadre-mer` | 24 ; 24 ; 34 | 0,92 × 0,70 × 0,08 ; 0,92 × 0,70 × 0,08 ; 1,00 × 0,76 × 0,04 |
+| `cadre-mont` ; `mur-nuit` ; `mur-phare` | 34 ; 34 ; 34 | 1,00 × 0,76 × 0,04 ; 0,76 × 1,04 × 0,04 ; 0,76 × 1,04 × 0,04 |
+| `programme` ; `caisse` ; `spots` | 34 ; 34 ; 144 | 1,16 × 0,88 × 0,04 ; 0,62 × 0,43 × 0,36 ; 1,20 × 0,68 × 0,15 |
+| `lustre` | 218 | 0,75 × 0,57 × 0,76 |
+
+**Mesures** (`banc_metier.py`) : 43 pièces, 368 100 octets, atlas 2,19 Mio. Étroite : 3 702 triangles dedans, 4 052 en tout ; large : 4 332 et 4 826 ; 3,16 Mio. À blanc, huit façades de 2,4 à 14 m, deux genres : aucune refusée, 5 856 triangles au plus.
+
+**Défauts** : aucun magasin de photo dans les rues relevées, ce genre n'est vu qu'au banc ; trois photos reviennent sur les tirages, les cadres et le comptoir ; à 14 m les portes capitonnées reviennent.
+
 ## Intérieurs à part
 Un intérieur demandé par le propriétaire pour une adresse précise, différent du standard de son métier. Il n'appartient qu'à cette adresse.
 - **Il ne dépend plus du métier** : tout est dans le paquet de l'adresse (pas de `metier`), comme Théma et Edenne. Tant qu'on ne la rebâtit pas, rien de ce qui change ailleurs ne l'atteint. La rebâtir, en revanche, relance sa recette avec le code du moment, métier compris : l'outil le dit et s'arrête (ci-dessous). Prix : son propre téléchargement et son propre atlas, comptés dans les mêmes bornes.
@@ -931,6 +1094,7 @@ Un intérieur partagé se fait avant qu'une boutique le porte. Il coûte au joue
 Bornes du banc : 6 000 triangles dont 4 500 au plus dedans, 4 Mio dont 1,4 laissé au dehors, 400 000 octets par paquet. Les démonstrations de la boulangerie ont 2 226 et 4 600 triangles, celles du restaurant 3 262 et 4 145 (dehors neutre : 350 à 418 ; une vraie devanture en demande environ 1 500).
 
 - Le banc habille `paulino` de malesherbes (11 m, à l'ombre) dans une copie temporaire du dépôt, port à part : plusieurs bancs à la fois, rien d'écrit dans le jeu. Il lui faut numpy, pillow et Chrome.
+- **Une page `#test` n'a pas de boucle d'animation** : le banc appelle `imageDesZones` à chaque tour d'attente. Sans cela (avant T1062) la devanture restait en `chantier`, `metier.pret` faux, dès que `allerZones` rendait la main avant la fin du chantier : sept minutes d'attente pour rien, au hasard de la vitesse de la machine.
 - Fichiers : `tools/lieux/commun/banc_metier.py` (devanture neutre et mesures), `sonde_metier.py` (la sonde), `client/test/banc-metier.mjs` (photos).
 - Essais : `client/test/t776-metiers.test.mjs`, pour tout métier de `metiers.json` sans y toucher. Démonstrations et outil ne tournent qu'avec numpy et pillow (pas sur GitHub).
 - Plusieurs branches : chaque métier est son module et une ligne de `metiers.json` et `metiers.ts`, fusionnés en union (`.gitattributes`) ; le test refuse un doublon. Ne pas retoucher le dessin partagé (`devanture_pres.py`, `etalages_pres.py`) pour un métier.

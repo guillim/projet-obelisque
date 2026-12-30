@@ -135,6 +135,36 @@ describe.skipIf(!python)('T1049 : trois garnitures automatiques', () => {
     for (const x of r) expect(dans(x, /^(vue|sol)-/), x.facade).toBeGreaterThan(2);
   });
 });
+
+// T1062 : une page `#test` n'a pas de boucle d'animation ; un banc photo qui n'avance pas les zones lui-même attend une devanture qui ne se montrera jamais.
+it('T1062 : le banc photo d\'un métier fait avancer le chantier de sa devanture à chaque tour d\'attente', () => {
+  const lire = f => fs.readFileSync(path.join(DEPOT, 'client', f), 'utf8'), etat = lire('test/banc-metier.mjs').match(/const etat = [^\n]*/)[0].replace(/\s+/g, ' ');
+  expect(etat).toMatch(/import\('\/src\/jeu\/zones\.ts'\)\)\.imageDesZones\(.*__game\.render\(/);
+  expect(lire('src/jeu/zones.ts')).toContain('export function imageDesZones(');
+});
+// T1062, lot A : cinq commerces de passage, mêmes façades. Chacun se reconnaît à ses marchandises, jamais à celles du voisin.
+describe.skipIf(!python)('T1062, lot A', () => {
+  it('bazar et tabac : seaux et gondoles chez l\'un, comptoir et cigares chez l\'autre', { timeout: 120000 }, () => {
+    const r = garnies([['bazar', 0], ['bazar', 1], ['tabac', 0], ['tabac', 1]]); voisines(r.filter(x => x.commerce === 'bazar'), 0, 1); voisines(r.filter(x => x.commerce === 'tabac'), 0, 1);
+    for (const x of r) { const menage = dans(x, /^(gondole|seaux|bassines|balais|ballons|bac-|cabas|boites|arrosoirs|peluches|flacons)/), fumeur = dans(x, /^(carotte|cigares|pipes|briquets|grattage)/); if (x.commerce === 'bazar') { expect(menage, x.facade).toBeGreaterThan(1); expect(fumeur).toBe(0); } else { expect(fumeur, x.facade).toBeGreaterThan(1); expect(menage).toBe(0); } }
+  });
+  it('souvenirs : la tour et les cartes, jamais les seaux du bazar', { timeout: 120000 }, () => {
+    const r = garnies([['souvenirs', 0], ['souvenirs', 1]]); voisines(r, 0, 1);
+    for (const x of r) { expect(dans(x, /^(tour|boule|porte-cles|tasses|tee-|aimants|assiettes|berets|bac-cartes|affiche|plaque)/), x.facade).toBeGreaterThan(1); expect(dans(x, /^(gondole|seaux|balais|carotte|cigares)/)).toBe(0); }
+  });
+  it('téléphones et télévisions : téléphones chez l\'un, écrans et machines chez l\'autre', { timeout: 120000 }, () => {
+    const r = garnies([['telephones', 0], ['telephones', 1], ['televiseurs', 0], ['televiseurs', 1]]); voisines(r.filter(x => x.commerce === 'telephones'), 0, 1); voisines(r.filter(x => x.commerce === 'televiseurs'), 0, 1);
+    for (const x of r) { const mobile = dans(x, /^(geant|telephones|table-demo|tourniquet|anneau|caisson)/), ecran = dans(x, /^(tele-|ecran-|lave-linge|petit-menager|aspirateur|colonne|table-ecrans|rail)/); if (x.commerce === 'telephones') { expect(mobile, x.facade).toBeGreaterThan(1); expect(ecran).toBe(0); } else { expect(ecran, x.facade).toBeGreaterThan(1); expect(mobile).toBe(0); } }
+  });
+  it('sport : course, football, yoga, vélo et montagne ont chacun leurs objets', { timeout: 120000 }, () => {
+    const r = garnies([['sport', 0], ['sport', 1]]); voisines(r, 0, 1);
+    for (const x of r) { expect(dans(x, /^(coureur|podium|chaussures-)/), x.facade).toBeGreaterThan(0); expect(dans(x, /^(yogi|velo-|randonneur|tente)/)).toBe(0); }
+  });
+  it('image : la photo a ses appareils, le cinéma ses affiches', { timeout: 120000 }, () => {
+    const r = garnies([['image', 0], ['image', 1]]); voisines(r, 0, 1);
+    for (const x of r) { expect(dans(x, /^(appareil|objectifs|boite-lumiere|tirages)/), x.facade).toBeGreaterThan(0); expect(dans(x, /^(affiche-|projecteur|cornets|fauteuils)/)).toBe(0); }
+  });
+});
 }
 
 // T1050 : épiceries, chocolatiers, boulangeries et pharmacies posés tout seuls (`tools/lieux/commun/garnir_*.py`), sur des façades étroites, larges, sans porte.
@@ -208,7 +238,7 @@ for peints in ((C.MUR, C.MURS, {'zinc': 'chene', 'coffee': 'chene', 'salon': 'ch
     for nom, (m0, m1) in peints[1].items():
         for d, a in [(d, a / 100) for d in (0.0, 0.55, 1.2) for a in range(6, 500) if tourne(d, a / 100, a / 100 + 5.3, m1 - m0)][:20]: quoi = nom; C.salle(A(a + 5.36), murs=((a, a + 5.3, nom, d),), peints=peints); n += 1
 cas = {}
-for m in ('agence', 'bijoux', 'boulangerie', 'hotel', 'rapide', 'restaurant'):      # T1064 : chaque métier a sa boucle, et sa garde
+for m in ('agence', 'bazar', 'bijoux', 'boulangerie', 'hotel', 'image', 'rapide', 'restaurant', 'souvenirs', 'sport', 'telephones'):      # T1064 : chaque métier a sa boucle, et sa garde
     M = importlib.import_module('metier_' + m); quoi = m; styles = getattr(M, 'STYLES', {None: {'mur': (0.0, M.MUR)}}); cas[m] = 0
     for style, S in styles.items():
         w = S['mur'][1] - S['mur'][0]; tour = m in ('bijoux', 'hotel')               # ces deux-là font le tour de la pièce : trois murs, lus depuis depart + 4 w
