@@ -60,6 +60,8 @@ def haut(c,P,H):
     # ampleur : air autour du buste, plus là où le corps se creuse, pour un tombé droit
     offy=np.full(len(Y),H['air']); bas=Y<aiss; offy[bas]=np.maximum(H['air'],H['air']+(Tref-T[bas])/(2*np.pi)); offy=nd.gaussian_filter1d(np.clip(offy,0,0.075),8)
     hautE=np.clip((Y-(ep[1]-0.1))/0.12,0,1); offy=offy*(1-hautE)+H['epaule']*hautE
+    # bord-côte : le bas du haut serre la hanche, le tissu en trop se casse au-dessus, à la taille
+    k=np.clip((Y-H['ourlet']-0.02)/0.05,0,1); offy=H['serre']*(1-k)+offy*k
     G=np.stack(np.meshgrid(X,Y,Z,indexing='ij'),-1); az=np.abs(G[...,2])
     # le long du bras : longueur depuis l'épaule, en suivant le coude
     co=J[I['lowerarm_r']]; ma=J[I['hand_r']]; ep=J[I['upperarm_r']]; Q=G.copy(); Q[...,2]=az
@@ -71,7 +73,10 @@ def haut(c,P,H):
     f=nd.gaussian_filter(d,1.2)-off
     v,t=surface(lo,f,H['pas'])
     c3=v[t].mean(1); caz=np.abs(c3[:,2]); C=c3.copy(); C[:,2]=caz; s2=(C-co)@u2; sv=np.where(s2>0,L1+s2,0); esp=np.linalg.norm(np.cross(C-co,u2),axis=1)<0.16
-    cou=J[I['neck_01']]; ny=c3[:,1]-(cou[1]+H['col']+H['colpente']*(cou[0]-c3[:,0])); garde=~((ny>0)&(caz<0.14))
+    # encolure : un rond autour du cou lui-même
+    cou=J[I['neck_01']]; pc=P[np.abs(P[:,1]-cou[1]-0.055)<0.01]; pc=pc[np.abs(pc[:,2])<0.09]; xc=pc[:,0].min()+np.abs(pc[:,2]).max();   # la nuque et la largeur du cou : la mâchoire n'y entre pas
+    rc=np.hypot(c3[:,0]-xc,c3[:,2])
+    garde=~((rc<H['cou'])&(c3[:,1]>cou[1]-0.10))&(c3[:,1]<cou[1]+0.045)
     garde&=~((sv>L1+L2*H['manche'])&(caz>ze+0.08)&esp)
     ourlet=H['ourlet']-H['arrondi']*np.clip(1-(caz/0.17)**2,0,1); garde&=~((c3[:,1]<ourlet)&(caz<ze+0.16))
     v,t=propre(v,t,garde); v=regulariser(v,t); return v,t

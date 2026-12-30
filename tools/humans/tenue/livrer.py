@@ -1,7 +1,7 @@
 """Allège et range la tenue d'un corps dans un fichier du paquet : <sortie>/t1-<m>-tenue.txt (deflate brut, base64), lu par personnages/tenue-heros.ts."""
 import sys,json,zlib,base64,subprocess,os,numpy as np, voir
 from corps import Corps
-CLIENT=os.environ.get('CLIENT',os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../client')); NT=dict(h=int(os.environ.get('TH',3300)),b=int(os.environ.get('TB',2100)))
+CLIENT=os.environ.get('CLIENT',os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../client')); NT=dict(h=int(os.environ.get('TH',2500)),b=int(os.environ.get('TB',1500)))
 SH=dict(h=['N','A','B','RA','RB','U'],b=['N','A','B','RA','RB','S'])
 def allege(X,NN,t,cible):
     """X, NN : jeux de plis [k][n,3]"""
@@ -26,7 +26,7 @@ def livrer(m,out,cote=None):
         X=[z[f'{p}_{n}_x'] for n in SH[p]]; NN=[z[f'{p}_{n}_n'] for n in SH[p]]; AO=[z[f'{p}_{n}_a'] for n in SH[p]]; t=z[vt]
         g=np.cross(X[0][t[:,1]]-X[0][t[:,0]],X[0][t[:,2]]-X[0][t[:,0]]); 
         if np.median((g*NN[0][t[:,0]]).sum(1))<0: t=t[:,::-1]
-        creuser(X,NN,AO,z[vt])
+        creuser(X,NN,AO,z[vt],2.2 if p=='h' else 1.2)
         t2=allege(X,NN,t,NT[p]); u,t2=np.unique(t2,return_inverse=True); t2=t2.reshape(-1,3)
         V.append(np.stack([np.concatenate([X[k][u],NN[k][u],AO[k][u][:,None]],1) for k in range(6)])); Ts.append(t2+o); Ws.append(z[w][u]); Pa.append(np.full(len(u),0 if p=='h' else 1)); o+=len(u)
     V=np.concatenate(V,1); T=np.concatenate(Ts); W=np.concatenate(Ws); Pa=np.concatenate(Pa); n=V.shape[1]

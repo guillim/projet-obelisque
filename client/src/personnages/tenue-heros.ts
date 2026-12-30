@@ -66,9 +66,17 @@ export function poidsTenue(t: Tenue3D, joints: readonly THREE.Vector3[]): Poids 
       for (let k = 0; k < JEUX; k++) out[w + q * JEUX + k] /= r; } };
 }
 
+/** Inertie du tissu (s) : ses plis rejoignent ceux de la pose avec ce retard, sinon ils sautaient de 1 à 3 cm en une image à la marche et à la course. */
+export const INERTIE = 0.09;
+/** Rapproche les 24 poids gardés (`memo` à partir de `o`) de ceux de la pose, `dt` s plus tard ; deux passes, pour partir et arriver sans à-coup (`memo` : 48 nombres). */
+export function suivrePoids(memo: Float32Array, o: number, but: ArrayLike<number>, b: number, dt: number): void {
+  const k = 1 - Math.exp(-Math.max(0, dt) * 2 / INERTIE);
+  for (let j = 0; j < 24; j++) { memo[o + j] += (but[b + j] - memo[o + j]) * k; memo[o + 24 + j] += (memo[o + j] - memo[o + 24 + j]) * k; }
+}
+
 const v3 = (c: ArrayLike<number>) => `vec3( ${Array.from(c, x => x.toFixed(4)).join(', ')} )`;
-/** Réglages du tissu : rugosité ; part du creux des plis dans la couleur ; bandes de la couleur du joueur (col, poignets, m) . */
-export const TISSU = { rugueux: 0.92, creux: 0.5, col: 0.022, poignet: 0.03 } as const;
+/** Réglages du tissu : rugosité ; part du creux des plis dans la couleur ; largeurs du col, des poignets de la couleur du joueur et du bord-côte du bas (m). */
+export const TISSU = { rugueux: 0.92, creux: 0.5, col: 0.018, poignet: 0.045, ourlet: 0.045 } as const;
 const LUMIERE = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color * vSoleil;')
   .replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );', `
 	float nlR = dot( geometryNormal, directLight.direction ), wNL = saturate( ( nlR + 0.08 ) / 1.08 );
@@ -88,17 +96,19 @@ void plisDe( out vec3 p, out vec3 q, out float ciel ) {
 	}
 	q = normalize( q );
 	// sous le haut, le pantalon rentre : sa taille et ses poches ne percent pas l'ourlet
-	if ( b > 0 ) p -= q * 0.028 * smoothstep( uOurlet + 0.01, uOurlet + 0.07, position.y );
+	if ( b > 0 ) p -= q * 0.028 * smoothstep( uOurlet + 0.02, uOurlet + 0.08, position.y );
+	// en s'habillant, le tissu sort du corps ; en se déshabillant, il y rentre
+	p -= q * 0.055 * fract( aRang );
 }
 `;
 const COULEUR = `float roughnessFactor = roughness;
 	float pxM = length( fwidth( vRepos ) ) * 0.6, haut = 1.0 - vTissu.w, ciel = vTissu.x;
 	vec3 toile = mix( ${v3(TENUE.toile)}, ${v3(JEAN)}, vTissu.w );
-	// bandes tricotées de la couleur du joueur : col et poignets
-	float bande = haut * max( 1.0 - smoothstep( ${TISSU.col} - pxM, ${TISSU.col} + pxM, vBord.x ), 1.0 - smoothstep( ${TISSU.poignet} - pxM, ${TISSU.poignet} + pxM, vBord.y ) );
-	toile = mix( toile, vShirt, bande );
+	// poignets tricotés de la couleur du joueur ; col et ourlet en bord-côte, du ton du tissu
+	toile = mix( toile, vShirt, haut * ( 1.0 - smoothstep( ${TISSU.poignet} - pxM, ${TISSU.poignet} + pxM, vBord.y ) ) );
+	toile *= 1.0 - 0.1 * haut * max( 1.0 - smoothstep( ${TISSU.col} - pxM, ${TISSU.col} + pxM, vBord.x ), 1.0 - smoothstep( ${TISSU.ourlet} - pxM, ${TISSU.ourlet} + pxM, vBord.z ) );
 	// coutures : un trait d'ombre au-dessus de l'ourlet et au bas du pantalon ; jean : délavé là où il est tendu, face au ciel
-	float pique = 1.0 - smoothstep( 0.0015, 0.0015 + pxM, abs( min( vBord.z, vBord.w ) - 0.022 ) ); toile *= 1.0 - 0.28 * pique * min( 1.0, 0.004 / pxM );
+	float pique = 1.0 - smoothstep( 0.0015, 0.0015 + pxM, abs( mix( vBord.w, vBord.z - ${TISSU.ourlet - 0.022}, haut ) - 0.022 ) ); toile *= 1.0 - 0.28 * pique * min( 1.0, 0.004 / pxM );
 	toile = mix( toile, vec3( dot( toile, vec3( 0.3, 0.55, 0.15 ) ) ) * vec3( 1.25, 1.3, 1.35 ), vTissu.w * smoothstep( 0.55, 1.0, ciel ) * 0.6 );
 	// écusson brodé, petit, entre les épaules
 	vec2 qe = vec2( vRepos.z, vRepos.y - vTissu.y ) * ${TENUE.reduit.toFixed(2)};
@@ -106,7 +116,7 @@ const COULEUR = `float roughnessFactor = roughness;
 	diffuseColor.rgb = toile * mix( 1.0, ciel, ${TISSU.creux.toFixed(2)} );`;
 
 /** Sous le tissu, le corps se retire vers l'axe du tronc et des membres (nuanceur de sommets du corps proche, joueurs habillés seulement :
- *  code de motif 8) : il ne traverse pas les plis, et ses bords rentrent sous le tissu au lieu de s'ouvrir. Loin des bords il est réduit à un point par membre,
+ *  part habillée 1) : il ne traverse pas les plis, et ses bords rentrent sous le tissu au lieu de s'ouvrir. Loin des bords il est réduit à un point par membre,
  *  coude, genou ou poitrine, tenu par un seul os (rendu : son numéro, −1 sinon) : ses triangles cachés n'ont plus de surface à éclairer. */
 export const RENTRER_GLSL = `uniform vec3 uCorpsT[ 7 ];
 int rentrer( inout vec3 p ) {
@@ -132,8 +142,8 @@ export const uniformesTenue = (J?: readonly THREE.Vector3[]) => ({ uCorpsT: { va
 /** Le maillage de tenue d'un modèle porté par des joueurs, `places` au plus à la fois. */
 export class TenueHeros {
   readonly im: THREE.InstancedMesh; private readonly rang: THREE.InstancedBufferAttribute; private readonly teinte: THREE.InstancedBufferAttribute;
-  private readonly poids: THREE.DataTexture; private readonly w: Float32Array; private readonly calc: Poids;
-  constructor(readonly t: Tenue3D, joints: readonly THREE.Vector3[], bones: THREE.DataTexture, scene: THREE.Scene, nom: string, readonly places: number) {
+  private readonly poids: THREE.DataTexture; private readonly w: Float32Array; private readonly calc: Poids; private readonly memo: Float32Array; private readonly vuA: Float64Array;
+  constructor(readonly t: Tenue3D, joints: readonly THREE.Vector3[], bones: THREE.DataTexture, scene: THREE.Scene, nom: string, readonly places: number, gens: number) {
     if (t.bi.some(o => o >= NB)) throw new Error('tenue : os inconnu');
     const g = new THREE.BufferGeometry(), nu = (a: Float32Array, s: number) => new THREE.BufferAttribute(a, s);
     g.setAttribute('position', nu(t.base, 3)); g.setAttribute('normal', nu(new Float32Array(t.n * 3).fill(1), 3)); g.setAttribute('aBi', nu(t.bi, 4)); g.setAttribute('aBw', nu(t.bw, 4)); g.setAttribute('aBord', nu(bordsTenue(t), 4)); g.setAttribute('aBasT', nu(Float32Array.from(t.bas), 1));
@@ -143,11 +153,11 @@ export class TenueHeros {
     const large = PAR_LIGNE * JEUX * 2, lignes = Math.ceil(t.n / PAR_LIGNE), demi = new Uint16Array(large * lignes * 4); for (let i = 0; i < t.plis.length; i++) demi[i] = THREE.DataUtils.toHalfFloat(t.plis[i]);
     const plis = new THREE.DataTexture(demi, large, lignes, THREE.RGBAFormat, THREE.HalfFloatType); plis.needsUpdate = true;
     this.w = new Float32Array(places * 24); this.poids = new THREE.DataTexture(this.w, 6, places, THREE.RGBAFormat, THREE.FloatType); this.poids.needsUpdate = true;
-    this.calc = poidsTenue(t, joints);
+    this.calc = poidsTenue(t, joints); this.memo = new Float32Array(gens * 48); this.vuA = new Float64Array(gens).fill(-1e9);
     let ourlet = 9; for (let i = 0; i < t.n; i++) if (!t.bas[i]) ourlet = Math.min(ourlet, t.base[i * 3 + 1]);
     const mat = new THREE.MeshStandardMaterial({ roughness: TISSU.rugueux, metalness: 0, side: THREE.FrontSide }), ep = joints[B.upperarm_l], dos = new THREE.Vector2(ep.y + TENUE.dos, ep.x);
     patch(mat, bones, sh => { suivreLumiere(scene); Object.assign(sh.uniforms, { uCielBord: LUM.uCielBord, uJour: LUM.uJour, uPlis: { value: plis }, uPoids: { value: this.poids }, uDos: { value: dos }, uOurlet: { value: ourlet } }); ombreRecue(sh);
-      sh.vertexShader = 'uniform vec2 uDos; uniform float uOurlet;' + SOMMET.replace('RANG_POIDS', 'gl_InstanceID') + sh.vertexShader.split('gl_InstanceID').join('int( aRang + 0.5 )')
+      sh.vertexShader = 'uniform vec2 uDos; uniform float uOurlet;' + SOMMET.replace('RANG_POIDS', 'gl_InstanceID') + sh.vertexShader.split('gl_InstanceID').join('int( aRang )')
         .replace('vShirt = aShirt;', 'vShirt = aShirt; vec3 posT, norT; float cielT; plisDe( posT, norT, cielT ); vRepos = position; vBord = aBord; vTissu = vec4( cielT, uDos, aBasT );')
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n\tobjectNormal = norT;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed = posT;');
       sh.fragmentShader = 'uniform float uJour; uniform vec4 uCielBord; varying float vSoleil; varying vec3 vShirt; varying vec4 vBord; varying vec4 vTissu; varying vec3 vRepos;\nconst float gPeau = 0.0; const float gFace = 1.0;\n' + EMBLEME_GLSL + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUMIERE)
@@ -161,11 +171,15 @@ export class TenueHeros {
     this.im.renderOrder = -5; this.im.name = nom; scene.add(this.im);
   }
   debut(): void { this.im.count = 0; }
-  /** Habille la personne dont le corps est l'instance `rang` du maillage proche (`mats` : ses matrices à partir de `off`). Faux : plus de place. */
-  poser(rang: number, mats: ArrayLike<number>, off: number, r: number, v: number, b: number): boolean {
+  /** Habille la personne `qui`, à l'instant `t` (s), dont le corps est l'instance `rang` du maillage proche (`mats` : ses matrices à partir de `off`), sortie du corps de `part` (0 à 1). Faux : plus de place. */
+  poser(qui: number, t: number, rang: number, part: number, mats: ArrayLike<number>, off: number, r: number, v: number, b: number): boolean {
     const k = this.im.count; if (k >= this.places) return false;
-    this.im.count = k + 1; this.rang.array[k] = rang; this.teinte.setXYZ(k, r, v, b);
-    this.calc(mats, off, this.w, k * 24); return true;
+    this.im.count = k + 1; this.rang.array[k] = rang + 0.95 * (1 - part); this.teinte.setXYZ(k, r, v, b);
+    // la même personne à l'image d'avant : le tissu suit avec son inertie ; sinon il prend sa pose tout de suite
+    this.calc(mats, off, this.w, k * 24); const o = qui * 48, dt = t - this.vuA[qui]; this.vuA[qui] = t;
+    if (dt < 0 || dt > 0.25) for (let j = 0; j < 48; j++) this.memo[o + j] = this.w[k * 24 + j % 24]; else suivrePoids(this.memo, o, this.w, k * 24, dt);
+    for (let j = 0; j < 24; j++) this.w[k * 24 + j] = this.memo[o + 24 + j] < 0.002 ? 0 : this.memo[o + 24 + j];
+    return true;
   }
   fin(): void { this.im.visible = this.im.count > 0; if (!this.im.visible) return; this.rang.needsUpdate = this.teinte.needsUpdate = this.poids.needsUpdate = true; }
 }

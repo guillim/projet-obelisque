@@ -182,7 +182,10 @@ export const GENRE_PROMENEUR = 0, GENRE_JOUEUR = 1, GENRE_FOULE = 2;
 // y sont à leur niveau lointain, hauts d'une vingtaine de pixels), la plus lointaine d'abord, une seule toutes les SWAP_MS (en
 // temps et non en images : dix personnes en 3 s quelle que soit la cadence)
 /** Joueurs habillés en tissu à la fois, par corps (T1125) : NEAR_MAX borne déjà les corps détaillés. */
-const TENUES_MAX = 6;
+// T1125 : le vrai tissu et les mèches pour le joueur suivi et l'autre joueur le plus proche (`loin` m, `marge` de plus pour les perdre) ; ils sortent du corps et y
+// rentrent en `duree` s. Les autres gardent la tenue peinte, aux mêmes couleurs.
+const HABIT = { loin: 8, marge: 1.5, duree: 0.5 };
+const TENUES_MAX = 4;
 // clarté du tissu peint des profils de secours, ramenée à 1 sous la tenue du joueur (T224), comme `uTissu` sur ceux du paquet
 const HAUT_CLAIR = 1.3;
 const SWAP_DIST = 22, SWAP_MS = 300;
@@ -508,7 +511,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   const capR = new Float32Array(n);
   const handTmp = new THREE.Vector3();
   // T25 : hauteur au-dessus du sol (ombre plus petite, tri hors champ)
-  const lf = new Float32Array(n), crowd = new Uint8Array(n), geste = new Uint8Array(n), lent = new Float32Array(n).fill(-1), lentOui = new Uint8Array(n), crowdD = new Float32Array(n), loinD = new Float32Array(LOIN_MAX);
+  const lf = new Float32Array(n), crowd = new Uint8Array(n), geste = new Uint8Array(n), lent = new Float32Array(n).fill(-1), lentOui = new Uint8Array(n), vetu = new Float32Array(n).fill(-1), tissu = new Uint8Array(n), crowdD = new Float32Array(n), loinD = new Float32Array(LOIN_MAX);
   let probed = -1; const probeOut = new Float32Array(NB * 7 + 3);   // positions des os (repère du corps), cap rendu, puis rotations des os
   // Visage (T4) : prochain clignement (s, horloge des poses), poids envoyés au nuanceur, regard lissé (écart en radians) ; écrits par visage.ts
   const nextBlink = new Float64Array(n).fill(-1e9), exw = new Float32Array(n * 4), gaze = new Float32Array(n);
@@ -761,7 +764,13 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       { const S = sujetVise().sujet, on = !!cam && S.w > 0, dtl = horloge - lentT; lentT = horloge;
         for (let i = 0; i < n; i++) { if (!vis[i]) { lent[i] = -1; lentOui[i] = 0; continue; }
           const but = lentOui[i] = on && butLentille(cam!.position.x, cam!.position.z, S.x, S.z, px[i], pz[i], geste[i], cam!.position.y - gy[i] - lf[i] - 1.75, lentOui[i] === 1) >= 0.5 ? 1 : 0;
-          if (lent[i] < 0 || dtl < 0 || dtl > 0.5) lent[i] = but; else if (dtl > 0) lent[i] = suivreLentille(lent[i], but, dtl); } }
+          if (lent[i] < 0 || dtl < 0 || dtl > 0.5) lent[i] = but; else if (dtl > 0) lent[i] = suivreLentille(lent[i], but, dtl); }
+        // qui porte le vrai tissu : le joueur que suit la caméra, et le plus proche des autres
+        const X = cam ? cam.position.x : cx ?? 0, Z = cam ? cam.position.z : cz ?? 0; let autre = -1, dA = HABIT.loin;
+        const suivi = (i: number) => S.w > 0 && hypot(px[i] - S.x, pz[i] - S.z) < 0.3;
+        for (let i = 0; i < n; i++) { if (!vis[i] || genre[i] !== GENRE_JOUEUR || suivi(i)) continue; const d = hypot(px[i] - X, pz[i] - Z) - (tissu[i] ? HABIT.marge : 0); if (d < dA) { dA = d; autre = i; } }
+        for (let i = 0; i < n; i++) { if (!vis[i] || genre[i] !== GENRE_JOUEUR) { vetu[i] = -1; tissu[i] = 0; continue; }
+          const but = tissu[i] = i === autre || suivi(i) ? 1 : 0, pas = dtl / HABIT.duree; vetu[i] = vetu[i] < 0 || dtl < 0 || dtl > 0.5 ? but : vetu[i] < but ? Math.min(but, vetu[i] + pas) : Math.max(but, vetu[i] - pas); } }
       // seuil = distance de la NEAR_MAX-ième personne la plus proche (petit tableau : tri direct) ; moins de corps détaillés
       // quand la place est pleine (T184) : les prioritaires passent toujours devant
       const maxi = Math.min(nearMax, allege.proches);
@@ -804,8 +813,9 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           // un joueur garde la couleur de son pantalon d'aujourd'hui
           if (genre[i] === GENRE_JOUEUR) m.bas?.setXYZ(k, JEAN[0], JEAN[1], JEAN[2]); else m.bas?.setXYZ(k, -1, 0, 0);
           m.chev?.setXYZW(k, -1, 0, 0, 1); m.motif?.setW(k, codeDe(i));
-          // T1125 : un joueur détaillé, dans l'image et hors d'un fondu, porte la tenue en tissu ; le code 8 retire son corps dessous
-          if (m.tenue && habille && trame === 0 && genre[i] === GENRE_JOUEUR && m.tenue.poser(k, src, off, col[i * 3], col[i * 3 + 1], col[i * 3 + 2])) m.motif!.setW(k, codeDe(i) + 1); }
+          // T1125 : un joueur détaillé, dans l'image et hors d'un fondu : ses mèches, et le tissu s'il est arrivé ; son corps ne se retire qu'une fois le tissu sorti
+          if (m.motif && lvl === 0 && habille && trame === 0 && genre[i] === GENRE_JOUEUR && vetu[i] > 0) { const mis = m.tenue?.poser(i, horloge, k, vetu[i], src, off, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]) ?? false;
+            m.motif.setW(k, codeDe(i) + 16 * Math.min(mis ? 16 : 15, Math.floor(vetu[i] * 16))); } }
         // mains qui se ferment (T313, corps du paquet au niveau proche) : après les os de la ligne, effacées avant la distance de coupure comme les expressions
         if (lvl === 0 && m.bas) { const f = cx === undefined || cz === undefined ? 1 : 1 - sstep(EX_FADE[0], EX_FADE[1], hypot(px[i] - cx, pz[i] - cz));
           m.data[k * ROW + NB * 12 + 2] = poings[i * 2] * f; m.data[k * ROW + NB * 12 + 3] = poings[i * 2 + 1] * f; }
@@ -913,7 +923,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           scene.add(im); return im;
         });
         const m: Mesh = { vus: 0, ombres: 0, im: ims[0], bones, data, shirt, ex: null, plus: ims.slice(1), bas, chev, motif: shirt, vari, fondu, paire: lod ? [] : doubler(...ims), joueur: joueurs.length > 0 };
-        if (lod === 0 && tenue) m.tenue = new TenueHeros(tenue, mod.joints, bones, scene, `tenue-${pf - PROFILE_COUNT}`, TENUES_MAX);
+        if (lod === 0 && tenue) m.tenue = new TenueHeros(tenue, mod.joints, bones, scene, `tenue-${pf - PROFILE_COUNT}`, TENUES_MAX, n);
         if (lod === 0) m.pres = { d: 0, fin: true, suite: proche.suite };
         if (lod === 0) ims.forEach((im, j) => porterOmbre(m, im, j ? mod.listes[j].idx[0].length : proche.ix.length, loin[j].length));
         return m;

@@ -11,8 +11,8 @@ const plus = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] +
 const croix = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a: V): V => { const l = Math.sqrt(pt(a, a)) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 /** Par rang de modèle (h1, f1) : nombre de cartes du crâne et du chignon, longueur et largeur (m), hauteur de la pointe au-dessus du crâne (m), écart de direction (rad). */
 export const COIFFE_HEROS: Record<number, { crane: number; chignon: number; long: [number, number]; large: [number, number]; leve: [number, number]; ecart: number; epi: V }> = {
-  0: { crane: 210, chignon: 0, long: [0.038, 0.072], large: [0.014, 0.025], leve: [0.004, 0.019], ecart: 0.55, epi: [-0.55, 0.83, 0.08] },
-  1: { crane: 120, chignon: 60, long: [0.035, 0.07], large: [0.009, 0.017], leve: [0.001, 0.01], ecart: 0.3, epi: [-0.62, 0.78, 0] },
+  0: { crane: 130, chignon: 0, long: [0.038, 0.072], large: [0.018, 0.031], leve: [0.004, 0.019], ecart: 0.55, epi: [-0.55, 0.83, 0.08] },
+  1: { crane: 80, chignon: 40, long: [0.035, 0.07], large: [0.012, 0.021], leve: [0.001, 0.01], ecart: 0.3, epi: [-0.62, 0.78, 0] },
 };
 const SEG = 2;
 
