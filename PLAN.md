@@ -25,8 +25,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 |---|---|---|---|---|
 | T788 | Raccord 1, place et `bourbon` : ouvert et relu ; corrections faites (caméra aux grilles, bassin, haie ouest), paquet v10 | review | builder-visual | Reste : `esplanade`, `invalides`. iPhone et rendu non vérifiés. `docs/lieux/bourbon.md` |
 | T783, T785, T787 | **Concorde → Invalides** : `docs/details-{bourbon,esplanade,invalides}.md` | review | builder-visual | |
-| T856–T860, T865–T872 | **Treize piétons mémorables** (propriétaire, 29 déc.) ; état, ordre, réserves : `docs/personnages-memorables.md` | doing | | |
-| T880 | **Boulevard des Batignolles** (propriétaire, 29 déc.), premier morceau de Clichy à l'Étoile | review | builder | `batignolles` v1, `clichy` v13 ; façade du temple non vue en photo, reste : `docs/lieux/batignolles.md` |
+| T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
 | T800–T806 | **Grands Boulevards, Opéra to République** (owner, 29 Dec): seven chained places, drafts done; state, order and backlog (B1200–B1218): `docs/lieux/grands-boulevards.md` | doing | | |
 | T931 | Rue Tronchet HD, lot 3 : Kuiten et Cosy (mode), Village Madeleine (café) | doing | builder-devanture | « ship toutes les 3 boutiques fini ». Réserve B1381–B1384 ; puis lots suivants par trois |
 | T846, T847 | `capucines` shops check; `montmartre` drawing 1 | doing | builder | B1222–B1225 |
@@ -56,7 +55,7 @@ One row per street being built, kept by its own branch (owner, 28 Dec). Read eve
 | rue:saintdenis | `claude/peaceful-carson-rl6lf8` | relevé, brouillon, deux arcs | `bonnenouvelle` → `saintdenis` (1797 ; 1416,5), n (0,996 ; 0,091), voitures |  |
 | rue:saintmartin | `claude/peaceful-carson-rl6lf8` | relevé et brouillon | `saintdenis` → `saintmartin` (2128,6 ; 1458), n (0,993 ; 0,121), voitures |  |
 | rue:republique | `claude/peaceful-carson-rl6lf8` | relevé et brouillon | `saintmartin` → `republique` (2550 ; 1553,5), n (0,977 ; 0,215), voitures |  |
-| rue:batignolles | `claude/lieu-batignolles` | dessin et raccord faits (T880), à relire | `clichy` → `batignolles` (-506,95 ; 1961,64), n (-0,732 ; -0,681), voitures ; suite vers Rome et l'Étoile | `clichy`, `amsterdam` |
+| rue:batignolles | `claude/lieu-batignolles` | à relire | `clichy` → `batignolles` (-506,95 ; 1961,64), n (-0,732 ; -0,681) | `clichy` |
 
 ## Backlog (not ordered, not started)
 
