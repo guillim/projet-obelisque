@@ -10,13 +10,12 @@ export const repere = (q: Point, s: Point, a: number) => { const dx = s.x - q.x,
 export const loin = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 /** Allonge un attribut (`t` nombres par sommet) des sommets de `S`, où il commence au rang `o`. */
 export const allonger = (a: ArrayLike<number> & Iterable<number>, S: number[][], o: number, t: number) => new Float32Array([...a, ...S.flatMap(s => s.slice(o, o + t))]);
-/** Ajoute à `S` les triangles d'un polygone convexe. */
-export const eventail = (S: number[][], f: number[][]) => { for (let k = 2; k < f.length; k++) S.push(f[0], f[k - 1], f[k]); };
-/** Coupe un polygone par `f` = 0 : ce qui est du côté positif, puis le reste ; un sommet est la liste de ses nombres. */
-export function couper(poly: number[][], f: (p: number[]) => number): [number[][], number[][]] {
+/** Coupe un polygone convexe par `f` = 0 : rend ce qui est du côté positif, ajoute à `S` les triangles du reste ; un sommet est la liste de ses nombres. */
+export function couper(S: number[][], poly: number[][], f: (p: number[]) => number) {
   const dedans: number[][] = [], dehors: number[][] = [];
   poly.forEach((a, k) => { const b = poly[(k + 1) % poly.length], u = f(a), v = f(b); (u >= 0 ? dedans : dehors).push(a); if (u * v < 0) { const m = a.map((q, j) => q + (b[j] - q) * u / (u - v)); dedans.push(m); dehors.push(m); } });
-  return [dedans, dehors];
+  for (let k = 2; k < dehors.length; k++) S.push(dehors[0], dehors[k - 1], dehors[k]);
+  return dedans;
 }
 /** Une travée va d'un poteau au suivant (`x`, `y` : son milieu ; `long`) et garde le premier ; la dernière de la rangée (`fin`) garde les deux. */
 export interface Trouvee extends Point { genre: 'travee' | 'chaine'; cap: number; long: number; fin: boolean }
@@ -47,15 +46,16 @@ export function* relever(p: PaquetZone): Generator<void, void, void> {
       // un sommet : [le long de la rangée, puis tous ses attributs à la suite] ; le triangle d'origine reste, sans aire
       let reste = V.map(v => [repere(a, v, cap)[0], ...A.flatMap(({ a, t }) => [...a.subarray(v.w * t, v.w * t + t)])]);
       U.slice(1).forEach((q, j) => {
-        const o = U[j], fin = !U[j + 2], c = { x: (o.x + q.x) / 2, y: (o.y + q.y) / 2 }, [apres, f] = couper(reste, s => (fin ? -1 : s[0] - q.u!));
+        const o = U[j], fin = !U[j + 2], c = { x: (o.x + q.x) / 2, y: (o.y + q.y) / 2 };
         if (!R.some(r => loin(r, c) < 0.2)) R.push({ genre: k ? 'chaine' : 'travee', ...c, cap: vers(o, q), long: q.u! - o.u!, fin });
-        eventail(S, f); reste = apres;
+        reste = couper(S, reste, s => (fin ? -1 : s[0] - q.u!));
       });
       m.idx.fill(V[0].w, i, i + 3);
     }
     if (!S.length) continue;
-    const I = [...m.idx]; let o = 1;
+    let o = 1;
     for (const q of A) { q.a = allonger(q.a, S, o, q.t); o += q.t; }
-    I.splice(finTete(m), 0, ...S.map((_, j) => n + j)); m.idx = new (m.idx.constructor as Uint16ArrayConstructor)(I); yield;
+    // devant : les bouts qu'une annexe remplace se comptent depuis la fin
+    m.idx = new (m.idx.constructor as Uint16ArrayConstructor)([...S.map((_, j) => n + j), ...m.idx]); yield;
   }
 }

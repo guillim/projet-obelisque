@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type { SolidShape } from '@shared/world';
 import type { PaquetZone } from './paquet';
-import { allonger, couper, eventail, loin, repere } from './travees';
+import { allonger, couper, loin, repere } from './travees';
 import { aire, bruit, F, MODELES, ouvertureRue, part, type Genre, type Modele } from './mobilier-modeles';
 
 /** Triangles ajoutés près du joueur, au plus : modèles entrés moins copies sorties, plus les platanes proches ; tous lieux confondus.
@@ -166,11 +166,7 @@ export function percer(g: THREE.BufferGeometry, x: number, y: number, cap: numbe
   for (let i = 0; i < ix.length; i += 3) {
     const t = [ix[i], ix[i + 1], ix[i + 2]]; let reste = t.map(lire);
     if (t.some(v => P[v * 3 + 1] > 0.3) || demi.some(f => reste.every(p => f(p) <= 0))) { garde.push(...t); continue; }
-    for (const f of demi) {
-      const [dedans, dehors] = couper(reste, f);
-      eventail(neufs, dehors);
-      reste = dedans;
-    }
+    for (const f of demi) reste = couper(neufs, reste, f);
   }
   if (!neufs.length) return;
   const n0 = P.length / 3; let o = 2;
@@ -197,7 +193,7 @@ function poser(r: THREE.BufferGeometry, o: number, q: Piece, g: THREE.BufferGeom
   const [p, m, k, u] = NOMS.map(n => g.attributes[n]?.array), A = NOMS.map(n => r.attributes[n] as THREE.BufferAttribute | undefined), [P, N, C] = A.map(a => a?.array as Float32Array), c = Math.cos(q.cap), s = Math.sin(q.cap), etire = q.long! / 2 - 1 || 0, ton = u ? 1 : 0.86 + 0.28 * bruit(q.x, q.y);
   for (let i = 0, j = 0, a = o * 3, b = o * 4; i < p.length; i += 3, j += 4, a += 3, b += 4) {
     // une travée est dessinée longue de 2 m : ses poteaux s'écartent sans grossir
-    const x = p[i] + etire * (part(p[i] / 1.8 + 0.5) * 2 - 1), y = p[i + 1], z = p[i + 2], X = m[i] * c + m[i + 2] * s, Z = m[i + 2] * c - m[i] * s;
+    const x = p[i] + etire * Math.sign(p[i]), y = p[i + 1], z = p[i + 2], X = m[i] * c + m[i + 2] * s, Z = m[i + 2] * c - m[i] * s;
     const dos = part(0.4 - (X * SOLEIL[0] + m[i + 1] * SOLEIL[1] + Z * SOLEIL[2]) * 3.3), f = (r: number) => ton * ((u ? y < 0.1 : k[j + 3] > 0.9 && q.genre !== 'corbeille') ? 1 : q.jour + (r - q.jour) * dos);
     P[a] = q.x + x * c + z * s; P[a + 1] = y; P[a + 2] = z * c - x * s - q.y; N[a] = X; N[a + 1] = m[i + 1]; N[a + 2] = Z; C[b] = k[j] * f(1.7); C[b + 1] = k[j + 1] * f(1.5); C[b + 2] = k[j + 2] * f(1.32); C[b + 3] = k[j + 3];
   }
@@ -226,7 +222,7 @@ function trou(r: Reserve, k: number, n: number): number {
  *  la distance rapportée à la portée du genre, adoucie (un kiosque à 20 m vaut une borne à 11,5 m), donc une grosse pièce proche avant de petites
  *  lointaines ; en tête, celles qu'un échange récent retient (`REPOS`). */
 export function servir(r: Reserve, lieux: Mobilier[], x: number, y: number): void {
-  if (Math.hypot(x - r.x, y - r.y) < 0.3 && !r.lieux[lieux.length] && lieux.every((m, k) => m === r.lieux[k])) return;
+  if (loin(r, { x, y }) < 0.3 && !r.lieux[lieux.length] && lieux.every((m, k) => m === r.lieux[k])) return;
   r.x = x; r.y = y; r.lieux = lieux;
   let reste = PLAFOND; const l: [number, Piece, Mobilier][] = [], garde = new Map<Piece, Mobilier>(), sales = new Set<Mobilier>();
   for (const m of lieux) {

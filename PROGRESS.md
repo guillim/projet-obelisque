@@ -11749,3 +11749,16 @@ Dernier domaine converti selon `docs/domaines/METHODE.md`. Aucun code touché.
 - **`t776`** : un essai de 600 s pour tous les métiers devient un essai par métier (120 s chacun), plus un qui vérifie que la commande sans nom les prend tous. Mêmes bornes.
 - **`Atelier.face`** perd les points au-delà du quatrième. Recherche sur tous les modèles, 177 façades bâties et les adresses à la main : un seul appel en dépend, la lampe de `librairie`. Non corrigé, B1556.
 - **Poids** contre `origin/main` : page +148 octets (4 971 261), fichiers publiés +4 655 944 octets (113 356 236), soit les 14 paquets, chargés seulement quand une boutique les portera.
+
+## T1170 : barrières de trottoir et lampadaires à une lanterne (30 décembre)
+
+Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `client/src/zones/travees.ts` (relevé et coupe des lisses), `mobilier.ts`, `mobilier-modeles.ts`, essais `t1070-` et `t1111-`.
+
+- **Trouvées et remplacées.** Travées : `haussmann` 88 sur 90, `augustin` 135/147, `opera` 48/51, `vendome` 33/33, `mathurins` 29/73, `maubeuge4` 20/20, `capucines` 60/66, `montmartre` 54/58, `invalides` 80/101 ; `esplanade` 0/1, `pontneuf` 0/2, `garnier` 0/2. `garnier` : lisses de bornes 132/141, lanternes 133. Laissées : faces cachées par un mur, ou autre dessin (B1600).
+- **Lisses.** Elles courent sur toute la rangée : sans coupe, une travée échangée aurait laissé un trou ou un double. L'aire totale ne change pas (essai). Triangles de plus dans le lieu, dont ceux d'origine laissés sans aire : 2 182 au pire (`invalides`).
+- **Écarté.** Déplacer les lisses au lieu de les couper (73 travées à `haussmann` au lieu de 88) ; centre d'un poteau pris sur son arête la plus longue (82).
+- **Plafond.** Sur 117 km de trottoirs, 0 retour et 0 éclair ; pièce simple la plus proche au pas de 0,31 m : potelet 13,8 m, candélabre et corbeille 14,7, feu 15,5, borne 16,4, mat 17,5 : comme sans les pièces neuves. Travée 18,0, lanterne 16,3, lisse 16,6 (au pas de 0,56 m : mat 15,0, travée 17,1).
+- **Page** : 4 984 926 → 4 987 502 octets (+ 2 576).
+- **Montage** : étape la plus longue du relevé 24,3 ms, au premier lieu lu (code froid, hors navigateur, Mac) ; 13,3 ms au pire ensuite.
+- **Temps d'image**, `garnier`, `ab-zones.mjs`, rendu logiciel, deux tours de 8 paires, témoin A/A avant chacun. `bornes` + 1,9 et + 2,7 % (A/A - 0,1 et + 0,2) : sort du bruit. `lisse` + 1,3 et + 0,7 % (A/A - 0,6 et - 0,7). `candelabre` + 1,1 et + 1,0 % (A/A - 0,5 et + 0,6). Appels égaux partout, jusqu'à 5 962 triangles de plus. Mesuré avant les derniers retraits (quelques triangles par poteau, page) et la fusion de `main`.
+- **Non vérifié** : iPhone, échange image par image, vitest entier, autres essais de rendu.
