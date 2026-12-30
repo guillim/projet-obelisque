@@ -44,6 +44,8 @@ describe('vélos des lieux (T563)', () => {
   it('le catalogue donne les places des paquets, et les rues en ont', async () => {
     for (const z of [...ZONES, ...HORS_JEU]) { const { vie } = (await charger(z.nom)).paquet; expect([z.velos ?? [], z.scooters ?? []], z.nom).toEqual([vie.velos ?? [], vie.scooters ?? []]); }
     expect(ZONES.find(z => z.nom === 'madeleine').scooters).toHaveLength(3);
+    // T1022 (B676) : quatre et trois rue Royale, un groupe par trottoir
+    expect(ZONES.find(z => z.nom === 'royale').scooters.map(([x]) => Math.sign(x))).toEqual([-1, -1, -1, -1, 1, 1, 1]);
     expect(AVEC.map(z => z.nom)).toEqual(expect.arrayContaining(['madeleine', 'tronchet', 'haussmann', 'havre', 'augustin']));
   });
   it('plus un vélo ni un scooter cuit dans un paquet ni dans un outil qui dessine', async () => {

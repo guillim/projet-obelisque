@@ -15,8 +15,8 @@ PIERRE, DESSUS = (196, 184, 158), (212, 202, 178)
 # massifs du relevé (x0, y0, x1, y1) : deux U ouverts au sud, et une longue bande ; l'intérieur du U est bordé d'un muret où l'on s'assied
 U = [((2332.7, -355.4, 2350.9, -346.4), (2336.2, 2347.3, -350.2)), ((2354.7, -355.4, 2373.0, -346.4), (2358.2, 2369.4, -350.2))]
 BANDE = (2330.0, -337.7, 2333.1, -311.4)
-# bancs à dossier [x, y, cap] : ceux du relevé sur les flancs nord et sud, puis ceux du square. Les cinq que le relevé met en plein parvis (y = -312,8), hors de tout arbre, n'y sont pas : le devant reste libre
-DOSSIERS = [(2443.7, -297.9, 90), (2476.3, -392.6, 90), (2506.0, -289.8, -90), (2520.0, -393.0, 90), (2548.0, -392.0, 90)] + SQ.BANCS
+# bancs à dossier [x, y, cap] : ceux du relevé sur les flancs nord et sud, puis ceux du square. Les cinq du parvis (y = -312,8) tournent le dos à l'Hôtel-Dieu (sens supposé), le devant libre (B1386)
+DOSSIERS = [(x, -312.8, -90) for x in (2341.5, 2352.1, 2362.5, 2372.6, 2382.3)] + [(2443.7, -297.9, 90), (2476.3, -392.6, 90), (2506.0, -289.8, -90), (2520.0, -393.0, 90), (2548.0, -392.0, 90)] + SQ.BANCS
 # blocs de pierre au bord de la terre des marronniers, une dizaine de mètres entre eux, d'après photos (places à l'estime)
 BLOCS = [(x, -300.4, -90) for x in (2331.6, 2341.9, 2352.0, 2363.4, 2373.5, 2383.7, 2394.1, 2404.4)]
 # terre stabilisée des deux rangs de marronniers, coupée aux passages (x) ; entre les deux, l'allée

@@ -4,7 +4,7 @@ Adding a place: skill `ajouter-un-lieu`. 16,000 bytes at most (`docs.mjs`): meas
 
 ## What a zone is
 
-Ground behind an exit: an entry in `ZONES` (its fiche `tools/lieux/<nom>/fiche.json` generates `shared/lieux/`, for page and server) and a pack `client/public/zones/<nom>-v<n>.txt` fetched on approach. `horsJeu`: not in the game. Open: rue Royale, Madeleine, the Champs-Élysées to the Arc (`champs` to `etoile`: cars), rues Tronchet, Vignon, bd Haussmann, Malesherbes, Opéra, La Fayette, Le Peletier, Maubeuge, Mathurins, Havre, Amsterdam, Clichy, Batignolles, Saint-Augustin, Tuileries, Louvre, colonnade (on foot), Rivoli, Rohan, quai, galerie, arts, Vendôme, Capucines (cars), Bourbon, Esplanade, Invalides (on foot). Owner: start-up unchanged, no black screen, exits shut until ready, per-zone budget.
+Ground behind an exit: entry in `ZONES` (fiche `tools/lieux/<nom>/fiche.json` generates `shared/lieux/`, for page and server) and a pack `client/public/zones/<nom>-v<n>.txt` fetched on approach. `horsJeu`: not in the game. Open: Royale, Madeleine, Champs-Élysées to the Arc (`champs` to `etoile`: cars), Tronchet, Vignon, bd Haussmann, Malesherbes, Opéra, La Fayette, Le Peletier, Maubeuge, Mathurins, Havre, Amsterdam, Clichy, Batignolles, Saint-Augustin, Tuileries, Louvre, colonnade (on foot), Rivoli, Rohan, quai, galerie, arts, pontneuf, orfevres, Vendôme, Capucines (cars), Bourbon, Esplanade, Invalides, notredame (on foot). Owner: start-up unchanged, no black screen, exits shut until ready.
 
 ## Engine rules
 
@@ -115,7 +115,7 @@ A place is a file (`docs/lieux/`: `fiche.md`, `controle.md`). **Notables: `notab
 
 ## Limits true for any zone
 
-- At night the pack keeps day textures (B570), no photo pack. No reflection pass, no climbing onto terraces, nothing knocked over.
+- No zone is open outside the day world (T190, `jeu/passage.ts`): a pack never shows at night. No photo pack. No reflection pass, no climbing onto terraces, nothing knocked over.
 - A player in a zone this phone has not loaded shows in the far scenery.
 - Unmeasured: frame time, iPhone, fast opening, textures alternating with photos (B549).
 

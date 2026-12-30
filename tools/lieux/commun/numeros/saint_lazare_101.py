@@ -122,7 +122,7 @@ def images():
         x = 0.1 + 1.06 * k; p.rect(x, 0.08, x + 0.9, 1.12, fond); p.d.ellipse([*p.P(x + 0.16, 0.92), *p.P(x + 0.72, 0.36)], fill=a); p.rect(x + 0.1, 0.18, x + 0.8, 0.28, b)
     r['stl101-affiches'] = p.fini()
     # « FRIE » à même la pierre : le haut du mur entier lit un coin de cette plaque (`pierre`), donc aucun cartouche
-    p = Panneau(2.6, 0.95, 28, PIERRE); mot(p, 0.2, 2.4, 0.24, 0.46, 'FRIE', (255, 118, 0), 0.2, 0.3); r['stl101-free'] = p.fini()
+    p = Panneau(2.6, 0.72, 28, PIERRE); mot(p, 0.2, 2.4, 0.13, 0.46, 'FRIE', (255, 118, 0), 0.2, 0.3); r['stl101-free'] = p.fini()
     # l'affiche de la glace : un téléphone pliant ouvert (sa pliure) et un autre, plié, ses deux objectifs ; aucune marque
     p = Panneau(2.6, 2.4, 7, (26, 30, 40))
     p.d.polygon([p.P(*q) for q in ((0.25, 1.1), (0.95, 2.2), (1.85, 1.7), (1.15, 0.6))], fill=(70, 96, 134))
@@ -165,6 +165,7 @@ def cinema_flans(F, s0, s1, H):
     # le store, en forte pente vers la rue, et son lambrequin
     pente(F, s0, X(4.1), 0.03, 3.42, 0.95, 2.7, 'ombre')
     F.mur(X(2.2), X(3.9), 2.2, 2.7, 0.95, 'stl101-store'); P(F, s0, X(2.2), 2.2, 2.7, 0.95, 'ocre'); P(F, X(3.9), X(4.1), 2.2, 2.7, 0.95, 'ocre')
+    F.E.couverts.append([F.q(*v, 0)[:2] for v in ((s0, 0), (s0, 0.95), (X(4.1), 0.95), (X(4.1), 0))])
     # la marquise noire, en avant
     F.plat(s0, X(2.3), 0.0, 0.7, 3.62, CADRE, False); F.mur(X(0.2), X(2.1), 3.62, 4.16, 0.7, 'stl101-marquise')
     P(F, s0, X(0.2), 3.62, 4.16, 0.7); P(F, X(2.1), X(2.3), 3.62, 4.16, 0.7)
@@ -184,18 +185,22 @@ def cinema_flans(F, s0, s1, H):
 
 
 def telephone(F, s0, s1, H):
-    """La pierre claire au-dessus et son mot orange ; une grande glace à affiche, puis le bloc noir de l'entrée, plus haut."""
+    """La pierre claire au-dessus et son mot orange ; une grande glace, la pièce de série et l'affiche suspendue à 25 cm derrière elle ; puis le bloc noir de l'entrée, plus haut."""
+    import boutiques as BO
+    q = BO.BOUTIQUES['libre']; fond, sol, mur, pieces = BO.garnir(q); prof = BO.PROF[q['rang']]
     X = lambda m: s0 + m * (s1 - s0) / 6.4
     a, m, b = X(0.3), X(3.3), X(6.1)
     pierre = ('stl101-free', (0.01, 0.04), (0.3, 0.6))
     aplat(F, s0, a, 0.0, 2.65, 0.08, pierre); aplat(F, s0, m, 2.65, 3.0, 0.08, pierre)
-    P(F, a, m, 0.0, 2.65, 0.02)
-    F.mur(X(0.42), X(3.18), 0.3, 2.55, 0.03, 'stl101-telephone'); F.verre(X(0.42), X(3.18), 0.3, 2.55, 0.05, False)
-    creux(F, m + 0.1, b - 0.1, SLAB_H, 2.5, 0.5, CADRE, (40, 34, 34)); F.verre(m + 0.1, b - 0.1, SLAB_H, 2.5, -0.06, False)
+    x, y = X(0.42), X(3.18)
+    P(F, a, m, 0.0, 0.3, 0.02); P(F, a, m, 2.55, 2.65, 0.02); P(F, a, x, 0.3, 2.55, 0.02); P(F, y, m, 0.3, 2.55, 0.02)
+    F.boite(x, y, 0.3, 2.55, prof, fond, sol, mur); F.verre(x, y, 0.3, 2.55, 0.0, False, prof)
+    F.mur(x, x + 1.95, 0.5, 2.3, -0.25, 'stl101-telephone'); F.etaler(x + 2.0, y, 0.3, prof, pieces, q['rang'], 0)
+    creux(F, m + 0.1, b - 0.1, SLAB_H, 2.5, 0.62, CADRE, (40, 34, 34)); F.etaler(m + 0.15, b - 0.15, SLAB_H, prof, pieces, q['rang'], 1); F.verre(m + 0.1, b - 0.1, SLAB_H, 2.5, -0.06, False)
     for x in (m, (m + b) / 2 - 0.04): P(F, x, x + 0.1, 0.0, 2.5, 0.04)
     P(F, b - 0.1, s1, 0.0, 2.5, 0.04)
     P(F, m, s1, 2.5, 3.0, 0.05, 'sombre')                                                  # le bandeau mat
-    aplat(F, s0, s1, 3.0, 4.45, 0.07, pierre); F.mur(X(3.35), X(5.95), 2.98, 3.93, 0.1, 'stl101-free')
+    aplat(F, s0, s1, 3.0, 4.45, 0.07, pierre); F.mur(X(3.35), X(3.35) + 2.6, 3.1, 3.82, 0.1, 'stl101-free')
 
 
 FACADES = {'flambelle': cinema_flans, 'libre': telephone}

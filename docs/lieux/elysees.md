@@ -120,7 +120,7 @@ Paquet v12 (fusion du 27 déc.) : rebâti sur `georgev` v10 et `rondpoint` v12 ;
 - **Contre-épreuve** (`caches_epreuve.c`, 60 000 autres caméras par aire, plus de 8 pixels sur 1 688 x 780) : de `rondpoint` 30 triangles manquants avant, 0 après ; de `georgev` 8, puis 0 ; du lieu même 187, puis 31 (16,9 m², le plus grand 0,4 m² au-dessus de 40 pixels).
 - **Mesures** (`node test/lieu.mjs elysees`) : 1 651 216 octets (1 650 204 en v14), 58 643 triangles au pire sur 60 000 (58 341), 43 appels (inchangé), textures 20,7 Mio.
 - **Voisins non rebâtis** : dans `rondpoint`, `loin-elysees-volumes` aurait 1 triangle de plus : un mur du fond (-1090 ; 63) de 554 m², 72 pixels au mieux sur 1 688 x 780, à 453 m. Le paquet de `rondpoint` est presque plein : laissé.
-- Vu en passant, présent avant comme après : deux plaques beiges en l'air (`elysees-pierre-a`, B1312, réparé par T961) et un grand mur gris nu (`rondpoint-murs-dos-b`, B1313).
+- Vu en passant, présent avant comme après : deux plaques beiges en l'air (`elysees-pierre-a`, B1312, réparé par T961) et un grand mur gris nu à la porte de `rondpoint` (`rondpoint-murs-dos-b`, B1313, revu en T1033 : toujours là ; le paquet de `rondpoint` est plein).
 - Essai : `client/test/t891-voisins.test.mjs` (tombe sur la géométrie des v14 et v13).
 
 ## T961 (30 déc. 2026, v16) : rien de suspendu dans le ciel

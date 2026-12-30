@@ -48,7 +48,8 @@ describe('façades d\'orfevres (T825)', () => {
     for (const f of MAISONS) expect(surface(f, 0.25, 0.47, 0, 5.2), nom(f)).toBeGreaterThan(1);
     let n = 0; const mur = m => maisons[m].famille + maisons[m].etages[0][1];
     for (const f of MAISONS) for (const g of MAISONS) if (f.i < g.i && [f.a, f.b].some(p => [g.a, g.b].some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1.5))) { n++; expect(f.c.m, `${nom(f)} et ${nom(g)}`).not.toBe(g.c.m); expect(mur(f.c.m), `${nom(f)} et ${nom(g)}`).not.toBe(mur(g.c.m)); }
-    expect(n).toBeGreaterThan(3);
+    // les cinq maisons à l'ouest de la rue de Harlay sont celles de `pontneuf` depuis le raccord : il reste deux voisinages ici
+    expect(n).toBe(2);
   });
   it('une clef par devanture ordinaire, et une vraie prendrait sa place', () => {
     if (spawnSync('python3', ['-V']).status !== 0) return;
@@ -60,7 +61,7 @@ class NU:
 print(json.dumps([q[3] for q in BD.Numeros(None, M, NU).L]))`;
     const r = spawnSync('python3', ['-c', code], { cwd: racine, encoding: 'utf8', env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } }); expect(r.stderr).toBe('');
     const clefs = JSON.parse(r.stdout), vitrines = MAISONS.flatMap(f => f.c.rez.filter(q => q[0].startsWith('v_')));
-    expect(vitrines.length).toBeGreaterThan(20); expect(clefs).toHaveLength(vitrines.length); expect(new Set(clefs).size).toBe(clefs.length); for (const c of clefs) expect(c).toMatch(/^(orfevres|palais|marche)-\d+$/);
+    expect(vitrines.length).toBe(18); expect(clefs).toHaveLength(vitrines.length); expect(new Set(clefs).size).toBe(clefs.length); for (const c of clefs) expect(c).toMatch(/^(orfevres|palais|marche)-\d+$/);
   });
   it('la grille porte son écu couronné au-dessus des 7 m du portail, et le pont ses médaillons devant les piles', () => {
     const T = triangles(paquet.mailles.filter(m => !/-maisons\d/.test(m.nom)));

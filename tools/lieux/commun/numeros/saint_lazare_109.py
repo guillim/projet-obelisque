@@ -176,7 +176,7 @@ def tamarin(F, s0, s1, H):
     F.mur(m - 1.4, m + 1.4, zh, zf, 0.12, 'stl109-tamarin'); P(F, s0, m - 1.4, zh, zf, 0.12); P(F, m + 1.4, s1, zh, zf, 0.12); F.plat(s0, s1, 0.0, 0.12, zh, CADRE, False); pierre_haute(F, s0, s1, H) if H > zf else None
     a, b = s0 + 0.16, s1 - 0.16
     for x, y in ((a, m - 0.62), (m + 0.62, b)):
-        peinte(F, x, y, SLAB_H, zh, 0.3, 'stl109-vitrine'); F.verre(x, y, SLAB_H, zh, 0.0, False)
+        peinte(F, x, y, SLAB_H, zh, 0.58, 'stl109-vitrine'); F.verre(x, y, SLAB_H, zh, 0.0, False)
     peinte(F, m - 0.55, m + 0.55, SLAB_H, 2.25, 0.55, 'stl109-porte')
     for x in (m - 0.62, m + 0.55): P(F, x, x + 0.07, SLAB_H, zh, 0.04)
     F.pan(m - 0.55, m + 0.55, 2.25, zh - 0.05, 0.02, (204, 236, 222))

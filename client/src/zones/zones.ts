@@ -720,7 +720,8 @@ function deTrop(k: number): boolean {
  *  aire toucherait déjà celle de mon joueur). Loin de lui, tout se fait dans le pas. */
 function joindre(dt: number): void {
   // T550 : deux fois plus vite pour qui arrive lancé (au-dessus de la course à pied)
-  const pas = dt / (hypot(E.vx, E.vy) > 10.5 ? LIEN_VITE_S : LIEN_S);
+  // B839 : `vise` : `chargerZonesDe` attend derrière un écran (chargement ou saut), personne ne voit la barrière : elle s'ouvre d'un coup
+  const pas = vise >= 0 ? 1 : dt / (hypot(E.vx, E.vy) > 10.5 ? LIEN_VITE_S : LIEN_S);
   for (let i = 0; i < PORTES.length; i++) {
     const { a, b } = PORTES[i], q = BARRIERES[i]; if (a < 0) continue;
     const cible = montree(zones[a]) && montree(zones[b]) && (q.lien >= 1 || !close(i)) ? 1 : 0;

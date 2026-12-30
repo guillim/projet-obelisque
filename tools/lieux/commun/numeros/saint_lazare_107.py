@@ -10,19 +10,18 @@ Dr. Martiens (`marteau`), chaussures : à confirmer (charte de la marque et rele
 
 Maison Bradier (`bradier`, ajoutée), boulangerie : à confirmer (allure inconnue)
   police : « Maison Bradier » crème, droite, à traits fins, au milieu du bandeau
-  couleurs : brun rouge sombre (bandeau, bois), crème, fond sombre derrière la glace
+  couleurs : brun rouge sombre (bandeau, bois), crème, la salle claire d'une boulangerie derrière la glace
   forme en gros : bandeau ; glace, porte à droite
   enseigne sur la rue : aucune
   signes distinctifs : aucun"""
-from devantures_outils import Panneau, aplat, creux, drapeau, uni
+from devantures_outils import Panneau, aplat, drapeau, uni
 from enseignes_rue import glyphe
-from zones_outils import SLAB_H
 
 LIEU = 'havre'
 LIGNES = {'bradier': dict(place=[[52.3, 137.1], 6.0], metier='pain', rang='T')}
 
 NOIR, JAUNE, PIERRE = (20, 19, 19), (246, 196, 34), (214, 196, 166)
-BRUN, CREME, SOMBRE = (92, 40, 32), (240, 224, 190), (38, 30, 26)
+BRUN, CREME = (92, 40, 32), (240, 224, 190)
 ZH, ZF = 2.85, 3.55                                                                 # haut des glaces, haut du bandeau
 
 
@@ -48,15 +47,20 @@ def bandeau(F, s0, s1, H, nom, large, fond):
     if H > ZF: P(F, s0, s1, ZF, H, 0.09, 'stl107-pierre')
 
 
+def piece(F, cle, a, b, z0, eb):
+    """La pièce de série derrière la glace (`boutiques.garnir`) ; ses objets s'arrêtent à `eb`."""
+    import boutiques as BO
+    q = BO.BOUTIQUES[cle]; fond, sol, mur, pieces = BO.garnir(q); prof = BO.PROF[q['rang']]
+    F.boite(a, b, z0, ZH, prof, fond, sol, mur); F.etaler(a, eb, z0, prof, pieces, q['rang'], 0); F.verre(a, b, z0, ZH, 0.0, False, prof)
+
+
 def chaussures(F, s0, s1, H):
     """La pièce déjà en place derrière les glaces (`boutiques.garnir`), la porte au milieu."""
-    import boutiques as BO
-    q = BO.BOUTIQUES['marteau']; fond, sol, mur, pieces = BO.garnir(q); prof = BO.PROF[q['rang']]
     m = (s0 + s1) / 2; a, b = s0 + 0.2, s1 - 0.2; z0 = 0.4
     P(F, s0, a, 0.0, ZH, 0.1, 'stl107-noir'); P(F, b, s1, 0.0, ZH, 0.1, 'stl107-noir')
     bandeau(F, s0, s1, H, 'stl107-martiens', 4.4, 'stl107-noir')
     P(F, a, b, ZH - 0.09, ZH - 0.02, 0.13, 'stl107-jaune')
-    F.boite(a, b, z0, ZH, prof, fond, sol, mur); F.etaler(a, b, z0, prof, pieces, q['rang'], 0); F.verre(a, b, z0, ZH, 0.0, False, prof)
+    piece(F, 'marteau', a, b, z0, b)
     P(F, a, b, 0.0, z0, 0.06, 'stl107-noir')
     for x in (m - 0.7, m + 0.62): P(F, x, x + 0.08, 0.0, ZH, 0.05, 'stl107-noir')
     P(F, m - 0.62, m + 0.62, 2.3, 2.42, 0.04, 'stl107-noir')
@@ -64,12 +68,12 @@ def chaussures(F, s0, s1, H):
 
 
 def boulangerie(F, s0, s1, H):
-    """Sobre : bandeau brun au nom crème, glace à gauche, porte à droite, fond sombre."""
+    """Sobre : bandeau brun au nom crème, glace à gauche, porte à droite, les pains de la pièce de série derrière."""
     a, b = s0 + 0.22, s1 - 0.22; p = b - 1.2
     P(F, s0, a, 0.0, ZH, 0.1, 'stl107-brun'); P(F, b, s1, 0.0, ZH, 0.1, 'stl107-brun')
     bandeau(F, s0, s1, H, 'stl107-bradier', 3.8, 'stl107-brun')
-    creux(F, a, b, SLAB_H, ZH, 0.5, SOMBRE, SOMBRE); F.verre(a, b, 0.55, ZH, 0.0, False)
-    P(F, a, p, 0.0, 0.55, 0.05, 'stl107-brun'); P(F, p, p + 0.1, 0.0, ZH, 0.05, 'stl107-brun')
+    piece(F, 'bradier', a, b, 0.55, p)
+    P(F, a, b, 0.0, 0.55, 0.05, 'stl107-brun'); P(F, p, p + 0.1, 0.0, ZH, 0.05, 'stl107-brun')
     P(F, a, b, 2.3, 2.4, 0.04, 'stl107-creme')
 
 

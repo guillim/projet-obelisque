@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 15,
+  "version": 16,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -191,6 +191,7 @@
    "boulevard": true,
    "rdc": 5.6,
    "glace": 3.9,
+   "dos_porte": -0.6,
    "arbres_haut": 15.5,
    "rideau": 3.0,
    "rdc_plat": true,
@@ -877,6 +878,12 @@
      0
     ],
     "net": true,
+    "net_sauf": [
+     -60,
+     0,
+     -30,
+     1.4
+    ],
     "vue": {
      "x": [
       -1468,
@@ -1045,5 +1052,5 @@
    ]
   }
  },
- "sha256": "d821096b9f3746508553359511cc5bfd4f95876f42cd876f731874259a1cac2c"
+ "sha256": "fc70b968813cbcc3050e68120c1f8504a3eeccffc96db6ef3a819982aaf11606"
 }

@@ -64,8 +64,11 @@ export const FEN_NOEL = { chaud: [2.3, 1.02, 0.22], froid: [1.5, 1.45, 1.3] };
 export const FEN_LOIN = { debut: 40, etendue: 100, gain: 2.6 };
 export const gainLoin = (d: number) => 1 + FEN_LOIN.gain * Math.min(1, Math.max(0, (d - FEN_LOIN.debut) / FEN_LOIN.etendue));
 export const FEN = { chaud: { value: [0, 0, 0] }, froid: { value: [0, 0, 0] } };
-/** Allume (nuit du festival, Noël) ou éteint (jour) les fenêtres : seules deux valeurs d'uniformes changent. */
+/** Lueur des portes vitrées des palais (`portesAllumees`, portes.ts) : nulle de jour. */
+export const LUEUR_PORTES = { value: 0 }, PORTES_FORCE = 1.5;
+/** Allume (nuit du festival, Noël) ou éteint (jour) les fenêtres : seules trois valeurs d'uniformes changent. */
 export function fenetresDeNuit(n: boolean, R = FEN_REGLAGE): void {
+  LUEUR_PORTES.value = n ? PORTES_FORCE : 0;
   FEN.chaud.value = n ? [...R.chaud] : [0, 0, 0]; FEN.froid.value = n ? [...R.froid] : [0, 0, 0];
 }
 /** Jumeau TypeScript de la ligne du shader : lueur ajoutée pour un état, une valeur `r` du masque et une hauteur `v`. */

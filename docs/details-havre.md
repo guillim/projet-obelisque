@@ -35,7 +35,7 @@ Relevé T552, 26 décembre 2026 ; règle : `lieux/enseignes.md` ; noms, tri, bud
 | y 206–212 | 6 | mode enfant | Okaïdi | Okapi | non vue, charte : vert et blanc | habits | T | OSM 11/26 |
 | **Cour du Havre et cour de Rome** | | | | | | | | |
 | x -24 à -45 | 21 | bar | Drinks&Co | Drings&Co | quatre stores bleu marine `#716d83`, capitales blanches | bouteilles | E | photo 07/25, OSM 10/26 |
-| x -62 à -78 | 16 | brasserie | Quai 108 | Quai 108 (réel) | stores gris noir, haies en bac | tables | T | photo 07/25, OSM 10/26 |
+| x -62 à -78 | 16 | brasserie | Quai 108 | Quai 108 (réel) | stores gris-brun très sombre, haies en bac | tables | T | photo 07/25, OSM 10/26 |
 | x -95 à -104 | 9 | pharmacie | Grande Pharmacie Bailly | Grande Pharmacie | croix verte lumineuse | présentoirs | E | OSM 10/26 |
 | x -104 à -110 | 6 | boulangerie, café | Le Pain Quotidien | Le Bain Quotidien | bois clair, ardoise | grande table | T | OSM 10/26 |
 | x -46 à -52 | 6 | poulet frit | KFC | KFD | stores rouges `#601d17`, lettres blanches | comptoir | T | photo 08/25 |

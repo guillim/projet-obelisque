@@ -14,6 +14,8 @@ METIERS = ('shop', 'amenity', 'office', 'craft', 'tourism', 'healthcare', 'leisu
 FERMES = ('disused:', 'was:', 'abandoned:', 'closed:', 'old_')
 MOBILIER = {'bench', 'waste_basket', 'bicycle_parking', 'motorcycle_parking', 'parking', 'parking_space', 'parking_entrance', 'recycling', 'vending_machine', 'post_box', 'telephone', 'drinking_water', 'bicycle_rental', 'charging_station', 'toilets', 'fountain', 'taxi', 'artwork', 'information', 'loading_dock'}
 # activités qui ont une devanture (le gros et la vente à distance, 46 et 47.9, n'en ont pas)
+# genres de voie qu'une adresse écrit en toutes lettres (les abréviations de Sirene ne sont jamais écartées)
+GENRES = set('RUE PLACE BOULEVARD AVENUE QUAI PASSAGE COURS IMPASSE SQUARE ROND VILLA CHEMIN ALLEE GALERIE PARVIS'.split())
 DEVANTURE = tuple('45.3 45.4 47.1 47.2 47.3 47.4 47.5 47.6 47.7 55.1 56.1 56.3 64.19 66.22 68.31 79.1 93.13 95.2 96.0'.split())
 NOMS_METIERS = {'56.10A': 'restaurant', '56.10C': 'restauration rapide', '56.30Z': 'bar', '55.10Z': 'hôtel', '96.02A': 'coiffeur', '96.02B': 'soins de beauté', '47.11B': 'alimentation', '47.11C': 'supérette', '47.71Z': 'habillement', '47.77Z': 'horlogerie, bijouterie', '64.19Z': 'banque'}
 FRANCAIS = {'bank': 'banque', 'fast_food': 'restauration rapide', 'restaurant': 'restaurant', 'cafe': 'café', 'bar': 'bar', 'beauty': 'soins de beauté', 'convenience': 'supérette', 'hotel': 'hôtel', 'clothes': 'habillement', 'hairdresser': 'coiffeur', 'food': 'alimentation', 'furniture': 'meubles', 'shoes': 'chaussures'}
@@ -41,11 +43,13 @@ def porte(e, nom, rue):
     return any(meme(nom, x, rue) for x in e['enseignes']) or meme(nom, e['societe'], rue, False)
 
 
-def numeros(adresse, rue):
-    """Numéros d'une adresse sur cette rue (`rue` : les mots de son nom, sans type ni article), vide ailleurs."""
+def numeros(adresse, rue, genre=None):
+    """Numéros d'une adresse sur cette rue (`rue` : les mots de son nom, sans type ni article), vide ailleurs.
+    `genre` (« PLACE ») : écarte la rue homonyme d'un autre genre (B1322)."""
     M = [m for m in mots(adresse) if m not in MOTS_VIDES]
     for i in range(len(M)):
-        if M[i:i + len(rue)] == list(rue): return [int(m) for m in M[:i] if m.isdigit()]
+        autre = genre and i and M[i - 1] in GENRES - {genre}
+        if M[i:i + len(rue)] == list(rue) and not autre: return [int(m) for m in M[:i] if m.isdigit()]
     return []
 
 
@@ -129,8 +133,24 @@ def decider(numero, osm, sirene, vu, ville, rue=()):
     return res
 
 
+def voie_seule(rue):
+    """« Place du Pont Neuf - Christo et Jeanne-Claude » : Sirene et la Ville ne connaissent que ce qui précède le tiret."""
+    return rue.split(' - ')[0]
+
+
+def choisir_adresse(saisie, lieux):
+    """Le premier résultat, sauf si l'adresse tapée dit un autre genre de voie (place, rue) qu'un des suivants porte sur le même nom."""
+    tape = mots(saisie)
+    genre = next((m for m in tape if m in GENRES), None)
+    premier = lieux[0]['properties']
+    for l in lieux:
+        p = l['properties']; voie = mots(voie_seule(p.get('street', '')))
+        if genre and voie[:1] == [genre] and p.get('housenumber') == premier.get('housenumber') and all(m in tape for m in voie[1:] if m not in MOTS_VIDES): return l
+    return lieux[0]
+
+
 def geocoder(adresse):
-    lieu = json.loads(lire('https://data.geopf.fr/geocodage/search?limit=1&q=' + urllib.parse.quote(adresse)))['features'][0]
+    lieu = choisir_adresse(adresse, json.loads(lire('https://data.geopf.fr/geocodage/search?limit=5&q=' + urllib.parse.quote(adresse)))['features'])
     return lieu['properties'], lieu['geometry']['coordinates']
 
 
@@ -151,7 +171,7 @@ def commerces(x, y, d=40):
     return sorted(r, key=lambda o: o['metres'])
 
 
-def numeroter(osm, rue):
+def numeroter(osm, rue, genre=None):
     """La plupart des commerces d'OpenStreetMap n'ont pas de numéro : ceux des adresses officielles (BAN) les plus proches, à 2 m près, sur cette rue."""
     def chercher(c):
         F = json.loads(lire(f"https://data.geopf.fr/geocodage/reverse?type=housenumber&limit=5&lon={c['lon']}&lat={c['lat']}"))['features']
@@ -159,13 +179,13 @@ def numeroter(osm, rue):
         P = [(q['distance'], int(re.match(r'\d+', q['housenumber'])[0]), q['street']) for q in P if q.get('distance', 99) <= 20]
         if P:
             best = min(P)
-            c['numeros'], c['deduit'] = [n for m, n, r in sorted(P) if m <= best[0] + 2 and numeros('1 ' + r, rue)], True
+            c['numeros'], c['deduit'] = [n for m, n, r in sorted(P) if m <= best[0] + 2 and numeros('1 ' + r, rue, genre)], True
 
     with ThreadPoolExecutor(6) as p: list(p.map(chercher, [c for c in osm if not c['numeros'] and not c['rue']]))
     return osm
 
 
-def sirene(voie, cp, rue):
+def sirene(voie, cp, rue, genre=None):
     """Établissements de la rue, ouverts et fermés ; au plus 7 requêtes par seconde."""
     verrou, dernier = threading.Lock(), [0.]
 
@@ -187,18 +207,18 @@ def sirene(voie, cp, rue):
     for d in D:
         for societe in d['results']:
             for e in societe.get('matching_etablissements') or []:
-                ns = numeros(e.get('adresse') or '', rue)
+                ns = numeros(e.get('adresse') or '', rue, genre)
                 if ns and e.get('code_postal') == cp:
                     r[e['siret']] = {'numeros': ns, 'enseignes': list(dict.fromkeys((e.get('liste_enseignes') or []) + [x for x in [e.get('nom_commercial')] if x])), 'societe': societe.get('nom_complet') or '',
                                      'code': e.get('activite_principale') or '', 'actif': e['etat_administratif'] == 'A', 'ouvert': e.get('date_creation'), 'ferme': e.get('date_fermeture')}
     return list(r.values())
 
 
-def terrasses(cp, rue):
+def terrasses(cp, rue, genre=None):
     r, debut = [], 0
     while True:
         d = json.loads(lire(VILLE + urllib.parse.urlencode({'where': f'adresse like "{max(rue, key=len)}" and arrondissement="{cp}"', 'limit': 100, 'offset': debut})))
-        r += [{'numeros': numeros(t.get('adresse') or '', rue), 'nom': t['nom_enseigne']} for t in d['results'] if t.get('nom_enseigne')]
+        r += [{'numeros': numeros(t.get('adresse') or '', rue, genre), 'nom': t['nom_enseigne']} for t in d['results'] if t.get('nom_enseigne')]
         debut += 100
         if debut >= d['total_count']: return r
 
@@ -219,7 +239,8 @@ def main():
     a, (x, y) = geocoder(o.adresse)
     if 'housenumber' not in a: p.error(f"numéro introuvable : {a['label']}")
     numero, cp = int(re.match(r'\d+', a['housenumber'])[0]), a['postcode']
-    rue = tuple(m for m in mots(a['street'])[1:] if m not in MOTS_VIDES)
+    voie = voie_seule(a['street']); genre = mots(voie)[0]
+    rue = tuple(m for m in mots(voie)[1:] if m not in MOTS_VIDES)
     print(a['label'])
     manquent = []
 
@@ -229,10 +250,10 @@ def main():
             manquent.append(nom); print(f"!! {nom.upper()} N'A PAS RÉPONDU ({type(err).__name__}) : décision prise SANS cette source, à relancer")
             return []
 
-    osm = [c for c in source('OpenStreetMap', lambda: commerces(x, y)) if not c['rue'] or numeros('1 ' + c['rue'], rue)]
-    source('Base adresse (numéros d\'OpenStreetMap)', lambda: numeroter(osm, rue))
-    etabs = source('Sirene', lambda: sirene(a['street'], cp, rue))
-    ville = source('Ville de Paris', lambda: terrasses(cp, rue)) if cp.startswith('75') else []
+    osm = [c for c in source('OpenStreetMap', lambda: commerces(x, y)) if not c['rue'] or numeros('1 ' + c['rue'], rue, genre)]
+    source('Base adresse (numéros d\'OpenStreetMap)', lambda: numeroter(osm, rue, genre))
+    etabs = source('Sirene', lambda: sirene(voie, cp, rue, genre))
+    ville = source('Ville de Paris', lambda: terrasses(cp, rue, genre)) if cp.startswith('75') else []
     if not cp.startswith('75'): print('Terrasses de la Ville : Paris seulement, pas consultées ici.')
     print('\nDécisions' + (f" (SANS {', '.join(manquent)})" if manquent else '') + ' :')
     R = decider(numero, osm, etabs, o.vu, ville, rue)

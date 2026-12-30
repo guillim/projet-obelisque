@@ -10,12 +10,14 @@ const lot = nom => { const p = paquet.inst.find(i => i.nom === nom)?.poses ?? []
 const ARBRES = paquet.inst.filter(i => i.modele === 'arbre'), arbres = ARBRES.flatMap(i => lot(i.nom)), L = k.monde.peuple.liste, gens = paquet.vie.gens;
 const chaises = paquet.sim.solides.filter(s => s.tag === 'zone-chaise');
 /** Terrasses : le milieu, le nombre de chaises, et la direction de la rue vue du café. */
-const TERRASSES = { 'Le Soleil d’or': [2133.6, -347.3, 10, -93], 'L’Annexe': [2137, -257.3, 12, 169], 'Les Deux Palais': [2137.9, -236.1, 10, 169] };
+const TERRASSES = { 'Le Soleil d’or': [2133.6, -347.3, 10, -93], 'L’Annexe': [2137, -257.3, 12, 169], 'Les Deux Palais': [2137.9, -236.1, 8, 169] };
 const autour = (x, y, r) => chaises.filter(c => Math.hypot(c.x - x, c.y - y) < r);
 
 describe('orfevres, les arbres et la vie', () => {
   it('deux jeunes platanes du relevé devant L’Annexe, petits, et plus aucun platane de l’ancien modèle', () => {
-    expect(paquet.inst.some(i => i.modele === 'platane')).toBe(false); expect(arbres.length).toBeGreaterThanOrEqual(100);
+    expect(paquet.inst.some(i => i.modele === 'platane')).toBe(false); expect(arbres.length).toBeGreaterThanOrEqual(90);
+    // T826 : quatorze arbres du parvis, à l'est de la ligne commune, sont maintenant à `notredame` seul
+    expect(arbres.filter(a => a.x > 2270)).toEqual([]);
     for (const [x, y] of [[2133, -256.5], [2131.9, -264.3]]) { const a = arbres.find(a => Math.hypot(a.x - x, a.y - y) < 0.1); expect(a, `${x} ${y}`).toBeDefined(); expect(a.e).toBeLessThan(0.8); expect(libre(a.x, a.y)).toBe(false); }
   });
   it('trois silhouettes et des tailles variées, tous inclinés, aucun houppier à hauteur de tête', () => {

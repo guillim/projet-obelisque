@@ -25,9 +25,11 @@ export function portesEntre(un, autre) {
 export const versPorte = (p, x, y) => [(x - p.x) * p.nx + (y - p.y) * p.ny, (x - p.x) * p.ny - (y - p.y) * p.nx];
 export const depuisPorte = (p, s, d) => [p.x + p.nx * s + p.ny * d, p.y + p.ny * s - p.nx * d];
 const dansPoly = (p, x, y) => { let d = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < p[i][0] + (y - p[i][1]) * (p[j][0] - p[i][0]) / (p[j][1] - p[i][1])) d = !d; return d; };
+// B1397 : `staticGap` d'une boîte vaut 0 dedans, jamais moins ; et une boîte longue dépasse tout filtre fixe
+const dedansSolide = (s, x, y) => { const r = s.kind === 'circle' ? s.r : Math.hypot(s.hw, s.hh); return Math.abs(s.x - x) <= r && Math.abs(s.y - y) <= r && staticGap(s, x, y) <= 0; };
 /** Libre à la voiture (ou, `pied`, au marcheur) en (x, y) : dans une aire de `sims`, hors des trottoirs, dans aucun solide ni voiture garée. */
 export const libre = (sims, pied = false) => (x, y) => sims.some(s => s.aire.some(b => Math.abs(boxU(b, x, y)) <= b.hw && Math.abs(boxV(b, x, y)) <= b.hh))
-  && (pied || !sims.some(s => s.trottoirs.some(p => dansPoly(p, x, y)))) && !sims.some(q => q.solides.some(s => Math.abs(s.x - x) < 9 && Math.abs(s.y - y) < 9 && staticGap(s, x, y) < 0));
+  && (pied || !sims.some(s => s.trottoirs.some(p => dansPoly(p, x, y)))) && !sims.some(q => q.solides.some(s => dedansSolide(s, x, y)));
 /** Sur la coupe de (x, y) dirigée par (ux, uy), de `de` à `a` m : la plus large plage libre d'un seul tenant, et celle qui contient (x, y). */
 export function plageLibre(bon, x, y, ux, uy, de, a) {
   let l = 0, max = 0, ici = 0, contient = false;

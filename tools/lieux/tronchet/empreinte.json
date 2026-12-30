@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 33,
+  "version": 35,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -1725,7 +1725,7 @@
    {
     "cle": "madeleine",
     "metier": "cafe",
-    "version": 3,
+    "version": 4,
     "x": -11.558,
     "y": 679.0,
     "nx": 0.999972,
@@ -1748,7 +1748,7 @@
    {
     "cle": "jamais",
     "metier": "vetements",
-    "version": 3,
+    "version": 4,
     "x": -14.3,
     "y": 706.3,
     "nx": 1,
@@ -1759,7 +1759,7 @@
    {
     "cle": "centrale",
     "metier": "opticien",
-    "version": 2,
+    "version": 3,
     "x": -14.3,
     "y": 713.35,
     "nx": 1,
@@ -1781,7 +1781,7 @@
    {
     "cle": "caramel",
     "metier": "chaussures",
-    "version": 1,
+    "version": 2,
     "x": 14.219,
     "y": 714.6,
     "nx": -0.999997,
@@ -1895,7 +1895,7 @@
    {
     "cle": "etamine",
     "metier": "vetements",
-    "version": 1,
+    "version": 2,
     "x": -14.3,
     "y": 846.55,
     "nx": 1.0,
@@ -1907,7 +1907,7 @@
    {
     "cle": "serenade",
     "metier": "vetements",
-    "version": 1,
+    "version": 2,
     "x": -14.3,
     "y": 853.1,
     "nx": 1.0,
@@ -1918,13 +1918,195 @@
    {
     "cle": "florine",
     "metier": "vetements",
-    "version": 1,
+    "version": 2,
     "x": -14.3,
     "y": 867.2,
     "nx": 1.0,
     "ny": 0.0,
     "demi": 2.8,
     "haut": 3.96
+   },
+   {
+    "cle": "embruline",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 10,
+    "version": 1,
+    "x": 14.502,
+    "y": 813.6,
+    "nx": -0.999996,
+    "ny": 0.002844,
+    "demi": 1.6,
+    "haut": 2.973
+   },
+   {
+    "cle": "falconetta",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 11,
+    "version": 1,
+    "x": 14.338,
+    "y": 756.1,
+    "nx": -0.999996,
+    "ny": 0.002846,
+    "demi": 3.9,
+    "haut": 3.1
+   },
+   {
+    "cle": "coronel",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 12,
+    "version": 1,
+    "x": -14.3,
+    "y": 873.85,
+    "nx": 1.0,
+    "ny": 0.0,
+    "demi": 2.85,
+    "haut": 3.1
+   },
+   {
+    "cle": "pierrot",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 13,
+    "version": 1,
+    "x": -14.3,
+    "y": 885.0,
+    "nx": 1.0,
+    "ny": 0.0,
+    "demi": 1.9,
+    "haut": 3.1
+   },
+   {
+    "cle": "savonine",
+    "metier": "beaute",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -14.3,
+    "y": 889.6,
+    "nx": 1.0,
+    "ny": 0.0,
+    "demi": 2.4,
+    "haut": 2.918
+   },
+   {
+    "cle": "lainiers",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 14,
+    "version": 1,
+    "x": -14.3,
+    "y": 927.15,
+    "nx": 1.0,
+    "ny": 0.0,
+    "demi": 6.15,
+    "haut": 2.942
+   },
+   {
+    "cle": "edensquare",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 15,
+    "version": 1,
+    "x": 15.305,
+    "y": 915.8,
+    "nx": -0.959259,
+    "ny": -0.282527,
+    "demi": 3.961,
+    "haut": 2.78
+   },
+   {
+    "cle": "natalune",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 16,
+    "version": 1,
+    "x": 17.587,
+    "y": 908.05,
+    "nx": -0.959261,
+    "ny": -0.282523,
+    "demi": 3.597,
+    "haut": 2.78
+   },
+   {
+    "cle": "welline",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 17,
+    "version": 1,
+    "x": 21.284,
+    "y": 895.5,
+    "nx": -0.959261,
+    "ny": -0.282522,
+    "demi": 2.606,
+    "haut": 2.78
+   },
+   {
+    "cle": "celadon",
+    "metier": "hotel",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 14.57,
+    "y": 837.45,
+    "nx": -0.999996,
+    "ny": 0.002846,
+    "demi": 3.25,
+    "haut": 3.044
+   },
+   {
+    "cle": "marechal",
+    "metier": "hotel",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": 14.485,
+    "y": 807.45,
+    "nx": -0.999996,
+    "ny": 0.002859,
+    "demi": 4.25,
+    "haut": 2.826
+   },
+   {
+    "cle": "christelle",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 18,
+    "version": 1,
+    "x": 14.366,
+    "y": 765.6,
+    "nx": -0.999996,
+    "ny": 0.002853,
+    "demi": 5.1,
+    "haut": 2.812
+   },
+   {
+    "cle": "marionnette",
+    "metier": "beaute",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -14.408,
+    "y": 949.95,
+    "nx": 0.999973,
+    "ny": 0.007311,
+    "demi": 3.05,
+    "haut": 2.695
+   },
+   {
+    "cle": "cafelin",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 19,
+    "version": 1,
+    "x": 14.328,
+    "y": 942.3,
+    "nx": -0.999972,
+    "ny": 0.007461,
+    "demi": 3.9,
+    "haut": 2.825
    }
   ],
   "pres_coupe": {
@@ -1945,25 +2127,28 @@
     "sol"
    ],
    "bords": "glace",
+   "ciel": [
+    "serenade"
+   ],
    "rogne": [
     "sol"
    ],
    "octets_en_plus": 51200
   }
  },
- "sha256": "694358978efd665ad20ecd14a31562de19199c3848c57af4fa3e7f70addacafe",
+ "sha256": "22910f8f3e9efd933614d869ef288a07e2481fa41528fe28b2170a1016365ae2",
  "annexes": {
   "tronchet-mathurins-v4.txt": "a005358026d32158302187372011ecd0f1135f5953665ed281364e29538d2d04",
   "tronchet-vignon-v5.txt": "551863c963a35ca00b53958326a61e3e9b7c9713e2331bf5c95ee4ebc86152a0",
   "tronchet-vignon-vignon-v3.txt": "171c70321e05226860da3758cd09125064f4fc1abca81c05a7fd74808bc27c03"
  },
  "pres": {
-  "tronchet-pres-madeleine-v3.txt": "40391555933d181ec0877673483ba4f18ad6f98fd069a20646e34fa04ac00aeb",
+  "tronchet-pres-madeleine-v4.txt": "ac7e8e04085e7a756a6154436955acc67d3e2a9e5a17fbb69a692cf6160520c0",
   "tronchet-pres-croizel-v3.txt": "46a86abca2d297fb30353b31a6736f3e7622d147472d69367214b3c5fa23fa9d",
-  "tronchet-pres-jamais-v3.txt": "6097867de22f99c5f56ebfa0800758bf6c3247b06636754846786d482b71b3b6",
-  "tronchet-pres-centrale-v2.txt": "71499d7d9be8478ed4e7952408c48307e955abc610f134646740f215ff17dab8",
+  "tronchet-pres-jamais-v4.txt": "e3730eeebe2b73073a2b06d5b80f1a06b875f1037bd57c5e4a9945aa935effad",
+  "tronchet-pres-centrale-v3.txt": "42103cd2be1f0486d254c7e14427f0d56005bdc2e2661fa7d93812996ecead14",
   "tronchet-pres-cuvex-v1.txt": "3c6cd330d7e36913c926b7455d84f37afc0dc7f3ef142959a89e68fddac9339f",
-  "tronchet-pres-caramel-v1.txt": "906a431a524ab612446edd100f89dcf5fef0b79d8ca6fae58e0f4dd723b6ad74",
+  "tronchet-pres-caramel-v2.txt": "8d9e40992783a3364754c14dbd5c182ff09245a5f6c7c71799a2dd71cf3c34f4",
   "tronchet-pres-kuiten-v2.txt": "14a11c7e232cae22ed0d892d5e9b825f3d00c9d81fa8871b39bfa2007d1c325c",
   "tronchet-pres-cosy-v2.txt": "0ef0be4a694e5aaeb4c5b2eb859ae94bfa7835d2f988d624a9d04405713823c8",
   "tronchet-pres-village-v2.txt": "af5081276e0fb81e985c23b857234df2fa64d29ce23ea955d4202de92bf527a0",
@@ -1973,8 +2158,22 @@
   "tronchet-pres-dimanche-v2.txt": "09ed47655e14c180edeaf0142c1b51e419697900c5da43aad3d2d937c28dc2fb",
   "tronchet-pres-tourmaline-v1.txt": "c2666854c40dc6faf895726cdff50a4b377e3f8aaf3ec1611e32f3af917509ee",
   "tronchet-pres-artus-v1.txt": "98e75245c1eb471382b50c3912e2710e8704773b76cd0b86af8a720f4e4448e8",
-  "tronchet-pres-etamine-v1.txt": "f0bbe5da6ac73f543d3898fd56992b5ca25754cd3ecb32908c347336a2475c41",
-  "tronchet-pres-serenade-v1.txt": "890ac5c2bcc1e9604d3c493cda7ea8573936d4b99efc14a9c0fd6552019e27a9",
-  "tronchet-pres-florine-v1.txt": "c5f8a889ae1bec57771ae66fe365a373ce161d56400f3f93974faa302efdb9a9"
+  "tronchet-pres-etamine-v2.txt": "0682b1ba9b9ccbc8c9f6e3fd6834b5f531269963ec7a55a5f55952ce7c132f3c",
+  "tronchet-pres-serenade-v2.txt": "c5880fae36264be563cc3a77458640ed2b31c2fb70982a7141b78ef5d3bf5e6a",
+  "tronchet-pres-florine-v2.txt": "0b9b41563565acd0e6da044a770de84db8748e1e168132111a756c045635b2f5",
+  "tronchet-pres-embruline-v1.txt": "261f2c66fb42cf11c3bcf8a3ff9cba5e297ec10b873d56233165235589d82704",
+  "tronchet-pres-falconetta-v1.txt": "c48c130bab9610bb9ab335143a313377e53b9a16ddbeec6c8fb345c5d7d97a7b",
+  "tronchet-pres-coronel-v1.txt": "e14262c6d79597850c13d7060c6cf654bde2031b946498f9cb83835b966d0d0e",
+  "tronchet-pres-pierrot-v1.txt": "dd5a890add2bdea58f719ff9053fa0a0ffeb0ae189fe2872e65940fb07f5d3bd",
+  "tronchet-pres-savonine-v1.txt": "60bdc1549d8f1931c25e30cef52dc2cc18fd142057ad320780bd75aaf490c377",
+  "tronchet-pres-lainiers-v1.txt": "df64fbcc89efec700a499dd2f06c2c13b2fd39eee100a96c1fff2f52abe0fc2a",
+  "tronchet-pres-edensquare-v1.txt": "723b51f0727156396447d816445ebdbc78bf1f421a6d4408c1069d25d3de2333",
+  "tronchet-pres-natalune-v1.txt": "9b0ab52958001f6dea6db114fd43485caae090ff31b777a7b6a7eff0bfa397d1",
+  "tronchet-pres-welline-v1.txt": "21b61072d1e68bf131f021f6035008455f1234f98496e9da8e15518848bbc19f",
+  "tronchet-pres-celadon-v1.txt": "f838fd7c67e627b634badfc8421be43bf10db8ef7bad4e3cd8478e4adb29beb5",
+  "tronchet-pres-marechal-v1.txt": "3f80af12cff536ace407a52c45d9bc16f9c374193399e0065fb09629384b85b8",
+  "tronchet-pres-christelle-v1.txt": "88ce858b62bd8d9f57dbb123b8b501184b887ffa84d380c1aeb9a5c71cdb2d49",
+  "tronchet-pres-marionnette-v1.txt": "d866ea6dab55dcdc877243295676fe9ef4ae765e9ddc90a926af9c7c4692a0c4",
+  "tronchet-pres-cafelin-v1.txt": "5a1085949f9cbe47571e4c8c53e35d57c68c0792297d7431365f9b588ca7b69e"
  }
 }

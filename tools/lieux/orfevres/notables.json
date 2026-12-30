@@ -7,7 +7,7 @@
    "x": 2106,
    "y": -158,
    "rang": 1,
-   "etat": "à faire",
+   "etat": "fait",
    "traits": [
     "façade sud de pierre crème pâle, baies en plein cintre, tourelle d’angle",
     "boulevard : pierre grise, bossages, colonnes, dôme",
@@ -18,8 +18,7 @@
     "Ville : volumes bâtis",
     "Panoramax 74b24ae0, 89ad2aae, c4f9cb07"
    ],
-   "tache": "T825",
-   "cout": "façades sur mesure et grille : le gros du lieu"
+   "piece": "tools/lieux/commun/facade_cite.py def palais"
   },
   {
    "osm": "r537263",
@@ -27,7 +26,7 @@
    "x": 2241,
    "y": -292,
    "rang": 1,
-   "etat": "à faire",
+   "etat": "fait",
    "traits": [
     "grand bloc de pierre du Second Empire, à l’est du boulevard",
     "soubassement à bossages, baies régulières",
@@ -38,8 +37,7 @@
     "Ville : volumes bâtis",
     "Panoramax 46b8ddd9"
    ],
-   "tache": "T825",
-   "cout": "façade courante haussée ; corps sur la cité à l’estime"
+   "piece": "tools/lieux/commun/facade_cite.py def palais"
   },
   {
    "osm": "w53601032",
@@ -47,7 +45,7 @@
    "x": 2164,
    "y": -154,
    "rang": 2,
-   "etat": "à faire",
+   "etat": "fait",
    "traits": [
     "grand dôme au-dessus du boulevard",
     "façade de pierre du Second Empire",
@@ -57,8 +55,7 @@
     "OSM (29 déc. 2026)",
     "Ville : volumes bâtis"
    ],
-   "tache": "T825",
-   "cout": "silhouette et dôme au loin"
+   "piece": "tools/lieux/commun/fleuve.py def dome"
   },
   {
    "osm": "r572449",
@@ -79,7 +76,7 @@
    "x": 2098,
    "y": -401,
    "rang": 2,
-   "etat": "à faire",
+   "etat": "fait",
    "traits": [
     "pont de pierre à arches basses, médaillons à N couronné",
     "parapet plein, candélabres",
@@ -90,8 +87,7 @@
     "Ville : volumes bâtis",
     "Panoramax 752a5f6f"
    ],
-   "tache": "T825",
-   "cout": "tablier praticable en amorce, arches en profil"
+   "piece": "tools/lieux/commun/pont_pierre.py class Pont"
   },
   {
    "osm": "w78328159",
@@ -99,7 +95,7 @@
    "x": 2292,
    "y": -390,
    "rang": 2,
-   "etat": "à faire",
+   "etat": "fait",
    "traits": [
     "arche unique de pierre sur la Seine, vers l’est",
     "parapet plein",
@@ -109,8 +105,8 @@
     "OSM (29 déc. 2026)",
     "Ville : volumes bâtis"
    ],
-   "tache": "T825",
-   "cout": "silhouette lointaine, une arche"
+   "piece": "tools/lieux/commun/fleuve.py def batir",
+   "raison": "silhouette lointaine, une arche ; le pont praticable est à `notredame`"
   },
   {
    "osm": "w53567907",
@@ -131,7 +127,7 @@
    "x": 2108,
    "y": -127,
    "rang": 2,
-   "etat": "à faire",
+   "etat": "fait",
    "traits": [
     "tour carrée à l’angle du Palais",
     "grande horloge dorée et bleue côté boulevard",
@@ -140,34 +136,43 @@
    "sources": [
     "OSM (29 déc. 2026)"
    ],
-   "tache": "T825",
-   "cout": "horloge et toit vus en enfilade (détails à l’estime, aucune photo vue)"
+   "piece": "tools/lieux/commun/fleuve.py def masse",
+   "raison": "silhouette, comble, lanternon et cadran carré ; détails à l’estime, aucune photo vue"
   },
   {
    "osm": "w53602684",
    "nom": "Hôtel-Dieu",
    "x": 2348,
    "y": -195,
-   "rang": 3,
-   "etat": "pas visible",
-   "traits": [],
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "longue aile de pierre claire à trois niveaux",
+    "comble d’ardoise bas à lucarnes",
+    "ferme la rue de Lutèce à l’est"
+   ],
    "sources": [
     "OSM (29 déc. 2026)"
    ],
-   "raison": "derrière la Préfecture, côté parvis : à `notredame`"
+   "piece": "tools/lieux/commun/fleuve.py def masse",
+   "raison": "aile de la rue de la Cité seule, silhouette ; le reste à `notredame`"
   },
   {
    "osm": "w53582123",
    "nom": "Pont au Change",
    "x": 2120,
    "y": -44,
-   "rang": 3,
-   "etat": "pas visible",
-   "traits": [],
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "chaussée droite dans l’axe du boulevard",
+    "parapets pleins de pierre",
+    "colonne du Palmier au bout"
+   ],
    "sources": [
     "OSM (29 déc. 2026)"
    ],
-   "raison": "à 150 m au nord, hors de l’aire"
+   "piece": "tools/lieux/commun/fleuve.py def masse"
   },
   {
    "osm": "w55893102",
@@ -291,13 +296,17 @@
    "nom": "Théâtre de la Ville",
    "x": 2176,
    "y": 41,
-   "rang": 3,
-   "etat": "pas visible",
-   "traits": [],
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "grand bloc de pierre claire",
+    "comble haut",
+    "à l’est de la place du Châtelet, ramené au bord du quai"
+   ],
    "sources": [
     "OSM (29 déc. 2026)"
    ],
-   "raison": "à 400 m au nord, rive droite, masqué par le Palais"
+   "piece": "tools/lieux/commun/fleuve.py def masse"
   },
   {
    "osm": "n677090325",
@@ -350,7 +359,7 @@
    "x": 2420,
    "y": -400,
    "rang": 1,
-   "etat": "à faire",
+   "etat": "fait",
    "traits": [
     "deux tours carrées de pierre claire, 69 m",
     "rose ouest entre elles",
@@ -359,8 +368,9 @@
    "sources": [
     "Panoramax 528d6a17"
    ],
-   "tache": "T825",
-   "cout": "décor lointain, à partager avec le lieu notredame"
+   "tache": "T826",
+   "cout": "décor lointain, à partager avec le lieu notredame",
+   "piece": "tools/lieux/commun/monument_loin.py poser"
   }
  ]
 }

@@ -2,12 +2,15 @@
 // choisies d'après ce qu'on atteint dans le lieu, à la caméra de jeu, et en fait UNE planche (qa/lieu/<nom>.jpg). Une sonde : pas dans
 // `--fast` ni dans `npm run check`. La dernière vue est la sortie vue de la place dans la nuit de fête (aucune zone n'y ouvre).
 // T748 : `--net` rend à `deviceScaleFactor: 2` et garde aussi chaque vue (planche « noms cachés »).
+// T1027 : entre deux photos rien n'est dessiné, le jeu tourne à l'horloge pressée et l'on attend ce qui arrive par le réseau (`voile.mjs`,
+// docs/lieux/controle.md). `IMAGES=anciennes` : l'ancienne façon, tout dessiné, sans horloge ni attente.
 // T364 : `--court` ne garde que cinq vues, sans la nuit ; `--vue x,y,cap` remplace les vues par les siennes (planche <nom>-vues.jpg).
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { lancer } from '../navigateur.mjs';
+import { horloge, voile } from './voile.mjs';
 
 /** Les vues : [nom, x, y, cap]. Chaque pose est la case atteinte la plus proche du point voulu (profondeur, travers). */
 function vues(k) {
@@ -41,7 +44,7 @@ const COURT = ['porte, de la place', 'axe, 15 %', 'axe, 50 %', 'fond', 'regard v
  *  un quatrième champ d'une vue libre est son nom ; `seuls` : le catalogue
  *  d'essai, ces lieux-là en chaîne et aucun autre (le premier s'ouvre sans ses parents : bien plus vite au bout d'une longue chaîne). */
 export async function planche(racine, k, { court = false, libres = [], net = false, chemin = [k.cat], horsJeu = false, fermees = [], porte = null, seuls = horsJeu ? [k.cat.nom] : null } = {}) {
-  const { cat, G, g } = k, nuit = !court && !libres.length, dist = path.join(racine, 'dist'), qa = path.resolve(racine, '../qa/lieu'), t0 = Date.now();
+  const { cat, G, g } = k, anciennes = process.env.IMAGES === 'anciennes', nuit = !court && !libres.length, dist = path.join(racine, 'dist'), qa = path.resolve(racine, '../qa/lieu'), t0 = Date.now();
   // toujours reconstruit : une planche d'un `dist/` d'avant ferait juger un autre lieu
   // T385 : un lieu hors du jeu s'ouvre seul, sans son parent, dans un catalogue d'essai écrit le temps de cette construction
   const index = path.resolve(racine, '../shared/lieux/index.ts'), livre = fs.readFileSync(index, 'utf8');
@@ -59,6 +62,7 @@ export async function planche(racine, k, { court = false, libres = [], net = fal
     const contexte = () => b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: net ? 2 : 1, hasTouch: true, isMobile: true });
     let p = await (await contexte()).newPage();
     p.on('pageerror', e => erreurs.push(e.message));
+    if (!anciennes) await p.addInitScript(horloge);
     // la boucle du jeu tourne (comme `zones.mjs`) : le chantier d'une zone avance d'image en image
     await p.goto(`http://127.0.0.1:${srv.address().port}/?zones=1&proches=0&hd=0#boucle`, { waitUntil: 'commit', timeout: delai });
     await p.waitForFunction(() => window.__game, null, { timeout: delai, polling: 500 });
@@ -66,26 +70,53 @@ export async function planche(racine, k, { court = false, libres = [], net = fal
     await p.evaluate(() => document.getElementById('go').click());
     await p.waitForFunction(() => window.__game.started(), null, { timeout: delai, polling: 200 });
     await p.evaluate(() => window.__game.npcCalm(true));
+    if (!anciennes) await p.evaluate(voile);
     const avancer = nb => p.evaluate(nb => new Promise(fin => { let i = 0; const tour = () => (++i < nb ? requestAnimationFrame(tour) : fin()); requestAnimationFrame(tour); }), nb);
-    const poser = async (x, y, h, nb = 20) => { await p.evaluate(([x, y, h]) => window.__game.setWalker({ x, y, h, vx: 0, vy: 0 }, h), [x, y, h]); await avancer(nb); };
+    const voir = v => (anciennes ? null : p.evaluate(v => { window.__voit = v; }, v)), presser = v => (anciennes ? null : p.evaluate(v => { window.__presse = v; }, v));
+    // `nb` images de jeu, pressées et sans dessin
+    const passer = async nb => { await presser(true); await avancer(nb); await presser(false); };
+    // ce qui arrive par le réseau suit le vrai temps : on l'attend, au lieu de le photographier en route
+    const enRoute = () => p.evaluate(() => window.__game.zones().zones.some(z => [z, ...(z.pres ?? [])].some(q => q.etat === 'charge' || q.etat === 'chantier')));
+    const stable = async ou => {
+      const dire = () => console.log(`  ATTENTION ${ou} : un voisin ou une devanture est encore en chargement, la vue peut en manquer`);
+      for (let k = 0; k < 4; k++) {
+        let vu = false;
+        for (const fin = Date.now() + 20_000; await enRoute();) {
+          vu = true;
+          if (Date.now() > fin) return dire();
+          await avancer(4);
+        }
+        if (!vu && k) return;
+        await passer(vu ? 90 : 20);
+      }
+      if (await enRoute()) dire();
+    };
+    // `attendre` à faux : les vues `fermees` montrent le lieu avant son ouverture
+    const poser = async (x, y, h, attendre = true) => {
+      await p.evaluate(([x, y, h]) => window.__game.setWalker({ x, y, h, vx: 0, vy: 0 }, h), [x, y, h]);
+      await passer(20);
+      if (attendre && !anciennes) await stable(`pose (${x.toFixed(0)}, ${y.toFixed(0)})`);
+    };
     const prendre = async nom => {
+      if (!anciennes) { await voir(true); await avancer(3); }
       const i = await p.evaluate(() => { window.__game.render(); const r = window.__game.renderer.info.render; return { appels: r.calls, triangles: r.triangles }; });
       const f = path.join(qa, `${cat.nom}-${String(faites.length + 1).padStart(2, '0')} ${nom.replace(/[^\p{L}\p{N}]+/gu, '-')} ${i.appels}dc ${Math.round(i.triangles / 1000)}k.jpg`);
       await p.screenshot({ path: f, type: 'jpeg', quality: net ? 92 : 80, timeout: delai }); fichiers.push(f); faites.push({ nom, ...i });
+      await voir(false);
     };
     // approcher chaque porte, de la place jusqu'au lieu (T383 : les zones qu'on traverse s'ouvrent d'abord), et l'attendre ouverte
     const etats = () => p.evaluate(() => window.__game.zones());
     for (const c of chemin) {
       const dernier = c === chemin.at(-1), z = dernier && porte ? { ...c, ...porte, nom: c.nom } : c;
-      if (dernier) for (const [nom, x, y, h] of fermees) { await poser(x, y, h); await prendre(nom); }
+      if (dernier) for (const [nom, x, y, h] of fermees) { await poser(x, y, h, false); await prendre(nom); }
       await poser(z.x - z.nx * 20, z.y - z.ny * 20, Math.atan2(z.ny, z.nx));
       const prete = async () => (await etats()).zones.some(q => q.nom === z.nom && ['ouverte', 'dedans'].includes(q.etat));
       for (const fin = Date.now() + 90_000; Date.now() < fin && !await prete();) await avancer(4);
       if (!await prete()) throw new Error(`la zone ${z.nom} ne s'est pas ouverte : ${JSON.stringify(await etats())}`);
       // la barrière d'une zone en chaîne finit de s'enfoncer
-      if (z.parent) await avancer(90);
+      if (z.parent) await passer(90);
     }
-    await avancer(20);
+    await passer(20);
     const L = libres.length ? libres.map(([x, y, deg, nom]) => [nom ?? `vue ${x} ${y} ${deg}`, x, y, deg * Math.PI / 180]) : vues(k).filter(([nom]) => !court || COURT.includes(nom));
     // une pose libre hors de ce qu'on atteint montre souvent l'intérieur d'un solide : le dire plutôt que de la faire juger
     for (const [x, y, , nom] of libres) if (!nom && g[G.c(x, y)] !== 2) console.log(`  ATTENTION vue (${x}, ${y}) : hors de ce qu'on atteint en marchant`);

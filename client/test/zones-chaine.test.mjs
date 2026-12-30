@@ -285,7 +285,8 @@ describe('reprise au dernier lieu (T481)', () => {
     // T531 : ce qui est dit de l'attente, à chaque image : la zone du joueur, puis sa parente
     expect(suivi[0][0].map(z => z.ouverte)).toEqual([false, false]); expect(suivi[0][0][1].arrive).toBe(false);
     expect(suivi.at(-1)[0].map(z => z.ouverte)).toEqual([true, true]); expect(suivi.some(([l]) => l[0].ouverte && !l[1].ouverte)).toBe(true); expect(suivi.some(([l]) => !l[0].ouverte && l[1].ouverte)).toBe(false); expect(suivi.at(-1)[0].map(z => z.arrive)).toEqual([true, true]); expect(suivi.at(-1)[0][0].recu).toBeGreaterThan(1000);
-    expect(t - t0).toBeLessThan(5);
+    // B839 : la barrière entre les deux zones s'ouvre d'un coup derrière l'écran (0,8 s mesurées, 2,2 s avec ses 1,2 s d'enfoncement)
+    expect(t - t0).toBeLessThan(1.4);
     expect([M.walker.x, M.walker.y, M.note.textContent]).toEqual([0, 720, 'seul, là où tu étais']);
   });
   it('près de la porte suivante : la parente n\'est pas abandonnée pour elle, et elle n\'est pas chargée', async () => {
@@ -302,7 +303,8 @@ describe('reprise au dernier lieu (T481)', () => {
   it('zone illisible : départ habituel, sans attendre les 15 s', async () => {
     casse = 'essai-a'; const t0 = t; await reprendre(0, 720);
     expect([M.walker.x, M.walker.y, M.note.textContent]).toEqual([27.8, -58, '']);
-    expect(t - t0).toBeLessThan(5);
+    // B839 : la barrière entre les deux zones s'ouvre d'un coup derrière l'écran (0,8 s mesurées, 2,2 s avec ses 1,2 s d'enfoncement)
+    expect(t - t0).toBeLessThan(1.4);
     // l'échec est oublié avant le test suivant
     casse = ''; await rester(makeWalker(-60, -100, 0), 31);
   });

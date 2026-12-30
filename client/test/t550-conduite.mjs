@@ -65,9 +65,9 @@ export async function poser(x, y, h, v, noms) {
 /** Suit `points` à la vitesse v (ou à celle du point, son troisième nombre) ; relève les chocs qui comptent, la vitesse la plus basse à moins de 25 m de la porte, le plus fort frein
  *  d'une barrière fermée (1 : aucun) et le nombre de lieux
  *  chargés à la fois. Les deux lignes de `H.frein` sont celles de jeu/pas.ts. */
-export async function rouler(s, points, v, { porte, config = DEFAULT_CAR, apres = () => {} }) {
+export async function rouler(s, points, v, { porte, config = DEFAULT_CAR, apres = () => {}, duree = 120 }) {
   const r = { chocs: [], vmin: Infinity, lieux: 0, frein: 1 }; let i = 0;
-  for (let p = 0; p < 60 * 120 && i < points.length; p++) {
+  for (let p = 0; p < 60 * duree && i < points.length; p++) {
     const [tx, ty] = points[i], dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy);
     if (d < Math.max(4, v * 0.25)) { i++; continue; }
     let e = Math.atan2(dy, dx) - s.h; e = Math.atan2(Math.sin(e), Math.cos(e));

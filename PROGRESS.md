@@ -10200,7 +10200,7 @@ Dessin, mesures et limites : `docs/details-esplanade.md`, « Dessiné à l'étap
 - Face au soleil : le premier réglage cassait la traînée en plaques blanches ; l'éclat suit maintenant à 0,7 le reflet de l'eau plate, et la traînée est continue.
 - Essai `t824-eau` : huit essais, qui tombent tous les huit sur les sources d'avant (surtout parce que les fonctions n'y existent pas ; le témoin de la trame mesure, lui, l'ancienne eau elle-même).
 - L'eau de `quai` et de `galerie`, déjà en ligne, change aussi. Devant la place et la nuit : mêmes formules (tout est pondéré par `vEst.x`, nul là-bas).
-- Non mesuré : temps par image. Non vérifié : iPhone, regression, nappes voisines superposées (B1296).
+- Non mesuré : temps par image. Non vérifié : iPhone, regression.
 ## T825 : `orfevres`, étape 2, façades (29 décembre)
 
 - Nouveau : `commun/facade_cite.py`, bâti sur `facade_dauphine.py` (dont `raccorder` est sorti, sans autre changement) et sur `boutiques_dauphine.Numeros`. Clés facultatives ajoutées à `fleuve.py` et `pont_pierre.py` (`docs/lieux/fiche.md`) ; `cite.tourelles` ôtée, plus personne ne s'en servait.
@@ -10709,6 +10709,25 @@ Paquet rebâti une fois avec toutes les devantures de `numeros/` (33 dessinées,
 - Vus en rendu logiciel avec le paquet : gestes à 3 m, 12 m, conduite réelle à la caméra du jeu, jour et nuit.
 - Non fait : essais de rendu, temps d'image, vitest entier, iPhone, écoute des sons.
 
+## T824 : `arts` – `pontneuf`, raccord (i), géométrie et budgets (30 décembre)
+
+- Porte unique (1500 ; -63,6), n (0,9672 ; 0,2541), en voiture, niveau 17 : 0,967 et 0,254 sont refusés, la normale doit être de norme 1 à 1e-4 près. Barrière 1,2 m après la porte. `pontneuf` sort de `HORS_JEU`, `style.fermees` devient `enfant: 1`. Le niveau 17 est celui d'`arts`, pas encore déployé.
+- `partage` en liste : ligne commune, vues `loin-pontneuf*` et `repli*`. `chez_voisin.oter` ôtait aussi des morceaux de ces vues dans l'aire du voisin (mur de bout, tablier de la passerelle) : corrigé pour tous.
+- Paquets, avant puis après : `arts` v10 -> v11, 44 962 -> 46 847 triangles, 35 -> 37 appels, 1044084 -> 1040524 octets ; `pontneuf` v7 -> v8, 50 949 -> 53 973 triangles, 28 -> 31 appels, 1 232 308 -> 1261412 octets. Au pire à deux lieux chargés, sur les vues de `npm run raccord` : 117 appels, 219 352 triangles (118 et 222 772 à la mesure d'avant).
+- Essais : `t822` traverse la porte dans les deux sens (en sprint, à 8 et 14 m/s), s'arrête à la barrière tant que le paquet manque, et demande la barrière éteinte une fois passé ; `t824-eau` accepte une seconde nappe seulement dans une vue du voisin ; `t824-facades` compare `uEchSol` à ce que demande chaque fiche (`paquet.style.grain_vrai`), sans nommer de lieu.
+- Non fait : temps d'image, suites de rendu, vitest entier, iPhone.
+
+## T824 : `arts` – `pontneuf`, raccord (ii), traversées (30 décembre)
+
+Essai `t824-traversees` (15 cas, environ 4 min) et porte fermée de `t822` reprise à ±4 m de l'axe. Trouvé : encoche invisible de l'aire au quai des Orfèvres (B1396), restes d'une barrière fixe au ras du sol à la porte (chez_voisin, seuil 0,6 m), `libre` aveugle aux boîtes (B1397) ; détail dans `docs/details-pontneuf.md`. Relecture des essais de (i) : chacun échoue sous mutation (barrière non effacée, porte décalée de 1 m, seconde nappe hors vue, fiche sans `grain_vrai`), fichiers remis ensuite. Suites de rendu non lancées par choix. Incident : `node test/check.mjs --help` a lancé la vérification complète, arrêtée après environ 2 min 30, l'étape `regression` entamée.
+
+## T825 : `pontneuf` – `orfevres`, raccord (i), géométrie et budgets (30 décembre)
+
+`orfevres` v8 en jeu, `pontneuf` v9 ; détail et budgets dans `docs/details-orfevres.md` et `docs/details-pontneuf.md`. `partage_quai.py` : `separer()`, clés `ici` et `labas`. Bâtir `pontneuf`, `orfevres`, `pontneuf` : l'aire recopiée d'un voisin n'est à jour qu'au second passage. B1396 : encoche fermée, `t824-traversees` exige le passage sans choc ; son bout est recule à 5 m de la porte (l'aire s'arrête maintenant 0,8 m après, `orfevres` prend la suite).
+
+Carte du jeu (`carte-plan.ts`) : avec un lieu de plus, « un doigt qui tremble » échouait (place des Pyramides à l'échelle 0,098). Le défaut existait déjà, l'échelle de départ de l'essai le manquait : sur douze échelles de départ, 12 noms changeaient deux fois sans les deux noms d'`orfevres`, 17 avec. Marge pour changer de place portée de 3 (6 depuis un trait) à 8 px : il en reste 0 et 1 (B1470). Essai inchangé.
+
+Essais repris : `t824-eau` (au plus une nappe par vue de voisin, au lieu de deux en tout : `pontneuf` a maintenant deux voisins), `t825-facades` (maisons à l'ouest de la rue de Harlay passées à `pontneuf` : 18 vitrines, 2 voisines). Non lancés : suites de rendu, vitest entier, temps d'image.
 ## T914 : les deux édifices notables de capucines (paquet v6, 30 déc.)
 
 - Ancien siège du Crédit lyonnais et Palais Berlitz, d'après des vues Panoramax redressées ; mesures, sources, choix et coûts : `docs/details-capucines.md`, « Édifices notables ». Code : `tools/lieux/commun/notables_capucines.py`, branché sur `FA.rangee` dans `boutiques_capucines.py`.
@@ -10788,6 +10807,29 @@ Trois personnages dont seule la bulle se lisait (relecture de `docs/personnages-
 - Essai `t934` : 8 sur 8 ; les 8 échouent sur les paquets de v28. Celui qui compare les clartés demande numpy : il ne tourne pas sur GitHub.
 - Non fait : essais de rendu, temps d'image, vitest entier, iPhone.
 
+## T826 : `orfevres` – `notredame`, raccord (i), géométrie et budgets (30 décembre)
+
+`notredame` v10 en jeu, `orfevres` v10 (v9 : la livraison T824) ; détail et budgets dans `docs/details-orfevres.md` et `docs/details-notredame.md`. Nouveau : `monument_loin.py` (`style.monuments_loin`), `style.clarte_porte`. Ôté : la silhouette de Notre-Dame de `palais_cite.py` et ses deux aides. Bâtir `notredame`, `orfevres`, puis recommencer jusqu'à octets stables.
+
+Défauts vus sur les planches et corrigés : relief de la préfecture resté devant le quai (vue absente du `repli`) ; pavillons d'angle coupés par la ligne ; marche de clarté du sol à la porte (140 contre 168, sur 255 ; 139 contre 142 après) ; vue de la rive gauche laissée allumée sur la vraie, un nom mal écrit dans `remplace` que `npm run raccord` ne signalait pas. `t826-raccord` compare donc `remplace` et `repli` aux noms des paquets, dans les deux sens.
+
+Parapet : `chez_voisin` ôtait celui d'`orfevres` dès x 2265, `notredame` ne commence qu'à la ligne, donc 4,6 m sans mur (vu par `t423-rues`) ; `partage[].garde` le rend. Le `socle` de 55 cm qui le remplaçait est ôté de `fleuve.py` ; `assise` ferme le dessous du parapet, où trois poses dos au quai voyaient le vide par l'ouverture de la caméra. `notables.json` de `notredame` : 49 défauts à l'entrée en jeu, corrigés (rang 3 pour ce qui ne se voit pas, pièces nommées) ; restent à faire Jean-Paul II et Goldoni.
+
+Vu sur la dernière planche : le relief est du pavillon d'angle de la préfecture (`orfevres`) perçait la façade que `notredame` dessine au même plan ; cette face est ôtée d'`orfevres`, et `t826-raccord` compte zéro triangle devant elle (43 avant).
+
+Fusion de `6b02d704` : niveau serveur 19, barrière en `enfant: 1`. Sur la carte, l'arrivée de `notredame` faisait changer « Place du Louvre » de côté sous un doigt qui tremble (`carte.test`) : « Quai des Orfèvres » déplacé de 10 m sur le quai.
+
+B1386 : cinq bancs du parvis remis ; `t826-arbres` exige leur place, leur siège et leur devant libre. Non lancés : suites de rendu, vitest entier, temps d'image, iPhone.
+## T824 : `arts` – `pontneuf`, raccord (iii), porte, chaussée et docs (30 décembre)
+
+- **Restes de barrière (B1396)** : `chez_voisin.oter` ôte aussi, dans un maillage `-mobilier`, ce qui est entre 2 cm et 0,6 m, sauf dans l'aire du lieu lui-même. Sans cette exception, un banc à (1501,8 ; -73,2), dans les deux aires, perdait son dessin et gardait son solide (deux règles de `lieu.mjs` en défaut). 140 triangles de meuble partis, dont ceux d'une même barrière à la porte de `galerie` (x 1104). Les paquets de `pontneuf`, `orfevres` et `notredame` ont aussi 30 à 56 triangles bas de meuble dans l'aire d'un voisin (compte fait sans l'exception) : non rebâtis, à regarder à leur prochaine version.
+- **Chaussée** : mesuré dans les feuilles de sol, le pavé d'`arts` avait une clarté de 178 et un rouge de 143, celui de `pontneuf` 142 et 134, des deux côtés de la ligne commune. `style.paves_vers` y mène le premier en 60 m : 142 et 134 des deux côtés. OSM : pavés jusqu'à (1550,8 ; -51,4), donc aucun joint dessiné à la porte ; l'enrobé commence chez `pontneuf`, comme avant.
+- **Maisons vues porte fermée** (`loin-pontneuf`) : un étage de baies de plus sous la corniche. Les pignons nus de `pontneuf` lui-même ne sont pas touchés (plafond de triangles).
+- `arts` v11 -> v12 : 46 847 -> 46 835 triangles, 37 appels, 1 040 524 -> 1 039 920 octets, textures 14,0 Mio. Au pire dans `npm run raccord` : 116 -> 117 appels. `pontneuf` (v9) et `galerie` (v11) non rebâtis.
+- Essais ajoutés à `t824.test.mjs` : aucun meuble bas chez `pontneuf`, même ton des deux côtés et jamais plus de 18 en 15 m. Les deux échouent sur le paquet v11.
+- Docs : histoire du lieu dans `docs/lieux/pontneuf.md`, `docs/details-pontneuf.md` ramené aux faits, cotes et sources ; crédits du quai et du Pont Neuf ajoutés à `README.md`.
+- Non fait : temps d'image, suites de rendu, vitest entier, iPhone.
+
 ## T924 : raccord de capucines à garnier, géométrie et budgets (30 déc.)
 
 - Porte (507 ; 893) ouverte à pied et en voiture ; `capucines` v8, `garnier` v11, `ZONES_PROTO` 17. Chiffres et choix : `docs/details-capucines.md` (« Raccord avec `garnier` »), `docs/lieux/garnier.md` (« T924 »), `docs/lieux/moteur.md` (`prendA`).
@@ -10813,6 +10855,14 @@ Trois personnages dont seule la bulle se lisait (relecture de `docs/personnages-
 - Les deux branches avaient pris le niveau 17. `main` le garde pour `esplanade` (et `invalides`, fermé) ; `arts` et `colonnade` passent à 18, `ZONES_PROTO` 18. Un serveur de niveau 17 ouvre `esplanade` et garde `arts` et `colonnade` fermés (`t822`, `t823-traversees`, `t789-traversee`). `invalides` demandera 19.
 - `brouillon.py` : `fermees`, `partage`, `sol_tenu` (T822) et `limite.vue`, repère facultatif (T789) ensemble.
 
+## T824 : fusion de `main` dans la chaîne `arts` – `pontneuf` – `orfevres` (30 décembre)
+
+- **Conflits** : `README.md`, `docs/details-arts.md`, `docs/lieux/arts.md`, `docs/domaines/zones.md`, `tools/lieux/commun/brouillon.py`. Les deux côtés sont gardés ; `arts` v12 l'emporte sur la v10. Lignes en double de `PLAN.md` retirées (fusion par union).
+- **Niveaux** : `ZONES_PROTO` passe à 19. 17 `esplanade`, 18 `arts` et `colonnade`, 19 `pontneuf` et `orfevres` ; `notredame` porte aussi 19 mais reste hors jeu : si un serveur de niveau 19 est déployé avant son ouverture, la monter d'un cran. `invalides` prendra 20. Essai t822 : un serveur de niveau 18 laisse `pontneuf` fermé, un de niveau 19 l'ouvre.
+- **`chez_voisin.py` de `main`** ôte des morceaux bas qu'il laissait. `arts` identique (v12, 1 039 920 octets). `pontneuf` v10 : 1 285 032 octets (1 285 244), 32 triangles en moins, deux pieds de bornes chez `colonnade`, qui dessine les siennes. `orfevres` v9 : 30 triangles en moins, les pieds de la barrière du bout est. Avec l'ancien `chez_voisin.py`, `orfevres` ressort à l'octet près : c'est la seule cause.
+- **Trouvé en route** : le haut de cette barrière était déjà ôté en v8 (elle est sur l'aire de `notredame`), on s'arrêtait donc devant deux pieds. Sans eux, `marche-mur-invisible` compte 24 cases à (2270,4 ; -360,9). `style.fermees` dessine maintenant une barrière entière, `fermee-notredame`, à 1,2 m de la porte : 0 case, 1 085 912 octets, 40 245 triangles au pire, 37 appels sur 40. À l'ouverture de `notredame` : `enfant: 1`. Essai dans `t825-raccord`.
+- **Non lancé** : suites de rendu, vitest entier, temps d'image, vrai iPhone.
+- **Seconde fusion** (`main` à T962 et T970) : sans conflit ; lignes en double de `PLAN.md` retirées, `arts`, `pontneuf` et `orfevres` inchangés.
 ## T789, correction groupée après la relecture à pied des Invalides (30 déc.)
 
 Repère local I : `RepereLieu(-200, -965, -68.6)`. Écart = part des pixels qui changent de plus de 24 sur 255 en une image, joueur immobile.
@@ -10844,6 +10894,31 @@ Repère local I : `RepereLieu(-200, -965, -68.6)`. Écart = part des pixels qui 
 - `t553` : le fond d'une vitrine se mesure sur la réunion de ses morceaux de photo (seuils inchangés, 1,50 m et 0,50 m) ; la photo de Cuvex, rangée en plus petits morceaux, n'avait plus de triangle de 1,50 m. Essai `t962`, 15 contrôles ; sans les trois boutiques, il échoue.
 - Non fait : essais de rendu, temps d'image, vitest entier, iPhone, écart ΔE.
 
+## T824 : `pontneuf`, correction après relecture (30 décembre)
+
+- Relecture : « corriger d'abord ». `pontneuf` v11, `arts` v13. Budgets de `pontneuf`, v10 puis v11 : 55 462 puis 56 895 triangles au pire, 33 appels, 1 285 032 puis 1 447 080 octets, 15,5 puis 18,1 Mio.
+- **Trous de ciel** : rayons à hauteur d'œil (1,7 m), 55° de large, un demi-degré de pas, le paquet seul sans arbres. Rayons vides juste sous l'horizon, v10 puis v11 : 77, 69, 39, 9, 7, 29 puis zéro aux six vues ; juste au-dessus : 77, 69, 75, 33, 7, 31 puis zéro. `t824-correction.test.mjs` échoue sur v10 (deux essais sur trois).
+- **Grand magasin, église, Colonnade** : `fronts_loin.py`, une feuille peinte et des reliefs simples. La Colonnade perdait son corps central à l'élagage, tenu pour caché par `colonnade`, qui n'est jamais montrée en même temps : d'où `style.vue_chez`.
+- **`t423`** (B1460, clos) : 94 poses fautives sur 1 521. `assise` ferme le dessous des murs de quai ; restaient trois poses par une fente entre le mur et la culée, aux deux coins du pont : murs prolongés jusqu'à elle. Essai inchangé.
+- **Guichet de la Colonnade** ouvert de part en part : son fond et un côté tombaient dans l'aire de `carree` et de `colonnade` (`t715-murs`).
+- **`arts` v13** : mêmes volumes que `pontneuf` porte ouverte ou fermée.
+- Store du 13 : « BEDOS » entier. Rue d'entrée de la place Dauphine : devantures sombres éclaircies (`nuit`). Carte : le square est dessiné en vert à sa place ; son nom part du bord ouest de la terrasse, car un nom doit être dans l'aire (`carte.test.ts`) et on ne descend pas au square.
+- Photos : Wikimedia Commons et Panoramax ont limité les demandes ; proportions fines du grand magasin supposées.
+- Non fait : essais de rendu, temps d'image, vitest entier, iPhone, nuit.
+## T825 : `pontneuf` – `orfevres`, raccord (ii), traversées (30 décembre)
+
+`client/test/t825-traversees.test.mjs` : d'`arts` au bout du parvis à pied et en sprint, voies à 8 et 14 m/s, bords, porte, bout est, voitures garées. Trouvé dans la v10 : deux débouchés sans rien de dessiné (rue de Harlay, rue de Lutèce) et une voiture garée coincée contre une borne ; corrigés en v11. Mutations vues échouer : paquet jamais reçu (traversées), monde sans solides (bords), paquet jamais livré (porte), niveau non appliqué (essai de niveau 18). Aucun essai de rendu.
+
+## T826 : `notredame`, correction groupée après relecture, v11 (30 décembre)
+
+- Cinq bouts (Cité, Arcole, Cloître, square, promenade) fermés par des rangées inventées : retirées. À la place, `style.fonds` (maisons de l'atlas), `style.fleuve.sols`, `masses`, `ponts_loin`, `rives`, `eau`, `grilles` et 76 arbres, sur les tracés du relevé OSM.
+- `cavalier.py` : `socle_pierre`, actif avec la clé `grave` de la fiche. `fleuve.py` : clé facultative `croisee` des masses. `notredame.py` : `caches.py` juge aussi `sculpture-nd`.
+- Triangles au contrôle : 55 898 (v10), 59 349 (v11). La cible de 57 000 du brief est dépassée de 2 349, la règle de 60 000 tenue. Coûts par ablation, avant les derniers réglages : masses 1 796, fonds environ 1 070, ponts 698, rives 544, grilles 201.
+- Coin nord de la porte ouest : une boîte d'aire en biais ; deux redans au raccord avant, aucun après.
+- Essai : `t826-notredame.test.mjs`, « aucun bout de rue n'est fermé par une façade », avec un mur témoin à 10 m qui le fait échouer.
+- Façades en double avec `orfevres` (T993), mesurées sur les paquets : le mur arrière à y -236, à l'ouest de x 2255, passe de `notredame-murs-dos` à `repli-mur-dos` (`style.partage.ici`), éteint quand `orfevres` est montré : 120 m² doublés avant, 67 après. Restent aussi 29 m² à x 2273 et 19 m² à y -353 : ces murs portent le pavillon d'angle, plus haut (36,7 m) que le toit d'`orfevres` (25 m), et les ôter ouvrirait un trou.
+- La fontaine du square est un vrai bassin (`zone-bassin`) : `notredame` est rangé sous la clé `louvre` de `client/test/bassins.mjs` ; t1084 et b1091 passent, 40 essais.
+- Non lancé : suites de rendu, vitest entier, iPhone.
 ## T980 : relecture de T932 et T933 (30 décembre, branche `claude/eager-gates-3aswhi`)
 
 - File aux crêpes : `HOLD_T` 90 -> 30 s, `APRES_CREPE_CD = HOLD_T`. Sur 5 parties de 600 s en Node (sans joueur) : crêpe en main dans la file 480,5 s avant, 0 après ; file moyenne 3,54, vide 0 s, 26 servis, identiques avant et après.
@@ -10874,6 +10949,13 @@ Ex-T776 (numéro pris sur `main` entre-temps). Résultat, budgets et limites : `
 - Essais, `t971-numeros-gare.test.mjs` : ceux des dessinateurs, réunis.
 - PR 390, deux échecs sur GitHub : `t425` (stores bas du 111 et du 117, raccourcis ; `docs/lieux/havre.md`) et `t971-numeros-gare` (pas de numpy : `client/test/lieu/python-fige.mjs` relit une sortie figée). Pour une version neuve, `lieu.py --tours` lit le paquet du même nom dès `amsterdam` : renommer d'abord l'ancien (`git mv`).
 - Non fait : essais de rendu, vitest entier, temps d'image, iPhone.
+## B1455 : devantures de la gare, reprises de la relecture (30 déc. 2026)
+
+- `t553` ne lisait que les commerces de la fiche. Étendu aux `LIGNES` et lancé sur la v27, il a trouvé : Garnier sans fond (104 tranches sur 104), Frie (54 sur 54), Bradier (16 sur 56), Tamarin (10 sur 24), le retour du 2 rue d'Amsterdam sans glace ni nom. Corrigé dans les façades, seuils inchangés.
+- `havre.test` compte les dalles d'abri par leur aire (3,68 m² par triangle) : la salle du 111, profonde de 0,62 m, tombait dessus par hasard ; ramenée à 0,60 m plutôt que de changer le compte.
+- Budgets : `docs/lieux/havre.md`. Vues comparées à celles de la v27 et aux photos.
+- Pas vus en image : Frie et le store du 101 (la barrière arrête le joueur : de loin et de biais seulement), Tamarin (14 place du Havre), le rond du 43 rue Pasquier après son dernier décalage de 23 cm.
+- Non fait : essais de rendu, temps d'image, vitest entier, iPhone, nuit.
 ## T990 : `elysees` v17 et `rondpoint` v18 (30 décembre)
 
 - La bande flottante de T961 : deux triangles de `pierre-a`, le pignon posé par `FA.comble` au bout (-1068,1 ; -36,9) du front. `sans_pignon` donne à ce bout un onglet de 1e-6 : le pignon tombe, le brisis garde sa longueur.
@@ -10901,6 +10983,21 @@ Ex-T776 (numéro pris sur `main` entre-temps). Résultat, budgets et limites : `
 - **Contrôles** : tsc ; 584 essais ciblés sur 56 fichiers ; `check --lieu tronchet` (487 essais). Essais neufs mis en échec : sept par un paquet reconstruit sans montre géante, bracelets, deux caleçons, `a_lombre` ni `drapeau` ; deux par le paquet d'avant `devant` et les lampes. Les autres (plafonds, copies, tables, porte, densité) n'ont pas été mis en échec. Photos de face et à 45° des deux côtés à 3, 6 et 12 m, simple et HD, sur la version finale.
 - **Non fait** : essais de rendu, vitest entier, iPhone. Le dessous de la toile est un peu plus brun et l'appui des glaces plus gris dans la simple (défauts déjà connus). Drapeaux et terrasses des autres lieux non regardés : B1452.
 
+## T825 : `orfevres` v12, correction après relecture (30 décembre)
+
+Huit points de relecture repris d'un coup ; décisions et budget dans `docs/details-orfevres.md`, « Correction après relecture ». Les fonds sont des `masses` et des `rangees` de `style.fleuve`, coupés par `style.partage` (`repli` et `loin-notredame`), sans matière nouvelle. L'essai de la terrasse pousse le marcheur 4 s à 31 caps depuis cinq points et refuse moins de 2,5 m parcourus : 103 arrêts sur 155 dans la v11, aucun dans la v12. `README.md` cite désormais `orfevres` et `notredame`. Non fait : suites de rendu, mesure du temps par image, iPhone.
+
+## T824 : fusion d'origin/main (25d0f24b) dans la chaîne Pont-Neuf, quai des Orfèvres, Notre-Dame (30 décembre)
+
+- **Niveau de serveur** : 19 est pris sur `main` par `invalides` ; `pontneuf`, `orfevres` et `notredame` passent à 20, `ZONES_PROTO` 20. Aucune branche distante ne prend 20 ; `claude/lieu-batignolles` (T880) prend 19 elle aussi et devra monter. Un serveur de niveau 19 laisse les trois lieux fermés : `t822.test.mjs`, `t825-raccord.test.mjs`, `t826-raccord.test.mjs` (ce dernier essai est nouveau).
+- **`brouillon.py`** : `limite` est une liste (main), `partage` un objet ou une liste (la chaîne), une entrée sans `ligne` est ignorée (`opera`).
+- **Paquets rebâtis** (`arts` v13, `pontneuf` v11, `orfevres` v12, `notredame` v10) : identiques à l'octet, aucune version montée.
+- **Correction d'`orfevres` (v12, 70e38daa)** fusionnée ensuite. À la porte de `pontneuf`, aucune façade n'est dessinée deux fois ; entre `orfevres` et `notredame`, si, et déjà avec la v11 : T993.
+- **Page** : 4 894 510 octets contre 4 893 856 pour `main` (3ce2e7c5).
+- **Niveau 21** : `main` (7092061e, Grands Boulevards, T924) a pris 20 pendant les contrôles ; `pontneuf`, `orfevres` et `notredame` montent à 21, essais compris (un serveur de niveau 20 les garde fermés).
+- **Carte** : `capucines` et nos lieux réunis, deux noms (« Rue de Rome », « Rue Pasquier ») manquaient à l'ouverture en 667 × 311 (`carte.test.ts` ; `main` seul passait). Le plan plus grand baisse l'échelle de départ : `ouvrir` va jusqu'à sept fois plus près au lieu de six ; essai inchangé, 45 sur 45.
+- **Ancien B1398 en double** : la bascule de « Place Vendôme » sur la carte rejoint B1005 (B1470, pris un moment, est à `opera` sur `main`).
+- **Seconde fusion** (`main` à 6d661f025, devantures de la rue du Havre ; `notredame` v11 de f5da22a78) : sans conflit. Les quatre lieux rebâtis (`--tours`) : `arts` v13, `pontneuf` v11 et `notredame` v11 identiques à l'octet ; `orfevres` passe en v13 (1 190 228 octets, 1 190 308 en v12), car il cuit une copie lointaine de `notredame`, passé en v11 : 30 triangles de `loin-notredame-volumes` et un potelet près de (2271,5 ; -353,8) en moins, rien d'autre. `havre`, `pepiniere` et `amsterdam` non rebâtis avec le code commun de la chaîne (relevés absents de la machine).
 ## T991 : rue Tronchet HD, lot 6 (30 déc.)
 
 - **Choix** : Étame, Aubaine et Sophie-flore, voisines à la suite d'Arthus. Les trois sont du métier `vetements` : entre 840 et 893 m, côté ouest, c'est le seul prêt. Elles diffèrent par la recette (couleur de la pièce, plan des glaces, porte, pièces maîtresses), pas par le métier.
@@ -10911,6 +11008,15 @@ Ex-T776 (numéro pris sur `main` entre-temps). Résultat, budgets et limites : `
 - **Photos** : face et 45° des deux côtés à 3, 6 et 12 m, bascule à 11,5 et 12,5 m, simple et HD, sur la version finale ; dallage pareil dans les deux.
 - **Étude** pour finir la rue : `docs/lieux/devantures-hd.md`, « Finir la rue ».
 - **Non fait** : essais de rendu, vitest entier, temps d'image, iPhone.
+
+### T1010 : relecture à froid de T991, corrigée (30 déc.)
+
+- **Ciel par le haut des glaces** (Aubaine, Sophie-flore) : cause confirmée, `allege` ôtait le panneau posé contre le jour avec l'envers du mur ; il ne prend plus que les faces qui tournent le dos à la rue. Étame, glace plus basse, n'a pas ce panneau et ne fuyait pas ; aucune autre boutique ne passe par `allege`.
+- **Fente au-dessus des portes** : réelle, 5 mm entre le panneau et le plafond de l'embrasure, à six portes (Madeleine, Jamais, Centrale, Caramel, Aubaine, Sophie-flore) et non deux ; fermée sans un triangle.
+- **Essai `t1010`** : onze yeux sur le trottoir, tout le haut des baies des dix-huit boutiques, 6,4 s. Six échecs sur les anciens paquets, aucun ensuite. Un cas de plus pour les pyjamas d'Étame, qui échoue aussi sur l'ancien paquet.
+- **Vêtements** : bretelles, cols et ceintures suivent le buste ; manches rentrées et cintres écartés de 47 et 46 à 50 cm. 5 813, 4 098 et 5 940 triangles (5 799, 4 068, 5 920).
+- **Bascule d'Aubaine** : la simple ne montrait pas le reflet du ciel de la HD (opacité 0,42 en haut des glaces), très visible sur une pièce noire. `pres_coupe.ciel` le met dans sa photo. À 11,5 m, haut de la salle : 18, 15, 32 avant ; 51, 54, 71 après ; HD 54, 54, 65. Imposte : 13, 15, 28 ; 30, 33, 46 ; HD 41, 39, 47. Reste un peu plus bleu et plus sombre que la HD ; aucun essai ne garde cet accord, seulement les photos.
+- **Contrôles** : tsc, `docs.mjs`, 438 essais ciblés sur 26 fichiers. **Non fait** : essais de rendu, vitest entier, temps d'image, iPhone.
 
 ### T991, relecture de T971 (30 déc.)
 
@@ -10924,6 +11030,30 @@ Ex-T776 (numéro pris sur `main` entre-temps). Résultat, budgets et limites : `
 - `a_lombre` posé dans les six recettes. Madeleine, Croizel, Jamais et Centrale avaient des normales à 0,855 à 0,875 vers le soleil (206 à 463 sommets) : à 3 m, le flanc d'un montant sur deux et l'appui des glaces étaient crème. Même pose avant et après : ils ont repris la couleur du bois, rien d'autre ne change.
 - Kuiten et Cosy : aucune normale vers le soleil, paquet identique. L'essai « côté ombre » de `t971` lit maintenant les six ; les anciens paquets des quatre autres dépassent sa borne (0,02).
 - Même nombre de triangles et de textures ; de 764 à 952 octets de plus par boutique, `tronchet` v33 au même poids.
+
+## T995 : pose automatique des intérieurs, essai rue Tronchet (30 déc., d'abord numérotée T992)
+
+- **Outil** : `tools/lieux/commun/pres_auto.py` relève les façades en rejouant le constructeur du lieu, trie, pose, bâtit. Détail et tableau : `docs/lieux/devantures-hd.md`, « Pose automatique ».
+- **Ordre** : trois boutiques d'abord (Comptoir des Cantonniers, Savon, Éden Parc), puis fusion de T991 et les neuf possibles de la rue.
+- **Lames grises** (Marionneau et l'hôtel Masséna, à 6 m de biais) : murs aveugles des paquets voisins, cachés par la façade simple. Trouvés par le calcul (`intrus`), boutiques refusées : cinq dans la rue.
+- **Éclats** : portant de Comptoir des Cantonniers à 15,2, bouton de meuble de Savon à 16,0 (borne de `t743` : 12). Le calcul du jeu est refait dans l'outil : pièce poussée, ou facette de la salle tournée vers la rue.
+- **Fausse alerte** : tout le côté est refusé d'abord, à cause d'écrans dressés d'une feuille de sol que le jeu ôte (`solPlat`).
+- **Garnitures** : le même mannequin deux fois par vitrine, puis des vitrines d'objets bas sans mannequin ; réglé par l'alternance debout / bas et le compte des modèles.
+- **Essais adaptés** : `b1108`, `t743`, `t758`, `t931`, `t934`, `t971`, `t991` supposaient toute devanture proche faite à la main ; leurs seuils n'ont pas bougé, ils lisent `pres-auto.mjs`.
+- **Coût** : lieu +892 octets, page +21 octets, 0 Mio de textures.
+- **Haut des glaces** : aucun ciel au-dessus des neuf vitrines, vu à 3 m et à 1,6 m vers le haut (la pose automatique n'appelle pas `allege`). Quatre boutiques plus hautes que la salle (2,95 m) montraient le chant du plafond devant l'imposte et un trait de jour dans les angles : un linteau les cache. Reste une bande de pierre à droite de la porte de Colombine, déjà là dans la devanture simple (B1479).
+- **Contrôles** : tsc ; `docs.mjs` ; vitest ciblé de la rue et `check --lieu tronchet` ; `havre`, `vignon`, `malesherbes`, `amsterdam` et `tronchet` rejoués avec `--pres`, aucun paquet changé. `-0` écrit pour une normale nulle : `lieux.test` rouge, corrigé dans `poser`. Sans la marque `auto` dans la fiche, `t995` échoue.
+- **Non fait** : essais de rendu, temps d'image, vitest entier, iPhone.
+
+### Suite : mise en ligne, `tronchet` v35 (30 décembre)
+
+- **Fusion** de T1010, T996 et `main` : sources des deux côtés gardées, `solidesVoisins` compris, paquet rebâti ; les 18 boutiques à la main identiques à celles de T1010. `t1010` lit maintenant aussi les baies des boutiques automatiques : aucun ciel, 32 boutiques.
+- **B1477** : murs taillés au bord de la pièce par l'outil, clé `pres/<clé>` ou `<lieu>/voisin`. Premier jet arrêté au haut de la glace : une lame grise pendait du plafond (Hôtel Masséna, Christine Faure) ; taillé jusqu'au plafond.
+- **B1484** (déjà en ligne, corrigé) : la coupe de la porte `vignon` emportait des triangles de la vitrine peinte de Café Bouton, la simple s'ouvrait sur la rue ; `couper` les lui rend.
+- **Essai à blanc sur `mathurins`**, dans une copie, rien de livré : cinq défauts d'outil (clés à tiret refusées ; coordonnées restées dans le repère tourné de la rue ; arrêt faute de photo quand aucune HD n'est faite à la main ; boutique d'angle posée deux fois ; lampe dans la réception d'un hôtel étroit).
+- **Essais touchés** : `t743`, borne de 12 gardée pour le mat, 25 pour le laiton au soleil (18,2 mesuré, 2 à 4 sommets par boutique) ; `b1108`, pour une automatique seulement, le retour peut toucher le mur derrière un soubassement plus saillant (Christine Faure, 2,3 cm contre 6,2) ; `t995`, un mur caché peut céder jusqu'au plafond. Sans les retours, `b1108` échoue sur les 14 ; sans l'ouverture, l'essai B1477 échoue.
+- **Contrôles** : tsc ; `docs.mjs` ; `check --lieu` de `tronchet`, `vignon`, `haussmann` ; 643 essais ciblés. **Non faits** : essais de rendu, temps d'image, vitest entier, iPhone.
+
 ## T992 : `georgev` v15, les deux corps bas (30 décembre)
 
 - Fiche : `fronts` coupés à 125,5 et 244,9 (repère du lieu), quatre `pans` avec `maisons_fixes` et `pieds` à z 10, `sans_souche` en (-1600,4 ; -36,4) et (-1605 ; -51). `brouillon.py` : pas de vitrine si `FA.pied`. `facades.py`, `souches()` : saute celles de `sans_souche` sans changer le tirage des suivantes.
@@ -10936,6 +11066,98 @@ Ex-T776 (numéro pris sur `main` entre-temps). Résultat, budgets et limites : `
 - **B1470** : la tranche isolée était le kiosque à journaux du relevé (12 m²), monté comme un immeuble. `style.kiosques_releve` (nouvelle clef de `brouillon.py`) l'ôte du bâti et pose le kiosque du jeu ; `ilots` rend le nez de trottoir.
 - **B1310** : deux contours d'`ecarter` ôtent 22 murs nus de `loin-fayette-volumes` ; 18 228 rayons tirés du sol sans une différence.
 - **B1440** : la maison du coin passe en `volumes` `voisin` dans `fayette`. Première version : `opera` rendu, 212 rayons sur 848 passaient au travers du coin de la vue de remplacement, dont `pixels` ôtait les petites pièces ; `repli.garder` les tient toutes.
-- **`haussmann` rebâti** : sa feuille de sol doit rester celle d'`opera` (942 octets d'écart sinon, 15 admis). Les comptes exacts de `t559-raccord` suivent : un kiosque de plus, deux potelets de moins. Ces deux potelets et huit déplacements viennent des outils, à l'identique sans T991.
+- **`haussmann` rebâti** : sa feuille de sol doit rester celle d'`opera` (942 octets d'écart sinon, 15 admis). Les comptes exacts de `t559-raccord` suivent : un kiosque de plus, deux potelets de moins. Ces deux potelets et huit déplacements (cinq d'environ 0,8 m ; 1,6 m en (12,85 ; 1032,87), 1,2 m en (103,12 ; 1056,06), 0,4 m en (130,71 ; 1048,12)) viennent des outils, à l'identique sans T991.
 - **Poids** : `opera` 1 856 464 puis 1 859 976 octets, `fayette` 1 582 116 puis 1 601 288, `haussmann` 1 935 080 puis 1 937 564 ; plafonds inchangés.
 - **Essai** : `t991-carrefour.test.mjs`, 7 cas sur 8 rouges sur les anciens paquets (le huitième garde les façades pleines). Aucune suite de rendu lancée.
+
+## T996 : les passants contournent ce que dresse un lieu voisin (30 décembre)
+
+- **Cause confirmée** : `peuplerPas` ne lit que les solides du paquet du lieu. Le passant de `fayette` est le numéro 7 de sa liste, en (447,4 ; 1152,3).
+- **Balayage des lieux deux à deux** (passants contre solides des autres, à moins de 0,19 m, la marge la plus courte d'un lieu avec les siens) : d'autres cas dans `augustin`, `galerie`, `havre`, `malesherbes`, `tronchet`, `vendome`, `vignon`.
+- **Règle** : `catalogue.solidesVoisins` de la fiche, sans toucher aux paquets ni aux versions ; 14 boîtes dans 8 lieux. Seuls les passants de ces 8 lieux sont retirés au sort, toujours de façon déterministe. Les voitures garées ne changent pas, et aucune ne touche un solide voisin (balayé aussi).
+- **Joueur** : seul le kiosque est `plein` (dessiné par la vue de remplacement de `fayette`). Les potelets, bornes et bancs des autres lieux ne sont pas dessinés chez celui qui les contourne : les rendre solides y aurait mis des arrêts invisibles (vu au contrôle des lieux).
+- **Essai** : `t996-voisins.test.mjs`, ses deux cas rouges sur l'ancien état ; il échoue dès qu'une reconstruction fait repasser un passant dans un solide voisin (ajouter alors l'entrée à la fiche, puis `lieu.py --catalogue`).
+- Aucun essai de rendu, rien vu à l'écran.
+
+## T1020 : petites idées du backlog, outils, essais et démarrage (30 déc., builder, branche `claude/t1020-outils`)
+
+- Faites : B1272 (sol au-delà de la dernière marche refusé, `limite.py`), B1187 (`brouillon.py` : aire sans repère, repère sans `etages_max`, ce dernier cas sans essai), B1094 (`t715` lit les `LIGNES` des numéros : aucune enseigne pâle de plus), B1110 (`#recharge` : 60 s de silence, plus de durée totale), B839 (barrière entre deux zones d'un coup sous l'écran : étape de 2,23 à 0,82 s dans l'essai Node ; l'annonce garde ses 1,2 s, donc un peu longue), B648 (copie locale des personnes : 0,4 s par étape de lecture, pas pour les cinq ; effet non mesuré en navigateur).
+- Close : B606 (`large` et `teinte` servent : 5 lots sur 232, paquets `orfevres` et `notredame`).
+- Abandonnées : B840 (42 ms une fois ; ouvrir le son hors du toucher ne s'éprouve que sur iPhone, au risque de le rendre muet), B867 (arceaux vides le temps du chantier d'une zone : chose ordinaire en ville).
+- Lourdes : B616 (un paquet seul n'est pas étanche, hors `madeleine` : 70 rayons sur 692 passent à `royale`, 530 sur 723 à `rondpoint` ; il faut les voisins et les maillages de la place), B816 (`hd.mjs` décrit l'ancien départ, à réécrire navigateur ouvert), B130 (`t5` rend chaque image exprès : l'alléger demande de le lancer).
+
+
+## T1024 — petites idées, lot voitures, caméra, sol (30 déc.)
+
+- B1145 : `collide` (`shared/car.ts`) ne prend que la case de chaque rond et la redemande après une poussée. Essai `b1145-grille-voiture` (40 parcours de 900 pas, au bit près, et une grande poussée qui rougit sans la nouvelle demande). Node, 30 parcours de 900 pas, 374 solides : 1,26 à 1,54 s avant, 0,14 à 0,22 s après.
+- B610 : `SolidShape.z0` (parasols, sommet − 0,45 m) lu par `obstrue` et `envahit`.
+- B321 (en partie) : tronc d'un joueur au volant en blouson sombre (partie `TRONC`, une condition au shader de sommets), manches à sa couleur. Pas regardé en jeu.
+
+## T1023 : petites idées du backlog, personnages et foule (30 décembre)
+
+- **B592, faite** : l'appui pieds écartés de la foule suit `ecartDe` (`aplomb.ts`), comme le corps complet ; la constante unique de 16,5 cm disparaît. Chevilles des femmes du paquet, corps de foule et corps complet : 26 à 28 cm (hommes 32 à 34). Essai dans `t262.test.ts`, rouge avant (4,6 cm d'écart au modèle, 3 admis).
+- **B464, faite** : dans `commit` (`personnages/rendu.ts`), les prioritaires avaient tous le même rang (−1) et passaient à égalité au-delà de `NEAR_MAX`. Ils gardent leur avance, mon joueur le double, et la distance les départage. Tout le banc qui frappe à moins de 13 m : 319 134 triangles détaillés avant, 75 060 après (six corps). Essai dans `charge.test.ts`.
+- **B635, faite** : `Assise.sansDos`, posé par `lignesDe` sur les bancs de pierre : ni dossier ni décalage. Essai dans `siege.test.ts` sur tous les bancs de pierre dégagés du jardin, des deux côtés. Piège : `essaie` repartait d'un `makeGrimpe` neuf pour la descente, donc d'un corps au sol dans la pierre ; il reprend maintenant l'état de la montée.
+- **B646, faite pour la descente** : place prise devant, on glisse assis jusqu'au bout, puis `descente` droit devant (`descenteCote`, 1,15 s). Vu en jeu, puis corrigé : la margelle est ronde, la glissade droite sortait de la pierre (elle suit l'arc, `creux`) ; les jambes marchaient assises ; l'ombre de contact flottait à hauteur d'assise (`lift` au lieu de `floor`). L'étreinte assise, vue une fois, n'a pas été reproduite.
+- **Essais ajustés** : `t350.test.ts` jugeait l'écart en mètres (0,29 et 0,27 pour 33 cm voulus) ; les mêmes parts (0,29 / 0,33 et 0,27 / 0,33) se jugent maintenant sur l'écart voulu de chaque modèle (0,93 au moins mesuré).
+- **Laissées** : B744 (accord de teintes à refaire dans le shader, avec des images de comparaison), B634 (il faut couper l'abri en plusieurs solides, donc la grille des marcheurs), B662 (modèles bruts absents, paquet à refaire), B692 (boucle de danse à cuire pour les deux corps).
+- **Poids** : page 4 896 119 puis 4 896 626 octets (507 de plus). Vu en jeu avec le paquet de personnes (rendu logiciel) : six femmes debout à 17,5 puis 11,5 m, une mêlée de dix, la margelle, un banc de pierre par ses deux côtés ; aucune erreur de page. Essais de rendu non lancés ; coût par image non mesuré.
+- **Sans suite** : B593, B449, B746, B557 (les deux corps dessinent le motif par pixel avec le même code, `motifPart`).
+## T1021 : petites idées du backlog, place, nuit et Noël (30 décembre)
+
+- **B531** : `ferDeLance` (`temporaire.ts`), collet et lame à quatre pans de tons différents, 8 triangles par pointe au lieu de 3, dans le maillage des clôtures.
+- **B554** : le gris au dos du mur des Tuileries était `t38-sol-lointain` ; `solJardin` pose une bande de stabilisé à −2 cm, dans le même maillage.
+- **B561** : essai géométrique (lampes éteintes contre pavillons, balustrades, arcades, piles, mur) ; cadre de tubes et barres d'égaliseur au dos de la cabine, dans le maillage de lumières.
+- **B668** : la neige commune remplaçait la teinte cuite des marches ; `NEIGE_TREMIE` la fond entre −0,15 m et 60 % de la profondeur.
+- **B798** : la clarté du dallage est neutralisée sur la bande du départ avant de servir à la glace.
+- **B803** : lueur des portes vitrées dans le matériau des arcades. Piège : l'obélisque partage la clé `CLE_ARCADES`, donc le programme ; il reçoit la même ligne et un zéro à lui.
+- **Constats sans changement** : B570 sans objet (aucun lieu ouvert hors du jour) ; B626 : une fois la voiture `c0` partie, l'ombre de la voiture (4 m) est bien effacée ; restent une grille d'avaloir (T399) et une tache douce d'environ 1 m, sans doute l'ombre tachetée des arbres (déduit de l'image et du code, non mesuré dans la texture) ; B618 : l'ombre de l'enseigne et 93 % de celle de l'auvent tombent dans celle du camion ; B283 : petits-bois de 3 pixels dans le masque, un masque réduit de moitié les ferait baver ; B613 : bloc écrit par `tools/map/zones_tuileries.py` (dos des piles), à reprendre avec le paquet.
+
+## T1026, petites idées du backlog : passants et trajets (30 déc.)
+
+- **B792.** `voitureProposee` (`shared/sprint.ts`) : MONTER caché dès 0,25 d'élan de sprint.
+- **B780, B771.** `PedGo.lien` et `contourneBlocs` (`shared/peds.ts`) : deux personnes liées (file du camion, bagarre) se contournent par le bout qui allonge le moins. Une simple répulsion laissait un marcheur osciller devant la file.
+- **File au comptoir (à l'assemblage).** Un bout de file sans 1 m de libre au-delà (tête contre le camion) n'est pas un passage : le marcheur restait coincé à la porte (`blocs.test.ts`, échoue sans la règle).
+- **Essais touchés par l'assemblage.** `camion-sortie` : le promeneur sorti du camion refaisait la queue et se trouvait au comptoir à 120 s ; la file lui est fermée après sa sortie, seuils inchangés. `grimpe` : empreintes refaites, dues à B697 seul. `sosies` : plus aucune paire de même modèle et coiffure à moins de 2 m avec la place = rang ; comptées à moins de 15 m (71 avant, 0 après, plancher 20).
+- **B770.** `Ped.enSelle` : `reachable` accepte le joueur en trottinette.
+- **B697.** `suitMeneur` : autre côté si la place est dans le décor, place derrière si elle sort de la zone. Empreintes de `comportements.test.ts` relevées exprès (la règle retirée, les anciennes reviennent).
+- **Laissées.** B786 : la place de la seconde zone est tenue par Tronchet tant qu'elle se voit ; il faudrait la faire céder plus tôt ou dépasser la mémoire. B627 : les places de réserve des zones changent de personne, sans mémoire (T315). B691 : `crowd.h` est lu à la sortie de la foule. B908 : les six sièges ne sont pas des sièges du paquet des Champs. B773, B690, B784 : voir le rapport, sans suite.
+## T1025 : petites idées du backlog, outils, deuxième vague (30 déc., builder, branche `claude/t1025-outils2`)
+
+- Faites : B1311 (`lieu.py --releve` suit `releve_de` ; téléchargement réel non lancé), B1322 (`qui_est_la.py` : place et rue homonymes), B1397 (`passage.mjs` `libre` voit boîtes et solides longs), B1454 (`photo_devanture.py` montre aussi les vues planes), B466 (`t80.mjs` : contrôles morts retirés, essai non lancé), B375 (`--historique --branches` : 71 branches, 26 260 versions, une seule alerte, fausse, des caractères de la carte codée).
+- Closes : B898 (boutiques d'angle et BE déjà traitées, T569 et T570), B541 (limite des essais à 180 s depuis la PR #278, cas le plus long 34,7 s sous charge), B1155 (les lieux tournés nommés sont de genre « rue » avec repère : ni hôtels de la Concorde, ni reconstruction du plan).
+- Abandonnée : B1318 (`galerie`→`arts` en voiture déjà joué par `t822.test.mjs` ; le trou de `raccord` n'a aucun effet en jeu).
+- Lourdes : B1288 (`sculpture-nd`, matière ajourée, compte comme opaque au relevé : il faut une passe non occultante dans `caches_dessin.h`, un relevé neuf et le paquet `notredame` reconstruit), B1324, B1444, B1382 (paquet `tronchet` à reconstruire, lieu en travaux ailleurs).
+- Sous charge, deux cas de `t822` ont dépassé leur temps à la première passe ; rejoués seuls, verts.
+- B321 (en partie) : tronc d'un joueur au volant en blouson sombre (partie `TRONC`, une condition au shader de sommets), manches à sa couleur. Regardé en jeu (rendu logiciel, vu par le pare-brise, avec un conducteur IA, et la visée sous un parasol de café) : aucune erreur de page ni de shader.
+
+## T1028 : restes de boutiques et de façades, treize lignes du backlog (30 décembre)
+- **B1452, fait** : dans les six boutiques HD hors de `tronchet` (`havre` ×3, `amsterdam`, `malesherbes`, `vignon`), aucun triangle des devantures simples ne reste entre 0,20 et 3,20 m devant la HD ; les drapeaux cèdent (4 triangles à Helmia, 6 aux deux Paulino et à la Marmite). Nouvel essai `t1028-drapeaux`, rouge si l'on compte ce qui cède comme restant.
+- **B1383, fait pour la suite** : `lieu.py --nouveau` écrit `style.flancs` ; les anciens lieux le prennent à leur prochaine reconstruction (`fiche.md`). Aucun paquet refait ici.
+- **Consigne écrite, rien de construit** : B1323 (`voiles(…, fenetre=REFLET)`, `devantures-hd.md`), B901 (`caches.py` quand un lieu touche son plafond, `fiche.md`).
+- **Périmées** : B1221 (T783 calcule `aLocal` au chargement pour toute matière `local`), B1078 (`havre` v28 et `haussmann` v23 refaits depuis).
+- **B445** : les pigeons s'arrêtent à 50 m et les trottinettes à 90 m, `moteur.md` disait le contraire. Restent ballons, camion, cabines, scène : quelques appels, laissés.
+- **B1472, laissé** : `maisons.py` arrête chaque corniche à son mitoyen et en ferme les deux bouts (`boite(…, 'bjx')`) ; quatre vues de `vignon` à la caméra du jeu : rien ne s'y remarque. Arthus même n'a pas été regardé (`tronchet` en travaux ailleurs).
+- **Laissés, avec ce qu'il faudrait** : B1471 (le ton des tables est dans `gueridon`, `tronchet/pres.py` : à la prochaine reconstruction de la rue) ; B1453 (`havre-pepiniere`, avec T972) ; B824 (convertir des maillages simples en instances d'une copie, pour le seul premier chargement).
+## T1022 : petites idées du backlog, rues et lieux (30 décembre)
+
+- **Faites** : B1262 (`invalides` v9), B1151 (`peletier` v16, `maubeuge1` v14, `maubeuge2` v13, `maubeuge3` v16, `maubeuge4` v13, et `fayette` v20 qui montre `peletier`), B676, B788 et B651 (`royale` v30, `madeleine` v11), B611 et B802 (page). Poids et triangles : le document de chaque lieu.
+- **B651** : la barrière du relevé, (-31,6 ; 630), n'est pas posée : elle serait seule sur la dalle, à 10 m de la voie dessinée.
+- **B611** : la clarté du sol change d'un lancement à l'autre du même jeu (87 puis 134 sur 255 au même endroit, l'ombre des nuages) : ne pas comparer deux captures de sol sans la caler.
+- **B789** : `haussmann` v22, (300 ; 1106) cap 284, le lieu seul : plus de points noirs sur la chaussée.
+- **B906** : toujours visible (deux trous de ciel entre les colonnes, en haut à gauche). `champs` est à 60 033 triangles : boucher demande d'en retirer autant, puis de refaire `caches.txt`.
+- **Piège** : reconstruire `madeleine` refait l'annexe `madeleine-malesherbes-v6.txt`, que les changements de `malesherbes` depuis font dériver sous le même nom : elle a été remise telle quelle, avec son empreinte.
+- **Relevé** : `royale.osm` retéléchargé par l'interface 0.6 d'OpenStreetMap (`releves.py`) ; les anciens paquets se rebâtissent à l'octet près. Aucun essai de rendu ; captures courtes seulement.
+
+## T1033 : petites idées du backlog, défauts de décor (30 décembre)
+
+- **Faites** : B1398 et B1481 (`docs/lieux/georgev.md`, « T1033 » ; `georgev` v16, `elysees` v18) ; B1460 : l'index de la dame aux pigeons monte à l'épaule et se tend sur le côté, `caracteres-allure-t870` rouge sur l'ancien geste.
+- **B1021, pas un défaut du décor** : hors de `garnier`, (415 ; 1055) est hors de l'aire, le jeu repousse le joueur à 57 m, contre la façade de (402 à 424 ; 1108 à 1117). La caméra passe derrière le mur : les faces de face disparaissent, les retours du relief restent (`opera-volumes`, `opera-est-ombre` ; les cacher ôte les pans). De l'aire de `garnier`, 6 816 rayons : aucun ne touche ces pièces.
+- **Closes sans rien changer** : B702 et B1473 (rien sur 6 et 5 vues), B1442 (T992), B1296 (0 m² d'eau en double entre les voisins de la chaîne), B1120 (`GEL.ailleurs` et `cycle.ts` ferment les zones la nuit).
+- **Laissées** : B1159 (pavillon à 98 m), B1113 (à 93 m, aucun scintillement), B1313 (`rondpoint` : 1 976 octets et 40 triangles libres), B1294 (`colonnade`, textures à 97 %), B1385 (panneau bleu : `dossiers` de la recette `cuvex`, `tools/lieux/tronchet/pres.py`).
+- Page : 4 896 119 → 4 896 310 octets avant la fusion de `main` (4 897 613 après). Ni temps d'image, ni iPhone.
+## T1027 : planches de contrôle et vérification des types plus rapides (30 décembre)
+- **Planches** (`client/test/lieu/images.mjs`, `lieu/voile.mjs`) : entre deux photos rien n'est dessiné, l'horloge est pressée, les voisins en chargement sont attendus. Effets et temps : `docs/lieux/controle.md`.
+- **Types** : `npm run types` (incrémental), pris par `check` ; `build` et GitHub restent complets. Erreur glissée dans `graine.ts` puis `shared/maths.ts` : même sortie que `tsc --noEmit` complet, code 2, puis 0 une fois retirée. 18 s à vide, 3,5 s ensuite.
+- **Mesuré** (4 cœurs) : `lieu.mjs esplanade --court` 56 s contre 77 s (`IMAGES=anciennes`), mêmes appels à un près, environ 4 500 triangles d'écart (le corps du joueur, tiré au hasard), aucune erreur. `raccord bourbon esplanade --sans-bati --images` 81 s contre 106 s, « RACCORD BON sur 13, 2 avis » des deux façons. Sans `--sans-bati`, ce dossier de travail n'a pas les relevés : la partie bâtie n'est pas essayée.
+- Douze vues de l'esplanade, nuit de fête comprise : 90 s, aucune erreur, aucune attente dépassée. `CLAUDE.md` et les consignes des agents demandent `npm run types`.

@@ -1,7 +1,7 @@
 // T824, étape 2 : les maisons de `pontneuf` ont leurs baies en vrai retrait, deux voisines ne se ressemblent pas, le grain du sol compte en mètres
 // dans ce lieu et dans lui seul, et chaque devanture ordinaire garde une clef pour la vraie.
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { WORLD } from '@shared/world';
@@ -54,10 +54,12 @@ describe('façades de pontneuf (T824)', () => {
     const parU = (p[3 * x1] - p[3 * x0]) / (uv[2 * x1] - uv[2 * x0]), tuile = Math.abs(parU) / (WORLD.halfW * 2 / DETAIL_TILE) / mat.uni.uEchSol;
     expect(tuile).toBeGreaterThan(DETAIL_TILE * 0.97); expect(tuile).toBeLessThan(DETAIL_TILE * 1.03);
   });
-  it('les autres lieux et la place gardent leur grain : l\'uniforme vaut 1, aucun autre paquet ne le change', async () => {
+  it('les autres lieux et la place gardent leur grain : l\'uniforme vaut 1, seul un lieu dont la fiche le demande le change', async () => {
     expect(SOL_CARTE_GLSL.match(/uEchSol/g)).toHaveLength(1);
     expect(readFileSync(path.join(racine, 'client/src/decor/sol.ts'), 'utf8')).toContain('sh.uniforms.uEchSol = { value: 1 }');
-    for (const z of ZONES) expect(JSON.stringify((await charger(z.nom)).paquet.mats), z.nom).not.toContain('uEchSol');
+    // un lieu en change si sa fiche le demande (`paquet.style.grain_vrai`), jamais sans, et toujours avec
+    const demande = nom => { const f = path.join(racine, 'tools/lieux', nom, 'fiche.json'); return existsSync(f) && !!JSON.parse(readFileSync(f, 'utf8')).paquet?.style?.grain_vrai; };
+    for (const z of ZONES) expect(JSON.stringify((await charger(z.nom)).paquet.mats).includes('uEchSol'), z.nom).toBe(demande(z.nom));
   });
   it('le relief des vraies devantures n\'est versé qu\'une fois : aucun triangle des volumes n\'est redessiné par un autre maillage (B1306)', () => {
     expect(paquet.mailles.map(m => m.nom)).toContain('pontneuf-boutiques-ombre');

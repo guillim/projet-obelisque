@@ -3,7 +3,8 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 5, zone: {
   nom: "havre",
-  version: 27,
+  version: 28,
+  solidesVoisins: [{"x": -140.9, "y": 1243.84, "hw": 0.07, "hh": 0.07, "z": 1.05, "ca": 0.9114, "sa": 0.4115}, {"x": -141.43, "y": 1245.02, "hw": 0.07, "hh": 0.07, "z": 1.05, "ca": 0.9114, "sa": 0.4115}, {"x": -144.12, "y": 1250.97, "hw": 0.07, "hh": 0.07, "z": 1.05, "ca": 0.9114, "sa": 0.4115}, {"x": -142.92, "y": 1248.31, "hw": 0.05, "hh": 0.94, "z": 1.06, "ca": 0.9114, "sa": 0.4115}],
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,

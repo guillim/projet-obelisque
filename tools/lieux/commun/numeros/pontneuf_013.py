@@ -8,8 +8,8 @@ Taverne Henry IV (clef `dauphine-3`, qui porte aussi le dessin du côté ouest, 
   enseigne sur la rue : aucune potence
   signes distinctifs : « CAFÉ / VINS / COCKTAILS » en blanc sur un vantail ; entre elle et l'antiquaire, une fenêtre étroite marquée « PETITE » (la suite est illisible : laissée en blanc)
 
-Raphaël Bedos, antiquaire (dessiné avec la clef ci-dessus)
-  police : le nom en petites capitales sombres sur le lambrequin (illisible mot à mot sur la photo : seul « …BEDOS » se lit)
+Bedos, antiquaire (dessiné avec la clef ci-dessus)
+  police : le nom en petites capitales sombres sur le lambrequin (sur la photo, seul « …BEDOS » se lit : rien d’autre n’est écrit)
   couleurs : store blanc, boiseries brunes, glace noire
   forme en gros : store en corbeille bombé sur toute l'arcade, une glace dessous
   enseigne sur la rue : aucune autre que le store
@@ -128,7 +128,7 @@ def images():
     r['pontneuf013-toile'] = w.fini()
     b = Panneau(3.3, 0.3, 120, (198, 198, 193))
     for k in range(20): b.d.ellipse([*b.P(k * 0.165 + 0.005, 0.07), *b.P(k * 0.165 + 0.16, -0.07)], fill=(186, 186, 181))
-    b.baton(0.4, 2.2, 0.085, 0.15, 'RAPHAEL BEDOS', ENCRE, 0.17, 0.0, 0.45); b.rect(1.135, 0.25, 1.157, 0.272, ENCRE); b.rect(1.177, 0.25, 1.199, 0.272, ENCRE)
+    b.baton(1.1, 2.2, 0.07, 0.17, 'BEDOS', ENCRE, 0.19, 0.0, 0.35)
     r['pontneuf013-bedos'] = b.fini()
     g = Panneau(2.6, 2.3, 48, BOISERIE); g.rect(0.22, 0.55, 1.62, 2.2, GLACE); g.rect(1.78, 0.12, 2.42, 2.2, GLACE); g.rect(0.22, 0.1, 1.62, 0.44, (80, 54, 36)); g.rect(0.3, 0.16, 1.54, 0.38, (122, 88, 60))
     for a, z in ((0.3, 0.75), (1.82, 0.9)): g.d.line([g.P(a, z), g.P(a + 0.35, z + 1.2)], fill=(52, 60, 66), width=round(0.09 * g.k))

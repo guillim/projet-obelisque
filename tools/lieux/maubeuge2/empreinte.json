@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 12,
+  "version": 13,
   "constructeur": "croisee",
   "releve": {
    "bbox": [
@@ -1614,7 +1614,7 @@
    ],
    "voisines_distinctes": "fronts",
    "variantes": true,
-   "rdc_sobre": true,
+   "rdc_sobre": "retours",
    "terrasses": 0,
    "recents": [
     [
@@ -1821,5 +1821,5 @@
    ]
   }
  },
- "sha256": "e41dbeade489580adc591a01ec7dcf05250fd25fd6e59e8003a6c2e3d559d6bc"
+ "sha256": "a9e37f26ff1d0a87a3e9a93a9d0377089b4417f3f6eaf3c9884e5b99c7c9c0ae"
 }

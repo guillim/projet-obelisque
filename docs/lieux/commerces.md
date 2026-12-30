@@ -35,7 +35,7 @@ Relevé du 26 décembre 2026. Bâtis : rue Tronchet (T553, `tronchet.md`), rue d
 |---|---|---|---|---|---|
 | Galeries Lafayette | Galeries Lafayotte | Galeries Lafayette Gourmet | Galeries Lafayotte Gourmet | Galeries Lafayette Maison | Galeries Lafayotte Maison |
 | Le Printemps | Le Primetemps | Benlux | Benluxe | Le 66 | Le 67 |
-| 86 Champs | 68 Champs |   |   |   |   |
+| 86 Champs | 68 Champs | (La) Samaritaine | Samaritune |   |   |
 
 ### Équipement, culture, services de rue
 | Réel | Jeu | Réel | Jeu | Réel | Jeu |
@@ -848,7 +848,7 @@ OSM du 29 décembre 2026, départagé par `qui_est_la.py` ; façades non relevé
 | 3 rue Perrault | bijouterie | Ocarat | Ocaras |
 | angle du quai, sud | café | Café des Arts | Café des Arts (réel) |
 
-## pontneuf (T824) : relevé des commerces, devantures ordinaires posées, aucune vraie
+## pontneuf (T824) : relevé des commerces, quatre vraies devantures (`pontneuf.md`)
 
 OpenStreetMap par OpenCities, 29 décembre 2026 ; sondage `qui_est_la.py` (15 et 19 place Dauphine, 13 place du Pont-Neuf, 26 et 30 quai du Louvre : OSM confirmé, le 13 n'est connu que par la Ville). **Façades et enseignes non lues une à une ; les autres numéros ne sont pas recoupés.** Noms du jeu essayés aux sons, sans recherche de doublon. Les commerces de la rive gauche (hors de portée) sont laissés de côté.
 

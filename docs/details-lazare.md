@@ -35,4 +35,4 @@ Aucune marque réelle ni logo ferroviaire (`SNCF`, `RATP`, `Transilien`, `RER`, 
 
 ## 5. Budgets visés et limites
 - Paquet `lazare-v1.txt` (piéton, `proto: 5`, `sansPlace: 0`) : visé ≤ 45 000 triangles (< 60 000), ≤ 25 appels (< 40), ≤ 1,2 Mo (< 2 Mo), ≤ 12 Mio de textures (< 24 Mio).
-- **Limites connues** : niveaux `-1` et `+1` non marchables (trémies et mezzanine décoratives) ; portes de la gare et trains fixes ; éclairage de nuit non repris (B570).
+- **Limites connues** : niveaux `-1` et `+1` non marchables (trémies et mezzanine décoratives) ; portes de la gare et trains fixes ; pas de nuit (aucun lieu ouvert hors du jour, T190).

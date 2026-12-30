@@ -140,7 +140,7 @@ Dans le code, x = −v (positif vers l'ouest, côté Fabert). Tout est dans `too
 - Coûts au pire (v12, v8) : `esplanade` 2 052 148 octets, 58 691 triangles, 39 appels, 20,0 Mio ; `invalides` 1 472 904 octets, 59 858 triangles, 33 appels, 12,3 Mio. `bourbon` v14 : seulement sa vue de l'esplanade reprise (1 550 364 octets, 40 938 triangles, 36 appels). Avec v11 et v6, les deux lieux ouverts : au pire 71 appels et 157 k triangles sur les vues regardées.
 - Mur invisible ôté : l'aire du pont se resserrait de 6 à 5,4 m de l'axe 5 m après la porte, à plus d'un mètre du parapet ; elle le longe maintenant jusqu'à la grille. `t789-invalides.test.mjs` passe la porte sur 11 m de large, bute dessus fermée, et traverse en tous sens le point (−152,4 ; −929,9) où un arrêt avait été signalé : rien n'y arrête, le solide le plus proche est à 9 m.
 - Avis restant de `raccord` : de (−199,3 ; −960) au cap −53 on bute sur l'angle dessiné du parapet du pont, sans jour.
-- Limites : marge de 45 Kio sur les octets d'`esplanade`, mais 142 triangles seulement dans `invalides` : plus rien à y ajouter sans rendre. `ZONES_PROTO` 19, `proto` d'`invalides` 19 : un serveur d'avant garde sa barrière dressée. Non vérifié : iPhone, temps d'image, deux joueurs.
+- Limites : marge de 45 Kio sur les octets d'`esplanade`, mais 142 triangles seulement dans `invalides` : plus rien à y ajouter sans rendre. `proto` d'`invalides` 19 : un serveur d'avant garde sa barrière dressée. Non vérifié : iPhone, temps d'image, deux joueurs.
 
 ## Commerces, œuvres
 

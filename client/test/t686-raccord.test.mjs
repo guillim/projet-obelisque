@@ -49,7 +49,10 @@ describe('T686, les paquets', () => {
     expect(sommets(e, /^elysees-(?!platanes)/).filter(q => q.x < PX - 0.05).length).toBeLessThanOrEqual(3);
     expect(mini(sommets(e, /^elysees-platanes/).map(q => q.x))).toBeGreaterThan(PX - 5.5);
     // les blocs de feuillage débordent d'un demi-pas d'arbre au plus, les fronts et le sol s'arrêtent au plan
-    expect(maxi(sommets(g, /^georgev-(?!platanes)/).map(q => q.x))).toBeLessThan(PX + 0.05);
+    // T1033 : seule exception, 1,4 m de maison au nord, là où `elysees` ne dessine rien (sa première maison commence à -1463,6)
+    const jour = q => q.y > 32.1 && q.x < PX + 1.45;
+    expect(maxi(sommets(g, /^georgev-(?!platanes)/).filter(q => !jour(q)).map(q => q.x))).toBeLessThan(PX + 0.05);
+    expect(sommets(e, /^elysees-(?!platanes)/).filter(q => q.y > 32.1 && q.z > 0.3 && q.x < PX + 1.35).length).toBe(0);
     expect(maxi(sommets(g, /^georgev-platanes/).map(q => q.x))).toBeLessThan(PX + 5.5);
   });
   it('barrières : celle de chaque paquet ferme toute la largeur de son bord, trottoirs compris', async () => {

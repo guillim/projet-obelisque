@@ -52,7 +52,7 @@ const node = f => ['node', [`test/${f}.mjs`]];
 const deuxCorps = f => ['sh', ['-c', `node test/${f}.mjs && node --import ./test/avec-paquet.mjs test/${f}.mjs`]];
 const STEPS = [
   { name: 'base', cmd: ['node', ['test/garde-base.mjs']], fast: true },   // T728 : structure de la base hors de server/schema.ts
-  { name: 'tsc', cmd: ['npx', ['tsc', '--noEmit']], fast: true },
+  { name: 'tsc', cmd: ['npm', ['run', 'types']], fast: true },   // T1027 : incrémental ; la CI part sans fichier d'état, donc complet
   { name: 'vitest', cmd: ['npx', ['vitest', 'run', '--reporter=default', '--reporter=json', '--outputFile.json=../qa/.logs/vitest.json', '--reporter=./test/durees.mjs', ...(typeof opt.lot === 'string' && !opt.selection ? [`--shard=${opt.lot}`] : [])]], fast: true },
   { name: 'build', cmd: ['npx', ['vite', 'build']], fast: true },
   { name: 'server', cmd: ['npm', ['run', 'build', '--prefix', '../server']], rapide: true },

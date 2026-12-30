@@ -273,9 +273,11 @@ export function bloc(m: Maille, r: () => number, cx: number, cy: number, w: numb
   for (let k = 0; k < 4; k++) {
     const a = cn[k], b = cn[(k + 1) % 4], ia = ci[k], ib = ci[(k + 1) % 4], n = Math.max(1, Math.round((k % 2 ? d : w) / BAIE));
     if (!croupe && k % 2) {   // pignon aveugle : en bout de rang jusqu'au sol, sinon les 6 m du haut
+      // T1022 (B802) : un pignon sur deux est peint à l'envers et 22 % plus grand, pour que deux voisins ne montrent pas la même maison démolie
+      const envers = (Math.round(cx) + Math.round(cy) + (k >> 1)) % 2 !== 0;
       const pied = o.bout === (k === 1 ? 1 : -1) ? 0 : h - (o.pignon ?? 6);
       m.quad(P(a[0], a[1], pied), P(b[0], b[1], pied), P(b[0], b[1], h), P(a[0], a[1], h), BLANC, PIGNON, pied ? 1 : 0.8, 1, true);
-      const uvs = (q: [number, number][]) => m.u.splice(-8, 8, ...q.flatMap(([s, e]) => uvPignon(s, e / ht))), t = ms / d;   // T438 (`pignon.ts`)
+      const uvs = (q: [number, number][]) => m.u.splice(-8, 8, ...q.flatMap(([s, e]) => uvPignon(envers ? 1 - s : s, e / ht * (envers ? 0.82 : 1)))), t = ms / d;   // T438 (`pignon.ts`)
       uvs([[0, pied], [1, pied], [1, h], [0, h]]);
       m.quad(P(a[0], a[1], h), P(b[0], b[1], h), P(ib[0], ib[1], ht), P(ia[0], ia[1], ht), BLANC, PIGNON, 1, 1, true); uvs([[0, h], [1, h], [1 - t, ht], [t, ht]]);
     } else {

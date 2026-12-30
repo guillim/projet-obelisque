@@ -130,4 +130,4 @@ def construire(nom, fiche):
     x, y, rot = next(v for v in N.st['volumes'] if v['genre'] == 'cathedrale')['pose']
     for e in mailles:
         if e['nom'] == 'cathedrale': e.update(m=CT.modele(e['m'], x, y, math.radians(rot)), modele=True)
-    return (sim, vie, CA.retirer(nom, mailles, modeles={'cathedrale': CT.ECH}), *reste)
+    return (sim, vie, CA.retirer(nom, mailles, modeles={'cathedrale': CT.ECH, 'sculpture-nd': CT.ECH}), *reste)

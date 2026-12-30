@@ -32,7 +32,7 @@ On commence sur la place de la Concorde. Au bord, les rues s'ouvrent quand on s'
 | Direction | Lieux |
 |---|---|
 | **Vers l'ouest** | les Champs-Élysées et leurs jardins, le Rond-Point, l'avenue jusqu'à la place de l'Étoile et l'Arc de triomphe |
-| **Vers l'est** | le jardin des Tuileries (à pied, avec sa fête foraine), le Carrousel et la Cour Carrée (à pied), la Colonnade et la place du Louvre (à pied), la cour Napoléon et ses pyramides, la rue de Rivoli, le quai jusqu'à la passerelle des Arts, la place Vendôme |
+| **Vers l'est** | le jardin des Tuileries (à pied, avec sa fête foraine), le Carrousel et la Cour Carrée (à pied), la Colonnade et la place du Louvre (à pied), la cour Napoléon et ses pyramides, la rue de Rivoli, le quai, la passerelle des Arts, le Pont Neuf et la place Dauphine, la place Vendôme |
 | **Vers le nord** | la rue Royale, la Madeleine, le boulevard Haussmann et les grands magasins, l'Opéra, les Grands Boulevards (Capucines et Italiens), les rues La Fayette, Le Peletier et de Maubeuge |
 | **Vers le sud** | le pont de la Concorde, le palais Bourbon, le quai d'Orsay et l'esplanade des Invalides (à pied) |
 | **Vers le nord-ouest** | la gare Saint-Lazare et sa salle des pas perdus (à pied), la rue d'Amsterdam jusqu'à la place de Clichy, le boulevard Malesherbes, la place Saint-Augustin |
@@ -149,6 +149,10 @@ Le code et les visuels faits dans ce dépôt sont sous licence MIT (`LICENSE`). 
 
 **Pont de la Concorde, palais Bourbon et quai d'Orsay (T783, T788)** — plan, emprises et voies : © les contributeurs d'OpenStreetMap (ODbL) ; arbres, bordures et mobilier relevés : © Ville de Paris, opendata.paris.fr (ODbL) ; hauteurs : © IGN, BD TOPO® (Licence Ouverte 2.0) ; le relevé brut n'est pas versionné. Photos et plaquettes regardées, aucune copiée : `docs/details-bourbon.md`.
 
+**Quais du Louvre, passerelle des Arts, Pont Neuf et place Dauphine (T822, T824)** — plan, emprises, voies et commerces : © les contributeurs d'OpenStreetMap (ODbL) ; arbres, bordures et murs : © Ville de Paris, opendata.paris.fr (ODbL) ; hauteurs : © IGN, BD TOPO®, Licence Ouverte 2.0 ; le relevé brut n'est pas versionné.
+
+**Quai des Orfèvres, Palais de Justice et Sainte-Chapelle (T825), parvis et cathédrale Notre-Dame (T826)** — plan, emprises, voies et commerces : © les contributeurs d'OpenStreetMap (ODbL) ; arbres, bordures, murs et volumes bâtis : © Ville de Paris, opendata.paris.fr (ODbL) ; hauteurs : © IGN, BD TOPO®, Licence Ouverte 2.0 ; le relevé brut n'est pas versionné. Photos Panoramax (CC BY-SA 4.0) et articles de Wikipédia (CC BY-SA 4.0) consultés pour les faits, aucun copié : `docs/details-orfevres.md`, `docs/details-notredame.md`.
+
 **Esplanade des Invalides (T785, T789)** — plan, emprises et voies : © les contributeurs d'OpenStreetMap (ODbL) ; arbres, bordures et mobilier relevés : © Ville de Paris, opendata.paris.fr (ODbL) ; hauteurs : © IGN, BD TOPO® (Licence Ouverte 2.0) ; le relevé brut n'est pas versionné. Photos regardées, aucune copiée : `docs/details-esplanade.md`.
 
 **Boulevard des Capucines et des Italiens (T800, T924)** — plan, emprises, voies, commerces et kiosques : © les contributeurs d'OpenStreetMap (ODbL) ; arbres, bordures et mobilier relevés : © Ville de Paris, opendata.paris.fr (ODbL) ; hauteurs : © IGN, BD TOPO® (Licence Ouverte 2.0) ; le relevé brut n'est pas versionné. Photos regardées, aucune copiée : `docs/details-capucines.md`.
@@ -177,7 +181,7 @@ Le code et les visuels faits dans ce dépôt sont sous licence MIT (`LICENSE`). 
 
 **Hauteurs d'égout des immeubles des lieux neufs (T633)** — carte : [OpenCities](https://opencities.dev), © [les contributeurs d'OpenStreetMap](https://www.openstreetmap.org/copyright), données sous licence [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) ; hauteurs : © IGN, BD TOPO® (https://geoservices.ign.fr/bdtopo), Licence Ouverte 2.0. Seuls les nombres sont lus (`tools/map/opencities.py`, `docs/lieux/opencities.md`) : ni leurs modèles ni leurs façades ; les fichiers téléchargés ne sont ni versionnés ni livrés.
 
-**Photos de référence** — des photos libres de Panoramax (Licence Ouverte 2.0, CC BY-SA 4.0) et de Wikimedia Commons ont été regardées pour dessiner les lieux ; aucune n'est copiée, ni dans le dépôt ni dans le jeu. Sources, lieu par lieu : `docs/details-concorde.md`, `docs/details-royale-tuileries.md`, `docs/details-haussmann.md`, `docs/details-augustin.md`, `docs/details-pepiniere.md`, `docs/details-amsterdam.md`, `docs/details-clichy.md`, `docs/details-louvre-*.md`, `docs/details-rivoli-commerces.md`, `docs/details-fayette.md`, `docs/details-maubeuge-sud.md`, `docs/details-maubeuge-nord.md`, `docs/details-bourbon.md`, `docs/details-esplanade.md`, `docs/details-capucines.md`.
+**Photos de référence** — des photos libres de Panoramax (Licence Ouverte 2.0, CC BY-SA 4.0) et de Wikimedia Commons ont été regardées pour dessiner les lieux ; aucune n'est copiée, ni dans le dépôt ni dans le jeu. Sources, lieu par lieu : `docs/details-concorde.md`, `docs/details-royale-tuileries.md`, `docs/details-haussmann.md`, `docs/details-augustin.md`, `docs/details-pepiniere.md`, `docs/details-amsterdam.md`, `docs/details-clichy.md`, `docs/details-louvre-*.md`, `docs/details-rivoli-commerces.md`, `docs/details-fayette.md`, `docs/details-maubeuge-sud.md`, `docs/details-maubeuge-nord.md`, `docs/details-bourbon.md`, `docs/details-esplanade.md`, `docs/details-orfevres.md`, `docs/details-notredame.md`, `docs/details-capucines.md`.
 
 </details>
 

@@ -114,7 +114,7 @@ See each domain file's "Files".
 
 ```
 # client
-cd client && npx tsc --noEmit && npx vitest run && npx vite build # → client/dist/index.html
+cd client && npm run types && npx vitest run && npx vite build # → client/dist/index.html
 
 # server
 cd server && npm run build # → dist/server.mjs
@@ -141,7 +141,7 @@ From `client/`, with `MULTI_PORT=<free port>`; one command runs them and sums up
 - **Say what was skipped:** every report names the rendering tests not run. Accepted risk: a visual, frame-rate or multiplayer defect can reach `main`.
 - A builder may still open the game to look at its own change (one short probe or capture, about a minute).
 
-1. `npx tsc --noEmit` clean, tests green.
+1. `npm run types` clean, tests green.
 2. When rendering tests were agreed: no page errors, and look at the images they write in `qa/` (outside Git), do not trust numbers alone. Watch draw calls (≤ ~150) and triangles (≈ 290–350k).
 3. Networking or actions between players: recommend `multi` to the owner (required before a deployment, T9): `MULTI_PORT=<free port> node test/multi.mjs` with a timeout. The test starts and stops its own server; never kill `server.mjs` processes globally (other worktrees run theirs), only one you started yourself, by its PID.
 3b. Any change to rendering (shaders, textures, geometry, characters): give the page-size delta from a build of the parent commit, and recommend the frame-time measurement when the change can cost frames. **Big visual overhaul (owner, 30 Dec):** before the merge its builder runs, without asking, the mini-measurement (3 views, 3 to 4 min). Limit, for any change: +5 %, or the brief's figure; an overhaul still above after 30 min of lightening: the owner decides. Full measurement: once, at the end, after his yes. How: `performance.md`, "Measuring frame time".

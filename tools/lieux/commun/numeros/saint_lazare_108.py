@@ -19,7 +19,7 @@ painjour (photos de mai 2018)
 
 quai (photos de 2025)
   police : « QUAI 108 » petit, blanc, à empattements, sur le lambrequin seul
-  couleurs : stores brun taupe, montants noirs, bacs gris foncé, buis
+  couleurs : stores gris-brun très sombre (presque noirs à l'ombre), nom blanc, montants noirs, bacs gris foncé, buis
   forme en gros : un store en pente par baie, bacs à haie devant
   enseigne sur la rue : aucune
   signes distinctifs : les bacs à buis
@@ -38,8 +38,8 @@ from enseignes_rue import ecrire, glyphe, large
 LIEU = 'havre'
 
 NOIR, BOIS, VERT, BLANC, CREME = (22, 22, 24), (44, 32, 27), (22, 190, 92), (240, 240, 236), (232, 222, 192)
-CHARBON, GRIS, TAUPE, MARINE = (80, 72, 72), (138, 134, 134), (158, 136, 128), (82, 112, 188)          # le jeu rend un lambrequin vers 0,6 fois la plaque
-DESSUS = {'gris': (205, 200, 200), 'taupe': (225, 196, 184), 'marine': (150, 176, 240)}              # le dessus d'une pente sort bien plus sombre encore
+CHARBON, GRIS, TAUPE, MARINE = (80, 72, 72), (138, 134, 134), (92, 82, 78), (82, 112, 188)          # le jeu rend un lambrequin vers 0,6 fois la plaque
+DESSUS = {'gris': (205, 200, 200), 'taupe': (142, 126, 120), 'marine': (150, 176, 240)}              # le dessus d'une pente sort bien plus sombre encore
 UNIS = dict(noir=NOIR, bois=BOIS, vert=VERT, charbon=CHARBON, gris=GRIS, taupe=TAUPE, marine=MARINE, bac=(128, 120, 122), pot=(158, 160, 162), buis=(96, 130, 72), feuille=(168, 208, 112))
 
 def mot(t, x0, x1, z, h, texte, c, e, esp, genre='baton'):
@@ -83,7 +83,7 @@ def images():
     t = p('pain', 2.7, 0.44, (50, 45, 44)); carre(t, 0.1, 2.6, 0.11, 0.22, 'LE BAIN QUOTIDIEN', BLANC)
     t = p('capot', 3.2, 0.95, GRIS, 80); t.rect(1.36, 0.24, 1.84, 0.74, CREME); t.d.ellipse([*t.P(1.44, 0.6), *t.P(1.76, 0.38)], fill=(150, 100, 50))        # emblème à nous : une miche
     for x in (1.52, 1.6, 1.68): t.d.line([t.P(x - 0.04, 0.45), t.P(x + 0.03, 0.55)], fill=CREME, width=round(0.022 * t.k))
-    t = p('quai', 3.1, 0.34, TAUPE); mot(t, 0.1, 3.0, 0.09, 0.16, 'QUAI 108', BLANC, 0.18, 0.3, 'plume')
+    t = p('quai', 3.1, 0.34, TAUPE); mot(t, 0.1, 3.0, 0.075, 0.2, 'QUAI 108', BLANC, 0.22, 0.3, 'plume')
     t = p('drings', 3.1, 0.3, MARINE); mot(t, 0.1, 3.0, 0.085, 0.135, 'DRINGS&CO', BLANC, 0.2, 0.24)
     t = p('rond', 0.7, 0.7, NOIR, 90); t.d.ellipse([*t.P(0.04, 0.66), *t.P(0.66, 0.04)], outline=BLANC, width=round(0.035 * t.k))
     mot(t, 0.11, 0.59, 0.27, 0.17, 'D&CO', BLANC, 0.2, 0.2)
@@ -97,12 +97,13 @@ def peint(F, points, vers, nom, uv=((0.3, 0.3), (0.7, 0.3), (0.7, 0.7), (0.3, 0.
 
 
 def banne(F, a, b, toile, face, z_mur=3.55, z_bord=2.9, d=1.15, h=0.3):
-    """Banne en pente de `a` à `b` : dessus, dessous, joues, et son lambrequin qui porte la plaque `face`."""
+    """Banne en pente de `a` à `b` : dessus, dessous, joues, et son lambrequin qui porte la plaque `face`, son ombre au sol."""
     haut = ((a, 0.02, z_mur), (b, 0.02, z_mur), (b, d, z_bord), (a, d, z_bord))
     peint(F, (haut[3], haut[2], haut[1], haut[0]), F.n, toile + '-h')
     peint(F, [(s, d_, z - 0.03) for s, d_, z in haut], (-F.n[0], -F.n[1]), toile)
     F.mur(a, b, z_bord - h, z_bord, d, face)
     for s, g in ((a, -1), (b, 1)): peint(F, ((s, 0.02, z_mur), (s, d, z_bord), (s, 0.02, z_bord)), (F.t[0] * g, F.t[1] * g), toile)
+    F.E.couverts.append([F.q(*v, 0)[:2] for v in ((a, 0), (a, d), (b, d), (b, 0))])
 
 
 def montants(F, m, xs, z1, teinte='lazare108-noir', z0=0.0, l=0.09):

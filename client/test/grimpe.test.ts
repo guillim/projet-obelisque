@@ -330,7 +330,9 @@ const MUETS = POSTES.map(() => () => {});
 // T932 : les trois refaites exprès, deux lancers identiques : chaque personnage a son rang, les rangs 30 et 26 changent de zone et les
 // promeneurs contournent les personnages ; ces trois changements retirés, les trois d'avant reviennent (vérifié le 30 déc.). Tous les
 // personnages sont aussi conduits (muets), plus six : sans conduite, ceux de la place restaient hors de leur zone et faussaient `loin`.
-const TRACES = ['802cf401', '5d819c3b', '211f125b'];
+// T1026 (B697, 30 déc.) : les trois refaites exprès, deux lancers identiques : un suiveur ne reste plus collé à son meneur (groupe.ts) ; cette
+// règle retirée, les trois d'avant reviennent (vérifié). Les contournements de file et de bagarre (B780, B771) ne les changent pas.
+const TRACES = ['47b096c', 'b7d6b227', '30fbe4b0'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
     const a = longue(graine, true);

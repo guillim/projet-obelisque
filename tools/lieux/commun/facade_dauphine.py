@@ -9,6 +9,7 @@ import numpy as np
 import atlas_rivoli as AR
 import boutiques_dauphine as BD
 import facade_quais as FQ
+import fronts_loin as FL
 import rive_gauche as RG
 import rivoli as RI
 import rue_arcades as RU
@@ -80,23 +81,23 @@ def rez(nom, teinte, h, refend, usure=0.2, coulures=0.16):
     c.pan(0, 0, 3, 0.55, 5, PIERRE * 0.74); c.pan(0, c.HT - 0.34, 3, c.HT - 0.1, 8, CLAIR); c.pan(0, c.HT - 0.1, 3, c.HT, 5, CLAIR); c.usure(usure); c.t *= (0.78 + 0.22 * np.clip(c.y / 1.3, 0, 1))[..., None]; c.coulures(c.HT - 0.34, 8, coulures); return c.fin()
 
 
-def arche(nom, genre):
-    """Le fond d'une arcade de 2,6 m : porte cochère de bois, grande baie à petits bois et éventail, ou passage sombre à grille."""
+def arche(nom, genre, bois=(36, 40, 42), verre=0.5):
+    """Le fond d'une arcade de 2,6 m : porte cochère de bois, grande baie à petits bois et éventail, ou passage sombre à grille ; `bois`, `verre` : ses deux tons (`style.facade_dauphine.nuit`)."""
     c = Champ(nom, 970 + len(nom), BOISR if genre == 'bois' else SOMBRE * 0.6); m, zs = 1.3, 2.3; r = np.hypot(c.x - m, c.y - zs)
     if genre == 'bois':
         for x in (0.12, 1.36):
             for y0, y1 in ((0.2, 1.0), (1.15, 2.1)): c.cadre(x + 0.1, y0, x + 1.02, y1, 0.05, 4, BOISR * 0.8); c.pan(x + 0.2, y0 + 0.1, x + 0.92, y1 - 0.1, 3, BOISR * 1.12)
         c.pan(m - 0.02, 0, m + 0.02, 2.2, -5, SOMBRE * 0.4); c.pan(0, 2.18, 2.6, 2.34, 6, BOISR * 1.1); [c.met((c.y > zs) & (np.abs(((np.arctan2(c.y - zs, c.x - m) / math.pi * 5) + 0.5) % 1 - 0.5) < 0.05), -3, BOISR * 0.6) for _ in (0,)]; c.pan(m - 0.5, 0.95, m - 0.42, 1.05, 6, K(196, 164, 92))
     else:
-        b = K(214, 208, 192) if genre == 'baie' else K(36, 40, 42); c.verre(c.y > 0.05, 0.325, 0.42, 0.026, VERRE * (0.8 if genre == 'baie' else 0.5), b); e = c.y > zs; a = np.arctan2(c.y - zs, c.x - m) / math.pi * 6; c.met(e, -4, VERRE * 0.9); c.v |= e
+        b = K(214, 208, 192) if genre == 'baie' else K(*bois); c.verre(c.y > 0.05, 0.325, 0.42, 0.026, VERRE * (0.8 if genre == 'baie' else verre), b); e = c.y > zs; a = np.arctan2(c.y - zs, c.x - m) / math.pi * 6; c.met(e, -4, VERRE * max(0.9, verre)); c.v |= e
         q = e & ((np.abs((a + 0.5) % 1 - 0.5) * r * math.pi / 6 < 0.028) | (np.abs(r - 0.55) < 0.03) | (np.abs(r - 0.95) < 0.025)); c.met(q, -2, b); c.pan(0, zs - 0.06, 2.6, zs + 0.06, 1, b); [c.pan(x - 0.05, 0, x + 0.05, zs, 1, b) for x in (0.05, 1.3, 2.55)]; c.pan(0, 0, 2.6, 0.42, 2, b * 0.9); c.v &= c.z < -1.9
         c.v &= ~q
     c.t *= (1 - 0.5 * np.clip((np.maximum(r, 0) - 1.0) / 0.3, 0, 1) * (c.y > zs))[..., None]; return c.fin(ao=(4, 9))
 
 
-def garage():
-    """Portes de garage bleu nuit, croisillons en haut (n° 13 de la photo)."""
-    t = K(44, 48, 58); c = Champ('garage', 981, t); [c.cadre(0.12 + 0.68 * k, 0.12, 0.68 + 0.68 * k, 1.75, 0.05, 3, t * 1.25) for k in range(4)]; q = c.y > 1.95; g = q & (np.abs(((c.x + c.y) / 0.3) % 1 - 0.5) < 0.07) | q & (np.abs(((c.x - c.y) / 0.3) % 1 - 0.5) < 0.07); c.met(q, -5, t * 0.45); c.met(g, 0, t * 1.4); [c.pan(0.72 * k - 0.02, 0, 0.72 * k + 0.02, c.HT, -4, t * 0.4) for k in (1, 2, 3)]; c.usure(0.1); return c.fin()
+def garage(t=(44, 48, 58)):
+    """Portes de garage bleu nuit, croisillons en haut (n° 13 de la photo) ; `style.facade_dauphine.garage` : un autre ton, là où elles bordent une rue à l'ombre."""
+    t = K(*t); c = Champ('garage', 981, t); [c.cadre(0.12 + 0.68 * k, 0.12, 0.68 + 0.68 * k, 1.75, 0.05, 3, t * 1.25) for k in range(4)]; q = c.y > 1.95; g = q & (np.abs(((c.x + c.y) / 0.3) % 1 - 0.5) < 0.07) | q & (np.abs(((c.x - c.y) / 0.3) % 1 - 0.5) < 0.07); c.met(q, -5, t * 0.45); c.met(g, 0, t * 1.4); [c.pan(0.72 * k - 0.02, 0, 0.72 * k + 0.02, c.HT, -4, t * 0.4) for k in (1, 2, 3)]; c.usure(0.1); return c.fin()
 
 
 def vitrine(nom, g, bois, dedans, porte=1):
@@ -255,18 +256,23 @@ class Maisons:
         for q in Q: q['F'] = RU.Pan(q['a'], q['b']); fronts[q['a']] = q
         for q in Q:
             o = fronts.get(q['b'])
-            if o is not None and o is not q and o['suite'][0] == q['suite'][0] and isinstance(o['de'], dict) and isinstance(q['de'], dict): q['F'].apres, o['F'].avant = o['F'], q['F']
+            if o is not None and o is not q and o['suite'][0] == q['suite'][0] and all(not isinstance(v['de'], str) or v['de'] in FL.FRONTS for v in (o, q)): q['F'].apres, o['F'].avant = o['F'], q['F']
 
     def rendre(self, nom):
         """(mailles, textures, matières) : le mur au soleil et le mur à l'ombre, en deux paquets de part et d'autre de `coupe` (abscisse du jeu)."""
-        AR.H = HAUTEUR; AR.preparer(nom, PIECES); L = [Palais(self.B.O), Palais(self.B.O)]; coupe = self.c.get('coupe', 0.0); Q = self.B.FL.fronts; self.raccorder(Q)
+        loin = self.c.get('fronts'); AR.H = FL.HAUTEUR if loin else HAUTEUR; AR.preparer(nom, {**PIECES, **(FL.PIECES if loin else {})}); L = [Palais(self.B.O), Palais(self.B.O)]; coupe = self.c.get('coupe', 0.0); Q = self.B.FL.fronts; self.raccorder(Q)
         for i, q in enumerate(Q):
             F, de = q['F'], q['de']; x = self.B.rl.jeu((q['a'][0] + q['b'][0]) / 2, (q['a'][1] + q['b'][1]) / 2)[0] if self.B.rl else q['a'][0]; P = L[int(x > coupe)]
-            if de == 'loin' or isinstance(de, str):
-                case = LOIN if de == 'loin' else (de,); n = max(1, round(F.L / (6.6 if de == 'loin' else 5.2))); w = F.L / n
+            if q['mans']: FL.mansarde(P, F, q)
+            if isinstance(de, str) and (de in FL.FRONTS or de in FL.PIECES): FL.poser(P, F, q)
+            elif isinstance(de, str):
+                case = LOIN if de == 'loin' else (de,); n = max(1, round(F.L / (6.6 if de == 'loin' else PIECES[de][0]))); w = F.L / n
                 for j in range(n): k = (i * 5 + j * 3 + (j * j) // 4) % len(case); a = (0, 0, 1, 1) if (i + j) % 2 else (1, 0, 0, 1); P.pan(F, w * j, PIED, w * (j + 1), q['som'] - 0.55, 0.0, case[k], a)
             else: m = {**self.c['maisons'][de['m']], **de}; m['g'] = i + 3; m.setdefault('larg', [m.get('baie', 1.25)] * m.get('n', 3)); P.maison(F, q, m, self.NU.vides)
         S = lambda k, P: [dict(nom=nom + '-maisons%d' % k, mat='z-rue', m=P.soleil), dict(nom=nom + '-maisons%d-dos' % k, mat='z-rue-dos', m=RI.souder(P.dos, P.ombre))]
-        propres = {n: (lambda n=n, q=q: rez(n, K(*q[0]), *GRAINS_REZ[n], *q[1:])) for n, q in self.c.get('pierre_rez', {}).items()}; communs = {n: AR.FAB[n] for n in propres}
+        propres = {n: (lambda n=n, q=q: rez(n, K(*q[0]), *GRAINS_REZ[n], *q[1:])) for n, q in self.c.get('pierre_rez', {}).items()}
+        if 'garage' in self.c: propres['garage'] = lambda: garage(self.c['garage'])
+        if 'nuit' in self.c: propres['h_nuit'] = lambda: arche('h_nuit', 'nuit', *self.c['nuit'])
+        communs = {n: AR.FAB[n] for n in propres}
         AR.FAB.update(propres); feuilles = AR.textures(); AR.FAB.update(communs)      # la pierre de ce lieu seul : `facade_cite` peint avec les mêmes morceaux
         M, T, m = self.NU.rendre(nom); return S(1, L[0]) + S(2, L[1]) + M, feuilles + T, RU.mats()[:2] + m

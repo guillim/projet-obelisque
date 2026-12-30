@@ -45,9 +45,9 @@ describe('notredame, le square Jean-XXIII', () => {
     for (let y = -298; y > -308; y -= 0.5) expect(etat(2593, y), `porte ${y}`).toBe(2);
     for (let y = -312; y > -392; y -= 0.5) expect(etat(2602, y), `allée ouest ${y}`).toBe(2);
   });
-  it('les bancs du square sont sous les tilleuls, le milieu du parvis n’en a plus', () => {
+  it('les bancs du square sont sous les tilleuls, le parvis n’a que les cinq du relevé (B1386)', () => {
     const B = paquet.vie.mobilier.filter(m => m[0] === 'banc' && m[4] !== 'pierre'), A = paquet.inst.filter(i => i.modele === 'arbre').flatMap(i => { const P = i.poses.a ?? i.poses, L = []; for (let n = 0; n < P.length; n += 5) L.push([P[n], -P[n + 2]]); return L; });
-    expect(B.filter(([, x, y]) => x > 2300 && x < 2436 && y < -303)).toEqual([]);
+    expect(B.filter(([, x, y]) => x > 2300 && x < 2436 && y < -303).map(b => b[2])).toEqual(Array(5).fill(-312.8));
     const S = B.filter(([, x, y]) => x > 2590 && y > -384 && y < -302); expect(S.length).toBeGreaterThanOrEqual(8);
     for (const [, x, y] of S) expect(Math.min(...A.map(a => Math.hypot(a[0] - x, a[1] - y))), `banc ${x} ${y}`).toBeLessThan(5);
   });

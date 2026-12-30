@@ -10,10 +10,22 @@ const MUETS = ['ferme2',
   // T696 : `trouville` est à cheval sur la porte x -1465 ; la coupe de T686 n'en garde que 4,2 m de devanture, sans enseigne : en jeu, une petite boutique sans nom (à réécrire, `champs-reste.md`)
   'trouville'];
 /** Lieu : [commerces, dont ceux à enseigne]. */
-const LIEUX = { tronchet: [50, 49], havre: [26, 26], haussmann: [25, 25], augustin: [36, 36], georgev: [42, 41] };
+const LIEUX = { tronchet: [50, 49], havre: [34, 34], haussmann: [25, 25], augustin: [36, 36], georgev: [42, 41] };
 /** Un mur à commerces hors de `rangees.json`, repère du lieu [x0, y0, x1, y1] : le pied des maisons du grand magasin de l'est du boulevard. */
 const AUSSI = { haussmann: [[-15.2, 207.3, -15.4, 296]] };
 const FICHES = Object.fromEntries(Object.keys(LIEUX).map(nom => [nom, JSON.parse(lire(`tools/lieux/${nom}/fiche.json`)).paquet.style]));
+
+/** B1455 : les façades qu'un numéro ajoute lui-même (sa table `LIGNES`), que la fiche ne connaît pas : sans elles, une affiche collée à la glace passait. Lues dans le texte des fichiers : GitHub n'a pas numpy. */
+function ajoutees(nom) {
+  const dir = new URL('../../tools/lieux/commun/numeros/', import.meta.url), r = [];
+  for (const f of fs.readdirSync(dir).filter(q => q.endsWith('.py')).sort()) {
+    const s = fs.readFileSync(new URL(f, dir), 'utf8'), lieu = /^LIEU = (.+)$/m.exec(s)?.[1] ?? '', table = /^LIGNES = \{[^]*?\}$/m.exec(s)?.[0]; if (!table || !lieu.includes(`'${nom}'`)) continue;
+    const L = [...table.matchAll(/'([\w-]+)': dict\(place=\[\[(-?[\d.]+), (-?[\d.]+)\], ([\d.]+)\]/g)].map(m => [[+m[2], +m[3]], +m[4], m[1]]);
+    if (L.length !== table.split('dict(').length - 1) throw Error(`${f} : une ligne de LIGNES n'est pas lue`);
+    const siens = lieu.startsWith('{') ? new RegExp(`'${nom}': \\(([^)]*)\\)`).exec(lieu)[1] : null; r.push(...L.filter(q => !siens || siens.includes(`'${q[2]}'`)));
+  }
+  return r;
+}
 
 /** Les commerces d'un lieu, chacun dans le repère de son mur : `m` son milieu, `t` le long du mur, `n` vers la rue (repère du jeu), `l` sa longueur. */
 function commerces(nom) {
@@ -21,7 +33,8 @@ function commerces(nom) {
   const jeu = (x, y) => [ox + x * c - y * s, oy + x * s + y * c], lieu = (x, y) => [(x - ox) * c + (y - oy) * s, (y - oy) * c - (x - ox) * s];
   const murs = JSON.parse(lire(`tools/lieux/${nom}/rangees.json`)).rangees.map(r => ({ a: r.slice(0, 2), b: r.slice(2, 4), n: r.slice(4, 6), A: lieu(...r.slice(0, 2)), B: lieu(...r.slice(2, 4)), N: [r[4] * c + r[5] * s, r[5] * c - r[4] * s] }));
   for (const [x0, y0, x1, y1] of AUSSI[nom] ?? []) murs.push({ a: jeu(x0, y0), b: jeu(x1, y1), n: [c, s], A: [x0, y0], B: [x1, y1], N: [1, 0] });
-  return st.commerces.map(q => {
+  // une ligne déjà dans la fiche y est seulement déplacée par son numéro : la sienne l'emporte
+  const plus = ajoutees(nom); return [...st.commerces.filter(q => !plus.some(r => r.at(-1) === q.at(-1))), ...plus].map(q => {
     const cle = q.at(-1); let mur, p, l;
     if (q.length === 4) {
       const [g, y0, y1] = q, y = (y0 + y1) / 2, x = w => w.A[0] + (w.B[0] - w.A[0]) * (y - w.A[1]) / (w.B[1] - w.A[1]);
@@ -103,13 +116,12 @@ describe.each(Object.entries(LIEUX))('T553, T557, T570 : commerces du lieu %s', 
   });
   /** Le dedans d'un commerce, par tranches de 10 cm de sa largeur : combien ont une glace, et lesquelles n'ont pas derrière elle 1,50 m de fond d'un seul tenant.
    *  Le fond est à 50 cm au moins de la glace de la façade, ou collé à celle d'une porte en retrait ; il peut être rangé dans la maille des glaces (salle éclairée) et en morceaux (T962), ou uni, de teinte de sommet, donc dans la maille du mobilier (gare Saint-Lazare). */
-  const PORTE_NUE = ['lansquenet', 'jeandegand', 'louisvoyageur'];   // avenue George V : leur porte en retrait n'a qu'un panneau, rien derrière (mesuré par T971, laissé tel quel)
   const sansFond = (c, T) => {
     const coupes = (L, s) => L.flatMap(M => { const z = []; M.forEach((a, k) => { const b = M[(k + 1) % M.length]; if ((a[0] - s) * (b[0] - s) < 0) { const q = (s - a[0]) / (b[0] - a[0]); z.push([a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q]); } }); return z.length === 2 ? [[Math.max(z[0][0], z[1][0]), Math.min(z[0][1], z[1][1]), Math.max(z[0][1], z[1][1])]] : []; });
     const V = verre.filter(f => du(c, f.P)).map(f => mur(c, f.P)), F = T.map(t => mur(c, t)).filter(M => { const s = bornes(M, 0), d = bornes(M, 1); return d[1] < 0 && d[0] > -4 && d[1] - d[0] < 0.05 && s[1] > -c.l / 2 && s[0] < c.l / 2; }); let n = 0; const vides = [];
     for (let s = -c.l / 2 + 0.05; s < c.l / 2; s += 0.1) {
       const G = coupes(V, s).filter(x => x[2] - x[1] > 1.2); if (!G.length) continue; n++;
-      const d = Math.max(...G.map(x => x[0])); if (d < -0.2 && PORTE_NUE.includes(c.cle)) { n--; continue; } const recul = d < -0.2 ? 0.005 : 0.5; let h = 0, bas = 0, haut = -1;
+      const d = Math.max(...G.map(x => x[0])); const recul = d < -0.2 ? 0.005 : 0.5; let h = 0, bas = 0, haut = -1;
       for (const [, a, b] of coupes(F, s).filter(x => x[0] < d - recul).sort((x, y) => x[1] - y[1])) { if (a > haut + 0.03) bas = a; haut = Math.max(haut, b); h = Math.max(h, haut - bas); }
       if (h < 1.5) vides.push(+s.toFixed(2));
     }

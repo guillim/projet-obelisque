@@ -24,8 +24,10 @@ from zones_outils import SLAB_H
 
 LIEU = 'havre'
 
-TOILE, CAISSON, BOIS, PIERRE_C = (255, 138, 82), (38, 27, 24), (56, 32, 26), (222, 208, 182)      # le café : toile, caisson, menuiseries, pilier
+TOILE, CAISSON, BOIS, PIERRE_C = (232, 82, 40), (38, 27, 24), (56, 32, 26), (222, 208, 182)      # le café : toile, caisson, menuiseries, pilier
+DESSOUS = (216, 78, 40)                                                             # dessous et joues de la toile
 CREME, ORANGE, OMBRE = (255, 240, 196), (255, 162, 56), (150, 58, 24)                            # ses lettres : toile, caisson, leur chant
+LC = 5.0                                                                           # la plaque du caisson : les lettres à leur largeur naturelle (4,74 m)
 NOIR, TOILE_N, CADRE_N, BLANC_K, FEU, ROUGE = (14, 9, 4), (17, 11, 5), (34, 27, 20), (255, 255, 255), (246, 132, 44), (196, 40, 34)
 
 
@@ -47,8 +49,8 @@ def texte(p, cx, z, h, t, c, e, esp, genre='plume', l=None, dx=0.0):
 def images():
     r = {}
     # le caisson du café : les lettres orange, leur chant sombre dessous à droite
-    a = Panneau(6.5, 0.5, 76, CAISSON)
-    for c, d in ((OMBRE, 0.03), (ORANGE, 0.0)): texte(a, 3.25, 0.055 - d, 0.4, 'CAFE ST LAZARE', c, 0.25, 0.1, l=6.1, dx=d)
+    a = Panneau(LC, 0.5, 76, CAISSON)
+    for c, d in ((OMBRE, 0.03), (ORANGE, 0.0)): texte(a, LC / 2, 0.055 - d, 0.4, 'CAFE ST LAZARE', c, 0.25, 0.1, dx=d)
     r['lazare104-caisson'] = a.fini()
     # la toile : deux lignes crème
     t = Panneau(4.2, 0.75, 72, TOILE)
@@ -120,7 +122,7 @@ def cafe(F, s0, s1, H):
     k = (s1 - s0) / 10.4; X = lambda m: s0 + m * k
     zc = H - 0.52; z0 = zc - 0.02; h = 0.3; zh = 2.75
     # le caisson et ses lettres
-    F.bloc(s0, s1, 0.0, 0.2, zc, H - 0.02, CAISSON, 'hgdb'); face(F, s0, X(3.6), zc, H - 0.02, 0.2, 'lazare104-caisson', (0.0, 0.01)); face(F, X(3.6), X(10.3), zc, H - 0.02, 0.2, 'lazare104-caisson'); face(F, X(10.3), s1, zc, H - 0.02, 0.2, 'lazare104-caisson', (0.99, 1.0))
+    F.bloc(s0, s1, 0.0, 0.2, zc, H - 0.02, CAISSON, 'hgdb'); xc = X(10.3) - LC; face(F, s0, xc, zc, H - 0.02, 0.2, 'lazare104-caisson', (0.0, 0.01)); face(F, xc, X(10.3), zc, H - 0.02, 0.2, 'lazare104-caisson'); face(F, X(10.3), s1, zc, H - 0.02, 0.2, 'lazare104-caisson', (0.99, 1.0))
     # le store en deux pans décalés : à gauche le nom sur deux lignes, plus bas et moins avancé ; à droite, avancé, lambrequin écrit et ampoules
     zg, dg, zd, dd = 2.34, 0.58, 2.52, 0.9
     pente(F, s0, X(0.5), 0.2, z0, dg, zg, 'lazare104-toile-unie'); pente(F, X(4.7), X(4.95), 0.2, z0, dg, zg, 'lazare104-toile-unie')
@@ -128,7 +130,7 @@ def cafe(F, s0, s1, H):
     face(F, s0, X(4.95), zg - 0.16, zg, dg, 'lazare104-toile-unie')
     pente(F, X(5.05), s1, 0.2, z0, dd, zd, 'lazare104-toile-unie')
     face(F, X(5.05), X(5.9), zd - h, zd, dd, 'lazare104-toile-unie'); face(F, X(5.9), X(9.9), zd - h, zd, dd, 'lazare104-lambrequin'); face(F, X(9.9), s1, zd - h, zd, dd, 'lazare104-toile-unie')
-    banne(F, s0, X(4.95), 0.2, z0, dg, zg, 0.16, (255, 122, 70)); banne(F, X(5.05), s1, 0.2, z0, dd, zd, h, (255, 122, 70))
+    banne(F, s0, X(4.95), 0.2, z0, dg, zg, 0.16, DESSOUS); banne(F, X(5.05), s1, 0.2, z0, dd, zd, h, DESSOUS)
     for i in range(6): m = X(6.0 + 0.78 * i); aplat(F, m - 0.04, m + 0.04, zd - h - 0.1, zd - h - 0.01, dd - 0.02, 'lazare104-ampoule')
     # la devanture : soubassement de bois, glaces, montants, pilier de pierre et son affiche
     zs = 0.6

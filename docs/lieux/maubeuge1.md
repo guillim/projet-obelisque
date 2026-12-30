@@ -115,3 +115,7 @@ Un réverbère et une corbeille revenus (22 et 10, comme avant T710), la corbeil
 ## B1080 : Notre-Dame-de-Lorette refaite (29 déc., paquet v13)
 
 Tout est dans `peletier.md`, « B1080 ». Ici : le `chevet` ôté de la fiche ; la tour vraie est plus mince (7 m) et plus haute (34,2 m) que celle décrite plus haut ; `t653-etape2.test.mjs` suit ces mesures. À la caméra du jeu on n'en voit qu'un angle du portique, depuis le carrefour de Châteaudun ; les arbres cachent la tour par la rue Lamartine sur la vue regardée ((787,9 ; 1755) cap -139).
+
+## T1022 : les retours sans commerce peint (B1151, 30 déc., paquet v14)
+
+`rdc_sobre` "retours" : les fronts des rues de côté perdent leurs arcades et devantures peintes, comme à `fayette` (B961). 57 698 triangles au pire, 1 850 480 puis 1 881 240 octets. Essai : `b1151-retours.test.mjs`, rouge sur le paquet d'avant. **Il reste 2 302 triangles** : plus rien ne s'ajoute sans retirer.

@@ -32,6 +32,8 @@ describe('notredame, les arbres et la vie', () => {
   it('bancs : les blocs de pierre côté Hôtel-Dieu, et un corps tient devant chaque siège', () => {
     const B = paquet.vie.mobilier.filter(m => m[0] === 'banc' || m[0] === 'banc-pierre');
     expect(B.filter(m => m[0] === 'banc-pierre' && m[2] > -303).length).toBe(8); expect(B.filter(m => m[4] === 'pierre').length).toBeGreaterThanOrEqual(12);
+    // les cinq du relevé, à découvert au milieu du parvis (B1386)
+    for (const x of [2341.5, 2352.1, 2362.5, 2372.6, 2382.3]) { expect(B.some(b => Math.hypot(b[1] - x, b[2] + 312.8) < 0.05), `banc du parvis ${x}`).toBe(true); expect(k.monde.sieges.some(s => Math.hypot(s.x - x, s.y + 312.8) < 1), `siège ${x}`).toBe(true); }
     for (const [, x, y, h] of B) expect(libre(x + Math.cos(h) * 0.85, y + Math.sin(h) * 0.85), `devant ${x} ${y}`).toBe(true);
   });
   it('du monde sur le parvis, chacun à sa place, les portails dégagés', () => {

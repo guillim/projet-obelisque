@@ -15,14 +15,17 @@ import { skin } from './cars-hd';
 
 /** marque `aPiece.x` des sommets du buste (après les roues cuites, 5 et 6) */
 export const PIECE_CONDUCTEUR = 7;
-/** parties du buste (`aPiece.y`) : la couleur de chacune est choisie par l'instance, sauf FIXE (casque, gants) */
-export const PEAU = 1, HAUT = 2, CHEVEUX = 3, MANCHE = 4, LONGS = 5, FIXE = 6;
+/** parties du buste (`aPiece.y`) : la couleur de chacune est choisie par l'instance, sauf FIXE (casque, gants) et le TRONC d'un joueur, au
+ *  blouson sombre du piéton, manches à sa couleur (T1024) */
+export const PEAU = 1, HAUT = 2, CHEVEUX = 3, MANCHE = 4, LONGS = 5, FIXE = 6, TRONC = 7;
 
 // Couleurs (sRGB). Hauts : d'abord les huit couleurs de joueur (le conducteur d'un joueur porte la sienne), puis huit teintes de ville.
 export const HAUTS = [...PLAYER_COLORS, 0x2b3550, 0x8a8f98, 0xe6e2d8, 0x3a3a3c, 0x7a2f2f, 0x4f6b4a, 0xb9a27c, 0x5b7fa6];
 export const TEINTES_CHEVEUX = [0x1c1714, 0x3b2a1e, 0x6b4a2e, 0xb08d57, 0x8c8c8a, 0x7a3b1f];
 export const PEAUX = [0xf0c8a8, 0xd9a47e, 0xb07a52, 0x7a5236, 0x54382a];
 const N_VILLE = HAUTS.length - PLAYER_COLORS.length;
+/** Le blouson de `tenueJoueur` (`TENUE.nuit`, personnages/motifs.ts), en sRGB. */
+const BLOUSON = 0x2b2d33;
 
 export interface Allure { haut: number; cheveux: number; peau: number; longs: boolean; courtes: boolean }
 /** `qui` d'une allure : jamais 0 (0 : personne au volant). */
@@ -112,7 +115,7 @@ export const conducteurGLSL = (epave: string) => `
    float cV = floor( ( cQ - 0.5 ) / 16.0 ), cH = cQ - 1.0 - cV * 16.0, cP = aPiece.y;
    bool cM = cP > ${MANCHE - 0.5} && cP < ${MANCHE + 0.5};
    if ( cP < ${PEAU + 0.5} || ( cM && cV > 59.5 ) ) vColor.rgb = C_PEAUX[ int( mod( floor( ( cV + 0.5 ) / 6.0 ) + 0.5, 5.0 ) ) ];
-   else if ( cP < ${HAUT + 0.5} || cM ) vColor.rgb = C_HAUTS[ int( cH + 0.5 ) ];
+   else if ( cP < ${HAUT + 0.5} || cM || ( cP > ${TRONC - 0.5} && cH > ${PLAYER_COLORS.length - 0.5} ) ) vColor.rgb = C_HAUTS[ int( cH + 0.5 ) ];
    else if ( cP < ${LONGS + 0.5} ) {
     vColor.rgb = C_CHEVEUX[ int( mod( cV + 0.5, 6.0 ) ) ];
     if ( cP > ${LONGS - 0.5} && mod( floor( ( cV + 0.5 ) / 30.0 ) + 0.5, 2.0 ) < 1.0 ) transformed = vec3( 0.0, 0.5, 0.0 );
@@ -125,7 +128,7 @@ export function sommetConducteur(partie: number, qui: number, epave: boolean): n
   if (qui < 1 || epave) return null;
   const a = lireAllure(qui);
   if (partie === PEAU || (partie === MANCHE && a.courtes)) return PEAUX[a.peau];
-  if (partie === HAUT || partie === MANCHE) return HAUTS[a.haut];
+  if (partie === HAUT || partie === MANCHE || (partie === TRONC && a.haut >= PLAYER_COLORS.length)) return HAUTS[a.haut];
   if (partie === CHEVEUX) return TEINTES_CHEVEUX[a.cheveux];
   if (partie === LONGS) return a.longs ? TEINTES_CHEVEUX[a.cheveux] : null;
   return -1;
@@ -173,9 +176,9 @@ export function conducteur(T: Buf, p: Poste): number {
   const n0 = T.p.length / 3, { d, V, L, tete, dims, bras } = reperes(p), casque = !!p.casque;
   const partie = (k: number, rug = 0.85) => { T.bord = () => k; T.mat(rug, 0); };
   T.piece = PIECE_CONDUCTEUR;
-  // tronc : hanches, taille, poitrine, épaules, col
-  partie(HAUT);
-  skin(T, [[0, 0.165, 0.105], [0.4, 0.16, 0.1], [0.76, 0.185, 0.105], [0.94, 0.19, 0.088], [1.03, 0.1, 0.066]].map(([l, a, b]) => ell(add(p.assise, d, l * L), Z, V, a, b)), 0x3a4a66, { cap1: true });
+  // tronc : hanches, taille, poitrine, épaules, col (le pilote de course garde sa combinaison de couleur)
+  partie(casque ? HAUT : TRONC);
+  skin(T, [[0, 0.165, 0.105], [0.4, 0.16, 0.1], [0.76, 0.185, 0.105], [0.94, 0.19, 0.088], [1.03, 0.1, 0.066]].map(([l, a, b]) => ell(add(p.assise, d, l * L), Z, V, a, b)), casque ? 0x3a4a66 : BLOUSON, { cap1: true });
   // tête droite (elle ne suit pas l'inclinaison du dos), menton en avant ; ou casque
   const X: V3 = [1, 0, 0], [w, lg, ht] = dims;
   const R = [[-0.9, 0.46, 0.52, 0.02], [-0.5, 0.86, 0.9, 0.008], [0, 1, 1, 0], [0.5, 0.93, 0.95, 0], [0.86, 0.62, 0.66, 0], [1, 0.22, 0.24, 0]].map(([y, a, b, av]) => ell([tete[0] + av, tete[1] + y * ht, tete[2]], Z, X, w * a, lg * b));

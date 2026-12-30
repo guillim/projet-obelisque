@@ -2,9 +2,10 @@
 // Appelée par docs.mjs (contrôles 10 à 14) ; essayée sur un dépôt Git temporaire par garde-public.test.mjs.
 // Règle d'or : un message dit le fichier, la ligne et la sorte, JAMAIS la valeur trouvée (les journaux de CI sont publics aussi).
 // Seule, sur un autre dépôt, une autre branche ou tout l'historique :
-//   node test/garde-public.mjs [--racine=<dossier>] [--ref=<rév.>] [--depuis=<rév.> | --tout] [--historique]
+//   node test/garde-public.mjs [--racine=<dossier>] [--ref=<rév.>] [--depuis=<rév.> | --tout] [--historique [--branches]]
 //   --tout : auteurs et messages de tous les commits de --ref ; --historique : en plus, le contenu de chaque fichier
 //   qu'un commit de --ref a porté un jour (lent : lit tout l'historique ; jamais lancé par docs.mjs ni en CI).
+//   --branches : avec --historique, les versions de toutes les branches distantes déjà relevées (B375), pas de `ref` seule.
 //   --pre-push=<dépôt distant> : ce qu'un push va publier, lu sur l'entrée standard (crochet .githooks/pre-push, B374).
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -216,7 +217,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   dire(`contenu des ${g.fichiers} fichiers suivis (${(g.octets / 1e6).toFixed(1)} Mo)`, g.contenu); dire('noms de fichier', g.noms); dire('métadonnées des images', g.images);
   dire(`adresses des ${g.commits} commits`, g.auteurs); dire('messages de commit', g.messages);
   for (const e of g.servies) console.log(`avert. exception servie : ${e.ou} (${e.sorte}) — ${e.raison}`);
-  if (opt.historique) { const h = historique({ racine, ref }); dire(`contenu de l'historique de ${ref} (${h.objets} fichiers, ${(h.octets / 1e6).toFixed(0)} Mo)`, h.trouves); }
+  if (opt.historique) { const h = historique({ racine, revs: [opt.branches ? '--remotes' : ref] }); dire(`contenu de l'historique de ${opt.branches ? 'toutes les branches distantes' : ref} (${h.objets} fichiers, ${(h.octets / 1e6).toFixed(0)} Mo)`, h.trouves); }
   console.log(`${((Date.now() - t0) / 1000).toFixed(1)} s`);
   process.exit(n ? 1 : 0);
 }

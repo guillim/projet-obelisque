@@ -18,7 +18,7 @@ Hôtel des Invalides, de la grille du fossé au pied du Dôme : relevé (T786), 
 
 | Paquet | Octets | Triangles | Appels | Textures |
 |---|---|---|---|---|
-| `invalides` v8 | 1 472 904 | 59 858 (reste 142) | 33 | 12,3 Mio |
+| `invalides` v9 | 1 472 908 | 59 858 (reste 142) | 33 | 12,3 Mio |
 | `esplanade` v12 | 2 052 148 (45 004 sous la limite) | 58 691 | 39 | 20,0 Mio |
 
 Les deux lieux ouverts, vue entière au pire regardé : 71 appels, 157 k triangles (mesuré avec v11 et v6). `bourbon` passe en v14.
@@ -26,7 +26,6 @@ Les deux lieux ouverts, vue entière au pire regardé : 71 appels, 157 k triangl
 ## Limites connues
 
 - Porte fermée, le Dôme est un peu plus jaune qu'une fois ouvert.
-- B1262 : au bout de la galerie est, contre le mur en avancée de 1,2 m, on s'arrête environ 2 s. Non corrigé.
 - Œuvres peut-être protégées, non dessinées : buste du général Gouraud, stèle Taine.
 - Les notables (`tools/lieux/invalides/notables.json`) sont classés sur plan.
 - Marge d'environ 2 Kio sur les octets d'`esplanade` : plus rien à y ajouter sans rendre.

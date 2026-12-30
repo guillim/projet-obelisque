@@ -162,10 +162,12 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 // T932 (30 déc.) : les trois graines relevées exprès, deux lancers identiques : un rang par personnage à caractère (RANGS), rangs 30 et 26
 // déplacés, les promeneurs contournent les personnages, retour à la file après la crêpe à 30 s, tête de file hors de portée qui renonce.
 // Ces changements retirés ensemble, les empreintes d'avant reviennent toutes (vérifié).
+// B697 (30 déc.) : relevées exprès, un suiveur dont la place tombe hors de la zone ou dans le décor se met derrière ou de l'autre côté.
+// Cette règle retirée, les empreintes d'avant reviennent toutes (vérifié).
 const S = 100, GOLD: Record<number, string[]> = {
-  0: ['eaf47f7a', '1c3d1139', 'dc3e9a20', 'a58d2abe', '82ca78f4', 'fd9a53a0', 'ef09223b', '7b89b447', '7673c86b', 'ec4d5f60'],
-  1: ['7994ae5d', '0b373de2', '5b9af81f', '5871ef0d', '9a203370', '751b2329', 'eccd04e2', '07298bf2', '0eca31ff', '9fb320c0'],
-  2: ['ce16c98b', 'a25a9726', '5a203103', '1b621ae2', '3a34b074', '47dd5831', '18ac1d7e', '06f9185a', 'e5f1072d', '0e64be85'],
+  0: ['eaf47f7a', '3474597d', '97f6ec61', '2aa671e3', '618fa871', '7ac03d1a', '6749f345', '83493121', 'abd880ac', 'b52c0c36'],
+  1: ['5ee13aa4', '02bd1648', '7241aec1', '5469dd44', '443a13a1', 'dc84fdaa', '719f21a5', '11cf8a26', 'd7f7e372', '1db3e13e'],
+  2: ['ce16c98b', 'd57b67cb', '29ec738b', 'c38a7350', '8d5af761', '7346433c', '77690be0', 'a0515e6f', 'd84c42a0', '637b7b57'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

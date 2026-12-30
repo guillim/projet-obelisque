@@ -80,6 +80,9 @@ export interface ZoneCat {
   aire: BoiteCat[];
   /** T281 : murs de la page de base que l'aire dépasse (flancs des palais à la porte) : solides tant que la zone est ouverte. */
   murs?: { x: number; y: number; hw: number; hh: number }[];
+  /** T996 : solides qu'un lieu voisin dresse dans l'aire, que le paquet de celui-ci n'a pas : ses passants les contournent
+   *  (`t996-voisins.test.mjs`). `plein` : ce lieu le dessine aussi quand le voisin manque, il y est alors solide pour tous. */
+  solidesVoisins?: { x: number; y: number; hw: number; hh: number; z: number; ca?: number; sa?: number; plein?: boolean }[];
   /** T381, zone d'une chaîne : profondeur (m) derrière la porte d'où les murs de la zone parente cachent toute la place : au-delà, rien
    *  de fixe de la place n'est dessiné (restent le ciel, l'horizon peint, les gens et les voitures). Vaut aussi pour les zones suivantes.
    *  T500 : à LOIN_M ou plus, aucun mur ne cache la place : elle et la zone parente, vues d'ici, sont peintes dans `repli`, et la place sort

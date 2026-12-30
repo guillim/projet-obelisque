@@ -253,6 +253,8 @@ def par_les_guichets(mailles, textures, mats, nom, pre, q, prof, haut, zone, en,
     textures += tex; mats.append(mat); mailles.append(dict(nom=pre + '-sol', mat=mat['nom'], m=sol, plans=1, ombre=1)); return n + sol.tri()
 
 
-def arbres_loin(nom, lot, pre):
-    """Les arbres du voisin en images entières (`arbre-loin`), à leur place."""
-    P = V.Paquet(nom); i = next(q for q in P.doc['inst'] if q['nom'] == lot); return dict(nom=pre, modele='arbre-loin', poses=[round(float(v), 4) for v in P.lire(*i['poses'], '<f4', 0)])
+def arbres_loin(nom, lot, pre, boite=None):
+    """Les arbres du voisin en images entières (`arbre-loin`), à leur place ; `boite` [x0, x1, y0, y1] (mètres du jeu) : ceux-là seuls."""
+    P = V.Paquet(nom); i = next(q for q in P.doc['inst'] if q['nom'] == lot); p = [round(float(v), 4) for v in P.lire(*i['poses'], '<f4', 0)]
+    if boite: p = [v for k in range(0, len(p), 5) if boite[0] <= p[k] <= boite[1] and boite[2] <= -p[k + 2] <= boite[3] for v in p[k:k + 5]]
+    return dict(nom=pre, modele='arbre-loin', poses=p)

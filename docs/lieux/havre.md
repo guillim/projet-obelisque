@@ -295,7 +295,8 @@ La méthode est dans `devantures.md` (« Autre lieu que `vignon` ») ; le tri de
 |---|--:|--:|--:|--:|--:|
 | Plafond | 2 097 152 | 1 600 000 | 60 000 | 24 Mio | 44 (exception) |
 | v25 en ligne | 2 014 092 | 1 505 482 | 59 591 | 21,2 | 44 |
-| **v27, les 21 numéros (T971)** | 2 056 824 | 1 537 908 | 58 074 | 23,3 | 44 |
+| v27, les 21 numéros (T971) | 2 056 824 | 1 537 908 | 58 074 | 23,3 | 44 |
+| **v28, reprises après relecture (B1455)** | 2 070 016 | 1 547 826 | 58 219 | 23,2 | 44 |
 | Rebâti sans fichier de numéro | 2 010 304 | 1 502 579 | 59 552 | 21,2 | 44 |
 | Rebâti, les 24 clefs vides | 1 850 320 | 1 383 050 | 54 771 | 20,5 | 44 |
 
@@ -307,11 +308,13 @@ La méthode est dans `devantures.md` (« Autre lieu que `vignon` ») ; le tri de
 
 ## T971 : paquet v27, 21 numéros redessinés d'après photos (30 déc. 2026)
 - **Dessinés** : 100, 101, 102, 104, 105, 107, 108-110, 109, 111, 113-115, 117 et 119 rue Saint-Lazare ; 2 rue d'Amsterdam (angle du 106) ; 1, 6, 9, 10, 11, 12 et 13 rue du Havre ; 43 rue Pasquier. Un fichier chacun dans `tools/lieux/commun/numeros/`. Avec lui : `pepiniere` v18, `amsterdam` v18, annexes `havre-pepiniere-v9` et `pepiniere-havre-v8`.
-- **Reste pour la suite** : 40 328 octets, 62 092 téléchargés, 1 926 triangles, 0,7 Mio de textures. Presque plus de textures : une devanture de plus réemploie des images.
+- **Reste pour la suite** (v28) : 27 136 octets, 52 174 téléchargés, 1 781 triangles, 0,8 Mio de textures. Presque plus de textures : une devanture de plus réemploie des images.
 - **Autocars du bout de rue Saint-Lazare, à l'est** : reculés de 30 m (x = 84 de la fiche). À x = 54 ils cachaient les 100, 101, 102 et 105. Une seconde boîte `style.caches.garde`, [-76, 1190, -10, 1265], garde ce que l'autocar masquait lors du relevé de `caches.txt`. La barrière basse reste au même endroit : à pied on s'arrête devant elle, les 100 et 101 se voient de biais, par-dessus.
 - **Stores bas et caméra** : ceux du 111 (saillie 1,45 et 1,75 m) et du 117 (2,1 m, caisson 1,5 m), à 2 m de haut, cachaient le joueur : la caméra à pied (2,4 m) longe le mur à 1 m devant le 111, 1,36 m devant le 117 (7 poses sur 2 448, `t425`). Ramenés à 0,95 et 1,15 m ; 1,25 et 1,1 m : 0 pose. Les autocars n'y étaient pour rien.
 - **Solides déplacés par la reconstruction** (v25 contre v27) : quatre bornes et une corbeille, de 2,4 m au plus ; une borne, un potelet et deux corbeilles en moins ; la jardinière du 111 remplacée ; six solides neufs, les jardinières et terrasses des arcades. `vie-solides` : aucune voiture ni passant dedans.
 - **Commerces ajoutés à la fiche** : `beykoz` et `otocos` seulement (26 en tout) ; les autres boutiques neuves sont posées par `LIGNES` dans leur fichier de numéro.
 - **À confirmer** : 102 (façade nouvelle non vue, couleurs supposées), 107 (aucune photo de face), 111 (photo de 2018), arcades de l'hôtel (pharmacie et boulangerie vues de loin). Pas dessinés : BRED au 1 et Proman au 9 rue du Havre.
+- **Reprises de la relecture (B1455, v28 ; `pepiniere` v19, `pepiniere-havre-v9`)** : salle du 111 creusée à 0,60 m, avec tables ; pièces de série derrière les glaces de Bradier et de Frie ; Tamarin à 0,58 m ; retour du 2 rue d'Amsterdam avec glace et nom ; stores du Quai 108 en gris-brun très sombre ; toile du 104 rouge-orangé, lettres à leur largeur ; bandeau crème et rond à nous (une tasse) au 43 rue Pasquier ; stores des 101, 108-110 et 111 dans `couverts` (ombre au sol).
+- **`t553` lit aussi les façades posées par `LIGNES`** : elles y échappaient, et sept avaient un fond trop près ou un nom absent, trop haut ou étiré. Une ligne illisible fait échouer l'essai. Une façade de `LIGNES` prend sa pièce par `BO.garnir`, comme les autres.
 - **Fond derrière une porte vitrée** : à plus de 0,50 m de sa glace (`t553`, plus strict depuis la rue Tronchet). Les entrées du 1 rue du Havre (0,25 m) et du 109 rue Saint-Lazare (0,45 m) sont creusées à 0,60 m. L'essai compte aussi un fond uni de teinte de sommet, rangé dans la maille du mobilier (9 rue du Havre, 14 place du Havre).
 - **Limites** : B1453 (pierre nue du 43 rue Pasquier vue de `havre`). Aucun test de rendu, temps d'image non mesuré, rien vu sur iPhone, ni de nuit.

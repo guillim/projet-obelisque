@@ -62,18 +62,20 @@ export function obstrue(cam: P3, sujet: P3, corps: readonly [number, number], li
       if (dessous && !(s.kind === 'circle' ? (s.x - cam.x) ** 2 + (s.y - cam.y) ** 2 < (s.r + (tenu ? m : 0)) ** 2 : Math.abs(boxU(s, cam.x, cam.y)) < s.hw + (tenu ? m : 0) && Math.abs(boxV(s, cam.x, cam.y)) < s.hh + (tenu ? m : 0))) continue;
       if (dessous && PLATEAUX.has(s.tag) && s.z < cam.z && sujet.z < s.z - 0.5 && cam.z - sujet.z < DEVANT.ciel) return true;
       // abscisse, le long du segment, du point de l'obstacle le plus proche du joueur (là où la ligne de visée est la plus basse)
-      let a = -1;
+      let a = -1, a0 = 0;
       if (s.kind === 'circle') {
         const px = s.x - cam.x, py = s.y - cam.y, t = Math.max(0, Math.min(fin, px * ux + py * uy)), dx = px - ux * t, dy = py - uy * t, R = s.r + m, d2 = dx * dx + dy * dy;
-        if (d2 < R * R) a = Math.min(fin, t + Math.sqrt(R * R - d2));
+        if (d2 < R * R) { a = Math.min(fin, t + Math.sqrt(R * R - d2)); a0 = Math.max(0, t - Math.sqrt(R * R - d2)); }
       } else {
         // segment dans le repère de la boîte, coupé par ses deux paires de faces
         const pu = boxU(s, cam.x, cam.y), pv = boxV(s, cam.x, cam.y), du = boxU(s, cam.x + ux, cam.y + uy) - pu, dv = boxV(s, cam.x + ux, cam.y + uy) - pv;
         let t0 = 0, t1 = fin;
         if (Math.abs(du) < 1e-9) { if (Math.abs(pu) > s.hw + m) t1 = -1; } else { const q0 = (-s.hw - m - pu) / du, q1 = (s.hw + m - pu) / du; t0 = Math.max(t0, Math.min(q0, q1)); t1 = Math.min(t1, Math.max(q0, q1)); }
         if (Math.abs(dv) < 1e-9) { if (Math.abs(pv) > s.hh + m) t1 = -1; } else { const q0 = (-s.hh - m - pv) / dv, q1 = (s.hh + m - pv) / dv; t0 = Math.max(t0, Math.min(q0, q1)); t1 = Math.min(t1, Math.max(q0, q1)); }
-        if (t0 <= t1) a = t1;
+        if (t0 <= t1) { a = t1; a0 = t0; }
       }
+      // B610 : sous un parasol, la ligne de visée déjà passée sous sa toile à son bord d'entrée ne le croise pas
+      if (s.z0 !== undefined && cam.z + (mi - cam.z) * (a0 / L) < s.z0 - (tenu ? 0.1 : 0)) continue;
       if (a >= 0 && s.z > cam.z + (mi - cam.z) * (a / L) + seuil) return true;
     }
   }
@@ -91,9 +93,9 @@ export interface Vue { f: P3; r: P3; u: P3; tx: number; ty: number }
 const PRES: SolidShape[] = [];
 /** Profondeur de vue à laquelle le rayon entre dans le solide dressé (0 si la caméra est dedans), ou Infinity. */
 function entreeRayon(s: SolidShape, c: P3, dx: number, dy: number, dz: number, m: number): number {
-  // tranche en hauteur : du sol au sommet
-  let t0 = 0, t1 = Infinity;
-  if (Math.abs(dz) < 1e-9) { if (c.z < 0 || c.z > s.z + m) return Infinity; } else { const a = -c.z / dz, b = (s.z + m - c.z) / dz; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); }
+  // tranche en hauteur : du sol (ou du dessous, B610) au sommet
+  let t0 = 0, t1 = Infinity; const bas = s.z0 ?? 0;
+  if (Math.abs(dz) < 1e-9) { if (c.z < bas || c.z > s.z + m) return Infinity; } else { const a = (bas - c.z) / dz, b = (s.z + m - c.z) / dz; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); }
   if (s.kind === 'circle') {
     const px = c.x - s.x, py = c.y - s.y, A = dx * dx + dy * dy, B = px * dx + py * dy, C = px * px + py * py - (s.r + m) * (s.r + m);
     if (A < 1e-12) { if (C > 0) return Infinity; } else { const D = B * B - A * C; if (D < 0) return Infinity; const q = Math.sqrt(D); t0 = Math.max(t0, (-B - q) / A); t1 = Math.min(t1, (-B + q) / A); }

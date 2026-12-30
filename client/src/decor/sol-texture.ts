@@ -248,9 +248,10 @@ export function* peindreSol(maxSize: number): Generator<undefined, Groundmaps, v
     // T293 : bandes et film vont et viennent le long d'une file (`tronconner`, niveaux 0 à 3) : continus, ils se lisaient comme des rails
     const file = (side: number) => LANES.map(l => Array.from({ length: l.n }, (_, k): [number, number] => [l.x[k] - Math.sin(l.h[k]) * side, l.y[k] + Math.cos(l.h[k]) * side]));
     // devant le palais est aucune file ne passe plus (demi-place piétonne) : les anciennes y ont laissé leurs traces (`FILES_PALAIS`)
+    // T1022 (B611) : un niveau plus bas que les files d'aujourd'hui, donc plus rares et au plus aux deux tiers : six bandes pâles s'y lisaient au cordeau
     const ancienne = (side: number) => FILES_PALAIS.map(p => p.map(([x, y], i): [number, number] => { const [ax, ay] = p[Math.max(0, i - 1)], [bx, by] = p[Math.min(p.length - 1, i + 1)], d = Math.hypot(bx - ax, by - ay); return [x - (by - ay) / d * side, y + (bx - ax) / d * side]; }));
     const roulement = ([large, a]: readonly [number, number], rgb: string, side: number, graine: number) => { const tron = tronconner(file(side), true, graine), anc = tronconner(ancienne(side), false, graine + 1); g.lineWidth = large * s;
-      for (let q = 1; q < tron.length; q++) { g.strokeStyle = `rgba(${rgb},${(a * q / (tron.length - 1)).toFixed(3)})`; g.beginPath(); for (const m of [...tron[q], ...anc[q]]) m.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.stroke(); } };
+      for (let q = 1; q < tron.length; q++) { g.strokeStyle = `rgba(${rgb},${(a * q / (tron.length - 1)).toFixed(3)})`; g.beginPath(); for (const m of [...tron[q], ...(anc[q + 1] ?? [])]) m.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.stroke(); } };
     roulement(ROULEMENT.gras, '32,26,20', 0, 13); roulement(ROULEMENT.poli, '240,236,226', -0.8, 17); roulement(ROULEMENT.poli, '240,236,226', 0.8, 19);
     peindreCaniveaux(C);   // T46 : crasse et sable du fil d'eau, recouverts ensuite côté dallage
     yield;

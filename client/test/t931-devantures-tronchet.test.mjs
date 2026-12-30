@@ -1,6 +1,7 @@
 // T931 (docs/lieux/devantures-hd.md) : Kuiten, Cosy, Village Madeleine, rue Tronchet. Les paquets publiés, sans rendu.
 // T749 : chacune peut devenir un intérieur à part ; on la cherche par sa clé, et les essais du métier sont alors passés. Appui, corniche et dessous de store : essai t901, qui prend toute la rue.
 import fs from 'node:fs';
+import { aLaMain } from './pres-auto.mjs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { nomPaquet, paquetMetier, paquetPres, PRES, ZONES } from '@shared/zones';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
@@ -86,7 +87,7 @@ describe('T931 : Kuiten, Cosy, Village Madeleine', () => {
       for (const q of points) for (const d of [-0.101, -0.043, 0.027]) expect(T.filter(t => dans([d, q], t)).length, `${ou} ${d} ${q}`).toBe(1);
   });
   it('toute la rue, devanture simple : les joues des baies montent jusqu\'au plafond, aucun jour d\'un texel sur le ciel', () => {
-    for (const { cle } of zone.pres) {
+    for (const { cle } of aLaMain(zone)) {
       const photos = cedes(cle).filter(f => f.mat !== 'vcFlat' && f.mat !== 'z-vitrine').map(({ S }) => [0, 1, 2].map(k => [Math.min(...S.map(x => x[k])), Math.max(...S.map(x => x[k]))]));
       const plafonds = photos.filter(([, d, z]) => z[1] - z[0] < 0.02 && z[0] > 2.3 && d[0] < -0.5 && d[1] < 0.1), joues = photos.filter(([s, d, z]) => s[1] - s[0] < 0.01 && d[0] < -0.2 && d[1] < 0.2 && z[1] - z[0] > 0.1);
       expect(plafonds.length, cle).toBeGreaterThan(1); let vues = 0;

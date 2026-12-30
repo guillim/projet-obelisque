@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { ARC, arcX, LANTERNE, ombrer, ombreGalerie, PORTE } from '../facades';
 import type { Monde } from '../soleil';
+import { LUEUR_PORTES } from './fenetres-nuit';
 
 type G = CanvasRenderingContext2D;
 type V3 = [number, number, number];
@@ -139,4 +140,21 @@ export function portesPres(suite: number[]): THREE.BufferGeometry {
     }
   });
   return m.geo();
+}
+
+/** B803 : les portes vitrées du soubassement sont peintes dans l'image des arcades, sans masque : la lumière d'ambiance de nuit, retenue
+ *  sur la pierre, les laissait brun terne sous des fenêtres allumées. Leurs verres rendent leur propre couleur : pixels orangés
+ *  (rouge − bleu, en linéaire, entre `seuil[0]` et `seuil[1]`) de la bande des portes seule, sous `v` dans l'atlas (`portes.ts`). */
+export const PORTES_NUIT = { seuil: [0.34, 0.6], v: 1 - ATLAS.travee[1] / ATLAS.h } as const;
+/** Jumeau TypeScript de la ligne du shader : lueur ajoutée à une couleur linéaire lue à la hauteur `v` de l'atlas. */
+export function lueurPorte([r, g, b]: number[], v: number): number[] {
+  const t = Math.min(1, Math.max(0, (r - b - PORTES_NUIT.seuil[0]) / (PORTES_NUIT.seuil[1] - PORTES_NUIT.seuil[0]))), k = v < PORTES_NUIT.v ? LUEUR_PORTES.value * t * t * (3 - 2 * t) : 0;
+  return [r * k, g * k, b * k];
+}
+/** À ajouter à tout matériau de clé `CLE_ARCADES` : ils partagent un programme, donc le même texte. `allume` faux pour l'obélisque, sans portes. */
+export function portesAllumees(sh: { uniforms: Record<string, unknown>; fragmentShader: string }, allume = true): void {
+  sh.uniforms.uPortes = allume ? LUEUR_PORTES : { value: 0 };
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uPortes;')
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+	totalEmissiveRadiance += diffuseColor.rgb * ( uPortes * step( vMapUv.y, ${PORTES_NUIT.v.toFixed(5)} ) * smoothstep( ${PORTES_NUIT.seuil[0].toFixed(2)}, ${PORTES_NUIT.seuil[1].toFixed(2)}, diffuseColor.r - diffuseColor.b ) );`);
 }

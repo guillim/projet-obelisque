@@ -157,3 +157,7 @@ Revenus : le feu de (1272,2 ; 2420,1), six corbeilles, deux réverbères (9 feux
 - **Coût** (`lieu.mjs`) : 36 appels (inchangé), 49 368 puis 49 671 triangles au pire, paquet 1 686 140 puis 1 693 824 octets, 1 258 519 puis 1 263 850 téléchargés, images 19,8 Mio (inchangé).
 - **Voisins** : `maubeuge4` rebâti (v12). `maubeuge2` non : sa vue lointaine de ce lieu s'arrête à y 200.
 - **Essai** : `client/test/b1101.test.mjs`, rouge sur v14 et v11. **Pas vérifié** : nuit, temps d'image, iPhone.
+
+## T1022 : les retours sans commerce peint (B1151, 30 déc., paquet v16)
+
+`rdc_sobre` "retours" : les fronts des rues de côté perdent leurs arcades et devantures peintes, comme à `fayette` (B961). 55 078 triangles au pire, 1 693 824 puis 1 747 400 octets. Essai : `b1151-retours.test.mjs`, rouge sur le paquet d'avant.

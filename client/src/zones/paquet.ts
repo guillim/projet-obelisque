@@ -33,8 +33,8 @@ export function entrelacer(p: Uint8Array, c: number): Uint8Array {
   for (let k = 0; k < c; k++) for (let i = 0, j = k, o = k * n; i < n; i++, j += c) r[j] = p[o + i];
   return r;
 }
-/** T741 : une pièce du métier posée dans une devanture : son nom, le long de la façade depuis la gauche, vers la rue, hauteur (m), angle vers la gauche (degrés). */
-export type PosePiece = [string, number, number, number, number];
+/** T741 : une pièce du métier posée dans une devanture : son nom, le long de la façade depuis la gauche, vers la rue, hauteur (m), angle vers la gauche (degrés) ; T995 : -1, ses normales tournent le dos à la rue (trottoir au soleil, B1087 : sa lumière est déjà cuite). */
+export type PosePiece = [string, number, number, number, number, number?];
 export interface PaquetZone { /** T741 : devanture proche dont le dedans est au métier. */ metier?: { nom: string; version: number }; pieces?: PosePiece[]; inst: InstZone[]; nom: string; version: number; source: string; sim: ZoneSim; vie: VieZone; tex: TexZone[]; mats: MatZone[]; mailles: MailleZone[]; octets: number;
   /** Mémoire graphique des textures, mipmaps compris (octets, calculée). */ gpu: number }
 
@@ -67,7 +67,7 @@ export async function decompresser(fichier: Uint8Array): Promise<Uint8Array> {
   return inflateRaw(fichier.subarray(6, fichier.length - 4), taille);
 }
 /** Lit le contenu décodé. Tout écart au format lève une erreur : la zone reste fermée. */
-export function lirePaquet(brut: Uint8Array, cat: Pick<ZoneCat, 'nom' | 'version' | 'pietons' | 'coiffes' | 'murs'>, octets = 0): PaquetZone {
+export function lirePaquet(brut: Uint8Array, cat: Pick<ZoneCat, 'nom' | 'version' | 'pietons' | 'coiffes' | 'murs' | 'solidesVoisins'>, octets = 0): PaquetZone {
   const vue = new DataView(brut.buffer, brut.byteOffset, brut.byteLength);
   if (brut.length < 8 || String.fromCharCode(brut[0], brut[1], brut[2], brut[3]) !== 'ZON1') throw new Error('paquet de zone : en-tête');
   const lj = vue.getUint32(4, true); if (8 + lj > brut.length) throw new Error('paquet de zone : JSON tronqué');
@@ -98,8 +98,9 @@ export function lirePaquet(brut: Uint8Array, cat: Pick<ZoneCat, 'nom' | 'version
     // `rv` : une borne ronde, plus large pour les véhicules que pour un corps à pied (T280, B1247)
     solides: doc.sim.solides.map((s): SolidShape => s.rv ? { kind: 'circle', x: s.x, y: s.y, r: s.hw, rv: s.rv, tag: s.tag, z: s.z } : ({ kind: 'box', x: s.x, y: s.y, hw: s.hw, hh: s.hh, tag: s.tag, z: s.z, ...s.ca !== undefined && { ca: s.ca, sa: s.sa } })) };
   sim.pietons = cat.pietons;
-  sim.dessus = (cat.coiffes ?? []).flatMap(c => doc.sim.solides.filter(s => s.tag === c.sur).map((s): SolidShape => ({ kind: 'box', x: s.x, y: s.y, hw: c.demi, hh: c.demi, tag: 'zone-dessus', z: c.z })));
+  sim.dessus = (cat.coiffes ?? []).flatMap(c => doc.sim.solides.filter(s => s.tag === c.sur).map((s): SolidShape => ({ kind: 'box', x: s.x, y: s.y, hw: c.demi, hh: c.demi, tag: 'zone-dessus', z: c.z, z0: c.z - 0.45 })));
   for (const m of cat.murs ?? []) sim.solides.push({ kind: 'box', ...m, tag: 'zone-mur', z: 20 });
+  for (const { plein, ...v } of cat.solidesVoisins ?? []) if (plein) sim.solides.push({ kind: 'box', ...v, tag: 'zone-voisin' });
   // la cabine du Grand Prix, dessinée par la page (decor/cabines.ts), est dans ce lieu : solide tant qu'il est ouvert
   if (cat.nom === HOTE) sim.solides.push({ kind: 'circle', x: TOUTES_CABINES[COURSE].x, y: TOUTES_CABINES[COURSE].y, r: CABINE_R, tag: 'cabine', z: STATIC_Z.cabine });
   return { ...doc.metier && { metier: doc.metier, pieces: doc.pieces ?? [] }, inst, nom: doc.nom, version: doc.version, source: doc.source, sim, vie: doc.vie, tex, mats: doc.mats, mailles, octets, gpu };

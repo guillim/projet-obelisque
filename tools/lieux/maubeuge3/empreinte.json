@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 15,
+  "version": 16,
   "constructeur": "magenta",
   "releve": {
    "bbox": [
@@ -2270,7 +2270,7 @@
    "fronts_par_immeuble": true,
    "angles_arrondis": true,
    "variantes": true,
-   "rdc_sobre": true,
+   "rdc_sobre": "retours",
    "terrasses": 0,
    "voisin": [
     {
@@ -2448,5 +2448,5 @@
    }
   }
  },
- "sha256": "1ad215bfa7df5d7a312fb533f83a5257592d0a21ba070f12b0dcf79e2323dc67"
+ "sha256": "3a4b37a9d10b80801c900e24e93144b6519d58ab320c6fa1484842ca76b93efc"
 }

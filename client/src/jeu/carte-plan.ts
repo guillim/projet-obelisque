@@ -110,14 +110,14 @@ export function cadrer(pts: readonly Pt[], w: number, h: number, [ht, dr, ba, ga
 }
 /** La vue d'ouverture (T694) : tous les lieux ouverts (`pts`) quand leurs noms tiennent ; sinon de plus en plus près, centrée sur
  *  `moi` sans sortir du plan, jusqu'à ce que chaque nom dont le point est à l'écran y tienne (un peut manquer sous 340 px de haut).
- *  Les autres noms s'atteignent en faisant glisser. Jusqu'à six fois plus près (T789 : quatre ne suffisaient plus, les Invalides allongent le plan au sud). */
+ *  Les autres noms s'atteignent en faisant glisser. Jusqu'à sept fois plus près (T789, T824 : quatre puis six ne suffisaient plus, chaque lieu au bout du plan baisse l'échelle de départ). */
 export function ouvrir(pts: readonly Pt[], noms: readonly Nom[], moi: Pt, w: number, h: number, large: (n: Nom) => number, gene: (e: number, n: number) => boolean, marge: readonly number[] = [0, 0, 0, 0]): Vue {
   const bords = BORDS.map((b, i) => b + (marge[i] ?? 0)), tout = cadrer(pts, w, h, bords), [ht, dr, ba, ga] = bords;
   const bornes = [0, 1].map(i => [Math.min(...pts.map(p => p[i])), Math.max(...pts.map(p => p[i]))]);
   // centre de la partie libre de l'écran : sur moi, arrêté au bord du plan
   const centre = (i: number, large_: number) => { const [a, b] = bornes[i]; return large_ >= b - a ? (a + b) / 2 : Math.max(a + large_ / 2, Math.min(b - large_ / 2, moi[i])); };
   let v = tout;
-  for (let k = tout.k; k < tout.k * 6; k *= 1.08) {
+  for (let k = tout.k; k < tout.k * 7; k *= 1.08) {
     if (k > tout.k) v = { e: centre(0, (w - ga - dr) / k) + (dr - ga) / 2 / k, n: centre(1, (h - ht - ba) / k) + (ht - ba) / 2 / k, k };
     const champ = champLibre(v, w, h, marge), P = placer(noms, v, large, new Map(), gene, [[moi[0] * k, -moi[1] * k, FLECHE]], false, champ);
     const poses = new Set(P.filter(p => p.c !== ANNEAU).map(p => p.nom));   // un nom rejeté par les anneaux (T669) ne tient pas : le cadre serre encore
@@ -173,9 +173,9 @@ export function placer(noms: readonly Nom[], v: Vue, large: (n: Nom) => number, 
     // 1 à 4 : à droite, à gauche, dessous, dessus ; 5 à 8 (T688) : les quatre coins ; 9 et 10 (T693) : plus loin à droite ou à gauche
     const boite = (c: number): number[] => { const coin = c > 4 && c < 9, D = coin ? d * 0.7 : c > 8 ? d + ECART : d, est = c === 1 || c === 5 || c === 7 || c === 9, ouest = c === 2 || c === 6 || c === 8 || c === 10, sud = c === 3 || c === 5 || c === 6, nord = c === 4 || c === 7 || c === 8;
       const X = est ? x + D : ouest ? x - D - w : x - w / 2, Y = sud ? y + D : nord ? y - D - 2 * h : y - h; return [X, Y, X + w, Y + 2 * h]; };
-    // 3 px de plus pour prendre une place que pour la garder ; 6 pour y revenir d'un trait (T710 : avec six lieux de plus au nord-est, le Jardin des
-    // Tuileries y revenait sous un doigt qui tremble, et la Fête foraine changeait deux fois de rond), et vers un vrai côté seulement
-    const va = ([X, Y, Z, T]: number[], q: number, m = a === undefined || q === a ? 0 : a === ANNEAU ? 6 : 3) => libre([X - m, Y - m / 2, Z + m, T + m / 2], 5) && (nom.gris || !borne || permis([X, Y, Z, T]));
+    // 8 px de plus pour changer de place que pour la garder (3, ou 6 depuis un trait, jusqu'à T825) : un nom revenu d'un trait trouvait mieux
+    // à l'appel suivant, et ses voisins avec lui, sous un doigt qui tremble
+    const va = ([X, Y, Z, T]: number[], q: number, m = a === undefined || q === a ? 0 : 8) => libre([X - m, Y - m / 2, Z + m, T + m / 2], 5) && (nom.gris || !borne || permis([X, Y, Z, T]));
     let c = -1, mieux = Infinity;
     const choisir = (essais: number[]): void => { for (const q of essais) { const b = boite(q), m = va(b, q) ? cache(b) - (q === a ? 9 : 0) : Infinity; if (m < mieux) { mieux = m; c = q; } } };
     choisir(nom.gris || (!r && nom.demi * k > w * (a === 0 ? 0.2 : 0.22) && va(boite(0), 0)) ? [0] : [1, 2, 3, 4]);

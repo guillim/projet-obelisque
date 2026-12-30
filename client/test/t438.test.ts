@@ -89,7 +89,12 @@ describe('pignon aveugle (T438)', () => {
     expect(V_PIGNON[0]).toBeGreaterThan(V_FEU[1] + 0.005); expect(V_PIGNON[1]).toBeLessThan(BLANC[1] - 0.008); expect(BLANC[1]).toBeLessThan(V_SOL_SEUIL); expect(SOL_UV[1]).toBeGreaterThan(V_SOL_SEUIL);
   });
   it('les deux pignons y sont, la hauteur suit u sur toute leur largeur', () => {
-    expect(ks.length).toBe(16); for (const k of ks) expect(m.u[2 * k]).toBeCloseTo(0.004 + 0.992 * m.p[3 * k + 1] / 26.5, 5);
+    expect(ks.length).toBe(16);
+    // T1022 (B802) : l'un des deux est à l'envers et ne montre que les 82 % du bas de la peinture, l'autre est entier et à l'endroit
+    const cotes = [ks.slice(0, 8), ks.slice(8)].map(l => { const e = [1, 0.82].find(f => l.every(k => Math.abs(m.u[2 * k] - 0.004 - 0.992 * f * m.p[3 * k + 1] / 26.5) < 1e-5));
+      return { e, premier: m.u[2 * l[0] + 1] }; });
+    expect(cotes.map(c => c.e).sort()).toEqual([0.82, 1]); expect(Math.abs(cotes[0].premier - cotes[1].premier)).toBeCloseTo(V_PIGNON[1] - V_PIGNON[0], 6);
+   
     const larg = ks.map(k => m.u[2 * k + 1]); expect(Math.max(...larg) - Math.min(...larg)).toBeCloseTo(V_PIGNON[1] - V_PIGNON[0], 6);
   });
   it('à Noël, il prend la lumière de la lune comme les façades', () => {

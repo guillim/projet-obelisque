@@ -3,22 +3,25 @@ photo du 1er juillet 2025). Allure : photos Panoramax du 23 juillet 2025 et de 2
 
 starbrick (le jeu dit « Starbocks », marque de `commerces.md`)
   police : capitales grasses sans empattement, noires, serrées, posées à même la pierre entre la marquise et le premier étage, un peu à droite du milieu
-  couleurs : pierre de la maison ; lettres, fers et menuiseries noirs ; verrière pâle entre les fers ; vitres brunes et sombres
+  couleurs : pierre crème, plus claire que le mur voisin ; lettres, fers et menuiseries noirs ; verrière pâle entre les fers ; vitres brunes et sombres
   forme en gros : une marquise de verre en pente sur toute la largeur, à fers fins et serrés (un par demi-mètre) ; dessous une vitrine basse à montants noirs, la porte à gauche
-  enseigne sur la rue : aucune potence ; le médaillon de la fenêtre du premier n'est PAS reproduit (logo), et les fenêtres du premier sont celles de la maison
+  enseigne sur la rue : aucune potence ; un grand médaillon rond dans la fenêtre du premier, au-dessus du nom : le nôtre (une tasse), celui de la photo est un logo
   signes distinctifs : la marquise rayée, le nom noir sur la pierre, deux petites affiches de boisson sur la glace
 
 Deux lieux, un seul mur : `havre` et `pepiniere` posent la même devanture, sur le même front de 15,2 m (T971 ; `pepiniere` n'en montrait que 4 m, à côté d'une boutique inventée)."""
+import math
+
 import boutiques as BO
 from devantures_outils import Panneau, aplat, uni
 
 LIEU = {'havre': ('starbrick',), 'pepiniere': ('starbrick',)}
 
-PIERRE, NOIR, VERRE, FER = (196, 183, 160), (24, 24, 24), (204, 208, 200), (34, 34, 34)   # la pierre peinte : rendue à la teinte du mur voisin, mesuré en jeu
+PIERRE, NOIR, VERRE, FER = (240, 228, 204), (24, 24, 24), (204, 208, 200), (34, 34, 34)   # la pierre crème de la photo
 LARGE = 15.2                                                                       # le front, au mètre
 NOM_A, NOM_L, NOM_H, CAP = 8.8, 3.3, 0.56, 0.46                                    # le nom, au mètre : jamais étiré
 ZV, ZM, ZN = 2.42, 2.84, 2.98                                                      # haut des glaces, pied au mur de la marquise, pied du nom
 SAILLIE = 0.9
+ROND_S, ROND_Z, ROND_R = 10.77, 5.55, 0.48                                          # le médaillon : son milieu, son rayon
 MODULE, TRAVEES = 3.8, 7                                                           # la verrière se répète tous les 3,8 m, à 7 travées
 
 
@@ -36,6 +39,11 @@ def images():
     r['pasquier043-salle'] = t.fini()
     t = Panneau(0.45, 0.65, 34, (226, 214, 188)); t.rect(0.04, 0.04, 0.41, 0.61, (58, 36, 26))   # une affiche : un gobelet et sa paille
     t.d.polygon([t.P(0.12, 0.4), t.P(0.33, 0.4), t.P(0.29, 0.09), t.P(0.16, 0.09)], fill=(204, 154, 100)); t.rect(0.11, 0.4, 0.34, 0.45, (236, 230, 216)); t.rect(0.23, 0.44, 0.26, 0.56, (236, 230, 216)); r['pasquier043-affiche'] = t.fini()
+    t = Panneau(1.0, 1.0, 40, (30, 74, 58)); W = (238, 236, 226)                   # le médaillon : un cercle clair, une tasse et sa vapeur
+    t.d.ellipse([*t.P(0.07, 0.93), *t.P(0.93, 0.07)], outline=W, width=round(0.05 * t.k)); t.d.polygon([t.P(*q) for q in ((0.27, 0.55), (0.66, 0.55), (0.6, 0.26), (0.33, 0.26))], fill=W)
+    t.d.ellipse([*t.P(0.58, 0.52), *t.P(0.78, 0.34)], outline=W, width=round(0.045 * t.k))
+    for x in (0.36, 0.52): t.rect(x, 0.62, x + 0.05, 0.78, W)
+    r['pasquier043-rond'] = t.fini()
     return r
 
 
@@ -49,6 +57,8 @@ def starbrick(F, s0, s1, H):
     bande(0, NOM_A, ZM, H, 0.06, 'pierre'); bande(NOM_A + NOM_L, LARGE, ZM, H, 0.06, 'pierre')
     bande(NOM_A, NOM_A + NOM_L, ZM, ZN, 0.06, 'pierre'); bande(NOM_A, NOM_A + NOM_L, ZN + NOM_H, H, 0.06, 'pierre')
     x = s0 + NOM_A * k; F.mur(x, x + NOM_L, ZN, ZN + NOM_H, 0.06, 'pasquier043-nom')
+    O = [(0.5 + 0.5 * math.cos(math.pi / 8 * (i + 0.5)), 0.5 + 0.5 * math.sin(math.pi / 8 * (i + 0.5))) for i in range(16)]
+    F.E._verser(F.E.rasant, [F.q(s0 + ROND_S * k + (u - 0.5) * 2 * ROND_R, 0.1, ROND_Z + (v - 0.5) * 2 * ROND_R) for u, v in O], (*F.jour, 0), None, uv=[F.R.uv('pasquier043-rond', u, u, v, v)[::2] for u, v in O])
     # --- la vitrine : la salle sombre, la glace, les fers noirs, la porte à gauche
     F.boite(s0, s1, 0.24, ZV, prof, 'pasquier043-salle', (74, 52, 36), (56, 40, 30)); F.verre(s0, s1, 0.24, ZV, 0.0, True, prof)
     bande(0, LARGE, 0.0, 0.3, 0.05, 'noir'); bande(0, LARGE, ZV - 0.06, ZM, 0.04, 'noir')

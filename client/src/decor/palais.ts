@@ -11,7 +11,7 @@ import { arcadesMur, corniche, futColonne, LOG_COLS, LOGGIA, loggiaMur, loggiaPl
 import { OMBRE_FACADE, OMBRE_FONCE, OMBRE_JOUR, ombreMur, ombreSurSol, PIERRE_SOLEIL_JOUR, pierreAuSoleil, renvoyer, SH, SOL_SOLEIL_JOUR, suivreRenvois, type Monde } from '../soleil';
 import { flags } from '../saison';
 import { FENETRES, fenetreShader, lueurMasque, poserFen, poserFenPavillon } from './fenetres-nuit';
-import { ATLAS, peindreAtlas, peindrePorte, PORTES, portesPres, soubassement, surAtlas } from './portes';
+import { ATLAS, peindreAtlas, peindrePorte, PORTES, portesAllumees, portesPres, soubassement, surAtlas } from './portes';
 import { appareil, bois, coulure, MENUISERIE, peindreBois, peindreCarreaux, VITRE_LEVEE, VITRE_REFLET, vitrageShader, type Vis } from './vitrages';
 import { CLE_ARCADES, hdInscrire, hdMurShader } from '../hd';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -261,7 +261,7 @@ export function palais(d: Decor): void {
   const colonne = (monde: Monde) => mergeGeometries([futColonne(0xeae7df, LOGGIA.plafond - 7.2, 1.8, monde), colored([[box(1.75, 0.6, 1.75, 0, 0.3, 0), 0xdfdcd3], [box(1.7, 0.7, 1.7, 0, 12.15, 0), ombrer(0xe5e1d9, ombreNue(monde))],
     [new THREE.CylinderGeometry(0.8, 0.62, 0.4, 14, 1, true).translate(0, 11.6, 0), ombrer(0xdfdcd3, ombreNue(monde))]])])!, colGeo = suivreCouleurs(colonne('jour'), colonne);
   // T48 : faces lointaines (une par palais) et proches (les deux palais dans un seul draw call par matériau) des arcades et de la loggia
-  const arcM = hdInscrire(lam(0xffffff, { map: rep(tex.arcade, 1) }), 'mur'); arcM.onBeforeCompile = sh => hdMurShader(sh, false); arcM.customProgramCacheKey = () => CLE_ARCADES;
+  const arcM = hdInscrire(lam(0xffffff, { map: rep(tex.arcade, 1) }), 'mur'); arcM.onBeforeCompile = sh => { hdMurShader(sh, false); portesAllumees(sh); }; arcM.customProgramCacheKey = () => CLE_ARCADES;
   const vitM = glazed(tex.loggia, orm.loggia, 1, 1, VIS.loggia), arcLoin: THREE.Mesh[] = [], logLoin: THREE.Mesh[] = [];
   const cols: THREE.Matrix4[] = [];
   // T84 : mur d'un pavillon d'about : la face (trois travées et l'ombre de son portique, u de 0 à 0,75) et les deux flancs (trois fois

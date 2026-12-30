@@ -1,6 +1,6 @@
 # Grands Boulevards, de l'Opéra à la place de la République
 
-Demande du propriétaire, 29 déc. 2026. Sept lieux chaînés après `garnier`, environ 2,3 km, fermés (`horsJeu`) jusqu'à leur raccord ; `capucines` est ouvert depuis T924. Portes : tableau « Rues en cours » de `PLAN.md`. Une PR par lieu une fois raccordé ; `ZONES_PROTO` est à 20 depuis T924 (19 : `invalides` ; 17 : `esplanade`, 18 : `arts` et `colonnade` ; à revoir à chaque fusion de `main`), une fois pour les sept, et leurs fiches aussi, sans rebâtir un paquet, sauf `montmartre`, encore à 16 : à monter à son raccord. Le serveur est à redéployer à la main.
+Demande du propriétaire, 29 déc. 2026. Sept lieux chaînés après `garnier`, environ 2,3 km, fermés (`horsJeu`) jusqu'à leur raccord ; `capucines` est ouvert depuis T924. Portes : tableau « Rues en cours » de `PLAN.md`. Une PR par lieu une fois raccordé ; `ZONES_PROTO` est passé à 20 avec T924 (21 : `pontneuf`, `orfevres`, `notredame` ; 19 : `invalides` ; 17 : `esplanade`, 18 : `arts` et `colonnade` ; à revoir à chaque fusion de `main`), une fois pour les sept, et leurs fiches aussi, sans rebâtir un paquet, sauf `montmartre`, encore à 16 : à monter à son raccord. Le serveur est à redéployer à la main.
 
 | Tâche | Lieu | Tronçon | État |
 |---|---|---|---|

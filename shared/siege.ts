@@ -17,7 +17,7 @@ export const SIEGES_PLACE: LigneSiege[] = lignesMargelles();
 /** Copies du paquet (zones/paquet.ts) : cinq nombres par copie (x, hauteur, z, rotation, échelle), repère du rendu. */
 export interface CopiesSiege { modele: string; poses: ArrayLike<number> }
 /** Ce qu'on ajoute au solide d'un banc pour l'escalade : où est son devant. `double` : deux assises dos à dos le long de y. */
-export interface Assise { double: boolean; avant: [number, number] }
+export interface Assise { double: boolean; avant: [number, number]; /** banc de pierre : on y monte et on en descend de tous les côtés */ sansDos?: boolean }
 
 /** Hauteur du dessus d'une assise (m), où l'on se tient debout après l'avoir escaladée. */
 export const ASSISE_Z = 0.46;
@@ -71,10 +71,10 @@ export function lignesDe(sim: ZoneSim, vie: { mobilier: (string | number)[][] },
       for (const cote of [0, det.atan2(0, -1)]) out.push({ x: x + (cote ? -0.36 : 0.36), y, h: cote, z: ASSISE_Z, dossier: true, places, ecart: PAS_DOUBLE });
     } else {
       const c = det.cos(h), s = det.sin(h);
-      b.assise = { double: false, avant: [c, s] };
-      // T320 (B635) : un banc de pierre est noté « pierre » par le paquet, il n'a pas de dossier
-      const e = bloc ? 0.02 : -0.05;
-      out.push({ x: x + c * e, y: y + s * e, h, z: ASSISE_Z, dossier: !bloc && m[4] !== 'pierre', places: 3, ecart: 0.55 });
+      // T320 : un banc de pierre est noté « pierre » par le paquet, il n'a pas de dossier
+      const e = bloc ? 0.02 : -0.05, sansDos = bloc || m[4] === 'pierre';
+      b.assise = { double: false, avant: [c, s], sansDos };
+      out.push({ x: x + c * e, y: y + s * e, h, z: ASSISE_Z, dossier: !sansDos, places: 3, ecart: 0.55 });
     }
   }
   return out;
@@ -95,6 +95,13 @@ export function descente(z: number, u: number): { haute: boolean; recul: number;
   const lisse = (a: number) => { const v = Math.max(0, Math.min(1, a)); return v * v * (3 - 2 * v); };
   const e1 = lisse(u / 0.55), e2 = lisse((u - 0.55) / 0.45);
   return { haute: z > ASSISE_Z + 0.1, recul: 1 - 0.5 * e1 - 0.5 * e2, levee: (z - ASSISE_Z) * (1 - e1), assise: 1 - e2, mains: det.sin(det.atan2(0, -1) * Math.max(0, Math.min(1, u / 0.55))) };
+}
+/** Le même lever quand la place droit devant est prise (margelle) : d'abord glisser assis le long de la pierre (kt : part restante de
+ *  l'écart), puis descendre droit devant comme `descente`, jamais en biais dans l'air. La margelle est ronde (rayon R) : après x mètres de
+ *  côté elle a reculé de `creux` m, et l'on reste assis dessus. `v` : part de la descente. */
+export function descenteCote(z: number, u: number, travers = 0, R = 0): ReturnType<typeof descente> & { kt: number; creux: number; v: number } {
+  const v = Math.max(0, (u - 0.4) / 0.6), d = descente(z, v), kt = 1 - lisse(u / 0.4), x = Math.min(R, Math.abs(travers) * (1 - kt));
+  return { ...d, kt, creux: (R - Math.sqrt(R * R - x * x)) * d.recul, v };
 }
 const lisse = (u: number) => { const k = u < 0 ? 0 : u > 1 ? 1 : u; return k * k * (3 - 2 * k); };
 /** Se hisser sur un siège haut (margelle, T352), à la part u du mouvement (0 debout contre la pierre, 1 assis) : dos à elle, les mains

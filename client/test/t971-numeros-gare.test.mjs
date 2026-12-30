@@ -503,7 +503,7 @@ I = M.images()
 class R:
     def uv(self, *a): return a[1], a[2], a[3], a[4]
 class E:
-    rasant = None
+    rasant = None; couverts = []
     def __getattr__(self, n): return lambda *a, **k: None
 class Verre:
     def face(self, *a, **k): pass
@@ -514,6 +514,8 @@ class F:
     def q(self, s, d, z): return (s, d, z)
     def mur(self, s0, s1, z0, z1, d, nom, u=(0, 1), v=(0, 1)): self.murs.append((s0, s1, z0, z1, nom, u, v, d))
     def __getattr__(self, n): return lambda *a, **k: None
+import boutiques as BO
+BO.BOUTIQUES.setdefault('libre', BO.B('telephones', 'T', (0, 0, 0)))   # ajoutée par sa ligne : boutiques_numeros le fait dans une vraie construction
 r = {}
 for cle, l in (('flambelle', 9.0), ('libre', 6.4)):
     f = F(); M.FACADES[cle](f, 0.0, l, 4.6)
@@ -628,6 +630,7 @@ class F:
     def __getattr__(self, n): return lambda *a, **k: None
 import boutiques as BO
 assert BO.BOUTIQUES['marteau']['metier'] == 'bottines'
+BO.BOUTIQUES.setdefault('bradier', BO.B('pain', 'T', (0, 0, 0)))   # ajoutée par sa ligne : boutiques_numeros le fait dans une vraie construction
 r = {}
 for cle, l in (('marteau', 8.0), ('bradier', 6.0)):
     f = F(); M.FACADES[cle](f, 0.0, l, 4.0)

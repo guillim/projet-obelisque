@@ -7,6 +7,7 @@ qu'elles accompagnaient s'en vont, l'enseigne et le relief du dehors restent. Le
 le sol, le plafond et le relief peint prennent la teinte de la HD.
 
 `paquet.pres_coupe.cede` (facultatif) : des feuilles du même paquet à trous, resserrées pour donner leurs rangées à `boutiques` : pas un texel de plus.
+`paquet.pres_coupe.ciel` (facultatif, T1010) : les clés des boutiques sombres dont la photo prend aussi le reflet du ciel que la HD a dans le haut de ses glaces ;
 `paquet.pres_coupe.bords` : 'glace' (facultatif, T901) : le sol et le plafond des baies prennent la teinte que la HD montre au ras de la glace, et non celle du bord de la photo ; une enseigne en drapeau ne passe pas sur le nom ;
 le store, le drapeau et l'allège suivent la lumière de la HD (`deplier`, `unir`).
 Une feuille répétée ne se resserre pas : ce que rien n'y lit est aplati, elle ne cède que des octets. De même une feuille de sol, avec sa couleur et
@@ -26,6 +27,7 @@ from zones_outils import webp
 
 TRACE = 3                                                                         # à monter quand ce fichier change l'image
 TRACE_GLACE = 9                                                                   # de même, pour ce qui ne change que les lieux à `bords`
+TRACE_CIEL = 2                                                                    # de même, pour les lieux à `ciel`
 OEIL, HAUT_OEIL, PLAN = 14.0, 2.1, 0.60
 DENSITE, DENSITE_MINI, FIN = 42, 28, 3                                                              # texels par mètre au plus ; points par texel et par côté avant la moyenne
 MARGE, PETIT, QUALITE, CEDEE = 4, 12, 82, 88
@@ -37,6 +39,11 @@ DEHORS, FEUILLE = 0.07, 'boutiques'                                             
 
 
 PORTE, AFFICHE = -0.06, 2.6                                                       # à une porte, le vantail HD entre dans la photo ; clarté d'une affiche (sans éclairage) dans l'unité des `coul`
+
+
+def reflet(dessous, v):
+    """Le reflet `v` (couleur, opacité) posé sur la photo comme l'écran le mélange : sur les couleurs affichées. En lumière, il éclaircirait bien plus une pièce sombre."""
+    a = v[..., 3:]; return lin(255 * (srgb(np.nan_to_num(dessous) / AFFICHE) * (1 - a) + srgb(v[..., :3] / AFFICHE) * a)) * AFFICHE
 
 
 def sha(f): return hashlib.sha256(open(os.path.join(fiches.SORTIE, f), 'rb').read()).hexdigest()
@@ -83,10 +90,10 @@ def recul(d):
     return max(2.0, d + 0.3)
 
 
-def photo(hd, L, haut, plan, pas, devant=DEHORS, gain=None, oeil=OEIL, joue=None, bord=np.inf):
+def photo(hd, L, haut, plan, pas, devant=DEHORS, gain=None, oeil=OEIL, joue=None, bord=np.inf, ciel=False):
     """L'image de la HD sur le plan d = -`plan`, vue de l'œil ; rangées de bas en haut, `pas` points par mètre ; NaN où rien n'est vu.
     `gain` : ce que le soleil ajoute aux faces qui le reçoivent, quand la salle photographiée lui tourne le dos.
-    `joue` (s, côté, avant, milieu) : le plan est la joue d'une baie, vue de biais ; `L` va de son avant vers le fond. `bord` : ce qui dépasse au-delà (un store) ne cache pas le plan."""
+    `joue` (s, côté, avant, milieu) : le plan est la joue d'une baie, vue de biais ; `L` va de son avant vers le fond. `bord` : ce qui dépasse au-delà (un store) ne cache pas le plan. `ciel` (T1010) : ce que la glace renvoie de la rue est peint aussi."""
     T, U, R, atlas, voiles, soleil = hd; H, W = int(round(haut * pas)), int(round(L * pas)); E = np.array((L / 2, oeil, HAUT_OEIL)); prof = np.zeros((H, W)); D = T[..., 1]; quoi = np.full((H, W), -1); UV = np.zeros((H, W, 2)); clair = np.zeros((H, W), bool)
     if joue: s, c, a, milieu = joue; E = np.array((a - BIAIS, (milieu - s) * c + BIAIS, HAUT_OEIL)); T = np.stack([a - D, (T[..., 0] - s) * c, T[..., 2]], -1)
     colle = (D.min(1) >= -DEHORS) & (D.max(1) < -0.01) & (np.ptp(D, 1) < 0.02) & (np.ptp(T, 1)[:, ::2] > 0.18).all(1) & (np.ptp(T, 1)[:, ::2] < 1.3).all(1) & (not joue)      # une affiche contre la glace
@@ -103,13 +110,21 @@ def photo(hd, L, haut, plan, pas, devant=DEHORS, gain=None, oeil=OEIL, joue=None
         m = quoi == k; h, l = A.shape[:2]; q = UV[m] * (l, h) - 0.5; q = np.clip(q, 0, (l - 1.001, h - 1.001)); e = q.astype(int); f = q - e; x, y = e.T; fx, fy = f[:, :1], f[:, 1:]
         sortie[m] = (A[y, x] * (1 - fx) + A[y, x + 1] * fx) * (1 - fy) + (A[y + 1, x] * (1 - fx) + A[y + 1, x + 1] * fx) * fy
     if gain is not None: sortie[clair] *= gain
-    for q, u, im in () if joue else voiles:                                                        # les affiches, opaques ; les reflets d'une vitrine restent ceux de la glace simple
+    for q, u, im in () if joue else voiles:                                                        # les affiches, opaques ; les reflets d'une vitrine restent ceux de la glace simple, sauf `ciel`
         d, lo, hi = q[0, 1], q.min(0), q.max(0); k = (E[1] - d) / (E[1] + plan)
         if d < -plan: continue
         i, j = q[:, 0].argmin(), q[:, 0].argmax(); a, c = q[:, 2].argmin(), q[:, 2].argmax(); x, y = E[0] + ((np.arange(W) + 0.5) / pas - E[0]) * k, E[2] + ((np.arange(H) + 0.5) / pas - E[2]) * k; X, Y = np.nonzero((x > lo[0]) & (x < hi[0]))[0], np.nonzero((y > lo[2]) & (y < hi[2]))[0]
         if not len(X) or not len(Y): continue
         l, h = im.shape[1], im.shape[0]; cu = np.clip(((u[i, 0] + (x[X] - lo[0]) / (hi[0] - lo[0]) * (u[j, 0] - u[i, 0])) * l).astype(int), 0, l - 1); cv = np.clip(((u[a, 1] + (y[Y] - lo[2]) / (hi[2] - lo[2]) * (u[c, 1] - u[a, 1])) * h).astype(int), 0, h - 1)
-        v = im[np.ix_(cv, cu)]; m = v[..., 3:] > (0.5 if devant == PORTE else 0.75); ici = np.ix_(Y, X); sortie[ici] = np.where(m, np.nan_to_num(sortie[ici]) * (1 - v[..., 3:]) + v[..., :3] * v[..., 3:], sortie[ici])
+        v = im[np.ix_(cv, cu)]; ici = np.ix_(Y, X)
+        if ciel and np.median(im[..., 3]) < 0.4: sortie[ici] = reflet(sortie[ici], v); continue
+        m = v[..., 3:] > (0.5 if devant == PORTE else 0.75); sortie[ici] = np.where(m, np.nan_to_num(sortie[ici]) * (1 - v[..., 3:]) + v[..., :3] * v[..., 3:], sortie[ici])
+    if ciel and joue:                                                              # une joue est vue par la même glace : la hauteur où l'œil la traverse donne le reflet, moyen sur sa largeur
+        for q, u, im in voiles:
+            lo, hi, f = q.min(0), q.max(0), a - q[0, 1]
+            if not lo[0] - 0.1 < s < hi[0] + 0.1 or np.median(im[..., 3]) >= 0.4: continue
+            i, j = q[:, 2].argmin(), q[:, 2].argmax(); x = (np.arange(W) + 0.5) / pas; z = E[2] + ((np.arange(H)[:, None] + 0.5) / pas - E[2]) * (f - E[0]) / np.maximum(x - E[0], 1e-6); m = (x > f) & (z > lo[2]) & (z < hi[2])
+            v = im.mean(1)[np.clip((u[i, 1] + (z - lo[2]) / (hi[2] - lo[2]) * (u[j, 1] - u[i, 1])) * im.shape[0], 0, im.shape[0] - 1).astype(int)]; sortie[m] = reflet(sortie, v)[m]
     return sortie
 
 
@@ -283,13 +298,16 @@ def gpu(doc): return sum(t['l'] * t['h'] * (t['c'] or 4) for t in doc['tex'])
 def peindre(nom, fiche, chemin, livre, neuf, bati):
     """Pose les photos sur `chemin`, le lieu coupé et sans photo, et écrit `neuf`. Ce lieu-là est la référence : ni octet (sauf `octets_en_plus` de sa coupe, accordé par le propriétaire, T962), ni triangle (`bati` : les siens avant la coupe), ni texture de plus ;
     s'il s'alourdit, on recommence avec moins de texels par mètre, en partant toujours de `DENSITE`. Si `livre`, le paquet en place, porte déjà ces photos-là, `neuf` est lui, et rend False."""
-    regle, l = fiche['paquet']['pres_coupe'], fiche['paquet']['pres']
+    regle, l = fiche['paquet']['pres_coupe'], [p for p in fiche['paquet']['pres'] if not p.get('auto')]
     cedes = [regle['cede']] if isinstance(regle.get('cede'), str) else regle.get('cede', [])
     for c, qui, regle_ in fiches.prises(nom, cedes): raise SystemExit('%s : la feuille %s ne peut pas céder, %s la prend dans ce paquet (`%s` de sa fiche)' % (nom, c, qui, regle_))
     hd = {p['cle']: {f: sha(f) for f in fichiers_hd(nom, p)} for p in l}; doc, b = AN.lire(chemin); places = [{k: p[k] for k in ('cle', 'x', 'y', 'nx', 'ny', 'demi', 'haut')} for p in l]
-    marque = hashlib.sha256(json.dumps([(TRACE, TRACE_GLACE) if regle.get('bords') == 'glace' else TRACE, hd, regle, places, {k: v for k, v in doc.items() if k != 'version'}]).encode() + b).hexdigest()[:12]
+    marque = hashlib.sha256(json.dumps([(TRACE, TRACE_GLACE, *([TRACE_CIEL] if regle.get('ciel') else [])) if regle.get('bords') == 'glace' else TRACE, hd, regle, places, {k: v for k, v in doc.items() if k != 'version'}]).encode() + b).hexdigest()[:12]
     d2, b2 = AN.lire(livre)
     if d2.get('simple') == marque and os.path.exists(etat(nom)): AN.ecrire(d2, b2, {}, neuf, serre=regle.get('bords') == 'glace'); print('%s : devantures simples à jour (%s)' % (nom, marque)); return False
+    if not l:                                                                       # aucune faite à la main : rien à photographier, la feuille ne bouge pas
+        n = AN.ecrire({**doc, 'simple': marque}, b, {}, neuf, serre=regle.get('bords') == 'glace'); tri = sum(m['tri'] for m in doc['mailles'])
+        fiches.ecrire(etat(nom), json.dumps({'marque': marque, 'hd': {}, 'avant': {'octets': n, 'triangles': tri, 'coupe': tri - bati, 'textures': gpu(doc)}, 'densite': DENSITE, 'baies': [], 'joues': [], 'tuiles': [], 'enseignes': [], 'apres': {'octets': n, 'triangles': tri, 'textures': gpu(doc)}}, ensure_ascii=False) + '\n'); print('%s : aucune photo à prendre' % nom); return True
     vues, trop, essai = {}, None, lambda densite: poser_photos(nom, fiche, chemin, neuf, bati, densite, cedes, hd, marque, vues)
     pris = essai(DENSITE)
     while pris['surplus'] > 0 and pris['densite'] > DENSITE_MINI: trop = pris['densite']; pris = essai(max(DENSITE_MINI, trop * 0.95))
@@ -300,7 +318,7 @@ def peindre(nom, fiche, chemin, livre, neuf, bati):
 
 def poser_photos(nom, fiche, chemin, neuf, bati, densite, cedes, hd, marque, tenues):
     """Un essai à cette densité : son paquet (`octets`), son `simple.json` (`etat`), la densité trouvée et ce qui dépasse. `tenues` garde d'un essai à l'autre ce qui ne dépend pas de la densité."""
-    regle, l = fiche['paquet']['pres_coupe'], fiche['paquet']['pres']; doc, b = AN.lire(chemin); accorde = regle.get('octets_en_plus', 0)
+    regle, l = fiche['paquet']['pres_coupe'], [p for p in fiche['paquet']['pres'] if not p.get('auto')]; doc, b = AN.lire(chemin); accorde = regle.get('octets_en_plus', 0)
     avant = dict(octets=os.path.getsize(chemin), tri=sum(m['tri'] for m in doc['mailles']), gpu=gpu(doc)); M = {}; neuves = set(); bouts = {}
     noms_cartes, noms_verre = ([m['nom'] for m in doc['mailles'] if m['nom'] in regle['entiers'] and next((q for q in doc['mats'] if q['nom'] == m['mat']), {}).get('tex', {}).get('map') == t] for t in (FEUILLE, 'vitrine'))
     for m in doc['mailles']:
@@ -315,9 +333,9 @@ def poser_photos(nom, fiche, chemin, neuf, bati, densite, cedes, hd, marque, ten
         vers, depuis = repere(p); cle = 'pres/' + p['cle']; bout = lambda n: next((x for x in bouts[n] if x[0] == cle), [cle, np.zeros((0, 3), int)]); R = {n: vers(M[n][0]['position']) for n in M if n in regle['entiers'] or n in feuilles}; cartes = max(noms_cartes, key=lambda n: len(bout(n)[1]))      # d'un trottoir à l'autre, les cartes changent de maille : à l'ombre ou au soleil (T901)
         siennes = baies_de(R[cartes], bout(cartes)[1], [(q[:, 0].min(), q[:, 0].max(), q[:, 1].max()) for n in noms_verre for q in R[n][bout(n)[1]]])
         src = tenues.get(cle) or tenues.setdefault(cle, lire_hd(nom, p)); vue = lambda k, *a, cle=cle, src=src, **o: tenues[cle, k] if (cle, k) in tenues else tenues.setdefault((cle, k), photo(src, *a, **o)); pas = DENSITE * FIN; toile = cartes if src[5] is None else max((m['nom'] for m in mailles_de(doc, FEUILLE)), key=lambda n: coul_de(n)[0]); coul, gain = coul_de(toile), coul_de(toile) / coul_de(cartes); face = np.array((p['nx'], 0, -p['ny'])) * (1 if src[5] is None else -1)
-        bords = regle.get('bords') == 'glace' and {o: vue(('glace', o), 2 * p['demi'], p['haut'], DEHORS, pas, BORD, gain, oeil=o) for o in (OEIL, PRES)}; plans = {x[4]: vue(x[4], 2 * p['demi'], p['haut'], -x[4], pas, PORTE if x[4] > -0.4 else DEHORS, gain) for x in siennes}; vues[p['cle']] = dict(toile=toile, coul=coul, dehors=coul_de(cartes), face=face, plans=plans, pas=pas, p=p, vue=vue, bords=bords, plafonds=[], unis=[]); baies += [(p['cle'], x) for x in siennes]
+        ciel = p['cle'] in regle.get('ciel', ()); bords = regle.get('bords') == 'glace' and {o: vue(('glace', o), 2 * p['demi'], p['haut'], DEHORS, pas, BORD, gain, oeil=o) for o in (OEIL, PRES)}; plans = {x[4]: vue(x[4], 2 * p['demi'], p['haut'], -x[4], pas, PORTE if x[4] > -0.4 else DEHORS, gain, ciel=ciel) for x in siennes}; vues[p['cle']] = dict(toile=toile, coul=coul, dehors=coul_de(cartes), face=face, plans=plans, pas=pas, p=p, vue=vue, bords=bords, plafonds=[], unis=[]); baies += [(p['cle'], x) for x in siennes]
         cotes = joues_de(R, {n: bout(n)[1] for n in regle['entiers'] if n not in feuilles and n not in noms_verre}, siennes); joues += [(p['cle'], x) for x in cotes]
-        for x in cotes: s, c, a, d, z0, z1 = x; im = plans[tuple(x)] = vue(tuple(x), a - d, p['haut'], 0, pas, PORTE if d > -0.4 else DEHORS, gain, joue=(s, c, a, p['demi']))
+        for x in cotes: s, c, a, d, z0, z1 = x; im = plans[tuple(x)] = vue(tuple(x), a - d, p['haut'], 0, pas, PORTE if d > -0.4 else DEHORS, gain, joue=(s, c, a, p['demi']), ciel=ciel)
         if densite == DENSITE: print('%s : %d baies, %d joues, %.1f m² de glace' % (p['cle'], len(siennes), len(cotes), sum((x[1] - x[0]) * (x[3] - x[2]) for x in siennes)))
         for im in plans.values():
             vide = np.isnan(im[..., 0]); im[vide] = np.nanmean(im.reshape(-1, 3), 0) if vide.any() and not vide.all() else 0

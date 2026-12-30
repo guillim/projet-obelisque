@@ -115,6 +115,8 @@ function heurter(): boolean {
  *  corps (passage, câlin, tir). Vrai : la trottinette le conduit. */
 export function pasMaTrott(mx: number, my: number, gene: boolean): boolean {
   if (maTrott.e !== M_RIEN && (gene || mode !== 'foot' || lulled() || enTir() || meBody.down > 0 || meBody.stag > 0 || meBody.tk > 0 || meBody.duo !== 0 || meBody.tilt > 0.3 || flying(meBody.fly))) descente();
+  // B770 : en selle, on me frappe et on m'étreint comme à pied (le coup me fait descendre, ci-dessus)
+  meBody.enSelle = maTrott.e !== M_RIEN;
   if (maTrott.e === M_RIEN) return false;
   if (maTrott.e !== M_MONTE && heurter()) return false;
   if (maTrott.v > 0) maTrott.v *= partPermise(walker.x, walker.y, Math.cos(walker.h) * maTrott.v, Math.sin(walker.h) * maTrott.v, 1.2, barrieres(), DT);   // T550

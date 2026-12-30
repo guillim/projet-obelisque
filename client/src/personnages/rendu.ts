@@ -207,9 +207,12 @@ const EX_FADE = [LOD_DIST - 2.2, LOD_DIST - 0.6];
 const GAZE_U = 0.0449;
 // Au plus NEAR_MAX personnes en maillage détaillé à la fois (les plus proches) : sans ce plafond, une foule groupée près
 // de la caméra dépassait le budget de triangles. Hystérésis : qui était détaillé garde 2,5 m d'avance, pour éviter le clignotement.
-// Prioritaires, toujours détaillés dans LOD_DIST : le personnage du joueur (Pose.near) et quiconque est dans un câlin,
+// Prioritaires dans LOD_DIST : le personnage du joueur (Pose.near) et quiconque est dans un câlin,
 // bercé ou dans une action à deux (coup, plaquage : Pose.act) ; ils passent avant les plus proches.
 const NEAR_MAX = 6, NEAR_KEEP = 2.5;
+/** Avance (m) de qui fait ou reçoit un geste, double pour mon joueur : toujours avant les autres et, entre eux, les plus proches d'abord :
+ *  dans une mêlée aussi, jamais plus de NEAR_MAX. */
+const PRIO = 100;
 /** T432 : au-delà (mètres de la caméra, à l'horizontale), le corps détaillé garde sa tête et prend, dessous, les triangles du niveau suivant (70 % en
  *  tout), à 0,6 pixel des siens au plus sur 95 % des sommets ; la caméra du jeu est à 4,7 m. Matériau, relief, ombre, doigts et regard sont ceux du niveau proche. */
 export const DETAIL_D = 4.1, DETAIL_MARGE = 0.4;
@@ -575,7 +578,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       couvert[i] = q.act !== undefined || cx.fall > 0 ? 1 : 0; geste[i] = couvert[i] || q.hug || (q.avec ?? -1) >= 0 ? 1 : 0;
       if (fondu && fondu.i === i) { autreCorps(i, fondu.e, R, cx.C); fondu.pret = true; if (fondu.t0 < 0) fondu.t0 = cx.t; }
       if (dw > 0) { v.copy(P[B.pelvis]).applyMatrix4(Rm); px[i] = v.x; pz[i] = v.z; } couche[i] = Math.min(1, Math.max(0, dw));   // l'ombre au sol et le niveau de détail suivent le bassin (la racine est fixe, le corps s'en éloigne)
-      gy[i] = g0; lf[i] = q.lift ?? 0; prio[i] = q.near || q.hug || q.lull || (q.hang ?? 0) > 0 || q.act !== undefined ? 1 : 0; // Pose.loin cède devant un geste, subi ou fait (prise à deux comprise), un câlin ou un bercement : détail quel que soit le rang
+      gy[i] = g0; lf[i] = q.lift ?? 0; prio[i] = q.near ? 2 : q.hug || q.lull || (q.hang ?? 0) > 0 || q.act !== undefined ? 1 : 0; // Pose.loin cède devant un geste, subi ou fait (prise à deux comprise), un câlin ou un bercement : détail quel que soit le rang
       crowd[i] = q.loin && q.act === undefined && !q.hug && !q.lull ? 2 : q.crowd ? 1 : 0;
     } },
   ];
@@ -721,7 +724,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       for (const pm of meshes) for (const m of pm) { m.im.count = 0; if (m.pres) m.pres.d = Infinity; }
       let ns = 0, nc = 0;
       if (cx !== undefined && cz !== undefined) for (let i = 0; i < n; i++) {
-        const r = vis[i] ? hypot(px[i] - cx, pz[i] - cz) : 1e9, d = prio[i] && r < LOD_DIST ? -1 : r - (wasNear[i] ? NEAR_KEEP : 0);
+        const r = vis[i] ? hypot(px[i] - cx, pz[i] - cz) : 1e9, d = r - (wasNear[i] ? NEAR_KEEP : 0) - (r < LOD_DIST ? PRIO * prio[i] : 0);
         nearD[i] = d;
       }
       // Pose.loin : jamais au niveau proche, et hors du compte de NEAR_MAX

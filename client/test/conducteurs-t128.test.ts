@@ -11,7 +11,7 @@ const ctx2d = () => new Proxy({ createImageData: (w: number, h: number) => ({ wi
 import { buildFleet, buildModel, CAR_MODELS, etatEpave, makeBody, posteDe } from '../src/cars';
 import { buildF1, POSTE_F1 } from '../src/cars-f1';
 import { pavillon } from '../src/cars-hd';
-import { allure, allureCirculation, allureJoueur, auVolant, AVANT_BRAS, BRAS, CHOCS_FUMEE, conducteurCirculation, conducteurPartagee, CHEVEUX, FIXE, HAUT, HAUTS, lireAllure, LONGS, MANCHE, PEAU, PEAUX, PIECE_CONDUCTEUR, reperes, sommetConducteur, TEINTES_CHEVEUX, type Volant } from '../src/cars-conducteur';
+import { allure, allureCirculation, allureJoueur, auVolant, AVANT_BRAS, BRAS, CHOCS_FUMEE, conducteurCirculation, conducteurPartagee, CHEVEUX, FIXE, HAUT, HAUTS, lireAllure, LONGS, MANCHE, PEAU, PEAUX, PIECE_CONDUCTEUR, reperes, sommetConducteur, TEINTES_CHEVEUX, TRONC, type Volant } from '../src/cars-conducteur';
 import { PLAYER_COLORS } from '@shared/proto';
 import { IMPACTS_HS } from '@shared/explosion';
 import { BATTE_POIDS, BRAISE } from '@shared/dommages';
@@ -109,7 +109,7 @@ describe('T128 : conducteur visible', () => {
       // mesuré : 266 triangles par buste (238 pour le pilote casqué)
       expect(a.length / 3).toBeLessThanOrEqual(280);
       for (const autre of [g.mid, g.far, g.coque!, g.paint, g.glass, g.lamps, g.wheel, g.wheelHD]) expect(buste(autre).length).toBe(0);
-      const parties = new Set(a.map(v => v[3])); expect([...parties].sort()).toEqual([PEAU, HAUT, CHEVEUX, MANCHE, LONGS]);
+      const parties = new Set(a.map(v => v[3])); expect([...parties].sort()).toEqual([PEAU, HAUT, CHEVEUX, MANCHE, LONGS, TRONC]);
       // conduite à gauche : tout le buste du côté z négatif
       for (const v of a) expect(v[2]).toBeLessThan(0);
     }
@@ -156,6 +156,8 @@ describe('T128 : conducteur visible', () => {
     // manches courtes : l'avant-bras est de la couleur de la peau ; coupe courte : la nappe de cheveux longs reste repliée
     expect(sommetConducteur(MANCHE, q, false)).toBe(PEAUX[2]); expect(sommetConducteur(LONGS, q, false)).toBeNull();
     expect(sommetConducteur(MANCHE, ql, false)).toBe(HAUTS[2]); expect(sommetConducteur(LONGS, ql, false)).toBe(TEINTES_CHEVEUX[1]); expect(sommetConducteur(FIXE, ql, false)).toBe(-1);
+    // B321 : le tronc d'un joueur garde le blouson de son sommet, celui d'un automobiliste prend son haut
+    expect(sommetConducteur(TRONC, ql, false)).toBe(-1); expect(sommetConducteur(TRONC, q, false)).toBe(HAUTS[9]);
     const scene = new THREE.Scene(); buildFleet(scene, [0, 1, 2, 3], [0xffffff, 0xffffff, 0xffffff, 0xffffff]);
     const tous = scene.children.filter(o => (o as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[];
     const source = (m: THREE.Material) => { const sh = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {} }; m.onBeforeCompile(sh as never, null as never); return sh.vertexShader; };

@@ -1,4 +1,5 @@
 // T934 (docs/lieux/devantures-hd.md, « Rue Tronchet ») : finitions des devantures de la rue, relues dans les paquets publiés, sans rendu.
+import { aLaMain } from './pres-auto.mjs';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -28,7 +29,7 @@ describe('T934 : finitions de la rue Tronchet', () => {
   });
 
   it('toute la rue, devanture simple : la corniche est fermée à ses deux bouts, on voyait le ciel en triangle', () => {
-    for (const p of zone.pres) {
+    for (const p of aLaMain(zone)) {
       const l = faces(p).filter(f => f.mat === 'vcFlat' && f.nom === `pres/${p.cle}`).map(f => f.S), L = 2 * p.demi;
       for (const [s, v] of [[0, -1], [L, 1]]) {
         const bout = l.filter(S => S.every(x => Math.abs(x[0] - s) < 0.08 && x[2] > 2.9) && cote(S) === v); expect(bout.length, `${p.cle} ${v}`).toBeGreaterThan(0);

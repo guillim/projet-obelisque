@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import * as THREE from 'three';
 import { derriere, monterCopies } from '../src/zones/inst';
 import { BAS, charger, controler, preparer } from './lieu/index.mjs';
+import { enTravers } from './lieu/passage.mjs';
 
 const monter = poses => {
   const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial({ name: 'bois' }), geo = new THREE.BoxGeometry(134, 96, 48).translate(67, 48, 0);
@@ -29,4 +30,27 @@ it('le contrôle du lieu voit les murs du monument : le renfoncement de l\'Hôte
   expect(Object.values(controler(k, ['marche-mur-invisible', 'marche-corps'])).every(r => r.ok)).toBe(true);
   const nu = preparer(cat, { ...paquet, inst: paquet.inst.filter(i => i.modele !== 'cathedrale') });
   expect(Object.values(controler(nu, ['marche-mur-invisible']))[0].ok).toBe(false);
+});
+
+// les bouts de rue où le marcheur s'arrête, et le cap vers lequel il regarde
+const BOUTS = [['Cité', 2286, -231.7, 0, 1], ['Arcole', 2428, -232.4, 0, 1], ['Cloître', 2639.6, -294, 1, 0], ['square', 2639.6, -341.9, 1, 0], ['promenade', 2639.6, -390.9, 1, 0]];
+
+it('aucun bout de rue n\'est fermé par une façade : la vue porte à 40 m, et le sol continue', async () => {
+  const { paquet } = await charger('notredame');
+  const sols = paquet.mailles.filter(m => /-volumes\d*$/.test(m.nom) && !/repli/.test(m.nom)), sous = (x, y) => sols.some(({ att, idx }) => {
+    const p = att.position.a, c = (a, b) => (p[3 * b] - p[3 * a]) * (-y - p[3 * a + 2]) - (p[3 * b + 2] - p[3 * a + 2]) * (x - p[3 * a]);
+    for (let i = 0; i < idx.length; i += 3) {
+      const [a, b, d] = idx.subarray(i, i + 3); if ([a, b, d].some(k => p[3 * k + 1] < 0 || p[3 * k + 1] > 0.4)) continue;
+      const u = c(a, b), v = c(b, d), w = c(d, a); if (u * v > 0 && v * w > 0) return true;
+    }
+    return false;
+  });
+  for (const [nom, x, y, ux, uy] of BOUTS) {
+    const axe = Array.from({ length: 40 }, (_, k) => [x + ux * (k + 1), y + uy * (k + 1)]);
+    expect(enTravers(paquet, axe, 1.5), nom).toEqual([]);
+    for (const d of [4, 15, 27]) expect(sous(x + ux * d, y + uy * d), `${nom}, sol à ${d} m`).toBe(true);
+    // témoin : une façade à 10 m est vue
+    const [cx, cy] = [x + ux * 10, y + uy * 10], pts = [[-3, 0], [3, 0], [3, 12], [-3, 12]].flatMap(([l, z]) => [cx - uy * l, z, -(cy + ux * l)]);
+    expect(enTravers({ ...paquet, mailles: [{ nom: 'essai-mur', mat: 'z-mur', att: { position: { a: new Float32Array(pts) } }, idx: new Uint16Array([0, 1, 2, 0, 2, 3]) }] }, axe, 1.5).length, nom).toBeGreaterThan(0);
+  }
 });

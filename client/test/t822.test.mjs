@@ -179,12 +179,13 @@ describe('arts (T822)', () => {
   });
 });
 
-// Étape 5 : `pontneuf` n'est pas en jeu, son entrée est fermée. Le moteur éteint tout `porte-*` sans lieu ouvrable derrière : la barrière porte un autre nom.
-it('la porte est fermée se voit : une barrière dessinée en travers de la chaussée, à 5 m de la porte', () => {
-  const m = paquet.mailles.find(q => q.nom === 'fermee-pontneuf'); expect(m).toBeTruthy();
-  const P = m.att.position.a, n = [0.967, 0.254], U = [], V = [], Z = [];
-  for (let i = 0; i < P.length; i += 3) { const x = P[i] - 1504.74, y = -P[i + 2] + 62.36; U.push(x * n[0] + y * n[1]); V.push(x * n[1] - y * n[0]); Z.push(P[i + 1]); }
-  expect(Math.max(...U.map(Math.abs))).toBeLessThan(0.35);
+// T824, raccord (i) : la porte de `pontneuf` se voit, dressée 1,2 m après la porte, hors de l'aire d'`arts` ; plus aucune barrière à part.
+it('la porte est porte sa barrière, dessinée en travers de la chaussée', () => {
+  expect(paquet.mailles.filter(q => q.nom.startsWith('fermee-'))).toEqual([]);
+  const m = paquet.mailles.find(q => q.nom === 'porte-pontneuf'); expect(m).toBeTruthy();
+  const c = ZONES.find(z => z.nom === 'pontneuf'), P = m.att.position.a, U = [], V = [], Z = [];
+  for (let i = 0; i < P.length; i += 3) { const x = P[i] - c.x, y = -P[i + 2] - c.y; U.push(x * c.nx + y * c.ny); V.push(x * c.ny - y * c.nx); Z.push(P[i + 1]); }
+  expect(Math.min(...U)).toBeGreaterThan(0.8); expect(Math.max(...U)).toBeLessThan(1.6);
   expect(Math.min(...V)).toBeCloseTo(-14.2, 0); expect(Math.max(...V)).toBeCloseTo(13.0, 0);
   expect(Math.min(...Z)).toBeGreaterThan(-0.05); expect(Math.max(...Z)).toBeCloseTo(1.06, 1);
 });
@@ -237,23 +238,35 @@ describe('arts : traversées (T822)', () => {
     }
   }, 240_000);
 
-  it('la porte est (vers `pontneuf`) reste fermée : marcheur et voiture s\'arrêtent à sa barrière, sans la passer', async () => {
-    const n = [0.967, 0.254], u = ([x, y]) => (x - 1500) * n[0] + (y + 63.6) * n[1];
-    // `e` m le long de la normale, `d` m à droite ; la barrière dessinée est à 4,9 m de la porte
-    const Q = (e, d) => [1500 + n[0] * e + n[1] * d, -63.6 + n[1] * e - n[0] * d];
-    for (const d of [-10, -4, 4, 10]) {
-      const t = await trajet(enSD([Q(-30, d), Q(30, d)], 6), 'arts', { pied: true, v: 6, allure: SPRINT.v });
-      expect(t.arrive, `passé à ${d}`).toBe(false);
-      expect(u(t.fin), `à ${d} m de l'axe : arrêt avant la barrière`).toBeLessThan(4.9);
-      expect(u(t.fin), `à ${d} m de l'axe : rien d'invisible avant elle`).toBeGreaterThan(3);
+  it('la porte est mène à `pontneuf` : à pied et en voiture ; son paquet pas encore reçu, on reste à la barrière qui se voit', async () => {
+    const q = ZONES.find(z => z.nom === 'pontneuf'); expect([q.parent, q.proto]).toEqual(['arts', 21]);
+    const P = [[-80, 0], [-40, 0], [-10, 0], [20, 0], [40, 0]], aller = (vers, points, o) => passer({ nom: 'pontneuf', vers, chaine: [...chaine('arts'), ...(vers === 'arts' ? ['pontneuf'] : [])].flatMap((n, i, l) => (vers === 'arts' && i === l.length - 2 ? [[...depuis('arts', 20, 0), 'arts'], [...bout(ZONES.find(z => z.nom === 'arts')), 'arts', 26]] : [n])), points, ...o });
+    const modes = [{ pied: true, v: 6, allure: SPRINT.v }, { v: 8 }, { v: 14 }];
+    // un serveur de niveau 20 connaît `arts` mais pas `pontneuf` : la porte reste fermée ; au niveau 21 elle s'ouvre
+    try {
+      for (const niveau of [20, 21]) for (const o of modes) {
+        H.niveau = niveau; const t = await aller('pontneuf', P.map(k => [...k, o.v]), o);
+        expect([t.arrive, t.ouverte !== null], `niveau ${niveau}, ${o.v} m/s`).toEqual([niveau >= 21, niveau >= 21]);
+      }
+    } finally { H.niveau = Infinity; }
+    // bon serveur : la porte reste fermée tant que le paquet n'est pas arrivé (jamais, ici)
+    const reseau = globalThis.fetch; let attendu = 0;
+    vi.stubGlobal('fetch', u => (String(u).includes('pontneuf-v') ? (attendu++, new Promise(() => {})) : reseau(u)));
+    try {
+      for (const o of modes) for (const d of [0, -4, 4]) {
+        // de face puis de biais : la porte tient sur toute sa largeur
+        const t = await aller('pontneuf', [[-80, 0], [-40, 0], [-10, d], [20, d], [40, d]].map(k => [...k, o.v]), o), u = (t.fin[0] - q.x) * q.nx + (t.fin[1] - q.y) * q.ny + (o.pied ? 0 : ecartV({}) + rayonV({}));
+        expect([t.arrive, t.ouverte, t.deja], `fermée, ${o.v} m/s à ${d} m de l'axe`).toEqual([false, null, false]);
+        // rien d'invisible n'arrête avant la porte, et le nez ne traverse pas la barrière
+        expect(u, `${o.v} m/s à ${d} m de l'axe`).toBeLessThan(1.6); expect(u, `${o.v} m/s à ${d} m de l'axe`).toBeGreaterThan(-1.5);
+      }
+      expect(attendu).toBeGreaterThan(0);
+    } finally { vi.stubGlobal('fetch', reseau); }
+    for (const o of modes) { const t = await aller('pontneuf', P.map(k => [...k, o.v]), o); expect(t.arrive, `${o.v} m/s`).toBe(true); expect(t.chocs).toEqual([]); 
+      // une fois passé, la barrière est toute enfoncée : aucun de ses deux dessins ne reste au ras du sol
+      const barres = []; H.scene.traverse(m => { if (['zone-arts-porte-pontneuf', 'zone-pontneuf-porte'].includes(m.name)) barres.push(m.visible); }); expect(barres).toEqual([false, false]);
     }
-    for (const v of [8, 14]) {
-      const t = await trajet(enSD([Q(-80, 0), Q(-40, 0), Q(-10, 0), Q(40, 0)], v), 'arts', { v });
-      expect(t.arrive).toBe(false);
-      // le nez, pas le centre
-      expect(u(t.fin) + ecartV({}) + rayonV({}), `${v} m/s : la voiture à travers la barrière`).toBeLessThan(5.2);
-      expect(u(t.fin) + ecartV({}) + rayonV({}), `${v} m/s : arrêtée trop tôt`).toBeGreaterThan(3);
-    }
+    for (const o of modes) { const t = await aller('arts', [...P].reverse().map(([s, d]) => [s, d, o.v]), o); expect(t.arrive, `retour, ${o.v} m/s`).toBe(true); expect(t.chocs).toEqual([]); }
   }, 240_000);
 
   it(`serveur d'avant le niveau ${18} : la porte ouest reste fermée, à pied et en voiture ; au niveau ${18}, elle s'ouvre`, async () => {

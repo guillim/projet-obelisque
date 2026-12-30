@@ -162,20 +162,21 @@ def amsterdam(F, s0, s1, H):
 
 
 def angle(F, s0, s1, H):
-    """Le pan coupé : la porte d'angle entre deux piles, le grand emblème au-dessus (photo ; rien de lui ne reste sur la face Saint-Lazare)."""
+    """Le pan coupé : la porte d'angle entre deux piles, le grand emblème au-dessus (photo ; rien de lui ne reste sur la face Saint-Lazare) ; à l'imposte, le nom en petit (à confirmer)."""
     k = (s1 - s0) / 2.8; X = lambda m: s0 + m * k
     A, B = 0.35, 2.45
     piece(F, 'marquisangle', X(A), X(B), (), 0.45, ZH)
     for a, b in ((0, A), (B, 2.8)): pile(F, X(a), X(b), H)
     porte(F, X(A + 0.3), X(B - 0.3)); vitre(F, X(A), X(A + 0.3)); vitre(F, X(B - 0.3), X(B)); baie(F, X(A), X(B), H, None)
-    F.mur(X(0.9), X(1.9), ZH - 0.02, ZH + 0.88, 0.16, 'amsterdam002-rond')
+    F.mur(X(0.9), X(1.9), ZH - 0.02, ZH + 0.88, 0.16, 'amsterdam002-rond'); F.mur(X(1.4) - 0.68, X(1.4) + 0.68, 2.205, 2.522, 0.09, 'amsterdam002-nom')
 
 
 def retour(F, s0, s1, H):
-    """Entre le pan coupé et la face d'Amsterdam : panneaux bruns et l'affiche, sans glace ni pièce (le lieu n'a presque plus de triangles)."""
+    """Entre le pan coupé et la face d'Amsterdam : une glace, l'affiche collée dessus, la pièce derrière, et le nom au bandeau."""
     k = (s1 - s0) / 4.0; X = lambda m: s0 + m * k
     for a, b in ((0, 0.25), (3.75, 4.0)): pile(F, X(a), X(b), H)
-    brun(F, X(0.25), X(3.75), 0.0, ZH, 0.04); F.mur(X(1.25), X(2.75), 0.5, 2.3, 0.05, 'amsterdam002-affiche'); baie(F, X(0.25), X(3.75), H, None)
+    piece(F, 'marquisretour', X(0.25), X(3.75), (), 0.45, ZH); vitre(F, X(0.25), X(3.75)); F.mur(X(1.25), X(2.75), 0.5, 2.3, 0.02, 'amsterdam002-affiche'); baie(F, X(0.25), X(3.75), H, None)
+    F.mur(X(2.0) - 1.5, X(2.0) + 1.5, ZH, ZF, 0.115, 'amsterdam002-nom')
 
 
 FACADES = {'marquis': saint_lazare, 'marquisretour': retour, 'marquisangle': angle, 'am-marquisam': amsterdam}

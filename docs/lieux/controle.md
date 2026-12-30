@@ -17,10 +17,16 @@ Depuis `client/` : `node test/lieu.mjs <nom> [--json] [--images]` (sans nom : to
 
 Un défaut vrai et accepté va dans `client/test/lieu/exceptions.mjs` (zone, règle, valeur maximale, raison) : la règle échoue s'il empire, l'essai aussi quand la ligne ne sert plus.
 
-`--images` (sonde, hors `--fast`) : construit `dist/`, ouvre le jeu en rendu logiciel et écrit `qa/lieu/<nom>.jpg`, douze vues à la caméra de jeu avec appels et triangles (mesuré : 92 s depuis T364, 4 cœurs). La 12e est la sortie dans la nuit de fête, forcée (aucune zone n'y ouvre).
+`--images` (sonde, hors `--fast`) : construit `dist/`, ouvre le jeu en rendu logiciel et écrit `qa/lieu/<nom>.jpg`, douze vues à la caméra de jeu avec appels et triangles. La 12e est la sortie dans la nuit de fête, forcée (aucune zone n'y ouvre).
 
-T364 : `--court` écrit `<nom>-court.jpg`, cinq de ces vues sans la nuit (52 à 53 s mesurés) ; `--vue x,y,cap` (répétable, `--net` : vues en 1688 × 780 gardées une à une, T748 ; mètres et degrés, 0 = est, 90 = vers la Madeleine) écrit `<nom>-vues.jpg`, les vues demandées dans une seule sonde, et prévient si une pose n'est pas atteinte à pied. La sonde attend 20 images après chaque pose (à 6, le personnage était pris couché). `--neuf` (d'office pour un paquet v1) écrit `ATTENTION` au-dessus de 75 % d'un budget, sans échouer.
+T364 : `--court` écrit `<nom>-court.jpg`, cinq de ces vues sans la nuit ; `--vue x,y,cap` (répétable, `--net` : vues en 1688 × 780 gardées une à une, T748 ; mètres et degrés, 0 = est, 90 = vers la Madeleine) écrit `<nom>-vues.jpg`, les vues demandées dans une seule sonde, et prévient si une pose n'est pas atteinte à pied. La sonde passe 20 images de jeu après chaque pose (à 6, le personnage était pris couché). `--neuf` (d'office pour un paquet v1) écrit `ATTENTION` au-dessus de 75 % d'un budget, sans échouer.
 T626 : `--seul`, avec `--vue` ou `--court`, monte le lieu sans son parent ni ses enfants (le catalogue d'essai des lieux hors jeu) : on voit ses vues `repli-*`, et la porte fermée d'un enfant.
+
+**Entre deux photos, rien n'est dessiné (T1027, `lieu/voile.mjs`)**, pour `--images` de `lieu.mjs` et de `raccord.mjs` : le jeu tourne sans dessiner, à l'horloge pressée (0,1 s de jeu par image), puis la sonde dessine trois images et photographie. Après chaque pose elle attend (20 s au plus, sinon `ATTENTION` dans la sortie) les voisins et devantures en chargement ; les vues « porte fermée » du raccord n'attendent pas. Mesuré sur 4 cœurs, `dist/` compris : esplanade 5 vues 73 → 50 s, 12 vues avec la nuit 175 → 97 s, malesherbes (chaîne de 6 lieux) 153 → 73-78 s.
+
+- **Les chiffres peuvent monter** : avant, un voisin encore en chantier était parfois photographié et sous-compté (malesherbes « fond » : 45 appels et 92 k triangles, en vrai 82 et 174 k). Une vue peut donc dépasser 150 appels ou 350 000 triangles alors qu'elle passait.
+- **Ne se voit plus** : une erreur qui ne naîtrait qu'en dessinant une position intermédiaire. Une erreur de page reste toujours rapportée.
+- `IMAGES=anciennes` rend l'ancienne façon (tout dessiné, sans horloge ni attente), pour comparer un doute.
 
 `npm run check -- --lieu <nom> [<nom>…]` (depuis `client/` ; tous les noms donnés sont contrôlés, T506) : le contrôle du lieu, les essais des zones (`vitest`, plus `<nom>.*` et les anciens du lieu), tsc et docs, en parallèle : 14 s (rue Royale), 20 s (Tuileries) sur 4 cœurs. `--fast` en entier une fois à la fin.
 

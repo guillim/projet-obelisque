@@ -1,6 +1,7 @@
 // T971 (docs/lieux/devantures-hd.md) : Le Week-end, Rubber D, Arthus, rue Tronchet, trois métiers. Les paquets publiés, sans rendu.
 // T749 : chacune peut devenir un intérieur à part ; on la cherche par sa clé, et les essais du métier sont alors passés. Appui, corniche et dessous de store : essai t901, qui prend toute la rue.
 import fs from 'node:fs';
+import { aLaMain } from './pres-auto.mjs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { nomPaquet, paquetMetier, paquetPres, PRES, ZONES } from '@shared/zones';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
@@ -72,7 +73,7 @@ describe('T971 : Le Week-end, Rubber D, Arthus', () => {
   });
   it('une devanture HD emporte aussi l\'enseigne en drapeau de la simple : pas deux drapeaux l\'un sur l\'autre', () => {
     const cedes = {};
-    for (const p of zone.pres) for (const m of lieu.mailles.filter(m => /boutiques-(ombre|soleil)$/.test(m.nom))) {
+    for (const p of aLaMain(zone)) for (const m of lieu.mailles.filter(m => /boutiques-(ombre|soleil)$/.test(m.nom))) {
       const reste = m.idx.length - 3 * (m.coupes ?? []).reduce((n, [, k]) => n + k, 0); let o = reste;
       const drapeau = (a, b) => { let n = 0; for (let t = a; t < b; t += 3) n += [0, 1, 2].every(k => { const [s, d, z] = vers(p, m.att.position.a, m.idx[t + k]); return s > 0 && s < 2 * p.demi && Math.min(s, 2 * p.demi - s) < 0.5 && d > 0.2 && d < 0.9 && z > 2.9 && z < 3.7; }); return n; };
       expect(drapeau(0, reste), p.cle).toBe(0);

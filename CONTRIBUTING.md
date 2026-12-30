@@ -79,7 +79,7 @@ Lance seulement ce qui concerne ton changement, depuis `client/` ; la liste enti
 
 | Tu as changé | Lance |
 |---|---|
-| Du code | `npx tsc --noEmit`, `npx vitest run <essais touchés>`, `node test/docs.mjs` |
+| Du code | `npm run types` (depuis client/), `npx vitest run <essais touchés>`, `node test/docs.mjs` |
 | Un lieu | `npm run check -- --lieu <nom>` |
 | Des documents | `node test/docs.mjs` |
 
@@ -101,7 +101,7 @@ Tu travailles sur le dépôt guillim/projet-obelisque. Avant d'ouvrir (ou de met
 1. Lis CLAUDE.md (surtout §3 et §7) avant de commencer. Cherche ensuite les chemins modifiés par ma branche (git diff --name-only origin/main...HEAD) dans le tableau en tête de CLAUDE.md, et lis en entier chaque fichier docs/domaines/*.md qu'il indique : les règles du domaine ne sont que là. Vérifie que ma PR les respecte et que ce qu'elle ajoute (décision, fichier, test, limite) est écrit dans le fichier de son domaine, pas dans CLAUDE.md.
 2. Mets la branche à jour : git fetch origin && git merge origin/main (résous les conflits s'il y en a, sans perdre mon travail). Puis lance node client/test/docs.mjs : s'il signale des captures dans qa/ (branche commencée avant le 22 décembre), retire-les avec la commande qu'il affiche et commite, avant les vérifications.
 3. Installe : cd client && npm ci, puis cd ../server && npm ci.
-4. Lance depuis client/ : npx tsc --noEmit, puis node test/docs.mjs, puis npx vitest run avec les seuls essais de ce que ma branche change (cherche-les : grep -rl <module> test). Pour un lieu : npm run check -- --lieu <nom>. Ne lance pas vitest en entier ni npm run check -- --fast : GitHub le fait sur la PR.
+4. Lance depuis client/ : npm run types, puis node test/docs.mjs, puis npx vitest run avec les seuls essais de ce que ma branche change (cherche-les : grep -rl <module> test). Pour un lieu : npm run check -- --lieu <nom>. Ne lance pas vitest en entier ni npm run check -- --fast : GitHub le fait sur la PR.
    Ne lance aucun test de rendu (npm run check seul, --impact, --profond, regression, multi) sans mon accord : si tu en juges un indispensable, dis-moi lequel, pourquoi et combien de temps il prend, puis attends ma réponse.
 5. Si une étape échoue, lis son journal et corrige la cause dans le code. Ne modifie jamais un test, un seuil ou un temps limite pour le faire passer, sauf si c'est le test qui est faux, et dis alors pourquoi. Puis relance seulement ce qui a échoué. Si une étape échoue puis passe sans aucun changement, signale-la comme instable.
 6. Si ma PR change ce qu'on voit, ouvre le jeu et regarde ton changement une fois (une capture suffit). Les images vont dans qa/, hors de Git : n'en ajoute aucune au commit, même avec git add -f.
@@ -118,11 +118,13 @@ Tu travailles sur le dépôt guillim/projet-obelisque. Avant d'ouvrir (ou de met
 
 ```
 cd client && npm ci && cd ../server && npm ci && cd ../client
-npx tsc --noEmit
+npm run types                              # vérification des types, incrémentale
 node test/docs.mjs
 npx vitest run <essais touchés>            # par exemple : npx vitest run langue
 npm run check -- --lieu <nom>              # à la place, pour un lieu
 ```
+
+`npm run types` ne revérifie que ce qui a bougé (état dans `qa/.logs/tsc.tsbuildinfo`, propre à ta copie ; efface ce fichier pour repartir de zéro). GitHub fait la vérification complète.
 
 Écris dans la description de la PR ce que tu as lancé, le résultat et le commit testé (`git rev-parse --short HEAD`).
 

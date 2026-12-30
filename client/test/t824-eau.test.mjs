@@ -8,6 +8,7 @@ import { Decor } from '../src/decor/contexte';
 import { rives } from '../src/zones/rives';
 import { eauDuLieu, materiau, variante } from '../src/zones/zones';
 import { charger } from './lieu/index.mjs';
+import { ZONES } from '@shared/zones';
 
 const LIEUX = ['arts', 'colonnade', 'notredame', 'orfevres', 'pontneuf'];
 let scene, seine, bassin;
@@ -43,11 +44,16 @@ const trame = m => { const f = pente(m), P = Array.from({ length: 160 }, (_, i) 
 
 describe.each(LIEUX)('%s', nom => {
   it('porte la Seine de la place, et chaque colonne d\'eau connaît ses deux rives', async () => {
-    const { paquet } = await charger(nom), d = paquet.mats.find(m => m.nom === 'z-seine'), eau = paquet.mailles.filter(m => m.mat === 'z-seine'); expect(d).toBeTruthy(); expect(eau.length).toBe(1);
+    const { paquet } = await charger(nom), d = paquet.mats.find(m => m.nom === 'z-seine'), eau = paquet.mailles.filter(m => m.mat === 'z-seine'); expect(d).toBeTruthy();
+    // T824 : la nappe du lieu, et au plus une par vue d'un voisin (`repli-…` du parent, `loin-<enfant>-…`), éteinte quand il est montré
+    expect(eau.filter(m => !/^(loin|repli)-/.test(m.nom)).length).toBe(1); const vues = eau.map(m => m.nom).filter(n => /^(loin|repli)-/.test(n)), voisins = ZONES.filter(z => z.parent === nom).map(z => `loin-${z.nom}-seine`);
+    expect(new Set(vues).size).toBe(vues.length); for (const v of vues) expect(['repli-seine', ...voisins]).toContain(v);
     expect(eauDuLieu(scene, d)).toBe(seine);
-    const g = new THREE.BufferGeometry(), p = eau[0].att.position.a; g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(eau[0].att.uv.a), 2)); rives(g, true);
-    const U = g.attributes.uv; for (let i = 0; i < U.count; i++) { const z = p[i * 3 + 2]; expect([U.getX(i), U.getY(i)]).toContain(z); expect(U.getY(i) - U.getX(i), `colonne ${p[i * 3]}`).toBeGreaterThan(25); expect(U.getY(i)).toBeGreaterThan(2); expect(p[i * 3]).toBeGreaterThan(330); }
-    rives(g, false); expect(Math.max(...U.array)).toBe(0);
+    for (const n of eau) {
+      const g = new THREE.BufferGeometry(), p = n.att.position.a; g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n.att.uv.a), 2)); rives(g, true);
+      const U = g.attributes.uv; for (let i = 0; i < U.count; i++) { const z = p[i * 3 + 2]; expect([U.getX(i), U.getY(i)]).toContain(z); expect(U.getY(i) - U.getX(i), `colonne ${p[i * 3]}`).toBeGreaterThan(25); expect(U.getY(i)).toBeGreaterThan(2); expect(p[i * 3]).toBeGreaterThan(330); }
+      rives(g, false); expect(Math.max(...U.array)).toBe(0);
+    }
   });
 });
 it('les autres eaux d\'un paquet restent celles des bassins', async () => {

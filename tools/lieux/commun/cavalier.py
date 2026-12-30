@@ -1,6 +1,7 @@
-"""T824, `style.fleuve.cavaliers` : une statue équestre en volumes, sur son socle à gradins ; ni traits, ni harnais, ni inscription. x vers l'avant du cheval."""
+"""T824, `style.fleuve.cavaliers` : une statue équestre en volumes, sur son socle à gradins ; ni traits, ni harnais ; une inscription si la fiche la donne (`grave`). x vers l'avant du cheval."""
 import math
 
+import enseignes_rue as ER
 from repere import Repere
 
 BRONZE, MARBRE = (66, 74, 66), (222, 214, 196)
@@ -34,14 +35,43 @@ def suivre(T, sombre, clair):
         T((x - 0.2, y, 2.05, 0.28, 0.1), (x - 0.42, y, 0.75, 0.36, 0.08), c=sombre, n=4)
 
 
+def socle_pierre(R, a, b, z0, H, c, texte):
+    """`grave` (T826) : le dé en pierre de taille : assises d'un ton à peine différent et leurs joints, table moulurée de chaque face, `texte` gravé sur les deux longues.
+    Les mots viennent des sources ; l'appareil, les moulures, la lettre et les faces qui la portent sont supposés."""
+    y0, y1 = z0 + 1.15, z0 + H - 0.55; n = 5; h = (y1 - y0) / n; creux = ton(c, 0.5)
+    for N, l, d in (((0, 1), a, b), ((0, -1), a, b), ((1, 0), b, a), ((-1, 0), b, a)):
+        P = lambda s, z, e, N=N, d=d: (N[0] * (d + e) - N[1] * s, N[1] * (d + e) + N[0] * s, z)
+        pan = lambda s0, s1, u, v, e, k: R.plan([P(s0, u, e), P(s1, u, e), P(s1, v, e), P(s0, v, e)], k, (*N, 0))
+        for i in range(n):
+            u, v = y0 + h * i, y0 + h * (i + 1); m = 3 if i % 2 else 4; J = [-l + 2 * l * j / m for j in range(m + 1)]
+            for j, (p, q) in enumerate(zip(J, J[1:])): pan(p, q, u, v, 0.012, ton(c, 0.95 + 0.09 * ((i * 5 + j * 3) % 7) / 6)); j and pan(p - 0.012, p + 0.012, u, v, 0.02, ton(c, 0.72))
+            i and pan(-l, l, u - 0.012, u + 0.012, 0.02, ton(c, 0.72))
+        # la table : listel clair, gorge d'ombre en haut, fond lisse
+        s, u, v = l - 0.42, z0 + 1.75, z0 + H - 1.05
+        for k, (e, f) in enumerate(((0.0, 1.1), (0.1, 0.78), (0.17, 1.02))): pan(-s + e, s - e, u + e, v - e, 0.03 + 0.01 * k, ton(c, f))
+        if l < a: continue
+        G = [[(0.42, []) if ch == ' ' else ER.glyphe(ch) for ch in x] for x in texte]; larg = [sum(g[0] for g in L) + 0.2 * (len(L) - 1) for L in G]; k = min((2 * s - 0.9) / max(larg), 0.42); pas = k * 1.75; z = (u + v) / 2 + pas * (len(G) - 1) / 2 - k / 2
+        for L, w in zip(G, larg):
+            x = -w * k / 2
+            for wl, traits in L:
+                for Q in traits:
+                    r = max(1, len(Q) // 5); Q = Q[::r] + ([Q[-1]] if (len(Q) - 1) % r else [])
+                    for (p, q), (p1, q1) in zip(Q, Q[1:]):
+                        lg = math.hypot(p1 - p, q1 - q) or 1.0; du, dv = -(q1 - q) / lg * 0.075 * k, (p1 - p) / lg * 0.075 * k; A, B, C, D = x + p * k, z + q * k, x + p1 * k, z + q1 * k
+                        R.plan([P(A - du, B - dv, 0.06), P(C - du, D - dv, 0.06), P(C + du, D + dv, 0.06), P(A + du, B + dv, 0.06)], creux, (*N, 0))
+                x += (wl + 0.2) * k
+            z -= pas
+
+
 def cavalier(M, x, y, rot, g, solide):
     """`socle` : hauteur du piédestal ; `haut` : du piédestal au sommet du cavalier ; `emprise` [long, large] du dé ;
     `enclos` : demi-côtés du solide quand une grille en fait le tour ; `bronze` : sa teinte ; `suite` (T826) : un roi couronné, barbu,
     en cape, le sceptre levé, et un homme d'armes à pied de chaque côté du cheval."""
     R = Repere(M, x, y, rot, solide); H, h = g.get('socle', 5.6), g.get('haut', 5.6); a, b = g['emprise'][0] / 2, g['emprise'][1] / 2; c = tuple(g.get('pierre', MARBRE)); z0 = g.get('pied', 0.0)
     for d, u, v, k in ((1.1, 0.0, 0.28, 0.9), (0.75, 0.28, 0.56, 0.94), (0.28, 0.56, 1.15, 1.0), (0.0, 1.15, H - 0.55, 0.98), (0.16, H - 0.55, H - 0.35, 0.86), (0.34, H - 0.35, H, 1.02)): R.bloc(-a - d, -b - d, a + d, b + d, z0 + u, z0 + v, ton(c, k), 'hsnoe')
+    if 'grave' in g: socle_pierre(R, a, b, z0, H, c, g['grave'])
     # tables en creux des quatre faces, nues
-    for s in (-1, 1): R.plan([(-a + 0.45, s * (b + 0.02), z0 + 1.6), (a - 0.45, s * (b + 0.02), z0 + 1.6), (a - 0.45, s * (b + 0.02), z0 + H - 1.0), (-a + 0.45, s * (b + 0.02), z0 + H - 1.0)], ton(c, 0.88), (0, s, 0)); R.plan([(s * (a + 0.02), -b + 0.4, z0 + 1.6), (s * (a + 0.02), b - 0.4, z0 + 1.6), (s * (a + 0.02), b - 0.4, z0 + H - 1.0), (s * (a + 0.02), -b + 0.4, z0 + H - 1.0)], ton(c, 0.88), (s, 0, 0))
+    for s in () if 'grave' in g else (-1, 1): R.plan([(-a + 0.45, s * (b + 0.02), z0 + 1.6), (a - 0.45, s * (b + 0.02), z0 + 1.6), (a - 0.45, s * (b + 0.02), z0 + H - 1.0), (-a + 0.45, s * (b + 0.02), z0 + H - 1.0)], ton(c, 0.88), (0, s, 0)); R.plan([(s * (a + 0.02), -b + 0.4, z0 + 1.6), (s * (a + 0.02), b - 0.4, z0 + 1.6), (s * (a + 0.02), b - 0.4, z0 + H - 1.0), (s * (a + 0.02), -b + 0.4, z0 + H - 1.0)], ton(c, 0.88), (s, 0, 0))
     k = h / 5.6; z = z0 + H; q = lambda *P: [(u * k, v * k, z + w * k, r * k, e * k) for u, v, w, r, e in P]; br = tuple(g.get('bronze', BRONZE)); suite = g.get('suite'); T = lambda *P, c=br, n=6: tube(R, q(*P), c, n)
     R.bloc(-2.25 * k, -0.62 * k, 2.25 * k, 0.62 * k, z, z + 0.14 * k, ton(br, 0.8), 'hsnoe')
     T((-1.62, 0, 2.55, 0.28, 0.3), (-1.3, 0, 2.62, 0.56, 0.62), (-0.5, 0, 2.48, 0.6, 0.62), (0.5, 0, 2.5, 0.56, 0.62), (1.1, 0, 2.72, 0.46, 0.6), (1.42, 0, 2.86, 0.24, 0.36), n=8)

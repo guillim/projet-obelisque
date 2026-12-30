@@ -713,7 +713,8 @@ export const STATIC_Z: Record<string, number> = {
 Object.assign(STATIC_Z, CLOSURE_Z);   // fermetures des ouvertures (T33a)
 export const staticZ = (s: StaticShape) => STATIC_Z[s.tag] ?? 3;
 // Parties hautes plus étroites que le pied (ne comptent qu'en vol : au sol, le pied plus large arrête déjà le corps).
-export type SolidShape = StaticShape & { z: number };
+/** z : sommet ; z0 : dessous d'un solide en hauteur seulement (B610), absent : il part du sol. */
+export type SolidShape = StaticShape & { z: number; z0?: number };
 const fountainK = (r: number) => r / 9.9;   // échelle du maillage des fontaines (scene.ts : FS)
 export const STATICS_UP: SolidShape[] = [
   { kind: 'box', x: 0, y: 0, hw: 2.3, hh: 2.3, tag: 'obelisk', z: 6.0 },          // piédestal de granit (4,1 à 4,6 m de côté)
