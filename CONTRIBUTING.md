@@ -22,7 +22,7 @@ Une nouvelle décision, un nouveau fichier ou un nouveau test s'écrit dans le f
 ## Par quoi commencer
 
 - **Corriger ce que tu vois sur ton téléphone** : dans la PR, dis le modèle, le navigateur, ce que tu faisais et ce qui clochait. Ces essais manquent beaucoup : beaucoup de nouveautés, et tout le multijoueur, n'ont jamais été vus sur de vrais téléphones.
-- **Relire une langue que tu parles** : tous les textes du jeu sont dans `client/src/jeu/textes.ts`, une entrée par texte et dix langues (`docs/domaines/jeu.md`, « Languages »).
+- **Relire une langue que tu parles** : tous les textes du jeu sont dans `client/src/jeu/textes.ts`, une entrée par texte et dix langues (`docs/domaines/jeu/langues.md`).
 - **Corriger un défaut limité** du « Backlog » de `PLAN.md`, dans un seul domaine.
 - **Corriger la documentation** quand elle ne dit plus la vérité.
 

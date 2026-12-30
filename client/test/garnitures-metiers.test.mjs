@@ -317,26 +317,33 @@ def vide(t): d = lit(t); d['paquet']['pres'] = []; return d      # la fiche repa
 PA.json.loads = vide; PA.poser('mathurins'); json.loads = lit; r['variantes'] = {p['cle']: p['variante'] for p in ecrits[-1]}
 def main(t): d = lit(t); d['paquet']['pres'] = [{**p, 'variante': 7} for p in d['paquet']['pres'] if p['cle'] == 'mtwicket']; return d      # changée à la main, contre un reflet
 PA.json.loads = main; PA.poser('mathurins'); json.loads = lit; r['main'] = {p['cle']: p['variante'] for p in ecrits[-1]}
+PA.trier = lambda n, v, l: [('mtcoulisses', 'restaurant', 'restaurant', None), ('mtwicket', 'cafe', 'cafe', None)]
+def change(t): d = lit(t); d['paquet']['pres'] = [{**p, 'variante': 7} if p['cle'] == 'mtcoulisses' else p for p in d['paquet']['pres'] if p['cle'] in ('mtcoulisses', 'mtpiada', 'mtserrurier')]; return d
+PA.json.loads = change; PA.poser('mathurins', ['mtcoulisses']); json.loads = lit; r['change'] = {p['cle']: [p['metier'], p['variante']] for p in ecrits[-1]}
 print('\\n' + json.dumps(r))`], { cwd: DEPOT, encoding: 'utf8' }).trim().split('\n').pop());
     expect(r.vide).toEqual({ mtwicket2: 'mtwicket', mtgreville3: 'mtgreville2', mtophelie3: 'mtophelie2', mtecrins3: 'mtecrins' });
     expect(r.pose).toMatchObject({ mtgreville: 'mtgreville3', mtgreville2: 'mtgreville3' }); expect(r.pose.mtgreville3).toBeUndefined();      // ce qui est déjà posé garde sa place
     expect(r.nusa).toBeNull(); expect(r.variantes).toEqual({ mtcoulisses: 0, mtgreville: 1, mtwicket: 2, mtgreville2: 1 });
     expect(r.main).toMatchObject({ mtwicket: 7, mtcoulisses: 8, mtgreville: 9, mtgreville2: 9 });      // T1064 : une `variante` changée à la main survit à `--poser`
+    expect(r.change).toEqual({ mtpiada: ['restaurant', 0], mtserrurier: ['restaurant', 1], mtcoulisses: ['restaurant', 2] });      // T1064 : qui change de métier prend une `variante` du nouveau, pas celle de l'ancien
   }, 120000);
   it('T1063 : dans un grand hall de palace la plante se pose sur le tapis, jamais dedans', () => {
     const r = JSON.parse(execFileSync('python3', ['-c', `
-import sys, json; sys.path[:0] = ['tools/lieux/commun', 'tools/map']
+import sys, json, io, contextlib; sys.path[:0] = ['tools/lieux/commun', 'tools/map']
 import pres_auto as PA, garnir_hotel as H, garnitures as G
 mis = []; vrai = PA.Plan.met; PA.Plan.met = lambda P, n, s, d, z, *a: mis.append((n, d, z)) or vrai(P, n, s, d, z, *a)
-E = type('E', (), {'eteindre': lambda s, l, *_: l})(); V = PA.releve('mathurins'); r = {}
+E = type('E', (PA.Eclats,), {'__init__': lambda s: None, 'piece': lambda s, n, *_: 99.0 * (n == 'plante')})(); dit = io.StringIO();      # la plante étincelle où qu'on la pousse, rien d'autre
+V = PA.releve('mathurins'); r = {}
 import annexe as AN, fiches, os
 tri = {q['nom']: q['tri'] for q in AN.lire(os.path.join(fiches.SORTIE, fiches.nom_metier('hotel', fiches.metiers()['hotel']['version'])))[0]['mailles']}
 v = V['mttrinitaires']; PA.ESSAIS = 1
-try: PA.recette(PA.entree('mttrinitaires', 'hotel', v, 1), v, v['a'], v['b'], tri, G.ranger(v)[1], E); r['refus'] = ''
+try:
+    with contextlib.redirect_stdout(dit): PA.recette(PA.entree('mttrinitaires', 'hotel', v, 1), v, v['a'], v['b'], tri, G.ranger(v)[1], E); r['refus'] = ''
 except (SystemExit, G.Refus) as e: r['refus'] = str(e)
-r['z'] = sorted({z for n, d, z in mis if n == 'plante' and d == -0.5}); r['sol'] = G.SOL
+r['z'] = sorted({z for n, d, z in mis if n == 'plante' and d == -0.5}); r['sol'] = G.SOL; r['dit'] = dit.getvalue()
 print('\\n' + json.dumps(r))`], { cwd: DEPOT, encoding: 'utf8' }).trim().split('\n').pop());
     expect(r.refus).toBe(''); expect(Math.max(...r.z)).toBeGreaterThan(r.sol);
+    expect(r.dit).toMatch(/ATTENTION : mttrinitaires : « plante » .*étoile de soleil/); expect(r.dit.match(/« (?!plante)/)).toBeNull();      // T1064 : l'outil dit l'étoile qu'il ne sait pas éteindre
   }, 120000);
 });
 

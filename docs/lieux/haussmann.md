@@ -178,7 +178,7 @@ Les belles vitrines seront centrées sur ces places. Groupes : O1 et O2, E1 et E
 **Pièges vus** : les platanes sont à 5 ou 6 m du front, l'auvent s'arrête donc à 4,6 m ; l'ombre portée du joueur reste au soleil sous l'auvent ; lettres d'or lisibles seulement au-dessus de 0,5 m de haut environ.
 
 ## T482, les enfants devant les vitrines (26 déc.)
-Treize petites familles debout devant dix vitrines du front nord, celles que le relevé de T530 a choisies : liste `VITRINES` de `shared/comportements/enfants.ts` (un point et un cap par vitrine). Ni rail ni estrade, les photos récentes n'en montrent pas. Rien n'est dans le paquet de la zone : les gens sont faits et dessinés par le jeu, en deux appels de dessin, et les passants du boulevard les contournent. Si une vitrine bouge dans le paquet, déplacer sa ligne. Règles : `docs/domaines/comportements.md` ; corps : `docs/domaines/personnages.md`.
+Treize petites familles debout devant dix vitrines du front nord, celles que le relevé de T530 a choisies : liste `VITRINES` de `shared/comportements/enfants.ts` (un point et un cap par vitrine). Ni rail ni estrade, les photos récentes n'en montrent pas. Rien n'est dans le paquet de la zone : les gens sont faits et dessinés par le jeu, en deux appels de dessin, et les passants du boulevard les contournent. Si une vitrine bouge dans le paquet, déplacer sa ligne. Règles : `docs/domaines/comportements/vie-zones.md` ; corps : `docs/domaines/personnages.md`.
 
 ## T551, finitions d'après la relecture du 26 déc.
 
