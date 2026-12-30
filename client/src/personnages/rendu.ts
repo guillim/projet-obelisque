@@ -614,7 +614,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   const etapes = [...couches.flatMap(k => k.etapes), ...coeur].sort((a, b) => a.ordre - b.ordre);
   const nE = etapes.length;
   // T245 (B521) : tout l'état d'une personne d'une image à l'autre, couches et cœur ; l'apparence (look) n'en est pas
-  const etats: Etat[] = [...couches.flatMap(k => k.etat), exw, gaze, nextBlink, lastT, snap, vis, px, pz, ph_, prio, gy, couche, lf, crowd, wasNear, wasFar, accK, accFin, capR, couvert, geste, lent, lentOui, mats, poings];
+  const etats: Etat[] = [...couches.flatMap(k => k.etat), exw, gaze, nextBlink, lastT, snap, vis, px, pz, ph_, prio, gy, couche, lf, crowd, wasNear, wasFar, accK, accFin, capR, couvert, geste, lent, lentOui, vetu, tissu, mats, poings];
 
   // Foule du concert (T24) : matrices des os d'une image de boucle pour le profil pf, dans le repère de la personne (avant +x),
   // pieds posés au sol comme dans pose() ; écrites dans out à partir de off (même disposition qu'une ligne de la texture des os).
