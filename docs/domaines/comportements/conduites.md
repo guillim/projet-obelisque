@@ -1,6 +1,6 @@
 # Characters, one by one: what each does (`shared/comportements/caracteres/`: `serveur.ts`, `taxi.ts`, `voiturier.ts`, `touriste.ts`, `boulistes.ts`, `gardienne.ts`, `banc.ts`, `bouquiniste.ts`, `chaisiere.ts`, `cycliste.ts`, `agent.ts`, `influenceur.ts`, `pigeons.ts`, `dame.ts`)
 
-The conduct of each named character: what triggers him, his three beats, his constants. The common part (ranks, common step, state, how to add one, bicycle, sitting, flocks, posts in a zone): `caracteres.md`. Their look: `docs/domaines/personnages.md`, "Look of a character". Design sheet: `docs/personnages-memorables.md`. Write in your character's own file only.
+The conduct of each named character: what triggers him, his three beats, his constants. The common part (ranks, common step, state, how to add one, bicycle, sitting, flocks, posts in a zone): `caracteres.md`. Their look: `docs/domaines/personnages/caracteres.md`. Design sheet: `docs/personnages-memorables.md`. Write in your character's own file only.
 
 ## Rules in force
 

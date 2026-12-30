@@ -1,6 +1,6 @@
 # Characters, the common part: ranks and posts, common step, state, adding one, shared tools, posts in a zone (`shared/comportements/caracteres/`: `postes.ts`, `pas.ts`, `etat.ts`, `registre.ts`, `places.ts`, `detour.ts`, `velo.ts`, `assis.ts`, `pigeons.ts`; `client/src/jeu/caracteres-pas.ts`)
 
-A few named people with a conduct of their own (offended waiter, lost tourist, taxi driver, two boules players, valet, concierge, lady on the bench, bouquiniste, chair attendant, angry cyclist, whistling officer, influencer, pigeon lady). Design sheet: `docs/personnages-memorables.md`. What each one does: `conduites.md`. Their look (outfit, gestures, props, bubble, sound): `docs/domaines/personnages.md`, "Look of a character". The drawing side only reads the state.
+A few named people with a conduct of their own (offended waiter, lost tourist, taxi driver, two boules players, valet, concierge, lady on the bench, bouquiniste, chair attendant, angry cyclist, whistling officer, influencer, pigeon lady). Design sheet: `docs/personnages-memorables.md`. What each one does: `conduites.md`. Their look (outfit, gestures, props, bubble, sound): `docs/domaines/personnages/caracteres.md`. The drawing side only reads the state.
 
 ## Rules in force
 

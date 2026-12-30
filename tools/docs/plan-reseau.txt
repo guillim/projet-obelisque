@@ -1,0 +1,54 @@
+# plan de découpe de reseau.md (T1134) ; numéros de lignes après la scission à la main des lignes « `server/` — … » (81 à 88) et « `instantane.ts` in `shared/` … » (90 à 94) de « Files »
+# Decisions
+7-16 relais
+17-19 lien
+20 classement
+21-29 classement
+30-37 gp
+38-43 gp
+44 gp classement
+45 gp
+46 lien
+47 relais
+48 relais
+49 debit
+50 relais
+51,52 debit
+53-57 lien
+58,59 lieux
+60-62 debit
+63 debit lien
+65 relais
+66 lieux
+68 relais
+69 lieux
+71-77 classement
+# Files
+81 classement
+82 relais
+83 debit
+84-86 lien
+87 debit
+88 lien
+89 classement
+90,91 debit
+92 classement
+93 gp
+94 classement
+95 gp
+96 relais
+97 lien
+# Checks
+101,102 classement
+103-105 gp
+106 classement
+107 debit relais
+108 lieux
+109 debit relais
+110 debit
+111 lieux
+112 lien
+113,114 relais
+115 lieux
+116 relais
+117 relais lien

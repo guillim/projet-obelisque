@@ -33,7 +33,7 @@ What a lone walker or a group leader decides to do between two strolls. How he w
 One line per test; what each proves in full: `histoire/buts.md`, "Checks".
 
 - Also: `but` (goals), `t43` (selfies), and
-- `grimpe.test.ts` (T56b: who climbs, the Heras line with its controls, the stage, a friend beside me on top, knocked mid-gesture, the remote gesture, three seeds of 5 minutes), `comportements.test.ts` (golden hashes, see `tests.md`)
+- `grimpe.test.ts` (T56b: who climbs, the Heras line with its controls, the stage, a friend beside me on top, knocked mid-gesture, the remote gesture, three seeds of 5 minutes), `comportements.test.ts` (golden hashes, see `tests/vitest.md`)
 - `densite-vie`, `selfie`, `npc`, `friend`, `crepes`, `concert`.
 - `but.test.ts` (T129): over 1,500 s pedestrians 15 and 24 each pose arm raised south of y = −160 for more than 5 s in all, one on each side of the bridge, inside a walking zone, 2 to 6.5 m from the map limit, heading turned away from the river, never on the road; someone waits there looking at the river; with the river places emptied nobody poses there.
 - Also (what each proves: history): `client/test/comportements.test.ts`.
