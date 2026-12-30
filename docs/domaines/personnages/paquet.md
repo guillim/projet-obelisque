@@ -1,6 +1,6 @@
 # Characters: the people pack, its bodies, hair, faces and loading (`personnages/paquet.ts`, `proches.ts`, `paquet-cache.ts`, `meches.ts`, `normales.ts`, `yeux.ts`, `proximite.ts`, `tools/humans/proches/`)
 
-The optional pack of eight Microsoft Rocketbox adults (MIT, notice shipped with the pack: `docs/regles/projet.md`) that replaces player and pedestrians once loaded, and everything that makes its heads right. Download limits and file names: `docs/domaines/textures-hd.md`; publishing (`node deploy/publication.mjs`): `docs/domaines/livraison.md`. Levels and body change: `rendu.md`. Outfits and who wears which model: `tenues.md`. Measures, masks and wrong guesses in full: `histoire/paquet.md`.
+The optional pack of eight Microsoft Rocketbox adults (MIT, notice shipped with the pack: `docs/regles/projet.md`) that replaces player and pedestrians once loaded, and everything that makes its heads right. Download limits and file names: `docs/domaines/textures-hd.md`; publishing (`node deploy/publication.mjs`): `docs/domaines/livraison/copies.md`. Levels and body change: `rendu.md`. Outfits and who wears which model: `tenues.md`. Measures, masks and wrong guesses in full: `histoire/paquet.md`.
 
 ## Rules in force
 

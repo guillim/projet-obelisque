@@ -380,7 +380,7 @@ autres portes en chaîne n'ont pas cette mesure (leurs essais n'utilisent pas `p
 
 ## Server and multiplayer
 
-- **The protocol number does not move (`PROTO` = 1).** The deployed server is redeployed by hand only (`livraison.md`), so the published page is newer than the server for an unknown time. A server that knows zones says so in `welcome` (`z: ZONES_PROTO`). The four pairs, tested in `zones-cycle.test.ts` and `relais.test.mjs`:
+- **The protocol number does not move (`PROTO` = 1).** The deployed server is redeployed by hand only (`docs/domaines/livraison/serveur.md`), so the published page is newer than the server for an unknown time. A server that knows zones says so in `welcome` (`z: ZONES_PROTO`). The four pairs, tested in `zones-cycle.test.ts` and `relais.test.mjs`:
   - solo: zones work, nothing depends on the server;
   - new page, old server (no `z`): connection accepted, the square plays as today, every exit stays closed and nothing is fetched; the report says `serveur sans zones`;
   - new page, new server: zones open;
