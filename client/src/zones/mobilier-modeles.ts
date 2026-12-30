@@ -6,7 +6,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { box, cyl, lathe } from '../decor/outils';
 import { borneNoire, feuTricolore } from '../decor/mobilier';
 import { boucheMetro, image, ouvertureBouche } from '../decor/mobilier-pres';
-import { candelabra, MAT, mparts, type MP } from '../ornements';
+import { candelabra, lampA, MAT, mparts, type MP } from '../ornements';
 
 export const DALLE = 0.1;
 /** Métal, puis images. */
@@ -32,6 +32,7 @@ function user(g: THREE.BufferGeometry, force: number, haut = 0.45): THREE.Buffer
 export const F = new THREE.Triangle();
 /** Aire du triangle qui commence à l'indice `i`. */
 export const aire = (P: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, I: ArrayLike<number>, i: number) => F.setFromAttributeAndIndices(P as THREE.BufferAttribute, I[i], I[i + 1], I[i + 2]).getArea();
+const use = (g: THREE.BufferGeometry): Modele => [mergeVertices(user(g, 0.45, 0.8), 1e-3)];
 const finir = (parts: MP[], force: number, haut?: number) => {
   const g = mergeVertices(user(mparts(parts), force, haut), 1e-3), a = [...g.index!.array];
   // la pointe d'un tour laisse un triangle sans aire par côté : jamais vu, toujours payé
@@ -73,7 +74,7 @@ function mat(): Modele {
 /** Le candélabre à trois lanternes de la place, ramené à la hauteur et au pied de celui des rues. */
 function candelabre(): Modele {
   const g = deplacer(candelabra(), p => { const k = p.y < 0.33 ? 0.55 : p.y < 1.29 ? 0.72 : 0.94; p.x *= k; p.z *= k; p.y *= 0.93; });
-  return [mergeVertices(user(g, 0.45, 0.8), 1e-3)];
+  return use(g);
 }
 /** Kiosque à journaux vert à huit pans : soubassement à panneaux, vitrines d'affiches et de journaux, marquise à festons, dôme à côtes, épi. */
 function kiosque(): Modele {
@@ -167,7 +168,23 @@ function grille(): Modele {
   for (let k = 0; k < 4; k++) P.push([box(1.44, 0.035, 0.06, 0.03, DALLE + 0.012, 0.72).rotateY(k * PI / 2), 0x94866c, 0.1]);
   return [finir(P, 0.35, 0.1)];
 }
-export const MODELES = { borne, potelet, feu, mat, candelabre, kiosque, metro, grille, corbeille };
+/** Un tube long de `l`, couché le long de x, à la hauteur `y`, incliné de `a`. */
+const tube = (r: number, y: number, l = 2, a = 0) => new THREE.CylinderGeometry(r, r, l, 6, 1, true).rotateZ(PI / 2 + a).translate(0, y, 0);
+/** Travée longue de 2 m le long de x : un poteau tourné (`profil`) et ses tubes ; `n` > 0,5 : la dernière de la rangée, ses deux poteaux. Le pied traverse
+ *  le trottoir : la même va sur la chaussée. De la rouille, par endroits, sur ce qui regarde le ciel. */
+const rangee = (c: number, profil: [number, number][], tubes: () => THREE.BufferGeometry[]) => (n = 0): Modele => {
+  const g = finir([...(n > 0.5 ? [-1, 1] : [-1]).map(x => lathe(profil, 7).translate(x, 0, 0)), ...tubes()].map((g): MP => [g, c, 0.3]), 0.6), { normal: N, color: C } = g.attributes;
+  for (let i = 0; i < N.count; i++) if (N.getY(i) > 0.4) C.array[i * 4] *= 1 + 1.6 * bruit(i, 3) ** 2;
+  return [g];
+};
+/** Barrière de trottoir : poteau à tête sur sa platine, deux lisses, une croix de Saint-André. */
+const travee = rangee(0x3a423e, [[0.07, 0], [0.034, 0.17], [0.031, 0.98], [0.05, 1.03], [0.035, 1.075], [0, 1.09]],
+  () => [tube(0.027, 0.255), tube(0.027, 0.955), ...[0.32, -0.32].map(a => tube(0.016, 0.605, 2.06, a))]);
+/** Borne de fonte tournée et la lisse ronde qui va à la suivante. */
+const chaine = rangee(0x28302c, [[0.095, 0], [0.09, 0.15], [0.055, 0.22], [0.05, 0.6], [0.07, 0.675], [0.045, 0.75], [0.06, 0.83], [0, 0.92]], () => [tube(0.03, 0.675)]);
+/** Le réverbère à une lanterne de la place, son verre à la hauteur et à la largeur de celui des abords de l'Opéra (3,3 à 3,75 m) ; son dé d'équerre. */
+const lanterne = (): Modele => use(lampA().scale(0.88, 0.739, 0.88));
+export const MODELES = { borne, potelet, feu, mat, candelabre, kiosque, metro, grille, corbeille, travee, chaine, lanterne };
 export type Genre = keyof typeof MODELES;
 
 // ---------- Platane proche ----------

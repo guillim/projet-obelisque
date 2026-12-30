@@ -7,24 +7,26 @@ import { nomPaquet, ZONES } from '@shared/zones';
 import { deBase64, decompresser, lirePaquet, type PaquetZone } from '../src/zones/paquet';
 import { decouper } from '../src/zones/annexes';
 import { LOIN, monterMobilier, PLAFOND, REPOS, reserveNeuve, SEUIL, servir, surplus, type Lots, type Mobilier } from '../src/zones/mobilier';
+import { relever, repere } from '../src/zones/travees';
 import { niveauModele } from '../src/zones/inst';
-import { platanePres, SOMMETS_PLATANE } from '../src/zones/mobilier-modeles';
+import { aire, platanePres, SOMMETS_PLATANE } from '../src/zones/mobilier-modeles';
 
 const fin = <T,>(g: Generator<void, T, void>): T => { for (;;) { const r = g.next(); if (r.done) return r.value; } };
 /** Lieux sans pièce au dessin commun (docs/lieux/moteur.md, « Mobilier commun ») ; tout autre, présent ou futur, doit en remplacer. */
-const SANS = ['tuileries', 'carrousel', 'louvre', 'carree', 'rivoli', 'rohan', 'lazare', 'invalides', 'cardinet'];
-interface Lieu { /** triangles de sol en plus autour des bouches de métro */ tremies: number; p: PaquetZone; mob: Mobilier | null; cachees: Set<string>; index: THREE.BufferAttribute[]; avant: ArrayLike<number>[]; pos: ArrayLike<number>[] }
+const SANS = ['tuileries', 'carrousel', 'louvre', 'carree', 'rivoli', 'rohan', 'lazare', 'cardinet'];
+interface Lieu { /** aire, par matériau `vcFlat`, avant et après la coupe des lisses, et la plus longue étape (triangles neufs) */ coupe: [number, number]; /** triangles de sol en plus autour des bouches de métro */ tremies: number; p: PaquetZone; mob: Mobilier | null; cachees: Set<string>; index: THREE.BufferAttribute[]; avant: ArrayLike<number>[]; pos: ArrayLike<number>[] }
 const L = new Map<string, Lieu>(), J = { x: 0, y: 0 };
 beforeAll(async () => {
   for (const cat of ZONES) {
-    const p = lirePaquet(await decompresser(deBase64(fs.readFileSync(new URL(`../public/zones/${nomPaquet(cat)}`, import.meta.url), 'utf8'))), cat);
+    const p = lirePaquet(await decompresser(deBase64(fs.readFileSync(new URL(`../public/zones/${nomPaquet(cat)}`, import.meta.url), 'utf8'))), cat), etendue = () => p.mailles.reduce((s, m) => { if (m.mat !== 'vcFlat') return s; const P = new THREE.BufferAttribute(m.att.position.a, 3); for (let i = 0; i < m.idx.length; i += 3) s += aire(P, m.idx, i); return s; }, 0), coupe = [etendue(), 0] as [number, number];
+    fin(relever(p)); coupe[1] = etendue();
     const cuits = p.mailles.filter(m => m.mat === 'vcFlat' && !m.modele && !m.annexe).map(m => { const g = new THREE.BufferGeometry(); for (const k in m.att) g.setAttribute(k, new THREE.BufferAttribute(m.att[k].a, m.att[k].t)); g.setIndex(new THREE.BufferAttribute(m.idx.slice(), 1)); return { g, fixe: m.coupes ? decouper(m, i => i).tete.length : m.idx.length }; });
     const sols = p.mailles.filter(m => !m.modele && /^(.+-)?sol$/.test(m.nom)).map(m => { const g = new THREE.BufferGeometry(); for (const k in m.att) g.setAttribute(k, new THREE.BufferAttribute(m.att[k].a, m.att[k].t)); g.setIndex(new THREE.BufferAttribute(m.idx.slice(), 1)); return g; }), faces = () => sols.reduce((n, g) => n + g.index!.count / 3, 0), f0 = faces();
     const cachees = new Set<string>(), niv: Record<number, Uint8Array> = {}, pl = p.mailles.find(m => m.modele && m.nom === 'platane');
     // les platanes détaillés du jeu : jusqu'au premier niveau du lot (11 m, 32 m à `champs`), et 2 m de plus par la marge (inst.ts)
     const lots: Lots = { cacher: (l, i, oui) => { if (oui) cachees.add(`${l} ${i}`); else cachees.delete(`${l} ${i}`); }, ranger: () => {}, proches: l => { const a = p.inst[l].poses, v = niv[l] ??= new Uint8Array(a.length / 5).fill(1); let n = 0; for (let i = 0; i < v.length; i++) if (!(v[i] = niveauModele(Math.hypot(a[i * 5] - J.x, -a[i * 5 + 2] - J.y), v[i], [p.inst[l].niveaux[0]?.[1] ?? 1e9]))) n++; return n; } };
     const mob = fin(monterMobilier(p, cuits, sols, lots, pl ? platanePres(pl.att.position.a).index.length / 3 - pl.tri : 0));
-    L.set(cat.nom, { tremies: faces() - f0, p, cachees, index: cuits.map(c => c.g.index!), avant: cuits.map(c => c.g.index!.array.slice()), pos: cuits.map(c => c.g.attributes.position.array), mob });
+    L.set(cat.nom, { coupe, tremies: faces() - f0, p, cachees, index: cuits.map(c => c.g.index!), avant: cuits.map(c => c.g.index!.array.slice()), pos: cuits.map(c => c.g.attributes.position.array), mob });
   }
 }, 120000);
 
@@ -128,11 +130,42 @@ test.each([0.31, 0.56])('au pas de %s m sur tous les trottoirs, le plafond tient
   // une grosse pièce proche passe avant de petites lointaines : kiosques, bouches et grilles, vus de plus loin, cèdent plus tôt
   for (const g in m.simple) expect(m.simple[g][0], `${g} ${m.simple[g][1]}`).toBeGreaterThan(g in LOIN ? 18 : 13);
 }, 200000);
+/** T1170 : travées trouvées et remplacées, par lieu ; une travée d'un autre dessin, ou que le paquet a rognée contre un mur, reste simple. */
+test('barrières de trottoir, bornes à lisse et lanternes : combien par lieu, et leurs lisses coupées ne perdent rien', () => {
+  const T: Record<string, string> = {};
+  for (const [nom, { p, mob, coupe }] of L) {
+    expect(coupe[1] / coupe[0], nom).toBeCloseTo(1, 5);
+    for (const g of ['travee', 'chaine']) { const n = p.rangs!.filter(r => r.genre === g).length, a = (mob?.pieces ?? []).filter(q => q.genre === g).length; if (a) T[`${nom} ${g}`] = `${a}/${n}`; }
+    const l = (mob?.pieces ?? []).filter(q => q.genre === 'lanterne').length; if (l) T[`${nom} lanterne`] = `${l}`;
+  }
+  expect(T).toEqual({ 'haussmann travee': '88/90', 'augustin travee': '135/147', 'opera travee': '48/51', 'vendome travee': '33/33', 'mathurins travee': '29/73', 'maubeuge4 travee': '20/20', 'capucines travee': '60/66',
+    'montmartre travee': '54/58', 'invalides travee': '80/101', 'garnier chaine': '132/141', 'garnier lanterne': '133' });
+});
+test('de près, chaque poteau d’une rangée est dessiné une fois, simple ou détaillé', () => {
+  const M = new THREE.MeshBasicMaterial(); let vus = 0;
+  for (const nom of ['haussmann', 'garnier']) {
+    const l = L.get(nom)!, r = reserveNeuve(M, M), Q = l.mob!.pieces.filter(q => q.long);
+    for (let n = 0; n < Q.length; n += 9) {
+      // à cheval sur le seuil : le joueur est à 20 m d'une travée, le long d'elle
+      const o = Q[n]; J.x = o.x + 20 * Math.cos(o.cap); J.y = o.y + 20 * Math.sin(o.cap); servir(r, [l.mob!], J.x, J.y);
+      // un triangle encore dessiné, cuit ou de la réserve, dont les sommets sont tous à moins de 12 cm de (x, y), entre ces hauteurs
+      const vu = (x: number, y: number, dessus: number) => { const f = (P: ArrayLike<number>, I: ArrayLike<number>, fin: number, bas: number, haut: number) => { let n = 0; for (let i = 0; i < fin; i += 3) { if (I[i] === I[i + 1]) continue; let ok = true; for (let c = 0; c < 3 && ok; c++) { const v = I[i + c] * 3; ok = Math.abs(P[v] - x) < 0.12 && Math.abs(-P[v + 2] - y) < 0.12 && P[v + 1] > bas && P[v + 1] < haut; } if (ok) n++; } return n; };
+        const g = r.mailles[0].geometry; return [l.index.reduce((n, a, k) => n + f(l.pos[k], a.array, a.count, dessus - 0.004, dessus + 0.004), 0) > 0, f(g.attributes.position.array, g.index!.array, g.drawRange.count, -0.01, 1.2) > 0]; };
+      for (const q of Q.filter(q => Math.hypot(q.x - o.x, q.y - o.y) < 12)) for (const s of q.fin ? [-1, 1] : [-1]) {
+        // le dessus cuit du poteau ou le poteau détaillé, jamais les deux ni aucun
+        const x = q.x + s * q.long! / 2 * Math.cos(q.cap), y = q.y + s * q.long! / 2 * Math.sin(q.cap);
+        const [cuit, neuf] = vu(x, y, q.genre === 'travee' ? 1.05 : 0.9); expect([cuit, neuf], `${nom} ${q.genre} ${x.toFixed(1)} ${y.toFixed(1)}`).toEqual([!q.pres, q.pres]); vus++;
+      }
+    }
+    J.x = J.y = 1e5; servir(r, [l.mob!], J.x, J.y);
+  }
+  expect(vus).toBeGreaterThan(100);
+});
 test('un triangle cuit n’est qu’à une pièce', () => {
   for (const [nom, { mob }] of L) { const t = (mob?.pieces ?? []).flatMap(q => q.tris.map(([m, i]) => `${m} ${i}`)); expect(new Set(t).size, nom).toBe(t.length); }
 });
 test('aucun pied sur une grille d’arbre', () => {
-  for (const [nom, { p, mob }] of L) for (const q of mob?.pieces ?? []) if (q.genre === 'grille') for (const o of mob!.pieces) if (o !== q) { const dx = o.x - q.x, dy = o.y - q.y, c = Math.cos(q.cap), s = Math.sin(q.cap); expect(Math.max(Math.abs(dx * c + dy * s), Math.abs(dy * c - dx * s)), `${nom} ${p.nom} ${o.genre} ${o.x} ${o.y}`).toBeGreaterThan(0.74); }
+  for (const [nom, { p, mob }] of L) for (const q of mob?.pieces ?? []) if (q.genre === 'grille') for (const o of mob!.pieces) if (o.long) { const [u, v] = repere(o, q, o.cap); expect(Math.max(Math.abs(u) - o.long / 2, Math.abs(v)), `${nom} ${o.genre} ${o.x} ${o.y}`).toBeGreaterThan(0.74); } else if (o !== q) { const dx = o.x - q.x, dy = o.y - q.y, c = Math.cos(q.cap), s = Math.sin(q.cap); expect(Math.max(Math.abs(dx * c + dy * s), Math.abs(dy * c - dx * s)), `${nom} ${p.nom} ${o.genre} ${o.x} ${o.y}`).toBeGreaterThan(0.74); }
 });
 test('un lieu qui en remplace un autre est servi sans que le joueur bouge', () => {
   const M = new THREE.MeshBasicMaterial(), r = reserveNeuve(M, M), a = L.get('madeleine')!.mob!, b = L.get('notredame')!.mob!, q = b.pieces[0];

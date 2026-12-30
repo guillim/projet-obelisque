@@ -1,6 +1,7 @@
 // Paquet d'une zone (T190, docs/domaines/zones.md) : lecture seule, sans rendu. Écrit par tools/map/zones.py.
 // Fichier texte : base64 de [taille décodée u32][flux zlib] ; décodé : « ZON1 », longueur du JSON (u32), JSON, tableaux binaires.
 // Contenu en version 2 (T191) : attributs de sommet libres, textures, matériaux dérivés de ceux de la place.
+import type { Trouvee } from './travees';
 import { inflateRaw } from '../blob';
 import { rendre } from './rendus';
 import { boiteAire, type ZoneCat, type ZoneSim } from '@shared/zones';
@@ -36,7 +37,7 @@ export function entrelacer(p: Uint8Array, c: number): Uint8Array {
 }
 /** T741 : une pièce du métier posée dans une devanture : son nom, le long de la façade depuis la gauche, vers la rue, hauteur (m), angle vers la gauche (degrés) ; T995 : -1, ses normales tournent le dos à la rue (trottoir au soleil, B1087 : sa lumière est déjà cuite). */
 export type PosePiece = [string, number, number, number, number, number?];
-export interface PaquetZone { /** T741 : devanture proche dont le dedans est au métier. */ metier?: { nom: string; version: number }; pieces?: PosePiece[]; inst: InstZone[]; nom: string; version: number; source: string; sim: ZoneSim; vie: VieZone; tex: TexZone[]; mats: MatZone[]; mailles: MailleZone[]; octets: number;
+export interface PaquetZone { /** T1170 : barrières, bornes à lisse et lanternes lues dans ses triangles par `relever` (travees.ts), avant tout montage. */ rangs?: Trouvee[]; /** T741 : devanture proche dont le dedans est au métier. */ metier?: { nom: string; version: number }; pieces?: PosePiece[]; inst: InstZone[]; nom: string; version: number; source: string; sim: ZoneSim; vie: VieZone; tex: TexZone[]; mats: MatZone[]; mailles: MailleZone[]; octets: number;
   /** Mémoire graphique des textures, mipmaps compris (octets, calculée). */ gpu: number }
 
 interface Doc {

@@ -7,6 +7,7 @@ import { nomPaquet, ZONES } from '@shared/zones';
 import { deBase64, decompresser, lirePaquet, type PaquetZone } from '../src/zones/paquet';
 import { estPres, isoler, LOIN, MARGE, monterMobilier, PAS, percer, reserveNeuve, servir, SEUIL, SIMPLES, type Mobilier, type Piece } from '../src/zones/mobilier';
 import { WebGLAttributes } from 'three/src/renderers/webgl/WebGLAttributes.js';
+import { relever } from '../src/zones/travees';
 import { MODELES, ouvertureRue, platanePres, SOMMETS_PLATANE } from '../src/zones/mobilier-modeles';
 
 const fin = <T,>(g: Generator<void, T, void>): T => { for (;;) { const r = g.next(); if (r.done) return r.value; } };
@@ -19,7 +20,7 @@ const monter = (p: PaquetZone, geos: THREE.BufferGeometry[]) => {
 };
 beforeAll(async () => {
   for (const nom of LIEUX) {
-    const cat = ZONES.find(z => z.nom === nom)!, p = lirePaquet(await decompresser(deBase64(fs.readFileSync(new URL(`../public/zones/${nomPaquet(cat)}`, import.meta.url), 'utf8'))), cat);
+    const cat = ZONES.find(z => z.nom === nom)!, p = lirePaquet(await decompresser(deBase64(fs.readFileSync(new URL(`../public/zones/${nomPaquet(cat)}`, import.meta.url), 'utf8'))), cat); fin(relever(p));
     const geo = (m: PaquetZone['mailles'][number]) => { const g = new THREE.BufferGeometry(); for (const k in m.att) g.setAttribute(k, new THREE.BufferAttribute(m.att[k].a, m.att[k].t)); g.setIndex(new THREE.BufferAttribute(m.idx.slice(), 1)); return g; };
     L[nom] = { p, geos: p.mailles.filter(m => m.mat === 'vcFlat' && !m.modele).map(geo), sol: geo(p.mailles.find(m => m.nom === `${nom}-sol`)!) };
   }
@@ -29,8 +30,8 @@ const compte = (l: Piece[]) => { const n: Record<string, number> = {}; for (cons
 
 test('chaque pièce des deux lieux est isolée, avec les triangles de son modèle et rien d’autre', () => {
   const h = fin(isoler(L.haussmann.p, cuites(L.haussmann))), g = fin(isoler(L.garnier.p, cuites(L.garnier)));
-  expect(compte(h)).toEqual({ potelet: 31, feu: 9, mat: 22, kiosque: 1, borne: 19, metro: 7, grille: 48, corbeille: 9 });
-  expect(compte(g)).toEqual({ potelet: 34, feu: 15, candelabre: 19, borne: 48, corbeille: 9 });
+  expect(compte(h)).toEqual({ potelet: 31, feu: 9, mat: 22, kiosque: 1, borne: 19, metro: 7, grille: 48, corbeille: 9, travee: 88 });
+  expect(compte(g)).toEqual({ potelet: 34, feu: 15, candelabre: 19, borne: 48, corbeille: 9, chaine: 132, lanterne: 133 });
   // le feu (nombre libre dans le code) : les 30 triangles de ces deux paquets ; son cap est celui d'une face droite de sa caisse
   for (const q of [...h, ...g]) if (q.genre === 'feu') expect(q.tris.length).toBe(30);
   // aucun triangle à deux pièces
@@ -93,10 +94,10 @@ test('de près la pièce cuite est dégénérée et le modèle dessiné, de loin
   // Garnier, ses candélabres et ses feux : le même budget
   const g = L.garnier, m2 = monter(g.p, g.geos); let pire2 = 0;
   for (const q of m2.pieces) { m2.maj(q.x, q.y); pire2 = Math.max(pire2, m2.mailles[0].geometry.drawRange.count / 3); }
-  expect(pire2).toBeLessThan(10000);
+  expect(pire2).toBeLessThan(10000); m2.maj(1e4, 1e4);
 });
 test('les modèles gardent la hauteur et le pied des pièces simples', () => {
-  const H = { borne: 0.68, potelet: 1.06, feu: 3.4, mat: 7, candelabre: 5.46, kiosque: 4.3, metro: 3.38, grille: 0.13, corbeille: 1.05 };
+  const H = { borne: 0.68, potelet: 1.06, feu: 3.4, mat: 7, candelabre: 5.46, kiosque: 4.3, metro: 3.38, grille: 0.13, corbeille: 1.05, travee: 1.05, chaine: 0.9, lanterne: 4.2 };
   for (const k in H) { const g = MODELES[k as keyof typeof H](); g[0].computeBoundingBox(); const b = g[0].boundingBox!; expect(Math.abs(b.max.y - H[k as keyof typeof H])).toBeLessThan(0.12); expect(b.min.y).toBeGreaterThan(-0.01); }
   const m = L.haussmann.p.mailles.find(m => m.nom === 'platane')!.att.position.a; expect(m.length).toBe(3 * SOMMETS_PLATANE);
   const p = platanePres(m); expect(p.index.length / 3).toBeLessThan(900); expect(p.color.every(v => v >= 0 && v < 1)).toBe(true);
