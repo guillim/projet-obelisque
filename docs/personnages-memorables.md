@@ -129,7 +129,7 @@ Chaque numéro a deux moitiés : la conduite (`shared/`, prouvée par des essais
 |---|---|---|
 | T856a | Socle de conduite : six places partagées entre les personnages, postes, mémoire, gestes et phrases numérotés ; conduite du serveur | fait, à relire |
 | T856c | Un poste dans une zone : il y paraît, y subit tout, y rentre (B1228) | fait, à relire |
-| T856b | Socle d'allure : objets, bulle, sons ; allure du serveur | fait, à relire. Recette : `docs/domaines/personnages.md`, « Look of a character » |
+| T856b | Socle d'allure : objets, bulle, sons ; allure du serveur | fait, à relire. Recette : `docs/domaines/personnages/caracteres.md` |
 | T857a, T859a | Conduite du touriste et des boulistes | fait, à relire |
 | T858a, T860a | Conduite du taxi et du voiturier | fait, à relire |
 | T857b, T859b | Allure du touriste et des boulistes | fait, à relire ; vu à la caméra du jeu, jour et nuit ; sons jamais écoutés |
