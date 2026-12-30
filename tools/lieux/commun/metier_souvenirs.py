@@ -112,7 +112,7 @@ def _cartes(d, w, h):
     for k, (g, a, b) in enumerate(VUES):
         l, m = int(w / 4), int(h / 2); im = Image.new('RGB', (l, m), (252, 250, 244)); q = Image.new('RGB', (int(l * 0.9), int(m * 0.92))); _vue(g, a, b)(ImageDraw.Draw(q), *q.size); im.paste(q, (int(l * 0.05), int(m * 0.04))); d._image.paste(im, (k % 4 * l, k // 4 * m))
 def _affiche(genre, haut, bas, titre, c):
-    def f(d, w, h): _vue(genre, haut, bas)(d, w, h * 0.86); d.rectangle([0, h * 0.8, w, h], fill=(250, 244, 228)); mot(d, w / 2, h * 0.94, h * 0.085, titre, c, 0.16, 0.22)
+    def f(d, w, h): _vue(genre, haut, bas)(d, w, h * 0.86); d.rectangle([0, h * 0.8, w, h], fill=(250, 244, 228)); mot(d, w / 2, h * 0.95, h * (0.115 if len(titre) < 6 else 0.085), titre, c, 0.16, 0.22)
     return f
 def _coeur(d, x, y, r, c): d.ellipse([x - r, y - r * 0.9, x + 0.06 * r, y + 0.15 * r], fill=c); d.ellipse([x - 0.06 * r, y - r * 0.9, x + r, y + 0.15 * r], fill=c); d.polygon([(x - 0.93 * r, y - 0.12 * r), (x + 0.93 * r, y - 0.12 * r), (x, y + r)], fill=c)
 def _motif(fond, encre, coeur):
@@ -120,7 +120,7 @@ def _motif(fond, encre, coeur):
     return f
 def _brode(d, w, h): d.rectangle([0, 0, w, h], fill=(232, 222, 200)); _fleche(d, w / 2, h * 0.74, h * 0.62, (28, 44, 86)); d.ellipse([w * 0.42, h * 0.67, w * 0.58, h * 0.82], fill=(232, 222, 200)); mot(d, w / 2, h * 0.94, h * 0.13, 'PARIS', (206, 34, 42), 0.18, 0.24)
 def _plaque(texte):
-    def f(d, w, h): d.rectangle([0, 0, w, h], fill=(44, 100, 60)); d.rectangle([w * 0.03, h * 0.09, w * 0.97, h * 0.91], fill=(24, 54, 130)); mot(d, w / 2, h * 0.66, h * 0.29, texte, (250, 250, 246), 0.16, 0.26)
+    def f(d, w, h): d.rectangle([0, 0, w, h], fill=(44, 100, 60)); d.rectangle([w * 0.03, h * 0.09, w * 0.97, h * 0.91], fill=(24, 54, 130)); mot(d, w / 2, h * 0.64, h * 0.26, texte, (250, 250, 246), 0.16, 0.26)
     return f
 def _aimants(d, w, h):
     R = random.Random(4); d.rectangle([0, 0, w, h], fill=(238, 238, 234)); T = ((206, 40, 46), (32, 74, 164), (244, 200, 70), (240, 134, 168), (160, 214, 196), (60, 140, 90), (236, 128, 56))

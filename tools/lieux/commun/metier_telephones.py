@@ -6,6 +6,7 @@ import math, random, sys
 
 import numpy as np
 
+import enseignes_rue as ER
 import commerce_pres as K
 import metier_cafe as CA
 from commerce_pres import balle, tourne_bloc, tuile, tube
@@ -87,9 +88,13 @@ def _mur(A):
 
 # ---------------------------------------------------------------- les images : des fonds d'écran dessinés, aucune icône d'une vraie marque
 def _ciel(d, w, h, haut, bas, y0=0): [d.rectangle([0, y0 + (h - y0) * k / 30, w, y0 + (h - y0) * (k + 1) / 30 + 1], fill=tuple(int(a + (b - a) * k / 29) for a, b in zip(haut, bas))) for k in range(30)]
+def _heure(d, x, y, t, heure, c=(255, 255, 255), e=0.16, esp=0.24):
+    """`10:08` : l'alphabet des enseignes n'a pas les deux points, ils se posent dans le blanc entre heures et minutes."""
+    a, b = heure.split(':'); u, v = (ER.large(q, esp, e) * t for q in (a, b)); r = e * 0.6 * t; m = x + (u - v) / 2
+    mot(d, x, y, t, a + ' ' + b, c, e, esp); [d.ellipse([m - r, y - t * z - r, m + r, y - t * z + r], fill=c) for z in (0.24, 0.72)]
 def _accueil(haut, bas, heure):
     def f(d, w, h):
-        _ciel(d, w, h, haut, bas); mot(d, w / 2, h * 0.24, h * 0.1, heure, (255, 255, 255), 0.16, 0.24)
+        _ciel(d, w, h, haut, bas); _heure(d, w / 2, h * 0.24, h * 0.1, heure)
         for i in range(4):
             for k in range(4): x, y = w * (0.09 + 0.22 * k), h * (0.36 + 0.115 * i); d.rounded_rectangle([x, y, x + w * 0.16, y + w * 0.16], w * 0.04, fill=VIFS[(k * 3 + i * 2) % 9])
         d.rounded_rectangle([w * 0.06, h * 0.86, w * 0.94, h * 0.97], w * 0.06, fill=(240, 244, 248)); [d.ellipse([w * (0.13 + 0.21 * k), h * 0.88, w * (0.13 + 0.21 * k) + w * 0.13, h * 0.88 + w * 0.13], fill=VIFS[(k * 2 + 1) % 8]) for k in range(4)]; d.rounded_rectangle([w * 0.38, h * 0.02, w * 0.62, h * 0.045], 2, fill=(20, 20, 24))
@@ -129,9 +134,9 @@ def _arrondi(f):
         f(d, w, h); r = w * 0.15
         for x, y, a, b in ((0, 0, r, r), (w, 0, w - r, r), (0, h, r, h - r), (w, h, w - r, h - r)): d.polygon([(x, y)] + [(a + (r if x else -r) * math.sin(t), b + (r if y else -r) * math.cos(t)) for t in (math.pi / 2 * k / 6 for k in range(7))], fill=(24, 25, 29))
     return g
-IMAGES = {'accueil-a': (40, 80, _arrondi(_accueil((90, 200, 226), (126, 92, 190), '10 08'))), 'accueil-b': (40, 80, _arrondi(_accueil((250, 180, 110), (206, 70, 100), '14 30'))), 'vagues': (40, 80, _arrondi(_vagues)), 'bureau': (68, 44, _bureau), 'mer': (96, 54, _mer), 'monts': (96, 54, _monts),
-          'coques': (108, 100, _coques), 'clavier': (56, 24, _clavier), 'montre': (24, 24, _montre), 'reparation': (96, 26, _caisson('REPARATION', (250, 250, 250), (30, 130, 140))), 'reprise': (90, 26, _caisson('REPRISE', (30, 172, 176), (255, 255, 255))),
-          'affiche-casque': (56, 54, _affiche((244, 106, 86), (250, 200, 66), 'LE SON', 'casque')), 'affiche-ecran': (56, 54, _affiche((36, 56, 110), (30, 172, 176), 'ECRANS', 'ecran'))}
+IMAGES = {'accueil-a': (40, 80, _arrondi(_accueil((90, 200, 226), (126, 92, 190), '10:08'))), 'accueil-b': (40, 80, _arrondi(_accueil((250, 180, 110), (206, 70, 100), '14:30'))), 'vagues': (40, 80, _arrondi(_vagues)), 'bureau': (68, 44, _bureau), 'mer': (96, 54, _mer), 'monts': (96, 54, _monts),
+          'coques': (108, 100, _coques), 'clavier': (56, 24, _clavier), 'montre': (24, 24, _montre), 'reparation': (96, 26, _caisson('RÉPARATION', (250, 250, 250), (30, 130, 140))), 'reprise': (90, 26, _caisson('REPRISE', (30, 172, 176), (255, 255, 255))),
+          'affiche-casque': (56, 54, _affiche((244, 106, 86), (250, 200, 66), 'LE SON', 'casque')), 'affiche-ecran': (56, 54, _affiche((36, 56, 110), (30, 172, 176), 'ÉCRANS', 'ecran'))}
 
 
 def palette():

@@ -121,7 +121,7 @@ def _planche(d, w, h):
     d.rectangle([0, 0, w, h], fill=(246, 246, 242)); O = (MER, FLEUR, MONT); im = d._image
     for k in range(12): x, y = k % 4, k // 4; l, m = int(w * 0.225), int(h * 0.29); t = Image.new('RGB', (l, m)); O[(k * 2 + y) % 3](ImageDraw.Draw(t), l, m); t = t.convert('L').convert('RGB') if k in (2, 5, 11) else t; im.paste(t, (int(w * (0.02 + 0.245 * x)), int(h * (0.03 + 0.325 * y))))
 def _programme(d, w, h):
-    d.rectangle([0, 0, w, h], fill=(24, 24, 38)); mot(d, w / 2, h * 0.17, h * 0.12, 'SEANCES', (250, 214, 120), 0.18, 0.24)
+    d.rectangle([0, 0, w, h], fill=(24, 24, 38)); mot(d, w / 2, h * 0.19, h * 0.12, 'SÉANCES', (250, 214, 120), 0.18, 0.24)
     for k, (n, t) in enumerate((('NUIT DES TOITS', '14H'), ('LUNE 7', '16H'), ('LE PHARE', '18H'), ('LUNE 7', '21H'))): y = h * (0.37 + 0.17 * k); mot(d, w * 0.36, y, h * 0.075, n, (240, 240, 236), 0.17, 0.2); mot(d, w * 0.85, y, h * 0.085, t, (236, 90, 80), 0.18, 0.2)
 def _caisson(texte, fond, encre):
     def f(d, w, h): d.rectangle([0, 0, w, h], fill=fond); mot(d, w / 2, h * 0.74, h * 0.46, texte, encre, 0.19, 0.24)
@@ -133,7 +133,7 @@ def _clap(d, w, h): d.rectangle([0, 0, w, h], fill=(30, 31, 36)); b = (240, 240,
 def _raies(d, w, h): d.rectangle([0, 0, w, h], fill=(248, 244, 236)); [d.rectangle([w * (0.06 + 0.25 * k), 0, w * (0.185 + 0.25 * k), h], fill=(196, 32, 42)) for k in range(4)]
 # rangées par étagères dans 192 × 320 : l'ordre compte
 IMAGES = {'film-nuit': (64, 88, _film_nuit), 'film-lune': (64, 88, _film_lune), 'film-phare': (64, 88, _film_phare), 'planche': (96, 66, _planche), 'programme': (88, 66, _programme), 'mer': (60, 45, MER), 'mont': (60, 45, MONT), 'fleur': (60, 45, FLEUR),
-          'popcorn': (44, 44, _popcorn), 'clap': (64, 44, _clap), 'raies': (32, 32, _raies), 'identite': (92, 24, _caisson('IDENTITE', (250, 248, 240), (62, 72, 80))), 'tirages': (92, 24, _caisson('TIRAGES', (238, 158, 48), (30, 31, 35))), 'tickets': (92, 24, _caisson('TICKETS', (250, 236, 200), (176, 26, 36))), 'mais': (92, 24, _caisson('POPCORN', (190, 30, 40), (252, 232, 170)))}
+          'popcorn': (44, 44, _popcorn), 'clap': (64, 44, _clap), 'raies': (32, 32, _raies), 'identite': (92, 24, _caisson('IDENTITÉ', (250, 248, 240), (62, 72, 80))), 'tirages': (92, 24, _caisson('TIRAGES', (238, 158, 48), (30, 31, 35))), 'tickets': (92, 24, _caisson('TICKETS', (250, 236, 200), (176, 26, 36))), 'mais': (92, 24, _caisson('POPCORN', (190, 30, 40), (252, 232, 170)))}
 
 
 def palette():

@@ -959,7 +959,7 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 | `plaque-lilas` ; `plaque-quai` ; `caisse` | 10 ; 10 ; 34 | 0,64 × 0,19 × 0,02 ; 0,64 × 0,19 × 0,02 ; 0,62 × 0,43 × 0,36 |
 | `rail` ; `lanterne` | 154 ; 114 | 1,20 × 0,24 × 0,17 ; 0,24 × 0,80 × 0,21 |
 
-**Mesures** (`banc_metier.py`) : 41 pièces, 10 635 triangles, 371 308 octets, atlas 2,19 Mio. Étroite : 2 476 triangles dedans, 2 826 en tout ; large : 4 358 et 4 852 ; 3,16 Mio. À blanc, huit façades de 2,4 à 14 m : aucune refusée, 5 891 triangles au plus.
+**Mesures** (`banc_metier.py`) : 41 pièces, 10 635 triangles, 370 740 octets, atlas 2,19 Mio. Étroite : 2 476 triangles dedans, 2 826 en tout ; large : 4 358 et 4 852 ; 3,16 Mio. À blanc, huit façades de 2,4 à 14 m : aucune refusée, 5 891 triangles au plus.
 
 **Défauts** : le mur est peint, sans relief de biais ; sur les façades de plus de 10 m, la même pièce de vitrine revient deux ou trois fois.
 
@@ -989,7 +989,7 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 | `caisson-reprise` ; `caisse` ; `anneau` | 24 ; 34 ; 138 | 0,92 × 0,82 × 0,06 ; 0,62 × 0,43 × 0,36 ; 0,84 × 0,50 × 0,84 |
 | `rail` | 154 | 1,20 × 0,24 × 0,17 |
 
-**Mesures** (`banc_metier.py`) : 37 pièces, 5 299 triangles, 214 524 octets, atlas 2,19 Mio. Étroite : 2 232 triangles dedans, 2 582 en tout ; large : 1 997 et 2 491 ; 3,16 Mio. À blanc, huit façades de 2,4 à 14 m : aucune refusée, 5 900 triangles au plus.
+**Mesures** (`banc_metier.py`) : 37 pièces, 5 299 triangles, 214 564 octets, atlas 2,19 Mio. Étroite : 2 232 triangles dedans, 2 582 en tout ; large : 1 997 et 2 491 ; 3,16 Mio. À blanc, huit façades de 2,4 à 14 m : aucune refusée, 5 900 triangles au plus.
 
 **Défauts** : le mur peint est sans relief de biais ; le vendeur d'ordinateurs garde les machines à laver peintes au fond ; à 14 m les téléphones géants reviennent.
 
@@ -1053,7 +1053,7 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 | `programme` ; `caisse` ; `spots` | 34 ; 34 ; 144 | 1,16 × 0,88 × 0,04 ; 0,62 × 0,43 × 0,36 ; 1,20 × 0,68 × 0,15 |
 | `lustre` | 218 | 0,75 × 0,57 × 0,76 |
 
-**Mesures** (`banc_metier.py`) : 43 pièces, 367 932 octets, atlas 2,19 Mio. Étroite : 3 702 triangles dedans, 4 052 en tout ; large : 4 332 et 4 826 ; 3,16 Mio. À blanc, huit façades de 2,4 à 14 m, deux genres : aucune refusée, 5 856 triangles au plus.
+**Mesures** (`banc_metier.py`) : 43 pièces, 368 100 octets, atlas 2,19 Mio. Étroite : 3 702 triangles dedans, 4 052 en tout ; large : 4 332 et 4 826 ; 3,16 Mio. À blanc, huit façades de 2,4 à 14 m, deux genres : aucune refusée, 5 856 triangles au plus.
 
 **Défauts** : aucun magasin de photo dans les rues relevées, ce genre n'est vu qu'au banc ; trois photos reviennent sur les tirages, les cadres et le comptoir ; à 14 m les portes capitonnées reviennent.
 
@@ -1094,6 +1094,7 @@ Un intérieur partagé se fait avant qu'une boutique le porte. Il coûte au joue
 Bornes du banc : 6 000 triangles dont 4 500 au plus dedans, 4 Mio dont 1,4 laissé au dehors, 400 000 octets par paquet. Les démonstrations de la boulangerie ont 2 226 et 4 600 triangles, celles du restaurant 3 262 et 4 145 (dehors neutre : 350 à 418 ; une vraie devanture en demande environ 1 500).
 
 - Le banc habille `paulino` de malesherbes (11 m, à l'ombre) dans une copie temporaire du dépôt, port à part : plusieurs bancs à la fois, rien d'écrit dans le jeu. Il lui faut numpy, pillow et Chrome.
+- **Une page `#test` n'a pas de boucle d'animation** : le banc appelle `imageDesZones` à chaque tour d'attente. Sans cela (avant T1062) la devanture restait en `chantier`, `metier.pret` faux, dès que `allerZones` rendait la main avant la fin du chantier : sept minutes d'attente pour rien, au hasard de la vitesse de la machine.
 - Fichiers : `tools/lieux/commun/banc_metier.py` (devanture neutre et mesures), `sonde_metier.py` (la sonde), `client/test/banc-metier.mjs` (photos).
 - Essais : `client/test/t776-metiers.test.mjs`, pour tout métier de `metiers.json` sans y toucher. Démonstrations et outil ne tournent qu'avec numpy et pillow (pas sur GitHub).
 - Plusieurs branches : chaque métier est son module et une ligne de `metiers.json` et `metiers.ts`, fusionnés en union (`.gitattributes`) ; le test refuse un doublon. Ne pas retoucher le dessin partagé (`devanture_pres.py`, `etalages_pres.py`) pour un métier.

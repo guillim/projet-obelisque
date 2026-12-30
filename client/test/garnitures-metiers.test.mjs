@@ -136,6 +136,12 @@ describe.skipIf(!python)('T1049 : trois garnitures automatiques', () => {
   });
 });
 
+// T1062 : une page `#test` n'a pas de boucle d'animation ; un banc photo qui n'avance pas les zones lui-même attend une devanture qui ne se montrera jamais.
+it('T1062 : le banc photo d\'un métier fait avancer le chantier de sa devanture à chaque tour d\'attente', () => {
+  const lire = f => fs.readFileSync(path.join(DEPOT, 'client', f), 'utf8'), etat = lire('test/banc-metier.mjs').match(/const etat = [^\n]*/)[0].replace(/\s+/g, ' ');
+  expect(etat).toMatch(/import\('\/src\/jeu\/zones\.ts'\)\)\.imageDesZones\(.*__game\.render\(/);
+  expect(lire('src/jeu/zones.ts')).toContain('export function imageDesZones(');
+});
 // T1062, lot A : cinq commerces de passage, mêmes façades. Chacun se reconnaît à ses marchandises, jamais à celles du voisin.
 describe.skipIf(!python)('T1062, lot A', () => {
   it('bazar et tabac : seaux et gondoles chez l\'un, comptoir et cigares chez l\'autre', { timeout: 120000 }, () => {
