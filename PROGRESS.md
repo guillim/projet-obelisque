@@ -11386,6 +11386,21 @@ Adoptée par le propriétaire sur planches avant / après (30 déc. : « ça me 
 - **Essai à blanc** : une copie jetable du dépôt, rues Vignon et Malesherbes ; `pres_coupe.entiers` doit nommer TOUTES les mailles `-boutiques-` et `-mobilier`, sinon le fond des boutiques simples reste devant la salle. À `poste`, un mur brun reste même ainsi (B1493).
 - **Pas fait** : rien vu sur un iPhone, aucun essai de rendu.
 
+## T1080 : les voitures garées aux distances de la circulation (30 décembre)
+
+- **Demande** : même logique que les voitures en mouvement (modèle proche à 32 m), dix voitures proches au plus. Décision, coûts et limites : `docs/domaines/voitures.md`.
+- **Affectation** (`cars.ts`, `assign`) : deux passes. La première donne les niveaux et compte, par modèle, les voitures proches qui passent dans la carte d'ombre ; la seconde écrit les instances, celles-là d'abord, les « muettes » ensuite. `onBeforeShadow` retire les muettes du compte, `onAfterShadow` le rend ; `prechauffe.ts` les remet à zéro pour que le programme d'ombre soit lié au départ.
+- **Tri** par distance, moins 5 m pour une voiture déjà proche, la suivie en tête. L'ancien tri ne rendait jamais une place prise.
+- **Essai** `garees-t1080.test.ts` : les 6 premiers cas, tous en échec sur l'ancien `cars.ts` (celui de Noël par son dernier contrôle, le retour à 32 m une fois la glace partie).
+- **Sonde** (une seule, deux pages servies en HTTP avec leurs `zones/`, puce graphique du Mac) : les totaux comprennent les gens et la circulation, qui bougent un peu d'une page à l'autre ; la flotte seule passe de 36 014 à 95 408 triangles à l'écran rue Royale. Trois voitures partagées ajoutées devant la caméra : 168 642 → 222 246.
+- **Mesure du temps d'image** (accord du propriétaire, 30 déc. ; rendu logiciel, 6 paires, A = 4a8f533b8). A/A rue Royale : -5,9 % [-9,8 ; -5,7]. Première version : rue Royale +41,3 % [+0,6 ; +59,0], `f-balustrade` +9,8 %, `t1080-garees` +5,9 %. Une demi-heure d'allègement :
+  1. ombre portée à 9 m dans les rues aussi : rue Royale +27,3 % ; `n-t1080-nord` +22,0 % ;
+  2. maillages indexés : rue Royale +31,1 %, `f-balustrade` +7,9 %, `t1080-garees` +4,4 %, `n-t1080-nord` +19,4 % : rien de net ;
+  3. modèle allégé au-delà de 21 m : rue Royale +11,3 %, `f-balustrade` +5,0 %, `t1080-garees` -6,9 %, `n-t1080-nord` +4,3 % ;
+  4. version finale, allégé au-delà de 19 m et roues vues de dos : rue Royale +16,1 % [+12,0 ; +23,2] puis +12,9 % [+12,6 ; +14,6], `f-balustrade` +3,9 %, `t1080-garees` +4,9 %, `n-t1080-nord` +5,4 %, +2,3 %, puis +3,3 % à 16 paires.
+  Le passage de 19 à 4 % sur `n-t1080-nord` entre 2 et 3 n'est pas expliqué : cette vue n'a pas de voiture allégée ; le bruit d'une série à l'autre est de cet ordre.
+- **T432, quatrième vue** : les 20 000 triangles de plus (225 042 → 244 980) sont deux voitures garées, à 9,6 et 12,1 m de la caméra, passées de l'intermédiaire (4 336 à elles deux) au détaillé (24 300). Tout à l'image : ce compte ne contient pas d'ombre. Roues vues de dos : 240 580. Plafond 227 500 → 242 900, les trois autres inchangés.
+- **Pas fait** : essais de rendu, bascule de 16 à 19 m image par image, iPhone.
 ## T1070 : mobilier commun des rues, essai sur `haussmann` et `garnier` (30 décembre)
 
 Règles et limites : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `client/src/zones/mobilier.ts`, `mobilier-modeles.ts`, `tools/map/feuilles_fines.py`, `client/test/t1070-mobilier.test.ts`.

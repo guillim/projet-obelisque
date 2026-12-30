@@ -65,6 +65,17 @@ export function deuxFaces(g: THREE.BufferGeometry): THREE.BufferGeometry {
   for (let i = 0; i < ix.length; i += 3) dos.push(ix[i] + n, ix[i + 2] + n, ix[i + 1] + n);
   r.setIndex(dos.concat(ix)); return r;
 }
+/** Sommets identiques à l'octet près réunis sous un index (T1080) : mêmes triangles, dans le même ordre, donc la même image, mais un sommet commun à
+ *  plusieurs triangles n'est calculé qu'une fois. Une géométrie déjà indexée revient telle quelle. */
+export function soudee(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  if (g.index) return g;
+  const L = Object.entries(g.attributes) as [string, THREE.BufferAttribute][], n = g.attributes.position.count, vus = new Map<string, number>(), ix = new Uint32Array(n), garde: number[] = [];
+  for (let i = 0; i < n; i++) { let c = ''; for (const [, a] of L) for (let k = 0; k < a.itemSize; k++) c += a.array[i * a.itemSize + k] + ',';
+    let v = vus.get(c); if (v === undefined) { v = garde.length; vus.set(c, v); garde.push(i); } ix[i] = v; }
+  const r = new THREE.BufferGeometry();
+  for (const [nom, a] of L) { const t = a.array as Float32Array, q = a.itemSize, d = new (t.constructor as Float32ArrayConstructor)(garde.length * q); garde.forEach((i, v) => { for (let k = 0; k < q; k++) d[v * q + k] = t[i * q + k]; }); r.setAttribute(nom, new THREE.BufferAttribute(d, q, a.normalized)); }
+  r.setIndex(new THREE.BufferAttribute(garde.length < 65536 ? new Uint16Array(ix) : ix, 1)); return r;
+}
 /** Dernière pièce du décor : chaque groupe confié devient un maillage. `aplats` : des sols seulement ; une pièce dressée y ferait suivre à toute
  *  la feuille la règle de ce qui cache le joueur (`devant.ts`), qui la trouerait devant lui. */
 export function fusion(d: Decor): void {

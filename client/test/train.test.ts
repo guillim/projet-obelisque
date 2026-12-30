@@ -17,12 +17,14 @@ import {
   lazareMonde,
   mondeCardinet,
   mondeLazare,
+  pointChargementGare,
   presRame,
   presRameCardinet,
   solidesRame,
   solidesRameCardinet,
 } from '@shared/train';
 import type { BoxShape } from '@shared/world';
+import { rangEn, ZONES } from '@shared/zones';
 
 /** Vrai si le point monde `(wx, wy)` heurte une boîte tournée (marge `r`). */
 function toucheBoite(b: BoxShape, wx: number, wy: number, r = 0.35): boolean {
@@ -237,5 +239,23 @@ describe('rame voie 2 et aller-retour Saint-Lazare ↔ Pont-Cardinet (PR 2 à PR
       poserRonds(portes, true);
       fermerZone('test-train-cardinet', -1);
     }
+  });
+
+  it('cible un point dans l\'aire statique du catalogue pour ouvrir lazare et cardinet via allerZones', () => {
+    const pCar = pointChargementGare('cardinet');
+    const kCar = rangEn(pCar.x, pCar.y, -1);
+    expect(kCar).toBeGreaterThanOrEqual(0);
+    expect(ZONES[kCar].nom).toBe('cardinet');
+
+    const pLaz = pointChargementGare('lazare');
+    const kLaz = rangEn(pLaz.x, pLaz.y, -1);
+    expect(kLaz).toBeGreaterThanOrEqual(0);
+    expect(ZONES[kLaz].nom).toBe('lazare');
+
+    // Garde-fou de régression : l'axe de voie 2 est hors aire statique avant `completerZone`
+    const voieCar = cardinetMonde(RAME_CARDINET.xVoie, PORTES_Y_CARDINET[1]);
+    expect(rangEn(voieCar.x, voieCar.y, -1)).toBe(-1);
+    const voieLaz = lazareMonde(RAME_V2.xVoie, PORTES_Y[1]);
+    expect(rangEn(voieLaz.x, voieLaz.y, -1)).toBe(-1);
   });
 });
