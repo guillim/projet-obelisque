@@ -19,11 +19,13 @@ import {
   lazareMonde,
   mondeCardinet,
   mondeLazare,
+  pointChargementGare,
   presRame,
   presRameCardinet,
   solidesRame,
   solidesRameCardinet,
   type EtatCycleTrain,
+  type GareTrain,
 } from '@shared/train';
 import { poserRonds, type SolidShape } from '@shared/world';
 import { zoneOuverte } from '@shared/zones';
@@ -40,7 +42,7 @@ import { setAilleurs } from './foire';
 import { body, camera, renderer, scene, wPrev, walker } from './monde';
 import { allerZones, lacherCible } from './zones';
 
-export type GareTrain = 'lazare' | 'cardinet';
+export type { GareTrain };
 
 const SOL_LAZ = solidesRame();
 const TOUS_SOL_LAZ: SolidShape[] = [...SOL_LAZ.fixes, ...SOL_LAZ.portes, ...SOL_LAZ.quaiVide];
@@ -145,35 +147,47 @@ function poserJoueurDansRame(gare: GareTrain): void {
 }
 
 /** Bascule transparente de zone (`lazare` ↔ `cardinet`) dans le tunnel des Batignolles. */
-function basculerGare(cible: GareTrain, debarquerApres: boolean): void {
+function basculerGare(cible: GareTrain): void {
   if (basculeEnCours) return;
   basculeEnCours = true;
-  const dest = cible === 'cardinet'
-    ? cardinetMonde(RAME_CARDINET.xVoie + bordDx, RAME_CARDINET.y0 + bordDy)
-    : lazareMonde(RAME_V2.xVoie + bordDx, RAME_V2.y0 + bordDy);
-  // Libère `ailleurs` le temps de charger la zone cible (droits() bloque sinon le chargement)
+  const origine = gareTrajet;
+  // Point sur le quai (dans l'aire statique du catalogue) : `SOL_*.aire` n'est inscrit qu'une fois la zone ouverte
+  const dest = pointChargementGare(cible);
+  // Libère `ailleurs` le temps de charger la zone cible
   setAilleurs(false);
   const attendre = () => new Promise<void>(r => requestAnimationFrame(() => r()));
   void allerZones(dest.x, dest.y, { x: walker.x, y: walker.y }, attendre)
     .then(panne => {
-      lacherCible();
       if (!panne && zoneOuverte(cible)) {
         gareTrajet = cible;
         gareActive = cible;
-        if (debarquerApres) {
-          poserJoueurDansRame(cible);
+        // Place immédiatement le joueur dans l'aire de la gare ouverte avant `lacherCible()` pour que `stepZones` la garde active
+        poserJoueurDansRame(cible);
+        lacherCible();
+        const cNow = cycleTrain(Date.now() / 1000);
+        dernierCycle = cNow;
+        pasGare(cible, cNow);
+        const aQuaiCible = cible === 'cardinet' ? cNow.aQuaiCardinet : cNow.aQuai;
+        if (aQuaiCible) {
           quitterTrajet();
-        } else {
+        } else if (enTrajet) {
           setAilleurs(true);
         }
-      } else if (enTrajet) {
-        // Repli propre si le réseau/serveur empêche le chargement : on reste à bord dans la gare d'origine
-        setAilleurs(true);
+      } else {
+        lacherCible();
+        if (enTrajet) {
+          // Si la gare d'origine a été fermée pendant la bascule, quitte le mode trajet pour éviter tout blocage dans le vide
+          if (!zoneOuverte(origine)) quitterTrajet();
+          else setAilleurs(true);
+        }
       }
     })
     .catch(() => {
       lacherCible();
-      if (enTrajet) setAilleurs(true);
+      if (enTrajet) {
+        if (!zoneOuverte(origine)) quitterTrajet();
+        else setAilleurs(true);
+      }
     })
     .finally(() => {
       basculeEnCours = false;
@@ -337,10 +351,6 @@ function pasGare(gare: GareTrain, c: EtatCycleTrain): void {
       poserRonds(sol.fixes, true);
       poserRonds(sol.portes, !passable);
       g.portesBloquees = !passable;
-      if (enTrajet && gareTrajet === gare && !basculeEnCours) {
-        poserJoueurDansRame(gare);
-        quitterTrajet();
-      }
     }
     g.rameAbsente = absente;
   }
@@ -352,6 +362,10 @@ function pasGare(gare: GareTrain, c: EtatCycleTrain): void {
       poserRonds(sol.portes, bloquer);
       g.portesBloquees = bloquer;
     }
+    if (enTrajet && gareTrajet === gare && !basculeEnCours) {
+      poserJoueurDansRame(gare);
+      quitterTrajet();
+    }
   }
 }
 
@@ -360,6 +374,7 @@ export function pasTrain(): void {
   const lazOuverte = gares.lazare.montree && !!gares.lazare.decors && zoneOuverte('lazare');
   const carOuverte = gares.cardinet.montree && !!gares.cardinet.decors && zoneOuverte('cardinet');
   if (!lazOuverte && !carOuverte) {
+    if (enTrajet && !basculeEnCours) quitterTrajet();
     dedans = false;
     presQuai = false;
     return;
@@ -380,15 +395,12 @@ export function pasTrain(): void {
 
   // Bascule de zone fluide dans le tunnel des Batignolles
   if (enTrajet && !basculeEnCours) {
-    if (gareTrajet === 'lazare' && c.phase === 'terminus') {
-      // Arrivée à Pont-Cardinet : charge `cardinet` et débarque le joueur dans la rame à quai A
-      basculerGare('cardinet', true);
-    } else if (gareTrajet === 'cardinet' && c.phase === 'retour' && c.sCardinet <= -40) {
-      // Retour vers Saint-Lazare : au cœur du tunnel des Batignolles, bascule sur `lazare` pour finir le trajet
-      basculerGare('lazare', false);
-    } else if (gareTrajet === 'cardinet' && c.phase === 'embarquement') {
-      // Garde-fou si la bascule retour n'a pas encore abouti avant l'arrivée à Saint-Lazare
-      basculerGare('lazare', true);
+    if (gareTrajet === 'lazare' && ((c.phase === 'aller' && c.s >= TRAJET_M - TUNNEL_CARDINET_M + 10) || c.phase === 'terminus')) {
+      // Arrivée à Pont-Cardinet : charge `cardinet` dès le tunnel des Batignolles (ou à quai en garde-fou)
+      basculerGare('cardinet');
+    } else if (gareTrajet === 'cardinet' && ((c.phase === 'retour' && c.sCardinet <= -40) || c.phase === 'embarquement')) {
+      // Retour vers Saint-Lazare : au cœur du tunnel des Batignolles (ou à quai en garde-fou)
+      basculerGare('lazare');
     }
   }
 

@@ -64,6 +64,13 @@ export function mondeCardinet(wx: number, wy: number): { lx: number; ly: number 
   };
 }
 
+export type GareTrain = 'lazare' | 'cardinet';
+
+/** Point monde situé dans l'aire statique du catalogue de la gare (sur le quai), pour `allerZones` avant ouverture. */
+export function pointChargementGare(gare: GareTrain): { x: number; y: number } {
+  return gare === 'cardinet' ? cardinetMonde(0, 24) : lazareMonde(-14, 75);
+}
+
 /** Dimensions de la rame banlieue voie 2 (3 voitures « boa » sur Z_HAUT = 3,70 m à Saint-Lazare). */
 export const RAME_V2 = {
   /** Axe de la voie 2 dans le repère local de `lazare`. */
