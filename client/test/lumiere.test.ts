@@ -92,14 +92,12 @@ describe('ombre sur un sol sombre (B173, relevé refait pour le sol assombri de 
     ref.canaux.forEach((v, i) => { expect(v / (eo[i] / es[i])).toBeGreaterThan(0.96); expect(v / (eo[i] / es[i])).toBeLessThan(1.04); });
   });
   // T436 : le soleil un peu plus chaud (cible 15) prend 0,1 % de trop à l'enrobé ; borne de 1,06 à 1,065
-  // T1090 : mesuré avec l'ombre que le sol porte de jour (`OMBRE_DU_JOUR`) et la teinte dorée. Le relevé `OMBRE_FONCE_JOUR` a été réglé
-  // sur l'ombre de T91 : avec l'ombre dorée la part de lumière monte de 12 % et le bleu / rouge de 40 % des dalles à l'enrobé le plus
-  // sombre (6,5 % et 5 % avant). Écart réel, non corrigé à l'adoption (B1527) : les bornes sont celles mesurées, pour qu'il ne grandisse pas.
+  // T1160 (B1527) : relevé refait sur l'ombre que le sol porte de jour (`OMBRE_DU_JOUR`) ; l'écart de T1090 (12 % de part, 40 % de bleu / rouge) est corrigé
   it('même part de lumière et même teinte des dalles à l\'enrobé sombre, gain du jour compris', () => {
     const jour = (l: number) => ombreSurSol(l, OMBRE_DU_JOUR), refJ = mesure(DALLE, jour);
     for (const alb of ALB) { const m = mesure(alb * SOL_JOUR, jour);
-      expect(m.part / refJ.part, `part à ${alb}`).toBeGreaterThan(0.96); expect(m.part / refJ.part, `part à ${alb}`).toBeLessThan(1.125);
-      expect(m.br / refJ.br, `bleu / rouge à ${alb}`).toBeGreaterThan(0.97); expect(m.br / refJ.br, `bleu / rouge à ${alb}`).toBeLessThan(1.41); }
+      expect(m.part / refJ.part, `part à ${alb}`).toBeGreaterThan(0.94); expect(m.part / refJ.part, `part à ${alb}`).toBeLessThan(1.08);
+      expect(m.br / refJ.br, `bleu / rouge à ${alb}`).toBeGreaterThan(0.96); expect(m.br / refJ.br, `bleu / rouge à ${alb}`).toBeLessThan(1.1); }
   });
   it('le relevé d\'avant T295 échoue sur l\'enrobé assombri (part) et le relevé linéaire d\'avant T115 sur les pavés (teinte)', () => {
     // T1090 : 0,908 avec la teinte dorée de la fonction de tons (sous 0,9 avant) ; c'est le modèle de T91, que le jeu ne dessine plus de jour

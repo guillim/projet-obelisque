@@ -17,6 +17,7 @@ The light terms shared by every level of a person (full bodies, crowd bodies, fa
 - **Trap: adding an `AmbientLight` to the scene would skip people.** Near bodies, fallback profiles and carried things had a uniform ambient term that is always zero here; that uniform is replaced by the fire's vertex value.
 - **Painted volume on the near bodies (T272; `VOLUME` in `personnages/proches.ts`):** no ambient-occlusion pass and no texture: the albedo of a pack body is multiplied, from the rest position, by a shade inside the legs, under the hem of the top and on the flanks; it darkens direct and ambient light alike. Decision, cost and limits: `docs/domaines/personnages/tenues.md`.
 - **Golden hour terms (T1090; `personnages/gens-dores.ts`, `GENS`):** rim, bounce, shade desaturation, each multiplied by `uJour`; near people only (`jour.md`).
+- **People pass into a cloud's shade (T1160).** `lights_fragment_begin` is read when a material compiles (`feux.ts`, `lumieres`), never copied at module load: `poserNuages` patches it in between, and people kept the full sun from T436 to T1160. The golden rim follows (`gens-dores.ts`, `solG`).
 
 ## Limits
 
