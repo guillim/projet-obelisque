@@ -24,6 +24,7 @@ Pour un agent qui pose ou reprend une devanture : chaque métier ci-dessous a so
 | `vetements` | `metier_vetements.py`, `garnir_vetements.py` | `femme`, `maille`, `homme`, `enfant` | voir `metier_vetements.py` |
 | `beaute` | `metier_beaute.py`, `garnir_beaute.py` | `parfum`, `savon` (`ongles` à part) | voir `metier_beaute.py` |
 | `hotel` | `metier_hotel.py`, `garnir_hotel.py` | `salon` | voir `metier_hotel.py` |
+| `coiffeur` | `metier_coiffeur.py`, `garnir_coiffeur.py` | `salon`, `barbier` : 4 décors chacun | 2,4 à 14 m |
 
 Largeurs : « 2,4 à 14 m » est la plage des façades relevées et essayées à blanc (sonde), hors de laquelle l'outil refuse. La pharmacie refuse aussi 2,52 à 3,07 m, 3,72 à 4,06 m et 4,91 à 5,04 m (aucun nombre de travées ne tombe à 12 % près).
 
@@ -893,6 +894,30 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 **Piège** : `pres_auto.py` écarte de 24 cm au plus toute pièce qui étincelle au soleil ; dans une rangée serrée, elle entre dans sa voisine. Garder l'inox, l'acier et le laiton à 0,5 de rugosité au moins (`t1051` le vérifie).
 
 **Garnitures** (`garnir_agence.py`, `garnir_rapide.py`) : bureau de conseil toujours présent, au fond et face à la porte quand la boutique est étroite et percée au milieu ; guichets pour `poste` et `am-courrier`. Un `grill` est kebab ou burger selon son enseigne (`BOUTIQUES`), sinon un voisin sur deux ; `cy-mangoustan` et `cy-delta`, cantines asiatiques, et `peio`, charcuterie basque aux jambons pendus, sont écartées. Essai à blanc sur 24 vraies façades de cinq lieux (3,5 à 8,9 m) : à la première garniture, aucun défaut à la sonde ; 10 bâties en entier, lumière cuite, 1 221 à 5 646 triangles, 3 à 7 s chacune.
+
+### Le coiffeur et le barbier (T1062)
+
+`tools/lieux/commun/metier_coiffeur.py`, métier `coiffeur`. Aucune adresse encore. Aucun nom, aucun visage : des têtes d'étude blanches, sans traits.
+
+- **Ce qui se lit** : à 8 m, les glaces et leurs fauteuils ; chez le barbier, le damier, l'acajou et l'enseigne tournante ; à 3 m, brosses, séchoirs, flacons, bac à shampooing, casque, perruques.
+- **Deux styles**, `salle(A, style=…)` : `salon` (carreaux d'eau, bois clair, sol de grès) et `barbier` (carreaux de métro, acajou, damier). `comptoirs` [(s0, s1)] ; `calmes` [(s0, s1)] : bouts du mur du fond sans rayon, là où sont les glaces ; `ton`, `bas`, `depart`.
+- **`poste(s, glace, siège, dessus, angle, d)`** rend la coiffeuse, ses outils et son fauteuil tourné vers la glace.
+- **Damier** : la salle doit être le premier dessin de l'adresse (elle s'arrête sinon) ; la première matière qui se répète est décalée d'une valeur fixe, que la salle rattrape.
+
+| Pièces | Triangles | Largeur × hauteur (m) |
+|---|---|---|
+| `coiffeuse`, `-arche`, `-barbier` | 64 ; 166 ; 434 | 1,2 à 1,4 de large |
+| `fauteuil-noir`, `-sauge`, `-cognac` ; `fauteuil-barbier`, `-vert` | 292 ; 304 | assise à 0,5 |
+| `bac-noir`, `-sauge` ; `casque-blanc`, `-corail` | 276 ; 284 | 0,70 ; 0,55 de large |
+| `chariot` ; `tabouret` ; `banquette` ; `revues` | 345 ; 158 ; 108 ; 12 | 0,40 ; 0,38 ; 1,20 ; 0,30 de large |
+| `tete-carre`, `-boucles`, `-chignon` | 260, 510, 289 | 0,42 de haut |
+| `etagere` ; `gamme-sauge`, `-poudre`, `-ambre` | 646 ; 221 | 0,80 de large ; 0,30 |
+| `enseigne` (au mur) ; `enseigne-pied` | 288 ; 408 | 1,5 de haut sur son pied |
+| `outils-1`, `-2` ; `rasage` ; `caisse` ; `capes` | 180 ; 232 ; 114 ; 118 | sur la tablette ou le comptoir |
+| `pied-*` ; `cadre-*` (`soins`, `outils`, `boucles`) | 60 ; 26 | 0,62 × 1,20 ; 0,45 × 0,60 |
+| `globe` ; `anneau` ; `plante-haute` ; `socle-*` | 119 ; 132 ; 272 ; 90 | lampes pendues à 2,15 |
+
+**Défaut restant** : les boucles de `tete-boucles` sont en gros grains, visibles à moins de 2 m.
 
 ## Intérieurs à part
 Un intérieur demandé par le propriétaire pour une adresse précise, différent du standard de son métier. Il n'appartient qu'à cette adresse.
