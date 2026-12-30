@@ -14,7 +14,7 @@ The figures a view must stay under and the rules that keep it there, for any new
 - **The canvas is opaque (B208; `jeu/monde.ts`, `index.html`).** Three.js 0.187 always asks for `alpha: true`; the game creates the WebGL2 context itself with `alpha: false` and hands it to the renderer, and the canvas has a black CSS background. **A new material must not count on the canvas alpha** (alpha to coverage wrote a partial alpha on its edges and the page showed through). `t80.mjs` checks it.
 - **Page size (rule 3b):** any rendering change gives the page-size delta from a build of the parent commit. The game stays one self-contained page; data embedded compactly: `docs/domaines/performance/donnees.md`.
 - **GPU texture memory** is read with `node test/charge.mjs` (load stages, one line per texture; a rendering test). Last figures: 94.2 MB and 126 textures measured on 23 Dec, about 98.4 MB computed since T111.
-- **A trick is written with its domain,** its cost here: baked shadows and contact (`lumiere.md`), far city, façades, trees (`decor.md`), crowd levels (`comportements/foule-niveaux.md`), character levels (`personnages.md`), car levels (`voitures.md`), photo pack (`textures-hd.md`).
+- **A trick is written with its domain,** its cost here: baked shadows and contact (`lumiere.md`), far city, façades, trees (`decor.md`), crowd levels (`comportements/foule-niveaux.md`), character levels (`personnages/rendu.md`), car levels (`voitures.md`), photo pack (`textures-hd.md`).
 
 ## Limits
 
