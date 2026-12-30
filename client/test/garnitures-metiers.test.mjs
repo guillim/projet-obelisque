@@ -102,8 +102,8 @@ from devanture_pres import Atelier
 G.lire = functools.cache(G.lire); PA.ESSAIS = 1; ECLATS = type('E', (), {'eteindre': lambda s, l, *_: l})()
 FACADES = {'etroite': (3.0, [0.2, 1.3], [[1.4, 2.8]]), 'bout': (5.0, [0.2, 1.5], [[1.6, 4.8]]), 'large': (8.0, [3.3, 4.7], [[0.2, 3.2], [4.8, 7.8]]), 'pleine': (4.5, None, [[0.2, 4.3]])}
 def facade(nom, commerce):
-    L, porte, baies = FACADES[nom]
-    return {'boutique': nom, 'commerce': commerce, 'a': [0, 0], 'b': [L, 0], 'zh': 2.78, 'zs': 0.42, 'av': 0.1, 'piles': [0.2, L - 0.2], 'porte': porte, 'baies': baies, 'c': [23, 60, 48], 'cadre': [31, 28, 24], 'pierre': False, 'rang': 'T', 'lumiere': {k: [1, 1, 1] for k in 'ngdhb'}}
+    L, porte, baies = FACADES[nom]; commerce, _, b = commerce.partition(':')      # « commerce:clé » : une boutique rangée par sa clé
+    return {'boutique': b or nom, 'commerce': commerce, 'a': [0, 0], 'b': [L, 0], 'zh': 2.78, 'zs': 0.42, 'av': 0.1, 'piles': [0.2, L - 0.2], 'porte': porte, 'baies': baies, 'c': [23, 60, 48], 'cadre': [31, 28, 24], 'pierre': False, 'rang': 'T', 'lumiere': {k: [1, 1, 1] for k in 'ngdhb'}}
 r = []
 for commerce, k in json.loads(sys.argv[1]):
     m, genre, _ = G.ranger(facade('large', commerce)); M = importlib.import_module('metier_' + m); M.palette = functools.cache(M.palette); tri = {}
@@ -133,6 +133,23 @@ describe.skipIf(!python)('T1049 : trois garnitures automatiques', () => {
   it('opticien : des lunettes sur chaque façade', { timeout: 120000 }, () => {
     const r = garnies([['optique', 0], ['optique', 1]]); voisines(r, 0, 1);
     for (const x of r) expect(dans(x, /^(vue|sol)-/), x.facade).toBeGreaterThan(2);
+  });
+  // T1062, lot B : un métier par essai, façades et sonde communes au bloc
+  it('coiffeur : des glaces et leurs fauteuils partout ; l\'enseigne tournante chez le barbier seul', { timeout: 120000 }, () => {
+    const r = garnies([['coiffure', 0], ['coiffure', 1], ['coiffure:barbier', 0], ['coiffure:barbier', 1]]); voisines(r.filter(x => x.commerce === 'coiffure'), 0, 1); voisines(r.filter(x => x.commerce !== 'coiffure'), 0, 1);
+    for (const x of r) { const barbe = x.commerce !== 'coiffure'; expect(dans(x, /^coiffeuse/), x.facade).toBeGreaterThan(0); expect(dans(x, /^fauteuil-/), x.facade).toBe(dans(x, /^coiffeuse/)); expect(dans(x, /^enseigne/) > 0, `${x.commerce} ${x.facade}`).toBe(barbe); expect(dans(x, /^(tete-|casque-)/) > 0 && barbe).toBe(false); }
+  });
+  it('maroquinerie : la bagagerie a ses valises, le sellier ses malles et son établi, la maison de sacs ni l\'un ni l\'autre', { timeout: 120000 }, () => {
+    const r = garnies([['sacs', 0], ['sacs', 1], ['sacs:sacocherie', 0], ['sacs:cuir', 0]]); voisines(r.filter(x => x.commerce === 'sacs'), 0, 1);
+    for (const x of r) { const c = x.commerce, quoi = `${c} ${x.facade}`; expect(dans(x, /^valise-(grise|bleue|corail|verte|moutarde)$/) > 0, quoi).toBe(c === 'sacs:sacocherie'); expect(dans(x, /^malle/) > 0, quoi).toBe(c === 'sacs:cuir'); if (c === 'sacs') expect(dans(x, /^(rabat|cabas|seau|lune|cartable)-/), quoi).toBeGreaterThan(0); }
+  });
+  it('couture : le mariage a ses robes blanches, les retouches leurs outils, la maison ses pièces du soir', { timeout: 120000 }, () => {
+    const r = garnies([['couture', 0], ['couture', 1], ['mariee', 0], ['homme:m-ne-retouches', 0]]); voisines(r.filter(x => x.commerce === 'couture'), 0, 1);
+    for (const x of r) { const c = x.commerce, quoi = `${c} ${x.facade}`; expect(dans(x, /^(mariee-|voile)/) > 0, quoi).toBe(c === 'mariee'); expect(dans(x, /^(toile|machine|table-coupe|bobines)$/) > 0, quoi).toBe(c === 'homme:m-ne-retouches'); if (c === 'couture') expect(dans(x, /^(robe-|tailleur|cape)/), quoi).toBeGreaterThan(0); }
+  });
+  it('lingerie : le linge de nuit sur buste, les caleçons sur leur corde, les chaussettes au portant', { timeout: 120000 }, () => {
+    const r = garnies([['lingerie', 0], ['lingerie', 1], ['calecon', 0], ['bas', 0]]); voisines(r.filter(x => x.commerce === 'lingerie'), 0, 1);
+    for (const x of r) { const c = x.commerce, quoi = `${c} ${x.facade}`; expect(dans(x, /^(nuit|peignoir)-/) > 0, quoi).toBe(c === 'lingerie'); expect(dans(x, /^(corde|calecon-|pyjama-raye)/) > 0, quoi).toBe(c === 'calecon'); expect(dans(x, /^(rateau|corbeille)$/) > 0, quoi).toBe(c === 'bas'); }
   });
 });
 
@@ -238,7 +255,7 @@ for peints in ((C.MUR, C.MURS, {'zinc': 'chene', 'coffee': 'chene', 'salon': 'ch
     for nom, (m0, m1) in peints[1].items():
         for d, a in [(d, a / 100) for d in (0.0, 0.55, 1.2) for a in range(6, 500) if tourne(d, a / 100, a / 100 + 5.3, m1 - m0)][:20]: quoi = nom; C.salle(A(a + 5.36), murs=((a, a + 5.3, nom, d),), peints=peints); n += 1
 cas = {}
-for m in ('agence', 'bazar', 'bijoux', 'boulangerie', 'hotel', 'image', 'rapide', 'restaurant', 'souvenirs', 'sport', 'telephones'):      # T1064 : chaque métier a sa boucle, et sa garde
+for m in ('agence', 'bazar', 'bijoux', 'boulangerie', 'coiffeur', 'couture', 'hotel', 'image', 'lingerie', 'maroquinerie', 'rapide', 'restaurant', 'souvenirs', 'sport', 'telephones'):      # T1064 : chaque métier a sa boucle, et sa garde
     M = importlib.import_module('metier_' + m); quoi = m; styles = getattr(M, 'STYLES', {None: {'mur': (0.0, M.MUR)}}); cas[m] = 0
     for style, S in styles.items():
         w = S['mur'][1] - S['mur'][0]; tour = m in ('bijoux', 'hotel')               # ces deux-là font le tour de la pièce : trois murs, lus depuis depart + 4 w
@@ -281,7 +298,7 @@ print(json.dumps(n))`, 100000);
     const r = lancer(`
 import pres_auto as P, fiches
 C = next(v for v in vars(P).values() if isinstance(v, type) and hasattr(v, 'eteindre')); vus = []
-for m in ('rapide', 'agence'):
+for m in ('rapide', 'agence', 'coiffeur', 'maroquinerie', 'couture', 'lingerie'):
     for az in range(0, 360, 45):
         t = np.array([math.cos(math.radians(az)), math.sin(math.radians(az))]); e = C(m, 1, t, np.array([t[1], -t[0]]), 6.0, True)
         vus += [n for n in e.pieces for s in (0.6, 2.0, 3.0, 4.2, 5.4) for d, z in ((-1.6, 1.13), (-2.7, 1.0), (-0.4, 1.1)) if e.piece(n, s, d, z, 0) >= P.ECLAT]
