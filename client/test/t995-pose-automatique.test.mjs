@@ -23,7 +23,8 @@ describe('T995 : pose automatique des intérieurs', () => {
   it.each(CAS)('%s : une pièce, un châssis, aucune texture ; le trottoir au soleil est retourné', async (_n, z, p) => {
     const q = await lire(paquetPres(z.nom, p)), m = await lire(paquetMetier(p.metier)); expect(q.tex).toHaveLength(0); expect(q.mats).toHaveLength(0); expect(q.mailles).toHaveLength(2);
     const tri = q.mailles.reduce((n, a) => n + a.idx.length / 3, 0) + q.pieces.reduce((n, [nom]) => n + m.mailles.find(a => a.nom === nom).idx.length / 3, 0);
-    expect(tri).toBeLessThanOrEqual(6000); expect(tri).toBeGreaterThan(330 * 2 * p.demi); expect(texte(paquetPres(z.nom, p)).length).toBeLessThan(40000); expect(q.pieces.length).toBeGreaterThan(4);
+    expect(tri).toBeLessThanOrEqual(6000); expect(tri).toBeGreaterThan(330 * 2 * p.demi); expect(texte(paquetPres(z.nom, p)).length).toBeLessThan(52100);      // le plus lourd mesuré à blanc, café et restaurant compris : 52 044 (T1048) ; la borne du contrat est 400 000. Était 40 000, d'avant ces métiers (T1063)
+    expect(q.pieces.length).toBeGreaterThan(4);
     if (p.metier === 'vetements') expect(q.pieces.some(e => e[0].startsWith('suspension')), 'sa suspension, première à tomber quand le compte de triangles déborde (T1056)').toBe(true);
     const au = versSoleil(p); expect(q.pieces.every(e => (e[5] ?? 1) === (au ? -1 : 1))).toBe(true);
     const n = q.mailles.find(a => a.mat !== 'vcFlat').att.normal.a; let faces = 0; for (let i = 0; i < n.length; i += 3) if (n[i] * VERS[0] + n[i + 1] * VERS[1] + n[i + 2] * VERS[2] > 0) faces++;
@@ -109,11 +110,12 @@ describe('T995 : pose automatique des intérieurs', () => {
     expect(dit).toEqual({});
   }, 60000);
   it.each(CAS)('T1053 : %s, ses cloisons sont là où le relevé les dit', async (_n, z, p) => {
-    const [g, h] = releve(z, p).retrait ?? [0.05, 0.05], murs = [...pres(await lire(paquetPres(z.nom, p)), p, new Set())].map(([q]) => q).filter(q => Math.max(...q.map(x => x[1])) > -0.2 && Math.max(...q.map(x => x[2])) > 2.4 && Math.max(...q.map(x => x[0])) - Math.min(...q.map(x => x[0])) < 0.002 && Math.min(...q.map(x => x[1])) < -0.25).map(q => q[0][0]);
+    const [g, h] = releve(z, p).retrait ?? [0.05, 0.05], murs = [...pres(await lire(paquetPres(z.nom, p)), p, new Set())].map(([q]) => q).filter(q => Math.max(...q.map(x => x[1])) > -0.2 && Math.max(...q.map(x => x[2])) > 2.4 && Math.max(...q.map(x => x[0])) - Math.min(...q.map(x => x[0])) < 0.002 && Math.min(...q.map(x => x[1])) < -0.1).map(q => q[0][0]);     // -0,1 : le mur peint est en lés, le premier ne fait parfois que 13 cm (Chrysalia, T1063) ; le châssis, lui, s'arrête à -0,09
     expect(Math.min(...murs)).toBeCloseTo(g + 0.01, 2); expect(Math.max(...murs)).toBeCloseTo(2 * p.demi - h - 0.01, 2);
   });
-  it('deux boutiques posées du même métier ne portent pas la même garniture', async () => {
-    const vues = new Map(); for (const [nom, z, p] of CAS) { const q = await lire(paquetPres(z.nom, p)), g = `${p.metier} ${q.pieces.map(e => e[0]).sort()}`; expect(vues.get(g), nom).toBeUndefined(); vues.set(g, nom); }
+  it('dans une rue, deux boutiques posées du même métier ne portent pas la même garniture', async () => {
+    // Par rue : la variante est le rang de la boutique dans la sienne (T1063). Les façades d'une même maison sont une seule boutique.
+    const vues = new Map(); for (const [nom, z, p] of CAS) { const q = await lire(paquetPres(z.nom, p)), g = `${z.nom} ${p.metier} ${q.pieces.map(e => e[0]).sort()}`, maison = releve(z, p).boutique; expect(vues.get(g) ?? maison, nom).toBe(maison); vues.set(g, maison); }
   });
   // le refus de l'outil Python est dans garnitures-metiers.test.mjs
 });
