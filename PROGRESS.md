@@ -11485,3 +11485,5 @@ Règles et limites : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `
 - **Boutiques en attente rangées** (essai sur toutes les rues, sans écrire) : maison 11 (dont madurelle, 20,4 m, et mt-tavan, 15,5 m, refusées par la largeur), table 13, cave 12.
 - **Un groupe de vitrine se pose aussi à l'envers** (`sens`) : ses décalages doivent tenir des deux côtés, car seule la place est retournée, pas la pièce. Trouvé par la sonde (bols contre moulins), repris dans tous les groupes du lot.
 - **Orfèvres (B1540)** : ceux en ligne restent des bijoutiers ; `table` a un genre `argenterie` prêt, que rien n'appelle encore.
+- **Deux derniers métiers.** `librairie` (livres, papier, jeux ; 30 pièces, 8 381 triangles, 313 388 octets), `quincaillerie` (outils, clefs ; 22 pièces, 8 018, 269 324). Boutiques en attente rangées : librairie 9 (dont une de 24 m, refusée par la largeur), quincaillerie 2 (`mage` ; `serrurerie`, encore relevée « vide », donc refusée tant que son commerce n'est pas corrigé).
+- **Piège.** `anneaux` ne sait pas tourner autour d'un axe exactement vertical (division par zéro) : employer `tour`.
