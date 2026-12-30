@@ -7,7 +7,7 @@
 import { coupures, sonCommun } from './audio';
 
 /** Portée (m), niveau d'ensemble, niveaux des voix au plus fort, intervalle minimum entre deux claquements (s). */
-export const VENT = { portee: 30, volume: 0.9, grondement: 0.3, hurlement: 0.16, second: 0.08, sable: 0.07, claque: 0.2, entreClaques: 0.8 } as const;
+export const VENT = { portee: 30, volume: 0.9, grondement: 0.25, hurlement: 0.16, second: 0.08, sable: 0.07, claque: 0.2, entreClaques: 0.8 } as const;
 interface Voix { bus: GainNode; gr: GainNode; hu: GainNode; huF: BiquadFilterNode; se: GainNode; seF: BiquadFilterNode; sa: GainNode; cl: GainNode; arreter(at: number): void }
 let v: Voix | null = null, derniereClaque = -1e9;
 coupures.push(() => { if (v) v.bus.gain.value = 0; });

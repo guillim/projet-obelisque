@@ -115,10 +115,12 @@ export const sourdineTempete = (e: Tempete): number => (e.t >= 0 && e.t < TEMPET
 export const amplitudeToiles = (e: Tempete): number => e.t >= TEMPETE.debut ? 0.7 + 0.5 * rafale(e.t) : 1;
 
 // --- Brouillard de la poussière ---
+/** Courbe du loin du brouillard, déterministe (B150 : pas de `**` à exposant réel) : de loin0 à k = 0 jusqu'à 14 m à k = 1, vite d'abord. */
+const E38 = det.exp(-3.8);
 /** Brouillard de la nuit (decor/nuit.ts, `NUIT`) resserré par la poussière k : début et fin (m), part de l'ocre dans la couleur. */
 export function brouillardPoussiere(k: number, pres0: number, loin0: number, out: { pres: number; loin: number; ocre: number }): typeof out {
   // début à 3,5 m et non 2,5 : le joueur, à 4,7 m de la caméra, garde moins de 12 % de voile
-  out.pres = Math.max(0.5, pres0 + (3.5 - pres0) * k); out.loin = loin0 * (14 / loin0) ** k; out.ocre = Math.min(1, 1.6 * k);
+  out.pres = Math.max(0.5, pres0 + (3.5 - pres0) * k); out.loin = 14 + (loin0 - 14) * (det.exp(-3.8 * k) - E38) / (1 - E38); out.ocre = Math.min(1, 1.6 * k);
   if (k <= 0) { out.pres = pres0; out.loin = loin0; out.ocre = 0; }
   return out;
 }

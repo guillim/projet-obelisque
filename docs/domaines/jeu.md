@@ -256,7 +256,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 
 ## Files
 
-- `shared/tempete.ts` (30 Dec: the desert camp's place, frame and solids, where the night crowd is not drawn, and its storm: wind, dust, gusts, the voice), `jeu/tempete.ts` (who is moved out when the camp appears; the storm each frame, the voice and its subtitle), `vent.ts` (the storm wind) and `voix-tempete-data.ts` (the recorded voice)
+- `tempete.ts` (shared/; 30 Dec: the desert camp's place, frame and solids, where the night crowd is not drawn, and its storm: wind, dust, gusts, the voice), `jeu/tempete.ts` (who is moved out when the camp appears; the storm each frame, the voice and its subtitle), `vent.ts` (the storm wind) and `voix-tempete-data.ts` (the recorded voice)
 
 - languages (T751): `jeu/textes.ts` (all texts, ten languages), `jeu/langue.ts` (`t()`, `ordinal()`), `jeu/vite-textes.ts` (head script of the page)
 - teleport (T721): `jeu/teleport.ts` (page, sequence host; hook `__game.saut`), `jeu/teleport-plan.ts` (pure: press, target, arrival, refusals, sequence), `jeu/teleport-panne.ts` (pure: why it failed, in words), `allerZones` in `jeu/zones.ts`
@@ -348,7 +348,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 
 ## Checks
 
-- `tempete.test.ts` and `vent.test.ts` in vitest (30 Dec: storm timing, the voice once per visit, the wind's held voices, nothing created after the start, all disconnected on leaving)
+- `tempete.test.ts`, `vent.test.ts` and `alloc-tempete.test.ts` in vitest (30 Dec: storm timing, the voice once per visit, the wind's held voices, nothing created after the start, at least 60 % of its energy above 200 Hz, no allocation per frame, all disconnected on leaving)
 
 - `t775.test.ts` (sheets, REGARDER only behind the cabin, zoom, return and each forced exit, passer-by not drawn; see `decor.md`) and `t775-dos.test.mjs` in vitest (T775: walking from the door round to the back of both cabins, real solids and real zone engine, control without the cabin)
 - `langue.test.ts` in vitest (T751: browser list order, regional subtags, English fallback, same variables in the ten languages, loading phrases by stage, no text in `index.html` outside `data-t`/`data-ta`, French equal to the page and to `shared/`). Browser scripts run with `locale: 'fr-FR'` (`navigateur.mjs`).

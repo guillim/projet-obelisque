@@ -137,7 +137,7 @@ export function poserPoussiere(m: THREE.Mesh, c: THREE.Vector3, fog: THREE.Fog |
   for (let i = 0; i < GRAINS; i++) {
     const gr = GRAIN[i], u = ((gr.o + 16 * t) % 16) - 8, on = !POUSSIERE.reduit || i < 40;
     let x = cam.x + VX * u - VZ * gr.d, z = cam.z + VZ * u + VX * gr.d; const y = sol + gr.h;
-    const dx = x - cam.x, dz = z - cam.z, d = Math.hypot(dx, dz, y - cam.y);
+    const dx = x - cam.x, dz = z - cam.z, dy = y - cam.y, d = Math.sqrt(dx * dx + dz * dz + dy * dy);
     if (d < 0.8) { x += (dx / (d || 1)) * 0.8; z += (dz / (d || 1)) * 0.8; }
     const w = 0.012, ex = -VZ * w, ez = VX * w, lx = VX * gr.l, lz = VZ * gr.l, a = on ? 0.45 * k : 0;
     sommet(x, y, z, 0.8, 0.7, 0.56, a); sommet(x + lx, y + 0.01, z + lz, 0.8, 0.7, 0.56, 0); sommet(x + lx + ex, y + 0.01, z + lz + ez, 0.8, 0.7, 0.56, 0);
@@ -200,7 +200,7 @@ export function animerToiles(m: THREE.Mesh, c: THREE.Vector3): void {
     const vague = Math.sin(2 * Math.PI * 1.3 * t - 2.1 * sv) * 0.55 + Math.sin(2 * Math.PI * 2.7 * t - 4.3 * sv + ph) * 0.3 + Math.sin(2 * Math.PI * 5.1 * t - 7 * sv) * 0.15;
     const kA = A_[s] * amp * w * mm * vague, kB = B_[s] * amp * w * mm * mm;
     let dx = NR[o] * kA + VX * kB, dy = NR[o + 1] * kA, dz = NR[o + 2] * kA + VZ * kB;
-    const l = Math.hypot(dx, dy, dz); if (l > ECART_TOILES) { const f = ECART_TOILES / l; dx *= f; dy *= f; dz *= f; }
+    const l = Math.sqrt(dx * dx + dy * dy + dz * dz); if (l > ECART_TOILES) { const f = ECART_TOILES / l; dx *= f; dy *= f; dz *= f; }
     p[o] = x + dx; p[o + 1] = Math.max(T.sol + 0.01, y + dy); p[o + 2] = z + dz;
   }
   // les bâches et l'auvent : normales refaites (ce sont les reflets qui courent sur l'argent qui font lire le vent)

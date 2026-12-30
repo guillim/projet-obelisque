@@ -86,7 +86,7 @@ export function imageTempete(x: number, y: number, dt: number): number {
   if (etat.crie) {
     montrerSousTitre();
     // à gauche ou à droite selon la caméra : la colonne x de sa matrice est sa droite
-    const e = camera.matrixWorld.elements, dx = VOIX_X - camera.position.x, dz = -VOIX_Y - camera.position.z, l = Math.hypot(dx, dz) || 1;
+    const e = camera.matrixWorld.elements, dx = VOIX_X - camera.position.x, dz = -VOIX_Y - camera.position.z, l = hypot(dx, dz) || 1;
     crier(Math.max(-0.8, Math.min(0.8, (dx * e[0] + dz * e[2]) / l)));
   }
   return sourdineTempete(etat);
