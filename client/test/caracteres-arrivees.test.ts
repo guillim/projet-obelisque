@@ -20,7 +20,7 @@ const catalogue = (nom: string) => ZONES.find(z => z.nom === nom)!;
 const paquets = new Map<string, ZoneSim>();
 beforeAll(async () => {
   for (const nom of LIEUX) { const c = catalogue(nom); paquets.set(nom, lirePaquet(await decompresser(deBase64(await textes[`../public/zones/${nomPaquet(c)}`]())), c).sim as ZoneSim); }
-}, 60_000);
+});
 function fermeTout(): void { for (const nom of LIEUX) if (zoneOuverte(nom)) fermerZone(nom, catalogue(nom).porte); }
 afterAll(fermeTout);
 
@@ -101,7 +101,7 @@ describe('à l\'arrivée devant son poste, chaque personnage y est (T932)', () =
       m.run(3);
     }
     expect(vides).toEqual([]); expect([...m.manquants]).toEqual([]);
-  }, 60_000);
+  });
 
   it('au centre huit minutes, puis le trépied : ceux de la place sont tous là, et qui marche dans le trépied le renverse', () => {
     fermeTout();
@@ -110,5 +110,5 @@ describe('à l\'arrivée devant son poste, chaque personnage y est (T932)', () =
     expect([...m.manquants]).toEqual([]);
     const c = m.s.c[INFLUENCEUR]; expect(c.ah).not.toBe(0); expect(c.cas).not.toBe(A_TERRE);
     m.va(() => ({ x: c.ax, y: c.ay }), 0.1); expect(c.cas).toBe(A_TERRE);
-  }, 60_000);
+  });
 });

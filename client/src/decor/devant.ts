@@ -17,6 +17,7 @@ import { dansAire, dansZone, zonesOuvertes } from '../../../shared/zones';
 import { dansUnMur, TAGS_MUR, TAGS_PALAIS, type Mur } from '../zones/camera-mur';
 import { sujetVise } from './efface';
 import { ouvrirCouronnes } from './ouvre';
+import { hors, ranger, TRANCHE, tranchesDe } from './tranches';
 import { OUVERT, SH } from '../soleil';
 
 /** Réglages (m, s). `entree`/`sortie` : marge autour du segment pour qu'un obstacle compte, plus large une fois la trame posée
@@ -56,8 +57,8 @@ export function obstrue(cam: P3, sujet: P3, corps: readonly [number, number], li
   const fin = L - corps[1] * DEVANT.dos; if (fin <= 0) return false;
   const m = tenu ? DEVANT.sortie : DEVANT.entree, seuil = DEVANT.haut[tenu ? 1 : 0], mi = sujet.z + (corps[1] > 1 ? DEVANT.tailleAuto : DEVANT.taille);
   const mx = cam.x + ux * fin * 0.5, my = cam.y + uy * fin * 0.5, demi = fin * 0.5 + m;
-  for (let k = 0; k < listes.length; k++) { const l = listes[k];
-    for (let i = 0; i < l.length; i++) { const s = l[i], r = s.kind === 'circle' ? s.r : s.hw + s.hh;
+  for (let k = 0; k < listes.length; k++) { const l = listes[k], t = tranchesDe(l);
+    for (let j = 0; j < l.length; j += TRANCHE) if (!t || !hors(t, j, mx, my, demi)) for (let i = j, n = Math.min(l.length, j + TRANCHE); i < n; i++) { const s = l[i], r = s.kind === 'circle' ? s.r : s.hw + s.hh;
       if (Math.abs(s.x - mx) > demi + r || Math.abs(s.y - my) > demi + r || SANS.has(s.tag)) continue;
       if (dessous && !(s.kind === 'circle' ? (s.x - cam.x) ** 2 + (s.y - cam.y) ** 2 < (s.r + (tenu ? m : 0)) ** 2 : Math.abs(boxU(s, cam.x, cam.y)) < s.hw + (tenu ? m : 0) && Math.abs(boxV(s, cam.x, cam.y)) < s.hh + (tenu ? m : 0))) continue;
       if (dessous && PLATEAUX.has(s.tag) && s.z < cam.z && sujet.z < s.z - 0.5 && cam.z - sujet.z < DEVANT.ciel) return true;
@@ -126,8 +127,8 @@ export function envahit(cam: P3, vue: Vue, loin: number, listes: readonly (reado
   // (de même un palais des Champs-Élysées, T572)
   const mure = !auJardin(cam.x, cam.y) || listes.some(l => dansUnMur(l as unknown as Mur[], cam.x, cam.y));
   let n = 0;
-  for (let k = 0; k < listes.length; k++) { const l = listes[k];
-    for (let i = 0; i < l.length; i++) { const s = l[i], r = portee + (s.kind === 'circle' ? s.r : s.hw + s.hh);
+  for (let k = 0; k < listes.length; k++) { const l = listes[k], t = tranchesDe(l);
+    for (let j = 0; j < l.length; j += TRANCHE) if (!t || !hors(t, j, cam.x, cam.y, portee)) for (let i = j, fin = Math.min(l.length, j + TRANCHE); i < fin; i++) { const s = l[i], r = portee + (s.kind === 'circle' ? s.r : s.hw + s.hh);
       if (Math.abs(s.x - cam.x) <= r && Math.abs(s.y - cam.y) <= r && !SANS.has(s.tag) && (mure || !TAGS_MUR.has(s.tag)) && (!TAGS_PALAIS.has(s.tag) || s.kind === 'box' && Math.abs(boxU(s, cam.x, cam.y)) < s.hw && Math.abs(boxV(s, cam.x, cam.y)) < s.hh) && !(sujet && longe(s, cam, sujet))) PRES[n++] = s;
     }
   }
@@ -282,12 +283,14 @@ export function pilierDevant(cam: P3, sujet: P3, listes: readonly (readonly Soli
   const dx = sujet.x - cam.x, dy = sujet.y - cam.y, L = Math.sqrt(dx * dx + dy * dy), m = DEVANT.epaule + (tenue ? DEVANT.sortie : 0); if (L < 1) return null;
   let p: BoxShape & { z: number } | null = null, pres = 1e9; const fin = L - DEVANT.epaule;
   const devant = (s: SolidShape) => { const px = s.x - cam.x, py = s.y - cam.y, t = (px * dx + py * dy) / L; return t > -1 && t < fin && Math.abs(px * dy - py * dx) / L < m + (s.kind === 'box' ? Math.min(s.hw, s.hh) : s.r) ? t : 1e9; };
-  for (const l of listes) for (const s of l) if (s.kind === 'box' && s.tag === PILIER.tag && Math.abs(s.x - cam.x) < 8 && Math.abs(s.y - cam.y) < 8) { const t = devant(s); if (t < pres) { pres = t; p = s; } }
+  for (const l of listes) { const r = tranchesDe(l); for (let j = 0; j < l.length; j += TRANCHE) if (!r || !hors(r, j, cam.x, cam.y, 8)) for (let i = j, n = Math.min(l.length, j + TRANCHE); i < n; i++) { const s = l[i];
+    if (s.kind === 'box' && s.tag === PILIER.tag && Math.abs(s.x - cam.x) < 8 && Math.abs(s.y - cam.y) < 8) { const t = devant(s); if (t < pres) { pres = t; p = s; } } } }
   if (!p) return null;
   // la rangée tenue le reste tant qu'un de ses piliers est devant
   if (tenue && Math.abs((p.x - tenue.x) * -tenue.sa! + (p.y - tenue.y) * tenue.ca!) < tenue.hh) return tenue;
   let v: SolidShape | null = null, d: number = PILIER.ecart;
-  for (const l of listes) for (const s of l) if (s !== p && s.tag === PILIER.tag) { const e = Math.hypot(s.x - p.x, s.y - p.y); if (e > 1.5 && e < d) { d = e; v = s; } }
+  for (const l of listes) { const r = tranchesDe(l); for (let j = 0; j < l.length; j += TRANCHE) if (!r || !hors(r, j, p.x, p.y, PILIER.ecart)) for (let i = j, n = Math.min(l.length, j + TRANCHE); i < n; i++) { const s = l[i];
+    if (s !== p && s.tag === PILIER.tag) { const e = Math.hypot(s.x - p.x, s.y - p.y); if (e > 1.5 && e < d) { d = e; v = s; } } } }
   if (!v) return null;
   const ca = (v.x - p.x) / d, sa = (v.y - p.y) / d;
   return { x: p.x, y: p.y, hw: PILIER.long, hh: Math.max(p.hw, p.hh) + PILIER.marge, z: p.z, ca, sa, plein: [0, 0, 0, 0] };
@@ -484,7 +487,7 @@ const centre = new THREE.Vector3(), CAM: P3 = { x: 0, y: 0, z: 0 }, SUJ: P3 = { 
 export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, largeur: number, hauteur: number): void {
   ouvrirCouronnes(camera.position, dt);
   const s = sujetVise(), zones = zonesOuvertes();
-  LISTES.length = 0; LISTES.push(SOLIDS, OCCULTE, PILES); for (let i = 0; i < zones.length; i++) LISTES.push(zones[i].solides);
+  LISTES.length = 0; LISTES.push(SOLIDS, OCCULTE, PILES); for (let i = 0; i < zones.length; i++) LISTES.push(ranger(zones[i].solides));
   CAM.x = camera.position.x; CAM.y = -camera.position.z; CAM.z = camera.position.y; SUJ.x = s.sujet.x; SUJ.y = -s.sujet.z; SUJ.z = s.sujet.y; CORPS[0] = s.corps.x; CORPS[1] = s.corps.y;
   const auto = CORPS[1] > 1, hc = auto ? DEVANT.tailleAuto : DEVANT.centre;
   camera.updateMatrixWorld(); centre.set(s.sujet.x, s.sujet.y + hc, s.sujet.z).applyMatrix4(camera.matrixWorldInverse);
