@@ -25,7 +25,9 @@ const VUES = {
   orfevres: { 'quai-ouest': [1880, -287, -27], quai: [2000, -336, -8], boulevard: [2124, -300, 90], 'pont-michel': [2116, -410, 101],
     'porte-pontneuf-aller': [1844, -268, -27], 'porte-pontneuf-retour': [1857, -275, 153] },
   notredame: { parvis: [2385, -330, 0], 'parvis-loin': [2320, -332, 3], 'parvis-ouest': [2420, -330, 180], 'flanc-sud': [2470, -382, 25], 'cite-nord': [2282, -236, 75],
-    'porte-orfevres-aller': [2263, -360, -2], 'porte-orfevres-retour': [2277, -361, 178] },
+    'porte-orfevres-aller': [2263, -360, -2], 'porte-orfevres-retour': [2277, -361, 178], potelets: [2595.3, -287.3, 330] },
+  // T1111 : là où le mobilier détaillé ajoute le plus de triangles
+  augustin: { mobilier: [-454.8, 912.8, 0] }, maubeuge3: { mobilier: [1120.5, 2267.5, 300] },
   etoile: { 'anneau-2036': [-2036, 33, 350], 'anneau-2100': [-2100, 88, 75], 'anneau-2193': [-2193, -62, 224], 'anneau-2240': [-2240, -3.5, 180] },
   rondpoint: { 'vers-est': [-700, -3, 0], 'vers-ouest': [-800, -3, 180], 'palais-face': [-678, -80, 307], 'palais-biais': [-690, -90, 340] },
   // T1070 : mobilier commun : kiosque et platane, bouche de métro, rang de potelets et d'arbres
