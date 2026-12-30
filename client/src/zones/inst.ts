@@ -115,11 +115,11 @@ export function monterCopies(scene: THREE.Scene, zone: string, inst: readonly In
   const hub = (n: string) => (scene.getObjectByName(n) as THREE.InstancedMesh | undefined) ?? null;
   const arbres: InstZone[] = [], loin: InstZone[] = [], rangers: ((x: number, y: number) => void)[] = [];
   let rx = 1e9, ry = 1e9;
-  const lots = new Map<number, { cachees: Uint8Array; w: THREE.InstancedMesh; ranger: (x: number, y: number) => void }>(), sales = new Set<number>();
+  const lots: { cachees: Uint8Array; w: THREE.InstancedMesh; ranger: (x: number, y: number) => void }[] = [], sales = new Set<number>();
   const echange = {
-    cacher: (lot: number, i: number, oui: boolean) => { lots.get(lot)!.cachees[i] = +oui; sales.add(lot); },
-    ranger: () => { for (const k of sales) lots.get(k)!.ranger(rx, ry); sales.clear(); },
-    proches: (lot: number) => lots.get(lot)?.w.count ?? 0,
+    cacher: (lot: number, i: number, oui: boolean) => { lots[lot].cachees[i] = +oui; sales.add(lot); },
+    ranger: () => { for (const k of sales) lots[k].ranger(rx, ry); sales.clear(); },
+    proches: (lot: number) => lots[lot].w.count,
   };
   const majModeles = (x: number, y: number) => { if (!rangers.length || Math.hypot(x - rx, y - ry) < 4) return; rx = x; ry = y; for (const f of rangers) f(x, y); };
   for (const [rang, d] of inst.entries()) {
@@ -145,7 +145,7 @@ export function monterCopies(scene: THREE.Scene, zone: string, inst: readonly In
         }
         for (const f of ws) { f.w.count = f.n; f.w.instanceMatrix.needsUpdate = true; if (f.w.instanceColor) f.w.instanceColor.needsUpdate = true; englober(f.w, f.pts, f.n); if (n === 1) seul(f.w); }
       };
-      lots.set(rang, { cachees, w: ws[0].w, ranger });
+      lots[rang] = { cachees, w: ws[0].w, ranger };
       // T320 : un lot qui n'a qu'une portée (les statues) se range aussi quand le joueur marche ; rangé une fois depuis (0, 0), il restait vide
       if (seuils.length || portee) rangers.push(ranger); else ranger(0, 0);
     }

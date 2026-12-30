@@ -39,7 +39,7 @@ function recenser(p: PaquetZone): Lue[] {
     if (g === 'reverbere') {
       const s = S.find(s => s.tag === 'zone-reverbere' && Math.hypot(s.x - x, s.y - y) < 0.05); P(s && s.z! > 6 ? 'mat' : 'candelabre', x, y);
     }
-    else if (g in SIMPLES && g !== 'feu') P(g as Genre, x, y);
+    else if (g !== 'feu' && g in SIMPLES) P(g as Genre, x, y);
   }
   for (const s of S) {
     if (s.tag === 'zone-arbre') P('grille', s.x, s.y, angle(s));
@@ -58,28 +58,30 @@ function dans(q: Lue, dx: number, dy: number, h: number): boolean {
   return Math.hypot(dx, dy) < (SIMPLES[q.genre][0].find(([z]) => h < z)?.[1] ?? 0);
 }
 /** Dit si la grille d'un arbre tiendrait tout entière sur des dalles de trottoir : le dessus du sol à 10 cm, et « dalles » dans le masque des matières
- *  du lieu (`sol-m`, second canal), au centre et à trois coins au moins (le bord d'un trottoir a parfois sa bande). Terre, sable, gazon et enrobé n'en ont pas. */
+ *  du lieu (`sol-m`, second canal), en quatre points au moins sur cinq, le centre et les coins (le bord d'un trottoir a parfois sa bande). Terre, sable, gazon et enrobé n'en ont pas. */
 function dallage(p: PaquetZone, lu?: Uint8Array): (q: Lue) => boolean {
   const m = p.mailles.find(m => m.nom === `${p.nom}-sol`), t = p.tex.find(t => t.nom === 'sol-m'); if (!m || !t) return () => false;
   const masque = lu ?? t.data;
   const P = m.att.position.a, U = m.att.uv.a, I = m.idx, A = new THREE.BufferAttribute(P, 3), B = new THREE.Vector3(), O = new THREE.Vector3();
+  // les faces à plat au niveau du trottoir ou juste au-dessus
+  const plats: number[] = [], lire = (i: number) => F.setFromAttributeAndIndices(A, I[i], I[i + 1], I[i + 2]);
+  for (let i = 0; i < I.length; i += 3) { const h = P[I[i] * 3 + 1]; if (h > 0.09 && h < 0.5 && P[I[i + 1] * 3 + 1] === h && P[I[i + 2] * 3 + 1] === h && lire(i).getArea()) plats.push(i); }
   return s => {
-    let n = 0;
-    for (let i = 0; i < I.length; i += 3) {
-      const v = [I[i], I[i + 1], I[i + 2]], h = P[v[0] * 3 + 1]; if (h < 0.09 || h > 0.5 || v.some(k => P[k * 3 + 1] !== h)) continue;
-      if (!F.setFromAttributeAndIndices(A, v[0], v[1], v[2]).getArea()) continue;
-      // la place d'un point dans ce triangle ; la feuille est plaquée d'un bloc : même hors de lui, elle donne le bon point du masque
-      const lire = (x: number, y: number) => {
-        F.getBarycoord(O.set(s.x + (x * s.ca - y * s.sa) * 0.74, h, -s.y - (x * s.sa + y * s.ca) * 0.74), B);
-        const L = (k: number, n: number) => { const w = B.x * U[v[0] * 2 + k] + B.y * U[v[1] * 2 + k] + B.z * U[v[2] * 2 + k]; return Math.floor((w - Math.floor(w)) * n); };
-        return +(masque[(L(1, t.h) * t.l + L(0, t.l)) * t.c + 1] > 190);
-      }, ici = lire(0, 0);
+    let n = false;
+    for (const i of plats) {
+      const h = P[I[i] * 3 + 1], situer = (x: number, y: number) => F.getBarycoord(O.set(s.x + (x * s.ca - y * s.sa) * 0.74, h, -s.y - (x * s.sa + y * s.ca) * 0.74), B);
+      lire(i); situer(0, 0);
       if (Math.min(B.x, B.y, B.z) < 0) continue;
       // une seconde feuille est posée sur les dalles
       if (h > 0.105) return false;
-      n = ici * (lire(1, 1) + lire(-1, 1) + lire(1, -1) + lire(-1, -1));
+      // la feuille est plaquée d'un bloc : même hors de ce triangle, il donne le bon point du masque
+      const dalle = ([x, y]: number[]) => {
+        situer(x, y); const L = (k: number, n: number) => ((B.x * U[I[i] * 2 + k] + B.y * U[I[i + 1] * 2 + k] + B.z * U[I[i + 2] * 2 + k]) % 1 + 1) % 1 * n | 0;
+        return masque[(L(1, t.h) * t.l + L(0, t.l)) * t.c + 1] > 190;
+      };
+      n = [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].filter(dalle).length > 3;
     }
-    return n > 2;
+    return n;
   };
 }
 /** Attribue à chaque pièce les triangles cuits dont les trois sommets sont chez elle ; ne garde que celles qui ont le dessin de leur modèle. `masque` : les octets de `sol-m`,
@@ -102,7 +104,7 @@ export function* isoler(p: PaquetZone, cuites: readonly Cuite[], masque?: Uint8A
       for (const k of ici) {
         const q = l[k], S = [0, 1, 2].map(c => { const v = idx[i + c] * 3; return [pos[v] - q.x, -pos[v + 2] - q.y, pos[v + 1]]; }); if (!S.every(v => dans(q, v[0], v[1], v[2]))) continue;
         // le disque « sens interdit » accroché à un feu reste au lieu
-        if (q.genre === 'feu' && S.every(v => v[2] > 1.95 && v[2] < 2.5) && S.some(v => Math.abs(v[2] - S[0][2]) > 0.01)) continue;
+        if (q.genre === 'feu' && S.every(v => v[2] > 1.95 && v[2] < 2.5) && S.some(v => v[2] !== S[0][2])) continue;
         q.tris.push([m, i]); const T = tete[k]; T[0] += F.setFromAttributeAndIndices(g.attributes.position as THREE.BufferAttribute, idx[i], idx[i + 1], idx[i + 2]).getArea(); if (q.genre === 'grille') continue;
         const ton = SIMPLES[q.genre][4], bras = q.genre === 'candelabre';
         for (const [x, y, h] of S) if (h > (q.genre === 'mat' ? 6.8 : 1)) { T[2] += bras ? x * x - y * y : x; T[3] += bras ? 2 * x * y : y; }
@@ -113,11 +115,11 @@ export function* isoler(p: PaquetZone, cuites: readonly Cuite[], masque?: Uint8A
       }
     }
   }
-  l.forEach((q, k) => { const [, t, x, y] = tete[k], a = Math.atan2(y, x); if (q.genre === 'corbeille' || q.genre === 'mat') q.cap = a; if (q.genre === 'candelabre') q.cap = a / 2; if (t) q.jour = Math.min(1, Math.max(0.27, t)); });
+  l.forEach((q, k) => { const [, t, x, y] = tete[k], a = Math.atan2(y, x); if (/^c|^mat/.test(q.genre)) q.cap = q.genre === 'candelabre' ? a / 2 : a; if (t) q.jour = Math.min(1, Math.max(0.27, t)); });
   const L: Piece[] = l.filter((q, k) => (q.genre === 'grille' ? !q.tris.length : q.cap === q.cap && commun(q.genre, q.tris.length, tete[k][0])));
   // les pièces posées en copies : le modèle du lot dit une fois pour toutes si son dessin est le commun ; elles sont peintes en plein soleil
   p.inst.forEach((d, k) => {
-    const genre = (d.modele === 'reverbere' ? 'candelabre' : d.modele) as Exclude<Genre, 'grille'>, m = genre in SIMPLES && p.mailles.find(m => m.modele && m.nom === d.modele); if (!m) return;
+    const genre = d.modele.replace('reverbere', 'candelabre') as Exclude<Genre, 'grille'>, m = genre in SIMPLES && p.mailles.find(m => m.modele && m.nom === d.modele); if (!m) return;
     const P = new THREE.BufferAttribute(m.att.position.a, 3), I = m.idx; let s = 0;
     for (let i = 0; i < I.length; i += 3) s += F.setFromAttributeAndIndices(P, I[i], I[i + 1], I[i + 2]).getArea();
     if (commun(genre, m.tri, s)) for (let i = 0; i < d.poses.length / 5; i++) { const [x, , z, r] = d.poses.subarray(i * 5); L.push({ genre, x, y: -z, cap: genre === 'candelabre' ? r + Math.PI / 2 : r, jour: 1, tris: [], lot: [k, i], simple: m.tri, pres: false }); }
