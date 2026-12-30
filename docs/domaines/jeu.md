@@ -1,6 +1,6 @@
 # Domain: game loop, actions between people, interface, social
 
-Read in full before editing the paths that the table of `CLAUDE.md` sends here. Server side of the actions: `reseau.md`. Drawing of a gesture: `personnages.md`. New decisions, limits, files and checks of this domain are written here, in the same commit as the code.
+Read in full before editing the paths that the table of `docs/regles/domaines.md` sends here. Server side of the actions: `reseau.md`. Drawing of a gesture: `personnages.md`. New decisions, limits, files and checks of this domain are written here, in the same commit as the code.
 
 ## What is in the game
 

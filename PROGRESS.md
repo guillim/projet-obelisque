@@ -11528,3 +11528,15 @@ Demande du propriétaire (« Lance la caméra »), puis ses plans de référence
 - **Essais** : `t993-notredame` (budget de ce lieu et de lui seul, aucun mur en double, arcades pleines, retour plein, sol) ; les cas de raccord échouent sur les paquets fautifs. `t825-facades`, `t826-*` lisent le modèle `masses` et les pans cédés dans la fiche.
 - **Marché aux flèches** : rues de la Cité, d'Arcole et du Cloître, square, promenade, coin du quai ; on s'arrête aux barrières, on glisse et on revient. L'aire de marche n'a pas changé.
 - **Non faits** : vitest entier, `regression`, `multi`, iPhone.
+
+## T1122 : `CLAUDE.md` court, règles communes dans `docs/regles/` (30 décembre)
+
+Demande du propriétaire : `CLAUDE.md` « beaucoup trop gros », « en dessous de 3 ko » ; des règles écrites (une PR par lieu, `main` fusionné une fois, un lieu dessiné n'attend jamais) n'étaient pas suivies, noyées dans 30 000 octets.
+
+- **Tailles** : `CLAUDE.md` 29 996 → 2 509 octets. `docs/regles/` : `domaines.md` 5 621 (tableau chemins → domaine, règles 1 à 6), `strictes.md` 4 753 (§3), `projet.md` 6 279 (§1, §2, §4, §5), `verifications.md` 4 072 (§6, §7, 3b), `orchestrateur.md` 7 752 (§8, §9) ; 28 477 en tout, lus au besoin.
+- **Renvois** : les « `CLAUDE.md` §n » d'une cinquantaine de fichiers restent justes par la table de `CLAUDE.md`, qui porte chaque numéro sur la ligne du fichier où est son titre. Réécrits : les trois agents builder, le relecteur, le fusionneur, `builder-devanture`, `builder-interieur`, `CONTRIBUTING.md`, l'en-tête de `PLAN.md`, l'en-tête de onze fichiers de domaine, `tests.md`, `README.md`, `design.md`.
+- **`docs.mjs`** : plafond de `CLAUDE.md` à 3 000 ; plafond par fichier de `docs/regles/` (table `REGLES`) ; chaque fichier de `docs/regles/` nommé dans `CLAUDE.md`, chaque fichier nommé existe ; chaque numéro §1 à §9 mène à un fichier qui porte ce titre ; le tableau des chemins est lu dans `docs/regles/domaines.md`. Huit essais temporaires, tous rouges puis remis : `CLAUDE.md` à 3 109 octets, `projet.md` à 7 079, fichier non nommé, fichier nommé disparu, « §7 » retiré, titre « 4. » retiré, ligne `livraison` retirée du tableau, tableau absent de `domaines.md`.
+- **Ajoutées à `CLAUDE.md` depuis leur source** (`docs/lieux/modeles.md`, compétence `ajouter-un-lieu`) : une PR par lieu, `main` fusionné une fois juste avant la PR, un lieu dessiné n'attend jamais.
+- **Supprimé, pas déplacé** : le détail du §2 (taille de page 3,32 Mo et des paquets, inventaire du jeu, longue liste « jamais vérifié sur un vrai appareil » du 23 déc. : remplacée par « tout est à tenir pour non essayé sur téléphone sauf mot du propriétaire ») ; les récits d'incidents (19, 20, 21 déc., PR #11 de six heures, `qa/` à 96 % du dépôt, 83 000 jetons au départ d'un agent) ; « nine agents ». L'exception de la carabine du biathlon n'est plus « proposée » : le monde de Noël est dans `main`.
+- **Non vérifié** : aucun chiffre du §2 n'a été remesuré, d'où leur retrait. Langue : les fichiers déplacés restent en anglais, comme l'ancien `CLAUDE.md`.
+- **Non faits** : vitest entier, tout essai de rendu.
