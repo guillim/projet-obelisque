@@ -177,7 +177,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - `personnages/gens-nuit.ts` (T393: ambient light of people, festival sources; test `t393-gens.test.ts`)
 - `personnages/lampes.ts` (T258: street-lamp light on people at night; test `t258.test.ts`, see `personnages.md`)
 - `contact.ts` (T45: foot occlusion for décor materials, blob atlas)
-- `porteurs.ts` (T390: `porteur` marks a mesh that casts the dynamic shadow, `trierPorteurs` leaves it out of the shadow map when none of its copies can reach it)
+- `porteurs.ts` (T390: `porteur` marks a mesh that casts the dynamic shadow, `trierPorteurs` leaves it out of the shadow map when none of its copies can reach it; `userData.muets` on a mesh: number of its last instances left out of the shadow map, set each frame by `cars.ts` for the near parked cars beyond `GAREE_PORTE`, 9 m, hysteresis 5 m, T1080, `voitures.md`)
 - `decor/reflets-ciel.ts` (T244: the photo sky written into the two sharpest levels of the environment map, in slices)
 - `decor/nuit.ts` (T64b: night sky, lasers, lamp halos and pools, day/night switch) and `shared/nuit.ts` (the lasers' sweep and pulse, pure)
 - The sky, environment map and sun light are in `decor/ciel.ts`, the ground shader in `decor/sol.ts`, the Seine in `decor/sud.ts`, `vcMetal` in `ornements.ts` (map in `decor.md`).

@@ -104,3 +104,12 @@ Paquets `mathurins` v9, `augustin` v20, `tronchet` v24 ; annexes `mathurins-augu
 ## T715 (28 déc.)
 
 `catalogue.remplace` porte `zone-haussmann-repli-murs-dos` : ce mur (x -39,7, y 926 à 938) barrait la rue quand `haussmann` est montré sans `tronchet`. Il reste dans le paquet d'`haussmann`, où il se voit de (-15 ; 957) tant que `mathurins` est fermé. Le cas (sans `tronchet`) est couvert par `t715-murs`, pas regardé en jeu.
+
+## T1063 : intérieurs automatiques (30 déc.)
+
+Paquet v11. 16 façades sur 34 ont leur salle (`fiche.json`, `pres`, toutes `auto`) ; motifs des 18 autres : `python3 tools/lieux/commun/pres_auto.py mathurins`.
+
+- **Poids** : 1 173 280 octets (v10 : 1 166 768), 37 284 triangles (+272) ; aucune photo dans la feuille (l'outil ne photographie que les boutiques faites à la main) ; les 16 paquets font 505 112 octets en tout (23 616 à 44 764), 1 214 à 5 908 triangles chacun, aucune texture propre.
+- **Variantes choisies à la main** (`fiche.json`) contre les étoiles de soleil sur le laiton (`t743`) : `mtophelie`, `mtophelie2`, `mtecrins`, `mtecrins2` 2, `mttrinitaires` 3, `mtcanberra` 0, `mtwicket` 4. `--poser` n'y touche pas ; les ôter de la fiche avant de reposer rendrait le rang.
+- **Hors de l'aire de jeu** : `mtgreville2`, `mtophelie`, `mtecrins2`, `mtserrurier2` donnent sur une rue de côté ; on ne les voit que du coin.
+- **Coins** : le pan coupé (`mtgreville3`, `mtophelie3`, `mtecrins3`) et `mtwicket2` gardent la vitrine peinte à côté des salles.

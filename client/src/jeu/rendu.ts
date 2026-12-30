@@ -345,6 +345,7 @@ export function render(alpha: number, dt: number): void {
     // la moto est petite : caméra plus près et plus basse, qui penche un peu avec elle
     const moto = driving === MOTO_SLOT, { recul: dist, haut } = cadreAuto(sp, moto), cx = Math.cos(camH), cy = Math.sin(camH);
     const sk = secousse(dt, 0.11, 0.5);
+    fleet.centre(x, y, dist);
     camera.position.set(x - cx * dist + skX * sk * cy, haut + skY * sk, -(y - cy * dist) + skX * sk * cx);
     const dev = cam.lookAhead * c.patine.k; tmp.set(x + Math.cos(h) * (cam.lookAhead - dev) + cx * dev, 1.1, -(y + Math.sin(h) * (cam.lookAhead - dev) + cy * dev));
     camLooping(driving, dt, camera.position, tmp, x, y, c.pose.z); camPente(camera.position, tmp, c.tour ? 0 : c.pose.z, dt, x, y, 4.5);
@@ -389,6 +390,7 @@ export function render(alpha: number, dt: number): void {
     // Au ballon : la caméra monte avec moi (lissée), recule un peu et plonge vers le sol pour qu'on voie la place d'en haut (T25)
     camTrott += (poidsTrott(maTrott) * (0.5 + 0.5 * Math.min(1, maTrott.v / GENRES[maTrott.genre].v)) - camTrott) * Math.min(1, dt * 3);
     const { recul: back, haut, cote, vise } = cadrePied(camLift, camBal, camTrott, GENRES[maTrott.genre].recul, camLarge);
+    fleet.centre(x, y, back);
     // T1120 : à son épaule droite, ou à l'autre contre un mur ; le point visé glisse d'autant, la direction du regard reste `footYaw`
     const ep = epaule(yeux, x, y, cx, cy, back, cote, murPres, dt);
     camera.position.set(x - cx * back + (skX * sk + ep) * cy, haut + skY * sk, -(y - cy * back) + (skX * sk + ep) * cx);
