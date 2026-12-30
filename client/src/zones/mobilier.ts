@@ -9,9 +9,10 @@ import { bruit, MODELES, ouvertureRue, type Genre, type Modele } from './mobilie
 
 /** Lieux de l'essai : l'étendre, c'est allonger cette liste (et les nombres de `t1070-mobilier.test.ts`). */
 export const LIEUX_MOBILIER: readonly string[] = ['haussmann', 'garnier'];
-/** Seuil (m) de l'échange, et sa marge de part et d'autre. */
-export const SEUIL = 20, MARGE = 1.5;
-export const estPres = (d: number, avant: boolean): boolean => d < SEUIL + (avant ? MARGE : -MARGE);
+/** Seuil (m) de l'échange, et sa marge de part et d'autre. `LOIN` : plus loin pour les genres dont l'échange se voyait à 20 m (couleurs et enseigne du
+ *  métro, affiches du kiosque, grille sans version simple) ; peu nombreux ou légers, ils tiennent dans les 10 000 triangles. */
+export const SEUIL = 20, MARGE = 1.5, LOIN: Partial<Record<Genre, number>> = { metro: 45, kiosque: 50, grille: 30 };
+export const estPres = (d: number, avant: boolean, genre: Genre): boolean => d < (LOIN[genre] ?? SEUIL) + (avant ? MARGE : -MARGE);
 
 /** La pièce simple d'un genre : où sont ses sommets ([hauteur, rayon autour du pied jusqu'à cette hauteur], du bas vers le haut) ; ses nombres de
  *  triangles (le second : coupée en deux par le découpage du paquet ; aucun : libre, le feu a plusieurs dessins) ; la teinte (linéaire, rouge) de ses faces au soleil. */
@@ -25,6 +26,8 @@ export interface Piece { genre: Genre; x: number; y: number; /** cap du modèle 
 /** Un maillage cuit du lieu ; `fixe` : ses indices au-delà bougent (une annexe les réécrit). */
 export interface Cuite { g: THREE.BufferGeometry; fixe: number }
 
+/** Triangles lus et comparaisons triangle × pièce entre deux pauses d'`isoler`. */
+export const PAS = 4000;
 const NOMS = ['position', 'normal', 'color', 'uv'];
 const angle = (s?: SolidShape) => (s?.kind === 'box' ? Math.atan2(s.sa ?? 0, s.ca ?? 1) : 0);
 type Lue = Piece & { ca: number; sa: number };
@@ -56,13 +59,18 @@ function dans(q: Lue, dx: number, dy: number, h: number): boolean {
 export function* isoler(p: PaquetZone, cuites: readonly Cuite[]): Generator<void, Piece[], void> {
   // `T` : de quel côté penche la tête d'un mât ; clarté cuite des faces du pied au soleil
   const l = recenser(p), tete = l.map(() => [0, 0]);
+  // les pièces rangées par case : un triangle n'est comparé qu'à celles qui sont à moins de 3 m (la plus grande, le métro, tient dans 2,8 m)
+  const cases = new Map<number, number[]>(), cle = (x: number, y: number) => Math.floor(x / 6) * 1e4 + Math.floor(y / 6);
+  l.forEach((q, k) => { if (q.genre !== 'grille') for (const c of new Set([-3, 3].flatMap(u => [-3, 3].map(v => cle(q.x + u, q.y + v))))) cases.set(c, [...cases.get(c) ?? [], k]); });
+  let fait = 0;
   for (let m = 0; m < cuites.length; m++) {
     const { g, fixe } = cuites[m], [pos, nor, coul] = NOMS.map(n => g.attributes[n]?.array), idx = g.index!.array;
     for (let i = 0; i < fixe; i += 3) {
-      const a = idx[i] * 3;
-      for (let k = 0; k < l.length; k++) {
-        const q = l[k]; if (Math.abs(pos[a] - q.x) > 3 || Math.abs(pos[a + 2] + q.y) > 3) continue;
-        const S = [0, 1, 2].map(c => { const v = idx[i + c] * 3; return [pos[v] - q.x, -pos[v + 2] - q.y, pos[v + 1]]; }); if (!S.every(v => dans(q, v[0], v[1], v[2]))) continue;
+      const a = idx[i] * 3, ici = cases.get(cle(pos[a], -pos[a + 2])) ?? [];
+      // une étape de montage : `PAS` triangles et comparaisons au plus, à une case près
+      if ((fait += 1 + ici.length) > PAS) { fait = 0; yield; }
+      for (const k of ici) {
+        const q = l[k], S = [0, 1, 2].map(c => { const v = idx[i + c] * 3; return [pos[v] - q.x, -pos[v + 2] - q.y, pos[v + 1]]; }); if (!S.every(v => dans(q, v[0], v[1], v[2]))) continue;
         q.tris.push([m, i]); const s = SIMPLES[q.genre as Exclude<Genre, 'grille'>], T = tete[k];
         for (const [x, y, h] of S) if (h > 6.8) T[0] += x * q.ca + y * q.sa;
         // un feu regarde du côté de sa lentille verte, la seule allumée ; sans elle, son cap reste inconnu et il reste simple
@@ -71,7 +79,6 @@ export function* isoler(p: PaquetZone, cuites: readonly Cuite[]): Generator<void
         if (s.ton && pos[a + 1] < 1 && nor[a + 1] < 0.5 && nor[a] * SOLEIL[0] + nor[a + 1] * SOLEIL[1] + nor[a + 2] * SOLEIL[2] > 0.3) T[1] = Math.max(T[1], coul[a] / s.ton);
       }
     }
-    yield;
   }
   l.forEach((q, k) => { const [d, t] = tete[k]; if (d < 0) q.cap += Math.PI; if (t) q.jour = Math.min(1, Math.max(0.27, t)); });
   return l.filter(q => q.genre === 'grille' || (q.cap === q.cap && (SIMPLES[q.genre].tri?.includes(q.tris.length) ?? true)));
@@ -134,9 +141,9 @@ export function* monterMobilier(p: PaquetZone, cuits: Cuite[], sols: THREE.Buffe
     const o = new THREE.Mesh(g, k ? images : metal); o.name = `zone-${p.nom}-mobilier-${k}`; o.matrixAutoUpdate = o.visible = false; o.receiveShadow = o.userData.loin = true; o.renderOrder = -k; return o;
   });
   const simples = cuits.map(({ g }) => g.index!), garde = pieces.map(q => q.tris.map(([m, i]) => [0, 1, 2].map(c => simples[m].array[i + c])));
-  const cuire = (k: number, tout: boolean) => pieces[k].tris.forEach(([m, i], j) => {
+  const cuire = (k: number) => pieces[k].tris.forEach(([m, i], j) => {
     const a = simples[m]; for (let c = 0; c < 3; c++) a.array[i + c] = pieces[k].pres ? garde[k][j][0] : garde[k][j][c];
-    if (!tout) a.addUpdateRange(i, 3); a.needsUpdate = true;
+    a.addUpdateRange(i, 3); a.needsUpdate = true;
   });
   const dessiner = () => mailles.forEach((o, m) => {
     const a = o.geometry.index!; let n = 0;
@@ -144,6 +151,10 @@ export function* monterMobilier(p: PaquetZone, cuits: Cuite[], sols: THREE.Buffe
     o.geometry.setDrawRange(0, n); o.userData.loin = !n; a.clearUpdateRanges(); a.addUpdateRange(0, n); a.needsUpdate = true;
   });
   return { pieces, mailles,
-    maj: (x, y) => { let change = false; for (let k = 0; k < pieces.length; k++) { const q = pieces[k], v = estPres(Math.hypot(q.x - x, q.y - y), q.pres); if (v !== q.pres) { q.pres = v; cuire(k, false); change = true; } } if (change) dessiner(); },
-    refaire: () => pieces.forEach((q, k) => { if (q.pres) cuire(k, true); }) };
+    maj: (x, y) => { let change = false; for (let k = 0; k < pieces.length; k++) { const q = pieces[k], v = estPres(Math.hypot(q.x - x, q.y - y), q.pres, q.genre); if (v !== q.pres) { q.pres = v; cuire(k); change = true; } } if (change) dessiner(); },
+    refaire: () => {
+      // sans plage, l'index entier attend son envoi : l'écrire en toutes lettres, sinon la plage du prochain échange le remplacerait
+      for (const a of simples) if (!a.updateRanges.length) a.addUpdateRange(0, a.count);
+      pieces.forEach((q, k) => { if (q.pres) cuire(k); });
+    } };
 }
