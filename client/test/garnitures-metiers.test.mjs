@@ -255,10 +255,10 @@ for peints in ((C.MUR, C.MURS, {'zinc': 'chene', 'coffee': 'chene', 'salon': 'ch
     for nom, (m0, m1) in peints[1].items():
         for d, a in [(d, a / 100) for d in (0.0, 0.55, 1.2) for a in range(6, 500) if tourne(d, a / 100, a / 100 + 5.3, m1 - m0)][:20]: quoi = nom; C.salle(A(a + 5.36), murs=((a, a + 5.3, nom, d),), peints=peints); n += 1
 cas = {}
-for m in ('agence', 'bazar', 'bijoux', 'boulangerie', 'coiffeur', 'couture', 'hotel', 'image', 'lingerie', 'maroquinerie', 'rapide', 'restaurant', 'souvenirs', 'sport', 'telephones'):      # T1064 : chaque métier a sa boucle, et sa garde
+for m in ('agence', 'bazar', 'bijoux', 'boulangerie', 'cave', 'coiffeur', 'couture', 'hotel', 'image', 'librairie', 'lingerie', 'maison', 'maroquinerie', 'quincaillerie', 'rapide', 'restaurant', 'souvenirs', 'sport', 'table', 'telephones'):      # T1064 : chaque métier a sa boucle, et sa garde
     M = importlib.import_module('metier_' + m); quoi = m; styles = getattr(M, 'STYLES', {None: {'mur': (0.0, M.MUR)}}); cas[m] = 0
     for style, S in styles.items():
-        w = S['mur'][1] - S['mur'][0]; tour = m in ('bijoux', 'hotel')               # ces deux-là font le tour de la pièce : trois murs, lus depuis depart + 4 w
+        w = S['mur'][1] - S['mur'][0]; tour = m in ('bijoux', 'hotel', 'maison', 'table', 'cave', 'librairie', 'quincaillerie')               # ceux-là font le tour de la pièce : trois murs, lus depuis depart + 4 w
         vus = [(L, d) for L in (5.0, 8.4, 9.7, 12.3) for d in (k / 100 for k in range(-int(w * 100), int(w * 100))) if (any(tourne(q, 0.0, l, w) for q, l in ((d + 4 * w, L - 0.12), (d + 4 * w - 2.93, 2.93), (d + 4 * w + L - 0.12, 2.93))) if tour else tourne(d, 0.06, L - 0.06, w))]
         for L, d in vus[:12]: M.salle(A(L), *([()] if m == 'boulangerie' else []), depart=d, **({'style': style} if style else {})); cas[m] += 1
 print(json.dumps({'tableaux': [len(B.mur(L / 10, m * L / 100)[1]) for L in range(25, 99) for m in range(1, 10)], 'cas': n, 'metiers': cas}))`], { cwd: DEPOT, encoding: 'utf8', timeout: 60000 });
@@ -327,6 +327,42 @@ print(json.dumps({n: [len(P), sorted(k for k in importlib.import_module('garnir_
 });
 }
 
+{
+const lancer = code => JSON.parse(execFileSync('python3', ['-c', `import sys, json, importlib; sys.path[:0] = ['tools/lieux/commun', 'tools/map']\nimport garnitures as G\n${code}`], { cwd: DEPOT, encoding: 'utf8', timeout: 100000 }).trim().split('\n').pop());
+
+describe.skipIf(!python)('T1062, lot C : maison, table, cave, librairie, quincaillerie', () => {
+  it('chaque commerce va à son métier, et une enseigne voisine reste refusée', () => {
+    const r = lancer(`R = G.lire()
+def ou(b, c):
+    try: return G.ranger({'boutique': b, 'commerce': c}, R)[:2]
+    except Exception as e: return None
+print(json.dumps([ou(b, c) for b, c in (('x', 'meubles'), ('x', 'maison'), ('x', 'literie'), ('x', 'rideaux'), ('p-tapis', 'x'), ('retouches', 'rideaux'), ('x', 'cuisine'), ('x', 'cristal'), ('x', 'porcelaine'), ('x', 'couteaux'), ('bultenhof', 'cuisine'), ('x', 'cavistes'), ('chardon', 'cave'), ('m-rodrere', 'cavistes'), ('x', 'culture'), ('x', 'livres'), ('x', 'papeterie'), ('x', 'jeux'), ('am-joujou', 'x'), ('x', 'bricolage'), ('serrurerie', 'vide'), ('x', 'outils'), ('x', 'cles'), ('x', 'vide'), ('mt-serrurier', 'brasserie'))]))`);
+    const refus = q => !q || !q[0];
+    expect(r.slice(0, 5)).toEqual([['maison', 'meubles'], ['maison', 'meubles'], ['maison', 'literie'], ['maison', 'rideaux'], ['maison', 'tapis']]); expect(refus(r[5])).toBe(true);
+    expect(r.slice(6, 10)).toEqual([['table', 'cuisine'], ['table', 'cristal'], ['table', 'porcelaine'], ['table', 'couteaux']]); expect(refus(r[10])).toBe(true);
+    expect(r.slice(11, 14)).toEqual([['cave', 'vin'], ['cave', 'eau-de-vie'], ['cave', 'bulles']]);
+    expect(r.slice(14, 19)).toEqual([['librairie', 'livres'], ['librairie', 'livres'], ['librairie', 'papier'], ['librairie', 'jeux'], ['librairie', 'jeux']]);
+    expect(r.slice(19, 23)).toEqual([['quincaillerie', 'outils'], ['quincaillerie', 'clefs'], ['quincaillerie', 'outils'], ['quincaillerie', 'clefs']]);
+    for (const x of r.slice(23)) expect(x?.[0]).not.toBe('quincaillerie');      // « Au Serrurier » est une brasserie
+  });
+  it.each([['maison', 'meubles'], ['table', 'cuisine'], ['cave', 'vin'], ['librairie', 'livres'], ['quincaillerie', 'outils']])('%s : une façade étroite et une large passent la sonde sous 6 000 triangles, et deux voisines diffèrent', (metier, genre) => {
+    const r = lancer(`import pres_auto as PA
+PA.ESSAIS = 1; r = {}
+class S:
+    def eteindre(s, l, *a, **k): return l
+def facade(L, p): return dict(a=(0, 0), b=(L, 0), baies=[[0.2, p[0] - 0.1], [p[1] + 0.1, L - 0.2]][:2 if L - p[1] > 0.6 else 1], porte=list(p), zs=0.42, zh=2.6, pierre=False, c=(60, 70, 66), cadre=(40, 40, 40), av=0.08, piles=(0.1, L - 0.1), rang='A')
+for m, g in (('${metier}', '${genre}'),):
+    M = importlib.import_module('metier_' + m); T = {n: round(len(q['idx']) / 3) for n, q in M.modele().pieces().items()}; vus = []
+    for L, p, var in ((3.0, (1.8, 2.8), 0), (8.0, (3.4, 4.6), 0), (8.0, (3.4, 4.6), 1)):
+        v = facade(L, p); A = PA.recette({'cle': 'essai', 'metier': m, 'variante': var}, v, v['a'], v['b'], T, g, S()); vus.append([sum(len(f[0]) - 2 for f in A.F), [q[0] for q in A.poses]])
+    r[m] = [max(t for t, _ in vus), all(q for _, q in vus), vus[1][1] != vus[2][1]]
+print(json.dumps(r))`);
+    expect(Object.keys(r)).toEqual([metier]);
+    for (const [m, [t, plein, differe]] of Object.entries(r)) { expect(t, m).toBeLessThanOrEqual(6000); expect(plein && differe, m).toBe(true); }
+  }, 110000);
+});
+}
+
 describe.skipIf(!python)('T995 : la pose automatique', () => {
   it('l\'outil refuse une boutique faite à la main, à part ou sans métier prêt, et n\'écrit rien', () => {
     const f = new URL('../../tools/lieux/tronchet/fiche.json', import.meta.url), avant = fs.readFileSync(f, 'utf8');
@@ -337,7 +373,7 @@ ecrits = []; fiches.ecrire = lambda f, t: ecrits.append(t)
 def essai(cles):
     try: PA.poser('tronchet', cles); return 'pose'
     except SystemExit as e: return str(e)
-r = {c: essai([c]) for c in ('temple', 'colonnade', 'filacier', 'bout-ferme2', 'nulle-part', 'jamais')}; r['ecrits'] = len(ecrits)
+r = {c: essai([c]) for c in ('temple', 'colonnade', 'clarence', 'bout-ferme2', 'nulle-part', 'jamais')}; r['ecrits'] = len(ecrits)
 vrai = [p for p in fiches.fiches()['tronchet']['paquet']['pres'] if not p.get('auto')]
 v = PA.releve('tronchet'); r['mains'] = sum(1 for c in v if PA.prise(v[c], vrai)); r['vraies'] = len(vrai)
 PA.poser('tronchet'); apres = json.loads(ecrits[-1])['paquet']['pres']; r['gardees'] = [p for p in apres if not p.get('auto')] == vrai
@@ -349,7 +385,7 @@ q = json.loads(ecrits[-1]); a = next(p for p in q['paquet']['pres'] if p.get('au
 try: fiches.verifier_pres({'tronchet': q}); r['part'] = 'accepté'
 except SystemExit: pass
 print('\\n' + json.dumps(r))`], { cwd: DEPOT, encoding: 'utf8' }), r = JSON.parse(s.trim().split('\n').pop());
-    expect(r.temple).toMatch(/faite à la main \(village\)/); expect(r.colonnade).toMatch(/faite à la main/); expect(r.filacier).toMatch(/aucune garniture pour/); expect(r['bout-ferme2']).toMatch(/rue voisine/); expect(r['nulle-part']).toMatch(/inconnue/); expect(r.jamais).toMatch(/jamais : faite à la main/);
+    expect(r.temple).toMatch(/faite à la main \(village\)/); expect(r.colonnade).toMatch(/faite à la main/); expect(r.clarence).toMatch(/aucune garniture pour/); expect(r['bout-ferme2']).toMatch(/rue voisine/); expect(r['nulle-part']).toMatch(/inconnue/); expect(r.jamais).toMatch(/jamais : faite à la main/);
     expect(r).toMatchObject({ ecrits: 0, gardees: true, ajoutees: [], part: 'ok', croise: { marionnette: 'marionnette, tronchet', pierrot: 'pierrot, tronchet' }, chez: [], ote: ['cafelin'] }); expect(r.mains).toBe(r.vraies); expect(fs.readFileSync(f, 'utf8')).toBe(avant);
   }, 180000);
   it('T1063 : au coin de deux rues du même lieu, une seule salle ; une maison à deux façades, un seul décor ; une cantine asiatique ne devient pas un grill', () => {

@@ -33,6 +33,11 @@ Pour un agent qui pose ou reprend une devanture : chaque métier ci-dessous a so
 | `maroquinerie` | `metier_maroquinerie.py`, `garnir_maroquinerie.py` | `sacs`, `bagages`, `malles` : 4 décors chacun | 2,4 à 14 m |
 | `couture` | `metier_couture.py`, `garnir_couture.py` | `maison`, `mariee`, `atelier` : 4 décors chacun | 2,4 à 14 m |
 | `lingerie`, `calecon`, `bas` | `metier_lingerie.py`, `garnir_lingerie.py` | `lingerie`, `calecon`, `bas` : 4 décors chacun | 2,4 à 14 m |
+| `maison` | `metier_maison.py`, `garnir_maison.py` | `meubles`, `literie`, `rideaux`, `tapis` : 3 décors | 2,4 à 14 m |
+| `table` | `metier_table.py`, `garnir_table.py` | `cuisine`, `cristal`, `porcelaine`, `couteaux`, `argenterie` : 4 décors | 2,4 à 14 m |
+| `cave` | `metier_cave.py`, `garnir_cave.py` | `vin`, `eau-de-vie`, `bulles` : 3 décors | 2,4 à 14 m |
+| `librairie` | `metier_librairie.py`, `garnir_librairie.py` | `livres`, `papier`, `jeux` : 3 décors | 2,4 à 14 m |
+| `quincaillerie` | `metier_quincaillerie.py`, `garnir_quincaillerie.py` | `outils` (deux décors), `clefs` : 3 décors | 2,4 à 14 m |
 
 Largeurs : « 2,4 à 14 m » est la plage des façades relevées et essayées à blanc (sonde), hors de laquelle l'outil refuse. La pharmacie refuse aussi 2,52 à 3,07 m, 3,72 à 4,06 m et 4,91 à 5,04 m (aucun nombre de travées ne tombe à 12 % près).
 
@@ -1148,6 +1153,27 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 | `cadre-*` ; `opale` ; `cloche-*` | 26 ; 368 ; 228 | au mur ; lampes pendues à 2,15 |
 
 **Défauts restants** : le linge des alcôves et les chaussettes du mur du fond sont peints, à plat vus de biais ; la rayure d'une chaussette du portant se lit en tirets ; le reflet de la psyché est peint, en marches d'escalier vu de près.
+
+### Les métiers du lot C (T1062, 30 déc.)
+
+Meubles et literie (`maison`), arts de la table (`table`), et la suite du lot plus bas. Ce qui leur est commun vit dans `salle_commune.py` : sol, plafond, corniche, mur peint lu en aller et retour (gardé des boucles sans fin), comptoir, boutique modèle, étoffes à plis, rouleaux, abat-jour, et `remplir`, qui garnit le mur du fond autour du comptoir. Aucun métier ne partage son mur ni ses pièces avec un autre : seule cette charpente est commune.
+
+| Métier | Signes à 3 m | Pièces | Triangles | Octets |
+|---|---|---|---|---|
+| `maison` | meubles : canapé d'angle, fauteuils, bibliothèque, chaises au mur ; literie : matelas en coupe, lit fait, piles de linge ; rideaux : tentures nouées, mur de rouleaux ; tapis : roulés, en pile, au mur | 40 | 11 078 | 356 920 |
+| `table` | cuisine : casseroles pendues, piano, cocottes empilées, carreaux verts ; cristal : verrerie éclairée, consoles nappées, lustre ; porcelaine : assiettes au mur, table dressée ; couteaux : barres de lames, couteau géant sur son panneau, éventails ; argenterie : murs de pièces d'argent sur velours bleu, plats au mur, candélabres, services | 35 | 11 803 | 398 316 |
+| `cave` | vin : casiers en losanges, fûts de dégustation, caisses marquées, ardoise, échelle ; eau-de-vie : flacons d'ambre éclairés, alambic de cuivre, tonnelet ; bulles : niches de pierre blanche, pupitre, seau, pyramide de coupes | 25 | 9 674 | 299 532 |
+| `librairie` | livres : murs de reliures, piles, livre ouvert, globe ; papier : plans, carnets, rouleaux, tourniquet ; jeux : tours de boîtes, échecs, dés, train, figurines, cubes, fanions | 30 | 8 381 | 313 388 |
+| `quincaillerie` | clefs : panneaux de clefs, clef et cadenas géants, coffre-fort, machine à tailler, poignées ; outils : panneau perforé, établi et étau, servante rouge, bacs de vis, scies, pots, dévidoir, ou meuble à petits tiroirs | 22 | 8 018 | 269 324 |
+
+- Le cristal est une matière à facettes peintes (`taille`) : ni transparence, ni appel de plus.
+- Un soubassement de plus de 0,6 m donne une estrade : la marchandise y est posée seule, sans son support.
+- `argenterie` (couverts, candélabres, plateaux) attend B1540 : les orfèvres déjà en ligne restent des bijoutiers, rien n'est changé chez eux.
+- Refusés exprès (`SAUF`) : retouches, le grand magasin de l'angle, cuisines posées et plans de travail.
+- Une cave à cigares (`the`) reste refusée : rien ne l'y range.
+- **Argenterie et cristal partagent un mur peint** : l'orfèvre n'en lit que la travée d'argent, le cristallier alterne verre et argent.
+- Une pièce accrochée (`chaises-mur`, `mur-argent`, `geant`) apporte son panneau et ses attaches : le mur peint derrière a déjà ses étagères.
+- Reste : `table` est à 1,7 ko de sa borne d'octets, toute pièce de plus en demande une de moins ; l'étal du coutelier montre dessous de la vaisselle.
 
 ## Intérieurs à part
 Un intérieur demandé par le propriétaire pour une adresse précise, différent du standard de son métier. Il n'appartient qu'à cette adresse.
