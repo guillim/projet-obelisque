@@ -32,7 +32,8 @@ function monde(L: 'nuit' | 'noel' | 'jour'): string {
 
 const NUIT_AVANT = '{"expo":0.4536,"fog":[2037808,40,620],"sun":[11847423,1.7],"hemi":[2898544,14188648,5.2],"env":0.096,"ombre":[0.5,0.54,0.62],"sol":[1,1,1],"reflet":[2,2,2],"pierre":[1,1,1],"fonce":[[0.62,0.52,0.34,2],[0,0,0]],"vecu":[0.488,0.8],"feuillage":[["ciel",0.047093,0.114361,2.470943],["lampes",0.07,0.038,0.012],["sol",0.13405,0.050412,0.0307],["soleil",0.06915,0.109898,0.812354]],"tons":[[0.000493,0.004837,0.013526],[0.049241,0.040586,0.027604],[0.22024,0.177209,0.134178],[0.578303,0.490135,0.357882]]}';
 const NOEL_AVANT = '{"expo":0.74,"fog":[6254502,45,520],"sun":[13819647,2.3],"hemi":[8823524,10790604,2.8],"env":0.252,"ombre":[0.52,0.58,0.7],"sol":[1,1,1],"reflet":[2,2,2],"pierre":[1,1,1],"fonce":[[0.62,0.52,0.34,2],[0,0,0]],"vecu":[1,0],"feuillage":[["ciel",0.571467,0.848122,1.516829],["lampes",0,0,0],["sol",1.114929,1.370072,2.060177],["soleil",0.471812,0.534238,0.732712]],"tons":[[0.001029,0.006735,0.018917],[0.077593,0.068124,0.053775],[0.312155,0.255979,0.200287],[0.821162,0.697881,0.513866]]}';
-const JOUR_ADOPTE = '{"expo":1.54,"fog":[11453914,-40,313600],"sun":[16768162,3.5],"hemi":[11585788,14467216,0.5],"env":0.6,"ombre":[0.155,0.2,0.3],"sol":[0.99,1.02,0.985],"reflet":[1.48,1.52,1.66],"pierre":[1.157,1.26425,1.443],"fonce":[[-0.03,-0.11,-0.31,2.272727],[1.31,1.3,1.24]],"vecu":[0.4,0.7],"feuillage":[["ciel",0.111505,0.179159,0.40783],["lampes",0,0,0],["sol",0.287869,0.253645,0.195407],["soleil",1.403687,0.844328,0.805711]],"tons":[[0.003012,0.011756,0.032943],[0.126992,0.117781,0.102694],[0.737585,0.589176,0.430717],[0.92094,0.779232,0.567359]]}';
+// T1124 : ombre du sol, relevé, gain du sol et feuillage de jour changés ; le reste est celui de l'adoption
+const JOUR_ADOPTE = '{"expo":1.54,"fog":[11453914,-40,313600],"sun":[16768162,3.5],"hemi":[11585788,14467216,0.5],"env":0.6,"ombre":[0.145,0.172,0.23],"sol":[0.99,1.02,0.985],"reflet":[1.48,1.52,1.66],"pierre":[1.157,1.26425,1.443],"fonce":[[-0.14,-0.21,-0.2,2],[1.53,1.34,0.95]],"vecu":[0.84,0.2],"feuillage":[["ciel",0.066903,0.111369,0.28888],["lampes",0,0,0],["sol",0.191913,0.169096,0.135936],["soleil",1.51509,0.908051,0.845997]],"tons":[[0.003012,0.011756,0.032943],[0.126992,0.117781,0.102694],[0.737585,0.589176,0.430717],[0.92094,0.779232,0.567359]]}';
 const lin = (hex: number): number[] => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 
 describe('T1090 : la nuit du festival et Noël ne bougent pas', () => {
@@ -62,7 +63,7 @@ describe('T1090 : la lumière de jour adoptée', () => {
     const sa = lin(S.JOUR.soleil), sb = lin(J.soleil), lum = (c: number[], i: number) => (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) * i, k = lum(sb, J.soleilI) / lum(sa, S.JOUR.soleilI);
     expect(J).toEqual({ soleil: 0xffdca2, soleilI: 3.5, ciel: 0xb0c8fc, sol: 0xdcc090, hemiI: 0.5, env: 0.6 });
     expect(sb[0] / sb[2]).toBeGreaterThan(sa[0] / sa[2] * 1.4); expect(k).toBeGreaterThan(0.97); expect(k).toBeLessThan(1.03);
-    expect(S.OMBRE_DU_JOUR[2] / S.OMBRE_DU_JOUR[0]).toBeGreaterThan(S.OMBRE_JOUR[2] / S.OMBRE_JOUR[0] * 1.3);
+    expect(S.OMBRE_DU_JOUR[2] / S.OMBRE_DU_JOUR[0]).toBeGreaterThan(S.OMBRE_JOUR[2] / S.OMBRE_JOUR[0] * 1.1);
     // la teinte : une haute lumière neutre sort dorée, une ombre neutre bleue
     const clair = S.tons([1.2, 1.2, 1.2]), sombre = S.tons([0.03, 0.03, 0.03]);
     expect(clair[0] / clair[2]).toBeGreaterThan(1.1); expect(sombre[2] / sombre[0]).toBeGreaterThan(1.2);

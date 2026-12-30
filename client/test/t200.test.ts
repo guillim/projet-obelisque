@@ -98,7 +98,7 @@ describe('B290 : les taches d\'ombre s\'accordent aux ombres cuite et dynamique 
     return L; };
   // T436 : mesure faite sous la teinte de T295 (cible 13), ramenée à la teinte livrée
   // T295 (B622) : le sol de jour est assombri (`SOL_JOUR`) ; dalles au soleil mesurées à l'écran (les mêmes que `lumiere.test.ts`)
-  const DALLE = 0.62, dalle = inverse(DALLES_T295).map((v, i) => v / SOL_JOUR * SOL_SOLEIL_JOUR[i] / teinteGranit(13)[i]);
+  const DALLE = 0.62, dalle = inverse(DALLES_T295).map((v, i) => v / 0.75 * SOL_SOLEIL_JOUR[i] / teinteGranit(13)[i]);
   // texel de luminance d'un sol gris de luminance linéaire `alb` (canal R de la carte du sol, codé sRGB)
   const texel = (alb: number) => srgb(alb);
   const mesure = (alb: number, tache: (r: number) => number[], om: readonly number[] = OMBRE_JOUR) => { const soleil = dalle.map(v => v * SOL_JOUR * alb / DALLE), es = ecran(soleil), o = ombreSurSol(alb * SOL_JOUR, om), sol = ecran(soleil.map((v, i) => v / SOL_SOLEIL_JOUR[i] * o[i])), t = tache(texel(alb)), ta = es.map((v, i) => v * t[i]);
@@ -106,16 +106,14 @@ describe('B290 : les taches d\'ombre s\'accordent aux ombres cuite et dynamique 
   const avant = () => teinteTache(null).map((_, i) => Math.pow(OMBRE_JOUR[i], Math.log(srgb(tons(Array(3).fill(0.3 * OMBRE_JOUR[1]))[1]) / srgb(tons(Array(3).fill(0.3))[1])) / Math.log(OMBRE_JOUR[1])));
   const SOLS = [0.62, 0.5, 0.42, 0.32, 0.25, 0.19];
 
-  // T1090 : mesuré avec l'ombre que le sol et la tache portent de jour (`OMBRE_DU_JOUR`, l'uniforme `OMBRE_SOL`) et la teinte dorée. Les
-  // teintes `TACHE_SOL` ont été réglées sur l'ombre de T91 : avec l'ombre dorée la tache est moins bleue que l'ombre du sol (bleu / rouge
-  // 0,84 sur les dalles, 0,65 sur l'enrobé le plus sombre ; 4 à 8 niveaux d'écart, 3 avant). Écart réel, non corrigé à l'adoption
-  // (B1527) : les bornes sont celles mesurées, pour qu'il ne grandisse pas.
+  // T1124 (B1527) : l'ombre du sol, moins bleue qu'à T1090, et son relevé refait rapprochent la tache : bleu / rouge 0,825 à 0,866 (0,65 à
+  // 0,84 avant), 5,1 niveaux d'écart au plus (8,4 avant). Les teintes `TACHE_SOL` n'ont pas bougé.
   it('des dalles claires à l\'enrobé sombre, la tache garde la part de lumière de l\'ombre du sol ; son bleu reste en dessous (B1527)', () => {
     for (const alb of SOLS) { const m = mesure(alb, r => teinteTache(r, OMBRE_DU_JOUR), OMBRE_DU_JOUR);
-      expect(m.part).toBeGreaterThan(0.9); expect(m.part).toBeLessThan(1.05); expect(m.br).toBeGreaterThan(0.64); expect(m.br).toBeLessThan(1.05); expect(m.ecart).toBeLessThan(8.5); }
+      expect(m.part).toBeGreaterThan(0.9); expect(m.part).toBeLessThan(1.08); expect(m.br).toBeGreaterThan(0.82); expect(m.br).toBeLessThan(1.05); expect(m.ecart).toBeLessThan(5.2); }
   });
   it('la tache d\'avant T200 échoue (moins bleue partout), et la teinte du relevé, gardée pour la nuit, échouerait de jour sur les pavés', () => {
-    for (const alb of SOLS) expect(mesure(alb, avant).br).toBeLessThan(0.95);
+    for (const alb of SOLS) expect(mesure(alb, avant).br).toBeLessThan(0.96);
     const nuit = mesure(0.32, r => teinteTache(r, OMBRE_JOUR, TACHE_SOL.pave)); expect(nuit.part).toBeGreaterThan(1.04);
   });
   it('T295 : de jour le relevé de la tache ne vaut plus que 3 % à l\'écran ; la nuit et Noël gardent les deux teintes d\'avant', () => {

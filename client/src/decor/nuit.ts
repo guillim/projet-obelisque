@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { EDGE, groundAt, STATICS, WORLD } from '@shared/world';
 import { eclat, LASER_L, LASERS, rayon } from '@shared/nuit';
 import { BRUIT_U, TACHE_PAVE, tachePave } from '../contact';
-import { basculerRenvois, OMBRE_DU_JOUR, OMBRE_NUIT, SOL_SOLEIL_DU_JOUR, OMBRE_SOL, pierreDeNuit, PIERRE_SOLEIL, PIERRE_SOLEIL_JOUR, REFLET_SOL_JOUR, SOL_REFLET, SOL_SOLEIL, SOL_FONCE, SOL_FONCE2, SOL_VECU, solFonce, solVecu, T36, TONS } from '../soleil';
+import { basculerRenvois, OMBRE_DU_JOUR, OMBRE_NUIT, SOL_SOLEIL_DU_JOUR, OMBRE_SOL, pierreDeNuit, PIERRE_SOLEIL, PIERRE_SOLEIL_JOUR, REFLET_SOL_JOUR, SOL_REFLET, SOL_SOLEIL, SOL_FONCE, SOL_FONCE2, SOL_MASSE, solMasse, SOL_VECU, solFonce, solVecu, T36, TONS } from '../soleil';
 import { ECRAN, ECRAN_JOUR, ECRAN_NUIT } from '../ornements';
 import { lointainNuit, type TeinteLoin } from '../lointain';
 import { CIEL_NUIT, peindreCiel } from './ciel-nuit';
@@ -308,7 +308,7 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   pierreDeNuit(L === NUIT);
   // T291 : l'écart de ton du sol est creusé la nuit du festival seulement (la glace et la neige de Noël gardent le leur)
   // T295 : de jour le sol est assombri (`SOL_JOUR`) et son ombre relevée par `OMBRE_FONCE_JOUR` ; la tache n'a alors qu'une teinte
-  SOL_VECU.value = solVecu(L === NUIT ? 'nuit' : L ? 'noel' : 'jour'); { const f = solFonce(!L); SOL_FONCE.value = f.a; SOL_FONCE2.value = f.b; } TACHE_PAVE.value = tachePave(!L); nuagesDeJour(!L);
+  SOL_VECU.value = solVecu(L === NUIT ? 'nuit' : L ? 'noel' : 'jour'); { const f = solFonce(!L); SOL_FONCE.value = f.a; SOL_FONCE2.value = f.b; } SOL_MASSE.value = solMasse(!L); TACHE_PAVE.value = tachePave(!L); nuagesDeJour(!L);
   // T255 : fenêtres allumées des palais, la nuit du festival et à Noël (T435)
   fenetresDeNuit(L !== null, L === NUIT ? FEN_REGLAGE : FEN_NOEL);
   // T257 : phares et feux des voitures, leur lumière sur la chaussée (decor/phares.ts)

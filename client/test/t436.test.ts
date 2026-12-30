@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { WORLD } from '@shared/world';
 import { poserAir } from '../src/decor/air';
 import { carteNuages, glisserNuages, NUAGE_U, NUAGES, nuagesDeJour, poserNuages, surPlat } from '../src/decor/nuages';
-import { OMBRE_JOUR, SOL_JOUR, solVecu, srgb, tons } from '../src/soleil';
+import { OMBRE_JOUR, solVecu, srgb, tons } from '../src/soleil';
 
 const SOURCES = import.meta.glob(['../src/personnages/{materiaux,silhouettes}.ts', '../src/effects.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const APLATS = import.meta.glob('../src/decor/{sol,fusion}.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
@@ -12,7 +12,7 @@ const T = NUAGES.tuile, N = NUAGES.px, carte = carteNuages(), pas = T / N;
 const lu = (x: number, y: number) => { const u = x / pas - 0.5, v = y / pas - 0.5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, t = (p: number, q: number) => carte[((q % N + N) % N) * N + (p % N + N) % N] / 255;
   return (t(i, j) * (1 - a) + t(i + 1, j) * a) * (1 - b) + (t(i, j + 1) * (1 - a) + t(i + 1, j + 1) * a) * b; };
 // ton à l'écran (0 à 1) d'une dalle claire (luminance cuite 0,78, linéaire 0,56) au point (x, y)
-const [vx, vy] = solVecu('jour'), DALLE = 0.56 * (vx + vy * 0.78), AVANT = 0.56 * SOL_JOUR;
+const [vx, vy] = solVecu('jour'), DALLE = 0.56 * (vx + vy * 0.78), AVANT = 0.56 * 0.75;   // le gain du jour de T295, avant les nuages
 const ecran = (l: number) => srgb(tons([l, l, l])[1]);
 const ton = (x: number, y: number, force: number, dalle: number) => ecran(dalle * (OMBRE_JOUR[1] + (1 - OMBRE_JOUR[1]) * (1 - force * lu(x, y))));
 /** Écart de ton du sol devant soi, de 2 à 30 m et sur 80° : moyenne sur tous les points de vue de la tuile, et part de ceux qui en voient assez. */

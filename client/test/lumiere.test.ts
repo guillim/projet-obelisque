@@ -75,9 +75,10 @@ describe('ombre sur un sol sombre (B173, relevé refait pour le sol assombri de 
     return L; };
   // T436 : la mesure date de la teinte de T295 (cible 13) ; elle est ramenée à la teinte livrée
   const recale = (v: number, i: number) => v * SOL_SOLEIL_JOUR[i] / teinteGranit(13)[i];
+  // T1124 : la mesure date d'un gain de jour de 0,75 (`SOL_JOUR` alors) ; le sol d'aujourd'hui est plus clair au soleil
   // luminance linéaire de la couleur des dalles claires (#d3d4c2) ; pavés de la chaussée 0,32, enrobé sombre 0,19 à 0,25 ; le
   // shader lit la couleur déjà multipliée par le gain du jour. Dalles au soleil : mesurées à l'écran par la sonde de T295.
-  const ALB = [0.62, 0.5, 0.42, 0.37, 0.32, 0.25, 0.19], DALLE = 0.62 * SOL_JOUR, dalle = inverse(MESURE.soleil).map(recale);
+  const ALB = [0.62, 0.5, 0.42, 0.37, 0.32, 0.25, 0.19], DALLE = 0.62 * 0.75, dalle = inverse(MESURE.soleil).map(recale);
   const mesure = (alb: number, ombre: (l: number) => number[]) => { const soleil = dalle.map(v => v * alb / DALLE), o = ombre(alb), eo = ecran(soleil.map((v, i) => v / SOL_SOLEIL_JOUR[i] * o[i])), es = ecran(soleil);
     return { part: lum(eo) / lum(es), br: eo[2] / eo[0], canaux: eo.map((v, i) => v / es[i]) }; };
   const avant = (l: number) => ombreSurSol(l, OMBRE_JOUR, OMBRE_FONCE);
@@ -92,20 +93,18 @@ describe('ombre sur un sol sombre (B173, relevé refait pour le sol assombri de 
     ref.canaux.forEach((v, i) => { expect(v / (eo[i] / es[i])).toBeGreaterThan(0.96); expect(v / (eo[i] / es[i])).toBeLessThan(1.04); });
   });
   // T436 : le soleil un peu plus chaud (cible 15) prend 0,1 % de trop à l'enrobé ; borne de 1,06 à 1,065
-  // T1090 : mesuré avec l'ombre que le sol porte de jour (`OMBRE_DU_JOUR`) et la teinte dorée. Le relevé `OMBRE_FONCE_JOUR` a été réglé
-  // sur l'ombre de T91 : avec l'ombre dorée la part de lumière monte de 12 % et le bleu / rouge de 40 % des dalles à l'enrobé le plus
-  // sombre (6,5 % et 5 % avant). Écart réel, non corrigé à l'adoption (B1527) : les bornes sont celles mesurées, pour qu'il ne grandisse pas.
+  // T1124 (B1527) : relevé refait sur l'ombre que le sol porte de jour (`OMBRE_DU_JOUR`) ; l'écart de T1090 (12 % de part, 40 % de bleu / rouge) est corrigé
   it('même part de lumière et même teinte des dalles à l\'enrobé sombre, gain du jour compris', () => {
-    const jour = (l: number) => ombreSurSol(l, OMBRE_DU_JOUR), refJ = mesure(DALLE, jour);
+    const jour = (l: number) => ombreSurSol(l, OMBRE_DU_JOUR), refJ = mesure(0.62 * SOL_JOUR, jour);
     for (const alb of ALB) { const m = mesure(alb * SOL_JOUR, jour);
-      expect(m.part / refJ.part, `part à ${alb}`).toBeGreaterThan(0.96); expect(m.part / refJ.part, `part à ${alb}`).toBeLessThan(1.125);
-      expect(m.br / refJ.br, `bleu / rouge à ${alb}`).toBeGreaterThan(0.97); expect(m.br / refJ.br, `bleu / rouge à ${alb}`).toBeLessThan(1.41); }
+      expect(m.part / refJ.part, `part à ${alb}`).toBeGreaterThan(0.94); expect(m.part / refJ.part, `part à ${alb}`).toBeLessThan(1.05);
+      expect(m.br / refJ.br, `bleu / rouge à ${alb}`).toBeGreaterThan(0.96); expect(m.br / refJ.br, `bleu / rouge à ${alb}`).toBeLessThan(1.14); }
   });
   it('le relevé d\'avant T295 échoue sur l\'enrobé assombri (part) et le relevé linéaire d\'avant T115 sur les pavés (teinte)', () => {
     // T1090 : 0,908 avec la teinte dorée de la fonction de tons (sous 0,9 avant) ; c'est le modèle de T91, que le jeu ne dessine plus de jour
-    expect(mesure(0.19 * SOL_JOUR, avant).part / ref.part).toBeLessThan(0.92); expect(mesure(0.19 * SOL_JOUR, avant).br / ref.br).toBeGreaterThan(1.02);
+    expect(mesure(0.19 * 0.75, avant).part / ref.part).toBeLessThan(0.92); expect(mesure(0.19 * 0.75, avant).br / ref.br).toBeGreaterThan(1.02);
     const t115 = (l: number) => OMBRE_JOUR.map(v => v * (1 + 0.4 * Math.max(0, Math.min(1, 1 - l / 0.3))));
-    expect(mesure(0.19 * SOL_JOUR, t115).part / ref.part).toBeLessThan(0.82);
+    expect(mesure(0.19 * 0.75, t115).part / ref.part).toBeLessThan(0.82);
   });
   it('rien ne change à partir du seuil, l\'ombre reste un gris froid sur le sol le plus sombre, la nuit et Noël gardent le relevé d\'avant', () => {
     expect(ombreSurSol(OMBRE_FONCE_JOUR.seuil)).toEqual(OMBRE_JOUR); expect(ombreSurSol(0.9)).toEqual(OMBRE_JOUR);
