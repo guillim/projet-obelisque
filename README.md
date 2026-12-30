@@ -190,7 +190,7 @@ Le code et les visuels faits dans ce dépôt sont sous licence MIT (`LICENSE`). 
 <details>
 <summary>Personnages et animations</summary>
 
-**Personnages proches (paquet facultatif, T74) et corps des foules, inclus dans la page (T78)** — modèles Microsoft Rocketbox (https://github.com/microsoft/Microsoft-Rocketbox), Copyright (c) 2020 Microsoft, licence MIT : texte dans `tools/humans/proches/LICENCE-Rocketbox-MIT.md` et, à côté du paquet, `client/public/tex/LICENCE-Rocketbox-MIT.txt`. Les fichiers d'origine ne sont pas dans le dépôt ; `tools/humans/proches/pack.py` les ramène sur nos 22 os et efface les imprimés.
+**Personnages proches (paquet facultatif, T74) et corps des foules, inclus dans la page (T78)** — modèles Microsoft Rocketbox (https://github.com/microsoft/Microsoft-Rocketbox), Copyright (c) 2020 Microsoft, licence MIT : texte dans `tools/humans/proches/LICENCE-Rocketbox-MIT.md` et, à côté du paquet, `client/public/tex/LICENCE-Rocketbox-MIT.txt`. Les fichiers d'origine ne sont pas dans le dépôt ; `tools/humans/proches/pack.py` les ramène sur nos 22 os et efface les imprimés. Aussi, inclus dans la page (T1121) : la marche des joueurs et des promeneurs, tirée de neuf de ses clips de marche (`tools/anim/marche.mjs`).
 
 **Personnages** — corps, visages, mains et squelette : maillage de base et cibles MakeHuman / MPFB2 (makehumancommunity), CC0. Textures, vêtements, coiffures et expressions : générés par le code de ce dépôt.
 

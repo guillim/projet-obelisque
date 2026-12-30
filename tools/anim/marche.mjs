@@ -13,14 +13,15 @@ const THREE = await mod('build/three.module.js'), { FBXLoader } = await mod('exa
 const { Vector3: V, Quaternion: Qn, Matrix4 } = THREE, RAD = Math.PI / 180, ICI = new URL('.', import.meta.url);
 
 // Recette. Une ligne par foulée : la part de chaque capture (mêmes instants du pas superposés). ecart : demi-écart des chevilles posées
-// (m) ; bras : bras écartés du corps en plus (degrés, gauche puis droit) ; penche : buste vers l'avant (degrés) ;
+// (m) ; pas : longueur du pas (la même par hauteur de hanche pour les deux sexes) ; bras : bras écartés du corps en plus (degrés, gauche puis droit) ; penche : buste vers l'avant (degrés) ;
 // roulis, balance : ce qu'on multiplie dans le roulis des épaules et le balancement du buste ; n : images par foulée.
 const RECETTE = {
-  h: { corps: 'h1', n: 26, ecart: 0.09, bras: [7, 6], penche: 3, roulis: 1.3, balance: 1.05, tete: 0.35, foulees: [
+  h: { corps: 'h1', n: 26, pas: 0.98, ecart: 0.09, bras: [7, 6], penche: 3, roulis: 1.3, balance: 1.05, tete: 0.35, foulees: [
     { m_walk_cool_02: 0.6, m_walk_neutral: 0.4 }, { m_walk_cool_02: 0.35, m_walk_neutral: 0.45, m_walk_cool_01: 0.2 }, { m_walk_cool_02: 0.75, m_walk_neutral_02: 0.25 }] },
-  f: { corps: 'f1', n: 26, ecart: 0.068, bras: [5, 4], penche: 5, roulis: 1.5, balance: 1.3, tete: 0.35, foulees: [
+  f: { corps: 'f1', n: 26, pas: 1.024, ecart: 0.068, bras: [5, 4], penche: 5, roulis: 1.5, balance: 1.3, tete: 0.35, foulees: [
     { f_walk_neutral_01: 0.6, f_walk_neutral: 0.4 }, { f_walk_neutral_01: 0.7, f_walk_stroll_01: 0.3 }, { f_walk_neutral_01: 0.4, f_walk_neutral_02: 0.4, f_walk_neutral_03: 0.2 }] },
 };
+const DECALE = 0.02;   // phase où le pied avant se pose (celle de l'ancienne marche : les seuils des pas sonores et des arrêts en dépendent)
 const FONDU = 0.22;   // part de foulée où une recette passe à la suivante, de part et d'autre du raccord
 
 const OS = 'pelvis,spine_01,spine_02,spine_03,neck_01,head,clavicle_l,upperarm_l,lowerarm_l,hand_l,clavicle_r,upperarm_r,lowerarm_r,hand_r,thigh_l,calf_l,foot_l,ball_l,thigh_r,calf_r,foot_r,ball_r'.split(',');
@@ -37,7 +38,8 @@ const repere = (x, y) => { const a = x.clone().normalize(), b = y.clone().addSca
 const axe = (x, y, z, deg) => new Qn().setFromAxisAngle(new V(x, y, z), deg * RAD);
 const sst = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 
-function squelette(nom) {
+/** `sens(o, k)` : direction de l'os enfant k dans le repère de l'os o de la source (l'axe x d'un os du tronc ne passe pas par l'articulation suivante). */
+function squelette(nom, sens) {
   const R = MODELES.find(m => m.nom === nom).joints.map(j => new V(...j)), C = OS.map((_, b) => { const d = DIRS[b], k = PARENT.indexOf(b); return d ? new Qn().setFromUnitVectors(R[k].clone().sub(R[b]).normalize(), new V(...d)) : new Qn(); });
   C[O.ball_l] = C[O.foot_l].clone(); C[O.ball_r] = C[O.foot_r].clone();
   // Orientation de l'os de la source quand notre os est à sa pose neutre. Tronc et pieds : pose de repos du modèle ; membres : pose en T des clips (C l'y amène).
@@ -48,19 +50,21 @@ function squelette(nom) {
     const s = o.slice(-1), pointe = /foot|ball/.test(o) ? R[O['ball_' + s]].clone().sub(R[O['foot_' + s]]).setY(0) : null;   // au repos les pieds du modèle s'ouvrent de 14° : l'os de la source suit le pied
     if (/foot/.test(o)) return repere(Y.clone().negate(), pointe);
     if (/ball/.test(o)) return repere(pointe, Y);
-    if (/clav/.test(o)) { const v = R[PARENT.indexOf(b)].clone().sub(R[b]).normalize(), q = repere(v, X.clone().negate()); return q; }
-    const k = { pelvis: null, spine_01: 'spine_02', spine_02: 'spine_03', spine_03: 'neck_01', neck_01: 'head', head: null }[o];
-    return repere(k ? R[O[k]].clone().sub(R[b]) : Y, X);
+    const k = { spine_01: 'spine_02', spine_02: 'spine_03', spine_03: 'neck_01', neck_01: 'head', clavicle_l: 'upperarm_l', clavicle_r: 'upperarm_r' }[o];
+    if (!k) return repere(Y, X);
+    const d1 = sens(o, k), v = R[O[k]].clone().sub(R[b]), z = /clav/.test(o) ? new V(0, 0, 0) : new V(0, 0, 1);   // tronc : l'axe z de l'os est la gauche ; clavicule : l'axe y regarde l'arrière
+    return z.z ? repere(v, X).multiply(repere(d1.setZ(0), new V(0, 1, 0)).invert()) : repere(v, X.clone().negate()).multiply(repere(d1, new V(0, 1, 0)).invert());
   });
   return { R, C, N, hip: R[0].y };
 }
 
 /** Une capture : par image, rotations de nos os (corrigées de leur pose neutre), bassin (écart au mouvement régulier, m) ; phase 0 : pied gauche le plus en avant. */
-function capture(dossier, nom, sk) {
+function capture(dossier, nom, corps) {
   const b = fs.readFileSync(path.join(dossier, nom + '.fbx')), g = new FBXLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), ''), clip = g.animations[0];
   const os = OS.map(o => g.getObjectByName('Bip01_' + SRC[o])), mix = new THREE.AnimationMixer(g), act = mix.clipAction(clip); act.setLoop(THREE.LoopOnce); act.clampWhenFinished = true; act.play();
   const T = clip.duration, n = Math.round(T * 30), im = [], base = new Qn().setFromRotationMatrix(new Matrix4().makeBasis(new V(0, 0, -1), new V(0, 1, 0), new V(1, 0, 0)));
   for (let k = 0; k <= n; k++) { mix.setTime(Math.min(k / 30, T - 1e-5)); g.updateMatrixWorld(true); im.push({ p: os.map(o => nous(o.getWorldPosition(new V()).multiplyScalar(0.01))), q: os.map(o => base.clone().multiply(o.getWorldQuaternion(new Qn()))) }); }
+  const sk = squelette(corps, (o, k) => im[0].p[O[k]].clone().sub(im[0].p[O[o]]).applyQuaternion(im[0].q[O[o]].clone().invert()).normalize());
   const av = im[n].p[0].x - im[0].p[0].x, vit = av / T, h0 = im.slice(0, n).reduce((a, i) => a + i.p[0].y, 0) / n;
   const pas = im.slice(0, n).map((i, k) => i.p[O.foot_l].x - i.p[O.foot_r].x);
   // quatre repères du pas : pied gauche devant (0), pieds côte à côte (0,25), pied droit devant (0,5), côte à côte (0,75) ; les captures se superposent ainsi sans décalage
@@ -68,7 +72,7 @@ function capture(dossier, nom, sk) {
   const k0 = pic(1), croise = de => { for (let j = Math.floor(de); ; j++) { const a = pas[(j + n) % n], b = pas[(j + 1) % n]; if (j > de && a * b <= 0) return j + a / (a - b); } };
   const k2 = pic(-1) < k0 ? pic(-1) + n : pic(-1), REP = [k0, croise(k0), k2, croise(k2), k0 + n];
   console.log(nom, 'repères', REP.map(x => ((x - k0) / n).toFixed(3)).join(' '), 'vitesse', vit.toFixed(2), 'm/s, cycle', T.toFixed(2), 's');
-  const lire = ph => { const c = (ph % 1 + 1) % 1 * 4, j = Math.floor(c), x = (REP[j] + (REP[j + 1] - REP[j]) * (c - j)) % n, i = Math.floor(x), u = x - i, A = im[i], B = im[i + 1];
+  const lire = ph => { const c = ((ph - DECALE) % 1 + 1) % 1 * 4, j = Math.floor(c), x = (REP[j] + (REP[j + 1] - REP[j]) * (c - j)) % n, i = Math.floor(x), u = x - i, A = im[i], B = im[i + 1];
     const q = A.q.map((a, b) => a.clone().slerp(B.q[b], u).multiply(sk.N[b].clone().invert()));
     for (const s of ['l', 'r']) for (const o of ['foot_', 'ball_']) q[O[o + s]].multiply(sk.C[O[o + s]].clone().invert());
     const p = A.p[0].clone().lerp(B.p[0], u); return { q, bas: new V(p.x - vit * x / 30 - im[0].p[0].x, p.y - h0, 0) }; };
@@ -83,11 +87,12 @@ const fk = (q, bas, sk) => { const P = [], Q = q.map((a, b) => a.clone().multipl
 const lisse = (a, s) => { const n = a.length, r = Math.ceil(s * 3); return a.map((_, i) => { let t = 0, w = 0; for (let k = -r; k <= r; k++) { const g = Math.exp(-0.5 * (k / s) ** 2); t += g * a[((i + k) % n + n) % n]; w += g; } return t / w; }); };
 
 function boucle(dossier, r) {
-  const sk = squelette(r.corps), caps = {}, F = r.foulees.length, N = r.n * F;
-  for (const f of r.foulees) for (const k of Object.keys(f)) caps[k] ??= capture(dossier, k, sk);
+  const sk = squelette(r.corps, () => new V(1, 0, 0)), caps = {}, F = r.foulees.length, N = r.n * F;
+  for (const f of r.foulees) for (const k of Object.keys(f)) caps[k] ??= capture(dossier, k, r.corps);
   const melange = (f, ph) => Object.entries(f).map(([k, w]) => [caps[k].lire(ph), w]);
   let im = [], longueur = 0, duree = 0;
   for (const f of r.foulees) for (const [k, w] of Object.entries(f)) { longueur += caps[k].vit * caps[k].T * w; duree += caps[k].T * w; }
+  longueur *= r.pas;
   for (let i = 0; i < N; i++) {
     const t = i / r.n, f = Math.floor(t), u = t - f, l = [];
     // au raccord, les deux recettes à parts égales
@@ -114,7 +119,7 @@ function boucle(dossier, r) {
   const P2 = im.map(i => fk(i.q, i.bas, sk).P), moy = S.map((s, c) => { let d = 0, w = 0; P2.forEach((p, k) => { d += p[O['foot_' + s]].z * appui[c][k]; w += appui[c][k]; }); return d / w; }), centre = (moy[0] + moy[1]) / 2;
   const L1 = sk.R[O.calf_l].distanceTo(sk.R[O.thigh_l]), L2 = sk.R[O.foot_l].distanceTo(sk.R[O.calf_l]);
   im.forEach((i, k) => { i.bas.z -= centre; const { P, Q } = fk(i.q, i.bas, sk);
-    S.forEach((s, c) => { const sg = c ? 1 : -1, [t, m, a] = ['thigh_', 'calf_', 'foot_'].map(o => O[o + s]), but = P[a].clone(); but.z += sg * r.ecart - (moy[c] - centre);
+    S.forEach((s, c) => { const sg = c ? 1 : -1, [t, m, a] = ['thigh_', 'calf_', 'foot_'].map(o => O[o + s]), but = P[a].clone(); but.z += sg * r.ecart - (moy[c] - centre); but.x = P[0].x + r.pas * (but.x - P[0].x);
       // jambe à deux os : longueur au genou, puis toute la jambe tournée depuis la hanche ; le pied garde son orientation
       const H = P[t], K = P[m], A = P[a], d = Math.min(0.998 * (L1 + L2), but.distanceTo(H)), u = H.clone().sub(K), v = A.clone().sub(K), ax = u.clone().cross(v).normalize();
       const q1 = new Qn().setFromAxisAngle(ax, Math.acos((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2)) - u.angleTo(v)), A2 = v.clone().applyQuaternion(q1).add(K), q2 = new Qn().setFromUnitVectors(A2.sub(H).normalize(), but.clone().sub(H).normalize());

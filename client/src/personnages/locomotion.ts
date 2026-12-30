@@ -11,6 +11,8 @@ const STEP_REST = [0.25, 0.75];
 // T1121 : WALK reste la marche des foules (leurs corps la jouent en boucle cuite) ; les autres jouent une marche capturée (MARCHES), par une part
 // `vr` qui monte en 1/VRAIE_S s quand quelqu'un sort d'une foule
 const VRAIE_S = 4;
+// à petite vitesse on fait de plus petits pas (part de la longueur perdue à l'arrêt) ; le pied tenu de pieds.ts absorbe l'écart avec le clip
+const COURT = 0.3;
 const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course;
 // En accélérant, on ne change pas d'allure en moins de ALLURE_T s (T77)
 const ALLURE_T = 0.12;
@@ -30,8 +32,8 @@ const RATT_ARRET = 1.7, MOVE_CALIN = 0.2;
 const PAS = 0.05, BALANCIER = 0.33, TORSION = 0.05, ROULIS = 0.03, PENCHE = 0.045, ECARTE = 0.045;
 const ARMS = [[B.upperarm_l, B.lowerarm_l, B.hand_l], [B.upperarm_r, B.lowerarm_r, B.hand_r]];
 // Virage au pas (T1121) : par rad/s de rotation, le buste penche (PLI) et se tourne (TOURNE) vers l'intérieur au-dessus du bassin, le pied qui se
-// pose s'ouvre vers le virage (OUVRE : celui de l'intérieur, puis l'autre) et les deux s'écartent de la ligne (LARGE, m) ; plein à W_MAX rad/s
-const PLI = 0.045, TOURNE = 0.07, OUVRE = [0.13, 0.07], LARGE = 0.02, W_MAX = 2.4, PIED_MARCHE = 0.08;
+// pose s'ouvre vers le virage (OUVRE : celui de l'intérieur, puis l'autre) et les deux s'écartent de la ligne (LARGE, m) ; W_MAX, W_PIVOT (rad/s) : d'un virage à un demi-tour sur place, où rien ne s'ajoute ; VL : vitesse de changement
+const PLI = 0.045, TOURNE = 0.07, OUVRE = [0.13, 0.07], LARGE = 0.02, W_MAX = 2.4, W_PIVOT = 4, VL = 5, PIED_MARCHE = 0.08;
 const DOS: [number, number][] = [[B.spine_01, 0.3], [B.spine_02, 0.35], [B.spine_03, 0.35]];
 // Virage en course : part de l'inclinaison prise par chaque vertèbre, bras intérieur rentré
 const BEND: [number, number][] = [[B.spine_01, 0.25], [B.spine_02, 0.25], [B.spine_03, 0.2]], TUCK = 1.1;
@@ -48,7 +50,7 @@ export const locomotion: FabriqueCouche = k => {
   // lx, ly en double précision (T124, B310) : en simple, la position arrondie différait de la vraie de quelques micromètres, une « distance »
   // qui, à l'arrêt, poussait la foulée juste au-delà des pieds côte à côte ; elle repartait alors vers le repos suivant, sans fin, et le
   // départ suivant commençait à une phase quelconque
-  const cyc = new Float32Array(n), tour = new Uint8Array(n), vr = new Float32Array(n), spd = new Float32Array(n), lx = new Float64Array(n), ly = new Float64Array(n);
+  const cyc = new Float32Array(n), tour = new Uint8Array(n), vr = new Float32Array(n), vl = new Float32Array(n), spd = new Float32Array(n), lx = new Float64Array(n), ly = new Float64Array(n);
   // T3 : cap précédent, vitesse de rotation et accélération lissées (inclinaisons)
   const lh = new Float32Array(n), yawR = new Float32Array(n), acl = new Float32Array(n);
   const qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), ID = new THREE.Quaternion();
@@ -56,7 +58,7 @@ export const locomotion: FabriqueCouche = k => {
   // Maintiens à l'arrêt (T73) : qui se tient comment et le passage d'un maintien à l'autre, dans maintiens.ts
   const maintiens = creerMaintiens(n, mix, Q);
   return {
-    etat: [dem, libre, a1, a2, mv, cyc, tour, vr, spd, lx, ly, lh, yawR, acl, ...maintiens.etat],
+    etat: [dem, libre, a1, a2, mv, cyc, tour, vr, vl, spd, lx, ly, lh, yawR, acl, ...maintiens.etat],
     debug(i, cycle) { cyc[i] = cycle; libre[i] = 0; },
     foulee: i => cyc[i],
     etapes: [
@@ -66,7 +68,8 @@ export const locomotion: FabriqueCouche = k => {
         dist = hypot(q.x - lx[i], q.y - ly[i]); if (fresh || dist > 1.5) dist = 0;
         if ((q.x - lx[i]) * Math.cos(q.h) + (q.y - ly[i]) * Math.sin(q.h) < -0.5 * dist) dist = -dist;   // repoussé en arrière : le cycle de pas se joue à l'envers
         lx[i] = q.x; ly[i] = q.y;
-        if (fresh) { if (libre[i]) cyc[i] = alea(i, 3); libre[i] = 1; }
+        // venu d'un corps de foule (people.entree : foulée donnée), il part de la marche de ce corps ; la marche capturée monte ensuite
+        if (fresh) { if (libre[i]) cyc[i] = alea(i, 3); vr[i] = libre[i] && q.propre === undefined ? 1 : 0; tour[i] = 0; libre[i] = 1; }
         const sp0 = spd[i]; spd[i] += (q.speed - spd[i]) * c.ease(9);
         // Virage et élan : vitesse de rotation du cap et accélération, lissées (lues plus bas pour pencher le corps)
         let dh = q.h - lh[i]; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); lh[i] = q.h;
@@ -77,12 +80,13 @@ export const locomotion: FabriqueCouche = k => {
         const { i, q, dt, hipH, sp } = c;
         // Marche et course : le cycle avance avec la distance parcourue (une foulée du clip = sa longueur réelle à l'échelle du profil), les pieds ne glissent donc pas
         // Trois allures : marche, petite foulée, sprint (gardé pour la vitesse de pointe), fondues deux à deux sur des plages de vitesse étroites
-        const vrai = q.propre === undefined ? 1 : 0, W = MARCHES[femme[c.pf] ? 1 : 0], np = vr[i] = c.fresh ? vrai : Math.max(vr[i] - dt * VRAIE_S, Math.min(vr[i] + dt * VRAIE_S, vrai));
+        // dans un câlin, l'ancienne marche : ses pas d'approche posent les pieds où l'étreinte les attend
+        const vrai = q.propre === undefined && !q.hug ? 1 : 0, W = MARCHES[femme[c.pf] ? 1 : 0], np = vr[i] = Math.max(vr[i] - dt * VRAIE_S, Math.min(vr[i] + dt * VRAIE_S, vrai));
         const vW = (WALK.speed + (W.speed - WALK.speed) * np) * hipH, dW = WALK.dur + (W.dur - WALK.dur) * np, vJ = JOG.speed * hipH, vR = RUN.speed * hipH, lim = c.fresh ? 9 : dt / ALLURE_T, bas = c.fresh ? 9 : dt / ALLURE_BAS;
         // en accélérant, on ne change pas d'allure en moins de ALLURE_T s : un départ au sprint passait des bras de la marche à ceux de la course en trois images
         const u1 = a1[i] = Math.max(a1[i] - bas, Math.min(sstep(1.55 * vW, 0.74 * vJ, sp), a1[i] + lim)), u2 = a2[i] = Math.max(a2[i] - bas, Math.min(sstep(1.3 * vJ, 0.86 * vR, sp), a2[i] + lim));
         wW = 1 - u1; wJ = u1 * (1 - u2); wR = u1 * u2; // T220 (B300) : à l'échelle du corps dessiné dans le sens de la marche (ex) ; sans tirage pour quelqu'un des foules (son corps de foule n'en a pas)
-        const stride = (vW * dW * wW + vJ * JOG.dur * wJ + vR * RUN.dur * wR) * c.ex * (sp > vR * 1.1 ? Math.pow(sp / (vR * 1.1), 0.55) : 1);   // au sprint, la foulée s'allonge autant que la cadence monte
+        const stride = (vW * dW * wW * (1 - COURT * np * Math.max(0, 1 - sp / vW)) + vJ * JOG.dur * wJ + vR * RUN.dur * wR) * c.ex * (sp > vR * 1.1 ? Math.pow(sp / (vR * 1.1), 0.55) : 1);   // au sprint, la foulée s'allonge autant que la cadence monte
         const av = cyc[i] + dist / (stride * (1 + (q.propre === undefined ? PAS * dem[i * 6] * wW : 0))), tr = Math.floor(av);
         cyc[i] = av - tr; if (tr) tour[i] = ((tour[i] + tr) % FOULEES + FOULEES) % FOULEES;
         const k = q.hug ? sstep(0.85, 0.95, c.calin) : 0, move = c.move = mv[i] = Math.max(c.fresh ? 0 : mv[i] - dt / (MOVE_BAS + (MOVE_CALIN - MOVE_BAS) * k), sstep(0.08, 0.5 * vW, sp - Math.max(0, sp - q.speed) * k));
@@ -112,7 +116,7 @@ export const locomotion: FabriqueCouche = k => {
         for (let s = 0; s < 2; s++) { const sg = s ? 1 : -1; eul(qb, -sg * ECARTE * (0.5 + 0.5 * dem[d + 5]) * w, 0, sg * BALANCIER * 0.3 * dem[d + 1] * w * co); for (let k = 0; k < 3; k++) Q[ARMS[s][k]].premultiply(qb); }
       } },
       { ordre: ORDRE.VIRAGE, run(c) {
-        const { i, sp, move, sol, dw } = c;
+        const { i, dt, sp, move, sol, dw } = c;
         // Virage : tout le corps penche vers l'intérieur, autour des pieds, d'autant plus qu'il va vite (tan θ = v ω / g, adouci et plafonné) ;
         // la tête compense à moitié (regard à l'horizontale) et regarde vers où l'on tourne. Élan : penché en avant en accélérant, en arrière en freinant.
         // En course (rk : part de sprint, demi-part de petite foulée) l'inclinaison se répartit : le bassin n'en porte que la moitié autour des pieds,
@@ -125,7 +129,9 @@ export const locomotion: FabriqueCouche = k => {
           for (let k = 0; k < BEND.length; k++) { qb.setFromAxisAngle(AX, -BEND[k][1] * lean * rk); tourner(Q, BEND[k][0], qb); }
           qb.setFromAxisAngle(AX, -TUCK * lean * rk); tourner(Q, lean > 0 ? B.upperarm_l : B.upperarm_r, qb);
         }
-        const w = vir = (1 - dw) * move * (1 - sol) * (1 - c.berce) * wW * Math.max(-W_MAX, Math.min(W_MAX, yawR[i]));
+        // un demi-tour sur place n'est pas un virage : au-delà de W_PIVOT rien ; et la part ne change jamais de plus de VL par seconde
+        const but = yawR[i] * (1 - sstep(W_MAX, W_PIVOT, Math.abs(yawR[i]))); vl[i] = c.fresh ? 0 : vl[i] + Math.max(-dt * VL, Math.min(dt * VL, but - vl[i]));
+        const w = vir = (1 - dw) * move * (1 - sol) * (1 - c.berce) * wW * vr[i] * vl[i];
         if (Math.abs(w) > 0.01) for (let k = 0; k < DOS.length; k++) { eul(qb, -PLI * w * DOS[k][1], TOURNE * w * DOS[k][1], 0); tourner(Q, DOS[k][0], qb); }
         if (lean !== 0 || look !== 0) { eul(qb, (0.5 + 0.4 * rk) * lean, look, 0); Q[B.head].premultiply(qb); }
       } },
