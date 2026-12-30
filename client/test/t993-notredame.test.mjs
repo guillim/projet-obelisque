@@ -5,11 +5,13 @@ import { charger, controler, EXCEPTIONS, juger, preparer, ZONES } from './lieu/i
 
 const N = await charger('notredame'), O = await charger('orfevres');
 
-/** Triangles d'un paquet en mètres du jeu, copies instanciées à part : [a, b, c, normale, aire double, maillage]. */
+/** Triangles d'un paquet en mètres du jeu, copies instanciées à part, sauf `masses` (l'Hôtel-Dieu et la préfecture, posés une fois). */
 function* triangles({ paquet }, garde) {
   for (const m of paquet.mailles) {
-    if (m.modele || !garde(m.nom)) continue;
-    const p = m.att.position.a, P = i => [p[i * 3], -p[i * 3 + 2], p[i * 3 + 1]];
+    const M = m.nom === 'masses';
+    if ((m.modele && !M) || !garde(m.nom)) continue;
+    const [x, h, z, r, e] = M ? paquet.inst.find(i => i.modele === 'masses').poses : [0, 0, 0, 0, 1], c = Math.cos(r) * e, s = Math.sin(r) * e;
+    const p = m.att.position.a, P = i => { const a = p[i * 3], b = -p[i * 3 + 2]; return [x + a * c - b * s, -z + a * s + b * c, h + p[i * 3 + 1] * e]; };
     for (let i = 0; i < m.idx.length; i += 3) {
       const a = P(m.idx[i]), b = P(m.idx[i + 1]), c = P(m.idx[i + 2]), u = b.map((v, k) => v - a[k]), w = c.map((v, k) => v - a[k]);
       const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n);
@@ -45,16 +47,39 @@ describe('raccord avec orfevres', () => {
     return R;
   }
   it('aucun mur dessiné deux fois au même plan : ni scintillement, ni deux façades l\'une dans l\'autre', () => {
-    const g = new Map(), C = v => Math.floor(v / 0.6), cle = (x, y, z) => `${x},${y},${z}`; let commun = 0; const ou = [];
+    const g = new Map(), C = v => Math.floor(v / 0.6), cle = (x, y, z) => `${x},${y},${z}`; let commun = 0, plan = 0; const ou = [];
     for (const r of points(N, n => !/^repli|^porte/.test(n))) { const c = cle(C(r[0]), C(r[1]), C(r[2])); (g.get(c) ?? g.set(c, []).get(c)).push(r); }
     for (const r of points(O, n => !/^repli|^porte|^loin-notredame/.test(n))) {
-      let vu = false;
-      for (let i = -1; i < 2 && !vu; i++) for (let j = -1; j < 2 && !vu; j++) for (let h = -1; h < 2 && !vu; h++)
-        vu = (g.get(cle(C(r[0]) + i, C(r[1]) + j, C(r[2]) + h)) ?? []).some(s => s[3] * r[3] + s[4] * r[4] > 0.9 && Math.abs((s[0] - r[0]) * r[3] + (s[1] - r[1]) * r[4]) < 0.35 && Math.hypot(s[0] - r[0], s[1] - r[1], s[2] - r[2]) < 0.6);
+      let vu = false, ras = false;
+      for (let i = -1; i < 2 && !ras; i++) for (let j = -1; j < 2 && !ras; j++) for (let h = -1; h < 2 && !ras; h++)
+        for (const s of g.get(cle(C(r[0]) + i, C(r[1]) + j, C(r[2]) + h)) ?? []) if (s[3] * r[3] + s[4] * r[4] > 0.9 && Math.hypot(s[0] - r[0], s[1] - r[1], s[2] - r[2]) < 0.6) {
+          const e = Math.abs((s[0] - r[0]) * r[3] + (s[1] - r[1]) * r[4]); if (e < 0.35) vu = true; if (e < 0.03) ras = true;
+        }
+      if (ras) plan += r[5];
       if (vu) { commun += r[5]; if (ou.length < 5) ou.push(r.slice(0, 3).map(Math.round)); }
     }
-    expect(commun, JSON.stringify(ou)).toBeLessThan(0.001);
+    expect(plan, JSON.stringify(ou)).toBeLessThan(0.001);
+    // le bout de corniche et la joue de la dernière arcade de la caserne (0,26 m²) s'arrêtent à 20 cm du pavillon : ce n'est pas le même mur ; avant T993, 115 m²
+    expect(commun, JSON.stringify(ou)).toBeLessThan(0.3);
   }, 200_000);
+  it('la longue façade nord de la caserne reste pleine jusqu\'au pavillon : derrière chaque arcade, une vitre ou un mur', () => {
+    const T = [...triangles(O, n => !/^repli|^porte|^loin/.test(n))].filter(t => t.a[0] > 2220 && t.a[0] < 2290 && t.a[1] < -335 && t.a[1] > -360), troue = [];
+    // un regard droit depuis le quai, à 2 et 3 m de haut, tous les 20 cm
+    const touche = (x, z) => T.some(({ a, u, w }) => { const d = u[0] * w[2] - u[2] * w[0]; if (Math.abs(d) < 1e-6) return false; const p = x - a[0], q = z - a[2], s = (p * w[2] - q * w[0]) / d, t = (u[0] * q - u[2] * p) / d; return s >= 0 && t >= 0 && s + t <= 1; });
+    for (let x = 2230; x < 2267; x += 0.2) for (const z of [2, 3]) if (!touche(x, z)) troue.push([+x.toFixed(1), z]);
+    expect(troue).toEqual([]);
+  });
+  it('au ressaut entre la caserne et le pavillon d\'angle, le retour du pavillon est plein, du trottoir à son égout', () => {
+    const T = [...triangles(N, n => n === 'masses'), ...triangles(O, n => !/^repli|^porte|^loin/.test(n))].filter(t => t.a[0] > 2235 && t.a[0] < 2290 && t.a[1] < -335 && t.a[1] > -365), troue = [];
+    // de l'œil au retour, une face tournée vers lui doit arrêter le regard au plus tard à 10 cm derrière le mur (x 2267,4)
+    const arrete = (o, q) => { const v = q.map((c, i) => c - o[i]), L = Math.hypot(...v); return T.some(({ a, u, w, n }) => {
+      const k = n[0] * v[0] + n[1] * v[1] + n[2] * v[2]; if (k > -1e-6) return false;
+      const e = (n[0] * (a[0] - o[0]) + n[1] * (a[1] - o[1]) + n[2] * (a[2] - o[2])) / k; if (e < 0 || e > 1 + 0.1 / L) return false;
+      const p = v.map((c, i) => o[i] + c * e - a[i]), uu = u[0] ** 2 + u[1] ** 2 + u[2] ** 2, uw = u[0] * w[0] + u[1] * w[1] + u[2] * w[2], ww = w[0] ** 2 + w[1] ** 2 + w[2] ** 2, pu = p[0] * u[0] + p[1] * u[1] + p[2] * u[2], pw = p[0] * w[0] + p[1] * w[1] + p[2] * w[2], d = uu * ww - uw * uw;
+      const s = (ww * pu - uw * pw) / d, t = (uu * pw - uw * pu) / d; return s >= -1e-3 && t >= -1e-3 && s + t <= 1.001; }); };
+    for (const o of [[2240, -362, 2.6], [2251, -362, 2.6], [2258, -364, 2.6], [2262, -358, 1.6]]) for (let y = -352.7; y < -351.65; y += 0.1) for (let z = 0.5; z < 29.5; z += 1) if (!arrete(o, [2267.4, y, z])) troue.push([o[0], +y.toFixed(1), z]);
+    expect(troue).toEqual([]);
+  });
 });
 
 describe('sol', () => {
