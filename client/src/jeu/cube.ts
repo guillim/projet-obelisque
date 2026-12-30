@@ -7,10 +7,11 @@ import { SONO } from '@shared/festival';
 import { STAGE } from '@shared/concert';
 import { WALKER_R } from '@shared/walker';
 import { horlogeCube, quandLeCubeArrive } from '../decor/cube';
-import { baisserConcert } from '../audio';
+import { baisserConcert, sourdineTempete } from '../audio';
 import { majTechno } from '../techno';
 import { cars, peds, walker } from './monde';
 import { concertClock } from './foule';
+import { imageTempeteA } from './tempete';
 
 const o = { x: 0, y: 0 };
 // Promeneurs, voitures partagées et joueur ressortent par la face la plus proche, à l'arrêt, avant que les solides n'arrivent
@@ -20,14 +21,15 @@ quandLeCubeArrive(() => {
   if (horsCube(walker.x, walker.y, WALKER_R + 0.05, o)) { walker.x = o.x; walker.y = o.y; walker.vx = walker.vy = 0; }
 });
 
-/** Une fois par image : (x, y), l'auditeur (à pied ou en voiture). */
+/** Une fois par image : (x, y), l'auditeur (à pied ou en voiture). La tempête du campement (jeu/tempete.ts) avance ici, sur la même
+ *  horloge, et rend la part qu'elle laisse à la musique. */
 export function imageCube(x: number, y: number): void {
-  const t = concertClock();
+  const t = concertClock(), sourdine = imageTempeteA(x, y, t);
   horlogeCube(t);
   const kt = cubePose() ? niveauTechno(hypot(x - CUBE.x, y - CUBE.y), hypot(x - SONO.x, y - SONO.y)) : 0;
   const d = Math.max(0, 1 - hypot(x - STAGE.x, y - STAGE.y) / 60), kc = d * Math.sqrt(d);
-  baisserConcert(kt > 0 ? sousLAutre(kc, kt) : 1);
-  majTechno(kc > 0 ? kt * sousLAutre(kt, kc) : kt, t);
+  baisserConcert(kt > 0 ? sousLAutre(kc, kt) : 1); sourdineTempete(sourdine);
+  majTechno((kc > 0 ? kt * sousLAutre(kt, kc) : kt) * sourdine, t);
 }
 
 // --- Caméra : elle entre dans le cube sans rien changer (ses faces ne se dessinent que du dehors : de l'intérieur on voit le joueur
