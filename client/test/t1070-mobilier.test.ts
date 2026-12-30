@@ -37,17 +37,17 @@ test('chaque pièce des deux lieux est isolée, avec les triangles de son modèl
   for (const l of [h, g]) { const vus = l.flatMap(q => q.tris.map(t => t.join())); expect(new Set(vus).size).toBe(vus.length); }
 });
 test('un rayon élargi prend des voisins : le compte n’y est plus, la pièce resterait simple', () => {
-  const S = SIMPLES.mat.profil, avant = S.map(p => [...p] as [number, number]); S.forEach(p => { p[1] = 2; });
+  const S = SIMPLES.mat[0], avant = S.map(p => [...p] as [number, number]); S.forEach(p => { p[1] = 2; });
   try { expect(compte(fin(isoler(L.haussmann.p, cuites(L.haussmann)))).mat).toBeLessThan(22); } finally { S.splice(0, S.length, ...avant); }
 });
 test('isoler rend la main : une étape lit peu de places de sommets, quel que soit le nombre de pièces', () => {
-  // compté du dehors, sur les lectures du tampon des places ; au plus 9 par comparaison (trois sommets) et 2 par triangle, plus la dernière case
+  // compté du dehors, sur les lectures du tampon des places ; au plus 9 par comparaison (trois sommets), autant pour l'aire de ceux qu'on garde, et 2 par triangle, plus la dernière case
   for (const nom of LIEUX) {
     let lues = 0, pire = 0, total = 0;
     const c = L[nom].geos.map(g => { const a = g.attributes.position.array, h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(g.index);
-      h.setAttribute('position', { array: new Proxy(a, { get: (t, k) => { lues++; return t[k as unknown as number]; } }), itemSize: 3 } as unknown as THREE.BufferAttribute); return { g: h, fixe: g.index!.count }; });
+      h.setAttribute('position', Object.assign(new THREE.BufferAttribute(a, 3), { array: new Proxy(a, { get: (t, k) => { lues++; return t[k as unknown as number]; } }) })); return { g: h, fixe: g.index!.count }; });
     const it = isoler(L[nom].p, c); for (let r = it.next(); ; r = it.next()) { pire = Math.max(pire, lues); total += lues; lues = 0; if (r.done) break; }
-    expect(total).toBeGreaterThan(20000); expect(pire).toBeLessThan(PAS * 9 + 500);
+    expect(total).toBeGreaterThan(20000); expect(pire).toBeLessThan(PAS * 10 + 500);
   }
   expect(PAS).toBeLessThanOrEqual(4000);
 });
@@ -77,7 +77,7 @@ test('de près la pièce cuite est dégénérée et le modèle dessiné, de loin
   const l = L.haussmann, avant = l.geos.map(g => g.index!.array.slice());
   const mob = monter(l.p, l.geos), aire = (i: number) => { const a = l.geos.reduce((s, g) => { let n = 0; const x = g.index!.array; for (let k = 0; k < x.length; k += 3) if (x[k] === x[k + 1] && x[k] === x[k + 2]) n++; return s + n; }, 0); return a - i; };
   const b = mob.pieces.find(q => q.genre === 'kiosque')!, metal = mob.mailles[0], base = aire(0);
-  expect(metal.visible).toBe(false); let pire = 0;
+  expect(metal.geometry.drawRange.count).toBe(0); let pire = 0;
   for (const q of mob.pieces) { mob.maj(q.x, q.y); pire = Math.max(pire, mob.mailles.reduce((n, o) => n + o.geometry.drawRange.count / 3, 0)); }
   // partout dans la rue, pas seulement au pied d'une pièce : les modèles entrés moins les pièces cuites parties
   const N = Object.fromEntries(Object.entries(MODELES).map(([k, f]) => { const o = f(); return [k, (o.metal.index!.count + (o.images?.index!.count ?? 0)) / 3]; }));
