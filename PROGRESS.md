@@ -11770,3 +11770,25 @@ Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `client/src/
 - **Teinte à l'écran**, pixels sombres de la vue, pièce simple puis détaillée : `haussmann` de près 5,7 / 18,2 / 21,3 puis 5,9 / 17,1 / 16,1 (28,4 de bleu avant la retouche) ; `garnier` à la caméra du jeu 18,8 / 21,3 / 26,9 puis 18,7 / 21,6 / 26,4.
 - **Coûts.** Triangles par pièce inchangés (111 à 194, lanterne 450), donc temps d'image non remesuré. Page 4 987 502 → 4 987 984 octets (+ 482). Étape la plus longue du relevé 15,2 ms (hors navigateur, Mac). Balayage : 0 retour, 0 éclair, 13 199 sommets.
 - **Non vérifié** : iPhone, échange image par image, vitest entier, autres essais de rendu.
+
+## T1201 — calculs répétés, partie zones (31 déc.)
+
+**Fait.** `rangEn` et `zoneEn` (donc `enVue`) ne lisent plus que les zones dont une boîte touche la case de 16 m du point (`shared/zones.ts`, table construite à la première demande sur le catalogue fixe ; hors de l'emprise de toutes les boîtes ou `NaN` : liste vide, aucune mémoire ajoutée). `placesDe` ne teste que les solides proches de la ligne de places. `etatZones` groupe les devantures une fois. `travees.ts` écrit directement dans un `Float32Array`. Bancs : table des zones lue une fois par image (t582, t608, zones-chaine, zones-boucle), `expect` seulement en échec (t825), clés numériques (`lieu/route.mjs`), boîtes d'aire parcourues sur leur seule emprise (`lieu/passage.mjs`).
+
+**Preuves.** `t1201-zones-rapides` compare avec le balayage complet (plus de 10 000 points, couples vus et cachés, 4 000 tirages de places) ; il devient rouge si l'emprise, les cases ou la portée des solides sont rétrécies. Chemins et routes écrits par les bancs (7 et 26) identiques octet pour octet avant/après.
+
+**CPU** (`user`, secondes, un seul ouvrier, deux passes alternées sur un Mac chargé) :
+
+| Essai | Avant | Après |
+|---|---|---|
+| t825-traversees | 60,8 / 59,7 | 42,3 / 41,9 |
+| t824-traversees | 27,2 / 27,5 | 19,7 / 19,6 |
+| t608-carrefour | 41,2 / 41,4 | 13,9 / 13,8 |
+| t823-traversees | 33,9 / 33,2 | 22,5 / 22,5 |
+| t822 | 29,6 / 29,4 | 21,2 / 21,4 |
+| t928-traversee-capucines | 61,4 / 62,4 | 40,0 / 40,0 |
+| t423-rues | 34,0 / 34,3 | 34,3 / 34,4 |
+
+t423-rues est dominé par `decor/devant.ts` (T1202). Reste au profil de t823 : `pasZones` 8 % (logique répartie), `siegesDe` 6,5 % (18 % avant).
+
+**Limites.** Gain dans la page non mesuré (les recherches et `travees.ts` y servent aussi). Essais de rendu et vitest complet non lancés. `t241-alloc` (vue du concert, 19 Ko contre 10) échoue ici de la même façon sur la base.
