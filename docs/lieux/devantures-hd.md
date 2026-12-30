@@ -61,14 +61,14 @@ python3 tools/lieux/commun/pres_auto.py <lieu> --retirer <clé> …       # au b
 - *Mur qu'on ne peut pas ôter*, ou `LAISSÉE DE CÔTÉ` pendant `--batir` : la boutique garde sa devanture simple, la rue continue.
 - *Trop étroite ou trop large* : 2,4 à 14 m, et les trois plages de la pharmacie.
 - *Faite à la main*, *à part* : on n'y touche jamais.
-- *La façade a changé depuis la pose* (T1064). Déplacée, élargie, ou commerce changé : `--batir` refuse et la nomme, `--poser <clé>` met la fiche à jour et le dit. Disparue du relevé : la fiche la garde et l'outil le dit à chaque pose ; elle ne sort que par `--retirer <clé>`.
+- *La façade a changé depuis la pose* (T1064). Déplacée, élargie, ou commerce changé : `--batir` refuse et la nomme, `--poser <clé>` met la fiche à jour et le dit ; un commerce changé y reçoit aussi la `variante` du nouveau métier. Disparue du relevé : la fiche la garde et l'outil le dit à chaque pose ; elle ne sort que par `--retirer <clé>`.
 
 **Après le bâti**
 1. Regarder chaque boutique à 3 m, de face et des deux biais, HD coupée puis montrée (`__game.presZones(false|true)`), **les rues voisines affichées** (`__game.zones()` : état `ouverte`) : un mur voisin ne se voit que de biais, et si sa rue est là. Un défaut se corrige dans l'outil, jamais au cas par cas ; puis reprendre à la commande 4.
    - Caméra libre : elle efface ce qui la sépare du joueur et montre des murs creux. Mettre `SUJET.value.w = 0` (`src/decor/efface.ts`) et photographier dans `avecTrame(false, …)` (`src/decor/devant.ts`) ; après `presZones`, quelques `imageDesZones` avant la photo, sinon la HD y est encore. Avant et après dans la même session.
    - Façade d'une rue de côté, hors de l'aire de jeu : poster le joueur devant la façade voisine, sinon le lieu se referme.
    - Mettre côte à côte les boutiques d'un même métier : deux hôtels se copiaient, seul l'essai `t995` l'a vu.
-   - `npx vitest run t743` avant de croire la rue finie : l'outil pousse d'au plus 24 cm la pièce de laiton qui renvoie le soleil, et la laisse en étoile blanche s'il n'y arrive pas (cinq boutiques sur 16 aux Mathurins). Remède : une autre `variante` de la boutique dans `fiche.json`, puis `--batir` ; `--poser` ne retouche jamais la `variante` d'une boutique déjà inscrite.
+   - `npx vitest run t743` avant de croire la rue finie : l'outil pousse d'au plus 24 cm la pièce de laiton qui renvoie le soleil, et la laisse en étoile blanche s'il n'y arrive pas (cinq boutiques sur 16 aux Mathurins) ; `--batir` la nomme alors (`ATTENTION … garde une étoile de soleil`). Remède : une autre `variante` de la boutique dans `fiche.json`, puis `--batir` ; `--poser` ne retouche la `variante` d'une boutique déjà inscrite que si son commerce a changé.
 2. `cd client`, puis `npm run check -- --lieu <lieu>` (et chaque voisin monté de version), `npx vitest run t743 t995 garnitures t736 t758 commerces b1108 t1028`, `node test/docs.mjs`.
 3. Valider ensemble la fiche, `pres.py`, `devantures.json`, `simple.json`, les paquets et les versions des voisins.
 
@@ -1155,6 +1155,8 @@ Un local de moins de 2,4 m reste refusé par l'outil (`amcarats`, `amcordonnier`
 
 - **Un mur peint porte ses propres tableaux vides.** Celui de la boulangerie en a deux : `mur` choisit le départ et le sens pour qu'un seul se voie, sous l'ardoise écrite ; au-delà de 9,9 m il en vient un second, écrit aussi, comme dans la boutique modèle. Un autre mur peint : regarder d'abord ce qui y est dessiné.
 - **Boucle sans fin (B1487, B1490, B1492, fermées).** `salle` avance le long du mur par pas flottants ; un pas qui tombe un cheveu avant la fin du motif n'avançait plus. Les sept métiers qui déplient leur mur ainsi (`agence`, `bijoux`, `boulangerie`, `cafe`, `hotel`, `rapide`, `restaurant`) passent au motif suivant quand le reste est nul (`k + 1, 0.0`). **Un métier neuf le fait aussi** ; `garnitures-metiers.test.mjs` rejoue, pour chacun des sept, des départs qui bloquaient : ôter la garde d'un seul le fait rougir (T1064 ; avant, deux métiers sur sept étaient protégés). Un métier neuf s'ajoute à la liste de cet essai.
+- **Pied des façades de pierre (`bout_de_pied`, T1064).** Le bas des glaces avance de 5 à 10 cm, la pierre de 2 seulement : ses deux bouts se ferment, sinon le sol de la salle se voit de biais. `b1108` le mesure pour chaque boutique posée. Reste : sur les façades en bois, le rebord dépasse la pile de 3 cm sur 3,5 cm de haut, bout ouvert.
+- **Étoiles connues, rue Tronchet** : `marechal` (lampadaire) et `marionnette` (flacon géant), dites par `--batir`, non reprises.
 
 ### Une nouvelle rue : temps
 
