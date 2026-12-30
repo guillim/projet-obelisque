@@ -5,15 +5,20 @@ import fs from 'node:fs';
 import * as THREE from 'three';
 import { nomPaquet, ZONES } from '@shared/zones';
 import { deBase64, decompresser, lirePaquet, type PaquetZone } from '../src/zones/paquet';
-import { estPres, isoler, LIEUX_MOBILIER, LOIN, MARGE, monterMobilier, PAS, percer, SEUIL, SIMPLES, type Mobilier, type Piece } from '../src/zones/mobilier';
+import { estPres, isoler, LOIN, MARGE, monterMobilier, PAS, percer, reserveNeuve, servir, SEUIL, SIMPLES, type Mobilier, type Piece } from '../src/zones/mobilier';
 import { WebGLAttributes } from 'three/src/renderers/webgl/WebGLAttributes.js';
 import { MODELES, ouvertureRue, platanePres, SOMMETS_PLATANE } from '../src/zones/mobilier-modeles';
 
 const fin = <T,>(g: Generator<void, T, void>): T => { for (;;) { const r = g.next(); if (r.done) return r.value; } };
 interface Lieu { p: PaquetZone; geos: THREE.BufferGeometry[]; sol: THREE.BufferGeometry }
-const L: Record<string, Lieu> = {};
+const L: Record<string, Lieu> = {}, LIEUX = ['haussmann', 'garnier'], M = new THREE.MeshBasicMaterial();
+/** Un lieu servi seul par sa propre réserve ; aucune de ses pièces n'est posée en copie. */
+const monter = (p: PaquetZone, geos: THREE.BufferGeometry[]) => {
+  const mob = fin(monterMobilier(p, geos.map(g => ({ g, fixe: g.index!.count })), [], null)) as Mobilier, r = reserveNeuve(M, M);
+  return { pieces: mob.pieces, refaire: mob.refaire, mailles: r.mailles, maj: (x: number, y: number) => servir(r, [mob], x, y) };
+};
 beforeAll(async () => {
-  for (const nom of LIEUX_MOBILIER) {
+  for (const nom of LIEUX) {
     const cat = ZONES.find(z => z.nom === nom)!, p = lirePaquet(await decompresser(deBase64(fs.readFileSync(new URL(`../public/zones/${nomPaquet(cat)}`, import.meta.url), 'utf8'))), cat);
     const geo = (m: PaquetZone['mailles'][number]) => { const g = new THREE.BufferGeometry(); for (const k in m.att) g.setAttribute(k, new THREE.BufferAttribute(m.att[k].a, m.att[k].t)); g.setIndex(new THREE.BufferAttribute(m.idx.slice(), 1)); return g; };
     L[nom] = { p, geos: p.mailles.filter(m => m.mat === 'vcFlat' && !m.modele).map(geo), sol: geo(p.mailles.find(m => m.nom === `${nom}-sol`)!) };
@@ -37,7 +42,7 @@ test('un rayon élargi prend des voisins : le compte n’y est plus, la pièce r
 });
 test('isoler rend la main : une étape lit peu de places de sommets, quel que soit le nombre de pièces', () => {
   // compté du dehors, sur les lectures du tampon des places ; au plus 9 par comparaison (trois sommets) et 2 par triangle, plus la dernière case
-  for (const nom of LIEUX_MOBILIER) {
+  for (const nom of LIEUX) {
     let lues = 0, pire = 0, total = 0;
     const c = L[nom].geos.map(g => { const a = g.attributes.position.array, h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(g.index);
       h.setAttribute('position', { array: new Proxy(a, { get: (t, k) => { lues++; return t[k as unknown as number]; } }), itemSize: 3 } as unknown as THREE.BufferAttribute); return { g: h, fixe: g.index!.count }; });
@@ -59,8 +64,8 @@ test('un échange entre la réécriture d’un index et le rendu suivant n’en 
   type Tampon = { a: Uint16Array | Uint32Array }; let lie: Tampon;
   const gl = { createBuffer: () => ({}), bindBuffer: (_: number, b: Tampon) => { lie = b; }, bufferData: (_: number, a: Uint16Array) => { lie.a = a.slice(); },
     bufferSubData: (_: number, o: number, a: Uint16Array, d = 0, n = a.length) => { lie.a.set(a.subarray(d, d + n), o / a.BYTES_PER_ELEMENT); } };
-  const carte = (WebGLAttributes as unknown as (gl: object) => { update: (a: THREE.BufferAttribute, type: number) => void; get: (a: THREE.BufferAttribute) => { buffer: Tampon } })(gl), l = L.haussmann, M = new THREE.MeshBasicMaterial(), geos = l.geos.map(g => { const h = g.clone(); h.setIndex(new THREE.BufferAttribute(g.index!.array.slice(), 1)); return h; });
-  const mob = fin(monterMobilier(l.p, geos.map(g => ({ g, fixe: g.index!.count })), [], M, M)) as Mobilier, rendre = () => geos.forEach(g => carte.update(g.index!, 34963));
+  const carte = (WebGLAttributes as unknown as (gl: object) => { update: (a: THREE.BufferAttribute, type: number) => void; get: (a: THREE.BufferAttribute) => { buffer: Tampon } })(gl), l = L.haussmann, geos = l.geos.map(g => { const h = g.clone(); h.setIndex(new THREE.BufferAttribute(g.index!.array.slice(), 1)); return h; });
+  const mob = monter(l.p, geos), rendre = () => geos.forEach(g => carte.update(g.index!, 34963));
   const pareil = () => geos.forEach(g => expect(carte.get(g.index!).buffer.a).toEqual(g.index!.array));
   mob.maj(46, 1043); rendre(); pareil();
   // comme `recouper` : un bout changé loin des pièces, plages vidées ; puis le joueur avance, sans rendu entre les deux
@@ -69,24 +74,24 @@ test('un échange entre la réécriture d’un index et le rendu suivant n’en 
   mob.maj(1e4, 1e4); rendre(); pareil();
 });
 test('de près la pièce cuite est dégénérée et le modèle dessiné, de loin l’inverse, index rendu à l’identique', () => {
-  const l = L.haussmann, avant = l.geos.map(g => g.index!.array.slice()), M = new THREE.MeshBasicMaterial();
-  const mob = fin(monterMobilier(l.p, l.geos.map(g => ({ g, fixe: g.index!.count })), [], M, M)) as Mobilier, aire = (i: number) => { const a = l.geos.reduce((s, g) => { let n = 0; const x = g.index!.array; for (let k = 0; k < x.length; k += 3) if (x[k] === x[k + 1] && x[k] === x[k + 2]) n++; return s + n; }, 0); return a - i; };
+  const l = L.haussmann, avant = l.geos.map(g => g.index!.array.slice());
+  const mob = monter(l.p, l.geos), aire = (i: number) => { const a = l.geos.reduce((s, g) => { let n = 0; const x = g.index!.array; for (let k = 0; k < x.length; k += 3) if (x[k] === x[k + 1] && x[k] === x[k + 2]) n++; return s + n; }, 0); return a - i; };
   const b = mob.pieces.find(q => q.genre === 'kiosque')!, metal = mob.mailles[0], base = aire(0);
-  expect(metal.userData.loin).toBe(true); let pire = 0;
-  for (const q of mob.pieces) { mob.maj(q.x, q.y); pire = Math.max(pire, mob.mailles.reduce((n, o) => n + (o.userData.loin ? 0 : o.geometry.drawRange.count / 3), 0)); }
+  expect(metal.visible).toBe(false); let pire = 0;
+  for (const q of mob.pieces) { mob.maj(q.x, q.y); pire = Math.max(pire, mob.mailles.reduce((n, o) => n + o.geometry.drawRange.count / 3, 0)); }
   // partout dans la rue, pas seulement au pied d'une pièce : les modèles entrés moins les pièces cuites parties
   const N = Object.fromEntries(Object.entries(MODELES).map(([k, f]) => { const o = f(); return [k, (o.metal.index!.count + (o.images?.index!.count ?? 0)) / 3]; }));
   const X = mob.pieces.map(q => q.x), Y = mob.pieces.map(q => q.y); let rue = 0;
   for (let x = Math.min(...X); x < Math.max(...X); x += 1) for (let y = Math.min(...Y); y < Math.max(...Y); y += 1) { const n = mob.pieces.reduce((n, q) => n + (estPres(Math.hypot(q.x - x, q.y - y), true, q.genre) ? N[q.genre] - q.tris.length : 0), 0); rue = Math.max(rue, n); }
   expect(rue).toBeLessThan(9150);
   mob.maj(b.x, b.y); const pres = mob.pieces.filter(q => q.pres);
-  expect(pres.length).toBeGreaterThan(3); expect(aire(base)).toBe(pres.reduce((n, q) => n + q.tris.length, 0)); expect(metal.userData.loin).toBe(false);
+  expect(pres.length).toBeGreaterThan(3); expect(aire(base)).toBe(pres.reduce((n, q) => n + q.tris.length, 0)); expect(metal.visible).toBe(true);
   // une annexe réécrit l'index en entier : les pièces cuites restent parties
   l.geos.forEach((g, k) => (g.index!.array as Uint16Array).set(avant[k])); mob.refaire(); expect(aire(base)).toBe(pres.reduce((n, q) => n + q.tris.length, 0));
-  mob.maj(1e4, 1e4); l.geos.forEach((g, k) => expect(g.index!.array).toEqual(avant[k])); expect(metal.userData.loin).toBe(true);
+  mob.maj(1e4, 1e4); l.geos.forEach((g, k) => expect(g.index!.array).toEqual(avant[k])); expect(metal.visible).toBe(false);
   expect(pire).toBeLessThan(10000);
   // Garnier, ses candélabres et ses feux : le même budget
-  const g = L.garnier, m2 = fin(monterMobilier(g.p, cuites(g), [], M, M)) as Mobilier; let pire2 = 0;
+  const g = L.garnier, m2 = monter(g.p, g.geos); let pire2 = 0;
   for (const q of m2.pieces) { m2.maj(q.x, q.y); pire2 = Math.max(pire2, m2.mailles[0].geometry.drawRange.count / 3); }
   expect(pire2).toBeLessThan(10000);
 });
@@ -99,7 +104,7 @@ test('les modèles gardent la hauteur et le pied des pièces simples', () => {
   const boite = (a: ArrayLike<number>) => [0, 1, 2].map(c => Math.max(...Array.from(a).filter((_, i) => i % 3 === c))); boite(m).forEach((v, c) => expect(Math.abs(v - boite(p.position)[c])).toBeLessThan(0.1));
 });
 test('chaque corbeille a son sac, son poteau du côté de la pièce cuite, et tient dans 400 triangles', () => {
-  for (const nom of LIEUX_MOBILIER) {
+  for (const nom of LIEUX) {
     const l = L[nom], c = fin(isoler(l.p, cuites(l))).filter(q => q.genre === 'corbeille');
     expect(c.length).toBe(l.p.sim.solides.filter(s => s.tag === 'zone-corbeille').length);
     for (const q of c) {

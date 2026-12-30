@@ -29,7 +29,7 @@ import { auSoleil, BASE_DEDANS, CIEL_BAS, figerDedans, lumiereDedans, oeilDe, ty
 import { LUM } from '../personnages/lum';
 import { hdBase } from '../hd';
 import { rives } from './rives';
-import { LIEUX_MOBILIER, monterMobilier, type Mobilier } from './mobilier';
+import { monterMobilier, reserveNeuve, SANS_MOBILIER, servir, type Mobilier, type Reserve } from './mobilier';
 import { platanePres, SOMMETS_PLATANE } from './mobilier-modeles';
 import { VITRE_LEVEE, VITRE_REFLET, vitreSansPalais } from '../decor/vitrages';
 
@@ -270,8 +270,11 @@ function partVue(a: Active, g: THREE.BufferGeometry, ordre: number, transparent:
 /** T1070 : l'atlas de feuilles deux fois plus fin (tools/map/feuilles_fines.py), mêmes cases que celui des paquets, demandé une fois et partagé ;
  *  absent, le lieu garde le sien. */
 let feuilles: Promise<THREE.Texture> | null = null;
+/** T1111 : les deux maillages du mobilier proche, communs à tous les lieux, et les lieux servis à cette image. */
+let reserve: Reserve | null = null;
+const SERVIS: Mobilier[] = [];
 async function feuillesFines(a: Active, h: Hote): Promise<void> {
-  const m = a.mats.get('z-feuilles') as THREE.MeshBasicMaterial | undefined; if (!m || location.protocol === 'file:') return;
+  const m = a.mats.get('z-feuilles') as THREE.MeshBasicMaterial | undefined; if (!m || location.protocol === 'file:' || a.paquet!.tex.find(t => t.nom === 'feuilles')?.l !== 512 || a.paquet!.tex.find(t => t.nom === 'feuilles')?.h !== 256) return;
   try {
     const t = await (feuilles ??= (async () => {
       const p = { tex: [{ nom: 'f', c: 0, type: 'image/webp', aniso: 4, srgb: true, data: deBase64(await (await fetch('tex/feuilles-1.txt', { credentials: 'same-origin' })).text()) } as TexZone] } as PaquetZone, im = new Map<string, ImageBitmap>();
@@ -287,7 +290,8 @@ function* chantier(a: Active): Generator<true | void, void, void> {
   a.deblai?.(p);
   if (plus) { p.sim.solides.push(...plus.solides()); if (plus.aires) p.sim.aire.push(...plus.aires()); }   // avant les gens : personne ne traverse un manège ou un train
   const mats = a.mats = new Map(), tex = a.tex = new Map<string, THREE.Texture>();
-  let attendu = 0; const commun = LIEUX_MOBILIER.includes(a.cat.nom);
+  // le masque des matières du sol, gardé d'ici au mobilier : la texture envoyée, ses octets sont lâchés
+  let attendu = 0, platane = 0; const masque = p.tex.find(t => t.nom === 'sol-m')?.data;
   for (const t of p.tex) {
     // B549 : une texture ne s'envoie pas dans l'image où un autre paquet envoie les siennes, sauf à attendre trop longtemps
     while (envoiEnCours && attendu < ATTENTE_MAX) { attendu++; yield; }
@@ -304,7 +308,7 @@ function* chantier(a: Active): Generator<true | void, void, void> {
   for (const m of p.mailles) {
     if (!m.modele && !mats.has(m.mat)) mats.set(m.mat, materiau(h.scene, m.mat));
     const mat = mats.get(m.mat); if (!mat && !m.modele) throw new Error(`matériau inconnu : ${m.mat}`);
-    if (m.modele && m.nom === 'platane' && commun && m.att.position.a.length === 3 * SOMMETS_PLATANE) { const { index, ...att } = platanePres(m.att.position.a); m.idx = index; for (const k in att) m.att[k] = { a: att[k as keyof typeof att], t: 3 }; }
+    if (m.modele && m.nom === 'platane' && m.att.position.a.length === 3 * SOMMETS_PLATANE) { const { index, ...att } = platanePres(m.att.position.a); platane = (index.length - m.idx.length) / 3; m.idx = index; for (const k in att) m.att[k] = { a: att[k as keyof typeof att], t: 3 }; }
     const g = geometrieDe(m), traiter = traiteur(a, m, p.mats);
     if (m.mat === 'z-seine' || m.mat === 't38-seine') rives(g, m.mat === 'z-seine');
     // T783 : l'appareil de la pierre des quais se lit dans `aLocal` (T390), que le paquet n'a pas : ses positions, le même tampon
@@ -325,12 +329,15 @@ function* chantier(a: Active): Generator<true | void, void, void> {
     a.copies.maj(joueurX, joueurY); a.mailles.push(...a.copies.mailles); a.geometries.push(...a.copies.geometries);
     yield;
   }
-  if (commun) {
-    // T1070 : les pièces simples cuites cèdent la place, de près, à celles de la bibliothèque commune
-    const metal = materiau(h.scene, 'vcMetal'), im = h.scene.getObjectByName('t321-affiches') as THREE.Mesh | undefined, de = (mat: string) => a.mailles.filter(o => (o.material as THREE.Material).name === mat && !o.userData.vus && !o.userData.annexe).map(o => o.geometry);
-    if (metal && im) a.mobilier = yield* monterMobilier(p, de('vcFlat').map(g => ({ g, fixe: a.coupes.find(c => c.g === g)?.d.tete.length ?? g.index!.count })), de('z-sol'), metal, hdBase(im.material as THREE.Material));
-    if (a.mobilier) { a.mailles.push(...a.mobilier.mailles); a.geometries.push(...a.mobilier.mailles.map(o => o.geometry)); }
-    void feuillesFines(a, h); yield;
+  void feuillesFines(a, h);
+  if (!SANS_MOBILIER.includes(a.cat.nom)) {
+    // T1070, T1111 : les pièces simples, cuites ou posées en copies, cèdent la place, de près, à celles de la bibliothèque commune
+    const metal = materiau(h.scene, 'vcMetal'), im = h.scene.getObjectByName('t321-affiches') as THREE.Mesh | undefined, de = (mat: RegExp) => a.mailles.filter(o => mat.test((o.material as THREE.Material).name) && !o.userData.vus && !o.userData.annexe).map(o => o.geometry);
+    if (metal && im) {
+      reserve ??= reserveNeuve(metal, hdBase(im.material as THREE.Material));
+      a.mobilier = yield* monterMobilier(p, de(/^vcFlat$/).map(g => ({ g, fixe: a.coupes.find(c => c.g === g)?.d.tete.length ?? g.index!.count })), de(/^z-(.+-)?sol$/), a.copies, platane, masque);
+    }
+    yield;
   }
   if (plus) { const q = yield* plus.mailles(); for (const o of q.mailles) { o.userData.mobile = q.mobiles.includes(o); a.mailles.push(o); a.geometries.push(o.geometry); } yield; }
   // T280 puis T270 : gens assis et voitures garées (leurs solides rejoignent ceux du paquet avant l'ouverture) puis passants, par tranches
@@ -339,13 +346,14 @@ function* chantier(a: Active): Generator<true | void, void, void> {
   a.garees = garer(p.sim, p.vie, a.cat, passagesPeints(p.mailles)); if (a.cat.gareesVues) for (const g of a.garees) g.vue = true; yield;
   a.peuple = yield* peuplerPas(p.sim, p.vie, a.cat);
   a.peuple.assis = a.assis;
-  let lies = false; const groupe = new THREE.Group(); for (const o of a.mailles) groupe.add(o);
+  let lies = false; const groupe = new THREE.Group(), neuve = a.mobilier && reserve && !reserve.prete ? reserve : null, aChauffer = neuve ? [...a.mailles, ...neuve.mailles] : a.mailles; for (const o of aChauffer) groupe.add(o);
   // les programmes sont demandés sans rien dessiner (ceux de la place servent déjà : rien à lier pour le pilote) ; borne de 3 s
   // T263 : le décor de la zone suit la règle du décor tramé ; ses jumeaux sont demandés image après image (decor/devant.ts)
   inscrire(groupe);
   h.renderer.compileAsync(groupe, h.camera, h.scene).then(() => { lies = true; }, () => { lies = true; });
   const t = performance.now(); while (!lies && performance.now() - t < 3000) yield;
-  yield* chauffer(a.mailles, hote!.scene, () => images);
+  yield* chauffer(aChauffer, hote!.scene, () => images);
+  if (neuve) { neuve.prete = true; for (const o of neuve.mailles) o.visible = o.geometry.drawRange.count > 0; }
 }
 function liberer(a: Active): void {
   fermerZone(a.cat.nom, a.cat.porte); a.inscrite = false; montrer(a, false);
@@ -1055,7 +1063,6 @@ export function imageZones(envoi = false, tranche = TRANCHE_MS): void {
     const vue = a.montree;
     if (vue && a.annexes.length) reglerAnnexes(a);
     if (vue && a.copies && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) a.copies.maj(joueurX, joueurY);
-    if (vue) a.mobilier?.maj(joueurX, joueurY);
     // T271 : ce que la caméra a tout entier dans son dos n'est pas dessiné
     if (hote && vue && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) {
       if (a.cat.axe) desaxer(a);
@@ -1070,6 +1077,8 @@ export function imageZones(envoi = false, tranche = TRANCHE_MS): void {
     catch (err) { rater(a, String((err as Error)?.message ?? err)); a.cycle.etat = 'charge'; }
     if (a.mes) a.mes.tranche = Math.max(a.mes.tranche, performance.now() - t0);
   }
+  // T1111 : après les copies de tous les lieux, qui disent combien de platanes proches sont dessinés
+  if (reserve?.prete) { SERVIS.length = 0; for (const a of zones) if (a.montree && a.mobilier) SERVIS.push(a.mobilier); servir(reserve, SERVIS, joueurX, joueurY); }
   if (DEVANTURES.length) imagePres(envoi, tranche, !bati);
   if (CHAINE) dresserBarrieres();
 }
