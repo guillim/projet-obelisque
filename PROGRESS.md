@@ -11442,6 +11442,15 @@ Règles et limites : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `
 - **`amsterdam`** : 61 façades relevées au lieu de 62, `am-okiliam` étant redessinée à son numéro (T1042).
 - **Non faits** : essais de rendu, temps d'image, vitest entier, iPhone.
 
+## T1100 : page de test de charge sur iPhone (30 décembre)
+
+Ce qu'elle mesure, comment noter un résultat, limites : `docs/domaines/performance.md`, « Load limits on a real iPhone ». Mise à jour de l'artefact : `docs/domaines/livraison.md`.
+
+- **Pas de copie du jeu.** `client/charge/vite.config.ts` part de l'`index.html` du jour et remplace le script du jeu ; s'il change de forme, la construction s'arrête. Les scripts `maj` et `recharge` sont ôtés : ils emmèneraient vers la page publiée.
+- **Le jeu garde sa boucle.** `trame.ts` prend `requestAnimationFrame` avant lui : la mesure lit l'heure de chaque image, et arrête le rendu pendant les pauses.
+- **Jeu inchangé** : `dist/index.html` de 4 995 191 octets, même sha256 avec et sans la page (écart 0).
+- **Essayé sur ordinateur** (Chrome, paliers raccourcis, aucun chiffre à garder) : choix du modèle, téléphone tenu droit puis retourné, Stop puis reprise, onglet caché, page rechargée en plein palier, carte graphique reprise, processeur ralenti cinq fois (seuils trouvés, arrêt sous 30), test de chaleur raccourci. Puis dans un cadre d'une autre origine, comme sur claude.ai : départ, 37 paquets lus, copie, résultat retrouvé après rechargement. Si le cadre refuse le stockage, la page prévient au départ et un rechargement perd l'essai.
+- **Non vérifié** : tout iPhone, la page menée au bout dans l'artefact lui-même (il demande une connexion), le verrou d'écran (refusé dans un cadre : l'écran peut se mettre en veille, la page le voit et s'arrête). Essais de rendu et vitest entier non lancés.
 ## T1064 : outil de pose, défauts trouvés à la relecture de T1056 (30 décembre)
 
 - **Soleil faux dans une rue en biais, deux défauts.** (1) `relever` tournait le soleil et ne le remettait pas : le `--batir` de la même commande cuisait sous ce soleil. (2) Les modules déjà chargés gardaient, eux, l'ancien soleil pendant le relevé : la `lumiere` de `devantures.json` était fausse pour toutes les façades de `mathurins` (34), `malesherbes` (67), `amsterdam` (61), `vignon` (132), `augustin` (36) et `havre` (3), aucun autre champ ne changeant. `jour_du_lieu` tourne le soleil partout, puis le rend.

@@ -1,0 +1,88 @@
+<style>
+#essai{position:fixed;inset:0;z-index:60;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;
+  background:#f7f0e2;color:#2a2233;color-scheme:light;font:400 16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-align:left;
+  padding:calc(16px + var(--st)) calc(16px + var(--sr)) calc(20px + var(--sb)) calc(16px + var(--sl))}
+#essai section{max-width:720px;margin:0 auto}
+#essai [hidden]{display:none!important}
+#essai h1{font-size:24px;line-height:1.2;margin:0 0 8px}
+#essai h2{font-size:17px;line-height:1.3;margin:0 0 6px}
+#essai p{margin:0 0 12px}
+#essai ul{margin:0 0 16px;padding-left:20px}
+#essai li{margin:0 0 4px}
+#essai .champs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:0 0 16px}
+#essai label{display:block;font-weight:600;font-size:15px}
+#essai select,#essai input,#essai textarea{display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:4px;padding:8px 10px;font:400 16px/1.3 inherit;font-family:inherit;
+  color:#2a2233;background:#fff;border:1px solid #8b8078;border-radius:8px;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+#essai textarea{height:220px;font-size:14px}
+#essai .aide{font-weight:400;font-size:14px;color:#5d5362}
+#essai button{min-height:44px;padding:10px 18px;font:600 16px/1.2 inherit;font-family:inherit;color:#2a2233;background:#fff;border:1px solid #8b8078;border-radius:8px;touch-action:manipulation}
+#essai button.oui{color:#fff;background:#2a2233;border-color:#2a2233}
+#essai :focus-visible{outline:3px solid #b3660a;outline-offset:2px}
+#essai .suite{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
+#essai .avis{padding:10px 12px;background:#fff;border:1px solid #b3660a;border-radius:8px}
+#essai .montees{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:0 0 16px}
+#essai .montee{padding:12px;background:#fff;border:1px solid #d9cdb8;border-radius:8px}
+#essai dl{margin:0}
+#essai dt{font-size:14px;color:#5d5362}
+#essai dd{margin:0 0 8px;font-weight:600;font-variant-numeric:tabular-nums}
+#essai .petit{font-size:14px;color:#5d5362;margin:0 0 4px}
+#essai progress{display:block;width:100%;height:10px;margin:0 0 12px;accent-color:#2a2233}
+/* pendant la mesure : le jeu se voit en entier, un seul bandeau, et tous les touchers s'arrêtent ici */
+#essai.mesure{background:none;overflow:hidden;touch-action:none;padding:0}
+#essai.mesure section{max-width:none}
+#essai .bandeau{position:absolute;left:calc(8px + var(--sl));right:calc(8px + var(--sr));top:calc(6px + var(--st));display:flex;gap:10px;align-items:center;
+  padding:6px 6px 6px 12px;background:#2a2233;color:#fff;border-radius:10px;font-size:14px;line-height:1.3}
+#essai .bandeau div{flex:1;min-width:0;font-variant-numeric:tabular-nums}
+#essai .bandeau b{display:block;font-size:15px}
+</style>
+<div id="essai" lang="fr">
+<section data-ecran="accueil">
+  <h1>Test de charge</h1>
+  <p>Cherche à partir de quelle charge le jeu rame sur ce téléphone. Les chiffres restent ici, rien n’est envoyé.</p>
+  <div class="champs">
+    <label>Modèle<select id="essaiModele"><option value="">À choisir</option></select></label>
+    <label id="essaiAutreCase" hidden>Nom du modèle<input id="essaiAutre" autocomplete="off" maxlength="40"></label>
+    <label>Version d’iOS<input id="essaiIos" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="26.1"><span class="aide">Réglages, Général, Informations</span></label>
+  </div>
+  <p class="avis" id="essaiMemoire" hidden>Ce navigateur refuse de garder des données (navigation privée ?). Si Safari recharge la page, les mesures seront perdues.</p>
+  <ul>
+    <li>Coupez le mode économie d’énergie (Réglages, Batterie).</li>
+    <li>Mettez le verrouillage automatique sur « Jamais » le temps du test (Réglages, Luminosité et affichage).</li>
+    <li>Tournez le téléphone en paysage, puis posez-le.</li>
+    <li>Gardez cette page ouverte devant vous, <span id="essaiDuree">une dizaine de minutes</span>.</li>
+  </ul>
+  <p class="avis" id="essaiManque" role="alert" hidden>Choisissez d’abord le modèle du téléphone.</p>
+  <div class="suite"><button class="oui" id="essaiGo" disabled>Ouverture…</button><button id="essaiVoir" hidden>Voir le dernier résultat</button></div>
+</section>
+<section data-ecran="attente" hidden>
+  <h1 id="essaiAttenteTitre">Le jeu se charge</h1>
+  <progress id="essaiPart" max="1" value="0" aria-label="Chargement du jeu"></progress>
+  <p id="essaiAttente" role="status">La mesure commence toute seule ensuite.</p>
+  <div class="suite"><button id="essaiAnnuler">Stop</button><button id="essaiRecharger" hidden>Recharger la page</button></div>
+</section>
+<section data-ecran="mesure" hidden>
+  <div class="bandeau"><div role="status"><b id="essaiTitre"></b><span id="essaiDetail"></span></div><button id="essaiStop">Stop</button></div>
+</section>
+<section data-ecran="probleme" hidden>
+  <h1>Le jeu seul ne tient pas 60 images par seconde</h1>
+  <p id="essaiProbleme"></p>
+  <div class="suite"><button class="oui" id="essaiReessayer">Réessayer</button><button id="essaiQuandMeme">Mesurer quand même</button></div>
+</section>
+<section data-ecran="resultat" hidden>
+  <h1>Résultat</h1>
+  <p id="essaiAppareil"></p>
+  <p class="avis" id="essaiAvis" role="status" hidden></p>
+  <div class="suite"><button class="oui" id="essaiCopier">Copier le résultat</button><button id="essaiReprendre" hidden>Reprendre la mesure</button><button id="essaiRefaire">Recommencer</button></div>
+  <p id="essaiCopie" role="status" hidden></p>
+  <textarea id="essaiTexte" readonly hidden aria-label="Résultat en texte"></textarea>
+  <div class="montees" id="essaiMontees"></div>
+  <div class="montee" id="essaiChaleur" hidden>
+    <h2 id="essaiChaleurTitre"></h2>
+    <div id="essaiMinutes"></div>
+    <div id="essaiChaleurChoix">
+      <p>En option : 10 minutes à 70 % d’un seuil trouvé, pour voir l’effet de la chaleur.</p>
+      <div class="suite"><label>Seuil<select id="essaiChaleurMontee"></select></label><button id="essaiChaleurGo">Lancer les 10 minutes</button></div>
+    </div>
+  </div>
+</section>
+</div>
