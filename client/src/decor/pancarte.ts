@@ -1,5 +1,5 @@
 // La pancarte du piédestal de l'obélisque, côté Tuileries (T1130, propriétaire, 30 déc.). Son texte n'est écrit qu'ici. Provisoire :
-// ce qu'il faut enlever le jour venu est dans docs/domaines/decor.md, « Pancarte du piédestal ». Le bouton : jeu/actions/pancarte.ts.
+// ce qu'il faut enlever le jour venu est dans docs/domaines/decor/sculpture.md, « Pancarte du piédestal ». Le bouton : jeu/actions/pancarte.ts.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CLE_ARCADES, hdMurShader } from '../hd';

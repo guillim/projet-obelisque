@@ -1,6 +1,7 @@
 // Contrôle des documents et du code (T58), sans navigateur. Échoue si :
 //  1. une ligne du tableau « Next » de PLAN.md est finie (statut done, merged ou dropped) ou son ID est déjà dans PLAN-archive.md ;
-//  2. un fichier .ts de client/src ou de shared/ (hors tests) manque à la carte du dépôt (section « Files » des fichiers de docs/domaines/), ou la carte nomme un .ts disparu ;
+//  2. un fichier .ts de client/src ou de shared/ (hors tests) manque à la carte du dépôt (section « Files » des fichiers de docs/domaines/ et de leurs
+//     fichiers de sujet docs/domaines/<nom>/*.md ; jamais histoire/), ou la carte nomme un .ts disparu ;
 //  3. un commentaire `//` avale des instructions écrites après lui sur la même ligne (trois tests désactivés ainsi en déc.) ;
 //  4. un nom interdit (CLAUDE.md §3) paraît dans un fichier suivi, un nom de branche ou un message de commit depuis --depuis
 //     (défaut : merge-base avec origin/main ; sur un commit déjà dans main ou sans origin/main, depuis le premier parent). Les noms ne sont pas écrits ici : seules les empreintes
@@ -16,7 +17,10 @@
 //  15. (T360) docs/domaines/zones.md dépasse 16 000 octets (l'histoire va dans docs/lieux/) ;
 //  16. (T364) le corps d'une compétence (.claude/skills/*/SKILL.md) dépasse 7 Ko ;
 //  8. (T70) Git suit un fichier sous qa/ (sauf qa/regression/accepte.json), ou une image de plus de 200 Ko ailleurs, hors liste IMAGES ;
-//  7. (T68) un fichier de decor/, personnages/, jeu/ ou comportements/ manque à la section « Files » de son domaine.
+//  7. (T68) un fichier de decor/, personnages/, jeu/ ou comportements/ manque à la section « Files » de son domaine (fichier court ou sujets).
+// 17. (T1123) domaine converti (docs/domaines/<nom>/ existe) : son fichier court ou un de ses sujets dépasse 16 000 octets ; un sujet n'est pas nommé
+//     dans le fichier court, ou celui-ci en nomme un disparu ; docs/domaines/METHODE.md (la recette) manque, grossit ou n'est plus nommée dans
+//     docs/regles/domaines.md.
 // Dépôt public (T157, CLAUDE.md §3 ; code et liste EXCEPTIONS dans garde-public.mjs ; le message dit fichier, ligne et sorte, jamais la valeur) :
 // 10. un fichier suivi, texte ou binaire, porte une forme de clé ou de jeton (clé privée, Anthropic, OpenAI, GitHub, Slack, AWS, Google,
 //     Render, Cloudflare, Stripe, JWT), un mot de passe dans une adresse, une adresse e-mail autre que `noreply`, ou un dossier
@@ -66,8 +70,14 @@ function jsonPaquet(chemin) {
   check('PLAN.md « Next » sans tâche finie ni archivée', s >= 0 && mauvais.length === 0, mauvais.join(', ')); }
 
 // ---- 2. carte (docs/domaines/*.md, « Files ») ↔ fichiers .ts
-const DOMAINES = git('ls-files', '-co', '--exclude-standard', 'docs/domaines').split('\n').filter(f => f.endsWith('.md') && fs.existsSync(path.join(TOP, f)));
-const carteDe = f => (lire(f).match(/\n## Files\n([\s\S]*?)(?=\n## |$)/) ?? ['', ''])[1];
+// T1123 : un domaine converti a un fichier court (docs/domaines/<nom>.md, lu en entier) et un fichier par sujet (docs/domaines/<nom>/<sujet>.md, lu
+// par qui touche le sujet). docs/domaines/<nom>/histoire/ n'est jamais lu par défaut : aucun contrôle n'y cherche une règle ni un nom de fichier.
+const DOCS_DOMAINES = git('ls-files', '-co', '--exclude-standard', 'docs/domaines').split('\n').filter(f => f.endsWith('.md') && fs.existsSync(path.join(TOP, f)));
+const METHODE = 'docs/domaines/METHODE.md';
+const DOMAINES = DOCS_DOMAINES.filter(f => /^docs\/domaines\/[^/]+\.md$/.test(f) && f !== METHODE);
+const sujetsDe = f => DOCS_DOMAINES.filter(s => path.posix.dirname(s) === f.slice(0, -3));
+const filesDe = f => (lire(f).match(/\n## Files\n([\s\S]*?)(?=\n## |$)/) ?? ['', ''])[1];
+const carteDe = f => [f, ...sujetsDe(f)].map(filesDe).join('\n');
 { const carte = DOMAINES.map(carteDe).join('\n');
   const nommes = new Set([...carte.matchAll(/`([\w.-]+\.ts)`/g)].map(m => m[1]));
   const reels = [...git('ls-files', 'client/src', 'shared').split('\n')].filter(f => /^(client\/src|shared)\/[^/]+\.ts$/.test(f) && !/\.(test|d)\.ts$/.test(f)).map(f => path.basename(f));
@@ -117,6 +127,18 @@ for (const [dossier, dom] of [['client/src/decor', 'decor'], ['client/src/person
 
 // T360 : le fichier du domaine « zones » ne porte que les règles ; il est lu en entier par qui construit un lieu
 { const n = Buffer.byteLength(lire('docs/domaines/zones.md')); check('docs/domaines/zones.md fait au plus 16000 octets', n <= 16000, `${n} (l'histoire d'un lieu ou du moteur va dans docs/lieux/)`); }
+
+// ---- 17. T1123 : domaines convertis (un fichier court, un fichier par sujet, l'histoire à part)
+{ const o = f => Buffer.byteLength(lire(f)), convertis = DOMAINES.filter(f => sujetsDe(f).length > 0), gros = [], oublies = [], disparus = [];
+  for (const f of convertis) { const court = lire(f), dossier = f.slice(0, -3), sujets = sujetsDe(f);
+    gros.push(...[f, ...sujets].filter(g => o(g) > 16000).map(g => `${g} : ${o(g)}`));
+    oublies.push(...sujets.filter(s => !court.includes('`' + s + '`')));
+    disparus.push(...[...new Set([...court.matchAll(/`(docs\/domaines\/[\w-]+\/[\w-]+\.md)`/g)].map(m => m[1]))].filter(s => path.posix.dirname(s) === dossier && !sujets.includes(s))); }
+  check(`domaines convertis (${convertis.map(f => path.basename(f, '.md')).join(', ') || 'aucun'}) : fichier court et sujets d'au plus 16000 octets`, gros.length === 0, `${gros.join(', ')} (l'histoire va dans <domaine>/histoire/<sujet>.md, une règle remplacée aussi)`);
+  check('domaines convertis : chaque fichier de sujet est nommé dans le fichier court de son domaine', oublies.length === 0, oublies.join(', '));
+  check('domaines convertis : chaque fichier de sujet nommé par un fichier court existe', disparus.length === 0, disparus.join(', '));
+  const m = fs.existsSync(path.join(TOP, METHODE)) ? o(METHODE) : -1;
+  check(`${METHODE} (recette de conversion) existe, fait au plus 4000 octets et est nommé dans docs/regles/domaines.md`, m >= 0 && m <= 4000 && lire('docs/regles/domaines.md').includes('`' + METHODE + '`'), `${m}`); }
 
 // T364 : une compétence est chargée en entier dans le contexte de qui l'appelle
 { const d = path.join(TOP, '.claude/skills'), gros = (fs.existsSync(d) ? fs.readdirSync(d) : []).map(n => [n, Buffer.byteLength(lire(`.claude/skills/${n}/SKILL.md`).replace(/^---[\s\S]*?\n---\n/, ''))]).filter(([, n]) => n > 7168);
