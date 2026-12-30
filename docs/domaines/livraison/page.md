@@ -1,6 +1,6 @@
 # Delivery: how the page is built and how it reloads (`client/vite.config.ts`, `client/build-cdn.mjs`, `#maj`, `#recharge`)
 
-The single-file build, the version it carries, and the two small scripts at the top of `client/index.html` that get a phone off a stale copy. Loading screen: `performance.md`. Which files go with the page: `docs/domaines/livraison/copies.md`.
+The single-file build, the version it carries, and the two small scripts at the top of `client/index.html` that get a phone off a stale copy. Loading screen: `docs/domaines/performance/ecran-charge.md`. Which files go with the page: `docs/domaines/livraison/copies.md`.
 
 ## Rules in force
 

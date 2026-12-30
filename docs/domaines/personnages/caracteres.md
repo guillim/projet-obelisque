@@ -1,6 +1,6 @@
 # Characters: look of a named character (`personnages/caracteres/`, `personnages/caractere.ts`, `jeu/allures.ts`)
 
-How a named character (`docs/personnages-memorables.md`; conduct: `docs/domaines/comportements.md`, "Caractères") gets his outfit, props, gestures, bubble and sound (T856b). The drawing follows `Caractere.rang` at every frame, never a fixed pedestrian. Example to copy: the waiter, `personnages/caracteres/serveur.ts`. Per-character decisions (concierge, chair attendant, influencer, pigeon lady, lady on the bench, bookseller, officer, cyclist, taxi, valet), their costs and limits one by one: `histoire/caracteres.md`.
+How a named character (`docs/personnages-memorables.md`; conduct: `docs/domaines/comportements/caracteres.md`) gets his outfit, props, gestures, bubble and sound (T856b). The drawing follows `Caractere.rang` at every frame, never a fixed pedestrian. Example to copy: the waiter, `personnages/caracteres/serveur.ts`. Per-character decisions (concierge, chair attendant, influencer, pigeon lady, lady on the bench, bookseller, officer, cyclist, taxi, valet), their costs and limits one by one: `histoire/caracteres.md`.
 
 ## Rules in force
 

@@ -1,0 +1,125 @@
+# plan de découpe de voitures.md (T1132) ; lignes de l'ancien document tel qu'il était sur origin/t1126-domaine-jeu (f6a9ad747),
+# après coupe à la main de cinq lignes qui listaient plusieurs fichiers (144, 146, 149, 151 et 170 de l'original : +7 lignes à partir de 145)
+# What is in the game
+7 accidents
+8 conduite trafic bolides
+9-12 bolides
+13 accidents effets debris
+14,15 accidents
+16 batte
+17 contacts
+18 trafic
+19 garees
+20 trafic
+21 garees modeles
+22 trafic modeles
+# Decisions
+26 conduite
+27-29 garees
+31 conduite
+33 conduite trafic
+34-36 conduite
+37 trafic
+38 conduite
+39 garees modeles
+40,41 modeles
+42 modeles ombres
+43-49,58,59 modeles
+60 modeles
+61 modeles peinture
+62,63 peinture
+64,65 modeles
+66 modeles peinture
+67,68 accidents
+69 accidents debris
+70,71 accidents
+72-77 conducteur
+78 modeles
+79,80 modeles
+81 conducteur
+82 accidents
+83 trafic
+84 modeles conducteur accidents trafic
+85 modeles
+86-88 modeles
+89 ombres
+90 peinture ombres
+91 ombres
+92 debris ombres
+93 modeles ombres debris peinture
+94-96 effets
+97 peinture
+98 debris
+99 contacts
+100-102 peinture
+103 contacts bolides
+104 ombres
+105 effets
+106 accidents debris
+107 conduite
+108 debris
+109 accidents
+110,112,113 effets
+114 ombres garees
+116 contacts
+118 peinture
+120-126 peinture
+128 conduite
+# Files
+132 peinture
+134 garees
+136 modeles peinture ombres
+137,138 modeles
+139 conducteur
+140 ombres
+141 trafic
+142 peinture
+143,144 bolides
+145 conduite
+146 bolides
+147,148 effets
+149 debris
+150 accidents
+151,152 contacts
+153 accidents batte
+154 batte
+155 effets
+156 conduite
+157 trafic
+158 conduite trafic garees
+# Checks
+162 peinture
+163 conduite
+164 garees
+166 debris
+167 garees
+168 conduite
+169 peinture
+171 trafic conduite
+172 peinture modeles
+173 effets
+174 modeles
+175 accidents
+176 effets debris
+177 bolides
+178 accidents
+179,180 trafic
+181 conduite
+182,183 bolides
+184 accidents batte
+185 batte
+186 contacts
+187 modeles ombres
+188 modeles peinture
+189 accidents debris
+190 conducteur
+191 modeles conducteur trafic accidents
+192 conduite
+193 conducteur
+194 modeles ombres peinture debris
+195,196 effets
+197 ombres
+198 ombres garees
+199 debris accidents conduite
+200 conduite trafic garees modeles peinture ombres contacts
+201 effets
