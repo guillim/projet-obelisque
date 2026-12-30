@@ -24,6 +24,9 @@ Pour un agent qui pose ou reprend une devanture : chaque métier ci-dessous a so
 | `vetements` | `metier_vetements.py`, `garnir_vetements.py` | `femme`, `maille`, `homme`, `enfant` | voir `metier_vetements.py` |
 | `beaute` | `metier_beaute.py`, `garnir_beaute.py` | `parfum`, `savon` (`ongles` à part) | voir `metier_beaute.py` |
 | `hotel` | `metier_hotel.py`, `garnir_hotel.py` | `salon` | voir `metier_hotel.py` |
+| `maison` | `metier_maison.py`, `garnir_maison.py` | `meubles`, `literie`, `rideaux`, `tapis` : 3 décors | 2,4 à 14 m |
+| `table` | `metier_table.py`, `garnir_table.py` | `cuisine`, `cristal`, `porcelaine`, `couteaux`, `argenterie` : 4 décors | 2,4 à 14 m |
+| `cave` | `metier_cave.py`, `garnir_cave.py` | `vin`, `eau-de-vie`, `bulles` : 3 décors | 2,4 à 14 m |
 
 Largeurs : « 2,4 à 14 m » est la plage des façades relevées et essayées à blanc (sonde), hors de laquelle l'outil refuse. La pharmacie refuse aussi 2,52 à 3,07 m, 3,72 à 4,06 m et 4,91 à 5,04 m (aucun nombre de travées ne tombe à 12 % près).
 
@@ -893,6 +896,23 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 **Piège** : `pres_auto.py` écarte de 24 cm au plus toute pièce qui étincelle au soleil ; dans une rangée serrée, elle entre dans sa voisine. Garder l'inox, l'acier et le laiton à 0,5 de rugosité au moins (`t1051` le vérifie).
 
 **Garnitures** (`garnir_agence.py`, `garnir_rapide.py`) : bureau de conseil toujours présent, au fond et face à la porte quand la boutique est étroite et percée au milieu ; guichets pour `poste` et `am-courrier`. Un `grill` est kebab ou burger selon son enseigne (`BOUTIQUES`), sinon un voisin sur deux ; `cy-mangoustan` et `cy-delta`, cantines asiatiques, et `peio`, charcuterie basque aux jambons pendus, sont écartées. Essai à blanc sur 24 vraies façades de cinq lieux (3,5 à 8,9 m) : à la première garniture, aucun défaut à la sonde ; 10 bâties en entier, lumière cuite, 1 221 à 5 646 triangles, 3 à 7 s chacune.
+
+### Les métiers du lot C (T1062, 30 déc.)
+
+Meubles et literie (`maison`), arts de la table (`table`), et la suite du lot plus bas. Ce qui leur est commun vit dans `salle_commune.py` : sol, plafond, corniche, mur peint lu en aller et retour (gardé des boucles sans fin), comptoir, boutique modèle, étoffes à plis, rouleaux, abat-jour, et `remplir`, qui garnit le mur du fond autour du comptoir. Aucun métier ne partage son mur ni ses pièces avec un autre : seule cette charpente est commune.
+
+| Métier | Signes à 3 m | Pièces | Triangles | Octets |
+|---|---|---|---|---|
+| `maison` | meubles : canapé d'angle, fauteuils, bibliothèque, chaises au mur ; literie : matelas en coupe, lit fait, piles de linge ; rideaux : tentures nouées, mur de rouleaux ; tapis : roulés, en pile, au mur | 40 | 11 000 | 355 404 |
+| `table` | cuisine : casseroles pendues, piano, cocottes empilées, carreaux verts ; cristal : verrerie éclairée, consoles nappées, lustre ; porcelaine : assiettes au mur, table dressée ; couteaux : barres de lames, couteau géant, éventails | 34 | 11 895 | 396 464 |
+| `cave` | vin : casiers en losanges, fûts de dégustation, caisses marquées, ardoise, échelle ; eau-de-vie : flacons d'ambre éclairés, alambic de cuivre, tonnelet ; bulles : niches de pierre blanche, pupitre, seau, pyramide de coupes | 25 | 9 674 | 299 484 |
+
+- Le cristal est une matière à facettes peintes (`taille`) : ni transparence, ni appel de plus.
+- Un soubassement de plus de 0,6 m donne une estrade : la marchandise y est posée seule, sans son support.
+- `argenterie` (couverts, candélabres, plateaux) attend B1540 : les orfèvres déjà en ligne restent des bijoutiers, rien n'est changé chez eux.
+- Refusés exprès (`SAUF`) : retouches, le grand magasin de l'angle, cuisines posées et plans de travail.
+- Une cave à cigares (`the`) reste refusée : rien ne l'y range.
+- Reste : `table` est à 4 ko de sa borne d'octets, toute pièce de plus en demande une de moins ; l'étal du coutelier montre dessous de la vaisselle.
 
 ## Intérieurs à part
 Un intérieur demandé par le propriétaire pour une adresse précise, différent du standard de son métier. Il n'appartient qu'à cette adresse.

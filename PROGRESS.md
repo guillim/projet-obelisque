@@ -11478,3 +11478,10 @@ Règles et limites : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `
 - **Corrigé** par `catalogue.rendus` (`zones/rendus.ts`, au décodage, paquets inchangés) : `louvre`→`galerie` 244 points → 0 (quatre triangles, deux pans de 18 m) ; `augustin`→`havre` 728 → 541, tous sur des bouts que le carrefour `pepiniere` ôtait déjà en jeu (187 réels → 0).
 - **Vu** (SwiftShader, `?zones=1`, saut par le lieu retenu) : le pan barrait la vue du quai depuis `galerie`, plus de trou après ; à `havre`, un pan de façade d'`augustin` disparaît, la façade de `havre` et le ciel sont derrière. Appels de dessin inchangés (même maillages).
 - **Contrôles** : tsc, `t715-murs`, `louvre`, `augustin`, `zones*`, `b1091-louvre`, `t1084-louvre`, `t892`, `t194-bout`, `t499-chaine` (14 fichiers, 166 tests avant l'ajout au document), `docs.mjs`. Non faits : essais de rendu, temps d'image, vitest entier, iPhone.
+
+## T1062, lot C : maison, table, cave, puis librairie et quincaillerie (30 déc.)
+
+- **Trois premiers métiers.** `maison` (meubles, literie, rideaux, tapis ; 40 pièces, 11 000 triangles, 355 404 octets), `table` (cuisine, cristal, porcelaine, couteaux, argenterie ; 34 pièces, 11 895, 396 464), `cave` (vin, eau-de-vie, bulles ; 25 pièces, 9 674, 299 484). Aucune boutique posée, aucun paquet en ligne changé.
+- **Boutiques en attente rangées** (essai sur toutes les rues, sans écrire) : maison 11 (dont madurelle, 20,4 m, et mt-tavan, 15,5 m, refusées par la largeur), table 13, cave 12.
+- **Un groupe de vitrine se pose aussi à l'envers** (`sens`) : ses décalages doivent tenir des deux côtés, car seule la place est retournée, pas la pièce. Trouvé par la sonde (bols contre moulins), repris dans tous les groupes du lot.
+- **Orfèvres (B1540)** : ceux en ligne restent des bijoutiers ; `table` a un genre `argenterie` prêt, que rien n'appelle encore.

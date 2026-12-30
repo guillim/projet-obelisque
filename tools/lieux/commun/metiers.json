@@ -5,15 +5,18 @@
  "bijoux": {"version": 2, "sha256": "9fafc980c23cbdbb11c6492eb93b8677e5024a87da51a329a959d76512d2570d"},
  "boulangerie": {"version": 1, "sha256": "d5270eb3cfe92b58ba96580e34966d62119b9ee09ce31e6ace59685097561080"},
  "cafe": {"version": 2, "sha256": "0bb9f54d2d6777ddbd337a5547a79353a4365e31f1628db27b69307a78ec6d7f"},
+ "cave": {"version": 1, "sha256": "6a2c9145819e728bd2f12a5c23dddfc165e7d1e8cb5234f616b9b7556c290170"},
  "chaussures": {"version": 1, "sha256": "57ce574a57052b79b4eb98a71322c8ea2aa73b0f3f55336f8d901c98c8dc1a5d"},
  "chocolatier": {"version": 1, "sha256": "cf7f80441b01faafb9bb46e06ebb8f4839165a5334d8921d04a57705f50b1f12"},
  "epicerie": {"version": 1, "sha256": "4d851ce68a63416927833ba73c5318785e9884f8c60fc6e86d6fa15400b3ea8c"},
  "hotel": {"version": 1, "sha256": "05915a0aa96cdeddf0effcf973d2f8b7b81595e788c79bb1f1dea38b3690c438"},
+ "maison": {"version": 1, "sha256": "34092558fa73db0cc09ce0ef8ae0fa73f5f4426306219b76fbe72786bab23dbb"},
  "opticien": {"version": 1, "sha256": "74a8685709fe6b2cacba36e6a2ca329a4db839ac543cd05206726a9ddaa2c472"},
  "pharmacie": {"version": 1, "sha256": "787c10f3c8603613dcfa7db1ba82522a7d1dd21a71cb094794b96fba8398d28f"},
  "rapide": {"version": 1, "sha256": "2464401aaa718ef39d13a0aff951cac5c95de49979828dcd3e18dc9d75a6eb57"},
  "restaurant": {"version": 1, "sha256": "1ddf5de27061d0afaef9712dd4e0b3c72b3d9b1bf5c3d44b13c3f3fb54a46af2"},
  "salonthe": {"version": 1, "sha256": "756823c29c9faaa550254861b0528cbb5c7ddd6ab0c2cb18b3568b9eea2044f0"},
+ "table": {"version": 1, "sha256": "eedf4dd5938fc056947537e7d672b323d8d3a11fffa4e3c4dcbae3fc25e8802f"},
  "vetements": {"version": 2, "sha256": "e92396d77c978db38816cf524e108ed53c51aed5c33787f9a03467c77d8d5b79"},
  "//": "une ligne par métier (lieu.py --metier)"
 }
