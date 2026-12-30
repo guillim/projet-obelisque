@@ -11507,6 +11507,18 @@ Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `corbeille` 
 - **Vu** (SwiftShader, `?zones=1`, saut par le lieu retenu) : le pan barrait la vue du quai depuis `galerie`, plus de trou après ; à `havre`, un pan de façade d'`augustin` disparaît, la façade de `havre` et le ciel sont derrière. Appels de dessin inchangés (même maillages).
 - **Contrôles** : tsc, `t715-murs`, `louvre`, `augustin`, `zones*`, `b1091-louvre`, `t1084-louvre`, `t892`, `t194-bout`, `t499-chaine` (14 fichiers, 166 tests avant l'ajout au document), `docs.mjs`. Non faits : essais de rendu, temps d'image, vitest entier, iPhone.
 
+## T1111 : mobilier commun dans tous les lieux (30 décembre)
+
+Règles, lieux laissés et raisons : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `client/src/zones/mobilier.ts`, `inst.ts` (copies cachées), `zones.ts` (réserve, `servir`), `client/test/t1111-mobilier-partout.test.ts`.
+
+- **Lieux.** 37 lieux ouverts sur 46 remplacent des pièces (`quai` et `galerie` : grilles d'arbre seulement) ; 9 n'ont rien au dessin commun. Les brouillons fermés (`paix`, `republique`…) suivront à leur ouverture. Tous les potelets et tous les feux du jeu sont remplacés. Le feu à socle large et lentilles à six pans est dessiné dans `boutiques_capucines.py` (13 dans `capucines`), pas dans `magenta.py` ; les deux sont remplacés.
+- **Mémoire.** La réserve commune fait 0,88 Mo (calculé), quel que soit le lieu ; les copies posées d'avance de T1070 demandaient environ 2 Mo pour `haussmann` seul (estimé d'après les sommets).
+- **Page** : + 3 063 octets contre `origin/main`. Aucun téléchargement ni programme de plus (130 = 130 et 135 = 135 dans les vues relevées).
+- **Plafond.** Relevé d'abord à 10 000 : `augustin` montait à + 10 060 contre l'avant T1070, parce que le sol découpé autour des bouches de métro (310 triangles pour `haussmann`, 356 pour `havre`) n'était pas compté. Ramené à 9 000 ; trémies d'un lieu, de son parent et de ses enfants : 952 au pire. 44 454 points de trottoir balayés, 1 030 où le plafond coupe.
+- **Montage.** Première version : jusqu'à 154 ms d'un seul tenant (recherche des grilles dans tout le sol à chaque arbre). Les faces à plat sont triées une fois par lieu : étape la plus longue 13,7 ms (`montmartre`), 12,4 ms (`royale`), Mac chargé, hors navigateur. `servir` : 0,08 ms en médiane, 3,4 ms au pire.
+- **Trouvé en regardant.** Bras des candélabres en travers selon les lieux (`etoile`, `esplanade`) : le solide ne dit pas leur axe, il est lu dans la pièce. Même lecture pour la crosse des mâts.
+- **Temps d'image** contre l'avant T1070 (`main` du jour, liste de lieux vide), `ab-zones.mjs`, 6 paires, rendu logiciel, Mac chargé par d'autres sessions (charge 15 à 25, donc bruité) : `notredame` potelets + 4,9 % (quartiles + 1,3 à + 14,7), `augustin` + 1,4 % (- 4,3 à + 10,4), `maubeuge3` + 3,8 % (- 0,7 à + 7,1). Coût relatif, pas la cadence d'un téléphone ; mesuré avant la fusion de la caméra à l'épaule (T1120) et de `notredame` v12, non refait après.
+- **Non vérifié** : iPhone, échange image par image, vitest entier, autres essais de rendu.
 ## T1120 : caméra à l'épaule et regard au pouce (30 décembre)
 
 Demande du propriétaire (« Lance la caméra »), puis ses plans de référence pour le zoom : corps entier, 51 à 55 % de la hauteur, horizon juste au-dessus de la tête. Règles et valeurs : `docs/domaines/jeu.md`, T1120.
