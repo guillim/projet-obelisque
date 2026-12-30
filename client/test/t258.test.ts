@@ -110,8 +110,9 @@ describe('T258 : écusson brodé au dos du joueur', () => {
   it('tout tient dans le cadre que le nuanceur teste, et le nuanceur porte les mêmes lettres', () => {
     for (let y = -0.25; y <= 0.25; y += 0.005) for (let x = -0.25; x <= 0.25; x += 0.005) { const a = embleme(x, y, 0.002); if (a[0] + a[1] + a[2] > 0) { expect(Math.abs(x)).toBeLessThan(EMBLEME.large); expect(y).toBeLessThan(EMBLEME.haut); expect(y).toBeGreaterThan(EMBLEME.bas); } }
     expect(EMBLEME_GLSL).toContain(`int[ ${MOT.length} ]( ${BITS.join(', ')} )`); expect(TENUE_GLSL).toContain(EMBLEME_GLSL); expect(TENUE_GLSL.match(/emblemeDos\(/g)!.length).toBe(2);
-    expect(TENUE.dos + EMBLEME.bas).toBeGreaterThan(-0.44); expect(TENUE.dos + EMBLEME.haut).toBeLessThan(0);
-    // les teintes de l'écusson se détachent du blouson
-    const lum = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; expect(lum(EMBLEME.ivoire)).toBeGreaterThan(20 * lum(TENUE.nuit)); expect(lum(EMBLEME.or)).toBeGreaterThan(10 * lum(TENUE.nuit));
+    // réduit (T1122), il reste entre l'épaule et l'ourlet
+    expect(TENUE.reduit).toBeGreaterThan(1); expect(TENUE.dos + EMBLEME.bas / TENUE.reduit).toBeGreaterThan(-0.44); expect(TENUE.dos + EMBLEME.haut / TENUE.reduit).toBeLessThan(0);
+    // l'obélisque brodé se détache du haut clair
+    const lum = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; expect(lum(TENUE.toile)).toBeGreaterThan(6 * lum(TENUE.brode));
   });
 });

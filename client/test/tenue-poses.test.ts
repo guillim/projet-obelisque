@@ -2,6 +2,7 @@
 // du jeu. N'écrit que sur demande : TENUE_POSES=<dossier> npx vitest run test/tenue-poses.test.ts
 import { describe, it } from 'vitest';
 import * as THREE from 'three';
+// @ts-expect-error module Node, absent des types du client
 import fs from 'node:fs';
 import { banc } from './banc-pose';
 import { chargerPaquet } from './banc-tenue';
@@ -9,6 +10,7 @@ import { fichierPaquet } from './paquet-commite';
 import { inflateRaw } from '../src/blob';
 import type { Pose } from '../src/people';
 
+// @ts-expect-error variable de Node, absente des types du client
 const OU = process.env.TENUE_POSES ?? '';
 describe.skipIf(!OU)('poses pour la tenue des joueurs (T1122)', () => {
   it('écrit les corps et leurs poses', async () => {

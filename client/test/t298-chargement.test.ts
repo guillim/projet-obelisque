@@ -11,6 +11,9 @@ const TEXTE = fichierPaquet('manifeste'), MAN = JSON.parse(TEXTE) as { version: 
 const V = MAN.version, NM = MAN.modeles.length, MOI = MAN.modeles.find(m => m.joueurs.includes(0))!;
 const AUTRE = MAN.modeles.find(m => m.joueurs.length > 0 && m.nom[0] !== MOI.nom[0])!;
 const ORDRE = [MOI.nom, AUTRE.nom, ...MAN.modeles.map(m => m.nom).filter(n => n !== MOI.nom && n !== AUTRE.nom)];
+/** Fichiers d'un modèle : géométrie et trois cartes, plus la tenue en tissu de ceux que portent les joueurs (T1122). */
+const nb = (nom: string): number => MAN.modeles.find(m => m.nom === nom)!.joueurs.length ? 5 : 4;
+const jusque = (k: number): number => 1 + ORDRE.slice(0, k).reduce((n, m) => n + nb(m), 0), TOUS = jusque(NM);
 const modeleDe = (fichier: string): string => fichier.split('-')[1];
 const vider = async (): Promise<void> => { for (let i = 0; i < 40; i++) await new Promise(f => setTimeout(f, 0)); };
 
@@ -52,14 +55,14 @@ describe('avant le toucher', () => {
     const j = await monter({ retenus: () => true });
     j.inscrire(); await vider();
     expect(j.noms()[0]).toBe(`${V}-manifeste.txt`);
-    expect(j.noms().slice(1).map(modeleDe)).toEqual(Array(4).fill(MOI.nom));
+    expect(j.noms().slice(1).map(modeleDe)).toEqual(Array(nb(MOI.nom)).fill(MOI.nom));
     for (let k = 1; k < NM; k++) {
       j.lacher(); await vider();
-      expect(j.noms().length, `après le modèle ${k}`).toBe(1 + 4 * (k + 1));
-      expect(j.noms().slice(1 + 4 * k).map(modeleDe)).toEqual(Array(4).fill(ORDRE[k]));
+      expect(j.noms().length, `après le modèle ${k}`).toBe(jusque(k + 1));
+      expect(j.noms().slice(jusque(k)).map(modeleDe)).toEqual(Array(nb(ORDRE[k])).fill(ORDRE[k]));
     }
     expect(j.demandes.every(d => d.basse)).toBe(true);
-    expect(new Set(j.noms()).size).toBe(1 + 4 * NM);
+    expect(new Set(j.noms()).size).toBe(TOUS);
     expect(j.poses).toEqual([]);
     j.lacher();
   });
@@ -77,7 +80,7 @@ describe('avant le toucher', () => {
     expect(j.p.prochesEtat().modeles).toEqual(ORDRE);
     // le toucher ensuite ne redemande et ne repose rien
     j.p.prochesPartie(); await vider();
-    expect(j.noms().length).toBe(1 + 4 * NM); expect(new Set(j.noms()).size).toBe(1 + 4 * NM);
+    expect(j.noms().length).toBe(TOUS); expect(new Set(j.noms()).size).toBe(TOUS);
     expect(j.poses.length).toBe(NM);
     expect(j.p.prochesEtat().etat).toBe('actif'); expect(j.p.prochesEtat().raison).toBe('');
   });
@@ -91,7 +94,7 @@ describe('avant le toucher', () => {
     for (let k = 2; k < NM; k++) { j.lacher(); await vider(); }
     await fin;
     expect(j.poses).toEqual(ORDRE.map((nom, k) => ({ nom, tout: k < 2 })));
-    expect(new Set(j.noms()).size).toBe(j.noms().length); expect(j.noms().length).toBe(1 + 4 * NM);
+    expect(new Set(j.noms()).size).toBe(j.noms().length); expect(j.noms().length).toBe(TOUS);
   });
 });
 
@@ -115,21 +118,26 @@ describe('ce qui ne change pas', () => {
     const j = await monter({ retenus: () => true, finesse: '0.75' });
     j.inscrire(); await vider();
     j.lacher(); await vider();
-    expect(j.noms().length).toBe(5); expect(j.poses).toEqual([]);
+    expect(j.noms().length).toBe(jusque(1)); expect(j.poses).toEqual([]);
     j.p.prochesPartie(); const fin = j.paquets(); await vider();
     for (let k = 1; k < NM; k++) { j.lacher(); await vider(); }
     await fin;
     expect(j.poses).toEqual(ORDRE.map(nom => ({ nom, tout: false })));
-    expect(new Set(j.noms()).size).toBe(j.noms().length); expect(j.noms().length).toBe(1 + 4 * NM);
+    expect(new Set(j.noms()).size).toBe(j.noms().length); expect(j.noms().length).toBe(TOUS);
   });
   it('finesse au minimum à la dernière visite : seul le modèle du joueur est demandé d\'avance (la clé et le seuil sont ceux du jeu)', async () => {
     const j = await monter({ finesse: '0.75' });
     j.inscrire(); await vider();
-    expect(j.noms().length).toBe(5);
+    expect(j.noms().length).toBe(jusque(1));
     const haut = await monter({ finesse: '1.5' });
     haut.inscrire(); await vider();
-    expect(haut.noms().length).toBe(1 + 4 * NM);
+    expect(haut.noms().length).toBe(TOUS);
     expect(MONDE).toContain("FINESSE_CLE = 'obelisque.finesse'"); expect(MONDE).toMatch(/PR_MIN = 0\.75\b/);
+  });
+  it('tenue en tissu manquante (T1122) : tous les modèles sont posés quand même, le joueur garde sa tenue peinte', async () => {
+    const j = await monter({ absents: n => n.endsWith('-tenue.txt') });
+    j.inscrire(); await vider(); j.p.prochesAvance({} as never); await j.paquets(); await vider();
+    expect(j.noms().some(n => n.endsWith('-tenue.txt'))).toBe(true); expect(j.poses.map(x => x.nom)).toEqual(ORDRE); expect(j.p.prochesEtat().raison).toBe('');
   });
   it('économie de données : rien n\'est demandé, ni avant ni après le toucher', async () => {
     const j = await monter({ economie: true });

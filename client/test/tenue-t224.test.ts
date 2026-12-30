@@ -45,12 +45,8 @@ describe('blouson du joueur sur les profils de secours (B384)', () => {
   });
 });
 
-describe('écusson sur la poitrine (B384)', () => {
-  it('un seul disque, devant à gauche ; au dos, l’écusson brodé le remplace (T258)', () => {
-    const l = /vec3 rond = ([^;]+);/.exec(TENUE_GLSL)!, d = /float disque = ([^;]+);/.exec(TENUE_GLSL)!; expect(TENUE_GLSL.match(/disque = /g)!.length).toBe(1); expect(d[1]).toContain('length( vec2( p.z, dy ) - rond.xy )'); expect(d[1]).toContain('step( 0.0, p.x )');
-    const rond = new Function('vec3', `return ${l[1]};`) as (v: (...a: number[]) => number[]) => number[];
-    expect(rond((...a) => a)).toEqual([...TENUE.ecusson]); expect(TENUE_GLSL).toContain('if ( p.x < 0.0 && az < '); expect(TENUE_GLSL).toContain(`emblemeDos( vec2( p.z, dy - ${TENUE.dos.toFixed(3)} ), px ) * buste`);
-    // l'épaule gauche est du côté z négatif (joint upperarm_l) ; l'écusson n'atteint ni la fermeture ni la couture de la manche
-    expect(TENUE.ecusson[0] + TENUE.ecusson[2]).toBeLessThan(-0.02); expect(TENUE.ecusson[0] - TENUE.ecusson[2]).toBeGreaterThan(-0.13);
+describe('écusson (B384, T258, T1122)', () => {
+  it('un seul, brodé au dos et réduit ; rien sur la poitrine', () => {
+    expect(TENUE_GLSL).not.toContain('disque'); expect(TENUE_GLSL).toContain('if ( p.x < 0.0 && abs( q.x ) < '); expect(TENUE_GLSL).toContain(`emblemeDos( q, px * ${TENUE.reduit.toFixed(3)} ) * buste`);
   });
 });

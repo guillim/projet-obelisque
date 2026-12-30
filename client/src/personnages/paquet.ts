@@ -15,7 +15,7 @@ import { inflateRaw } from '../blob';
 import { deBase64, hdAvance, hdEnvoyer, hdEtat, hdLiberer, hdSuite, lireKtx2 } from '../hd';
 import type * as THREE from 'three';
 import { lireGeo } from './proches';
-import { lireTenue, type Tenue3D } from './tenue-heros';
+import { lireTenue, type Tenue3D } from './tenue-fichier';
 import type { People } from './rendu';
 import { cacheProches, lireModele, type Lu } from './paquet-cache';
 import { EMPREINTES } from './paquet-empreintes';
@@ -123,6 +123,8 @@ async function poser(man: Manifeste, m: Modele, basse: boolean): Promise<boolean
     if (sansCopie) { demandes.delete(nom); duCache.delete(nom); }
     const buf = await demander(nom, basse, false, sansCopie); demandes.delete(nom);
     return { nom, buf, copie: duCache.has(nom) }; };
+  // demandée avec le reste du modèle, sans jamais le retenir par un échec
+  const enTissu = chercherTenue(m, basse);
   const { v: { geo, ks }, lus } = await lireModele(fichiersDe(m), lire, ([g, c, n, r]) => ({
     geo: lireGeo(inflateRaw(new Uint8Array(deBase64(g)), m.fichiers.geo.taille ?? 0).buffer as ArrayBuffer), ks: [lireKtx2(deBase64(c)), lireKtx2(deBase64(n)), lireKtx2(deBase64(r))] }),
     nom => void copie.oublier(adresse(nom)));
@@ -132,7 +134,7 @@ async function poser(man: Manifeste, m: Modele, basse: boolean): Promise<boolean
   const tex: THREE.Texture[] = envois.map(e => e!.t);
   // envoyé par morceaux, image après image
   try { await Promise.all(envois.map(e => e!.fin)); } catch (e) { for (const t of tex) hdLiberer(t); throw e; }
-  const tenue = await chercherTenue(m, basse);
+  const tenue = await enTissu;
   gens!.doublures(doubluresDe(man.modeles));
   gens!.modele(geo, { c: tex[0], n: tex[1], r: tex[2] }, man.modeles.indexOf(m), man.modeles.length, m.joueurs, m.cheveux.map(([h, p]) => [h === null ? null : parseInt(h, 16), p]), sansBoucle || !parti, tenue);
   etat.modeles.push(m.nom); etat.etat = 'actif';
@@ -186,7 +188,8 @@ export function prochesInscrire(people: People, joueur: () => number): void {
     let suivants = false;
     for (const m of ordreDe(man.modeles, joueur())) {
       if (parti) return;
-      await Promise.all([...fichiersDe(m), ...fichierTenue(m)].map(n => demander(n, true, true, false, suivants)));
+      const demande = (n: string): Promise<ArrayBuffer> => demander(n, true, true, false, suivants);
+      await Promise.all([...fichiersDe(m).map(demande), ...fichierTenue(m).map(n => demande(n).catch(() => undefined))]);
       if (finesseBasse()) return;
       suivants = true;
     } }).catch(() => undefined);
