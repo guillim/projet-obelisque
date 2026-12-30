@@ -11498,7 +11498,7 @@ Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `corbeille` 
 - **Vu** (SwiftShader, `?zones=1`, saut par le lieu retenu) : le pan barrait la vue du quai depuis `galerie`, plus de trou après ; à `havre`, un pan de façade d'`augustin` disparaît, la façade de `havre` et le ciel sont derrière. Appels de dessin inchangés (même maillages).
 - **Contrôles** : tsc, `t715-murs`, `louvre`, `augustin`, `zones*`, `b1091-louvre`, `t1084-louvre`, `t892`, `t194-bout`, `t499-chaine` (14 fichiers, 166 tests avant l'ajout au document), `docs.mjs`. Non faits : essais de rendu, temps d'image, vitest entier, iPhone.
 
-## T1120 : caméra à l'épaule et regard au pouce, à l'essai (30 décembre)
+## T1120 : caméra à l'épaule et regard au pouce (30 décembre)
 
 Demande du propriétaire (« Lance la caméra »), puis ses plans de référence pour le zoom : corps entier, 51 à 55 % de la hauteur, horizon juste au-dessus de la tête. Règles et valeurs : `docs/domaines/jeu.md`, T1120.
 
