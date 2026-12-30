@@ -11507,6 +11507,16 @@ Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `corbeille` 
 - **Vu** (SwiftShader, `?zones=1`, saut par le lieu retenu) : le pan barrait la vue du quai depuis `galerie`, plus de trou après ; à `havre`, un pan de façade d'`augustin` disparaît, la façade de `havre` et le ciel sont derrière. Appels de dessin inchangés (même maillages).
 - **Contrôles** : tsc, `t715-murs`, `louvre`, `augustin`, `zones*`, `b1091-louvre`, `t1084-louvre`, `t892`, `t194-bout`, `t499-chaine` (14 fichiers, 166 tests avant l'ajout au document), `docs.mjs`. Non faits : essais de rendu, temps d'image, vitest entier, iPhone.
 
+## T1120 : caméra à l'épaule et regard au pouce (30 décembre)
+
+Demande du propriétaire (« Lance la caméra »), puis ses plans de référence pour le zoom : corps entier, 51 à 55 % de la hauteur, horizon juste au-dessus de la tête. Règles et valeurs : `docs/domaines/jeu.md`, T1120.
+
+- **Essayé d'abord** 3 m / 1,95 m / 0,38 m, visée à 1,5 m : 47,8 % (corps de 1,75 m), pieds à 4 % du bas. Retenu 2,6 / 1,92 / 0,3, visée à 1,07 m. Mesuré dans le jeu sur deux profils et deux écrans : tête à 33,9 %, pieds à 89,5 % depuis le haut, 55,6 % de haut (cheveux compris, 1,82 m) ; avant 46,9 %, 78,7 %, 31,8 %.
+- **Murs.** `PRES_MIN` 3 → 1,6 m, `GLISSE_MAX` 1,3 → 1,5 m (à 2 m et 1,3 m, 30 poses sur 1 050 sortaient de l'aire au bout de la rue Favart). `ecarterDuMur` reçoit la hauteur visée au lieu de supposer 1,5 m. `TENUE.loin` 3,1 → 2,7.
+- **Essais : bornes changées, et pourquoi.** `t160` : taille 51 à 56 % ; ballon 0,16 m par pas (le recul part de plus près). `t263`, `t290`, `t296`, `t286`, `selfie-cout` : leurs règles ne dépendent pas du recul, leurs cas sont joués dans la vue large, toujours en service. `t292` : 11 personnes au lieu de 12 (caméra 2,1 m plus avant). `t573` : distance au plus court, celle d'une caméra à `PRES_MIN` (2,5 m avant). `t506-t572` : témoin 0,35 au lieu de 0,5 (mesuré 0,39). `t425` : trou du sol connu à `tronchet`, un coin de `royale` couvert à 21,5 % (15 avant ; regardé en jeu, lisible), rayons au sol jusqu'à 17 m au lieu de 29 (au bord sud de la place, plus loin, rien n'est dans la feuille de sol de l'essai), pose dos au pont reculée. `t423` : deux trous d'`orfevres` admis, pose du carrefour déplacée. `camera-mur` : poses et bornes reprises à la nouvelle distance. `cadre.mjs` et `camera-pied.ts` posent la caméra avec l'épaule ; `regles.mjs` sans elle.
+- **Contrôle des lieux.** Exception `camera-masse` de `madeleine` retirée (34,8 → 18,4 pour mille) ; exceptions `camera-coupe` ajoutées à `rohan` (42,2) et `cardinet` (44,1), plafond 40.
+- **Page** : 5 014,36 → 5 016,93 ko (+2,57 ko ; compressée +1,14 ko), avant la fusion de `main`.
+- **Temps d'image** (`ab.mjs`, 6 paires, rendu logiciel, machine chargée par d'autres sessions) : `depart` +3,9 %, `marine` -1,8 %, `d-dense` -1,9 %. Le regard levé n'est pas mesuré : pas de vue équivalente avant ; il compte moins d'appels (74 contre 91 au pied de l'obélisque).
 ## T993 : points faibles de `notredame` (30 décembre)
 
 - **Sol** : `commun/sol_suite.py` répète un morceau propre de la feuille derrière les barrières. Le même sol cousu dans la grande feuille aurait coûté sa mémoire ; ici, seulement des triangles.

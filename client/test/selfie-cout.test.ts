@@ -3,7 +3,10 @@
 import './faux-page';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { objets } from './jauge-alloc';
-import { foot } from '../src/tuning';
+import { CAM_LARGE } from '../src/tuning';
+
+// T1120 : ces règles ne dépendent pas du recul ; leurs cas sont mesurés dans la vue large (trottinette, neige, cube), celle de tous avant T1120
+const foot = { camDist: CAM_LARGE.dist, camHeight: CAM_LARGE.height };
 
 const S = vi.hoisted(() => ({ selfie: { geste: -1, t: 0, coupe: false }, n: 0 }));
 vi.mock('../src/jeu/emoticones', async original => ({ ...await original<object>(), monSelfie: () => S.selfie }));
