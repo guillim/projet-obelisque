@@ -53,21 +53,10 @@ jobs:
       - name: Installer le client
         run: npm ci
         working-directory: client
-      # T1200 : tous les lots partagent d'après un même fichier de durées, sinon un essai ne tournerait nulle part. Chacun propose celles
-      # du dernier passage de main, un seul dépôt réussit (un artefact ne se remplace pas, même à la relance), tous relisent celui-là.
-      - name: Proposer les durées mesurées sur main
-        run: node test/lots.mjs --proposer="$RUNNER_TEMP/propose/durees-essais.json"
-        working-directory: client
-        env:
-          GH_TOKEN: ${{ github.token }}
-      - name: Déposer la proposition (seule la première compte)
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: durees-passage
-          path: ${{ runner.temp }}/propose/durees-essais.json
-      - name: Relire les durées communes au passage
-        run: node test/lots.mjs --recevoir="$RUNNER_TEMP/durees"
+      # T1200 : tous les lots partagent d'après un même fichier de durées, sinon un essai ne tournerait nulle part. Chacun lit seul la
+      # dernière liste de main déposée avant la création du passage : même question, même réponse, relance comprise.
+      - name: Lire les durées mesurées sur main
+        run: node test/lots.mjs --lire="$RUNNER_TEMP/durees/durees-essais.json"
         working-directory: client
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,9 +1,9 @@
 // T725 : partage des essais entre les machines de GitHub (`--lot=i/n` de check.mjs), selon la durée de chaque fichier et non leur nombre.
 // Chaque machine fait le partage seule : il doit donc être le même partout, sinon un essai ne tournerait nulle part. Les durées viennent
-// de durees-essais.json, versionné, et depuis T1200, sur GitHub, des passages de `main` : les lots d'un passage s'accordent d'abord sur un
-// seul fichier (le premier déposé comme artefact du passage), que tous relisent. Jamais de durée propre à une machine.
+// de durees-essais.json, versionné, et depuis T1200, sur GitHub, des passages de `main` : chaque lot lit seul la dernière liste déposée
+// par `main` avant la création du passage (une date qu'une relance garde), donc la même. Jamais de durée propre à une machine.
 //   node test/lots.mjs [passage…]      réécrit durees-essais.json : médiane de ces passages (sans numéro, les derniers verts de main)
-//   --vers=<f> | --proposer=<f> | --recevoir=<dossier>   les trois pas de publication.yml
+//   --vers=<f> | --lire=<f>   les deux pas de publication.yml
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -98,44 +98,50 @@ function artefact(id, lancer) {
   return execFileSync('unzip', ['-p', zip, 'durees-essais.json']);
 }
 
-/** Les durées du dernier passage de `main`, à proposer aux autres lots ; `{}` (la liste versionnée) à la moindre difficulté. */
-export function proposer(fichier, lancer = executer, ouvrir = artefact) {
-  let contenu = '{}';
-  try {
-    // le dépôt d'origine et la branche main : une PR d'un fork peut déposer un artefact du même nom
-    const a = json(`${R}/artifacts?name=durees-main&per_page=30`, lancer).artifacts
-      .filter(x => !x.expired && x.workflow_run?.head_branch === 'main' && x.workflow_run.head_repository_id === x.workflow_run.repository_id)
-      .sort((x, y) => (x.created_at < y.created_at ? 1 : -1))[0];
-    if (a) contenu = ouvrir(a.id, lancer);
-  } catch (e) { console.error(`durées de main non lues : ${String(e.message).split('\n')[0]}`); }
-  fs.mkdirSync(path.dirname(fichier), { recursive: true });
-  fs.writeFileSync(fichier, contenu);
+/** Marge avant la création du passage : un artefact plus récent pourrait n'être listé que pour une partie des lots. */
+export const MARGE = 60_000;
+/** Pauses entre deux demandes à GitHub, environ 20 s en tout avec les demandes. */
+const PAUSES = [1000, 2000, 4000, 8000];
+
+/** L'artefact `durees-main` que tous les lots du passage choisissent, ou `null` s'il n'y en a aucun. Une panne lève une erreur. */
+function artefactDuPassage(passage, lancer) {
+  // `created_at` reste celui du premier essai quand on relance (`run_started_at`, lui, change)
+  const creation = Date.parse(json(`${R}/runs/${passage}`, lancer).created_at);
+  if (!Number.isFinite(creation)) throw new Error('date du passage illisible');
+  // une relance tardive peut avoir des pages entières d'artefacts plus récents que le passage : on tourne jusqu'à en trouver un d'avant
+  for (let page = 1; ; page++) {
+    const { artifacts } = json(`${R}/artifacts?name=durees-main&per_page=100&page=${page}`, lancer);
+    // le dépôt d'origine et la branche main : une PR d'un fork peut déposer un artefact du même nom ; l'expiration se juge à la date du
+    // passage, pas à l'heure du lot
+    const bons = artifacts.filter(x => x.workflow_run?.head_branch === 'main' && x.workflow_run.head_repository_id === x.workflow_run.repository_id
+      && Date.parse(x.created_at) <= creation - MARGE && Date.parse(x.expires_at) > creation);
+    if (bons.length) return bons.sort((x, y) => Date.parse(y.created_at) - Date.parse(x.created_at) || y.id - x.id)[0];
+    if (artifacts.length < 100) return null;
+  }
 }
 
-/** Le fichier sur lequel les lots du passage se sont accordés (`durees-passage`). Sans lui, le lot échoue : il ne partage jamais seul. */
-export async function recevoir(dossier, passage, { lancer = executer, ouvrir = artefact, essais = 30, pause = 2000 } = {}) {
-  let erreur = 'artefact absent';
-  for (let k = 0; k < essais; k++) {
+/** Écrit dans `fichier` les durées communes au passage : `{}` (la liste versionnée, pour tous) s'il n'existe aucun artefact. Si GitHub ne
+ * répond pas après quelques essais, le lot échoue : il ne partage jamais seul. */
+export async function lireDuPassage(fichier, passage, { lancer = executer, ouvrir = artefact, pauses = PAUSES } = {}) {
+  let contenu;
+  for (let k = 0; contenu === undefined; k++) {
     try {
-      const a = json(`${R}/runs/${passage}/artifacts?name=durees-passage`, lancer).artifacts[0];
-      if (a) {
-        const contenu = ouvrir(a.id, lancer);
-        fs.mkdirSync(dossier, { recursive: true });
-        fs.writeFileSync(path.join(dossier, 'durees-essais.json'), contenu);
-        return;
-      }
-    } catch (e) { erreur = String(e.message).split('\n')[0]; }
-    await new Promise(r => setTimeout(r, pause));
+      const a = artefactDuPassage(passage, lancer);
+      contenu = a ? ouvrir(a.id, lancer) : '{}';
+    } catch (e) {
+      if (k >= pauses.length) throw new Error(`durées de main impossibles à demander à GitHub (${String(e.message).split('\n')[0]}) : le lot s'arrête plutôt que de partager seul, à relancer`);
+      await new Promise(r => setTimeout(r, pauses[k]));
+    }
   }
-  throw new Error(`durées communes du passage illisibles : ${erreur}`);
+  fs.mkdirSync(path.dirname(fichier), { recursive: true });
+  fs.writeFileSync(fichier, contenu);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), option = n => args.find(a => a.startsWith(`--${n}=`))?.slice(n.length + 3);
   let passages = args.filter(a => /^\d+$/.test(a));
-  if (args.some(a => !/^(\d+|--(vers|proposer|recevoir)=.+)$/.test(a))) { console.error('usage : node test/lots.mjs [numéro de passage…]'); process.exit(2); }
-  if (option('proposer')) proposer(option('proposer'));
-  else if (option('recevoir')) await recevoir(option('recevoir'), process.env.GITHUB_RUN_ID);
+  if (args.some(a => !/^(\d+|--(vers|lire)=.+)$/.test(a))) { console.error('usage : node test/lots.mjs [numéro de passage…]'); process.exit(2); }
+  if (option('lire')) await lireDuPassage(option('lire'), process.env.GITHUB_RUN_ID);
   else {
     if (!passages.length) {
       passages = json(`${R}/workflows/publication.yml/runs?branch=main&event=push&status=success&per_page=8`).workflow_runs.map(r => String(r.id));

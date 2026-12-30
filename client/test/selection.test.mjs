@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { choisir, graphe, lire, selection, TOUT } from './selection.mjs';
+import { choisir, graphe, lire, selection, TOUT, versionsSeules } from './selection.mjs';
 
 // un petit dépôt : deux essais indépendants, un banc, un outil lancé, un dossier parcouru, un document lu
 const DEPOT = {
@@ -58,6 +58,36 @@ describe('choix des essais d\'un changement', () => {
     expect(choix(['D', 'client/src/orphelin.ts'])).toBe('tout');
     // sans le graphe d'avant, personne ne lit le chemin disparu : tout
     expect(choisir([{ etat: 'D', fichier: 'client/src/parti.ts' }], g).tout).toBe(true);
+  });
+  it('une version seule dans le catalogue se reconnaît, au caractère près', () => {
+    const lieu = (v, p, x = 5) => `export const lieu = { zone: { nom: "z", version: ${v}, x: ${x}, pres: [{"cle": "a", "version": ${p}, "x": 1}], annexes: [{ voisin: 'w', porte: 'nord', version: 3 }] } };`;
+    const paquets = (a, b, f = 'shared/lieux/z.ts') => versionsSeules(f, a, b)?.map(c => `${c.etat} ${c.fichier.replace('client/public/zones/', '')}`);
+    expect(paquets(lieu(1, 2), lieu(2, 2))).toEqual(['D z-v1.txt', 'A z-v2.txt']);
+    expect(paquets(lieu(1, 2), lieu(1, 4))).toEqual(['D z-pres-a-v2.txt', 'A z-pres-a-v4.txt']);
+    expect(paquets(lieu(1, 2), lieu(1, 2).replace('version: 3', 'version: 4'))).toEqual(['D z-w-nord-v3.txt', 'A z-w-nord-v4.txt']);
+    const m = v => `export const METIERS: Record<string, number> = {\n  cafe: ${v},\n};`;
+    expect(paquets(m(1), m(2), 'shared/lieux/metiers.ts')).toEqual(['D metier-cafe-v1.txt', 'A metier-cafe-v2.txt']);
+    // autre chose change, une ligne de plus, rien ne change, un fichier qui n'est pas le catalogue : la règle ordinaire
+    expect(paquets(lieu(1, 2), lieu(2, 2, 6))).toBeUndefined();
+    expect(paquets(lieu(1, 2), `${lieu(2, 2)} `)).toBeUndefined();
+    expect(paquets(m(1), m(1).replace('cafe', 'bar'), 'shared/lieux/metiers.ts')).toBeUndefined();
+    expect(paquets(lieu(1, 2), lieu(1, 2))).toBeUndefined();
+    expect(paquets(lieu(1, 2), lieu(2, 2), 'shared/zones.ts')).toBeUndefined();
+  });
+  it('une version seule lance les lecteurs du paquet et des versions, pas tout ce qui importe le catalogue', () => {
+    const d = {
+      'client/test/j.test.ts': "import '../../shared/lieux/z';", 'client/test/p.test.mjs': "import '../../shared/lieux/z'; readFileSync(`../public/zones/z-v${v}.txt`);",
+      'client/test/v.test.ts': "import { lieu } from '../../shared/lieux/z'; expect(lieu.zone.version).toBe(2);", 'client/test/t.test.mjs': "readFileSync('shared/lieux/z.ts');",
+      'client/test/o.test.mjs': "import '../../shared/lieux/z'; readFileSync(`../public/zones/autre-v${v}.txt`);",
+      'shared/lieux/z.ts': '', 'client/public/zones/z-v2.txt': '', 'client/public/zones/autre-v1.txt': '',
+    };
+    const g = graphe(Object.keys(d).sort(), f => d[f]), avant = graphe([...Object.keys(d), 'client/public/zones/z-v1.txt'].sort(), f => d[f] ?? '');
+    const paquets = [{ etat: 'D', fichier: 'client/public/zones/z-v1.txt' }, { etat: 'A', fichier: 'client/public/zones/z-v2.txt' }];
+    const choix = c => choisir([c], g, avant).essais.map(e => path.basename(e).split('.')[0]);
+    expect(choix({ etat: 'M', fichier: 'shared/lieux/z.ts', paquets })).toEqual(expect.arrayContaining(['p', 't', 'v']));
+    expect(choix({ etat: 'M', fichier: 'shared/lieux/z.ts', paquets })).not.toContain('j');
+    // le témoin : sans la règle, tous ceux qui l'importent
+    expect(choix({ etat: 'M', fichier: 'shared/lieux/z.ts' })).toContain('j');
   });
   it('la configuration d\'une autre page et la liste des fichiers publiés ne lancent pas tout', () => {
     expect(noms(['M', 'deploy/publication.mjs'])).toBe('');
