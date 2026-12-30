@@ -27,8 +27,8 @@ The lights of the day and what every tone-mapped pixel goes through. Shadow colo
 ## Limits
 
 - Brightness spread stays under 0.20 on six of ten day views (reference shots 0.24–0.29): the ground's sun-to-shade ratio carries the picture.
-- Still on T91's sun: the baked far city, the baked wall shadows, place packs (B1526).
-- `OMBRE_FONCE_JOUR` and `TACHE_SOL` were tuned on T91's shadow: under the golden shadow a ground shadow keeps more light and blue on dark asphalt than on slabs, and a blob is less blue than the ground's shadow; held at the measured figures by `lumiere.test.ts` and `t200.test.ts`, not corrected (B1527).
+- Still on T91's sun: the baked wall shadows, place packs (B1526).
+- `TACHE_SOL` was tuned on T91's shadow: a blob is less blue than the ground's shadow (blue / red 0.816 to 0.864, 4.9 screen levels at most), held by `t200.test.ts`. `OMBRE_FONCE_JOUR` was fitted again by T1160 (closes B1527).
 - The warm tint multiplies red by 1.03 in the highlights: a white above 2.29 times the scene's white clips by 3 % at most.
 - B225 (crowd against detailed people) is closed without a new measurement (`t83.mjs` not run). Only one of the pack's five models is dark-skinned: faces were measured on one.
 - Not verified: an iPhone; frame time with the packs (T91: no timing run; T1090: software rendering without pack, two of three views unreliable); the game without the photo pack; car reflections under the new sky; places other than rue Royale and the Tuileries; the rendering tests whose constants T91 and T1090 move (`ressemblance`, `t81`, `t84`, `t80`, `reflets`, `nuit`, `contact`, `t48`, `lointain`, `hd`, `sol`, `t83`, `regression`).
