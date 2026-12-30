@@ -6,7 +6,7 @@ The decisions, budgets, traps, file map, limits and checks of each part of the g
 2. Touching several domains means reading each of their files.
 3. A rule you do not find in `CLAUDE.md` or `docs/regles/` is in the domain file: look there (`grep -rn <word> docs/domaines/`) before assuming none.
 4. A new decision, limit, file or check is written in its domain file (converted domain: in the topic file, its story in `histoire/<sujet>.md`), in the same commit as the code. A domain file too big to read is converted, one per task: `docs/domaines/METHODE.md`. `CLAUDE.md` and `docs/regles/` change only for a rule that applies to everyone.
-5. Adding a place: skill `ajouter-un-lieu`. Building it: `zones.md` in full, `decor.md` and the topics it names for what you build, the needed sections (grep) of `lumiere.md` and `performance.md`.
+5. Adding a place: skill `ajouter-un-lieu`. Building it: `zones.md` in full, `decor.md` and `lumiere.md` with the topics they name for what you build, the needed sections (grep) of `performance.md`.
 6. **Shop fronts of a street, redone or new: always `builder-devanture-simple`**, one per number (owner, 29 Dec): `docs/lieux/devantures.md`.
 
 | If you touch | Read this first, in full |

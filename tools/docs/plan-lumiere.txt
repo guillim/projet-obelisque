@@ -1,0 +1,121 @@
+# plan de découpe de lumiere.md (T1131) ; numéros de ligne de la copie où la ligne 183 (« The sky, environment map… ») est coupée en quatre
+7 jour
+9 pierre ombres
+13-16,18-22,24 jour
+17,23 jour sol
+25,26,28,31,32 pierre
+27 pierre ombres
+29,30 pierre reflets
+33,34 ombres
+35 taches
+36 pierre ombres
+37,38 pierre
+39,40 ombres
+41 taches
+42 taches nuit
+43 taches gens
+44 taches
+45 gens ombres
+46-50 gens
+51 ombres objets
+52 nuit
+53 objets
+54 ciel reflets
+55-58 reflets
+59 sol
+60,61 reflets
+62 gens
+63,64 reflets
+65,66 nuit
+67 jour
+68 objets gens
+70 sol objets
+71 arbres
+72 gens ombres
+73,74 arbres
+75 pierre
+76,77 arbres
+78 pierre
+79 objets pierre nuit
+80 objets
+81 nuit objets
+82 objets
+83 nuit
+84 nuit noel
+85 noel
+86,87 nuit
+88 nuit-sol
+89-95 noel
+96 nuit noel
+97,98 nuit-sol
+99 noel nuit-sol
+100-102,104,105 nuit-sol
+103 nuit-sol nuit
+106 sol
+107 sol nuit-sol
+108 sol
+109 objets
+111-113,116,118 ciel
+114 sol ombres taches
+115 arbres
+117 ciel sol
+119-122,124-126 sol
+123 sol jour
+127-139 sol
+140 objets
+142 gens ombres
+143 taches
+144,145 ombres taches
+146 objets
+148 gens noel
+149,150 sol reflets
+152 reflets objets
+154,155,159-163 jour
+156,157 jour ciel
+158 jour gens
+# Files
+167 jour gens ciel
+168 sol
+169 ciel sol taches
+170 jour nuit ombres
+171 nuit noel
+172 noel
+173 nuit-sol
+174 nuit noel
+175 nuit-sol
+176-178 gens
+179 taches
+180 ombres taches
+181 reflets
+182 nuit
+183 ciel jour reflets
+184 sol
+185 reflets
+186 objets
+# Checks
+190 jour
+191 reflets
+192,193 sol
+194 ciel sol
+195,196 nuit
+197 nuit-sol
+198 noel
+199 nuit noel nuit-sol
+200 nuit-sol
+201 pierre
+202 ombres sol
+203 taches
+204 gens ombres
+205 pierre
+206 jour sol
+207 reflets
+208 nuit
+209 nuit nuit-sol
+210 noel
+211 nuit
+212 noel
+213 ombres
+214 ombres taches
+215 taches
+216 jour
+217 reflets
