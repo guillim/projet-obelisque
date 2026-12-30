@@ -13,6 +13,7 @@ import { etatDevant, partDevant, regarderDevant } from '../../src/decor/devant';
 import { viserSujet } from '../../src/decor/efface';
 import { dansBoite, glisseMur, suivi, TAGS_MUR, TAGS_PALAIS, tenirCamera } from '../../src/zones/camera-mur';
 import { solPlat } from '../../src/zones/paquet';
+import { creerRegard, epaule, murPres } from '../../src/jeu/regard';
 import { foot } from '../../src/tuning';
 
 const L = 844, H = 390;
@@ -120,18 +121,19 @@ export function ouvrir(z, voisin = null) {
 }
 export function viser(o, x, y, h, dt) {
   // comme `ecarterDuMur` (jeu/camera-mur.ts)
-  const cx = Math.cos(h), cy = Math.sin(h), out = [0, 0], jardin = !!o.l.cat?.pietons, c = camera.position.set(x - cx * foot.camDist, foot.camHeight, -(y - cy * foot.camDist)), k = Math.min(1, dt * 8);
-  vise.set(x + cx * 2, 1.5, -(y + cy * 2));
+  const cx = Math.cos(h), cy = Math.sin(h), out = [0, 0], jardin = !!o.l.cat?.pietons, ep = epaule(regard, x, y, cx, cy, foot.camDist, foot.camCote, murPres, dt), c = camera.position.set(x - cx * foot.camDist + ep * cy, foot.camHeight, -(y - cy * foot.camDist - ep * cx)), k = Math.min(1, dt * 8);
+  vise.set(x + cx * 2 + ep * cy, foot.camVise, -(y + cy * 2 - ep * cx));
   if (o.l.cat && !jardin) glisseMur(o.z, c.x, -c.z, cx, cy, out);
   const mx = ecart[0] += (out[0] - ecart[0]) * k, my = ecart[1] += (out[1] - ecart[1]) * k;
   c.x += mx; c.z -= my; vise.x += mx; vise.z -= my;
-  tenirCamera(tenue, o.l.cat ? o.solides : [], jardin ? TAGS_MUR : TAGS_PALAIS, [PLACE, ...AIRES], jardin, c, vise, x, y, cx, cy, dt);
+  tenirCamera(tenue, o.l.cat ? o.solides : [], jardin ? TAGS_MUR : TAGS_PALAIS, [PLACE, ...AIRES], jardin, c, vise, x, y, cx, cy, dt, foot.camVise);
   camera.lookAt(vise); camera.updateMatrixWorld();
   viserSujet(x, 0, -y, 0.3, 0.3);
 }
+let regard = creerRegard();
 const ecart = [0, 0], tenue = suivi(), vise = new THREE.Vector3(), PLACE = { x: 0, y: 0, hw: WORLD.halfW, hh: WORLD.halfH };
 /** La caméra du jeu à pied, une fois posée, et l'ouverture finie. */
-export function poser(o, x, y, h) { tenue.x = 1e9; viser(o, x, y, h, 1); for (let k = 0; k < 3; k++) regarderDevant(camera, 1, L, H); }
+export function poser(o, x, y, h) { tenue.x = 1e9; regard = creerRegard(); for (let k = 0; k < 6; k++) epaule(regard, x, y, Math.cos(h), Math.sin(h), foot.camDist, foot.camCote, murPres, 1); viser(o, x, y, h, 1); for (let k = 0; k < 3; k++) regarderDevant(camera, 1, L, H); }
 const NX = 16, NY = 8, vus = new Float64Array(NX * NY * 2 * 4);
 /** T426 : l'image suivante du jeu, `dt` s plus tard, et la part de l'image qui y change d'état (0 à 1) : ce que montraient `NX` × `NY` rayons de l'image d'avant
  *  (la première face, effacée ou non, et la première face dessinée), même point du décor, part effacée d'une image à l'autre. */
@@ -163,7 +165,7 @@ export function mesurer(o, x, y, nx = 24, ny = 12) {
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const u = (2 * i + 1) / nx - 1, v = (2 * j + 1) / ny - 1, a = u * tx, b = v * ty, dx = e[0] * a + e[4] * b - e[8], dy = -(e[2] * a + e[6] * b - e[10]), dz = e[1] * a + e[5] * b - e[9];
     px = (u + 1) * L / 2; py = (v + 1) * H / 2;
-    const sous = dz < -0.08, pris = rayon(o.arbres, ox, oy, oz, dx, dy, dz, sous ? 60 : prof + 25, garde);
+    const sous = dz < -0.11, pris = rayon(o.arbres, ox, oy, oz, dx, dy, dz, sous ? 60 : prof + 25, garde);
     if (sous) { bas++; if (!pris) vide++; }
     if (pris && touche.t < prof - 0.4 && !(touche.nz > 0.7 && touche.z < SOL)) couvert++;
     // du décor resté derrière la façade : le rayon le touche avant d'être entré dans la rue

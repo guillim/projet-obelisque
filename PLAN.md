@@ -18,6 +18,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | What | Since |
 |---|---|---|
+| T1100 | Mesurer la charge sur l'iPhone : demander d'abord la mise à jour de l'artefact « Test de charge » (`livraison.md`), l'ouvrir dans Safari (adresse : `performance.md`, « Load limits on a real iPhone »), renvoyer le texte copié. Ses chiffres passent avant la fluidité (B370, B424, B775) | 30 déc. |
 
 ## Next (ordered)
 
@@ -60,7 +61,6 @@ Sujets tenus par une autre branche ou une autre session. Avant d'en prendre un, 
 
 | Qui | Sujet | À ne pas toucher en parallèle |
 |---|---|---|
-| PR 424 | T1100, page de mesure de charge sur iPhone | `client/charge/` ; ses chiffres d'abord, puis la fluidité (B370, B424, B775) |
 | PR 425 | T1070, corrections du mobilier commun | `zones/mobilier.ts`, `haussmann`, `garnier` ; B748, B1112 |
 | Session « intérieurs magasin » | T1061 à T1063, intérieurs des boutiques | `tools/lieux/commun/metier_*`, `mathurins`, `tronchet`, `vignon` ; B740, B1057 à B1059, B1320, B1324, B1381, B1382, B1385, B1444, B1488, B1493 |
 | PR 395 (Straussette) | T880, `batignolles`, de `clichy` au métro Rome ; cinq morceaux suivent vers l'Étoile | `clichy`, `amsterdam`, `shared/proto.ts` ; B1037, B1038 |
@@ -74,6 +74,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 
 | ID | Idea |
 |---|---|
+| B1550 | (T1120, d'après le code) Manèges, traîneau, train : le pouce ne tourne plus la vue à l'horizontale, `rendu.ts` remet `look.dx` à zéro avant que leur caméra le lise ; la verticale marche | todo |
+| B1551 | (T1120) Trous étroits du sol au pied d'une façade : `tronchet` (-14,3 ; 934,1), `orfevres` vers (2116 ; -414) et (2117 ; -411) ; trouvés par les essais, non vus en jeu | todo |
 | B537 | Rouvert (T1034 ; fermé à tort par T1021) : monde de Noël, vus de (36 ; 14) vers le nord, trois morceaux vert sombre du sapin (`noel-sapin-aiguilles`) flottent dans le ciel. La PR #279 s'occupe du sapin | todo |
 | B1486 | (T1034, d'après le code, non vu en jeu) Les passants d'un lieu évitent la place d'un deux-roues, pas l'endroit où un joueur l'a reposé : leur grille est calculée à l'ouverture | todo |
 | B1464 | (T824) `pontneuf`: Monnaie, Mazarine, Institut, Palais and the prow of the Vert-Galant are plain shapes from the bridge | todo |

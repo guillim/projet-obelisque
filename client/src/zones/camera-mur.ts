@@ -9,9 +9,9 @@ import { foot } from '../tuning';
 export interface Boite { x: number; y: number; hw: number; hh: number; ca?: number; sa?: number }
 /** Une zone vue par la caméra : son aire, sa porte et les murs que l'aire dépasse (shared/zones.ts). */
 export interface Lieu { aire: readonly Boite[]; cat: { x: number; y: number; nx: number; ny: number; murs?: readonly Boite[] } }
-/** Écart (m) voulu entre la caméra et le bord de l'aire ; recherche jusqu'à GLISSE_MAX m par pas de PAS. PRES_MIN (T421) : en avançant,
- *  la caméra à pied reste à cette distance du joueur ; plus près, ses jambes sortent du cadre (3 m d'avance sur 4,7 n'en laissaient que 1,7). */
-export const ECART_MUR = 0.85, GLISSE_MAX = 1.3, PRES_MIN = 3;
+/** Écart (m) voulu entre la caméra et le bord de l'aire ; recherche jusqu'à GLISSE_MAX m par pas de PAS. PRES_MIN (T421, T1120) : en avançant,
+ *  la caméra à pied reste à cette distance du joueur ; plus près, il remplirait le cadre (à 1,6 m : coupé aux genoux). */
+export const ECART_MUR = 0.85, GLISSE_MAX = 1.5, PRES_MIN = 1.6;
 const PAS = 0.05;
 
 export function dansBoite(b: Boite, x: number, y: number): boolean {
@@ -44,7 +44,7 @@ export const TAGS_MUR = new Set(['zone-terrasse', 'zone-kiosque', 'zone-pile', '
 export const TAGS_PALAIS = new Set(['zone-palais']);
 /** `marge` : jeu (m) entre un mur et la ligne de vue ; `relief` : ce que les moulures dessinées dépassent du mur ; `loin` : distance (m) à la poitrine (`buste`) gardée en montant ; `plan` : demi-largeur, demi-hauteur et
  *  recul du plan proche (0,5 m, champ de 62°, écran le plus large) ; `vite` : m/s par lesquels la caméra rattrape un saut, au moins, au plus, et part par seconde ; `coin` : m/s quand un coin vient de le cacher. */
-export const TENUE = { marge: 0.25, relief: 0.3, loin: 3.1, buste: 1.1, plan: [0.72, 0.31, 0.5], vite: [3, 10, 8], coin: 24 } as const;
+export const TENUE = { marge: 0.25, relief: 0.3, loin: 2.7, buste: 1.1, plan: [0.72, 0.31, 0.5], vite: [3, 10, 8], coin: 24 } as const;
 /** Le point (x, y) est-il dans un de ces murs ? */
 export function dansUnMur(murs: readonly Mur[], x: number, y: number): boolean {
   for (let i = 0; i < murs.length; i++) if (TAGS_MUR.has(murs[i].tag) && dansBoite(murs[i], x, y)) return true;
@@ -119,8 +119,8 @@ function ecarterPlan(fx: number, fy: number, sin: number, cos: number): void {
   const l = hypot(N2[0] - x0, N2[1] - y0); if (l > 0.9) { N2[0] = x0 + (N2[0] - x0) * 0.9 / l; N2[1] = y0 + (N2[1] - y0) * 0.9 / l; }
 }
 /** Pose la caméra `cam` et son point visé `vise` (repère du rendu : x, haut, −y), déjà à leur place ordinaire derrière le joueur (x, y) qui regarde vers
- *  (cx, cy). `tags` : les murs qui comptent ; `aires` : les boîtes de l'aire ; `clos` : en sortir, c'est entrer dans un mur aussi. Rend vrai si un mur la tient ; sinon rien n'a bougé. */
-export function tenirCamera(m: Suivi, murs: readonly Mur[], tags: ReadonlySet<string>, aires: readonly Boite[], clos: boolean, cam: P3, vise: P3, x: number, y: number, cx: number, cy: number, dt: number): boolean {
+ *  (cx, cy). `hv` : hauteur de `vise` au-dessus de ses pieds ; `tags` : les murs qui comptent ; `aires` : les boîtes de l'aire ; `clos` : en sortir, c'est entrer dans un mur aussi. Rend vrai si un mur la tient ; sinon rien n'a bougé. */
+export function tenirCamera(m: Suivi, murs: readonly Mur[], tags: ReadonlySet<string>, aires: readonly Boite[], clos: boolean, cam: P3, vise: P3, x: number, y: number, cx: number, cy: number, dt: number, hv = 1.5): boolean {
   const ox = cam.x - x, oy = -cam.z - y, R = hypot(ox, oy); nPres = 0;
   for (let i = 0; i < murs.length; i++) { const b = murs[i], r = b.hw + b.hh + R + 1; if (tags.has(b.tag) && b.z > cam.y - 0.6 && Math.abs(b.x - x) < r && Math.abs(b.y - y) < r) pres[nPres++] = b; }
   // aire non close : contournant un palais, elle ne sort pas de l'aire si sa place ordinaire y est
@@ -133,7 +133,7 @@ export function tenirCamera(m: Suivi, murs: readonly Mur[], tags: ReadonlySet<st
     if (e > v) { tenue = true; if (!revoir(bord, x, y, m.sx, m.sy, Math.max(v, dt * TENUE.coin))) rejoindre(bord, x, y, v); m.sx = ou[0]; m.sy = ou[1]; } else { m.sx = but[0]; m.sy = but[1]; }
   } else { m.sx = ox; m.sy = oy; }
   m.ox = ox; m.oy = oy; m.x = x; m.y = y; if (!tenue) { m.ex *= 1 - Math.min(1, dt * 15); m.ey *= 1 - Math.min(1, dt * 15); tenue = hypot(m.ex, m.ey) > 0.01; } m.pris = tenue; if (!tenue) return false;
-  const pied = vise.y - 1.5, r = hypot(m.sx, m.sy), k = Math.max(0, Math.min(1, (TENUE.loin - r) / 1.5)), av = 0.8 * k;
+  const pied = vise.y - hv, r = hypot(m.sx, m.sy), k = Math.max(0, Math.min(1, (TENUE.loin - r) / 1.5)), av = 0.8 * k;
   cam.y = Math.max(cam.y, pied + TENUE.buste + Math.sqrt(Math.max(0, TENUE.loin * TENUE.loin - r * r)));
   // de près, elle vise devant lui, sans le glissement contre une façade
   vise.x += (x + cx * 2 - vise.x) * k - cx * av; vise.z += (-y - cy * 2 - vise.z) * k + cy * av; vise.y -= 0.6 * k;
