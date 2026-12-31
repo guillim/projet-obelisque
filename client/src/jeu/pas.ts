@@ -52,6 +52,7 @@ import { canAct, duoCamStep, knockKey, stepDuos } from './plaquage';
 import { crash, derive, enVrille, horsService, obstacle, parkedHit, reglages, stepEpaves, tonneau, vrille } from './explosions';
 import { FIXE, MOBILIER } from '@shared/dommages';
 import { propNearest } from '@shared/world';
+import { arcTient, etapeReseau } from './arc';
 import { setNearPlayer, setNearSpec, setNearCar, setNearBal, nowMs, setShake, shake, footYaw, enSaut } from './etat';
 import { remotes, simulated } from './reseau';
 import { specSkipEnf, stepConcert } from './foule';
@@ -216,7 +217,7 @@ export function step(): void {
     if (lap.justFinished && lap.last !== null) { sendLap(lap.last); neuf.tour = noter('tour', lap.last, trTour); if (lap.last === lap.best && lap.best >= MIN_LAP_S) try { localStorage.setItem(TOUR_CLE, String(lap.best)); } catch { /* ignoré */ } }
   } else {
     wPrev.x = walker.x; wPrev.y = walker.y; wPrev.h = walker.h;
-    const manege = enManege() >= 0 || skiTient(), st = readStick(), slow = (enTir() || manege || figePolice() ? 0 : lulled() ? 0.12 : 1) * (meBody.tilt > 0.28 ? 0 : 1);   // pas de déplacement avant d'être presque debout (relevé, B15)
+    const manege = enManege() >= 0 || skiTient() || arcTient(), st = readStick(), slow = (enTir() || manege || figePolice() ? 0 : lulled() ? 0.12 : 1) * (meBody.tilt > 0.28 ? 0 : 1);   // pas de déplacement avant d'être presque debout (relevé, B15)
     const fx = Math.cos(footYaw), fy = Math.sin(footYaw);
     if (meBody.safe > 0) meBody.safe = Math.max(0, meBody.safe - DT);
     tickActor(meBody, DT);
@@ -236,8 +237,8 @@ export function step(): void {
     const grimpe = escalader(mx, my, !!conduit || enTir() || manege || siege.actif || roule, lulled() || etreint);
     pied.conduit = !!conduit || siege.tient || roule || manege; pied.gele = etreint;
     const x0 = walker.x, y0 = walker.y;
-    // T1253 : à skis, c'est la descente qui me pose (jeu/descente-vue.ts), sans les collisions du marcheur
-    if (!skiTient()) {
+    // T1253 : à skis, c'est la descente qui me pose (jeu/descente-vue.ts), sans les collisions du marcheur ; T1284 : sur l'Arc aussi (jeu/arc-vue.ts)
+    if (!skiTient() && !arcTient()) {
     stepPied(meBody, grimpe, dx, dy, courir(marche(), dx, dy, !conduit && !siege.actif && !roule && !grimpe && slow === 1 && !enNoel() && !flying(meBody.fly)), allCarStates, world.props, pied, DT);
     if (siege.tient || roule) pied.percute();
     if (roule && maTrott.e !== M_MONTE && !(maTrott.genre && maTrott.e === M_DESCEND)) pied.repousse();
@@ -260,6 +261,7 @@ export function step(): void {
     const g = placeProche(walker.x, walker.y, best); if (g.k >= 0) setNearCar(cars.length + AI_N + g.k);
     // en plein geste ou là-haut : pas de portière ; un câlin seulement debout là-haut, avec qui y est aussi (B247)
     if (grimpe) { setNearCar(-1); if (meBody.sur <= 0) { setNearPlayer(-1); setNearSpec(-1); } }
+    if (arcTient()) { setNearCar(-1); setNearPlayer(-1); setNearSpec(-1); setNearBal(-1); annulerPieces(); }
   }
   annoncerGrimpe();
   stepElephants(); retenir(); pasGlisse(); stepBiathlon(); pasStade(); pasPoliceJeu(DT);
@@ -279,7 +281,7 @@ export function step(): void {
   pasActions(); touchesActions();
   stepImpacts(); stepDuos(); duoCamStep();
   // T64d : dans une chute (saut du cube) elle suit plus vite, sinon je sors du cadre par le bas ; de 3 à 7 par seconde, sans seuil
-  const cible = mode === 'foot' ? meBody.fly.alt : 0;
+  const cible = mode === 'foot' && !arcTient() ? meBody.fly.alt : 0;
   // (jamais plus de 0,25 m par pas : la caméra ne saute pas, même après une téléportation)
   camLift += Math.max(-0.25, Math.min(0.25, (cible - camLift) * (mode === 'foot' && walker.z ? 8 : 3 + 4 * Math.min(1, Math.max(0, (camLift - cible - 0.6) / 1.2))) * DT));          // la caméra suit ma hauteur au ballon, lissée (T25)
   camBal += ((mode === 'foot' && holding(meBody.fly) ? 1 : 0) - camBal) * 2 * DT;   // et cadre le ballon tenu sous le chrono (haut de l'écran)
@@ -330,5 +332,7 @@ export function netSend(): void {
   // T594 : sur une pente, ni hauteur ni geste ne partent : chaque téléphone lit la hauteur sous ma position (et le serveur accepte les coups)
   if (mode === 'foot' && maPente() > 0) { st.fy = 0; st.z = maTrott.rel.air ? Math.min(8, maTrott.rel.z - hauteurPente(walker.x, walker.y)) : 0; }
   if (mode === 'foot' && enTrott() && (maTrott.genre && maTrott.e === M_DESCEND ? Number.isNaN(maTrott.de.x) : poidsTrott(maTrott) > 0.3)) st.fy = GENRES[maTrott.genre].fy;
+  // T1284 : sur l'Arc, l'étape et la hauteur des pieds
+  if (mode === 'foot' && arcTient()) { st.ar = etapeReseau(); st.fy = +meBody.fly.alt.toFixed(2); st.z = 0; }
   sendState(st);
 }

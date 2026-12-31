@@ -65,6 +65,8 @@ import { auPublic } from '@shared/but';
 import { BAR } from '@shared/concert';
 import { poseGlisse, poseScooter, renderNoel, scooterEnBoucle, vueS } from './noel';
 import { imageNeige } from './neige-butte-vue';
+import { arcTient } from './arc';
+import { champArc, equiperLoin, imageArc, loinArc, poserArc, poserLoin } from './arc-vue';
 import { imageDescente } from './descente-vue';
 import { DEBUT_RUE, distantes, glisses, maTrott, poseMaTrott, poseTrottDe, trotts } from './trottinette';
 import { G_CROSS, G_MOTO, G_SCOOTER, GENRES } from '@shared/montures';
@@ -212,7 +214,7 @@ function renderRemotes(dt: number): void {
     let rv = remoteVisuals.get(r.id);
     if (!rv) {
       const info = net.roster.get(r.id); if (!info || !freeSlots.length) continue;
-      rv = { slot: freeSlots.pop()!, label: null, x: r.x, y: r.y, phase: 0, name: info.name, color: info.color, chute: vueChute(), d: 1e9, loin: true, nom: false };
+      rv = { slot: freeSlots.pop()!, label: null, x: r.x, y: r.y, phase: 0, name: info.name, color: info.color, chute: vueChute(), arc: loinArc(), d: 1e9, loin: true, nom: false };
       people.look(rv.slot, info.pf, info.color, GENRE_JOUEUR); remoteVisuals.set(r.id, rv);
     }
     const onFoot = r.m === 0;
@@ -227,7 +229,9 @@ function renderRemotes(dt: number): void {
       q.hang = r.bh; q.tilt = r.tilt; q.avant = coteVu(rv.chute, r.x, r.y, r.h, r.tilt, nowMs / 1000) === 1; q.hug = (posing.get(r.id) ?? 0) > nowMs; q.avec = hugSlot(r.id);
       q.lull = (hugged.get(r.id) ?? 0) > nowMs; q.act = an?.act; q.actT = an?.actT;
       if (solDe(r) > 0) surPente(q, r.x, r.y, solDe(r), r.z + r.fy);
+      poserLoin(rv.arc, q, r.cp ?? 0, r.fy, nowMs / 1000);
       people.pose(rv.slot, poseEmote(r.id, rv.slot, poseBatte(r.id, poseSaisi(RK(r.id), duoPose(keyOfRemote(r.id), poseTrottDe(r.id, poseSiegeDe(r, q, dt)))))), nowMs / 1000);
+      equiperLoin(rv.arc, rv.slot, nowMs / 1000);
     } else people.hide(rv.slot);
     rv.x = r.x; rv.y = r.y;
     poserNom(rv, scene, buildLabel, r.x, onFoot ? 2.25 + r.fy : 2.1, -r.y);
@@ -382,13 +386,13 @@ export function render(alpha: number, dt: number): void {
     if (maPente() > 0) { q.floor = truckFloor(x, y); surPente(q, x, y, enVol() ? maPente() : hauteurPente(x, y), meBody.z); }
     q.grimpe = maVue(alpha); q.pente = penteDe(maGrimpe, meBody.fly, x, y) ?? q.pente; q.elan = elanDe(maGrimpe); q.hang = holding(meBody.fly) ? 1 : 0; q.tilt = meBody.tilt; q.avant = meBody.av === 1;
     q.hug = (posing.get(net.id) ?? 0) > nowMs; q.avec = hugSlot(net.id); q.lull = lulled(); q.act = an?.act; q.actT = an?.actT; q.hold = crepes.hold[crepes.n] > 0; q.sert = pren === crepes.n;
-    people.pose(SLOT_ME, poseMaTrott(poseEmote(net.id, SLOT_ME, poseBatte(-1, poseGlisse(-1, poseSaisi(K_ME, poseActions(duoPose(K_ME, q))))))), nowMs / 1000);
+    people.pose(SLOT_ME, poserArc(poseMaTrott(poseEmote(net.id, SLOT_ME, poseBatte(-1, poseGlisse(-1, poseSaisi(K_ME, poseActions(duoPose(K_ME, q))))))), alpha), nowMs / 1000);
     // T64a : dans la cabine du passage, porte fermée, on ne me dessine pas
     if (dedans()) people.hide(SLOT_ME);
     // Caméra : le pouce droit la fait tourner ; sinon elle se replace doucement derrière la marche
     setFootYaw(footYaw - look.dx * foot.lookSens); look.dx = 0;
     // T1120 : il lève et baisse aussi les yeux ; en marche ils reviennent à l'horizon. Vue large et regard droit là où la caméra a son propre cadre
-    const seul = enManege() < 0 && !enTrain() && !enNoel() && passageCam() === null && !presDuCube(x, y);
+    const seul = enManege() < 0 && !enTrain() && !enNoel() && passageCam() === null && !presDuCube(x, y) && !arcTient();
     // T64a : pendant le passage, la caméra regarde la porte
     const pc = passageCam(); if (pc !== null) setFootYaw(lerpAngle(footYaw, pc, Math.min(1, dt * 3)));
     const drift = flying(meBody.fly) ? hypot(walker.vx, walker.vy) : 0;
@@ -398,7 +402,8 @@ export function render(alpha: number, dt: number): void {
     }
     const engin = poidsTrott(maTrott);
     const ordinaire = seul && engin === 0 && camBal < 0.05 && duoCamK() <= 0.001;
-    if (tournerRegard(yeux, look.dy, look.active, speed > 1.5 || drift > 0.6, ordinaire, dt)) look.dy = 0;
+    // T1284 : sur l'Arc, le pouce vertical est à sa caméra (jeu/arc-vue.ts)
+    if (tournerRegard(yeux, arcTient() ? 0 : look.dy, look.active, speed > 1.5 || drift > 0.6, ordinaire, dt) && !arcTient()) look.dy = 0;
     // T1260 : plus près à l'arrêt, debout au sol, sans geste, bulle ni cœur ; un peu plus loin au sprint
     const cx = Math.cos(footYaw), cy = Math.sin(footYaw), gene = reculCourt(x, y) || allureVue.arret > 0 && !allureVue.bloque && voitureContre(x - cx * CAM_PRES.dist + cy * CAM_PRES.cote * yeux.cote, y - cy * CAM_PRES.dist - cx * CAM_PRES.cote * yeux.cote);
     const rb = allureVue.repos > 0 ? BULLES.sort : BULLES.entre, pose = !enGeste(q) && !emo.pres(x, y, rb) && !coeursPres(x, y, rb) && meBody.down <= 0 && meBody.stag <= 0 && !jeSuisAssis() && maPente() === 0 && meBody.fly.alt + meBody.z + truckFloor(x, y) < 0.05;
@@ -423,7 +428,7 @@ export function render(alpha: number, dt: number): void {
     // B322 : pendant mon selfie, la caméra passe devant mon visage ; T775 : « Regarder » l'amène à la feuille de records, au dos d'une cabine
     cameraSelfie(camera.position, tmp, x, y, lerpAngle(wPrev.h, walker.h, alpha), dt); if (passageCam() === null && cameraLecture(camera.position, tmp, x, y, dt)) people.hide(SLOT_ME);
     camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16);
-    champ(cam.fov + 7 * partSprint() + champSkis() + (GENRES[maTrott.genre].moteur && maTrott.e ? 9 * maTrott.v / 17 : 0), dt);
+    champ(cam.fov + 7 * partSprint() + champSkis() + champArc() + (GENRES[maTrott.genre].moteur && maTrott.e ? 9 * maTrott.v / 17 : 0), dt);
   }
   vueTir(); imageFoire(nowMs / 1000); imageTrain(); if (vueFoire(dt) || vueTraineau(dt) || vueTrain(dt)) people.hide(SLOT_ME);
   vueImposee?.();
@@ -432,7 +437,7 @@ export function render(alpha: number, dt: number): void {
   imageVieZone(camera, dt);
   { const a = mode === 'foot' ? alpha : 1; renderTrotts(wPrev.x + (walker.x - wPrev.x) * a, wPrev.y + (walker.y - wPrev.y) * a, lerpAngle(wPrev.h, walker.h, a)); }
   concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car');
-  renderAllures(dt); renderBattes(); renderNoel(mode === 'car'); imageDescente(); imageNeige(); mainsSelfie.length = 0; void top; renderEmotes(); people.commit(camera.position.x, camera.position.z, camera);   // bulles placées avec la caméra de cette image
+  renderAllures(dt); renderBattes(); renderNoel(mode === 'car'); imageDescente(); imageArc(nowMs / 1000); imageNeige(); mainsSelfie.length = 0; void top; renderEmotes(); people.commit(camera.position.x, camera.position.z, camera);   // bulles placées avec la caméra de cette image
   renderPolice(nowMs / 1000);
   if (enNoel()) { imagePatinoire(nowMs / 1000); majNoel(nowMs / 1000, camera); }
   trierFoire(camera);

@@ -6,8 +6,8 @@ import { avancer, makeWalker, WALKER_R, type WalkerConfig } from '@shared/walker
 
 /** `equipe` : il enfile le sac. `fondu` : l'écran noir de l'escalier et de REMONTER. `pose` : debout au sol, avant la note. */
 export type Etape = 'non' | 'grimpe' | 'terrasse' | 'equipe' | 'saut' | 'pose' | 'note' | 'fondu';
-/** Durées (s) : le sac s'enfile ; le noir monte, puis se lève ; le temps de souffler avant la note. */
-export const DUREES = { equipe: 1, noir: 0.25, fondu: 0.6, pose: 0.7 } as const;
+/** Durées (s) : le sac s'enfile ; le noir monte ; le temps de souffler avant la note. */
+export const DUREES = { equipe: 1, noir: 0.25, pose: 0.7 } as const;
 /** Stick (`x` à droite, `y` en avant), le même tourné dans le monde, et les appuis (seul le front compte). */
 export interface EntreeArc { x: number; y: number; mx: number; my: number; saut: boolean; lacher: boolean; ouvrir: boolean }
 
@@ -16,7 +16,7 @@ export const arc = {
   g: null as Grimpeur | null, s: null as Saut | null,
   /** le sac sur le dos ; où mène le fondu */
   sac: false, vers: 'bas' as 'haut' | 'bas',
-  /** meilleure montée de cette partie (s), 0 après REMONTER ; `monte` : l'Arc a été escaladé depuis l'ouverture de la page */
+  /** montée de cette partie (s), 0 après REMONTER ; `monte` : l'Arc a été escaladé depuis l'ouverture de la page */
   montee: 0, monte: false,
   note: { valide: false, hauteur: 0, medaille: 0, raison: '' } as NoteSaut,
   /** évènements de la règle à ce pas */
@@ -71,9 +71,9 @@ export function reprendreSaut(): void {
 /** Le jeu s'arrête, d'où que ce soit ; `lieu` devient une place libre au sol. Faux s'il ne tenait pas. */
 export function sortir(tombe = false): boolean {
   if (!arcTient()) return false;
-  if (arc.etape === 'grimpe') piedVoie(arc.g!, lieu);
-  else if (arc.etape === 'pose' || arc.etape === 'note') { /* déjà debout au sol */ }
-  else { lieu.x = ESCALIER.bx; lieu.y = ESCALIER.by; lieu.h = 0; }
+  if (arc.g) piedVoie(arc.g, lieu);
+  // déjà au sol : il reste où il s'est posé
+  else if (!arc.s || arc.s.z > 0) { lieu.x = ESCALIER.bx; lieu.y = ESCALIER.by; lieu.h = 0; }
   lieu.z = 0; arc.g = null; arc.s = null; arc.sac = false; etape('non'); suite.sortie(tombe); return true;
 }
 
