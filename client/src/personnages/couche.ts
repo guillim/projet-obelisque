@@ -52,6 +52,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   /** T866b (selle.ts) : à l'arrêt en selle, part du pied gauche posé au sol ; descendu, part de sa main droite sur le guidon du vélo qu'il pousse à sa droite. */ trottPied?: number; trottCote?: number;
   /** Geste du corps avec une émoticône (T119, emote.ts) : emo, rang de l'émoticône montrée (shared/emote.ts) ; emoT, secondes depuis qu'elle l'est. */
   emo?: number; emoT?: number;
+  /** Réaction visible (T1226, reaction.ts) : genre (REAC_*, shared/comportements/reaction-genres.ts), âge et durée (s), cap du monde vers la cause (rad), force (0 à 1). */
+  reac?: number; reacT?: number; reacD?: number; reacVers?: number; reacW?: number;
   /** Maintien à l'arrêt (T73, maintiens.ts) : parle, il parle à quelqu'un (gestes des mains) ; maintien : rang imposé, sinon tiré par personne ;
    *  sobre : apparaît en appui simple et attend avant un maintien à bras (joueurs : sortie de voiture, arrêts brefs) ; cle et heure : clé et
    *  horloge (s) du tirage, les mêmes sur tous les téléphones pour un joueur en ligne (absentes : rang de la personne et horloge des poses). */
@@ -131,7 +133,7 @@ export const ORDRE = {
   REMISE: 49, BASE: 50, BASE_BERCE: 52, BASE_CHUTE: 54, NORMALISE: 59, BRAS: 65, DEMARCHE: 67,
   PRISE: 70, GESTE: 72, REPOS: 80,
   CALIN: 90, TENUE: 92, BALLON: 96, VIRAGE: 100, RACCORD: 105,
-  APPUI: 110, APLOMB: 111, PIEDS: 112, CAP: 116, ETREINTE: 117, ESCALADE: 118, SONDE: 119, RACINE: 120,
+  APPUI: 110, APLOMB: 111, REACTION: 111.8, PIEDS: 112, CAP: 116, ETREINTE: 117, ESCALADE: 118, SONDE: 119, RACINE: 120,
 } as const;
 
 /** Table par profil remplie à la première lecture : un profil ajouté après la création des couches (modèle du paquet des
