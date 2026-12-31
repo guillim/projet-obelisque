@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 31 déc. : T1231 (PR 479), têtes sculptées de la joueuse et des sept autres corps du paquet, sur le maillage et les programmes du héros. À vérifier : iPhone, étreinte et coup vus de près. La suite : cheveux en brins, T1233 ; passants de loin, T1232.
 - 31 déc. : T1285 (PR 487), corrections de l'Arc ; T1242 à T1246 (PR 473), butte Montmartre, dont l'assemblage reste suivi par T1249 dans `PLAN.md`. Rangées par T1300, pour la place ; ce qui reste est dans chaque ligne et au backlog.
 - 31 déc. : T1290 (PR 484), vue de loin des boutiques automatiques rue d'Amsterdam. Rangée ici par T1300, pour la place. Non vu : iPhone.
 - 31 déc. : T1291 (PR 488), saleté des façades de `garnier` (v12) et `fayette` (v21), copies rebâties : `opera` v21, `haussmann` v25. Non vu : un vrai téléphone.
@@ -467,6 +468,8 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
+- 31 déc., builder-visual : T1233 à relire, cheveux des huit passants proches et barbe de h4 refaits en nappe et en brins.
+- 31 déc., orchestrator : copie privée d'essai de la version « nouvelle tête du héros » (T1230, PR 466) créée ce jour, pour essai avant la fusion ; adresse et compte non notés ici.
 - 31 déc., builder-devanture : T1300, une rue entière d'intérieurs par commande ; rue de la Pépinière, 28 posées sur 72, vue de loin comprise. Non faits : essais de rendu, iPhone.
 - 31 déc., builder-visual : T1260, corrections de la relecture : gestes, bulles, cœurs, places vides, pompage, essais qui exécutent le branchement.
 - 31 déc., Straussette : T1220 à T1225 à relire, passe des défauts (course, train, câlin, trottinette, moteurs, explosion).
@@ -612,6 +615,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Tâches terminées
+| T1231 | **Têtes des passants proches à la même qualité** : même maillage et mêmes programmes, visages, âges, peaux et coiffures variés | done | builder-visual | PR 479, fusion acceptée par le propriétaire (31 déc.). Huit visages, un groupe, 5 appels au plus. 3 570, 2 067, 589 triangles. Temps d'image + 0,5 à + 4,3 % sur sept vues. 127 programmes. Restes : iPhone, défauts à 1 m (tete.md), carte de couleur (journal, à numéroter). `docs/domaines/personnages/tete.md` |
 | T1242 | Basilique du Sacré-Cœur (PR 453, OrqueStoique21) | done | builder-gameplay | PR 473. `commun/sacre_coeur.py`, posée dans `butte` par T1244 (`docs/details-sacre-coeur.md`, §14). Reste : l'image par seconde, le relevé (B1649), les sculptures (B1650). |
 | T1243 | Butte Montmartre : relevé et brouillon du lieu `butte` | done | builder-simple | PR 473. `docs/details-butte.md`, `tools/lieux/butte/`, commerces. Volumes et relief repris par T1244. Teintes et commerces non vérifiés sur photo. |
 | T1244 | Butte Montmartre : sol, relief, murs, marches de `butte`, basilique posée | done | builder-visual | PR 473. Hors jeu. On monte de la place Saint-Pierre au porche (49 m) et on redescend, par chaque volée et chaque allée : `client/test/t1244-butte.test.mjs`. 32 978 triangles de près sans la basilique, 22 appels, textures 19,9 Mio. Reste : funiculaire, halle, carrousel (T1245), ski ; `proto` et serveur avant d'ouvrir. Image par seconde et iPhone non mesurés. Détail : `docs/details-butte.md`, `PROGRESS.md`. |
@@ -2312,3 +2316,9 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | ID | Tâche | État | Agent | Notes |
 |---|---|---|---|---|
 | T1291 | Saleté des façades : `garnier` et `fayette` | review | builder-visual | `garnier` v12, `fayette` v21, `opera` v21, `haussmann` v25. 0 triangle, 0 appel, 0 texture ; image − 0,2 à + 0,6 % (24 paires). Reste : B1675, B1683, avis du propriétaire |
+
+## Tâches archivées : T1300 (31 déc., PR 489)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1300 | Intérieurs automatiques : une rue par commande, rue de la Pépinière | done | builder-devanture | PR 489, en jeu. `pres_auto.py <lieu> --rue`. 28 posées sur 72, sans retouche ; `pepiniere` v20, 9,4 texels/m de loin. Suite, rue par rue : « Rues à poser », `devantures-hd.md`. Écartées : plus tard (B1686). Non faits : essais de rendu, iPhone |
