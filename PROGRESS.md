@@ -12439,7 +12439,9 @@ Résultat et chiffres : `docs/lieux/moteur.md`, « Around a monument » ; règle
 - Serveur : neuf essais rouges avant, dont chaque étape annoncée à 25 m de la pierre. Une première marge de 3 m refusait 2 676 pas de joueurs honnêtes (l'approche du piédestal, la chute après un saut de côté) : elle suit désormais la portée d'ESCALADER.
 - `leve` : dans les vrais paquets, seule la place de l'Étoile en a, et deux lots (`fronts`, `ilots`) n'ont pas leur base au sol.
 - Reste : un joueur qui se dit à 2,3 m de haut, n'importe où, échappe aux coups (règle d'avant l'Arc) ; le chat qui reste sur la paroi gèle le jeu du chat.
-- Non lancés : vitest entier, essais de rendu, temps d'image, iPhone.
+- Temps d'image : le tri par secteurs coûtait environ 6 % sur les Champs-Élysées, à triangles égaux. L'ordre du paquet, gardé en tête du même tampon, ramène la vue dans le bruit (+0,2 à +1,6 % en quatre passages ; bruit −2,0 %). Mémoire des indices : +0,75 Mo, et non 0,37 comme écrit d'abord.
+- Trouvé en route : la porte, jamais dessinée ni cadrée, gardait une plage ouverte sur tout le tampon, triangles en double compris ; la plage est maintenant posée dès le rangement.
+- Non lancés : vitest entier, `regression`, `multi`, iPhone.
 
 ## T1291 : la saleté des façades à `garnier` et `fayette` (31 décembre)
 
