@@ -144,8 +144,10 @@ const doux = (a: number, b: number, x: number): number => { const t = Math.min(1
 const frac = (v: number): number => v - Math.floor(v);
 const tourne = (a: number, b: number, k: number): number => { const d = b - a; return a + Math.atan2(Math.sin(d), Math.cos(d)) * k; };
 
-/** Seuls les `n` premiers nombres repartent à la carte graphique. */
-const envoyer = (a: THREE.BufferAttribute, n: number): void => { a.clearUpdateRanges(); a.addUpdateRange(0, n); a.needsUpdate = true; };
+/** Seuls les `n` premiers nombres repartent à la carte graphique (`envoyer`). La plage est posée une fois pour toutes et three la relit à chaque
+ *  envoi : la vider, comme il le fait après chacun, jetterait la mémoire du tableau, à reprendre à l'image suivante. */
+const plage = <A extends THREE.BufferAttribute>(a: A): A => { a.setUsage(THREE.DynamicDrawUsage); a.addUpdateRange(0, a.array.length); a.clearUpdateRanges = () => {}; return a; };
+const envoyer = (a: THREE.BufferAttribute, n: number): void => { a.updateRanges[0].count = n; a.needsUpdate = true; };
 
 export interface Pigeons {
   /** Début et fin d'une image : (mx, my) est le joueur. */
@@ -159,16 +161,17 @@ export interface Pigeons {
 export function dessinerPigeons(scene: THREE.Scene, flocks: readonly Flock[], off: readonly number[]): Pigeons {
   const N = off.length / 4, mat = matOiseau();
   const faire = (fin: boolean, nom: string) => {
-    const g = oiseauGeo(fin), vie = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); vie.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aVie', vie);
-    const im = new THREE.InstancedMesh(g, mat, N); im.name = nom; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); return { im, vie };
+    const g = oiseauGeo(fin), vie = plage(new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4)); g.setAttribute('aVie', vie);
+    const im = new THREE.InstancedMesh(g, mat, N); im.name = nom; im.frustumCulled = false; plage(im.instanceMatrix); scene.add(im); return { im, vie };
   };
   const leger = faire(false, 'pigeons'), fin = faire(true, 'pigeons-pres'), ombre = taches(N); ombre.im.name = 'ombres-pigeons'; scene.add(ombre.im); ombre.tuile.array.fill(TACHE.OMBRE);
   let nLeger = 0, nFin = 0, nOmbre = 0, cx = 0, cy = 0, cz = 0, moiX = 0, moiY = 0;
   const M = new THREE.Matrix4(), E = new THREE.Euler(0, 0, 0, 'YZX'), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), CAP_OMBRE = Math.atan2(SH.dy, SH.dx);
   const pres = new Uint8Array(N), sorte = new Uint8Array(N), foulee = new Float32Array(N);
   for (let i = 0; i < N; i++) { const s = frac(off[i * 4 + 3] * 61.7 + i * 0.618); while (sorte[i] < 4 && s >= PART[sorte[i]]) sorte[i]++; }
-  // Volée qui suit quelqu'un (T872b, `Flock.suit`) : `sui` : x, y, cap, part d'ailes ouvertes de chacun. Elle repart d'où ils sont.
-  const sui = new Float32Array(N * 4), suivie = new Uint8Array(flocks.length), quand = new Float64Array(flocks.length);
+  // Volée qui suit quelqu'un (T872b, `Flock.suit`) : `sui` : x, y, cap, part d'ailes ouvertes de chacun. Elle repart d'où ils sont ;
+  // `parti` : l'instant de cet envol, car dérangée dès la pose elle s'envole de nouveau, cette fois de sa place à elle.
+  const sui = new Float32Array(N * 4), suivie = new Uint8Array(flocks.length), quand = new Float64Array(flocks.length), parti = new Float64Array(flocks.length);
 
   // pose de l'oiseau en cours : place, hauteur, cap, tangage, roulis, ailes ouvertes, angle d'aile, coup de bec, foulée (tours)
   let x = 0, y = 0, z = 0, sol = 0, cap = 0, tan = 0, rou = 0, ouv = 0, bat = 0, bec = 0, pas = 0;
@@ -191,9 +194,14 @@ export function dessinerPigeons(scene: THREE.Scene, flocks: readonly Flock[], of
     const h = z - sol, k = g * (1 - doux(0.3, 2.6, h)); if (k < 0.02) return;
     const e = 0.13 * g + h * SH.k; M.makeRotationY(CAP_OMBRE).scale(S.set(0.5 * k, 1, (0.2 + 0.1 * ouv) * k)).setPosition(x + SH.dx * e, sol, -y - SH.dy * e); ombre.im.setMatrixAt(nOmbre++, M);
   };
+  /** Le vol au ras du sol de l'oiseau i, ses ailes ouvertes de `sui`. */
+  const volete = (i: number, t: number) => {
+    const u = off[i * 4 + 3]; ouv = sui[i * 4 + 3]; tan = 0.18 * ouv; rou = 0;
+    bat = Math.sin(t * BATTEMENT * DEUX_PI + u * 30) * 0.8 + 0.12; z = sol + ouv * (0.22 + 0.5 * u + 0.12 * Math.sin(t * 5 + u * 20));
+  };
   // Volée qui suit : chacun court après sa place, trottine de près, volette au ras du sol quand il est distancé, regarde où il va
   const trotte = (f: Flock, n: number, t: number) => {
-    const q = f.at ? f.b : f.a, dt = Math.min(0.1, Math.max(0, t - quand[n])), neuf = !suivie[n] || t - quand[n] > 1; suivie[n] = 1; quand[n] = t; sol = f.at ? f.gb : f.ga;
+    const q = f.at ? f.b : f.a, dt = Math.min(0.1, Math.max(0, t - quand[n])), neuf = !suivie[n] || t - quand[n] > 1; suivie[n] = 1; quand[n] = t; parti[n] = Infinity; sol = f.at ? f.gb : f.ga;
     for (let i = f.i0; i < f.i0 + f.n; i++) {
       const o = i * 4, u = off[o + 3]; marche(i, t, q[0] + off[o], q[1] + off[o + 1]);
       if (neuf) { sui[o] = x; sui[o + 1] = y; sui[o + 2] = cap; sui[o + 3] = 0; foulee[i] = frac(pas); }
@@ -203,8 +211,7 @@ export function dessinerPigeons(scene: THREE.Scene, flocks: readonly Flock[], of
       if (v > 0) { const e = Math.min(d, v * dt); sui[o] += dx / d * e; sui[o + 1] += dy / d * e; foulee[i] = frac(foulee[i] + e / FOULEE); }
       const px = sui[o] - moiX, py = sui[o + 1] - moiY, pd = hypot(px, py); if (pd < 0.65) { const e = 0.65 / (pd || 1); sui[o] = moiX + px * e; sui[o + 1] = moiY + py * e; }
       sui[o + 2] = tourne(sui[o + 2], a, Math.min(1, 9 * dt)); sui[o + 3] += ((v > 1.5 ? 1 : 0) - sui[o + 3]) * Math.min(1, 7 * dt);
-      ouv = sui[o + 3]; bec = v > 0 ? 0 : Math.max(0, Math.sin(t * 4 + u * 50)) ** 4; x = sui[o]; y = sui[o + 1]; cap = sui[o + 2]; pas = foulee[i]; tan = 0.18 * ouv; rou = 0;
-      bat = Math.sin(t * BATTEMENT * DEUX_PI + u * 30) * 0.8 + 0.12; z = sol + ouv * (0.22 + 0.5 * u + 0.12 * Math.sin(t * 5 + u * 20)); ecrire(i);
+      bec = v > 0 ? 0 : Math.max(0, Math.sin(t * 4 + u * 50)) ** 4; x = sui[o]; y = sui[o + 1]; cap = sui[o + 2]; pas = foulee[i]; volete(i, t); ecrire(i);
     }
   };
   return {
@@ -212,21 +219,24 @@ export function dessinerPigeons(scene: THREE.Scene, flocks: readonly Flock[], of
     libre(f) { suivie[flocks.indexOf(f)] = 0; },
     volee(f, t) {
       const n = flocks.indexOf(f), vol = t - f.t0; if (f.suit > 0 && vol > FLIGHT * 1.1 + 0.5) { trotte(f, n, t); return; }
-      const de = f.at ? f.a : f.b, a = f.at ? f.b : f.a, solDe = f.at ? f.ga : f.gb, solA = f.at ? f.gb : f.ga, direct = Math.atan2(a[1] - de[1], a[0] - de[0]);
+      if (parti[n] === Infinity) parti[n] = f.t0; else if (parti[n] !== f.t0) suivie[n] = 0;
+      const suivait = suivie[n] === 1, de = f.at ? f.a : f.b, a = f.at ? f.b : f.a, solDe = f.at ? f.ga : f.gb, solA = f.at ? f.gb : f.ga, direct = Math.atan2(a[1] - de[1], a[0] - de[0]);
       for (let i = f.i0; i < f.i0 + f.n; i++) {
-        const o = i * 4, dx = off[o], dy = off[o + 1], hd = off[o + 2], u = off[o + 3], part = u * 0.45, dur = FLIGHT * (0.8 + 0.3 * u), e = vol < 0 ? 1 : (vol - part) / dur;
+        const o = i * 4, dx = off[o], dy = off[o + 1], hd = off[o + 2], u = off[o + 3], ouvert = suivait ? sui[o + 3] : 0, part = u * 0.45 * (1 - ouvert), dur = FLIGHT * (0.8 + 0.3 * u), e = vol < 0 ? 1 : (vol - part) / dur;
         if (e >= 1) { marche(i, t, a[0] + dx, a[1] + dy); z = sol = solA; ecrire(i); continue; }
-        // d'où il part : là où ses pas l'ont mené à l'instant où il s'envole, ou d'à côté de vous s'il vous suivait
-        if (suivie[n]) { x = sui[o]; y = sui[o + 1]; cap = sui[o + 2]; pas = foulee[i]; bec = tan = rou = ouv = bat = 0; } else marche(i, e < 0 ? t : f.t0 + part, de[0] + dx, de[1] + dy);
-        if (e <= 0) { z = sol = solDe; ecrire(i); continue; }
+        // d'où il part : là où ses pas l'ont mené à l'instant où il s'envole, ou d'à côté de vous s'il vous suivait ; ailes déjà ouvertes, il part
+        // sans attendre, de la hauteur où il voletait
+        sol = z = solDe; if (suivait) { x = sui[o]; y = sui[o + 1]; cap = sui[o + 2]; pas = foulee[i]; bec = 0; volete(i, t); } else marche(i, e < 0 ? t : f.t0 + part, de[0] + dx, de[1] + dy);
+        if (e <= 0) { ecrire(i); continue; }
+        const elan = doux(0, 0.05, e), reste = suivait ? 1 - elan : 0, tan0 = tan, bat0 = bat, z0 = (z - sol) * (1 - doux(0, 0.3, e));
         const x0 = x, y0 = y, cap0 = cap, pas0 = pas, bec0 = bec, k = e * e * (3 - 2 * e), large = Math.sin(e * Math.PI) * 2.2;
         marche(i, f.t0 + part + dur, a[0] + dx, a[1] + dy);
         x = x0 + (x - x0) * k + large * Math.cos(hd); y = y0 + (y - y0) * k + large * Math.sin(hd);
         cap = tourne(tourne(cap0, direct, doux(0, 0.12, e)), cap, doux(0.86, 1, e)); pas = e < 0.5 ? pas0 : pas; bec = e < 0.5 ? bec0 * (1 - doux(0, 0.05, e)) : bec * doux(0.95, 1, e);
         // il monte vite, se pose en cabrant ; il bat des ailes au départ et à l'arrivée, plane un peu entre les deux
-        ouv = doux(0, 0.05, e) * (1 - doux(0.95, 1, e)); sol = solDe + (solA - solDe) * k; z = sol + Math.sin((1 - (1 - e) ** 1.35) * Math.PI) * (3.4 + 2.2 * u);
-        tan = ouv * (0.35 * (1 - doux(0.05, 0.4, e)) + 0.5 * doux(0.8, 0.93, e)); rou = ouv * 0.22 * Math.sin(t * 1.7 + u * 30);
-        const plane = doux(0.42, 0.5, e) * (1 - doux(0.74, 0.82, e)) * doux(-0.2, 0.3, Math.sin(t * 3 + u * 40)); bat = (Math.sin(t * BATTEMENT * DEUX_PI * (0.92 + 0.16 * u) + u * 30) * 0.95 + 0.1) * (1 - plane) + 0.22 * plane;
+        ouv = (ouvert + (1 - ouvert) * elan) * (1 - doux(0.95, 1, e)); sol = solDe + (solA - solDe) * k; z = sol + z0 + Math.sin((1 - (1 - e) ** 1.35) * Math.PI) * (3.4 + 2.2 * u);
+        tan = ouv * (0.35 * (1 - doux(0.05, 0.4, e)) + 0.5 * doux(0.8, 0.93, e)) * (1 - reste) + tan0 * reste; rou = ouv * 0.22 * Math.sin(t * 1.7 + u * 30) * (1 - reste);
+        const plane = doux(0.42, 0.5, e) * (1 - doux(0.74, 0.82, e)) * doux(-0.2, 0.3, Math.sin(t * 3 + u * 40)); bat = (Math.sin(t * BATTEMENT * DEUX_PI * (0.92 + 0.16 * u) + u * 30) * 0.95 + 0.1) * (1 - plane) + 0.22 * plane; bat += (bat0 - bat) * reste;
         ecrire(i);
       }
     },
