@@ -1661,6 +1661,7 @@
   ],
   "pres_coupe": {
    "autos": true,
+   "octets_en_plus": -4408,
    "entiers": [
     "amsterdam-boutiques-soleil",
     "amsterdam-boutiques-verre",
@@ -1676,7 +1677,7 @@
    ]
   }
  },
- "sha256": "5b51d4118e08f347086a87fbed966c71ea360dc947e67be4abed8be0e72f31ce",
+ "sha256": "4b6917e100d41ffeeec048240c40a408716838a44239941386cce431b7ee8f3a",
  "pres": {
   "amsterdam-pres-singes-v2.txt": "334f7e86f39136490030a1236e4844781c6cb50f0414e68d56ab5c3749d7b2a1",
   "amsterdam-pres-ampharma-v1.txt": "f9d1ea90ed6f86e68e71b9433317e164ebe619d04650000fd72a399485a61276",

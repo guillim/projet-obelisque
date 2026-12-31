@@ -1662,7 +1662,7 @@
       }
     ],
     "pres_coupe": {
-      "autos": true,
+      "autos": true, "octets_en_plus": -4408,
       "entiers": [
         "amsterdam-boutiques-soleil",
         "amsterdam-boutiques-verre",

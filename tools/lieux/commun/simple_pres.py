@@ -12,7 +12,7 @@ le sol, le plafond et le relief peint prennent la teinte de la HD.
 le store, le drapeau et l'allège suivent la lumière de la HD (`deplier`, `unir`).
 Une feuille répétée ne se resserre pas : ce que rien n'y lit est aplati, elle ne cède que des octets. De même une feuille de sol, avec sa couleur et
 son masque : ce que rien n'y lit prend la valeur du texel lu voisin. Une feuille qu'un autre lieu prend dans ce paquet ne cède rien (`fiches.prises`).
-Au soleil (B1087), la salle HD tourne le dos à la rue : ses photos vont dans la maille à l'ombre de la même feuille, dos tourné elles aussi.
+Au soleil (B1087), la salle HD tourne le dos à la rue : ses photos vont dans la maille à l'ombre de la même feuille, dos tourné elles aussi. Une boutique `auto` (T1290) garde la sienne dans la maille de son trottoir, corrigée par `CLARTE_SOLEIL`.
 Elles partent toujours du lieu d'avant ses photos (avant_photos.py), et jamais du paquet livré : refaire dix fois rend les mêmes octets.
 `tools/lieux/<nom>/simple.json` garde les empreintes des paquets HD photographiés, les places et le poids du lieu sans photo (`avant`) ; client/test/t758-*.test.mjs les compare."""
 import hashlib, io, json, math, os
@@ -36,6 +36,9 @@ BANDE, MURS = 64, 90                                                            
 BORD, PRES = 0.16, 2.0                                                             # `bords` : passé le dos de la menuiserie ; l'œil qui voit un plafond
 DEVANT, B_AUTO = -0.02, 0.002                                                      # les joues, sols et plafonds d'une `auto` partent du dos de sa glace ; recouvrement de deux morceaux
 CLARTE = np.array((1.40, 1.44, 1.48))                                              # mesuré, texture blanche des deux côtés (T1290) : la salle HD, sans éclairage calculé (pres-lumiere.ts), est plus claire d'autant que la feuille du lieu
+# au soleil, la photo d'une `auto` reste dans la maille de son trottoir, tournée vers la rue : dans celle de l'ombre, chaque vue de face dessinait une maille de plus.
+# Ce gain, mesuré sur cinq boutiques, ôte ce que le soleil ajoute.
+CLARTE_SOLEIL = np.array((0.38, 0.51, 1.28))
 VANTAIL = 0.1                                                                      # la porte d'une `auto` est photographiée sans son vantail, reposé en relief
 AUTO, AUTO_MINI = 28, 2                                                           # texels par mètre des boutiques `auto` : au plus, au moins (à 2, une vitrine n'a plus que les teintes de sa salle)
 VERSION = 32                                                                      # octets laissés au numéro de version, posé après coup : il ne doit rien changer aux photos
@@ -436,7 +439,7 @@ def preparer_auto(nom, p, doc, M, bouts, noms, noms_verre, coul_de, neuves, tenu
     vers, _ = repere(p); cle = 'pres/' + p['cle']; feuilles = [m['nom'] for m in mailles_de(doc, FEUILLE)]; noms = [n for n in dict.fromkeys([*noms, *feuilles]) if n in M]; R = {n: vers(M[n][0]['position']) for n in noms}
     bout = lambda n: next((x for x in bouts[n] if x[0] == cle), [cle, np.zeros((0, 3), int)]); cartes = max(feuilles, key=lambda n: len(bout(n)[1])); L = 2 * p['demi']
     verre = [(q[:, 0].min(), q[:, 0].max(), q[:, 1].max()) for n in noms_verre for _, i in bouts[n] for q in R[n][i] if (q[:, 0] > -0.05).all() and (q[:, 0] < L + 0.05).all() and (abs(q[:, 1]) < PLAN).all() and q[:, 2].max() < p['haut'] + 0.1]      # la glace de la rue reste au lieu, hors de la coupe
-    baies = baies_de(R[cartes], bout(cartes)[1], verre); src = tenues.get(cle) or tenues.setdefault(cle, lire_hd(nom, p)); toile = cartes if src[5] is None else max(feuilles, key=lambda n: coul_de(n)[0]); coul = coul_de(toile); plans = {}; pas = 2 * AUTO
+    baies = baies_de(R[cartes], bout(cartes)[1], verre); src = tenues.get(cle) or tenues.setdefault(cle, lire_hd(nom, p)); coul = coul_de(cartes if src[5] is None else max(feuilles, key=lambda n: coul_de(n)[0])); plans = {}; pas = 2 * AUTO
     for x in baies:
         if (cle, x[4]) not in tenues:
             im = photo(src, L, p['haut'], -x[4], pas, VANTAIL if x[4] > -0.4 else DEHORS, coul / coul_de(cartes)); vide = np.isnan(im[..., 0]); im[vide] = np.nanmean(im.reshape(-1, 3), 0) if vide.any() and not vide.all() else 0; tenues[cle, x[4]] = im
@@ -451,7 +454,7 @@ def preparer_auto(nom, p, doc, M, bouts, noms, noms_verre, coul_de, neuves, tenu
             A = src[3][H[i]]
             if A.shape[0] == 2: plats.append(T[i]); teintes.append(A[0, int(U[i, 0, 0] * A.shape[1])])
     relief = next(n for n in noms if n not in feuilles and n not in noms_verre and 'color' in M[n][0] and 'uv' not in M[n][0])
-    return dict(p=p, baies=baies, plans=plans, pas=pas, coul=coul, toile=toile, relief=relief, plats=np.array(plats).reshape(-1, 3), teintes=np.repeat(np.array(teintes).reshape(-1, 3), 3, 0), face=np.array((p['nx'], 0, -p['ny'])) * (1 if src[5] is None else -1))
+    return dict(p=p, baies=baies, plans=plans, pas=pas, coul=coul, toile=cartes, clarte=CLARTE if src[5] is None else CLARTE_SOLEIL, relief=relief, plats=np.array(plats).reshape(-1, 3), teintes=np.repeat(np.array(teintes).reshape(-1, 3), 3, 0), face=np.array((p['nx'], 0, -p['ny'])))
 
 
 def ranger_autos(nom, autos, libre, prises, plafond, tuiles_max, tenues):
@@ -478,7 +481,7 @@ def poser_autos(M, bouts, autos, tuiles, d, t, feuille, neuves):
     l = [(v, x) for v in autos for x in v['baies']]; W, H = t['l'], t['h']; neufs = {}
     for i, x0, y0, x1, y1, X, Y in tuiles:
         v, (s0, s1, z0, z1, pl) = l[i]; ex, ez = mailles_photo((None, (s0, s1, z0, z1, pl), None), d); w, h = x1 - x0, y1 - y0; e = B_AUTO
-        im = extrait(v['plans'][pl], v['pas'], s0 + (x0 - 1) * ex, s0 + (x1 + 1) * ex, z0 + (y0 - 1) * ez, z0 + (y1 + 1) * ez, w + 2, h + 2, Image.LANCZOS) * CLARTE / v['coul']; feuille[Y - 1:Y + h + 1, X - 1:X + w + 1] = np.round(srgb(np.clip(im, 0, 1)) * 255)
+        im = extrait(v['plans'][pl], v['pas'], s0 + (x0 - 1) * ex, s0 + (x1 + 1) * ex, z0 + (y0 - 1) * ez, z0 + (y1 + 1) * ez, w + 2, h + 2, Image.LANCZOS) * v['clarte'] / v['coul']; feuille[Y - 1:Y + h + 1, X - 1:X + w + 1] = np.round(srgb(np.clip(im, 0, 1)) * 255)
         a, b, c, f = s0 + x0 * ex, s0 + x1 * ex, z0 + y0 * ez, z0 + y1 * ez; quads = [([(a - e, pl, c - e), (b + e, pl, c - e), (b + e, pl, f + e), (a - e, pl, f + e)], [(X, Y), (X + w, Y), (X + w, Y + h), (X, Y + h)])]
         if pl < -0.4:
             g, k = X + 0.5, X + w - 0.5; bas, haut = Y + 0.5, Y + h - 0.5
