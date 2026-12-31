@@ -34,6 +34,6 @@ Getting over or onto obstacles on foot, standing on tops, gestures up there. Dra
 ## Checks
 
 - `escalade.test.ts`, `escalade-pas.test.ts`, `escalade-finitions.test.ts` (T147), `escalade-jeu.test.ts` (T56c), `scene-solide.test.ts` (T532), `grimpe.test.ts` (three long-run digests), `t246-course.test.ts`, `t246-corps.test.ts`.
-- `la-haut.test.ts`, `la-haut-toit`, `la-haut-scene`, `la-haut-cube` (T768), `au-sol.test.ts` (T240) on the bench `banc-gestes.ts`; `voiture-en-lair.test.ts` (B221); `camion-porte.test.ts`.
+- `la-haut.test.ts`, `la-haut-toit`, `la-haut-scene`, `la-haut-cube` (T768), `au-sol.test.ts` (T240) on the bench `banc-gestes.ts`; `voiture-en-lair.test.ts` (B221); `camion-porte-banc.ts`.
 
 History, measurements and replaced versions: `histoire/escalade.md` (search it, do not read it whole).
