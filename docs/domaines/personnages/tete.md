@@ -29,12 +29,14 @@ No constant of a person is in a shader: eyes, scale, tints and atlas places come
 1. The person needs a pack body. `origine.py` reads its geometry and atlas; add its eye line to `OEIL`.
 2. `passants.py`: one entry in `VISAGES`, one in `IRIS`. The base mesh is wrapped on the original face, landmarks first; look at the lids, the mouth corners and the neck at 1 m.
 3. Fingerprints (`EMPREINTES=1`). No draw call, no program; about 151 KB of download and 100 KB of graphics memory.
-4. Several skins or hair colours on one face: the person's own tint (`chev`) already colours painted brows and beard.
+4. A necklace painted on the body's skin: add its atlas points to `COLLIER` and an edge margin to `MARGE`. The sculpted neck then stops above it and the body's own chest stays visible; look at it in the shade too, and on the woman player (f1's body).
+5. Several skins or hair colours on one face: the person's own tint (`chev`) already colours painted brows and beard.
+Passers' necks go matte and lose the warm ambient tint of the face from 5.5 to 11.5 cm below the eyes (blue channel of the shared relief, 0.76 to 1; the hero's stays under 0.76): the pack's body has neither, and the join showed orange against violet in the shade.
 Wholly invented ICT faces were tried first for pedestrians and dropped: orange, doll-like, below the originals (`PROGRESS.md`, "T1231").
 
 ## Limits
 
-- f1 lost the thin necklace painted on her chest, f2 most of hers. At 1 m the mouth corners of f1 carry a small dark mark. A soft edge shows at 1 m where her sculpted chest meets the body's.
+- f2's neck keeps a faint, slightly paler sliver above the necklace at 0.6 m. The hair is the pack's, not redone.
 - Beyond 28 to 32 m, and in the standing crowd, people keep their old heads (T1232). Same face, hair and tones, so the person does not change.
 - Mouth corners at level 1 may show one darker pixel at the game camera.
 - The nose's shadow ignores expressions and what shades the head from outside; the brows and the hair keep the soft baked one.

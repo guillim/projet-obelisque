@@ -12259,6 +12259,16 @@ Calcul et vitest seulement, aucun navigateur (pas d'accord du propriétaire). `C
 - **Revue de T1230**, dix remarques : appels par visage, réserves par visage, attente bornée à 8 s, fermetures par image, formats pour Metal, essai de naissance au chargement, règle de la cohue, mémoire des niveaux, essai `proches.mjs` (corrigé, non lancé), ombre du nez adoucie. L'ombre du nez traversait aussi le crâne quand le soleil est derrière : la raie du héros n'est plus noircie à tort. Fichiers du héros régénérés : identiques à l'octet.
 - **Relais** regardé à 4, 6,5, 13, 26, 30 et 34 m, avant et après : personne ne change de visage. Pour T1232, au-delà de 28 à 32 m : la barbe de h4 fonce, les cheveux de h5 rougissent, les boucles de h3 deviennent un casque, yeux et bouche font des taches.
 - **Non fait** : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, chaque image d'un passage de niveau, étreinte et coup vus de près.
+
+### Défauts de près corrigés (31 décembre)
+
+- **Colliers** de f1 et f2 : trop fins pour la carte de la tête (ils y ondulaient, puis bavaient). La poitrine du corps reste donc visible sous le cou sculpté, qui s'arrête au-dessus du collier (`COLLIER`, `MARGE`, `Cou.ecarter`, `Cou.dessous` de `passants.py`).
+- **Raccord** : à l'ombre, la peau sculptée restait orange et celle du corps violette, surtout sur la joueuse. Cause : la teinte chaude de la lumière d'ambiance, propre à la tête ; elle s'efface maintenant le long du cou, avec la brillance (canal bleu du relief commun). Plus de reflet mouillé sur h2, f2 et h4. Même programme, aucune texture de plus.
+- **Commissures** de f1 nettes. **Reste** : un éclat un peu plus clair au cou de f2, vu à 0,6 m ; la coiffure n'est pas touchée.
+- **Fichiers** : 1 504 199 octets (+ 240), triangles et mémoire inchangés.
+- **Mini-mesure** (rendu logiciel, paquet chargé, A = `origin/main` à `7caa8692e`) : 6 paires, `t1231-six` + 2,9 %, `t83-marcheurs` + 3,0 %, `t1161-six` + 1,7 %, `t1161-dos` + 1,9 %. Trois vues au-dessus de 5 % à 6 paires (`t1161-pres` 8,4, `t83-groupe` 5,5, `visage` 5,4), refaites seules à 16 paires comme le veut la règle : + 0,5, + 4,3 et + 3,2 %. Limite + 5 %.
+- **Non fait** : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, recompte des programmes et de leur texte.
+
 ## T1270 : saleté des façades, essai sur le boulevard Haussmann (31 décembre)
 
 - **Demande (propriétaire)** : « Commençons juste avec la saleté alors. » Ni profondeur, ni rideaux, ni ombres, ni relief.
