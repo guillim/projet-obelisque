@@ -24,7 +24,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T1231 | **Têtes des passants proches à la même qualité** : même maillage et mêmes programmes, visages, âges, peaux et coiffures variés | review | builder-visual | Huit visages, un groupe, 5 appels au plus : ceux des corps du paquet, resculptés, avec regard, paupières, bouche et humeurs. 3 570, 2 067, 589 triangles. Temps d'image + 0,1 à + 3,4 % sur sept vues. Reçu + 1 503 959 octets, carte graphique + 1 507 664. 127 programmes. Restes : iPhone, colliers de f1 et f2 perdus, bord du buste de f1 à 1 m, B1650. `docs/domaines/personnages/tete.md` |
+| T1231 | **Têtes des passants proches à la même qualité** : même maillage et mêmes programmes, visages, âges, peaux et coiffures variés | review | builder-visual | Huit visages, un groupe, 5 appels au plus : ceux des corps du paquet, resculptés : regard, paupières, humeurs. 3 570, 2 067, 589 triangles. Temps d'image + 0,1 à + 3,4 % sur sept vues. Reçu + 1 503 959 octets, carte graphique + 1 507 664. 127 programmes. Restes : iPhone, défauts à 1 m (tete.md), B1650. `docs/domaines/personnages/tete.md` |
 | T1232 | **Passants de loin ressemblant aux nouveaux** : niveaux moyens, foule et silhouettes reprennent peau, coiffure, barbe et carrure de la personne ; relais sans saut visible | todo | builder-visual | Après T1231, qui garde les visages d'origine : personne ne change au relais. À reprendre au-delà de 28 m : fin de T1231 dans `PROGRESS.md` |
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
 | T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |
