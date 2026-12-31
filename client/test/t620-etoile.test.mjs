@@ -7,13 +7,14 @@ import { charger } from './lieu/index.mjs';
 // centre de l'Arc (docs/details-arc.md) ; cadre du relevé dans le jeu (fiche : `paquet.releve.cadre`)
 const CX = -2124.7, CY = -3.5;
 const fiche = JSON.parse(readFileSync(new URL('../../tools/lieux/etoile/fiche.json', import.meta.url), 'utf8')), ST = fiche.paquet.style, CADRE = fiche.paquet.releve.cadre;
-const lu = charger('etoile').then(({ paquet: P }) => {
+// T1299 : sans l'annexe de l'avenue de Wagram, dont le bout fermé n'est ôté qu'avec elle
+const lu = charger('etoile', false).then(({ paquet: P }) => {
   const tris = re => {
     const r = [];
     for (const m of P.mailles.filter(m => re.test(m.nom))) { const p = m.att.position.a; for (let i = 0; i + 2 < m.idx.length; i += 3) r.push([0, 1, 2].map(k => { const j = m.idx[i + k]; return { x: p[3 * j], y: -p[3 * j + 2], z: p[3 * j + 1] }; })); }
     return r;
   };
-  return { murs: tris(/etoile-murs/), volumes: tris(/etoile-volumes\d$/) };
+  return { murs: tris(/etoile-murs/), volumes: tris(/etoile-(volumes\d|fonds)$/) };
 });
 const hors = q => q.x < CADRE[0] || q.x > CADRE[1] || q.y < CADRE[2] || q.y > CADRE[3];
 // le long d'une avenue de cap c (degrés du jeu, vu de l'Arc) : s le long de son axe, d en travers
@@ -49,13 +50,14 @@ describe("T620 : le raccord de la place de l'Étoile", () => {
     expect(volumes.flat().filter(q => q.z > 60 && q.x > CX)).toHaveLength(0);
   });
   // les quatorze hôtels des Maréchaux : depuis T627 sur l'atlas des façades, contrôlés par t627-hotels.test.mjs
-  it("la crête de l'Arc : 86 palmettes, pointe à 50,04 m", async () => {
-    const { volumes } = await lu, P = volumes.flat().filter(q => Math.hypot(q.x - CX, q.y - CY) < 26 && q.z > 49.9);
-    expect(new Set(P.map(q => `${q.x.toFixed(1)} ${q.y.toFixed(1)}`)).size).toBe(86); expect(Math.max(...P.map(q => q.z))).toBeCloseTo(50.04, 2);
+  it("la crête de l'Arc : 72 palmettes, pointe à 50,04 m, et le passage du saut libre au milieu des quatre côtés (T1283)", async () => {
+    const { volumes } = await lu, P = volumes.flat().filter(q => Math.hypot(q.x - CX, q.y - CY) < 26 && q.z > 49.9 && q.z < 50.1), libre = P.filter(q => Math.min(Math.abs(q.x - CX), Math.abs(q.y - CY)) < 2.25);
+    expect(new Set(P.map(q => `${q.x.toFixed(1)} ${q.y.toFixed(1)}`)).size).toBe(72); expect(libre).toHaveLength(0); expect(Math.max(...P.map(q => q.z))).toBeCloseTo(50.04, 2);
   });
   // T702 : 1 800 000 avant les 92 arbres du bord de l'anneau ; le budget du lieu est de 2 097 152.
   // T702, étape 2 : 1 820 000 avant les fronts en relief ; accord du propriétaire, 29 déc. (20 % de plus au plus, sans passer le budget commun)
-  it('le paquet garde la place du raccord : 1 920 000 octets au plus', () => {
-    expect(statSync(new URL(`../public/zones/etoile-v${fiche.paquet.version}.txt`, import.meta.url)).size).toBeLessThanOrEqual(1920000);
+  // T1283 : 1 920 000 avant la terrasse, les toits et l'horizon vus du haut de l'Arc (+70 000 octets)
+  it('le paquet garde la place du raccord : 1 990 000 octets au plus', () => {
+    expect(statSync(new URL(`../public/zones/etoile-v${fiche.paquet.version}.txt`, import.meta.url)).size).toBeLessThanOrEqual(1990000);
   });
 });

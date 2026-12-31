@@ -8,9 +8,12 @@ import arc_etoile as AE
 import augustin as A
 import croisee as C
 import facades as FC
+import etoile_paris as PA
+import etoile_sommet as SO
 import hittorff as HI
 import zones_royale_platanes as PL
 from copies import modele
+from jardin import Volumes
 from repere import Repere, bandes, dedans
 from sol_jardin import GRAIN_SABLE
 from zones_outils import VERS_SOLEIL
@@ -40,7 +43,7 @@ TOURS = ((-128, 130, 30, 26, 74), (-92, 190, 24, 24, 108), (-58, 110, 28, 22, 62
 def construire(nom, fiche):
     f = os.path.join(C.B.DONNEES, nom + '.json')
     if not os.path.exists(f): raise SystemExit('relevé absent : python3 tools/lieux/lieu.py %s --releve' % nom)
-    return Etoile(nom, fiche, json.load(open(f, encoding='utf-8'))).rendre()
+    e = Etoile(nom, fiche, json.load(open(f, encoding='utf-8'))); return PA.poser(e, e.rendre())
 
 
 class Etoile(C.Croisee):
@@ -50,7 +53,7 @@ class Etoile(C.Croisee):
     def __init__(self, nom, fiche, d):
         """T620 : le plan refait pour un boulevard bâti (`Brouillon`) oublie les immeubles dessinés à part (`volumes`) : ils lui sont redits.
         Les quatre pelouses du relevé débordaient de 8 m devant les grilles, floues, sur le sol où l'on marche : ôtées, `v_marechal` pose la sienne."""
-        super().__init__(nom, fiche, d); self.barreaux = []; cx, cy = next((q['x'], q['y']) for q in self.st['pieces'] if q['genre'] == 'arc')
+        super().__init__(nom, fiche, d); self.barreaux, self.avenues, self.combles, self.fonds = [], [], [], Volumes(); cx, cy = next((q['x'], q['y']) for q in self.st['pieces'] if q['genre'] == 'arc')
         # T702 : ce plan refait portait aussi les deux hôtels de la place de la Concorde (`PLN.HUB`), posés ici en travers de l'anneau, et la
         # chaussée du relevé de rues : 5 à 8 m trop large. Le voici sans eux, la chaussée aux bordures de la Ville.
         self.p = p = C.B.PLN.Plan(self.d, self.p.cadre, self.s, 'rue', hub=[])
@@ -125,6 +128,7 @@ class Etoile(C.Croisee):
                  if math.dist(p, q) > 8 and abs((q[0] - p[0]) * g[0] + (q[1] - p[1]) * g[1]) < 0.2 * math.dist(p, q) and le(m) > 130 and tr(m) * cote > 8 and tr(b) - 3 < tr(m) < tr(a) + 3]
             d = min(K, key=abs) if K else tr(o); E.append(d); d = cote * voulu / 2 if voulu else d; k = (d - tr(a)) / (tr(b) - tr(a)); D.append((d, (a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k)))
         large = D[0][0] - D[1][0]; fin = max(le(o) for _, o in D) + long
+        self.avenues.append(dict(cap=cap, etages=etages, fin=fin, g=g, u=u, bords=[(o, le(o)) for _, o in D], large=large, jardins=bool(voulu)))      # T1283 : ce que `etoile_paris.py` prolonge
         for (d, o), cote in zip(D, (-1, 1)):                                      # cote : où est l'axe, le long de g
             L = fin - le(o); k = max(1, round(L / 36)); M = [(L * i / k, L * (i + 1) / k, FC.haut_maison(etages - (graine + i * 5 + cote) % 3 % 2), (graine + i + cote) % 3) for i in range(k)]
             p0, p1 = (o, P(o, L)) if cote < 0 else (P(o, L), o)
@@ -140,11 +144,11 @@ class Etoile(C.Croisee):
             Q = lambda f, s: (*P((oa[0] + (ob[0] - oa[0]) * f, oa[1] + (ob[1] - oa[1]) * f), (La + (Lb - La) * f) * s), -0.04)
             V.plan([Q(f0, 0), Q(f1, 0), Q(f1, 1), Q(f0, 1)], c, (0, 0, 1))
         m = P(oa, La - 4.0, -large / 2); F = lambda d, z, s=0.0: (m[0] + g[0] * d + u[0] * s, m[1] + g[1] * d + u[1] * s, z)
-        V.plan([F(large * 0.9, 0), F(-large * 0.9, 0), F(-large * 0.9, 12.0), F(large * 0.9, 12.0)], MASSE, (-u[0], -u[1], 0))      # le fond : une masse d'arbres, le ciel au-dessus
+        W = self.fonds; W.plan([F(large * 0.9, 0), F(-large * 0.9, 0), F(-large * 0.9, 12.0), F(large * 0.9, 12.0)], MASSE, (-u[0], -u[1], 0))      # le fond : une masse d'arbres, le ciel au-dessus. T1283 : à part, ils se couchent quand la caméra monte
         for d, s, w, e, h in TOURS if tours else ():
-            V.plan([F(d + w / 2, 0, s), F(d - w / 2, 0, s), F(d - w / 2, h, s), F(d + w / 2, h, s)], VERRE, (-u[0], -u[1], 0)); q = 1 if d < 0 else -1
-            V.plan([F(d - q * w / 2, 0, s), F(d - q * w / 2, 0, s + e), F(d - q * w / 2, h, s + e), F(d - q * w / 2, h, s)], VERRE_COTE, (-g[0] * q, -g[1] * q, 0))
-            V.plan([F(d + w / 2, h * 0.92, s - 0.4), F(d - w / 2, h * 0.92, s - 0.4), F(d - w / 2, h * 0.95, s - 0.4), F(d + w / 2, h * 0.95, s - 0.4)], VERRE_COTE, (-u[0], -u[1], 0))
+            W.plan([F(d + w / 2, 0, s), F(d - w / 2, 0, s), F(d - w / 2, h, s), F(d + w / 2, h, s)], VERRE, (-u[0], -u[1], 0)); q = 1 if d < 0 else -1
+            W.plan([F(d - q * w / 2, 0, s), F(d - q * w / 2, 0, s + e), F(d - q * w / 2, h, s + e), F(d - q * w / 2, h, s)], VERRE_COTE, (-g[0] * q, -g[1] * q, 0))
+            W.plan([F(d + w / 2, h * 0.92, s - 0.4), F(d - w / 2, h * 0.92, s - 0.4), F(d - w / 2, h * 0.95, s - 0.4), F(d + w / 2, h * 0.95, s - 0.4)], VERRE_COTE, (-u[0], -u[1], 0))
 
     def _grille(self, pts, h, solide=True):
         """T627 : grille de jardin, fine et noire, à pointes. On ne la voit que de la place : chaque pièce n'a qu'une face, tournée vers l'Arc
@@ -186,7 +190,7 @@ class Etoile(C.Croisee):
             for k, (a, b) in enumerate(zip(K, K[1:] + K[:1])):
                 L = math.dist(a, b); B.append(HI.facade(self.FA, a, b, 'fcdc'[k], g * 3 + k))
                 self.murs_sol.append((*a, *b, (b[1] - a[1]) / L, -(b[0] - a[0]) / L)); self.perces.add(self.murs_sol[-1])
-            HI.comble(self.FA, K, B); self.jardin(W, min(av) + 1.5, max(av) - 1.5, r0); nb = [nb[0] + len(B[0]), nb[1] + len(B[1]) + len(B[3])]
+            HI.comble(self.FA, K, B); self.combles.append(K); self.jardin(W, min(av) + 1.5, max(av) - 1.5, r0); nb = [nb[0] + len(B[0]), nb[1] + len(B[1]) + len(B[3])]
         print('  hôtels des Maréchaux : %d, %d travées en relief, %d à plat' % (len(lots), *nb))
 
     _plein = None
@@ -247,10 +251,9 @@ class Etoile(C.Croisee):
         for a in range(-21, 22, 7):
             for b in (-6, 6): self.prendre(x + a, y + b, 7.0)
         # T620 : la crête du couronnement, une palmette de pierre tous les 1,5 m sur le ciel (le relevé donne 50 m, saillies comprises)
-        l2, p2, z = AE.L2 - 0.45, AE.P2 - 0.45, 49.54; dent = lambda u: [(u - 0.3, 0.0), (u + 0.3, 0.0), (u + 0.4, 0.24), (u, 0.5), (u - 0.4, 0.24)]
-        for sg in (-1, 1):
-            for k in range(29): R.plan([(a, sg * p2, z + b) for a, b in dent((k - 14) * 1.5)], AE.PIERRE, (0, sg, 0))
-            for k in range(14): R.plan([(sg * l2, a, z + b) for a, b in dent((k - 6.5) * 1.5)], AE.PIERRE, (sg, 0, 0))
+        # T1283 : le milieu de chaque côté reste ouvert, on saute de là ; la manche à air le dit d'en bas
+        for ax, sg, u in SO.palmettes(): R.plan([(a, sg * (AE.P2 - SO.CRETE), SO.Z + b) if ax == 'e' else (sg * (AE.L2 - SO.CRETE), a, SO.Z + b) for a, b in SO.dent(u)], AE.PIERRE, (0, sg, 0) if ax == 'e' else (sg, 0, 0))
+        SO.manche(lambda pts, c, v: R.plan([(n, -e, h) for e, n, h in pts], c, (v[1], -v[0], v[2])))
 
     def _matieres(self, mailles, textures, mats, copies):
         super()._matieres(mailles, textures, mats, copies)

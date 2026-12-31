@@ -31,10 +31,10 @@ describe('T1297 à T1299 : du parc Monceau à l’Étoile', () => {
     }
   });
   it('ternes : la cathédrale au bout de la rue Pierre-le-Grand, sa grande flèche, rien devant elle', () => {
-    const [[cx, cy], [nx, ny]] = T.style.cathedrale, l = Math.hypot(nx, ny), h = haut(T.tout, cx - 30, cx + 5, cy - 25, cy + 20);
+    const [[cx, cy]] = T.style.cathedrale, h = haut(T.tout, cx - 30, cx + 5, cy - 25, cy + 20);
     expect(h).toBeGreaterThan(44); expect(h).toBeLessThan(55);
-    // l'axe de la rue, à hauteur d'homme et jusqu'au porche : ni mur ni maison en travers
-    for (let d = 12; d < 95; d += 3) expect(dans(T.tout, cx + nx / l * d - 1.5, cx + nx / l * d + 1.5, cy + ny / l * d - 1.5, cy + ny / l * d + 1.5).filter(p => p[2] > 5), `à ${d} m du porche`).toEqual([]);
+    // l'axe de la rue Pierre-le-Grand (relevé), du boulevard au porche : ni mur ni maison en travers
+    for (let k = 0; k <= 1; k += 0.03) { const x = -20 - 90 * k, y = 122.3 - 29.7 * k; expect(dans(T.tout, x - 2, x + 2, y - 2, y + 2).filter(p => p[2] > 5), `en (${x.toFixed(0)} ; ${y.toFixed(0)})`).toEqual([]); }
   });
   it('wagram : l’hôtel de verre et le Céramic Hôtel de part et d’autre', () => {
     expect(W.style.vagues).toBeTruthy(); expect(W.style.ceramic).toBeTruthy();

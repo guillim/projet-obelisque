@@ -444,6 +444,17 @@ Measured in vitest on the real packs: 0 pose out of the frame or inside a wall; 
 - **Cost**: computed in the hidden build, in slices (Node on a desktop: at most 25 ms a step, 70 to 300 ms in all). One look in the software renderer, 844 × 390, parent against T270, same five poses: at the gate 78 → 81 draw calls and 183k → 187k triangles; on the pavement 66 → 75 and 175k → 190k; mid-street 39 → 59 and 105k → 140k; looking back 127 → 131 and 252k → 277k (**above T193's 260k target, under the 350k budget**). Page +8.6 KB. Frame time not measured; nothing seen on a phone.
 - **Limits**: T281 draw calls (software renderer, 844 × 390, looking south): at most 132 at (12.2, 299), (0, 492), (-43.7, 525), 38 in the garden at (380, 0); details in `PROGRESS.md`. Frame time not measured. Past 190 m the street has no parked cars; the garden stays sparse along its main alley (150 people over some 500 × 250 m).
 
+## What a place shows by camera height (T1283, 31 Dec)
+A mesh or an instance lot of a pack may carry `haut` (`client/src/zones/hauteur.ts`, pure; applied in `cadrerZones`, each frame, only to pieces that carry it). Written by the builder in the mesh's `haut` key, copied by `tools/map/zones.py`. Nothing for the game to call: the camera's height decides. Keys, combinable:
+- `dessus` (m): drawn above that height, 1 m margin on the way back. For what fronts hide from the street (roofs, a terrace).
+- `leve` [z0, z1]: vertical scale from nothing at z0 to full at z1, eased: a city rises instead of popping. Reversed, the piece folds down as one climbs.
+- `hors` [x0, y0, x1, y1, z0, z1]: box from which the piece is never seen (the walls of the monument one stands on), 15 cm margin.
+- `fin` [indices kept, height]: above it, the end of the index (small far pieces) is not drawn. `pignons.degager` moves the mark when it cuts a wall.
+- `suite` [indices kept, height]: below it, the end of the index is not drawn (tops of ledges, unseen from the street). Not with `fin` on one mesh, nor with `coupes`.
+- `suit` [k, x, y, z]: a landmark drawn at `k` of its distance from the eye (x, y, z), shifted with the camera so that it keeps its true direction.
+
+Above 12 m, `horsChamp` also culls what lies above or below the image.
+
 ## Mobilier commun (T1070, T1111, 30 Dec)
 
 Owner: better street furniture, reused everywhere, "pas beaucoup plus lourde à charger"; T1111: in every place, what was drawn differently may stay as it is. `client/src/zones/mobilier.ts`, models in `mobilier-modeles.ts`. No pack rebuilt, no list of places in the game: `monterMobilier` runs on each pack and returns null where nothing has the common drawing.

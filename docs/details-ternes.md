@@ -11,7 +11,7 @@ Relevé du 31 décembre 2026. Repère du lieu : origine à la porte (-1885,7 ; 7
 - Boulevard jusqu'à y 240 environ, puis la place : un terre-plein au milieu, la chaussée tout autour, l'avenue de Wagram au bout, en biais.
 - **Marché aux fleurs** : quatre halles, centres (0,55 ; 319,85), (-10,5 ; 344,8), (5,05 ; 345,8), (18,7 ; 324,1), de 9 à 12 m sur 5,5 à 6.
 - **Métro Ternes** : entrée d'Hector Guimard sur le terre-plein, (-5 ; 327).
-- **Rue Pierre-le-Grand** : s'ouvre à gauche de y 108 à 130, vers la cathédrale, front à (-122,5 ; 87,7).
+- **Rue Pierre-le-Grand** : s'ouvre à gauche de y 108 à 130, vers la cathédrale, porche à (-119,5 ; 90,3), dans l'axe de la rue.
 
 ## Vu sur photo (hauteurs à l'œil)
 - Halles vertes, toits de tôle verdie à deux pentes, auvents, bouquets en gradins.
@@ -19,5 +19,5 @@ Relevé du 31 décembre 2026. Repère du lieu : origine à la porte (-1885,7 ; 7
 - **Cathédrale Saint-Alexandre-Nevsky** : une flèche de pierre à huit pans et bulbe doré au milieu, une plus petite à chaque angle, porche à grand arc, lunette de mosaïque. On ne la voit que par cette rue.
 
 ## À l'estime
-- Cathédrale : 47 m au sommet et flèches du fond d'après une seule photo prise du boulevard, de loin. Arrière et flancs simplifiés.
+- Cathédrale : 48 m et place des flèches d'OpenStreetMap ; petites flèches relevées à 31 m d'après une photo prise du boulevard (24 m au plan). Arrière et flancs simplifiés.
 - Bouquets, étals et profondeur des auvents.

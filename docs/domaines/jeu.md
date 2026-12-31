@@ -23,6 +23,7 @@ On foot the stick alone walks, runs or sprints; the player climbs barriers, boll
 | `shared/trottinette.ts`, `montures.ts`, `jeu/trottinette*.ts`, `montures-geo.ts`; anything ridden that is not a car | `docs/domaines/jeu/montures.md` |
 | `shared/pentes.ts`, `jeu/relief.ts`, `assiette.ts`; slopes, jumps, the pyramids | `docs/domaines/jeu/pentes.md` |
 | `shared/bosses.ts`; the mogul ski descent of the Butte | `docs/domaines/jeu/bosses.md` |
+| `shared/arc.ts`, `jeu/arc*.ts`; the climb of the Arc de Triomphe and the BASE jump | `docs/domaines/jeu/arc.md` |
 | `jeu/neige-butte.ts`, `actions/neige-butte.ts`, `decor/neige-butte*.ts`; the hidden snow of the Butte, the skis | `docs/domaines/jeu/neige-butte.md` |
 | `shared/gp*.ts`, `drs.ts`, `jeu/gp*.ts`, `actions/drs.ts`, `decor/gp*.ts`; the race | `docs/domaines/jeu/gp.md` |
 | `shared/passage.ts`, `mosaique.ts`, `cube.ts`, `playa.ts`, `festival.ts`, `drones.ts`, `jeu/passage.ts`, `cube.ts`, `elephants.ts`, `techno.ts`; cabins, a new world's entrance, the night | `docs/domaines/jeu/nuit.md` |

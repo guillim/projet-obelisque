@@ -24,7 +24,7 @@ describe('T681, les deux paquets', () => {
     const { g, e } = await lus, loin = g.mailles.filter(m => m.nom.startsWith('loin-etoile')), repli = e.mailles.filter(m => m.nom.startsWith('repli'));
     expect(loin.length).toBeGreaterThanOrEqual(4); expect(loin.length).toBeLessThanOrEqual(6);
     expect(loin.reduce((n, m) => n + m.idx.length / 3, 0)).toBeLessThanOrEqual(3900);
-    expect(E.zone.remplace).toEqual(['arc-loin', ...loin.map(m => 'zone-georgev-' + m.nom)]); expect(G.zone.remplace).toContain('arc-loin');
+    expect(E.zone.remplace).toEqual(['arc-loin', 'butte-loin', ...loin.map(m => 'zone-georgev-' + m.nom)]); expect(G.zone.remplace).toContain('arc-loin');
     expect(repli.length).toBeGreaterThanOrEqual(4); expect(E.zone.repli).toEqual(repli.map(m => m.nom)); expect(E.zone.parent).toBe('georgev');
     for (const n of ['porte-etoile']) expect(g.mailles.some(m => m.nom === n), n).toBe(true);
     expect(e.mailles.some(m => m.nom === 'porte')).toBe(true);
