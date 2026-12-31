@@ -101,7 +101,8 @@ describe('branchement', () => {
     duree(1.5, () => moiA(X, Y));
     expect(Math.abs(Math.cos(peds[i].st.h) + 1)).toBeLessThan(0.05);
     expect(Math.hypot(peds[i].st.x - X, peds[i].st.y - Y)).toBeLessThan(1.3);
-    const vus = new Set<number>(); duree(1.5, () => { moiA(X, Y); if (reacs[i].genre) vus.add(reacs[i].genre); });
+    const vus = new Set<number>(); let pendant: ReturnType<typeof poseReaction> | undefined;
+    duree(1.5, () => { moiA(X, Y); if (reacs[i].genre) vus.add(reacs[i].genre); if (reacs[i].genre === G.REAC_RECUL) pendant = poseReaction(i, { x: 0, y: 0, h: 0, phase: 0, speed: 0 }); });
     expect([...vus]).toContain(G.REAC_RECUL);
     expect(peds[i].st.x - X).toBeGreaterThan(1.4);
     // il a reculé sans me tourner le dos
@@ -109,6 +110,10 @@ describe('branchement', () => {
     expect(reacs[i + 1].genre).toBe(0); expect(peds[i + 1].st.x).toBe(X + 30);
     const q = poseReaction(i, { x: 0, y: 0, h: 0, phase: 0, speed: 0 });
     expect(q.reac).toBe(reacs[i].genre || undefined);
+    // la chaîne : pendant le recul, le cap monde vers la cause (moi, à l'ouest du promeneur) et la durée arrivent dans la pose telles que le corps les lit (T1231)
+    const c = pendant!; expect(c.reac).toBe(G.REAC_RECUL);
+    expect(Math.abs(Math.cos(c.reacVers!) + 1)).toBeLessThan(0.05); expect(Math.abs(Math.sin(c.reacVers!))).toBeLessThan(0.2);
+    expect(c.reacD).toBeGreaterThan(0); expect(c.reacW).toBe(1);
   });
   it('le pas en arrière ne traverse ni un mur ni la chaussée : bouché, il se tourne sans reculer (témoin : sans obstacle, il recule)', () => {
     const i = [...Array(36).keys()].find(n => aCaractere(minds[n]) && minds[n].pers.caractere === C_ORDINAIRE)!;
