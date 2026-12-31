@@ -4,6 +4,7 @@
 // Usage, depuis client/ après `npx vite build` :  node ../docs/marketing/source/captures.mjs [--out=<dossier>] [--only=a,b] [--essai]
 // Une vue qui porte `cam`, ou dont la pose la renvoie, est prise à la caméra libre, sans l'interface (image de partage, T1261) ; `taille` change ses dimensions, `credit`
 // écrit la mention du plan, `sortie` son fichier. Marquée `seule`, elle n'est refaite que nommée : --only=partage.
+// Marquée `gardee` (les six de la Concorde, que le propriétaire garde), elle n'est refaite que nommée, ou vers un autre dossier (--out, --essai).
 // --essai : images en 640×360 pour régler une vue ; sans --out elles vont dans un dossier temporaire, jamais sur les captures suivies.
 import fs from 'node:fs';
 import http from 'node:http';
@@ -12,7 +13,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const arg = n => { const a = process.argv.find(s => s.startsWith(`--${n}`)); return a ? (a.split('=')[1] ?? '1') : null; };
-const DIST = path.resolve('dist'), ESSAI = !!arg('essai'), OUT = path.resolve(arg('out') ?? (ESSAI ? path.join(os.tmpdir(), 'obelisque-captures-essai') : '../docs/marketing/captures')), SEULES = arg('only')?.split(',');
+const DIST = path.resolve('dist'), ESSAI = !!arg('essai'), SUIVIES = path.resolve('../docs/marketing/captures'), OUT = path.resolve(arg('out') ?? (ESSAI ? path.join(os.tmpdir(), 'obelisque-captures-essai') : SUIVIES)), SEULES = arg('only')?.split(',');
 const { lancer } = await import(pathToFileURL(path.resolve('test/navigateur.mjs')).href), { horloge, voile } = await import(pathToFileURL(path.resolve('test/lieu/voile.mjs')).href);
 fs.mkdirSync(OUT, { recursive: true });
 console.log('sortie :', OUT);
@@ -32,7 +33,7 @@ const VUE = { width: 960, height: 540 };
 const ctx = await b.newContext({ viewport: VUE, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const errs = [];
 const VUES = (await import(pathToFileURL(path.resolve(arg('vues') ?? '../docs/marketing/source/vues.mjs')).href)).default;
-const voulues = Object.entries(VUES).filter(([nom, v]) => (SEULES ? SEULES.includes(nom) : !v.seule));
+const voulues = Object.entries(VUES).filter(([nom, v]) => (SEULES ? SEULES.includes(nom) : !v.seule && !(v.gardee && OUT === SUIVIES)));
 
 // Les outils des poses, dans la page. Chaque pas avance l'horloge du jeu de 1/60 s ; une seule image est dessinée, à la fin.
 const outils = () => {
@@ -72,7 +73,8 @@ const pageDuLieu = async ([x, y, h]) => {
   await p.addInitScript(l => {
     localStorage.setItem('obelisque.lieu', l);
     const raf = window.requestAnimationFrame;
-    window.requestAnimationFrame = f => (window.__fige ? 0 : raf(f));
+    window.__images = [];
+    window.requestAnimationFrame = f => (window.__fige ? window.__images.push(f) : raf(f));
   }, JSON.stringify({ v: 1, x, y, h }));
   p.on('pageerror', e => errs.push(String(e))); p.setDefaultTimeout(400000);
   await p.goto(`http://127.0.0.1:${srv.address().port}/?zones=1#boucle`, { waitUntil: 'commit' });
@@ -87,7 +89,13 @@ const pageDuLieu = async ([x, y, h]) => {
   console.log('lieux ouverts :', await p.evaluate(() => window.__game.zones().zones.filter(z => z.etat === 'ouverte' || z.etat === 'dedans').map(z => z.nom).join(', ')), calme < 3 ? '(CHARGEMENT INACHEVÉ)' : '');
   await p.evaluate(() => { window.__fige = true; }); await p.setViewportSize({ width: 960, height: 540 });
   await p.evaluate(outils);
-  await p.evaluate(() => { window.__voit = true; window.__t = performance.now(); window.dispatchEvent(new Event('resize')); });
+  // ici un pas est une image entière de la boucle du jeu (non dessinée), pas un simple `step` : c'est l'image, et non le pas, qui retire de la vue
+  // la ville lointaine quand un lieu voisin s'ouvre ou se ferme. Sans elle, le Louvre simplifié vu de la place recouvrait le vrai (T1262)
+  await p.evaluate(() => {
+    const g = window.__game;
+    window.__tick = n => { window.__voit = false; for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); for (const f of window.__images.splice(0)) f(window.__t); } window.__voit = true; return g.render(); };
+    window.__voit = true; window.__t = performance.now(); window.dispatchEvent(new Event('resize'));
+  });
   return p;
 };
 

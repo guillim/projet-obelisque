@@ -28,3 +28,8 @@ Text moved as it was from `docs/domaines/jeu.md` by `tools/docs/domaine.py`. Nev
 
 - **Asked by the owner (31 Dec):** bring the camera closer to the hero; then « Oui, lance l'essai de la caméra variable », then « Fusionne » (PR 472). Trial distances tuned on pictures: 2 / 1.55 m and 0.7 m to the right standing (at 0.3 m he hides the person he faces), 2.6 / 1.92 / 0.3 walking (T1120, unchanged), 3 / 2 / 0.3 sprinting; car 6.3 / 2.6 aiming 0.6 m high instead of T160's 7.2 / 2.95 aiming 1.1.
 - **Corrections after the review (same day):** the first version stayed at 2 m during hugs, emoticons, the bat and a seizure, counted parked cars already taken, pumped on a punch every 3 s, never lifted its block at 0.5 m/s, moved 5.2 cm per frame from standing to sprinting (2.6 now), and kept a wall's verdict after a car trip or a teleport. Its tests read the text of `rendu.ts` without running it: three cut wires passed. The rules in force are in `docs/domaines/jeu/camera.md`.
+
+## T1280: nearer still when standing (31 Dec)
+
+- **Asked by the owner (31 Dec):** « Fait en sorte que lorsque l'on s'arrête à pied, la caméra se rapproche encore plus », then « Je te propose de rapprocher encore plus juste le piéton à l'arrêt » (1.5 m, then 1.2 m). Set by calculation, no browser: 2 / 1.55 / 0.7 became 1.2 / 1.62 / 0.6. Lower than 1.62 m, a tall hero's hat leaves the picture; farther aside than 0.6 m, his arm reaches the stick's mark.
+- **What had to follow:** `glisseMur` no longer slid at all once the setback was under `PRES_MIN`; return stiffness 7 → 3.8 and approach 2.6 → 1.9 (the path is 1.4 m, not 0.6); bubbles counted to 2 m, not 1.5.

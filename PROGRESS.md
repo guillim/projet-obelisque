@@ -12065,7 +12065,7 @@ Non fait : vitest entier, essais de rendu, temps d'image, iPhone ; l'image des g
 ## T1230 : tête sculptée du héros dans le jeu (31 décembre)
 
 - **Source** : la maquette approuvée (ICT-FaceKit, MIT ; peau, yeux, cheveux, barbe et personne inventée par nos scripts). Chaîne dans `tools/humans/tete/`, règles dans `docs/domaines/personnages/tete.md`.
-- **Fichiers livrés** : `v1-h1-tete.txt` 201 915 caractères (3 313 sommets, 1 068 mobiles, cinq formes, brins à 5 points ou moins), deux cartes ASTC 512 px de 314 136 caractères et 235 280 octets chacune sur la carte graphique. Page 4 991 426 → 5 015 599 octets, reçu du paquet 9 977 026 → 10 807 213, carte graphique du paquet 6 291 840 → 6 762 400. Programmes 124 → 127, 4 105 965 → 4 232 784 caractères (plafonds relevés à 127 et 4 300 000).
+- **Fichiers livrés** : `v1-h1-tete.txt` 201 915 caractères (3 313 sommets, 1 068 mobiles, cinq formes, brins à 5 points ou moins), deux cartes ASTC 512 px de 314 136 caractères et 235 280 octets chacune sur la carte graphique. Page 4 991 426 → 5 015 599 octets, reçu du paquet 9 977 026 → 10 807 113 (après la finition), carte graphique du paquet 6 291 840 → 6 762 400. Programmes 124 → 127, 4 105 965 → 4 232 784 caractères (plafonds relevés à 127 et 4 300 000).
 - **Paliers comparés** à poses identiques (banc hors jeu, densité 2, triangles de l'image entière, de près puis à la caméra du jeu ; maquette approuvée : 477 165 et 176 991) :
 
 | palier | brins cheveux / barbe / sourcils | points par brin | de près | caméra du jeu | caractères | carte graphique |
@@ -12227,6 +12227,25 @@ Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T124
 - **Essai** : `t1250-trottoirs.test.ts` (6 ; échecs : 5 si rien n'est peint, 2 si la bande déborde de 0,9 m sur la chaussée, 1 si les bouts de refuge comptent).
 
 Non lancés : vitest entier, `regression`, `demarrage`, les autres essais de rendu. iPhone : non vérifié.
+## T1280 : à l'arrêt, la caméra encore plus près (31 décembre)
+
+Calcul et vitest seulement, aucun navigateur (pas d'accord du propriétaire). `CAM_PRES` : 2 / 1,55 / 0,7 / 0,81 → 1,2 / 1,62 / 0,6 / 1,029 (recul, hauteur, côté, point visé). Marche, sprint et voiture inchangés.
+
+| Héros de 1,75 m (part de la hauteur de l'image, même valeur aux deux écrans) | marche 2,6 m | arrêt avant, 2 m | arrêt, 1,2 m |
+|---|---|---|---|
+| Part qu'il occupe | 52 % | 70 % | 76 % |
+| Haut de la tête, depuis le bas | 60 % | 75 % | 76 % |
+| Tête (25 cm) | 8,3 % | 11,4 % | 18,7 % |
+| Coupé à | entier | entier | 0,60 m, au-dessus du genou |
+| Sommet à 2 m (grand et coiffé) | 69 % | 87 % | 96 % |
+
+- **Côté** : corps de 21 à 40 % de la largeur en 844 × 390, de 22 à 41 % en 667 × 297 ; le repère du manche finit à 144 px. Le visage de qui est de 0,8 à 2 m devant est à découvert à droite de sa tête.
+- **Plan proche (0,5 m)** : sur toute la course du pouce, un cylindre de 0,45 m autour du héros reste à 0,51 m au moins.
+- **Mouvement** : 3,26 cm par image au plus à 60 images par seconde (départ en marche et arrêt → sprint), 1,63 à l'approche. Retour à moitié en 0,45 s, à 90 % en 1,03 s (0,6 s avant) ; approche à 90 % 2 s après l'attente. Attentes inchangées.
+- **`glisseMur`** : sous `PRES_MIN`, la boucle ne tournait plus et la caméra ne glissait plus de côté ; corrigé.
+- **Coût** : aucune allocation. La tête sculptée passe au niveau fin (5 177 triangles au lieu de 2 703, plus de mèches) en approchant à 1,59 m et le quitte à 1,90 m, sans fondu ; pas d'autre palier du corps par distance à cette portée relevé dans le code. Appels, triangles et temps d'image : non mesurés.
+- **Preuves** : remis à 2 m, à 1,5 m de haut, à 0,3 m de côté, sans la correction du mur, avec l'ancien retour ou l'ancienne portée des bulles, les essais échouent.
+
 ## T1260 : caméra variable selon l'action, essai (31 décembre)
 
 - **Règle** (`jeu/allure-vue.ts`) : un nombre de −1 (arrêt) à 1 (sprint), 0 en marche, sur un ressort résolu exactement ; les distances restent dans `tuning.ts` (`CAM_PRES` 2 / 1,55 / 0,7 à droite, `CAM_SPRINT` 3 / 2 / 0,3 ; voiture 6,3 / 2,6, point visé à 0,6 m au lieu de 1,1).
@@ -12235,6 +12254,40 @@ Non lancés : vitest entier, `regression`, `demarrage`, les autres essais de ren
 - **Essais** : `t1260-allure.test.ts` (neuf) ; `t160-camera.test.ts` lit maintenant le point visé du cadre.
 - **Non fait** : temps d'image, `regression`, `multi`, `npm run check`, vitest entier. Non regardés : émoticônes et bulles à 2 m, neige des Tuileries, la transition image par image à l'écran (calculée seulement).
 
+## T1231 : têtes sculptées des passants et de la joueuse (31 décembre)
+
+- **Premier essai, écarté** : des visages entièrement inventés sur la forme d'ICT-FaceKit. Comparés à pose identique aux corps du paquet, ils étaient en dessous : orange, visage de poupée. Livré : la topologie du héros posée sur le visage d'origine de chaque corps (personnes inventées du paquet, licence MIT), couleur lue dans son atlas, cheveux d'origine gardés.
+- **Livré** : huit visages dans `v2-gens-tete.txt` (298 199 caractères), un relief commun et huit cartes de couleur de 512 (1 205 760 caractères). 2 326 sommets, dont 1 082 mobiles ; 3 570, 2 067 et 589 triangles (héros : 5 177, 2 703, 759). Un seul groupe : cinq appels au plus pour les huit.
+- **Reçu** 10 807 113 → 12 311 072 octets (+ 1 503 959), **carte graphique** 6 762 400 → 8 270 064 (+ 1 507 664), dont 901 456 de cartes. Page 5 070 680 → 5 078 186 octets. 127 programmes, 4 241 340 caractères.
+- **Mini-mesure** (rendu logiciel, paquet chargé, 6 paires, A = `origin/main` à `0a38e677b`) : `t1231-six` (six passants de près) + 0,6 %, `t83-marcheurs` + 2,7 %, `t83-groupe` + 3,4 %, `t1161-six` + 2,4 %, `visage` + 0,1 %, `t1161-pres` + 0,5 %, `t1161-dos` + 2,4 %. Limite + 5 %. Après elle, seule la liste des cheveux gardés de h3, f2, h4 et h5 a changé ; pas remesuré.
+- **Appels et triangles**, les huit de front à 2,6 m : 81 appels et 168 292 triangles ; pire vue regardée : 102 appels, 186 119 triangles.
+- **Pièges** : `ab.mjs` seul mesure sans le paquet (« repos 0 modèle ») : le lancer avec `node --import ./test/avec-paquet.mjs`. Le niveau 1 à 1 120 triangles cassait la bouche à la caméra du jeu : 2 067. Une peau cachée qui partage un sommet avec un cheveu s'étire en écharde (`detacherCheveux`). Le fichier commun était demandé deux fois (`COMMUNS`).
+- **Revue de T1230**, dix remarques : appels par visage, réserves par visage, attente bornée à 8 s, fermetures par image, formats pour Metal, essai de naissance au chargement, règle de la cohue, mémoire des niveaux, essai `proches.mjs` (corrigé, non lancé), ombre du nez adoucie. L'ombre du nez traversait aussi le crâne quand le soleil est derrière : la raie du héros n'est plus noircie à tort. Fichiers du héros régénérés : identiques à l'octet.
+- **Relais** regardé à 4, 6,5, 13, 26, 30 et 34 m, avant et après : personne ne change de visage. Pour T1232, au-delà de 28 à 32 m : la barbe de h4 fonce, les cheveux de h5 rougissent, les boucles de h3 deviennent un casque, yeux et bouche font des taches.
+- **Non fait** : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, chaque image d'un passage de niveau, étreinte et coup vus de près.
+
+### Défauts de près corrigés (31 décembre)
+
+- **Colliers** de f1 et f2 : trop fins pour la carte de la tête (ils y ondulaient, puis bavaient). La poitrine du corps reste donc visible sous le cou sculpté, qui s'arrête au-dessus du collier (`COLLIER`, `MARGE`, `Cou.ecarter`, `Cou.dessous` de `passants.py`).
+- **Raccord** : à l'ombre, la peau sculptée restait orange et celle du corps violette, surtout sur la joueuse. Cause : la teinte chaude de la lumière d'ambiance, propre à la tête ; elle s'efface maintenant le long du cou, avec la brillance (canal bleu du relief commun). Plus de reflet mouillé sur h2, f2 et h4. Même programme, aucune texture de plus.
+- **Commissures** de f1 nettes. **Reste** : un éclat un peu plus clair au cou de f2, vu à 0,6 m ; la coiffure n'est pas touchée.
+- **Fichiers** : 1 504 199 octets (+ 240), triangles et mémoire inchangés.
+- **Mini-mesure** (rendu logiciel, paquet chargé, A = `origin/main` à `7caa8692e`) : 6 paires, `t1231-six` + 2,9 %, `t83-marcheurs` + 3,0 %, `t1161-six` + 1,7 %, `t1161-dos` + 1,9 %. Trois vues au-dessus de 5 % à 6 paires (`t1161-pres` 8,4, `t83-groupe` 5,5, `visage` 5,4), refaites seules à 16 paires comme le veut la règle : + 0,5, + 4,3 et + 3,2 %. Limite + 5 %.
+- **À numéroter** : lire la couleur du visage des passants dans l'atlas de leur corps, déjà reçu, au lieu d'une carte à part : environ 1,2 Mo de moins à charger et 0,85 Mo sur la carte graphique.
+- **Non fait** : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, recompte des programmes et de leur texte.
+
+## T1270 : saleté des façades, essai sur le boulevard Haussmann (31 décembre)
+
+- **Demande (propriétaire)** : « Commençons juste avec la saleté alors. » Ni profondeur, ni rideaux, ni ombres, ni relief.
+- **Méthode** : `commun/salete.py` salit l'atlas `facade` rendu (celui de `havre`, repris par `voisin.facades` : le salir avant n'avait aucun effet) et les carreaux de `magasins` ; `saillie` noircit les couleurs des sommets des saillies de `maisons.py`. Vitres épargnées par le masque.
+- **Essayé** : coulures de 6 à 13 cm seules (2 ou 3 texels : perdues dès la chaussée) ; atlas seul, saillies propres (à peine visible). Gardé : nappes larges de quelques décimètres, saillies salies, suie à 0,3 de la pierre.
+- **Mesuré dans l'atlas** (sale / propre) : 0,52 à 0,77 sous corniche et balcon, 0,96 à 1,00 au nu du mur, 1,00 aux vitres, 0,93 en tout.
+- **Coûts** : paquet + 24 984 octets ; triangles, appels, taille des textures inchangés ; aucun shader touché.
+- **Temps d'image** (`ab-zones.mjs`, 6 paires, rendu logiciel, A = `main` 0a38e677b) : `facades-coin` + 0,1 %, `facades-trottoir` 0,0 %, `facades-magasins` - 2,0 % (bruit). Limite + 5 %. Mesuré avant la fusion de T1260 (`rendu.ts`, `camera-mur.ts`), non refait après.
+- **Autres lieux** : `opera`, `havre` et `tronchet` rebâtis, aucun changement (« versions montées : aucune »).
+- **Essai** : `t1270-salete.test.mjs` (3 ; 2 échouent sur le paquet propre ; la comparaison d'atlas est sautée sans Pillow, donc sur GitHub). `lieu-raccord-avant` compare `havre` à `malesherbes` : l'atlas de `haussmann` n'est plus celui de `havre`. `t402-raccord` comparait les deux `facade` octet pour octet (rouge sur GitHub, manqué par le contrôle ciblé) ; il contrôle maintenant la règle, sans Pillow : même taille d'atlas, `facade-m` identique, les 3 400 sommets de mur de `loin-havre-*` lisent le même point d'atlas que dans `havre` (1 cm près), et la bande éclaboussée (27,1 à 28,4 m, avant : ton de pierre 2, lu par aucune maille de mur du paquet) ne sert qu'à des pieds de mur. Quatre cas cassés exprès le font échouer.
+
+Vitest entier, après la fusion de `main` c7b61fa2c : 800 fichiers verts et 1 sauté, 7 474 essais verts et 9 sautés. `main` 5c642eafa fusionné ensuite : 13 fichiers ciblés, 225 essais verts, vitest entier non refait. Non lancés : `regression`, `multi`, `perf`. Scintillement en mouvement et iPhone : non vérifiés. Seulement de jour.
 ### Corrections de la relecture (31 décembre)
 
 - **Branchement** : `t1260-allure.test.ts` exécute les expressions mêmes de `rendu.ts` (`ordinaire`, `pose`, `gene`, `pasAllure(…)`, `ecarterDuMur(…)`). Remplacer `pose` par `true`, `gene` par `false` ou `reculPied(al)` par `reculPied(0)` donne à chaque fois un essai rouge (vérifié, avec huit autres coupures). Le témoin de `PRES_MIN` existe : sans le recul réel, la caméra passe sous la limite de plus de 0,3 m.
@@ -12242,6 +12295,54 @@ Non lancés : vitest entier, `regression`, `demarrage`, les autres essais de ren
 - **Pompage** : 3,5 s d'attente après un geste. **Gêne** : levée à 0,5 m de l'endroit gêné, à toute vitesse, donc aussi après un déplacement d'un coup. **Arrêt puis sprint** : 5,15 cm par image à 60 images par seconde avant, 2,57 après (1,29 à 120) ; le sprint est atteint à 90 % en 1,3 s.
 - **Voitures** : places vides de la Concorde (`vide`) et des rues (`sorties`) ignorées. **Mur** : `reculCourt(x, y)` ne vaut qu'à moins de 1 m de l'endroit mesuré.
 - **Non fait** : aucun navigateur ni rendu, donc aucun de ces cas vu à l'écran ; `emo.pres` et `coeursPres` n'ont pas d'essai propre ; temps d'image ; vitest entier (GitHub).
+
+## T1247 — Butte : la règle des policiers (31 déc.)
+
+- `shared/comportements/police.ts` (règle pure, horloge et tirages en argument) et `police-butte.ts` (rondes sur les voies ouvertes, amendes, portillon). Rien n'est branché au jeu (B1659) ; interface : `docs/domaines/comportements/police.md`.
+- Spécification montmartre §6.2 et §8 suivie ; métro abandonné, lieu `butte`. Rondes : terrasse, rue du Cardinal-Dubois, rue Foyatier, sous le grand mur, bas du square.
+- Robots (200 parties, vrai paquet) : tout droit au centre pris 192 (6,2 m/s) et 148 (7,8) ; cache et esquive par Foyatier 185 passés. Seuils atteints au premier jet, aucun nombre de la spécification changé.
+- Choisis ici : plongeon 0,2 s, saisie à 0,9 m, à terre 4 s, rameutés 6 s, carton 2,5 s, accélération 16.
+- L'esquive fait presque tout : cache seule par Foyatier 0 passé ; par l'est au plus 45 passés sur 200. Jamais joué par un humain (B1660).
+- Corrigé en route : le plongeon traversait un mur mince (position interpolée puis repoussée de l'autre côté) ; il avance maintenant par pas de 15 cm (essai).
+- Contenu : troisième exception dans `strictes.md` (plaquage et menottes, 27 déc.).
+- Non vérifié : aucun navigateur, pas de vitest entier, coût sur téléphone (0,23 ms par pas en chasse à cinq sur la machine de compilation).
+## T1248 : règle de la descente à ski de la Butte (31 déc.)
+
+- **Fait** : `shared/bosses.ts` (neige, pas fixes de 1/120 s, virages, ABSORBER, déséquilibre, sauts et figures, filets, note, record), épreuve `bosses` au tableau (plancher 17 s), relecture de sa trace par le serveur (`descente` dans `verif.ts` : sans elle, un envoi `bosses` faisait tomber la relecture sur un parcours inexistant). Règle et interface : `docs/domaines/jeu/bosses.md`.
+- **Écarts à la demande** : `hauteurBosses(u, v, sol)` est dans le repère du lieu et reçoit l'altitude du relief, pour rester pure ; le maillage et le skieur lisent `altitudeNeige(u, v)`.
+- **Réglage** : au premier jet, descente en 17 à 22 s et martèlement à 16 Hz à 74 sur 100. Traînée portée à 0,035, pentes des appels à 0,58 et 0,38, appui doublé ou pendant la raideur puni.
+- **Robots** (note ; temps) : slalom 0,25 avec saut périlleux 100 ; 22,2 s. Slalom 0,4 : 93 ; 24,2 s. Tout droit : 55 ; 20,5 s. Sans détente : 73 ; 26,7 s. Appui en retard de 0,3 s : 22 ; 30,8 s. Rien touché : 0 ; 32,8 s, 4 chutes.
+- **Non vérifié** : rien dans un navigateur ni sur iPhone, jamais joué par une personne, image de la neige non dessinée, vitest entier non lancé.
+## T1254 : la neige de la Butte et les skis cachés (31 déc.)
+
+- **Fait** : état local `jeu/neige-butte.ts`, habillage `decor/neige-butte*.ts`, vue et bouton `jeu/neige-butte-vue.ts`, partie pure `shared/neige-butte.ts`. Règles, coûts, interface et limites : `docs/domaines/jeu/neige-butte.md`.
+- **Aucun programme de plus** (133 été, 133 hiver) : géométries jumelles qui partagent leurs tampons, `variante` du sol, lumières de la scène relevées puis rendues.
+- **Essayé et abandonné** : givrer les arbres par `LUM` puis par la couleur des copies (`zones/inst.ts`), sans effet, leurs houppiers étant cuits dans `z-feuilles` ; la couleur des sommets suffit. Bleu multiplié par 34 : grain de compression visible de près, ramené à 26.
+- **Piste pleine à pied** : une seule boîte pour les marcheurs ; par tronçons, qui se trouvait dessous était repoussé de l'un à l'autre.
+- **Poids** : page 5 072 137 octets avant, 5 092 093 après (2 546 732 et 2 554 831 compressés).
+- **Non vérifié** : image par seconde, téléphone, suites de rendu, vitest entier.
+
+## T1252 : les policiers de la Butte dans le jeu (31 déc.)
+
+- **Fait** : `jeu/police.ts`, `police-chasse.ts`, `police-habits.ts`, `actions/esquiver.ts`, `personnages/menottes.ts` ; fusion de T1254, les policiers viennent et partent avec la neige.
+- **Trouvé en route** : la caméra du plaquage passait sous le sol sur la butte (hauteur du sol ajoutée, pour tous les plaquages) ; les mains dans le dos étaient écrasées par les couches suivantes (rang 117,5) ; l'annonce de `frapper` était vidée par le pas de la règle.
+- **Piste** : quatre rondes la traversaient, déplacées ; le banc des robots joue désormais sous la neige (60 parties au choix des rondes : flanc ouest pris 60 et 44, Foyatier passé 57).
+- **Pas fait** : allègement du calcul (B1667), équilibre par l'est (B1668).
+- **Non vérifié** : rien sur iPhone, aucune suite de rendu, image par seconde et appels de dessin, tenue avec le paquet de personnes, sons, sonde en neige avec la police.
+
+## T1253 : la descente à ski de la Butte dans le jeu (31 déc.)
+
+- **Fait** : portillon (CHAUSSER, S'ÉLANCER), descente sur `stepDescente`, pose et skis, caméras (départ, VUE, ralenti), note, record, épreuve `bosses`, sons faits par le code, sorties ; fusion de T1252 (policiers arrêtés à S'ÉLANCER, retirés à REJOUER). Notice : `docs/domaines/jeu/bosses.md`.
+- **Trouvé en route** : la fusion de T1252 appelait deux fois par image les allures, les battes, Noël, les émoticônes et le commit des personnes (ligne doublée dans `jeu/rendu.ts`, retirée) ; skieur caché sous la terrasse et derrière la balustrade au portillon (hauteur et caméra corrigées) ; skieur hors cadre en vol (place de caméra lissée à part de celle du jeu).
+- **Ciel noir de la planche de T1252** : leur sonde ; après fusion le ciel est gris l'hiver et bleu l'été dans les captures.
+- **Mesuré (rendu logiciel, scène entière, `renderer.info`)** : été au portillon 34 appels et 69 k triangles ; pire point vu avec les policiers 46 appels et 127 k ; en course 42 à 53 appels, 70 à 98 k. Page 5 115,41 → 5 143,15 ko (2 574,33 → 2 584,71 compressés).
+- **Non vérifié** : iPhone, image par seconde, sons à l'oreille, joueur distant, montée à pied jusqu'au portillon, partie jouée par une personne, suites de rendu, vitest entier.
+
+### Corrections de la relecture (31 décembre)
+
+- **Arrestation debout au portillon** : la descente partait pendant les menottes, le carton et le fondu (aucun `duo`, `down` ni `stag`). `policeTient()` (`police.ts`) annule la descente, bloque S'ÉLANCER, CHAUSSER et REPOSER LES SKIS. Essai `descente-vue.test.ts`, rouge avant, vert après.
+- QUITTER rend la police avant le fondu ; ABSORBER tenu est relâché à REJOUER (sans essai). Notices neige et police précisées.
+- **Laissé** : le but des robots (`police-butte.ts`, u 3) reste distinct de la zone CHAUSSER (u 4 à 16) : le déplacer change l'équilibre mesuré.
 
 ## T1262 : README et images « Paris en monde ouvert » (31 décembre)
 
@@ -12251,6 +12352,12 @@ Non lancés : vitest entier, `regression`, `demarrage`, les autres essais de ren
 - **Deux pannes corrigées** : `paquetsPoses` attendait exactement 5 modèles de personnes, il y en a 8 (attente sans fin) ; `--essai` ne montrait que le coin haut gauche (page de réduction mobile sans `viewport`, large de 980 px).
 - **Chiffres du README** relevés dans le code : 48 lieux (`LIEUX`), contre 42 écrits ; page 5,1 Mo (2,6 compressée), contre 4,5 (2,3) ; photos 1,6 Mo ; personnes 10,8 Mo. République, Saint-Martin, Saint-Denis, Bonne-Nouvelle, Poissonnière et la rue de la Paix sont dans `HORS_JEU` : non cités.
 - **Limites** : place de l'Opéra non prise. Reprise au milieu de la place (406 ; 905), le lieu `garnier` ne s'ouvre pas dans les 15 s de `LIEU_MAX_MS` en rendu logiciel et le joueur repart de la place ; piste, reprendre devant sa porte comme `07-arc`. À Notre-Dame, le haut des tours sort du cadre. Le dossier passe de 1,8 à 2,5 Mo.
+- **Corrections de la relecture (31 déc., après la PR 476)** :
+  - `09-tremplin`, ailes du Louvre en boîtes plates : défaut de la prise, pas du jeu. C'était `louvre-loin`, le palais simplifié vu de la place, dessiné par-dessus le vrai, pyramide comprise (verre opaque). Quand la voiture avance, `carrousel` se ferme et `releverFixes` rend la place à la vue ; c'est `imageZones`, appelée à chaque image de la boucle (`frame`), qui la retire aussitôt. `captures.mjs` avançait par `step` et `render` seuls, boucle arrêtée : `imageZones` ne passait jamais. Dans un `lieu`, `__tick` joue maintenant des images entières de la boucle. Même pose, même pas (107), `louvre-loin` retirée.
+  - Story : le Louvre est agrandi 1,12 fois et coupé entre les boutons de gauche et de droite ; aucun n'est tranché. Carré refait avec la nouvelle 09.
+  - `gardee` (`vues.mjs`) : sans `--only`, les six de la Concorde ne sont plus réécrites. Textes à coller en `/jouer`, visuels en adresse courte.
+  - `jouer.html` : le lien de secours reprend paramètres et ancre quand on le touche (essai dans `partage.test.mjs`) ; sans script, il ouvre le jeu tout court.
+  - `07` et `10` viennent de l'ancienne façon de prendre et n'ont pas été refaites. Non vu : la carte dans une vraie messagerie, un vrai téléphone.
 ## T1261 : la carte d'aperçu du lien du jeu (31 décembre)
 
 - **Demande (propriétaire, 31 déc.)** : que le lien du jeu se déplie en carte dans une messagerie ; textes sur Paris, image prise à la Concorde.
@@ -12260,3 +12367,19 @@ Non lancés : vitest entier, `regression`, `demarrage`, les autres essais de ren
 - **Essai** : `partage.test.mjs` (5). Rouges : balise `og:image` ôtée 3, image ôtée 1, ancien ordre du script des langues 1.
 - **Vérifié en local** : `/jouer?a=1&b=deux#test` arrive sur le jeu avec `?a=1&b=deux#test`, sans laisser la page dans l'historique ; script coupé, le lien « Jouer » est visible (petit serveur local, Chromium).
 - **Non vu** : l'aperçu dans une messagerie et `/jouer` sans `.html` sur GitHub Pages, visibles seulement après publication. Non lancés : vitest entier, essais de rendu.
+
+## B1672 : « aucun objet créé par image » (t1230) rouge par à-coups
+
+Artefact de mesure, pas une allocation du jeu : voir `docs/domaines/tests/histoire/vitest.md`. Mesuré : avant 1 échec sur 12 passages du fichier (deux à la fois) ; après 20 sur 20 verts. Une allocation injectée dans l'empoignade fait échouer l'essai, seul et en fichier entier : un objet par image (6 sur 6), un par cycle du geste (6 sur 6). Non lancés : vitest entier, essais de rendu.
+
+## T1290 : rue d'Amsterdam, la vue de loin des boutiques automatiques (31 décembre)
+
+Résultat, chiffres et limites : `docs/lieux/devantures-hd.md`, « Les boutiques posées automatiquement aussi ». Ici, ce qui a été essayé.
+
+- `lire_hd` lit un châssis `vcFlat` sans uv comme un atlas de teintes ; les cartes d'une `auto` sont retrouvées par `pres_auto.regle_de`.
+- Première photo environ 1,4 fois trop sombre : mesuré avec une texture blanche des deux côtés, d'où `CLARTE`.
+- Portes noyées à dix texels par mètre : plats du vantail HD reposés en relief, sous la hauteur de la façade (`t995`).
+- Photos du trottoir au soleil d'abord mises dans la maille à l'ombre, comme Land&Donkeys : un appel de plus dans chaque vue de face. Remises dans leur maille, avec un gain mesuré sur cinq boutiques. Appels relevés sur 60 poses : mêmes nombres, à 1 ou 2 près dans les deux sens, l'écart entre deux passages du même paquet.
+- Premier paquet 2 596 octets au-dessus de la v21, alors que l'outil le disait plus léger que le lieu sans photo : la clé `octets_en_moins` (4 408).
+- Outil : 47 s pour refaire le lieu.
+- Non faits : temps d'image, essais de rendu autres que la mesure de l'échange, iPhone.

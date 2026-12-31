@@ -89,6 +89,8 @@ interface Active {
 /** Ce que le jeu ajoute à une zone (la foire des Tuileries, jeu/foire.ts) : ses obstacles, inscrits avec ceux du paquet, ses maillages, montés
  *  par le même chantier puis montrés avec les autres (un maillage de `mobiles` règle lui-même sa vue), et l'annonce de l'ouverture. */
 export interface Plus { solides: () => SolidShape[]; aires?: () => BoxShape[]; mailles: () => Generator<void, { mailles: THREE.Mesh[]; mobiles: THREE.Mesh[] }, void>; montrer: (on: boolean) => void }
+/** T1254 : la neige arrête les cabines et le manège de la butte là où ils sont ; relâchés, ils reprennent l'heure commune. */
+let figee = false; export const figerMobiles = (on: boolean): void => { figee = on; };
 const PLUS = new Map<string, Plus>();
 export function completerZone(nom: string, p: Plus): void { PLUS.set(nom, p); }
 let hote: Hote | null = null, images = 0, envoiEnCours = false, joueurX = 0, joueurY = 0;
@@ -1069,7 +1071,7 @@ export function imageZones(envoi = false, tranche = TRANCHE_MS): void {
   for (const a of zones) {
     const vue = a.montree;
     if (vue && a.annexes.length) reglerAnnexes(a);
-    if (vue && a.copies && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) { a.copies.maj(joueurX, joueurY); if (a.anime) a.anime(heureCommune()); }
+    if (vue && a.copies && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) { a.copies.maj(joueurX, joueurY); if (a.anime && !figee) a.anime(heureCommune()); }
     // T271 : ce que la caméra a tout entier dans son dos n'est pas dessiné
     if (hote && vue && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) {
       if (a.cat.axe) desaxer(a);

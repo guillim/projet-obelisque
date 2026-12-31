@@ -51,6 +51,7 @@ import { posee } from './poses';
 import { eclaircirPromeneurs, concertClock, someoneNear } from './foule';
 import { emo, mainsSelfie, poseEmote, renderEmotes } from './emoticones';
 import { dessinerVelo, poseCaractere, renderAllures } from './allures';
+import { posePolice, renderPolice } from './police';
 import { noteCamera, sortie } from './caracteres';
 import { cameraSelfie, oublierSelfie } from './selfie';
 import { cameraLecture, oublierLecture } from './feuilles';
@@ -63,6 +64,8 @@ import { horsDevant } from '../decor/devant';
 import { auPublic } from '@shared/but';
 import { BAR } from '@shared/concert';
 import { poseGlisse, poseScooter, renderNoel, scooterEnBoucle, vueS } from './noel';
+import { imageNeige } from './neige-butte-vue';
+import { imageDescente } from './descente-vue';
 import { DEBUT_RUE, distantes, glisses, maTrott, poseMaTrott, poseTrottDe, trotts } from './trottinette';
 import { G_CROSS, G_MOTO, G_SCOOTER, GENRES } from '@shared/montures';
 import { cadrerZones } from '../zones/zones';
@@ -330,7 +333,7 @@ export function render(alpha: number, dt: number): void {
     q.angry = angry(minds[i]); q.smile = (minds[i].fr > 0 || sf === 2 || hd !== 0) && !angry(minds[i]); q.crowd = queued; q.hold = crepes.hold[i] > 0;
     q.sert = i === pren || (i === VENDOR && serviceTendu(crepes) > 0); q.selfie = sf; q.huddle = hd; q.parle = parle;
     if (danse) { const t = concertClock() / BAR + (i % 3 === 0 ? i * 0.37 : i % 3 === 1 ? (i % 4) / 4 : (i % 2) / 2); q.loop = i % 3; q.loopT = t - Math.floor(t); }
-    poseCaractere(i, q);
+    poseCaractere(i, q); posePolice(i, q);
     people.pose(SLOT_PED + i, poseReaction(i, poseRasseoir(i, poseLever(i, poseEmote(PEDK(i), SLOT_PED + i, poseGlisse(i, duoPose(i, q)))))), nowMs / 1000);
   }
   if (mode === 'car') { if (enNoel()) poseScooter(vueS.x, vueS.y, vueS.h, cars[driving].roll); else people.hide(SLOT_ME); }
@@ -429,7 +432,8 @@ export function render(alpha: number, dt: number): void {
   imageVieZone(camera, dt);
   { const a = mode === 'foot' ? alpha : 1; renderTrotts(wPrev.x + (walker.x - wPrev.x) * a, wPrev.y + (walker.y - wPrev.y) * a, lerpAngle(wPrev.h, walker.h, a)); }
   concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car');
-  renderAllures(dt); renderBattes(); renderNoel(mode === 'car'); mainsSelfie.length = 0; void top; renderEmotes(); people.commit(camera.position.x, camera.position.z, camera);   // bulles placées avec la caméra de cette image
+  renderAllures(dt); renderBattes(); renderNoel(mode === 'car'); imageDescente(); imageNeige(); mainsSelfie.length = 0; void top; renderEmotes(); people.commit(camera.position.x, camera.position.z, camera);   // bulles placées avec la caméra de cette image
+  renderPolice(nowMs / 1000);
   if (enNoel()) { imagePatinoire(nowMs / 1000); majNoel(nowMs / 1000, camera); }
   trierFoire(camera);
   noteCamera(camera.matrixWorld.elements);

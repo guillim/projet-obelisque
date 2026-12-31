@@ -11,6 +11,7 @@ import { BORD, courbure, demi, DEPART_S, grille, LONGUEUR, PILOTES, projeter as 
 import { ASPI, F1_DRS, ZONES_DRS } from '../drs';
 import { CLE, lire, SAUT, type Point } from './trace';
 import { START_LINE } from '../world';
+import { PISTE, versLieu } from '../bosses';
 
 /** Vitesses admises (m/s) : la voiture ou la moto la plus rapide et 35 % (chocs, pentes) ; à skis et patins, deux fois et demie la pointe. */
 export const V_ROUTE = 1.35 * Math.max(DEFAULT_CAR.maxSpeed, F1_CAR.maxSpeed, MOTO_CAR.maxSpeed), V_GLISSE = 2.5 * POINTE_SKI;
@@ -97,6 +98,20 @@ function course(e: Epreuve, l: Point[], s: number): string | null {
   }
   return tourN === e.tours ? null : 'parcours';
 }
+/** La descente à ski de la Butte (T1248) : du portillon à la ligne, sans sortir du couloir ni remonter. */
+function descente(l: Point[], s: number): string | null {
+  const q = { x: 0, y: 0 };
+  if (Math.abs(l[l.length - 1].t - s) > 0.06) return 'duree';
+  if (l.some(p => p.k === SAUT) || vite(l, V_GLISSE)) return 'vitesse';
+  let haut = Infinity;
+  for (let i = 0; i < l.length; i++) {
+    versLieu(l[i].x, l[i].y, q);
+    if (q.x < PISTE.u0 - 1 || q.x > PISTE.u1 + 1 || q.y > haut + 1) return 'piste';
+    if (i === 0 && Math.abs(q.y - PISTE.depart) > 3) return 'depart';
+    haut = Math.min(haut, q.y);
+  }
+  return q.y <= PISTE.arrivee + 1 && q.y >= PISTE.v0 - 6 ? null : 'arrivee';
+}
 /** Grand Prix : vitesse admise (la monoplace volet ouvert et aspirée roule à 66,5 m/s ; le reste pour les chocs), trou le plus long entre deux points (s), ce que le centre de la
  *  voiture peut dépasser du bord de piste (m, les murets l'arrêtent avant), pas du suivi (m) et recul de la case de grille la plus lointaine. */
 const V_GP = 1.15 * F1_DRS.maxSpeed;
@@ -162,5 +177,5 @@ export function verifier(id: EpreuveRec, secondes: number, trace: unknown): stri
   const l = lire(trace);
   if (!l || l.length < 3 || l[0].t !== 0) return 'trace';
   if (!(secondes >= PLANCHERS[id])) return 'plancher';
-  return id === EPREUVE_GP ? tourGp(l, secondes) : id === 'tour' ? tour(l, secondes) : id === 'etoiles' ? etoiles(l, secondes) : course(COURSES[id], l, secondes);
+  return id === EPREUVE_GP ? tourGp(l, secondes) : id === 'tour' ? tour(l, secondes) : id === 'etoiles' ? etoiles(l, secondes) : id === 'bosses' ? descente(l, secondes) : course(COURSES[id], l, secondes);
 }

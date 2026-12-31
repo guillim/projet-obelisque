@@ -8,7 +8,7 @@ import process from 'node:process';
 import { expect, it } from 'vitest';
 import { empreinte, EMPREINTE_N } from '../src/personnages/paquet-cache';
 import { EMPREINTES } from '../src/personnages/paquet-empreintes';
-import { PROCHES_VERSION, TENUE_VERSION, TETE_VERSION } from '../src/personnages/paquet';
+import { PROCHES_VERSION, TENUE_VERSION, fichiersTetes } from '../src/personnages/paquet';
 import { fichierPaquet } from './paquet-commite';
 
 const lire = (p: string) => readFileSync(new URL(p, import.meta.url));
@@ -16,9 +16,9 @@ it('une empreinte par fichier de modèle du paquet, égale à celle du fichier d
   const version = PROCHES_VERSION, man = JSON.parse(fichierPaquet('manifeste')) as { version: string; modeles: { nom: string; v?: string; joueurs: number[] }[] };
   expect(man.version).toBe(version);
   const vraies: Record<string, string> = {};
-  // T1161, T1230 : et la tenue des modèles que portent les joueurs, et la tête de ceux qui en ont une
-  for (const m of man.modeles) for (const s of ['geo.txt', 'c.ktx2.txt', 'n.ktx2.txt', 'r.ktx2.txt', ...m.joueurs.length ? ['tenue.txt'] : [], ...m.nom === 'h1' ? ['tete.txt', 'tete-c.ktx2.txt', 'tete-n.ktx2.txt'] : []]) {
-    const nom = `${s === 'tenue.txt' ? TENUE_VERSION : s.startsWith('tete') ? TETE_VERSION : m.v ?? version}-${m.nom}-${s}`, b = lire('../public/tex/' + nom) as Uint8Array;
+  // T1161, T1230, T1231 : et la tenue des modèles que portent les joueurs, et les têtes sculptées
+  const noms = new Set(man.modeles.flatMap(m => [...['geo.txt', 'c.ktx2.txt', 'n.ktx2.txt', 'r.ktx2.txt'].map(s => `${m.v ?? version}-${m.nom}-${s}`), ...m.joueurs.length ? [`${TENUE_VERSION}-${m.nom}-tenue.txt`] : [], ...fichiersTetes(m)]));
+  for (const nom of noms) { const b = lire('../public/tex/' + nom) as Uint8Array;
     vraies[nom] = await empreinte(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer, crypto.subtle);
     expect(vraies[nom]).toHaveLength(EMPREINTE_N);
   }

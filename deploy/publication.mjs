@@ -14,9 +14,11 @@ const chaines = t => [...t.matchAll(/'([^']+)'/g)].map(m => m[1]);
 // nouvelle doit être ajoutée ici et à la liste plus bas, sinon rien n'est publié
 // T1070 : les feuilles fines des platanes, un nom entier écrit dans zones.ts ; relu là, il suit un changement de numéro
 const feuilles = trouve(src('zones/zones.ts'), /fetch\('(tex\/feuilles-\d+\.txt)'/, 'tex/feuilles-<n>.txt');
-const FORMES = [feuilles, '${HD_VERSION}-${mat}-${carte}${EXT}', '${CIEL_VERSION}-ciel.jpg', '${PROCHES_VERSION}-manifeste.txt', '${prefixe(m)}-${m.nom}-${s}', '${TENUE_VERSION}-${m.nom}-tenue.txt', '${TETE_VERSION}-${m.nom}-${s}'];
+const FORMES = [feuilles, '${HD_VERSION}-${mat}-${carte}${EXT}', '${CIEL_VERSION}-ciel.jpg', '${PROCHES_VERSION}-manifeste.txt', '${prefixe(m)}-${m.nom}-${s}', '${TENUE_VERSION}-${m.nom}-tenue.txt',
+  // T1230, T1231 : les têtes sculptées (`tetes`, plus bas)
+  '${TETE_HEROS}-${m.nom}', '${TETE_HEROS}-${m.nom}-tete.txt', '${nomH}-tete.txt', '${TETES_GENS}-gens', '${TETES_GENS}-gens-tete.txt', "${TETES_GENS}-${m.nom === HEROS ? 'p1' : m.nom}", '${TETES_GENS}-${t.visages[v].nom}', '${nom}-tete-${s}.ktx2.txt'];
 // suffixes et extensions, pas des noms entiers
-const MORCEAUX = ['.txt', '.ktx2', '.ktx2.txt', 'geo.txt', 'c.ktx2.txt', 'n.ktx2.txt', 'r.ktx2.txt', 'tete.txt', 'tete-c.ktx2.txt', 'tete-n.ktx2.txt'];
+const MORCEAUX = ['.txt', '.ktx2', '.ktx2.txt', 'geo.txt', 'c.ktx2.txt', 'n.ktx2.txt', 'r.ktx2.txt'];
 // la liste d'empreintes (T120) cite les fichiers des personnes sans les demander : contrôlée plus bas, elle doit dire exactement les mêmes
 const EMPREINTES = path.join('personnages', 'paquet-empreintes.ts');
 const inconnus = [];
@@ -24,7 +26,7 @@ for (const f of fs.readdirSync(path.join(CLIENT, 'src'), { recursive: true }).fi
   // sans les commentaires, qui citent des noms en exemple
   const code = src(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
   for (const [, , nom] of code.matchAll(/(['`])((?:(?!\1)[^\\\n])*)\1/g))
-    if ((/^\$\{\w*VERSION\}-/.test(nom) && !FORMES.includes(nom)) || (/^[\w./-]*\.(txt|jpg|ktx2|webp)$/.test(nom) && !MORCEAUX.includes(nom) && !FORMES.includes(nom))) inconnus.push(`${f} : ${nom}`);
+    if ((/^\$\{(\w*VERSION|TETES?_\w+)\}|-tete\b.*\.txt$/.test(nom) && !FORMES.includes(nom)) || (/^[\w./-]*\.(txt|jpg|ktx2|webp)$/.test(nom) && !MORCEAUX.includes(nom) && !FORMES.includes(nom))) inconnus.push(`${f} : ${nom}`);
 }
 if (inconnus.length) { console.error(`publication : nom(s) de paquet demandé(s) par le code et inconnu(s) de ce script : ${inconnus.join(' ; ')}`); process.exit(1); }
 
@@ -40,9 +42,9 @@ const manifeste = `tex/${v}-manifeste.txt`;
 const lus = fs.existsSync(path.join(DIST, manifeste)) ? JSON.parse(fs.readFileSync(path.join(DIST, manifeste), 'utf8')).modeles : [], modeles = lus.map(m => `${m.v ?? v}-${m.nom}`);
 // T1161 : la tenue en tissu des modèles que portent les joueurs, facultative en jeu mais toujours publiée
 const vTenue = trouve(paquet, /TENUE_VERSION = '(\w+)'/, 'TENUE_VERSION'), tenues = lus.filter(m => m.joueurs.length).map(m => `tex/${vTenue}-${m.nom}-tenue.txt`);
-// T1230 : la tête sculptée des modèles qui en ont une, facultative de même
-const vTete = trouve(paquet, /TETE_VERSION = '(\w+)'/, 'TETE_VERSION'), aTete = chaines(trouve(paquet, /const A_TETE = \[([^\]]+)\]/, 'A_TETE')), sTete = chaines(trouve(paquet, /SUFFIXES_TETE = \[([^\]]+)\]/, 'SUFFIXES_TETE'));
-const tetes = lus.filter(m => m.joueurs.length && aTete.includes(m.nom)).flatMap(m => sTete.map(s => `tex/${vTete}-${m.nom}-${s}`));
+// T1230, T1231 : les têtes sculptées, facultatives de même : celle du héros (maillage, couleur, relief), puis le maillage et le relief communs des autres et une couleur par visage
+const vTete = trouve(paquet, /TETE_HEROS = '(\w+)'/, 'TETE_HEROS'), vGens = trouve(paquet, /TETES_GENS = '(\w+)'/, 'TETES_GENS'), heros = trouve(paquet, /const HEROS = '(\w+)'/, 'HEROS'), passant = trouve(paquet, /TETES_GENS\}-\$\{m\.nom === HEROS \? '(\w+)' : m\.nom\}/, 'le visage du héros en passant');
+const tetes = !lus.length ? [] : [...lus.some(m => m.nom === heros && m.joueurs.length) ? ['.txt', '-c.ktx2.txt', '-n.ktx2.txt'].map(s => `tex/${vTete}-${heros}-tete${s}`) : [], `tex/${vGens}-gens-tete.txt`, `tex/${vGens}-gens-tete-n.ktx2.txt`, ...lus.map(m => `tex/${vGens}-${m.nom === heros ? passant : m.nom}-tete-c.ktx2.txt`)];
 // la notice de licence accompagne les personnes, le code ne la demande pas
 // T190 : un paquet par lieu (sa fiche, tools/lieux/<nom>/fiche.json), récupéré à l'approche ; sans lui la sortie reste fermée
 const LIEUX = path.join(CLIENT, '..', 'tools', 'lieux');

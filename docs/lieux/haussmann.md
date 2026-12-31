@@ -228,3 +228,14 @@ Paquet v20 : la rue des Mathurins est à `vignon` jusqu'à x 88,4. Le bout qui l
 ## T1250 (31 déc.)
 
 Pavés, caniveau et usure des trottoirs sur 140 m, peints au montage : paquet inchangé (v23). Règles : `moteur.md`, « Paved pavements ».
+
+## T1270 (31 déc.)
+
+Paquet v24 : saleté des façades (`style.salete`, `commun/salete.py`), essai. 1 937 748 → 1 962 732 octets ; 40 maillages, mêmes textures en taille, 53 925 → 53 905 triangles dans le paquet (vue de `havre` rafraîchie, pas la saleté).
+
+- **Côté sud** (immeubles ordinaires) : atlas `facade`. Suie sous corniche, balcons, bandeaux et appuis, coulures des bouts d'appui et nappes sur un trumeau sur deux environ, pied éclaboussé, zinc coulé clair sur l'ardoise. Trois dessins, trois forces : celui du milieu passe pour ravalé.
+- **Côté nord** (grands magasins) : atlas `magasins`, mêmes causes, carreau par carreau.
+- **Saillies en géométrie** (dalles, consoles, bandeaux, tableaux, arcades) : dégradé dans les couleurs des sommets. Sans lui, l'atlas sali se voyait à peine : ces pièces unies et claires attirent l'œil.
+- **Non fait** : les descentes d'eau pluviale aux mitoyens. Une image ne sait pas où finit une maison ; il faudrait de la géométrie.
+- **Portée** : tout le lieu est sali, hors des 140 m aussi, ainsi que les vues lointaines rangées dans son paquet. Les voisins, et ce qu'on voit du boulevard depuis chez eux, restent propres : à la porte d'`opera`, les bandeaux redeviennent crème, discret.
+- v24 reprend aussi la vue lointaine de `havre`, dont le paquet avait changé depuis v23.

@@ -35,11 +35,13 @@ describe('T474 : un dessin par état', () => {
     pre.prechauffer(M.renderer, M.scene, M.camera); expect(dessins.length).toBeGreaterThan(n + 100); expect(dessins.some(([, k]) => k > 1000)).toBe(true);
   }, 60000);
   it('les corps du paquet retrouvent les états de leurs gabarits, fondus compris', async () => {
-    const { lireGeo, cartesAttente } = await import('../src/personnages/proches');
+    const { lireGeo, cartesAttente } = await import('../src/personnages/proches'), { tetesDe } = await import('./tete-commitee');
     const man = JSON.parse(fichierPaquet('manifeste')) as { modeles: { nom: string; joueurs: number[]; fichiers: { geo: { taille: number } } }[] };
-    man.modeles.forEach((m, k) => { const o = Uint8Array.from(atob(fichierPaquet(m.nom + '-geo').trim()), c => c.charCodeAt(0)); M.people.modele(lireGeo(inflateRaw(o, m.fichiers.geo.taille).buffer as ArrayBuffer), cartesAttente(), k, man.modeles.length, m.joueurs, [[null, 1]], true); });
+    man.modeles.forEach((m, k) => { const o = Uint8Array.from(atob(fichierPaquet(m.nom + '-geo').trim()), c => c.charCodeAt(0)); M.people.modele(lireGeo(inflateRaw(o, m.fichiers.geo.taille).buffer as ArrayBuffer), cartesAttente(), k, man.modeles.length, m.joueurs, [[null, 1]], true, undefined, tetesDe(m.nom, m.joueurs.length > 0)); });
     const n0 = PROGRAMMES.length, avant = pre.releveLots().etats, fondus: THREE.Mesh[] = []; M.scene.traverse(o => { if (/^lot-proche-\d/.test(o.name)) fondus.push(o as THREE.Mesh); });
     expect(fondus.length).toBeGreaterThan(8);
+    // T1231 : les vraies têtes sont là aussi (héros et passants, trois niveaux et deux tailles de brins), et n'apportent ni programme ni état
+    const tetes: string[] = []; M.scene.traverse(o => { if (/^(tete|brins)-\d-\d$/.test(o.name)) tetes.push(o.name); }); expect(tetes.filter(x => x.startsWith('tete')).sort()).toEqual(['tete-0-0', 'tete-0-1', 'tete-0-2', 'tete-1-0', 'tete-1-1', 'tete-1-2']);
     await lots(); expect(pre.releveLots().etats - avant).toBe(0); expect(PROGRAMMES.length).toBe(n0);
     // le même corps sous le matériau de fondu de son gabarit : ce que le jeu dessine pendant un changement de corps
     const g = (nom: string) => { let m: THREE.Mesh | null = null; M.scene.traverse(o => { if (o.name === nom) m = o as THREE.Mesh; }); return m!; };
