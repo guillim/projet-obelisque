@@ -12468,6 +12468,12 @@ Usage, chiffres et rues à poser : `docs/lieux/devantures-hd.md`, « Une rue ent
 - **Une vue lointaine ne se taille que si le jeu peut la montrer devant la boutique** (`ensemble`, `jamais_vue`). La première version rangeait des faces de `loin-*` et `repli-*` pour des ouvertures que personne ne voit : les sommets neufs manquaient au paquet représenté, `t402` (`havre`, 28 pour 18) et `t455` (`haussmann`, 0,981 pour 0,99) rouges sur GitHub. Ni la fusion de `main` ni l'ordre des coupes n'y étaient pour rien.
 - **`--rue` passe les essais de raccord et de porte** de tous les lieux qu'elle change (`raccords`) ; si une boutique neuve taille une vue lointaine et qu'un raccord tombe, c'est elle qui s'en va, raison `raccord`.
 - Versions : `havre` v30 et `augustin` v21, murs cachés rangés seulement ; `haussmann`, `malesherbes` et `tronchet` gardent le paquet de `main`.
+## T1286 : `multi`, les cinq échecs du câlin (31 décembre)
+
+- **Le jeu n'était pas cassé, l'essai était périmé.** Depuis les personnages à caractère (T856a, T932), les rangs `RANGS` (`shared/comportements/caracteres/postes.ts`) leur appartiennent : ils ne câlinent pas sur ordre et ne deviennent l'ami de personne.
+- (a, b, c) : le touriste tient son poste en (34 ; 20), à l'endroit même où l'essai posait Alice (mesuré : elle câlinait le promeneur 6, à 0 m) ; l'ami visé, 12, est aussi un personnage. L'essai prend le promeneur 2 et la place à y = 12.
+- (d, e) : les promeneurs 14 et 15 sont des personnages ; l'essai prend 18 et 19. Aucune vérification ni tolérance changée, aucun code du jeu touché.
+- À savoir : `calin.mjs` et `t5.mjs` se servent aussi du rang 12, `ami.mjs` des rangs 3 et 16 (non lancés, non vérifiés).
 ## T1296 : la saleté des façades à `capucines`, `montmartre`, `peletier` et `maubeuge1` (31 décembre)
 
 Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capucines.md`, `montmartre.md`, `peletier.md`, `maubeuge1.md`, `maubeuge2.md`. Ici, ce qui a été appris.
