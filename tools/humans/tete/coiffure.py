@@ -4,12 +4,21 @@ La nappe est une grille commune à tous les visages : ses colonnes suivent les m
 Une seconde grille, plus petite, porte ce qui sort du crâne (chignon). Repère : celui d'origine.py, en centimètres."""
 import numpy as np,trimesh
 from scipy.spatial import Delaunay
-from scipy.ndimage import label,grey_closing,gaussian_filter as flou,map_coordinates
+from scipy.ndimage import distance_transform_edt as EDT,label,grey_closing,maximum_filter,gaussian_filter as flou,map_coordinates
 from origine import foule,geometrie,nm,sm
 # axe : l'épi, vu du centre du crâne ; sens : 1 des racines à l'épi vers les pointes (courts), -1 des racines à la lisière vers l'épi (tirés en arrière) ; long : longueur des brins (cm) ; epais : la nappe au-dessus de la peau, au moins ;
-# lis : largeur (cm) où la lisière s'éclaircit devant et ailleurs ; fins : part de cheveux fins ; avance : la lisière du front plus bas (rad) ; voile : ce que la peinture garde de fins cheveux devant la lisière ; oreille : ce que l'encoche autour de l'oreille se referme (0 à 1) ; racine : part de poil peint sur le crâne, le reste est de la peau assombrie ; crane : sa clarté, contre celle des cheveux ; clair : idem que `lis` au bord de l'épi, dégarni ; peigne : ce que les côtés reculent (rad) ; ton : clarté linéaire moyenne de la nappe
+# lis : largeur (cm) où la lisière s'éclaircit devant et ailleurs ; fins : part de cheveux fins ; avance : la lisière du front plus bas (rad) ; voile : ce que la peinture garde de fins cheveux devant la lisière ; oreille : ce que l'encoche autour de l'oreille se referme (0 à 1) ; racine : part de poil peint sur le crâne, le reste est de la peau assombrie ; crane : sa clarté, contre celle des cheveux ; clair : idem que `lis` au bord de l'épi, dégarni ; peigne : ce que les côtés reculent (rad) ; loin : jusqu'où (cm de plus) la peau est repeinte devant la lisière ; ton : clarté linéaire moyenne de la nappe ;
+# vol : épaisseur de la chevelure au plus (cm) ; rond : largeur (cm) où elle redescend sur la peau à ses lisières ; libre : la lisière a des côtés (rideau, frange, boule) et s'éloigne de la peau ; couvre : l'oreille est dessous ; releve : devant, les cheveux partent de la lisière vers l'arrière, dressés d'autant (cm) ;
+# balaye : ce qu'une frange part de côté (rad) ; boucle : rayon des boucles (cm), au lieu de mèches ; barbe : brins de barbe (ceux du héros, posés sur ce visage) et clarté de son gris ; larg : largeur d'un cheveu, d'un cheveu fin (m)
+DEFAUT=dict(sens=1,epais=.22,fins=.35,avance=0,loin=0,voile=.35,oreille=.25,racine=.4,crane=.8,clair=0,peigne=0,ton=.30,lisse=5,creux=.4,vol=1.6,rond=1.6,libre=0,couvre=0,releve=0,balaye=0,boucle=0,barbe=(0,0),larg=(.0009,.00042))
 COUPES={'h2':dict(axe=(0,.72,-.7),sens=1,long=(1.7,3.4),epais=.22,lis=(3.4,2.),fins=.40,avance=0,voile=.35,oreille=.25,racine=.3,crane=1.3,clair=5.4,peigne=.35,ton=.30,lisse=5,creux=.35),
-        'f1':dict(axe=(0,.58,-.81),sens=-1,long=(5,12),epais=.24,lis=(3.,1.9),fins=.44,avance=.045,voile=.6,oreille=.6,racine=.4,crane=.36,clair=0,peigne=0,ton=.34,lisse=9,creux=.5,chignon=dict(c=(.2,9.7,-18.),axe=(0,.86,-.51),r=(4.3,3.3,3.7),tours=2.2,lobe=.09))}
+        'f1':dict(axe=(0,.58,-.81),sens=-1,long=(5,12),epais=.24,lis=(3.,1.9),fins=.44,avance=.045,voile=.6,oreille=.6,racine=.4,crane=.36,clair=0,peigne=0,ton=.34,lisse=9,creux=.5,chignon=dict(c=(.2,9.7,-18.),axe=(0,.86,-.51),r=(4.3,3.3,3.7),tours=2.2,lobe=.09)),
+        'p1':dict(axe=(0,.72,-.7),long=(1.7,3.6),lis=(1.8,1.6),fins=.40,peigne=.45,loin=2,releve=.45,lisse=4),
+        'h5':dict(axe=(0,.76,-.65),long=(3,6.5),lis=(1.1,1.2),fins=.30,voile=.1,vol=2.4,rond=.9,libre=1,balaye=-.5,oreille=.1),
+        'h4':dict(axe=(0,.76,-.65),long=(1.3,2.8),lis=(1.5,1.6),fins=.36,peigne=.25,releve=.6,vol=2.,barbe=(380,.30)),
+        'f2':dict(axe=(0,.82,-.57),long=(5,11),lis=(1.,.8),fins=.24,voile=.1,vol=6.,rond=.9,libre=1,couvre=1,balaye=.5,ton=.32),
+        'h3':dict(axe=(0,.9,-.44),long=(1.5,3.),lis=(1.2,1.),fins=.30,voile=.25,vol=9.,rond=3.2,libre=1,boucle=.42,ton=.34,creux=.8,lisse=6,larg=(.0015,.0007)),
+        'f3':dict(axe=(0,.9,-.44),long=(1.5,3.),lis=(1.2,1.),fins=.26,voile=.2,vol=12.,rond=4.,libre=1,couvre=1,boucle=.48,ton=.34,creux=.8,lisse=6,larg=(.0015,.0007))}
 CEN=np.array([0,3.,-8.5]);NU,NV=40,10;MU,MV=16,8
 nP,nT,TMAX=360,220,2.75
 def grille(nu,nv,o=0):
@@ -29,17 +38,22 @@ def bruit(rng,h,l,sy,sx):
     """bruit étalé de 0 à 1, répété en travers"""
     a=flou(rng.standard_normal((h,l)),(sy,sx),mode=('nearest','wrap'));return np.argsort(np.argsort(a.ravel())).reshape(h,l)/(h*l)
 class Coiffe:
-    def __init__(s,te,peau,T):
-        """te : la tête d'origine (origine.Tete) ; peau, T : la peau sculptée (cm)."""
-        c=s.c=COUPES[te.m];s.axe=nm(np.array(c['axe'],float));s.ex=np.array([1.,0,0]);s.ez=np.cross(s.ex,s.axe);_,_,uv,_,_,L=foule.geo(geometrie(te.m));p=te.p;Tc=np.concatenate([te.T[~te.fond]]+[t.astype(int) for k,t in L if k]);nc=len(te.T[~te.fond]);g=p[Tc].mean(1)
+    def __init__(s,te,peau,T,c):
+        """te : la tête d'origine (origine.Tete) ; c : sa coupe (COUPES) ; peau, T : la peau sculptée (cm)."""
+        c=s.c={**DEFAUT,**c};s.axe=nm(np.array(c['axe'],float));s.ex=np.array([1.,0,0]);s.ez=np.cross(s.ex,s.axe);_,_,uv,_,_,L=foule.geo(geometrie(te.m));p=te.p;Tc=np.concatenate([te.T[~te.fond]]+[t.astype(int) for k,t in L if k]);nc=len(te.T[~te.fond]);g=p[Tc].mean(1)
         if 'chignon' in c: q=c['chignon'];k=np.linalg.norm((g-q['c'])/(np.array(q['r'])+1.2),axis=1)>1;ici=np.where(k)[0]
         else: ici=np.arange(len(Tc))
         ph,th=np.arange(nP)/nP*2*np.pi-np.pi,(np.arange(nT)+.5)/nT*TMAX;D=s.dir(*np.meshgrid(ph,th)).reshape(-1,3);O=np.tile(CEN,(len(D),1))
         def loin(M): h,r,t=M.ray.intersects_location(O,D,multiple_hits=True);R=np.zeros(len(D));d=np.linalg.norm(h-CEN,axis=1);o=np.argsort(d);R[r[o]]=d[o];return R,r[o],t[o],h[o]
-        S0=Rs=loin(trimesh.Trimesh(peau,T,process=False))[0].reshape(nT,nP);R,r,t,h=loin(trimesh.Trimesh(p,Tc[ici],process=False));R=R.reshape(nT,nP);W=np.clip(np.nan_to_num(trimesh.triangles.points_to_barycentric(p[Tc[ici[t]]],h)),0,1);al=te.lire((te.px[Tc[ici[t]]]*W[...,None]).sum(1))[:,3];A=np.zeros(nP*nT);A[r]=np.where(ici[t]>=nc,255,al);A=A.reshape(nT,nP)
+        S0=Rs=loin(trimesh.Trimesh(peau,T,process=False))[0].reshape(nT,nP);R,r,t,h=loin(trimesh.Trimesh(p,Tc[ici],process=False));W=np.clip(np.nan_to_num(trimesh.triangles.points_to_barycentric(p[Tc[ici[t]]],h)),0,1);al=te.lire((te.px[Tc[ici[t]]]*W[...,None]).sum(1))[:,3];al=np.where(ici[t]>=nc,255,al)
+        # une carte découpée laisse voir celle de dessous : seul ce qui n'est pas troué compte
+        if c['libre']: k=al>127;d=np.linalg.norm(h[k]-CEN,axis=1);o=np.argsort(d);r,al=r[k][o],al[k][o];R[r]=d[o]
+        A=np.zeros(nP*nT);A[r]=al;A=A.reshape(nT,nP);R=R.reshape(nT,nP)
         F=lambda a,q:flou(a,(q,q),mode=('nearest','wrap'))
+        # sous le menton et les épaules, la tête sculptée n'a plus de peau : le cou continue
+        if c['libre']: S0=np.where(S0>0,S0,7.)
         # l'oreille n'est pas le crâne ; à la nuque, rien à raboter : la peau y repart vers l'arrière, et des pointes couchées sur une peau rabotée passaient dessous
-        Rs=np.minimum(Rs,F(np.minimum(Rs,14),9)+.2+3*sm(2.3,2.6,np.abs(ph)));Rs=F(Rs,2);s.O=s.oreilles(S0-Rs>.3);R=np.clip(R,Rs+c['epais'],Rs+1.6);s.R=F(R,5);s.R=np.maximum(s.R,Rs+c['epais']);q=.7*sm(.05,.5,s.O);s.R=s.R-q;s.Rs=Rs-q
+        Rs=np.minimum(Rs,F(np.minimum(Rs,14),9)+.2+3*sm(2.3,2.6,np.abs(ph)));Rs=F(Rs,2);s.O=np.zeros(S0.shape) if c['couvre'] else s.oreilles(S0-Rs>.3);R=np.clip(R,Rs+c['epais'],Rs+c['vol']);R=np.maximum(R,F(maximum_filter(S0,5,mode=('nearest','wrap')),3)+.2) if c['couvre'] else R;s.R=F(R,5);s.R=np.maximum(s.R,Rs+c['epais']);q=.7*sm(.05,.5,s.O);s.R=s.R-q;s.Rs=Rs-q
         # sous un chignon, les cheveux se relèvent vers lui
         if 'chignon' in c: s.R=s.R+1.3*np.exp(-(th[:,None]/.32)**2)
         # lisières : le premier morceau chevelu en partant de l'épi
@@ -50,16 +64,21 @@ class Coiffe:
             t0[i],t1[i]=(a+.5)/nT*TMAX,b/nT*TMAX
         # la lisière d'origine garde ses golfes, ses pattes et son encoche autour de l'oreille : seules les entailles d'un doigt se referment, et l'encoche pour une part (derrière l'oreille, la peau nue se voyait de profil)
         t1=grey_closing(t1,9,mode='wrap');t1=t1+c['oreille']*sm(1.25,1.5,np.abs(ph))*(grey_closing(t1,70,mode='wrap')-t1)
-        L_=lambda a:flou(a,c['lisse'],mode='wrap');s.t0=L_(t0) if c['sens']>0 else np.full(nP,.002);s.t1=L_(t1)+c['avance']*sm(1.6,1.2,np.abs(ph))*(1+sm(.35,.8,np.abs(ph)))
-        rng=s.rng=np.random.default_rng(1233+ord(te.m[1]));on=lambda k,a:flou(rng.standard_normal(nP),k,mode='wrap')*a*np.sqrt(k*3.5);s.t1=s.t1+on(2,.012)+on(6,.022)*sm(1.4,2.,np.abs(ph));s.t0=s.t0+(on(3,.03) if c['sens']>0 else 0)
+        if c['boucle']: s.R=s.R+2.*F(np.random.default_rng(3).standard_normal(s.R.shape),7)*sm(.5,3,s.R-s.Rs)
+        L_=lambda a:flou(a,c['lisse'],mode='wrap');s.t0=L_(t0) if c['clair'] else np.full(nP,.002);s.t1=L_(t1)+c['avance']*sm(1.6,1.2,np.abs(ph))*(1-1.5*sm(.3,.75,np.abs(ph))*sm(1.35,.95,np.abs(ph)))
+        rng=s.rng=np.random.default_rng(1233+ord(te.m[1]));on=lambda k,a:flou(rng.standard_normal(nP),k,mode='wrap')*a*np.sqrt(k*3.5);s.t1=s.t1+on(2,.012)+on(6,.022)*sm(1.4,2.,np.abs(ph));s.t0=s.t0+(on(3,.03) if c['clair'] else 0)
+        # une chevelure tirée naît sur une ligne courbe, un peu irrégulière
+        if c['sens']<0: s.t1=s.t1+(on(4,.013)+on(11,.013))*sm(1.4,1.1,np.abs(ph))
+        # distance signée (cm) à la lisière, de côté comme de haut en bas
+        if c['libre']: M=th[:,None]<s.t1;M=np.concatenate([M[:,-60:],M,M[:,:60]],1);q=(TMAX/nT*11,2*np.pi/nP*10);s.E=(EDT(M,sampling=q)-EDT(~M,sampling=q))[:,60:-60]
         s.traits=bruit(rng,nT*4,nP*5,14,.9)
     def oreilles(s,M):
         """Les deux pavillons : le contour convexe de l'ourlet, seule partie qui dépasse nettement du crâne."""
-        n,k=label(M);O=np.zeros(M.shape);q=np.argwhere(O==0);nb=0
-        for i in range(1,k+1):
-            p=np.argwhere(n==i);t,f=p.mean(0)/[nT/TMAX,nP/2/np.pi]-[0,np.pi]
-            if len(p)>30 and 1.2<abs(f)<2.6 and 1.4<t<2.2: nb+=1;O[tuple(q[Delaunay(p).find_simplex(q)>=0].T)]=1
-        assert nb==2,'oreilles';return flou(O,(1.5,1.5))
+        n,k=label(M);O=np.zeros(M.shape);q=np.argwhere(O==0);P=[np.argwhere(n==i) for i in range(1,k+1)];lieu=lambda p:p.mean(0)/[nT/TMAX,nP/2/np.pi]-[0,np.pi];bon=lambda p,m:len(p)>m and 1.2<abs(lieu(p)[1])<2.6 and 1.4<lieu(p)[0]<2.2;N=[p for p in P if bon(p,30)]
+        # des plis du cou en plus : le plus grand de chaque côté ; un pavillon pris avec la joue : le reflet de l'autre
+        if len(N)!=2: N=[max((p for p in N if lieu(p)[1]*c>0),key=len) for c in(1,-1)];p=max(N,key=len);N=[p,np.c_[p[:,0],-p[:,1]%nP]] if len(p)>300 else N
+        for p in N: O[tuple(q[Delaunay(p).find_simplex(q)>=0].T)]=1
+        return flou(O,(1.5,1.5))
     def dir(s,ph,th): return np.cos(th)[...,None]*s.axe+np.sin(th)[...,None]*(np.sin(ph)[...,None]*s.ex+np.cos(ph)[...,None]*s.ez)
     # une nappe qui va de la lisière à l'épi tourne dans l'autre sens : les triangles communs regardent toujours dehors
     def phi(s,u): return (np.pi-u*2*np.pi)*s.c['sens']
@@ -67,30 +86,42 @@ class Coiffe:
     def ray(s,R,ph,th): return map_coordinates(np.concatenate([R,R[:,:1]],1),[np.clip(th/TMAX*nT-.5,0,nT-1),(ph+np.pi)/(2*np.pi)*nP%nP],order=1)
     def polaire(s,p): d=p-CEN;r=np.linalg.norm(d,axis=-1);d=d/r[...,None];return np.arctan2(d @ s.ex,d @ s.ez),np.arccos(np.clip(d @ s.axe,-1,1)),r
     def lieu(s,u,v):
-        """Direction (tour, hauteur) d'un point de la nappe ; les côtés sont peignés en arrière."""
-        f=s.phi(u);q=s.c['peigne']*np.sin(f);w=v if s.c['sens']>0 else 1-v;a=s.tour(s.t0,f);return f+q*np.maximum(w,0)**1.5,a+(s.tour(s.t1,f+q)-a)*w
+        """Direction (tour, hauteur) d'un point de la nappe ; les côtés sont peignés en arrière, la frange de côté."""
+        f=s.phi(u);q=s.c['peigne']*np.sin(f)+s.c['balaye']*np.exp(-(f/.8)**2);w=v if s.c['sens']>0 else 1-v;a=s.tour(s.t0,f);return f+q*np.maximum(w,0)**1.5,a+(s.tour(s.t1,f+q)-a)*w
     def surface(s,u,v,h=0):
         """u : tour de l'épi ; v : de la racine à la pointe ; h : au-dessus de la nappe (cm)"""
-        ph,th=s.lieu(u,v);a,b=s.tour(s.t0,ph),s.tour(s.t1,ph);r,rs=s.ray(s.R,ph,th),s.ray(s.Rs,ph,th)
+        ph,th=s.lieu(u,v);a=s.tour(s.t0,ph);r,rs=s.ray(s.R,ph,th),s.ray(s.Rs,ph,th)
         # aux deux lisières, la nappe descend sur la peau
-        d=np.minimum((b-th)*r,(th-a)*r+9*(s.c['sens']<0));r=rs+.05+(r-rs-.05)*sm(-.1,1.6,d);return CEN+s.dir(ph,th)*(r+h)[...,None]
+        d=np.minimum(s.vers(ph,th,r),(th-a)*r+9*(not s.c['clair']));r=rs+.05+(r-rs-.05)*s.rondeur(d);return CEN+s.dir(ph,th)*(r+h)[...,None]
+    def rondeur(s,d):
+        """Part de l'épaisseur à `d` cm de la lisière : une boule de boucles la garde presque jusqu'au bord."""
+        x=np.clip(d/s.c['rond'],0,1);return np.sqrt(1-(1-x)**2) if s.c['boucle'] else sm(-.1,s.c['rond'],d)
+    def vers(s,ph,th,r):
+        """Distance (cm) à la lisière, positive dans les cheveux."""
+        d=(s.tour(s.t1,ph)-th)*r;return np.minimum(d,s.ray(s.E,ph,th)) if s.c['libre'] else d
     def dense(s,ph,th,large=1.):
         """Densité de la chevelure, 0 à 1 : elle s'éclaircit vers ses lisières ; rien sur l'oreille."""
-        r=s.ray(s.R,ph,th);a,b=s.c['lis'];f=sm(1.5,.6,np.abs(ph));l=(b+(a-b)*f)*large;d=sm(-.25*l,.75*l,(s.tour(s.t1,ph)-th)*r)
+        r=s.ray(s.R,ph,th);a,b=s.c['lis'];f=sm(1.5,.6,np.abs(ph));l=(b+(a-b)*f)*large;d=sm(-.25*l,.75*l,s.vers(ph,th,r))
         d=d*(1-sm(.1,.4,s.ray(s.O,ph,th)))
         if s.c['clair']: k=s.c['clair']*large;d=d*sm(-.3*k,.7*k,(th-s.tour(s.t0,ph))*r)
         return d
     def bord(s,p):
         """En un point de la peau : distance à la lisière (cm, positive dans les cheveux), densité de la peinture du cuir chevelu, oreille (0 à 1).
         La peinture est pleine là où la nappe commence, si bien que le bord de la nappe ne se voit pas ; elle se défait vers la peau nue en traits fins, dans le sens des mèches."""
-        ph,th,r=s.polaire(p);a,b=s.c['lis'];l=b+(a-b)*sm(1.5,.6,np.abs(ph));x=(s.tour(s.t1,ph)-th)*r;d=sm((-.28-.17*sm(1.5,.6,np.abs(ph)))*l,.32*l,x)
+        ph,th,r=s.polaire(p);a,b=s.c['lis'];l=b+(a-b)*sm(1.5,.6,np.abs(ph));x=s.vers(ph,th,r);d=sm((-.28-.17*sm(1.5,.6,np.abs(ph)))*l,.32*l,x)
         if s.c['clair']: k=s.c['clair'];d=d*sm(-.4*k,.4*k,(th-s.tour(s.t0,ph))*r)
         n=map_coordinates(s.traits,[np.clip(th/TMAX,0,1)*(s.traits.shape[0]-1),(ph+np.pi)/(2*np.pi)*s.traits.shape[1]%s.traits.shape[1]],order=1,mode='grid-wrap')
         d=np.maximum(d,s.c['voile']*sm(.45,.9,n)*sm(-1.7,-.1,x)*sm(.1,.7,np.abs(ph))*(d<.999)*(sm(-1,1,(th-s.tour(s.t0,ph))*r) if s.c['clair'] else 1))
-        o=s.ray(s.O,ph,th);return x,np.clip(d+3.2*(n-.5)*d*(1-d),0,1)*(1-sm(.1,.4,o)),o
+        # sous un rideau de cheveux, le cou n'est pas un cuir chevelu
+        if s.c['libre']: R,rs=s.ray(s.R,ph,th),s.ray(s.Rs,ph,th);d=d*sm(2.6,1.,rs+(R-rs)*s.rondeur(x)-r)
+        # à la racine d'une chevelure tirée, les traits se fondent : nets, ils pointaient vers le bas comme une frange courte
+        k=3.2-1.9*sm(1.4,1.1,np.abs(ph))*(s.c['sens']<0);o=s.ray(s.O,ph,th);return x,np.clip(d+k*(n-.5)*d*(1-d),0,1)*(1-sm(.1,.4,o)),o
     def noeud(s,u,v,h=0):
         """La surface du chignon : un ovale enroulé, une mèche en spirale autour de lui."""
         q=s.c['chignon'];a=nm(np.array(q['axe'],float));e=np.cross(s.ex,a);t=np.pi*(.86*(1-v))+1e-3;f=s.phi(u);ph=u+q['tours']*v;l=1+q['lobe']*(np.abs(np.sin(np.pi*ph))**.7-.6)*np.sin(t);r=q['r'];d=np.sin(t)[...,None]*(np.sin(f)[...,None]*s.ex*r[0]+np.cos(f)[...,None]*e*r[2])+np.cos(t)[...,None]*a*r[1];return np.array(q['c'])+d*(l+h/3.7)[...,None]
+    def haute(s):
+        """Sommets de la nappe assez loin de la peau pour lui faire de l'ombre."""
+        u,v=[x.ravel() for x in np.meshgrid(np.arange(NU+1)/NU,np.arange(NV+1)/NV)];p=s.surface(u,v);ph,th,r=s.polaire(p);return r-s.ray(s.Rs,ph,th)>.9
     def normales(s,f,u,v):
         e=2e-3;return nm(np.cross(f(u+e,v)-f(u-e,v),f(u,np.minimum(v+e,1))-f(u,np.maximum(v-e,0))))
     def maille(s):
@@ -104,7 +135,10 @@ class Coiffe:
         rng=np.random.default_rng(77);c=s.c;srgb=lambda v:np.where(v<=.0031308,v*12.92,1.055*np.maximum(v,1e-9)**(1/2.4)-.055)
         def fibres(h,l,sy): f,m,g=bruit(rng,h,l,sy,.8),bruit(rng,h,l,sy*1.3,3.),bruit(rng,h,l,sy*1.6,11.);return f,m,g
         def poser(f,m,g,a): t=c['ton']*(.30+.85*f+.55*m+.30*g);z=np.clip(.30+.45*m+.40*f,0,1);return np.dstack([srgb(np.clip(t,0,1)),np.clip(.36+.30*z+.2*g,0,1),z**c['creux'],a])
-        v,u=(np.mgrid[0:h,0:l]+.5)/[[[h]],[[l]]];f,m,g=fibres(h,l,26 if c['sens']<0 else 13);d=s.dense(*s.lieu(u,v));n=.6*bruit(rng,h,l,4,.8)+.4*bruit(rng,h,l,6,3.)
+        v,u=(np.mgrid[0:h,0:l]+.5)/[[[h]],[[l]]];f,m,g=fibres(h,l,26 if c['sens']<0 else 13)
+        # des boucles : les lignes de niveau d'un bruit serpentent, chacune ronde (claire au milieu, creuse au bord)
+        if c['boucle']: q=bruit(rng,h,l,4.2,6.);w=np.abs(np.sin(q*np.pi*4));m=.25*g+.75*w**.8;f=.45*f+.55*w;g=.4*g+.6*w
+        d=s.dense(*s.lieu(u,v));n=.6*bruit(rng,h,l,4,.8)+.4*bruit(rng,h,l,6,3.)
         # le bord de la nappe, plus clair, se perd dans la peinture du crâne
         A=poser(f,m,g,np.clip(.5+(d-.5-.45*n)*2.4,0,1));A[...,0]=np.clip(A[...,0]+.18*sm(.95,.5,d),0,1)
         if 'chignon' not in c: return A,np.zeros((hb,lb,4))
@@ -120,6 +154,7 @@ class Coiffe:
             if x<nb:
                 q=c['chignon'];ph=rng.random();v0=rng.uniform(.02,.9);dv=rng.uniform(.10,.17);v=np.clip(v0+dv*t,0,1);h=.03+.10*rng.random()+(.35*rng.random()*t**2 if rng.random()<.16 else 0);P[i]=s.noeud(ph-q['tours']*v,v,h+.05);O[i]=.6+.4*rng.random();continue
             fin=x>1-nf;G[i]=fin
+            if c['boucle']: P[i],O[i]=s.boucles(rng,t,fin);continue
             for _ in range(50):
                 for _ in range(400):
                     u=rng.random();f=s.phi(u);a,b=s.tour(s.t0,f),s.tour(s.t1,f);arc=(b-a)*9.5;duvet=fin and c['sens']<0 and abs(f)>.75 and rng.random()<.35;lg=rng.uniform(*c['long']) if not fin else rng.uniform(.5,1.5) if duvet else rng.uniform(.7,2.) if c['sens']>0 else .8+4.2*rng.random()**2;dv=min(lg/arc,.95)
@@ -127,18 +162,29 @@ class Coiffe:
                     if fin: v0=rng.uniform(-.2,.5)/arc if duvet else rng.uniform(-.6,1.1)/arc if c['sens']<0 else rng.uniform(-2.6,1.2)/arc if rng.random()<.35 else 1-dv+rng.uniform(-.4,1.4 if abs(f)>1.6 else .5)/arc
                     if duvet: dv=-dv
                     if not fin: v0=rng.uniform(0,max(1-dv,.02))
-                    m=v0+abs(dv)*((.25 if c['sens']<0 else .75) if fin else .05 if c['sens']<0 else .95);d=s.dense(*s.lieu(np.array([u]),np.array([m])))[0]
+                    # devant, des cheveux relevés : la racine est à la lisière, la pointe en arrière
+                    leve=c['releve'] and abs(f)<1.2+.3*rng.random()
+                    if leve: v0,dv=v0+dv if not fin else 1+rng.uniform(-1.6,.5)/arc,-dv
+                    m=v0+abs(dv)*((.25 if c['sens']<0 or leve else .75) if fin else .05 if c['sens']<0 else .95);d=s.dense(*s.lieu(np.array([u]),np.array([m])))[0]
                     f,y=s.lieu(np.full(3,u),np.array([v0,m,np.clip(v0+dv,-.15,1)]))
                     # rien sur l'oreille ; autant de brins par surface près de l'épi qu'au bord
                     if s.ray(s.O,f,y).max()<.12 and rng.random()<(.3+.7*d if fin else d)*np.sin(y[1]): break
                 v=v0+dv*t;am=rng.normal(0,.0045*min(lg,2.5)+.001 if fin else .004 if c['sens']<0 else .007);ph=u+am*t+rng.normal(0,.0012*min(lg/3,1))*np.sin(t*np.pi*2+rng.random()*6)
                 # le milieu d'un segment passe sous la courbe : la flèche de l'arc s'ajoute
                 fl=(dv*arc/(k-1))**2/(8*9.);r=rng.random()
-                if c['sens']>0: h=fl-.04+(.06+.20*r)*t**1.3+.05*fin
-                elif fin: h=fl+.02+(.10+.45*r*r)*np.sin(t*np.pi*.8)
+                if leve: h=fl-.03+(.05+c['releve']*(.35+.65*r))*t**1.2
+                elif c['sens']>0: h=fl-.04+(.06+.20*r)*t**1.3+.05*fin
+                elif fin: h=fl+.02+(.10+.45*r*r+(.7 if r>.93 else 0))*np.sin(t*np.pi*.8)
                 else: h=fl+.02+.09*r+(.4*rng.random()*np.sin(t*np.pi) if rng.random()<.05 else 0)
                 P[i]=s.surface(ph%1,np.clip(v,-.18,1.1),h);O[i]=np.clip(.7+.3*r+.1*t,0,1)
                 # la lisière fait un angle derrière l'oreille : un brin qui l'enjambe sauterait de plusieurs centimètres, on le retire au sort
                 if np.linalg.norm(np.diff(P[i],axis=0),axis=1).max()<2*lg/(k-1): break
             else: raise SystemExit(f'brin {i} : saut')
         assert np.isfinite(P).all();return P,O,G
+    def boucles(s,rng,t,fin):
+        """Un cheveu frisé : un tour d'hélice posé sur la surface ; les fins, plus serrés, à la lisière et au contour."""
+        while 1:
+            u=rng.random();f=s.phi(u);arc=s.tour(s.t1,f)*11;v=rng.random() if not fin or rng.random()<.5 else 1-rng.uniform(-.7,1.4)/arc;y=s.lieu(np.array([u]),np.array([v]));d=s.dense(*y)[0]
+            if s.ray(s.O,*y)[0]<.12 and rng.random()<(.35+.65*d if fin else d)*np.sin(y[1][0]): break
+        p=s.surface(np.array([u]),np.array([min(v,1.05)]))[0];n=s.normales(s.surface,np.array([u]),np.array([np.clip(v,.01,.98)]))[0];r=s.c['boucle']*rng.uniform(.55,1.25)*(.6 if fin else 1);a=nm(rng.standard_normal(3)+n*rng.uniform(-.5,1.2));b=nm(np.cross(a,n)+1e-6);w=np.cross(a,b)
+        g=rng.random()*2*np.pi+rng.choice([-1,1])*t*rng.uniform(3.6,5.6);h=rng.random();return p+n*(-.1+r*(.5+(.9 if v<.9 else .4)*h))+r*(np.cos(g)[:,None]*b+np.sin(g)[:,None]*w)+a*(t[:,None]-.5)*r*rng.uniform(.8,2.4),np.clip(.35+.55*h+.25*np.sin(g+1),0,1)

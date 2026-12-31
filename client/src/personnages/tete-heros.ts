@@ -88,9 +88,10 @@ void sommetTete( out vec3 p, out vec3 n ) {
 		exprimer( gl_VertexID < uBouge ? gl_VertexID : -1, hum, etat.x, bonR.w, p, n );
 		// ombre portée du nez : le rayon vers le soleil coupe deux coupes du nez (milieu du visage, aile du côté du sommet) ; en dedans des deux droites d'une coupe (arête, dessous), il est barré.
 		// Tout est affine, donc exact entre les sommets ; z : assez de l'autre côté de la coupe, sur le visage seulement, et le soleil devant (derrière, le rayon entrerait dans le crâne)
+		// uNez[ 1 ].w : la coupe du milieu ne compte que plus loin de l'axe (0 pour le héros ; uNez[ 0 ].w est la clarté d'une barbe grise, lue par les brins) : sous la narine des passants, elle laissait seule un coin sombre que l'aile ne prolongeait pas
 		if ( part == 0.0 ) { vec4 uNez[ 4 ]; for ( int k = 0; k < 4; k ++ ) uNez[ k ] = fiche( 17 + k ); vec3 l = transpose( mat3( T ) ) * uSunDir; float s = l.z < 0.0 ? -1.0 : 1.0, ou = min( 0.05 * l.x, min( 0.2 * ( p.y - uYeux.y + 0.085 ), 0.3 * ( p.x - uYeux.x + 0.04 ) ) ); l.xy /= max( abs( l.z ), 0.06 );
-			float z = - p.z * s, a = z - uNez[ 0 ].w, b = z - uNez[ 2 ].w; vec3 h = vec3( p.xy + l.xy * a, 1.0 ), k = vec3( p.xy + l.xy * b, 1.0 );
-			vA = vec3( dot( uNez[ 0 ].xyz, h ), dot( uNez[ 1 ].xyz, h ), min( a, ou ) ); vB = vec3( dot( uNez[ 2 ].xyz, k ), dot( uNez[ 3 ].xyz, k ), min( b, ou ) ); }
+			float z = - p.z * s, a = z, b = z - uNez[ 2 ].w; vec3 h = vec3( p.xy + l.xy * a, 1.0 ), k = vec3( p.xy + l.xy * b, 1.0 );
+			vA = vec3( dot( uNez[ 0 ].xyz, h ), dot( uNez[ 1 ].xyz, h ), min( a - uNez[ 1 ].w, ou ) ); vB = vec3( dot( uNez[ 2 ].xyz, k ), dot( uNez[ 3 ].xyz, k ), min( b, ou ) ); }
 		if ( uHiver > 0.5 && part != 1.0 ) tasser( p, n, etat.w );
 	}
 	mat4 M = T; if ( aAux.y < 0.996 ) M = aAux.y * T + aAux.z * osT( 1 ) + ( 1.0 - aAux.y - aAux.z ) * osT( 2 );
@@ -98,7 +99,7 @@ void sommetTete( out vec3 p, out vec3 n ) {
 }
 `;
 const COULEUR = `vec4 txC = texture( map, vec3( vMapUv, vChevA.w ) ), txN = texture( normalMap, vec3( vMapUv, vChevA.w ) ); float pxO = length( fwidth( vA ) ) * float( textureSize( map, 0 ).x );
-	float brutA = fwidth( txC.a ); int part = int( vPart + 0.5 ); vec3 mapT = vec3( txN.xy * 2.0 - 1.0, 0.0 );
+	float brutA = fwidth( txC.a ); vec2 pente = vec2( dFdx( txC.b ), dFdy( txC.b ) ); int part = int( vPart + 0.5 ); vec3 mapT = vec3( txN.xy * 2.0 - 1.0, 0.0 );
 	gOcc = 1.0; gRug = txN.b * 0.8; diffuseColor.rgb = txC.rgb; gOmb = vOmb;
 	if ( part == 0 ) { float poil = min( txC.a * 2.0, 1.0 ) * vPeau.a; gOcc = txN.a; gPeau = 1.0 - poil; gMince = vAo.y;
 		{ vec2 on = smoothstep( vec2( -0.0035 ), vec2( 0.0045 ), min( vec2( vA.x, vB.x ), vec2( vA.y, vB.y ) ) ) * smoothstep( vec2( 0.003 ), vec2( 0.008 ), vec2( vA.z, vB.z ) ); gOmb -= 9.0 * max( on.x, on.y ); }
@@ -129,7 +130,9 @@ const PARS = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irrad
 if (!PARS.includes('exp( - gOmb ) );') || !PARS.includes('vec3 soT')) throw new Error('tête : morceau de nuanceur introuvable');
 const NORMALE = `if ( vPart < 0.5 ) { float rel = 1.0 - smoothstep( 8.5, 12.5, length( vViewPosition ) ); mapT.y = - mapT.y; mapT.z = sqrt( saturate( 1.0 - dot( mapT.xy, mapT.xy ) ) ); mapT.xy *= rel; normal = normalize( tbn * mapT ); }
 	// la fibre, cuite dans la carte, revient sur la surface de la coque
-	else if ( vPart > 2.5 ) gFibre = normalize( tbn[ 0 ] * mapT.x + tbn[ 1 ] * mapT.y + normal * 1e-3 );`;
+	else if ( vPart > 2.5 ) { gFibre = normalize( tbn[ 0 ] * mapT.x + tbn[ 1 ] * mapT.y + normal * 1e-3 );
+		// des boucles (vAo.y) : la fibre suit les lignes de niveau du creux peint
+		if ( vAo.y > 0.5 ) { vec3 dx = dFdx( vViewPosition ), dy = dFdy( vViewPosition ), g = pente.x * cross( dy, normal ) + pente.y * cross( normal, dx ); gFibre = normalize( cross( normal, g ) / max( length( g ), 1e-9 ) + gFibre * 0.05 ); } }`;
 
 // le liseré du soir et celui du ciel blanchissent un tissu, pas un cheveu : sur le poil ils gardent sa teinte ; et rien ne s'allume là où la tête se fait de l'ombre
 const BORD_POIL = BORD.replace('vec3( 0.7 ), 0.5 )', 'vec3( 0.7 ), 0.5 * gPeau * gPeau )').replace('vec3( 0.6 ), 0.3 )', 'vec3( 0.6 ), 0.3 * gPeau )').replace(/float solG = vSoleil/g, 'float solG = 1.0 / ( 1.0 + exp( - gOmb ) ) * vSoleil');
@@ -177,7 +180,7 @@ ${LIRE}${POIL}` + sh.vertexShader.replace('#include <begin_vertex>', `vec4 hum =
 	vec3 c = cross( t, v ); c /= max( length( c ), 0.08 );
 	float l = ( g < 0.5 ? fiche( 15 ).w : g < 1.5 ? cen.w : 0.7 * cen.w ) * larg * ( 0.7 + 0.6 * fract( alea * 7.31 ) ) * ( 1.0 - 0.75 * smoothstep( 0.45, 1.0, u ) ) * ( g < 2.5 ? 1.0 : smoothstep( -0.1, 0.5, u ) * ( fibre.y < 0.0 ? 0.4 : 1.0 ) ), px = dv * fiche( 14 ).w, le = max( l, px );
 	transformed = wp + c * cote * le * 0.5; vBordC = vec2( cote, max( clamp( 1.3 * l / le, 0.0, 1.0 ), ( g < 0.5 ? 0.95 : g < 1.5 ? 0.6 : g < 2.5 ? 0.1 : 0.0 ) * min( larg / cB.w, 1.0 ) ) );
-	float soleil; vec3 a = cA.rgb, b = cB.rgb; if ( g > 2.5 ) { a *= 0.5; b *= 0.13; } else if ( g > 1.5 ) { a *= 2.6; b *= 0.95; } else if ( g > 0.5 ) { a = fiche( 14 ).rgb * 0.4; b = fiche( 15 ).rgb * 0.75; }
+	float soleil; vec3 a = cA.rgb, b = cB.rgb; if ( g > 2.5 ) { a *= 0.5; b *= 0.13; } else if ( g > 1.5 ) { vec3 gris = fiche( 17 ).w * vec3( 1.0, 0.82, 0.62 ); a = a * 2.6 + 0.6 * gris; b = b * 0.95 + 1.3 * gris; } else if ( g > 0.5 ) { a = fiche( 14 ).rgb * 0.4; b = fiche( 15 ).rgb * 0.75; }
 	vec3 alb = mix( a, b, clamp( smoothstep( 0.0, 0.95, u ) * 0.62 + ( alea - 0.5 ) * 0.75, 0.0, 1.0 ) );
 	vec2 gs = vec2( wp.x, - wp.z ) + uOmbreK.zw * max( wp.y, 0.0 ); soleil = ${partSoleil('gs')}; soleil *= ${nuageEnHaut('wp')};${ombrePlateau('wp', 'soleil')}
 	vPoil = uSun * soleil * smoothstep( -0.25, 0.45, dot( wn, uSunDir ) ) * poilSoleil( t, wn, uSunDir, v, alb, alea, occ, g < 0.5 ? 1.0 : g < 1.5 ? 0.3 : 0.05 ) + alb * mix( 0.35, g < 1.5 ? 1.25 : 0.7, occ * occ ) * ( mix( uGensSol, uGensCiel, 0.5 + 0.5 * wn.y ) * RECIPROCAL_PI + ENV_AMB * uEnv + ( feuRecu( wp, wn ) + lampeRecue( wp, wn ) ) * RECIPROCAL_PI );`);
