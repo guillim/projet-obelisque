@@ -12449,9 +12449,10 @@ Résultat et chiffres : `docs/lieux/garnier.md` et `docs/lieux/fayette.md`, sect
 Usage, chiffres et rues à poser : `docs/lieux/devantures-hd.md`, « Une rue entière : la commande », « Rues à poser ». Ici, ce qui a été appris.
 
 - **Points dormants de T1230b** : 1. une ancêtre lointaine tenue pour cachante : `effacee` ne garde que la parente directe et `remplace`, comme `accorder` ; aucun paquet livré n'avait de trou de ce fait. 2. une face rangée d'un bloc pour une rue, qui traverse aussi la salle d'une autre : `percer` et `ouvrir_maille` la partagent.
-- **Paquets livrés** : `amsterdam`, `mathurins` et `tronchet` rebâtis par le nouvel outil sur le même départ : identiques à l'octet, voisins compris, sauf `havre` recoupé avec `tronchet` seulement ; l'ancien outil, lui, le rend identique. C'est le point 1 : 16 triangles de `repli-mur` dans l'ouverture de boutiques de `tronchet`, que l'ancienne règle croyait cachés, sont rangés sous `tronchet/voisin` ; livré dans `havre` v30.
+- **Paquets livrés** : `amsterdam`, `mathurins`, `tronchet` rebâtis par l'outil sur les paquets de `main` : aucun fichier ne change d'un octet, voisins compris (`havre` aussi).
 - **Aucune borne dans l'outil** : `pose-rapport.mjs` rend les refus des essais lisibles, `pres_rue.py` les range par boutique. Un refus sans nom de boutique arrête tout.
 - **Une garniture déjà refusée** (même paquet à l'octet) n'est pas réessayée.
 - **Un mur ne se juge qu'une fois les voisins coupés** : les huit de B1686 ne sortent qu'à la fin, et font refaire une coupe.
-- **Fusion de `main`** : `haussmann` v25 y était pris par T1291 ; recoupé depuis ce paquet, v26.
-- `havre`, `tronchet`, `malesherbes`, `augustin` et `haussmann` montent d'une version ; façades des voisins inchangées, seuls des murs cachés sont rangés.
+- **Une vue lointaine ne se taille que si le jeu peut la montrer devant la boutique** (`ensemble`, `jamais_vue`). La première version rangeait des faces de `loin-*` et `repli-*` pour des ouvertures que personne ne voit : les sommets neufs manquaient au paquet représenté, `t402` (`havre`, 28 pour 18) et `t455` (`haussmann`, 0,981 pour 0,99) rouges sur GitHub. Ni la fusion de `main` ni l'ordre des coupes n'y étaient pour rien.
+- **`--rue` passe les essais de raccord et de porte** de tous les lieux qu'elle change (`raccords`) ; si une boutique neuve taille une vue lointaine et qu'un raccord tombe, c'est elle qui s'en va, raison `raccord`.
+- Versions : `havre` v30 et `augustin` v21, murs cachés rangés seulement ; `haussmann`, `malesherbes` et `tronchet` gardent le paquet de `main`.

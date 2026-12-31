@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 16,
+  "version": 15,
   "constructeur": "boutiques_malesherbes",
   "releve": {
    "bbox": [
@@ -1332,7 +1332,7 @@
    ]
   }
  },
- "sha256": "1e98638f2bb7317aa0078bcabc7d4591a968e10c896b1629228088ed78a59e99",
+ "sha256": "6692a0d0cd46e0ab4c69be3f19acbe69ff8d93cb296398b518715b7ae449ef3f",
  "pres": {
   "malesherbes-pres-paulino-v1.txt": "abe2345595f57cb248a27d1b91b9e29663a470ce5a48b32bcb2f983c3684c9e4"
  }

@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZONES } from '../../shared/zones.ts';
+import { CARREFOURS, PORTES, PRES, rangEn, zoneEn, ZONES } from '../../shared/zones.ts';
 import { mesure } from './pose-rapport.mjs';
 
 const DEPOT = path.resolve(import.meta.dirname, '../..'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 't1300-'));
@@ -37,6 +37,33 @@ describe.skipIf(!python)('l\'outil', () => {
     expect(r.map(x => x.join(' ')).sort()).toEqual(attendu.sort()); expect(r.length).toBeGreaterThan(20);
   }, 60000);
 
+  it('une vue lointaine n\'est taillée que si le jeu peut la montrer devant la boutique : mêmes lieux dessinés ensemble que `dessiner`, même rang que `rangEn`', () => {
+    // le lieu du joueur, une voisine, un carrefour montré et ses voisines chargées (client/src/zones/zones.ts, `dessiner`, `choisirCarrefour`)
+    const n = ZONES.map(z => z.nom), touche = ZONES.map((_, k) => ZONES.map((_, j) => j).filter(j => j !== k && PORTES.some(p => (p.a === k && p.b === j) || (p.a === j && p.b === k)))), cas = [];
+    for (const autre of ZONES) for (const de of new Set([autre.parent, ...ZONES.filter(z => z.remplace.some(m => m.startsWith(`zone-${autre.nom}-`))).map(z => z.nom)])) if (de) for (const z of ZONES) if (z !== autre && z.nom !== de && fs.existsSync(path.join(DEPOT, 'tools/lieux', z.nom, 'devantures.json'))) cas.push([z.nom, autre.nom, de]);
+    const vus = ([a, b, c]) => { const l = new Set(ZONES.some(z => z.nom === a && !z.parent) && ZONES.some(z => z.nom === b && !z.parent) ? ['place'] : []); for (let i = 0; i < n.length; i++) for (const v of [-1, ...touche[i]]) for (const h of [-1, ...CARREFOURS.flatMap((q, k) => (q.length && (k === i || q.includes(i)) ? [k] : []))]) { const surs = [i, v, h].filter(k => k >= 0).map(k => n[k]), tous = [...surs, ...h < 0 ? [] : CARREFOURS[h].map(k => n[k])]; if (tous.includes(a) && tous.includes(b) && !surs.includes(c)) l.add(n[i]); } return [...l].sort(); };
+    const { r, hd, m } = lancer(`F = fiches.fiches(); C = json.loads('''${JSON.stringify(cas)}''')
+m = [[n, a, k, c] for n, a, k in (('pepiniere', 'haussmann', 'loin-augustin-mur-dos'), ('tronchet', 'havre', 'repli-mur'), ('pepiniere', 'augustin', 'loin-haussmann-mur')) for c in PA.releve(n) if PA.jamais_vue(n, a, k, PA.releve(n)[c], F)]
+print(json.dumps({'r': [sorted(x or 'place' for x in PA.ensemble(a, b, {c}, F)) for a, b, c in C], 'hd': PA.VUE_HD, 'm': m}))`);
+    expect(cas.length).toBeGreaterThan(200); expect(r).toEqual(cas.map(vus)); expect(hd).toBeGreaterThanOrEqual(PRES.CACHE + 5);
+    expect(vus(['tronchet', 'havre', 'haussmann'])).toEqual([]); expect(vus(['pepiniere', 'haussmann', 'augustin'])).toEqual(['havre']);
+    // les boutiques de la rue de la Pépinière que la vue lointaine de `haussmann` touche : à 15 m d'elles, venu de `havre`, le joueur n'y est plus (témoin : au milieu de `havre`, il y est)
+    const havre = n.indexOf('havre'), pep = ZONES.find(z => z.nom === 'pepiniere'); let k = 0, sur = 0;
+    for (const cle of ['ptourier', 'plecteur', 'pfinsbridge', 'psentiment', 'pburons']) { expect(m).toContainEqual(['pepiniere', 'haussmann', 'loin-augustin-mur-dos', cle]); const p = pep.pres.find(q => q.cle === cle); if (!p) continue; k++; for (let x = -p.demi - PRES.CACHE; x <= p.demi + PRES.CACHE; x += 1) for (let y = 0; y <= PRES.CACHE; y += 1) { const X = p.x - p.ny * x + p.nx * y, Y = p.y + p.nx * x + p.ny * y; if (!zoneEn(X, Y)) continue; sur++; expect(rangEn(X, Y, havre), `${cle} ${x} ${y}`).not.toBe(havre); } }      // hors de toute aire, dans les maisons, personne ne se tient
+    expect(k).toBe(5); expect(sur).toBeGreaterThan(1500); expect(rangEn(ZONES[havre].aire[0][0], ZONES[havre].aire[0][1], havre)).toBe(havre);
+  }, 120000);
+  it('une vue lointaine taillée fait tomber un raccord : les boutiques qui la taillent s\'en vont, les autres restent ; sans elles, l\'outil s\'arrête', () => {
+    const r = lancer(`
+faits, vus = [], []; V = fiches.versions(); PA.ecarter = lambda n, p, r, d: faits.append([p['cle'], r, d]); PR.CLIENT = ${JSON.stringify(path.join(DEPOT, 'client'))}
+def faux(l, filtre=None): vus.append(l); return [('t402-raccord.test.mjs', 'les deux vues', 'vieux', 'expected 28 to be less than or equal to 18', '')] if len(vus) < 3 else []
+PR.lancer = faux; l = [{'cle': 'a'}, {'cle': 'b'}]; avant = {**V, 'havre': 0}
+a = PR.accorder('amsterdam', l, {'b': ['havre']}, avant)
+try: PR.accorder('amsterdam', l, {}, avant); arret = ''
+except SystemExit as e: arret = str(e)
+print(json.dumps([a, faits, arret, PR.accorder('amsterdam', l, {'b': ['havre']}, avant), vus[0], PR.raccords('amsterdam', V) or vus[-1]]))`);
+    expect(r[0]).toBe(true); expect(r[1]).toEqual([['b', 'raccord', 'sa salle taille la vue lointaine de havre ; t402, « les deux vues » : expected 28 to be less than or equal to 18']]);
+    expect(r[2]).toContain('aucune boutique neuve n\'y touche'); expect(r[3]).toBe(false); expect(r[4]).toContain('t402-raccord.test.mjs'); expect(r[5]).not.toContain('t402-raccord.test.mjs');      // les essais du voisin changé, pas d'un autre
+  }, 60000);
   it('une face cachée qui traverse les salles de deux rues est partagée ; celle d\'une seule reste entière', () => {
     // deux salles de 4 m derrière le même mur, l'une à la rue `un`, l'autre à `deux` ; le grand triangle les traverse, le petit n'entre que dans la première
     const r = lancer(`
