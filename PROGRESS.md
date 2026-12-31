@@ -12085,3 +12085,11 @@ Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire), `m
 
 - Fusion acceptée par le propriétaire avec l'empoignade réservée aux passants ; l'empoignade du joueur est B1636. Lignes archivées (`PLAN-archive.md`, « Tâches terminées »), avec une précision après le numéro : T1230 et T1231 ont aussi été pris par les têtes (PR 466).
 - Non essayé : les essais de rendu (`npm run check`, `regression`, `multi`, `perf`), le mouvement jugé à l'œil depuis les derniers correctifs, deux téléphones, iPhone. Le temps d'image des réactions en jeu n'est pas mesuré.
+
+## T1260 : caméra variable selon l'action, essai (31 décembre)
+
+- **Règle** (`jeu/allure-vue.ts`) : un nombre de −1 (arrêt) à 1 (sprint), 0 en marche, sur un ressort résolu exactement ; les distances restent dans `tuning.ts` (`CAM_PRES` 2 / 1,55 / 0,7 à droite, `CAM_SPRINT` 3 / 2 / 0,3 ; voiture 6,3 / 2,6, point visé à 0,6 m au lieu de 1,1).
+- **Réglé sur images** : à 0,3 m d'épaule le héros cache son interlocuteur, à 0,6 m le visage sort à moitié, à 0,7 m il est dégagé. La caméra basse coupait la carrosserie d'une voiture voisine et montrait l'intérieur : elle ne s'approche plus contre une voiture (`jeu/camera-voiture.ts`), et ne réessaie qu'après un pas du héros.
+- **Appels et triangles, 844 × 390, avant / après** (rendu logiciel, page `#test`) : arrêt 97 / 99 et 236 826 / 253 729, second endroit 89 / 89 et 156 388 / 156 146 ; face à quelqu'un 96 / 97 et 253 732 / 270 547, second 93 / 93 et 188 658 / 188 416 ; marche 104 / 104 et 188 846 / 188 846 ; sprint 90 / 90 et 174 893 / 174 889 ; voiture à l'arrêt 109 / 109 et 179 893 / 179 551, à 43 km/h 119 / 119 et 261 856 / 261 696. Rue Vignon (servie avec ses lieux) : chaussée 117 / 117 et 249 711 / 247 664, trottoir 116 / 117 et 250 375 / 249 556, dos à la façade 84 / 80 et 206 082 / 210 286. Les 17 000 triangles de plus à un endroit de la place n'ont pas été attribués à un maillage. Page : + 1 541 octets (5 063 296 → 5 064 837).
+- **Essais** : `t1260-allure.test.ts` (neuf) ; `t160-camera.test.ts` lit maintenant le point visé du cadre.
+- **Non fait** : temps d'image, `regression`, `multi`, `npm run check`, vitest entier. Non regardés : émoticônes et bulles à 2 m, neige des Tuileries, la transition image par image à l'écran (calculée seulement).
