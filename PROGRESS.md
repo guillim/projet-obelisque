@@ -12280,7 +12280,7 @@ Fusionnée dans `main` le 31 décembre (PR 479, 5ff83dda8), après l'accord du p
 - **À numéroter** (B1673, prévu, est pris par une autre branche) : lire la couleur du visage des passants dans l'atlas de leur corps, déjà reçu, au lieu d'une carte à part : environ 1,2 Mo de moins à charger et 0,85 Mo sur la carte graphique.
 - **Non fait** : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, recompte des programmes et de leur texte.
 
-## T1233 : cheveux en brins des passants proches, deux premiers (31 décembre)
+## T1233 : cheveux en brins des huit passants proches (31 décembre)
 
 - **Livré** : h2 (court, dégarni) et f1 (chignon ; aussi la joueuse). `coiffure.py` mesure la coiffure d'origine (rayon par direction autour de l'épi, lisière lue dans l'atlas), en tire une nappe et 1 100 brins de cinq points, dont 36 % de cheveux fins. Les anciens cheveux ne sont plus dessinés, mèches découpées comprises.
 - **Commun aux huit visages** : mêmes sommets de nappe et mêmes places de brins ; un visage non refait les replie ou les laisse vides. 2 933 sommets, 1 083 mobiles ; 4 626, 2 331 et 666 triangles (avant 3 570, 2 067, 589 ; héros 5 177, 2 703, 759).
@@ -12292,6 +12292,17 @@ Fusionnée dans `main` le 31 décembre (PR 479, 5ff83dda8), après l'accord du p
 - **Essais** : trois nouveaux dans `tete-heros.test.ts` ; chacun tombe quand on coupe `refaits`, les brins ou le tri des mèches.
 - **Suite, six visages** : une ligne de `COUPES` chacun, plus à écrire : frange (h1, h5), carré qui quitte le crâne (f2), boucles en hélice (h3, f3), barbe (h4). Ni programme, ni appel, ni sommet de plus ; environ 17 Ko de texte par visage pour les brins (estimation, non vérifiée).
 - **Non fait** : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, `perf` ; chaque image d'un passage de niveau ; coup et étreinte vus de près.
+
+### Les six autres, et reprise de h2 et f1
+
+- **Livré** : h1, h5 (frange), f2 (carré long), h3 et f3 (boucles), h4 (cheveux et barbe, 380 brins). Lisières, oreilles et nuques de h2 et f1 reprises ; ceux de f1 partent vers le chignon. Les chiffres ci-dessus sont ceux de la première étape.
+- **Version allégée retenue** : 900 places de brins au lieu de 1 100, têtes de 4 626, 1 982 et 565 triangles, brins éteints vers 4,5 m au lieu de 6,4 (champ de 60°). La version pleine (4 626, 2 331, 666) dépassait contre `main` d'avant T1231 : `t83-marcheurs` + 5,1 % à 6 paires, + 6,4 à 16.
+- **Mini-mesure de la version livrée** (rendu logiciel, avant la fusion de `main`). Contre 7caa8692e, 6 paires : `t83-marcheurs` + 4,9 % (+ 1,0 à 16 paires), `t83-groupe` + 2,4, `t1231-six` + 1,6, `t1233-melees` - 9,2 (nouvelle : six passants de cinq coiffures à 1,4 m). Contre 706ac050c : `t83-groupe` - 1,9, `t1231-six` - 1,5, `t1233-melees` - 2,5.
+- **Mesuré juste avant la dernière retouche** du volume des boucles et des pattes de h3, à triangles égaux. Contre 7caa8692e : `t1161-dos` + 0,3, `t1161-pres` + 1,0, `t1161-six` - 3,9, `t1233-coiffes` + 1,6, `visage` + 5,0 puis - 1,8 à 16 paires. Contre 706ac050c : `visage` - 0,3, `t1161-dos` + 1,9, `t1161-pres` + 3,5, `t1161-six` - 6,3, `t1233-coiffes` - 4,8, `t83-marcheurs` + 1,2.
+- **Reçu** : têtes 1 977 699 octets (T1231 : 1 504 199), paquet 12 784 812 ; carte graphique 9 089 072. Au plus 100 appels et 176 691 triangles dans les vues photographiées. Après la fusion de `main` : 127 programmes, 4 243 496 caractères.
+- **Causes trouvées** : point sombre sous une narine (f1, h2, f2, f3, depuis T1231) = la coupe du milieu du nez laissait seule un coin d'ombre sous l'aile ; reflet violet des boucles = ciel sur une nappe trop lisse à la racine.
+- **Vu, pas corrigé** : pendant un clignement, bord brun dentelé des paupières, présent avant cette tâche.
+- **Non fait** : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, `perf` ; chaque image d'un passage de niveau ; temps d'image après la fusion de `main`.
 
 ## T1270 : saleté des façades, essai sur le boulevard Haussmann (31 décembre)
 ## T1270 : saleté des façades, boulevard Haussmann et Opéra (31 décembre)

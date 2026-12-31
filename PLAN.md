@@ -24,8 +24,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T1233 | **Cheveux et barbes des passants proches en brins** : au niveau de la tête du héros ; première étape, h2 et f1 | review | builder-visual | Fait : h2 (dégarni) et f1 (chignon) ; leurs anciens cheveux ne sont plus dessinés. Aucun programme ni appel de plus ; 4 626, 2 331 et 666 triangles par tête. Temps d'image au plus + 2,6 % contre T1231 et + 4,5 % contre `main` d'avant. + 335 728 octets reçus. Restent, après l'avis du propriétaire : h1, h3, f2, h4 (barbe), h5, f3. Limites : nuque un peu droite, lisière de f1 un peu piquante, iPhone. `docs/domaines/personnages/tete.md` |
-| T1231 | **Têtes des passants proches à la même qualité** | review | builder-visual | PR 479, en jeu. Restes : iPhone, défauts à 1 m, carte de couleur. `docs/domaines/personnages/tete.md` |
+| T1233 | Cheveux et barbe des 8 passants proches en brins | review | builder-visual | Fait, + 5 % tenu. Reste : iPhone, moins de relief que le héros. `personnages/tete.md` |
 | T1232 | **Passants de loin ressemblant aux nouveaux** : niveaux moyens, foule et silhouettes reprennent peau, coiffure, barbe et carrure de la personne ; relais sans saut visible | todo | builder-visual | Après T1231, qui garde les visages d'origine : personne ne change au relais. À reprendre au-delà de 28 m : fin de T1231 dans `PROGRESS.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
 | T1290 | Rue d'Amsterdam : de loin, les 37 boutiques automatiques montrent la photo de leur salle | review | builder-visual | v22, 9,5 texels/m, plus léger que v21. Écart de couleur à l'échange divisé par deux de face. Reste : le flou, avis iPhone, autres rues (B1681). |
