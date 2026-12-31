@@ -15,7 +15,7 @@ import { buildHeart, buildLabel } from '../scene';
 import { preneur, serviceTendu, truckFloor, VENDOR } from '@shared/crepes';
 import { GENRE_JOUEUR, reeling } from '../people';
 import { look } from '../input';
-import { cadreAuto, suivreVite, cadrePied, cam, car as carCfg, foot } from '../tuning';
+import { CAM_PRES, cadreAuto, suivreVite, cadrePied, reculPied, cam, car as carCfg, foot } from '../tuning';
 import { net } from '../net';
 import { conducteurCirculation, conducteurPartagee } from '../cars-conducteur';
 import { COIN_MAX_S, voieDe } from '@shared/traffic';
@@ -23,7 +23,9 @@ import { fonduBout } from '../cars-bouts';
 import { ai, AI_N, aiColor, aiModel, allCarStates, balloonFx, balloons, camera, cars, carSrc, coins, concertView, crepes, crepeView, fleet, fleetColors, fleetModels, fx, goals, meBody, minds, parked, PED_N, peds, pedSt, people, renderer, scene, shown, SLOT_ME, SLOT_PED, tagMarker, vie, walker, world, wPrev, pedVus, specShown, ambShown, me, myProfile } from './monde';
 import { peindreGarees } from './garees';
 import { imageVieZone } from './vie-zones';
-import { ecarterDuMur } from './camera-mur';
+import { ecarterDuMur, reculCourt } from './camera-mur';
+import { voitureContre } from './camera-voiture';
+import { creerAllure, oublierAllure, pasAllure } from './allure-vue';
 import { enManege, imageFoire, trierFoire, vueFoire } from './foire';
 import { enTrain, imageTrain, preparerTrain, vueTrain } from './train';
 import { vueTraineau } from './traineau';
@@ -69,7 +71,7 @@ import { BEQUILLE, buildTrottinettes } from './trottinettes';
 import { poseLever } from './vie-zones';
 import { poseRasseoir } from './rasseoir';
 import { poseReaction, poseSaisi } from './reactions';
-import { poseSiegeDe } from './siege';
+import { jeSuisAssis, poseSiegeDe } from './siege';
 import { vueTir } from './biathlon';
 import { champSkis, enLairSkis } from './stade';
 import { groundAt, reliefEn } from '@shared/world';
@@ -141,6 +143,7 @@ function renderBalloons(alpha: number): void {
 let camTrott = 0;
 // T1120 : part de la vue large et centrée, de même, et le regard à pied (épaule, yeux levés ou baissés)
 let camLarge = 0;
+const allureVue = creerAllure();
 const yeux = creerRegard();
 const trottVues = horsDevant(scene, s => buildTrottinettes(s));
 if (scene.isScene) { reunirTaches(scene); trierPorteurs(scene); suivreInstances(scene); }   // T390 : tout est dans la scène ; après la flotte, qui se range dans le même rappel (un monde d'essai n'a pas de scène)
@@ -343,13 +346,13 @@ export function render(alpha: number, dt: number): void {
     const vite = Math.min(1, Math.abs(s.vf) / carCfg.maxSpeed), sp = camVite = camAuto === driving ? suivreVite(camVite, vite, dt) : vite;
     camAuto = driving;
     // T1120 : ce que le pouce glisse au volant ne tourne pas la vue à la descente
-    look.dx = look.dy = 0; oublierRegard(yeux);
+    look.dx = look.dy = 0; oublierRegard(yeux); oublierAllure(allureVue);
     // la moto est petite : caméra plus près et plus basse, qui penche un peu avec elle
-    const moto = driving === MOTO_SLOT, { recul: dist, haut } = cadreAuto(sp, moto), cx = Math.cos(camH), cy = Math.sin(camH);
+    const moto = driving === MOTO_SLOT, { recul: dist, haut, vise } = cadreAuto(sp, moto), cx = Math.cos(camH), cy = Math.sin(camH);
     const sk = secousse(dt, 0.11, 0.5);
     fleet.centre(x, y, dist);
     camera.position.set(x - cx * dist + skX * sk * cy, haut + skY * sk, -(y - cy * dist) + skX * sk * cx);
-    const dev = cam.lookAhead * c.patine.k; tmp.set(x + Math.cos(h) * (cam.lookAhead - dev) + cx * dev, 1.1, -(y + Math.sin(h) * (cam.lookAhead - dev) + cy * dev));
+    const dev = cam.lookAhead * c.patine.k; tmp.set(x + Math.cos(h) * (cam.lookAhead - dev) + cx * dev, vise, -(y + Math.sin(h) * (cam.lookAhead - dev) + cy * dev));
     camLooping(driving, dt, camera.position, tmp, x, y, c.pose.z); camPente(camera.position, tmp, c.tour ? 0 : c.pose.z, dt, x, y, 4.5);
     // T251 : ce qui se dresse entre la caméra et la voiture s'efface (decor/efface.ts)
     viserSujet(x, c.pose.z, -y, moto ? 0.4 : 0.95, moto ? 1.1 : 2.3);
@@ -385,13 +388,16 @@ export function render(alpha: number, dt: number): void {
       if (Math.abs(d) < 2.4) setFootYaw(footYaw + d * Math.min(1, dt * foot.autoTurn * (1 + 0.5 * camTrott)));
     }
     const engin = poidsTrott(maTrott);
-    if (tournerRegard(yeux, look.dy, look.active, speed > 1.5 || drift > 0.6, seul && engin === 0 && camBal < 0.05 && duoCamK() <= 0.001, dt)) look.dy = 0;
+    const ordinaire = seul && engin === 0 && camBal < 0.05 && duoCamK() <= 0.001;
+    if (tournerRegard(yeux, look.dy, look.active, speed > 1.5 || drift > 0.6, ordinaire, dt)) look.dy = 0;
+    // T1260 : plus près à l'arrêt, debout au sol et sans coup en cours ; un peu plus loin au sprint
+    const cx = Math.cos(footYaw), cy = Math.sin(footYaw), gene = reculCourt || allureVue.arret > 0 && !allureVue.bloque && voitureContre(x - cx * CAM_PRES.dist + cy * CAM_PRES.cote * yeux.cote, y - cy * CAM_PRES.dist - cx * CAM_PRES.cote * yeux.cote);
+    const al = pasAllure(allureVue, speed, partSprint(), ordinaire, !an && meBody.down <= 0 && meBody.stag <= 0 && !jeSuisAssis() && maPente() === 0 && meBody.fly.alt + meBody.z + truckFloor(x, y) < 0.05, gene, dt);
     camLarge += ((seul ? engin : 1) - camLarge) * Math.min(1, dt * 3);
-    const cx = Math.cos(footYaw), cy = Math.sin(footYaw);
     const sk = secousse(dt, 0.07, 0.7);
     // Au ballon : la caméra monte avec moi (lissée), recule un peu et plonge vers le sol pour qu'on voie la place d'en haut (T25)
     camTrott += (poidsTrott(maTrott) * (0.5 + 0.5 * Math.min(1, maTrott.v / GENRES[maTrott.genre].v)) - camTrott) * Math.min(1, dt * 3);
-    const { recul: back, haut, cote, vise } = cadrePied(camLift, camBal, camTrott, GENRES[maTrott.genre].recul, camLarge);
+    const { recul: back, haut, cote, vise } = cadrePied(camLift, camBal, camTrott, GENRES[maTrott.genre].recul, camLarge, al);
     fleet.centre(x, y, back);
     // T1120 : à son épaule droite, ou à l'autre contre un mur ; le point visé glisse d'autant, la direction du regard reste `footYaw`
     const ep = epaule(yeux, x, y, cx, cy, back, cote, murPres, dt);
@@ -400,7 +406,7 @@ export function render(alpha: number, dt: number): void {
     const relief = reliefEn(x, y) + enLairSkis() * 0.6; if (relief > 0) camera.position.y = Math.max(camera.position.y + relief, reliefEn(camera.position.x, -camera.position.z) + 1.1);
     cameraCube(camera.position, x, y, meBody.fly.alt + meBody.z, dt); camPente(camera.position, tmp, 0, dt, x, y);   // T64d : le cube ne cache pas le joueur (la caméra peut y entrer : on voit à travers de l'intérieur)
     tmp.set(x + cx * 2 + ep * cy, vise + camLift * 0.92 + camBal * 1.6 + (relief > 0 ? relief * 0.4 + 0.6 * reliefEn(x + cx * 2, y + cy * 2) : 0), -(y + cy * 2) + ep * cx);
-    const tenue = ecarterDuMur(camera.position, tmp, x, y, cx, cy, dt, vise), kx = camera.position.x, ky = -camera.position.z;
+    const tenue = ecarterDuMur(camera.position, tmp, x, y, cx, cy, dt, vise, reculPied(al)), kx = camera.position.x, ky = -camera.position.z;
     poserRegard(yeux, camera.position, tmp, x, y, Math.max(groundAt(kx, ky), hauteurPente(kx, ky), meBody.fly.alt + meBody.z + truckFloor(x, y)), yeux.a > 0 && (tenue || derriereGene(x, y, kx, ky)), dt);
     viserSujet(x, meBody.fly.alt + meBody.z + relief, -y, 0.3, 0.3);   // T251 : ce qui se dresse entre la caméra et moi s'efface
     const dk = duoCamK(); if (dk > 0.001) { camera.position.lerp(duoCam.p, dk); tmp.lerp(duoCam.look, dk); }   // prise au sol (T28) : vue rapprochée, en fondu

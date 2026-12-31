@@ -15,7 +15,9 @@ const poids = (T, i, j, a, b) => { const [A, B, C] = T, D = (B[i] - A[i]) * (C[j
 
 /** Son soubassement avance de 6 cm, son encadrement de 2,3 cm : ce n'est pas un trou, le mur continue derrière lui et le retour le touche. */
 // Les quatre hôtels de la rue des Mathurins (T1063) : leur façade de pierre est à 2 cm du mur, le socle des maisons d'à côté à 6.  T1064 : elle ne vaut que pour ce socle voisin, jamais pour le pied des glaces, vu par l'essai du dessous.
-const SOUBASSEMENTS = new Set(['christelle', 'mtophelie', 'mtophelie2', 'mttrinitaires', 'mtcanberra']);
+// T1230b (accord du propriétaire, 31 déc.) : deux façades de pierre de la rue d'Amsterdam, `amestuaire` et `ampoucinet`, ont le même voisin aux deux bouts : socle haut de 0,50 m, 6 cm devant un mur à fleur.
+// L'exception vise ce socle, pas la boutique : sous 0,60 m seulement, et seulement si la pierre y dépasse le mur relevé juste au-dessus (0,70 m). Le retour doit alors toucher ce mur, à la profondeur de ce mur.
+const SOUBASSEMENTS = new Set(['christelle', 'mtophelie', 'mtophelie2', 'mttrinitaires', 'mtcanberra', 'amestuaire', 'ampoucinet']);
 
 describe('B1108 : les bouts des devantures proches entrent dans la pierre', () => {
   for (const z of ZONES) for (const p of z.pres ?? []) it(`${z.nom}, ${p.cle}`, async () => {
@@ -25,12 +27,14 @@ describe('B1108 : les bouts des devantures proches entrent dans la pierre', () =
     const proches = pris(lieu.mailles.filter(m => !/loin|repli|verre/.test(m.nom)));
     // T995 : posée toute seule, elle garde les retours de la devanture simple, qui restent avec elle. Eux seuls comptent, pas le mur d'à côté : il se toucherait lui-même (T1053).
     if (autos(z.nom).has(p.cle)) dehors.push(...pris(lieu.mailles.filter(m => /-boutiques-(ombre|soleil|relief)|-mobilier/.test(m.nom))));
+    /** Les profondeurs où passe la pierre d'à côté, 3 cm après le bout de la boutique. */
+    const devant = (cote, h) => proches.flatMap(T => { const w = poids(T, 0, 2, cote * (p.demi + 0.03), h); return w ? [w.reduce((s, k, i) => s + k * T[i][1], 0)] : []; }).filter(d => d < 0.08);
     for (const cote of [-1, 1]) {
-      const bout = dehors.filter(T => T.every(q => Math.abs(q[0] - cote * p.demi) < 0.03));    // 3 cm : les bossages de Théma sont en retrait de 1 cm ; leurs joints, hauts de 2 cm, ne comptent pas pour un trou
+      const mur = Math.max(-Infinity, ...devant(cote, 0.7)), bout = dehors.filter(T => T.every(q => Math.abs(q[0] - cote * p.demi) < 0.03));    // 3 cm : les bossages de Théma sont en retrait de 1 cm ; leurs joints, hauts de 2 cm, ne comptent pas pour un trou
       for (let h = 0.3; h < 3.2; h += 0.1) {
-        const plans = []; let pierre = -Infinity; for (const T of proches) { const w = poids(T, 0, 2, cote * (p.demi + 0.03), h); if (w) { const d = w.reduce((s, k, i) => s + k * T[i][1], 0); if (d < 0.08) { plans.push(d); pierre = Math.max(pierre, d); } } }
+        const plans = devant(cote, h), pierre = Math.max(-Infinity, ...plans);
         if (pierre < -0.3) continue;                                   // une porte, un passage : pas de pierre à toucher
-        const touche = SOUBASSEMENTS.has(p.cle) && h < 0.6 ? plans.filter(d => d > -0.03) : [pierre];
+        const touche = SOUBASSEMENTS.has(p.cle) && h < 0.6 && pierre > mur + 0.03 ? plans.filter(d => Math.abs(d - mur) < 0.03) : [pierre];
         vus++; if (![h, h + 0.03].some(k => touche.some(d => bout.some(T => poids(T, 1, 2, d + 0.002, k))))) trous.push(`${cote < 0 ? 'début' : 'fin'} à ${h.toFixed(1)} m, pierre à ${pierre.toFixed(3)}`);
       }
     }
