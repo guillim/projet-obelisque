@@ -79,4 +79,4 @@ La devanture simple de Land&Donkeys est la photo de sa HD, faite par `lieu.py am
 
 T880 : v20, rebâti après `clichy` v13 (vue lointaine de la place) ; 1 627 096 octets.
 
-T1230 (31 déc.) : v21, 45 intérieurs partagés posés par l'outil (`devantures-hd.md`, « Pose automatique ») ; 1 638 620 octets, +544 triangles sur le lieu.
+T1230 (31 déc.) : v21, 42 intérieurs partagés posés par l'outil (`devantures-hd.md`, « Pose automatique ») ; 1 638 100 octets, +516 triangles sur le lieu. `amcadets`, `ampharma2` et `ampassepied`, posées puis retirées (étoile de soleil, B1630), gardent leur devanture peinte.

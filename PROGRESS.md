@@ -11911,28 +11911,36 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 
 `pres_auto.py amsterdam --poser --batir`, sans retouche ; un agent de devanture passera plus tard, numéro par numéro.
 
-- **Posé** : 45 façades sur 61. Hôtel 8, restaurant 7, vêtements 6, opticien 5, restauration rapide 3, café 3, boulangerie, pharmacie, coiffeur et bazar 2 chacun, librairie, agence, téléphones, cave et chocolatier 1 chacun. `singes`, faite à la main, est intacte.
+- **Posé** : 42 façades sur 61. Hôtel 8, vêtements 6, restaurant et opticien 5, restauration rapide et café 3, boulangerie, coiffeur et bazar 2 chacun, pharmacie, librairie, agence, téléphones, cave et chocolatier 1 chacun. `singes`, faite à la main, est intacte.
+- **Posé puis retiré** (décision du propriétaire, 31 déc.) : `amcadets`, `ampharma2`, `ampassepied`, une étoile de soleil qu'aucune variante de 0 à 11 n'éteint (B1630). `pres_auto.py amsterdam --retirer`, puis `clichy` et `havre` recoupés depuis leur paquet de `main` : devanture, vitrine peinte et mur de dos de la v20 rendus au triangle près, ni paquet ni entrée de fiche.
 - **Non posé** : `ampecule`, `amsante`, `amdupotager`, `amaudition`, `ampotager` (local vide) ; `amoswald`, `amcarats`, `amcordonnier`, `ambouchon`, `amquatre` (2,4 m, trop étroit) ; `amjadeline`, `ampoke`, `ambol` (cantine asiatique, T1061) ; `ammarche` (supérette) ; `amvapeurs` (écran).
-- **Poids** : `amsterdam` v20 → v21, 1 627 096 → 1 638 620 octets, +544 triangles ; `clichy` v13 → v14, +44 octets ; `havre` v28 → v29, +292 octets (2 070 308 sur 2 097 152, il en reste 26 844). 45 paquets de boutique, 1 007 932 octets en tout, chargés un par un à l'approche ; le plus lourd, `ampharma2`, 40 936.
+- **Poids** : `amsterdam` v20 → v21, 1 627 096 → 1 638 100 octets, +516 triangles ; `clichy` v13 → v14, +44 octets ; `havre` v28 → v29, +292 octets (2 070 308 sur 2 097 152, il en reste 26 844). 42 paquets de boutique, 915 136 octets en tout, chargés un par un à l'approche ; le plus lourd, `amcaraque`, 38 468.
 - **Machine** : 7 min 46 s pour poser et bâtir, 4 min environ pour refaire après deux changements de `variante` : `amoptcont` 3 → 5 (deux étoiles éteintes), `ampharma2` 1 → 3 (une sur deux).
 - **À l'image** : 24 boutiques de face et de biais, trois vues de la rue. Ni lame grise, ni mur debout, ni trou vus. L'échange se voit : les livres peints de `amquille` deviennent une cave, les mannequins de `amgriffes` disparaissent.
 - **Trois pièces au plus à la fois** (`PRES.MONTREES`) : rue étroite, petites boutiques des deux côtés. En arrivant d'un coup à 7 m en face de `ampoucinet`, `amgrandoptique` ou `amberlingot`, trois voisines étaient déjà montrées et la vitrine d'en face restait peinte ; à 3,5 m, sur le trottoir, sa pièce est là.
 
-**Essais rouges, laissés tels quels** (aucune borne ni liste d'exceptions touchée) :
+**Contrôles adaptés aux petites façades** (décision du propriétaire, 31 déc.). Petite : moins de 4 m au relevé, soit 22 des 72 façades posées de tous les lieux (18 ici, 2 à `tronchet`, 2 à `mathurins`). À 4 m et plus, les bornes sont exactement celles d'avant, et un essai le vérifie façade par façade.
 
-| Essai | Boutiques | Mesure | Variantes 0 à 11 |
+| Essai | Avant, et toujours à 4 m et plus | Sous 4 m | Boutiques rendues vertes | Casse essayée, puis remise |
+|---|---|---|---|---|
+| `t995`, triangles | plus de 330 par mètre de façade | plus de 330 par mètre entre les piles (957 à 3,30 m) | `amreserve` 1 064, `amgriffes` 1 088 | sans sa caisse, 868 ; sans un chapeau, 932 : rouge |
+| `t995`, même garniture | une maison | deux maisons au plus, à plus de 30 m (deux fois `PRES.CACHE`) | `amvalleuses` et `amcabourg`, à 146 m | un troisième hôtel pareil, ou les deux à 17 m : rouge |
+
+Hôtel : deux garnitures seulement jusqu'à 5,30 m, quatre à 6,35 m (variantes 0 à 7 mesurées sur neuf largeurs).
+
+**Encore rouges : la taille n'y est pour rien, rien n'a été adapté** (B1631) :
+
+| Essai | Boutiques, largeur | Mesure | Pourquoi ce n'est pas la taille |
 |---|---|---|---|
-| `t743`, étoile de soleil (B1630) | `amcadets`, `ampharma2`, `ampassepied` | au-dessus de 12 | aucune ne l'éteint |
-| `t743`, clarté | `amvizir`, `ambrochecoin`, `ampixelou` | écart 0,021, 0,031 et 0,106 pour 0,02 ; sur les deux premières, des sommets luisants (rugosité 51) des murs de côté | même écart, pièce commune |
-| `t743`, sommets lus | `amquille` | 146 pour 300 : petite cave, presque tout en modèles posés | 146 ou 148 |
-| `t995`, triangles | `amcourrier`, `amreserve`, `amgriffes` | 2 315 pour 2 640 ; 1 064 et 1 088 pour 1 089 | au mieux 2 593, 1 086 et 1 088 |
-| `t995`, hauteur cédée | `ammilet` (l'essai s'arrête à la première ; d'autres suivent) | 2,96 m pour 2,941 : mur caché 0,62 m derrière la glace, rangé ici dans `mobilier` | sans effet |
-| `t995`, même garniture | `amcabourg`, `amvalleuses` | l'hôtel étroit n'a que deux garnitures, la rue a trois hôtels étroits | aucune libre |
-| `b1108`, retours | `amestuaire`, `ampoucinet` | de 0,3 à 0,5 m de haut, pierre voisine à 6 cm : cas que `SOUBASSEMENTS` excepte déjà aux Mathurins | sans effet |
+| `t743`, clarté | `amvizir` 6,5 m, `ambrochecoin` 4,8 m, `ampixelou` 3,05 m | écart 0,021, 0,031 et 0,106 pour 0,02 | défaut de clarté, borne hors de l'accord ; les sommets luisants (rugosité 51) des murs de côté |
+| `t743`, sommets lus | `amquille` 3,05 m | 146 pour 300 | trois autres boutiques de 3,05 m en ont 328 à 368 : c'est la cave, presque tout en modèles posés |
+| `t995`, triangles | `amcourrier` 8 m | 2 315 pour 2 640 | façade large, garniture d'agence légère ; 2 593 à la meilleure variante |
+| `t995`, hauteur cédée | `ammilet` 3,1 m ; l'essai s'arrête à la première, onze autres suivent, dont `ampoucinet` 7 m, `amextreme` 8 m, `ammiche` 6,35 m | 2,96 m pour 2,941 | un mur caché, à plus de 0,60 m derrière la glace, est rangé ici dans `mobilier`, que l'essai juge comme du décor de façade |
+| `b1108`, retours | `amestuaire` 4,8 m, `ampoucinet` 7 m | trous de 0,3 à 0,5 m de haut, aux deux bouts, pierre voisine à 6 cm | socle de la maison voisine, cas que `SOUBASSEMENTS` excepte aux Mathurins |
 
 **Outil, première correction : sans effet sur les paquets.** L'essai T1056 de `garnitures-metiers` dépassait ses dix minutes (766 s ici, 390 s sur `main`, les deux en même temps) : `ouvrir_chez` demandait `effacee` pour chaque boutique de chaque maille, et relisait toutes les fiches à chaque fois ; chaque rue posée l'allongeait. La réponse sert maintenant à toute la rue. Rue refaite de zéro avec l'outil corrigé : paquets, fiches et versions identiques à l'octet ; coupe du lieu et des voisins 192 s → 95 s.
 
-**Outil, seconde correction : la vue lointaine n'est plus taillée** (rouge de `t666` sur la PR, absent de ma première liste d'essais). Les salles posées découpaient à leur bord `loin-amsterdam-volumes` dans `havre` (186 triangles devenus 414) et `repli-volumes` dans `clichy` (252 devenus 312) : 107 éclats de moins de 0,90 m pour 71 admis. Ces mailles sont masquées dès que `amsterdam` est ouvert, et une boutique n'est montrée que son lieu ouvert : `percer` range maintenant entiers leurs triangles qui traversent une salle (8 et 17), sans les tailler. Ne plus y toucher du tout a été essayé et repris : `t995` (B1477) exige que ces murs soient rangés. `havre` pèse 2 070 308 octets au lieu de 2 073 104, `clichy` 1 657 756 au lieu de 1 658 676. Paquets d'`amsterdam` et des 45 boutiques identiques à l'octet. Autres lieux : aucun ne porte de coupe de ce genre, et la coupe passée sur chacun des 54 paquets, avant et après la correction, rend le même résultat à l'octet. Seuls `havre` et `clichy` changent.
+**Outil, seconde correction : la vue lointaine n'est plus taillée** (rouge de `t666` sur la PR, absent de ma première liste d'essais). Les salles posées découpaient à leur bord `loin-amsterdam-volumes` dans `havre` (186 triangles devenus 414) et `repli-volumes` dans `clichy` (252 devenus 312) : 107 éclats de moins de 0,90 m pour 71 admis. Ces mailles sont masquées dès que `amsterdam` est ouvert, et une boutique n'est montrée que son lieu ouvert : `percer` range maintenant entiers leurs triangles qui traversent une salle (8 et 17), sans les tailler. Ne plus y toucher du tout a été essayé et repris : `t995` (B1477) exige que ces murs soient rangés. `havre` pèse 2 070 308 octets au lieu de 2 073 104, `clichy` 1 657 756 au lieu de 1 658 676. Paquets d'`amsterdam` et des boutiques alors posées identiques à l'octet. Autres lieux : aucun ne porte de coupe de ce genre, et la coupe passée sur chacun des 54 paquets, avant et après la correction, rend le même résultat à l'octet. Seuls `havre` et `clichy` changent.
 
 **Contrôles** : `check --lieu amsterdam clichy havre` vert (457 essais), `docs.mjs` vert ; `garnitures` vert ; les 157 fichiers d'essais qui citent `amsterdam`, `havre` ou `clichy`, ou qui parcourent les lieux (trouvés par grep) : 2 180 verts sur 2 194, `t666` compris ; les 14 rouges sont ceux du tableau : `t743` 101 sur 108, `t995` 152 sur 157, `b1108` 172 sur 174. **Non faits** : vitest entier, essais de rendu, temps d'image, iPhone, nuit.
 ## T1226 : pigeons de la place redessinés (31 décembre)

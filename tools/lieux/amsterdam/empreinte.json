@@ -1581,19 +1581,6 @@
     "haut": 2.574
    },
    {
-    "cle": "amcadets",
-    "metier": "restaurant",
-    "auto": true,
-    "variante": 5,
-    "version": 1,
-    "x": -233.363,
-    "y": 1449.148,
-    "nx": 0.911029,
-    "ny": 0.412342,
-    "demi": 3.175,
-    "haut": 2.574
-   },
-   {
     "cle": "amoptcont",
     "metier": "opticien",
     "auto": true,
@@ -1618,19 +1605,6 @@
     "ny": 0.41235,
     "demi": 4.0,
     "haut": 3.018
-   },
-   {
-    "cle": "ampharma2",
-    "metier": "pharmacie",
-    "auto": true,
-    "variante": 3,
-    "version": 1,
-    "x": -253.599,
-    "y": 1493.857,
-    "nx": 0.91103,
-    "ny": 0.41234,
-    "demi": 4.0,
-    "haut": 2.523
    },
    {
     "cle": "amsilvio",
@@ -1696,19 +1670,6 @@
     "ny": 0.412334,
     "demi": 1.65,
     "haut": 2.626
-   },
-   {
-    "cle": "ampassepied",
-    "metier": "restaurant",
-    "auto": true,
-    "variante": 6,
-    "version": 1,
-    "x": -275.927,
-    "y": 1543.189,
-    "nx": 0.91103,
-    "ny": 0.412341,
-    "demi": 2.15,
-    "haut": 3.055
    },
    {
     "cle": "amgriffes2",
@@ -1779,7 +1740,7 @@
    ]
   }
  },
- "sha256": "c73519b32717e199ebe0350e1347294e645f21e6d3113e1cfca0b3e94d9da5c7",
+ "sha256": "be5f2a6488a69f52cb6012fdaf0aad1d6e3d969a855fd974148c560165a894a8",
  "pres": {
   "amsterdam-pres-singes-v2.txt": "334f7e86f39136490030a1236e4844781c6cb50f0414e68d56ab5c3749d7b2a1",
   "amsterdam-pres-amvizir-v1.txt": "6c061755dd8b06caf7d65da052eeeb978fd0f8421d7336181c5a3ab229d7cb8b",
@@ -1813,16 +1774,13 @@
   "amsterdam-pres-amcabourg-v1.txt": "3012374cedbf3748fb0b3984507552a8a69ca69d5c7c9d5756505f2966f91ea5",
   "amsterdam-pres-amgrandoptique-v1.txt": "c2f768ffe17a8a1f9b9f6b5c7d6fb7e842f299695b7674d786a1d474f25fe5f7",
   "amsterdam-pres-ammiche-v1.txt": "bef7c7518ec14775722d34528d22d8e6f87d19aaac35f690c1fea42c37aca24e",
-  "amsterdam-pres-amcadets-v1.txt": "4d65c745e46894b49c38d39994da507bcffa6f178e5a27390b6ae5e775aaf64c",
   "amsterdam-pres-amoptcont-v1.txt": "2b5845ee0451ddae54dce46b4f6d0396aadcf6d914f58c7d7d44911daffb7615",
   "amsterdam-pres-amaxe-v1.txt": "379fde70ad1fbfe9888b51d4582841c4fbc903226cfcbd4a52737fe5e7ef5d9f",
-  "amsterdam-pres-ampharma2-v1.txt": "0143edceffa86da0430f963dd55d461763e73990f910952bbd7c5afdd3d47d24",
   "amsterdam-pres-amsilvio-v1.txt": "08ad8fc0b3764d3ae07c35a5b56829b171d1b048392dac12a26abdac4cf18224",
   "amsterdam-pres-amlunettes-v1.txt": "ab64c6ef10af5381ea581ef2272624dd73b2390f220f17f23f231c81eab25657",
   "amsterdam-pres-amcitadin-v1.txt": "732d50c2e0001406a1b81219ef95965db24b6f25e24c16c9ee2867ee795df442",
   "amsterdam-pres-amfricassou-v1.txt": "7d1e15cf2b469c61a61d23f6286ccd42d9939d21429792d16b62b8aef2c04f8d",
   "amsterdam-pres-amberlingot-v1.txt": "71d66fc32f0ab39804fa8c6a4ecdf7d5ce78d54b7b1b554f4908986685357d1d",
-  "amsterdam-pres-ampassepied-v1.txt": "ff22b0e30bbcc982d6054307694c82e28dcb41629c85a51b3c4f0f14ba5b3905",
   "amsterdam-pres-amgriffes2-v1.txt": "4aef100b0095099d7ee413023474ac18ed6c27da992a37e2441e2087e258b390",
   "amsterdam-pres-amrabais-v1.txt": "4e3da7706055dc3f19c7bd194968def0330d876dafc3c0d641d1e9a8fff69420",
   "amsterdam-pres-amcomplet-v1.txt": "9f9df5cfd4c8152dba98076fab71fd26bbed1761cd76626b3a85d7ac3148b725",

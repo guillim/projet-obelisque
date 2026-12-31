@@ -1583,19 +1583,6 @@
         "haut": 2.574
       },
       {
-        "cle": "amcadets",
-        "metier": "restaurant",
-        "auto": true,
-        "variante": 5,
-        "version": 1,
-        "x": -233.363,
-        "y": 1449.148,
-        "nx": 0.911029,
-        "ny": 0.412342,
-        "demi": 3.175,
-        "haut": 2.574
-      },
-      {
         "cle": "amoptcont",
         "metier": "opticien",
         "auto": true,
@@ -1620,19 +1607,6 @@
         "ny": 0.41235,
         "demi": 4.0,
         "haut": 3.018
-      },
-      {
-        "cle": "ampharma2",
-        "metier": "pharmacie",
-        "auto": true,
-        "variante": 3,
-        "version": 1,
-        "x": -253.599,
-        "y": 1493.857,
-        "nx": 0.91103,
-        "ny": 0.41234,
-        "demi": 4.0,
-        "haut": 2.523
       },
       {
         "cle": "amsilvio",
@@ -1698,19 +1672,6 @@
         "ny": 0.412334,
         "demi": 1.65,
         "haut": 2.626
-      },
-      {
-        "cle": "ampassepied",
-        "metier": "restaurant",
-        "auto": true,
-        "variante": 6,
-        "version": 1,
-        "x": -275.927,
-        "y": 1543.189,
-        "nx": 0.91103,
-        "ny": 0.412341,
-        "demi": 2.15,
-        "haut": 3.055
       },
       {
         "cle": "amgriffes2",

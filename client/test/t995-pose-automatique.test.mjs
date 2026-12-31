@@ -2,9 +2,9 @@
 // ne bougent jamais, le lieu garde sa feuille et ses photos, et le paquet reste léger.
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { nomPaquet, paquetMetier, paquetPres, ZONES } from '@shared/zones';
+import { nomPaquet, paquetMetier, paquetPres, PRES, ZONES } from '@shared/zones';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
-import { aLaMain, autos, fichePres } from './pres-auto.mjs';
+import { aLaMain, autos, copies, fichePres, largeur, PETITE, plancher } from './pres-auto.mjs';
 
 const texte = f => fs.readFileSync(new URL(`../public/zones/${nomPaquet(f)}`, import.meta.url), 'utf8');
 const lire = async f => { const t = texte(f); return lirePaquet(await decompresser(deBase64(t)), f, t.length); };
@@ -23,7 +23,7 @@ describe('T995 : pose automatique des intérieurs', () => {
   it.each(CAS)('%s : une pièce, un châssis, aucune texture ; le trottoir au soleil est retourné', async (_n, z, p) => {
     const q = await lire(paquetPres(z.nom, p)), m = await lire(paquetMetier(p.metier)); expect(q.tex).toHaveLength(0); expect(q.mats).toHaveLength(0); expect(q.mailles).toHaveLength(2);
     const tri = q.mailles.reduce((n, a) => n + a.idx.length / 3, 0) + q.pieces.reduce((n, [nom]) => n + m.mailles.find(a => a.nom === nom).idx.length / 3, 0);
-    expect(tri).toBeLessThanOrEqual(6000); expect(tri).toBeGreaterThan(330 * 2 * p.demi); expect(texte(paquetPres(z.nom, p)).length).toBeLessThan(52100);      // le plus lourd mesuré à blanc, café et restaurant compris : 52 044 (T1048) ; la borne du contrat est 400 000. Était 40 000, d'avant ces métiers (T1063)
+    expect(tri).toBeLessThanOrEqual(6000); expect(tri).toBeGreaterThan(plancher(releve(z, p), p.demi)); expect(texte(paquetPres(z.nom, p)).length).toBeLessThan(52100);      // le plus lourd mesuré à blanc, café et restaurant compris : 52 044 (T1048) ; la borne du contrat est 400 000. Était 40 000, d'avant ces métiers (T1063)
     expect(q.pieces.length).toBeGreaterThan(4);
     if (p.metier === 'vetements') expect(q.pieces.some(e => e[0].startsWith('suspension')), 'sa suspension, première à tomber quand le compte de triangles déborde (T1056)').toBe(true);
     const au = versSoleil(p); expect(q.pieces.every(e => (e[5] ?? 1) === (au ? -1 : 1))).toBe(true);
@@ -115,7 +115,17 @@ describe('T995 : pose automatique des intérieurs', () => {
   });
   it('dans une rue, deux boutiques posées du même métier ne portent pas la même garniture', async () => {
     // Par rue : la variante est le rang de la boutique dans la sienne (T1063). Les façades d'une même maison sont une seule boutique.
-    const vues = new Map(); for (const [nom, z, p] of CAS) { const q = await lire(paquetPres(z.nom, p)), g = `${z.nom} ${p.metier} ${q.pieces.map(e => e[0]).sort()}`, maison = releve(z, p).boutique; expect(vues.get(g) ?? maison, nom).toBe(maison); vues.set(g, maison); }
+    const vues = new Map(); for (const [nom, z, p] of CAS) { const q = await lire(paquetPres(z.nom, p)), g = `${z.nom} ${p.metier} ${q.pieces.map(e => e[0]).sort()}`; vues.set(g, [...vues.get(g) ?? [], { cle: nom, v: releve(z, p) }]); }
+    expect([...vues.values()].flatMap(l => copies(l, PRES.CACHE))).toEqual([]);
+  });
+  it('T1230 : seules les petites façades ont leurs bornes ; à 4 m et plus, 330 triangles au mètre et une garniture par maison, comme avant', () => {
+    for (const [nom, z, p] of CAS) { const v = releve(z, p); expect(largeur(v), nom).toBeCloseTo(2 * p.demi, 2); if (2 * p.demi >= PETITE) expect(plancher(v, p.demi), nom).toBe(330 * 2 * p.demi); }
+    const f = (cle, x, l) => ({ cle, v: { boutique: cle, a: [x, 0], b: [x + l, 0], piles: [0.2, l - 0.2] } });
+    expect(plancher(f('a', 0, 4).v, 2)).toBe(1320); expect(plancher(f('a', 0, 3.3).v, 1.65)).toBeCloseTo(957, 6);
+    expect(copies([f('a', 0, 3.3), f('b', 40, 3.6)], 15)).toEqual([]);
+    expect(copies([f('a', 0, 3.3), f('b', 20, 3.6)], 15)).toEqual(['a et b']);                      // visibles ensemble
+    expect(copies([f('a', 0, 3.3), f('b', 40, 4)], 15)).toEqual(['a et b']);                        // l'une est de taille normale
+    expect(copies([f('a', 0, 3.3), f('b', 40, 3.3), f('c', 80, 3.3)], 15)).toHaveLength(3);         // une troisième
   });
   // le refus de l'outil Python est dans garnitures-metiers.test.mjs
 });
