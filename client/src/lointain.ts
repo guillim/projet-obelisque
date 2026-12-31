@@ -20,7 +20,7 @@ import { QUAI } from './pierre';
 import { sansFeuilles } from './decor/feuillage';
 import { CARTE_N } from './decor/arbres-loin';
 import { poserPont } from './decor/pont-or';
-import { ambassade, orsay, peindreDome, poserArc, poserVrais, riveMontree, VRAIS } from './decor/notables-loin';
+import { ambassade, orsay, peindreDome, poserArc, poserButte, poserVrais, riveMontree, VRAIS, VUS_BUTTE } from './decor/notables-loin';
 import { arbresCarrousel, louvreLoin } from './decor/louvre-loin';
 import { quaiLoin, rueRivoli } from './decor/sorties-est';
 import { reunirLieux } from './decor/ville-lieux';
@@ -702,16 +702,20 @@ function panoramaGeo(Lx: number, Lz: number, haze: number, bank: number, far: nu
     [CASE.grue, 420, -470, 60, 60, 0, false], [CASE.grue, -150, 300, 64, 64, 0, true], [CASE.grue, 640, 420, 56, 56, 0, true],
   ];
   cartes.push([CASE.feux, cartes[0][1], cartes[0][2], cartes[0][3], cartes[0][4], 0, false, [0, 0, 0]]);   // T252 : lumières de la tour, toujours la dernière carte
-  let grue = 0; const vrais: [typeof VRAIS[keyof typeof VRAIS], number][] = [], g0 = { arc: 0 };
+  let grue = 0; const vrais: [typeof VRAIS[keyof typeof VRAIS], number][] = [], g0 = { arc: 0 }, loin: [keyof typeof VUS_BUTTE, number, number[]][] = [];
   for (const [cs, x, y, w, h, pied, miroir, teinte] of cartes) {
     if (cs === CASE.grue && y === 300) grue = idx.length;
     if (cs === CASE.arc) g0.arc = p.length / 3;   // T618 : il gagne sa vraie place à l'ouest de la place (`poserArc`)
     if (cs === CASE.dome || cs === CASE.tour || cs === CASE.feux) vrais.push([cs === CASE.dome ? VRAIS.dome : VRAIS.tour, p.length / 3]);   // T558 : à leur vraie place d'où qu'on regarde
+    // T1246 : cartes qui changent quand on est sur la butte (`poserButte`)
+    const vue = cs === CASE.butte ? 'butte' : cs === CASE.barre ? 'barre' : cs === CASE.fleches ? 'fleches' : cs === CASE.coupole ? teinte ? 'opera' : 'coupole' : null;
+    if (vue) loin.push([vue, p.length / 3, []]);
     const d = Math.hypot(x, y), tx = -y / d * w / 2, ty = x / d * w / 2, u0 = (cs[0] + 3) / 1024, u1 = (cs[0] + cs[2] - 3) / 1024, v0 = 1 - (cs[1] + cs[3] - 3) / 1024, v1 = 1 - (cs[1] + 3) / 1024;
     quad([x - tx, pied, -(y - ty)], [x + tx, pied, -(y + ty)], [x + tx, pied + h, -(y + ty)], [x - tx, pied + h, -(y - ty)], miroir ? [u1, v0, u0, v1] : [u0, v0, u1, v1], teinte ?? [1, 1, 1]);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(idx);
-  g.userData.vrais = vrais; g.userData.grue = { debut: grue, sommets: idx.slice(grue, grue + 6), cachee: false }; g.userData.arc = { s: g0.arc, fixe: p.slice(g0.arc * 3, g0.arc * 3 + 12), etat: 1 };
+  for (const q of loin) q[2] = p.slice(q[1] * 3, q[1] * 3 + 12);
+  g.userData.loin = loin; g.userData.vrais = vrais; g.userData.grue = { debut: grue, sommets: idx.slice(grue, grue + 6), cachee: false }; g.userData.arc = { s: g0.arc, fixe: p.slice(g0.arc * 3, g0.arc * 3 + 12), etat: 1 };
   return g;
 }
 
@@ -929,6 +933,8 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   const arc = new THREE.Object3D(); arc.name = 'arc-loin'; scene.add(arc);
   // T782 : le même pour le dôme doré, que le lieu `invalides` dessinera
   const dome = new THREE.Object3D(); dome.name = 'dome-loin'; scene.add(dome);
+  // T1246 : le même pour la butte peinte au nord : sur la vraie, sa carte se replie et les autres repères prennent leur vraie direction
+  const butte = new THREE.Object3D(); butte.name = 'butte-loin'; scene.add(butte);
   reunirLieux(scene, [{ m: jardin }, { m: louvre, coupe: gl.net, pres: () => pres }, { m: rue }, { m: quai }, { m: champs }, { m: ouest }, { m: musee, si: riveMontree(scene) }]);
   const toits = new THREE.Mesh(royale.geo().geo, zinc);   // brouillard de la scène, comme les façades qu'il coiffe
   toits.name = 'lointain-royale'; toits.matrixAutoUpdate = false; scene.add(toits);
@@ -940,7 +946,7 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   { const g = pano.geometry, m = pano.material as THREE.MeshBasicMaterial, c = g.attributes.color as THREE.BufferAttribute, vu = new THREE.Color(-1, -1, -1);
     FEUX_TOUR.geo = g; g.setDrawRange(0, g.index!.count - 6);
     pano.onBeforeRender = (_r, _s, cam) => { suivrePanorama(pano, cam.position.x, cam.position.z); poserVrais(g, cam.position, pano.position.x, pano.position.z, dome.visible); plierGrue(g, cam.position.z);
-      poserArc(g, cam.position, pano.position.x, pano.position.z, ouest.visible && !ouest.userData.zc, arc.visible); if (g.drawRange.count < g.index!.count || vu.equals(m.color)) return;
+      poserArc(g, cam.position, pano.position.x, pano.position.z, ouest.visible && !ouest.userData.zc, arc.visible && butte.visible); poserButte(g, cam.position, pano.position.x, pano.position.z, butte.visible); if (g.drawRange.count < g.index!.count || vu.equals(m.color)) return;
       vu.copy(m.color); for (let k = c.count - 4; k < c.count; k++) c.setXYZ(k, TOUR.or[0] / Math.max(vu.r, 1e-3), TOUR.or[1] / Math.max(vu.g, 1e-3), TOUR.or[2] / Math.max(vu.b, 1e-3));
       c.needsUpdate = true; }; }
   pano.name = 'lointain-panorama'; pano.renderOrder = -2; pano.matrixAutoUpdate = false; pano.frustumCulled = false; scene.add(pano);

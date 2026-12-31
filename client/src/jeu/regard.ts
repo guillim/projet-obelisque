@@ -1,9 +1,10 @@
 // T1120 : le regard à pied. L'appareil se tient à l'épaule du héros et change d'épaule contre un mur ; le pouce droit lève et baisse les
 // yeux, l'appareil tournant alors autour de l'épaule. Règles seules, sans rendu. Repère : (x, y) de la simulation ; l'appareil et son point visé sont dans celui du rendu (x, haut, −y).
 import { hypot } from '@shared/maths';
-import { fixesPres, STATICS, staticGap, staticZ } from '@shared/world';
+import { fixesPres, reliefEn, STATICS, staticGap, staticZ } from '@shared/world';
 import { margeAire } from '@shared/zones';
 import { foot } from '../tuning';
+import { RELIEFS } from '@shared/relief';
 
 /** `a` : ce que le regard ajoute à l'inclinaison ordinaire (rad, vers le haut) ; `doux` : élan du retour à l'horizon (0 à 1) ; `orbite` : part de la
  *  descente autour de l'épaule (0 : l'appareil reste en place et tourne sur lui-même) ; `cote`, `ou` : place à l'épaule et celle qu'il rejoint
@@ -63,4 +64,13 @@ export function poserRegard(r: Regard, cam: P3, vise: P3, x: number, y: number, 
   const bas = Math.min(sol + REGARD.sol, cam.y); if (s > 0 && py - R * s < bas) { R = Math.min(R, Math.max(REGARD.pres, (py - bas) / s)); s = Math.min(s, Math.max(0, (py - bas) / R)); }
   const c = Math.sqrt(1 - s * s) * R; cam.x = px - fx * c; cam.y = py - s * R; cam.z = pz - fz * c;
   const ev = e + r.a, cv = Math.cos(ev) * L; vise.x = cam.x + fx * cv; vise.y = cam.y + Math.sin(ev) * L; vise.z = cam.z + fz * cv;
+}
+
+/** Sol (m) sous l'appareil en (cx, cy) quand le joueur est en (x, y) : il reste au-dessus (T1249). Un mur de soutènement n'y compte pas : monté sur la
+ *  terrasse, 9 m plus haut, l'appareil ne verrait plus qu'elle. Il garde sa hauteur derrière le mur, qui s'ouvre (`decor/devant.ts`), et sous la nappe
+ *  de la terrasse, qui ne se voit pas d'en dessous. Est retiré ce qui monte à plus de 45° (escaliers et pelouses : 39° au plus) : sans seuil, donc sans saut. */
+export function solSousCamera(x: number, y: number, cx: number, cy: number): number {
+  let sol = reliefEn(cx, cy);
+  for (let i = 0; i < RELIEFS.length; i++) { const r = RELIEFS[i]; if (r.raide && r.dedans(x, y)) { sol -= r.raide(x, y, cx, cy); break; } }
+  return sol;
 }
