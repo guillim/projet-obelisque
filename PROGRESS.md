@@ -12455,3 +12455,13 @@ Usage, chiffres et rues à poser : `docs/lieux/devantures-hd.md`, « Une rue ent
 - **Un mur ne se juge qu'une fois les voisins coupés** : les huit de B1686 ne sortent qu'à la fin, et font refaire une coupe.
 - **Fusion de `main`** : `haussmann` v25 y était pris par T1291 ; recoupé depuis ce paquet, v26.
 - `havre`, `tronchet`, `malesherbes`, `augustin` et `haussmann` montent d'une version ; façades des voisins inchangées, seuls des murs cachés sont rangés.
+
+## T1301 : début de la rue de Maubeuge, 34 intérieurs posés par l'outil (31 décembre)
+
+`pres_auto.py maubeuge1 --rue`, une commande, aucune retouche : 56 min de machine, à trois rues en même temps sur 4 cœurs.
+
+- **53 façades, 34 posées, 19 laissées** (vitrine peinte intacte) : 14 sans garniture (agence 4, beignets, laverie, épicerie 2 chacun, fleurs, voyages, primeur, animaux) ; clarté 3 (`combine`, `puce`, `origan`), étoile de soleil 1 (`jatte`), après douze garnitures ; essai 1 (`lorgnoncie`).
+- **Lieu v14 → v15** : 1 881 240 → 1 882 368 octets, 56 048 → 55 500 triangles, textures 21,443 Mio inchangées, photos de loin à 12,9 texels/m. 34 paquets, 892 220 octets, le plus lourd 38 540. **Aucun voisin recoupé.**
+- **Vu** (navigateur logiciel, six vues : deux de rue, `velours` de part et d'autre de l'échange, `accordez` et `lettrine` de biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. La photo de loin est floue juste avant l'échange. Les 31 autres boutiques n'ont pas été regardées de près.
+- B1710 : façade rasée par le soleil (`lorgnoncie`, n·soleil presque nul) : `t743` attend une salle sans éclairage, le jeu la rend éclairée ; écartée sans essayer d'autre garniture. Cause supposée, à mesurer : l'outil tranche sur la façade, le jeu et l'essai sur les faces de la pièce.
+- B1711 : téléphones et comptoir rapide refusés pour la clarté (0,069 à 0,115, borne 0,02), quelle que soit la garniture : la pièce commune du métier est à regarder, pas l'adresse. Aucune boutique de téléphones n'est posée dans le jeu.
