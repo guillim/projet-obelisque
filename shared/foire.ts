@@ -9,7 +9,7 @@ const TOUR = 2 * Math.PI;
 /** Où l'on embarque : à moins de `PORTEE` m, le bouton MONTER est offert. */
 export const M_ROUE = 0, M_AUTOS = 1, M_HUIT = 2, PORTEE = 4.5;
 export const QUAIS: readonly { x: number; y: number; h: number; nom: string }[] = [
-  { x: 331, y: 141.2, h: Math.PI / 2, nom: 'GRANDE ROUE' }, { x: 367, y: 135.6, h: Math.PI / 2, nom: 'TAMPONNEUSES' }, { x: GARE.x + 7, y: 134.4, h: Math.PI / 2, nom: 'GRAND HUIT' },
+  { x: 331, y: 141.2, h: Math.PI / 2, nom: 'GRANDE ROUE' }, { x: 367, y: 135.6, h: Math.PI / 2, nom: 'TAMPONNEUSES' }, { x: GARE.x + 7, y: 133.6, h: Math.PI / 2, nom: 'GRAND HUIT' },
 ];
 export function quaiProche(x: number, y: number): number {
   let b = -1, d = PORTEE; for (let i = 0; i < QUAIS.length; i++) { const e = det.hypot(QUAIS[i].x - x, QUAIS[i].y - y); if (e < d) { d = e; b = i; } }
@@ -132,7 +132,13 @@ const rect = (x0: number, x1: number, y0: number, y1: number, z: number, tag: st
 /** Tout ce qu'on heurte à pied. */
 export function solidesFoire(): (BoxShape | { kind: 'circle'; x: number; y: number; r: number; tag: string; z: number })[] {
   const o: ReturnType<typeof solidesFoire> = [];
-  o.push(rect(NOIR.x0, NOIR.x1, NOIR.y0, NOIR.y1, NOIR.z, 'foire-mur'), rect(BASSIN.x0, BASSIN.x1, BASSIN.y0, BASSIN.y1, BASSIN.z, 'foire'), rect(QUAI.x0, QUAI.x1, QUAI.y0, 139.7, QUAI.z, 'foire'));
+  o.push(rect(NOIR.x0, NOIR.x1, NOIR.y0, NOIR.y1, NOIR.z, 'foire-mur'), rect(BASSIN.x0, BASSIN.x1, BASSIN.y0, BASSIN.y1, BASSIN.z, 'foire'), rect(QUAI.x0, QUAI.x1, QUAI.y1, 139.7, QUAI.z, 'foire'));
+  // T1250 : on monte à pied sur le quai du grand huit par son escalier ; rambardes et bouts du quai arrêtent, les marches n'arrêtent que les autres
+  { const { x0, x1, y0, y1, z } = QUAI, xm = (x0 + x1) / 2, e = 0.06, m = 1.7;
+    o.push(rect(x0, x1, y0, y1, z, 'foire-marches'), rect(xm - m, xm + m, y0 - 1.43, y0, z, 'foire-marches'));
+    o.push(rect(x0, xm - m, y0, y0 + 2 * e, z + 0.95, 'foire'), rect(xm + m, x1, y0, y0 + 2 * e, z + 0.95, 'foire'), rect(x0, x0 + 2 * e, y0, y1, z + 0.95, 'foire'), rect(x1 - 2 * e, x1, y0, y1, z + 0.95, 'foire'));
+    for (const s of [-1, 1]) o.push(rect(xm + s * m - e, xm + s * m + e, y0 - 1.2, y0, z + 0.95, 'foire'));
+    for (let k = 0; k <= 3; k++) o.push({ kind: 'circle', x: x0 + 0.3 + k * (x1 - x0 - 0.6) / 3, y: y0 + 0.2, r: 0.1, tag: 'foire', z: 4.5 }); }
   o.push(rect(PISTE.x - PISTE.hw - 0.4, PISTE.x + PISTE.hw + 0.4, PISTE.y - PISTE.hh - 0.4, PISTE.y + PISTE.hh + 0.4, 0.8, 'foire'));
   for (const c of [-1, 1]) for (const d of [-1, 1]) o.push(rect(ROUE.x + c * 9 - 0.7, ROUE.x + c * 9 + 0.7, ROUE.y + d * 3 - 0.7, ROUE.y + d * 3 + 0.7, 6, 'foire'));
   o.push(rect(ROUE.x - 5, ROUE.x + 5, ROUE.y - 1.9, ROUE.y + 1.9, 1, 'foire'));

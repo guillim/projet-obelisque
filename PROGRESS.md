@@ -12016,3 +12016,10 @@ Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire).
 - **Non vu** : rien regardé à l'écran ; l'horizon, le ciel et la carte dessinée à cette distance restent à voir avec `butte`. Le fond de ville de la carte est à refaire avec le lieu (`tools/map/carte.py`).
 
 Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire), `multi`.
+
+## 2026-12-31 — T1250 : les marches du grand huit et de la grande roue se montent
+
+- **Défaut** (capture de Paul) : l'escalier de la gare n'était que dessiné ; le joueur y entrait jusqu'à la taille.
+- **Fait** : l'escalier et le quai du grand huit, et les deux marches de la grande roue, sont des surfaces de `PLATEAUX`. Rambardes et colonnes arrêtent le joueur ; passants, voitures et montures restent au pied (`foire-marches`). Le bouton du grand huit se propose 80 cm plus au sud, devant la première marche.
+- **Vérifié** : `t1250-marches-foire.test.mjs`, et quatre vues en jeu (deux marches, le quai, la grande roue).
+- **Limite** : le plancher de la grande roue reste fermé, ses nacelles y passent.
