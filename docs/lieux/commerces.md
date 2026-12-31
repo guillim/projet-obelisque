@@ -1319,7 +1319,7 @@ Source : OpenStreetMap (© les contributeurs, ODbL) et photos Panoramax de l'IGN
 | 17e | (-1053, 1482) | café | Briquettes | Briquettes (réel) |
 | 17e | (-1068, 1469) | banque | BRED | Banque (métier) |
 
-## Boulevard de Courcelles, est (`monceau`, T1230, 31 déc.)
+## Boulevard de Courcelles, est (`monceau`, T1251, 31 déc.)
 
 Source : OpenStreetMap (© les contributeurs, ODbL) et photos Panoramax de l'IGN (Licence Ouverte 2.0), regardées seulement. Aux deux angles du boulevard Malesherbes, deux terrasses vitrées sans nom. Non dessinés : le collège et l'école du 17e, un cabinet médical, les commerces des rues de côté.
 

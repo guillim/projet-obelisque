@@ -2,7 +2,7 @@
 
 Relevé et cotes : `docs/details-monceau.md`. Commerces : `commerces.md`. Troisième des six morceaux de Clichy à l'Étoile ; les suivants : boulevard de Courcelles jusqu'aux Ternes en deux, avenue de Wagram.
 
-## T1230 (31 déc. 2026) : dessin et raccord à `villiers` (paquet v1)
+## T1251 (31 déc. 2026) : dessin et raccord à `villiers` (paquet v1)
 - **Constructeur `monceau`** (`tools/lieux/commun/monceau.py`, sous-classe de `villiers`, de ce seul lieu). `style.terre_plein` : `voie_plus` et `voie_moins` (contours ajoutés puis ôtés à la chaussée, là où le relevé des bordures est ouvert), `enrobe`, `terre`, `garees`. `style.parc` : { `x`, `grilles`, `portails`, `fourres` }. `style.verrieres` : terrasses vitrées. `style.sans_batis` : points dont l'emprise n'est pas un immeuble (ces mêmes terrasses au relevé). `volumes` de genre `rotonde`.
 - **Parc** : fond seulement. Grille, portails et rotonde portent les solides ; les massifs sont des cartes de feuillage devant un plan sombre, sans quoi le ciel passait entre les feuilles.
 - **Entrées Guimard** : le relevé donne le nom de la station, pas l'auteur ; `monceau.py` les déclare lui-même.

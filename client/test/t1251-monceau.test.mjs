@@ -1,4 +1,4 @@
-// T1230 : ce qui fait reconnaître le boulevard de Courcelles entre Villiers et le parc Monceau, lu dans son vrai paquet, sans écran (docs/details-monceau.md).
+// T1251 : ce qui fait reconnaître le boulevard de Courcelles entre Villiers et le parc Monceau, lu dans son vrai paquet, sans écran (docs/details-monceau.md).
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
@@ -13,7 +13,7 @@ const pieces = points(/^monceau-(mobilier|volumes)/), murs = points(/^monceau-(m
 const dans = (P, x0, x1, y0, y1) => P.filter(p => p[0] > x0 && p[0] < x1 && p[1] > y0 && p[1] < y1), haut = (...q) => Math.max(0, ...dans(...q).map(p => p[2]));
 const solides = d.sim.solides.map(s => [...lieu(s.x, s.y), s]);
 
-describe('T1230 : boulevard de Courcelles, de Villiers au parc Monceau', () => {
+describe('T1251 : boulevard de Courcelles, de Villiers au parc Monceau', () => {
   it('la rotonde : colonnes en couronne, dôme plus haut que les grilles, plus bas que les immeubles d’en face', () => {
     const [x, y, R] = style.volumes.find(v => v.genre === 'rotonde').centre, r = p => Math.hypot(p[0] - x, p[1] - y), P = pieces.filter(p => r(p) < R + 1.5);
     const dome = Math.max(...P.map(p => p[2])); expect(dome).toBeGreaterThan(11); expect(dome).toBeLessThan(haut(murs, 17, 24, 380, 430));
