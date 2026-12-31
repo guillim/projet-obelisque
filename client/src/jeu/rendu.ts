@@ -437,7 +437,7 @@ export function render(alpha: number, dt: number): void {
   imageVieZone(camera, dt);
   { const a = mode === 'foot' ? alpha : 1; renderTrotts(wPrev.x + (walker.x - wPrev.x) * a, wPrev.y + (walker.y - wPrev.y) * a, lerpAngle(wPrev.h, walker.h, a)); }
   concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car');
-  renderAllures(dt); renderBattes(); renderNoel(mode === 'car'); imageDescente(); imageArc(nowMs / 1000); imageNeige(); mainsSelfie.length = 0; void top; renderEmotes(); people.commit(camera.position.x, camera.position.z, camera);   // bulles placées avec la caméra de cette image
+  renderAllures(dt); renderBattes(); renderNoel(mode === 'car'); imageDescente(); imageArc(nowMs / 1000, dt); imageNeige(); mainsSelfie.length = 0; void top; renderEmotes(); people.commit(camera.position.x, camera.position.z, camera);   // bulles placées avec la caméra de cette image
   renderPolice(nowMs / 1000);
   if (enNoel()) { imagePatinoire(nowMs / 1000); majNoel(nowMs / 1000, camera); }
   trierFoire(camera);

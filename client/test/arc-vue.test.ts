@@ -1,0 +1,146 @@
+// T1284 : le jeu de l'Arc entier par ses vrais boutons, et toutes les façons d'en sortir : personne ne reste en l'air, verrouillé ou sans
+// boutons. Aucun navigateur : page et jeu factices autour de jeu/arc.ts et jeu/arc-vue.ts ; la règle est la vraie.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ARC, CLE_RECORD_ARC, FACES, lireRecordArc, REPLATS, VOIES } from '@shared/arc';
+import { bon, pied } from './arc-robot';
+
+const h = await vi.hoisted(async () => {
+  const pages = new Map<string, any>(), ecoute: Record<string, (() => void)[]> = {}, classes = new Set<string>(), garde = new Map<string, string>();
+  const element = (): any => {
+    const oreilles: Record<string, ((e: unknown) => void)[]> = {}, fils = new Map<string, any>(), cl = new Set<string>();
+    return { id: '', style: { display: '', setProperty() {} }, innerHTML: '', textContent: '', classList: { add: (c: string) => cl.add(c), remove: (c: string) => cl.delete(c), toggle: (c: string, v: boolean) => (v ? cl.add(c) : cl.delete(c)), contains: (c: string) => cl.has(c) }, setAttribute() {}, append() {},
+      addEventListener(n: string, f: (e: unknown) => void) { (oreilles[n] ??= []).push(f); }, appuyer() { for (const f of oreilles.pointerdown ?? []) f({ preventDefault() {} }); },
+      querySelector(s: string) { if (s.startsWith('#') && !this.innerHTML.includes(s.slice(1))) return null; if (!fils.has(s)) fils.set(s, element()); return fils.get(s); } };
+  };
+  const g = globalThis as any, look = element();
+  g.document = { createElement: () => element(), head: { append() {} }, body: { append(e: any) { pages.set(e.id, e); }, classList: { toggle: (c: string, v: boolean) => (v ? classes.add(c) : classes.delete(c)) } }, getElementById: (i: string) => (i === 'lookzone' ? look : null), addEventListener(n: string, f: () => void) { (ecoute[n] ??= []).push(f); }, hidden: false };
+  g.addEventListener = () => {}; g.innerHeight = 390; g.innerWidth = 844;
+  g.localStorage = { getItem: (k: string) => garde.get(k) ?? null, setItem: (k: string, v: string) => { garde.set(k, v); } };
+  return { pages, ecoute, classes, garde, look, fade: element(), stick: { x: 0, y: 0 }, jeu: { verrou: false, abri: false, saut: false, mode: 'foot', police: false, cap: 0, sons: true }, monde: {} as any };
+});
+vi.mock('../src/jeu/monde', async () => {
+  const THREE = await import('three'), { makeBody } = await import('@shared/peds'), { makeWalker } = await import('@shared/walker'), moi = makeBody(makeWalker(0, 0, 0));
+  return Object.assign(h.monde, { DT: 1 / 60, SLOT_ME: 0, meBody: moi, walker: moi.st, camera: new THREE.PerspectiveCamera(), scene: new THREE.Scene(), people: {}, fade: h.fade, fx: {} });
+});
+vi.mock('../src/jeu/etat', () => ({ get enSaut() { return h.jeu.saut; }, get footYaw() { return h.jeu.cap; }, nowMs: 0, setAbri: (v: boolean) => { h.jeu.abri = v; }, setVerrou: (v: boolean) => { h.jeu.verrou = v; }, setFootYaw: (v: number) => { h.jeu.cap = v; } }));
+vi.mock('../src/jeu/arc-objets', () => ({ PLACES: 4, PRISE_MAIN: 0, PRISE_REBORD: 1, PRISE_FRIABLE: 2, poussiereArc() {}, creerObjetsArc: () => ({ prises() {}, montrer() {}, cedee() {}, viser() {}, eclater() {}, equiper() {}, ranger() {}, maj() {}, mesures: () => null }) }));
+vi.mock('../src/audio-arc', () => ({ claqueVoile() {}, coeurArc() {}, elanArc() {}, enfileSac() {}, finSonArc: () => { h.jeu.sons = false; }, glisseArc() {}, mainPierre() {}, pierreFriable() {}, sonArc() {}, tasDeToile() {}, touchArc() {} }));
+vi.mock('../src/jeu/batte', () => ({ batteEnMain: () => false, lacheBatte() {} }));
+vi.mock('../src/jeu/neige-butte-vue', () => ({ libre: () => h.jeu.mode === 'foot' && h.monde.meBody.down <= 0 }));
+vi.mock('../src/jeu/police', () => ({ figePolice: () => h.jeu.police, policeTient: () => h.jeu.police }));
+vi.mock('../src/jeu/voiture', () => ({ get mode() { return h.jeu.mode; } }));
+vi.mock('../src/jeu/langue', () => ({ t: (k: string) => k }));
+vi.mock('../src/jeu/icones', () => ({ icone: () => '' }));
+vi.mock('../src/input', () => ({ look: { dx: 0, dy: 0, active: false }, readStick: () => h.stick, touchesTenues: () => false }));
+
+const V = await import('../src/jeu/arc-vue'), { arc, marcheur, etapeReseau } = await import('../src/jeu/arc');
+const moi = () => h.monde.walker, corps = () => h.monde.meBody;
+const BOUTONS = ['arc-prise', 'arc-agir', 'arc-bas', 'arc-ouvrir'], vu = (id: string) => ['flex', 'block'].includes(h.pages.get(id).style.display);
+const appuyer = (id: string) => { expect(vu(id), id).toBe(true); h.pages.get(id).appuyer(); };
+const pas = (n = 1) => { for (let i = 0; i < n; i++) V.pasVueArc(); };
+const jusqua = (f: () => boolean, max = 60 * 240, avant?: () => void) => { let n = 0; while (!f()) { avant?.(); pas(); if (++n > max) throw new Error(`jamais arrivé : ${arc.etape} ${arc.g?.geste ?? arc.s?.etape}`); } };
+/** Au pied de la voie, puis ESCALADER. */
+function auMur(voie = 1): void { Object.assign(moi(), pied(voie), { vx: 0, vy: 0 }); pas(); expect(V.usageEscalader.pret()).toBe(true); expect(V.usageEscalader.prend()).toBe(true); pas(); }
+/** Le bon robot de la règle, par le stick et le bouton SAUTER. */
+function grimper(fin = () => arc.etape === 'terrasse'): void { const r = bon(1), e = { x: 0, y: 0, saut: false, lacher: false }; jusqua(fin, undefined, () => { r(arc.g!, e); h.stick.x = e.x; h.stick.y = e.y; if (e.saut) h.pages.get('arc-prise').appuyer(); }); h.stick.x = h.stick.y = 0; }
+/** Marche vers un point de la terrasse, caméra vers l'est. */
+function aller(x: number, y: number, fin = () => Math.hypot(x - marcheur.x, y - marcheur.y) < 0.4): void { h.jeu.cap = 0; jusqua(fin, 3000, () => { const dx = x - marcheur.x, dy = y - marcheur.y, d = Math.hypot(dx, dy) || 1; h.stick.y = dx / d; h.stick.x = -dy / d; }); h.stick.x = h.stick.y = 0; pas(); }
+function equipe(): void { aller(ARC.x, ARC.y + 5.2); appuyer('arc-agir'); jusqua(() => arc.sac); }
+function auBord(): void { aller(ARC.x + ARC.demiX + 5, marcheur.y, () => marcheur.x > ARC.x + ARC.demiX - 1.2); pas(20); }
+function auSaut(): void { auBord(); appuyer('arc-agir'); expect(arc.etape).toBe('saut'); }
+/** Au sol, libre, avec ses boutons, et rien de l'Arc à l'écran. */
+function rendu(ou = true): void {
+  expect(arc.etape).toBe('non'); expect(corps().fly.alt).toBe(0); expect(h.jeu.verrou).toBe(false); expect(h.jeu.abri).toBe(false); expect(h.classes.size).toBe(0); expect(h.fade.classList.contains('on')).toBe(false);
+  for (const id of [...BOUTONS, 'arc-hud', 'arc-alti', 'arc-aide', 'arc-note']) expect(vu(id), id).toBe(false);
+  expect(etapeReseau()).toBe(0); expect(h.jeu.sons).toBe(false);
+  // dehors : ni dans un pilier, ni sous la voûte
+  if (ou) expect(Math.abs(moi().x - ARC.x) > ARC.demiX || Math.abs(moi().y - ARC.y) > ARC.demiY).toBe(true);
+}
+beforeEach(() => { if (arc.etape !== 'non') V.quitterArc(); Object.assign(h.jeu, { verrou: false, abri: false, saut: false, mode: 'foot', police: false, sons: true }); corps().down = corps().duo = corps().tilt = 0; h.stick.x = h.stick.y = 0; h.fade.classList.remove('on'); h.classes.clear(); });
+
+describe("la boucle entière, par les boutons", () => {
+  it('grimpe, s’équipe, saute, ouvre tard, lit sa note, remonte et repart ; le record est gardé et relu', () => {
+    h.garde.clear(); auMur(); expect([vu('arc-prise'), vu('arc-hud')]).toEqual([true, true]); expect(h.jeu.verrou).toBe(true);
+    let haut = 0; grimper(() => { haut = Math.max(haut, corps().fly.alt); return arc.etape === 'terrasse'; });
+    pas(); expect(corps().fly.alt).toBe(ARC.haut); expect(arc.montee).toBeGreaterThan(10); expect(lireRecordArc(h.garde.get(CLE_RECORD_ARC) ?? null).montee).toBe(arc.montee);
+    // sans le sac, le bord n'offre pas de sauter
+    auBord(); expect(vu('arc-agir')).toBe(false);
+    equipe(); auSaut(); jusqua(() => arc.s!.etape === 'chute'); expect(vu('arc-ouvrir')).toBe(true);
+    jusqua(() => arc.s!.z < 9); appuyer('arc-ouvrir'); jusqua(() => arc.etape === 'note');
+    expect(vu('arc-note')).toBe(true); expect(arc.note.valide).toBe(true); const lu = lireRecordArc(h.garde.get(CLE_RECORD_ARC) ?? null);
+    expect(lu.hauteur).toBeCloseTo(arc.note.hauteur, 1); expect(lu.montee).toBe(arc.montee); expect(h.pages.get('arc-note').innerHTML).toContain('arcMedaille');
+    h.pages.get('arc-note').querySelector('#arc-remonter').appuyer(); expect(arc.etape).toBe('fondu'); jusqua(() => arc.etape === 'terrasse'); pas();
+    expect(corps().fly.alt).toBe(ARC.haut); expect(h.fade.classList.contains('on')).toBe(false);
+    equipe(); auSaut(); jusqua(() => arc.etape === 'note');
+    // jamais ouvert : dit pourquoi, et le record ne bouge pas
+    expect(h.pages.get('arc-note').innerHTML).toMatch(/arcTropTard.*arcJamais.*arcIlFallait/); expect(lireRecordArc(h.garde.get(CLE_RECORD_ARC) ?? null)).toEqual(lu);
+    h.pages.get('arc-note').querySelector('#arc-quitter').appuyer(); rendu(); pas(3); rendu();
+  });
+  it('un doigt posé hors du stick ouvre, en chute seulement', () => {
+    auMur(3); grimper(); equipe(); h.look.appuyer(); auSaut(); jusqua(() => arc.s!.etape === 'chute'); pas(20); expect(arc.s!.etape).toBe('chute');
+    jusqua(() => arc.s!.z < 15); h.look.appuyer(); pas(); expect(arc.s!.etape).toBe('ouvre');
+  });
+  it('ouvert trop tard : TROP TARD et la hauteur, jamais arrondie à la limite', () => {
+    auMur(); grimper(); equipe(); auSaut(); jusqua(() => arc.s!.etape === 'chute' && arc.s!.z < 4.05); appuyer('arc-ouvrir'); jusqua(() => arc.etape === 'note');
+    expect(arc.note.valide).toBe(false); const m = /arcTropTard.*arcOuvert (\d\.\d)/.exec(h.pages.get('arc-note').innerHTML); expect(Number(m![1])).toBeLessThan(4);
+  });
+});
+
+/** Chaque moment du jeu, atteint par les boutons. */
+const MOMENTS: [string, () => void][] = [
+  ['mur', () => { auMur(); grimper(() => arc.g!.geste === 'saut' && corps().fly.alt > 9); }],
+  ['rebord', () => { auMur(); grimper(() => arc.g!.geste === 'repos' && corps().fly.alt > REPLATS.socle); }],
+  ['terrasse', () => { auMur(); grimper(); }],
+  ['équipement', () => { auMur(); grimper(); aller(ARC.x, ARC.y + 5.2); appuyer('arc-agir'); }],
+  ['élan', () => { auMur(); grimper(); equipe(); auSaut(); }],
+  ['chute', () => { auMur(); grimper(); equipe(); auSaut(); jusqua(() => arc.s!.etape === 'chute' && arc.s!.z < 25); }],
+  ['voile', () => { auMur(); grimper(); equipe(); auSaut(); jusqua(() => arc.s!.etape === 'chute'); appuyer('arc-ouvrir'); jusqua(() => arc.s!.etape === 'voile'); }],
+  ['note', () => { auMur(); grimper(); equipe(); auSaut(); jusqua(() => arc.etape === 'note'); }],
+];
+describe.each(MOMENTS)('sortir à tout moment : %s', (nom, aller_) => {
+  it('téléportation : le verrou du saut reste, puis tout est rendu', () => {
+    aller_(); h.jeu.saut = true; h.jeu.verrou = h.jeu.abri = true; V.quitterArc();
+    expect([h.jeu.verrou, h.jeu.abri]).toEqual([true, true]); h.jeu.saut = h.jeu.verrou = h.jeu.abri = false; Object.assign(moi(), { x: 0, y: 0 }); pas(3); rendu(); expect(moi().x).toBe(0);
+  });
+  it('déplacé par un autre, ou au volant : la place reçue est gardée', () => {
+    aller_(); Object.assign(moi(), { x: 40, y: 12 }); pas(2); rendu(); expect([moi().x, moi().y]).toEqual([40, 12]);
+    aller_(); h.jeu.mode = 'car'; pas(2); rendu(false);
+  });
+  it('plaqué ou renversé malgré l’abri : au sol, sans rester en l’air', () => {
+    aller_(); corps().duo = 1; pas(2); rendu(); corps().duo = 0;
+    aller_(); corps().down = 3; pas(2); rendu();
+  });
+  it('page cachée puis montrée : ni chute perdue, ni blocage', () => {
+    aller_(); const avant = arc.etape, chute = arc.s && (arc.s.etape === 'chute' || arc.s.etape === 'elan');
+    (globalThis as any).document.hidden = true; h.ecoute.visibilitychange.forEach(f => f()); (globalThis as any).document.hidden = false; h.ecoute.visibilitychange.forEach(f => f()); pas(2);
+    expect(arc.etape).toBe(chute ? 'terrasse' : avant); if (chute) { expect(arc.sac).toBe(true); expect(vu('arc-agir')).toBe(true); expect(corps().fly.alt).toBe(ARC.haut); }
+    V.quitterArc(); rendu();
+  });
+});
+describe('les autres fins', () => {
+  it('le bouton commun ne prend ni voiture ni engin tant que le jeu tient', () => { auMur(); expect(V.usageEscalader.prend()).toBe(true); expect(V.usageEscalader.pret()).toBe(false); });
+  it("la police qui tient refuse l'escalade ; de même loin du mur ou dos à lui", () => {
+    Object.assign(moi(), pied(1)); h.jeu.police = true; pas(); expect(V.usageEscalader.pret()).toBe(false); expect(V.usageEscalader.prend()).toBe(false);
+    h.jeu.police = false; moi().h += Math.PI; pas(); expect(V.usageEscalader.pret()).toBe(false); Object.assign(moi(), pied(1, 0, 6)); pas(); expect(V.usageEscalader.pret()).toBe(false);
+  });
+  it('lâcher en bas, renoncer sur un rebord, prendre l’escalier : au sol, dehors', () => {
+    auMur(); jusqua(() => vu('arc-bas'), 300); appuyer('arc-bas'); jusqua(() => arc.etape === 'non', 600); rendu(); corps().down = 0;
+    MOMENTS[1][1](); jusqua(() => vu('arc-bas'), 60); appuyer('arc-bas'); pas(); expect(h.fade.classList.contains('on')).toBe(true); jusqua(() => arc.etape === 'non', 60); rendu();
+    MOMENTS[2][1](); aller(ARC.x + 5, ARC.y - 15); aller(ARC.x + 5, ARC.y - 8); aller(ARC.x, ARC.y - 9.4, () => vu('arc-agir')); appuyer('arc-agir'); jusqua(() => arc.etape === 'non', 60); rendu();
+  });
+  it('à bout de souffle au premier étage : il tombe, dehors, et se relèvera', () => {
+    auMur(); jusqua(() => corps().fly.alt > 3.4, 900, () => { h.stick.y = 1; }); h.stick.y = 0; const f = FACES[VOIES[1].face];
+    jusqua(() => arc.etape === 'non', 60 * 90); rendu(); expect(corps().down).toBeGreaterThan(0); expect(moi().vx * f.nx + moi().vy * f.ny).toBeGreaterThan(0);
+  });
+  it('au hasard : 40 parties d’une minute, jamais coincé ni sans bouton', () => {
+    let g = 7; const r = () => (g = (g * 48271) % 2147483647) / 2147483647;
+    for (let n = 0; n < 40; n++) {
+      auMur(n % VOIES.length); let muet = 0;
+      for (let i = 0; i < 3600 && arc.etape !== 'non'; i++) {
+        if (i % 20 === 0) { h.stick.x = r() * 2 - 1; h.stick.y = r() * 1.6 - 0.4; } if (r() < 0.03) { const id = BOUTONS[Math.floor(r() * 2)]; if (vu(id)) h.pages.get(id).appuyer(); }
+        pas(); muet = [...BOUTONS, 'arc-note', 'arc-aide'].some(vu) ? 0 : muet + 1; expect(muet, arc.etape).toBeLessThan(330);
+      }
+      V.quitterArc(); if (arc.etape !== 'non') throw new Error('coincé'); rendu(); corps().down = 0;
+    }
+  });
+});
