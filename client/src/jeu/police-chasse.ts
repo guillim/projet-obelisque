@@ -92,31 +92,45 @@ export function pasChasse(c: Chasse, elance: boolean, dt: number): boolean {
   e.libre = e.present && !elance && me.down <= 0 && me.duo === 0 && me.tk === 0 && me.tilt <= 0 && me.stag <= 0 && me.lock <= 0 && !flying(me.fly);
   e.intouchable = intouchable(c.esquive) || h.abri();
   if (e.present && !p.verrou) pasEsquive(c.esquive, me.st, e.cars, dt);
-  // un policier renversé (coup, plaquage, voiture) : la règle le laisse au jeu ; de même si je suis renversé pendant la prise
+  // un policier renversé (coup, plaquage, voiture) : la règle le laisse au jeu ; de même si je suis renversé pendant la prise.
+  // Ce que `frapper` annonce est traité ici : le pas de la règle vide la liste
+  p.n = 0;
   for (let k = 0; k < p.effectif; k++) {
     const b = h.peds[c.rangs[k]];
     if (p.agents[k].etat !== 'terre' && (b.down > 0 || b.tk > 0 || b.stag > 0)) frapper(p, k, me.st);
   }
-  if (phase !== 'aucune' && p.plaqueur >= 0 && (me.down > 1 || me.stag > 0)) frapper(p, p.plaqueur, me.st);
+  // lâché par la prise, je suis au sol avec `tk` : ce n'est pas un choc
+  if (phase !== 'aucune' && p.plaqueur >= 0 && renverse(me)) frapper(p, p.plaqueur, me.st);
+  traiter(c);
   const debout = p.effectif;
   for (let k = 0; k < debout; k++) if (p.agents[k].etat !== 'terre') { const s = p.agents[k].corps; s.vx = c.vit[2 * k]; s.vy = c.vit[2 * k + 1]; }
   pasPolice(p, e, dt);
   // après trois arrestations de suite, deux corps repartent chez eux
   for (let k = p.effectif; k < debout; k++) { const i = c.rangs[k]; h.peds[i].amp = 0; h.preter(i, false); }
-  for (let j = 0; j < p.n; j++) {
-    const ev = p.ev[j], k = ev.agent, s = k >= 0 && k < c.rangs.length ? h.peds[c.rangs[k]].st : me.st, loin = hypot(s.x - me.st.x, s.y - me.st.y);
-    if (ev.type === 'alerte') c.alerte[k] = ALERTE_S;
-    else if (ev.type === 'saisie' && !p.prise.debout && p.prise.ancre) h.plaquer(c.rangs[k], p.prise.ancre);
-    else if (ev.type === 'reprise') { h.relacher(); h.replacer(PIED_BUTTE.x, PIED_BUTTE.y, PIED_BUTTE.h); c.mains = 0; }
-    else if (ev.type === 'annule') c.mains = 0;
-    h.effet(ev.type, loin, p.prise.amende);
-  }
+  traiter(c);
   if (p.verrou !== c.verrou) { c.verrou = p.verrou; h.verrouiller(p.verrou); }
   const menotte = p.prise.phase === 'menottes' || p.prise.phase === 'carton' || p.prise.phase === 'fondu';
   c.mains = menotte ? Math.min(1, c.mains + dt / MAINS_S) : 0;
   for (let k = 0; k < p.effectif; k++) animer(c, k, dt);
   for (let k = 0; k < p.effectif; k++) if (p.agents[k].etat !== 'terre') { const s = p.agents[k].corps; c.vit[2 * k] = s.vx; c.vit[2 * k + 1] = s.vy; s.vx = s.vy = 0; }
   return true;
+}
+
+/** Coup ou voiture : sonné, ou au sol sans que ce soit la prise. */
+const renverse = (b: Ped): boolean => b.stag > 0 || b.down > 0 && b.tk === 0;
+
+/** Ce que la règle vient d'annoncer : au jeu. */
+function traiter(c: Chasse): void {
+  const h = c.hote, p = c.regle, me = h.moi;
+  for (let j = 0; j < p.n; j++) {
+    const ev = p.ev[j], k = ev.agent, s = k >= 0 && k < c.rangs.length ? h.peds[c.rangs[k]].st : me.st, loin = hypot(s.x - me.st.x, s.y - me.st.y);
+    if (ev.type === 'alerte') c.alerte[k] = ALERTE_S;
+    else if (ev.type === 'saisie' && !p.prise.debout && p.prise.ancre) h.plaquer(c.rangs[k], p.prise.ancre);
+    else if (ev.type === 'reprise') { h.relacher(); h.replacer(PIED_BUTTE.x, PIED_BUTTE.y, PIED_BUTTE.h); c.mains = 0; }
+    // un policier renversé pendant la prise : elle s'arrête ; renversé moi-même, mon corps suit son choc
+    else if (ev.type === 'annule') { c.mains = 0; if (me.duo && !renverse(me)) h.relacher(); }
+    h.effet(ev.type, loin, p.prise.amende);
+  }
 }
 
 /** Jambes, bascule et signe au-dessus de la tête du policier k. */

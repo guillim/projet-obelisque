@@ -41,6 +41,8 @@ const HOTE: Hote = {
 };
 
 export const policeActive = (): boolean => chasse !== null;
+/** Pour les essais et la sonde. */
+export const chassePolice = (): Chasse | null => chasse;
 /** Démarre la police ; `enSkis` dit si je me suis élancé (ils s'arrêtent et regardent). Faux : personne à emprunter. */
 export function demarrerPolice(enSkis: () => boolean = () => false): boolean {
   arreterPolice();

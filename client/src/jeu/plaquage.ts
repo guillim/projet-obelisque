@@ -12,7 +12,7 @@ import { A_HUG, A_KICK, A_PUNCH, A_TAKE, mindFired, onTaken } from '@shared/npc'
 import { befriend, friendOf, unfriend } from '@shared/friend';
 import { aloft, BAL_REACH_Z, flying } from '@shared/balloon';
 import { EV_TAKEN } from '@shared/emote';
-import { staticGap, STATICS } from '@shared/world';
+import { staticGap, STATICS, groundAt } from '@shared/world';
 import { VENDOR } from '@shared/crepes';
 import { epingle } from '@shared/comportements/caracteres/postes';
 import { npcCanTake } from '@shared/cibles';
@@ -212,7 +212,9 @@ function duoCamPlace(d: Duo): boolean {
       best = i; bc = cost; bx = x; by = y; bwx = wx; bwy = wy;
     }
     if (best < 0) continue;
-    duoCam.x = bx + bwx * 0.5; duoCam.y = by + bwy * 0.5; duoCam.mx = mx; duoCam.my = my; duoCam.p.set(bx, DUO_CAM_Y + loin * Math.sin(e), -by); duoCam.look.set(mx, DUO_CAM_Y, -my); return true;
+    // T1252 : au-dessus du sol de la prise (la Butte est en relief) ; sur une estrade, sa hauteur est déjà dans le dessin
+    const sol = d.haut > 0 ? 0 : groundAt(mx, my);
+    duoCam.x = bx + bwx * 0.5; duoCam.y = by + bwy * 0.5; duoCam.mx = mx; duoCam.my = my; duoCam.p.set(bx, sol + DUO_CAM_Y + loin * Math.sin(e), -by); duoCam.look.set(mx, sol + DUO_CAM_Y, -my); return true;
   }
   return false;
 }

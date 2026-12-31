@@ -1,7 +1,6 @@
 // Ce qu'on voit des policiers de la Butte (T1252) : casquette, POLICE au dos, « ? » et « ! », menottes, carton d'amende et
 // fondu. Cinq maillages instanciés d'une même matière, faits au premier démarrage, cachés sinon. Aucun insigne, aucune arme.
 import * as THREE from 'three';
-import { groundAt } from '@shared/world';
 import { box, colored, cyl } from '../decor/outils';
 import { B } from '../personnages/squelette';
 import type { Habit } from '../personnages/caracteres/allure';
@@ -54,12 +53,11 @@ export function dessinerHabits(c: Chasse, temps: number): void {
   const lacet = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
   for (let k = 0; k < 5; k++) {
     const actif = k < c.regle.effectif, slot = actif ? SLOT_PED + c.rangs[k] : -1;
-    if (actif && people.habille(slot) >= 0) { surOs(h.dos, k, slot, B.spine_03, -0.135, -0.02, 0); surOs(h.kepi, k, slot, B.head, 0.012, 0.165, 0); } else { h.dos.setMatrixAt(k, RIEN); h.kepi.setMatrixAt(k, RIEN); }
-    const signe = actif ? c.signe[k] : 0, s = actif ? c.regle.agents[k].corps : null;
-    if (s && signe) {
-      // le signe fait face à la caméra, sautille, et descend avec qui se baisse
-      a.set(s.x, groundAt(s.x, s.y) + 2.05 - c.bascule[k] * 0.9 + 0.04 * Math.sin(temps * 9), -s.y); M.compose(a, quat.setFromAxisAngle(HAUT, lacet), un);
-    }
+    if (actif) { surOs(h.dos, k, slot, B.spine_03, -0.135, -0.02, 0); surOs(h.kepi, k, slot, B.head, 0.012, 0.165, 0); } else { h.dos.setMatrixAt(k, RIEN); h.kepi.setMatrixAt(k, RIEN); }
+    let signe = actif ? c.signe[k] : 0;
+    // le signe fait face à la caméra et sautille au-dessus de la tête, qu'il suit dans sa bascule
+    if (signe && people.os(slot, B.head, M, repos)) { a.copy(repos).applyMatrix4(M); a.y += 0.36 + 0.04 * Math.sin(temps * 9); M.compose(a, quat.setFromAxisAngle(HAUT, lacet), un); }
+    else signe = 0;
     h.q.setMatrixAt(k, signe === 1 ? M : RIEN); h.e.setMatrixAt(k, signe === 2 ? M : RIEN);
   }
   for (let j = 0; j < 2; j++) {
