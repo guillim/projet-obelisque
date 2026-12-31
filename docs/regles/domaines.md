@@ -22,4 +22,4 @@ The decisions, budgets, traps, file map, limits and checks of each part of the g
 | `client/src/hd.ts`, `client/public/tex/`, `tools/tex/` | `docs/domaines/textures-hd.md` |
 | `client/test/`, `client/package.json`, `client/package-lock.json`, `client/tsconfig.json`, `client/vitest.config.ts`, `qa/`, `docs/`, `tools/docs/`, `.claude/`, and any document at the root (what `docs.mjs` enforces) | `docs/domaines/tests.md` |
 | `.github/`, `.githooks/`, `deploy/`, `render.yaml`, `client/vite.config.ts`, `client/build-cdn.mjs`, `client/dist-cdn/`, publishing | `docs/domaines/livraison.md` |
-| `client/src/zones/`, `client/public/zones/`, `shared/zones.ts`, `shared/portes.ts`, `shared/foire*.ts`, `shared/train*.ts`, `tools/map/zones*.py`, `shared/lieux/`, `tools/lieux/` | `docs/domaines/zones.md` |
+| `client/src/zones/`, `client/public/zones/`, `shared/zones.ts`, `shared/relief.ts`, `shared/portes.ts`, `shared/foire*.ts`, `shared/train*.ts`, `tools/map/zones*.py`, `shared/lieux/`, `tools/lieux/` | `docs/domaines/zones.md` |

@@ -16,6 +16,7 @@ Reference, not to be read in full: find the passage with `grep -n` and read that
 - What the walls of a zone hide of the square (T288, 25 Dec)
 - Chained zones (T381, 25 Dec)
 - Simulation (`shared/`)
+- Relief in a zone (T1240, 31 Dec)
 - Server and multiplayer
 - Overhead-only solids (T286, B605)
 - Life in the zones (T270, 25 Dec)
@@ -377,6 +378,18 @@ autres portes en chaîne n'ont pas cette mesure (leurs essais n'utilisent pas `p
 - Pedestrians of the square may now walk or flee through an open gate into the street; nothing sends them there on purpose. While one is there the zone stays open.
 - **The walkers' grid of fixed objects covers the open zone (T195; `fixesPres`, `shared/world.ts`).** It stopped at y = 212: beyond, each walker step tested all 364 fixed objects (3.2 µs a step in the review). The grid now grows by rows of cells around the square's (all four sides since T381), whose origin and cells do not move; a walker step costs 0.11 µs at y = 300 and at the Madeleine against 0.13 µs on the square (Node, 400,000 steps each). The grid is rebuilt in the first simulation step after a zone opens or closes: 0.62 ms at opening and 0.32 ms at closing (medians of 60 in Node, worst 1.7 ms). **That rebuild is not part of the build slices**: the "longest slice" figure below is the mesh build only.
 - A balloon flight cannot start in a zone or drift into one: the four posts are on the square, a flight starts within 1.5 m of a post, and `driftFlight` keeps its own clamp 2 m inside the square's edge, zone open or not (`zones.test.mjs`: three minutes of drift due north from the gate).
+
+## Relief in a zone (T1240, 31 Dec)
+
+Taken up from OrqueStoique21's T630 (PR 308), for the future `butte`. No place of the game uses it yet.
+
+- **How a place declares it:** the field `relief` of the pack's `sim`, next to `aire` and `solides` (the `sim` given to `paquet()`, `tools/map/zones.py`): `{ x0, y0, pas, nx, ny, cap, z }`. Origin `x0, y0` in game metres, `pas` in metres, `nx` × `ny` vertices, turned by `cap` degrees like `boiteAire`, heights `z` in centimetres, row by row (u first), 0 at the low point. No fiche key writes it yet (B1645). A pack without the field reads as before.
+- **It replaces the ground over the whole grid** (bilinear, edges included), even outside `aire`: kerbs are not added, so the heights include them or the mesh does without. Outside the grid it says nothing. Bring the border heights down to the neighbour's ground, otherwise the ground jumps there.
+- **Order in `groundAt` (`shared/world.ts`):** Grand Prix ribbon (`x < -440`), Christmas stadium mounds (`x > 106.5`), then the reliefs of the open zones (`RELIEFS`, first posed wins), then the square's ground. Ribbon and stadium keep their own lines. `reliefEn` (on-foot camera): stadium, then zones, else 0.
+- `ouvrirZone` poses it under the zone's name, `fermerZone` removes it. `lirePaquet` refuses a damaged grid (`grilleFautive`: sizes, finite values): a failed load, not an error in the middle of a frame; `ouvrirZone` checks again before registering anything.
+- **The simulation stays two-dimensional:** the slope slows nobody, the server does not read the height and relays none. Each phone reads the same grid from the same pack; a zone not open on a phone is flat there.
+- **The place's own meshes, trees and solid heights (`z`) carry the height themselves:** nothing lifts them. Readers that still ignore a relief: `PROGRESS.md`, T1240 (B1646).
+- Test: `client/test/relief-zone.test.ts` (a 40 m hill in a dummy zone, from the pack to the ground; opened, climbed, closed with nothing left; ribbon and stadium first; damaged grid refused).
 
 ## Server and multiplayer
 
