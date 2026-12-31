@@ -68,6 +68,13 @@ export const ECURIE: readonly Chien[] = [
   { nom: 'Batterie Faible', fond: -0.5, robe: BRINGE }, { nom: 'Sans Gluten', fond: 0.1, robe: CAILLE }, { nom: 'Double Menton', fond: -0.4, robe: SABLE }, { nom: 'Raclette en Juillet', fond: 0, robe: FAUVE },
   { nom: 'Chou-Fleur Cosmique', fond: 0.2, robe: CAILLE }, { nom: 'Bouchon du Périph', fond: -0.6, robe: BLEU }, { nom: 'Coup de Mou', fond: -0.5, robe: SABLE }, { nom: 'Tartine Supersonique', fond: 0.7, robe: ROUX },
   { nom: 'Chaussette Seule', fond: -0.1, robe: GANTE }, { nom: 'Plan B', fond: 0.1, robe: BRINGE }, { nom: 'Monsieur Glaçon', fond: 0.3, robe: R(0xe9eef2, 0xffffff, 0x9fb0bd) }, { nom: 'Petit Pipi', fond: -0.3, robe: FAUVE },
+  // choisis par le propriétaire
+  { nom: 'Merguez Party', fond: 0.5, robe: ROUX }, { nom: 'Tajine Turbo', fond: 0.6, robe: FAUVE }, { nom: 'Blanquette Express', fond: 0.4, robe: R(0xeee6d4, 0xfaf6ec, 0xb79a78) }, { nom: 'Cassoulet Nerveux', fond: 0.2, robe: BRINGE },
+  { nom: 'Chipolata Fatale', fond: 0.7, robe: ROUX }, { nom: 'Boudin Volant', fond: 0.3, robe: NOIR }, { nom: 'Tiramisu Tragique', fond: -0.3, robe: R(0x5b4030, 0xe9d9bd, 0x3a271c, 'chaussettes') }, { nom: 'Andouillette Sauvage', fond: 0, robe: BLEU },
+  { nom: 'Pastèque Furieuse', fond: 0.4, robe: BRINGE }, { nom: 'Tata Monique', fond: 0.1, robe: CAILLE }, { nom: 'Gendre Idéal', fond: 0.3, robe: SABLE }, { nom: 'Le Petit Dernier', fond: -0.6, robe: FAUVE },
+  { nom: 'Slip Kangourou', fond: 0, robe: CAILLE }, { nom: 'Colis Perdu', fond: -0.7, robe: SABLE }, { nom: 'Claquettes-Chaussettes', fond: -0.1, robe: GANTE }, { nom: 'Gérard la Foudre', fond: 0.6, robe: NOIR },
+  { nom: 'Jean-Michel Virage', fond: -0.2, robe: BLEU }, { nom: 'Docteur Gamelle', fond: -0.4, robe: GANTE }, { nom: 'Baron von Papatte', fond: 0.2, robe: NOIR }, { nom: 'Kiki la Terreur', fond: -0.5, robe: BRINGE },
+  { nom: 'Moustache Clandestine', fond: -0.1, robe: GANTE }, { nom: 'Pigeon Mécanique', fond: -0.4, robe: R(0x8d939c, 0xc9ced4, 0x5d636c) },
 ];
 
 // ------------------------------------------------------------------ hasard
