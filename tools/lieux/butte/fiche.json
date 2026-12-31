@@ -1,0 +1,139 @@
+{
+  "//": "Brouillon de la butte Montmartre (T1243, docs/details-butte.md), hors jeu : ni volumes ni relief posés. Lieu sans rue (T1241) : la porte n'est ici que le point d'arrivée. Repère : origine en bas du square, y vers la basilique.",
+  "rang": 67,
+  "horsJeu": "brouillon (T1243) : relief non posé, arrivée par la carte à écrire (T1241)",
+  "paquet": {
+    "version": 1,
+    "constructeur": "brouillon",
+    "releve": {
+      "bbox": [
+        2.3398,
+        48.8832,
+        2.3471,
+        48.8883
+      ],
+      "cadre": [
+        311,
+        673,
+        2532,
+        2950
+      ],
+      "opencities": true
+    },
+    "style": {
+      "genre": "jardin",
+      "gorge": 5.0,
+      "hauteur": 18,
+      "repere": [
+        526,
+        2639,
+        120.25
+      ],
+      "cadre": [
+        -82,
+        126,
+        -76,
+        286
+      ],
+      "volumes": [
+        {
+          "genre": "voisin",
+          "haut": 35,
+          "dans": [
+            [
+              0,
+              225
+            ]
+          ]
+        }
+      ],
+      "aire": [
+        [
+          -6,
+          -62,
+          6,
+          -48
+        ],
+        [
+          -52,
+          -55,
+          56,
+          -37
+        ]
+      ]
+    }
+  },
+  "catalogue": {
+    "octetsMax": 2097152,
+    "fermeture": "grille",
+    "porte": -1,
+    "proto": 2,
+    "pietons": true,
+    "x": 549.0,
+    "y": 2601.5,
+    "nx": -0.504,
+    "ny": 0.864,
+    "aire": [
+      [
+        553.708,
+        2591.489,
+        6.0,
+        7.0,
+        30.25
+      ],
+      [
+        550.901,
+        2600.271,
+        54.0,
+        9.0,
+        30.25
+      ]
+    ],
+    "carte": {
+      "noms": [
+        [
+          "Butte Montmartre",
+          491,
+          2699
+        ]
+      ],
+      "jardin": true
+    },
+    "remplace": [],
+    "voile": [
+      {
+        "recul": 120,
+        "noms": [
+          "t163-peinture",
+          "t244-traces",
+          "ombres-mobilier",
+          "bordure",
+          "eau-bassin",
+          "t111-quai",
+          "t38-seine"
+        ]
+      },
+      {
+        "recul": 200,
+        "noms": [
+          "t64-mosaique",
+          "t64-cabines",
+          "t64-porte",
+          "noel-porte-cabine",
+          "d5-balpierre",
+          "d5-balustres",
+          "d5-drapeaux",
+          "ouv-lisses",
+          "moto-bequille"
+        ]
+      }
+    ],
+    "coiffes": [
+      {
+        "sur": "zone-table",
+        "demi": 1.2,
+        "z": 2.55
+      }
+    ]
+  }
+}

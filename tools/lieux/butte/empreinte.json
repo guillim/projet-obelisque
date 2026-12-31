@@ -1,0 +1,64 @@
+{
+ "paquet": {
+  "version": 1,
+  "constructeur": "brouillon",
+  "releve": {
+   "bbox": [
+    2.3398,
+    48.8832,
+    2.3471,
+    48.8883
+   ],
+   "cadre": [
+    311,
+    673,
+    2532,
+    2950
+   ],
+   "opencities": true
+  },
+  "style": {
+   "genre": "jardin",
+   "gorge": 5.0,
+   "hauteur": 18,
+   "repere": [
+    526,
+    2639,
+    120.25
+   ],
+   "cadre": [
+    -82,
+    126,
+    -76,
+    286
+   ],
+   "volumes": [
+    {
+     "genre": "voisin",
+     "haut": 35,
+     "dans": [
+      [
+       0,
+       225
+      ]
+     ]
+    }
+   ],
+   "aire": [
+    [
+     -6,
+     -62,
+     6,
+     -48
+    ],
+    [
+     -52,
+     -55,
+     56,
+     -37
+    ]
+   ]
+  }
+ },
+ "sha256": "22470c4309aab3c566b27a1f4cb82c27986a40b8c88bf36667297b89df6a221d"
+}

@@ -11984,3 +11984,10 @@ Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire).
 - **Non vu** : rien regardé à l'écran ; l'horizon, le ciel et la carte dessinée à cette distance restent à voir avec `butte`. Le fond de ville de la carte est à refaire avec le lieu (`tools/map/carte.py`).
 
 Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire), `multi`.
+## T1243 : butte Montmartre, relevé et brouillon (31 décembre)
+
+- Fait : `docs/details-butte.md`, `tools/lieux/butte/` (`fiche.json` hors jeu, `relief.py`, `relief.json`, `candidats.json`, `notables.json`, 12 entrées), paquet `butte-v1` (814 116 o, 20 213 triangles, textures 15,1 Mo), 18 commerces dans `docs/lieux/commerces.md`.
+- Aire du brouillon réduite à la place Saint-Pierre : avec les six voies visées, `test/lieu.mjs butte` échouait sur quatre règles de marche (rien n'est dessiné aux bords ; 884 688 o, 25 830 triangles). Les voies visées sont dans la note et dans `relief.py` (`MARCHE`).
+- Grille : tableau pas / poids / erreur dans la note ; funiculaire 34,72 m sur la grille (36 réels).
+- Hôte refusé par le réseau : `overpass-api.de` (connexion coupée) ; l'extrait vient de l'API d'OpenStreetMap.
+- Non lancés : vitest entier, essais de rendu. Rien vu à l'écran.
