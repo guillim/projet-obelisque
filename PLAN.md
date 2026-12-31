@@ -24,7 +24,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T1233 | **Cheveux et barbes des passants proches en brins** : au niveau de la tête du héros ; première étape, h2 et f1 | review | builder-visual | @@ROW@@ |
+| T1233 | **Cheveux et barbes des passants proches en brins** : au niveau de la tête du héros ; première étape, h2 et f1 | review | builder-visual | Fait : h2 (dégarni) et f1 (chignon) ; leurs anciens cheveux ne sont plus dessinés. Aucun programme ni appel de plus ; 4 626, 2 331 et 666 triangles par tête. Temps d'image au plus + 2,6 % contre T1231 et + 4,5 % contre `main` d'avant. + 335 728 octets reçus. Restent, après l'avis du propriétaire : h1, h3, f2, h4 (barbe), h5, f3. Limites : nuque un peu droite, lisière de f1 un peu piquante, iPhone. `docs/domaines/personnages/tete.md` |
 | T1232 | **Passants de loin ressemblant aux nouveaux** : niveaux moyens, foule et silhouettes reprennent peau, coiffure, barbe et carrure de la personne ; relais sans saut visible | todo | builder-visual | Après T1231, qui garde les visages d'origine : personne ne change au relais. À reprendre au-delà de 28 m : fin de T1231 dans `PROGRESS.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |

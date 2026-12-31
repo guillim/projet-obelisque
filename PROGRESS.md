@@ -12272,6 +12272,19 @@ Fusionnée dans `main` le 31 décembre (PR 479, 5ff83dda8), après l'accord du p
 - **À numéroter** (B1673, prévu, est pris par une autre branche) : lire la couleur du visage des passants dans l'atlas de leur corps, déjà reçu, au lieu d'une carte à part : environ 1,2 Mo de moins à charger et 0,85 Mo sur la carte graphique.
 - **Non fait** : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, recompte des programmes et de leur texte.
 
+## T1233 : cheveux en brins des passants proches, deux premiers (31 décembre)
+
+- **Livré** : h2 (court, dégarni) et f1 (chignon ; aussi la joueuse). `coiffure.py` mesure la coiffure d'origine (rayon par direction autour de l'épi, lisière lue dans l'atlas), en tire une nappe et 1 100 brins de cinq points, dont 36 % de cheveux fins. Les anciens cheveux ne sont plus dessinés, mèches découpées comprises.
+- **Commun aux huit visages** : mêmes sommets de nappe et mêmes places de brins ; un visage non refait les replie ou les laisse vides. 2 933 sommets, 1 083 mobiles ; 4 626, 2 331 et 666 triangles (avant 3 570, 2 067, 589 ; héros 5 177, 2 703, 759).
+- **Reçu** : têtes 1 504 199 → 1 839 927 octets (+ 335 728), paquet 12 311 312 → 12 647 040 ; carte graphique 8 270 064 → 9 220 144 (+ 950 080, places des huit déjà comprises). Page + 325 octets avant la fusion de `main`.
+- **Appels, triangles** : h2 de près 55 → 54 appels, 84 453 → 93 365 triangles ; à la caméra du jeu 76 → 75 et 102 950 → 103 459. Au plus 101 appels et 174 408 triangles dans les 45 vues photographiées. Programmes et texte recomptés : 127 et 4 241 453 caractères (plafonds 127 et 4 300 000).
+- **Mini-mesure** (rendu logiciel, paquet chargé, avant la fusion de `main`), contre T1231 (706ac050c), 6 paires : `visage` + 2,6 %, `t1161-dos` + 2,2, `t1231-six` - 1,1, `t1233-coiffes` (nouvelle, cinq chignons de dos) - 4,8, `t83-groupe` + 0,1 ; au-dessus, refaites seules à 16 paires : `t1161-pres` 12,2 puis 0,0, `t1161-six` 5,7 puis + 0,5, `t83-marcheurs` 13,4 puis - 3,3 (8,4 points au-dessus de la limite : hors de la fenêtre de reprise de 8 points, reprise quand même).
+- **Contre `main` d'avant T1231** (7caa8692e), 6 paires : `visage` + 1,1 %, `t1161-six` - 1,6, `t1231-six` - 0,5, `t1233-coiffes` - 7,3, `t83-groupe` + 3,7 ; refaites à 16 : `t1161-dos` 6,0 puis + 0,1, `t1161-pres` 6,5 puis + 0,6, `t83-marcheurs` 10,3 puis + 4,5. Limite + 5 %. Après ces mesures, le tirage des brins de h2 et f1 a changé, au même nombre : non remesuré.
+- **Pièges** : la lisière fait un angle derrière l'oreille, quelques brins de h2 y sautaient de 6,6 cm : retirés au sort dans le générateur (au plus 1,6 cm par segment, f1 3,5) ; sous les anciens cheveux, la peau de l'atlas porte leur ombre : reprise des points propres voisins ; l'oreille n'est pas le crâne (`oreilles`).
+- **Essais** : trois nouveaux dans `tete-heros.test.ts` ; chacun tombe quand on coupe `refaits`, les brins ou le tri des mèches.
+- **Suite, six visages** : une ligne de `COUPES` chacun, plus à écrire : frange (h1, h5), carré qui quitte le crâne (f2), boucles en hélice (h3, f3), barbe (h4). Ni programme, ni appel, ni sommet de plus ; environ 17 Ko de texte par visage pour les brins (estimation, non vérifiée).
+- **Non fait** : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, `perf` ; chaque image d'un passage de niveau ; coup et étreinte vus de près.
+
 ## T1270 : saleté des façades, essai sur le boulevard Haussmann (31 décembre)
 
 - **Demande (propriétaire)** : « Commençons juste avec la saleté alors. » Ni profondeur, ni rideaux, ni ombres, ni relief.
