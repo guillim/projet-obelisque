@@ -1,0 +1,14 @@
+{
+ "//": "Écrit par lieu.py butte --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [500, 2565, 602, 2635],
+ "liste": [
+  {"osm": "w23762981", "nom": "Basilique du Sacré-Cœur", "genre": "culte", "x": 412, "y": 2834, "dist": 214, "vu": "oui", "facade": 148, "rang": 1},
+  {"osm": "w23884336", "nom": "Église Saint-Pierre de Montmartre", "genre": "culte", "x": 359, "y": 2792, "dist": 241, "vu": "oui", "facade": 19, "rang": 1},
+  {"osm": "w137884617", "nom": "Prieuré Saint-Benoît", "genre": "culte", "x": 320, "y": 2876, "dist": 338, "vu": "oui", "facade": 9, "rang": 1},
+  {"osm": "w45189726", "nom": "Square Louise Michel", "genre": "jardin", "x": 527, "y": 2726, "dist": 0, "vu": "oui", "facade": 643, "rang": 2},
+  {"osm": "w45073393", "nom": "Halle Saint-Pierre", "genre": "musée", "x": 607, "y": 2686, "dist": 20, "vu": "oui", "facade": 96, "rang": 2},
+  {"osm": "w77806883", "nom": "Élysée Montmartre", "genre": "théâtre", "x": 620, "y": 2480, "dist": 92, "vu": "oui", "facade": 46, "rang": 2},
+  {"osm": "w570270071", "nom": "Square Nadar", "genre": "connu", "x": 363, "y": 2708, "dist": 155, "vu": "oui", "facade": 70, "rang": 2},
+  {"osm": "w67699848", "nom": "Réservoirs de Montmartre", "genre": "connu", "x": 381, "y": 2745, "dist": 185, "vu": "oui", "facade": 82, "rang": 2},
+  {"osm": "w163689495", "nom": "Carrousel de Montmartre", "genre": "curiosité", "x": 529, "y": 2629, "dist": 21, "vu": "oui", "facade": 35, "rang": 3}
+ ]
+}
