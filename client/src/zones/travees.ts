@@ -9,7 +9,12 @@ interface Point { x: number; y: number }
 export const repere = (q: Point, s: Point, a: number) => { const dx = s.x - q.x, dy = s.y - q.y, c = Math.cos(a), t = Math.sin(a); return [dx * c + dy * t, dy * c - dx * t]; };
 export const loin = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 /** Allonge un attribut (`t` nombres par sommet) des sommets de `S`, où il commence au rang `o`. */
-export const allonger = (a: ArrayLike<number> & Iterable<number>, S: number[][], o: number, t: number) => new Float32Array([...a, ...S.flatMap(s => s.slice(o, o + t))]);
+export function allonger(a: ArrayLike<number>, S: number[][], o: number, t: number): Float32Array {
+  // T1201 : écrit droit dans le tableau final, sans recopier l'attribut en liste
+  const r = new Float32Array(a.length + S.length * t); r.set(a);
+  let k = a.length; for (let i = 0; i < S.length; i++) for (let j = o; j < o + t; j++) r[k++] = S[i][j];
+  return r;
+}
 /** Coupe un polygone convexe par `f` = 0 : rend ce qui est du côté positif, ajoute à `S` les triangles du reste ; un sommet est la liste de ses nombres. */
 export function couper(S: number[][], poly: number[][], f: (p: number[]) => number) {
   const dedans: number[][] = [], dehors: number[][] = [];

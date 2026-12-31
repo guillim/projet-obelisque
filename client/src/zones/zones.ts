@@ -1131,8 +1131,10 @@ export function gareesOuvertes(): Garee[] | undefined {
   return jointesG;
 }
 /** État lisible de chaque zone (rapport iPhone, crochets de test). */
-export const etatZones = () => zones.map(a => ({ nom: a.cat.nom, etat: a.cycle.etat, echecs: a.cycle.echecs, raison: a.raison, mesures: a.mes, mailles: a.mailles.length, vue: a.montree, recu: a.recu, enMain: a.enMain, debut: a.t0, annexes: a.annexes.map(x => ({ cle: x.cle, etat: x.etat, vue: x.vue, coupee: x.coupee })),
-  pres: DEVANTURES.filter(p => p.a === a).map(p => ({ cle: p.cat.cle, etat: p.etat, montree: p.montree, d: p.d, raison: p.raison, attente: p.attente, appels: p.mailles.length, textures: p.textures.length, octets: p.octets, metier: p.metier && { nom: p.metier.nom, pret: p.metier.pret, attente: p.metier.attente, gens: p.metier.gens.size, octets: p.metier.octets, plans: p.metier.plans.size, masque: p.metier.masque?.data.length ?? 0 } })) }));
+/** T1201 : les devantures de chaque zone, rangées une fois : `etatZones` ne relit pas toute la liste pour chaque zone. */
+let rangees: Devanture[][] | null = null;
+export const etatZones = () => zones.map((a, i) => ({ nom: a.cat.nom, etat: a.cycle.etat, echecs: a.cycle.echecs, raison: a.raison, mesures: a.mes, mailles: a.mailles.length, vue: a.montree, recu: a.recu, enMain: a.enMain, debut: a.t0, annexes: a.annexes.map(x => ({ cle: x.cle, etat: x.etat, vue: x.vue, coupee: x.coupee })),
+  pres: (rangees ??= zones.map(z => DEVANTURES.filter(p => p.a === z)))[i].map(p => ({ cle: p.cat.cle, etat: p.etat, montree: p.montree, d: p.d, raison: p.raison, attente: p.attente, appels: p.mailles.length, textures: p.textures.length, octets: p.octets, metier: p.metier && { nom: p.metier.nom, pret: p.metier.pret, attente: p.metier.attente, gens: p.metier.gens.size, octets: p.metier.octets, plans: p.metier.plans.size, masque: p.metier.masque?.data.length ?? 0 } })) }));
 let jointes: ZoneSim['aire'] = [], jointesDe: ZoneSim['aire'] | null = null, jointesCle = '';
 /** T381 : à une porte ouverte entre deux zones, l'aire de la voisine (T582 : de chacune du carrefour) n'est pas un mur pour la caméra. */
 function airesJointes(a: ZoneSim['aire']): ZoneSim['aire'] {

@@ -11771,6 +11771,27 @@ Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `client/src/
 - **Coûts.** Triangles par pièce inchangés (111 à 194, lanterne 450), donc temps d'image non remesuré. Page 4 987 502 → 4 987 984 octets (+ 482). Étape la plus longue du relevé 15,2 ms (hors navigateur, Mac). Balayage : 0 retour, 0 éclair, 13 199 sommets.
 - **Non vérifié** : iPhone, échange image par image, vitest entier, autres essais de rendu.
 
+## T1201 — calculs répétés, partie zones (31 déc.)
+
+**Fait.** `rangEn` et `zoneEn` (donc `enVue`) ne lisent plus que les zones dont une boîte touche la case de 16 m du point (`shared/zones.ts`, table construite à la première demande sur le catalogue fixe ; hors de l'emprise de toutes les boîtes ou `NaN` : liste vide, aucune mémoire ajoutée). `placesDe` ne teste que les solides proches de la ligne de places. `etatZones` groupe les devantures une fois. `travees.ts` écrit directement dans un `Float32Array`. Bancs : table des zones lue une fois par image (t582, t608, zones-chaine, zones-boucle), `expect` seulement en échec (t825), clés numériques (`lieu/route.mjs`), boîtes d'aire parcourues sur leur seule emprise (`lieu/passage.mjs`).
+
+**Preuves.** `t1201-zones-rapides` compare avec le balayage complet (plus de 10 000 points, couples vus et cachés, 4 000 tirages de places) ; il devient rouge si l'emprise, les cases ou la portée des solides sont rétrécies. Chemins et routes écrits par les bancs (7 et 26) identiques octet pour octet avant/après.
+
+**CPU** (`user`, secondes, un seul ouvrier, deux passes alternées sur un Mac chargé) :
+
+| Essai | Avant | Après |
+|---|---|---|
+| t825-traversees | 60,8 / 59,7 | 42,3 / 41,9 |
+| t824-traversees | 27,2 / 27,5 | 19,7 / 19,6 |
+| t608-carrefour | 41,2 / 41,4 | 13,9 / 13,8 |
+| t823-traversees | 33,9 / 33,2 | 22,5 / 22,5 |
+| t822 | 29,6 / 29,4 | 21,2 / 21,4 |
+| t928-traversee-capucines | 61,4 / 62,4 | 40,0 / 40,0 |
+| t423-rues | 34,0 / 34,3 | 34,3 / 34,4 |
+
+t423-rues est dominé par `decor/devant.ts` (T1202). Reste au profil de t823 : `pasZones` 8 % (logique répartie), `siegesDe` 6,5 % (18 % avant).
+
+**Limites.** Gain dans la page non mesuré (les recherches et `travees.ts` y servent aussi). Essais de rendu et vitest complet non lancés. Après la fusion de `main`, les 194 fichiers d'essais qui lisent le code touché ont été lancés par lots : des échecs de délai pendant les mises en veille du Mac, tous verts une fois relancés éveillé, sauf `t241-alloc`. `t241-alloc` (vue du concert, 19 Ko contre 10) échoue ici de la même façon sur la base.
 ## T1202 : foule et devantures, calculs répétés (30 décembre)
 
 - **Foule.** 94 % du temps propre de `suitMeneur`, et l'appel en ligne le plus lourd de `stepPedsInner`, venaient de `STATICS.some(...)` sur la place d'un suiveur. `fixeContre(x, y, r)` (`world.ts`) pose la question à la grille des piétons (`fixesPres`), qui se refait aussi quand le dernier objet de `STATICS` change à longueur égale. `contourneBlocs` (`peds.ts`) l'utilise aussi. Le parcours des voisins entre piétons n'a pas bougé (42 piétons, meneur lu par son indice : coût faible au profil).

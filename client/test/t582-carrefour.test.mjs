@@ -44,14 +44,14 @@ beforeAll(() => {
   brancherZones({ scene, renderer: { initTexture() {}, compileAsync: async () => {} }, camera, veille: () => {} });
 });
 afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
-const E = k => etatZones()[k], etat = k => E(k).etat, vue = k => E(k).vue, chargee = k => !['repos', 'echec'].includes(etat(k));
+const E = k => etatZones()[k], etat = k => E(k).etat, vue = k => E(k).vue, plein = z => z.etat !== 'repos' && z.etat !== 'echec', chargee = k => plein(E(k));
 /** Un pas du jeu pour mon joueur `s`, puis une image. Relève ce qui sort de l'image à moins de VUE_M et en vue. */
 function pas(s) {
   t += DT; ici = rangEn(s.x, s.y, ici);
   pasZones(t, s.x, s.y, s.vx, s.vy, true, force, zoneOccupee(s, t, force), niveau);
   camera.position.set(s.x, 2.9, -s.y); scene.updateMatrixWorld(); imageZones(false); stepClosures([], DT);
   const e = etatZones(); let c = 0, v = 0;
-  for (let k = 0; k < ZONES.length; k++) { if (chargee(k)) c++; if (e[k].vue) v++;
+  for (let k = 0; k < ZONES.length; k++) { if (plein(e[k])) c++; if (e[k].vue) v++;
     if (avant[k] && !e[k].vue && k !== ici) { const p = PORTES[porteProche(porteVers(k, ici), s.x, s.y)], d = Math.hypot(p.x - s.x, p.y - s.y); if (d < VUE_M && enVue(s.x, s.y, p.x, p.y)) retraits.push([NOMS[k], Math.round(d), Math.round(s.x), Math.round(s.y)]); }
     avant[k] = e[k].vue; }
   max.chargees = Math.max(max.chargees, c); max.vues = Math.max(max.vues, v);

@@ -84,9 +84,10 @@ async function ouverts() {
 const dedans = () => libre(sims.map(s => ({ ...s, solides: [] })), true);
 /** Le centre ne sort pas des aires et n'entre dans aucun solide. */
 function libreIci(aire, solides, x, y) {
-  expect(aire(x, y), `hors des aires en (${x.toFixed(1)} ; ${y.toFixed(1)})`).toBe(true);
+  // T1201 : appelé à chaque pas, `expect` et son message ne sont montés que si la condition est fausse
+  const dedans = aire(x, y); if (dedans !== true) expect(dedans, `hors des aires en (${x.toFixed(1)} ; ${y.toFixed(1)})`).toBe(true);
   const q = solides.find(q => Math.abs(q.x - x) < 40 && Math.abs(q.y - y) < 40 && staticGap(q, x, y) < -0.05);
-  expect(q?.tag, `dans un solide en (${x.toFixed(1)} ; ${y.toFixed(1)})`).toBeUndefined();
+  if (q?.tag !== undefined) expect(q.tag, `dans un solide en (${x.toFixed(1)} ; ${y.toFixed(1)})`).toBeUndefined();
 }
 // vide devant un arrêt : les baies en retrait font jusqu'à 1,85 m ici, les trous trouvés dans la v9 de 4 à 17 m
 const SEUIL = 2.5;

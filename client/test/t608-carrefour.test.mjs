@@ -17,6 +17,8 @@ import { charger } from './lieu/monde.mjs';
 const DT = 1 / 60, rang = n => ZONES.findIndex(z => z.nom === n);
 const M = rang('madeleine'), VOISINES = ['royale', 'tronchet', 'malesherbes', 'vignon'].map(rang);
 const nom = k => ZONES[k].nom, chargee = k => !['repos', 'echec'].includes(etatZones()[k].etat);
+/** T1201 : la table des zones lue une fois, non une fois par zone, à chaque image. */
+const chargees = () => etatZones().map(z => z.etat !== 'repos' && z.etat !== 'echec');
 beforeAll(() => { brancher(vi); H.images = 75; });
 afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
@@ -34,15 +36,16 @@ function voirRallume(k, d) {
   for (const n of noms) { const o = H.scene.getObjectByName(n); if (!o || restent.has(n)) continue; J.rallumes++; if (!o.visible) J.trous.push(n); }
 }
 async function pas(s, ferme = false) {
-  const avant = VOISINES.map(chargee);
+  const tot = chargees(), avant = VOISINES.map(k => tot[k]);
   H.t += DT; pasZones(H.t, s.x, s.y, s.vx, s.vy, true, ferme, mobiles); H.camera.position.set(s.x, 2.9, -s.y);
   if (++n % 2 === 0) { H.cout = 0; const z = etatZones().find(q => q.etat === 'chantier'); H.prix = z ? 4 * H.images / 2000 : 0.1; imageZones(false); }
   stepClosures([], DT);
   if (H.enVol > 0 || etatZones().some(z => z.etat === 'charge')) for (let i = 0; i < 3; i++) await new Promise(r => setImmediate(r));
   if (ferme) return;
   // avant l'image suivante : ce que la voisine partie cachait à la Madeleine est déjà rallumé (ses bouts fermés, sa vue lointaine en annexe)
-  VOISINES.forEach((k, i) => { if (avant[i] && !chargee(k)) { J.cedees.push([nom(k), loin(k, s), mobiles[k] ?? 0]); voirRallume(k, loin(k, s)); } });
-  J.max = Math.max(J.max, etatZones().filter((_, k) => chargee(k)).length);
+  const la = chargees();
+  VOISINES.forEach((k, i) => { if (avant[i] && !la[k]) { J.cedees.push([nom(k), loin(k, s), mobiles[k] ?? 0]); voirRallume(k, loin(k, s)); } });
+  J.max = Math.max(J.max, la.filter(Boolean).length);
 }
 /** Marche ou roule droit vers chaque point ; l'aire, seule à l'arrêter (barrière dressée : l'aire d'au-delà n'est pas inscrite). */
 async function aller(s, points, v) {
