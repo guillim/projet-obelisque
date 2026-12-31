@@ -39,6 +39,12 @@ import { coupVu } from './temoins';
 export const duos: Duo[] = [];
 export const duoOf = (k: number): Duo | undefined => { for (const d of duos) if (d.from === k || d.to === k) return d; return undefined; };
 export const duoEl = (d: Duo) => (nowMs - d.t0) / 1000;
+export function duoArret(from: number, a: DuoAnchor): void { duoBegin(from, K_ME, a, nowMs, true); whoosh(1); }
+/** Fin de l'arrestation : la prise qui durerait encore s'arrête, et me voici debout. */
+export function duoRelache(): void {
+  const d = duoOf(K_ME); if (d) duoStop(d);
+  meBody.duo = 0; meBody.tk = 0; meBody.down = 0; meBody.tilt = 0;
+}
 const isLocalKey = (k: number) => k > -100;
 export const keyOfRemote = (id: number) => id === net.id ? K_ME : RK(id);
 export const busy = () => meBody.lock > 0 || meBody.duo > 0;   // bloqué pendant un geste ou une prise au sol (délais et blocage : shared/actor.ts, communs à tous)
@@ -49,7 +55,8 @@ function duoAnchor(sx: number, sy: number, tx: number, ty: number, th: number, h
   return takeAnchor(sx, sy, tx, ty, th, allCarStates, propDiscs(world.props, duoDiscs), haut > 0 ? placeHaut(haut) : undefined);   // camion à crêpes : refusé (shared/duo.ts)
 }
 // Départ, pour tous les corps : la cible et l'auteur cessent tout geste ; réactions (amis, riposte, groupe, émoji) comme pour un coup
-function duoBegin(from: number, to: number, a: DuoAnchor, t0 = nowMs): Duo {
+// T1252 : `arret`, la prise d'un policier : ni étranglement, ni message, ni amis qui accourent, ni témoins, ni éclair
+function duoBegin(from: number, to: number, a: DuoAnchor, t0 = nowMs, arret = false): Duo {
   const d: Duo = { ...a, from, to, t0, pe: -1, npcPe: -1, thud: false, taps: 0, freed: false, camOff: false, haut: isLocalKey(from) ? bodyOf(from).sur : 0 };
   duos.push(d);
   for (const k of [from, to]) {
@@ -60,14 +67,14 @@ function duoBegin(from: number, to: number, a: DuoAnchor, t0 = nowMs): Duo {
     for (let j = impacts.length - 1; j >= 0; j--) if (impacts[j].from === k || impacts[j].to === k) impacts.splice(j, 1);   // coups partis : annulés
   }
   if (isLocalKey(from)) bodyOf(from).tcd = TAKE_CD;
-  if (from >= 0) d.npcPe = npcChoke(duoRng);   // un personnage étrangle une fois sur deux
+  if (from >= 0 && !arret) d.npcPe = npcChoke(duoRng);   // un personnage étrangle une fois sur deux
   if (from === K_ME) myHits.set(to, nowMs / 1000);
-  coupVu(from, to);   // T316
+  if (!arret) coupVu(from, to);   // T316
   if (to >= 0 && isLocalKey(from) && friendOf(minds[to], from)) dropFriend(to);
   if (from >= 0 && friendOf(minds[from], to)) dropFriend(from);
-  if (to === K_ME) { rescueMe(from); flashHit(); }
+  if (to === K_ME && !arret) { rescueMe(from); flashHit(); }
   if (to >= 0 && isLocalKey(from)) { onTaken(minds[to], minds, from, a.c, a.s); provoked(to, from); npcReact(hugOfKey(to), EV_TAKEN); }   // relevé, il se vengera peut-être
-  if (to === K_ME && from >= 0 && from < PED_AMB && net.online) { const q = peds[from].st; sendNpc(from, A_TAKE, 0, 0, q.x, q.y, q.h); }
+  if (to === K_ME && !arret && from >= 0 && from < PED_AMB && net.online) { const q = peds[from].st; sendNpc(from, A_TAKE, 0, 0, q.x, q.y, q.h); }
   return d;
 }
 // Fin de la prise pour un corps simulé ici : l'auteur reprend la main debout ; la cible, lâchée, est allongée et se relève (TAKE_RISE), puis immunisée (TAKE_IMMUNE)
