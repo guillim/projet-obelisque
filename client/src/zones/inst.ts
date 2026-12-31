@@ -97,6 +97,8 @@ export interface Copies {
   mailles: THREE.InstancedMesh[];
   /** Géométries créées ici (celles de la place ne sont jamais libérées). */ geometries: THREE.BufferGeometry[];
   /** Range les arbres par niveau autour de mon joueur (sim) ; ne refait rien tant qu'il n'a pas bougé de 4 m. */ maj(x: number, y: number): void;
+  /** T1111 : la copie `i` du lot `lot` (rang dans `inst`) sort du dessin, un modèle détaillé la remplace ; effet au prochain `ranger`, qui ne refait que les lots touchés. */ cacher(lot: number, i: number, oui: boolean): void; ranger(): void;
+  /** Copies du lot dessinées avec le modèle le plus fin. */ proches(lot: number): number;
 }
 
 /** Copie d'un maillage de la place sur une autre géométrie ou le même matériau, pour `n` instances. */
@@ -113,8 +115,14 @@ export function monterCopies(scene: THREE.Scene, zone: string, inst: readonly In
   const hub = (n: string) => (scene.getObjectByName(n) as THREE.InstancedMesh | undefined) ?? null;
   const arbres: InstZone[] = [], loin: InstZone[] = [], rangers: ((x: number, y: number) => void)[] = [];
   let rx = 1e9, ry = 1e9;
+  const lots: { cachees: Uint8Array; w: THREE.InstancedMesh; ranger: (x: number, y: number) => void }[] = [], sales = new Set<number>();
+  const echange = {
+    cacher: (lot: number, i: number, oui: boolean) => { lots[lot].cachees[i] = +oui; sales.add(lot); },
+    ranger: () => { for (const k of sales) lots[k].ranger(rx, ry); sales.clear(); },
+    proches: (lot: number) => lots[lot].w.count,
+  };
   const majModeles = (x: number, y: number) => { if (!rangers.length || Math.hypot(x - rx, y - ry) < 4) return; rx = x; ry = y; for (const f of rangers) f(x, y); };
-  for (const d of inst) {
+  for (const [rang, d] of inst.entries()) {
     if (d.modele === 'arbre') arbres.push(d); else if (d.modele === 'arbre-loin') loin.push(d);
     else {
       // un maillage par niveau ; sans niveaux, un seul, rangé une fois pour toutes
@@ -127,20 +135,22 @@ export function monterCopies(scene: THREE.Scene, zone: string, inst: readonly In
         w.receiveShadow = d.ombre || m.ombre; w.renderOrder = m.ordre; w.castShadow = false; mailles.push(w);
         return { w, pts: new Float32Array(n * 3), n: 0 };
       });
-      const niv = new Uint8Array(n).fill(seuils.length), ranger = (x: number, y: number) => {
+      const niv = new Uint8Array(n).fill(seuils.length), cachees = new Uint8Array(n), ranger = (x: number, y: number) => {
         for (const f of ws) f.n = 0;
         for (let i = 0; i < n; i++) {
+          if (cachees[i]) continue;
           const k = i * POSE, dist = Math.hypot(d.poses[k] - x, -d.poses[k + 2] - y), f = ws[niv[i] = niveauModele(dist, niv[i], seuils)], part = portee ? partPortee(dist, portee) : 1;
           if (part <= 0) continue;
           f.w.setMatrixAt(f.n, matrice(d.poses, i, 0, 1, part)); if (f.w.instanceColor) f.w.setColorAt(f.n, d.tons ? ton(d.poses[k], d.poses[k + 2], d.tons) : BLANC); f.pts.set(d.poses.subarray(k, k + 3), f.n++ * 3);
         }
         for (const f of ws) { f.w.count = f.n; f.w.instanceMatrix.needsUpdate = true; if (f.w.instanceColor) f.w.instanceColor.needsUpdate = true; englober(f.w, f.pts, f.n); if (n === 1) seul(f.w); }
       };
+      lots[rang] = { cachees, w: ws[0].w, ranger };
       // T320 : un lot qui n'a qu'une portée (les statues) se range aussi quand le joueur marche ; rangé une fois depuis (0, 0), il restait vide
       if (seuils.length || portee) rangers.push(ranger); else ranger(0, 0);
     }
   }
-  if (!arbres.length && !loin.length) return { mailles, geometries, maj: majModeles };
+  if (!arbres.length && !loin.length) return { mailles, geometries, maj: majModeles, ...echange };
 
   // --- arbres ---
   const image = hub('t141-cartes'), ecran = hub('t212-ecrans'), voute = hub('t250-voute');
@@ -197,5 +207,5 @@ export function monterCopies(scene: THREE.Scene, zone: string, inst: readonly In
     for (const f of [...pres, legers]) clore(f);
     if (ecrans && images) { ecrans.count = images.w.count; ecrans.boundingSphere = images.w.boundingSphere; ecrans.boundingBox = images.w.boundingBox; }
   };
-  return { mailles, geometries, maj };
+  return { mailles, geometries, maj, ...echange };
 }

@@ -1,0 +1,120 @@
+# plan de découpe de decor.md (T1123)
+7 mobilier
+8 monde
+9,10 sol
+14,15 mondes
+17 mobilier
+18-21 monde
+22 maillages
+23 lointain
+24,25,30,31,32,44 facades
+27 lointain
+41 bords
+42 lointain
+45 arbres
+46 lointain
+47,48,49,65,73 arbres
+74 sol
+75,76,77 mobilier
+81 arbres sculpture
+82-86 arbres
+87-89 sculpture
+90,91 mondes
+92,93,99,100 sol
+105 sculpture
+108 facades mobilier sculpture
+109 facades
+110 mobilier
+111 sculpture
+112 sol
+113 bords
+116 facades lointain mobilier bords
+117 facades
+118 lointain
+119,120 mobilier
+121 bords
+122,123 facades lointain mobilier bords
+124 sculpture sol lointain
+125 sculpture
+126,127 sol
+128,129 lointain
+130 sculpture sol lointain
+132 sol
+135 mobilier
+142 sol
+147 lointain sculpture
+148 lointain
+149 sculpture
+150,151 lointain sculpture
+152 lointain
+153 sculpture
+160 bords
+167 bords lointain
+171 bords
+175,176 lointain
+178 bords
+183 mobilier sculpture mondes lointain
+184,185,187 mobilier
+186 sculpture
+188 mondes
+189,190 lointain
+191,192 mobilier lointain
+193 mobilier
+200-209 camera
+210 camera arbres
+211-214 camera
+217 camera mondes
+223-225 mondes
+232,240,247 sol
+252 mobilier
+256,257 mobilier sol
+260 maillages
+261,262,270,271 lointain
+273 mobilier
+284,285 maillages
+288 mondes
+289 maillages
+293 sol
+300 lointain
+311,312 camera
+314,315 bords
+316 lointain
+317 sol
+318 facades
+319,321 sol
+323 monde
+324 maillages
+325 sol
+326 facades
+327 lointain
+331,332,338,357,358,361,362,372 mobilier
+333,335,346,370,371,380 lointain
+334,349 bords
+336,337,340,341,342,354,355,356,359,363 mondes
+360 mondes camera
+339,367,368,373,374,379 sol
+343,378 monde
+344,347,348,350 maillages
+351-353 camera
+364,365 sculpture
+366,375,376 facades
+369,377 arbres
+384,389,390,394,418,419 mobilier
+385,395,420,421 bords
+386-388 maillages
+391,436,437 maillages
+392,393,407-409,422,423,433-435,438 sol
+396 lointain
+397,399-402 facades
+398,410-415 arbres
+403 mobilier facades
+404 lointain sculpture
+405 facades lointain
+406 sculpture
+416 facades bords mobilier lointain
+417 mobilier lointain sculpture
+424 sculpture sol lointain
+425,426 mondes
+439-442 lointain
+427-432 camera
+345 maillages

@@ -3,6 +3,8 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { banc, joueur, type Banc } from './banc-pose';
 import { makeBody } from '../../shared/peds';
+import { reachable } from '../../shared/cibles';
+import { staggerPed } from '../../shared/punch';
 import { makeWalker } from '../../shared/walker';
 import { FY_TROTT, M_RIEN, M_ROULE, V_TROTT } from '../../shared/trottinette';
 import { GENRES } from '../../shared/montures';
@@ -51,6 +53,10 @@ describe('en selle', () => {
     monte(); expect(moi.lock).toBeGreaterThan(0);
     moi.stag = 0.5; pas(0.02);
     expect(T.maTrott.e).toBe(M_RIEN); expect(T.trotts[0].prise).toBe(false);
+  });
+  it('B770 : en selle on est une cible comme à pied, et le coup fait descendre', () => {
+    monte(); expect(reachable(moi, false)).toBe(true);
+    staggerPed(moi, 1, 0); T.pasMaTrott(0, 0, false); expect(T.maTrott.e).toBe(M_RIEN); expect(moi.enSelle).toBe(false);
   });
   it('pas de trottinette pendant qu\'on titube', () => {
     moi.stag = 0.5; expect(T.trottOfferte()).toBe(-1); moi.stag = 0; expect(T.trottOfferte()).toBe(0);

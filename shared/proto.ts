@@ -63,9 +63,12 @@ export const PROTO = 1;
 // 17 (T789) : l'esplanade des Invalides (`esplanade`), ouverte après `bourbon` : un serveur de niveau 16 ne connaît pas son aire
 // 18 (T822) : `arts`, le quai du Louvre jusqu'au pont des Arts ; (T823) `colonnade`, la place du Louvre : un serveur de niveau 17 les garde fermés
 // 19 (T789) : les Invalides (`invalides`), ouverts au bout de l'esplanade : un serveur de niveau 18 ne connaît pas leur aire
-// 20 (T924) : les Grands Boulevards, de `capucines` à `republique`
+// 20 (T924) : `capucines`, le début des Grands Boulevards
 // 21 (T824, T825, T826) : `pontneuf`, `orfevres` et `notredame`, le Pont Neuf, la place Dauphine, le quai des Orfèvres et Notre-Dame : un serveur de niveau 20 les garde fermés
-export const ZONES_PROTO = 21;
+// 22 (T941) : `montmartre`, le boulevard Montmartre : un serveur de niveau 21 le garde fermé
+// 23 (T880) : le boulevard des Batignolles, au-delà de la place de Clichy
+// 24 (T1210) : `villiers`, la suite du même boulevard jusqu'à la place Prosper-Goubaux : un serveur de niveau 23 la garde fermée
+export const ZONES_PROTO = 24;
 // T194 : les voies de la circulation que page et serveur connaissent (champ `vo` de `hello` et de `welcome`). 2 : la rue Royale tourne
 // au carrefour Saint-Honoré ; 3 (T420) : couloir d'une personne élargi, saut du coin seulement si la sortie est libre. PROTO ne bouge pas : un serveur sans ce champ fait rouler la page sur les voies d'avant, et le serveur
 // convertit les abscisses pour une page qui ne l'envoie pas.

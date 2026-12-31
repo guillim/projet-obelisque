@@ -20,7 +20,7 @@ st.textContent =
   '#trainHud[data-phase="terminus"] .dot{background:#e8c434;box-shadow:0 0 10px #e8c434}' +
   '#trainHud[data-phase="attente"] .dot{background:#a8b4c4;box-shadow:0 0 6px #a8b4c4}' +
   '@keyframes trainBlink{from{opacity:.35}to{opacity:1}}' +
-  'body.train-trajet .pedal:not(.train),body.train-trajet #emote,body.train-trajet #plan,body.train-trajet #enter,body.train-trajet #joy,body.train-trajet #joyhint{display:none!important}' +
+  'body.train-trajet .pedal:not(.train),body.train-trajet #emote,body.train-trajet #plan,body.train-trajet #enter{display:none!important}' +
   '.pedal.train{display:none}body.train-trajet .pedal.train{display:flex}' +
   '#vueTrain{right:calc(22px + var(--sr,0px));bottom:calc(24px + var(--sb,0px));width:78px;height:78px;--d:62px;font-size:9px}';
 document.head?.append(st);
@@ -51,8 +51,9 @@ let dernierOn = false;
 let dernierePhase = '';
 
 function majHud(): void {
-  const { montree, dedans, presQuai, enTrajet, cycle, retourDans } = etatTrain();
-  const attenteQuai = !enTrajet && !dedans && presQuai && !cycle.aQuai;
+  const { montree, gare, dedans, presQuai, enTrajet, cycle, retourDans } = etatTrain();
+  const aQuaiIci = gare === 'lazare' ? cycle.aQuai : cycle.aQuaiCardinet;
+  const attenteQuai = !enTrajet && !dedans && presQuai && !aQuaiIci;
   const on = montree && (dedans || attenteQuai);
   if (on !== dernierOn) {
     dernierOn = on;
@@ -60,7 +61,8 @@ function majHud(): void {
   }
   if (!on) return;
 
-  const phaseAff = attenteQuai ? 'attente' : cycle.phase;
+  const estAlerte = cycle.phase === 'alerte' || cycle.phase === 'alerteCardinet';
+  const phaseAff = attenteQuai ? 'attente' : estAlerte ? 'alerte' : cycle.phase;
   if (phaseAff !== dernierePhase) {
     dernierePhase = phaseAff;
     hud.dataset.phase = phaseAff;
@@ -68,8 +70,8 @@ function majHud(): void {
 
   let texte = '';
   if (attenteQuai) texte = t('trainAttenteQuai', { s: retourDans });
+  else if (estAlerte) texte = t('trainFermeture');
   else if (cycle.phase === 'embarquement') texte = t('trainDepartDans', { s: cycle.secondes });
-  else if (cycle.phase === 'alerte') texte = t('trainFermeture');
   else if (cycle.phase === 'aller') texte = t('trainEnRoute', { s: cycle.secondes });
   else if (cycle.phase === 'terminus') texte = t('trainTerminus', { s: cycle.secondes });
   else texte = t('trainRetour', { s: cycle.secondes });

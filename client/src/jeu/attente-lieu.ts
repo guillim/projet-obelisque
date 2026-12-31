@@ -25,8 +25,9 @@ export function patience(t0: number): (t: number, signe: string, cachee: boolean
     return total < SAUT_MAX_MS && sans < SAUT_SANS_PROGRES_MS;
   };
 }
-/** Une zone, paquet en main : décodage et chantier, au barème (vitesse 1 du processeur ; 435 ms sur l'iPhone d'essai, à 0,7). Barrière
- *  entre deux zones : elle met 1,2 s à s'enfoncer (LIEN_S, zones.ts) avant que la seconde s'inscrive. */
+/** Une zone, paquet en main : décodage et chantier, au barème (vitesse 1 du processeur ; 435 ms sur l'iPhone d'essai, à 0,7).
+ *  BARRIERE_MS : depuis B839 la barrière entre deux zones s'ouvre d'un coup sous l'écran ; les 1,2 s restent comptées (annonce un peu
+ *  longue, jamais courte), les relevés de l'iPhone rejoués par avancement.test.ts datant d'avant. */
 const ZONE_MS = 620, BARRIERE_MS = 1200;
 /** Poids d'un paquet de zone (1,6 à 2,0 Mo), et débit supposé tant que le réseau n'a rien montré (octets par ms). */
 export const PAQUET_ZONE = 1.8e6;

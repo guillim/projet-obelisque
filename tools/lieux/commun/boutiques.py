@@ -189,7 +189,7 @@ class Devanture(GM.Front):
 
     def porte(self, a, b, zh, c, fond, sol, mur):
         """Porte vitrée 26 cm derrière le bandeau : on voit la boutique au travers."""
-        d = -0.26; ha = min(2.3, zh - 0.25); q = self.q; self.mur(a, b, 0.05, zh, -0.7, fond, (0.3, 0.3 + (b - a) / 3.5), (0, 1)); self.plat(a, b, -0.7, 0.1, 0.05, SEUIL); self.plat(a, b, -0.7, 0.06, zh, (246, 238, 222), False, 1.0, lampe=True)
+        d = -0.26; ha = min(2.3, zh - 0.25); q = self.q; self.mur(a, b, 0.05, zh, getattr(self.R, 'dos_porte', -0.7), fond, (0.3, 0.3 + (b - a) / 3.5), (0, 1)); self.plat(a, b, -0.7, 0.1, 0.05, SEUIL); self.plat(a, b, -0.7, 0.06, zh, (246, 238, 222), False, 1.0, lampe=True)
         for x, g in ((a, 1), (b, -1)): self.joue(x, -0.7, 0.1, 0.0, zh, c, g, 0.9)
         for x0, x1, z0, z1 in ((a, a + 0.09, 0.05, ha), (b - 0.09, b, 0.05, ha), (a + 0.09, b - 0.09, 0.05, 0.3), (a, b, ha, ha + 0.1)): self.pan(x0, x1, z0, z1, d, teinte(c, 1.12))
         self.pan(b - 0.2, b - 0.17, 0.9, 1.45, d + 0.05, GM.OR); self.verre(a, b, 0.3, zh, d - 0.02, False)

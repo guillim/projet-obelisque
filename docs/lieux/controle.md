@@ -1,6 +1,6 @@
 # Contrôle d'acceptation d'un lieu (T361)
 
-Depuis `client/` : `node test/lieu.mjs <nom> [--json] [--images]` (sans nom : toutes les zones de `ZONES`). Les mêmes règles passent dans `--fast` (`test/lieu-1` à `lieu-3.test.mjs`, banc `lieu-banc.mjs` ; `lieu.test.mjs` montre chaque règle en défaut). **À lancer dès le premier paquet d'un lieu**, avant toute passe de détail. Aucun code par lieu : catalogue et paquet suffisent.
+Depuis `client/` : `node test/lieu.mjs <nom> [--json] [--images]` (sans nom : toutes les zones de `ZONES`). Les mêmes règles passent dans `--fast` (`test/lieu-1` à `lieu-10.test.mjs`, banc `lieu-banc.mjs` ; `lieu-defauts-banc.mjs` montre chaque règle en défaut). **À lancer dès le premier paquet d'un lieu**, avant toute passe de détail. Aucun code par lieu : catalogue et paquet suffisent.
 
 | Règle | Refuse |
 |---|---|
@@ -8,7 +8,7 @@ Depuis `client/` : `node test/lieu.mjs <nom> [--json] [--images]` (sans nom : to
 | `marche-corps`, `marche-genou` | une face traversable à 1 m (0 case de 25 cm) ou 0,5 m (amas > 4) |
 | `marche-poches` | 4 m² ou plus inatteignables, hors pelouses déclarées (`vie.pelouses`) |
 | `solide-sans-dessin`, `marche-eau` | un solide touchable sans dessin ; marcher sur l'eau (à plus de 3 m sous le sol, elle ne compte que là où rien de dessiné ne porte : un tablier de pont, T824) |
-| `budget-*` | plus de `octetsMax` ou de 1 600 000 octets téléchargés en gzip, 60 000 triangles au pire endroit, 40 appels, 24 Mio de textures, attributs d'un matériau de la place non respectés (avec la marge et la part de chaque sorte) |
+| `budget-*` | plus de `octetsMax` ou de 1 600 000 octets téléchargés en gzip, 60 000 triangles au pire endroit (exception du propriétaire, 30 déc. : 80 000 pour `notredame` seul, `exceptions.mjs`), 40 appels, 24 Mio de textures, attributs d'un matériau de la place non respectés (avec la marge et la part de chaque sorte) |
 | `porte`, `raccord`, `catalogue` | zone non jointe à la place ; murs remplacés décalés (> 0,75 m en plan ou 4 m au faîte sur plus de 10 % des tronçons de 8 m) ; version, aire ou pièce remplacée fausses |
 | `camera-pres`, `-derriere`, `-coupe`, `-masse` | pose tous les 3 m, 8 caps, distance et hauteur lues dans `src/tuning.ts`, `glisseMur` du jeu : à moins de 3 m du joueur ; hors de l'aire malgré la place derrière le joueur ; face à moins de 45 cm (≤ 40 ‰) ; dans un bloc haut (≤ 20 ‰) |
 | `vie-*` | passants et voitures absents d'un cinquième de la profondeur ou loin du fond ; sièges tous près de la porte ; quelqu'un dans un solide |
@@ -22,13 +22,16 @@ Un défaut vrai et accepté va dans `client/test/lieu/exceptions.mjs` (zone, rè
 T364 : `--court` écrit `<nom>-court.jpg`, cinq de ces vues sans la nuit ; `--vue x,y,cap` (répétable, `--net` : vues en 1688 × 780 gardées une à une, T748 ; mètres et degrés, 0 = est, 90 = vers la Madeleine) écrit `<nom>-vues.jpg`, les vues demandées dans une seule sonde, et prévient si une pose n'est pas atteinte à pied. La sonde passe 20 images de jeu après chaque pose (à 6, le personnage était pris couché). `--neuf` (d'office pour un paquet v1) écrit `ATTENTION` au-dessus de 75 % d'un budget, sans échouer.
 T626 : `--seul`, avec `--vue` ou `--court`, monte le lieu sans son parent ni ses enfants (le catalogue d'essai des lieux hors jeu) : on voit ses vues `repli-*`, et la porte fermée d'un enfant.
 
-**Entre deux photos, rien n'est dessiné (T1027, `lieu/voile.mjs`)**, pour `--images` de `lieu.mjs` et de `raccord.mjs` : le jeu tourne sans dessiner, à l'horloge pressée (0,1 s de jeu par image), puis la sonde dessine trois images et photographie. Après chaque pose elle attend (20 s au plus, sinon `ATTENTION` dans la sortie) les voisins et devantures en chargement ; les vues « porte fermée » du raccord n'attendent pas. Mesuré sur 4 cœurs, `dist/` compris : esplanade 5 vues 73 → 50 s, 12 vues avec la nuit 175 → 97 s, malesherbes (chaîne de 6 lieux) 153 → 73-78 s.
+**Entre deux photos, rien n'est dessiné (T1027, `lieu/voile.mjs`)**, pour `--images` de `lieu.mjs` et de `raccord.mjs` : le jeu tourne sans dessiner, à l'horloge pressée (0,1 s de jeu par image), puis la sonde dessine trois images et photographie. Après chaque pose elle attend (60 s au plus, sinon `ATTENTION` dans la sortie) les voisins et devantures en chargement ; les vues « porte fermée » du raccord n'attendent pas. Mesuré sur 4 cœurs, `dist/` compris : esplanade 5 vues 73 → 50 s, 12 vues avec la nuit 175 → 97 s, malesherbes (chaîne de 6 lieux) 153 → 73-78 s.
+
+**La page vit dans une fenêtre de 104 × 48 (T1041)**, agrandie à 844 × 390 le temps de chaque photo : les trois images d'avant se dessinent en petit, une seule en grand. La finesse est imposée (1, ou 2 avec `--net`) : le jeu, mesuré lent, restait à 0,75 point par pixel et toutes les vues étaient floues ; `ATTENTION … floue` si cela revenait. Mesuré sur `havre`, 4 vues `--net`, 4 cœurs, une mesure de chaque : 162 → 135 s et 305 → 224 s de processeur ; avec `--seul`, 94 → 93 s et 190 → 164 s. Le gain est surtout la netteté ; reste le départ du jeu (44 à 50 s).
+Chaque attente va jusqu'à 10 min au lieu de 3 (départ mesuré à 136 s à charge 6 sur 4 cœurs, même en petite fenêtre). Un échec s'écrit `ÉCHEC de la capture` avec l'étape, la durée, la charge de la machine, les erreurs de page, les vues déjà prises et quoi faire ; `temps :` donne la durée de chaque étape d'une capture réussie.
 
 - **Les chiffres peuvent monter** : avant, un voisin encore en chantier était parfois photographié et sous-compté (malesherbes « fond » : 45 appels et 92 k triangles, en vrai 82 et 174 k). Une vue peut donc dépasser 150 appels ou 350 000 triangles alors qu'elle passait.
 - **Ne se voit plus** : une erreur qui ne naîtrait qu'en dessinant une position intermédiaire. Une erreur de page reste toujours rapportée.
 - `IMAGES=anciennes` rend l'ancienne façon (tout dessiné, sans horloge ni attente), pour comparer un doute.
 
-`npm run check -- --lieu <nom> [<nom>…]` (depuis `client/` ; tous les noms donnés sont contrôlés, T506) : le contrôle du lieu, les essais des zones (`vitest`, plus `<nom>.*` et les anciens du lieu), tsc et docs, en parallèle : 14 s (rue Royale), 20 s (Tuileries) sur 4 cœurs. `--fast` en entier une fois à la fin.
+`npm run check -- --lieu <nom> [<nom>…]` (depuis `client/` ; tous les noms donnés sont contrôlés, T506) : le contrôle du lieu, les essais des zones (`vitest`, plus `<nom>.*` et les anciens du lieu), tsc et docs, en parallèle : 14 s (rue Royale), 20 s (Tuileries) sur 4 cœurs. `--fast` en entier une fois à la fin. Pour une seule devanture, plus court : `--devanture <nom>` (T1041, `docs/domaines/tests.md`).
 
 Limites : le dessin est échantillonné par cases de 25 cm, les faces transparentes comptent comme dessinées ; la caméra à pied n'a pas de collision (dos au mur elle passe dedans : compté, pas jugé, B712) ; rien ici ne juge l'aspect : regarder la planche.
 

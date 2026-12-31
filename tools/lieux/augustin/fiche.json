@@ -1960,6 +1960,28 @@
       "zone-haussmann-loin-augustin-mur",
       "zone-haussmann-loin-augustin-mur-dos"
     ],
+    "rendus": [
+      {
+        "maille": "augustin-murs",
+        "voisin": "havre",
+        "boite": [
+          -110,
+          1121,
+          -92,
+          1156
+        ]
+      },
+      {
+        "maille": "augustin-murs-dos",
+        "voisin": "havre",
+        "boite": [
+          -110,
+          1121,
+          -92,
+          1156
+        ]
+      }
+    ],
     "parent": "haussmann",
     "sansPlace": 0,
     "repli": [

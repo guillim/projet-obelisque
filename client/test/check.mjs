@@ -11,12 +11,14 @@
 // --vues : captures du banc chaud (qa/chaud/).
 // Options : --fast (tsc, vitest, build) · --lot=i/n (vitest : une part des fichiers, pour la CI) · --only=a,b (toutes passes) · --profond · --impact[=réf] · --vues · --skip=a,b · --seq=nom[,nom] (anim) · --jobs=N (1 = à la suite) · --paquet (étapes d'actions avec les personnes du paquet T74)
 //           --lieu <nom> [<nom>…] (T364 : le temps de faire un lieu, sous la minute : son contrôle, les essais des zones, tsc, docs, garde de la base ; `--fast` en entier une fois à la fin)
+//           --devanture <lieu> (T1041 : le contrôle court d'un dessinateur, sans tsc ni essais des zones ; options d'images comme --lieu) : lieu.mjs, docs, essais du quartier (lieu/devanture.mjs)
 //           --selection[=<base>] (T766, CI des PR : seuls les essais concernés par le changement depuis <base> ; test/selection.mjs)
 //           --resume (même code exigé : commit, diff et fichiers non suivis identiques) · --keepGoing · --lockWait=<min> (défaut 45)
 // Ports : MULTI_PORT (multi, défaut 2599) ; HD_PORT (hd) vaut MULTI_PORT + 100 si MULTI_PORT est donné et HD_PORT non ; de même
 // PROCHES_PORT (proches) vaut MULTI_PORT + 200, T83_PORT (t83) MULTI_PORT + 300.
 // Liste des étapes : une ligne par étape ; `timed: true` = chronomètre des images ou un chargement (sous verrou, jamais en parallèle).
-import { lieuxDemandes, optionsImages } from './lieu/noms.mjs';
+import { essaisDevanture } from './lieu/devanture.mjs';
+import { lieuxDemandes, optionsImages, sansServeur } from './lieu/noms.mjs';
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -30,6 +32,12 @@ process.chdir(root);
 const opt = Object.fromEntries(process.argv.slice(2).map(a => { const m = a.match(/^--([^=]+)(?:=(.*))?$/); return m ? [m[1], m[2] ?? true] : [a, true]; }));
 const list = v => (typeof v === 'string' ? v.split(',').filter(Boolean) : []);
 const logDir = path.join(root, '..', 'qa', '.logs'); fs.mkdirSync(logDir, { recursive: true }); for (const f of ['vitest.json', 'durees.json']) fs.rmSync(path.join(logDir, f), { force: true });
+
+// T1200 : l'empreinte des durées, la même dans tous les lots d'un passage (test/lots.mjs)
+if (typeof opt.lot === 'string') {
+  const { DUREES } = await import('./lots.mjs'), { createHash } = await import('node:crypto');
+  console.log(`durées : ${process.env.DUREES_ESSAIS ? 'communes au passage' : 'liste versionnée'}, empreinte ${createHash('sha256').update(JSON.stringify(Object.entries(DUREES).sort())).digest('hex').slice(0, 12)}`);
+}
 
 // T766 : sur une PR, `--selection=<base>` ne garde que les essais que le changement peut faire rougir (test/selection.mjs) ; le lot est
 // alors découpé ici, parmi les essais retenus, et vitest doit en lancer exactement ce nombre.
@@ -134,16 +142,30 @@ for (const s of STEPS) if (s.fast) s.rapide = true;
 let lieux = [];
 try { lieux = lieuxDemandes(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exit(2); }
 if (!lieux.length && opt.resume) lieux = readState()?.lieux ?? [];
+let devanture = '';
+try { devanture = lieuxDemandes(process.argv.slice(2), '--devanture').join(); } catch (e) { console.error(e.message); process.exit(2); }
+if (!devanture && !lieux.length && opt.resume) devanture = readState()?.devanture ?? '';
+if (devanture && (lieux.length || devanture.includes(','))) { console.error('--devanture : un seul lieu à la fois, et sans --lieu'); process.exit(2); }
 const lieu = lieux.length > 0;
 let images = optionsImages(process.argv.slice(2));
 if (!images.length && opt.resume) images = readState()?.images ?? [];
-if (images.length && !lieu) { console.error(`${images[0]} ne va qu'avec --lieu <nom>`); process.exit(2); }
+if (images.length && !lieu && !devanture) { console.error(`${images[0]} ne va qu'avec --lieu <nom> ou --devanture <nom>`); process.exit(2); }
 // les essais anciens propres aux deux premiers lieux ; un nouveau lieu nomme les siens `<nom>*.test.*`
 const ESSAIS_LIEU = { royale: ['t260', 't271', 't282', 't284', 't302', 't556'], madeleine: ['t260', 't271', 't282', 't284', 't302', 't322', 't383', 't556'], tuileries: ['t285', 't287'], haussmann: ['t389', 't530', 't559'], opera: ['t452', 't530', 't551', 't559'] };
 if (lieu) STEPS.push(
-  { name: 'lieu', cmd: ['node', ['test/lieu.mjs', ...lieux, ...images]], lieu: true },
+  { name: 'lieu', cmd: ['node', ['test/lieu.mjs', ...lieux, ...images]], cap: 40, lieu: true },
   { name: 'zones', cmd: ['npx', ['vitest', 'run', 'zones', 'place-loin', 'camera-mur', 'vie-zones', 'assis', 'lieux', 'notables', 't286', 'relais', ...lieux.map(l => `${l}.`), ...new Set(lieux.flatMap(l => ESSAIS_LIEU[l] ?? []))]], lieu: true },
 );
+// sans `ws`, l'essai `relais` tombait au bout de plusieurs minutes, sans dire pourquoi (19 dessinateurs, 30 déc.) : le dire avant de commencer
+const manque = lieu ? sansServeur() : null;
+if (manque) { console.error(manque); process.exit(2); }
+if (devanture) {
+  let e;
+  try { e = essaisDevanture(devanture); } catch (x) { console.error(x.message); process.exit(2); }
+  console.log(`devanture (${devanture}) : ${e.lances.map(f => f.replace('.test.mjs', '')).join(', ')}, sans les essais propres aux autres lieux\n  laissés à l'assemblage : tsc, zones, vitest entier, dont ${e.laisses.length} fichiers qui parlent du lieu : ${e.laisses.map(f => f.replace(/\.test\.\w+$/, '')).join(', ')}${e.sansEssai.length ? `\n  numéros sans essai à eux : ${e.sansEssai.join(', ')}` : ''}`);
+  STEPS.push({ name: 'lieu', cmd: ['node', ['test/lieu.mjs', devanture, ...images]], cap: 40, devanture: true },
+    { name: 'quartier', cmd: ['npx', ['vitest', 'run', ...e.lances.map(f => `test/${f}`), '-t', e.filtre]], devanture: true });
+}
 let steps = STEPS.filter(s => s.rapide);   // défaut : passe rapide
 // T86 : `multi` n'est pas dans la passe profonde tant qu'aucun serveur n'est déployé (impact.mjs, MULTI)
 if (opt.profond) steps = STEPS.filter(s => s.name !== 'multi');
@@ -161,6 +183,7 @@ if (opt.impact && !opt.profond && !opt.only) {
 }
 if (opt.fast) steps = STEPS.filter(s => s.fast);
 if (lieu) steps = STEPS.filter(s => s.lieu || s.name === 'base' || s.name === 'tsc' || s.name === 'docs').map(s => ({ ...s, fast: false }));
+if (devanture) steps = STEPS.filter(s => s.devanture || s.name === 'docs').map(s => ({ ...s, fast: false }));
 if (opt.only) steps = steps.filter(s => list(opt.only).includes(s.name));
 if (opt.skip) steps = steps.filter(s => !list(opt.skip).includes(s.name));
 // aucun fichier pour ce lot : vitest, sans filtre, les lancerait tous
@@ -182,7 +205,7 @@ const code = (() => { const h = crypto.createHash('sha1'), where = ['--', '.', '
   return git(['rev-parse', 'HEAD']).trim() + ':' + h.digest('hex').slice(0, 12); })();
 const prev = readState();
 // avisMulti : la passe devait tout couvrir ; gardé dans l'état pour que --resume le dise aussi (T86)
-let state = { code, lieux, images, steps: steps.map(s => s.name), avisMulti: !!((opt.profond || opt.impact) && !opt.only), res: {}, ms: prev?.ms ?? {} };   // ms : dernière durée connue de chaque étape (ordre de départ)
+let state = { code, lieux, devanture, images, steps: steps.map(s => s.name), avisMulti: !!((opt.profond || opt.impact) && !opt.only), res: {}, ms: prev?.ms ?? {} };   // ms : dernière durée connue de chaque étape (ordre de départ)
 let reused = [];
 if (opt.resume) {
   if (!prev) { console.error('--resume : aucune passe précédente (qa/.logs/etat.json)'); process.exit(2); }
@@ -229,10 +252,12 @@ function analyse(r) {
   const text = fs.readFileSync(r.logPath, 'utf8'), lines = text.split('\n'), n = r.step.name;
   let ok = r.code === 0, info = [];
   if (n === 'lieu') {
-    info.push(...lines.filter(l => / v\d+ : (OK|FAIL)/.test(l)), ...lines.filter(l => /^  (planche|net) : /.test(l)).map(l => l.trim()), ...lines.filter(l => /^(ATTENTION|  FAIL)/.test(l)).map(l => l.trim().slice(0, 120)));
-  } else if (n === 'vitest' || n === 'zones') {
+    info.push(...lines.filter(l => / v\d+ : (OK|FAIL)/.test(l)), ...lines.filter(l => /^  (planche|temps|net) : /.test(l)).map(l => l.trim()), ...lines.filter(l => /^(ATTENTION|  FAIL)/.test(l)).map(l => l.trim().slice(0, 120)));
+  } else if (n === 'vitest' || n === 'zones' || n === 'quartier') {
     const m = text.match(/Tests\s+(?:(\d+) failed \| )?(\d+) passed(?: \| \d+ \w+)? \((\d+)\)/);
     info.push(m ? `${m[2]}/${m[3]} tests` : 'tests ?'); if (m?.[1]) ok = false;
+    // un filtre qui ne garde rien laisse vitest vert
+    if (n === 'quartier' && !m) ok = false;
     if (n === 'vitest' && retenus) {
       const lances = +(text.match(/Test Files\s+.*\((\d+)\)/)?.[1] ?? 0);
       info.push(`${lances}/${retenus.length} fichiers`); if (lances !== retenus.length) ok = false;
@@ -264,7 +289,7 @@ function analyse(r) {
 const fmt = ms => ms >= 60e3 ? `${Math.floor(ms / 60e3)}m${String(Math.round(ms % 60e3 / 1e3)).padStart(2, '0')}s` : `${(ms / 1e3).toFixed(1)}s`;
 function tail(logPath) {
   const L = fs.readFileSync(logPath, 'utf8').split('\n').filter(l => l.trim());
-  const key = L.filter(l => /error|erreur|fail|échec|Error:/i.test(l) && !/^(console|errs|erreurs page)\s*:?\s*\[\]\s*$/.test(l));
+  const key = L.filter(l => /error|erreur|fail|échec|Error:|^  (machine|vues déjà|à faire) /i.test(l) && !/^(console|errs|erreurs page)\s*:?\s*\[\]\s*$/.test(l));
   return (key.length ? key : L).slice(-15).map(l => '    ' + l.slice(0, 200));
 }
 
@@ -279,7 +304,7 @@ if (broken) for (const s of rest.concat(first.filter(f => !results.some(r => r.s
 else {
   // 2) étapes sans chronomètre en parallèle, les plus longues d'abord (durées de la dernière passe réussie) ;
   //    réserve par défaut : un processus par 1,5 cœur et par 3 Go de mémoire, entre 1 et 4
-  const jobs = Math.max(1, +opt.jobs || (lieu ? 4 : 0) || Math.min(4, Math.floor(os.cpus().length / 1.5), Math.floor(os.totalmem() / 3e9)) || 1);
+  const jobs = Math.max(1, +opt.jobs || (lieu || devanture ? 4 : 0) || Math.min(4, Math.floor(os.cpus().length / 1.5), Math.floor(os.totalmem() / 3e9)) || 1);
   const pool = rest.filter(s => !s.timed).sort((a, b) => (state.ms[b.name] ?? 6e4) - (state.ms[a.name] ?? 6e4));
   let k = 0;
   await Promise.all(Array.from({ length: Math.min(jobs, pool.length) }, async () => { while (k < pool.length) record(await run(pool[k++])); }));

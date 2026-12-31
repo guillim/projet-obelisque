@@ -5,7 +5,7 @@
 - `raccorder` (T402) : la même chose à une porte en biais, dans les deux sens (le parent vu de l'enfant sort lui aussi du paquet du parent),
   sol compris : un morceau de la feuille du voisin.
 - `rue_derriere` : dans le paquet de l'enfant, la rue du parent (façades de son `rangees.json`, sans relief) et le chevet de l'église au fond."""
-import base64, io, json, math, os, struct, zlib
+import base64, copy, io, json, math, os, struct, zlib
 
 import numpy as np
 from PIL import Image
@@ -235,6 +235,17 @@ class Porte(RepereLieu):
     def vider(self, m, x0, y0, x1, y1):
         """T666 : le maillage (repère du jeu) sans ce qui tombe dans la boîte du repère de la porte : un sol que l'autre lieu dessine déjà là, hors de l'axe."""
         self.retour.maille(m); a, b = trancher(m, 'x', x0); b, c = trancher(b, 'x', x1); joindre(a, c); c, b = trancher(b, 'y', y0); joindre(a, c); joindre(a, trancher(b, 'y', y1)[1]); self.maille(a); return a
+
+    def bande(self, m, x0, y0, x1, y1):
+        """T1033 (B1398) : ce que `vider` ôterait, seul, sans toucher à `m`."""
+        b = copy.deepcopy(m); self.retour.maille(b); b = trancher(trancher(b, 'x', x0)[1], 'x', x1)[0]; b = trancher(trancher(b, 'y', y0)[1], 'y', y1)[0]; self.maille(b); return b
+
+
+    def garder(self, m, x0, y0, x1, y1):
+        """T941 : une copie du maillage (repère du jeu), réduite à la boîte du repère de la porte : l'inverse de `vider`."""
+        r = Maille(m.attrs); r.a, r.idx = {c: list(v) for c, v in m.a.items()}, list(m.idx); self.retour.maille(r)
+        for axe, v, c in (('x', x0, 1), ('x', x1, 0), ('y', y0, 1), ('y', y1, 0)): r = trancher(r, axe, v)[c]
+        self.maille(r); return r
 
 
 def sans_solides(m, S, marge=0.35):

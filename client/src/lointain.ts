@@ -52,6 +52,10 @@ export interface TeinteLoin { feuillage: readonly [number, number, number]; sol:
  *  deux, restait kaki clair à côté des palais passés au bleu-violet, et ses fenêtres allumées ne s'y lisaient pas. Par sommet,
  *  neutre de jour et à Noël (qui ne la donne pas : la ville y est recuite sous sa lune, `decor/hiver-loin.ts`). */
 export const MUR_LOIN = { value: new THREE.Vector3(1, 1, 1) }, MUR_LOIN_NUIT = [0.36, 0.4, 0.78] as const;
+/** T1160 (B1526) — la ville lointaine de jour suit le soleil doré : elle reste cuite sous le soleil de T91, auquel la nuit se rapporte, et ce que
+ *  la cuisson a mis au soleil (vert de sommet au-delà de `de` à `a`) prend `soleil`, le reste `ombre`, plus sombre et plus froid. Par sommet. */
+export const LOIN_JOUR = { soleil: [1.1, 1.0, 0.8], ombre: [0.58, 0.68, 0.92], de: 0.22, a: 0.5 } as const, MUR_LOIN_OMBRE = { value: new THREE.Vector3(...LOIN_JOUR.ombre) };
+MUR_LOIN.value.fromArray(LOIN_JOUR.soleil);
 /** T322 : la Madeleine est éclairée le soir, comme la vraie : sans quoi la brume de la nuit et de Noël, à 440 m, noyait ses fûts dans leur
  *  fond (5 niveaux d'écart à l'écran). Teinte des seuls sommets du temple, au nord de `TEMPLE_Y` ; neutre de jour. */
 export const TEMPLE_LOIN = { value: new THREE.Vector3(1, 1, 1) }, TEMPLE_NUIT = [5, 3.2, 1.4] as const, TEMPLE_NOEL = [3.6, 2.9, 2.2] as const, TEMPLE_Y = 490;
@@ -68,7 +72,7 @@ const FEUX_TOUR: { geo: THREE.BufferGeometry | null } = { geo: null };
 export function lointainNuit(n: boolean, t: TeinteLoin = LOIN_NUIT): void {
   { const g = FEUX_TOUR.geo; if (g) g.setDrawRange(0, g.index!.count - (n ? 0 : 6)); }
   if (n) { FEUILLAGE_LOIN.value.fromArray(t.feuillage); SOL_LOIN.value.fromArray(t.sol); } else { FEUILLAGE_LOIN.value.setScalar(1); SOL_LOIN.value.setScalar(1); }
-  if (n && t.mur) MUR_LOIN.value.fromArray(t.mur); else MUR_LOIN.value.setScalar(1);
+  if (n) { if (t.mur) MUR_LOIN.value.fromArray(t.mur); else MUR_LOIN.value.setScalar(1); MUR_LOIN_OMBRE.value.copy(MUR_LOIN.value); } else { MUR_LOIN.value.fromArray(LOIN_JOUR.soleil); MUR_LOIN_OMBRE.value.fromArray(LOIN_JOUR.ombre); }
   if (n) TEMPLE_LOIN.value.fromArray(t.mur ? TEMPLE_NUIT : TEMPLE_NOEL); else TEMPLE_LOIN.value.setScalar(1);
 }
 /** Rue Royale : y du bout sud de ses combles, recul de leur croupe au faîte (T159). */
@@ -267,15 +271,18 @@ function voute(m: Maille, cx: number, cy: number, len: number, rad: number, rot:
  *  hauteur, répétitions de la tuile, haut de la mansarde au-dessus de a et de b]. Lues par la nuit pour y allumer des fenêtres (`decor/fenetres-nuit.ts`). */
 export const FACADES_LOIN: [V3, V3, number, number, V3, V3][] = [];
 export function bloc(m: Maille, r: () => number, cx: number, cy: number, w: number, d: number, rot: number, h: number,
-  o: { croupe?: boolean; toit?: V3; pierre?: V3; souches?: number; comble?: number; bout?: number; pignon?: number } = {}): void {
+  o: { croupe?: boolean; toit?: V3; pierre?: V3; souches?: number; comble?: number; bout?: number; pignon?: number; rang?: number } = {}): void {
   const P = repere(cx, cy, rot), hw = w / 2, hd = d / 2, ms = 2.2, rise = o.comble ?? 4.5, croupe = o.croupe ?? true, toit = o.toit ?? [1, 1, 1], pierre = o.pierre ?? PIERRES[Math.floor(r() * PIERRES.length)];
   const cn = coins(hw, hd), ci = coins(hw - (croupe ? ms : 0), hd - ms), ht = h + rise, u0 = Math.floor(r() * 4) / 4; m.objet(cx, cy);
   for (let k = 0; k < 4; k++) {
     const a = cn[k], b = cn[(k + 1) % 4], ia = ci[k], ib = ci[(k + 1) % 4], n = Math.max(1, Math.round((k % 2 ? d : w) / BAIE));
     if (!croupe && k % 2) {   // pignon aveugle : en bout de rang jusqu'au sol, sinon les 6 m du haut
+      // T1022 (B802) : un pignon sur deux est peint à l'envers et 22 % plus grand, pour que deux voisins ne montrent pas la même maison démolie
+      // T1034 : `rang`, la place dans la rangée (les coordonnées seules, de parité quelconque, laissaient des voisins pareils)
+      const envers = ((o.rang ?? Math.round(cx) + Math.round(cy)) + (k >> 1)) % 2 !== 0;
       const pied = o.bout === (k === 1 ? 1 : -1) ? 0 : h - (o.pignon ?? 6);
       m.quad(P(a[0], a[1], pied), P(b[0], b[1], pied), P(b[0], b[1], h), P(a[0], a[1], h), BLANC, PIGNON, pied ? 1 : 0.8, 1, true);
-      const uvs = (q: [number, number][]) => m.u.splice(-8, 8, ...q.flatMap(([s, e]) => uvPignon(s, e / ht))), t = ms / d;   // T438 (`pignon.ts`)
+      const uvs = (q: [number, number][]) => m.u.splice(-8, 8, ...q.flatMap(([s, e]) => uvPignon(envers ? 1 - s : s, e / ht * (envers ? 0.82 : 1)))), t = ms / d;   // T438 (`pignon.ts`)
       uvs([[0, pied], [1, pied], [1, h], [0, h]]);
       m.quad(P(a[0], a[1], h), P(b[0], b[1], h), P(ib[0], ib[1], ht), P(ia[0], ia[1], ht), BLANC, PIGNON, 1, 1, true); uvs([[0, h], [1, h], [1 - t, ht], [t, ht]]);
     } else {
@@ -298,19 +305,19 @@ export function bloc(m: Maille, r: () => number, cx: number, cy: number, w: numb
 /** Rangs d'arbres du quai d'en face : de x0 à x1, hauteur. */
 const RIVE_ARBRES = [[82, 128, 15], [150, 236, 18], [262, 330, 14.5], [352, 420, 17]] as const;
 export const RIVE_RANG = { haut: [-6.5, 5], comble: [3.6, 7.5], ciel: [0.1, 0.3], pierre: [[1.02, 0.95, 0.84], [0.86, 0.84, 0.82], [1.12, 1.07, 0.98], [0.94, 0.84, 0.7], [1.06, 1.03, 1]], toit: [[0.5, 0.58, 0.74], [1.12, 1.16, 1.22], [0.72, 0.78, 0.88]] } as const;
-function immeubleRive(m: Maille, r: () => number, rr: () => number, c: number, y: number, f: number, dp: number, h: number, bout: number): void {
+function immeubleRive(m: Maille, r: () => number, rr: () => number, c: number, y: number, f: number, dp: number, h: number, bout: number, rang: number): void {
   const e = (a: readonly number[]) => a[0] + (a[1] - a[0]) * rr(), R = RIVE_RANG, l = e(R.ciel), ap = m.appoint;
   r(); m.appoint = [0, -1, l * 1.02, l, l * 0.96];
-  bloc(m, r, c, y, f, dp, 0, h + e(R.haut), { croupe: false, souches: 1 + Math.floor(rr() * 1.99), bout, pignon: 14, comble: e(R.comble), pierre: [...R.pierre[Math.floor(rr() * R.pierre.length)]] as V3, toit: [...R.toit[Math.floor(rr() * R.toit.length)]] as V3 });
+  bloc(m, r, c, y, f, dp, 0, h + e(R.haut), { croupe: false, souches: 1 + Math.floor(rr() * 1.99), bout, rang, pignon: 14, comble: e(R.comble), pierre: [...R.pierre[Math.floor(rr() * R.pierre.length)]] as V3, toit: [...R.toit[Math.floor(rr() * R.toit.length)]] as V3 });
   m.appoint = ap;
 }
 function ilot(m: Maille, r: () => number, x0: number, y0: number, x1: number, y1: number, h: number, rive?: () => number): void {
-  const dp = Math.min(13, (y1 - y0) / 2, (x1 - x0) / 2), rang = (a0: number, a1: number, place: (c: number, f: number, bout: number) => void) => {
-    for (let a = a0; a < a1 - 0.5;) { let f = 14 + r() * 12; if (a1 - a - f < 12) f = a1 - a; place(a + f / 2, f, a === a0 ? -1 : a + f > a1 - 0.5 ? 1 : 0); a += f; } };
+  const dp = Math.min(13, (y1 - y0) / 2, (x1 - x0) / 2), rang = (a0: number, a1: number, place: (c: number, f: number, bout: number, rang: number) => void) => {
+    for (let a = a0, n = 0; a < a1 - 0.5; n++) { let f = 14 + r() * 12; if (a1 - a - f < 12) f = a1 - a; place(a + f / 2, f, a === a0 ? -1 : a + f > a1 - 0.5 ? 1 : 0, n); a += f; } };
   for (const ya of y1 - y0 > 2 * dp + 1 ? [y0 + dp / 2, y1 - dp / 2] : [(y0 + y1) / 2])
-    rang(x0, x1, (c, f, bout) => { const hb = h + (r() - 0.5) * 3.6; if (rive && ya > (y0 + y1) / 2) immeubleRive(m, r, rive, c, ya, f, dp, h, bout); else bloc(m, r, c, ya, f, dp, 0, hb, { croupe: false, souches: 1, bout }); });
+    rang(x0, x1, (c, f, bout, n) => { const hb = h + (r() - 0.5) * 3.6; if (rive && ya > (y0 + y1) / 2) immeubleRive(m, r, rive, c, ya, f, dp, h, bout, n); else bloc(m, r, c, ya, f, dp, 0, hb, { croupe: false, souches: 1, bout, rang: n }); });
   if (y1 - y0 > 2 * dp + 12) for (const xa of [x0 + dp / 2, x1 - dp / 2])
-    rang(y0 + dp, y1 - dp, (c, f) => bloc(m, r, xa, c, f, dp, Math.PI / 2, h + (r() - 0.5) * 3.6, { croupe: false, souches: 1 }));
+    rang(y0 + dp, y1 - dp, (c, f, _, n) => bloc(m, r, xa, c, f, dp, Math.PI / 2, h + (r() - 0.5) * 3.6, { croupe: false, souches: 1, rang: n }));
 }
 /** Houppier : dôme à n pans irréguliers, feuillage texturé, plus sombre vers le bas. `niveau` 0 : calotte seule (arbre au cœur
  *  d'un massif, n triangles) ; 1 : calotte et flanc (3 n) ; 2 : calotte, épaule et flanc (5 n, près du bord de la carte). */
@@ -898,8 +905,8 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // B216 (T118) : la nuit, les massifs d'arbres prennent le bleu sombre des couronnes de la place (ils restaient olive derrière
   // elles). Leur tuile de feuillage se reconnaît à sa coordonnée v (les sols des jardins, hors de cette bande, gardent leur teinte) : une
   // multiplication par sommet, rien par pixel.
-  { const brume = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { brume.call(mat, s, r); s.uniforms.uFeuNuit = FEUILLAGE_LOIN; s.uniforms.uSolNuit = SOL_LOIN; s.uniforms.uMurNuit = MUR_LOIN; s.uniforms.uTemple = TEMPLE_LOIN;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uFeuNuit, uSolNuit, uMurNuit, uTemple;').replace('#include <color_vertex>', `#include <color_vertex>\n if ( uv.y > ${((V_ZINC[1] + V_FEU[0]) / 2).toFixed(3)} && uv.y < ${(V_FEU[1] + 0.005).toFixed(3)} ) vColor.rgb *= uFeuNuit; else if ( uv.y > ${V_SOL_SEUIL.toFixed(3)} ) vColor.rgb *= uSolNuit; else vColor.rgb *= -position.z > ${TEMPLE_Y.toFixed(1)} && -position.z < ${(2 * MADELEINE.y - TEMPLE_Y).toFixed(1)} && abs(position.x) < 23.0 ? uTemple : uMurNuit;`); }; }
+  { const brume = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { brume.call(mat, s, r); s.uniforms.uFeuNuit = FEUILLAGE_LOIN; s.uniforms.uSolNuit = SOL_LOIN; s.uniforms.uMurNuit = MUR_LOIN; s.uniforms.uMurOmbre = MUR_LOIN_OMBRE; s.uniforms.uTemple = TEMPLE_LOIN;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uFeuNuit, uSolNuit, uMurNuit, uMurOmbre, uTemple;').replace('#include <color_vertex>', `#include <color_vertex>\n if ( uv.y > ${((V_ZINC[1] + V_FEU[0]) / 2).toFixed(3)} && uv.y < ${(V_FEU[1] + 0.005).toFixed(3)} ) vColor.rgb *= uFeuNuit; else if ( uv.y > ${V_SOL_SEUIL.toFixed(3)} ) vColor.rgb *= uSolNuit; else vColor.rgb *= -position.z > ${TEMPLE_Y.toFixed(1)} && -position.z < ${(2 * MADELEINE.y - TEMPLE_Y).toFixed(1)} && abs(position.x) < 23.0 ? uTemple : mix( uMurOmbre, uMurNuit, smoothstep( ${LOIN_JOUR.de.toFixed(2)}, ${LOIN_JOUR.a.toFixed(2)}, vColor.g ) );`); }; }
   // T743 : ce programme sert aussi aux toits de la rue Royale et au dedans des devantures proches
   const zinc = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true }); voiler(mat, zinc);
   const pont = poserPont(V, new Maille(lum), bank, far, mat);   // pont à pylônes (T562)

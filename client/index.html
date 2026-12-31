@@ -83,11 +83,15 @@
     u.searchParams.delete('v');
     u.searchParams.delete('neuf');
     coupe = stop;
-    var minuterie = setTimeout(function () { trop = true; stop.abort(); }, DELAI);
+    // B1110 : DELAI compte le temps sans un octet, pas la page entière : un réseau lent mais vivant finit
+    var minuterie, armer = function () { clearTimeout(minuterie); minuterie = setTimeout(function () { trop = true; stop.abort(); }, DELAI); };
+    armer();
     // « reload » : le cache est ignoré, puis remplacé pour l'adresse sans paramètres (le favori)
     fetch(u.href, { cache: 'reload', signal: stop.signal }).then(function (r) {
       if (!r.ok) throw { raison: mot('fraisErreur', 'le serveur répond une erreur (HTTP {code}).').replace('{code}', r.status) };
-      return r.text();
+      if (!r.body) return r.text();
+      var f = r.body.getReader(), d = new TextDecoder(), lu = '';
+      return f.read().then(function suite(m) { if (m.done) return lu + d.decode(); armer(); lu += d.decode(m.value, { stream: true }); return f.read().then(suite); });
     }).then(function (page) {
       if (page.indexOf('id="charge"') < 0) throw { raison: mot('fraisPasLeJeu', 'ce qui répond n’est pas le jeu (portail Wi-Fi ?).') };
       // la page est là : le numéro de version ne la retient que 5 s (T754)
@@ -145,7 +149,7 @@
 <meta name="theme-color" content="#f0c998">
 <!-- T280 : pas d’icône à part ; sans cette ligne le navigateur demande /favicon.ico (404 à chaque chargement) -->
 <link rel="icon" href="data:,">
-<!-- Crédits : https://github.com/guillim/projet-obelisque#crédits (README). Silhouettes des promeneurs et des foules tirées des modèles Microsoft Rocketbox :
+<!-- Crédits : https://github.com/guillim/projet-obelisque#crédits (README). Silhouettes des promeneurs et des foules, et marches capturées (T1121), tirées de Microsoft Rocketbox :
 MIT License
 Copyright (c) 2020 Microsoft
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:

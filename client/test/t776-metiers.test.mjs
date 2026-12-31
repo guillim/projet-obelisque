@@ -50,11 +50,15 @@ describe.skipIf(!outils)('T776 : les démonstrations et l\'outil', () => {
   });
   afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-  it('les démonstrations de chaque métier tiennent les bornes, et leurs pièces existent', () => {
-    const r = banc(DEPOT);
-    expect(Object.keys(r.d).sort()).toEqual(noms.sort());
-    for (const n of noms) expect([n, r.d[n].defauts]).toEqual([n, []]);
-  }, 600000);
+  // T1062 : un essai par métier. Tous d'un trait, ils auraient dépassé le délai de 600 s vers 35 métiers ; ici chacun a le sien, et l'échec le nomme
+  it('le banc sans nom prend tous les métiers livrés', () => {
+    const r = spawnSync('python3', ['-c', `import sys, json; sys.path.insert(0, '${path.join(DEPOT, COMMUN)}')\nimport fiches\nprint(json.dumps(fiches.modules_metiers()))`], { encoding: 'utf8', env });
+    expect([r.status, r.stderr]).toEqual([0, '']); expect(JSON.parse(r.stdout).sort()).toEqual([...noms].sort());
+  });
+  it.each(noms)('les démonstrations tiennent les bornes, et leurs pièces existent : %s', n => {
+    const r = banc(DEPOT, n);
+    expect([r.code, Object.keys(r.d), r.d[n]?.defauts, r.err]).toEqual([0, [n], [], '']); expect(Object.keys(r.d[n].demos).sort()).toEqual(['etroite', 'large']);
+  }, 120000);
   it('un métier sans adresse : --metier le bâtit, le refait tant qu\'il n\'est pas en ligne, et le banc l\'accepte', () => {
     expect(lieu()).toContain('aucune adresse');
     const v1 = lire(paquet);

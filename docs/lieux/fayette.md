@@ -156,3 +156,5 @@ Un réverbère revenu (18, comme avant T710), glissé de moins de 3 m ; un arcea
 - **Essai** : `t991-carrefour.test.mjs` (47 rayons sur la boutique cachés en v18, aucun ensuite ; le coin plein dans la vue de remplacement).
 
 **Pas vérifié** : nuit ; temps d'image ; iPhone. Aucune suite de rendu lancée.
+
+Paquet v20 (T1022) : rebâti pour la vue lointaine de `peletier` v16 (B1151), 1 599 084 octets ; rien d'autre ne change.

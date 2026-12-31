@@ -3,6 +3,7 @@ import type { ZoneCat } from '../zones';
 import { lieu as amsterdam } from './amsterdam';
 import { lieu as arts } from './arts';
 import { lieu as augustin } from './augustin';
+import { lieu as batignolles } from './batignolles';
 import { lieu as bonnenouvelle } from './bonnenouvelle';
 import { lieu as bourbon } from './bourbon';
 import { lieu as capucines } from './capucines';
@@ -52,11 +53,13 @@ import { lieu as tronchet } from './tronchet';
 import { lieu as tuileries } from './tuileries';
 import { lieu as vendome } from './vendome';
 import { lieu as vignon } from './vignon';
+import { lieu as villiers } from './villiers';
 
 export const LIEUX: ZoneCat[] = [
   amsterdam,
   arts,
   augustin,
+  batignolles,
   bourbon,
   capucines,
   cardinet,
@@ -84,6 +87,7 @@ export const LIEUX: ZoneCat[] = [
   maubeuge2,
   maubeuge3,
   maubeuge4,
+  montmartre,
   notredame,
   opera,
   orfevres,
@@ -99,11 +103,11 @@ export const LIEUX: ZoneCat[] = [
   tuileries,
   vendome,
   vignon,
+  villiers,
 ].sort((a, b) => a.rang - b.rang).map(l => l.zone);
 
 export const HORS_JEU: ZoneCat[] = [
   bonnenouvelle,
-  montmartre,
   paix,
   poissonniere,
   republique,

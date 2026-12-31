@@ -23,7 +23,7 @@ const RANGS = Int16Array.from({ length: A }, (_, i) => i);
 
 interface Bilan { pres: number; modele: number; cheveux: number; groupe: number; file: number; jumeaux: number; fileMax: number; longue: number; vide: number }
 /** `sec` secondes des vrais promeneurs du jeu (buts, file du camion, circulation). veto : la règle de la file, avec PLACES. Pour
- *  chaque table de `comptees`, toutes les demi-secondes : paires à moins de 2 m, dont de même modèle, dont de même coiffure aussi ;
+ *  chaque table de `comptees`, toutes les demi-secondes : paires à moins de 2 m, dont de même modèle ; cheveux : paires de même modèle et coiffure à moins de 15 m ;
  *  membres d'un groupe de même modèle ; à chaque pas, deux personnes de même modèle (file) ou qui se ressemblent (jumeaux) parmi celles qui attendent au comptoir ; vide : part du temps sans personne qui attend.
  *  longue : plus longue durée (s) d'une paire de même modèle à moins de 2 m. C : secondes passées à moins de 2,5 m, par paire. */
 function jouer(graine: number, sec: number, veto: boolean, comptees: Int16Array[], C?: Float32Array, mi?: { sec: number; bilan?: Bilan[] }): Bilan[] {
@@ -48,9 +48,10 @@ function jouer(graine: number, sec: number, veto: boolean, comptees: Int16Array[
       if (C && d < 2.5) { C[i * A + j] += 0.5; C[j * A + i] += 0.5; }
       comptees.forEach((pl, c) => { const a = pl[i], b = pl[j], meme = modelePlace(a) === modelePlace(b), D = duree[c];
         if (g && meme) B[c].groupe++;
+        // de loin encore, deux têtes pareilles se voient ; à moins de 2 m il n'y en avait que 8 relevés en 6 × 600 s, puis aucun : rien à mesurer
+        if (meme && d < 15 && coiffure(a) === coiffure(b)) B[c].cheveux++;
         if (d >= 2 || !meme) { D[i * A + j] = 0; if (d < 2) B[c].pres++; return; }
-        B[c].pres++; B[c].modele++; D[i * A + j] += 0.5; B[c].longue = Math.max(B[c].longue, D[i * A + j]);
-        if (coiffure(a) === coiffure(b)) B[c].cheveux++; });
+        B[c].pres++; B[c].modele++; D[i * A + j] += 0.5; B[c].longue = Math.max(B[c].longue, D[i * A + j]); });
     }
   }
   return B;
@@ -174,11 +175,11 @@ describe('T171 (B181) : la garde-robe des promeneurs', () => {
     const T = [0, 0, 0, 0, 0, 0, 0, 0];
     for (const g of [0, 1, 2, 3, 4, 5]) { const [ap, av] = g < 3 ? partagee(g).a600 : jouer(g, 600, true, [PLACES, RANGS]);
       T[0] += ap.pres; T[1] += ap.modele; T[2] += ap.cheveux; T[3] += av.modele; T[4] += av.cheveux; T[5] += ap.groupe; T[6] = Math.max(T[6], ap.longue); T[7] = Math.max(T[7], av.longue); }
-    if (MESURE) console.log(`paires à moins de 2 m : ${T[0]} ; même modèle ${T[3]} avant, ${T[1]} après ; même modèle et coiffure ${T[4]} avant, ${T[2]} après ; plus longue paire ${T[7]} s avant, ${T[6]} s après`);
+    if (MESURE) console.log(`paires à moins de 2 m : ${T[0]} ; même modèle ${T[3]} avant, ${T[1]} après ; même modèle et coiffure à moins de 15 m ${T[4]} avant, ${T[2]} après ; plus longue paire ${T[7]} s avant, ${T[6]} s après`);
     expect(T[0]).toBeGreaterThan(10000); expect(T[5]).toBe(0);
     // témoin : l'ancienne règle, rejouée sur les mêmes échantillons. Relevé le 25 déc. sur 18 graines, avec les voies d'avant T194 comme avec
     // les nouvelles : 1,45 et 1,47 % des paires proches sont de même modèle, de 1,27 à 1,63 % par lot de six (le seuil de 1,5 % était sur la moyenne)
-    expect(T[3]).toBeGreaterThan(T[0] * 0.01);
+    expect(T[3]).toBeGreaterThan(T[0] * 0.01); expect(T[4]).toBeGreaterThan(20);
     expect(T[1]).toBeLessThan(T[3] * 0.35); expect(T[2]).toBeLessThan(T[4] * 0.25); expect(T[6]).toBeLessThan(T[7]);
   });
   it('file du camion, 3 × 900 s : avec la règle, jamais deux personnes qui se ressemblent au comptoir, presque jamais deux de même modèle, et une file rarement vide', () => {

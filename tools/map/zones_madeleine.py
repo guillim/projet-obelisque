@@ -66,7 +66,7 @@ def lointain(brut, nom, moi, autre, vues, pre, poses):
     for e, g in zip(lots, gardes):
         k = fondre.get(e['mat'], e['mat'])
         if g.any(): joindre(V if k in ('vcFlat', 'vcFlatP') else L.setdefault(k, Maille(e['m'].attrs)), morceau(e['m'], g), 'ombre' in e['mat'] and k.endswith('-dos') and L[k].n() > 0)
-    for x, y, ech in poses: V.prisme(x, y, 0.24 * ech, 0.16 * ech, 0, 5.6 * ech, 4, (158, 150, 130))
+    for x, y, ech in poses: V.prisme(x, y, 0.24 * ech, 0.16 * ech, 0, 5.6 * ech, 4 if nom != 'royale' else 8, (158, 150, 130))
     P = ReliefRenvoi(brut['O'], (1, 1, 1), RENVOI, 0.4); RA.barriere(P, -LARGE, LARGE, PORTE_Y + 0.45 if nom == 'royale' else PORTE_Y - RECOUVRE - 0.45)
     au_sol = [dict(e, nom=pre + '-' + e['mat'][2:]) for e in autre if e['mat'] in ('z-sol', 'z-bordure', 'z-peinture')]
     if nom != 'royale':                                                          # la tranche des trottoirs de la rue, dans son sol : un appel de moins

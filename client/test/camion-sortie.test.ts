@@ -48,6 +48,8 @@ describe('le camion à crêpes, dans l\'ordre du jeu', () => {
   for (const [i, x, y] of [[34, 52.83, -40.78], [34, 52.83, -37.82], [18, 52.83, -40.78], [23, 52.83, -40.78]]) it(`promeneur ${i} posé en ${x}, ${y} : dehors en moins de 30 s, et il n'y revient pas`, () => {
     const p = M.peds[i];
     Object.assign(p.st, { x, y, vx: 0, vy: 0 }); p.wait = 0;
+    // il ne refait pas la queue : servi au comptoir à la fin des 120 s, il serait à 2 m du camion sans que la sortie y soit pour rien
+    M.crepes.cd[i] = 1e9;
     let dehors = -1, retours = 0;
     for (let n = 0; n < 120 * 60; n++) { pas(); const ici = inTruck(p.st.x, p.st.y); if (!ici && dehors < 0) dehors = n / 60; if (ici && dehors >= 0) retours++; }
     expect(dehors).toBeGreaterThan(0); expect(dehors).toBeLessThan(30); expect(retours).toBe(0);

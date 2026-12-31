@@ -392,7 +392,7 @@ def salle(A, etals=(), comptoirs=(), dossiers=(), style='feutre', depart=0.0, co
             """Le mur peint sur `l` m, à partir du point `run` du tour de la pièce."""
             x, w = 0.0, m1 - m0
             while x < l - 1e-6:
-                k, v = divmod(run + x, w); q = min(w - v, l - x); a, b = (v, v + q) if k % 2 == 0 else (w - v, w - v - q); P, Q = place(x), place(x + q); A.face([(*P, SOL), (*Q, SOL), (*Q, haut), (*P, haut)], ('fond', ((m0 + a) / MUR, 0, (m0 + b) / MUR, y)), n); x += q
+                k, v = divmod(run + x, w); k, v = (k + 1, 0.0) if w - v < 1e-9 else (k, v); q = min(w - v, l - x); a, b = (v, v + q) if k % 2 == 0 else (w - v, w - v - q); P, Q = place(x), place(x + q); A.face([(*P, SOL), (*Q, SOL), (*Q, haut), (*P, haut)], ('fond', ((m0 + a) / MUR, 0, (m0 + b) / MUR, y)), n); x += q
         r = depart + 4 * (m1 - m0); c = prof - 0.07; pose(r, s1 - s0, lambda x: (s0 + x, -prof), (0, 1, 0))
         if cotes: pose(r - c, c, lambda x: (s0, -0.07 - x), (1, 0, 0)); pose(r + s1 - s0, c, lambda x: (s1, -prof + x), (-1, 0, 0))
         else:

@@ -69,8 +69,8 @@ Pierre (208, 196, 170), pâle (224, 214, 192), murs du fossé (181, 168, 143), a
 - **Étape 2, façades** : faite (choix ci-dessus).
 - **Étape 3, notables** : faite (choix ci-dessus). Non fait : grille nord plus fine, cadrans solaires, ordre corinthien des chapiteaux.
 - **Étape 4** : faite (choix ci-dessus). Au pire 54 244 triangles sur 55 000, 27 appels sur 30, 1 276 424 octets sur 1 500 000, 11,5 Mio de textures sur 18 (compteur de `lieu.mjs`).
-- **B1262** : galerie est, en longeant le mur du fond de tout près, on bute 1,9 s sur l'angle du mur en avancée (y 213) ; rien au milieu de la galerie. Non corrigé : le mur dessiné avance vraiment de 1,2 m, l'adoucir demande d'en changer le dessin.
+- **B1262** (v9, T1022) : aux deux bouts de l'avancée du mur du fond des longues galeries, un biais invisible (37°, 1,5 m) mène devant elle : en longeant le mur on glisse, on n'y reste plus bloqué. Dessin inchangé.
 - Toutes étapes : teintes mesurées au pixel, hauteurs marquées « à l'estime ».
 - **Pans repris (v7, `invalides_abords.py`)** : au-delà des murs du jardin, bandes de sol et arbres (hors de l'aire, 407 triangles) au lieu d'un sol bleu pâle coupé net ; porche et socles du Dôme en pierre à joints. Restent lisses les grands pilastres du flanc du Dôme.
 - **Raccord** : fait (T789), voir `docs/details-esplanade.md`, « Ouverture vers `invalides` ».
-- **Serveur** : `proto` 19 (`BORNE_M` 3 500 suffit). Un serveur de niveau 17 ou 18 garde `invalides` fermé et `esplanade` ouvert. À redéployer à la main avec la chaîne. Traversées, pannes du paquet et relais : `client/test/t789-traversee.test.mjs`.
+- **Serveur** : `proto` 19 (`BORNE_M` 3 500 suffit). Un serveur de niveau 17 ou 18 garde `invalides` fermé et `esplanade` ouvert. À redéployer à la main avec la chaîne. Traversées, pannes du paquet et relais : `client/test/t789-traversee-banc.mjs`.

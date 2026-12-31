@@ -29,7 +29,7 @@ describe('teinte des dalles (B190, T291)', () => {
 describe('ombre cuite du sol (B112 restée ouverte)', () => {
   it('lue une fois, jamais modulée : l\'ombre d\'un réverbère ou de la pierre ne peut pas bouger', () => {
     expect(SOL_CARTE_GLSL.match(/solCuit\s*[-+*/]?=/g)).toEqual(['solCuit =']);
-    expect(SOL_CARTE_GLSL).toContain('solCuit = 1.0 - gF.g;');
+    expect(SOL_CARTE_GLSL).toContain('solCuit = 1.0 - min( gF.g * ( 1.0 + solMasse.y * gF.g * gF.g ), 1.0 );');
     expect(SOL_CARTE_GLSL).not.toMatch(/uVent|uTemps|uTime/);
   });
 });

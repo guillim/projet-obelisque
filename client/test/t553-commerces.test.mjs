@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { charger } from './lieu/index.mjs';
-import { cite, faute, fauteLigne, lignes, marqueDe, marques, nu } from './lieu/marques.mjs';
+import { cite, faute, fauteLigne, lignes, marqueDe, marques, nu, marquesPeintes } from './lieu/marques.mjs';
 
 const lire = f => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
 /** Commerces sans enseigne : un rideau de fer baissé (T571 : les autres locaux vides annoncent leur ouverture). */
@@ -116,13 +116,12 @@ describe.each(Object.entries(LIEUX))('T553, T557, T570 : commerces du lieu %s', 
   });
   /** Le dedans d'un commerce, par tranches de 10 cm de sa largeur : combien ont une glace, et lesquelles n'ont pas derrière elle 1,50 m de fond d'un seul tenant.
    *  Le fond est à 50 cm au moins de la glace de la façade, ou collé à celle d'une porte en retrait ; il peut être rangé dans la maille des glaces (salle éclairée) et en morceaux (T962), ou uni, de teinte de sommet, donc dans la maille du mobilier (gare Saint-Lazare). */
-  const PORTE_NUE = ['lansquenet', 'jeandegand', 'louisvoyageur'];   // avenue George V : leur porte en retrait n'a qu'un panneau, rien derrière (mesuré par T971, laissé tel quel)
   const sansFond = (c, T) => {
     const coupes = (L, s) => L.flatMap(M => { const z = []; M.forEach((a, k) => { const b = M[(k + 1) % M.length]; if ((a[0] - s) * (b[0] - s) < 0) { const q = (s - a[0]) / (b[0] - a[0]); z.push([a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q]); } }); return z.length === 2 ? [[Math.max(z[0][0], z[1][0]), Math.min(z[0][1], z[1][1]), Math.max(z[0][1], z[1][1])]] : []; });
     const V = verre.filter(f => du(c, f.P)).map(f => mur(c, f.P)), F = T.map(t => mur(c, t)).filter(M => { const s = bornes(M, 0), d = bornes(M, 1); return d[1] < 0 && d[0] > -4 && d[1] - d[0] < 0.05 && s[1] > -c.l / 2 && s[0] < c.l / 2; }); let n = 0; const vides = [];
     for (let s = -c.l / 2 + 0.05; s < c.l / 2; s += 0.1) {
       const G = coupes(V, s).filter(x => x[2] - x[1] > 1.2); if (!G.length) continue; n++;
-      const d = Math.max(...G.map(x => x[0])); if (d < -0.2 && PORTE_NUE.includes(c.cle)) { n--; continue; } const recul = d < -0.2 ? 0.005 : 0.5; let h = 0, bas = 0, haut = -1;
+      const d = Math.max(...G.map(x => x[0])); const recul = d < -0.2 ? 0.005 : 0.5; let h = 0, bas = 0, haut = -1;
       for (const [, a, b] of coupes(F, s).filter(x => x[0] < d - recul).sort((x, y) => x[1] - y[1])) { if (a > haut + 0.03) bas = a; haut = Math.max(haut, b); h = Math.max(h, haut - bas); }
       if (h < 1.5) vides.push(+s.toFixed(2));
     }
@@ -180,6 +179,14 @@ describe('T722 : les noms', () => {
     expect(cite('chez FAUCHON.', 'Fauchon')).toBe(true); expect(cite("L'Éclusette", "L'Écluse")).toBe(false);
     expect(M.filter(m => enseignes.has(nu(m.vrai))).map(m => m.vrai)).toEqual([]);
     expect(M.filter(m => m.vrai.length > 6 && (cite(code, m.vrai) || cite(fiches, m.vrai))).map(m => m.vrai)).toEqual([]);
+  });
+  it('T1041 : ni sur la devanture d’un numéro de rue (`numeros/`), où les lettres sont peintes une à une', () => {
+    const dir = new URL('../../tools/lieux/commun/numeros/', import.meta.url), F = fs.readdirSync(dir).filter(f => /^[^_].*\.py$/.test(f)), source = f => fs.readFileSync(new URL(f, dir), 'utf8');
+    expect(F.length).toBeGreaterThan(50); expect(F.flatMap(f => marquesPeintes(source(f), M).map(v => `${f} : ${v}`))).toEqual([]);
+    // témoins : le vrai nom posé dans un vrai numéro, en capitales, seul ou parmi d'autres mots, puis un nom courant ; en documentation ou en clef, il passe
+    const vrai = source(F[0]), long = M.find(m => m.vrai.length > 6).vrai, court = M.find(m => m.vrai === 'Orange').vrai, avec = ligne => marquesPeintes(`${vrai}\n${ligne}\n`, M);
+    expect(avec(`ecrire(d, 0, 0, 20, '${long.toUpperCase()}', C)`)).toEqual([long]); expect(avec(`ecrire(d, 0, 0, 20, "AU ${long} DE PARIS", C)`)).toEqual([long]); expect(avec(`ecrire(d, 0, 0, 20, '${court.toUpperCase()}', C)`)).toEqual([court]);
+    expect(avec(`"""Vu sur la rue : ${long}."""  # ${long}\nk = '${court.toLowerCase()}'`)).toEqual([]);
   });
 });
 

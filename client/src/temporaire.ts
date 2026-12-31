@@ -364,11 +364,30 @@ function closureSouth(out: THREE.BufferGeometry[]): void {
   }
   barriere(0, GATES[1].y, Math.PI, GATES[1].pivot, out);
 }
+/** Fer de lance d'une pointe de la grille est (échelle `k`), pied à y = 0 : collet évasé, puis lame, un ton par pan. */
+export function ferDeLance(k: number): THREE.BufferGeometry[] {
+  const TONS = [0xf8d977, 0xb98a2a, 0x9a6f1e, 0xe2b548], bas = 0.07 * k, haut = 0.26 * k, r = 0.04 * k, tour = (j: number): [number, number] => [Math.cos(j * Math.PI / 2) * r * 0.6, Math.sin(j * Math.PI / 2) * r];
+  return TONS.map((ton, j) => {
+    const [ax, az] = tour(j), [bx, bz] = tour(j + 1), g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, ax, bas, az, bx, bas, bz, 0, haut, 0], 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(8).fill(0), 2)); g.setIndex([0, 1, 2, 1, 3, 2]); g.computeVertexNormals();
+    return paint(g, y => y > bas + 0.01 ? 0xfff3c4 : ton);
+  });
+}
+/** B554 : au dos du mur des Tuileries, la caméra voyait le sol lointain gris et nu, entre la face du mur et le jardin peint. Une bande de
+ *  stabilisé, sombre au pied du mur, 4 cm au-dessus de lui et 2 cm sous le sol de la place et du paquet du jardin. */
+export function solJardin(): THREE.BufferGeometry {
+  const [x0, x1, y0, y1] = [106.3, 118, -150, 150];
+  return paint(new THREE.PlaneGeometry(x1 - x0, y1 - y0, 3, 1).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, -0.02, -(y0 + y1) / 2), (_y, x) => x < x0 + 0.1 ? 0x5f5542 : 0xa3946f);
+}
 // Grille des Tuileries, fermée : soubassement de pierre et barreaux à fers de lance dorés de part et d'autre, portail central
 // à deux vantaux plus haut (cintré), montants dorés. Dans le plan du mur de soutènement (x = bord du monde).
 function closureEast(out: THREE.BufferGeometry[]): void {
   const X = 106.3, H = EDGE.gateHalf, G = 3.1, add = (g: THREE.BufferGeometry, c: number) => out.push(paint(g, c));
-  const tip = (y: number, z: number, k = 1) => add(new THREE.ConeGeometry(0.04 * k, 0.22 * k, 3, 1, true).translate(X, z + 0.11 * k, -y), GOLD);
+  // B531 : fers de lance comme ceux de la grille lointaine (`GRILLE`, decor/bords.ts) : lame effilée à quatre pans et collet étroit,
+  // facettes claires et sombres peintes (le matériau n'est pas éclairé) ; `k` : 1 barreaux, 1,2 vantaux, 2 poteaux, 3 montants
+  const tip = (y: number, z: number, k = 1) => { for (const g of ferDeLance(k)) out.push(g.translate(X, z, -y)); };
+  out.push(solJardin());
   for (const s of [-1, 1]) {
     let vantail = out.length;
     const y0 = s * G, y1 = s * H, mid = (y0 + y1) / 2, len = H - G;

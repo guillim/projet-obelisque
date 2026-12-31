@@ -35,6 +35,18 @@ export function fauteLigne(vrai, jeuMarque, ligne = '') {
 }
 /** Le vrai nom écrit en entier dans un texte, pas au milieu d'un mot (« Mûre » n'est pas dans « Mûres »). */
 export const cite = (texte, vrai) => new RegExp(`(?<![\\p{L}\\d])${vrai.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\d])`, 'iu').test(texte);
+/** T1041 : un fichier Python sans ses commentaires ni ses textes de documentation (un numéro y dit ce qui est vraiment sur la rue), et ses chaînes. */
+export function chaines(python) {
+  const textes = [];
+  const code = python.replace(/"""[\s\S]*?"""|'''[\s\S]*?'''|(['"])((?:\\.|(?!\1)[^\\\n])*)\1|#.*/g, (tout, q, c) => (q ? (textes.push(c), tout) : ''));
+  return { code, textes };
+}
+/** Les marques écrites sous leur vrai nom dans un numéro. Un nom court ou courant (« Orange ») n'est cherché que seul dans une chaîne à capitale :
+ *  « orange » est aussi une clef, une couleur, un fruit. */
+export function marquesPeintes(python, M = marques()) {
+  const { code, textes } = chaines(python), peints = new Set(textes.filter(t => /\p{Lu}/u.test(t)).map(nu));
+  return M.filter(m => peints.has(nu(m.vrai)) || m.vrai.length > 6 && cite(code, m.vrai)).map(m => m.vrai);
+}
 const METIERS = new Set(['Sans objet', 'Théâtre des Mathurins', 'Serrurerie', 'Cordonnier'].map(nu));
 /** Toutes les lignes Réel / Jeu des documents : [{ fichier, vrai, jeu, ligne }], `ligne` étant la ligne entière du tableau. */
 export function lignes() {

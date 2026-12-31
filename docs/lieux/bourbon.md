@@ -73,7 +73,7 @@ Fichier : `commun/bourbon_decor.py`. Essai : `client/test/t783-decor.test.mjs`.
 - **Traversées** (2e brief, `client/test/t788-traversee.test.mjs`) : aller et retour à pied simulé (trottoirs, deux bouts du quai) sans accroc ; promeneurs du lieu hors des solides ; flanc d'une voiture en demi-tour : on bute, 5 cm de recouvrement au plus ; rechargement au milieu du pont : la place attend le lieu.
 - **Porte à pied** (paquet v8, puis v9) : une voiture butait sur le bord de la place, sans rien de dessiné. 18 bornes d'un parapet à l'autre (y = −170,8), un corps passe entre deux, la moto de course bute dessus (B1247). Deux-roues de ville : entrent, par règle. Les « Vues » ci-dessus sont celles du v7.
 - **Trottoirs ouverts** (B1246, v9) : porte ouverte, les clôtures de la place glissent hors du pont en 4 s ; on passe sur les 38 m de large. Paquet v9 : 1 358 100 octets, 36 028 triangles au pire, 27 appels.
-- `esplanade` puis `invalides` ouverts en T789 (`docs/lieux/esplanade.md`, `invalides.md`) ; paquet v14. Non vérifié : rendu, deux joueurs, iPhone.
+- `esplanade` puis `invalides` ouverts en T789 (`docs/lieux/esplanade.md`, `invalides.md`) ; paquet v14 (v15 : T1060, `docs/lieux/esplanade.md`). Non vérifié : rendu, deux joueurs, iPhone.
 - **`--raccord` refuse la place comme parent** (« parent inconnu ») : raccord vérifié à l'image seulement.
 - **Bout ouest** : un rang de bacs de pierre à buis taillé, haut de 1,50 m ; ouvert à la porte d'`esplanade` en T789 (`docs/details-esplanade.md`).
 - **Corrections de relecture** (paquet v10, `client/test/t788-corr.test.mjs`) : 1 362 504 octets, 36 613 triangles au pire, 27 appels (v9 : 1 358 100, 36 028, 27).

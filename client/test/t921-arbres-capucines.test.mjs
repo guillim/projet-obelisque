@@ -58,7 +58,9 @@ describe('T921 : arbres et vie de capucines', () => {
     for (const [q, s] of [['nord', -1], ['sud', 1]]) {
       const l = cote(arbres, s);
       for (const y of l) expect(Math.min(...RELEVE[q].map(r => Math.abs(r - y))), `${q}, y ${y.toFixed(1)}`).toBeLessThan(2.05);
-      expect(RELEVE[q].length - l.length, q).toBe(q === 'nord' ? 1 : 0);
+      // T941 : aucun arbre à moins de 20 m de la porte de `montmartre` (y 361,2 ; rangs à 9 m de l'axe) ; ceux du relevé qui y sont ne sont pas plantés
+      const plantes = RELEVE[q].filter(y => Math.hypot(361.2 - y, 9) > 20);
+      expect(plantes.length - l.length, q).toBe(q === 'nord' ? 1 : 0);
     }
   });
   it('aucun tronc ni réverbère devant un nom vu de face, de l\'axe et de la file opposée', () => {

@@ -38,7 +38,9 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   assise?: number;
   /** Foire : racine imposée du corps (repère du siège d'un manège, dans celui du rendu : avant +x, haut +y) ; bras en l'air (0 à 1) ; mains au volant (0 ou 1). */
   wagon?: THREE.Matrix4; bras?: number; volant?: number;
-  /** T341 (assis.ts) : les mains poussent sur le siège qu'on quitte (0 à 1). */
+  /** T1221 : ce qui le porte s'est déplacé de (porteX, porteY) m : `x`, `y` sont sa place à bord (foulée, appui des pieds et cap s'y calculent), il est dessiné plus loin. */
+  porteX?: number; porteY?: number;
+  /** T1023 (assis.ts) : bras le long du corps, mains à plat de part et d'autre des hanches sur le siège haut qu'on quitte (0 à 1). */
   appui?: number;
   /** T352 (assis.ts) : mains sur le dessus d'une pierre derrière soi : à `recul` m derrière les pieds, à `haut` m au-dessus d'eux ; w : 0 à 1. */
   pierre?: { recul: number; haut: number; w: number };
@@ -64,6 +66,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
 export interface Noyau {
   n: number; rest: THREE.Vector3[][]; corr: THREE.Quaternion[][];
   Q: THREE.Quaternion[]; P: THREE.Vector3[]; mix: Melange;
+  /** corps de femme, par profil (T1121 : la marche capturée qu'il joue) */
+  femme: boolean[];
   /** maillage de repos d'un profil (positions, 4 os et 4 poids par sommet) : mesures du corps affiché (T76) */
   geo(pf: number): { pos: ArrayLike<number>; bi: ArrayLike<number>; bw: ArrayLike<number> };
   /** image précédente : visible, position au sol (x, z du monde), détaillée */

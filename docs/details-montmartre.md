@@ -1,6 +1,6 @@
 # `montmartre` : fin du bd des Italiens, carrefour Richelieu-Drouot, bd Montmartre (T801)
 
-Relevé du 29 déc. 2026. Coordonnées en mètres du jeu. Brouillon hors jeu (`horsJeu`), paquet v4 depuis T923.
+Relevé du 29 déc. 2026. Coordonnées en mètres du jeu. Dans le jeu depuis T941 (paquet v8), derrière `capucines`.
 
 ## Cadre et portes
 
@@ -44,7 +44,7 @@ Relevé du 29 déc. 2026. Coordonnées en mètres du jeu. Brouillon hors jeu (`h
 ## Reste
 
 - Façades notables : faites (T925, T926, T927 ; `tools/lieux/montmartre/notables.json`) ; sept commerces des 15, 18 et 23 sans dessin propre (B1412).
-- Raccord sur `capucines` ; voisins `peletier` et `fayette` non modifiés.
+- Raccord sur `capucines` : fait (T941, T943 ; histoire courte : `docs/lieux/montmartre.md`) ; voisins `peletier` et `fayette` non modifiés.
 
 ## Volumes, lumière et sol (T847, paquet v2)
 
@@ -63,23 +63,23 @@ Relevé du 29 déc. 2026. Coordonnées en mètres du jeu. Brouillon hors jeu (`h
 - **Murs (B1203)** : les immeubles n'ont pas de solide ; l'aire seule arrête le joueur. Elle suit l'angle exact de chaque mur, on passe d'une boîte à l'autre sans mur invisible, et aucun mur dessiné n'y entre.
 - **Sol** : bordures et passages de la Ville ; trottoirs d'enrobé gris, arbres en pied de terre rond, mêmes teintes que `capucines`. Largeur des lignes, tirets, bandes cyclables et teintes : estimés à l'œil sur photos. Voitures garées du bd Montmartre ramenées hors des bandes cyclables.
 - **Coût** (contrôle du lieu, avant puis après) : 1 295 820 puis 1 158 492 octets ; 41 259 puis 23 079 triangles au pire ; 21 puis 22 appels ; textures 16,7 puis 17,9 Mio ; aucun programme nouveau.
-- **Reste à l'œil** : horizon pâle au bout du bd Montmartre et petit mur invisible sur la ligne de porte, tous deux à fermer au raccord.
+- **Reste à l'œil** : horizon pâle au bout du bd Montmartre, à fermer au raccord avec `poissonniere`.
 - **Rue de Marivaux (T865)** : la première rue à droite. `capucines` y dressait deux façades nues de bord de cadre (19 m et 13 m, en travers de la chaussée) : ôtées de son paquet v4, `t715-murs` ne compte plus aucun point entre les deux lieux. Tracé et aire d'ici inchangés.
 
 ## Façades (T873, paquet v3)
 
 - **Où** : `tools/lieux/commun/boutiques_montmartre.py`, constructeur du lieu, sur le modèle de `capucines` (T853). `MAISONS` : une ligne par maison des deux boulevards (découpe et étages lus sur photo : estimés ; corniches mesurées) ; `PATINE` : celles à la seconde pierre.
 - **Relief** : croisées du premier et baies du rez-de-chaussée sobre à 0,36 m derrière le mur (`CREUX`) ; vitrines des commerces à environ 0,2 à 0,3 m, leurs portes à 0,6 m ; encadrements, corniches, balcons en saillie. Consoles sous balcons peintes seulement. Tableaux à l'ombre quand le soleil rase le mur.
-- **Commerces** : 36 devantures sans nom, dont deux fermées et bouchées (5 It., 14 Mont.). Six places corrigées d'après les photos contre le tableau (Marivaux et son caviste, Zéphyr, Kilo Chop, Mezzencore, Ox).
+- **Commerces** : 36 devantures sans nom, dont deux fermées (5 It. bouchée ; 14 Mont. vitrée depuis T945). Six places corrigées d'après les photos contre le tableau (Marivaux et son caviste, Zéphyr, Kilo Chop, Mezzencore, Ox).
 - **Laissés sobres** : siège blanc du 16-18 It. à pilastres (musée de cire et passage Jouffroy : T925 ; théâtre des Variétés et passage des Panoramas : T926).
 - **Rue Vivienne** : les barrières basses longeaient les murs parce que l'aire s'arrêtait 1,2 à 1,8 m avant eux. Deux bandes d'aire la mènent au mur, elles ne se posent plus ; celle qui ferme la rue reste, avec une borne entre elle et le mur. Trois autres bandes devant des portes en creux du boulevard (`marche-mur-invisible` : 0 case).
-- **Reste** : rez-de-chaussée répétés et plats dans les rues latérales (sobres, ils coûtaient environ 7 000 triangles) ; terrasses ôtées (`terrasses` 0) ; étages tirés de trois dessins ; ni premier rang de lucarnes ni garde-corps d'attique sur les boulevards (`lucarnes`, `maisons.py`) : `t847-montmartre` mesure l'égout au plus haut du front.
+- **Reste** : rez-de-chaussée répétés et plats dans les rues latérales (sobres, ils coûtaient environ 7 000 triangles) ; terrasses ôtées (`terrasses` 0 ; huit posées une à une en T939) ; étages tirés de trois dessins ; ni premier rang de lucarnes ni garde-corps d'attique sur les boulevards (`lucarnes`, `maisons.py`) : `t847-montmartre` mesure l'égout au plus haut du front.
 - **Essai** : `t873-facades-montmartre`.
 - **Coût** (contrôle du lieu, v2 puis v3) : 1 158 492 puis 1 356 568 octets ; 863 353 puis 1 010 492 téléchargés ; 23 079 puis 35 090 triangles au pire ; 22 puis 23 appels ; textures 17,9 puis 19,1 Mio ; aucun programme nouveau.
 
 ## Lieu assemblé (T923, paquet v4)
 
-- **Devantures** : 36 clefs, toutes posées ; 27 dessinées par les 18 fichiers `numeros/montmartre_*.py`. Neuf restent ordinaires, faute de fichier : `mon14-ferme` (fermée, bouchée exprès), `mon16-livres` (non lue sur photo), et sept commerces des 15, 18 et 23 jamais commandés (B1412). Musée du 10 : notable, sans clef.
+- **Devantures** : 36 clefs, toutes posées ; 27 dessinées par les 18 fichiers `numeros/montmartre_*.py`. Neuf restent ordinaires, faute de fichier : `mon14-ferme` (fermée, baies vitrées depuis T945), `mon16-livres` (non lue sur photo), et sept commerces des 15, 18 et 23 jamais commandés (B1412). Musée du 10 : notable, sans clef.
 - **B1400, l'écart de 67 320 octets** : pas un défaut. Sur un relevé frais et sans aucun fichier de `numeros/`, le paquet est identique à l'octet au v3 commité (1 356 568) ; avec les 11 fichiers déjà là avant le 11 Montmartre, il fait 1 423 888, soit l'écart exact. Le relevé n'y est pour rien : le paquet n'avait pas été rebâti depuis T873.
 - **Un défaut d'assemblage corrigé** : la porte du 11 Montmartre n'était en creux que de 0,27 m ; portée à 0,31, comme au 13 (`t873-facades-montmartre` exige 0,3 et rougissait).
 - **Budgets** (contrôle du lieu, v3 puis v4) : fichier 1 356 568 puis 1 457 900 octets sur 2 097 152 ; téléchargés 1 010 492 puis 1 087 036 sur 1 600 000 ; triangles au pire 35 090 puis 32 567 sur 60 000 ; appels 23 puis 23 sur 40 ; textures 19,1 puis 21,1 Mio sur 24 ; aucun programme nouveau.
@@ -95,7 +95,7 @@ Relevé du 29 déc. 2026. Coordonnées en mètres du jeu. Brouillon hors jeu (`h
 | Total restant | 27 433 | 639 252 | 512 964 | 2,9 Mio | 17 |
 
 - **Vu en jeu** (36 devantures à 8 m et 4 m, avant et après, et 22 vues de biais ; rendu logiciel, de jour) : ni devanture absente, ni trou, ni recouvrement entre voisines, ni vrai nom. Petite enseigne rouge de Chipotla : entière, au ras du bout du store.
-- **Restes à l'œil** : panneaux beiges sans rien au 9 Italiens (banque) ; des troncs cachent des noms (10, 13, 20 et 21 Montmartre), à voir aux arbres ; barrière basse devant le 5 et le 8 Montmartre, déjà là avant, à ôter au raccord ; de côté, le store du KFD cache en partie son second nom.
+- **Restes à l'œil** : panneaux beiges sans rien au 9 Italiens (banque) ; des troncs cachaient des noms (10, 13, 20 et 21 Montmartre), décalés en T939 ; barrière basse devant le 5 et le 8 Montmartre, déjà là avant, à ôter au raccord ; de côté, le store du KFD cache en partie son second nom.
 
 ## Théâtre des Variétés et passage des Panoramas (T926 ; `tools/lieux/commun/notables_montmartre_sud.py`)
 
@@ -126,7 +126,7 @@ Mesures sur des vues Panoramax redressées (Etalab 2.0 : 19 févr. 2025, 29 oct.
 - **Comment** : `Nord.prendre` retire l'hôtel des maisons du front (`FA.propres`) et garde ses deux commerces ; `Nord.noyau` abaisse son volume plein sous la terrasse ; onze plaques entrent dans la feuille des commerces. Aucune matière, aucun appel, aucun programme de plus.
 - **Coût** (paquet v4 rebâti sans, puis avec) : 1 982 triangles à la pièce, + 1 446 au paquet (elle remplace un pan de façade), + 26 744 octets au fichier, feuille des commerces de 552 à 616 lignes (0,33 Mio), de − 1 à + 2 appels selon la vue (sept vues). Temps d'image non mesuré.
 - **Essai** : `t925-entrees-montmartre`, sur le paquet commité depuis la v5.
-- **Limites** : un platane cache le nom du musée à 8 m de face ; les deux petites affiches sont la même, retournée ; la colonne à spectacles devant le musée n'est pas dessinée (B1416).
+- **Limites** : les deux petites affiches sont la même, retournée. Platane devant le nom du musée et colonne à spectacles (B1416) : faits en T939.
 
 ## Quatre édifices de T927 (paquet v5 ; `tools/lieux/commun/notables_montmartre_est.py`)
 
@@ -146,3 +146,23 @@ Photos Panoramax (Etalab 2.0 : 29 oct. 2026, 5 nov. 2017 ; CC BY-SA 4.0 : 19 fé
 - **Coût** (contrôle du lieu, avec T925 et T926 puis avec T927) : paquet de 50 288 à 58 018 triangles, fichier de 1 511 724 à 1 569 280 octets, textures 21,5 Mio inchangées, solides 241 inchangés. v5 : 44 374 triangles au pire, 23 appels, 1 169 866 octets téléchargés. Réserve : 15 626 triangles, 527 872 octets, 17 appels, 2,5 Mio. Temps d'image non mesuré.
 - **Essai** : `t927-notables-montmartre` (`T927_PAQUET=<fichier>` lit un autre paquet) ; sur un paquet sans ces pièces, quatre cas sur cinq rougissent. `t873-facades-montmartre` n'attend plus que trois arêtes en creux au lieu de quatre, par 8 m, devant les grandes vitres des bureaux.
 - **Limites** : les arbres cachent beaucoup de Mercy et des bureaux depuis le trottoir d'en face ; de près, on ne voit que leur pied. Un pan de rue Favart manque vu de (856 ; 1094), hors d'atteinte ; il manquait déjà en v4, cause non cherchée.
+
+## Arbres et vie (T939, paquet v7 ; bloc « T939 » de `boutiques_montmartre.py`)
+
+- **Troncs** (`DECALES`) : 21 sur 79 glissent le long du trottoir, 2 m au plus, sauf un (332,5 au nord, 2,65 m), tenu entre deux noms du 12 et du 14. Aucun n'est ôté. Le rythme se resserre par endroits : 3,67 m au moins entre deux troncs sur le bd Montmartre (4,9 au relevé), 4,12 m aux Italiens (4,7).
+- **Trottoirs percés** (`TROTTOIRS`) : de part et d'autre de la rue de Marivaux, la chaussée débordait jusqu'à 2,5 m des murs (même cause que `docs/lieux/clichy.md`, T730). Six arbres étaient dans le bitume et des voitures garées contre les maisons. Deux polygones rendent le trottoir.
+- **Terrasses** (`TERRASSES`) : 11 Italiens ; 9 (deux), 11, 12, 17, 18 et 19 Montmartre : 22 tables, 42 chaises où l'on s'assied, 1,2 m au moins de passage jusqu'à la chaussée. Assise et dossier rouges au 18 et au 11 Italiens, orange au 19, posés sur la chaise du jeu, dont les pieds et le cadre restent verts.
+- **Mobilier du relevé** (`RELEVE`, `BANCS`) : trois abris sans affiche, deux kiosques, trois colonnes (dont celle du musée), deux bancs ; 13 réverbères de plus au bd Montmartre (`LAMPES`), entre les noms. Le kiosque du 23 est posé 14 m plus loin, devant le 21, sans enseigne : à sa place il cachait Le Phénix. Kiosque relevé devant le 13 (327,5 au sud) laissé : il cacherait Boemia.
+- **2 bd Haussmann (B1430)** : le mur repart du haut du magasin (`haussmann(…, bas)`), plus de ciel ; essai dans `t927`, rouge sur la v6.
+- **Coût** (contrôle du lieu, v6 puis v7) : 43 490 → 47 171 triangles au pire ; 1 590 220 → 1 624 428 octets ; téléchargés 1 185 535 → 1 210 832 ; appels 23 → 25 ; textures 21,9 Mio. Aucun matériau nouveau. Temps d'image non mesuré.
+- **Vie** : 150 passants, par cinquième de profondeur 32, 26, 25, 29, 38, jusqu'à 364 m sur 367 ; 38 voitures garées (40), dont l'essai vérifie qu'on sort.
+- **Limites** : le feu du 12 (333,3 au nord) coupe encore LE CAFÉ ZÉPHYR ou BRASSERIE de biais ; il tient à son passage piéton. En marchant, un tronc repasse devant un nom : l'essai juge de face, de l'axe et de la file opposée. Les noms des 9 et 9 bis (Kilo Chop) et du 16 ne sont pas mesurés, seulement regardés. Les feux ne comptent pas dans l'essai.
+- **Essai** : `t939-arbres-montmartre` ; cinq cas sur six échouent sur la v6 (`T939_PAQUET`), le sixième porte son contre-exemple.
+
+## Raccord avec `capucines` (T941, paquet v8)
+
+- **Porte** : barrière, voitures admises, `proto` 20, `aCote`. Ni `prendA` ni `cedeA` : le contrôle ouvre à 38 m (8 m/s), 74 m (14 m/s) et 34 m à pied ; au retour 37, 74 et 33 m ; deux lieux chargés au plus.
+- **Près de la porte** : quatre arbres du relevé et trois voitures garées à moins de 20 m ne sont plus posés (`arbres_releve`, `sans_garees`) ; `t939` applique la même règle au relevé.
+- **Rue de Marivaux** : elle repasse derrière la ligne de porte, hors du cadre du parent ; `repli.sol_garde` y garde le sol d'ici. Sans lui, trou de sol ou trottoir posé sur la chaussée.
+- **Bout de la rue de Marivaux (T944, v9)** : l'aire finissait aux bornes ; la caméra, 4,7 m derrière le joueur, en sortait, et `devant.ts` ouvre alors tout ce qui est devant lui, façades de côté comprises. L'aire va maintenant 5,5 m plus loin (`style.aire`, `style.sans_fermeture`) et un solide bas entre les bornes arrête le joueur où il s'arrêtait (`style.bornes_liees`). Essai `t944-marivaux` : 0 défaut, contre 9 010 sur 735 poses avec la v8 (`T944_PAQUET`). À moins d'un mètre d'une façade, elle s'ouvre encore, comme partout.
+- **Les autres bouts de rue (T945, v10)** : même cause, même remède, fait par le moteur (`style.recul`, 5,5 m). Feuille de sol élargie de 4 m à l'ouest (`cadre` à -79) pour la caméra au nord du boulevard Haussmann. Essai `t945-bouts` : huit bouts, tous en échec avec la v9 (`T945_PAQUET`).

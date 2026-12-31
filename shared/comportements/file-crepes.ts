@@ -244,6 +244,8 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
     else { g.dx = g.dy = 0; g.speed = 0; }
     // en chemin et arrêté net (un mât abordé pile en face, dont le détour du camion change de côté) : un pas de côté, toujours le même (T242)
     if (q.arr[k] < 0) pasDeCote(q, k, g, dt);
+    // B780 : deux voisins arrivés de la file se contournent d'un bloc
+    const devant = j ? q.line[j - 1] : ME; g.lien = q.arr[k] >= 0 && devant !== ME && q.arr[devant] >= 0 ? devant : undefined;
     go[k] = g;
     if (q.arr[k] >= 0 && d < ARRIVE && det.hypot(s.vx, s.vy) < 0.4) {               // à sa place : tourné vers le camion
       let a = det.atan2(COUNTER.y - s.y, T.x - s.x) + (j ? regard(q.graine, k) : 0) - s.h; a = det.atan2(det.sin(a), det.cos(a)); s.h += a * Math.min(1, 5 * dt);

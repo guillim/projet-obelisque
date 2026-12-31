@@ -1,8 +1,8 @@
 {
-  "//": "T800 : boulevard des Capucines et début du boulevard des Italiens, de l'Opéra à la porte vers `montmartre` (783 ; 1126), docs/details-capucines.md. Raccordé à `garnier` (T924). Le bout vers `montmartre`, encore fermé : façade automatique au bord du cadre (`cadre` finit à 396 ; le remettre à 364 au raccord). `style.aire` est tenue à la main, repère du lieu (origine à la porte, y le long du boulevard, x à droite, côté sud).",
-  "rang": 39,
+  "//": "T800 : boulevard des Capucines et début du boulevard des Italiens, de l'Opéra à la porte vers `montmartre` (783 ; 1126), docs/details-capucines.md. Raccordé à `garnier` (T924) et à `montmartre` (T941). `style.fronts_net` : ce que ce lieu dessine, le reste est à `montmartre`. `style.aire` est tenue à la main, repère du lieu (origine à la porte, y le long du boulevard, x à droite, côté sud).",
+  "rang": 38,
   "paquet": {
-    "version": 10,
+    "version": 13,
     "constructeur": "boutiques_capucines",
     "releve": {
       "bbox": [
@@ -35,6 +35,11 @@
           514.1,
           915.68,
           1.5
+        ],
+        [
+          783,
+          1126,
+          20
         ]
       ],
       "genre": "rue",
@@ -50,7 +55,7 @@
         -52,
         52,
         -8,
-        396
+        364
       ],
       "barriere": [
         -15.8,
@@ -63,7 +68,7 @@
         -14,
         14,
         0,
-        361
+        342
       ],
       "essences": {
         "Platanus-0": [
@@ -1174,6 +1179,13 @@
           25.0,
           18.25,
           40.5
+        ],
+        [
+          -19.83,
+          352.4,
+          -17.33,
+          360.4,
+          -57.8
         ]
       ],
       "sol": [
@@ -1334,14 +1346,6 @@
           297.3,
           6,
           6
-        ],
-        [
-          19.59,
-          381.87,
-          55.99,
-          360.87,
-          7,
-          3.4
         ]
       ],
       "sans_fermeture": [
@@ -1707,7 +1711,84 @@
         },
         "fond_reel": true,
         "sans_arbres": true
-      }
+      },
+      "ouverts": [
+        [
+          0,
+          364
+        ],
+        [
+          -45,
+          364
+        ]
+      ],
+      "fronts_net": [
+        [
+          -200,
+          -200,
+          200,
+          353.87
+        ],
+        [
+          -200,
+          300,
+          -18.6,
+          400
+        ],
+        [
+          -18.6,
+          353,
+          -17.5,
+          359.0
+        ]
+      ],
+      "voisin": [
+        {
+          "nom": "montmartre",
+          "zone": [
+            -80,
+            -8,
+            60,
+            364
+          ],
+          "sol": [
+            -19,
+            2,
+            19,
+            120
+          ],
+          "large_sol": 60,
+          "large": 19,
+          "pixels": 700,
+          "paires": true,
+          "yeux": [
+            3,
+            150,
+            40
+          ],
+          "barriere": [
+            -17.4,
+            17.2,
+            0.45
+          ],
+          "fondre": {
+            "z-mur-ombre": "z-mur-dos",
+            "z-mur-b": "z-mur",
+            "z-mur-dos-b": "z-mur-dos",
+            "z-mur-ombre-b": "z-mur-dos"
+          },
+          "fond_reel": true,
+          "leger": 60,
+          "sol_sans": [
+            [
+              25,
+              -25,
+              60,
+              2
+            ]
+          ]
+        }
+      ]
     }
   },
   "catalogue": {
@@ -2930,6 +3011,13 @@
         7.75,
         2.625,
         40.17
+      ],
+      [
+        767.352,
+        1137.096,
+        4.0,
+        1.25,
+        -17.63
       ]
     ],
     "carte": {

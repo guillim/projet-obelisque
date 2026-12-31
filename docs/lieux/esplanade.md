@@ -16,4 +16,15 @@ Esplanade des Invalides : relevé (T784), dessiné en cinq étapes (T785, 29 dé
 
 - **Ouvert** : porte au bout sud (−196 ; −975,2). Détail : `docs/details-esplanade.md`, « Ouverture vers `invalides` » ; limites : `docs/lieux/invalides.md`.
 - **Paquets** : `esplanade` v12 (2 052 148 octets, 58 691 triangles, 39 appels), `bourbon` v14 (sa vue de l'esplanade reprise). Les mesures du raccord 2 ci-dessus sont d'avant.
+- Chiffres d'avant T1060.
 - **Carte** : nom « Invalides » ; crédits dans `README.md`.
+
+## Péniches et murs nus (T1060, 30 déc.)
+
+- **Défaut** : au bord du quai, deux maisons de pierre de 7,5 m à combles, aux bouts bruns, un pan en l'air au-dessus. **Cause** : OpenStreetMap range parmi les `building` les bateaux à demeure (`boat`, `houseboat`), et le brouillon montait une façade sur chaque flanc des deux péniches du port des Invalides, (−457 ; −503) et (−489 ; −521). `plan_lieu.py` les écarte maintenant pour tout lieu (`BATEAUX`) ; `bourbon` écartait déjà les siens à la main.
+- **Rien à leur place** : le port bas n'est pas dessiné (le sol reste au niveau du quai jusqu'à l'eau) ; une péniche y serait posée sur des pavés (B1516).
+- **Murs de cour** : le noyau brun se voyait au fond de deux cours. `pan_nu` (T702, de `etoile`) les habille d'une façade et d'un toit, à partir de 2 m (`nu_mini`, 4 à l'Étoile), 10 cm derrière l'alignement (`RECUL_NU`) pour ne pas scintiller avec une façade voisine.
+- **Les trois paquets se lisent l'un l'autre** : monter les versions, renommer les trois fichiers, puis bâtir `esplanade bourbon invalides` jusqu'à retrouver les mêmes octets.
+- **Mesuré** (v12 → v13) : 2 052 148 → 2 054 928 octets (42 224 sous la limite), 58 691 → 58 948 triangles, 39 appels ; `bourbon` v15 1 547 964 octets (−2 400), `invalides` v10 1 472 732 (−176).
+- **Non vérifié** : iPhone, temps d'image, suites de rendu.
+- **Essai** : `t1060-bateaux`, rouge sur les paquets d'avant.

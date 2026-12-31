@@ -45,7 +45,7 @@ const gestes: Record<number, GesteVise> = {
   },
   [G.INDEX_PIGEONS]: (p, tg, _t, v) => {
     const de = borne(vers(v.x, v.z), 1.25), a = capIndex(tg, Math.abs(de) < 0.6 ? (de < 0 ? -0.6 : 0.6) : de), u = tg / STOP * SAUTS, bat = tg < STOP ? Math.sin(Math.PI * Math.min(1, (u % 1) / 0.45)) : Math.sin(Math.PI * sm(STOP, STOP + 0.35, tg)), vous = sm(STOP - 0.1, STOP + 0.25, tg);
-    sac(p); droite(p, 0.5 * Math.cos(a * 0.85) + 0.02, 1.2 + 0.16 * vous + 0.05 * bat, 0.1 - 0.5 * Math.sin(a * 0.85), 0.25, 0, 0.05); buste(p, 0.05 * vous, 0.25 * a); tete(p, 0.16 - 0.1 * vous, 0.75 * a, 0.17 * vous);
+    sac(p); droite(p, 0.5 * Math.cos(a * 0.85) + 0.02, 1.34 + 0.1 * vous + 0.05 * bat, 0.1 - 0.5 * Math.sin(a * 0.85), 0.25, 0, 0.05); buste(p, 0.05 * vous, 0.25 * a); tete(p, 0.16 - 0.1 * vous, 0.75 * a, 0.17 * vous);
   },
   // une grande poignée à vos pieds ; elle époussette ses gants, et vous salue d'une main
   [G.MIETTES]: (p, tg) => {
@@ -66,6 +66,8 @@ const gant = (s: number): THREE.BufferGeometry => colored([oeuf(0.016, -0.061, 0
 /** La main qui compte (T933), plus grande que nature : à 5 m, vue de la caméra du jeu, une vraie main fait quatre pixels. Paume et poignet, origine
  *  au creux de la main, paume vers +x, doigts vers le haut ; puis un doigt (origine : sa base), posé cinq fois. */
 const GRANDE = 2.1, BASES = [[0.038, 0.037], [0.048, 0.013], [0.048, -0.013], [0.038, -0.037], [-0.005, 0.044]] as const;
+/** Le gant à l'index tendu, de même (B1460). */
+const VISE = 1.8;
 const paume = (): THREE.BufferGeometry => colored([[new THREE.SphereGeometry(1, 8, 5).scale(0.02, 0.05, 0.044), CREME], [new THREE.CylinderGeometry(0.026, 0.034, 0.05, 7).translate(0, -0.055, 0), CREME], [new THREE.CylinderGeometry(0.0345, 0.0345, 0.008, 7).translate(0, -0.075, 0), REVERS]]);
 const doigt = (): THREE.BufferGeometry => colored([[new THREE.CapsuleGeometry(0.0115, 0.07, 2, 6).translate(0, 0.041, 0), CREME]]);
 /** Part levée du doigt n (0 à 3, puis 4 : le pouce, celui de Monique, qui essaie et retombe) à l'âge tg du compte. */
@@ -136,10 +138,13 @@ export const pigeons: Allure = {
     } });
     a.vetement({ large: 11, haut: 2, os: [B.spine_01], couleur: () => REVERS, coudre(m, i, j, o, w) { const y = m.R[B.spine_01].y + 0.055 - 0.05 * j, s = m.tranche(y), an = (i / 10) * Math.PI * 2; o.set((s.avant + s.arriere) / 2 + ((s.avant - s.arriere) / 2 + 0.03) * Math.cos(an), y, -(s.cote + 0.03) * Math.sin(an)); w[0] = 1; } });
     const main = new THREE.Vector3(), dir = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Euler(0, 0, 0, 'YXZ'), H = new THREE.Matrix4(), D = new THREE.Matrix4();
-    let tour = -1, jete = false, creux = 0;
+    let tour = -1, jete = false, creux = 0, tendu = 0;
     return (c, k, p, dt, e) => {
       const g = c.geste, h = p.st.h, compter = g === G.COMPTE_VOL, index = g === G.INDEX_PIGEONS || compter;
-      (index ? gi : gd).poser(k.os(B.hand_r)); gg.poser(k.os(B.hand_l)); per.poser(k.os(B.spine_03)); plu.poser(k.os(B.head));
+      // B1460 : l'index qui vise grandit avec le geste, autour du poignet ; la main ne se rouvre qu'une fois revenue à sa taille
+      tendu += Math.max(-5 * dt, Math.min(5 * dt, (g === G.INDEX_PIGEONS ? 1 : 0) - tendu)); const te = 1 + (VISE - 1) * tendu;
+      if (index || tendu > 0) gi.poser(M.multiplyMatrices(k.os(B.hand_r), D.makeScale(te, te, te).setPosition(MAIN[0] * (1 - te), MAIN[1] * (1 - te), MAIN[2] * (1 - te)))); else gd.poser(k.os(B.hand_r));
+      gg.poser(k.os(B.hand_l)); per.poser(k.os(B.spine_03)); plu.poser(k.os(B.head));
       // le sac descend au creux du bras quand la main compte
       creux += Math.max(-4 * dt, Math.min(4 * dt, (compter ? 1 : 0) - creux)); const av = 0.03 - 0.13 * creux;
       k.main(false, main, dir); sach.poser(M.compose(P.set(main.x + av * Math.cos(h), main.y + 0.03 - 0.18 * creux, main.z - av * Math.sin(h)), Q.setFromEuler(E.set(0, h, 0)), S.set(1, 1, 1)));

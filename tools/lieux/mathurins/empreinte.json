@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 9,
+  "version": 11,
   "constructeur": "boutiques_mathurins",
   "releve": {
    "bbox": [
@@ -839,6 +839,26 @@
        1100
       ]
      ]
+    ],
+    "garder": [
+     [
+      [
+       -14.808,
+       947.828
+      ],
+      [
+       -17.911,
+       946.705
+      ],
+      [
+       -16.856,
+       943.79
+      ],
+      [
+       -13.753,
+       944.913
+      ]
+     ]
     ]
    },
    {
@@ -1311,11 +1331,246 @@
      ]
     ]
    }
-  ]
+  ],
+  "pres": [
+   {
+    "cle": "mtarome2",
+    "metier": "beaute",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -220.979,
+    "y": 923.596,
+    "nx": -0.968159,
+    "ny": -0.250335,
+    "demi": 5.25,
+    "haut": 2.78
+   },
+   {
+    "cle": "mtchrysope",
+    "metier": "bijoux",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -110.234,
+    "y": 912.262,
+    "nx": 0.339431,
+    "ny": -0.940631,
+    "demi": 2.8,
+    "haut": 3.1
+   },
+   {
+    "cle": "mtpiada",
+    "metier": "restaurant",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -46.046,
+    "y": 924.976,
+    "nx": -0.336855,
+    "ny": 0.941556,
+    "demi": 4.9,
+    "haut": 3.1
+   },
+   {
+    "cle": "mtcoulisses",
+    "metier": "cafe",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -65.724,
+    "y": 917.936,
+    "nx": -0.336836,
+    "ny": 0.941563,
+    "demi": 1.8,
+    "haut": 3.019
+   },
+   {
+    "cle": "mtgreville",
+    "metier": "cafe",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -80.577,
+    "y": 912.622,
+    "nx": -0.336851,
+    "ny": 0.941558,
+    "demi": 2.575,
+    "haut": 3.1
+   },
+   {
+    "cle": "mtserrurier",
+    "metier": "restaurant",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -225.959,
+    "y": 858.783,
+    "nx": -0.363599,
+    "ny": 0.931555,
+    "demi": 6.6,
+    "haut": 2.78
+   },
+   {
+    "cle": "mtserrurier2",
+    "metier": "restaurant",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -216.056,
+    "y": 856.635,
+    "nx": 0.967979,
+    "ny": 0.251032,
+    "demi": 3.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "mtophelie",
+    "metier": "hotel",
+    "auto": true,
+    "variante": 2,
+    "version": 2,
+    "x": -96.282,
+    "y": 900.66,
+    "nx": 0.998385,
+    "ny": 0.056819,
+    "demi": 3.3,
+    "haut": 2.78
+   },
+   {
+    "cle": "mtophelie2",
+    "metier": "hotel",
+    "auto": true,
+    "variante": 2,
+    "version": 2,
+    "x": -103.455,
+    "y": 904.356,
+    "nx": -0.33929,
+    "ny": 0.940682,
+    "demi": 4.0,
+    "haut": 2.843
+   },
+   {
+    "cle": "mtecrins",
+    "metier": "bijoux",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": -158.532,
+    "y": 884.49,
+    "nx": -0.339296,
+    "ny": 0.94068,
+    "demi": 4.55,
+    "haut": 3.1
+   },
+   {
+    "cle": "mtecrins2",
+    "metier": "bijoux",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": -163.795,
+    "y": 877.199,
+    "nx": -0.981528,
+    "ny": -0.191319,
+    "demi": 3.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "mtwicket",
+    "metier": "cafe",
+    "auto": true,
+    "variante": 4,
+    "version": 1,
+    "x": -179.217,
+    "y": 877.146,
+    "nx": -0.336943,
+    "ny": 0.941525,
+    "demi": 4.6,
+    "haut": 2.872
+   },
+   {
+    "cle": "mttrinitaires",
+    "metier": "hotel",
+    "auto": true,
+    "variante": 3,
+    "version": 2,
+    "x": -191.927,
+    "y": 872.597,
+    "nx": -0.336946,
+    "ny": 0.941524,
+    "demi": 6.5,
+    "haut": 2.503
+   },
+   {
+    "cle": "mtgreville2",
+    "metier": "cafe",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -84.456,
+    "y": 905.31,
+    "nx": -0.998572,
+    "ny": -0.053425,
+    "demi": 3.3,
+    "haut": 2.78
+   },
+   {
+    "cle": "mtcanberra",
+    "metier": "hotel",
+    "auto": true,
+    "variante": 0,
+    "version": 2,
+    "x": -187.203,
+    "y": 884.567,
+    "nx": 0.329069,
+    "ny": -0.944306,
+    "demi": 4.6,
+    "haut": 2.987
+   },
+   {
+    "cle": "mtpharmacie",
+    "metier": "pharmacie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -180.592,
+    "y": 886.871,
+    "nx": 0.329065,
+    "ny": -0.944307,
+    "demi": 1.8,
+    "haut": 3.1
+   }
+  ],
+  "pres_coupe": {
+   "entiers": [],
+   "tailles": [],
+   "fonds": [
+    "mathurins-sol"
+   ]
+  }
  },
- "sha256": "e2cda0cbbcf2b54bf0b0fbc798e47893e3e170ba41d368c7f325654b532bfa40",
+ "sha256": "c9ef5a0a31c7d5f367cb9156815a5404f193b6dc6533e53948caaf735c003e14",
  "annexes": {
   "mathurins-tronchet-v1.txt": "928d10660c4d00f984c304d9d7e7c0c38bf9a3c0d75c32d8f80ad6fb70723065",
   "mathurins-augustin-v3.txt": "03fb9b18516778278c5f0aa22d4cb12b2635df6a40ebfd819fbe2368a9ca6f33"
+ },
+ "pres": {
+  "mathurins-pres-mtarome2-v1.txt": "52b1f0b62492c3c9697c01fdb20e6f670195e0bf9fb7ea4b4d04d25069b0a1cf",
+  "mathurins-pres-mtchrysope-v1.txt": "2dbb15d63e98be57b943bb3a352959b24f282624c0d40159a05ac3336ad236e7",
+  "mathurins-pres-mtpiada-v1.txt": "9876d01e1afb6c8a9019c5dce06c4e0d7e7c9a0ac0c8f5ea95de78e3491504da",
+  "mathurins-pres-mtcoulisses-v1.txt": "5a9a92edb5a1627b6be87ef44c1e8390fa79743a360a3d4f8040212a80e7b35f",
+  "mathurins-pres-mtgreville-v1.txt": "d21c180da5946a9aef018882ca198c77bc89c8c8f897acaee266d574031ae790",
+  "mathurins-pres-mtserrurier-v1.txt": "a2a51f70c48298718281c30da0b22118fab212def84b8bf11f4d826bf77e8ca7",
+  "mathurins-pres-mtserrurier2-v1.txt": "2b02106856bf61d575df0b3740dfc26038928d4f0ebba8583f5a0097e4510d9f",
+  "mathurins-pres-mtophelie-v2.txt": "0760f13eba7eb9d9b8028ee282d8def4820867a215cf59d6cc247d981cd14be6",
+  "mathurins-pres-mtophelie2-v2.txt": "7a751c8b55522c54653a6918f05fa3b223847c91a45581eac9ef7d861b4394d9",
+  "mathurins-pres-mtecrins-v1.txt": "f2a316c3cc50771a6707de0611e8bc8780451f62eb82186aedf23c30df451d56",
+  "mathurins-pres-mtecrins2-v1.txt": "d3e34b5d6ccc0b6d6da598ac04033e4e53db64fba26d826ca7257a83b69d683e",
+  "mathurins-pres-mtwicket-v1.txt": "8e08f6a37e8d28e46d211873c923f66df8f82d381f31c5a397ef11fe89fcaa76",
+  "mathurins-pres-mttrinitaires-v2.txt": "b47ee1de879d555ea0085383a5e5a0eb2868f100ab350679aa0e94bef16192b4",
+  "mathurins-pres-mtgreville2-v1.txt": "d1defd39b65fe3323c1eea5a6f8a58a93890898a9687a5b5485da7655d31f423",
+  "mathurins-pres-mtcanberra-v2.txt": "e620f86f34350845a181f00bc21b3a244d7714a55486ef74afe3120a41ded214",
+  "mathurins-pres-mtpharmacie-v1.txt": "24470f62585b2635434ccc2d2c8ac5a0aed467c38d2310a1c2a3670f04a3954b"
  }
 }

@@ -101,3 +101,7 @@ Rebâti parce qu'il montre le carrefour, les arbres et la rive nord de `maubeuge
 ## B1101 : plus de façades en travers de la rue de Dunkerque (29 déc., paquet v12)
 
 Deux points de plus dans `ouverts` ôtent les deux façades qui fermaient le cadre en travers de la rue de Dunkerque : `maubeuge3` v15 dessine cette rue jusqu'au bout. Cause, reste et essai : `maubeuge3.md`, B1101. 31 appels, 49 842 triangles au pire, paquet 1 682 420 puis 1 681 428 octets.
+
+## T1022 : les retours sans commerce peint (B1151, 30 déc., paquet v13)
+
+`rdc_sobre` "retours" : les fronts des rues de côté perdent leurs arcades et devantures peintes, comme à `fayette` (B961). 52 591 triangles au pire, 1 681 428 puis 1 710 744 octets. Essai : `b1151-retours.test.mjs`, rouge sur le paquet d'avant.

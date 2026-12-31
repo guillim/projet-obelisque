@@ -97,7 +97,7 @@ node ../docs/marketing/source/compose.mjs                         # bannière, a
 - **La carte.** Les images datent du 23 déc. 2026 et ne montrent que la place et ses abords. Depuis, le jeu s'étend aux rues autour, jusqu'à l'Étoile, au Louvre, à l'Opéra, à la gare Saint-Lazare et à la place de Clichy. Ne plus écrire « une seule place » ; ne pas écrire « tout Paris » non plus.
 - **Multijoueur.** En ligne depuis le 24 déc. 2026 (SE CONNECTER, serveur gratuit, 48 joueurs au plus, une minute environ pour se réveiller), mais jamais essayé entre de vrais téléphones. Ne pas en faire l'accroche avant cet essai.
 - **Téléphone, en paysage.** Le jeu est fait pour cela ; ne rien promettre sur ordinateur.
-- **Fluidité.** Le seul chiffre relevé : sur l'iPhone du propriétaire, le rapport du jeu a donné 60 images par seconde dans ses quatre vues de mesure, les deux paquets chargés (23 déc. 2026, version `1f921fd` ; `docs/domaines/livraison.md`). Le citer avec ce contexte, jamais comme une promesse pour tous les téléphones.
+- **Fluidité.** Le seul chiffre relevé : sur l'iPhone du propriétaire, le rapport du jeu a donné 60 images par seconde dans ses quatre vues de mesure, les deux paquets chargés (23 déc. 2026, version `1f921fd` ; `docs/domaines/livraison/histoire/copies.md`). Le citer avec ce contexte, jamais comme une promesse pour tous les téléphones.
 - **Jeu original.** Ne le comparer à aucun jeu existant, ne nommer ni jeu ni studio, pas même « dans le style de » (`CLAUDE.md` §3). Pas de marque de voiture.
 - **Paris.** Le plan vient d'OpenStreetMap et des données ouvertes de la Ville de Paris ; le projet est indépendant, rien ne doit laisser croire à un partenariat.
 - Pas de nombre de joueurs, de citation, de note ni de prix : il n'y en a pas.

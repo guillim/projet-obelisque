@@ -158,7 +158,7 @@ def relever(lieu, dossier):
     # T633 : `releve.opencities` dans la fiche (lieux neufs) : égout mesuré par immeuble, et liste des commerces hors dépôt
     oc = None
     if LIEUX[lieu].get('opencities'):
-        if not OC.present(dossier): raise SystemExit('fichiers OpenCities absents : python3 tools/lieux/lieu.py %s --releve' % lieu)
+        if not OC.present(dossier): raise SystemExit('fichiers OpenCities absents : python3 tools/map/releves.py %s --dossier %s --fetch' % (lieu, dossier))
         scene, rue = OC.lire(dossier); oc = OC.joindre(batis, scene, P, LIEUX[lieu]['cadre'])
         L = OC.commerces(rue, P, LIEUX[lieu]['cadre']); OC.ecrire_commerces(lieu, dossier, L); oc['commerces'] = len(L)
     res = {'source': "© les contributeurs d'OpenStreetMap (ODbL) ; Ville de Paris, opendata.paris.fr (ODbL)" + (' ; ' + OC.CREDIT if oc else ''), 'lieu': lieu, 'cadre': LIEUX[lieu]['cadre'],

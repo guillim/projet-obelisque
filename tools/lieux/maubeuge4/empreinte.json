@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 12,
+  "version": 13,
   "constructeur": "chapelle",
   "releve": {
    "bbox": [
@@ -716,7 +716,7 @@
    "voisines_distinctes": "fronts",
    "variantes": true,
    "fronts_par_immeuble": true,
-   "rdc_sobre": true,
+   "rdc_sobre": "retours",
    "terrasses": 0,
    "repli": {
     "nom": "maubeuge3",
@@ -762,5 +762,5 @@
    ]
   }
  },
- "sha256": "1406f0ccaf34199e5e28fdfa2104ac9cf53ddb8a9a25f1e3e8d6474c5dd533f4"
+ "sha256": "abe69f45a5d139172cbf31c19c19199207acc055339fbf1d3de8d408cfa3a13a"
 }

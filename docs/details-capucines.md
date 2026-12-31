@@ -57,7 +57,7 @@ Dates et auteurs ci-dessous : de mémoire, non vérifiés.
 - **Coût** (contrôle du lieu, avant puis après) : 1 295 060 puis 1 245 852 octets ; 24 828 puis 23 766 triangles au pire ; 20 appels et 17,5 Mio de textures, inchangés.
 
 ### Reste à faire à l'œil
-- Au bout, passé y 362 : fermé par T924 (sol et façade), à rouvrir au raccord avec `montmartre`.
+- Au bout, passé y 362 : `montmartre` depuis T941 (sol commun jusqu'à y 363).
 - Les réverbères restent presque noirs vus de près (les feux et les arcades répétées sont repris par T853).
 - La ligne d'axe ne se dédouble pas avant les refuges, comme elle le fait sur les photos.
 
@@ -75,7 +75,7 @@ Dates et auteurs ci-dessous : de mémoire, non vérifiés.
 ### Rue de Marivaux, au bout à droite (T865, paquet v4)
 - **Ce que c'était** : pas un immeuble. La rue de Marivaux (relevé OSM : du boulevard à la place Boieldieu) coupe en biais le coin du cadre, passé la porte de sortie. Le brouillon fermait là les deux bords du cadre par des façades nues (`bouts`) : 19 m sur le bord du fond, de (806 ; 1102) à (819 ; 1088), et 13 m sur le bord droit, de (819 ; 1089) à (809 ; 1080), toutes deux en travers de la chaussée que `montmartre` ouvre (135 points à `t715-murs`).
 - **Correction** : `bouts_sans` ôte ces deux pans (leur ombre au sol reste, le sol ne change pas). À la place, `fonds` pose le vrai front est de la rue, celui de l'îlot d'en face (relevé : de (811,3 ; 1122,3) vers (820,9 ; 1069,0), égout 24 à 25 m), sur 42 m, 7 étages, 0,5 m en retrait dans l'îlot : `montmartre` dessine ce même front, qui le cachera quand les deux lieux seront montrés ensemble.
-- **Vu du boulevard** (trottoir nord, au bout) : une façade à fenêtres là où se dressait le pan nu. Son pied flottait 0 à 20 m au-delà du sol ; T924 a prolongé le sol. Ce `fonds` est à ôter au raccord avec `montmartre`.
+- **Vu du boulevard** (trottoir nord, au bout) : une façade à fenêtres là où se dressait le pan nu. Son pied flottait 0 à 20 m au-delà du sol ; T924 a prolongé le sol. Ce `fonds` est ôté depuis T941 : `montmartre` dessine la rue.
 - **Coût** (contrôle du lieu, v3 puis v4) : 1 483 020 puis 1 483 372 octets ; 1 105 291 puis 1 105 637 téléchargés ; 38 458 puis 38 492 triangles au pire ; 20 appels et 19,2 Mio de textures, inchangés.
 
 ### Lieu assemblé (T912, paquet v5)
@@ -125,7 +125,7 @@ Mesures sur des vues Panoramax redressées (Etalab 2.0 : 5 nov. 2017, nov. 2024,
 
 ### Raccord avec `garnier` (T924, paquet v8)
 - **Vue du parent** : `style.repli` tiré du paquet de `garnier` ; `style.ecran` ôté.
-- **Bout vers `montmartre`** : `style.cadre` finit à 396 au lieu de 364. Le sol continue 32 m derrière la barrière et le bord du cadre se ferme d'une façade automatique : ni vide ni bout de sol, vu de trois points au bout du boulevard.
+- **Bout vers `montmartre`** : fermé par un sol prolongé et une façade automatique jusqu'à T941, qui les ôte.
 - **Chargement** : `aCote` et `prendA` 130 au catalogue (`moteur.md`). La rue arrive de côté : la barrière est devant la voiture au dernier virage seulement.
 - **Coût** (contrôle du lieu, v7 puis v8) : 46 443 puis 50 351 triangles au pire ; fichier 1 724 952 puis 1 789 836 octets ; téléchargés 1 286 667 puis 1 335 480 ; appels 22 puis 27 ; textures 22,1 puis 22,3 Mio ; matériaux 15 puis 17 ; `camera-coupe` 503 puis 502 poses.
 - **Reste sous les plafonds, pour `montmartre`** : 9 649 triangles, 307 316 octets, 264 520 téléchargés, 13 appels, 1,7 Mio.
@@ -137,3 +137,9 @@ Mesures sur des vues Panoramax redressées (Etalab 2.0 : 5 nov. 2017, nov. 2024,
 - Mur de `garnier` resté dans l'aire (`t715-murs`) : plafond connu porté de 159 à 164 points ; même mur, un potelet déplacé n'en cache plus 6. Ôté par T924 (B1216).
 - À relever pour chacun : `lignes` (sens et files), `bordures_depuis`, `debouches` et l'aire des rues latérales.
 - Ordre qui évite les reprises : ôter les vérandas d'abord (elles changent les fronts), puis tracer l'aire jusqu'aux murs avec des boîtes qui se recouvrent, puis lire `node test/lieu.mjs <nom> --banc`, enfin les teintes.
+
+### Raccord avec `montmartre` (T941, paquet v11)
+
+- **Partage des façades** (`style.fronts_net`) : `capucines` s'arrête à y 353,9 au sud (coin du 15 Italiens) et à y 363,9 dans la rue du nord ; `montmartre` commence juste après. `MAISONS`, `NUS` et `PATINE` des deux fichiers de devantures suivent ces bouts.
+- **Vue de l'enfant** : `style.voisin` tiré du paquet de `montmartre` (3 403 triangles), façades du côté sud depuis 8 m avant la porte : sans elles, un pan nu restait à côté du 15 Italiens.
+- **Aire** : une boîte de plus en biais au coin de la rue du nord ; sans elle, le contrôle y trouvait un piéton coincé en (769 ; 1137).

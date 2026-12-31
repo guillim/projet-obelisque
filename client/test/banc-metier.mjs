@@ -58,7 +58,8 @@ try {
       const panne = await z.allerZones(q.x, q.y, { x: 0, y: 0 }, () => new Promise(r => setTimeout(r, 100))); z.lacherCible(); return panne && panne.technique;
     }, lieu);
     if (raison) { console.error(`${demo} : le lieu ${LIEU} ne s'ouvre pas : ${raison}`); code = 1; await ctx.close(); continue; }
-    const etat = () => page.evaluate(([l, c]) => { window.__game.run(2); window.__game.render(true); const z = window.__game.zones().zones.find(q => q.nom === l); return { zone: z?.etat, ...z?.pres?.find(q => q.cle === c) }; }, [LIEU, CLE]);
+    // une page `#test` n'a pas de boucle d'animation : sans cet appel, le chantier de la devanture reste où `allerZones` l'a laissé (T1062)
+    const etat = () => page.evaluate(async ([l, c]) => { (await import('/src/jeu/zones.ts')).imageDesZones(true, false, false); window.__game.run(2); window.__game.render(true); const z = window.__game.zones().zones.find(q => q.nom === l); return { zone: z?.etat, ...z?.pres?.find(q => q.cle === c) }; }, [LIEU, CLE]);
     let e; for (const fin = Date.now() + 420000; Date.now() < fin;) { e = await etat(); if (e.montree || e.etat === 'echec') break; await page.waitForTimeout(100); }
     if (!e.montree) { console.error(`${demo} : la devanture ne se montre pas (${JSON.stringify(e)})`); code = 1; await ctx.close(); continue; }
     for (const [nom, d, a] of vues) {

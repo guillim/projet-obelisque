@@ -6,6 +6,8 @@ import { nearCar } from '../etat';
 import { action } from '../actions';
 import { icone } from '../icones';
 import { flying } from '@shared/balloon';
+import { voitureProposee } from '@shared/sprint';
+import { partSprint } from '../sprint';
 import { t } from '../langue';
 
 const enterBtn = el('enter');
@@ -18,7 +20,7 @@ action({
   hud: () => {
     // T64a, T64e : devant la porte du passage ou la mosaïque, le même bouton sert à autre chose et change de libellé
     const u = usageMonter();
-    body.classList.toggle('near', mode === 'foot' && (nearCar >= 0 || u !== null) && !lulled() && !flying(meBody.fly));
+    body.classList.toggle('near', mode === 'foot' && (voitureProposee(nearCar, partSprint()) || u !== null) && !lulled() && !flying(meBody.fly));
     const txt = u ? u.libelle() : t('monter'), ic = u ? u.icone : 'monter';
     // l'icône compte aussi : devant une trottinette le mot est le même que devant une voiture
     if (txt !== enterTxt || ic !== enterIcone) { enterTxt = txt; enterIcone = ic; enterBtn.innerHTML = `${icone(ic)}<b>${txt}</b>`; enterBtn.classList.toggle('long', txt.length > 9); enterBtn.setAttribute('aria-label', u ? u.aria() : t('monterAria')); }

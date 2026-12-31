@@ -16,6 +16,8 @@ OCRE, QUAI = (208, 190, 156), (181, 168, 143)
 NORD, FOND, EGOUT, PORCHE, PAVILLON = 150.0, 170.0, 16.0, 3.2, 10.3
 # cour d'honneur : demi-largeur, nu sud ; pavillon d'angle carré et sa pile ; demi-largeur des portails ; travée des longs côtés, travée des avant-corps
 COUR, SUD, ANGLE, PILE, PORTAIL = 31.8, 269.6, 4.8, 1.25, 7.6
+# biais des bouts de l'avant-corps, dans la galerie : cosinus et sinus de l'angle avec le mur (B1262)
+BIAIS = 0.8, 0.6
 AVANT = 13.0; TRAVEE_COUR = (SUD - FOND - 2 * ANGLE - AVANT) / 20
 # devant les piles, jamais devant une arcade ni l'avant-corps : on entre dans la galerie sans buter
 CANONS_COUR = [(-29.2, y) for y in (182.5, 190.2, 197.9, 205.6, 230.15, 237.85)]
@@ -243,6 +245,8 @@ class Facades:
             m = AVANT / 6 - 1.2
             for q in range(4): c, l = (g0 + m / 2, m / 2) if q == 0 else (g1 - m / 2, m / 2) if q == 3 else (g0 + q * AVANT / 3, m); self.solide(X, y(c), 0.4, l, 'zone-colonne', 7.0)
             self.solide(-n[0] * 35.6, y((g0 + g1) / 2), 1.0, AVANT / 2, 'zone-pavillon', 7.0)
+            # B1262 : ce mur avance de 1,2 m ; un biais invisible à chaque bout mène devant lui, on y glisse au lieu de buter sur l'angle
+            for c, v in ((g0, -1), (g1, 1)): k = v * sens; self.solide(-n[0] * (34.55 + 0.75 * BIAIS[1] + 0.2 * BIAIS[0]), y(c + v * (0.75 * BIAIS[0] - 0.2 * BIAIS[1])), 0.75, 0.2, 'zone-pavillon', 7.0, -n[0] * BIAIS[1], k * BIAIS[0])
             for u in (ANGLE, g1): self.lucarnes_cour(o, t, n, [u + (i + 0.5) * w for i in range(10)])
         # petits côtés : cinq arcades de part et d'autre du portail
         l = (COUR - ANGLE - PORTAIL) / 5; r = 0.278 * l; m = l / 2 - r

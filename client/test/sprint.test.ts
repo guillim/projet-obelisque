@@ -1,6 +1,6 @@
 // Les trois allures au stick (shared/sprint.ts) : marche, course, sprint, chacune tenue sur une plage ; le vrai pas du marcheur.
 import { expect, it } from 'vitest';
-import { ALLURES, allure, elanNeuf, pasElan, SPRINT } from '@shared/sprint';
+import { ALLURES, allure, elanNeuf, pasElan, SPRINT, voitureProposee } from '@shared/sprint';
 import { avancer, DEFAULT_WALKER, makeWalker } from '@shared/walker';
 
 const V0 = DEFAULT_WALKER.speed, DT = 1 / 60;
@@ -35,4 +35,11 @@ it('le pouce tremble : le sprint tient à la même vitesse ; il ne part pas d’
 it('pas d’élan contre un mur ni en demi-tour ; un virage court le rend', () => {
   const e = elanNeuf(); for (let i = 0; i < 180; i++) expect(pasElan(e, 1, 0, 0.2, 0, V0, DT)).toBe(V0);
   const j = joueur(); j.va(2, 1); j.va(0.1, 1, Math.PI); expect(j.e.k).toBeLessThan(0.8);
+});
+it('B792 : passer au sprint près d’une voiture ne fait pas clignoter MONTER ; à la course, il est là', () => {
+  // voiture à 2 m sur le côté, proposée à moins de 3,8 m (jeu/pas.ts) ; images comptées bouton affiché pendant le passage
+  const passe = (m: number) => { const j = joueur(); j.va(3, m); let n = 0; const x0 = j.s.x + 6;
+    for (let i = 0; i < 240; i++) { const [v] = j.va(1 / 60, m); expect(v).toBeGreaterThan(0);
+      if (voitureProposee(Math.hypot(j.s.x - x0, 2) < 3.8 ? 0 : -1, j.e.k)) n++; } return n; };
+  expect(passe(1)).toBe(0); expect(passe(0.7)).toBeGreaterThan(60);
 });
