@@ -11907,6 +11907,63 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - **Limites.** Les durées GitHub des morceaux dans `durees-essais.json` sont des parts estimées de la durée d'avant, pas des mesures : le premier passage de `main` les refait (T1200). Le premier essai d'une tranche part d'un état neuf au lieu de celui laissé par l'essai d'avant : aucun écart d'état ni d'`expect` ici, sur une passe par morceau. Le total de CPU monte de 1 à 9 s par fichier coupé (le jeu est importé dans chaque morceau). `shared/gp-enligne.ts` cite l'ancien nom (B1626).
 - **Non lancé** : vitest entier, `--fast`, essais de rendu.
 
+## T1230b — Rue d'Amsterdam : intérieurs posés par l'outil (31 déc. 2026)
+
+T1230 jusqu'à la fusion : `main` avait donné ce numéro à la tête du héros. B1631, réservé ici, a aussi été pris sur `main` : tout est en B1630. Les messages de commit et deux commentaires de `pres_auto.py` disent encore T1230.
+
+`pres_auto.py amsterdam --poser --batir`, sans retouche ; un agent de devanture passera plus tard, numéro par numéro.
+
+- **Posé** : 37 façades sur 61. Hôtel 8, vêtements 6, restaurant et opticien 5, café 3, boulangerie, coiffeur et bazar 2 chacun, restauration rapide, pharmacie, librairie et chocolatier 1 chacun. `singes`, faite à la main, est intacte.
+- **Posé puis retiré** (décision du propriétaire, 31 déc.), huit boutiques à reprendre par l'agent de devanture. `pres_auto.py amsterdam --retirer`, puis `clichy` et `havre` recoupés depuis leur paquet de `main` : devanture, vitrine peinte et mur de dos de la v20 rendus ; seuls changent quelques triangles de sol et de murs mitoyens, recoupés pour les boutiques d'à côté. Ni paquet ni entrée de fiche.
+
+| Retirée (façade) | Métier | Pourquoi |
+|---|---|---|
+| `amcadets`, `ampharma2`, `ampassepied` | restaurant, pharmacie, restaurant | étoile de soleil qu'aucune variante de 0 à 11 n'éteint (B1630) |
+| `amvizir` 6,5 m, `ambrochecoin` 4,8 m, `ampixelou` 3,05 m | restauration rapide (2), téléphones | `t743`, clarté : écart 0,021, 0,031 et 0,106 pour 0,02 ; les sommets luisants (rugosité 51) des murs de côté |
+| `amquille` 3,05 m | cave | `t743`, 146 sommets lus pour 300 : presque tout y est en modèles posés |
+| `amcourrier` 8 m | agence | `t995`, 2 315 triangles pour 2 640 ; 2 593 à la meilleure variante |
+
+- **Non posé** : `ampecule`, `amsante`, `amdupotager`, `amaudition`, `ampotager` (local vide) ; `amoswald`, `amcarats`, `amcordonnier`, `ambouchon`, `amquatre` (2,4 m, trop étroit) ; `amjadeline`, `ampoke`, `ambol` (cantine asiatique, T1061) ; `ammarche` (supérette) ; `amvapeurs` (écran).
+- **Poids** : `amsterdam` v20 → v21, 1 627 096 → 1 636 820 octets, +456 triangles ; `clichy` v13 → v14, +44 octets ; `havre` v28 → v29, +292 octets (2 070 308 sur 2 097 152, il en reste 26 844). 37 paquets de boutique, 817 528 octets en tout, chargés un par un à l'approche ; le plus lourd, `amcaraque`, 38 468.
+- **Machine** : 7 min 46 s pour poser et bâtir, 4 min environ pour refaire après deux changements de `variante` : `amoptcont` 3 → 5 (deux étoiles éteintes), `ampharma2` 1 → 3 (une sur deux).
+- **À l'image** : 24 boutiques de face et de biais, trois vues de la rue. Ni lame grise, ni mur debout, ni trou vus. L'échange se voit : les livres peints de `amquille` deviennent une cave, les mannequins de `amgriffes` disparaissent.
+- **Trois pièces au plus à la fois** (`PRES.MONTREES`) : rue étroite, petites boutiques des deux côtés. En arrivant d'un coup à 7 m en face de `ampoucinet`, `amgrandoptique` ou `amberlingot`, trois voisines étaient déjà montrées et la vitrine d'en face restait peinte ; à 3,5 m, sur le trottoir, sa pièce est là.
+
+**Contrôles adaptés aux petites façades** (décision du propriétaire, 31 déc.). Petite : moins de 4 m au relevé, soit 20 des 67 façades posées de tous les lieux (16 ici, 2 à `tronchet`, 2 à `mathurins`). À 4 m et plus, les bornes sont exactement celles d'avant, et un essai le vérifie façade par façade.
+
+| Essai | Avant, et toujours à 4 m et plus | Sous 4 m | Boutiques rendues vertes | Casse essayée, puis remise |
+|---|---|---|---|---|
+| `t995`, triangles | plus de 330 par mètre de façade | plus de 330 par mètre entre les piles (957 à 3,30 m) | `amreserve` 1 064, `amgriffes` 1 088 | sans sa caisse, 868 ; sans un chapeau, 932 : rouge |
+| `t995`, même garniture | une maison | deux maisons au plus, à plus de 30 m (deux fois `PRES.CACHE`) | `amvalleuses` et `amcabourg`, à 146 m | un troisième hôtel pareil, ou les deux à 17 m : rouge |
+
+Hôtel : deux garnitures seulement jusqu'à 5,30 m, quatre à 6,35 m (variantes 0 à 7 mesurées sur neuf largeurs).
+
+**Deux contrôles corrigés, sans toucher à une borne chiffrée** (décision du propriétaire, 31 déc.) :
+
+- **`t995`, mur caché cédé par le lieu.** L'essai le jugeait au nom de sa maille : ici, le bâti est rangé avec le mobilier des façades, et se voyait refuser les 2,97 m (le plafond de la salle) permis à un mur caché. Il le reconnaît maintenant à sa profondeur : le triangle entier derrière la glace. Dix façades en avaient besoin, toutes ici, avec un mur haut de 2,96 m, à 0,62 m au moins de la glace : `ammilet`, `amlame`, `ammarlowe`, `amnika`, `ammalina`, `ampoucinet`, `amextreme`, `amcabourg`, `amgrandoptique`, `ammiche` (deux autres sont parties avec le retrait). L'essai les donne toutes d'un coup au lieu de s'arrêter à la première. Casse sur `ammilet` : ce mur monté à 3,06 m, ou avancé à 2 cm de la façade, est refusé.
+- **`b1108`, socle du voisin.** `amestuaire` et `ampoucinet` rejoignent `SOUBASSEMENTS` : à chaque bout, la pierre d'à côté a un socle de 0,50 m avancé de 6 cm, devant un mur à fleur que le retour touche bien. L'exception, resserrée pour les sept boutiques de la liste, ne vaut que sous 0,60 m et là où un socle dépasse vraiment le mur ; le retour doit alors toucher ce mur, à 3 cm près. Casse : retour reculé de 4 cm au pied, rouge à 0,3 m ; reculé en haut, rouge à 2,5 m et 2,7 m. Vu en passant : ce socle n'a pas de face d'about, ni ici ni aux Mathurins ; de biais on y voit le mur derrière lui, pas le ciel.
+
+**Outil, première correction : sans effet sur les paquets.** L'essai T1056 de `garnitures-metiers` dépassait ses dix minutes (766 s ici, 390 s sur `main`, les deux en même temps) : `ouvrir_chez` demandait `effacee` pour chaque boutique de chaque maille, et relisait toutes les fiches à chaque fois ; chaque rue posée l'allongeait. La réponse sert maintenant à toute la rue. Rue refaite de zéro avec l'outil corrigé : paquets, fiches et versions identiques à l'octet ; coupe du lieu et des voisins 192 s → 95 s.
+
+**Outil, seconde correction : la vue lointaine n'est plus taillée** (rouge de `t666` sur la PR, absent de ma première liste d'essais). Les salles posées découpaient à leur bord `loin-amsterdam-volumes` dans `havre` (186 triangles devenus 414) et `repli-volumes` dans `clichy` (252 devenus 312) : 107 éclats de moins de 0,90 m pour 71 admis. Ces mailles sont masquées dès que `amsterdam` est ouvert, et une boutique n'est montrée que son lieu ouvert : `percer` range maintenant entiers leurs triangles qui traversent une salle (8 et 17), sans les tailler. Ne plus y toucher du tout a été essayé et repris : `t995` (B1477) exige que ces murs soient rangés. `havre` pèse 2 070 308 octets au lieu de 2 073 104, `clichy` 1 657 756 au lieu de 1 658 676. Paquets d'`amsterdam` et des boutiques alors posées identiques à l'octet. Autres lieux : aucun ne porte de coupe de ce genre, et la coupe passée sur chacun des 54 paquets, avant et après la correction, rend le même résultat à l'octet. Seuls `havre` et `clichy` changent.
+
+**Contrôles**, `main` (a9864b6b7) fusionné : `check --lieu amsterdam clichy havre` vert (457 essais), `tsc` et `docs.mjs` verts ; `garnitures`, `t736`, `t737`, `t758` 109 verts sur 109 ; les 157 autres fichiers d'essais qui citent `amsterdam`, `havre` ou `clichy`, ou qui parcourent les lieux (trouvés par grep, avec `t666`, `t743`, `t995`, `b1108`, `t1028` et `commerces`) : 2 157 verts sur 2 157, plus aucun rouge. Paquets des autres lieux identiques à l'octet à ceux de `main`. **Non faits** : vitest entier, essais de rendu, photos après le retrait des huit boutiques, temps d'image, iPhone, nuit.
+
+**Relecture après la fusion (PR 465)** : aucun défaut visible trouvé. À régler avant de poser une autre rue :
+
+- `pres_auto.py`, `effacee` accepte un ancêtre à n'importe quelle profondeur pour une maille `repli`, alors que `client/src/zones/zones.ts` ne la cache que si son parent direct est montré. Une face entière rangée chez le voisin pourrait alors manquer à l'image. Aucun triangle dans ce cas aujourd'hui ; que l'état soit atteignable n'est pas prouvé.
+- Aucun essai ne vérifie qu'une face rangée entière vient bien d'une maille que le client cache : ce défaut passerait au vert.
+- Une face entière qui traverse les salles de deux lieux va au premier : la boutique du second serait refusée à la pose (lu dans le code, non essayé).
+
+## 2026-12-31 — T1227 : réactions visibles, le cerveau autour du joueur
+
+- `shared/comportements/reactions.ts` (pur, déterministe, flux à soi) : nuance par rang, déclencheurs du joueur, repos, plafond de 3 réactions sociales par cause. `client/src/jeu/reactions.ts` l'alimente (joueur à pied, autres joueurs en ligne, voitures qui rasent un promeneur sur trois par pas, coups vus, explosions, fuite, protestation, reconnaissance) et écrit `reac*` dans la pose. `peds.ts` : un seul ajout, `PedGo.face`.
+- Mesuré par `t1227-jeu.test.ts` (quatre remontées d'une ligne de 36 passants, trois au pas, la dernière à 4,5 m/s ; 31 croisés à moins de 4 m) : coup d'œil 65 %, salut 6 %, épaule 23 %, sursaut 32 %, recul 3 %, protestation 3 %, rien du tout 23 % ; jamais plus de 2 réactions sociales à la fois. Sursauts et reculs viennent surtout du tour en courant.
+- Témoin : sans l'appel dans `stepNpcs`, les quatre essais de branchement concernés tombent.
+- `t345` : le témoin « sans coup il reste là » dépendait d'une flânerie tirée au sort, qu'un voisin qui se tourne vers moi décale ; placé à 2,4 m. `camion-sortie` : `enGeste` ajouté à son faux `foule`.
+- Non vérifié : aucun rendu (le corps vient de T1231), coût par image, iPhone, deux téléphones.
+
+Correctifs CI (PR #462) : `jeu/reactions` rangé dans la couche des domaines (aucun import à retourner) ; qui retourne s'asseoir ne reçoit plus de consigne de pieds des réactions (elle écrasait son demi-tour vers le siège, il ne s'asseyait jamais, t352), et ne réagit pas pendant l'assise.
 ## T1226 : pigeons de la place redessinés (31 décembre)
 
 - Avant : 24 triangles à facettes, 50 cm de long, ventre à 4,8 cm du sol sans pattes ni ombre, instance étirée × 2,7 en vol, saut de place au départ et à la pose.
@@ -11942,6 +11999,61 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - **Plusieurs PR ensemble** (calculé, non mesuré : file de 20 machines servie dans l'ordre, passages à 10 s d'écart, durées de lots mesurées ; le calcul retrouve à 8 à 12 s près les passages seuls). Fin de chaque passage, en secondes : 7 lots 369 / 369 / 384 ; 16 lots 186 à 191 / 301 / 403 à 407. La deuxième PR finit plus tôt qu'à sept, la troisième 20 s plus tard. Temps de machine des lots : 1911 s à 7, environ 2040 à 16.
 - **Sous 2 min : pas atteint** (3 min 15). Le plus long lot fait la durée : attente jusqu'à 22 s, mise en place jusqu'à 26 s, essais jusqu'à 172 s, puis 4 s de « Vérifications ». Les machines ne vont pas à la même vitesse : pour 496 s prévues par lot, 304 à 669 s mesurées (rapport médian par fichier de 0,73 à 1,44). Fichiers les plus longs : 86 à 91 s (`chute-avant`, `t1111-mobilier-partout-1`, `file-joueur`). Dix-huit lots au plus tiendraient, sans place pour une autre PR. Pour 90 s d'essais sur la machine la plus lente, il faudrait descendre d'environ 6950 à 4000 s de fichiers (calcul) et couper les fichiers de plus de 60 s (B1627).
 - **Non vérifié** : un vrai passage de PR (choix d'essais sur 16 lots, plusieurs PR à la fois), le travail `durees` après la fusion. Vitest entier local et essais de rendu non lancés.
+## T1231 : réactions visibles, le corps (31 décembre)
+
+Couche `personnages/reaction.ts` (ordre `REACTION`, 111,8), pilotée par `Pose.reac`, `reacT`, `reacD`, `reacVers`, `reacW`. Chaque grandeur suit un ressort amorti ; un poids général rend le corps en 0,15 s à un coup, une chute ou une étreinte. Les gestes de bras sont calculés une fois par profil, à partir de la poitrine mesurée sur le maillage, pour garder coudes et mains hors du buste.
+
+Mesuré sur cinq corps (trois de secours, deux du paquet) :
+
+- sursaut à mi-course : tête 67 ms, épaules 108, bras 154 à 158, jambes 242 ;
+- poignet plié ou tordu au plus de 1,36 rad (paumes), bras jamais dans l'ellipse du buste (1,37 au plus près, surface à 1) ;
+- vitesse ajoutée la plus grande 9,68 m/s, une main au passage d'empoigne à sursaut ; bornes de l'essai resserrées autour ;
+- retour : haut du corps à moins de 1e-6 m du témoin ; pieds de secours jusqu'à 0,45 mm, l'appui tenu de `pieds.ts` gardant sa place ;
+- aucun objet créé par image ; pose d'un corps du paquet, dans Node : 10,3 µs sans réaction, environ 14 avec ;
+- page : 4 999 019 à 5 007 985 octets (+8 966), +4,3 Ko compressée. Appels de dessin et triangles : la couche n'en ajoute pas, non mesurés.
+
+Sans la couche dans le registre, cinq essais sur huit tombent. Pièges : le paquet chargé habille tout le banc, il faut un banc à part pour les corps de secours ; une main tordue près de pi change de signe d'une image à l'autre, d'où une torsion partagée entre bras et avant-bras qui s'efface.
+
+Non fait : temps d'image en jeu (rien n'appelle encore la couche), vitest entier, étapes de rendu.
+
+## T1229 : les réactions entre PNJ
+
+Les trois lignes du tableau de `docs/domaines/comportements/reactions.md` (frôlement, groupe, regard suivi) et le salut rare. Règle dans `shared/comportements/reactions-entre.ts`, jeu dans `client/src/jeu/reactions-entre.ts` ; dans les fichiers partagés, deux champs de `Reac` (`entre`, `impose`), le plafond qui compte les réactions entre PNJ, et l'interposé qui tient sa place devant les témoins.
+
+Sursauts, promenade simulée à travers les 31 passants de `t1227-jeu.test.ts` (essai jetable, 26 à 29 croisés) : 0 % à 1,4, 2,5 et 3,4 m/s ; 37 % à 4,5 m/s ; 21 % à 6,2 m/s. Les 32 % mesurés avant venaient du seul tour couru (trois tours au pas : 0 %, un tour couru : 32 %). Aucun réglage changé ; B1635 pour le stick à fond.
+
+Fréquence entre PNJ (essai jetable, 10 minutes simulées, joueur posé en quatre points) : 3,5 passants à moins de 25 m en moyenne ; 16 épaules, 2 coups d'œil, 1 paumes, 1 protestation, 0 salut.
+
+Coût : au plus 7 passants par pas cherchent une rencontre parmi 42 ; aucun objet créé (jauge d'allocation sur `pasEntre`). Aucun appel de dessin ni triangle ajouté.
+Page : 5 023 384 à 5 027 922 octets (+4 538), +1 874 compressés (gzip -9).
+
+Non fait : vitest entier, essais de rendu, temps d'image, iPhone ; l'image des gestes entre PNJ n'a pas été regardée dans le jeu.
+## T1228 : réactions visibles dans les foules (31 décembre)
+
+- Cerveau de T1227 réemployé (`Sujet.masque` restreint les genres) sur les personnages complets de la foule (24) et les gens des vitrines ; plafond de trois commun avec les promeneurs.
+- Pieds par `humeur` (orientation) et un écart à la place, repris par `stepCrowd` ; enfant saisi : un pas vers l'adulte, freiné par le retour (court).
+- Corps : un assis garde bassin et jambes (mesuré < 2 mm), tête et buste réagissent.
+- `humeur(c)` allouait un contexte de fermeture à chaque appel (22 objets par pas de foule au profileur) : corrigé.
+- Vu : une sonde (debout et assis, caméra du jeu, rendu logiciel). Non fait : essais de rendu, temps d'image, vitest complet, iPhone.
+
+## T1230 : empoignade, des mains qui tiennent (31 décembre)
+
+- Couche `personnages/empoignade.ts` : chaque corps laisse ses épaules et ses avant-bras dans le monde, l'autre les vise par IK ; le buste avance en boucle fermée de ce qui manque au bras le plus loin. Première version : poings à 0,34 à 0,55 m des épaules, les corps s'arrêtant à 0,8 m.
+- Mesuré pendant la tenue, 7 paires (3 de repli, 4 du paquet) : creux du poing à l'articulation 0,141 m au pire (cible 0,077), sans le lien 0,146 à 0,313 ; bras à l'axe du tronc 0,136 m au moins ; têtes 0,22 à 0,35 m.
+- Réglage repris après capture (petite face à un grand, qui se couchait sur sa poitrine) : moins de buste, plus de bassin ; 1 cm de précision en moins, seuil d'essai passé de 0,14 à 0,145.
+- Vérifié en cassant : montée des mains instantanée, lien coupé, fuite sans effet, réaction non écrite dans la pose : un essai échoue à chaque fois. L'essai du cerveau aux os lisait d'abord la meilleure image et ne voyait pas le lien coupé ; il lit la pire.
+- B1631 : reculer jouait déjà la foulée à l'envers ; reste le pas de côté.
+- Page : 5 031 545 à 5 035 226 octets (+3 681), +752 compressés (gzip -9). Aucun appel de dessin, triangle ni attribut ; aucun objet créé par image (jauge).
+- Vu : approche, prise, bourrade à une caméra de jeu approchée et de près, trois paires, rendu logiciel, corps menés par une horloge de capture. Non fait : vitest entier, essais de rendu, temps d'image, iPhone, deux téléphones.
+
+## T1227 à T1230 : corrections de la revue (31 décembre)
+
+- Un joueur immobile était rejoint puis pris à partie : le temps « planté » ne regardait que la distance et la lenteur. `Reac.venu` retient qui est venu vers qui. Essai, 36 passants venus à un joueur immobile : 1 empoignade et 3 avec geste d'humeur avant, 0 et 0 après (la revue comptait 7 bousculades sur 28, à 1 m de l'arrêt).
+- Boucle contre une personne debout de la foule : 6 reculs et 6 chasses en 90 s avant, 1 et 1 après. `averti` compte les étapes jouées (0 à 3), oubliées après 5 s à plus de 3 m (avant : décroissance lente, effacée dès 6 m).
+- Abri et étreinte passés dans `occupe` ; les réactions entre PNJ comptent la liste partagée ; la voiture d'un autre joueur rase avec sa vraie vitesse (`rvx`, `rvy`), sans rien ajouter au réseau.
+- Essais qui supposaient qu'un joueur immobile provoquait (`t1227`, `t1227-jeu`, `t1230`) : la cause fait désormais le dernier pas. Venir de loin fait encore s'écarter le passant, comme avant.
+- CI : `t242-pnj` et `camion-sortie` remplaçaient `jeu/calins` sans `posing` ; table vraie ajoutée aux deux bouchons.
+- Seconde revue : une vitesse subie (stick lâché, sans engin) n'est plus donnée au cerveau (12 passants jovials ou grincheux touchés : 11 plaintes avant, 0 après) ; le temps planté demande 0,2 m faits vers la personne (pas de 0,1 m vers un bagarreur venu : il empoignait, plus rien ; 0,35 m : toujours). Essai du plafond : deux groupes de passants à part, il tombe sans la liste partagée.
 
 ## T1230 : tête sculptée du héros dans le jeu (31 décembre)
 
@@ -12023,3 +12135,28 @@ Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire), `m
 - **Fait** : l'escalier et le quai du grand huit, et les deux marches de la grande roue, sont des surfaces de `PLATEAUX`. Rambardes et colonnes arrêtent le joueur ; passants, voitures et montures restent au pied (`foire-marches`). Le bouton du grand huit se propose 80 cm plus au sud, devant la première marche.
 - **Vérifié** : `t1250-marches-foire.test.mjs`, et quatre vues en jeu (deux marches, le quai, la grande roue).
 - **Limite** : le plancher de la grande roue reste fermé, ses nacelles y passent.
+## T1227 à T1231 (réactions) : clôture avant fusion (31 décembre)
+
+- Fusion acceptée par le propriétaire avec l'empoignade réservée aux passants ; l'empoignade du joueur est B1636. Lignes archivées (`PLAN-archive.md`, « Tâches terminées »), avec une précision après le numéro : T1230 et T1231 ont aussi été pris par les têtes (PR 466).
+- Non essayé : les essais de rendu (`npm run check`, `regression`, `multi`, `perf`), le mouvement jugé à l'œil depuis les derniers correctifs, deux téléphones, iPhone. Le temps d'image des réactions en jeu n'est pas mesuré.
+
+## T1250 : sol des trottoirs, essai sur le boulevard Haussmann (31 décembre)
+
+- **Demande (propriétaire, 31 déc.)** : sur un seul bout, ce que le sol de la place a déjà (B1530) : pavés le long de la bordure, caniveau, usure. 140 m, les deux côtés, de 64 à 200 m le long du boulevard, soit de la rue du Havre à la porte d'`opera`.
+- **Méthode** : `zones/trottoirs.ts` peint des copies des trois feuilles de sol au montage, d'après les bordures du paquet. Peindre dans les textures aurait demandé de rebâtir le paquet de chaque rue, sa version et les vues lointaines de ses voisins. Aucun paquet touché. Règles : `docs/lieux/moteur.md`, « Paved pavements ».
+- **Essayé** : éventails partout (nets, mais pas des rangs droits) ; rangs droits à 80 % (treillis, trop fort) ; joint sombre de 20 % derrière la bande (se lisait comme une ombre) ; poussière à + 20 % (se lisait comme une tache de soleil).
+- **Coûts** : appels 39 sur 40, triangles 54 969 et textures 23,6 Mio sur 24 au contrôle, inchangés ; page 5 063 301 → 5 065 348 octets ; étape de montage 9 ms à froid, 3 à 10 ms ensuite (Node, Mac M5).
+- **Temps d'image** (`ab-zones.mjs`, 6 paires, rendu logiciel) : `trottoir-nord` - 0,4 %, `trottoir-sud` + 0,6 % ; témoins A/A avant et après : - 1,1 et + 1,3 %, 0,0 et + 0,2 %. Dans le bruit. Mesuré avant la dernière retouche (bouts des refuges), qui ne change que des octets de texture ; de même pour le mouvement.
+- **Mouvement à l'image** (écart moyen par pixel entre deux images à 2,5 cm d'intervalle, trois trajets) : + 5 à + 17 % dans le tiers bas de l'image, + 5 à + 13 % au milieu, + 2 % au plus au loin.
+- **Vu en jeu** : les deux trottoirs, l'angle sud, un passage piéton, les deux bouts, de haut et à 1,2 m du sol. Aucune entrée de garage n'est dessinée sur ce bout.
+- **Trouvé par l'essai** : la face courte au bout d'un refuge a « un trottoir » derrière elle, dans la longueur ; des pavés débordaient sur la chaussée à côté. Faces de moins de 1,3 m écartées.
+- **Essai** : `t1250-trottoirs.test.ts` (6 ; échecs : 5 si rien n'est peint, 2 si la bande déborde de 0,9 m sur la chaussée, 1 si les bouts de refuge comptent).
+
+Non lancés : vitest entier, `regression`, `demarrage`, les autres essais de rendu. iPhone : non vérifié.
+## T1260 : caméra variable selon l'action, essai (31 décembre)
+
+- **Règle** (`jeu/allure-vue.ts`) : un nombre de −1 (arrêt) à 1 (sprint), 0 en marche, sur un ressort résolu exactement ; les distances restent dans `tuning.ts` (`CAM_PRES` 2 / 1,55 / 0,7 à droite, `CAM_SPRINT` 3 / 2 / 0,3 ; voiture 6,3 / 2,6, point visé à 0,6 m au lieu de 1,1).
+- **Réglé sur images** : à 0,3 m d'épaule le héros cache son interlocuteur, à 0,6 m le visage sort à moitié, à 0,7 m il est dégagé. La caméra basse coupait la carrosserie d'une voiture voisine et montrait l'intérieur : elle ne s'approche plus contre une voiture (`jeu/camera-voiture.ts`), et ne réessaie qu'après un pas du héros.
+- **Appels et triangles, 844 × 390, avant / après** (rendu logiciel, page `#test`) : arrêt 97 / 99 et 236 826 / 253 729, second endroit 89 / 89 et 156 388 / 156 146 ; face à quelqu'un 96 / 97 et 253 732 / 270 547, second 93 / 93 et 188 658 / 188 416 ; marche 104 / 104 et 188 846 / 188 846 ; sprint 90 / 90 et 174 893 / 174 889 ; voiture à l'arrêt 109 / 109 et 179 893 / 179 551, à 43 km/h 119 / 119 et 261 856 / 261 696. Rue Vignon (servie avec ses lieux) : chaussée 117 / 117 et 249 711 / 247 664, trottoir 116 / 117 et 250 375 / 249 556, dos à la façade 84 / 80 et 206 082 / 210 286. Les 17 000 triangles de plus à un endroit de la place n'ont pas été attribués à un maillage. Page : + 1 541 octets (5 063 296 → 5 064 837).
+- **Essais** : `t1260-allure.test.ts` (neuf) ; `t160-camera.test.ts` lit maintenant le point visé du cadre.
+- **Non fait** : temps d'image, `regression`, `multi`, `npm run check`, vitest entier. Non regardés : émoticônes et bulles à 2 m, neige des Tuileries, la transition image par image à l'écran (calculée seulement).
