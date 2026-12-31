@@ -12384,3 +12384,14 @@ Surface pour T1284, coûts et limites : `docs/domaines/jeu/arc.md`, « Drawing �
 - **Défauts vus sur planches et corrigés** : sac et dessous de voile tournés à l'envers, donc invisibles ; traces de craie en forme de méduse ; toile qui montait du sol au lieu de tomber ; sac sans panneau de dos quand il pend à la main.
 - **Écart au plan** : prises en un seul maillage fusionné, pas instancié (trois formes, aucun programme d'instances en plus).
 - **Non fait** : sons non écoutés, temps d'image non mesuré, vitest entier et essais de rendu non lancés, aucun téléphone.
+
+## T1283 : la terrasse de l'Arc et Paris vu d'en haut (31 décembre)
+
+- **Livré** : `etoile` v13 ; terrasse, présentoir, édicule, manche à air, saillies fermées, toits, avenues prolongées, îlots et repères de l'horizon. Détail : `docs/lieux/etoile.md`, section T1283. Moteur : champ `haut` (`docs/lieux/moteur.md`), conduit par la seule hauteur de la caméra.
+- **Au sol** (`lieu.mjs`) : 67 585 à 67 583 triangles, 30 appels avant et après. Quatorze vues captées : 2 à 5 appels de moins ; mêmes images, au personnage tiré au sort et à l'ombrage des troncs près.
+- **D'en haut** (51 m, 17 vues) : 32 à 49 appels, 45 155 à 58 093 triangles à l'écran. Sans cadrage : 79 827 et 74 appels.
+- **Poids** : paquet +72 896 octets (1 986 396), page +1 328 ; aucune texture.
+- **Temps d'image au sol**, six paires : -0,5, +1,2, +1,8 %. `ab-zones.mjs` s'arrête à `champs`, qui ne s'ouvre pas, sur la page d'avant comme d'après (deux essais) : mesuré avec une copie jetable qui ne passe que par `georgev` et `etoile`.
+- **Trouvé par le contrôle** : il additionnait le sol et le haut (96 720 triangles, 75 appels), jamais dessinés ensemble : il compte désormais une pièce à `haut` comme une pièce à `portee`. Le reste de l'excès au sol (315 triangles) a été ôté du dessin, sans toucher à l'exception du lieu. `pignons.degager` taillait des murs après le rangement des petites pièces : 9 triangles passaient du mauvais côté.
+- **Essai** `t1283-sommet` (13) : `haut.suite` neutralisé, 2 rouges.
+- **Non lancés** : vitest entier, essais de rendu, temps d'image d'en haut, iPhone.
