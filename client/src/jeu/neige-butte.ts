@@ -14,6 +14,8 @@ export interface BrancheNeige { preparer?: () => Generator<void, void>; debut?: 
 const branches: BrancheNeige[] = [];
 /** L'état, à lire seulement. `voile` : opacité du voile blanc, de 0 à 1. */
 export const neigeButte: { phase: PhaseNeige; voile: number } = { phase: 'ete', voile: 0 };
+/** Les skis sont-ils dessinés sur l'épaule ? Le ski (T1253) les en ôte quand on les chausse ; remis à vrai à chaque début d'hiver. */
+let epaule = true; export const surEpaule = (): boolean => epaule; export const mettreSurEpaule = (on: boolean): void => { epaule = on; };
 let t = 0, attendu = 0, pose = false, chantier: Generator<void, void> | null = null;
 
 /** L'hiver est-il posé ? Vrai de `debut` à `fin`, donc aussi pendant la seconde moitié du fondu d'entrée et la première du fondu de sortie. */
@@ -22,7 +24,7 @@ export const enNeige = (): boolean => pose;
 export function brancherNeige(b: BrancheNeige): void { branches.push(b); }
 
 function* tout(): Generator<void, void> { for (const b of branches) if (b.preparer) yield* b.preparer(); }
-function poser(): void { chantier = null; pose = true; for (const b of branches) b.debut?.(); }
+function poser(): void { chantier = null; pose = epaule = true; for (const b of branches) b.debut?.(); }
 function rendre(): void { chantier = null; pose = false; for (let i = branches.length - 1; i >= 0; i--) branches[i].fin?.(); }
 
 /** Fait tomber la neige (fondu de 3 s). Faux si ce n'est pas l'été. */
