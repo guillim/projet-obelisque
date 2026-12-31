@@ -1,5 +1,5 @@
 // T361 : contrôle d'acceptation d'un lieu, le même pour toute zone de `ZONES`, sans navigateur. Utilisé par `test/lieu-banc.mjs`
-// (joué par `lieu-1` à `lieu-3.test.mjs`, dans `--fast`) et par `node test/lieu.mjs <nom>`. Chaque règle rend { ok, mesure, valeur, points, aide } ; `valeur` se compare aux
+// (joué par `lieu-1` à `lieu-10.test.mjs`, dans `--fast`) et par `node test/lieu.mjs <nom>`. Chaque règle rend { ok, mesure, valeur, points, aide } ; `valeur` se compare aux
 // exceptions connues (`exceptions.mjs`), plus grand étant pire.
 import { staticGap } from '@shared/world';
 import { ANNEXE, boiteAire, coupePres, PRES, ZONES } from '@shared/zones';

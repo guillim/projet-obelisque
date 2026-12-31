@@ -34,7 +34,7 @@ When a pedestrian strikes, hugs, follows or steps away. The gestures themselves 
 ## Files
 
 - `shared/comportements/temoins.ts` (T316, witnesses of a blow; glue in `client/src/jeu/temoins.ts`: `coupVu` where a blow lands, `temoinsPas` in `pnj.ts`).
-- `shared/comportements/rixe.ts`, `client/src/jeu/rixe.ts` and `client/src/jeu/emus.ts` (T401: the rare scuffles; who was just hugged). Check: `client/test/t401.test.ts`.
+- `shared/comportements/rixe.ts`, `client/src/jeu/rixe.ts` and `client/src/jeu/emus.ts` (T401: the rare scuffles; who was just hugged). Check: `client/test/t401-banc.ts`.
 - `esprit.ts` (pedestrian mind: modes, chase, decision step), `riposte.ts` (reactions when hit, taken down or hugged), `riposte-groupe.ts` (the group answers with the victim), `spontane.ts` (rare friendly initiatives), `ami.ts` (T22 friend: follows and defends)
 - `telephone.ts` (T125: when a pedestrian takes a phone out; pure, outside the simulation step); `but.ts`, `npc.ts`, `friend.ts`, `crepes.ts` are entry points keeping their old exports
 - Entry points and places in `shared/`: `peds.ts`, `but.ts`, `npc.ts`, `friend.ts`, `crepes.ts`, `camion.ts`, `concert.ts` (stage, 150 places, pushing and return).
@@ -43,7 +43,7 @@ When a pedestrian strikes, hugs, follows or steps away. The gestures themselves 
 
 One line per test; what each proves in full: `histoire/actions.md`, "Checks".
 
-- vitest `t401.test.ts` (T401, the real game loop; `T401_MESURE=1` with `--disableConsoleIntercept` plays 240 minutes instead of 24, about 4 min, checks the rate of 5 to 8 min and prints the figures): blows in turns, fall, parting, no chain; every exclusion with its control; one at a time; interrupted by my punch, a hug, a car, Christmas; same blows on another phone, not forced on someone busy there … Also: `relais.test.mjs`.
+- vitest `t401-banc.ts` (T401, the real game loop; `T401_MESURE=1` with `--disableConsoleIntercept` plays 240 minutes instead of 24, about 4 min, checks the rate of 5 to 8 min and prints the figures): blows in turns, fall, parting, no chain; every exclusion with its control; one at a time; interrupted by my punch, a hug, a car, Christmas; same blows on another phone, not forced on someone busy there … Also: `relais.test.mjs`.
 - vitest `temoins.test.ts` (T316: wall and 10 m, radius by victims, hit back, pedestrians' delay, speed and release at 60 s, a runner through, walls of a zone, roadway and a barrier, thresholds at ±0.2 m, standing crowd and concert without piling or shaking and back home, a walker passing wider, cost per step).
 - `node test/npc.mjs` (pedestrians acting on the player and on each other, a hugged pedestrian hugging back, 13 checks before lot 7 (21 Dec), fewer since: rules moved to vitest)
 - `node test/ami.mjs` (a hug makes a friend: follows without walking through anyone, defends a victim only and fast, 3 max, car wait, 2 min, 16 checks before lot 7 (21 Dec), fewer since: rules moved to vitest)

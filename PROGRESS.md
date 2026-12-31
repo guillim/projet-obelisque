@@ -11845,3 +11845,40 @@ Les cinq PR à paquets renommés ou ajoutés : #437 (724 → 475) et #432 (719 �
 **Lectures tracées** (`fs` intercepté dans les ouvriers de vitest ; les imports sont suivis par le graphe et n'y paraissent pas). #452 et #450 : 60 essais laissés chacun, 0 lecture d'un fichier changé. #437 et #432 : 110 essais laissés chacun (tirage parmi ceux de moins de 20 s), verts, 0 lecture d'un fichier changé, 0 lecture d'une version montée (accesseur posé sur les lieux changés ; témoin `lieux.test` : 8 lectures). Sans ce filtre, #437 montrait 15 essais lisant les versions des annexes, inchangées, au chargement du jeu. Renommage simulé de trois paquets : 361 ou 362 essais sur 728, aucun des 90 laissés tracés n'ouvre un des trois. Un échantillon n'est pas une preuve pour les autres essais : `main` lance toujours tout.
 
 **Non lancé** : vitest entier, essais de rendu.
+
+## T1203 : les fichiers d'essais les plus longs coupés (31 décembre)
+
+- **Outil.** `client/test/tranches.ts` : le banc prend `describe`, `it`, `test` et les crochets à `tranches(PARTS, COUPES)` au lieu de vitest, et exporte `essais`. Chaque fichier `x-k.test` appelle `essais(k - 1)` : les blocs sont lus une fois, les essais numérotés dans l'ordre d'écriture, et seuls ceux de la tranche sont déclarés à vitest, avec leurs blocs et leurs crochets (un bloc vide n'est pas déclaré : vitest le refuse et joue quand même ses crochets, vu à la sonde). `COUPES` vient des durées par essai mesurées avant la coupe, cible 6,5 s par morceau sur ce Mac (GitHub : 4 à 6,5 fois plus selon le fichier). `it.each` et `describe.each` sur un tableau sont pris ; `%#`, un bloc asynchrone, une déclaration tardive, un morceau vide sont refusés.
+- **Bancs déjà partagés.** `lieu-banc.mjs` : `PARTS` 3 → 10 (`lieu-4` à `lieu-10`). `t423-banc.mjs` : `PARTS` 2 → 4 (`t423-rues-2`, `-3`) ; l'essai « le bas de l'image » porte le même nom dans chaque fichier, 2 fois avant, 4 après, et ses 2,7 s de préparation se répètent (CPU 34 → 49 s). `t352-banc.ts` : `vingtMinutes(part)`, une graine par fichier. `bassins.mjs` : `champs` a sa clé (`t1084-champs`, avec la liste complète ; `t1084-tuileries` pour l'essai des Tuileries ; `b1091-bassins` appelle les deux clés).
+- **Preuve.** Avant et après, un fichier à la fois, un ouvrier : noms complets des essais, état, et nombre d'`expect` exécutés par essai (`expect.getState().assertionCalls` relevé après chaque essai) comparés comme ensembles. Identiques pour les 23 lignes ; seule différence, voulue : `t423` (8 → 10 essais, même somme d'`expect`). Colonnes : fichiers, essais avant / après, `expect` avant / après, CPU `user` avant / somme après (s), durée du fichier avant / du plus long morceau (s, import compris).
+
+| Fichier | Morceaux | Essais | `expect` | CPU (s) | Durée (s) |
+|---|---|---|---|---|---|
+| `t825-traversees` | 6 | 21 / 21 | 894 / 894 | 44,7 / 51,2 | 34,1 / 6,5 |
+| `t928-traversee-capucines` | 6 | 12 / 12 | 32 / 32 | 42,3 / 51,5 | 30,9 / 6,4 |
+| `t311` | 4 | 17 / 17 | 58 / 58 | 23,6 / 28,0 | 21,4 / 7,2 |
+| `t1111-mobilier-partout` | 2 | 12 / 12 | 499264 / 499264 | 23,5 / 29,3 | 20,0 / 11,9 |
+| `caracteres-arrivees` | 4 | 31 / 31 | 173844 / 173844 | 22,9 / 25,9 | 21,5 / 6,8 |
+| `t580-bassins` | 3 | 9 / 9 | 326022 / 326022 | 18,2 / 19,6 | 17,4 / 6,5 |
+| `gp-enligne` | 4 | 10 / 10 | 79 / 79 | 23,2 / 24,4 | 22,2 / 6,0 |
+| `velos` | 3 | 39 / 39 | 29975 / 29975 | 26,1 / 27,5 | 17,5 / 6,1 |
+| `camion-porte` | 2 | 12 / 12 | 2578 / 2578 | 13,0 / 14,0 | 11,7 / 6,2 |
+| `t823-traversees` | 3 | 17 / 17 | 855 / 855 | 22,8 / 28,8 | 18,7 / 7,3 |
+| `t822` | 3 | 24 / 24 | 15217 / 15217 | 22,6 / 26,6 | 16,8 / 9,0 |
+| `t504-boucle` | 3 | 17 / 17 | 27982 / 27982 | 16,0 / 19,6 | 14,2 / 6,3 |
+| `t789-traversee` | 2 | 23 / 23 | 280 / 280 | 16,2 / 19,2 | 12,8 / 7,5 |
+| `t942-raccord-montmartre` | 3 | 13 / 13 | 31 / 31 | 17,4 / 20,4 | 12,6 / 5,0 |
+| `t401` | 2 | 13 / 13 | 21906 / 21906 | 12,8 / 15,0 | 10,2 / 6,6 |
+| `t824-traversees` | 3 | 15 / 15 | 85 / 85 | 19,5 / 23,2 | 14,3 / 5,4 |
+| `t655-portes` | 2 | 6 / 6 | 88 / 88 | 14,7 / 16,9 | 10,8 / 6,5 |
+| `lieu` (règles en défaut) | 2 | 8 / 8 | 57 / 57 | 14,5 / 19,8 | 11,9 / 8,1 |
+| lieu-1 à lieu-3 | 3 → 10 | 53 / 53 | 107 / 107 | 68,0 / 68,8 | 23,5 / 7,9 |
+| t423, t423-rues | 2 → 4 | 8 / 10 | 142 / 142 | 34,0 / 49,4 | 12,7 / 9,0 |
+| t352-longtemps | 1 → 3 | 3 / 3 | 15 / 15 | 16,3 / 19,0 | 14,1 / 4,9 |
+| t1084-bassins | 1 → 3 | 9 / 9 | 18 / 18 | 22,0 / 24,5 | 20,4 / 11,4 |
+| b1091-bassins | 1 → 1 | 5 / 5 | 25 / 25 | 9,3 / 10,4 | 8,4 / 9,4 |
+
+- **Gardes.** `tranches.test.ts` (15 essais, une imitation de vitest : 13 partages d'un banc de 15 essais déclarent chaque essai une fois avec ses blocs et crochets) : rouge sous 8 altérations de l'outil (6 à 13 échecs chacune). `outils-essais.test.mjs` : chaque banc à `tranches(PARTS` a ses `essais(k)` appelés une fois chacun et ne prend ni bloc, ni essai, ni crochet à vitest ; rouge sans `velos-2.test.mjs`, avec `it` pris à vitest dans `t822-banc.mjs`, avec une graine de `t352-longtemps` jouée deux fois (1 échec chaque fois).
+- **Restent au-dessus de 60 s, estimés.** `t1111-mobilier-partout-1` et `-2` (environ 77 et 71 s : chaque marche est une boucle sur toutes les zones aux compteurs cumulés, 9,6 et 7,3 s ici, plus 2 s de préparation ; B1627) ; `sosies` (80 s : une simulation lue deux fois, `describe.skipIf`), `chute-avant` (67 s : un essai de 9,5 s), `alloc-festival` (65 s : un seul essai, mesure d'allocations) : non touchés. `t1084-bassins` : 11,4 s ici, environ 60 s (B1627).
+- **Limites.** Les durées GitHub des morceaux dans `durees-essais.json` sont des parts estimées de la durée d'avant, pas des mesures : le premier passage de `main` les refait (T1200). Le premier essai d'une tranche part d'un état neuf au lieu de celui laissé par l'essai d'avant : aucun écart d'état ni d'`expect` ici, sur une passe par morceau. Le total de CPU monte de 1 à 9 s par fichier coupé (le jeu est importé dans chaque morceau). `shared/gp-enligne.ts` cite l'ancien nom (B1626).
+- **Non lancé** : vitest entier, `--fast`, essais de rendu.

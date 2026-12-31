@@ -1,4 +1,4 @@
-// T351, suite de t311.test.ts (T768) : les groupes qui vont au concert.
+// T351, suite de t311-cas-banc.ts (T768) : les groupes qui vont au concert.
 import { describe, expect, it } from 'vitest';
 import { epingle } from '@shared/comportements/caracteres/postes';
 import { auPublic, K_CONCERT, makeGoals, stepGoals } from '@shared/but';
