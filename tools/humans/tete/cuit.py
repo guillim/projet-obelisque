@@ -7,9 +7,7 @@ import trimesh,json,base64,io,sys
 from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter as G, distance_transform_edt as EDT
 from PIL import Image,ImageDraw
-# le héros (T1230) : tout à 1 ; un passant : ses forces, et ses propres tirages
-HER=bool(MOI.get('heros'));FO=dict(dict(peau=(206,152,126),barbe=1.,ras=0.,rides=1.,rousseur=1.,rouge=1.,sourcils=1.,coupe='heros',sexe='h',graine=7),**{k:v for k,v in MOI.items() if k!='heros'});GR=FO['graine'];DEC=0. if HER else GR*3.37
-rng=np.random.default_rng(GR)
+rng=np.random.default_rng(7)
 def sm(a,b,x): t=np.clip((x-a)/(b-a),0,1);return t*t*(3-2*t)
 # --- bruit de valeur 3D
 def bruit(p,seed):
@@ -19,7 +17,7 @@ def bruit(p,seed):
             for c in (0,1):
                 o=o+r[(i[:,0]+a)&63,(i[:,1]+b)&63,(i[:,2]+c)&63]*(f[:,0] if a else 1-f[:,0])*(f[:,1] if b else 1-f[:,1])*(f[:,2] if c else 1-f[:,2])
     return o
-def fbm(p,fr,n,seed): p=p+np.float32(DEC);return sum(bruit(p*fr*2.03**k+k*7.3,seed+k)*.5**k for k in range(n))/sum(.5**k for k in range(n))
+def fbm(p,fr,n,seed): return sum(bruit(p*fr*2.03**k+k*7.3,seed+k)*.5**k for k in range(n))/sum(.5**k for k in range(n))
 # --- rasterisation UV
 def raster(m,S,du):
     f=M==m;fi=F[f];uv=(VT[FT[f]]-[du,0])*[1,-1]+[0,1];q=uv*S-.5;I=np.full((S,S),-1,np.int32);B=np.zeros((S,S,3),np.float32)
@@ -70,29 +68,22 @@ barbe=np.maximum(masque(mir(b1),.75),0)
 vide=masque(mir([(52.4,62.2),(58,62.2),(57.5,66.5),(54.5,66.3),(52.8,64.6)]),.5)
 # le haut de la barbe, sur la joue, se clairsème sans ligne : bord large, mangé par le bruit ; la bouche garde le sien
 large=np.maximum(masque(mir(b1),2.6),0);clair=sm(.16,1.02,large+(n1-.5)*.55+(n2-.5)*.45)**1.4;cote=sm(9.5,14,ax);barbe=barbe*(1-cote)+clair*cote
-barbe*=1-.8*vide;barbe=np.clip(barbe,0,1)*(1-lev)*min(1.,FO['barbe']*(1 if FO['ras']<.9 else 1.))
-ha,ba=[(56.2,22.0),(62,20.9),(68,20.3),(73,21.3),(77,24.2)],[(56.0,25.4),(62,23.7),(67.5,22.9),(72.5,23.3),(77,24.2)]
-# une femme : sourcils plus minces, arqués, un peu plus hauts
-if FO['sourcils']!=1: ep=FO['sourcils'];ml=[((a[0]+b[0])/2,(a[1]+b[1])/2-(1-ep)*(1.2+.8*(i==2 or i==3))) for i,(a,b) in enumerate(zip(ha,ba))];ha,ba=[(m[0]+(a[0]-m[0]),m[1]+(a[1]-(a[1]+b[1])/2)*ep) for a,b,m in zip(ha,ba,ml)],[(m[0],m[1]+(b[1]-(a[1]+b[1])/2)*ep) for a,b,m in zip(ha,ba,ml)]
-sourc=masque(mir(ba[:1]+ha+ba[:0:-1][1:]),.35)
+barbe*=1-.8*vide;barbe=np.clip(barbe,0,1)*(1-lev)
+sourc=masque(mir([(56.0,25.4),(56.2,22.0),(62,20.9),(68,20.3),(73,21.3),(77,24.2),(72.5,23.3),(67.5,22.9),(62,23.7)]),.35)
 chevP=[(0,0),(100,0),(100,30),(92,31),(88,46),(84.3,45),(84,34),(82.6,26),(80,19),(80.5,12),(77,8.6),(69,6.2),(60,5.6),(50,6.2),(40,5.6),(31,6.2),(23,8.6),(19.5,12),(20,19),(17.4,26),(16,34),(15.7,45),(12,46),(8,31),(0,30)]
 chev=masque([chevP],.7)
-# le devant du crâne d'un dégarni est nu : il reste les côtés
-if FO['coupe']=='couronne': chev=chev*sm(-.4,.9,np.abs(xx-50)-31+(n1-.5)*2.5)
 # teinte (linéaire)
 lin=lambda *c:np.array([((v/255+.055)/1.055)**2.4 for v in c],np.float32)
-base=lin(*FO['peau']);C=np.ones((S,S,3),np.float32)*base
+base=lin(206,152,126);C=np.ones((S,S,3),np.float32)*base
 def teinte(m,mul):
     global C;C=C*(1+m[...,None]*(np.array(mul,np.float32)-1))
 rouge=(1.02,.70,.66)
-# une peau de femme : marbrures, cernes, pores et creux moins marqués
-DOUX=.7 if FO['sexe']=='f' else 1.
 sang=1.15*tache(50,39.5,5.5,4)+.75*tache(57.5,42.5,3,3)+.55*tache(50,33,4,6)+.72*tache(68.5,39,9,6.5)+.35*tache(50,71,9,5)+.9*tache(97,42,6,16)+.35*tache(60,28.6,3,3)+.25*tache(50,18,9,4)
-sang*=(.55+.9*sm(.3,.72,n1))*FO['rouge'];teinte(np.clip(sang,0,1.3),rouge)
+sang*=.55+.9*sm(.3,.72,n1);teinte(np.clip(sang,0,1.3),rouge)
 teinte(tache(50,10,28,7),(1.03,.99,.90))
-teinte(DOUX*np.clip(tache(65,31.2,7.5,2.0)*1.0+tache(59,28.5,2.2,2.2)*.8,0,1),(.80,.70,.74))      # cernes
+teinte(np.clip(tache(65,31.2,7.5,2.0)*1.0+tache(59,28.5,2.2,2.2)*.8,0,1),(.80,.70,.74))      # cernes
 teinte(np.clip(tache(65,25,8,1.6),0,1),(.92,.78,.76))         # paupière
-teinte(DOUX*(n1-.5)*1.1,(.86,.74,.70));teinte(DOUX*(n2-.5)*1.2,(.90,.72,.70));teinte(DOUX*sm(.52,.74,n3)*.55,(.93,.78,.76));teinte((n4-.5)*.8,(.90,.86,.85))
+teinte((n1-.5)*1.1,(.86,.74,.70));teinte((n2-.5)*1.2,(.90,.72,.70));teinte(sm(.52,.74,n3)*.55,(.93,.78,.76));teinte((n4-.5)*.8,(.90,.86,.85))
 # couperose fine
 fil=np.exp(-((n3-.5)/.018)**2)*np.clip(tache(68,40,7,5)+tache(56.5,41,3,3),0,1)*sm(.45,.65,n2);teinte(fil*.35,(1.0,.66,.66))
 # --- pores : points semés sur la surface
@@ -104,29 +95,26 @@ zone=np.clip(tache(50,40,8,6)*1.5+tache(62,38,9,9)*1.25+.75*tache(50,14,26,9)+.6
 taille=rng.random(len(pt)).astype(np.float32)[j]
 rp=.016+.018*taille;pore=np.exp(-(d1/rp)**2)*(taille>.35)*zone
 sil=np.exp(-((d2-d1)/.016)**2)
-pore=pore*DOUX;H=-.0052*pore-.00115*sil*(1-lev)*(.4+.8*np.clip(zone,0,1))+.0016*(n4-.5)+.007*(n3-.5)*.55
+H=-.0052*pore-.00115*sil*(1-lev)*(.4+.8*np.clip(zone,0,1))+.0016*(n4-.5)+.007*(n3-.5)*.55
 teinte(pore*.75,(.78,.62,.58));teinte(sil*.16,(.92,.86,.84))
 # rides
 ride=lambda e,l:-np.exp(-(e/l)**2)
 xw=X[...,0];yw=X[...,1]
 f=0
 for y0,a in ((9.2,.55),(12.3,1.),(15.2,.9)): f=f+a*ride(yy-y0-.45*np.cos(ax*.16)-1.4*(im(bruit(Q*np.array([.55,.05,.05],np.float32)+y0,5))-.5)-.3*ond,.20)
-f*=FO['rides']*(1-sm(15,27,ax))*(.35+.9*sm(.35,.6,n1));H+=.0085*f
-gl=ride(ax-3.1-.12*(yy-21),.28)*sm(17,20,yy)*(1-sm(22.5,25,yy));gl*=FO['rides'];H+=.013*gl
+f*=(1-sm(15,27,ax))*(.35+.9*sm(.35,.6,n1));H+=.0085*f
+gl=ride(ax-3.1-.12*(yy-21),.28)*sm(17,20,yy)*(1-sm(22.5,25,yy));H+=.013*gl
 xa=xx.copy();an=np.arctan2(yy-28,ax-23.5);rr=np.hypot(yy-28,ax-23.5)
-po=sum(ride(an-t-.05*np.sin(rr*1.3),.05)*a for t,a in ((-.42,.8),(-.08,1),(.25,.9),(.55,.6)))*sm(3,4.2,rr)*(1-sm(6,10,rr))*(ax>24)*FO['rides'];H+=.0065*po
-so=sum(ride(yy-30.6-.9*k-.02*(ax-15)**2*(1+.2*k)-.25*ond,.17)*a for k,a in ((0,1),(1.15,.7)))*sm(5,9,ax)*(1-sm(19,24,ax))*FO['rides'];H+=.0055*so
+po=sum(ride(an-t-.05*np.sin(rr*1.3),.05)*a for t,a in ((-.42,.8),(-.08,1),(.25,.9),(.55,.6)))*sm(3,4.2,rr)*(1-sm(6,10,rr))*(ax>24);H+=.0065*po
+so=sum(ride(yy-30.6-.9*k-.02*(ax-15)**2*(1+.2*k)-.25*ond,.17)*a for k,a in ((0,1),(1.15,.7)))*sm(5,9,ax)*(1-sm(19,24,ax));H+=.0055*so
 R_=np.clip(-(f+gl+po*.7+so*.8),0,1);teinte(R_*.35,(.80,.62,.58))
-# le pli du nez à la bouche et les poches sous les yeux, passé la quarantaine
-if FO['rides']>.6 and not HER:
-    k_=min(1.,FO['rides']-.4);u_=np.clip((yy-43)/15,0,1);pn=ride(ax-(8.6+4.6*u_**.8),.55)*sm(41.5,45,yy)*(1-sm(56,61,yy));pc=ride(yy-33.6+.018*(ax-15)**2,.35)*sm(6,10,ax)*(1-sm(18,23,ax));H+=k_*(.022*pn+.010*pc);teinte(np.clip(-(pn+.5*pc),0,1)*.5*k_,(.74,.58,.55))
 # lèvres : plis verticaux
 pl=im(bruit(np.stack([xw*13+.6*np.sin(yw*5),yw*1.7,xw*0],-1).reshape(-1,3).astype(np.float32),90))*.6+im(bruit(np.stack([xw*31,yw*3,xw*0],-1).reshape(-1,3).astype(np.float32),91))*.4
 H+=lev*(.012*(sm(.25,.6,pl)-.5)+.004*n4)
 bord=np.clip(G(lev,S*.004)-lev,0,1);H+=.012*G(lev*(1-lev)*4,S*.0012)*.35
-Cl=base*np.array([.90,.44,.47] if FO['sexe']=='h' else [.93,.40,.45],np.float32)*(1 if base[1]>.2 else np.array([1.,1.05,1.05],np.float32))*(0.82+.36*n2[...,None])*(1-.22*sm(.55,.2,pl)[...,None]);mb=(lev*.86)[...,None];C=C*(1-mb)+Cl*mb
+Cl=base*np.array([.90,.44,.47],np.float32)*(0.82+.36*n2[...,None])*(1-.22*sm(.55,.2,pl)[...,None]);mb=(lev*.86)[...,None];C=C*(1-mb)+Cl*mb
 teinte(lev*np.exp(-((yy-57)/1.3)**2),(.62,.46,.46))
-teinte(np.exp(-(((ax-10.6)/1.3)**2+((yy-57.2)/.9)**2)),tuple(1-DOUX*(1-a) for a in(.72,.58,.56)))
+teinte(np.exp(-(((ax-10.6)/1.3)**2+((yy-57.2)/.9)**2)),(.72,.58,.56))
 # taches de rousseur et grains de beauté
 def pose(n,ctr,sig,ray,col,force):
     k=0
@@ -135,20 +123,15 @@ def pose(n,ctr,sig,ray,col,force):
         i=int(np.clip(y/100*S,2,S-3));l=int(np.clip(x/100*S,2,S-3));c=X[i,l];z=int(r*4/max(Px[i,l],.004))+3;sl=np.s_[max(0,i-z):i+z,max(0,l-z):l+z]
         dd=np.linalg.norm(X[sl]-c,axis=-1)*(1+.5*(n3[sl]-.5));m=(1-sm(r*.55,r*1.25,dd))*force*rng.uniform(.4,1);C[sl]*=1+m[...,None]*(np.array(col,np.float32)-1)
         if force>.8: H[sl]+=.012*(1-sm(0,r*1.2,dd))
-if not HER and FO['rousseur']<.3: n_=lambda k:0
-else: n_=lambda k:int(k*FO['rousseur'])
-pose(n_(420),[(50,33),(67,36),(33,36),(70,33),(30,33),(50,14)],(9,4.5),(.025,.07),(.72,.56,.46),.62)
-pose(n_(60),[(50,10),(80,40),(20,40)],(20,9),(.04,.09),(.72,.58,.50),.5)
-GRAINS=(((71.5,43.5),.085),((36.5,35),.05),((61.5,12.5),.055),((27,46.5),.05),((56,86),.09),((81,31),.05))
-if not HER: GRAINS=[((rng.uniform(20,80),rng.uniform(8,85)),rng.uniform(.035,.07)) for _ in range(rng.integers(1,5))]
-for c,r in GRAINS: pose(1,[c],(0,0),(r,r),(.30,.20,.16),1.)
+pose(420,[(50,33),(67,36),(33,36),(70,33),(30,33),(50,14)],(9,4.5),(.025,.07),(.72,.56,.46),.62)
+pose(60,[(50,10),(80,40),(20,40)],(20,9),(.04,.09),(.72,.58,.50),.5)
+for c,r in (((71.5,43.5),.085),((36.5,35),.05),((61.5,12.5),.055),((27,46.5),.05),((56,86),.09),((81,31),.05)): pose(1,[c],(0,0),(r,r),(.30,.20,.16),1.)
 # creux : narines, commissures
-cr=sm(.62,.18,ao);teinte(cr*(1-lev)*.8*(.5+.5*DOUX),(.80,.56,.50))
+cr=sm(.62,.18,ao);teinte(cr*(1-lev)*.8,(.80,.56,.50))
 # ombre des poils sous la peau
 pt2=np.exp(-(d1/.013)**2)
-teinte(np.clip(barbe*(.60+.4*n2)*(1-.45*FO['ras']),0,1),(.58,.47,.40) if FO['ras']<.9 else (.70,.66,.68));teinte(np.clip(chev*.97,0,1),(.34,.21,.14));teinte(np.clip(sourc*.5,0,1),(.72,.60,.52))
+teinte(np.clip(barbe*(.60+.4*n2),0,1),(.58,.47,.40));teinte(np.clip(chev*.97,0,1),(.34,.21,.14));teinte(np.clip(sourc*.5,0,1),(.72,.60,.52))
 teinte(np.clip(pt2*G(barbe,S*.012)*.6,0,1),(.46,.38,.33))
-if FO['sexe']=='f': teinte(np.exp(-((yy-27.6-.012*(ax-15)**2)/.55)**2)*sm(7.5,10,ax)*(1-sm(20,23,ax))*.55,(.55,.45,.42))
 # rugosité, normales
 ru=.56-.10*np.clip(tache(50,38,7,9)+.7*tache(50,14,18,8)+.5*tache(68,35,8,4),0,1)+.07*(n2-.5)+.10*np.clip(pore,0,1)-.20*lev+.12*barbe
 def norm(H,X):
@@ -165,12 +148,10 @@ im=lambda a:a.reshape(S,S)
 m1=im(fbm(Q2,.9,4,1));m2=im(fbm(Q2,4.5,3,21));m3=im(fbm(Q2,16,3,41));m4=im(fbm(Q2,60,2,61))
 C=np.ones((S,S,3),np.float32)*base;teinte((m1-.5)*1.1,(.86,.74,.70));teinte((m2-.5)*1.2,(.90,.72,.70));teinte(sm(.52,.74,m3)*.55,(.93,.78,.76));teinte((m4-.5)*.8,(.90,.86,.85));teinte(sm(-9,-15,X2[...,1])*.5,(1.02,.86,.82))
 # racine des cheveux derrière : au-dessus d'une ligne de nuque
-HNU=0. if HER or FO['sexe']=='h' else 1.5+1.3*np.clip(np.abs(X2[...,0])/4,0,1)**1.5
-nuq=sm(-5.2,-3.6,X2[...,1]+.35*(m2-.5)*2-HNU)*sm(4.6,2.6,X2[...,2]);nuq=np.maximum(nuq,sm(6,8,X2[...,1]))
-if FO['coupe']=='couronne': nuq*=1-sm(8.2,9.8,X2[...,1]+(m1-.5)*2)
+nuq=sm(-5.2,-3.6,X2[...,1]+.35*(m2-.5)*2)*sm(4.6,2.6,X2[...,2]);nuq=np.maximum(nuq,sm(6,8,X2[...,1]))
 teinte(nuq*.97,(.34,.21,.14));H2=.0016*(m4-.5)+.004*(m3-.5)
 ecrit('dos_c',srgb(C));ecrit('dos_n',((norm(H2,X2)*.5+.5)*255+.5).astype(np.uint8));ecrit('dos_r',(np.repeat(np.clip(ao2,0,1)[...,None],3,-1)*255).astype(np.uint8))
-np.savez('cuit.npz',X=X[::2,::2],barbe=barbe[::2,::2]*(FO['ras']<.9),chev=chev[::2,::2],sourc=sourc[::2,::2],lev=lev[::2,::2],N=N,A=A)
+np.savez('cuit.npz',X=X[::2,::2],barbe=barbe[::2,::2],chev=chev[::2,::2],sourc=sourc[::2,::2],lev=lev[::2,::2],N=N,A=A)
 b=lambda a,t:base64.b64encode(np.asarray(a).astype(t).tobytes()).decode()
 # ---------- maillage : un sommet par couple (point, uv)
 def mix(d): return sum((z[k] if k in z.files else z[k+'_L']+z[k+'_R'])*v for k,v in d.items())

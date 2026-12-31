@@ -59,68 +59,6 @@ def cache_soleil(p,no,part,T):
         P_=1/(1+np.exp(-np.clip(w@X.T,-30,30)));g=((P_-Y)*W)@X+.15*w;H=np.einsum('ni,ij,ik->njk',W*P_*(1-P_),X,X)+.15*np.eye(4);w=w-np.clip(np.linalg.solve(H,g[...,None])[...,0],-3,3)
     P_=1/(1+np.exp(-w@X.T));print('ombre propre : écart moyen',round(float((np.abs(P_-V)*W).sum()/W.sum()),3));return np.clip(w,-12,12)
 
-def repere(TM=2.35,bord=lambda ph:1.):
-    """Carte polaire de la coque, vue du centre du crâne ; `bord` : où elle s'arrête dans chaque direction (part de TM)."""
-    cen=np.array([0,4.5,-.6]);axe=nm(np.array([0,.88,-.475]));ex=np.array([1.,0,0]);ez=np.cross(ex,axe)
-    def pol(p): d=p-cen;r=np.linalg.norm(d,axis=-1);u=d/r[...,None];th=np.arccos(np.clip(u@axe,-1,1));ph=np.arctan2(u@ez,u@ex);k=th/TM/bord(ph);return np.stack([k*np.cos(ph),k*np.sin(ph)],-1)*.5+.5,r
-    def dirs(uv): q=uv*2-1;k=np.linalg.norm(q,axis=-1);ph=np.arctan2(q[...,1],q[...,0]);th=k*TM*bord(ph);return np.cos(th)[...,None]*axe+np.sin(th)[...,None]*(np.cos(ph)[...,None]*ex+np.sin(ph)[...,None]*ez)
-    dirs.ouvre=lambda ph:TM*bord(ph);return pol,dirs,cen
-def champ_coque(K,peau,T,pol,dirs,cen,trou=0,seuil=(45,110)):
-    """`trou` : largeur (cases) des vides refermés entre deux mèches (une raie, un épi) ; `seuil` : de combien de brins à combien une case devient pleine."""
-    C=K['C'];ouv=dirs.ouvre
-    # ---- coque des cheveux : la surface moyenne du dessus des brins, vue depuis le centre du crâne ; là où les brins manquent elle rentre sous la peau
-    N=128;S8=reech(C,41).reshape(-1,3);uv,r=pol(S8);ij=np.clip((uv*N).astype(int),0,N-1);cel=ij[:,1]*N+ij[:,0];od=np.lexsort((r,cel));cs,rs=cel[od],r[od];deb=np.searchsorted(cs,np.arange(N*N));fin=np.searchsorted(cs,np.arange(N*N),'right');nb=(fin-deb).astype(float)
-    ray=np.where(nb>0,rs[np.clip((deb+(fin-deb)*.80).astype(int),0,len(rs)-1)],0.);yy,xx=np.mgrid[0:N,0:N];uvg=np.stack([(xx+.5)/N,(yy+.5)/N],-1);k=np.linalg.norm(uvg*2-1,axis=-1);o_=ouv(np.arctan2(uvg[...,1]*2-1,uvg[...,0]*2-1));sol=np.sinc(np.clip(k*o_,0,3)/np.pi)*(o_/2.35)**2   # angle solide d'une case
-    w=np.minimum(nb,60).reshape(N,N);sg=1.1;Rm=flou(ray.reshape(N,N)*w,sg)/np.maximum(flou(w,sg),1e-6);couv=flou(nb.reshape(N,N),1.)/np.maximum(sol,.12)
-    peau3=trimesh.Trimesh(peau,T,process=False);D=dirs(uvg).reshape(-1,3);hit=peau3.ray.intersects_location(np.tile(cen,(N*N,1)),D,multiple_hits=True);Rp=np.zeros(N*N);np.maximum.at(Rp,hit[1],np.linalg.norm(hit[0]-cen,axis=1));Rp=Rp.reshape(N,N)
-    # l'oreille n'est pas le crâne : le rayon de la peau est limité à sa version lissée
-    Rl=flou(np.where(Rp>0,Rp,9.),4);ore=flou((Rp>Rl+.45).astype(float),.8);Rp=np.where(Rp>0,np.minimum(Rp,Rl+.25),0);dens=sm(*seuil,couv);dens=np.maximum(dens,ferme(dens,7)*.95)
-    if trou:   # un disque, et seulement sur le crâne : le front et la nuque gardent leur ligne
-        a=np.pad(dens,trou);x=np.arange(-trou//2,trou//2+1);e=np.add.outer(x*x,x*x)<=trou*trou/4;dens=np.maximum(dens,flou(np.where((cen+D*Rp.reshape(-1,1))[:,1].reshape(N,N)>7,ferme(a,footprint=e)[trou:-trou,trou:-trou],0),1.)*.95)
-    # son bord recule d'une case et s'arrondit : ce sont des brins qui finissent la coupe, pas un pli de la coque
-    dens=flou(dens*(EDT(dens>.4)>1.1),1.4)*(1-np.clip(ore*2,0,1));bo_=EDT(dens>.4);Rc=np.where(couv>8,Rm-.10,0);Rc=np.maximum(Rc,Rp+.06);Rc=Rc*dens+(Rp-.5)*(1-dens);Rc=np.where(k<=1,Rc,0)
-    return dict(N=N,Rc=Rc,Rp=Rp,dens=dens,bo_=bo_,D=D,k=k,uvg=uvg)
-def matiere_coque(K,q_,pol,R):
-    C,occ=K['C'],K['occ'];N,Rc,Rp,D=(q_[k_] for k_ in('N','Rc','Rp','D'))
-    # ---- matière de la coque : les brins du dessus, couchés dans la carte (ton, creux, relief ; sens de la fibre dans la carte de normales)
-    M=512;rng=np.random.default_rng(5);rj=np.random.default_rng(3).random(1100)[K['Cj']];r1=.72*rj+.28*rng.random(len(C));Q=reech(C,61);oq=reech(occ[...,None],61)[...,0];uv,r=pol(Q);du=np.gradient(uv,axis=1);t_=np.broadcast_to(np.linspace(0,1,61),r.shape)
-    px=np.clip((uv*M).astype(int),0,M-1);Rg=np.asarray(Image.fromarray(Rc.astype(np.float32)).resize((M,M),Image.BICUBIC));ht=r-Rg[px[...,1],px[...,0]];ton=np.clip(.27+sm(0,.95,t_)*.08+(.55*r1[:,None]+.45*rng.random((len(C),1))-.5)*.85,0,1)   # moins clair à la pointe qu'un brin : une coupe courte montrerait des écailles
-    buf=np.zeros((M,M,5),np.float32);zb=np.full((M,M),-9.,np.float32);lar=[(0,0),(1,0),(0,1)]
-    for a,b_ in lar:
-        X=np.clip(px[...,0]+a,0,M-1).ravel();Y=np.clip(px[...,1]+b_,0,M-1).ravel();hh=np.minimum(ht,.5).ravel();od=np.argsort(hh,kind='stable');v=np.stack([ton,oq,du[...,0],du[...,1],np.clip(ht*1.2+.62,0,1)],-1).reshape(-1,5)[od];Xo,Yo,ho=X[od],Y[od],hh[od]
-        z1=np.full((M,M),-9.,np.float32);z1[Yo,Xo]=ho;b1=np.zeros_like(buf);b1[Yo,Xo]=v;q=z1>zb;zb[q]=z1[q];buf[q]=b1[q]
-    _,(a,b_)=EDT(zb<-1,return_indices=True);buf=buf[a,b_]
-    # le creux entre deux mèches reste, pas l'écaille de chaque pointe
-    for k_,p_ in((0,1.5),(1,1.2),(4,1.2)): buf[...,k_]=np.minimum(buf[...,k_],p_*flou(buf[...,k_],7))
-    bd=nm(buf[...,2:4]);cr=np.clip(buf[...,1],0,1)*np.clip(buf[...,4],.25,1)
-    # son bord s'effile mèche par mèche (alpha) : chacune s'arrête à sa propre distance du contour, plus de lisière nette sur le front ; aux côtés et à la nuque, courts, la coque reste pleine
-    gr=lambda a_:np.asarray(Image.fromarray(a_.astype(np.float32)).resize((M,M),Image.BICUBIC));dedans=EDT(gr(np.where(Rp>0,Rc-Rp,1.))>0);fin_=buf[...,0]-flou(buf[...,0],9);front=sm(.58,.86,gr(D.reshape(N,N,3)[...,2]));rang=np.argsort(np.argsort(fin_.ravel())).reshape(M,M)/(M*M);effile=1-front*(1-np.clip(.5+(dedans/R['effile']-.08-rang)*2.2,0,1))
-    coqueC=np.stack([buf[...,0],cr,buf[...,4],effile],-1);coqueN=np.concatenate([bd*.5+.5,np.full((M,M,1),.5),np.ones((M,M,1))],-1)
-    return coqueC,coqueN,r1
-def cartes(K,G,R,zone,coqueC,coqueN,H,A,iris=None):
-    # ---- cartes
-    im=lambda f,s:np.asarray(Image.open(f'page/{f}.png').convert('RGB').resize((s,s),Image.LANCZOS),np.float32)/255
-    c4=np.zeros((H,A,4),np.float32);n4=np.zeros((H,A,4),np.float32);n4[...]=[.5,.5,.6,1]
-    def pose(z,c=None,n=None): x_,y_,l_,h_=zone[z];c4[y_:y_+h_,x_:x_+l_]=c if c is not None else 0;n4[y_:y_+h_,x_:x_+l_]=n if n is not None else [.5,.5,.6,1]
-    pr=im('peau_r',1024);sou=np.asarray(Image.fromarray(np.load('cuit.npz')['sourc']).resize((1024,1024)));che=np.asarray(Image.fromarray(np.load('cuit.npz')['chev']).resize((1024,1024)))
-    # poil peint (alpha) : de 0 à 0,5 la part de peau cachée, au-dessus le ton du poil ; tous les brins de la barbe et des sourcils y sont tracés,
-    # ceux du fichier ne servent plus qu'au relief et au contour ; le cuir chevelu est ombré sous la coque, la raie ne fait pas une tache claire
-    # part de peau cachée (couv) et ton du poil sont réduits à part : mêlés, un poil isolé devenait une tache noire
-    couv=np.clip(np.maximum(np.maximum(pr[...,2]*.46,sou*.16),sm(.95,1.,flou(che,14))*.45 if iris is None else sm(.25,1.,flou(che,16))*.92),0,1);ton=np.full((1024,1024),.25);v_=G['visage'];mb=pr[np.clip(((1-v_['uv'][:,1])*1024).astype(int),0,1023),np.clip((v_['uv'][:,0]*1024).astype(int),0,1023),2];ms=sou[np.clip(((1-v_['uv'][:,1])*1024).astype(int),0,1023),np.clip((v_['uv'][:,0]*1024).astype(int),0,1023)]
-    mc=che[np.clip(((1-v_['uv'][:,1])*1024).astype(int),0,1023),np.clip((v_['uv'][:,0]*1024).astype(int),0,1023)]*(iris is not None);ti=v_['i'][np.maximum(np.maximum(mb,ms),mc)[v_['i']].max(1)>.02];ar=np.linalg.norm(np.cross(v_['p'][ti[:,1]]-v_['p'][ti[:,0]],v_['p'][ti[:,2]]-v_['p'][ti[:,0]]),axis=1);rp=np.random.default_rng(9);ch=rp.choice(len(ti),600000,p=ar/ar.sum());b1,b2=np.sqrt(rp.random(len(ch))),rp.random(len(ch));bc=np.stack([1-b1,b1*(1-b2),b1*b2],1)[...,None];arbre=cKDTree((v_['p'][ti[ch]]*bc).sum(1));uvs=(v_['uv'][ti[ch]]*bc).sum(1)
-    for nom,part_ in(('B',.40),('So',.30)):
-        q=reech(K[nom][:int(len(K[nom])*part_)],17);dd,ii=arbre.query(q.reshape(-1,3));ok=dd<.6;tn=np.clip((.12+.88*rp.random((len(q),1)))*np.linspace(.45,1.1,17)[None],0,1).ravel();x_=np.clip((uvs[ii,0]*1024).astype(int),0,1023);y_=np.clip(((1-uvs[ii,1])*1024).astype(int),0,1023);od=rp.permutation(len(q));od=(od[:,None]*17+np.arange(17)).ravel();od=od[ok[od]];couv[y_[od],x_[od]]=1. if nom=='B' else .8;ton[y_[od],x_[od]]=tn[od]*(1. if nom=='B' else .8)+(0 if nom=='B' else .2)
-    # un passant : ses cheveux sont tracés depuis la racine, leur lisière sur le front se fait poil à poil et non d'un trait
-    if iris is not None:
-        q=reech(K['C'][np.random.default_rng(4).permutation(len(K['C']))[:14000]],41)[:,:22];dd,ii=arbre.query(q.reshape(-1,3),distance_upper_bound=.6);ok=dd<.6;ii[~ok]=0;x_=np.clip((uvs[ii,0]*1024).astype(int),0,1023)[ok];y_=np.clip(((1-uvs[ii,1])*1024).astype(int),0,1023)[ok];tn=np.repeat(.12+.6*rp.random(len(q)),22)[ok];couv[y_,x_]=np.maximum(couv[y_,x_],.92);ton[y_,x_]=tn
-    g_=max(1,1024//R['carte']);p_=lambda a_:a_.reshape(1024//g_,g_,1024//g_,g_).mean((1,3)).repeat(g_,0).repeat(g_,1);cm=p_(couv);tm=p_(couv*ton)/np.maximum(cm,1e-3);poil=np.clip(.5*cm+.5*tm*sm(.72,1.,cm),0,1)
-    pose('visage',np.dstack([im('peau_c',1024),poil]),np.dstack([im('peau_n',1024)[...,:2],pr[...,1],pr[...,0]]))
-    # la nuque prend au bord commun la teinte et l'occlusion du visage : le raccord se lisait sur le cou
-    vi,do=G['visage'],G['dos'];lire=lambda im_,uv_:im_[np.clip(((1-uv_[:,1])*len(im_)).astype(int),0,len(im_)-1),np.clip((uv_[:,0]*len(im_)).astype(int),0,len(im_)-1)];dd,ii=cKDTree(vi['p']).query(do['p']);bo_c=(dd<.05)&(do['p'][:,1]<-6);gain=np.median(lin(lire(im('peau_c',1024),vi['uv'][ii[bo_c]]))/lin(lire(im('dos_c',320),do['uv'][bo_c])),0);print('nuque : gain',gain.round(3),int(bo_c.sum()))
-    pose('dos',np.dstack([srgb(lin(im('dos_c',320))*gain),np.zeros((320,320))]),np.dstack([im('dos_n',320)[...,:2],np.full((320,320,1),.56),im('dos_r',320)[...,:1]]))
-    pose('coque',coqueC,coqueN);pose('dent',[.87,.79,.66,0],[.5,.5,.30,1]);pose('gencive',[.56,.26,.24,0],[.5,.5,.38,1])
-    ir,bl=oeil(192,iris)[0],oeil(128)[1];pose('iris',ir);pose('blanc',bl)
-    return c4,n4
 def bouche(G,dans):
     # ---- bouche : gencives et dents, ce que les lèvres montrent ; fond sombre derrière
     b=[];o=0;Tb=[]
@@ -170,8 +108,18 @@ def main(m,sortie,R):
             V.append(np.array(v));Li.append(np.array(f)+o);o+=len(v)
         v=np.concatenate(V);t=np.arccos(np.clip(v[:,2],-1,1));s=np.clip((.50-t)/.34,0,1);q=v*(1+.075*s*s*(3-2*s))[:,None];n=len(q);e=np.zeros((5,n,3))
         no=nm(v+np.c_[v[:,:2]*(.9*np.sin(np.clip(t/.5,0,1)*np.pi))[:,None],np.zeros(n)]);parties.append(dict(p=q*ray*.985+[cx,cy,cz],no=no,uv=np.tile(dans('blanc',np.array([.5,.5])),(n,1)),ao=np.ones(n),m=e,mn=e,part=2,L=Li))
-    # ---- coque des cheveux
-    pol,dirs,cen=repere();cq=champ_coque(K,pe['p'],T,pol,dirs,cen);N,Rc,dens,bo_,D,nb=(cq[k_] for k_ in('N','Rc','dens','bo_','D','k'));k=nb;uvg=cq['uvg'];C,occ=K['C'],K['occ']
+    # ---- coque des cheveux : la surface moyenne du dessus des brins, vue depuis le centre du crâne ; là où les brins manquent elle rentre sous la peau
+    C,occ=K['C'],K['occ'];cen=np.array([0,4.5,-.6]);axe=nm(np.array([0,.88,-.475]));ex=np.array([1.,0,0]);ez=np.cross(ex,axe);TM=2.35
+    def pol(p): d=p-cen;r=np.linalg.norm(d,axis=-1);u=d/r[...,None];th=np.arccos(np.clip(u@axe,-1,1));ph=np.arctan2(u@ez,u@ex);k=th/TM;return np.stack([k*np.cos(ph),k*np.sin(ph)],-1)*.5+.5,r
+    def dirs(uv): q=uv*2-1;k=np.linalg.norm(q,axis=-1);th=k*TM;ph=np.arctan2(q[...,1],q[...,0]);return np.cos(th)[...,None]*axe+np.sin(th)[...,None]*(np.cos(ph)[...,None]*ex+np.sin(ph)[...,None]*ez)
+    N=128;S8=reech(C,41).reshape(-1,3);uv,r=pol(S8);ij=np.clip((uv*N).astype(int),0,N-1);cel=ij[:,1]*N+ij[:,0];od=np.lexsort((r,cel));cs,rs=cel[od],r[od];deb=np.searchsorted(cs,np.arange(N*N));fin=np.searchsorted(cs,np.arange(N*N),'right');nb=(fin-deb).astype(float)
+    ray=np.where(nb>0,rs[np.clip((deb+(fin-deb)*.80).astype(int),0,len(rs)-1)],0.);yy,xx=np.mgrid[0:N,0:N];uvg=np.stack([(xx+.5)/N,(yy+.5)/N],-1);k=np.linalg.norm(uvg*2-1,axis=-1);sol=np.sinc(np.clip(k*TM,0,3)/np.pi)   # angle solide d'une case
+    w=np.minimum(nb,60).reshape(N,N);sg=1.1;Rm=flou(ray.reshape(N,N)*w,sg)/np.maximum(flou(w,sg),1e-6);couv=flou(nb.reshape(N,N),1.)/np.maximum(sol,.12)
+    peau3=trimesh.Trimesh(pe['p'],T,process=False);D=dirs(uvg).reshape(-1,3);hit=peau3.ray.intersects_location(np.tile(cen,(N*N,1)),D,multiple_hits=True);Rp=np.zeros(N*N);np.maximum.at(Rp,hit[1],np.linalg.norm(hit[0]-cen,axis=1));Rp=Rp.reshape(N,N)
+    # l'oreille n'est pas le crâne : le rayon de la peau est limité à sa version lissée
+    Rl=flou(np.where(Rp>0,Rp,9.),4);ore=flou((Rp>Rl+.45).astype(float),.8);Rp=np.where(Rp>0,np.minimum(Rp,Rl+.25),0);dens=sm(45,110,couv);dens=np.maximum(dens,ferme(dens,7)*.95)
+    # son bord recule d'une case et s'arrondit : ce sont des brins qui finissent la coupe, pas un pli de la coque
+    dens=flou(dens*(EDT(dens>.4)>1.1),1.4)*(1-np.clip(ore*2,0,1));bo_=EDT(dens>.4);Rc=np.where(couv>8,Rm-.10,0);Rc=np.maximum(Rc,Rp+.06);Rc=Rc*dens+(Rp-.5)*(1-dens);Rc=np.where(k<=1,Rc,0)
     vis=(dens>.02)&(k<.99)
     pts=np.array([[i,j] for j in range(N) for i in range(N)]);idv=lambda i,j:j*N+i;Tq=[]
     for j in range(N-1):
@@ -184,8 +132,39 @@ def main(m,sortie,R):
     # bords : la normale se redresse vers le dehors, l'épaisseur ne fait pas une arête noire
     Lc=allege(pc,Tq,np.concatenate([nl,uvg.reshape(-1,2)],1),[.7]*3+[.4]*2,[R['coque'],R['coque1'],R['coque2']],[0,0,0])
     e=np.zeros((5,N*N,3));parties.append(dict(p=pc,no=nl,uv=dans('coque',uvg.reshape(-1,2)),ao=dens.ravel(),m=e,mn=e,part=3,L=Lc))
-    coqueC,coqueN,r1=matiere_coque(K,cq,pol,R)
-    c4,n4=cartes(K,G,R,zone,coqueC,coqueN,H,A)
+    # ---- matière de la coque : les brins du dessus, couchés dans la carte (ton, creux, relief ; sens de la fibre dans la carte de normales)
+    M=512;rng=np.random.default_rng(5);rj=np.random.default_rng(3).random(1100)[K['Cj']];r1=.72*rj+.28*rng.random(len(C));Q=reech(C,61);oq=reech(occ[...,None],61)[...,0];uv,r=pol(Q);du=np.gradient(uv,axis=1);t_=np.broadcast_to(np.linspace(0,1,61),r.shape)
+    px=np.clip((uv*M).astype(int),0,M-1);Rg=np.asarray(Image.fromarray(Rc.astype(np.float32)).resize((M,M),Image.BICUBIC));ht=r-Rg[px[...,1],px[...,0]];ton=np.clip(.27+sm(0,.95,t_)*.08+(.55*r1[:,None]+.45*rng.random((len(C),1))-.5)*.85,0,1)   # moins clair à la pointe qu'un brin : une coupe courte montrerait des écailles
+    buf=np.zeros((M,M,5),np.float32);zb=np.full((M,M),-9.,np.float32);lar=[(0,0),(1,0),(0,1)]
+    for a,b_ in lar:
+        X=np.clip(px[...,0]+a,0,M-1).ravel();Y=np.clip(px[...,1]+b_,0,M-1).ravel();hh=np.minimum(ht,.5).ravel();od=np.argsort(hh,kind='stable');v=np.stack([ton,oq,du[...,0],du[...,1],np.clip(ht*1.2+.62,0,1)],-1).reshape(-1,5)[od];Xo,Yo,ho=X[od],Y[od],hh[od]
+        z1=np.full((M,M),-9.,np.float32);z1[Yo,Xo]=ho;b1=np.zeros_like(buf);b1[Yo,Xo]=v;q=z1>zb;zb[q]=z1[q];buf[q]=b1[q]
+    _,(a,b_)=EDT(zb<-1,return_indices=True);buf=buf[a,b_]
+    # le creux entre deux mèches reste, pas l'écaille de chaque pointe
+    for k_,p_ in((0,1.5),(1,1.2),(4,1.2)): buf[...,k_]=np.minimum(buf[...,k_],p_*flou(buf[...,k_],7))
+    bd=nm(buf[...,2:4]);cr=np.clip(buf[...,1],0,1)*np.clip(buf[...,4],.25,1)
+    # son bord s'effile mèche par mèche (alpha) : chacune s'arrête à sa propre distance du contour, plus de lisière nette sur le front ; aux côtés et à la nuque, courts, la coque reste pleine
+    gr=lambda a_:np.asarray(Image.fromarray(a_.astype(np.float32)).resize((M,M),Image.BICUBIC));dedans=EDT(gr(np.where(Rp>0,Rc-Rp,1.))>0);fin_=buf[...,0]-flou(buf[...,0],9);front=sm(.58,.86,gr(D.reshape(N,N,3)[...,2]));rang=np.argsort(np.argsort(fin_.ravel())).reshape(M,M)/(M*M);effile=1-front*(1-np.clip(.5+(dedans/R['effile']-.08-rang)*2.2,0,1))
+    coqueC=np.stack([buf[...,0],cr,buf[...,4],effile],-1);coqueN=np.concatenate([bd*.5+.5,np.full((M,M,1),.5),np.ones((M,M,1))],-1)
+    # ---- cartes
+    im=lambda f,s:np.asarray(Image.open(f'page/{f}.png').convert('RGB').resize((s,s),Image.LANCZOS),np.float32)/255
+    c4=np.zeros((H,A,4),np.float32);n4=np.zeros((H,A,4),np.float32);n4[...]=[.5,.5,.6,1]
+    def pose(z,c=None,n=None): x_,y_,l_,h_=zone[z];c4[y_:y_+h_,x_:x_+l_]=c if c is not None else 0;n4[y_:y_+h_,x_:x_+l_]=n if n is not None else [.5,.5,.6,1]
+    pr=im('peau_r',1024);sou=np.asarray(Image.fromarray(np.load('cuit.npz')['sourc']).resize((1024,1024)));che=np.asarray(Image.fromarray(np.load('cuit.npz')['chev']).resize((1024,1024)))
+    # poil peint (alpha) : de 0 à 0,5 la part de peau cachée, au-dessus le ton du poil ; tous les brins de la barbe et des sourcils y sont tracés,
+    # ceux du fichier ne servent plus qu'au relief et au contour ; le cuir chevelu est ombré sous la coque, la raie ne fait pas une tache claire
+    # part de peau cachée (couv) et ton du poil sont réduits à part : mêlés, un poil isolé devenait une tache noire
+    couv=np.clip(np.maximum(np.maximum(pr[...,2]*.46,sou*.16),sm(.95,1.,flou(che,14))*.45),0,1);ton=np.full((1024,1024),.25);v_=G['visage'];mb=pr[np.clip(((1-v_['uv'][:,1])*1024).astype(int),0,1023),np.clip((v_['uv'][:,0]*1024).astype(int),0,1023),2];ms=sou[np.clip(((1-v_['uv'][:,1])*1024).astype(int),0,1023),np.clip((v_['uv'][:,0]*1024).astype(int),0,1023)]
+    ti=v_['i'][np.maximum(mb,ms)[v_['i']].max(1)>.02];ar=np.linalg.norm(np.cross(v_['p'][ti[:,1]]-v_['p'][ti[:,0]],v_['p'][ti[:,2]]-v_['p'][ti[:,0]]),axis=1);rp=np.random.default_rng(9);ch=rp.choice(len(ti),600000,p=ar/ar.sum());b1,b2=np.sqrt(rp.random(len(ch))),rp.random(len(ch));bc=np.stack([1-b1,b1*(1-b2),b1*b2],1)[...,None];arbre=cKDTree((v_['p'][ti[ch]]*bc).sum(1));uvs=(v_['uv'][ti[ch]]*bc).sum(1)
+    for nom,part_ in(('B',.40),('So',.30)):
+        q=reech(K[nom][:int(len(K[nom])*part_)],17);dd,ii=arbre.query(q.reshape(-1,3));ok=dd<.6;tn=np.clip((.12+.88*rp.random((len(q),1)))*np.linspace(.45,1.1,17)[None],0,1).ravel();x_=np.clip((uvs[ii,0]*1024).astype(int),0,1023);y_=np.clip(((1-uvs[ii,1])*1024).astype(int),0,1023);od=rp.permutation(len(q));od=(od[:,None]*17+np.arange(17)).ravel();od=od[ok[od]];couv[y_[od],x_[od]]=1. if nom=='B' else .8;ton[y_[od],x_[od]]=tn[od]*(1. if nom=='B' else .8)+(0 if nom=='B' else .2)
+    g_=max(1,1024//R['carte']);p_=lambda a_:a_.reshape(1024//g_,g_,1024//g_,g_).mean((1,3)).repeat(g_,0).repeat(g_,1);cm=p_(couv);tm=p_(couv*ton)/np.maximum(cm,1e-3);poil=np.clip(.5*cm+.5*tm*sm(.72,1.,cm),0,1)
+    pose('visage',np.dstack([im('peau_c',1024),poil]),np.dstack([im('peau_n',1024)[...,:2],pr[...,1],pr[...,0]]))
+    # la nuque prend au bord commun la teinte et l'occlusion du visage : le raccord se lisait sur le cou
+    vi,do=G['visage'],G['dos'];lire=lambda im_,uv_:im_[np.clip(((1-uv_[:,1])*len(im_)).astype(int),0,len(im_)-1),np.clip((uv_[:,0]*len(im_)).astype(int),0,len(im_)-1)];dd,ii=cKDTree(vi['p']).query(do['p']);bo_c=(dd<.05)&(do['p'][:,1]<-6);gain=np.median(lin(lire(im('peau_c',1024),vi['uv'][ii[bo_c]]))/lin(lire(im('dos_c',320),do['uv'][bo_c])),0);print('nuque : gain',gain.round(3),int(bo_c.sum()))
+    pose('dos',np.dstack([srgb(lin(im('dos_c',320))*gain),np.zeros((320,320))]),np.dstack([im('dos_n',320)[...,:2],np.full((320,320,1),.56),im('dos_r',320)[...,:1]]))
+    pose('coque',coqueC,coqueN);pose('dent',[.87,.79,.66,0],[.5,.5,.30,1]);pose('gencive',[.56,.26,.24,0],[.5,.5,.38,1])
+    ir,bl=oeil(192)[0],oeil(128)[1];pose('iris',ir);pose('blanc',bl)
     c4,n4=(a if R[k_]==1024 else reduit(a,R[k_]/1024) for k_,a in (('carte',c4),('carten',n4)))
     ng={k_:ktx(f'{sortie}/{VERSION}-{m}-tete-{k_}.ktx2',a,k_=='c',R['bloc' if k_=='c' else 'blocn']) for k_,a in(('c',c4),('n',n4))}
     # ---- un seul tableau de sommets : ceux qui bougent d'abord (ils ont une place dans la table des expressions), par ordre d'usage

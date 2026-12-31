@@ -2,7 +2,7 @@
 // en rubans tournés vers la caméra, d'autant moins nombreux et plus larges que la tête est petite à l'écran. Posée sur le corps du paquet,
 // dont la tête d'origine se retire (proches.ts, SANS_TETE) mais garde son ombre portée. Tous les visages d'un fichier (tete-fichier.ts) partagent leurs
 // triangles, donc leurs dessins : cinq au plus (trois niveaux, deux de brins) quel que soit le nombre de visages. Le nuanceur lit chaque sommet dans une
-// texture, à la ligne de son visage, les cartes dans une couche par visage, et le reste (os, humeur, teintes, nez, yeux, bonnet) dans la ligne de la
+// texture, à la ligne de son visage, la couleur dans une couche par visage (le relief dans la même couche ou, partagé, dans la seule du tableau), et le reste (os, humeur, teintes, nez, yeux, bonnet) dans la ligne de la
 // personne, texture `fiches`. Rien n'est propre à un visage dans les nuanceurs.
 // Fichier absent ou illisible : la tête d'origine reste.
 import * as THREE from 'three';
@@ -102,9 +102,7 @@ const COULEUR = `vec4 txC = texture( map, vec3( vMapUv, vChevA.w ) ), txN = text
 	if ( part == 0 ) { float poil = min( txC.a * 2.0, 1.0 ) * vPeau.a; gOcc = txN.a; gPeau = 1.0 - poil; gMince = vAo.y;
 		{ vec2 on = smoothstep( vec2( -0.0035 ), vec2( 0.0045 ), min( vec2( vA.x, vB.x ), vec2( vA.y, vB.y ) ) ) * smoothstep( vec2( 0.003 ), vec2( 0.008 ), vec2( vA.z, vB.z ) ); gOmb -= 9.0 * max( on.x, on.y ); }
 		// barbe et sourcils peints : la première moitié de la carte cache la peau, la seconde donne le ton du poil ; un poil isolé (peau à demi cachée) n'est pas noir
-		vec2 cu = vec2( abs( vMapUv.x - 0.5 ), vMapUv.y * 1.5 ); bool cuir = cu.y < 0.14 || cu.x > 0.31 && cu.y < 0.46; // le cuir chevelu a la teinte des cheveux, pas celle de la barbe, et ne reflète pas le ciel
-		if ( cuir ) gOcc *= 1.0 - 0.5 * poil;
-		diffuseColor.rgb = mix( txC.rgb * vPeau.rgb, ( cuir ? vChevA.rgb * 2.4 : vBarbe.rgb ) * ( 0.38 + 0.7 * max( 1.0 - txC.a * 2.0, 0.0 ) + 1.52 * max( txC.a * 2.0 - 1.0, 0.0 ) ), poil ); gRug = mix( gRug, 0.75, poil ); }
+		diffuseColor.rgb = mix( txC.rgb * vPeau.rgb, vBarbe.rgb * ( 0.38 + 0.7 * max( 1.0 - txC.a * 2.0, 0.0 ) + 1.52 * max( txC.a * 2.0 - 1.0, 0.0 ) ), poil ); gRug = mix( gRug, 0.75, poil ); }
 	else if ( part == 1 ) { gOcc = vAo.x; diffuseColor.rgb *= vec3( 1.40, 1.30, 1.12 ) * gOcc * gOcc; gRug = 0.7; }
 	else if ( part == 2 ) {
 		vec3 d = refract( normalize( vA - vC ), normalize( vA ), 0.75 ); vec2 q = vA.xy + d.xy * max( ( vA.z - 0.90 ) / max( - d.z, 0.15 ), 0.0 );
@@ -114,12 +112,12 @@ const COULEUR = `vec4 txC = texture( map, vec3( vMapUv, vChevA.w ) ), txN = text
 		// ombre des paupières et des cils sur le globe
 		float oe = mix( 0.10, 1.0, smoothstep( 0.27, 0.0, vB.y ) ) * mix( 0.5, 1.0, smoothstep( -0.40, -0.16, vB.y ) ) * mix( 0.42, 1.0, smoothstep( 0.98, 0.42, abs( vB.x ) ) ); diffuseColor.rgb *= vec3( pow( oe, 0.85 ), oe, oe );
 		gOcc = smoothstep( 0.40, 0.0, vB.y ) * smoothstep( -0.6, -0.2, vB.y ); gRug = 0.09; }
-	else { gChev = 1.0; /* le bord de la coque s'effile */ diffuseColor.a = saturate( ( txC.a - 0.5 ) / max( brutA, 0.02 ) + 0.5 ); gOcc = txC.g; gAlea = txC.r; gLuit = txN.b * 2.0; gRug = 0.7; diffuseColor.rgb = mix( vChevA.rgb, vChevB.rgb, txC.r ) * mix( 0.55, 1.0, txC.b ); }`;
+	else { gChev = 1.0; /* le bord de la coque s'effile */ diffuseColor.a = saturate( ( txC.a - 0.5 ) / max( brutA, 0.02 ) + 0.5 ); gOcc = txC.g; gAlea = txC.r; gRug = 0.7; diffuseColor.rgb = mix( vChevA.rgb, vChevB.rgb, txC.r ) * mix( 0.55, 1.0, txC.b ); }`;
 // `gOmb` : l'ombre que la tête se fait à elle-même, cuite par sommet (`vOmb`), plus celle du nez
 const PARS = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color * vSoleil * ( 1.0 - gChev ) / ( 1.0 + exp( - gOmb ) );')
   .replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );', `
 	vec3 soT = directLight.color * vSoleil / ( 1.0 + exp( - gOmb ) );
-	if ( gChev > 0.5 ) reflectedLight.directDiffuse += soT * poilSoleil( gFibre, geometryNormal, directLight.direction, geometryViewDir, material.diffuseColor, gAlea, gOcc, gLuit );
+	if ( gChev > 0.5 ) reflectedLight.directDiffuse += soT * poilSoleil( gFibre, geometryNormal, directLight.direction, geometryViewDir, material.diffuseColor, gAlea, gOcc, 1.0 );
 	else if ( vPart > 1.5 ) { vec3 wO = vec3( 0.35, 0.24, 0.20 ); float nO = dot( geometryNormal, directLight.direction ); vec3 eO = mix( saturate( ( nO + wO ) / ( 1.0 + wO ) ), vec3( 1.15 * saturate( 0.55 + 0.6 * nO ) ), gIris );
 		reflectedLight.directDiffuse += 0.7 * eO * soT * diffuseBRDF; reflectedLight.directSpecular += vec3( 1.1, 1.05, 1.0 ) * vSoleil * uJour * smoothstep( 0.9965, 0.9985, dot( geometryNormal, normalize( vec3( directLight.direction.x, directLight.direction.y * 0.3, directLight.direction.z ) + geometryViewDir ) ) ); }
 	else {
@@ -147,7 +145,7 @@ export function matTete(t: Tetes3D, c: THREE.Texture, n: THREE.Texture, d: Donne
     sansNeige(sh); suivreLumiere(scene); Object.assign(sh.uniforms, { uCielBord: LUM.uCielBord, uJour: LUM.uJour, uSunDir: LUM.uSunDir, uHiver: HIVER_U.uHiver, uFiches: { value: d.fiches }, uMorphe: { value: d.morphe }, uForme: { value: d.forme }, uParVisage: { value: t.n }, uP0: v3(t.p0), uPs: v3(t.ps), uEch: { value: t.ech }, uBouge: { value: t.bouge }, uIris: v4(t.atlas.iris), uBlanc: v4(t.atlas.blanc) }); ombreRecue(sh);
     sh.vertexShader = HIVER_FICHE + TASSER_GLSL + LIRE + SOMMET + sh.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 posT, objectNormal; sommetTete( posT, objectNormal );').replace('#include <begin_vertex>', 'vec3 transformed = posT;');
     sh.fragmentShader = `uniform float uJour; uniform vec4 uCielBord; uniform vec4 uIris; uniform vec4 uBlanc; varying float vSoleil; varying float vOmb; varying vec3 vA; varying vec3 vB; varying vec3 vC; varying vec2 vAo; flat varying vec4 vPeau; flat varying vec4 vChevA; flat varying vec4 vChevB; flat varying vec4 vBarbe; flat varying float vPart;
-float gOmb = 0.0, gPeau = 0.0, gFace = 1.0, gChev = 0.0, gOcc = 1.0, gRug = 0.6, gIris = 0.0, gAlea = 0.5, gLuit = 1.0, gMince = 0.0; vec3 gFibre = vec3( 0.0, 1.0, 0.0 );
+float gOmb = 0.0, gPeau = 0.0, gFace = 1.0, gChev = 0.0, gOcc = 1.0, gRug = 0.6, gIris = 0.0, gAlea = 0.5, gMince = 0.0; vec3 gFibre = vec3( 0.0, 1.0, 0.0 );
 ${POIL}` + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', PARS).replace('#include <map_pars_fragment>', CARTE).replace('#include <normalmap_pars_fragment>', RELIEF).replace('#include <map_fragment>', COULEUR).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRug;').replace('#include <normal_fragment_maps>', NORMALE)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n\tmaterial.specularColor *= part == 0 ? 1.2 : part == 2 ? 1.0 : 0.3;')
       .replace('#include <aomap_fragment>', `{ vec3 oc = part == 0 ? pow( vec3( max( gOcc, 0.02 ) ), vec3( 0.80, 1.05, 1.12 ) ) : part == 3 ? vec3( mix( 0.35, 1.5, gOcc * gOcc ) ) : part == 1 ? vec3( 3.7, 2.4, 1.6 ) : vec3( 1.0 );
@@ -226,6 +224,8 @@ function teindre(f: Float32Array, o: number, a: ArrayLike<number>, b: ArrayLike<
 }
 /** Une teinte de cheveux du paquet (modeles.json) donne le creux et la crête de la mèche. */
 export const TEINTE_SOMBRE = 0.27, TEINTE_CLAIRE = 1.73;
+/** Clarté des sourcils et de la barbe peints d'un passant pour que leur moyenne rende la teinte demandée (CLAIR_POIL, tools/humans/tete/passants.py). */
+const POIL_PEINT = 1 / 0.45;
 const SOMBRE = [0, 0, 0], CLAIR = [0, 0, 0];
 
 /** Ce qu'une personne donne à sa tête pour une image. `chev` : teinte de cheveux de sa tenue (rouge < 0 : celle du visage), `peau` : gain de sa peau ; `simple` : ni brins ni expressions. */
@@ -263,10 +263,10 @@ export class TetesSculptees {
     f.set(this.fixes[visage], o);
     for (let b = 0; b < 3; b++) for (let j = 0; j < 12; j++) f[o + b * 12 + j] = mats[off + OS[b] * 12 + j];
     f[o + 36] = m.sourire * vif; f[o + 37] = m.surprise * vif; f[o + 38] = m.peur * vif; f[o + 39] = m.colere * vif;
-    f[o + 40] = vif * Math.min(1, m.clin + Math.max(0, m.tangage) * 0.5); f[o + 41] = m.lacet; f[o + 42] = m.tangage; f[o + 43] = m.code;
+    f[o + 40] = vif * this.t.visages[visage].clin * Math.min(1, m.clin + Math.max(0, m.tangage) * 0.5); f[o + 41] = m.lacet; f[o + 42] = m.tangage; f[o + 43] = m.code;
     for (let c = 0; c < 3; c++) f[o + 44 + c] *= m.peau;
     f[o + 47] = 1 - 0.12 * Math.min(1, part / 0.6);
-    if (m.chev[0] >= 0) { for (let c = 0; c < 3; c++) { SOMBRE[c] = m.chev[c] * TEINTE_SOMBRE; CLAIR[c] = m.chev[c] * TEINTE_CLAIRE; } teindre(f, o, SOMBRE, CLAIR, SOMBRE, CLAIR); }
+    if (m.chev[0] >= 0) { for (let c = 0; c < 3; c++) { SOMBRE[c] = m.chev[c] * TEINTE_SOMBRE; CLAIR[c] = m.chev[c] * TEINTE_CLAIRE; } teindre(f, o, SOMBRE, CLAIR, SOMBRE, CLAIR); if (this.t.visages[visage].garde) for (let c = 0; c < 3; c++) f[o + 56 + c] = m.chev[c] * POIL_PEINT; }
     f[o + 51] = part; f[o + 55] = largeurBrins(part); /* un pixel d'écran à un mètre */ f[o + 59] = 2 / (p5 * this.haut) * 1.05;
     const im = this.tetes[niv], j = im.count++; (im.geometry.attributes.aRang.array as Float32Array)[j] = k; (im.geometry.attributes.aFondu.array as Float32Array)[j] = m.trame; if (m.trame) this.trames[niv] = 1;
     if (part > 0 && niv < 2) { const b = this.brins[niv]; (b.geometry.attributes.aRang.array as Float32Array)[b.count++] = k; this.part[niv] = Math.max(this.part[niv], part); }
@@ -288,7 +288,7 @@ export interface TetesModele { joueur?: { g: GroupeTetes; visage: number }; pass
 export function gabaritsTete(scene: THREE.Scene): void {
   const c3 = (): [number, number, number] => [0, 0, 0], z4: [number, number, number, number] = [0, 0, 1, 1], vide = (): Uint32Array => new Uint32Array(LARGE_FORME * 4);
   const t: Tetes3D = { n: 3, part: new Uint8Array(3), uv: new Uint16Array(6), idx: [0, 1, 2].map(() => new Uint16Array([0, 1, 2])), forme: vide(), p0: c3(), ps: c3(), points: 2, brin: vide(), brins: [{ n: 1, k: 2, q: new Float32Array(1) }], bouge: 0, lignes: 1, ech: 1, morphe: new Int16Array(15), morphn: new Uint16Array(5),
-    atlas: { coque: z4, iris: z4, blanc: z4 }, visages: [{ yeux: z4, nez: [z4, z4, z4, z4], centre: c3(), peau: c3(), chev: [c3(), c3()], barbe: [c3(), c3()], larg: [0, 0], taille: 1 }] };
+    atlas: { iris: z4, blanc: z4 }, visages: [{ yeux: z4, nez: [z4, z4, z4, z4], centre: c3(), peau: c3(), chev: [c3(), c3()], barbe: [c3(), c3()], larg: [0, 0], taille: 1, clin: 1 }] };
   const carte = (): THREE.DataArrayTexture => { const d = new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1); d.needsUpdate = true; return d; };
   new TetesSculptees(t, carte(), carte(), scene, 'gabarit-tete', 1, [0]).fondre();
 }

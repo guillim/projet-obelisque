@@ -14,6 +14,8 @@ export interface Visage {
   nez: number[][];
   /** Gain de la peau ; teintes sombre et claire des cheveux, puis de la barbe et des sourcils ; largeur d'un cheveu et d'un poil (m) ; taille des expressions (1 : celle de la table). */
   peau: Couleur; chev: [Couleur, Couleur]; barbe: [Couleur, Couleur]; larg: [number, number]; taille: number;
+  /** Part du battement de cils qui ferme cet œil (son ouverture contre celle du visage de base) ; un bit par sommet du corps : ceux de ses cheveux, qui restent (proches.ts, `garderCheveux`). */
+  clin: number; garde?: Uint8Array;
 }
 /** Largeur des deux textures de données. */
 export const LARGE_FORME = 1024;
@@ -23,15 +25,15 @@ export interface Tetes3D {
   /** Quatre entiers de 32 bits par sommet, un visage après l'autre : position (3 × 16 bits, `p0` + v × `ps`), normale (octaèdre, 2 × 8), ombre propre
    *  (direction et seuil d'une courbe en S, en douzièmes : `cache_soleil` de livrer.py, 4 × 8), part de ciel, poids de la tête et du cou, minceur (4 × 8). */
   forme: Uint32Array; p0: number[]; ps: number[];
-  /** Points de brins d'un visage, et quatre entiers de 32 bits par point : position (3 × 16 bits, 2 m), place le long du brin (douzièmes, 4 bits),
+  /** Points de brins d'un visage (version 2 : ses cils ; ses cheveux et sa barbe sont ceux du corps), et quatre entiers de 32 bits par point : position (3 × 16 bits, 2 m), place le long du brin (douzièmes, 4 bits),
    *  part de ciel (4), aléa (8), fibre (3 × 8), famille (0 cheveux, 1 barbe, 2 sourcils, 3 cils), rang d'apparition (16), ligne d'expression (16 ; 65535 : aucune). */
   points: number; brin: Uint32Array; brins: Brins[];
   /** Expressions (clin, sourire, surprise, peur, colère), pour les `bouge` premiers sommets puis les cils : `morphe` 5 × 3 entiers par ligne (× `ech` = m), `morphn` 5 normales sur 3 × 5 bits. */
   bouge: number; lignes: number; ech: number; morphe: Int16Array; morphn: Uint16Array;
-  atlas: { coque: number[]; iris: number[]; blanc: number[] };
+  atlas: { iris: number[]; blanc: number[] };
   visages: Visage[];
 }
-interface Entete extends Omit<Visage, 'taille'> { v: number; p0: number[]; ps: number[]; bouge: number; ech: number; pts: number[]; atlas: Tetes3D['atlas']; visages?: Visage[]; t: [string, string, number, number, number][] }
+interface Entete extends Omit<Visage, 'taille' | 'clin' | 'garde'> { v: number; p0: number[]; ps: number[]; bouge: number; ech: number; pts: number[]; atlas: Tetes3D['atlas']; visages?: (Omit<Visage, 'garde'> & { garde: string })[]; t: [string, string, number, number, number][] }
 /** Points par mètre des brins du fichier : 6000 (livrer.py, QB) au premier format, 32767 pour 2 m au second. */
 const QB = 6000, Q2 = 32767 / 2;
 export function lireTete(buf: ArrayBuffer): Tetes3D {
@@ -46,7 +48,7 @@ export function lireTete(buf: ArrayBuffer): Tetes3D {
   }
   if (o !== b.length) throw new Error('tête : fichier tronqué');
   const lu = (nom: string): Int32Array => { const a = T.get(nom); if (!a) throw new Error('tête : tableau absent ' + nom); return a; };
-  const part = Uint8Array.from(lu('part')), n = part.length, visages = e.visages ?? [{ yeux: e.yeux, centre: e.centre, nez: e.nez, peau: e.peau, chev: e.chev, barbe: e.barbe, larg: e.larg, taille: 1 }], F = visages.length;
+  const part = Uint8Array.from(lu('part')), n = part.length, visages: Visage[] = e.visages?.map(v => ({ ...v, garde: Uint8Array.from(atob(v.garde), c => c.charCodeAt(0)) })) ?? [{ yeux: e.yeux, centre: e.centre, nez: e.nez, peau: e.peau, chev: e.chev, barbe: e.barbe, larg: e.larg, taille: 1, clin: 1 }], F = visages.length;
   const idx = [0, 1, 2].map(k => { const a = lu('i' + k); if (a.some(v => v < 0 || v >= n)) throw new Error('tête : indice'); return Uint16Array.from(a); });
   // ---- sommets
   const forme = new Uint32Array(Math.ceil(n * F / LARGE_FORME) * LARGE_FORME * 4), f16 = new Uint16Array(forme.buffer), f8 = new Int8Array(forme.buffer), pos = lu('pos'), dpos = F > 1 ? lu('dpos') : null, nor = lu('nor'), om = lu('ombre'), aux = lu('aux');
@@ -59,20 +61,20 @@ export function lireTete(buf: ArrayBuffer): Tetes3D {
   }
   // ---- brins
   const morphe = Int16Array.from(lu('morphe')), lignes = morphe.length / 15, brins: Brins[] = []; let points = 0;
-  for (const [j, f] of ['c', 'b'].entries()) { const q = Float32Array.from(lu(f + 'q'), v => v / 65535); brins.push({ n: q.length, k: e.pts[j], q }); points += q.length * e.pts[j]; }
-  const brin = new Uint32Array(Math.ceil(points * F / LARGE_FORME) * LARGE_FORME * 4), b16 = new Uint16Array(brin.buffer), b8 = new Int8Array(brin.buffer), G = lu('bg'), M = lu('bm');
+  for (const [j, f] of ['c', 'b'].entries()) { const q = Float32Array.from(F > 1 && !j ? [] : lu(f + 'q'), v => v / 65535); brins.push({ n: q.length, k: e.pts[j], q }); points += q.length * e.pts[j]; }
+  const brin = new Uint32Array(Math.ceil(points * F / LARGE_FORME) * LARGE_FORME * 4), b16 = new Uint16Array(brin.buffer), b8 = new Int8Array(brin.buffer), G = F > 1 ? null : lu('bg'), M = lu('bm');
   // position, part de ciel et aléa d'un point, selon le format
   const P = new Int32Array(points * F * 3), O = new Uint8Array(points * F), A = new Uint8Array(points * F);
-  if (F > 1) { const x = lu('bx'), oc = lu('bo'), al = lu('ba'); for (let v = 0; v < F; v++) for (let p = 0, i0 = 0, j = 0; j < 2; i0 += brins[j].n, j++) for (let i = 0; i < brins[j].n; i++) for (let s = 0; s < brins[j].k; s++, p++) { const d = v * points + p, r = p * F + v; for (let y = 0; y < 3; y++) P[d * 3 + y] = x[r * 3 + y]; O[d] = oc[r]; A[d] = al[(i0 + i) * F + v]; } }
+  if (F > 1) { const x = lu('bx'), al = lu('ba'), { k } = brins[1]; O.fill(15); for (let v = 0; v < F; v++) for (let p = 0; p < points; p++) { const d = v * points + p; for (let y = 0; y < 3; y++) P[d * 3 + y] = x[(p * F + v) * 3 + y]; A[d] = al[Math.floor(p / k)]; } }
   else for (let p = 0, j = 0; j < 2; j++) { const f = 'cb'[j], r = lu(f + 'r'), d = lu(f + 'e'), oc = lu(f + 'o'), al = lu(f + 'a'), { n: nb, k } = brins[j];
     for (let i = 0; i < nb; i++, p += k) for (let y = 0; y < 3; y++) { let a = r[i * 3 + y], v = 0; for (let s = 0; s < k; s++) { if (s) { v += d[(i * (k - 1) + s - 1) * 3 + y]; a += v; } P[(p + s) * 3 + y] = Math.round(a / QB * Q2); O[p + s] = oc[i * k + s]; A[p + s] = al[i]; } } }
   const a = [0, 0, 0];
   for (let v = 0; v < F; v++) for (let j = 0, p = 0; j < 2; j++) { const { n: nb, k, q } = brins[j];
-    for (let i = 0; i < nb; i++) { const g = j ? G[i * F + v] : 0;
+    for (let i = 0; i < nb; i++) { const g = j ? G ? G[i] : 3 : 0;
       for (let s = 0; s < k; s++, p++) {
         const d = v * points + p, m0 = (d - (s ? 1 : 0)) * 3, m1 = (d + (s < k - 1 ? 1 : 0)) * 3; let l = 0; for (let y = 0; y < 3; y++) { a[y] = P[m1 + y] - P[m0 + y]; l += a[y] * a[y]; } l = 127 / (Math.sqrt(l) || 1);
         for (let y = 0; y < 3; y++) { b16[d * 8 + y] = P[d * 3 + y]; b8[d * 16 + 8 + y] = Math.round(a[y] * l); }
-        const m = !j ? 65535 : F > 1 ? M[(i * k + s) * F + v] : M[i] + (g === 3 ? s : 0); if (m !== 65535 && (m >= lignes || (g === 3) !== (m >= e.bouge))) throw new Error('tête : expression');
+        const m = !j ? 65535 : !G ? M[i * k + s] : M[i] + (g === 3 ? s : 0); if (m !== 65535 && (m >= lignes || (g === 3) !== (m >= e.bouge))) throw new Error('tête : expression');
         b8[d * 16 + 6] = Math.round(s / (k - 1) * 12) | O[d] << 4; b8[d * 16 + 7] = A[d]; b8[d * 16 + 11] = g; b16[d * 8 + 6] = Math.round(q[i] * 65535); b16[d * 8 + 7] = m;
       } } }
   return { n, part, uv: Uint16Array.from(lu('uv')), idx, forme, p0: e.p0, ps: e.ps, points, brin, brins, bouge: e.bouge, lignes, ech: e.ech, morphe, morphn: Uint16Array.from(lu('morphn')), atlas: e.atlas, visages };
