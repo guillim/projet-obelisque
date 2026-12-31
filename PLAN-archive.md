@@ -2289,3 +2289,9 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | ID | Tâche | État | Agent | Notes |
 |---|---|---|---|---|
 | T1231 (texte entier) | **Têtes des passants proches à la même qualité** : même maillage et mêmes programmes, visages, âges, peaux et coiffures variés | review | builder-visual | Huit visages, un groupe, 5 appels au plus : ceux des corps du paquet, resculptés : regard, paupières, humeurs. 3 570, 2 067, 589 triangles. Temps d'image + 0,5 à + 4,3 % sur sept vues. Reçu + 1 504 199 octets, carte graphique + 1 507 664. 127 programmes. Restes : iPhone, défauts à 1 m (tete.md), carte de couleur (journal). `docs/domaines/personnages/tete.md` |
+
+## Ligne raccourcie le 31 déc. (T1291, texte entier)
+
+| ID | Ligne | État |
+|---|---|---|
+| B1558 (texte entier) | (T1125) `docs/domaines/performance.md` (« far silhouettes », ligne des tours de main) dit encore 36 triangles par silhouette et un relais à 40 m : depuis la 2e passe de T155 c'est 50 triangles et un relais par personne de 48 à 54 m (`AMB_LOIN`, `concert.ts`) ; `personnages.md` renvoie à `comportements.md`, « Caractères » : c'est `comportements/caracteres.md` **T1133 : corrigé des deux côtés (`performance/budgets.md`, note dans `performance/histoire/budgets.md` ; `personnages/caracteres.md`).** | review |

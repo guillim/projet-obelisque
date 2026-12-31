@@ -12440,3 +12440,16 @@ Résultat et chiffres : `docs/lieux/moteur.md`, « Around a monument » ; règle
 - `leve` : dans les vrais paquets, seule la place de l'Étoile en a, et deux lots (`fronts`, `ilots`) n'ont pas leur base au sol.
 - Reste : un joueur qui se dit à 2,3 m de haut, n'importe où, échappe aux coups (règle d'avant l'Arc) ; le chat qui reste sur la paroi gèle le jeu du chat.
 - Non lancés : vitest entier, essais de rendu, temps d'image, iPhone.
+
+## T1291 : la saleté des façades à `garnier` et `fayette` (31 décembre)
+
+Résultat et chiffres : `docs/lieux/garnier.md` et `docs/lieux/fayette.md`, sections T1291. Ici, ce qui a été appris.
+
+- **Cascade** : `fayette` → `opera` (`loin-fayette-volumes`) → `haussmann` (`loin-opera-volumes`). Salir une rue touche donc le paquet du voisin de son voisin ; `haussmann` v25 n'est pas identique à v24, par ses seules vues lointaines.
+- **Défaut de T1270 trouvé** : dans `maisons.py`, seule `pile` donnait le rang éclaboussé `Z_PIED` au premier rang de mur. `poser_rez_plat` (rues de côté) et les allèges de `front` ne le faisaient pas. Invisible sur les boulevards, presque tout en boutiques ; dans `fayette`, 1 083 m de pied de mur sur 1 144 restaient nets. Ni le dosage ni `salete.py` n'ont changé.
+- **`--tours` s'arrête** si l'ancien paquet du parent est ôté avant que le nouveau existe : garder l'ancien sous le nouveau nom, puis bâtir.
+- **`t559-raccord`** exige maintenant les deux empreintes salies au lieu de refuser deux empreintes propres : aucune autre image ne passe. B1682 est réglé ainsi, sans ligne de backlog.
+- **`t1270-salete`** : liste fermée d'empreintes d'atlas salis, un essai par porte. Rouges montrés avec les anciens paquets étiquetés à la version neuve : `garnier` 2 échecs sur 6 (part des murs au sol éclaboussés, 0), `fayette` 2 sur 6 (0,178 de triangles communs d'une autre couleur).
+- **Écart restant à la porte `opera` / `garnier`** : les deux paquets dessinent les mêmes immeubles avec d'autres colonnes de l'atlas, avant comme après.
+- Deux constructions identiques à l'octet pour les quatre paquets.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.

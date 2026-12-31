@@ -40,7 +40,8 @@ describe('B961 : façades de la rue La Fayette', () => {
       // bande des vitrines : les cases 6 et 7 sont des portes d'immeuble, les six autres des boutiques
       const mauvais = V.filter(q => q.v < 3.5 || q.v > 35.4 && q.v < 38.89 && q.u < 6 * AL / 8);
       if (mauvais.length) peints.push(`${r[GRAINE]} : ${mauvais.length}`);
-      if (!V.some(q => q.z < 0.02 && q.v > 38.89 && q.v < 40.21)) nus.push(r[GRAINE]);
+      // T1291 : au sol, le rang de refends éclaboussé (`facades.Z_PIED`), plus celui qui est propre
+      if (!V.some(q => q.z < 0.02 && q.v > 27.09 && q.v < 28.41)) nus.push(r[GRAINE]);
     }
     expect(peints).toEqual([]); expect(nus).toEqual([]);
   });

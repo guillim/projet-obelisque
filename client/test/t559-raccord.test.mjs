@@ -93,8 +93,8 @@ describe('T559 : le boulevard et l’Opéra', () => {
     expect(replis.length).toBeGreaterThan(1000); expect(loin.length).toBeGreaterThan(50);
     expect(manquants(replis, m(O, n => !n.startsWith('loin-'))).length / replis.length).toBeLessThan(0.01); expect(manquants(loin, m(E, n => !n.startsWith('repli-'))).length / loin.length).toBeLessThan(0.01);
     expect(mat(E)).toEqual(mat(O));
-    // les images propres : `haussmann` v23, `opera` v19 et la v20 relue
-    expect(sha(O)).not.toBe('0c7a66b030'); expect(sha(E)).not.toBe('74de3dbfac');
+    // les deux images salies, relues à l'œil (T1291, B1682) : une image propre, laquelle que ce soit, est refusée
+    expect([sha(O), sha(E)]).toEqual(['7b90bb479e', 'f287998b34']);
   });
   it('les feuilles vues au loin sont celles de l’autre lieu, mêmes triangles et même matière : rien ne saute à l’ouverture', () => {
     const f = p => triangles(lot(p, n => /-platanes$/.test(n))), O = f(ouest.paquet), E = f(est.paquet), m = p => p.mats.find(q => q.nom === 'z-feuilles');
