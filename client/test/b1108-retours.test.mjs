@@ -15,7 +15,7 @@ const poids = (T, i, j, a, b) => { const [A, B, C] = T, D = (B[i] - A[i]) * (C[j
 
 /** Son soubassement avance de 6 cm, son encadrement de 2,3 cm : ce n'est pas un trou, le mur continue derrière lui et le retour le touche. */
 // Les quatre hôtels de la rue des Mathurins (T1063) : leur façade de pierre est à 2 cm du mur, le socle des maisons d'à côté à 6.  T1064 : elle ne vaut que pour ce socle voisin, jamais pour le pied des glaces, vu par l'essai du dessous.
-// T1230 (accord du propriétaire, 31 déc.) : deux façades de pierre de la rue d'Amsterdam, `amestuaire` et `ampoucinet`, ont le même voisin aux deux bouts : socle haut de 0,50 m, 6 cm devant un mur à fleur.
+// T1230b (accord du propriétaire, 31 déc.) : deux façades de pierre de la rue d'Amsterdam, `amestuaire` et `ampoucinet`, ont le même voisin aux deux bouts : socle haut de 0,50 m, 6 cm devant un mur à fleur.
 // L'exception vise ce socle, pas la boutique : sous 0,60 m seulement, et seulement si la pierre y dépasse le mur relevé juste au-dessus (0,70 m). Le retour doit alors toucher ce mur, à la profondeur de ce mur.
 const SOUBASSEMENTS = new Set(['christelle', 'mtophelie', 'mtophelie2', 'mttrinitaires', 'mtcanberra', 'amestuaire', 'ampoucinet']);
 

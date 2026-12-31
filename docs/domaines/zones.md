@@ -23,14 +23,15 @@ Ground behind an exit: entry in `ZONES` (fiche `tools/lieux/<nom>/fiche.json` ge
 - **Bikes and scooters are rides** (T563, `jeu.md`): `vie.velos`, `vie.scooters` `[x, y, h]`.
 - **Common furniture (T1111, `mobilier.ts`):** detailed models replace baked pieces near the player; a changed drawing changes `SIMPLES` (`moteur.md`).
 - **Life is automatic:** passers-by, parked cars come from `aire`, `trottoirs`, `solides` (plus `vie.gens, garees, mobilier, pelouses`), as reserve places of the ambient crowd and fleet, shared by the two streets of a chain (T441): no draw call for people, same actions. Seats: pack chairs and benches. Parked cars: streets only.
-- **The square seen from a zone** fades by distance (people, small furniture, coins, `recul.ts`). A walled zone declares `ecran` (wall height, openings); nothing checks the pack's walls against it. `voile` lists low hub pieces dropped from deep in a zone.
-- **Beyond the square** sky and horizon follow the camera; the walkers' grid follows the open areas; no baked shadow of the square.
+- **The square seen from a zone** fades by distance (people, small furniture, coins, `recul.ts`). A walled zone declares `ecran` (wall height, openings); nothing checks it. `voile` lists low hub pieces dropped from deep in a zone.
+- **Beyond the square** sky and horizon follow the camera; the walkers' grid follows the open areas; no baked shadow.
+- **`sansRue` (T1241):** map jump only: `moteur.md`.
 
 ## Chained zones
 
 A `parent` zone opens from inside it; `liens` adds gates. Two loaded and drawn at most, except at a crossroads. Declare as `moteur.md`, "Chained zones", "Several openings, crossroads" (rule `catalogue`).
 - T582: several openings per pair: a `liens` entry with a `nom` each, barriers `porte-<other>-<nom>`.
-- T600: gate pieces may ship as annex packs (`paquet.annexes`, `garde`): `moteur.md`, "Gate annexes". T736: HD shops (`paquet.pres`, `zones/pres.ts`): `devantures-hd.md`, "Moteur"; auto: `pres_auto.py`.
+- T600: annex packs (`paquet.annexes`, `garde`): `moteur.md`, "Gate annexes". T736: HD shops (`paquet.pres`, `zones/pres.ts`): `devantures-hd.md`, "Moteur"; auto: `pres_auto.py`.
 - T582, T608: `carrefour` (4 neighbours) loads within 90 m, 4 zones kept, an empty one past 80 m yields; drawn: 130 calls, 240,000 triangles, 92 MiB. Stand-ins: `raccord.py`, `voisin.py`; **build child, then parent**.
 
 - T789: chained places drawing the same ground: one `style.limite`, same `sol`; the child's entry box turns like its gate; each opening raises `ZONES_PROTO`.
@@ -133,6 +134,6 @@ A place is a file (`docs/lieux/`: `fiche.md`, `controle.md`). **Notables: `notab
 Vitest (`client/test/`):
 
 - `notables.test.mjs`, `lieu*.test.mjs` (`controle.md`), `lieu/` (its rules), `lieux.test.mjs` (fiche, catalogue, packs), `lieu.mjs` (`--court`, `--vue`, `--images`; `--neuf`: 75 % warning).
-- Engine: `zones.test.mjs`, `zones-moteur.test.mjs`, `zones-cycle.test.ts`, `zones-mobiles`, `t494`, `t710-rangs`, `zones-chaine`, `zones-boucle`, `relief-zone`, `t1055-`, `t383-`, `t389-`, `t402-`, `t455-`, `t499-`, `t709-`, `t504-`, `t695-`, `t582-carrefour` (`t582-essai.mjs`), `t608-carrefour`, `t600-annexes`, `t442`, `t451-relief`, `t452`, `t384-`, `t492-`, `t633-opencities`, `t625-`, `t680-`, `t681-`, `t685-`, `t686-`, `zones-ecran.test.ts`, `place-loin.test.ts`, `camera-mur.test.ts`, `vie-zones.test.ts`, `assis.test.ts`, `t286-`, `t739-`, `t441-`, `t550-portes`, `t668b-portes`, `t551-finitions`, `t571-`, `t602-rasant`, `t651-` to `t656-`, `t678-debouches`, `t720-voir`, `t736-`, `t737-`, `t741-`, `t743-`, `t744-`, `t995-`, `t1070-`, `t1111-`, `t1201-`, `t606-`, `t682-` (`.test.mjs`), `relais.test.mjs`.
+- Engine: `zones.test.mjs`, `zones-moteur.test.mjs`, `zones-cycle.test.ts`, `zones-mobiles`, `t494`, `t710-rangs`, `zones-chaine`, `zones-boucle`, `relief-zone`, `t1241-`, `t1055-`, `t383-`, `t389-`, `t402-`, `t455-`, `t499-`, `t709-`, `t504-`, `t695-`, `t582-carrefour` (`t582-essai.mjs`), `t608-carrefour`, `t600-annexes`, `t442`, `t451-relief`, `t452`, `t384-`, `t492-`, `t633-opencities`, `t625-`, `t680-`, `t681-`, `t685-`, `t686-`, `zones-ecran.test.ts`, `place-loin.test.ts`, `camera-mur.test.ts`, `vie-zones.test.ts`, `assis.test.ts`, `t286-`, `t739-`, `t441-`, `t550-portes`, `t668b-portes`, `t551-finitions`, `t571-`, `t602-rasant`, `t651-` to `t656-`, `t678-debouches`, `t720-voir`, `t736-`, `t737-`, `t741-`, `t743-`, `t744-`, `t995-`, `t1070-`, `t1111-`, `t1201-`, `t606-`, `t682-` (`.test.mjs`), `relais.test.mjs`.
 - Places: `t6*-amsterdam`, `t6*-clichy`, `havre`, `tuileries.test.mjs`, `t285`, `t287` (garden); `t580-`, `t260`, `t271`, `t282`, `t284`, `t302` (rue Royale) (`.test.mjs`).
 - `zones.mjs` (browser).

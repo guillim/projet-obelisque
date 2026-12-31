@@ -1,9 +1,9 @@
 // T766 : le choix des essais d'une PR n'en oublie pas, et le contrôle exigé par la règle de main échoue dès qu'un travail n'est pas vert.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { choisir, graphe, lire, selection, TOUT, versionsSeules } from './selection.mjs';
+import { choisir, graphe, lire, selection, selectionDuLot, TOUT, versionsSeules } from './selection.mjs';
 
 // un petit dépôt : deux essais indépendants, un banc, un outil lancé, un dossier parcouru, un document lu
 const DEPOT = {
@@ -162,6 +162,29 @@ describe('sur le dépôt réel', () => {
     const r = selection('pas-une-base');
     expect(r.tout).toBe(true);
     expect(r.raison).toMatch(/choix impossible/);
+  });
+});
+
+// T1205 : un lot dont le choix échoue ne se rabat pas seul sur « tout » : il partagerait autrement que les quinze autres
+describe('choix d\'un lot', () => {
+  const rate = n => { let k = 0; const f = () => { if (++k <= n) throw new Error('git en échec\nsuite'); return 'choix'; }; f.appels = () => k; return f; };
+  it('un raté passager est repris', async () => {
+    const essayer = rate(2);
+    expect(await selectionDuLot('base', { essayer, pauses: [0, 0] })).toBe('choix');
+    expect(essayer.appels()).toBe(3);
+  });
+  it('un échec qui dure lève une erreur avec sa cause', async () => {
+    const essayer = rate(3);
+    await expect(selectionDuLot('base', { essayer, pauses: [0, 0] })).rejects.toThrow(/\(git en échec\) : le lot s'arrête plutôt que de partager seul, à relancer$/);
+    expect(essayer.appels()).toBe(3);
+    await expect(selectionDuLot('pas-une-base', { pauses: [] })).rejects.toThrow(/choix des essais impossible/);
+  });
+  // `--skip=vitest` : sans la correction, la commande sort en vert sans lancer la suite dans la suite
+  it('la commande d\'un lot sort en rouge avant toute étape', () => {
+    const r = spawnSync('node', ['client/test/check.mjs', '--fast', '--only=vitest', '--skip=vitest', '--lot=1/16', '--selection=pas-une-base'], { cwd: new URL('../..', import.meta.url), encoding: 'utf8' });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('plutôt que de partager seul, à relancer');
+    expect(r.stdout).not.toContain('sélection :');
   });
 });
 

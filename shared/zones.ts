@@ -53,6 +53,10 @@ export interface ZoneCat {
   octetsMax: number;
   /** T381 : zone derrière laquelle celle-ci s'ouvre (nom) ; absent : la place. Sa porte est sur le bord de l'aire de cette zone. */
   parent?: string;
+  /** T1241 : lieu sans rue : ni parent, ni porte, ni lien. On n'y vient que par un saut depuis la carte, ou à la reprise si l'on y était ; il ne
+   *  charge jamais à l'approche, et rien de la place n'est dessiné d'ici (que ses pièces d'`horizon`). `x, y, nx, ny` : un point de son aire et une
+   *  direction, sans barrière. Le jour où une rue y mène, la marque s'enlève et il prend un `parent`. */
+  sansRue?: true;
   /** T500 : portes de plus, vers d'autres zones (`avec` : leur nom) que la parente : les zones forment alors un graphe. Même convention que
    *  `x, y, nx, ny` : la direction va de `avec` vers celle-ci. Déclarée d'un seul côté, toujours fermée par une barrière. Une zone peut tenir à
    *  la place (`porte` ≥ -1) et porter des liens. T582 : une paire de zones (parente comprise) peut avoir plusieurs portes ; la première est sans
@@ -66,8 +70,9 @@ export interface ZoneCat {
    *  absent du catalogue est ignoré (lieu pas encore construit). */
   carrefour?: string[];
   /** Fermeture de la sortie : lisses levantes (`porte` : rang dans `GATES`, world.ts), grille dont le portail s'ouvre (T192, `porte` = -1),
-   *  ou, entre deux zones (T381, `porte` = -2), une barrière dessinée par les deux paquets, qui s'enfonce dans le sol. */
-  fermeture: 'lisses' | 'grille' | 'barriere'; porte: number;
+   *  ou, entre deux zones (T381, `porte` = -2), une barrière dessinée par les deux paquets, qui s'enfonce dans le sol ; `aucune` (`porte` = -2) :
+   *  lieu sans rue (T1241). */
+  fermeture: 'lisses' | 'grille' | 'barriere' | 'aucune'; porte: number;
   /** À pied seulement (T192) : l'aire n'existe pas pour les voitures, arrêtées au bord de la place. */
   pietons?: boolean;
   /** La porte donne sur le côté d'une rue (`garnier`) : une voiture lancée qui passe devant ne charge pas le lieu (zones/cycle.ts), qui prendrait la place du suivant. */
@@ -282,13 +287,17 @@ function voisines(x: number, y: number): number[] {
   }
   return l;
 }
-/** T381, l'arbre des zones : rang dans `ZONES` de la zone parente (-1 : la place), et niveau (1 : derrière une sortie de la place). */
+/** T381, l'arbre des zones : rang dans `ZONES` de la zone parente (-1 : la place, ou aucune : `sansRue`), et niveau (1 : derrière une sortie de la
+ *  place ; un lieu sans rue suit les règles de la chaîne : 2 au moins). */
 export const PARENT: number[] = ZONES.map(z => (z.parent === undefined ? -1 : ZONES.findIndex(p => p.nom === z.parent)));
-export const NIVEAU: number[] = ZONES.map((_, k) => { let n = 1; for (let p = PARENT[k]; p >= 0 && n < ZONES.length; p = PARENT[p]) n++; return n; });
+export const NIVEAU: number[] = ZONES.map((z, k) => { let n = z.sansRue ? 2 : 1; for (let p = PARENT[k]; p >= 0 && n < ZONES.length; p = PARENT[p]) n++; return n; });
+/** T1241 : le côté « d'où l'on vient » d'un lieu sans rue : ni la place (-1), ni une zone. */
+const SANS_RUE = -2;
 /** T500, la table unique des portes : celle qui mène à chaque zone depuis sa parente (même rang que la zone dans `ZONES`), puis les liens. On va
- *  de `a` (-1 : la place) vers `b` dans le sens de (nx, ny). Un lien vers une zone absente du catalogue n'existe pas. */
+ *  de `a` (-1 : la place) vers `b` dans le sens de (nx, ny). T1241 : un lieu sans rue garde sa ligne (les rangs suivent `ZONES`), mais elle ne
+ *  mène nulle part (`a` = SANS_RUE) : `porteEntre` ne la trouve jamais. Un lien vers une zone absente du catalogue n'existe pas. */
 export interface Porte extends Passage { a: number; b: number; nom?: string }
-export const PORTES: Porte[] = ZONES.map((z, k) => ({ a: PARENT[k], b: k, x: z.x, y: z.y, nx: z.nx, ny: z.ny, rasante: z.rasante }));
+export const PORTES: Porte[] = ZONES.map((z, k) => ({ a: z.sansRue ? SANS_RUE : PARENT[k], b: k, x: z.x, y: z.y, nx: z.nx, ny: z.ny, rasante: z.rasante }));
 ZONES.forEach((z, b) => { for (const l of z.liens ?? []) { const a = ZONES.findIndex(q => q.nom === l.avec); if (a >= 0) PORTES.push({ a, b, x: l.x, y: l.y, nx: l.nx, ny: l.ny, nom: l.nom }); } });
 /** T582 : par porte, toutes celles de la même paire de zones (elle comprise). */
 export const PAIRE: number[][] = PORTES.map(p => PORTES.flatMap((q, j) => ((q.a === p.a && q.b === p.b) || (q.a === p.b && q.b === p.a) ? [j] : [])));
@@ -310,7 +319,7 @@ export const CARREFOURS: number[][] = ZONES.map((z, h) => (z.carrefour ?? []).ma
 /** Pour chaque départ (la place d'abord), la porte par où le plus court chemin entre dans chaque zone (parcours en largeur, le rang départage). */
 const VERS: number[][] = [-1, ...ZONES.keys()].map(ici => {
   const v = ZONES.map((_, k) => k), vus = new Set([ici]), file = [ici];
-  for (const n of file) PORTES.forEach((p, i) => { const m = p.a === n ? p.b : p.b === n ? p.a : n; if (!vus.has(m)) { vus.add(m); file.push(m); if (m >= 0) v[m] = i; } });
+  for (const n of file) PORTES.forEach((p, i) => { if (p.a === SANS_RUE) return; const m = p.a === n ? p.b : p.b === n ? p.a : n; if (!vus.has(m)) { vus.add(m); file.push(m); if (m >= 0) v[m] = i; } });
   return v;
 });
 /** La porte (rang dans `PORTES`) par où l'on entre dans la zone k depuis la zone `ici` par le plus court chemin ; la sienne si l'on y est. */

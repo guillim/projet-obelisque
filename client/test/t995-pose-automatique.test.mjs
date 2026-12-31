@@ -31,10 +31,10 @@ describe('T995 : pose automatique des intérieurs', () => {
     expect(faces / (n.length / 3)).toBeLessThan(0.5);
   });
   /** Jusqu'où peut monter un triangle que le lieu cède à une boutique posée : le décor de sa façade, vitrine peinte comprise, au haut de la boutique ; un mur au nu de la façade, au bas du bandeau ; un mur caché derrière
-   *  la glace, au plafond de la salle (2,97 m). T1230 : le mur caché se reconnaît à sa profondeur, plus au nom de sa maille : rue d'Amsterdam, le bâti en range, à plus de 0,60 m de la glace, avec le mobilier des façades.
+   *  la glace, au plafond de la salle (2,97 m). T1230b : le mur caché se reconnaît à sa profondeur, plus au nom de sa maille : rue d'Amsterdam, le bâti en range, à plus de 0,60 m de la glace, avec le mobilier des façades.
    *  Il faut le triangle entier derrière la glace : un seul sommet au nu de la façade, et c'est du décor. */
   const plafond = (nom, q, haut, zh) => { const decor = /-boutiques-|-mobilier/.test(nom), cache = q.every(([, d]) => d <= -0.055); return ([, d]) => decor ? (cache ? Math.max(haut + 0.01, 2.97) : haut + 0.01) : d > -0.055 ? zh + 0.01 : 2.97; };
-  it('T1230 : un mur caché se juge à sa profondeur ; le décor de la façade garde sa borne, dans la même maille', () => {
+  it('T1230b : un mur caché se juge à sa profondeur ; le décor de la façade garde sa borne, dans la même maille', () => {
     const q = (...d) => d.map((x, i) => [i, x, 2.96]), bornes = (nom, t, haut = 2.93) => t.map(plafond(nom, t, haut, 2.6)).map(x => +x.toFixed(3));
     for (const nom of ['x-mobilier1', 'x-boutiques-soleil', 'x-pierre']) expect(bornes(nom, q(-0.62, -0.62, -0.62)), nom).toEqual([2.97, 2.97, 2.97]);
     for (const nom of ['x-mobilier1', 'x-boutiques-soleil']) {
@@ -44,7 +44,7 @@ describe('T995 : pose automatique des intérieurs', () => {
     expect(bornes('x-pierre', q(0, -0.62, -0.62))).toEqual([2.61, 2.97, 2.97]);
   });
   it('le lieu cède la carte peinte et le châssis, garde l\'enseigne et la glace ; aucune photo n\'est prise ni posée pour elles', async () => {
-    const hauts = [];      // toutes les boutiques d'un coup : l'essai s'arrêtait à la première (T1230)
+    const hauts = [];      // toutes les boutiques d'un coup : l'essai s'arrêtait à la première (T1230b)
     for (const z of LIEUX) {
       const paq = await lire(z), etat = JSON.parse(fs.readFileSync(new URL(`../../tools/lieux/${z.nom}/simple.json`, import.meta.url), 'utf8'));
       for (const p of fichePres(z.nom).filter(a => a.auto)) {
@@ -133,7 +133,7 @@ describe('T995 : pose automatique des intérieurs', () => {
     const vues = new Map(); for (const [nom, z, p] of CAS) { const q = await lire(paquetPres(z.nom, p)), g = `${z.nom} ${p.metier} ${q.pieces.map(e => e[0]).sort()}`; vues.set(g, [...vues.get(g) ?? [], { cle: nom, v: releve(z, p) }]); }
     expect([...vues.values()].flatMap(l => copies(l, PRES.CACHE))).toEqual([]);
   });
-  it('T1230 : seules les petites façades ont leurs bornes ; à 4 m et plus, 330 triangles au mètre et une garniture par maison, comme avant', () => {
+  it('T1230b : seules les petites façades ont leurs bornes ; à 4 m et plus, 330 triangles au mètre et une garniture par maison, comme avant', () => {
     for (const [nom, z, p] of CAS) { const v = releve(z, p); expect(largeur(v), nom).toBeCloseTo(2 * p.demi, 2); if (2 * p.demi >= PETITE) expect(plancher(v, p.demi), nom).toBe(330 * 2 * p.demi); }
     const f = (cle, x, l) => ({ cle, v: { boutique: cle, a: [x, 0], b: [x + l, 0], piles: [0.2, l - 0.2] } });
     expect(plancher(f('a', 0, 4).v, 2)).toBe(1320); expect(plancher(f('a', 0, 3.3).v, 1.65)).toBeCloseTo(957, 6);

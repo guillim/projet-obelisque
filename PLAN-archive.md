@@ -12,6 +12,8 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 31 déc. : T1204 (PR 464), essais sur seize lots, nombre lu sur la matrice. Jusqu'à « Vérifications », tous les essais : 199 s sur le passage de la PR, 194 s (52945530636) et 209 s (52946373235) sur `main`.
+- 30 déc. : T1133 (PR 445), `performance.md` découpé en 12 sujets ; rangée ici à la fusion de T1230b, pour la place.
 - 31 déc. : T1203 (PR 461), 18 fichiers d'essais longs coupés en 57 morceaux, sans une vérification de moins. Sur GitHub, plus long fichier du passage de la PR : 95 s.
 - 31 déc. : T1201 (PR 458), calculs répétés des zones retirés (cases de 16 m, table des zones lue une fois), réponses identiques. Sur GitHub, un seul passage après : `t608-carrefour` 232 → 50 s, `t824-traversees` 133 → 63 s, `t823-traversees` 136 → 77 s, `t928-traversee-capucines` 233 → 152 s. Gain dans la page non mesuré.
 - 31 déc. : T1202 (PR 457), calculs répétés de la foule et des devantures retirés, résultats identiques. Sur GitHub, `caracteres-arrivees` 207 → 95 s, `t423` 169 → 48 s. Gain dans la page non mesuré.
@@ -25,7 +27,7 @@ Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la 
 - 30 déc. : T1070 (PR 425) et T1110 (PR 428), mobilier commun détaillé près du joueur, essai sur `haussmann` et `garnier`, puis corbeilles à sac vert ; T1070 essayé et validé par le propriétaire sur son iPhone. Suite dans tous les lieux : T1111.
 - 30 déc. : T1100 (PR 424), page de test de charge pour iPhone, à part du jeu (`client/charge/`, `npm run charge`, artefact privé) ; fusionnée pour suivre le jeu et servir quand on veut mesurer. Non faits : essais de rendu, iPhone, aucun chiffre encore.
 - 30 déc. : T993, points faibles de `notredame` : vrai sol derrière les barrières, arrière de l'Hôtel-Dieu, horizon habité, un seul mur par endroit avec `orfevres`, statues des portails. `notredame` v12, `orfevres` v14 ; 80 000 triangles permis à ce seul lieu (propriétaire). Restent le voile du ciel commun, l'iPhone.
-- 31 déc. : T1230, rue d'Amsterdam, 37 intérieurs partagés posés par l'outil sans retouche (`amsterdam` v21, `clichy` v14, `havre` v29), 8 posés puis retirés (B1630, B1631). Non faits : essais de rendu, iPhone.
+- 31 déc. : T1230b, rue d'Amsterdam, 37 intérieurs partagés posés par l'outil sans retouche (`amsterdam` v21, `clichy` v14, `havre` v29), 8 posés puis retirés (B1630, B1631). Non faits : essais de rendu, iPhone.
 - 30 déc. : T1056 (PR 422), T1063 et T1064, outil de pose corrigé (murs voisins, coins de rue, soleil des rues en biais, façade changée, `--retirer`) et rue des Mathurins, 16 boutiques garnies (`mathurins` v11). Non faits : essais de rendu, iPhone.
 - 30 déc. : T1080, les voitures garées suivent les distances de la circulation (proche à 32 m, détaillée à 16 m, dix proches au plus), PR 418 ; puis tourner sur place ne change plus le niveau d'aucune.
 - 30 déc. : T1101 (B1031), les murs qui barraient la rue côté quai au pied du Louvre (lieu `galerie`) et la rue de la Pépinière vers `havre` partent quand le voisin est montré (`catalogue.rendus`, sans refaire de paquet) ; les autres paires du relevé ne sont jamais à l'image.
@@ -865,6 +867,8 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 | T703 | Grand Palais: west façade (`champs-reste.md`) | done | builder-visual | `champs` v13: real composition in relief at the north-west corner (the only part seen, from the `rondpoint` gardens), flat for the court and Palais d'Antin. +25,076 bytes, worst triangles unchanged (60,308), 40 calls (cap). T701b: the same relief is in the `rondpoint` far view (v15), no jump at the gate. Not verified: iPhone, frame time, night |
 | T766 | CI: a PR runs only the tests its change can break, build alongside (owner, 29 Dec) | done | builder | PR 344 |
 | T758 | Simple front = photo of its HD front, always (owner, 29 Dec): `lieu.py <place> --pres`; shared inside: `lieu.py --metier <trade>`. All six, no place heavier, remakes repeatable (B1161 to B1163) | done | builder-devanture | T737, PR 346 |
+| T1133 | Docs de domaine lisibles : `performance.md` (suite de T1123 ; propriétaire, 30 déc.) | done | builder | PR 445. `performance.md` 118 239 → 11 156 octets, lu en entier, « Measuring frame time » gardé tel quel ; 12 sujets dans `docs/domaines/performance/` (1 821 à 7 659 octets) ; l'ancien texte tel quel dans `performance/histoire/`. Plan `tools/docs/plan-performance.txt`. Couverture : 0 numéro, 0 fichier introuvable. Constantes confrontées au code : 2 écarts corrigés (plafonds T390, image bloquée 2 s). B1558 corrigé (renvoi de `personnages/caracteres.md` compris). Aucun code, aucun essai de rendu. |
+| T1204 | (T1200) 12 puis 16 lots, mesure du total sur GitHub | done | builder-gameplay | PR 464. 16 lots fixes, nombre lu sur la matrice (`strategy.job-total`). Jusqu'à « Vérifications », tous les essais : 199 s (PR 464), 194 et 209 s (`main`). Sous 2 min : non, il faut moins de temps d'essais (B1627), pas plus de lots |
 
 ## Ancienne section Done
 

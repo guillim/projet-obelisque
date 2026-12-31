@@ -4,7 +4,7 @@ import fs from 'node:fs';
 export const fichePres = nom => JSON.parse(fs.readFileSync(new URL(`../../tools/lieux/${nom}/fiche.json`, import.meta.url), 'utf8')).paquet.pres ?? [];
 export const autos = nom => new Set(fichePres(nom).filter(p => p.auto).map(p => p.cle));
 export const aLaMain = z => { const a = autos(z.nom); return (z.pres ?? []).filter(p => !a.has(p.cle)); };
-/** T1230 (accord du propriétaire, 31 déc.) : une petite façade a moins de 4 m, d'un mur à l'autre, au relevé (`devantures.json`). Seules celles-là ont une borne à elles ; à 4 m et plus, rien ne change. */
+/** T1230b (accord du propriétaire, 31 déc.) : une petite façade a moins de 4 m, d'un mur à l'autre, au relevé (`devantures.json`). Seules celles-là ont une borne à elles ; à 4 m et plus, rien ne change. */
 export const PETITE = 4, largeur = v => Math.hypot(v.b[0] - v.a[0], v.b[1] - v.a[1]), petite = v => largeur(v) < PETITE;
 /** Triangles qu'une boutique posée doit dépasser : 330 par mètre de façade. Ses piles prennent 0,20 m à chaque bout, quelle que soit sa largeur, et rien ne s'y garnit : 5 % d'une façade de 8 m, 12 % d'une de 3,30 m.
  *  Une petite façade compte donc les mêmes 330 par mètre entre ses piles. */
