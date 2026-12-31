@@ -76,4 +76,4 @@ OpenStreetMap, © ses contributeurs (ODbL) ; OpenCities (ODbL, hauteurs IGN BD T
 
 ## Budget mesuré (`node test/lieu.mjs butte`, T1249)
 
-BUDGET
+48 111 triangles au pire point sur 60 000 (80 %), 25 appels sur 40, 1 107 714 octets compressés sur 1 600 000, textures 19,9 Mio sur 24, paquet de 1 490 724 octets sur 2 097 152. Avant T1249 : 44 012 triangles, 23 appels, 1 422 708 octets. Vues entières à la caméra du jeu : 27 à 42 appels, 54 000 à 83 000 triangles (plafonds 150 et 350 000). Image par seconde : non mesurée.

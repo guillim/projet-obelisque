@@ -12129,6 +12129,18 @@ Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T124
 - Pièges : rayons d'ombre à décaler dans le plan de la face, pas vers le mur ; trous à juger avec le terrain en place, sinon les pieds enterrés comptent ; une variable à virgule capturée et réécrite crée un objet par image.
 - Non lancés : vitest entier, essais de rendu, mini-mesure du temps d'image (rien n'est dans le jeu). Jamais vu en jeu.
 
+## T1249 : la butte Montmartre assemblée et ouverte (31 décembre)
+
+- **Départ** : c44e220e4 (T1246) + 674f9f64f (T1245) + `origin/main` a9864b6b7, fusionné une seule fois. Description : `docs/details-butte.md`, « En jeu ».
+- **Poses** : `MONUMENTS` (`butte_plan.py`), lues par le constructeur et par le contrôle. Seuils au relief de T1244 : gare basse 9,1, halle 3,0, manège 6,1 ; pente de la voie portée à 35,47 m pour que la gare haute soit de plain-pied.
+- **Trop clairs en jeu** : cuisson passée à l'`ambiance` de la basilique ; gares et halle encore à 173 (sRGB) contre 152 pour elle à l'ombre : 40 % de son renvoi. Le contrôle du soleil lisait une ombre qui ne dit rien sur une façade dégagée : il lit la teinte. Avec le renvoi plus faible il redevenait muet à 2 % : seuil 1 %, 5 % de faces au plus (normal 3,6 % au pire, défauts 7,4 et 27,2).
+- **Mur invisible** devant la gare haute (16 cases, `marche-mur-invisible`) : deux boîtes de l'aire se touchaient sans se recouvrir.
+- **Heure commune** : sortie de `train.ts` dans `jeu/horloge.ts` ; une lecture par image dans le lieu, aucune ailleurs (essai).
+- **Serveur ancien** : `t1249-butte-raccord.test.mjs`, vrai moteur et vrai paquet : à 24 le saut est refusé et rien n'est demandé, à 25 il s'ouvre ; trois allers et retours sans reste.
+- **Ombre du soleil** (B1646) : la carte d'ombre restait à la hauteur 0, le joueur n'avait pas d'ombre au parvis (51 m) ; `hautOmbre` la fait suivre, par texels entiers (`t1249-ombre.test.ts`). Corps couchés et étreintes restent au backlog : chaque pose lit une seule hauteur pour deux corps, ce n'est pas petit.
+- **Relevé** : `butte` n'est pas un choix de `tools/map/releves.py` ; les notables se refont avec les relevés locaux de T1243, non versionnés.
+- **Non vérifié** : image par seconde, iPhone, deux téléphones, vitest entier, essais de rendu, bascule de la basilique à 110 m image par image.
+
 ## T1227 à T1231 (réactions) : clôture avant fusion (31 décembre)
 
 - Fusion acceptée par le propriétaire avec l'empoignade réservée aux passants ; l'empoignade du joueur est B1636. Lignes archivées (`PLAN-archive.md`, « Tâches terminées »), avec une précision après le numéro : T1230 et T1231 ont aussi été pris par les têtes (PR 466).

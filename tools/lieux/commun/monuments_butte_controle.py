@@ -156,7 +156,7 @@ def lumiere(M, dire, nom_lot):
     H0 = MC.ambiance(N[:, 2:3]); recu = C.mean(1) / nue * (MC.SOLEIL * np.clip(nl, 0, None)[:, None] + H0); (cuite, faux) = a_l_ombre(recu[I], H0[I], N[I, 2], nl[I], M.RENVOI)
     tort, oubli = (cuite & ~vrai & net).mean(), (~cuite & vrai).mean(); dire(net.mean() > 0.8 and tort < 0.03 and oubli < 0.03, f"ombre cuite de `{nom_lot}` dans le repère du jeu : {100 * tort:.1f} % de surface au soleil cuite à l'ombre, {100 * oubli:.1f} % d'ombre oubliée (au plus 3) ; {100 * vrai.mean():.0f} % à l'ombre, {100 * (1 - net.mean()):.0f} % indécis (au plus 20)")
     # une face au soleil, soleil du jeu ôté, ne garde que son renvoi, d'une seule teinte connue : un angle faux y laisse la teinte du soleil, même sans ombre
-    clair = net & ~vrai; r = (faux / recu[I].sum(1))[clair]; x = (r > 0.02).mean(); dire(x < 0.03, f"angle du soleil de `{nom_lot}` : {100 * x:.1f} % des faces au soleil dont la teinte trahit un autre angle (au plus 3), écart moyen {100 * r.mean():.2f} %")
+    clair = net & ~vrai; r = (faux / recu[I].sum(1))[clair]; x = (r > 0.01).mean(); dire(x < 0.05, f"angle du soleil de `{nom_lot}` : {100 * x:.1f} % des faces au soleil dont la teinte trahit un autre angle (au plus 5), écart moyen {100 * r.mean():.2f} %")
 
 
 def accord(M, dire, sol, hauteurs):
