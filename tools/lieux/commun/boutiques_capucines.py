@@ -284,7 +284,7 @@ def construire(nom, fiche):
             moi = self; garde = BR.BL, BR.HA, BR.rue
             def mesurer(bat, g, m): r = HA.maisons(bat, g, m); moi.mesures[tuple(g[:4])] = r; return r
             def etirer(M, avant, g, R, plat): return None if tuple(g[:4]) in moi.faits else HA.etirer(M, avant, g, R, plat)
-            ep = self.p.epaisseur; self.p.epaisseur = lambda x0, y0, x1, y1, *a, **q: min(ep(x0, y0, x1, y1, *a, **q), 5.0 if math.dist(((x0 + x1) / 2, (y0 + y1) / 2), NC.Notables.DOREE[0]) < 16 else 99.0)      # T1290 : le pignon des voisins de la rue Taitbout, profond de 12 m, flottait au-dessus de la terrasse
+            ep = self.p.epaisseur; self.p.epaisseur = lambda x0, y0, x1, y1, *a, **q: min(ep(x0, y0, x1, y1, *a, **q), 5.0 if math.dist(((x0 + x1) / 2, (y0 + y1) / 2), NC.Notables.DOREE[0]) < 16 else 99.0)      # T1296 : le pignon des voisins de la rue Taitbout, profond de 12 m, flottait au-dessus de la terrasse
             BR.BL, BR.HA = sys.modules[__name__], SimpleNamespace(corniche=lambda bat, q: moi.notables.noyau(bat, q) or HA.corniche(bat, q), maisons=mesurer, mailles=HA.mailles, etirer=etirer)
             def rue(F, solide, mobilier): R = garde[2](F, solide, mobilier); R.feu = lambda x, y, sy: feu(F, solide, mobilier, x, y, sy); return R
             BR.rue = rue

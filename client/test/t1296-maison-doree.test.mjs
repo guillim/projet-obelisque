@@ -1,4 +1,4 @@
-// T1290 : la Maison dorée (20 boulevard des Italiens) sur les vrais paquets de `capucines` et de `montmartre`, sans écran : façade, creux, terrasse, rien qui la dépasse (docs/details-capucines.md, « Maison dorée »).
+// T1296 : la Maison dorée (20 boulevard des Italiens) sur les vrais paquets de `capucines` et de `montmartre`, sans écran : façade, creux, terrasse, rien qui la dépasse (docs/details-capucines.md, « Maison dorée »).
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
@@ -18,7 +18,7 @@ const P = sommets('capucines', /^capucines-/), NU = -17.92;
 const face = (y0, y1, z0, z1) => P.filter(([x, y, z]) => x > NU - 0.7 && x < NU + 1.2 && y > y0 && y < y1 && z > z0 && z < z1);
 const travee = i => 322.79 + 0.5 + (17.81 - 1) / 6 * i;
 
-describe('T1290 : Maison dorée', () => {
+describe('T1296 : Maison dorée', () => {
   it('six travées sur le boulevard : arcade en retrait au pied, baie cintrée à l\'étage noble, fenêtre au second', () => {
     for (let i = 0; i < 6; i++) for (const [z0, z1, creux] of [[0.5, 3.95, 0.4], [8.3, 11.1, 0.27], [12.55, 14.5, 0.2]])
       expect(NU - Math.min(...face(travee(i) + 0.3, travee(i + 1) - 0.3, z0, z1).map(p => p[0])), `travée ${i}, de ${z0} à ${z1} m`).toBeGreaterThan(creux);

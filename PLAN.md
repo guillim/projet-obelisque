@@ -54,7 +54,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
 | T1270 | Saleté des façades, essai bd Haussmann | review | builder-visual | Paquet v24, 0 triangle, 0 appel ; image + 0,1 % au pire. Voisins propres. Reste : avis du propriétaire. `haussmann.md` |
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
-| T1290 | Maison dorée, 20 boulevard des Italiens (demande d'un joueur, 31 déc.) : modelée d'après photos | review | builder-visual | `capucines` v14, `montmartre` v11 (son noyau dépassait du toit). 8 036 triangles, 400 de reste au pire point de vue. Reste : le regard du propriétaire. |
+| T1296 | Maison dorée, 20 boulevard des Italiens (demande d'un joueur, 31 déc.) : modelée d'après photos | review | builder-visual | `capucines` v14, `montmartre` v11 (son noyau dépassait du toit). 8 036 triangles, 400 de reste au pire point de vue. Reste : le regard du propriétaire. |
 
 ## Rues en cours
 

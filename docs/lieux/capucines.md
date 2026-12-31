@@ -16,7 +16,7 @@ Grands Boulevards, premier tronçon (boulevard des Capucines, début du boulevar
 - T941 : raccord avec `montmartre`, géométrie et budgets (v11, `montmartre` v8) ; bout ouvert.
 - T944 : bande sans sol au bord de la rue de côté refermée (v12, `montmartre` v9).
 - T945 : rebâti pour la vue lointaine de `montmartre` v10 (v13), rien d'autre.
-- T1290 : Maison dorée (20 Italiens) modelée, v14 ; reste 400 triangles au pire point de vue (`docs/details-capucines.md`).
+- T1296 : Maison dorée (20 Italiens) modelée, v14 ; reste 400 triangles au pire point de vue (`docs/details-capucines.md`).
 
 ## Dimensions et catalogue
 

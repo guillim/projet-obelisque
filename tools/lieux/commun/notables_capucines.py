@@ -341,7 +341,7 @@ class Notables:
     LYONNAIS = (51.55, 307.03), (24.0, 316.46), (20.9, 316.2), (18.45, 314.08), (17.68, 308.05), (17.94, 250.93), (51.97, 242.06)
     BERLITZ = (51.64, 144.01), (27.34, 150.05), (23.1, 149.06), (20.95, 147.6), (19.29, 145.47), (18.62, 140.8), (19.15, 138.65), (20.32, 136.62), (51.98, 104.25)
 
-    DOREE = (-31.44, 316.68), (-19.24, 320.9), (-17.91, 322.79), (-17.92, 340.6), (-51.79, 358.7)      # T1290 : rue Taitbout, pan coupé, boulevard, rue Laffitte
+    DOREE = (-31.44, 316.68), (-19.24, 320.9), (-17.91, 322.79), (-17.92, 340.6), (-51.79, 358.7)      # T1296 : rue Taitbout, pan coupé, boulevard, rue Laffitte
 
     def __init__(self, B):
         self.B = B; self.pris = {}; self.faits = False; self.murs = {(n, i): (a, b) for n, P in (('lyonnais', self.LYONNAIS), ('berlitz', self.BERLITZ), ('doree', self.DOREE)) for i, (a, b) in enumerate(zip(P, P[1:]))}

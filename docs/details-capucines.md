@@ -79,7 +79,7 @@ Dates et auteurs ci-dessous : de mémoire, non vérifiés.
 - **Coût** (contrôle du lieu, v3 puis v4) : 1 483 020 puis 1 483 372 octets ; 1 105 291 puis 1 105 637 téléchargés ; 38 458 puis 38 492 triangles au pire ; 20 appels et 19,2 Mio de textures, inchangés.
 
 ### Lieu assemblé (T912, paquet v5)
-- Toutes les devantures de `numeros/` montées d'un coup : 38 clefs, 33 dessinées (34 avec `cap2-cinema`, T922) ; peintes exprès : `cap3-cafe`, `ita19-banque`, `ita22-banque`, `ita31-banque` (le 19 et le 31 depuis T914, le 22 depuis T1290, sont dans le dessin de leur édifice). Coffre d'angle remis au coin de la rue des Italiens (`italiens_026.py` ; il était 11 m plus loin, au 28).
+- Toutes les devantures de `numeros/` montées d'un coup : 38 clefs, 33 dessinées (34 avec `cap2-cinema`, T922) ; peintes exprès : `cap3-cafe`, `ita19-banque`, `ita22-banque`, `ita31-banque` (le 19 et le 31 depuis T914, le 22 depuis T1296, sont dans le dessin de leur édifice). Coffre d'angle remis au coin de la rue des Italiens (`italiens_026.py` ; il était 11 m plus loin, au 28).
 - **Budgets** (contrôle du lieu, v4 puis v5) : fichier 1 483 372 puis 1 626 616 octets sur 2 097 152 ; téléchargés 1 105 637 puis 1 213 663 sur 1 600 000 ; triangles au pire 38 492 puis 35 938 sur 60 000 ; appels 20 puis 20 sur 40 ; textures 19,2 puis 22,0 Mio sur 24 ; matériaux 15, 0 écart avec la place.
 - **Quel compte de triangles** : le plafond porte sur « au pire » (règle `budget-triangles` : le pire point de vue, chaque copie à son niveau de détail), ici 35 938. Le total du paquet, toutes les copies additionnées à plein (49 312 à la construction ; 51 327 à l'essai de T876), n'est jamais dessiné ainsi et n'est pas jugé.
 - **Reste** : 470 536 octets, 386 337 téléchargés, 24 062 triangles, 20 appels, 2,0 Mio de textures. Partage proposé (non mesuré) :
@@ -144,7 +144,7 @@ Mesures sur des vues Panoramax redressées (Etalab 2.0 : 5 nov. 2017, nov. 2024,
 - **Vue de l'enfant** : `style.voisin` tiré du paquet de `montmartre` (3 403 triangles), façades du côté sud depuis 8 m avant la porte : sans elles, un pan nu restait à côté du 15 Italiens.
 - **Aire** : une boîte de plus en biais au coin de la rue du nord ; sans elle, le contrôle y trouvait un piéton coincé en (769 ; 1137).
 
-### Maison dorée (T1290, paquet v14 ; `tools/lieux/commun/maison_doree.py`)
+### Maison dorée (T1296, paquet v14 ; `tools/lieux/commun/maison_doree.py`)
 Le 20, à l'angle des rues Taitbout et Laffitte : c'était une façade ordinaire de six étages et une vitrine de banque. Cotes lues sur une vue Panoramax redressée (Etalab 2.0, 29 oct. 2026), à 0,3 m près ; emprise du relevé.
 
 | Étage | Hauteurs (m) | Dessin |
