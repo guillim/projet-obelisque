@@ -51,6 +51,7 @@ How `client/src/jeu/` is organised, how to add a player action, what every step 
 - `client/src/jeu/allures.ts` (T856b): at each frame, outfit, props, bubble and sound of the named characters, from `Caractere.rang`; recipe in `docs/domaines/personnages/caracteres.md`.
 - `client/src/jeu/velo-caractere.ts` (T866b): the angry cyclist's bike, drawn with the park rides' mesh: ridden, stopped foot down, pushed, left on its stand when he is hit or hugged.
 - `jeu/foire.ts`, `jeu/actions/foire.ts`, `audio-foire.ts` (funfair of the Tuileries: boarding by the MONTER button, ride camera, sounds; rules in `zones.md`)
+- `jeu/horloge.ts` (T1249: `heureCommune`, the shared time of the trains and of the cable cars and carousel of `butte`)
 - `jeu/train.ts`, `jeu/actions/train.ts`, `audio-train.ts` (walk-in commuter train on track 2 of `lazare`: automatic boarding on foot without a button, sliding doors, top-center departure countdown HUD, WebAudio door chimes and ambience)
 - `jeu/telephone.ts` (T125: which pedestrians look at their phone this frame, and what `crepes.ts` draws in each hand; hook `__game.tels`) Checked by `telephone-jeu.test.ts` (`personnages.md`).
 - `jeu/reseau.ts` (remote players sampled, remote-held cars, `simulated`)

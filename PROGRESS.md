@@ -12135,6 +12135,73 @@ Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire).
 - **Non vu** : rien regardé à l'écran ; l'horizon, le ciel et la carte dessinée à cette distance restent à voir avec `butte`. Le fond de ville de la carte est à refaire avec le lieu (`tools/map/carte.py`).
 
 Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire), `multi`.
+## T1243 : butte Montmartre, relevé et brouillon (31 décembre)
+
+- Fait : `docs/details-butte.md`, `tools/lieux/butte/` (`fiche.json` hors jeu, `relief.py`, `relief.json`, `candidats.json`, `notables.json`, 12 entrées), paquet `butte-v1` (814 116 o, 20 213 triangles, textures 15,1 Mo), 18 commerces dans `docs/lieux/commerces.md`.
+- Aire du brouillon réduite à la place Saint-Pierre : avec les six voies visées, `test/lieu.mjs butte` échouait sur quatre règles de marche (rien n'est dessiné aux bords ; 884 688 o, 25 830 triangles). Les voies visées sont dans la note et dans `relief.py` (`MARCHE`).
+- Grille : tableau pas / poids / erreur dans la note ; funiculaire 34,72 m sur la grille (36 réels).
+- Hôte refusé par le réseau : `overpass-api.de` (connexion coupée) ; l'extrait vient de l'API d'OpenStreetMap.
+- Non lancés : vitest entier, essais de rendu. Rien vu à l'écran.
+## T1242 : la basilique du Sacré-Cœur, prête à poser (31 décembre)
+
+Départ : PR 453 (494afe772, OrqueStoique21), fusionnée telle quelle, 20 627 / 4 617 triangles. Arrivée : 16 000 / 4 552. Mode d'emploi et liste des estimations : `docs/details-sacre-coeur.md`, §14.
+
+- **Défauts confirmés par sonde sur l'état de départ** : 63,1 % de la surface au soleil cuite à l'ombre (53,7 % l'est vraiment au lancer de rayons, 17,5 % à tort) ; roses et arcs nord à environ 19 m derrière leur mur ; 330 triangles d'aire nulle ; ni pose ni soleil tourné.
+- **Ombre portée** : elle se lit dans une carte d'ombre de la géométrie (`Regard`), jamais dans les boîtes données au lieu. Écart à un lancer de rayons indépendant : 2,3 % à tort, 1,2 % oubliée (de loin 2,9 et 2,3 ; seuils 3, et 4 à tort de loin, où les faces sont plus grandes). La nef est coupée en trois travées et le campanile en deux hauteurs, sinon une face entière prend l'ombre d'un seul point.
+- **Trous trouvés en plus** : coins hauts de chaque baie percée, dessous de corniches et de lanternons, dos de l'édicule, jour entre les murs à 20 pans du dôme et ses anneaux à 40 pans. Reste 0,033 % des pixels de près, 0,046 % de loin, aux bouts de bandeaux et au faîte de la nef.
+- **Où sont partis les triangles** : arcades de la galerie du dôme à fleur (1 200 de moins), pans des coupoles nord. Où ils sont allés : toits, corniches, bandeaux, contreforts du contour, fenêtres des bras et de l'abside, clochetons.
+- **Poids** : attributs arrondis (`alleger`), 354 Ko de près au lieu de 589 ; 117 Ko de loin ; 471 Ko les deux, en base64 par `zones.paquet`, plans séparés.
+- **Contrôle** : neuf défauts remis (boîtes englobantes, soleil du repère local, pose oubliée, roses au nord, porche court, triangle nul, mur des portes doublé, campanile ouvert, sans renvoi), tous rouges sur leur ligne. Le triangle nul était d'abord muet après l'arrondi : le critère est maintenant une hauteur sous 2 mm.
+
+Non vérifiés : temps d'image, forme instanciée de `vcFlat` pour `B.modele()`, bascule entre niveaux dans le jeu (seule la silhouette est comparée, 1,7 % de pixels au pire de huit côtés). Non lancés : vitest, essais de rendu (pas d'accord du propriétaire).
+
+## T1244 : la butte Montmartre à pied, volumes et relief (31 décembre)
+
+Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T1242). Description : `docs/details-butte.md`.
+
+- **Essai de marche** (`client/test/t1244-butte.test.mjs`, 16 cas) : huit parcours complets de la place au porche et retour, sans reposer le marcheur ; chaque volée et chaque allée du plan dans les deux sens (lues de `butte_plan.py`, sautées sans python3) ; pied à 9 cm au plus du dessin sur toute la trace ; aucune marche de plus de 30 cm par 25 cm sur tout le sol atteint ; quinze poussées de 4 s contre les murs ; 400 marcheurs au hasard, deux fois, mêmes positions. Témoins : sans solides, le grand mur se passe ; 20 cm plus haut, le dessin n'est plus sous le pied.
+- **Sol trop lourd d'abord** : une découpe régulière (RTIN) donnait 28 000 triangles ; l'insertion gourmande de Delaunay environ 6 000. Au pas de 1 m elle laissait 14 cm aux bouts des allées (une maille gauche n'est pas ses deux triangles) : elle tourne au demi-mètre.
+- **Portes de la basilique** : un seul solide au nu des piédroits arrêtait à 90 cm du vide, au nu des vantaux il laissait entrer dans les piédroits : cinq solides.
+- **Outils** : `test/lieu/monde.mjs` (`solDe`) et `regles.mjs` suivent le relief ; `images.mjs` ouvre un lieu sans rue par la reprise de partie (l'approche ne le charge jamais : la première prise a tourné 362 s puis perdu le navigateur ; ensuite 44 s pour quatre vues).
+- **Vu** : dix vues à la caméra du jeu, en rendu logiciel. Retouches après la première planche : paliers du milieu en sable (ils étaient en herbe), contremarches éclaircies.
+- **Non vérifié** : image par seconde (lieu hors jeu, aucun travail par image ajouté), iPhone, vitest entier, essais de rendu, bascule de la basilique à 110 m vue image par image.
+
+## T1246 : Paris vu de la butte, façade sud de la basilique (31 décembre)
+
+- **Façade blanche, cause mesurée** : sonde en jeu (quad blanc, cible flottante). `scene.environment` (0,6) donne à un mur 0,37 / 0,44 / 0,65, plus que l'hémisphère (environ 0,29 / 0,28 / 0,31) ; la cuisson et le contrôle hors jeu ne comptaient que ce dernier, et le renvoi de 7 multipliait l'erreur. Corrigé, le contrôle donne 230 sur 255 aux anciennes couleurs (centiles 5 à 95 : 217 à 232, donc plat). Ni l'exposition ni la version lointaine n'y sont pour rien. Lumière du jeu et autres lieux intacts : seules les couleurs cuites de la basilique changent.
+- **Réglage** : renvoi 4,4 : façade 160 mais coupole trop plate (écart soleil/ombre 29, il en faut 30) ; 4,0 : façade 149, écart 33. Creux 0,5 puis 0,25 : c'est lui qui rend les arcs et les corniches.
+- **Nappe** : premier jet 2 164 triangles, allongé les immeubles lointains : 1 788. Première planche : le ciel passait sous les façades coupées à 11 m, vu entre les balustres ; façades au sol à moins de 420 m et fond sombre.
+- **Horizon ailleurs** : empreinte du panorama (positions, uv, teintes, indices, décalage) à neuf caméras, calculée sur le code de df4c16813 puis sur celui-ci : la même.
+- **Page** : +900 octets (5 008 461 à 5 009 361). B1651 est fait par cette tâche.
+- **Non vérifié** : image par seconde (lieu hors jeu), iPhone, vitest entier, essais de rendu, nuit et pluie sur la nappe.
+## T1245 : funiculaire, halle et carrousel de la butte, prêts à poser (31 décembre)
+
+- Fait : `monument_cuit.py` (interface de pose, lumière cuite), `funiculaire.py`, `halle_saint_pierre.py`, `manege.py`, leur contrôle, `shared/butte-mobiles.ts` et `client/src/zones/butte-mobiles.ts`. Rien n'est posé ni branché. Notice : `docs/lieux/monuments-butte.md`.
+- Budget : 3 916 triangles (funiculaire 706, cabines 308, halle 1 434, socle 48, manège 1 420), 5 appels.
+- Contrôle : trous 0,009, 0,019 et 0,041 % des pixels ; solides à 8,0 cm du dessin au plus ; voie 107,8 m en plan, 34,6 m de montée ; 3,56 m entre les deux cabines au croisement.
+- Soleil : le reste entre lumière cuite et soleil du lieu est contrôlé (0,45 à 1,05) ; le soleil non tourné et le soleil tourné deux fois rougissent.
+- Coût dans Node : 0,15 à 0,22 µs par image, sans objet créé (essai contre un témoin qui en crée).
+- Pièges : rayons d'ombre à décaler dans le plan de la face, pas vers le mur ; trous à juger avec le terrain en place, sinon les pieds enterrés comptent ; une variable à virgule capturée et réécrite crée un objet par image.
+- Non lancés : vitest entier, essais de rendu, mini-mesure du temps d'image (rien n'est dans le jeu). Jamais vu en jeu.
+
+## T1249 : la butte Montmartre assemblée et ouverte (31 décembre)
+
+- **Départ** : c44e220e4 (T1246) + 674f9f64f (T1245) + `origin/main` a9864b6b7, fusionné une seule fois. Description : `docs/details-butte.md`, « En jeu ».
+- **Poses** : `MONUMENTS` (`butte_plan.py`), lues par le constructeur et par le contrôle. Seuils au relief de T1244 : gare basse 9,1, halle 3,0, manège 6,1 ; pente de la voie portée à 35,47 m pour que la gare haute soit de plain-pied.
+- **Trop clairs en jeu** : cuisson passée à l'`ambiance` de la basilique ; gares et halle encore à 173 (sRGB) contre 152 pour elle à l'ombre : 40 % de son renvoi. Le contrôle du soleil lisait une ombre qui ne dit rien sur une façade dégagée : il lit la teinte. Avec le renvoi plus faible il redevenait muet à 2 % : seuil 1 %, 5 % de faces au plus (normal 3,6 % au pire, défauts 7,4 et 27,2).
+- **Mur invisible** devant la gare haute (16 cases, `marche-mur-invisible`) : deux boîtes de l'aire se touchaient sans se recouvrir.
+- **Heure commune** : sortie de `train.ts` dans `jeu/horloge.ts` ; une lecture par image dans le lieu, aucune ailleurs (essai).
+- **Serveur ancien** : `t1249-butte-raccord.test.mjs`, vrai moteur et vrai paquet : à 24 le saut est refusé et rien n'est demandé, à 25 il s'ouvre ; trois allers et retours sans reste.
+- **Ombre du soleil** (B1646) : la carte d'ombre restait à la hauteur 0, le joueur n'avait pas d'ombre au parvis (51 m) ; `hautOmbre` la fait suivre, par texels entiers (`t1249-ombre.test.ts`). Corps couchés et étreintes restent au backlog : chaque pose lit une seule hauteur pour deux corps, ce n'est pas petit.
+- **Relevé** : `butte` n'est pas un choix de `tools/map/releves.py` ; les notables se refont avec les relevés locaux de T1243, non versionnés.
+- **Ciel sous les pieds en descendant la rue Foyatier** : `decor/devant.ts` comptait les hauteurs depuis 0 et effaçait les marches entre la caméra et le joueur. Elles se comptent maintenant depuis le sol le plus haut entre les deux (`solDevant`, 9 lectures du relief par image, seulement si un relief est chargé ; même programme GPU). `test/t1249-devant.test.ts` échoue sans le correctif ; vu corrigé sur trois captures (u,v = -57,60 ; -57,75 ; -57,95).
+- **Trois défauts vus par la CI (PR 473)** : `jeu/horloge` n'avait pas de couche dans `jeu-domaines.test.ts` (elle va dans la plus basse, avec `etat`, le seul module qu'elle lit) ; `commerces.md` donnait les Coupons de Saint-Pierre sous leur vrai nom, alors que la table des marques dit « Poupons de Saint-Pierre » (tableau seul : aucune enseigne de la butte n'est lettrée, paquet inchangé) ; la butte entre dans `SANS` de `t1111-mobilier-partout-banc.ts`, car elle n'a que des lampes et bancs de jardin en copies et aucun de ses 38 arbres n'est sur des dalles (`t1249-mobilier.test.ts` tombe si cela change).
+- **Relecture, héros caché dos aux murs de soutènement** : deux causes. `solDevant` prenait la terrasse pour sol, le mur ne s'ouvrait pas : si le sol lui-même coupe le regard, on revient au sol du joueur, en fondu. Et la caméra montait à 1,1 m au-dessus de la terrasse, dont la nappe cachait tout : `solSousCamera` retire ce qui monte à plus de 45° (`Relief.raide`, exact case par case, sans seuil). Essai `t1249-devant.test.ts` (mur de 9 m, pente, éloignement par pas de 5 cm).
+- **Trou de ciel dans l'escalier vu de biais** (rue Foyatier, vu en refaisant la planche, antérieur à la relecture) : le seuil d'effacement était horizontal, les marches qui montent sur le côté le dépassaient. Il penche avec le sol (`devers`, trois lectures du relief par image, même programme GPU) ; essai qui tombe sans lui.
+- **Les 13 autres fiches à `relief`** : c'est le relief des façades ; seul le paquet de la butte porte `sim.relief` (essai sur tous les paquets, `t1249-mobilier.test.ts`). Rien n'y change.
+- **Talus noir à l'est** : tout y était peint en chaussée. Talus planté, rue, pelouse ; `BITUME` de (92, 93, 96) à (136, 132, 124). Paquet v4 : 48 551 triangles, 25 appels.
+- **Arrivée réelle** (vrai serveur, en ligne, doigt simulé, rendu logiciel) : appui long, « Butte Montmartre », arrivée en 3,6 s, retour à la Concorde, seconde arrivée en 3,4 s, aucune erreur ; 28 appels et 36 774 triangles à l'arrivée. On garde son cap : on peut arriver dos à la basilique.
+- **Non vérifié** : image par seconde, iPhone, deux téléphones, vitest entier, essais de rendu, bascule de la basilique à 110 m image par image.
 
 ## T1227 à T1231 (réactions) : clôture avant fusion (31 décembre)
 

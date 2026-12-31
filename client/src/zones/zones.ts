@@ -14,6 +14,8 @@ import type { BoxShape, SolidShape } from '@shared/world';
 import { garer, passagesPeints, peuplerPas, type Garee, type Peuple } from '@shared/comportements/vie-zones';
 import { asseoir, type Assis } from '@shared/comportements/assis';
 import { siegesDe, type Siege } from '@shared/siege';
+import { animerButte } from './butte-mobiles';
+import { heureCommune } from '../jeu/horloge';
 import { cacherArbres } from './masque';
 import { derriere, horsChamp, monterCopies, type Copies } from './inst';
 import { MARGE_VOILE, partPortee, reculDe, voilee } from './recul';
@@ -82,7 +84,7 @@ interface Active {
   cat: ZoneCat; cycle: Cycle; essai: number; /** T441 : temps de jeu (s) depuis le dernier progrès du chargement, et depuis son début ; la page est passée en arrière-plan pendant cet essai. */ arret: number; duree: number; absente: boolean; /** T755 : le texte du paquet est en main (cache ou réseau) : ce qui reste est au téléphone. */ enMain: boolean; coupe: AbortController | null; paquet: PaquetZone | null; etatPaquet: Entree['paquet']; raison: string;
   /** T735 : ce qui a retiré du paquet ce qu'une course a sur sa route (null : rien, le lieu ordinaire). */ deblai: Deblai | null;
   /** Textures et matériaux du paquet, par leur nom (T736 : une devanture proche peut s'en servir). */ tex: Map<string, THREE.Texture>; mats: Map<string, THREE.Material | null>;
-  retenue: number; mailles: THREE.Mesh[]; textures: THREE.Texture[]; materiaux: THREE.Material[]; bitmaps: Map<string, ImageBitmap>; geometries: THREE.BufferGeometry[]; copies: Copies | null; /** T1070 */ mobilier: Mobilier | null; /** T283 : pièces de la place voilées au fond de la zone, et si elles le sont. */ voiles: THREE.Object3D[][]; voile: boolean[]; garees: Garee[]; assis: Assis[]; sieges: Siege[]; peuple: Peuple | null; montree: boolean; /** T381, chaîne de zones : solides et aire inscrits. */ inscrite: boolean; chantier: Generator<true | void, void, void> | null; fini: boolean; t0: number; tRecu: number; mes: MesuresZone | null;
+  retenue: number; mailles: THREE.Mesh[]; textures: THREE.Texture[]; materiaux: THREE.Material[]; bitmaps: Map<string, ImageBitmap>; geometries: THREE.BufferGeometry[]; copies: Copies | null; /** T1249 : les cabines et le manège de la butte, à l'heure commune. */ anime: ((tSec: number) => void) | null; /** T1070 */ mobilier: Mobilier | null; /** T283 : pièces de la place voilées au fond de la zone, et si elles le sont. */ voiles: THREE.Object3D[][]; voile: boolean[]; garees: Garee[]; assis: Assis[]; sieges: Siege[]; peuple: Peuple | null; montree: boolean; /** T381, chaîne de zones : solides et aire inscrits. */ inscrite: boolean; chantier: Generator<true | void, void, void> | null; fini: boolean; t0: number; tRecu: number; mes: MesuresZone | null;
 }
 /** Ce que le jeu ajoute à une zone (la foire des Tuileries, jeu/foire.ts) : ses obstacles, inscrits avec ceux du paquet, ses maillages, montés
  *  par le même chantier puis montrés avec les autres (un maillage de `mobiles` règle lui-même sa vue), et l'annonce de l'ouverture. */
@@ -100,7 +102,7 @@ const annexesDe = (cat: ZoneCat): Annexe[] => (cat.annexes ?? []).flatMap(x => {
   const k = ZONES.indexOf(cat), j = ZONES.findIndex(z => z.nom === x.voisin), i = PORTES.findIndex(p => ((p.a === k && p.b === j) || (p.a === j && p.b === k)) && (p.nom ?? '') === (x.porte ?? ''));
   return j < 0 || i < 0 ? [] : [{ cle: cleAnnexe(x), paq: paquetAnnexe(cat.nom, x), voisin: j, porte: i, portee: x.portee ?? ANNEXE.PORTEE, etat: 'attente' as const, coupe: null, pres: false, vue: false, coupee: false, parti: false }];
 });
-const zones: Active[] = ZONES.map(cat => ({ deblai: null, desaxe: false, annexes: annexesDe(cat), attente: -1, coupes: [], cat, cycle: cycleNeuf(), essai: 0, arret: 0, duree: 0, recu: 0, absente: false, enMain: false, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', retenue: -1, mailles: [], geometries: [], copies: null, mobilier: null, voiles: (cat.voile ?? []).map(() => []), voile: (cat.voile ?? []).map(() => false), garees: [], assis: [], sieges: [], peuple: null, montree: false, inscrite: false, textures: [], materiaux: [], bitmaps: new Map(), chantier: null, fini: false, tex: new Map(), mats: new Map(), t0: 0, tRecu: 0, mes: null }));
+const zones: Active[] = ZONES.map(cat => ({ deblai: null, desaxe: false, annexes: annexesDe(cat), attente: -1, coupes: [], cat, cycle: cycleNeuf(), essai: 0, arret: 0, duree: 0, recu: 0, absente: false, enMain: false, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', retenue: -1, mailles: [], geometries: [], copies: null, anime: null, mobilier: null, voiles: (cat.voile ?? []).map(() => []), voile: (cat.voile ?? []).map(() => false), garees: [], assis: [], sieges: [], peuple: null, montree: false, inscrite: false, textures: [], materiaux: [], bitmaps: new Map(), chantier: null, fini: false, tex: new Map(), mats: new Map(), t0: 0, tRecu: 0, mes: null }));
 export function brancherZones(h: Hote): void {
   hote = h;
   document.addEventListener?.('visibilitychange', () => {
@@ -331,6 +333,7 @@ function* chantier(a: Active): Generator<true | void, void, void> {
   if (p.inst.length) {
     // le gabarit d'un matériau dérivé est celui de sa base
     a.copies = monterCopies(h.scene, a.cat.nom, p.inst, modeles, parNom, n => p.mats.find(d => d.nom === n)?.base ?? n);
+    const mobile = (n: string) => a.copies!.mailles.find(o => o.name === `zone-${a.cat.nom}-${n}`), cabines = mobile('cabines'), manege = mobile('manege'); if (cabines && manege) a.anime = animerButte(cabines, manege);
     a.copies.maj(joueurX, joueurY); a.mailles.push(...a.copies.mailles); a.geometries.push(...a.copies.geometries);
     yield;
   }
@@ -362,7 +365,7 @@ function liberer(a: Active): void {
   for (const m of a.materiaux) m.dispose();
   for (const t of a.textures) t.dispose();
   for (const b of a.bitmaps.values()) b.close();
-  a.sieges = []; a.mailles = []; a.geometries = []; a.copies = a.mobilier = null; a.materiaux = []; a.textures = []; a.tex = new Map(); a.mats = new Map(); a.bitmaps = new Map(); a.paquet = null; a.chantier = null; a.fini = false; a.attente = -1; a.coupes = [];
+  a.sieges = []; a.mailles = []; a.geometries = []; a.copies = a.mobilier = a.anime = null; a.materiaux = []; a.textures = []; a.tex = new Map(); a.mats = new Map(); a.bitmaps = new Map(); a.paquet = null; a.chantier = null; a.fini = false; a.attente = -1; a.coupes = [];
   for (const x of a.annexes) { x.coupe?.abort(); x.coupe = null; x.etat = 'attente'; x.pres = x.vue = x.coupee = x.parti = false; } a.etatPaquet = 'attente'; a.essai++; a.coupe?.abort(); a.coupe = null;
 }
 /** T283 : un maillage du paquet qui a une portée rétrécit vers le sol sur son dernier cinquième, puis n'est plus dessiné. */
@@ -1066,7 +1069,7 @@ export function imageZones(envoi = false, tranche = TRANCHE_MS): void {
   for (const a of zones) {
     const vue = a.montree;
     if (vue && a.annexes.length) reglerAnnexes(a);
-    if (vue && a.copies && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) a.copies.maj(joueurX, joueurY);
+    if (vue && a.copies && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) { a.copies.maj(joueurX, joueurY); if (a.anime) a.anime(heureCommune()); }
     // T271 : ce que la caméra a tout entier dans son dos n'est pas dessiné
     if (hote && vue && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) {
       if (a.cat.axe) desaxer(a);

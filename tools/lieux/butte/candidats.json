@@ -1,0 +1,19 @@
+{
+ "//": "Écrit par lieu.py butte --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [396, 2563, 601, 2801],
+ "liste": [
+  {"osm": "w23762981", "nom": "Basilique du Sacré-Cœur", "genre": "culte", "x": 412, "y": 2834, "dist": 0, "vu": "oui", "facade": 151, "rang": 1},
+  {"osm": "w67699848", "nom": "Réservoirs de Montmartre", "genre": "connu", "x": 381, "y": 2745, "dist": 0, "vu": "oui", "facade": 123, "rang": 1},
+  {"osm": "w23884336", "nom": "Église Saint-Pierre de Montmartre", "genre": "culte", "x": 359, "y": 2792, "dist": 43, "vu": "oui", "facade": 81, "rang": 1},
+  {"osm": "w137884617", "nom": "Prieuré Saint-Benoît", "genre": "culte", "x": 320, "y": 2876, "dist": 129, "vu": "oui", "facade": 9, "rang": 1},
+  {"osm": "w45189726", "nom": "Square Louise Michel", "genre": "jardin", "x": 527, "y": 2726, "dist": 0, "vu": "oui", "facade": 643, "rang": 2},
+  {"osm": "w570270071", "nom": "Square Nadar", "genre": "connu", "x": 363, "y": 2708, "dist": 0, "vu": "oui", "facade": 166, "rang": 2},
+  {"osm": "w570241111", "nom": "fontaine", "genre": "fontaine", "x": 485, "y": 2721, "dist": 0, "vu": "oui", "facade": 82, "rang": 2},
+  {"osm": "w45073393", "nom": "Halle Saint-Pierre", "genre": "musée", "x": 607, "y": 2686, "dist": 19, "vu": "oui", "facade": 125, "rang": 2},
+  {"osm": "w1183484486", "nom": "Jardin des Arènes de Montmartre", "genre": "théâtre", "x": 385, "y": 2681, "dist": 21, "vu": "oui", "facade": 71, "rang": 2},
+  {"osm": "n1616148343", "nom": "monument", "genre": "monument", "x": 360, "y": 2817, "dist": 70, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "w77806883", "nom": "Élysée Montmartre", "genre": "théâtre", "x": 620, "y": 2480, "dist": 102, "vu": "oui", "facade": 46, "rang": 2},
+  {"osm": "w556130784", "nom": "Carmel de Montmartre", "genre": "connu", "x": 361, "y": 2907, "dist": 103, "vu": "oui", "facade": 12, "rang": 2},
+  {"osm": "n5066109821", "nom": "Au Petit Théâtre de Bonheur", "genre": "théâtre", "x": 329, "y": 2597, "dist": 121, "vu": "oui", "facade": 8, "rang": 2},
+  {"osm": "w163689495", "nom": "Carrousel de Montmartre", "genre": "curiosité", "x": 529, "y": 2629, "dist": 0, "vu": "oui", "facade": 35, "rang": 3}
+ ]
+}

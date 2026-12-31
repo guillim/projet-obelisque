@@ -75,6 +75,8 @@ export async function planche(racine, k, { court = false, libres = [], net = fal
     p = await (await contexte()).newPage();
     p.on('pageerror', e => erreurs.push(e.message));
     if (!anciennes) await p.addInitScript(horloge);
+    // T1244 : un lieu sans rue ne s'ouvre pas à l'approche ; la partie reprend chez lui, comme en solo (`jeu/souvenir.ts`)
+    if (cat.sansRue) await p.addInitScript(l => localStorage.setItem('obelisque.lieu', l), JSON.stringify({ v: 1, x: cat.x, y: cat.y, h: Math.atan2(cat.ny, cat.nx) }));
     // la boucle du jeu tourne (comme `zones.mjs`) : le chantier d'une zone avance d'image en image
     await p.goto(`http://127.0.0.1:${srv.address().port}/?zones=1&proches=0&hd=0#boucle`, { waitUntil: 'commit', timeout: delai });
     await p.waitForFunction(() => window.__game, null, { timeout: delai, polling: 500 });
