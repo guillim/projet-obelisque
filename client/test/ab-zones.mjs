@@ -31,7 +31,8 @@ const VUES = {
   etoile: { 'anneau-2036': [-2036, 33, 350], 'anneau-2100': [-2100, 88, 75], 'anneau-2193': [-2193, -62, 224], 'anneau-2240': [-2240, -3.5, 180] },
   rondpoint: { 'vers-est': [-700, -3, 0], 'vers-ouest': [-800, -3, 180], 'palais-face': [-678, -80, 307], 'palais-biais': [-690, -90, 340] },
   // T1070 : mobilier commun : kiosque et platane, bouche de métro, rang de potelets et d'arbres
-  haussmann: { kiosque: [-54.3, 998.6, 194], metro: [50.5, 1042.4, 194], potelets: [10, 1032.2, 14] },
+  // T1250 : `trottoir-nord`, `trottoir-sud`, là où les pavés et les dalles usées remplissent le bas de l'image
+  haussmann: { 'trottoir-nord': [106.7, 1059.2, 14.2], 'trottoir-sud': [166.5, 1055.3, 194.2], kiosque: [-54.3, 998.6, 194], metro: [50.5, 1042.4, 194], potelets: [10, 1032.2, 14] },
   // T1170 : `bornes` et `lisse`, là où les bornes à lisse et les lanternes sur pied remplissent l'image
   garnier: { bornes: [428.9, 1065.8, -166], lisse: [466.5, 981.6, -76], candelabre: [434.3, 1080.6, 275], feu: [456, 939, 300], carrefour: [458, 942, 250] },
   fayette: { 'rue-436': [436, 1152, 47], 'rue-470': [470, 1190, 227] },
