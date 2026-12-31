@@ -51,7 +51,9 @@ test('là où la bordure tourne, des pavés en éventail et pas de rangs de trav
 test('le caniveau est sale au pied de la bordure ; le refuge du milieu n’a pas de pavés', () => {
   const Y = tex(p, 'sol').data, rapport = (t: number) => moyenne(long(135, 195).map(s => lire(Y, 'sol', s, t, 0) / lire(avant[0], 'sol', s, t, 0)));
   expect(rapport(-6.85)).toBeLessThan(0.85); expect(rapport(-6.3)).toBeGreaterThan(1.02); expect(rapport(-2.25)).toBeGreaterThan(0.9);
-  for (const s of long(135, 195)) expect(rangs(tex(p, 'sol-m').data, s, -2.25)).toBe(0);
+  // jusqu'aux bouts des refuges, dont la face courte, tournée le long de la rue, a bien « un trottoir » derrière elle
+  const d = tex(p, 'sol-m').data;
+  for (const s of long(66, 198)) for (const t of [-4, -3, -2.25, -1.5, -0.5]) { expect(rangs(d, s, t)).toBeLessThanOrEqual(rangs(avant[2], s, t) + 1e-9); expect(lire(d, 'sol-m', s, t, 0)).toBe(lire(avant[2], 'sol-m', s, t, 0)); }
 });
 test('un lieu sans ligne dans PAVEES garde ses feuilles telles quelles', async () => {
   const { paquet: q } = await charger('garnier'), d = NOMS.map(n => tex(q, n).data); paver(q);

@@ -12091,10 +12091,11 @@ Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire), `m
 - **Demande (propriétaire, 31 déc.)** : sur un seul bout, ce que le sol de la place a déjà (B1530) : pavés le long de la bordure, caniveau, usure. 140 m, les deux côtés, de 64 à 200 m le long du boulevard, soit de la rue du Havre à la porte d'`opera`.
 - **Méthode** : `zones/trottoirs.ts` peint des copies des trois feuilles de sol au montage, d'après les bordures du paquet. Peindre dans les textures aurait demandé de rebâtir le paquet de chaque rue, sa version et les vues lointaines de ses voisins. Aucun paquet touché. Règles : `docs/lieux/moteur.md`, « Paved pavements ».
 - **Essayé** : éventails partout (nets, mais pas des rangs droits) ; rangs droits à 80 % (treillis, trop fort) ; joint sombre de 20 % derrière la bande (se lisait comme une ombre) ; poussière à + 20 % (se lisait comme une tache de soleil).
-- **Coûts** : appels 39 sur 40, triangles 54 969 et textures 23,6 Mio sur 24 au contrôle, inchangés ; page 5 063 301 → 5 065 339 octets ; étape de montage 28.5 ms à froid, 20.6 ms ensuite (Node, Mac M5).
-- **Temps d'image** (`ab-zones.mjs`, 6 paires, rendu logiciel) : `trottoir-nord` - 0,4 %, `trottoir-sud` + 0,6 % ; témoins A/A avant et après : - 1,1 et + 1,3 %, 0,0 et + 0,2 %. Dans le bruit.
+- **Coûts** : appels 39 sur 40, triangles 54 969 et textures 23,6 Mio sur 24 au contrôle, inchangés ; page 5 063 301 → 5 065 348 octets ; étape de montage 9 ms à froid, 3 à 10 ms ensuite (Node, Mac M5).
+- **Temps d'image** (`ab-zones.mjs`, 6 paires, rendu logiciel) : `trottoir-nord` - 0,4 %, `trottoir-sud` + 0,6 % ; témoins A/A avant et après : - 1,1 et + 1,3 %, 0,0 et + 0,2 %. Dans le bruit. Mesuré avant la dernière retouche (bouts des refuges), qui ne change que des octets de texture ; de même pour le mouvement.
 - **Mouvement à l'image** (écart moyen par pixel entre deux images à 2,5 cm d'intervalle, trois trajets) : + 5 à + 17 % dans le tiers bas de l'image, + 5 à + 13 % au milieu, + 2 % au plus au loin.
 - **Vu en jeu** : les deux trottoirs, l'angle sud, un passage piéton, les deux bouts, de haut et à 1,2 m du sol. Aucune entrée de garage n'est dessinée sur ce bout.
-- **Essai** : `t1250-trottoirs.test.ts` (6).
+- **Trouvé par l'essai** : la face courte au bout d'un refuge a « un trottoir » derrière elle, dans la longueur ; des pavés débordaient sur la chaussée à côté. Faces de moins de 1,3 m écartées.
+- **Essai** : `t1250-trottoirs.test.ts` (6 ; 5 échouent si rien n'est peint, 1 si la bande déborde ou si les bouts de refuge comptent).
 
 Non lancés : vitest entier, `regression`, `demarrage`, les autres essais de rendu. iPhone : non vérifié.

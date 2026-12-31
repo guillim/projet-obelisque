@@ -33,9 +33,9 @@ export function paver(p: PaquetZone): void {
   for (const { att, idx } of p.mailles) if (att.aK) for (let k = 0; k < idx.length; k += 3) {
     const P = att.position.a, N = att.normal.a, de = (i: number, r: number) => V(P[i * 3] - N[i * 3] * r, N[i * 3 + 2] * r - P[i * 3 + 2]), [i, j] = [...idx.subarray(k, k + 3)].filter(i => att.aK.a[i * 2 + 1] < 0.5);
     // une face qui n'a pas ses deux pieds ici n'a pas de `j` : tout ce qui suit est NaN et n'écrit rien
-    // `q` : 1,6 m derrière la bordure, où un refuge étroit n'a pas de trottoir
-    const a = de(i, 0), e = de(j, 0).sub(a), q = de(i, 1.6).sub(a), L = e.dot(e), r = L + 6;
-    if (avant[((a.y + e.y / 2 + q.y >> 1) * W / 2 + (a.x + e.x / 2 + q.x >> 1)) * 4 + 1] > 190) for (let v = max(a.y - r, A.y) & -2; v < min(a.y + r, B.y); v++) for (let u = max(a.x - r, A.x) & -2; u < min(a.x + r, B.x); u++) {
+    // `q` : 1,6 m derrière la bordure, où un refuge étroit n'a pas de trottoir ; les faces de moins de 3 texels (1,3 m) sont surtout ses bouts, qui en auraient un
+    const a = de(i, 0), e = de(j, 0).sub(a), q = de(i, 1.6).sub(a), L = e.dot(e), r = L ** 0.5 + 6;
+    if (L > 9 && avant[((a.y + e.y / 2 + q.y >> 1) * W / 2 + (a.x + e.x / 2 + q.x >> 1)) * 4 + 1] > 190) for (let v = max(a.y - r, A.y) & -2; v < min(a.y + r, B.y); v++) for (let u = max(a.x - r, A.x) & -2; u < min(a.x + r, B.x); u++) {
       const x = u + 0.5 - a.x, y = v + 0.5 - a.y, s = borner((x * e.x + y * e.y) / L), d = Math.hypot(x - s * e.x, y - s * e.y) * pas, o = v * W + u;
       if (d < abs(D[o])) { D[o] = x * q.x + y * q.y < 0 ? d : -d; droit[o] = +(abs(e.x * e.y) < 0.1 * L); }
     }
