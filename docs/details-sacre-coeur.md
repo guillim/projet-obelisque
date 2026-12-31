@@ -1,6 +1,6 @@
 # Sacré-Cœur : dossier d'architecture pour le dessiner très en détail
 
-Relevé du 30 déc. 2026. À poser dans `docs/details-sacre-coeur.md`, avec les nombres dans `tools/lieux/<lieu>/sacre-coeur-cotes.json` (fichier joint, c'est lui qui fait foi). Il remplace la ligne « Basilique » de la spécification Montmartre.
+Relevé du 30 déc. 2026. Les nombres sont dans `tools/lieux/butte/sacre-coeur-cotes.json`, qui fait foi. Il remplace la ligne « Basilique » de la spécification Montmartre.
 
 **Statuts.** *Officiel* : IGN. *Publié* : source écrite, liée en fin. *Photo* : mesuré par photogrammétrie, à 3 % près. *Vu* : lu sur photo, non mesuré. *À relever* : inconnu, ne pas inventer.
 
@@ -8,7 +8,7 @@ Relevé du 30 déc. 2026. À poser dans `docs/details-sacre-coeur.md`, avec les 
 
 1. **« 85 × 35 m » ne décrit pas le volume à bâtir.** Contour officiel : **50,6 m** d'un bras à l'autre, **85,9 m** de la façade au campanile. Le porche ouvert n'y figure pas : environ 7,5 m de plus au sud, soit **92 m**. L'origine des 35 m n'a pas été trouvée.
 2. **83 m se comptent depuis le parvis**, d'après la mesure (à 3 % près ; aucune source ne donne le point zéro). Hauteurs du fichier calées sur cette cote. Sol du porche environ 3 m plus haut ; du sol du porche au sommet de la croix : 80,4 m.
-3. **Deux modèles 3D publics existent et se trompent.** Largeur au transept : 61 m dans l'un, 46 m dans l'autre. L'un met 16 baies au tambour : il y en a **20**. Aucun n'a le vrai fronton. Ne pas les copier.
+3. **Ne se fier à aucun modèle 3D existant.** Les largeurs au transept y varient de 46 à 61 m (50,6 au contour officiel) et le nombre de baies du tambour aussi : il y en a **20**. Compter et mesurer sur les sources du §13.
 4. **Le Christ n'est pas dans le pignon : il le perce.** Un édicule à fronton dépasse la pointe du toit. C'est le trait que tout le monde rate.
 5. **La coupole n'a pas de grosses écailles.** Des rangs très serrés de petites écailles, coupés de bandes lisses horizontales. Les quatre petites coupoles ont, elles, de larges assises **lisses**, en gradins.
 6. **Tout est en pierre, toits compris** : ni zinc ni ardoise. Seuls les bronzes sont verts.
@@ -122,7 +122,7 @@ Bronze vert-de-gris, tournés vers le sud, 4,6 m épée comprise, sur les contre
 | Porche intérieur, grille, marches | 1 500 | 0 | |
 | **Total** | **32 000** | **5 500** | 8 appels, un atlas de 2048, un de 1024 |
 
-C'est le double des 16 000 prévus ; à 16 000, réduire d'abord chevet, flancs et coupoles nord. Pour garder 32 000, **il faut choisir** : une exception de budget comme pour les Champs (69 000 triangles pour la zone) et l'Étoile (72 000), ou retirer ailleurs. Un joueur au sol ne voit jamais les cinq premières lignes à la fois : couper en blocs, avec `portee`.
+Ces chiffres sont le souhait du relevé, pas le budget. **Budget tenu (T1242) : 16 000 de près, 4 617 au plus de loin**, la limite usuelle ; aucune exception n'a été accordée. Répartition obtenue : §14.
 
 **Ordre** : silhouette au trait contre le ciel, puis façade sud, puis dôme, puis ombres cuites et usure, puis sculptures. Après chaque étape, une capture à la caméra du jeu, au cadrage d'une photo libre.
 
@@ -167,13 +167,24 @@ Constat de dates, pas un avis juridique ; la décision est au propriétaire.
 - Cavaliers : https://www.montmartre-secret.com/article-montmartre-sacre-coeur-les-statues-equestres-de-saint-louis-et-jeanne-d-arc-62946475.html
 - Pierre : https://www.paris.fr/pages/le-sacre-coeur-de-montmartre-qui-fete-ses-150-ans-n-a-pas-pris-une-ride-30567
 - Plans d'Abadie : https://conservation.academie-architecture.fr/objet/1
-- Modèles comparés : https://github.com/JulesROGUE/sacre-coeur-3d (MIT) ; https://github.com/william-wei-zhu/opencities (MIT)
 
-## 14. Fait : étape 1 (silhouette, façade sud, dôme)
+## 14. Fait : étape 1 (silhouette, façade sud, dôme), prête à poser
 
-`tools/lieux/commun/sacre_coeur.py` construit la basilique seule, en couleurs de sommet (`vcFlat`) avec ombres portées cuites, en six maillages (corps, façade, coupoles, dôme, chevet, bronzes) et deux versions : près 20 627 triangles, loin 4 617. Pas encore d'atlas ni de sculptures en relief : les médaillons, tympans et damiers sont des aplats gris en attendant.
+`tools/lieux/commun/sacre_coeur.py` construit la basilique seule, en couleurs de sommet (`vcFlat`), en six maillages et deux niveaux. Étape 1 par OrqueStoique21 ; pose, lumière, corps et contrôle repris par T1242. Ni atlas ni programme nouveau : médaillons, tympans et damiers restent des aplats gris.
 
-Contrôle hors du jeu, aux critères du §10 : `python3 -I tools/lieux/commun/sacre_coeur_controle.py [dossier]` (numpy ; avec un dossier, trois élévations en PNG). Il vérifie les profils du grand dôme et d'une coupole d'angle à moins de 0,5 m, la croix à 80,44 m, le contour officiel à moins de 0,5 m du pied des murs, la largeur au transept et la longueur porche compris, l'édicule au-dessus de la pointe du pignon, et compte sur la géométrie 20 baies, 60 arcades, 10 lobes et 22 corbeaux.
+| Triangles | corps | façade | coupoles | dôme | chevet | bronzes | total | paquet (base64) |
+|---|---|---|---|---|---|---|---|---|
+| Près | 1 604 | 1 798 | 6 550 | 4 702 | 1 122 | 224 | **16 000** | 354 Ko |
+| Loin | 586 | 860 | 1 396 | 1 104 | 414 | 192 | **4 552** | 117 Ko |
 
-Posé à l'estime, à relever avant l'étape 2 : demi-largeur des bras (7,6, pied du pignon), dessus des terrasses (22,45, pied des beffrois), égout des bras (24,5) et faîte (30,0, pente des rampants du pignon), hauteur du chevet (14) et toits coniques des absidioles, contreforts du porche (de 8,3 à 10,55 en x, jusqu'à -37,9 en y), degrés (dix marches de 0,3, un palier), tours des transepts (deux par bout, 3,4 m de côté), étages du campanile (tour à 81, croix à 88 au-dessus du sol du porche : les cotes publiées n'ont pas de point zéro), lanternon du grand dôme à douze colonnes. Le campanile dépasse ainsi le dôme en élévation : à reprendre avec le relevé du §11.
+**Poser dans un lieu.** `B = SC.Basilique(self.O, x, y, rot, poser=self.solide); B.batir()`, avec x, y et `rot` (radians) dans le repère du lieu ; sans eux, la pose du jeu : x 419,7, y 2821,4, tour 30,1° (`POSE`, recalculée au contrôle depuis `origine_lambert93`). Ensuite :
+- `B.mailles` (dessin en place), ou `B.modele()` et `B.poses()` pour une copie du paquet ; `B.loin()` pour le niveau lointain ;
+- l'ombre : à la construction, la basilique lit les boîtes déjà dans `self.O` et y ajoute les siennes ; la construire avant ce qu'elle doit ombrer. `B.emprises()` donne les masses pour l'ombre au sol ;
+- `B.exclusion()` et `B.dans()` : contour et points intérieurs pour ôter le volume OpenCities ;
+- `B.solides()` : collisions. L'intérieur du porche est ouvert ; degrés et échiffres sont à écrire dans `sim.relief` par le lieu (zéro au sol du porche, parvis à -3).
 
+**Lumière.** Cuite au soleil du lieu (`zones_outils.VERS_SOLEIL`), jamais corrigé. L'ombre portée se lit sur la géométrie. La façade sud est dos au soleil de justesse (-0,11 de sa normale) : ce qui l'éclaire est le renvoi du parvis et du ciel, `RENVOI_BUTTE`, réglé à l'œil. Elle sort à 142 sur 255, gris clair ; l'ouest est crème, presque blanc.
+
+**Contrôle**, hors du jeu : `python3 -I tools/lieux/commun/sacre_coeur_controle.py [dossier]` (numpy ; avec un dossier, huit vues dans `sacre-coeur.png`, un dos de face y sort en magenta). Cotes du §10, budget, faces nulles ou confondues, trous, roses contre leur mur, ombre comparée à un lancer de rayons, pose, exclusion, solides, silhouettes des deux niveaux. `--defauts` remet neuf défauts un par un : chacun doit rougir.
+
+**Posé à l'estime, à relever avant l'étape 2 (B1649)** : axes des coupoles en y (±19,5, dits symétriques, alors que les pans du contour se centrent plutôt vers 15), demi-largeur des bras (7,6), dessus des terrasses (22,45), égout et faîte des bras (24,5 et 30,0), hauteur du chevet (14), toits du déambulatoire et des absidioles, fenêtres hautes des transepts et de l'abside, clochetons et tours des transepts, contreforts du porche, degrés (dix marches de 0,3, un palier), étages et baies du campanile (tour à 81, croix à 88 au-dessus du sol du porche : les cotes publiées n'ont pas de point zéro ; il dépasse ainsi le dôme), douze colonnes au lanternon. Le saut-de-loup et la grille restent au lieu.

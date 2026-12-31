@@ -11971,3 +11971,16 @@ Suivent déjà : personnes, foule et leurs ombres rondes, enfants, caméra à pi
 - **À changer** : une marque explicite (par exemple `isolee`) dans `ZoneCat`, la fiche et `lieu.py` ; pas de porte dans `PORTES`, `PARENT` et `NIVEAU` ; `chaine.mjs` qui l'accepte ; `auFond` qui tient la place pour cachée ; puis `proto` du lieu et `ZONES_PROTO` relevés, et le serveur redéployé à la main avant la page.
 
 Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire).
+
+## T1242 : la basilique du Sacré-Cœur, prête à poser (31 décembre)
+
+Départ : PR 453 (494afe772, OrqueStoique21), fusionnée telle quelle, 20 627 / 4 617 triangles. Arrivée : 16 000 / 4 552. Mode d'emploi et liste des estimations : `docs/details-sacre-coeur.md`, §14.
+
+- **Défauts confirmés par sonde sur l'état de départ** : 63,1 % de la surface au soleil cuite à l'ombre (53,7 % l'est vraiment au lancer de rayons, 17,5 % à tort) ; roses et arcs nord à environ 19 m derrière leur mur ; 330 triangles d'aire nulle ; ni pose ni soleil tourné.
+- **Ombre portée** : elle se lit dans une carte d'ombre de la géométrie (`Regard`), jamais dans les boîtes données au lieu. Écart à un lancer de rayons indépendant : 2,3 % à tort, 1,2 % oubliée (de loin 2,9 et 2,3 ; seuils 3, et 4 à tort de loin, où les faces sont plus grandes). La nef est coupée en trois travées et le campanile en deux hauteurs, sinon une face entière prend l'ombre d'un seul point.
+- **Trous trouvés en plus** : coins hauts de chaque baie percée, dessous de corniches et de lanternons, dos de l'édicule, jour entre les murs à 20 pans du dôme et ses anneaux à 40 pans. Reste 0,033 % des pixels de près, 0,046 % de loin, aux bouts de bandeaux et au faîte de la nef.
+- **Où sont partis les triangles** : arcades de la galerie du dôme à fleur (1 200 de moins), pans des coupoles nord. Où ils sont allés : toits, corniches, bandeaux, contreforts du contour, fenêtres des bras et de l'abside, clochetons.
+- **Poids** : attributs arrondis (`alleger`), 354 Ko de près au lieu de 589 ; 117 Ko de loin ; 471 Ko les deux, en base64 par `zones.paquet`, plans séparés.
+- **Contrôle** : neuf défauts remis (boîtes englobantes, soleil du repère local, pose oubliée, roses au nord, porche court, triangle nul, mur des portes doublé, campanile ouvert, sans renvoi), tous rouges sur leur ligne. Le triangle nul était d'abord muet après l'arrondi : le critère est maintenant une hauteur sous 2 mm.
+
+Non vérifiés : temps d'image, forme instanciée de `vcFlat` pour `B.modele()`, bascule entre niveaux dans le jeu (seule la silhouette est comparée, 1,7 % de pixels au pire de huit côtés). Non lancés : vitest, essais de rendu (pas d'accord du propriétaire).
