@@ -12365,3 +12365,13 @@ Vitest entier, après la fusion de `main` c7b61fa2c : 800 fichiers verts et 1 sa
 ## B1672 : « aucun objet créé par image » (t1230) rouge par à-coups
 
 Artefact de mesure, pas une allocation du jeu : voir `docs/domaines/tests/histoire/vitest.md`. Mesuré : avant 1 échec sur 12 passages du fichier (deux à la fois) ; après 20 sur 20 verts. Une allocation injectée dans l'empoignade fait échouer l'essai, seul et en fichier entier : un objet par image (6 sur 6), un par cycle du geste (6 sur 6). Non lancés : vitest entier, essais de rendu.
+
+## T1281 : la règle de l'Arc de triomphe, escalade et saut en parachute (31 décembre)
+
+- **Règle** : `shared/arc.ts`, pas fixe de 1/120 s ; contrat, réseau et limites dans `docs/domaines/jeu/arc.md`. Huit voies, trois lignes par étage (sûre, droite et friable, rapide en sauts), côtés alternés.
+- **Prises sur la vraie pierre** : profil du mur et relief des quatre groupes (`shared/arc-relief.ts`) ; l'essai compare mains et pieds au maillage du paquet `etoile`, 8 cm au plus. Relief ôté : 3 essais rouges.
+- **Robots** (8 voies, 5 départs, 5 graines, 200 montées chacun) : stick vers le haut 39,3 à 75,3 s, médiane 70,1, 40 % sans chute, une au plus ; stick tremblé de ±25° 39,3 à 74,8 s, médiane 44,4 ; bon joueur (±0,06 s d'erreur) 23,7 à 35,8 s, médiane 26,2, 88 % sans chute. SAUTER martelé à 4 Hz et plus : la moitié retombe au sol, le reste met 39 à 51 s.
+- **Hasard** : 80 parties de 120 s, 96 chutes, aucune en haut, 61 finies au sol, 19 encore sur le mur ; jamais dehors ni bloqué, un débutant repart de là et finit.
+- **Saut** : chute de 5,0 s sans ouvrir, 4,6 s jusqu'à 4 m, 3,5 s jusqu'à 14 m ; 0,1 s vaut 0,94 m sous 14 m. Du bord au sol, course comprise : 15,2 s ouvert tout en haut, 7,2 à 8,3 s sous 8 m. Posé de 23,9 à 30 m du centre.
+- **Serveur** : `fy` jusqu'à 52 m près de l'Arc, champ `ar` ; gardes ôtées, 5 essais sur 8 rouges. Trouvé en passant : le chat ne regardait pas la hauteur.
+- **Non lancés** : vitest entier, essais de rendu, `multi`.
