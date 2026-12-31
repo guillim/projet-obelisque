@@ -33,9 +33,9 @@ const [JARDIN, QUAI] = M.ESSAIS;
 const sim = (z, solides = []) => ({ nom: z.nom, pietons: z.pietons, aire: z.aire.map(boiteAire), solides, trottoirs: [] });
 
 describe('T494, côté page', () => {
-  // T625 : 9 depuis le tour de l'Opéra ; T695 : 11 depuis l'Étoile ; T667 : 12 depuis la rue d'Amsterdam et la place de Clichy ; T684 : 13 depuis les rues de liaison, qu'un serveur d'avant ne connaît pas ; T650 : 14 depuis la rue La Fayette ; T789 : 17 depuis l'esplanade des Invalides ; T822 : 18 depuis le quai du Louvre (`arts`) et la Colonnade ; T789 : 19 depuis les Invalides ; T924 : 20 depuis les Grands Boulevards ; T880 : 23 depuis le boulevard des Batignolles ; T1210 : 24 depuis `villiers` ; T1249 : 25 depuis la Butte
+  // T625 : 9 depuis le tour de l'Opéra ; T695 : 11 depuis l'Étoile ; T667 : 12 depuis la rue d'Amsterdam et la place de Clichy ; T684 : 13 depuis les rues de liaison, qu'un serveur d'avant ne connaît pas ; T650 : 14 depuis la rue La Fayette ; T789 : 17 depuis l'esplanade des Invalides ; T822 : 18 depuis le quai du Louvre (`arts`) et la Colonnade ; T789 : 19 depuis les Invalides ; T924 : 20 depuis les Grands Boulevards ; T880 : 23 depuis le boulevard des Batignolles ; T1210 : 24 depuis `villiers` ; T1251 : 25 depuis `monceau` ; T1249 : 26 depuis la Butte
   it('le numéro de zones a passé 8 : un serveur d\'avant n\'ouvre pas le Louvre', () => {
-    expect(ZONES_PROTO).toBe(25);
+    expect(ZONES_PROTO).toBe(26);
     expect(niveauZones({ t: 'welcome', z: ZONES_PROTO })).toBeGreaterThanOrEqual(8);
   });
 

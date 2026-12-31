@@ -29,6 +29,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1232 | **Passants de loin ressemblant aux nouveaux** : niveaux moyens, foule et silhouettes reprennent peau, coiffure, barbe et carrure de la personne ; relais sans saut visible | todo | builder-visual | Après T1231 |
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
 | T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |
+| T1251 | Bd de Courcelles, Villiers – parc Monceau | review | | `docs/lieux/monceau.md` |
 | T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | In the game; `rue:` rows in `PLAN-archive.md`. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
 | T822 | `arts`: quai, pont des Arts | review | builder | v13, porte est ouverte (T824) ; `details-arts.md` |
 | T972 | **Devantures de la gare, seconde vague (`pepiniere`, `amsterdam`)** : rues et relevé T770 (`docs/details-havre.md`) | todo | builder-devanture-simple | 8 rue d'Amsterdam fait (T1042). Le reste, 25 devantures, est arrêté par le propriétaire (30 déc.) : ne rien lancer sans son accord. Intérieurs : T1230b. Un dessinateur par numéro, `devantures.md` |
@@ -50,6 +51,9 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1245 | Butte Montmartre : funiculaire, halle Saint-Pierre, carrousel, prêts à poser | review | builder-visual | `docs/lieux/monuments-butte.md`. 3 916 triangles, 5 appels, aucune texture ; cabines (fermées) et manège sur l'heure commune. Reste : pose et `animerButte` dans `butte` (T1244), altitudes à recaler, hauteurs estimées. Jamais vu en jeu. |
 | T1249 | Butte Montmartre : assemblage et entrée dans le jeu | review | builder-visual | Funiculaire, halle et carrousel posés de plain-pied, cabines et manège à l'heure commune, vie sur le relief, ouverte par la carte (niveau 25). 48 551 triangles au pire, 25 appels, 1,21 Mo compressés. **Serveur à redéployer AVANT la page**, sinon lieu gris. Reste : ski et police (PR suivante), B1663, B1664 ; image par seconde et iPhone non mesurés. Détail : `docs/details-butte.md`, `PROGRESS.md`. |
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
+| T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
+| T1262 | README et images marketing : « Paris en monde ouvert » (propriétaire, 31 déc.) | review | builder-visual | Phrase FR et EN, textes, table des 48 lieux, poids corrigés. Six captures de la Concorde gardées, quatre ajoutées (Arc, Louvre, voiture sur la pyramide, Notre-Dame) ; quatre compositions refaites. Restent au propriétaire : la description et l'aperçu social du dépôt GitHub. Limites : pas de vue de l'Opéra ; haut des tours de Notre-Dame hors cadre ; dossier à 2,5 Mo. |
+| T1261 | Aperçu des liens du jeu dans les messageries (propriétaire, 31 déc.) : le jeu, c'est Paris ; image prise à la Concorde | review | builder-visual | Balises dans la page du jeu et dans `jouer.html`, page de 2 Ko : l'adresse à partager est `…/projet-obelisque/jouer`. Image `partage-v1.jpg`. Reste : le regard du propriétaire sur l'image, puis l'aperçu réel dans chaque messagerie, visible seulement après publication |
 
 ## Rues en cours
 
@@ -64,6 +68,7 @@ One row per street being built, kept by its own branch (owner, 28 Dec). Read eve
 | rue:republique | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `saintmartin` → `republique` (2550 ; 1553,5), n (0,977 ; 0,215) |  |
 | rue:batignolles | `claude/lieu-batignolles` | à relire | `clichy` → `batignolles` (-507 ; 1962) | `clichy` |
 | rue:villiers | `claude/lieu-villiers` | à relire | `batignolles` → `villiers` (-813 ; 1677), n (-0,732 ; -0,681) | `batignolles`, `shared/proto.ts` |
+| rue:monceau | `claude/lieu-courcelles` | à relire | `villiers` → `monceau` (-1151 ; 1381), n (-0,807 ; -0,590) | `villiers`, `shared/proto.ts` |
 
 ## Pris ailleurs (relevé du 30 déc.)
 
@@ -284,3 +289,6 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1663 | (T1249) Butte : fontaine adossée au grand mur du square (485 ; 2 721), au milieu du couloir de ski, à dessiner avec la descente. |
 | B1664 | (T1249) Butte sur la carte : îlots gris du quartier, `tools/map/carte.py` à relancer (seules les avenues y sont). |
 | B1630 | (T1230b) Retirées, à reposer : `amcadets`, `ampharma2`, `ampassepied` (étoile de soleil), `amvizir`, `ambrochecoin`, `ampixelou`, `amquille`, `amcourrier` (essais) |
+| B1646 | (T1240) Ombre du soleil, ombre et caméra des voitures, contact au pied des murs et corps couchés ignorent le relief d'un lieu (liste : `PROGRESS.md`, T1240). |
+| B1647 | (T1261) Bouton « Partager » dans le jeu (feuille de partage du téléphone) : il enverrait l'adresse `/jouer`. |
+| B1648 | (T1261) Icône d'écran d'accueil et nom court (`apple-touch-icon`), depuis `docs/marketing/logo/`. |

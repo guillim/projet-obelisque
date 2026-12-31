@@ -68,7 +68,7 @@ OpenStreetMap, © ses contributeurs (ODbL) ; OpenCities (ODbL, hauteurs IGN BD T
 
 ## En jeu (T1249)
 
-- **Arrivée** : appui long sur la carte, sur la place Saint-Pierre ; retour de même. Aucune rue ni métro. Serveur sous le niveau 25 : lieu gris, saut refusé, rien n'est demandé. Le nom de la carte ne se traduit pas (`docs/domaines/jeu/langues.md`).
+- **Arrivée** : appui long sur la carte, sur la place Saint-Pierre ; retour de même. Aucune rue ni métro. Serveur sous le niveau 26 : lieu gris, saut refusé, rien n'est demandé. Le nom de la carte ne se traduit pas (`docs/domaines/jeu/langues.md`).
 - **Fond de la carte** : `tools/map/carte.py` n'a pas été relancé, la butte n'a donc que ses avenues, sans îlots gris.
 - **Cabines et manège** : `animerButte`, une lecture de l'heure commune par image, seulement quand le lieu est monté et affiché (`client/src/zones/zones.ts`).
 - **Vie** : passants, bancs, réverbères et platanes sur toute la profondeur, posés sur le relief, jamais dans le couloir de ski (essai).

@@ -11907,6 +11907,13 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - **Limites.** Les durées GitHub des morceaux dans `durees-essais.json` sont des parts estimées de la durée d'avant, pas des mesures : le premier passage de `main` les refait (T1200). Le premier essai d'une tranche part d'un état neuf au lieu de celui laissé par l'essai d'avant : aucun écart d'état ni d'`expect` ici, sur une passe par morceau. Le total de CPU monte de 1 à 9 s par fichier coupé (le jeu est importé dans chaque morceau). `shared/gp-enligne.ts` cite l'ancien nom (B1626).
 - **Non lancé** : vitest entier, `--fast`, essais de rendu.
 
+## 2026-12-31 — T1251 : boulevard de Courcelles, de Villiers au parc Monceau (`monceau`)
+
+- **Fait** : 486 m de boulevard au bout de `villiers`, ouverts aux piétons et aux voitures : contre-allées plantées, carrefour Malesherbes, 190 m de grille du parc Monceau, ses deux portails, la rotonde de Chartres, deux entrées de métro Guimard, 19 devantures. `ZONES_PROTO` 25 : fermé en ligne tant que le serveur n'est pas redéployé.
+- **Coût** : 78 % des octets, 71 % des triangles, 85 % des appels, 84 % des textures ; `villiers` v2 à 85, 87, 93 et 86 %. Barrières de `villiers` 112 → 107 : son cadre s'arrête à y = 500, les autres étaient au-delà de la porte.
+- **Corrigé** : `villiers` peignait encore « Chez Gladinette » au lieu de « Chez Gladinas ».
+- **Écarts** : au-dessus des 75 % visés pour un premier paquet ; on n'entre pas dans le parc.
+- **Non vérifié** : iPhone, temps d'image réel.
 ## T1230b — Rue d'Amsterdam : intérieurs posés par l'outil (31 déc. 2026)
 
 T1230 jusqu'à la fusion : `main` avait donné ce numéro à la tête du héros. B1631, réservé ici, a aussi été pris sur `main` : tout est en B1630. Les messages de commit et deux commentaires de `pres_auto.py` disent encore T1230.
@@ -12229,3 +12236,21 @@ Non lancés : vitest entier, `regression`, `demarrage`, les autres essais de ren
 - **Pompage** : 3,5 s d'attente après un geste. **Gêne** : levée à 0,5 m de l'endroit gêné, à toute vitesse, donc aussi après un déplacement d'un coup. **Arrêt puis sprint** : 5,15 cm par image à 60 images par seconde avant, 2,57 après (1,29 à 120) ; le sprint est atteint à 90 % en 1,3 s.
 - **Voitures** : places vides de la Concorde (`vide`) et des rues (`sorties`) ignorées. **Mur** : `reculCourt(x, y)` ne vaut qu'à moins de 1 m de l'endroit mesuré.
 - **Non fait** : aucun navigateur ni rendu, donc aucun de ces cas vu à l'écran ; `emo.pres` et `coeursPres` n'ont pas d'essai propre ; temps d'image ; vitest entier (GitHub).
+
+## T1262 : README et images « Paris en monde ouvert » (31 décembre)
+
+- **Demande du propriétaire** : le README et les images parlent de tout Paris, plus seulement de la Concorde ; puis, le même jour, garder les images de la Concorde, « la place la mieux faite ». Phrase : « Paris en monde ouvert, dans le navigateur de ton téléphone. » (`FR`, `EN` de `docs/marketing/source/compose.mjs`).
+- **Captures** : les six de la Concorde (23 déc.) sont intactes ; quatre ajoutées, `07-arc`, `08-louvre`, `09-tremplin`, `10-notre-dame`, prises sur la base `0134402`. Le carré montre la Concorde, l'Arc, la pyramide et la nuit ; la story la Concorde et le Louvre ; bannière et aperçu GitHub gardent la Concorde.
+- **`captures.mjs`, ailleurs que sur la place** : une vue porte `lieu: [x, y, cap]`. La page `#test` n'ouvre pas les rues ; `pageDuLieu` pose donc `obelisque.lieu` avant le chargement (la partie reprend là), fait tourner la vraie boucle dans une fenêtre de 104×58 sans dessiner et à l'horloge pressée (`voile.mjs`), puis l'arrête et photographie par pas. Des vues qui se suivent au même `lieu` partagent la page. En rendu logiciel : 98 s pour trois vues et deux lieux.
+- **Deux pannes corrigées** : `paquetsPoses` attendait exactement 5 modèles de personnes, il y en a 8 (attente sans fin) ; `--essai` ne montrait que le coin haut gauche (page de réduction mobile sans `viewport`, large de 980 px).
+- **Chiffres du README** relevés dans le code : 48 lieux (`LIEUX`), contre 42 écrits ; page 5,1 Mo (2,6 compressée), contre 4,5 (2,3) ; photos 1,6 Mo ; personnes 10,8 Mo. République, Saint-Martin, Saint-Denis, Bonne-Nouvelle, Poissonnière et la rue de la Paix sont dans `HORS_JEU` : non cités.
+- **Limites** : place de l'Opéra non prise. Reprise au milieu de la place (406 ; 905), le lieu `garnier` ne s'ouvre pas dans les 15 s de `LIEU_MAX_MS` en rendu logiciel et le joueur repart de la place ; piste, reprendre devant sa porte comme `07-arc`. À Notre-Dame, le haut des tours sort du cadre. Le dossier passe de 1,8 à 2,5 Mo.
+## T1261 : la carte d'aperçu du lien du jeu (31 décembre)
+
+- **Demande (propriétaire, 31 déc.)** : que le lien du jeu se déplie en carte dans une messagerie ; textes sur Paris, image prise à la Concorde.
+- **Deux pages, mêmes balises** : `client/index.html` et `client/public/jouer.html` (2 159 octets), qui ouvre `./` en gardant paramètres et ancre. Le lien à partager est `…/jouer` : la page du jeu dépasse 5 Mo, et Signal sur iPhone abandonnerait l'aperçu au-delà de 2 Mio (rapport d'un utilisateur de son dépôt, pas sa documentation).
+- **Ordre dans la page construite** : `poserTextes` glissait 46 Ko de script des langues juste après le jeu de caractères, donc avant les balises. Il les pose maintenant après : `og:type` à l'octet 372 au lieu de 46 782, premier script à 1 238, `</head>` à 65 074 au lieu de 63 899 (1 175 octets de plus). Rien d'autre ne change au démarrage.
+- **Image** : `partage-v1.jpg`, 1200 × 630, 148 081 octets, sans retouche hors réduction et crédit. Trois cadrages comparés à 1200 px, 300 px et en coupe carrée : moto en roue arrière (retenue : silhouette lisible à 300 px, obélisque et moto dans le carré), voiture rouge (un lampadaire penche dans l'image, l'arrière sort du carré), fontaine et palais (un lampadaire la barre, rien au premier plan). La moto dans la boucle, essayée avant, était petite et coupée. Vue `partage` de `docs/marketing/source/vues.mjs`.
+- **Essai** : `partage.test.mjs` (5). Rouges : balise `og:image` ôtée 3, image ôtée 1, ancien ordre du script des langues 1.
+- **Vérifié en local** : `/jouer?a=1&b=deux#test` arrive sur le jeu avec `?a=1&b=deux#test`, sans laisser la page dans l'historique ; script coupé, le lien « Jouer » est visible (petit serveur local, Chromium).
+- **Non vu** : l'aperçu dans une messagerie et `/jouer` sans `.html` sur GitHub Pages, visibles seulement après publication. Non lancés : vitest entier, essais de rendu.

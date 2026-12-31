@@ -395,7 +395,7 @@ Taken up from OrqueStoique21's T630 (PR 308), for `butte` (T1244, in the game si
 
 ## A place without a street, joined by the map only (T1241, 31 Dec)
 
-For `butte`, about 2,850 m from the square (owner, 31 Dec: no metro, one teleports from the map; streets will reach it later). In the game since T1249: `proto` and `ZONES_PROTO` 25.
+For `butte`, about 2,850 m from the square (owner, 31 Dec: no metro, one teleports from the map; streets will reach it later). In the game since T1249: `proto` and `ZONES_PROTO` 26.
 
 - **The mark:** `catalogue.sansRue: true`, with `fermeture` "aucune" and `porte` -2. No `parent`, `liens`, `carrefour`, `repli`, `sansPlace`, `retourA`, `cedeA`, `prendA`, `rasante`, `aCote`; nobody names it as parent or link; its area touches neither the square nor another place. `x, y, nx, ny` is no gate, only a point of its area at least 3 m inside. Refused otherwise by `lieu.py` (`verifier_chaine`, all but the geometry) and by the control (`defautsSansRue`, `client/test/lieu/chaine.mjs`).
 - **Loading:** its row of `PORTES` leads nowhere (`a` = -2), so `porteEntre` is -1 from everywhere and the approach never asks for it. Only a jump (`allerZones`) or the solo resume (`chargerZonesDe`) loads it. Leaving closes everything first: areas, solids, meshes and relief go.

@@ -18,9 +18,14 @@ The single-file build, the version it carries, and the two small scripts at the 
   - Offline, HTTP error, another page (Wi-Fi portal), no answer in 60 s, `file:`: nothing is reloaded and the card gives the reason (a failure shown says why).
   - The game opens the same card with its reason (event `obelisque-recharger`: teleport to a pack that is gone, or a new version); once the page is received, `version.txt` holds the reload for 5 s only.
   - **Nothing touchable top right in play:** `#tag` and the biathlon board do not take the finger; taps there are not counted in `look.tapes`; with the map open the first tap closes it. No hint anywhere else.
+- **Link preview (T1261).** Messengers read the raw HTML without running scripts: the `og:` and `twitter:` tags are written by hand, right after `<meta charset>` and before any script, with full https addresses, in `client/index.html` and in `client/public/jouer.html`. **Same texts in both** (only `og:url` differs): change them together.
+  - **The link to share is `…/projet-obelisque/jouer`** (`jouer.html`, about 2 KB): Signal on iPhone is reported to drop the preview of a page over 2 MiB, and the game weighs 5 MB. Its script goes to `./` at once, keeping parameters and anchor; a « Jouer » link appears after 1.5 s if nothing happened. **No `meta refresh`:** a reader could follow it to the 5 MB page.
+  - **The picture carries a version (`partage-v1.jpg`, 1200 × 630, under 200 KB):** messengers keep it by address. A new picture is a new number, in the tags of both pages, in `deploy/publication.mjs` and in `docs/marketing/source/vues.mjs`. How it is made: `docs/marketing/README.md`.
+  - The game loads nothing more: the picture is only named in a tag.
 
 ## Limits
 
+- No messenger was tried: the preview can only be seen once published. `/jouer` without `.html` relies on GitHub Pages; the artifact and a plain server need `/jouer.html`.
 - Pages already in cache have neither script: one last fresh load is needed.
 - The address without `v=` (a bookmark) may serve the old page again and redirect once per visit; a player in a game keeps his version until the next load.
 - RECHARGER downloads the page twice (about 2.3 MB compressed each).
@@ -29,9 +34,11 @@ The single-file build, the version it carries, and the two small scripts at the 
 ## Files
 
 - `client/vite.config.ts` (single-file build; writes the commit from `git rev-parse --short HEAD` into the page for the iPhone report, `?` without Git), `client/build-cdn.mjs`.
+- `client/public/jouer.html` (page to share), `client/public/partage-v1.jpg` (its picture).
 
 ## Checks
 
+- `client/test/partage.test.mjs` (T1261, vitest: tags in both pages and before the scripts, same texts, picture present at its size and declared for publication, light page and where it leads).
 - `client/test/maj.test.mjs` (T317, vitest: the reload of a stale page, the tab return, no loop).
 - `client/test/recharger.test.mjs` (T752, vitest: the twenty taps and the reload without the cache).
 - `node deploy/publication.mjs` after a build: `version.txt` equal to the page, `#charge` before the game's script (also run by CI on every PR).
