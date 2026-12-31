@@ -1339,7 +1339,7 @@ Commerces bordant le cadre marchable, d'après OpenCities/OpenStreetMap (ODbL). 
 | 11, -71 | souvenirs | B. Adam Souvenirs | Souvenirs de la Butte | sans date |
 | -2, -67 | chocolatier | Lindt | Linda | 28 déc. 2024 |
 | 96, -57 | tissus | Reine | Reine (réel) | à relever |
-| 117, -55 | tissus | Les Coupons de Saint-Pierre | Les Coupons de Saint-Pierre (réel) | à relever |
+| 117, -55 | tissus | Les Coupons de Saint-Pierre | Poupons de Saint-Pierre | à relever |
 | 94, -90 | supérette | Franprix | Franpris | à relever |
 | -67, 93 | bar | Le Corcoran's Sacré Coeur | Le Corcovan's | sans date |
 | -65, 101 | cadeaux | Le Café Cœur Sacré | Le Café Cœur Sacré (réel) | sans date |
