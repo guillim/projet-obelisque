@@ -8,7 +8,7 @@ export function pied(voie: number, u = 0, d = 1): { x: number; y: number; h: num
   const v = VOIES[voie], f = FACES[v.face], s = v.s0 + u, o = f.fond + d + (v.groupe >= 0 && Math.abs(u) < ARC.socleL + 0.4 ? ARC.socleP : 0);
   return { x: ARC.x + f.nx * o + f.tx * s, y: ARC.y + f.ny * o + f.ty * s, h: Math.atan2(-f.ny, -f.nx) };
 }
-/** Stick vers le haut, tremblé de ±`tremble` rad ; `lacets` : il cherche aussi sur les côtés de temps en temps. */
+/** Stick vers le haut, tremblé de ±`tremble` rad. */
 export function naif(graine = 1, tremble = 0): PiloteGrimpe {
   const r = hasard(graine); let k = 0, a = 0;
   return (_, e) => { if (k++ % 40 === 0) a = (r() * 2 - 1) * tremble; e.x = Math.sin(a); e.y = Math.cos(a); e.saut = false; };
