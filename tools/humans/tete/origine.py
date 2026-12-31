@@ -79,7 +79,7 @@ def dehors(p,T,so):
     n=230;e=30.;vu=np.zeros(len(T),int);b=1-2*(np.arange(60)+.5)/60;ph=np.arange(60)*2.39996;w=np.random.default_rng(1).dirichlet([1,1,1],60)
     for a,y in zip(ph,b):
         if y<-.75: continue
-        c=np.sqrt(1-y*y);z=np.array([c*np.cos(a),y,c*np.sin(a)]);xx=nm(np.cross([0,1,.01],z));q=np.stack([(p@xx/e+.5)*n,(p@np.cross(z,xx)/e+.62)*n,p@z],1)[T];u,v=q[:,1]-q[:,0],q[:,2]-q[:,0];cr=u[:,0]*v[:,1]-u[:,1]*v[:,0];zb=np.full(n*n,-1e9);k=lambda x:(np.clip(x[:,1].astype(int),0,n-1)*n+np.clip(x[:,0].astype(int),0,n-1),x[:,2])
+        c=np.sqrt(1-y*y);z=np.array([c*np.cos(a),y,c*np.sin(a)]);xx=nm(np.cross([0,1,.01],z));q=np.stack([(p @ xx/e+.5)*n,(p @ np.cross(z,xx)/e+.62)*n,p @ z],1)[T];u,v=q[:,1]-q[:,0],q[:,2]-q[:,0];cr=u[:,0]*v[:,1]-u[:,1]*v[:,0];zb=np.full(n*n,-1e9);k=lambda x:(np.clip(x[:,1].astype(int),0,n-1)*n+np.clip(x[:,0].astype(int),0,n-1),x[:,2])
         for i in w: c_,z_=k(np.einsum('j,tjx->tx',i,q));np.maximum.at(zb,c_,z_)
         for i in w[:4]: c_,z_=k(np.einsum('j,tjx->tx',i,q));vu+=(cr>0)&(z_>zb[c_]-.06)
     d=np.zeros(len(p),bool);d[T[vu>=12]]=True;g=np.zeros(so.max()+1,bool);np.logical_or.at(g,so,d);return g
