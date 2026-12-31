@@ -1,26 +1,8 @@
 {
  "paquet": {
-  "version": 1,
-  "constructeur": "brouillon",
-  "releve": {
-   "bbox": [
-    2.3398,
-    48.8832,
-    2.3471,
-    48.8883
-   ],
-   "cadre": [
-    311,
-    673,
-    2532,
-    2950
-   ],
-   "opencities": true
-  },
+  "version": 2,
+  "constructeur": "butte",
   "style": {
-   "genre": "jardin",
-   "gorge": 5.0,
-   "hauteur": 18,
    "repere": [
     526,
     2639,
@@ -29,36 +11,12 @@
    "cadre": [
     -82,
     126,
-    -76,
-    286
-   ],
-   "volumes": [
-    {
-     "genre": "voisin",
-     "haut": 35,
-     "dans": [
-      [
-       0,
-       225
-      ]
-     ]
-    }
-   ],
-   "aire": [
-    [
-     -6,
-     -62,
-     6,
-     -48
-    ],
-    [
-     -52,
-     -55,
-     56,
-     -37
-    ]
+    -68,
+    274
    ]
-  }
+  },
+  "relief": "relief.json"
  },
- "sha256": "22470c4309aab3c566b27a1f4cb82c27986a40b8c88bf36667297b89df6a221d"
+ "sha256": "629a4a48648d5beb737b9a81177771a87ba018efb6edbf7b2e9c8815dcb96c3f",
+ "relief": "31ca41f7a731ed0c8845563d6bd9b96cb29469759c29fb8a219814e19e67e49f"
 }

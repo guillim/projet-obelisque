@@ -1,29 +1,11 @@
 {
-  "//": "Brouillon de la butte Montmartre (T1243, docs/details-butte.md), hors jeu : ni volumes ni relief posés. Lieu sans rue (T1241) : la porte n'est ici que le point d'arrivée. Repère : origine en bas du square, y vers la basilique.",
+  "//": "Butte Montmartre (T1243, T1244 ; docs/details-butte.md), hors jeu tant que la basilique (T1242), le funiculaire, la halle et le panorama manquent. Lieu sans rue (T1241) : x, y, nx, ny disent où pose l'arrivée par la carte, sur la place Saint-Pierre. Repère : origine en bas du square, y vers la basilique.",
   "rang": 67,
-  "horsJeu": "brouillon (T1243) : relief non posé, arrivée par la carte à écrire (T1241)",
+  "horsJeu": "basilique (T1242), funiculaire, halle, carrousel et panorama à venir",
   "paquet": {
-    "version": 1,
-    "constructeur": "brouillon",
-    "releve": {
-      "bbox": [
-        2.3398,
-        48.8832,
-        2.3471,
-        48.8883
-      ],
-      "cadre": [
-        311,
-        673,
-        2532,
-        2950
-      ],
-      "opencities": true
-    },
+    "version": 2,
+    "constructeur": "butte",
     "style": {
-      "genre": "jardin",
-      "gorge": 5.0,
-      "hauteur": 18,
       "repere": [
         526,
         2639,
@@ -32,41 +14,16 @@
       "cadre": [
         -82,
         126,
-        -76,
-        286
-      ],
-      "volumes": [
-        {
-          "genre": "voisin",
-          "haut": 35,
-          "dans": [
-            [
-              0,
-              225
-            ]
-          ]
-        }
-      ],
-      "aire": [
-        [
-          -6,
-          -62,
-          6,
-          -48
-        ],
-        [
-          -52,
-          -55,
-          56,
-          -37
-        ]
+        -68,
+        274
       ]
-    }
+    },
+    "relief": "relief.json"
   },
   "catalogue": {
     "octetsMax": 2097152,
-    "fermeture": "grille",
-    "porte": -1,
+    "fermeture": "aucune",
+    "porte": -2,
     "proto": 2,
     "pietons": true,
     "x": 549.0,
@@ -75,17 +32,108 @@
     "ny": 0.864,
     "aire": [
       [
-        553.708,
-        2591.489,
-        6.0,
-        7.0,
+        546.409,
+        2599.041,
+        59.5,
+        6.8,
         30.25
       ],
       [
-        550.901,
-        2600.271,
+        497.562,
+        2593.475,
+        14.5,
+        14.0,
+        30.25
+      ],
+      [
+        441.238,
+        2670.602,
+        4.7,
+        82.0,
+        30.25
+      ],
+      [
+        546.764,
+        2612.328,
+        38.5,
+        5.5,
+        30.25
+      ],
+      [
+        535.789,
+        2633.132,
+        39.5,
+        19.0,
+        30.25
+      ],
+      [
+        585.672,
+        2634.44,
+        2.75,
+        6.0,
+        30.25
+      ],
+      [
+        581.192,
+        2639.642,
+        4.0,
+        1.75,
+        30.25
+      ],
+      [
+        507.973,
+        2678.844,
+        38.0,
+        35.5,
+        30.25
+      ],
+      [
+        484.44,
+        2724.159,
+        38.0,
+        16.5,
+        30.25
+      ],
+      [
+        420.573,
+        2708.618,
+        6.0,
+        6.75,
+        30.25
+      ],
+      [
+        458.133,
+        2739.494,
         54.0,
-        9.0,
+        11.0,
+        30.25
+      ],
+      [
+        447.517,
+        2754.719,
+        52.5,
+        8.5,
+        30.25
+      ],
+      [
+        442.479,
+        2763.358,
+        52.5,
+        2.5,
+        30.25
+      ],
+      [
+        451.064,
+        2774.442,
+        39.5,
+        7.75,
+        30.25
+      ],
+      [
+        440.736,
+        2785.204,
+        18.5,
+        7.25,
         30.25
       ]
     ],
@@ -128,12 +176,6 @@
         ]
       }
     ],
-    "coiffes": [
-      {
-        "sur": "zone-table",
-        "demi": 1.2,
-        "z": 2.55
-      }
-    ]
+    "sansRue": true
   }
 }
