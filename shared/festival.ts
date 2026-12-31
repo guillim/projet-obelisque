@@ -87,11 +87,12 @@ export function poserFestival(on: boolean): void {
 }
 
 /** Manège de chaises volantes autour du fût : collier à `z` m au-dessus du sol de l'obélisque, bras de `bras` m, chaînes de
- *  `chaine` m inclinées de `angle` rad par la vitesse ; `n` chaises ; un tour en 2π / `vitesse` s ; toile en haut à `toit` m. */
-export const MANEGE = { z: 16, bras: 5.5, chaine: 6.5, angle: 0.62, n: 16, vitesse: 0.5, toit: 19.5 };
-/** Rayon et hauteur des chaises (repère de l'obélisque). */
-export function chaises(): { r: number; z: number } {
-  return { r: MANEGE.bras + det.sin(MANEGE.angle) * MANEGE.chaine, z: MANEGE.z - det.cos(MANEGE.angle) * MANEGE.chaine };
+ *  `chaine` m ; `n` chaises ; toile en haut à `toit` m. Il ne tourne que si l'on pédale (shared/festival-manege.ts) : les chaînes
+ *  pendent droit au repos et s'écartent avec la vitesse. Bras assez longs pour que les chaises, même au repos, pendent hors du socle. */
+export const MANEGE = { z: 16, bras: 7.2, chaine: 6.5, n: 16, toit: 19.5 };
+/** Rayon et hauteur des chaises (repère de l'obélisque), à l'écart `angle` (rad ; 0 : au repos, droites). */
+export function chaises(angle = 0): { r: number; z: number } {
+  return { r: MANEGE.bras + det.sin(angle) * MANEGE.chaine, z: MANEGE.z - det.cos(angle) * MANEGE.chaine };
 }
 
 /** Feu de la pieuvre : bras `i` (0..7), intensité de la salve 0..1 à l'instant t (s) ; entre deux salves, seule la veilleuse

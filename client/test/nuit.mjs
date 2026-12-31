@@ -81,14 +81,15 @@ check('nouvelles textures : le ciel de nuit et son reflet dans la Seine, rien d\
 check('ciel, lasers, flaques et lanternes allumés ; ciel du jour et halo du soleil cachés', ['nuit-ciel+', 'festival-feux+', 'nuit-flaques+', 'nuit-lanternes+'].every(n => s.objetsNuit.includes(n)) && !s.voute && !s.halo, s.objetsNuit);
 check('festival (T64c) : voitures d\'art, lumières, bras, feu et vélos, manège', ['festival-corps+', 'festival-lumieres+', 'festival-tentacules+', 'festival-feux+', 'festival-manege+'].every(n => s.objetsNuit.includes(n)), s.objetsNuit);
 check('festival : pièces solides de nuit', s.solides === 29, String(s.solides));
-// Solide : posé dans la pieuvre, le joueur en est repoussé ; le manège tourne et les tentacules ondulent
+// Solide : posé dans la pieuvre, le joueur en est repoussé ; le manège ne tourne pas tout seul et les tentacules ondulent
 const solide = await p.evaluate(() => { const g = window.__game, x = 36, y = -80.5; g.setWalker({ x, y, vx: 0, vy: 0, h: 0 }, 0); g.step(3);
   const d = Math.hypot(g.walker.x - 36, g.walker.y + 80);
   const ride = g.scene.getObjectByName('festival-manege'), r0 = ride.rotation.y, tp = g.scene.getObjectByName('festival-tentacules').geometry.attributes.position.array, p0 = tp[300];
   const fp = g.scene.getObjectByName('festival-feux').geometry.attributes.position.array, v0 = [...fp.slice(fp.length - 30, fp.length - 27)];   // un sommet du dernier cycliste
   window.__tick(60); return { d: +d.toFixed(2), tour: +(ride.rotation.y - r0).toFixed(3), tent: +Math.abs(tp[300] - p0).toFixed(3), velo: +Math.hypot(fp[fp.length - 30] - v0[0], fp[fp.length - 29] - v0[1], fp[fp.length - 28] - v0[2]).toFixed(2) }; });
 check('festival : le joueur ne peut pas entrer dans la pieuvre', solide.d > 3.3, JSON.stringify(solide));
-check('festival : le manège tourne, les bras ondulent, les vélos roulent (plus de 2 m en 1 s)', solide.tour > 0.3 && solide.tent > 0.01 && solide.velo > 2, JSON.stringify(solide));
+// le manège de l'obélisque ne tourne jamais tout seul : personne ne pédale ici (shared/festival-manege.ts ; qu'il tourne quand on pédale : manege.mjs)
+check('festival : le manège reste immobile sans cycliste, les bras ondulent, les vélos roulent (plus de 2 m en 1 s)', solide.tour === 0 && solide.tent > 0.01 && solide.velo > 2, JSON.stringify(solide));
 // Dragon de drones (shared/drones.ts) : on avance l'horloge jusqu'au milieu d'un spectacle, puis jusqu'entre deux
 const dragon = await p.evaluate(() => { const g = window.__game, aller = q => { const h = g.nuit().horloge, d = (((q - (h - 30)) % 90) + 90) % 90;
     for (let i = Math.round(d * 60); i > 0; i--) { window.__t += 1000 / 60; g.clock(window.__t); g.step(1); } g.render(); };

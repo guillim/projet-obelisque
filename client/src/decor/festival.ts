@@ -10,7 +10,8 @@ import * as THREE from 'three';
 import type { CubeNuit } from './cube';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundAt } from '@shared/world';
-import { ALLUMEURS, ARCHES, CABINE_DJ, chaises, flamme, flammeBouche, FLEUR, FLEURS, MANEGE, ondule, PANNEAUX, PIEUVRE, abscisseAllumeur, abscisseVelo, posVelo, surRoute, ROBOT, SONO, VELOS, type Piece } from '@shared/festival';
+import { elanManege, PLATEFORME, POSTES, RIDE } from '@shared/festival-manege';
+import { ALLUMEURS, ARCHES, CABINE_DJ, flamme, flammeBouche, FLEUR, FLEURS, MANEGE, ondule, PANNEAUX, PIEUVRE, abscisseAllumeur, abscisseVelo, posVelo, surRoute, ROBOT, SONO, VELOS, type Piece } from '@shared/festival';
 import { colored, vcSmooth, type Part } from './outils';
 import { aoSol, SANS_BRUIT } from '../contact';
 import { biseau, moulure } from './volumes';
@@ -633,22 +634,36 @@ function fleur(i: number, s: number): { corps: Part[]; lum: Lum[] } {
 }
 
 // --- Manège de chaises volantes accroché au fût de l'obélisque (repère de l'obélisque, tourne autour de l'axe vertical) ---
-function manege(): { corps: Part[]; lum: Lum[] } {
-  const { z, bras, chaine, angle, n, toit } = MANEGE, ch = chaises(), corps: Part[] = [], lum: Lum[] = [];
-  const TOILE = [0xc8362f, 0xf2e6cf], SIEGES = [0xffd60a, 0x2fe4ff, 0xff5ec4, 0x34c759];
+/** Le manège de l'obélisque (shared/festival-manege.ts) : la couronne (colliers, toile, bras, et les chaises, à la fin, dans le repère de
+ *  leur point d'attache : elles seront réécrites à leur écart), ses lumières (un trait par bras, la bordure de la toile, l'anneau de la
+ *  plateforme : leurs couleurs suivent la vitesse), et ce qui ne tourne pas : la plateforme et les huit vélos fixes. */
+function manege(): { corps: Part[]; chaises: Part[][]; lum: Lum[]; sol: Part[] } {
+  const { z, bras, chaine, n, toit } = MANEGE, corps: Part[] = [], chaisesP: Part[][] = [], lum: Lum[] = [], sol: Part[] = [];
+  const TOILE = [0xc8362f, 0xf2e6cf], SIEGES = [0xffd60a, 0x2fe4ff, 0xff5ec4, 0x34c759], R_TOILE = bras + 0.4;
   corps.push([cyl(1.55, 1.55, 0.8, 16, 0, z, 0), 0xc9a14a], [cyl(1.4, 1.4, 0.5, 16, 0, toit - 1.2, 0), 0xc9a14a]);   // collier, et celui de la toile
-  for (let k = 0; k < 16; k++) corps.push([new THREE.CylinderGeometry(1.3, 6.4, 2.2, 1, 1, true, k / 16 * Math.PI * 2, Math.PI * 2 / 16).translate(0, toit, 0), TOILE[k % 2]]);
-  corps.push([new THREE.TorusGeometry(6.4, 0.1, 4, 48).rotateX(Math.PI / 2).translate(0, toit - 1.1, 0), 0xc9a14a]);
+  for (let k = 0; k < 16; k++) corps.push([new THREE.CylinderGeometry(1.3, R_TOILE, 2.2, 1, 1, true, k / 16 * Math.PI * 2, Math.PI * 2 / 16).translate(0, toit, 0), TOILE[k % 2]]);
   for (let i = 0; i < n; i++) {
-    const phi = i / n * Math.PI * 2, R = (g: THREE.BufferGeometry) => g.rotateY(-phi);
+    const phi = i / n * Math.PI * 2, R = (g: THREE.BufferGeometry) => g.rotateY(-phi), c = SIEGES[i % SIEGES.length];
     corps.push([R(box(bras - 1.4, 0.12, 0.12, (bras + 1.4) / 2, z, 0)), 0x6b6f76]);
-    corps.push([R(box(0.035, chaine, 0.035).rotateZ(angle).translate(bras + Math.sin(angle) * chaine / 2, z - Math.cos(angle) * chaine / 2, 0)), 0x9aa0a8]);
-    corps.push([R(box(0.55, 0.08, 0.5).rotateZ(angle).translate(ch.r, ch.z - 0.1, 0)), SIEGES[i % SIEGES.length]]);
-    corps.push([R(box(0.07, 0.55, 0.5).rotateZ(angle).translate(ch.r - 0.28 * Math.cos(angle), ch.z + 0.2, 0)), SIEGES[i % SIEGES.length]]);
-    for (const f of [0.45, 0.75, 1]) lum.push([R(new THREE.OctahedronGeometry(0.11).translate(1.4 + (bras - 1.4) * f, z - 0.12, 0)), 0xffe2a8, 1]);
+    chaisesP.push([[box(0.035, chaine, 0.035, 0, -chaine / 2, 0), 0x9aa0a8], [box(0.55, 0.08, 0.5, 0, -chaine - 0.1, 0), c], [box(0.07, 0.55, 0.5, -0.28, -chaine + 0.2, 0), c]]);
+    lum.push([R(box(bras - 1.6, 0.06, 0.06, (bras + 1.5) / 2, z - 0.1, 0)), 0xffe2a8, 1]);   // la ligne de LED le long du bras
   }
-  for (let k = 0; k < 32; k++) { const a = k / 32 * Math.PI * 2; lum.push([new THREE.OctahedronGeometry(0.14).translate(Math.cos(a) * 6.45, toit - 1.25, Math.sin(a) * 6.45), k % 2 ? 0xffe2a8 : 0xff5ec4, 1]); }
-  return { corps, lum };
+  lum.push([new THREE.TorusGeometry(R_TOILE + 0.05, 0.08, 3, 24).rotateX(Math.PI / 2).translate(0, toit - 1.1, 0), 0xffe2a8, 1]);   // bordure de la toile
+  lum.push([new THREE.TorusGeometry(PLATEFORME.r2 + 0.02, 0.06, 3, 32).rotateX(Math.PI / 2).translate(0, PLATEFORME.haut + 0.02, 0), 0xffe2a8, 1]);   // anneau de la plateforme
+  // la plateforme (dessus et tour), puis les vélos fixes : cotes du vélo du parc (personnages/selle.ts), le cycliste à l'origine, l'avant vers x
+  const fer = 0x2a2c33, acier = 0x6b6f76;
+  sol.push([new THREE.RingGeometry(PLATEFORME.r1, PLATEFORME.r2, 32).rotateX(-Math.PI / 2).translate(0, PLATEFORME.haut, 0), 0x3a3540], [new THREE.CylinderGeometry(PLATEFORME.r2, PLATEFORME.r2, PLATEFORME.haut, 32, 1, true).translate(0, PLATEFORME.haut / 2, 0), fer]);
+  for (const p of POSTES) {
+    const V = (g: THREE.BufferGeometry) => g.rotateY(p.h).translate(p.x, 0, -p.y);
+    sol.push([V(box(0.28, 0.06, 0.18, -0.2, 0.9, 0)), 0x1c1c22], [V(barreY(-0.26, 0, -0.19, 0.88, 0.06)), acier], [V(barreY(0.52, 0, 0.37, 1.05, 0.07)), acier],
+      [V(box(0.06, 0.06, 0.6, 0.37, 1.07, 0)), 0x1c1c22], [V(box(0.34, 0.5, 0.1, 0.6, 0.42, 0)), 0xc9a14a]);   // selle, tige, colonne, guidon, carter du volant
+  }
+  return { corps, chaises: chaisesP, lum, sol };
+}
+/** Une barre de section carrée `r` dans le plan vertical (x, y), de (x0, y0) à (x1, y1). */
+function barreY(x0: number, y0: number, x1: number, y1: number, r: number): THREE.BufferGeometry {
+  const l = Math.hypot(x1 - x0, y1 - y0);
+  return new THREE.BoxGeometry(r, l, r).rotateZ(-Math.atan2(x1 - x0, y1 - y0)).translate((x0 + x1) / 2, (y0 + y1) / 2, 0);
 }
 
 /** Ce que la nuit garde du festival : objets à montrer ou cacher, et l'animation (avant chaque rendu de nuit). */
@@ -830,7 +845,9 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
   }
   // T390 : le cube n'a pas d'appel de dessin à lui : son corps, immobile et de même matière, est avec les sculptures ; sa lumière avec les feux
   const [cubeCorps, cubeLum] = cube?.objets.map(o => (o as THREE.Mesh).geometry) ?? []; if (cube) corps.push(cubeCorps);
-  const fixes = seul(mergeGeometries(corps)!); fixes.name = 'festival-corps'; fenetrer(fixes); yield;
+  // le manège : plateforme et vélos fixes avec les sculptures, derniers et à part dans la fenêtre (les blocs des sculptures restent ceux d'avant)
+  const m = manege(), g0 = groundAt(0, 0), solManege = colored(m.sol).translate(0, g0, 0); corps.push(solManege); yield;
+  const fixes = seul(mergeGeometries(corps)!); fixes.name = 'festival-corps'; fenetrer(fixes, [fixes.geometry.attributes.position.count - solManege.attributes.position.count]); yield;
   const lumMat = matLum(), lumieresFixes = new THREE.Mesh(mergeGeometries(lum)!, lumMat); lumieresFixes.name = 'festival-lumieres'; fenetrer(lumieresFixes); yield;
   // pieuvre : tentacules et flammes, dans le repère de la pieuvre
   const N_ELEPHANTS = elephantsN(); O_ARTIFICE = NF + N_ELEPHANTS.lum; O_SCENE = O_ARTIFICE + ARTIFICE_N; O_ALLUM = O_SCENE + NS; O_VELOS = O_ALLUM + NA; yield;
@@ -840,7 +857,7 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
   poserTentacules(tg, 0, 0); yield;
   const tentacules = seul(tg, vcVif); tentacules.name = 'festival-tentacules'; tentacules.frustumCulled = false; tentacules.matrixAutoUpdate = false; tentacules.matrix.copy(REPERE); fenetrerMobiles(tentacules, piecesBras());
   // T390 : les lumières du manège (elles tournent avec lui) et les lasers de la nuit sont au bout de ce maillage
-  const m = manege(), g0 = groundAt(0, 0), manegeLum = mergeVertices(lumieres(m.lum)).translate(0, g0, 0), manegePos = manegeLum.attributes.position.array; yield;
+  const manegeLum = mergeVertices(lumieres(m.lum)).translate(0, g0, 0), manegePos = manegeLum.attributes.position.array; yield;
   // feu de la pieuvre, éléphants, feu d'artifice, scène (faisceaux, plastron, bâtons) et vélos lumineux : un seul maillage, réécrit à chaque image
   const bouts = [flammesGeo(), vide(N_ELEPHANTS.lum, 4, bi.lum), vide(ARTIFICE_N, 4, artificeIdx()), sceneGeo(), allumGeo(), velosGeo(), manegeLum]; if (cube) bouts.push(lasers!, cubeLum); const faces = cube ? parFaces(cubeLum) : [];
   const fg = mergeGeometries(bouts)!, fpos = fg.attributes.position as THREE.BufferAttribute, fcol = fg.attributes.color as THREE.BufferAttribute, debut = (k: number) => bouts.slice(0, k).reduce((n, g) => n + g.attributes.position.count, 0);
@@ -851,18 +868,47 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
   fenetrerMobiles(feux, piecesFeux(bouts, g0, faces)); yield;
   // manège : un groupe posé sur l'obélisque, qui tourne
   const ride = new THREE.Group(); ride.name = 'festival-manege'; ride.position.set(0, g0, 0); yield;
-  const rc = seul(eclaire(colored(m.corps), 0.8)); rc.name = 'festival-manege-corps'; yield;
+  // la couronne : partie fixe, puis les chaises, réécrites à leur écart (RIDE.chaise) autour de leur point d'attache
+  const couronne = colored(m.corps), chG = m.chaises.map(c => colored(c)), cg = eclaire(mergeGeometries([couronne, ...chG])!, 0.8); yield;
+  const nFixe = couronne.attributes.position.count, nCh = cg.attributes.position.count - nFixe, chPos = Float32Array.from((cg.attributes.position.array as Float32Array).subarray(nFixe * 3)), chNor = Float32Array.from((cg.attributes.normal.array as Float32Array).subarray(nFixe * 3)), chPhi = new Float32Array(nCh);
+  { let o = 0; chG.forEach((g, i) => { chPhi.fill(i / MANEGE.n * Math.PI * 2, o, o + g.attributes.position.count); o += g.attributes.position.count; }); }
+  const cpA = cg.attributes.position as THREE.BufferAttribute, cnA = cg.attributes.normal as THREE.BufferAttribute; cpA.setUsage(THREE.DynamicDrawUsage); cnA.setUsage(THREE.DynamicDrawUsage);
+  const poserChaises = (th: number) => {
+    const c = Math.cos(th), s = Math.sin(th), p = cpA.array as Float32Array, q = cnA.array as Float32Array;
+    for (let i = 0; i < nCh; i++) {
+      const cp = Math.cos(chPhi[i]), sp = Math.sin(chPhi[i]), o = (nFixe + i) * 3, x = chPos[i * 3], y = chPos[i * 3 + 1], zz = chPos[i * 3 + 2];
+      const X = MANEGE.bras + x * c - y * s, Y = MANEGE.z + x * s + y * c; p[o] = X * cp + zz * sp; p[o + 1] = Y; p[o + 2] = -X * sp + zz * cp;   // écart, attache, puis le bras (rotateY(−φ))
+      const nx = chNor[i * 3], ny = chNor[i * 3 + 1], nz = chNor[i * 3 + 2], NX = nx * c - ny * s; q[o] = NX * cp + nz * sp; q[o + 1] = nx * s + ny * c; q[o + 2] = -NX * sp + nz * cp;
+    }
+    cpA.needsUpdate = cnA.needsUpdate = true;
+  };
+  poserChaises(0); cg.computeBoundingSphere(); cg.boundingSphere!.radius += MANEGE.chaine;   // les chaises s'écartent jusqu'à une chaîne plus loin
+  const rc = seul(cg); rc.name = 'festival-manege-corps'; yield;
   ride.add(rc);
   yield;
   const oManege = debut(6) * 3, oCube = debut(8), fp = fpos.array, mobiles = { start: 0, count: oCube * 3 };   // des positions, tout bouge sauf le cube : lui ne repart pas à chaque image
   const tourner = (a: number) => { const c = Math.cos(a), s = Math.sin(a); for (let k = 0; k < manegePos.length; k += 3) { const x = manegePos[k], z = manegePos[k + 2]; fp[oManege + k] = x * c + z * s; fp[oManege + k + 2] = z * c - x * s; } };
   tourner(0);
+  // couleurs du manège : au repos, un orange chaud et doux ; lancé, des bandes de la palette qui courent d'autant plus vite et plus vives
+  const nMl = manegePos.length / 3, mlAng = new Float32Array(nMl), mlK = new Float32Array(nMl), oCol = debut(6) * 4;
+  for (let i = 0; i < nMl; i++) { const x = manegePos[i * 3], y = manegePos[i * 3 + 1] - g0, z = manegePos[i * 3 + 2]; mlAng[i] = Math.atan2(-z, x) / (2 * Math.PI); mlK[i] = y > MANEGE.z + 1 || y < 1 ? 6 : MANEGE.n; }
+  const PALETTE = Float32Array.from([0.18, 0.42, 1, 0.54, 0.24, 1, 1, 0.18, 0.7, 0.95, 0.96, 1, 0.18, 0.91, 0.85, 1, 0.54, 0.16]);   // bleu, violet, magenta, blanc, turquoise, orange
+  let course = 0, tVu = 0, chaiseVue = -1;
+  const colorer = (t: number) => {
+    const e = elanManege(RIDE), k = e ** 0.8, fc = fcol.array as Float32Array; course += Math.max(0, Math.min(0.1, t - tVu)) * (0.3 + 5 * e); tVu = t;
+    for (let i = 0; i < nMl; i++) {
+      const u = mlAng[i] * mlK[i] - course, b = Math.floor(u), j = (((b % 6) + 6) % 6) * 3, f = (0.65 + 0.35 * Math.cos((u - b) * 2 * Math.PI)) * (0.55 + 0.45 * e) * k, o = oCol + i * 4;
+      fc[o] = 0.35 * (1 - k) + PALETTE[j] * f; fc[o + 1] = 0.19 * (1 - k) + PALETTE[j + 1] * f; fc[o + 2] = 0.07 * (1 - k) + PALETTE[j + 2] * f;
+    }
+  };
+  colorer(0);
   let feu = 0; const drEtAT = { allume: false };
   return {
     objets: [fixes, lumieresFixes, tentacules, feux, ride], lasers: { geo: fg, debut: debut(7) },
     maj(t, cam) {
       lumMat.opacity = 0.82 + 0.18 * Math.sin(t * 3.1);   // les lumières respirent
-      ride.rotation.y = t * MANEGE.vitesse; tourner(ride.rotation.y);
+      ride.rotation.y = RIDE.a; tourner(RIDE.a); colorer(t);   // il ne tourne que si l'on pédale (shared/festival-manege.ts)
+      if (Math.abs(RIDE.chaise - chaiseVue) > 1e-4) { chaiseVue = RIDE.chaise; poserChaises(chaiseVue); }
       if (cube) { cube.maj(t); fcol.array.set(cubeLum.attributes.color.array, oCube * 4); fpos.updateRanges[0] = mobiles; }
       poserVelos(tg, fg, t, cam ?? CAM_DEFAUT); poserElephants(tg, O_CORPS, REPERE_INV, fg, NF, t);
       poserArtifice(fg.attributes.position.array as Float32Array, fg.attributes.color.array as Float32Array, O_ARTIFICE, t, cam ?? CAM_DEFAUT);
