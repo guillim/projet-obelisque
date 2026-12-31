@@ -281,7 +281,8 @@ function* rangerAutour(a: Active, m: Monument): Generator<void, void, void> {
     const g = o.geometry, h = o.userData.haut as Haut | undefined;
     if (o instanceof THREE.InstancedMesh || !g.index || g.index.count < 3 * TOUR_MIN || o.userData.annexe || o.userData.vus || h && !h.fin || (o.material as THREE.Material).transparent || a.coupes.some(c => c.g === g)) continue;
     const t = parSecteurs(g.attributes.position.array, g.index.array as Uint16Array, m, h?.fin?.[0]), i = new THREE.BufferAttribute(t.idx, 1);
-    a.mobilier?.deplacer(g.index, i, t.ou); g.setIndex(i); o.userData.secteurs = t; yield;
+    // l'ordre du paquet tant qu'aucune image n'a choisi : jamais tout le tampon, qui porte chaque triangle plusieurs fois
+    a.mobilier?.deplacer(g.index, i, t.ou); g.setDrawRange(0, g.index.count); g.setIndex(i); o.userData.secteurs = t.tour; yield;
   }
 }
 /** T1070 : l'atlas de feuilles deux fois plus fin (tools/map/feuilles_fines.py), mêmes cases que celui des paquets, demandé une fois et partagé ;

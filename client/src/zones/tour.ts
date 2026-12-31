@@ -1,7 +1,8 @@
 /** T1285 : un lieu rangé tout autour d'un monument où l'on grimpe (docs/lieux/moteur.md). Ses grands maillages font le tour de la place :
  *  leur boîte est toujours à l'image, et tout était dessiné, même dans le dos. Leurs triangles sont donc rangés une fois, au chantier, par
  *  secteurs autour du monument ; à l'image, on ne trace que la suite de secteurs qui se voient. En hauteur s'y ajoute ce que le monument,
- *  tout près de l'œil, cache en entier. Rien n'apparaît à l'écran : ce qui part est hors du champ ou derrière la pierre. Sans allocation à l'image. */
+ *  tout près de l'œil, cache en entier. Quand rien ou presque ne part, c'est l'ordre du paquet qui est tracé : l'ordre par secteurs, à
+ *  triangles égaux, coûtait 5 % d'image. Rien n'apparaît à l'écran : ce qui part est hors du champ ou derrière la pierre. Sans allocation à l'image. */
 import { Box3, type Vector3 } from 'three';
 import { ARC } from '@shared/arc';
 
@@ -20,40 +21,47 @@ function pleinsDeLArc(): Plein[] {
 }
 export const MONUMENTS: ReadonlyMap<string, Monument> = new Map([['etoile', { x: ARC.x, y: ARC.y, pleins: pleinsDeLArc() }]]);
 
+/** Part d'un maillage à écarter pour quitter l'ordre du paquet : en dessous, la copie rangée coûterait plus qu'elle ne retire (part choisie, non mesurée). */
+export const GAGNE = 0.1;
+/** Places d'un triangle dans les nouveaux indices : celle du paquet, puis quatre au plus dans les copies rangées. */
+export const PLACES = 5;
 /** Secteurs autour du monument, et triangles d'un maillage au moins pour être rangé. */
 export const SECTEURS = 24, TOUR_MIN = 900;
 interface Secteur { debut: number; nb: number; boite: Box3 }
-/** `tout` : les secteurs de tout le maillage ; `peu` : ceux de ses `fin` premiers indices (hauteur.ts). `ou` : les places du triangle `t` dans les nouveaux indices (quatre au plus, -1 : aucune). */
-export interface Tour { idx: Uint16Array | Uint32Array; tout: Secteur[]; peu: Secteur[] | null; ou: Int32Array }
+/** `tout` : les secteurs de tout le maillage ; `peu` : ceux de ses `fin` premiers indices (hauteur.ts). */
+export interface Tour { tout: Secteur[]; peu: Secteur[] | null }
+/** Les nouveaux indices, et les places du triangle `t` dedans (PLACES au plus, -1 : aucune). */
+interface Range { tour: Tour; idx: Uint16Array | Uint32Array; ou: Int32Array }
 
-/** Range les triangles par secteur. Chaque suite est écrite deux fois : celle qui passe par la couture reste d'un seul tenant, en un seul appel. */
-export function parSecteurs(pos: ArrayLike<number>, idx: Uint16Array | Uint32Array, m: Monument, fin = 0): Tour {
-  const n = idx.length / 3, sect = new Uint8Array(n), ou = new Int32Array(n * 4).fill(-1), places = new Uint8Array(n);
+/** L'ordre du paquet d'abord, puis les triangles rangés par secteur : un seul tampon, donc rien à envoyer en passant de l'un à l'autre. Chaque suite est écrite deux fois : celle qui passe par la couture reste d'un seul tenant, en un seul appel. */
+export function parSecteurs(pos: ArrayLike<number>, idx: Uint16Array | Uint32Array, m: Monument, fin = 0): Range {
+  const n = idx.length / 3, sect = new Uint8Array(n), ou = new Int32Array(n * PLACES).fill(-1), places = new Uint8Array(n).fill(1);
   for (let t = 0; t < n; t++) {
     let x = 0, z = 0; for (let k = 0; k < 3; k++) { const v = idx[t * 3 + k] * 3; x += pos[v]; z += pos[v + 2]; }
-    sect[t] = Math.min(SECTEURS - 1, Math.floor((Math.atan2(-z / 3 - m.y, x / 3 - m.x) / (2 * Math.PI) + 0.5) * SECTEURS));
+    ou[t * PLACES] = t * 3; sect[t] = Math.min(SECTEURS - 1, Math.floor((Math.atan2(-z / 3 - m.y, x / 3 - m.x) / (2 * Math.PI) + 0.5) * SECTEURS));
   }
-  const s = new (idx.constructor as Uint16ArrayConstructor)(2 * (idx.length + fin)); let j = 0;
+  const s = new (idx.constructor as Uint16ArrayConstructor)(3 * idx.length + 2 * fin); s.set(idx); let j = idx.length;
   const serie = (nt: number): Secteur[] => {
     const l: Secteur[] = [];
     for (let tour = 0; tour < 2; tour++) for (let q = 0; q < SECTEURS; q++) {
       const debut = j;
-      for (let t = 0; t < nt; t++) if (sect[t] === q) { ou[t * 4 + places[t]++] = j; for (let k = 0; k < 3; k++) s[j++] = idx[t * 3 + k]; }
+      for (let t = 0; t < nt; t++) if (sect[t] === q) { ou[t * PLACES + places[t]++] = j; for (let k = 0; k < 3; k++) s[j++] = idx[t * 3 + k]; }
       if (tour) continue;
       const b = new Box3(); for (let i = debut; i < j; i++) { const v = s[i] * 3; b.min.x = Math.min(b.min.x, pos[v]); b.min.y = Math.min(b.min.y, pos[v + 1]); b.min.z = Math.min(b.min.z, pos[v + 2]); b.max.x = Math.max(b.max.x, pos[v]); b.max.y = Math.max(b.max.y, pos[v + 1]); b.max.z = Math.max(b.max.z, pos[v + 2]); }
       l.push({ debut, nb: j - debut, boite: b });
     }
     return l;
   };
-  return { tout: serie(n), peu: fin ? serie(fin / 3) : null, idx: s, ou };
+  return { tour: { tout: serie(n), peu: fin ? serie(fin / 3) : null }, idx: s, ou };
 }
 
 const CACHES = new Uint8Array(SECTEURS);
-/** Écrit dans `r` [début, nombre] d'indices : tout le tour moins sa plus longue suite de secteurs que `cache` écarte ; nombre nul si rien ne se voit. */
+/** Écrit dans `r` [début, nombre] d'indices : tout le tour moins sa plus longue suite de secteurs que `cache` écarte, ou tout dans l'ordre du paquet si c'est trop peu ; nombre nul si rien ne se voit. */
 export function plageDuTour(l: readonly Secteur[], cache: (b: Box3) => boolean, r: [number, number]): [number, number] {
   let total = 0; for (let k = 0; k < SECTEURS; k++) { CACHES[k] = +(!l[k].nb || cache(l[k].boite)); total += l[k].nb; }
   let long = 0, suite = 0, bout = -1; for (let k = 0; k < 2 * SECTEURS && suite < SECTEURS; k++) if (CACHES[k % SECTEURS]) { if (++suite > long) { long = suite; bout = k; } } else suite = 0;
   let nb = total; for (let k = 0; k < long; k++) nb -= l[(bout - k) % SECTEURS].nb;
+  if (nb > total * (1 - GAGNE)) { r[0] = 0; r[1] = total; return r; }
   r[0] = l[(bout + 1) % SECTEURS].debut; r[1] = nb; return r;
 }
 

@@ -10,10 +10,12 @@ import { readFileSync } from 'node:fs';
 const texte = (n: string): string => readFileSync(new URL(`../public/zones/${n}`, import.meta.url), 'utf8');
 export type Vues = { triangles: number; appels: number };
 export interface PlaceArc { mailles: THREE.Mesh[]; image: (x: number, y: number) => Promise<void>; cadrer: () => void; compter: () => Vues }
+/** Le paquet de la place tel qu'il est écrit. */
+export const paquetArc = async () => { const cat = ZONES.find(z => z.nom === 'etoile')!, s = texte(nomPaquet(cat)); return lirePaquet(await decompresser(deBase64(s)), cat, s.length); };
 /** Monte la place, mon joueur au pied de l'Arc ; `compter` recadre pour la caméra telle qu'elle est. L'appelant défait ses remplaçants (`vi.unstubAllGlobals`, `vi.restoreAllMocks`). */
 export async function placeArc(camera: THREE.PerspectiveCamera): Promise<PlaceArc> {
   const Z = await import('../src/zones/zones'), scene = new THREE.Scene(), cat = ZONES.find(z => z.nom === 'etoile')!, rang = ZONES.indexOf(cat);
-  const s = texte(nomPaquet(cat)), q = lirePaquet(await decompresser(deBase64(s)), cat, s.length), noms = new Set<string>(['vcMetal']);
+  const q = await paquetArc(), noms = new Set<string>(['vcMetal']);
   for (const m of q.mats) noms.add(m.base); for (const m of [...q.mailles, ...q.inst]) if (m.mat) noms.add(m.mat);
   const lot = (nom: string, m = new THREE.MeshLambertMaterial()) => { const o = new THREE.InstancedMesh(new THREE.BufferGeometry(), m, 1); o.name = nom; scene.add(o); return o; };
   for (const n of noms) { const m = new THREE.MeshLambertMaterial(); m.name = n; scene.add(new THREE.Mesh(new THREE.BufferGeometry(), m)); lot('', m); }
