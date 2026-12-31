@@ -21,3 +21,12 @@ export function objets(f: () => void, n = 100, chauffe = 1500): { parAppel: numb
   for (const e of profil!.samples) if (e.size > 16) { total++; const k = noms.get(e.nodeId) ?? '?'; par.set(k, (par.get(k) ?? 0) + 1); }
   return { parAppel: total / n, par: new Map([...par].map(([k, v]) => [k, v / n])), ou: [...par].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, v]) => `${k} ${(v / n).toFixed(1)}`).join(', ') };
 }
+/** Ce qui revient à chaque fenêtre : le moindre compte, par fonction et en tout, sur `fenetres` mesures de suite (B1672). Quand V8 installe
+ *  un code compilé en arrière-plan pendant une mesure (plus tard sur une machine chargée), ses objets, parfois de dizaines de ko, sont
+ *  comptés à la fonction en cours, qui n'alloue rien : cela ne se répète pas d'une fenêtre à l'autre, une allocation du jeu si.
+ *  Chaque fenêtre a son échauffement : sans lui, la reprise du profileur fait compter un objet de 32 octets par étape. `n` doit
+ *  couvrir au moins un cycle de ce que `f` rejoue, pour que chaque fenêtre passe par toutes ses phases. */
+export function reguliers(f: () => void, n: number, chauffe: number, fenetres = 5): { parAppel: number; par: (nom: string) => number } {
+  const l = Array.from({ length: fenetres }, (_, i) => objets(f, n, i ? n : chauffe));
+  return { parAppel: Math.min(...l.map(o => o.parAppel)), par: nom => Math.min(...l.map(o => o.par.get(nom) ?? 0)) };
+}

@@ -12265,3 +12265,7 @@ Non lancés : vitest entier, `regression`, `demarrage`, les autres essais de ren
 - **Essai** : `partage.test.mjs` (5). Rouges : balise `og:image` ôtée 3, image ôtée 1, ancien ordre du script des langues 1.
 - **Vérifié en local** : `/jouer?a=1&b=deux#test` arrive sur le jeu avec `?a=1&b=deux#test`, sans laisser la page dans l'historique ; script coupé, le lien « Jouer » est visible (petit serveur local, Chromium).
 - **Non vu** : l'aperçu dans une messagerie et `/jouer` sans `.html` sur GitHub Pages, visibles seulement après publication. Non lancés : vitest entier, essais de rendu.
+
+## B1672 : « aucun objet créé par image » (t1230) rouge par à-coups
+
+Artefact de mesure, pas une allocation du jeu : voir `docs/domaines/tests/histoire/vitest.md`. Mesuré : avant 1 échec sur 12 passages du fichier (deux à la fois) ; après 20 sur 20 verts. Une allocation injectée dans l'empoignade fait échouer l'essai, seul et en fichier entier : un objet par image (6 sur 6), un par cycle du geste (6 sur 6). Non lancés : vitest entier, essais de rendu.
