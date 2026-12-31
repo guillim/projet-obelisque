@@ -4,7 +4,7 @@ import { altitudeNeige, EVT, noter, nouvelleDescente, PISTE, stepDescente, type 
 
 export type Etape = 'non' | 'chausse' | 'pret' | 'depart' | 'course' | 'ralenti' | 'note';
 /** Durées (s) : chausser ; départ (1,5 s de caméra basse, puis 0,6 s où elle repasse derrière) ; ralenti. */
-export const DUREES = { chausse: 1.2, bas: 1.5, depart: 2.1, ralenti: 5 } as const;
+export const DUREES = { chausse: 1.2, glisse: 0.9, bas: 1.5, depart: 2.1, ralenti: 5 } as const;
 /** Le portillon : là où l'on attend debout, au-dessus du manteau (repère du lieu), et la portée du bouton. */
 export const PORTILLON = { u: PISTE.milieu, v: 145.4, du: 6, dv: 2.2 } as const;
 /** Là où QUITTER repose le joueur, sous le manteau. */

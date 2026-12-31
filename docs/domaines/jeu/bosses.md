@@ -1,6 +1,6 @@
 # Game: the mogul ski descent on the Butte (`shared/bosses.ts`)
 
-T1248: **the rule only**. Nothing of it is in the game yet: no button, camera, snow, ski pose or sound. Accepted spec: `docs/lieux/montmartre-spec.md` §6.3, §6.4, §6.6, §8 (commit `35c96244c`; the metro is dropped, the place is `butte`). Terrain: `docs/details-butte.md`.
+Rule: T1248. In the game: T1253, in the hidden winter (`neige-butte.md`). Accepted spec: `docs/lieux/montmartre-spec.md` §6.3, §6.4, §6.6, §8 (commit `35c96244c`; the metro is dropped, the place is `butte`). Terrain: `docs/details-butte.md`.
 
 ## Rules in force
 
@@ -13,26 +13,34 @@ T1248: **the rule only**. Nothing of it is in the game yet: no button, camera, s
 - **Score /100** (`noter`): turns 60 (absorption 45, linked turns 15; going straight counts half), jumps 20 (10 each), speed 20 (full under 23 s, zero over 36 s), minus 8 per fall.
 - **Record:** `obelisque.bosses.1` (`CLE_RECORD`), read back with `lireRecordBosses` (bounds checked). Board event `bosses`, floor `PLANCHER_BOSSES` = 17 s (85 % of the best perfect robot), replayed by the server (`reseau/classement.md`).
 
-## Wiring it (next task)
+## In the game (T1253)
 
-- **One function for picture and ground.** The snow mesh takes its heights from `altitudeNeige(u, v)`, with a vertex row at **every knot of `PROFIL`** (the lip faces are steep: a 0.7 m grid would cut them) and a spacing of 0.5 m or less elsewhere, u from 4 to 16. During the descent, `d.z` is the skier's height (feet), in place frame: the body is drawn at `versJeu(d.u, d.v)`, height `d.z` above the foot of the square. `hauteurBosses(u, v, sol)` gives the thickness above a relief height `sol` (0 outside the run): side skirts are needed, the snow is metres above the ground at places.
-- **No world collision for the skier.** The rule reads no solid: do not call `stepWalker` or `collideStatics` while it runs. Under or below the snow inside the run: the `zone-mur` solids at v 0.5 and 96.5 and the handrail `zone-barriere` solids at u 6.9 (v 129..141) and u 7.9 (v 108..119); they stay in place for walkers. Nets and straw bales at u 4 and 16 are to be drawn (and made solid for walkers if wanted).
-- **Input** (`Entree`): `x` > 0 is the skier's right seen from behind (a front view inverts `x` before the call), `y` > 0 forward, `absorber` held. Set it each image, then `stepDescente(d, e, dt)`.
-- **Read back:** `d.phase` (`course`, `air`, `chute`, `fini`), `d.cap`, `d.vitesse`, `d.desequilibre`, `d.figure`/`d.faite`, `d.tChute`, `d.evts` (bits of `EVT`, only for that call), `prochainSommet(d)` for a cue.
-- **Board:** `shared/trace/trace.ts`: `debut` at S'ÉLANCER, `noter(r, d.t, x, y)` each image, `finir` when `phase` turns `fini`, then `jeu/records.ts` `noter('bosses', d.t, trace)`; write `JSON.stringify(noter(d))` under `CLE_RECORD` when the score beats the one kept. A board sheet needs `bosses` in `AFFICHEES` (`jeu/feuilles-plan.ts`) and its texts in the ten languages.
-- **Replay at the finish** (spec §6.5): record the inputs and `dt` of each image and run the rule again.
+- **Gate** (`PORTILLON` in `jeu/descente.ts`, above the mantle), skis on the shoulder: the shared use button reads CHAUSSER (1.2 s, still tackleable: a hold or a knock cancels), then S'ÉLANCER. The skier glides 0.9 s to the start while the camera stays 1.5 s low in front, then goes back behind (0.6 s).
+- **Run:** stick, ABSORBER (place and size of POUSSER, or the space key), PARFAIT / BIEN, clock and imbalance gauge. No walker collision: the walker is carried and locked (`setVerrou`, `setAbri` from S'ÉLANCER). Pose: knees, poles, four figures, fall and get up (`personnages/skieur.ts`), feet on `altitudeNeige`; skis follow heading and slope, the feet in the air and in a fall.
+- **Cameras:** behind, a little higher than on foot; higher and closer while waiting at the gate (the terrace balustrade behind). VUE looks back at the basilica, the stick stays screen relative. At the line, 5 s of slow motion of the last jump (inputs replayed), camera `RALENTI` above the retaining wall so the whole basilica shows; a tap skips it.
+- **Note:** score /100 and record; the board time is sent only on leaving that screen (the pseudo prompt would cover the slow motion). REJOUER: gate, skis on, police removed. QUITTER: foot of the run, `arreterNeige()`, summer back.
+- **Police** (`comportements/police.md`): they stop and one claps at S'ÉLANCER (`demarrerPolice(skiLance)` in `actions/esquiver.ts`), not at CHAUSSER; `arreterPolice()` at REJOUER; an officer holding the player keeps his lock.
+- **Exits:** teleport, map, other mode, snow removed: the run is dropped where the walker is. Page hidden: walker back at the gate or the foot, summer at once.
+- **Sounds** (`audio-ski.ts`): glide, edges, landing, made in code.
+- **Remote players** are in summer (the winter is local): they see my walker slide along the ground of the square, without skis or ski pose. `PROTO` unchanged. An older server ignores the `bosses` event.
+- **Cost:** skis and poles are one mesh, 1 draw call, 144 triangles, built in the snow fade. Page 5,115.4 → 5,143.2 kB (gzip 2,574.3 → 2,584.7), against the police branch alone.
 
 ## Limits
 
 - Tuned with robots only, never played by a person: the run lasts 20.5 s (straight) to 33 s (nothing pressed), a perfect slalom 22 to 24 s. Speed here is not the spec's 7 to 11 m/s everywhere (bounds 3..14 m/s).
+- The climb to the gate was not walked in the probe (teleport). Frame time not measured, sounds not heard, no phone, nobody has played it, no second player watched.
+- At the gate the police see the player only from some sides (gate and balustrade block sight).
 - Jump 2 flies 4 to 6 m: it leaves the wall top but does not cross the whole middle terrace.
 - The skier's height over the moguls is not smoothed (the legs' absorption is for the pose).
 
 ## Files
 
 - `bosses.ts` in `shared/` (T1248: snow, rule, score, local record).
+- `client/src/jeu/`: `descente.ts` (steps, pure), `descente-vue.ts` (buttons, camera, note, record, exits), `actions/descente.ts` (registration).
+- `skieur.ts` (pose, in `client/src/personnages/`), `audio-ski.ts` (sounds).
 - `client/test/bosses-robot.ts`: the robot skiers of the test.
 
 ## Checks
 
+- `test/descente.test.ts` (T1253, no browser): steps, start, run to the note, replay, leaving at any step, knock at the gate.
 - `test/bosses.test.ts` (T1248, no browser): frame-rate independence, perfect and idle robots, mashing, random inputs, nets, timing windows, falls, figures, jumps, no allocation, snow over the real relief and solids of the `butte` pack, board floor and trace replay, stored record.

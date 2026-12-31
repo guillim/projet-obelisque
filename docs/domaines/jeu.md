@@ -64,7 +64,7 @@ On foot the stick alone walks, runs or sprints; the player climbs barriers, boll
 
 ## Files
 
-The file map is in the "Files" section of each topic file (`docs/domaines/jeu/*.md`); `node test/docs.mjs` reads them all. The files of `client/src/jeu/` whose rules belong to another domain are listed with that domain's name in `docs/domaines/jeu/boucle.md`.
+The file map is in the "Files" section of each topic file (`docs/domaines/jeu/*.md`); `node test/docs.mjs` reads them all. The files of `client/src/jeu/` whose rules belong to another domain are listed with that domain's name in `docs/domaines/jeu/boucle.md`. The police of the Butte (`police.ts`, `police-chasse.ts`, `police-habits.ts`, `actions/esquiver.ts`) belong to `docs/domaines/comportements/police.md`.
 
 ## Checks
 

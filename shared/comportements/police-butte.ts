@@ -26,19 +26,20 @@ export const AMENDES: readonly string[] = [
   'TÉLÉSIÈGE FANTÔME : 1 ÉCHARPE',
 ];
 
-/** Cinq rondes ; les trois premières restent quand ils ne sont plus que trois. */
+/** Cinq rondes ; les trois premières restent quand ils ne sont plus que trois. Aucune ne traverse la piste de ski (u de 3,4 à 16,6 de
+ *  v -21,5 à 144,5, fermée aux marcheurs pendant la neige, shared/neige-butte.ts) : chacune reste d'un côté. */
 export const BUTTE_POLICE: LieuPolice = {
   rondes: [
-    // la terrasse au-dessus du parterre, entre les deux escaliers du milieu
-    ronde(-6, 50, 26, 50),
+    // la terrasse au-dessus du parterre, côté ouest
+    ronde(-12, 48, 2, 48),
     // la rue du Cardinal-Dubois, sous le portillon
-    ronde(-18, 122, 26, 126),
+    ronde(-18, 122, 2, 124),
     // la rue Foyatier
     ronde(-56, 40, -56, 80),
-    // la terrasse sous le grand mur
-    ronde(-18, 86, 32, 86),
-    // le bas du square, derrière le fer à cheval
-    ronde(-6, 6, 28, 6),
+    // la terrasse sous le grand mur, côté ouest
+    ronde(-20, 86, 2, 86),
+    // le bas du square, côté est
+    ronde(18, 6, 28, 6),
   ],
   amendes: AMENDES.length,
 };

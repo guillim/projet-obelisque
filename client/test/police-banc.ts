@@ -1,4 +1,5 @@
 // Banc des policiers de la Butte (T1247) : le vrai sol et les vrais solides du paquet `butte`, et deux robots qui montent jusqu'au portillon.
+import { poserNeigeButte } from '@shared/neige-butte';
 import * as W from '@shared/world';
 import * as P from '@shared/comportements/police';
 import { BUTTE_POLICE, enMonde, PIED_BUTTE, PORTILLON } from '@shared/comportements/police-butte';
@@ -10,19 +11,21 @@ export const DT = 1 / 60, CHAUSSER_S = 1.2;
 export async function ouvrirButte(): Promise<() => void> {
   const { paquet } = await charger('butte');
   W.ouvrirZone({ nom: 'butte', aire: paquet.sim.aire, solides: paquet.sim.solides, trottoirs: [], relief: paquet.sim.relief }, -2);
-  return () => W.fermerZone('butte', -2);
+  // les policiers ne viennent qu'avec la neige : la piste est solide
+  poserNeigeButte(true);
+  return () => { poserNeigeButte(false); W.fermerZone('butte', -2); };
 }
-/** Les trois montées, en cotes du plan (u, v) : celles que `t1244-butte.test.mjs` parcourt. */
+/** Les montées, en cotes du plan (u, v), sous la neige : la piste (u de 3,4 à 16,6) est fermée aux marcheurs. `centre` la longe par
+ *  l'ouest, au plus près du milieu de la butte. */
 export const CHEMINS: Record<string, number[][]> = {
-  centre: [[11, -31], [11, -20], [-10, -31], [-18, -31], [-18, 5], [11, 5], [11, 18], [-0.5, 20], [-0.5, 50], [-0.5, 80], [-22, 80], [-27.5, 80.5], [-27.5, 106], [4.5, 107], [4.5, 124], [3, 128], [3, 146]],
+  centre: [[11, -31], [-10, -31], [-18, -31], [-18, 5], [-0.5, 5], [-0.5, 18], [-0.5, 20], [-0.5, 50], [-0.5, 80], [-22, 80], [-27.5, 80.5], [-27.5, 106], [-0.5, 106], [-0.5, 110], [2, 124], [3, 128], [3, 146]],
   foyatier: [[-18, -44], [-45, -44], [-46, -20], [-55.5, -14], [-55.5, 56], [-55.5, 109], [-55.5, 137], [-50, 149], [-30, 150], [-4, 149], [3, 146]],
-  est: [[11, -31], [42, -31.5], [42, 5], [11, 5], [11, 18], [28, 18.5], [37.7, 31.7], [38.5, 36], [37.5, 40], [30, 48.5], [29.5, 52], [37.3, 61.8], [37.5, 66], [38, 70.3], [26, 78.5], [42, 80.5], [42, 106], [4.5, 107], [4.5, 124], [3, 128], [3, 146]],
 };
 export interface Robot { chemin: keyof typeof CHEMINS; vitesse: number; cache: boolean; esquive: boolean }
 export interface Partie { gagne: boolean; pris: boolean }
 
 /** Une partie : les policiers à leur ronde (tirés de la graine), le robot au pied de la butte. */
-export function jouer(graine: number, robot: Robot): Partie {
+export function jouer(graine: number, robot: Robot, voir?: (p: P.Police) => void): Partie {
   const tirage = { r: graine >>> 0 }, hasard = { r: (graine * 7919 + 13) >>> 0 };
   const corps = BUTTE_POLICE.rondes.map(() => makeWalker(0, 0, 0));
   const p = P.creerPolice(BUTTE_POLICE, corps, tirage);
@@ -59,6 +62,7 @@ export function jouer(graine: number, robot: Robot): Partie {
     pieds = au && k >= route.length - 1 ? pieds + DT : 0;
     e.intouchable = P.intouchable(esq); e.elance = pieds >= CHAUSSER_S;
     P.pasPolice(p, e, DT);
+    voir?.(p);
     for (let i = 0; i < p.n; i++) {
       const ev = p.ev[i];
       if (ev.type === 'saisie') return { gagne: false, pris: true };

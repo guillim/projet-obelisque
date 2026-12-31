@@ -12221,3 +12221,19 @@ Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T124
 - **Piste pleine à pied** : une seule boîte pour les marcheurs ; par tronçons, qui se trouvait dessous était repoussé de l'un à l'autre.
 - **Poids** : page 5 072 137 octets avant, 5 092 093 après (2 546 732 et 2 554 831 compressés).
 - **Non vérifié** : image par seconde, téléphone, suites de rendu, vitest entier.
+
+## T1252 : les policiers de la Butte dans le jeu (31 déc.)
+
+- **Fait** : `jeu/police.ts`, `police-chasse.ts`, `police-habits.ts`, `actions/esquiver.ts`, `personnages/menottes.ts` ; fusion de T1251, les policiers viennent et partent avec la neige.
+- **Trouvé en route** : la caméra du plaquage passait sous le sol sur la butte (hauteur du sol ajoutée, pour tous les plaquages) ; les mains dans le dos étaient écrasées par les couches suivantes (rang 117,5) ; l'annonce de `frapper` était vidée par le pas de la règle.
+- **Piste** : quatre rondes la traversaient, déplacées ; le banc des robots joue désormais sous la neige (60 parties au choix des rondes : flanc ouest pris 60 et 44, Foyatier passé 57).
+- **Pas fait** : allègement du calcul (B1667), équilibre par l'est (B1668).
+- **Non vérifié** : rien sur iPhone, aucune suite de rendu, image par seconde et appels de dessin, tenue avec le paquet de personnes, sons, sonde en neige avec la police.
+
+## T1253 : la descente à ski de la Butte dans le jeu (31 déc.)
+
+- **Fait** : portillon (CHAUSSER, S'ÉLANCER), descente sur `stepDescente`, pose et skis, caméras (départ, VUE, ralenti), note, record, épreuve `bosses`, sons faits par le code, sorties ; fusion de T1252 (policiers arrêtés à S'ÉLANCER, retirés à REJOUER). Notice : `docs/domaines/jeu/bosses.md`.
+- **Trouvé en route** : la fusion de T1252 appelait deux fois par image les allures, les battes, Noël, les émoticônes et le commit des personnes (ligne doublée dans `jeu/rendu.ts`, retirée) ; skieur caché sous la terrasse et derrière la balustrade au portillon (hauteur et caméra corrigées) ; skieur hors cadre en vol (place de caméra lissée à part de celle du jeu).
+- **Ciel noir de la planche de T1252** : leur sonde ; après fusion le ciel est gris l'hiver et bleu l'été dans les captures.
+- **Mesuré (rendu logiciel, scène entière, `renderer.info`)** : été au portillon 34 appels et 69 k triangles ; pire point vu avec les policiers 46 appels et 127 k ; en course 42 à 53 appels, 70 à 98 k. Page 5 115,41 → 5 143,15 ko (2 574,33 → 2 584,71 compressés).
+- **Non vérifié** : iPhone, image par seconde, sons à l'oreille, joueur distant, montée à pied jusqu'au portillon, partie jouée par une personne, suites de rendu, vitest entier.

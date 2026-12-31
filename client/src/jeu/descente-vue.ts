@@ -19,6 +19,7 @@ import { t } from './langue';
 import { camera, DT, meBody, people, scene, SLOT_ME, walker } from './monde';
 import { arreterNeige, brancherNeige, enNeige, mettreSurEpaule, neigeButte, surEpaule } from './neige-butte';
 import { libre } from './neige-butte-vue';
+import { arreterPolice, figePolice } from './police';
 import { absolu, noter as inscrire } from './records';
 import { mode, type UsageMonter } from './voiture';
 
@@ -87,6 +88,12 @@ function poser(i: number, debut: number, m: THREE.Matrix4): number {
   }
   return debut + q.p.length;
 }
+/** Montée de la neige par mètre dans le sens du skieur. */
+function pente(): number {
+  const dx = Math.cos(walker.h) * 0.8, dy = Math.sin(walker.h) * 0.8;
+  versLieu(walker.x + dx, walker.y + dy, lieu); const devant = altitudeNeige(lieu.x, lieu.y);
+  versLieu(walker.x - dx, walker.y - dy, lieu); return (devant - altitudeNeige(lieu.x, lieu.y)) / 1.6;
+}
 /** Les skis suivent les os des pieds, les bâtons partent des mains vers l'arrière et le bas. */
 function equiper(): void {
   const m = materiel; if (!m) return;
@@ -95,7 +102,12 @@ function equiper(): void {
   for (let s = 0; s < 2; s++) {
     if (!people.os(SLOT_ME, s ? B.foot_l : B.foot_r, M, R)) { m.visible = false; return; }
     // repère de repos du corps : avant +x, droite +z ; la semelle est au sol sous la cheville
-    o = poser(s, o, P.copy(M).multiply(N_POSE.makeTranslation(R.x, 0.004, R.z)));
+    P.copy(M).multiply(N_POSE.makeTranslation(R.x, 0.004, R.z));
+    // sur la neige, les spatules restent parallèles, dans le sens du skieur et de la pente ; en l'air et à terre, les skis suivent les pieds
+    if (ski.d.phase !== 'air' && ski.d.phase !== 'chute') {
+      H.setFromMatrixPosition(P); X.set(Math.cos(walker.h), pente(), -Math.sin(walker.h)).normalize(); Z.set(Math.sin(walker.h), 0, Math.cos(walker.h)); Y.crossVectors(Z, X).normalize(); P.makeBasis(X, Y, Z).setPosition(H);
+    }
+    o = poser(s, o, P);
   }
   for (let s = 0; s < 2; s++) {
     if (!people.os(SLOT_ME, s ? B.hand_l : B.hand_r, M, R)) { m.visible = false; return; }
@@ -119,15 +131,22 @@ let avant: Etape = 'non', pose = false, plie = 0.2, temps = 0;
 function cap(du: number, dv: number): number { versJeu(10, 0, q); versJeu(10 + du, dv, q2); return Math.atan2(q2.y - q.y, q2.x - q.x); }
 function placer(): void {
   Object.assign(A, C);
-  if (ski.etape === 'chausse') {
-    const k = Math.min(1, ski.t / DUREES.chausse), d = k * k * (3 - 2 * k); versJeu(ski.d.u, ski.d.v, q);
-    C.x = porte.x + (q.x - porte.x) * d; C.y = porte.y + (q.y - porte.y) * d; versLieu(C.x, C.y, lieu); C.sol = altitudeNeige(lieu.x, lieu.y); C.air = 0;
+  // chausser et attendre se font sur place, hors du manteau, à portée des policiers ; la ligne de départ se rejoint en s'élançant
+  if (ski.etape === 'chausse' || ski.etape === 'pret') {
+    C.x = porte.x; C.y = porte.y; C.sol = solAttente(C.x, C.y); C.air = 0;
   } else {
     ou(ski.etape === 'ralenti' ? ski.reste * 60 : 1, ici); versJeu(ici.u, ici.v, q); C.x = q.x; C.y = q.y; C.sol = ici.sol; C.air = ici.air;
+    if (ski.etape === 'depart' && ski.t < DUREES.glisse) {
+      const k = ski.t / DUREES.glisse, d = k * k * (3 - 2 * k);
+      C.x = porte.x + (q.x - porte.x) * d; C.y = porte.y + (q.y - porte.y) * d; C.sol = solAttente(C.x, C.y);
+    }
   }
   if (!pose) { Object.assign(A, C); pose = true; }
   walker.x = C.x; walker.y = C.y; walker.vx = walker.vy = 0; walker.h = cap(-Math.sin(ski.d.cap), -Math.cos(ski.d.cap));
 }
+
+/** Au portillon et jusqu'au départ, on marche sur ce qui est dessiné : la terrasse, ou le manteau où il la recouvre. */
+const solAttente = (x: number, y: number): number => { versLieu(x, y, lieu); return Math.max(altitudeNeige(lieu.x, lieu.y), groundSmooth(x, y)); };
 
 /** La pose de ce pas (registre des actions) : la couche `skieur` fait le reste. */
 export function poseDescente(p: Pose): void {
@@ -142,8 +161,10 @@ export function poseDescente(p: Pose): void {
 /** 0 : derrière le skieur ; 1 : devant lui, la basilique dans son dos. */
 let az = 0, camPrete = false, champ = 0;
 const oeil = new THREE.Vector3(), vise = new THREE.Vector3(), F = new THREE.Vector3(), S = new THREE.Vector3(), cible = new THREE.Vector3(), but = new THREE.Vector3();
-/** Le ralenti : la caméra reste au bas des sauts, la basilique entière derrière le skieur (repère du lieu : u, v, hauteur au-dessus de la neige ; visée ; champ vertical). */
-export const RALENTI = { u: 12.6, v: 70, h: 1.5, vu: 10, vv: 140, vz: 63, champ: 66 } as const;
+/** La place lissée de ma caméra : celle du jeu est recalculée avant la mienne à chaque image. */
+const suivie = new THREE.Vector3();
+/** Le ralenti : la caméra reste en aval des sauts, en hauteur pour passer le mur de soutènement, la basilique entière derrière le skieur (repère du lieu : u, v, hauteur au-dessus de la neige ; visée ; champ vertical). */
+export const RALENTI = { u: 12.6, v: 76, h: 15, vu: 10, vv: 150, vz: 59, champ: 56 } as const;
 const enScene = (u: number, v: number, z: number, out: THREE.Vector3): THREE.Vector3 => { versJeu(u, v, q); return out.set(q.x, z, -q.y); };
 /** Le stick est relatif à l'écran : vue de face, la droite de l'image est la gauche du skieur. */
 const face = (): boolean => az > 0.5;
@@ -169,19 +190,25 @@ function filmer(dt: number): void {
   // le skieur à l'image (position dessinée), l'aval et sa droite
   cible.set(walker.x, C.sol + C.air, -walker.y);
   enScene(10, 0, 0, F).sub(enScene(10, 1, 0, but)).normalize(); S.set(-F.z, 0, F.x);
-  const r = d1 ? 5.6 - 1 * e : 5.6 + 2.6 * e, haut = d1 ? 2.7 - 2.2 * e : 2.7 - 0.9 * e;
+  // en attendant au portillon : plus près et plus haut, par-dessus la balustrade de la terrasse restée dans le dos
+  const attente = ski.etape === 'chausse' || ski.etape === 'pret';
+  const r = attente ? 3.4 : d1 ? 5.6 - 1 * e : 5.6 + 2.6 * e, haut = attente ? 4.4 : d1 ? 2.7 - 2.2 * e : 2.7 - 0.9 * e;
   oeil.copy(cible).addScaledVector(F, -Math.cos(a) * r).addScaledVector(S, Math.sin(a) * r); oeil.y += haut;
   versLieu(oeil.x, -oeil.z, lieu); oeil.y = Math.max(oeil.y, (d.phase === 'air' ? profil(lieu.y) : altitudeNeige(lieu.x, lieu.y)) + 0.45);
-  vise.copy(cible).addScaledVector(F, 6 * (1 - e)); vise.y += 0.5 * (1 - e) + (d1 ? 2.6 : ski.etape === 'note' ? 1.6 : 3) * e - 1.2 * (1 - e);
+  vise.copy(cible).addScaledVector(F, 6 * (1 - e)); vise.y += 0.5 * (1 - e) + (d1 ? 1.8 : ski.etape === 'note' ? 1.6 : 3) * e - 1.2 * (1 - e);
   // à la note, le panneau tient à droite : le skieur passe à gauche de l'image
   if (ski.etape === 'note') vise.addScaledVector(S, -2.2);
   const suit = camPrete ? 1 - Math.exp(-12 * dt) : 1;
-  if (!camPrete || ski.etape === 'chausse') camera.position.lerp(oeil, camPrete ? suit : 1); else camera.position.lerp(oeil, Math.max(suit, 0.35));
-  camera.lookAt(vise); camPrete = true;
+  // au chaussage, la caméra part de celle du jeu et la rejoint sans saut
+  if (!camPrete) suivie.copy(ski.etape === 'chausse' ? camera.position : oeil);
+  suivie.lerp(oeil, ski.etape === 'chausse' ? suit : Math.max(suit, 0.35)); camera.position.copy(suivie); camera.lookAt(vise); camPrete = true;
 }
 
 // ------------------------------------------------------------------ record, trace, note
 const trace = makeTrace();
+/** Le temps du tableau attend la sortie de la note : sa demande de pseudo couvrirait le ralenti et la note. */
+let attendu: { t: number; trace: ReturnType<typeof finirTrace> } | null = null;
+function envoyer(): void { if (attendu) inscrire('bosses', attendu.t, attendu.trace); attendu = null; }
 const garde = (): Note | null => { try { return lireRecordBosses(localStorage.getItem(CLE_RECORD)); } catch { return null; } };
 function ecrireNote(): void {
   const n = ski.note, avantLui = garde(), neuf = !avantLui || n.total > avantLui.total, a = absolu('bosses');
@@ -205,15 +232,16 @@ brancherSki({
   course() { versJeu(ski.d.u, ski.d.v, q); debutTrace(trace, q.x, q.y); },
   pas() {
     const d = ski.d; versJeu(d.u, d.v, q);
-    if (d.phase !== 'fini') suivre(trace, d.t, q.x, q.y); else inscrire('bosses', d.t, finirTrace(trace, d.t, q.x, q.y));
+    if (d.phase !== 'fini') suivre(trace, d.t, q.x, q.y); else attendu = { t: d.t, trace: finirTrace(trace, d.t, q.x, q.y) };
   },
   arrivee() { ecrireNote(); },
-  rejoue() { az = 0; vue = false; bVue.classList.remove('on'); },
+  rejoue() { envoyer(); arreterPolice(); az = 0; vue = false; bVue.classList.remove('on'); },
   sortie() {
-    setAbri(false); setVerrou(false); document.body.classList.remove('descente'); tenu = vue = false; bVue.classList.remove('on'); finSonSki(); montrer(); filmer(0);
+    // un policier qui me tient garde son verrou
+    setAbri(false); setVerrou(figePolice()); document.body.classList.remove('descente'); tenu = vue = false; bVue.classList.remove('on'); finSonSki(); montrer(); filmer(0);
     if (materiel) materiel.visible = false;
     if (enNeige()) mettreSurEpaule(true);
-    pose = false;
+    pose = false; envoyer();
   },
 });
 brancherNeige({
@@ -248,9 +276,10 @@ export function pasDescente(): void {
   if (mode !== 'foot' || !enNeige() || (pose && (Math.abs(walker.x - C.x) > 3 || Math.abs(walker.y - C.y) > 3))) { abandonner(); return; }
   const st = readStick(), e = ski.etape;
   entree.x = face() ? -st.x : st.x; entree.y = st.y; entree.absorber = tenu || touchesTenues(SAUT);
-  const debout = meBody.down <= 0 && meBody.stag <= 0;
+  // au portillon, un policier peut encore me plaquer : la prise annule le départ
+  const debout = meBody.down <= 0 && meBody.stag <= 0 && meBody.duo === 0;
   pasSki(entree, DT, debout);
-  if (!skiTient()) { if (e === 'chausse' || e === 'pret') { walker.x = porte.x; walker.y = porte.y; } return; }
+  if (!skiTient()) { if ((e === 'chausse' || e === 'pret') && meBody.duo === 0) { walker.x = porte.x; walker.y = porte.y; } return; }
   if (ski.etape !== avant) { avant = ski.etape; montrer(); }
   // à l'abri dès le départ ; au portillon, on peut encore me plaquer
   setAbri(ski.etape !== 'chausse' && ski.etape !== 'pret'); setVerrou(true);

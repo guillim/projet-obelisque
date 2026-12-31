@@ -68,6 +68,7 @@ import { placerElephants, stepElephants } from './elephants';
 import { garerCirculation, gelee, marche, pasGlisse, patiner, retenir } from './noel';
 import { enTir, stepBiathlon } from './biathlon';
 import { guider, pasStade } from './stade';
+import { figePolice, pasPoliceJeu } from './police';
 
 export let coinCount = 0;
 export let coinT0 = 0;
@@ -215,7 +216,7 @@ export function step(): void {
     if (lap.justFinished && lap.last !== null) { sendLap(lap.last); neuf.tour = noter('tour', lap.last, trTour); if (lap.last === lap.best && lap.best >= MIN_LAP_S) try { localStorage.setItem(TOUR_CLE, String(lap.best)); } catch { /* ignoré */ } }
   } else {
     wPrev.x = walker.x; wPrev.y = walker.y; wPrev.h = walker.h;
-    const manege = enManege() >= 0 || skiTient(), st = readStick(), slow = (enTir() || manege ? 0 : lulled() ? 0.12 : 1) * (meBody.tilt > 0.28 ? 0 : 1);   // pas de déplacement avant d'être presque debout (relevé, B15)
+    const manege = enManege() >= 0 || skiTient(), st = readStick(), slow = (enTir() || manege || figePolice() ? 0 : lulled() ? 0.12 : 1) * (meBody.tilt > 0.28 ? 0 : 1);   // pas de déplacement avant d'être presque debout (relevé, B15)
     const fx = Math.cos(footYaw), fy = Math.sin(footYaw);
     if (meBody.safe > 0) meBody.safe = Math.max(0, meBody.safe - DT);
     tickActor(meBody, DT);
@@ -261,7 +262,7 @@ export function step(): void {
     if (grimpe) { setNearCar(-1); if (meBody.sur <= 0) { setNearPlayer(-1); setNearSpec(-1); } }
   }
   annoncerGrimpe();
-  stepElephants(); retenir(); pasGlisse(); stepBiathlon(); pasStade();
+  stepElephants(); retenir(); pasGlisse(); stepBiathlon(); pasStade(); pasPoliceJeu(DT);
   stepContacts();
   stepHugs();                                                                     // câlin face à face de tout corps local (moi, promeneurs), T33b
   pasVieZone();

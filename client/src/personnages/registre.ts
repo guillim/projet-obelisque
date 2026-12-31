@@ -32,6 +32,7 @@ import { crepe } from './crepe';
 import { poing } from './poing';
 import { selle } from './selle';
 import { trottinette } from './trottinette';
+import { menottes } from './menottes';
 
 export const COUCHES: FabriqueCouche[] = [
   locomotion,
@@ -60,4 +61,5 @@ export const COUCHES: FabriqueCouche[] = [
   escalade,
   poing,
   trottinette, selle,
+  menottes,
 ];
