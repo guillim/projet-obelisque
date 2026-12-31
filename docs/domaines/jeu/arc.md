@@ -41,7 +41,7 @@ Owner, 31 Dec: on foot at the foot of the Arc, climb it as in a climbing video g
 
 **Positions of the terrace (game coordinates, m; in `shared/arc.ts`, first commit of T1281).** `TERRASSE`: walkable rectangle centred on `ARC` (-2124.7 ; -3.5), half sides 10.605 (x) and 21.91 (y), at 49.54. `SAC`: stand at (-2124.7 ; 2.5), 1.2 × 0.8 m, 1.5 high. `ESCALIER`: stair hut at (-2124.7 ; -15.5), 3 × 4 m, 2.4 high, door to the north. Nothing else over 0.3 m (parapet included: the run-up crosses the edge on any side) unless it is added to `OBSTACLES`.
 
-**Holes to close (T1283), measured on pack `etoile` v12:** the mesh has no upward face on the ledges where the climber stands and looks down, so one sees through the stone from above: tops of the four pedestals (5.9), of the impost (22.25, 0.42 deep), of the architrave (34.9), of the cornice (40.75 to 41, from +1.25 back to -0.35) and of the crown moulding (49.0, +0.25 to -0.45).
+**Holes closed (T1283, pack `etoile` v13):** tops of the four pedestals (5.9), of the impost (22.25), of the architrave (34.9), of the cornice (40.75 to 41) and of the crown moulding (49.0), drawn above a camera height of 5.5 m. The terrace, the roofs and the city show by themselves with the camera's height (`haut`, `docs/lieux/moteur.md`): the game calls nothing.
 
 Drawing (T1282) reads plain numbers, never the rule: the climber's pose from hands, feet, gesture and progress; the fall and the canopy from step, speed and time. T1284 fills them.
 

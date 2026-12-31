@@ -7,6 +7,7 @@ import { refusMetier, refusPres } from '../../src/zones/pres';
 import { defautsChaine, liens } from './chaine.mjs';
 import { garer } from '@shared/comportements/vie-zones';
 import { glisseMur, dansBoite, PRES_MIN, suivi, TAGS_PALAIS, tenirCamera } from '../../src/zones/camera-mur';
+import { etatHaut, reglerHaut } from '../../src/zones/hauteur';
 import { niveauModele } from '../../src/zones/inst';
 import { foot } from '../../src/tuning';
 import { BAS, baseDe, CORPS, dessiner, EAUX, GENOU, grille, HORS_JEU, marcher, monter, nomsPlace, OEIL, PAS, place, profondeur, solDe } from './monde.mjs';
@@ -102,10 +103,16 @@ function enPortee(m) {
   for (let i = 0; i < p.length; i += 3) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, -p[i + 2]); y1 = Math.max(y1, -p[i + 2]); }
   return (x, y) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)) < m.portee;
 }
+/** T1283 : le paquet tel que le moteur le dessine à la hauteur de caméra `z` (`reglerHaut`, client/src/zones/hauteur.ts) : une pièce qui a un
+ *  `haut` n'est comptée que là où elle est dessinée. Les règles jugent la rue ; `t1283-sommet` juge le haut de l'Arc, avec la même fonction. */
+export function aHauteur(paquet, z = 3) {
+  const reste = q => { if (!q.haut) return q; const e = etatHaut(); if (!reglerHaut({ ...q.haut, hors: undefined }, e, new Array(16).fill(0), 0, 0, z)) return null; return { ...q, haut: undefined, ...e.peu && { tri: (q.haut.fin ?? q.haut.suite)[0] / 3 } }; };
+  return { ...paquet, mailles: paquet.mailles.map(reste).filter(Boolean), inst: paquet.inst.map(reste).filter(Boolean) };
+}
 /** Triangles et appels dessinés au pire endroit : maillages simples, plus les copies à leur niveau de détail vues de là. Les arbres
  *  de la place (`arbre`) ne sont pas comptés dans les triangles ; ils le sont dans les appels (cinq maillages partagés). */
 function triangles(k) {
-  const { G, g, paquet, cat } = k, modeles = new Map(paquet.mailles.filter(m => m.modele).map(m => [m.nom, m]));
+  const { G, g, cat } = k, paquet = aHauteur(k.paquet), modeles = new Map(paquet.mailles.filter(m => m.modele).map(m => [m.nom, m]));
   const bornes = paquet.mailles.filter(m => !m.modele && !m.annexe && m.portee).map(m => ({ m, la: enPortee(m) })), deMailles = (x, y) => bornes.reduce((n, b) => n + (b.la(x, y) ? b.m.tri : 0), 0);
   const fixe = paquet.mailles.filter(m => !m.modele && !m.annexe && !m.portee).reduce((n, m) => n + m.tri, 0);
   const lots = paquet.inst.filter(i => modeles.has(i.modele)).map(i => {
@@ -131,7 +138,7 @@ function triangles(k) {
 }
 const aPortee = (a, x, y) => Math.hypot(a.x - x, a.y - y) < a.portee + ANNEXE.MARGE;
 function appels(k) {
-  const { G, g, paquet } = k, etages = i => (i.niveaux.length && i.niveaux[i.niveaux.length - 1][0] === '' ? i.niveaux.length - 1 : i.niveaux.length);
+  const { G, g } = k, paquet = aHauteur(k.paquet), etages = i => (i.niveaux.length && i.niveaux[i.niveaux.length - 1][0] === '' ? i.niveaux.length - 1 : i.niveaux.length);
   // les familles proches (bois, voûte, images) ne naissent que d'un lot d'`arbre` ; `arbre-loin` n'a que ses images (T499)
   const arbres = paquet.inst.some(i => i.modele === 'arbre');
   // un lot qui a une portée ne se dessine qu'à sa portée (`count` 0 : aucun appel) : compté au pire endroit, un point tous les 2 m

@@ -140,11 +140,11 @@ def enveloppe(P):
 
 def manche(plan):
     """La manche à air, au bout de son mât : le seul signe du saut visible d'en bas, donc dans un maillage du sol (`p_arc`). `plan` reçoit des (e, n, z)."""
-    e, n, z0, z1 = MAT; r = 0.05
+    e, n, z0, z1 = MAT; r = 0.07                                                       # en aiguille : trois triangles, dessinés aussi du sol
     for a, b in ((0, 1), (1, 2), (2, 0)):
-        A, B = [(e + r * math.cos(2.1 * q), n + r * math.sin(2.1 * q)) for q in (a, b)]; plan([(*A, z0), (*B, z0), (*B, z1), (*A, z1)], BLANC, (A[0] + B[0] - 2 * e, A[1] + B[1] - 2 * n, 0))
-    # gonflée par un vent d'ouest, elle retombe un peu : quatre bandes, quatre pans
-    X = [(0.06 + 0.62 * k, z1 - 0.42 - 0.05 * k * k, 0.32 - 0.045 * k) for k in range(5)]; C = [(1, 1), (-1, 1), (-1, -1), (1, -1)]
+        A, B = [(e + r * math.cos(2.1 * q), n + r * math.sin(2.1 * q)) for q in (a, b)]; plan([(*A, z0), (*B, z0), (e, n, z1 + 0.5)], BLANC, (A[0] + B[0] - 2 * e, A[1] + B[1] - 2 * n, 0))
+    # gonflée par un vent d'ouest, elle retombe un peu : trois bandes, trois pans
+    X = [(0.03 + 0.83 * k, z1 - 0.42 - 0.09 * k * k, 0.36 - 0.06 * k) for k in range(4)]; C = [(0, 1), (-1, -0.7), (1, -0.7)]
     for k, ((x0, h0, r0), (x1, h1, r1)) in enumerate(zip(X, X[1:])):
         for (a, b), (c, d) in zip(C, C[1:] + C[:1]): plan([(e + x0, n + a * r0, h0 + b * r0), (e + x0, n + c * r0, h0 + d * r0), (e + x1, n + c * r1, h1 + d * r1), (e + x1, n + a * r1, h1 + b * r1)], BLANC if k % 2 else ORANGE, (0, a + c, b + d))
 

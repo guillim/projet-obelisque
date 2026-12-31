@@ -149,6 +149,18 @@ def solides():
     return [(sx * PILE_X, sy * PILE_Y, w, d, 32.0) for sx in (-1, 1) for sy in (-1, 1)] + [(sx * PILE_X, sy * (P2 + PIED_P / 2), PIED_L + 0.25, PIED_P / 2 + 0.25, PIED_H) for sx in (-1, 1) for sy in (-1, 1)]
 
 
+def replats(S):
+    """T1283 : le dessus des saillies où se tient le grimpeur et le dessous de l'architrave, restés ouverts tant qu'on ne montait pas. En fin
+    d'indices (`S.tete` : ce qui précède, par maillage) : du sol rien de tout cela ne se voit, le moteur ne le dessine pas (`haut.suite`)."""
+    S.tete = {id(m): len(m.idx) for m in (S.soleil, S.dos)}
+    for sx in (-1, 1):
+        x0, x1 = sorted((sx * G2, sx * L2)); S.anneau(x0, -P2, x1, P2, [(0.42, 22.25, 0.0, 22.25, 'corniche')])
+        for sy in (-1, 1):
+            x0, x1 = sx * PILE_X - PIED_L - 0.25, sx * PILE_X + PIED_L + 0.25; z0, z1 = sorted((sy * P2, sy * (P2 + PIED_P + 0.25)))
+            S.face([(x0, z0, PIED_H), (x1, z0, PIED_H), (x1, z1, PIED_H), (x0, z1, PIED_H)], (0, 0, 1), 'socle', [(0, 0), (1, 0), (1, 1), (0, 1)], [couchee(0, sy)] * 4)
+    S.anneau(-L2, -P2, L2, P2, [(0.0, Z_ARCHI, 0.14, Z_ARCHI, 'corniche'), (0.2, 34.9, 0.02, 34.9, 'corniche'), (1.25, Z_CORNICHE - 0.25, -0.35, Z_CORNICHE, 'socle'), (0.25, Z_ATTIQUE + 1.0, -0.45, Z_ATTIQUE + 1.0, 'corniche')])
+
+
 def construire(S):
     D = np.asarray(Image.open(R.GROUPES_PNG).convert('L'), float) / 255 * R.SAILLIE; pd, ph = PANNEAU[0], PANNEAU[1:]
     # --- grandes faces (y = ±P2) : piles, écoinçons à Renommées, bas-reliefs, archivolte et clef
@@ -179,13 +191,12 @@ def construire(S):
             P = lambda u, z, sy=sy: (sx * u, sy * K2, z); n = (0, -sy, 0); S.pan(P, n, G2, L2, 0.016, Z_SOCLE, 'socle', True, mu=(L2 - G2) / 5); S.pan(P, n, G2, L2, Z_SOCLE, 8.65, 'noms', True, mu=(L2 - G2) / 3); S.pan(P, n, G2, L2, 8.65, ZK, 'pierre', True, mu=(L2 - G2) / 3)
         S.voute(lambda t, u: (sx * u, K2 * math.cos(t), ZK + K2 * math.sin(t)), lambda t: (0, -math.cos(t), -math.sin(t)), K2, NK, 3, G2, L2, 6)
         # imposte de la grande arche : elle ceint chaque moitié du monument et rentre sous la voûte
-        x0, x1 = sorted((sx * G2, sx * L2)); S.anneau(x0, -P2, x1, P2, [(0.0, 21.15, 0.34, 21.55, 'moulure'), (0.34, 21.55, 0.42, 22.25, 'corniche'), (0.42, 22.25, 0.0, 22.25, 'corniche')])
+        x0, x1 = sorted((sx * G2, sx * L2)); S.anneau(x0, -P2, x1, P2, [(0.0, 21.15, 0.34, 21.55, 'moulure'), (0.34, 21.55, 0.42, 22.25, 'corniche')])
         for sy in (-1, 1):
             # socles des piles, piédestaux des groupes
             x0, x1 = sorted((sx * G2, sx * L2)); y0, y1 = sorted((sy * K2, sy * P2)); S.anneau(x0, y0, x1, y1, [(0.14, 0.016, 0.14, 0.8, 'moulure'), (0.14, 0.8, 0.0, 0.95, 'moulure')])
             y0, y1 = sorted((sy * (P2 - 0.2), sy * (P2 + PIED_P))); c = [k for k in range(4) if k != (2 if sy < 0 else 0)]; x0, x1 = sx * PILE_X - PIED_L, sx * PILE_X + PIED_L
             S.anneau(x0, y0, x1, y1, [(0.16, 0.016, 0.16, 0.85, 'moulure'), (0.16, 0.85, 0.0, 1.0, 'moulure'), (0.0, 1.0, 0.0, 5.1, 'socle'), (0.0, 5.1, 0.2, 5.35, 'moulure'), (0.2, 5.35, 0.25, PIED_H, 'corniche')], cotes=c)
-            z0, z1 = sorted((sy * P2, sy * (P2 + PIED_P + 0.25))); S.face([(x0 - 0.25, z0, PIED_H), (x1 + 0.25, z0, PIED_H), (x1 + 0.25, z1, PIED_H), (x0 - 0.25, z1, PIED_H)], (0, 0, 1), 'socle', [(0, 0), (1, 0), (1, 1), (0, 1)], [couchee(0, sy)] * 4)
     # --- grande voûte, entablement, attique, couronnement
     S.voute(lambda t, v: (G2 * math.cos(t), v, ZI + G2 * math.sin(t)), lambda t: (-math.cos(t), 0, -math.sin(t)), G2, NG, 3, -P2, P2, 7)
     # T683 : le haut du mur, sous l'architrave, tout autour : le haut de la pièce `haut` (ses coulures), sans l'étirer
@@ -198,8 +209,7 @@ def construire(S):
                                 (1.4, 38.9, 1.5, 39.9, 'corniche'), (1.5, 39.9, 1.25, Z_CORNICHE - 0.25, 'moulure'),
                                 (-0.35, Z_CORNICHE, -0.35, Z_ATTIQUE, 'bouclier'), (-0.35, Z_ATTIQUE, 0.15, Z_ATTIQUE + 0.3, 'moulure'), (0.15, Z_ATTIQUE + 0.3, 0.25, Z_ATTIQUE + 1.0, 'corniche'), (-0.45, Z_ATTIQUE + 1.0, -0.45, 49.54, 'moulure')])
     S.face([(sx * (L2 - 0.45), sy * (P2 - 0.45), 49.54) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))], (0, 0, 1), 'creux', [(0, 0), (1, 0), (1, 1), (0, 1)])
-    # T1283 : le dessus des saillies et le dessous de l'architrave, restés ouverts tant qu'on ne montait pas (celui de l'imposte : plus haut)
-    S.anneau(-L2, -P2, L2, P2, [(0.0, Z_ARCHI, 0.14, Z_ARCHI, 'corniche'), (0.2, 34.9, 0.02, 34.9, 'corniche'), (1.25, Z_CORNICHE - 0.25, -0.35, Z_CORNICHE, 'socle'), (0.25, Z_ATTIQUE + 1.0, -0.45, Z_ATTIQUE + 1.0, 'corniche')])
     # --- les quatre groupes
     for i, nom in enumerate(R.GROUPES): S.groupe(nom, D[:, i * 256:(i + 1) * 256], *GROUPES[nom])
+    replats(S)
     return S

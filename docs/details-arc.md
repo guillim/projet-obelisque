@@ -11,12 +11,12 @@ Repère du jeu (m, origine à l'obélisque, x vers les Tuileries, y vers la Made
 | Petites arches (nord-sud, à travers les piles) | 8,44 de large, clef à 18,68 | [M] ; relevé : 6,4 à 8 |
 | Quatre piles | jusqu'à 32 | [R] |
 | Architrave et frise | 32 à 38 ; frise de figures d'environ 2 de haut (départ et retour des armées) | [R] hauteurs, [M] sujet |
-| Grande corniche | 38 à 41, saillie environ 1,3 | [R] hauteurs, [M] saillie |
+| Grande corniche | 38 à 41, saillie environ 1,3 | [R] hauteurs, [M] saillie ; construite : larmier à 39,9, dessus de 40,75 à 41, saillie 1,5 (T683) |
 | Attique | 41 à 47 ; 30 boucliers ronds d'environ 1,7, un nom de bataille chacun | [R] hauteurs, [M] boucliers |
 | Couronnement | 47 à 50, en retrait | [R] |
 | Socles des groupes | 6 de haut, 1,5 à 2 de saillie | [R] ; construits : 6,6 × 2,0 × 5,9 |
 | Imposte de la grande arche | bandeau de 21,15 à 22,25, saillie 0,42 ; elle rentre sous la voûte | [M] |
-| Construit (T617) | architrave 31,9 à 33,4 ; frise 33,4 à 35,6 ; corniche à modillons jusqu'à 37,05, saillie 1,5 ; attique jusqu'à 45,9, boucliers par 10, 10, 5 et 5 ; couronnement 47 à 49,54, crête de palmettes jusqu'à 50,04 (T620) | [M], à l'œil |
+| Construit (T617, haut remonté par T683) | architrave 33,3 à 34,9 ; frise 34,9 à 37,1 ; corniche à modillons, dessus de 40,75 à 41, saillie 1,5 ; attique de 41 à 48, boucliers par 10, 10, 5 et 5 ; couronnement 48 à 49,54, crête de 72 palmettes jusqu'à 50,04, ouverte de 4,5 m au milieu de chaque côté (T1283) | [M], à l'œil |
 
 ### Sculptures (domaine public)
 

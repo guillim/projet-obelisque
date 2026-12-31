@@ -16,6 +16,7 @@ from jardin import Volumes
 
 ARC = (-2124.7, -3.5)
 SEUIL, LEVE, FINES = 12.0, (12.0, 24.0), 42.0              # dessiné au-dessus de cette hauteur de caméra ; se lève entre ces deux-là ; petites pièces ôtées au-dessus
+REPLATS = 5.5                                              # le dessus des saillies de l'Arc : le plus bas, un piédestal, est à 5,9 m
 VOUTE = (299.0, 868.0)                                     # la voûte du ciel suit la caméra avec du retard (`decalageCiel`) : son centre, vu de l'Arc, et ce qu'elle laisse voir
 FIN, PRES = 660.0, 285.0                                   # bord du tissu bâti ; en deçà, les modèles de près
 GRILLE = 720                                               # demi-côté (m) de la carte d'occupation, une case par mètre
@@ -309,7 +310,7 @@ def poser(e, r):
     for nom, fab, k in (('horizon-ouest', ouest, 552 / 4600), ('horizon-est', est, 700 / 3802)): piece(nom, fab, leve=LEVE, suit=[round(k, 4), ARC[0], ARC[1], OEIL])
     for q in neuves: e.rl.maille(q['m']); _arrondir(q['m']); mailles.append(dict(nom=e.nom + '-' + q['nom'], mat='vcFlat', m=q['m'], plans=1, haut=q['haut']))
     for m in mailles:
-        if m['nom'] in (e.nom + '-arc', e.nom + '-arc-dos'): m['haut'] = dict(hors=[ARC[0] - 9.9, ARC[1] - 21.2, ARC[0] + 9.9, ARC[1] + 21.2, SO.Z + 0.3, SO.Z + 4.0])
+        if m['nom'] in (e.nom + '-arc', e.nom + '-arc-dos'): m['haut'] = dict(hors=[ARC[0] - 9.9, ARC[1] - 21.2, ARC[0] + 9.9, ARC[1] + 21.2, SO.Z + 0.3, SO.Z + 4.0], suite=[e.arc.tete[id(m['m'])], REPLATS])
         elif '-mobilier' in m['nom'] or m['nom'].endswith(('-pierre', '-murs', '-murs-dos')): _ranger(m['m'], m)
     for nom, fab in (('toits-a', immeuble_a), ('toits-b', immeuble_b), ('ilots', ilot), ('fronts', front), ('cimes', houppier)): mailles.append(modele(nom, 'vcFlat', fab))
     for (nom, s), P in sorted(lots.items()): copies.append(dict(nom='%s-%02d' % (nom, s), modele=nom[2:], mat='vcFlat', poses=P, haut=dict(leve=LEVE) if nom in ('i-fronts', 'i-cimes', 'i-ilots') else dict(dessus=SEUIL)))
