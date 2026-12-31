@@ -17,8 +17,8 @@ COUPES={'h2':dict(axe=(0,.72,-.7),sens=1,long=(1.7,3.4),epais=.22,lis=(3.4,2.),f
         'h5':dict(axe=(0,.76,-.65),long=(3,6.5),lis=(1.1,1.2),fins=.30,voile=.1,vol=2.4,rond=.9,libre=1,balaye=-.5,oreille=.1),
         'h4':dict(axe=(0,.76,-.65),long=(1.3,2.8),lis=(1.5,1.6),fins=.36,peigne=.25,releve=.6,vol=2.,barbe=(380,.30)),
         'f2':dict(axe=(0,.82,-.57),long=(5,11),lis=(1.,.8),fins=.24,voile=.1,vol=6.,rond=.9,libre=1,couvre=1,nuque=2.52,tombe=3.2,teinte=(.88,.97,1.12),balaye=.5,ton=.32),
-        'h3':dict(axe=(0,.9,-.44),long=(1.5,3.),lis=(1.2,1.),fins=.30,voile=.08,vol=9.,rond=3.2,libre=1,avance=.07,loin=1.5,racine=.2,crane=5,tempes=(7.7,10.5,11.5),gonfle=(0,2.6),boucle=.42,ton=.34,creux=.8,lisse=6,larg=(.0012,.0007)),
-        'f3':dict(axe=(0,.9,-.44),long=(1.5,3.),lis=(1.2,1.),fins=.26,voile=.08,vol=12.,rond=4.,libre=1,racine=.2,crane=5,gonfle=(-1.1,-.3),nuque=2.55,avance=.05,loin=1.,couvre=1,boucle=.48,ton=.34,creux=.8,lisse=6,larg=(.0015,.0007))}
+        'h3':dict(axe=(0,.9,-.44),long=(1.5,3.),lis=(1.2,1.),fins=.30,voile=.08,vol=9.,rond=3.2,libre=1,avance=.07,loin=-4,racine=.2,crane=5,tempes=(7.7,10.5,11.5),gonfle=(.2,4.6),boucle=.42,ton=.34,creux=.8,lisse=6,larg=(.0012,.0007)),
+        'f3':dict(axe=(0,.9,-.44),long=(1.5,3.),lis=(1.2,1.),fins=.26,voile=.08,vol=12.,rond=4.,libre=1,racine=.2,crane=5,gonfle=(-.5,1.3),nuque=2.55,avance=.05,loin=1.,couvre=1,boucle=.48,ton=.34,creux=.8,lisse=6,larg=(.0015,.0007))}
 CEN=np.array([0,3.,-8.5]);NU,NV=40,10;MU,MV=16,8
 nP,nT,TMAX=360,220,2.75
 def grille(nu,nv,o=0):

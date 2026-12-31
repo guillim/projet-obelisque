@@ -12,7 +12,7 @@ VERSION='v3'
 VISAGES=['p1','f1','h2','h3','f2','h4','h5','f3']   # l'ordre des couches et des lignes ; p1 : le corps h1 quand un passant le porte
 CORPS={'p1':'h1'}
 # carte de référence : 1024 px de large, livrée à `carte` / `carten`
-REGLAGES=dict(peau=2600,peau1=1800,peau2=520,bouche=300,cils=120,pts=3,cheveux=1100,ptsc=5,carte=512,carten=256,bloc=8,blocn=8)
+REGLAGES=dict(peau=2600,peau1=1450,peau2=420,bouche=300,cils=120,pts=3,cheveux=900,ptsc=5,carte=512,carten=256,bloc=8,blocn=8)
 A,H=1024,1536
 ZONE=dict(visage=(0,0,1024,1024),dos=(0,1024,256,256),iris=(256,1024,192,192),blanc=(448,1024,128,128),dent=(576,1024,64,64),gencive=(576,1088,64,64),chignon=(640,1024,384,256),nappe=(0,1280,1024,256))
 tourne=lambda v:np.stack([v[...,2],v[...,1],-v[...,0]],-1)

@@ -24,13 +24,13 @@ import { LARGE_FORME, type Brins, type Tetes3D } from './tete-fichier';
 export const HAUT_TETE = 0.25;
 export const tailleTete = (d: number, p5: number): number => HAUT_TETE * p5 / (2 * Math.max(d, 0.05));
 /** Passages d'un niveau à l'autre (taille à l'écran), avec leur marge ; au-dessous de `brins.rien`, plus un seul brin. */
-export const SEUILS = { pres: 0.125, loin: 0.032, marge: 0.09, brins: { rien: 0.034, tout: 0.34, forme: 0.9 } } as const;
+export const SEUILS = { pres: 0.125, loin: 0.032, marge: 0.09, brins: { rien: 0.034, passant: 0.048, tout: 0.34, forme: 0.9 } } as const;
 export function niveauTete(s: number, avant: number): number {
   const seuil = (v: number, dedans: boolean): boolean => s > v * (dedans ? 1 - SEUILS.marge : 1 + SEUILS.marge);
   return seuil(SEUILS.pres, avant === 0) ? 0 : seuil(SEUILS.loin, avant >= 0 && avant < 2) ? 1 : 2;
 }
-/** Part des brins dessinés à cette taille : continue, nulle avant le passage au troisième niveau. */
-export const partBrins = (s: number): number => { const { rien, tout, forme } = SEUILS.brins; return Math.min(1, Math.max(0, (s - rien) / (tout - rien))) ** forme; };
+/** Part des brins dessinés à cette taille : continue, nulle avant le passage au troisième niveau ; `rien` : plus tôt chez un passant refait (4,5 m à 60°), que l'on croise par dizaines. */
+export const partBrins = (s: number, rien: number = SEUILS.brins.rien): number => { const { tout, forme } = SEUILS.brins; return Math.min(1, Math.max(0, (s - rien) / (tout - rien))) ** forme; };
 /** Part des expressions et du clignement : revenue à rien avant le troisième niveau, qui ne les lit pas. */
 export const partVisage = (s: number): number => Math.min(1, Math.max(0, (s - SEUILS.brins.rien) / 0.012));
 /** Largeur d'un brin quand il en reste une part `f`. */
@@ -266,7 +266,7 @@ export class TetesSculptees {
   poser(visage: number, mats: ArrayLike<number>, off: number, d: number, p5: number, m: Mine, avant: number): number {
     const k = this.n; if (k >= this.places) return -1; this.n++;
     const f = this.f, o = k * F * 4, s = tailleTete(d, p5); let niv = niveauTete(s, avant); if (m.simple && niv < 2) niv = this.simples++ < SIMPLES ? 1 : 2;
-    const part = m.simple ? 0 : partBrins(s) * (1 - Math.abs(m.trame) * (m.trame > 0 ? 1 : 0)) * (m.trame < 0 ? -m.trame : 1), vif = m.simple ? 0 : partVisage(s);
+    const part = m.simple ? 0 : partBrins(s, (this.t.visages[visage].coupe ?? -1) >= 0 ? SEUILS.brins.passant : SEUILS.brins.rien) * (1 - Math.abs(m.trame) * (m.trame > 0 ? 1 : 0)) * (m.trame < 0 ? -m.trame : 1), vif = m.simple ? 0 : partVisage(s);
     f.set(this.fixes[visage], o);
     for (let b = 0; b < 3; b++) for (let j = 0; j < 12; j++) f[o + b * 12 + j] = mats[off + OS[b] * 12 + j];
     f[o + 36] = m.sourire * vif; f[o + 37] = m.surprise * vif; f[o + 38] = m.peur * vif; f[o + 39] = m.colere * vif;
