@@ -54,3 +54,20 @@ it('la caméra suit toujours une pente en entier ; quand le joueur s’écarte d
   fermerZone(NOM, -2); terrasse(9); let avant = solSousCamera(329.5, 0, 334, 0);
   for (let d = 0; d < 8; d += 0.05) { const h = solSousCamera(329.5 - d, 0, 334 - d, 0); expect(h).toBeLessThan(6.6); expect(Math.abs(h - avant), `à ${d.toFixed(2)} m`).toBeLessThan(0.06); avant = h; }
 });
+
+it('un escalier vu de biais ne s’ouvre pas du côté où il monte, un mur à côté du joueur ne compte pas', () => {
+  const vue = (jz: number) => {
+    const dt = 1 / 60, camera = new THREE.PerspectiveCamera(60, L / H, 0.1, 500); camera.position.set(326, jz + 2, 4.5); camera.lookAt(326, jz + 1, 0);
+    viserSujet(326, jz, 0, 0.3, 0.3); for (let i = 0; i < 90; i++) regarderDevant(camera, dt, L, H);
+    // un point du monde, `x` et `z` du jeu, à 2 m devant la caméra
+    return (x: number, z: number) => { const p = new THREE.Vector3(x, z, 2.5), prof = -p.clone().applyMatrix4(camera.matrixWorldInverse).z; p.project(camera); return partDevant((p.x + 1) / 2 * L, (p.y + 1) / 2 * H, prof); };
+  };
+  const mur: (typeof import('@shared/world').SOLIDS)[number] = { kind: 'box', x: 326, y: -2.5, hw: 3, hh: 0.2, z: 40, tag: 'zone-muret' };
+  const poser = (z: (i: number) => number) => ouvrirZone({ nom: NOM, pietons: true, aire: [boiteAire([330, 0, 30, 30])], solides: [mur], trottoirs: [],
+    relief: { x0: 300, y0: -30, pas: 1, nx: N, ny: N, cap: 0, z: Array.from({ length: N * N }, (_, k) => z(k % N)) } }, -2);
+  // la pente monte vers la droite de l'image (x) : le sol à 0,8 m à droite, au ras, reste ; le mur devant le joueur s'ouvre
+  poser(i => 80 * i); let part = vue(groundAt(326, 0));
+  expect(part(326.8, groundAt(326.8, 0) + 0.05)).toBe(0); expect(part(326, groundAt(326, 0) + 1.4)).toBeGreaterThan(0.9); fermerZone(NOM, -2);
+  // terrain plat, terrasse de 9 m qui commence 1 m à droite : rien ne penche
+  poser(i => i > 26 ? 1400 : 500); part = vue(5); expect(part(326.6, 5 + 0.6)).toBeGreaterThan(0.9);
+});
