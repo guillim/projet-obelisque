@@ -140,7 +140,9 @@ describe('la volée qui suit', () => {
     const sc = new THREE.Scene(), vie = buildStreetLife(sc), im = sc.children.find(o => (o as THREE.InstancedMesh).isInstancedMesh && (o as THREE.InstancedMesh).count === vie.birds) as THREE.InstancedMesh, f = vie.vols[0];
     const cam = new THREE.PerspectiveCamera(70, 2, 0.1, 400), foc = { x: f.a[0] + 8, y: f.a[1] }, M = new THREE.Matrix4(), P = new THREE.Vector3(); let t = 100, avant: THREE.Vector3[] = [], saut = 0, pres = 9, loin = 0;
     const image = (juge: boolean): void => {
-      t += 1 / 60; cam.position.set(foc.x, 60, -foc.y); cam.lookAt(foc.x, 0, -foc.y); cam.updateMatrixWorld(); vie.update(t, cam, foc as never, [], undefined as never);
+      // à 30 m : au-delà de 50 m un oiseau n'est plus envoyé (T1226)
+      t += 1 / 60; cam.position.set(foc.x, 30, -foc.y); cam.lookAt(foc.x, 0, -foc.y); cam.updateMatrixWorld(); vie.update(t, cam, foc as never, [], undefined as never);
+      expect(im.count, 'la volée est dessinée').toBeGreaterThanOrEqual(f.n);
       const l: THREE.Vector3[] = []; for (let n = 0; n < f.n; n++) { im.getMatrixAt(n, M); l.push(P.setFromMatrixPosition(M).clone()); }
       if (juge) l.forEach((p, n) => { saut = Math.max(saut, p.distanceTo(avant[n])); }); avant = l;
     };

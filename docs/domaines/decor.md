@@ -14,7 +14,7 @@ The Place de la Concorde at real size and layout (OpenStreetMap and City of Pari
 |---|---|
 | `shared/world.ts`, `shared/map-data.ts`, `marks-data.ts`, `furniture-data.ts`, `tools/map/`, statics, props, turned footprints, golden digests | `docs/domaines/decor/monde.md` |
 | `scene.ts`, `decor/contexte.ts`, `decor/outils.ts`, `decor/fusion.ts`, `decor/fenetre.ts`, the registry `PIECES`, merged meshes, windowing, instances, mesh names the zones rely on | `docs/domaines/decor/maillages.md` |
-| `decor/sol*.ts`, `sol-vie.ts`, `decor/calepinage.ts`, `decor/peinture.ts`, `marks.ts`, `densite.ts`, kerbs, covers, baked ground shadows, standing height | `docs/domaines/decor/sol.md` |
+| `decor/sol*.ts`, `sol-vie.ts`, `decor/calepinage.ts`, `decor/peinture.ts`, `marks.ts`, `densite.ts`, `pigeons-dessin.ts`, kerbs, covers, baked ground shadows, standing height | `docs/domaines/decor/sol.md` |
 | `decor/feuillage.ts`, `decor/arbres*.ts`, `decor/allure.ts`, `saison.ts`, `tools/arbres/`, wind, frost on trees | `docs/domaines/decor/arbres.md` |
 | `facades.ts`, `pierre.ts`, `decor/palais.ts`, `decor/vitrages.ts`, `decor/portes.ts`, `decor/pignon.ts`, `decor/fronton.ts`, `decor/lanternon.ts`, stone, glazing | `docs/domaines/decor/facades.md` |
 | `sculpture.ts`, `ornements.ts`, `decor/monuments.ts`, `decor/chevaux.ts`, `decor/marbre.ts`, obelisk, fountains, statues, pavilions | `docs/domaines/decor/sculpture.md` |

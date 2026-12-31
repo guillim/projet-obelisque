@@ -1,4 +1,4 @@
-# Ambient crowd: placement, walkers, worlds; pigeons (`shared/ambiance.ts`, `shared/pigeons.ts`, `client/src/densite.ts`, `ecarterFoule` in `client/src/jeu/foule.ts`)
+# Ambient crowd: placement, walkers, worlds; pigeons (`shared/ambiance.ts`, `shared/pigeons.ts`, `client/src/densite.ts`, `client/src/pigeons-dessin.ts`, `ecarterFoule` in `client/src/jeu/foule.ts`)
 
 Where the 200 ambient people stand and walk, what reserves ground from them, who leaves at night and at Christmas, and the pigeon flocks. Their bodies: `foule-corps.md`. Distance levels and shadows: `foule-niveaux.md`. Stances, phones, talk: `foule-poses.md`. Reactions of standing people: `concert.md`. How pigeons, scooters and ground wear are drawn: `decor.md`.
 
@@ -23,6 +23,7 @@ Where the 200 ambient people stand and walk, what reserves ground from them, who
 - **Night and Christmas (T170; `ecarterFoule`, `surTrajet`).** At the change of world, screen dark, everyone whose place or whole walk (full width of side steps and pushes, 2.5 m each way) crosses the ski course and the range, or the elephants' track, is out for the stay (`crowd.out`) and returns on leaving. Someone of these already out of the crowd (a friend) strolls like a pedestrian until the return and keeps his reserve place. The concert audience is out of the elephants' reach (tested).
 - **Elephants and people (23 Dec).** Same rules for me and every pedestrian: a standing person met by an elephant falls away from it, a person on the ground is slid sideways (three circles along the body, `rondSurCorps` in `shared/contacts.ts`), and any two-person gesture ends.
 - **Pigeons (T39, T62b; `shared/pigeons.ts`, the client only draws).** `FLOCKS` = 6 flocks (78 birds), local to each phone. They fly off in a staggered burst, with a synthesised wing sound, when the player, another player, a pedestrian or an ambient person comes close, from farther the faster they move (owner, 20 Dec: `FLEE_R` = 4.2 m at a walk, up to 10.2 m at a sprint for the player, `fleeBonus`; `FLEE_P` = 3.5 to 9.5 m for the others), and ahead of any car that would reach them within a second (`CAR_R`, `CAR_T`). They never land within 2 m of someone (`pigeonFree`). `Flock.envols`, `par`, `px`, `py` and `suivre` serve the pigeon lady (`caracteres.md`).
+- **How a pigeon moves is drawing only (T1226, `client/src/pigeons-dessin.ts`).** On the ground: short arcs facing the way they walk, pauses, pecks. In flight: each leaves from where its steps left it and lands where they resume; wings flap at 6.5 Hz and glide a little midway. Nothing of it feeds the simulation; `pigeons-dessin.test.ts` and `caracteres-allure-t870.test.ts` bound the jumps.
 - **Figures are comparable only on the same draw:** frame-time and triangle figures taken on views with ambient people before T114, then before T292, then before T433 are not comparable with later ones.
 
 ## Limits
@@ -45,7 +46,7 @@ One line per test; what each proves in full: `histoire/ambiance.md`, "Checks".
 
 - vitest `t292.test.ts` (T292, 8 tests on the real crowd: from start places 0 to 3, at least 12, 9, 9, 9 people between 6 and 20 m in the field of the first frame (seen red before the hand-placed groups), two walking teams passing there, nobody standing on the way ahead, at least 22 standing with nobody standing within 2.5 m; 200 people and the same draw twice; over 75 % of standing people linked at 1.2 m) …
 - `node test/densite.mjs` (T39 density: game-camera views within the budgets, ambient crowd thinned by the guard, a walker's speed, a walker steering around the standing player, an ambient person punched then returning, pushed aside then returning, a parked car solid on foot, pigeons flying off from the player and from a pedestrian and landing away from people, taking off at 8 m from a runner but not from a walker) …
-- `densite-vie`, `selfie`, `npc`, `friend`, `crepes`, `concert`.
+- `densite-vie`, `pigeons-dessin`, `selfie`, `npc`, `friend`, `crepes`, `concert`.
 - `noel-foule.test.ts` in vitest (T170, the real `jeu/noel.ts`, `jeu/elephants.ts` and `jeu/foule.ts` on `monde-factice.ts`: 150 s of Christmas with nobody of the crowd on the rink or in an object while the strollers skate there, someone drawn out of the crowd not coming back onto the rink, the crowd checked through `changerMonde` at each door, the full width of walkers' side steps, everyone back in place in Paris) …
 - Also (what each proves: history): `t304.test.ts`.
 
