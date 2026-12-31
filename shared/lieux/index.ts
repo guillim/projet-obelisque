@@ -53,6 +53,7 @@ import { lieu as tronchet } from './tronchet';
 import { lieu as tuileries } from './tuileries';
 import { lieu as vendome } from './vendome';
 import { lieu as vignon } from './vignon';
+import { lieu as villiers } from './villiers';
 
 export const LIEUX: ZoneCat[] = [
   amsterdam,
@@ -102,6 +103,7 @@ export const LIEUX: ZoneCat[] = [
   tuileries,
   vendome,
   vignon,
+  villiers,
 ].sort((a, b) => a.rang - b.rang).map(l => l.zone);
 
 export const HORS_JEU: ZoneCat[] = [
