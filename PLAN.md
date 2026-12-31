@@ -24,10 +24,10 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T1231 | **Têtes des passants proches à la même qualité** | review | builder-visual | PR 479, en jeu. Restes : iPhone, défauts à 1 m, carte de couleur. `docs/domaines/personnages/tete.md` |
+| T1233 | Cheveux et barbe des 8 passants proches en brins | review | builder-visual | Fait, + 5 % tenu. Reste : iPhone, moins de relief que le héros. `personnages/tete.md` |
 | T1232 | **Passants de loin ressemblant aux nouveaux** : niveaux moyens, foule et silhouettes reprennent peau, coiffure, barbe et carrure de la personne ; relais sans saut visible | todo | builder-visual | Après T1231, qui garde les visages d'origine : personne ne change au relais. À reprendre au-delà de 28 m : fin de T1231 dans `PROGRESS.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
-| T1300 | Intérieurs automatiques : une rue par commande, rue de la Pépinière | review | builder-devanture | `pres_auto.py <lieu> --rue`. 28 posées sur 72, sans retouche ; `pepiniere` v20, 9,4 texels/m de loin. Suite, rue par rue : « Rues à poser », `devantures-hd.md`. Écartées : plus tard (B1686). Non faits : essais de rendu, iPhone |
+| T1301–T1305 | Intérieurs automatiques, suite : `maubeuge1`, `batignolles`, `elysees`, `malesherbes`, `villiers` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. T1302 (PR 494) : 23 posées sur 42, `batignolles` v3, `clichy` v15. T1301 : 34 sur 53, `maubeuge1` v16. Suite : « Rues à poser », `devantures-hd.md` |
 | T1296 | Saleté des façades : `capucines`, `montmartre`, `peletier`, `maubeuge1` | review | builder-visual | v14, v11, v17, v15 ; `garnier` v13, `fayette` v22, `maubeuge2` v14. 0 triangle, 0 appel ; image − 1,4 à + 2,0 %. Reste : avis du propriétaire |
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
 | T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |
@@ -312,4 +312,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1676 | (T1270) Le paquet de `haussmann` porte deux fois la texture `vitrine` : 0,33 Mio à reprendre à sa prochaine version, comme `opera` v20 (`partage.matieres`). |
 | B1685 | (T1300) `lieu.py augustin` tombe (`atlas_serre`, « lit les rangs ») : pas de pose possible là. |
 | B1686 | (T1300) `t995` tient pour debout des murs que le jeu ôte (clé `<rue>`, `<rue>-<porte>/voisin`) : 8 boutiques écartées. Propriétaire, 31 déc. : plus tard, dans une PR dédiée aux boutiques problématiques de toutes les rues ; vitrine peinte gardée, essai inchangé. |
+| B1710 | (T1301) Façade rasée par le soleil (`lorgnoncie`) : l'essai et le jeu se contredisent sur l'éclairage. Avec B1686. « Aucun mur caché » (`t995`) s'allonge à chaque rue : 75 s seul pour 180. |
+| B1712 | (T1302, T1301) Pièces brillantes (`rapide`, `telephones`) à l'ombre : l'essai de clarté compte autrement que le moteur, 7 boutiques écartées. Avec B1686 (B1711 : même sujet). |
+| B1713 | (T1302) 3 boutiques écartées pour « mur », sans doute la terrasse devant la vitre : à confirmer. Avec B1686. |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |

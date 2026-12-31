@@ -42,7 +42,7 @@ class Tete:
         # l'orbite : une étoile de triangles ferme l'œil derrière le globe, ce n'est pas de la peau
         for cx in(219,293): s.fond|=(np.hypot(s.px[s.T][...,0]-cx,s.px[s.T][...,1]-145.7)<1.6).any(1)
         # les anneaux d'oreilles de f3 : deux pièces à part, à garder telles quelles
-        anneau=lambda t:(m=='f3')&(np.abs(s.px[t][...,0]-230)<21).all(1)&(np.abs(s.px[t][...,1]-402)<12).all(1);s.fond|=anneau(s.T)
+        anneau=lambda t:(m=='f3')&(np.abs(s.px[t][...,0]-230)<21).all(1)&(np.abs(s.px[t][...,1]-402)<12).all(1);s.fond|=anneau(s.T);s.anneaux=np.zeros(len(pos),bool)
         # les cheveux, à tous les niveaux : les cartes découpées, et tout triangle hors de la peau du visage dont les cheveux dominent
         s.garde=np.zeros(len(pos),bool);so=np.unique(s.p.round(3),axis=0,return_inverse=True)[1].ravel()
         def lisiere(t,g):
@@ -53,7 +53,7 @@ class Tete:
             for coupe,t in foule.geo(geometrie(m),n)[-1]:
                 t=t.astype(int)
                 if not coupe: t=t[zone[t].all(1)];c=s.px[t].mean(1);t=t[lisiere(t,anneau(t)|((c[:,0]>256)&(c[:,1]>300)&s.chevelu(t,False))|(~(c[:,1]>425)&~((c[:,0]<175)&(c[:,1]>300))&s.chevelu(t)))]
-                s.garde[t]=True
+                s.garde[t]=True;s.anneaux[t[anneau(t)]]=True
     def lire(s,px): x=np.clip(px,0,510.99);i=x.astype(int);f=x-i;g=lambda a,b:s.C[i[:,1]+b,i[:,0]+a];return (g(0,0)*(1-f[:,:1])+g(1,0)*f[:,:1])*(1-f[:,1:])+(g(0,1)*(1-f[:,:1])+g(1,1)*f[:,:1])*f[:,1:]
     def chevelu(s,T,cou=True):
         """triangles hors du visage (et du cou, dont les mèches qui tombent partagent la place) dont la carte dit surtout « cheveux »"""

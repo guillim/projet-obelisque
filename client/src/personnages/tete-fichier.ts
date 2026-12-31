@@ -16,6 +16,8 @@ export interface Visage {
   peau: Couleur; chev: [Couleur, Couleur]; barbe: [Couleur, Couleur]; larg: [number, number]; taille: number;
   /** Part du battement de cils qui ferme cet œil (son ouverture contre celle du visage de base) ; un bit par sommet du corps : ceux de ses cheveux, qui restent (proches.ts, `garderCheveux`). */
   clin: number; garde?: Uint8Array;
+  /** Passant dont les cheveux sont refaits (T1233) : colonne de ses brins dans le fichier ; −1 : ses cheveux sont encore ceux du corps, et `garde` les marque. */
+  coupe?: number;
 }
 /** Largeur des deux textures de données. */
 export const LARGE_FORME = 1024;
@@ -25,8 +27,8 @@ export interface Tetes3D {
   /** Quatre entiers de 32 bits par sommet, un visage après l'autre : position (3 × 16 bits, `p0` + v × `ps`), normale (octaèdre, 2 × 8), ombre propre
    *  (direction et seuil d'une courbe en S, en douzièmes : `cache_soleil` de livrer.py, 4 × 8), part de ciel, poids de la tête et du cou, minceur (4 × 8). */
   forme: Uint32Array; p0: number[]; ps: number[];
-  /** Points de brins d'un visage (version 2 : ses cils ; ses cheveux et sa barbe sont ceux du corps), et quatre entiers de 32 bits par point : position (3 × 16 bits, 2 m), place le long du brin (douzièmes, 4 bits),
-   *  part de ciel (4), aléa (8), fibre (3 × 8), famille (0 cheveux, 1 barbe, 2 sourcils, 3 cils), rang d'apparition (16), ligne d'expression (16 ; 65535 : aucune). */
+  /** Points de brins d'un visage (version 2 : ses cheveux s'ils sont refaits, et ses cils), et quatre entiers de 32 bits par point : position (3 × 16 bits, 2 m), place le long du brin (douzièmes, 4 bits),
+   *  part de ciel (4), aléa (8), fibre (3 × 8), famille (0 cheveux, 1 barbe, 2 sourcils, 3 cils, 4 rien : la place d'un brin que ce visage n'a pas), rang d'apparition (16), ligne d'expression (16 ; 65535 : aucune). */
   points: number; brin: Uint32Array; brins: Brins[];
   /** Expressions (clin, sourire, surprise, peur, colère), pour les `bouge` premiers sommets puis les cils : `morphe` 5 × 3 entiers par ligne (× `ech` = m), `morphn` 5 normales sur 3 × 5 bits. */
   bouge: number; lignes: number; ech: number; morphe: Int16Array; morphn: Uint16Array;
@@ -61,16 +63,22 @@ export function lireTete(buf: ArrayBuffer): Tetes3D {
   }
   // ---- brins
   const morphe = Int16Array.from(lu('morphe')), lignes = morphe.length / 15, brins: Brins[] = []; let points = 0;
-  for (const [j, f] of ['c', 'b'].entries()) { const q = Float32Array.from(F > 1 && !j ? [] : lu(f + 'q'), v => v / 65535); brins.push({ n: q.length, k: e.pts[j], q }); points += q.length * e.pts[j]; }
+  for (const [j, f] of ['c', 'b'].entries()) { const q = Float32Array.from(lu(f + 'q'), v => v / 65535); brins.push({ n: q.length, k: e.pts[j], q }); points += q.length * e.pts[j]; }
   const brin = new Uint32Array(Math.ceil(points * F / LARGE_FORME) * LARGE_FORME * 4), b16 = new Uint16Array(brin.buffer), b8 = new Int8Array(brin.buffer), G = F > 1 ? null : lu('bg'), M = lu('bm');
   // position, part de ciel et aléa d'un point, selon le format
   const P = new Int32Array(points * F * 3), O = new Uint8Array(points * F), A = new Uint8Array(points * F);
-  if (F > 1) { const x = lu('bx'), al = lu('ba'), { k } = brins[1]; O.fill(15); for (let v = 0; v < F; v++) for (let p = 0; p < points; p++) { const d = v * points + p; for (let y = 0; y < 3; y++) P[d * 3 + y] = x[(p * F + v) * 3 + y]; A[d] = al[Math.floor(p / k)]; } }
-  else for (let p = 0, j = 0; j < 2; j++) { const f = 'cb'[j], r = lu(f + 'r'), d = lu(f + 'e'), oc = lu(f + 'o'), al = lu(f + 'a'), { n: nb, k } = brins[j];
-    for (let i = 0; i < nb; i++, p += k) for (let y = 0; y < 3; y++) { let a = r[i * 3 + y], v = 0; for (let s = 0; s < k; s++) { if (s) { v += d[(i * (k - 1) + s - 1) * 3 + y]; a += v; } P[(p + s) * 3 + y] = Math.round(a / QB * Q2); O[p + s] = oc[i * k + s]; A[p + s] = al[i]; } } }
+  // famille des brins de chaque chevelure refaite : 0, ou 1 pour ses cheveux fins (et une barbe)
+  const Fr = visages.filter(v => v.coupe! >= 0).length, fin = F > 1 ? lu('cg') : [];
+  // une famille rangée en racines et écarts seconds : `c`, colonne du visage parmi les `C` du tableau ; `o` : son premier point
+  const derouler = (j: number, c: number, C: number, o: number): void => { const f = 'cb'[j], r = lu(f + 'r'), d = lu(f + 'e'), oc = lu(f + 'o'), al = lu(f + 'a'), { n: nb, k } = brins[j], w = (k - 1) * 3; if (r.length !== nb * C * 3) throw new Error('tête : brins');
+    for (let i = 0, p = o; i < nb; i++, p += k) for (let y = 0; y < 3; y++) { let a = r[(i * C + c) * 3 + y], v = 0; for (let s = 0; s < k; s++) { if (s) { v += d[(i * C + c) * w + (s - 1) * 3 + y]; a += v; } P[(p + s) * 3 + y] = Math.round(a / QB * Q2); O[p + s] = oc[(i * C + c) * k + s]; A[p + s] = al[i]; } } };
+  if (F > 1) { const x = lu('bx'), al = lu('ba'), { k } = brins[1], o = brins[0].n * brins[0].k;
+    for (let v = 0; v < F; v++) { if (visages[v].coupe! >= 0) derouler(0, visages[v].coupe!, Fr, v * points);
+      for (let p = 0; p < points - o; p++) { const d = v * points + o + p; for (let y = 0; y < 3; y++) P[d * 3 + y] = x[(p * F + v) * 3 + y]; A[d] = al[Math.floor(p / k)]; O[d] = 15; } } }
+  else { derouler(0, 0, 1, 0); derouler(1, 0, 1, brins[0].n * brins[0].k); }
   const a = [0, 0, 0];
   for (let v = 0; v < F; v++) for (let j = 0, p = 0; j < 2; j++) { const { n: nb, k, q } = brins[j];
-    for (let i = 0; i < nb; i++) { const g = j ? G ? G[i] : 3 : 0;
+    for (let i = 0; i < nb; i++) { const g = j ? G ? G[i] : 3 : F === 1 ? 0 : visages[v].coupe! < 0 ? 4 : fin[i * Fr + visages[v].coupe!];
       for (let s = 0; s < k; s++, p++) {
         const d = v * points + p, m0 = (d - (s ? 1 : 0)) * 3, m1 = (d + (s < k - 1 ? 1 : 0)) * 3; let l = 0; for (let y = 0; y < 3; y++) { a[y] = P[m1 + y] - P[m0 + y]; l += a[y] * a[y]; } l = 127 / (Math.sqrt(l) || 1);
         for (let y = 0; y < 3; y++) { b16[d * 8 + y] = P[d * 3 + y]; b8[d * 16 + 8 + y] = Math.round(a[y] * l); }
