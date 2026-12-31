@@ -20,7 +20,8 @@ beforeAll(async () => {
 }, 120000);
 
 // mesuré le 26 déc. : 122 programmes, 3,96 M de caractères (130 et 9,85 M avant T456, même compte)
-const PLAFOND = { programmes: 124, caracteres: 4_150_000 };
+// T1230 : trois de plus pour les têtes sculptées (tête, la même en fondu, brins), quel que soit le nombre de visages
+const PLAFOND = { programmes: 127, caracteres: 4_300_000 };
 
 const vivant = (s: string) => preparer(s).code.replace(/\s+/g, ' ').trim();
 describe('T456 : textes de Three.js élagués', () => {

@@ -24,7 +24,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T1230 | **Nouvelle tête du héros dans le jeu** (propriétaire, 31 déc. : « we should definitely implement that », fluidité d'abord) : tête ICT-FaceKit (MIT) allégée, peau, yeux, cheveux et barbe à nous, cinq expressions, niveaux selon la distance | doing | builder-visual | Maquette approuvée ; mini-mesure +5 % au plus |
+| T1230 | **Nouvelle tête du héros dans le jeu** (propriétaire, 31 déc. : « we should definitely implement that », fluidité d'abord) | review | builder-visual | Joueur h1 : tête sculptée à toute distance, 3 niveaux (5 177, 2 703, 759 triangles), cinq expressions, paupières. Mini-mesure : −6,5 à +3,2 %, sur quatre vues. Reçu + 830 187 octets, carte graphique + 470 560. Reste : avis sur iPhone, essais de rendu, étreinte et coup vus de près. `docs/domaines/personnages/tete.md` |
 | T1231 | **Têtes des passants proches à la même qualité** : même maillage et mêmes programmes, visages, âges, peaux et coiffures variés, hommes et femmes | todo | builder-visual | Après T1230 (mêmes fichiers) |
 | T1232 | **Passants de loin ressemblant aux nouveaux** : niveaux moyens, foule et silhouettes reprennent peau, coiffure, barbe et carrure de la personne ; relais sans saut visible | todo | builder-visual | Après T1231 |
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
@@ -213,6 +213,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B1627 | (T1203) Encore au-dessus de 60 s sur GitHub après la coupe : les deux marches de `t1111-mobilier-partout` (9,6 et 7,3 s sur le Mac, une boucle sur toutes les zones aux compteurs cumulés, plus 2 s de préparation par fichier) et `t1084-bassins` (Tuileries seules, deux essais de 5 et 6 s). À alléger dans le calcul, ou à couper par zone si les compteurs le permettent. |
 | B1628 | (T1203) `durees-essais.json` garde `t1130`, qui n'a plus de fichier. |
 | B1629 | (T1204) Si le choix des essais échoue dans un seul lot d'une PR (erreur passagère de Git), ce lot partage « tout » quand les autres partagent le choix : des essais choisis peuvent ne tourner nulle part, sans rouge. Lu dans `selection.mjs` et `check.mjs`, jamais observé |
+| B1640 | (T1230) Tête sculptée de près : ombre nette du nez sur la joue (l'ombre propre est cuite par sommet) et mèches qui bougent au vent et à la course. |
 
 ## For later: multiplayer and server deployment
 

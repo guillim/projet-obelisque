@@ -38,7 +38,7 @@ Everything the game will draw exists before the first frame of play. The order o
 ## Checks
 
 - `test/premier-dessin.test.ts` (vitest, T474, whole game on the fake card of `faux-page.ts`, which now gives each program's real attributes: one draw of at most a triangle per state, nothing new when all is drawn again, the pack's real bodies and their fades find the states of their templates, no program linked while the scene is hidden)
-- `test/elague.test.ts` (vitest, T456: every pruned chunk gives the same code under 60 random sets of defines; no program or light at load uses a pruned feature; ceilings on the number, 124, and total size, 4.15 M characters, of the load's programs; `T456_MESURE=1` prints them with `--silent=false`). `test/programmes.test.ts` checks the pruned words in every world.
+- `test/elague.test.ts` (vitest, T456: every pruned chunk gives the same code under 60 random sets of defines; no program or light at load uses a pruned feature; ceilings on the number, 127, and total size, 4.3 M characters since the sculpted head (T1230), of the load's programs; `T456_MESURE=1` prints them with `--silent=false`). `test/programmes.test.ts` checks the pruned words in every world.
 - `node test/demarrage.mjs` (T34, real loop in `#boucle` mode: no new shader program, texture or geometry buffer after the tap while walking, acting, driving, at the concert and around the square; loading indicator when tapping early; guard calibration before the tap, simulated clock, iPhone report; on the Mac GPU since T85, see `tests.md`)
 
 History, measurements and replaced versions: `histoire/prechauffe.md` (search it, do not read it whole).

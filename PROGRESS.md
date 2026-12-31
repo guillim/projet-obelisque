@@ -11936,3 +11936,23 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - **Plusieurs PR ensemble** (calculé, non mesuré : file de 20 machines servie dans l'ordre, passages à 10 s d'écart, durées de lots mesurées ; le calcul retrouve à 8 à 12 s près les passages seuls). Fin de chaque passage, en secondes : 7 lots 369 / 369 / 384 ; 16 lots 186 à 191 / 301 / 403 à 407. La deuxième PR finit plus tôt qu'à sept, la troisième 20 s plus tard. Temps de machine des lots : 1911 s à 7, environ 2040 à 16.
 - **Sous 2 min : pas atteint** (3 min 15). Le plus long lot fait la durée : attente jusqu'à 22 s, mise en place jusqu'à 26 s, essais jusqu'à 172 s, puis 4 s de « Vérifications ». Les machines ne vont pas à la même vitesse : pour 496 s prévues par lot, 304 à 669 s mesurées (rapport médian par fichier de 0,73 à 1,44). Fichiers les plus longs : 86 à 91 s (`chute-avant`, `t1111-mobilier-partout-1`, `file-joueur`). Dix-huit lots au plus tiendraient, sans place pour une autre PR. Pour 90 s d'essais sur la machine la plus lente, il faudrait descendre d'environ 6950 à 4000 s de fichiers (calcul) et couper les fichiers de plus de 60 s (B1627).
 - **Non vérifié** : un vrai passage de PR (choix d'essais sur 16 lots, plusieurs PR à la fois), le travail `durees` après la fusion. Vitest entier local et essais de rendu non lancés.
+
+## T1230 : tête sculptée du héros dans le jeu (31 décembre)
+
+- **Source** : la maquette approuvée (ICT-FaceKit, MIT ; peau, yeux, cheveux, barbe et personne inventée par nos scripts). Chaîne dans `tools/humans/tete/`, règles dans `docs/domaines/personnages/tete.md`.
+- **Fichiers livrés** : `v1-h1-tete.txt` 201 915 caractères (3 313 sommets, 1 068 mobiles, cinq formes, brins à 5 points ou moins), deux cartes ASTC 512 px de 314 136 caractères et 235 280 octets chacune sur la carte graphique. Page 4 991 426 → 5 015 599 octets, reçu du paquet 9 977 026 → 10 807 213, carte graphique du paquet 6 291 840 → 6 762 400. Programmes 124 → 127, 4 105 965 → 4 232 784 caractères (plafonds relevés à 127 et 4 300 000).
+- **Paliers comparés** à poses identiques (banc hors jeu, densité 2, triangles de l'image entière, de près puis à la caméra du jeu ; maquette approuvée : 477 165 et 176 991) :
+
+| palier | brins cheveux / barbe / sourcils | points par brin | de près | caméra du jeu | caractères | carte graphique |
+|---|---|---|---|---|---|---|
+| 1 | 2 400 / 1 500 / 260 | 6 | 46 517 | 13 889 | 1 698 607 | 1 048 608 |
+| 2 | 1 800 / 1 000 / 160 | 5 | 33 266 | 11 688 | 1 250 219 | 759 584 |
+| 3, livré | 1 300 / 700 / 120 | 5 | 27 298 | 11 016 | 830 187 | 470 560 |
+| 4 | 700 / 300 / 60 | 4 | 17 767 | 9 476 | 490 443 | 262 176 |
+
+- **Où la perte se voit** : au palier 4, de près. Les brins à 4 points se brisent en segments droits au sommet du crâne, la mèche du front fait des marches, le bord des cheveux devient net. À la caméra du jeu, les quatre se valent. Écarts de tous les paliers avec la maquette, de près : pas d'ombre nette du nez, barbe un peu plus lisse ; peau moins orange, voulu.
+- **Mini-mesure** (rendu logiciel, 6 paires, A = `fd94b8459`) : `t1161-dos` −1,1 %, `visage` −3,7 %, `t1161-pres` −6,5 %, `t1161-six` +3,2 %. Ensuite seuls des pixels de la carte de couleur ont changé (bord des cheveux) et `main` a été fusionné : non remesuré.
+- **Appels / triangles** avant → après : `t1161-dos` 60 / 100 283 → 61 / 101 882 ; `t1161-pres` 56 / 97 865 → 57 / 109 642 ; `t1161-six` 62 / 151 808 → 63 / 158 204 ; `visage` 95 / 135 270 → 96 / 154 023.
+- **Pièges** : la frange d'or du corps blanchissait la barbe contre le soleil (`BORD_POIL`) ; le trait entre les dents venait du vide derrière elles (ruban de fond couleur dent) ; un bord de coque plein dessine un casque sur le front, un bord effilé partout laisse les mèches des côtés en peigne : seul le front s'effile.
+- **Essais** : `tete-heros.test.ts` (14), vus en échec sans la marge, avec un programme par visage, avec l'ombre portée, sans `SANS_TETE`, avec la tête donnée au passant, avec l'expression gardée au loin.
+- **Non fait** : iPhone, essais de rendu, vitest entier, étreinte et coup regardés image par image de près, conducteur en voiture, dissolution regardée dans le jeu.
