@@ -66,7 +66,7 @@ def construire(nom, fiche):
     sim, vie, mailles, textures, mats, comptes, copies = B.rendre()
     p = f['paquet']['style']['partage']; ici = 0 if nom == entier else 1; Y = p['y']; rl = B.rl
     retour = RepereLieu(*rl.lieu(0, 0), 90.0 - math.degrees(rl.a)); poses = np.array(next(c for c in copies if c['nom'] == 'platanes')['poses'], float).reshape(-1, 5)
-    A = np.array([(*rl.lieu(q[0], -q[2]), q[4]) for q in poses]); parts = ([], [])
+    A = np.array([(*rl.lieu(q[0], -q[2]), q[4]) for q in poses]); parts, doubles = ([], []), []
     for e in mailles:
         if e.get('modele') and not e['nom'].startswith('du-voisin-'): continue
         m = e['m']; retour.maille(m)
@@ -84,12 +84,15 @@ def construire(nom, fiche):
             d = (Maille(m.attrs, m.fixes), Maille(m.attrs, m.fixes)); xm, ym = p['murs']
             for lot, y in zip(trancher(m, 'x', xm), (ym, Y)):
                 for a, b in zip(d, trancher(lot, 'y', y)): joindre(a, b)
-                # l'immeuble du nord, tout au parent, est aussi dans l'enfant là où l'on passe à son pied : mêmes faces, mêmes teintes, rien ne se voit quand les deux sont là ; ses commerces y ont leur relief, et du plat pour leurs images, qui voudraient leur feuille (T570)
-                if y > Y and not e['nom'].endswith(('-boutiques-ombre', '-boutiques-verre')): joindre(d[1], trancher(trancher(lot, 'y', Y - RECOUVRE)[1], 'y', y)[0])
+                # l'immeuble du nord, tout au parent, est aussi dans l'enfant là où l'on passe à son pied. T1270 : dans ses `repli-*` (`doubler`), que le jeu ne dessine que sans le parent : jamais deux teintes pour un même mur ; ses commerces y ont leur relief, et du plat pour leurs images, qui voudraient leur feuille (T570)
+                if y > Y and not e['nom'].endswith(('-boutiques-ombre', '-boutiques-verre')):
+                    b = trancher(trancher(lot, 'y', Y - RECOUVRE)[1], 'y', y)[0]
+                    if ici == 0: joindre(d[1], b)
+                    elif b.tri(): doubles.append(dict(e, m=b))
         for k in (0, 1):
             if d[k].tri(): parts[k].append(dict(e, m=d[k]))
     moi, lui = parts[ici], parts[1 - ici]; pre = 'loin-' + p['enfant'] if ici == 0 else 'repli'
-    moi = fusionner(moi, entier, nom); far = lointain(B, moi, lui, pre, Y, 1 - 2 * ici, A, textures, mats)
+    moi = fusionner(moi, entier, nom); far = lointain(B, moi + doubles, lui, pre, Y, 1 - 2 * ici, A, textures, mats); doubler(far, doubles)
     pans = F.fiches()[p['enfant']]['paquet']['style'].get('aire_pans') if ici else None      # T710 : l'aire de l'enfant écrite boîte à boîte, avec les pans coupés des raccords de largeur : le parent garde la sienne
     aire = [q for q in ([a, *((b, min(e, Y)) if ici == 0 else (max(b, Y - RECOUVRE), e)), c, *t] for a, b, c, e, *t in pans or B.aire) if q[2] - q[1] > 1.0]
     aire = [rl.boite([(a + c) / 2, (b + e) / 2, (c - a) / 2, (e - b) / 2, *t]) for a, b, e, c, *t in aire]
@@ -163,6 +166,16 @@ def lointain(B, moi, lui, pre, Y, sens, A, textures, mats):
     if sens < 0:                                                                 # au-delà du carrefour, la chaussée des rues d'après, sous les façades du fond
         uv = B.Fe.uv(3.0, 60.0); S.face([(-60, -500, -0.15), (60, -500, -0.15), (60, -60, -0.15), (-60, -60, -0.15)], (0, 0, 1), uv=[uv] * 4)
     return [dict(nom=pre + '-sol', mat='z-sol', m=S, ombre=1), dict(nom=pre + '-volumes', mat='vcFlat', m=V)] + [dict(nom=pre + k[1:], mat=k, m=m) for k, m in L.items() if m.tri()]
+
+
+def doubler(far, doubles):
+    """T1270 : verse dans les `repli-*` les faces du parent que l'enfant a en double, sans celles que sa vue lointaine a déjà. Le parent peut être sali et l'enfant non
+    (atlas et couleurs) : le jeu cache `repli-*` dans l'image même où il montre le parent, un seul des deux se dessine."""
+    cle = lambda m: [tuple(sorted(map(tuple, t))) for t in np.round(np.asarray(m.a['position'], float).reshape(-1, 3) * 100).astype(int)[np.asarray(m.idx, int).reshape(-1, 3)]]
+    for e in doubles:
+        k = PIERRE.get(e['mat'], e['mat']); k = TONS.get(k, k); q = next(f['m'] for f in far if f['mat'] == k); la = set(cle(q))
+        g = np.array([c not in la for c in cle(e['m'])])
+        if g.any(): joindre(q, morceau(e['m'], g), 'ombre' in e['mat'] and k != e['mat'] and q.n() > 0)
 
 
 def cuire(V, m, textures, feuille, gain):
