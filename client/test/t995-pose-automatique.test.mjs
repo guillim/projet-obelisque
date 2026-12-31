@@ -30,7 +30,21 @@ describe('T995 : pose automatique des intérieurs', () => {
     const n = q.mailles.find(a => a.mat !== 'vcFlat').att.normal.a; let faces = 0; for (let i = 0; i < n.length; i += 3) if (n[i] * VERS[0] + n[i + 1] * VERS[1] + n[i + 2] * VERS[2] > 0) faces++;
     expect(faces / (n.length / 3)).toBeLessThan(0.5);
   });
+  /** Jusqu'où peut monter un triangle que le lieu cède à une boutique posée : le décor de sa façade, vitrine peinte comprise, au haut de la boutique ; un mur au nu de la façade, au bas du bandeau ; un mur caché derrière
+   *  la glace, au plafond de la salle (2,97 m). T1230 : le mur caché se reconnaît à sa profondeur, plus au nom de sa maille : rue d'Amsterdam, le bâti en range, à plus de 0,60 m de la glace, avec le mobilier des façades.
+   *  Il faut le triangle entier derrière la glace : un seul sommet au nu de la façade, et c'est du décor. */
+  const plafond = (nom, q, haut, zh) => { const decor = /-boutiques-|-mobilier/.test(nom), cache = q.every(([, d]) => d <= -0.055); return ([, d]) => decor ? (cache ? Math.max(haut + 0.01, 2.97) : haut + 0.01) : d > -0.055 ? zh + 0.01 : 2.97; };
+  it('T1230 : un mur caché se juge à sa profondeur ; le décor de la façade garde sa borne, dans la même maille', () => {
+    const q = (...d) => d.map((x, i) => [i, x, 2.96]), bornes = (nom, t, haut = 2.93) => t.map(plafond(nom, t, haut, 2.6)).map(x => +x.toFixed(3));
+    for (const nom of ['x-mobilier1', 'x-boutiques-soleil', 'x-pierre']) expect(bornes(nom, q(-0.62, -0.62, -0.62)), nom).toEqual([2.97, 2.97, 2.97]);
+    for (const nom of ['x-mobilier1', 'x-boutiques-soleil']) {
+      for (const d of [[0.02, 0.02, 0.02], [0, -0.62, -0.62], [-0.05, -0.05, -0.05]]) expect(bornes(nom, q(...d)), `${nom} ${d}`).toEqual([2.94, 2.94, 2.94]);
+      expect(bornes(nom, q(-0.7, -0.7, -0.7), 3.1), 'la vitrine peinte d\'une boutique haute').toEqual([3.11, 3.11, 3.11]);
+    }
+    expect(bornes('x-pierre', q(0, -0.62, -0.62))).toEqual([2.61, 2.97, 2.97]);
+  });
   it('le lieu cède la carte peinte et le châssis, garde l\'enseigne et la glace ; aucune photo n\'est prise ni posée pour elles', async () => {
+    const hauts = [];      // toutes les boutiques d'un coup : l'essai s'arrêtait à la première (T1230)
     for (const z of LIEUX) {
       const paq = await lire(z), etat = JSON.parse(fs.readFileSync(new URL(`../../tools/lieux/${z.nom}/simple.json`, import.meta.url), 'utf8'));
       for (const p of fichePres(z.nom).filter(a => a.auto)) {
@@ -38,11 +52,12 @@ describe('T995 : pose automatique des intérieurs', () => {
         for (const m of paq.mailles) {
           let o = m.idx.length - 3 * (m.coupes ?? []).reduce((n, c) => n + c[1], 0); const place = i => [0, 1, 2].map(k => { const v = 3 * m.idx[i + k], P = m.att.position.a; return [...vers(p, P[v], -P[v + 2]), P[v + 1]]; });
           if (/verre/.test(m.nom)) for (let i = 0; i < o; i += 3) if (place(i).every(([s, d, h]) => Math.abs(s) < p.demi && Math.abs(d) < 0.05 && h < p.haut + 0.05)) glace++;
-          for (const [cle, n] of m.coupes ?? []) { if (cle === `pres/${p.cle}`) for (let i = o; i < o + 3 * n; i += 3) if (!/-sol$/.test(m.nom)) { cedes++; for (const [, d, h] of place(i)) expect(h, p.cle).toBeLessThan(/-boutiques-|-mobilier/.test(m.nom) ? p.haut + 0.01 : d > -0.055 ? releve(z, p).zh + 0.01 : 2.97); } o += 3 * n; }
+          for (const [cle, n] of m.coupes ?? []) { if (cle === `pres/${p.cle}`) for (let i = o; i < o + 3 * n; i += 3) if (!/-sol$/.test(m.nom)) { cedes++; const q = place(i), borne = plafond(m.nom, q, p.haut, releve(z, p).zh); if (q.some(x => !(x[2] < borne(x)))) hauts.push(`${z.nom} ${p.cle}, ${m.nom} : ${Math.max(...q.map(x => x[2])).toFixed(3)} m de haut, à ${Math.max(...q.map(x => x[1])).toFixed(2)} m de la façade`); } o += 3 * n; }
         }
         expect(cedes, p.cle).toBeGreaterThan(20); expect(glace, p.cle).toBeGreaterThanOrEqual(2);
       }
     }
+    expect([...new Set(hauts)]).toEqual([]);
   });
   /** Aire d'un triangle entre des bornes [(axe, bas, haut)], repère (long du mur, rue, haut). */
   const rogner = (q, bornes) => {

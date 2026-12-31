@@ -11911,15 +11911,23 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 
 `pres_auto.py amsterdam --poser --batir`, sans retouche ; un agent de devanture passera plus tard, numéro par numéro.
 
-- **Posé** : 42 façades sur 61. Hôtel 8, vêtements 6, restaurant et opticien 5, restauration rapide et café 3, boulangerie, coiffeur et bazar 2 chacun, pharmacie, librairie, agence, téléphones, cave et chocolatier 1 chacun. `singes`, faite à la main, est intacte.
-- **Posé puis retiré** (décision du propriétaire, 31 déc.) : `amcadets`, `ampharma2`, `ampassepied`, une étoile de soleil qu'aucune variante de 0 à 11 n'éteint (B1630). `pres_auto.py amsterdam --retirer`, puis `clichy` et `havre` recoupés depuis leur paquet de `main` : devanture, vitrine peinte et mur de dos de la v20 rendus au triangle près, ni paquet ni entrée de fiche.
+- **Posé** : 37 façades sur 61. Hôtel 8, vêtements 6, restaurant et opticien 5, café 3, boulangerie, coiffeur et bazar 2 chacun, restauration rapide, pharmacie, librairie et chocolatier 1 chacun. `singes`, faite à la main, est intacte.
+- **Posé puis retiré** (décision du propriétaire, 31 déc.), huit boutiques à reprendre par l'agent de devanture. `pres_auto.py amsterdam --retirer`, puis `clichy` et `havre` recoupés depuis leur paquet de `main` : devanture, vitrine peinte et mur de dos de la v20 rendus ; seuls changent quelques triangles de sol et de murs mitoyens, recoupés pour les boutiques d'à côté. Ni paquet ni entrée de fiche.
+
+| Retirée (façade) | Métier | Pourquoi |
+|---|---|---|
+| `amcadets`, `ampharma2`, `ampassepied` | restaurant, pharmacie, restaurant | étoile de soleil qu'aucune variante de 0 à 11 n'éteint (B1630) |
+| `amvizir` 6,5 m, `ambrochecoin` 4,8 m, `ampixelou` 3,05 m | restauration rapide (2), téléphones | `t743`, clarté : écart 0,021, 0,031 et 0,106 pour 0,02 ; les sommets luisants (rugosité 51) des murs de côté |
+| `amquille` 3,05 m | cave | `t743`, 146 sommets lus pour 300 : presque tout y est en modèles posés |
+| `amcourrier` 8 m | agence | `t995`, 2 315 triangles pour 2 640 ; 2 593 à la meilleure variante |
+
 - **Non posé** : `ampecule`, `amsante`, `amdupotager`, `amaudition`, `ampotager` (local vide) ; `amoswald`, `amcarats`, `amcordonnier`, `ambouchon`, `amquatre` (2,4 m, trop étroit) ; `amjadeline`, `ampoke`, `ambol` (cantine asiatique, T1061) ; `ammarche` (supérette) ; `amvapeurs` (écran).
-- **Poids** : `amsterdam` v20 → v21, 1 627 096 → 1 638 100 octets, +516 triangles ; `clichy` v13 → v14, +44 octets ; `havre` v28 → v29, +292 octets (2 070 308 sur 2 097 152, il en reste 26 844). 42 paquets de boutique, 915 136 octets en tout, chargés un par un à l'approche ; le plus lourd, `amcaraque`, 38 468.
+- **Poids** : `amsterdam` v20 → v21, 1 627 096 → 1 636 820 octets, +456 triangles ; `clichy` v13 → v14, +44 octets ; `havre` v28 → v29, +292 octets (2 070 308 sur 2 097 152, il en reste 26 844). 37 paquets de boutique, 817 528 octets en tout, chargés un par un à l'approche ; le plus lourd, `amcaraque`, 38 468.
 - **Machine** : 7 min 46 s pour poser et bâtir, 4 min environ pour refaire après deux changements de `variante` : `amoptcont` 3 → 5 (deux étoiles éteintes), `ampharma2` 1 → 3 (une sur deux).
 - **À l'image** : 24 boutiques de face et de biais, trois vues de la rue. Ni lame grise, ni mur debout, ni trou vus. L'échange se voit : les livres peints de `amquille` deviennent une cave, les mannequins de `amgriffes` disparaissent.
 - **Trois pièces au plus à la fois** (`PRES.MONTREES`) : rue étroite, petites boutiques des deux côtés. En arrivant d'un coup à 7 m en face de `ampoucinet`, `amgrandoptique` ou `amberlingot`, trois voisines étaient déjà montrées et la vitrine d'en face restait peinte ; à 3,5 m, sur le trottoir, sa pièce est là.
 
-**Contrôles adaptés aux petites façades** (décision du propriétaire, 31 déc.). Petite : moins de 4 m au relevé, soit 22 des 72 façades posées de tous les lieux (18 ici, 2 à `tronchet`, 2 à `mathurins`). À 4 m et plus, les bornes sont exactement celles d'avant, et un essai le vérifie façade par façade.
+**Contrôles adaptés aux petites façades** (décision du propriétaire, 31 déc.). Petite : moins de 4 m au relevé, soit 20 des 67 façades posées de tous les lieux (16 ici, 2 à `tronchet`, 2 à `mathurins`). À 4 m et plus, les bornes sont exactement celles d'avant, et un essai le vérifie façade par façade.
 
 | Essai | Avant, et toujours à 4 m et plus | Sous 4 m | Boutiques rendues vertes | Casse essayée, puis remise |
 |---|---|---|---|---|
@@ -11928,15 +11936,10 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 
 Hôtel : deux garnitures seulement jusqu'à 5,30 m, quatre à 6,35 m (variantes 0 à 7 mesurées sur neuf largeurs).
 
-**Encore rouges : la taille n'y est pour rien, rien n'a été adapté** (B1631) :
+**Deux contrôles corrigés, sans toucher à une borne chiffrée** (décision du propriétaire, 31 déc.) :
 
-| Essai | Boutiques, largeur | Mesure | Pourquoi ce n'est pas la taille |
-|---|---|---|---|
-| `t743`, clarté | `amvizir` 6,5 m, `ambrochecoin` 4,8 m, `ampixelou` 3,05 m | écart 0,021, 0,031 et 0,106 pour 0,02 | défaut de clarté, borne hors de l'accord ; les sommets luisants (rugosité 51) des murs de côté |
-| `t743`, sommets lus | `amquille` 3,05 m | 146 pour 300 | trois autres boutiques de 3,05 m en ont 328 à 368 : c'est la cave, presque tout en modèles posés |
-| `t995`, triangles | `amcourrier` 8 m | 2 315 pour 2 640 | façade large, garniture d'agence légère ; 2 593 à la meilleure variante |
-| `t995`, hauteur cédée | `ammilet` 3,1 m ; l'essai s'arrête à la première, onze autres suivent, dont `ampoucinet` 7 m, `amextreme` 8 m, `ammiche` 6,35 m | 2,96 m pour 2,941 | un mur caché, à plus de 0,60 m derrière la glace, est rangé ici dans `mobilier`, que l'essai juge comme du décor de façade |
-| `b1108`, retours | `amestuaire` 4,8 m, `ampoucinet` 7 m | trous de 0,3 à 0,5 m de haut, aux deux bouts, pierre voisine à 6 cm | socle de la maison voisine, cas que `SOUBASSEMENTS` excepte aux Mathurins |
+- **`t995`, mur caché cédé par le lieu.** L'essai le jugeait au nom de sa maille : ici, le bâti est rangé avec le mobilier des façades, et se voyait refuser les 2,97 m (le plafond de la salle) permis à un mur caché. Il le reconnaît maintenant à sa profondeur : le triangle entier derrière la glace. Dix façades en avaient besoin, toutes ici, avec un mur haut de 2,96 m, à 0,62 m au moins de la glace : `ammilet`, `amlame`, `ammarlowe`, `amnika`, `ammalina`, `ampoucinet`, `amextreme`, `amcabourg`, `amgrandoptique`, `ammiche` (deux autres sont parties avec le retrait). L'essai les donne toutes d'un coup au lieu de s'arrêter à la première. Casse sur `ammilet` : ce mur monté à 3,06 m, ou avancé à 2 cm de la façade, est refusé.
+- **`b1108`, socle du voisin.** `amestuaire` et `ampoucinet` rejoignent `SOUBASSEMENTS` : à chaque bout, la pierre d'à côté a un socle de 0,50 m avancé de 6 cm, devant un mur à fleur que le retour touche bien. L'exception, resserrée pour les sept boutiques de la liste, ne vaut que sous 0,60 m et là où un socle dépasse vraiment le mur ; le retour doit alors toucher ce mur, à 3 cm près. Casse : retour reculé de 4 cm au pied, rouge à 0,3 m ; reculé en haut, rouge à 2,5 m et 2,7 m. Vu en passant : ce socle n'a pas de face d'about, ni ici ni aux Mathurins ; de biais on y voit le mur derrière lui, pas le ciel.
 
 **Outil, première correction : sans effet sur les paquets.** L'essai T1056 de `garnitures-metiers` dépassait ses dix minutes (766 s ici, 390 s sur `main`, les deux en même temps) : `ouvrir_chez` demandait `effacee` pour chaque boutique de chaque maille, et relisait toutes les fiches à chaque fois ; chaque rue posée l'allongeait. La réponse sert maintenant à toute la rue. Rue refaite de zéro avec l'outil corrigé : paquets, fiches et versions identiques à l'octet ; coupe du lieu et des voisins 192 s → 95 s.
 

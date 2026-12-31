@@ -1178,19 +1178,6 @@
     "haut": 3.31
    },
    {
-    "cle": "amvizir",
-    "metier": "rapide",
-    "auto": true,
-    "variante": 0,
-    "version": 1,
-    "x": -209.659,
-    "y": 1396.569,
-    "nx": 0.911275,
-    "ny": 0.411799,
-    "demi": 3.25,
-    "haut": 3.004
-   },
-   {
     "cle": "ampharma",
     "metier": "pharmacie",
     "auto": true,
@@ -1295,19 +1282,6 @@
     "haut": 2.505
    },
    {
-    "cle": "ambrochecoin",
-    "metier": "rapide",
-    "auto": true,
-    "variante": 1,
-    "version": 1,
-    "x": -154.392,
-    "y": 1303.518,
-    "nx": -0.911955,
-    "ny": -0.41029,
-    "demi": 2.4,
-    "haut": 2.911
-   },
-   {
     "cle": "amestuaire",
     "metier": "hotel",
     "auto": true,
@@ -1345,19 +1319,6 @@
     "ny": -0.410285,
     "demi": 4.0,
     "haut": 3.1
-   },
-   {
-    "cle": "amcourrier",
-    "metier": "agence",
-    "auto": true,
-    "variante": 0,
-    "version": 1,
-    "x": -128.257,
-    "y": 1245.427,
-    "nx": -0.911957,
-    "ny": -0.410285,
-    "demi": 4.0,
-    "haut": 2.803
    },
    {
     "cle": "amneustrie",
@@ -1473,32 +1434,6 @@
     "y": 1533.933,
     "nx": -0.911261,
     "ny": -0.411828,
-    "demi": 1.525,
-    "haut": 2.901
-   },
-   {
-    "cle": "ampixelou",
-    "metier": "telephones",
-    "auto": true,
-    "variante": 0,
-    "version": 1,
-    "x": -256.996,
-    "y": 1530.698,
-    "nx": -0.911256,
-    "ny": -0.411841,
-    "demi": 1.525,
-    "haut": 2.901
-   },
-   {
-    "cle": "amquille",
-    "metier": "cave",
-    "auto": true,
-    "variante": 0,
-    "version": 1,
-    "x": -255.534,
-    "y": 1527.463,
-    "nx": -0.911256,
-    "ny": -0.411841,
     "demi": 1.525,
     "haut": 2.901
    },
@@ -1740,10 +1675,9 @@
    ]
   }
  },
- "sha256": "be5f2a6488a69f52cb6012fdaf0aad1d6e3d969a855fd974148c560165a894a8",
+ "sha256": "0f7bb39eb5d489d3d1e8557aa0154bc9cc0009cd128f8a2e1809e6cc66d8e7f4",
  "pres": {
   "amsterdam-pres-singes-v2.txt": "334f7e86f39136490030a1236e4844781c6cb50f0414e68d56ab5c3749d7b2a1",
-  "amsterdam-pres-amvizir-v1.txt": "6c061755dd8b06caf7d65da052eeeb978fd0f8421d7336181c5a3ab229d7cb8b",
   "amsterdam-pres-ampharma-v1.txt": "f9d1ea90ed6f86e68e71b9433317e164ebe619d04650000fd72a399485a61276",
   "amsterdam-pres-ammilet-v1.txt": "98c96b374b9dccf52537fab189d6f420fbeccd4f3f0affa6b81bc8376b92f533",
   "amsterdam-pres-amlame-v1.txt": "82e0d5178d8d31ebc268f923ca670d71e63bb836ecc950693f8d31568acf10cf",
@@ -1752,11 +1686,9 @@
   "amsterdam-pres-amfredon-v1.txt": "ad27e1483e5685ecf5b746d940e1efec05c8ee04275c76228dcca37d1302a3d4",
   "amsterdam-pres-amvalleuses-v1.txt": "997cc5c7457a885350e83b4dde592a8aa51da97925544caedf768f27d3ed835b",
   "amsterdam-pres-amouche-v1.txt": "fda101002dda3a57ae6f2a798f936b2f9b0cb23a13e1ea66322fb786125fc79a",
-  "amsterdam-pres-ambrochecoin-v1.txt": "2928418edb0f23fdc0c8fb6ec9fff8a77f3bd89abe3b375f36df8240d5a2719b",
   "amsterdam-pres-amestuaire-v1.txt": "9183967698ebdbd7e49d32b9011db588c02d304c793e2bc4a88d973111af3455",
   "amsterdam-pres-amcaraque-v1.txt": "9c688a67dc141cb0978658020712207154b6cc97cf054d8242a1ca27be11c027",
   "amsterdam-pres-amjoujou-v1.txt": "5940b8a1d1820185c7d3a246cbfca5ba935eccb3c4664732ecaef27f74fd040a",
-  "amsterdam-pres-amcourrier-v1.txt": "13c0f4776ff8909b641f44e8a1f0808f76d6e5d8055e91e24126de221408e8d8",
   "amsterdam-pres-amneustrie-v1.txt": "22e2e2e2953d593da20261867801d88893faed58fdccf7eea0ecb5e4258c8572",
   "amsterdam-pres-alencon-v1.txt": "d08437c0000f7fa396c92ea29011766dd520d7937dcb28ee397046c692f164c7",
   "amsterdam-pres-amleonce-v1.txt": "69b16086fe8b38cc98763894a267ee4f2207c73ac931a34b758f46ed5cb597d0",
@@ -1766,8 +1698,6 @@
   "amsterdam-pres-ampoucinet-v1.txt": "adc86d554c808dabaadcdd5750bf187a50613e3141a78eedf9924a4dd2c77879",
   "amsterdam-pres-amnika-v1.txt": "8e856b9b899490953e6f567581f6c60f9c510c4192428234749bf54f2522dcb6",
   "amsterdam-pres-ammalina-v1.txt": "71352fa60ddec3d4aaaf1c053760de063ff50975f6beb2a53ced9b091704bc1e",
-  "amsterdam-pres-ampixelou-v1.txt": "bf81066a162e39f3fa1f8d8fdc5b7825b2331242bad4e91a8c088b56f09ce8f2",
-  "amsterdam-pres-amquille-v1.txt": "1447762286c7fbb2e6aca91371981465f2a1c70159b04df15b082763e68a419d",
   "amsterdam-pres-amprisme-v1.txt": "0487238e914637139321ec4bd22021f71d0a1272073ff594d7ab2526bbaebfa1",
   "amsterdam-pres-amdestock-v1.txt": "9845a403142841baf8bdb84f0b3741dd815bb9f840565d34fab2358fa6afbd47",
   "amsterdam-pres-amextreme-v1.txt": "fe060adcbcc547ebf4598f3dcb7954a61464ca803b5bc350ce14cb4a771e00fa",
