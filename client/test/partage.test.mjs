@@ -47,11 +47,15 @@ describe('aperçu du lien partagé', () => {
     // certaines messageries renoncent au-delà de 2 Mio
     expect(brut.length).toBeLessThan(8 * 1024);
     expect(html).not.toMatch(/http-equiv/i);
-    expect(html).toContain('<a href="./">Jouer</a>');
     const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]), allees = [];
     expect(scripts).toHaveLength(1);
     const location = { search: '?graine=3', hash: '#boucle', replace: u => allees.push(new URL(u, `${ADRESSE}jouer?graine=3#boucle`).href) };
     new Function('location', scripts[0])(location);
     expect(allees).toEqual([`${ADRESSE}?graine=3#boucle`]);
+    // le lien de secours aussi, au moment où on le touche ; sans script il ouvre le jeu tout court
+    const [, href, geste] = html.match(/<a href="([^"]*)" onclick="([^"]*)">Jouer<\/a>/), lien = new URL(href, `${ADRESSE}jouer`);
+    expect(lien.href).toBe(ADRESSE);
+    new Function('location', geste).call(lien, location);
+    expect(lien.href).toBe(`${ADRESSE}?graine=3#boucle`);
   });
 });

@@ -27,11 +27,11 @@ Sur téléphone, tenu en paysage, commandes tactiles. En solo tout de suite, ou 
   <img src="docs/marketing/captures/10-notre-dame.jpg" width="49%" alt="À pied sur le parvis, la façade de Notre-Dame">
 </p>
 
-Captures du jeu telles quelles, interface comprise, sans retouche. Les six premières (la Concorde) datent du 23 déc. 2026, version `e58c2ff` de `main` ; les quatre dernières (Arc de triomphe, Louvre, Notre-Dame) du 31 déc. 2026, version `0134402`, avec la caméra d'aujourd'hui, plus proche. `docs/marketing/README.md` dit comment les refaire. Plan de Paris : © OpenStreetMap contributors.
+Captures du jeu telles quelles, interface comprise, sans retouche. Les six premières (la Concorde) datent du 23 déc. 2026, version `e58c2ff` de `main` ; les quatre dernières (Arc de triomphe, Louvre, Notre-Dame) du 31 déc. 2026, versions `0134402` et `65c1dec`, avec la caméra d'aujourd'hui, plus proche. `docs/marketing/README.md` dit comment les refaire. Plan de Paris : © OpenStreetMap contributors.
 
 ## Où l'on va
 
-On commence sur la place de la Concorde. Au bord, les rues s'ouvrent quand on s'en approche ; 48 lieux se suivent aujourd'hui, à pied et en voiture sauf mention contraire. Tout Paris n'y est pas : il s'agrandit lieu par lieu.
+On commence sur la place de la Concorde. Au bord, les rues s'ouvrent quand on s'en approche ; 50 lieux sont ouverts aujourd'hui, à pied et en voiture sauf mention contraire. Tout Paris n'y est pas : il s'agrandit lieu par lieu.
 
 | Direction | Lieux |
 |---|---|
@@ -39,7 +39,8 @@ On commence sur la place de la Concorde. Au bord, les rues s'ouvrent quand on s'
 | **Vers l'est** | le jardin des Tuileries (à pied, avec sa fête foraine), le Carrousel et la Cour Carrée (à pied), la Colonnade et la place du Louvre (à pied), la cour Napoléon et ses pyramides, la rue de Rivoli, la place Vendôme, les quais, la passerelle des Arts, le Pont Neuf et la place Dauphine, le quai des Orfèvres, Notre-Dame et son parvis (à pied) |
 | **Vers le nord** | la rue Royale, la Madeleine, le boulevard Haussmann et les grands magasins, l'Opéra, les Grands Boulevards (Capucines, Italiens et Montmartre), les rues La Fayette et Le Peletier, la rue de Maubeuge jusqu'au boulevard de la Chapelle |
 | **Vers le sud** | le pont de la Concorde, le palais Bourbon, le quai d'Orsay, l'esplanade et l'hôtel des Invalides (à pied) |
-| **Vers le nord-ouest** | la gare Saint-Lazare et ses trains (à pied), les rues de Rome et de la Pépinière, la rue d'Amsterdam, la place de Clichy, le boulevard des Batignolles, le boulevard Malesherbes, la place Saint-Augustin, la gare de Pont-Cardinet (à pied) |
+| **Vers le nord-ouest** | la gare Saint-Lazare et ses trains (à pied), les rues de Rome et de la Pépinière, la rue d'Amsterdam, la place de Clichy, le boulevard des Batignolles, le boulevard Malesherbes, la place Saint-Augustin, la gare de Pont-Cardinet (à pied), le boulevard de Courcelles jusqu'au parc Monceau |
+| **Par la carte** | la Butte Montmartre : la basilique du Sacré-Cœur, son square et son funiculaire (à pied ; un appui long sur la carte y téléporte) |
 
 Il y a aussi des passages secrets vers des mondes parallèles. On ne dit pas où : cherche.
 

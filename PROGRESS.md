@@ -12276,6 +12276,12 @@ Vitest entier, après la fusion de `main` c7b61fa2c : 800 fichiers verts et 1 sa
 - **Deux pannes corrigées** : `paquetsPoses` attendait exactement 5 modèles de personnes, il y en a 8 (attente sans fin) ; `--essai` ne montrait que le coin haut gauche (page de réduction mobile sans `viewport`, large de 980 px).
 - **Chiffres du README** relevés dans le code : 48 lieux (`LIEUX`), contre 42 écrits ; page 5,1 Mo (2,6 compressée), contre 4,5 (2,3) ; photos 1,6 Mo ; personnes 10,8 Mo. République, Saint-Martin, Saint-Denis, Bonne-Nouvelle, Poissonnière et la rue de la Paix sont dans `HORS_JEU` : non cités.
 - **Limites** : place de l'Opéra non prise. Reprise au milieu de la place (406 ; 905), le lieu `garnier` ne s'ouvre pas dans les 15 s de `LIEU_MAX_MS` en rendu logiciel et le joueur repart de la place ; piste, reprendre devant sa porte comme `07-arc`. À Notre-Dame, le haut des tours sort du cadre. Le dossier passe de 1,8 à 2,5 Mo.
+- **Corrections de la relecture (31 déc., après la PR 476)** :
+  - `09-tremplin`, ailes du Louvre en boîtes plates : défaut de la prise, pas du jeu. C'était `louvre-loin`, le palais simplifié vu de la place, dessiné par-dessus le vrai, pyramide comprise (verre opaque). Quand la voiture avance, `carrousel` se ferme et `releverFixes` rend la place à la vue ; c'est `imageZones`, appelée à chaque image de la boucle (`frame`), qui la retire aussitôt. `captures.mjs` avançait par `step` et `render` seuls, boucle arrêtée : `imageZones` ne passait jamais. Dans un `lieu`, `__tick` joue maintenant des images entières de la boucle. Même pose, même pas (107), `louvre-loin` retirée.
+  - Story : le Louvre est agrandi 1,12 fois et coupé entre les boutons de gauche et de droite ; aucun n'est tranché. Carré refait avec la nouvelle 09.
+  - `gardee` (`vues.mjs`) : sans `--only`, les six de la Concorde ne sont plus réécrites. Textes à coller en `/jouer`, visuels en adresse courte.
+  - `jouer.html` : le lien de secours reprend paramètres et ancre quand on le touche (essai dans `partage.test.mjs`) ; sans script, il ouvre le jeu tout court.
+  - `07` et `10` viennent de l'ancienne façon de prendre et n'ont pas été refaites. Non vu : la carte dans une vraie messagerie, un vrai téléphone.
 ## T1261 : la carte d'aperçu du lien du jeu (31 décembre)
 
 - **Demande (propriétaire, 31 déc.)** : que le lien du jeu se déplie en carte dans une messagerie ; textes sur Paris, image prise à la Concorde.
