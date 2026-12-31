@@ -31,7 +31,7 @@
     -62,
     62,
     -12,
-    520
+    500
    ],
    "etages_max": 7,
    "barrieres_basses": true,
@@ -1597,5 +1597,5 @@
    "blocs_mobilier": 2
   }
  },
- "sha256": "b13b5a1c95bb61ba4198515e87b2af8d63b72e6e456825335acd1646e73dba9d"
+ "sha256": "219313f3dc566ea463902677892fdd1bae2496d4ece9cb6c6bb10c9dadb30348"
 }

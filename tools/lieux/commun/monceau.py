@@ -134,7 +134,7 @@ class Monceau(Villiers):
 
     # --------------------------------------------------------------- rotonde
     def rotonde(self, x, y, R):
-        """La rotonde (Claude-Nicolas Ledoux, 1787, pavillon de Chartres ; domaine public) : soubassement de meulière, seize colonnes doriques
+        """La rotonde (C.-N. Ledoux, 1787, pavillon de Chartres ; domaine public) : soubassement de meulière, seize colonnes doriques
         cannelées, salle ronde derrière une grille, entablement, tambour à lunettes et dôme de plomb."""
         F, V, z = self.F, self.V, SL.SLAB_H; n = 32; P = lambda r0, r1, a, b, c, k=n, d=False, M=V, rot=0.0: M.prisme(x, y, r0, r1, z + a, z + b, k, c, d, rot)
         P(R, R, 0, 0.7, MOELLON, d=False); P(R + 0.08, R + 0.08, 0.7, 0.95, PIERRE, d=True)

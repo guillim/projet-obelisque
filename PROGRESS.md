@@ -11910,7 +11910,7 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 ## 2026-12-31 — T1230 : boulevard de Courcelles, de Villiers au parc Monceau (`monceau`)
 
 - **Fait** : 486 m de boulevard au bout de `villiers`, ouverts aux piétons et aux voitures : contre-allées plantées, carrefour Malesherbes, 190 m de grille du parc Monceau, ses deux portails, la rotonde de Chartres, deux entrées de métro Guimard, 19 devantures. `ZONES_PROTO` 25 : fermé en ligne tant que le serveur n'est pas redéployé.
-- **Coût** : 78 % des octets, 71 % des triangles, 85 % des appels, 84 % des textures ; `villiers` v2 à 87, 87, 98 et 87 %.
+- **Coût** : 78 % des octets, 71 % des triangles, 85 % des appels, 84 % des textures ; `villiers` v2 à 85, 87, 93 et 86 %. Barrières de `villiers` 112 → 107 : son cadre s'arrête à y = 500, les autres étaient au-delà de la porte.
 - **Corrigé** : `villiers` peignait encore « Chez Gladinette » au lieu de « Chez Gladinas ».
 - **Écarts** : au-dessus des 75 % visés pour un premier paquet ; on n'entre pas dans le parc.
 - **Non vérifié** : iPhone, temps d'image réel.
