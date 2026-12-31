@@ -249,8 +249,10 @@ export const amiEtZones = () => describe('T352 : ami, et sièges d\'une zone', (
   });
 });
 
-export const vingtMinutes = () => describe('T352 : vingt minutes sans personne de coincé', () => {
-  for (const graine of [1, 2, 3]) it(`graine ${graine}`, () => {
+/** T1203 : nombre de fichiers qui se partagent les graines : `vingtMinutes(k)` pour chaque k de 0 à PARTS - 1. */
+const PARTS = 3;
+export const vingtMinutes = (part: number) => describe('T352 : vingt minutes sans personne de coincé', () => {
+  for (const graine of [1, 2, 3].filter((_, i) => i % PARTS === part)) it(`graine ${graine}`, () => {
     let g = graine * 7919;
     const h = () => (g = (g * 1664525 + 1013904223) >>> 0) / 4294967296;
     // pas de 1/15 s : quatre fois moins de pas, le fichier reste court

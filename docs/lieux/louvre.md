@@ -60,7 +60,7 @@ Place → `rivoli` v4 → `rohan` v4 → `louvre` v5 → `galerie` v4 → `quai`
 - **Place faite dans `louvre`** : une seule copie lointaine de toutes les statues (`statues-loin`, au cinquième, tirée à l'échelle 5). Il n'y reste rien : 40 appels, 59 828 triangles, 24,0 Mio.
 - **Voitures** : Rivoli, les quais et les guichets du Carrousel se roulent ; pas ceux de Rohan (arches de 3,2 à 3,9 m), un potelet devant chacune le montre. Les tranches de l'aire des quais se recouvrent de 2,2 m : à moins de 2 m, une voiture s'arrête entre deux, un piéton non.
 - **Attente (B882, levée)** : dans la cour, le Carrousel ouvert occupait la seconde place jusqu'à 140 m de sa porte, soit à 9 m de la barrière du sud, qui tenait le joueur (1,6 s avec un paquet en 2 s, 4,6 s en 5 s). Caché, il la rend maintenant dès que la barrière d'un voisin est à moins de 40 m (`presse`, `moteur.md`) : `galerie` charge à 33 m, sans attente dans les essais à 1,5, 3,2, 10 et 14 m/s. Toujours deux lieux en mémoire. Essai : `t882-attente.test.mjs`.
-- Essai : `client/test/t504-boucle.test.mjs`.
+- Essai : `client/test/t504-boucle-banc.mjs`.
 
 ### Correction de la relecture 2 (T506)
 
@@ -142,7 +142,7 @@ Demande du propriétaire (capture) : « léger bug au coin de la place intérieu
 - **Cause** : la margelle était une boîte de 0,56 m par côté, raccourcie de 0,3 m à chaque bout (les pointes restaient ouvertes), et le dedans des bandes droites de 1 m qui se poussaient en sens contraires et s'annulaient. Un engin lancé de la grande pyramide retombait dans un bassin, y roulait et en sortait à travers la margelle (pas de 1,25 m).
 - **Correction** (`commun/louvre.py`, `Louvre.solides_bassin`) : rectangles inscrits posés sur chaque côté, de plus en plus profonds (un par mètre sur le plus long côté), tous côtés confondus du moins profond au plus profond : un corps entré ressort par le bord. Solides du lieu 471 → 465.
 - **Paquet** : la géométrie visible est celle de v6 à l'octet. Seuls la version et `sim.solides` avaient été reportés dans le paquet v6 ; depuis v10, `lieu.py louvre` redonne le paquet à l'octet (B1041).
-- **Essai** : `client/test/t930-bassins.test.mjs` (cinq essais, tous en échec sur v6). Ailleurs : `carree` sans défaut ; à `carrousel` et `rondpoint`, comme aux Tuileries, un corps posé au milieu d'un bassin y restait : corrigé pour tous (B818, T580, règle dans `docs/domaines/jeu.md`, essai `t580-bassins.test.mjs`).
+- **Essai** : `client/test/t930-bassins.test.mjs` (cinq essais, tous en échec sur v6). Ailleurs : `carree` sans défaut ; à `carrousel` et `rondpoint`, comme aux Tuileries, un corps posé au milieu d'un bassin y restait : corrigé pour tous (B818, T580, règle dans `docs/domaines/jeu.md`, essai `t580-bassins-banc.mjs`).
 
 ## État de la rue de Rivoli (T502, étape 2)
 

@@ -73,4 +73,4 @@ Pierre (208, 196, 170), pâle (224, 214, 192), murs du fossé (181, 168, 143), a
 - Toutes étapes : teintes mesurées au pixel, hauteurs marquées « à l'estime ».
 - **Pans repris (v7, `invalides_abords.py`)** : au-delà des murs du jardin, bandes de sol et arbres (hors de l'aire, 407 triangles) au lieu d'un sol bleu pâle coupé net ; porche et socles du Dôme en pierre à joints. Restent lisses les grands pilastres du flanc du Dôme.
 - **Raccord** : fait (T789), voir `docs/details-esplanade.md`, « Ouverture vers `invalides` ».
-- **Serveur** : `proto` 19 (`BORNE_M` 3 500 suffit). Un serveur de niveau 17 ou 18 garde `invalides` fermé et `esplanade` ouvert. À redéployer à la main avec la chaîne. Traversées, pannes du paquet et relais : `client/test/t789-traversee.test.mjs`.
+- **Serveur** : `proto` 19 (`BORNE_M` 3 500 suffit). Un serveur de niveau 17 ou 18 garde `invalides` fermé et `esplanade` ouvert. À redéployer à la main avec la chaîne. Traversées, pannes du paquet et relais : `client/test/t789-traversee-banc.mjs`.
