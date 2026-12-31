@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 20,
+  "version": 21,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -17,6 +17,7 @@
    ]
   },
   "style": {
+   "salete": true,
    "genre": "rue",
    "repere": [
     412.27,
@@ -1005,5 +1006,5 @@
    ]
   }
  },
- "sha256": "4ae45c819344bc3660cacf9b24c7ed42565dd86b3597cfaa98f272a0f50328e7"
+ "sha256": "259097cbdd2bfff2101e0030e7a33b8c17d01167971306c30a73fae035467ae2"
 }
