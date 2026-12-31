@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 31 déc. : T1230b (PR 465), 37 intérieurs de magasins posés par l'outil rue d'Amsterdam. Relue après la fusion : aucun défaut visible trouvé. À voir avant la prochaine rue : fin de la section de `PROGRESS.md`. Non faits : temps d'image, nuit, iPhone.
 - 31 déc. : T1227 à T1231 des réactions (PR 462), passants et foules qui réagissent autour du joueur et entre eux, empoignade. Seul le passant empoigne pour l'instant (B1636). Non essayé : rendu, mouvement à l'œil, deux téléphones, iPhone.
 - 31 déc. : T1204 (PR 464), essais sur seize lots, nombre lu sur la matrice. Jusqu'à « Vérifications », tous les essais : 199 s sur le passage de la PR, 194 s (52945530636) et 209 s (52946373235) sur `main`.
 - 30 déc. : T1133 (PR 445), `performance.md` découpé en 12 sujets ; rangée ici à la fusion de T1230b, pour la place.
@@ -873,6 +874,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 | T703 | Grand Palais: west façade (`champs-reste.md`) | done | builder-visual | `champs` v13: real composition in relief at the north-west corner (the only part seen, from the `rondpoint` gardens), flat for the court and Palais d'Antin. +25,076 bytes, worst triangles unchanged (60,308), 40 calls (cap). T701b: the same relief is in the `rondpoint` far view (v15), no jump at the gate. Not verified: iPhone, frame time, night |
 | T766 | CI: a PR runs only the tests its change can break, build alongside (owner, 29 Dec) | done | builder | PR 344 |
 | T758 | Simple front = photo of its HD front, always (owner, 29 Dec): `lieu.py <place> --pres`; shared inside: `lieu.py --metier <trade>`. All six, no place heavier, remakes repeatable (B1161 to B1163) | done | builder-devanture | T737, PR 346 |
+| T1230b | Rue d'Amsterdam : intérieurs partagés posés par l'outil, sans retouche (T1230 avant la fusion : numéro pris par la tête du héros) | done | builder-devanture | 37 façades sur 61, détail dans `PROGRESS.md`. Non faits : vitest entier, essais de rendu, photos après retrait, iPhone |
 | T1133 | Docs de domaine lisibles : `performance.md` (suite de T1123 ; propriétaire, 30 déc.) | done | builder | PR 445. `performance.md` 118 239 → 11 156 octets, lu en entier, « Measuring frame time » gardé tel quel ; 12 sujets dans `docs/domaines/performance/` (1 821 à 7 659 octets) ; l'ancien texte tel quel dans `performance/histoire/`. Plan `tools/docs/plan-performance.txt`. Couverture : 0 numéro, 0 fichier introuvable. Constantes confrontées au code : 2 écarts corrigés (plafonds T390, image bloquée 2 s). B1558 corrigé (renvoi de `personnages/caracteres.md` compris). Aucun code, aucun essai de rendu. |
 | T1204 | (T1200) 12 puis 16 lots, mesure du total sur GitHub | done | builder-gameplay | PR 464. 16 lots fixes, nombre lu sur la matrice (`strategy.job-total`). Jusqu'à « Vérifications », tous les essais : 199 s (PR 464), 194 et 209 s (`main`). Sous 2 min : non, il faut moins de temps d'essais (B1627), pas plus de lots |
 
