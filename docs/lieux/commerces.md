@@ -1318,3 +1318,29 @@ Source : OpenStreetMap (© les contributeurs, ODbL) et photos Panoramax de l'IGN
 | 17e | (-1042, 1493) | beauté | Mademoiselle bio | Mademoiselle Bia |
 | 17e | (-1053, 1482) | café | Briquettes | Briquettes (réel) |
 | 17e | (-1068, 1469) | banque | BRED | Banque (métier) |
+
+## Boulevard de Courcelles, est (`monceau`, T1230, 31 déc.)
+
+Source : OpenStreetMap (© les contributeurs, ODbL) et photos Panoramax de l'IGN (Licence Ouverte 2.0), regardées seulement. Aux deux angles du boulevard Malesherbes, deux terrasses vitrées sans nom. Non dessinés : le collège et l'école du 17e, un cabinet médical, les commerces des rues de côté.
+
+| Côté | Place (jeu) | Métier | Vrai nom | Nom dans le jeu |
+|---|---|---|---|---|
+| 8e | (-1144, 1364) | pâtisserie | Lenôtre | Lenotte |
+| 8e | (-1151, 1359) | audition | Anthony Athuil | Anthony Athuil (réel) |
+| 8e | (-1156, 1355) | agence | Breteuil | Breteil |
+| 8e | (-1161, 1351) | mode homme | Gentlemen's Club | Gentlemen's Club (réel) |
+| 8e | (-1246, 1289) | coiffeur | Infinity | Infinity (réel) |
+| 8e | (-1251, 1285) | épicerie fine | La Casa de los Franceses | La Casa de los Franceses (réel) |
+| 8e | (-1263, 1277) | fleuriste, chaîne | Monceau Fleurs | Morceau Fleurs (repris) |
+| 17e | (-1165, 1393) | banque | BNP Paribas | Banque (métier) |
+| 17e | (-1178, 1384) | coiffeur | Le Courcelles Coiffure | Le Courcelles Coiffure (réel) |
+| 17e | (-1184, 1379) | caviste | La Cave de Villers | La Cave de Villers (réel) |
+| 17e | (-1196, 1370) | pressing | Alaska Pressing | Alaska Pressing (réel) |
+| 17e | (-1201, 1367) | réparation | nom non relevé | Répar Phone (métier) |
+| 17e | (-1217, 1355) | coiffeur | 1 2 3 ciseaux | 1 2 3 ciseaux (réel) |
+| 17e | (-1222, 1352) | pizzeria | nom non relevé | Pizza Mia (inventé) |
+| 17e | (-1228, 1347) | pizzeria | Pizza di Loretta | Pizza di Loretto (repris) |
+| 17e | (-1232, 1344) | retouches | Kaplan Retouches | Kaplan Retouches (réel) |
+| 17e | (-1237, 1340) | auto-école | La Navette | La Navette (réel) |
+| 17e | (-1245, 1334) | bijouterie | Ange | Ange (réel) |
+| 17e | (-1302, 1293) | beauté | Nicolao | Nicolao (réel) |

@@ -11906,3 +11906,11 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - **Restent au-dessus de 60 s, estimés.** `t1111-mobilier-partout-1` et `-2` (environ 77 et 71 s : chaque marche est une boucle sur toutes les zones aux compteurs cumulés, 9,6 et 7,3 s ici, plus 2 s de préparation ; B1627) ; `sosies` (80 s : une simulation lue deux fois, `describe.skipIf`), `chute-avant` (67 s : un essai de 9,5 s), `alloc-festival` (65 s : un seul essai, mesure d'allocations) : non touchés. `t1084-bassins` : 11,4 s ici, environ 60 s (B1627).
 - **Limites.** Les durées GitHub des morceaux dans `durees-essais.json` sont des parts estimées de la durée d'avant, pas des mesures : le premier passage de `main` les refait (T1200). Le premier essai d'une tranche part d'un état neuf au lieu de celui laissé par l'essai d'avant : aucun écart d'état ni d'`expect` ici, sur une passe par morceau. Le total de CPU monte de 1 à 9 s par fichier coupé (le jeu est importé dans chaque morceau). `shared/gp-enligne.ts` cite l'ancien nom (B1626).
 - **Non lancé** : vitest entier, `--fast`, essais de rendu.
+
+## 2026-12-31 — T1230 : boulevard de Courcelles, de Villiers au parc Monceau (`monceau`)
+
+- **Fait** : 486 m de boulevard au bout de `villiers`, ouverts aux piétons et aux voitures : contre-allées plantées, carrefour Malesherbes, 190 m de grille du parc Monceau, ses deux portails, la rotonde de Chartres, deux entrées de métro Guimard, 19 devantures. `ZONES_PROTO` 25 : fermé en ligne tant que le serveur n'est pas redéployé.
+- **Coût** : 78 % des octets, 71 % des triangles, 85 % des appels, 84 % des textures ; `villiers` v2 à 87, 87, 98 et 87 %.
+- **Corrigé** : `villiers` peignait encore « Chez Gladinette » au lieu de « Chez Gladinas ».
+- **Écarts** : au-dessus des 75 % visés pour un premier paquet ; on n'entre pas dans le parc.
+- **Non vérifié** : iPhone, temps d'image réel.
