@@ -22,6 +22,7 @@ import { thud, whoosh } from '../audio';
 import { net, sendBalloon, sendHug, sendNpc, sendState } from '../net';
 import { allCarStates, balloons, cars, crepes, DT, meBody, minds, PED_AMB, PED_N, pedFlyIn, pedGo, peds, shown, SLOT_MAX, SLOT_ME, SLOT_PED, SLOT_REMOTE, walker, world } from './monde';
 import { bodyOf, K_ME, keyOfHug, NOBODY } from './coups';
+import type { LoinArc } from './arc-vue';
 import { canAct, knockKey } from './plaquage';
 import { NPC_BLEND } from './pnj';
 import { abri, setShake, nowMs, lerpAngle, nearPlayer, nearSpec, setNearPlayer, nearBal, setNearBal } from './etat';
@@ -33,7 +34,7 @@ import { MEME_H, memeNiveau } from '@shared/punch';
 import { placePossible, promote } from './foule';
 
 // --- Autres joueurs ---
-export interface RemoteVisual extends Range { slot: number; label: THREE.Sprite | null; x: number; y: number; phase: number; name: string; color: number; chute: VueChute }
+export interface RemoteVisual extends Range { slot: number; label: THREE.Sprite | null; x: number; y: number; phase: number; name: string; color: number; chute: VueChute; arc: LoinArc }
 export const freeSlots = Array.from({ length: SLOT_MAX - SLOT_REMOTE }, (_, i) => SLOT_MAX - 1 - i);   // les plus petits numéros d'abord
 export const remoteVisuals = new Map<number, RemoteVisual>();
 

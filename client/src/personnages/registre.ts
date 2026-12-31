@@ -17,6 +17,7 @@ import { batte } from './batte';
 import { assis } from './assis';
 import { glisse } from './glisse';
 import { skieur } from './skieur';
+import { grimpeur } from './grimpeur';
 import { ballon } from './ballon';
 import { visage } from './visage';
 import { raccord } from './raccord';
@@ -46,6 +47,7 @@ export const COUCHES: FabriqueCouche[] = [
   selfie,
   glisse,
   skieur,
+  grimpeur,
   assis,
   telephone,
   caractere,

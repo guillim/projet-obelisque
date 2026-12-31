@@ -28,7 +28,9 @@ const VUES = {
     'porte-orfevres-aller': [2263, -360, -2], 'porte-orfevres-retour': [2277, -361, 178], potelets: [2595.3, -287.3, 330], kiosque: [2630, -295.5, 185] },
   // T1111 : là où le mobilier détaillé ajoute le plus de triangles
   augustin: { mobilier: [-454.8, 912.8, 0] }, maubeuge3: { mobilier: [1120.5, 2267.5, 300] },
-  etoile: { 'anneau-2036': [-2036, 33, 350], 'anneau-2100': [-2100, 88, 75], 'anneau-2193': [-2193, -62, 224], 'anneau-2240': [-2240, -3.5, 180] },
+  // T1284 : au pied de l'Arc, là où ESCALADER paraît, et face à l'Arc depuis l'esplanade ; les Champs-Élysées vus de l'avenue George-V
+  georgev: { avenue: [-1840, -3, 0] },
+  etoile: { 'pied-arc': [-2104, -19, 180], 'face-arc': [-2070, -3.5, 180], 'anneau-2036': [-2036, 33, 350], 'anneau-2100': [-2100, 88, 75], 'anneau-2193': [-2193, -62, 224], 'anneau-2240': [-2240, -3.5, 180] },
   rondpoint: { 'vers-est': [-700, -3, 0], 'vers-ouest': [-800, -3, 180], 'palais-face': [-678, -80, 307], 'palais-biais': [-690, -90, 340] },
   // T1070 : mobilier commun : kiosque et platane, bouche de métro, rang de potelets et d'arbres
   // T1250 : `trottoir-nord`, `trottoir-sud`, là où les pavés et les dalles usées remplissent le bas de l'image

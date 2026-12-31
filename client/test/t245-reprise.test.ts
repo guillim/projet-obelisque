@@ -1,6 +1,7 @@
 // T245 (B521) : quelqu'un d'une foule est pris (coup, câlin, voiture) alors qu'il fait un pas, poussé ou regagnant sa place. La place de
 // promeneur qu'il prend continue l'état lissé de sa place de détail (people.reprend, appelé par concertView.sortir) au lieu de repartir
 // d'une pose toute faite. T245_MESURE=1 affiche les chiffres sans juger.
+import { creerVueArc, grimpeDeLoin, LOIN_CHUTE, LOIN_VOILE, vueDeLoin } from '../src/personnages/grimpeur';
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { makeCrowd, specX, specY, stepCrowd, type Pusher } from '@shared/concert';
@@ -56,6 +57,7 @@ const SCENES: Record<string, Scene> = {
   'mains vers l\'obstacle': s => ({ elan: s > 2.05 ? 1 : 0 }), 'franchit un obstacle': (s, x, y) => ({ v: 1.4, grimpe: s > 1.85 ? obstacle((s - 1.85) / 0.4, x, y) : undefined }),
   'finit de franchir': (s, x, y) => ({ v: 1.4, grimpe: s > 1.65 && s < 2.05 ? obstacle((s - 1.65) / 0.4, x, y) : undefined }), 'franchit deux obstacles': (s, x, y) => ({ v: 1.4, grimpe: s > 1.65 && s < 2.05 ? obstacle((s - 1.65) / 0.4, x, y) : s > 2.08 ? obstacle((s - 2.08) / 0.4, x, y) : undefined }),
   'paumes levées': s => ({ reac: s > 1.7 ? 3 : undefined, reacT: s - 1.7, reacD: 1.5, reacVers: 0.6, reacW: 1 }), 'sursaut en marche': s => ({ v: 1.4, reac: s > 1.9 ? 1 : undefined, reacT: s - 1.9, reacD: 0.6, reacVers: -0.9, reacW: 1 }),
+  'au mur de l\'Arc': (s, x, y) => { const a = creerVueArc(); grimpeDeLoin(a, x, y, 3 + 0.9 * s, 0, s); return { lift: 3 + 0.9 * s, arc: a }; }, 'parachute qui s\'ouvre': (s, x, y) => { const a = creerVueArc(); vueDeLoin(a, s < 1.9 ? LOIN_CHUTE : LOIN_VOILE, s < 1.9 ? s : s - 1.9, x, y, 9, 0, s); return { lift: 9, arc: a }; },
   'patins': s => ({ glisse: 1, gPhase: s % 1, gPousse: 1, v: 3 }),
 };
 

@@ -37,7 +37,7 @@ Chaque attente va jusqu'à 10 min au lieu de 3 (départ mesuré à 136 s à char
 Limites : le dessin est échantillonné par cases de 25 cm, les faces transparentes comptent comme dessinées ; la caméra à pied n'a pas de collision (dos au mur elle passe dedans : compté, pas jugé, B712) ; rien ici ne juge l'aspect : regarder la planche.
 
 ## Maillages à portée (T624)
-`budget-triangles` et `budget-appels` ne comptent un maillage qui a une `portee` que là où le moteur le dessine : à moins de cette distance de sa boîte (`enPortee` de `regles.mjs`, même calcul que `aPortee` de `client/src/zones/zones.ts`). Les lots de copies étaient déjà comptés ainsi.
+`budget-triangles` et `budget-appels` ne comptent un maillage qui a une `portee` que là où le moteur le dessine : à moins de cette distance de sa boîte (`enPortee` de `regles.mjs`, même calcul que `aPortee` de `client/src/zones/zones.ts`). Les lots de copies étaient déjà comptés ainsi. De même pour une pièce qui a un `haut` (T1283, `aHauteur` de `regles.mjs`, avec `reglerHaut` du moteur) : comptée pour une caméra à 3 m. Un lieu qui se voit d'en haut borne le reste dans son essai (`t1283-sommet` pour l'Étoile).
 
 ## Raccord de deux lieux (T720b)
 

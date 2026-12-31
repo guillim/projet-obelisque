@@ -3,6 +3,7 @@
 // Client → serveur
 //   { t:'hello', v, name, color, c?, r? }   v : PROTO ; c 1 : la page lit les instantanés binaires (T162) ; r 1 : et les trames où les joueurs lointains manquent (T180) ; premier message, sans lui le serveur ferme au bout de 10 s
 //   { t:'st', m, x, y, h, steer, vx?, vy?, cs?:[[i,x,y,h]...] }   m : 0 à pied, 1 en voiture ; vx, vy : vitesse de ma voiture (m/s), qui dose les chocs chez les autres ; cs : voitures libres que je viens de pousser
+//      à pied près de l'Arc de triomphe : fy jusqu'à H_ARC, et ar? l'étape (shared/arc.ts, ETAPE_ARC ; T1281) ; dans 's' elle revient à la place de cp
 //   { t:'claim', i, re? }  { t:'claimAi', k }   prendre la voiture automatique k, arrêtée à portée (T21)  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }
 //   { t:'punch', to, c }   coup de poing (to : joueur visé, -1 dans le vide ; c : variante du geste, shared/coups.ts : 0 direct, 1 bras arrière, 2 crochet, 3 uppercut, 4 au corps, 5 vers une personne au sol)
 //   { t:'kick', to, c }   coup de pied (to : joueur visé, -1 dans le vide ; c : variante, 0 de face, 1 circulaire, 2 bas)
