@@ -182,6 +182,8 @@ export function dessinerPigeons(scene: THREE.Scene, flocks: readonly Flock[], of
   const ecrire = (i: number) => {
     const d = hypot(hypot(x - cx, y - cy), z - cz), u = off[i * 4 + 3], g = (0.94 + 0.12 * frac(u * 37.3)) * (1 - doux(VUE_PIGEON.fond, VUE_PIGEON.bout, d));
     pres[i] = d < (pres[i] ? VUE_PIGEON.loin : VUE_PIGEON.pres) ? 1 : 0;
+    // au bout du fondu il fait moins d'un demi-centimètre : rien n'est envoyé (T432 compte ces triangles)
+    if (g < 0.01) return;
     const l = pres[i] ? fin : leger, n = pres[i] ? nFin++ : nLeger++;
     M.compose(P.set(x, z, -y), Q.setFromEuler(E.set(rou, cap, tan)), S.setScalar(g)); l.im.setMatrixAt(n, M);
     const a = l.vie.array, o = n * 4; a[o] = ouv; a[o + 1] = bat; a[o + 2] = bec; a[o + 3] = sorte[i] + frac(pas) * 0.998;

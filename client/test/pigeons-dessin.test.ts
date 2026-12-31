@@ -61,13 +61,14 @@ describe('les distances', () => {
     for (const seuil of [VUE_PIGEON.pres, VUE_PIGEON.loin]) { compte(seuil); compte(seuil + 0.2); const n = compte(seuil - 0.2); for (let k = 0; k < 20; k++) expect(compte(seuil + (k % 2 ? 0.2 : -0.2))).toBe(n); }
     expect(compte(20)).toBe(0);
   });
-  it('au loin il rapetisse jusqu’à rien, sans marche', () => {
+  it('au loin il rapetisse jusqu’à rien, sans marche, puis n’est plus envoyé', () => {
     const s = scene(), f = s.vie.vols[0], M = new THREE.Matrix4(); let avant = -1, t = 100;
     for (let d = 38; d < 53; d += 0.1) {
-      viser(s, f.a[0], d, f.a[1] + 0.01, f.a[0], f.a[1]); s.vie.update(t, s.cam, s.loin, []); expect(s.leger.count).toBeGreaterThanOrEqual(f.n);
-      s.leger.getMatrixAt(0, M); const e = M.getMaxScaleOnAxis(); if (avant >= 0) expect(Math.abs(e - avant)).toBeLessThan(0.02); avant = e;
+      viser(s, f.a[0], d, f.a[1] + 0.01, f.a[0], f.a[1]); s.vie.update(t, s.cam, s.loin, []); if (d < 48) expect(s.leger.count).toBeGreaterThanOrEqual(f.n);
+      let e = 0; for (let i = 0; i < s.leger.count; i++) { s.leger.getMatrixAt(i, M); const g = M.getMaxScaleOnAxis(); expect(g).toBeGreaterThanOrEqual(0.01); e = Math.max(e, g); }
+      if (avant >= 0) expect(Math.abs(e - avant)).toBeLessThan(0.02); avant = e;
     }
-    expect(avant).toBeLessThan(1e-6);
+    expect(avant).toBe(0); expect(s.leger.count).toBe(0); expect(s.leger.visible).toBe(false);
   });
 });
 
