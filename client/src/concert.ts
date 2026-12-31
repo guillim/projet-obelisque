@@ -148,6 +148,8 @@ export interface ConcertView {
   sortir(slot: number, i: number): void;
   /** Tests : endroit de la foulée (0..1) montré pour la personne i, en corps de foule ou en personnage complet. */
   pas(i: number): number;
+  /** T1228 : ce qui écrit dans la pose d'un personnage complet de la foule (place k, personne i) sa réaction visible. */
+  reactions(f: (k: number, i: number, q: Pose) => void): void;
   /** Tests : les tenues de la foule (foule.ts) et l'état de ses maillages. */
   tenues: Tenues; /** Tests : les conversations (T350). */ cercles: readonly GroupeParole[]; etat(): ReturnType<CrowdMesh['etat']>;
 }
@@ -228,6 +230,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   const phArret = (i: number, t: number) => crowd.loop[i] === 5 || crowd.loop[i] < LOOPS && !calme[i] ? undefined : marcheur(i) ? (pasF.etat[i] === DEBOUT ? pasF.phase(i) : 0) : crowd.loop[i] === 4 ? frac(t / 6.5 + i * 0.618) : i >= n0 ? crowd.ph[i] : frac(t / 6.5 + crowd.ph[i]);
   // quota : places utilisables (garde-fou de fluidité) ; images : compteur pour rendre les places de trop une à une
   let quota = nNear, images = 0;
+  let reagir: ((k: number, i: number, q: Pose) => void) | null = null;
   // depuis[i] : image du dernier changement de corps de la personne i par un échange (place prise, ou cédée à un autre ou au quota) ;
   // pendant TENUE_MIN images elle ne change de nouveau de corps par un échange que pour un écart de ECHANGE_TOT m au lieu de
   // PRES_ECHANGE (aucun clignotement, mais quelqu'un qui arrive tout près de la caméra a toujours sa place)
@@ -321,12 +324,14 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
     const cap = o >= 0 && dispo(o) ? Math.atan2(specY(crowd, o) - q.y, specX(crowd, o) - q.x) - q.h : NaN;
     q.attitudeVers = cap === cap ? Math.atan2(Math.sin(cap), Math.cos(cap)) : crowd.loop[i] === 3 && !atts.qui[i] && !m && !assis ? 0 : undefined;
     q.hoche = la ? paroles.hoche(i, tp) * q.propre : 0; q.rire = la ? paroles.rire(i, tp) * q.propre : 0;
+    if (slot >= slotNear) reagir?.(slot - slotNear, i, q);
     people.pose(slot, q, tp);
   };
   /** Pour sortir() : la pose d'un spectateur telle que la foule la montrait. La boucle d'image garde les mêmes lignes en place : partagées, elles y créaient 10 objets par image (t241-alloc). */
   const specPose = (i: number, q: Pose, t: number): Pose => {
     const o = posteSpec; o.x = specX(crowd, i); o.y = specY(crowd, i); o.h = crowd.h[i]; o.speed = marche(i); o.boucle = crowd.loop[i]; o.danse = humeur(crowd).l0[i]; o.loopT = loopPhase(crowd, i, t);
     o.maintien = tn.t[i * TENUE + 12]; o.maintienT = phArret(i, t); o.loin = false;
+    q.reac = 0;
     return poseSpectateur(o, q);
   };
   const foulees = (dt: number, vif: boolean) => { for (let i = n0; i < crowd.n; i++) if (marcheur(i)) pasF.avance(i, crowd.loop[i] === 5, crowd.ph[i], dt, vif); };
@@ -339,6 +344,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   return {
     near, look, tenues: tn, cercles: parlent, enfants: mesh.enfants, etat: () => mesh.etat(),
     sol(seul) { for (let i = seul ?? fin; i < (seul === undefined ? crowd.n : seul + 1); i++) gh[i] = solFoule(crowd.hx[i], crowd.hy[i]); },
+    reactions(f) { reagir = f; },
     quota(n) { quota = Math.max(0, Math.min(nNear, n)); },
     pas: i => { const k = near.indexOf(i); return k >= 0 ? people.foulee(slotNear + k) : foulee(i); },
     montre: i => montre[i] === 1,
@@ -451,7 +457,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
         } else {
           const o = posteSpec; o.x = specX(crowd, i); o.y = specY(crowd, i); o.h = crowd.h[i]; o.speed = marche(i); o.boucle = crowd.loop[i]; o.danse = hum.l0[i]; o.loopT = loopPhase(crowd, i, t);
           o.maintien = tn.t[i * TENUE + 12]; o.maintienT = phArret(i, t); o.loin = pret(i) && !plein[k];
-          const q = poseSpectateur(o, poseSpec[k]); q.attitudeE = crowd.loop[i] === 3 ? 1 : 0; people.pose(slotNear + k, q, poseT);
+          const q = poseSpectateur(o, poseSpec[k]); q.attitudeE = crowd.loop[i] === 3 ? 1 : 0; reagir?.(k, i, q); people.pose(slotNear + k, q, poseT);
         }
       }
       mesh.begin();

@@ -41,12 +41,15 @@ vi.mock('../src/input', () => ({ readCarInput: () => ({}), readStick: () => ({ x
 vi.mock('../src/audio', () => new Proxy({}, { has: () => true, get: (_o, k) => (k === 'then' ? undefined : rien) }));
 vi.mock('../src/net', () => new Proxy({}, { has: () => true, get: (_o, k) => (k === 'then' ? undefined : k === 'net' ? H.net : rien) }));
 vi.stubGlobal('requestAnimationFrame', () => 0);
+// T1228 : les places des personnages complets de la foule ; la vue du concert, ici, ne fait que les garder
+const PRES = new Int16Array(24).fill(-1);
 
 const N = 36, TOUT = 42;
 let horloge = 1e6, me: Ped, peds: Ped[], minds: Mind[], crowd: AmbCrowd;
+let ecrire: (k: number, i: number, q: Record<string, number>) => void;
 const world = { props: makeProps() }, BASE = addAmbient(makeCrowd(), world.props);
 // foule.ts lit l'emprise de la foule et le mobilier à son chargement
-Object.assign(M, { crowd: BASE, world });
+Object.assign(M, { crowd: BASE, world, NEAR_SPEC: 24, concertView: { near: PRES, reactions: (f: typeof ecrire) => { ecrire = f; } } });
 const { step } = await import('../src/jeu/pas');
 const { impacts, K_ME, receivePunch } = await import('../src/jeu/coups');
 const { hugged, posing } = await import('../src/jeu/calins');
@@ -73,7 +76,7 @@ function beforeEachJeu() {
     cars: voitures.map(s => ({ s, px: s.x, py: s.y, ph: s.h, touched: 0, remote: false, rvx: 0, rvy: 0, cabre: { a: 0 }, drift: { t: 0 }, patine: { on: false, k: 0, w: 0 }, tour: null, pose: { z: 0 } })),
     crowd, folk: [], honkAt: [], lap: makeLap(), meBody: me, minds, coinGot: [], coins: { show: rien }, promo, promoCalm: new Float32Array(6), pedOn, refreshPedOn, shown: (i: number) => pedOn[i] === 1,
     obstacles: [], pedCars: [], pedFlyIn: new Map(), pedGo: peds.map(() => null), peds, pedSt: peds.map(p => p.st), crowdShown: N, pedVus: N, cands: [], movers: [], crepes: makeCrepes(N), goals: makeGoals(N),
-    people: { silhouette: (k: number) => k, entree: rien }, concertView: { montre: () => true, look: rien, sortir: rien, pas: () => 0 },
+    people: { silhouette: (k: number) => k, entree: rien }, NEAR_SPEC: 24, concertView: { montre: () => true, look: rien, sortir: rien, pas: () => 0, near: PRES },
     spontRng: { r: 1, me: 1e9 }, SLOT_ME: 99, SLOT_PED: 0, specPos: Array.from({ length: crowd.n }, (_, i) => ({ x: specX(crowd, i), y: specY(crowd, i) })), TOUCH_MS: 500, walker: me.st, wPrev: { x: 0, y: 0, h: 0 },
   });
   for (const g of [maGrimpe, ...grimpeurs.g]) Object.assign(g, makeGrimpe());
@@ -177,5 +180,16 @@ describe('une promenade à travers les passants', () => {
     expect(croises.size).toBeGreaterThan(25);
     expect(etal.coupOeil).toBeGreaterThan(50); expect(etal.salut).toBeLessThan(40); expect(etal.proteste).toBeLessThan(25);
     expect(pire).toBeLessThanOrEqual(3);
+  });
+});
+
+describe('foules (T1228)', () => {
+  it('le pas du jeu examine les gens proches de la foule : planté contre lui, il réagit et sa pose le dit', () => {
+    let i = crowd.n0!; while (crowd.out[i] || crowd.amb!.kind[i] === 1) i++;
+    const x = specX(crowd, i), y = specY(crowd, i), q = { reac: 0 } as Record<string, number>;
+    PRES[0] = i; moiA(x + 0.45, y); let vu = 0;
+    duree(6, () => { me.st.x = specX(crowd, i) + 0.6; me.st.y = specY(crowd, i); ecrire(0, i, q); vu ||= q.reac; });
+    PRES[0] = -1;
+    expect(vu).toBeGreaterThan(0);
   });
 });

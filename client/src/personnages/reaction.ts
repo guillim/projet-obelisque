@@ -109,8 +109,10 @@ export const reaction: FabriqueCouche = k => {
       if (c.fresh) { z.fill(0, o, o + NV * 2); poids[i] = 1; vif[i] = joue[i] = 0; }
       // rien en cours ni à rendre : presque tout le monde, presque toujours
       if (reac === G.REAC_RIEN && vif[i] === 0) { joue[i] = 0; return; }
+      // T1228 : assis pour de bon, la tête, le buste et les bras réagissent ; pendant qu'on s'assoit ou se lève, rien
+      const assis = q.assise === 1;
       const pris = c.duo || q.grimpe !== undefined || (q.batteT ?? FIN_COUP) < FIN_COUP || q.act !== undefined || c.tilt > 0 || c.tombe > 0 || (q.hang ?? 0) > 0 || q.selfie === 2 || !!q.hug || !!q.lull || (q.elan ?? 0) > 0
-        || !!q.trott || !!q.glisse || !!q.assise || !!q.huddle || q.wagon !== undefined || (q.loop ?? -1) >= 0;
+        || !!q.trott || !!q.glisse || (!!q.assise && !assis) || !!q.huddle || q.wagon !== undefined || (q.loop ?? -1) >= 0;
       if (pris) poids[i] = Math.max(0, poids[i] - dt / RENDU);
       else poids[i] = vif[i] ? Math.min(1, poids[i] + dt / REPRISE) : 1;
       if (pris && poids[i] === 0) { z.fill(0, o, o + NV * 2); vif[i] = joue[i] = 0; return; }
@@ -189,6 +191,8 @@ export const reaction: FabriqueCouche = k => {
           break;
       }
       if (tient) but[BRAS + 1] = 0;
+      // le bassin et les jambes d'un assis ne bougent pas ; son buste ne penche qu'à moitié
+      if (assis) { but[BAS] = but[RECUL] = but[COTE] = but[CALME] = 0; but[TANGAGE] *= 0.5; but[ROULIS] *= 0.5; }
       for (let j = 0; j < DIR; j++) but[j] *= W;
       let fort = 0;
       for (let j = 0; j < NV; j++) {
@@ -207,7 +211,7 @@ export const reaction: FabriqueCouche = k => {
       const v = sstep(0, 1, poids[i]) * (1 - c.calin) * (1 - Math.max(c.gs, c.dw)); if (v <= 0) return;
       zo = o; zv = v;
       // les genoux et le bassin : entiers à l'arrêt, 40 % en marche, rien en courant (la foulée commande)
-      const sol = (1 - 0.6 * sstep(0, 1.4, c.sp)) * (1 - sstep(1.6, 3, c.sp)), bas = Z(BAS) * sol, rec = Z(RECUL) * sol, cote = Z(COTE) * sol, tan = Z(TANGAGE), rou = Z(ROULIS), lac = Z(LACET), nuq = Z(NUQUE), reg = Z(REGARD), epa = Z(EPAULES), cal = Z(CALME) * sol;
+      const sol = assis ? 0 : (1 - 0.6 * sstep(0, 1.4, c.sp)) * (1 - sstep(1.6, 3, c.sp)), bas = Z(BAS) * sol, rec = Z(RECUL) * sol, cote = Z(COTE) * sol, tan = Z(TANGAGE), rou = Z(ROULIS), lac = Z(LACET), nuq = Z(NUQUE), reg = Z(REGARD), epa = Z(EPAULES), cal = Z(CALME) * sol;
       for (let l = 0; l < 2; l++) cib[l].copy(P[JAMBES[l][2]]);
       if (cal > 0) for (let l = 0; l < 6; l++) Q[l].slerp(vraiRepos, cal);
       P[B.pelvis].x += rec; P[B.pelvis].y -= bas; P[B.pelvis].z += cote;
@@ -233,7 +237,7 @@ export const reaction: FabriqueCouche = k => {
         Q[up].slerp(qu.premultiply(T3), w); Q[fo].slerp(qf.premultiply(T3), w); Q[ha].slerp(qh.premultiply(T3), w);
       }
       for (let j = 1; j < NB; j++) { const pa = META.parent[j]; P[j].copy(vA.copy(R[j]).sub(R[pa]).applyQuaternion(Q[pa])).add(P[pa]); }
-      for (let l = 0; l < 2; l++) chevilleVers(R, P, Q, JAMBES[l], cib[l]);
+      if (!assis) for (let l = 0; l < 2; l++) chevilleVers(R, P, Q, JAMBES[l], cib[l]);
     } }],
   };
   function lire(x: THREE.Vector3, y: number) { x.set(z[y], z[y + 2], z[y + 4]).normalize(); }

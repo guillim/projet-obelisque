@@ -40,8 +40,8 @@ export function nuanceDe(cle: number, graine = 1904): number {
 }
 
 /** Celui qui réagit. `garde` : personnage à la conduite gardée. */
-export interface Sujet { x: number; y: number; h: number; v: number; caractere: number; nuance: number; enfant: boolean; garde: boolean }
-export const makeSujet = (): Sujet => ({ x: 0, y: 0, h: 0, v: 0, caractere: C_GARDE, nuance: N_PRESSE, enfant: false, garde: false });
+export interface Sujet { x: number; y: number; h: number; v: number; caractere: number; nuance: number; enfant: boolean; garde: boolean; masque: number }
+export const makeSujet = (): Sujet => ({ x: 0, y: 0, h: 0, v: 0, caractere: C_GARDE, nuance: N_PRESSE, enfant: false, garde: false, masque: 0 });
 /** La cause : un joueur ou un passant ; `id` la distingue (repos, plafond) ; `rancune` : un craintif en garde un mauvais souvenir. */
 export interface Acteur { id: number; x: number; y: number; vx: number; vy: number; rancune: boolean }
 export const makeActeur = (): Acteur => ({ id: -99, x: 0, y: 0, vx: 0, vy: 0, rancune: false });
@@ -74,6 +74,8 @@ const alea = (k: Reac) => { k.r = (Math.imul(k.r, 1664525) + 1013904223) >>> 0; 
 export const social = (g: number) => g === G.REAC_PAUMES || g === G.REAC_PROTESTE || g === G.REAC_COUP_OEIL || g === G.REAC_SALUT_TETE || g === G.REAC_BRAS_CROISES || g === G.REAC_CHASSE;
 /** Un personnage gardé ne prend que le regard, le sursaut et le recul ; un enfant ne proteste, ne chasse ni n'empoigne. */
 export function permis(s: Sujet, g: number): boolean {
+  // T1228 : les foules restreignent encore les genres (assis, spectateurs, vitrines)
+  if (s.masque && !(s.masque & (1 << g))) return false;
   if (s.garde) return g === G.REAC_COUP_OEIL || g === G.REAC_SURSAUT || g === G.REAC_RECUL;
   return !s.enfant || (g !== G.REAC_PROTESTE && g !== G.REAC_CHASSE && g !== G.REAC_EMPOIGNE);
 }
