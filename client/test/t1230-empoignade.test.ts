@@ -31,7 +31,7 @@ const os = (b: Banc, i: number): THREE.Vector3[] => {
 function scene(b: Banc, pa: number, pb: number, { hz = 60, sec = 4, moi = () => {}, porte = {}, lie = true, act = () => ({}), bloque = false, muet = false }: Options = {}): Image[] {
   const s: R.Sujet = { ...R.makeSujet(), caractere: C_BAGARREUR }, k = R.makeReac(1), a = Object.assign(R.makeActeur(), { id: -2, x: 1.4 }), m: Moi = { x: 1.4, y: 0, vx: 0, vy: 0, occupe: false }, l: Image[] = [];
   if (!muet) t += 30; for (const [i, pf] of [[0, pa], [1, pb]]) { b.P.hide(i); b.P.look(i, pf, 0x808080, b === plein ? GENRE_JOUEUR : undefined); }
-  k.acteur = k.seq = -2; k.venu = true; k.plante = 8.99; k.averti = 2; k.dist = 1.4; let recul = 0;
+  k.acteur = k.seq = -2; k.venu = true; k.pas = R.VENU_M; k.plante = 8.99; k.averti = 2; k.dist = 1.4; let recul = 0;
   for (let n = -120; n < sec * hz; n++) {
     const u = n / hz;
     if (n >= 0 && n % (hz / 60) === 0) {
@@ -115,7 +115,7 @@ describe('la prise se défait', () => {
   it('un enfant n’empoigne jamais ; un seul à la fois sur la même personne', () => {
     const essai = (enfant: boolean, autre: boolean) => {
       const s: R.Sujet = { ...R.makeSujet(), caractere: C_BAGARREUR, enfant }, k = R.makeReac(1), o = R.makeReac(2), a = Object.assign(R.makeActeur(), { id: -2, x: 1 });
-      Object.assign(k, { acteur: -2, seq: -2, venu: true, plante: 8.99, averti: 2, dist: 1 }); if (autre) Object.assign(o, { genre: G.REAC_EMPOIGNE, acteur: -2, d: 9 });
+      Object.assign(k, { acteur: -2, seq: -2, venu: true, pas: R.VENU_M, plante: 8.99, averti: 2, dist: 1 }); if (autre) Object.assign(o, { genre: G.REAC_EMPOIGNE, acteur: -2, d: 9 });
       let vu = false; for (let n = 0; n < 60; n++) { R.pasReaction(k, [k, o], s, a, 1 / 60); vu ||= k.genre === G.REAC_EMPOIGNE; } return vu;
     };
     expect(essai(false, false)).toBe(true); expect(essai(true, false)).toBe(false); expect(essai(false, true)).toBe(false);
