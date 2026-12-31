@@ -13,7 +13,8 @@ Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la 
 
 ## Done (one line per merged task, newest first)
 - 31 déc. : T1285 (PR 487), corrections de l'Arc ; T1242 à T1246 (PR 473), butte Montmartre, dont l'assemblage reste suivi par T1249 dans `PLAN.md`. Rangées par T1300, pour la place ; ce qui reste est dans chaque ligne et au backlog.
-- 31 déc. : T1290 (PR 484), vue de loin des boutiques automatiques rue d'Amsterdam ; T1291 (PR 488), saleté des façades à `garnier` et `fayette`. Rangées ici par T1300, pour la place. Non vu : iPhone.
+- 31 déc. : T1290 (PR 484), vue de loin des boutiques automatiques rue d'Amsterdam. Rangée ici par T1300, pour la place. Non vu : iPhone.
+- 31 déc. : T1291 (PR 488), saleté des façades de `garnier` (v12) et `fayette` (v21), copies rebâties : `opera` v21, `haussmann` v25. Non vu : un vrai téléphone.
 - 31 déc. : T1281 à T1284 (PR 486), Arc de Triomphe : l'escalader, puis sauter en parachute. Corrections de la relecture : T1285. Non vu : un vrai téléphone, les sons, un second joueur.
 - 31 déc. : T1270 (PR 478 et 483), saleté des façades sur le boulevard Haussmann, puis `opera` (v20) ; constats de la relecture corrigés (deux teintes à la porte, copies des voisins, essais sans Pillow). Non vu : un vrai téléphone.
 - 31 déc. : T1230 (PR 466), tête sculptée du héros dans le jeu, trois niveaux, cinq expressions. À vérifier : avis sur iPhone, étreinte et coup vus de près. La suite, passants et joueuse : T1231.
@@ -618,7 +619,6 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 | T1245 | Butte Montmartre : funiculaire, halle Saint-Pierre, carrousel, prêts à poser | done | builder-visual | PR 473. `docs/lieux/monuments-butte.md`. 3 916 triangles, 5 appels, aucune texture ; cabines (fermées) et manège sur l'heure commune. Reste : pose et `animerButte` dans `butte` (T1244), altitudes à recaler, hauteurs estimées. Jamais vu en jeu. |
 | T1246 | Butte Montmartre : Paris vu du parvis, façade sud de la basilique | done | builder-visual | PR 473. Hors jeu. Nappe de toits (1 788 triangles, 1 appel), repères à leur vraie direction (témoin `butte-loin`), horizon inchangé ailleurs. Façade sud lisible (la cuisson ignorait la carte d'environnement). Reste : B1657 ; image par seconde et iPhone non mesurés. Détail : `docs/details-butte.md`. |
 | T1290 | Rue d'Amsterdam : de loin, les 37 boutiques automatiques montrent la photo de leur salle | done | builder-visual | PR 484. v22, 9,5 texels/m, plus léger que v21. Écart de couleur à l'échange divisé par deux de face. Reste : le flou, avis iPhone, autres rues (B1681). |
-| T1291 | Saleté des façades : `garnier` et `fayette` | done | builder-visual | PR 488. `garnier` v12, `fayette` v21, `opera` v21, `haussmann` v25. 0 triangle, 0 appel, 0 texture ; image − 0,2 à + 0,6 % (24 paires). Reste : B1675, B1683, avis du propriétaire |
 | T1260 | Caméra variable selon l'action, essai (propriétaire, 31 déc.) | done | builder-visual | PR 472. À pied 2 m à l'arrêt, 2,6 en marche (inchangé), 3 au sprint ; voiture 6,3 m. Pas d'approche contre un mur, une voiture, ni pendant un geste, une bulle ou des cœurs. Non mesuré : temps d'image, iPhone. |
 | T1227 (réactions) | Réactions visibles, le cerveau : nuances et déclencheurs autour du joueur | done | builder-gameplay | PR 462, fusion acceptée par le propriétaire (31 déc.). Essais vitest ; sans essai de rendu, deux téléphones ni iPhone. |
 | T1228 (réactions) | Réactions visibles dans les foules | done | builder-gameplay | PR 462. Une sonde visuelle ; sans essai de rendu ni temps d'image ; rien au-delà de 14 m. |
@@ -2306,3 +2306,9 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | ID | Ligne | État |
 |---|---|---|
 | B1558 (texte entier) | (T1125) `docs/domaines/performance.md` (« far silhouettes », ligne des tours de main) dit encore 36 triangles par silhouette et un relais à 40 m : depuis la 2e passe de T155 c'est 50 triangles et un relais par personne de 48 à 54 m (`AMB_LOIN`, `concert.ts`) ; `personnages.md` renvoie à `comportements.md`, « Caractères » : c'est `comportements/caracteres.md` **T1133 : corrigé des deux côtés (`performance/budgets.md`, note dans `performance/histoire/budgets.md` ; `personnages/caracteres.md`).** | review |
+
+## Tâches archivées : T1291 (31 déc., PR 488)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1291 | Saleté des façades : `garnier` et `fayette` | review | builder-visual | `garnier` v12, `fayette` v21, `opera` v21, `haussmann` v25. 0 triangle, 0 appel, 0 texture ; image − 0,2 à + 0,6 % (24 paires). Reste : B1675, B1683, avis du propriétaire |
