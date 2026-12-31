@@ -59,24 +59,30 @@ describe('T559 : le boulevard et l’Opéra', () => {
   });
   it('chaque vue lointaine est faite des vrais triangles de l’autre lieu, à la même place (témoin : décalés de 5 cm, non)', () => {
     for (const [ici, prefixe, la, min] of [[ouest.paquet, 'loin-opera-', est.paquet, 1500], [est.paquet, 'repli-', ouest.paquet, 2500]]) {
-      // T1270 : l'immeuble de la porte, vu de l'ouest, est dans les murs de l'ouest, qui n'y ont pas la coupe des 3 m de recouvrement
-      const chezLui = lot(la, n => !/^(loin-opera|repli-|porte)/.test(n) || /^loin-(havre|augustin)|^repli-(murs|murs-dos)$/.test(n)), vrais = triangles([...chezLui, ...(la === est.paquet ? lot(ici, n => /^haussmann-/.test(n)) : [])]), f = n => n.startsWith(prefixe) && MURS.test(n);
-      const entier = t => !t.v.some(([x, , z]) => { const [u, s] = local(x, -z); return u < -12 && Math.abs(s + 3) < 0.02; }), v = triangles(lot(ici, f)).filter(entier);
+      const vrais = triangles(lot(la, n => !/^(loin-opera|repli-|porte)/.test(n) || /^loin-(havre|augustin)|^repli-(murs|murs-dos)$/.test(n))), f = n => n.startsWith(prefixe) && MURS.test(n), v = triangles(lot(ici, f));
       expect(v.length, prefixe).toBeGreaterThan(min); expect(manquants(v, vrais).length / v.length, prefixe).toBeLessThan(0.01);
       expect(manquants(triangles(lot(ici, f), 0.05), vrais).length / v.length, prefixe).toBeGreaterThan(0.8);
     }
   });
-  // T1270 : `haussmann` est sali, `opera` non. Une face dessinée par les deux à la fois aurait deux teintes et deux atlas l'une dans l'autre (v24 et v19 : 482 triangles)
-  it('l’immeuble de la porte n’est jamais dessiné deux fois : ses doubles sont dans `repli-*`, que `opera` cache quand `haussmann` est montré (témoin : comptés, on les voit)', () => {
-    const dur = (p, cache = []) => triangles(p.mailles.filter(m => !m.modele && !cache.includes(m.nom) && /^(z-mur|z-magasin|vcFlat)/.test(m.mat) && !/^(loin|porte|repli-murs)/.test(m.nom)));
-    const O = ouest.paquet, E = est.paquet, H = dur(O), seuls = dur(E, P.repli), tous = dur(E), communs = a => a.length - manquants(a, H).length;
-    // les deux lieux montrés : aucune face commune ; `opera` seul : l'immeuble y est entier, de 3 m avant la porte au mitoyen
-    expect(communs(seuls)).toBe(0); expect(communs(tous)).toBeGreaterThan(480);
-    const bout = H.filter(t => /^(z-mur|vcFlat)/.test(t.mat) && t.v.every(([x, , z]) => { const [u, s] = local(x, -z); return u < -13.2 && s > -2.99; }));
-    expect(bout.length).toBeGreaterThan(400); expect(manquants(bout, tous.filter(t => !seuls.includes(t))).length).toBe(0);
-    // des sommets communs, il ne reste que les deux coupes : la porte au sud, le mitoyen (12,7 m plus loin) au nord
-    const cle = ([x, y, z]) => [x, y, z].map(c => Math.round(c * 100)).join(), la = new Set(H.flatMap(t => t.v.map(cle))), bords = seuls.flatMap(t => t.v).filter(v => la.has(cle(v))).map(([x, , z]) => local(x, -z));
-    expect(bords.length).toBeGreaterThan(50); for (const [t, s] of bords) if (Math.abs(s - (t < 0 ? 12.7 : 0)) > 0.02) expect([t, s]).toBe('sur une des deux coupes');
+  // T1270 : l'immeuble du nord est dessiné par les deux lieux ; sali d'un seul côté (v24 et v19), il avait deux teintes l'une dans l'autre
+  it('l’immeuble de la porte, dessiné deux fois, a les mêmes couleurs, lit les mêmes points de l’atlas, et l’atlas y est le même', () => {
+    const O = ouest.paquet, E = est.paquet, VIDE = [[1168, 1200], [1272, 1396], [1496, 1576]], cle = v => v.map(c => Math.round(c * 100)).join();
+    // les rangs ôtés de l'atlas d'`opera` (`partage.VIDE`), remis
+    const plein = v => { let r = v * E.tex.find(q => q.nom === 'facade').h; for (const [b, h] of VIDE) if (r > b) r += h - b; return r; };
+    const coins = (p, est_) => { const M = new Map(); for (const m of p.mailles) { if (m.modele || !/^(z-mur(?!-opera)|vcFlat)/.test(m.mat) || /^(loin|repli|porte)/.test(m.nom)) continue;
+      const P = m.att.position.a, C = m.att.color?.a, U = /^z-mur/.test(m.mat) ? m.att.uv.a : null, s = i => [cle([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]), i];
+      for (let i = 0; i < m.idx.length; i += 3) { const c = [m.idx[i], m.idx[i + 1], m.idx[i + 2]].map(s).sort((x, y) => (x[0] < y[0] ? -1 : 1)), k = `${U ? 'mur' : 'volume'} ${c.map(q => q[0]).join(' ')}`;
+        const v = c.map(([, j]) => ({ c: C ? [C[j * 3], C[j * 3 + 1], C[j * 3 + 2]] : [], u: U ? [U[j * 2] * 1024, est_ ? plein(U[j * 2 + 1]) : U[j * 2 + 1] * 2048] : [] })); M.has(k) ? M.get(k).push(v) : M.set(k, [v]); } }
+    return M; };
+    const A = coins(O, false), B = coins(E, true), pres = (a, b, d) => a.every((c, i) => Math.abs(c - b[i]) <= d); let n = 0, teinte = 0, points = 0; const lus = [];
+    for (const [k, l] of B) for (const v of A.has(k) ? l : []) { n++; if (k.startsWith('mur')) lus.push(...v.map(q => q.u[1]));
+      if (!A.get(k).some(w => w.every((q, i) => pres(q.c, v[i].c, 0.01)))) teinte++; if (!A.get(k).some(w => w.every((q, i) => pres(q.u, v[i].u, 0.6)))) points++; }
+    expect(n).toBeGreaterThan(450); expect([teinte, points]).toEqual([0, 0]);
+    // des pieds de mur éclaboussés en font partie ; hors des rangs ôtés, le masque est le même octet pour octet, et les deux atlas sont salis (les pixels : `lieu-raccord-avant.test.mjs`)
+    expect(lus.some(r => r > 1206 && r < 1265)).toBe(true);
+    const mo = O.tex.find(q => q.nom === 'facade-m'), me = E.tex.find(q => q.nom === 'facade-m'), pas = mo.l * mo.c; let j = 0, faux = 0;
+    for (let r = 0; r < mo.h; r++) { if (VIDE.some(([b, h]) => r >= b / 4 && r < h / 4)) continue; for (let i = 0; i < pas; i++) if (mo.data[r * pas + i] !== me.data[j * pas + i]) faux++; j++; }
+    expect([j, faux]).toEqual([me.h, 0]);
   });
   it('les feuilles vues au loin sont celles de l’autre lieu, mêmes triangles et même matière : rien ne saute à l’ouverture', () => {
     const f = p => triangles(lot(p, n => /-platanes$/.test(n))), O = f(ouest.paquet), E = f(est.paquet), m = p => p.mats.find(q => q.nom === 'z-feuilles');

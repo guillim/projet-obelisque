@@ -18,6 +18,7 @@
    ]
   },
   "style": {
+   "salete": true,
    "repere": [
     -15.1,
     1018.6,
@@ -652,5 +653,5 @@
    "sel": 3
   }
  },
- "sha256": "9c0be317e624d3a6736b19b15b0c89962a4b7b8c493ba189e9a5fbc59aacae24"
+ "sha256": "0e1d64d453d760b3f6e775f0b02ff6b4e74b3fb0f60042408c8909e1fd4bd9d8"
 }

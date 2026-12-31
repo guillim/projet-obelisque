@@ -30,6 +30,7 @@ ECRAN = (1100, 520, 700.0)                                                      
 
 class Paquet:
     """Un paquet `ZON1` relu : maillages, copies."""
+    sale_ici = False                                                              # T1270 : le lieu qui relit est sali aussi (posé par `Brouillon` et `annexe._Lieu`)
     def __init__(self, nom):
         f = fiches.fiches()[nom]; self.vide = f['paquet'].get('style', {}).get('atlas_vide'); self.sale = f['paquet'].get('style', {}).get('salete'); brut = zlib.decompress(base64.b64decode(open(os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, f))).read())[4:])
         n = struct.unpack('<I', brut[4:8])[0]; self.doc, self.bin = json.loads(brut[8:8 + n]), brut[8 + n:]
@@ -47,7 +48,7 @@ class Paquet:
         m = next(q for q in self.doc['mailles'] if q['nom'] == nom); pl = m.get('plans'); t = 4 if m['u32'] else 2
         A = {k: self.lire(o, n, '<f4', 4 * c if pl else 0).reshape(-1, c) for k, (o, n, c) in m['att'].items()}
         if self.vide and AS.mur(m['mat']): A['uv'] = AS.rendre(A['uv'], self.vide)      # T570
-        if self.sale and AS.mur(m['mat']): A['uv'] = SA.au_propre(A['uv'], MA)      # T1270 : l'atlas du lieu qui regarde n'a pas la bande éclaboussée
+        if self.sale and not self.sale_ici and AS.mur(m['mat']) and (self.vide or any(t['nom'] == 'facade' and t['h'] == AS.H for t in self.doc['tex'])): A['uv'] = SA.au_propre(A['uv'], MA)      # T1270 : l'atlas du lieu propre qui regarde n'a pas la bande éclaboussée ; un atlas coupé (`opera`) ne se relit qu'avec sa propre image
         return A, self.lire(*m['idx'], '<u%d' % t, t if pl else 0).astype(int)
 
 
@@ -390,6 +391,8 @@ def _atlas_ici(m, P, T, textures, ecart=10.0, pas=4, bord=6):
     maillage `m`, tiré du voisin `P`, qui lisent une zone où les deux atlas diffèrent (plus de `ecart` sur 255 en moyenne, 12 points par triangle) reçoivent les coordonnées d'un pan uni
     de l'atlas d'ici, de même teinte et de même masque (rugosité, métal) : les deux triangles d'un panneau, qui lisent la même boîte, reçoivent le même pan. Rend le nombre de triangles changés."""
     tex = {t['nom']: t for t in textures}; ici, la = _image(tex['facade'], tex['facade']['data']), _image(T['facade'], P.octets(T['facade'])); mi, ml = _image(tex['facade-m'], tex['facade-m']['data']), _image(T['facade-m'], P.octets(T['facade-m']))
+    if P.sale:                                                                    # T1270 : sali contre sali, sinon la saleté passerait pour une pièce différente
+        t = dict(tex['facade']); SA.facades([t, tex['facade-m']], MA); ici = _image(t, t['data'])
     if ici.shape != la.shape or mi.shape != ml.shape: raise SystemExit('atlas_ici : les deux atlas de façades n\'ont pas la même taille')
     H, W = ici.shape[:2]; h, w = mi.shape[:2]; idx = np.array(m.idx).reshape(-1, 3); uv = np.array(m.a['uv']).reshape(-1, 2); t = uv[idx]
     bary = np.array([(a, b, 12 - a - b) for a in range(1, 11, 3) for b in range(1, 11 - a, 3)] + [(4, 4, 4), (6, 3, 3)], float) / 12; pts = np.einsum('pk,nkd->npd', bary, t) % 1.0
@@ -469,6 +472,8 @@ def raccorder(B, mailles, textures, mats, nom, porte, pre, sens, r):
     if r.get('sol_ici'): mailles.append(dict(nom=pre + '-volumes', mat='vcFlat', m=F))
     else: sol, tex, mat = _feuille(P, q, r['sol'], [r['zone'][0], r.get('fond', 0.0), *r['zone'][2:]], pre + '-', bool(r.get('fond_reel'))); textures += tex; mats.append(mat); mailles += [dict(nom=pre + '-sol', mat=mat['nom'], m=sol, ombre=1), dict(nom=pre + '-volumes', mat='vcFlat', m=F)]
     if r.get('facades'):                                                          # l'atlas du voisin, quand il contient les pièces de celui d'ici
+        if P.sale and not P.sale_ici: raise SystemExit('`facades` : %s est sali (`style.salete`), pas ce lieu, qui prendrait son atlas' % nom)
+        B.atlas_sali = bool(P.sale)                                               # T1270 : `rendre` ne le salit pas deux fois
         for t in textures:
             if t['nom'] in ('facade', 'facade-m'): t.update({k: v for k, v in T[t['nom']].items() if k != 'o'}, data=P.octets(T[t['nom']]))
     la = {t['nom'] for t in textures}

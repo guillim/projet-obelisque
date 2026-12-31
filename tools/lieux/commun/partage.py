@@ -21,7 +21,7 @@ from zones_madeleine import dallage, morceau, vus
 from zones_outils import KERB_H, Maille, ReliefRenvoi, lin, trancher, webp
 
 RECOUVRE, PRES, PIXELS = 3.0, 34.0, 14                                            # recouvrement des aires ; troncs du voisin en vraies copies ; plus petit triangle gardé, toutes vues comprises
-VIDE = ((1496, 1576), (1168, 1396))                                                               # rangs de l'atlas des façades (2048, du pied vers le haut) qu'aucune façade de l'enfant ne lit
+VIDE = ((1496, 1576), (1272, 1396), (1168, 1200))                                                               # rangs de l'atlas des façades (2048, du pied vers le haut) qu'aucune façade de l'enfant ne lit ; T1270 : 1207 à 1264, le pied éclaboussé, est lu
 AU_SOL = ('z-sol', 'z-bordure', 'z-peinture')
 # les tons à moins d'un appel : une ombre portée passe au ton des murs dos au soleil (T455)
 TONS = {'z-mur-ombre': 'z-mur-dos', 'z-mur-b': 'z-mur', 'z-mur-ombre-b': 'z-mur-dos', 'z-mur-dos-b': 'z-mur-dos', 'z-magasin-ombre': 'z-magasin'}
@@ -60,13 +60,15 @@ def percer(m, x0, y0, x1, y1):
 def construire(nom, fiche):
     entier = fiche['paquet'].get('releve_de', nom); f = entiere(entier)
     # T729 : la borne de l'enfant ne va que dans son paquet ; le parent est rendu sans elle
-    if nom != entier: f['paquet']['style'].pop('salete', None)                     # T1270 : à l'essai chez le parent seulement
+    # T1270 : l'immeuble de la porte est dans les deux paquets, l'un sali et l'autre non le dessineraient de deux teintes
+    e = F.fiches()[f['paquet']['style']['partage']['enfant']]['paquet']['style']
+    if bool(e.get('salete')) != bool(f['paquet']['style'].get('salete')): raise SystemExit('`style.salete` : la même valeur dans les deux fiches de la rue')
     if nom == entier: f['paquet']['style']['bornes'] = F.fiches()[entier]['paquet']['style'].get('bornes', [])
     B = Entier(entier, f, json.load(open(os.path.join(DONNEES, entier + '.json'), encoding='utf-8')))
     sim, vie, mailles, textures, mats, comptes, copies = B.rendre()
     p = f['paquet']['style']['partage']; ici = 0 if nom == entier else 1; Y = p['y']; rl = B.rl
     retour = RepereLieu(*rl.lieu(0, 0), 90.0 - math.degrees(rl.a)); poses = np.array(next(c for c in copies if c['nom'] == 'platanes')['poses'], float).reshape(-1, 5)
-    A = np.array([(*rl.lieu(q[0], -q[2]), q[4]) for q in poses]); parts, doubles = ([], []), []
+    A = np.array([(*rl.lieu(q[0], -q[2]), q[4]) for q in poses]); parts = ([], [])
     for e in mailles:
         if e.get('modele') and not e['nom'].startswith('du-voisin-'): continue
         m = e['m']; retour.maille(m)
@@ -84,15 +86,12 @@ def construire(nom, fiche):
             d = (Maille(m.attrs, m.fixes), Maille(m.attrs, m.fixes)); xm, ym = p['murs']
             for lot, y in zip(trancher(m, 'x', xm), (ym, Y)):
                 for a, b in zip(d, trancher(lot, 'y', y)): joindre(a, b)
-                # l'immeuble du nord, tout au parent, est aussi dans l'enfant là où l'on passe à son pied. T1270 : dans ses `repli-*` (`doubler`), que le jeu ne dessine que sans le parent : jamais deux teintes pour un même mur ; ses commerces y ont leur relief, et du plat pour leurs images, qui voudraient leur feuille (T570)
-                if y > Y and not e['nom'].endswith(('-boutiques-ombre', '-boutiques-verre')):
-                    b = trancher(trancher(lot, 'y', Y - RECOUVRE)[1], 'y', y)[0]
-                    if ici == 0: joindre(d[1], b)
-                    elif b.tri(): doubles.append(dict(e, m=b))
+                # l'immeuble du nord, tout au parent, est aussi dans l'enfant là où l'on passe à son pied : mêmes faces, mêmes teintes, rien ne se voit quand les deux sont là ; ses commerces y ont leur relief, et du plat pour leurs images, qui voudraient leur feuille (T570)
+                if y > Y and not e['nom'].endswith(('-boutiques-ombre', '-boutiques-verre')): joindre(d[1], trancher(trancher(lot, 'y', Y - RECOUVRE)[1], 'y', y)[0])
         for k in (0, 1):
             if d[k].tri(): parts[k].append(dict(e, m=d[k]))
     moi, lui = parts[ici], parts[1 - ici]; pre = 'loin-' + p['enfant'] if ici == 0 else 'repli'
-    moi = fusionner(moi, entier, nom); far = lointain(B, moi + doubles, lui, pre, Y, 1 - 2 * ici, A, textures, mats); doubler(far, doubles)
+    moi = fusionner(moi, entier, nom); far = lointain(B, moi, lui, pre, Y, 1 - 2 * ici, A, textures, mats)
     pans = F.fiches()[p['enfant']]['paquet']['style'].get('aire_pans') if ici else None      # T710 : l'aire de l'enfant écrite boîte à boîte, avec les pans coupés des raccords de largeur : le parent garde la sienne
     aire = [q for q in ([a, *((b, min(e, Y)) if ici == 0 else (max(b, Y - RECOUVRE), e)), c, *t] for a, b, c, e, *t in pans or B.aire) if q[2] - q[1] > 1.0]
     aire = [rl.boite([(a + c) / 2, (b + e) / 2, (c - a) / 2, (e - b) / 2, *t]) for a, b, e, c, *t in aire]
@@ -168,16 +167,6 @@ def lointain(B, moi, lui, pre, Y, sens, A, textures, mats):
     return [dict(nom=pre + '-sol', mat='z-sol', m=S, ombre=1), dict(nom=pre + '-volumes', mat='vcFlat', m=V)] + [dict(nom=pre + k[1:], mat=k, m=m) for k, m in L.items() if m.tri()]
 
 
-def doubler(far, doubles):
-    """T1270 : verse dans les `repli-*` les faces du parent que l'enfant a en double, sans celles que sa vue lointaine a déjà. Le parent peut être sali et l'enfant non
-    (atlas et couleurs) : le jeu cache `repli-*` dans l'image même où il montre le parent, un seul des deux se dessine."""
-    cle = lambda m: [tuple(sorted(map(tuple, t))) for t in np.round(np.asarray(m.a['position'], float).reshape(-1, 3) * 100).astype(int)[np.asarray(m.idx, int).reshape(-1, 3)]]
-    for e in doubles:
-        k = PIERRE.get(e['mat'], e['mat']); k = TONS.get(k, k); q = next(f['m'] for f in far if f['mat'] == k); la = set(cle(q))
-        g = np.array([c not in la for c in cle(e['m'])])
-        if g.any(): joindre(q, morceau(e['m'], g), 'ombre' in e['mat'] and k != e['mat'] and q.n() > 0)
-
-
 def cuire(V, m, textures, feuille, gain):
     """Une pièce lointaine sans sa texture : chaque triangle à la teinte moyenne de ce qu'il en montrait. Pour l'aile de l'Opéra, à 110 m et plus : un appel et 1,8 Mio de moins."""
     if not m.tri(): return
@@ -191,6 +180,8 @@ def matieres(tout, textures, mats, resserrer):
     """Les textures et matériaux que ces maillages emploient ; `resserrer` : l'atlas des grands magasins réduit aux carreaux d'ici, ceux de la vue lointaine à moitié."""
     if resserrer: textures = facade(tout, magasins(tout, textures), VIDE)
     m = [k for k in mats if any(e['mat'] == k['nom'] for e in tout) or k['nom'] in ('z-sol', 'z-platane')]; la = {t for k in m for t in k['tex'].values()}
+    if resserrer:      # T1270 : la nappe des vitrines vient de deux constructeurs, la même image ; une seule paie les 72 rangs de pied de mur rendus à l'atlas (0,33 Mio)
+        vus_ = {}; textures = [t for t in textures if vus_.setdefault(t['nom'], t) is t or t['data'] != vus_[t['nom']]['data']]; noms = {}; m = [k for k in m if noms.setdefault(k['nom'], k) is k or k != noms[k['nom']]]
     return [t for t in textures if t['nom'] in la], m
 
 
@@ -206,7 +197,8 @@ def facade(tout, textures, vides, H=2048):
             if t['c']: return dict(t, h=t['h'] - (b - a) // k, data=n(np.frombuffer(bytes(t['data']), np.uint8).reshape(t['h'], t['l'], t['c'])).tobytes())
             return dict(t, h=t['h'] - (b - a) // k, data=n(t['data'] if isinstance(t['data'], np.ndarray) else np.asarray(Image.open(io.BytesIO(t['data'])).convert('RGB'))))
         textures = [couper(t) if t['nom'] in ('facade', 'facade-m') else t for t in textures]; H -= b - a
-    return [dict(t, data=webp(np.ascontiguousarray(t['data']), 90)) if t['nom'] == 'facade' else t for t in textures]
+    # T1270 : 86, la qualité de l'atlas relu ; à 90 il pesait 33 ko de plus et s'en écartait davantage (1,72 niveau contre 1,57)
+    return [dict(t, data=webp(np.ascontiguousarray(t['data']), 86)) if t['nom'] == 'facade' else t for t in textures]
 
 
 def magasins(tout, textures):

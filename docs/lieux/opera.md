@@ -1,5 +1,16 @@
 # Boulevard Haussmann, côté Opéra (lieu `opera`)
 
+## T1270, la saleté des façades (31 déc., v20)
+
+Même saleté que `haussmann` (`haussmann.md`, section T1270), par `style.salete`, même dosage.
+- **Paquet** : 1 859 976 → 1 846 120 octets ; 54 139 triangles et 40 maillages, comme v19 ; textures 23,2 → 23,3 Mio.
+- **Atlas des façades** : 1024 × 1740 → 1812. Les rangs 1207 à 1264, où est le pied éclaboussé, étaient dans la bande ôtée (`partage.VIDE`) ; ils reviennent, 0,38 Mio. Payés par la texture `vitrine`, que le paquet portait deux fois (0,33 Mio).
+- **Octets** : l'atlas relu était réencodé en qualité 90 ; à 86, sa qualité d'origine, il pèse 33 ko de moins et s'écarte moins de celui de `haussmann` (1,57 niveau contre 1,72).
+- **Vu à l'écran** (rendu logiciel, de jour) : la porte depuis le trottoir d'en face, puis 15 et 30 m plus loin, une façade au soleil, une à l'ombre, le pied du mur : ni saut à la porte, ni trait au pied, vitres propres.
+- **Scintillement**, neuf images à 6 cm d'avance, variation d'un pixel de mur d'une image à l'autre, sale / propre : 0,93 à l'ombre, dans `opera` ; 0,70 et 0,73 à la porte, où v19 dessinait en plus deux teintes l'une dans l'autre.
+- **Temps d'image** (`ab-zones.mjs`, A = `main` 0dfc15429, 6 paires) : `facades-soleil` - 0,3 %, `facades-trottoir` + 0,1 %, `facades-porte` + 4,7 % (quartiles + 1,3 à + 8,2, machine occupée) ; refaite à 16 paires, - 0,3 %. Limite + 5 %.
+- **Limites** : aucune vue de nuit, un lieu ne s'ouvre que de jour ; pas vérifié sur un iPhone.
+
 ## T569, le siège de la banque, la Maison et les commerces (27 déc., v2)
 
 Relevé, vrais noms et sources : `details-haussmann.md`, section 8.
@@ -32,7 +43,7 @@ Relevé, vrais noms et sources : `details-haussmann.md`, section 8.
 **La porte est à 223,9 m de l'origine du boulevard, (201,96 ; 1073,52)**, barrière basse rouge et blanche d'un trottoir à l'autre.
 - Aucun grand magasin n'est coupé : au nord un immeuble ordinaire (205,1 à 236,6) entre Le Printanier (fini à 193) et les Fayolette ; au sud la boulangerie finit et le Gourmet commence (223).
 - 232 m jusqu'à la porte de Tronchet, 245 m jusqu'à celle du Havre, 290 m jusqu'à celle de l'ouest (règle : 210).
-- L'immeuble du nord est tout entier dans `haussmann` ; `opera` a en double ses faces de 220,9 à 236,6, là où l'on passe à son pied (sinon un mur arrêtait sans être dessiné). Mêmes triangles, mêmes teintes : rien ne se voit quand les deux sont là.
+- L'immeuble du nord est tout entier dans `haussmann` ; `opera` a en double ses faces de 220,9 à 236,6, là où l'on passe à son pied (sinon un mur arrêtait sans être dessiné). Mêmes triangles, mêmes teintes, mêmes points de l'atlas (essai de `t559-raccord`, T1270) : rien ne se voit quand les deux sont là.
 
 **Une seule construction, deux paquets** (`tools/lieux/commun/partage.py`, constructeur `partage`, champ `style.partage` de `haussmann`). Le boulevard se bâtit d'un tenant, lumière comprise, puis se répartit ; rien n'est redessiné.
 - La vue lointaine de l'autre bout est faite de ses propres triangles, ceux qu'on voit d'où l'on peut être (`loin-opera-*` et `repli-*`). Ajouts : un prisme pour les troncs au-delà de 34 m, les bandes des passages piétons en couleur de sommet.

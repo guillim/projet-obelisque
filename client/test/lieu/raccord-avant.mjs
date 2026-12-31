@@ -70,11 +70,11 @@ export function ecartsAtlas(a, autres) {
 
 /** T1270 : le lieu dont la fiche salit l'atlas (`style.salete`). */
 const sali = nom => { const f = path.resolve(import.meta.dirname, `../../../tools/lieux/${nom}/fiche.json`); return fs.existsSync(f) && !!JSON.parse(fs.readFileSync(f, 'utf8')).paquet?.style?.salete; };
-/** Ce qu'il faut faire d'atlas différents, [[lieu, % de points]]. T1270 : la saleté fait différer un atlas dont les pièces sont les mêmes ; `atlas_ici` y remplacerait des façades entières par des pans unis. */
+/** Ce qu'il faut faire d'atlas différents, [[lieu, % de points]]. T1270 : entre un lieu sali et un propre, l'écart est la saleté, pas une pièce différente ; deux lieux salis se comparent comme deux propres. */
 export function conseilAtlas(parent, ecarts, estSali = sali) {
-  const autres = ecarts.filter(([, c]) => c >= 1), sales = [parent, ...autres.map(([n]) => n)].filter(estSali), nets = estSali(parent) ? [] : autres.filter(([n]) => !estSali(n));
-  return [...(nets.length ? ['  un mur tiré d\'un atlas différent : `atlas_ici` (docs/lieux/fiche.md, « Raccord à une porte en biais »)'] : []),
-    ...(autres.length && sales.length ? [`  ${sales.join(', ')} : atlas sali (\`style.salete\`, T1270), l'écart est la saleté : pas d'\`atlas_ici\` avec lui, il l'effacerait et les fenêtres avec`] : [])];
+  const autres = ecarts.filter(([, c]) => c >= 1), p = estSali(parent), mixtes = autres.filter(([n]) => estSali(n) !== p).map(([n]) => n);
+  return [...(autres.length > mixtes.length ? ['  un mur tiré d\'un atlas différent : `atlas_ici` (docs/lieux/fiche.md, « Raccord à une porte en biais »)'] : []),
+    ...(mixtes.length ? [`  ${mixtes.join(', ')} : un seul des deux est sali (\`style.salete\`, T1270), l'écart est la saleté : pas une raison de mettre \`atlas_ici\``] : [])];
 }
 
 async function atlas(zones, parent, pp, enfant) {

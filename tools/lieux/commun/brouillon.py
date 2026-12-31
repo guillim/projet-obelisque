@@ -101,7 +101,7 @@ class Brouillon:
 
     def __init__(self, nom, fiche, d):
         self.nom, self.fiche, self.d = nom, fiche, d
-        self.st = st = fiche['paquet'].get('style', {}); self.genre = st.get('genre', 'rue'); c = fiche['catalogue']
+        self.st = st = fiche['paquet'].get('style', {}); self.genre = st.get('genre', 'rue'); c = fiche['catalogue']; VS.Paquet.sale_ici = bool(st.get('salete'))
         if self.genre not in STYLES: raise SystemExit('style inconnu : %s (%s)' % (self.genre, ', '.join(STYLES)))
         self.s = dict(x=c['x'], y=c['y'], nx=c['nx'], ny=c['ny'], gorge=st.get('gorge', 5.0)); self.cap = math.atan2(c['ny'], c['nx'])
         # T385 : `repere` [x, y, cap] : la rue est en biais ; tout se dessine dans son repère droit, et `rendre` remet le lieu dans celui du jeu
@@ -1291,7 +1291,7 @@ class Brouillon:
         for q in self.st.get('monuments_loin', []): MO.poser(q, mailles)      # T826
         for v in self.st.get('arbres_voisin', []): copies.append(VL.arbres_loin(v['nom'], 'arbres-pres', v['pre'] + '-arbres', v['boite']))      # T824
         if 'sol_tenu' in self.st: mailles, a = STN.tenir(self.nom, self.st['sol_tenu'], self.st['fleuve']['rives'], mailles); mats += a      # T822 : le sol qui reste quand le parapet s'ouvre
-        if self.st.get('salete'): SA.facades(textures, MA)      # T1270 : après `raccorder`, qui peut poser l'atlas du voisin
+        if self.st.get('salete') and not getattr(self, 'atlas_sali', False): SA.facades(textures, MA)      # T1270 : après `raccorder`, qui peut poser l'atlas du voisin
         if 'parent' in self.fiche['catalogue']: VS.elaguer(nom, mailles); mailles = [e for e in mailles if e['m'].tri()]
         for e in mailles:
             e['plans'] = 1; f = e['mat'] in ('z-ajoure', 'z-feuilles'); pas = {'position': 64 if f else 512, 'normal': 128, 'uv': 2048 if f else 8192, 'color': 64 if f else 256}

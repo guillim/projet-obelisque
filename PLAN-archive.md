@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 31 déc. : T1270 (PR 478), saleté des façades sur le boulevard Haussmann, puis `opera` (v20) ; constats de la relecture corrigés (deux teintes à la porte, copies des voisins, essais sans Pillow). Non vu : un vrai téléphone.
 - 31 déc. : T1230 (PR 466), tête sculptée du héros dans le jeu, trois niveaux, cinq expressions. À vérifier : avis sur iPhone, étreinte et coup vus de près. La suite, passants et joueuse : T1231.
 - 31 déc. : T1262 (PR 476), README et images « Paris en monde ouvert », six captures de la Concorde gardées, quatre ajoutées ; corrections de la relecture sur `t1262-corrections`. Restent au propriétaire : description et aperçu social du dépôt GitHub. Non vu : un vrai téléphone.
 - 31 déc. : T1261 (PR 476), carte d'aperçu du lien du jeu ; l'adresse à envoyer est `…/projet-obelisque/jouer`. Non vu : la carte dans une vraie messagerie, un vrai téléphone.
@@ -2274,3 +2275,9 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | ID | Tâche | État | Agent | Notes |
 |---|---|---|---|---|
 | T1230 | **Nouvelle tête du héros dans le jeu** (propriétaire, 31 déc. : « we should definitely implement that », fluidité d'abord) | done | builder-visual | Joueur h1 : tête sculptée à toute distance, 3 niveaux (5 177, 2 703, 759 triangles), cinq expressions, paupières. Mini-mesure contre `main` : +0,4 à +4,0 % sur quatre vues ; `regression` sans écart. Reçu + 830 087 octets, carte graphique + 470 560. 127 programmes, accordés. Fusionnée le 31 déc. (PR 466). Reste : avis sur iPhone, étreinte et coup vus de près. `docs/domaines/personnages/tete.md` |
+
+## Tâches archivées : T1270 (31 déc., PR 478)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1270 | Saleté des façades, bd Haussmann et Opéra | done | builder-visual | `haussmann` v24, `opera` v20 : 0 triangle, 0 appel ; image de - 2,0 à + 0,1 % (une vue à + 4,7 % sur 6 paires, - 0,3 % sur 16). Constats de la relecture corrigés. Autres lieux à suivre. `haussmann.md`, `opera.md` |

@@ -62,23 +62,33 @@ describe('avant un raccord (T716)', () => {
     expect(e[1]).toBeGreaterThan(1);
   });
 
-  it('T1270 : ne conseille pas `atlas_ici` avec un atlas sali (témoin : deux atlas propres, si)', () => {
-    const c = (p, ...e) => conseilAtlas(p, e).join();
-    expect(c('havre', ['amsterdam', 9.5])).toMatch(/un mur tiré/); expect(c('havre', ['malesherbes', 0])).toBe('');
-    expect(c('havre', ['haussmann', 12])).toMatch(/^ {2}haussmann : atlas sali/); expect(c('haussmann', ['havre', 12], ['amsterdam', 14])).toMatch(/^ {2}haussmann : atlas sali/);
-    expect(c('havre', ['haussmann', 12], ['amsterdam', 9.5])).toMatch(/un mur tiré.*,.*haussmann : atlas sali/);
+  it('T1270 : ne conseille pas `atlas_ici` entre un lieu sali et un propre (témoins : deux propres, deux salis, si)', () => {
+    const c = (p, ...e) => conseilAtlas(p, e, n => ['haussmann', 'opera'].includes(n)).join();
+    expect(c('havre', ['amsterdam', 9.5])).toMatch(/un mur tiré/); expect(c('havre', ['malesherbes', 0])).toBe(''); expect(c('haussmann', ['opera', 9])).not.toMatch(/un seul/);
+    expect(c('havre', ['haussmann', 12])).toMatch(/^ {2}haussmann : un seul/); expect(c('haussmann', ['havre', 12], ['amsterdam', 14])).toMatch(/^ {2}havre, amsterdam : un seul/);
+    expect(c('havre', ['haussmann', 12], ['amsterdam', 9.5])).toMatch(/un mur tiré.*,.*haussmann : un seul/);
+    // lu dans les fiches
+    expect(conseilAtlas('haussmann', [['havre', 12]]).join()).toMatch(/havre : un seul/);
   });
 
-  // sans python3 ou numpy (GitHub), sautée
-  it('T1270 : un voisin propre relit les pieds de mur du boulevard dans ses refends, pas dans la bande éclaboussée', () => {
-    const r = spawnSync('python3', ['-c', `import sys; sys.path.insert(0, 'tools/lieux/commun')
+  // sans python3, numpy ou Pillow (GitHub), sautée
+  it('T1270 : un lieu propre relit les pieds de mur du boulevard dans ses refends, un lieu sali dans la bande éclaboussée ; `atlas_ici` compare sali à sali', () => {
+    const r = spawnSync('python3', ['-c', `import sys; sys.path[:0] = ['tools/lieux/commun', 'tools/map']
 import numpy as np, voisin as V, maisons as MA
-P = V.Paquet('haussmann')
+from zones_outils import Maille
+P = V.Paquet('haussmann'); H = V.Paquet('havre')
 def bande(z): return sum(int(((u > z) & (u < z + MA.H_REFEND)).sum()) for m in P.doc['mailles'] if m['nom'].startswith('haussmann-murs') for u in [P.maille(m['nom'])[0]['uv'][:, 1] * 46])
-a = bande(MA.Z_PIED), bande(MA.Z_REFEND); P.sale = None; print(*a, bande(MA.Z_PIED), bande(MA.Z_REFEND))`], { cwd: path.resolve(__dirname, '../..'), encoding: 'utf8' });
+propre = bande(MA.Z_PIED), bande(MA.Z_REFEND); A, idx = P.maille('haussmann-murs')
+def changes(sale):
+    m = Maille({k: v.shape[1] for k, v in A.items()}); m.a = {k: v.reshape(-1).tolist() for k, v in A.items()}; m.idx = idx.tolist(); P.sale = sale
+    return V._atlas_ici(m, P, {t['nom']: t for t in P.doc['tex']}, [{**t, 'data': H.octets(t)} for t in H.doc['tex'] if t['nom'].startswith('facade')])
+ici = changes(True), changes(None); P.sale = True; V.Paquet.sale_ici = True
+print(*propre, bande(MA.Z_PIED), bande(MA.Z_REFEND), *ici)`], { cwd: path.resolve(__dirname, '../..'), encoding: 'utf8' });
     if (r.error || /No module named/.test(r.stderr)) return;
-    expect(r.stderr).toBe(''); const [pied, refend, piedBrut, refendBrut] = r.stdout.trim().split(' ').map(Number);
-    expect(piedBrut).toBeGreaterThan(200); expect(pied).toBe(0); expect(refend).toBe(refendBrut + piedBrut);
+    expect(r.stderr).toBe(''); const [pied, refend, piedSale, refendSale, avec, sans] = r.stdout.trim().split(' ').map(Number);
+    expect(piedSale).toBeGreaterThan(200); expect(pied).toBe(0); expect(refend).toBe(refendSale + piedSale);
+    // même atlas que `havre`, à la saleté près : rien à remplacer ; comparé au propre, des centaines de triangles perdaient leurs fenêtres
+    expect(avec).toBe(0); expect(sans).toBeGreaterThan(100);
   });
 
   // l'atlas de `havre` est la source propre de celui du boulevard (`voisin.facades`) : mesuré 0,52 à 0,77 sous les saillies, 0,96 à 1,00 au nu du mur, 0,93 en tout
@@ -96,5 +106,19 @@ print(json.dumps(dict(saillies=[m(*d, *z) for d in D for z in ((22.4, 22.9), (6.
     expect(r.stderr).toBe(''); const q = JSON.parse(r.stdout);
     expect(Math.max(...q.saillies)).toBeLessThan(0.85); expect(Math.min(...q.nu)).toBeGreaterThan(0.93); expect(q.tout).toBeGreaterThan(0.9);
     for (const v of q.vitres) expect(Math.abs(v - 1)).toBeLessThan(0.01);
+  });
+
+  it('T1270 : l’atlas d’`opera` est celui de `haussmann`, sali pareil, moins les rangs ôtés (témoin : celui de `havre`, propre, non)', async () => {
+    const b64 = async n => Buffer.from((await charger(n)).paquet.tex.find(t => t.nom === 'facade').data).toString('base64');
+    const r = spawnSync('python3', ['-c', `import sys, json, io, base64
+import numpy as np
+from PIL import Image
+O, H, V = (np.asarray(Image.open(io.BytesIO(base64.b64decode(q))).convert('RGB'), float) for q in json.load(sys.stdin)); g = np.ones(2048, bool)
+for a, b in ((1168, 1200), (1272, 1396), (1496, 1576)): g[a:b] = 0
+e = lambda P: float((np.abs(P[g] - O).max(2) > 24).mean() * 100) if P[g].shape == O.shape else -1
+print(json.dumps([e(H), e(V)]))`], { input: JSON.stringify([await b64('opera'), await b64('haussmann'), await b64('havre')]), encoding: 'utf8', maxBuffer: 1e8 });
+    if (r.error || /No module named/.test(r.stderr)) return;
+    expect(r.stderr).toBe(''); const [meme, propre] = JSON.parse(r.stdout);
+    expect(meme).toBeGreaterThanOrEqual(0); expect(meme).toBeLessThan(0.5); expect(propre).toBeGreaterThan(3);
   });
 });
