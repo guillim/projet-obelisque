@@ -27,7 +27,7 @@ Sur téléphone, tenu en paysage, commandes tactiles. En solo tout de suite, ou 
   <img src="docs/marketing/captures/10-notre-dame.jpg" width="49%" alt="À pied sur le parvis, la façade de Notre-Dame">
 </p>
 
-Captures du jeu telles quelles, interface comprise, sans retouche. Les six premières (la Concorde) datent du 23 déc. 2026, version `e58c2ff` de `main` ; les quatre dernières (Arc de triomphe, Louvre, Notre-Dame) du 31 déc. 2026, version `0134402`, avec la caméra d'aujourd'hui, plus proche. `docs/marketing/README.md` dit comment les refaire. Plan de Paris : © OpenStreetMap contributors.
+Captures du jeu telles quelles, interface comprise, sans retouche. Les six premières (la Concorde) datent du 23 déc. 2026, version `e58c2ff` de `main` ; les quatre dernières (Arc de triomphe, Louvre, Notre-Dame) du 31 déc. 2026, versions `0134402` et `65c1dec`, avec la caméra d'aujourd'hui, plus proche. `docs/marketing/README.md` dit comment les refaire. Plan de Paris : © OpenStreetMap contributors.
 
 ## Où l'on va
 

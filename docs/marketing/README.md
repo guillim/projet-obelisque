@@ -71,7 +71,7 @@ Usage, en bref :
 Ce sont de vraies images du jeu, interface tactile comprise, à la caméra du jeu derrière le joueur. Page servie en http avec ses deux paquets (photos et ciel, personnes détaillées), finesse la plus haute du jeu, fenêtre de 960×540 points à 2 pixels par point.
 
 - **`01` à `06`, la Concorde** : 23 déc. 2026, version `e58c2ff` de `main`, Chrome sur un Mac (puce graphique). Gardées à la demande du propriétaire (31 déc. 2026 : la place est à ses yeux la mieux faite) : une nouvelle ne les remplace que si elle est nettement meilleure. La caméra du jeu s'est rapprochée depuis.
-- **`07` à `10`, ailleurs dans Paris** : 31 déc. 2026, version `0134402` de `main`, Chrome sous Linux sans puce graphique (rendu logiciel : lent, la qualité de l'image tient à côté des premières).
+- **`07` à `10`, ailleurs dans Paris** : 31 déc. 2026, version `0134402` de `main`, Chrome sous Linux sans puce graphique (rendu logiciel : lent, la qualité de l'image tient à côté des premières) ; `09` refaite le même jour, version `65c1dec`.
 
 La seule transformation est la réduction de 1920×1080 à 1280×720 et la compression JPEG. Elles ne disent rien de la fluidité, ni du rendu exact sur un téléphone donné.
 
@@ -101,11 +101,11 @@ Plan de Paris : © OpenStreetMap contributors.
 ```
 node docs/marketing/source/logo.mjs                               # les quatre SVG du logo
 cd client && npm ci && npx vite build                             # la page du jeu et ses paquets
-node ../docs/marketing/source/captures.mjs                        # les dix captures (vues : source/vues.mjs) ; --only=07-arc pour une seule
+node ../docs/marketing/source/captures.mjs                        # les quatre captures 07 à 10 (vues : source/vues.mjs)
 node ../docs/marketing/source/compose.mjs                         # bannière, aperçu, carré, story, icône PNG
 ```
 
-`captures.mjs` et `compose.mjs` ouvrent Chrome par `client/test/navigateur.mjs` ; ce ne sont pas des tests. Les textes des compositions utilisent la police du système : sur une autre machine que le Mac d'origine, leur dessin change un peu. Une capture se règle dans `source/vues.mjs` (position, cap, véhicule) ; `--only=01-place` n'en refait qu'une (sans `--only`, les captures gardées de la Concorde seraient refaites aussi) ; une vue avec `lieu` se prend ailleurs que sur la place : la partie reprend en ce point ; `--essai` les sort en petit dans un dossier temporaire (ou `--out=<dossier>`), sans toucher aux captures suivies.
+`captures.mjs` et `compose.mjs` ouvrent Chrome par `client/test/navigateur.mjs` ; ce ne sont pas des tests. Les textes des compositions utilisent la police du système : sur une autre machine que le Mac d'origine, leur dessin change un peu. Une capture se règle dans `source/vues.mjs` (position, cap, véhicule) ; `--only=07-arc` n'en refait qu'une. **Les six de la Concorde, marquées `gardee`, ne sont refaites que nommées** (`--only=01-place`), ou vers un autre dossier ; une vue avec `lieu` se prend ailleurs que sur la place : la partie reprend en ce point ; `--essai` les sort en petit dans un dossier temporaire (ou `--out=<dossier>`), sans toucher aux captures suivies.
 
 ## Ce qu'on peut dire, et ce qu'on ne dit pas
 
@@ -118,7 +118,7 @@ node ../docs/marketing/source/compose.mjs                         # bannière, a
 - Pas de nombre de joueurs, de citation, de note ni de prix : il n'y en a pas.
 - **Ce qui est fait par le code.** Le décor, les voitures, les sons et la plupart des textures ; mais le jeu, et donc les captures, montrent aussi des photos libres (pierre, ciel, CC0) et les personnes Microsoft Rocketbox (MIT). Ne pas écrire que tout est généré par le code.
 - **Le code.** Il est public sur GitHub, sous licence MIT depuis le 24 déc. 2026 : on peut écrire « open source ». Le plan de Paris reste sous ODbL et les autres ressources de tiers gardent leur licence (`README.md`, « Licence »).
-- **L'adresse.** Visuels et textes portent `https://guillim.github.io/projet-obelisque/` (GitHub Pages, remise à jour à chaque push sur `main` qui passe les tests). Elle est sensible à la casse : toujours en minuscules. Elle s'écrit une fois, `ADRESSE` dans `source/compose.mjs`.
+- **L'adresse.** Un texte à coller porte `https://guillim.github.io/projet-obelisque/jouer`, qui se déplie en carte (« Le lien à partager », plus haut) ; les visuels, où l'on tape l'adresse, gardent la courte, `https://guillim.github.io/projet-obelisque/` (`ADRESSE` dans `source/compose.mjs`), comme le lien du dépôt. Même jeu au bout (GitHub Pages, remis à jour à chaque push sur `main` qui passe les tests). Sensible à la casse : toujours en minuscules.
 
 ## Textes prêts à coller
 
@@ -134,8 +134,8 @@ node ../docs/marketing/source/compose.mjs                         # bannière, a
 
 ### Publication courte
 
-- FR : Projet Obélisque : Paris en monde ouvert, dans le navigateur de ton téléphone. On part de la Concorde, on remonte les Champs-Élysées, on saute les pyramides du Louvre en voiture, on flâne devant Notre-Dame, on fait un câlin aux passants. Rien à installer, téléphone en paysage : https://guillim.github.io/projet-obelisque/
-- EN : Projet Obélisque: Paris as an open world, in your phone's browser. Start at the Concorde, drive up the Champs-Élysées, jump the Louvre pyramids, stroll up to Notre-Dame, hug a passer-by. Nothing to install, phone in landscape: https://guillim.github.io/projet-obelisque/
+- FR : Projet Obélisque : Paris en monde ouvert, dans le navigateur de ton téléphone. On part de la Concorde, on remonte les Champs-Élysées, on saute les pyramides du Louvre en voiture, on flâne devant Notre-Dame, on fait un câlin aux passants. Rien à installer, téléphone en paysage : https://guillim.github.io/projet-obelisque/jouer
+- EN : Projet Obélisque: Paris as an open world, in your phone's browser. Start at the Concorde, drive up the Champs-Élysées, jump the Louvre pyramids, stroll up to Notre-Dame, hug a passer-by. Nothing to install, phone in landscape: https://guillim.github.io/projet-obelisque/jouer
 
 ### Paragraphe
 
