@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Grille de hauteurs de la butte Montmartre (T1243), au format `ReliefGrille` de `shared/relief.ts`.
+"""Hauteurs de la butte Montmartre (T1243, T1244), au format `ReliefGrille` de `shared/relief.ts`.
 
 Source : IGN, RGE ALTI 1 m (Licence Ouverte 2.0), service WMS de la Géoplateforme. Le brut (BIL, flottants 32 bits)
-est gardé dans `tools/map/data/` (hors Git) ; seule la grille réduite `relief.json` est versionnée.
+est gardé dans `tools/map/data/` (hors Git) ; seules les hauteurs réduites sont versionnées.
+Le relevé donne la pente ; les paliers, volées et pieds de murs viennent du plan (`commun/butte_plan.py`), qui les aplanit.
 
-    python3 tools/lieux/butte/relief.py            # fabrique relief.json (retélécharge le brut s'il manque)
-    python3 tools/lieux/butte/relief.py --mesures  # compare les pas, sans rien écrire
+    python3 tools/lieux/butte/relief.py            # fabrique relief.json et terrain.json (retélécharge le brut s'il manque)
+    python3 tools/lieux/butte/relief.py --mesures  # écart au relevé, sans rien écrire
 """
 import json, math, os, sys, urllib.request
 
@@ -15,18 +16,17 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.abspath(os.path.join(ICI, '..', '..', '..'))
 sys.path.insert(0, os.path.join(RACINE, 'tools', 'map'))
 from zones import projection
+sys.path.insert(0, os.path.join(RACINE, 'tools', 'lieux', 'commun'))
+import butte_plan as BP
 
 BRUT = os.path.join(RACINE, 'tools', 'map', 'data', 'butte-rgealti.bil')
 EMPRISE = (2.3400, 48.8830, 2.3465, 48.8880)   # ouest, sud, est, nord
 TAILLE = (477, 556)                            # pixels, environ 1 m
 SERVICE = ('https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES'
            '&STYLES=&FORMAT=image/x-bil;bits=32&CRS=CRS:84&BBOX=%s&WIDTH=%d&HEIGHT=%d')
-# Grille : origine et axes du repère du lieu (`style.repere` de la fiche), en mètres ; u vers la droite, v vers la basilique.
-CADRE = (-66.0, 66.0, -60.0, 184.0)
-PAS = 3.0
-# Voies marchables du dessin (docs/details-butte.md), [x0, y0, x1, y1] dans le repère du lieu : l'erreur se juge là. Place
-# Saint-Pierre, place Suzanne-Valadon, square Louise-Michel, rue Foyatier, rue du Cardinal-Dubois, parvis du Sacré-Cœur.
-MARCHE = [[-52, -54, 56, -36], [-60, -44, -34, 0], [-37, -39, 55, 117], [-61, -3, -53, 136], [-60, 112, 45, 150], [-39, 147, 42, 175.5]]
+ZERO = 71.59                                   # altitude NGF du zéro du lieu
+MONTEE = 0.74
+PORTEE = 6.0                                   # portée, en mètres, de l'écart qu'une plaque laisse autour d'elle
 
 
 def brut():
@@ -62,57 +62,60 @@ def repere():
     return (lambda u, v: (x + u * c - v * s, y + u * s + v * c)), round(cap - 90.0, 2)
 
 
-def grille(pas, lire):
-    """Moindres carrés : les sommets qui collent au mieux au relevé à 0,5 m (un simple échantillon rabote les murs d'un côté)."""
-    jeu, cap = repere(); u0, u1, v0, v1 = CADRE
-    nx, ny = int(math.ceil((u1 - u0) / pas)) + 1, int(math.ceil((v1 - v0) / pas)) + 1
-    u, v = np.meshgrid(np.arange(0, (nx - 1) * pas + 1e-6, 0.5), np.arange(0, (ny - 1) * pas + 1e-6, 0.5))
-    u, v = u.ravel(), v.ravel(); h = lire(*jeu(u0 + u, v0 + v)); bas = h.min()
-    i = np.minimum((u / pas).astype(int), nx - 2); j = np.minimum((v / pas).astype(int), ny - 2); t, w = u / pas - i, v / pas - j
-    idx = np.stack([j * nx + i, j * nx + i + 1, (j + 1) * nx + i, (j + 1) * nx + i + 1], 1)
-    poids = np.stack([(1 - t) * (1 - w), t * (1 - w), (1 - t) * w, t * w], 1)
-    A = np.zeros((nx * ny, nx * ny)); b = np.zeros(nx * ny)
-    for k in range(4):
-        np.add.at(b, idx[:, k], poids[:, k] * (h - bas))
-        for q in range(4): np.add.at(A, (idx[:, k], idx[:, q]), poids[:, k] * poids[:, q])
-    z = np.linalg.solve(A + 1e-6 * np.eye(nx * ny), b)
-    bas += z.min(); z = np.round(100 * (z - z.min())).astype(int)
-    x0, y0 = jeu(u0, v0)
-    return {'x0': round(x0, 2), 'y0': round(y0, 2), 'pas': pas, 'nx': nx, 'ny': ny, 'cap': cap, 'z': [int(q) for q in z]}, float(bas)
+def lisser(z, sigma):
+    """Flou gaussien séparable : le relevé garde des arêtes de murs que les plaques redonnent franches."""
+    r = int(math.ceil(3 * sigma)); k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2); k /= k.sum()
+    for axe in (0, 1): z = np.apply_along_axis(lambda q: np.convolve(np.pad(q, r, mode='edge'), k, 'valid'), axe, z)
+    return z
 
 
-def erreurs(g, bas, lire, aire):
-    """Écart |grille - relevé| (m) sur les boîtes marchables `aire` (repère du lieu), tous les 0,5 m."""
-    jeu, _ = repere(); u0, _, v0, _ = CADRE; z = np.array(g['z'], float).reshape(g['ny'], g['nx']) * 0.01; res = []
-    for x0, y0, x1, y1 in aire:
-        u, v = np.meshgrid(np.arange(x0, x1, 0.5), np.arange(y0, y1, 0.5)); u, v = u.ravel(), v.ravel()
-        fu, fv = (u - u0) / g['pas'], (v - v0) / g['pas']; i = np.clip(fu.astype(int), 0, g['nx'] - 2); j = np.clip(fv.astype(int), 0, g['ny'] - 2); t, w = fu - i, fv - j
-        h = (z[j, i] * (1 - t) + z[j, i + 1] * t) * (1 - w) + (z[j + 1, i] * (1 - t) + z[j + 1, i + 1] * t) * w
-        res.append(h + bas - lire(*jeu(u, v)))
-    return np.abs(np.concatenate(res))
+def terrain(lire, zero):
+    """Sommets au pas de `BP.GROS` mètres sur tout le sol dessiné, pour ce qui dépasse de la grille du jeu ; plat sous la basilique."""
+    jeu, _ = repere(); u0, v0, u1, v1 = BP.DESSIN; p = BP.GROS
+    U, V = np.meshgrid(np.arange(u0, u1 + 0.1, p), np.arange(v0, v1 + 2.1, p))
+    dq = np.arange(-3.5, 3.6, 1.0); z = sum(lire(*jeu(U + a, V + b)) for a in dq for b in dq) / len(dq) ** 2 - zero
+    a, b, c, d = BP.BASILIQUE; z[(U >= a - 2.1) & (U <= c + 2.1) & (V >= b)] = BP.HAUT
+    return U, V, z
 
 
-def dans_grille(g, x, y):
-    """Hauteur (m) de la grille au point (x, y) du jeu, comme `shared/relief.ts`."""
-    a = math.radians(g['cap']); dx, dy = x - g['x0'], y - g['y0']; z = np.array(g['z'], float).reshape(g['ny'], g['nx']) * 0.01
-    fu, fv = (dx * math.cos(a) + dy * math.sin(a)) / g['pas'], (dy * math.cos(a) - dx * math.sin(a)) / g['pas']; i, j = int(fu), int(fv); t, w = fu - i, fv - j
-    return (z[j, i] * (1 - t) + z[j, i + 1] * t) * (1 - w) + (z[j + 1, i] * (1 - t) + z[j + 1, i + 1] * t) * w
+def champ(lire, zero, gros):
+    """Le relevé lissé, tenu par les plaques du plan ; entre deux plaques, l'écart s'éteint en pente douce (équation de Laplace amortie)."""
+    jeu, _ = repere(); u0, v0, u1, v1 = BP.GRILLE; U, V = np.meshgrid(np.arange(u0, u1 + 1.0), np.arange(v0, v1 + 1.0))
+    B = lisser(lire(*jeu(U, V)) - zero, 2.0)
+    fu, fv = (U - BP.DESSIN[0]) / BP.GROS, (V - BP.DESSIN[1]) / BP.GROS; i, j = np.minimum(fu.astype(int), gros.shape[1] - 2), np.minimum(fv.astype(int), gros.shape[0] - 2); t, w = fu - i, fv - j
+    G = (gros[j, i] * (1 - t) + gros[j, i + 1] * t) * (1 - w) + (gros[j + 1, i] * (1 - t) + gros[j + 1, i + 1] * t) * w
+    k = np.clip(np.minimum(np.minimum(U - u0, u1 - U), np.minimum(V - v0, v1 - V)) / 5.0, 0, 1); B = G + k * (B - G)
+    H, tenu = B.copy(), np.zeros(B.shape, bool); BP.tenir(H, tenu, U, V)
+    bord = np.zeros(B.shape, bool); bord[0] = bord[-1] = bord[:, 0] = bord[:, -1] = True; H[bord] = G[bord]; tenu |= bord
+    E = np.where(tenu, H - B, 0.0); libre = ~tenu; damier = (np.arange(E.shape[0])[:, None] + np.arange(E.shape[1])) % 2 == 0; f = 4 + 1 / PORTEE ** 2
+    for _ in range(600):
+        for c in (damier, ~damier):
+            S = np.zeros_like(E); S[1:-1, 1:-1] = E[:-2, 1:-1] + E[2:, 1:-1] + E[1:-1, :-2] + E[1:-1, 2:]; q = c & libre; E[q] += 1.7 * (S[q] / f - E[q])
+    # une pelouse qui bute sur une plaque ou longe un raidillon : elle est remblayée, pas plus de MONTEE par mètre
+    H = B + E; doux = libre & BP.dans_aire(U, V, -1) & ~((U <= -30) & (V > 76) & (V < 112))
+    for _ in range(120):
+        P = np.pad(H, 1, mode='edge'); v4 = np.stack([P[:-2, 1:-1], P[2:, 1:-1], P[1:-1, :-2], P[1:-1, 2:]])
+        H = np.where(doux, np.maximum(H, v4.max(0) - MONTEE), H)
+    return U, V, H, tenu
 
 
-# gares basse et haute du funiculaire (bouts de la voie OSM, repère du jeu) et dénivelé réel de 36 m, à 1,5 m près
+# gares basse et haute du funiculaire (bouts de la voie OSM, repère du jeu) : leur dénivelé juge l'échelle du relevé (réel 36 m, à 1,5 m près)
 GARES = ((491.0, 2611.0), (437.0, 2705.0))
 
 
 def main():
-    lire = lecteur()
-    for pas in ([1.5, 2.0, 3.0, 4.0] if '--mesures' in sys.argv else [PAS]):
-        g, bas = grille(pas, lire); e = erreurs(g, bas, lire, MARCHE); texte = json.dumps(g, separators=(',', ':'))
-        print('pas %.1f m : %d × %d, %d octets, erreur max %.2f m, 99 %% %.2f m, moyenne %.2f m, zéro à %.2f m NGF, haut %.2f m'
-              % (pas, g['nx'], g['ny'], len(texte), e.max(), np.percentile(e, 99), e.mean(), bas, max(g['z']) / 100))
-    montee = dans_grille(g, *GARES[1]) - dans_grille(g, *GARES[0])
-    print('funiculaire : %.2f m entre les gares (réel 36 m)' % montee)
+    lire = lecteur(); jeu, cap = repere()
+    TU, TV, T = terrain(lire, ZERO); U, V, H, tenu = champ(lire, ZERO, T)
+    brut_ = lire(*jeu(U, V)) - ZERO; a = BP.dans_aire(U, V); e = np.abs(H - brut_)[a]
+    print('écart au relevé sur le sol praticable : moyenne %.2f m, 90 %% %.2f m, max %.2f m ; %d sommets sur %d tenus' % (e.mean(), np.percentile(e, 90), e.max(), tenu.sum(), tenu.size))
+    montee = float(lire(*GARES[1]) - lire(*GARES[0])); print('funiculaire : %.2f m entre les gares au relevé (réel 36 m)' % montee)
     if abs(montee - 36.0) > 1.5: sys.exit('funiculaire hors tolérance')
-    if '--mesures' not in sys.argv: open(os.path.join(ICI, 'relief.json'), 'w', encoding='utf-8').write(texte + '\n')
+    if '--mesures' in sys.argv: return
+    x0, y0 = jeu(*BP.GRILLE[:2])
+    g = {'x0': round(x0, 2), 'y0': round(y0, 2), 'pas': 1, 'nx': H.shape[1], 'ny': H.shape[0], 'cap': cap, 'z': [int(q) for q in np.round(100 * H).astype(int).ravel()]}
+    texte = json.dumps(g, separators=(',', ':')); open(os.path.join(ICI, 'relief.json'), 'w', encoding='utf-8').write(texte + '\n')
+    open(os.path.join(ICI, 'terrain.json'), 'w', encoding='utf-8').write(json.dumps({'nx': T.shape[1], 'ny': T.shape[0], 'z': [int(q) for q in np.round(100 * T).astype(int).ravel()]}, separators=(',', ':')) + '\n')
+    print('grille %d × %d au pas de 1 m, %d octets, de %.2f à %.2f m' % (g['nx'], g['ny'], len(texte), H.min(), H.max()))
 
 
 if __name__ == '__main__':
