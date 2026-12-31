@@ -9,8 +9,8 @@ const RENDU = Object.values((import.meta as unknown as { glob: (f: string, o: ob
 const PAGE = Object.values((import.meta as unknown as { glob: (f: string, o: object) => Record<string, string> }).glob('../index.html', { query: '?raw', import: 'default', eager: true }))[0];
 const camera = new THREE.PerspectiveCamera(cam.fov, 844 / 390, 0.5, 1600), p = new THREE.Vector3();
 /** Hauteur à l'écran (0 en bas, 1 en haut) d'un point à `x` m devant le sujet et `z` m du sol ; regard posé comme dans jeu/rendu.ts. */
-const ecran = (c: Cadre, regard: [number, number], x: number, z: number) => { camera.position.set(-c.recul, c.haut, 0); camera.lookAt(regard[0], regard === PIED ? c.vise : regard[1], 0); camera.updateMatrixWorld(); return p.set(x, z, 0).project(camera).y / 2 + 0.5; };
-const copie = (c: Cadre) => ({ ...c }), PIED: [number, number] = [2, 0], AUTO: [number, number] = [cam.lookAhead, 1.1];
+const ecran = (c: Cadre, regard: number, x: number, z: number) => { camera.position.set(-c.recul, c.haut, 0); camera.lookAt(regard, c.vise, 0); camera.updateMatrixWorld(); return p.set(x, z, 0).project(camera).y / 2 + 0.5; };
+const copie = (c: Cadre) => ({ ...c }), PIED = 2, AUTO = cam.lookAhead;
 const taille = () => { const c = copie(cadrePied(0, 0, 0)); return ecran(c, PIED, 0, 1.75) - ecran(c, PIED, 0, 0); };
 
 describe('T160 : cadrage', () => {
@@ -30,7 +30,7 @@ describe('T160 : cadrage', () => {
   });
   it('au volant, l\'arrière de la voiture (1,6 m de haut, 2,3 m derrière son centre) grandit d\'au moins un cinquième à l\'écran ; témoin : les distances d\'avant', () => {
     const dos = () => { const c = copie(cadreAuto(0, false)); return ecran(c, AUTO, -2.3, 1.6) - ecran(c, AUTO, -2.3, 0.2); };
-    const n = dos(); Object.assign(cam, { dist: 8.6, height: 3.7 }); const v = dos();
+    const n = dos(); Object.assign(cam, { dist: 8.6, height: 3.7, vise: 1.1 }); const v = dos();
     expect(n / v).toBeGreaterThan(1.2); expect(n).toBeGreaterThan(0.21); expect(n).toBeLessThan(0.3); expect(v).toBeLessThan(0.21);
   });
   it('au volant, roues droites, la voiture reste à plus de 5 px au-dessus du compteur de vitesse, sur les deux tailles d\'iPhone', () => {
@@ -50,7 +50,7 @@ describe('T160 : cadrage', () => {
     expect((copie(cadrePied(0, 1, 0)).recul - copie(cadrePied(0, 0, 0)).recul) / 30).toBeLessThan(0.16);
   });
   it('le rendu lit ces deux fonctions et aucune distance de son côté', () => {
-    expect(RENDU).toMatch(/recul: dist, haut \} = cadreAuto\(sp, moto\)/); expect(RENDU).toMatch(/recul: back, haut, cote, vise \} = cadrePied\(camLift, camBal, camTrott, GENRES\[maTrott\.genre\]\.recul, camLarge\)/);
+    expect(RENDU).toMatch(/recul: dist, haut, vise \} = cadreAuto\(sp, moto\)/); expect(RENDU).toMatch(/recul: back, haut, cote, vise \} = cadrePied\(camLift, camBal, camTrott, GENRES\[maTrott\.genre\]\.recul, camLarge, al\)/);
     expect(RENDU).not.toMatch(/cam\.dist|cam\.height|camDist|camHeight/);
   });
 });
