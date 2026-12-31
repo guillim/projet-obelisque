@@ -54,6 +54,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
 | T1262 | README et images marketing : « Paris en monde ouvert » (propriétaire, 31 déc.) | review | builder-visual | Phrase FR et EN, textes, table des 48 lieux, poids corrigés. Six captures de la Concorde gardées, quatre ajoutées (Arc, Louvre, voiture sur la pyramide, Notre-Dame) ; quatre compositions refaites. Restent au propriétaire : la description et l'aperçu social du dépôt GitHub. Limites : pas de vue de l'Opéra ; haut des tours de Notre-Dame hors cadre ; dossier à 2,5 Mo. |
 | T1261 | Aperçu des liens du jeu dans les messageries (propriétaire, 31 déc.) : le jeu, c'est Paris ; image prise à la Concorde | review | builder-visual | Balises dans la page du jeu et dans `jouer.html`, page de 2 Ko : l'adresse à partager est `…/projet-obelisque/jouer`. Image `partage-v1.jpg`. Reste : le regard du propriétaire sur l'image, puis l'aperçu réel dans chaque messagerie, visible seulement après publication |
+| T1280 | Saccade quand l'intérieur d'une devanture HD apparaît (propriétaire, iPhone, rue d'Amsterdam) | blocked | | Mesuré (logiciel) : l'échange n'est pas en cause, 24 échanges à -6 à +4 % de l'image voisine, `recouper`+`refaire` au plus 0,7 ms, aucun programme né. Cause non trouvée, rien de corrigé. Reste : savoir si la saccade revient au 2e passage (16 m puis 12 m) ; détail `PROGRESS.md`. |
 
 ## Rues en cours
 
@@ -292,3 +293,4 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1646 | (T1240) Ombre du soleil, ombre et caméra des voitures, contact au pied des murs et corps couchés ignorent le relief d'un lieu (liste : `PROGRESS.md`, T1240). |
 | B1647 | (T1261) Bouton « Partager » dans le jeu (feuille de partage du téléphone) : il enverrait l'adresse `/jouer`. |
 | B1648 | (T1261) Icône d'écran d'accueil et nom court (`apple-touch-icon`), depuis `docs/marketing/logo/`. |
+| B1670 | (T1280) En marchant rue d'Amsterdam, des images envoient ~0,9 Mo à la carte (habituel : 0,18), sans lien avec les devantures ; source non cherchée. |

@@ -12254,3 +12254,21 @@ Non lancés : vitest entier, `regression`, `demarrage`, les autres essais de ren
 - **Essai** : `partage.test.mjs` (5). Rouges : balise `og:image` ôtée 3, image ôtée 1, ancien ordre du script des langues 1.
 - **Vérifié en local** : `/jouer?a=1&b=deux#test` arrive sur le jeu avec `?a=1&b=deux#test`, sans laisser la page dans l'historique ; script coupé, le lien « Jouer » est visible (petit serveur local, Chromium).
 - **Non vu** : l'aperçu dans une messagerie et `/jouer` sans `.html` sur GitHub Pages, visibles seulement après publication. Non lancés : vitest entier, essais de rendu.
+
+## T1280 : saccade à l'apparition de l'intérieur d'une devanture (31 décembre)
+
+**Fait.** Le propriétaire (iPhone, rue d'Amsterdam, à pied) voit une petite saccade « uniquement quand l'intérieur apparaît ». Hypothèse de départ : l'échange à 12 m (`montrerPres`, `recouper` qui renvoie des index entiers, `mobilier.refaire`). **Elle n'est pas confirmée ; rien n'est corrigé.**
+
+**Tailles** (lues des paquets publiés) : les maillages découpés qu'un échange réécrit pèsent 46 à 84 Ko d'index rue d'Amsterdam (`amcaraque` : 53 Ko), 97 Ko au Havre, jusqu'à 201 Ko rue Tronchet.
+
+**Mesure** (navigateur, rendu logiciel SwiftShader, 844 × 390, `?zones=1&proches=0&hd=0`, propriétaire d'accord ; build de `origin/main` 65c1dec74 avec des repères de temps non commités) : cinq marches de 284 images le long d'`amcaraque` (0,12 m par image, à 3,2 m de la façade, de 34 m à 0), boucle jouée image par image et attendue par `readPixels`, plus 12 retraits et 12 poses à pose fixe (`presZones`).
+- 24 échanges : l'image d'échange dure de -6 à +4 % (médiane -0,3 %) de la médiane de ses six voisines.
+- `recouper` 0 à 0,2 ms, `refaire` 0 à 0,5 ms (processeur de cette machine).
+- Envoi à la carte : environ 65 Ko d'index en plus dans l'image d'échange, quand une image ordinaire envoie déjà environ 180 Ko et certaines 0,9 Mo (B1670). Une exception : `amestuaire` au retour, 545 Ko aux deux passages, octets hors index non identifiés, sans image plus longue.
+- Aucun programme lié, aucun tampon ni texture créés dans une image d'échange.
+- À pose fixe : écart médian de l'image de bascule +2 ms à l'apparition, -1,3 ms au retrait, sur 272 ms (dispersion ±8 ms).
+- Au premier passage, `amcaraque` n'a été montrée qu'à 3,2 m (chantier pas fini, à la cadence du rendu logiciel) : pas d'image d'échange plus longue non plus.
+
+**Ce que cela ne dit pas.** Rien d'un iPhone : ni le coût Metal d'un envoi dans un tampon en cours d'usage, ni un état de rendu créé au premier vrai dessin (la chauffe dessine à l'échelle 1e-5), ni l'envoi d'un atlas pendant le chantier, ni le garde-fou de finesse qui changerait la résolution. La plus grosse devanture d'une autre rue et les photos HD n'ont pas été essayées.
+
+**Pour avancer** : demander au propriétaire si la saccade revient au second passage sans quitter la rue (s'éloigner à 16 m d'une boutique montrée puis revenir à 12 m : seul l'échange se rejoue). Si oui, l'échange lui-même sur l'appareil ; sinon, le chantier (atlas envoyé quand le réseau a fait arriver le paquet tard) est à regarder en premier.
