@@ -99,7 +99,7 @@ void sommetTete( out vec3 p, out vec3 n ) {
 }
 `;
 const COULEUR = `vec4 txC = texture( map, vec3( vMapUv, vChevA.w ) ), txN = texture( normalMap, vec3( vMapUv, vChevA.w ) ); float pxO = length( fwidth( vA ) ) * float( textureSize( map, 0 ).x );
-	float brutA = fwidth( txC.a ); vec2 pente = vec2( dFdx( txC.b ), dFdy( txC.b ) ); int part = int( vPart + 0.5 ); vec3 mapT = vec3( txN.xy * 2.0 - 1.0, 0.0 );
+	float brutA = fwidth( txC.a ); int part = int( vPart + 0.5 ); vec3 mapT = vec3( txN.xy * 2.0 - 1.0, 0.0 );
 	gOcc = 1.0; gRug = txN.b * 0.8; diffuseColor.rgb = txC.rgb; gOmb = vOmb;
 	if ( part == 0 ) { float poil = min( txC.a * 2.0, 1.0 ) * vPeau.a; gOcc = txN.a; gPeau = 1.0 - poil; gMince = vAo.y;
 		{ vec2 on = smoothstep( vec2( -0.0035 ), vec2( 0.0045 ), min( vec2( vA.x, vB.x ), vec2( vA.y, vB.y ) ) ) * smoothstep( vec2( 0.003 ), vec2( 0.008 ), vec2( vA.z, vB.z ) ); gOmb -= 9.0 * max( on.x, on.y ); }
@@ -114,12 +114,15 @@ const COULEUR = `vec4 txC = texture( map, vec3( vMapUv, vChevA.w ) ), txN = text
 		// ombre des paupières et des cils sur le globe
 		float oe = mix( 0.10, 1.0, smoothstep( 0.27, 0.0, vB.y ) ) * mix( 0.5, 1.0, smoothstep( -0.40, -0.16, vB.y ) ) * mix( 0.42, 1.0, smoothstep( 0.98, 0.42, abs( vB.x ) ) ); diffuseColor.rgb *= vec3( pow( oe, 0.85 ), oe, oe );
 		gOcc = smoothstep( 0.40, 0.0, vB.y ) * smoothstep( -0.6, -0.2, vB.y ); gRug = 0.09; }
-	else { gChev = 1.0; /* le bord de la coque s'effile */ diffuseColor.a = saturate( ( txC.a - 0.5 ) / max( brutA, 0.02 ) + 0.5 ); gOcc = txC.g; gAlea = txC.r; gRug = 0.7; diffuseColor.rgb = mix( vChevA.rgb, vChevB.rgb, txC.r ) * mix( 0.55, 1.0, txC.b ); }`;
+	else { gChev = 1.0; /* le bord de la coque s'effile */ diffuseColor.a = saturate( ( txC.a - 0.5 ) / max( brutA, 0.02 ) + 0.5 );
+		// BOUCLES : un carreau de boucles, à la place du chignon, répété 7 × 3 fois sur la nappe (coiffure.py, pave ; places : passants.py, ZONE)
+		if ( vAo.y > 0.5 ) { vec2 q = vec2( vMapUv.x * 7.0, ( vMapUv.y - 0.83333 ) * 18.0 ), e = vec2( 0.36, 0.16 ); vec3 c = textureGrad( map, vec3( vec2( 0.6325, 0.67 ) + e * fract( q ), vChevA.w ), dFdx( q ) * e, dFdy( q ) * e ).rgb; c.r *= 0.55 + 1.1 * txC.r; txC.rgb = c; }
+		 gOcc = vAo.y > 0.5 ? mix( 0.35, 0.95, txC.b ) : txC.g; gAlea = txC.r; gRug = 0.7; diffuseColor.rgb = mix( vChevA.rgb, vChevB.rgb, txC.r ) * mix( 0.55, 1.0, txC.b ) * ( vAo.y > 0.5 ? vec3( 2.1, 1.75, 1.4 ) : vec3( 1.0 ) ); }`;
 // `gOmb` : l'ombre que la tête se fait à elle-même, cuite par sommet (`vOmb`), plus celle du nez
 const PARS = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color * vSoleil * ( 1.0 - gChev ) / ( 1.0 + exp( - gOmb ) );')
   .replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );', `
 	vec3 soT = directLight.color * vSoleil / ( 1.0 + exp( - gOmb ) );
-	if ( gChev > 0.5 ) reflectedLight.directDiffuse += soT * poilSoleil( gFibre, geometryNormal, directLight.direction, geometryViewDir, material.diffuseColor, gAlea, gOcc, 1.0 );
+	if ( gChev > 0.5 ) reflectedLight.directDiffuse += soT * poilSoleil( gFibre, geometryNormal, directLight.direction, geometryViewDir, material.diffuseColor, gAlea, gOcc, vAo.y > 0.5 ? 0.2 : 1.0 );
 	else if ( vPart > 1.5 ) { vec3 wO = vec3( 0.35, 0.24, 0.20 ); float nO = dot( geometryNormal, directLight.direction ); vec3 eO = mix( saturate( ( nO + wO ) / ( 1.0 + wO ) ), vec3( 1.15 * saturate( 0.55 + 0.6 * nO ) ), gIris );
 		reflectedLight.directDiffuse += 0.7 * eO * soT * diffuseBRDF; reflectedLight.directSpecular += vec3( 1.1, 1.05, 1.0 ) * vSoleil * uJour * smoothstep( 0.9965, 0.9985, dot( geometryNormal, normalize( vec3( directLight.direction.x, directLight.direction.y * 0.3, directLight.direction.z ) + geometryViewDir ) ) ); }
 	else {
@@ -131,8 +134,8 @@ if (!PARS.includes('exp( - gOmb ) );') || !PARS.includes('vec3 soT')) throw new 
 const NORMALE = `if ( vPart < 0.5 ) { float rel = 1.0 - smoothstep( 8.5, 12.5, length( vViewPosition ) ); mapT.y = - mapT.y; mapT.z = sqrt( saturate( 1.0 - dot( mapT.xy, mapT.xy ) ) ); mapT.xy *= rel; normal = normalize( tbn * mapT ); }
 	// la fibre, cuite dans la carte, revient sur la surface de la coque
 	else if ( vPart > 2.5 ) { gFibre = normalize( tbn[ 0 ] * mapT.x + tbn[ 1 ] * mapT.y + normal * 1e-3 );
-		// des boucles (vAo.y) : la fibre suit les lignes de niveau du creux peint
-		if ( vAo.y > 0.5 ) { vec3 dx = dFdx( vViewPosition ), dy = dFdy( vViewPosition ), g = pente.x * cross( dy, normal ) + pente.y * cross( normal, dx ); gFibre = normalize( cross( normal, g ) / max( length( g ), 1e-9 ) + gFibre * 0.05 ); } }`;
+		// des boucles (vAo.y) : la fibre peinte en vert, cosinus du double de son angle
+		if ( vAo.y > 0.5 ) gFibre = normalize( tbn[ 0 ] * sqrt( txC.g ) + tbn[ 1 ] * sqrt( 1.0 - txC.g ) ); }`;
 
 // le liseré du soir et celui du ciel blanchissent un tissu, pas un cheveu : sur le poil ils gardent sa teinte ; et rien ne s'allume là où la tête se fait de l'ombre
 const BORD_POIL = BORD.replace('vec3( 0.7 ), 0.5 )', 'vec3( 0.7 ), 0.5 * gPeau * gPeau )').replace('vec3( 0.6 ), 0.3 )', 'vec3( 0.6 ), 0.3 * gPeau )').replace(/float solG = vSoleil/g, 'float solG = 1.0 / ( 1.0 + exp( - gOmb ) ) * vSoleil');

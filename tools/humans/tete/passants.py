@@ -62,12 +62,12 @@ class Cou:
         d=p-s.c;return nuque*sm(.1,-.5,d[:,0]/np.hypot(d[:,0],d[:,2]))+np.arctan2(d[:,1],np.hypot(d[:,0],d[:,2]))<np.interp((np.arctan2(d[:,2],d[:,0])+np.pi)/(2*np.pi)*s.nF+2.5,np.arange(s.nF+6),s.site3)
     def ecarter(s,p,w,m,T,soude,niv):
         """Au-dessus du bord, la peau sculptée passe à 2,5 mm au moins de celle du corps qui reste dessous ; plus bas, elle rentre d'au moins 2 mm : les deux peaux mêlées se voyaient en éclats.
-        Au-dessus du bord aussi, partout où la peau gardée monte encore : à la nuque, ses grands triangles perçaient la tête en une plaque grise à bord net. La tête y rentre donc plus bas aussi."""
-        S=Surface(s.pos,s.M.faces);so=s.sous(p,.055);x=np.concatenate([s.pos[t] for t in s.gardes(m)]);x=(x[:,None]*np.random.default_rng(0).dirichlet([1,1,1],(len(x),24))[...,None]).sum(2).reshape(-1,3);w=np.maximum(sm(0,.3,w),sm(.014,.006,cKDTree(x).query(p)[0]));k=np.where(w>0)[0];so=so[k];p=p.copy();f_=np.where(so,1,w[k])
+        Au-dessus du bord aussi, partout où la peau gardée monte encore : à la nuque, ses grands triangles perçaient la tête en une plaque grise à bord net. La tête y rentre donc plus bas aussi (f1 seulement : chez f2, dont la nuque est sous les cheveux, sa mâchoire se plissait)."""
+        S=Surface(s.pos,s.M.faces);haut=m=='f1';so=s.sous(p,.055*haut);x=np.concatenate([s.pos[t] for t in s.gardes(m)]);x=(x[:,None]*np.random.default_rng(0).dirichlet([1,1,1],(len(x),24))[...,None]).sum(2).reshape(-1,3);w=np.maximum(sm(0,.3,w),sm(.014,.006,cKDTree(x).query(p)[0])*haut);k=np.where(w>0)[0];so=so[k];p=p.copy();f_=np.where(so,1,w[k])
         for _ in range(3): q,_d,f,_w=S.pres(p[k]);h=((p[k]-q)*S.N[f]).sum(1);p[k]+=S.N[f]*(np.where(so,np.minimum(-.002-h,0),np.maximum(.0025-h,0))*f_)[:,None]
         # entre ses sommets, la tête allégée coupe droit dans le cou rond : les points du corps qui percent encore poussent le triangle qui les couvre
         x=x[~s.sous(x-[0,.002,0])]
-        for t in niv*6:
+        for t in niv*6*haut:
             S=Surface(p,t);q,_d,f,b=S.pres(x);h=((x-q)*S.N[f]).sum(1);j=np.where((h>-.0012)&(np.linalg.norm(x-q,axis=1)<.012))[0]
             e=np.zeros(soude.max()+1);np.maximum.at(e,soude[t[f[j]]].ravel(),np.repeat(np.minimum(h[j]+.002,.002),3));p=p+normales(p,T,soude)*e[soude,None]
         return p
@@ -151,13 +151,13 @@ def couleur(te,x,T,DP,tri,bar,iris,bas,coi):
     for i in range(0,len(p),60000): _,_,f,W=S.pres(p[i:i+60000],6);px[i:i+60000]=(te.px[tt[f]]*W[...,None]).sum(1)
     q=te.lire(px);c=lin(q[:,:3]/255);cov=sm(.12,.88,q[:,3]/255);ch=np.median(c[cov>.95],0);k=cov*CACHE;peau=np.median(c[(cov<.05)&(poche<.1)],0);k0=k
     # sous une chevelure refaite, le cuir chevelu est repeint : il s'éclaircit vers la lisière, et cache toute la peau là où la nappe commence, qui s'y perd ; la peau y est celle des points propres les plus proches, jusqu'à 1,5 cm au-delà des cheveux de l'atlas, dont l'ombre déborde. L'oreille garde la sienne : ses creux et sa boucle, sombres, passaient pour des cheveux et s'effaçaient
-    if coi: d,de_,or_=coi.bord(p);or_=(1-sm(.02,.15,or_))*sm(.8,1.7,cKDTree(coi.traits_visage).query(p)[0]);d=d+coi.c['loin'];g=sm(-4.2,-2.8,d)*or_;rng=np.random.default_rng(4);de_=np.clip(de_*(.9+.2*rng.random(len(de_))),0,1)*g;k=k*(1-g)+coi.c['racine']*de_
+    if coi: d,de_,or_=coi.bord(p);or_=(1-sm(.02,.15,or_))*sm(.8,1.7,cKDTree(coi.traits_visage).query(p)[0]);d=d+coi.c['loin']+(6*sm(1.7,2.1,np.abs(coi.polaire(p)[0])) if coi.c['couvre'] else 0);g=sm(-4.2,-2.8,d)*or_;rng=np.random.default_rng(4);de_=np.clip(de_*(.9+.2*rng.random(len(de_))),0,1)*g;k=k*(1-g)+coi.c['racine']*de_
     # ce que le nuanceur pose sur la part cachée (tete-heros.ts, COULEUR) ; la peau de la carte compense, pour que la somme rende la teinte d'origine
     pose=ch*CLAIR_POIL*(.38+.7*(1-k0))[:,None];r=np.clip((c-k0[:,None]*pose)/(1-k0[:,None]),0,np.maximum(1-k0,.0)[:,None]+k0[:,None]*peau)
     if coi:
-        tir=np.random.default_rng(5).permutation(len(p));lu=c.sum(1)/peau.sum();sale=((k0>.08)&(g>0))|((lu<.8)&(d>-3.)&(poche<.05)&(or_>.5));e=cKDTree(p[tir[sale[tir]][:6000]]).query(p,workers=-1)[0];net=tir[((e>1.5)&(k0<.05)&(lu>.85)&(poche<.05)&(p[:,2]>-14))[tir]][:20000];j,i=cKDTree(p[net]).query(p,k=48,workers=-1);j=1/(j+.6)**2;c_=(r[net][i]*j[...,None]).sum(1)/j.sum(1)[:,None];g=(sm(1.5,.6,e)*sm(-5,-4,d)*or_)[:,None];r=r*(1-g)+c_*g
+        tir=np.random.default_rng(5).permutation(len(p));lu=c.sum(1)/peau.sum();sale=((k0>.08)&(g>0))|((lu<(.88 if coi.c['front'] else .8))&(d>-3.)&(poche<.05)&(or_>.5));e=cKDTree(p[tir[sale[tir]][:6000]]).query(p,workers=-1)[0];net=tir[((e>1.5)&(k0<.05)&(lu>.85)&(poche<.05)&(p[:,2]>-14))[tir]][:20000];j,i=cKDTree(p[net]).query(p,k=48,workers=-1);j=1/(j+.6)**2;c_=(r[net][i]*j[...,None]).sum(1)/j.sum(1)[:,None];g=(sm(1.5,.6,e)*sm(-5,-4,d)*or_)[:,None];r=r*(1-g)+c_*g
         # le nuanceur laisse passer un huitième de la peau sous le poil peint, qui y faisait une bande claire le long de la nappe : la peau s'y assombrit elle-même
-        r=(r*(1-de_[:,None])+coi.c['crane']*ch*[1.35,1.05,.6]*de_[:,None])*(1-np.sqrt(de_[:,None])*[0,.06,.5])
+        r=(r*(1-de_[:,None])+coi.c['crane']*ch*[1.45,1.,.4]*de_[:,None])*(1-de_[:,None]**.75*[0,.1,.65])
     s=sm(.15,.7,poche)[:,None];r=r*(1-s)+np.array([.075,.014,.011])*s;k=k*(1-s[:,0])
     m=np.zeros((H,A,4),np.float32);m[ou]=np.c_[srgb(r),k/2];m=bords(m,ou)
     for z,v in(('iris',iris),('blanc',oeil(128)[1]),('dent',[.87,.79,.66,0]),('gencive',[.56,.26,.24,0])): a,b,l,h=ZONE[z];m[b:b+h,a:a+l]=v
@@ -199,11 +199,18 @@ def main(sortie,R):
         # la bouche suit les lèvres ; les globes, plus petits que ceux du corps, affleurent au même endroit
         dl=(x-sim(pe['p']))[rang[lev]].mean(0);ye=te.yeux();r=GLOBE[co[0]];ye=np.c_[ye[:,:2],ye[:,2]+ye[:,3]-r,[r,r]];m_=ye.mean(0);dx=np.abs(ye[:,0]).mean();ye=np.array([[g*dx,m_[1],m_[2],r] for g in(1,-1)])
         gl=[globe(a[:3],a[3]) for a in ye];tm=lambda p:sim(p)+dl
-        cm=lambda q:np.stack([-q[:,2],q[:,1]-OY,q[:,0]-OX],1)*100;coi=Coiffe(te,cm(pb),TT,COUPES[v]) if v in COUPES else None;cp,cn=coi.maille() if coi else (np.tile(coiffure.CEN,(coiffure.NAPPE+coiffure.CHIGNON,1)),np.tile([0,1.,0],(coiffure.NAPPE+coiffure.CHIGNON,1)))
+        cm=lambda q:np.stack([-q[:,2],q[:,1]-OY,q[:,0]-OX],1)*100;coi=Coiffe(te,cm(pb),TT,COUPES[v]) if v in COUPES else None
+        if coi and coi.c['libre']: q=coi.raboter(cm(pb));k=np.linalg.norm(q-cm(pb),axis=1)>.02;pb=np.stack([q[:,2]/100+OX,q[:,1]/100+OY,-q[:,0]/100],1);no=np.where(k[:,None],normales(pb,T,soude)[lisse],no)
+        cp,cn=coi.maille() if coi else (np.tile(coiffure.CEN,(coiffure.NAPPE+coiffure.CHIGNON,1)),np.tile([0,1.,0],(coiffure.NAPPE+coiffure.CHIGNON,1)))
         Pb=np.concatenate([pb]+[place(a) for a in(tm(bo['p']-[0,0,.15]),tm(cav),gl[0][0],gl[1][0],cp)]);No=np.concatenate([no]+[tourne(a) for a in(bo['no'],nm(-s_.vertices),gl[0][1],gl[1][1],cn)])
         # les cheveux d'origine s'en vont ; du corps ne reste que la peau qui porte un collier
         if coi:
             te.garde=(cou.dessous(co) if co in COLLIER else te.garde&False)|te.anneaux
+            # sous un carré, le bas de l'ancienne chevelure passait aussi sous le bord de la tête sculptée
+            if coi.c['couvre']:
+                for n in range(3):
+                    for _c,t in foule.geo(geometrie(co),n)[-1]: t=t.astype(int);te.garde[t[te.chevelu(t,False)]]=False
+                te.garde|=te.anneaux
             # sourcils et yeux, que la peau repeinte sous une frange n'efface pas
             q=cm(pb)[rang];coi.traits_visage=np.concatenate([q[a:b][i]*(1-w_)+q[a:b][i+1]*w_ for a,b in((17,22),(22,27),(36,42),(42,48)) for i in range(b-a-1) for w_ in np.linspace(0,1,5)[None,:,None]]).reshape(-1,3)
         # part du battement de cils qui ferme cet œil-ci : l'ouverture d'origine contre celle du visage de base
@@ -249,7 +256,7 @@ def main(sortie,R):
     for v in VISAGES:
         f=F_[v];d=(f['x'][ir]-f['sim'](pe['p'][ir])).mean(1)[:,None];X.append(np.round(f['place'](f['sim'](ci)+d).reshape(-1,3)*16383));ye=f['yeux'];ch=f['ch'];g=[[round(float(x*k),5) for x in ch] for k in(.27,1.73)]
         # chevelure peinte : la teinte entière d'origine, au gain que la carte attend
-        ba=[[round(float(x*CLAIR_POIL),5) for x in ch]]*2;visages.append(dict(nom=v,corps=CORPS.get(v,v),centre=f['place'](np.array([0,3.,-9.])).round(5).tolist(),yeux=[ye[:,0].mean(),ye[:,1].mean(),abs(ye[:,2]).mean(),f['r']*.01*.985],nez=[[*q[:3],[f['coi'].c['barbe'][1] if f['coi'] else 0,.009,q[3],q[3]][i]] for i,q in enumerate(nez(f['Pb'][:nvi],G['visage']['i']))],taille=round(float(f['ech']),4),clin=round(float(f['clin']),3),peau=PEAU,chev=g,barbe=ba,larg=list(f['coi'].c['larg'] if f['coi'] else (.0009,.00042)),garde=f['garde'],coupe=refaits.index(v) if v in refaits else -1))
+        ba=[[round(float(x*CLAIR_POIL),5) for x in ch]]*2;visages.append(dict(nom=v,corps=CORPS.get(v,v),centre=f['place'](np.array([0,3.,-9.])).round(5).tolist(),yeux=[ye[:,0].mean(),ye[:,1].mean(),abs(ye[:,2]).mean(),f['r']*.01*.985],nez=[[*q[:3],[f['coi'].c['barbe'][1] if f['coi'] else 0,.009,q[3],q[3]][i]] for i,q in enumerate(nez(f['Pb'][:nvi],G['visage']['i']))],taille=round(float(f['ech']),4),clin=round(float(f['clin']),3),peau=PEAU,chev=[[round(x*y,5) for x,y in zip(a,f['coi'].c['teinte'] if f['coi'] else(1,1,1))] for a in g],barbe=ba,larg=list(f['coi'].c['larg'] if f['coi'] else (.0009,.00042)),garde=f['garde'],coupe=refaits.index(v) if v in refaits else -1))
     F.met('bx',np.stack(X,1),'i2');F.met('ba',alea,'u1')
     mt=np.concatenate([tourne(mo[:,:nm_])*.01,tourne(cdl.reshape(5,-1,3))*.01],1);ech=float(np.abs(mt).max()/32767);mnn=np.concatenate([tourne(mn[:,:nm_]),np.zeros((5,nci*kb,3))],1);n5=np.clip(np.round(mnn*15)+16,1,31).astype(int);F.met('morphe',np.round(mt/ech).transpose(1,0,2).reshape(mt.shape[1],-1),'i2');F.met('morphn',(n5[...,0]|n5[...,1]<<5|n5[...,2]<<10).T,'u2')
     ent=json.loads(json.dumps(dict(v=2,p0=lo.round(6).tolist(),ps=((hi-lo)/65535).tolist(),bouge=nm_,ech=ech,pts=[kc,kb],atlas={k_:[ZONE[k_][0]/A,ZONE[k_][1]/H,ZONE[k_][2]/A,ZONE[k_][3]/H] for k_ in('iris','blanc')},visages=visages),default=float));brut,txt=F.ecrit(f'{sortie}/{VERSION}-gens-tete.txt',ent)
