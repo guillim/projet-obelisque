@@ -41,6 +41,8 @@ const HOTE: Hote = {
 };
 
 export const policeActive = (): boolean => chasse !== null;
+/** Une arrestation est en cours, debout comme au sol : de la saisie à la reprise. */
+export const policeTient = (): boolean => chasse !== null && chasse.regle.prise.phase !== 'aucune';
 /** Pour les essais et la sonde. */
 export const chassePolice = (): Chasse | null => chasse;
 /** Démarre la police ; `enSkis` dit si je me suis élancé (par défaut : les skis ont quitté l'épaule) ; ils s'arrêtent alors, et l'un

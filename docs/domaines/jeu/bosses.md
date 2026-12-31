@@ -19,6 +19,7 @@ Rule: T1248. In the game: T1253, in the hidden winter (`neige-butte.md`). Accept
 - **Run:** stick, ABSORBER (place and size of POUSSER, or the space key), PARFAIT / BIEN, clock and imbalance gauge. No walker collision: the walker is carried and locked (`setVerrou`, `setAbri` from S'ÉLANCER). Pose: knees, poles, four figures, fall and get up (`personnages/skieur.ts`), feet on `altitudeNeige`; skis follow heading and slope, the feet in the air and in a fall.
 - **Cameras:** behind, a little higher than on foot; higher and closer while waiting at the gate (the terrace balustrade behind). VUE looks back at the basilica, the stick stays screen relative. At the line, 5 s of slow motion of the last jump (inputs replayed), camera `RALENTI` above the retaining wall so the whole basilica shows; a tap skips it.
 - **Note:** score /100 and record; the board time is sent only on leaving that screen (the pseudo prompt would cover the slow motion). REJOUER: gate, skis on, police removed. QUITTER: foot of the run, `arreterNeige()`, summer back.
+- **Arrest at the gate** (ground or standing): the run is dropped (`policeTient()`), no ski button shows or acts until control is back; fine, then free at the foot of the hill.
 - **Police** (`comportements/police.md`): they stop and one claps at S'ÉLANCER (`demarrerPolice(skiLance)` in `actions/esquiver.ts`), not at CHAUSSER; `arreterPolice()` at REJOUER; an officer holding the player keeps his lock.
 - **Exits:** teleport, map, other mode, snow removed: the run is dropped where the walker is. Page hidden: walker back at the gate or the foot, summer at once.
 - **Sounds** (`audio-ski.ts`): glide, edges, landing, made in code.
@@ -42,5 +43,6 @@ Rule: T1248. In the game: T1253, in the hidden winter (`neige-butte.md`). Accept
 
 ## Checks
 
+- `test/descente-vue.test.ts`: a real standing arrest at the gate, real buttons (fake page and game).
 - `test/descente.test.ts` (T1253, no browser): steps, start, run to the note, replay, leaving at any step, knock at the gate.
 - `test/bosses.test.ts` (T1248, no browser): frame-rate independence, perfect and idle robots, mashing, random inputs, nets, timing windows, falls, figures, jumps, no allocation, snow over the real relief and solids of the `butte` pack, board floor and trace replay, stored record.

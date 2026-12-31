@@ -19,7 +19,7 @@ import { t } from './langue';
 import { camera, DT, meBody, people, scene, SLOT_ME, walker } from './monde';
 import { arreterNeige, brancherNeige, enNeige, mettreSurEpaule, neigeButte, surEpaule } from './neige-butte';
 import { libre } from './neige-butte-vue';
-import { arreterPolice, figePolice } from './police';
+import { arreterPolice, figePolice, policeTient } from './police';
 import { absolu, noter as inscrire } from './records';
 import { mode, type UsageMonter } from './voiture';
 
@@ -57,7 +57,8 @@ let tenu = false, vue = false, quand = 0, motFin = 0, affiche = -1, desequilibre
 bAbsorber.addEventListener('pointerdown', ev => { ev.preventDefault(); tenu = true; bAbsorber.setPointerCapture?.(ev.pointerId); });
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) bAbsorber.addEventListener(n, () => { tenu = false; });
 addEventListener('blur', () => { tenu = false; });
-appui(bElancer, () => { elancer(); montrer(); });
+// la prise a pu tomber après le dernier pas de la descente : S'ÉLANCER n'agit plus
+appui(bElancer, () => { if (!policeTient()) elancer(); montrer(); });
 appui(bVue, () => { vue = !vue; bVue.classList.toggle('on', vue); });
 appui(bPasser, () => { if (passer()) montrer(); });
 /** Ce que l'étape montre à l'écran. */
@@ -225,7 +226,9 @@ function ecrireNote(): void {
 /** QUITTER : le joueur au pied de la piste, hors du manteau, et l'été revient. */
 export function quitter(): void {
   if (ski.etape !== 'note') return;
-  sortir(); versJeu(SORTIE.u, SORTIE.v, q); walker.x = q.x; walker.y = q.y; walker.h = cap(0, -1); arreterNeige();
+  sortir(); versJeu(SORTIE.u, SORTIE.v, q); walker.x = q.x; walker.y = q.y; walker.h = cap(0, -1);
+  // la police part avant le fondu de sortie : ses rondes ne reprennent pas sous le voile
+  if (arreterNeige()) arreterPolice();
 }
 
 brancherSki({
@@ -235,7 +238,7 @@ brancherSki({
     if (d.phase !== 'fini') suivre(trace, d.t, q.x, q.y); else attendu = { t: d.t, trace: finirTrace(trace, d.t, q.x, q.y) };
   },
   arrivee() { ecrireNote(); },
-  rejoue() { envoyer(); arreterPolice(); az = 0; vue = false; bVue.classList.remove('on'); },
+  rejoue() { envoyer(); arreterPolice(); az = 0; tenu = vue = false; bVue.classList.remove('on'); },
   sortie() {
     // un policier qui me tient garde son verrou
     setAbri(false); setVerrou(figePolice()); document.body.classList.remove('descente'); tenu = vue = false; bVue.classList.remove('on'); finSonSki(); montrer(); filmer(0);
@@ -259,7 +262,7 @@ addEventListener('visibilitychange', () => { if (document.hidden && skiTient()) 
 
 // ------------------------------------------------------------------ le pas et l'image
 const auPortillon = (): boolean => { versLieu(walker.x, walker.y, lieu); return Math.abs(lieu.x - PORTILLON.u) < PORTILLON.du && Math.abs(lieu.y - PORTILLON.v) < PORTILLON.dv; };
-const pretAuPortillon = (): boolean => !skiTient() && neigeButte.phase === 'hiver' && surEpaule() && libre() && auPortillon();
+const pretAuPortillon = (): boolean => !skiTient() && neigeButte.phase === 'hiver' && surEpaule() && libre() && !policeTient() && auPortillon();
 function prendre(): boolean {
   if (!pretAuPortillon() || !chausser()) return false;
   porte.x = walker.x; porte.y = walker.y; C.x = walker.x; C.y = walker.y; versLieu(walker.x, walker.y, lieu); C.sol = altitudeNeige(lieu.x, lieu.y); C.air = 0; pose = false;
@@ -276,8 +279,8 @@ export function pasDescente(): void {
   if (mode !== 'foot' || !enNeige() || (pose && (Math.abs(walker.x - C.x) > 3 || Math.abs(walker.y - C.y) > 3))) { abandonner(); return; }
   const st = readStick(), e = ski.etape;
   entree.x = face() ? -st.x : st.x; entree.y = st.y; entree.absorber = tenu || touchesTenues(SAUT);
-  // au portillon, un policier peut encore me plaquer : la prise annule le départ
-  const debout = meBody.down <= 0 && meBody.stag <= 0 && meBody.duo === 0;
+  // au portillon, un policier peut encore me saisir, au sol ou debout : la prise annule le départ
+  const debout = meBody.down <= 0 && meBody.stag <= 0 && meBody.duo === 0 && !policeTient();
   pasSki(entree, DT, debout);
   if (!skiTient()) { if ((e === 'chausse' || e === 'pret') && meBody.duo === 0) { walker.x = porte.x; walker.y = porte.y; } return; }
   if (ski.etape !== avant) { avant = ski.etape; montrer(); }

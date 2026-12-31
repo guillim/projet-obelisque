@@ -16,6 +16,7 @@ import { t } from './langue';
 import { camera, DT, meBody, people, renderer, scene, SLOT_ME, walker } from './monde';
 import { arreterNeige, brancherNeige, demarrerNeige, enNeige, neigeButte, pasNeige, surEpaule } from './neige-butte';
 import { busy } from './plaquage';
+import { policeTient } from './police';
 import { cacherPassants } from './vie-zones';
 import { enEntree, mode, type UsageMonter } from './voiture';
 
@@ -50,7 +51,7 @@ brancherNeige({
 });
 
 export const libre = (): boolean => mode === 'foot' && !enEntree() && !lulled() && !busy() && meBody.down <= 0 && meBody.stag <= 0 && !flying(meBody.fly);
-const pret = (): boolean => montree && (neigeButte.phase === 'ete' || neigeButte.phase === 'hiver' && surEpaule()) && libre() && presDesSkis(walker.x, walker.y);
+const pret = (): boolean => montree && (neigeButte.phase === 'ete' || neigeButte.phase === 'hiver' && surEpaule()) && libre() && !policeTient() && presDesSkis(walker.x, walker.y);
 /** Le bouton du contexte, au pied du mur : prendre les skis l'été, les reposer l'hiver. */
 export const usageSkis: UsageMonter = {
   pret, prend: () => pret() && (neigeButte.phase === 'ete' ? demarrerNeige() : arreterNeige()),
