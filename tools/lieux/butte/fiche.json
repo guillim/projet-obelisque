@@ -1,7 +1,7 @@
 {
-  "//": "Butte Montmartre (T1243, T1244 ; docs/details-butte.md), hors jeu tant que la basilique (T1242), le funiculaire, la halle et le panorama manquent. Lieu sans rue (T1241) : x, y, nx, ny disent où pose l'arrivée par la carte, sur la place Saint-Pierre. Repère : origine en bas du square, y vers la basilique.",
+  "//": "Butte Montmartre (T1243, T1244 ; docs/details-butte.md), hors jeu tant que le funiculaire, la halle, le carrousel (T1245) et le panorama manquent. Lieu sans rue (T1241) : x, y, nx, ny disent où pose l'arrivée par la carte, sur la place Saint-Pierre. Repère : origine en bas du square, y vers la basilique.",
   "rang": 67,
-  "horsJeu": "basilique (T1242), funiculaire, halle, carrousel et panorama à venir",
+  "horsJeu": "funiculaire, halle, carrousel (T1245) et panorama à venir",
   "paquet": {
     "version": 2,
     "constructeur": "butte",

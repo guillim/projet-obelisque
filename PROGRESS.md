@@ -12003,3 +12003,14 @@ Départ : PR 453 (494afe772, OrqueStoique21), fusionnée telle quelle, 20 627 / 
 - **Contrôle** : neuf défauts remis (boîtes englobantes, soleil du repère local, pose oubliée, roses au nord, porche court, triangle nul, mur des portes doublé, campanile ouvert, sans renvoi), tous rouges sur leur ligne. Le triangle nul était d'abord muet après l'arrondi : le critère est maintenant une hauteur sous 2 mm.
 
 Non vérifiés : temps d'image, forme instanciée de `vcFlat` pour `B.modele()`, bascule entre niveaux dans le jeu (seule la silhouette est comparée, 1,7 % de pixels au pire de huit côtés). Non lancés : vitest, essais de rendu (pas d'accord du propriétaire).
+
+## T1244 : la butte Montmartre à pied, volumes et relief (31 décembre)
+
+Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T1242). Description : `docs/details-butte.md`.
+
+- **Essai de marche** (`client/test/t1244-butte.test.mjs`, 16 cas) : huit parcours complets de la place au porche et retour, sans reposer le marcheur ; chaque volée et chaque allée du plan dans les deux sens (lues de `butte_plan.py`, sautées sans python3) ; pied à 9 cm au plus du dessin sur toute la trace ; aucune marche de plus de 30 cm par 25 cm sur tout le sol atteint ; quinze poussées de 4 s contre les murs ; 400 marcheurs au hasard, deux fois, mêmes positions. Témoins : sans solides, le grand mur se passe ; 20 cm plus haut, le dessin n'est plus sous le pied.
+- **Sol trop lourd d'abord** : une découpe régulière (RTIN) donnait 28 000 triangles ; l'insertion gourmande de Delaunay environ 6 000. Au pas de 1 m elle laissait 14 cm aux bouts des allées (une maille gauche n'est pas ses deux triangles) : elle tourne au demi-mètre.
+- **Portes de la basilique** : un seul solide au nu des piédroits arrêtait à 90 cm du vide, au nu des vantaux il laissait entrer dans les piédroits : cinq solides.
+- **Outils** : `test/lieu/monde.mjs` (`solDe`) et `regles.mjs` suivent le relief ; `images.mjs` ouvre un lieu sans rue par la reprise de partie (l'approche ne le charge jamais : la première prise a tourné 362 s puis perdu le navigateur ; ensuite 44 s pour quatre vues).
+- **Vu** : dix vues à la caméra du jeu, en rendu logiciel. Retouches après la première planche : paliers du milieu en sable (ils étaient en herbe), contremarches éclaircies.
+- **Non vérifié** : image par seconde (lieu hors jeu, aucun travail par image ajouté), iPhone, vitest entier, essais de rendu, bascule de la basilique à 110 m vue image par image.

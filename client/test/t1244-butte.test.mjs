@@ -6,7 +6,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { charger } from './lieu/monde.mjs';
 import * as W from '@shared/world';
-import * as Z from '@shared/zones';
+import { ZONES } from '@shared/zones';
 import { reliefDeGrille } from '@shared/relief';
 import { makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { foot } from '../src/tuning';
@@ -77,8 +77,8 @@ describe('T1244 : la Butte à pied', () => {
     const m = marcher(points), d = marcher([...points].reverse());
     expect(denivele(m)).toBeGreaterThan(49); expect(denivele(d)).toBeLessThan(-49); expect(pire(m)).toBeLessThan(0.1); expect(m.at(-1)[2]).toBeCloseTo(54.2, 1);
   });
-  it('chaque volée et chaque allée du plan est parcourue dans les deux sens', () => {
-    const p = plan(); if (!p) return;
+  it('chaque volée et chaque allée du plan est parcourue dans les deux sens', ctx => {
+    const p = plan(); if (!p) return ctx.skip();
     expect(p.v.length).toBeGreaterThan(20);
     for (const [u0, v0, u1, v1, z0, z1] of p.v) { const u = u0 === -61 ? -55.7 : (u0 + u1) / 2 + (u1 - u0 > 20 ? 1 : 0), t = marcher([[u, v0 - 0.3], [u, v1 + 0.6]]); expect(denivele(t)).toBeGreaterThan((z1 - z0) * 0.8); expect(denivele(marcher([[u, v1 + 0.6], [u, v0 - 0.3]]))).toBeLessThan(-(z1 - z0) * 0.8); }
     for (const [ua, va, za, ub, vb, zb] of p.l) { const t = marcher([[ua, va], [ub, vb]]); expect(denivele(t)).toBeGreaterThan((zb - za) * 0.8); expect(denivele(marcher([[ub, vb], [ua, va]]))).toBeLessThan(-(zb - za) * 0.8); }
@@ -125,5 +125,5 @@ describe('T1244 : la Butte à pied', () => {
     const dans = s => { const [u, v] = lieu(s.x, s.y); return u > 4 && u < 16 && v > -20 && v < 140; };
     expect(paquet.sim.solides.filter(s => /arbre|banc|reverbere/.test(s.tag) && dans(s))).toEqual([]);
   });
-  it('le paquet se lit, et la fiche reste hors du jeu', () => { expect(Z.ZONES.some(z => z.nom === NOM)).toBe(false); expect(cat.sansRue).toBe(true); expect(fs.existsSync(path.resolve(import.meta.dirname, '../public/zones/butte-v1.txt'))).toBe(false); });
+  it('le paquet se lit, et la fiche reste hors du jeu', () => { expect(ZONES.some(z => z.nom === NOM)).toBe(false); expect(cat.sansRue).toBe(true); expect(fs.existsSync(path.resolve(import.meta.dirname, '../public/zones/butte-v1.txt'))).toBe(false); });
 });

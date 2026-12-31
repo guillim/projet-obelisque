@@ -183,6 +183,8 @@ Constat de dates, pas un avis juridique ; la décision est au propriétaire.
 - `B.exclusion()` et `B.dans()` : contour et points intérieurs pour ôter le volume OpenCities ;
 - `B.solides()` : collisions. L'intérieur du porche est ouvert ; degrés et échiffres sont à écrire dans `sim.relief` par le lieu (zéro au sol du porche, parvis à -3).
 
+**Posée dans `butte` par T1244** (`Butte.basilique`, `commun/butte.py`) : cote 54,2, copie `B.modele()`, degrés recouverts de marches de 15 cm, vantaux et échiffres solides ; saut-de-loup et grille non faits.
+
 **Lumière.** Cuite au soleil du lieu (`zones_outils.VERS_SOLEIL`), jamais corrigé. L'ombre portée se lit sur la géométrie. La façade sud est dos au soleil de justesse (-0,11 de sa normale) : ce qui l'éclaire est le renvoi du parvis et du ciel, `RENVOI_BUTTE`, réglé à l'œil. Elle sort à 142 sur 255, gris clair ; l'ouest est crème, presque blanc.
 
 **Contrôle**, hors du jeu : `python3 -I tools/lieux/commun/sacre_coeur_controle.py [dossier]` (numpy ; avec un dossier, huit vues dans `sacre-coeur.png`, un dos de face y sort en magenta). Cotes du §10, budget, faces nulles ou confondues, trous, roses contre leur mur, ombre comparée à un lancer de rayons, pose, exclusion, solides, silhouettes des deux niveaux. `--defauts` remet neuf défauts un par un : chacun doit rougir.

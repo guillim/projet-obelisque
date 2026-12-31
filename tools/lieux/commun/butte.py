@@ -20,13 +20,13 @@ from brouillon import VOILE
 from copies import modele
 from jardin import FONTE, GRAVIER, PIERRE, PIERRE_B
 from mobilier_jardin import banc, lampe, lampe_loin
-from repere import Repere, RepereLieu
+from repere import RepereLieu
 from sol_jardin import GRAIN_SABLE
 from sol_lieu import FeuilleLieu, Occulteurs
 from zones_outils import SH, Maille, ReliefRenvoi, trancher
 
 ICI = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'butte')
-MUR, COURONNE, MARCHE, CONTRE = (201, 191, 168), (214, 206, 186), (198, 191, 175), (164, 156, 139)
+MUR, COURONNE, MARCHE, CONTRE = (201, 191, 168), (214, 206, 186), (198, 191, 175), (178, 170, 153)
 PELOUSE, DALLE, BITUME, PAVE, TERRASSE = (150, 172, 84), (196, 188, 170), (92, 93, 96), (148, 143, 134), (226, 212, 176)
 LOIN_BASILIQUE = 110                            # m : au-delà, 4 552 triangles au lieu de 16 000
 DEPASSE = 0.088                                 # un limon dépasse la pente du pied de moins que la tolérance de 9 cm
@@ -157,16 +157,15 @@ class Butte:
         if 'x' in faces:
             for p, w, sg in ((a, 0, -1), (b, 1, 1)): R.plan([g(p, -1, z0[w]), g(p, 1, z0[w]), g(p, 1, z1[w]), g(p, -1, z1[w])], c, (sg * ny, -sg * nx, 0), k)
 
-    def balustrade(self, a, b, pied, bouts=True):
+    def balustrade(self, a, b, pied):
         """Balustrade de pierre posée sur la ligne `pied(t)` : dés tous les 4 m, balustres carrés entre eux, main courante."""
         L = math.dist(a, b); n = max(1, round(L / 4.0)); p = lambda t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t); d = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); H = BP.HAUT_GC
         for i in range(n + 1):
-            if not bouts and i in (0, n): continue
             q = p(i / n); z = pied(i / n); self.poutre(self.P, (q[0] - d[0] * 0.2, q[1] - d[1] * 0.2), (q[0] + d[0] * 0.2, q[1] + d[1] * 0.2), 0.2, (z - 0.05,) * 2, (z + H + 0.06,) * 2, COURONNE, 'hgdx')
         for i in range(n):
             t0, t1 = i / n, (i + 1) / n; z0, z1 = pied(t0), pied(t1); q0, q1 = p(t0), p(t1)
             self.poutre(self.P, q0, q1, 0.15, (z0 + H - 0.16, z1 + H - 0.16), (z0 + H, z1 + H), COURONNE, 'hgdb'); self.poutre(self.P, q0, q1, 0.14, (z0 - 0.05, z1 - 0.05), (z0 + 0.12, z1 + 0.12), COURONNE, 'hgd')
-            m = max(2, round(L / n / 0.55)) - 1
+            m = max(2, round(L / n / 0.7)) - 1
             for j in range(m):
                 s = t0 + (t1 - t0) * (j + 1) / (m + 1); x, y = p(s); z = pied(s); self.balustre(x, y, d, z + 0.1, z + H - 0.14)
 
@@ -217,7 +216,7 @@ class Butte:
             for t, w in ((0, -1), (1, 1)):
                 x, y = p(t); zb = min(cote(t, 1), cote(t, -1)) - 0.4; self.Q.plan([(*p(t, -demi), zb), (*p(t, demi), zb), (*p(t, demi), haut(t)), (*p(t, -demi), haut(t))], MUR, (d[0] * w, d[1] * w, 0))
             # le bord où l'on se penche porte la balustrade ; un mur au pied d'un talus n'en a pas besoin
-            talus = genre == 'limon' and ua == -30.5 or genre == 'fer' and va == 108.5; e = 0.0
+            talus = genre == 'limon' and ua == -30.5 or genre == 'fer' and va == 108.5
             if not talus: self.balustrade((ua, va), (ub, vb), lambda t: haut(t) + 0.1)
             self.long_solide(p(0), p(1), demi, 'zone-mur', lambda t: haut(t) + (0.1 if talus else 1.05), 5.0 if genre != 'grand' else 7.0)
             if genre == 'grand': self.grand_mur(ua, ub, va - demi, cote)
@@ -321,8 +320,8 @@ class Butte:
             if min(a, c) - 0.6 - r < u < max(a, c) + 0.6 + r and min(b, d) - 0.6 - r < v < max(b, d) + 0.6 + r: return True
         return abs(v - BP.axe_rue(u)) < BP.RUE_DEMI + r or not BP.dans_aire(np.float64(u), np.float64(v), 0.6) or BP.COULOIR[0] - 1.5 < u < BP.COULOIR[2] + 1.5 and BP.COULOIR[1] < v < BP.COULOIR[3]
 
-    ARBRES = [(-29, -36), (-22, -36), (-14, -36.2), (-5, -36), (21, -36), (29, -36), (37, -36), (-11, -25), (-11, -19.5), (27, -4), (34.5, -9), (34.5, -16), (34.5, -23), (-27, 6), (-30, 16), (-13, 14), (-28, 24), (-29, 44), (-13, 38.5), (-27, 52), (-13, 67),
-              (-29, 72), (36, 15), (28, 30), (26, 40), (38, 52), (27, 64), (28, 72), (-20, 113), (-26, 131), (-16, 137), (-28, 141), (22, 113), (32, 112.5), (22, 137), (26, 139), (37.8, 132), (-57, -30), (-47, -34), (-40, -22), (-57, -17), (-46, -16)]
+    ARBRES = [(-29, -36), (-22, -36), (-5, -36), (21, -36), (29, -36), (37, -36), (-11, -25), (27, -4), (34.5, -9), (34.5, -16), (34.5, -23), (-27, 6), (-30, 16), (-13, 14), (-28, 24), (-29, 44), (-13, 38.5), (-27, 52), (-13, 67),
+              (-29, 72), (36, 15), (28, 30), (26, 40), (38, 52), (27, 64), (28, 72), (-20, 113), (-16, 137), (-28, 141), (22, 113), (32, 112.5), (22, 137), (37.8, 132), (-57, -30), (-47, -34), (-40, -22), (-57, -17), (-46, -16)]
 
     def arbres(self):
         self.H_ = PL.Houppiers(self.O); r = np.random.RandomState(1889); a = self.H_.a['position']
@@ -334,7 +333,7 @@ class Butte:
             h = 7.5 * ech; du, dv = SH[0] * SH[2] * h, SH[1] * SH[2] * h; pente = (float(self.H(u + du * 0.7, v + dv * 0.7)) - z) / h; f = 1 / (1 + max(-0.6, pente)) if pente > -0.6 else 2.0
             for k, c in ((0.75, 3.4), (1.0, 3.8), (1.25, 3.0)): self.taches.append(('d', u + du * f * k, v + dv * f * k, c * ech / 0.8, 0.72))
 
-    LAMPES = [(-21.6, -31), (6.2, -30), (15.8, -30), (32, -30), (-8.4, 10.4), (18, 10.4), (-7.4, 21.4), (29.4, 21.4), (-8.4, 50), (30.4, 50), (-22.6, 83.6), (0.4, 95.2), (17.6, 95.2), (37.6, 83.6), (-23, 106.8), (0.2, 107.4), (18.4, 107.4), (38, 106.8), (-40, 118.6), (-14, 126.6), (-3, 128.6), (34, 128.6),
+    LAMPES = [(-21.6, -31), (6.2, -30), (15.8, -30), (32, -30), (-8.4, 10.4), (18, 10.4), (-7.4, 21.4), (29.4, 21.4), (-8.4, 50), (30.4, 50), (-22.6, 83.6), (0.4, 95.2), (17.6, 95.2), (37.6, 83.6), (-23, 106.8), (0.2, 107.4), (18.4, 107.4), (38, 106.8), (-14, 126.6), (-3, 128.6), (34, 128.6),
               (-32, 160.8), (-13.6, 160.4), (13.6, 160.4), (41, 160.8), (-20, 148.6), (24, 148.6), (-55, -39.4), (-20, -39.4), (17.5, -39.4), (44, -40.2), (-36, -15)]
     BANCS = [(-20.2, -10, 0), (-20.2, -18, 0), (44.2, -10, 180), (44.2, -18, 180), (-7.2, 21.3, -90), (28.4, 21.3, -90), (-22.8, 86, 0), (-22.8, 91, 0), (37.8, 86, 180), (37.8, 91, 180), (-16, 107.2, -90), (-10, 107.2, -90), (22, 107.2, -90), (30, 107.2, -90), (-26, 161, -90), (-19, 161, -90), (20, 161, -90), (34, 161, -90), (-8, -27.2, 90), (24, -27.2, 90)]
     # répartis sur toute la montée ; cap en degrés
@@ -356,7 +355,7 @@ class Butte:
         Fe.masque[:] = HERBE_; Fe.bruit(7.0, 0.10, 1244); Fe.bruit(1.7, 0.06, 1245)
         def mettre(q, c, m): Fe.rgb[q] = c; Fe.masque[q] = m
         def r(x0, y0, x1, y1, e=0.0): return (X >= x0 - e) & (X <= x1 + e) & (Y >= y0 - e) & (Y <= y1 + e)
-        voies = [q[:4] for q in BP.AVANT[:7] if q[1] != -28] + [q[:4] for q in BP.LIENS]
+        voies = [q[:4] for q in BP.AVANT[:9] if q[1] != -28] + [q[:4] for q in BP.LIENS]
         # d'abord les bordures de pierre, puis le sable par-dessus
         for e, c, m in ((0.22, PIERRE, DALLE_), (0.0, GRAVIER, SABLE_)):
             for q in voies + [(-14, -28, 38, 0)]: mettre(r(*q, e), c, m)
@@ -380,13 +379,14 @@ class Butte:
 
     def sol(self):
         """Le sol en pente : serré là où l'on marche, lâche au loin, percé sous les volées et les murs."""
-        a, b, c, d = BP.DESSIN; U, V = np.meshgrid(np.arange(a, c + 1.0), np.arange(b, d + 1.0)); H = self.H; D = H(U, V); aire = np.zeros(U.shape, bool)
+        a, b, c, d = BP.DESSIN; U, V = np.meshgrid(np.arange(a, c + 0.5, 0.5), np.arange(b, d + 0.5, 0.5)); H = self.H; D = H(U, V); aire = np.zeros(U.shape, bool)
         for x0, y0, x1, y1 in BP.AIRE: aire |= (U >= x0 - 1.5) & (U <= x1 + 1.5) & (V >= y0 - 1.5) & (V <= y1 + 1.5)
-        tol = np.where(aire, 0.05, 0.6); tol[(V > 178) | (U > 70)] = 1.0
+        tol = np.where(aire, 0.07, 0.8); tol[(V > 178) | (U > 70)] = 1.4
+        # au pas de 50 cm : entre les nœuds de la grille, une maille gauche s'écarte de 14 cm de ses deux triangles
         # sous une volée le sol est ôté : ses nœuds ne coûtent rien
         for u0, v0, u1, v1, *_ in BP.VOLEES: tol[(U > u0) & (U < u1) & (V > v0) & (V < v1)] = 1e9
         S, T = triangles(D, tol)
-        m = Maille({'position': 3, 'normal': 3, 'uv': 2}); u = np.array([a + q[0] for q in S], float); v = np.array([b + q[1] for q in S], float); z = D[[q[1] for q in S], [q[0] for q in S]]
+        m = Maille({'position': 3, 'normal': 3, 'uv': 2}); u = np.array([a + q[0] / 2 for q in S], float); v = np.array([b + q[1] / 2 for q in S], float); z = D[[q[1] for q in S], [q[0] for q in S]]
         # normale : la plus douce des deux pentes voisines, sinon le pied d'un mur s'assombrit
         doux = lambda p, q: np.where(np.abs(p) < np.abs(q), p, q); H2 = lambda p, q: H(np.clip(p, a, c), np.clip(q, b, d)); h0 = H2(u, v); gu, gv = doux(H2(u + 1, v) - h0, h0 - H2(u - 1, v)), doux(H2(u, v + 1) - h0, h0 - H2(u, v - 1)); N = np.stack([-gu, np.ones(len(u)), gv], 1); N /= np.linalg.norm(N, axis=1)[:, None]
         fu, fv = self.Fe.uv(u, v); m.a['position'] = np.stack([u, z, -v], 1).ravel().tolist(); m.a['normal'] = N.ravel().tolist(); m.a['uv'] = np.stack([fu, fv], 1).ravel().tolist()

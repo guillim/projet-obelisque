@@ -382,7 +382,7 @@ autres portes en chaîne n'ont pas cette mesure (leurs essais n'utilisent pas `p
 
 ## Relief in a zone (T1240, 31 Dec)
 
-Taken up from OrqueStoique21's T630 (PR 308), for the future `butte`. No place of the game uses it yet.
+Taken up from OrqueStoique21's T630 (PR 308), for `butte` (T1244, still out of the game: one plan for drawing, solids and heights, `docs/details-butte.md`).
 
 - **How a place declares it:** the field `relief` of the pack's `sim`, next to `aire` and `solides` (the `sim` given to `paquet()`, `tools/map/zones.py`): `{ x0, y0, pas, nx, ny, cap, z }`. Origin `x0, y0` in game metres, `pas` in metres, `nx` × `ny` vertices, turned by `cap` degrees like `boiteAire`, heights `z` in centimetres, row by row (u first), 0 at the low point. The fiche key `paquet.relief` writes it from a heights file (T1241; format: `fiche.md`). A pack without the field reads as before.
 - **It replaces the ground over the whole grid** (bilinear, edges included), even outside `aire`: kerbs are not added, so the heights include them or the mesh does without. Outside the grid it says nothing. Bring the border heights down to the neighbour's ground, otherwise the ground jumps there.
@@ -394,7 +394,7 @@ Taken up from OrqueStoique21's T630 (PR 308), for the future `butte`. No place o
 
 ## A place without a street, joined by the map only (T1241, 31 Dec)
 
-For the future `butte`, about 2,850 m from the square (owner, 31 Dec: no metro, one teleports from the map; streets will reach it later). No place of the game uses it yet.
+For the future `butte`, about 2,850 m from the square (owner, 31 Dec: no metro, one teleports from the map; streets will reach it later). `butte` carries the mark (T1244) and is still out of the game.
 
 - **The mark:** `catalogue.sansRue: true`, with `fermeture` "aucune" and `porte` -2. No `parent`, `liens`, `carrefour`, `repli`, `sansPlace`, `retourA`, `cedeA`, `prendA`, `rasante`, `aCote`; nobody names it as parent or link; its area touches neither the square nor another place. `x, y, nx, ny` is no gate, only a point of its area at least 3 m inside. Refused otherwise by `lieu.py` (`verifier_chaine`, all but the geometry) and by the control (`defautsSansRue`, `client/test/lieu/chaine.mjs`).
 - **Loading:** its row of `PORTES` leads nowhere (`a` = -2), so `porteEntre` is -1 from everywhere and the approach never asks for it. Only a jump (`allerZones`) or the solo resume (`chargerZonesDe`) loads it. Leaving closes everything first: areas, solids, meshes and relief go.
