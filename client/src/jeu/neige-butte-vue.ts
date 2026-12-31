@@ -2,7 +2,7 @@
 // sur l'épaule, et tout ce qui rend l'été. L'état est dans neige-butte.ts, l'image dans decor/neige-butte*.ts, les solides dans
 // shared/neige-butte.ts. Notice : docs/domaines/jeu/neige-butte.md.
 import * as THREE from 'three';
-import { airesNeige, horsButte, poserNeigeButte, presDesSkis } from '@shared/neige-butte';
+import { airesNeige, dansManteau, horsButte, poserNeigeButte, presDesSkis } from '@shared/neige-butte';
 import { flying } from '@shared/balloon';
 import { imageHiver, poserHiver, preparerHiver, rendreEte } from '../decor/neige-butte';
 import { skisCaches, skisPortes } from '../decor/neige-butte-piste';
@@ -16,6 +16,7 @@ import { t } from './langue';
 import { camera, DT, meBody, people, renderer, scene, SLOT_ME, walker } from './monde';
 import { arreterNeige, brancherNeige, demarrerNeige, enNeige, neigeButte, pasNeige, surEpaule } from './neige-butte';
 import { busy } from './plaquage';
+import { cacherPassants } from './vie-zones';
 import { enEntree, mode, type UsageMonter } from './voiture';
 
 let mur: THREE.Mesh | null = null, portes: THREE.Mesh | null = null, montree = false;
@@ -40,10 +41,10 @@ function peindre(): void {
 }
 
 brancherNeige({
-  *preparer() { portes = skisPortes(); portes.visible = false; scene.add(portes); yield* preparerHiver(scene, renderer); },
+  *preparer() { cacherPassants(dansManteau); portes = skisPortes(); portes.visible = false; scene.add(portes); yield* preparerHiver(scene, renderer); },
   debut() { poserHiver(scene); poserNeigeButte(true); figerMobiles(true); setNpcMuet(true); mur?.layers.disable(0); },
   fin() {
-    rendreEte(scene); poserNeigeButte(false); figerMobiles(false); setNpcMuet(false); mur?.layers.enable(0);
+    rendreEte(scene); poserNeigeButte(false); figerMobiles(false); setNpcMuet(false); cacherPassants(null); mur?.layers.enable(0);
     if (portes) { portes.removeFromParent(); portes.geometry.dispose(); portes = null; }
   },
 });

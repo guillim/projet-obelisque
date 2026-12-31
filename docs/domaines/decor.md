@@ -22,7 +22,7 @@ The Place de la Concorde at real size and layout (OpenStreetMap and City of Pari
 | `lointain.ts`, `decor/*-loin.ts`, `decor/ville-lieux.ts`, `decor/notables-loin.ts`, `decor/ciel*.ts`, `decor/air.ts`, far city, far tree masses, landmarks, far pieces a place replaces | `docs/domaines/decor/lointain.md` |
 | `decor/mobilier*.ts`, `decor/reverberes.ts`, `decor/deux-roues.ts`, `shared/deux-roues.ts`, `decor/details.ts`, `decor/abri.ts`, `decor/volumes.ts`, `decor/engins.ts`, `decor/pelle.ts`, `decor/carrosserie.ts`, `temporaire.ts`, `decor/cabines.ts`, `decor/mosaique.ts`, `decor/looping.ts`, `decor/gp.ts`, coins, start line | `docs/domaines/decor/mobilier.md` |
 | `decor/efface.ts`, `decor/devant.ts`, `decor/ouvre.ts`, anything tall or solid that could hide the player, a new object that can hold the camera | `docs/domaines/decor/camera.md` |
-| `decor/nuit.ts`, `decor/festival.ts`, `decor/cube.ts`, `decor/noel*.ts`, `neige.ts`, `decor/stade.ts`, `decor/foire*.ts`, `decor/train*.ts`, the night and Christmas worlds | `docs/domaines/decor/mondes.md` |
+| `decor/nuit.ts`, `decor/festival.ts`, `decor/cube.ts`, `decor/noel*.ts`, `neige.ts`, `decor/neige-butte*.ts`, `decor/stade.ts`, `decor/foire*.ts`, `decor/train*.ts`, the night and Christmas worlds | `docs/domaines/decor/mondes.md` |
 
 A file not listed: `grep -l '<name>.ts' docs/domaines/decor/*.md`. A new scenery file is named under "Files" of its topic.
 

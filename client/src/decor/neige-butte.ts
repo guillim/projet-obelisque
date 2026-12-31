@@ -18,6 +18,8 @@ export const JOUR_GRIS = {
 /** Neige posée sur un sommet : rien sous `rase` de normale verticale, pleine au-dessus de `pleine`. */
 export const COUCHE = { rase: 0.3, pleine: 0.62, blanc: [0.86, 0.88, 0.91], /** Contremarche : haut d'une face verticale (m) sous lequel la neige la couvre en partie. */ marche: 0.22, part: 0.7 } as const;
 
+export const GIVRE = { feuille: [6.4, 4.7, 26], ecorce: 0.88 } as const;
+
 const PEINTES = new Set(['vcFlat', 'vcFlatP', 't111-quai']);
 /** Sommets des contremarches : faces verticales moins hautes que `COUCHE.marche`. Un escalier vu d'en bas n'est fait que d'elles. */
 function contremarches(g: THREE.BufferGeometry): Uint8Array {
@@ -30,9 +32,10 @@ function contremarches(g: THREE.BufferGeometry): Uint8Array {
 }
 /** Couleurs de l'hiver d'un maillage : blanc sur ce qui regarde le ciel, l'ombre cuite gardée ; le feuillage grisonne. */
 export function couleursNeige(g: THREE.BufferGeometry, feuilles: boolean): Float32Array {
-  const c = g.attributes.color.array, n = g.attributes.normal.array, p = g.attributes.position.array, o = new Float32Array(c.length), B = COUCHE.blanc, M = feuilles ? null : contremarches(g);
+  const c = g.attributes.color.array, n = g.attributes.normal.array, p = g.attributes.position.array, o = new Float32Array(c.length), B = COUCHE.blanc, M = feuilles ? null : contremarches(g), u = g.attributes.uv;
   for (let i = 0; i < c.length; i += 3) {
-    if (feuilles) { const k = 0.4 + 0.6 * Math.max(0, n[i + 1]); o[i] = c[i] * (1 + 2.6 * k); o[i + 1] = c[i + 1] * (1 + 1.5 * k); o[i + 2] = c[i + 2] * (1 + 11 * k); continue; }
+    // la planche est verte, presque sans bleu, sauf l'écorce (au-delà de `GIVRE.ecorce`), déjà grise : le facteur ramène la feuille à un blanc de givre
+    if (feuilles) { const k = u!.getX(i / 3) > GIVRE.ecorce ? 0 : 0.65 + 0.35 * Math.max(0, n[i + 1]); for (let j = 0; j < 3; j++) o[i + j] = c[i + j] * (1 + (GIVRE.feuille[j] - 1) * k); continue; }
     // le bord de la neige ondule de quelques centièmes : pas une ligne droite sur chaque corniche
     const r = 0.05 * Math.sin(p[i] * 2.1 + p[i + 2] * 1.7), a = Math.min(1, Math.max(0, (n[i + 1] + r - COUCHE.rase) / (COUCHE.pleine - COUCHE.rase))), k = Math.max(a * a * (3 - 2 * a), M![i / 3] * COUCHE.part);
     const s = 0.8 + 0.2 * Math.min(1, (c[i] * 0.3 + c[i + 1] * 0.59 + c[i + 2] * 0.11) / 0.4);

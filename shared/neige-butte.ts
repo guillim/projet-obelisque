@@ -22,6 +22,10 @@ export function presDesSkis(x: number, y: number): boolean {
 export function horsButte(x: number, y: number): boolean {
   versLieu(x, y, P); return P.x < -76 || P.x > 74 || P.y < -64 || P.y > 192;
 }
+/** Un passant en (x, y) serait-il pris dans le manteau, ou à moins de 30 cm ? */
+export function dansManteau(x: number, y: number): boolean {
+  versLieu(x, y, P); return P.x > PISTE.u0 - MANTEAU.bord - 0.3 && P.x < PISTE.u1 + MANTEAU.bord + 0.3 && P.y > MANTEAU.bas - 0.3 && P.y < MANTEAU.haut + 0.3;
+}
 /** `long` : une seule boîte pour les marcheurs, sinon qui se trouve dessous quand elle tombe serait repoussé d'un tronçon à l'autre ; `troncons` :
  *  la même emprise par morceaux, chacun à l'altitude de sa neige, pour ce qui vole. */
 function manteau(): { long: SolidShape; troncons: SolidShape[] } {

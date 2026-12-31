@@ -12213,3 +12213,11 @@ Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T124
 - **Réglage** : au premier jet, descente en 17 à 22 s et martèlement à 16 Hz à 74 sur 100. Traînée portée à 0,035, pentes des appels à 0,58 et 0,38, appui doublé ou pendant la raideur puni.
 - **Robots** (note ; temps) : slalom 0,25 avec saut périlleux 100 ; 22,2 s. Slalom 0,4 : 93 ; 24,2 s. Tout droit : 55 ; 20,5 s. Sans détente : 73 ; 26,7 s. Appui en retard de 0,3 s : 22 ; 30,8 s. Rien touché : 0 ; 32,8 s, 4 chutes.
 - **Non vérifié** : rien dans un navigateur ni sur iPhone, jamais joué par une personne, image de la neige non dessinée, vitest entier non lancé.
+## T1251 : la neige de la Butte et les skis cachés (31 déc.)
+
+- **Fait** : état local `jeu/neige-butte.ts`, habillage `decor/neige-butte*.ts`, vue et bouton `jeu/neige-butte-vue.ts`, partie pure `shared/neige-butte.ts`. Règles, coûts, interface et limites : `docs/domaines/jeu/neige-butte.md`.
+- **Aucun programme de plus** (133 été, 133 hiver) : géométries jumelles qui partagent leurs tampons, `variante` du sol, lumières de la scène relevées puis rendues.
+- **Essayé et abandonné** : givrer les arbres par `LUM` puis par la couleur des copies (`zones/inst.ts`), sans effet, leurs houppiers étant cuits dans `z-feuilles` ; la couleur des sommets suffit. Bleu multiplié par 34 : grain de compression visible de près, ramené à 26.
+- **Piste pleine à pied** : une seule boîte pour les marcheurs ; par tronçons, qui se trouvait dessous était repoussé de l'un à l'autre.
+- **Poids** : page 5 072 137 octets avant, 5 092 093 après (2 546 732 et 2 554 831 compressés).
+- **Non vérifié** : image par seconde, téléphone, suites de rendu, vitest entier.

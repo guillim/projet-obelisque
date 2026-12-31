@@ -125,7 +125,7 @@ export function skisCaches(): THREE.Mesh {
   const { u, v, z } = SKIS_CACHES, g = mergeGeometries([
     colored(paire()).rotateZ(0.09).translate(u + 0.03, z + 0.05, -v),
     colored([[ball(0.115, 0, 0, 0, 1, 0.95, 1), 0xb3261e], [ball(0.045, 0, 0.125, 0), 0xf1efe8]]).translate(u + 0.06, z + 1.92, -v + 0.04),
-    colored([[ball(1, 0, 0, 0, 0.42, 0.09, 0.62), 0xeef2f7], [ball(1, 0.35, 0, 0.5, 0.2, 0.05, 0.24), 0xe4eaf2]]).translate(u + 0.12, z + 0.01, -v),
+    colored([[ball(1, 0, 0, 0, 0.45, 0.13, 0.7), 0xeef2f7], [ball(1, 0.42, 0, 0.45, 0.24, 0.08, 0.3), 0xe4eaf2]]).rotateX(0.1).rotateZ(0.07).translate(u + 0.14, z + 0.02, -v),
   ])!;
   g.applyMatrix4(LIEU); const o = new THREE.Mesh(g, vcFlat); o.name = 'zone-butte-skis'; o.matrixAutoUpdate = false; o.visible = false; o.userData.portee = 45; g.computeBoundingBox(); g.computeBoundingSphere(); return o;
 }

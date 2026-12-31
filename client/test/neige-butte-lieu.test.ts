@@ -4,14 +4,14 @@ import './faux-page';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { altitudeNeige, bosse, CHAMPS, PISTE, PROFIL, versJeu, versLieu } from '@shared/bosses';
-import { airesNeige, horsButte, MANTEAU, poserNeigeButte, presDesSkis, SKIS_CACHES } from '@shared/neige-butte';
+import { airesNeige, dansManteau, horsButte, MANTEAU, poserNeigeButte, presDesSkis, SKIS_CACHES } from '@shared/neige-butte';
 import { makeWalker, stepWalker } from '@shared/walker';
 import { fermerZone, groundAt, ouvrirZone, SOLIDS, STATICS } from '@shared/world';
 import { ZONES } from '@shared/zones';
 import { foot } from '../src/tuning';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
 import { COUCHE, imageHiver, jumelle, poserHiver, preparerHiver, rendreEte } from '../src/decor/neige-butte';
-import { FLOCONS, manteau, rangees, skisCaches } from '../src/decor/neige-butte-piste';
+import { FLOCONS, manteau, rangees, skisCaches, skisPortes } from '../src/decor/neige-butte-piste';
 import { NUAGE_U } from '../src/decor/nuages';
 import { OMBRE_SOL } from '../src/soleil';
 import { objets } from './jauge-alloc';
@@ -101,5 +101,18 @@ describe('neige de la Butte : l\'image', () => {
     const { s } = decor(), cam = new THREE.PerspectiveCamera(); tomber(s); cam.position.set(500, 20, -2600); let t = 0;
     const q = objets(() => imageHiver(t += DT, cam), 200); expect(q.parAppel, q.ou).toBeLessThan(1);
     const p = (s.getObjectByName('neige-flocons') as THREE.Mesh).geometry.attributes.position; for (let i = 0; i < p.count; i++) expect(Math.abs(p.getX(i) - 500)).toBeLessThan(FLOCONS.large / 2 + 0.1); rendreEte(s);
+  });
+  it('avec tout l\'hiver d\'un seul regard, le lieu reste dans ses budgets', () => {
+    // le pire point de l'été, écrit par le contrôle du lieu (docs/details-butte.md)
+    const f = readFileSync(new URL('../../docs/details-butte.md', import.meta.url), 'utf8') as string, m = /([\d ]+) triangles au pire point sur 60 000 \(80 %\), (\d+) appels sur 40.*?textures ([\d,]+) Mio sur 24/.exec(f)!;
+    let tri = Number(m[1].replace(/ /g, '')), appels = Number(m[2]), mio = Number(m[3].replace(',', '.')); const { s } = decor(), T = new Set<THREE.Texture>();
+    const compte = (o: THREE.Object3D) => { const q = o as THREE.Mesh, g = q.geometry; tri += (g.index?.count ?? g.attributes.position.count) / 3; appels++; };
+    vi.spyOn(rendu, 'initTexture').mockImplementation(((t: THREE.Texture) => { T.add(t); }) as never); tomber(s); s.traverse(o => { if (o.name.startsWith('neige-')) compte(o); }); compte(skisPortes());
+    for (const t of T) { const i = t.image as { width: number; height: number; data?: ArrayBufferView }; mio += (i.data?.byteLength ?? i.width * i.height * 4) * 4 / 3 / 1048576; }
+    expect(T.size).toBe(6); expect(tri).toBeLessThan(60000); expect(appels).toBeLessThanOrEqual(40); expect(mio).toBeLessThan(24); rendreEte(s); vi.restoreAllMocks();
+  });
+  it('personne ne reste planté dans le manteau : les passants pris dedans sont cachés, ceux d\'à côté non', () => {
+    const dans = (u: number, v: number) => { versJeu(u, v, Q); return dansManteau(Q.x, Q.y); };
+    expect(dans(PISTE.milieu, 60)).toBe(true); expect(dans(PISTE.milieu, MANTEAU.bas + 0.1)).toBe(true); expect(dans(PISTE.u0 - 1.2, 60)).toBe(false); expect(dans(PISTE.u1 + 1.2, 60)).toBe(false); expect(dans(PISTE.milieu, MANTEAU.haut + 0.5)).toBe(false);
   });
 });
