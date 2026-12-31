@@ -4,6 +4,7 @@
 // triangles, donc leurs dessins : cinq au plus (trois niveaux, deux de brins) quel que soit le nombre de visages. Le nuanceur lit chaque sommet dans une
 // texture, à la ligne de son visage, la couleur dans une couche par visage (le relief dans la même couche ou, partagé, dans la seule du tableau), et le reste (os, humeur, teintes, nez, yeux, bonnet) dans la ligne de la
 // personne, texture `fiches`. Rien n'est propre à un visage dans les nuanceurs.
+// Un passant dont les cheveux sont refaits (T1233, `coupe`) a comme le héros une coque et des brins ; les autres gardent ceux du corps, leur coque repliée en un point et leurs places de brins vides.
 // Fichier absent ou illisible : la tête d'origine reste.
 import * as THREE from 'three';
 import { NUAGE_PARS, NUAGE_U, nuageEnHaut } from '../decor/nuages';
@@ -168,8 +169,8 @@ ${LIRE}${POIL}` + sh.vertexShader.replace('#include <begin_vertex>', `vec4 hum =
 	vec4 bonA = fiche( 21 ), bonR = fiche( 22 ), cen = fiche( 23 ); uvec4 q = forme( int( bonA.w + 0.5 ) * uParVisage + ( gl_VertexID >> 1 ) ); uBonA = bonA.xyz; uBonR = bonR.xyz;
 	vec3 p = vec3( ivec3( int( q.x << 16 ), int( q.x ), int( q.y << 16 ) ) >> 16 ) * ( 2.0 / 32767.0 ), nu = vec3( 0.0 ), fibre = signes( q.z ).xyz, transformed; float cote = ( gl_VertexID & 1 ) == 0 ? -1.0 : 1.0, alea = float( q.y >> 24 ) / 255.0, occ = float( ( q.y >> 20 ) & 15u ) / 15.0;
 	uint rang = q.w & 65535u, ligne = q.w >> 16; float g = float( q.z >> 24 ), u = float( ( q.y >> 16 ) & 15u ) / 12.0, larg = clamp( ( cA.w * ${PLEIN.toFixed(3)} - float( rang ) / 65535.0 ) * ${(1 / FONDU_Q).toFixed(2)}, 0.0, 1.0 ) * cB.w;
-	if ( uHiver > 0.5 && g < 0.5 && sousBonnet( p, etat.w, 0.002 ) > 0.5 ) larg = 0.0;
-	if ( larg <= 0.0 ) { gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 ); vPoil = vec3( 0.0 ); vBordC = vec2( 0.0 ); return; }
+	if ( uHiver > 0.5 && g < 1.5 && sousBonnet( p, etat.w, 0.002 ) > 0.5 ) larg = 0.0;
+	if ( larg <= 0.0 || g > 3.5 ) { gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 ); vPoil = vec3( 0.0 ); vBordC = vec2( 0.0 ); return; }
 	exprimer( ligne == 65535u ? -1 : int( ligne ), hum, etat.x, bonR.w, p, nu );
 	vec3 wp = ( T * vec4( p, 1.0 ) ).xyz, t = normalize( mat3( T ) * fibre ), wn = normalize( mat3( T ) * ( ( p - cen.xyz ) * vec3( 1.0, 0.8, 1.0 ) ) ), v = cameraPosition - wp; float dv = length( v ); v /= dv;
 	wn = normalize( wn - t * dot( wn, t ) );

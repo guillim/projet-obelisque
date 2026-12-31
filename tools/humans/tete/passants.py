@@ -6,13 +6,15 @@ Usage, dans le dossier de travail du héros (celui de livrer.py) : ICT=<copie d'
 from livrer import *
 from scipy.ndimage import map_coordinates
 from origine import OEIL,Tete,Surface,coucher,dehors,geometrie,foule
-VERSION='v2'
+import coiffure
+from coiffure import COUPES,Coiffe
+VERSION='v3'
 VISAGES=['p1','f1','h2','h3','f2','h4','h5','f3']   # l'ordre des couches et des lignes ; p1 : le corps h1 quand un passant le porte
 CORPS={'p1':'h1'}
 # carte de référence : 1024 px de large, livrée à `carte` / `carten`
-REGLAGES=dict(peau=2600,peau1=1800,peau2=520,bouche=300,cils=120,pts=3,carte=512,carten=256,bloc=8,blocn=8)
-A,H=1024,1280
-ZONE=dict(visage=(0,0,1024,1024),dos=(0,1024,256,256),iris=(256,1024,192,192),blanc=(448,1024,128,128),dent=(576,1024,64,64),gencive=(576,1088,64,64))
+REGLAGES=dict(peau=2600,peau1=1800,peau2=520,bouche=300,cils=120,pts=3,cheveux=1100,ptsc=5,carte=512,carten=256,bloc=8,blocn=8)
+A,H=1024,1536
+ZONE=dict(visage=(0,0,1024,1024),dos=(0,1024,256,256),iris=(256,1024,192,192),blanc=(448,1024,128,128),dent=(576,1024,64,64),gencive=(576,1088,64,64),chignon=(640,1024,384,256),nappe=(0,1280,1024,256))
 tourne=lambda v:np.stack([v[...,2],v[...,1],-v[...,0]],-1)
 # iris (sRVB) ; rayon du globe (cm) : l'iris en fait les deux cinquièmes
 IRIS={'p1':(82,60,40),'f1':(70,92,104),'h2':(74,56,38),'h3':(52,36,24),'f2':(88,72,46),'h4':(66,48,32),'h5':(84,96,92),'f3':(60,42,28)}
@@ -118,15 +120,22 @@ def etaler(uvp,T):
 def bords(a,plein):
     """Prolonge chaque pièce de la carte dans le vide : sans cela le fond passe sur les coutures."""
     i=EDT(~plein,return_distances=False,return_indices=True);return a[tuple(i)]
-def couleur(te,x,T,DP,tri,bar,iris,bas):
+def couleur(te,x,T,DP,tri,bar,iris,bas,coi):
     """La carte de couleur d'un visage : la peau d'origine lue au point le plus proche ; alpha : moitié de la part cachée par le poil. Rend aussi la teinte moyenne de ses cheveux (linéaire)."""
     ou=tri>=0;t=T[tri[ou]];w=bar[ou][...,None];p=(x[t]*w).sum(1);t_,b_,part=bas;k=part[ou]>0;p[k]+=((x[t_[ou][k]]*b_[ou][k][...,None]).sum(1)-p[k])*part[ou][k][:,None];poche=1-(DP[t]*w[...,0]).sum(1);S=Surface(te.p,te.T[~te.fond]);tt=te.T[~te.fond];px=np.zeros((len(p),2))
     for i in range(0,len(p),60000): _,_,f,W=S.pres(p[i:i+60000],6);px[i:i+60000]=(te.px[tt[f]]*W[...,None]).sum(1)
-    q=te.lire(px);c=lin(q[:,:3]/255);cov=sm(.12,.88,q[:,3]/255);ch=np.median(c[cov>.95],0);k=cov*CACHE;peau=np.median(c[(cov<.05)&(poche<.1)],0)
+    q=te.lire(px);c=lin(q[:,:3]/255);cov=sm(.12,.88,q[:,3]/255);ch=np.median(c[cov>.95],0);k=cov*CACHE;peau=np.median(c[(cov<.05)&(poche<.1)],0);k0=k
+    # sous une chevelure refaite, le cuir chevelu est repeint : il s'éclaircit vers la lisière ; la peau y est celle des points propres les plus proches, jusqu'à 1,5 cm au-delà des cheveux de l'atlas, dont l'ombre déborde
+    if coi: d,de_=coi.bord(p);g=sm(-4.2,-2.8,d);rng=np.random.default_rng(4);k=k*(1-g)+np.clip(de_**.8*(.72+.36*rng.random(len(de_))),0,1)*CACHE*g
     # ce que le nuanceur pose sur la part cachée (tete-heros.ts, COULEUR) ; la peau de la carte compense, pour que la somme rende la teinte d'origine
-    pose=ch*CLAIR_POIL*(.38+.7*(1-k))[:,None];r=np.clip((c-k[:,None]*pose)/(1-k[:,None]),0,np.maximum(1-k,.0)[:,None]+k[:,None]*peau);s=sm(.15,.7,poche)[:,None];r=r*(1-s)+np.array([.075,.014,.011])*s;k=k*(1-s[:,0])
+    pose=ch*CLAIR_POIL*(.38+.7*(1-k0))[:,None];r=np.clip((c-k0[:,None]*pose)/(1-k0[:,None]),0,np.maximum(1-k0,.0)[:,None]+k0[:,None]*peau)
+    if coi:
+        tir=np.random.default_rng(5).permutation(len(p));lu=c.sum(1)/peau.sum();sale=((k0>.08)&(g>0))|((lu<.8)&(d>-3.)&(poche<.05));e=cKDTree(p[tir[sale[tir]][:6000]]).query(p,workers=-1)[0];net=tir[((e>1.5)&(k0<.05)&(lu>.85)&(poche<.05)&(p[:,2]>-14))[tir]][:20000];j,i=cKDTree(p[net]).query(p,k=48,workers=-1);j=1/(j+.6)**2;c_=(r[net][i]*j[...,None]).sum(1)/j.sum(1)[:,None];g=(sm(1.5,.6,e)*sm(-5,-4,d))[:,None];r=r*(1-g)+c_*g
+    s=sm(.15,.7,poche)[:,None];r=r*(1-s)+np.array([.075,.014,.011])*s;k=k*(1-s[:,0])
     m=np.zeros((H,A,4),np.float32);m[ou]=np.c_[srgb(r),k/2];m=bords(m,ou)
     for z,v in(('iris',iris),('blanc',oeil(128)[1]),('dent',[.87,.79,.66,0]),('gencive',[.56,.26,.24,0])): a,b,l,h=ZONE[z];m[b:b+h,a:a+l]=v
+    if coi:
+        for z,v in zip(('nappe','chignon'),coi.matiere(256,1024,256,384)): a,b,l,h=ZONE[z];m[b:b+h,a:a+l]=v
     return m,ch
 # la clarté moyenne que le nuanceur donne au poil peint, inversée : 0,38 + 0,7 × (1 − CACHE)
 CLAIR_POIL=1/(.38+.7*(1-CACHE))
@@ -135,6 +144,8 @@ def relief(tri,bar,rac,mat):
     im=lambda f,s:np.asarray(Image.open(f'page/{f}.png').convert('RGB').resize((s,s),Image.LANCZOS),np.float32)/255;m=np.zeros((H,A,4),np.float32);m[...]=[.5,.5,.6,1];r=im('peau_r',1024);m[:1024]=np.dstack([im('peau_n',1024)[...,:2],r[...,1],r[...,0]])
     r=im('dos_r',256);a,b,l,h=ZONE['dos'];m[b:b+h,a:a+l]=np.dstack([im('dos_n',256)[...,:2],np.full((h,l,1),.56),r[...,:1]])
     for z,v in(('iris',[.5,.5,.6,1]),('blanc',[.5,.5,.6,1]),('dent',[.5,.5,.30,1]),('gencive',[.5,.5,.38,1])): a,b,l,h=ZONE[z];m[b:b+h,a:a+l]=v
+    # la fibre des cheveux : le long des colonnes de la nappe ; au chignon, le long de l'enroulement
+    a,b,l,h=ZONE['chignon'];f=nm(np.array([l/A,-h/H/COUPES['f1']['chignon']['tours']]));m[b:b+h,a:a+l]=[.5+.5*f[0],.5+.5*f[1],.5,1];a,b,l,h=ZONE['nappe'];m[b:b+h,a:a+l]=[.5,1,.5,1]
     ou=tri>=0;r=np.zeros((H,A,2));r[ou]=(np.stack([rac,mat],-1)[tri[ou]]*bar[ou][...,None]).sum(1);r=bords(r,ou);r[1024:,256:]=0;m=m*(1-r[...,:1])+np.array([.5,.5,.6,1])*r[...,:1];m[...,2]+=(1-m[...,2])*r[...,1];return m
 def main(sortie,R):
     G,cil,cd,yx,LM=base();nv=len(VISAGES);dans=lambda z,uv:(np.array(ZONE[z][:2])+uv*np.array(ZONE[z][2:]))/[A,H]
@@ -161,18 +172,21 @@ def main(sortie,R):
         # la bouche suit les lèvres ; les globes, plus petits que ceux du corps, affleurent au même endroit
         dl=(x-sim(pe['p']))[rang[lev]].mean(0);ye=te.yeux();r=GLOBE[co[0]];ye=np.c_[ye[:,:2],ye[:,2]+ye[:,3]-r,[r,r]];m_=ye.mean(0);dx=np.abs(ye[:,0]).mean();ye=np.array([[g*dx,m_[1],m_[2],r] for g in(1,-1)])
         gl=[globe(a[:3],a[3]) for a in ye];tm=lambda p:sim(p)+dl
-        Pb=np.concatenate([pb]+[place(a) for a in(tm(bo['p']-[0,0,.15]),tm(cav),gl[0][0],gl[1][0])]);No=np.concatenate([no]+[tourne(a) for a in(bo['no'],nm(-s_.vertices),gl[0][1],gl[1][1])])
+        cm=lambda q:np.stack([-q[:,2],q[:,1]-OY,q[:,0]-OX],1)*100;coi=Coiffe(te,cm(pb),TT) if v in COUPES else None;cp,cn=coi.maille() if coi else (np.tile(coiffure.CEN,(coiffure.NAPPE+coiffure.CHIGNON,1)),np.tile([0,1.,0],(coiffure.NAPPE+coiffure.CHIGNON,1)))
+        Pb=np.concatenate([pb]+[place(a) for a in(tm(bo['p']-[0,0,.15]),tm(cav),gl[0][0],gl[1][0],cp)]);No=np.concatenate([no]+[tourne(a) for a in(bo['no'],nm(-s_.vertices),gl[0][1],gl[1][1],cn)])
+        # les cheveux d'origine s'en vont ; du corps ne reste que la peau qui porte un collier
+        if coi: te.garde=cou.dessous(co) if co in COLLIER else te.garde&False
         # part du battement de cils qui ferme cet œil-ci : l'ouverture d'origine contre celle du visage de base
         ou=lambda q:np.mean([q[rang[a],1]-q[rang[b],1] for a,b in((37,41),(38,40),(43,47),(44,46))]);clin=ou(x)/(ou(P0)*ech)
-        m4,ch=couleur(te,np.stack([-pb[:,2],pb[:,1]-OY,pb[:,0]-OX],1)*100,TT,DP,tri,bar,oeil(192,IRIS[v])[0],bas);ca[v]=ktx(f'{sortie}/{VERSION}-{v}-tete-c.ktx2',reduit(m4,R['carte']/A),True,R['bloc'])
-        F_[v]=dict(rac=np.r_[w,np.zeros(len(Pb)-len(pb))],Pb=Pb,No=No,cou=cou,place=place,sim=sim,x=x,ech=ech,yeux=place(ye[:,:3]),r=r,clin=clin,ch=ch,garde=base64.b64encode(np.packbits(te.garde,bitorder='little').tobytes()).decode())
+        m4,ch=couleur(te,cm(pb),TT,DP,tri,bar,oeil(192,IRIS[v])[0],bas,coi);ca[v]=ktx(f'{sortie}/{VERSION}-{v}-tete-c.ktx2',reduit(m4,R['carte']/A),True,R['bloc'])
+        F_[v]=dict(rac=np.r_[w,np.zeros(len(Pb)-len(pb))],Pb=Pb,No=No,cou=cou,place=place,sim=sim,x=x,ech=ech,yeux=place(ye[:,:3]),r=r,clin=clin,ch=ch,coi=coi,garde=base64.b64encode(np.packbits(te.garde,bitorder='little').tobytes()).decode())
         print(v,'ouverture des yeux',round(float(clin),2),'cheveux',ch.round(3),'sommets gardés',int(te.garde.sum()),'/',len(te.garde))
     ca['n']=ktx(f'{sortie}/{VERSION}-gens-tete-n.ktx2',reduit(relief(tri,bar,rac[TT],sm(-5.5,-11.5,pe['p'][:,1])[TT]),R['carten']/A),False,R['blocn'])
     # ---- la topologie commune, dans l'ordre d'usage, les sommets qui bougent d'abord
-    nq,nb,ncv,ng=len(pb),len(bo['p']),len(cav),len(gl[0][0]);of=np.cumsum([0,nq,nb,ncv,ng,ng]);yL=gl[0][2];tot=of[-1]
-    LL=[np.concatenate([Lp[k]]+([Lb+of[1]] if k==0 else [])+([s_.faces[:,::-1]+of[2]] if k<2 else [])+[yL[k]+of[3+j] for j in(0,1)]) for k in range(3)]
-    part=np.concatenate([np.full(n,p) for n,p in((nq,0),(nb,1),(ncv,1),(2*ng,2))]);uv=np.concatenate([uvp,bo['uv'],np.tile(dans('gencive',np.array([.5,.5])),(ncv,1)),np.tile(dans('blanc',np.array([.5,.5])),(2*ng,1))]);z_=np.zeros((5,tot-nq-nb,3));mo=np.concatenate([pe['m'],bo['m'],z_],1);mn=np.concatenate([pe['mn'],bo['mn'],z_],1)
-    ao=np.concatenate([pe['ao'],bo['ao'],np.full(ncv,.03),np.ones(2*ng)]);mince=np.concatenate([sm(6.9,8.2,x_)*sm(5.8,4.5,y)*sm(-4.6,-2.5,y) for x_ in [np.abs(pe['p'][:,0])]]+[np.zeros(tot-nq)])
+    nq,nb,ncv,ng=len(pb),len(bo['p']),len(cav),len(gl[0][0]);nch=coiffure.NAPPE+coiffure.CHIGNON;of=np.cumsum([0,nq,nb,ncv,ng,ng,nch]);Lc,nn_,un,uc=coiffure.topologie(of[-2]);yL=gl[0][2];tot=of[-1]
+    LL=[np.concatenate([Lp[k]]+([Lb+of[1]] if k==0 else [])+([s_.faces[:,::-1]+of[2]] if k<2 else [])+[yL[k]+of[3+j] for j in(0,1)]+[Lc[k]]) for k in range(3)]
+    part=np.concatenate([np.full(n,p) for n,p in((nq,0),(nb,1),(ncv,1),(2*ng,2),(nch,3))]);uv=np.concatenate([uvp,bo['uv'],np.tile(dans('gencive',np.array([.5,.5])),(ncv,1)),np.tile(dans('blanc',np.array([.5,.5])),(2*ng,1)),dans('nappe',un*[1,.98]+[0,.01]),dans('chignon',uc*[.98,.98]+.01)]);z_=np.zeros((5,tot-nq-nb,3));mo=np.concatenate([pe['m'],bo['m'],z_],1);mn=np.concatenate([pe['mn'],bo['mn'],z_],1)
+    ao=np.concatenate([pe['ao'],bo['ao'],np.full(ncv,.03),np.ones(2*ng+nch)]);mince=np.concatenate([sm(6.9,8.2,x_)*sm(5.8,4.5,y)*sm(-4.6,-2.5,y) for x_ in [np.abs(pe['p'][:,0])]]+[np.zeros(tot-nq)])
     pr_=np.full(tot,1<<30);U=np.concatenate([l.ravel() for l in LL]);np.minimum.at(pr_,U,np.arange(len(U)));bouge=np.abs(mo).max((0,2))>.002;cle=np.where(pr_<1<<30,pr_+np.where(bouge,0,1<<28),1<<30);od=np.argsort(cle,kind='stable')[:(pr_<1<<30).sum()];inv=np.full(tot,-1);inv[od]=np.arange(len(od));LL=[inv[l] for l in LL];part,uv=part[od],uv[od];mo,mn=mo[:,od],mn[:,od];nm_=int(bouge[od].sum());n=len(od)
     F=Fichier();F.met('part',part,'u1');F.met('uv',np.round(np.clip(uv,0,1)*65535),'u2')
     for k_,l in enumerate(LL): F.met(f'i{k_}',l.ravel(),'i2',True)
@@ -180,22 +194,30 @@ def main(sortie,R):
     rp=np.r_[lisse,np.arange(nq,tot)];iv=np.full(tot,-1);iv[od]=np.arange(n);report=iv[rp[od]]
     # le voisin du dehors n'a pas toujours survécu à l'allègement : le plus proche qui reste
     vus_=np.where((od<nq)&DV[np.minimum(od,nq-1)])[0];q_=np.where(report<0)[0];report[q_]=vus_[cKDTree(P0[od[vus_]]).query(P0[od[q_]])[1]]
-    aux=[];om=[];nor=[]
+    # la nappe épouse le crâne, qui fait déjà la même ombre : elle n'en porte pas (elle noircirait la peau qu'elle laisse voir)
+    nappe=(od>=of[-2])&(od<of[-2]+coiffure.NAPPE);aux=[];om=[];nor=[]
     for v in VISAGES:
         f=F_[v];pb=f['Pb'][od];cou=f['cou'];OY=OEIL[CORPS.get(v,v)][1];sel=(cou.pos[:,1]>cou.bas-.03)&(np.abs(cou.pos[:,2])<.2);cp,bi,bw=cou.pos[sel],cou.bi[sel],cou.bw[sel];wt=np.stack([np.where(bi==OS['tete'],bw,0).sum(1),np.where(bi==OS['cou'],bw,0).sum(1)],1);d,i=cKDTree(cp).query(pb,k=8);w=1/(d+.004)**2;w/=w.sum(1,keepdims=True);wv=np.einsum('ij,ijk->ik',w,wt[i]);h=sm(OY-.126,OY-.076,pb[:,1])[:,None];wv=np.where(part[:,None]>0,np.array([[1.,0]]),wv*(1-h)+np.array([[1.,0]])*h)
         # l'ombre propre se calcule sur la tête posée, dans le repère du visage de base
-        rc=f['rac'][od][:,None];aux.append(np.round(np.c_[ao[od],wv,mince[od]]*255));r_=(pb-pb.mean(0))*100;an=np.stack([-r_[:,2],r_[:,1],r_[:,0]],1);nb_=f['No'][od];k=cache_soleil(an,np.stack([-nb_[:,2],nb_[:,1],nb_[:,0]],1),part,LL[0]);k=k[report]*(1-rc)+np.array([12.,0,0,0])*rc;om.append(np.round(np.c_[tourne(k[:,1:]),k[:,0]]/12*127));nor.append(oct8(nb_))
+        rc=f['rac'][od][:,None];aux.append(np.round(np.c_[ao[od],wv,mince[od]]*255));r_=(pb-pb.mean(0))*100;an=np.stack([-r_[:,2],r_[:,1],r_[:,0]],1);nb_=f['No'][od];k=cache_soleil(an,np.stack([-nb_[:,2],nb_[:,1],nb_[:,0]],1),part,LL[0][~nappe[LL[0]].all(1)]);k=k[report]*(1-rc)+np.array([12.,0,0,0])*rc;om.append(np.round(np.c_[tourne(k[:,1:]),k[:,0]]/12*127));nor.append(oct8(nb_))
     F.met('nor',np.stack(nor,1),'i1');F.met('ombre',np.stack(om,1),'i1');F.met('aux',np.stack(aux,1),'u1')
-    # ---- cils : les seuls brins ; les cheveux, la barbe et les sourcils sont ceux du corps, sa maille et sa couleur
+    # ---- cheveux des visages refaits (COUPES) : même nombre et même ordre pour tous, racine puis écarts seconds (1/6000 m) ; les autres visages n'en ont pas
+    refaits=[v for v in VISAGES if v in COUPES];nc_,kc=R['cheveux'],R['ptsc'];Cr,Ce,Co,Cg=[],[],[],[]
+    for v in refaits:
+        P_,O_,g_=F_[v]['coi'].brins(nc_,kc);B_=np.round(F_[v]['place'](P_)*6000).astype(int);cur=B_[:,0].copy();vi_=np.zeros_like(cur);E_=np.zeros((nc_,kc-1,3),int)
+        for j in range(1,kc): e_=B_[:,j]-cur-vi_;E_[:,j-1]=e_;vi_=vi_+e_;cur=cur+vi_
+        Cr.append(B_[:,0]);Ce.append(E_.reshape(nc_,-1));Co.append(np.round(np.clip(O_,0,1)*15));Cg.append(g_[:,None])
+    F.met('cq',np.round((np.arange(nc_)+.5)/nc_*65535),'u2');F.met('ca',np.round(np.random.default_rng(8).random(nc_)*255),'u1');F.met('cr',np.concatenate(Cr,1),'i2');F.met('ce',np.concatenate(Ce,1),'i2');F.met('co',np.concatenate(Co,1),'u1');F.met('cg',np.concatenate(Cg,1),'u1')
+    # ---- cils ; la barbe et les sourcils sont ceux du corps, sa couleur
     kb,nci=R['pts'],R['cils'];rng=np.random.default_rng(6);ch_=np.sort(rng.permutation(len(cil))[:nci]);ci=reech(cil,kb)[ch_];cdl=np.stack([reech(e,kb) for e in cd])[:,ch_];ir=cKDTree(pe['p'][DV]).query(ci[:,0],k=6)[1];ir=np.where(DV)[0][ir];alea=np.round(rng.random(nci)*255);X=[];visages=[]
     F.met('bq',np.round(np.linspace(.3,.6,nci)[rng.permutation(nci)]*65535),'u2');F.met('bm',nm_+np.arange(nci*kb),'u2')
     for v in VISAGES:
         f=F_[v];d=(f['x'][ir]-f['sim'](pe['p'][ir])).mean(1)[:,None];X.append(np.round(f['place'](f['sim'](ci)+d).reshape(-1,3)*16383));ye=f['yeux'];ch=f['ch'];g=[[round(float(x*k),5) for x in ch] for k in(.27,1.73)]
         # chevelure peinte : la teinte entière d'origine, au gain que la carte attend
-        ba=[[round(float(x*CLAIR_POIL),5) for x in ch]]*2;visages.append(dict(nom=v,corps=CORPS.get(v,v),centre=f['place'](np.array([0,3.,-9.])).round(5).tolist(),yeux=[ye[:,0].mean(),ye[:,1].mean(),abs(ye[:,2]).mean(),f['r']*.01*.985],nez=nez(f['Pb'][:nvi],G['visage']['i']),taille=round(float(f['ech']),4),clin=round(float(f['clin']),3),peau=PEAU,chev=g,barbe=ba,larg=[.0009,.00042],garde=f['garde']))
+        ba=[[round(float(x*CLAIR_POIL),5) for x in ch]]*2;visages.append(dict(nom=v,corps=CORPS.get(v,v),centre=f['place'](np.array([0,3.,-9.])).round(5).tolist(),yeux=[ye[:,0].mean(),ye[:,1].mean(),abs(ye[:,2]).mean(),f['r']*.01*.985],nez=nez(f['Pb'][:nvi],G['visage']['i']),taille=round(float(f['ech']),4),clin=round(float(f['clin']),3),peau=PEAU,chev=g,barbe=ba,larg=[.0009,.00042],garde=f['garde'],coupe=refaits.index(v) if v in refaits else -1))
     F.met('bx',np.stack(X,1),'i2');F.met('ba',alea,'u1')
     mt=np.concatenate([tourne(mo[:,:nm_])*.01,tourne(cdl.reshape(5,-1,3))*.01],1);ech=float(np.abs(mt).max()/32767);mnn=np.concatenate([tourne(mn[:,:nm_]),np.zeros((5,nci*kb,3))],1);n5=np.clip(np.round(mnn*15)+16,1,31).astype(int);F.met('morphe',np.round(mt/ech).transpose(1,0,2).reshape(mt.shape[1],-1),'i2');F.met('morphn',(n5[...,0]|n5[...,1]<<5|n5[...,2]<<10).T,'u2')
-    ent=json.loads(json.dumps(dict(v=2,p0=lo.round(6).tolist(),ps=((hi-lo)/65535).tolist(),bouge=nm_,ech=ech,pts=[0,kb],atlas={k_:[ZONE[k_][0]/A,ZONE[k_][1]/H,ZONE[k_][2]/A,ZONE[k_][3]/H] for k_ in('iris','blanc')},visages=visages),default=float));brut,txt=F.ecrit(f'{sortie}/{VERSION}-gens-tete.txt',ent)
+    ent=json.loads(json.dumps(dict(v=2,p0=lo.round(6).tolist(),ps=((hi-lo)/65535).tolist(),bouge=nm_,ech=ech,pts=[kc,kb],atlas={k_:[ZONE[k_][0]/A,ZONE[k_][1]/H,ZONE[k_][2]/A,ZONE[k_][3]/H] for k_ in('iris','blanc')},visages=visages),default=float));brut,txt=F.ecrit(f'{sortie}/{VERSION}-gens-tete.txt',ent)
     print(json.dumps(dict(sommets=n,bougent=nm_,triangles=[len(l) for l in LL],brut=brut,texte=txt,cartes_texte=sum(c['texte'] for c in ca.values()),cartes_gpu=sum(c['gpu'] for c in ca.values()))))
 if __name__=='__main__':
     R=dict(REGLAGES)
