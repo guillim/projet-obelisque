@@ -43,7 +43,7 @@ Owner, 31 Dec: on foot at the foot of the Arc, climb it as in a climbing video g
 
 **Holes to close (T1283), measured on pack `etoile` v12:** the mesh has no upward face on the ledges where the climber stands and looks down, so one sees through the stone from above: tops of the four pedestals (5.9), of the impost (22.25, 0.42 deep), of the architrave (34.9), of the cornice (40.75 to 41, from +1.25 back to -0.35) and of the crown moulding (49.0, +0.25 to -0.45).
 
-Drawing (T1282) reads plain numbers, never the rule: the climber's pose from hands, feet, gesture and progress; the fall and the canopy from step, speed and time. T1284 fills them.
+Drawing (T1282) reads plain numbers, never the rule: see "Drawing" below. T1284 fills them.
 
 **Seen by the others:** height rides on `fy`; the server clamps it to `H_PIEDS_MAX`, so it lets 52 m through on the Arc's footprint plus 60 m around it only (T1281). One optional field, `st.ar` (`ETAPE_ARC`: 1 climb, 2 terrace, 3 fall, 4 canopy), carries the step; the server returns it in the snapshot in the place of `cp`, which nobody reads for a walker, so nothing grows for anyone else and `PROTO` does not move.
 - **Old page:** sends no `ar`, stays on the ground; it draws a player of the Arc as an ordinary walker at the right height. **Old server:** ignores `ar`, clamps the height to 2.3 m; the others see a walker at the foot of the wall.
@@ -64,6 +64,17 @@ In `shared/`: `arc.ts` (rule), `arc-relief.ts` (relief depth of the four groups,
 - If the groups of the Arc are redrawn, `arc-relief.ts` must be redone: the mesh check fails first.
 - The rule's timings come from robots; nobody has played it yet.
 
+## Drawing
+
+Metres, radians, seconds. **Two height references:** in `VueArc`, heights (`mains`, `pieds`, `vz`) are above the same drawn ground as `Pose.lift` (which is the height of the feet); in `arc-objets.ts` (`prises`, `sol`, dust) they are world heights.
+
+- **Body** (`grimpeur.ts`): one `VueArc` per person (`creerVueArc()`), rewritten each frame and passed as `Pose.arc`; none = walker. `Pose.h` faces the wall. Inputs: `geste`, `k` 0 to 1, `t` seconds since the step began (on the wall, any steady clock), `souffle` (arms tremble under 0.35), `bouge` (moving hand: 0 none, 1 left, 2 right, 3 both), `pend` 1 when the feet hang (cornice), `vire` -1 left to 1 right, `vx vy vz` and `voit` (next hold looked at), `mains` and `pieds` (left xyz, then right xyz).
+- **Gestures:** wall `ARC_TIENT`, `MAIN`, `SAUT`, `RETABLIT`, `REPOS`, `GLISSE`; jump `ARC_SAC` (k over 1 s), `ELAN`, `CHUTE` (reads `t`), `POIGNEE` (0.25 s), `OUVRE` (0.7 s), `VOILE`, `POSE` (0.8 s), `ROULE` (1.3 s), `BOULE` (4 s, the person is standing again at the end).
+- **Objects** (`arc-objets.ts`): `creerObjetsArc(scene, people)` once at load. `prises(n, xyz, normale, sorte)` once; `montrer(debut, n)` the face in use; `viser(i, t)` halo on the next hold, -1 none; `cedee`, `eclater` for a crumbling hold. After `people.pose`: `equiper(place, rank, vue or null, sac, sol, t)`, place 0 for the player and 1 to 3 for the others; `ranger(place)`; then `maj(t)` once per frame. `poussiereArc(effects, x, y, z, force, nowMs)` reuses the existing puff.
+- **Remote player:** `vueDeLoin(vue, pas, depuis, x, y, haut, h, t)` with `LOIN_MUR` 1, `LOIN_TERRASSE` 2, `LOIN_CHUTE` 3, `LOIN_VOILE` 4, `LOIN_BOULE` 5; `depuis`: seconds since this page saw the step begin. False: draw a walker. Hands go from point to point of a fixed grid of the wall, not to the real holds.
+- **Sounds** (`audio-arc.ts`): each frame `sonArc(speed, height, voile 0 to 1)` and `coeurArc(height, t)` (falling only, under 14 m); one-shots `mainPierre`, `elanArc`, `glisseArc`, `pierreFriable(avant)`, `enfileSac`, `claqueVoile`, `touchArc`, `tasDeToile`; `finSonArc()` on leaving.
+- **Cost:** 3 meshes at most: marks 1 call (43 triangles per hold shown), halo 1 (120), bags, canopies and cloth of all four people 1 (one person: bag 276, canopy 804, cloth heap 1,200, stone shards included). No new shader program (same material as the scenery, and the cabins' glow). Marks are one merged mesh, not instanced: three shapes in one call without an instancing program.
+
 ## Tasks
 
 | Task | What | Files |
@@ -78,3 +89,17 @@ In `shared/`: `arc.ts` (rule), `arc-relief.ts` (relief depth of the four groups,
 - On the ground nothing changes: what belongs to the climb and the top is created at load, hidden, and shown only near or above. No full-screen pass, no new light.
 - At the top: at most 60,000 triangles and 150 draw calls in the worst direction, the city beyond included; at most 1 extra texture of 512.
 - Cost on the wall: at most 4 extra calls.
+
+## Limits
+
+- T1282: poses judged on still sheets of a bare wall, not in motion in the game. Sounds not heard, no phone, frame time not measured. In the landing roll the seated frame floats slightly above the ground.
+- The lines vanish when the jumper rolls or is under the cloth; the canopy does not collide with trees or walls.
+
+## Files
+
+- `grimpeur.ts` (climber and jumper, in `client/src/personnages/`), `arc-objets.ts` (bag, canopy, cloth, holds, in `client/src/jeu/`), `audio-arc.ts` (sounds).
+
+## Checks
+
+- `test/arc-dessin.test.ts` (no browser): hands within 3 cm of reachable holds, out-of-reach targets, a gesture cut by another at 120 Hz, remote steps, lines at the shoulders, calls, no allocation.
+- `test/arc-sons.test.ts` (no browser): wind, heartbeat, loops made once and stopped.

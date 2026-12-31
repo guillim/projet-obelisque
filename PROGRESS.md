@@ -12375,3 +12375,12 @@ Artefact de mesure, pas une allocation du jeu : voir `docs/domaines/tests/histoi
 - **Saut** : chute de 5,0 s sans ouvrir, 4,6 s jusqu'à 4 m, 3,5 s jusqu'à 14 m ; 0,1 s vaut 0,94 m sous 14 m. Du bord au sol, course comprise : 15,2 s ouvert tout en haut, 7,2 à 8,3 s sous 8 m. Posé de 23,9 à 30 m du centre.
 - **Serveur** : `fy` jusqu'à 52 m près de l'Arc, champ `ar` ; gardes ôtées, 5 essais sur 8 rouges. Trouvé en passant : le chat ne regardait pas la hauteur.
 - **Non lancés** : vitest entier, essais de rendu, `multi`.
+## T1282 : grimpeur, parachute, prises et sons de l'Arc
+
+Surface pour T1284, coûts et limites : `docs/domaines/jeu/arc.md`, « Drawing ».
+
+- **Pose** : quatre membres posés par triangles à deux os sur des points du monde ; le poignet vise 4,5 cm hors de la prise, les doigts la couvrent.
+- **Fondu entre gestes** : un membre tenu revient à sa pose sans fondu dans la même part, sinon la part comptait deux fois (17 cm en une image à l'entrée du repos). Une cible qui saute relance le fondu de ce membre seul.
+- **Défauts vus sur planches et corrigés** : sac et dessous de voile tournés à l'envers, donc invisibles ; traces de craie en forme de méduse ; toile qui montait du sol au lieu de tomber ; sac sans panneau de dos quand il pend à la main.
+- **Écart au plan** : prises en un seul maillage fusionné, pas instancié (trois formes, aucun programme d'instances en plus).
+- **Non fait** : sons non écoutés, temps d'image non mesuré, vitest entier et essais de rendu non lancés, aucun téléphone.
