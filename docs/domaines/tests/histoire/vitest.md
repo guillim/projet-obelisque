@@ -35,4 +35,4 @@ Text moved as it was from `docs/domaines/tests.md` by `tools/docs/domaine.py`. N
 
 ## T1203: the longest files cut (31 Dec)
 
-Before the move from 7 to 16 machines, 28 files took over 60 s on GitHub in the last run (`t825-traversees` 201 s, `t928-traversee-capucines` 152 s). 18 were cut by `tranches.ts` into 57 pieces and 4 shared benches got more files; names, states and the number of `expect` run per test are the same before and after (table in `PROGRESS.md`). The CPU total rises by 3 to 6 s per file cut on the Mac of the day (each piece imports the game again). Durations of the pieces on GitHub were estimates when written.
+Before the move from 7 to 16 machines, 28 files took over 60 s on GitHub in the last run (`t825-traversees` 201 s, `t928-traversee-capucines` 152 s). 18 were cut by `tranches.ts` into 57 pieces and 4 shared benches got more files; names, states and the number of `expect` run per test are the same before and after (table in `PROGRESS.md`). The CPU total rises by 1 to 9 s per file cut on the Mac of the day (each piece imports the game again). Durations of the pieces on GitHub were estimates when written.
