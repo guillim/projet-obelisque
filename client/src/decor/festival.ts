@@ -20,6 +20,8 @@ import { elephantsIdx, elephantsMorceaux, elephantsN, poserElephants } from './e
 import { ELEPHANTS, FUSEES_MAX } from '@shared/playa';
 import { ARTIFICE_N, artificeIdx, poserArtifice } from './artifice';
 import { BEAT, PUBLIC, PUBLIC_N } from './public-nuit';
+import { camp } from './camp';
+import { attenuation, construirePoussiere, preparerToiles, toilesAPortee } from './poussiere';
 
 // Les corps sont éclairés par leurs propres lumières : leurs couleurs de sommets dépassent 1 (la lune seule les laisserait noirs).
 // Même matière, même programme ; on ne les voit que de nuit.
@@ -828,6 +830,9 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
     corps.push(poser(eclaire(geo, f.metal ? METAL_ECLAT : ECLAT), p)); yield;
     lum.push(poser(lumieres(f.lum), p)); yield;
   }
+  // le campement : corps et lampes dans les maillages fixes ; ses toiles, que le vent fait bouger, dans leur propre maillage (`camp-toiles`)
+  const cp = camp(); yield;
+  corps.push(cp.corps); lum.push(cp.lum); yield;
   // T390 : le cube n'a pas d'appel de dessin à lui : son corps, immobile et de même matière, est avec les sculptures ; sa lumière avec les feux
   const [cubeCorps, cubeLum] = cube?.objets.map(o => (o as THREE.Mesh).geometry) ?? []; if (cube) corps.push(cubeCorps);
   const fixes = seul(mergeGeometries(corps)!); fixes.name = 'festival-corps'; fenetrer(fixes); yield;
@@ -850,6 +855,7 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
   feux.renderOrder = 2;   // T390 : le rang de la lumière du cube, qu'il porte aussi : après l'eau des bassins, qui couvrirait ce qui brille devant elle
   fenetrerMobiles(feux, piecesFeux(bouts, g0, faces)); yield;
   // manège : un groupe posé sur l'obélisque, qui tourne
+  const toilesCamp = seul(cp.toiles, vcVif); toilesCamp.name = 'camp-toiles'; preparerToiles(toilesCamp); const poussiere = construirePoussiere(); yield;
   const ride = new THREE.Group(); ride.name = 'festival-manege'; ride.position.set(0, g0, 0); yield;
   const rc = seul(eclaire(colored(m.corps), 0.8)); rc.name = 'festival-manege-corps'; yield;
   ride.add(rc);
@@ -859,9 +865,11 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
   tourner(0);
   let feu = 0; const drEtAT = { allume: false };
   return {
-    objets: [fixes, lumieresFixes, tentacules, feux, ride], lasers: { geo: fg, debut: debut(7) },
+    objets: [fixes, lumieresFixes, tentacules, feux, ride, toilesCamp, poussiere], lasers: { geo: fg, debut: debut(7) },
     maj(t, cam) {
-      lumMat.opacity = 0.82 + 0.18 * Math.sin(t * 3.1);   // les lumières respirent
+      const att = attenuation();   // la poussière du campement les éteint (decor/poussiere.ts)
+      lumMat.opacity = (0.82 + 0.18 * Math.sin(t * 3.1)) * att;   // les lumières respirent
+      (feux.material as THREE.MeshBasicMaterial).opacity = att; toilesAPortee(toilesCamp, cam ?? CAM_DEFAUT);
       ride.rotation.y = t * MANEGE.vitesse; tourner(ride.rotation.y);
       if (cube) { cube.maj(t); fcol.array.set(cubeLum.attributes.color.array, oCube * 4); fpos.updateRanges[0] = mobiles; }
       poserVelos(tg, fg, t, cam ?? CAM_DEFAUT); poserElephants(tg, O_CORPS, REPERE_INV, fg, NF, t);

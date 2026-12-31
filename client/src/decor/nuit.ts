@@ -27,6 +27,8 @@ import { habitsFestival } from '../personnages/tenues';
 import { DRONES, spectacle } from '@shared/drones';
 import { abscisseAllumeur, ALLUMEURS, heureMeneur, poserFestival, procheRoute, surRoute } from '@shared/festival';
 import { construireCube, poserCubeNuit } from './cube';
+import { poserCampNuit } from './camp';
+import { finirPoussiere, imagePoussiere } from './poussiere';
 import type { Decor } from './contexte';
 import { heureMur, MUR_TUILERIES } from './mur';
 import { FEN_NOEL, FEN_REGLAGE, fenetresDeNuit, fenetresLoin } from './fenetres-nuit';
@@ -88,7 +90,7 @@ export function nuit(d: Decor): void {
   etat = { scene: d.scene, renderer: d.renderer, sun: d.sun, hemi };
   d.maj.push(t => { horloge = t; });
   const prev = d.scene.onBeforeRender;
-  d.scene.onBeforeRender = (rd, sc, camera, a, b, c) => { prev.call(d.scene, rd, sc, camera, a, b, c); if (nuitActive && vue) { rythmeSol(horloge); poserLasers(camera.position, horloge); vue.festival.maj(horloge, camera.position); allumerLampes(tempsAllumeurs(horloge)); } };
+  d.scene.onBeforeRender = (rd, sc, camera, a, b, c) => { prev.call(d.scene, rd, sc, camera, a, b, c); if (nuitActive && vue) { rythmeSol(horloge); poserLasers(camera.position, horloge); vue.festival.maj(horloge, camera.position); allumerLampes(tempsAllumeurs(horloge)); imagePoussiere(sc, camera, NUIT, [vue.flaques.material as THREE.Material, vue.lanternes.material as THREE.Material]); } };
 }
 
 // Une normale par sommet (inutilisée par la matière sans éclairage) : la géométrie de la lueur de la porte en a une, et sa
@@ -344,6 +346,7 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
 /** Passe la place de jour (false) ou de nuit (true). Le premier passage de nuit construit le ciel, les lasers et les lumières. */
 export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, n: boolean): void {
   if (n && !vue) { etat ??= { scene, renderer, sun: scene.children.find(o => (o as THREE.DirectionalLight).isDirectionalLight) as THREE.DirectionalLight, hemi: null }; preparerNuit(Infinity); }   // filet : normalement déjà prête, construite pendant le passage
+  if (!n && vue) finirPoussiere([vue.flaques.material as THREE.Material, vue.lanternes.material as THREE.Material]);   // la tempête du campement s'arrête avec la nuit
   nuitActive = n;
   eclairer(scene, renderer, n ? NUIT : null, vue?.domeNuit ?? null);
   if (!vue) return;
@@ -355,6 +358,7 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   // les pièces du festival sont solides de nuit seulement (joueur, promeneurs, voitures, ballon)
   poserFestival(n);
   poserCubeNuit(n);   // T64d : le cube arc-en-ciel, solide de nuit seulement
+  poserCampNuit(n);   // le campement et sa tempête : solide de nuit seulement
   eauNuit(n);   // l'eau des fontaines aux couleurs de l'arc-en-ciel (decor/monuments.ts)
   habitsFestival(n);   // tenues de festival pour les passants et les foules (personnages/tenues.ts)
   if (n) { departAllumeurs(horloge); v.festival.maj(horloge); poserLasers(origine, horloge); allumerLampes(tempsAllumeurs(horloge)); }   // une première pose ; ensuite avant chaque rendu

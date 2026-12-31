@@ -46,6 +46,7 @@ import { remotes, syncNet } from './reseau';
 import { epingle } from '@shared/comportements/caracteres/postes';
 import { caracteres } from './caracteres';
 import { concertClock, someoneNear, promote } from './foule';
+import { imageTempete, tempete } from './tempete';
 
 let testClock: number | null = null;
 if (TEST || BOUCLE) {
@@ -88,6 +89,9 @@ if (TEST || BOUCLE) {
     // Avance le jeu de n pas de simulation, réseau compris.
     run: (n: number) => { for (let i = 0; i < n; i++) { setAcc(0); advance(performance.now(), DT); } },
     step: (n: number) => { for (let i = 0; i < n; i++) step(); },
+    /** La tempête du campement (jeu/tempete.ts) : avance d'une image de dt s, le joueur là où il est ; `etatTempete` la lit. */
+    tempete: (dt = 1 / 60) => { const s = mode === 'car' ? cars[driving].s : walker; return imageTempete(s.x, s.y, dt); },
+    etatTempete: () => ({ ...tempete(), sousTitre: document.getElementById('sous-titre-tempete')?.style.display === '', far: camera.far }),
     // Horloge des tests : une fois fixée (ms), les états pilotés par le temps réel (geste du câlin, relevé, léthargie) se capturent de façon reproductible ; null rend l'horloge réelle.
     clock: (ms: number | null) => { testClock = ms; },
     render: (libre = false) => { setNowMs(testClock ?? performance.now()); syncNet(nowMs); if (!libre) { if (mode === 'car') setCamH(cars[driving].s.h); setFovNow(fovCible()); } render(1, 1 / 60); setHudTick(2); hud(nowMs); return renderer.info.render; },

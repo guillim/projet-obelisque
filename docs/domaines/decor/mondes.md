@@ -17,6 +17,7 @@ Scenery that exists only in the night of the passage or in the Christmas world, 
 - **Mosaic back (T443; `decor/mosaique.ts`):** pale render on a galvanised frame, at most 17 cm behind the wall's axis (its solid circles are 32 cm).
 - **Christmas fir (T296; `decor/noel-objets.ts`).** Two meshes of its own: `noel-sapin` (snow pads, undersides, core: 5,710 triangles on `nu(vcSmooth)`, a copy **without** the snowy variant: the snow is a shape here) and `noel-sapin-aiguilles` (palms, curtains, tassels: 5,520 triangles, unlit, alpha-tested with alpha to coverage, two-sided, drawn after everything opaque; vertex colour is the light). Tiers `SAPIN_V`, first tier at 3.2 m. One 256 × 256 picture `texAiguilles`, its levels by `mipsDecoupe` (shared with the leaf cards: alpha rescaled per level so the cut-out keeps its coverage). 312 garland lamps sit on the boughs and warm the vertices near them (`som`). How it opens before the camera: `camera.md`.
 - **Frozen fountains** (`geler`) and the way back to day values: `sculpture.md`. Frost on trees: `arbres.md`. Christmas ivy: `bords.md`.
+- **Desert camp and dust storm (30 Dec; `decor/camp.ts`, `decor/poussiere.ts`; timing and sound in `jeu/nuit.md`).** Built with the night, 26 m from the cabins towards the Seine: van, tents, crumpled silver tarps, lamps. Greys are cooled at build time (silver read pink at night). In the storm: one `playa-poussiere` mesh (veil, sheets, grains, halos; normal blending, program of `festival-lumieres`), fog closed from 40 to 3.5 m (the player at 4.7 m stays under 12 % veiled), festival lights faded, camera far plane at 26 m from k = 0.86. The cloths (`camp-toiles`) are not drawn beyond 160 m.
 
 ## Limits
 
@@ -46,6 +47,7 @@ Scenery that exists only in the night of the passage or in the Christmas world, 
 - `decor/betes.ts` (animals and skating snowmen of the Christmas rink: one instanced mesh per species, not drawn beyond 80 m), `decor/traineau.ts` (Santa's sleigh and reindeer, passenger seat on the left) and the rink in `decor/noel-objets.ts` (`patinoire`, `alentours`: snow bank, canes, strings of lights up to the obelisk, snowflake of light, ice statues, nutcrackers, lanterns) and `decor/noel.ts` (`croissants`: the ice over the carriageway, on the ground's own material and picture)
 - `decor/noel-objets.ts` (T296: the great fir's two meshes `Sapin`, its settings `SAPIN_V`, the cylinders `SAPIN_VUE` laid for the camera rule, the needle picture `texAiguilles`); `decor/devant.ts` also holds `emporte` (what stands on an opened object) and the opt-in of fixed transparent decals (`userData.devant = true`).
 - `neige.ts` (snow and ice laid on the existing scenery by a variant of each lit material, `#ifdef NEIGE`, worn only inside the Christmas world: by day and at the festival no program holds a line of it; `accorder` puts a material posed on the way in the right variant, `nu()` gives a material without it) and `equipement.ts` (instanced skates, skis, poles, rifle, hats, scarves, snowmobile, ice around the cars, ground chevrons of the biathlon)
+- `client/src/decor/camp.ts` (30 Dec: the desert camp, its lamps and its cloths) and `client/src/decor/poussiere.ts` (30 Dec: the dust storm on screen: fog, veil, faded lights, far plane, cloths in the wind)
 
 ## Checks
 
@@ -55,3 +57,4 @@ One line per test; what each proves in full: `histoire/mondes.md`, "Checks".
 - `t255.test.ts` in vitest (T255: see `lumiere.md`; here the far windows on their tile, the lamp triangles copied from named meshes only, the pool mesh carrying them when it receives the scene).
 
 History, measurements and replaced versions: `histoire/mondes.md` (search it, do not read it whole).
+- `tempete.test.ts` (30 Dec: place, walking through, fog, cloths bounded over 120 s, no allocation) and `node --import ./test/avec-paquet.mjs test/camp.mjs [built folder]` (views and storm sequence; rendering: owner's yes)

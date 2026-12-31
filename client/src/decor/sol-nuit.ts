@@ -23,11 +23,12 @@ export const SOL_NUIT = {
 /** T430 : la glace de Noël. `vide` : lumière des phares que la glace diffuse dans son épaisseur. */
 export const SOL_NOEL = { phare: 1.5, reflet: 2.6, vide: 0.22, lampe: [1, 0.52, 0.2] } as const;
 /** Sources du festival (repère du jeu, hauteur z, demi-largeur) : lumière au sol, distance (m) où il en reste la moitié, reflet. */
-const FEU = 2, CUBES = 3;
+const FEU = 2, CUBES = 4;
 const SOURCES = [
   { x: 71, y: -77, z: 4.5, l: 3.2, sol: [1.25, 0.34, 0.5], mi: 8, k: 3.2 },
   { x: 40, y: -30, z: 3, l: 1.6, sol: [1.2, 0.14, 1.05], mi: 7, k: 1.6 },
   { x: PIEUVRE.x, y: PIEUVRE.y, z: 8, l: 1.5, sol: [1.0, 0.34, 0.06], mi: 8, k: 1.4 },
+  { x: 88.3, y: -128.5, z: 2.2, l: 1.2, sol: [1.0, 0.62, 0.3], mi: 5, k: 1.2 },   // le campement : ses ampoules sur la poussière
   ...[-1, 0, 1].map(c => ({ x: CUBE.x + c * 2.6, y: CUBE.y - c * 2.6, z: 4, l: 1.5, sol: [0.12, 0.3, 0.6], mi: 8, k: 2 })),
 ];
 

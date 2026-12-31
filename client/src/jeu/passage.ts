@@ -11,6 +11,9 @@ import { body, camera, DT, el, fx, meBody, renderer, scene, walker, wPrev } from
 import { mode, ajouterUsageMonter, enEntree } from './voiture';
 import { setAbri, setVerrou } from './etat';
 import { surPiste } from '@shared/playa';
+import { sousCamp } from '@shared/tempete';
+/** La foule d'ambiance de nuit n'est tirée ni sur la piste des éléphants ni dans le campement. */
+const surPisteOuCamp = (x: number, y: number): boolean => surPiste(x, y) || sousCamp(x, y);
 import { ecarterFoule } from './foule';
 import { apaiser } from './temoins';
 import { lulled } from './calins';
@@ -147,7 +150,7 @@ export function changerMonde(m: Monde): void {
   if (monde !== m) apaiser();
   body.classList.toggle('ailleurs', m !== 'jour');   // T471 : ni carte ni bouton de carte hors de Paris
   monde = m; fx.vider();   // la gomme et la fumée d'un monde ne passent pas dans l'autre (T244)
-  if (m === 'nuit') { basculerNuit(scene, renderer, true); lampesNuit(true); ecarterFoule(surPiste); } else if (m === 'gp') entrerGp(); else if (m === 'noel') { basculerNoel(scene, renderer, true); lampesNoel(true); entrerNoel(); }
+  if (m === 'nuit') { basculerNuit(scene, renderer, true); lampesNuit(true); ecarterFoule(surPisteOuCamp); } else if (m === 'gp') entrerGp(); else if (m === 'noel') { basculerNoel(scene, renderer, true); lampesNoel(true); entrerNoel(); }
   // T263 : ce que ce monde a posé suit la règle du décor tramé (decor/devant.ts)
   inscrire(scene);
 }
