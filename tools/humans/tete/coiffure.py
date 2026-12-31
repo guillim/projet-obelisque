@@ -64,7 +64,7 @@ class Coiffe:
     def phi(s,u): return (np.pi-u*2*np.pi)*s.c['sens']
     def tour(s,a,ph): return np.interp((ph+np.pi)/(2*np.pi)*nP%nP,np.arange(nP+1),np.r_[a,a[0]])
     def ray(s,R,ph,th): return map_coordinates(np.concatenate([R,R[:,:1]],1),[np.clip(th/TMAX*nT-.5,0,nT-1),(ph+np.pi)/(2*np.pi)*nP%nP],order=1)
-    def polaire(s,p): d=p-CEN;r=np.linalg.norm(d,axis=-1);d=d/r[...,None];return np.arctan2(d@s.ex,d@s.ez),np.arccos(np.clip(d@s.axe,-1,1)),r
+    def polaire(s,p): d=p-CEN;r=np.linalg.norm(d,axis=-1);d=d/r[...,None];return np.arctan2(d @ s.ex,d @ s.ez),np.arccos(np.clip(d @ s.axe,-1,1)),r
     def lieu(s,u,v):
         """Direction (tour, hauteur) d'un point de la nappe ; les côtés sont peignés en arrière."""
         f=s.phi(u);q=s.c['peigne']*np.sin(f);w=v if s.c['sens']>0 else 1-v;a=s.tour(s.t0,f);return f+q*np.maximum(w,0)**1.5,a+(s.tour(s.t1,f+q)-a)*w
