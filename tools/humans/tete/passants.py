@@ -57,21 +57,42 @@ class Cou:
         # sous le bord, la peau descend droit dans le vêtement sur 1,4 cm : arrêtée au bord, elle laissait voir le jour entre deux dents de l'encolure
         s.dep=np.zeros(nF+6)
         for i,t in enumerate(s.site3): r=np.interp(t,s.th,s.R[i])*np.cos(t);k=s.th<t;s.R[i][k]=r*.97/np.cos(s.th[k]);s.dep[i]=t-.014*np.cos(t)**2/r
-    def sous(s,p):
-        """plus bas que le bord de la tête sculptée ?"""
-        d=p-s.c;return np.arctan2(d[:,1],np.hypot(d[:,0],d[:,2]))<np.interp((np.arctan2(d[:,2],d[:,0])+np.pi)/(2*np.pi)*s.nF+2.5,np.arange(s.nF+6),s.site3)
-    def ecarter(s,p,w):
-        """Au-dessus du bord, la peau sculptée passe à 2,5 mm au moins de celle du corps qui reste dessous ; plus bas, elle rentre d'au moins 2 mm : les deux peaux mêlées se voyaient en éclats."""
-        S=Surface(s.pos,s.M.faces);so=s.sous(p);k=np.where(w>0)[0];so=so[k];p=p.copy();f_=np.where(so,1,sm(0,.3,w[k]))
+    def sous(s,p,nuque=0):
+        """plus bas que le bord de la tête sculptée ? (`nuque` : rad de moins derrière)"""
+        d=p-s.c;return nuque*sm(.1,-.5,d[:,0]/np.hypot(d[:,0],d[:,2]))+np.arctan2(d[:,1],np.hypot(d[:,0],d[:,2]))<np.interp((np.arctan2(d[:,2],d[:,0])+np.pi)/(2*np.pi)*s.nF+2.5,np.arange(s.nF+6),s.site3)
+    def ecarter(s,p,w,m,T,soude,niv):
+        """Au-dessus du bord, la peau sculptée passe à 2,5 mm au moins de celle du corps qui reste dessous ; plus bas, elle rentre d'au moins 2 mm : les deux peaux mêlées se voyaient en éclats.
+        Au-dessus du bord aussi, partout où la peau gardée monte encore : à la nuque, ses grands triangles perçaient la tête en une plaque grise à bord net. La tête y rentre donc plus bas aussi."""
+        S=Surface(s.pos,s.M.faces);so=s.sous(p,.055);x=np.concatenate([s.pos[t] for t in s.gardes(m)]);x=(x[:,None]*np.random.default_rng(0).dirichlet([1,1,1],(len(x),24))[...,None]).sum(2).reshape(-1,3);w=np.maximum(sm(0,.3,w),sm(.014,.006,cKDTree(x).query(p)[0]));k=np.where(w>0)[0];so=so[k];p=p.copy();f_=np.where(so,1,w[k])
         for _ in range(3): q,_d,f,_w=S.pres(p[k]);h=((p[k]-q)*S.N[f]).sum(1);p[k]+=S.N[f]*(np.where(so,np.minimum(-.002-h,0),np.maximum(.0025-h,0))*f_)[:,None]
+        # entre ses sommets, la tête allégée coupe droit dans le cou rond : les points du corps qui percent encore poussent le triangle qui les couvre
+        x=x[~s.sous(x-[0,.002,0])]
+        for t in niv*6:
+            S=Surface(p,t);q,_d,f,b=S.pres(x);h=((x-q)*S.N[f]).sum(1);j=np.where((h>-.0012)&(np.linalg.norm(x-q,axis=1)<.012))[0]
+            e=np.zeros(soude.max()+1);np.maximum.at(e,soude[t[f[j]]].ravel(),np.repeat(np.minimum(h[j]+.002,.002),3));p=p+normales(p,T,soude)*e[soude,None]
         return p
     def dessous(s,m):
         """Sommets du corps à garder sous un collier, à tous les niveaux : ceux des triangles de peau dont un coin est plus bas que le bord de la tête sculptée."""
-        g=np.zeros(len(s.pos),bool);bas=s.sous(s.pos)
+        g=np.zeros(len(s.pos),bool)
+        for t in s.gardes(m,0): g[t]=True
+        return g
+    def gardes(s,m,tous=1):
+        """`tous` : avec les triangles entièrement au-dessus du bord mais dont les trois coins restent ; le tri du client se fait par sommet, il les dessine aussi."""
+        if tous:
+            g=s.dessous(m)
+            for n in range(3):
+                for coupe,t in foule.geo(geometrie(m),n)[-1]:
+                    if not coupe: t=t.astype(int);yield t[g[t].all(1)]
+            return
+        bas=s.sous(s.pos)
         for n in range(3):
             for coupe,t in foule.geo(geometrie(m),n)[-1]:
-                if not coupe: t=t.astype(int);t=t[s.zone[t].all(1)&bas[t].any(1)&(s.pos[t][:,:,1].max(1)<OEIL[m][1]-.09)];g[t]=True
-        return g
+                if not coupe: t=t.astype(int);yield t[s.zone[t].all(1)&bas[t].any(1)&(s.pos[t][:,:,1].max(1)<OEIL[m][1]-.09)]
+    def attache(s,p,m,wv):
+        """Contre la peau gardée sous un collier, la tête suit exactement les os du triangle qu'elle couvre : sinon il la perce dès que le cou bouge."""
+        if m not in COLLIER: return wv
+        S=Surface(s.pos,np.unique(np.concatenate(list(s.gardes(m))),axis=0));q,_d,f,b=S.pres(p);t=S.T[f];wt=np.stack([np.where(s.bi==OS[o],s.bw,0).sum(1) for o in('tete','cou')],1);l=sm(.022,.006,np.linalg.norm(p-q,axis=1))[:,None]
+        return wv*(1-l)+(wt[t]*b[...,None]).sum(1)*l
     def normale(s,p):
         """celle du corps, au plus près : la lumière ne casse pas là où la tête s'arrête"""
         d,i=cKDTree(s.pos).query(p,k=4);w=1/(d+.003)**2;return nm((s.nrm[i]*w[...,None]).sum(1))
@@ -82,6 +103,10 @@ class Cou:
             q,r,_=M.ray.intersects_location(np.tile(s.c,(len(s.th),1)),np.stack([np.cos(s.th)*np.cos(a),np.sin(s.th),np.cos(s.th)*np.sin(a)],1),multiple_hits=False)
             assert len(r),'aucun vêtement dans cette direction';k=np.argmax(r);o.append([s.th[r[k]],np.hypot(q[k,0]-s.c[0],q[k,2])*1.02])
         return np.array(o).T
+    def raccord(s,p,yi):
+        """Part de raccord à la nuque, selon la distance au bord qu'on voit : matité, lumière du corps. Le bord y passe plus haut que celui de la maille (le collier remonte vers la nuque), là où la tête avait encore
+        sa lumière chaude : une marche orange contre violet, à l'ombre."""
+        d=p-s.c;e=np.arctan2(d[:,1],np.hypot(d[:,0],d[:,2]))-np.interp((np.arctan2(d[:,2],d[:,0])+np.pi)/(2*np.pi)*s.nF+2.5,np.arange(s.nF+6),s.site3);n=sm(-5.2,-6.8,yi);return sm(.055,.004,e)*n,sm(.03,.0,e)*n
     def coucher(s,p,yi,zi,bord):
         """p : sommets de la peau (m) ; yi, zi : leur place dans le visage de base (cm) ; bord : ceux du bas du cou. Du haut du cou au bord, chaque hauteur du visage de base va à la même part du profil du corps (longueur d'arc),
         dans la même direction autour du cou. Rend les sommets couchés et la part de raccord (1 au bord : la lumière du corps)."""
@@ -125,12 +150,14 @@ def couleur(te,x,T,DP,tri,bar,iris,bas,coi):
     ou=tri>=0;t=T[tri[ou]];w=bar[ou][...,None];p=(x[t]*w).sum(1);t_,b_,part=bas;k=part[ou]>0;p[k]+=((x[t_[ou][k]]*b_[ou][k][...,None]).sum(1)-p[k])*part[ou][k][:,None];poche=1-(DP[t]*w[...,0]).sum(1);S=Surface(te.p,te.T[~te.fond]);tt=te.T[~te.fond];px=np.zeros((len(p),2))
     for i in range(0,len(p),60000): _,_,f,W=S.pres(p[i:i+60000],6);px[i:i+60000]=(te.px[tt[f]]*W[...,None]).sum(1)
     q=te.lire(px);c=lin(q[:,:3]/255);cov=sm(.12,.88,q[:,3]/255);ch=np.median(c[cov>.95],0);k=cov*CACHE;peau=np.median(c[(cov<.05)&(poche<.1)],0);k0=k
-    # sous une chevelure refaite, le cuir chevelu est repeint : il s'éclaircit vers la lisière ; la peau y est celle des points propres les plus proches, jusqu'à 1,5 cm au-delà des cheveux de l'atlas, dont l'ombre déborde
-    if coi: d,de_=coi.bord(p);g=sm(-4.2,-2.8,d);rng=np.random.default_rng(4);k=k*(1-g)+np.clip(de_**.8*(.72+.36*rng.random(len(de_))),0,1)*CACHE*g
+    # sous une chevelure refaite, le cuir chevelu est repeint : il s'éclaircit vers la lisière, et cache toute la peau là où la nappe commence, qui s'y perd ; la peau y est celle des points propres les plus proches, jusqu'à 1,5 cm au-delà des cheveux de l'atlas, dont l'ombre déborde. L'oreille garde la sienne : ses creux et sa boucle, sombres, passaient pour des cheveux et s'effaçaient
+    if coi: d,de_,or_=coi.bord(p);or_=1-sm(.02,.15,or_);g=sm(-4.2,-2.8,d)*or_;rng=np.random.default_rng(4);de_=np.clip(de_*(.9+.2*rng.random(len(de_))),0,1)*g;k=k*(1-g)+coi.c['racine']*de_
     # ce que le nuanceur pose sur la part cachée (tete-heros.ts, COULEUR) ; la peau de la carte compense, pour que la somme rende la teinte d'origine
     pose=ch*CLAIR_POIL*(.38+.7*(1-k0))[:,None];r=np.clip((c-k0[:,None]*pose)/(1-k0[:,None]),0,np.maximum(1-k0,.0)[:,None]+k0[:,None]*peau)
     if coi:
-        tir=np.random.default_rng(5).permutation(len(p));lu=c.sum(1)/peau.sum();sale=((k0>.08)&(g>0))|((lu<.8)&(d>-3.)&(poche<.05));e=cKDTree(p[tir[sale[tir]][:6000]]).query(p,workers=-1)[0];net=tir[((e>1.5)&(k0<.05)&(lu>.85)&(poche<.05)&(p[:,2]>-14))[tir]][:20000];j,i=cKDTree(p[net]).query(p,k=48,workers=-1);j=1/(j+.6)**2;c_=(r[net][i]*j[...,None]).sum(1)/j.sum(1)[:,None];g=(sm(1.5,.6,e)*sm(-5,-4,d))[:,None];r=r*(1-g)+c_*g
+        tir=np.random.default_rng(5).permutation(len(p));lu=c.sum(1)/peau.sum();sale=((k0>.08)&(g>0))|((lu<.8)&(d>-3.)&(poche<.05)&(or_>.5));e=cKDTree(p[tir[sale[tir]][:6000]]).query(p,workers=-1)[0];net=tir[((e>1.5)&(k0<.05)&(lu>.85)&(poche<.05)&(p[:,2]>-14))[tir]][:20000];j,i=cKDTree(p[net]).query(p,k=48,workers=-1);j=1/(j+.6)**2;c_=(r[net][i]*j[...,None]).sum(1)/j.sum(1)[:,None];g=(sm(1.5,.6,e)*sm(-5,-4,d)*or_)[:,None];r=r*(1-g)+c_*g
+        # le nuanceur laisse passer un huitième de la peau sous le poil peint, qui y faisait une bande claire le long de la nappe : la peau s'y assombrit elle-même
+        r=(r*(1-de_[:,None])+coi.c['crane']*ch*[1.35,1.05,.6]*de_[:,None])*(1-np.sqrt(de_[:,None])*[0,.06,.5])
     s=sm(.15,.7,poche)[:,None];r=r*(1-s)+np.array([.075,.014,.011])*s;k=k*(1-s[:,0])
     m=np.zeros((H,A,4),np.float32);m[ou]=np.c_[srgb(r),k/2];m=bords(m,ou)
     for z,v in(('iris',iris),('blanc',oeil(128)[1]),('dent',[.87,.79,.66,0]),('gencive',[.56,.26,.24,0])): a,b,l,h=ZONE[z];m[b:b+h,a:a+l]=v
@@ -160,7 +187,7 @@ def main(sortie,R):
     C0=yx.mean(0);P0=pe['p']-C0;DH=dehors(P0,TT,soude);DV=DH[soude];ec,rang=cKDTree(P0).query(LM-C0);ecart=P0[rang]-(LM-C0);tri,bar=etaler(uvp,TT);
     # au cou, la carte est lue sur la maille allégée, celle qu'on voit : lue sur la maille fine, un collier peint y ondulait d'un triangle à l'autre
     t0,b0=etaler(uvp,Lp[0]);h_=np.where(tri>=0,(pe['p'][:,1][TT[tri]]*bar).sum(-1),0);bas=(Lp[0][t0],b0,np.where(t0>=0,sm(-7.5,-9.5,h_),0))
-    rac=None;F_={};ca={}
+    rac=None;mat=sm(-5.5,-11.5,pe['p'][:,1]);F_={};ca={}
     # une poche touche la peau par un triangle, plus long une fois la maille allégée : près du bord, elle prend la normale, l'ombre et la teinte du dehors, sinon un coin sombre dépasse aux commissures (`cm_` : la bouche s'y assombrit plus loin encore)
     ed_,ei_=cKDTree(P0[DV]).query(P0);cm_=sm(1.8,.9,np.linalg.norm(P0[:,None]-P0[rang[[48,54]]],axis=2).min(1));DP=1-~DV*sm(.25+.45*cm_,.8+.5*cm_,ed_);lisse=np.where(~DV&(ed_<.8),np.where(DV)[0][ei_],np.arange(len(P0)));lev=[i for i in range(48,68)]
     for v in VISAGES:
@@ -168,7 +195,7 @@ def main(sortie,R):
         place=lambda p,OX=OX,OY=OY:np.stack([OX+p[...,2]*.01,OY+p[...,1]*.01,-p[...,0]*.01],-1);sim=lambda p,ech=ech,Rt=Rt,tr=tr:ech*(p-C0)@Rt.T+tr
         # (le col de f3 bâille : son cou y va un peu plus large)
         # le raccord n'est à l'air que sous un collier (`COLLIER`) ; ailleurs le bord est sous le vêtement
-        cou=Cou(co);pb,w=cou.coucher(place(x),pe['p'][:,1],pe['p'][:,2],np.where(bord)[0]);S=w;w=w*(co in COLLIER);te.garde|=cou.dessous(co) if co in COLLIER else False;ax=pb*[1,0,1]-[np.median(pb[bord,0]),0,0];pb=pb+cou.normale(pb)*.0015*w[:,None]+nm(ax)*.004*(S*(v=='f3'))[:,None];pb=cou.ecarter(pb,S) if co in COLLIER else pb;no=normales(pb,T,soude)[lisse];no=nm(no*(1-w[:,None])+cou.normale(pb)*w[:,None]);rac=w if v=='f1' else rac
+        cou=Cou(co);pb,w=cou.coucher(place(x),pe['p'][:,1],pe['p'][:,2],np.where(bord)[0]);S=w;w=w*(co in COLLIER);mt,w_=cou.raccord(pb,pe['p'][:,1]) if co in COLLIER else (0*w,w);w=np.maximum(w,w_);mat=np.maximum(mat,mt);te.garde|=cou.dessous(co) if co in COLLIER else False;ax=pb*[1,0,1]-[np.median(pb[bord,0]),0,0];pb=pb+cou.normale(pb)*.0015*w[:,None]+nm(ax)*.004*(S*(v=='f3'))[:,None];pb=cou.ecarter(pb,S,co,T,soude,Lp[:2]) if co in COLLIER else pb;no=normales(pb,T,soude)[lisse];no=nm(no*(1-w[:,None])+cou.normale(pb)*w[:,None]);rac=w if v=='f1' else rac
         # la bouche suit les lèvres ; les globes, plus petits que ceux du corps, affleurent au même endroit
         dl=(x-sim(pe['p']))[rang[lev]].mean(0);ye=te.yeux();r=GLOBE[co[0]];ye=np.c_[ye[:,:2],ye[:,2]+ye[:,3]-r,[r,r]];m_=ye.mean(0);dx=np.abs(ye[:,0]).mean();ye=np.array([[g*dx,m_[1],m_[2],r] for g in(1,-1)])
         gl=[globe(a[:3],a[3]) for a in ye];tm=lambda p:sim(p)+dl
@@ -181,7 +208,7 @@ def main(sortie,R):
         m4,ch=couleur(te,cm(pb),TT,DP,tri,bar,oeil(192,IRIS[v])[0],bas,coi);ca[v]=ktx(f'{sortie}/{VERSION}-{v}-tete-c.ktx2',reduit(m4,R['carte']/A),True,R['bloc'])
         F_[v]=dict(rac=np.r_[w,np.zeros(len(Pb)-len(pb))],Pb=Pb,No=No,cou=cou,place=place,sim=sim,x=x,ech=ech,yeux=place(ye[:,:3]),r=r,clin=clin,ch=ch,coi=coi,garde=base64.b64encode(np.packbits(te.garde,bitorder='little').tobytes()).decode())
         print(v,'ouverture des yeux',round(float(clin),2),'cheveux',ch.round(3),'sommets gardés',int(te.garde.sum()),'/',len(te.garde))
-    ca['n']=ktx(f'{sortie}/{VERSION}-gens-tete-n.ktx2',reduit(relief(tri,bar,rac[TT],sm(-5.5,-11.5,pe['p'][:,1])[TT]),R['carten']/A),False,R['blocn'])
+    ca['n']=ktx(f'{sortie}/{VERSION}-gens-tete-n.ktx2',reduit(relief(tri,bar,rac[TT],mat[TT]),R['carten']/A),False,R['blocn'])
     # ---- la topologie commune, dans l'ordre d'usage, les sommets qui bougent d'abord
     nq,nb,ncv,ng=len(pb),len(bo['p']),len(cav),len(gl[0][0]);nch=coiffure.NAPPE+coiffure.CHIGNON;of=np.cumsum([0,nq,nb,ncv,ng,ng,nch]);Lc,nn_,un,uc=coiffure.topologie(of[-2]);yL=gl[0][2];tot=of[-1]
     LL=[np.concatenate([Lp[k]]+([Lb+of[1]] if k==0 else [])+([s_.faces[:,::-1]+of[2]] if k<2 else [])+[yL[k]+of[3+j] for j in(0,1)]+[Lc[k]]) for k in range(3)]
@@ -197,7 +224,7 @@ def main(sortie,R):
     # la nappe épouse le crâne, qui fait déjà la même ombre : elle n'en porte pas (elle noircirait la peau qu'elle laisse voir)
     nappe=(od>=of[-2])&(od<of[-2]+coiffure.NAPPE);aux=[];om=[];nor=[]
     for v in VISAGES:
-        f=F_[v];pb=f['Pb'][od];cou=f['cou'];OY=OEIL[CORPS.get(v,v)][1];sel=(cou.pos[:,1]>cou.bas-.03)&(np.abs(cou.pos[:,2])<.2);cp,bi,bw=cou.pos[sel],cou.bi[sel],cou.bw[sel];wt=np.stack([np.where(bi==OS['tete'],bw,0).sum(1),np.where(bi==OS['cou'],bw,0).sum(1)],1);d,i=cKDTree(cp).query(pb,k=8);w=1/(d+.004)**2;w/=w.sum(1,keepdims=True);wv=np.einsum('ij,ijk->ik',w,wt[i]);h=sm(OY-.126,OY-.076,pb[:,1])[:,None];wv=np.where(part[:,None]>0,np.array([[1.,0]]),wv*(1-h)+np.array([[1.,0]])*h)
+        f=F_[v];pb=f['Pb'][od];cou=f['cou'];OY=OEIL[CORPS.get(v,v)][1];sel=(cou.pos[:,1]>cou.bas-.03)&(np.abs(cou.pos[:,2])<.2);cp,bi,bw=cou.pos[sel],cou.bi[sel],cou.bw[sel];wt=np.stack([np.where(bi==OS['tete'],bw,0).sum(1),np.where(bi==OS['cou'],bw,0).sum(1)],1);d,i=cKDTree(cp).query(pb,k=8);w=1/(d+.004)**2;w/=w.sum(1,keepdims=True);wv=np.einsum('ij,ijk->ik',w,wt[i]);h=sm(OY-.126,OY-.076,pb[:,1])[:,None];wv=np.where(part[:,None]>0,np.array([[1.,0]]),cou.attache(pb,CORPS.get(v,v),wv*(1-h)+np.array([[1.,0]])*h))
         # l'ombre propre se calcule sur la tête posée, dans le repère du visage de base
         rc=f['rac'][od][:,None];aux.append(np.round(np.c_[ao[od],wv,mince[od]]*255));r_=(pb-pb.mean(0))*100;an=np.stack([-r_[:,2],r_[:,1],r_[:,0]],1);nb_=f['No'][od];k=cache_soleil(an,np.stack([-nb_[:,2],nb_[:,1],nb_[:,0]],1),part,LL[0][~nappe[LL[0]].all(1)]);k=k[report]*(1-rc)+np.array([12.,0,0,0])*rc;om.append(np.round(np.c_[tourne(k[:,1:]),k[:,0]]/12*127));nor.append(oct8(nb_))
     F.met('nor',np.stack(nor,1),'i1');F.met('ombre',np.stack(om,1),'i1');F.met('aux',np.stack(aux,1),'u1')
