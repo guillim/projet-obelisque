@@ -50,20 +50,6 @@ Drawing (T1282) reads plain numbers, never the rule: see "Drawing" below. T1284 
 - **Nobody on the ground touches a player of the Arc, nor the other way round** (punch, kick, hug, takedown, car, traffic, tag): the server refuses as soon as `ar` is not 0, so from the first hold. Between two players on the terrace only the tag game works.
 - **T1284 must:** send `ar` and `fy` while the game runs (`jeu/reseau.ts`), read the step in `r.cp` when `r.m` is 0; keep `meBody.fly.alt` at the player's height and `sur` at 0 (the local rules of punch, takedown and cars read them), and never lay the body down up there.
 
-## Files
-
-In `shared/`: `arc.ts` (rule), `arc-relief.ts` (relief depth of the four groups, 29 × 53 values each, generated from `tools/lieux/commun/figures/arc-etoile-groupes.png`), `server/index.ts` (`st`, `low`, `chatSepare`), `client/src/net.ts` (the step is not interpolated).
-
-## Checks
-
-- `client/test/arc.test.ts` with the robots of `arc-robot.ts`: hands and feet within 8 cm of the mesh of the pack, climbs, falls, limbs without a jump between frames, jumps from the four sides, 30/60/120 images, no allocation, record.
-- `client/test/arc-serveur.test.ts`: the real server, height and step, every gesture between the ground and the wall.
-
-## Limits
-
-- If the groups of the Arc are redrawn, `arc-relief.ts` must be redone: the mesh check fails first.
-- The rule's timings come from robots; nobody has played it yet.
-
 ## Drawing
 
 Metres, radians, seconds. **Two height references:** in `VueArc`, heights (`mains`, `pieds`, `vz`) are above the same drawn ground as `Pose.lift` (which is the height of the feet); in `arc-objets.ts` (`prises`, `sol`, dust) they are world heights.
@@ -92,14 +78,19 @@ Metres, radians, seconds. **Two height references:** in `VueArc`, heights (`main
 
 ## Limits
 
+- If the groups of the Arc are redrawn, `arc-relief.ts` must be redone: the mesh check fails first.
+- The rule's timings come from robots; nobody has played it yet.
 - T1282: poses judged on still sheets of a bare wall, not in motion in the game. Sounds not heard, no phone, frame time not measured. In the landing roll the seated frame floats slightly above the ground.
 - The lines vanish when the jumper rolls or is under the cloth; the canopy does not collide with trees or walls.
 
 ## Files
 
+- In `shared/`: `arc.ts` (rule), `arc-relief.ts` (relief depth of the four groups, 29 × 53 values each, generated from `tools/lieux/commun/figures/arc-etoile-groupes.png`), `server/index.ts` (`st`, `low`, `chatSepare`), `client/src/net.ts` (the step is not interpolated).
 - `grimpeur.ts` (climber and jumper, in `client/src/personnages/`), `arc-objets.ts` (bag, canopy, cloth, holds, in `client/src/jeu/`), `audio-arc.ts` (sounds).
 
 ## Checks
 
+- `client/test/arc.test.ts` with the robots of `arc-robot.ts`: hands and feet within 8 cm of the mesh of the pack, climbs, falls, limbs without a jump between frames, jumps from the four sides, 30/60/120 images, no allocation, record.
+- `client/test/arc-serveur.test.ts`: the real server, height and step, every gesture between the ground and the wall.
 - `test/arc-dessin.test.ts` (no browser): hands within 3 cm of reachable holds, out-of-reach targets, a gesture cut by another at 120 Hz, remote steps, lines at the shoulders, calls, no allocation.
 - `test/arc-sons.test.ts` (no browser): wind, heartbeat, loops made once and stopped.
