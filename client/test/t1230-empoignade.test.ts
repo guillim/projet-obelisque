@@ -7,7 +7,7 @@ import * as R from '@shared/comportements/reactions';
 import { C_BAGARREUR } from '@shared/npc';
 import { banc, type Banc } from './banc-pose';
 import { chargerPaquet } from './banc-tenue';
-import { objets } from './jauge-alloc';
+import { reguliers } from './jauge-alloc';
 import { B, NB } from '../src/personnages/squelette';
 import { GENRE_JOUEUR, type Pose } from '../src/people';
 
@@ -126,10 +126,13 @@ describe('coût et marche', () => {
   it('aucun objet créé par image', () => {
     const base = { phase: 0, maintien: 0, cle: 5, heure: 50, near: true, x: 0, y: 0, h: 0, speed: 0 }, qa: Pose = { ...base }, qb: Pose = { ...base, x: 0.81, h: Math.PI };
     const f = () => { t += 1 / 60; seul.P.pose(0, qa, t); seul.P.pose(1, qb, t); };
-    const sans = objets(f, 60, 900).par.get('run') ?? 0; let n = 0;
+    // fenêtres de 84 images : le geste entier (1,4 s) dans chacune. Échauffement de 3 000 des deux côtés : à 900, lancé seul, le témoin
+    // comptait encore 4 objets par image (V8 pas fini de compiler) et masquait une vraie allocation (B1672)
+    const sans = reguliers(f, 84, 3000); let n = 0;
     Object.assign(qa, { reac: G.REAC_EMPOIGNE, reacD: 1.42, reacVers: 0, reacW: 1, reacSur: 1 }); Object.assign(qb, { reac: G.REAC_EMPOIGNE_SUBIE, reacD: 1.42, reacVers: Math.PI, reacW: 1, reacSur: 0 });
-    const avec = objets(() => { qa.reacT = qb.reacT = (n++ % 84) / 60; f(); }, 60, 3000).par.get('run') ?? 0;
-    expect(avec).toBeLessThanOrEqual(sans);
+    const avec = reguliers(() => { qa.reacT = qb.reacT = (n++ % 84) / 60; f(); }, 84, 3000);
+    if (MESURE) console.log('objets', sans.par('run'), avec.par('run'), 'en tout', sans.parAppel, avec.parAppel);
+    expect(avec.par('run')).toBeLessThanOrEqual(sans.par('run'));
   });
   it('B1631 : reculer sans se retourner joue la foulée à l’envers', () => {
     const joue = (sens: number) => { t += 30; seul.P.hide(0); let av = 0, total = 0; for (let n = 0; n < 60; n++) { const c = seul.P.foulee(0); seul.P.pose(0, { phase: 0, maintien: 0, cle: 5, heure: 50, near: true, x: sens * n / 60, y: 0, h: 0, speed: 1 }, t + n / 60); av = seul.P.foulee(0) - c; if (n > 5) total += av - Math.round(av); } return total; };

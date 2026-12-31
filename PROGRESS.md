@@ -12065,7 +12065,7 @@ Non fait : vitest entier, essais de rendu, temps d'image, iPhone ; l'image des g
 ## T1230 : tête sculptée du héros dans le jeu (31 décembre)
 
 - **Source** : la maquette approuvée (ICT-FaceKit, MIT ; peau, yeux, cheveux, barbe et personne inventée par nos scripts). Chaîne dans `tools/humans/tete/`, règles dans `docs/domaines/personnages/tete.md`.
-- **Fichiers livrés** : `v1-h1-tete.txt` 201 915 caractères (3 313 sommets, 1 068 mobiles, cinq formes, brins à 5 points ou moins), deux cartes ASTC 512 px de 314 136 caractères et 235 280 octets chacune sur la carte graphique. Page 4 991 426 → 5 015 599 octets, reçu du paquet 9 977 026 → 10 807 213, carte graphique du paquet 6 291 840 → 6 762 400. Programmes 124 → 127, 4 105 965 → 4 232 784 caractères (plafonds relevés à 127 et 4 300 000).
+- **Fichiers livrés** : `v1-h1-tete.txt` 201 915 caractères (3 313 sommets, 1 068 mobiles, cinq formes, brins à 5 points ou moins), deux cartes ASTC 512 px de 314 136 caractères et 235 280 octets chacune sur la carte graphique. Page 4 991 426 → 5 015 599 octets, reçu du paquet 9 977 026 → 10 807 113 (après la finition), carte graphique du paquet 6 291 840 → 6 762 400. Programmes 124 → 127, 4 105 965 → 4 232 784 caractères (plafonds relevés à 127 et 4 300 000).
 - **Paliers comparés** à poses identiques (banc hors jeu, densité 2, triangles de l'image entière, de près puis à la caméra du jeu ; maquette approuvée : 477 165 et 176 991) :
 
 | palier | brins cheveux / barbe / sourcils | points par brin | de près | caméra du jeu | caractères | carte graphique |
@@ -12248,6 +12248,28 @@ Calcul et vitest seulement, aucun navigateur (pas d'accord du propriétaire). `C
 - **Essais** : `t1260-allure.test.ts` (neuf) ; `t160-camera.test.ts` lit maintenant le point visé du cadre.
 - **Non fait** : temps d'image, `regression`, `multi`, `npm run check`, vitest entier. Non regardés : émoticônes et bulles à 2 m, neige des Tuileries, la transition image par image à l'écran (calculée seulement).
 
+## T1231 : têtes sculptées des passants et de la joueuse (31 décembre)
+
+- **Premier essai, écarté** : des visages entièrement inventés sur la forme d'ICT-FaceKit. Comparés à pose identique aux corps du paquet, ils étaient en dessous : orange, visage de poupée. Livré : la topologie du héros posée sur le visage d'origine de chaque corps (personnes inventées du paquet, licence MIT), couleur lue dans son atlas, cheveux d'origine gardés.
+- **Livré** : huit visages dans `v2-gens-tete.txt` (298 199 caractères), un relief commun et huit cartes de couleur de 512 (1 205 760 caractères). 2 326 sommets, dont 1 082 mobiles ; 3 570, 2 067 et 589 triangles (héros : 5 177, 2 703, 759). Un seul groupe : cinq appels au plus pour les huit.
+- **Reçu** 10 807 113 → 12 311 072 octets (+ 1 503 959), **carte graphique** 6 762 400 → 8 270 064 (+ 1 507 664), dont 901 456 de cartes. Page 5 070 680 → 5 078 186 octets. 127 programmes, 4 241 340 caractères.
+- **Mini-mesure** (rendu logiciel, paquet chargé, 6 paires, A = `origin/main` à `0a38e677b`) : `t1231-six` (six passants de près) + 0,6 %, `t83-marcheurs` + 2,7 %, `t83-groupe` + 3,4 %, `t1161-six` + 2,4 %, `visage` + 0,1 %, `t1161-pres` + 0,5 %, `t1161-dos` + 2,4 %. Limite + 5 %. Après elle, seule la liste des cheveux gardés de h3, f2, h4 et h5 a changé ; pas remesuré.
+- **Appels et triangles**, les huit de front à 2,6 m : 81 appels et 168 292 triangles ; pire vue regardée : 102 appels, 186 119 triangles.
+- **Pièges** : `ab.mjs` seul mesure sans le paquet (« repos 0 modèle ») : le lancer avec `node --import ./test/avec-paquet.mjs`. Le niveau 1 à 1 120 triangles cassait la bouche à la caméra du jeu : 2 067. Une peau cachée qui partage un sommet avec un cheveu s'étire en écharde (`detacherCheveux`). Le fichier commun était demandé deux fois (`COMMUNS`).
+- **Revue de T1230**, dix remarques : appels par visage, réserves par visage, attente bornée à 8 s, fermetures par image, formats pour Metal, essai de naissance au chargement, règle de la cohue, mémoire des niveaux, essai `proches.mjs` (corrigé, non lancé), ombre du nez adoucie. L'ombre du nez traversait aussi le crâne quand le soleil est derrière : la raie du héros n'est plus noircie à tort. Fichiers du héros régénérés : identiques à l'octet.
+- **Relais** regardé à 4, 6,5, 13, 26, 30 et 34 m, avant et après : personne ne change de visage. Pour T1232, au-delà de 28 à 32 m : la barbe de h4 fonce, les cheveux de h5 rougissent, les boucles de h3 deviennent un casque, yeux et bouche font des taches.
+- **Non fait** : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, chaque image d'un passage de niveau, étreinte et coup vus de près.
+
+### Défauts de près corrigés (31 décembre)
+
+- **Colliers** de f1 et f2 : trop fins pour la carte de la tête (ils y ondulaient, puis bavaient). La poitrine du corps reste donc visible sous le cou sculpté, qui s'arrête au-dessus du collier (`COLLIER`, `MARGE`, `Cou.ecarter`, `Cou.dessous` de `passants.py`).
+- **Raccord** : à l'ombre, la peau sculptée restait orange et celle du corps violette, surtout sur la joueuse. Cause : la teinte chaude de la lumière d'ambiance, propre à la tête ; elle s'efface maintenant le long du cou, avec la brillance (canal bleu du relief commun). Plus de reflet mouillé sur h2, f2 et h4. Même programme, aucune texture de plus.
+- **Commissures** de f1 nettes. **Reste** : un éclat un peu plus clair au cou de f2, vu à 0,6 m ; la coiffure n'est pas touchée.
+- **Fichiers** : 1 504 199 octets (+ 240), triangles et mémoire inchangés.
+- **Mini-mesure** (rendu logiciel, paquet chargé, A = `origin/main` à `7caa8692e`) : 6 paires, `t1231-six` + 2,9 %, `t83-marcheurs` + 3,0 %, `t1161-six` + 1,7 %, `t1161-dos` + 1,9 %. Trois vues au-dessus de 5 % à 6 paires (`t1161-pres` 8,4, `t83-groupe` 5,5, `visage` 5,4), refaites seules à 16 paires comme le veut la règle : + 0,5, + 4,3 et + 3,2 %. Limite + 5 %.
+- **À numéroter** : lire la couleur du visage des passants dans l'atlas de leur corps, déjà reçu, au lieu d'une carte à part : environ 1,2 Mo de moins à charger et 0,85 Mo sur la carte graphique.
+- **Non fait** : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, recompte des programmes et de leur texte.
+
 ## T1270 : saleté des façades, essai sur le boulevard Haussmann (31 décembre)
 
 - **Demande (propriétaire)** : « Commençons juste avec la saleté alors. » Ni profondeur, ni rideaux, ni ombres, ni relief.
@@ -12291,3 +12313,7 @@ Vitest entier, après la fusion de `main` c7b61fa2c : 800 fichiers verts et 1 sa
 - **Essai** : `partage.test.mjs` (5). Rouges : balise `og:image` ôtée 3, image ôtée 1, ancien ordre du script des langues 1.
 - **Vérifié en local** : `/jouer?a=1&b=deux#test` arrive sur le jeu avec `?a=1&b=deux#test`, sans laisser la page dans l'historique ; script coupé, le lien « Jouer » est visible (petit serveur local, Chromium).
 - **Non vu** : l'aperçu dans une messagerie et `/jouer` sans `.html` sur GitHub Pages, visibles seulement après publication. Non lancés : vitest entier, essais de rendu.
+
+## B1672 : « aucun objet créé par image » (t1230) rouge par à-coups
+
+Artefact de mesure, pas une allocation du jeu : voir `docs/domaines/tests/histoire/vitest.md`. Mesuré : avant 1 échec sur 12 passages du fichier (deux à la fois) ; après 20 sur 20 verts. Une allocation injectée dans l'empoignade fait échouer l'essai, seul et en fichier entier : un objet par image (6 sur 6), un par cycle du geste (6 sur 6). Non lancés : vitest entier, essais de rendu.

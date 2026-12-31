@@ -11,13 +11,16 @@ const TEXTE = fichierPaquet('manifeste'), MAN = JSON.parse(TEXTE) as { version: 
 const V = MAN.version, NM = MAN.modeles.length, MOI = MAN.modeles.find(m => m.joueurs.includes(0))!;
 const AUTRE = MAN.modeles.find(m => m.joueurs.length > 0 && m.nom[0] !== MOI.nom[0])!;
 const ORDRE = [MOI.nom, AUTRE.nom, ...MAN.modeles.map(m => m.nom).filter(n => n !== MOI.nom && n !== AUTRE.nom)];
-/** Fichiers d'un modèle : géométrie et trois cartes, plus la tenue en tissu de ceux que portent les joueurs (T1161) et les trois de la tête sculptée de h1 (T1230). */
-const nb = (nom: string): number => MAN.modeles.find(m => m.nom === nom)!.joueurs.length ? nom === 'h1' ? 8 : 5 : 4;
-const jusque = (k: number): number => 1 + ORDRE.slice(0, k).reduce((n, m) => n + nb(m), 0), TOUS = jusque(NM);
-const modeleDe = (fichier: string): string => fichier.split('-')[1];
+/** Fichiers d'un modèle : géométrie et trois cartes, la couleur du visage de ses passants (T1231), plus la tenue en tissu de ceux que portent les joueurs (T1161) et les trois de la tête du héros (T1230) ;
+ *  la forme et le relief communs aux visages des passants viennent avec le premier modèle. */
+const nb = (nom: string): number => MAN.modeles.find(m => m.nom === nom)!.joueurs.length ? nom === 'h1' ? 9 : 6 : 5;
+const jusque = (k: number): number => 3 + ORDRE.slice(0, k).reduce((n, m) => n + nb(m), 0), TOUS = jusque(NM);
+const modeleDe = (fichier: string): string => { const n = fichier.split('-')[1]; return n === 'p1' ? 'h1' : n === 'gens' ? MOI.nom : n; };
+/** Les corps posés, sans leur tête. */
+const corps = (j: { poses: { nom: string; tout: boolean }[] }): { nom: string; tout: boolean }[] => j.poses.map(({ nom, tout }) => ({ nom, tout }));
 const vider = async (): Promise<void> => { for (let i = 0; i < 40; i++) await new Promise(f => setTimeout(f, 0)); };
 
-interface Options { retenus?: (nom: string) => boolean; absents?: (nom: string) => boolean; finesse?: string; economie?: boolean }
+interface Options { retenus?: (nom: string) => boolean; absents?: (nom: string) => boolean; lente?: boolean; finesse?: string; economie?: boolean }
 async function monter(o: Options = {}) {
   vi.resetModules();
   const demandes: { nom: string; basse: boolean }[] = [], poses: { nom: string; tout: boolean; tete: unknown }[] = [], attente: (() => void)[] = [];
@@ -25,8 +28,10 @@ async function monter(o: Options = {}) {
   vi.doMock('../src/hd', () => ({
     deBase64: (b: ArrayBuffer) => b, hdAvance: () => true, hdEnvoyer: () => ({ t: {}, fin: Promise.resolve() }), hdEtat: () => ({ etat: 'charge' }),
     hdLiberer: () => undefined, hdSuite: (f: typeof suite) => { suite = f; }, lireKtx2: () => ({ niveaux: [] }),
+    hdTableau: () => ({ t: {}, envoyer: async () => { if (o.lente) await new Promise(() => undefined); } }),
   }));
   vi.doMock('../src/personnages/proches', () => ({ lireGeo: () => ({}) }));
+  vi.doMock('../src/personnages/tete-fichier', () => ({ lireTete: (b: ArrayBuffer) => ({ octets: b.byteLength, forme: { byteLength: 0 }, brin: { byteLength: 0 }, visages: ['h1', 'f1', 'h2', 'h3', 'f2', 'h4', 'h5', 'f3'].map(corps => ({ corps, nom: corps === 'h1' ? 'p1' : corps })) }) }));
   vi.doMock('../src/blob', () => ({ inflateRaw: () => new Uint8Array(1) }));
   vi.stubGlobal('window', globalThis);
   vi.stubGlobal('location', { search: '', protocol: 'http:' });
@@ -48,14 +53,14 @@ async function monter(o: Options = {}) {
     paquets: (stable = true) => suite!({ stable: Promise.resolve(stable), instantane: false }),
   };
 }
-afterEach(() => { vi.unstubAllGlobals(); vi.doUnmock('../src/hd'); vi.doUnmock('../src/personnages/proches'); vi.doUnmock('../src/blob'); });
+afterEach(() => { vi.unstubAllGlobals(); vi.doUnmock('../src/hd'); vi.doUnmock('../src/personnages/proches'); vi.doUnmock('../src/blob'); vi.doUnmock('../src/personnages/tete-fichier'); });
 
 describe('avant le toucher', () => {
   it('le manifeste, les fichiers du joueur, puis un modèle à la fois dans l\'ordre, en priorité basse', async () => {
     const j = await monter({ retenus: () => true });
     j.inscrire(); await vider();
     expect(j.noms()[0]).toBe(`${V}-manifeste.txt`);
-    expect(j.noms().slice(1).map(modeleDe)).toEqual(Array(nb(MOI.nom)).fill(MOI.nom));
+    expect(j.noms().slice(1).map(modeleDe)).toEqual(Array(nb(MOI.nom) + 2).fill(MOI.nom));
     for (let k = 1; k < NM; k++) {
       j.lacher(); await vider();
       expect(j.noms().length, `après le modèle ${k}`).toBe(jusque(k + 1));
@@ -71,11 +76,11 @@ describe('avant le toucher', () => {
     j.inscrire(); await vider();
     j.p.prochesAvance({} as never); const fin = j.paquets();
     await vider();
-    expect(j.poses).toEqual([{ nom: MOI.nom, tout: true }]);
+    expect(corps(j)).toEqual([{ nom: MOI.nom, tout: true }]);
     // un modèle retenu à la fois : autant de lâchers que de modèles après celui du joueur
     for (let k = 1; k < NM; k++) { j.lacher(); await vider(); }
     await fin;
-    expect(j.poses).toEqual(ORDRE.map(nom => ({ nom, tout: true })));
+    expect(corps(j)).toEqual(ORDRE.map(nom => ({ nom, tout: true })));
     expect(j.doublures()).toBe(NM);
     expect(j.p.prochesEtat().modeles).toEqual(ORDRE);
     // le toucher ensuite ne redemande et ne repose rien
@@ -88,12 +93,12 @@ describe('avant le toucher', () => {
     const j = await monter({ retenus: n => ORDRE.indexOf(modeleDe(n)) >= 2 });
     j.inscrire(); await vider();
     j.p.prochesAvance({} as never); const fin = j.paquets(); await vider();
-    expect(j.poses).toEqual([{ nom: ORDRE[0], tout: true }, { nom: ORDRE[1], tout: true }]);
+    expect(corps(j)).toEqual([{ nom: ORDRE[0], tout: true }, { nom: ORDRE[1], tout: true }]);
     // l'attente du réseau est bornée (boucle.ts) : la partie part avec ces deux-là
     j.p.prochesPartie();
     for (let k = 2; k < NM; k++) { j.lacher(); await vider(); }
     await fin;
-    expect(j.poses).toEqual(ORDRE.map((nom, k) => ({ nom, tout: k < 2 })));
+    expect(corps(j)).toEqual(ORDRE.map((nom, k) => ({ nom, tout: k < 2 })));
     expect(new Set(j.noms()).size).toBe(j.noms().length); expect(j.noms().length).toBe(TOUS);
   });
 });
@@ -122,7 +127,7 @@ describe('ce qui ne change pas', () => {
     j.p.prochesPartie(); const fin = j.paquets(); await vider();
     for (let k = 1; k < NM; k++) { j.lacher(); await vider(); }
     await fin;
-    expect(j.poses).toEqual(ORDRE.map(nom => ({ nom, tout: false })));
+    expect(corps(j)).toEqual(ORDRE.map(nom => ({ nom, tout: false })));
     expect(new Set(j.noms()).size).toBe(j.noms().length); expect(j.noms().length).toBe(TOUS);
   });
   it('finesse au minimum à la dernière visite : seul le modèle du joueur est demandé d\'avance (la clé et le seuil sont ceux du jeu)', async () => {
@@ -134,10 +139,19 @@ describe('ce qui ne change pas', () => {
     expect(haut.noms().length).toBe(TOUS);
     expect(MONDE).toContain("FINESSE_CLE = 'obelisque.finesse'"); expect(MONDE).toMatch(/PR_MIN = 0\.75\b/);
   });
-  it.each(['tete.txt', 'tete-c.ktx2.txt', 'tete-n.ktx2.txt'])('tête sculptée sans %s (T1230) : tous les modèles sont posés, le héros garde sa tête d\'origine', async f => {
-    const j = await monter({ absents: n => n.endsWith(f) });
+  // `v1` : le héros (T1230) ; `v2` : la joueuse et les passants (T1231), dont la forme et le relief sont communs
+  it.each([['v1-h1-tete.txt', 'heros'], ['v1-h1-tete-c.ktx2.txt', 'heros'], ['v1-h1-tete-n.ktx2.txt', 'heros'], ['v2-gens-tete.txt', 'gens'], ['v2-gens-tete-n.ktx2.txt', 'gens'], ['v2-h3-tete-c.ktx2.txt', 'h3'], ['rien', '']])('sans %s : tous les modèles sont posés, seules les têtes qui en dépendent restent celles du corps', async (f, quoi) => {
+    const j = await monter({ absents: n => n === f });
     j.inscrire(); await vider(); j.p.prochesAvance({} as never); await j.paquets(); await vider();
-    expect(j.noms().some(n => n.endsWith(f))).toBe(true); expect(j.poses.map(x => x.nom)).toEqual(ORDRE); expect(j.poses.every(x => x.tete === undefined)).toBe(true); expect(j.p.prochesEtat().raison).toBe('');
+    expect(j.noms().includes(f)).toBe(f !== 'rien'); expect(j.poses.map(x => x.nom)).toEqual(ORDRE); expect(j.p.prochesEtat().raison).toBe('');
+    for (const { nom, tete } of j.poses) { const t = tete as { joueur?: unknown; passant?: unknown }, joue = MAN.modeles.find(m => m.nom === nom)!.joueurs.length > 0; expect(!!t.passant, `passant ${nom}`).toBe(quoi !== 'gens' && quoi !== nom); expect(!!t.joueur, `joueur ${nom}`).toBe(nom === 'h1' ? quoi !== 'heros' : joue && quoi !== 'gens'); }
+  });
+  it('têtes trop lentes : le corps les attend huit secondes, pas plus, et garde alors la sienne', async () => {
+    const j = await monter({ lente: true }); j.inscrire(); await vider(); vi.useFakeTimers();
+    try {
+      j.p.prochesAvance({} as never); void j.paquets(); await vi.advanceTimersByTimeAsync(j.p.TETE_ATTENTE - 100); expect(j.poses).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(200); expect(j.poses).toEqual([{ nom: MOI.nom, tout: true, tete: undefined }]); expect(j.p.TETE_ATTENTE).toBe(8000);
+    } finally { vi.useRealTimers(); }
   });
   it('tenue en tissu manquante (T1161) : tous les modèles sont posés quand même, le joueur garde sa tenue peinte', async () => {
     const j = await monter({ absents: n => n.endsWith('-tenue.txt') });
