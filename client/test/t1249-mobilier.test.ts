@@ -7,6 +7,16 @@ import { nomPaquet, ZONES } from '@shared/zones';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
 import { SIMPLES } from '../src/zones/mobilier';
 
+// La clé `relief` des autres fiches est le relief des façades. Tant que `RELIEFS` est vide, `solDevant`, `hautOmbre` et `solSousCamera` rendent la main aussitôt.
+it('la butte est le seul lieu dont le paquet porte un relief : ailleurs, caméra, effacement et ombre du soleil ne changent pas', async () => {
+  const avec: string[] = [];
+  for (const cat of ZONES) {
+    const f = new URL(`../public/zones/${nomPaquet(cat)}`, import.meta.url); expect(fs.existsSync(f), cat.nom).toBe(true);
+    if (lirePaquet(await decompresser(deBase64(fs.readFileSync(f, 'utf8'))), cat).sim.relief) avec.push(cat.nom);
+  }
+  expect(avec).toEqual(['butte']);
+}, 60_000);
+
 it('la butte n’a ni pièce de la bibliothèque commune, ni arbre sur des dalles', async () => {
   const cat = ZONES.find(z => z.nom === 'butte')!, p = lirePaquet(await decompresser(deBase64(fs.readFileSync(new URL(`../public/zones/${nomPaquet(cat)}`, import.meta.url), 'utf8'))), cat);
   const genres = Object.keys(SIMPLES);

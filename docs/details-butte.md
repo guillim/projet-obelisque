@@ -73,7 +73,9 @@ OpenStreetMap, © ses contributeurs (ODbL) ; OpenCities (ODbL, hauteurs IGN BD T
 - **Cabines et manège** : `animerButte`, une lecture de l'heure commune par image, seulement quand le lieu est monté et affiché (`client/src/zones/zones.ts`).
 - **Vie** : passants, bancs, réverbères et platanes sur toute la profondeur, posés sur le relief, jamais dans le couloir de ski (essai).
 - **Ombre du soleil** : sa carte suit le sol du joueur (`hautOmbre`, `decor/ciel.ts`) ; avant, le joueur n'avait pas d'ombre au parvis. Les corps couchés restent posés à plat (B1646).
+- **Limites voulues, à pied** : on ne fait pas le tour de la basilique (le sol praticable s'arrête au porche, v 178) et on n'approche pas de la halle (la grille ferme le square à u 45 à 47 ; la rue de la halle, le talus et le coteau au nord sont un décor qu'on voit).
+- **À l'est de la grille** : talus planté (12 platanes sans solide, `TALUS`), puis trottoirs et chaussée le long de la halle, pelouse au nord. Dessin plausible, non relevé.
 
 ## Budget mesuré (`node test/lieu.mjs butte`, T1249)
 
-48 111 triangles au pire point sur 60 000 (80 %), 25 appels sur 40, 1 107 714 octets compressés sur 1 600 000, textures 19,9 Mio sur 24, paquet de 1 490 724 octets sur 2 097 152. Avant T1249 : 44 012 triangles, 23 appels, 1 422 708 octets. Vues entières à la caméra du jeu : 27 à 42 appels, 54 000 à 83 000 triangles (plafonds 150 et 350 000). Image par seconde : non mesurée.
+48 551 triangles au pire point sur 60 000 (81 %), 25 appels sur 40, 1 206 780 octets compressés sur 1 600 000, textures 19,9 Mio sur 24, paquet v4 de 1 615 316 octets sur 2 097 152. Avant T1249 : 44 012 triangles, 23 appels, 1 422 708 octets. Vues entières à la caméra du jeu : 27 à 42 appels, 54 000 à 83 000 triangles (plafonds 150 et 350 000). Image par seconde : non mesurée.
