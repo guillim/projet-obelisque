@@ -570,7 +570,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       // Racine : position et cap (la pose allongée vient du clip, plus de bascule du corps entier)
       const g0 = groundSmooth(q.x, q.y) + (q.floor ?? 0);   // dallage surélevé (bordures, T16 D-2), en rampe douce (revue D-2)
       // Plaquage au sol : la racine que le jeu impose, au poids du clip (au départ et à la fin elle rejoint la position de la simulation sans que le corps bouge)
-      let rx = q.x, ry = q.y, rh = cx.rh;
+      const ox = q.porteX ?? 0, oy = q.porteY ?? 0; let rx = q.x + ox, ry = q.y + oy, rh = cx.rh;
       if (i === probed) { probeOut[NB * 3] = rh; probeOut[NB * 7 + 1] = lean; probeOut[NB * 7 + 2] = pitch; }
       capR[i] = rh;
       if (dw > 0) { rx += (q.ax! - rx) * dw; ry += (q.ay! - ry) * dw; rh += Math.atan2(Math.sin(q.ah! - rh), Math.cos(q.ah! - rh)) * dw; }
@@ -585,7 +585,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         const m = M.elements, k = o + b * 12;
         mats[k] = m[0]; mats[k + 1] = m[4]; mats[k + 2] = m[8]; mats[k + 3] = m[12]; mats[k + 4] = m[1]; mats[k + 5] = m[5]; mats[k + 6] = m[9]; mats[k + 7] = m[13]; mats[k + 8] = m[2]; mats[k + 9] = m[6]; mats[k + 10] = m[10]; mats[k + 11] = m[14];
       }
-      vis[i] = 1; px[i] = q.x; pz[i] = -q.y; ph_[i] = q.h;
+      vis[i] = 1; px[i] = q.x + ox; pz[i] = -q.y - oy; ph_[i] = q.h;
       couvert[i] = q.act !== undefined || cx.fall > 0 ? 1 : 0; geste[i] = couvert[i] || q.hug || (q.avec ?? -1) >= 0 ? 1 : 0;
       if (fondu && fondu.i === i) { autreCorps(i, fondu.e, R, cx.C); fondu.pret = true; if (fondu.t0 < 0) fondu.t0 = cx.t; }
       if (dw > 0) { v.copy(P[B.pelvis]).applyMatrix4(Rm); px[i] = v.x; pz[i] = v.z; } couche[i] = Math.min(1, Math.max(0, dw));   // l'ombre au sol et le niveau de détail suivent le bassin (la racine est fixe, le corps s'en éloigne)

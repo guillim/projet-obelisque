@@ -450,6 +450,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
+- 31 déc., Straussette : T1220 à T1225 à relire, passe des défauts (course, train, câlin, trottinette, moteurs, explosion).
 - 30 déc., orchestrator : T1100 à relire, page de test de charge pour iPhone, hors du jeu, en artefact privé ; aucun chiffre d'iPhone encore.
 - 29 déc., builder-visual : T759 (d'abord T757) à relire, Grand Prix : DRS derrière un adversaire (quatre lignes droites, pas au premier tour), 231 spectateurs, deux porteurs de drapeau, bouton « Quitter » ; `main` fusionnée dans la branche (textes du Grand Prix en dix langues).
 - 29 déc., builder-visual : T756 à relire, Grand Prix : cinq feux rouges puis verts au portique et en haut de l'écran, petite carte translucide du circuit.
