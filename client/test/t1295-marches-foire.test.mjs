@@ -1,4 +1,4 @@
-// T1252 : on monte à pied l'escalier et le quai du grand huit, et les marches de la grande roue, sans s'y enfoncer (capture de Paul, 31 déc.) ;
+// T1295 : on monte à pied l'escalier et le quai du grand huit, et les marches de la grande roue, sans s'y enfoncer (capture de Paul, 31 déc.) ;
 // passants, voitures et montures y sont arrêtés. Sur le vrai paquet du jardin, avec les solides de la foire.
 import fs from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -20,7 +20,7 @@ const marcher = (s, r, dx, dy, n, moi = true) => { let haut = 0; for (let i = 0;
 const moi = (x, y) => { const s = makeWalker(x, y, Math.PI / 2); s.z = 0; return s; };
 const XM = GARE.x + 6.5;
 
-describe('T1252 : marches de la foire', () => {
+describe('T1295 : marches de la foire', () => {
   it('la surface suit les marches dessinées, à moins de 17 cm', () => {
     // decor/foire-fixe.ts, `gare` : quatre marches de 30 cm, tous les 32 cm ; `roueFixe` : deux marches de 18 cm, tous les 35 cm
     for (let k = 0; k < 4; k++) expect(Math.abs(hauteurPente(XM, 135.6 - 0.2 - k * 0.32) - (1.45 - 0.3 * (k + 1)))).toBeLessThan(0.17);
