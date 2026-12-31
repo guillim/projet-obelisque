@@ -11951,3 +11951,32 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - **Autres replis relus** (`check.mjs`, `lots.mjs`) : rien à corriger. `lireDurees` : un fichier illisible à la lecture lève ; le `catch` ne couvre qu'un contenu invalide, le même pour tous les lots (l'archive abîmée fait échouer `unzip`, donc reprises puis arrêt). Le `catch` de `git` dans `check.mjs` ne sert qu'à l'empreinte de `--resume`.
 - **Vérifié.** `selection`, `lots`, `outils-essais`, `garde-base` : 122 essais verts ; les trois nouveaux rougissent sans la reprise et l'arrêt, celui de la commande aussi sans le seul branchement de `check.mjs`. Lot avec `--selection=pas-une-base` : rouge en 3,3 s, sans vitest. Types et `docs.mjs` verts.
 - **Non vérifié** : un raté passager réel sur GitHub ; vitest entier (GitHub) et essais de rendu non lancés.
+
+## T1240 : relief par lieu, repris de la PR 308 (31 décembre)
+
+- **Origine** : idée, format de grille et premier code d'OrqueStoique21 (T630, commit `35c96244c`, PR 308). Repris à la main sur `main`, sans fusion. Rien du commit suivant (T631 : métro, grille du marcheur lointain) ni de la spécification du quartier.
+- **Décisions du propriétaire (31 déc.)** : repartir de `main` ; pas de métro pour l'instant, on arrivera à la Butte par la carte, les rues viendront plus tard. **Police de la Butte (plaquage et menottes) : acceptée telle qu'écrite dans la spécification de la PR 308, sans limite ajoutée.** À inscrire dans `docs/regles/strictes.md` par la PR qui la construira ; ce n'est pas fait ici.
+- **Écarts avec T630** : le stade de Noël garde sa ligne dans `groundAt` (T630 le passait par la liste des reliefs) et le ruban du Grand Prix aussi ; tous deux passent avant un relief de lieu. Une grille abîmée est refusée dès la lecture du paquet : levée à l'ouverture, l'erreur tombait dans la boucle d'image. Détail : `docs/lieux/moteur.md`, « Relief in a zone ».
+- **Serveur** : il n'appelle pas `groundAt` et ne relaie aucune hauteur ; rien à redéployer. Chaque téléphone lit la même grille du même paquet.
+- **Mesure de `groundAt` sans relief** (node, 300 000 points tirés au sort, 15 passes, 4 lancements alternés sous verrou) : médiane 138,6 à 146,1 ns avant, 137,7 à 143,5 ns après ; minimum 118,5 à 121,2 puis 118,4 à 119,9. Écart sous le bruit. Empreinte des 900 000 valeurs (`groundAt` nu, puis `groundAt` et `reliefEn` avec ruban et stade posés) identique bit à bit.
+- **Essai** `relief-zone.test.ts` (8). Rouge sans chacun des branchements : ligne de `groundAt` 5 échecs, pose à l'ouverture 6, retrait à la fermeture 2, `reliefEn` 2, champ du paquet 1, contrôle du paquet 1.
+
+### Lecteurs du sol et relief de lieu (code lu, rien regardé à l'écran)
+
+Suivent déjà : personnes, foule et leurs ombres rondes, enfants, caméra à pied (`reliefEn`), roues et caisse des voitures qui roulent, débris, effets, ballons. Ignorent encore, en tout ou partie :
+
+- **Ombres du soleil** : la boîte d'ombre reste centrée à la hauteur 0 (`decor/ciel.ts:228`) ; en haut d'une butte, on en sort.
+- **Voitures** : ombre portée posée à plat (`cars.ts:1136`) ; hauteur des roues d'une voiture garée retenue une fois (`cars.ts:1082`), donc fausse si elle est dessinée avant l'ouverture du lieu ; caméra de conduite sans `reliefEn` (`jeu/rendu.ts:350`).
+- **Assombrissement au pied des murs** (`contact.ts:33`) : hauteur absolue, rien ne s'assombrit en haut.
+- **Corps couché, câlin au sol** (`personnages/calin.ts:200`) : une seule hauteur, à plat sur une pente.
+- **Hauteurs absolues** : `z` des solides, règles de caméra (`decor/devant.ts`) et maillages, arbres, façades lointaines du paquet portent eux-mêmes leur hauteur. La vue (`sightBlocked`) est en deux dimensions : une butte ne cache personne.
+- **Vue lointaine** : un joueur dans un lieu non ouvert sur mon téléphone est dessiné à la hauteur 0.
+- **Vitesse** : `shared/pentes.ts` est un système à part ; la pente d'un lieu ne freine ni ne pousse. Foule des concerts : non vérifiée.
+
+### Se téléporter dans un lieu sans rue, à 2 850 m : non, pas aujourd'hui (code lu, rien lancé)
+
+- **Le trajet, lui, le permettrait.** La carte accepte un point dans tout lieu ouvert (`jeu/teleport-plan.ts:41`) ; `allerZones` ferme tout puis charge le lieu visé (`jeu/zones.ts:126`), seul si aucune porte n'est en vue (`jeu/attente-lieu.ts:7`) ; le lieu visé passe outre la distance à sa porte (`zones/zones.ts:852`, `:880`) et s'ouvre (`:912`). 2 850 m tiennent sous `BORNE_M` (3 500, `shared/zones.ts:16`) ; le serveur admet toute aire du catalogue (`server/index.ts:57`).
+- **Le catalogue ne sait pas dire « sans rue ».** Tout lieu a une porte ; sans `parent`, il est rattaché à la place (`PARENT` -1, `shared/zones.ts:286`) ; le contrôle refuse alors une barrière (`client/test/lieu/chaine.mjs:72`), et des lisses ou une grille lèveraient une vraie porte de la place. S'il cache la place « sans murs », `auFond` lit `zones[-1]` et lève une erreur (`zones/zones.ts:431`).
+- **À changer** : une marque explicite (par exemple `isolee`) dans `ZoneCat`, la fiche et `lieu.py` ; pas de porte dans `PORTES`, `PARENT` et `NIVEAU` ; `chaine.mjs` qui l'accepte ; `auFond` qui tient la place pour cachée ; puis `proto` du lieu et `ZONES_PROTO` relevés, et le serveur redéployé à la main avant la page.
+
+Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire).
