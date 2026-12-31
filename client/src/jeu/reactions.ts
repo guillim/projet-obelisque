@@ -18,6 +18,7 @@ import { abri, lerpAngle, nowMs } from './etat';
 import { surMesJambes } from './jambes';
 import { jeSuisAssis } from './siege';
 import { net } from '../net';
+import { readStick } from '../input';
 import { bruitDansLaFoule, foule, foulesOublient, pasFoule } from './reactions-foule';
 import { enGeste } from './foule';
 import { ai, cars, crowd, DT, meBody, minds, PED_AMB, PED_N, pedGo, peds, promo, shown, SLOT_ME, SLOT_PED, walker, world } from './monde';
@@ -36,6 +37,8 @@ export const cles = new Int32Array(PED_N).fill(-1); const nuances = new Uint8Arr
 const grief = new Int32Array(PED_N).fill(K_ME - 1000), revu = new Uint8Array(PED_N), fuyait = new Uint8Array(PED_N);
 const pas = new Uint8Array(PED_N), allure = new Float64Array(PED_N);
 const AUCUN = K_ME - 1000;
+// poussé par d'autres, je ne suis venu vers personne : ma vitesse ne compte que si je l'ai voulue (stick, engin), un instant de plus après
+const VOULU_S = 0.3; let voulu = 0;
 let tic = 0;
 
 /** Chemin droit libre (marche à sec) et bourrade (moi seul : un autre téléphone ne la verrait pas) : donnés par pnj.ts. */
@@ -81,7 +84,9 @@ export function pasReactions(o: Outils): void {
   if (enNoel()) { for (let i = 0; i < PED_N; i++) { raz(reacs[i]); rendreAllure(i); } foulesOublient(); return; }
   nCauses = 0;
   // occupe couvre tout ce qui refuse la bourrade (pnj.ts : npcReady) et l'abri : ni prise, ni tête tournée pour rien
-  if (mode === 'foot' && meBody.down <= 0 && meBody.fly.ph === 0) cause(K_ME, walker.x, walker.y, walker.vx, walker.vy, !surMesJambes() || abri || hugLulled(K_ME) || !free(meBody) || meBody.sur > 0 || meBody.z > 0.05 || jeSuisAssis() || (posing.get(net.id) ?? 0) > nowMs);
+  const st = readStick(); voulu = st.x !== 0 || st.y !== 0 || !surMesJambes() ? VOULU_S : voulu - DT;
+  const v = voulu > 0 ? 1 : 0;
+  if (mode === 'foot' && meBody.down <= 0 && meBody.fly.ph === 0) cause(K_ME, walker.x, walker.y, walker.vx * v, walker.vy * v, !surMesJambes() || abri || hugLulled(K_ME) || !free(meBody) || meBody.sur > 0 || meBody.z > 0.05 || jeSuisAssis() || (posing.get(net.id) ?? 0) > nowMs);
   for (let j = 0; j < remotes.length; j++) { const r = remotes[j]; if (r.m === 0 && r.tilt <= 0.3) cause(RK(r.id), r.x, r.y, r.vx ?? 0, r.vy ?? 0, acts.has(r.id) || r.bh === 1 || (posing.get(r.id) ?? 0) > nowMs); }
   for (let i = 0; i < PED_N; i++) {
     const k = reacs[i];

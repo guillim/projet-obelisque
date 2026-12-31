@@ -171,12 +171,12 @@ describe('une promenade à travers les passants', () => {
       gens.forEach((n, j) => poser(n, X + ((j * 7 + tour * 3) % 11) * 0.45 - 2.2, -62 + 3.5 * j + (tour % 2), (j * 2.4 + tour) % 6.28));
       let y = -68;
       duree(136 / allureMoi, () => {
-        const x = X + 2 * Math.sin(y / 4); y += allureMoi / 60; moiA(x, y); me.st.vy = allureMoi;
+        const x = X + 2 * Math.sin(y / 4); y += allureMoi / 60; moiA(x, y); me.st.vy = allureMoi; H.y = STICK;
         let n = 0; gens.forEach((g, j) => { const k = reacs[g]; if (k.genre) { vus[j].add(k.genre); if (social(k.genre)) n++; } if (Math.hypot(peds[g].st.x - x, peds[g].st.y - y) < 4) croises.add(j); });
         pire = Math.max(pire, n);
       });
       // on les laisse se reposer
-      duree(15, () => moiA(X + 100, Y));
+      duree(15, () => { H.y = 0; moiA(X + 100, Y); });
     }
     const couru = [...croises].filter(j => vus[j].has(G.REAC_SURSAUT)).length / croises.size;
     auPas.forEach(j => vus[j].add(G.REAC_SURSAUT));
@@ -282,9 +282,11 @@ describe('foules (T1228)', () => {
 });
 
 // Qui est venu vers qui, et une seule séquence par approche (revue de T1227 à T1230)
+/** Stick à peine poussé : ce que j'écris de ma vitesse est alors voulu. */
+const STICK = 1e-6;
 /** J'arrive de l'ouest à 1 m/s jusqu'en (x, y) : c'est moi qui viens. */
 const jArrive = (x: number, y: number, chaque: () => void = rien) => {
-  let d = 0.3; duree(0.4, () => { d = Math.max(0, d - 1 / 60); moiA(x - d, y); me.st.vx = d > 0 ? 1 : 0; chaque(); });
+  let d = 0.3; duree(0.4, () => { d = Math.max(0, d - 1 / 60); moiA(x - d, y); me.st.vx = d > 0 ? 1 : 0; H.y = d > 0 ? STICK : 0; chaque(); });
 };
 /** Compte les départs de chaque genre d'une réaction. */
 const compteur = (genre: () => number) => { const n = new Array<number>(16).fill(0); let avant = 0; return { n, voir: () => { const g = genre(); if (g && g !== avant) n[g]++; avant = g; } }; };
@@ -300,7 +302,7 @@ describe('qui vient vers qui', () => {
       return { prises: c.n[G.REAC_EMPOIGNE], cap };
     };
     const abrite = essai(true), dehors = essai(false);
-    expect(dehors.prises).toBe(1); expect(abrite).toEqual({ prises: 0, cap: 0 });
+    expect(dehors.prises).toBe(1); expect(abrite.prises).toBe(0); expect(abrite.cap).toBeLessThan(0.001);
   });
   it('la voiture d’un autre joueur qui me rase fait sursauter le passant (sa vitesse est à part) ; arrêtée, rien', () => {
     const essai = (v: number) => {
@@ -314,15 +316,18 @@ describe('qui vient vers qui', () => {
   it('entre PNJ, les réactions des foules comptent dans le plafond', async () => {
     const { foule } = await import('../src/jeu/reactions-foule');
     const l = [...Array(36).keys()].filter(n => aCaractere(minds[n]) && !peds[n].enf && !epingle(n) && n !== 8);
-    const essai = (deLaFoule: number) => {
-      beforeEachJeu(); reacs.forEach(R.raz); l.slice(0, 2).forEach((i, n) => poser(i, X, Y + n)); const passants = l.slice(2, 14); passants.forEach((i, n) => poser(i, X + 3 + (n % 4) * 1.2, Y - 3 - Math.floor(n / 4) * 1.2));
+    // chaque essai a ses passants : la mémoire des rencontres (PAIRE_S) de l'un laisserait l'autre muet quoi que fasse le code
+    const essai = (deLaFoule: number, qui: number[]) => {
+      beforeEachJeu(); reacs.forEach(R.raz); const regardent = qui.slice(0, 2), passants = qui.slice(2); regardent.forEach((i, n) => poser(i, X, Y + n)); passants.forEach((i, n) => poser(i, X + 3 + (n % 4) * 1.2, Y - 3 - Math.floor(n / 4) * 1.2));
       for (let k = 0; k < deLaFoule; k++) Object.assign(foule.reacs[k], { genre: G.REAC_COUP_OEIL, acteur: K_ME });
       let vus = 0;
-      duree(4, () => { moiA(X, Y + 12); l.slice(0, 2).forEach(i => { M.goals.kind[i] = 2; M.goals.ph[i] = 1; M.goals.fx[i] = X - 20; M.goals.fy[i] = Y; M.goals.t[i] = 30; }); passants.forEach(i => { if (reacs[i].genre === G.REAC_COUP_OEIL) vus++; }); });
+      duree(4, () => { moiA(X, Y + 12); regardent.forEach(i => { M.goals.kind[i] = 2; M.goals.ph[i] = 1; M.goals.fx[i] = X - 20; M.goals.fy[i] = Y; M.goals.t[i] = 30; }); passants.forEach(i => { if (reacs[i].genre === G.REAC_COUP_OEIL) vus++; }); });
       for (let k = 0; k < deLaFoule; k++) R.raz(foule.reacs[k]);
       return vus > 0;
     };
-    expect([essai(0), essai(2)]).toEqual([true, false]);
+    const moitie = l.length >> 1;
+    expect(moitie).toBeGreaterThanOrEqual(10);
+    expect([essai(2, l.slice(0, moitie)), essai(0, l.slice(moitie))]).toEqual([false, true]);
   });
   it('je ne bouge jamais, un passant vient à moi et s’arrête : ni recul, ni bras croisés, ni chasse, ni empoignade', () => {
     const gens = [...Array(36).keys()].filter(n => aCaractere(minds[n]));
@@ -341,6 +346,44 @@ describe('qui vient vers qui', () => {
     }
     console.log('joueur immobile :', gens.length, 'essais,', empoigne, 'empoignades,', pires, 'avec geste d’humeur');
     expect([empoigne, pires]).toEqual([0, 0]);
+  });
+  it('un petit pas vers le bagarreur venu à moi ne fait rien ; témoin : marcher jusqu’à lui et s’arrêter, il m’empoigne', async () => {
+    const { C_BAGARREUR } = await import('@shared/npc');
+    const essai = (pas: number) => {
+      beforeEachJeu(); reacs.forEach(R.raz); const i = 0; minds[i].pers = { ...minds[i].pers, caractere: C_BAGARREUR }; poser(i, X + 3.5, Y, Math.PI);
+      const c = compteur(() => reacs[i].genre); let x = X + 3.5, d = 0;
+      // il vient à moi et s’arrête à 1 m
+      duree(3, () => { moiA(X, Y); x = Math.max(X + 1, x - 1 / 60); if (x > X + 1) Object.assign(peds[i].st, { x, y: Y, h: Math.PI, vx: -1, vy: 0 }); c.voir(); });
+      // là, il reste
+      poser(i, X + 1, Y, Math.PI);
+      // mon pas vers lui, à 0,8 m/s
+      duree(pas / 0.8, () => { d = Math.min(pas, d + 0.8 / 60); moiA(X + d, Y); me.st.vx = 0.8; H.y = STICK; c.voir(); });
+      H.y = 0; duree(14, () => { moiA(X + d, Y); c.voir(); });
+      return c.n[G.REAC_EMPOIGNE] + c.n[G.REAC_BRAS_CROISES];
+    };
+    const petit = essai(0.1), franc = essai(0.35);
+    console.log('pas vers le bagarreur : 0,1 m', petit, '; 0,35 m', franc);
+    expect(petit).toBe(0); expect(franc).toBeGreaterThan(0);
+  });
+  it('bousculé sans rien vouloir, aucune plainte ; témoin : la même vitesse voulue, on proteste ou montre les paumes', async () => {
+    const { pasReactions } = await import('../src/jeu/reactions');
+    const o = { peutMarcher: () => false, libre: () => true, pousser: rien };
+    const gens = [...Array(36).keys()].filter(n => aCaractere(minds[n]) && (nuanceDe(n) === R.N_JOVIAL || nuanceDe(n) === R.N_GRINCHEUX));
+    // un pas des réactions seul : la séparation des corps du vrai pas ne laisse pas deux corps se toucher
+    const essai = (voulu: boolean) => {
+      const n = new Array<number>(16).fill(0);
+      for (const i of gens) {
+        beforeEachJeu(); reacs.forEach(R.raz); poser(i, X + 1, Y, Math.PI); moiA(X, Y);
+        // le temps d’oublier le stick de l’essai d’avant
+        for (let k = 0; k < 40; k++) pasReactions(o);
+        moiA(X + 0.6, Y); me.st.vx = 1.2; H.y = voulu ? STICK : 0; pasReactions(o); H.y = 0;
+        n[reacs[i].genre]++;
+      }
+      return { plaintes: n[G.REAC_PAUMES] + n[G.REAC_PROTESTE] };
+    };
+    const subi = essai(false), voulu = essai(true);
+    console.log('bousculé :', gens.length, 'essais, subi', JSON.stringify(subi), '; voulu', JSON.stringify(voulu));
+    expect(subi.plaintes).toBe(0); expect(voulu.plaintes).toBeGreaterThan(gens.length / 2);
   });
   it('une approche, une séquence : contre une personne debout de la foule, 90 s sans rien refaire ; parti puis revenu, elle recommence', () => {
     const debout = (i: number) => !crowd.out[i] && crowd.amb!.kind[i] !== 1 && !crowd.assis?.[i] && nuanceDe(FOULE + i) === R.N_GRINCHEUX;

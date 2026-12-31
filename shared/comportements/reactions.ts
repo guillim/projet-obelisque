@@ -22,6 +22,7 @@ export const EPAULE_M = 0.8, TOUCHE_M = 0.6;            // m : passer tout près
 export const PLANTE_M = 1.2, LACHE_M = 1.8;             // m : planté là (hystérésis)
 export const PLANTE_V = 0.4, REPART_V = 1;              // m/s : arrêté ; il repart
 export const VENU_V = 0.3;                              // m/s : la cause vient d'elle-même vers moi ; sinon c'est moi qui suis venu
+export const VENU_M = 0.2;                              // m : chemin fait de lui-même vers moi pour que le temps planté compte
 export const PARTI_M = 3, PARTI_S = 5;                  // m, s : vraiment parti ; la séquence du planté peut recommencer
 export const FACE_M = 1.7, FACE_V = 1.2;                // m, m/s : à l'arrêt, il se tourne vers qui vient lentement
 export const SUIT_M = 4, SUIT_T = 4;                    // m, s : suivi de près dans le dos
@@ -61,8 +62,8 @@ export interface Reac {
   vu: number;                                     // rencontre en cours : 1 coup d'œil donné, 2 près (salut)
   /** s depuis qu'il a été à l'arrêt ; s planté devant lui ; étapes faites de la séquence du planté (0 à 3) ; s de suivi, et son étape */
   debout: number; plante: number; averti: number; suit: number; etapeS: number;
-  /** la cause est venue d'elle-même près de lui ; contre qui la séquence a été jouée, et depuis combien de s il est parti */
-  venu: boolean; seq: number; loin: number;
+  /** la cause est venue d'elle-même près de lui, et le chemin qu'elle a fait (au plus VENU_M) ; contre qui la séquence a été jouée, et depuis combien de s il est parti */
+  venu: boolean; pas: number; seq: number; loin: number;
   attend: number; suivant: number; suivantD: number; suivantPasse: boolean;
   ordre: number; ot: number; ox: number; oy: number; ov: number; ofh: number; ofa: boolean;
   /** vrai un seul pas : la bourrade qui suit l'empoignade */
@@ -73,12 +74,12 @@ export interface Reac {
   entre: boolean; impose: boolean;
 }
 export function makeReac(graine: number): Reac {
-  return { genre: 0, t: 0, d: 0, vers: 0, r: (Math.imul(graine + 1, 0x9E3779B1) >>> 0) || 1, acteur: -99, dist: 99, reposS: 0, reposR: 0, vu: 0, debout: 0, plante: 0, averti: 0, suit: 0, etapeS: 0, venu: false, seq: -99, loin: 0,
+  return { genre: 0, t: 0, d: 0, vers: 0, r: (Math.imul(graine + 1, 0x9E3779B1) >>> 0) || 1, acteur: -99, dist: 99, reposS: 0, reposR: 0, vu: 0, debout: 0, plante: 0, averti: 0, suit: 0, etapeS: 0, venu: false, pas: 0, seq: -99, loin: 0,
     attend: 0, suivant: 0, suivantD: 0, suivantPasse: false, ordre: 0, ot: 0, ox: 0, oy: 0, ov: 0, ofh: 0, ofa: false, pousse: false, tient: 0, entre: false, impose: false };
 }
 /** Tout oublier (rang qui change de personne, monde qui change). */
 export function raz(k: Reac): void {
-  k.genre = k.t = k.d = k.reposS = k.reposR = k.vu = k.debout = k.plante = k.averti = k.suit = k.etapeS = k.attend = k.suivant = k.ordre = k.ot = k.tient = k.loin = 0;
+  k.genre = k.t = k.d = k.reposS = k.reposR = k.vu = k.debout = k.plante = k.averti = k.suit = k.etapeS = k.attend = k.suivant = k.ordre = k.ot = k.tient = k.loin = k.pas = 0;
   k.acteur = k.seq = -99; k.dist = 99; k.pousse = k.entre = k.impose = k.venu = false;
 }
 const alea = (k: Reac) => { k.r = (Math.imul(k.r, 1664525) + 1013904223) >>> 0; return k.r / 4294967296; };
@@ -137,17 +138,22 @@ export function pasReaction(k: Reac, tous: readonly Reac[], s: Sujet, a: Acteur 
   // une approche, une séquence : elle ne recommence que si celui contre qui elle a été jouée est vraiment parti
   if (k.averti > 0 && (!a || a.id !== k.seq || det.hypot(a.x - s.x, a.y - s.y) > PARTI_M)) { if ((k.loin += dt) >= PARTI_S) { k.averti = 0; k.seq = -99; } }
   else k.loin = 0;
-  if (!a) { k.acteur = -99; k.dist = 99; k.vu = 0; k.venu = false; k.debout = k.plante = k.suit = k.etapeS = 0; return; }
-  if (a.id !== k.acteur) { k.acteur = a.id; k.dist = 99; k.vu = 0; k.venu = false; k.plante = k.suit = k.etapeS = 0; }
+  if (!a) { k.acteur = -99; k.dist = 99; k.vu = 0; k.venu = false; k.pas = 0; k.debout = k.plante = k.suit = k.etapeS = 0; return; }
+  if (a.id !== k.acteur) { k.acteur = a.id; k.dist = 99; k.vu = 0; k.venu = false; k.pas = 0; k.plante = k.suit = k.etapeS = 0; }
   k.debout = s.v < 0.25 ? 0 : k.debout + dt;
   const dx = a.x - s.x, dy = a.y - s.y, d = det.hypot(dx, dy), avant = k.dist; k.dist = d;
-  if (d > OUBLI_M) { k.vu = 0; k.venu = false; return; }
+  if (d > OUBLI_M) { k.vu = 0; k.venu = false; k.pas = 0; return; }
   const vers = det.atan2(dy, dx), va = det.hypot(a.vx, a.vy), n = d > 0.01 ? d : 0.01;
   // vitesse de la cause vers moi (> 0 : elle vient), et ce que je vois devant moi
   const vient = -(a.vx * dx + a.vy * dy) / n, devant = (det.cos(s.h) * dx + det.sin(s.h) * dy) / n;
   const approche = avant > 90 ? vient > 0.3 : d < avant - 0.001;
   // qui est venu vers qui : on ne s'en prend qu'à qui s'est approché de lui-même
-  if (d >= LACHE_M) k.venu = false; else if (d < FACE_M && vient > VENU_V) k.venu = true;
+  if (d >= LACHE_M) { k.venu = false; k.pas = 0; }
+  else {
+    // chemin net : reculer le défait ; un petit pas ne suffit pas
+    if (vient > VENU_V || vient < -VENU_V) k.pas = Math.max(0, Math.min(VENU_M, k.pas + vient * dt));
+    if (d < FACE_M && vient > VENU_V) k.venu = true;
+  }
 
   // il attendait que la cause soit passée (grincheux bousculé)
   if (k.suivantPasse && k.suivant !== 0 && k.genre === 0 && d > avant && d > 1) { const g = k.suivant; k.suivant = 0; k.suivantPasse = false; lancer(k, tous, s, g, vers, true); }
@@ -186,7 +192,7 @@ export function pasReaction(k: Reac, tous: readonly Reac[], s: Sujet, a: Acteur 
   // ne compte que de près. Qui entre dedans en marchant le laisse s'écarter.
   const pris = k.plante > 0, compte = k.plante > 0.001;
   if (k.venu && k.debout < 2 && !s.garde && d < (pris ? LACHE_M : FACE_M) && va < (pris ? REPART_V : FACE_V) && !(d < 0.8 && va > PLANTE_V)) {
-    plante(k, tous, s, vers, d < (compte ? LACHE_M : PLANTE_M) && va < (compte ? REPART_V : PLANTE_V) ? dt : 0, a.occupe); return;
+    plante(k, tous, s, vers, d < (compte ? LACHE_M : PLANTE_M) && va < (compte ? REPART_V : PLANTE_V) && k.pas >= VENU_M ? dt : 0, a.occupe); return;
   }
   k.plante = 0;
 
