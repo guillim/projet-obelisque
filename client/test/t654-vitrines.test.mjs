@@ -19,7 +19,8 @@ const REGLES = [[/fleuriste/, ['fleurs']], [/primeur/, ['primeur']], [/supermarc
   [/serrur/, ['cles']], [/intérim/, ['emploi']], [/immobilier|assurance/, ['agence']], [/caviste/, ['cave']], [/laverie|pressing/, ['laverie']], [/animalerie/, ['animaux']], [/voyages/, ['voyages']]];
 const NEUFS = ['fleurs', 'primeur', 'epicerie', 'cave', 'laverie', 'animaux', 'voyages', 'motos', 'agence', 'emploi', 'cles', 'outils', 'billard'];
 // v3 rebâti dans cet arbre de travail (27 déc.) : 1 525 492 octets ; part de B980 : 60 000
-const OCTETS_V3 = 1525492, PART = 60000;
+// T1310 : la saleté des façades, 38 396 octets de la v14 à la v15, n'est pas prise sur la part des vitrines
+const OCTETS_V3 = 1525492, PART = 60000, SALETE = 38396;
 
 const [OX, OY] = style.repere, CAP = (style.repere[2] - 90) * Math.PI / 180, c = Math.cos(CAP), s = Math.sin(CAP);
 const R = JSON.parse(lire('../../tools/lieux/maubeuge2/rangees.json')).rangees, RECENTS = (style.recents ?? []).map(([x, y]) => [OX + x * c - y * s, OY + x * s + y * c]);
@@ -76,7 +77,7 @@ describe('B980 : vitrines des métiers de quartier dans `maubeuge2`', () => {
   it('le paquet est monté de version et tient dans sa part (60 000 octets de plus que le v3)', () => {
     expect(fiche.paquet.version).toBeGreaterThanOrEqual(4);
     const octets = fs.statSync(new URL(`../public/zones/maubeuge2-v${fiche.paquet.version}.txt`, import.meta.url)).size;
-    expect(octets).toBeLessThanOrEqual(OCTETS_V3 + PART);
+    expect(octets).toBeLessThanOrEqual(OCTETS_V3 + PART + SALETE);
     expect(octets).not.toBe(OCTETS_V3);
   });
 });

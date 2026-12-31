@@ -2,7 +2,7 @@
   "//": "T656. Fin de la rue de Maubeuge, de la porte de `maubeuge3` au boulevard de la Chapelle (non compris) : flanc de la gare du Nord, passerelle, Lariboisière, viaduc du métro au bout. Dessin dans le repère de la porte (y = le cap de la rue, x vers l'est) ; la rue tourne de 28 degrés à gauche au carrefour Ambroise-Paré (y 120).",
   "rang": 35,
   "paquet": {
-    "version": 13,
+    "version": 14,
     "constructeur": "chapelle",
     "releve": {
       "bbox": [
@@ -19,6 +19,7 @@
       ]
     },
     "style": {
+      "salete": true,
       "genre": "rue",
       "repere": [
         1355.4,

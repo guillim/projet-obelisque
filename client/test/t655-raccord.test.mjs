@@ -3,6 +3,7 @@
 // libre de `maubeuge3` avant la porte de `maubeuge4` (un rang garé était à 2,8 m de sa bordure, 3,5 m entre les deux rangs).
 import fs from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { empreinte, SALIS } from './lieu/empreintes.mjs';
 import { charger } from './lieu/index.mjs';
 import { sol } from './lieu/raccord.mjs';
 import { HORS_JEU, ZONES } from './lieu/index.mjs';
@@ -86,5 +87,10 @@ describe('T655 : raccord de maubeuge2 et de maubeuge3', () => {
     expect(gauche.length).toBeGreaterThanOrEqual(2); expect(droite.length).toBeGreaterThanOrEqual(3);
     // d'axe en axe : 5,3 m avant (3,5 m de file pour des voitures de 1,8 m), 6,7 m maintenant (4,9 m de file)
     expect(Math.min(...droite) - Math.max(...gauche)).toBeGreaterThan(6.5);
+  });
+
+  // T1310 : `maubeuge2` montre des murs de `maubeuge3` avec son propre atlas, et l'inverse : sali d'un seul côté, le mur changeait de lumière à la porte
+  it('les deux paquets portent la même image de façade, salie', () => {
+    const image = p => empreinte(p.tex.find(q => q.nom === 'facade')); expect([image(P), image(M)]).toEqual([SALIS.maubeuge2.facade, SALIS.maubeuge3.facade]); expect(image(P)).toBe(image(M));
   });
 });
