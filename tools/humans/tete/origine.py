@@ -37,7 +37,7 @@ class Tete:
     def __init__(s,m):
         s.m=m;_,pos,uv,_,_,L=foule.geo(geometrie(m));zone=(uv[:,1]>2/3)&(uv[:,0]<=.5);s.px=uv*[1024,1536]-[0,1024];s.p=np.stack([-pos[:,2]*100,(pos[:,1]-OEIL[m][1])*100,(pos[:,0]-OEIL[m][0])*100],1).astype(float)
         c=carte(m,'c')[1024:,:512,:3];r=carte(m,'r')[...,0];r=np.asarray(Image.fromarray(r.astype(np.float32)).resize((1024,1536),Image.BILINEAR));s.C=np.dstack([c,r[1024:,:512]])
-        T=np.concatenate([t for c,t in L if not c]).astype(int);T=T[zone[T].all(1)];c=s.px[T].mean(1);s.oeuf=T[(c[:,1]>440)&(c[:,0]>100)&(c[:,0]<170)&(np.abs(s.p[T].mean(1)[:,1])<2.5)];s.T=T[~(c[:,1]>425)&~((c[:,0]<175)&(c[:,1]>300))]
+        T=np.concatenate([t for c,t in L if not c]).astype(int);T=T[zone[T].all(1)];c=s.px[T].mean(1);s.oeuf=T[(c[:,1]>440)&(c[:,0]>100)&(c[:,0]<170)&(np.abs(s.p[T].mean(1)[:,1])<2.5)];s.T=T[~(c[:,1]>425)&~((c[:,0]<175)&(c[:,1]>300)&((s.p[T].mean(1)[:,1]>-8.5)))]
         s.poil=s.chevelu(s.T);s.fond=np.zeros(len(s.T),bool)
         # l'orbite : une étoile de triangles ferme l'œil derrière le globe, ce n'est pas de la peau
         for cx in(219,293): s.fond|=(np.hypot(s.px[s.T][...,0]-cx,s.px[s.T][...,1]-145.7)<1.6).any(1)

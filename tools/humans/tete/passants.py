@@ -23,6 +23,9 @@ CACHE=.9
 PEAU=[.9,1.05,1.24]
 # corps dont la chevelure d'origine cache le cou
 NU={'f3'}
+# collier peint sur la peau du corps (place dans l'atlas de tête, 512 px, moitié gauche) : trop fin pour la carte de la tête, il reste celui du corps, et la tête sculptée s'arrête `MARGE` (rad, vu de l'axe du cou) au-dessus
+COLLIER={'f1':[(66,307),(110,322),(150,340),(200,362),(256,380)],'f2':[(66,309),(134,316),(180,330),(210,342),(256,354)]}
+MARGE=.1
 def base():
     """La tête du héros avant allègement : ses pièces, ses cils, ses yeux, et les 68 repères (sommet de la peau le plus proche, et l'écart)."""
     MA=json.load(open('maille.json'));K=np.load('meches.npz');G={g['nom']:dict(p=de(g['p'],'<f4').reshape(-1,3).astype(float),no=de(g['no'],'i1').reshape(-1,3)/127,uv=de(g['uv'],'<f4').reshape(-1,2).astype(float),i=de(g['i'],'<u2').reshape(-1,3).astype(int),ao=de(g['ao'],'u1')/255,
@@ -33,7 +36,7 @@ class Cou:
     """Surface du cou d'un corps du paquet, vue d'un point bas de son axe : rayon par direction, et site du bord de la zone de tête (ce que le col cache)."""
     def __init__(s,m):
         _,pos,uv,qb,qw,L=foule.geo(geometrie(m));T=T0=np.concatenate([l[1] for l in L if not l[0]]).astype(int);s.pos,s.bi,s.bw=pos,qb,qw;_,so_=np.unique(pos.round(5),axis=0,return_inverse=True);s.nrm=normales(pos,T,so_.ravel())
-        z=(uv[:,1]>.66668)&(uv[:,0]<=1.5);T=T[z[T].all(1)];ys=pos[np.unique(T)];s.bas=ys[:,1].min();s.M=trimesh.Trimesh(pos,T,process=False)
+        z=s.zone=(uv[:,1]>.66668)&(uv[:,0]<=1.5);T=T[z[T].all(1)];ys=pos[np.unique(T)];s.bas=ys[:,1].min();s.M=trimesh.Trimesh(pos,T,process=False)
         # l'axe du cou, à l'aplomb du milieu de sa section : mesuré par rapport aux yeux, le col cachant la nuque de plusieurs corps
         s.c=np.array([OEIL[m][0]-(.077 if m[0]=='h' else .085),s.bas-.05,0.])
         nF,nT=96,120;s.th=np.linspace(-.3,1.35,nT);ph=(np.arange(nF)+.5)/nF*2*np.pi-np.pi;F_,H_=np.meshgrid(ph,s.th,indexing='ij');D=np.stack([np.cos(H_)*np.cos(F_),np.sin(H_),np.cos(H_)*np.sin(F_)],-1).reshape(-1,3)
@@ -46,10 +49,27 @@ class Cou:
         s.R=np.concatenate([R[-3:],R,R[:3]]);s.R=flou(s.R,(.7,1.));
         if m in NU: th,rc_=s.col(pos,T0[~z[T0].any(1)],ph);s.site=np.maximum(s.site,th)
         if m in NU: c_=np.cos(s.th);R=np.minimum(R,rc_[:,None]/c_);s.R=np.concatenate([R[-3:],R,R[:3]]);s.R=flou(s.R,(.7,1.))
+        if m in COLLIER:
+            q=Tete(m).lieu(COLLIER[m]);q=np.stack([OEIL[m][0]+q[:,2]*.01,OEIL[m][1]+q[:,1]*.01,-q[:,0]*.01],1)-s.c;a=np.abs(np.arctan2(q[:,2],q[:,0]));k=np.argsort(a);s.site=np.maximum(s.site,np.interp(np.abs(ph),a[k],np.arctan2(q[:,1],np.hypot(q[:,0],q[:,2]))[k])+MARGE)
         s.site3=flou(np.concatenate([s.site[-3:],s.site,s.site[:3]]),.8);s.nF=nF
         # sous le bord, la peau descend droit dans le vêtement sur 1,4 cm : arrêtée au bord, elle laissait voir le jour entre deux dents de l'encolure
         s.dep=np.zeros(nF+6)
         for i,t in enumerate(s.site3): r=np.interp(t,s.th,s.R[i])*np.cos(t);k=s.th<t;s.R[i][k]=r*.97/np.cos(s.th[k]);s.dep[i]=t-.014*np.cos(t)**2/r
+    def sous(s,p):
+        """plus bas que le bord de la tête sculptée ?"""
+        d=p-s.c;return np.arctan2(d[:,1],np.hypot(d[:,0],d[:,2]))<np.interp((np.arctan2(d[:,2],d[:,0])+np.pi)/(2*np.pi)*s.nF+2.5,np.arange(s.nF+6),s.site3)
+    def ecarter(s,p,w):
+        """Au-dessus du bord, la peau sculptée passe à 2,5 mm au moins de celle du corps qui reste dessous ; plus bas, elle rentre d'au moins 2 mm : les deux peaux mêlées se voyaient en éclats."""
+        S=Surface(s.pos,s.M.faces);so=s.sous(p);k=np.where(w>0)[0];so=so[k];p=p.copy();f_=np.where(so,1,sm(0,.3,w[k]))
+        for _ in range(3): q,_d,f,_w=S.pres(p[k]);h=((p[k]-q)*S.N[f]).sum(1);p[k]+=S.N[f]*(np.where(so,np.minimum(-.002-h,0),np.maximum(.0025-h,0))*f_)[:,None]
+        return p
+    def dessous(s,m):
+        """Sommets du corps à garder sous un collier, à tous les niveaux : ceux des triangles de peau dont un coin est plus bas que le bord de la tête sculptée."""
+        g=np.zeros(len(s.pos),bool);bas=s.sous(s.pos)
+        for n in range(3):
+            for coupe,t in foule.geo(geometrie(m),n)[-1]:
+                if not coupe: t=t.astype(int);t=t[s.zone[t].all(1)&bas[t].any(1)&(s.pos[t][:,:,1].max(1)<OEIL[m][1]-.09)];g[t]=True
+        return g
     def normale(s,p):
         """celle du corps, au plus près : la lumière ne casse pas là où la tête s'arrête"""
         d,i=cKDTree(s.pos).query(p,k=4);w=1/(d+.003)**2;return nm((s.nrm[i]*w[...,None]).sum(1))
@@ -98,9 +118,9 @@ def etaler(uvp,T):
 def bords(a,plein):
     """Prolonge chaque pièce de la carte dans le vide : sans cela le fond passe sur les coutures."""
     i=EDT(~plein,return_distances=False,return_indices=True);return a[tuple(i)]
-def couleur(te,x,T,DP,tri,bar,iris):
+def couleur(te,x,T,DP,tri,bar,iris,bas):
     """La carte de couleur d'un visage : la peau d'origine lue au point le plus proche ; alpha : moitié de la part cachée par le poil. Rend aussi la teinte moyenne de ses cheveux (linéaire)."""
-    ou=tri>=0;t=T[tri[ou]];w=bar[ou][...,None];p=(x[t]*w).sum(1);poche=1-(DP[t]*w[...,0]).sum(1);S=Surface(te.p,te.T[~te.fond]);tt=te.T[~te.fond];px=np.zeros((len(p),2))
+    ou=tri>=0;t=T[tri[ou]];w=bar[ou][...,None];p=(x[t]*w).sum(1);t_,b_,part=bas;k=part[ou]>0;p[k]+=((x[t_[ou][k]]*b_[ou][k][...,None]).sum(1)-p[k])*part[ou][k][:,None];poche=1-(DP[t]*w[...,0]).sum(1);S=Surface(te.p,te.T[~te.fond]);tt=te.T[~te.fond];px=np.zeros((len(p),2))
     for i in range(0,len(p),60000): _,_,f,W=S.pres(p[i:i+60000],6);px[i:i+60000]=(te.px[tt[f]]*W[...,None]).sum(1)
     q=te.lire(px);c=lin(q[:,:3]/255);cov=sm(.12,.88,q[:,3]/255);ch=np.median(c[cov>.95],0);k=cov*CACHE;peau=np.median(c[(cov<.05)&(poche<.1)],0)
     # ce que le nuanceur pose sur la part cachée (tete-heros.ts, COULEUR) ; la peau de la carte compense, pour que la somme rende la teinte d'origine
@@ -110,12 +130,12 @@ def couleur(te,x,T,DP,tri,bar,iris):
     return m,ch
 # la clarté moyenne que le nuanceur donne au poil peint, inversée : 0,38 + 0,7 × (1 − CACHE)
 CLAIR_POIL=1/(.38+.7*(1-CACHE))
-def relief(tri,bar,rac):
-    """La carte de relief, commune : celle du héros (relief, brillance, creux), qui s'efface au raccord avec le corps (la joueuse, au cou le plus découvert, le mesure)."""
+def relief(tri,bar,rac,mat):
+    """La carte de relief, commune : celle du héros (relief, brillance, creux), qui s'efface au raccord avec le corps (la joueuse, au cou le plus découvert, le mesure) ; `mat` : cou et poitrine, aussi mats que la peau des corps, sans quoi ils paraissent mouillés."""
     im=lambda f,s:np.asarray(Image.open(f'page/{f}.png').convert('RGB').resize((s,s),Image.LANCZOS),np.float32)/255;m=np.zeros((H,A,4),np.float32);m[...]=[.5,.5,.6,1];r=im('peau_r',1024);m[:1024]=np.dstack([im('peau_n',1024)[...,:2],r[...,1],r[...,0]])
     r=im('dos_r',256);a,b,l,h=ZONE['dos'];m[b:b+h,a:a+l]=np.dstack([im('dos_n',256)[...,:2],np.full((h,l,1),.56),r[...,:1]])
     for z,v in(('iris',[.5,.5,.6,1]),('blanc',[.5,.5,.6,1]),('dent',[.5,.5,.30,1]),('gencive',[.5,.5,.38,1])): a,b,l,h=ZONE[z];m[b:b+h,a:a+l]=v
-    ou=tri>=0;r=np.zeros((H,A));r[ou]=(rac[tri[ou]]*bar[ou]).sum(1);r=bords(r,ou)[...,None];r[1024:,256:]=0;return m*(1-r)+np.array([.5,.5,.6,1])*r
+    ou=tri>=0;r=np.zeros((H,A,2));r[ou]=(np.stack([rac,mat],-1)[tri[ou]]*bar[ou][...,None]).sum(1);r=bords(r,ou);r[1024:,256:]=0;m=m*(1-r[...,:1])+np.array([.5,.5,.6,1])*r[...,:1];m[...,2]+=(1-m[...,2])*r[...,1];return m
 def main(sortie,R):
     G,cil,cd,yx,LM=base();nv=len(VISAGES);dans=lambda z,uv:(np.array(ZONE[z][:2])+uv*np.array(ZONE[z][2:]))/[A,H]
     # ---- peau : allégée une fois ; cou coupé sous le col
@@ -126,25 +146,28 @@ def main(sortie,R):
     # ---- bouche : idem ; yeux : des grilles ; fond de la bouche
     bo,Tb=bouche(G,dans);Lb=allege(bo['p'],Tb,np.concatenate([bo['no'],bo['uv']*4]+[e for e in bo['m']],1),[.12]*3+[.5]*2+[.1]*15,[R['bouche']],[0])[0];s_=trimesh.creation.uv_sphere(count=[6,8]);cav=s_.vertices*[2.7,2.5,3.7]+[0,-4.2,4.9]
     # ---- chaque visage : la peau couchée sur celle du corps, le cou dans son vêtement
-    C0=yx.mean(0);P0=pe['p']-C0;DH=dehors(P0,TT,soude);DV=DH[soude];ec,rang=cKDTree(P0).query(LM-C0);ecart=P0[rang]-(LM-C0);tri,bar=etaler(uvp,TT);rac=None;F_={};ca={}
-    # une poche touche la peau par un triangle, plus long une fois la maille allégée : près du bord, elle prend la normale, l'ombre et la teinte du dehors, sinon un coin sombre dépasse aux commissures
-    ed_,ei_=cKDTree(P0[DV]).query(P0);DP=1-~DV*sm(.25,.8,ed_);lisse=np.where(~DV&(ed_<.8),np.where(DV)[0][ei_],np.arange(len(P0)));lev=[i for i in range(48,68)]
+    C0=yx.mean(0);P0=pe['p']-C0;DH=dehors(P0,TT,soude);DV=DH[soude];ec,rang=cKDTree(P0).query(LM-C0);ecart=P0[rang]-(LM-C0);tri,bar=etaler(uvp,TT);
+    # au cou, la carte est lue sur la maille allégée, celle qu'on voit : lue sur la maille fine, un collier peint y ondulait d'un triangle à l'autre
+    t0,b0=etaler(uvp,Lp[0]);h_=np.where(tri>=0,(pe['p'][:,1][TT[tri]]*bar).sum(-1),0);bas=(Lp[0][t0],b0,np.where(t0>=0,sm(-7.5,-9.5,h_),0))
+    rac=None;F_={};ca={}
+    # une poche touche la peau par un triangle, plus long une fois la maille allégée : près du bord, elle prend la normale, l'ombre et la teinte du dehors, sinon un coin sombre dépasse aux commissures (`cm_` : la bouche s'y assombrit plus loin encore)
+    ed_,ei_=cKDTree(P0[DV]).query(P0);cm_=sm(1.8,.9,np.linalg.norm(P0[:,None]-P0[rang[[48,54]]],axis=2).min(1));DP=1-~DV*sm(.25+.45*cm_,.8+.5*cm_,ed_);lisse=np.where(~DV&(ed_<.8),np.where(DV)[0][ei_],np.arange(len(P0)));lev=[i for i in range(48,68)]
     for v in VISAGES:
         co=CORPS.get(v,v);te=Tete(co);X,(ech,Rt,tr),_=coucher(te,P0[pr],soude[TT],DH,soude[rang],ecart);x=X[soude];OX,OY=OEIL[co]
         place=lambda p,OX=OX,OY=OY:np.stack([OX+p[...,2]*.01,OY+p[...,1]*.01,-p[...,0]*.01],-1);sim=lambda p,ech=ech,Rt=Rt,tr=tr:ech*(p-C0)@Rt.T+tr
         # (le col de f3 bâille : son cou y va un peu plus large)
-        # le raccord n'est à l'air que sur la joueuse, au cou découvert ; ailleurs le bord est sous le vêtement
-        cou=Cou(co);pb,w=cou.coucher(place(x),pe['p'][:,1],pe['p'][:,2],np.where(bord)[0]);S=w;w=w*(v=='f1');ax=pb*[1,0,1]-[np.median(pb[bord,0]),0,0];pb=pb+cou.normale(pb)*.0015*w[:,None]+nm(ax)*.004*(S*(v=='f3'))[:,None];no=normales(pb,T,soude)[lisse];no=nm(no*(1-w[:,None])+cou.normale(pb)*w[:,None]);rac=w if v=='f1' else rac
+        # le raccord n'est à l'air que sous un collier (`COLLIER`) ; ailleurs le bord est sous le vêtement
+        cou=Cou(co);pb,w=cou.coucher(place(x),pe['p'][:,1],pe['p'][:,2],np.where(bord)[0]);S=w;w=w*(co in COLLIER);te.garde|=cou.dessous(co) if co in COLLIER else False;ax=pb*[1,0,1]-[np.median(pb[bord,0]),0,0];pb=pb+cou.normale(pb)*.0015*w[:,None]+nm(ax)*.004*(S*(v=='f3'))[:,None];pb=cou.ecarter(pb,S) if co in COLLIER else pb;no=normales(pb,T,soude)[lisse];no=nm(no*(1-w[:,None])+cou.normale(pb)*w[:,None]);rac=w if v=='f1' else rac
         # la bouche suit les lèvres ; les globes, plus petits que ceux du corps, affleurent au même endroit
         dl=(x-sim(pe['p']))[rang[lev]].mean(0);ye=te.yeux();r=GLOBE[co[0]];ye=np.c_[ye[:,:2],ye[:,2]+ye[:,3]-r,[r,r]];m_=ye.mean(0);dx=np.abs(ye[:,0]).mean();ye=np.array([[g*dx,m_[1],m_[2],r] for g in(1,-1)])
         gl=[globe(a[:3],a[3]) for a in ye];tm=lambda p:sim(p)+dl
         Pb=np.concatenate([pb]+[place(a) for a in(tm(bo['p']-[0,0,.15]),tm(cav),gl[0][0],gl[1][0])]);No=np.concatenate([no]+[tourne(a) for a in(bo['no'],nm(-s_.vertices),gl[0][1],gl[1][1])])
         # part du battement de cils qui ferme cet œil-ci : l'ouverture d'origine contre celle du visage de base
         ou=lambda q:np.mean([q[rang[a],1]-q[rang[b],1] for a,b in((37,41),(38,40),(43,47),(44,46))]);clin=ou(x)/(ou(P0)*ech)
-        m4,ch=couleur(te,x,TT,DP,tri,bar,oeil(192,IRIS[v])[0]);ca[v]=ktx(f'{sortie}/{VERSION}-{v}-tete-c.ktx2',reduit(m4,R['carte']/A),True,R['bloc'])
+        m4,ch=couleur(te,np.stack([-pb[:,2],pb[:,1]-OY,pb[:,0]-OX],1)*100,TT,DP,tri,bar,oeil(192,IRIS[v])[0],bas);ca[v]=ktx(f'{sortie}/{VERSION}-{v}-tete-c.ktx2',reduit(m4,R['carte']/A),True,R['bloc'])
         F_[v]=dict(rac=np.r_[w,np.zeros(len(Pb)-len(pb))],Pb=Pb,No=No,cou=cou,place=place,sim=sim,x=x,ech=ech,yeux=place(ye[:,:3]),r=r,clin=clin,ch=ch,garde=base64.b64encode(np.packbits(te.garde,bitorder='little').tobytes()).decode())
         print(v,'ouverture des yeux',round(float(clin),2),'cheveux',ch.round(3),'sommets gardés',int(te.garde.sum()),'/',len(te.garde))
-    ca['n']=ktx(f'{sortie}/{VERSION}-gens-tete-n.ktx2',reduit(relief(tri,bar,rac[TT]),R['carten']/A),False,R['blocn'])
+    ca['n']=ktx(f'{sortie}/{VERSION}-gens-tete-n.ktx2',reduit(relief(tri,bar,rac[TT],sm(-8.5,-11.5,pe['p'][:,1])[TT]),R['carten']/A),False,R['blocn'])
     # ---- la topologie commune, dans l'ordre d'usage, les sommets qui bougent d'abord
     nq,nb,ncv,ng=len(pb),len(bo['p']),len(cav),len(gl[0][0]);of=np.cumsum([0,nq,nb,ncv,ng,ng]);yL=gl[0][2];tot=of[-1]
     LL=[np.concatenate([Lp[k]]+([Lb+of[1]] if k==0 else [])+([s_.faces[:,::-1]+of[2]] if k<2 else [])+[yL[k]+of[3+j] for j in(0,1)]) for k in range(3)]
