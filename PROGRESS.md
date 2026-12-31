@@ -12248,6 +12248,14 @@ Calcul et vitest seulement, aucun navigateur (pas d'accord du propriétaire). `C
 - **Essais** : `t1260-allure.test.ts` (neuf) ; `t160-camera.test.ts` lit maintenant le point visé du cadre.
 - **Non fait** : temps d'image, `regression`, `multi`, `npm run check`, vitest entier. Non regardés : émoticônes et bulles à 2 m, neige des Tuileries, la transition image par image à l'écran (calculée seulement).
 
+### Corrections de la relecture (31 décembre)
+
+- **Branchement** : `t1260-allure.test.ts` exécute les expressions mêmes de `rendu.ts` (`ordinaire`, `pose`, `gene`, `pasAllure(…)`, `ecarterDuMur(…)`). Remplacer `pose` par `true`, `gene` par `false` ou `reculPied(al)` par `reculPied(0)` donne à chaque fois un essai rouge (vérifié, avec huit autres coupures). Le témoin de `PRES_MIN` existe : sans le recul réel, la caméra passe sous la limite de plus de 0,3 m.
+- **Gestes et bulles** : `enGeste(q)` lit la pose complète ; `emo.pres` et `coeursPres` comptent bulles et cœurs à moins de 1,5 m (2 m une fois revenue), sans objet créé. Hauteur à l'écran calculée (1 : bord haut ; la même à 844 × 390 et 667 × 297, l'ouverture verticale étant fixe), héros de 1,75 m : sa bulle 1,02 à 2 m, 0,59 à 2,6 m ; celle du selfie 1,43 et 0,88 ; cœur d'ami au plus haut, au-dessus du héros, 1,21 et 0,71. Cœurs de câlin (2,6 à 4,1 m) : naissance 1,50 et 0,91, fin 3,31 et 2,10 : ils sortaient déjà du cadre à 2,6 m.
+- **Pompage** : 3,5 s d'attente après un geste. **Gêne** : levée à 0,5 m de l'endroit gêné, à toute vitesse, donc aussi après un déplacement d'un coup. **Arrêt puis sprint** : 5,15 cm par image à 60 images par seconde avant, 2,57 après (1,29 à 120) ; le sprint est atteint à 90 % en 1,3 s.
+- **Voitures** : places vides de la Concorde (`vide`) et des rues (`sorties`) ignorées. **Mur** : `reculCourt(x, y)` ne vaut qu'à moins de 1 m de l'endroit mesuré.
+- **Non fait** : aucun navigateur ni rendu, donc aucun de ces cas vu à l'écran ; `emo.pres` et `coeursPres` n'ont pas d'essai propre ; temps d'image ; vitest entier (GitHub).
+
 ## T1231 : têtes sculptées des passants et de la joueuse (31 décembre)
 
 Fusionnée dans `main` le 31 décembre (PR 479, 5ff83dda8), après l'accord du propriétaire. La suite des cheveux : T1233.
@@ -12286,6 +12294,7 @@ Fusionnée dans `main` le 31 décembre (PR 479, 5ff83dda8), après l'accord du p
 - **Non fait** : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, `perf` ; chaque image d'un passage de niveau ; coup et étreinte vus de près.
 
 ## T1270 : saleté des façades, essai sur le boulevard Haussmann (31 décembre)
+## T1270 : saleté des façades, boulevard Haussmann et Opéra (31 décembre)
 
 - **Demande (propriétaire)** : « Commençons juste avec la saleté alors. » Ni profondeur, ni rideaux, ni ombres, ni relief.
 - **Méthode** : `commun/salete.py` salit l'atlas `facade` rendu (celui de `havre`, repris par `voisin.facades` : le salir avant n'avait aucun effet) et les carreaux de `magasins` ; `saillie` noircit les couleurs des sommets des saillies de `maisons.py`. Vitres épargnées par le masque.
@@ -12297,13 +12306,15 @@ Fusionnée dans `main` le 31 décembre (PR 479, 5ff83dda8), après l'accord du p
 - **Essai** : `t1270-salete.test.mjs` (3 ; 2 échouent sur le paquet propre ; la comparaison d'atlas est sautée sans Pillow, donc sur GitHub). `lieu-raccord-avant` compare `havre` à `malesherbes` : l'atlas de `haussmann` n'est plus celui de `havre`. `t402-raccord` comparait les deux `facade` octet pour octet (rouge sur GitHub, manqué par le contrôle ciblé) ; il contrôle maintenant la règle, sans Pillow : même taille d'atlas, `facade-m` identique, les 3 400 sommets de mur de `loin-havre-*` lisent le même point d'atlas que dans `havre` (1 cm près), et la bande éclaboussée (27,1 à 28,4 m, avant : ton de pierre 2, lu par aucune maille de mur du paquet) ne sert qu'à des pieds de mur. Quatre cas cassés exprès le font échouer.
 
 Vitest entier, après la fusion de `main` c7b61fa2c : 800 fichiers verts et 1 sauté, 7 474 essais verts et 9 sautés. `main` 5c642eafa fusionné ensuite : 13 fichiers ciblés, 225 essais verts, vitest entier non refait. Non lancés : `regression`, `multi`, `perf`. Scintillement en mouvement et iPhone : non vérifiés. Seulement de jour.
-### Corrections de la relecture (31 décembre)
+### Relecture, puis `opera` sali aussi (31 décembre)
 
-- **Branchement** : `t1260-allure.test.ts` exécute les expressions mêmes de `rendu.ts` (`ordinaire`, `pose`, `gene`, `pasAllure(…)`, `ecarterDuMur(…)`). Remplacer `pose` par `true`, `gene` par `false` ou `reculPied(al)` par `reculPied(0)` donne à chaque fois un essai rouge (vérifié, avec huit autres coupures). Le témoin de `PRES_MIN` existe : sans le recul réel, la caméra passe sous la limite de plus de 0,3 m.
-- **Gestes et bulles** : `enGeste(q)` lit la pose complète ; `emo.pres` et `coeursPres` comptent bulles et cœurs à moins de 1,5 m (2 m une fois revenue), sans objet créé. Hauteur à l'écran calculée (1 : bord haut ; la même à 844 × 390 et 667 × 297, l'ouverture verticale étant fixe), héros de 1,75 m : sa bulle 1,02 à 2 m, 0,59 à 2,6 m ; celle du selfie 1,43 et 0,88 ; cœur d'ami au plus haut, au-dessus du héros, 1,21 et 0,71. Cœurs de câlin (2,6 à 4,1 m) : naissance 1,50 et 0,91, fin 3,31 et 2,10 : ils sortaient déjà du cadre à 2,6 m.
-- **Pompage** : 3,5 s d'attente après un geste. **Gêne** : levée à 0,5 m de l'endroit gêné, à toute vitesse, donc aussi après un déplacement d'un coup. **Arrêt puis sprint** : 5,15 cm par image à 60 images par seconde avant, 2,57 après (1,29 à 120) ; le sprint est atteint à 90 % en 1,3 s.
-- **Voitures** : places vides de la Concorde (`vide`) et des rues (`sorties`) ignorées. **Mur** : `reculCourt(x, y)` ne vaut qu'à moins de 1 m de l'endroit mesuré.
-- **Non fait** : aucun navigateur ni rendu, donc aucun de ces cas vu à l'écran ; `emo.pres` et `coeursPres` n'ont pas d'essai propre ; temps d'image ; vitest entier (GitHub).
+- **Demande (propriétaire)**, après avoir vu l'essai : « Tu peux généraliser ». `haussmann` et `opera` sont salis ; les autres lieux suivront.
+- **Porte d'`opera`** : l'immeuble du nord est dans les deux paquets, sali d'un côté, propre de l'autre. Compté sur v24 / v19, sommets en commun : 836 dans `volumes`, dont 574 de couleur différente (0 avec v23) ; 482 triangles dessinés deux fois. `opera` v20 sali : les deux sont pareils. `partage.py` s'arrête si les deux fiches ne disent pas la même chose. Essayé puis retiré : ranger ces faces dans `repli-*`.
+- **`opera` v20** : 1 846 504 octets (v19 : 1 859 976), deux constructions identiques, 46 s chacune. Détail, temps d'image et scintillement : `opera.md`. `haussmann` rebâti : v24 à l'octet près.
+- **Voisins** : `voisin.Paquet.sale_ici` ; un lieu propre reçoit les murs propres, un lieu sali les garde ; un atlas coupé (`opera`) n'est lu qu'avec sa propre image et reste tel quel. `atlas_ici` compare sali à sali.
+- **Grands magasins d'`opera`** (relecture de la PR 483) : `partage.magasins` appelait `AM.atlas()` sans `salete` ; l'atlas de la v20 relue était celui de v19 à l'octet. Le drapeau de la fiche descend maintenant par `matieres`. Même numéro, la v20 n'avait pas été publiée. La matière `z-vitrine`, rangée deux fois (le même objet), ne l'est plus : le client gardait la dernière, identique. Essais ajoutés, rouges sur la v20 relue (28,3 % des triangles) : `t559-raccord` (sans Pillow, l'empreinte de l'atlas) et `lieu-raccord-avant` (les pixels).
+- **Essais** : `t559-raccord` compare couleurs et points d'atlas des triangles communs, et le masque des deux atlas, sans Pillow : rouge sur v24 / v19 (211 triangles de teinte différente, 64 d'autres points). `t1270-salete` : dessous et pieds salis dans les deux lieux, pas dans `havre`. `lieu-raccord-avant` : les deux cas de copie et les pixels des deux atlas, sautés sans Pillow.
+- **Non lancés** : `regression`, `multi`, `perf`, vitest entier (GitHub).
 
 ## T1247 — Butte : la règle des policiers (31 déc.)
 
@@ -12380,3 +12391,83 @@ Vitest entier, après la fusion de `main` c7b61fa2c : 800 fichiers verts et 1 sa
 ## B1672 : « aucun objet créé par image » (t1230) rouge par à-coups
 
 Artefact de mesure, pas une allocation du jeu : voir `docs/domaines/tests/histoire/vitest.md`. Mesuré : avant 1 échec sur 12 passages du fichier (deux à la fois) ; après 20 sur 20 verts. Une allocation injectée dans l'empoignade fait échouer l'essai, seul et en fichier entier : un objet par image (6 sur 6), un par cycle du geste (6 sur 6). Non lancés : vitest entier, essais de rendu.
+
+## T1281 : la règle de l'Arc de triomphe, escalade et saut en parachute (31 décembre)
+
+- **Règle** : `shared/arc.ts`, pas fixe de 1/120 s ; contrat, réseau et limites dans `docs/domaines/jeu/arc.md`. Huit voies, trois lignes par étage (sûre, droite et friable, rapide en sauts), côtés alternés.
+- **Prises sur la vraie pierre** : profil du mur et relief des quatre groupes (`shared/arc-relief.ts`) ; l'essai compare mains et pieds au maillage du paquet `etoile`, 8 cm au plus. Relief ôté : 3 essais rouges.
+- **Robots** (8 voies, 5 départs, 5 graines, 200 montées chacun) : stick vers le haut 39,3 à 75,3 s, médiane 70,1, 40 % sans chute, une au plus ; stick tremblé de ±25° 39,3 à 74,8 s, médiane 44,4 ; bon joueur (±0,06 s d'erreur) 23,7 à 35,8 s, médiane 26,2, 88 % sans chute. SAUTER martelé à 4 Hz et plus : la moitié retombe au sol, le reste met 39 à 51 s.
+- **Hasard** : 80 parties de 120 s, 96 chutes, aucune en haut, 61 finies au sol, 19 encore sur le mur ; jamais dehors ni bloqué, un débutant repart de là et finit.
+- **Saut** : chute de 5,0 s sans ouvrir, 4,6 s jusqu'à 4 m, 3,5 s jusqu'à 14 m ; 0,1 s vaut 0,94 m sous 14 m. Du bord au sol, course comprise : 15,2 s ouvert tout en haut, 7,2 à 8,3 s sous 8 m. Posé de 23,9 à 30 m du centre.
+- **Serveur** : `fy` jusqu'à 52 m près de l'Arc, champ `ar` ; gardes ôtées, 5 essais sur 8 rouges. Trouvé en passant : le chat ne regardait pas la hauteur.
+- **Non lancés** : vitest entier, essais de rendu, `multi`.
+## T1282 : grimpeur, parachute, prises et sons de l'Arc
+
+Surface pour T1284, coûts et limites : `docs/domaines/jeu/arc.md`, « Drawing ».
+
+- **Pose** : quatre membres posés par triangles à deux os sur des points du monde ; le poignet vise 4,5 cm hors de la prise, les doigts la couvrent.
+- **Fondu entre gestes** : un membre tenu revient à sa pose sans fondu dans la même part, sinon la part comptait deux fois (17 cm en une image à l'entrée du repos). Une cible qui saute relance le fondu de ce membre seul.
+- **Défauts vus sur planches et corrigés** : sac et dessous de voile tournés à l'envers, donc invisibles ; traces de craie en forme de méduse ; toile qui montait du sol au lieu de tomber ; sac sans panneau de dos quand il pend à la main.
+- **Écart au plan** : prises en un seul maillage fusionné, pas instancié (trois formes, aucun programme d'instances en plus).
+- **Non fait** : sons non écoutés, temps d'image non mesuré, vitest entier et essais de rendu non lancés, aucun téléphone.
+
+## T1284 : le jeu de l'Arc branché et joué
+
+Étapes, sorties, caméras, réseau : `docs/domaines/jeu/arc.md`, « Interface » et « Checks ».
+
+- **Règle** : seule la portée du présentoir change (2 à 2,6 m : à côté du sac, le bouton manquait). La montée prend 26,5 à 27,9 s à un joueur scripté qui saute quand le halo paraît.
+- **Joué dans le navigateur** (844 × 390, rendu logiciel, sans serveur, par script : touches de direction pour le stick, pointeur simulé sur les vrais boutons) : montée, terrasse, S'ÉQUIPER, SAUTER, OUVRIR à 7,4, 6,6, 4,9, 4,5 et 4,4 m, carte, REMONTER, DESCENDRE par l'escalier, ouverture à 3,2 m (TROP TARD), souffle vide deux fois (chute au sol, glissade jusqu'au piédestal), carte ouverte et page cachée 20 s sur la paroi. Le personnage est placé près de l'Arc au départ. Aucune erreur de script ; quatre 404 au chargement de la page d'essai, non recherchés.
+- **Trouvé en jouant** : une clé de texte absente arrêtait le jeu au souffle vide (l'essai lit désormais les vrais textes, le type refuse une clé inconnue) ; caméra : 2,35 m d'un coup à ESCALADER (0,15 au plus), 1 m au rétablissement et 0,54 à la terrasse (0,18) ; voile hors de l'image à l'ouverture ; altimètre et carte arrondis autrement ; sac porté accordé à l'orange du présentoir.
+- **Seuils de hauteur** (5,5, 12, 42 m) : franchis une fois en montant, une fois en descendant, marge comprise.
+- **Essai** `arc-vue` (40) : partie par les boutons, record, quatre familles de sortie à huit moments, 40 parties au hasard ; chaque garde retirée le fait échouer. Les sauts de caméra ne sont tenus par aucun essai, seulement mesurés.
+- **Temps d'image** contre 969f35f3d, rendu logiciel. Six paires : pied de l'Arc -2,4 %, face à l'Arc +3,7 %, avenue George-V -3,3 % (page réduite à `georgev` et `etoile`, B1706) ; place, `oeil-ile` +6,2 % et `depart` +11,5 %, au-dessus de la limite, donc repris à 16 paires : +1,1 % et -0,5 % (témoin, l'ancienne page contre elle-même : -0,2 %).
+- **Page** : 5 157,05 à 5 245,54 ko (+88,5 ; gzip +40,1), T1281 à T1284 réunis.
+- **Non fait** : partie avec un serveur et un second joueur, vitest entier, essais de rendu, sons écoutés, iPhone.
+- **Programmes au chargement** : 130, puis 127 comme `main` (4 241 452 caractères). Les trois de trop : sac et voile, prises tramées, prises ordinaires, trois maillages simples et lisses. Remède : maillages instanciés d'un seul exemplaire ; rien n'est remis au jeu, donc pas d'à-coup au premier usage.
+
+## T1283 : la terrasse de l'Arc et Paris vu d'en haut (31 décembre)
+
+- **Livré** : `etoile` v13 ; terrasse, présentoir, édicule, manche à air, saillies fermées, toits, avenues prolongées, îlots et repères de l'horizon. Détail : `docs/lieux/etoile.md`, section T1283. Moteur : champ `haut` (`docs/lieux/moteur.md`), conduit par la seule hauteur de la caméra.
+- **Au sol** (`lieu.mjs`) : 67 585 à 67 583 triangles, 30 appels avant et après. Quatorze vues captées : 2 à 5 appels de moins ; mêmes images, au personnage tiré au sort et à l'ombrage des troncs près.
+- **D'en haut** (51 m, 17 vues) : 32 à 49 appels, 45 155 à 58 093 triangles à l'écran. Sans cadrage : 79 827 et 74 appels.
+- **Poids** : paquet +72 896 octets (1 986 396), page +1 328 ; aucune texture.
+- **Temps d'image au sol**, six paires : -0,5, +1,2, +1,8 %. `ab-zones.mjs` s'arrête à `champs`, qui ne s'ouvre pas, sur la page d'avant comme d'après (deux essais) : mesuré avec une copie jetable qui ne passe que par `georgev` et `etoile`.
+- **Trouvé par le contrôle** : il additionnait le sol et le haut (96 720 triangles, 75 appels), jamais dessinés ensemble : il compte désormais une pièce à `haut` comme une pièce à `portee`. Le reste de l'excès au sol (315 triangles) a été ôté du dessin, sans toucher à l'exception du lieu. `pignons.degager` taillait des murs après le rangement des petites pièces : 9 triangles passaient du mauvais côté.
+- **Essai** `t1283-sommet` (13) : `haut.suite` neutralisé, 2 rouges.
+- **Non lancés** : vitest entier, essais de rendu, temps d'image d'en haut, iPhone.
+## T1290 : rue d'Amsterdam, la vue de loin des boutiques automatiques (31 décembre)
+
+Résultat, chiffres et limites : `docs/lieux/devantures-hd.md`, « Les boutiques posées automatiquement aussi ». Ici, ce qui a été essayé.
+
+- `lire_hd` lit un châssis `vcFlat` sans uv comme un atlas de teintes ; les cartes d'une `auto` sont retrouvées par `pres_auto.regle_de`.
+- Première photo environ 1,4 fois trop sombre : mesuré avec une texture blanche des deux côtés, d'où `CLARTE`.
+- Portes noyées à dix texels par mètre : plats du vantail HD reposés en relief, sous la hauteur de la façade (`t995`).
+- Photos du trottoir au soleil d'abord mises dans la maille à l'ombre, comme Land&Donkeys : un appel de plus dans chaque vue de face. Remises dans leur maille, avec un gain mesuré sur cinq boutiques. Appels relevés sur 60 poses : mêmes nombres, à 1 ou 2 près dans les deux sens, l'écart entre deux passages du même paquet.
+- Premier paquet 2 596 octets au-dessus de la v21, alors que l'outil le disait plus léger que le lieu sans photo : la clé `octets_en_moins` (4 408).
+- Outil : 47 s pour refaire le lieu.
+- Non faits : temps d'image, essais de rendu autres que la mesure de l'échange, iPhone.
+## T1285 : l'Arc après relecture (31 décembre)
+
+Résultat et chiffres : `docs/lieux/moteur.md`, « Around a monument » ; règle du serveur : `docs/domaines/jeu/arc.md`, « Seen by the others ».
+
+- Budget de la montée : confirmé, 80 448 triangles à l'image de 12 à 24 m pour le lieu seul ; 59 452 au pire après tri par secteurs et masquage par l'Arc. Sans le cadrage, rien n'a changé : 67 583 à 3 m, 96 703 à 13 m, 96 633 à 25 et 41 m, 79 827 à 51 m.
+- Glissement vertical : reproduit d'abord (œil à 54,54 m au lieu de 51,84 à la première image de la terrasse).
+- Serveur : neuf essais rouges avant, dont chaque étape annoncée à 25 m de la pierre. Une première marge de 3 m refusait 2 676 pas de joueurs honnêtes (l'approche du piédestal, la chute après un saut de côté) : elle suit désormais la portée d'ESCALADER.
+- `leve` : dans les vrais paquets, seule la place de l'Étoile en a, et deux lots (`fronts`, `ilots`) n'ont pas leur base au sol.
+- Reste : un joueur qui se dit à 2,3 m de haut, n'importe où, échappe aux coups (règle d'avant l'Arc) ; le chat qui reste sur la paroi gèle le jeu du chat.
+- Temps d'image : le tri par secteurs coûtait environ 6 % sur les Champs-Élysées, à triangles égaux. L'ordre du paquet, gardé en tête du même tampon, ramène la vue dans le bruit (+0,2 à +1,6 % en quatre passages ; bruit −2,0 %). Mémoire des indices : +0,75 Mo, et non 0,37 comme écrit d'abord.
+- Trouvé en route : la porte, jamais dessinée ni cadrée, gardait une plage ouverte sur tout le tampon, triangles en double compris ; la plage est maintenant posée dès le rangement.
+- Non lancés : vitest entier, `regression`, `multi`, iPhone.
+
+## T1291 : la saleté des façades à `garnier` et `fayette` (31 décembre)
+
+Résultat et chiffres : `docs/lieux/garnier.md` et `docs/lieux/fayette.md`, sections T1291. Ici, ce qui a été appris.
+
+- **Cascade** : `fayette` → `opera` (`loin-fayette-volumes`) → `haussmann` (`loin-opera-volumes`). Salir une rue touche donc le paquet du voisin de son voisin ; `haussmann` v25 n'est pas identique à v24, par ses seules vues lointaines.
+- **Défaut de T1270 trouvé** : dans `maisons.py`, seule `pile` donnait le rang éclaboussé `Z_PIED` au premier rang de mur. `poser_rez_plat` (rues de côté) et les allèges de `front` ne le faisaient pas. Invisible sur les boulevards, presque tout en boutiques ; dans `fayette`, 1 083 m de pied de mur sur 1 144 restaient nets. Ni le dosage ni `salete.py` n'ont changé.
+- **`--tours` s'arrête** si l'ancien paquet du parent est ôté avant que le nouveau existe : garder l'ancien sous le nouveau nom, puis bâtir.
+- **`t559-raccord`** exige maintenant les deux empreintes salies au lieu de refuser deux empreintes propres : aucune autre image ne passe. B1682 est réglé ainsi, sans ligne de backlog.
+- **`t1270-salete`** : liste fermée d'empreintes d'atlas salis, un essai par porte. Rouges montrés avec les anciens paquets étiquetés à la version neuve : `garnier` 2 échecs sur 6 (part des murs au sol éclaboussés, 0), `fayette` 2 sur 6 (0,178 de triangles communs d'une autre couleur).
+- **Écart restant à la porte `opera` / `garnier`** : les deux paquets dessinent les mêmes immeubles avec d'autres colonnes de l'atlas, avant comme après.
+- Deux constructions identiques à l'octet pour les quatre paquets.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.

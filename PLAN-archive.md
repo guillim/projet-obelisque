@@ -13,6 +13,8 @@ Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la 
 
 ## Done (one line per merged task, newest first)
 - 31 déc. : T1231 (PR 479), têtes sculptées de la joueuse et des sept autres corps du paquet, sur le maillage et les programmes du héros. À vérifier : iPhone, étreinte et coup vus de près. La suite : cheveux en brins, T1233 ; passants de loin, T1232.
+- 31 déc. : T1281 à T1284 (PR 486), Arc de Triomphe : l'escalader, puis sauter en parachute. Corrections de la relecture : T1285. Non vu : un vrai téléphone, les sons, un second joueur.
+- 31 déc. : T1270 (PR 478 et 483), saleté des façades sur le boulevard Haussmann, puis `opera` (v20) ; constats de la relecture corrigés (deux teintes à la porte, copies des voisins, essais sans Pillow). Non vu : un vrai téléphone.
 - 31 déc. : T1230 (PR 466), tête sculptée du héros dans le jeu, trois niveaux, cinq expressions. À vérifier : avis sur iPhone, étreinte et coup vus de près. La suite, passants et joueuse : T1231.
 - 31 déc. : T1262 (PR 476), README et images « Paris en monde ouvert », six captures de la Concorde gardées, quatre ajoutées ; corrections de la relecture sur `t1262-corrections`. Restent au propriétaire : description et aperçu social du dépôt GitHub. Non vu : un vrai téléphone.
 - 31 déc. : T1261 (PR 476), carte d'aperçu du lien du jeu ; l'adresse à envoyer est `…/projet-obelisque/jouer`. Non vu : la carte dans une vraie messagerie, un vrai téléphone.
@@ -2278,3 +2280,22 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | ID | Tâche | État | Agent | Notes |
 |---|---|---|---|---|
 | T1230 | **Nouvelle tête du héros dans le jeu** (propriétaire, 31 déc. : « we should definitely implement that », fluidité d'abord) | done | builder-visual | Joueur h1 : tête sculptée à toute distance, 3 niveaux (5 177, 2 703, 759 triangles), cinq expressions, paupières. Mini-mesure contre `main` : +0,4 à +4,0 % sur quatre vues ; `regression` sans écart. Reçu + 830 087 octets, carte graphique + 470 560. 127 programmes, accordés. Fusionnée le 31 déc. (PR 466). Reste : avis sur iPhone, étreinte et coup vus de près. `docs/domaines/personnages/tete.md` |
+
+## Tâches archivées : T1270 (31 déc., PR 478 et 483)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1270 | Saleté des façades, bd Haussmann et Opéra | done | builder-visual | PR 478 et 483. `haussmann` v24, `opera` v20 : 0 triangle, 0 appel ; image de - 2,0 à + 0,1 % (une vue à + 4,7 % sur 6 paires, - 0,3 % sur 16). Constats de la relecture corrigés. Autres lieux à suivre. `haussmann.md`, `opera.md` |
+| T1281–T1284 | Arc de Triomphe : l'escalader, sauter en parachute | done | builder-visual | PR 486. Joué en entier dans le navigateur. Serveur à redéployer pour être vu là-haut. Reste : iPhone, sons, `multi`. `docs/domaines/jeu/arc.md` |
+
+## Lignes raccourcies le 31 déc. (T1231, fusion de `main` pour l'Arc, texte entier)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1231 (texte entier) | **Têtes des passants proches à la même qualité** : même maillage et mêmes programmes, visages, âges, peaux et coiffures variés | review | builder-visual | Huit visages, un groupe, 5 appels au plus : ceux des corps du paquet, resculptés : regard, paupières, humeurs. 3 570, 2 067, 589 triangles. Temps d'image + 0,5 à + 4,3 % sur sept vues. Reçu + 1 504 199 octets, carte graphique + 1 507 664. 127 programmes. Restes : iPhone, défauts à 1 m (tete.md), carte de couleur (journal). `docs/domaines/personnages/tete.md` |
+
+## Ligne raccourcie le 31 déc. (T1291, texte entier)
+
+| ID | Ligne | État |
+|---|---|---|
+| B1558 (texte entier) | (T1125) `docs/domaines/performance.md` (« far silhouettes », ligne des tours de main) dit encore 36 triangles par silhouette et un relais à 40 m : depuis la 2e passe de T155 c'est 50 triangles et un relais par personne de 48 à 54 m (`AMB_LOIN`, `concert.ts`) ; `personnages.md` renvoie à `comportements.md`, « Caractères » : c'est `comportements/caracteres.md` **T1133 : corrigé des deux côtés (`performance/budgets.md`, note dans `performance/histoire/budgets.md` ; `personnages/caracteres.md`).** | review |
