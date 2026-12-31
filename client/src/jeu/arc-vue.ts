@@ -25,7 +25,7 @@ const ROUGE = '#ff3b30', TEINTES = ['#8b93a3', '#c9803f', '#c3ccd6', '#f3b81c', 
 /** Place d'une hauteur sur l'altimètre (0 en bas, 1 en haut) : les 14 derniers mètres en prennent les deux tiers. */
 export const surEchelle = (h: number): number => (h <= 0 ? 0 : h < REGLES_SAUT.ralenti ? 0.66 * h / REGLES_SAUT.ralenti : Math.min(1, 0.66 + 0.34 * (h - REGLES_SAUT.ralenti) / (ARC.haut + 1 - REGLES_SAUT.ralenti)));
 const style = document.createElement('style');
-style.textContent = `body.arc .pedal:not(.arc),body.arc #emote,body.arc #coins,body.arc.vol #plan{display:none!important}
+style.textContent = `body.arc .pedal:not(.arc),body.arc #emote,body.arc #coins,body.arc.arc-vol #plan{display:none!important}
 .pedal.arc{display:none;right:calc(18px + var(--sr));bottom:calc(30px + var(--sb));width:108px;height:108px;font-size:11px;--d:94px}
 #arc-bas{bottom:calc(150px + var(--sb));right:calc(34px + var(--sr));width:78px;height:78px;font-size:9.5px;--d:66px}
 #arc-ouvrir{width:150px;height:150px;right:calc(14px + var(--sr));bottom:calc(26px + var(--sb));font-size:15px;--d:138px}#arc-ouvrir svg{width:46px;height:46px}#arc-ouvrir::before{background:var(--c);border-color:rgba(255,255,255,.7)}#arc-bas.long{font-size:8.5px}
@@ -84,7 +84,7 @@ const lue = (bit: number): void => { if (vu & bit) return; vu |= bit; try { loca
 function ecran(): void {
   const e = arc.etape, s = arc.s, vol: typeof montre = e === 'saut' && s!.etape === 'chute' ? 'chute' : e;
   if (vol !== montre) {
-    montre = vol; document.body.classList.toggle('arc', e !== 'non'); document.body.classList.toggle('vol', e === 'saut');
+    montre = vol; document.body.classList.toggle('arc', e !== 'non'); document.body.classList.toggle('arc-vol', e === 'saut');
     montrer(hud, e === 'grimpe', 'block'); montrer(bPrise, e === 'grimpe'); montrer(bOuvrir, vol === 'chute'); montrer(alti, e === 'saut', 'block'); montrer(note, e === 'note', 'block'); fade.classList.toggle('on', e === 'fondu');
     affiche = -1;
   }

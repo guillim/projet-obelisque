@@ -12481,3 +12481,15 @@ Demande du propriétaire : la fiche du saut n'offre plus de remonter ; pour ress
 Seul autre retour au bord sans nouvelle montée, gardé (T1284, voulu) : page cachée pendant l'élan ou la chute, avant l'ouverture (`reprendreSaut`). Il permet de refaire un saut mal parti en changeant d'application.
 
 Aucun test de rendu : la fiche à un bouton n'a pas été vue à l'écran.
+
+## T1288 : le voile couleur sable au saut de l'Arc (31 décembre)
+
+Signalé par le propriétaire : au moment d'ouvrir le parachute, toute la page (boutons et altimètre compris) s'effaçait dans un voile couleur sable.
+
+Cause : `arc-vue.ts` posait la classe `vol` sur `<body>` pendant l'étape `saut`. Cette classe est aussi celle d'un dessin de l'écran de chargement, avec des règles nues dans `client/index.html`. Avec « Réduire les animations », le body entier suivait le fondu `q-par` (opacité 0, 1, 0, sur 5,3 s). Sans ce réglage, `.vol svg` faisait battre tous les svg de la page pendant le saut, dont l'icône d'OUVRIR (lu dans les feuilles, non vu à l'écran).
+
+Correction : la classe s'appelle `arc-vol`. L'écran de chargement n'est pas touché.
+
+Essai `test/classes-body.test.ts`, sans navigateur : il relève les classes que `client/src` pose sur `<body>` et échoue si une feuille d'`index.html` en vise une sans nommer `body`. Rouge sur le code d'avant (`vol : .vol`, `vol : .vol svg`, `vol : .vol`), vert après. Aucune autre collision dans `index.html`. Il ne lit pas les feuilles que le code injecte.
+
+Aucun test de rendu : la correction n'a été vue ni dans un navigateur ni sur un téléphone.
