@@ -21,7 +21,7 @@ import { partSoleil } from './materiaux';
 import { feuSurCorps } from './feux';
 import { FESTIVAL } from './tenues';
 import { MAILLE_GLSL, MAILLE_NORMALE, coupeBonnet, formeBonnet, posesBonnet } from './bonnets';
-import { enBonnet, laineDe } from './hiver';
+import { BONNET, enBonnet, formeTete, laineDe } from './hiver';
 
 export const SAC = 1, SACOCHE = 2, CASQUETTE = 4, PAILLE = 8, LUNETTES = 16;
 /** Distances à la caméra (m) : entier en deçà de la première, effacé au-delà de la seconde. Promeneurs (toujours en corps
@@ -45,6 +45,8 @@ const TEINTES = [0x1c2b4a, 0xb3362b, 0x2f2f33, 0xd8a23a, 0x3f5f4a, 0x5b7d9c, 0x8
 // crème au soleil se lisait comme un bloc de mousse blanche) ; montures : noire, écaille, dorée, bordeaux, marine, acier
 export const TOILES = [0x1f2d4d, 0x303036, 0x4a5232, 0x6b2231, 0x9a7446, 0x2f4a3a, 0xa8322a, 0x1f6f78, 0xc48f2e, 0x5b6b7c].map(h => new THREE.Color(h));
 const MONTURES = [0x0d0d0f, 0x3a2414, 0x8a6a2c, 0x5c1f1f, 0x1d2a44, 0xa9a9ae].map(h => new THREE.Color(h));
+/** Tenue playa : l'argent de la casquette (les reflets irisés viennent du nuanceur, sorte 3). */
+const ARGENT = new THREE.Color(0xb9c2cc);
 // profondeur du buste (dos → poitrine) et demi-largeur d'épaules du gabarit sur lequel sacs et bretelles sont dessinés
 const BUSTE = 0.26, EPAULE = 0.21, SANGLE_Z = -0.1;
 
@@ -184,7 +186,21 @@ export function formeLunettes(): THREE.BufferGeometry {
   return f.plus(ruban([V(0.001, 0.008, -0.012), V(0.003, 0.01, 0), V(0.001, 0.008, 0.012)], V(0, 1, 0), 0.005), 0xffffff).fin();
 }
 
-export interface Ajustement { sac: THREE.Matrix4; sacoche: THREE.Matrix4; chapeau: THREE.Matrix4 | null; lunettes: THREE.Matrix4 }
+/** Tenue playa (playa-velo.ts) : le cordon jaune de la casquette, en petits maillons ; repère des lunettes (origine entre les yeux sur le
+ *  plan des verres, +x devant, y en haut, z côtés) : du bord de la casquette sur la tempe, devant l'oreille, le long de la mâchoire,
+ *  sous le menton. Un ruban à deux faces dont l'ombre peinte alterne : des maillons, sans un triangle par maillon. */
+export const CORDON = 0xf2cf1d;
+export function formeCordon(): THREE.BufferGeometry {
+  const f = new Forme(), M = 15;
+  for (const s of [-1, 1]) {
+    const pts = [[-0.066, 0.034, 0.086], [-0.07, -0.005, 0.087], [-0.066, -0.045, 0.081], [-0.052, -0.085, 0.069], [-0.032, -0.115, 0.052], [-0.012, -0.132, 0.028], [0.0, -0.137, 0]].map(p => V(p[0], p[1], p[2] * s));
+    const c = new THREE.CatmullRomCurve3(pts), q = c.getSpacedPoints(M);
+    f.plus(nappe((u, t) => { const i = Math.round(t * M), d = c.getTangentAt(Math.min(1, i / M)), n = q[i].clone().setY(0).normalize().cross(d).normalize(); return q[i].clone().addScaledVector(n, 0.008 * (u - 0.5)); }, 1, M, (_, t) => Math.round(t * M) % 2 ? 0.72 : 1), CORDON, true);
+  }
+  return f.fin();
+}
+
+export interface Ajustement { sac: THREE.Matrix4; sacoche: THREE.Matrix4; chapeau: THREE.Matrix4 | null; lunettes: THREE.Matrix4; /** tenue playa : la casquette, sur le volume du bonnet (hiver.ts), cheveux tassés dessous */ casquette?: THREE.Matrix4 }
 /** Pose des objets sur un modèle du paquet, d'après son maillage au repos (+x devant, y en haut, z côtés). */
 export function ajuster(m: Proche): Ajustement {
   const P = m.pos, n = P.length / 3, os = new Uint8Array(n);
@@ -235,13 +251,19 @@ export interface Accessoires {
   hiver(on: boolean): void;
   /** T437 : le bonnet de la place i, de code de motif `code` (laine, coupe, ou tête nue), pour toute personne dessinée sur un corps du paquet. */
   coiffer(i: number, rang: number, code: number, mats: Float32Array, off: number, d: number, k: number, foule: boolean): void;
-  /** Tests : les maillages (sac, sacoche, couvre-chef, lunettes, bonnets fins puis légers). */
+  /** Tenue playa (playa-velo.ts) : casquette argentée irisée, lunettes dorées et cordon jaune, au poids w (0 à 1) de la tenue. */
+  playa(rang: number, mats: Float32Array, off: number, d: number, w: number): void;
+  /** Tests : les maillages (sac, sacoche, couvre-chef, lunettes, bonnets fins puis légers, cordon). */
   mailles: THREE.InstancedMesh[];
 }
 const fondu = (d: number, p: readonly [number, number]) => Math.min(1, Math.max(0, (p[1] - d) / (p[1] - p[0])));
 
+/** Teinte irisée de la casquette playa, t de 0 à 1 : turquoise, bleu, rose, violet, et retour. */
+const IRIS_GLSL = `vec3 irisee( float t ) { const vec3 C[ 4 ] = vec3[ 4 ]( vec3( 0.32, 0.9, 0.88 ), vec3( 0.38, 0.55, 1.0 ), vec3( 1.0, 0.55, 0.85 ), vec3( 0.66, 0.46, 1.0 ) );
+	float u = t * 4.0; int i = int( floor( u ) ) % 4; return mix( C[ i ], C[ ( i + 1 ) % 4 ], smoothstep( 0.0, 1.0, fract( u ) ) ); }
+`;
 const SORTE = parClasse('aPart'), PLAN: Plan = { niveau: SORTE.niveau, matrice: true, champs: [...SORTE.champs, ['aAcc', 'lotT( 3 )']] };
-const NOMS = ['sac', 'sacoche', 'chapeau', 'lunettes', 'bonnet', 'pompon', 'bonnet-loin', 'pompon-loin'];
+const NOMS = ['sac', 'sacoche', 'chapeau', 'lunettes', 'bonnet', 'pompon', 'bonnet-loin', 'pompon-loin', 'cordon'];
 export function accessoires(cap: number, scene: THREE.Scene): Accessoires {
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0, side: THREE.DoubleSide });
   mat.onBeforeCompile = sh => {
@@ -249,14 +271,14 @@ export function accessoires(cap: number, scene: THREE.Scene): Accessoires {
     // aAcc : teinte de la personne, puis 2 × sorte + présence (0 à 1) ; aPart : 2 × sorte + 1 si la couleur du sommet est fixe
     // (sorte 0 : dessiné pour toutes les instances) ; aCol : couleur du sommet, puis sa part de poli.
     // L'ombre cuite de la place est lue une fois par sommet, comme sur les personnes (materiaux.ts, ombreRecue).
-    sh.vertexShader = 'attribute vec4 aCol; attribute float aPart; attribute vec4 aAcc; uniform sampler2D uOmbre; uniform vec4 uOmbreK; varying vec3 vAccC; varying vec2 vAccF; varying vec3 vTri; varying float vSoleil;\n' + sh.vertexShader.replace('#include <project_vertex>', `float accS = floor( aAcc.a * 0.5 + 0.01 );
-	vTri = position; vAccF = vec2( aAcc.a - 2.0 * accS, aCol.a ); vAccC = mix( aCol.rgb * aAcc.rgb, aCol.rgb, mod( aPart, 2.0 ) );
+    sh.vertexShader = 'attribute vec4 aCol; attribute float aPart; attribute vec4 aAcc; uniform sampler2D uOmbre; uniform vec4 uOmbreK; varying vec3 vAccC; varying vec2 vAccF; varying vec3 vTri; varying float vSoleil; varying float vIris;\n' + sh.vertexShader.replace('#include <project_vertex>', `float accS = floor( aAcc.a * 0.5 + 0.01 );
+	vTri = position; vAccF = vec2( aAcc.a - 2.0 * accS, aCol.a ); vIris = step( 2.5, accS ); /* sorte 3 : la casquette playa, irisée */ vAccC = mix( aCol.rgb * aAcc.rgb, aCol.rgb, mod( aPart, 2.0 ) );
 	{ vec3 wpA = ( instanceMatrix * vec4( transformed, 1.0 ) ).xyz; vec2 gs = vec2( wpA.x, -wpA.z ) + uOmbreK.zw * max( wpA.y, 0.0 );
 	vSoleil = ${partSoleil('gs')};${ombrePlateau('wpA', 'vSoleil')} }
 #include <project_vertex>
 	float accP = floor( aPart * 0.5 + 0.01 );
-	if ( accP > 0.5 && abs( accP - accS ) > 0.5 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );`);
-    sh.fragmentShader = 'varying vec3 vAccC; varying vec2 vAccF; varying vec3 vTri; varying float vSoleil;\n' + MAILLE_GLSL + sh.fragmentShader
+	if ( accP > 0.5 && abs( accP - ( accS > 2.5 ? 1.0 : accS ) ) > 0.5 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );`);
+    sh.fragmentShader = 'varying vec3 vAccC; varying vec2 vAccF; varying vec3 vTri; varying float vSoleil; varying float vIris;\n' + IRIS_GLSL + MAILLE_GLSL + sh.fragmentShader
       .replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color * vSoleil;'))
       .replace('#include <color_fragment>', `diffuseColor.rgb *= vAccC;
 	// présence partielle : trame fixe à l'écran, sans transparence
@@ -264,17 +286,22 @@ export function accessoires(cap: number, scene: THREE.Scene): Accessoires {
 	if ( vAccF.y < -0.5 ) diffuseColor.rgb *= maille( vTri, vAccF.y );`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + MAILLE_NORMALE)
       // parties polies (verres, boucles, gourde) : moins rugueuses, et un reflet du ciel réglé sur la lumière ambiante du moment
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = mix( roughnessFactor, 0.22, max( vAccF.y, 0.0 ) );')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = mix( roughnessFactor, 0.22, max( vAccF.y, 0.0 ) ); roughnessFactor = mix( roughnessFactor, 0.34, vIris );')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 	if ( vAccF.y > 0.0 ) { float accCiel = smoothstep( -0.2, 0.7, dot( reflect( -geometryViewDir, geometryNormal ), viewMatrix[ 1 ].xyz ) );
-		reflectedLight.indirectSpecular += vAccF.y * irradiance * ( 0.15 + 1.1 * accCiel ) * ( 0.3 + 0.7 * pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), 3.0 ) ); }`);
+		reflectedLight.indirectSpecular += vAccF.y * irradiance * ( 0.15 + 1.1 * accCiel ) * ( 0.3 + 0.7 * pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), 3.0 ) ); }
+	// tenue playa : argent holographique, reflets froids qui glissent avec l'angle (jamais la couleur d'une peau, T371), la visière le plus
+	if ( vIris > 0.5 ) { float nv = saturate( dot( geometryNormal, geometryViewDir ) ), vis = smoothstep( 1.04, 1.2, length( vTri.xz ) );
+		vec3 iris = irisee( fract( 1.7 * ( 1.0 - nv ) + 0.9 * vTri.y + 0.35 * vTri.z ) );
+		reflectedLight.indirectDiffuse *= mix( vec3( 1.0 ), iris * 1.3, 0.35 + 0.35 * vis );
+		reflectedLight.indirectSpecular += iris * ( irradiance * ( 0.5 + 0.9 * vis ) + 0.04 ) * ( 0.35 + 0.65 * pow( 1.0 - nv, 2.0 ) ); }`);
     feuSurCorps(sh, '( instanceMatrix * vec4( transformed, 1.0 ) ).xyz', 'normalize( mat3( instanceMatrix ) * objectNormal )');
-    if (!sh.vertexShader.includes('vAccF = vec2') || !sh.fragmentShader.includes('directLight.color * vSoleil;') || !sh.fragmentShader.includes('vAccF.x <= fract') || !sh.fragmentShader.includes('accCiel )') || !sh.fragmentShader.includes('0.22, max( vAccF.y') || !sh.fragmentShader.includes('dFdx( mailleH )')) throw new Error('accessoires : nuanceur');
+    if (!sh.vertexShader.includes('vAccF = vec2') || /\/\/[^\n]*vAccC = mix/.test(sh.vertexShader) || !sh.fragmentShader.includes('directLight.color * vSoleil;') || !sh.fragmentShader.includes('vAccF.x <= fract') || !sh.fragmentShader.includes('accCiel )') || !sh.fragmentShader.includes('0.22, max( vAccF.y') || !sh.fragmentShader.includes('dFdx( mailleH )') || !sh.fragmentShader.includes('irisee( fract') || !sh.vertexShader.includes('vIris = step')) throw new Error('accessoires : nuanceur');
   };
   mat.customProgramCacheKey = () => 'accessoires'; mat.userData.nue = true;   // porté par quelqu'un qui bouge : la neige n'y tient pas (neige.ts)
   // T431 : tous les objets en un appel (lots.ts) ; les maillages d'avant sont ses fiches
   const f = new Fiches(cap, 4, NOMS.length); lotir(mat, PLAN, f);
-  const mailles = [formeSac(), formeSacoche(), formeChapeau(), formeLunettes(), formeBonnet(true, false), formeBonnet(true, true), formeBonnet(false, false), formeBonnet(false, true)].map((g, j) => {
+  const mailles = [formeSac(), formeSacoche(), formeChapeau(), formeLunettes(), formeBonnet(true, false), formeBonnet(true, true), formeBonnet(false, false), formeBonnet(false, true), formeCordon()].map((g, j) => {
     const acc = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); acc.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aAcc', acc);
     const im = new THREE.InstancedMesh(g, mat, cap); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false;
     im.name = `accessoires-${NOMS[j]}`; fiche(im); scene.add(im); return im;
@@ -288,7 +315,10 @@ export function accessoires(cap: number, scene: THREE.Scene): Accessoires {
   };
   return {
     mailles,
-    modele(rang, m, manifeste) { aj[rang] = ajuster(m); tetes[rang] = posesBonnet(manifeste); },
+    modele(rang, m, manifeste) { const a = ajuster(m), t = formeTete(manifeste); tetes[rang] = posesBonnet(manifeste);
+      // la casquette playa sur le volume du bonnet, où les cheveux sont tassés ; son bord monte vers le front (pente BONNET.pente) :
+      // la casquette suit, à peine moins inclinée, visière au ras du front
+      a.casquette = new THREE.Matrix4().makeTranslation(t.cx, t.y + BONNET.pente * t.rx * 0.55, 0).multiply(new THREE.Matrix4().makeRotationZ(Math.atan(BONNET.pente) * 0.8)).scale(V(t.rx + 0.01, t.ry + 0.012, t.rz + 0.01)); aj[rang] = a; },
     debut() { nb.fill(0); },
     hiver(on) { garde = on ? SAC | SACOCHE : ~0; },
     poser(rang, g, mats, off, d, k, foule) {
@@ -301,6 +331,11 @@ export function accessoires(cap: number, scene: THREE.Scene): Accessoires {
         if (q & (CASQUETTE | PAILLE) && a.chapeau) un(2, mats, off + B.head * 12, a.chapeau, TEINTES[(g >>> 12) % 7], (q & PAILLE ? 4 : 2) + f);
       }
       if (q & LUNETTES && fl > 0) un(3, mats, off + B.head * 12, a.lunettes, MONTURES[(g >>> 20) % 6], fl);
+    },
+    playa(rang, mats, off, d, w) {
+      const a = aj[rang]; if (!a?.casquette) return; const f = fondu(d, PORTEE) * Math.min(1, w); if (f <= 0) return;
+      // sorte 3 : les parties de la casquette (sorte 1), irisées ; lunettes et cordon à la portée de la casquette, de toute personne
+      un(2, mats, off + B.head * 12, a.casquette, ARGENT, 6 + f); un(3, mats, off + B.head * 12, a.lunettes, MONTURES[2], f); un(8, mats, off + B.head * 12, a.lunettes, ARGENT, f);
     },
     coiffer(i, rang, code, mats, off, d, k, foule) {
       const f = fondu(d, foule ? PORTEE_FOULE : PORTEE_BONNET) * k; if (f <= 0 || !tetes[rang] || !enBonnet(code)) return;

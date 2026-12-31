@@ -30,7 +30,8 @@ import { brasSelfie, brasTenu, poserSelfie, poserTenu } from './selfie';
 import { silhouettes, type Silhouettes } from './silhouettes';
 import type { Habit } from './caracteres/allure';
 import type { CorpsRepos } from './caracteres/objets';
-import { JEAN_PEINT, HAUTS, BAS, ORIGINE_HAUT, ORIGINE_BAS, MONDE, hautMonde, basMonde, habitsHiver } from './tenues';
+import { JEAN_PEINT, HAUTS, BAS, ORIGINE_HAUT, ORIGINE_BAS, MONDE, FESTIVAL, hautMonde, basMonde, habitsHiver } from './tenues';
+import { codePlaya, poidsPlaya } from './playa-velo';
 import { HIVER_U, codeJoueur } from './hiver';
 import { basPlace, coiffurePlace, hautPlace, modelePlace } from './sosies';
 import { splitPlanes, patch, crowdMat, texturerFoule, matFondu, suivreLumiere, ombreRecue, SKIN_LIGHT } from './materiaux';
@@ -487,7 +488,11 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   const objets = accessoires(n, scene), accK = new Float32Array(n).fill(1), accFin = new Float64Array(n).fill(DEGAGE_S);
   const graine = (i: number): number => genre[i] === GENRE_PROMENEUR ? grainePromeneur(i) : tenRang[i] >= 0 ? graineTenue(ten, i * 12) : -1;
   /** Code de motif (motifs.ts) de la personne i : sa graine, ou celui de son joueur. */
+  // tenue playa (playa-velo.ts) : poids par joueur, lu dans la pose ; il passe dans le code de motif
+  const playa = new Float32Array(n);
   const codeJ = new Float32Array(n).fill(MOTIF_JOUEUR), codeDe = (i: number): number => { if (habit[i]) return habit[i].motif; const g = graine(i); return g >= 0 ? motifDe(g) : genre[i] === GENRE_JOUEUR ? codeJ[i] : 0; };
+  /** Code dessiné : celui de la tenue, ou celui de la tenue playa d'un joueur à vélo la nuit (poids nul pour tout autre). */
+  const codeVu = (i: number): number => codePlaya(codeDe(i), playa[i]);
   // Nuit du festival (T64c) : une personne des foules porte le haut et le bas de festival tirés de sa graine, dans ses deux corps
   // comme dans sa silhouette (tenues.ts) ; le jour, rien ne change.
   const tenueMonde = (sh: THREE.BufferAttribute | THREE.InstancedBufferAttribute, ba: THREE.BufferAttribute | THREE.InstancedBufferAttribute, k: number, t: ArrayLike<number>, o: number): void => {
@@ -614,7 +619,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   const etapes = [...couches.flatMap(k => k.etapes), ...coeur].sort((a, b) => a.ordre - b.ordre);
   const nE = etapes.length;
   // T245 (B521) : tout l'état d'une personne d'une image à l'autre, couches et cœur ; l'apparence (look) n'en est pas
-  const etats: Etat[] = [...couches.flatMap(k => k.etat), exw, gaze, nextBlink, lastT, snap, vis, px, pz, ph_, prio, gy, couche, lf, crowd, wasNear, wasFar, accK, accFin, capR, couvert, geste, lent, lentOui, vetu, tissu, mats, poings];
+  const etats: Etat[] = [...couches.flatMap(k => k.etat), exw, gaze, nextBlink, lastT, snap, vis, px, pz, ph_, prio, gy, couche, lf, crowd, wasNear, wasFar, accK, accFin, capR, couvert, geste, lent, lentOui, vetu, tissu, mats, poings, playa];
 
   // Foule du concert (T24) : matrices des os d'une image de boucle pour le profil pf, dans le repère de la personne (avant +x),
   // pieds posés au sol comme dans pose() ; écrites dans out à partir de off (même disposition qu'une ligne de la texture des os).
@@ -727,6 +732,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       x.dt = dt; x.fresh = fresh; x.dw = 0; x.fall = 0; x.legA = 0; x.large = 0; x.pas = 0; x.ecart = 0; x.ouvG = 0; x.ouvD = 0;
       { accFin[i] = q.hug || q.ax !== undefined ? 0 : fresh ? DEGAGE_S : Math.min(DEGAGE_S, accFin[i] + dt);
         const c = accFin[i] < DEGAGE_S ? 0 : 1; accK[i] = fresh ? c : accK[i] + Math.max(-PRISE_S * dt, Math.min(PRISE_S * dt, c - accK[i])); }
+      playa[i] = genre[i] === GENRE_JOUEUR ? poidsPlaya(FESTIVAL.on, q) : 0;
       for (let k = 0; k < nE; k++) etapes[k].run(x);
     },
     commit(cx, cz, cam) {
@@ -815,10 +821,10 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         else { if (habit[i]) m.shirt.setXYZ(k, ...habit[i].haut); else m.shirt.setXYZ(k, !m.bas && genre[i] === GENRE_JOUEUR ? -1 - col[i * 3] : col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
           // un joueur garde la couleur de son pantalon d'aujourd'hui
           if (genre[i] === GENRE_JOUEUR) m.bas?.setXYZ(k, JEAN_PEINT[0], JEAN_PEINT[1], JEAN_PEINT[2]); else m.bas?.setXYZ(k, -1, 0, 0);
-          m.chev?.setXYZW(k, -1, 0, 0, 1); m.motif?.setW(k, codeDe(i));
+          m.chev?.setXYZW(k, -1, 0, 0, 1); m.motif?.setW(k, codeVu(i));
           // T1161 : un joueur détaillé, dans l'image et hors d'un fondu : ses mèches, et le tissu s'il est arrivé ; son corps ne se retire qu'une fois le tissu sorti
           if (m.motif && lvl === 0 && habille && trame === 0 && genre[i] === GENRE_JOUEUR && vetu[i] > 0) { if (m.meches) m.meches.on = true; const mis = m.tenue?.poser(i, horloge, k, vetu[i], src, off, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]) ?? false;
-            m.motif.setW(k, codeDe(i) + 16 * Math.min(mis ? 16 : 15, Math.floor(vetu[i] * 16))); } }
+            m.motif.setW(k, codeVu(i) + 16 * Math.min(mis ? 16 : 15, Math.floor(vetu[i] * 16))); } }
         // mains qui se ferment (T313, corps du paquet au niveau proche) : après les os de la ligne, effacées avant la distance de coupure comme les expressions
         if (lvl === 0 && m.bas) { const f = cx === undefined || cz === undefined ? 1 : 1 - sstep(EX_FADE[0], EX_FADE[1], hypot(px[i] - cx, pz[i] - cz));
           m.data[k * ROW + NB * 12 + 2] = poings[i * 2] * f; m.data[k * ROW + NB * 12 + 3] = poings[i * 2 + 1] * f; }
@@ -857,7 +863,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         }
         if (eff[i] >= PROFILE_COUNT) { const g = graine(i), d = cam ? hypot(px[i] - cam.position.x, pz[i] - cam.position.z) : cx !== undefined && cz !== undefined ? hypot(px[i] - cx, pz[i] - cz) : 0, f = tenRang[i] >= 0;
           if (g >= 0 && !habit[i]) objets.poser(eff[i] - PROFILE_COUNT, g, mats, i * NB * 12, d, accK[i] * (1 - lent[i]), f);
-          if (HIVER_U.uHiver.value) objets.coiffer(i, eff[i] - PROFILE_COUNT, codeDe(i), mats, i * NB * 12, d, 1 - lent[i], f); }
+          if (HIVER_U.uHiver.value) objets.coiffer(i, eff[i] - PROFILE_COUNT, codeDe(i), mats, i * NB * 12, d, 1 - lent[i], f);
+          if (playa[i] > 0) objets.playa(eff[i] - PROFILE_COUNT, mats, i * NB * 12, d, playa[i] * (1 - lent[i])); }
       }
       objets.fin(); vifs?.fin();
       for (const pm of meshes) for (const m of pm) { m.vus = m.im.count; const q = m.pres; if (!q) continue;

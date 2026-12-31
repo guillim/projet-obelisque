@@ -19,6 +19,7 @@ Who wears which body and clothes, how tops, the player's jacket, bags, hats and 
 - **Woolly hats have a volume** (T437; `bonnets.ts`: `BONNET`, `formeTete`, `VOLUMES`): the head goes under it (`tasser`, vertex shader, only while `uHiver` is on); the painted wool alone read as a swimming cap. A player always has a hat, its wool drawn from his colour and profile (`codeJoueur`), which every phone already knows: no network message. **A new hair style on a pack model needs its entry in `VOLUMES`.** Three cuts (`coupeBonnet`), fine shape under 6 m (`BONNET_FIN`, margin 0.4 m), dithered out from 14 to 17 m (`PORTEE_BONNET`; crowds like the other objects); they are parts of the carried-objects batch, and `noel-bonnet` only serves the bodies built into the page.
 - **Festival clothes are an accent** (T393): three tops in seventeen are bright, the rest dark or mid cool tones.
 - **Lamp light at night** on people in the reach of a street lamp (T258; `lampes.ts`; rule in `docs/domaines/lumiere.md`).
+- **Playa outfit on a bike at night (owner spec, 30 Dec; `playa-velo.ts`, `proches.ts`, `accessoires.ts`). Rule (Nudité) : seulement la tenue playa, la nuit, à vélo ; corps lisse sans aucun détail anatomique, adultes seulement, ton comique, jamais sexuel; the owner validates it before merge.** Any player on a `G_VELO` bike while `FESTIVAL.on`, weighted by the ride (`poidsPlaya`); no network message. No new body, texture or program: the weight travels in the motif code (`PLAYA.code + PLAYA.part × w`, 8 to 8.98, read modulo 16 beside the cloth fade of T1161). Silver cap, glasses and beaded cord are accessories. Pack bodies only.
 
 ## Limits
 
@@ -38,6 +39,7 @@ Who wears which body and clothes, how tops, the player's jacket, bags, hats and 
 - `personnages/lampes.ts` (T258: street-lamp light on people at night: lamp list read from `shared/world.ts`, the map texture, its GLSL, `lampesNuit`; see `lumiere.md`), `personnages/foule-ombre.ts` (T258: baked self-shade of the crowd bodies, see `comportements.md`) and `personnages/embleme.ts` (T258: the emblem on the back of the player's jacket, GLSL and its JavaScript twin)
 - `personnages/foule.ts` and `personnages/tenues.ts` (T78: crowd bodies and outfits, see `comportements.md`); a person given a crowd outfit is scaled by its height and build when a pack body is shown. `Pose.loin`, the levels and their distances (`NEAR_MAX`, `LOIN_FAR`, `LOIN_KEEP`, `FAR_PAQUET`), `people.modelesJoueurs()`, `people.entree()`, `people.foulee()`: `rendu.md`.
 - `client/src/personnages/bonnets.ts` (T437): shapes, poses, cuts and knitted relief of the hats, drawn by `accessoires.ts` (`coiffer`).
+- `personnages/playa-velo.ts` (30 Dec: weight and motif code of the playa outfit on a bike at night)
 
 ## Checks
 
@@ -52,3 +54,4 @@ One line per test; what each proves in full: `histoire/tenues.md`, "Checks".
 - `npx vitest run test/t437-bonnets.test.ts` (no browser, committed pack): rays from the hat's axis at each level of each model: no skull, bun or afro comes out of the hat once `tasser` is applied, and f1, h3 and f3 do come out without it; height of the line on the forehead, ears and nape; players' code; hats in the scene at Christmas only; ±0.2 m around the shape switch; triangle bounds.
 
 History, measurements and replaced versions: `histoire/tenues.md` (search it, do not read it whole).
+- `tenue-playa.test.ts` (playa outfit: weight, code, 20 riders draw 20 caps, nothing on foot or by day) and `node --import ./test/avec-paquet.mjs test/velo-playa.mjs [profile]` (rendering: owner's yes)
