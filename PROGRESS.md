@@ -12502,6 +12502,19 @@ Usage, chiffres et rues à poser : `docs/lieux/devantures-hd.md`, « Une rue ent
 - **Aucune borne dans l'outil** : `pose-rapport.mjs` rend les refus des essais lisibles, `pres_rue.py` les range par boutique. Un refus sans nom de boutique arrête tout.
 - **Une garniture déjà refusée** (même paquet à l'octet) n'est pas réessayée.
 - **Un mur ne se juge qu'une fois les voisins coupés** : les huit de B1686 ne sortent qu'à la fin, et font refaire une coupe.
+- **Fusion de `main`** : `haussmann` v25 y était pris par T1291 ; recoupé depuis ce paquet, v26.
+- `havre`, `tronchet`, `malesherbes`, `augustin` et `haussmann` montent d'une version ; façades des voisins inchangées, seuls des murs cachés sont rangés.
+
+## T1302 : boulevard des Batignolles, intérieurs posés par l'outil (31 décembre)
+
+`pres_auto.py batignolles --rue`, une commande, aucune retouche : 23 façades posées sur 42, 63 min de machine (deux autres rues posées en même temps sur les quatre cœurs).
+
+- **Lieu v3** : 1 814 372 octets (+3 620), 41 451 triangles (−557), textures inchangées (20,8 Mio), photos à 12,7 texels/m ; 23 paquets, 604 556 octets, le plus lourd 41 188. `clichy` v15 : murs cachés rangés.
+- **Laissées de côté** (raison dans `devantures.json`) : 10 sans garniture (épicerie 3, primeur 3, laverie, animaux, fleurs, écran), 4 clarté, 3 mur, 2 retour du mur.
+- **B1712, la clarté** : `bgcrunchy`, `bgjames`, `bgpanda` (`rapide`) et `bginfo` (`telephones`) échouent avec la même valeur pour leurs douze garnitures, environ 35 min d'essais. Ce sont les pièces brillantes de ces métiers (rugosité 51 et 102 au masque), dont des sommets regardent le soleil dans une salle à l'ombre : `lumiereDedans` ne retire pas au soleil la part du reflet, `lumiere-attendue.mjs` la retire. Recalcul à part : environ 0,08 à 0,14 d'écart sur ces seuls sommets, 0,003 au plus ailleurs. Toute boutique `rapide` ou `telephones` à l'ombre peut tomber dessus dans les rues à venir. Ni l'essai ni le moteur n'ont été touchés.
+- **B1713, les murs** : `bgrome`, `bgmoncey` et `bgrosso` sont refusées par `t995` pour `batignolles-mobilier1` à `3`. La seule pièce de ces mailles trouvée devant elles est basse (1,15 m), à 5 à 12 cm de la glace, donc sans doute la terrasse, pas un mur : cause à confirmer.
+- **À l'image** (navigateur logiciel, 18 vues, 6 boutiques) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. Avant l'échange, la photo de la pièce est floue. Yamato (enseigne japonaise) et Le Parady du Fruit sont rangés sous le commerce `tables` et reçoivent un bistrot à nappes à carreaux ; les bistrots de la rue se ressemblent. Les 17 autres boutiques n'ont pas été regardées de près.
+- **Raccords** : les copies lointaines (`clichy` et `batignolles` l'un chez l'autre, `clichy` chez `amsterdam`, `batignolles` chez `villiers`) gardent la même part de sommets communs qu'avant la pose. Recoupé avec l'outil corrigé de T1300 depuis sa v14, `clichy` v15 est identique à l'octet près. Les boutiques refusées attendent la PR dédiée (B1686).
 - **Une vue lointaine ne se taille que si le jeu peut la montrer devant la boutique** (`ensemble`, `jamais_vue`). La première version rangeait des faces de `loin-*` et `repli-*` pour des ouvertures que personne ne voit : les sommets neufs manquaient au paquet représenté, `t402` (`havre`, 28 pour 18) et `t455` (`haussmann`, 0,981 pour 0,99) rouges sur GitHub. Ni la fusion de `main` ni l'ordre des coupes n'y étaient pour rien.
 - **`--rue` passe les essais de raccord et de porte** de tous les lieux qu'elle change (`raccords`) ; si une boutique neuve taille une vue lointaine et qu'un raccord tombe, c'est elle qui s'en va, raison `raccord`.
 - Versions : `havre` v30 et `augustin` v21, murs cachés rangés seulement ; `haussmann`, `malesherbes` et `tronchet` gardent le paquet de `main`.
