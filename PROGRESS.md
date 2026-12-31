@@ -12023,3 +12023,12 @@ Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T124
 - **Horizon ailleurs** : empreinte du panorama (positions, uv, teintes, indices, décalage) à neuf caméras, calculée sur le code de df4c16813 puis sur celui-ci : la même.
 - **Page** : +900 octets (5 008 461 à 5 009 361). B1651 est fait par cette tâche.
 - **Non vérifié** : image par seconde (lieu hors jeu), iPhone, vitest entier, essais de rendu, nuit et pluie sur la nappe.
+## T1245 : funiculaire, halle et carrousel de la butte, prêts à poser (31 décembre)
+
+- Fait : `monument_cuit.py` (interface de pose, lumière cuite), `funiculaire.py`, `halle_saint_pierre.py`, `manege.py`, leur contrôle, `shared/butte-mobiles.ts` et `client/src/zones/butte-mobiles.ts`. Rien n'est posé ni branché. Notice : `docs/lieux/monuments-butte.md`.
+- Budget : 3 916 triangles (funiculaire 706, cabines 308, halle 1 434, socle 48, manège 1 420), 5 appels.
+- Contrôle : trous 0,009, 0,019 et 0,041 % des pixels ; solides à 8,0 cm du dessin au plus ; voie 107,8 m en plan, 34,6 m de montée ; 3,56 m entre les deux cabines au croisement.
+- Soleil : le reste entre lumière cuite et soleil du lieu est contrôlé (0,45 à 1,05) ; le soleil non tourné et le soleil tourné deux fois rougissent.
+- Coût dans Node : 0,15 à 0,22 µs par image, sans objet créé (essai contre un témoin qui en crée).
+- Pièges : rayons d'ombre à décaler dans le plan de la face, pas vers le mur ; trous à juger avec le terrain en place, sinon les pieds enterrés comptent ; une variable à virgule capturée et réécrite crée un objet par image.
+- Non lancés : vitest entier, essais de rendu, mini-mesure du temps d'image (rien n'est dans le jeu). Jamais vu en jeu.
