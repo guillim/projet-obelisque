@@ -55,7 +55,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Viennent et partent avec la neige : cinq corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. Interface T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), image par seconde, tenue avec le paquet de personnes, iPhone. |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
-| T1285 | Arc : corrections de la relecture | review | builder-visual | Montée allégée, caméra, serveur. Reste du jeu : temps d'image, iPhone, sons, `multi`, serveur à redéployer, jeu du loup figé si le loup reste sur l'Arc (choix du propriétaire) |
+| T1285 | Arc : corrections de la relecture | review | builder-visual | PR 487. Reste du jeu : temps d'image, iPhone, sons, `multi`, serveur à redéployer, loup figé s'il reste sur l'Arc (choix du propriétaire) |
 
 ## Rues en cours
 
@@ -308,5 +308,6 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1704 | Arc : la voile ne traverse plus arbres et murs près du sol. |
 | B1705 | Le dôme du ciel suit la caméra : il cache tout au-delà de 585 m à l'ouest de l'Arc. |
 | B1706 | `ab-zones.mjs` cale à `champs` avant `etoile`. |
+| B1707 | Arc : au pied, un client modifié peut encore se dire protégé (`ar` 1). |
 | B1675 | (T1270) À la prochaine reconstruction de `havre`, `augustin` ou `tronchet` propres, leur copie du boulevard prendra les saillies assombries (et `havre` et `augustin` l'atlas `magasins` sali) : à juger alors (`haussmann.md`). `garnier` et `fayette`, propres, changent de teinte à leur porte avec `opera` : à salir à leur tour. |
 | B1676 | (T1270) Le paquet de `haussmann` porte deux fois la texture `vitrine` : 0,33 Mio à reprendre à sa prochaine version, comme `opera` v20 (`partage.matieres`). |
