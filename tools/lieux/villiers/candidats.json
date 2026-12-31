@@ -1,0 +1,13 @@
+{
+ "//": "Écrit par lieu.py villiers --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-1167, 1373, -798, 1697],
+ "liste": [
+  {"osm": "w84323490", "nom": "Théâtre Hébertot", "genre": "théâtre", "x": -952, "y": 1595, "dist": 0, "vu": "oui", "facade": 89, "rang": 1},
+  {"osm": "w22468221", "nom": "Lycée Chaptal", "genre": "connu", "x": -839, "y": 1529, "dist": 0, "vu": "oui", "facade": 340, "rang": 2},
+  {"osm": "n11243880804", "nom": "Plaque commémorative des élèves juifs déportés", "genre": "monument", "x": -890, "y": 1577, "dist": 0, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n7722291295", "nom": "Henry Becque (1837-1899)", "genre": "œuvre", "x": -1130, "y": 1423, "dist": 0, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n6832376674", "nom": "boutique, 8 Rue de Lévis", "genre": "enseigne", "x": -1121, "y": 1470, "dist": 23, "vu": "oui", "facade": 11, "rang": 2},
+  {"osm": "w84333142", "nom": "Théâtre Studio Hébertot", "genre": "théâtre", "x": -976, "y": 1624, "dist": 34, "vu": "oui", "facade": 13, "rang": 2},
+  {"osm": "w75749858", "nom": "Centre de secours Boursault", "genre": "connu", "x": -999, "y": 1804, "dist": 171, "vu": "oui", "facade": 11, "rang": 2},
+  {"osm": "n11826886625", "nom": "hôtel", "genre": "hôtel", "x": -975, "y": 1593, "dist": 14, "vu": "oui", "facade": 9, "rang": 3}
+ ]
+}

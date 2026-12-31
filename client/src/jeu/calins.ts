@@ -20,7 +20,7 @@ import { epingle } from '@shared/comportements/caracteres/postes';
 import { releaseAll } from '../input';
 import { thud, whoosh } from '../audio';
 import { net, sendBalloon, sendHug, sendNpc, sendState } from '../net';
-import { allCarStates, balloons, cars, crepes, DT, meBody, minds, PED_AMB, PED_N, pedFlyIn, peds, shown, SLOT_MAX, SLOT_ME, SLOT_PED, SLOT_REMOTE, walker, world } from './monde';
+import { allCarStates, balloons, cars, crepes, DT, meBody, minds, PED_AMB, PED_N, pedFlyIn, pedGo, peds, shown, SLOT_MAX, SLOT_ME, SLOT_PED, SLOT_REMOTE, walker, world } from './monde';
 import { bodyOf, K_ME, keyOfHug, NOBODY } from './coups';
 import { canAct, knockKey } from './plaquage';
 import { NPC_BLEND } from './pnj';
@@ -168,8 +168,11 @@ export const DOUX = 0.05;
 const SERRE = 0.5;
 export function sepFromPeople(): void {
   const mx = walker.x, my = walker.y;
-  for (let i = 0; i < PED_N; i++) { const pd = peds[i]; if (!shown(i)) continue; const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = hypot(dx, dy); if (pd.down === 0 && Math.abs(pd.fly.alt - meBody.fly.alt) < 1 && memeNiveau(meBody, pd) && d < 0.8 && d > 0.01) { const px = pd.st.x, py = pd.st.y, o = Math.min(hugPush(PEDK(i), 0.8 - d, d), DOUX + (hypot(walker.vx, walker.vy) + hypot(pd.st.vx, pd.st.vy)) * DT) / d, c = crepes.passe >= 0 && (i === crepes.passe || i === VENDOR) && d > SERRE ? 0 : 0.7, e = d > SERRE ? 1 - c : 1; pd.st.x += dx * o * c; pd.st.y += dy * o * c; garde(pd, px, py); walker.x -= dx * o * e; walker.y -= dy * o * e; } }
-  for (const r of remotes) { const ry = r.fy + solDe(r); if (r.m !== 0 || Math.abs(ry - meBody.fly.alt) >= (walker.z ? 1.5 : 1) || (!walker.z && meBody.sur > 0 && Math.abs(ry - meBody.sur) > MEME_H)) continue; const dx = walker.x - r.x, dy = walker.y - r.y, d = hypot(dx, dy); if (d < 0.8 && d > 0.01) { const o = Math.min(hugPush(r.id, 0.8 - d, d), DOUX + (hypot(walker.vx, walker.vy) + hypot(r.vx ?? 0, r.vy ?? 0)) * DT) / d; walker.x += dx * o; walker.y += dy * o; } }
+  // T1222 : pendant l'étreinte je tiens ma place (stepHugs). Un tiers trop proche me repoussait, l'étreinte me ramenait, à chaque pas :
+  // le couple tremblait. C'est au tiers de céder tout l'écart, un autre joueur le fait sur son téléphone.
+  const tenu = (posing.get(net.id) ?? 0) > nowMs ? hugPair.get(net.id) : undefined;
+  for (let i = 0; i < PED_N; i++) { const pd = peds[i]; if (!shown(i)) continue; const tiers = tenu !== undefined && tenu !== PEDK(i); const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = hypot(dx, dy); if (pd.down === 0 && Math.abs(pd.fly.alt - meBody.fly.alt) < 1 && memeNiveau(meBody, pd) && d < 0.8 && d > 0.01) { const px = pd.st.x, py = pd.st.y, o = Math.min(hugPush(PEDK(i), 0.8 - d, d), DOUX + (hypot(walker.vx, walker.vy) + hypot(pd.st.vx, pd.st.vy)) * DT) / d, c = crepes.passe >= 0 && (i === crepes.passe || i === VENDOR) && d > SERRE ? 0 : tiers ? 1 : 0.7, e = tiers ? 0 : d > SERRE ? 1 - c : 1; pd.st.x += dx * o * c; pd.st.y += dy * o * c; garde(pd, px, py); walker.x -= dx * o * e; walker.y -= dy * o * e; } }
+  for (const r of remotes) { const ry = r.fy + solDe(r); if (r.m !== 0 || (tenu !== undefined && tenu !== r.id) || Math.abs(ry - meBody.fly.alt) >= (walker.z ? 1.5 : 1) || (!walker.z && meBody.sur > 0 && Math.abs(ry - meBody.sur) > MEME_H)) continue; const dx = walker.x - r.x, dy = walker.y - r.y, d = hypot(dx, dy); if (d < 0.8 && d > 0.01) { const o = Math.min(hugPush(r.id, 0.8 - d, d), DOUX + (hypot(walker.vx, walker.vy) + hypot(r.vx ?? 0, r.vy ?? 0)) * DT) / d; walker.x += dx * o; walker.y += dy * o; } }
   if (crepes.passe >= 0) collideStatics(walker);                                  // écarté par qui sort du camion : jusqu'à la paroi, pas dedans
   garde(meBody, mx, my);
 }
@@ -178,6 +181,12 @@ export function sepVolBas(): void {
   lowCars(walker, allCarStates, DT);
   for (let i = 0; i < PED_N; i++) { const p = peds[i]; if (shown(i) && p.down === 0 && !aloft(p.fly)) lowBody(walker, p.st.x, p.st.y, DT); }
   for (const r of remotes) if (r.m === 0 && r.tilt <= 0.3 && r.fy <= BAL_REACH_Z) lowBody(walker, r.x, r.y, DT);
+}
+const ETREINT = { dx: 0, dy: 0, speed: 0, attend: true };
+/** T1222 : pendant l'étreinte, seule stepHugs déplace un promeneur. Il gardait sa consigne (s'écarter des corps, suivre son ami) et l'élan du
+ *  dernier pas : les deux règles se le renvoyaient à chaque pas et le couple tremblait. À appeler juste avant stepPeds. */
+export function tenirEtreintes(): void {
+  for (const [id, until] of posing) { const k = until > nowMs && hugPair.has(id) && !hugRelay.has(id) ? pedOfHug(id) : -1; if (k < 0 || !free(peds[k])) continue; pedGo[k] = ETREINT; peds[k].st.vx = peds[k].st.vy = 0; }
 }
 export function stepHugs(): void {
   sweepHugs(); hugN++;

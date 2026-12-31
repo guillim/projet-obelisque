@@ -11771,6 +11771,12 @@ Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `client/src/
 - **Coûts.** Triangles par pièce inchangés (111 à 194, lanterne 450), donc temps d'image non remesuré. Page 4 987 502 → 4 987 984 octets (+ 482). Étape la plus longue du relevé 15,2 ms (hors navigateur, Mac). Balayage : 0 retour, 0 éclair, 13 199 sommets.
 - **Non vérifié** : iPhone, échange image par image, vitest entier, autres essais de rendu.
 
+## 2026-12-30 — T1210 : boulevard des Batignolles, du métro Rome à la place Prosper-Goubaux (`villiers`)
+
+- **Fait** : 441 m de boulevard au bout de `batignolles`, ouverts aux piétons et aux voitures : pont sur les voies de Saint-Lazare, lycée Chaptal, théâtre Hébertot, manège, horloge et buste de la place, 31 devantures. `ZONES_PROTO` 24 : fermé en ligne tant que le serveur n'est pas redéployé.
+- **Coût** : 82 % des octets, 83 % des triangles, 85 % des appels, 86 % des textures ; `batignolles` v2 à 86, 81, 90 et 87 %.
+- **Écarts** : au-dessus des 75 % visés pour un premier paquet ; sept commerces sans devanture propre. Barrières de `batignolles` 101 → 85 : son cadre s'arrête à la porte, les autres étaient au-delà.
+- **Non vérifié** : iPhone, temps d'image réel.
 ## T1201 — calculs répétés, partie zones (31 déc.)
 
 **Fait.** `rangEn` et `zoneEn` (donc `enVue`) ne lisent plus que les zones dont une boîte touche la case de 16 m du point (`shared/zones.ts`, table construite à la première demande sur le catalogue fixe ; hors de l'emprise de toutes les boîtes ou `NaN` : liste vide, aucune mémoire ajoutée). `placesDe` ne teste que les solides proches de la ligne de places. `etatZones` groupe les devantures une fois. `travees.ts` écrit directement dans un `Float32Array`. Bancs : table des zones lue une fois par image (t582, t608, zones-chaine, zones-boucle), `expect` seulement en échec (t825), clés numériques (`lieu/route.mjs`), boîtes d'aire parcourues sur leur seule emprise (`lieu/passage.mjs`).
@@ -11846,6 +11852,24 @@ Les cinq PR à paquets renommés ou ajoutés : #437 (724 → 475) et #432 (719 �
 
 **Non lancé** : vitest entier, essais de rendu.
 
+## 2026-12-31 — T1220 à T1225 : passe des défauts vus en jouant
+
+Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la marche, bras droit bizarre en courant, bruit du moteur, explosion peu réaliste, et une passe générale. Relevé : os lus image par image, allers et retours de plus de 3 mm d'une image à l'autre.
+
+| Défaut | Avant | Après | Cause |
+|---|---|---|---|
+| Câlin à côté d'un tiers | 68 à 70 allers et retours | 0 à 3 | la mise à l'écart et l'étreinte se renvoyaient le couple à chaque pas |
+| Marche à bord du train | 28 à 39 sur 70 images, 484 mm au pied | 2 au plus | trois heures différentes par image (rame, corps, caméra), et les mètres du train comptés dans la foulée |
+| Bras droit, trot et course | avant-bras vrillé de 20°, main de 40° | celui de gauche en miroir | clips d'origine |
+| Demi-tour en trottinette | accélère et freine un pas sur trois | vitesse tenue à 0,6 m/s | deux seuils qui se contredisaient |
+
+**Moteurs (T1224)** : boucles calculées à la première utilisation (3 à 41 ms par moteur ici), boîte de vitesses, environ 3 dB de plus que l'ancien bruit. **Explosion (T1225)** : elle part de l'épave et la suit ; blanche, marbrée de suie, puis nuage noir ; surface transparente dans le temps toujours sous celle d'avant T251 (`t251.test.ts`, croissance des volutes mise à jour dans le calcul).
+
+**Passe générale** : marche, sprint, arrêts, virages, obstacles, bordure, coups, émoticônes, manèges, voitures, trottinettes et scooters calmes. Décor : même vue à 0,4 mm près dans 47 lieux sur 54, rien de visible au-delà de quelques pans de vitrine lointains (Havre, Maubeuge, Opéra, Haussmann) dont le bord change d'un pixel. Non vus : bonnenouvelle, poissonniere, saintdenis, saintmartin, republique, paix, metiers (le banc n'y entre pas), F1 et moto au volant, glace, ski, traîneau, ballon.
+
+**Voitures** : 1 098 à prendre en comptant garées et partagées. Dans 34 lieux sur 47 il y en a presque toujours une à moins de 60 m. Aucune dans les lieux piétons ; peu au Louvre (6), aux jardins des Champs, à la Pépinière, au Pont-Neuf. Rien d'ajouté : la règle « no car added » vaut pour la circulation, et les places garées demandent de refaire les paquets.
+
+**Non fait** : personne n'a écouté les sons ; rien vu sur un téléphone ; durée d'image non mesurée.
 ## T1203 : les fichiers d'essais les plus longs coupés (31 décembre)
 
 - **Outil.** `client/test/tranches.ts` : le banc prend `describe`, `it`, `test` et les crochets à `tranches(PARTS, COUPES)` au lieu de vitest, et exporte `essais`. Chaque fichier `x-k.test` appelle `essais(k - 1)` : les blocs sont lus une fois, les essais numérotés dans l'ordre d'écriture, et seuls ceux de la tranche sont déclarés à vitest, avec leurs blocs et leurs crochets (un bloc vide n'est pas déclaré : vitest le refuse et joue quand même ses crochets, vu à la sonde). `COUPES` vient des durées par essai mesurées avant la coupe, cible 6,5 s par morceau sur ce Mac (GitHub : 4 à 6,5 fois plus selon le fichier). `it.each` et `describe.each` sur un tableau sont pris ; `%#`, un bloc asynchrone, une déclaration tardive, un morceau vide sont refusés.
@@ -11909,3 +11933,32 @@ Les cinq PR à paquets renommés ou ajoutés : #437 (724 → 475) et #432 (719 �
 **Outil : une seule correction, sans effet sur les paquets.** L'essai T1056 de `garnitures-metiers` dépassait ses dix minutes (766 s ici, 390 s sur `main`, les deux en même temps) : `ouvrir_chez` demandait `effacee` pour chaque boutique de chaque maille, et relisait toutes les fiches à chaque fois ; chaque rue posée l'allongeait. La réponse sert maintenant à toute la rue. Rue refaite de zéro avec l'outil corrigé : paquets, fiches et versions identiques à l'octet ; coupe du lieu et des voisins 192 s → 95 s.
 
 **Contrôles** : `check --lieu amsterdam clichy havre` vert (455 essais), `docs.mjs` vert ; `garnitures`, `t736`, `t737`, `t758`, `commerces`, `t1028`, `amsterdam`, `havre` verts ; `t743` 101 sur 108, `t995` 152 sur 157, `b1108` 172 sur 174 (tableau). **Non faits** : vitest entier, essais de rendu, temps d'image, iPhone, nuit.
+## T1226 : pigeons de la place redessinés (31 décembre)
+
+- Avant : 24 triangles à facettes, 50 cm de long, ventre à 4,8 cm du sol sans pattes ni ombre, instance étirée × 2,7 en vol, saut de place au départ et à la pose.
+- `client/src/pigeons-dessin.ts` : corps tendu sur 13 sections (7 au loin), deux poses par sommet (`position`, `aVol`), quatre nombres par oiseau (`aVie` : ailes ouvertes, angle, coup de bec, plumage + foulée). `densite.ts` ne garde que les volées et le tri par le champ de vue ; `shared/pigeons.ts` n'a pas changé.
+- Deux maillages, un matériau : détaillé sous 13 m, rendu au léger au-delà de 15,5 m ; de 40 à 50 m l'oiseau rapetisse jusqu'à rien (il disparaissait d'un coup).
+- Ombre : tuile `OMBRE` de `contact.ts`, réunie aux autres (aucun appel de plus) ; elle s'éloigne et fond quand l'oiseau monte.
+- Mesuré sur deux constructions, 844 × 390 : départ 114 appels avant et après ; près d'une volée de 12, 36 et 36. Le joueur tiré au hasard diffère d'une construction à l'autre, donc les triangles se comparent par oiseau : départ + 900, près d'une volée + 3 408. Page 4 999 019 → 5 005 341 octets (compressée par gzip : + 3,4 Ko environ).
+- Plus grand écart d'une image à l'autre pendant un envol, à 120 Hz : 0,077 m et 0,104 rad. Essai vérifié en échec sans la marge de bascule, sans le fondu au loin, avec l'étirement, avec les ailes ouvertes d'un coup et avec le saut de départ.
+- Non fait : temps d'image, essais de rendu, tout le vitest, iPhone.
+- Reprise du 31 décembre (PR 463, `t432` en échec : 221 528 pour 221 500 la nuit, 237 461 pour 237 400 à Noël). L'image comptée tenait 26 oiseaux légers, dont 15 au bout du fondu, à taille nulle : 1 230 triangles envoyés pour rien. Sous un centième de sa taille, un oiseau n'est plus envoyé ; les 82 et 306 triangles, la bascule et l'aspect ne changent pas. Après : 220 298 (marge 1 202) et 236 231 (marge 1 169), plafonds inchangés. Cette image ne tient aucun oiseau détaillé.
+- `caracteres-allure-t870` regardait la volée d'une caméra à 60 m, où les oiseaux ne sont plus envoyés : caméra à 30 m, mêmes bornes, volée dessinée exigée à chaque image ; l'essai échoue toujours si un oiseau repart d'ailleurs (0,87 m pour 0,6 permis).
+## T1204 : seize lots d'essais sur GitHub (31 décembre)
+
+- **Fait.** `publication.yml` : `matrix.lot` de 1 à 16, et la commande lit le nombre par `strategy.job-total`, qui n'est donc écrit qu'une fois. `lots.test.mjs` rougit si un diviseur est recopié (`/7`) ou si la matrice saute un numéro (les deux essayés), et vérifie qu'un choix d'essais, même vide, reste entier dans 16 lots. Noms des contrôles exigés, permissions, `publier`, `durees`, `dependabot` inchangés ; aucun essai retiré.
+- **Petites PR : 16 lots fixes.** Le choix des essais lit du TypeScript (`selection.mjs` importe `typescript`) : il vient après `npm ci` du client. Un travail préalable (`fromJSON`) ajouterait son démarrage à chaque passage, `main` compris. Les deux `npm ci` ne pèsent que 2 à 5 s sur les 10 à 26 s de mise en place : arrêter tôt un lot inutile n'épargnerait presque rien. Des lots en nombre variable rendraient une petite PR plus lente seule, pour libérer des machines quand d'autres attendent : pas retenu. Une petite PR garde au moins 72 essais (documents seuls, 384 s de fichiers d'après la liste versionnée) : chaque lot a de quoi jouer.
+- **Mesures GitHub** (tous les essais, aucun autre passage en cours pour 12 et 16 ; secondes ; « Vérifications » = fin du contrôle depuis la création du passage).
+
+| Passage | Lots | Attente max | Mise en place | Essais par lot | Lot entier | Somme des fichiers | Fichiers, essais | « Vérifications » |
+|---|---|---|---|---|---|---|---|---|
+| 52924192911 (PR 461, trois PR ensemble) | 7 | 131 | 13 à 19 | 252 à 374 | 271 à 389 | 8756 | 783 | 476 |
+| 52928570256 (`main`) | 7 | 18 | 13 à 25 | 186 à 341 | 199 à 363 | 6939 | 783, 7119 | 378 |
+| 52942593835 | 12 | 21 | 12 à 22 | 125 à 219 | 137 à 237 | 7761 | 783, 7120 | 255 |
+| 52943402023 | 16 | 22 | 10 à 24 | 81 à 162 | 94 à 180 | 6976 | 783, 7120 | 195 |
+| 52943978198 | 16 | 19 | 12 à 26 | 79 à 172 | 92 à 185 | 6928 | 783, 7120 | 199 |
+
+- L'essai de plus est celui ajouté à `lots.test.mjs` (réussis : 6863 puis 6864). Empreinte des durées identique dans tous les lots de chaque passage.
+- **Plusieurs PR ensemble** (calculé, non mesuré : file de 20 machines servie dans l'ordre, passages à 10 s d'écart, durées de lots mesurées ; le calcul retrouve à 8 à 12 s près les passages seuls). Fin de chaque passage, en secondes : 7 lots 369 / 369 / 384 ; 16 lots 186 à 191 / 301 / 403 à 407. La deuxième PR finit plus tôt qu'à sept, la troisième 20 s plus tard. Temps de machine des lots : 1911 s à 7, environ 2040 à 16.
+- **Sous 2 min : pas atteint** (3 min 15). Le plus long lot fait la durée : attente jusqu'à 22 s, mise en place jusqu'à 26 s, essais jusqu'à 172 s, puis 4 s de « Vérifications ». Les machines ne vont pas à la même vitesse : pour 496 s prévues par lot, 304 à 669 s mesurées (rapport médian par fichier de 0,73 à 1,44). Fichiers les plus longs : 86 à 91 s (`chute-avant`, `t1111-mobilier-partout-1`, `file-joueur`). Dix-huit lots au plus tiendraient, sans place pour une autre PR. Pour 90 s d'essais sur la machine la plus lente, il faudrait descendre d'environ 6950 à 4000 s de fichiers (calcul) et couper les fichiers de plus de 60 s (B1627).
+- **Non vérifié** : un vrai passage de PR (choix d'essais sur 16 lots, plusieurs PR à la fois), le travail `durees` après la fusion. Vitest entier local et essais de rendu non lancés.

@@ -2,7 +2,7 @@
   "//": "Boulevard des Batignolles, de la place de Clichy au métro Rome (docs/details-batignolles.md). `repere` : l'axe du boulevard est l'axe y, la porte l'origine, x > 0 du côté du 17e. Enfant de `clichy`.",
   "rang": 47,
   "paquet": {
-    "version": 1,
+    "version": 2,
     "constructeur": "batignolles",
     "releve": {
       "bbox": [
@@ -33,7 +33,7 @@
         -52,
         52,
         -12,
-        540
+        436
       ],
       "etages_max": 7,
       "barrieres_basses": true,
@@ -49,7 +49,7 @@
         -12,
         12,
         -9,
-        530
+        424
       ],
       "essences": {
         "Celtis": [
@@ -1264,8 +1264,51 @@
           -396.56,
           2029.9,
           132.92
+        ],
+        [
+          -935.89,
+          1577.15,
+          -775.89,
+          1697.15,
+          132.92
         ]
-      ]
+      ],
+      "voisin": {
+        "nom": "villiers",
+        "zone": [
+          -62,
+          0,
+          62,
+          420
+        ],
+        "sol": [
+          -21,
+          7,
+          21,
+          300
+        ],
+        "pixels": 700,
+        "yeux": [
+          2,
+          70,
+          16
+        ],
+        "barriere": [
+          -20.4,
+          20.5,
+          0.6
+        ],
+        "large": 21,
+        "fondre": {
+          "z-mur-ombre": "z-mur-dos"
+        },
+        "fond_reel": true,
+        "atlas_ici": true,
+        "troncs": [
+          "platanes"
+        ],
+        "portee_arbres": 90
+      }
     }
   },
   "catalogue": {
@@ -1274,7 +1317,15 @@
     "porte": -2,
     "proto": 23,
     "solidesVoisins": [
-      {"x": -511.24, "y": 1968.39, "hw": 0.2, "hh": 0.2, "z": 0.6, "ca": 0.7322, "sa": 0.6811}
+      {
+        "x": -511.24,
+        "y": 1968.39,
+        "hw": 0.2,
+        "hh": 0.2,
+        "z": 0.6,
+        "ca": 0.7322,
+        "sa": 0.6811
+      }
     ],
     "x": -506.95,
     "y": 1961.64,

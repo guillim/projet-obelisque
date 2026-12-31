@@ -16,7 +16,7 @@ vi.mock('../src/jeu/monde', async () => (await import('./module-souple')).souple
 vi.mock('../src/jeu/pnj', () => ({ huggable: () => false, stepNpcs: rien }));
 vi.mock('../src/jeu/voiture', () => ({ get mode() { return H.mode; }, driving: 0, carFree: () => true, knockPropBy: rien, myState: () => ({}) }));
 vi.mock('../src/jeu/looping', () => ({ enLAir: (i: number) => M.cars[i].pose.z > 1.2, entreLooping: rien, looping: () => false }));
-vi.mock('../src/jeu/calins', () => ({ hitAt: new Map(), hugPair: new Map(), lulled: () => false, PEDK: (i: number) => -1000 - i, pedTakeBalloon: rien, posing: new Map(), RK: (i: number) => -100 - i, sepFromPeople: rien, SPEC_HUG: -7777, stepHugs: rien }));
+vi.mock('../src/jeu/calins', () => ({ hitAt: new Map(), hugPair: new Map(), lulled: () => false, PEDK: (i: number) => -1000 - i, pedTakeBalloon: rien, posing: new Map(), RK: (i: number) => -100 - i, sepFromPeople: rien, tenirEtreintes: rien, SPEC_HUG: -7777, stepHugs: rien }));
 vi.mock('../src/jeu/coups', () => ({ acts: new Map(), stepImpacts: rien, K_ME: -2, recoitAuSol: (k: number) => H.sursauts.push(k) }));
 vi.mock('../src/jeu/plaquage', async () => {
   const { knockPed } = await import('@shared/peds');
