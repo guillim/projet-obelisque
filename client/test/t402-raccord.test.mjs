@@ -50,8 +50,26 @@ describe('T402 : le boulevard et la rue du Havre', () => {
     const cadran = (p, noms) => { let k = 0; for (const m of p.mailles) if (noms.test(m.nom)) { const P = m.att.position.a; for (let i = 0; i < P.length; i += 3) { const [t, s] = local(P[i], -P[i + 2]); k += Math.hypot(t - 0.5, P[i + 1] - 28.5) < 2.2 && s > 212 && s < 215; } } return k; };
     const vrai = cadran(H.paquet, /^havre-(pierre|volumes)/); expect(vrai).toBeGreaterThan(30); expect(cadran(B.paquet, /^loin-havre-volumes/) / vrai).toBeGreaterThan(0.6);
   });
-  it('l’atlas des façades du boulevard est celui de la gare : la vue lointaine lit les mêmes pièces', () => {
-    for (const t of ['facade', 'facade-m']) { const [a, b] = [B, H].map(k => k.paquet.tex.find(q => q.nom === t)); expect(a.data.length, t).toBe(b.data.length); expect(Buffer.compare(Buffer.from(a.data), Buffer.from(b.data)), t).toBe(0); }
+  // T1270 : le boulevard salit son atlas, les pixels de `facade` diffèrent donc de ceux de la gare ; la règle est que chaque pièce y reste à sa place
+  it('l’atlas du boulevard a le plan de celui de la gare : la vue lointaine lit les mêmes pièces, jamais la bande au bas éclaboussé (témoin : décalée d’un ton, non)', () => {
+    const tex = (k, nom) => k.paquet.tex.find(q => q.nom === nom), mur = m => /^z-mur/.test(m.mat);
+    // taille écrite dans l'image même (webp avec perte, « VP8 »), pas seulement annoncée par le paquet
+    const taille = t => { const d = Buffer.from(t.data); expect(d.toString('latin1', 8, 16)).toBe('WEBPVP8 '); return [d.readUInt16LE(26) & 0x3fff, d.readUInt16LE(28) & 0x3fff]; };
+    for (const t of ['facade', 'facade-m']) { const [a, b] = [B, H].map(k => tex(k, t)); expect([a.l, a.h, a.c], t).toEqual([b.l, b.h, b.c]); }
+    for (const k of [B, H]) { const t = tex(k, 'facade'); expect(taille(t), k.cat.nom).toEqual([t.l, t.h]); }
+    // le masque (vitres, reliefs) n'est pas sali : octet pour octet, il prouve que les pièces n'ont pas bougé
+    expect(Buffer.compare(Buffer.from(tex(B, 'facade-m').data), Buffer.from(tex(H, 'facade-m').data))).toBe(0);
+    // chaque sommet lointain lit le point d'atlas que lit le même sommet dans le paquet de la gare, à 1 cm d'atlas près (l'arrondi du paquet en prend 0,6 ; un texel fait 2,2 cm)
+    const cle = (m, i) => [0, 1, 2].map(j => Math.round(m.att.position.a[3 * i + j] * 50)).join(' '), uv = (m, i) => [m.att.uv.a[2 * i] * 23, m.att.uv.a[2 * i + 1] * 46], nb = m => m.att.position.a.length / 3;
+    const vrais = new Map(), lit = (m, i, dv) => { const [u, v] = uv(m, i); return (vrais.get(cle(m, i)) ?? []).some(q => Math.abs(q[0] - u) < 0.01 && Math.abs(q[1] - v - dv) < 0.01); };
+    let tous = 0, bons = 0, decales = 0;
+    for (const m of H.paquet.mailles) if (mur(m) && !/^(loin|repli)-/.test(m.nom)) for (let i = 0; i < nb(m); i++) { const c = cle(m, i); if (!vrais.has(c)) vrais.set(c, []); vrais.get(c).push(uv(m, i)); }
+    for (const m of B.paquet.mailles) if (mur(m) && m.nom.startsWith('loin-havre-')) for (let i = 0; i < nb(m); i++) { tous++; bons += lit(m, i, 0); decales += lit(m, i, 1.5); }
+    expect(tous).toBeGreaterThan(3000); expect(bons).toBe(tous); expect(decales / tous).toBeLessThan(0.1);
+    // la bande éclaboussée (`MA.Z_PIED`, 27,1 à 28,4 m de l'atlas de 46 m, l'ancien ton 2) : seulement des pieds de mur, et aucun de la rue du Havre, dont l'atlas y a encore le ton
+    const hauts = prefixe => { const r = []; for (const m of B.paquet.mailles) if (mur(m) && m.nom.startsWith(prefixe)) { const I = m.idx.a ?? m.idx; for (let i = 0; i < I.length; i += 3) { const c = [0, 1, 2].map(j => I[i + j]), v = c.map(q => m.att.uv.a[2 * q + 1] * 46); if (Math.max(...v) > 27.12 && Math.min(...v) < 28.38) r.push(Math.max(...c.map(q => m.att.position.a[3 * q + 1]))); } } return r; };
+    expect(hauts('haussmann-').length).toBeGreaterThan(100); expect(hauts('loin-havre-')).toEqual([]);
+    for (const y of hauts('loin-')) expect(y).toBeLessThan(1.4);
   });
   it('on marche du boulevard à la gare, la porte n’est plus barrée de potelets (témoin : derrière un front, non)', () => {
     const b = preparer(B.cat, B.paquet), h = preparer(H.cat, H.paquet), en = (k, t, s) => k.g[k.G.c(...jeu(t, s))];

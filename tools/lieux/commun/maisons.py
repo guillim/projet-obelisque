@@ -8,6 +8,7 @@ import numpy as np
 
 import facade_recente as FRC
 import facade_relief as FR
+import salete as SA
 import facades as FC
 import hotel_paiva as HP
 import zones_royale_facades as A
@@ -18,6 +19,7 @@ Z_TON, H_TON, H_CLAIR = A.Z_SUD, 1.5, 1.22                                      
 Z_CROISEE, Z_GARDE, H_CROISEE, L_CROISEE = 31.5, 33.5, 2.0, 1.35                # croisées sans et avec garde-corps
 Z_VITRINE, H_VITRINE, L_VITRINE = 35.5, 3.4, AL / 8                              # cinq vitrines, un café, une porte cochère, une porte d'immeuble
 Z_REFEND, H_REFEND = 38.9, 1.3
+Z_PIED = Z_TON + 2 * H_TON + 0.1                                                  # T1270 : avec `style.salete`, des refends au bas éclaboussé, sur le ton 2
 VERRE_GARE = (0, 60, 170)                                                        # verre ancien : moins miroir que celui des croisées (rugosité, métal), le ciel n'y est pas bleu vif
 VERRE_MODERNE = (0, 120, 70)                                                     # T623 : verre gris vert des immeubles modernes, à peine miroir : ni ciel bleu vif ni tache de soleil
 Z_VERRE, C_VERRE = Z_TON + 3 * H_TON, AL / 44                                         # T622 : vitrage peint sur les tons 3 et 4, carreaux de gare de 52 cm
@@ -55,6 +57,8 @@ class Maisons(FC.Facades):
     lucarnes = True                                                               # T873 : faux, ni premier rang de lucarnes ni garde-corps d'attique, rien au-dessus de l'égout au nu du mur (`t847-montmartre` mesure l'égout au plus haut du front)
     leger = False                                                                 # T623, `style.leger` : souches sans dos ni mitre
     verre = False                                                                 # T622, `style.verre_gare` : vitrages lus dans l'atlas (verre miroir), portes et pilastres du flanc de gare
+
+    salete = False                                                                # T1270, `style.salete` : la saleté peinte dans l'atlas (salete.py)
 
     propres = ()                                                                  # T739, `style.facades_propres` : les maisons du front en cours qu'une autre pièce dessine
 
@@ -173,28 +177,34 @@ class Maisons(FC.Facades):
             a, b = p(sa, 0, 0), p(sb, 0, 0); M.mur(a[0], a[1], b[0], b[1], nx, ny, z1, u0=ua, z0=z0, v0=va / AH, v1=vb / AH, ku=(ub - ua) / (sb - sa), pas=1.6)
         def boite(m, sa, sb, z0, z1, pr, c, f='b', k=1.0):
             """Saillie vue d'en bas : face (sauf `x`), dessous (`b`), dessus (`h`), joues (`j`)."""
+            n0 = m.n()
             if 'h' in f: m.plan([p(sa, 0, z1), p(sb, 0, z1), p(sb, pr, z1), p(sa, pr, z1)], c, (0, 0, 1), k)
             if 'b' in f: m.plan([p(sa, 0, z0), p(sb, 0, z0), p(sb, pr, z0), p(sa, pr, z0)], c, (0, 0, -1), 0.72 * k)
             if 'x' not in f: m.plan([p(sa, pr, z0), p(sb, pr, z0), p(sb, pr, z1), p(sa, pr, z1)], c, N, k)
             if 'j' in f:
                 for s, v, q in ((sa, D, 1.0), (sb, G, 0.72)): m.plan([p(s, 0, z0), p(s, pr, z0), p(s, pr, z1), p(s, 0, z1)], c, v, q * k)
+            if self.salete and m is not F: SA.saillie(m, n0, z0 == 0)
         def tableaux(m, a, b, z0, z1, rec, c, av=0.0):
+            n0 = m.n()
             for s, v, k in ((a, G, 0.6), (b, D, 0.95)): m.plan([p(s, -rec, z0), p(s, av, z0), p(s, av, z1), p(s, -rec, z1)], c, v, k)
             m.plan([p(a, -rec, z1), p(b, -rec, z1), p(b, av, z1), p(a, av, z1)], c, (0, 0, -1), 0.5)
+            if self.salete and m is not F: SA.saillie(m, n0)
         def console(sc, z0, z1, l, av, c):
             """Console galbée sous une dalle : tête, talon en biseau, joues (la console peinte derrière porte le galbe)."""
-            h = z1 - z0; Q = [(0.0, z0), (av, z0 + h * 0.66), (av, z1)]; a, b = sc - l / 2, sc + l / 2
+            h = z1 - z0; n0 = P.n(); Q = [(0.0, z0), (av, z0 + h * 0.66), (av, z1)]; a, b = sc - l / 2, sc + l / 2
             for i, ((q0, u), (q1, v)) in enumerate(zip(Q, Q[1:])): P.plan([p(a, q0, u), p(b, q0, u), p(b, q1, v), p(a, q1, v)], c, (nx, ny, -0.3), (0.74, 1.04)[i])
             for s, v, k in ((a, D, 0.95), (b, G, 0.62)): P.plan([p(s, *q) for q in Q] + [p(s, 0.0, z1)], c, v, k)
+            if self.salete: SA.saillie(P, n0)
         def cintre(sc, ray, zs, z0, z1, V, fond, rec, c, n=7):
             """Baie en plein cintre : le mur au-dessus de l'arc jusqu'à z1 (refends), le fond renfoncé, l'intrados, l'archivolte, la clef."""
-            C = [(sc - math.cos(math.pi * k / n) * ray, zs + math.sin(math.pi * k / n) * ray) for k in range(n + 1)]; ua, ub, wa, wb = fond or (0.0, 0.0, 0.0, 0.0)
+            n0 = P.n(); C = [(sc - math.cos(math.pi * k / n) * ray, zs + math.sin(math.pi * k / n) * ray) for k in range(n + 1)]; ua, ub, wa, wb = fond or (0.0, 0.0, 0.0, 0.0)
             U = lambda s, z: (ua + (ub - ua) * (s - sc + ray) / (2 * ray), wa + (wb - wa) * (z - z0) / (zs + ray - z0)); Q = [(C[0][0], z0)] + C + [(C[-1][0], z0)]
             for (a, za), (b, zb) in zip(C, C[1:]): face([(a, za), (b, zb), (b, z1), (a, z1)], [(a, V(za)), (b, V(zb)), (b, V(z1)), (a, V(z1))], 0.0)
             fond and face(Q, [U(*q) for q in Q], -rec); g = lambda s, z: (sc + (s - sc) * (1 + 0.24 / ray), z if z <= zs else zs + (z - zs) * (1 + 0.24 / ray))
             for (a, za), (b, zb) in zip(Q, Q[1:]):
                 d = (t[0] * (zb - za), t[1] * (zb - za), a - b); k = 0.62 + 0.32 * (a > sc); P.plan([p(a, -rec, za), p(b, -rec, zb), p(b, 0.07, zb), p(a, 0.07, za)], c, d, k); (u, zu), (w_, zw) = g(a, za), g(b, zb)
                 P.plan([p(a, 0.07, za), p(b, 0.07, zb), p(w_, 0.07, zw), p(u, 0.07, zu)], c, N)
+            if self.salete: SA.saillie(P, n0)
             console(sc, zs + ray - 0.05, zs + ray + 0.42, 0.26, 0.24, c)
         def banne(a, b, zt, c, av=1.0):
             ze = zt - 0.36; d = tuple(int(v * 0.7) for v in c)
@@ -263,7 +273,7 @@ class Maisons(FC.Facades):
             socles = []                                                            # T785 (`cadres_rdc`) : un soubassement continu sous les croisées, coupé aux portes
             def pile(a, b):
                 if b - a < 0.02: return
-                for za in np.arange(0, haut, 1.3): zb = min(haut, za + 1.3); pan(a, b, za, zb, a % 11, a % 11 + b - a, Z_REFEND + 0.01, Z_REFEND + (zb - za) - 0.01)
+                for za in np.arange(0, haut, 1.3): zb = min(haut, za + 1.3); zr = Z_PIED if self.salete and za == 0 else Z_REFEND; pan(a, b, za, zb, a % 11, a % 11 + b - a, zr + 0.01, zr + (zb - za) - 0.01)
                 if not self.cadres: boite(P, a, b, 0, 0.5, 0.06, tuple(int(v * 0.88) for v in pi), 'h')
                 elif socles and a - socles[-1][1] < 1.17: socles[-1][1] = b
                 else: socles.append([a, b])
