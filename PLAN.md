@@ -56,7 +56,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
 | T1270 | Saleté des façades, essai bd Haussmann | review | builder-visual | Paquet v24, 0 triangle, 0 appel ; image + 0,1 % au pire. Voisins propres. Reste : avis du propriétaire. `haussmann.md` |
 | T1281 | Arc : règle de l'escalade et du saut, hauteur au serveur | review | builder-visual | `docs/domaines/jeu/arc.md`. Réglé par robots, jamais joué. Serveur à redéployer pour être vu là-haut. |
-| T1282 | Arc : poses, parachute, prises, sons | doing | builder-visual | idem |
+| T1282 | Arc : poses, parachute, prises, sons | review | builder-visual | Jugé sur images fixes ; sons jamais entendus. |
 | T1283 | Arc : la terrasse, Paris vu de 50 m | doing | builder-visual | idem |
 | T1284 | Arc : le jeu branché, joué en entier | doing | builder-visual | idem |
 
@@ -307,3 +307,5 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1673 | Arc : classement mondial du saut (ouverture la plus basse), rejoué par le serveur. |
 | B1674 | Arc : gestes entre deux joueurs sur la terrasse (câlin, coup), refusés aujourd'hui. |
 | B1675 | Arc : laisser la voile planer au-delà de 30 m, vers les avenues. |
+| B1676 | Arc : roulé d'atterrissage, suspentes visibles et corps posé au sol. |
+| B1677 | Arc : la voile ne traverse plus arbres et murs près du sol. |
