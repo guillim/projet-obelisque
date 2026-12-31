@@ -11907,6 +11907,17 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - **Limites.** Les durées GitHub des morceaux dans `durees-essais.json` sont des parts estimées de la durée d'avant, pas des mesures : le premier passage de `main` les refait (T1200). Le premier essai d'une tranche part d'un état neuf au lieu de celui laissé par l'essai d'avant : aucun écart d'état ni d'`expect` ici, sur une passe par morceau. Le total de CPU monte de 1 à 9 s par fichier coupé (le jeu est importé dans chaque morceau). `shared/gp-enligne.ts` cite l'ancien nom (B1626).
 - **Non lancé** : vitest entier, `--fast`, essais de rendu.
 
+## T1226 : pigeons de la place redessinés (31 décembre)
+
+- Avant : 24 triangles à facettes, 50 cm de long, ventre à 4,8 cm du sol sans pattes ni ombre, instance étirée × 2,7 en vol, saut de place au départ et à la pose.
+- `client/src/pigeons-dessin.ts` : corps tendu sur 13 sections (7 au loin), deux poses par sommet (`position`, `aVol`), quatre nombres par oiseau (`aVie` : ailes ouvertes, angle, coup de bec, plumage + foulée). `densite.ts` ne garde que les volées et le tri par le champ de vue ; `shared/pigeons.ts` n'a pas changé.
+- Deux maillages, un matériau : détaillé sous 13 m, rendu au léger au-delà de 15,5 m ; de 40 à 50 m l'oiseau rapetisse jusqu'à rien (il disparaissait d'un coup).
+- Ombre : tuile `OMBRE` de `contact.ts`, réunie aux autres (aucun appel de plus) ; elle s'éloigne et fond quand l'oiseau monte.
+- Mesuré sur deux constructions, 844 × 390 : départ 114 appels avant et après ; près d'une volée de 12, 36 et 36. Le joueur tiré au hasard diffère d'une construction à l'autre, donc les triangles se comparent par oiseau : départ + 900, près d'une volée + 3 408. Page 4 999 019 → 5 005 341 octets (compressée par gzip : + 3,4 Ko environ).
+- Plus grand écart d'une image à l'autre pendant un envol, à 120 Hz : 0,077 m et 0,104 rad. Essai vérifié en échec sans la marge de bascule, sans le fondu au loin, avec l'étirement, avec les ailes ouvertes d'un coup et avec le saut de départ.
+- Non fait : temps d'image, essais de rendu, tout le vitest, iPhone.
+- Reprise du 31 décembre (PR 463, `t432` en échec : 221 528 pour 221 500 la nuit, 237 461 pour 237 400 à Noël). L'image comptée tenait 26 oiseaux légers, dont 15 au bout du fondu, à taille nulle : 1 230 triangles envoyés pour rien. Sous un centième de sa taille, un oiseau n'est plus envoyé ; les 82 et 306 triangles, la bascule et l'aspect ne changent pas. Après : 220 298 (marge 1 202) et 236 231 (marge 1 169), plafonds inchangés. Cette image ne tient aucun oiseau détaillé.
+- `caracteres-allure-t870` regardait la volée d'une caméra à 60 m, où les oiseaux ne sont plus envoyés : caméra à 30 m, mêmes bornes, volée dessinée exigée à chaque image ; l'essai échoue toujours si un oiseau repart d'ailleurs (0,87 m pour 0,6 permis).
 ## T1204 : seize lots d'essais sur GitHub (31 décembre)
 
 - **Fait.** `publication.yml` : `matrix.lot` de 1 à 16, et la commande lit le nombre par `strategy.job-total`, qui n'est donc écrit qu'une fois. `lots.test.mjs` rougit si un diviseur est recopié (`/7`) ou si la matrice saute un numéro (les deux essayés), et vérifie qu'un choix d'essais, même vide, reste entier dans 16 lots. Noms des contrôles exigés, permissions, `publier`, `durees`, `dependabot` inchangés ; aucun essai retiré.
