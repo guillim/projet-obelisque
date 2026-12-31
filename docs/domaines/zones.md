@@ -1,6 +1,6 @@
 # Domain: zones beyond the square
 
-Adding a place: skill `ajouter-un-lieu`. 16,000 bytes at most (`docs.mjs`): measures and limits go to `docs/lieux/` (`moteur.md`, one per place). A new rule: one line here.
+Adding a place: skill `ajouter-un-lieu`. 16,000 bytes at most (`docs.mjs`): measures and limits to `docs/lieux/`. New rule: one line here.
 
 ## What a zone is
 
@@ -121,7 +121,7 @@ A place is a file (`docs/lieux/`: `fiche.md`, `controle.md`). **Notables: `notab
 
 ## Files
 
-- `shared/`: `zones.ts` (`ZONES`, area registry and queries; `ROYALE_MURS`), `lieux/` (generated: `<nom>.ts`, `index.ts`; never by hand), `world.ts` (`ouvrirZone`, `fermerZone`, gate), `walker.ts` (grid), `proto.ts` (`ZONES_PROTO`); `comportements/vie-zones.ts` (life), `comportements/assis.ts` (seated).
+- `shared/`: `zones.ts` (`ZONES`, area registry and queries, 16 m grid, T1201; `ROYALE_MURS`), `lieux/` (generated: `<nom>.ts`, `index.ts`; never by hand), `world.ts` (`ouvrirZone`, `fermerZone`, gate), `walker.ts` (grid), `proto.ts` (`ZONES_PROTO`); `comportements/vie-zones.ts` (life), `comportements/assis.ts` (seated).
 - `portes.ts` (`shared/`, barriers); `client/src/zones/`: `zones.ts` (`garderZones`; fetch, build, cue), `cycle.ts` (life cycle), `chauffe.ts` (warm-up), `paquet.ts` (reader), `rives.ts`, `pres.ts`, `pres-lumiere.ts` (HD shops), `inst.ts` (copies), `masque.ts` (hub trees), `porche.ts`, `mobilier*.ts`, `recul.ts` (distance), `ecran.ts` (walls), `camera-mur.ts`, `deblai.ts` (`jeu.md`).
 - `client/src/jeu/`: `zones.ts`, `zones-mobiles.ts`, `vie-zones.ts`, `place-loin.ts`, `camera-mur.ts`. Elsewhere: `personnages/assis.ts` and `foule-assis.ts`, `decor/portail.ts`, `lointain.ts` (far scenery).
 - `tools/lieux/`: `lieu.py` (entry), `<nom>/`, `commun/` (`volumes.py`, `saintdenis.py`, `maisons.py`, `facade_relief.py`, `croisee.py`, `etoile.py`, `gare.py`, `facade_gare.py`, `opera.py`, `vitrage.py`, `bulle.py`, `oeuvres.py`, `arc_etoile.py`, `arbre_voyelles.py`, `palais.py`, `scans.py`, `figures.py` (`docs/details-louvre-sculptures.md`), `mobilier_*.py`, `brouillon.py`, `raccord*.py`, `voisin.py`, `voir.rs`, `pignons.py`, `limite.py`, `chez_voisin.py`, `rideau_taille.py`, `fiches.py`, `profil_rue.py`, `lorette.py`, `magenta.py`, `contresens.py`, `*_pres*.py`, `facades_paix*.py`, `numeros/`: `devantures.md`).
@@ -133,6 +133,6 @@ A place is a file (`docs/lieux/`: `fiche.md`, `controle.md`). **Notables: `notab
 Vitest (`client/test/`):
 
 - `notables.test.mjs`, `lieu*.test.mjs` (`controle.md`), `lieu/` (its rules), `lieux.test.mjs` (fiche, catalogue, packs), `lieu.mjs` (`--court`, `--vue`, `--images`; `--neuf`: 75 % warning).
-- Engine: `zones.test.mjs`, `zones-moteur.test.mjs`, `zones-cycle.test.ts`, `zones-mobiles`, `t494`, `t710-rangs`, `zones-chaine`, `zones-boucle`, `t1055-`, `t383-`, `t389-`, `t402-`, `t455-`, `t499-`, `t709-`, `t504-`, `t695-`, `t582-carrefour` (`t582-essai.mjs`), `t608-carrefour`, `t600-annexes`, `t442`, `t451-relief`, `t452`, `t384-`, `t492-`, `t633-opencities`, `t625-`, `t680-`, `t681-`, `t685-`, `t686-`, `zones-ecran.test.ts`, `place-loin.test.ts`, `camera-mur.test.ts`, `vie-zones.test.ts`, `assis.test.ts`, `t286-`, `t739-`, `t441-`, `t550-portes`, `t668b-portes`, `t551-finitions`, `t571-`, `t602-rasant`, `t651-` to `t656-`, `t678-debouches`, `t720-voir`, `t736-`, `t737-`, `t741-`, `t743-`, `t744-`, `t995-`, `t1070-`, `t1111-`, `t606-`, `t682-` (`.test.mjs`), `relais.test.mjs`.
+- Engine: `zones.test.mjs`, `zones-moteur.test.mjs`, `zones-cycle.test.ts`, `zones-mobiles`, `t494`, `t710-rangs`, `zones-chaine`, `zones-boucle`, `t1055-`, `t383-`, `t389-`, `t402-`, `t455-`, `t499-`, `t709-`, `t504-`, `t695-`, `t582-carrefour` (`t582-essai.mjs`), `t608-carrefour`, `t600-annexes`, `t442`, `t451-relief`, `t452`, `t384-`, `t492-`, `t633-opencities`, `t625-`, `t680-`, `t681-`, `t685-`, `t686-`, `zones-ecran.test.ts`, `place-loin.test.ts`, `camera-mur.test.ts`, `vie-zones.test.ts`, `assis.test.ts`, `t286-`, `t739-`, `t441-`, `t550-portes`, `t668b-portes`, `t551-finitions`, `t571-`, `t602-rasant`, `t651-` to `t656-`, `t678-debouches`, `t720-voir`, `t736-`, `t737-`, `t741-`, `t743-`, `t744-`, `t995-`, `t1070-`, `t1111-`, `t1201-`, `t606-`, `t682-` (`.test.mjs`), `relais.test.mjs`.
 - Places: `t6*-amsterdam`, `t6*-clichy`, `havre`, `tuileries.test.mjs`, `t285`, `t287` (garden); `t580-`, `t260`, `t271`, `t282`, `t284`, `t302` (rue Royale) (`.test.mjs`).
 - `zones.mjs` (browser).

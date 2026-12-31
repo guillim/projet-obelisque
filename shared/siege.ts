@@ -40,9 +40,12 @@ export function placesDe(lignes: readonly LigneSiege[], solides: readonly SolidS
   const out: Siege[] = [], fixes = solides.filter(s => s.tag !== 'zone-assis');
   for (const l of lignes) {
     const c = det.cos(l.h), s = det.sin(l.h);
+    // T1201 : seuls les solides à portée d'une place debout de la ligne peuvent la gêner (1 m de rab), les autres ne sont pas relus
+    const portee = Math.abs((l.places - 1) / 2 * l.ecart) + Math.max(...DEBOUT_D) + WALKER_R + 1;
+    const pres = fixes.filter(o => { const dx = o.x - l.x, dy = o.y - l.y, r = portee + (o.kind === 'circle' ? o.r : det.hypot(o.hw, o.hh)); return !(dx * dx + dy * dy > r * r); });
     for (let k = 0; k < l.places; k++) {
       const t = (k - (l.places - 1) / 2) * l.ecart, x = l.x - s * t, y = l.y + c * t;
-      const D = DEBOUT_D.find(d => fixes.every(o => jeu(o, x + c * d, y + s * d) >= WALKER_R + 0.02));
+      const D = DEBOUT_D.find(d => pres.every(o => jeu(o, x + c * d, y + s * d) >= WALKER_R + 0.02));
       if (D !== undefined) out.push({ x, y, h: l.h, z: l.z, dx: x + c * D, dy: y + s * D });
     }
   }
