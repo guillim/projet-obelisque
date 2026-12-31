@@ -12549,6 +12549,7 @@ Aucun test de rendu : la fiche à un bouton n'a pas été vue à l'écran.
 - `jeu/activites.ts` (nouveau) : mémoire `obelisque.activites` du téléphone ; trouvée dans `changerMonde` (les trois cabines) et au premier départ d'escalade. Joueurs d'avant : Arc (aide du mur lue ou record), on Ice (temps d'hiver), Grand Prix (seulement un temps encore en attente d'envoi), Playa (aucune trace : « ? » jusqu'à la prochaine visite).
 - Carte : `nomsCarte` retire nom et couleur ; un rond sans nom ne prend pas de place pour écrire, les autres repères ne bougent pas. « Base jump » : entrée `parachute` de `carte.reperes` de l'Étoile. Appui long : même arrivée sous le « ? » ; à l'Arc, au pied de la voie, ESCALADER offert.
 - Page : +1 955 octets (+710 environ compressée) sur `c8d162a54`.
+- Vérifié au navigateur (rendu logiciel, paysage 844 × 390 et fenêtre debout 390 × 844) : les trois états ; au doigt de la souris, appui long sur le « ? » de on Ice, ENTRER, puis sur celui de l'Arc, ESCALADER : chacun révèle le sien, gardé après rechargement ; sur un téléphone debout, l'écran « tourne ton téléphone » couvre le jeu. Pas vérifié : les entrées Playa et Grand Prix au navigateur, un téléphone réel.
 ## T1288 : le voile couleur sable au saut de l'Arc (31 décembre)
 
 Signalé par le propriétaire : au moment d'ouvrir le parachute, toute la page (boutons et altimètre compris) s'effaçait dans un voile couleur sable.
