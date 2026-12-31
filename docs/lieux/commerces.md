@@ -1344,3 +1344,28 @@ Source : OpenStreetMap (© les contributeurs, ODbL) et photos Panoramax de l'IGN
 | 17e | (-1237, 1340) | auto-école | La Navette | La Navette (réel) |
 | 17e | (-1245, 1334) | bijouterie | Ange | Ange (réel) |
 | 17e | (-1302, 1293) | beauté | Nicolao | Nicolao (réel) |
+
+## Butte Montmartre (`butte`, T1243, 31 déc. 2026)
+
+Commerces bordant le cadre marchable, d'après OpenCities/OpenStreetMap (ODbL). Positions en repère du lieu (x à droite, y vers la basilique ; `docs/details-butte.md`). **Rien n'est recoupé par photo** : ni existence, ni teintes, ni enseigne. Indépendants supposés tels, à confirmer.
+
+| x, y | Métier | Nom réel | Nom du jeu | Vérifié au (source) |
+|---|---|---|---|---|
+| -61, -60 | parfumerie | Fragonard | Dragonard | 19 déc. 2026 |
+| -49, -56 | souvenirs | Shop Souvenirs | Souvenirs (métier) | sans date |
+| -46, -56 | pâtisserie | Félicité | Félicité (réel) | 19 déc. 2026 |
+| -40, -55 | souvenirs | I (love) Paris | J'aime Paris | sans date |
+| -37, -54 | souvenirs | Paris Sacré-Cœur | Paris Sacré-Cœur (réel) | sans date |
+| -31, -55 | souvenirs | C.T.B | Souvenirs (métier) | sans date |
+| -28, -55 | souvenirs | Souvenirs de Montmartre | Souvenirs de Montmartre (réel) | sans date |
+| -21, -54 | restaurant | Sweet Rawmance | Sweet Rawmance (réel) | sans date |
+| -6, -55 | café | Le Studio Café | Le Studio Café (réel) | 30 août 2026 |
+| 9, -55 | bar | Le Ronsad | Le Ronsad (réel) | 30 août 2026 |
+| 10, -61 | restauration rapide | Le Poulet d'Amélie | Le Poulet d'Amélie (réel) | 28 déc. 2024 |
+| 11, -71 | souvenirs | B. Adam Souvenirs | Souvenirs de la Butte | sans date |
+| -2, -67 | chocolatier | Lindt | Linda | 28 déc. 2024 |
+| 96, -57 | tissus | Reine | Reine (réel) | à relever |
+| 117, -55 | tissus | Les Coupons de Saint-Pierre | Poupons de Saint-Pierre | à relever |
+| 94, -90 | supérette | Franprix | Franpris | à relever |
+| -67, 93 | bar | Le Corcoran's Sacré Coeur | Le Corcovan's | sans date |
+| -65, 101 | cadeaux | Le Café Cœur Sacré | Le Café Cœur Sacré (réel) | sans date |
