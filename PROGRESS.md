@@ -12014,3 +12014,14 @@ Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T124
 - **Outils** : `test/lieu/monde.mjs` (`solDe`) et `regles.mjs` suivent le relief ; `images.mjs` ouvre un lieu sans rue par la reprise de partie (l'approche ne le charge jamais : la première prise a tourné 362 s puis perdu le navigateur ; ensuite 44 s pour quatre vues).
 - **Vu** : dix vues à la caméra du jeu, en rendu logiciel. Retouches après la première planche : paliers du milieu en sable (ils étaient en herbe), contremarches éclaircies.
 - **Non vérifié** : image par seconde (lieu hors jeu, aucun travail par image ajouté), iPhone, vitest entier, essais de rendu, bascule de la basilique à 110 m vue image par image.
+
+## T1247 — Butte : la règle des policiers (31 déc.)
+
+- `shared/comportements/police.ts` (règle pure, horloge et tirages en argument) et `police-butte.ts` (rondes sur les voies ouvertes, amendes, portillon). Rien n'est branché au jeu (B1659) ; interface : `docs/domaines/comportements/police.md`.
+- Spécification montmartre §6.2 et §8 suivie ; métro abandonné, lieu `butte`. Rondes : terrasse, rue du Cardinal-Dubois, rue Foyatier, sous le grand mur, bas du square.
+- Robots (200 parties, vrai paquet) : tout droit au centre pris 192 (6,2 m/s) et 148 (7,8) ; cache et esquive par Foyatier 185 passés. Seuils atteints au premier jet, aucun nombre de la spécification changé.
+- Choisis ici : plongeon 0,2 s, saisie à 0,9 m, à terre 4 s, rameutés 6 s, carton 2,5 s, accélération 16.
+- L'esquive fait presque tout : cache seule par Foyatier 0 passé ; par l'est au plus 45 passés sur 200. Jamais joué par un humain (B1660).
+- Corrigé en route : le plongeon traversait un mur mince (position interpolée puis repoussée de l'autre côté) ; il avance maintenant par pas de 15 cm (essai).
+- Contenu : troisième exception dans `strictes.md` (plaquage et menottes, 27 déc.).
+- Non vérifié : aucun navigateur, pas de vitest entier, coût sur téléphone (0,23 ms par pas en chasse à cinq sur la machine de compilation).
