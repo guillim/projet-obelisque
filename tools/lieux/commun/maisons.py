@@ -440,5 +440,5 @@ class Maisons(FC.Facades):
                 if not self.leger: c = p(s, -rec - 1.1, 0); F.prisme(c[0], c[1], 0.2, 0.15, hs, hs + 0.6, 3, (172, 124, 100))
         self.vides = [(u, v, min(h for a, b, h in hauts if a < v - 0.3 and b > u + 0.3), cle) for u, v, cle in self.vitrines]      # T553 : une boutique à cheval sur deux maisons s'arrête sous l'entablement le plus bas, le mur de chacune monte au-dessus
         for u, v, h, _ in self.vides: [pan(max(a, u), min(b, v), h, k, 0.0, min(b, v) - max(a, u), Z_REFEND + 0.01, Z_REFEND + 0.01 + min(1.28, k - h)) for a, b, k in hauts if a < v - 0.3 and b > u + 0.3 and k - h > 0.03]
-        self.mur_nu = lambda a, b, z0, z1: [pan(a, b, z, min(z1, z + 1.3), a % 9, a % 9 + b - a, Z_REFEND + 0.01, Z_REFEND - 0.01 + min(1.3, z1 - z)) for z in np.arange(z0, z1 - 0.02, 1.3)]
+        self.mur_nu = lambda a, b, z0, z1, bas=Z_REFEND: [pan(a, b, z, min(z1, z + 1.3), a % 9, a % 9 + b - a, (bas if z == 0 else Z_REFEND) + 0.01, (bas if z == 0 else Z_REFEND) - 0.01 + min(1.3, z1 - z)) for z in np.arange(z0, z1 - 0.02, 1.3)]      # T1296 : `bas`, le rang du premier rang posé au sol (`Z_PIED`)
         P.o, F.o = tenus; return dessins
