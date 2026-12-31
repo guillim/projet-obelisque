@@ -12456,6 +12456,18 @@ Résultat et chiffres : `docs/lieux/garnier.md` et `docs/lieux/fayette.md`, sect
 - Deux constructions identiques à l'octet pour les quatre paquets.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
+## T1300 : une rue entière d'intérieurs d'une seule commande (31 décembre)
+
+Usage, chiffres et rues à poser : `docs/lieux/devantures-hd.md`, « Une rue entière : la commande », « Rues à poser ». Ici, ce qui a été appris.
+
+- **Points dormants de T1230b** : 1. une ancêtre lointaine tenue pour cachante : `effacee` ne garde que la parente directe et `remplace`, comme `accorder` ; aucun paquet livré n'avait de trou de ce fait. 2. une face rangée d'un bloc pour une rue, qui traverse aussi la salle d'une autre : `percer` et `ouvrir_maille` la partagent.
+- **Paquets livrés** : `amsterdam`, `mathurins`, `tronchet` rebâtis par l'outil sur les paquets de `main` : aucun fichier ne change d'un octet, voisins compris (`havre` aussi).
+- **Aucune borne dans l'outil** : `pose-rapport.mjs` rend les refus des essais lisibles, `pres_rue.py` les range par boutique. Un refus sans nom de boutique arrête tout.
+- **Une garniture déjà refusée** (même paquet à l'octet) n'est pas réessayée.
+- **Un mur ne se juge qu'une fois les voisins coupés** : les huit de B1686 ne sortent qu'à la fin, et font refaire une coupe.
+- **Une vue lointaine ne se taille que si le jeu peut la montrer devant la boutique** (`ensemble`, `jamais_vue`). La première version rangeait des faces de `loin-*` et `repli-*` pour des ouvertures que personne ne voit : les sommets neufs manquaient au paquet représenté, `t402` (`havre`, 28 pour 18) et `t455` (`haussmann`, 0,981 pour 0,99) rouges sur GitHub. Ni la fusion de `main` ni l'ordre des coupes n'y étaient pour rien.
+- **`--rue` passe les essais de raccord et de porte** de tous les lieux qu'elle change (`raccords`) ; si une boutique neuve taille une vue lointaine et qu'un raccord tombe, c'est elle qui s'en va, raison `raccord`.
+- Versions : `havre` v30 et `augustin` v21, murs cachés rangés seulement ; `haussmann`, `malesherbes` et `tronchet` gardent le paquet de `main`.
 ## T1286 : `multi`, les cinq échecs du câlin (31 décembre)
 
 - **Le jeu n'était pas cassé, l'essai était périmé.** Depuis les personnages à caractère (T856a, T932), les rangs `RANGS` (`shared/comportements/caracteres/postes.ts`) leur appartiennent : ils ne câlinent pas sur ordre et ne deviennent l'ami de personne.
@@ -12488,3 +12500,14 @@ Aucun test de rendu : la fiche à un bouton n'a pas été vue à l'écran.
 - `jeu/activites.ts` (nouveau) : mémoire `obelisque.activites` du téléphone ; trouvée dans `changerMonde` (les trois cabines) et au premier départ d'escalade. Joueurs d'avant : Arc (aide du mur lue ou record), on Ice (temps d'hiver), Grand Prix (seulement un temps encore en attente d'envoi), Playa (aucune trace : « ? » jusqu'à la prochaine visite).
 - Carte : `nomsCarte` retire nom et couleur ; un rond sans nom ne prend pas de place pour écrire, les autres repères ne bougent pas. « Base jump » : entrée `parachute` de `carte.reperes` de l'Étoile. Appui long : même arrivée sous le « ? » ; à l'Arc, au pied de la voie, ESCALADER offert.
 - Page : +1 955 octets (+710 environ compressée) sur `c8d162a54`.
+## T1288 : le voile couleur sable au saut de l'Arc (31 décembre)
+
+Signalé par le propriétaire : au moment d'ouvrir le parachute, toute la page (boutons et altimètre compris) s'effaçait dans un voile couleur sable.
+
+Cause : `arc-vue.ts` posait la classe `vol` sur `<body>` pendant l'étape `saut`. Cette classe est aussi celle d'un dessin de l'écran de chargement, avec des règles nues dans `client/index.html`. Avec « Réduire les animations », le body entier suivait le fondu `q-par` (opacité 0, 1, 0, sur 5,3 s). Sans ce réglage, `.vol svg` faisait battre tous les svg de la page pendant le saut, dont l'icône d'OUVRIR (lu dans les feuilles, non vu à l'écran).
+
+Correction : la classe s'appelle `arc-vol`. L'écran de chargement n'est pas touché.
+
+Essai `test/classes-body.test.ts`, sans navigateur : il relève les classes que `client/src` pose sur `<body>` et échoue si une feuille d'`index.html` en vise une sans nommer `body`. Rouge sur le code d'avant (`vol : .vol`, `vol : .vol svg`, `vol : .vol`), vert après. Aucune autre collision dans `index.html`. Il ne lit pas les feuilles que le code injecte.
+
+Aucun test de rendu : la correction n'a été vue ni dans un navigateur ni sur un téléphone.

@@ -488,7 +488,7 @@ def essai(cles, livrees=()):
     def paquet(nom, p, *a):
         if p['cle'] == 'azur': raise PA.Refus('azur : trop de triangles')
         open(fichiers[p['cle']], 'w').close()
-    PP.paquet = paquet; PP.metier = lambda n: None; PA.degager = lambda nom, l: {p['cle']: vues[p['cle']] for p in l}; PA.intrus = lambda nom, v: {c: ['augustin'] for c in v if c == 'pasta'}
+    PP.paquet = paquet; PP.metier = lambda n: None; PA.degager = lambda nom, l, **k: {p['cle']: vues[p['cle']] for p in l}; PA.intrus = lambda nom, v: {c: ['augustin'] for c in v if c == 'pasta'}
     PA.retraits = PA.oubliees_du_lieu = lambda *a: {}; fiches.generer = lambda *a: None; fiches.empreinte = lambda *a: None; fiches.verifier_versions = lambda *a: None; s = io.StringIO(); arret = None
     try:
         with contextlib.redirect_stdout(s): PA.batir('vignon')
