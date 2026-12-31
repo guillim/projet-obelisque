@@ -7,7 +7,7 @@
   },
   "rang": 15,
   "paquet": {
-    "version": 19,
+    "version": 21,
     "constructeur": "partage",
     "releve_de": "haussmann",
     "releve": {
@@ -25,6 +25,7 @@
       ]
     },
     "style": {
+      "salete": true,
       "repere": [
         -15.1,
         1018.6,

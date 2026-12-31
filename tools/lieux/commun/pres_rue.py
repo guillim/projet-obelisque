@@ -43,8 +43,8 @@ def lire_refus(nom, refus, cles):
         else: ici = [c for c in cles if re.search(r'\b%s,? %s\b' % (nom, c), tout) or re.search(r'^(\w*Error: )?%s: ' % c, message)]
         if not ici: seuls.append('%s, « %s » : %s' % (fichier.split('-')[0], titre, message[:300])); continue
         essai = fichier.split('-')[0]; raison = 'retour du mur' if essai == 'b1108' else 'garniture en double' if paires else pourquoi(mesure)
-        detail = '%s, %s' % (essai, 'la même garniture que %s' % ', '.join(sorted({a if b == c else b for a, b in paires for c in ici if c in (a, b)})) if paires else dire(message, obtenu))
-        for c in ici: fautes.setdefault(c, (raison, detail, bool(paires) or raison not in ('retour du mur', *MURS, 'essai')))
+        detail = '%s, %s' % (essai, 'la même garniture que %s' % ', '.join(sorted({a if b == c else b for a, b in paires for c in ici if c in (a, b)})) if paires else '%s')
+        for c in ici: fautes.setdefault(c, (raison, detail if paires else detail % dire(message, '[\n%s\n]' % '\n'.join(l) if (l := [x for x in obtenu.split('\n') if re.search(r'\b%s,? %s\b' % (nom, c), x)]) else obtenu), bool(paires) or raison not in ('retour du mur', *MURS, 'essai')))
     return fautes, seuls
 def dire(message, obtenu=''):
     if l := re.findall(r'^ *"(.*?)",?$', obtenu, re.M) if obtenu[:1] == '[' else []: return '%s%s' % (l[0][:120], ' (et %d de plus)' % (len(l) - 1) if len(l) > 1 else '')      # une liste, telle que vitest l'écrit : une ligne par chaîne

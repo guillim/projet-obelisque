@@ -7,7 +7,7 @@
   },
   "rang": 17,
   "paquet": {
-    "version": 11,
+    "version": 12,
     "constructeur": "brouillon",
     "releve": {
       "bbox": [
@@ -24,6 +24,7 @@
       ]
     },
     "style": {
+      "salete": true,
       "genre": "rue",
       "gorge": 5.0,
       "hauteur": 20.0,

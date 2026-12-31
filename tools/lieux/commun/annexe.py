@@ -279,7 +279,7 @@ class _Lieu:
     def __init__(self, nom, fiche):
         self.rl = type('R', (), {'jeu': staticmethod(lambda x, y: (x, y)), 'lieu': staticmethod(lambda x, y: (x, y))})(); self.O = Ombres()
         self.aire = [[x - a, y - b, x + a, y + b, *t] for x, y, a, b, *t in fiche['catalogue']['aire']]
-        self.murs_sol = [r[:4] for r in RA.avant(nom)['rangees']]
+        self.murs_sol = [r[:4] for r in RA.avant(nom)['rangees']]; VS.Paquet.sale_ici = bool(fiche['paquet'].get('style', {}).get('salete'))
 
 
 def empreinte_tex(doc, binaire, t): o, n = t['o']; return (t['l'], t['h'], t['c'], t.get('plans', 0), bytes(binaire[o:o + n]))

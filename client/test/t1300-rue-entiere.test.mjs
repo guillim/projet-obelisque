@@ -64,11 +64,13 @@ faux = [('t743-paquets-reels.test.mjs', 'amsterdam kiosque', 'A.lus', 'Assertion
         ('t743-paquets-reels.test.mjs', 'amsterdam lampe', 'A.pire', 'AssertionError: expected 0.0312 to be less than 0.02', '0.0312'),
         ('t995-pose-automatique.test.mjs', 'copies', 'copies', 'AssertionError: expected [ …(1) ] to deeply equal []', '["amsterdam kiosque et amsterdam lampe"]'),
         ('b1108-retours.test.mjs', 'amsterdam, porte', 'trous', 'AssertionError: expected [ …(2) ] to deeply equal []', '[\\n  "début à 0.3 m",\\n  "fin à 0.4 m",\\n]'),
+        ('t995-pose-automatique.test.mjs', 'murs', 'gris', 'AssertionError: expected [ …(2) ] to deeply equal []', '[\\n  "amsterdam angle : un-mur",\\n  "amsterdam recoin : autre-mur",\\n]'),
         ('t995-pose-automatique.test.mjs', 'tout', 'n', 'AssertionError: rien de nommé', '3')]
-f, s = PR.lire_refus('amsterdam', faux, ['kiosque', 'lampe', 'porte'])
+f, s = PR.lire_refus('amsterdam', faux, ['kiosque', 'lampe', 'porte', 'angle', 'recoin'])
 print(json.dumps([f, s]))`);
     expect(r[0].kiosque).toEqual(['sommets lus', 't743, 212 mesuré, il faut plus que 300', true]); expect(r[0].lampe).toEqual(['clarté', 't743, 0,031 mesuré, il faut moins que 0,02', true]);
-    expect(r[0].porte).toEqual(['retour du mur', 'b1108, début à 0.3 m (et 1 de plus)', false]); expect(r[1]).toHaveLength(1); expect(r[1][0]).toMatch(/rien de nommé/);
+    expect(r[0].porte).toEqual(['retour du mur', 'b1108, début à 0.3 m (et 1 de plus)', false]); expect(r[0].angle[1]).toBe('t995, amsterdam angle : un-mur'); expect(r[0].recoin[1]).toBe('t995, amsterdam recoin : autre-mur');      // chacune lit sa ligne, pas la première de la liste
+    expect(r[1]).toHaveLength(1); expect(r[1][0]).toMatch(/rien de nommé/);
   }, 60000);
 
   it('de deux garnitures en double, la seconde change ; une boutique déjà livrée n\'est jamais écartée', () => {

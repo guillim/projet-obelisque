@@ -2,6 +2,16 @@
 
 Premier des six lieux de la rue de Maubeuge (`maubeuge.md`), de la porte d'`opera` (411 ; 1127) à la coupe de `peletier` (s 311). Relevé : `../details-fayette.md` ; commerces : `commerces.md`, « La Fayette et Le Peletier ».
 
+## T1291, la saleté des façades (31 déc., v21)
+
+Même saleté et même dosage que `haussmann` et `opera` (`haussmann.md`, section T1270), par `style.salete`. Vu à la caméra du jeu et de près, au soleil et à l'ombre : coulures sous les appuis, vitres et boutiques propres, pas de trait net au pied.
+- **Paquet** : 1 599 084 → 1 622 816 octets ; mêmes 28 maillages, 47 384 triangles et 19,8 Mio de textures que v20.
+- **Pied de mur oublié** : les rez-de-chaussée des retours (`maisons.poser_rez_plat`, `rdc_sobre` « retours ») et les allèges sous croisée, baie et arcade gardaient des refends propres. Ici, 1 083 m de pied de mur restaient nets contre 61 m éclaboussés. Corrigé dans `maisons.py` (`rang`) : 512 triangles de mur au sol sur 516. Un lieu propre se bâtit comme avant.
+- **Vue de `peletier`** : cuite dans l'atlas propre de `peletier`, elle reste propre ; l'écart de teinte est à cette porte (B1675).
+- **Porte d'`opera`** : 1 225 triangles des façades d'`opera` sont dans les deux paquets ; 18 % n'avaient pas la même couleur avec v20, aucun avec v21.
+- **Essai** : `t1270-salete.test.mjs`, la porte de `fayette`, sans Pillow ; rouge sur v20.
+- **Temps d'image** (`ab-zones.mjs`, 24 paires, rendu logiciel, contre v20) : porte d'`opera` + 0,0 %, front sud au soleil − 0,2 %. Mêmes appels (63, 58).
+
 ## T651, fiche et premier paquet (27 déc.)
 
 **Hors jeu** (`horsJeu`) jusqu'au raccord avec `opera`, étape à part. `opera` n'est pas rebâti.

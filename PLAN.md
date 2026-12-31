@@ -24,10 +24,10 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T1231 | **Têtes des passants proches à la même qualité** : même maillage et mêmes programmes, visages, âges, peaux et coiffures variés | review | builder-visual | Huit visages, un groupe, 5 appels au plus : ceux des corps du paquet, resculptés : regard, paupières, humeurs. 3 570, 2 067, 589 triangles. Temps d'image + 0,5 à + 4,3 % sur sept vues. Reçu + 1 504 199 octets, carte graphique + 1 507 664. 127 programmes. Restes : iPhone, défauts à 1 m (tete.md), carte de couleur (journal). `docs/domaines/personnages/tete.md` |
+| T1231 | **Têtes des passants proches à la même qualité** | review | builder-visual | PR 479, en jeu. Restes : iPhone, défauts à 1 m, carte de couleur. `docs/domaines/personnages/tete.md` |
 | T1232 | **Passants de loin ressemblant aux nouveaux** : niveaux moyens, foule et silhouettes reprennent peau, coiffure, barbe et carrure de la personne ; relais sans saut visible | todo | builder-visual | Après T1231, qui garde les visages d'origine : personne ne change au relais. À reprendre au-delà de 28 m : fin de T1231 dans `PROGRESS.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
-| T1290 | Rue d'Amsterdam : de loin, les 37 boutiques automatiques montrent la photo de leur salle | review | builder-visual | v22, 9,5 texels/m, plus léger que v21. Écart de couleur à l'échange divisé par deux de face. Reste : le flou, avis iPhone, autres rues (B1681). |
+| T1300 | Intérieurs automatiques : une rue par commande, rue de la Pépinière | review | builder-devanture | `pres_auto.py <lieu> --rue`. 28 posées sur 72, sans retouche ; `pepiniere` v20, 9,4 texels/m de loin. Suite, rue par rue : « Rues à poser », `devantures-hd.md`. Décision : B1686. Non faits : essais de rendu, iPhone |
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
 | T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |
 | T1251 | Bd de Courcelles, Villiers – parc Monceau | review | | `docs/lieux/monceau.md` |
@@ -55,8 +55,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Viennent et partent avec la neige : cinq corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. Interface T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), image par seconde, tenue avec le paquet de personnes, iPhone. |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
-| T1270 | Saleté des façades, essai bd Haussmann | review | builder-visual | Paquet v24, 0 triangle, 0 appel ; image + 0,1 % au pire. Voisins propres. Reste : avis du propriétaire. `haussmann.md` |
-| T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
+| T1281–T1284 | Arc de Triomphe : l'escalader, sauter en parachute | review | builder-visual | Joué en entier dans le navigateur. Serveur à redéployer pour être vu là-haut. Reste : iPhone, sons, `multi`. `docs/domaines/jeu/arc.md` |
 
 ## Rues en cours
 
@@ -278,7 +277,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1552 | (T1122) Fichiers de `docs/domaines/` trop gros pour « lire en entier » : 1 500 197 octets ; `decor` 310 899, `personnages` 266 176, `comportements` 209 918, `jeu` 165 564 |
 | B1554 | (T1123) `.claude/agents/builder-devanture.md` et la compétence `ajouter-un-lieu` disent encore « `decor.md` par section (grep) » : depuis T1123 c'est `decor.md` en entier (10 ko) puis les sujets touchés ; non modifiés par le builder (réglages des agents) | todo |
 | B1556 | (T1062) `Atelier.face` (`devanture_pres.py`) perd sans le dire les points d'un contour au-delà du quatrième. Un seul appel en dépend : les joues de l'abat-jour de `lampe` (`metier_librairie.py`), contours de 5 points, un triangle manque à chacune. Découper cette joue en deux (`poly` de `metier_couture.py`), `lieu.py --metier librairie`, puis lever une erreur dans `face`, avec un essai |
-| B1558 | (T1125) `docs/domaines/performance.md` (« far silhouettes », ligne des tours de main) dit encore 36 triangles par silhouette et un relais à 40 m : depuis la 2e passe de T155 c'est 50 triangles et un relais par personne de 48 à 54 m (`AMB_LOIN`, `concert.ts`) ; `personnages.md` renvoie à `comportements.md`, « Caractères » : c'est `comportements/caracteres.md` **T1133 : corrigé des deux côtés (`performance/budgets.md`, note dans `performance/histoire/budgets.md` ; `personnages/caracteres.md`).** | review |
+| B1558 | (T1125) Silhouettes de loin dans `performance.md` : corrigé par T1133 | review |
 | B1562 | (T1131) La compétence `ajouter-un-lieu` dit encore « `decor.md`, `lumiere.md` par section (grep) » alors que ces deux documents sont courts avec des sujets : le corriger demande de raccourcir ailleurs, la compétence est à 7 167 octets pour 7 168 permis (`docs.mjs`). Les deux agents `builder-devanture` et `builder-interieur` sont corrigés pour `lumiere.md`. |
 | B1624 | (T1202) `lieu-*.test` : le temps est dans le banc `client/test/lieu/` (`poser` 18 % sur `lieu-1`, puis `camera`, `arrets`, `tri` au profil) : calculs répétés à retirer. |
 | B1646 | (T1240) Corps couchés et étreintes (posés à plat, `personnages/calin.ts`), contact au pied des murs, ombre et caméra des voitures ignorent le relief d'un lieu ; l'ombre du soleil le suit depuis T1249 (liste : `PROGRESS.md`, T1240). |
@@ -302,3 +301,15 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1647 | (T1261) Bouton « Partager » dans le jeu (feuille de partage du téléphone) : il enverrait l'adresse `/jouer`. |
 | B1648 | (T1261) Icône d'écran d'accueil et nom court (`apple-touch-icon`), depuis `docs/marketing/logo/`. |
 | B1672 | (essais) `t1231-reaction` compare `run` sur une seule fenêtre, témoin échauffé 900 fois : même faiblesse que t1230 (corrigé, `reguliers` de `jauge-alloc.ts`) ; l'y passer, fenêtre d'un cycle entier. |
+| B1700 | Arc : classement mondial du saut (ouverture la plus basse), rejoué par le serveur. |
+| B1701 | Arc : gestes entre deux joueurs sur la terrasse (câlin, coup), refusés aujourd'hui. |
+| B1702 | Arc : laisser la voile planer au-delà de 30 m, vers les avenues. |
+| B1703 | Arc : roulé d'atterrissage, suspentes visibles et corps posé au sol. |
+| B1704 | Arc : la voile ne traverse plus arbres et murs près du sol. |
+| B1705 | Le dôme du ciel suit la caméra : il cache tout au-delà de 585 m à l'ouest de l'Arc. |
+| B1706 | `ab-zones.mjs` cale à `champs` avant `etoile`. |
+| B1675 | (T1270) À la prochaine reconstruction de `havre`, `augustin` ou `tronchet` propres, leur copie du boulevard prendra les saillies assombries (et `havre` et `augustin` l'atlas `magasins` sali) : à juger alors (`haussmann.md`). `capucines` et `peletier`, propres, changent de teinte à leur porte avec `garnier` et `fayette` (T1291) : à salir à leur tour. |
+| B1676 | (T1270) Le paquet de `haussmann` porte deux fois la texture `vitrine` : 0,33 Mio à reprendre à sa prochaine version, comme `opera` v20 (`partage.matieres`). |
+| B1683 | (T1291) Des bouts de pied de mur entre deux boutiques restent sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, un peu dans `garnier` |
+| B1685 | (T1300) `lieu.py augustin` tombe (`atlas_serre`, « lit les rangs ») : pas de pose possible là. |
+| B1686 | (T1300) `t995` tient pour debout des murs que le jeu ôte (clé `<rue>`, `<rue>-<porte>/voisin`) : 8 boutiques écartées. À décider. |
