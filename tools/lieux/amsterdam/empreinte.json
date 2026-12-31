@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 21,
+  "version": 22,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -1660,6 +1660,7 @@
    }
   ],
   "pres_coupe": {
+   "autos": true,
    "entiers": [
     "amsterdam-boutiques-soleil",
     "amsterdam-boutiques-verre",
@@ -1675,7 +1676,7 @@
    ]
   }
  },
- "sha256": "0f7bb39eb5d489d3d1e8557aa0154bc9cc0009cd128f8a2e1809e6cc66d8e7f4",
+ "sha256": "5b51d4118e08f347086a87fbed966c71ea360dc947e67be4abed8be0e72f31ce",
  "pres": {
   "amsterdam-pres-singes-v2.txt": "334f7e86f39136490030a1236e4844781c6cb50f0414e68d56ab5c3749d7b2a1",
   "amsterdam-pres-ampharma-v1.txt": "f9d1ea90ed6f86e68e71b9433317e164ebe619d04650000fd72a399485a61276",

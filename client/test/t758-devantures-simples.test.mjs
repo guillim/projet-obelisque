@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { deflateSync, inflateSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { nomPaquet, paquetMetier, paquetPres, ZONES } from '@shared/zones';
-import { aLaMain } from './pres-auto.mjs';
+import { aLaMain, autos, photographiees } from './pres-auto.mjs';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
 
 const lieux = ZONES.filter(z => z.pres?.length), racine = new URL('../public/zones/', import.meta.url);
@@ -40,6 +40,12 @@ describe('T758 : la devanture simple suit la HD', () => {
     expect(lieux.filter(z => !etat(z.nom)).map(z => z.nom).sort()).toEqual([]);
   });
 
+  // T1290 (demande du propriétaire, 31 déc.) : rue d'Amsterdam, l'échange des boutiques posées automatiquement se voyait ; aucune n'y reste sans photo.
+  it('rue d\'Amsterdam, chaque boutique posée automatiquement a sa photo', () => {
+    const z = lieux.find(q => q.nom === 'amsterdam'), l = [...autos(z.nom)].sort(); expect(l.length).toBeGreaterThan(0);
+    expect(photographiees(z).map(p => p.cle).sort()).toEqual(l); expect([...new Set(etat(z.nom).autos.baies.map(b => b.cle))].sort()).toEqual(l);
+  });
+
   // Le 29 déc., `amsterdam` cédait `facade`, que `clichy` prend dans son paquet : l'atlas des deux rues ne concordait plus (t664).
   it('aucun lieu ne cède une feuille qu\'un autre prend dans son paquet, et l\'outil la refuse', () => {
     const fiche = nom => JSON.parse(fs.readFileSync(new URL(`${nom}/fiche.json`, fiches), 'utf8')), fiches = new URL('../../tools/lieux/', import.meta.url);
@@ -57,10 +63,11 @@ describe('T758 : la devanture simple suit la HD', () => {
     const e = etat(z.nom);
 
     it('les photos viennent des paquets HD livrés (sinon : `python3 tools/lieux/lieu.py <nom> --pres`)', () => {
-      expect(Object.keys(e.hd).sort()).toEqual(aLaMain(z).map(p => p.cle).sort());
-      for (const p of aLaMain(z)) {
+      expect(Object.keys(e.hd).sort()).toEqual(aLaMain(z).map(p => p.cle).sort()); expect(Object.keys(e.autos?.hd ?? {}).sort()).toEqual(photographiees(z).map(p => p.cle).sort());
+      const hd = { ...e.hd, ...e.autos?.hd };
+      for (const p of [...aLaMain(z), ...photographiees(z)]) {
         const attendus = [nomPaquet(paquetPres(z.nom, p)), ...p.metier ? [nomPaquet(paquetMetier(p.metier))] : []];
-        expect(e.hd[p.cle], p.cle).toEqual(Object.fromEntries(attendus.map(f => [f, sha(fs.readFileSync(new URL(f, racine)))])));
+        expect(hd[p.cle], p.cle).toEqual(Object.fromEntries(attendus.map(f => [f, sha(fs.readFileSync(new URL(f, racine)))])));
       }
     });
 
@@ -85,10 +92,31 @@ describe('T758 : la devanture simple suit la HD', () => {
       }
     });
 
+    // T1290 : derrière chaque glace, la photo ; autour, ses joues, son sol et son plafond, dans la même feuille ; plus une carte peinte, plus rien du décor d'avant
+    it.skipIf(!photographiees(z).length)('les boutiques posées automatiquement aussi : toute la glace, joues, sol et plafond, et plus rien d\'autre derrière', async () => {
+      const t = texte(z), paq = lirePaquet(await decompresser(deBase64(t)), z, t.length), feuilles = new Set(paq.mats.filter(m => m.tex?.map === 'boutiques').map(m => m.nom)), proche = (q, k, v) => q.every(r => Math.abs(r[k] - v) < 0.02), tient = (q, k, a, b) => q.every(r => entre(r[k], a, b));
+      for (const p of photographiees(z)) {
+        const pans = e.autos.baies.filter(b => b.cle === p.cle).flatMap(({ baie: [s0, s1, z0, z1, d] }, i) => [{ nom: `baie ${i}`, aire: (s1 - s0) * (z1 - z0), axes: [0, 2], a: q => proche(q, 1, d) && tient(q, 0, s0, s1) && tient(q, 2, z0, z1) },
+          ...d > -0.4 ? [] : [...[s0, s1].map((s, j) => ({ nom: `joue ${i} ${j}`, aire: -d * (z1 - z0), axes: [1, 2], a: q => proche(q, 0, s) && tient(q, 1, 0, d) && tient(q, 2, z0, z1) })), ...[z0, z1].map((h, j) => ({ nom: `${j ? 'plafond' : 'sol'} ${i}`, aire: -d * (s1 - s0), axes: [0, 1], a: q => proche(q, 2, h) && tient(q, 1, 0, d) && tient(q, 0, s0, s1) }))]]);
+        expect(pans.length, p.cle).toBeGreaterThan(1); const aire = pans.map(() => 0), intrus = [];
+        for (const m of paq.mailles) {
+          const photo = feuilles.has(m.mat); if (!photo && !/-relief$/.test(m.nom)) continue; let o = m.idx.length - 3 * (m.coupes ?? []).reduce((n, c) => n + c[1], 0);
+          for (const [cle, n] of m.coupes ?? []) {
+            if (cle === `pres/${p.cle}`) for (let i = o; i < o + 3 * n; i += 3) {
+              const P = m.att.position.a, q = [0, 1, 2].map(k => { const v = 3 * m.idx[i + k], x = P[v] - p.x, y = -P[v + 2] - p.y; return [y * p.nx - x * p.ny + p.demi, x * p.nx + y * p.ny, P[v + 1]]; }), j = photo ? pans.findIndex(b => b.a(q)) : -1;
+              if (j >= 0) { const [u, v] = pans[j].axes; aire[j] += Math.abs((q[1][u] - q[0][u]) * (q[2][v] - q[0][v]) - (q[2][u] - q[0][u]) * (q[1][v] - q[0][v])) / 2; } else if (q.every(r => r[1] < (photo ? -0.1 : -0.35))) intrus.push(`${m.nom} ${q.map(r => r.map(v => v.toFixed(2)))}`);
+            }
+            o += 3 * n;
+          }
+        }
+        pans.forEach((b, j) => expect(aire[j] / b.aire, `${p.cle} ${b.nom}`).toBeCloseTo(1, 1)); expect(intrus, p.cle).toEqual([]);
+      }
+    });
+
     // B1161, B1162 : sans numpy, donc sur GitHub aussi
     it('sa source rend le lieu d\'avant ses photos, à l\'octet près', () => {
       const s = avantPhotos(z.nom, ouvrir(texte(z))); expect(sha(s.texte, s.b)).toBe(s.sha256);
-      expect(s.doc.simple).toBeUndefined(); expect([...s.gardes.keys()].includes('tex/boutiques'), 'seules les boutiques faites à la main sont photographiées : sans elles (Mathurins, T1063), la feuille est celle du bâti').toBe(aLaMain(z).length > 0);
+      expect(s.doc.simple).toBeUndefined(); expect([...s.gardes.keys()].includes('tex/boutiques'), 'sans boutique photographiée (Mathurins, T1063), la feuille est celle du bâti').toBe(aLaMain(z).length + photographiees(z).length > 0);
     });
 
     // T962 (propriétaire, 30 déc.) : 50 Ko de plus par lot de trois boutiques, rue Tronchet seulement, à partir de la dixième ; ailleurs, rien
