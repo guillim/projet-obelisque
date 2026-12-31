@@ -12430,6 +12430,18 @@ Résultat, chiffres et limites : `docs/lieux/devantures-hd.md`, « Les boutiques
 - Premier paquet 2 596 octets au-dessus de la v21, alors que l'outil le disait plus léger que le lieu sans photo : la clé `octets_en_moins` (4 408).
 - Outil : 47 s pour refaire le lieu.
 - Non faits : temps d'image, essais de rendu autres que la mesure de l'échange, iPhone.
+## T1285 : l'Arc après relecture (31 décembre)
+
+Résultat et chiffres : `docs/lieux/moteur.md`, « Around a monument » ; règle du serveur : `docs/domaines/jeu/arc.md`, « Seen by the others ».
+
+- Budget de la montée : confirmé, 80 448 triangles à l'image de 12 à 24 m pour le lieu seul ; 59 452 au pire après tri par secteurs et masquage par l'Arc. Sans le cadrage, rien n'a changé : 67 583 à 3 m, 96 703 à 13 m, 96 633 à 25 et 41 m, 79 827 à 51 m.
+- Glissement vertical : reproduit d'abord (œil à 54,54 m au lieu de 51,84 à la première image de la terrasse).
+- Serveur : neuf essais rouges avant, dont chaque étape annoncée à 25 m de la pierre. Une première marge de 3 m refusait 2 676 pas de joueurs honnêtes (l'approche du piédestal, la chute après un saut de côté) : elle suit désormais la portée d'ESCALADER.
+- `leve` : dans les vrais paquets, seule la place de l'Étoile en a, et deux lots (`fronts`, `ilots`) n'ont pas leur base au sol.
+- Reste : un joueur qui se dit à 2,3 m de haut, n'importe où, échappe aux coups (règle d'avant l'Arc) ; le chat qui reste sur la paroi gèle le jeu du chat.
+- Temps d'image : le tri par secteurs coûtait environ 6 % sur les Champs-Élysées, à triangles égaux. L'ordre du paquet, gardé en tête du même tampon, ramène la vue dans le bruit (+0,2 à +1,6 % en quatre passages ; bruit −2,0 %). Mémoire des indices : +0,75 Mo, et non 0,37 comme écrit d'abord.
+- Trouvé en route : la porte, jamais dessinée ni cadrée, gardait une plage ouverte sur tout le tampon, triangles en double compris ; la plage est maintenant posée dès le rangement.
+- Non lancés : vitest entier, `regression`, `multi`, iPhone.
 
 ## T1291 : la saleté des façades à `garnier` et `fayette` (31 décembre)
 
@@ -12440,7 +12452,7 @@ Résultat et chiffres : `docs/lieux/garnier.md` et `docs/lieux/fayette.md`, sect
 - **`--tours` s'arrête** si l'ancien paquet du parent est ôté avant que le nouveau existe : garder l'ancien sous le nouveau nom, puis bâtir.
 - **`t559-raccord`** exige maintenant les deux empreintes salies au lieu de refuser deux empreintes propres : aucune autre image ne passe. B1682 est réglé ainsi, sans ligne de backlog.
 - **`t1270-salete`** : liste fermée d'empreintes d'atlas salis, un essai par porte. Rouges montrés avec les anciens paquets étiquetés à la version neuve : `garnier` 2 échecs sur 6 (part des murs au sol éclaboussés, 0), `fayette` 2 sur 6 (0,178 de triangles communs d'une autre couleur).
-- **Écart restant à la porte `opera` / `garnier`** : les deux paquets dessinent les mêmes immeubles avec d'autres colonnes de l'atlas, avant comme après.
+- **Écart restant à la porte `opera` / `garnier`** (B1708) : les deux paquets dessinent les mêmes immeubles avec d'autres colonnes de l'atlas, avant comme après.
 - Deux constructions identiques à l'octet pour les quatre paquets.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
@@ -12466,3 +12478,14 @@ Usage, chiffres et rues à poser : `docs/lieux/devantures-hd.md`, « Une rue ent
 - **B1713, les murs** : `bgrome`, `bgmoncey` et `bgrosso` sont refusées par `t995` pour `batignolles-mobilier1` à `3`. La seule pièce de ces mailles trouvée devant elles est basse (1,15 m), à 5 à 12 cm de la glace, donc sans doute la terrasse, pas un mur : cause à confirmer.
 - **À l'image** (navigateur logiciel, 18 vues, 6 boutiques) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. Avant l'échange, la photo de la pièce est floue. Yamato (enseigne japonaise) et Le Parady du Fruit sont rangés sous le commerce `tables` et reçoivent un bistrot à nappes à carreaux ; les bistrots de la rue se ressemblent. Les 17 autres boutiques n'ont pas été regardées de près.
 - **Raccords** : les copies lointaines (`clichy` et `batignolles` l'un chez l'autre, `clichy` chez `amsterdam`, `batignolles` chez `villiers`) gardent la même part de sommets communs qu'avant la pose.
+## T1296 : la saleté des façades à `capucines`, `montmartre`, `peletier` et `maubeuge1` (31 décembre)
+
+Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capucines.md`, `montmartre.md`, `peletier.md`, `maubeuge1.md`, `maubeuge2.md`. Ici, ce qui a été appris.
+
+- **Cascade réelle** : `garnier` v13 (vue de `capucines`), `fayette` v22 (vue de `peletier`) et `maubeuge2` v14 (copie de `maubeuge1`) changent d'octets. `opera` v21 et `haussmann` v25 se rebâtissent à l'octet près : non montés. `maubeuge3` n'a pas été rebâti (son relevé n'est pas sur cette machine) ; `maubeuge2` n'y change que par ses copies de `maubeuge1`.
+- **« Sans code » était faux à deux endroits.** `croisee.py` remplace `self.FA` et perdait `salete` (atlas sali, saillies et pied propres : invisible au poids, vu par l'essai du pied). `boutiques_montmartre.py` posait ses murs nus avec le rang propre. `maisons.mur_nu` prend maintenant un rang de départ (`bas`), propre par défaut ; `opera`, `haussmann`, `garnier` et `fayette` se bâtissent comme avant.
+- **`havre` v29 publié ne se rebâtit plus à l'octet**, avec ou sans ces lignes (vue de `amsterdam` et couleurs des replis, déjà avant) : laissé tel quel.
+- **Portes**, triangles communs d'une autre couleur : `garnier`/`capucines` 14,4 % de 584 → 0 ; `fayette`/`peletier` 14,2 % de 1 318 → 0 ; 0 avant et après aux autres portes. `opera`/`garnier` n'a que 5 et 13 triangles communs (B1708) : exclue de la borne de 1 %.
+- **Empreintes** des atlas salis à un seul endroit : `client/test/lieu/empreintes.mjs`. `b1151-retours` attend le rang éclaboussé dans un lieu sali. `t1270-salete` sur les anciens paquets : 4 échecs sur 8.
+- **Temps d'image et scintillement** : douze vues, 24 paires, de − 1,4 à + 2,0 % ; variation d'un pixel de mur en avançant, sale / propre, de 0,89 à 1,06 sur huit vues.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
