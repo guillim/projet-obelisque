@@ -30,12 +30,12 @@ Everything one rides that is not a car. Cars: `voitures.md`. Slopes, jumps and t
 ## Files
 
 - kick scooters (T326): `trottinette.ts` (in `shared/`: rules; in `jeu/`: the game side), `jeu/trottinettes.ts` (their mesh), `jeu/actions/trottinette.ts` (the MONTER use)
-- street and square bikes, zone scooters (T563): `makeVelos`, `makeScooters` in `trottinette.ts`, test `velos.test.mjs`
+- street and square bikes, zone scooters (T563): `makeVelos`, `makeScooters` in `trottinette.ts`, test `velos-banc.mjs`
 - park rides: `montures.ts` in `shared/` (kinds and places), `jeu/montures-geo.ts` (their meshes), `personnages/selle.ts` (seated pose)
 
 ## Checks
 
 - `trottinette.test.ts` (rules, walls with controls, map edge, no room, car), `trottinette-jeu.test.ts` (game side, other players, hands and feet on the ten bodies, 120 Hz mount, closed place, borrowed ride), `bouton-monter.test.ts` (T564).
-- `montures.test.ts` (places against the real pack and the funfair, closed garden, ride, wall, getting off, pose), `velos.test.mjs` (every bike and scooter of every place mounted and ridden away, close and reopen, fade); browser step `parc` (`test/parc.mjs`).
+- `montures.test.ts` (places against the real pack and the funfair, closed garden, ride, wall, getting off, pose), `velos-banc.mjs` (every bike and scooter of every place mounted and ridden away, close and reopen, fade); browser step `parc` (`test/parc.mjs`).
 
 History, measurements and replaced versions: `histoire/montures.md` (search it, do not read it whole).

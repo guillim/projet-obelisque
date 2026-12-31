@@ -117,7 +117,7 @@ function balayer(l) {
 }
 
 /** Nombre de fichiers qui se partagent les rues : `basDeLImage(k)` pour chaque k de 0 à PARTS - 1. */
-const PARTS = 2;
+const PARTS = 4;
 /** T1120 : trous étroits du sol au pied d'une façade d'orfevres, que la caméra plus proche fait voir (B1551). */
 const TROUS = ['2115.6, -414.0, cap 180, -0.8 -0.97', '2116.6, -411.0, cap 180, -0.8 -0.75'];
 export const basDeLImage = part => describe('T423 : dos aux façades', () => {

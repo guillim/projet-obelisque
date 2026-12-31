@@ -42,7 +42,7 @@ One line per test; what each proves in full: `histoire/a-pied.md`, "Checks".
 - `vol-bas.test.ts` in vitest (T117: the real step, landing over a car and over a person).
 - Also: `t44` (varied strikes), `calin`, and in vitest `actions.test.ts` on `arene.ts`, `jeu-domaines.test.ts`, `coups`, `hug`, `kick`, `emote`, `names`, `balloon`, `serveur.test.ts` (T131: which pages enable SE CONNECTER, no socket opened elsewhere, HTML disabled at load).
 - `sprint.test.ts`, `contourne.test.ts` (with the control that sticks); browser step `parc`.
-- `t580-bassins`, `t1084-bassins`, `b1091-bassins` (`.test.mjs`: one can always leave, every zone with a basin; list `client/test/bassins.mjs`), `outils-essais.test.mjs`.
+- `t580-bassins-1` to `-3`, `t1084-*`, `b1091-*` (`.test.mjs`: one can always leave, every zone with a basin; list `client/test/bassins.mjs`), `outils-essais.test.mjs`.
 - `siege.test.ts`, `margelles.test.ts`, `t341.test.ts`, `t1023-quitter.test.ts` (seats and rims).
 - `ballon-t224.test.ts` (T224: three directions at 120 Hz, two balloons crossing, the release).
 

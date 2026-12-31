@@ -52,6 +52,6 @@ One line per test; what each proves in full: `histoire/crepes.md`, "Checks".
 - `node test/crepes.mjs` (crêpe truck: the queue forms, a pedestrian leaves crêpe in hand, the player queues and is served, the vendor punched over the counter, the vendor hugged stays in the truck, 6 checks before lot 7 (21 Dec), fewer since: rules moved to vitest)
 - vitest `t294.test.ts` (T294, the built truck body read without a browser, both levels: every vertex under the declared height `STATIC_Z.truck` and inside the footprint of `shared/camion.ts` to 3.5 cm, mirrors, worktop and awning apart; nothing under 1.7 m reaches the first customer's body at `COUNTER`; hatch and rear door open, with a control window on solid skin; the vendor's post free) …
 - `densite-vie`, `selfie`, `npc`, `friend`, `crepes`, `concert`.
-- Also (what each proves: history): `camion-porte.test.ts`, `crepe-remise.test.ts`, `crepes.test.ts`, `file-joueur.test.ts`, `t296.test.ts`.
+- Also (what each proves: history): `camion-porte-banc.ts`, `crepe-remise.test.ts`, `crepes.test.ts`, `file-joueur.test.ts`, `t296.test.ts`.
 
 History, measurements and replaced versions: `histoire/crepes.md` (search it, do not read it whole).
