@@ -2,6 +2,8 @@
 // deux paquets (photos, personnes), finesse la plus haute, caméra du jeu derrière le joueur, interface comprise. Aucune retouche :
 // l'image rendue en 1920×1080 est seulement réduite à 1280×720 et compressée en JPEG sous 200 Ko.
 // Usage, depuis client/ après `npx vite build` :  node ../docs/marketing/source/captures.mjs [--out=<dossier>] [--only=a,b] [--essai]
+// Une vue qui porte `cam`, ou dont la pose la renvoie, est prise à la caméra libre, sans l'interface (image de partage, T1261) ; `taille` change ses dimensions, `credit`
+// écrit la mention du plan, `sortie` son fichier. Marquée `seule`, elle n'est refaite que nommée : --only=partage.
 // --essai : images en 640×360 pour régler une vue ; sans --out elles vont dans un dossier temporaire, jamais sur les captures suivies.
 import fs from 'node:fs';
 import http from 'node:http';
@@ -26,7 +28,8 @@ const srv = http.createServer((q, r) => {
 await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
 
 const b = await lancer();
-const ctx = await b.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+const VUE = { width: 960, height: 540 };
+const ctx = await b.newContext({ viewport: VUE, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const p = await ctx.newPage(), errs = [];
 p.on('pageerror', e => errs.push(String(e)));
 p.setDefaultTimeout(240000);
@@ -59,20 +62,27 @@ const passer = async () => {
   return p.evaluate(() => window.__game.passage().monde);
 };
 
+// la mention du plan (OpenStreetMap), dans un coin que la coupe carrée peut perdre sans perdre le sujet
+const CREDIT = '<span style="position:absolute;right:14px;bottom:9px;font:500 15px -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:#f4e7cc;text-shadow:0 0 3px #000,0 1px 4px #000">© OpenStreetMap contributors</span>';
+await p.addStyleTag({ content: 'body.sans-interface > *:not(#gl){visibility:hidden!important}' });
 const VUES = (await import(pathToFileURL(path.resolve(arg('vues') ?? '../docs/marketing/source/vues.mjs')).href)).default;
 for (const [nom, vue] of Object.entries(VUES)) {
-  if (SEULES && !SEULES.includes(nom)) continue;
+  if (SEULES ? !SEULES.includes(nom) : vue.seule) continue;
   if (vue.monde) { const m = await p.evaluate(() => window.__game.passage().monde); if (m !== vue.monde) console.log('passage →', await passer()); }
   const info = await p.evaluate(typeof vue.pose === 'string' ? vue.pose : vue.pose);
-  await p.evaluate(() => { window.__game.render(); });
+  const [l, h] = vue.taille ?? [1280, 720], ech = ESSAI ? 2 : 1;
+  await p.setViewportSize(vue.taille ? { width: l, height: h } : VUE);
+  // la page a pris sa nouvelle taille : une image après l'événement
+  await p.waitForFunction(([a, b]) => Math.abs(window.__game.camera.aspect - a / b) < 0.01, vue.taille ?? [VUE.width, VUE.height]);
+  await p.evaluate(cam => { document.body.classList.toggle('sans-interface', !!cam); window.__game.render(); if (cam) window.__game.shot(...cam); }, vue.cam ?? info?.cam ?? null);
   const brut = await p.screenshot({ type: 'png' });
-  // réduction à 1280×720 dans une page à part, puis JPEG à la meilleure qualité qui tient sous 200 Ko
-  const q2 = await ctx.newPage(); await q2.setViewportSize({ width: ESSAI ? 640 : 1280, height: ESSAI ? 360 : 720 });
-  await q2.setContent(`<body style="margin:0"><img style="width:100vw;height:100vh;display:block" src="data:image/png;base64,${brut.toString('base64')}">`);
+  // réduction à la taille voulue dans une page à part, puis JPEG à la meilleure qualité qui tient sous 200 Ko
+  const q2 = await ctx.newPage(); await q2.setViewportSize({ width: l / ech, height: h / ech });
+  await q2.setContent(`<body style="margin:0"><img style="width:100vw;height:100vh;display:block" src="data:image/png;base64,${brut.toString('base64')}">${vue.credit ? CREDIT : ''}`);
   await q2.evaluate(() => document.images[0].decode());
   let buf, q = 90; do { buf = await q2.screenshot({ type: 'jpeg', quality: q, scale: 'css' }); q -= 4; } while (buf.length > 200000 && q > 50);
   await q2.close();
-  fs.writeFileSync(path.join(OUT, `${nom}.jpg`), buf);
+  fs.writeFileSync(vue.sortie && !arg('out') && !ESSAI ? path.resolve(vue.sortie) : path.join(OUT, `${nom}.jpg`), buf);
   console.log(nom, `${Math.round(buf.length / 1024)} Ko q${q + 4}`, info === undefined ? '' : JSON.stringify(info));
 }
 if (errs.length) console.log('ERREURS DE PAGE :', errs.slice(0, 5).join(' | '));
