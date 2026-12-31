@@ -11914,6 +11914,8 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - Témoin : sans l'appel dans `stepNpcs`, les quatre essais de branchement concernés tombent.
 - `t345` : le témoin « sans coup il reste là » dépendait d'une flânerie tirée au sort, qu'un voisin qui se tourne vers moi décale ; placé à 2,4 m. `camion-sortie` : `enGeste` ajouté à son faux `foule`.
 - Non vérifié : aucun rendu (le corps vient de T1231), coût par image, iPhone, deux téléphones.
+
+Correctifs CI (PR #462) : `jeu/reactions` rangé dans la couche des domaines (aucun import à retourner) ; qui retourne s'asseoir ne reçoit plus de consigne de pieds des réactions (elle écrasait son demi-tour vers le siège, il ne s'asseyait jamais, t352), et ne réagit pas pendant l'assise.
 ## T1226 : pigeons de la place redessinés (31 décembre)
 
 - Avant : 24 triangles à facettes, 50 cm de long, ventre à 4,8 cm du sol sans pattes ni ombre, instance étirée × 2,7 en vol, saut de place au départ et à la pose.
