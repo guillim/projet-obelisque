@@ -88,3 +88,5 @@ Remarque d'un joueur : la place dessinée est celle d'avant les travaux. Écarts
 
 ## T880 (29 déc. 2026) : ouverture sur le boulevard des Batignolles (paquet v13)
 Boîte d'aire tournée jusqu'à la porte de `batignolles`, immeubles qui fermaient le boulevard ôtés, repli et fronts repris par le voisin. Les devantures ne sont plus coupées en deux à y = 176 : trois appels rendus. Mesuré : 1 657 712 octets (79 %), triangles 77 %, appels 93 %. Détail : `batignolles.md`.
+
+T1230b (31 déc.) : v14, murs du repli qui traversaient les salles posées rue d'Amsterdam ôtés quand ce lieu est ouvert (17 triangles, aucun taillé) ; 1 657 756 octets.

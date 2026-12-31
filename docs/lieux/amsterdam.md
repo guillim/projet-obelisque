@@ -78,3 +78,5 @@ Land&Donkeys (s 374,4 à 382,4, côté pair) en haute définition : `amsterdam-p
 La devanture simple de Land&Donkeys est la photo de sa HD, faite par `lieu.py amsterdam --pres` : 1 617 764 octets en v17 (B1231, une miche avancée ; 684 de moins que sans photo), 32 triangles de moins. `repli-sol` et `loin-clichy-sol` ont cédé les octets de ce que rien n'y lit ; `facade` ne se cède pas, `clichy` la prend. v15 : mêmes photos à 39,9 texels/m, 1 617 128 octets. Règle et écarts : `devantures-hd.md`.
 
 T880 : v20, rebâti après `clichy` v13 (vue lointaine de la place) ; 1 627 096 octets.
+
+T1230b (31 déc.) : v21, 37 intérieurs partagés posés par l'outil (`devantures-hd.md`, « Pose automatique ») ; 1 636 820 octets, +456 triangles sur le lieu. Huit autres, posées puis retirées, gardent leur devanture peinte, à reprendre par l'agent de devanture : `amcadets`, `ampharma2`, `ampassepied` (étoile de soleil, B1630) ; `amvizir`, `ambrochecoin`, `ampixelou` (murs de côté luisants, reflet au-dessus de la borne), `amquille` (cave : trop peu de sommets lus), `amcourrier` (8 m, garniture d'agence trop légère) (B1630).
