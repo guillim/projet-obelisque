@@ -11974,3 +11974,10 @@ Coût : au plus 7 passants par pas cherchent une rencontre parmi 42 ; aucun obje
 Page : 5 023 384 à 5 027 922 octets (+4 538), +1 874 compressés (gzip -9).
 
 Non fait : vitest entier, essais de rendu, temps d'image, iPhone ; l'image des gestes entre PNJ n'a pas été regardée dans le jeu.
+## T1228 : réactions visibles dans les foules (31 décembre)
+
+- Cerveau de T1227 réemployé (`Sujet.masque` restreint les genres) sur les personnages complets de la foule (24) et les gens des vitrines ; plafond de trois commun avec les promeneurs.
+- Pieds par `humeur` (orientation) et un écart à la place, repris par `stepCrowd` ; enfant saisi : un pas vers l'adulte, freiné par le retour (court).
+- Corps : un assis garde bassin et jambes (mesuré < 2 mm), tête et buste réagissent.
+- `humeur(c)` allouait un contexte de fermeture à chaque appel (22 objets par pas de foule au profileur) : corrigé.
+- Vu : une sonde (debout et assis, caméra du jeu, rendu logiciel). Non fait : essais de rendu, temps d'image, vitest complet, iPhone.
