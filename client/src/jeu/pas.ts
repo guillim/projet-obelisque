@@ -59,6 +59,7 @@ import { pasVieZone, vieLa } from './vie-zones';
 import { placeProche, stepGarees } from './garees';
 import { touchesActions, pasActions } from './actions';
 import { stepPassage } from './passage';
+import { skiTient } from './descente';
 import { courir } from './sprint';
 import { enManege } from './foire';
 import { surMesJambes } from './jambes';
@@ -67,6 +68,7 @@ import { placerElephants, stepElephants } from './elephants';
 import { garerCirculation, gelee, marche, pasGlisse, patiner, retenir } from './noel';
 import { enTir, stepBiathlon } from './biathlon';
 import { guider, pasStade } from './stade';
+import { figePolice, pasPoliceJeu } from './police';
 
 export let coinCount = 0;
 export let coinT0 = 0;
@@ -214,7 +216,7 @@ export function step(): void {
     if (lap.justFinished && lap.last !== null) { sendLap(lap.last); neuf.tour = noter('tour', lap.last, trTour); if (lap.last === lap.best && lap.best >= MIN_LAP_S) try { localStorage.setItem(TOUR_CLE, String(lap.best)); } catch { /* ignoré */ } }
   } else {
     wPrev.x = walker.x; wPrev.y = walker.y; wPrev.h = walker.h;
-    const manege = enManege() >= 0, st = readStick(), slow = (enTir() || manege ? 0 : lulled() ? 0.12 : 1) * (meBody.tilt > 0.28 ? 0 : 1);   // pas de déplacement avant d'être presque debout (relevé, B15)
+    const manege = enManege() >= 0 || skiTient(), st = readStick(), slow = (enTir() || manege || figePolice() ? 0 : lulled() ? 0.12 : 1) * (meBody.tilt > 0.28 ? 0 : 1);   // pas de déplacement avant d'être presque debout (relevé, B15)
     const fx = Math.cos(footYaw), fy = Math.sin(footYaw);
     if (meBody.safe > 0) meBody.safe = Math.max(0, meBody.safe - DT);
     tickActor(meBody, DT);
@@ -234,10 +236,13 @@ export function step(): void {
     const grimpe = escalader(mx, my, !!conduit || enTir() || manege || siege.actif || roule, lulled() || etreint);
     pied.conduit = !!conduit || siege.tient || roule || manege; pied.gele = etreint;
     const x0 = walker.x, y0 = walker.y;
+    // T1253 : à skis, c'est la descente qui me pose (jeu/descente-vue.ts), sans les collisions du marcheur
+    if (!skiTient()) {
     stepPied(meBody, grimpe, dx, dy, courir(marche(), dx, dy, !conduit && !siege.actif && !roule && !grimpe && slow === 1 && !enNoel() && !flying(meBody.fly)), allCarStates, world.props, pied, DT);
     if (siege.tient || roule) pied.percute();
     if (roule && maTrott.e !== M_MONTE && !(maTrott.genre && maTrott.e === M_DESCEND)) pied.repousse();
     pasPied(x0, y0, roule ? maTrott.rel : null);
+    }
     setNearPlayer(-1); let bestP = HUG_RANGE;
     for (let k = 0; k < remotes.length; k++) { const r = remotes[k]; if (r.m !== 0 || r.fy > BAL_REACH_Z || !niveauDistant(meBody, r)) continue; const d = hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; setNearPlayer(r.id); } }   // en l'air au ballon : pas de câlin
     for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const q = pedSt[i], d = hypot(q.x - walker.x, q.y - walker.y); if (d < bestP && huggable(i) && memeNiveau(meBody, peds[i])) { bestP = d; setNearPlayer(PEDK(i)); } }   // les promeneurs aussi
@@ -257,7 +262,7 @@ export function step(): void {
     if (grimpe) { setNearCar(-1); if (meBody.sur <= 0) { setNearPlayer(-1); setNearSpec(-1); } }
   }
   annoncerGrimpe();
-  stepElephants(); retenir(); pasGlisse(); stepBiathlon(); pasStade();
+  stepElephants(); retenir(); pasGlisse(); stepBiathlon(); pasStade(); pasPoliceJeu(DT);
   stepContacts();
   stepHugs();                                                                     // câlin face à face de tout corps local (moi, promeneurs), T33b
   pasVieZone();

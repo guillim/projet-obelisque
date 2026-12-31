@@ -63,7 +63,8 @@ check('A1 ?proches=0 : rien demandé, personnes d\'aujourd\'hui', T.reqs.length 
 check(`A2 paquet posé : ${NM} modèles, ${NM * 4 + 1} fichiers`, eN.etat === 'actif' && eN.modeles.length === NM && N.reqs.length === NM * 4 + 1 && eN.raison === '', `${eN.etat} ${eN.modeles} ${N.reqs.length} demandes ${eN.raison}`);
 check('A2b corps de foule : avec le paquet, ils lisent les textures de leur modèle (T96)', await N.p.evaluate(() => window.__game.foule.etat().texture) === true, 'foule.etat().texture faux');
 const attendu = MAN.modeles.reduce((s, m) => s + Object.values(m.fichiers).reduce((t, f) => t + f.octets, 0), 0);
-check('A3 octets reçus = ceux du manifeste', eN.recus === attendu, `${eN.recus} reçus, ${attendu} attendus, ${eN.octetsGpu} octets de textures sur le GPU`);
+// la tenue et les têtes (T1155, T1230, T1231) viennent en plus : le manifeste ne les connaît pas
+check('A3 octets reçus : ceux du manifeste, et moins de 4 Mo de tenues et de têtes en plus', eN.recus > attendu && eN.recus < attendu + 4e6, `${eN.recus} reçus, ${attendu} attendus, ${eN.octetsGpu} octets de textures sur le GPU`);
 // tenues des vrais promeneurs (profils de monde.ts), avant que la ligne ne change les dix premiers
 { const t = await N.p.evaluate(() => { const g = window.__game; g.render(); return g.peds.map((_, i) => g.proches.vus(i).tenue); });
   const mh = t.map(x => x.split('/').slice(0, 2).join('/')), doubles = t.filter((x, i) => t.indexOf(x) !== i), memeHaut = mh.filter((x, i) => mh.indexOf(x) !== i);

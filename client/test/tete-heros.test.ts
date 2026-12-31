@@ -1,44 +1,60 @@
-// T1230 : la tête sculptée des joueurs. Fichier livré, niveaux et leurs marges, programmes partagés, qui la porte, humeurs du visage.
+// T1230, T1231 : les têtes sculptées, héros, joueuse et passants. Fichier livré, niveaux et leurs marges, programmes partagés, qui la porte, humeurs du visage.
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { banc, type Banc } from './banc-pose';
 import { chargerPaquet } from './banc-tenue';
 import { octetsTete, teteDe } from './tete-commitee';
-import { lireTete } from '../src/personnages/tete-fichier';
+import { lireTete, type Tetes3D } from '../src/personnages/tete-fichier';
 import { ACT_HIT_HEAD } from '../src/personnages/gestes';
 import { GENRE_JOUEUR } from '../src/people';
-import { SANS_TETE } from '../src/personnages/proches';
-import { SEUILS, TetesHeros, matBrins, matTete, niveauTete, partBrins, partVisage, tailleTete } from '../src/personnages/tete-heros';
+import { SANS_PEAU, SANS_TETE, detacherCheveux, type Proche } from '../src/personnages/proches';
+import { SEUILS, TetesSculptees, matBrins, matTete, niveauTete, partBrins, partVisage, tailleTete, type Mine } from '../src/personnages/tete-heros';
 import { E_ANGRY, E_HEART, E_SURPRISE } from '@shared/emote';
 
-const t = teteDe('h1')!, P5 = 1 / Math.tan(30 * Math.PI / 180), aire = (a: number[], b: number[], c: number[]) => { const u = b.map((x, i) => x - a[i]), v = c.map((x, i) => x - a[i]); return Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; };
+/** Position (m) du sommet `i` du visage `v`, puis du point de brin `i`. */
+const pos = (t: Tetes3D, i: number, v = 0): number[] => { const s = (v * t.n + i) * 8, q = new Uint16Array(t.forme.buffer); return [0, 1, 2].map(x => t.p0[x] + q[s + x] * t.ps[x]); };
+const brin = (t: Tetes3D, i: number, v = 0): number[] => { const s = (v * t.points + i) * 8, q = new Int16Array(t.brin.buffer); return [0, 1, 2].map(x => q[s + x] * 2 / 32767); };
+const t = teteDe('heros'), g = teteDe('gens'), P5 = 1 / Math.tan(30 * Math.PI / 180), aire = (a: number[], b: number[], c: number[]) => { const u = b.map((x, i) => x - a[i]), v = c.map((x, i) => x - a[i]); return Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; };
 
 describe('fichier', () => {
   it('trois niveaux de plus en plus légers, dans leur budget, sans triangle nul', () => {
     const tri = t.idx.map(a => a.length / 3); expect(tri[0]).toBeLessThan(5300); expect(tri[1]).toBeLessThan(2800); expect(tri[2]).toBeLessThan(800);
-    const nuls = t.idx.map(a => { let k = 0; for (let i = 0; i < a.length; i += 3) if (aire(...[0, 1, 2].map(j => Array.from(t.pos.subarray(a[i + j] * 3, a[i + j] * 3 + 3))) as [number[], number[], number[]]) < 1e-12) k++; return k; });
+    const nuls = t.idx.map(a => { let k = 0; for (let i = 0; i < a.length; i += 3) if (aire(...[0, 1, 2].map(j => pos(t, a[i + j])) as [number[], number[], number[]]) < 1e-12) k++; return k; });
     nuls.forEach((k, l) => expect(k / tri[l], `niveau ${l}`).toBeLessThan(0.01));
     for (const p of [0, 1, 2, 3]) expect(t.idx[1].some(v => t.part[v] === p), `pièce ${p} au niveau du jeu`).toBe(true);
   });
   it('tous les brins, rubans compris, sous 22 500 triangles, chacun à sa place sur la tête', () => {
     expect(t.brins.reduce((s, b) => s + b.n * (b.k - 1) * 2, 0)).toBeLessThan(22500);
-    for (const b of t.brins) for (let i = 0; i < b.p.length; i += 3) { expect(Math.abs(b.p[i + 2])).toBeLessThan(0.2); expect(b.p[i + 1]).toBeGreaterThan(1.3); expect(b.p[i + 1]).toBeLessThan(2); }
+    for (const f of [t, g]) for (let v = 0; v < f.visages.length; v++) for (let i = 0; i < f.points; i++) { const p = brin(f, i, v); if (Math.abs(p[2]) > 0.2 || p[1] < 1.3 || p[1] > 2) throw new Error(`point ${i} du visage ${v} : ${p}`); }
   });
   it('un fichier coupé, rallongé ou d’une autre version est refusé', () => {
-    const o = octetsTete('h1')!, copie = (n: number) => { const a = new Uint8Array(n); a.set(o.subarray(0, n)); return a.buffer as ArrayBuffer; };
+    const o = octetsTete('heros'), copie = (n: number) => { const a = new Uint8Array(n); a.set(o.subarray(0, n)); return a.buffer as ArrayBuffer; };
     expect(() => lireTete(copie(o.length))).not.toThrow(); expect(() => lireTete(copie(o.length - 1))).toThrow('tronqué'); expect(() => lireTete(copie(o.length + 1))).toThrow('tronqué');
-    const v = new Uint8Array(copie(o.length)), s = new TextDecoder('latin1').decode(v.subarray(0, 200)), k = s.search(/"v": ?1/) + s.match(/"v": ?1/)![0].length - 1; v[k] = 50; expect(() => lireTete(v.buffer)).toThrow('version');
+    const v = new Uint8Array(copie(o.length)), s = new TextDecoder('latin1').decode(v.subarray(0, 200)), k = s.search(/"v": ?1/) + s.match(/"v": ?1/)![0].length - 1; v[k] = 57; expect(() => lireTete(v.buffer)).toThrow('version');
   });
   it('deux coupes du nez pour son ombre : la chair en dedans, l’air devant et la lèvre en dehors', () => {
-    const val = (d: number[], x: number, y: number) => d[0] * x + d[1] * y + d[2]; expect(t.nez).toHaveLength(4); expect(t.nez[0][3]).toBe(0); expect(t.nez[2][3]).toBeCloseTo(0.011, 4);
-    for (const c of [0, 2]) {
+    const val = (d: number[], x: number, y: number) => d[0] * x + d[1] * y + d[2]; 
+    for (const f of [t, g]) for (const [n, { nez }] of f.visages.entries()) for (const c of [0, 2]) {
+      expect(nez).toHaveLength(4); expect(nez[0][3]).toBe(0); expect(nez[2][3]).toBeCloseTo(0.011, 4);
       // la pointe de la coupe est le croisement de ses deux droites
-      const [u, v] = [t.nez[c], t.nez[c + 1]], q = u[0] * v[1] - u[1] * v[0], x = (u[1] * v[2] - v[1] * u[2]) / q, y = (v[0] * u[2] - u[0] * v[2]) / q;
-      let d = 1; for (let i = 0; i < t.part.length; i++) if (t.part[i] === 0) d = Math.min(d, Math.hypot(t.pos[i * 3] - x, t.pos[i * 3 + 1] - y, Math.abs(t.pos[i * 3 + 2]) - u[3])); expect(d, `coupe ${c}`).toBeLessThan(0.006);
+      const [u, v] = [nez[c], nez[c + 1]], q = u[0] * v[1] - u[1] * v[0], x = (u[1] * v[2] - v[1] * u[2]) / q, y = (v[0] * u[2] - u[0] * v[2]) / q;
+      let d = 1; for (let i = 0; i < f.n; i++) if (f.part[i] === 0) { const p = pos(f, i, n); d = Math.min(d, Math.hypot(p[0] - x, p[1] - y, Math.abs(p[2]) - u[3])); } expect(d, `coupe ${c}`).toBeLessThan(0.006);
       const dedans = (dx: number, dy: number) => Math.min(val(u, x + dx, y + dy), val(v, x + dx, y + dy)) > 0; expect([dedans(-0.012, 0), dedans(0.004, 0), dedans(-0.012, -0.03), dedans(-0.005, 0.05)]).toEqual([true, false, false, false]);
     }
   });
-  it('relu deux fois, il donne les mêmes tampons', () => { expect(teteDe('h1')).toEqual(t); });
+  it('relu deux fois, il donne les mêmes tampons', () => { expect(teteDe('heros')).toEqual(t); expect(teteDe('gens')).toEqual(g); });
+  it('huit visages sur une topologie plus légère que celle du héros, un par corps, tous différents', () => {
+    expect(g.visages.map(v => v.corps)).toEqual(['h1', 'f1', 'h2', 'h3', 'f2', 'h4', 'h5', 'f3']); const tri = g.idx.map(a => a.length / 3); tri.forEach((k, l) => expect(k, `niveau ${l}`).toBeLessThan([3700, 2200, 650][l])); tri.forEach((k, l) => expect(k).toBeLessThan(t.idx[l].length / 3));
+    // l'écart entre deux visages, une fois leurs yeux au même endroit : au moins un millimètre en moyenne sur la peau
+    for (let a = 0; a < 8; a++) for (let b = 0; b < a; b++) { let s = 0, k = 0; const [A, B] = [g.visages[a].yeux, g.visages[b].yeux]; for (let i = 0; i < g.n; i++) if (g.part[i] === 0) { const p = pos(g, i, a), q = pos(g, i, b); s += Math.hypot(p[0] - A[0] - q[0] + B[0], p[1] - A[1] - q[1] + B[1], p[2] - q[2]); k++; } expect(s / k, `${a} et ${b}`).toBeGreaterThan(0.001); }
+    for (const v of g.visages) { expect(v.clin).toBeGreaterThan(1); expect(v.garde!.some(x => x)).toBe(true); }
+  });
+  it('la peau retirée ne tire plus un coin de mèche : aucun triangle ne mêle un sommet gardé et un sommet caché', () => {
+    // deux triangles qui partagent une arête : du cheveu (0, 1, 2), de la peau (1, 2, 3)
+    const v4 = () => new Float32Array(16), mod = { pos: new Float32Array(12).map((_, i) => i), nrm: new Float32Array(12), uv: new Float32Array(8), bi: v4(), bw: v4(), listes: [{ coupe: false, idx: [new Uint16Array([0, 1, 2, 1, 2, 3]), new Uint16Array([1, 2, 3]), new Uint16Array(0)] }] } as unknown as Proche, garde = new Uint8Array([0b111]);
+    const { mod: m, loin } = detacherCheveux(mod, [new Uint16Array([0, 1, 2, 1, 2, 3])], garde), oui = (i: number) => i < 3; expect(m.pos.length / 3).toBe(6); expect([...m.pos.subarray(12, 18)]).toEqual([3, 4, 5, 6, 7, 8]);
+    for (const ix of [...m.listes[0].idx, ...loin]) for (let j = 0; j < ix.length; j += 3) { const k = [ix[j], ix[j + 1], ix[j + 2]].filter(oui).length; expect(k === 0 || k === 3).toBe(true); }
+  });
 });
 
 describe('niveaux', () => {
@@ -64,18 +80,27 @@ describe('niveaux', () => {
 
 describe('dessin', () => {
   const vide = () => new THREE.DataTexture(new Uint8Array(4), 1, 1), scene = new THREE.Scene();
-  it('deux visages différents partagent les mêmes programmes ; le fondu a le sien', () => {
-    const autre = { ...t, yeux: [0, 1.6, 0.03, 0.011] as [number, number, number, number], larg: [0.001, 0.001] as [number, number] }, d = vide();
-    const a = matTete(t, 0, d, d, d, d, scene, 0), b = matTete(autre, 7, d, d, d, d, scene, 3); expect(a.customProgramCacheKey()).toBe(b.customProgramCacheKey());
+  it('le héros et les passants partagent les mêmes programmes ; le fondu a le sien', () => {
+    const d = vide(), l = { fiches: d, morphe: d, forme: d, brin: d };
+    const a = matTete(t, d, d, l, scene), b = matTete(g, d, d, l, scene); expect(a.customProgramCacheKey()).toBe(b.customProgramCacheKey());
     const code = (m: THREE.Material): string => { const l = m instanceof THREE.MeshBasicMaterial ? THREE.ShaderLib.basic : THREE.ShaderLib.standard, s = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: l.vertexShader, fragmentShader: l.fragmentShader }; m.onBeforeCompile(s as never, null as never); return s.vertexShader + s.fragmentShader; };
-    expect(code(a)).toBe(code(b)); const x = matBrins(t, d, d, scene, 0), y = matBrins(autre, d, d, scene, 3); expect(x.customProgramCacheKey()).toBe(y.customProgramCacheKey()); expect(code(x)).toBe(code(y));
+    expect(code(a)).toBe(code(b)); const x = matBrins(t, l, scene), y = matBrins(g, l, scene); expect(x.customProgramCacheKey()).toBe(y.customProgramCacheKey()); expect(code(x)).toBe(code(y));
   });
   it('les têtes d’un même corps vont dans le même appel, rien ne porte d’ombre, tout est rendu à l’image suivante', () => {
-    const h = new TetesHeros(t, vide(), vide(), new THREE.Scene(), 'essai', 3, 8, 0), mats = new Float32Array(22 * 12), m = { sourire: 0, surprise: 0, peur: 0, colere: 0, clin: 0, lacet: 0, tangage: 0, code: 7, trame: 0 };
-    h.debut(); for (let i = 0; i < 3; i++) expect(h.poser(i, mats, 0, 2.8, P5, m)).toBe(true); expect(h.poser(3, mats, 0, 2.8, P5, m)).toBe(false); h.fin();
+    const h = new TetesSculptees(t, vide(), vide(), new THREE.Scene(), 'essai', 3, [0]), mats = new Float32Array(22 * 12), m: Mine = { sourire: 0, surprise: 0, peur: 0, colere: 0, clin: 0, lacet: 0, tangage: 0, code: 7, trame: 0, chev: [-1, 0, 0], peau: 1, simple: false };
+    h.debut(); for (let i = 0; i < 3; i++) expect(h.poser(0, mats, 0, 2.8, P5, m, 1)).toBe(1); expect(h.poser(0, mats, 0, 2.8, P5, m, 1)).toBe(-1); h.fin();
     expect(h.tetes.map(x => x.count)).toEqual([0, 3, 0]); expect(h.brins.map(x => x.count)).toEqual([0, 3]); expect([...h.tetes, ...h.brins].some(x => x.castShadow)).toBe(false);
     const tri = h.brins[1].geometry.drawRange.count / 3; expect(tri).toBeGreaterThan(100); expect(tri).toBeLessThan(3000);
     h.debut(); h.fin(); expect([...h.tetes, ...h.brins].some(x => x.visible)).toBe(false);
+  });
+  it('huit visages différents : un seul appel par niveau, chacun lit sa ligne et sa couche', () => {
+    const h = new TetesSculptees(g, vide(), vide(), new THREE.Scene(), 'essai', 40, [0, 1, 2, 3, 4, 5, 6, 7]), mats = new Float32Array(22 * 12), m: Mine = { sourire: 0, surprise: 0, peur: 0, colere: 0, clin: 1, lacet: 0, tangage: 0, code: 7, trame: 0, chev: [-1, 0, 0], peau: 1, simple: false };
+    h.debut(); for (let v = 0; v < 8; v++) h.poser(v, mats, 0, 2.8, P5, m, 1); h.fin(); expect([...h.tetes, ...h.brins].filter(x => x.visible).length).toBeLessThanOrEqual(2); expect(h.tetes[1].count).toBe(8);
+    const f = (h as unknown as { f: Float32Array }).f; expect([0, 1, 2, 3, 4, 5, 6, 7].map(v => f[v * 96 + 87])).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    // teinte demandée : les sourcils peints la suivent, au gain que la carte attend
+    h.debut(); h.poser(3, mats, 0, 2.8, P5, { ...m, chev: [0.09, 0.18, 0.27] }, 1); expect([56, 57, 58].map(k => f[k])).toEqual([0.2, 0.4, 0.6].map(x => expect.closeTo(x, 4)));
+    // une presse vue par le niveau allégé : douze têtes au deuxième niveau, les suivantes au dernier, aucune avec des brins
+    h.debut(); for (let k = 0; k < 20; k++) h.poser(k % 8, mats, 0, 2.8, P5, { ...m, simple: true }, 1); h.fin(); expect(h.tetes.map(x => x.count)).toEqual([0, 12, 8]); expect(h.brins.some(x => x.visible)).toBe(false);
   });
 });
 
@@ -86,10 +111,10 @@ describe('dans le jeu', () => {
   const image = (d: number, plus: object = {}, autre = false) => { T += 1 / 60; bc.P.pose(0, { ...DEBOUT, x: 0, y: 0, ...plus }, T); if (autre) bc.P.pose(1, { ...DEBOUT, x: 0, y: 1 }, T); else bc.P.hide(1);
     cam.position.set(d, 1.6, 0); cam.lookAt(0, 1.6, 0); cam.updateMatrixWorld(); bc.P.commit(d, 0, cam); };
   beforeAll(async () => { bc = await banc(8); await chargerPaquet(bc, false, true, true); bc.P.look(0, 0, 0x336699, GENRE_JOUEUR); bc.P.look(1, 0, 0x336699); bc.P.places([0, 0]); for (let i = 0; i < 90; i++) image(2.85, {}, true); }, 60000);
-  it('le joueur porte la nouvelle tête et le promeneur au même corps garde la sienne', () => {
+  it('le joueur et le promeneur au même corps ont chacun la leur ; le promeneur garde les cheveux du corps', () => {
     const surH1 = bc.S.children.filter(o => o instanceof THREE.InstancedMesh && o.name.startsWith('proche-0-') && !o.name.endsWith('coupe')).reduce((t, o) => t + (o as THREE.InstancedMesh).count, 0);
     expect(surH1, 'le promeneur est bien sur le corps du héros').toBe(2);
-    image(2.85, {}, true); expect(comptes()).toEqual([0, 1, 0]); const c = codes(); expect(c.filter(x => x >= SANS_TETE)).toHaveLength(1); expect(c.filter(x => x < SANS_TETE).length).toBeGreaterThan(0);
+    image(2.85, {}, true); expect(comptes()).toEqual([0, 1, 0]); const c = codes(); expect(c.map(x => x >= SANS_PEAU ? 'peau' : x >= SANS_TETE ? 'tete' : 'rien').sort()).toEqual(['peau', 'tete']); expect([0, 1, 2].reduce((s, k) => s + maille(`tete-1-${k}`)[0].count, 0)).toBe(1);
     image(2.85); expect(comptes()).toEqual([0, 1, 0]);
   });
   it('de très près puis de loin, chaque niveau à son tour et toujours une seule tête', () => {

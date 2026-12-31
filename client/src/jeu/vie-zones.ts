@@ -23,10 +23,15 @@ import { quitterPierre } from '../personnages/assis';
 
 /** En vue, personne ne paraît à moins de APPARAIT_D m de la caméra ; au-delà il sort du sol en MONTEE s (le fondu de T193). */
 export const APPARAIT_D = 45, MONTEE = 1.2;
+/** Distance prêtée à un passant caché : hors de toute portée. */
+const CACHE_M = 1e6;
 /** Les rues dont les passants sont posés (deux, T441 ; celles d'un carrefour, T582). */
 const la: Peuple[] = [];
 /** 1 : pas encore paru. */
 const attente = new Uint8Array(ZGENS_N);
+/** T1254 : là où cette règle dit oui, aucun passant du lieu n'est montré (la piste de ski de la Butte) ; il s'efface puis revient comme s'il était loin. */
+let cache: ((x: number, y: number) => boolean) | null = null;
+export function cacherPassants(regle: typeof cache): void { cache = regle; }
 export const vieLa = (): boolean => la.length > 0;
 /** Un pas de simulation, avant celui de la foule. */
 export function pasVieZone(): void {
@@ -88,10 +93,10 @@ export function imageVieZone(camera: THREE.Camera, dt: number): void {
   for (let k = 0; k < ZGENS_N; k++) {
     const p = t.de[k]; if (!p) { loin[k] = Infinity; continue; }
     const r = la.indexOf(p); if (r >= 0) pose[r][t.qui[k]] = 1;
-    tri[n++] = loin[k] = det.hypot(crowd.hx[fin + k] - cx, crowd.hy[fin + k] - cy);
+    tri[n++] = loin[k] = cache?.(crowd.hx[fin + k], crowd.hy[fin + k]) ? CACHE_M : det.hypot(crowd.hx[fin + k] - cx, crowd.hy[fin + k] - cy);
   }
   for (let r = 0; r < la.length; r++) for (let q = 0; q < la[r].liste.length; q++) if (!pose[r][q]) {
-    const p = la[r].liste[q]; tri[n++] = loinDe[r][q] = det.hypot(p.x + p.ux * p.s - cx, p.y + p.uy * p.s - cy);
+    const p = la[r].liste[q]; const x = p.x + p.ux * p.s, y = p.y + p.uy * p.s; tri[n++] = loinDe[r][q] = cache?.(x, y) ? CACHE_M : det.hypot(x - cx, y - cy);
   }
   tri.subarray(0, n).sort();
   const portee = Math.min(DORT_M, n > ACTIFS ? tri[ACTIFS] : DORT_M), lache = Math.min(portee + MARGE_M, n > MONTRES ? tri[MONTRES] : Infinity);

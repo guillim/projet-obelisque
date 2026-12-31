@@ -150,14 +150,14 @@ export function lireKtx2(buf: ArrayBuffer): Ktx2 {
 const OCTETS_IMAGE = 64 * 1024;
 // T298, T444 : derrière l'écran de chargement personne ne voit une image longue : bandes huit fois plus larges
 const OCTETS_ACCUEIL = 8 * OCTETS_IMAGE;
-interface Envoi { k: Ktx2; gl: WebGLTexture; niveau: number; ligne: number; fait: () => void; rate: (e: Error) => void }
+interface Envoi { k: Ktx2; gl: WebGLTexture; /** −1 : texture simple ; sinon couche d'un tableau */ couche: number; niveau: number; ligne: number; fait: () => void; rate: (e: Error) => void }
 const envois: Envoi[] = [];
 const vivantes = new Set<WebGLTexture>();
 // rendu0 : le rendu donné avant le départ (hdAvance), pour l'envoi du modèle du joueur derrière l'écran d'accueil (paquet.ts)
 let rendu0: THREE.WebGLRenderer | null = null;
 const rendu = (): THREE.WebGLRenderer => ctx?.renderer ?? rendu0!;
 function glDe(): WebGL2RenderingContext { return rendu().getContext() as WebGL2RenderingContext; }
-function lier(t: WebGLTexture): void { rendu().state.bindTexture(glDe().TEXTURE_2D, t); }
+function lier(t: WebGLTexture, tableau = false): void { const gl = glDe(); rendu().state.bindTexture(tableau ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, t); }
 /** Alloue la texture et met ses niveaux dans la file ; la promesse se résout quand tout est envoyé. */
 function envoyer(k: Ktx2): { t: THREE.ExternalTexture; fin: Promise<void> } {
   const gl = glDe(), tex = gl.createTexture()!; vivantes.add(tex); lier(tex);
@@ -167,15 +167,15 @@ function envoyer(k: Ktx2): { t: THREE.ExternalTexture; fin: Promise<void> } {
   // un seul niveau lu (pas trilinéaire) : moitié moins de texels ; la photo aplanie ne montre pas de marche entre niveaux ; sans
   // filtrage anisotrope (l'anisotropie 2 de l'étude coûtait ~10 % d'image en émulation, vue de jeu)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST);
-  const fin = new Promise<void>((fait, rate) => envois.push({ k, gl: tex, niveau: k.niveaux.length - 1, ligne: 0, fait, rate }));   // petits niveaux d'abord
+  const fin = new Promise<void>((fait, rate) => envois.push({ k, gl: tex, couche: -1, niveau: k.niveaux.length - 1, ligne: 0, fait, rate }));   // petits niveaux d'abord
   if (ctx?.instantane) pousser(Infinity);
   return { t: new THREE.ExternalTexture(tex), fin };
 }
-/** Envoie au plus `budget` octets (au moins une bande de blocs). */
 /** Vrai si la dernière image a envoyé des octets de texture d'un paquet à la carte graphique (T196 : une zone ne monte rien dans
  *  cette image-là, client/src/zones/zones.ts). */
 export const hdEnvoie = (): boolean => envoiImage;
 let envoiImage = false;
+/** Envoie au plus `budget` octets (au moins une bande de blocs). */
 function pousser(budget: number): void {
   envoiImage = envois.length > 0;
   if (!envois.length) return;
@@ -183,8 +183,9 @@ function pousser(budget: number): void {
   while (envois.length && budget > 0) {
     const e = envois[0], n = e.k.niveaux[e.niveau], b = e.k.bloc, bx = Math.ceil(n.width / b), by = Math.ceil(n.height / b), rang = bx * 16;
     const lignes = Math.min(by - e.ligne, Math.max(1, Math.floor(budget / rang))), y = e.ligne * b;
-    lier(e.gl);
-    gl.compressedTexSubImage2D(gl.TEXTURE_2D, e.niveau, 0, y, n.width, Math.min(lignes * b, n.height - y), e.k.format, n.data.subarray(e.ligne * rang, (e.ligne + lignes) * rang));
+    const h = Math.min(lignes * b, n.height - y), octets = n.data.subarray(e.ligne * rang, (e.ligne + lignes) * rang); lier(e.gl, e.couche >= 0);
+    if (e.couche < 0) gl.compressedTexSubImage2D(gl.TEXTURE_2D, e.niveau, 0, y, n.width, h, e.k.format, octets);
+    else gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, e.niveau, 0, y, e.couche, n.width, h, 1, e.k.format, octets);
     budget -= lignes * rang; e.ligne += lignes;
     if (e.ligne >= by) { e.ligne = 0; e.niveau--; if (e.niveau < 0) { envois.shift(); e.fait(); } }
   }
@@ -200,6 +201,18 @@ function liberer(t: THREE.Texture | null): void {
 export function hdEnvoyer(k: Ktx2, srgb: boolean): { t: THREE.ExternalTexture; fin: Promise<void> } | null {
   if (!(ctx || rendu0) || !rendu().extensions.has('WEBGL_compressed_texture_astc')) return null;
   return envoyer(srgb ? { ...k, format: k.format + 0x20 } : k);
+}
+/** T1231 : un tableau de cartes de même format et de même taille, une par couche, rempli par la même file (têtes des passants, paquet.ts). Alloué à la première, qui en fixe le format ;
+ *  `envoyer` se résout quand la couche est au GPU. Mêmes conditions que hdEnvoyer. */
+export interface HdTableau { t: THREE.ExternalTexture; envoyer(k: Ktx2, couche: number): Promise<void> }
+export function hdTableau(m: Ktx2, couches: number, srgb: boolean): HdTableau | null {
+  if (!(ctx || rendu0) || !rendu().extensions.has('WEBGL_compressed_texture_astc')) return null;
+  const gl = glDe(), tex = gl.createTexture()!, format = m.format + (srgb ? 0x20 : 0), T = gl.TEXTURE_2D_ARRAY; vivantes.add(tex); lier(tex, true);
+  gl.texStorage3D(T, m.niveaux.length, format, m.largeur, m.hauteur, couches);
+  gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST);
+  return { t: new THREE.ExternalTexture(tex), envoyer: (k, couche) => new Promise<void>((fait, rate) => {
+    if (k.format !== m.format || k.largeur !== m.largeur || k.hauteur !== m.hauteur || k.niveaux.length !== m.niveaux.length) { rate(new Error('tableau : carte d\'un autre format')); return; }
+    envois.push({ k: { ...k, format }, gl: tex, couche, niveau: k.niveaux.length - 1, ligne: 0, fait, rate }); if (ctx?.instantane) pousser(Infinity); }) };
 }
 export function hdLiberer(t: THREE.Texture): void { liberer(t); }
 /** Avant le départ : ouvre la file d'envoi (hdEnvoyer, vidée par hdTick à chaque image) sans rien demander. Faux sans ASTC. */
