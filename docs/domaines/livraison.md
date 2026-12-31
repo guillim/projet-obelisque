@@ -13,7 +13,7 @@ One self-contained HTML page, plus optional packs fetched after play starts (pho
 | You touch (files or subject) | Read, in full |
 |---|---|
 | `deploy/publication.mjs`, a new file in `client/public/tex/` or `client/public/zones/`; sending a build to the artifact or the blog, the load-test page, credits | `docs/domaines/livraison/copies.md` |
-| `client/vite.config.ts`, `client/build-cdn.mjs`, `client/dist-cdn/`, the scripts `#maj` and `#recharge` of `client/index.html`, `version.txt` | `docs/domaines/livraison/page.md` |
+| `client/vite.config.ts`, `client/build-cdn.mjs`, `client/dist-cdn/`, the scripts `#maj` and `#recharge` of `client/index.html`, its preview tags, `client/public/jouer.html`, `client/public/partage-*`, `version.txt` | `docs/domaines/livraison/page.md` |
 | `.github/`, `.githooks/`; CI jobs and lots, the rule on `main`, Dependabot, code owners, the guards of the public repository and of the base, merging | `docs/domaines/livraison/ci.md` |
 | `render.yaml`; the server's host, a redeploy, the base and the counter's key (owner's steps) | `docs/domaines/livraison/serveur.md` |
 
