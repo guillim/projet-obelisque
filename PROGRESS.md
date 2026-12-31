@@ -12250,6 +12250,8 @@ Calcul et vitest seulement, aucun navigateur (pas d'accord du propriétaire). `C
 
 ## T1231 : têtes sculptées des passants et de la joueuse (31 décembre)
 
+Fusionnée dans `main` le 31 décembre (PR 479, 5ff83dda8), après l'accord du propriétaire. La suite des cheveux : T1233.
+
 - **Premier essai, écarté** : des visages entièrement inventés sur la forme d'ICT-FaceKit. Comparés à pose identique aux corps du paquet, ils étaient en dessous : orange, visage de poupée. Livré : la topologie du héros posée sur le visage d'origine de chaque corps (personnes inventées du paquet, licence MIT), couleur lue dans son atlas, cheveux d'origine gardés.
 - **Livré** : huit visages dans `v2-gens-tete.txt` (298 199 caractères), un relief commun et huit cartes de couleur de 512 (1 205 760 caractères). 2 326 sommets, dont 1 082 mobiles ; 3 570, 2 067 et 589 triangles (héros : 5 177, 2 703, 759). Un seul groupe : cinq appels au plus pour les huit.
 - **Reçu** 10 807 113 → 12 311 072 octets (+ 1 503 959), **carte graphique** 6 762 400 → 8 270 064 (+ 1 507 664), dont 901 456 de cartes. Page 5 070 680 → 5 078 186 octets. 127 programmes, 4 241 340 caractères.
@@ -12267,7 +12269,7 @@ Calcul et vitest seulement, aucun navigateur (pas d'accord du propriétaire). `C
 - **Commissures** de f1 nettes. **Reste** : un éclat un peu plus clair au cou de f2, vu à 0,6 m ; la coiffure n'est pas touchée.
 - **Fichiers** : 1 504 199 octets (+ 240), triangles et mémoire inchangés.
 - **Mini-mesure** (rendu logiciel, paquet chargé, A = `origin/main` à `7caa8692e`) : 6 paires, `t1231-six` + 2,9 %, `t83-marcheurs` + 3,0 %, `t1161-six` + 1,7 %, `t1161-dos` + 1,9 %. Trois vues au-dessus de 5 % à 6 paires (`t1161-pres` 8,4, `t83-groupe` 5,5, `visage` 5,4), refaites seules à 16 paires comme le veut la règle : + 0,5, + 4,3 et + 3,2 %. Limite + 5 %.
-- **À numéroter** : lire la couleur du visage des passants dans l'atlas de leur corps, déjà reçu, au lieu d'une carte à part : environ 1,2 Mo de moins à charger et 0,85 Mo sur la carte graphique.
+- **À numéroter** (B1673, prévu, est pris par une autre branche) : lire la couleur du visage des passants dans l'atlas de leur corps, déjà reçu, au lieu d'une carte à part : environ 1,2 Mo de moins à charger et 0,85 Mo sur la carte graphique.
 - **Non fait** : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, recompte des programmes et de leur texte.
 
 ## T1270 : saleté des façades, essai sur le boulevard Haussmann (31 décembre)

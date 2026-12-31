@@ -1,4 +1,4 @@
-// T1230, T1231 : les têtes sculptées, héros, joueuse et passants. Fichier livré, niveaux et leurs marges, programmes partagés, qui la porte, humeurs du visage.
+// T1230, T1231, T1233 : les têtes sculptées, héros, joueuse et passants ; cheveux refaits en brins. Fichier livré, niveaux et leurs marges, programmes partagés, qui la porte, humeurs du visage.
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { banc, type Banc } from './banc-pose';
@@ -7,13 +7,15 @@ import { octetsTete, teteDe } from './tete-commitee';
 import { lireTete, type Tetes3D } from '../src/personnages/tete-fichier';
 import { ACT_HIT_HEAD } from '../src/personnages/gestes';
 import { GENRE_JOUEUR } from '../src/people';
-import { SANS_PEAU, SANS_TETE, detacherCheveux, type Proche } from '../src/personnages/proches';
+import { SANS_PEAU, SANS_TETE, detacherCheveux, garderCheveux, type Proche } from '../src/personnages/proches';
 import { SEUILS, TetesSculptees, matBrins, matTete, niveauTete, partBrins, partVisage, tailleTete, type Mine } from '../src/personnages/tete-heros';
 import { E_ANGRY, E_HEART, E_SURPRISE } from '@shared/emote';
 
 /** Position (m) du sommet `i` du visage `v`, puis du point de brin `i`. */
 const pos = (t: Tetes3D, i: number, v = 0): number[] => { const s = (v * t.n + i) * 8, q = new Uint16Array(t.forme.buffer); return [0, 1, 2].map(x => t.p0[x] + q[s + x] * t.ps[x]); };
 const brin = (t: Tetes3D, i: number, v = 0): number[] => { const s = (v * t.points + i) * 8, q = new Int16Array(t.brin.buffer); return [0, 1, 2].map(x => q[s + x] * 2 / 32767); };
+/** Famille du point de brin `i` : 0 cheveux, 1 cheveux fins ou barbe, 2 sourcils, 3 cils, 4 place vide. */
+const famille = (t: Tetes3D, i: number, v = 0): number => t.brin[(v * t.points + i) * 4 + 2] >>> 24;
 const t = teteDe('heros'), g = teteDe('gens'), P5 = 1 / Math.tan(30 * Math.PI / 180), aire = (a: number[], b: number[], c: number[]) => { const u = b.map((x, i) => x - a[i]), v = c.map((x, i) => x - a[i]); return Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; };
 
 describe('fichier', () => {
@@ -25,7 +27,7 @@ describe('fichier', () => {
   });
   it('tous les brins, rubans compris, sous 22 500 triangles, chacun à sa place sur la tête', () => {
     expect(t.brins.reduce((s, b) => s + b.n * (b.k - 1) * 2, 0)).toBeLessThan(22500);
-    for (const f of [t, g]) for (let v = 0; v < f.visages.length; v++) for (let i = 0; i < f.points; i++) { const p = brin(f, i, v); if (Math.abs(p[2]) > 0.2 || p[1] < 1.3 || p[1] > 2) throw new Error(`point ${i} du visage ${v} : ${p}`); }
+    for (const f of [t, g]) for (let v = 0; v < f.visages.length; v++) for (let i = 0; i < f.points; i++) { if (famille(f, i, v) > 3) continue; const p = brin(f, i, v); if (Math.abs(p[2]) > 0.2 || p[1] < 1.3 || p[1] > 2) throw new Error(`point ${i} du visage ${v} : ${p}`); }
   });
   it('un fichier coupé, rallongé ou d’une autre version est refusé', () => {
     const o = octetsTete('heros'), copie = (n: number) => { const a = new Uint8Array(n); a.set(o.subarray(0, n)); return a.buffer as ArrayBuffer; };
@@ -44,10 +46,23 @@ describe('fichier', () => {
   });
   it('relu deux fois, il donne les mêmes tampons', () => { expect(teteDe('heros')).toEqual(t); expect(teteDe('gens')).toEqual(g); });
   it('huit visages sur une topologie plus légère que celle du héros, un par corps, tous différents', () => {
-    expect(g.visages.map(v => v.corps)).toEqual(['h1', 'f1', 'h2', 'h3', 'f2', 'h4', 'h5', 'f3']); const tri = g.idx.map(a => a.length / 3); tri.forEach((k, l) => expect(k, `niveau ${l}`).toBeLessThan([3700, 2200, 650][l])); tri.forEach((k, l) => expect(k).toBeLessThan(t.idx[l].length / 3));
+    expect(g.visages.map(v => v.corps)).toEqual(['h1', 'f1', 'h2', 'h3', 'f2', 'h4', 'h5', 'f3']); const tri = g.idx.map(a => a.length / 3); tri.forEach((k, l) => expect(k, `niveau ${l}`).toBeLessThan([4700, 2400, 700][l])); tri.forEach((k, l) => expect(k).toBeLessThan(t.idx[l].length / 3));
     // l'écart entre deux visages, une fois leurs yeux au même endroit : au moins un millimètre en moyenne sur la peau
     for (let a = 0; a < 8; a++) for (let b = 0; b < a; b++) { let s = 0, k = 0; const [A, B] = [g.visages[a].yeux, g.visages[b].yeux]; for (let i = 0; i < g.n; i++) if (g.part[i] === 0) { const p = pos(g, i, a), q = pos(g, i, b); s += Math.hypot(p[0] - A[0] - q[0] + B[0], p[1] - A[1] - q[1] + B[1], p[2] - q[2]); k++; } expect(s / k, `${a} et ${b}`).toBeGreaterThan(0.001); }
-    for (const v of g.visages) { expect(v.clin).toBeGreaterThan(1); expect(v.garde!.some(x => x)).toBe(true); }
+    for (const v of g.visages) { expect(v.clin).toBeGreaterThan(1); if (v.coupe! < 0) expect(v.garde!.some(x => x)).toBe(true); }
+  });
+  it('T1233 : deux passants ont leurs cheveux en brins, les autres gardent ceux du corps et leurs places vides', () => {
+    const { n, k } = g.brins[0], F = g.visages.length, refaits = g.visages.map((v, i) => ({ v, i })).filter(x => x.v.coupe! >= 0); expect(refaits.map(x => x.v.corps)).toEqual(['f1', 'h2']);
+    for (let v = 0; v < F; v++) { const l = [0, 0, 0, 0, 0]; for (let i = 0; i < n; i++) l[famille(g, i * k, v)]++;
+      if (!refaits.some(x => x.i === v)) { expect(l, `visage ${v}`).toEqual([0, 0, 0, 0, n]); continue; }
+      expect(l[0] + l[1]).toBe(n); expect(l[1] / n).toBeGreaterThan(0.2); expect(l[1] / n).toBeLessThan(0.5);
+      // chaque brin est court, sans saut, et part près de la tête : jamais devant les yeux
+      const [ex, ey] = g.visages[v].yeux; for (let i = 0; i < n; i++) for (let s = 0; s < k; s++) { const p = brin(g, i * k + s, v); expect(Math.hypot(p[0] - ex + 0.08, p[1] - ey - 0.04, p[2])).toBeLessThan(0.24); expect(p[0]).toBeLessThan(ex + 0.02);
+        if (s) { const q = brin(g, i * k + s - 1, v); expect(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])).toBeLessThan([0, 0.04, 0.02][v]); } } }
+  });
+  it('T1233 : cheveux refaits, plus aucune mèche découpée du corps n’est gardée', () => {
+    const mod = { uv: new Float32Array(8).fill(0.9), bi: new Float32Array(16), bw: new Float32Array(16), listes: [{ coupe: true, idx: [new Uint16Array([0, 1, 2])] }] } as unknown as Proche, marques = (refaits: boolean) => [0, 1, 2, 3].map(i => garderCheveux(mod, new Uint8Array([8]), refaits).bi[i * 4 + 3]);
+    expect(marques(false)).toEqual([1, 1, 1, 1]); expect(marques(true)).toEqual([0, 0, 0, 1]);
   });
   it('la peau retirée ne tire plus un coin de mèche : aucun triangle ne mêle un sommet gardé et un sommet caché', () => {
     // deux triangles qui partagent une arête : du cheveu (0, 1, 2), de la peau (1, 2, 3)
@@ -119,6 +134,12 @@ describe('dans le jeu', () => {
   });
   it('de très près puis de loin, chaque niveau à son tour et toujours une seule tête', () => {
     const vus = new Set<string>(); for (let d = 0.8; d < 14; d += 0.05) { image(d); const c = comptes(); expect(c[0] + c[1] + c[2], `à ${d.toFixed(2)} m`).toBe(1); vus.add(c.join('')); } expect([...vus]).toEqual(['100', '010', '001']);
+  });
+  it('T1233 : un passant aux cheveux refaits ne dessine plus une mèche découpée du corps, un autre si', () => {
+    const vus = new Map<number, number>(); bc.P.look(2, 0, 0x336699);
+    for (let q = 0; q < 200 && vus.size < 7; q++) { bc.P.places([0, 0, q]); for (let i = 0; i < 2; i++) { T += 3; bc.P.hide(0); bc.P.hide(1); bc.P.pose(2, { ...DEBOUT, x: 0, y: 0 }, T); cam.position.set(2, 1.6, 0); cam.lookAt(0, 1.6, 0); cam.updateMatrixWorld(); bc.P.commit(2, 0, cam); }
+      for (let r = 0; r < 8; r++) if (maille(`proche-${r}-0`)[0].count === 1) vus.set(r, maille(`proche-${r}-0-coupe`)[0].count); }
+    expect([vus.get(1), vus.get(2)], 'f1, h2').toEqual([0, 0]); expect([vus.get(3), vus.get(4)], 'h3, f2').toEqual([1, 1]);
   });
   const fiche = () => { let a: Float32Array | null = null; const q = maille('tete-0-1')[0].material as THREE.Material, s = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; q.onBeforeCompile(s as never, null as never); a = s.uniforms.uFiches.value.image.data as Float32Array; return Array.from(a.subarray(36, 41)); };
   it('émoticônes et coup : la bonne humeur, à peine plus d’un visage le temps d’un passage, sans saut à 60 ni à 120 images par seconde', () => {

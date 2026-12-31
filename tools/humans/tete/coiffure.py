@@ -9,7 +9,7 @@ from origine import foule,geometrie,nm,sm
 # axe : l'épi, vu du centre du crâne ; sens : 1 des racines à l'épi vers les pointes (courts), -1 des racines à la lisière vers l'épi (tirés en arrière) ; long : longueur des brins (cm) ; epais : la nappe au-dessus de la peau, au moins ;
 # lis : largeur (cm) où la lisière s'éclaircit devant et ailleurs ; clair : idem au bord de l'épi, dégarni ; peigne : ce que les côtés reculent (rad) ; ton : clarté linéaire moyenne de la nappe
 COUPES={'h2':dict(axe=(0,.72,-.7),sens=1,long=(1.7,3.4),epais=.22,lis=(3.4,1.7),clair=4.2,peigne=.35,ton=.30,lisse=5,creux=.35),
-        'f1':dict(axe=(0,.58,-.81),sens=-1,long=(5,12),epais=.24,lis=(2.2,1.6),clair=0,peigne=0,ton=.34,lisse=9,creux=.5,chignon=dict(c=(.2,10.2,-18.6),axe=(0,.86,-.51),r=(4.3,3.3,3.7),tours=2.2,lobe=.09))}
+        'f1':dict(axe=(0,.58,-.81),sens=-1,long=(5,12),epais=.24,lis=(2.2,1.6),clair=0,peigne=0,ton=.34,lisse=9,creux=.5,chignon=dict(c=(.2,9.7,-18.),axe=(0,.86,-.51),r=(4.3,3.3,3.7),tours=2.2,lobe=.09))}
 CEN=np.array([0,3.,-8.5]);NU,NV=40,10;MU,MV=16,8
 nP,nT,TMAX=360,220,2.75
 def grille(nu,nv,o=0):
@@ -40,6 +40,8 @@ class Coiffe:
         F=lambda a,q:flou(a,(q,q),mode=('nearest','wrap'))
         # l'oreille n'est pas le crâne
         Rs=np.minimum(Rs,F(np.minimum(Rs,14),9)+.2);Rs=F(Rs,2);s.O=s.oreilles(S0-Rs>.3);R=np.clip(R,Rs+c['epais'],Rs+1.6);s.R=F(R,5);s.R=np.maximum(s.R,Rs+c['epais']);q=.7*sm(.05,.5,s.O);s.R=s.R-q;s.Rs=Rs-q
+        # sous un chignon, les cheveux se relèvent vers lui
+        if 'chignon' in c: s.R=s.R+1.3*np.exp(-(th[:,None]/.32)**2)
         # lisières : le premier morceau chevelu en partant de l'épi
         H=flou((A>127).astype(float),(1,2),mode=('nearest','wrap'))>.5;t0=np.zeros(nP);t1=np.zeros(nP)
         for i in range(nP):
@@ -111,19 +113,23 @@ class Coiffe:
             if x<nb:
                 q=c['chignon'];ph=rng.random();v0=rng.uniform(.02,.9);dv=rng.uniform(.10,.17);v=np.clip(v0+dv*t,0,1);h=.03+.10*rng.random()+(.35*rng.random()*t**2 if rng.random()<.16 else 0);P[i]=s.noeud(ph-q['tours']*v,v,h+.05);O[i]=.6+.4*rng.random();continue
             fin=x>1-nf;G[i]=fin
-            for _ in range(400):
-                u=rng.random();f=s.phi(u);a,b=s.tour(s.t0,f),s.tour(s.t1,f);arc=(b-a)*9.5;lg=rng.uniform(*c['long'])*(.55 if fin else 1);dv=min(lg/arc,.95)
-                if fin: v0=rng.uniform(-.05,.04) if c['sens']<0 else rng.uniform(-.14,.02) if rng.random()<.3 else rng.uniform(.96-dv,1.06-dv)
-                else: v0=rng.uniform(0,max(1-dv,.02))
-                m=v0+dv*((.25 if c['sens']<0 else .75) if fin else .05 if c['sens']<0 else .95);d=s.dense(*s.lieu(np.array([u]),np.array([m])))[0]
-                f,y=s.lieu(np.full(3,u),np.array([v0,m,min(v0+dv,1)]))
-                # rien sur l'oreille ; autant de brins par surface près de l'épi qu'au bord
-                if s.ray(s.O,f,y).max()<.12 and rng.random()<(d+(.25 if fin else 0))*np.sin(y[1]): break
-            v=v0+dv*t;am=rng.normal(0,.014 if fin and c['sens']<0 else .004 if c['sens']<0 else .007);ph=u+am*t+rng.normal(0,.0012)*np.sin(t*np.pi*2+rng.random()*6)
-            # le milieu d'un segment passe sous la courbe : la flèche de l'arc s'ajoute
-            fl=(dv*arc/(k-1))**2/(8*9.);r=rng.random()
-            if c['sens']>0: h=fl-.04+(.06+.20*r)*t**1.3
-            elif fin: h=fl+.02+(.10+.45*r*r)*np.sin(t*np.pi*.8)
-            else: h=fl+.02+.09*r+(.4*rng.random()*np.sin(t*np.pi) if rng.random()<.05 else 0)
-            P[i]=s.surface(ph%1,np.clip(v,-.15,1.07),h);O[i]=np.clip(.7+.3*r+.1*t,0,1)
+            for _ in range(50):
+                for _ in range(400):
+                    u=rng.random();f=s.phi(u);a,b=s.tour(s.t0,f),s.tour(s.t1,f);arc=(b-a)*9.5;lg=rng.uniform(*c['long'])*(.55 if fin else 1);dv=min(lg/arc,.95)
+                    if fin: v0=rng.uniform(-.05,.04) if c['sens']<0 else rng.uniform(-.14,.02) if rng.random()<.3 else rng.uniform(.96-dv,1.06-dv)
+                    else: v0=rng.uniform(0,max(1-dv,.02))
+                    m=v0+dv*((.25 if c['sens']<0 else .75) if fin else .05 if c['sens']<0 else .95);d=s.dense(*s.lieu(np.array([u]),np.array([m])))[0]
+                    f,y=s.lieu(np.full(3,u),np.array([v0,m,min(v0+dv,1)]))
+                    # rien sur l'oreille ; autant de brins par surface près de l'épi qu'au bord
+                    if s.ray(s.O,f,y).max()<.12 and rng.random()<(d+(.25 if fin else 0))*np.sin(y[1]): break
+                v=v0+dv*t;am=rng.normal(0,.014 if fin and c['sens']<0 else .004 if c['sens']<0 else .007);ph=u+am*t+rng.normal(0,.0012)*np.sin(t*np.pi*2+rng.random()*6)
+                # le milieu d'un segment passe sous la courbe : la flèche de l'arc s'ajoute
+                fl=(dv*arc/(k-1))**2/(8*9.);r=rng.random()
+                if c['sens']>0: h=fl-.04+(.06+.20*r)*t**1.3
+                elif fin: h=fl+.02+(.10+.45*r*r)*np.sin(t*np.pi*.8)
+                else: h=fl+.02+.09*r+(.4*rng.random()*np.sin(t*np.pi) if rng.random()<.05 else 0)
+                P[i]=s.surface(ph%1,np.clip(v,-.15,1.07),h);O[i]=np.clip(.7+.3*r+.1*t,0,1)
+                # la lisière fait un angle derrière l'oreille : un brin qui l'enjambe sauterait de plusieurs centimètres, on le retire au sort
+                if np.linalg.norm(np.diff(P[i],axis=0),axis=1).max()<2*lg/(k-1): break
+            else: raise SystemExit(f'brin {i} : saut')
         assert np.isfinite(P).all();return P,O,G

@@ -90,6 +90,8 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   'p-6': [24.5, -45, 2.3, 'gens', 6], 'p-36': [24.5, -45, 2.3, 'gens', 36],
   // T1161 : le héros de dos au cadrage serré, puis de près, puis six joueurs habillés devant la caméra du jeu
   't1161-dos': [40, -5, 0.06, 'dos', 2.85, 2.15], 't1161-pres': [40, -5, 0.06, 'dos', 1.25, 1.62], 't1161-six': [40, -5, 0.06, 'joueurs', 5], 't1231-six': [40, -5, 0.06, 'gens', 6],
+  // T1233 : cinq joueuses de dos, serrées, à 1,6 m : les chevelures refaites (corps f1) remplissent l'image
+  't1233-coiffes': [40, -5, 0.06, 'joueuses', 5],
   // T76 : trois couples de promeneurs en pleine étreinte, de profil, à 3,5 m devant le joueur (caméra du jeu), 0,75 s après le début du geste
   'p-calin': [24.5, -45, 2.3, 'calin', 3],
   // T83 : là où la caméra de jeu voit le plus de gens des foules sous 10,5 m après la mise en place : 4 marcheurs et 4 personnes arrêtées,
@@ -118,12 +120,12 @@ const meas = (p, v, n) => p.evaluate(([v, n]) => { const g = window.__game, gl =
       for (let i = 0; i < 45; i++) pas();
       window.__abC = g.posing.size; fin = t + 30000; }
     g.render();
-    if (cam === 'joueurs') { for (let k = 0; k < apres; k++) { const l = (k - (apres - 1) / 2) * 0.9; g.people.look(43 + k, k % 2 ? 2 : 0, 0x2f7fd0, 1); for (let i = 0; i < 3; i++) g.people.pose(43 + k, { x: x + Math.cos(yaw) * 2.5 - Math.sin(yaw) * l, y: y + Math.sin(yaw) * 2.5 + Math.cos(yaw) * l, h: yaw, phase: 0, speed: 0 }, 1e3 + i / 60); } }
-    const fc = cam === 'dos' ? [x - Math.cos(yaw) * apres, nb, -(y - Math.sin(yaw) * apres), x + Math.cos(yaw) * 5, nb - (5 + apres) * 0.2, -(y + Math.sin(yaw) * 5), 60] : cam === 'face' ? [x + Math.cos(yaw) * 0.9, 1.62, -(y + Math.sin(yaw) * 0.9), x, 1.58, -y, 30] : null; draw = fc || cam === 'joueurs' ? () => g.shot(...(fc ?? [x - Math.cos(yaw) * 2.85, 2.15, -(y - Math.sin(yaw) * 2.85), x + Math.cos(yaw) * 5, 0.6, -(y + Math.sin(yaw) * 5), 60])) : () => g.render(); }
+    if (cam === 'joueurs' || cam === 'joueuses') { for (let k = 0; k < apres; k++) { const l = (k - (apres - 1) / 2) * (cam === 'joueurs' ? 0.9 : 0.45); g.people.look(43 + k, k % 2 || cam === 'joueuses' ? 2 : 0, 0x2f7fd0, 1); for (let i = 0; i < 3; i++) g.people.pose(43 + k, { x: x + Math.cos(yaw) * 2.5 - Math.sin(yaw) * l, y: y + Math.sin(yaw) * 2.5 + Math.cos(yaw) * l, h: yaw, phase: 0, speed: 0 }, 1e3 + i / 60); } }
+    const fc = cam === 'joueuses' ? [x + Math.cos(yaw) * 1.1, 1.8, -(y + Math.sin(yaw) * 1.1), x + Math.cos(yaw) * 2.5, 1.62, -(y + Math.sin(yaw) * 2.5), 60] : cam === 'dos' ? [x - Math.cos(yaw) * apres, nb, -(y - Math.sin(yaw) * apres), x + Math.cos(yaw) * 5, nb - (5 + apres) * 0.2, -(y + Math.sin(yaw) * 5), 60] : cam === 'face' ? [x + Math.cos(yaw) * 0.9, 1.62, -(y + Math.sin(yaw) * 0.9), x, 1.58, -y, 30] : null; draw = fc || cam === 'joueurs' ? () => g.shot(...(fc ?? [x - Math.cos(yaw) * 2.85, 2.15, -(y - Math.sin(yaw) * 2.85), x + Math.cos(yaw) * 5, 0.6, -(y + Math.sin(yaw) * 5), 60])) : () => g.render(); }
   draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
   const t0 = performance.now(); for (let i = 0; i < 6; i++) { draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } const ms = (performance.now() - t0) / 6;
   if (fin) { window.__abT = fin; g.clock(fin); if (window.__abC) { g.step(1); window.__abC = 0; } g.render(); }
-  if (v[3] === 'joueurs') for (let k = 0; k < v[4]; k++) g.people.hide(43 + k);
+  if (v[3] === 'joueurs' || v[3] === 'joueuses') for (let k = 0; k < v[4]; k++) g.people.hide(43 + k);
   if (window.__abG) { window.__abG.forEach(([px, py, ph], k) => { const q = g.peds[k].st; q.x = px; q.y = py; q.h = ph; }); window.__abG = null; } if (nuit) g.basculerNuit(false); return ms; }, [v, n]);
 const r = {};
 for (let k = 0; k < +nPairs; k++) for (const n of names) {

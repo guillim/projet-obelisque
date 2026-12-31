@@ -1,5 +1,5 @@
 """Range les têtes des passants (T1231) : une seule topologie, celle du héros, couchée sur la peau d'origine de chaque corps du paquet (origine.py). Chacun garde donc son visage,
-sa teinte et ses cheveux ; il gagne la finesse de la maille, les vrais yeux, les paupières, la bouche et les expressions. En commun : triangles, place dans la carte, expressions, cils, relief ;
+sa teinte et ses cheveux, sauf ceux que nomme COUPES (T1233), refaits en nappe et en brins (coiffure.py) ; il gagne la finesse de la maille, les vrais yeux, les paupières, la bouche et les expressions. En commun : triangles, place dans la carte, expressions, cils, relief ;
 par visage : positions, normales, ombre propre, et une petite carte de couleur. <sortie>/<version>-gens-tete.txt, <version>-gens-tete-n.ktx2.txt et <version>-<visage>-tete-c.ktx2.txt,
 lus par client/src/personnages/tete-fichier.ts.
 Usage, dans le dossier de travail du héros (celui de livrer.py) : ICT=<copie d'ICT-FaceKit> python passants.py <sortie> [clé=valeur ...] ; clés : REGLAGES."""
@@ -208,7 +208,7 @@ def main(sortie,R):
         for j in range(1,kc): e_=B_[:,j]-cur-vi_;E_[:,j-1]=e_;vi_=vi_+e_;cur=cur+vi_
         Cr.append(B_[:,0]);Ce.append(E_.reshape(nc_,-1));Co.append(np.round(np.clip(O_,0,1)*15));Cg.append(g_[:,None])
     F.met('cq',np.round((np.arange(nc_)+.5)/nc_*65535),'u2');F.met('ca',np.round(np.random.default_rng(8).random(nc_)*255),'u1');F.met('cr',np.concatenate(Cr,1),'i2');F.met('ce',np.concatenate(Ce,1),'i2');F.met('co',np.concatenate(Co,1),'u1');F.met('cg',np.concatenate(Cg,1),'u1')
-    # ---- cils ; la barbe et les sourcils sont ceux du corps, sa couleur
+    # ---- cils ; la barbe et les sourcils sont peints, à la couleur du corps
     kb,nci=R['pts'],R['cils'];rng=np.random.default_rng(6);ch_=np.sort(rng.permutation(len(cil))[:nci]);ci=reech(cil,kb)[ch_];cdl=np.stack([reech(e,kb) for e in cd])[:,ch_];ir=cKDTree(pe['p'][DV]).query(ci[:,0],k=6)[1];ir=np.where(DV)[0][ir];alea=np.round(rng.random(nci)*255);X=[];visages=[]
     F.met('bq',np.round(np.linspace(.3,.6,nci)[rng.permutation(nci)]*65535),'u2');F.met('bm',nm_+np.arange(nci*kb),'u2')
     for v in VISAGES:
