@@ -12502,8 +12502,9 @@ Usage, chiffres et rues à poser : `docs/lieux/devantures-hd.md`, « Une rue ent
 - **Aucune borne dans l'outil** : `pose-rapport.mjs` rend les refus des essais lisibles, `pres_rue.py` les range par boutique. Un refus sans nom de boutique arrête tout.
 - **Une garniture déjà refusée** (même paquet à l'octet) n'est pas réessayée.
 - **Un mur ne se juge qu'une fois les voisins coupés** : les huit de B1686 ne sortent qu'à la fin, et font refaire une coupe.
-- **Fusion de `main`** : `haussmann` v25 y était pris par T1291 ; recoupé depuis ce paquet, v26.
-- `havre`, `tronchet`, `malesherbes`, `augustin` et `haussmann` montent d'une version ; façades des voisins inchangées, seuls des murs cachés sont rangés.
+- **Une vue lointaine ne se taille que si le jeu peut la montrer devant la boutique** (`ensemble`, `jamais_vue`). La première version rangeait des faces de `loin-*` et `repli-*` pour des ouvertures que personne ne voit : les sommets neufs manquaient au paquet représenté, `t402` (`havre`, 28 pour 18) et `t455` (`haussmann`, 0,981 pour 0,99) rouges sur GitHub. Ni la fusion de `main` ni l'ordre des coupes n'y étaient pour rien.
+- **`--rue` passe les essais de raccord et de porte** de tous les lieux qu'elle change (`raccords`) ; si une boutique neuve taille une vue lointaine et qu'un raccord tombe, c'est elle qui s'en va, raison `raccord`.
+- Versions : `havre` v30 et `augustin` v21, murs cachés rangés seulement ; `haussmann`, `malesherbes` et `tronchet` gardent le paquet de `main`.
 
 ## T1302 : boulevard des Batignolles, intérieurs posés par l'outil (31 décembre)
 
@@ -12515,9 +12516,7 @@ Usage, chiffres et rues à poser : `docs/lieux/devantures-hd.md`, « Une rue ent
 - **B1713, les murs** : `bgrome`, `bgmoncey` et `bgrosso` sont refusées par `t995` pour `batignolles-mobilier1` à `3`. La seule pièce de ces mailles trouvée devant elles est basse (1,15 m), à 5 à 12 cm de la glace, donc sans doute la terrasse, pas un mur : cause à confirmer.
 - **À l'image** (navigateur logiciel, 18 vues, 6 boutiques) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. Avant l'échange, la photo de la pièce est floue. Yamato (enseigne japonaise) et Le Parady du Fruit sont rangés sous le commerce `tables` et reçoivent un bistrot à nappes à carreaux ; les bistrots de la rue se ressemblent. Les 17 autres boutiques n'ont pas été regardées de près.
 - **Raccords** : les copies lointaines (`clichy` et `batignolles` l'un chez l'autre, `clichy` chez `amsterdam`, `batignolles` chez `villiers`) gardent la même part de sommets communs qu'avant la pose. Recoupé avec l'outil corrigé de T1300 depuis sa v14, `clichy` v15 est identique à l'octet près. Les boutiques refusées attendent la PR dédiée (B1686).
-- **Une vue lointaine ne se taille que si le jeu peut la montrer devant la boutique** (`ensemble`, `jamais_vue`). La première version rangeait des faces de `loin-*` et `repli-*` pour des ouvertures que personne ne voit : les sommets neufs manquaient au paquet représenté, `t402` (`havre`, 28 pour 18) et `t455` (`haussmann`, 0,981 pour 0,99) rouges sur GitHub. Ni la fusion de `main` ni l'ordre des coupes n'y étaient pour rien.
-- **`--rue` passe les essais de raccord et de porte** de tous les lieux qu'elle change (`raccords`) ; si une boutique neuve taille une vue lointaine et qu'un raccord tombe, c'est elle qui s'en va, raison `raccord`.
-- Versions : `havre` v30 et `augustin` v21, murs cachés rangés seulement ; `haussmann`, `malesherbes` et `tronchet` gardent le paquet de `main`.
+
 ## T1286 : `multi`, les cinq échecs du câlin (31 décembre)
 
 - **Le jeu n'était pas cassé, l'essai était périmé.** Depuis les personnages à caractère (T856a, T932), les rangs `RANGS` (`shared/comportements/caracteres/postes.ts`) leur appartiennent : ils ne câlinent pas sur ordre et ne deviennent l'ami de personne.
@@ -12534,4 +12533,16 @@ Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capu
 - **Portes**, triangles communs d'une autre couleur : `garnier`/`capucines` 14,4 % de 584 → 0 ; `fayette`/`peletier` 14,2 % de 1 318 → 0 ; 0 avant et après aux autres portes. `opera`/`garnier` n'a que 5 et 13 triangles communs (B1708) : exclue de la borne de 1 %.
 - **Empreintes** des atlas salis à un seul endroit : `client/test/lieu/empreintes.mjs`. `b1151-retours` attend le rang éclaboussé dans un lieu sali. `t1270-salete` sur les anciens paquets : 4 échecs sur 8.
 - **Temps d'image et scintillement** : douze vues, 24 paires, de − 1,4 à + 2,0 % ; variation d'un pixel de mur en avançant, sale / propre, de 0,89 à 1,06 sur huit vues.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+## T1301 : début de la rue de Maubeuge, 34 intérieurs posés par l'outil (31 décembre)
+
+`pres_auto.py maubeuge1 --rue`, une commande, aucune retouche : 56 min de machine, à trois rues en même temps sur 4 cœurs ; puis 20 min pour recouper la rue sur le v15 de T1296 (mur sali), arrivé dans `main` entre-temps : mêmes 34 boutiques, paquets identiques à l'octet.
+
+- **53 façades, 34 posées, 19 laissées** (vitrine peinte intacte) : 14 sans garniture (agence 4, beignets, laverie, épicerie 2 chacun, fleurs, voyages, primeur, animaux) ; clarté 3 (`combine`, `puce`, `origan`), étoile de soleil 1 (`jatte`), après douze garnitures ; essai 1 (`lorgnoncie`).
+- **Lieu v15 → v16** : 1 923 120 → 1 924 444 octets, 56 048 → 55 500 triangles, textures 21,443 Mio inchangées, photos de loin à 12,9 texels/m. 34 paquets, 892 220 octets, le plus lourd 38 540. **Aucun voisin recoupé.**
+- **Vu** (navigateur logiciel, six vues : deux de rue, `velours` de part et d'autre de l'échange, `accordez` et `lettrine` de biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. La photo de loin est floue juste avant l'échange. Les 31 autres boutiques n'ont pas été regardées de près.
+- B1710 : façade rasée par le soleil (`lorgnoncie`, n·soleil presque nul) : `t743` attend une salle sans éclairage, le jeu la rend éclairée ; écartée sans essayer d'autre garniture. Cause supposée, à mesurer : l'outil tranche sur la façade, le jeu et l'essai sur les faces de la pièce.
+- B1711 : téléphones et comptoir rapide refusés pour la clarté (0,069 à 0,115, borne 0,02), quelle que soit la garniture : la pièce commune du métier est à regarder, pas l'adresse. Aucune boutique de téléphones n'est posée dans le jeu.
+- **Outil corrigé (T1300, vues lointaines) passé sur la v16** : aucune maille `loin-*` ni `repli-*` taillée, aucun mur à reprendre chez un voisin, aucun raccord refusé. Rien à recouper, la pose reste telle quelle.
+- Les 19 boutiques laissées gardent leur vitrine peinte et leur raison (`devantures.json`) : le propriétaire veut une PR dédiée plus tard, aucun contrôle n'est assoupli pour elles.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
