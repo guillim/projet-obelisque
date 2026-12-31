@@ -19,9 +19,10 @@ const maille = (n: string) => b.S.getObjectByName(`accessoires-${n}`) as THREE.I
 const velo = (o: Partial<Pose> = {}): Pose => ({ x: 0, y: 0, h: 0, phase: 0, speed: 0, trott: 1, trottGenre: G_VELO, trottPhase: 0, ...o });
 /** Une image : chacun dans la pose donnée, à 4 m de la caméra. */
 const image = (q: (i: number) => Pose) => { t += 1 / 60; for (let i = 0; i < N; i++) b.P.pose(i, q(i), t); b.P.commit(4, 0); };
-/** Codes de motif des joueurs dessinés sur les corps du paquet (attribut aShirt.w des maillages proches). */
+/** Codes de motif des joueurs dessinés sur les corps du paquet (attribut aShirt.w des maillages proches), lus comme le nuanceur : modulo 16,
+ *  le reste portant le fondu du tissu du joueur (T1161). */
 const codes = (): number[] => { const out: number[] = []; b.S.traverse(o => { const m = o as THREE.InstancedMesh; const a = m.isInstancedMesh ? m.geometry.attributes.aShirt as THREE.InstancedBufferAttribute | undefined : undefined;
-  if (a && a.itemSize === 4) for (let k = 0; k < m.count; k++) out.push(+a.getW(k).toFixed(4)); }); return out.sort(); };
+  if (a && a.itemSize === 4) for (let k = 0; k < m.count; k++) out.push(+(a.getW(k) % 16).toFixed(4)); }); return out.sort(); };
 
 beforeAll(async () => {
   b = await banc(N); await chargerPaquet(b);
