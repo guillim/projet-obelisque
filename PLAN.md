@@ -310,7 +310,6 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1705 | Le dôme du ciel suit la caméra : il cache tout au-delà de 585 m à l'ouest de l'Arc. |
 | B1706 | `ab-zones.mjs` cale à `champs` avant `etoile`. |
 | B1707 | Arc : au pied, un client modifié peut encore se dire protégé (`ar` 1). |
-| B1675 | (T1270) À la prochaine reconstruction de `havre`, `augustin` ou `tronchet` propres, leur copie du boulevard prendra les saillies assombries (et `havre` et `augustin` l'atlas `magasins` sali) : à juger alors (`haussmann.md`). `garnier` et `fayette`, propres, changent de teinte à leur porte avec `opera` : à salir à leur tour. |
 | B1675 | (T1270) À la prochaine reconstruction de `havre`, `augustin` ou `tronchet` propres, leur copie du boulevard prendra les saillies assombries (et `havre` et `augustin` l'atlas `magasins` sali) : à juger alors (`haussmann.md`). `capucines` et `peletier`, propres, changent de teinte à leur porte avec `garnier` et `fayette` (T1291) : à salir à leur tour. |
 | B1676 | (T1270) Le paquet de `haussmann` porte deux fois la texture `vitrine` : 0,33 Mio à reprendre à sa prochaine version, comme `opera` v20 (`partage.matieres`). |
 | B1683 | (T1291) Des bouts de pied de mur entre deux boutiques restent sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, un peu dans `garnier` |
