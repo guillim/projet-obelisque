@@ -68,6 +68,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1242 | Basilique du Sacré-Cœur (PR 453, OrqueStoique21) | review | builder-gameplay | `commun/sacre_coeur.py`, posée dans `butte` par T1244 (`docs/details-sacre-coeur.md`, §14). Reste : l'image par seconde, le relevé (B1649), les sculptures (B1650). |
 | T1244 | Butte Montmartre : sol, relief, murs, marches de `butte`, basilique posée | review | builder-visual | Hors jeu. On monte de la place Saint-Pierre au porche (49 m) et on redescend, par chaque volée et chaque allée : `client/test/t1244-butte.test.mjs`. 32 978 triangles de près sans la basilique, 22 appels, textures 19,9 Mio. Reste : funiculaire, halle, carrousel (T1245), panorama, ski ; `proto` et serveur avant d'ouvrir. Image par seconde et iPhone non mesurés. Détail : `docs/details-butte.md`, `PROGRESS.md`. |
 | T1247 | Butte : règle des policiers | review | builder-gameplay | Règle et essais, pas branchée (B1659). `comportements/police.md`. |
+| T1248 | Butte : règle de la descente à ski (`shared/bosses.ts`), épreuve `bosses` | review | builder | Rien dans le jeu : `docs/domaines/jeu/bosses.md`. Jamais joué par une personne. |
 | T1226 | Pigeons de la place redessinés : forme lisse, plumages, pattes, ombre au sol, vrais battements d'ailes (propriétaire, 31 déc.) | review | builder | `pigeons-dessin.ts`. 306 triangles sous 13 m, 82 au-delà (24 avant) ; + 1 appel au plus, 0 dans la vue de départ ; page + 6,3 Ko ; 124 programmes, inchangé. Non mesuré : temps d'image. Limites : pas d'ombre des arbres ou des monuments sur les oiseaux ; ils peuvent passer tout près de la caméra à l'envol. Suite : plus d'objet créé par image, fin de la suite sans chute. Reste : vue sur iPhone |
 | T1260 | Caméra variable, essai (propriétaire, 31 déc.) | review | builder-visual | À pied 2 m à l'arrêt, 2,6 en marche (inchangé), 3 au sprint ; voiture 6,3 m. Pas d'approche contre une voiture : près des garées, souvent 2,6 m. Non mesuré : temps d'image. Reste : avis sur planches, iPhone |
 
@@ -299,6 +300,8 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1652 | (T1243) `strictes.md` §3 ne cite pas la Licence Ouverte 2.0 (IGN RGE ALTI, BD TOPO), créditée au README : à ajouter, sur accord du propriétaire. |
 | B1659 | (T1247) Brancher au jeu les policiers de la Butte (`police.md`, « Wiring »). |
 | B1660 | (T1247) Police : équilibrer l'esquive (`police.md`). |
+| B1661 | (T1248) Brancher la descente à ski au jeu (`docs/domaines/jeu/bosses.md`). |
+| B1662 | (T1248) Régler la descente à la main (durée, saut 2 court). |
 | B1651 | (T1243) Butte : replier la carte peinte de la butte (`CASE.butte`, `lointain.ts`) quand on s'y tient, et poser une nappe de toits au sud du parvis (`docs/details-butte.md`). |
 | B1652 | (T1243) `strictes.md` §3 ne cite pas la Licence Ouverte 2.0 (IGN RGE ALTI, BD TOPO) : à ajouter et créditer au README quand le relief entre en jeu. |
 | B1649 | (T1242) Sacré-Cœur : relever au LiDAR HD de l'IGN les axes des coupoles, les étages du campanile, le chevet et les toits, aujourd'hui posés à l'estime (`docs/details-sacre-coeur.md`, §14). |

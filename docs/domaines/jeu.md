@@ -22,6 +22,7 @@ On foot the stick alone walks, runs or sprints; the player climbs barriers, boll
 | `shared/sprint.ts`, `contourne.ts`, `walker.ts`, `siege.ts`, `balloon.ts`, `jeu/sprint.ts`, `siege.ts`, `balloons.ts`; pace, basins, seats, heart balloons | `docs/domaines/jeu/a-pied.md` |
 | `shared/trottinette.ts`, `montures.ts`, `jeu/trottinette*.ts`, `montures-geo.ts`; anything ridden that is not a car | `docs/domaines/jeu/montures.md` |
 | `shared/pentes.ts`, `jeu/relief.ts`, `assiette.ts`; slopes, jumps, the pyramids | `docs/domaines/jeu/pentes.md` |
+| `shared/bosses.ts`; the mogul ski descent of the Butte | `docs/domaines/jeu/bosses.md` |
 | `shared/gp*.ts`, `drs.ts`, `jeu/gp*.ts`, `actions/drs.ts`, `decor/gp*.ts`; the race | `docs/domaines/jeu/gp.md` |
 | `shared/passage.ts`, `mosaique.ts`, `cube.ts`, `playa.ts`, `festival.ts`, `drones.ts`, `jeu/passage.ts`, `cube.ts`, `elephants.ts`, `techno.ts`; cabins, a new world's entrance, the night | `docs/domaines/jeu/nuit.md` |
 | `shared/glisse.ts`, `noel.ts`, `biathlon.ts`, `stade.ts`, `vitesse.ts`, `jeu/noel.ts`, `patinoire.ts`, `traineau.ts`, `biathlon.ts`, `stade.ts`; the Christmas world, the rifle | `docs/domaines/jeu/noel.md` |
