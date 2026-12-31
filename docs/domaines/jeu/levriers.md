@@ -8,7 +8,7 @@ One race every 100 s, the same for everybody (`HORAIRE`, from the wall clock): p
 
 ## Rules in force
 
-- **The draw comes first.** `partants(n)` gives ten dogs out of sixty-two, their strength and odds from the race number alone; `arrivee(n)` draws the finish by those same strengths (each place in proportion to the strength of those left); `ecrireCourse(n)` then writes a run whose finish is that one, always. Never change the run without the test "l'arrivée est celle qui a été tirée".
+- **The draw comes first.** `partants(n)` gives ten dogs out of fifty-two, their strength and odds from the race number alone; `arrivee(n)` draws the finish by those same strengths (each place in proportion to the strength of those left); `ecrireCourse(n)` then writes a run whose finish is that one, always. Never change the run without the test "l'arrivée est celle qui a été tirée".
 - **Odds** pay `RENDU` (92 %) of the fair price, rounded: win, place (first three), tiercé in order or not. A tiercé pays `PLAFOND` times at most. The odds change at each race.
 - **Suspense is written, not random at screen time**: about ten changes of leader, the winner hidden behind four or five dogs 5 s before the line, the first three close together.
 - **Incidents never cheat the draw**: a fall, a pee, a wrong way, a sit-down only happen to dogs drawn last (8th to 10th); a stumble may hit a top-three dog, who recovers. A dog that falls always gets up and finishes: nobody is hurt.

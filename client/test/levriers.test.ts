@@ -8,8 +8,8 @@ const N0 = 17_000_000, COURSES = Array.from({ length: 160 }, (_, i) => L.ecrireC
 const som = (l: readonly number[]): number => l.reduce((a, b) => a + b, 0);
 
 describe('écurie et cotes', () => {
-  it('soixante-deux chiens, tous différents ; dix partants sans doublon, dont les chances font 1', () => {
-    expect(new Set(L.ECURIE.map(c => c.nom)).size).toBe(L.ECURIE.length); expect(L.ECURIE.length).toBeGreaterThanOrEqual(62);
+  it('cinquante-deux chiens, tous différents ; dix partants sans doublon, dont les chances font 1', () => {
+    expect(new Set(L.ECURIE.map(c => c.nom)).size).toBe(L.ECURIE.length); expect(L.ECURIE.length).toBeGreaterThanOrEqual(52);
     for (let n = N0; n < N0 + 300; n++) { const l = L.partants(n); expect(new Set(l.map(p => p.chien)).size).toBe(10); expect(som(l.map(p => p.p))).toBeCloseTo(1, 9); for (const p of l) { expect(p.gagnant).toBeGreaterThanOrEqual(1.1); expect(p.place).toBeLessThanOrEqual(p.gagnant); } }
   });
   it('la même course pour tous, et une autre au numéro suivant', () => { expect(L.ecrireCourse(N0)).toEqual(COURSES[0]); expect(L.partants(N0)).not.toEqual(L.partants(N0 + 1)); });

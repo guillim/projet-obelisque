@@ -58,16 +58,14 @@ const NOIR = R(0x23242a, 0x33343b, 0x17181c), FAUVE = R(0xc78a4c, 0xe6c79a, 0x5a
   SABLE = R(0xe2c08c, 0xf3e2c0, 0x8b6644), GANTE = R(0x2c2d33, 0xf1eee6, 0xe9e4d8, 'chaussettes'), ROUX = R(0xa5532b, 0xd99a68, 0x4a2417, 'chaussettes');
 /** L'écurie : aucun vrai chien, aucune personne, aucune marque. Les noms ne se traduisent pas. */
 export const ECURIE: readonly Chien[] = [
-  { nom: 'Saucisson Express', fond: 0.7, robe: ROUX }, { nom: 'Ventre à Terre', fond: 0.6, robe: FAUVE }, { nom: 'Croquette Royale', fond: 0.4, robe: SABLE }, { nom: 'Lent Mais Fier', fond: -0.9, robe: BLEU },
-  { nom: 'Papy Turbo', fond: -0.1, robe: R(0x9a9ca0, 0xd8d8d4, 0xe6e4de) }, { nom: 'Zigzag du Marais', fond: 0, robe: BRINGE }, { nom: 'Maître Renifleur', fond: -0.4, robe: CAILLE }, { nom: 'Flash Mollet', fond: 0.8, robe: NOIR },
-  { nom: 'Pas Moi l’Autre', fond: -0.3, robe: GANTE }, { nom: 'Couscous Boulette', fond: 0.2, robe: SABLE }, { nom: 'Jambon Beurre', fond: 0.3, robe: CAILLE }, { nom: 'Sieste Olympique', fond: -0.8, robe: FAUVE },
-  { nom: 'Fusée Percée', fond: 0.1, robe: ROUX }, { nom: 'Tonton Léopard', fond: 0, robe: CAILLE }, { nom: 'Patte Folle', fond: -0.5, robe: BRINGE }, { nom: 'Brigadier Câlin', fond: 0.1, robe: GANTE },
+  { nom: 'Croquette Royale', fond: 0.4, robe: SABLE }, { nom: 'Papy Turbo', fond: -0.1, robe: R(0x9a9ca0, 0xd8d8d4, 0xe6e4de) }, { nom: 'Maître Renifleur', fond: -0.4, robe: CAILLE }, { nom: 'Pas Moi l’Autre', fond: -0.3, robe: GANTE },
+  { nom: 'Couscous Boulette', fond: 0.2, robe: SABLE }, { nom: 'Jambon Beurre', fond: 0.3, robe: CAILLE }, { nom: 'Sieste Olympique', fond: -0.8, robe: FAUVE }, { nom: 'Patte Folle', fond: -0.5, robe: BRINGE },
   { nom: 'Mou du Genou', fond: -0.7, robe: BLEU }, { nom: 'La Baronne', fond: 0.5, robe: R(0xf4f1ea, 0xffffff, 0xd9b9a0) }, { nom: 'Cacahuète Atomique', fond: 0.6, robe: FAUVE }, { nom: 'Demain J’arrête', fond: -0.2, robe: NOIR },
   { nom: 'Dernier Métro', fond: -0.3, robe: BLEU }, { nom: 'Grève Surprise', fond: -0.2, robe: ROUX }, { nom: 'Contrôle Fiscal', fond: 0.5, robe: NOIR }, { nom: 'Belle-Maman', fond: 0.3, robe: GANTE },
   { nom: 'Vent Contraire', fond: 0, robe: BLEU }, { nom: 'Pneu Crevé', fond: -0.6, robe: NOIR }, { nom: 'Code Promo', fond: 0.2, robe: SABLE }, { nom: 'Mode Avion', fond: 0.4, robe: R(0xdfe3e8, 0xf6f8fa, 0x7d8794) },
-  { nom: 'Batterie Faible', fond: -0.5, robe: BRINGE }, { nom: 'Sans Gluten', fond: 0.1, robe: CAILLE }, { nom: 'Double Menton', fond: -0.4, robe: SABLE }, { nom: 'Raclette en Juillet', fond: 0, robe: FAUVE },
-  { nom: 'Chou-Fleur Cosmique', fond: 0.2, robe: CAILLE }, { nom: 'Bouchon du Périph', fond: -0.6, robe: BLEU }, { nom: 'Coup de Mou', fond: -0.5, robe: SABLE }, { nom: 'Tartine Supersonique', fond: 0.7, robe: ROUX },
-  { nom: 'Chaussette Seule', fond: -0.1, robe: GANTE }, { nom: 'Plan B', fond: 0.1, robe: BRINGE }, { nom: 'Monsieur Glaçon', fond: 0.3, robe: R(0xe9eef2, 0xffffff, 0x9fb0bd) }, { nom: 'Petit Pipi', fond: -0.3, robe: FAUVE },
+  { nom: 'Batterie Faible', fond: -0.5, robe: BRINGE }, { nom: 'Raclette en Juillet', fond: 0, robe: FAUVE }, { nom: 'Chou-Fleur Cosmique', fond: 0.2, robe: CAILLE }, { nom: 'Bouchon du Périph', fond: -0.6, robe: BLEU },
+  { nom: 'Coup de Mou', fond: -0.5, robe: SABLE }, { nom: 'Tartine Supersonique', fond: 0.7, robe: ROUX }, { nom: 'Chaussette Seule', fond: -0.1, robe: GANTE }, { nom: 'Plan B', fond: 0.1, robe: BRINGE },
+  { nom: 'Monsieur Glaçon', fond: 0.3, robe: R(0xe9eef2, 0xffffff, 0x9fb0bd) }, { nom: 'Petit Pipi', fond: -0.3, robe: FAUVE },
   // choisis par le propriétaire
   { nom: 'Merguez Party', fond: 0.5, robe: ROUX }, { nom: 'Tajine Turbo', fond: 0.6, robe: FAUVE }, { nom: 'Blanquette Express', fond: 0.4, robe: R(0xeee6d4, 0xfaf6ec, 0xb79a78) }, { nom: 'Cassoulet Nerveux', fond: 0.2, robe: BRINGE },
   { nom: 'Chipolata Fatale', fond: 0.7, robe: ROUX }, { nom: 'Boudin Volant', fond: 0.3, robe: NOIR }, { nom: 'Tiramisu Tragique', fond: -0.3, robe: R(0x5b4030, 0xe9d9bd, 0x3a271c, 'chaussettes') }, { nom: 'Andouillette Sauvage', fond: 0, robe: BLEU },
