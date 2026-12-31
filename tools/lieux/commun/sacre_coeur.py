@@ -24,8 +24,13 @@ COTES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 POSE = (419.7, 2821.4, 30.1)
 # ce que reçoit une face, comme le matériau du jeu (soleil.ts, plein jour) : soleil × nl, et ciel ou sol selon la pente
 SOLEIL, CIEL, SOL = np.array(lin((255, 220, 162))) * 3.5, np.array(lin((176, 200, 252))) * 0.5, np.array(lin((220, 192, 144))) * 0.5
-# renvoi des murs : plus fort et plus neutre que dans une rue (`facades.RENVOI`), le parvis clair et le ciel entier sont devant (réglé à l'œil)
-RENVOI_BUTTE = np.array((7.0, 6.8, 6.4))
+# T1246 : la carte d'environnement éclaire aussi `vcFlat` (Three.js l'ajoute à tout matériau Lambert), sur un mur plus fort que le ciel et le sol
+# réunis : mesuré en jeu sur un carré blanc (éclairement, intensité 0,6 comprise), face en haut, mur (moyenne de six azimuts), face en bas
+ENV_HAUT, ENV_MUR, ENV_BAS = np.array((0.228, 0.463, 1.121)), np.array((0.374, 0.442, 0.648)), np.array((0.271, 0.228, 0.161))
+# renvoi des murs : un peu plus fort que dans une rue (`facades.RENVOI`), le parvis clair et le ciel entier sont devant (réglé en jeu)
+RENVOI_BUTTE = np.array((4.0, 3.6, 2.95))
+# part de l'ambiance gardée au fond d'un creux : c'est elle qui dessine moulures et arcs sur la façade sud, sans soleil
+CREUX = 0.25
 # pied des murs : sous le sol le plus bas du tour (parvis à -3), rien ne flotte où que le lieu pose son sol
 SOUS = -4.0
 
@@ -50,6 +55,11 @@ X_CONTRE, Y_CONTRE = 8.3, -37.9
 FINESSE = (0.75, 0.16)
 # pied des degrés (estimé : deux volées de cinq marches et un palier)
 Y_DEGRES = Y_PORCHE - 7.7
+
+
+def ambiance(nz):
+    """Ce que reçoit une face hors du soleil direct, dans le jeu : ciel et sol de l'hémisphère, et carte d'environnement. `nz` : normale vers le haut."""
+    return SOL + (CIEL - SOL) * (nz * 0.5 + 0.5) + ENV_MUR + (ENV_HAUT - ENV_MUR) * np.clip(nz, 0, 1) + (ENV_BAS - ENV_MUR) * np.clip(-nz, 0, 1)
 
 
 class Releve(Relief):
@@ -282,11 +292,11 @@ class Basilique:
             p, n = (np.asarray(m.a[k], float).reshape(-1, 3)[:, [0, 2, 1]] * (1, -1, 1) for k in ('position', 'normal')); c = np.asarray(m.a['color']).reshape(-1, 3); f = np.repeat(np.arange(len(m.coins)), m.coins); nue = np.asarray(m.nues)[f]
             g = np.stack([np.bincount(f, p[:, i]) for i in range(3)], 1)[f] / np.asarray(m.coins)[f][:, None]; e = g - p; l = np.linalg.norm(e, axis=1, keepdims=True); q = p + e * np.minimum(0.35, 0.2 / np.maximum(l, 1e-6)) + n * 0.12
             w = np.clip(n @ D.T, 0, None); vu = np.stack([(~v.cache(q, 0.1)) for v in V], 1); a = (w * vu).sum(1) / w.sum(1)
-            nl = np.clip(n @ np.array(ZO.VERS_SOLEIL), 0, None)[:, None]; h = n[:, 2:3] * 0.5 + 0.5; H = SOL + (CIEL - SOL) * h; dessus = np.clip(n[:, 2:3], 0, 1)
+            nl = np.clip(n @ np.array(ZO.VERS_SOLEIL), 0, None)[:, None]; H = ambiance(n[:, 2:3]); dessus = np.clip(n[:, 2:3], 0, 1)
             # le renvoi vient d'en bas et d'en face : entier sur un mur, moitié sur un dessus ; un dessus à l'ombre garde 0,4 de soleil, comme le sol des lieux
             R = 1 + (RENVOI_BUTTE - 1) * (1 - 0.5 * dessus); lit = np.where(np.asarray(m.eclairees)[f][:, None], 1.0, 0.4 * dessus * dessus)
             # teinte telle que le matériau du jeu rende : soleil vu + ambiance × renvoi × part de ciel
-            m.a['color'] = (nue * (SOLEIL * nl * lit + H * R * (0.5 + 0.5 * a)[:, None] ** (0.9, 1.0, 1.12)) / (SOLEIL * nl + H)).reshape(-1).tolist()
+            m.a['color'] = (nue * (SOLEIL * nl * lit + H * R * (CREUX + (1 - CREUX) * a)[:, None] ** (0.9, 1.0, 1.12)) / (SOLEIL * nl + H)).reshape(-1).tolist()
 
     # --- primitives
     def rond(self, x, y, r0, r1, z0, z1, n, c, rot=0.0, k=1.0):

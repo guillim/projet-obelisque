@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 2,
+  "version": 3,
   "constructeur": "butte",
   "style": {
    "repere": [
@@ -17,6 +17,6 @@
   },
   "relief": "relief.json"
  },
- "sha256": "bf7dfae52af0f10011c81fd5f8b981228511bb8a3470cb7243f9311c62f866fa",
+ "sha256": "68c6f7546ad3863f193f354d0f6ec033e665d88c243b2ba9f1fb0591a8dccb72",
  "relief": "82f3bfb8ed91f794fbc1309abe3d4bdf9283b56f12b64e060cb66cd200859897"
 }

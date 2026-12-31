@@ -12014,3 +12014,12 @@ Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T124
 - **Outils** : `test/lieu/monde.mjs` (`solDe`) et `regles.mjs` suivent le relief ; `images.mjs` ouvre un lieu sans rue par la reprise de partie (l'approche ne le charge jamais : la première prise a tourné 362 s puis perdu le navigateur ; ensuite 44 s pour quatre vues).
 - **Vu** : dix vues à la caméra du jeu, en rendu logiciel. Retouches après la première planche : paliers du milieu en sable (ils étaient en herbe), contremarches éclaircies.
 - **Non vérifié** : image par seconde (lieu hors jeu, aucun travail par image ajouté), iPhone, vitest entier, essais de rendu, bascule de la basilique à 110 m vue image par image.
+
+## T1246 : Paris vu de la butte, façade sud de la basilique (31 décembre)
+
+- **Façade blanche, cause mesurée** : sonde en jeu (quad blanc, cible flottante). `scene.environment` (0,6) donne à un mur 0,37 / 0,44 / 0,65, plus que l'hémisphère (environ 0,29 / 0,28 / 0,31) ; la cuisson et le contrôle hors jeu ne comptaient que ce dernier, et le renvoi de 7 multipliait l'erreur. Corrigé, le contrôle donne 230 sur 255 aux anciennes couleurs (centiles 5 à 95 : 217 à 232, donc plat). Ni l'exposition ni la version lointaine n'y sont pour rien. Lumière du jeu et autres lieux intacts : seules les couleurs cuites de la basilique changent.
+- **Réglage** : renvoi 4,4 : façade 160 mais coupole trop plate (écart soleil/ombre 29, il en faut 30) ; 4,0 : façade 149, écart 33. Creux 0,5 puis 0,25 : c'est lui qui rend les arcs et les corniches.
+- **Nappe** : premier jet 2 164 triangles, allongé les immeubles lointains : 1 788. Première planche : le ciel passait sous les façades coupées à 11 m, vu entre les balustres ; façades au sol à moins de 420 m et fond sombre.
+- **Horizon ailleurs** : empreinte du panorama (positions, uv, teintes, indices, décalage) à neuf caméras, calculée sur le code de df4c16813 puis sur celui-ci : la même.
+- **Page** : +900 octets (5 008 461 à 5 009 361). B1651 est fait par cette tâche.
+- **Non vérifié** : image par seconde (lieu hors jeu), iPhone, vitest entier, essais de rendu, nuit et pluie sur la nappe.

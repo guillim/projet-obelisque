@@ -177,11 +177,11 @@ def lumiere(B, T, N, C, nue, dire):
     S = np.array(ZO.VERS_SOLEIL); nl = N @ S; aires = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) / 2; I = np.flatnonzero((nl > 0.55) & (aires > 1e-4)); G = np.random.default_rng(1242)
     I = G.choice(I, 1200, p=aires[I] / aires[I].sum()); vrai = np.isfinite(rayons(T, T[I].mean(1) + N[I] * 0.04, S))
     # seuil à mi-chemin d'une face à l'ombre (ambiance et renvoi seuls) et de la même au soleil
-    H = SC.SOL + (SC.CIEL - SC.SOL) * (N[:, 2:3] * 0.5 + 0.5); recu = C.mean(1) / nue * (SC.SOLEIL * np.clip(nl, 0, None)[:, None] + H); cuite = recu[I, 0] < 0.55 * SC.SOLEIL[0] * nl[I] + 1.2
+    H = SC.ambiance(N[:, 2:3]); recu = C.mean(1) / nue * (SC.SOLEIL * np.clip(nl, 0, None)[:, None] + H); cuite = recu[I, 0] < 0.55 * SC.SOLEIL[0] * nl[I] + 1.2
     tort, oubli = (cuite & ~vrai).mean(), (~cuite & vrai).mean(); au_plus = 3 if B.fin else 4; dire(tort < au_plus / 100, f"face au soleil cuite à l'ombre : {100 * tort:.1f} % de la surface (au plus {au_plus}) ; {100 * vrai.mean():.0f} % est vraiment à l'ombre")
     dire(oubli < 0.03, f"ombre portée oubliée : {100 * oubli:.1f} % de la surface (au plus 3)")
     ecran = 255 * tons((nue[:, None] * 0 + C.mean(1)[:, None])[:, 0] / math.pi * (SC.SOLEIL * np.clip(nl, 0, None)[:, None] + H)).mean(1); claire = nue.min(1) > SC.lin(SC.PIERRE)[2] - 0.02; a = B.pose[2]; sud = np.array([math.sin(a), -math.cos(a), 0.0])
-    f = claire & (N @ sud > 0.99); v = float((ecran[f] * aires[f]).sum() / aires[f].sum()); dire(v > 140, f'façade sud : {v:.0f}/255 en moyenne à la lumière du jeu (au moins 140), pour un soleil à {float(sud @ S):+.2f} de sa normale')
+    f = claire & (N @ sud > 0.99); v = float((ecran[f] * aires[f]).sum() / aires[f].sum()); dire(140 < v < 185, f'façade sud : {v:.0f}/255 en moyenne à la lumière du jeu (de 140 à 185 : au-delà, les moulures se perdent dans le blanc), pour un soleil à {float(sud @ S):+.2f} de sa normale')
     noms = np.array([k for k, m in B.mailles.items() for _ in range(m.tri())]); f = claire & (noms == 'dome') & (nl > 0.8) & (T[..., 2].min(1) - B.z > 49); g = claire & (noms == 'dome') & (nl < 0) & (T[..., 2].min(1) - B.z > 49)
     v, w = (float((ecran[k] * aires[k]).sum() / aires[k].sum()) for k in (f, g)); dire(v > 205 and v - w > 30, f'coupole : {v:.0f}/255 côté soleil (au moins 205), {w:.0f} côté ombre (écart de 30 au moins)')
 
@@ -224,7 +224,7 @@ def vue(B, oeil, cible, champ, L=480, H=640, sol=-3.0, k=2):
     ok = (z > 0.3).all(1); z = np.maximum(z, 0.3); F = H * k / 2 / math.tan(math.radians(champ) / 2); X, Y = L * k / 2 + x / z * F, H * k / 2 - y / z * F; qui = voir.trace(X, Y, 1 / z, ok, L * k, H * k); j, i = np.nonzero(qui >= 0); t = qui[j, i]
     px, py, x, y, w = i + 0.5, j + 0.5, X[t], Y[t], 1 / z[t]; d = (y[:, 1] - y[:, 2]) * (x[:, 0] - x[:, 2]) + (x[:, 2] - x[:, 1]) * (y[:, 0] - y[:, 2])
     a = ((y[:, 1] - y[:, 2]) * (px - x[:, 2]) + (x[:, 2] - x[:, 1]) * (py - y[:, 2])) / d; b = ((y[:, 2] - y[:, 0]) * (px - x[:, 2]) + (x[:, 0] - x[:, 2]) * (py - y[:, 2])) / d; g = np.stack([a, b, 1 - a - b], 1) * w; g /= g.sum(1, keepdims=True)
-    n = N[t]; al = (C[t] * g[..., None]).sum(1); v = tons(al / math.pi * (SC.SOLEIL * np.clip(n @ np.array(ZO.VERS_SOLEIL), 0, None)[:, None] + SC.SOL + (SC.CIEL - SC.SOL) * (n[:, 2:3] * 0.5 + 0.5))); v[((T[t][:, 0] - e) * n).sum(1) > 0] = (1, 0, 1)
+    n = N[t]; al = (C[t] * g[..., None]).sum(1); v = tons(al / math.pi * (SC.SOLEIL * np.clip(n @ np.array(ZO.VERS_SOLEIL), 0, None)[:, None] + SC.ambiance(n[:, 2:3]))); v[((T[t][:, 0] - e) * n).sum(1) > 0] = (1, 0, 1)
     I = np.empty((H * k, L * k, 3)); I[:] = (0.59, 0.73, 0.88); I[j, i] = v; return (np.clip(I.reshape(H, k, L, k, 3).mean((1, 3)), 0, 1) * 255 + 0.5).astype('u1')
 
 
@@ -261,12 +261,13 @@ def defauts():
     def portes(): f = B.porche; B.porche = lambda s: (f(s), s.quad((0, SC.Y_PORTES), (1, 0), (0, -1), -8, 0, 8, 7, SC.SOMBRE))
     def trou(): f = B.boite; B.boite = lambda s, x0, y0, x1, y1, z0, z1, c, faces='hsnoe', k=1.0: f(s, x0, y0, x1, y1, z0, z1, c, faces.replace('o', '') if z1 > 40 else faces, k)
     def sans_renvoi(): SC.RENVOI_BUTTE = np.ones(3)
+    def trop_clair(): SC.RENVOI_BUTTE = np.array((7.0, 6.8, 6.4)); SC.CREUX = 0.5
     return (("ombre lue dans les boîtes englobantes", "cuite à l'ombre", boites), ('soleil du repère local', "cuite à l'ombre", soleil), ('pose oubliée', 'pose :', sans_pose), ('roses au point le plus au nord', 'mur à', nord),
-            ('porche plus court de 1,5 m', 'longueur', porche_court), ("triangle d'aire nulle", 'aire nulle', nulle), ('mur des portes en double', 'confondues', portes), ('campanile ouvert', 'trous', trou), ('sans renvoi', 'façade sud', sans_renvoi))
+            ('porche plus court de 1,5 m', 'longueur', porche_court), ("triangle d'aire nulle", 'aire nulle', nulle), ('mur des portes en double', 'confondues', portes), ('campanile ouvert', 'trous', trou), ('sans renvoi', 'façade sud', sans_renvoi), ("renvoi réglé sans la carte d'environnement (T1244)", 'façade sud', trop_clair))
 
 
 def eprouver():
-    garde = {k: getattr(SC, k) for k in ('Regard', 'POSE', 'mur_de_rose', 'RENVOI_BUTTE')}; methodes = {k: getattr(SC.Basilique, k) for k in ('porche', 'figures', 'boite')}; tout = True
+    garde = {k: getattr(SC, k) for k in ('Regard', 'POSE', 'mur_de_rose', 'RENVOI_BUTTE', 'CREUX')}; methodes = {k: getattr(SC.Basilique, k) for k in ('porche', 'figures', 'boite')}; tout = True
     for nom, mot, casser in defauts():
         casser(); _, lignes = controler(SC.construire(True), PRES); [setattr(SC, k, v) for k, v in garde.items()]; [setattr(SC.Basilique, k, v) for k, v in methodes.items()]
         rouge = [x for x in lignes if x.startswith('FAUX')]; bon = any(mot in x for x in rouge); tout &= bon; print(('rougit  ' if bon else 'MUET    ') + nom + ' : ' + (' | '.join(x[5:] for x in rouge) or 'rien'), flush=True)

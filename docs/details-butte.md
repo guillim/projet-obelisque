@@ -45,7 +45,7 @@ Funiculaire : 34,72 m entre les gares sur la grille (réel 36 m sur 108 m de voi
 - **Murs** : fer à cheval autour du parterre, grand mur à arcades (y 96,5, 9 m), limons, perrons ; balustrades dessus, solides plus hauts que le pas. Le bord d'une aire avance par pas de 10 cm au plus.
 - **Basilique** (T1242) : posée à la cote 54,2 (`PORCHE`), copie du paquet, version lointaine au-delà de 110 m. Ses dix degrés de 30 cm sont recouverts par vingt marches de 15 cm, sinon le pied s'écarterait de 15 cm. Les vantaux et leurs piédroits ont leurs solides.
 - **Soleil** : dans ce repère il vient de l'ouest (x négatif) ; les murs qui regardent Paris lui tournent le dos et sont éclairés par le renvoi. `zones.py` tourne le soleil avant de lire le constructeur ; l'ombre cuite et l'ombre du joueur vont dans le même sens sur les vues.
-- **Réserves laissées vides** : funiculaire x -50..-38, y -10..106 ; carrousel x -8..3, y -16..-5 ; halle x 71..116, y -41..41 ; sud du parvis pour le panorama.
+- **Réserves laissées vides** : funiculaire x -50..-38, y -10..106 ; carrousel x -8..3, y -16..-5 ; halle x 71..116, y -41..41.
 
 ## Descente réservée (ski, PR suivante)
 
@@ -55,11 +55,12 @@ Couloir x 4..16 (12 m), y -20..140 (160 m) : aucun arbre relevé entre x 2 et 19
 
 Voir `tools/lieux/butte/notables.json` (positions, dimensions, difficulté) et `docs/lieux/commerces.md` (commerces). Teintes proposées, **non vérifiées sur photo** : pierre de la basilique `#e9e4d6`, pierre des murs et marches `#c9bfa8`, pelouse `#5f8a3c`, sable des allées `#c8b48c`, zinc des toits `#8f98a3`, brique de la halle `#a9573f`, fer `#3f5a52`.
 
-## Vue sur Paris depuis le parvis : faisabilité
+## Vue sur Paris depuis le parvis (T1246)
 
-- **Déjà là** (`client/src/lointain.ts`) : disque de sol jusqu'à 580 m, deux anneaux de toits peints (640 et 860 m), monuments en cartes, brume ; `decalagePanorama` fait suivre l'horizon à la caméra hors de la Concorde.
-- **Manque** : (1) depuis 51 m de haut, le sol entre 100 et 580 m apparaît nu : une nappe de toits basse au sud ; (2) la carte peinte de la butte (nord, 890 m) reste visible depuis la butte : la replier avec un témoin `remplace` (comme l'Arc, T618) ; (3) la ville du jeu est plate, on verra Paris d'environ 51 m au lieu d'à peu près 90 m en réalité ; (4) repères lointains à replacer d'après le vrai plan.
-- **Coût estimé** (non mesuré) : 2 000 triangles, 1 appel, texture des toits réutilisée ; environ une tâche de `builder-visual`. À juger avant tout détail.
+- **Nappe de toits** (`commun/butte_panorama.py`, maillage `butte-paris`) : rangs d'îlots tirés au sort, toujours les mêmes, au sud (v < -69) et à l'est (u > 126), jusqu'à 560 m du parvis, devant l'anneau peint (640 m). Zinc, brisis à lucarnes, souches, haut des façades tournées vers la butte ; jamais les dos. Les façades vont au sol à moins de 420 m et deux quads sombres ferment le fond des rues : sans eux on voyait le ciel dessous. 1 788 triangles, un appel, matériau `z-mur` et son atlas : ni texture ni programme. La lumière d'une face se dose par sa normale (`vers`), faute de couleur de sommet. Pas un relevé.
+- **Horizon peint** : le témoin `butte-loin` (`remplace`) replie la butte et l'Arc peints et donne aux repères leur vraie direction (`poserButte`, `docs/domaines/decor/lointain.md`).
+- **Où l'on voit quoi** : du parvis, tous les repères sont à droite de l'axe (22 à 62°) : la tour sombre, le dôme vert-de-gris, les flèches et le dôme doré se lisent des marches ; les maisons de l'ouest cachent la grande tour et la coupole du nord-ouest depuis le milieu du parvis. Du bas du square, la nappe du sud est cachée par les maisons ; au bout est de la rue on aperçoit son premier rang.
+- **Limites** : ni Panthéon ni Notre-Dame, qui n'ont pas de carte (B1657) ; la ville du jeu est plate, on la voit d'environ 51 m et non 90.
 
 ## Sources
 
@@ -67,4 +68,4 @@ OpenStreetMap, © ses contributeurs (ODbL) ; OpenCities (ODbL, hauteurs IGN BD T
 
 ## Budget mesuré (`node test/lieu.mjs butte`)
 
-22 appels sur 40, 42 260 triangles au pire point sur 60 000 (basilique comprise), textures 19,9 Mio sur 24, 1 391 668 octets sur 2 097 152. Tout compté de près : 48 978 triangles, dont 16 000 de basilique.
+23 appels sur 40, 44 012 triangles au pire point sur 60 000 (basilique comprise), textures 19,9 Mio sur 24, 1 422 708 octets sur 2 097 152. Tout compté de près : 50 766 triangles, dont 16 000 de basilique.

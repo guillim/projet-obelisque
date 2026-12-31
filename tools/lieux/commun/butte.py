@@ -11,6 +11,7 @@ import os
 import numpy as np
 
 import butte_plan as BP
+import butte_panorama as PN
 import facades as FC
 import maisons as MA
 import rivoli as RV
@@ -402,6 +403,8 @@ class Butte:
         sol = self.sol(); mailles = [dict(nom='%s-sol-%s' % (nom, k), mat='z-sol', m=m, ombre=1) for k, m in zip('ab', trancher(sol, 'y', 88.0)) if m.tri()]
         textures = self.Fe.rendre(); mats = [dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=self.st.get('sel', 1))]
         mailles += self.FA.mailles(nom); textures += self.FA.textures(); mats += self.FA.mats()
+        # T1246 : la nappe des toits de Paris, un appel, avec le matériau et l'atlas des murs
+        mailles.append(dict(nom=nom + '-paris', mat='z-mur', m=PN.nappe(self.FA.soleil.attrs, self.FA.soleil.fixes)))
         for k, mat, m in (('pierres', 't111-quai', self.Q), ('garde', 'vcFlatP', self.P), ('volumes', 'vcFlat', self.F)): mailles += [dict(nom='%s-%s-%s' % (nom, k, c), mat=mat, m=q) for c, q in zip('ab', trancher(m, 'y', 88.0)) if q.tri()]
         mailles.append(dict(nom=nom + '-grilles', mat='z-fer', m=self.fer)); mats.append(dict(nom='z-fer', base='grille-fer', tex={'map': 'fer'})); textures.append(dict(nom='fer', l=1024, h=RV.H_FER, c=4, data=RV.feuille_fer(), rep=1, aniso=4, srgb=1))
         mailles += [dict(nom='%s-platanes-%s' % (nom, c), mat='z-feuilles', m=q) for c, q in zip('ab', trancher(self.H_, 'y', 88.0))]
