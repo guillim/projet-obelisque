@@ -11,6 +11,8 @@ export interface Haut {
   hors?: [number, number, number, number, number, number];
   /** [indices gardés, hauteur] : au-dessus, la fin des indices (petites pièces lointaines) n'est plus dessinée. */
   fin?: [number, number];
+  /** [indices gardés, hauteur] : au-dessous, la fin des indices (le dessus des saillies) n'est pas dessinée. Jamais avec `fin`. */
+  suite?: [number, number];
   /** [k, x, y, z] : un repère du lointain, rapproché de l'œil (x, y, z) dans le rapport `k`, qui se déplace avec la caméra comme s'il était à sa vraie place. */
   suit?: [number, number, number, number];
 }
@@ -26,7 +28,7 @@ export function leveeDe(b: readonly [number, number], z: number): number {
 export function dansBoite(b: readonly number[], x: number, y: number, z: number, avant: boolean): boolean {
   const m = avant ? MARGE_BORD : 0; return x > b[0] - m && x < b[2] + m && y > b[1] - m && y < b[3] + m && z > b[4] - m && z < b[5] + m;
 }
-/** État d'une pièce d'une image à l'autre : `haut` au-dessus du seuil, `dedans` la boîte, `peu` sans ses petites pièces. */
+/** État d'une pièce d'une image à l'autre : `haut` au-dessus du seuil, `dedans` la boîte, `peu` sans la fin de ses indices. */
 export interface EtatHaut { haut: boolean; dedans: boolean; peu: boolean }
 export const etatHaut = (): EtatHaut => ({ haut: false, dedans: false, peu: false });
 
@@ -36,6 +38,7 @@ export function reglerHaut(h: Haut, e: EtatHaut, m: number[], x: number, y: numb
   if (h.dessus !== undefined) vu = e.haut = auDessus(z, h.dessus, e.haut);
   if (h.hors) { e.dedans = dansBoite(h.hors, x, y, z, e.dedans); vu &&= !e.dedans; }
   if (h.fin) e.peu = auDessus(z, h.fin[1], e.peu);
+  if (h.suite) e.peu = !auDessus(z, h.suite[1], !e.peu);
   const s = h.leve ? leveeDe(h.leve, z) : 1; m[5] = s; vu &&= s > 0;
   if (h.suit) { const [k, ex, ey, ez] = h.suit; m[12] = (1 - k) * (x - ex); m[13] = (1 - k) * (z - s * ez); m[14] = -(1 - k) * (y - ey); }
   return vu;

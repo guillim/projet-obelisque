@@ -6,12 +6,14 @@ import { ARC, ESCALIER, OBSTACLES, REPLATS, SAC, TERRASSE } from '@shared/arc';
 import { auDessus, dansBoite, etatHaut, leveeDe, MARGE, reglerHaut, type Haut } from '../src/zones/hauteur';
 import { horsChamp } from '../src/zones/inst';
 // @ts-expect-error module JavaScript sans types
-import { charger } from './lieu/monde.mjs';
+import { charger, controler, preparer } from './lieu/index.mjs';
+// @ts-expect-error module JavaScript sans types
+import { aHauteur } from './lieu/regles.mjs';
 
 type V = [number, number, number];
 interface Piece { nom: string; haut?: Haut; modele?: boolean; att: { position: { a: Float32Array } }; idx: Uint16Array | Uint32Array }
 interface Lot { nom: string; modele: string; haut?: Haut; poses: Float32Array }
-let mailles: Piece[], inst: Lot[];
+let mailles: Piece[], inst: Lot[], lieu: { cat: unknown; paquet: { mailles: Piece[]; inst: Lot[] } };
 /** Triangles d'une pièce, repère de l'Arc (x est, y nord, z). */
 const tris = (re: RegExp, m = mailles): [V, V, V][] => m.filter(q => re.test(q.nom)).flatMap(q => {
   const p = q.att.position.a, s = [...q.idx].map(i => [p[i * 3] - ARC.x, -p[i * 3 + 2] - ARC.y, p[i * 3 + 1]] as V); return s.flatMap((_, i) => i % 3 ? [] : [[s[i], s[i + 1], s[i + 2]] as [V, V, V]]);
@@ -22,7 +24,7 @@ const dessus = (T: [V, V, V][], x: number, y: number): number[] => T.flatMap(([a
   const u = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / d, v = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / d;
   return u < 0 || v < 0 || u + v > 1 ? [] : [a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2])];
 });
-beforeAll(async () => { const { paquet } = await charger('etoile'); mailles = paquet.mailles as Piece[]; inst = paquet.inst as Lot[]; });
+beforeAll(async () => { lieu = await charger('etoile'); ({ mailles, inst } = lieu.paquet); });
 
 describe('T1283, le moteur : selon la hauteur de la caméra', () => {
   const vu = (h: Haut, zs: number[], x = 0, y = 0) => { const e = etatHaut(), m = new THREE.Matrix4().elements; return zs.map(z => reglerHaut(h, e, m, x, y, z)); };
@@ -83,6 +85,19 @@ describe('T1283, le paquet', () => {
     const F = mailles.filter(m => m.haut?.fin); expect(F.length).toBeGreaterThanOrEqual(3);
     for (const m of F) { const [n, z] = m.haut!.fin!; expect(z).toBe(42); expect(n % 3).toBe(0); expect(n).toBeLessThan(m.idx.length); for (const t of tris(/./, [{ ...m, idx: m.idx.slice(n) }])) { expect(Math.hypot(t[0][0], t[0][1])).toBeGreaterThan(65); expect(Math.hypot(...t[0].map((v, i) => v - t[1][i]))).toBeLessThan(5.2); } }
   });
+  it('le dessus des saillies de l’Arc, en fin d’indices, n’est dessiné qu’au-dessus de 5,5 m, et rien d’autre avec lui', () => {
+    const A = mailles.filter(m => /^etoile-arc(-dos)?$/.test(m.nom)); expect(A).toHaveLength(2);
+    for (const m of A) {
+      const [n, z] = m.haut!.suite!, e = etatHaut(), M = new THREE.Matrix4().elements, F = tris(/./, [{ ...m, idx: m.idx.slice(n) }]); expect(F.length).toBeGreaterThan(90);
+      expect([3, 5.4, 5.6, 5, 4.6, 4.4].map(q => { reglerHaut(m.haut!, e, M, ARC.x + 40, ARC.y, q); return e.peu; })).toEqual([true, true, false, false, false, true]);
+      // plats, à la hauteur d'un replat (ou sous l'architrave, 33,3 m) : aucun n'est tourné vers quelqu'un au sol plus près que cela
+      for (const t of F) { const h = t.map(q => q[2]); expect(Math.max(...h) - Math.min(...h)).toBeLessThan(0.3); expect([5.9, 22.25, 33.3, 34.9, 40.875, 49].some(r => Math.abs((Math.max(...h) + Math.min(...h)) / 2 - r) < 0.02), `${h}`).toBe(true); expect(z).toBeLessThan(5.9); }
+    }
+  });
+  it('tout ce qui se dessine d’en haut, sans compter le cadrage : 80 000 triangles et 74 appels du lieu à 51 m, et au sol pas plus qu’avant', () => {
+    const a = (z: number) => { const r = controler(preparer(lieu.cat, aHauteur(lieu.paquet, z)), ['budget-triangles', 'budget-appels']); return [r['budget-triangles'].valeur, r['budget-appels'].valeur]; };
+    const [t, n] = a(51), [ts, ns] = a(3); expect(t).toBeLessThanOrEqual(80000); expect(t).toBeGreaterThan(ts); expect(n).toBeLessThanOrEqual(74); expect(ts).toBeLessThanOrEqual(67585); expect(ns).toBeLessThanOrEqual(30);
+  }, 60000);
   it('la ville vue du haut tient dans son budget : 31 000 triangles en tout, 12 lots au plus par famille', () => {
     const T = new Map(mailles.filter(m => m.modele).map(m => [m.nom, m.idx.length / 3])), L = inst.filter(i => i.haut && T.has(i.modele)); let n = tris(/^etoile-(sommet|toits|horizon-)/).length; for (const i of L) n += i.poses.length / 5 * T.get(i.modele)!;
     expect(n).toBeGreaterThan(20000); expect(n).toBeLessThan(31000); for (const f of ['ilots', 'fronts', 'cimes']) expect(L.filter(i => i.modele === f).length).toBeLessThanOrEqual(12);

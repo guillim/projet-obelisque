@@ -1048,7 +1048,7 @@ const mettreHaut = (o: THREE.Mesh, haut: Haut) => { o.userData.haut = haut; o.us
 function enHauteur(o: THREE.Mesh, p: THREE.Vector3): boolean {
   const h = o.userData.haut as Haut, e = o.userData.etatHaut as EtatHaut, peu = e.peu, vu = reglerHaut(h, e, o.matrix.elements, p.x, -p.z, p.y);
   if (h.leve || h.suit) o.matrixWorldNeedsUpdate = true;
-  if (h.fin && e.peu !== peu && !o.userData.vus) o.geometry.setDrawRange(0, e.peu ? h.fin[0] : Infinity);
+  if (e.peu !== peu && !o.userData.vus) o.geometry.setDrawRange(0, e.peu ? (h.fin ?? h.suite!)[0] : Infinity);
   return vu;
 }
 /** T271, T706 : ce qu'aucun bord de l'image ne montre (dans le dos de la caméra, ou à côté du champ) n'est pas dessiné. Juste avant le tracé,
