@@ -74,12 +74,13 @@ export function derriere(cam: THREE.Camera, b: THREE.Box3 | null): boolean {
 }
 
 /** T706 : la boîte est tout entière hors du champ, à gauche ou à droite, de plus de 2 m. La sphère de three.js, 130 m autour d'une rue,
- *  gardait les treize maillages d'une rue qu'aucun pixel ne montre. La caméra doit être celle de l'image : `cadrerZones`, juste avant le tracé. */
-export function horsChamp(cam: THREE.PerspectiveCamera, b: THREE.Box3 | null): boolean {
+ *  gardait les treize maillages d'une rue qu'aucun pixel ne montre. La caméra doit être celle de l'image : `cadrerZones`, juste avant le tracé.
+ *  T1283 : `v`, au-dessus ou au-dessous du champ, pour une caméra en hauteur qui plonge. */
+export function horsChamp(cam: THREE.PerspectiveCamera, b: THREE.Box3 | null, v = false): boolean {
   if (!b || b.isEmpty()) return false;
-  const e = cam.matrixWorld.elements, p = cam.projectionMatrix.elements, t = 1 / p[0], n = Math.hypot(1, t); if (p[8] !== 0) return false;
+  const e = cam.matrixWorld.elements, p = cam.projectionMatrix.elements, c = v ? 4 : 0, t = 1 / p[v ? 5 : 0], n = Math.hypot(1, t); if (p[v ? 9 : 8] !== 0) return false;
   for (let s = -1; s < 2; s += 2) {
-    AV.set(s * e[0] - t * e[8], s * e[1] - t * e[9], s * e[2] - t * e[10]);
+    AV.set(s * e[c] - t * e[8], s * e[c + 1] - t * e[9], s * e[c + 2] - t * e[10]);
     const d = (AV.x > 0 ? b.max.x : b.min.x) * AV.x + (AV.y > 0 ? b.max.y : b.min.y) * AV.y + (AV.z > 0 ? b.max.z : b.min.z) * AV.z;
     if (d - (e[12] * AV.x + e[13] * AV.y + e[14] * AV.z) < -2 * n) return true;
   }

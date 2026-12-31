@@ -2,7 +2,7 @@
   "//": "Place de l'Étoile (T615, docs/details-arc.md). Repère : origine à la porte, y vers l'Arc (cap 180°), x vers le nord ; toutes les cotes de `style` y sont.",
   "rang": 23,
   "paquet": {
-    "version": 12,
+    "version": 13,
     "constructeur": "etoile",
     "releve": {
       "bbox": [
@@ -1013,6 +1013,7 @@
     },
     "remplace": [
       "arc-loin",
+      "butte-loin",
       "zone-georgev-loin-etoile-mur",
       "zone-georgev-loin-etoile-mur-dos",
       "zone-georgev-loin-etoile-volumes",
@@ -1028,6 +1029,20 @@
       "repli-boutique-ombre",
       "repli-feuilles",
       "repli-sol"
+    ],
+    "voile": [
+      {
+        "recul": 5,
+        "noms": [
+          "t36-couronnes-loin",
+          "t36-bois-loin",
+          "t141-cartes",
+          "t212-ecrans",
+          "t210-massifs",
+          "ballons",
+          "tuileries-massifs"
+        ]
+      }
     ]
   }
 }
