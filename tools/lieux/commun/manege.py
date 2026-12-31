@@ -3,6 +3,7 @@ Emprise 11 × 11 m d'OpenStreetMap, hauteurs ESTIMÉES. Deux lots : `manege-socl
 Repère local : origine sur l'axe, z 0 = sol. Rien ne dépasse `RAYON` ; au lieu : `butte_plan.MONUMENTS`. Interface : `monument_cuit.py`."""
 import math
 
+from sacre_coeur import RENVOI_BUTTE
 from monument_cuit import SOMBRE, Monument
 from repere import Repere
 
@@ -16,6 +17,8 @@ ROBES = ((236, 228, 212), (150, 98, 66), (92, 84, 82))
 
 class Manege(Monument):
     MOBILES, places = {'manege': 'tourne'}, {'manege': [(0.0, 0.0, 0.0)]}
+    # ses couleurs, sous le chapiteau, ont besoin de tout le renvoi
+    RENVOI = RENVOI_BUTTE
 
     def masses(self):
         P = lambda r: [(r * math.cos(2 * math.pi * i / PANS), r * math.sin(2 * math.pi * i / PANS)) for i in range(PANS)]

@@ -137,9 +137,9 @@ def communs(nom, M, dire):
     V = T.reshape(-1, 3); n = int(((V[:, 0] > SKI[0]) & (V[:, 0] < SKI[1]) & (V[:, 1] > SKI[2]) & (V[:, 1] < SKI[3])).sum()); dire(n == 0, f'couloir de ski : {n} sommet dedans')
 
 
-def a_l_ombre(recu, H, nz, nl):
+def a_l_ombre(recu, H, nz, nl, renvoi):
     """Faces cuites à l'ombre, lues dans leur seule couleur : la part de ciel tirée du vert doit rendre le rouge et le bleu, au soleil ou à l'ombre ; la moins fausse l'emporte."""
-    d = np.clip(nz, 0, 1)[:, None]; R = H * (1 + (MC.RENVOI_BUTTE - 1) * (1 - 0.5 * d)); e = []
+    d = np.clip(nz, 0, 1)[:, None]; R = H * (1 + (renvoi - 1) * (1 - 0.5 * d)); e = []
     for part in (1.0, 0.4 * d * d):
         reste = recu - MC.SOLEIL * nl[:, None] * part; v = np.clip(reste[:, 1:2] / R[:, 1:2], MC.CREUX, 1); e.append(np.abs(reste - R * v ** (0.9, 1.0, 1.12)).sum(1))
     return e[1] < e[0], e[0]
@@ -153,7 +153,7 @@ def lumiere(M, dire, nom_lot):
     g = np.repeat(np.arange(len(coins)), coins); centre = np.stack([np.bincount(g, p[:, j]) for j in range(3)], 1) / coins[:, None]; o = centre[f] + N[I] * 0.04
     # quatre rayons à 6 cm autour, dans le plan de la face : un centre au ras d'un bord d'ombre peut tomber des deux côtés, il ne compte pas
     u = np.cross(N[I], SOLEIL_JEU + (0.01, 0.02, 0)); u /= np.linalg.norm(u, axis=1, keepdims=True); w = np.cross(u, N[I]); K = np.stack([np.isfinite(rayons(autour, o + 0.06 * d, SOLEIL_JEU)) for d in (u, -u, w, -w)]); vrai = K.all(0); net = vrai | ~K.any(0)
-    H0 = MC.ambiance(N[:, 2:3]); recu = C.mean(1) / nue * (MC.SOLEIL * np.clip(nl, 0, None)[:, None] + H0); (cuite, faux) = a_l_ombre(recu[I], H0[I], N[I, 2], nl[I])
+    H0 = MC.ambiance(N[:, 2:3]); recu = C.mean(1) / nue * (MC.SOLEIL * np.clip(nl, 0, None)[:, None] + H0); (cuite, faux) = a_l_ombre(recu[I], H0[I], N[I, 2], nl[I], M.RENVOI)
     tort, oubli = (cuite & ~vrai & net).mean(), (~cuite & vrai).mean(); dire(net.mean() > 0.8 and tort < 0.03 and oubli < 0.03, f"ombre cuite de `{nom_lot}` dans le repère du jeu : {100 * tort:.1f} % de surface au soleil cuite à l'ombre, {100 * oubli:.1f} % d'ombre oubliée (au plus 3) ; {100 * vrai.mean():.0f} % à l'ombre, {100 * (1 - net.mean()):.0f} % indécis (au plus 20)")
     # une face au soleil, soleil du jeu ôté, ne garde que son renvoi, d'une seule teinte connue : un angle faux y laisse la teinte du soleil, même sans ombre
     clair = net & ~vrai; r = (faux / recu[I].sum(1))[clair]; x = (r > 0.02).mean(); dire(x < 0.03, f"angle du soleil de `{nom_lot}` : {100 * x:.1f} % des faces au soleil dont la teinte trahit un autre angle (au plus 3), écart moyen {100 * r.mean():.2f} %")

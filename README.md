@@ -161,9 +161,9 @@ Le code et les visuels faits dans ce dépôt sont sous licence MIT (`LICENSE`). 
 
 **Hôtel des Invalides (T786, T787, T789)** — plan, emprises et voies : © les contributeurs d'OpenStreetMap (ODbL) ; arbres relevés : © Ville de Paris, opendata.paris.fr (ODbL) ; hauteurs : © IGN, BD TOPO® (Licence Ouverte 2.0), lues par OpenCities (ci-dessous) ; le relevé brut n'est pas versionné. Documents du musée de l'Armée, photos et Wikipédia consultés, rien copié : `docs/details-invalides.md`.
 
-**Basilique du Sacré-Cœur (hors jeu, `tools/lieux/commun/sacre_coeur.py`)** — contour du mur extérieur, centres des absidioles, plan du campanile et altitudes du sol : © IGN, BD TOPO® et RGE ALTI® (Licence Ouverte 2.0), et plan cadastral (DGFiP, Licence Ouverte 2.0), relevés dans `tools/lieux/butte/sacre-coeur-cotes.json` ; les autres cotes sont publiées ou mesurées sur des photos qui ne sont pas versionnées.
+**Basilique du Sacré-Cœur (`tools/lieux/commun/sacre_coeur.py`)** — contour du mur extérieur, centres des absidioles, plan du campanile et altitudes du sol : © IGN, BD TOPO® et RGE ALTI® (Licence Ouverte 2.0), et plan cadastral (DGFiP, Licence Ouverte 2.0), relevés dans `tools/lieux/butte/sacre-coeur-cotes.json` ; les autres cotes sont publiées ou mesurées sur des photos qui ne sont pas versionnées.
 
-**Butte Montmartre (hors jeu, T1243, T1244)** — plan, voies et volées : © les contributeurs d'OpenStreetMap (ODbL) ; arbres, murs et mobilier relevés : © Ville de Paris, opendata.paris.fr (ODbL) ; altitudes du sol, aplanies au droit des murs et des paliers : © IGN, RGE ALTI® (Licence Ouverte 2.0) ; le relevé brut n'est pas versionné.
+**Butte Montmartre (T1243 à T1249)** — plan, voies et volées : © les contributeurs d'OpenStreetMap (ODbL) ; arbres, murs et mobilier relevés : © Ville de Paris, opendata.paris.fr (ODbL) ; altitudes du sol, aplanies au droit des murs et des paliers : © IGN, RGE ALTI® (Licence Ouverte 2.0) ; le relevé brut n'est pas versionné.
 
 **Boulevard Malesherbes (T583)** — plan, bâtiments, voies et mobilier : © les contributeurs d'OpenStreetMap (ODbL) ; arbres, bordures, kiosques, murs et portes : © Ville de Paris, opendata.paris.fr (ODbL) ; le relevé brut n'est pas versionné.
 

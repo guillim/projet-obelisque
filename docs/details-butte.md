@@ -1,4 +1,4 @@
-# Butte Montmartre (`butte`) : relevé (T1243) et volumes (T1244), 31 déc. 2026
+# Butte Montmartre (`butte`) : relevé (T1243), volumes (T1244), assemblage (T1249), 31 déc. 2026
 
 Décidé par le propriétaire, contre la spécification du collaborateur (lot A) : pas de métro, arrivée par téléportation depuis la carte, lieu « sans rue » (T1241), nom interne `butte` (`montmartre` est le boulevard). Basilique à part (T1242). Ski et police : PR suivante.
 
@@ -45,7 +45,7 @@ Funiculaire : 34,72 m entre les gares sur la grille (réel 36 m sur 108 m de voi
 - **Murs** : fer à cheval autour du parterre, grand mur à arcades (y 96,5, 9 m), limons, perrons ; balustrades dessus, solides plus hauts que le pas. Le bord d'une aire avance par pas de 10 cm au plus.
 - **Basilique** (T1242) : posée à la cote 54,2 (`PORCHE`), copie du paquet, version lointaine au-delà de 110 m. Ses dix degrés de 30 cm sont recouverts par vingt marches de 15 cm, sinon le pied s'écarterait de 15 cm. Les vantaux et leurs piédroits ont leurs solides.
 - **Soleil** : dans ce repère il vient de l'ouest (x négatif) ; les murs qui regardent Paris lui tournent le dos et sont éclairés par le renvoi. `zones.py` tourne le soleil avant de lire le constructeur ; l'ombre cuite et l'ombre du joueur vont dans le même sens sur les vues.
-- **Réserves laissées vides** : funiculaire x -50..-38, y -10..106 ; carrousel x -8..3, y -16..-5 ; halle x 71..116, y -41..41.
+- **Emprises des monuments** (posés par T1249, `docs/lieux/monuments-butte.md`) : funiculaire x -50..-38, y -10..106 ; carrousel x -8..3, y -16..-5 ; halle x 71..116, y -41..41.
 
 ## Descente réservée (ski, PR suivante)
 
@@ -64,8 +64,16 @@ Voir `tools/lieux/butte/notables.json` (positions, dimensions, difficulté) et `
 
 ## Sources
 
-OpenStreetMap, © ses contributeurs (ODbL) ; OpenCities (ODbL, hauteurs IGN BD TOPO) ; Ville de Paris, arbres, mobilier (ODbL) ; IGN RGE ALTI 1 m (Licence Ouverte 2.0 : attribution à porter au README quand le relief entre en jeu ; `strictes.md` ne la cite pas). Presse et spécification pour la liste des monuments. Aucune donnée Google.
+OpenStreetMap, © ses contributeurs (ODbL) ; OpenCities (ODbL, hauteurs IGN BD TOPO) ; Ville de Paris, arbres, mobilier (ODbL) ; IGN RGE ALTI 1 m (Licence Ouverte 2.0, créditée au README ; `strictes.md` ne la cite pas, B1652). Presse et spécification pour la liste des monuments. Aucune donnée Google.
 
-## Budget mesuré (`node test/lieu.mjs butte`)
+## En jeu (T1249)
 
-23 appels sur 40, 44 012 triangles au pire point sur 60 000 (basilique comprise), textures 19,9 Mio sur 24, 1 422 708 octets sur 2 097 152. Tout compté de près : 50 766 triangles, dont 16 000 de basilique.
+- **Arrivée** : appui long sur la carte, sur la place Saint-Pierre ; retour de même. Aucune rue ni métro. Serveur sous le niveau 25 : lieu gris, saut refusé, rien n'est demandé. Le nom de la carte ne se traduit pas (`docs/domaines/jeu/langues.md`).
+- **Fond de la carte** : `tools/map/carte.py` n'a pas été relancé, la butte n'a donc que ses avenues, sans îlots gris.
+- **Cabines et manège** : `animerButte`, une lecture de l'heure commune par image, seulement quand le lieu est monté et affiché (`client/src/zones/zones.ts`).
+- **Vie** : passants, bancs, réverbères et platanes sur toute la profondeur, posés sur le relief, jamais dans le couloir de ski (essai).
+- **Ombre du soleil** : sa carte suit le sol du joueur (`hautOmbre`, `decor/ciel.ts`) ; avant, le joueur n'avait pas d'ombre au parvis. Les corps couchés restent posés à plat (B1646).
+
+## Budget mesuré (`node test/lieu.mjs butte`, T1249)
+
+BUDGET

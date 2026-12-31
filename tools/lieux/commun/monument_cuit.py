@@ -69,6 +69,8 @@ def triangles(mailles):
 class Monument:
     # lots qui bougent : {nom: 'glisse' (cap constant) ou 'tourne'} ; leurs poses locales [x, y, z] sont dans `places`
     MOBILES, places = {}, {}
+    # la basilique, blanche et dégagée, garde tout le renvoi ; un mur clair au ras des maisons, dans leur ombre, en prend moins : à son taux il brillait plus qu'elle
+    RENVOI = 1 + (RENVOI_BUTTE - 1) * 0.4
 
     def __init__(self, O, x, y, rot=0.0, z=0.0, poser=None):
         self.O, self.pose, self.z, self.poser = O, (x, y, rot), z, poser; self.R = Trace(None, x, y, rot, z, poser); self.lots = {}
@@ -142,7 +144,7 @@ class Monument:
             else:
                 m.eclairees = np.ones(len(coins), bool) if sorte else (nf @ S > 0) & ~Regard(T, S, 0.05).cache(centre + nf * 0.04, 0.12); nl = np.clip(n @ S, 0, None)[:, None]; lit = np.where(m.eclairees[f][:, None], 1.0, 0.4 * dessus * dessus)
             # le renvoi vient d'en bas et d'en face : entier sur un mur, moitié sur un dessus, `CREUX` au fond d'un creux ; un dessus à l'ombre garde 0,4 de soleil, comme le sol des lieux
-            H = ambiance(n[:, 2:3]); R = 1 + (RENVOI_BUTTE - 1) * (1 - 0.5 * dessus)
+            H = ambiance(n[:, 2:3]); R = 1 + (self.RENVOI - 1) * (1 - 0.5 * dessus)
             m.a['color'] = (nue * (SOLEIL * nl * lit + H * R * (CREUX + (1 - CREUX) * a)[:, None] ** (0.9, 1.0, 1.12)) / (SOLEIL * nl + H)).reshape(-1).tolist()
 
     # --- primitives (repère local)
