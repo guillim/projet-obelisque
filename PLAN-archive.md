@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 31 déc. : T1291 (PR 488), saleté des façades de `garnier` (v12) et `fayette` (v21), copies rebâties : `opera` v21, `haussmann` v25. Non vu : un vrai téléphone.
 - 31 déc. : T1270 (PR 478 et 483), saleté des façades sur le boulevard Haussmann, puis `opera` (v20) ; constats de la relecture corrigés (deux teintes à la porte, copies des voisins, essais sans Pillow). Non vu : un vrai téléphone.
 - 31 déc. : T1230 (PR 466), tête sculptée du héros dans le jeu, trois niveaux, cinq expressions. À vérifier : avis sur iPhone, étreinte et coup vus de près. La suite, passants et joueuse : T1231.
 - 31 déc. : T1262 (PR 476), README et images « Paris en monde ouvert », six captures de la Concorde gardées, quatre ajoutées ; corrections de la relecture sur `t1262-corrections`. Restent au propriétaire : description et aperçu social du dépôt GitHub. Non vu : un vrai téléphone.
@@ -2293,3 +2294,9 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | ID | Ligne | État |
 |---|---|---|
 | B1558 (texte entier) | (T1125) `docs/domaines/performance.md` (« far silhouettes », ligne des tours de main) dit encore 36 triangles par silhouette et un relais à 40 m : depuis la 2e passe de T155 c'est 50 triangles et un relais par personne de 48 à 54 m (`AMB_LOIN`, `concert.ts`) ; `personnages.md` renvoie à `comportements.md`, « Caractères » : c'est `comportements/caracteres.md` **T1133 : corrigé des deux côtés (`performance/budgets.md`, note dans `performance/histoire/budgets.md` ; `personnages/caracteres.md`).** | review |
+
+## Tâches archivées : T1291 (31 déc., PR 488)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1291 | Saleté des façades : `garnier` et `fayette` | review | builder-visual | `garnier` v12, `fayette` v21, `opera` v21, `haussmann` v25. 0 triangle, 0 appel, 0 texture ; image − 0,2 à + 0,6 % (24 paires). Reste : B1675, B1683, avis du propriétaire |

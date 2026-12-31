@@ -263,6 +263,7 @@ def construire(nom, fiche):
             FA = self.FA; x0, y0, x1, y1 = g; L = math.hypot(x1 - x0, y1 - y0); t = ((x1 - x0) / L, (y1 - y0) / L); p = lambda s, d, z: (x0 + t[0] * s + nx * d, y0 + t[1] * s + ny * d, z); c = (222, 210, 186)
             M = FA.soleil if nx * VERS_SOLEIL[0] + ny * VERS_SOLEIL[1] > DOS else FA.dos; image = lambda a, b, z0, z1, u, w, v, h: M.face([p(a, -CREUX, z0), p(b, -CREUX, z0), p(b, -CREUX, z1), p(a, -CREUX, z1)], (nx, ny, 0), uv=[(q / MA.AL, r / MA.AH) for q, r in ((u, v), (u + w, v), (u + w, v + h), (u, v + h))])
             grand = max(vides, key=lambda q: q[1] - q[0]); pas, demi, zb, zt = ((2.5, 0.58, 1.1, 3.2), (3.3, 1.1, 0.7, 3.3), (2.8, 0.66, 0.5, 3.3))[dessin]
+            pied = MA.Z_PIED if FA.salete else MA.Z_REFEND                          # T1296 : ces murs aussi ont le pied éclaboussé
             for a, b, haut in vides:
                 n = max(1, round((b - a) / pas)); w = (b - a) / n; porte = n // 2 if (a, b, haut) == grand else -1; bords = [a]
                 for j in range(n):
@@ -275,10 +276,10 @@ def construire(nom, fiche):
                     else: image(u, v, z0, z1, (j * 5 + k) % 17 * MA.L_CROISEE + 0.02, MA.L_CROISEE - 0.04, MA.Z_CROISEE + 0.01, 1.98)
                     for e, q, f in ((u, 1, 0.6), (v, -1, 0.95)): FA.P.plan([p(e, -CREUX, z0), p(e, 0, z0), p(e, 0, z1), p(e, -CREUX, z1)], c, (t[0] * q, t[1] * q, 0), f)
                     FA.P.plan([p(u, -CREUX, z1), p(v, -CREUX, z1), p(v, 0, z1), p(u, 0, z1)], c, (0, 0, -1), 0.5)
-                    if j != porte: FA.P.plan([p(u, -CREUX, z0), p(v, -CREUX, z0), p(v, 0, z0), p(u, 0, z0)], c, (0, 0, 1)); FA.mur_nu(u, v, 0.0, z0)
+                    if j != porte: FA.P.plan([p(u, -CREUX, z0), p(v, -CREUX, z0), p(v, 0, z0), p(u, 0, z0)], c, (0, 0, 1)); FA.mur_nu(u, v, 0.0, z0, pied)
                     FA.mur_nu(u, v, z1, haut)
                 bords.append(b)
-                for u, v in zip(bords[::2], bords[1::2]): FA.mur_nu(u, v, 0.0, haut)
+                for u, v in zip(bords[::2], bords[1::2]): FA.mur_nu(u, v, 0.0, haut, pied)
 
         def pilastre(self, rive, y, g, nx, ny):
             """Pilastre blanc de 0,9 m sur 0,28 m de saillie, du premier étage à la corniche ; rien si `y` n'est pas sur ce front."""

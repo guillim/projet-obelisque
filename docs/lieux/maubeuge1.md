@@ -2,6 +2,17 @@
 
 Troisième des six lieux (`maubeuge.md`) : fin de la rue Le Peletier, carrefour de Châteaudun, puis la rue de Maubeuge jusqu'à la porte de `maubeuge2` (882,7 ; 1917). Relevé : `../details-maubeuge-sud.md`.
 
+## T1296, la saleté des façades (31 déc., v15)
+
+Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete`. Coulures sous les appuis et les balcons, vitres et boutiques propres, pied de mur sans trait net, vus à la caméra du jeu et en visant les étages.
+- **Paquet** : 1 881 240 → 1 923 120 octets (1 444 457 téléchargés) ; mêmes 34 maillages, 55 808 triangles et 24 textures que v14. Atlas `facade` sali.
+- **Pied de mur** : Même correction de `croisee.py` que `peletier`.
+- **Portes** : aucun triangle commun avec `peletier` ni avec `maubeuge2` de couleur différente. `maubeuge2` reste propre : la limite est au bout de l'aire, sa copie d'ici est rebâtie (v14).
+- **Où regarder** : côté droit en montant, au soleil : « Primeur Éthique », « Pressing », « La Petite Découverte » ; côté gauche, à l'ombre : « C4V », « Repaire Phone ».
+- **Temps d'image** (`ab-zones.mjs`, 24 paires, rendu logiciel, contre la version d'avant) : porte de `peletier` + 0,4 %, soleil + 0,7 %, ombre + 0,4 %. Appels 82, 68 et 82, à un près (passants).
+- **Scintillement**, neuf images à 6 cm d'avance, variation d'un pixel de mur d'une image à l'autre, sale / propre : 0,89 au soleil, 0,94 à l'ombre.
+- **Essai** : `t1270-salete.test.mjs` (pied, portes), rouge sur la version d'avant. Pas vu sur un vrai téléphone.
+
 ## T653, fiche et premier paquet (27 déc.)
 
 **Hors jeu** (`horsJeu`) jusqu'au raccord avec `peletier`, étape à part.
