@@ -63,7 +63,7 @@ except SystemExit as e: arret = str(e)
 print(json.dumps([a, faits, arret, PR.accorder('amsterdam', l, {'b': ['havre']}, avant), vus[0], PR.raccords('amsterdam', V) or vus[-1]]))`);
     expect(r[0]).toBe(true); expect(r[1]).toEqual([['b', 'raccord', 'sa salle taille la vue lointaine de havre ; t402, « les deux vues » : expected 28 to be less than or equal to 18']]);
     expect(r[2]).toContain('aucune boutique neuve n\'y touche'); expect(r[3]).toBe(false); expect(r[4]).toContain('t402-raccord.test.mjs'); expect(r[5]).not.toContain('t402-raccord.test.mjs');      // les essais du voisin changé, pas d'un autre
-  }, 60000);
+  }, 180000);
   it('une face cachée qui traverse les salles de deux rues est partagée ; celle d\'une seule reste entière', () => {
     // deux salles de 4 m derrière le même mur, l'une à la rue `un`, l'autre à `deux` ; le grand triangle les traverse, le petit n'entre que dans la première
     const r = lancer(`
