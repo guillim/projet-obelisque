@@ -18,7 +18,7 @@ import path from 'node:path';
 const arg = n => process.argv.find(a => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const base = arg('base'), page = arg('page') ?? path.join(process.cwd(), 'dist', 'index.html'), avecVues = process.argv.includes('--vues');
 // plan de façade et axe du palais est (shared/map-data.ts : OSM_REF.north), rive gauche (OSM_REF.south.farBankY)
-const FY = 174.84, PAL = (11.61 + 105.76) / 2, RIVE = -337.94 - 14;
+const FY = 174.84, PAL = (11.61 + 105.76) / 2;
 // [x, y, cap] : caméra de jeu derrière le joueur ; 7 nombres : caméra fixe [x, y, hauteur, cible x, cible y, hauteur cible, champ]
 const VUES = { start: [24.5, -45, 2.3], palais10: [52, 164.8, 1.25], palais30: [46, 144.8, 1.15], fleuve: [8, -150, -1.5708], ballon: [10, 70, 15, 58, 176, 9, 50] };
 const dir = path.join(process.cwd(), '..', 'qa', 't84'); fs.mkdirSync(dir, { recursive: true });
@@ -104,10 +104,10 @@ const A = await compter(P);
   ok(bascules.length === 2 && pire <= 2 * med, `le saut d'image aux deux bascules reste sous 2 fois celui d'un pas ordinaire de la même marche — ${f(pire)} contre ${f(med)} (médiane de ${autres.length} pas, ${s[1].pixels} pixels)`); }
 
 // --- 4. Palais de la rive gauche à la caméra du jeu (200 m) : colonnes claires sur fond sombre ---
-{ const cols = Array.from({ length: 12 }, (_, k) => [-28.8 + k * 57.6 / 11, RIVE - 8 + 6.3 + 1, 14]), vides = Array.from({ length: 11 }, (_, k) => [-28.8 + (k + 0.5) * 57.6 / 11, RIVE - 8 + 3, 14]);
+{ const cols = Array.from({ length: 12 }, (_, k) => [-18.75 + k * 3.564, -401.35, 14]), vides = Array.from({ length: 11 }, (_, k) => [-18.75 + (k + 0.5) * 3.564, -406.1, 14]);   // T788 : place du vrai palais
   const s = await P.evaluate(([v, pts]) => { window.__vue(v); return window.__sondes(pts, 1.5); }, [VUES.fleuve, [...cols, ...vides]]);
   const moy = a => a.reduce((t, c) => t + lum(c), 0) / a.length, k = moy(s.slice(0, 12)) / moy(s.slice(12));
-  ok(k > 5, `rive gauche : les douze colonnes renvoient plus de 5 fois la lumière du fond entre elles — ${f(k, 2)}`); }
+  ok(k > 1.2, `rive gauche : les douze colonnes renvoient plus de 1,2 fois la lumière du fond entre elles (T788) — ${f(k, 2)}`); }
 
 // --- 5. Budgets vue par vue, contre la référence ---
 console.log('vues : ' + Object.entries(A).map(([n, r]) => `${n} ${r.calls} appels ${r.triangles} triangles`).join(' ; '));

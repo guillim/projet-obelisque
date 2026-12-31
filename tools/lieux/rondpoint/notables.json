@@ -1,0 +1,286 @@
+{
+  "//": "Tenu à la main (docs/lieux/notables.md)",
+  "liste": [
+    {
+      "osm": "w107807294",
+      "nom": "Théâtre du Rond-Point",
+      "x": -783,
+      "y": -101,
+      "rang": 1,
+      "etat": "à faire",
+      "traits": [
+        "rotonde polygonale de pierre",
+        "baies cintrées sur deux niveaux",
+        "entrée à marquise côté Rond-Point"
+      ],
+      "sources": [
+        "docs/details-rondpoint.md"
+      ],
+      "tache": "T612",
+      "cout": "volume, baies et comble posés (premier jet) ; entrée et détails : environ 1 500 triangles",
+      "note": "traits de mémoire, à vérifier sur photos libres"
+    },
+    {
+      "osm": "w67028573",
+      "nom": "Théâtre Marigny",
+      "x": -641,
+      "y": 85,
+      "rang": 1,
+      "etat": "fait",
+      "traits": [
+        "rotonde à pans",
+        "coupole basse",
+        "fronton d'entrée"
+      ],
+      "sources": [
+        "docs/details-champs.md"
+      ],
+      "piece": "tools/lieux/commun/jardins_champs.py marigny",
+      "note": "dessiné par le lieu `champs` ; ici son emprise reste vide"
+    },
+    {
+      "osm": "w67028566",
+      "nom": "restaurant, 41 Avenue Gabriel",
+      "x": -711,
+      "y": 119,
+      "rang": 2,
+      "etat": "à faire",
+      "traits": [
+        "pavillon de jardin de pierre claire",
+        "un étage à grandes baies",
+        "terrasse sous les arbres"
+      ],
+      "sources": [
+        "docs/details-rondpoint.md"
+      ],
+      "tache": "T612",
+      "cout": "pavillon à la place du front courant : environ 800 triangles",
+      "note": "traits de mémoire, à vérifier sur photos libres"
+    },
+    {
+      "osm": "w67356483",
+      "nom": "Hôtel Talhouët",
+      "x": -614,
+      "y": 186,
+      "rang": 3,
+      "etat": "pas visible",
+      "traits": [],
+      "sources": [],
+      "raison": "à y 186, hors du cadre, derrière les immeubles"
+    },
+    {
+      "osm": "r1059776",
+      "nom": "Square de Berlin - Willy Brandt",
+      "x": -681,
+      "y": -83,
+      "rang": 3,
+      "etat": "rien de particulier",
+      "traits": [],
+      "sources": [],
+      "raison": "jardin de pelouses et d'arbres, ce n'est pas un édifice"
+    },
+    {
+      "osm": "w67029487",
+      "nom": "Square Jean Perrin",
+      "x": -694,
+      "y": -154,
+      "rang": 3,
+      "etat": "pas visible",
+      "traits": [],
+      "sources": [],
+      "raison": "au sud de l'aire (y -154), hors du cadre, derrière les arbres"
+    },
+    {
+      "osm": "w66768634",
+      "nom": "fontaine",
+      "x": -662,
+      "y": -48,
+      "rang": 3,
+      "etat": "rien de particulier",
+      "traits": [],
+      "sources": [],
+      "raison": "bassin allongé des jardins, sans sculpture relevée ; dessiné, avec son jet"
+    },
+    {
+      "osm": "w67036988",
+      "nom": "Fontaine du Cirque",
+      "x": -709,
+      "y": 87,
+      "rang": 2,
+      "etat": "à faire",
+      "traits": [
+        "bassin rond",
+        "vasque de pierre sur un pied",
+        "figures autour du fût"
+      ],
+      "sources": [
+        "docs/details-rondpoint.md"
+      ],
+      "tache": "T612",
+      "cout": "bassin et vasque nue posés ; figures : environ 600 triangles",
+      "note": "traits de mémoire, à vérifier sur photos libres"
+    },
+    {
+      "osm": "w67036993",
+      "nom": "Théâtre Guignol des Champs-Élysées",
+      "x": -808,
+      "y": 112,
+      "rang": 2,
+      "etat": "à faire",
+      "traits": [
+        "petite baraque de théâtre",
+        "rideau et fronton peints",
+        "bancs devant"
+      ],
+      "sources": [
+        "docs/details-rondpoint.md"
+      ],
+      "tache": "T612",
+      "cout": "environ 200 triangles",
+      "note": "traits de mémoire, à vérifier sur photos libres"
+    },
+    {
+      "osm": "n4376182293",
+      "nom": "Headstand",
+      "x": -962,
+      "y": -65,
+      "rang": 2,
+      "etat": "à faire",
+      "traits": [
+        "œuvre récente relevée dans le jardin",
+        "auteur et date à vérifier",
+        "probablement protégée"
+      ],
+      "sources": [
+        "docs/details-rondpoint.md"
+      ],
+      "tache": "T612",
+      "cout": "non dessinée : accord du propriétaire requis",
+      "note": "traits de mémoire, à vérifier sur photos libres"
+    },
+    {
+      "osm": "n9937755659",
+      "nom": "galerie marchande",
+      "x": -1030,
+      "y": 38,
+      "rang": 3,
+      "etat": "pas visible",
+      "traits": [],
+      "sources": [],
+      "raison": "au-delà de x -1000, au lieu `elysees`"
+    },
+    {
+      "osm": "n5311758420",
+      "nom": "Stèle à Jean Perrin",
+      "x": -720,
+      "y": -176,
+      "rang": 3,
+      "etat": "pas visible",
+      "traits": [],
+      "sources": [],
+      "raison": "au sud de l'aire (y -176), hors du cadre"
+    },
+    {
+      "osm": "w188108997",
+      "nom": "Palais de la découverte",
+      "x": -720,
+      "y": -251,
+      "rang": 3,
+      "etat": "pas visible",
+      "traits": [],
+      "sources": [],
+      "raison": "au sud (y -251), hors du cadre, derrière les arbres et les immeubles"
+    },
+    {
+      "osm": "w69329899",
+      "nom": "Hôtel d’Essling",
+      "x": -879,
+      "y": -246,
+      "rang": 3,
+      "etat": "pas visible",
+      "traits": [],
+      "sources": [],
+      "raison": "à y -246, hors du cadre, derrière les immeubles"
+    },
+    {
+      "osm": "n5058304039",
+      "nom": "boutique",
+      "x": -967,
+      "y": -73,
+      "rang": 3,
+      "etat": "rien de particulier",
+      "traits": [],
+      "sources": [],
+      "raison": "commerce ou hôtel sans traitement propre : front courant au premier jet"
+    },
+    {
+      "osm": "n14242331125",
+      "nom": "galerie",
+      "x": -862,
+      "y": 122,
+      "rang": 3,
+      "etat": "rien de particulier",
+      "traits": [],
+      "sources": [],
+      "raison": "commerce ou hôtel sans traitement propre : front courant au premier jet"
+    },
+    {
+      "osm": "n810252727",
+      "nom": "hôtel",
+      "x": -869,
+      "y": 143,
+      "rang": 3,
+      "etat": "rien de particulier",
+      "traits": [],
+      "sources": [],
+      "raison": "commerce ou hôtel sans traitement propre : front courant au premier jet"
+    },
+    {
+      "osm": "n14221789402",
+      "nom": "galerie, 9 Avenue Matignon",
+      "x": -839,
+      "y": 164,
+      "rang": 3,
+      "etat": "rien de particulier",
+      "traits": [],
+      "sources": [],
+      "raison": "commerce ou hôtel sans traitement propre : front courant au premier jet"
+    },
+    {
+      "nom": "Six bassins du Rond-Point",
+      "x": -896,
+      "y": -2,
+      "rang": 1,
+      "etat": "à faire",
+      "tache": "T612",
+      "traits": [
+        "six bassins ronds autour du carrefour",
+        "jets d'eau",
+        "six grands luminaires de métal et de cristal (auteurs vivants, 2019)"
+      ],
+      "cout": "bassins et jets posés ; les luminaires sont protégés : accord du propriétaire requis",
+      "sources": [
+        "docs/details-rondpoint.md"
+      ],
+      "note": "traits de mémoire, à vérifier sur photos libres"
+    },
+    {
+      "nom": "Hôtels du Rond-Point (n° 7 à 9, côté sud-ouest)",
+      "x": -920,
+      "y": -60,
+      "rang": 2,
+      "etat": "à faire",
+      "tache": "T612",
+      "traits": [
+        "hôtel particulier de pierre à un étage noble",
+        "grandes baies cintrées",
+        "comble mansardé"
+      ],
+      "cout": "façade d'atlas propre : environ 1 500 triangles",
+      "sources": [
+        "docs/details-rondpoint.md"
+      ],
+      "note": "traits de mémoire, à vérifier sur photos libres"
+    }
+  ]
+}

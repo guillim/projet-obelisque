@@ -1,0 +1,15 @@
+{
+ "//": "Écrit par lieu.py pepiniere --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-518, 910, -94, 1094],
+ "liste": [
+  {"osm": "w67725906", "nom": "Cercle National des Armées", "genre": "connu", "x": -529, "y": 955, "dist": 0, "vu": "oui", "facade": 99, "rang": 1},
+  {"osm": "n4070148957", "nom": "restaurant", "genre": "enseigne", "x": -405, "y": 1003, "dist": 0, "vu": "oui", "facade": 16, "rang": 2},
+  {"osm": "n5313859514", "nom": "Édicule Guimard", "genre": "œuvre", "x": -210, "y": 1045, "dist": 0, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "w67725937", "nom": "Centre Culturel Coréen", "genre": "culture", "x": -441, "y": 991, "dist": 1, "vu": "oui", "facade": 15, "rang": 2},
+  {"osm": "n14097587849", "nom": "NVO987 – Culture Visuelle Moderne et Contemporaine", "genre": "connu", "x": -263, "y": 1028, "dist": 29, "vu": "oui", "facade": 20, "rang": 2},
+  {"osm": "n12236167336", "nom": "Consulat général de Côte d'Ivoire", "genre": "ambassade", "x": -386, "y": 987, "dist": 0, "vu": "oui", "facade": 25, "rang": 3},
+  {"osm": "w67637716", "nom": "hôtel", "genre": "hôtel", "x": -372, "y": 985, "dist": 0, "vu": "oui", "facade": 8, "rang": 3},
+  {"osm": "r1069978", "nom": "Caserne de la Pépinière", "genre": "connu", "x": -497, "y": 981, "dist": 9, "vu": "non", "facade": 0, "rang": 3},
+  {"osm": "n5073615278", "nom": "hôtel, 3 Rue du Rocher", "genre": "hôtel", "x": -339, "y": 1076, "dist": 19, "vu": "non", "facade": 0, "rang": 3},
+  {"osm": "n13277553485", "nom": "hôtel", "genre": "hôtel", "x": -281, "y": 1019, "dist": 21, "vu": "non", "facade": 0, "rang": 3}
+ ]
+}

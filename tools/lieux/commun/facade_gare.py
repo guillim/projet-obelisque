@@ -13,12 +13,11 @@ import zones_royale_facades as A
 from repere import Repere
 from zones_outils import VERS_SOLEIL, Maille, lin
 
-CLAIR, PIERRE, OMBRE = (232, 224, 206), (221, 214, 199), (120, 112, 98)
+CLAIR, PIERRE, OMBRE, SOCLE = (232, 224, 206), (221, 214, 199), (120, 112, 98), (188, 180, 164)
 Z0, H = MA.Z_TON + 3 * MA.H_TON, 3.0
 PORTE, VERRIERE, BAIE, CANNELE, BALUSTRE, DENTS = (0, 3.0), (3.0, 6.0), (6.0, 7.8), (8.0, 8.8), (9.0, 15.0), (9.0, 15.0)   # u des pièces, de Z0 à Z0 + 3
-DORE = (232, 190, 120)
 CADRANS = [(15.88 + 1.42 * (k % 5), Z0 + 0.75 + 1.46 * (k // 5), 1.36) for k in range(10)]   # T453 : dix cadrans (centre, côté), et un verre nu
-GLACE = (22.65, Z0 + 1.5)
+GLACE = (22.65, Z0 + 1.5)                       # le verre de l'ancien dôme : plus lu depuis T581, gardé parce que l'atlas doit rester celui du paquet `haussmann` (t402-raccord)
 FACE = (3.5, 2.9, 2.2)                          # le relief est à facettes : sa normale vraie tourne le dos au soleil, son gain rejoint la pierre du mur
 
 
@@ -35,7 +34,6 @@ class Monuments(MA.Maisons):
 
     def cadran_neuf(self, pts, n, uv): self.lisse(pts, [n] * len(pts), uv)
 
-    def glace(self, pts, normales): self.lisse(pts, normales, [GLACE] * len(pts))
 
     def cadrans(self, T):
         """T453 : cadrans clairs sans marque, à chiffres, à traits romains ou à points, chacun à son heure ; et un carré de verre nu."""
@@ -130,10 +128,11 @@ class Dessin:
             FA = self.FA; FA.VT.vitre(self, q, Q, m, l, seuil, haut, d + creux); garde = FA.soleil, FA.dos, FA.ombre; FA.soleil, FA.dos, FA.ombre = (FA.loin[k] for k in ('soleil', 'dos', 'ombre')); q = q.loin
             self.face(Q, [(q[0] + 0.03 + (q[1] - q[0] - 0.06) * (s - a) / l, Z0 + 0.03 + 2.94 * (z - seuil) / (haut - seuil)) for s, z in Q], d + creux); FA.soleil, FA.dos, FA.ombre = garde
         elif q: self.face(Q, [(q[0] + 0.03 + (q[1] - q[0] - 0.06) * (s - a) / l, Z0 + v[0] + 0.03 + (v[1] - v[0] - 0.06) * (z - seuil) / (haut - seuil)) for s, z in Q], d + creux)
+        if not creux: return                                                     # T557 : étage haut, la croisée sculptée de l'atlas à fleur de mur
         for (s, y), (t, z) in zip(Q, Q[1:]):
             R.plan([(s, d, y), (t, d, z), (t, d + creux, z), (s, d + creux, y)], PIERRE, (m - (s + t) / 2, 0, (seuil + haut) / 2 - (y + z) / 2), 0.9)
             if cadre: g = lambda x, h: (m + (x - m) * (1 + cadre / r), h if h <= zs + 1e-6 and rond else zs + (h - zs) * (1 + cadre / r) if rond else h + (cadre if h > seuil else 0)); (s2, y2), (t2, z2) = g(s, y), g(t, z); R.plan([(s, d - 0.08, y), (t, d - 0.08, z), (t2, d - 0.08, z2), (s2, d - 0.08, y2)], CLAIR, (0, -1, 0))
-        if seuil > z0 + 0.05: R.bloc(a - 0.2, d - 0.18, b + 0.2, d + creux, seuil - 0.16, seuil, CLAIR, 'hs')
+        if seuil > z0 + 0.05: R.bloc(a - 0.2, d - 0.18, b + 0.2, d + creux, seuil - 0.16, seuil, CLAIR, 's' if seuil > 5.0 else 'hs')      # le dessus d'un appui haut ne se voit pas de la rue
         if rond and cle: R.bloc(m - 0.2, d - 0.2, m + 0.2, d, haut - 0.05, haut + 0.55, CLAIR, 'soe')
 
     def trame(self, x0, x1, nb, z0, z1, d=0.0, mur=None, **b):
@@ -144,7 +143,7 @@ class Dessin:
 
     def corniche(self, x0, x1, z, h, e, d=0.0, dents=False):
         """Bandeau saillant, son ombre peinte dessous, ses denticules."""
-        self.R.bloc(x0 - e * 0.5, d - e, x1 + e * 0.5, d + 0.05, z, z + h, CLAIR, 'hbsoe'); self.pan(x0, x1, z - 0.35, z, self.sombre, d - 0.03)
+        self.R.bloc(x0 - e * 0.5, d - e, x1 + e * 0.5, d + 0.05, z, z + h, CLAIR, 'hbsoe' if z < 5 else 'bsoe'); self.pan(x0, x1, z - 0.35, z, self.sombre, d - 0.03)
         if dents: self.suite(x0, x1, z - 0.8, z, DENTS, d - 0.12, (1.2, 2.0))
 
     def pilastre(self, x, l, z0, z1, d=0.0, e=0.24):
@@ -199,7 +198,7 @@ def gare(FA, R, v):
     D = Dessin(FA, R); H_, h = v['haut'], v['haut_centre']; c0, c1, av = v['centre']; est, ouest = v['pavillons']; nb = v['baies']; p = (c1 - c0) / nb; pieds = [(c0, -av, c1, -av)]
     for a, b in (est, ouest): pavillon(D, a, b, H_); pieds.append((a, 0, b, 0))
     d = -av; D.trame(c0, c1, nb, 0, 6.3, d, D.refend, l=3.5, seuil=0.0, haut=5.55, q=lambda i: VT.HALL if 4 <= i <= 10 and i != 7 else VT.FERMEE, creux=0.5); D.corniche(c0, c1, 6.3, 0.6, 0.5, d)
-    D.trame(c0, c1, nb, 6.9, 12.4, d, l=3.0, seuil=7.9, haut=11.5, q=VT.VERRIERE, creux=0.5); D.corniche(c0, c1, 12.4, 0.4, 0.35, d); D.trame(c0, c1, nb, 12.8, h - 0.7, d, l=1.9, seuil=13.15, haut=14.95, q=BAIE, creux=0.45, n=4, cle=False, cadre=0)
+    D.trame(c0, c1, nb, 6.9, 12.4, d, l=3.0, seuil=7.9, haut=11.5, q=VT.VERRIERE, creux=0.5); D.corniche(c0, c1, 12.4, 0.4, 0.35, d); D.trame(c0, c1, nb, 12.8, h - 0.7, d, l=1.9, seuil=13.15, haut=14.95, q=BAIE, creux=0, n=4, cle=False, cadre=0)
     for i in range(nb + 1):
         x = min(max(c0 + i * p, c0 + 0.45), c1 - 0.45); D.pilastre(x, 0.85, 6.9, 12.4, d)
         if i % 2 == 0: D.medaillon(x, 14.0, 0.62, d)
@@ -208,10 +207,14 @@ def gare(FA, R, v):
     R.plan([(c0, -av, h), (c1, -av, h), (c1, 7, h), (c0, 7, h)], GA.ZINC, (0, 0, 1)); R.plan([(c0, 7, h), (c1, 7, h), (c1, 24, h + 6.5), (c0, 24, h + 6.5)], GA.VERRE_CLAIR, (0, -0.4, 1))
     for i in range(nb + 1): x = c0 + i * p; R.plan([(x - 0.12, 7, h + 0.1), (x + 0.12, 7, h + 0.1), (x + 0.12, 24, h + 6.6), (x - 0.12, 24, h + 6.6)], GA.METAL, (0, -0.4, 1))
     for a, b in ((c1, est[0]), (ouest[1], c0)):
-        e = v['retrait']; D.trame(a, b, 3, 0, 6.5, e, D.refend, l=3.5, seuil=0.0, haut=5.5, q=VT.FERMEE, creux=0.5); D.corniche(a, b, 6.5, 0.5, 0.35, e); D.trame(a, b, 3, 7.0, 13.0, e, l=2.2, seuil=8.1, haut=12.0, q=VT.VERRIERE); D.trame(a, b, 3, 13.0, h + 1.2, e, l=1.8, seuil=13.6, haut=h, q=BAIE, cle=False, cadre=0.16)
+        e = v['retrait']; D.trame(a, b, 3, 0, 6.5, e, D.refend, l=3.5, seuil=0.0, haut=5.5, q=VT.FERMEE, creux=0.5); D.corniche(a, b, 6.5, 0.5, 0.35, e); D.trame(a, b, 3, 7.0, 13.0, e, l=2.2, seuil=8.1, haut=12.0, q=VT.VERRIERE); D.trame(a, b, 3, 13.0, h + 1.2, e, l=1.8, seuil=13.6, haut=h, q=BAIE, creux=0, cle=False, cadre=0)
         D.corniche(a, b, h + 1.2, 0.7, 0.7, e, True); D.balustrade(a, b, h + 1.9, 3, e - 0.3); pieds.append((a, e, b, e)); R.plan([(a, e, h + 2), (b, e, h + 2), (b, 20, h + 4), (a, 20, h + 4)], GA.ZINC, (0, -0.1, 1))
     for x, y0, y1, k, sg in ((c0, -av, 7, h, -1), (c1, -av, 7, h, 1), (est[0], 0, 16, H_, -1), (ouest[1], 0, 16, H_, 1)): R.plan([(x, y0, 0), (x, y1, 0), (x, y1, k), (x, y0, k)], PIERRE, (sg, 0, 0))
-    for a, b in (est, ouest): FA.VT.miroir(D, a - 22, b + 22, 40.0, 0.55, 5.0 * (a < 0))   # T453 : de loin en près, les reflets des façades d'en face
+    # T453 : de loin en près, les reflets des façades d'en face. T731 : à l'est, le panneau dépassait du flanc de 15 m et barrait la rue d'Amsterdam ;
+    # il s'arrête 0,8 m avant le flanc et revient le long de lui jusqu'à la façade
+    FA.VT.miroir(D, ouest[0] - 22, ouest[1] + 22, 40.0, 0.55, 5.0)
+    (fx, fd), bord = v['flancs'][0], lambda d: est[1] - 0.8 + (fx - est[1]) * d / fd
+    FA.VT.miroir(D, est[0] - 22, bord(40.0), 40.0, 0.55, 5.0); FA.VT.retour(D, [(bord(d), d) for d in (40.0, 16.0, 6.0, 1.0)], 40.0, 0.55, 5.0)
     FA.VT.miroir(D, c0 - 6, c1 + 6, 17.5, 0.82, 2.0)
     for a, b in (((est[1], 0), v['flancs'][0]), (v['flancs'][1], (ouest[0], 0))):          # les longs côtés, sur les rues qui montent
         S = Repere(FA.P, *R.p(*a), R.rot + math.atan2(b[1] - a[1], b[0] - a[0])); F = Dessin(FA, S); L = math.dist(a, b); k = max(1, round(L / 6.0)); q, w = croisee(4)
@@ -224,10 +227,10 @@ def gare(FA, R, v):
 def hotel(FA, R, L, H_, k0, prof):
     """Un côté de l'hôtel en îlot : arcades vitrées, entresol, étages à croisées, deux balcons filants, comble d'ardoise à lucarnes."""
     D = Dessin(FA, R, 0); nb = max(3, round(L / 4.6)); p = L / nb; r = 6.0; e = (H_ - 0.8 - r) / 4
-    D.trame(0, L, nb, 0, 5.5, l=3.0, seuil=0.0, haut=4.9, q=VT.FERMEE, creux=0.45, cadre=0.2, n=5); D.corniche(0, L, 5.5, 0.5, 0.35)
+    D.trame(0, L, nb, 0, 5.5, l=3.0, seuil=0.0, haut=4.9, q=VT.FERMEE, creux=0.45, cadre=0.0 if k0 % 2 else 0.2, n=5, cle=not k0 % 2); D.corniche(0, L, 5.5, 0.5, 0.35)      # T557 : les deux flancs, sur des rues étroites, sans archivolte
     for k in range(4):
         z = r + k * e; q, v = croisee((k * 7 + k0) % 16, k == 1)
-        D.trame(0, L, nb, z, z + e, l=1.7 - 0.1 * k, seuil=z + (0.15 if k in (0, 3) else 0.55), haut=z + e - 0.75, q=q, creux=0.38, rond=False, v=v, cadre=0.18 if k < 1 else 0)
+        D.trame(0, L, nb, z, z + e, l=1.7 - 0.1 * k, seuil=z + (0.15 if k in (0, 3) else 0.55), haut=z + e - 0.75, q=q, creux=0 if k or k0 % 2 else 0.38, rond=False, v=v, cadre=0 if k or k0 % 2 else 0.18)
         if k in (0, 3):                                                          # balcon filant : dalle, consoles, garde-corps de fonte
             R.bloc(0.1, -0.75, L - 0.1, 0, z - 0.14, z + 0.04, CLAIR, 'hbsoe'); D.face([(0.1, z), (L - 0.1, z), (L - 0.1, z + 1.0), (0.1, z + 1.0)], [(0, A.Z_FER + 0.02), (L, A.Z_FER + 0.02), (L, A.Z_FER + 0.97), (0, A.Z_FER + 0.97)], -0.7)
     for x in (0.45, L - 0.45): D.pilastre(x, 0.9, r, H_ - 0.8)
@@ -238,23 +241,43 @@ def hotel(FA, R, L, H_, k0, prof):
 
 
 def front_bas(FA, R, L, H_, prof=12.0):
-    """Front néoclassique bas : rez-de-chaussée à refends et baies cintrées, étage noble à entablements, attique ; au milieu, une porte
-    entre deux paires de colonnes, sous un fronton."""
-    D = Dessin(FA, R); nb = max(3, round(L / 4.6)) | 1; p = L / nb; c = nb // 2; q, v = croisee(3)
+    """Lycée de 1804 et 1865 (T557, d'après photos) : arcades à refends et à grilles sur un soubassement, un seul étage de croisées séparées par des
+    médaillons à buste, porte bleue entre deux colonnes sous un fronton, drapeaux, attique à horloge et clocheton sur le toit bas."""
+    D = Dessin(FA, R); nb = max(3, round(L / 4.1)) | 1; p = L / nb; c = nb // 2; m = L / 2; z1 = 6.3
     for i in range(nb):
-        a, b = i * p, (i + 1) * p; m = (a + b) / 2; pr = i == c
-        for za, zb, s, t, l, rond, w, mur in ((0, 5.4, 0.0 if pr else 1.3, 4.7 if pr else 4.3, 2.7 if pr else 1.7, True, PORTE if pr else BAIE, D.refend), (5.9, 11.6, 6.9, 10.4, 1.6, False, None, None), (11.6, H_ - 0.7, 12.7, 14.9, 1.4, False, None, None)):
-            u = croisee((i * 7 + int(za)) % 16); D.pan(a, m - l / 2, za, zb, mur); D.pan(m + l / 2, b, za, zb, mur); D.baie(m, l, s, t, w or u[0], 0.4, rond, z0=za, z1=zb, mur=mur, v=(0.0, 3.0) if w else u[1], cadre=0.2, n=6)
-        R.bloc(m - 1.2, -0.28, m + 1.2, 0, 10.75, 10.95, CLAIR, 'hbsoe')
-    D.corniche(0, L, 5.4, 0.5, 0.3); R.bloc(0, -0.15, L, 0, 11.6, 11.85, CLAIR, 'hbs'); D.corniche(0, L, H_ - 0.7, 0.7, 0.75, dents=True); m = (c + 0.5) * p
-    for s in (-2.15, 2.15): R.prisme(m + s, -0.45, 0.36, 0.31, 0.5, 5.0, 9, CLAIR); R.bloc(m + s - 0.5, -0.9, m + s + 0.5, 0, 0, 0.5, PIERRE, 'hsoe'); R.bloc(m + s - 0.45, -0.85, m + s + 0.45, 0, 5.0, 5.4, CLAIR, 'bsoe')
-    [R.solide(m + s, -0.45, 0.5, 0.45, 'zone-pavillon', 5.4) for s in (-2.15, 2.15)]
-    R.bloc(m - 2.9, -1.0, m + 2.9, 0, 5.4, 5.95, CLAIR, 'hbsoe'); R.plan([(m - 2.9, -1.0, 5.95), (m + 2.9, -1.0, 5.95), (m, -1.0, 7.0)], CLAIR, (0, -1, 0)); [R.plan([(m + s * 2.9, -1.0, 5.95), (m, -1.0, 7.0), (m, 0, 7.0), (m + s * 2.9, 0, 5.95)], GA.ZINC, (s * 0.4, 0, 1)) for s in (-1, 1)]
-    D.ardoise(0, L, H_, 0, L, prof / 2, 3.0); [R.plan([(x, 0, 0), (x, prof, 0), (x, prof, H_), (x, prof / 2, H_ + 3.0), (x, 0, H_)], PIERRE, (s, 0, 0)) for x, s in ((0, -1), (L, 1))]
+        a, b = i * p, (i + 1) * p; x = (a + b) / 2; pr = i == c; l, q = (2.5, None) if pr else (1.9, BAIE); u, w = croisee((i * 5 + 1) % 16)
+        D.pan(a, x - l / 2, 0, z1, D.refend); D.pan(x + l / 2, b, 0, z1, D.refend); D.baie(x, l, 0.0 if pr else 2.3, 4.4 if pr else 5.3, q, 0.35, not pr, z0=0, z1=z1, mur=D.refend, cadre=0.0 if pr else 0.34, n=6)
+        D.pan(a, x - 0.8, z1 + 0.5, H_ - 0.7); D.pan(x + 0.8, b, z1 + 0.5, H_ - 0.7); D.baie(x, 1.6, z1 + 1.5, H_ - 2.0, u, 0.36, False, z0=z1 + 0.5, z1=H_ - 0.7, v=w, cadre=0.24)
+        if not pr: [R.plan([(x + s, 0.06, 2.4), (x + s + 0.04, 0.06, 2.4), (x + s + 0.04, 0.06, 5.2 - abs(s) * 0.7), (x + s, 0.06, 5.2 - abs(s) * 0.7)], GA.FER, (0, -1, 0)) for s in (-0.72, -0.4, -0.08, 0.24, 0.56)]; R.bloc(x - 0.95, -0.02, x + 0.95, 0.08, 3.9, 3.98, GA.FER, 'h')
+        if i: buste(R, a, z1 + 3.5, 0.62)
+    R.bloc(0, -0.12, L, 0, 0, 1.5, SOCLE, 'h'); D.corniche(0, L, z1, 0.5, 0.34); D.corniche(0, L, H_ - 0.7, 0.7, 0.7, dents=True)
+    # la porte : vantaux bleus à panneaux, colonnes, entablement, fronton
+    R.plan([(m - 1.25, 0.34, 0), (m + 1.25, 0.34, 0), (m + 1.25, 0.34, 4.4), (m - 1.25, 0.34, 4.4)], (34, 62, 104), (0, -1, 0)); R.bloc(m - 0.03, 0.28, m + 0.03, 0.34, 0, 4.4, (22, 42, 74), 'oe')
+    for s in (-0.63, 0.63):
+        for za, zb in ((0.3, 1.3), (1.5, 3.0), (3.2, 4.2)): R.plan([(m + s - 0.42, 0.31, za), (m + s + 0.42, 0.31, za), (m + s + 0.42, 0.31, zb), (m + s - 0.42, 0.31, zb)], (48, 82, 130), (0, -1, 0))
+    for s in (-1.8, 1.8): R.prisme(m + s, -0.45, 0.34, 0.29, 0.6, 4.6, 8, CLAIR); R.bloc(m + s - 0.46, -0.9, m + s + 0.46, 0, 0, 0.6, PIERRE, 'hsoe'); R.bloc(m + s - 0.44, -0.86, m + s + 0.44, 0, 4.6, 4.95, CLAIR, 'bsoe'); R.solide(m + s, -0.45, 0.46, 0.45, 'zone-pavillon', 5.4)
+    R.bloc(m - 2.5, -0.95, m + 2.5, 0, 4.95, 5.55, CLAIR, 'hbsoe'); R.plan([(m - 2.7, -1.0, 5.55), (m + 2.7, -1.0, 5.55), (m, -1.0, 6.75)], CLAIR, (0, -1, 0)); R.plan([(m - 1.9, -1.02, 5.72), (m + 1.9, -1.02, 5.72), (m, -1.02, 6.5)], PIERRE, (0, -1, 0), 0.8); [R.plan([(m + s * 2.8, -1.05, 5.55), (m, -1.05, 6.82), (m, 0, 6.82), (m + s * 2.8, 0, 5.55)], GA.ZINC, (s * 0.4, 0, 1)) for s in (-1, 1)]
+    for s, T in ((-1, ((38, 66, 150), (240, 240, 236), (196, 44, 48))), (1, ((40, 62, 140),) * 3)):       # deux drapeaux au-dessus du fronton
+        x = m + s * 1.5; R.plan([(x - 0.03, -0.9, 7.0), (x + 0.03, -0.9, 7.0), (x + s * 0.5 + 0.03, -1.5, 9.2), (x + s * 0.5 - 0.03, -1.5, 9.2)], (196, 160, 90), (0, -1, 0))
+        for k, t in enumerate(T): a = x + s * (0.45 - 0.06 * k); y = 9.05 - 0.55 * k; [R.plan([(a, -1.45 + 0.12 * k, y), (a + s * 0.7, -1.4 + 0.12 * k, y - 0.35), (a + s * 0.62, -1.4 + 0.12 * k, y - 0.9), (a - s * 0.06, -1.45 + 0.12 * k, y - 0.55)], t, (0, v, 0)) for v in (-1, 1)]
+    # l'attique à horloge, puis le clocheton
+    R.bloc(m - 1.7, -0.3, m + 1.7, 1.5, H_, H_ + 2.1, CLAIR, 'hsoe'); [R.plan([(m + s * 1.7, -0.3, H_), (m + s * 3.0, -0.3, H_), (m + s * 1.7, -0.3, H_ + 1.5)], PIERRE, (0, -1, 0)) for s in (-1, 1)]; GA.cadran(R, m, H_ + 1.15, 0.72, -0.32)
+    R.bloc(m - 1.95, -0.5, m + 1.95, 1.6, H_ + 2.1, H_ + 2.35, CLAIR, 'hbsoe'); R.plan([(m + 1.9 * math.cos(math.pi * k / 8), -0.48, H_ + 2.35 + 0.75 * math.sin(math.pi * k / 8)) for k in range(9)], CLAIR, (0, -1, 0))
+    y, z = 3.2, H_ + 1.2; bleu, or_ = (76, 88, 108), (206, 176, 112); R.prisme(m, y, 1.5, 1.35, z, z + 2.6, 8, bleu); R.prisme(m, y, 1.6, 1.6, z + 2.6, z + 2.85, 8, CLAIR, True); R.prisme(m, y, 0.72, 0.72, z + 2.85, z + 5.0, 8, (40, 46, 56))
+    for k in range(8): a = math.pi * k / 4; R.prisme(m + 1.05 * math.cos(a), y + 1.05 * math.sin(a), 0.13, 0.13, z + 2.85, z + 5.0, 3, CLAIR)
+    for r0, r1, za, zb in ((1.45, 1.45, 5.0, 5.25), (1.35, 1.0, 5.25, 6.0), (1.0, 0.35, 6.0, 6.6), (0.3, 0.22, 6.6, 7.1), (0.12, 0.0, 7.1, 8.4)): R.prisme(m, y, r0, r1, z + za, z + zb, 8 if r0 > 0.2 else 4, or_ if r0 < 0.2 else CLAIR if za == 5.0 else bleu, za == 5.0)
+    D.ardoise(0, L, H_, 0, L, prof / 2, 2.4); [R.plan([(x, 0, 0), (x, prof, 0), (x, prof, H_), (x, prof / 2, H_ + 2.4), (x, 0, H_)], PIERRE, (s, 0, 0)) for x, s in ((0, -1), (L, 1))]
+
+
+def buste(R, x, z, r):
+    """Médaillon rond à tête de pierre, sans portrait."""
+    rond = lambda q, e, c, n=9: R.plan([(x + q * math.cos(2 * math.pi * k / n), -e, z + q * math.sin(2 * math.pi * k / n)) for k in range(n)], c, (0, -1, 0))
+    rond(r, 0.08, CLAIR); rond(r * 0.8, 0.1, (150, 140, 122)); R.plan([(x - r * 0.5, -0.13, z - r * 0.62), (x + r * 0.5, -0.13, z - r * 0.62), (x + r * 0.34, -0.17, z - r * 0.2), (x - r * 0.34, -0.17, z - r * 0.2)], CLAIR, (0, -1, 0)); R.plan([(x + r * 0.27 * math.cos(math.pi * k / 3), -0.2, z + r * 0.2 + r * 0.38 * math.sin(math.pi * k / 3)) for k in range(6)], CLAIR, (0, -1, 0))
 
 
 def bouche_passage(FA, R, L, H_, prof=7.0):
-    """Entrée d'un passage couvert : une haute arche, la galerie derrière sous un berceau de verre à arcs de fer, ses boutiques éclairées."""
+    """Entrée d'un passage couvert : une haute arche, la galerie derrière sous un berceau de verre à arcs de fer. T557 : ses
+    vitrines, son nom et son fond viennent de boutiques.py `entree`."""
     r, zn = 2.7, 4.6; m = L / 2; D = Dessin(FA, R); D.pan(0, m - r, 0, 8.4, D.refend); D.pan(m + r, L, 0, 8.4, D.refend); D.baie(m, 2 * r, 0.0, zn + r, None, 0.5, z1=8.4, mur=D.refend, cadre=0.4, n=12); D.corniche(0, L, 8.4, 0.5, 0.45)
     for s in (-1, 1): D.pilastre(m + s * (r + 0.95), 0.8, 0.0, 8.0)
     for za, s, t in ((8.9, 9.8, 12.4), (12.9, 13.6, 16.1), (16.6, 17.3, 19.7), (20.2, 20.9, H_ - 1.3)):
@@ -265,6 +288,4 @@ def bouche_passage(FA, R, L, H_, prof=7.0):
         (a, y), (b, z) = arc(k), arc(k + 1); R.plan([(a, 0.5, y), (b, 0.5, z), (b, prof, z), (a, prof, y)], (206, 214, 210) if 1 < k < 6 else (176, 166, 146), (m - (a + b) / 2, 0, -1), 1.3)
         for i in range(5): (a2, y2), (b2, z2) = arc(k, r - 0.3), arc(k + 1, r - 0.3); q = 0.7 + i * 1.5; R.plan([(a, q, y), (b, q, z), (b2, q, z2), (a2, q, y2)], GA.FER, (0, -1, 0))
     for s, x in ((1, m - r + 0.1), (-1, m + r - 0.1)):
-        for i in range(2): y = 0.8 + i * 3.1; R.plan([(x, y, 0.5), (x, y + 2.7, 0.5), (x, y + 2.7, 3.4), (x, y, 3.4)], DORE, (s, 0, 0), 0.8)
         R.plan([(x - s * 0.02, 0.5, 0), (x - s * 0.02, prof, 0), (x - s * 0.02, prof, zn), (x - s * 0.02, 0.5, zn)], (92, 62, 44), (s, 0, 0))
-    D.piece(m - r, m + r, 0, zn + r, PORTE, prof - 0.1)

@@ -139,6 +139,11 @@ function limb(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, sides:
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate(a.x, a.y, a.z);
   return g;
 }
+/** T506 : le pied de chaque tronçon reprend la tête du précédent, qui n'a pas la même pente : un cheveu de jour en faisait le tour. */
+function souder(l: THREE.BufferGeometry[], sides: number): THREE.BufferGeometry[] {
+  for (let k = 1; k < l.length; k++) { const a = l[k - 1].attributes.position, b = l[k].attributes.position; for (let i = 0; i <= sides; i++) b.setXYZ(sides + 1 + i, a.getX(i), a.getY(i), a.getZ(i)); }
+  return l;
+}
 /** Bois d'un arbre (T250). Près : tronc à 8 pans évasé au pied, un peu courbe, puis une fourche de trois branches coudées qui
  *  montent jusque dans la voûte de feuilles (96 triangles) : rien ne les replie, de près comme de loin. Loin : le tronc seul,
  *  3 pans, prolongé plus haut (`BOIS.loin`) derrière la coque de l'image (18 triangles). Normales lisses (le tronc se lit
@@ -149,13 +154,13 @@ export function treeWood(pres = false): THREE.BufferGeometry {
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const Y0 = 3.0, Y1 = 5.9, top = V(0.08, Y0, 0), rt = 0.23;
   // T397 : loin, trois pans (à 15 pixels de large on n'en voit pas plus) mais un pied évasé et un fût qui s'amincit jusque dans la couronne
-  if (!pres) parts.push(limb(V(0, 0, 0), V(0.02, 0.8, 0.02), 0.42, 0.29, 3), limb(V(0.02, 0.8, 0.02), V(0.1, 3.2, 0.05), 0.29, 0.22, 3), limb(V(0.1, 3.2, 0.05), V(0.08, Y1 + 1.2, 0), 0.22, 0.045, 3));
+  if (!pres) parts.push(...souder([limb(V(0, 0, 0), V(0.02, 0.8, 0.02), 0.42, 0.29, 3), limb(V(0.02, 0.8, 0.02), V(0.1, 3.2, 0.05), 0.29, 0.22, 3), limb(V(0.1, 3.2, 0.05), V(0.08, Y1 + 1.2, 0), 0.22, 0.045, 3)], 3));
   else {
-    parts.push(limb(V(0, 0, 0), V(0.01, 0.45, 0), 0.47, 0.31, 8), limb(V(0.01, 0.45, 0), V(0.05, 1.8, 0.03), 0.31, 0.265, 8), limb(V(0.05, 1.8, 0.03), top, 0.265, rt, 8));
+    parts.push(...souder([limb(V(0, 0, 0), V(0.01, 0.45, 0), 0.47, 0.31, 8), limb(V(0.01, 0.45, 0), V(0.05, 1.8, 0.03), 0.31, 0.265, 8), limb(V(0.05, 1.8, 0.03), top, 0.265, rt, 8)], 8));
     for (let i = 0; i < 3; i++) {
       const a = i * Math.PI * 2 / 3 + 0.4 + r() * 0.5, d = i ? 1.15 + r() * 0.3 : 0.7, r0 = i ? 0.15 : 0.19;
       const mi = V(top.x + Math.cos(a) * d * 0.5, Y0 + 1.25 + r() * 0.3, top.z + Math.sin(a) * d * 0.5), fin = V(top.x + Math.cos(a) * d, Y1, top.z + Math.sin(a) * d);
-      parts.push(limb(V(top.x, Y0 - 0.15, top.z), mi, r0, r0 * 0.75, 4), limb(mi, fin, r0 * 0.75, 0.07, 4));
+      parts.push(...souder([limb(V(top.x, Y0 - 0.15, top.z), mi, r0, r0 * 0.75, 4), limb(mi, fin, r0 * 0.75, 0.07, 4)], 4));
     }
   }
   return mergeGeometries(parts.map(g => {

@@ -39,8 +39,8 @@ function drive(dx: number, dy: number, face: number, t: number): { nose: number;
 }
 
 describe('ouvertures fermées (T33a)', () => {
-  it('seize volumes fixes et six lisses, dans les quatre ouvertures, loin des files, des zones de promenade et des points de jeu', () => {
-    expect(CLOSURE_BOXES.length).toBe(16); expect(closures().length).toBe(22);
+  it('vingt-quatre volumes fixes et dix lisses, dans les quatre ouvertures et les deux sorties est (T501), loin des files, des zones de promenade et des points de jeu', () => {
+    expect(CLOSURE_BOXES.length).toBe(24); expect(closures().length).toBe(34);
     const pts: [number, number][] = [...CAR_SPAWNS.map(c => [c[0], c[1]] as [number, number]), ...Array.from({ length: 18 }, (_, i) => spawnPoint(i).slice(0, 2) as [number, number]), ...COINS, ...BALLOON_SPOTS];
     for (const s of closures()) {
       if (s.kind !== 'box') throw new Error('boîte attendue');
@@ -48,7 +48,8 @@ describe('ouvertures fermées (T33a)', () => {
       // dans une ouverture, au-delà de la ligne des trottoirs ; dans l'aire de jeu (le volume d'une lisse déborde exprès au nord)
       const inN = s.y > EDGE.north && Math.abs(s.x) + s.hw <= EDGE.royaleHalf + 1e-6, inS = s.y < EDGE.south && Math.abs(s.x) + s.hw <= EDGE.bridgeHalf + 1e-6;
       const inE = s.x > EDGE.east && Math.abs(s.y) + s.hh <= EDGE.gateHalf + 1e-6, inW = s.x < EDGE.west && Math.abs(s.y) + s.hh <= EDGE.avenueHalf + 0.5 + 1e-6;   // les lignes de séparateurs et leurs bouchons dépassent l'avenue de 0,5 m
-      expect([inN, inS, inE, inW].filter(Boolean).length, s.tag).toBe(1);
+      const angle = s.x > EDGE.east && Math.abs(s.y) - s.hh >= 158.4 && Math.abs(s.y) + s.hh <= WORLD.halfH + 1e-6;
+      expect([inN, inS, inE, inW, angle].filter(Boolean).length, s.tag).toBe(1);
       if (!arm) expect(Math.abs(s.x) + s.hw).toBeLessThanOrEqual(WORLD.halfW + 1e-6);
       if (!arm) expect(Math.abs(s.y) + s.hh).toBeLessThanOrEqual(WORLD.halfH + 1e-6);
       for (const [px, py] of pts) expect(Math.abs(px - s.x) > s.hw + 3 || Math.abs(py - s.y) > s.hh + 3).toBe(true);

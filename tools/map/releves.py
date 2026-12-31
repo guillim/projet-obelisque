@@ -21,10 +21,20 @@ sys.path.insert(0, HERE)
 import extract as E  # noqa: E402  (chargement de l'extrait, anneaux, simplification)
 from zones import projection  # noqa: E402
 from fiches import fiches  # noqa: E402  (zones.py ajoute tools/lieux/commun au chemin)
+import opencities as OC  # noqa: E402
 
 # bbox du téléchargement (degrés) et cadre gardé (mètres du jeu : x0, x1, y0, y1) : dans la fiche de chaque lieu
-LIEUX = {n: f['paquet']['releve'] for n, f in fiches().items()}
+LIEUX = {n: f['paquet']['releve'] for n, f in fiches().items() if 'releve' in f['paquet']}
+# Louvre (T491) : relevés avant les fiches
+for n, b, c in [('carrousel', [2.32687, 48.86003, 2.33452, 48.86483], [560, 1000, -190, 190]),
+                ('louvre', [2.33141, 48.8583, 2.33973, 48.86374], [940, 1400, -210, 240]),
+                ('carree', [2.33692, 48.85816, 2.34194, 48.86181], [1350, 1600, -130, 200]),
+                ('rivoli', [2.32277, 48.85994, 2.34272, 48.8678], [90, 1600, 90, 330]),
+                ('quai', [2.31874, 48.85662, 2.34004, 48.86467], [-40, 1600, -320, -120])]:
+    LIEUX.setdefault(n, {'bbox': b, 'cadre': c})
 API = 'https://api.openstreetmap.org/api/0.6/map?bbox='
+# l'API refuse au-delà de 50 000 nœuds (rivoli, quai) : repli sur un miroir d'Overpass
+OVERPASS = 'https://overpass.private.coffee/api/interpreter?data='
 VILLE = 'https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/%s/exports/json?where=%s'
 # jeu de la Ville : (identifiant, champ de position)
 JEUX = {
@@ -89,11 +99,16 @@ def lire(url, essais=5):
 
 def telecharger(lieu, dossier):
     o, s, e, n = LIEUX[lieu]['bbox']
-    open(os.path.join(dossier, lieu + '.osm'), 'wb').write(lire(API + f'{o},{s},{e},{n}'))
+    try: osm = lire(API + f'{o},{s},{e},{n}')
+    except urllib.error.HTTPError as x:
+        if x.code != 400: raise
+        osm = lire(OVERPASS + urllib.parse.quote(f'[out:xml][timeout:100];(node({s},{o},{n},{e});way({s},{o},{n},{e});rel({s},{o},{n},{e}););(._;>;);out body;'))
+    open(os.path.join(dossier, lieu + '.osm'), 'wb').write(osm)
     d = os.path.join(dossier, lieu + '-ville'); os.makedirs(d, exist_ok=True)
     for nom, (jeu, champ) in JEUX.items():
         ou = f'in_bbox({champ},{s},{o},{n},{e})'
         open(os.path.join(d, nom + '.json'), 'wb').write(lire(VILLE % (jeu, urllib.parse.quote(ou))))
+    if LIEUX[lieu].get('opencities'): OC.telecharger(dossier)
 
 
 def relever(lieu, dossier):
@@ -101,28 +116,30 @@ def relever(lieu, dossier):
     R = lambda p: [round(p[0], 1), round(p[1], 1)]
     dedans = lambda pts: any(x0 <= x <= x1 and y0 <= y <= y1 for x, y in pts)
     nodes, ntags, ways, rels = E.load(os.path.join(dossier, lieu + '.osm'))
-    out = collections.defaultdict(list)
+    out = collections.defaultdict(list); batis = []
 
-    def ranger(t, forme):
+    def ranger(t, forme, ident=None):
         if any(t.get(k) for k in ('indoor', 'tunnel')) or t.get('location') == 'underground' or t.get('layer', '0').startswith('-'): return
         for genre, test, garde in GENRES:
             if test(t):
-                out[genre].append({**forme, **{k: t[k] for k in garde if k in t and not (k == 'name' and genre in NOMS_TUS)}}); return
+                out[genre].append({**forme, **{k: t[k] for k in garde if k in t and not (k == 'name' and genre in NOMS_TUS)}})
+                if genre == 'batiments': batis.append((out[genre][-1], ident))
+                return
 
     for i, t in ntags.items():
         p = P(nodes[i])
         if dedans([p]): ranger(t, {'p': R(p)})
-    for nd, t in ways.values():
+    for iw, (nd, t) in ways.items():
         if not t or len(nd) < 2: continue
         pts = [P(nodes[i]) for i in nd]
         if not dedans(pts): continue
         clos = nd[0] == nd[-1] and len(nd) > 3
-        ranger(t, {'s': [R(p) for p in E.simplify(pts[:-1], 0.08)]} if clos else {'l': [R(p) for p in pts]})
-    for mem, t in rels.values():
+        ranger(t, {'s': [R(p) for p in E.simplify(pts[:-1], 0.08)]} if clos else {'l': [R(p) for p in pts]}, 'w' + iw)
+    for ir, (mem, t) in rels.items():
         if t.get('type') not in ('multipolygon', 'building'): continue
         for ring in E.rings(mem, ways):
             pts = [P(nodes[i]) for i in ring[:-1]]
-            if dedans(pts): ranger(t, {'s': [R(p) for p in E.simplify(pts, 0.08)]})
+            if dedans(pts): ranger(t, {'s': [R(p) for p in E.simplify(pts, 0.08)]}, 'r' + ir)
     # Ville de Paris
     ville = {}
     for nom, (_, champ) in JEUX.items():
@@ -138,8 +155,14 @@ def relever(lieu, dossier):
             elif nom == 'volumes': l.append({'p': R(p), 'niveaux': r['l_plan_h_i'], 'metres': r['h_et_max'], 'm2': round(r['m2'] or 0), 's': contour(r['geom'], P, R)})
             else: l.append({'p': R(p), 'genre': r.get('lib_classe') or r.get('lib_level'), 'l': contour(r['geo_shape'], P, R)})
         ville[nom] = l
-    res = {'source': "© les contributeurs d'OpenStreetMap (ODbL) ; Ville de Paris, opendata.paris.fr (ODbL)", 'lieu': lieu, 'cadre': LIEUX[lieu]['cadre'],
-           'comptes': {k: len(v) for k, v in sorted(out.items())}, 'comptes_ville': {k: len(v) for k, v in ville.items()}, **{k: out[k] for k in sorted(out)}, 'ville': ville}
+    # T633 : `releve.opencities` dans la fiche (lieux neufs) : égout mesuré par immeuble, et liste des commerces hors dépôt
+    oc = None
+    if LIEUX[lieu].get('opencities'):
+        if not OC.present(dossier): raise SystemExit('fichiers OpenCities absents : python3 tools/map/releves.py %s --dossier %s --fetch' % (lieu, dossier))
+        scene, rue = OC.lire(dossier); oc = OC.joindre(batis, scene, P, LIEUX[lieu]['cadre'])
+        L = OC.commerces(rue, P, LIEUX[lieu]['cadre']); OC.ecrire_commerces(lieu, dossier, L); oc['commerces'] = len(L)
+    res = {'source': "© les contributeurs d'OpenStreetMap (ODbL) ; Ville de Paris, opendata.paris.fr (ODbL)" + (' ; ' + OC.CREDIT if oc else ''), 'lieu': lieu, 'cadre': LIEUX[lieu]['cadre'],
+           'comptes': {k: len(v) for k, v in sorted(out.items())}, 'comptes_ville': {k: len(v) for k, v in ville.items()}, **({'opencities': oc} if oc else {}), **{k: out[k] for k in sorted(out)}, 'ville': ville}
     corps = ',\n'.join(f'{json.dumps(k)}: ' + ('[\n' + ',\n'.join(json.dumps(o, ensure_ascii=False, separators=(',', ':')) for o in v) + '\n]' if isinstance(v, list) and v and isinstance(v[0], dict) else json.dumps(v, ensure_ascii=False)) for k, v in res.items())
     open(os.path.join(dossier, lieu + '.json'), 'w', encoding='utf-8').write('{\n' + corps + '\n}\n')
     return res
@@ -157,3 +180,4 @@ if __name__ == '__main__':
     if o.fetch: telecharger(o.lieu, o.dossier)
     r = relever(o.lieu, o.dossier)
     print(o.lieu, r['comptes']); print('  Ville', r['comptes_ville'])
+    if 'opencities' in r: print('  OpenCities', r['opencities'])

@@ -1,0 +1,156 @@
+// Les temps qui partent au leaderboard (T706), sans DOM ni jeu : en attente sur le téléphone jusqu'à ce que le serveur les confirme (hors ligne,
+// serveur endormi), tableau reçu qui remplace celui du téléphone, pseudo réservé et son code. Le jeu n'attend jamais.
+import { cleanName } from '@shared/names';
+import { entrerait, IDS, lignes, RECENTES, rangerTout, tableau, type EpreuveRec, type Tableau } from '@shared/records';
+
+export interface Memoire { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
+export interface Monde {
+  /** Adresse HTTP du serveur, ou null : aucune (artefact, fichier local). */
+  api: string | null;
+  memoire: Memoire;
+  aller: typeof fetch;
+  version: string;
+  /** Octets tirés au sort, de source cryptographique. */
+  alea(n: number): Uint8Array;
+  plusTard(f: () => void, ms: number): void;
+  /** Un temps attend un pseudo ; `pris` : celui qu'on avait est réservé par un autre téléphone. */
+  demander(pris: string | null): void;
+  /** Le pseudo vient d'être réservé à ce téléphone : son code, à noter. */
+  reserve(nom: string, code: string): void;
+  /** Le serveur refuse un temps pour de bon : il ne repartira pas. */
+  refuse(): void;
+}
+interface Attente { s: number; tr: string; v: string }
+const VIDE: [string, number][] = [];
+const PSEUDO = 'obelisque.name', CLE = 'obelisque.cle', CODE = 'obelisque.code', FILE = 'obelisque.envois', TABLEAU = 'obelisque.leaderboard';
+export const RETOUR_MS = 30_000, RETOUR_MAX_MS = 300_000;
+
+export function creerEnvois(m: Monde) {
+  const lire = (k: string): unknown => { try { return JSON.parse(texte(k) ?? 'null') as unknown; } catch { return null; } };
+  // ce que le téléphone n'a pas voulu garder (stockage bloqué ou plein) : tenu ici, le temps de la page
+  const tenu = new Map<string, string>();
+  const texte = (k: string): string | null => { const v = tenu.get(k); if (v !== undefined) return v; try { return m.memoire.getItem(k); } catch { return null; } };
+  const ecrire = (k: string, v: string): void => {
+    tenu.delete(k); try { m.memoire.setItem(k, v); } catch { /* ignoré */ }
+    if (texte(k) !== v) tenu.set(k, v);
+  };
+  // T706, départ à zéro : les records gardés par la version d'avant ne sont ni montrés ni envoyés
+  try { m.memoire.removeItem('obelisque.absolus'); } catch { /* ignoré */ }
+  let T: Tableau = tableau(), recu = false, enCours = false, encore = false, delai = RETOUR_MS, prevu = false, lu = false, cleGardee = '';
+  const garde = m.api ? lire(TABLEAU) : null;
+  if (Array.isArray(garde)) { rangerTout(T, garde); recu = true; }
+  const file: Partial<Record<EpreuveRec, Attente>> = (lire(FILE) as Partial<Record<EpreuveRec, Attente>> | null) ?? {};
+  const garder = () => ecrire(FILE, JSON.stringify(file));
+  const pseudo = (): string | null => cleanName(texte(PSEUDO));
+
+  /** La carte ne s'ouvre qu'une fois par question : « Plus tard » tient jusqu'à la prochaine ouverture de la page, le temps reste en attente. */
+  let posee: string | null | undefined;
+  function demander(pris: string | null): void { if (posee === pris) return; posee = pris; m.demander(pris); }
+
+  // les épreuves que le serveur dit connaître : une récente qu'il n'annonce pas attend (un serveur d'avant la refuserait pour de bon)
+  const connues = new Set<EpreuveRec>();
+  const annonce = (ev: unknown) => { if (Array.isArray(ev)) for (const id of RECENTES) if (ev.includes(id)) connues.add(id); };
+
+  /** La clé secrète de ce téléphone, tirée au premier besoin. */
+  function cle(): string {
+    cleGardee ||= texte(CLE) ?? '';
+    if (!/^[0-9a-f]{32}$/.test(cleGardee)) { cleGardee = [...m.alea(16)].map(o => o.toString(16).padStart(2, '0')).join(''); ecrire(CLE, cleGardee); }
+    return cleGardee;
+  }
+  /** Le tableau du serveur remplace celui du téléphone, sans mélange : un temps annulé disparaît. */
+  function recevoir(l: unknown): void {
+    if (!Array.isArray(l)) return;
+    T = tableau(); rangerTout(T, l); recu = true; ecrire(TABLEAU, JSON.stringify(lignes(T)));
+  }
+  const entre = (id: EpreuveRec, s: number) => !recu || entrerait(T, id, pseudo() ?? 'zz', s);
+  const attend = () => IDS.some(id => file[id]);
+  function revenir(): void {
+    if (prevu || (!attend() && lu)) return;
+    prevu = true; m.plusTard(() => { prevu = false; void (lu ? envoyer() : ouvrir()); }, delai);
+    delai = Math.min(RETOUR_MAX_MS, delai * 2);
+  }
+  /** Une requête sans réponse est abandonnée, sinon elle bloquerait la file ; `AbortSignal.timeout` manque aux vieux iOS. */
+  function limite(ms: number): AbortSignal {
+    if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+    const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal;
+  }
+  const appeler = (chemin: string, corps?: unknown) => m.aller(m.api + chemin, {
+    cache: 'no-store', signal: limite(100_000),
+    ...(corps !== undefined && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) }),
+  });
+
+  /** À l'ouverture de la page : réveille le serveur et rapporte le tableau, puis envoie ce qui attend. */
+  async function ouvrir(): Promise<void> {
+    if (!m.api) return;
+    try {
+      const r = await appeler('/leaderboard');
+      if (!r.ok) throw new Error(String(r.status));
+      const d = (await r.json()) as { l?: unknown; ev?: unknown };
+      annonce(d.ev); recevoir(d.l); lu = true; delai = RETOUR_MS;
+    } catch { revenir(); return; }
+    // un temps resté sans pseudo (« plus tard », page rechargée) : redemandé
+    if (attend() && !pseudo()) demander(null);
+    await envoyer();
+  }
+  async function envoyer(): Promise<void> {
+    if (!m.api) return;
+    if (enCours) { encore = true; return; }
+    enCours = true; let plusTard = false;
+    try {
+      for (const id of IDS) {
+        const a = file[id]; if (!a || (RECENTES.includes(id) && !connues.has(id))) continue;
+        if (!entre(id, a.s)) { delete file[id]; garder(); continue; }
+        const nom = pseudo(); if (!nom) break;
+        const garde = lire(CODE) as { n?: string } | null;
+        const r = await appeler('/leaderboard', { e: id, n: nom, s: a.s, k: cle(), tr: a.tr, v: a.v, ...(garde?.n !== nom && { sc: 1 }) });
+        if (r.status === 409) { demander(nom); break; }
+        // refusé pour de bon : il ne repartira pas, et le joueur le sait
+        if (r.status === 422) { if (file[id] === a) { delete file[id]; garder(); m.refuse(); } continue; }
+        // trop d'envois depuis cette adresse (cadence, ou 100 écritures en 24 h) : il attend, les autres essaient
+        if (r.status === 429) { plusTard = true; continue; }
+        if (!r.ok) throw new Error(String(r.status));
+        const rep = (await r.json()) as { l?: unknown; ev?: unknown; code?: string };
+        annonce(rep.ev); recevoir(rep.l); delai = RETOUR_MS;
+        if (file[id] === a) { delete file[id]; garder(); }
+        if (rep.code) { ecrire(CODE, JSON.stringify({ n: nom, code: rep.code })); m.reserve(nom, rep.code); }
+      }
+    } catch { plusTard = true; }
+    if (plusTard) revenir();
+    enCours = false;
+    if (encore) { encore = false; await envoyer(); }
+  }
+
+  return {
+    ouvrir, envoyer, recevoir, cle, pseudo,
+    /** Les trois meilleurs du tableau (vide tant qu'on n'en sait rien) ; la même liste tant que le tableau n'est pas remplacé. */
+    meilleurs(id: EpreuveRec): [string, number][] { return recu ? T[id] : VIDE; },
+    /** Des temps attendent sans pseudo (notés `muet`) : la carte le demande. */
+    relancer(): void { if (m.api && attend() && !pseudo()) demander(null); },
+    /** Le meilleur temps du tableau, et de qui ; null tant qu'on n'en sait rien. */
+    absolu(id: EpreuveRec): { nom: string; t: number } | null { const q = recu ? T[id][0] : undefined; return q ? { nom: q[0], t: q[1] } : null; },
+    /** Je viens de finir, `trace` à l'appui (null : la course ne compte pas) : vrai si c'est mieux que le record absolu connu.
+     *  `muet` : pas de carte maintenant (on roule), `relancer` la demandera. */
+    noter(id: EpreuveRec, t: number, trace: string | null, muet = false): boolean {
+      if (!m.api || !trace) return false;
+      const s = Math.round(t * 100) / 100, a = this.absolu(id), vieux = file[id];
+      if ((vieux && vieux.s <= s) || !entre(id, s)) return false;
+      file[id] = { s, tr: trace, v: m.version }; garder();
+      if (pseudo()) void envoyer(); else if (!muet) demander(null);
+      return !!a && s < a.t;
+    },
+    /** Le pseudo choisi sur la carte : les temps en attente partent sous ce nom. */
+    nommer(nom: string): void { posee = undefined; ecrire(PSEUDO, nom); void envoyer(); },
+    /** Reprendre un pseudo réservé avec son code ; « essais » : trop d'essais ; « panne » : pas de réponse. */
+    async reprendre(nom: string, code: string): Promise<'ok' | 'code' | 'essais' | 'panne'> {
+      if (!m.api) return 'panne';
+      try {
+        const r = await appeler('/pseudo', { n: nom, code, k: cle() });
+        if (r.status === 403) return 'code';
+        if (r.status === 429) return 'essais';
+        if (!r.ok) return 'panne';
+        posee = undefined; ecrire(PSEUDO, nom); ecrire(CODE, JSON.stringify({ n: nom, code: code.toUpperCase() })); void envoyer();
+        return 'ok';
+      } catch { return 'panne'; }
+    },
+  };
+}

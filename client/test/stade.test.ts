@@ -1,6 +1,7 @@
 // Stade de biathlon des Tuileries enneigées (shared/stade.ts) : relief, tracés, épreuves, adversaires ; sans rendu.
 import { describe, expect, it } from 'vitest';
 import { arbreGene, ADVERSAIRES, AIRE_STADE, ANNEAU, aspiration, avancer, BUTTES, chemin, coureur, DEMI, ecart, EPREUVES, finirTir, frotte, grille, hauteur, mettreEnPiste, pente, poserRival, pression, projeter, relief, rival, S_TIR, SOL, sortieTir, stepRival, sur, tapis, TIR, TRACES, voler, type Coureur, type Epreuve, type Rival, type Saut } from '@shared/stade';
+import { MATS } from '../src/decor/stade';
 import { cerclesNoel, STAND, surGlace } from '@shared/noel';
 import { poserRelief, STATICS, staticGap } from '@shared/world';
 import { OSM_TREES } from '@shared/map-data';
@@ -103,6 +104,9 @@ describe('patinage de vitesse', () => {
     }
     return { R, dehors, contact, saut };
   };
+  it('aucun mât d’éclairage sur une piste ni au ras du bord', () => {
+    expect(MATS.length).toBe(16); for (const [x, y] of MATS) for (const t of [...TRACES, ANNEAU]) for (const q of t.pts) expect(Math.hypot(q.x - x, q.y - y), `${t.nom} ${x} ${y}`).toBeGreaterThan(DEMI + 1.4);
+  });
   it('l’anneau tient sur la glace, sans croiser un obstacle, et la grille aussi', () => {
     expect(ANNEAU_GLACE.L).toBeGreaterThan(140); expect(ANNEAU_GLACE.L).toBeLessThan(165);
     for (let s = 0; s < ANNEAU_GLACE.L; s += 0.5) { const p = sur(ANNEAU_GLACE, s); for (const d of [-COULOIR.demi, 0, COULOIR.demi]) { const x = p.x - Math.sin(p.h) * d, y = p.y + Math.cos(p.h) * d; expect(surGlace(x, y), `${s}`).toBe(true);

@@ -1,0 +1,19 @@
+{
+ "//": "Écrit par lieu.py saintdenis --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [1792, 1384, 2136, 1510],
+ "liste": [
+  {"osm": "r3170072", "nom": "Porte Saint-Denis", "genre": "curiosité", "x": 1875, "y": 1440, "dist": 0, "vu": "oui", "facade": 62, "rang": 1},
+  {"osm": "r3178897", "nom": "Porte Saint-Martin", "genre": "monument", "x": 2102, "y": 1470, "dist": 0, "vu": "oui", "facade": 45, "rang": 1},
+  {"osm": "n13089034045", "nom": "Au grand Saint-Antoine", "genre": "œuvre", "x": 1881, "y": 1461, "dist": 1, "vu": "oui", "facade": 46, "rang": 2},
+  {"osm": "w63201528", "nom": "Théâtre de la Renaissance", "genre": "théâtre", "x": 2158, "y": 1492, "dist": 12, "vu": "oui", "facade": 69, "rang": 2},
+  {"osm": "n1426955708", "nom": "Théâtre Libre", "genre": "théâtre", "x": 2028, "y": 1514, "dist": 12, "vu": "oui", "facade": 43, "rang": 2},
+  {"osm": "w63195971", "nom": "Théâtre de la Porte-Saint-Martin", "genre": "théâtre", "x": 2197, "y": 1508, "dist": 39, "vu": "oui", "facade": 74, "rang": 2},
+  {"osm": "n251851388", "nom": "restaurant", "genre": "classé", "x": 1874, "y": 1532, "dist": 47, "vu": "oui", "facade": 16, "rang": 2},
+  {"osm": "n6794789089", "nom": "La Scala", "genre": "théâtre", "x": 1974, "y": 1554, "dist": 59, "vu": "oui", "facade": 17, "rang": 2},
+  {"osm": "n1202007942", "nom": "hôtel", "genre": "hôtel", "x": 1824, "y": 1388, "dist": 0, "vu": "non", "facade": 8, "rang": 3},
+  {"osm": "n13089039341", "nom": "hôtel", "genre": "hôtel", "x": 1844, "y": 1458, "dist": 1, "vu": "oui", "facade": 33, "rang": 3},
+  {"osm": "n706645668", "nom": "hôtel, 112 Boulevard de Sébastopol", "genre": "hôtel", "x": 2023, "y": 1384, "dist": 7, "vu": "oui", "facade": 22, "rang": 3},
+  {"osm": "n706658468", "nom": "hôtel", "genre": "hôtel", "x": 2138, "y": 1406, "dist": 9, "vu": "oui", "facade": 37, "rang": 3},
+  {"osm": "n10928992919", "nom": "hôtel", "genre": "hôtel", "x": 1766, "y": 1451, "dist": 22, "vu": "non", "facade": 0, "rang": 3},
+  {"osm": "r983153", "nom": "Centre Culturel Islamique", "genre": "culte", "x": 1830, "y": 1532, "dist": 44, "vu": "oui", "facade": 15, "rang": 3}
+ ]
+}

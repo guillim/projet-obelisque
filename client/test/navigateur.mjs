@@ -18,8 +18,9 @@ export async function lancer({ logiciel = false } = {}) {
     : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
   const b = await chromium.launch({ executablePath: CHROME, args });
   const contexte = b.newContext.bind(b), page = b.newPage.bind(b);
-  b.newContext = async o => { const c = await contexte(o); c.setDefaultNavigationTimeout(DELAI_PAGE); return c; };
-  b.newPage = async o => { const q = await page(o); q.context().setDefaultNavigationTimeout(DELAI_PAGE); return q; };
+  // T751 : le jeu suit la langue du navigateur ; les essais lisent le français
+  b.newContext = async o => { const c = await contexte({ locale: 'fr-FR', ...o }); c.setDefaultNavigationTimeout(DELAI_PAGE); return c; };
+  b.newPage = async o => { const q = await page({ locale: 'fr-FR', ...o }); q.context().setDefaultNavigationTimeout(DELAI_PAGE); return q; };
   const p = await b.newPage();
   const rendu = await p.evaluate(() => { const gl = document.createElement('canvas').getContext('webgl2');
     return gl ? String(gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)) : 'aucun contexte WebGL2'; });

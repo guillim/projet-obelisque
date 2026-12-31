@@ -1,0 +1,13 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {"osm": "w25688622", "nom": "Église Notre-Dame-de-Lorette", "x": 643, "y": 1675, "rang": 1, "etat": "fait", "traits": ["quatre colonnes corinthiennes en avant du portail, entablement BEATAE·MARIAE·VIRGINI·LAVRETANAE", "fronton triangulaire sculpté et trois statues", "nef et bas-côtés sans fenêtre basse, tour carrée au chevet, une baie cintrée à claustra par face"], "sources": ["OpenStreetMap", "docs/details-maubeuge-sud.md", "docs/lieux/peletier.md"], "cout": "0 appel ; angle du portique vu du carrefour de Châteaudun (733 ; 1630 ; cap 170), le reste derrière les immeubles", "piece": "tools/lieux/commun/lorette.py def poser"},
+  {"osm": "n1827138912", "nom": "hôtel", "x": 717, "y": 1716, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": ["OpenStreetMap"], "raison": "hôtel dans un immeuble courant, candidat de l'outil ; façade non vue sur photo"},
+  {"nom": "Immeuble inscrit PA00088960", "x": 758, "y": 1720, "rang": 2, "etat": "à faire", "tache": "T653", "traits": ["porte cochère cintrée bleu nuit sur deux niveaux", "encadrement sculpté", "balcon sur consoles"], "sources": ["docs/details-maubeuge-sud.md"], "cout": "façade dans l'atlas, 0 appel ; identification à confirmer"},
+  {"osm": "w69417714", "nom": "hôtel", "x": 823, "y": 1778, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": ["OpenStreetMap"], "raison": "hôtel dans un immeuble courant, candidat de l'outil ; façade non vue sur photo"},
+  {"osm": "n12675554671", "nom": "hôtel", "x": 826, "y": 1883, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": ["OpenStreetMap"], "raison": "hôtel dans un immeuble courant, candidat de l'outil ; façade non vue sur photo"},
+  {"osm": "n14444752114", "nom": "Synagogue Beth Loubavitch", "x": 933, "y": 1835, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": ["OpenStreetMap"], "raison": "lieu de culte dans un immeuble courant selon la carte ; façade non vue sur photo"},
+  {"osm": "n6857202472", "nom": "Aumonerie", "x": 773, "y": 1868, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": ["OpenStreetMap"], "raison": "aumônerie à 43 m de la rue, candidat de l'outil ; façade non vue sur photo"},
+  {"osm": "w1448049764", "nom": "Temple Milton", "x": 706, "y": 1795, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": ["OpenStreetMap"], "raison": "à 84 m de la rue, dans une rue de côté ; façade non vue sur photo"}
+ ]
+}

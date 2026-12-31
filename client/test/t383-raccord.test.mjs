@@ -9,16 +9,16 @@ import { maille, moyenne, profil, sol } from './lieu/raccord.mjs';
 
 const Y = 662;
 let R, T;
-beforeAll(async () => { [R, T] = await Promise.all(['royale', 'tronchet'].map(charger)); });
+beforeAll(async () => { [R, T] = await Promise.all(['madeleine', 'tronchet'].map(charger)); });
 describe('T383 : la place de la Madeleine et la rue Tronchet', () => {
   it('à la porte, chaussée et trottoirs ont la même hauteur, la même matière et la même clarté des deux côtés (témoin : un mètre à côté de la bordure, non)', () => {
     for (const noms of [['tronchet-sol'], null]) for (let x = -13; x <= 13; x += 1) {
       if (Math.abs(Math.abs(x) - 7) < 0.6) continue;
-      const p = noms ? T.paquet : R.paquet, n = noms ?? ['loin-tronchet-sol'], a = sol(R.paquet, ['royale-sol'], x, Y - 0.1), b = sol(p, n, x, Y + 0.1);
+      const p = noms ? T.paquet : R.paquet, n = noms ?? ['loin-tronchet-sol'], a = sol(R.paquet, ['madeleine-sol'], x, Y - 0.1), b = sol(p, n, x, Y + 0.1);
       expect(a.h, `x ${x}`).toBeCloseTo(Math.abs(x) < 7 ? 0 : 0.1, 3); expect(b.h, `x ${x}`).toBeCloseTo(a.h, 3); expect(b.matiere, `x ${x}`).toBe(a.matiere);
-      if (Math.abs(Math.abs(x) - 7) > 1.2 && Math.abs(x) < 12.4) expect(Math.abs(moyenne(p, n, x, Y + 0.3) / moyenne(R.paquet, ['royale-sol'], x, Y - 0.3) - 1), `x ${x}`).toBeLessThan(0.09);
+      if (Math.abs(Math.abs(x) - 7) > 1.2 && Math.abs(x) < 12.4) expect(Math.abs(moyenne(p, n, x, Y + 0.3) / moyenne(R.paquet, ['madeleine-sol'], x, Y - 0.3) - 1), `x ${x}`).toBeLessThan(0.09);
     }
-    expect(sol(R.paquet, ['royale-sol'], 8, Y - 0.1).matiere).not.toBe(sol(T.paquet, ['tronchet-sol'], 6, Y + 0.1).matiere);
+    expect(sol(R.paquet, ['madeleine-sol'], 8, Y - 0.1).matiere).not.toBe(sol(T.paquet, ['tronchet-sol'], 6, Y + 0.1).matiere);
   });
   // un feu tient le coin du trottoir (x = 8)
   it('on marche de la place de la Madeleine au bout de la rue : rien dans l\u2019ouverture, le refuge se passe des deux côtés', () => {
@@ -42,14 +42,14 @@ describe('T383 : la place de la Madeleine et la rue Tronchet', () => {
   });
   it('l\u2019église de derrière est la même dans les deux paquets : colonnade et fronton du nord, sommet pour sommet (témoin : décalée de 10 cm, non)', () => {
     const cle = (x, y, z) => `${Math.round(x * 20)} ${Math.round(y * 20)} ${Math.round(z * 20)}`, vrais = new Set();
-    for (const n of ['royale-eglise-nord', 'royale-eglise-dos-nord']) { const P = maille(R.paquet, n).att.position.a; for (let i = 0; i < P.length; i += 3) for (const e of [-0.02, 0, 0.02]) for (const g of [-0.02, 0, 0.02]) for (const w of [-0.02, 0, 0.02]) vrais.add(cle(P[i] + e, P[i + 1] + g, P[i + 2] + w)); }
+    for (const n of ['madeleine-eglise', 'madeleine-eglise-dos']) { const P = maille(R.paquet, n).att.position.a; for (let i = 0; i < P.length; i += 3) for (const e of [-0.02, 0, 0.02]) for (const g of [-0.02, 0, 0.02]) for (const w of [-0.02, 0, 0.02]) vrais.add(cle(P[i] + e, P[i + 1] + g, P[i + 2] + w)); }
     const P = maille(T.paquet, 'repli-eglise-dos').att.position.a; let vus = 0, tous = 0, faux = 0, haut = 0;
     for (let i = 0; i < P.length; i += 3) { if (-P[i + 2] < 592) continue; tous++; vus += vrais.has(cle(P[i], P[i + 1], P[i + 2])); faux += vrais.has(cle(P[i] + 0.1, P[i + 1] + 0.1, P[i + 2])); haut = Math.max(haut, P[i + 1]); }
     expect(tous).toBeGreaterThan(1000); expect(vus / tous).toBeGreaterThan(0.99); expect(faux / tous).toBeLessThan(0.2); expect(haut).toBeGreaterThan(35);
   });
   it('un serveur du niveau d\u2019avant (2) laisse la rue Tronchet fermée et les autres lieux ouverts', () => {
     const permis = z => ZONES.filter(c => niveauZones({ z }) >= c.proto).map(c => c.nom);
-    expect(permis(2)).toEqual(['royale', 'tuileries']); expect(permis(ZONES_PROTO)).toContain('tronchet');
+    expect(permis(2)).toEqual(['royale', 'madeleine', 'tuileries']); expect(permis(ZONES_PROTO)).toContain('tronchet');
   });
-  it('le contrôle ouvre un lieu en chaîne par les lieux qu\u2019on traverse, de la place vers lui', () => { expect(lignee(T.cat).map(z => z.nom)).toEqual(['royale', 'tronchet']); expect(lignee(R.cat).map(z => z.nom)).toEqual(['royale']); });
+  it('le contrôle ouvre un lieu en chaîne par les lieux qu\u2019on traverse, de la place vers lui', () => { expect(lignee(T.cat).map(z => z.nom)).toEqual(['royale', 'madeleine', 'tronchet']); expect(lignee(R.cat).map(z => z.nom)).toEqual(['royale', 'madeleine']); });
 });

@@ -110,7 +110,8 @@ check('T64 : puis la voiture se libère chez les autres', await C.evaluate(i => 
 // B154 : la voiture qu'Alice vient de lâcher s'arrête à un endroit qui dépend du rythme de la machine (elle roule, heurte la suivante), parfois
 // contre Bob : pas la place d'aller au sol, ni de reculer. Le câlin et les coups se jouent donc à un endroit libre et fixe : dans x 24 à 38,
 // y -16 à -1, ni décor ni mobilier à moins de 1,5 m, aucune voie de circulation à moins de 3 m ; les voitures, elles, se vérifient ici.
-await B.evaluate(() => window.__game.setWalker({ x: 34, y: -13, vx: 0, vy: 0 })); await sleep(700);
+// À x 30, la foule d'ambiance est loin aussi : 2,5 m de Chloé au plus près ; à x 34, trois personnes sont plus près d'elle que Bob (T706).
+await B.evaluate(() => window.__game.setWalker({ x: 30, y: -13, vx: 0, vy: 0 })); await sleep(700);
 const autour = await B.evaluate(() => { const g = window.__game, w = g.walker; return Math.min(...[...g.cars, ...g.ai.map(c => c.st)].map(c => Math.hypot(c.x - w.x, c.y - w.y))); });
 check('Bob posé à un endroit libre : aucune voiture à moins de 9 m', autour > 9, autour.toFixed(1) + ' m');
 // Câlin : Chloé rejoint Bob et le câline ; Bob est en léthargie 5 s, Alice voit les cœurs.
@@ -374,7 +375,7 @@ check('en ligne, un promeneur s\'envole au ballon, vu par tous au même poteau',
     window.__rec = (a, c, ms, n) => new Promise(res => { let fr = 0, l0 = performance.now(), raf = 0; const boucle = () => { const t1 = performance.now(); fr = Math.max(fr, t1 - l0); l0 = t1; raf = requestAnimationFrame(boucle); }; raf = requestAnimationFrame(boucle); const out = [], t = setInterval(() => { const u = window.__keyOf(a), v = window.__keyOf(c); out.push({ d: u && v ? Math.hypot(u.x - v.x, u.y - v.y) : null, s: u && v ? Math.sign(u.x - v.x) : 0, a: u && v ? Math.atan2(u.y - v.y, u.x - v.x) : 0, p: g.posing.size > 0, t: performance.now() }); if (out.length >= n) { clearInterval(t); cancelAnimationFrame(raf); out[out.length - 1].fr = fr; res(out); } }, ms); }); })));
   const place = (P, x, y, h) => P.evaluate(([x, y, h]) => window.__game.setWalker({ x, y, vx: 0, vy: 0, h }, h), [x, y, h]);
   const park = P => P.evaluate(() => { const g = window.__game; for (let i = 0; i < g.peds.length; i++) Object.assign(g.peds[i].st, { x: 60 + (i % 6) * 3, y: 100 + Math.floor(i / 6) * 3, vx: 0, vy: 0 }); });
-  const key = (P, down, code) => P.evaluate(([down, code]) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code === 'ShiftLeft' ? 'Shift' : 'w' })), [down, code]);
+  const key = (P, down, code) => P.evaluate(([down, code]) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: 'w' })), [down, code]);
   const endOf = r => { let i = r.length - 1; while (i > 0 && !r[i].p) i--; return i; };           // dernier relevé du geste
   const ok = (v, lo, hi) => v !== null && v >= lo && v <= hi;
   // B105 : écart de fin de geste = dernier relevé du geste où le couple est posé (deux relevés de suite à 1 cm près), pas le dernier relevé
@@ -387,7 +388,7 @@ check('en ligne, un promeneur s\'envole au ballon, vu par tous au même poteau',
     // (a) coureur : X sprinte vers Y immobile et câline dès qu'il est à portée
     await place(Y, -30, -60, Math.PI); await place(X, -40, -60, 0); await place(Z, -35, -50, -1.57); await vuPartout([[yid, -30, -60], [xid, -40, -60], [ids3[zi], -35, -50]]);
     const rs = pages.map(P => P.evaluate(([a, c]) => window.__rec(a, c, 50, 70), [xid, yid]));
-    await key(X, true, 'ShiftLeft'); await key(X, true, 'KeyW'); const f = await fire(X, yid); await sleep(1200); await key(X, false, 'KeyW'); await key(X, false, 'ShiftLeft');
+    await key(X, true, 'KeyW'); const f = await fire(X, yid); await sleep(1200); await key(X, false, 'KeyW');
     const [rX, rY, rZ] = await Promise.all([rs[xi], rs[yi], rs[zi]]), gap = posé, mn = r => Math.min(...r.slice(0, endOf(r) + 1).map(q => q.d ?? 9));
     check(`câlin d'un joueur qui court (${tag}) : écart en fin de geste ${SERRES.toFixed(3)} ± 0,07 m sur les trois téléphones (${gap(rX)?.toFixed(2)} / ${gap(rY)?.toFixed(2)} / ${gap(rZ)?.toFixed(2)}), jamais sous ${(SERRES - 0.09).toFixed(2)} m chez les deux (${mn(rX).toFixed(2)} / ${mn(rY).toFixed(2)})`, f && ok(gap(rX), SERRES - 0.07, SERRES + 0.07) && ok(gap(rY), SERRES - 0.07, SERRES + 0.07) && ok(gap(rZ), SERRES - 0.1, SERRES + 0.1) && mn(rX) >= SERRES - 0.09 && mn(rY) >= SERRES - 0.09);
     // (b) puis X pousse le stick vers Y juste après le geste : on ne le traverse pas, sur les trois téléphones

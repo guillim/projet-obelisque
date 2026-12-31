@@ -38,9 +38,9 @@ export const PARC: readonly (readonly [number, number, number, number])[] = [
   [G_VELO, 156.8, -6.4, N], [G_VELO, 158, -6.4, N], [G_VELO, 159.2, -6.4, N],
   [G_CROSS, 316, 123, N], [G_CROSS, 317.5, 123, N], [G_QUAD, 319.6, 123, N], [G_ROSALIE, 322.2, 123, N], [G_VELO, 324.4, 123, N], [G_VELO, 325.6, 123, N], [G_VELO, 326.8, 123, N],
 ];
-/** Leurs ronds, rangés hors du monde tant que le jardin est fermé. */
-export function rondsParc(): StaticShape[] {
-  const l = PARC.map(([g, x, y]): StaticShape => ({ kind: 'circle', x, y, r: GENRES[g].r, tag: 'monture' }));
+/** Les ronds d'engins [genre, x, y], rangés hors du monde tant qu'on ne les y a pas posés (`veillerZone`). */
+export function rondsDe(liste: readonly (readonly [number, number, number, ...number[]])[]): StaticShape[] {
+  const l = liste.map(([g, x, y]): StaticShape => ({ kind: 'circle', x, y, r: GENRES[g].r, tag: 'monture' }));
   poserRonds(l, false);
   return l;
 }

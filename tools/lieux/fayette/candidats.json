@@ -1,0 +1,18 @@
+{
+ "//": "Écrit par lieu.py fayette --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [405, 1113, 630, 1362],
+ "liste": [
+  {"osm": "w69224062", "nom": "grand magasin, 40 Boulevard Haussmann", "genre": "grand magasin", "x": 324, "y": 1183, "dist": 0, "vu": "oui", "facade": 225, "rang": 1},
+  {"osm": "w868297860", "nom": "Place Théophile Bader", "genre": "place", "x": 433, "y": 1125, "dist": 0, "vu": "oui", "facade": 148, "rang": 1},
+  {"osm": "r1085369", "nom": "Siège Central de la Société Générale", "genre": "classé", "x": 382, "y": 1098, "dist": 1, "vu": "oui", "facade": 126, "rang": 1},
+  {"osm": "r1085194", "nom": "Malakoff Humanis", "genre": "connu", "x": 665, "y": 1321, "dist": 4, "vu": "oui", "facade": 106, "rang": 1},
+  {"osm": "n13752833930", "nom": "pa_1230", "genre": "œuvre", "x": 507, "y": 1245, "dist": 0, "vu": "oui", "facade": 17, "rang": 2},
+  {"osm": "n3811446458", "nom": "boutique, 10 Rue La Fayette", "genre": "enseigne", "x": 509, "y": 1214, "dist": 0, "vu": "oui", "facade": 9, "rang": 2},
+  {"osm": "n10707533008", "nom": "Société nationale de sauvetage en mer", "genre": "connu", "x": 476, "y": 1234, "dist": 6, "vu": "oui", "facade": 22, "rang": 2},
+  {"osm": "r1085259", "nom": "Le Figaro Magazine", "genre": "connu", "x": 617, "y": 1251, "dist": 20, "vu": "oui", "facade": 94, "rang": 2},
+  {"osm": "r1086478", "nom": "Cité d'Antin", "genre": "classé", "x": 459, "y": 1263, "dist": 28, "vu": "oui", "facade": 45, "rang": 2},
+  {"osm": "w24658909", "nom": "Place Adrien Oudin", "genre": "place", "x": 592, "y": 1180, "dist": 61, "vu": "oui", "facade": 115, "rang": 2},
+  {"osm": "n1686633920", "nom": "hôtel", "genre": "hôtel", "x": 588, "y": 1294, "dist": 0, "vu": "oui", "facade": 90, "rang": 3},
+  {"osm": "n5250405621", "nom": "galerie", "genre": "galerie", "x": 527, "y": 1277, "dist": 0, "vu": "oui", "facade": 45, "rang": 3},
+  {"osm": "w69363886", "nom": "hôtel", "genre": "hôtel", "x": 495, "y": 1242, "dist": 0, "vu": "oui", "facade": 35, "rang": 3}
+ ]
+}

@@ -7,7 +7,7 @@
 // maillage du sol (même matériau, même texture), leur bordure de granit est un seul maillage à couleurs de sommets.
 import * as THREE from 'three';
 import { OMBRE_SOL, OUVERT, ombreUniquePars, PIERRE_NUIT, SOL_SOLEIL } from './soleil';
-import { BLOCKS, DIR_ISLETS, EDGE, groundAt, ISLETS, KERB_H, lanePoint, laneS, LANES, SLAB_H, surfaceAt, WORLD } from '@shared/world';
+import { BLOCKS, DIR_ISLETS, EDGE, groundAt, ISLETS, KERB_H, lanePoint, laneS, LANES, SLAB_H, SORTIES_EST, surfaceAt, surfaceSansSorties, WORLD } from '@shared/world';
 import { OSM_ISLAND } from '@shared/map-data';
 import { OSM_KERB_DROPS, PARIS_CROSSINGS } from '@shared/marks-data';
 import { poseNuit, SOL_NUIT_PARS, SOL_NUIT_U } from './decor/sol-nuit';
@@ -26,15 +26,21 @@ export function inPoly(poly: Poly, x: number, y: number): boolean {
 }
 
 // ---------- Dallages surélevés ----------
-// Trottoirs du pourtour : quatre « L » (union des bandes de shared/world.ts EDGE), ouverts sur les quatre débouchés.
+// Trottoirs du pourtour : des « L » (union des bandes de shared/world.ts EDGE), ouverts sur les débouchés.
 const { halfW: HW, halfH: HH } = WORLD;
-const PAVEMENTS: P2[][] = [
+const PLEINS: P2[][] = [
   [[-HW, EDGE.avenueHalf], [EDGE.west, EDGE.avenueHalf], [EDGE.west, EDGE.north], [-EDGE.royaleHalf, EDGE.north], [-EDGE.royaleHalf, HH], [-HW, HH]],
   [[EDGE.royaleHalf, HH], [EDGE.royaleHalf, EDGE.north], [EDGE.east, EDGE.north], [EDGE.east, EDGE.gateHalf], [HW, EDGE.gateHalf], [HW, HH]],
   [[EDGE.east, -EDGE.gateHalf], [EDGE.east, EDGE.south], [EDGE.bridgeHalf, EDGE.south], [EDGE.bridgeHalf, -HH], [HW, -HH], [HW, -EDGE.gateHalf]],
   [[-HW, -HH], [-EDGE.bridgeHalf, -HH], [-EDGE.bridgeHalf, EDGE.south], [EDGE.west, EDGE.south], [EDGE.west, -EDGE.avenueHalf], [-HW, -EDGE.avenueHalf]],
 ];
-export const RAISED: Poly[] = [OSM_ISLAND, ...BLOCKS, ...ISLETS, ...DIR_ISLETS, ...PAVEMENTS];
+const PAVEMENTS: P2[][] = [PLEINS[0],
+  // T501 : à l'est, coupés par les chaussées des deux sorties
+  [[EDGE.royaleHalf, HH], [EDGE.royaleHalf, EDGE.north], ...SORTIES_EST[0].dehors, [HW, HH]], [...SORTIES_EST[0].dedans, [HW, EDGE.gateHalf], [EDGE.east, EDGE.gateHalf]],
+  [[EDGE.east, -EDGE.gateHalf], ...SORTIES_EST[1].dedans, [HW, -EDGE.gateHalf]], [...SORTIES_EST[1].dehors, [HW, -HH], [EDGE.bridgeHalf, -HH], [EDGE.bridgeHalf, EDGE.south]],
+  PLEINS[3]];
+const ILOTS: Poly[] = [OSM_ISLAND, ...BLOCKS, ...ISLETS, ...DIR_ISLETS];
+export const RAISED: Poly[] = [...ILOTS, ...PAVEMENTS];
 const area = (p: Poly) => { let a = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) a += (p[j][0] - p[i][0]) * (p[j][1] + p[i][1]); return a / 2; };
 const ccw = (p: Poly): P2[] => (area(p) > 0 ? [...p] : [...p].reverse()) as P2[];
 const onBorder = (a: P2, b: P2) => (Math.abs(a[0]) >= HW - 0.01 && Math.abs(b[0]) >= HW - 0.01 && a[0] === b[0]) || (Math.abs(a[1]) >= HH - 0.01 && Math.abs(b[1]) >= HH - 0.01 && a[1] === b[1]);
@@ -159,6 +165,8 @@ function roadShare(p: Poly): number {
     if (!inPoly(p, x, y)) continue; n++; if (surfaceAt(x, y) === 'road') k++; }
   return n ? k / n : 0;
 }
+/** T501 : passages en travers des deux sorties est (places supposées : le relevé n'en donne pas là). */
+export const PASSAGES_EST: Poly[] = [[[95.3, 164.4], [98.4, 166.1], [104.4, 158], [101.4, 153.6]], [[93.6, -147.6], [101.3, -147.6], [101.3, -151.4], [93.6, -151.4]]];
 export const CROSSINGS: Poly[] = PARIS_CROSSINGS.filter(p => roadShare(p) > 0.5);
 /** Le point est-il sur un passage piéton, ou à moins de `marge` m de l'un d'eux ? Plaques et reprises du sol les évitent (T81). */
 export const surPassage = (x: number, y: number, marge = 0): boolean => CROSSINGS.some(p => inPoly(p, x, y) || (marge > 0 && [[marge, 0], [-marge, 0], [0, marge], [0, -marge], [marge * 0.7, marge * 0.7], [-marge * 0.7, marge * 0.7], [marge * 0.7, -marge * 0.7], [-marge * 0.7, -marge * 0.7]].some(([dx, dy]) => inPoly(p, x + dx, y + dy))));
@@ -168,7 +176,7 @@ let plaquesListe: [number, number, number][] | null = null;
 export function plaquesFonte(): readonly [number, number, number][] {
   if (plaquesListe) return plaquesListe;
   const r = rng(8107), out: [number, number, number][] = [], p = { x: 0, y: 0, h: 0 };
-  const pose = (x: number, y: number, rad: number) => { const sf = surfaceAt(x, y);
+  const pose = (x: number, y: number, rad: number) => { const surfaceAt = surfaceSansSorties, sf = surfaceAt(x, y);
     if ((sf === 'road' || sf === 'plaza') && Math.abs(x) < WORLD.halfW - 2 && Math.abs(y) < WORLD.halfH - 2 && groundAt(x, y) < 0.02 && [[2, 0], [-2, 0], [0, 2], [0, -2]].every(([u, w]) => surfaceAt(x + u, y + w) === sf) && !surPassage(x, y, 1.4) && out.every(q => Math.hypot(q[0] - x, q[1] - y) > 7)) out.push([x, y, rad]); };
   // le collecteur le long de la chaussée ouest, quelques regards isolés, puis au hasard le long des files et sur la demi-place
   for (let y = -88; y < -12; y += 17) pose(-73.5, y, 0.44);
@@ -205,12 +213,14 @@ export function paintMarks(g: G, X: (x: number) => number, Y: (y: number) => num
   for (const p of RAISED) { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.closePath(); g.stroke(); }
   // Avaloirs : grilles rectangulaires au fil d'eau, tous les 30 à 45 m le long des bordures bordant une chaussée
   const ra = rng(61);
-  for (const raw of RAISED) { const p = ccw(raw); let acc = 12 + ra() * 20;
+  // T501 : tirés sur les contours d'avant les sorties est (`PLEINS`), pour qu'aucune grille d'ailleurs ne change de place
+  for (const raw of [...ILOTS, ...PLEINS]) { const p = ccw(raw); let acc = 12 + ra() * 20;
     for (let i = 0; i < p.length; i++) { const A = p[i], B = p[(i + 1) % p.length], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (onBorder(A, B)) continue;
       const d: P2 = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], out: P2 = [d[1], -d[0]];
       for (let t = acc; t < L; t += 30 + ra() * 15) {
         const x = A[0] + d[0] * t + out[0] * 0.32, y = A[1] + d[1] * t + out[1] * 0.32;
-        if (surfaceAt(x + out[0] * 0.6, y + out[1] * 0.6) !== 'road') continue;
+        if (surfaceSansSorties(x + out[0] * 0.6, y + out[1] * 0.6) !== 'road') continue;
+        if (surfaceAt(x - out[0] * 0.8, y - out[1] * 0.8) !== surfaceSansSorties(x - out[0] * 0.8, y - out[1] * 0.8)) { acc = 0; continue; }
         g.save(); g.translate(X(x), Y(y)); g.rotate(-Math.atan2(d[1], d[0]));
         g.fillStyle = 'rgba(70,68,64,0.9)'; g.fillRect(-0.42 * s, -0.27 * s, 0.84 * s, 0.54 * s);
         g.fillStyle = 'rgba(28,27,28,0.95)'; g.fillRect(-0.32 * s, -0.18 * s, 0.64 * s, 0.36 * s);
@@ -234,6 +244,7 @@ export function paintMarks(g: G, X: (x: number) => number, Y: (y: number) => num
       pads.push([[k.q[0] + k.inw[0] * 0.55, k.q[1] + k.inw[1] * 0.55], k.d, wid]); } }
   for (const [x, y, tac] of OSM_KERB_DROPS) { if (!tac || pads.some(([q]) => Math.hypot(q[0] - x, q[1] - y) < 4)) continue;
     const k = nearestEdge(x, y); if (k.dist > 2.5) continue; pads.push([[k.q[0] + k.inw[0] * 0.55, k.q[1] + k.inw[1] * 0.55], k.d, 3.6]); }
+  for (const p of PASSAGES_EST) { const f = frame(p), vm = (f.v0 + f.v1) / 2; for (const u of [f.u0, f.u1]) { const e = f.at(u, vm), k = nearestEdge(e[0], e[1]); if (k.dist < 1.5) pads.push([[k.q[0] + k.inw[0] * 0.55, k.q[1] + k.inw[1] * 0.55], k.d, Math.min(6, f.v1 - f.v0)]); } }
   const rp = rng(71);
   for (const [[x, y], d, len] of pads) {
     g.save(); g.translate(X(x), Y(y)); g.rotate(-Math.atan2(d[1], d[0]));

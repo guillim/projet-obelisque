@@ -77,8 +77,8 @@ describe('T291 : cuisson', () => {
     // du pont, de même tracé que l'ancienne bande) ; sans le relevé de `rect` il ne voyait rien et le test passait à vide
     const pont = (t: Trace) => { if (t.trait || t.pts.length !== 4) return false; const [x0, x1, y0, y1] = boite(t); return Math.abs(x0 + EDGE.bridgeHalf) < 0.5 && Math.abs(x1 - EDGE.bridgeHalf) < 0.5 && Math.abs(y0 + WORLD.halfH) < 0.5 && Math.abs(y1 - EDGE.south) < 0.5; };
     expect(couleur.filter(t => pont(t) && t.style === '#726b60')).toHaveLength(1); expect(masque.filter(t => pont(t) && t.style === '#0000ff')).toHaveLength(1);
-    // et il ne reste que deux enrobés sombres en couleur : quart sud-ouest et pont
-    expect(couleur.filter(t => !t.trait && t.style === '#726b60').length).toBe(2);
+    // et il ne reste que trois enrobés sombres en couleur : quart sud-ouest, pont et sortie vers le quai (T501)
+    expect(couleur.filter(t => !t.trait && t.style === '#726b60').length).toBe(3);
   });
   it('une rustine a le ton des pavés voisins (156) à 20 niveaux près, un joint fin et un liseré clair', () => {
     const rustines = couleur.filter(t => !t.trait && /^rgb\(\d+,\d+,\d+\)$/.test(t.style) && t.pts.length === 4).filter(t => { const [x0, x1, y0, y1] = boite(t); return x1 - x0 < 5 && y1 - y0 < 5; });

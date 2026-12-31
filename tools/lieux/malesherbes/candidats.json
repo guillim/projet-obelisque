@@ -1,0 +1,15 @@
+{
+ "//": "Écrit par lieu.py malesherbes --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-461, 498, -61, 840],
+ "liste": [
+  {"osm": "w67350058", "nom": "Église protestante unie du Saint-Esprit", "genre": "culte", "x": -458, "y": 735, "dist": 39, "vu": "oui", "facade": 27, "rang": 1},
+  {"osm": "n7925578328", "nom": "boutique, 1 Rue de l'Arcade", "genre": "enseigne", "x": -129, "y": 624, "dist": 0, "vu": "oui", "facade": 64, "rang": 2},
+  {"osm": "w67560877", "nom": "hôtel", "genre": "hôtel", "x": -78, "y": 576, "dist": 0, "vu": "oui", "facade": 45, "rang": 2},
+  {"osm": "w67557306", "nom": "hôtel, 24 Boulevard Malesherbes", "genre": "hôtel", "x": -322, "y": 769, "dist": 0, "vu": "oui", "facade": 26, "rang": 2},
+  {"osm": "w67557317", "nom": "Hôtel Sédille", "genre": "classé", "x": -353, "y": 787, "dist": 0, "vu": "oui", "facade": 17, "rang": 2},
+  {"osm": "n7435197615", "nom": "restauration rapide", "genre": "enseigne", "x": -266, "y": 649, "dist": 1, "vu": "oui", "facade": 26, "rang": 2},
+  {"osm": "r1066811", "nom": "Groupe Iliad", "genre": "classé", "x": -338, "y": 626, "dist": 44, "vu": "oui", "facade": 65, "rang": 2},
+  {"osm": "w67251844", "nom": "Théâtre de la Madeleine", "genre": "théâtre", "x": -314, "y": 513, "dist": 122, "vu": "oui", "facade": 14, "rang": 2},
+  {"osm": "n11769826725", "nom": "hôtel", "genre": "hôtel", "x": -203, "y": 650, "dist": 0, "vu": "oui", "facade": 48, "rang": 3},
+  {"osm": "w67557308", "nom": "hôtel", "genre": "hôtel", "x": -460, "y": 794, "dist": 6, "vu": "oui", "facade": 13, "rang": 3}
+ ]
+}

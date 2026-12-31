@@ -9,6 +9,7 @@ import { fichierPaquet } from './paquet-commite';
 import { compter, LIMITES, preparer, type Compte } from './nuanceurs';
 // @ts-expect-error module Node, absent des types du client
 import { readdirSync, readFileSync } from 'node:fs';
+import { tenueDe } from './tenue-commitee';
 
 // chaque matériau du jeu est noté à sa création, avec la ligne qui l'a créé
 const CREES = vi.hoisted(() => [] as { m: unknown; pile: string }[]);
@@ -48,12 +49,13 @@ async function toutConstruire(): Promise<void> {
   man.modeles.forEach((m, k) => {
     const octets = Uint8Array.from(atob(fichierPaquet(m.nom + '-geo').trim()), c => c.charCodeAt(0));
     // le paquet est compressé : mêmes octets que le jeu après sa décompression
-    people.modele(lireGeo(inflateRaw(octets, m.fichiers.geo.taille).buffer as ArrayBuffer), cartesAttente(), k, man.modeles.length, m.joueurs, [[null, 1]], true);
+    people.modele(lireGeo(inflateRaw(octets, m.fichiers.geo.taille).buffer as ArrayBuffer), cartesAttente(), k, man.modeles.length, m.joueurs, [[null, 1]], true, tenueDe(m.nom));
   });
   // créés à la demande : nom d'un autre joueur
   const { buildLabel } = await import('../src/scene'); scene.add(buildLabel('Alice'));
-  // la foire des Tuileries, montée avec sa zone
+  // la foire des Tuileries et la rame voie 2 de Saint-Lazare, montées avec leur zone
   { const { monterFoire } = await import('../src/decor/foire'), pas = monterFoire(); let r = pas.next(); while (!r.done) r = pas.next(); scene.add(...r.value.mailles); }
+  { const { monterRame } = await import('../src/decor/train'), pas = monterRame(); let r = pas.next(); while (!r.done) r = pas.next(); scene.add(...r.value.mailles); }
   compiler();
   // la nuit, puis le monde de Noël avec ses variantes enneigées, puis retour à Paris
   const nuit = await import('../src/decor/nuit'), noel = await import('../src/decor/noel'), { accorder } = await import('../src/neige');

@@ -1,0 +1,147 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {
+   "osm": "w727994377",
+   "nom": "Gare Saint-Lazare",
+   "x": -270,
+   "y": 1243,
+   "rang": 1,
+   "etat": "fait",
+   "traits": [
+    "flanc continu de pierre gris beige, soubassement, pilastres",
+    "hautes arcades vitrées à petits carreaux, fers sombres",
+    "aucune boutique sur la rue, portes vert sombre ; étages du dessus à l'estime"
+   ],
+   "sources": [
+    "OSM (27 déc. 2026)",
+    "Ville : volumes bâtis",
+    "Panoramax 6f9f6c4e, 6065a97d, d7e8785a, 7cb58d28"
+   ],
+   "tache": "T622",
+   "piece": "tools/lieux/commun/maisons.py VERRE_GARE"
+  },
+  {
+   "osm": "n4512059579",
+   "nom": "Centre Edgar Morin",
+   "x": -189,
+   "y": 1458,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "institut de recherche, côté pair",
+    "rez-de-chaussée sobre",
+    "immeuble courant au-dessus (non vu)"
+   ],
+   "sources": [
+    "OSM (27 déc. 2026)"
+   ],
+   "tache": "T616",
+   "cout": "porte et plaque dans la façade courante"
+  },
+  {
+   "osm": "w67854851",
+   "nom": "Maison Courmont",
+   "x": -368,
+   "y": 1576,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OSM"
+   ],
+   "raison": "à 62 m de l'axe, au-delà du bout de l'aire (rue de Liège)"
+  },
+  {
+   "osm": "w454667825",
+   "nom": "Place de l’Europe - Simone Veil",
+   "x": -506,
+   "y": 1421,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OSM"
+   ],
+   "raison": "à 160 m de l'axe, derrière le front de la rue (calcul à plat de l'outil ; aucune photo vue)"
+  },
+  {
+   "osm": "n11937481922",
+   "nom": "hôtel",
+   "x": -218,
+   "y": 1454,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OSM"
+   ],
+   "raison": "hôtel d'immeuble courant : une enseigne (tableau de commerces.md) ; aucune photo vue"
+  },
+  {
+   "osm": "n819175919",
+   "nom": "hôtel",
+   "x": -160,
+   "y": 1331,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OSM"
+   ],
+   "raison": "hôtel d'immeuble courant : une enseigne (tableau de commerces.md) ; aucune photo vue"
+  },
+  {
+   "osm": "n819175697",
+   "nom": "hôtel",
+   "x": -251,
+   "y": 1478,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OSM"
+   ],
+   "raison": "hôtel d'immeuble courant : une enseigne (tableau de commerces.md) ; aucune photo vue"
+  },
+  {
+   "osm": "n7812369948",
+   "nom": "hôtel",
+   "x": -122,
+   "y": 1236,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OSM"
+   ],
+   "raison": "hôtel d'immeuble courant : une enseigne (tableau de commerces.md) ; aucune photo vue"
+  },
+  {
+   "osm": "n12895391498",
+   "nom": "hôtel",
+   "x": -170,
+   "y": 1433,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OSM"
+   ],
+   "raison": "hôtel d'immeuble courant : une enseigne (tableau de commerces.md) ; aucune photo vue"
+  },
+  {
+   "osm": "n5286233126",
+   "nom": "hôtel",
+   "x": -267,
+   "y": 1437,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OSM"
+   ],
+   "raison": "hôtel d'immeuble courant : une enseigne (tableau de commerces.md) ; aucune photo vue"
+  }
+ ]
+}

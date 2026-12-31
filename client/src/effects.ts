@@ -27,7 +27,7 @@ export interface Effects {
   /** Une voiture, quelle qu'elle soit (joueur, automatique, autre joueur), une fois par image : dérapage, freinage appuyé,
    *  démarrage en trombe et poussière hors chaussée sont déduits de son seul mouvement. */
   car(key: number, s: CarKin, dt: number, now: number, patine?: number): void;
-  puff(x: number, y: number, now: number): void;
+  puff(x: number, y: number, now: number, z?: number): void;
   update(now: number): void;
   /** Remise à zéro (banc de test chaud, T63) : toutes les particules éteintes, mouvements des voitures oubliés. */
   vider(): void;
@@ -195,7 +195,7 @@ void main() {
       if (k.reste > 2) k.reste = 2;
     },
     // Petite bouffée au ras du sol (main qui claque le pavé) : une particule, brève
-    puff(x, y, now) { emit(now, x, y, 0.1, 0, 0, 0.5, 0.32, 0.2, FUMEE, 0.5); },
+    puff(x, y, now, z = 0) { emit(now, x, y, z + 0.1, 0, 0, 0.5, 0.32, 0.2, FUMEE, 0.5); },
     update(now) {
       const t = sec(now);
       if (t < uT.value - 0.5) { for (let o = 7; o < data.length; o += PAS) data[o] = 0; fin = finT = -1; mn = uTete.value = 0; sale = true; suivis.forEach(oublie); }   // horloge revenue en arrière (tests) : tout s'éteint

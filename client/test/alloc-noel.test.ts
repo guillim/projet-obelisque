@@ -61,7 +61,7 @@ Object.assign((M as unknown as { body: object }).body, { classList: { add: rien,
   });
   it('course : l’affichage ne cherche plus ses nœuds et ne recompose le classement que quatre fois par seconde', async () => {
     const S = await import('../src/jeu/stade'), vu = { cherche: 0, ecrit: 0 };
-    const noeud = (): Record<string, unknown> => { const n: Record<string, unknown> = { style: {}, dataset: {}, textContent: '', childElementCount: 0, classList: { add: rien, remove: rien, toggle: rien, contains: () => false }, append: rien, addEventListener: rien }; let h = ''; Object.defineProperty(n, 'innerHTML', { get: () => h, set: (v: string) => { h = v; vu.ecrit++; } }); n.querySelector = () => { vu.cherche++; return noeud(); }; return n; };
+    const noeud = (): Record<string, unknown> => { const n: Record<string, unknown> = { style: {}, dataset: {}, textContent: '', childElementCount: 0, classList: { add: rien, remove: rien, toggle: rien, contains: () => false }, append: rien, addEventListener: rien }; let h = ''; Object.defineProperty(n, 'innerHTML', { get: () => h, set: (v: string) => { h = v; vu.ecrit++; } }); n.getContext = () => null; n.querySelector = () => { vu.cherche++; return noeud(); }; return n; };
     const doc = (globalThis as { document: unknown }).document;
     Object.assign((M as unknown as { body: object }).body, { classList: { add: rien, remove: rien, toggle: rien } });
     (globalThis as { document: unknown }).document = { createElement: noeud, head: { append: rien }, body: { append: rien } };

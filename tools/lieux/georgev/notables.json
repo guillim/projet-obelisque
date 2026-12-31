@@ -1,0 +1,315 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {
+   "osm": "r1100897",
+   "nom": "Hôtel Élysée Palace",
+   "x": -1721,
+   "y": -53,
+   "rang": 1,
+   "etat": "à faire",
+   "traits": [
+    "à relever sur photo : ordonnance de la façade",
+    "à relever sur photo : entrée et enseigne",
+    "à relever sur photo : couronnement"
+   ],
+   "sources": [
+    "docs/details-georgev.md"
+   ],
+   "tache": "T611",
+   "cout": "façade propre et porte, à chiffrer sur photo"
+  },
+  {
+   "osm": "n829071509",
+   "nom": "restaurant",
+   "x": -1604,
+   "y": -42,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "à relever sur photo : ordonnance de la façade",
+    "à relever sur photo : entrée et enseigne",
+    "à relever sur photo : couronnement"
+   ],
+   "sources": [
+    "docs/details-georgev.md"
+   ],
+   "tache": "T611",
+   "cout": "façade propre et porte, à chiffrer sur photo"
+  },
+  {
+   "osm": "n1428007262",
+   "nom": "Le Balzac",
+   "x": -1772,
+   "y": 56,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "à relever sur photo : ordonnance de la façade",
+    "à relever sur photo : entrée et enseigne",
+    "à relever sur photo : couronnement"
+   ],
+   "sources": [
+    "docs/details-georgev.md"
+   ],
+   "tache": "T611",
+   "cout": "façade propre et porte, à chiffrer sur photo"
+  },
+  {
+   "osm": "w70187653",
+   "nom": "Maison du Danemark",
+   "x": -1835,
+   "y": 44,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "à relever sur photo : ordonnance de la façade",
+    "à relever sur photo : entrée et enseigne",
+    "à relever sur photo : couronnement"
+   ],
+   "sources": [
+    "docs/details-georgev.md"
+   ],
+   "tache": "T611",
+   "cout": "façade propre et porte, à chiffrer sur photo"
+  },
+  {
+   "osm": "w372826821",
+   "nom": "galerie marchande",
+   "x": -1434,
+   "y": 77,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "à relever sur photo : ordonnance de la façade",
+    "à relever sur photo : entrée et enseigne",
+    "à relever sur photo : couronnement"
+   ],
+   "sources": [
+    "docs/details-georgev.md"
+   ],
+   "tache": "T611",
+   "cout": "façade propre et porte, à chiffrer sur photo"
+  },
+  {
+   "osm": "n838041074",
+   "nom": "boutique, 114 Avenue des Champs-Élysées",
+   "x": -1632,
+   "y": 38,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "à relever sur photo : ordonnance de la façade",
+    "à relever sur photo : entrée et enseigne",
+    "à relever sur photo : couronnement"
+   ],
+   "sources": [
+    "docs/details-georgev.md"
+   ],
+   "tache": "T611",
+   "cout": "façade propre et porte, à chiffrer sur photo"
+  },
+  {
+   "osm": "n1986745614",
+   "nom": "Le Lido",
+   "x": -1674,
+   "y": 48,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "à relever sur photo : ordonnance de la façade",
+    "à relever sur photo : entrée et enseigne",
+    "à relever sur photo : couronnement"
+   ],
+   "sources": [
+    "docs/details-georgev.md"
+   ],
+   "tache": "T611",
+   "cout": "façade propre et porte, à chiffrer sur photo"
+  },
+  {
+   "osm": "n839921958",
+   "nom": "Fédération Nationale des Travaux Publics",
+   "x": -1513,
+   "y": 58,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "à relever sur photo : ordonnance de la façade",
+    "à relever sur photo : entrée et enseigne",
+    "à relever sur photo : couronnement"
+   ],
+   "sources": [
+    "docs/details-georgev.md"
+   ],
+   "tache": "T611",
+   "cout": "façade propre et porte, à chiffrer sur photo"
+  },
+  {
+   "osm": "n7772943849",
+   "nom": "hôtel",
+   "x": -1584,
+   "y": -73,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "à relever sur photo : ordonnance de la façade",
+    "à relever sur photo : entrée et enseigne",
+    "à relever sur photo : couronnement"
+   ],
+   "sources": [
+    "docs/details-georgev.md"
+   ],
+   "tache": "T611",
+   "cout": "façade propre et porte, à chiffrer sur photo"
+  },
+  {
+   "osm": "w370045917",
+   "nom": "galerie marchande",
+   "x": -1535,
+   "y": 100,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "à relever sur photo : ordonnance de la façade",
+    "à relever sur photo : entrée et enseigne",
+    "à relever sur photo : couronnement"
+   ],
+   "sources": [
+    "docs/details-georgev.md"
+   ],
+   "tache": "T611",
+   "cout": "façade propre et porte, à chiffrer sur photo"
+  },
+  {
+   "osm": "r1104615",
+   "nom": "Hôtel Potocki",
+   "x": -1701,
+   "y": 214,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "à relever sur photo : ordonnance de la façade",
+    "à relever sur photo : entrée et enseigne",
+    "à relever sur photo : couronnement"
+   ],
+   "sources": [
+    "docs/details-georgev.md"
+   ],
+   "tache": "T611",
+   "cout": "façade propre et porte, à chiffrer sur photo"
+  },
+  {
+   "osm": "n11494968571",
+   "nom": "Club Barrière Paris",
+   "x": -1581,
+   "y": 44,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "docs/details-georgev.md"
+   ],
+   "raison": "rien de connu dehors à cette date [E], aucune photo regardée : à confirmer"
+  },
+  {
+   "osm": "n1223280850",
+   "nom": "Services consulaires de Chine",
+   "x": -1810,
+   "y": -40,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "docs/details-georgev.md"
+   ],
+   "raison": "rien de connu dehors à cette date [E], aucune photo regardée : à confirmer"
+  },
+  {
+   "osm": "n2680556680",
+   "nom": "boutique",
+   "x": -1445,
+   "y": -40,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "docs/details-georgev.md"
+   ],
+   "raison": "rien de connu dehors à cette date [E], aucune photo regardée : à confirmer"
+  },
+  {
+   "osm": "n13909309501",
+   "nom": "Atlas Justice - Office de Paris",
+   "x": -1709,
+   "y": 40,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "docs/details-georgev.md"
+   ],
+   "raison": "rien de connu dehors à cette date [E], aucune photo regardée : à confirmer"
+  },
+  {
+   "osm": "n12110496099",
+   "nom": "Centre Franco-Iranien (CFI)",
+   "x": -1550,
+   "y": 47,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "docs/details-georgev.md"
+   ],
+   "raison": "rien de connu dehors à cette date [E], aucune photo regardée : à confirmer"
+  },
+  {
+   "osm": "n3780939659",
+   "nom": "hôtel",
+   "x": -1498,
+   "y": 95,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "docs/details-georgev.md"
+   ],
+   "raison": "rien de connu dehors à cette date [E], aucune photo regardée : à confirmer"
+  },
+  {
+   "nom": "Le Fouquet's (classé)",
+   "x": -1604,
+   "y": -40,
+   "rang": 1,
+   "etat": "à faire",
+   "tache": "T611",
+   "cout": "angle de l'avenue George-V, auvents et terrasse",
+   "traits": [
+    "auvents rouges à lambrequin",
+    "lettres or au-dessus du rez-de-chaussée",
+    "terrasse sur les deux rues"
+   ],
+   "sources": [
+    "docs/details-georgev.md"
+   ]
+  },
+  {
+   "nom": "Immeuble du malletier, 101 avenue",
+   "x": -1660,
+   "y": -42,
+   "rang": 2,
+   "etat": "à faire",
+   "tache": "T611",
+   "cout": "façade d'angle et porte",
+   "traits": [
+    "pierre claire à angle arrondi",
+    "grandes baies au rez-de-chaussée",
+    "comble de zinc"
+   ],
+   "sources": [
+    "docs/details-georgev.md"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "//": "Écrit par lieu.py maubeuge3 --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [1088, 2214, 1362, 2561],
+ "liste": [
+  {"osm": "w63197162", "nom": "Église Saint-Vincent-de-Paul", "genre": "culte", "x": 1377, "y": 2350, "dist": 96, "vu": "oui", "facade": 38, "rang": 1},
+  {"osm": "w1289838059", "nom": "Réf. 1", "genre": "connu", "x": 1213, "y": 2292, "dist": 26, "vu": "oui", "facade": 15, "rang": 2},
+  {"osm": "n4825695213", "nom": "La Boussole", "genre": "théâtre", "x": 1399, "y": 2498, "dist": 28, "vu": "oui", "facade": 35, "rang": 2},
+  {"osm": "w377038968", "nom": "Lycée Général Lamartine", "genre": "classé", "x": 1197, "y": 2151, "dist": 63, "vu": "oui", "facade": 33, "rang": 2},
+  {"osm": "w133669396", "nom": "Collège privé Rocroy Saint-Vincent-de-Paul", "genre": "connu", "x": 1255, "y": 2243, "dist": 70, "vu": "oui", "facade": 34, "rang": 2},
+  {"osm": "w245004660", "nom": "Paris College of Art", "genre": "connu", "x": 1320, "y": 2324, "dist": 79, "vu": "oui", "facade": 14, "rang": 2},
+  {"osm": "w63201283", "nom": "hôtel", "genre": "hôtel", "x": 1300, "y": 2435, "dist": 1, "vu": "oui", "facade": 19, "rang": 3},
+  {"osm": "w63197482", "nom": "hôtel", "genre": "hôtel", "x": 1232, "y": 2360, "dist": 1, "vu": "oui", "facade": 18, "rang": 3},
+  {"osm": "n4906469725", "nom": "hôtel", "genre": "hôtel", "x": 1277, "y": 2513, "dist": 30, "vu": "oui", "facade": 15, "rang": 3}
+ ]
+}

@@ -11,6 +11,9 @@ VERT, VERT_C, BLANC_F = (40, 84, 66), (62, 112, 88), (226, 222, 210)
 GRIS, NOIR = (120, 124, 126), (34, 34, 38)
 
 
+LEGER = False                                                                     # T623, `style.leger` d'un lieu (brouillon.py) : candélabre à socle d'une pièce et fût à quatre pans
+
+
 def poseur(solides):
     """`solide(x, y, demi_largeur, demi_hauteur, marque, sommet)` : la boîte pleine d'une pièce."""
     def solide(x, y, hw, hh, tag, z): solides.append({'x': round(x, 2), 'y': round(y, 2), 'hw': round(hw, 2), 'hh': round(hh, 2), 'tag': tag, 'z': z})
@@ -21,7 +24,8 @@ def rue(F, solide, mobilier):
     """Candélabre, borne, jardinière, corbeille, kiosque, colonne, banc, feu, potelet, cône."""
     def reverbere(x, y, le_long_de_y=True, jouable=True):
         """Candélabre de fonte à trois lanternes, 5,5 m : deux en console le long de la rue, une en tête."""
-        F.prisme(x, y, 0.22, 0.17, 0, 0.3, 8, FONTE); F.prisme(x, y, 0.14, 0.1, 0.3, 1.1, 8, FONTE); F.prisme(x, y, 0.08, 0.055, 1.1, 4.7, 6, FONTE)
+        if LEGER: F.prisme(x, y, 0.2, 0.1, 0, 1.1, 6, FONTE); F.prisme(x, y, 0.08, 0.055, 1.1, 4.7, 4, FONTE, rot=math.pi / 4)
+        else: F.prisme(x, y, 0.22, 0.17, 0, 0.3, 8, FONTE); F.prisme(x, y, 0.14, 0.1, 0.3, 1.1, 8, FONTE); F.prisme(x, y, 0.08, 0.055, 1.1, 4.7, 6, FONTE)
         ax, ay = (0.0, 0.62) if le_long_de_y else (0.62, 0.0)
         F.bloc(x - ax - 0.03, y - ay - 0.03, x + ax + 0.03, y + ay + 0.03, 3.93, 4.01, FONTE, 'hbsnoe')
         for lx, ly, z in ((x - ax, y - ay, 4.01), (x + ax, y + ay, 4.01), (x, y, 4.7)):
@@ -85,36 +89,25 @@ def rue(F, solide, mobilier):
     return SimpleNamespace(reverbere=reverbere, mat=mat, borne=borne, jardiniere=jardiniere, corbeille=corbeille, kiosque=kiosque, colonne=colonne, banc=banc, feu=feu, potelet=potelet, cone=cone)
 
 
+def reverbere_loin(m):
+    """T622 : le candélabre au-delà de 40 m, aux mêmes hauteurs : fût d'un jet à trois pans, traverse en deux faces, lanternes à trois pans (37 triangles au lieu de 92)."""
+    m.prisme(0, 0, 0.15, 0.06, 0, 4.7, 3, FONTE); m.bloc(-0.03, -0.65, 0.03, 0.65, 3.93, 4.01, FONTE, 'oe')
+    for ly, z in ((-0.62, 4.01), (0.62, 4.01), (0.0, 4.7)): m.prisme(0, ly, 0.13, 0.25, z, z + 0.5, 3, (236, 228, 200)); m.prisme(0, ly, 0.3, 0.0, z + 0.5, z + 0.76, 3, FONTE)
+
+
+# T622, `style.mobilier_copies` du brouillon : (arguments de la pièce, modèles lointains, niveaux [[modèle, mètres], …, ['', portée]]) des pièces posées en copies
+COPIES_RUE = {'reverbere': ((True, False), (reverbere_loin,), [['reverbere-loin', 40], ['', 220]]), 'potelet': ((), (), [['', 40]]), 'borne': ((), (), [['', 60]]), 'corbeille': ((), (), [['', 50]]), 'banc': ((3.6,), (), [['', 60]])}
+
+
 def deux_roues(F):
-    """Arceau, vélo et scooter garés (`en_y` : rangés le long de y). Leurs solides sont posés par groupe, chez l'appelant."""
+    """Arceau à vélos (`en_y` : rangés le long de y). Leurs solides sont posés par groupe, chez l'appelant. Ni vélo ni scooter
+    ici (T563) : ils se conduisent, le lieu n'en donne que la place (`vie.velos`, `vie.scooters`, `[x, y, cap]`, que le jeu pose et dessine)."""
     def repere(x, y, en_y): return (lambda u, v: (x + v, y + u)) if en_y else (lambda u, v: (x + u, y + v))
     def boite(T, u0, v0, u1, v1, z0, z1, c, faces='hsnoe'):
         (xa, ya), (xb, yb) = T(u0, v0), T(u1, v1); F.bloc(min(xa, xb), min(ya, yb), max(xa, xb), max(ya, yb), z0, z1, c, faces)
-    def lame(T, pts, c, ep=0.02):
-        """Plaque mince debout dans le plan de l'axe (points (u, z)), deux faces."""
-        nv = tuple(b - a for a, b in zip(T(0, 0), T(0, 1))) + (0,)
-        F.plan([T(u, 0) + (z,) for u, z in pts], c, nv); F.plan([T(u, -ep) + (z,) for u, z in pts], c, tuple(-v for v in nv))
-    def tube(T, a, b, w, c):
-        d = math.hypot(b[0] - a[0], b[1] - a[1]); nu, nz = -(b[1] - a[1]) / d * w, (b[0] - a[0]) / d * w
-        lame(T, [(a[0] - nu, a[1] - nz), (b[0] - nu, b[1] - nz), (b[0] + nu, b[1] + nz), (a[0] + nu, a[1] + nz)], c)
-    def roue(T, u, ray, n=12, pneu=0.13, rayons=3):
-        """T442 : pneu en couronne et rayons fins, le jour passe entre eux (un hexagone plein avant)."""
-        q = lambda a, r: (u + r * math.cos(a), ray + r * math.sin(a)); i = ray * (1 - pneu)
-        for k in range(n): a, b = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n; lame(T, [q(a, ray), q(b, ray), q(b, i), q(a, i)], NOIR)
-        for k in range(rayons): a = math.pi * (k + 0.5) / rayons; tube(T, q(a, i), q(a + math.pi, i), 0.006, GRIS)
     def arceau(x, y, en_y):
         """Arceau à vélos : deux montants et une barre, 0,8 m."""
         T = repere(x, y, en_y)
         for u in (-0.35, 0.35): q = T(u, 0); F.prisme(q[0], q[1], 0.03, 0.03, 0, 0.8, 3, GRIS)
         boite(T, -0.38, -0.03, 0.38, 0.03, 0.78, 0.84, GRIS, 'hbsnoe')
-    def velo(x, y, en_y, c):
-        """Vélo attaché à un arceau : roues à rayons, cadre en tubes, selle, guidon."""
-        T = repere(x, y, en_y); roue(T, -0.52, 0.33); roue(T, 0.52, 0.33)
-        for a, b in (((-0.18, 0.84), (0.38, 0.86)), ((0.38, 0.86), (0.0, 0.3)), ((-0.18, 0.84), (0.0, 0.3)), ((-0.52, 0.33), (-0.18, 0.84)), ((0.52, 0.33), (0.36, 1.0))): tube(T, a, b, 0.022, c)
-        boite(T, -0.3, -0.07, -0.06, 0.07, 0.86, 0.92, NOIR); boite(T, 0.33, -0.25, 0.39, 0.25, 0.98, 1.03, NOIR)
-    def scooter(x, y, en_y, c):
-        """Scooter garé : petites roues, caisse, selle, tablier, guidon. Ni marque ni plaque lisible."""
-        T = repere(x, y, en_y); roue(T, -0.6, 0.22, 10, 0.45, 2); roue(T, 0.62, 0.22, 10, 0.45, 2)
-        boite(T, -0.78, -0.16, 0.08, 0.16, 0.26, 0.6, c); boite(T, -0.7, -0.14, 0.0, 0.14, 0.6, 0.76, NOIR); boite(T, 0.08, -0.15, 0.5, 0.15, 0.2, 0.3, NOIR, 'hsn' if not en_y else 'hoe')
-        boite(T, 0.46, -0.17, 0.56, 0.17, 0.25, 1.0, c); boite(T, 0.5, -0.3, 0.58, 0.3, 1.0, 1.06, NOIR, 'hbsnoe')
-    return SimpleNamespace(arceau=arceau, velo=velo, scooter=scooter)
+    return SimpleNamespace(arceau=arceau)

@@ -26,7 +26,7 @@ import { setNowMs } from '../src/jeu/etat';
 const M = vi.hoisted(() => { const v = () => {}; return { allCarStates: [], world: { props: [] }, PED_N: 42, PED_AMB: 36, PROMO_N: 6, SLOT_REMOTE: 50, SLOT_MAX: 60, DT: 1 / 60, PARK: [-190, -190], el2: () => ({ classList: { add: v, remove: v, toggle: v } }) } as Record<string, any>; });
 const H = vi.hoisted(() => ({ x: 0, y: 0, dits: [] as [number, number][], leves: [] as unknown[][], net: { online: false, id: 1, roster: new Map() } as Record<string, unknown> }));
 const rien = vi.hoisted(() => () => {});
-vi.mock('../src/jeu/monde', () => new Proxy(M, { has: () => true, get: (o, k) => (k === 'then' ? undefined : o[k as string]) }));
+vi.mock('../src/jeu/monde', async () => (await import('./module-souple')).souple(M));
 const V = vi.hoisted(() => ({ mode: 'foot', driving: -1 }));
 vi.mock('../src/jeu/voiture', () => ({ get mode() { return V.mode; }, get driving() { return V.driving; }, carFree: () => true, knockPropBy: rien, myState: () => ({}) }));
 vi.mock('../src/jeu/looping', () => ({ enLAir: () => false, entreLooping: rien, looping: () => false }));
@@ -57,7 +57,7 @@ const world = { props: makeProps() }, BASE = addAmbient(makeCrowd(), world.props
 // foule.ts lit l'emprise de la foule et le mobilier à son chargement
 Object.assign(M, { crowd: BASE, world });
 const textes = import.meta.glob<string>('../public/zones/*.txt', { query: '?raw', import: 'default', eager: true });
-const paquets = await Promise.all(['tuileries', 'royale'].map(async nom => {
+const paquets = await Promise.all(['tuileries', 'madeleine'].map(async nom => {
   const z = ZONES.find(q => q.nom === nom)!;
   return { z, p: lirePaquet(await decompresser(deBase64(textes[`../public/zones/${nomPaquet(z)}`])), z) };
 }));
@@ -69,7 +69,7 @@ const { setNearPlayer } = await import('../src/jeu/etat');
 const { grimpeurs, maGrimpe } = await import('../src/jeu/escalade');
 const { temoins } = await import('../src/jeu/temoins');
 /** La zone `nom` ouverte, ses passants posés ; comme en jeu, seuls les 75 plus proches du spectateur sont là. */
-function installerZone(nom: 'tuileries' | 'royale'): void {
+function installerZone(nom: 'tuileries' | 'madeleine'): void {
   peds = makePeds(TOUT); me = makeBody(makeWalker(-60, -100, 0)); minds = makeMinds(TOUT);
   peds.forEach((p, i) => { Object.assign(p.st, { x: -100 + 4 * i, y: -150, vx: 0, vy: 0 }); p.grp = p.lead = -1; p.wait = 1e6; });
   crowd = reserver(asseoirPlace(addAmbient(makeCrowd(), world.props)));
@@ -148,7 +148,7 @@ function journee(minutes: number) {
 
 describe('T412 : des passants viennent s\'asseoir, des assis repartent', () => {
   const MIN = 5;
-  it.each([['tuileries', 0.9, 3, 6], ['royale', 0.3, 1.5, 3]] as const)(`%s : surtout des passants, à un rythme calme, sans se vider ni se remplir`, (nom, lent, vite, marge) => {
+  it.each([['tuileries', 0.9, 3, 6], ['madeleine', 0.3, 1.5, 3]] as const)(`%s : surtout des passants, à un rythme calme, sans se vider ni se remplir`, (nom, lent, vite, marge) => {
     installerZone(nom);
     const n0 = assisZone(), j = journee(MIN);
     console.log('T412', nom, JSON.stringify(j));
@@ -161,7 +161,7 @@ describe('T412 : des passants viennent s\'asseoir, des assis repartent', () => {
     expect(j.mini).toBeGreaterThanOrEqual(n0 - marge);
   }, 600_000);
 
-  it.each(['tuileries', 'royale'] as const)('%s : il marche jusqu\'au siège par le sol des passants, sans rien traverser, puis s\'assied', nom => {
+  it.each(['tuileries', 'madeleine'] as const)('%s : il marche jusqu\'au siège par le sol des passants, sans rien traverser, puis s\'assied', nom => {
     installerZone(nom);
     const libre = (x: number, y: number) => !grille.ko[Math.floor((y - grille.y0) / grille.cell) * grille.kw + Math.floor((x - grille.x0) / grille.cell)];
     // à 20 cm près : il rase les coins de la grille
@@ -199,7 +199,7 @@ describe('T412 : des passants viennent s\'asseoir, des assis repartent', () => {
     expect(sortis(), 'réserve rendue').not.toContain(i);
   }, 600_000);
 
-  it.each(['tuileries', 'royale'] as const)('%s : qui se lève repart en promenade ; un assis sans place pour se lever n\'arrête pas les autres', nom => {
+  it.each(['tuileries', 'madeleine'] as const)('%s : qui se lève repart en promenade ; un assis sans place pour se lever n\'arrête pas les autres', nom => {
     installerZone(nom);
     M.DT = 1 / 15;
     un();
@@ -231,7 +231,7 @@ describe('T412 : des passants viennent s\'asseoir, des assis repartent', () => {
     for (let t = 0; t < 8 * 120; t++) { un(); const f = flane(crowd)!; if (f.rech?.phase === phase) return { f, r: f.rech }; }
     throw new Error(`aucune recherche en phase ${phase}`);
   }
-  it.each(['tuileries', 'royale'] as const)('%s : une recherche se fait en tranches, jamais plus de BUDGET cases par pas', nom => {
+  it.each(['tuileries', 'madeleine'] as const)('%s : une recherche se fait en tranches, jamais plus de BUDGET cases par pas', nom => {
     installerZone(nom);
     const { f, r } = recherche('champ');
     let pas = 1, plus = f.lu, total = f.lu;

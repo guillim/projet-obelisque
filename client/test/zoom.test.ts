@@ -65,9 +65,10 @@ describe('zoom de la page (T450)', () => {
     p.zoomer(1); expect(p.classes.has('loupe')).toBe(false); expect(p.lancer('gesturestart', {})).toBe(true);
   });
   it('un panneau qui défile porte sa propre règle : « touch-action » du corps ne le traverse pas', () => {
-    const regles = [...page.matchAll(/([^{}]+)\{([^{}]*overflow(?:-[xy])?:(?:auto|scroll)[^{}]*)\}/g)];
-    expect(regles.length).toBeGreaterThan(0);
-    for (const r of regles) expect(r[2], r[1]).toMatch(/touch-action:(none|pan-y)/);
+    const regles = (css: string) => [...css.matchAll(/([^{}]+)\{([^{}]*overflow(?:-[xy])?:(?:auto|scroll)[^{}]*)\}/g)];
+    // Plus aucun panneau ne défile depuis le retrait des crédits (27 déc.) : un témoin prouve que la recherche en trouverait un.
+    expect(regles('#a{color:red}#b{left:0;overflow-y:auto}').map(r => r[1])).toEqual(['#b']);
+    for (const r of regles(page)) expect(r[2], r[1]).toMatch(/touch-action:(none|pan-y)/);
   });
   it("le script est lu avant le contenu de la page, donc actif pendant le chargement", () => {
     expect(script).not.toBe(''); expect(page.indexOf('<script id="zoom">')).toBeLessThan(page.indexOf('<body'));

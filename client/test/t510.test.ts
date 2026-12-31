@@ -20,7 +20,7 @@ vi.mock('../src/decor/noel', () => ({ enNoel: () => H.noel, heureNoel: () => H.n
 vi.mock('../src/equipement', () => ({ construireEquipement: function* () { return { objets: [], debut: rien, fin: rien, poser: rien }; } }));
 vi.mock('../src/audio', () => new Proxy({}, { has: () => true, get: (_o, k) => (k === 'then' ? undefined : rien) }));
 vi.mock('../src/jeu/foire', () => ({ setAilleurs: rien }));
-vi.mock('../src/decor/efface', () => ({ viserSujet: rien }));
+vi.mock('../src/decor/efface', async vrai => ({ ...await vrai<object>(), viserSujet: rien }));
 vi.mock('../src/audio-noel', () => ({ hohoho: rien }));
 vi.mock('../src/jeu/plaquage', () => ({ busy: () => false }));
 vi.mock('../src/audio-foire', () => ({ cris: rien }));
@@ -50,11 +50,11 @@ const surAnneau = (s: number) => sur(ANNEAU, s, { x: 0, y: 0, h: 0 });
 describe('T510 : adversaires et public', () => {
   it('ni la vendeuse ni un ami ne sont empruntés, et chacun retrouve sa place à l’abandon', () => {
     noel(true); try {
-      va(0, 25); pas(); M.minds[3].fr = 1; const avant = M.peds.map(p => p.st.x); S.lancer(2); pas();
-      expect(M.peds.filter((p, i) => i < M.PED_AMB && p.st.x > 107).length).toBe(21);
-      expect(M.peds[VENDOR].st.x).toBeLessThan(107); expect(M.peds[3].st.x).toBeLessThan(107);
+      va(0, 25); pas(); M.minds[18].fr = 1; const avant = M.peds.map(p => p.st.x); S.lancer(2); pas();
+      expect(M.peds.filter((p, i) => i < M.PED_AMB && p.st.x > 107).length).toBe(20);
+      expect(M.peds[VENDOR].st.x).toBeLessThan(107); expect(M.peds[18].st.x).toBeLessThan(107);
       S.abandonnerStade(); for (let i = 0; i < M.PED_AMB; i++) expect(Math.abs(M.peds[i].st.x - avant[i]), `${i}`).toBeLessThan(1);
-    } finally { M.minds[3].fr = 0; S.abandonnerStade(); noel(false); }
+    } finally { M.minds[18].fr = 0; S.abandonnerStade(); noel(false); }
   });
   it('tous amis : les sept adversaires ont quand même un corps', () => {
     noel(true); try { va(0, 25); pas(); for (let i = 0; i < M.PED_AMB; i++) M.minds[i].fr = 1; S.lancer(2); pas(); expect(M.peds.filter((p, i) => i < M.PED_AMB && p.st.x > 107).length).toBe(7); }

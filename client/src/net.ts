@@ -3,6 +3,7 @@ import { retard, RETARD_DESCEND, RETARD_MONTE } from '@shared/diffusion';
 import { lecteur, type Lu } from '@shared/instantane';
 import { CAR_SLOTS, hoteLocal, niveauZones, PAGE_HOTE, PROTO, VOIES, SERVEUR_PUBLIC, serveurSaitZones } from '@shared/proto';
 import { hypot } from '@shared/maths';
+import { TRAME } from '@shared/gp-salon';
 
 // fy : hauteur au ballon cœur (T25), bh : 1 s'il tient le ballon
 export interface Remote { id: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number; fy: number; bh: number; vx?: number; vy?: number; cvx?: number; cvy?: number; cz?: number; cp?: number }   // cz, cp : sa voiture dans le looping, hauteur et cabré ; vx, vy : vitesse (m/s) entre les deux états encadrant l'instant rendu ; cvx, cvy : vitesse de sa voiture, portée par ses instantanés (dosage des chocs)
@@ -10,6 +11,7 @@ interface Snap { at: number; m: number; x: number; y: number; h: number; car: nu
 
 export const net = {
   online: false, id: -1,
+  gp: false, liaisons: 0,   // T764 : le serveur joint tient des courses à plusieurs (champ `gp` de son `welcome`) ; connexions réussies
   zones: false, niveauZones: 0, voies: 0,   // T190 : le serveur joint connaît les zones (champ `z` de son `welcome`)
   roster: new Map<number, { name: string; color: number; pf: number }>(),
   board: [] as [string, number][],
@@ -45,6 +47,12 @@ export const net = {
   /** Geste d'escalade d'un autre joueur (T56b, shared/escalade.ts). */
   onGrimpe: (_from: number, _m: Record<string, unknown>) => { /* remplacé par le jeu */ },
   onBatte: (_from: number, _i: number, _haut: boolean) => { /* remplacé par le jeu */ },
+  /** Le tableau des records absolus, reçu du serveur en direct (jeu/records.ts). */
+  onRecords: (_l: unknown) => { /* remplacé par le jeu */ },
+  /** Grand Prix à plusieurs (T764, jeu/gp-salon.ts) : un message, ou les voitures des autres. */
+  onGp: (_m: Record<string, unknown>) => { /* remplacé par le jeu */ },
+  onGpTrame: (_t: Uint8Array) => { /* remplacé par le jeu */ },
+  onGpLiaison: () => { /* remplacé par le jeu */ },
   onEmote: (_from: number, _e: number) => { /* remplacé par le jeu */ },
   onNpc: (_from: number, _i: number, _k: number, _c: number, _r: number, _x: number, _y: number, _h: number) => { /* remplacé par le jeu */ },
   onRixe: (_from: number, _i: number, _j: number, _s: number, _x: number, _y: number, _u: number, _v: number) => { /* remplacé par le jeu */ },
@@ -53,10 +61,10 @@ export const net = {
 
 // perdu : la liaison est tombée, la partie continue seule et on rappelle ; retrouve ; abandon : introuvable depuis DELAIS.retour ;
 // les autres : le serveur ne veut plus de nous
-// quota : le serveur a atteint sa limite de trafic du jour
-export type Avis = 'perdu' | 'retrouve' | 'abandon' | Refus;
+// quota : le serveur a atteint sa limite de trafic du jour ; pseudo : réservé par un autre téléphone (T706)
+export type Avis = 'perdu' | 'retrouve' | 'abandon' | 'temps' | Refus;
 // complet ; recharge : la page est plus ancienne que le serveur ; ancien : l'inverse ; absent : pas bougé depuis 10 min
-export type Refus = 'complet' | 'recharge' | 'ancien' | 'absent' | 'quota';
+export type Refus = 'complet' | 'recharge' | 'ancien' | 'absent' | 'quota' | 'pseudo';
 // ms. rejoindre : première connexion, le temps qu'un serveur endormi se réveille (local : il est là ou pas) ; reveil : au-delà, on dit
 // qu'il se réveille ; retour : après une coupure ; essai : une tentative restée sans réponse ; silence : liaison morte sans le dire
 export const DELAIS = { rejoindre: 90_000, local: 5_000, reveil: 4_000, retour: 120_000, essai: 40_000, silence: 12_000 };
@@ -95,7 +103,9 @@ function open(): void {
     let msg;
     if (typeof e.data === 'string') msg = JSON.parse(e.data);
     else {
-      const s = lit(new Uint8Array(e.data as ArrayBuffer));
+      const octets = new Uint8Array(e.data as ArrayBuffer);
+      if (octets[0] === TRAME) { net.onGpTrame(octets); return; }
+      const s = lit(octets);
       // trame fausse : la suite ne se lirait plus, on reprend la liaison sans la forme compacte
       if (!s) { compacte = false; couper(); return; }
       msg = { t: 's', ...s };
@@ -108,15 +118,18 @@ function open(): void {
         if ((msg.v ?? 0) !== PROTO) { refuser((msg.v ?? 0) > PROTO ? 'recharge' : 'ancien'); break; }
         const revenu = everConnected;
         jeton = msg.jeton ?? '';
-        net.zones = serveurSaitZones(msg); net.niveauZones = niveauZones(msg); net.voies = Number(msg.vo) || 0;
+        net.zones = serveurSaitZones(msg); net.niveauZones = niveauZones(msg); net.voies = Number(msg.vo) || 0; net.gp = Number(msg.gp) >= 1; net.liaisons++;
         net.id = msg.id; net.online = true; everConnected = true; attempts = 0; limite = 0; onFail = null; net.onChange();
         if (revenu) net.onAvis('retrouve');
+        if (net.gp) net.onGpLiaison();
         break;
       }
       // 'muet' n'est qu'une coupure : la page revenue rappelle
-      case 'non': if (msg.why !== 'muet') refuser(msg.why === 'version' ? (msg.v > PROTO ? 'recharge' : 'ancien') : msg.why === 'absent' || msg.why === 'quota' ? msg.why : 'complet'); break;
+      case 'non': if (msg.why !== 'muet') refuser(msg.why === 'version' ? (msg.v > PROTO ? 'recharge' : 'ancien') : msg.why === 'absent' || msg.why === 'quota' || msg.why === 'pseudo' ? msg.why : 'complet'); break;
       case 'roster': net.roster.clear(); for (const [id, name, color, pf = 0] of msg.l) net.roster.set(id, { name, color, pf }); net.onChange(); break;
       case 'board': net.board = msg.l; net.onChange(); break;
+      case 'rec': net.onRecords(msg.l); break;
+      case 'gp': net.onGp(msg); break;
       case 'hug': net.onHug(msg.from, msg.to, msg); break;
       case 'hit': net.onHit(msg.vx, msg.vy); break;
       case 'punch': net.onPunch(msg.from, msg.to, msg.k ?? 0, msg.dx ?? 0, msg.dy ?? 0, msg.c ?? 0); break;
@@ -224,10 +237,9 @@ export function adresseServeur(protocole: string, hote: string, port: string): s
 export const serveurPossible = (protocole: string, hote: string) => protocole === 'file:' || adresseServeur(protocole, hote, hote) !== null;
 /** Temps laissé à la première connexion. */
 export const patience = (hote: string) => (hote === PAGE_HOTE ? DELAIS.rejoindre : DELAIS.local);
-/** Depuis la page publique, une requête légère qui réveille le serveur, sans rien attendre : le solo ne dépend pas d'elle. */
-export function reveiller(hote: string): void {
-  if (hote === PAGE_HOTE) void fetch(`https://${SERVEUR_PUBLIC}/health`, { mode: 'no-cors', cache: 'no-store' }).catch(() => { /* serveur absent : rien à dire */ });
-}
+/** La même machine en HTTP (leaderboard, T706), ou null là où aucun serveur ne répond. */
+export const apiServeur = (protocole: string, hote: string, hoteAvecPort: string): string | null =>
+  adresseServeur(protocole, hote, hoteAvecPort)?.replace(/^ws/, 'http').replace(/\/ws$/, '') ?? null;
 
 // Connexion demandée par le joueur (SE CONNECTER). `failed` est appelé une fois, de façon asynchrone, si aucun serveur ne répond ou
 // s'il refuse.
@@ -280,6 +292,7 @@ export const sendObstacle = (i: number, g: number, lx: number, ly: number, v: nu
 export const sendBatte = (i: number, haut: boolean) => tx({ t: 'batte', i, h: haut ? 1 : 0 });
 /** La batte porte sur la voiture i, au point (x, y) de sa carrosserie. */
 export const sendCoup = (i: number, x: number, y: number) => tx({ t: 'coup', i, x, y });
+export const sendGp = (o: object) => tx(o);
 export const sendEmote = (e: number) => tx({ t: 'emote', e });
 export const sendLap = (time: number) => tx({ t: 'lap', time });
 export function claim(i: number, re = false): Promise<boolean> {

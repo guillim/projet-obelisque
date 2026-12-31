@@ -1,0 +1,6 @@
+{
+ "//": "Écrit par lieu.py carree --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [1317, -22, 1466, 113],
+ "liste": [
+  {"osm": "w53818012", "nom": "fontaine", "genre": "fontaine", "x": 1398, "y": 44, "dist": 0, "vu": "oui", "facade": 56, "rang": 2}
+ ]
+}

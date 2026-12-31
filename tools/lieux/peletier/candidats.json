@@ -1,0 +1,13 @@
+{
+ "//": "Écrit par lieu.py peletier --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [613, 1347, 767, 1599],
+ "liste": [
+  {"osm": "w25688622", "nom": "Église Notre-Dame-de-Lorette", "genre": "culte", "x": 643, "y": 1675, "dist": 81, "vu": "oui", "facade": 25, "rang": 1},
+  {"osm": "w69363730", "nom": "Grande Synagogue de la Victoire", "genre": "culte", "x": 532, "y": 1483, "dist": 122, "vu": "oui", "facade": 18, "rang": 1},
+  {"osm": "r1085194", "nom": "Malakoff Humanis", "genre": "connu", "x": 665, "y": 1321, "dist": 4, "vu": "oui", "facade": 58, "rang": 2},
+  {"osm": "n12020698495", "nom": "journal, 23 Rue de Provence", "genre": "connu", "x": 794, "y": 1437, "dist": 49, "vu": "oui", "facade": 49, "rang": 2},
+  {"osm": "n4869801237", "nom": "younited-credit", "genre": "connu", "x": 631, "y": 1587, "dist": 77, "vu": "oui", "facade": 74, "rang": 2},
+  {"osm": "n3258211063", "nom": "Trainline", "genre": "connu", "x": 583, "y": 1504, "dist": 93, "vu": "oui", "facade": 38, "rang": 2},
+  {"osm": "w69363814", "nom": "Hôtel Bélanger", "genre": "classé", "x": 567, "y": 1500, "dist": 110, "vu": "oui", "facade": 61, "rang": 2},
+  {"osm": "n1445872330", "nom": "Institut Pratique de Journalisme", "genre": "connu", "x": 577, "y": 1521, "dist": 122, "vu": "oui", "facade": 14, "rang": 2}
+ ]
+}

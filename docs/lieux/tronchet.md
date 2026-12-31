@@ -1,5 +1,7 @@
 # Rue Tronchet (lieu `tronchet`)
 
+Depuis T556, son parent est `madeleine` (`madeleine.md`), qui porte sa vue lointaine ; lire `madeleine` pour `royale` dans le raccord ci-dessous.
+
 ## T382, le brouillon (25 déc.)
 
 x ±14 m, y 662 à 960 (±11,4 jusqu'à y 688 : un front en saillie à l'ouest). Style `rue` (et non `boulevard` : rue étroite, pas de bancs doubles ; les deux n'ont pas été comparés à l'image). Cotes : `docs/details-haussmann.md`.
@@ -62,3 +64,61 @@ Paquet v7 : fronts redessinés (`haussmann.md`, T451). Vue lointaine du boulevar
 ## T455 (26 déc.)
 
 Paquet v8 : sa vue du boulevard montre l'ouverture vers l'ouest (`augustin.md`). 47 766 triangles, 38 appels.
+
+## T553, les vrais commerces (26 déc.)
+
+Paquet v10. 50 des 52 façades du relevé (`details-tronchet.md`) ; les deux autres, au-delà de y 960, sont sur un mur du paquet `haussmann` (T557).
+- **Où** : `style.commerces` de la fiche ; **quoi** : une ligne par commerce dans `BOUTIQUES` (`boutiques.py`). `Maisons.front` laisse le rez-de-chaussée libre là où il y a un commerce, mais tire au sort comme avant : les étages n'ont pas bougé d'un sommet.
+- **Trois rangs** : vitrine profonde 1,3 m et deux rangées d'objets (six commerces), 0,9 m, 0,62 m. Fond peint, sol, joues, rampe de plafond, silhouettes découpées, glace, puis bandeau. Le plafond de la vitrine touche le dessous du bandeau : plus de jour.
+- **Lettres** : 60 % du bandeau au moins, traits de 0,16 à 0,24 ; largeur du panneau calculée sur le texte, donc jamais étiré ni coupé. Long bandeau (plus de 15 m) : le nom deux fois.
+- **Arbre devant l'enseigne** : drapeau à pictogramme à un bout (bas à 2,95 m), ou nom sur le lambrequin du store (bas à 2,75 m).
+- **Terrasses** : les quatre du relevé seulement (Café de la Colonnade et Hôtel du Maréchal, un rang de tables ; Le Dimanche et Le Village du Temple, deux). Les trois terrasses tirées au hasard sont ôtées.
+- **Le côté au soleil** reçoit deux fois la lumière de l'autre : sa matière est à 0,6, sinon les vitrines claires blanchissaient.
+- **Pièges** : sans retour en bois entre la pile et le mur, un filet noir en pointillé longe la devanture ; le fond d'une enseigne se tire depuis son dernier texel, plus loin on attrape la première lettre ; un front d'une rue de côté peut prendre les commerces de la rue (filtrer par côté de l'axe).
+- **Coût** (`lieu.mjs`, avant → après) : 47 759 → 50 837 triangles au pire, 37 → 39 appels sur 40 (le mobilier passe de trois blocs à deux), 1 541 168 → 1 776 560 octets, 20,0 → 23,6 Mio sur 24. Aucun programme de plus. **Les textures sont au plafond.**
+- **Limites** : la rue vue du boulevard ou de la Madeleine, quand le paquet n'est pas chargé, garde ses façades peintes ordinaires. Rue Vignon, les cinq commerces se voient par-dessus la haie. Temps d'image non mesuré, rien vu sur un vrai iPhone.
+
+## T570 (27 déc.)
+
+v15 : rien de neuf dans la rue ; le boulevard s'y voit avec ses vrais commerces. 1 766 800 octets, 49 745 triangles au pire, 39 appels, 23,6 Mio.
+
+## T571, relecture du 27 décembre
+
+Paquet v16.
+- **Pignons.** Deux rangées qui se touchent à angle droit ont chacune un pignon de pierre dans le plan de la façade de l'autre. D'un lieu à l'autre, personne ne le voyait à la construction : de grands aplats beiges couvraient les étages à l'angle nord-est de la Madeleine dès que la rue s'ouvrait. `commun/pignons.py`, appelé à l'écriture de tout paquet (`zones.py`), lit les façades du lieu et de ses voisins (parent, enfants, `liens`) et taille les pignons autour d'elles ; ce qui dépasse au-dessus reste. Ici 978 m² ôtés, 281 à `madeleine`, 255 à `havre`, 0 à `royale`.
+- **Façade seule** (`bouts`, au bord du cadre) : 3,4 m d'épaisseur au lieu de 16, et son bout porte des fenêtres. C'était le pan beige de 16 m sur 26 en travers de la rue de côté, à (24 ; 951), dans le paquet `haussmann`.
+- **Locaux vides** (`commun/vitrines_vides.py`) : toits de Paris la nuit (« Ouverture prochaine »), papier kraft (« Travaux en cours »), rideau roulant peint, feuillage (« Bientôt ici »). Plus d'affiches rouges et bleues, plus de baies blanches.
+- **Bambin Baleine** remplace l'ancien nom de y 762 à 771 : baleine, phare, plus aucun bateau.
+- **Mesuré** (`lieu.mjs`, v14, v15 de T570, puis v16) : 1 769 700, 1 766 800, 1 785 036 octets ; v16 : 49 862 triangles au pire, 39 appels, 23,9 Mio. **Textures pleines.**
+
+## T574 (27 déc.)
+
+Paquet v17 : Saint-Corentin remplace l'ancien nom de y 701 à 711, à un son de son modèle. 1 785 252 octets ; triangles, appels et textures inchangés.
+
+## T607 (27 déc.)
+
+Paquet v18, carrefour du bout de la rue (`rues-liaison.md`, « T607 »). `blocs` 1 : 34 maillages au lieu de 39, même image. Trois annexes à barrière seule (`tronchet-mathurins`, `tronchet-vignon`, `tronchet-vignon-vignon`, 8 060 octets) ; les rues de côté déjà dessinées servent de vue lointaine (`garde`) et partent quand le voisin est montré ; les jardinières des trois bouches cèdent à la barrière (25 solides ôtés, rien ne retient plus au passage). Hôtel Céruléen de y 834 à 841. Mesuré : 1 768 372 octets, 37 appels sur 40, 50 831 triangles au pire, 23,9 Mio. Tant que `mathurins` et `vignon` sont `horsJeu`, rien n'est demandé et la rue garde ses bouts fermés.
+
+## T672
+
+Paquet v19. Le front est de la placette de la rue Vignon et ses cinq commerces restent dessinés quand `vignon` est montré ; plus au sud, les maisons du bout fermé sont celles de `vignon` (`style.maisons_fixes`), et tout ce bout part à l'ouverture (boîte allongée de 52 à 90 m : un mur restait en travers de la rue Vignon). Mesuré : 1 778 968 octets, 37 appels, 51 584 triangles au pire, 23,9 Mio. Détail : `rues-liaison.md`, « T672 ».
+
+## T715 (28 déc.)
+
+Paquet v23, annexe `tronchet-vignon` v3 : rebâti sur `vignon` v9 et `haussmann` v20. `voisin.sous` (nouveau) : un coin de sol posé 6 cm dessous, là où ni `haussmann` ouvert ni `tronchet` n'en mettait (25 à 40 ; 960 à 964). `voisin.ecarter` ôte aussi un fond debout de l'aire en x 40,25. Vu en jeu, `vignon` refusé puis ouvert : `vignon.md`, « T715 ».
+
+## T900 (29 déc.)
+
+Paquet v26 : Café Madeleine, Michel Croizel et Saint Jamais en haute définition (`devantures-hd.md`, « Rue Tronchet »). `eglise` et `magasins` cèdent des rangées à `boutiques`. 55 521 triangles au pire (v25 : 55 813), 39 appels, 1 823 768 octets, 23,8 Mio.
+
+## T901 (30 déc.)
+
+Paquet v27 : Centrale d'Optique, Pierre Cuvex et Caramel en haute définition, corniches des six fermées jusqu'au mur, devantures simples refaites. `facade` et `sol` cèdent aussi des rangées. 55 357 triangles au pire sur 60 000, 39 appels sur 40, 23,83 Mio de textures sur 24, 1 804 512 octets sur 2 097 152. **Pour la suite** : il reste un appel et 0,17 Mio ; une adresse de plus ne coûte ni l'un ni l'autre tant que les photos tiennent dans `boutiques`.
+
+## T668 (27 déc.)
+
+Paquet v18 : `loin-haussmann-mur-ombre` et `loin-haussmann-volumes` changent de quelques triangles (383 → 381, 1 828 → 1 833 à la première reconstruction) parce que `haussmann` v17 montre un `havre` différent ; les 37 autres maillages, les textures, la simulation et la vie sont identiques à v17.
+
+## T726 (28 déc.)
+
+Paquet v25 : porte fermée, la rue des Mathurins continue vers l'est jusqu'à x 88 au lieu de finir en x 39,7 sur une maison en travers (`ouverts`, `fonds`, `maisons_fixes`, `voisin.sous` : `fiche.md` ; vues : `vignon.md`, « T726 »). 55 813 triangles au pire, 39 appels, 1 823 464 octets, 23,9 Mio.

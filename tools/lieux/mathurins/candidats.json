@@ -1,0 +1,10 @@
+{
+ "//": "Écrit par lieu.py mathurins --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-240, 858, -10, 953],
+ "liste": [
+  {"osm": "r1108009", "nom": "Hôtel de Beauharnais", "genre": "classé", "x": -48, "y": 965, "dist": 0, "vu": "oui", "facade": 40, "rang": 2},
+  {"osm": "n1223611307", "nom": "Théâtre des Mathurins", "genre": "théâtre", "x": -83, "y": 927, "dist": 0, "vu": "oui", "facade": 12, "rang": 2},
+  {"osm": "n997492047", "nom": "Théâtre Michel", "genre": "théâtre", "x": -94, "y": 923, "dist": 0, "vu": "oui", "facade": 12, "rang": 2},
+  {"osm": "n2459809107", "nom": "hôtel", "genre": "hôtel", "x": -100, "y": 900, "dist": 0, "vu": "oui", "facade": 23, "rang": 3},
+  {"osm": "w67559032", "nom": "hôtel", "genre": "hôtel", "x": -188, "y": 861, "dist": 0, "vu": "oui", "facade": 16, "rang": 3}
+ ]
+}

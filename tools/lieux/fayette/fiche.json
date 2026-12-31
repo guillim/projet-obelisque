@@ -1,0 +1,1071 @@
+{
+  "//": "T651. Rue La Fayette, d'`opera` à la coupe de `peletier` (s 311). Dessin dans le repère de la rue (y = la rue, x vers le sud-est). `aire` se règle dans `style.aire`.",
+  "rang": 30,
+  "paquet": {
+    "version": 20,
+    "constructeur": "brouillon",
+    "releve": {
+      "bbox": [
+        2.3322,
+        48.8717,
+        2.3376,
+        48.8753
+      ],
+      "cadre": [
+        385.0,
+        660.0,
+        1105.0,
+        1385.0
+      ]
+    },
+    "style": {
+      "genre": "rue",
+      "repere": [
+        412.27,
+        1126.52,
+        47.45
+      ],
+      "cadre": [
+        -55,
+        55,
+        -40,
+        345
+      ],
+      "gorge": 14.3,
+      "hauteur": 22.0,
+      "maisons": true,
+      "etages_max": 8,
+      "portee": 45.0,
+      "aire": [
+        [
+          -10.54,
+          -4.56,
+          18.06,
+          20.44,
+          -33.25
+        ],
+        [
+          -10.0,
+          8.4,
+          10.0,
+          311.0
+        ]
+      ],
+      "bordures_depuis": [
+        0,
+        100
+      ],
+      "arbres_releve": [
+        -12,
+        12,
+        0,
+        330
+      ],
+      "garees": true,
+      "garees_max": 12,
+      "sens_unique": true,
+      "sol": [
+        512,
+        1536
+      ],
+      "barriere": [
+        -14.3,
+        14.3
+      ],
+      "main": [
+        "ecran",
+        "voile"
+      ],
+      "etages": [
+        [
+          15.6,
+          62.9,
+          7
+        ],
+        [
+          22.5,
+          139.2,
+          7
+        ],
+        [
+          -18.9,
+          140.1,
+          6
+        ],
+        [
+          31.8,
+          200.9,
+          7
+        ],
+        [
+          15.3,
+          320.1,
+          8
+        ],
+        [
+          18.4,
+          336.9,
+          8
+        ],
+        [
+          -18.0,
+          215.0,
+          6
+        ],
+        [
+          -18.0,
+          178.0,
+          6
+        ]
+      ],
+      "grain_route": [
+        0.08,
+        0.07
+      ],
+      "profil": {
+        "de": 50,
+        "a": 338,
+        "piste": [
+          1.8,
+          0.36
+        ],
+        "file": 2.75,
+        "bus": [
+          3.2,
+          72,
+          88
+        ],
+        "zigzag": [
+          298,
+          308
+        ]
+      },
+      "terrasses": 0,
+      "fronts_par_immeuble": true,
+      "boutiques": {
+        "pauline": {
+          "metier": "cafe",
+          "rang": "E",
+          "c": [
+            44,
+            74,
+            70
+          ],
+          "nom": "Paul Et Julienne",
+          "lettres": [
+            244,
+            232,
+            204
+          ],
+          "genre": "main",
+          "store": [
+            48,
+            84,
+            80
+          ],
+          "rang0": 0
+        },
+        "armand": {
+          "metier": "pain",
+          "rang": "E",
+          "c": [
+            92,
+            58,
+            38
+          ],
+          "nom": "Ernest & Valentine",
+          "fond": [
+            92,
+            58,
+            38
+          ],
+          "lettres": [
+            244,
+            214,
+            150
+          ],
+          "genre": "plume",
+          "rang0": 0,
+          "porte": 0.82
+        },
+        "sacoche": {
+          "metier": "sacs",
+          "rang": "T",
+          "c": [
+            70,
+            46,
+            34
+          ],
+          "nom": "Maroquinerie Lafayette",
+          "lettres": [
+            214,
+            172,
+            92
+          ],
+          "genre": "main",
+          "drapeau": "dr-sac"
+        },
+        "regent": {
+          "metier": "brasserie",
+          "rang": "E",
+          "c": [
+            104,
+            28,
+            32
+          ],
+          "nom": "LE ROYAL",
+          "lettres": [
+            240,
+            222,
+            180
+          ],
+          "genre": "plume"
+        },
+        "poiredemie": {
+          "metier": "pain",
+          "rang": "T",
+          "c": [
+            196,
+            150,
+            60
+          ],
+          "nom": "Paume de Pain",
+          "fond": [
+            238,
+            232,
+            214
+          ],
+          "lettres": [
+            150,
+            84,
+            30
+          ],
+          "genre": "main",
+          "rang0": 1
+        },
+        "ricochet": {
+          "metier": "the",
+          "rang": "E",
+          "c": [
+            30,
+            30,
+            32
+          ],
+          "nom": "COMPTOIRS RICHARDE",
+          "lettres": [
+            228,
+            196,
+            120
+          ],
+          "part": 0.6
+        },
+        "jasmin": {
+          "metier": "tables",
+          "rang": "T",
+          "c": [
+            150,
+            60,
+            40
+          ],
+          "nom": "Gandhi Jis",
+          "fond": [
+            128,
+            44,
+            34
+          ],
+          "lettres": [
+            250,
+            214,
+            120
+          ],
+          "genre": "plume"
+        },
+        "douzeheures": {
+          "metier": "grill",
+          "rang": "T",
+          "c": [
+            52,
+            70,
+            90
+          ],
+          "nom": "MIDI 12",
+          "fond": [
+            236,
+            232,
+            224
+          ],
+          "lettres": [
+            40,
+            56,
+            76
+          ]
+        },
+        "alloportable": {
+          "metier": "telephones",
+          "rang": "T",
+          "c": [
+            26,
+            62,
+            140
+          ],
+          "nom": "Vivre Immobile",
+          "fond": [
+            24,
+            70,
+            160
+          ],
+          "lettres": [
+            246,
+            246,
+            242
+          ],
+          "graisse": 0.22
+        },
+        "portevoisine": {
+          "metier": "tables",
+          "rang": "E",
+          "c": [
+            60,
+            66,
+            52
+          ],
+          "nom": "À Côté",
+          "lettres": [
+            232,
+            226,
+            212
+          ],
+          "genre": "main",
+          "rang0": 1
+        },
+        "saintaubin": {
+          "metier": "homme",
+          "rang": "P",
+          "c": [
+            28,
+            34,
+            52
+          ],
+          "nom": "Bruno Saint-Hilare",
+          "lettres": [
+            236,
+            226,
+            200
+          ],
+          "genre": "plume",
+          "part": 0.6
+        },
+        "findeserie": {
+          "metier": "bazar",
+          "rang": "T",
+          "c": [
+            206,
+            40,
+            44
+          ],
+          "nom": "DÉGRIF DES SOCKS",
+          "fond": [
+            250,
+            222,
+            40
+          ],
+          "lettres": [
+            200,
+            30,
+            36
+          ],
+          "graisse": 0.24
+        },
+        "coffret-salons": {
+          "metier": "tables",
+          "rang": "E",
+          "c": [
+            40,
+            34,
+            36
+          ],
+          "nom": "Hôtel Banko",
+          "fond": [
+            168,
+            34,
+            38
+          ],
+          "lettres": [
+            250,
+            240,
+            220
+          ],
+          "genre": "plume",
+          "store": [
+            168,
+            34,
+            38
+          ],
+          "rang0": 2
+        },
+        "coffret": {
+          "metier": "hotel",
+          "rang": "E",
+          "c": [
+            40,
+            34,
+            36
+          ],
+          "nom": "HÔTEL BANKO",
+          "fond": [
+            168,
+            34,
+            38
+          ],
+          "lettres": [
+            250,
+            240,
+            220
+          ],
+          "part": 0.6
+        },
+        "cascatelle": {
+          "metier": "tables",
+          "rang": "E",
+          "c": [
+            24,
+            60,
+            70
+          ],
+          "nom": "Tivoli",
+          "lettres": [
+            246,
+            234,
+            210
+          ],
+          "genre": "plume"
+        },
+        "eminence": {
+          "metier": "hotel",
+          "rang": "E",
+          "c": [
+            30,
+            30,
+            34
+          ],
+          "nom": "HÔTEL EXCELSIOR",
+          "lettres": [
+            214,
+            172,
+            92
+          ],
+          "part": 0.6
+        },
+        "casenoire": {
+          "metier": "jeux",
+          "rang": "T",
+          "c": [
+            20,
+            20,
+            22
+          ],
+          "nom": "LE DAMIER DE L'OPÉRA",
+          "fond": [
+            240,
+            238,
+            230
+          ],
+          "lettres": [
+            20,
+            20,
+            22
+          ],
+          "graisse": 0.24
+        },
+        "tablee": {
+          "metier": "cafe",
+          "rang": "E",
+          "c": [
+            176,
+            120,
+            40
+          ],
+          "nom": "The Family",
+          "lettres": [
+            250,
+            244,
+            230
+          ],
+          "genre": "main",
+          "store": [
+            196,
+            140,
+            48
+          ],
+          "rang0": 1
+        },
+        "monoprune-rue": {
+          "metier": "bazar",
+          "rang": "E",
+          "c": [
+            206,
+            36,
+            42
+          ],
+          "nom": "MONOPO'",
+          "fond": [
+            238,
+            236,
+            230
+          ],
+          "lettres": [
+            212,
+            34,
+            40
+          ],
+          "graisse": 0.22,
+          "ecart": 0.2,
+          "rang0": 1
+        },
+        "marmite": {
+          "metier": "grill",
+          "rang": "T",
+          "c": [
+            190,
+            40,
+            30
+          ],
+          "nom": "Malatang Chenpanpan",
+          "lettres": [
+            255,
+            220,
+            90
+          ],
+          "genre": "main",
+          "rang0": 1
+        },
+        "galettiere": {
+          "metier": "beignets",
+          "rang": "T",
+          "c": [
+            40,
+            70,
+            120
+          ],
+          "nom": "Krêp",
+          "fond": [
+            238,
+            236,
+            228
+          ],
+          "lettres": [
+            40,
+            70,
+            120
+          ],
+          "genre": "plume"
+        },
+        "cagette": {
+          "metier": "primeur",
+          "rang": "E",
+          "c": [
+            62,
+            110,
+            54
+          ],
+          "nom": "Ton-marché.fr",
+          "lettres": [
+            250,
+            240,
+            200
+          ],
+          "genre": "main",
+          "store": [
+            88,
+            140,
+            60
+          ],
+          "rang0": 2
+        },
+        "interimsante": {
+          "metier": "emploi",
+          "rang": "T",
+          "c": [
+            232,
+            232,
+            228
+          ],
+          "nom": "RAPPEL MÉDICAL",
+          "fond": [
+            240,
+            240,
+            236
+          ],
+          "lettres": [
+            0,
+            120,
+            130
+          ],
+          "cadre": [
+            72,
+            76,
+            80
+          ],
+          "pierre": true
+        },
+        "rondeval": {
+          "metier": "emploi",
+          "rang": "T",
+          "c": [
+            30,
+            60,
+            130
+          ],
+          "nom": "randstade",
+          "fond": [
+            26,
+            70,
+            150
+          ],
+          "lettres": [
+            246,
+            246,
+            242
+          ],
+          "graisse": 0.2,
+          "rang0": 1
+        },
+        "loggia": {
+          "metier": "tables",
+          "rang": "E",
+          "c": [
+            120,
+            36,
+            30
+          ],
+          "nom": "Il Palazzo",
+          "fond": [
+            236,
+            228,
+            208
+          ],
+          "lettres": [
+            120,
+            36,
+            30
+          ],
+          "genre": "plume",
+          "rang0": 3
+        }
+      },
+      "commerces": [
+        [
+          1,
+          83.6,
+          88.6,
+          "pauline"
+        ],
+        [
+          1,
+          89.4,
+          95.2,
+          "armand"
+        ],
+        [
+          1,
+          96.0,
+          101.9,
+          "sacoche"
+        ],
+        [
+          1,
+          103.0,
+          110.5,
+          "regent"
+        ],
+        [
+          1,
+          111.0,
+          118.5,
+          "pharmacie"
+        ],
+        [
+          1,
+          119.9,
+          125.9,
+          "poiredemie"
+        ],
+        [
+          1,
+          126.4,
+          132.0,
+          "ricochet"
+        ],
+        [
+          1,
+          133.0,
+          138.8,
+          "jasmin"
+        ],
+        [
+          1,
+          139.3,
+          145.0,
+          "douzeheures"
+        ],
+        [
+          1,
+          152.5,
+          158.0,
+          "alloportable"
+        ],
+        [
+          1,
+          159.0,
+          167.5,
+          "portevoisine"
+        ],
+        [
+          1,
+          168.0,
+          176.0,
+          "saintaubin"
+        ],
+        [
+          1,
+          176.5,
+          181.0,
+          "findeserie"
+        ],
+        [
+          1,
+          221.0,
+          238.8,
+          "coffret-salons"
+        ],
+        [
+          1,
+          239.6,
+          257.6,
+          "coffret"
+        ],
+        [
+          -1,
+          133.0,
+          138.0,
+          "cascatelle"
+        ],
+        [
+          -1,
+          138.5,
+          144.0,
+          "eminence"
+        ],
+        [
+          -1,
+          145.0,
+          151.0,
+          "casenoire"
+        ],
+        [
+          -1,
+          151.5,
+          159.5,
+          "tablee"
+        ],
+        [
+          -1,
+          170.0,
+          189.0,
+          "monoprune-rue"
+        ],
+        [
+          -1,
+          205.0,
+          209.0,
+          "pharmacie"
+        ],
+        [
+          -1,
+          209.5,
+          214.5,
+          "marmite"
+        ],
+        [
+          -1,
+          215.0,
+          219.5,
+          "galettiere"
+        ],
+        [
+          -1,
+          221.0,
+          226.0,
+          "pharmacie"
+        ],
+        [
+          -1,
+          249.3,
+          257.3,
+          "cagette"
+        ],
+        [
+          -1,
+          263.0,
+          270.6,
+          "interimsante"
+        ],
+        [
+          -1,
+          271.1,
+          278.5,
+          "rondeval"
+        ],
+        [
+          -1,
+          287.5,
+          296.8,
+          "loggia"
+        ]
+      ],
+      "voisines_distinctes": "fronts",
+      "angles_arrondis": true,
+      "variantes": true,
+      "rdc_sobre": "retours",
+      "recents": [
+        [
+          16.0,
+          290.0
+        ]
+      ],
+      "recente": {
+        "piece": true,
+        "reflet": true,
+        "trame": 1.35,
+        "verre": [
+          118,
+          132,
+          148
+        ],
+        "metal": [
+          46,
+          48,
+          52
+        ]
+      },
+      "repli": {
+        "nom": "opera",
+        "garder": [
+          [
+            [
+              444.5,
+              1101.0
+            ],
+            [
+              450.0,
+              1099.0
+            ],
+            [
+              461.0,
+              1108.0
+            ],
+            [
+              460.0,
+              1117.0
+            ],
+            [
+              444.5,
+              1117.0
+            ]
+          ]
+        ],
+        "zone": [
+          -75,
+          -115,
+          75,
+          230
+        ],
+        "sol": [
+          -64,
+          -130,
+          64,
+          90
+        ],
+        "pixels": 700,
+        "yeux": [
+          45,
+          265,
+          180
+        ],
+        "cuit": true,
+        "clarte": [
+          1.245,
+          1.205,
+          1.175
+        ],
+        "clarte_trottoir": [
+          1.127,
+          1.097,
+          1.1
+        ],
+        "ligne": 60.0,
+        "fronts": true,
+        "pas": 3.0
+      },
+      "volumes": [
+        {
+          "genre": "voisin",
+          "dans": [
+            [
+              -119.4,
+              -13.9
+            ]
+          ],
+          "haut": 28.0
+        },
+        {
+          "genre": "voisin",
+          "dans": [
+            [
+              -4.2,
+              -40.6
+            ]
+          ],
+          "haut": 25.0
+        },
+        {
+          "genre": "voisin",
+          "dans": [
+            [
+              50.0,
+              12.0
+            ]
+          ],
+          "haut": 22.7
+        }
+      ],
+      "fronts_au_voisin": [
+        [
+          300,
+          1000,
+          404,
+          1210
+        ]
+      ],
+      "enrobe_lisse": true,
+      "voisin": [
+        {
+          "nom": "peletier",
+          "zone": [
+            -55,
+            -3,
+            45,
+            230
+          ],
+          "sol": [
+            -55,
+            7,
+            40,
+            80
+          ],
+          "large_sol": 60,
+          "pixels": 400,
+          "yeux": [
+            4,
+            150,
+            10
+          ],
+          "barriere": [
+            -10,
+            10,
+            0.3
+          ],
+          "cuit": true,
+          "pas": 3.0
+        }
+      ],
+      "fronts_net": [
+        [
+          -200,
+          -200,
+          -20.5,
+          300
+        ],
+        [
+          -20.5,
+          -200,
+          0,
+          316.4
+        ],
+        [
+          0,
+          -200,
+          200,
+          309.5
+        ]
+      ],
+      "ouverts": [
+        [
+          -9,
+          345
+        ]
+      ]
+    }
+  },
+  "catalogue": {
+    "solidesVoisins": [
+      {
+        "x": 448.6,
+        "y": 1153.6,
+        "hw": 1.4,
+        "hh": 1.4,
+        "z": 3.3,
+        "ca": 0.9694,
+        "sa": 0.2453,
+        "plein": true
+      }
+    ],
+    "octetsMax": 2097152,
+    "fermeture": "barriere",
+    "porte": -2,
+    "proto": 14,
+    "parent": "opera",
+    "sansPlace": 0,
+    "retourA": 195,
+    "cedeA": 85,
+    "x": 411.2,
+    "y": 1127.5,
+    "nx": 0.969445,
+    "ny": 0.245307,
+    "aire": [
+      [
+        420.409,
+        1129.827,
+        12.5,
+        14.3,
+        14.2
+      ],
+      [
+        520.264,
+        1244.169,
+        10.0,
+        151.3,
+        -42.55
+      ]
+    ],
+    "carte": {
+      "noms": [
+        [
+          "Rue La Fayette",
+          521,
+          1244
+        ]
+      ]
+    },
+    "remplace": [
+      "zone-opera-loin-fayette-sol",
+      "zone-opera-loin-fayette-bordures-20",
+      "zone-opera-loin-fayette-volumes"
+    ],
+    "repli": [
+      "repli-sol",
+      "repli-volumes",
+      "repli-feuilles"
+    ]
+  }
+}

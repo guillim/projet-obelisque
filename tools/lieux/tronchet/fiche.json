@@ -2,7 +2,7 @@
   "//": "Rue Tronchet (T382, docs/details-haussmann.md). Aire, mâts (Ville de Paris, éclairage public, ODbL), bancs, passages, pavés et fond tenus à la main ; arbres du relevé de la Ville.",
   "rang": 3,
   "paquet": {
-    "version": 9,
+    "version": 37,
     "constructeur": "brouillon",
     "releve": {
       "bbox": [
@@ -26,9 +26,11 @@
       },
       "pas_sol": 4,
       "genre": "rue",
+      "sel": 2,
       "gorge": 14.0,
       "hauteur": 22.0,
       "maisons": true,
+      "flancs": true,
       "etages_max": 8,
       "garees": true,
       "sans_bout": "n",
@@ -610,17 +612,1537 @@
         ],
         "fonds": [
           [
-            -57.6,
-            1103.4,
+            -62.6,
+            1110.2,
             -33.4,
             1070.4,
             12
           ]
+        ],
+        "ecarter": [
+          [
+            [
+              21.0,
+              955.0
+            ],
+            [
+              24.0,
+              955.0
+            ],
+            [
+              24.0,
+              960.5
+            ],
+            [
+              21.0,
+              960.5
+            ]
+          ],
+          [
+            [
+              40.1,
+              959.5
+            ],
+            [
+              40.4,
+              959.5
+            ],
+            [
+              40.4,
+              966.5
+            ],
+            [
+              40.1,
+              966.5
+            ]
+          ]
+        ],
+        "sous": [
+          [
+            [
+              25.0,
+              959.9
+            ],
+            [
+              40.25,
+              959.9
+            ],
+            [
+              40.25,
+              964.5
+            ]
+          ],
+          {
+            "pts": [
+              [
+                40.58,
+                953.85
+              ],
+              [
+                61.32,
+                961.19
+              ],
+              [
+                56.88,
+                973.74
+              ],
+              [
+                36.14,
+                966.4
+              ]
+            ],
+            "de": [
+              -20.74,
+              -7.34
+            ]
+          },
+          {
+            "pts": [
+              [
+                61.32,
+                961.19
+              ],
+              [
+                82.06,
+                968.54
+              ],
+              [
+                77.62,
+                981.09
+              ],
+              [
+                56.88,
+                973.74
+              ]
+            ],
+            "de": [
+              -41.48,
+              -14.69
+            ]
+          },
+          {
+            "pts": [
+              [
+                82.06,
+                968.54
+              ],
+              [
+                89.6,
+                971.21
+              ],
+              [
+                85.16,
+                983.76
+              ],
+              [
+                77.62,
+                981.09
+              ]
+            ],
+            "de": [
+              -49.02,
+              -17.36
+            ]
+          },
+          {
+            "pts": [
+              [
+                59.5,
+                962.9
+              ],
+              [
+                64.3,
+                956.5
+              ],
+              [
+                75.5,
+                956.5
+              ],
+              [
+                73.4,
+                967.8
+              ]
+            ],
+            "de": [
+              -39.5,
+              -6.5
+            ]
+          }
+        ]
+      },
+      "terrasses": 0,
+      "commerces": [
+        [
+          -1,
+          673,
+          685,
+          "colonnade"
+        ],
+        [
+          -1,
+          686.9,
+          691.9,
+          "kujtali"
+        ],
+        [
+          -1,
+          692.4,
+          701.2,
+          "cluzeraie"
+        ],
+        [
+          -1,
+          701.8,
+          710.8,
+          "saintcorentin"
+        ],
+        [
+          -1,
+          711.2,
+          715.5,
+          "belleroche"
+        ],
+        [
+          -1,
+          743.2,
+          753.8,
+          "kozeme"
+        ],
+        [
+          -1,
+          754.3,
+          760.9,
+          "filacier"
+        ],
+        [
+          -1,
+          761.6,
+          770.9,
+          "baleine"
+        ],
+        [
+          -1,
+          771.6,
+          780,
+          "ferme1"
+        ],
+        [
+          -1,
+          780.3,
+          788.8,
+          "ferme2"
+        ],
+        [
+          -1,
+          790,
+          800,
+          "iksolo"
+        ],
+        [
+          -1,
+          800.4,
+          806.8,
+          "jacadabra"
+        ],
+        [
+          -1,
+          821,
+          828.7,
+          "dimanche"
+        ],
+        [
+          -1,
+          829,
+          831.6,
+          "tourmaline"
+        ],
+        [
+          -1,
+          832,
+          839.8,
+          "artus"
+        ],
+        [
+          -1,
+          840.1,
+          842.9,
+          "vapeur"
+        ],
+        [
+          -1,
+          843.2,
+          849.9,
+          "etamine"
+        ],
+        [
+          -1,
+          850.2,
+          856,
+          "serenade"
+        ],
+        [
+          -1,
+          859.6,
+          864,
+          "orchange"
+        ],
+        [
+          -1,
+          864.4,
+          870,
+          "florine"
+        ],
+        [
+          -1,
+          871,
+          876.7,
+          "coronel"
+        ],
+        [
+          -1,
+          877,
+          882.8,
+          "tictac"
+        ],
+        [
+          -1,
+          883.1,
+          886.9,
+          "pierrot"
+        ],
+        [
+          -1,
+          887.2,
+          892,
+          "savonine"
+        ],
+        [
+          -1,
+          899.5,
+          919.5,
+          "gris"
+        ],
+        [
+          -1,
+          921,
+          933.3,
+          "lainiers"
+        ],
+        [
+          -1,
+          946.9,
+          953,
+          "marionnette"
+        ],
+        [
+          -1,
+          953.4,
+          959.8,
+          "epice"
+        ],
+        [
+          1,
+          676.5,
+          689.5,
+          "erenie"
+        ],
+        [
+          1,
+          702,
+          710.8,
+          "vaudelin"
+        ],
+        [
+          1,
+          711.2,
+          718,
+          "carelise"
+        ],
+        [
+          1,
+          722.2,
+          742.6,
+          "madurelle"
+        ],
+        [
+          1,
+          752.2,
+          760,
+          "falconetta"
+        ],
+        [
+          1,
+          760.5,
+          770.7,
+          "christelle"
+        ],
+        [
+          1,
+          771.2,
+          780.8,
+          "sacocherie"
+        ],
+        [
+          1,
+          781.2,
+          790.8,
+          "chaudron"
+        ],
+        [
+          1,
+          791.2,
+          798.7,
+          "temple"
+        ],
+        [
+          1,
+          799,
+          802.9,
+          "tisanes"
+        ],
+        [
+          1,
+          803.2,
+          811.7,
+          "marechal"
+        ],
+        [
+          1,
+          812,
+          815.2,
+          "embruline"
+        ],
+        [
+          1,
+          823.2,
+          833.8,
+          "bolivelle"
+        ],
+        [
+          1,
+          834.2,
+          840.7,
+          "celadon"
+        ],
+        [
+          1,
+          841.2,
+          851.2,
+          "clairiere"
+        ],
+        [
+          1,
+          885.3,
+          892.6,
+          "clarence"
+        ],
+        [
+          1,
+          893,
+          898,
+          "welline"
+        ],
+        [
+          1,
+          898.4,
+          904.2,
+          "helice"
+        ],
+        [
+          1,
+          904.6,
+          911.5,
+          "natalune"
+        ],
+        [
+          1,
+          912,
+          919.6,
+          "edensquare"
+        ],
+        [
+          1,
+          924.8,
+          937.6,
+          "louer"
+        ],
+        [
+          1,
+          938.4,
+          946.2,
+          "cafelin"
+        ]
+      ],
+      "blocs": 1,
+      "debouches": [
+        [
+          10,
+          866,
+          914
+        ]
+      ],
+      "enseignes_voisin": [
+        [
+          "poste",
+          8.0
+        ],
+        [
+          "agence",
+          7.0
+        ],
+        [
+          "hartmann",
+          5.0
+        ],
+        [
+          "faubourgs",
+          7.0
+        ]
+      ],
+      "aplats_voisin": [
+        "vignon",
+        [
+          [
+            15,
+            786,
+            56,
+            881.5
+          ]
+        ]
+      ],
+      "maisons_fixes": [
+        [
+          27.1,
+          875.74,
+          [
+            [
+              0,
+              23.113,
+              19.9,
+              1
+            ],
+            [
+              23.113,
+              38.37,
+              19.9,
+              0
+            ],
+            [
+              38.37,
+              48.0,
+              23.0,
+              2
+            ],
+            [
+              48.0,
+              60.58,
+              19.9,
+              2
+            ],
+            [
+              60.58,
+              73.58,
+              23.0,
+              1
+            ],
+            [
+              73.58,
+              83.58,
+              23.0,
+              1
+            ],
+            [
+              83.58,
+              92.454,
+              19.9,
+              0
+            ]
+          ]
+        ],
+        [
+          28.05,
+          829.35,
+          [
+            [
+              0,
+              3.7,
+              23.0,
+              1
+            ],
+            [
+              3.7,
+              17.7,
+              19.9,
+              1
+            ],
+            [
+              17.7,
+              30.7,
+              23.0,
+              0
+            ],
+            [
+              30.7,
+              43.7,
+              23.0,
+              1
+            ],
+            [
+              43.7,
+              53.7,
+              23.0,
+              1
+            ],
+            [
+              53.7,
+              64.7,
+              23.0,
+              1
+            ],
+            [
+              64.7,
+              78.651,
+              23.0,
+              1
+            ]
+          ]
+        ],
+        [
+          15.78,
+          866.9,
+          [
+            [
+              0,
+              2.277,
+              23.0,
+              0
+            ]
+          ]
+        ],
+        [
+          -28.29,
+          931.33,
+          [
+            [
+              0,
+              13.453,
+              25.5,
+              0
+            ],
+            [
+              13.453,
+              24.2,
+              23.0,
+              1
+            ]
+          ]
+        ],
+        [
+          -27.1,
+          942.01,
+          [
+            [
+              0,
+              11.388,
+              20.5,
+              0
+            ],
+            [
+              11.388,
+              26.963,
+              23.0,
+              2
+            ]
+          ]
+        ],
+        [
+          -15.6,
+          934.55,
+          [
+            [
+              0,
+              3.106,
+              19.9,
+              0
+            ]
+          ]
+        ],
+        [
+          25.25,
+          960.3,
+          [
+            [
+              0,
+              19.01,
+              23.0,
+              1
+            ]
+          ]
+        ],
+        [
+          27.14,
+          951.13,
+          [
+            [
+              0,
+              27.164,
+              19.9,
+              2
+            ]
+          ]
+        ],
+        [
+          14.26,
+          933.31,
+          [
+            [
+              0,
+              8.022,
+              23.0,
+              1
+            ],
+            [
+              8.022,
+              26.423,
+              16.8,
+              0
+            ]
+          ]
+        ],
+        [
+          35.55,
+          964.25,
+          [
+            [
+              0,
+              3.089,
+              16.8,
+              0
+            ]
+          ]
+        ],
+        [
+          15.05,
+          957.95,
+          [
+            [
+              0,
+              3.023,
+              23.0,
+              0
+            ]
+          ]
+        ],
+        [
+          49.86,
+          959.37,
+          [
+            [
+              0,
+              14.361,
+              23.0,
+              2
+            ],
+            [
+              14.361,
+              21.172,
+              19.9,
+              2
+            ]
+          ]
+        ],
+        [
+          58.92,
+          972.87,
+          [
+            [
+              0,
+              19.184,
+              16.8,
+              1
+            ],
+            [
+              19.184,
+              41.168,
+              16.8,
+              0
+            ]
+          ]
+        ],
+        [
+          61.95,
+          961.7,
+          [
+            [
+              0,
+              5.018,
+              23.0,
+              2
+            ]
+          ]
+        ],
+        [
+          80.29,
+          970.24,
+          [
+            [
+              0,
+              16.76,
+              19.9,
+              2
+            ]
+          ]
+        ],
+        [
+          73.05,
+          964.37,
+          [
+            [
+              0,
+              6.185,
+              19.9,
+              2
+            ]
+          ]
+        ]
+      ],
+      "ouverts": [
+        [
+          39.7,
+          960.7
+        ]
+      ],
+      "fonds": [
+        [
+          59.797,
+          963.008,
+          39.914,
+          955.735,
+          5,
+          3.4
+        ],
+        [
+          39.532,
+          965.943,
+          78.299,
+          979.795,
+          4,
+          3.4
+        ],
+        [
+          64.096,
+          960.402,
+          59.801,
+          962.997,
+          5,
+          3.4
+        ],
+        [
+          88.174,
+          973.075,
+          72.404,
+          967.398,
+          5,
+          3.4
+        ],
+        [
+          72.404,
+          967.398,
+          73.7,
+          961.35,
+          5,
+          3.4
+        ],
+        [
+          73.4,
+          977.85,
+          87.15,
+          972.7,
+          5,
+          3.4
+        ]
+      ]
+    },
+    "annexes": [
+      {
+        "voisin": "mathurins",
+        "version": 4,
+        "garde": true,
+        "coupe": {
+          "murs": 1.0,
+          "large": 7.5,
+          "large_murs": 6.4,
+          "long": 45
+        },
+        "ferme": [
+          [
+            -15.4,
+            934.5,
+            -13.9,
+            945.8
+          ]
+        ],
+        "barriere": [
+          -7.0,
+          4.0,
+          0.25,
+          -19.8
+        ],
+        "retirer": [
+          [
+            -35.504,
+            934.073,
+            22.5,
+            7.3,
+            19.8
+          ]
+        ],
+        "net": [
+          [
+            [
+              -14.181,
+              945.256
+            ],
+            [
+              -17.333,
+              944.122
+            ],
+            [
+              -17.855,
+              945.571
+            ],
+            [
+              -14.703,
+              946.705
+            ]
+          ]
+        ],
+        "portee": 150,
+        "bande": {
+          "lignes": [
+            [
+              -16.9,
+              935.4,
+              -39.688,
+              927.255
+            ],
+            [
+              -39.823,
+              937.54,
+              -14.383,
+              946.473
+            ]
+          ],
+          "l": 768,
+          "h": 64,
+          "efface": [
+            [
+              -28.29,
+              931.33,
+              12.1,
+              1.6,
+              -160.33
+            ],
+            [
+              -27.1,
+              942.01,
+              13.48,
+              1.6,
+              19.35
+            ]
+          ]
+        }
+      },
+      {
+        "voisin": "vignon",
+        "version": 5,
+        "garde": true,
+        "coupe": {
+          "murs": 1.2,
+          "large": 12,
+          "large_murs": 0,
+          "long": 45,
+          "au_dela": true
+        },
+        "retirer": [
+          [
+            28.61,
+            956.72,
+            20.5,
+            6.65,
+            19.5
+          ],
+          [
+            64.2,
+            969.36,
+            27.5,
+            8.7,
+            19.5
+          ],
+          [
+            69.0,
+            961.0,
+            8.0,
+            5.0,
+            0
+          ]
+        ],
+        "ferme": [
+          [
+            13.9,
+            946.9,
+            15.3,
+            958.0
+          ]
+        ],
+        "barriere": [
+          -6.5,
+          4.2,
+          0.65
+        ],
+        "portee": 150,
+        "bande": {
+          "lignes": [
+            [
+              16.3,
+              957.1,
+              34.2,
+              963.5
+            ],
+            [
+              39.914,
+              955.735,
+              14.36,
+              946.522
+            ]
+          ],
+          "l": 768,
+          "h": 64,
+          "efface": [
+            [
+              25.25,
+              960.3,
+              9.5,
+              1.6,
+              19.67
+            ],
+            [
+              27.14,
+              951.13,
+              13.58,
+              1.6,
+              -160.17
+            ]
+          ]
+        }
+      },
+      {
+        "voisin": "vignon",
+        "porte": "vignon",
+        "version": 3,
+        "garde": true,
+        "coupe": {
+          "murs": 1.2,
+          "large": 51.5,
+          "large_murs": 0,
+          "long": 45,
+          "au_dela": true
+        },
+        "retirer": [
+          [
+            32.5,
+            833.43,
+            50.04,
+            7.95,
+            -74.3
+          ],
+          [
+            11.68,
+            901.33,
+            20.96,
+            6.275,
+            -74.3
+          ],
+          [
+            36,
+            895,
+            46,
+            920
+          ]
+        ],
+        "ferme": [
+          [
+            13.9,
+            873.2,
+            15.3,
+            902.7
+          ],
+          [
+            13.9,
+            902.7,
+            15.05,
+            914.6
+          ],
+          [
+            13.9,
+            914.6,
+            15.01,
+            916.45
+          ],
+          [
+            13.9,
+            916.45,
+            14.78,
+            917.42
+          ]
+        ],
+        "barriere": [
+          -28.9,
+          14.6,
+          0.65
+        ],
+        "oter": [
+          [
+            [
+              26.62,
+              883.76
+            ],
+            [
+              53.7,
+              787.41
+            ],
+            [
+              64.82,
+              790.53
+            ],
+            [
+              37.73,
+              886.88
+            ]
+          ]
         ]
       }
+    ],
+    "pres": [
+      {
+        "cle": "madeleine",
+        "metier": "cafe",
+        "version": 4,
+        "x": -11.558,
+        "y": 679.0,
+        "nx": 0.999972,
+        "ny": -0.007433,
+        "demi": 6.0,
+        "haut": 3.9,
+        "devant": 1.6
+      },
+      {
+        "cle": "croizel",
+        "metier": "chocolatier",
+        "version": 3,
+        "x": -14.3,
+        "y": 696.8,
+        "nx": 1,
+        "ny": 0,
+        "demi": 4.4,
+        "haut": 3.36
+      },
+      {
+        "cle": "jamais",
+        "metier": "vetements",
+        "version": 4,
+        "x": -14.3,
+        "y": 706.3,
+        "nx": 1,
+        "ny": 0,
+        "demi": 4.5,
+        "haut": 3.88
+      },
+      {
+        "cle": "centrale",
+        "metier": "opticien",
+        "version": 3,
+        "x": -14.3,
+        "y": 713.35,
+        "nx": 1,
+        "ny": 0,
+        "demi": 2.15,
+        "haut": 3.88
+      },
+      {
+        "cle": "cuvex",
+        "metier": "bijoux",
+        "version": 1,
+        "x": 14.199,
+        "y": 706.4,
+        "nx": -0.999996,
+        "ny": 0.002857,
+        "demi": 4.4,
+        "haut": 3.57
+      },
+      {
+        "cle": "caramel",
+        "metier": "chaussures",
+        "version": 2,
+        "x": 14.219,
+        "y": 714.6,
+        "nx": -0.999997,
+        "ny": 0.0025,
+        "demi": 3.4,
+        "haut": 3.85
+      },
+      {
+        "cle": "kuiten",
+        "metier": "vetements",
+        "version": 2,
+        "x": -14.3,
+        "y": 689.4,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 2.5,
+        "haut": 3.39
+      },
+      {
+        "cle": "cosy",
+        "metier": "vetements",
+        "version": 2,
+        "x": -14.3,
+        "y": 748.5,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 5.3,
+        "haut": 3.78
+      },
+      {
+        "cle": "village",
+        "metier": "cafe",
+        "version": 2,
+        "x": 14.4491,
+        "y": 794.95,
+        "nx": -0.999996,
+        "ny": 0.00285,
+        "demi": 3.75,
+        "haut": 3.37,
+        "devant": 2.9
+      },
+      {
+        "cle": "baleine",
+        "metier": "vetements",
+        "version": 2,
+        "x": -14.3,
+        "y": 766.25,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 4.65,
+        "haut": 3.34,
+        "drapeau": 3.65
+      },
+      {
+        "cle": "iksolo",
+        "metier": "vetements",
+        "version": 3,
+        "x": -14.3,
+        "y": 795.0,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 5.0,
+        "haut": 3.7
+      },
+      {
+        "cle": "jacadabra",
+        "metier": "vetements",
+        "version": 2,
+        "x": -14.3,
+        "y": 803.6,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 3.2,
+        "haut": 3.7
+      },
+      {
+        "cle": "dimanche",
+        "metier": "cafe",
+        "version": 2,
+        "x": -14.3,
+        "y": 824.85,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 3.85,
+        "haut": 3.62,
+        "devant": 2.9
+      },
+      {
+        "cle": "tourmaline",
+        "metier": "bijoux",
+        "version": 1,
+        "x": -14.3,
+        "y": 830.3,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 1.3,
+        "haut": 3.62
+      },
+      {
+        "cle": "artus",
+        "metier": "vetements",
+        "version": 1,
+        "x": -14.3,
+        "y": 835.9,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 3.9,
+        "haut": 3.53,
+        "drapeau": 3.65
+      },
+      {
+        "cle": "etamine",
+        "metier": "vetements",
+        "version": 2,
+        "x": -14.3,
+        "y": 846.55,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 3.35,
+        "haut": 3.53,
+        "drapeau": 3.65
+      },
+      {
+        "cle": "serenade",
+        "metier": "vetements",
+        "version": 2,
+        "x": -14.3,
+        "y": 853.1,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 2.9,
+        "haut": 4.54
+      },
+      {
+        "cle": "florine",
+        "metier": "vetements",
+        "version": 2,
+        "x": -14.3,
+        "y": 867.2,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 2.8,
+        "haut": 3.96
+      },
+      {
+        "cle": "embruline",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 10,
+        "version": 3,
+        "x": 14.502,
+        "y": 813.6,
+        "nx": -0.999996,
+        "ny": 0.002844,
+        "demi": 1.6,
+        "haut": 2.973
+      },
+      {
+        "cle": "falconetta",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 11,
+        "version": 3,
+        "x": 14.338,
+        "y": 756.1,
+        "nx": -0.999996,
+        "ny": 0.002846,
+        "demi": 3.9,
+        "haut": 3.1
+      },
+      {
+        "cle": "coronel",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 12,
+        "version": 3,
+        "x": -14.3,
+        "y": 873.85,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 2.85,
+        "haut": 3.1
+      },
+      {
+        "cle": "pierrot",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 13,
+        "version": 3,
+        "x": -14.3,
+        "y": 885.0,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 1.9,
+        "haut": 3.1
+      },
+      {
+        "cle": "savonine",
+        "metier": "beaute",
+        "auto": true,
+        "variante": 0,
+        "version": 3,
+        "x": -14.3,
+        "y": 889.6,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 2.4,
+        "haut": 2.918
+      },
+      {
+        "cle": "lainiers",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 14,
+        "version": 3,
+        "x": -14.3,
+        "y": 927.15,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 6.15,
+        "haut": 2.942
+      },
+      {
+        "cle": "edensquare",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 15,
+        "version": 3,
+        "x": 15.305,
+        "y": 915.8,
+        "nx": -0.959259,
+        "ny": -0.282527,
+        "demi": 3.961,
+        "haut": 2.78
+      },
+      {
+        "cle": "natalune",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 16,
+        "version": 3,
+        "x": 17.587,
+        "y": 908.05,
+        "nx": -0.959261,
+        "ny": -0.282523,
+        "demi": 3.597,
+        "haut": 2.78
+      },
+      {
+        "cle": "welline",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 17,
+        "version": 3,
+        "x": 21.284,
+        "y": 895.5,
+        "nx": -0.959261,
+        "ny": -0.282522,
+        "demi": 2.606,
+        "haut": 2.78
+      },
+      {
+        "cle": "celadon",
+        "metier": "hotel",
+        "auto": true,
+        "variante": 0,
+        "version": 3,
+        "x": 14.57,
+        "y": 837.45,
+        "nx": -0.999996,
+        "ny": 0.002846,
+        "demi": 3.25,
+        "haut": 3.044
+      },
+      {
+        "cle": "marechal",
+        "metier": "hotel",
+        "auto": true,
+        "variante": 1,
+        "version": 3,
+        "x": 14.485,
+        "y": 807.45,
+        "nx": -0.999996,
+        "ny": 0.002859,
+        "demi": 4.25,
+        "haut": 2.826
+      },
+      {
+        "cle": "christelle",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 18,
+        "version": 4,
+        "x": 14.366,
+        "y": 765.6,
+        "nx": -0.999996,
+        "ny": 0.002853,
+        "demi": 5.1,
+        "haut": 2.812
+      },
+      {
+        "cle": "marionnette",
+        "metier": "beaute",
+        "auto": true,
+        "variante": 1,
+        "version": 3,
+        "x": -14.408,
+        "y": 949.95,
+        "nx": 0.999973,
+        "ny": 0.007311,
+        "demi": 3.05,
+        "haut": 2.695
+      },
+      {
+        "cle": "cafelin",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 19,
+        "version": 3,
+        "x": 14.328,
+        "y": 942.3,
+        "nx": -0.999972,
+        "ny": 0.007461,
+        "demi": 3.9,
+        "haut": 2.825
+      }
+    ],
+    "pres_coupe": {
+      "entiers": [
+        "tronchet-boutiques-ombre",
+        "tronchet-boutiques-soleil",
+        "tronchet-boutiques-verre",
+        "tronchet-mobilier1"
+      ],
+      "tailles": [],
+      "fonds": [
+        "tronchet-sol"
+      ],
+      "cede": [
+        "eglise",
+        "magasins",
+        "facade",
+        "sol"
+      ],
+      "bords": "glace",
+      "ciel": [
+        "serenade"
+      ],
+      "rogne": [
+        "sol"
+      ],
+      "octets_en_plus": 51200
     }
   },
   "catalogue": {
+    "solidesVoisins": [
+      {"x": 13.46, "y": 955.71, "hw": 0.07, "hh": 0.07, "z": 1, "ca": 0.9603, "sa": 0.279},
+      {"x": 11.42, "y": 904.09, "hw": 0.07, "hh": 0.07, "z": 1, "ca": 0.9603, "sa": 0.279}
+    ],
     "octetsMax": 2097152,
     "fermeture": "barriere",
     "porte": -2,
@@ -665,16 +2187,24 @@
       ]
     },
     "remplace": [
-      "zone-royale-loin-tronchet-murs",
-      "zone-royale-loin-tronchet-murs-dos",
-      "zone-royale-loin-tronchet-murs-b",
-      "zone-royale-loin-tronchet-murs-dos-b",
-      "zone-royale-loin-tronchet-sol",
-      "zone-royale-loin-tronchet-arbres",
-      "zone-royale-loin-tronchet-fond"
+      "zone-madeleine-loin-tronchet-murs",
+      "zone-madeleine-loin-tronchet-murs-dos",
+      "zone-madeleine-loin-tronchet-murs-b",
+      "zone-madeleine-loin-tronchet-murs-dos-b",
+      "zone-madeleine-loin-tronchet-sol",
+      "zone-madeleine-loin-tronchet-arbres",
+      "zone-madeleine-loin-tronchet-fond"
     ],
-    "parent": "royale",
+    "parent": "madeleine",
     "sansPlace": 0,
+    "masque": [
+      [
+        44,
+        662.3,
+        72,
+        673
+      ]
+    ],
     "repli": [
       "repli-eglise",
       "repli-eglise-dos",
@@ -685,6 +2215,11 @@
       "repli-murs-dos",
       "repli-murs-b",
       "repli-murs-dos-b"
+    ],
+    "carrefour": [
+      "vignon",
+      "mathurins",
+      "haussmann"
     ]
   }
 }

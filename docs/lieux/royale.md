@@ -2,12 +2,14 @@
 
 Reference, not to be read in full: find the passage with `grep -n` and read that range only. The rules in force are in `docs/domaines/zones.md`; where a dated passage here disagrees with a later one or with that file, the later one holds. "Section ...", "above" and "below" may point into another file of `docs/lieux/`.
 
+**Since T556 (26 Dec) this file describes two places**: `royale` stops at y 443; the square and the church are `madeleine` (`madeleine.md`), whose meshes are named `madeleine-*`.
+
 ## Index
 
 - North side of the place de la Madeleine opened on the rue Tronchet (T383, 25 Dec)
 - Plane bark from a photo, in the rue Royale pack (T302 second part, 25 Dec; closes B636)
 - Place de la Madeleine: stalls, north of the church, houses less alike (T302 third part, 25 Dec; closes B650)
-- Place de la Madeleine: flowers as cut-out cards, cycle track and service way north of the church (T302 last part, 25 Dec; closes B652, B651 but for the kerb)
+- Place de la Madeleine: flowers as cut-out cards, cycle track and service way north of the church (T302 last part, 25 Dec; closes B652, B651 with T1022)
 - The rue Royale, third pass from photos (T271, 25 Dec)
 - The rue Royale after review 2 (T282, 25 Dec)
 - The rue Royale: plane trees and the gate hand-over (T284, 25 Dec)
@@ -41,7 +43,7 @@ Owner: "Tout ce qui permet d'augmenter la qualité du jeu et qui demande juste u
 - **Limits.** The stalls' road-side awning and roof come out navy in their own cast shade; buckets and plants are faceted solids from 3 m (B652); the axis crossing's paint reads faint on the setts (not looked at close); the second stone tone is one tone, and every house still draws its windows from the same three designs; the look back at the square was read on one view only; nothing was timed.
 - Check: `client/test/t302.test.mjs` (each stall's back is furnished under the awning and its solid covers the crates; bucket heights are unequal; the surveyed lamps, lights and bollards are in `vie.mobilier` with a solid, hoops, two-wheelers, entrance and lift lie inside a solid; the second tone's materials differ from the wall materials by one common colour ratio, same base and textures, its meshes stay north of the crossing and under 45 % of the wall triangles, two façade textures, at most 40 meshes); `t284.test.mjs` (the fade straddles the fork, and the square's wood has it out of reach by default). **Not run against pack 13.**
 
-## Place de la Madeleine: flowers as cut-out cards, cycle track and service way north of the church (T302 last part, 25 Dec; closes B652, B651 but for the kerb)
+## Place de la Madeleine: flowers as cut-out cards, cycle track and service way north of the church (T302 last part, 25 Dec; closes B652 and B651)
 
 Owner: "augmenter la qualité pour arriver à un niveau équivalent à ce qu'on a réussi à faire sur Place de la Concorde". Pack version 17. Seen in the software renderer only (844 × 390 at x2, one frame per view), never on a phone; no rendering suite was run; **frame time not measured**.
 
@@ -51,7 +53,7 @@ Owner: "augmenter la qualité pour arriver à un niveau équivalent à ce qu'on 
 - **Cycle track** (`PISTE`): the survey's way from (4.1, 631.9) towards (31.8, 652.6), two edge lines 1.5 m apart and a dashed axis, stopped at the pack's straight slab edge, (25.2, 647.7). Pale on the pale slab, as on the real one.
 - **Service way of the underground car park** (`RAMPE`, survey: x = -43, y 614.5 to 658). The world is flat, so the descent is a walled trough: three stone parapets 1 m high, a floor that darkens towards a cover slab with a black mouth under it, a striped boom at the mouth, a bitumen lane with two edge lines from the mouth to the slab's edge. **One tall solid** (`zone-kiosque`, 2.6 m): nobody walks in or climbs onto what has no floor. It stops at y = 617, not 614.5: the pack has a 6 m bench at (-42.7, 612) and benches do not move (T301). The advertising column that stood in the lane, a placement of ours and not the survey's, moved from (-44, 640) to (-39.6, 641.5).
 - Measured (one frame each, they move with the traffic and with the player's body, drawn anew at each start): draw calls / triangles at (35.5, 566) east 44 / 113,620 (43 / 116,777 with pack 16); (38.2, 590) east 47 / 120,864; (50.5, 566) west 60 / 139,565 (58 / 144,106); (9, 494.5) north 44 / 120,058; (0, 640) north 29 / 82,638; (2, 636) heading 0.63: 38 / 95,180; (-36, 630) west 51 / 97,914. Programs 133 and textures 137 on every view, as before. Pack 17: 1,892,400 bytes of 2,097,152 (1,936,808 before), 23 meshes, 56,778 triangles each model once (56,845 before; 58,422 at the heaviest place by the same sum as before, not measured again), 23.8 MB of textures, 270 solids (269).
-- **Limits.** The north kerb stays straight at y = 648 (the survey has it askew, 642 in the west to 652 in the east): moving it moves the north road, its crossings and lamps (B656). The lane crosses the slab's kerb without a dropped kerb. Seen from behind, a one-sided bunch does not show (the stall is there). A bunch is 64 texels: soft under 2 m; no row of buckets on the ground before the stalls (the stall's solid would have to grow) (B657). The City's kiosk set is still not parsed (B652).
+- **Limits.** The north kerb stays straight at y = 648 (the survey has it askew, 642 in the west to 652 in the east): moving it moves the north road, its crossings and lamps (B656). The lane comes down to the road by a granite dropped kerb since T1022 (`voirie.bateau`); its boom stays where the lane is drawn, 10 m from the surveyed lift gate at (-31.6 ; 630). Seen from behind, a one-sided bunch does not show (the stall is there). A bunch is 64 texels: soft under 2 m; no row of buckets on the ground before the stalls (the stall's solid would have to grow) (B657). The City's kiosk set is still not parsed (B652).
 
 ## The rue Royale, third pass from photos (T271, 25 Dec)
 
@@ -108,7 +110,7 @@ Plane trees:
 - **Crowns: cut-out leaf cards, baked** in three plain meshes on `z-feuilles`, derived from the square's unlit cut-out material `ajoure` like the garden's foliage (same program). Per tree: a card at the tip of three limbs, two crossed at the top, one in the heart (darker), two tilted sheets seen from below; 30 triangles, both faces. They read a 512 × 256 sheet of two leaf clumps painted by code (`atlas`, the garden's leaf scatter imported as it is): mid olive green, the heart of each lobe filled dark, edges and holes open to the sky. Light is baked per face: facing the sun, lit; turned away, the sun shows through, yellower; in the cast shade of a house (`Ombres.a_l_ombre` at the card's centre), cool and dim. The first version (pack 11) was lime and its trunks smooth poles forking at 5.7 m (orchestrator's look); corrected in pack 12.
 - **Blocks:** street (south of y = 470), place west, place east. With the camera's back to the Madeleine at (0, 492) both place blocks are behind it (`derriere`). Draw calls in view: three crown blocks and three wood levels at most, where the `arbre` lot had six families.
 - **Room made first.** The ground sheet's luminance is stored in steps of 3, as the garden's: the texel grain of the asphalt did not compress. 2,008,316 → 1,715,980 bytes with nothing else changed.
-- **Not done:** no shadow of the trees on the ground; leaves do not move in the wind while the limbs sway (inside the foliage); no level for the crowns (2,580 triangles always in the three meshes); the mid-to-far change drops the limbs at 32 m (about 2 pixels wide there; not looked at in a frame sequence). `inst[].large` and `inst[].teinte` (T271, T282) are no longer used by any pack (B606).
+- **Not done:** no shadow of the trees on the ground; leaves do not move in the wind while the limbs sway (inside the foliage); no level for the crowns (2,580 triangles always in the three meshes); the mid-to-far change drops the limbs at 32 m (about 2 pixels wide there; not looked at in a frame sequence).
 
 The gate hand-over (B602), on the hub's side (`client/src/lointain.ts`): what the zone shows from the square and the far street lacked is now in `lointain-royale`, the roof mesh the zone replaces (`relaisRoyale`: no draw call, no random draw, 80 triangles and the stacks):
 - **Tree rows** (`PLATANES_LOIN`, six bands `[x0, x1, y0, y1]`): foliage boxes until T322 (25 Dec), now tree pictures at the end of `t210-massifs` (`platanesLoin`). That mesh is in the street's `remplace` with `userData.garde` = its count without them, so opening the zone cuts only the planes and closing it brings them back; the real trees take their place at the opening; `t284.test.mjs` fails if a tree of the pack stands outside every band.
@@ -166,3 +168,28 @@ Pack version 20: only the far silhouette at the end of `loin-tronchet` changed, 
 ## T442, roues de vélo (25 déc.)
 
 Paquet v21 : seules les roues des vélos et des scooters changent (`mobilier_rue.roue`), 59 452 triangles au pire (99 %) : plus rien ne s'ajoute ici sans retirer.
+
+## T566, les vrais commerces (26 déc.)
+
+Paquet v25. Trente-quatre emplacements de la fiche (`style.commerces`), d'après `docs/details-royale-tuileries.md`. Règle : `enseignes.md`.
+
+- **Au sud, l'ordonnance ne bouge pas.** Chaque baie garde son arc ou son linteau ; `facades.py` (`vitrines`, `baies`) laisse seulement le bas ouvert, et la vitrine se loge derrière (`Devanture.baie`). Le nom va sur le bandeau de l'arc (3,2 à 3,72 m) ou sur une table de pierre au-dessus de la baie droite. Un store par baie, au ton de la maison. De y 213 à 247 à l'est, rien n'est relevé : façade peinte gardée.
+- **Restaurant 1900** (`r_maximin`, rang 2) : façade d'acajou d'un seul tenant devant deux arcs et deux baies, tiges en coup de fouet en relief, boutons dorés, deux lanternes, grand store rouge orangé au nom écrit trois fois, demi-lunes visibles au-dessus, haies de buis taillées en bacs noirs, qui arrêtent (`zone-haie`). Placées à 1,3 m du mur : à 2 m, elles ôtaient leur trottoir à sept passants sur 150. Store à 2 m de saillie et pas de boules sur tige : `t425` trouvait la caméra couverte ou le joueur caché.
+- **Salon de thé** (`r_ladorinette`) : bois vert pâle, pilastres à filets d'or, denticules, médaillon, deux bannes.
+- **Passage** (`r_porche`) : porche ouvert de 3 m, 5 m de fond, allée claire peinte au bout, nom doré, lanterne, deux buis. On n'y entre pas.
+- **Couture** : pièces espacées et un seul rang (`AEREES`). Au premier jet, douze mannequins serrés par vitrine : un étalage de grand magasin.
+- Au nord, devantures entières ; l'immeuble ne garde son rez-de-chaussée peint que sur les vides de plus de 5,8 m.
+- **Fichiers** : `tools/lieux/commun/boutiques_luxe.py`, `enseignes_luxe.py`, `pieces_luxe.py`. Aucun programme de shader de plus.
+
+**Mesuré** (`lieu.mjs`, v24 puis v25) : 26 033 → 36 276 triangles, 27 → 30 appels, 19,8 → 22,5 Mio, 1 302 588 → 1 615 228 octets (1 177 959 téléchargés sur 1 600 000).
+
+**Limites** : façades de Rolvix, Chanterel, Diaurel et Ladorinette dessinées d'après la charte, pas d'après photo ; deux commerces du relevé restent non identifiés (est, y 319 à 326 et 405 à 415). Au sud, aucune photo après novembre 2024. Temps d'image non mesuré, rien vu sur iPhone.
+
+## T571, relecture du 27 décembre
+
+Paquet v26. **Enseignes** : aucun trait sous 1,7 texel (`enseignes_rue.py`, `ecrire`) ; les barres des L et des T s'effaçaient d'un trottoir à l'autre. Bronze plus foncé pour deux noms longs, Christorelle blanc sur taupe foncé. **Gaspard Dentelle** remplace l'ancien nom de y 386 à 392. La devanture noire de l'est (y 405 à 415), toujours non identifiée, est éclairée : boiseries, deux manteaux, pas de nom.
+Mesuré (`lieu.mjs`) : 1 620 620 octets, 36 420 triangles au pire, 30 appels, 22,5 Mio.
+
+## T1022 : scooters, bateau, troncs lointains (30 déc., paquet v30)
+
+Sept scooters garés rue Royale, qu'on peut prendre (B676 : quatre à l'ouest, y 325 à 328 ; trois à l'est, y 298 à 300 ; `SCOOTERS`). Derrière l'église, la voie de service rejoint la chaussée par un bateau de granit (B651, 4 triangles, dans le paquet `madeleine`). Les platanes de la place vus de loin d'ici ont un tronc à quatre pans (B788, `zones_madeleine.py`). 36 108 triangles au pire, 1 620 576 puis 1 629 720 octets.

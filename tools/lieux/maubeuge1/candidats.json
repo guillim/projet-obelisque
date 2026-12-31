@@ -1,0 +1,11 @@
+{
+ "//": "Écrit par lieu.py maubeuge1 --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [726, 1594, 891, 1923],
+ "liste": [
+  {"osm": "w25688622", "nom": "Église Notre-Dame-de-Lorette", "genre": "culte", "x": 643, "y": 1675, "dist": 60, "vu": "oui", "facade": 38, "rang": 1},
+  {"osm": "w69417714", "nom": "hôtel", "genre": "hôtel", "x": 823, "y": 1778, "dist": 0, "vu": "oui", "facade": 33, "rang": 3},
+  {"osm": "n12675554671", "nom": "hôtel", "genre": "hôtel", "x": 826, "y": 1883, "dist": 14, "vu": "non", "facade": 7, "rang": 3},
+  {"osm": "n14444752114", "nom": "Synagogue Beth Loubavitch", "genre": "culte", "x": 933, "y": 1835, "dist": 26, "vu": "oui", "facade": 13, "rang": 3},
+  {"osm": "n6857202472", "nom": "Aumonerie", "genre": "culte", "x": 773, "y": 1868, "dist": 43, "vu": "oui", "facade": 30, "rang": 3},
+  {"osm": "w1448049764", "nom": "Temple Milton", "genre": "culte", "x": 706, "y": 1795, "dist": 84, "vu": "oui", "facade": 14, "rang": 3}
+ ]
+}

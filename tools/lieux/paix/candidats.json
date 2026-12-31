@@ -1,0 +1,11 @@
+{
+ "//": "Écrit par lieu.py paix --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [442, 551, 492, 656],
+ "liste": [
+  {"osm": "w54175280", "nom": "Hôtel de Boullongne", "genre": "classé", "x": 442, "y": 549, "dist": 0, "vu": "oui", "facade": 44, "rang": 2},
+  {"osm": "w54170984", "nom": "Hôtel Gaillard de la Bouëxière", "genre": "classé", "x": 482, "y": 565, "dist": 0, "vu": "oui", "facade": 31, "rang": 2},
+  {"osm": "r542287", "nom": "Hôtel de Nocé", "genre": "classé", "x": 484, "y": 547, "dist": 0, "vu": "oui", "facade": 30, "rang": 2},
+  {"osm": "w54730701", "nom": "hôtel, 5 Rue de la Paix", "genre": "hôtel", "x": 447, "y": 655, "dist": 0, "vu": "oui", "facade": 16, "rang": 2},
+  {"osm": "n3584449632", "nom": "boutique", "genre": "enseigne", "x": 464, "y": 667, "dist": 3, "vu": "oui", "facade": 16, "rang": 2},
+  {"osm": "n12606394474", "nom": "hôtel", "genre": "hôtel", "x": 438, "y": 575, "dist": 0, "vu": "oui", "facade": 46, "rang": 3}
+ ]
+}

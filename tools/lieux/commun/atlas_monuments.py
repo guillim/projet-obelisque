@@ -1,15 +1,18 @@
 """Atlas des monuments du lieu `augustin` (T470) : notre dessin, aux proportions relevées sur photos (docs/details-augustin.md), aucun pixel de
 photo. Même procédé que l'église de la rue Royale (`zones_royale_sculpture.Champ`) : chaque morceau est un champ de hauteur éclairé d'en haut
-à gauche et noirci dans ses creux, parce que les fronts de l'église et de la chapelle tournent le dos au soleil. 1024 × 512 ; `ZONES` : cadre de
+à gauche et noirci dans ses creux, parce que les fronts de l'église et de la chapelle tournent le dos au soleil. 1024 × 896, morceaux du Cercle compris (`atlas_cercle.py`) ; `ZONES` : cadre de
 chaque morceau (x, y du haut, l, h), `uv(nom, a, b)` une fraction de sa largeur et de sa hauteur (b = 0 au pied). Aucune inscription lisible."""
 import math
 
 import numpy as np
 from PIL import Image
 
+import atlas_cercle as CE
 import zones_royale_sculpture as U
+from zones_outils import bande
 
-L, H, SUR = 1024, 512, U.SUR
+L, HM, SUR = 1024, 512, U.SUR
+H = HM + CE.HAUT                                                                       # T554 : les morceaux du Cercle sous ceux des monuments, un seul appel de dessin
 ZONES = {'tympan': (0, 0, 168, 320), 'frise': (168, 0, 512, 116), 'niche': (680, 0, 128, 128), 'pierre': (808, 0, 128, 128), 'treillis': (936, 0, 88, 88), 'corniche': (936, 88, 88, 40),
          'dome': (168, 116, 96, 268), 'baie': (264, 116, 80, 204), 'pignon': (400, 128, 112, 192), 'porte': (512, 128, 88, 192), 'bronze': (600, 128, 80, 192),
          'couronne': (680, 128, 256, 88), 'panneau': (680, 216, 256, 64), 'archivolte': (680, 280, 256, 56), 'lanterne': (936, 128, 88, 88), 'sablier': (936, 216, 88, 88), 'stele': (936, 304, 88, 96),
@@ -19,6 +22,8 @@ ZONES = {'tympan': (0, 0, 168, 320), 'frise': (168, 0, 512, 116), 'niche': (680,
 BLOND, CREUX = np.array([236, 223, 197.0]), np.array([110, 98, 82.0])
 VERRE, ARDOISE, PLOMB, CUIVRE = np.array([52, 58, 64.0]), np.array([112, 111, 108.0]), np.array([168, 173, 176.0]), np.array([128, 168, 146.0])
 ROUGE, OR, BRONZE = np.array([136, 52, 42.0]), np.array([206, 164, 84.0]), np.array([34, 38, 36.0])
+
+ZONES.update({n: (x, y + HM, w, h) for n, (x, y, w, h) in CE.ranger().items()})
 
 
 def uv(nom, a, b):
@@ -43,6 +48,10 @@ class Champ(U.Champ):
         if z is not None: self.z[m] = z
         if c is not None: self.t[m] = c
 
+    def fenetre(self, x0, y0, x1, y1):
+        """T720 : la tranche de l'image qui contient ce rectangle (mètres), pour ne pas calculer un petit motif sur le morceau entier."""
+        return np.s_[bande(self.y[:, 0], y0, y1), bande(self.x[0], x0, x1)]
+
     def arche(self, x, w, y0, ys):
         """Masque d'une baie cintrée : milieu, demi-largeur, seuil, naissance de l'arc (mètres)."""
         return (np.abs(self.x - x) < w) & (self.y >= y0) & (self.y < ys) | ((self.x - x) ** 2 + (self.y - ys) ** 2 < w * w) & (self.y >= ys)
@@ -54,7 +63,7 @@ class Champ(U.Champ):
         z0, y, k = self.z.copy(), 0.0, 0; F = np.ones((self.h, self.l))
         while y < self.y.max():
             x = -bloc * (0.5 if k % 2 else 0.05)
-            while x < self.x.max(): w = bloc * (0.85 + 0.3 * self.r.rand()); m = (self.x >= x) & (self.x < x + w) & (self.y >= y) & (self.y < y + h); F[m] = 1 + ton * self.r.randn(); b = m & ((self.X - x * self.mx < joint) | (self.Y - y * self.mz < joint)); self.z[b] -= relief; F[b] *= 0.92; x += w
+            while x < self.x.max(): w = bloc * (0.85 + 0.3 * self.r.rand()); o = self.fenetre(x, y, x + w, y + h); X, Y = self.x[o], self.y[o]; m = (X >= x) & (X < x + w) & (Y >= y) & (Y < y + h); F[o][m] = 1 + ton * self.r.randn(); b = m & ((self.X[o] - x * self.mx < joint) | (self.Y[o] - y * self.mz < joint)); self.z[o][b] -= relief; F[o][b] *= 0.92; x += w
             y += h; k += 1
         if ou is not None: self.z = np.where(ou, self.z, z0); F = np.where(ou, F, 1.0)
         self.t *= F[..., None]
@@ -372,14 +381,16 @@ def atlas():
     im = Image.new('RGB', (L, H)); fab = {n: globals()[n] for n in ZONES if n in globals() and callable(globals()[n])}
     fab.update(baie=lambda: baie().fin(ao=(5, 15), suie=0.25), rouge=lambda: uni('rouge', ROUGE), noir=lambda: uni('noir', np.array([26, 25, 24.0])))
     fab['or'] = lambda: uni('or', OR)
+    CE.coller(im, HM)
     for n, z in ZONES.items():
+        if n in CE.TAILLES: continue
         i = fab[n](); assert i.size == z[2:], n; im.paste(i, z[:2])
     return np.ascontiguousarray(np.asarray(im)[::-1])
 
 
 def textures():
     from zones_outils import webp
-    return [dict(nom='monuments', l=L, h=H, c=0, data=webp(atlas(), 86), rep=0, aniso=8, srgb=1, type='image/webp'), dict(nom='monuments-m', l=2, h=2, c=4, data=bytes((0, 235, 0, 255)) * 4, rep=1, aniso=1)]
+    return [dict(nom='monuments', l=L, h=H, c=0, data=webp(atlas(), 82), rep=0, aniso=8, srgb=1, type='image/webp'), dict(nom='monuments-m', l=2, h=2, c=4, data=bytes((0, 235, 0, 255)) * 4, rep=1, aniso=1)]
 
 
 def mats():

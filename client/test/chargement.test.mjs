@@ -38,7 +38,7 @@ describe('T94 : écran de chargement dans la page', () => {
     e = essai(); e.ecoute.error(); e.ecoute.load(); expect(e.minuteries.map(m => m.ms)).toEqual([45000, 0]); e.minuteries[1].f(); expect(e.c.className).toBe('panne');
     // page finie sans le jeu et sans erreur (réponse tronquée) : message 3 s plus tard
     e = essai(); e.ecoute.load(); expect(e.minuteries.map(m => m.ms)).toEqual([45000, 3000]); expect(e.c.className).toBe(''); e.minuteries[1].f(); expect(e.c.className).toBe('panne');
-    // 45 s sans jeu : RECHARGER sous la barre ; un échec constaté ensuite le remplace, pas l'inverse
+    // 45 s sans jeu : RECHARGER sous les phrases ; un échec constaté ensuite le remplace, pas l'inverse
     e = essai(); e.minuteries[0].f(); expect(e.c.className).toBe('lent'); e.ecoute.load(); e.minuteries[1].f(); expect(e.c.className).toBe('panne'); e.minuteries[0].f(); expect(e.c.className).toBe('panne');
     // T444 : le script du jeu tourne et se monte par tranches, après « load » : c'est lui qui veille (chargement.ts), la page se tait
     e = essai(); e.c.dataset.vit = '1'; e.ecoute.error(); e.ecoute.load(); for (const m of e.minuteries) m.f(); expect(e.c.className).toBe('');
@@ -46,10 +46,10 @@ describe('T94 : écran de chargement dans la page', () => {
     e = essai(); e.c.dataset.ok = '1'; e.ecoute.error(); e.ecoute.load(); for (const m of e.minuteries) m.f(); expect(e.c.className).toBe('');
     for (const classe of ['panne', 'lent']) expect(style).toContain(`#charge.${classe} button`);
   });
-  it('règles de style des états : fondu qui laisse passer les touchers, échec sans barre ni « Chargement », consigne en portrait', () => {
+  it('règles de style des états : fondu qui laisse passer les touchers, échec sans voiture, drapeau ni « Chargement », consigne en portrait', () => {
     expect(style).toContain('#charge.fini{opacity:0;pointer-events:none}');
     const cachees = entre(style, '#charge .panne,', '{display:none}').replace('{display:none}', '').split(',');
-    for (const s of ['#charge .tourne', '#charge .lent', '#charge button', '#charge.panne .dits', '#charge.panne .barre', '#charge.panne .reste']) expect(cachees).toContain(s);
+    for (const s of ['#charge .tourne', '#charge .lent', '#charge button', '#charge.panne .dits', '#charge.panne .rue>:not(u)', '#charge.panne .reste']) expect(cachees).toContain(s);
     expect(entre(style, '#charge.panne .panne,', '{display:block}').replace('{display:block}', '').split(',')).toEqual(expect.arrayContaining(['#charge.lent .lent', '#charge.panne button', '#charge.lent button']));
     expect(style).toContain('@media (orientation:portrait) and (pointer:coarse){#charge .tourne{display:block}}');
   });

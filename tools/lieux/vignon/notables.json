@@ -1,0 +1,168 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {
+   "osm": "n9793127612",
+   "nom": "Europa Expérience",
+   "x": 55,
+   "y": 676,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "angle sur la place de la Madeleine et la rue de Sèze",
+    "rez-de-chaussée à grandes glaces",
+    "enseigne sobre au-dessus de l'entrée"
+   ],
+   "sources": [
+    "docs/details-vignon.md"
+   ],
+   "piece": "docs/lieux/vignon.md Europe"
+  },
+  {
+   "osm": "n3611457779",
+   "nom": "Ancienne confiserie Tanrade",
+   "x": 71,
+   "y": 735,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "devanture de 1927 inscrite au titre des monuments historiques",
+    "rez-de-chaussée d'un immeuble du XIXe",
+    "sans nom depuis 1989"
+   ],
+   "sources": [
+    "https://monumentum.fr/monument-historique/pa00088901/paris-9e-arrondissement-ancienne-confiserie-tanrade"
+   ],
+   "piece": "docs/lieux/vignon.md marbre"
+  },
+  {
+   "osm": "n4370780061",
+   "nom": "boutique",
+   "x": 57,
+   "y": 785,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "devanture de miel inscrite au titre des monuments historiques",
+    "boiseries et pots en étagères",
+    "sol en mosaïque d'abeilles"
+   ],
+   "sources": [
+    "https://monumentum.fr/monument-historique/pa00088990/marchand-miel"
+   ],
+   "piece": "docs/lieux/vignon.md rucher"
+  },
+  {
+   "osm": "n2927980903",
+   "nom": "hôtel",
+   "x": 136,
+   "y": 681,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "porte vitrée d'hôtel",
+    "auvent ou marquise",
+    "nom sur la façade"
+   ],
+   "sources": [
+    "docs/details-vignon.md"
+   ],
+   "piece": "docs/lieux/vignon.md Équerre"
+  },
+  {
+   "osm": "n5286239327",
+   "nom": "hôtel",
+   "x": 36,
+   "y": 790,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "porte vitrée d'hôtel",
+    "auvent ou marquise",
+    "nom sur la façade"
+   ],
+   "sources": [
+    "docs/details-vignon.md"
+   ],
+   "piece": "docs/lieux/vignon.md Vignes"
+  },
+  {
+   "osm": "n13030274674",
+   "nom": "hôtel",
+   "x": 95,
+   "y": 800,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "porte vitrée d'hôtel",
+    "auvent ou marquise",
+    "nom sur la façade"
+   ],
+   "sources": [
+    "docs/details-vignon.md"
+   ],
+   "piece": "docs/lieux/vignon.md Sylvestre"
+  },
+  {
+   "osm": "w67561793",
+   "nom": "hôtel",
+   "x": 19,
+   "y": 835,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "porte vitrée d'hôtel",
+    "auvent ou marquise",
+    "nom sur la façade"
+   ],
+   "sources": [
+    "docs/details-vignon.md"
+   ],
+   "piece": "docs/lieux/vignon.md Céruléen"
+  },
+  {
+   "osm": "w69224139",
+   "nom": "hôtel",
+   "x": 36,
+   "y": 975,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "derrière les fronts de la boucle, hors de l'aire"
+  },
+  {
+   "osm": "w69226383",
+   "nom": "Sous-station Opéra",
+   "x": 103,
+   "y": 932,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "vue « non » au relevé : en retrait des façades"
+  },
+  {
+   "osm": "n4119084200",
+   "nom": "hôtel",
+   "x": 109,
+   "y": 961,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "à 40 m à l'est de la rue Godot-de-Mauroy, derrière les fronts de la boucle, hors de l'aire"
+  },
+  {
+   "osm": "n3770664767",
+   "nom": "hôtel",
+   "x": 135,
+   "y": 885,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "derrière les fronts de la boucle, hors de l'aire"
+  }
+ ]
+}

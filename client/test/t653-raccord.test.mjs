@@ -1,0 +1,75 @@
+// T653, étape 5 : la rue Le Peletier (`peletier`) et le début de la rue de Maubeuge (`maubeuge1`) se raccordent à leur porte en biais :
+// fronts coupés aux mitoyens, vues lointaines tirées du paquet de l'autre, barrières, sol sans trou, église du même dessin.
+import fs from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { charger } from './lieu/index.mjs';
+import { sol } from './lieu/raccord.mjs';
+
+let P, M, G;
+const nu = (z, m) => m.nom.replace(`zone-${z}-`, '');
+const lu = (x, y) => [(x - G.x) * G.nx + (y - G.y) * G.ny, (x - G.x) * G.ny - (y - G.y) * G.nx];
+/** Les sommets d'un maillage : [mètres après la porte, mètres à droite de l'axe, hauteur]. */
+const sommets = m => { const a = m.att.position.a, r = []; for (let k = 0; k < a.length; k += 3) r.push([...lu(a[k], -a[k + 2]), a[k + 1]]); return r; };
+const de = (p, z, debut) => p.mailles.filter(m => !m.modele && nu(z, m).startsWith(debut));
+const rangees = nom => JSON.parse(fs.readFileSync(new URL(`../../tools/lieux/${nom}/rangees.json`, import.meta.url), 'utf8')).rangees
+  .map(r => ({ a: lu(r[0], r[1]), b: lu(r[2], r[3]) })).filter(r => Math.min(Math.abs(r.a[1]), Math.abs(r.b[1])) < 12 && Math.abs(r.a[1] + r.b[1]) / 2 < 12);
+
+beforeAll(async () => { P = (await charger('peletier')).paquet; M = await charger('maubeuge1'); G = M.cat; M = M.paquet; });
+
+describe('T653 : raccord de peletier et de maubeuge1', () => {
+  it('chaque paquet dessine l\'autre, et le catalogue les échange', () => {
+    const loin = de(P, 'peletier', 'loin-maubeuge1-').map(m => nu('peletier', m)), repli = de(M, 'maubeuge1', 'repli-').map(m => nu('maubeuge1', m));
+    expect(loin.length).toBeGreaterThanOrEqual(4); expect(repli.length).toBeGreaterThanOrEqual(4);
+    expect([...G.remplace].sort()).toEqual(loin.map(n => `zone-peletier-${n}`).sort());
+    expect([...G.repli].sort()).toEqual(repli.sort());
+  });
+
+  it('les fronts changent de paquet aux mitoyens de la porte, sans trou ni double', () => {
+    const p = rangees('peletier'), m = rangees('maubeuge1');
+    for (const cote of [-1, 1]) {
+      const fin = Math.max(...p.filter(r => r.a[1] * cote > 0).flatMap(r => [r.a[0], r.b[0]])), debut = Math.min(...m.filter(r => r.a[1] * cote > 0).flatMap(r => [r.a[0], r.b[0]]));
+      expect(Math.abs(fin - debut), `côté ${cote} : peletier finit à ${fin.toFixed(2)} m, maubeuge1 commence à ${debut.toFixed(2)} m`).toBeLessThan(0.3);
+      expect(Math.abs(fin)).toBeLessThan(2.5);
+    }
+  });
+
+  it('la rue n\'est plus fermée par une façade : la vue lointaine va jusqu\'au carrefour, celle de retour remonte la rue', () => {
+    const loin = de(P, 'peletier', 'loin-maubeuge1-').filter(m => !nu('peletier', m).endsWith('-sol')).flatMap(sommets), repli = de(M, 'maubeuge1', 'repli-').filter(m => !nu('maubeuge1', m).endsWith('-sol')).flatMap(sommets);
+    expect(Math.max(...loin.map(s => s[0]))).toBeGreaterThan(60); expect(Math.min(...loin.map(s => s[0]))).toBeGreaterThan(-8);
+    expect(Math.min(...repli.map(s => s[0]))).toBeLessThan(-40); expect(Math.max(...repli.map(s => s[0]))).toBeLessThan(8);
+    // les murs de `peletier` même ne passent pas la porte dans la rue (la façade de fermeture était à 33 m, large de 25 m)
+    const murs = P.mailles.filter(m => !m.modele && /^z-mur/.test(m.mat) && !nu('peletier', m).startsWith('loin-')).flatMap(sommets).filter(s => Math.abs(s[1]) < 7 && s[2] > 2);
+    expect(Math.max(...murs.map(s => s[0]))).toBeLessThan(1);
+  });
+
+  it('les quatre commerces passés la porte suivent leur mur chez maubeuge1', () => {
+    const clefs = nom => JSON.parse(fs.readFileSync(new URL(`../../tools/lieux/${nom}/fiche.json`, import.meta.url), 'utf8')).paquet.style.commerces.map(c => c[c.length - 1]);
+    for (const k of ['calque', 'cases', 'croque', 'besicles']) { expect(clefs('maubeuge1'), k).toContain(k); expect(clefs('peletier'), k).not.toContain(k); }
+  });
+
+  it('chaque paquet a sa barrière contre son bord', () => {
+    const a = sommets(de(P, 'peletier', 'porte-maubeuge1')[0]), b = sommets(M.mailles.find(m => nu('maubeuge1', m) === 'porte'));
+    expect(Math.min(...a.map(s => s[0]))).toBeGreaterThan(-0.1); expect(Math.max(...a.map(s => s[0]))).toBeLessThan(1.2);
+    expect(Math.min(...a.map(s => s[1]))).toBeLessThan(-6.9); expect(Math.max(...a.map(s => s[1]))).toBeGreaterThan(7.3);
+    expect(Math.min(...b.map(s => s[0]))).toBeGreaterThan(-4.3); expect(Math.max(...b.map(s => s[0]))).toBeLessThan(-2.9);
+  });
+
+  it('le sol est le même des deux côtés de la porte, sans trou', () => {
+    const lire = (p, z, autre, s, t) => { const x = G.x + G.nx * s + G.ny * t, y = G.y + G.ny * s - G.nx * t; let r = null;
+      for (const [n, f] of [[`${z}-sol`, 'sol'], [`${autre}-sol`, `${autre}-sol`]]) { const m = p.mailles.find(q => nu(z, q) === n); if (!m) continue; const v = sol(p, [m.nom], x, y, f); if (v && (!r || v.h > r.h)) r = v; }
+      return r; };
+    let pire = 0;
+    for (let s = -24; s <= 30; s += 1.5) for (const t of [-4.5, -1.5, 1.5, 4.5]) {
+      const a = lire(P, 'peletier', 'loin-maubeuge1', s, t), b = lire(M, 'maubeuge1', 'repli', s, t);
+      expect(a, `peletier, trou à ${s} m, ${t} m`).toBeTruthy(); expect(b, `maubeuge1, trou à ${s} m, ${t} m`).toBeTruthy(); pire = Math.max(pire, Math.abs(a.clarte - b.clarte));
+    }
+    console.log(`T653 raccord : plus grand écart de clarté du sol entre les deux paquets : ${pire}`); expect(pire).toBeLessThanOrEqual(8);
+  });
+
+  it('Notre-Dame-de-Lorette a son portique détaillé vue de peletier', () => {
+    // milieu de la façade : (649,5 ; 1637,5) ; avant l'étape 5 le portique comptait moins de 100 triangles (quatre piliers carrés)
+    const pres = p => p.mailles.filter(m => !m.modele && m.mat === 'vcFlat').reduce((t, m) => { const a = m.att.position.a; let n = 0;
+      for (let k = 0; k < m.idx.length; k += 3) { const i = m.idx[k]; if (Math.hypot(a[i * 3] - 649.5, -a[i * 3 + 2] - 1637.5) < 13) n++; } return t + n; }, 0);
+    const n = pres(P); console.log(`T653 raccord : ${n} triangles au portique de l'église dans peletier`); expect(n).toBeGreaterThan(150);
+  });
+});

@@ -27,7 +27,7 @@ export async function accueil({ ctx, check, vues = true, init = null, suite = nu
   const page = async (hash = '') => { const p = await ctx.newPage(); if (init) await p.addInitScript(init.f, init.arg); p.on('pageerror', e => errs.push(String(e))); p.ws = 0; p.on('websocket', () => p.ws++); await p.goto(URL + hash); await p.addStyleTag({ content: safeCss() }); await p.evaluate(() => { document.head.lastElementChild.id = 'safeT'; }); return p; };
   const resize = async (p, w, h, sl, sb) => { W = w; H = h; SL = sl; SB = sb; await p.setViewportSize({ width: w, height: h }); await p.evaluate(c => { document.getElementById('safeT').textContent = c; }, safeCss()); await sleep(120); };
   // Éléments visibles de l'accueil : rectangle, et le point central reçoit-il le toucher ?
-  const boxes = (p, top = 0, bottom = H) => p.evaluate(([top, bottom, W, H, SL, SB]) => [...document.querySelectorAll('#start h1, #start li, #start button, #start input, #start .msg, #start .tag, #start label')].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map(e => {
+  const boxes = (p, top = 0, bottom = H) => p.evaluate(([top, bottom, W, H, SL, SB]) => [...document.querySelectorAll('#start h1, #start li, #start button, #start input, #start .msg, #start label')].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map(e => {
     const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return { id: e.id || e.tagName, x0: Math.round(r.left), x1: Math.round(r.right), y0: Math.round(r.top), y1: Math.round(r.bottom), hit: !!h && (h === e || e.contains(h)), inside: r.left >= SL && r.right <= W - SL && r.top >= top && r.bottom <= bottom - (bottom === H ? SB : 0) };
   }), [top, bottom, W, H, SL, SB]);
@@ -42,8 +42,8 @@ export async function accueil({ ctx, check, vues = true, init = null, suite = nu
   { const bx = await boxes(P), go = bx.find(e => e.id === 'go'), co = bx.find(e => e.id === 'connect');
     check('accueil : deux boutons JOUER et SE CONNECTER, très grands (≥ 90 px de haut, ≥ 230 px de large), touchables', !!go && !!co && [go, co].every(e => e.hit && e.y1 - e.y0 >= 90 && e.x1 - e.x0 >= 230) && bx.filter(e => e.id === 'go' || e.id === 'connect' || e.id === 'BUTTON' || /^(solo|annuler|retour|reroll|valider)$/.test(e.id)).length === 2, JSON.stringify([go, co]));
     check('accueil : aucun champ de pseudo à ce stade, tout tient dans l\'écran hors encoches', !bx.some(e => e.id === 'pseudo') && bx.every(e => e.inside), JSON.stringify(bx.filter(e => !e.inside)));
-    const t = await P.evaluate(() => ({ go: document.getElementById('go').textContent, co: document.getElementById('connect').textContent, tag: document.querySelector('#start .tag').textContent, h1: document.querySelector('#start h1').textContent, how: document.querySelectorAll('#start .how').length }));
-    check('accueil : titre, libellés, crédit OpenStreetMap et Ville de Paris', t.h1 === 'PROJET OBÉLISQUE' && t.go.startsWith('JOUER') && t.co.startsWith('SE CONNECTER') && t.tag.includes('© les contributeurs d\'OpenStreetMap') && t.tag.includes('Guillaume Lancrenon') && !/prototype/i.test(t.tag) && t.how === 0 && t.tag.includes('Ville de Paris, opendata.paris.fr (licence ODbL)'), JSON.stringify(t)); }
+    const t = await P.evaluate(() => ({ go: document.getElementById('go').textContent, co: document.getElementById('connect').textContent, tag: document.getElementById('start').textContent, h1: document.querySelector('#start h1').textContent, how: document.querySelectorAll('#start .how').length }));
+    check('accueil : titre, libellés, aucun crédit (visibles sur GitHub seulement)', t.h1 === 'PROJET OBÉLISQUE' && t.go.startsWith('JOUER') && t.co.startsWith('SE CONNECTER') && !/OpenStreetMap|Crédits|Remerciements/.test(t.tag) && !/prototype/i.test(t.tag) && t.how === 0, JSON.stringify(t)); }
   await shot(P, '1-accueil');
   // 2. JOUER : la partie commence, aucune demande de WebSocket
   // T34 : si la place n'est pas encore chargée (préchauffage), le toucher montre l'indicateur de chargement et la partie commence dès que c'est prêt
@@ -94,7 +94,7 @@ export async function accueil({ ctx, check, vues = true, init = null, suite = nu
     check('clavier ouvert (émulé, 170 px visibles, page décalée de 12 px) : champ, ↻, REJOINDRE et message tiennent dans la zone visible', need.every(e => e && e.y0 >= 12 && e.y1 <= 182 && e.x0 >= 47 && e.x1 <= 797) && need.slice(0, 3).every(e => e.hit), JSON.stringify(need));
     await shot(Q, '4-clavier', { x: 0, y: 0, width: 844, height: 194 });
     await Q.evaluate(() => { window.__vv = null; window.visualViewport.dispatchEvent(new Event('resize')); });
-    const back = await boxes(Q); check('clavier refermé : le décalage est retiré, tout tient dans l\'écran, retour et crédit visibles', back.find(e => e.id === 'pseudo').y0 < need[0].y0 && back.some(e => e.id === 'retour') && back.some(e => e.id === 'DIV' && e.y1 > 300) && back.every(e => e.inside), JSON.stringify(back.filter(e => !e.inside))); }
+    const back = await boxes(Q); check('clavier refermé : le décalage est retiré, tout tient dans l\'écran, retour visible', back.find(e => e.id === 'pseudo').y0 < need[0].y0 && back.some(e => e.id === 'retour') && back.every(e => e.inside), JSON.stringify(back.filter(e => !e.inside))); }
   // 5b. Champ vide validé : la suggestion en filigrane devient le pseudo (aucune sélection, aucune frappe nécessaire)
   { await Q.fill('#pseudo', '  '); const ph = (await fld()).ph; await Q.tap('#valider'); await sleep(120);
     const r = { step: await step(Q), saved: await Q.evaluate(() => localStorage.getItem('obelisque.name')), ws: Q.ws };
@@ -128,31 +128,31 @@ export async function accueil({ ctx, check, vues = true, init = null, suite = nu
   // 9. Au retour sur la page, le dernier pseudo est proposé
   await Q.reload(); await Q.waitForFunction(() => window.__game);
   check('le dernier pseudo validé est proposé à la visite suivante', await Q.evaluate(() => document.getElementById('pseudo').value) === "Zoé d'Été-2" && await step(Q) === 'accueil');
-  // 10. Tailles d'écran (revue, constat 3) : accueil et étape du pseudo à chaque taille ; le crédit OpenStreetMap reste sur l'écran d'accueil.
+  // 10. Tailles d'écran (revue, constat 3) : accueil et étape du pseudo à chaque taille.
   // Sans visualViewport (cadre de l'artefact) : champ pris en main, la ligne du champ et le message restent dans la moitié haute de l'écran.
   // T63 : la même page (rechargée en 9), pas une nouvelle
   { const S = Q; await S.addStyleTag({ content: safeCss() }); await S.evaluate(() => { document.head.lastElementChild.id = 'safeT'; }); await S.evaluate(() => { localStorage.removeItem('obelisque.name'); document.getElementById('start').style.display = 'flex'; });
     const sizes = [[844, 390, 47, 21], [844, 340, 47, 21], [932, 430, 59, 21], [740, 360, 47, 21], [667, 375, 0, 0], [667, 325, 0, 0], [568, 320, 0, 0], [568, 320, 20, 0]], bad1 = [], bad2 = [], bad3 = [];
     for (const [w, h, sl, sb] of sizes) {
       await resize(S, w, h, sl, sb); const k = `${w}×${h}/${sl}`;
-      const bx = await boxes(S), tag = bx.find(e => e.id === 'DIV'), go = bx.find(e => e.id === 'go'), co = bx.find(e => e.id === 'connect'), h1 = bx.find(e => e.id === 'H1');
-      if (!(bx.every(e => e.inside) && tag && h1 && go && co && go.hit && co.hit && go.y0 === co.y0 && go.y1 - go.y0 >= 90 && co.y1 - co.y0 >= 90 && go.x1 - go.x0 >= 230 && bx.filter(e => e.id === 'LI').length === 0)) bad1.push({ k, out: bx.filter(e => !e.inside), go, co, tag });
+      const bx = await boxes(S), go = bx.find(e => e.id === 'go'), co = bx.find(e => e.id === 'connect'), h1 = bx.find(e => e.id === 'H1');
+      if (!(bx.every(e => e.inside) && h1 && go && co && go.hit && co.hit && go.y0 === co.y0 && go.y1 - go.y0 >= 90 && co.y1 - co.y0 >= 90 && go.x1 - go.x0 >= 230 && bx.filter(e => e.id === 'LI').length === 0)) bad1.push({ k, out: bx.filter(e => !e.inside), go, co });
       if (w === 568 && sl === 0) await shot(S, '7-568-accueil');
       await S.tap('#connect'); await S.tap('#pseudo'); await S.fill('#pseudo', '<b>'); await S.keyboard.press('Enter'); await sleep(100);
       const px = await boxes(S), need = ['pseudo', 'reroll', 'valider', 'pseudoMsg'].map(id => px.find(e => e.id === id)), foc = (await fld(S)).focus;
-      if (!(px.every(e => e.inside) && px.some(e => e.id === 'DIV') && px.find(e => e.id === 'retour')?.hit && need.slice(0, 3).every(e => e && e.hit && e.y1 - e.y0 >= 44))) bad2.push({ k, out: px.filter(e => !e.inside), need });
+      if (!(px.every(e => e.inside) && px.find(e => e.id === 'retour')?.hit && need.slice(0, 3).every(e => e && e.hit && e.y1 - e.y0 >= 44))) bad2.push({ k, out: px.filter(e => !e.inside), need });
       if (!(foc && need.every(e => e && e.y1 <= h / 2) && /refusé/.test((await fld(S)).msg))) bad3.push({ k, foc, bas: need.map(e => e && e.y1), moitie: h / 2 });
       if (w === 568 && sl === 0) await shot(S, '8-568-pseudo');
       await S.fill('#pseudo', ''); await S.tap('#retour');
     }
-    check('accueil à 844 × 390, 844 × 340, 932 × 430, 740 × 360, 667 × 375, 667 × 325 et 568 × 320 : titre, aucune carte de consignes, deux grands boutons sur une ligne (≥ 90 px de haut), crédit, tout dans l\'écran', bad1.length === 0, JSON.stringify(bad1));
-    check('étape du pseudo aux mêmes tailles : tout dans l\'écran, crédit visible, boutons ≥ 44 px touchables', bad2.length === 0, JSON.stringify(bad2));
+    check('accueil à 844 × 390, 844 × 340, 932 × 430, 740 × 360, 667 × 375, 667 × 325 et 568 × 320 : titre, aucune carte de consignes, deux grands boutons sur une ligne (≥ 90 px de haut), tout dans l\'écran', bad1.length === 0, JSON.stringify(bad1));
+    check('étape du pseudo aux mêmes tailles : tout dans l\'écran, boutons ≥ 44 px touchables', bad2.length === 0, JSON.stringify(bad2));
     check('sans visualViewport (cadre de l\'artefact), champ pris en main : champ, ↻, REJOINDRE et message dans la moitié haute de l\'écran à chaque taille', bad3.length === 0, JSON.stringify(bad3));
     // échec de connexion à 568 × 320 : message, JOUER EN SOLO et RETOUR dans l'écran
     await resize(S, 568, 320, 0, 0); await S.tap('#connect'); await S.fill('#pseudo', 'Zoé'); await S.tap('#valider');
     await S.waitForFunction(() => document.getElementById('start').classList.contains('echec'), null, { timeout: 9000 }).catch(() => {});
     const ex = await boxes(S); await shot(S, '9-568-echec');
-    check('échec de connexion à 568 × 320 : message, JOUER EN SOLO et RETOUR touchables, crédit, tout dans l\'écran', ex.every(e => e.inside) && ['solo', 'annuler'].every(id => ex.find(e => e.id === id)?.hit) && ex.some(e => e.id === 'DIV') && /Aucun serveur/.test(await S.evaluate(() => document.getElementById('lienMsg').textContent)), JSON.stringify(ex.filter(e => !e.inside)));
+    check('échec de connexion à 568 × 320 : message, JOUER EN SOLO et RETOUR touchables, tout dans l\'écran', ex.every(e => e.inside) && ['solo', 'annuler'].every(id => ex.find(e => e.id === id)?.hit) && /Aucun serveur/.test(await S.evaluate(() => document.getElementById('lienMsg').textContent)), JSON.stringify(ex.filter(e => !e.inside)));
   }
 check('aucune erreur de page (accueil)', errs.length === 0, JSON.stringify(errs));
   for (const s of held) s.destroy(); srv.close(); if (!garder) await Q.close();

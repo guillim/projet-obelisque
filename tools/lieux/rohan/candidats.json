@@ -1,0 +1,15 @@
+{
+ "//": "Écrit par lieu.py rohan --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [581, 156, 1089, 215],
+ "liste": [
+  {"osm": "r3300400", "nom": "Palais Royal", "genre": "curiosité", "x": 1159, "y": 275, "dist": 67, "vu": "oui", "facade": 114, "rang": 1},
+  {"osm": "w42722202", "nom": "Église Saint-Roch", "genre": "culte", "x": 765, "y": 352, "dist": 85, "vu": "oui", "facade": 21, "rang": 1},
+  {"osm": "n3980224339", "nom": "grand magasin", "genre": "grand magasin", "x": 1044, "y": 188, "dist": 0, "vu": "oui", "facade": 77, "rang": 2},
+  {"osm": "w96156233", "nom": "Jeanne d'Arc", "genre": "œuvre", "x": 808, "y": 193, "dist": 0, "vu": "oui", "facade": 11, "rang": 2},
+  {"osm": "r20364699", "nom": "hôtel, Place André Malraux", "genre": "hôtel", "x": 1122, "y": 199, "dist": 12, "vu": "oui", "facade": 38, "rang": 2},
+  {"osm": "n3037439623", "nom": "journal", "genre": "connu", "x": 906, "y": 247, "dist": 20, "vu": "oui", "facade": 13, "rang": 2},
+  {"osm": "w54111268", "nom": "Autorité de la concurrence", "genre": "connu", "x": 920, "y": 325, "dist": 123, "vu": "oui", "facade": 15, "rang": 2},
+  {"osm": "r541582", "nom": "Cercle républicain", "genre": "classé", "x": 919, "y": 348, "dist": 127, "vu": "oui", "facade": 43, "rang": 2},
+  {"osm": "n679398752", "nom": "hôtel, 2 Place des Pyramides", "genre": "hôtel", "x": 837, "y": 188, "dist": 0, "vu": "oui", "facade": 82, "rang": 3},
+  {"osm": "n1298907948", "nom": "hôtel", "genre": "hôtel", "x": 699, "y": 191, "dist": 0, "vu": "oui", "facade": 77, "rang": 3}
+ ]
+}

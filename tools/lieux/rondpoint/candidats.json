@@ -1,0 +1,23 @@
+{
+ "//": "Écrit par lieu.py rondpoint --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-994, -119, -597, 130],
+ "liste": [
+  {"osm": "w107807294", "nom": "Théâtre du Rond-Point", "genre": "théâtre", "x": -783, "y": -101, "dist": 0, "vu": "oui", "facade": 170, "rang": 1},
+  {"osm": "w67028573", "nom": "Théâtre Marigny", "genre": "théâtre", "x": -641, "y": 85, "dist": 0, "vu": "oui", "facade": 158, "rang": 1},
+  {"osm": "w67028566", "nom": "restaurant, 41 Avenue Gabriel", "genre": "enseigne", "x": -711, "y": 119, "dist": 0, "vu": "oui", "facade": 95, "rang": 1},
+  {"osm": "w67356483", "nom": "Hôtel Talhouët", "genre": "monument", "x": -614, "y": 186, "dist": 40, "vu": "oui", "facade": 44, "rang": 1},
+  {"osm": "r1059776", "nom": "Square de Berlin - Willy Brandt", "genre": "jardin", "x": -681, "y": -83, "dist": 0, "vu": "oui", "facade": 354, "rang": 2},
+  {"osm": "w67029487", "nom": "Square Jean Perrin", "genre": "jardin", "x": -694, "y": -154, "dist": 0, "vu": "oui", "facade": 181, "rang": 2},
+  {"osm": "w66768634", "nom": "fontaine", "genre": "fontaine", "x": -662, "y": -48, "dist": 0, "vu": "oui", "facade": 30, "rang": 2},
+  {"osm": "w67036988", "nom": "Fontaine du Cirque", "genre": "fontaine", "x": -709, "y": 87, "dist": 0, "vu": "oui", "facade": 18, "rang": 2},
+  {"osm": "w67036993", "nom": "Théâtre Guignol des Champs-Élysées", "genre": "théâtre", "x": -808, "y": 112, "dist": 0, "vu": "oui", "facade": 14, "rang": 2},
+  {"osm": "n4376182293", "nom": "Headstand", "genre": "œuvre", "x": -962, "y": -65, "dist": 0, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n9937755659", "nom": "galerie marchande", "genre": "grand magasin", "x": -1030, "y": 38, "dist": 9, "vu": "oui", "facade": 45, "rang": 2},
+  {"osm": "n5311758420", "nom": "Stèle à Jean Perrin", "genre": "monument", "x": -720, "y": -176, "dist": 58, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "w188108997", "nom": "Palais de la découverte", "genre": "musée", "x": -720, "y": -251, "dist": 63, "vu": "oui", "facade": 238, "rang": 2},
+  {"osm": "w69329899", "nom": "Hôtel d’Essling", "genre": "monument", "x": -879, "y": -246, "dist": 111, "vu": "oui", "facade": 9, "rang": 2},
+  {"osm": "n5058304039", "nom": "boutique", "genre": "galerie", "x": -967, "y": -73, "dist": 0, "vu": "oui", "facade": 104, "rang": 3},
+  {"osm": "n14242331125", "nom": "galerie", "genre": "galerie", "x": -862, "y": 122, "dist": 1, "vu": "oui", "facade": 15, "rang": 3},
+  {"osm": "n810252727", "nom": "hôtel", "genre": "hôtel", "x": -869, "y": 143, "dist": 12, "vu": "non", "facade": 8, "rang": 3},
+  {"osm": "n14221789402", "nom": "galerie, 9 Avenue Matignon", "genre": "galerie", "x": -839, "y": 164, "dist": 26, "vu": "oui", "facade": 27, "rang": 3}
+ ]
+}

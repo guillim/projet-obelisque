@@ -3,6 +3,7 @@
 // Les décisions sont peu coûteuses et déterministes (graine, horloge de la simulation) ; elles passent par les consignes PedGo des
 // promeneurs, comme la file du camion à crêpes : qui agit, tombe, titube, est câliné ou masqué abandonne son but sur-le-champ.
 import { VENDOR } from '../camion';
+import { epingle } from './caracteres/postes';
 import type { Crowd } from '../concert';
 import { type Prop, surfaceAt } from '../world';
 import { FLY_NONE } from '../balloon';
@@ -50,7 +51,7 @@ export interface Mover { x: number; y: number; v: number; h?: number }
 /** Un but peut commencer pour ce promeneur : debout et sans consigne (calm : et seul ; un meneur de groupe ne prend que les buts de groupe). */
 export const leader = (p: Ped, i: number) => p.grp === i && p.lead < 0;
 export const calm = (p: Ped, i: number) => p.grp < 0 && p.lead < 0 && steady(p, i);
-export const steady = (p: Ped, i: number) => i !== VENDOR && p.down <= 0 && p.stag <= 0 && p.tk === 0 && p.lull <= 0 && p.tilt === 0 && p.lg.dur === 0 && p.lock <= 0 && !p.duo && p.fly.ph === FLY_NONE && p.z === 0 && p.sur === 0;
+export const steady = (p: Ped, i: number) => i !== VENDOR && !epingle(i) && p.down <= 0 && p.stag <= 0 && p.tk === 0 && p.lull <= 0 && p.tilt === 0 && p.lg.dur === 0 && p.lock <= 0 && !p.duo && p.fly.ph === FLY_NONE && p.z === 0 && p.sur === 0;
 
 export const onRoad = (x: number, y: number) => zoneAt(x, y) < 0 && surfaceAt(x, y) === 'road';
 

@@ -1,0 +1,17 @@
+{
+  "//": "Candidats du lieu intérieur `lazare` (docs/lieux/notables.md). L'enveloppe extérieure (gare Saint-Lazare w727994377) est déjà traitée dans tools/lieux/havre/notables.json.",
+  "emprise": [-308, 1177, -207, 1287],
+  "liste": [
+    {
+      "osm": "w727994377",
+      "nom": "Salle des pas perdus — Gare Saint-Lazare",
+      "genre": "monument",
+      "x": -243,
+      "y": 1208,
+      "dist": 0,
+      "vu": "oui",
+      "facade": 140,
+      "rang": 1
+    }
+  ]
+}

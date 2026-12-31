@@ -104,7 +104,7 @@ class RepereLieu:
 
     def maille(self, m):
         """Positions et normales d'un maillage (x, hauteur, -y), en place."""
-        for k, dx, dy in (('position', self.x, self.y), ('normal', 0.0, 0.0)):
+        for k, dx, dy in [q for q in (('position', self.x, self.y), ('normal', 0.0, 0.0)) if q[0] in m.a]:
             v = np.asarray(m.a[k], float).reshape(-1, 3); x, y = v[:, 0].copy(), -v[:, 2]
             v = np.stack([dx + x * self.c - y * self.s, v[:, 1], -(dy + x * self.s + y * self.c)], 1); m.a[k] = v.reshape(-1).tolist()
 

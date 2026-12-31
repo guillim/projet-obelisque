@@ -7,7 +7,7 @@ const CAP = (14.2 - 90) * Math.PI / 180, lieu = (x, y) => [-15.1 + x * Math.cos(
 const [OX, OY] = lieu(62.94, 348.41), A = CAP - 62.39 * Math.PI / 180;
 let M, P;
 beforeAll(async () => {
-  P = (await charger('haussmann')).paquet; M = P.mailles.find(m => m.mat === 'z-mur-opera');
+  P = (await charger('opera')).paquet; M = P.mailles.find(m => m.mat === 'z-mur-opera');
 });
 /** Les triangles de l'Opéra dans son repère : x à droite de qui le regarde, y vers le dedans, z la hauteur. */
 const triangles = () => { const p = M.att.position.a, S = i => { const x = p[3 * i] - OX, y = -p[3 * i + 2] - OY; return [x * Math.cos(A) + y * Math.sin(A), y * Math.cos(A) - x * Math.sin(A), p[3 * i + 1]]; }; return Array.from({ length: M.idx.length / 3 }, (_, k) => [0, 1, 2].map(j => S(M.idx[3 * k + j]))); };
@@ -23,7 +23,7 @@ function devant(T, x, z) {
 }
 
 describe('T452 : arrière de l’Opéra', () => {
-  it('un seul maillage, une seule matière', () => { expect(P.mailles.filter(m => /opera/.test(m.nom + m.mat)).length).toBe(1); });
+  it('un seul maillage, une seule matière', () => { expect(P.mailles.filter(m => /opera$/.test(m.mat)).length).toBe(1); });
   it('la cour est en creux entre deux ailes, le portail percé devant elle', () => {
     const T = triangles();
     expect(devant(T, 0, 21)).toBeCloseTo(0, 0); for (const x of [-15, 15]) expect(devant(T, x, 21)).toBeCloseTo(-9.6, 0);

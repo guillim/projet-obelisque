@@ -1,0 +1,16 @@
+{
+ "//": "Écrit par lieu.py royale --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-26, 169, 26, 443],
+ "liste": [
+  {"osm": "r1060822", "nom": "Hôtel de la Marine", "genre": "curiosité", "x": 65, "y": 199, "dist": 0, "vu": "oui", "facade": 155, "rang": 1},
+  {"osm": "w67109756", "nom": "Hôtel de Coislin", "genre": "monument", "x": -14, "y": 204, "dist": 0, "vu": "oui", "facade": 83, "rang": 1, "aussi": ["Affiche Mobilisation Générale"]},
+  {"osm": "w67115616", "nom": "Park Avenue Caviar Poisson & Agence Cosmic", "genre": "classé", "x": 42, "y": 256, "dist": 0, "vu": "oui", "facade": 67, "rang": 1},
+  {"osm": "r1060824", "nom": "LCL", "genre": "enseigne", "x": 37, "y": 331, "dist": 0, "vu": "oui", "facade": 66, "rang": 1},
+  {"osm": "w54168792", "nom": "Église Notre-Dame-de-l'Assomption", "genre": "culte", "x": 200, "y": 335, "dist": 154, "vu": "oui", "facade": 26, "rang": 1},
+  {"osm": "w1094130100", "nom": "Le Village Royal", "genre": "grand magasin", "x": -69, "y": 426, "dist": 0, "vu": "oui", "facade": 27, "rang": 2},
+  {"osm": "n2271678887", "nom": "Maxim's", "genre": "classé", "x": -16, "y": 219, "dist": 0, "vu": "oui", "facade": 23, "rang": 2},
+  {"osm": "w67115659", "nom": "Hôtel Le Maître", "genre": "connu", "x": 95, "y": 248, "dist": 44, "vu": "oui", "facade": 38, "rang": 2, "aussi": ["Le Défenseur des Droits"]},
+  {"osm": "n4682446142", "nom": "Saint-Honore Market", "genre": "grand magasin", "x": -82, "y": 378, "dist": 53, "vu": "oui", "facade": 9, "rang": 2},
+  {"osm": "n3980699441", "nom": "Royale Paris", "genre": "casino", "x": 18, "y": 319, "dist": 0, "vu": "oui", "facade": 34, "rang": 3},
+  {"osm": "n3980828299", "nom": "Colette Dubois", "genre": "galerie", "x": 45, "y": 369, "dist": 15, "vu": "oui", "facade": 31, "rang": 3}
+ ]
+}

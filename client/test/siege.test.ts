@@ -1,7 +1,7 @@
 // S'asseoir et monter sur les bancs (T301, shared/siege.ts) : places tirées des paquets, approche, relever, dossier infranchissable.
 import { describe, expect, it } from 'vitest';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
-import { asseoirSur, ASSISE_Z, FY_ASSIS, makeSit, pasSit, lignesDe, placesDe, poidsAssis, reculAssis, S_ASSIS, S_RIEN, S_VERS, siegeDe, siegePris, siegesDe, voieLibre, type Assise, type Ordre, type Siege } from '@shared/siege';
+import { asseoirSur, ASSISE_Z, FY_ASSIS, makeSit, pasSit, lignesDe, placesDe, poidsAssis, PORTEE_SIEGE, reculAssis, S_ASSIS, S_RIEN, S_VERS, siegeDe, siegePris, siegesDe, voieLibre, type Assise, type Ordre, type Siege } from '@shared/siege';
 import { libreAuSol, makeGrimpe, stepEscalade, stepPied, type Entour, type Pied } from '@shared/escalade';
 import { makeBody, type Ped } from '@shared/peds';
 import { staggerPed } from '@shared/punch';
@@ -26,7 +26,7 @@ const sur = (s: Siege, o: SolidShape) => o.kind === 'box' && Math.abs(s.x - o.x)
 const front = (s: Siege, d: number) => [s.x + det.cos(s.h) * d, s.y + det.sin(s.h) * d] as const;
 
 describe('places assises des paquets', () => {
-  it.each([['tuileries', 60], ['royale', 40]] as const)('%s : sur un banc ou une chaise, debout devant sur un sol libre', async (nom, mini) => {
+  it.each([['tuileries', 60], ['madeleine', 40]] as const)('%s : sur un banc ou une chaise, debout devant sur un sol libre', async (nom, mini) => {
     await dans(nom, (s, solides) => {
       expect(s.length).toBeGreaterThan(mini);
       expect(s.filter(q => solides.some(o => banc(o) && sur(q, o))).length).toBeGreaterThan(20);
@@ -48,7 +48,7 @@ describe('places assises des paquets', () => {
     expect(pierre).toBeGreaterThan(20); expect(l.filter(q => !q.dossier).length).toBe(pierre);
   });
   it('un banc long a des places des deux côtés', async () => {
-    await dans('royale', s => {
+    await dans('madeleine', s => {
       expect(s.filter(q => Math.cos(q.h) > 0.9).length).toBeGreaterThan(10); expect(s.filter(q => Math.cos(q.h) < -0.9).length).toBeGreaterThan(10);
     });
   });
@@ -85,7 +85,7 @@ describe('s’asseoir', () => {
     for (let u = 0; u <= 1.0001; u += 0.01) expect(0.75 * (1 - reculAssis(u)) + 0.42 * poidsAssis(u), `u=${u}`).toBeGreaterThanOrEqual(0.4);
     expect(reculAssis(1)).toBe(1); expect(poidsAssis(1)).toBe(1);
   });
-  it.each(['tuileries', 'royale'] as const)('%s : on marche devant le siège, on se tourne, on s’assoit ; le stick fait se lever', async nom => {
+  it.each(['tuileries', 'madeleine'] as const)('%s : on marche devant le siège, on se tourne, on s’assoit ; le stick fait se lever', async nom => {
     await dans(nom, s => {
       const q = libre(s), [x, y] = front(q, 2.2), p = makeBody(makeWalker(x + 0.4, y + 0.3, q.h + Math.PI)), a = makeSit();
       asseoirSur(a, q);
@@ -104,6 +104,21 @@ describe('s’asseoir', () => {
       jouer(p, a, () => [det.cos(q.h), det.sin(q.h)], 1.6);
       expect(a.etat).toBe(S_RIEN); expect(a.u).toBe(0);
       expect((p.st.x - x0) * det.cos(q.h) + (p.st.y - y0) * det.sin(q.h)).toBeGreaterThan(0.5);
+    });
+  });
+  // T505 : les blocs de pierre de la cour Carrée (« banc-pierre ») ne donnaient aucune place
+  it.each([['carree', 12], ['carrousel', 40]] as const)('%s : chacun des %i bancs s’offre à qui l’aborde de devant, et on s’y assoit', async (nom, n) => {
+    await dans(nom, (s, solides) => {
+      const bancs = solides.filter(banc); expect(bancs.length).toBe(n);
+      for (const o of bancs) {
+        const ici = `${o.x}, ${o.y}`, places = s.filter(q => sur(q, o)); expect(places.length, ici).toBeGreaterThan(0);
+        const m = places[places.length >> 1], [x, y] = front(m, 1.5);
+        // la règle du bouton (`siegeOffert`, jeu/siege.ts) : la place à portée la plus proche, devant libre, chemin libre
+        const d = (r: Siege) => det.hypot(r.dx - x, r.dy - y), q = s.filter(r => d(r) < PORTEE_SIEGE && libreAuSol(r.dx, r.dy, vide) && voieLibre(r, x, y)).sort((r, v) => d(r) - d(v))[0];
+        expect(q && sur(q, o), ici).toBe(true);
+        const p = makeBody(makeWalker(x, y, m.h + Math.PI)), a = makeSit(); asseoirSur(a, q); jouer(p, a, () => [0, 0], 4);
+        expect(a.etat, ici).toBe(S_ASSIS); expect(det.hypot(p.st.x - q.dx, p.st.y - q.dy), ici).toBeLessThan(0.02);
+      }
     });
   });
   it('frappé assis, il quitte le siège en 0,25 s au plus et titube comme un autre', async () => {
@@ -142,8 +157,8 @@ describe('s’asseoir', () => {
 
 describe('monter sur un banc', () => {
   // pousse vers (dx, dy) jusqu'à la fin du premier geste, puis lâche
-  const essaie = (p: Ped, dx: number, dy: number, s = 1.5) => {
-    const g = makeGrimpe(), pied = { ...jeu };
+  const essaie = (p: Ped, dx: number, dy: number, g = makeGrimpe(), s = 1.5) => {
+    const pied = { ...jeu };
     let zMax = 0, saut = 0, fini = false;
     for (let i = 0; i < Math.round(s / DT); i++) {
       tickActor(p, DT);
@@ -153,10 +168,10 @@ describe('monter sur un banc', () => {
       if (avant !== 0 && g.mv === 0) fini = true;
       zMax = Math.max(zMax, p.fly.alt); saut = Math.max(saut, det.hypot(p.st.x - x0, p.st.y - y0));
     }
-    return { p, zMax, saut };
+    return { p, g, zMax, saut };
   };
   const corps = (x: number, y: number, h: number) => makeBody(makeWalker(x, y, h));
-  it.each(['tuileries', 'royale'] as const)('%s : de face on monte sur l’assise, puis on en redescend', async nom => {
+  it.each(['tuileries', 'madeleine'] as const)('%s : de face on monte sur l’assise, puis on en redescend', async nom => {
     await dans(nom, (s, solides) => {
       const q = s.find(o => solides.some(b => banc(b) && sur(o, b)) && libreAuSol(...front(o, 1.6), vide) && voieLibre(o, ...front(o, 1.6)))!;
       const r = essaie(corps(...front(q, 1.6), q.h + Math.PI), -det.cos(q.h), -det.sin(q.h));
@@ -164,14 +179,14 @@ describe('monter sur un banc', () => {
       // il reste sur l'assise, devant le dossier
       expect((r.p.st.x - q.x) * det.cos(q.h) + (r.p.st.y - q.y) * det.sin(q.h)).toBeGreaterThan(-0.2);
       // puis il redescend vers l'avant
-      essaie(r.p, det.cos(q.h), det.sin(q.h));
+      expect(essaie(r.p, det.cos(q.h), det.sin(q.h), r.g).saut).toBeLessThanOrEqual(0.2);
       expect(r.p.fly.alt).toBe(0);
     });
   });
   it('par le dossier d’un banc simple on ne monte pas (témoin : devant retourné, on monte)', async () => {
     const { cat, p } = await lire('tuileries'), s = siegesDe(p.sim, p.vie, p.inst);
     ouvrirZone(p.sim, cat.porte);
-    const q = s.find(o => p.sim.solides.some(b => banc(b) && sur(o, b)) && libreAuSol(...front(o, -1.6), vide))!;
+    const q = s.find(o => p.sim.solides.some(b => banc(b) && !(b as { assise?: Assise }).assise?.sansDos && sur(o, b)) && libreAuSol(...front(o, -1.6), vide))!;
     fermerZone(cat.nom, cat.porte);
     const essai = () => { ouvrirZone(p.sim, cat.porte); try { return essaie(corps(...front(q, -1.6), q.h), det.cos(q.h), det.sin(q.h)).zMax; } finally { fermerZone(cat.nom, cat.porte); } };
     expect(essai()).toBe(0);
@@ -180,5 +195,22 @@ describe('monter sur un banc', () => {
     // l'escalade garde ses formes tant que le nombre de solides ne change pas : un solide de plus, au loin, les refait
     p.sim.solides.push({ kind: 'circle', x: 900, y: 900, r: 0.1, tag: 'zone-banc', z: 1 });
     expect(essai()).toBeCloseTo(ASSISE_Z, 5);
+  });
+  it('T1023 : sur un banc de pierre on monte par-derrière aussi, et l\'on tient au milieu', async () => {
+    const { cat, p } = await lire('tuileries'), pierres = lignesDe(p.sim, p.vie, p.inst).filter(l => !l.dossier);
+    ouvrirZone(p.sim, cat.porte);
+    try {
+      const l = pierres.filter(o => libreAuSol(o.x - 1.6 * det.cos(o.h), o.y - 1.6 * det.sin(o.h), vide) && libreAuSol(o.x + 1.6 * det.cos(o.h), o.y + 1.6 * det.sin(o.h), vide)); expect(l.length).toBeGreaterThan(10);
+      for (const o of l) for (const sens of [1, -1]) {
+        const c = det.cos(o.h) * sens, s = det.sin(o.h) * sens;
+        expect(essaie(corps(o.x - 1.6 * c, o.y - 1.6 * s, det.atan2(s, c)), c, s).zMax, `${o.x},${o.y} sens ${sens}`).toBeCloseTo(ASSISE_Z, 5);
+      }
+      // et l'on en redescend des deux côtés
+      for (const sens of [1, -1]) {
+        const c = det.cos(l[0].h), s = det.sin(l[0].h), r = essaie(corps(l[0].x + 1.6 * c, l[0].y + 1.6 * s, l[0].h + Math.PI), -c, -s);
+        const d = essaie(r.p, c * sens, s * sens, r.g); expect([d.p.fly.alt, d.saut <= 0.2]).toEqual([0, true]);
+        expect(((d.p.st.x - l[0].x) * c + (d.p.st.y - l[0].y) * s) * sens).toBeGreaterThan(0.3);
+      }
+    } finally { fermerZone(cat.nom, cat.porte); }
   });
 });

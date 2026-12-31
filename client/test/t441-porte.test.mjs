@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
-vi.mock('../../shared/lieux', async original => { const { ESSAIS } = await import('./chaine-essai.mjs'); return { LIEUX: [...(await original()).LIEUX.filter(z => !z.parent), ...ESSAIS] }; });
+vi.mock('../../shared/lieux', async original => { const { avecEssais } = await import('./chaine-essai.mjs'); return { LIEUX: avecEssais((await original()).LIEUX) }; });
 import { ESSAI_A, ESSAI_B, paquetEssai } from './chaine-essai.mjs';
 import { stepClosures } from '@shared/world';
 import { nomPaquet, ZONES } from '@shared/zones';
@@ -37,7 +37,7 @@ afterAll(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals()
 /** `s` secondes de jeu en (x, y) ; s'arrête dès que `fini` rend vrai et rend le temps passé. */
 async function jouer(s, x, y, fini = () => false, ferme = false) {
   for (let i = 0; i < s / DT; i++) {
-    t += DT; pasZones(t, x, y, 0, 0, !ferme, ferme, 0); imageZones(false); stepClosures([], DT); vi.advanceTimersByTime(DT * 1000);
+    t += DT; pasZones(t, x, y, 0, 0, !ferme, ferme, []); imageZones(false); stepClosures([], DT); vi.advanceTimersByTime(DT * 1000);
     if (i % 6 === 0) for (let k = 0; k < 3; k++) await new Promise(r => setImmediate(r));
     if (fini()) return i * DT;
   }

@@ -393,8 +393,9 @@ class Feuillage(Maille):
             # l'autre face du parapet, vue de la terrasse d'en face
             self.face([P(s0, Z(s0)), P(s1, Z(s1)), P(s1, Z(s1) + parapet), P(s0, Z(s0) + parapet)], tuple(-v for v in n), uv=[uv('mur', u[0], t), uv('mur', u[1], t), uv('mur', u[1], 1), uv('mur', u[0], 1)], color=c)
 
-    def bordure(self, poly, bande, h, e, coul, porte=0.0):
-        """Bande découpée le long d'un polygone, rentrée de `e` m ; `porte` : ouverture au milieu des côtés de plus de 14 m. Rend les pans."""
+    def bordure(self, poly, bande, h, e, coul, porte=0.0, pose=None):
+        """Bande découpée le long d'un polygone, rentrée de `e` m ; `porte` : ouverture au milieu des côtés de plus de 14 m. Rend les pans.
+        `pose` (a, b, h, n, u0) : qui dessine chaque pan à la place du feuillage."""
         r = []; sens = 1 if sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(poly, poly[1:] + poly[:1])) > 0 else -1
         for a, b in zip(poly, poly[1:] + poly[:1]):
             L = math.dist(a, b)
@@ -402,7 +403,9 @@ class Feuillage(Maille):
             n = (sens * (b[1] - a[1]) / L, -sens * (b[0] - a[0]) / L, 0); a, b = [(p[0] - n[0] * e, p[1] - n[1] * e) for p in (a, b)]
             P = lambda s: (a[0] + (b[0] - a[0]) * s / L, a[1] + (b[1] - a[1]) * s / L)
             for s0, s1 in (((0, L / 2 - porte / 2), (L / 2 + porte / 2, L)) if porte and L > 14 else ((0, L),)):
-                self.bande(P(s0), P(s1), 0, h, bande, coul, n, u0=a[0] + s0, dos=[v * 0.8 for v in coul]); r.append((P(s0), P(s1)))
+                if pose: pose(P(s0), P(s1), h, n, a[0] + s0)
+                else: self.bande(P(s0), P(s1), 0, h, bande, coul, n, u0=a[0] + s0, dos=[v * 0.8 for v in coul])
+                r.append((P(s0), P(s1)))
         return r
 
     def rang(self, a, b, h, coul):
@@ -432,5 +435,6 @@ class Feuillage(Maille):
         k = 16; R = rayon + 12
         for i in range(k):
             p = [(centre[0] + R * math.cos(q * 2 * math.pi / k), centre[1] + R * math.sin(q * 2 * math.pi / k)) for q in (i, i + 1)]; m = (centre[0] - (p[0][0] + p[1][0]) / 2, centre[1] - (p[0][1] + p[1][1]) / 2, 0)
-            for z0, z1, c0, c1 in ((0.0, -14.0, [0.62, 0.78, 0.98], [0.36, 0.56, 0.9]), (-14.0, -90.0, [0.36, 0.56, 0.9], [0.12, 0.26, 0.6])):
+            # B1055 : son bord haut à 6 cm sous le sol ; au ras du sol, il y perçait en pointillé clair autour du bassin
+            for z0, z1, c0, c1 in ((-0.0625, -14.0, [0.62, 0.78, 0.98], [0.36, 0.56, 0.9]), (-14.0, -90.0, [0.36, 0.56, 0.9], [0.12, 0.26, 0.6])):
                 self.face([(*p[0], z0), (*p[1], z0), (*p[1], z1), (*p[0], z1)], m, uv=[t] * 4, color=[c0, c0, c1, c1])

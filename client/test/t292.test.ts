@@ -39,7 +39,8 @@ describe('T292 : la place habitée', () => {
     const n = [0, 1, 2, 3].map(id => [...debout, ...marche].filter(i => voit(id, c.hx[i], c.hy[i])).length);
     const passent = [0, 1, 2, 3].map(id => [...equipes.values()].filter(e => e.length > 1 && Array.from({ length: Math.ceil(a.len[e[0]]) }, (_, m) => m).some(m => voit(id, a.ax[e[0]] + a.ux[e[0]] * m, a.ay[e[0]] + a.uy[e[0]] * m))).length);
     console.log('T292 première image, places 0 à 3 : personnes entre 6 et 20 m', n.join(' '), '; équipes dont le trajet y passe', passent.join(' '));
-    expect(n[0]).toBeGreaterThanOrEqual(12); for (const k of n.slice(1)) expect(k).toBeGreaterThanOrEqual(9); for (const k of passent) expect(k).toBeGreaterThanOrEqual(2);
+    // T1120 : la caméra est 2,1 m plus avant, une personne sort du champ de la place 0 (12 avant)
+    expect(n[0]).toBeGreaterThanOrEqual(11); for (const k of n.slice(1)) expect(k).toBeGreaterThanOrEqual(9); for (const k of passent) expect(k).toBeGreaterThanOrEqual(2);
     for (let id = 0; id < 4; id++) { const [px, py, cap] = spawnPoint(id); for (const i of debout) { const dx = c.hx[i] - px, dy = c.hy[i] - py, f = dx * Math.cos(cap) + dy * Math.sin(cap); if (f >= 0 && f <= 14) expect(Math.abs(dy * Math.cos(cap) - dx * Math.sin(cap))).toBeGreaterThan(1.4); } }
     let seuls = 0; for (const i of debout) if (!debout.some(j => j !== i && Math.hypot(c.hx[j] - c.hx[i], c.hy[j] - c.hy[i]) < 2.5)) seuls++;
     console.log('T292 debout sans personne debout à moins de 2,5 m', seuls); expect(seuls).toBeGreaterThanOrEqual(22);

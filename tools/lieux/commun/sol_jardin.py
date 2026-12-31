@@ -43,11 +43,13 @@ class FeuilleJardin(Feuille):
         for u, v in (a, b): dr.ellipse([u - ray * kx, v - ray * ky, u + ray * kx, v + ray * ky], fill=255)
 
     def ombres_mobilier(self, ombres):
-        """Emprise et traînée de chaque objet : ('b', x, y, demi-largeur, demi-profondeur, hauteur, couverture) ou ('d', x, y, rayon, couverture)."""
+        """Emprise et traînée de chaque objet : ('b', x, y, demi-largeur, demi-profondeur, hauteur, couverture) ou ('d', x, y, rayon, couverture),
+        ou ('p', contour, couverture), déjà poussé par le soleil (T568)."""
         Fe = self; kx, ky = Fe.W / Fe.LX, Fe.H / Fe.LY
         k = 3; im = Image.new('L', (Fe.W * k, Fe.H * k), 0); dr = ImageDraw.Draw(im)
         for o in ombres:
             if o[0] == 'd': u, v = Fe.px(o[1], o[2], k); dr.ellipse([u - o[3] * kx * k, v - o[3] * ky * k, u + o[3] * kx * k, v + o[3] * ky * k], fill=round(o[4] * 255)); continue
+            if o[0] == 'p': dr.polygon([Fe.px(a, b, k) for a, b in o[1]], fill=round(o[2] * 255)); continue
             _, x, y, hw, hh, h, cv = o; dx, dy = SH[0] * SH[2] * h, SH[1] * SH[2] * h
             base = [(x - hw, y - hh), (x + hw, y - hh), (x + hw, y + hh), (x - hw, y + hh)]; bout = [(a + dx, b + dy) for a, b in base]
             for quad in [base, bout] + [[base[i], base[(i + 1) % 4], bout[(i + 1) % 4], bout[i]] for i in range(4)]: dr.polygon([Fe.px(a, b, k) for a, b in quad], fill=round(cv * 255))

@@ -1,12 +1,12 @@
 // T190 : zones au-delà de la place, côté simulation (docs/domaines/zones.md). Le vrai paquet de la rue Royale est lu sur le
 // disque et décodé par le code de la page ; la zone est ouverte et refermée par les fonctions que le jeu appelle. Chaque essai
 // de passage a son témoin zone fermée (ou solide retiré). En .mjs : besoin de node:fs.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { AIRES, admettre, enVue, horsPlaceEnZone, VUE_M, borner, bornerCorps, horsAire, margeAire, nomPaquet, PLACE, ROYALE_MURS, zoneEn, ZONES } from '@shared/zones';
-import { fermerZone, GATE_LIFT, groundAt, LANES, ouvrirZone, PORTE_MIN, SLAB_H, SOLIDS, staticGap, STATICS, stepClosures, surfaceAt, WORLD } from '@shared/world';
-import { DEFAULT_WALKER, fixesPres, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
+import { fixesPres, fermerZone, GATE_LIFT, groundAt, LANES, ouvrirZone, PORTE_MIN, SLAB_H, SOLIDS, staticGap, STATICS, stepClosures, surfaceAt, WORLD } from '@shared/world';
+import { DEFAULT_WALKER, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { BALLOON_SPOTS, driftFlight, startFlight, stepAlt } from '@shared/balloon';
 import { DEFAULT_CAR, IDLE_INPUT, makeCar, stepCar } from '@shared/car';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
@@ -60,7 +60,9 @@ describe('paquet de la rue Royale', () => {
     // T200 et ses murs vitrés portent `aFen` depuis T255 ; avec une couleur à trois, three.js liait un programme de plus à l'ouverture.)
     const ATT = { sol: 'normal:3 position:3 uv:2', bordure: 'aK:2 normal:3 position:3', peinture: 'aP:4 aQ:4 color:4 normal:3 position:3', 't38-vitres': 'aFen:4 normal:3 position:3 uv:2', vcFlat: 'color:3 normal:3 position:3', vcFlatP: 'color:3 normal:3 position:3',
       // T284 : houppiers sur le matériau ajouré (temporaire.ts), bois des platanes sur le bois de la place (modèles copiés par instances)
-      ajoure: 'color:3 normal:3 position:3 uv:2', 'bois-arbre': 'color:3 normal:3 position:3' };
+      ajoure: 'color:3 normal:3 position:3 uv:2', 'bois-arbre': 'color:3 normal:3 position:3',
+      // T566 : la glace des vitrines, sur la nappe d’eau des fontaines (decor/monuments.ts), comme rue Tronchet
+      'nappe-eau': 'position:3 uv:2' };
     const base = new Map(Object.keys(ATT).map(k => [k, k])), tex = new Set(paquet.tex.map(t => t.nom));
     for (const d of paquet.mats) { expect(ATT[d.base], d.base).toBeDefined(); base.set(d.nom, d.base); for (const k in d.tex) expect(tex.has(d.tex[k]), d.tex[k]).toBe(true); }
     for (const m of paquet.mailles) { expect(base.has(m.mat), m.mat).toBe(true); expect(Object.keys(m.att).sort().map(k => `${k}:${m.att[k].t}`).join(' '), m.nom).toBe(ATT[base.get(m.mat)]); }
@@ -77,7 +79,7 @@ describe('paquet de la rue Royale', () => {
   });
   it('textures : dimensions en puissances de deux ou multiples de 256, au plus 24 Mo en mémoire graphique', () => {
     expect(paquet.tex.length).toBeGreaterThan(0);
-    for (const t of paquet.tex) { const juste = n => n % 256 === 0 || (n & (n - 1)) === 0; expect(juste(t.l)).toBe(true); expect(juste(t.h)).toBe(true); if (t.c) expect(t.data.length).toBe(t.l * t.h * t.c); else expect(t.type).toBe('image/webp'); }
+    for (const t of paquet.tex) { const juste = n => n % 256 === 0 || (n & (n - 1)) === 0; expect(juste(t.l)).toBe(true); expect(juste(t.h) || t.nom === 'boutiques', t.nom).toBe(true); if (t.c) expect(t.data.length).toBe(t.l * t.h * t.c); else expect(t.type).toBe('image/webp'); }
     expect(paquet.gpu).toBeCloseTo(paquet.tex.reduce((n, t) => n + t.l * t.h * (t.c || 4) * 4 / 3, 0), 0);
   });
   it('emplacements de vie : gens et voitures garées laissés vides (autre tâche), mobilier listé, chaque pièce avec son solide ; crédit OpenStreetMap', () => {
@@ -140,9 +142,12 @@ describe('zone ouverte puis refermée', () => {
     expect(roule(3.2, 150, Math.PI / 2, 16, 4).c.y).toBeLessThan(171);
   });
   it('toute la rue à pied : de la porte à la place de la Madeleine sans un pas de plus de 0,25 m, puis arrêt au pied des marches de l\'église', () => {
-    ouvrir();
+    ouvrir(); const place = paquetDe('madeleine'), P = ZONES.find(z => z.nom === 'madeleine').porte;
+    // T556 : témoin, la barrière de la Madeleine fermée arrête au bout de la rue
+    const bout = marche(3, 400, 0, 1, 20).w.y; expect(bout).toBeGreaterThan(441); expect(bout).toBeLessThan(443);
+    ouvrirZone(place.sim, P); onTestFinished(() => fermerZone('madeleine', P));
     const a = marche(3, 168, 0, 1, 80); expect(a.saut).toBeLessThan(0.25); expect(a.w.y).toBeGreaterThan(460);
-    const egl = paquet.sim.solides.find(s => s.tag === 'zone-marches'), face = egl.y - egl.hh, mur = paquet.sim.solides.find(s => s.tag === 'zone-eglise');
+    const egl = place.sim.solides.find(s => s.tag === 'zone-marches'), face = egl.y - egl.hh, mur = place.sim.solides.find(s => s.tag === 'zone-eglise');
     const b = marche(0, 470, 0, 1, 12); expect(b.w.y).toBeLessThan(face - WALKER_R + 0.02); expect(b.w.y).toBeGreaterThan(face - WALKER_R - 0.1);
     // témoin : sans le solide des marches, le même marcheur les traverse et s'arrête au mur de l'église
     const i = STATICS.indexOf(egl); STATICS.splice(i, 1);
@@ -218,9 +223,10 @@ describe('T195 : rien de mobile ne saute à la fermeture, ballon, grille des mar
     const source = [...fs.readdirSync(dossier).filter(f => f.endsWith('.ts')).map(f => lire(path.join(dossier, f))), lire(path.resolve(dossier, '../lointain.ts')), lire(path.resolve(dossier, '../temporaire.ts'))].join('\n');
     const nommes = new Set([...source.matchAll(/\.name = '([^']+)'/g)].map(m => m[1])), materiaux = new Set([...lire(path.join(dossier, 'outils.ts')).matchAll(/^(\w+)\.name = '([^']+)';/gm)].map(m => m[2]));
     for (const z of ZONES) { expect(z.remplace.length).toBeGreaterThanOrEqual(z.porte < 0 ? 0 : 1); for (const n of z.remplace) if (!n.startsWith('zone-')) expect([n, nommes.has(n)]).toEqual([n, true]); }
+    // T715 : ou celle d'un lieu plus loin, qui fermait sa rue de côté dans son aire (`t715-murs`)
     // T383 : une zone en chaîne remplace la vue lointaine que le paquet de sa parente donne d'elle ; témoin : un maillage qui n'y est pas
-    const duPaquet = (p, n) => paquetDe(p).mailles.some(m => `zone-${p}-${m.nom}` === n);
-    for (const z of ZONES) for (const n of z.remplace) if (n.startsWith('zone-')) expect([n, duPaquet(z.parent, n)]).toEqual([n, true]);
+    const duPaquet = (p, n) => [...paquetDe(p).mailles, ...paquetDe(p).inst.filter(i => i.modele === 'arbre-loin')].some(m => `zone-${p}-${m.nom}` === n);
+    for (const z of ZONES) for (const n of z.remplace) if (n.startsWith('zone-')) { const p = [z.parent, ...(z.liens ?? []).map(l => l.avec), ...ZONES.filter(q => q.liens?.some(l => l.avec === z.nom)).map(q => q.nom)].find(q => q && n.startsWith(`zone-${q}-`)) ?? ZONES.find(q => n.startsWith(`zone-${q.nom}-`))?.nom ?? z.parent; expect([n, duPaquet(p, n)]).toEqual([n, true]); }
     expect(duPaquet('royale', 'zone-royale-loin-ailleurs')).toBe(false);
     // T191 : un matériau dérivé (`mats`) se ramène à sa base, nommée dans le code de la place (sol, bordures, peinture, façades vitrées)
     const bases = new Map(paquet.mats.map(d => [d.nom, d.base]));
@@ -242,6 +248,10 @@ describe('catalogue lu par le serveur', () => {
     admettre(2, 300, o); expect(o).toEqual({ x: 2, y: 300 });
     admettre(40, 300, o); expect(o).toEqual({ x: 40, y: 172 });
     admettre(0, 1500, o); expect(o).toEqual({ x: 0, y: 172 });
-    admettre(-300, -20, o); expect(o).toEqual({ x: -106.5, y: -20 });
+    admettre(-300, -20, o); expect(o).toEqual({ x: -300, y: -20 }); // T490 : les Champs-Élysées, jusqu'à x -606
+    // T680, T685 : le Rond-Point puis l'avenue sont dans le jeu, on y est admis ; passé la place de l'Étoile (x -2267), plus aucune zone
+    admettre(-700, -20, o); expect(o).toEqual({ x: -700, y: -20 });
+    admettre(-1100, -20, o); expect(o).toEqual({ x: -1100, y: -20 });
+    admettre(-2400, -20, o); expect(o).toEqual({ x: -106.5, y: -20 });
   });
 });

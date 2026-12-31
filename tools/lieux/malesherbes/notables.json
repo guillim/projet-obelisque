@@ -1,0 +1,17 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {"osm": "w67501490", "nom": "Église Saint-Augustin", "x": -660, "y": 997, "rang": 1, "etat": "fait", "piece": "tools/lieux/malesherbes/fiche.json repli-monument", "traits": ["coupole gris bleu et lanterne brun rouge", "grande rose sous un arc, trois arches", "quatre tourelles"], "sources": ["docs/details-augustin.md"]},
+  {"nom": "Église de la Madeleine", "x": -4, "y": 551, "rang": 1, "etat": "fait", "piece": "tools/lieux/commun/boutiques_malesherbes.py loin-madeleine", "traits": ["temple à colonnade corinthienne", "fronton sculpté", "toit bas à deux pentes, sans clocher"], "sources": ["docs/details-royale-tuileries.md"]},
+  {"osm": "w67350058", "nom": "Église protestante unie du Saint-Esprit", "x": -458, "y": 735, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": ["https://fr.geneawiki.com/wiki/Paris_-_Temple_du_Saint-Esprit"], "raison": "façade sur une rue de côté, à 60 m, vue de biais ; non vue en photo"},
+  {"osm": "w67557317", "nom": "Hôtel Sédille", "x": -353, "y": 787, "rang": 2, "etat": "fait", "traits": ["quatre niveaux de pierre blonde à bossages, plus bas que ses voisins", "long balcon de fer sur consoles sous des croisées à frontons", "porte de chêne au milieu sous un encadrement sculpté, baies à grilles, aucune boutique"], "sources": ["https://monumentum.fr/monument-historique/pa00088897/paris-8e-arrondissement-ancien-hotel-sedille", "Panoramax, photo 2025-04 (regardée, non versée)"], "piece": "tools/lieux/commun/boutiques_malesherbes.py def sedille"},
+  {"osm": "w67557308", "nom": "hôtel", "x": -460, "y": 794, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": [], "raison": "hôtel dans un immeuble ordinaire ; son enseigne relève d'enseignes.md"},
+  {"osm": "w67557306", "nom": "hôtel, 24 Boulevard Malesherbes", "x": -322, "y": 769, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": [], "raison": "hôtel dans un immeuble ordinaire ; son enseigne relève d'enseignes.md"},
+  {"osm": "w67560877", "nom": "hôtel", "x": -78, "y": 576, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": [], "raison": "hôtel dans un immeuble ordinaire ; son enseigne relève d'enseignes.md"},
+  {"osm": "n7435197615", "nom": "restauration rapide", "x": -266, "y": 649, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": [], "raison": "commerce : voir docs/details-malesherbes.md"},
+  {"osm": "n7925578328", "nom": "boutique, 1 Rue de l'Arcade", "x": -129, "y": 624, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": [], "raison": "commerce : voir docs/details-malesherbes.md"},
+  {"osm": "r1066811", "nom": "Groupe Iliad", "x": -338, "y": 626, "rang": 3, "etat": "pas visible", "traits": [], "sources": [], "raison": "rue de la Ville-l'Évêque, à 87 m de l'axe derrière le front"},
+  {"osm": "w67251844", "nom": "Théâtre de la Madeleine", "x": -314, "y": 513, "rang": 3, "etat": "pas visible", "traits": [], "sources": [], "raison": "rue de Surène, à 160 m de l'axe derrière le front"},
+  {"osm": "n11769826725", "nom": "hôtel", "x": -203, "y": 650, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": [], "raison": "hôtel dans un immeuble ordinaire ; son enseigne relève d'enseignes.md"}
+ ]
+}

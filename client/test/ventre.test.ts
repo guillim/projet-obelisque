@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { makeBody, stepKnocked, type Ped } from '@shared/peds';
 import { makeWalker } from '@shared/walker';
 import { floorPed } from '@shared/punch';

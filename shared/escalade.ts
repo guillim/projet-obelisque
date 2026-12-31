@@ -26,10 +26,10 @@
 // Pendant un geste et debout là-haut, p.lock > 0 : ni coup donné, ni câlin ou plaquage reçu. Un coup reçu près du sol, une
 // voiture, une prise au sol, un ballon ou un câlin interrompt : le corps sort de tout obstacle et retombe (p.z).
 import * as det from './maths';
-import { dansAire } from './zones';
+import { BORNE_M, dansAire } from './zones';
 // T190 : un geste relayé peut venir d'une zone ; le serveur vérifie qu'il est à 5 m du joueur
-const PORTEE_XY = 1200;
 import { avancer, stepWalker, WALKER_R, type WalkerConfig, type WalkerState } from './walker';
+import { estPente } from './pentes';
 import { PARKED, PARKED_R, PK, halfX, halfY, propNearest, pushFromProps, staticGap, staticZ, revSolides, STATICS, STATICS_UP, type Prop, type SolidShape, type StaticShape } from './world';
 import { ASSISE_Z, type Assise } from './siege';
 import { MIC, SINGER, STAGE } from './concert';
@@ -169,7 +169,7 @@ function formesFixes(): Forme[] {
   if (fixesN === revSolides()) return fixes;
   fixesN = revSolides(); fixes = [];
   for (const o of STATICS) {
-    if (o.tag === 'garee') continue;
+    if (o.tag === 'garee' || estPente(o.tag)) continue;
     const haut = HAUT[o.tag] ?? (o as Partial<SolidShape>).z ?? staticZ(o), assise = (o as { assise?: Assise }).assise;
     if (o.tag === 'zone-banc' && assise) { fixes.push(...assises(o, assise, haut)); continue; }
     // un banc sans devant connu n'est pas praticable
@@ -182,14 +182,14 @@ function formesFixes(): Forme[] {
   fixes.push(forme(SINGER.x, SINGER.y, 0.3, 0.3, 0.3, STAGE.z + 1.8, 'non'), forme(MIC.x, MIC.y, 0.14, 0.14, 0.14, STAGE.z + 1.5, 'non'));
   return fixes;
 }
-/** T301 : le dessus d'un banc est son assise, devant le dossier ; un long banc double en a deux, dos à dos. */
+/** T301 : le dessus d'un banc est son assise, devant le dossier (au milieu d'un banc de pierre, qui n'en a pas) ; un long banc double en a deux, dos à dos. */
 function assises(o: (typeof STATICS)[number], a: Assise, haut: number): Forme[] {
   const cotes: [number, number][] = a.double ? [[1, 0], [-1, 0]] : [a.avant];
   return cotes.map(([ax, ay]) => {
     const f = deStatic(o, haut, 'dessus');
     if (a.double) { f.x += ax * 0.36; f.hw = f.pw = 0.22; }
-    else { f.x += ax * 0.06; f.y += ay * 0.06; if (Math.abs(ax) > Math.abs(ay)) f.hw = f.pw = 0.24; else f.hh = f.ph = 0.24; }
-    f.dos = [ax, ay];
+    else { if (!a.sansDos) { f.x += ax * 0.06; f.y += ay * 0.06; } if (Math.abs(ax) > Math.abs(ay)) f.hw = f.pw = 0.24; else f.hh = f.ph = 0.24; }
+    if (!a.sansDos) f.dos = [ax, ay];
     return f;
   });
 }
@@ -799,7 +799,7 @@ export function lireGrimpe(g: Grimpe, m: Record<string, unknown>): boolean {
   const n = (v: unknown, a: number, b: number) => (typeof v === 'number' && v >= a && v <= b ? v : NaN);
   const mv = n(m.mv, AUCUN, DESCENDRE);
   if (mv === AUCUN) { g.mv = AUCUN; g.t = 0; return true; }
-  const d = n(m.d, 0.1, 2), h = n(m.h, 0, H_PIEDS_MAX), z = n(m.z, 0, H_PIEDS_MAX), x = n(m.x, -PORTEE_XY, PORTEE_XY), y = n(m.y, -PORTEE_XY, PORTEE_XY), dx = n(m.dx, -1.01, 1.01), dy = n(m.dy, -1.01, 1.01);
+  const d = n(m.d, 0.1, 2), h = n(m.h, 0, H_PIEDS_MAX), z = n(m.z, 0, H_PIEDS_MAX), x = n(m.x, -BORNE_M, BORNE_M), y = n(m.y, -BORNE_M, BORNE_M), dx = n(m.dx, -1.01, 1.01), dy = n(m.dy, -1.01, 1.01);
   if (!Number.isInteger(mv) || Number.isNaN(d + h + z + x + y + dx + dy)) return false;
   g.mv = mv; g.t = 0; g.dur = d; g.h = h; g.z1 = z; g.ex = x; g.ey = y; g.dx = dx; g.dy = dy;
   // pour la pose (T56c) : le départ se déduit de l'arrivée ; la longueur du chemin ne voyage pas, valeur courante

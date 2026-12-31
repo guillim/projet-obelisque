@@ -27,7 +27,7 @@ export const centre = (dir: number, n: number) => LOOP.y + dir * (n ? 1 : -1) * 
 export interface Chute { y: number; z: number; vy: number; vz: number; t: number; T: number; f0: number; f1: number }
 export interface Tour { dir: 1 | -1; n: number; f: number; plat: number; v: number; u: number; chute: Chute | null; /** pesanteur ressentie sur la piste (m/s²), réglée pour que la vitesse minimale du véhicule suffise */ g: number }   // n : boucle en cours ; plat : m faits entre les deux (−1 : dans une boucle) ; u : écart à l'axe de la piste
 /** Pose d'une voiture dans la boucle : hauteur des roues, cabré (rad, nez en l'air), lacet dans le plan de la piste. */
-export interface PoseTour { z: number; p: number; l: number; z0?: number; p0?: number }   // z0, p0 : au pas d'avant, pour l'image entre deux pas
+export interface PoseTour { z: number; p: number; l: number; /** Roulis sur une pente (T594). */ r?: number; z0?: number; p0?: number }   // z0, p0 : au pas d'avant, pour l'image entre deux pas
 
 /** Point de la piste à l'angle f de la boucle n : x, y du jeu et hauteur. */
 export function piste(dir: number, n: number, f: number, out: { x: number; y: number; z: number }): void {

@@ -6,6 +6,7 @@ import { chasse, COULOIR, grilleGlace, VITESSE } from '@shared/vitesse';
 import { cadence, cap, PATINS, SKIS } from '@shared/glisse';
 import { surGlace } from '@shared/noel';
 import { VENDOR } from '@shared/camion';
+import { epingle } from '@shared/comportements/caracteres/postes';
 import { groundAt } from '@shared/world';
 import { hypot } from '@shared/maths';
 import { free } from '@shared/actor';
@@ -17,11 +18,14 @@ import { cris } from '../audio-foire';
 import { look, readStick, touchesTenues } from '../input';
 import { body, camera, crepes, DT, el, fx, meBody, minds, PED_AMB, peds, shown, walker } from './monde';
 import { ballesRestantes, dire, duree, enTir, geler, monPouls, placer, sEntrainer, serie, setCourse, setPression } from './biathlon';
+import { absolu, noter } from './records';
+import { debut as debutTrace, finir as finirTrace, makeTrace, noter as noterTrace, sauter } from '@shared/trace/trace';
 import { bloquer, chausser, courseGlace, equip, F, setBalises, setTenue, souffler } from './noel';
 import { footYaw, nowMs, setShake, shake } from './etat';
 import { mode } from './voiture';
+import { LANGUE, bloc, ordinal, t as mot, type Cle } from './langue';
 
-const moi = coureur(), rivaux: Rival[] = [], /** contre la montre : les autres courent sans être vus, leurs temps se découvrent à l'arrivée (Paul, 26 déc.) */ chronos: Rival[] = [], SEUL: Voisin[] = [], voisins: Voisin[] = [], PUBLIC = 14;
+const trace = makeTrace(), moi = coureur(), rivaux: Rival[] = [], /** contre la montre : les autres courent sans être vus, leurs temps se découvrent à l'arrivée (Paul, 26 déc.) */ chronos: Rival[] = [], SEUL: Voisin[] = [], voisins: Voisin[] = [], PUBLIC = 14;
 let e: Epreuve | null = null, decompte = 0, fini = 0, aspi = 0, schuss = 0, poudre = 0, tenu = false, tenuT = 0, garde = 0, vise = 0, perdu = 0, classe = 1, delta = '', deltaT = 0, sifflet = 0, trainee = 0, presse = 0;
 /** Couloir de sortie du tir ou de l'anneau que je suis, abscisse, temps passé dedans ; où il débouche sur la piste. */
 let sortie: Trace | null = null, so = 0, soT = 0, soFin = 0;
@@ -52,7 +56,7 @@ const avant: { x: number; y: number; h: number }[] = [];
 function engager(n: number): void {
   liberer();
   for (const amis of [false, true]) for (let i = 0; i < PED_AMB && corps.length < (amis ? nR() : n); i++) {
-    const p = peds[i]; if (i === VENDOR || role[i] >= 0 || minds[i].fr > 0 !== amis || !shown(i) || !free(p) || flying(p.fly) || p.fly.alt > 0 || crepes.hold[i] > 0 || p.lull > 0) continue;
+    const p = peds[i]; if (i === VENDOR || epingle(i) || role[i] >= 0 || minds[i].fr > 0 !== amis || !shown(i) || !free(p) || flying(p.fly) || p.fly.alt > 0 || crepes.hold[i] > 0 || p.lull > 0) continue;
     role[i] = corps.length; corps.push(i); avant[i] = { x: p.st.x, y: p.st.y, h: p.st.h };
   }
 }
@@ -84,11 +88,16 @@ export const fermerMenu = (): void => { menu?.classList.remove('on'); };
 export function ouvrirMenu(): void {
   if (!enNoel() || enTir() || enCourseStade()) return;
   if (!menu) { menu = document.createElement('div'); menu.id = 'epreuves'; document.body.append(menu); menu.addEventListener('click', ev => { const b = (ev.target as HTMLElement).closest('button'); if (!b) return; fermerMenu(); const k = Number(b.dataset.k); if (k < 3) lancer(k); else if (k === 3) sEntrainer(); else if (k === 5) lancer(3); }); }
-  const rec = (i: number) => { const r = records[EPREUVES[i].id]; return r ? `${r.place ? `${rang(r.place)} · ` : ''}${duree(r.t)}` : 'à battre'; };
-  menu.innerHTML = `<h2>BIATHLON DES TUILERIES</h2><div>${EPREUVES.map((q, i) => `<button data-k="${i}"><b>${q.nom}</b><i>${TRACES[q.trace].nom} · ${Math.round(TRACES[q.trace].L)} m</i><span>${q.regle}</span><em>${q.coureurs > 1 ? 'Meilleure place' : 'Record'} : ${rec(i)}</em></button>`).join('')}</div><footer><button data-k="3">S’entraîner au tir</button><button data-k="5">Patinage de vitesse</button><button data-k="4">Fermer</button></footer>`;
+  const rec = (i: number) => { const r = records[EPREUVES[i].id]; return r ? `${r.place ? `${rang(r.place)} · ` : ''}${duree(r.t)}` : mot('aBattre'); };
+  const abs = (id: Epreuve['id']) => { const a = absolu(id); return a ? `<em class="abs">${mot('recordAbsoluDe', { t: duree(a.t), nom: propre(a.nom) })}</em>` : ''; };
+  menu.innerHTML = `<h2>${mot('titreStade')}</h2><div>${EPREUVES.map((q, i) => `<button data-k="${i}"><b>${nomDe(q)}</b><i>${mot(`${q.id}Piste` as Cle)} · ${bloc(`${Math.round(TRACES[q.trace].L)} m`)}</i><span>${regleDe(q)}</span><em>${q.coureurs > 1 ? mot('meilleurePlace') : mot('tonRecord')}${LANGUE === 'fr' ? ' ' : ''}: ${rec(i)}</em>${abs(q.id)}</button>`).join('')}<button data-k="3"><b>${mot('tirEcole')}</b><i>${mot('auStand')}</i><span>${mot('ecoleRegle')}</span></button></div><footer><button data-k="5">${mot('patinageVitesse')}</button><button data-k="4">${mot('fermer')}</button></footer>`;
   menu.classList.add('on');
 }
-export const rang = (n: number) => (n === 1 ? '1er' : `${n}e`);
+/** Un pseudo dans du HTML (cleanName n'y laisse déjà ni balise ni guillemet). */
+const propre = (t: string) => t.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+export const rang = (n: number) => ordinal(n);
+/** Une épreuve dans la langue du joueur : son nom et sa règle (les clés suivent son `id`). */
+const nomDe = (q: Epreuve): string => mot(q.id as Cle), regleDe = (q: Epreuve): string => mot(`${q.id}Regle` as Cle);
 const Q: Pt = { x: 0, y: 0, h: 0 }, place = { x: 0, y: 0 };
 export function lancer(k: number): void {
   if (!enNoel() || mode !== 'foot' || enTir() || !free(meBody)) return; fermerMenu();
@@ -97,7 +106,7 @@ export function lancer(k: number): void {
   rivaux.length = 0; for (let i = 0; i < e.coureurs - 1; i++) { const r = rival(i, e.profils), p = glace() ? grilleGlace(i + 1) : grille(i < 1 ? 0 : i + 1); mettreEnPiste(r, p.recul); r.d = p.d; poserRival(r, e); rivaux.push(r); }
   chronos.length = 0; sortie = null; if (e.coureurs === 1) for (let i = 0; i < 7; i++) { const r = rival(i); mettreEnPiste(r, g.recul); poserRival(r, e); chronos.push(r); }
   voisins.length = 0; for (let i = 0; i < e.coureurs; i++) voisins.push({ ph: 'ski', m: 0, d: 0, v: 0 });
-  engager(e.coureurs - 1 + (glace() ? 0 : PUBLIC)); dire(e.nom, 4.6, e.regle); geler(true); bloquer(true); resultat?.classList.remove('on');
+  engager(e.coureurs - 1 + (glace() ? 0 : PUBLIC)); dire(nomDe(e), 4.6, regleDe(e)); geler(true); bloquer(true); resultat?.classList.remove('on');
 }
 export function abandonnerStade(): void { if (!e) return; e = null; courseGlace(false); moi.ph = 'non'; rivaux.length = chronos.length = 0; sortie = null; liberer(); geler(false); schuss = aspi = 0; resultat?.classList.remove('on'); }
 
@@ -114,7 +123,7 @@ export function pasStade(): void {
   if (deltaT > 0) deltaT -= DT;
   if (glace()) pasGlace(); else pasRelief(); if (!e) return;
   if (moi.ph === 'decompte') {
-    walker.x = place.x; walker.y = place.y; walker.vx = walker.vy = 0; const n = Math.ceil(decompte); decompte -= DT; if (decompte <= 0) { moi.ph = 'ski'; geler(false); bloquer(false); dire('PARTEZ !', 1.4, glace() ? 'POUSSER au vert ; dans les virages, tiens la corde (à gauche)' : 'Tape POUSSER au vert'); ding(true); cris(0.35); } else if (n <= 3) { dire(String(n), 0.3); if (Math.ceil(decompte + DT) !== Math.ceil(decompte + 2 * DT)) ding(); }
+    walker.x = place.x; walker.y = place.y; walker.vx = walker.vy = 0; const n = Math.ceil(decompte); decompte -= DT; if (decompte <= 0) { moi.ph = 'ski'; debutTrace(trace, walker.x, walker.y); geler(false); bloquer(false); dire(mot('partez'), 1.4, glace() ? mot('departGlace') : mot('departNeige')); ding(true); cris(0.35); } else if (n <= 3) { dire(String(n), 0.3); if (Math.ceil(decompte + DT) !== Math.ceil(decompte + 2 * DT)) ding(); }
   } else if (moi.ph !== 'fini') moi.t += DT; else fini += DT;
   // les autres
   const t = traceDe(e), n = rivaux.length; if (voisins.length) { const v = voisins[n]; v.ph = moi.ph; v.m = chemin(moi, e); v.d = ecart.d; v.v = hypot(walker.vx, walker.vy); }
@@ -129,15 +138,17 @@ export function pasStade(): void {
     const an = moi.ph === 'anneau', s1 = an ? projeter(ANNEAU, walker.x, walker.y, moi.a, 1, 5) : projeter(t, walker.x, walker.y, moi.s, 2, 8);
     const loin = an && Math.abs(ecart.d) > 5; arrive(loin ? '' : avancer(moi, e, s1), t);
     // loin de la piste : on y est remis, sans rien gagner
-    perdu = Math.abs(ecart.d) > (an || glace() ? 5 : 9) ? perdu + DT : 0; if (perdu > 1.6 || Math.abs(ecart.d) > 26) { perdu = 0; sur(an ? ANNEAU : t, an ? moi.a : moi.s, Q); placer(Q.x, Q.y, Q.h); saut.z = hauteur(Q.x, Q.y); saut.vz = saut.air = 0; dire(glace() ? 'RETOUR DANS LE COULOIR' : 'RETOUR EN PISTE', 1.2); }
+    perdu = Math.abs(ecart.d) > (an || glace() ? 5 : 9) ? perdu + DT : 0; if (perdu > 1.6 || Math.abs(ecart.d) > 26) { perdu = 0; sur(an ? ANNEAU : t, an ? moi.a : moi.s, Q); sauter(trace); placer(Q.x, Q.y, Q.h); saut.z = hauteur(Q.x, Q.y); saut.vz = saut.air = 0; dire(mot(glace() ? 'retourCouloir' : 'retourPiste'), 1.2); }
   }
   if (n) { classe = 1; const m = chemin(moi, e); for (const r of rivaux) if (moi.ph === 'fini' ? r.ph === 'fini' && r.total < moi.total : r.ph === 'fini' || chemin(r, e) > m) classe++; }
+  // T706 : la trace de ma course, jusqu'à l'arrivée (`terminer` l'envoie)
+  if (moi.ph === 'ski' || moi.ph === 'tir' || moi.ph === 'anneau') noterTrace(trace, moi.t, walker.x, walker.y);
   if (nowMs > sifflet && walker.x > 135 && walker.x < 215 && walker.y < -5 && walker.y > -45) { sifflet = nowMs + 700 + 900 * Math.random(); grelots(0.5); }   // les cloches du public
 }
 /** Les absents du contre-la-montre : `n` pas chacun, plus vite que le temps, pour être rentrés avant moi. */
 function courirChronos(n: number): void { if (e) for (const r of chronos) for (let i = 0; i < n && r.ph !== 'fini'; i++) stepRival(r, e, SEUL, -1, tirage, DT); }
 /** Je me relève du tapis (ou je sors de l'anneau) déjà tourné vers la suite, avec de l'élan ; le couloir me mène à la piste. */
-function partir(c: Trace, v: number, fin: number): void { sortie = c; so = soT = 0; soFin = fin; if (v) { surCouloir(c, 0, Q); placer(Q.x, Q.y, Q.h); walker.vx = Math.cos(Q.h) * v; walker.vy = Math.sin(Q.h) * v; saut.z = hauteur(Q.x, Q.y); saut.vz = saut.air = 0; } }
+function partir(c: Trace, v: number, fin: number): void { sortie = c; so = soT = 0; soFin = fin; if (v) { surCouloir(c, 0, Q); sauter(trace); placer(Q.x, Q.y, Q.h); walker.vx = Math.cos(Q.h) * v; walker.vy = Math.sin(Q.h) * v; saut.z = hauteur(Q.x, Q.y); saut.vz = saut.air = 0; } }
 function suivreSortie(t: Trace): void {
   const c = sortie!; so = longer(c, walker.x, walker.y, so); soT += DT; const v = hypot(walker.vx, walker.vy), an = moi.ph === 'anneau';
   if (!an) moi.s = Math.max(moi.s, S_TIR + (soFin - S_TIR) * so / c.L);
@@ -147,24 +158,25 @@ function suivreSortie(t: Trace): void {
 }
 function arrive(ev: Evt, t: (typeof TRACES)[number]): void {
   if (!e || !ev) return; const rec = records[e.id];
-  if (ev === 'tir') { const p = e.tirs[moi.tirs]; schuss = 0; serie(p, m => { if (!e) return; finirTir(moi, e, m); { const an = moi.ph === 'anneau'; partir(sortieTir(e, TIR.x, an), 3.5, TIR.x - 160 + 16); } const suite = moi.tour === e.tours - 1 ? 'Dernier tour !' : `Tour ${moi.tour + 1} sur ${e.tours}`; dire(m ? `${m} MANQUÉE${m > 1 ? 'S' : ''}${e.faute ? `  +${m * e.faute} s` : ''}` : 'SANS-FAUTE !', 2.6, moi.reste ? `${moi.reste} tour${moi.reste > 1 ? 's' : ''} d’anneau : suis les flèches` : suite); });
-    if (rivaux.length && moi.tirs === e.tirs.length - 1) { const m = chemin(moi, e), pres = rivaux.filter(r => r.ph !== 'fini').sort((a, b) => Math.abs(chemin(a, e!) - m) - Math.abs(chemin(b, e!) - m))[0]; if (pres && Math.abs(chemin(pres, e) - m) < 60) dire('TIR DÉCISIF', 2.8, `${pres.p.nom} est avec toi : tout se joue là`); }
+  if (ev === 'tir') { const p = e.tirs[moi.tirs]; schuss = 0; sauter(trace); serie(p, m => { if (!e) return; finirTir(moi, e, m); { const an = moi.ph === 'anneau'; partir(sortieTir(e, TIR.x, an), 3.5, TIR.x - 160 + 16); } const suite = moi.tour === e.tours - 1 ? mot('dernierTourCri') : mot('tourSur', { n: moi.tour + 1, tours: e.tours }); dire(!m ? mot('sansFaute') : e.faute ? mot(m > 1 ? 'manqueesPlusTemps' : 'unePlusTemps', { m, s: m * e.faute }) : mot(m > 1 ? 'manquees' : 'uneManquee', { n: m }), 2.6, moi.reste ? mot(moi.reste > 1 ? 'toursAnneau' : 'unTourAnneau', { n: moi.reste }) : suite); });
+    if (rivaux.length && moi.tirs === e.tirs.length - 1) { const m = chemin(moi, e), pres = rivaux.filter(r => r.ph !== 'fini').sort((a, b) => Math.abs(chemin(a, e!) - m) - Math.abs(chemin(b, e!) - m))[0]; if (pres && Math.abs(chemin(pres, e) - m) < 60) dire(mot('tirDecisif'), 2.8, mot('toutSeJoue', { nom: pres.p.nom })); }
     return; }
-  if (ev === 'anneau') { ding(); dire(`ENCORE ${moi.reste}`, 1.2); return; }
-  if (ev === 'sorti') { partir(sortieAnneau(e), 0, S_SORTIE + 13); ding(true); dire('PÉNALITÉ FAITE', 1.4, 'Retour sur la piste'); return; }
+  if (ev === 'anneau') { ding(); dire(mot('encore', { n: moi.reste }), 1.2); return; }
+  if (ev === 'sorti') { partir(sortieAnneau(e), 0, S_SORTIE + 13); ding(true); dire(mot('penaliteFaite'), 1.4, mot('retourSurPiste')); return; }
   if (e.coureurs === 1 && rec?.passages[moi.tour - 1] !== undefined) { const d = moi.passages[moi.tour - 1] - rec.passages[moi.tour - 1]; delta = `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(1)} s`; deltaT = 5; }
   if (ev === 'fini') { terminer(); return; }
   if (ev === 'cloche') { grelots(1); grelots(1); ding(true); } else ding();
   if (glace() && ev === 'cloche') cris(0.4);
-  dire(ev === 'cloche' ? 'DERNIER TOUR' : `TOUR ${moi.tour + 1} / ${e.tours}`, 1.8, moi.tirs < moi.tour && moi.tirs < e.tirs.length ? `Au tir, ${e.tirs[moi.tirs] === 1 ? 'couché' : 'debout'} : à gauche` : `${Math.round(t.L)} m`);
+  dire(ev === 'cloche' ? mot('dernierTour') : mot('tourBarre', { a: moi.tour + 1, b: e.tours }), 1.8, moi.tirs < moi.tour && moi.tirs < e.tirs.length ? mot(e.tirs[moi.tirs] === 1 ? 'auTirCouche' : 'auTirDebout') : `${Math.round(t.L)} m`);
 }
 function terminer(): void {
   if (!e) return; courirChronos(60 * 900); if (chronos.length) { classe = 1; for (const r of chronos) if (r.total < moi.total) classe++; } const rec = records[e.id], groupe = e.coureurs > 1; let place = 1; for (const r of rivaux) if (r.ph === 'fini') place++;
   const mieux = groupe ? !rec || place < (rec.place ?? 9) || (place === rec.place && moi.total < rec.t) : !rec || moi.total < rec.t;
   if (mieux) { records[e.id] = { t: +moi.total.toFixed(2), passages: moi.passages.map(x => +x.toFixed(2)), ...(groupe ? { place } : {}) }; try { localStorage.setItem('obelisque.stade.2', JSON.stringify(records)); } catch { /* ignoré */ } }
-  ding(true); cris(0.5); dire(groupe ? (place === 1 ? 'VICTOIRE !' : place < 4 ? `${rang(place)} : PODIUM !` : rang(place)) : 'ARRIVÉE', groupe ? 5 : 2.4, groupe ? duree(moi.total) : `${duree(moi.total)} · le classement arrive…`); fini = 0; nouveau = mieux;
+  battuAbsolu = noter(e.id, +moi.total.toFixed(2), finirTrace(trace, moi.t, walker.x, walker.y));
+  ding(true); cris(0.5); dire(groupe ? (place === 1 ? mot('victoire') : place < 4 ? mot('podium', { rang: rang(place) }) : rang(place)) : mot('arrivee'), groupe ? 5 : 2.4, groupe ? duree(moi.total) : mot('classementArrive', { t: duree(moi.total) })); fini = 0; nouveau = mieux;
 }
-let nouveau = false;
+let nouveau = false, battuAbsolu = false;
 
 // --- Mes skis en relief ---
 /** En course, le stick vers l'avant suit la piste, et ses côtés décalent la trajectoire : au pouce, un virage à 50 km/h ne tiendrait pas autrement. Écrit la direction voulue dans `d`, rend faux si rien ne change. */
@@ -226,6 +238,15 @@ const O: Pt = { x: 0, y: 0, h: 0 }; const projeterMoi = (t: (typeof TRACES)[numb
 let hudE: HTMLElement | null = null, resultat: HTMLElement | null = null, pousserB: HTMLElement | null = null, libelle = '', page = '';
 /** Les nœuds de l'affichage, cherchés une seule fois. */
 const noeuds: Record<string, HTMLElement> = {}, q = (c: string) => noeuds[c] ??= hudE!.querySelector(c) as HTMLElement, mettre = (x: HTMLElement, t: string) => { if (x.textContent !== t) x.textContent = t; };
+/** Un voile plein écran : hors de la page tant qu'il ne se voit pas, sinon le téléphone le compose pour rien par-dessus le jeu. */
+function voir(x: HTMLElement, o: number): void { const t = o < 0.02 ? 'none' : 'block'; if (x.style.display !== t) x.style.display = t; if (t === 'block') x.style.opacity = o.toFixed(2); }
+/** Les traits du vent, peints une fois dans une petite image : un masque CSS plein écran était recalculé à chaque image, et la finesse du jeu en faisait les frais. */
+function peindreVent(c: HTMLCanvasElement): void {
+  const g = c.getContext('2d'); if (!g) return; const x = 160, y = 83, R = 200, d = g.createRadialGradient(x, y, 62, x, y, 150); d.addColorStop(0, 'rgba(255,255,255,0)'); d.addColorStop(1, 'rgba(255,255,255,.3)'); g.fillStyle = d;
+  for (let i = 0; i < 28; i++) { const a = i * 2 * Math.PI / 28, e = 0.011 + 0.006 * (i % 3); g.beginPath(); g.moveTo(x, y); g.lineTo(x + R * Math.cos(a - e), y + R * Math.sin(a - e)); g.lineTo(x + R * Math.cos(a + e), y + R * Math.sin(a + e)); g.fill(); }
+}
+/** Mon nom dans les classements. */
+const toi = mot('toi');
 /** Le classement et le tableau d'arrivée ne sont recomposés que quatre fois par seconde. */
 let listeA = 0;
 export function hudStade(): void {
@@ -235,36 +256,37 @@ export function hudStade(): void {
 #stade .tab{position:absolute;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);background:rgba(10,24,58,.66);padding:7px 15px;border-radius:15px;text-align:center;white-space:nowrap;font-size:14px}#stade .tab b{font-size:21px;font-variant-numeric:tabular-nums;margin-right:9px}#stade .tab i{font-style:normal;color:#ffd23a}#stade .tab .d,#stade .tab .c{margin-left:9px}#stade .tab .c{color:#ff9a8c;font-variant-numeric:tabular-nums}#stade .tab .c.bas{color:#6dffab}#stade .tab .d.moins{color:#6dffab}#stade .tab .d.plus{color:#ff9a8c}
 #stade ol{position:absolute;right:calc(12px + var(--sr));top:calc(12px + env(safe-area-inset-top));margin:0;padding:7px 12px;list-style:none;background:rgba(10,24,58,.6);border-radius:13px;font-size:12.5px;line-height:1.5;font-weight:700}#stade ol:empty{display:none}#stade li.moi{color:#ffd23a}#stade li u{text-decoration:none;opacity:.75;margin-left:7px;font-weight:600}
 #stade .bon{position:absolute;left:50%;bottom:calc(26px + var(--sb));transform:translateX(-50%);display:flex;gap:9px}#stade .bon span{padding:6px 13px;border-radius:99px;font-size:14px;background:rgba(26,142,92,.92);display:none}#stade .bon span.on{display:block}#stade .bon .a{background:rgba(40,110,220,.94)}#stade .bon .m{background:rgba(214,130,20,.95)}
-#stade .bon .p{background:rgba(206,32,48,.95)}body.vise #stade .bon{bottom:calc(58px + var(--sb))}#stade .duel{position:absolute;inset:0;opacity:0;transition:opacity .3s;box-shadow:inset 0 0 22vmin rgba(214,20,40,.75)}
-#stade .vent{position:absolute;inset:0;opacity:0;transition:opacity .25s;background:repeating-conic-gradient(from 0deg at 50% 46%,rgba(255,255,255,0) 0 5deg,rgba(255,255,255,.2) 5.4deg 5.9deg,rgba(255,255,255,0) 6.4deg 13deg);-webkit-mask:radial-gradient(circle at 50% 46%,transparent 34%,#000 78%);mask:radial-gradient(circle at 50% 46%,transparent 34%,#000 78%)}
+#stade .bon .p{background:rgba(206,32,48,.95)}body.vise #stade .bon{bottom:calc(58px + var(--sb))}#stade .duel{position:absolute;inset:0;display:none;box-shadow:inset 0 0 22vmin rgba(214,20,40,.75)}
+#stade .vent{position:absolute;inset:0;width:100%;height:100%;display:none}
 body.stade #biathlon .msg{top:calc(84px + env(safe-area-inset-top));font-size:clamp(22px,7vmin,42px)}body.stade #tag,body.stade #coins{display:none}
 #epreuves,#resultat{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(6,14,36,.66);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px calc(10px + var(--sb));box-sizing:border-box}#epreuves.on,#resultat.on{display:flex}#epreuves h2,#resultat h2{margin:0;font-size:20px;letter-spacing:.04em}
-#epreuves div{display:flex;gap:10px;width:100%;max-width:800px}#epreuves div button{flex:1;display:flex;flex-direction:column;gap:5px;text-align:left;padding:13px;border:0;border-radius:16px;background:linear-gradient(160deg,#2a4f9e,#17305f);color:#fff;font:inherit;font-size:13px}#epreuves div button:nth-child(2){background:linear-gradient(160deg,#a43a4a,#5f1c2b)}#epreuves div button:nth-child(3){background:linear-gradient(160deg,#c07a1c,#6b3c0c)}#epreuves b{font-size:18px}#epreuves i{font-style:normal;opacity:.85;font-size:12px}#epreuves em{font-style:normal;font-weight:800;color:#ffe08a;margin-top:auto}
-#epreuves footer,#resultat footer{display:flex;gap:10px}#epreuves footer button,#resultat footer button{border:0;border-radius:99px;padding:10px 18px;min-height:44px;background:rgba(255,255,255,.17);color:#fff;font:inherit;font-weight:700;font-size:14px}#resultat footer button:first-child{background:#1a8e5c}
+#epreuves div{display:flex;gap:10px;width:100%;max-width:940px}#epreuves div button{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;text-align:start;padding:13px;border:0;border-radius:16px;background:linear-gradient(160deg,#2a4f9e,#17305f);color:#fff;font:inherit;font-size:13px}#epreuves div button:nth-child(2){background:linear-gradient(160deg,#a43a4a,#5f1c2b)}#epreuves div button:nth-child(3){background:linear-gradient(160deg,#c07a1c,#6b3c0c)}#epreuves b{font-size:clamp(14px,2.25vw,17px)}#epreuves i{font-style:normal;opacity:.85;font-size:12px}#epreuves em{font-style:normal;font-weight:800;color:#ffe08a;margin-top:auto}
+#epreuves div button:nth-child(4){background:linear-gradient(160deg,#1f8a63,#0d4633)}#epreuves em+em{margin-top:0;color:#fff}#epreuves footer,#resultat footer{display:flex;gap:10px}#epreuves footer button,#resultat footer button{border:0;border-radius:99px;padding:10px 18px;min-height:44px;background:rgba(255,255,255,.17);color:#fff;font:inherit;font-weight:700;font-size:14px}#resultat footer button:first-child{background:#1a8e5c}
 #resultat{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:18px;background:rgba(8,18,46,.88);padding:16px 22px;min-width:270px;max-height:94vh}#resultat table{font-size:14px;border-spacing:9px 1px}#resultat td:nth-child(3){font-variant-numeric:tabular-nums;text-align:right}#resultat tr.moi{color:#ffd23a;font-weight:800}#resultat p{margin:0;font-size:13px;opacity:.85}#resultat .voile{opacity:0;animation:devoile .4s ease-out forwards}@keyframes devoile{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (orientation:portrait){#epreuves div{flex-direction:column;max-width:360px}#stade ol{top:calc(74px + env(safe-area-inset-top))}}`;
-    document.head.append(st); hudE = document.createElement('div'); hudE.id = 'stade'; hudE.innerHTML = '<div class="vent"></div><div class="duel"></div><div class="tab"><b></b><i></i><span class="c"></span><span class="d"></span></div><ol></ol><div class="bon"><span class="s">SCHUSS</span><span class="m">CÔTE : PETITS PAS RAPIDES</span><span class="a">ASPIRATION</span><span class="p">PRESSION</span></div>'; document.body.append(hudE);
+    document.head.append(st); hudE = document.createElement('div'); hudE.id = 'stade'; hudE.innerHTML = '<canvas class="vent" width="320" height="180"></canvas><div class="duel"></div><div class="tab"><b></b><i></i><span class="c"></span><span class="d"></span></div><ol></ol><div class="bon"><span class="s">' + mot('schuss') + '</span><span class="m">' + mot('cote') + '</span><span class="a">' + mot('aspiration') + '</span><span class="p">' + mot('pression') + '</span></div>'; document.body.append(hudE);
     resultat = document.createElement('div'); resultat.id = 'resultat'; document.body.append(resultat); resultat.addEventListener('click', ev => { const b = (ev.target as HTMLElement).closest('button'); if (!b || !e) return; const k = TOUTES.indexOf(e); abandonnerStade(); if (b.dataset.k === '0') lancer(k); else if (b.dataset.k === '1') ouvrirMenu(); });
+    peindreVent(hudE.querySelector('canvas')!);
     pousserB = el('pousser').querySelector('b');
   }
   const crs = enCourseStade(), tir = enTir(), due = nowMs >= listeA || nowMs < listeA - 250; if (due) listeA = nowMs + 250; hudE.classList.toggle('on', on); body.classList.toggle('stade', enStade()); if (!on) return;
-  const v = hypot(walker.vx, walker.vy); (q('.vent')).style.opacity = tir || (equip !== SKIS && !glace()) || mode !== 'foot' ? '0' : String(Math.max(0, Math.min(0.9, (v - 11) / 6 + aspi * 0.3)).toFixed(2));
+  const v = hypot(walker.vx, walker.vy); voir(q('.vent'), tir || (equip !== SKIS && !glace()) || mode !== 'foot' ? 0 : Math.max(0, Math.min(0.9, (v - 11) / 6 + aspi * 0.3)));
   q('.bon .s').classList.toggle('on', schuss > 0.5 && !tir && !glace()); q('.bon .a').classList.toggle('on', aspi > 0.25 && !tir);
   const cote = !tir && equip === SKIS && mode === 'foot' && surStade() && v > 1.5 && F.cadence < 0.8; q('.bon .m').classList.toggle('on', cote);
-  q('.bon .p').classList.toggle('on', tir && presse > 0.25); q('.duel').style.opacity = tir ? (presse * (0.75 + 0.25 * Math.sin(nowMs / 130))).toFixed(2) : '0';
-  const descend = surStade() && equip === SKIS && v > 4 && pente(walker.x, walker.y, walker.h) < -0.05, l = descend ? 'TIENS :\nSCHUSS' : cote ? 'PLUS\nVITE !' : 'POUSSER'; if (pousserB && l !== libelle) { libelle = l; pousserB.innerHTML = l.replace('\n', '<br>'); }
+  q('.bon .p').classList.toggle('on', tir && presse > 0.25); voir(q('.duel'), tir ? presse * (0.75 + 0.25 * Math.sin(nowMs / 130)) : 0);
+  const descend = surStade() && equip === SKIS && v > 4 && pente(walker.x, walker.y, walker.h) < -0.05, l = descend ? mot('tiensSchuss') : cote ? mot('plusVite') : mot('pousser'); if (pousserB && l !== libelle) { libelle = l; pousserB.innerHTML = l.replace('\n', '<br>'); }
   q('.tab').style.display = crs && !tir ? '' : 'none'; const liste = q('ol');
   if (!e || !crs) { if (liste.childElementCount) liste.textContent = ''; }
   if (e && crs) {
-    mettre(q('.tab b'), duree(moi.t + moi.plus)); mettre(q('.tab i'), `${e.coureurs > 1 ? `${rang(classe)} / ${e.coureurs} · ` : ''}${moi.ph === 'anneau' ? `ANNEAU, encore ${moi.reste}` : `TOUR ${Math.min(e.tours, moi.tour + 1)}/${e.tours}`} · ${Math.round(v * 3.6)} km/h`);
+    mettre(q('.tab b'), duree(moi.t + moi.plus)); mettre(q('.tab i'), `${e.coureurs > 1 ? `${bloc(`${rang(classe)} / ${e.coureurs}`)} · ` : ''}${moi.ph === 'anneau' ? mot('anneauEncore', { n: moi.reste }) : mot('tourCompte', { a: Math.min(e.tours, moi.tour + 1), b: e.tours })} · ${bloc(`${Math.round(v * 3.6)} km/h`)}`);
     { const c = q('.tab .c'); mettre(c, `♥ ${Math.round(monPouls())}`); c.classList.toggle('bas', schuss > 0.5 && !glace()); }
     const d = q('.tab .d'); mettre(d, deltaT > 0 ? delta : ''); d.classList.toggle('moins', delta[0] === '−'); d.classList.toggle('plus', delta[0] === '+');
-    if (due && rivaux.length) { const m0 = chemin(moi, e), l2 = rivaux.map(r => ({ n: r.p.nom, m: r.ph === 'fini' ? 1e6 - r.total : chemin(r, e!), a: r.ph === 'tir' ? 'au tir' : r.ph === 'anneau' ? 'anneau' : '' })).concat({ n: 'Toi', m: m0, a: '' }).sort((a, b) => b.m - a.m), p = l2.map((x, i) => `<li${x.n === 'Toi' ? ' class="moi"' : ''}>${i + 1} ${x.n}<u>${x.a || (x.n === 'Toi' || x.m > 1e5 ? '' : `${x.m > m0 ? '+' : '−'}${Math.abs(Math.round(x.m - m0))} m`)}</u></li>`).join(''); if (p !== page) { page = p; liste.innerHTML = p; } }
+    if (due && rivaux.length) { const m0 = chemin(moi, e), l2 = rivaux.map(r => ({ n: r.p.nom, m: r.ph === 'fini' ? 1e6 - r.total : chemin(r, e!), a: r.ph === 'tir' ? mot('auTir') : r.ph === 'anneau' ? mot('anneau') : '' })).concat({ n: toi, m: m0, a: '' }).sort((a, b) => b.m - a.m), p = l2.map((x, i) => `<li${x.n === toi ? ' class="moi"' : ''}>${i + 1} ${x.n}<u>${x.a || (x.n === toi || x.m > 1e5 ? '' : `${x.m > m0 ? '+' : '−'}${Math.abs(Math.round(x.m - m0))} m`)}</u></li>`).join(''); if (p !== page) { page = p; liste.innerHTML = p; } }
   }
   if (due && e && moi.ph === 'fini' && fini > 2.2 && resultat) {
-    const clm = chronos.length > 0, tous = clm ? chronos : rivaux, L = [...tous.filter(r => r.ph === 'fini').map(r => ({ n: r.p.nom, t: r.total, f: r.fautes })), { n: 'Toi', t: moi.total, f: moi.fautes }].sort((a, b) => a.t - b.t), reste = tous.filter(r => r.ph !== 'fini').sort((a, b) => chemin(b, e!) - chemin(a, e!)), rec = records[e.id];
+    const clm = chronos.length > 0, tous = clm ? chronos : rivaux, L = [...tous.filter(r => r.ph === 'fini').map(r => ({ n: r.p.nom, t: r.total, f: r.fautes })), { n: toi, t: moi.total, f: moi.fautes }].sort((a, b) => a.t - b.t), reste = tous.filter(r => r.ph !== 'fini').sort((a, b) => chemin(b, e!) - chemin(a, e!)), rec = records[e.id], a = absolu(e.id);
     // contre la montre, le classement se dévoile du dernier au premier, puis ma place
-    const h = `<h2${clm ? ` class="voile" style="animation-delay:${0.3 + L.length * 0.38}s"` : ''}>${clm ? `${rang(classe)} SUR ${L.length}` : e.nom}${nouveau ? ' · RECORD' : ''}</h2><table>${L.map((x, i) => `<tr class="${x.n === 'Toi' ? 'moi ' : ''}${clm ? 'voile' : ''}"${clm ? ` style="animation-delay:${((L.length - 1 - i) * 0.38).toFixed(2)}s"` : ''}><td>${i + 1}</td><td>${x.n}</td><td>${i ? `+${(x.t - L[0].t).toFixed(1)}` : duree(x.t)}</td><td>${glace() ? '' : x.f ? `${x.f} faute${x.f > 1 ? 's' : ''}` : 'sans faute'}</td></tr>`).join('')}${reste.map(r => `<tr><td></td><td>${r.p.nom}</td><td>en piste</td><td></td></tr>`).join('')}</table>${clm ? `<p>${e.nom} · ton temps ${duree(moi.total)}${rec && !nouveau ? ` · record ${duree(rec.t)}` : ''}</p>` : ''}<footer><button data-k="0">Recommencer</button><button data-k="1">Autre épreuve</button><button data-k="2">Fermer</button></footer>`;
+    const h = `<h2${clm ? ` class="voile" style="animation-delay:${0.3 + L.length * 0.38}s"` : ''}>${clm ? mot('surN', { rang: rang(classe), n: L.length }) : nomDe(e)}${battuAbsolu ? mot('titreRecordAbsolu') : nouveau ? mot('titreRecord') : ''}</h2><table>${L.map((x, i) => `<tr class="${x.n === toi ? 'moi ' : ''}${clm ? 'voile' : ''}"${clm ? ` style="animation-delay:${((L.length - 1 - i) * 0.38).toFixed(2)}s"` : ''}><td>${i + 1}</td><td>${x.n}</td><td>${i ? `+${(x.t - L[0].t).toFixed(1)}` : duree(x.t)}</td><td>${glace() ? '' : x.f ? (x.f > 1 ? mot('fautes', { n: x.f }) : mot('uneFaute')) : mot('zeroFaute')}</td></tr>`).join('')}${reste.map(r => `<tr><td></td><td>${r.p.nom}</td><td>${mot('enPiste')}</td><td></td></tr>`).join('')}</table>${clm ? `<p>${nomDe(e)} · ${mot('tonTemps', { t: duree(moi.total) })}${rec && !nouveau ? ` · ${mot('record')} ${duree(rec.t)}` : ''}</p>` : ''}${a ? `<p>${mot('recordAbsoluDe', { t: duree(a.t), nom: propre(a.nom) })}</p>` : ''}<footer><button data-k="0">${mot('recommencer')}</button><button data-k="1">${mot('autreEpreuve')}</button><button data-k="2">${mot('fermer')}</button></footer>`;
     if (h !== resultat.dataset.h) { resultat.dataset.h = h; resultat.innerHTML = h; } resultat.classList.add('on');
   }
 }

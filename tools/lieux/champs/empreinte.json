@@ -1,0 +1,157 @@
+{
+ "paquet": {
+  "version": 15,
+  "constructeur": "champs",
+  "releve": {
+   "bbox": [
+    2.3112,
+    48.863,
+    2.3212,
+    48.8692
+   ],
+   "cadre": [
+    -606.0,
+    -106.0,
+    -245.0,
+    125.0
+   ]
+  },
+  "style": {
+   "genre": "boulevard",
+   "gorge": 11.0,
+   "hauteur": 20.0,
+   "maisons": true,
+   "cadre": [
+    -606.0,
+    -106.0,
+    -182.0,
+    125.0
+   ],
+   "allege": 1,
+   "bancs_copies": [
+    85,
+    2
+   ],
+   "caches": {
+    "creux": [
+     "loin-",
+     "porte-",
+     "champs-palais-ouest",
+     "champs-palais-fin"
+    ],
+    "vus_de": [
+     "rondpoint",
+     "elysees"
+    ],
+    "epreuve": [
+     80000,
+     5,
+     8
+    ],
+    "dessin": {
+     "SEUIL": 1
+    },
+    "fines": 0.25,
+    "tenus": [
+     [
+      -670,
+      -170,
+      -660,
+      -142
+     ]
+    ]
+   },
+   "pages_utiles": [
+    4,
+    8
+   ],
+   "fondus": [
+    [
+     "champs-pierre3",
+     "champs-pierre2"
+    ],
+    [
+     "champs-feuillage1",
+     "champs-feuillage2"
+    ],
+    [
+     "champs-feuillage2",
+     "champs-feuillage3"
+    ],
+    [
+     "champs-mobilier2",
+     "champs-mobilier3"
+    ],
+    [
+     "champs-mobilier1",
+     "champs-mobilier3"
+    ],
+    [
+     "champs-pierre2",
+     "champs-pierre1"
+    ]
+   ],
+   "main": [
+    "voile"
+   ],
+   "pieces": [
+    {
+     "piece": "marcheur",
+     "x": -594.4,
+     "y": -39.4,
+     "cap": 12
+    },
+    {
+     "piece": "clemenceau",
+     "x": -522.2,
+     "y": -53.6,
+     "cap": 135
+    },
+    {
+     "piece": "coq",
+     "x": -533.1,
+     "y": 109.8,
+     "cap": 0,
+     "cote": 12.0
+    },
+    {
+     "piece": "marigny",
+     "x": -646.7,
+     "y": 86.9,
+     "cap": 0
+    },
+    {
+     "piece": "vasque",
+     "x": -296.98,
+     "y": 87.25,
+     "cap": -90
+    },
+    {
+     "piece": "vasque",
+     "x": -296.86,
+     "y": -88.84,
+     "cap": 90
+    },
+    {
+     "piece": "vasque",
+     "x": -559.33,
+     "y": 87.46,
+     "cap": -90
+    },
+    {
+     "piece": "tulipes",
+     "x": -326.0,
+     "y": -161.0,
+     "cap": 0
+    },
+    {
+     "piece": "salon",
+     "x": -170.0,
+     "y": -83.0,
+     "cap": 225
+    }
+   ]
+  }
+ },
+ "sha256": "06dc29ed9abad48f450f1b87eb80fab2bf2931f68d9c3201d4f4d181a32b2c33"
+}

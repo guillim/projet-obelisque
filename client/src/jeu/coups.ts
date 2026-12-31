@@ -124,7 +124,7 @@ export function recoitAuSol(to: number, dx: number, dy: number, byMe: boolean): 
   const moi = byMe || to === K_ME, v = moi ? 1 : deLoin(to); smack((moi ? 0.7 : 0.4) * v); thud(0.4 * v); if (byMe || to === K_ME) setShake(Math.max(shake, 0.35));
 }
 /** Autre joueur au sol, d'après ses instantanés. */
-const remoteAuSol = (r: { m: number; tilt: number; z: number; fy: number; bh: number; id: number }) => r.m === 0 && r.tilt > 1 && r.z < 0.2 && niveauDistant(meBody, r) && !remoteShielded(r.id);
+const remoteAuSol = (r: { m: number; x: number; y: number; tilt: number; z: number; fy: number; bh: number; id: number }) => r.m === 0 && r.tilt > 1 && r.z < 0.2 && niveauDistant(meBody, r) && !remoteShielded(r.id);
 /** Part d'un son de corps qui me parvient (B292) : d'après la distance du corps k à moi, à pied ou au volant. */
 export function deLoin(k: number): number { const s = bodyOf(k).st, f = mode === 'foot' ? walker : cars[driving].s; return porteeCoup(hypot(s.x - f.x, s.y - f.y)); }
 // un geste dont je suis l'un des deux s'entend en entier

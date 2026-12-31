@@ -14,6 +14,8 @@ export interface Jeu<J extends Present> {
   reprend(ws: WebSocket, jeton: unknown): J | undefined;
   message(j: J, msg: Record<string, unknown>): void;
   quitte(j: J): void;
+  /** T706 : un nouveau venu qui demande le pseudo réservé d'un autre. */
+  pseudoPris(msg: Record<string, unknown>): boolean;
 }
 
 // Une connexion : sans joueur tant qu'elle n'a pas dit `hello`
@@ -38,7 +40,7 @@ export function ouvrirPrises<J extends Present>(server: Server, jeu: Jeu<J>): { 
 
   const sorti = (c: Prise<J>) => { if (c.j && !c.parti) jeu.quitte(c.j); c.parti = true; };
   /** Refus ou renvoi : la raison, puis on ferme. */
-  function refuse(c: Prise<J>, why: 'version' | 'complet' | 'muet' | 'absent' | 'quota'): void {
+  function refuse(c: Prise<J>, why: 'version' | 'complet' | 'muet' | 'absent' | 'quota' | 'pseudo'): void {
     if (c.ws.readyState === 1) c.ws.send(JSON.stringify({ t: 'non', why, v: PROTO }));
     sorti(c);
     c.ws.close(4000, why);
@@ -57,6 +59,7 @@ export function ouvrirPrises<J extends Present>(server: Server, jeu: Jeu<J>): { 
       for (const o of prises) if (o.j === j) { o.j = undefined; o.parti = true; o.ws.terminate(); }
     } else {
       if (octets > LIMITES.plein) { refuse(c, 'quota'); return; }
+      if (jeu.pseudoPris(msg)) { refuse(c, 'pseudo'); return; }
       // par adresse, ce sont les joueurs entrés qui comptent, pas les connexions qui attendent leur tour
       j = c.ip !== undefined && [...prises].filter(o => o.j && o.ip === c.ip).length >= LIMITES.parAdresse ? undefined : jeu.entre(c.ws);
       if (!j) { refuse(c, 'complet'); return; }

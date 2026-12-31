@@ -1,0 +1,20 @@
+{
+ "//": "Écrit par lieu.py clichy --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-515, 1603, -292, 2060],
+ "liste": [
+  {"osm": "w68247750", "nom": "Monument du Maréchal Moncey", "genre": "monument", "x": -458, "y": 2007, "dist": 0, "vu": "oui", "facade": 23, "rang": 1},
+  {"osm": "w68256672", "nom": "Église Saint-André de l'Europe", "genre": "culte", "x": -464, "y": 1757, "dist": 65, "vu": "oui", "facade": 17, "rang": 1},
+  {"osm": "n5313847653", "nom": "Édicule Guimard", "genre": "œuvre", "x": -437, "y": 2030, "dist": 0, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n7768900435", "nom": "Pathé Wepler (côté place)", "genre": "cinéma", "x": -436, "y": 2076, "dist": 8, "vu": "oui", "facade": 28, "rang": 2},
+  {"osm": "n1426999649", "nom": "L'Européen", "genre": "théâtre", "x": -531, "y": 2002, "dist": 15, "vu": "oui", "facade": 16, "rang": 2},
+  {"osm": "n546922441", "nom": "Cinéma des Cinéastes", "genre": "cinéma", "x": -535, "y": 2066, "dist": 43, "vu": "oui", "facade": 20, "rang": 2},
+  {"osm": "w69257479", "nom": "Lycée Jules Ferry", "genre": "connu", "x": -326, "y": 2118, "dist": 52, "vu": "oui", "facade": 89, "rang": 2},
+  {"osm": "w67854851", "nom": "Maison Courmont", "genre": "classé", "x": -368, "y": 1576, "dist": 64, "vu": "oui", "facade": 14, "rang": 2},
+  {"osm": "w1537201811", "nom": "Place de Dublin", "genre": "place", "x": -507, "y": 1643, "dist": 153, "vu": "oui", "facade": 21, "rang": 2},
+  {"osm": "w454667825", "nom": "Place de l’Europe - Simone Veil", "genre": "ouvrage", "x": -506, "y": 1421, "dist": 201, "vu": "oui", "facade": 49, "rang": 2},
+  {"osm": "n2153213591", "nom": "hôtel", "genre": "hôtel", "x": -333, "y": 1657, "dist": 0, "vu": "oui", "facade": 10, "rang": 3},
+  {"osm": "n11037532107", "nom": "Club Montmartre - Cercle de Jeux", "genre": "casino", "x": -416, "y": 1986, "dist": 7, "vu": "oui", "facade": 8, "rang": 3},
+  {"osm": "w69257775", "nom": "hôtel", "genre": "hôtel", "x": -357, "y": 1795, "dist": 13, "vu": "oui", "facade": 12, "rang": 3},
+  {"osm": "n253007449", "nom": "hôtel", "genre": "hôtel", "x": -549, "y": 2016, "dist": 28, "vu": "oui", "facade": 9, "rang": 3},
+  {"osm": "n9542944867", "nom": "Pathé Wepler (côté avenue)", "genre": "cinéma", "x": -500, "y": 2074, "dist": 34, "vu": "oui", "facade": 11, "rang": 3}
+ ]
+}

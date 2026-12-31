@@ -1,0 +1,20 @@
+{
+ "//": "Écrit par lieu.py havre --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-316, 1055, -32, 1254],
+ "liste": [
+  {"osm": "w727994377", "nom": "Gare Saint-Lazare", "genre": "gare", "x": -270, "y": 1243, "dist": 0, "vu": "oui", "facade": 489, "rang": 1},
+  {"osm": "r1069737", "nom": "Hilton Paris Opera", "genre": "hôtel", "x": -216, "y": 1169, "dist": 0, "vu": "oui", "facade": 250, "rang": 1},
+  {"osm": "w69226711", "nom": "Printemps", "genre": "grand magasin", "x": 35, "y": 1110, "dist": 0, "vu": "oui", "facade": 103, "rang": 1},
+  {"osm": "w1004744975", "nom": "Passage du Havre", "genre": "grand magasin", "x": -49, "y": 1175, "dist": 0, "vu": "oui", "facade": 118, "rang": 2},
+  {"osm": "w130541723", "nom": "Lycée Condorcet", "genre": "connu", "x": -27, "y": 1156, "dist": 0, "vu": "oui", "facade": 38, "rang": 2},
+  {"osm": "n8380891118", "nom": "HEMA", "genre": "grand magasin", "x": -65, "y": 1073, "dist": 0, "vu": "oui", "facade": 14, "rang": 2},
+  {"osm": "n817244406", "nom": "Brasserie Mollard", "genre": "classé", "x": -160, "y": 1138, "dist": 0, "vu": "oui", "facade": 11, "rang": 2},
+  {"osm": "n1632535601", "nom": "L'Heure de tous", "genre": "œuvre", "x": -141, "y": 1216, "dist": 0, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n2329096677", "nom": "Consigne à vie", "genre": "œuvre", "x": -284, "y": 1109, "dist": 0, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n1428007259", "nom": "5 Caumartin", "genre": "cinéma", "x": -37, "y": 1228, "dist": 40, "vu": "oui", "facade": 23, "rang": 2},
+  {"osm": "w67733277", "nom": "Lycée général et technologique Racine", "genre": "connu", "x": -416, "y": 1148, "dist": 72, "vu": "oui", "facade": 14, "rang": 2},
+  {"osm": "n12636183283", "nom": "Hôtel du Printemps", "genre": "hôtel", "x": -105, "y": 1093, "dist": 0, "vu": "oui", "facade": 46, "rang": 3},
+  {"osm": "n2153240035", "nom": "Hôtel Londres & New-york", "genre": "hôtel", "x": -136, "y": 1149, "dist": 0, "vu": "oui", "facade": 13, "rang": 3},
+  {"osm": "n7812369948", "nom": "Grand hôtel de Normandie", "genre": "hôtel", "x": -122, "y": 1236, "dist": 0, "vu": "oui", "facade": 9, "rang": 3},
+  {"osm": "n3187045226", "nom": "Espace Bernanos", "genre": "théâtre", "x": -27, "y": 1102, "dist": 13, "vu": "non", "facade": 0, "rang": 3}
+ ]
+}

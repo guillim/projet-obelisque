@@ -1,4 +1,4 @@
-// Le jardin au doigt (Paul, 25 déc.) : sprinter (stick qui tremble, puis bouton), courir droit sur un réverbère, et rouler avec chaque
+// Le jardin au doigt (Paul, 25 déc.) : marcher, courir et sprinter au stick (qui tremble), courir droit sur un réverbère, et rouler avec chaque
 // engin du parc (vélo, rosalie, moto-cross, quad) : MONTER, conduire, tourner, DESCENDRE. Vrais touchers, pas de simulation comptés.
 // Usage : node test/parc.mjs → ../qa/parc/*.jpg ; moins d'une minute.
 import { lancer } from './navigateur.mjs';
@@ -24,16 +24,16 @@ const pas = (n, k = 0) => p.evaluate(([n, k]) => { const r = window.pas(n, k), g
 const photo = n => p.screenshot({ path: `${QA}/${n}.jpg`, type: 'jpeg', quality: 86 });
 const cdp = await p.context().newCDPSession(p), doigts = (type, l) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: l.map(([x, y, id]) => ({ x, y, id })) });
 const J = [120, 280, 1], pousse = async (dx, dy) => { await doigts('touchStart', [J]); await doigts('touchMove', [[J[0] + dx, J[1] + dy, 1]]); }, bouge = (dx, dy) => doigts('touchMove', [[J[0] + dx, J[1] + dy, 1]]), leve = () => doigts('touchEnd', []);
-const centre = id => p.evaluate(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.width, document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('button')?.id]; }, id);
 const poser = (x, y, h) => p.evaluate(a => window.__game.setWalker({ x: a[0], y: a[1], vx: 0, vy: 0, h: a[2] }, a[2]), [x, y, h]);
 const max = { dc: 0, tri: 0 }, voir = r => { max.dc = Math.max(max.dc, r.dc); max.tri = Math.max(max.tri, r.tri); return r; };
 
 await poser(150, 0, 0); await pas(4); await pousse(0, -46); let r = null, bas = 99;
 for (let i = 0; i < 24; i++) { await bouge(i % 3 - 1, -46 + (i % 4) * 4); r = await pas(6); if (i > 13) bas = Math.min(bas, r.v); }
 ok('stick poussé, le pouce tremble : 10 m/s et ça tient', bas > 9.3, bas); voir(await pas(2, 1)); await photo('sprint'); await leve(); r = await pas(40); ok('stick lâché : arrêt', r.v < 0.3 && r.sprint.k === 0, r);
-await poser(150, 0, 0); await pas(4); const S = await centre('sprint'); ok('bouton SPRINT visible, rien dessus', S[2] > 60 && S[3] === 'sprint', S);
-await pousse(0, -26); r = await pas(60); const trot = r.v; await doigts('touchStart', [[J[0], J[1] - 26, 1], [S[0], S[1], 2]]); r = await pas(83);   // le doigt reste sur le bouton : l'appui compte dès le contact
-ok('à demi-stick, le bouton lance le sprint', trot < 5 && r.v > 9.3, [trot, r.v]); await leve(); r = await pas(70); ok('il s’éteint avec le stick', !r.sprint.voulu && r.v < 0.3, r);
+ok('pas de bouton SPRINT', await p.evaluate(() => !document.getElementById('sprint')));
+// 217 pas en tout, comme avant T565 : la suite dépend de l'heure du jeu (plus long, un passant se trouve devant la moto-cross)
+await poser(150, 0, 0); await pas(4); await pousse(0, -16); r = await pas(25); const marche = r.v; await bouge(0, -36); r = await pas(25); const course = r.v; await bouge(0, -52); r = await pas(80); const vite = r.v; await bouge(0, -32); r = await pas(40);
+ok('le stick seul choisit : marche, course, sprint, puis course', marche > 1.2 && marche < 1.8 && course > 5.8 && course < 6.5 && vite > 9.3 && r.v > 5.8 && r.v < 6.5, [marche, course, vite, r.v]); await leve(); r = await pas(43); ok('stick lâché : arrêt', r.v < 0.3, r);
 for (const [nom, x, y, h, loin] of [['réverbère', 398, 129.62, 0, 412], ['arbre', 397, 109.72, 0, 410]]) { await poser(x, y, h); await pas(4); await pousse(0, -52); bas = 99; for (let i = 0; i < 12; i++) { r = await pas(12); if (i > 2) bas = Math.min(bas, r.v); } await leve(); ok(`droit sur un ${nom} : je le contourne sans m’arrêter`, r.x > loin && bas > 4, [r.x, r.y, bas]); }
 
 const prog = () => p.evaluate(() => { const l = window.__game.renderer.info.programs, a = window.progs; window.progs = l.map(q => q.cacheKey); if (a) console.log('nouveaux programmes', JSON.stringify(l.filter(q => !a.includes(q.cacheKey)).map(q => [q.name, q.cacheKey.slice(-160)]))); return l.length; }); await poser(150, 0, -1.57); voir(await pas(6, 1)); const n0 = await prog(); await photo('rangee');

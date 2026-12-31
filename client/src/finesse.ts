@@ -91,8 +91,12 @@ export function calibImage(c: Calib, now: number): { poser: number } | Fin | nul
 // RAPIDE_S premières secondes, un calibrage trop prudent est rattrapé par deux crans à chaque bonne seconde ; la première remontée
 // rapide qui ne tient pas est annulée au bout d'une seconde, et la remontée lente (6 s par cran) reprend.
 export const RAPIDE_S = 30, ATTENTE_HD = 4;
-export interface Garde { monte: Remontee; bas: number; lent: number; age: number; rapide: boolean; saut: number | null; pari: number }
-export const garde = (max: number): Garde => ({ monte: remontee(max), bas: 0, lent: 0, age: 0, rapide: true, saut: null, pari: 0 });
+export interface Garde { monte: Remontee; bas: number; lent: number; age: number; rapide: boolean; saut: number | null; pari: number; base: { r: number; ips: number } | null; tenir: number; treve: number; tenu: number }
+/** Baisse inutile (flou du biathlon, 26 déc.) : si même au plus grossier la cadence n'a pas gagné GAIN_BRIDE, ce ne
+ *  sont pas les pixels qui la limitent (processeur, économie d'énergie à 30 i/s) : la finesse d'avant revient, et ne redescend plus pendant
+ *  TREVE_S secondes (deux fois plus à chaque fois) tant que la cadence reste la même . L'ombre et la foule sont allégées avant, comme toujours. */
+export const TREVE_S = 30;
+export const garde = (max: number): Garde => ({ monte: remontee(max), bas: 0, lent: 0, age: 0, rapide: true, saut: null, pari: 0, base: null, tenir: 0, treve: TREVE_S, tenu: 0 });
 /** T140 : un départ à cadence bridée est un pari, vite réglé :
  *  PARI_S premières secondes toutes lentes : retour au plus grossier d'un coup, puis le garde-fou d'un départ au plus grossier (remis
  *  à neuf : le pari perdu n'est pas une remontée ratée). T444 : les photos, posées avant le départ, sont cachées avec lui (`photos`)
@@ -102,13 +106,14 @@ export const parier = (g: Garde): void => { g.pari = PARI_S; };
 export interface Etat { r: number; min: number; hd: boolean; ombre: boolean; foule: boolean }
 export type Action = { type: 'finesse'; r: number; raison: string; photos?: false } | { type: 'hd' } | { type: 'ombre' } | { type: 'foule' } | null;
 /** Foule réduite par le garde-fou (dernier recours) : promeneurs encore affichés. */
-export const FOULE_REDUITE = 12;
+export const FOULE_REDUITE = 18;
 export function seconde(g: Garde, ips: number, e: Etat): Action {
   if (g.pari) {
     if (ips >= IPS_CIBLE) g.pari = 0;
     else if (!--g.pari) { Object.assign(g, garde(g.monte.plafond)); return { type: 'finesse', r: e.min, raison: 'cadence bridée, pari perdu', photos: false }; }
   }
-  g.age++;
+  g.age++; if (g.tenir > 0 && (Math.abs(ips - g.tenu) > g.tenu * (GAIN_BRIDE - 1) || !--g.tenir)) g.tenir = 0;   // la cadence a changé : ce qui la limitait aussi
+  if (ips >= IPS_CIBLE) g.base = null;
   const lent = ips < IPS_CIBLE, avant = g.saut; g.saut = null;
   g.bas = lent ? g.bas + 1 : 0; g.lent = lent ? g.lent + 1 : 0;
   if (lent && avant !== null) {
@@ -120,14 +125,20 @@ export function seconde(g: Garde, ips: number, e: Etat): Action {
   if (plus !== null) { if (vite) g.saut = e.r; return { type: 'finesse', r: plus, raison: 'remontée' }; }
   if (g.bas < 2) return null;
   if (e.hd && g.lent >= ATTENTE_HD) { g.bas = 0; return { type: 'hd' }; }
-  if (e.r > e.min + 1e-6) {
+  if (!g.tenir && e.r > e.min + 1e-6) {
+    if (!g.base || e.r > g.base.r + 1e-6) g.base = { r: e.r, ips };
     g.bas = 0; descendre(g.monte, e.r);
     return { type: 'finesse', r: Math.max(e.min, e.r - CRAN), raison: 'lenteur' };
   }
   if (e.hd || g.bas < 3) return null;
   g.bas = 0;
   if (e.ombre) return { type: 'ombre' };
-  return e.foule ? { type: 'foule' } : null;
+  if (e.foule) return { type: 'foule' };
+  if (g.base && ips < g.base.ips * GAIN_BRIDE && ips >= IPS_BRIDE && e.r <= e.min + 1e-6) {
+    const r = g.base.r; g.base = null; g.bas = g.lent = 0; g.tenir = g.treve; g.treve *= 2; g.tenu = ips;
+    return { type: 'finesse', r, raison: 'baisse inutile' };
+  }
+  return null;
 }
 
 // Places de personnage complet des foules (T89) selon la finesse : toutes tant qu'elle est à moins de 3 crans du maximum de l'écran,

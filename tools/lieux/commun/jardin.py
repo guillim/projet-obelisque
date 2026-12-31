@@ -4,6 +4,7 @@ découpé (`zones_tuileries_feuil.Feuillage`)."""
 import math
 
 import numpy as np
+from PIL import Image, ImageDraw
 
 from zones_tuileries_feuil import PAV, PAV_FOND, PAV_FOND_A, PAV_H, PAV_L, PAV_LA, uv
 from repere import aire_s, bandes, net
@@ -190,9 +191,30 @@ def haie_basse(G, solide, segs, ferme, e=0.45, h=0.8):
         G.haie((a[0] - u[0] * ea, a[1] - u[1] * ea), (b[0] + u[0] * eb, b[1] + u[1] * eb), e, h)
 
 
-def arceaux(G, solide, g, porte=3.0):
-    """Pelouse bordée d'arceaux de fonte verte, ouverts sur `porte` m au milieu des grands côtés."""
-    for a, b in G.bordure(g, 'arceaux', 0.32, 0.05, [1.1, 1.15, 1.0], porte=porte):
+ARC_L, ARC_H, ARC_M = 256, 64, 1.25                                             # feuille des arceaux : largeur et hauteur en pixels, quatre arceaux
+
+
+def feuille_arceaux():
+    """B909 : les arceaux seuls, en octets nus, pour la matière mélangée `grille-fer`. Sur la feuille des feuillages (un pixel par centimètre, coupée à
+    0,5), leur tube de 2,6 cm crénelait, puis tombait en tirets : dès 6 m quand la finesse baisse, vers 25 m sinon. Tube de 3 cm ici : fondu, il pâlit au loin. Bords haut et bas vides : la répétition ne tire pas de voile au-dessus."""
+    K = 6; vert = (62, 92, 60); im = Image.new('RGBA', (ARC_L * K, ARC_H * K), (*vert, 0)); d = ImageDraw.Draw(im); pas = ARC_L / 4; e = 6
+    for i in range(-2, 5): d.arc([i * pas * K, 3 * K, (i + 1.5) * pas * K, ARC_H * 1.9 * K], 180, 360, fill=(*vert, 255), width=e * K)
+    d.rectangle([0, (ARC_H - 18) * K, ARC_L * K, (ARC_H - 14) * K], fill=(*vert, 255)); d.rectangle([0, (ARC_H - 2) * K, ARC_L * K, ARC_H * K], fill=(*vert, 0))
+    a = np.asarray(im.resize((ARC_L, ARC_H), Image.BOX)).copy(); a[..., :3] = vert; return a.tobytes()
+
+
+class Arceaux(Maille):
+    """Arceaux des pelouses : position, normale, uv, comme la grille du jardin de la place (le ton est dans la feuille), deux faces."""
+    def __init__(self): super().__init__({'position': 3, 'normal': 3, 'uv': 2})
+
+    def pan(self, a, b, h, n, u0):
+        L = math.dist(a, b); U = [(u0 / ARC_M, 1), ((u0 + L) / ARC_M, 1), ((u0 + L) / ARC_M, 0), (u0 / ARC_M, 0)]
+        for s in (1, -1): self.face([(*a, 0), (*b, 0), (*b, h), (*a, h)], (n[0] * s, n[1] * s, 0), uv=U)
+
+
+def arceaux(G, solide, g, porte=3.0, fer=None):
+    """Pelouse bordée d'arceaux de fonte verte, ouverts sur `porte` m au milieu des grands côtés ; `fer` : un maillage `Arceaux`, sinon le feuillage découpé."""
+    for a, b in G.bordure(g, 'arceaux', 0.32, 0.05, [1.1, 1.15, 1.0], porte=porte, pose=fer and fer.pan):
         L = math.dist(a, b)
         if L > 0.8: solide((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, L / 2, 0.04, 'zone-arceaux', 0.32, (b[0] - a[0]) / L, (b[1] - a[1]) / L)
 

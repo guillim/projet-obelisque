@@ -10,10 +10,12 @@ les dessine), tout le reste est dans le paquet. Aucune statue n'est copiée d'un
 import json, math, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-from zones_outils import Ombres, Maille, SH, VERS_SOLEIL, lin
+from zones_outils import Ombres, Maille, SH, VERS_SOLEIL, lin, trancher
 from zones_tuileries_feuil import Feuillage, atlas, couper, H_AT
 import zones_tuileries_statues as ST
-from jardin import FONTE, H_PAR, HERBE, PAVE, PIERRE, PIERRE_B, TERRE, GRAVIER, VERT_B, Bassins, Volumes, arceaux, buis, buvette, haie_basse, massif_solide, mur_balustre, pavillon  # noqa: E402  (tools/lieux/commun)
+import vue_lointaine as VL  # noqa: E402  (tools/lieux/commun)
+from jardin import FONTE, H_PAR, HERBE, PAVE, PIERRE, PIERRE_B, TERRE, GRAVIER, VERT_B, ARC_H, ARC_L, Arceaux, Bassins, Volumes, arceaux, buis, buvette, haie_basse, massif_solide, feuille_arceaux, mur_balustre, pavillon  # noqa: E402  (tools/lieux/commun)
+import arbre_voyelles as AV  # noqa: E402
 from copies import Moules, chaise_loin, modele, socle_statue  # noqa: E402
 from troncs import tronc, tronc_loin, tronc_moyen  # noqa: E402
 from sol_jardin import GRAIN_SABLE, FeuilleJardin, sol_perce  # noqa: E402
@@ -23,6 +25,7 @@ from mobilier_jardin import banc, banc_pierre, caisse, chaise, chaise_basse, cor
 HERE = os.path.dirname(os.path.abspath(__file__))
 X_PLACE = 106.5                      # WORLD.halfW : le sol de la place s'arrête là
 X_COUPE = 322.0                      # le jardin est dessiné en deux moitiés de part et d'autre
+GORGE = 13.5                         # demi-largeur de la porte de `carrousel`, au bout de la Grande Allée
 X_FIN, X_JEU = 600.0, 590.0          # fin de ce que le paquet dessine (le lointain de la place reprend), fin de l'aire de jeu
 H_TER = 3.4              # dessus des terrasses, parapet (4,3 m : le haut du mur de la place, `MUR_TUILERIES`)
 Y_SUD, Y_NORD = -130.0, 157.5        # pied du mur de la terrasse du Bord de l'Eau, muret des Feuillants
@@ -47,6 +50,7 @@ BUIS = [((110.7, 16.15), (116.6, 16.15), 1.45, 1.1, ''), ((109.9, -15.95), (115.
         ((256.42, 91.0), (256.42, 138.0), 0.55, 0.7, ''), ((256.9, 138.0), (271.04, 137.95), 0.4, 0.7, ''), ((270.68, 138.4), (270.68, 157.4), 0.36, 0.7, '')]
 
 PLOMB = (150, 156, 162)                                                             # T320 : urnes de plomb
+ARBRE_VOYELLES = (453.0, -95.0)                                                      # T568 : œuvre protégée, à part (arbre_voyelles.py) ; `None` et rebâtir l'ôte du jeu
 P_STATUE = 34.0                                                                     # T320 : portée (m) de la figure lisse d'une statue
 
 
@@ -86,7 +90,7 @@ def construire(d):
 
     T = Volumes()                           # pierre : terrasses, murs, bassins, pavillons
     F = Volumes(rv=(1.75, 1.6, 1.35))                           # bois, fonte, clôtures
-    G = Feuillage()                         # atlas ajouré : bosquets taillés, haies, bordures
+    G, fer = Feuillage(), Arceaux()          # atlas ajouré : bosquets taillés, haies, bordures
     # ------------------------------------------------------------------ terrasses : murs, parapets, dessus
     dessus_ter = []                         # triangles des dessus, posés sur la feuille de sol
     for p in P_ter:
@@ -118,7 +122,8 @@ def construire(d):
     G.haie_haute((271.0, Y_NORD + 0.9), (X_FIN, Y_NORD + 0.9), 3.4)
     # bordure basse verte d'un mur à l'autre, une lisse et des piquets tous les 3 m : à 0,32 m, elle ne couvre que les semelles d'un
     # joueur qui lui tourne le dos (un treillage à deux lisses de 1,15 m lui barrait les jambes, une caisse le cachait : revue de T192)
-    for y0, y1 in ((Y_SUD, Y_NORD),):
+    # T499 : ouverte sur la Grande Allée, où une barrière à part (`porte-carrousel`) s'enfonce quand la suite du jardin est là
+    for y0, y1 in ((Y_SUD, -GORGE), (GORGE, Y_NORD)):
         F.bloc(X_JEU - 0.64, y0, X_JEU - 0.56, y1, 0.18, 0.26, VERT_B, 'hoe')
         for y in np.arange(y0, y1 + 0.1, 3.0): F.prisme(X_JEU - 0.6, float(y), 0.05, 0.05, 0, 0.32, 4, VERT_B)
         solide(X_JEU - 0.6, (y0 + y1) / 2, 0.05, (y1 - y0) / 2, 'zone-cloture', 0.32)
@@ -197,7 +202,7 @@ def construire(d):
     for e in d['pelouses']:
         g = net(e['s'])
         if len(g) < 3 or not en_jeu(*centre(e)) or max(p[0] for p in g) > X_JEU or (abs(centre(e)[1]) < 90 and 190 < centre(e)[0] < 262): continue      # les parterres du fer à cheval ont leur haie
-        arceaux(G, solide, g)
+        arceaux(G, solide, g, fer=fer)
     for e in d['fleurs']:
         g = net(e['s'])
         if len(g) >= 3 and X_PLACE < centre(e)[0] < X_FIN and abs(centre(e)[1]) < 140: G.bordure(g, 'fleurs', 0.6, 0.1, [1.05, 1.05, 0.95])
@@ -223,10 +228,11 @@ def construire(d):
     modeles = [modele('tronc', BOIS_PLACE, tronc), modele('tronc-moyen', BOIS_PLACE, tronc_moyen), modele('tronc-loin', BOIS_PLACE, tronc_loin), modele('lampe', FONTE_EFFACEE, lampe), modele('chaise', 'vcFlat', chaise),
                modele('chaise-loin', 'vcFlat', chaise_loin), modele('lampe-loin', FONTE_EFFACEE, lampe_loin),
                *[modele('st-' + k, 'z-statue', lambda m, k=k: ST.verser(k, m)) for k in ST.FIGURES]]
+    if ARBRE_VOYELLES: modeles += [modele('arbre-voyelles', 'z-bronze', AV.pres), modele('arbre-voyelles-loin', 'z-bronze', AV.loin)]
     # ce qui a peu de copies ou ne gagne rien à être instancié est cuit dans la pierre ou le mobilier : un appel de dessin de moins par genre
     # T283 : un dernier niveau sans modèle (« '' ») est la portée de la copie : elle rétrécit sur le dernier cinquième, puis n'est plus dessinée
     NIVEAUX = {'tronc': [['tronc-moyen', 14], ['tronc-loin', 32], ['', P_TRONC]], 'chaise': [['chaise-loin', 20], ['', 80]], 'lampe': [['lampe-loin', 45]],
-               **{'st-' + k: [['', P_STATUE]] for k in ST.FIGURES}}                # modèle pris à partir de telle distance (m) du joueur (zones/inst.ts)
+               **{'st-' + k: [['', P_STATUE]] for k in ST.FIGURES}, 'arbre-voyelles': [['arbre-voyelles-loin', 30], ['', 140]]}                # modèle pris à partir de telle distance (m) du joueur (zones/inst.ts)
     CUITS = {'fig-couchee': (T, fig_couchee), 'banc': (F, banc), 'vase': (T, vase), 'banc-pierre': (T, banc_pierre), 'caisse': (F, caisse), 'chaise-basse': (F, chaise_basse), 'corbeille': (F, corbeille), 'urne': (T, urne), **{'socle-' + k: (T, socle_statue(k)) for k in ST.FIGURES}}
     cuire, ombres_obj = Moules().cuire, []
     poses = {m['nom']: [] for m in modeles}; mobilier = []; pris = list(reserve)
@@ -256,6 +262,10 @@ def construire(d):
         else:
             # la figure la moins posée qui n'a pas de jumelle à moins de 45 m ; la taille et le cap varient d'une copie à l'autre
             k = min(FIGS, key=lambda q: (any(p[0] == q and math.hypot(p[1] - x, p[2] - y) < 45 for p in posees), sum(p[0] == q for p in posees), FIGS.index(q)))
+            if ARBRE_VOYELLES and math.dist((x, y), ARBRE_VOYELLES) < 3:                 # T568 : l'arbre de bronze, au lieu d'une figure ; le compte des figures ne bouge pas
+                posees.append((k, x, y)); n_fig += 1; poses['arbre-voyelles'] += [AV.CENTRE[0], 0.0, -AV.CENTRE[1], 0.0, AV.ECHELLE]
+                for s in AV.solides(): solide(*s); pris.append((s[0], s[1], max(s[2], s[3])))
+                ombres_obj += [('p', q, 0.85) for q in AV.ombres(SH)] + [('d', *q, 0.95) for q in AV.pieds()]; continue
             f = ST.FIGURES[k]; e = 0.95 + 0.11 * ((len(posees) * 0.618) % 1); cap = vers + 0.5 * ((len(posees) * 0.37) % 1 - 0.5); posees.append((k, x, y))
             poser('socle-' + k, x, y, cap, 0.6, f['haut'], 'zone-statue', ech=e, z0=f['socle'][1] * e, aussi='st-' + k, ombre=(0.4, 0.4, f['haut'] - 0.3, 0.85), genre='statue', note=k)
         n_fig += 1
@@ -512,16 +522,27 @@ def construire(d):
     n0 = len(G.idx)
     for k, (p, c, zw) in enumerate(EA.plans): G.reflet(c, zw, 105.0 if k == 0 else 40.0, n0)
 
+    # T499 : ce qui dépasse x = 590 est la vue de la suite tant qu'elle n'est pas là : `carrousel` le remplace. Les troncs y sont des prismes.
+    sol, sol_l = trancher(sol, 'x', X_JEU); T, T_l = trancher(T, 'x', X_JEU); G, G_l = trancher(G, 'x', X_JEU); L_ = Volumes(); L_.a, L_.idx = T_l.a, T_l.idx
+    for i in inst:
+        if i['nom'] != 'i-tronc': continue
+        v = [i['poses'][k:k + 5] for k in range(0, len(i['poses']), 5)]; i['poses'] = [q for w in v if w[0] < X_JEU for q in w]
+        for x, z, y, _, e in v:
+            if x >= X_JEU: L_.prisme(x, -y, 0.22 * e, 0.15 * e, z, z + 4.4 * e, 5, (122, 108, 90))
+    # du feuillage, ce qu'on voit d'ici seulement, des deux faces
+    p = np.array(G_l.a['position']).reshape(-1, 3); t = np.array(G_l.idx).reshape(-1, 3); Q = np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1)[t]; yeux = [(x, y, c, 6) for x in (520, 588) for y in (-90, 0, 120) for c in (-35, 0, 35)]; G_l.idx = t[np.maximum(VL.vus(Q, yeux), VL.vus(Q[:, ::-1], yeux)) >= 1].reshape(-1).tolist()
+    porte = Volumes(rv=F.rv); porte.bloc(X_JEU + 0.36, -GORGE, X_JEU + 0.44, GORGE, 0.18, 0.26, VERT_B, 'hoe')
+    for y in np.arange(-GORGE, GORGE + 0.1, 3.0): porte.prisme(X_JEU + 0.4, float(y), 0.05, 0.05, 0, 0.32, 4, VERT_B)
     # deux moitiés, coupées à l'est du bassin : en regardant la place depuis le bassin, tout l'est du jardin sort du champ (B571)
     deux = lambda nom, mat, m: [dict(nom=nom + c, mat=mat, m=k) for c, k in zip(('', '-est'), couper(m, X_COUPE))]
     mailles = [dict(nom='tuileries-sol', mat='z-sol', m=sol, ombre=1), *deux('tuileries-pierre', 'vcFlatP', T), *[dict(e, portee=P_MOBILIER) for e in deux('tuileries-mobilier', 'vcFlat', F)], dict(nom='tuileries-eau', mat='z-eau', m=EA.eau), *deux('tuileries-feuillage', 'z-ajoure', G),
-               dict(nom='tuileries-jet', mat=NAPPE, m=EA.jet, ordre=1)] + modeles
+               dict(nom='tuileries-arceaux', mat='z-fer', m=fer), dict(nom='tuileries-jet', mat=NAPPE, m=EA.jet, ordre=1), dict(nom='loin-carrousel-sol', mat='z-sol', m=sol_l, ombre=1), dict(nom='loin-carrousel-pierre', mat='vcFlatP', m=L_), dict(nom='loin-carrousel-feuillage', mat='z-ajoure', m=G_l), dict(nom='porte-carrousel', mat='vcFlat', m=porte)] + modeles
     textures = [dict(nom='sol', l=Fe.W, h=Fe.H, c=2, data=plein.tobytes(), plans=1, rep=1, aniso=8), dict(nom='sol-c', l=Fe.W // 2, h=Fe.H // 2, c=2, data=demi.tobytes(), plans=1, rep=1, aniso=4),
                 dict(nom='sol-m', l=Fe.W // 2, h=Fe.H // 2, c=4, data=masq.tobytes(), plans=1, rep=1, aniso=1),
                 dict(nom='atlas', l=1024, h=H_AT, c=0, data=atlas()[0], rep=1, aniso=4, srgb=1, type='image/webp'),
-                dict(nom='grain', l=256, h=256, c=1, data=ST.grain(), rep=1, aniso=2)]
+                dict(nom='fer', l=ARC_L, h=ARC_H, c=4, data=feuille_arceaux(), rep=1, aniso=4, srgb=1), dict(nom='grain', l=256, h=256, c=1, data=ST.grain(), rep=1, aniso=2)] + ([dict(nom='ecorce-bronze', l=256, h=256, c=1, data=AV.ecorce(), rep=1, aniso=4)] if ARBRE_VOYELLES else [])
     # l'eau des bassins de la place, plus pâle : un grand miroir calme sous le ciel (photos), pas le vert sombre d'une vasque
-    mats = [dict(nom='z-statue', base=BOIS_PLACE, tex={'uEcorce': 'grain'}), dict(nom='z-ajoure', base=AJOURE, tex={'map': 'atlas'}), dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=SEL), dict(nom='z-eau', base=EAU, tex={}, coul=[round(v, 4) for v in lin((70, 92, 78))], opac=0.38)]
+    mats = [*([dict(nom='z-bronze', base=BOIS_PLACE, tex={'uEcorce': 'ecorce-bronze'})] if ARBRE_VOYELLES else []), dict(nom='z-statue', base=BOIS_PLACE, tex={'uEcorce': 'grain'}), dict(nom='z-ajoure', base=AJOURE, tex={'map': 'atlas'}), dict(nom='z-fer', base='grille-fer', tex={'map': 'fer'}), dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=SEL), dict(nom='z-eau', base=EAU, tex={}, coul=[round(v, 4) for v in lin((70, 92, 78))], opac=0.38)]
     # nombres ronds en binaire (2 mm pour une position) : les octets faibles des flottants sont nuls et le paquet se comprime bien mieux
     # T285 : le feuillage (18 000 triangles de rideaux, de plafonds et de haies) à 1,6 cm près, ses tons à 1/64 : 78 Ko de moins
     PAS = {'position': 512, 'normal': 128, 'uv': 8192, 'color': 256}; PAS_FEUILLES = {'position': 64, 'normal': 128, 'uv': 2048, 'color': 64}

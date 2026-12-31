@@ -23,7 +23,7 @@ const { chantiers } = await import('../src/temporaire');
 
 const scene = new THREE.Scene(); FACADES_LOIN.length = 0;
 buildLointain(scene, SH, 0xc4d4e4, OSM_REF.south.bankY, OSM_REF.south.farBankY);
-const VILLE = ['lointain-ville', 'tuileries-loin', 'lointain-royale'].map(n => scene.getObjectByName(n) as THREE.Mesh);
+const VILLE = ['lointain-ville', 'tuileries-loin', 'louvre-loin', 'lointain-royale'].map(n => scene.getObjectByName(n) as THREE.Mesh);
 /** Parcourt les triangles : sommet, normale unité, v de texture. */
 function triangles(g: THREE.BufferGeometry, f: (s: number[], n: THREE.Vector3, v: number) => void): void {
   const p = g.attributes.position, uv = g.attributes.uv, ix = g.index!, A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();

@@ -1,8 +1,8 @@
 // T481 : le lieu retenu d'une partie solo à la suivante (position et cap, rien d'autre). Logique pure : encodage, lecture d'une
 // valeur qui n'est pas sûre, place libre la plus proche, et quand écrire. Le stockage et le jeu : jeu/souvenir.ts.
 import * as det from '@shared/maths';
-import { fixesPres, horsVoitures, WALKER_R } from '@shared/walker';
-import { STATICS, staticGap } from '@shared/world';
+import { horsVoitures, WALKER_R } from '@shared/walker';
+import { fixesPres, STATICS, staticGap } from '@shared/world';
 import { dansAire, rangEn } from '@shared/zones';
 import type { CarState } from '@shared/car';
 
@@ -26,16 +26,16 @@ export const zoneAbsente = (l: Lieu): boolean => !dansAire(l.x, l.y) && rangEn(l
 const PAS = 0.5, LOIN = 16, CAPS = 16;
 // À distance de tout solide : le repoussement seul (walker.ts) a des points fixes À L'INTÉRIEUR de boîtes qui se chevauchent (les
 // bandes qui remplissent les bassins des Tuileries), un corps poussé de l'une dans l'autre y revient.
-function degage(x: number, y: number): boolean {
+export function degage(x: number, y: number): boolean {
   const pres = fixesPres(x, y);
   for (let k = 0, n = pres ? pres.length : STATICS.length; k < n; k++) if (staticGap(STATICS[pres ? pres[k] : k], x, y) < WALKER_R - 0.01) return false;
   return true;
 }
-/** Point libre (aire de jeu, hors décor et voitures) le plus proche du lieu, à LOIN m au plus ; null : départ habituel. */
-export function placeLibre(l: Lieu, voitures: readonly CarState[]): Lieu | null {
+/** Point libre (aire de jeu, hors décor et voitures) le plus proche du lieu, à `loin` m au plus ; null : départ habituel. */
+export function placeLibre(l: Lieu, voitures: readonly CarState[], loin = LOIN): Lieu | null {
   if (zoneAbsente(l)) return null;
   const s = { x: 0, y: 0, h: l.h, vx: 0, vy: 0 };
-  for (let k = 0; k * PAS <= LOIN; k++) for (let i = 0; i < (k ? CAPS : 1); i++) {
+  for (let k = 0; k * PAS <= loin; k++) for (let i = 0; i < (k ? CAPS : 1); i++) {
     const a = (i / CAPS) * 2 * Math.PI, x = l.x + det.cos(a) * k * PAS, y = l.y + det.sin(a) * k * PAS;
     if (!dansAire(x, y, WALKER_R) || !degage(x, y)) continue;
     s.x = x; s.y = y; horsVoitures(s, voitures);

@@ -19,7 +19,7 @@ await p.evaluate(() => { const g = window.__game; let t = performance.now(); g.n
   const c = g.cabines[4], q = g.devantPorte(c, 0.66); g.setWalker({ x: q.x, y: q.y, vx: 0, vy: 0, h: c.h + Math.PI }, c.h + Math.PI); film(12); g.enter(); film(400, () => g.passage().monde === 'noel'); film(400, () => g.passage().e === null); film(8); });
 
 const me = await p.evaluate(() => { window.__game.menuStade(); film(8); const e = document.getElementById('epreuves'); return { on: e.classList.contains('on'), titres: [...e.querySelectorAll('b')].map(x => x.textContent), pistes: new Set([...e.querySelectorAll('i')].map(x => x.textContent)).size }; });
-ok('le menu propose sprint, individuelle et mass start, chacune sa piste', me.on && me.titres.join() === 'SPRINT,INDIVIDUELLE,MASS START' && me.pistes === 3, me); await img('1-menu');
+ok('le menu propose sprint, individuelle et mass start, chacune sa piste, et l’entraînement au tir', me.on && me.titres.join() === 'SPRINT,INDIVIDUELLE,MASS START,ENTRAÎNEMENT AU TIR' && me.pistes === 4, me); await img('1-menu');
 
 // mass start entière
 const d = await p.evaluate(() => { const g = window.__game; document.querySelector('#epreuves button[data-k="2"]').click(); film(40); const s = g.stade(), x0 = g.walker.x; touche('KeyW', true); pas(120); const bouge = Math.abs(g.walker.x - x0); return { ph: s.moi.ph, rivaux: s.rivaux.length, corps: s.corps, bouge }; });

@@ -1,0 +1,268 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {
+   "osm": "w68247750",
+   "nom": "Monument du Maréchal Moncey",
+   "x": -458,
+   "y": 2007,
+   "rang": 1,
+   "etat": "fait",
+   "traits": [
+    "haut piédestal rond de pierre à bas-relief",
+    "Ville de Paris drapée, hampe levée, en bronze sombre",
+    "maréchal l'épée au sol, blessé et canon"
+   ],
+   "sources": [
+    "OpenStreetMap, relevé du 27 déc. 2026",
+    "Panoramax (instance OSM France) a637d124, 599e867b, e591c8b3 ; cinéma et édicule non vus"
+   ],
+   "piece": "tools/lieux/commun/moncey.py def monument"
+  },
+  {
+   "osm": "w68256672",
+   "nom": "Église Saint-André de l'Europe",
+   "x": -464,
+   "y": 1757,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap, relevé du 27 déc. 2026",
+    "Panoramax (instance OSM France) a637d124, 599e867b, e591c8b3 ; cinéma et édicule non vus"
+   ],
+   "raison": "à plus de 150 m à l'ouest de la rue, derrière les immeubles : aucune vue vérifiée"
+  },
+  {
+   "osm": "n5313847653",
+   "nom": "Édicule Guimard",
+   "x": -437,
+   "y": 2030,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "fonte verte en tiges végétales",
+    "panneau du métro en haut",
+    "garde-corps à écussons"
+   ],
+   "sources": [
+    "OpenStreetMap, relevé du 27 déc. 2026",
+    "Panoramax (instance OSM France) a637d124, 599e867b, e591c8b3 ; cinéma et édicule non vus",
+    "T624 : entourages posés à leur place et vus à la caméra du jeu, dessin jamais comparé à une photo (tools/lieux/commun/clichy.py def p_guimard)",
+    "T661 : Panoramax c26bc53d et 0a57be52 (mars 2025) regardées, la fonte n'y est pas visible (bouche bâchée, panneau au bord du cadre) : dessin inchangé"
+   ],
+   "tache": "T617",
+   "cout": "une pièce à part"
+  },
+  {
+   "osm": "n7768900435",
+   "nom": "Pathé Wepler (côté place)",
+   "x": -436,
+   "y": 2076,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "grande façade de panneaux gris pâle",
+    "marquise sur le trottoir, nom de jeu en grandes lettres",
+    "rangée de cadres d'affiches, sans affiche réelle"
+   ],
+   "sources": [
+    "OpenStreetMap, relevé du 27 déc. 2026",
+    "Panoramax (instance OSM France) a637d124, 599e867b, e591c8b3 ; cinéma et édicule non vus",
+    "Panoramax 3b14099f (T621) ; T661 : dessiné, vu à la caméra du jeu depuis l'est de la place"
+   ],
+   "piece": "tools/lieux/commun/clichy.py def immeubles_pierre"
+  },
+  {
+   "osm": "n1426999649",
+   "nom": "L'Européen",
+   "x": -531,
+   "y": 2002,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap, relevé du 27 déc. 2026",
+    "Panoramax (instance OSM France) a637d124, 599e867b, e591c8b3 ; cinéma et édicule non vus"
+   ],
+   "raison": "au-delà de l'aire, derrière des fronts ou au fond d'une amorce fermée"
+  },
+  {
+   "osm": "n546922441",
+   "nom": "Cinéma des Cinéastes",
+   "x": -535,
+   "y": 2066,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap, relevé du 27 déc. 2026",
+    "Panoramax (instance OSM France) a637d124, 599e867b, e591c8b3 ; cinéma et édicule non vus"
+   ],
+   "raison": "au-delà de l'aire, derrière des fronts ou au fond d'une amorce fermée"
+  },
+  {
+   "osm": "w69257479",
+   "nom": "Lycée Jules Ferry",
+   "x": -326,
+   "y": 2118,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap, relevé du 27 déc. 2026",
+    "Panoramax (instance OSM France) a637d124, 599e867b, e591c8b3 ; cinéma et édicule non vus"
+   ],
+   "raison": "au-delà de l'aire, derrière des fronts ou au fond d'une amorce fermée"
+  },
+  {
+   "osm": "w67854851",
+   "nom": "Maison Courmont",
+   "x": -368,
+   "y": 1576,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap, relevé du 27 déc. 2026",
+    "Panoramax (instance OSM France) a637d124, 599e867b, e591c8b3 ; cinéma et édicule non vus"
+   ],
+   "raison": "avant la porte du lieu : appartient au lieu amsterdam ou à la place de l'Europe"
+  },
+  {
+   "osm": "w1537201811",
+   "nom": "Place de Dublin",
+   "x": -507,
+   "y": 1643,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap, relevé du 27 déc. 2026",
+    "Panoramax (instance OSM France) a637d124, 599e867b, e591c8b3 ; cinéma et édicule non vus"
+   ],
+   "raison": "avant la porte du lieu : appartient au lieu amsterdam ou à la place de l'Europe"
+  },
+  {
+   "osm": "w454667825",
+   "nom": "Place de l’Europe - Simone Veil",
+   "x": -506,
+   "y": 1421,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap, relevé du 27 déc. 2026",
+    "Panoramax (instance OSM France) a637d124, 599e867b, e591c8b3 ; cinéma et édicule non vus"
+   ],
+   "raison": "avant la porte du lieu : appartient au lieu amsterdam ou à la place de l'Europe"
+  },
+  {
+   "osm": "n2153213591",
+   "nom": "hôtel",
+   "x": -333,
+   "y": 1657,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap, relevé du 27 déc. 2026",
+    "Panoramax (instance OSM France) a637d124, 599e867b, e591c8b3 ; cinéma et édicule non vus"
+   ],
+   "raison": "façade d'hôtel, de jeux ou de cinéma courante à cette distance, rien de vérifié"
+  },
+  {
+   "osm": "n11037532107",
+   "nom": "Club Montmartre - Cercle de Jeux",
+   "x": -416,
+   "y": 1986,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap, relevé du 27 déc. 2026",
+    "Panoramax (instance OSM France) a637d124, 599e867b, e591c8b3 ; cinéma et édicule non vus"
+   ],
+   "raison": "façade d'hôtel, de jeux ou de cinéma courante à cette distance, rien de vérifié"
+  },
+  {
+   "osm": "w69257775",
+   "nom": "hôtel",
+   "x": -357,
+   "y": 1795,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap, relevé du 27 déc. 2026",
+    "Panoramax (instance OSM France) a637d124, 599e867b, e591c8b3 ; cinéma et édicule non vus"
+   ],
+   "raison": "façade d'hôtel, de jeux ou de cinéma courante à cette distance, rien de vérifié"
+  },
+  {
+   "osm": "n253007449",
+   "nom": "hôtel",
+   "x": -549,
+   "y": 2016,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap, relevé du 27 déc. 2026",
+    "Panoramax (instance OSM France) a637d124, 599e867b, e591c8b3 ; cinéma et édicule non vus"
+   ],
+   "raison": "façade d'hôtel, de jeux ou de cinéma courante à cette distance, rien de vérifié"
+  },
+  {
+   "osm": "n9542944867",
+   "nom": "Pathé Wepler (côté avenue)",
+   "x": -500,
+   "y": 2074,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap, relevé du 27 déc. 2026",
+    "Panoramax (instance OSM France) a637d124, 599e867b, e591c8b3 ; cinéma et édicule non vus"
+   ],
+   "raison": "façade d'hôtel, de jeux ou de cinéma courante à cette distance, rien de vérifié"
+  },
+  {
+   "nom": "Brasserie Wepler",
+   "x": -455,
+   "y": 2050,
+   "etat": "fait",
+   "rang": 1,
+   "traits": [
+    "longs stores rouges à médaillons blancs",
+    "terrasse sur le trottoir",
+    "banc d'huîtres"
+   ],
+   "sources": [
+    "OpenStreetMap, relevé du 27 déc. 2026",
+    "Panoramax (instance OSM France) a637d124, 599e867b, e591c8b3 ; cinéma et édicule non vus",
+    "T661 : nom de jeu sur un bandeau au-dessus de la véranda, tables devant le store du milieu ; ni médaillons ni banc d'huîtres",
+    "T668b : vue à la caméra du jeu depuis la place, à 27 m (-445 ; 2025, cap 112) : devanture rouge sur toute la longueur, bandeau au nom du jeu (non relu lettre à lettre à cette taille), stores, terrasse ; se reconnaît comme la grande brasserie de la place. Toujours ni médaillons ni banc d'huîtres"
+   ],
+   "piece": "tools/lieux/commun/clichy.py def immeubles_pierre"
+  },
+  {
+   "nom": "Immeubles d'angle de la place",
+   "x": -485,
+   "y": 1975,
+   "etat": "à faire",
+   "rang": 2,
+   "tache": "T617",
+   "cout": "une pièce à part",
+   "traits": [
+    "pan coupé face à la place",
+    "balcons filants",
+    "façades blanc crème, toits d'ardoise"
+   ],
+   "sources": [
+    "OpenStreetMap, relevé du 27 déc. 2026",
+    "Panoramax (instance OSM France) a637d124, 599e867b, e591c8b3 ; cinéma et édicule non vus"
+   ]
+  }
+ ]
+}

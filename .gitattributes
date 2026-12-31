@@ -3,3 +3,5 @@ PROGRESS.md merge=union
 PLAN-archive.md merge=union
 client/public/tex/*.ktx2.txt binary
 shared/lieux/index.ts merge=union
+tools/lieux/commun/metiers.json merge=union
+shared/lieux/metiers.ts merge=union

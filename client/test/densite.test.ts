@@ -12,7 +12,8 @@ import { ARRETS, MOUCHETIS, tirerMouchetis } from '../src/densite';
 const vu = vi.hoisted(() => ({ sol: [] as string[], ecarts: 0, calculs: 0, noter: false }));
 vi.mock('@shared/world', async original => {
   const W = await original<typeof import('@shared/world')>();
-  return { ...W, surfaceAt: (x: number, y: number) => { if (vu.noter) vu.sol.push(`${x},${y}`); return W.surfaceAt(x, y); }, staticGap: (b: Parameters<typeof W.staticGap>[0], x: number, y: number) => { vu.ecarts++; return W.staticGap(b, x, y); } };
+  const lit = (f: typeof W.surfaceAt) => (x: number, y: number) => { if (vu.noter) vu.sol.push(`${x},${y}`); return f(x, y); };
+  return { ...W, surfaceAt: lit(W.surfaceAt), surfaceSansSorties: lit(W.surfaceSansSorties), staticGap: (b: Parameters<typeof W.staticGap>[0], x: number, y: number) => { vu.ecarts++; return W.staticGap(b, x, y); } };
 });
 vi.mock('@shared/maths', async original => Object.fromEntries(Object.entries(await original<object>())
   .map(([k, f]) => [k, typeof f === 'function' ? (...a: unknown[]) => { vu.calculs++; return (f as (...a: unknown[]) => unknown)(...a); } : f])));

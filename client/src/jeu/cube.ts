@@ -36,6 +36,8 @@ export function imageCube(x: number, y: number): void {
 // suivi du cap, le même qu'au sol, y déplaçait l'image de 0,41 m par pas à chaque demi-tour.
 const VERS = 18, RETOUR = 8, PRES = 9.2;
 let recul = 1;
+/** T1120 : autour du cube et dessus, la caméra à pied garde sa vue large et centrée (ses mouvements y sont réglés pour elle). */
+export const presDuCube = (x: number, y: number): boolean => Math.abs(x - CUBE.x) < CUBE_DEMI + 8 && Math.abs(y - CUBE.y) < CUBE_DEMI + 8 && cubePose();
 /** `pos` : la caméra voulue (repère de la scène), déplacée s'il le faut ; (x, y) : le joueur, `pieds` : sa vraie hauteur (m). On juge
  *  sur ses pieds, pas sur le point que la caméra suit (lissé, en retard dans une chute) : dans un saut du sommet ils passent sous
  *  l'arête 0,2 s avant la tête, et la caméra a ce temps d'avance pour venir se loger dans le cube. */

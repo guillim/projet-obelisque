@@ -23,7 +23,7 @@ const dedans = (s: SolidShape, x: number, y: number) => s.kind === 'circle' ? Ma
   : Math.abs((x - s.x) * (s.ca ?? 1) + (y - s.y) * (s.sa ?? 0)) < s.hw && Math.abs((y - s.y) * (s.ca ?? 1) - (x - s.x) * (s.sa ?? 0)) < s.hh;
 
 describe('gens assis', () => {
-  it.each([['tuileries', ASSIS_JARDIN], ['royale', ASSIS_RUE]] as const)('%s : chacun sur un siège du paquet, à 1,2 m des autres, les pieds libres', async (nom, n) => {
+  it.each([['tuileries', ASSIS_JARDIN], ['madeleine', ASSIS_RUE]] as const)('%s : chacun sur un siège du paquet, à 1,2 m des autres, les pieds libres', async (nom, n) => {
     const { p } = await lire(nom), avant = p.sim.solides.slice(), a = asseoir(p.sim, p.vie, p.inst);
     expect(a.length).toBe(n);
     for (const [k, q] of a.entries()) {
@@ -39,7 +39,7 @@ describe('gens assis', () => {
       expect(a.some(o => Math.hypot(o.x - q.x - q.ux * s, o.y - q.y - q.uy * s) < 0.55), `${q.x},${q.y}`).toBe(false);
   });
   it('le joueur qui marche droit sur quelqu\'un s\'arrête avant ses pieds (témoin : sans le rond des jambes, il leur marche dessus)', async () => {
-    const { cat, p } = await lire('royale'), a = asseoir(p.sim, p.vie, p.inst), q = a.find(o => Math.cos(o.h) > 0.9)!;
+    const { cat, p } = await lire('madeleine'), a = asseoir(p.sim, p.vie, p.inst), q = a.find(o => Math.cos(o.h) > 0.9)!;
     const approcher = () => {
       ouvrirZone(p.sim, cat.porte);
       try { const w = makeWalker(q.x + 4, q.y, Math.PI); for (let i = 0; i < 300; i++) stepWalker(w, -1, 0, DEFAULT_WALKER, [], 1 / 60); return w.x - q.x; } finally { fermerZone(cat.nom, cat.porte); }
@@ -52,7 +52,7 @@ describe('gens assis', () => {
 });
 
 /** La foule du jeu avec les passants et les gens assis d'une zone posés dessus. */
-async function monter(nom: 'tuileries' | 'royale') {
+async function monter(nom: 'tuileries' | 'madeleine') {
   // comme en jeu : l'humeur est lue sur la place avant qu'aucune zone n'arrive
   const { cat, p } = await lire(nom), siennes = p.sim.solides.slice(), a = asseoir(p.sim, p.vie, p.inst), peuple = peupler(p.sim, p.vie, cat);
   peuple.assis = a;
@@ -65,7 +65,7 @@ const jeu = (s: SolidShape, x: number, y: number) => {
   return du > 0 && dv > 0 ? Math.hypot(du, dv) : Math.max(du, dv);
 };
 
-describe.each(['tuileries', 'royale'] as const)('gens assis dans la foule, %s', nom => {
+describe.each(['tuileries', 'madeleine'] as const)('gens assis dans la foule, %s', nom => {
   it('membres de la foule, visés par le coup de poing, le coup de pied et la prise comme quelqu\'un debout', async () => {
     const { c, a, base } = await monter(nom);
     const k = 0, i = base + k, s = a[k];

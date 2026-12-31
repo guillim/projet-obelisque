@@ -2,8 +2,9 @@
 // ne finit ni la poitrine ni la tête dedans, sur le dos comme à plat ventre. Mêmes règles pour tous les corps. Les voitures sont
 // traitées à part (contacts.ts), le joueur et le promeneur à pied restent des cercles (walker.ts, pushFromProps).
 import * as det from './maths';
-import { collideStatics, fixesPres, WALKER_R } from './walker';
-import { boxU, boxV, halfX, halfY, leveesLisses, mobilierPres, propNearest, pushFromProps, staticGap, revSolides, STATICS, turnX, turnY, type Prop, type StaticShape } from './world';
+import { collideStatics, WALKER_R } from './walker';
+import { hauteurPente } from './pentes';
+import { fixesPres, boxU, boxV, halfX, halfY, leveesLisses, mobilierPres, propNearest, pushFromProps, staticGap, revSolides, STATICS, turnX, turnY, type Prop, type StaticShape } from './world';
 import type { Ped } from './peds';
 import { bornerCorps, dansAire } from './zones';
 
@@ -132,7 +133,8 @@ function pose(p: Ped, r: Pose): void {
 /** Le corps allongé (tilt > 0) sort de ce qu'il traverse : il recule, et s'il n'a pas la place, pivote pour se ranger à côté. Coincé entre
  *  deux obstacles qui le renvoient l'un vers l'autre, il s'arrête à la meilleure place trouvée. */
 export function degage(p: Ped, props: Prop[] | undefined, dt: number): void {
-  if (p.tilt <= 0 || p.duo !== 0 || auRepos(p)) return;
+  // T594 : tombé sur une pente, il y reste : le solide de son pied ne le chasse pas
+  if (p.tilt <= 0 || p.duo !== 0 || auRepos(p) || p.st.z !== undefined && hauteurPente(p.st.x, p.st.y) > 0) return;
   const s = p.st, r = poses.get(p); if (!r) return;
   // titube ou se fend en se relevant : le pas n'est pas celui d'un corps à terre, il recule seulement
   if (!r.neuf) { releve(s.x, s.y, props); recule(p, props, dt); return; }
@@ -202,7 +204,7 @@ function recule(p: Ped, props: Prop[] | undefined, dt: number): void {
   for (let n = 0; n < 3 && reste > 1e-4 && pire.pen > 0.005; n++) {
     const d = Math.min(reste, pire.pen), ux = pire.dx, uy = pire.dy, x0 = s.x, y0 = s.y;
     s.x += ux * d; s.y += uy * d; reste -= d;
-    collideStatics(s); if (props) pushFromProps(props, s, RACINE_R);
+    collideStatics(s, x0, y0); if (props) pushFromProps(props, s, RACINE_R);
     // sa vitesse vers l'obstacle s'arrête là
     const vn = s.vx * ux + s.vy * uy; if (vn < 0) { s.vx -= vn * ux; s.vy -= vn * uy; }
     if (det.hypot(s.x - x0, s.y - y0) < d * 0.5) break;

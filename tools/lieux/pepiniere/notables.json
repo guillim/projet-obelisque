@@ -1,0 +1,169 @@
+{
+  "//": "Tenu à la main (docs/lieux/notables.md)",
+  "liste": [
+    {
+      "osm": "r1069978",
+      "nom": "Caserne de la Pépinière",
+      "x": -497,
+      "y": 981,
+      "rang": 1,
+      "etat": "fait",
+      "traits": [
+        "refends au rez-de-chaussée, arcs surbaissés à clé",
+        "deux étages bas à petits bois, lucarnes de pierre",
+        "trois grandes portes sombres rue de Laborde"
+      ],
+      "sources": [
+        "docs/details-augustin.md"
+      ],
+      "piece": "tools/lieux/commun/cercle.py def caserne"
+    },
+    {
+      "osm": "w67725937",
+      "nom": "Centre Culturel Coréen",
+      "x": -441,
+      "y": 991,
+      "rang": 3,
+      "etat": "rien de particulier",
+      "traits": [],
+      "sources": [
+        "https://www.sortiraparis.com/lieux/61469-centre-culturel-coreen"
+      ],
+      "raison": "le centre a déménagé rue La Boétie en novembre 2019 (presse, recherche du 27 déc.) : immeuble courant aujourd'hui"
+    },
+    {
+      "nom": "Cercle national des armées (angles et front rue de la Pépinière)",
+      "x": -529,
+      "y": 955,
+      "rang": 1,
+      "etat": "fait",
+      "piece": "tools/lieux/commun/cercle.py def cercle",
+      "traits": [
+        "angle arrondi à baies cintrées et œils ronds",
+        "stores bordeaux",
+        "dôme carré d'ardoise"
+      ],
+      "sources": [
+        "docs/details-augustin.md"
+      ],
+      "osm": "w67725906"
+    },
+    {
+      "nom": "Entourage Guimard, métro Saint-Lazare",
+      "x": -210,
+      "y": 1045,
+      "rang": 1,
+      "etat": "fait",
+      "traits": [
+        "balustrade de fonte à écussons, vert bronze",
+        "deux candélabres à bouton orangé",
+        "enseigne jaune entre eux (sans lettres)"
+      ],
+      "sources": [
+        "Mérimée PA00088872 (entourage, angle rue de Rome et rue de l'Arcade)",
+        "photos Panoramax 2024-06 à 2025-07 (rambarde basse vue, candélabres non lus)"
+      ],
+      "piece": "tools/lieux/commun/pepiniere.py def p_guimard",
+      "osm": "n5313859514"
+    },
+    {
+      "nom": "Gare Saint-Lazare, au bout de la rue de la Pépinière",
+      "x": -262,
+      "y": 1130,
+      "rang": 1,
+      "etat": "fait",
+      "traits": [
+        "façade de pierre à grandes baies",
+        "horloge",
+        "comble d'ardoise"
+      ],
+      "sources": [
+        "docs/details-pepiniere.md",
+        "OpenStreetMap (ODbL)"
+      ],
+      "piece": "tools/lieux/pepiniere/fiche.json yeux_aussi"
+    },
+    {
+      "osm": "n4070148957",
+      "nom": "Le Belleval, restaurant",
+      "x": -405,
+      "y": 1003,
+      "rang": 2,
+      "etat": "fait",
+      "traits": [
+        "bois vert très sombre à petits bois",
+        "capitales blanches sur le bandeau",
+        "banquettes en vitrine"
+      ],
+      "sources": [
+        "docs/details-pepiniere.md (photo 2025-07)"
+      ],
+      "piece": "tools/lieux/commun/boutiques_pepiniere.py p-belvalon"
+    },
+    {
+      "osm": "n14097587849",
+      "nom": "NVO987 (association, 44 rue Pasquier)",
+      "x": -263,
+      "y": 1028,
+      "rang": 3,
+      "etat": "rien de particulier",
+      "traits": [],
+      "sources": [
+        "docs/details-pepiniere.md"
+      ],
+      "raison": "bureau d'association en étage, rue Pasquier, à 29 m de l'aire : rien dehors, et la rue Pasquier est fermée"
+    },
+    {
+      "osm": "n12236167336",
+      "nom": "Consulat général de Côte d'Ivoire",
+      "x": -386,
+      "y": 987,
+      "rang": 3,
+      "etat": "rien de particulier",
+      "traits": [],
+      "sources": [
+        "docs/details-pepiniere.md"
+      ],
+      "raison": "immeuble courant ; sa porte sombre, sa plaque et un drapeau uni au balcon sont dessinés (p-consulat)"
+    },
+    {
+      "osm": "w67637716",
+      "nom": "hôtel (Océanic)",
+      "x": -372,
+      "y": 985,
+      "rang": 3,
+      "etat": "rien de particulier",
+      "traits": [],
+      "sources": [
+        "docs/details-pepiniere.md"
+      ],
+      "raison": "immeuble courant ; sa marquise grise et sa bannière sont dessinées (p-atlantoise)"
+    },
+    {
+      "osm": "n5073615278",
+      "nom": "hôtel, 3 rue du Rocher",
+      "x": -339,
+      "y": 1076,
+      "rang": 3,
+      "etat": "pas visible",
+      "traits": [],
+      "sources": [
+        "docs/details-pepiniere.md"
+      ],
+      "raison": "rue du Rocher, fermée, à 19 m de l'aire : aucune façade vue d'où l'on marche (calcul de --notables)"
+    },
+    {
+      "osm": "n13277553485",
+      "nom": "hôtel, rue Pasquier",
+      "x": -281,
+      "y": 1019,
+      "rang": 3,
+      "etat": "pas visible",
+      "traits": [],
+      "sources": [
+        "docs/details-pepiniere.md"
+      ],
+      "raison": "rue Pasquier, fermée, à 21 m de l'aire : aucune façade vue d'où l'on marche (calcul de --notables)"
+    }
+  ]
+}

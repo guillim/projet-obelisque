@@ -1,0 +1,453 @@
+{
+  "//": "Tenu à la main (docs/lieux/notables.md)",
+  "liste": [
+    {
+      "osm": "w54175774",
+      "nom": "Place Vendôme",
+      "x": 455,
+      "y": 466,
+      "rang": 1,
+      "etat": "fait",
+      "traits": [
+        "octogone à pans coupés",
+        "sol de granit et bornes d'acier",
+        "candélabres de bronze"
+      ],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024"
+      ],
+      "piece": "tools/lieux/commun/vendome.py Ordonnance"
+    },
+    {
+      "osm": "w54175248",
+      "nom": "Hôtel Crozat",
+      "x": 325,
+      "y": 533,
+      "rang": 1,
+      "etat": "fait",
+      "traits": [
+        "deux niveaux sous pilastres géants",
+        "rez-de-chaussée à arcades",
+        "comble d'ardoise à lucarnes"
+      ],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024"
+      ],
+      "piece": "tools/lieux/commun/vendome.py Ordonnance"
+    },
+    {
+      "osm": "w54175264",
+      "nom": "Hôtel de Gramont",
+      "x": 389,
+      "y": 496,
+      "rang": 1,
+      "etat": "fait",
+      "traits": [
+        "grand hôtel du n° 15, stores blancs",
+        "arcades",
+        "enseigne inventée, jamais le vrai nom"
+      ],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024"
+      ],
+      "piece": "tools/lieux/commun/vendome.py Ordonnance"
+    },
+    {
+      "osm": "w54173706",
+      "nom": "Hôtel de France et de Choiseul",
+      "x": 385,
+      "y": 323,
+      "rang": 3,
+      "etat": "pas visible",
+      "traits": [
+        "immeuble classé (étiquette du relevé)",
+        "façade sur la rue Saint-Honoré, hors de l'aire",
+        "aucune pièce à lui dans le paquet"
+      ],
+      "sources": [
+        "OpenStreetMap (étiquettes du relevé)"
+      ],
+      "raison": "x 385, à 36 m à l'ouest du bord de l'aire (rue de Castiglione), comme son voisin (328 ; 349) ; lecture à plat du plan. Marqué « fait » par erreur en T692 : rien de lui n'est dessiné (T693)"
+    },
+    {
+      "osm": "w148573267",
+      "nom": "Hôtel de Bourvallais",
+      "x": 340,
+      "y": 469,
+      "rang": 1,
+      "etat": "fait",
+      "traits": [
+        "drapeaux tricolores au balcon",
+        "plaque « Ministère de la Justice »",
+        "avant-corps à fronton"
+      ],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024",
+        "capture du 27/12/2026 à 12 m : drapeaux, porte de chêne, plaque « Chancellerie », potelets à chaîne (T690)"
+      ],
+      "piece": "tools/lieux/commun/vendome.py def p_chancellerie"
+    },
+    {
+      "osm": "r542286",
+      "nom": "Hôtel de Ségur",
+      "x": 521,
+      "y": 571,
+      "rang": 1,
+      "etat": "fait",
+      "traits": [
+        "deux niveaux sous pilastres géants",
+        "rez-de-chaussée à arcades",
+        "comble d'ardoise à lucarnes"
+      ],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024"
+      ],
+      "piece": "tools/lieux/commun/vendome.py Ordonnance"
+    },
+    {
+      "osm": "w227762241",
+      "nom": "Colonne Vendôme",
+      "x": 452,
+      "y": 465,
+      "rang": 1,
+      "etat": "fait",
+      "traits": [
+        "fût de bronze vert à relief en spirale (22 tours, soldats, cavaliers, canons)",
+        "statue drapée sur lanternon à dôme, plate-forme à garde-corps",
+        "piédestal carré à trophées, aigles et guirlandes aux angles, grille autour"
+      ],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024",
+        "Panoramax, immergis, 06/2024 : deux vues du piédestal et du bas du fût (T660)"
+      ],
+      "piece": "tools/lieux/commun/colonne_vendome.py def pieces"
+    },
+    {
+      "osm": "r542353",
+      "nom": "Hôtel d'Évreux",
+      "x": 335,
+      "y": 577,
+      "rang": 1,
+      "etat": "fait",
+      "traits": [
+        "deux niveaux sous pilastres géants",
+        "rez-de-chaussée à arcades",
+        "comble d'ardoise à lucarnes"
+      ],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024"
+      ],
+      "piece": "tools/lieux/commun/vendome.py Ordonnance"
+    },
+    {
+      "osm": "r542284",
+      "nom": "Ancien hôtel de Latour-Maubourg",
+      "x": 557,
+      "y": 415,
+      "rang": 1,
+      "etat": "fait",
+      "traits": [
+        "deux niveaux sous pilastres géants",
+        "rez-de-chaussée à arcades",
+        "comble d'ardoise à lucarnes"
+      ],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024"
+      ],
+      "piece": "tools/lieux/commun/vendome.py Ordonnance"
+    },
+    {
+      "osm": "w54175277",
+      "nom": "Hôtel de Fontpertuis",
+      "x": 424,
+      "y": 555,
+      "rang": 1,
+      "etat": "fait",
+      "traits": [
+        "deux niveaux sous pilastres géants",
+        "rez-de-chaussée à arcades",
+        "comble d'ardoise à lucarnes"
+      ],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024"
+      ],
+      "piece": "tools/lieux/commun/vendome.py Ordonnance"
+    },
+    {
+      "osm": "n12891894801",
+      "nom": "Ministère de la Justice",
+      "x": 389,
+      "y": 463,
+      "rang": 2,
+      "etat": "fait",
+      "traits": [
+        "plaque",
+        "drapeaux",
+        "porte cochère"
+      ],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024",
+        "capture du 27/12/2026 à 12 m : drapeaux, porte de chêne, plaque « Chancellerie », potelets à chaîne (T690)"
+      ],
+      "piece": "tools/lieux/commun/vendome.py def p_chancellerie"
+    },
+    {
+      "osm": "r542287",
+      "nom": "Hôtel de Nocé",
+      "x": 484,
+      "y": 547,
+      "rang": 2,
+      "etat": "fait",
+      "traits": [
+        "deux niveaux sous pilastres géants",
+        "rez-de-chaussée à arcades",
+        "comble d'ardoise à lucarnes"
+      ],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024"
+      ],
+      "piece": "tools/lieux/commun/vendome.py Ordonnance"
+    },
+    {
+      "osm": "w54175280",
+      "nom": "Hôtel de Boullongne",
+      "x": 442,
+      "y": 549,
+      "rang": 2,
+      "etat": "fait",
+      "traits": [
+        "deux niveaux sous pilastres géants",
+        "rez-de-chaussée à arcades",
+        "comble d'ardoise à lucarnes"
+      ],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024"
+      ],
+      "piece": "tools/lieux/commun/vendome.py Ordonnance"
+    },
+    {
+      "osm": "r542285",
+      "nom": "Hôtel Delpech de Chaunot",
+      "x": 534,
+      "y": 383,
+      "rang": 2,
+      "etat": "fait",
+      "traits": [
+        "deux niveaux sous pilastres géants",
+        "rez-de-chaussée à arcades",
+        "comble d'ardoise à lucarnes"
+      ],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024"
+      ],
+      "piece": "tools/lieux/commun/vendome.py Ordonnance"
+    },
+    {
+      "osm": "n5029945222",
+      "nom": "restaurant, 228 Rue de Rivoli",
+      "x": 478,
+      "y": 206,
+      "rang": 3,
+      "etat": "rien de particulier",
+      "traits": [],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024"
+      ],
+      "raison": "hôtel ou restaurant ordinaire, au sud de la porte ou dans la travée commune ; aucune façade à part vue (relevé, non photographié)"
+    },
+    {
+      "osm": "r542283",
+      "nom": "Hôtel Moufle",
+      "x": 547,
+      "y": 472,
+      "rang": 2,
+      "etat": "fait",
+      "traits": [
+        "deux niveaux sous pilastres géants",
+        "rez-de-chaussée à arcades",
+        "comble d'ardoise à lucarnes"
+      ],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024"
+      ],
+      "piece": "tools/lieux/commun/vendome.py Ordonnance"
+    },
+    {
+      "osm": "w54170984",
+      "nom": "Hôtel Gaillard de la Bouëxière",
+      "x": 482,
+      "y": 565,
+      "rang": 2,
+      "etat": "fait",
+      "traits": [
+        "deux niveaux sous pilastres géants",
+        "rez-de-chaussée à arcades",
+        "comble d'ardoise à lucarnes"
+      ],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024"
+      ],
+      "piece": "tools/lieux/commun/vendome.py Ordonnance"
+    },
+    {
+      "osm": "n1682768696",
+      "nom": "hôtel",
+      "x": 328,
+      "y": 349,
+      "rang": 3,
+      "etat": "pas visible",
+      "traits": [],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024"
+      ],
+      "raison": "x 328, hors de l'aire, au bout de la rue Saint-Honoré (lecture à plat du plan)"
+    },
+    {
+      "osm": "n4356553693",
+      "nom": "hôtel",
+      "x": 400,
+      "y": 230,
+      "rang": 3,
+      "etat": "rien de particulier",
+      "traits": [],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024"
+      ],
+      "raison": "hôtel ou restaurant ordinaire, au sud de la porte ou dans la travée commune ; aucune façade à part vue (relevé, non photographié)"
+    },
+    {
+      "osm": "n247437972",
+      "nom": "hôtel, 7 Rue de Castiglione",
+      "x": 416,
+      "y": 300,
+      "rang": 3,
+      "etat": "rien de particulier",
+      "traits": [],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024"
+      ],
+      "raison": "hôtel ou restaurant ordinaire, au sud de la porte ou dans la travée commune ; aucune façade à part vue (relevé, non photographié)"
+    },
+    {
+      "osm": "n3980828272",
+      "nom": "hôtel",
+      "x": 424,
+      "y": 372,
+      "rang": 3,
+      "etat": "rien de particulier",
+      "traits": [],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024"
+      ],
+      "raison": "hôtel ou restaurant ordinaire, au sud de la porte ou dans la travée commune ; aucune façade à part vue (relevé, non photographié)"
+    },
+    {
+      "osm": "n12606394474",
+      "nom": "hôtel",
+      "x": 438,
+      "y": 575,
+      "rang": 3,
+      "etat": "rien de particulier",
+      "traits": [],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024"
+      ],
+      "raison": "hôtel ou restaurant ordinaire, au sud de la porte ou dans la travée commune ; aucune façade à part vue (relevé, non photographié)"
+    },
+    {
+      "osm": "n6533973685",
+      "nom": "hôtel",
+      "x": 552,
+      "y": 255,
+      "rang": 3,
+      "etat": "rien de particulier",
+      "traits": [],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024"
+      ],
+      "raison": "hôtel ou restaurant ordinaire, au sud de la porte ou dans la travée commune ; aucune façade à part vue (relevé, non photographié)"
+    },
+    {
+      "nom": "Avant-corps à fronton du côté ouest (Chancellerie)",
+      "x": 392,
+      "y": 468,
+      "rang": 1,
+      "etat": "fait",
+      "traits": [
+        "fronton triangulaire à rampants en relief, tympan peint",
+        "colonnes ou pilastres sur la hauteur des deux niveaux",
+        "saillie au milieu du grand côté"
+      ],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024",
+        "capture du 27/12/2026 à 60 m, caméra du jeu (T693) : fronton à rampants lisible au milieu du grand côté ; saillie et pilastres à peine lisibles à cette distance ; bande bleue au pied du fronton non corrigée (B1007)"
+      ],
+      "piece": "tools/lieux/commun/vendome.py fronton"
+    },
+    {
+      "nom": "Avant-corps à fronton du côté est",
+      "x": 513,
+      "y": 458,
+      "rang": 1,
+      "etat": "fait",
+      "traits": [
+        "fronton triangulaire à rampants en relief, tympan peint",
+        "colonnes ou pilastres sur la hauteur des deux niveaux",
+        "saillie au milieu du grand côté"
+      ],
+      "sources": [
+        "docs/details-vendome.md",
+        "OpenStreetMap (étiquettes du relevé)",
+        "Panoramax, immergis, 06/2024 et 11/2024",
+        "capture du 27/12/2026 à 60 m, caméra du jeu (T693) : fronton à rampants lisible au milieu du grand côté ; saillie et pilastres à peine lisibles à cette distance ; bande bleue au pied du fronton non corrigée (B1007)"
+      ],
+      "piece": "tools/lieux/commun/vendome.py fronton"
+    }
+  ]
+}

@@ -371,6 +371,18 @@ describe('T89 : place de personnage complet à rendre quand le garde-fou réduit
 });
 
 
+describe('baisse inutile (flou du biathlon)', () => {
+  const lourd = (ms: number): Tel => ({ cout: () => ms, hz: 60 });
+  it('cadence limitée par autre chose que les pixels : la finesse de départ revient au lieu de rester au plus grossier', () => {
+    const p = jeu(lourd(25), 120, false, 2); expect(p.trace.some(x => x.r === MIN)).toBe(true); expect(p.trace.slice(-20).every(x => x.r === 2)).toBe(true);
+    expect(jeu(lourd(25), 120, true, 2).r).toBe(MIN);
+  });
+  it('économie d\'énergie (30 i/s) à partir de 40 s de jeu, jusqu\'au bout : net les trois quarts du temps (au plus grossier avant)', () => {
+    const net = (avant: boolean) => { const p = jeu({ cout: gpu(8, 1.5), bride: t => t > 40 }, 600, avant); return p.trace.filter(x => x.r > 1.5).length / p.trace.length; }; expect(net(false)).toBeGreaterThan(0.75); expect(net(true)).toBeLessThan(0.2);
+  });
+  it('vraiment limité par les pixels : la finesse reste baissée', () => { const p = jeu({ cout: gpu(6, 9), hz: 60 }, 120, false, 2); expect(p.r).toBeLessThan(1.5); });
+});
+
 describe('T113 : places données par le garde-fou, seconde après seconde', () => {
   const suite = (rs: number[]) => { const p = { n: 24, vues: [] as number[] }; return rs.map(r => placesSeconde(p, r, 2, 24)); };
   const tenir = (r: number, s: number) => Array<number>(s).fill(r);

@@ -92,6 +92,17 @@ describe('copie locale du paquet des personnes (B157)', () => {
     } finally { vi.useRealTimers(); }
     expect(ATTENTE_MS).toBeLessThanOrEqual(500);
   });
+  it('B648 : cinq étapes lentes qui répondent chacune à temps : la copie est rendue ; une étape muette reste coupée au délai', async () => {
+    vi.useFakeTimers();
+    try {
+      const buf = tous(64, 7), lent = <T>(v: T, ms: number): Promise<T> => new Promise(ok => setTimeout(() => ok(v), ms));
+      const depot = (ms: number) => ({ has: () => lent(true, 150), open: () => lent({ match: () => lent({ arrayBuffer: () => lent(buf, 150) }, ms) }, 150), keys: () => lent([], 0), delete: () => lent(true, 0) }) as unknown as CacheStorage;
+      const hache = { digest: () => lent(new Uint8Array(32).buffer as ArrayBuffer, 150) } as unknown as SubtleCrypto;
+      const lire = async (ms: number) => { const p = cacheProches(V, () => depot(ms), 200, () => hache).lire(url(GEO), '0'.repeat(16)); await vi.advanceTimersByTimeAsync(2000); return p; };
+      expect(await lire(150)).toBe(buf);
+      expect(await lire(250)).toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
   it('nouvelle version : les anciennes copies sont effacées, le paquet photo est laissé', async () => {
     // le cas réel du 23 déc. : le paquet p1 remplacé par p2 ; la copie de l'ancienne version s'en va
     const f = faux(), neuf = cacheProches(V, () => f.depot);

@@ -1,0 +1,212 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {
+   "osm": "r3170072",
+   "nom": "Porte Saint-Denis",
+   "x": 1875,
+   "y": 1440,
+   "rang": 1,
+   "etat": "fait",
+   "traits": [
+    "grande arche unique et deux petites portes dans les piédestaux",
+    "deux pyramides chargées de trophées de part et d'autre",
+    "frise « LUDOVICO MAGNO » dorée sous la corniche"
+   ],
+   "sources": [
+    "https://fr.wikipedia.org/wiki/Porte_Saint-Denis",
+    "Panoramax (etalab-2.0), 2024-07 et 2025-07"
+   ],
+   "piece": "tools/lieux/commun/saintdenis.py porte_saint_denis"
+  },
+  {
+   "osm": "r3178897",
+   "nom": "Porte Saint-Martin",
+   "x": 2102,
+   "y": 1470,
+   "rang": 1,
+   "etat": "fait",
+   "traits": [
+    "trois arches, la grande au milieu",
+    "pierre brune à bossages",
+    "quatre bas-reliefs en écoinçons sous un attique clair"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Porte_Saint-Martin",
+    "Panoramax (etalab-2.0, CC BY-SA 4.0), 2024 et 2025-09"
+   ],
+   "piece": "tools/lieux/commun/saintdenis.py porte_saint_martin"
+  },
+  {
+   "osm": "n13089034045",
+   "nom": "Au grand Saint-Antoine",
+   "x": 1881,
+   "y": 1461,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "œuvre relevée par OSM au pied d'un immeuble",
+    "côté nord, près de la porte Saint-Denis",
+    "forme non vue sur photo"
+   ],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "tache": "T804",
+   "cout": "non chiffré"
+  },
+  {
+   "osm": "w63201528",
+   "nom": "Théâtre de la Renaissance",
+   "x": 2158,
+   "y": 1492,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "théâtre du boulevard au-delà de la porte Saint-Martin",
+    "appartient au lieu suivant saintmartin",
+    "façade non vue sur photo"
+   ],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "tache": "T804",
+   "cout": "porté par saintmartin : non chiffré"
+  },
+  {
+   "osm": "n1426955708",
+   "nom": "Théâtre Libre",
+   "x": 2028,
+   "y": 1514,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "hors de l'aire ou au fond d'une rue voisine ; non vu en jeu"
+  },
+  {
+   "osm": "w63195971",
+   "nom": "Théâtre de la Porte-Saint-Martin",
+   "x": 2197,
+   "y": 1508,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "théâtre du boulevard au-delà de la porte Saint-Martin",
+    "appartient au lieu suivant saintmartin",
+    "façade non vue sur photo"
+   ],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "tache": "T804",
+   "cout": "porté par saintmartin : non chiffré"
+  },
+  {
+   "osm": "n251851388",
+   "nom": "restaurant",
+   "x": 1874,
+   "y": 1532,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "hors de l'aire ou au fond d'une rue voisine ; non vu en jeu"
+  },
+  {
+   "osm": "n6794789089",
+   "nom": "La Scala",
+   "x": 1974,
+   "y": 1554,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "hors de l'aire ou au fond d'une rue voisine ; non vu en jeu"
+  },
+  {
+   "osm": "n1202007942",
+   "nom": "hôtel",
+   "x": 1824,
+   "y": 1388,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "hôtel : immeuble courant, seule la devanture serait à dessiner"
+  },
+  {
+   "osm": "n13089039341",
+   "nom": "hôtel",
+   "x": 1844,
+   "y": 1458,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "hôtel : immeuble courant, seule la devanture serait à dessiner"
+  },
+  {
+   "osm": "n706645668",
+   "nom": "hôtel, 112 Boulevard de Sébastopol",
+   "x": 2023,
+   "y": 1384,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "hôtel : immeuble courant, seule la devanture serait à dessiner"
+  },
+  {
+   "osm": "n706658468",
+   "nom": "hôtel",
+   "x": 2138,
+   "y": 1406,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "hôtel : immeuble courant, seule la devanture serait à dessiner"
+  },
+  {
+   "osm": "n10928992919",
+   "nom": "hôtel",
+   "x": 1766,
+   "y": 1451,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "hôtel : immeuble courant, seule la devanture serait à dessiner"
+  },
+  {
+   "osm": "r983153",
+   "nom": "Centre Culturel Islamique",
+   "x": 1830,
+   "y": 1532,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "hors de l'aire ou au fond d'une rue voisine ; non vu en jeu"
+  }
+ ]
+}

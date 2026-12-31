@@ -1,0 +1,411 @@
+{
+  "//": "T658 : place ordonnancée (`commun/vendome.py`). `style.aire` et `style.ordonnance` sont tenus à la main, dans le repère du lieu (origine à la porte, y vers la rue de la Paix) ; mesures : docs/details-vendome.md.",
+  "rang": 18,
+  "paquet": {
+    "version": 12,
+    "constructeur": "vendome",
+    "releve": {
+      "bbox": [
+        2.3265,
+        48.8651,
+        2.3317,
+        48.8689
+      ],
+      "cadre": [
+        340,
+        570,
+        232,
+        570
+      ],
+      "opencities": true
+    },
+    "style": {
+      "genre": "rue",
+      "gorge": 10.5,
+      "hauteur": 20.5,
+      "maisons": true,
+      "sol": [
+        768,
+        1152
+      ],
+      "repere": [
+        422.0,
+        242.0,
+        82.13
+      ],
+      "cadre": [
+        -76,
+        74,
+        -8,
+        318
+      ],
+      "barriere": [
+        -10.9,
+        11.0
+      ],
+      "etages_max": 8,
+      "portee": 30.0,
+      "clarte": 1.24,
+      "pas_sol": 4,
+      "pas": {
+        "position": 128,
+        "normal": 64,
+        "color": 64
+      },
+      "terrasses": 0,
+      "barrieres_basses": true,
+      "mats": [],
+      "bancs": [],
+      "main": [
+        "voile"
+      ],
+      "aire": [
+        [
+          -10.83,
+          -3,
+          11.25,
+          159,
+          0.3
+        ],
+        [
+          -47.6,
+          156.05,
+          46.5,
+          293.97
+        ],
+        [
+          -62.7,
+          171.05,
+          61.65,
+          279.0,
+          0.24
+        ],
+        [
+          37.88,
+          161.27,
+          59.48,
+          177.27,
+          45
+        ],
+        [
+          37.41,
+          272.81,
+          59.01,
+          288.81,
+          -45
+        ],
+        [
+          -60.48,
+          272.73,
+          -38.88,
+          288.73,
+          45
+        ],
+        [
+          -60.03,
+          161.27,
+          -38.43,
+          177.27,
+          -45
+        ],
+        [
+          -11.25,
+          290.5,
+          10.45,
+          316
+        ]
+      ],
+      "ordonnance": {
+        "hotel": [
+          3,
+          16,
+          22
+        ],
+        "chancellerie": [
+          3,
+          11,
+          15
+        ],
+        "centre": [
+          -0.8,
+          225.0
+        ],
+        "colonne": 7.0,
+        "rampes": [
+          [
+            1.5,
+            187.0,
+            2.3,
+            8.5
+          ],
+          [
+            1.5,
+            263.0,
+            2.3,
+            8.5
+          ]
+        ],
+        "fronts": [
+          [
+            46.9,
+            155.8,
+            11.2,
+            155.8,
+            "D",
+            "or"
+          ],
+          [
+            -11.5,
+            155.7,
+            -47.4,
+            155.7,
+            "D",
+            "ro"
+          ],
+          [
+            -47.4,
+            155.7,
+            -62.8,
+            171.1,
+            "C",
+            "oo"
+          ],
+          [
+            -62.8,
+            171.1,
+            -63.2,
+            278.95,
+            "L",
+            "oo"
+          ],
+          [
+            -63.2,
+            278.95,
+            -47.9,
+            294.25,
+            "C",
+            "oo"
+          ],
+          [
+            -47.9,
+            294.25,
+            -11.7,
+            294.3,
+            "D",
+            "or"
+          ],
+          [
+            11.0,
+            294.3,
+            46.45,
+            294.3,
+            "D",
+            "ro"
+          ],
+          [
+            46.45,
+            294.3,
+            61.7,
+            279.05,
+            "C",
+            "oo"
+          ],
+          [
+            61.7,
+            279.05,
+            62.2,
+            171.0,
+            "L",
+            "oo"
+          ],
+          [
+            62.2,
+            171.0,
+            46.9,
+            155.8,
+            "C",
+            "oo"
+          ]
+        ]
+      },
+      "blocs": 2,
+      "garees_bords": [
+        [
+          -1,
+          208.0,
+          256.0,
+          -1,
+          30.0,
+          8.0
+        ],
+        [
+          1,
+          208.0,
+          256.0,
+          1,
+          30.0,
+          8.0
+        ],
+        [
+          -1,
+          34.0,
+          136.0,
+          -1,
+          10.5,
+          17.0
+        ],
+        [
+          1,
+          284.0,
+          302.0,
+          1,
+          12.0,
+          16.0
+        ]
+      ],
+      "pas_bornes": 6.0,
+      "fondre": [
+        [
+          "vendome-volumes1",
+          "vendome-mobilier1"
+        ]
+      ],
+      "pieces": [
+        {
+          "genre": "chancellerie",
+          "avance": 2.6
+        },
+        {
+          "genre": "entree_hotel",
+          "profondeur": 2.2,
+          "largeur": 3.6
+        }
+      ]
+    }
+  },
+  "catalogue": {
+    "solidesVoisins": [
+      {"x": 411.61, "y": 242.17, "hw": 0.5, "hh": 2.25, "z": 5.3, "ca": 0.9906, "sa": -0.1369}
+    ],
+    "octetsMax": 2097152,
+    "fermeture": "barriere",
+    "porte": -2,
+    "proto": 10,
+    "x": 422.0,
+    "y": 242.0,
+    "nx": 0.1369,
+    "ny": 0.9906,
+    "aire": [
+      [
+        432.888,
+        319.237,
+        11.04,
+        81.0,
+        -7.57
+      ],
+      [
+        452.265,
+        464.966,
+        47.05,
+        68.96,
+        -7.87
+      ],
+      [
+        452.292,
+        464.977,
+        62.175,
+        53.975,
+        -7.63
+      ],
+      [
+        493.399,
+        403.01,
+        10.8,
+        8.0,
+        37.13
+      ],
+      [
+        508.206,
+        513.564,
+        8.0,
+        10.8,
+        37.13
+      ],
+      [
+        411.227,
+        526.888,
+        10.8,
+        8.0,
+        37.13
+      ],
+      [
+        396.411,
+        416.417,
+        8.0,
+        10.8,
+        37.13
+      ],
+      [
+        463.127,
+        542.449,
+        10.85,
+        12.75,
+        -7.87
+      ]
+    ],
+    "carte": {
+      "noms": [
+        [
+          "Place Vendôme",
+          452,
+          478
+        ]
+      ]
+    },
+    "remplace": [
+      "vendome-loin",
+      "rivoli-loin",
+      "zone-rivoli-loin-vendome-mur",
+      "zone-rivoli-loin-vendome-colonne",
+      "zone-rivoli-loin-vendome-volumes",
+      "zone-rivoli-loin-vendome-sol"
+    ],
+    "voile": [
+      {
+        "recul": 120,
+        "noms": [
+          "t163-peinture",
+          "t244-traces",
+          "ombres-mobilier",
+          "bordure",
+          "eau-bassin",
+          "t111-quai",
+          "t38-seine"
+        ]
+      },
+      {
+        "recul": 200,
+        "noms": [
+          "t64-mosaique",
+          "t64-cabines",
+          "t64-porte",
+          "noel-porte-cabine",
+          "d5-balpierre",
+          "d5-balustres",
+          "d5-drapeaux",
+          "ouv-lisses",
+          "moto-bequille"
+        ]
+      }
+    ],
+    "parent": "rivoli",
+    "sansPlace": 0,
+    "repli": [
+      "repli-rue",
+      "repli-ajoure",
+      "repli-volumes",
+      "repli-sol",
+      "repli-arbres"
+    ]
+  }
+}

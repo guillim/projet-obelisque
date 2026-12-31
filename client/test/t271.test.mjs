@@ -1,16 +1,11 @@
 // T271 : rue Royale et Madeleine, troisième passe d'après photos. Ce que le paquet doit porter pour que la pierre à l'ombre reste
 // de la pierre, que les fenêtres aient une épaisseur, et que le lointain de la place dise les mêmes teintes.
 import { describe, expect, it } from 'vitest';
-import fs from 'node:fs';
-import path from 'node:path';
-import { nomPaquet, ZONES } from '@shared/zones';
-import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
-import { reunir } from './blocs-zone.mjs';
+import { reunir, rueEtPlace } from './blocs-zone.mjs';
 import { ROYALE_RENVOI } from '../src/lointain';
 import { basculerRenvois, renvoyer } from '../src/soleil';
 
-const CAT = ZONES.find(z => z.nom === 'royale'), texte = fs.readFileSync(path.resolve(import.meta.dirname, '../public/zones', nomPaquet(CAT)), 'utf8');
-const paquet = lirePaquet(await decompresser(deBase64(texte)), CAT, texte.length);
+const { CAT, paquet } = await rueEtPlace();
 const maille = nom => reunir(paquet, nom);
 /** Triangles d'un maillage dans le repère de la simulation : { p: [[x, y, h] × 3], n: [nx, ny, nh] }. */
 const triangles = m => { const { position: { a: p }, normal: { a: n } } = m.att, r = [];
@@ -46,13 +41,13 @@ describe('T271 : rue Royale, lumière et relief', () => {
     // tympan de devant au soleil, d'un seul tenant, sur toute la largeur de l'atlas
     const tym = triangles(S).filter(t => t.p.some(q => q[2] > 35) && t.p.filter(q => Math.abs(q[2] - 27.8) < 0.1 && Math.abs(q[0]) > 20).length === 2 && t.n[1] < -0.9); expect(tym.length).toBe(1);
   });
-  it('place : platanes élancés, marché aux fleurs garni, quatre terrasses et leurs solides, refuge aux coins arrondis', () => {
+  it('place : platanes élancés, marché aux fleurs garni, trois terrasses et leurs solides, refuge aux coins arrondis', () => {
     // T284 : les platanes sont un bois du paquet et des houppiers découpés (t284.test.mjs) ; ici, leur nombre et leur taille
     const a = paquet.inst.find(i => i.nom === 'platanes'); expect(a.poses.length / 5).toBe(86);
     for (let i = 4; i < a.poses.length; i += 5) { expect(a.poses[i]).toBeGreaterThan(0.9); expect(a.poses[i]).toBeLessThan(1.3); }
     const m = maille('royale-mobilier'), P = m.att.position.a, dans = (x0, x1, y0, y1, z0, z1) => { let n = 0; for (let i = 0; i < P.length; i += 3) if (P[i] > x0 && P[i] < x1 && -P[i + 2] > y0 && -P[i + 2] < y1 && P[i + 1] > z0 && P[i + 1] < z1) n++; return n; };
     expect(dans(38.7, 40.3, 584, 599, 0.5, 1.3)).toBeGreaterThan(400);   // seaux et fleurs d'un étal, devant la baraque
-    expect(paquet.sim.solides.filter(s => s.tag === 'zone-terrasse').length).toBe(4);
+    expect(paquet.sim.solides.filter(s => s.tag === 'zone-terrasse').length).toBe(3);
     const iles = paquet.sim.trottoirs.filter(t => t.length > 12 && t.every(q => q[1] > 471 && q[1] < 485)); expect(iles.length).toBe(2);
   });
   it('la nuit ne renvoie rien : la teinte des murs dos au soleil perd son gain, et le retrouve le jour', () => {

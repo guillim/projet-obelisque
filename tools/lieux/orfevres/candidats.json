@@ -1,0 +1,28 @@
+{
+ "//": "Écrit par lieu.py orfevres --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [1847, -399, 2270, -186],
+ "liste": [
+  {"osm": "r536982", "nom": "Palais de Justice de Paris", "genre": "curiosité", "x": 2106, "y": -158, "dist": 0, "vu": "oui", "facade": 672, "rang": 1, "aussi": ["Conciergerie", "Lion", "L'Equité", "La Force"]},
+  {"osm": "r537263", "nom": "Préfecture de police", "genre": "connu", "x": 2241, "y": -292, "dist": 0, "vu": "oui", "facade": 319, "rang": 1},
+  {"osm": "w53601032", "nom": "Tribunal de commerce de Paris", "genre": "justice", "x": 2164, "y": -154, "dist": 4, "vu": "oui", "facade": 132, "rang": 1},
+  {"osm": "r572449", "nom": "Hôtel dit Séguier", "genre": "monument", "x": 1918, "y": -515, "dist": 164, "vu": "oui", "facade": 23, "rang": 1},
+  {"osm": "w78328158", "nom": "Pont Saint-Michel", "genre": "ouvrage", "x": 2098, "y": -401, "dist": 0, "vu": "oui", "facade": 177, "rang": 2},
+  {"osm": "w78328159", "nom": "Petit-Pont - Cardinal Lustiger", "genre": "ouvrage", "x": 2292, "y": -390, "dist": 9, "vu": "oui", "facade": 136, "rang": 2},
+  {"osm": "w53567907", "nom": "Place Dauphine", "genre": "classé", "x": 1835, "y": -210, "dist": 27, "vu": "oui", "facade": 113, "rang": 2},
+  {"osm": "n2183872370", "nom": "Tour de l'Horloge", "genre": "curiosité", "x": 2108, "y": -127, "dist": 59, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "w53602684", "nom": "Hôtel-Dieu", "genre": "classé", "x": 2348, "y": -195, "dist": 70, "vu": "oui", "facade": 140, "rang": 2},
+  {"osm": "w53582123", "nom": "Pont au Change", "genre": "curiosité", "x": 2120, "y": -44, "dist": 74, "vu": "oui", "facade": 294, "rang": 2},
+  {"osm": "w55893102", "nom": "Hôtel Feydeau de Montholon", "genre": "classé", "x": 1930, "y": -422, "dist": 79, "vu": "oui", "facade": 36, "rang": 2},
+  {"osm": "w53570003", "nom": "Maison du Barreau", "genre": "classé", "x": 1877, "y": -168, "dist": 86, "vu": "oui", "facade": 34, "rang": 2},
+  {"osm": "w55886350", "nom": "Hôtel de Luynes", "genre": "classé", "x": 2003, "y": -448, "dist": 93, "vu": "oui", "facade": 10, "rang": 2},
+  {"osm": "w1204514081", "nom": "monument", "genre": "monument", "x": 2371, "y": -334, "dist": 95, "vu": "oui", "facade": 86, "rang": 2},
+  {"osm": "n1427838203", "nom": "Espace Saint-Michel", "genre": "cinéma", "x": 2131, "y": -502, "dist": 97, "vu": "oui", "facade": 23, "rang": 2},
+  {"osm": "w53574149", "nom": "Pont Neuf", "genre": "curiosité", "x": 1734, "y": -266, "dist": 99, "vu": "oui", "facade": 260, "rang": 2},
+  {"osm": "w55893107", "nom": "Hôtel d'Hercule", "genre": "classé", "x": 1849, "y": -453, "dist": 141, "vu": "oui", "facade": 14, "rang": 2},
+  {"osm": "n191031796", "nom": "Point zéro des Routes de France", "genre": "curiosité", "x": 2412, "y": -325, "dist": 144, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n1427978194", "nom": "Saint-André des Arts", "genre": "cinéma", "x": 1973, "y": -541, "dist": 171, "vu": "oui", "facade": 10, "rang": 2},
+  {"osm": "w53582122", "nom": "Théâtre de la Ville", "genre": "théâtre", "x": 2176, "y": 41, "dist": 204, "vu": "oui", "facade": 48, "rang": 2},
+  {"osm": "n677090325", "nom": "café, 3 Boulevard du Palais", "genre": "enseigne", "x": 2145, "y": -237, "dist": 4, "vu": "non", "facade": 7, "rang": 3},
+  {"osm": "r3344870", "nom": "Sainte-Chapelle", "genre": "culte", "x": 2065, "y": -247, "dist": 22, "vu": "non", "facade": 0, "rang": 3},
+  {"osm": "n10026947117", "nom": "Jour & Nuit Culture", "genre": "culture", "x": 2080, "y": -512, "dist": 114, "vu": "oui", "facade": 26, "rang": 3}
+ ]
+}

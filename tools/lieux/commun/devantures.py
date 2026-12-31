@@ -85,10 +85,13 @@ def atelier(F, s):
 # décor : (scène, fond, sol, murs, plafond)
 BELLES = {'manege': (manege, 'f-manege', (226, 190, 150), (40, 128, 134), (250, 236, 214)), 'train': (train, 'f-ciel', (120, 168, 116), (250, 188, 162), (255, 236, 214)), 'mode': (mode, 'f-clair', (236, 214, 190), (246, 204, 182), (255, 240, 220)),
           'mer': (mer, 'f-mer', (238, 214, 164), (128, 200, 212), (236, 246, 244)), 'orchestre': (orchestre, 'f-theatre', (120, 70, 62), (120, 34, 44), (232, 196, 170)), 'atelier': (atelier, 'f-atelier', (214, 170, 116), (240, 206, 150), (255, 240, 214))}
-# vitrines simples : (fond, sol, murs, [(pièce, part de la largeur, profondeur, échelle, sens)])
-SIMPLES = [('f-clair', (236, 214, 190), (246, 204, 182), (('robe1', -0.24, -0.5, 1.08, 1), ('flacons', 0.26, -0.3, 0.8, 1))), ('f-manege', (96, 142, 146), (40, 128, 134), (('fleur1', 0.24, -0.6, 1.1, 1), ('robe3', -0.18, -0.36, 1.06, 1))),
-           ('f-ciel', (214, 178, 150), (250, 188, 162), (('ballon2', 0.24, -0.6, 0.9, 1), ('ours2', -0.24, -0.3, 0.86, 1))), ('f-clair', (206, 196, 214), (214, 196, 222), (('fleur2', -0.26, -0.6, 1.2, 1), ('robe2', 0.16, -0.36, 1.08, -1))),
-           ('f-atelier', (214, 170, 116), (240, 206, 150), (('cubes', -0.24, -0.4, 1.0, 1), ('robot', 0.24, -0.36, 1.0, 1))), ('f-theatre', (120, 70, 62), (120, 34, 44), (('robe3', 0.2, -0.5, 1.06, -1), ('flacons', -0.24, -0.3, 0.86, 1)))]
+# vitrines simples : (fond, sol, murs, [(pièce, part de la largeur, profondeur, hauteur sur le sol, échelle, sens)]). T551 : douze au lieu de six, la robe rouge dans une seule
+SIMPLES = [('f-clair', (236, 214, 190), (246, 204, 182), (('robe1', -0.24, -0.5, 0, 1.08, 1), ('sacs', 0.22, -0.3, 0, 0.9, 1))), ('f-manege', (96, 142, 146), (40, 128, 134), (('fleur1', 0.24, -0.6, 0, 1.1, 1), ('robe3', -0.18, -0.36, 0, 1.06, 1))),
+           ('f-ciel', (214, 178, 150), (250, 188, 162), (('ballon2', 0.24, -0.6, 0, 0.9, 1), ('ours2', -0.24, -0.3, 0, 0.86, 1))), ('f-theatre', (120, 70, 62), (120, 34, 44), (('chat3', -0.2, -0.5, 0, 1.12, 1), ('fleur1', 0.26, -0.3, 0, 0.8, 1))),
+           ('f-clair', (206, 196, 214), (214, 196, 222), (('fleur2', -0.26, -0.6, 0, 1.2, 1), ('robe2', 0.16, -0.36, 0, 1.08, -1))), ('f-mer', (238, 214, 164), (128, 200, 212), (('cabine2', -0.26, -0.6, 0, 1.0, 1), ('voilier', 0.2, -0.4, 0, 0.95, 1), ('poisson1', 0.0, -0.3, 1.45, 0.62, 1))),
+           ('f-theatre', (120, 70, 62), (120, 34, 44), (('robe3', 0.24, -0.5, 0, 1.06, -1), ('chapeaux', -0.18, -0.3, 0, 0.95, 1))), ('f-atelier', (214, 170, 116), (240, 206, 150), (('cubes', -0.24, -0.4, 0, 1.0, 1), ('robot', 0.24, -0.36, 0, 1.0, 1))),
+           ('f-ciel', (196, 206, 190), (172, 208, 200), (('robe2', -0.24, -0.5, 0, 1.08, 1), ('sacs', 0.2, -0.3, 0, 0.9, -1))), ('f-manege', (96, 142, 146), (40, 128, 134), (('cheval2', -0.16, -0.5, 0.12, 1.1, 1), ('ours1', 0.28, -0.3, 0, 0.8, 1))),
+           ('f-clair', (236, 220, 180), (244, 214, 150), (('chapeaux', 0.0, -0.6, 0.62, 1.1, -1), ('sacs', 0.0, -0.3, 0, 1.0, 1))), ('f-atelier', (214, 170, 116), (240, 206, 150), (('diable', -0.26, -0.5, 0, 1.0, 1), ('loco', 0.16, -0.3, 0, 0.92, 1)))]
 
 
 def cadre(F, a, b, c, coins=0.0):
@@ -100,12 +103,14 @@ def cadre(F, a, b, c, coins=0.0):
 
 
 def porte(F, a, b, enseigne):
-    """Entrée : vantaux de bronze et de glace au fond d'un porche éclairé, le nom au-dessus."""
+    """Entrée : vantaux de bronze et de glace au fond d'un porche éclairé, le nom au-dessus, plus petit et au ras du linteau sous un store (T551 : son
+    lambrequin coupait les lettres)."""
+    sous_store = enseigne == 'ens-porte'
     n = max(2, round((b - a) / 1.0)); w = (b - a) / n; p = -0.25
     for k in range(n): F.mur(a + w * k, a + w * (k + 1), 0.06, Z_HAUT + 0.15, p, 'porte', (0, 1) if k % 2 else (1, 0))
     F.plat(a, b, p, 0.06, 0.06, (172, 164, 150)); F.plat(a, b, p, 0.06, Z_HAUT + 0.15, BLANC, False, 1.5, lampe=True)
     for x, g in ((a, 1), (b, -1)): F.joue(x, p, 0.06, 0, Z_HAUT + 0.15, (112, 88, 58), g)
-    m = (a + b) / 2; l = min(2.4, (b - a) / 2 + 0.7); F.mur(m - l, m + l, 3.3, 3.3 + l * 0.25, 0.085, enseigne)
+    m, z = (a + b) / 2, 3.08 if sous_store else 3.3; l = 1.55 if sous_store else min(2.4, (b - a) / 2 + 0.7); F.mur(m - l, m + l, z, z + l * 0.25, 0.085, enseigne)
 
 
 def remplir(s0, s1, fixes, larg=3.0, vide=1.0):
@@ -126,19 +131,24 @@ def rez(F, s0, s1, fixes, tuile, enseigne, haut=Z_LAQUE, i0=0):
     def pile(a, b):
         n = max(1, round((b - a) / pas))
         if b - a > 0.02: [F.mur(a + (b - a) * k / n, a + (b - a) * (k + 1) / n, 0, haut, 0.06, tuile) for k in range(n)]
-    for s, l, g in remplir(s0, s1, fixes):
+    V = remplir(s0, s1, fixes); fond = lambda g: BELLES[g][1] if g in BELLES else SIMPLES[g][0] if isinstance(g, int) else None; k = i0
+    for j, (s, l, g) in enumerate(V):                                              # T551 : une vitrine simple saute les décors dont le fond est celui d'une voisine
+        if isinstance(g, int):
+            while fond(k % len(SIMPLES)) in {fond(V[n][2]) for n in (j - 1, j + 1) if 0 <= n < len(V) and (n < j or isinstance(V[n][2], str))}: k += 1
+            V[j] = (s, l, k % len(SIMPLES)); k += 1
+    for s, l, g in V:
         a, b = s - l / 2, s + l / 2; pile(e, a); e = b; h = Z_HAUT + (0.15 if g == 'porte' else 0.0); F.mur(a, b, h, haut, 0.06, tuile, (0, 1), (h / 4.4, 1))
         if g == 'porte': porte(F, a, b, enseigne); continue
         F.mur(a, b, 0, Z_BAS, 0.06, tuile, (0, 1), (0, Z_BAS / 4.4)); cadre(F, a, b, (240, 226, 196) if granit else FILET, 0.32 if granit else 0.0)
         if isinstance(g, str): scene, *q = BELLES[g]; boite(F, s, l, *q); scene(F, s); glace(F, s, l)
         else:
-            fond, sol, mur, P = SIMPLES[(g + i0) % len(SIMPLES)]; boite(F, s, l, fond, sol, mur, BLANC, 0.85); [F.carte(n, s + l * x, d, Z_BAS, k, m) for n, x, d, k, m in P]; glace(F, s, l, 0.85)
+            fond, sol, mur, P = SIMPLES[g]; boite(F, s, l, fond, sol, mur, BLANC, 0.85); [F.carte(n, s + l * x, d, Z_BAS + z, k, m) for n, x, d, z, k, m in P]; glace(F, s, l, 0.85)
     pile(e, s1)
 
 
 # ------------------------------------------------------------------ au-dessus du trottoir
-def store(F, s0, s1, d0=2.3, d1=3.9, z0=4.62, z1=3.5):
-    """Store de toile sombre en pente, du bord de la marquise à 3 m du sol ; son lambrequin porte le nom tous les 10 m ; petites lampes dessous."""
+def store(F, s0, s1, d0=2.3, d1=3.9, z0=4.62, z1=3.72):
+    """Store de toile sombre en pente, du bord de la marquise à 3,2 m du sol ; son lambrequin porte le nom tous les 10 m ; petites lampes dessous."""
     F.plat(s0, s1, d0, d1, z0, TOILE, z1=z1); F.plat(s0, s1, d0, d1, z0 - 0.03, (120, 104, 94), False, 0.8, z1=z1 - 0.03); F.E.rel([F.q(s0, d1 - 0.02, z1 - 0.475), F.q(s1, d1 - 0.02, z1 - 0.475), F.q(s1, d1 - 0.02, z1), F.q(s0, d1 - 0.02, z1)], (-F.n[0], -F.n[1], 0), TOILE)
     F.E.couverts.append([F.q(*v, 0)[:2] for v in ((s0, 0), (s0, d1), (s1, d1), (s1, 0))]); n = max(1, round((s1 - s0) / 10)); p = (s1 - s0) / n
     for k in range(n): a = s0 + p * k; m = a + p / 2; [F.mur(x, y, z1 - 0.475, z1, d1, 'ens-toile', u) for x, y, u in ((a, m - 1.9, (0.03, 0.09)), (m - 1.9, m + 1.9, (0, 1)), (m + 1.9, a + p, (0.91, 0.97)))]

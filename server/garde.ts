@@ -1,6 +1,6 @@
 // Les limites d'un serveur seul sur internet (T156) : origine, adresses, débit, silence, immobilité. Sans état de jeu.
 import type { Server } from 'node:http';
-import type { Socket } from 'node:net';
+import { isIPv6, type Socket } from 'node:net';
 import { hoteLocal, MAX_PLAYERS, PAGE_HOTE } from '../shared/proto';
 
 const n = (nom: string, defaut: number) => Number(process.env[nom] ?? defaut);
@@ -39,6 +39,40 @@ export function origineAdmise(origine: string | undefined, surRender: boolean): 
  *  rien : mieux vaut ne pas compter que compter tout le monde sous l'adresse du relais. En direct, les en-têtes ne valent rien. */
 export function adresse(entetes: Record<string, string | string[] | undefined>, directe: string | undefined, surRender: boolean): string | undefined {
   return surRender ? String(entetes['cf-connecting-ip'] ?? '').trim() || undefined : directe;
+}
+
+/** Ce qu'on compte pour une adresse (records, T727) : en IPv6 le réseau /64, qu'un abonné possède entier ; une IPv4 écrite en IPv6
+ *  (`::ffff:…`) comme l'IPv4 ; le reste tel quel. */
+export function reseauDe(ip: string): string {
+  const nu = ip.trim().toLowerCase().replace(/%.*$/, '');
+  if (!isIPv6(nu)) return nu;
+  // la fin en notation IPv4 devient deux groupes, puis `::` est déplié
+  const plat = nu.replace(/(\d+)\.(\d+)\.(\d+)\.(\d+)$/, (_, a, b, c, d) => (+a * 256 + +b).toString(16) + ':' + (+c * 256 + +d).toString(16));
+  const [g, d] = plat.split('::').map(m => (m ? m.split(':') : [])), droite = d ?? [];
+  const h = [...g, ...Array<string>(8 - g.length - droite.length).fill('0'), ...droite].map(x => parseInt(x, 16));
+  if (h.slice(0, 5).every(x => x === 0) && h[5] === 0xffff) return [h[6] >> 8, h[6] & 255, h[7] >> 8, h[7] & 255].join('.');
+  return h.slice(0, 4).map(x => x.toString(16)).join(':') + '::/64';
+}
+
+/** Écritures en base par adresse sur 24 h glissantes (T727), en mémoire seulement. Aucun plafond global. */
+export const QUOTA = { ecritures: 100, ms: 86_400_000, adresses: 10_000 };
+export interface Quota { libre(qui: string, now: number): boolean; compter(qui: string, now: number): void; taille(): number }
+/** Seule une écriture faite prend une place. À `max` adresses, la moins chargée cède la sienne : un afflux ne remet pas à zéro celle qui a beaucoup écrit. */
+export function quotaEcritures(max = QUOTA.adresses): Quota {
+  const vus = new Map<string, number[]>();
+  const recents = (l: number[], now: number) => l.filter(t => t > now - QUOTA.ms);
+  return {
+    libre: (qui, now) => recents(vus.get(qui) ?? [], now).length < QUOTA.ecritures,
+    compter(qui, now) {
+      if (!vus.has(qui) && vus.size >= max) {
+        let moins = '', n = Infinity;
+        for (const [k, l] of vus) { const r = recents(l, now); if (!r.length) vus.delete(k); else if (r.length < n) { n = r.length; moins = k; } }
+        if (vus.size >= max) vus.delete(moins);
+      }
+      vus.set(qui, [...recents(vus.get(qui) ?? [], now), now]);
+    },
+    taille: () => vus.size,
+  };
 }
 
 /** Envoi à une prise ; si elle ne lit plus et que ce qui l'attend déborde, elle est fermée. Vers une page compacte (T162), rien

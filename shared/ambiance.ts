@@ -15,7 +15,7 @@ import { SPEC_R, STAGE, type Crowd } from './concert';
 import { cerclesFestival } from './festival';
 import { CUBE } from './cube';
 import { ZONES } from './zones';
-import { BALLOON_SPOTS, CHANTIERS, inWorld, LANES, START_LINE, halfX, halfY, staticGap, STATICS, surfaceAt, TRENCH, WORLD, type BoxShape } from './world';
+import { BALLOON_SPOTS, CHANTIERS, inWorld, LANES, START_LINE, halfX, halfY, staticGap, STATICS, surfaceSansSorties, TRENCH, WORLD, type BoxShape } from './world';
 
 export const AMB_N = 200;
 export const A_IDLE = 3, A_TALK = 4, A_WALK = 5;      // boucles de la foule après les trois du concert (client : people.ts)
@@ -151,6 +151,8 @@ function keepOut(props: readonly { x: number; y: number; r: number; l?: number }
   return { g, W, H, disc };
 }
 
+/** T501 : les chaussées des sorties est, où aucun trajet ne passe ; comme les pièces posées après coup, elles écourtent sans changer le tirage. */
+const EST = [[100, 163, 7.5], [100.5, -150, 7], [101, -161, 7.5]].map(([x, y, r]) => ({ x, y, r }));
 /** Ajoute la foule d'ambiance à la foule du concert c (les spectateurs gardent leurs indices). props : mobilier renversable (makeProps). */
 /** Plus long tronçon [a, b] (m, pas de 0,25) du segment d'un marcheur (départ x, y ; direction ux, uy ; longueur L ; écart latéral
  *  e) qui reste à un corps (0,75 m) des cercles `tard`. Sans cercle sur le trajet : [0, L]. */
@@ -165,10 +167,11 @@ export function horsPieces(tard: readonly { x: number; y: number; r: number }[],
 }
 
 export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: number; l?: number }[], count = AMB_N, seed = 6070): AmbCrowd {
-  const r = rnd(seed), K = keepOut(props, c), { g, W } = K, tard = cerclesFestival().filter(q => q.tard);
+  const r = rnd(seed), K = keepOut(props, c), { g, W } = K, tard = cerclesFestival().filter(q => q.tard),
+    coupe = [...tard, ...EST];
   // nature du sol retenue par maille de 0,5 m (1 hors chaussée, 2 chaussée) : les segments des marcheurs la relisent souvent
-  const SW = Math.ceil(4 * WORLD.halfW) + 1, SH = Math.ceil(4 * WORLD.halfH) + 1, soil = new Uint8Array(SW * SH);
-  const vert = (i: number, j: number) => { const k = j * SW + i; if (!soil[k]) soil[k] = surfaceAt(i / 2 - WORLD.halfW, j / 2 - WORLD.halfH) === 'road' ? 2 : 1; return soil[k] === 1; };
+  const SW = Math.ceil(4 * WORLD.halfW) + 1, SH = Math.ceil(4 * WORLD.halfH) + 1, soil = new Uint8Array(SW * SH);   // T501 : sans les sorties est, pour que personne d'ailleurs ne change de place
+  const vert = (i: number, j: number) => { const k = j * SW + i; if (!soil[k]) soil[k] = surfaceSansSorties(i / 2 - WORLD.halfW, j / 2 - WORLD.halfH) === 'road' ? 2 : 1; return soil[k] === 1; };
   // hors chaussée aux quatre coins de la maille (les sommets sont partagés entre mailles voisines : une lecture du sol par maille en moyenne)
   const dry = (x: number, y: number) => { const i = Math.floor((x + WORLD.halfW) * 2), j = Math.floor((y + WORLD.halfH) * 2); return i >= 0 && j >= 0 && i < SW - 1 && j < SH - 1 && vert(i, j) && vert(i + 1, j) && vert(i, j + 1) && vert(i + 1, j + 1); };
   const ok = (x: number, y: number, mask = 31) => inWorld(x, y, 1.6) && !(g[Math.floor(y + WORLD.halfH) * W + Math.floor(x + WORLD.halfW)] & mask) && dry(x, y)
@@ -219,7 +222,7 @@ export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: 
     if (bord) for (let s = 0; s <= best && free; s += 0.5) for (const l of [-bord, bord]) if (!ok(x + ux * s - uy * (l + Math.sign(l) * 0.2), y + uy * s + ux * (l + Math.sign(l) * 0.2), 15)) { free = false; break; }
     if (!free) return 0;
     // (T64c) le trajet s'arrête avant une pièce du festival posée après le tirage ; sans elle, a = 0 et b = best au bit près
-    const [ta, tb] = horsPieces(tard, x, y, ux, uy, best, bord), ox = x + ux * ta, oy = y + uy * ta, grp: P[] = [];
+    const [ta, tb] = horsPieces(coupe, x, y, ux, uy, best, bord), ox = x + ux * ta, oy = y + uy * ta, grp: P[] = [];
     if (tb - ta < 12) return 0;
     for (const l of lats) grp.push({ x: ox - uy * l, y: oy + ux * l, h: det.atan2(uy, ux), loop: A_WALK, kind: 1, ax: ox, ay: oy, ux, uy, len: tb - ta, lat: l, u: s0 === undefined ? undefined : Math.min(0.49, s0 / (2 * (tb - ta))), v: allure(ox, oy, lats.length) });
     for (let s = 0; s <= best; s += 0.5) K.disc(x + ux * s, y + uy * s, 1.15 + bord, 8);

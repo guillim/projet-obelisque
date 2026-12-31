@@ -4,13 +4,14 @@
 // porte, sur ses gonds, et la lumière colorée qui passe dessous (invisible tant qu'elle est éteinte : aucun draw call).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { groundAt } from '@shared/world';
-import { CABINE_DEMI as W, CABINE_H, CABINES, GIVREE, SECRETE } from '@shared/passage';
+import { groundAt, SLAB_H } from '@shared/world';
+import { CABINE_DEMI as W, CABINE_H, COURSE, GIVREE, SECRETE, TOUTES_CABINES } from '@shared/passage';
 import { box, colored, cyl, rng, vcFlat, type Part } from './outils';
 import type { Decor } from './contexte';
 import { ecrireBloc } from './fusion';
+import { creerFeuille } from './feuille-records';
 
-const COQUES = [0x1d3566, 0x2a9bb0, 0x2593a8, 0xe6e8e4, 0x1a2f5c];   // une teinte par cabine ; la cabine du passage : turquoise
+const COQUES = [0x1d3566, 0x2a9bb0, 0x2593a8, 0xe6e8e4, 0x1a2f5c, 0xd9822b];   // une teinte par cabine (la dernière, orange chantier : le Grand Prix) ; la cabine du passage : turquoise
 const POUSSIERE = 0xb8a98a;
 const ARC = [0xe8312f, 0xf08a24, 0xf2d230, 0x3fae4a, 0x2f6fd6, 0x7d3fb8];   // bande arc-en-ciel de la cabine du passage
 const GIVRE = [0xffffff, 0xd8f0ff, 0xa9dcff, 0xd8f0ff, 0xffffff];   // cabine du monde de Noël : flocon et lueur glacée
@@ -68,7 +69,7 @@ function coque(teinte: number, r: () => number, passage: boolean): THREE.BufferG
 }
 
 /** Porte (gond à l'origine, la porte s'étend vers −z), avec poignée et voyant ; bande arc-en-ciel pour la cabine du passage. */
-function porte(teinte: number, arc: boolean, flocon = false): Part[] {
+function porte(teinte: number, arc: boolean, flocon = false, damier = false): Part[] {
   const p: Part[] = [
     [box(0.04, PORTE_H, PORTE_L, 0, SEUIL + PORTE_H / 2, -PORTE_L / 2), melange(teinte, 0x000000, 0.08)],
     [box(0.03, PORTE_H * 0.32, PORTE_L * 0.9, 0.02, SEUIL + 0.17, -PORTE_L / 2), melange(teinte, POUSSIERE, 0.3)],   // bas de porte poussiéreux
@@ -81,6 +82,8 @@ function porte(teinte: number, arc: boolean, flocon = false): Part[] {
     for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, b = (d: number, w: number, r: number, t = 0) => box(0.012, w, 0.022, 0, w / 2, 0).rotateX(t).translate(0, d, 0).rotateX(a).translate(0.027, SEUIL + 1.45 + r, -0.27);
       p.push([b(0, 0.17, 0), 0xf2faff], [b(0.08, 0.06, 0, 0.9), 0xf2faff], [b(0.08, 0.06, 0, -0.9), 0xf2faff]); }
     for (let k = 0; k < 9; k++) p.push([box(0.012, 0.05 + 0.13 * Math.abs(Math.sin(k * 2.4)), 0.1, 0.042, SEUIL + 0.04, -0.05 - k * 0.095), 0xdcefff]);
+  } else if (damier) {   // T733 : un petit drapeau à damier collé sur la porte
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) p.push([box(0.012, 0.07, 0.07, 0.026, SEUIL + 1.5 - j * 0.07, -0.12 - i * 0.07), (i + j) % 2 ? 0x15161a : 0xf4f4f0]);
   } else if (arc) ARC.forEach((c, i) => p.push([box(0.012, 0.05, 0.26, 0.026, SEUIL + 1.55 - i * 0.05, -0.22), c]));   // petit autocollant arc-en-ciel
   return p;
 }
@@ -88,16 +91,23 @@ function porte(teinte: number, arc: boolean, flocon = false): Part[] {
 export interface VuePassage {
   /** Ouverture de la porte de la cabine du passage, de 0 (fermée) à 1 (grande ouverte, vers l'extérieur). */
   ouvrir(k: number, i?: number): void;
+  /** T737b : la cabine du Grand Prix, loin de la place, n'est dessinée que si la caméra (sa place dans la simulation) en est proche. */
+  pres(x: number, y: number): void;
   /** Lumière colorée sous la porte, de 0 (éteinte) à 1. */
   lueur(k: number, t: number, i?: number): void;
 }
 export let vuePassage: VuePassage | null = null;
+/** La cabine du Grand Prix paraît à moins de VUE m, et s'efface MARGE_VUE m plus loin. */
+const VUE = 120, MARGE_VUE = 10;
 
 /** Les cinq cabines, la porte et la lueur du passage. */
 export function cabines(d: Decor): void {
   const r = rng(64), parts: THREE.BufferGeometry[] = [];
-  CABINES.forEach((c, i) => {
-    const g = coque(COQUES[i], r, i === SECRETE || i === GIVREE);
+  let course: THREE.BufferGeometry | null = null;
+  TOUTES_CABINES.forEach((c, i) => {
+    const g = coque(COQUES[i], r, i === SECRETE || i === GIVREE || i === COURSE);
+    // T737b : celle du Grand Prix est dans un lieu, hors des pièces de la place : maillage à part
+    if (i === COURSE) { course = g; return; }
     g.applyMatrix4(new THREE.Matrix4().makeRotationY(c.h)).translate(c.x, groundAt(c.x, c.y), -c.y);
     parts.push(g);
   });
@@ -106,32 +116,43 @@ export function cabines(d: Decor): void {
   d.fondre('mobilier-fixe', d.add(mergeGeometries(parts)!, vcFlat)).name = 't64-cabines';
 
   // Porte d'une cabine de passage : objet à part, pivoté autour de son gond
-  const vues = [SECRETE, GIVREE].map(i => {
-  const givre = i === GIVREE, BANDE = givre ? GIVRE : ARC, s = CABINES[i], z0 = groundAt(s.x, s.y);
+  const vues = [SECRETE, GIVREE, COURSE].map(i => {
+  const givre = i === GIVREE, damier = i === COURSE, BANDE = givre ? GIVRE : ARC, s = TOUTES_CABINES[i], z0 = damier ? SLAB_H : groundAt(s.x, s.y);
   const cab = new THREE.Group(); cab.position.set(s.x, z0, -s.y); cab.rotation.y = s.h; d.scene.add(cab);
-  const gond = new THREE.Mesh(colored(porte(COQUES[i], true, givre)), vcFlat); gond.name = givre ? 'noel-porte-cabine' : 't64-porte';
+  const gond = new THREE.Mesh(colored(porte(COQUES[i], true, givre, damier)), vcFlat); gond.name = givre ? 'noel-porte-cabine' : damier ? 'gp-porte-cabine' : 't64-porte';
   gond.position.set(W + 0.02, 0, PORTE_L / 2); cab.add(gond);
   // T390 : dessinée avec le mobilier fixe, où elle réécrit ses sommets quand elle tourne ; l'objet reste, invisible, pour ses axes
-  const v = { ecrire() {} }; d.fondre('mobilier-fixe', gond, { garde: true, pose: (h, o) => { v.ecrire = () => ecrireBloc(h, o, gond.geometry, gond.matrixWorld); } });
-  // Lueur : fine bande sous la porte et halo au sol devant elle, couleurs de l'arc-en-ciel, additives, hors tonalité
+  const v = { ecrire() {} };
+  if (damier) { const corps = new THREE.Mesh(course!, vcFlat); corps.name = 'gp-cabine'; cab.add(corps); cab.visible = false; }
+  else d.fondre('mobilier-fixe', gond, { garde: true, pose: (h, o) => { v.ecrire = () => ecrireBloc(h, o, gond.geometry, gond.matrixWorld); } });
+  // T775 : la feuille des records, scotchée au dos (celui de la cabine de Noël est à l'ombre, l'autre au soleil)
+  if (i !== SECRETE) cab.add(creerFeuille(i, damier ? 0.036 : -0.027, damier ? 1 : -1, damier ? 0.9 : 2.4));
+  // Lueur : fine bande sous la porte et halo au sol devant elle (arc-en-ciel, givre ou damier), additives, hors tonalité
   const lg: THREE.BufferGeometry[] = [];
-  const bande = new THREE.PlaneGeometry(PORTE_L, SEUIL - 0.02).rotateY(Math.PI / 2).translate(W + 0.045, SEUIL / 2, 0);
-  const halo = new THREE.PlaneGeometry(1.5, PORTE_L + 0.5, 1, 4).rotateX(-Math.PI / 2).translate(W + 0.8, 0.012, 0);   // 4 bandes : bords éteints
-  for (const g of [bande, halo]) {
+  const bande = new THREE.PlaneGeometry(PORTE_L, SEUIL - 0.02, damier ? 9 : 1, damier ? 2 : 1).rotateY(Math.PI / 2).translate(W + 0.045, SEUIL / 2, 0);
+  const halo = new THREE.PlaneGeometry(1.5, PORTE_L + 0.5, damier ? 5 : 1, damier ? 6 : 4).rotateX(-Math.PI / 2).translate(W + 0.8, 0.012, 0);   // en bandes : bords éteints (en cases au Grand Prix)
+  for (const plan of [bande, halo]) {
+    // T734 : au Grand Prix, des sommets propres à chaque triangle, pour des cases franches de damier
+    const g = damier ? plan.toNonIndexed() : plan;
     const pos = g.attributes.position, col = new Float32Array(pos.count * 4), c = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
       const u = (pos.getZ(i) / (PORTE_L + 0.2) + 0.5) * (BANDE.length - 1); c.setHex(BANDE[Math.max(0, Math.min(BANDE.length - 1, Math.round(u)))]);
-      const loin = g === halo ? Math.max(0, 1 - (pos.getX(i) - W) / 1.6) * (Math.abs(pos.getZ(i)) > PORTE_L / 2 ? 0 : 1) : 1;   // halo : s'éteint en s'éloignant et sur les bords
+      // une case : les deux triangles (six sommets) d'un carreau du plan
+      if (damier) { const k = Math.floor(i / 6), col_ = plan === bande ? 9 : 5; c.setHex((k % col_ + Math.floor(k / col_)) % 2 ? 0x000000 : 0xf4f4f0); }
+      const loin = plan === halo ? Math.max(0, 1 - (pos.getX(i) - W) / 1.6) * (Math.abs(pos.getZ(i)) > PORTE_L / 2 ? 0 : 1) : 1;   // halo : s'éteint en s'éloignant et sur les bords
       col.set([c.r, c.g, c.b, loin], i * 4);
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 4)); lg.push(g);
   }
   const lmat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
-  const lueur = new THREE.Mesh(mergeGeometries(lg)!, lmat); lueur.name = givre ? 'noel-lueur-cabine' : 't64-lueur'; lueur.visible = false; cab.add(lueur);
-  return { i, gond, lueur, lmat, v };
+  const lueur = new THREE.Mesh(mergeGeometries(lg)!, lmat); lueur.name = givre ? 'noel-lueur-cabine' : damier ? 'gp-lueur-cabine' : 't64-lueur'; lueur.visible = false; cab.add(lueur);
+  if (damier) cab.traverse(o => { o.userData.mobile = true; });
+  return { i, cab, gond, lueur, lmat, v };
   });
   const de = (i: number) => vues.find(v => v.i === i)!;
+  const gp = de(COURSE).cab, ou = TOUTES_CABINES[COURSE];
   vuePassage = {
+    pres(x, y) { gp.visible = Math.hypot(x - ou.x, y - ou.y) < VUE + (gp.visible ? MARGE_VUE : 0); },
     ouvrir(k, i = SECRETE) { const { gond, v } = de(i), a = -1.75 * Math.max(0, Math.min(1, k)); if (a === gond.rotation.y) return;
       gond.rotation.y = a; gond.updateWorldMatrix(true, false); v.ecrire(); },
     lueur(k, t, i = SECRETE) { const v = de(i); v.lueur.visible = k > 0.002; v.lmat.opacity = Math.min(1, k) * (0.85 + 0.15 * Math.sin(t * 9.0)); },

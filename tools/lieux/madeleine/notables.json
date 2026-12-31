@@ -1,0 +1,12 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md). `lieu.py madeleine --notables` y ajoute les candidats neufs",
+ "liste": [
+  {"osm": "w54180046", "nom": "Église de la Madeleine", "x": -4, "y": 551, "rang": 1, "etat": "fait", "piece": "tools/map/zones_royale_eglise.py colonnes", "traits": ["temple à colonnes corinthiennes tout autour", "fronton sculpté", "grand degré dans l'axe de la rue"], "sources": ["docs/details-royale-tuileries.md"]},
+  {"nom": "Dôme de Saint-Augustin au bout du boulevard Malesherbes", "x": -65, "y": 522, "rang": 1, "etat": "fait", "piece": "tools/lieux/commun/malesherbes.py eglise", "traits": ["coupole gris bleu et lanterne au-dessus des toits", "exactement au fond du boulevard en biais", "débouché ouvert entre deux immeubles d'angle ; le jeu y met un front continu"], "sources": ["OpenStreetMap", "docs/details-augustin.md"]},
+  {"osm": "w67560877", "nom": "Hôtel Fauchon", "x": -78, "y": 576, "rang": 2, "etat": "fait", "piece": "tools/lieux/commun/boutiques_luxe.py faucheval", "traits": ["angle nord-ouest de la place", "noir, blanc et rose vif", "stores et terrasse à l'étage"], "sources": ["OpenStreetMap"]},
+  {"nom": "Restaurant Lucas-Carton", "x": -66, "y": 490, "rang": 2, "etat": "fait", "piece": "tools/lieux/commun/boutiques_luxe.py r_carafon", "traits": ["devanture de bois verni à glaces, Art nouveau", "angle sud-ouest de la place, au numéro 9", "salon à l'étage"], "sources": ["OpenStreetMap"]},
+  {"osm": "n2656051559", "nom": "Kenzo", "x": 75, "y": 496, "rang": 3, "etat": "rien de particulier", "raison": "commerce au pied d'un immeuble ordinaire : enseignes.md (T552, T553)"},
+  {"osm": "n9793127612", "nom": "Europa Expérience", "x": 55, "y": 676, "rang": 3, "etat": "rien de particulier", "raison": "rez-de-chaussée vitré d'un immeuble ordinaire du nord de la place"},
+  {"osm": "w1094130100", "nom": "Le Village Royal", "x": -69, "y": 426, "rang": 2, "etat": "fait", "piece": "tools/lieux/commun/boutiques_luxe.py r_porche", "traits": ["porche ouvert dans la façade, au 25 de la rue", "allée piétonne à immeubles clairs bas", "devantures et bacs taillés en enfilade"], "sources": ["https://commons.wikimedia.org/wiki/File:Cité Berryer, Paris 25 May 2017.jpg"]}
+ ]
+}

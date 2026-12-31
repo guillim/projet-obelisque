@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { ACT_DUO_A, ACT_DUO_B, GENRE_FOULE, GENRE_JOUEUR } from '../src/people';
 import { CRANS, MARGE, SEUILS, VITESSE, cranDe, reglage, suivre, type Reglage } from '../src/personnages/charge';
 import { CORPS } from '../src/jeu/rang-joueurs';
@@ -108,6 +108,12 @@ describe('T184 : triangles et appels de dessin estimés, banc de pose avec le pa
     const fixe = b.P.tris()[0];
     for (let i = 0; i < 120; i++) { image(s - (i % 2), 1 / 60); expect(b.P.charge().cran).toBe(2); expect(b.P.charge().niv).toBe(2); expect(b.P.tris()[0]).toBe(fixe); }
     for (let n = s; n > s - MARGE - 3; n--) { for (let i = 0; i < 4; i++) image(n, 1 / 60); expect(b.P.charge().cran).toBe(n + 1 >= SEUILS[1] - MARGE ? 2 : 1); }
+  });
+  it('mêlée : quand tout le monde frappe, jamais plus de six corps détaillés, moi compris', () => {
+    // toutes à moins de 13 m de la caméra, la moitié plus près d'elle que moi (6 m)
+    const mele = (geste: (k: number) => object) => { for (let k = 1; k < N; k++) b.P.look(k, pfF, 0x7040c0, GENRE_JOUEUR); pose(24, k => ({ x: 2 + 0.4 * k, y: (k % 5 - 2) * 0.6, loin: false, ...geste(k) })); const r = b.P.tris()[0]; for (let k = 1; k < N; k++) b.P.look(k, pfH, 0x7040c0, GENRE_JOUEUR); return r; };
+    b.P.alleger(false);
+    try { expect(mele(() => ({}))).toBe(un + 5 * unF); expect(mele(() => ({ act: 0, actT: 0.1 }))).toBe(un + 5 * unF); } finally { b.P.alleger(true); }
   });
   it('place pleine : le partenaire d\'un geste garde le corps détaillé, même loin dans le rang ; les gens des foules ne comptent pas', () => {
     // le 30e joueur, à plus de 12 m de moi, porte un autre modèle : on le reconnaît à ses triangles

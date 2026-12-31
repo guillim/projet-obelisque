@@ -1,4 +1,8 @@
 // Foule du concert et personnes d'ambiance (T24, T39) : poussées par tous les corps, spectateurs promus le temps d'une action.
+import { effraie } from '@shared/comportements/caracteres/dame';
+import { caracteres, noel } from './caracteres';
+import { INFLUENCEUR } from '@shared/comportements/caracteres/postes';
+import { JAMBES } from '@shared/comportements/caracteres/influenceur';
 import { hypot } from '@shared/maths';
 import { CAR_OFF, CAR_R, carVsCircle, ecartV, enHauteur, rayonV } from '@shared/car';
 import { makeWalker, WALKER_R } from '@shared/walker';
@@ -168,11 +172,13 @@ function specCollide(pt: { x: number; y: number }): void {
 // Pigeons (T39) : quelqu'un d'autre que moi se tient-il à moins de r m de (x, y) ? Promeneurs affichés, foule d'ambiance, autres joueurs
 // (à pied ou au volant). Avec vite, le rayon de chacun grandit avec sa vitesse (fleeBonus : qui court fait fuir de plus loin) ; les
 // marcheurs d'ambiance vont au pas, leur rayon ne change pas.
-export function someoneNear(x: number, y: number, r: number, vite = false): boolean {
+export function someoneNear(x: number, y: number, r: number, vite = false, qui?: { x: number; y: number }): boolean {
   const R = vite ? r + 6 : r;
-  for (let i = 0; i < PED_N; i++) { const q = pedSt[i]; if (shown(i) && Math.abs(q.x - x) < R && hypot(q.x - x, q.y - y) < (vite ? r + fleeBonus(hypot(q.vx, q.vy)) : r)) return true; }
-  for (const q of remotes) if ((vite || q.m !== 1) && hypot(q.x - x, q.y - y) < (vite ? r + fleeBonus(hypot(q.vx ?? 0, q.vy ?? 0)) : r)) return true;
-  if (nearCrowd(crowd, x, y, r)) for (let i = SPEC_N; i < crowd.n; i++) if (!specSkip(i) && Math.abs(specPos[i].x - x) < r && hypot(specPos[i].x - x, specPos[i].y - y) < r) return true;
+  const oui = (q: { x: number; y: number }): boolean => { if (qui) { qui.x = q.x; qui.y = q.y; } return true; };
+  // la dame aux pigeons n'effraie pas les siens (T872)
+  for (let i = 0; i < PED_N; i++) { const q = pedSt[i]; if (shown(i) && effraie(caracteres, i) && Math.abs(q.x - x) < R && hypot(q.x - x, q.y - y) < (vite ? r + fleeBonus(hypot(q.vx, q.vy)) : r)) return oui(q); }
+  for (const q of remotes) if ((vite || q.m !== 1) && hypot(q.x - x, q.y - y) < (vite ? r + fleeBonus(hypot(q.vx ?? 0, q.vy ?? 0)) : r)) return oui(q);
+  if (nearCrowd(crowd, x, y, r)) for (let i = SPEC_N; i < crowd.n; i++) if (!specSkip(i) && Math.abs(specPos[i].x - x) < r && hypot(specPos[i].x - x, specPos[i].y - y) < r) return oui(specPos[i]);
   return false;
 }
 /** Les mêmes gens que `someoneNear`, relevés d'un coup : écrit x, y de chacun dans `out` (jamais raccourci) et rend le nombre de valeurs écrites. */
@@ -202,6 +208,8 @@ export function stepConcert(place = true): void {
   for (const c of cars) if (!enHauteur(c.s)) pushCar(c.s.x, c.s.y, c.s.h, c.s);
   for (const a of ai) pushCar(a.st.x, a.st.y, a.st.h);
   for (const q of gros) pushAt(q.x, q.y, q.r);
+  // B1366 : le trépied de l'influenceur, debout au sol : la foule de fond le contourne
+  const tr = caracteres.c[INFLUENCEUR]; if (tr.rang >= 0 && tr.ah && !tr.cas && !noel.actif()) pushAt(tr.ax, tr.ay, JAMBES);
   // Ma voiture lancée renverse qui elle touche (comme un promeneur : il sort de la foule et tombe), au plus autant que de places de réserve ;
   // les autres sont écartés. Chaque choc la freine un peu.
   if (mode === 'car') {

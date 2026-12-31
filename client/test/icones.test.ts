@@ -42,7 +42,7 @@ describe('icônes des boutons (T93)', () => {
     expect(boutons.length).toBe(8);
     for (const b of boutons) { expect(b).toMatch(/ data-i="[a-z]+"/); expect(/[^\x00-\u024F]/.test(b), b).toBe(false); }
     expect(actions).not.toMatch(/cree: \{\s*html:/);
-    expect([...actions.matchAll(/cree: \{\s*texte: '/g)].length).toBe([...actions.matchAll(/cree: \{/g)].length);
+    expect([...actions.matchAll(/cree: \{\s*texte: t\('\w+'/g)].length).toBe([...actions.matchAll(/cree: \{/g)].length);
   });
 });
 

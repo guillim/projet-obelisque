@@ -39,7 +39,7 @@ export const visage: FabriqueCouche = k => {
         let gd = GAZE_R * GAZE_R, gf = 0, gl = 0; const ch = Math.cos(q.h), sh = Math.sin(q.h);
         if (wasNear[i]) for (let k = 0; k < n; k++) {   // seulement pour qui était détaillé à l'image précédente (le regard n'existe qu'au niveau proche)
           if (k === i || !vis[k]) continue;
-          const dx = px[k] - q.x, dy = -pz[k] - q.y, d2 = dx * dx + dy * dy; if (d2 >= gd || d2 < 0.04) continue;
+          const dx = px[k] - q.x - (q.porteX ?? 0), dy = -pz[k] - q.y - (q.porteY ?? 0), d2 = dx * dx + dy * dy; if (d2 >= gd || d2 < 0.04) continue;
           const f = dx * ch + dy * sh; if (f * f < 0.07 * d2 || f < 0) continue;   // cône de ±75° devant soi (cos² 75° ≈ 0,07)
           gd = d2; gf = f; gl = dy * ch - dx * sh;
         }

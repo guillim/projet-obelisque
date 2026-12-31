@@ -198,14 +198,14 @@ function coupe(pos: ArrayLike<number>, os: ArrayLike<number>, y: number): [numbe
     if (n >= 12 || e > 0.3) return [a, b, z];
   }
 }
-/** Jupe à plis, de la taille au-dessus du genou. */
+/** Jupe à plis, de la taille au-dessus du genou. T551 : l'ourlet tient au bassin derrière, aux cuisses devant ; porté partout par les cuisses, il partait en pointe sous elles quand elle se penche. */
 export function jupe(pos: ArrayLike<number>, os: ArrayLike<number>, J: readonly THREE.Vector3[], lum: number, fin: boolean): THREE.BufferGeometry {
   const m = new Morceau(lum), hanche = J[B.thigh_l].y, genou = J[B.calf_l].y, y0 = J[B.spine_01].y + 0.03, NA = fin ? 20 : 10, R: number[][] = [];
   const ligne: [number, number, number][] = [[y0, 0.008, 0], [hanche - 0.02, 0.04, 0.35], [genou + 0.13, 0.1, 1]];
   const c = ligne.map(([y]) => coupe(pos, os, y));
   for (let i = 0; i <= NA; i++) { const a = i / NA * 2 * Math.PI, ca = Math.cos(a), sa = Math.sin(a), l: number[] = [];
     ligne.forEach(([y, e, pli], j) => { const [av, ar, co] = c[Math.min(j, 1)], mx = (av + ar) / 2, rx = (av - ar) / 2 + e, rz = co + e * 0.8, d = 1 + (i % 2 ? 0.055 : -0.03) * pli; const cuisse = sa < 0 ? B.thigh_l : B.thigh_r;
-      l.push(m.s(mx + rx * d * ca, y, rz * d * sa, ca / rx, 0.9, sa / rz, (i % 2 ? 1.08 : 0.8) * (1 - 0.1 * j), B.pelvis, HAUT, cuisse, 1 - 0.65 * pli)); }); R.push(l); }
+      l.push(m.s(mx + rx * d * ca, y, rz * d * sa, ca / rx, 0.9, sa / rz, (i % 2 ? 1.08 : 0.8) * (1 - 0.1 * j), B.pelvis, HAUT, cuisse, 1 - (0.55 + 0.4 * ca) * pli)); }); R.push(l); }
   for (let i = 0; i < NA; i++) for (let j = 1; j < 3; j++) m.q(R[i][j - 1], R[i + 1][j - 1], R[i + 1][j], R[i][j]);
   return m.geo();
 }

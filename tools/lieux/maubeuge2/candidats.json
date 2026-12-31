@@ -1,0 +1,9 @@
+{
+ "//": "Écrit par lieu.py maubeuge2 --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [876, 1914, 1101, 2225],
+ "liste": [
+  {"osm": "w68925967", "nom": "Cité ouvrière Napoléon", "genre": "classé", "x": 966, "y": 2333, "dist": 141, "vu": "oui", "facade": 11, "rang": 2},
+  {"osm": "n9132781019", "nom": "hôtel", "genre": "hôtel", "x": 999, "y": 2125, "dist": 0, "vu": "oui", "facade": 23, "rang": 3},
+  {"osm": "n1836870626", "nom": "Bibliothèque Valeyre", "genre": "bibliothèque", "x": 977, "y": 2018, "dist": 15, "vu": "oui", "facade": 64, "rang": 3},
+  {"osm": "w69418226", "nom": "Conservatoire Municipal Nadia et Lili Boulanger", "genre": "culture", "x": 953, "y": 1946, "dist": 23, "vu": "oui", "facade": 12, "rang": 3}
+ ]
+}

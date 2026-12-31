@@ -1,5 +1,7 @@
 """Pièces de voirie (sorties de la rue Royale en T363) : bouche de métro, édicule, trémie de parc souterrain, cônes à chaînes. Pièces droites :
 ailleurs, les dessiner dans un `Repere` (repere.py)."""
+import math
+
 from mobilier_rue import VERT
 from zones_outils import SLAB_H
 
@@ -17,8 +19,19 @@ def bouche_metro(F, solide, bx, by):
 
 
 def edicule(F, solide, x, y):
-    """Édicule d'ascenseur vitré, 1,6 m de côté."""
-    F.bloc(x - 0.8, y - 0.8, x + 0.8, y + 0.8, 0, 2.5, (126, 146, 152), 'snoe'); F.bloc(x - 0.9, y - 0.9, x + 0.9, y + 0.9, 2.5, 2.62, (58, 62, 64), 'hbsnoe')
+    """Édicule d'ascenseur, 1,6 m de côté (T571 ; c'était une boîte grise nue) : soubassement et montants d'acier sombre, panneaux de verre fumé qui
+    prennent le ciel en haut, portes d'acier à deux vantaux vers le sud et l'ouest, bouton d'appel, toit mince à liseré."""
+    A, S, V_ = (62, 68, 72), (44, 48, 52), ((74, 98, 108), (112, 142, 152), (164, 190, 198)); F.bloc(x - 0.8, y - 0.8, x + 0.8, y + 0.8, 0, 0.22, S, 'snoeh'); F.bloc(x - 0.92, y - 0.92, x + 0.92, y + 0.92, 2.5, 2.6, S, 'hbsnoe'); F.bloc(x - 0.86, y - 0.86, x + 0.86, y + 0.86, 2.4, 2.5, (176, 182, 184), 'snoe')
+    for u in (-1, 1):
+        for v in (-1, 1): F.bloc(x + u * 0.75 - 0.06, y + v * 0.75 - 0.06, x + u * 0.75 + 0.06, y + v * 0.75 + 0.06, 0.22, 2.4, A, 'snoe')
+    for nx, ny in ((0, -1), (-1, 0), (0, 1), (1, 0)):
+        P = lambda s, d, z: (x + nx * d - ny * s, y + ny * d + nx * s, z); pan = lambda a, b, z0, z1, d, c: F.plan([P(a, d, z0), P(b, d, z0), P(b, d, z1), P(a, d, z1)], c, (nx, ny, 0))
+        for z0, z1, c in zip((0.22, 0.95, 1.7), (0.95, 1.7, 2.4), V_): pan(-0.69, 0.69, z0, z1, 0.74, c)
+        F.plan([P(-0.5, 0.745, 0.3), P(-0.2, 0.745, 0.3), P(0.45, 0.745, 2.35), P(0.15, 0.745, 2.35)], (178, 202, 208), (nx, ny, 0))
+        if nx + ny < 0:
+            for a, b in ((-0.44, -0.012), (0.012, 0.44)): pan(a, b, 0.22, 2.12, 0.77, (150, 156, 158)); pan(a + 0.1, b - 0.1, 0.8, 1.95, 0.775, V_[1])
+            pan(-0.52, 0.52, 2.12, 2.22, 0.78, S); pan(0.55, 0.65, 1.0, 1.2, 0.78, (232, 196, 90))
+        else: pan(-0.69, 0.69, 1.3, 1.36, 0.76, A)
     solide(x, y, 0.9, 0.9, 'zone-kiosque', 2.6)
 
 
@@ -38,6 +51,12 @@ def rampe(F, solide, rx0, rx1, ry0, ry1, ryc, pierre=(186, 180, 168)):
         F.bloc(xa, ry1 - 0.45, xb, ry1 - 0.35, 0.92, 1.02, (196, 44, 40) if j % 2 == 0 else (236, 234, 226), 'hbsn')
     solide((rx0 + rx1) / 2, (ry0 + ry1) / 2, (rx1 - rx0) / 2, (ry1 - ry0) / 2, 'zone-kiosque', 2.6)
 
+
+
+def bateau(F, x0, x1, y, z, saillie=0.7, aile=0.5, granit=(172, 168, 158)):
+    """T1022 (B651) : bordure abaissée devant une voie de service : un plan de granit de la dalle (hauteur `z`, bord en `y`) à la chaussée, au nord, et ses deux ailes."""
+    F.plan([(x0, y, z), (x1, y, z), (x1, y + saillie, 0.015), (x0, y + saillie, 0.015)], granit, (0, z / math.hypot(z, saillie), saillie / math.hypot(z, saillie)))
+    for x, s in ((x0, -1), (x1, 1)): F.plan([(x, y, z), (x, y + saillie, 0.015), (x + s * aile, y, 0.015)], granit, (s * 0.25, 0.2, 0.95), 0.94)
 
 def chaines(F, solide, cone, x, y0, y1, pas=3.0, passage=5.0):
     """T282 : cônes de béton blanc reliés par des chaînes le long de x, de y0 à y1 : par groupes de quatre, un solide par groupe (la chaîne

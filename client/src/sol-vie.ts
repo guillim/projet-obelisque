@@ -3,7 +3,7 @@
 // entières, crasse et poussière le long des bordures, taches, coulures d'huile, panneaux de reprise) ; le grain fin et net reste
 // celui de la texture de détail.
 import { fenetrer } from './decor/fenetre';
-import { EDGE, ISLETS, BLOCKS, LANES, PLAZA, WORLD, surfaceAt } from '../../shared/world';
+import { EDGE, ISLETS, BLOCKS, LANES, PLAZA, WORLD, surfaceSansSorties as surfaceAt } from '../../shared/world';
 import { OSM_FOUNTAINS, OSM_ISLAND } from '../../shared/map-data';
 import * as THREE from 'three';
 import { SH } from './soleil';

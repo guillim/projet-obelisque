@@ -3,6 +3,8 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { banc, joueur, type Banc } from './banc-pose';
 import { makeBody } from '../../shared/peds';
+import { reachable } from '../../shared/cibles';
+import { staggerPed } from '../../shared/punch';
 import { makeWalker } from '../../shared/walker';
 import { FY_TROTT, M_RIEN, M_ROULE, V_TROTT } from '../../shared/trottinette';
 import { GENRES } from '../../shared/montures';
@@ -51,6 +53,10 @@ describe('en selle', () => {
     monte(); expect(moi.lock).toBeGreaterThan(0);
     moi.stag = 0.5; pas(0.02);
     expect(T.maTrott.e).toBe(M_RIEN); expect(T.trotts[0].prise).toBe(false);
+  });
+  it('B770 : en selle on est une cible comme à pied, et le coup fait descendre', () => {
+    monte(); expect(reachable(moi, false)).toBe(true);
+    staggerPed(moi, 1, 0); T.pasMaTrott(0, 0, false); expect(T.maTrott.e).toBe(M_RIEN); expect(moi.enSelle).toBe(false);
   });
   it('pas de trottinette pendant qu\'on titube', () => {
     moi.stag = 0.5; expect(T.trottOfferte()).toBe(-1); moi.stag = 0; expect(T.trottOfferte()).toBe(0);
@@ -131,5 +137,41 @@ describe('la pose debout sur la trottinette', () => {
     expect(Math.max(...im.map(i => i.mains))).toBeLessThan(0.05);
     expect(Math.max(...im.map(i => i.pieds))).toBeLessThan(0.05);
     expect(Math.max(...im.map(i => i.mains))).toBeGreaterThan(0.005);
+  });
+});
+
+describe('un lieu fermé sur ce téléphone (T563)', () => {
+  const VELO = { id: 7, m: 0, h: 0, fy: GENRES[1].fy, tilt: 0 };
+  // le premier vélo de la Madeleine, et un coin de son parvis : aucune zone n'est ouverte ici
+  const madeleine = () => T.trotts.findIndex(t => t.genre === 1 && t.x0 < -40 && t.y0 > 620);
+  const rouler = (de: { x: number; y: number }, a: { x: number; y: number }) => {
+    const r = { ...VELO, ...de }; H.remotes = [r]; T.pasTrotts(); r.x = a.x; r.y = a.y; T.pasTrotts(); r.fy = 0; T.pasTrotts();
+  };
+
+  it('pris là-bas et posé sur la place : présent et solide, plus à sa place', async () => {
+    const { STATICS } = await import('../../shared/world'), t = T.trotts[madeleine()];
+    T.pasTrotts(); expect(t.absente).toBe(true);
+    rouler({ x: t.x0 + 0.5, y: t.y0 }, O);
+    expect([t.absente, t.prise, t.x, t.y]).toEqual([false, false, O.x, O.y]); expect(STATICS).toContain(t.rond);
+    expect(T.trotts.filter(q => q.genre === 1 && !q.absente && Math.hypot(q.x - O.x, q.y - O.y) < 1)).toEqual([t]);
+  });
+  it('arrivé en cours de route : un des absents est emprunté à la pose', async () => {
+    const { STATICS } = await import('../../shared/world');
+    T.pasTrotts(); const caches = T.trotts.filter(q => q.genre === 1 && q.absente);
+    rouler(O, { x: O.x + 1, y: O.y });
+    const poses = caches.filter(q => !q.absente);
+    expect(poses.length).toBe(1); expect([poses[0].x, poses[0].y]).toEqual([O.x + 1, O.y]); expect(STATICS).toContain(poses[0].rond);
+  });
+  it('laissé sur un sol fermé : ni solide ni dessiné, et il ne rentre que hors de vue', async () => {
+    const { STATICS } = await import('../../shared/world'), { LOIN_RACK } = await import('../../shared/trottinette');
+    const t = T.trotts.find(q => q.genre === 1 && !q.absente)!;
+    const loin = { x: -40, y: 700 };
+    moi.st.x = t.x0; moi.st.y = t.y0 - 5;
+    rouler({ x: t.x0, y: t.y0 }, loin);
+    expect([t.absente, t.x, t.y]).toEqual([true, loin.x, loin.y]); expect(STATICS).not.toContain(t.rond);
+    for (let i = 0; i < 30; i++) T.pasTrotts();
+    expect([t.x, t.y], 'on regarde sa place').toEqual([loin.x, loin.y]);
+    moi.st.y = t.y0 - LOIN_RACK - 1; T.pasTrotts();
+    expect([t.absente, t.x, t.y]).toEqual([false, t.x0, t.y0]); expect(STATICS).toContain(t.rond);
   });
 });

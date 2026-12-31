@@ -1,0 +1,19 @@
+{
+ "//": "Écrit par lieu.py galerie --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [587, -190, 1110, -127],
+ "liste": [
+  {"osm": "w63178753", "nom": "Musée d'Orsay", "genre": "gare", "x": 634, "y": -355, "dist": 155, "vu": "oui", "facade": 201, "rang": 1},
+  {"osm": "w200164071", "nom": "Port du Louvre", "genre": "connu", "x": 1214, "y": -146, "dist": 0, "vu": "oui", "facade": 974, "rang": 2},
+  {"osm": "w200164069", "nom": "Port des Tuileries", "genre": "connu", "x": 357, "y": -189, "dist": 0, "vu": "oui", "facade": 922, "rang": 2},
+  {"osm": "w176396894", "nom": "Pont Royal", "genre": "classé", "x": 840, "y": -254, "dist": 0, "vu": "oui", "facade": 395, "rang": 2},
+  {"osm": "w96233354", "nom": "Sphinx", "genre": "œuvre", "x": 796, "y": -160, "dist": 0, "vu": "oui", "facade": 8, "rang": 2},
+  {"osm": "n4839163373", "nom": "L'Industrie", "genre": "œuvre", "x": 1088, "y": -173, "dist": 0, "vu": "oui", "facade": 1, "rang": 2, "aussi": ["L'Abondance", "Pont du Carroussel", "Pont du Carrousel"]},
+  {"osm": "n5341863354", "nom": "Les Fils de Caïn", "genre": "œuvre", "x": 722, "y": -148, "dist": 11, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "w200164068", "nom": "Port des Saints-Pères", "genre": "connu", "x": 1175, "y": -282, "dist": 103, "vu": "oui", "facade": 923, "rang": 2},
+  {"osm": "r977638", "nom": "Caisse des dépots", "genre": "classé", "x": 767, "y": -366, "dist": 153, "vu": "oui", "facade": 178, "rang": 2},
+  {"osm": "w62671220", "nom": "Hôtel de Tessé", "genre": "classé", "x": 1132, "y": -360, "dist": 174, "vu": "oui", "facade": 28, "rang": 2},
+  {"osm": "w62693293", "nom": "Hôtel d'Auterive", "genre": "classé", "x": 915, "y": -371, "dist": 181, "vu": "oui", "facade": 12, "rang": 2},
+  {"osm": "w148485612", "nom": "École nationale supérieure des beaux-arts", "genre": "connu", "x": 1282, "y": -455, "dist": 192, "vu": "oui", "facade": 58, "rang": 2},
+  {"osm": "w62298397", "nom": "Hôtel de Transylvanie", "genre": "classé", "x": 1308, "y": -349, "dist": 251, "vu": "oui", "facade": 19, "rang": 2},
+  {"osm": "w62297666", "nom": "Hôtel de Garsaulan", "genre": "classé", "x": 1351, "y": -334, "dist": 281, "vu": "oui", "facade": 18, "rang": 2}
+ ]
+}

@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { OSM_ROADS } from '@shared/map-data';
 import { groundAt, LANES, lanePoint, surfaceAt, WORLD } from '@shared/world';
 import { centre, LOOP, voie } from '@shared/looping';
-import { CROSSINGS, frame, inPoly, surPassage } from '../marks';
+import { CROSSINGS, frame, PASSAGES_EST, inPoly, surPassage } from '../marks';
 import { OMBRE_SOL, OUVERT, ombreUniquePars, SOL_SOLEIL } from '../soleil';
 import { poseNuit, SOL_NUIT_PARS, SOL_NUIT_U } from './sol-nuit';
 import { BIKE_LANES, DETAIL_TILE } from './sol-texture';
@@ -35,7 +35,7 @@ const peint = (x: number, y: number) => surfaceAt(x, y) !== 'plaza';
 export function rubansPeinture(): Ruban[] {
   const out: Ruban[] = [];
   // --- Passages piétons : bandes de 50 cm tous les mètres, parallèles à la circulation, coupées au contour du passage ---
-  for (const p of CROSSINGS) {
+  for (const p of [...CROSSINGS, ...PASSAGES_EST]) {
     const f = frame(p), len = f.u1 - f.u0, nb = Math.floor((len + 0.5) / 1.0), start = f.u0 + (len - (nb - 0.5)) / 2; if (nb < 1) continue;
     // étendue en v de la colonne u : la plus longue suite de points peints d'un seul tenant (pas de 10 cm), ses deux bouts
     // affinés par dichotomie jusqu'au contour (au pas seul, une bande s'arrêtait jusqu'à 10 cm avant lui)

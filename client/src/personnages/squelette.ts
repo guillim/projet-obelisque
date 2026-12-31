@@ -3,15 +3,16 @@
 import * as THREE from 'three';
 import { META } from '../humans-data';
 import { ANIM, ANIM_BIN } from '../anim-data';
-import { unpackBlob } from '../blob';
+import { MARCHE, MARCHE_BIN } from './marche-data';
+import { unpackBlob, type Seg } from '../blob';
 
 export const NB = META.bones.length, B = Object.fromEntries(META.bones.map((n, i) => [n, i])) as Record<string, number>;
 // Clips : par image, 22 quaternions puis bassin (x, y, z, en hauteurs de hanche) et garde au sol du pied le plus bas
 export interface Clip { n: number; dur: number; loop: boolean; speed: number; data: Float32Array }
 export const FS = NB * 4 + 4;
 export const CLIPS: Record<string, Clip> = (() => {
-  const i16 = new Int16Array(unpackBlob(ANIM_BIN, ANIM.blob.segs, ANIM.blob.size)), out: Record<string, Clip> = {};
-  for (const m of ANIM.clips) {
+  const out: Record<string, Clip> = {};
+  const lire = (i16: Int16Array, m: { name: string; n: number; dur: number; loop: boolean; speed: number; off: number }) => {
     const data = new Float32Array(m.n * FS);
     for (let f = 0; f < m.n; f++) {
       const a = m.off + f * ANIM.stride, o = f * FS;
@@ -19,7 +20,10 @@ export const CLIPS: Record<string, Clip> = (() => {
       for (let k = 0; k < 4; k++) data[o + NB * 4 + k] = i16[a + NB * 3 + k] / 20000;
     }
     out[m.name] = { n: m.n, dur: m.dur, loop: m.loop, speed: m.speed, data };
-  }
+  };
+  const base = new Int16Array(unpackBlob(ANIM_BIN, ANIM.blob.segs, ANIM.blob.size)), marche = new Int16Array(unpackBlob(MARCHE_BIN, MARCHE.segs as Seg[], MARCHE.taille));
+  for (const m of ANIM.clips) lire(base, m);
+  for (const m of MARCHE.clips) lire(marche, { ...m, name: 'marche_' + m.name, loop: true });
   return out;
 })();
 /** Clip vu dans un miroir (gauche ↔ droite, T73) : un maintien de plus sans un octet de page. Plan sagittal : (x, y, z, w) → (−x, −y, z, w), os gauches et droits échangés. */
@@ -32,6 +36,15 @@ export function miroir(cl: Clip): Clip {
   }
   return { ...cl, data };
 }
+/** T1220 : le bras droit des clips d'origine est vrillé (avant-bras de 20°, main de 40° de plus que le gauche, d'un bout à l'autre de la foulée).
+ *  À la course, deux bras qui font la même chose à une demi-foulée d'écart : le droit reprend le gauche, dans le miroir. */
+function brasDroit(cl: Clip): void {
+  const mi = miroir(cl).data, d = cl.data, demi = cl.n / 2;
+  for (let f = 0; f < cl.n; f++) for (const os of ['clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r']) { const s = ((f + demi) % cl.n) * FS + B[os] * 4, o = f * FS + B[os] * 4; for (let k = 0; k < 4; k++) d[o + k] = mi[s + k]; }
+}
+brasDroit(CLIPS.trot); brasDroit(CLIPS.course);
+/** Marches capturées (T1121), homme puis femme : une boucle de FOULEES foulées différentes ; `dur` et `speed` sont ceux d'une foulée. */
+export const MARCHES = [CLIPS.marche_h, CLIPS.marche_f], FOULEES = MARCHE.clips[0].foulees;
 // Boucles du concert (T24) : balancement, mains qui frappent, bras levés, chanteuse au micro (une mesure, deux pour la chanteuse)
 export const LOOP_SWAY = 0, LOOP_CLAP = 1, LOOP_ARMS = 2, LOOP_SING = 3;
 export const LOOPC = [CLIPS.foule_balance, CLIPS.foule_tape, CLIPS.foule_bras, CLIPS.chanteur];

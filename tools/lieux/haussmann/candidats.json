@@ -1,0 +1,12 @@
+{
+ "//": "Écrit par lieu.py haussmann --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-83, 957, 205, 1088],
+ "liste": [
+  {"osm": "w69226605", "nom": "Printemps", "genre": "classé", "x": 23, "y": 1061, "dist": 0, "vu": "oui", "facade": 229, "rang": 1},
+  {"osm": "n8927070848", "nom": "anciens Bains Turcs", "genre": "classé", "x": 139, "y": 1003, "dist": 0, "vu": "oui", "facade": 126, "rang": 2},
+  {"osm": "w69224027", "nom": "Galerie Lafayette Maison / Gourmet", "genre": "grand magasin", "x": 265, "y": 1056, "dist": 0, "vu": "oui", "facade": 100, "rang": 2, "aussi": ["Orion Paris Haussmann"]},
+  {"osm": "n2899885798", "nom": "Paul", "genre": "classé", "x": -29, "y": 995, "dist": 0, "vu": "oui", "facade": 33, "rang": 2},
+  {"osm": "r1108009", "nom": "Hôtel de Beauharnais", "genre": "classé", "x": -48, "y": 965, "dist": 0, "vu": "oui", "facade": 26, "rang": 2},
+  {"osm": "n1223611310", "nom": "Théâtre de l'Athénée - Louis-Jouvet", "genre": "théâtre", "x": 201, "y": 893, "dist": 129, "vu": "oui", "facade": 43, "rang": 2},
+  {"osm": "w69224139", "nom": "George Sand", "genre": "hôtel", "x": 36, "y": 975, "dist": 15, "vu": "oui", "facade": 10, "rang": 3}
+ ]
+}

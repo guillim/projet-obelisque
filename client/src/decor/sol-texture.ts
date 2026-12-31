@@ -2,7 +2,7 @@
 import { agrandir, cadre, type Morceau, type Releve } from './sol-garees';
 import * as THREE from 'three';
 import { DEUX_ROUES, DR_OMBRE } from '@shared/deux-roues';
-import { BALUSTRADES, BLOCKS, CHANTIERS, EDGE, EDGE_LAMPS, HERAS_LINES, ISLETS, LANES, makeProps, PARKED, PK, PLAZA, SCENERY_LAMPS, START_LINE, STATICS, STONE_BLOCKS, surfaceAt, TRENCH, turnX, turnY, type BoxShape, WORLD } from '@shared/world';
+import { BALUSTRADES, BLOCKS, CHANTIERS, CHAUSSEES_EST, EDGE, EDGE_LAMPS, HERAS_LINES, ISLETS, LANES, makeProps, PARKED, PK, PLAZA, SCENERY_LAMPS, START_LINE, STATICS, STONE_BLOCKS, surfaceSansSorties as surfaceAt, TRENCH, turnX, turnY, type BoxShape, WORLD } from '@shared/world';
 import { G, inPolyXY, rng } from './outils';
 import { SH } from '../soleil';
 import * as MOS from '@shared/mosaique';
@@ -10,6 +10,7 @@ import { ombresScene, STAGE } from '@shared/concert';
 import { OSM_FOUNTAINS, OSM_ISLAND } from '@shared/map-data';
 import { TREES } from './arbres';
 import { piedFeuillage } from './feuillage';
+import { MUR_BATI } from './mur';
 import { peindreCaniveaux, peindreSolVie, TROTTOIRS } from '../sol-vie';
 import { PELLES } from '../temporaire';
 import { masqueAires, masqueCalepin, peindreAires, masqueObelisque, peindreCalepin, peindreObelisque, peindreTabliers } from './calepinage';
@@ -63,7 +64,7 @@ const AO_DEFAUT: [number, number] = [0.6, 0.55];
 /** Ombre portée cuite des véhicules de la fermeture de l'avenue (T297) : hauteur de leur arête de toit. */
 const OMBRE_ENGIN: Record<string, number> = { 'ouv-autocar': 3.05, 'ouv-camionnette': 2.4 };
 const AO_SOL: Record<string, [number, number] | null> = { obelisk: [2.0, 0.62], fountain: [1.7, 0.62], pavilion: [1.8, 0.62], lamp: [1.2, 0.6], balustrade: [0.8, 0.55], truck: [0.7, 0.3], scene: [1.2, 0.6],
-  enceinte: [0.8, 0.55], 'ouv-autocar': [1.0, 0.66], 'ouv-camionnette': [1.0, 0.66], 'ouv-separateur': [0.5, 0.45], 'ouv-ilot': null, 'ouv-grille': null, 'ouv-lisse': null,
+  enceinte: [0.8, 0.55], 'ouv-autocar': [1.0, 0.66], 'ouv-camionnette': [1.0, 0.66], 'ouv-separateur': [0.5, 0.45], 'ouv-pont': null, 'ouv-ilot': null, 'ouv-grille': null, 'ouv-lisse': null,
   heras: null, chantier: null, tranchee: null, garee: null, edgelamp: null, balpost: null, scooter: null };
 
 // ---------- Sol (T16 D-1) ----------
@@ -188,6 +189,8 @@ export function* peindreSol(maxSize: number): Generator<undefined, Groundmaps, v
   gp.fillStyle = '#fff'; Pp.poly(PLAZA); gp.fill();
   masqueCalepin(M, Pp, SLAB, walks);   // T253 : cours de pavés au pied des bordures, bandes transversales, caniveau central
   gp.fillStyle = '#000'; for (const w of walks) { Pp.rect(...w); gp.fill(); } for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND]) { Pp.poly(b); gp.fill(); }
+  // T501 : chaussées des sorties est, pavée vers la rue de Rivoli, d'enrobé vers le quai
+  CHAUSSEES_EST.forEach((p, i) => { gm.fillStyle = i ? ASPH : SETT; M.poly(p); gm.fill(); Pp.poly(p); gp.fill(); });
   // Couronne de pavés en rangs droits autour des fontaines (A sur un dallage : lu comme tel par le shader du sol)
   gp.fillStyle = '#fff'; for (const [x, y, r] of FOUNTAIN_RINGS) { gp.beginPath(); gp.arc(Pp.X(x), Pp.Y(y), (r + 4.8) * Pp.s, 0, 7); gp.arc(Pp.X(x), Pp.Y(y), r * Pp.s, 0, 7, true); gp.fill(); }
   masqueAires(M, Pp);           // T291 (B536) : les cours de T253 sur les aires surélevées de la demi-place est
@@ -245,9 +248,10 @@ export function* peindreSol(maxSize: number): Generator<undefined, Groundmaps, v
     // T293 : bandes et film vont et viennent le long d'une file (`tronconner`, niveaux 0 à 3) : continus, ils se lisaient comme des rails
     const file = (side: number) => LANES.map(l => Array.from({ length: l.n }, (_, k): [number, number] => [l.x[k] - Math.sin(l.h[k]) * side, l.y[k] + Math.cos(l.h[k]) * side]));
     // devant le palais est aucune file ne passe plus (demi-place piétonne) : les anciennes y ont laissé leurs traces (`FILES_PALAIS`)
+    // T1022 (B611) : un niveau plus bas que les files d'aujourd'hui, donc plus rares et au plus aux deux tiers : six bandes pâles s'y lisaient au cordeau
     const ancienne = (side: number) => FILES_PALAIS.map(p => p.map(([x, y], i): [number, number] => { const [ax, ay] = p[Math.max(0, i - 1)], [bx, by] = p[Math.min(p.length - 1, i + 1)], d = Math.hypot(bx - ax, by - ay); return [x - (by - ay) / d * side, y + (bx - ax) / d * side]; }));
     const roulement = ([large, a]: readonly [number, number], rgb: string, side: number, graine: number) => { const tron = tronconner(file(side), true, graine), anc = tronconner(ancienne(side), false, graine + 1); g.lineWidth = large * s;
-      for (let q = 1; q < tron.length; q++) { g.strokeStyle = `rgba(${rgb},${(a * q / (tron.length - 1)).toFixed(3)})`; g.beginPath(); for (const m of [...tron[q], ...anc[q]]) m.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.stroke(); } };
+      for (let q = 1; q < tron.length; q++) { g.strokeStyle = `rgba(${rgb},${(a * q / (tron.length - 1)).toFixed(3)})`; g.beginPath(); for (const m of [...tron[q], ...(anc[q + 1] ?? [])]) m.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.stroke(); } };
     roulement(ROULEMENT.gras, '32,26,20', 0, 13); roulement(ROULEMENT.poli, '240,236,226', -0.8, 17); roulement(ROULEMENT.poli, '240,236,226', 0.8, 19);
     peindreCaniveaux(C);   // T46 : crasse et sable du fil d'eau, recouverts ensuite côté dallage
     yield;
@@ -290,6 +294,10 @@ export function* peindreSol(maxSize: number): Generator<undefined, Groundmaps, v
     g.restore();
     peindreCalepin(C, walks);   // T253 : bandes de petites dalles, cours de pavés, caniveau central
     g.lineWidth = 0.35 * s; g.strokeStyle = '#7f7a73'; poly(PLAZA); g.stroke();
+    // T501 : chaussées des sorties est, par-dessus trottoir, gravier et cours de pavés ; quelques marbrures
+    { const rs = rng(501); CHAUSSEES_EST.forEach((p, i) => { g.save(); poly(p); g.fillStyle = i ? '#726b60' : '#9c9b88'; g.fill(); g.clip();
+      for (let k = 0; k < 26; k++) { g.fillStyle = rs() < 0.5 ? 'rgba(30,30,34,0.05)' : 'rgba(235,235,240,0.05)'; C.blob(92 + rs() * 15, (i ? -172 : 152) + rs() * (i ? 28 : 20), 0.8 + rs() * 2.4, 5010 + k); g.fill(); }
+      g.restore(); }); }
     yield;
     // Refuges, aires d'angle et terre-plein : dalles de granit (le dessin des dalles vient de la texture de détail)
     const slabs = (b: readonly [number, number][], col: string, _edge: string, _wEdge: number) => { g.fillStyle = col; poly(b); g.fill(); };   // le bord est la bordure de granit (D-2)
@@ -432,7 +440,7 @@ export function* peindreSol(maxSize: number): Generator<undefined, Groundmaps, v
         // T396 : la scène est jupée jusqu'au sol, son dessous ne se voit que lorsqu'elle s'ouvre devant le joueur : laissé clair
         halo(trace, p[0], p[1]); a.fillStyle = gris(sh.tag === 'scene' ? 1 : 1 - p[1]); trace(); if (sh.tag === 'scene') a.globalCompositeOperation = 'source-over'; a.fill(); a.globalCompositeOperation = 'darken'; }
       // mur de soutènement des Tuileries, dans le plan du bord est de la texture, de part et d'autre de la grille
-      for (const sg of [-1, 1]) halo(() => { a.beginPath(); a.moveTo(X(WORLD.halfW), Y(sg * (EDGE.gateHalf + 2.4))); a.lineTo(X(WORLD.halfW), Y(sg * WORLD.halfH)); }, 1.5, 0.5);
+      for (const sg of [-1, 1]) halo(() => { a.beginPath(); a.moveTo(X(WORLD.halfW), Y(sg * (EDGE.gateHalf + 2.4))); a.lineTo(X(WORLD.halfW), Y(sg * (EDGE.gateHalf + MUR_BATI))); }, 1.5, 0.5);
       g.globalCompositeOperation = 'multiply';   // si le mode de fusion n'était pas pris en charge, rien n'est posé (sinon le calque blanc recouvrirait le sol)
       if (g.globalCompositeOperation === 'multiply') g.drawImage(ao, 0, 0, W, H);
       g.globalCompositeOperation = 'source-over'; ao.width = ao.height = 0;
@@ -518,7 +526,7 @@ export function* peindreSol(maxSize: number): Generator<undefined, Groundmaps, v
     for (const sh of STATICS) if (sh.tag === 'pavilion' && sh.kind === 'box') { const k = coinsBoite(sh, PAVILLON_HERBES);
       for (let i = 0; i < 4; i++) weeds(k[i][0], k[i][1], k[(i + 1) % 4][0], k[(i + 1) % 4][1], 9); }
     for (const [x, y, r] of OSM_FOUNTAINS) for (let k = 0; k < 40; k++) { const a = rw() * 7; weeds(x + Math.cos(a) * (r + 0.18), y + Math.sin(a) * (r + 0.18), x + Math.cos(a + 0.03) * (r + 0.18), y + Math.sin(a + 0.03) * (r + 0.18), 1); }
-    weeds(WORLD.halfW - 0.12, -WORLD.halfH, WORLD.halfW - 0.12, -EDGE.gateHalf, 120); weeds(WORLD.halfW - 0.12, EDGE.gateHalf, WORLD.halfW - 0.12, WORLD.halfH, 120);
+    for (const [y0, y1] of [[-EDGE.gateHalf - MUR_BATI, -EDGE.gateHalf], [EDGE.gateHalf, EDGE.gateHalf + MUR_BATI]]) weeds(WORLD.halfW - 0.12, y0, WORLD.halfW - 0.12, y1, 120);
     for (const [y0, y1] of [[EDGE.avenueHalf, WORLD.halfH], [-WORLD.halfH, -EDGE.avenueHalf]]) dust(-WORLD.halfW + 0.9, y0, -WORLD.halfW + 0.9, y1, 1.6);   // trottoir ouest, sous les arbres
     for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND]) { const cx = b.reduce((a, p) => a + p[0], 0) / b.length, cy = b.reduce((a, p) => a + p[1], 0) / b.length;
       for (let i = 0; i < b.length; i++) { if (rw() > 0.45) continue; const [ax, ay] = b[i], [bx, by] = b[(i + 1) % b.length], mx = (ax + bx) / 2 - cx, my = (ay + by) / 2 - cy, m = Math.hypot(mx, my) || 1;

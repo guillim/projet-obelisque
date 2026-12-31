@@ -2,8 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ZONES, type ZoneCat } from '@shared/zones';
 import * as Lieux from '@shared/lieux';
-import { CABINES } from '@shared/passage';
-import { BORDS, cadrer, coins, corps, decoder, ecarter, entre, FLECHE, lieux, PASTILLE, placer, ROND, serrer, SIGNES, surLieu, versAngle, versNord, type Choix, type Nom, type Pt, type Vue } from '../src/jeu/carte-plan';
+import { ARRET, CABINES, devantPorte, GIVREE, SECRETE } from '@shared/passage';
+import { BORDS, cadrer, champLibre, coins, corps, dansChamp, decoder, ecarter, entre, FLECHE, lieux, ouvrir, PASTILLE, placer, ROND, serrer, SIGNES, surLieu, TEINTES, versAngle, versNord, type Choix, type Nom, type Pt, type Vue } from '../src/jeu/carte-plan';
 import { REPERES } from '../src/jeu/carte-data';
 
 // T455 : le catalogue n'écrit cette liste que si un lieu attend encore ; aucun depuis l'ouverture d'`augustin`
@@ -18,7 +18,8 @@ const dedans = (p: Pt[], [e, n]: Pt): boolean => {
 // largeur d'un texte, un peu large (police système : 0,58 em de moyenne en gras)
 const large = (n: Nom) => n.t.length * corps(n) * 0.58;
 const tri = (L: ReturnType<typeof lieux>) => [...L.flatMap(l => l.noms.filter((n, i) => !n.signe && i === 0)), ...L.flatMap(l => l.noms.filter((n, i) => !n.signe && i > 0)), ...L.flatMap(l => l.noms.filter(n => n.signe))];
-const ouverture = (zones: ZoneCat[], w: number, h: number) => { const L = lieux(zones); return { L, v: cadrer(L.flatMap(l => l.boites.flatMap(coins)), w, h, BORDS) }; };
+// l'ouverture du jeu (T694) : `moi`, ma position sur le plan
+const ouverture = (zones: ZoneCat[], w: number, h: number, moi: Pt = [0, 0]) => { const L = lieux(zones); return { L, v: ouvrir(L.flatMap(l => l.boites.flatMap(coins)), tri(L), moi, w, h, large, (e, n) => surLieu(L, e, n)) }; };
 const boite = (p: { nom: Nom; x: number; y: number; w: number }) => [p.x, p.y - corps(p.nom) * 0.62, p.x + p.w, p.y + corps(p.nom) * 0.62];
 const ECRANS = [[568, 320], [667, 311], [667, 375], [844, 390], [932, 430]];
 
@@ -38,15 +39,41 @@ describe('le fond et le jeu se superposent', () => {
 });
 
 describe('les lieux viennent du catalogue', () => {
-  it.each(ECRANS)('à l\'ouverture (%i × %i) : tous nommés, dans l\'écran, sans se toucher ni passer sous un bouton', (w, h) => {
-    const { L, v } = ouverture(ZONES, w, h), noms = tri(L).filter(n => !n.signe), P = placer(noms, v, large, new Map(), (e, n) => surLieu(L, e, n));
-    expect(P.map(p => p.nom.t).sort()).toEqual(['Place de la Concorde', ...ZONES.flatMap(z => z.carte.noms.map(n => n[0]))].sort());
-    const ecran = P.map(boite).map(([a, b, c, d]) => [a + w / 2 - v.e * v.k, b + h / 2 + v.n * v.k, c + w / 2 - v.e * v.k, d + h / 2 + v.n * v.k]);
-    const boutons = [[56, 4, 104, 52], [w - 54, 6, w - 10, 50], [w - 142, h - 52, w - 10, h - 8]];
-    ecran.forEach((b, i) => {
-      expect(b[0] >= 0 && b[1] >= 0 && b[2] <= w && b[3] <= h, P[i].nom.t).toBe(true);
-      for (const o of [...boutons, ...ecran.slice(i + 1)]) expect(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3], P[i].nom.t).toBe(true);
-    });
+  // T694 : le cadre d'ouverture suit le joueur ; les règles d'avant valent pour tout nom dont le point est à l'écran
+  const centres = () => [versNord(0, 0), ...ZONES.flatMap(z => z.carte.noms.map(([, x, y]) => versNord(x, y))), versNord(-1890, 0)];
+  it.each(ECRANS)('à l\'ouverture (%i × %i), où que je sois : je me vois, les noms du cadre et ceux d\'à côté tiennent, sans se toucher ni passer sous un bouton', (w, h) => {
+    const boutons = [[56, 4, 104, 52], [w - 54, 6, w - 10, 50], [w - 142, h - 52, w - 10, h - 8]], tolere = h < 340 ? 1 : 0;
+    for (const moi of centres()) {
+      const { L, v } = ouverture(ZONES, w, h, moi), noms = tri(L).filter(n => !n.signe), champ = champLibre(v, w, h), ici = `en ${moi.map(Math.round)}`;
+      const pos = ([e, n]: Pt): Pt => [w / 2 + (e - v.e) * v.k, h / 2 - (n - v.n) * v.k], [mx, my] = pos(moi);
+      expect(mx >= 0 && mx <= w && my >= 0 && my <= h && !boutons.some(o => mx > o[0] && mx < o[2] && my > o[1] && my < o[3]), ici).toBe(true);
+      const P = placer(noms, v, large, new Map(), (e, n) => surLieu(L, e, n), [[moi[0] * v.k, -moi[1] * v.k, FLECHE]], false, champ);
+      const vus = noms.filter(n => dansChamp(champ, n.p)), poses = P.filter(p => vus.includes(p.nom));
+      // les noms autour de moi (300 m) sont dans le cadre montré
+      for (const n of noms) if (Math.hypot(n.p[0] - moi[0], n.p[1] - moi[1]) < 300) expect(vus, `${n.t} ${ici}`).toContain(n);
+      const absents = vus.filter(n => !poses.some(p => p.nom === n)); expect(absents.length, `${absents.map(n => n.t)} ${ici}`).toBeLessThanOrEqual(tolere);
+      const ecran = P.map(boite).map(([a, b, c, d]) => [a + w / 2 - v.e * v.k, b + h / 2 + v.n * v.k, c + w / 2 - v.e * v.k, d + h / 2 + v.n * v.k]);
+      ecran.forEach((b, i) => {
+        if (vus.includes(P[i].nom)) {
+          expect(b[0] >= 0 && b[1] >= 0 && b[2] <= w && b[3] <= h, `${P[i].nom.t} ${ici}`).toBe(true);
+          expect(boutons.some(o => !(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3])), `${P[i].nom.t} ${ici}`).toBe(false);
+        }
+        for (const o of ecran.slice(i + 1)) expect(b[2] < o[0] || b[0] > o[2] || b[3] < o[1] || b[1] > o[3], `${P[i].nom.t} ${ici}`).toBe(true);
+      });
+      // chaque nom s'atteint en faisant glisser à l'échelle d'ouverture : il est posé sur le plan (la place ne dépend pas du centre)
+      // T651 (B989) : « Rue La Fayette » (`fayette`, et second nom de `peletier`) attend qu'on agrandisse la carte (essai suivant) ; fusion du 27 déc. :
+      // six lieux de plus, deux noms hors de l'écran au lieu d'un attendent de même sous 340 px de haut (vu à 568 × 320, depuis la rue de Maubeuge)
+      const hors = noms.filter(n => n.t !== 'Rue La Fayette' && !P.some(p => p.nom === n)); expect(hors.length, `${hors.map(n => n.t)} ${ici}`).toBeLessThanOrEqual(tolere * 2);
+    }
+  });
+  it.each(ECRANS)('T651 (%i × %i) : « Rue La Fayette » s\'écrit au plus tard quand la carte est agrandie deux fois', (w, h) => {
+    const { L, v } = ouverture(ZONES, w, h), noms = tri(L).filter(n => !n.signe);
+    expect(placer(noms, { ...v, k: v.k * 2 }, large, new Map(), (e, n) => surLieu(L, e, n)).some(p => p.nom.t === 'Rue La Fayette')).toBe(true);
+  });
+  it('le cadre ne serre que s\'il le faut : peu de lieux tiennent tous, en entier ; sinon je suis au milieu', () => {
+    const peu = ZONES.slice(0, 3), pts = lieux(peu).flatMap(l => l.boites.flatMap(coins));
+    for (const [w, h] of ECRANS.slice(2)) expect(ouverture(peu, w, h).v, `${w}`).toEqual(cadrer(pts, w, h, BORDS));
+    const ouest = versNord(-1890, 0), a = ouverture(ZONES, 667, 375, [0, 0]).v, b = ouverture(ZONES, 667, 375, ouest).v; expect(b.e).toBeLessThan(a.e - 500);
   });
   it('chaque nom et chaque repère est sur son lieu, chaque signe existe', () => {
     for (const z of ZONES) {
@@ -55,7 +82,8 @@ describe('les lieux viennent du catalogue', () => {
     }
   });
   it('un lieu ajouté apparaît seul : dessiné, nommé, et dans le cadre d\'ouverture', () => {
-    const neuf = { ...ZONES[0], nom: 'essai', aire: [[-500, 300, 80, 40, 30]], carte: { noms: [['Place d\'essai', -500, 300]] } } as ZoneCat, p = versNord(-500, 300);
+    // T688 : au sud de la Seine ; à (-500 ; 300) l'avenue des Champs-Élysées passe maintenant, et les noms du Rond-Point et de l'avenue prenaient ses quatre côtés
+    const neuf = { ...ZONES[0], nom: 'essai', aire: [[-500, -400, 80, 40, 30]], carte: { noms: [['Place d\'essai', -500, -400]] } } as ZoneCat, p = versNord(-500, -400);
     const avant = ouverture(ZONES, 667, 375), apres = ouverture([...ZONES, neuf], 667, 375);
     const ex = (v: Vue) => Math.abs((p[0] - v.e) * v.k) < 667 / 2 - 40 && Math.abs((p[1] - v.n) * v.k) < 375 / 2 - 20;
     expect([surLieu(avant.L, ...p), surLieu(apres.L, ...p)]).toEqual([false, true]);
@@ -70,10 +98,25 @@ describe('les lieux viennent du catalogue', () => {
   it('une zone que le serveur ne connaît pas encore reste fermée', () => {
     expect(lieux(ZONES, z => z.proto <= 2).map(l => l.ouvert)).toEqual([true, ...ZONES.map(z => z.proto <= 2)]);
   });
-  it('rien du passage secret ni des autres mondes', () => {
-    const L = lieux(ZONES), tout = [...L.flatMap(l => l.noms.map(n => n.t)), ...REPERES.map(r => r[0]), ...Object.keys(SIGNES)].join(' ');
-    expect(tout).not.toMatch(/cabine|toilette|passage|secret|nuit|no[ëe]l|festival|mosa[ïi]que|cube|glace/i);
-    for (const n of L.flatMap(l => l.noms)) for (const c of CABINES) { const q = versNord(c.x, c.y); expect(Math.hypot(n.p[0] - q[0], n.p[1] - q[1]), n.t).toBeGreaterThan(8); }
+  // T721 (owner, 28 déc.) : les deux entrées secrètes sont montrées exprès ; le reste du secret reste hors de la carte
+  it('du secret, seules les deux entrées : chacune devant sa porte, rien des autres mondes', () => {
+    const L = lieux(ZONES), noms = L.flatMap(l => l.noms), entrees = noms.filter(n => ['Concorde Playa', 'Concorde on Ice'].includes(n.t));
+    expect(entrees.map(n => [n.t, n.signe])).toEqual([['Concorde Playa', 'playa'], ['Concorde on Ice', 'patin']]);
+    expect(SIGNES.playa).not.toBe(SIGNES.patin); expect(TEINTES.playa).not.toBe(TEINTES.patin);
+    const tout = [...noms.filter(n => !entrees.includes(n)).map(n => n.t), ...REPERES.map(r => r[0])].join(' ');
+    expect(tout).not.toMatch(/cabine|toilette|passage|secret|nuit|no[ëe]l|festival|mosa[ïi]que|cube|glace|playa|on ice/i);
+    const portes = [SECRETE, GIVREE].map(i => versNord(devantPorte(CABINES[i], ARRET).x, devantPorte(CABINES[i], ARRET).y));
+    entrees.forEach((n, i) => expect(Math.hypot(n.p[0] - portes[i][0], n.p[1] - portes[i][1]), n.t).toBeLessThan(0.01));
+    for (const n of noms) if (!entrees.includes(n)) for (const c of CABINES) { const q = versNord(c.x, c.y); expect(Math.hypot(n.p[0] - q[0], n.p[1] - q[1]), n.t).toBeGreaterThan(8); }
+  });
+  it.each(ECRANS)('les deux entrées se lisent à l\'ouverture (%i × %i) : un rond et un nom chacune, sans se toucher', (w, h) => {
+    const { L, v } = ouverture(ZONES, w, h), P = placer(tri(L), v, large, new Map(), (e, n) => surLieu(L, e, n), [[0, 0, FLECHE]], false, champLibre(v, w, h));
+    const [a, b] = ['playa', 'patin'].map(s => P.find(p => p.nom.signe === s)!);
+    expect(a.r && b.r).toBeTruthy(); expect(a.c).toBeGreaterThanOrEqual(0); expect(b.c).toBeGreaterThanOrEqual(0);
+    expect(Math.hypot(a.r![0] - b.r![0], a.r![1] - b.r![1])).toBeGreaterThanOrEqual(2 * ROND);
+    const [x, y] = [boite(a), boite(b)]; expect(x[2] <= y[0] || y[2] <= x[0] || x[3] <= y[1] || y[3] <= x[1]).toBe(true);
+    // au loin (les colonnes), aucun repère, ceux-là non plus
+    expect(placer(tri(L), cadrer(decoder('contour')[0], w, h, [12, 12, 12, 12]), large, new Map(), () => false, [], true).filter(p => p.r)).toEqual([]);
   });
 });
 
@@ -92,6 +135,15 @@ describe('vues et noms', () => {
       // un nom dont la place disparaît en change une fois, et n'y revient pas
       for (const d of [1.005, 1, 0.995, 1, 1.005, 1, 0.995, 1]) { const avant = new Map(cotes); placer(noms, { e: 0, n: 0, k: k * d }, large, cotes, gene); for (const q of noms) { const [x, y] = [avant.get(q), cotes.get(q)]; if (x?.c !== y?.c || x?.s !== y?.s) n.set(q, (n.get(q) ?? 0) + 1); } }
       for (const [q, c] of n) expect(c, `${q.t} à ${k.toFixed(3)}`).toBeLessThan(2);
+    }
+  });
+  // T788 : un nom effacé par un rond revenait à chaque appel ; l'échelle de l'essai précédent tombait à côté tant que le pont n'était pas nommé
+  it('un doigt qui continue de trembler : plus aucun nom ne bouge au second aller-retour', () => {
+    const { L } = ouverture(ZONES, 667, 375), noms = tri(L), gene = (e: number, n: number) => surLieu(L, e, n), cotes: Choix = new Map();
+    for (let k = 0.088; k < 0.2; k *= 1.03) {
+      const bouge: string[] = [];
+      [1, 1.005, 1, 0.995, 1, 1.005, 1, 0.995, 1].forEach((d, i) => { const avant = new Map(cotes); placer(noms, { e: 0, n: 0, k: k * d }, large, cotes, gene); if (i > 4) for (const q of noms) if (avant.get(q)?.c !== cotes.get(q)?.c || avant.get(q)?.s !== cotes.get(q)?.s) bouge.push(q.t); });
+      expect(bouge, k.toFixed(3)).toEqual([]);
     }
   });
   it('un doigt qui tremble au seuil des colonnes n\'y bascule qu\'une fois', () => {

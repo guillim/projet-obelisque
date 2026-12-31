@@ -1,4 +1,4 @@
-"""Abords d'une gare (T387 ; ses façades sont dans facade_gare.py) : cadran, passerelle de fer, dôme de verre bas, édicule, potelets d'acier, abri, autocar arrêté,
+"""Abords d'une gare (T387 ; ses façades sont dans facade_gare.py) : cadran, passerelle de fer, édicule, potelets d'acier, abri, autocar arrêté,
 barrière basse de ville. Volumes seulement ; ni nom, ni enseigne, ni publicité. Chaque pièce se dessine dans un `Repere` : x le long de la
 façade, qui regarde vers -y. Champs : docs/lieux/fiche.md, « Croisée de rues »."""
 import math
@@ -36,21 +36,6 @@ def passerelle_fer(F, f):
             for u, v in ((i * p, i * p + p), (i * p + p, i * p)): R.plan([(u - 0.07, y, z0 + 0.4), (u + 0.07, y, z0 + 0.4), (v + 0.07, y, z0 + 1.9), (v - 0.07, y, z0 + 1.9)], FER, (0, s, 0))
 
 
-def lentille(F, solide, x, y, ray, haut, glace, n=20):
-    """Dôme de verre bas à l'arête douce, à méridiens et parallèles d'acier blanc : une calotte simple, pas l'œuvre réelle. `glace(points, normales)` : le verre, qui reflète le ciel (T453)."""
-    P = lambda k, i, e=0.0: (x + (ray * math.cos(math.pi / 2 * k / 4) + e) * math.cos(2 * math.pi * i / n), y + (ray * math.cos(math.pi / 2 * k / 4) + e) * math.sin(2 * math.pi * i / n), 0.45 + (haut - 0.45) * math.sin(math.pi / 2 * k / 4) + e)
-    F.prisme(x, y, ray + 0.15, ray + 0.15, 0, 0.45, n, (176, 172, 162), True)
-    for k in range(4):
-        for i in range(n):
-            am = 2 * math.pi * (i + 0.5) / n; q = [P(k, i), P(k, i + 1), P(k + 1, i + 1), P(k + 1, i)]; s = lambda j, a: (math.cos(a) * math.cos(math.pi / 2 * j / 4), math.sin(a) * math.cos(math.pi / 2 * j / 4), math.sin(math.pi / 2 * j / 4)); N = [s(k, 2 * math.pi * i / n), s(k, 2 * math.pi * (i + 1) / n), s(k + 1, 2 * math.pi * (i + 1) / n), s(k + 1, 2 * math.pi * i / n)]; glace(q if k < 3 else q[:3], N if k < 3 else N[:3])
-            if i % 2 == 0:                                                         # méridien : une latte posée sur le verre
-                a, b = P(k, i, 0.03), P(k + 1, i, 0.03); t = (-math.sin(2 * math.pi * i / n) * 0.07, math.cos(2 * math.pi * i / n) * 0.07); F.plan([(a[0] - t[0], a[1] - t[1], a[2]), (a[0] + t[0], a[1] + t[1], a[2]), (b[0] + t[0], b[1] + t[1], b[2]), (b[0] - t[0], b[1] - t[1], b[2])], BLANC, (math.cos(am), math.sin(am), 1))
-    for k in (1, 2):
-        for i in range(n): a, b, c, d = P(k, i, 0.03), P(k, i + 1, 0.03), P(k + 0.07, i + 1, 0.03), P(k + 0.07, i, 0.03); F.plan([a, b, c, d], BLANC, (math.cos(2 * math.pi * (i + 0.5) / n), math.sin(2 * math.pi * (i + 0.5) / n), 1))
-    for k in range(8):                                                             # seize côtés : huit boîtes tournées
-        a = math.pi * k / 8; r = ray + 0.15; solide(x, y, r * math.cos(math.pi / 16), r * math.sin(math.pi / 16), 'zone-pavillon', 2.2, math.cos(a), math.sin(a))
-
-
 def edicule(R, hw, hh, h, glace):
     """Petit pavillon de verre et d'acier (accès du sous-sol), qu'on voit au travers. `glace(points)` pose une vitre."""
     R.bloc(-hw, -hh, hw, hh, 0, 0.3, (150, 148, 142), 'snoe'); R.bloc(-hw - 0.4, -hh - 0.4, hw + 0.4, hh + 0.4, h - 0.4, h, METAL, 'hbsnoe')
@@ -64,11 +49,13 @@ def edicule(R, hw, hh, h, glace):
     R.solide(0, 0, hw, hh, 'zone-pavillon', h)
 
 
-def abri(R):
-    """Abri d'arrêt : dos et côtés de verre, toit mince, assise haute ; aucun panneau. Ouvert vers -y."""
-    R.bloc(-2.1, 0.6, 2.1, 0.66, 0.25, 2.2, (150, 172, 174), 'sn'); R.bloc(-2.3, -0.8, 2.3, 0.8, 2.3, 2.42, (84, 88, 92), 'hbsnoe'); R.bloc(-1.5, 0.25, 1.5, 0.5, 0.7, 0.76, (120, 104, 82), 'hbsoe')
-    for x in (-2.1, 0.0, 2.1): R.bloc(x - 0.05, 0.55, x + 0.05, 0.65, 0, 2.3, (84, 88, 92), 'snoe')
-    R.solide(0, 0.45, 2.15, 0.25, 'zone-pavillon', 2.4)
+def abri(R, glace):
+    """Abri d'arrêt : dos et côtés de verre, toit mince, assise haute ; aucun panneau. Ouvert vers -y.
+    T557 : le toit est à 2,68 m, au-dessus de la caméra à pied (2,35 m) ; à 2,3 m elle entrait dans son épaisseur et n'en voyait plus que la tranche, flottante.
+    T571 : son dos est la glace des vitrines (`glace(points)`), sans texture ni appel de plus ; c'était un panneau gris plein qui cachait les boutiques."""
+    glace([(*R.p(x, 0.62), z) for x, z in ((-2.05, 0.25), (2.05, 0.25), (2.05, 2.4), (-2.05, 2.4))]); R.bloc(-2.3, -0.8, 2.3, 0.8, 2.68, 2.8, (84, 88, 92), 'hbsnoe'); R.bloc(-1.5, 0.25, 1.5, 0.5, 0.7, 0.76, (120, 104, 82), 'hbsoe')
+    for x in (-2.1, 0.0, 2.1): R.bloc(x - 0.05, 0.55, x + 0.05, 0.65, 0, 2.68, (84, 88, 92), 'snoe')
+    R.solide(0, 0.45, 2.15, 0.25, 'zone-pavillon', 2.8)
 
 
 def autocar(R, c=(226, 224, 214)):
@@ -76,20 +63,20 @@ def autocar(R, c=(226, 224, 214)):
     R.bloc(-6, -1.25, 6, 1.25, 0.35, 1.25, (84, 104, 98), 'snoeb'); R.bloc(-6, -1.25, 6, 1.25, 1.25, 2.95, c, 'hsnoe')
     for s in (-1, 1):
         for i in range(6): x = -5.6 + i * 1.88; R.plan([(x, s * 1.27, 1.45), (x + 1.7, s * 1.27, 1.45), (x + 1.7, s * 1.27, 2.55), (x, s * 1.27, 2.55)], (52, 60, 66), (0, s, 0))
-        for x in (-3.8, 3.6): R.plan([(x + 0.5 * math.cos(math.pi * k / 5), s * 1.28, 0.5 + 0.5 * math.sin(math.pi * k / 5)) for k in range(10)], (30, 30, 32), (0, s, 0))
+        for x in (-3.8, 3.6): R.plan([(x + 0.5 * math.cos(math.pi * k / 3), s * 1.28, 0.5 + 0.5 * math.sin(math.pi * k / 3)) for k in range(6)], (30, 30, 32), (0, s, 0))
         R.plan([(s * 6.02, -1.1, 1.35), (s * 6.02, 1.1, 1.35), (s * 6.02, 1.1, 2.7), (s * 6.02, -1.1, 2.7)], (52, 60, 66), (s, 0, 0))
         for y in (-0.9, 0.9): R.plan([(s * 6.03, y - 0.18, 0.7), (s * 6.03, y + 0.18, 0.7), (s * 6.03, y + 0.18, 0.9), (s * 6.03, y - 0.18, 0.9)], (240, 236, 214) if s > 0 else (150, 36, 32), (s, 0, 0))
     R.solide(0, 0, 6, 1.25, 'zone-pavillon', 3.0)
 
 
-def barriere(R, L, c=(58, 66, 62), pas=1.9):
+def barriere(R, L, c=(58, 66, 62), pas=1.9, dos=True):
     """Barrière basse de ville le long de x, 1 m de haut : poteaux, deux lisses, une diagonale par travée, alternée."""
     k = max(1, round(L / pas)); p = L / k
-    for i in range(k + 1): x = i * p; R.bloc(x - 0.05, -0.05, x + 0.05, 0.05, 0, 1.05, c, 'hsnoe')
-    for z in (0.22, 0.92): R.bloc(0, -0.03, L, 0.03, z, z + 0.07, c, 'hsn')
+    for i in range(k + 1): x = i * p; R.bloc(x - 0.05, -0.05, x + 0.05, 0.05, 0, 1.05, c, 'hsnoe' if dos else 'hs')
+    for z in (0.22, 0.92): R.bloc(0, -0.03, L, 0.03, z, z + 0.07, c, 'hsn' if dos else 'hs')
     for i in range(k):
         for a, b in ((0.25, 0.92), (0.92, 0.25))[i % 2:i % 2 + 1]:
-            for s in (-1, 1): R.plan([(i * p, s * 0.02, a), (i * p + p, s * 0.02, b), (i * p + p, s * 0.02, b + 0.06), (i * p, s * 0.02, a + 0.06)], c, (0, s, 0))
+            for s in (-1, 1) if dos else (-1,): R.plan([(i * p, s * 0.02, a), (i * p + p, s * 0.02, b), (i * p + p, s * 0.02, b + 0.06), (i * p, s * 0.02, a + 0.06)], c, (0, s, 0))
     R.solide(L / 2, 0, L / 2, 0.1, 'zone-borne', 1.0)
 
 

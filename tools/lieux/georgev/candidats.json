@@ -1,0 +1,22 @@
+{
+ "//": "Écrit par lieu.py georgev --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-1890, -65, -1462, 48],
+ "liste": [
+  {"osm": "r1100897", "nom": "Hôtel Élysée Palace", "genre": "classé", "x": -1721, "y": -53, "dist": 0, "vu": "oui", "facade": 153, "rang": 1},
+  {"osm": "n829071509", "nom": "restaurant", "genre": "enseigne", "x": -1604, "y": -42, "dist": 0, "vu": "oui", "facade": 82, "rang": 2},
+  {"osm": "n1428007262", "nom": "Le Balzac", "genre": "cinéma", "x": -1772, "y": 56, "dist": 0, "vu": "oui", "facade": 79, "rang": 2},
+  {"osm": "w70187653", "nom": "Maison du Danemark", "genre": "connu", "x": -1835, "y": 44, "dist": 0, "vu": "oui", "facade": 20, "rang": 2},
+  {"osm": "w372826821", "nom": "galerie marchande", "genre": "grand magasin", "x": -1434, "y": 77, "dist": 1, "vu": "oui", "facade": 77, "rang": 2},
+  {"osm": "n838041074", "nom": "boutique, 114 Avenue des Champs-Élysées", "genre": "enseigne", "x": -1632, "y": 38, "dist": 1, "vu": "oui", "facade": 51, "rang": 2},
+  {"osm": "n1986745614", "nom": "Le Lido", "genre": "théâtre", "x": -1674, "y": 48, "dist": 1, "vu": "oui", "facade": 11, "rang": 2},
+  {"osm": "n839921958", "nom": "Fédération Nationale des Travaux Publics", "genre": "connu", "x": -1513, "y": 58, "dist": 6, "vu": "oui", "facade": 17, "rang": 2},
+  {"osm": "n7772943849", "nom": "hôtel", "genre": "hôtel", "x": -1584, "y": -73, "dist": 18, "vu": "oui", "facade": 34, "rang": 2},
+  {"osm": "w370045917", "nom": "galerie marchande", "genre": "grand magasin", "x": -1535, "y": 100, "dist": 35, "vu": "oui", "facade": 13, "rang": 2},
+  {"osm": "r1104615", "nom": "Hôtel Potocki", "genre": "classé", "x": -1701, "y": 214, "dist": 127, "vu": "oui", "facade": 46, "rang": 2},
+  {"osm": "n11494968571", "nom": "Club Barrière Paris", "genre": "casino", "x": -1581, "y": 44, "dist": 0, "vu": "oui", "facade": 94, "rang": 3},
+  {"osm": "n1223280850", "nom": "Services consulaires de Chine", "genre": "ambassade", "x": -1810, "y": -40, "dist": 0, "vu": "oui", "facade": 81, "rang": 3},
+  {"osm": "n2680556680", "nom": "boutique", "genre": "enseigne", "x": -1445, "y": -40, "dist": 0, "vu": "non", "facade": 5, "rang": 3},
+  {"osm": "n13909309501", "nom": "Atlas Justice - Office de Paris", "genre": "justice", "x": -1709, "y": 40, "dist": 1, "vu": "oui", "facade": 16, "rang": 3},
+  {"osm": "n12110496099", "nom": "Centre Franco-Iranien (CFI)", "genre": "culture", "x": -1550, "y": 47, "dist": 2, "vu": "oui", "facade": 26, "rang": 3},
+  {"osm": "n3780939659", "nom": "hôtel", "genre": "hôtel", "x": -1498, "y": 95, "dist": 23, "vu": "non", "facade": 6, "rang": 3}
+ ]
+}

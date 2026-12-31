@@ -19,3 +19,9 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      # T706 : l'adresse de la base du leaderboard, saisie à la main dans Render (jamais dans le dépôt)
+      - key: DATABASE_URL
+        sync: false
+      # T970 : la clé de la page des chiffres, saisie à la main dans Render (jamais dans le dépôt) ; sans elle, la page répond 404
+      - key: STATS_CLE
+        sync: false

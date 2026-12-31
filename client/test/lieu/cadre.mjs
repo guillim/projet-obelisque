@@ -1,17 +1,19 @@
 // T425 : ce que la caméra à pied montre vraiment, sur toutes les poses d'un lieu. La géométrie dessinée (paquets, pièces de la place, sols)
 // est lue par des rayons, à travers la vraie règle du décor ouvert (`partDevant`) : un rayon s'arrête sur la première face vue de face que la
 // règle n'efface pas. Pas de personnes, de voitures ni d'arbres.
+import { liens } from './chaine.mjs';
 import * as THREE from 'three';
 import { SOLIDS, WORLD } from '@shared/world';
-import { dansAire, desinscrire, inscrire, ZONES } from '@shared/zones';
+import { AIRES, dansAire, desinscrire, inscrire, ZONES } from '@shared/zones';
 import { charger } from './index.mjs';
 import { preparer } from './regles.mjs';
 import { baseDe, HORS_JEU, place } from './monde.mjs';
 import { contoursLointains } from '../../src/decor/sol';
 import { etatDevant, partDevant, regarderDevant } from '../../src/decor/devant';
 import { viserSujet } from '../../src/decor/efface';
-import { brasCamera, dansBoite, glisseMur } from '../../src/zones/camera-mur';
+import { dansBoite, glisseMur, suivi, TAGS_MUR, TAGS_PALAIS, tenirCamera } from '../../src/zones/camera-mur';
 import { solPlat } from '../../src/zones/paquet';
+import { creerRegard, epaule, murPres } from '../../src/jeu/regard';
 import { foot } from '../../src/tuning';
 
 const L = 844, H = 390;
@@ -65,19 +67,29 @@ function rayon(arbres, ox, oy, oz, dx, dy, dz, tmax, garde) {
 }
 
 const pousse = (T, S, pos, idx, suit) => { const n = idx ? idx.length : pos.length / 3; for (let k = 0; k < n; k++) { const i = (idx ? idx[k] : k) * 3; T.push(pos[i], -pos[i + 2], pos[i + 1]); if (k % 3 === 2) S.push(suit); } };
+/** T714 : les indices d'un maillage, moins ce que le voisin `avec` remplace une fois montré (`coupes` à clef « <voisin>/voisin », rangées à la fin ; `charger` a déjà ôté celles de `otes`). */
+const sansCoupe = (m, avec) => { if (!avec || !m.coupes) return m.idx; let fin = m.idx.length; const ote = []; for (const [cle, n] of m.coupes.filter(c => !(c[0] in (m.otes ?? {}))).reverse()) { if (cle.endsWith('/voisin') && cle.split('/')[0].split('-')[0] === avec) ote.push([fin - n * 3, fin]); fin -= n * 3; } return m.idx.filter((_, k) => !ote.some(([i, j]) => k >= i && k < j)); };
 const arbreDe = f => { const T = [], S = []; f(T, S); return new Arbre(new Float32Array(T), new Uint8Array(S)); };
-const FEUILLES = new Set(['ajoure', 'bois-arbre', 'peinture', 'bordure', 'nappe-eau']);
+const FEUILLES = new Set(['ajoure', 'grille-fer', 'bois-arbre', 'peinture', 'bordure', 'nappe-eau']);
+/** T500 : les lieux du jeu qu'un lien joint à celui-ci. */
+const porteLiens = nom => liens(ZONES).filter(l => l.a && (l.a.nom === nom || l.b.nom === nom)).map(l => (l.a.nom === nom ? l.b : l.a).nom);
 let lieux = null, sols = null; const pieces = new Map();
 /** Charge les paquets et range la géométrie : celle de chaque lieu, ses vues lointaines (`loin-`) et ses replis à part. */
 export async function chargerLieux() {
   if (lieux) return lieux; lieux = new Map();
-  for (const z of [...ZONES, ...HORS_JEU]) { const { cat, paquet } = await charger(z.nom), hauts = new Map(), arbre = f => arbreDe((T, S) => { for (const m of paquet.mailles) { const base = baseDe(paquet, m.mat);
+  for (const z of [...ZONES, ...HORS_JEU]) { const { cat, paquet } = await charger(z.nom), hauts = new Map(), arbre = (f, avec) => arbreDe((T, S) => { for (const m of paquet.mailles) { const base = baseDe(paquet, m.mat);
       if (m.modele || FEUILLES.has(base) || !f(m.nom)) continue;
       // la règle ne prend que les maillages de plus de 0,5 m ; la feuille de sol n'y est pas
       let h = hauts.get(m); if (h === undefined) { let lo = 1e9, hi = -1e9; const p = m.att.position.a; for (let i = 1; i < p.length; i += 3) { lo = Math.min(lo, p[i]); hi = Math.max(hi, p[i]); } hauts.set(m, h = hi - lo); }
-      pousse(T, S, m.att.position.a, base === 'sol' && !cat.pietons ? solPlat(m.att.position.a, m.idx) : m.idx, h <= 0.5 || base === 'sol' ? 0 : 1); } });
-    const repli = n => !!cat.repli?.includes(n);
-    lieux.set(z.nom, { nom: z.nom, cat, paquet, sim: paquet.sim, propre: arbre(n => !repli(n) && !n.startsWith('loin-') && !n.startsWith('porte')), repli: arbre(repli), loin: arbre(n => n.startsWith('loin-')) });
+      pousse(T, S, m.att.position.a, base === 'sol' && !cat.pietons ? solPlat(m.att.position.a, sansCoupe(m, avec)) : sansCoupe(m, avec), h <= 0.5 || base === 'sol' ? 0 : 1); } });
+    const repli = n => !!cat.repli?.includes(n), propres = new Map();
+    // T500 : la vue lointaine d'une zone liée (les `loin-` que celle-ci dit remplacer) se cache avec elle seule, pas avec un enfant
+    // T710 : de même pour chaque enfant (`opera` en a deux) : ouvrir l'un ne cache pas la vue de l'autre, comme dans le jeu
+    const liees = new Map([...porteLiens(z.nom), ...ZONES.filter(v => v.parent === z.nom).map(v => v.nom)].map(q => [q, new Set(ZONES.find(v => v.nom === q).remplace.filter(n => n.startsWith(`zone-${z.nom}-`)).map(n => n.slice(z.nom.length + 6)))]));
+    // T684 : la vue d'une annexe vers un lieu pas encore au catalogue reste quand un enfant du lieu s'ouvre : seul ce voisin la cache
+    for (const a of cat.annexes ?? []) if (!ZONES.some(v => v.nom === a.voisin)) liees.set(a.voisin, new Set(paquet.mailles.map(m => m.nom).filter(n => n.startsWith(`loin-${a.voisin}-`))));
+    const lie = n => [...liees.values()].some(s => s.has(n));
+    lieux.set(z.nom, { nom: z.nom, cat, paquet, sim: paquet.sim, propre: avec => { if (!propres.has(avec)) propres.set(avec, arbre(n => !repli(n) && !n.startsWith('loin-') && !n.startsWith('porte'), avec)); return propres.get(avec); }, repli: arbre(repli), loin: arbre(n => n.startsWith('loin-') && !lie(n)), liees: [...liees].map(([q, s]) => [q, arbre(n => n.startsWith('loin-') && s.has(n))]) });
   }
   sols = arbreDe((T, S) => {
     const g = new THREE.ShapeGeometry(contoursLointains()), p = g.attributes.position; for (let k = 0; k < g.index.count; k++) { const i = g.index.getX(k); T.push(p.getX(i), p.getY(i), -0.06); if (k % 3 === 2) S.push(1); }
@@ -85,40 +97,43 @@ export async function chargerLieux() {
     // le fleuve et sa rive
     T.push(-600, -600, -5, 600, -600, -5, 600, -b, -5, -600, -600, -5, 600, -b, -5, -600, -b, -5); S.push(0, 0); });
   // la place : ses solides hauts, en boîtes (son décor ne se construit pas sans navigateur)
-  lieux.set('place', { nom: 'place', cat: null, sim: null, propre: arbreDe((T, S) => { for (const s of SOLIDS) { if (s.z < 1 || ['garee', 'lamp', 'edgelamp', 'pavilion'].includes(s.tag)) continue; const w = s.kind === 'circle' ? s.r * 0.85 : s.hw, h = s.kind === 'circle' ? s.r * 0.85 : s.hh, ca = s.ca ?? 1, sa = s.sa ?? 0;
+  lieux.set('place', { nom: 'place', cat: null, sim: null, propre: (a => () => a)(arbreDe((T, S) => { for (const s of SOLIDS) { if (s.z < 1 || ['garee', 'lamp', 'edgelamp', 'pavilion'].includes(s.tag)) continue; const w = s.kind === 'circle' ? s.r * 0.85 : s.hw, h = s.kind === 'circle' ? s.r * 0.85 : s.hh, ca = s.ca ?? 1, sa = s.sa ?? 0;
     const P = (u, v, z) => [s.x + u * w * ca - v * h * sa, s.y + u * w * sa + v * h * ca, z], quad = (a, b, c, d) => { T.push(...a, ...b, ...c, ...a, ...c, ...d); S.push(1, 1); };
-    for (const [u, v, u2, v2] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) quad(P(u, v, 0), P(u2, v2, 0), P(u2, v2, s.z), P(u, v, s.z)); quad(P(-1, -1, s.z), P(1, -1, s.z), P(1, 1, s.z), P(-1, 1, s.z)); } }) });
+    for (const [u, v, u2, v2] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) quad(P(u, v, 0), P(u2, v2, 0), P(u2, v2, s.z), P(u, v, s.z)); quad(P(-1, -1, s.z), P(1, -1, s.z), P(1, 1, s.z), P(-1, 1, s.z)); } })) });
   return lieux;
 }
 /** Ce qui est dessiné quand mon joueur est dans `z` et que `voisin` l'est aussi (ou rien). */
 function scene(z, voisin) {
   const l = lieux.get(z), v = voisin && lieux.get(voisin), cachees = [l, v].filter(Boolean).flatMap(q => q.cat?.remplace ?? []), cle = cachees.sort().join();
   if (!pieces.has(cle)) pieces.set(cle, arbreDe((T, S) => { for (const { nom, geo } of place()) if (!cachees.includes(nom)) pousse(T, S, geo.attributes.position.array, geo.index?.array, 1); }));
-  const r = [pieces.get(cle), sols, l.propre, lieux.get('place').propre]; if (v) r.push(v.propre);
-  for (const q of [l, v]) if (q?.cat) { if (q.cat.parent && ![z, voisin].includes(q.cat.parent)) r.push(q.repli); if (![z, voisin].some(n => n && lieux.get(n).cat?.parent === q.nom)) r.push(q.loin); }
+  const r = [pieces.get(cle), sols, l.propre(voisin ?? ''), lieux.get('place').propre()]; if (v) r.push(v.propre(z));
+  for (const q of [l, v]) if (q?.cat) { if (q.cat.parent && ![z, voisin].includes(q.cat.parent)) r.push(q.repli); if (![z, voisin].some(n => n && lieux.get(n).cat?.parent === q.nom)) r.push(q.loin); for (const [n, a] of q.liees) if (![z, voisin].includes(n)) r.push(a); }
   return r;
 }
 /** Le segment entre-t-il dans l'aire de plus de 0,3 m ? */
 const entre = (ax, ay, bx, by) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 0.5); for (let k = 1; k <= n; k++) if (dansAire(ax + (bx - ax) * k / n, ay + (by - ay) * k / n, 0.3)) return true; return false; };
-const camera = new THREE.PerspectiveCamera(62, L / H, 0.5, 900), VIDE = { cat: { x: 0, y: 0, nx: 0, ny: 0 }, aire: [] };
+export const camera = new THREE.PerspectiveCamera(62, L / H, 0.5, 900), VIDE = { cat: { x: 0, y: 0, nx: 0, ny: 0 }, aire: [] };
 /** Inscrit les aires de `z` et du voisin, et rend ce qu'il faut pour y poser la caméra. */
 export function ouvrir(z, voisin = null) {
   for (const l of lieux.values()) if (l.sim) desinscrire(l.nom);
   const l = lieux.get(z), v = voisin && lieux.get(voisin); if (l.sim) inscrire(l.sim); if (v?.sim) inscrire(v.sim);
   return { l, solides: [...SOLIDS, ...(l.sim?.solides ?? [])], z: l.cat ? { cat: l.cat, aire: v?.sim ? [...l.sim.aire, ...v.sim.aire] : l.sim.aire } : VIDE, arbres: scene(z, voisin) };
 }
-function viser(o, x, y, h, dt) {
-  const cx = Math.cos(h), cy = Math.sin(h), out = [0, 0], jardin = o.l.cat?.pietons; let d = foot.camDist, haut = foot.camHeight;
-  if (jardin) { d = brasCamera(o.solides, (a, b, m) => !dansAire(a, b, m), x, y, cx, cy, d, haut, out); haut += (Math.min(haut, 2.05) - haut) * (1 - d / foot.camDist) + 0.35 * Math.max(0, Math.min(1, 1.6 - d)); }
-  else if (o.l.cat) glisseMur(o.z, x - cx * d, y - cy * d, cx, cy, out);
-  // le jeu amène l'écart au mur en douceur (`ecarterDuMur`)
-  const k = Math.min(1, dt * 8), va = 2 + (jardin ? 3 * Math.max(0, Math.min(1, 1.6 - d)) : 0), mx = ecart[0] += (out[0] - ecart[0]) * k, my = ecart[1] += (out[1] - ecart[1]) * k;
-  camera.position.set(x - cx * d + mx, haut, -(y - cy * d + my)); camera.lookAt(x + cx * va + mx, 1.5, -(y + cy * va + my)); camera.updateMatrixWorld();
+export function viser(o, x, y, h, dt) {
+  // comme `ecarterDuMur` (jeu/camera-mur.ts)
+  const cx = Math.cos(h), cy = Math.sin(h), out = [0, 0], jardin = !!o.l.cat?.pietons, ep = epaule(regard, x, y, cx, cy, foot.camDist, foot.camCote, murPres, dt), c = camera.position.set(x - cx * foot.camDist + ep * cy, foot.camHeight, -(y - cy * foot.camDist - ep * cx)), k = Math.min(1, dt * 8);
+  vise.set(x + cx * 2 + ep * cy, foot.camVise, -(y + cy * 2 - ep * cx));
+  if (o.l.cat && !jardin) glisseMur(o.z, c.x, -c.z, cx, cy, out);
+  const mx = ecart[0] += (out[0] - ecart[0]) * k, my = ecart[1] += (out[1] - ecart[1]) * k;
+  c.x += mx; c.z -= my; vise.x += mx; vise.z -= my;
+  tenirCamera(tenue, o.l.cat ? o.solides : [], jardin ? TAGS_MUR : TAGS_PALAIS, [PLACE, ...AIRES], jardin, c, vise, x, y, cx, cy, dt, foot.camVise);
+  camera.lookAt(vise); camera.updateMatrixWorld();
   viserSujet(x, 0, -y, 0.3, 0.3);
 }
-const ecart = [0, 0];
+let regard = creerRegard();
+const ecart = [0, 0], tenue = suivi(), vise = new THREE.Vector3(), PLACE = { x: 0, y: 0, hw: WORLD.halfW, hh: WORLD.halfH };
 /** La caméra du jeu à pied, une fois posée, et l'ouverture finie. */
-export function poser(o, x, y, h) { viser(o, x, y, h, 1); for (let k = 0; k < 3; k++) regarderDevant(camera, 1, L, H); }
+export function poser(o, x, y, h) { tenue.x = 1e9; regard = creerRegard(); for (let k = 0; k < 6; k++) epaule(regard, x, y, Math.cos(h), Math.sin(h), foot.camDist, foot.camCote, murPres, 1); viser(o, x, y, h, 1); for (let k = 0; k < 3; k++) regarderDevant(camera, 1, L, H); }
 const NX = 16, NY = 8, vus = new Float64Array(NX * NY * 2 * 4);
 /** T426 : l'image suivante du jeu, `dt` s plus tard, et la part de l'image qui y change d'état (0 à 1) : ce que montraient `NX` × `NY` rayons de l'image d'avant
  *  (la première face, effacée ou non, et la première face dessinée), même point du décor, part effacée d'une image à l'autre. */
@@ -150,7 +165,7 @@ export function mesurer(o, x, y, nx = 24, ny = 12) {
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const u = (2 * i + 1) / nx - 1, v = (2 * j + 1) / ny - 1, a = u * tx, b = v * ty, dx = e[0] * a + e[4] * b - e[8], dy = -(e[2] * a + e[6] * b - e[10]), dz = e[1] * a + e[5] * b - e[9];
     px = (u + 1) * L / 2; py = (v + 1) * H / 2;
-    const sous = dz < -0.08, pris = rayon(o.arbres, ox, oy, oz, dx, dy, dz, sous ? 60 : prof + 25, garde);
+    const sous = dz < -0.11, pris = rayon(o.arbres, ox, oy, oz, dx, dy, dz, sous ? 60 : prof + 25, garde);
     if (sous) { bas++; if (!pris) vide++; }
     if (pris && touche.t < prof - 0.4 && !(touche.nz > 0.7 && touche.z < SOL)) couvert++;
     // du décor resté derrière la façade : le rayon le touche avant d'être entré dans la rue
@@ -179,6 +194,8 @@ export function points(z, serre, large) {
 /** Le voisin dessiné avec `z` autour de (x, y) : la porte la plus proche. */
 export function voisinDe(z, x, y) {
   const l = lieux.get(z); if (!l.cat) return null; let v = null, d = 250;
-  for (const q of lieux.values()) { if (!q.cat || HORS_JEU.includes(q.cat)) continue; const porte = q.cat.parent === z ? q.cat : l.cat.parent === q.nom ? l.cat : null; if (!porte) continue; const e = Math.hypot(x - porte.x, y - porte.y); if (e < d) { d = e; v = q.nom; } }
+  for (const q of lieux.values()) { if (!q.cat || HORS_JEU.includes(q.cat)) continue; const porte = q.cat.parent === z ? q.cat : l.cat.parent === q.nom ? l.cat : liens(ZONES).find(k => k.a && [[k.a.nom, k.b.nom], [k.b.nom, k.a.nom]].some(([a, b]) => a === z && b === q.nom)) ?? null; if (!porte) continue; const e = Math.hypot(x - porte.x, y - porte.y); if (e < d) { d = e; v = q.nom; } }
   return v;
 }
+/** T573 : distance (m), depuis (x, y, z), de la première face dessinée vue de face vers (a, b, c), si elle est avant ; sinon null. */
+export function faceEntre(o, x, y, z, a, b, c) { const L = Math.hypot(a - x, b - y, c - z); return rayon(o.arbres, x, y, z, (a - x) / L, (b - y) / L, (c - z) / L, L, () => true) ? touche.t : null; }

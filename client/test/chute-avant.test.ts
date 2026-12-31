@@ -7,7 +7,7 @@
 // pires mesures sans les juger.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { ACT_FALL, ACT_HIT_SOL, ACT_JAB, type Pose } from '../src/people';
 import { knockPed, makeBody, stepKnocked, type Ped } from '@shared/peds';
 import { makeWalker } from '@shared/walker';

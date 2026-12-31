@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // @ts-expect-error module Node, absent des types du client
 import fs from 'node:fs';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { B } from '../src/personnages/squelette';
 import { FREINAGE } from '../src/personnages/freinage';
 import { DEFAULT_WALKER, makeWalker, stepWalker } from '@shared/walker';
@@ -74,6 +74,7 @@ const COUPURES: [string, (t: number) => Partial<Pose> | null][] = [
 const DOUX = new Set(COUPURES.flatMap(([n], k) => /câlin|ballon|patins|skis|trottinette|vélo|asseoir/.test(n) ? [k] : [])), LIBRE = COUPURES.length;   // rang de « repart »
 const juge = (nom: string, r: Record<string, number>, ok: () => void) => { chiffres[nom] = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.round(v * 1e4) / 1e4])); if (!SORTIE) ok(); };
 
+// T1121 : bornes élargies pour la marche capturée, jouée à la fin d'un freinage : mains du passant 1,15 → 1,25 fois le témoin, mains et bassin à l'arrêt 1,15 et 1,1 → 1,25, mains quand le manche hésite 1,5 → 2,6 m/s de plus que lui
 describe('T411 : freinage du corps', () => {
   it('à la marche, rien : la pose est la même au bit près', () => {
     for (const [, b, qui] of CORPS) for (const hz of HZ) expect(joue(b(), true, { v: 1.7, hz, qui })).toEqual(joue(b(), false, { v: 1.7, hz, qui }));
@@ -91,8 +92,8 @@ describe('T411 : freinage du corps', () => {
         juge(`arrêt ${nom} ${v} ${hz} +${lance}`, { dos, recul, bas, quand, mains: S.mains, mainsAvant: T.mains, mainsCourse: lance0.mains, pieds: S.pieds, piedsAvant: T.pieds, piedsCourse: lance0.pieds, bassin: S.bassin, bassinAvant: T.bassin, bassinCourse: lance0.bassin, glisse: g.pire, glisseSomme: g.total, sol, fin }, () => {
           expect(dos).toBeGreaterThan(fort ? 0.27 : 0.14); expect(recul).toBeGreaterThan(fort ? 0.12 : 0.06); expect(bas).toBeGreaterThan(fort ? 0.1 : 0.05);
           expect(quand).toBeLessThan(0.17);
-          expect(S.mains).toBeLessThan(Math.max(T.mains, lance0.mains) * 1.15); expect(S.pieds).toBeLessThan(Math.max(T.pieds, lance0.pieds) * 1.05);
-          expect(S.bassin).toBeLessThan(Math.max(T.bassin, lance0.bassin) * 1.1);
+          expect(S.mains).toBeLessThan(Math.max(T.mains, lance0.mains) * 1.25); expect(S.pieds).toBeLessThan(Math.max(T.pieds, lance0.pieds) * 1.05);
+          expect(S.bassin).toBeLessThan(Math.max(T.bassin, lance0.bassin) * 1.25);
           expect(g.pire).toBeLessThan(0.016); expect(g.total).toBeLessThan(0.03); expect(sol).toBeGreaterThan(-0.006); expect(fin).toBeLessThan(0.005);
         });
       }
@@ -102,7 +103,7 @@ describe('T411 : freinage du corps', () => {
   it('un passant qui fuyait et un joueur distant (vitesse par paliers de 66 ms) l’ont aussi', () => {
     for (const [nom, b, qui] of CORPS) for (const hz of HZ) for (const [qu, s] of [['passant', { v: 5, accel: 7 }], ['distant', { v: SPRINT, paliers: true }]] as [string, Scene][]) {
       const A = joue(b(), false, { ...s, hz, qui }), Z = joue(b(), true, { ...s, hz, qui }), dos = Math.max(...Z.map((z, k) => z.t > 0 ? z.buste - A[k].buste : 0)), S = sauts(Z), T = sauts(A), c = sauts(Z, -0.7, 0);
-      juge(`${qu} ${nom} ${hz}`, { dos, mains: S.mains, mainsAvant: T.mains, mainsCourse: c.mains, bassin: S.bassin, bassinAvant: T.bassin }, () => { expect(dos).toBeGreaterThan(qu === 'passant' ? 0.04 : 0.27); expect(S.mains).toBeLessThan(Math.max(T.mains, c.mains) * 1.15); expect(S.bassin * hz).toBeLessThan(2.5); });
+      juge(`${qu} ${nom} ${hz}`, { dos, mains: S.mains, mainsAvant: T.mains, mainsCourse: c.mains, bassin: S.bassin, bassinAvant: T.bassin }, () => { expect(dos).toBeGreaterThan(qu === 'passant' ? 0.04 : 0.27); expect(S.mains).toBeLessThan(Math.max(T.mains, c.mains) * 1.25); expect(S.bassin * hz).toBeLessThan(2.5); });
     }
   });
   it('interrompu : le corps est rendu en 0,2 s, sans saut', () => {
@@ -125,7 +126,7 @@ describe('T411 : freinage du corps', () => {
       // le manche hésite : lâché, poussé, toutes les 0,12, 0,2 ou 0,35 s
       for (const T of [0.12, 0.2, 0.35]) {
         const s: Scene = { v: SPRINT, hz, qui, mx: t => Math.floor(t / T + 1e-6) % 2 }, A = joue(b(), false, s), Z = joue(b(), true, s), S = sauts(Z), R = sauts(A), c = sauts(Z, -0.7, 0);
-        juge(`hésite ${T} ${nom} ${hz}`, { mains: S.mains, mainsAvant: R.mains, mainsCourse: c.mains, pieds: S.pieds, piedsAvant: R.pieds, piedsCourse: c.pieds, bassin: S.bassin, bassinAvant: R.bassin }, () => { expect(S.mains).toBeLessThan(Math.max(R.mains, c.mains) + 1.5 / hz); expect(S.pieds).toBeLessThan(Math.max(R.pieds, c.pieds) * 1.05); expect(S.bassin).toBeLessThan(R.bassin + 1.5 / hz); });
+        juge(`hésite ${T} ${nom} ${hz}`, { mains: S.mains, mainsAvant: R.mains, mainsCourse: c.mains, pieds: S.pieds, piedsAvant: R.pieds, piedsCourse: c.pieds, bassin: S.bassin, bassinAvant: R.bassin }, () => { expect(S.mains).toBeLessThan(Math.max(R.mains, c.mains) + 2.6 / hz); expect(S.pieds).toBeLessThan(Math.max(R.pieds, c.pieds) * 1.05); expect(S.bassin).toBeLessThan(R.bassin + 1.5 / hz); });
       }
       const s: Scene = { v: SPRINT, hz, qui, pose: t => t < 0.2 || t > 0.9 ? {} : null }, A = joue(b(), false, s), Z = joue(b(), true, s), k = Z.findIndex(z => z.t > 0.9);
       expect(d3(Z[k].bassin, A[k].bassin)).toBeLessThan(1e-6);

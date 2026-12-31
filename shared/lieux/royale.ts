@@ -3,9 +3,9 @@ import type { ZoneCat } from '../zones';
 
 /** Murs de la rue Royale relevés par la construction : [y0, y1, |x| ouest, x est]. Le lointain de la place (decor/palais.ts, lointain.ts) et le paquet les lisent tous deux. */
 export const ROYALE_MURS: [number, number, number, number][] = [[199.5, 347.5, 13.9, 14.4], [365.5, 455.5, 21.4, 21.4]];
-export const lieu: { rang: number; zone: ZoneCat } = { rang: 1, zone: {
+export const lieu: { rang: number; zone: ZoneCat } = { rang: 0, zone: {
   nom: "royale",
-  version: 22,
+  version: 30,
   octetsMax: 2097152,
   fermeture: "lisses",
   porte: 0,
@@ -14,9 +14,10 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 1, zone: {
   y: 170.3,
   nx: 0,
   ny: 1,
-  aire: [[0.2, 185.75, 11.4, 16.75], [0.25, 275, 14.15, 75.5], [0.25, 356.5, 26.15, 9], [0, 410.25, 21.4, 47.75], [-0.15, 558.5, 64.65, 103.5]],
+  aire: [[0.2, 185.75, 11.4, 16.75], [0.25, 275, 14.15, 75.5], [0.25, 356.5, 26.15, 9], [0, 402.75, 21.4, 40.25]],
   murs: [{"x": -11.6, "y": 183.4, "hw": 0.91, "hh": 11.4}, {"x": 11.6, "y": 183.4, "hw": 0.91, "hh": 11.4}, {"x": 11.95, "y": 197.15, "hw": 0.55, "hh": 2.35}],
-  carte: {"noms": [["Rue Royale", 0, 275], ["Place de la Madeleine", 0, 558]], "dessin": [["bati", 0, 561.7, 21.84, 51.5]]},
+  carte: {"noms": [["Rue Royale", 0, 275]]},
   remplace: ["royale-chaussee", "royale-murs", "royale-murs-dos", "royale-murs-ombre", "lointain-royale", "t210-massifs"],
-  ecran: {"haut": 17, "baies": [[2.2, 11.4], [24, 11.4], [176.7, 14.4], [284.2, 21.4]]},
+  ecran: {"haut": 17, "baies": [[2.2, 11.4], [24, 11.4], [176.7, 14.4]]},
+  scooters: [[-10.55, 325.3, 0.0], [-10.6, 326.2, 0.0], [-10.5, 327.15, 0.0], [-10.6, 328.1, 0.0], [11.1, 298.4, 3.142], [11.15, 299.35, 3.142], [11.05, 300.3, 3.142]],
 } };

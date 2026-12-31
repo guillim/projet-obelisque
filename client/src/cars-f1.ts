@@ -1,7 +1,7 @@
 // Monoplace de course (modèle 2) : roues découvertes, ailerons avant et arrière, pontons, prise d'air, arceau de protection.
 // Dessin et livrée originaux générés par code (bleu nuit, touches rouges et jaunes) : aucun logo, aucun nom, aucune reprise exacte
 // d'une voiture réelle. Longueur 4,9 m, pour tenir dans les deux cercles de collision communs à toutes les voitures.
-import { Buf, bakeWheels, CAR_MODELS, PAINT, TAIL, wheelGeo, type ModelGeo, type Out, type Spec, type V3 } from './cars';
+import { Buf, bakeWheels, CAR_MODELS, PAINT, TAIL, VOLET_AXE, wheelGeo, type ModelGeo, type Out, type Spec, type V3 } from './cars';
 import { barre, ring4, ring8, skin, tour } from './cars-hd';
 import { conducteur, type Poste } from './cars-conducteur';
 
@@ -44,7 +44,8 @@ function caisse(o: Out, lv: number): void {
   boite(T, 2.3, 2.2, 0.12, 0.23, 0.08, 0.012, CARBONE, true);
   // aileron arrière : lame, volet rouge, dérives, mât, lame basse
   boite(P, -2.0, -2.24, 0.83, 0.86, 0, 0.5, PAINT);
-  skin(T, [ring4([-2.2, 0.89, 0], Z, Y, 0.5, 0.012), ring4([-2.36, 1.0, 0], Z, Y, 0.5, 0.012)], ROUGE, { cap0: true, cap1: true });
+  // le volet du DRS (T759) : marqué par `aPiece.y`, le shader de la voiture le couche autour de son bord arrière (`VOLET_SOMMET`, cars.ts)
+  T.bord = () => 1; skin(T, [ring4([-2.2, 0.89, 0], Z, Y, 0.5, 0.012), ring4([VOLET_AXE[0], VOLET_AXE[1], 0], Z, Y, 0.5, 0.012)], ROUGE, { cap0: true, cap1: true }); T.bord = null;
   boite(P, -1.93, -2.42, 0.5, 1.04, 0.51, 0.012, PAINT, true);
   boite(T, -2.04, -2.16, 0.4, 0.84, 0, 0.015, CARBONE); boite(T, -2.05, -2.25, 0.5, 0.52, 0, 0.5, CARBONE);
   // feu arrière (s'allume au freinage) et boîte de vitesses

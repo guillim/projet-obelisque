@@ -6,7 +6,7 @@ import { surfaceAt, WORLD } from '@shared/world';
 import { couvertureRayee, hachePeinture, MARGE, PEINTURE_GLSL, PEINTURE_H, peintureGeometry, peintureMaterial, rubansPeinture, teintePeinture, tenueLoin, tenuePres, USURE, usurePeinture } from '../src/decor/peinture';
 import { detailTexture } from '../src/decor/sol-texture';
 import { DEBRIS, FISSURE, SOL_CARTE_GLSL } from '../src/decor/sol';
-import { CROSSINGS, FONTE_REFLET, inPoly, kerbMaterial, paintMarks } from '../src/marks';
+import { CROSSINGS, PASSAGES_EST, FONTE_REFLET, inPoly, kerbMaterial, paintMarks } from '../src/marks';
 import { JOUR } from '../src/soleil';
 import { PIECE_LUEUR_NUIT } from '../src/decor/nuit';
 
@@ -36,7 +36,7 @@ describe('rubans de peinture', () => {
     let n = 0; const dehors: string[] = [], place: string[] = [];
     for (const r of rayes) { const L = longueur(r), nb = Math.round(L + 0.5), d = [(r.pts[1][0] - r.pts[0][0]) / L, (r.pts[1][1] - r.pts[0][1]) / L];
       const pt = (u: number, v: number): [number, number] => [r.pts[0][0] + d[0] * u - d[1] * v, r.pts[0][1] + d[1] * u + d[0] * v];
-      const passage = r.hi[0] - r.lo[0] > 0.6, milieu = pt(0.25, (r.lo[0] + r.hi[0]) / 2), contour = passage ? CROSSINGS.find(p => inPoly(p, milieu[0], milieu[1])) : undefined;
+      const passage = r.hi[0] - r.lo[0] > 0.6, milieu = pt(0.25, (r.lo[0] + r.hi[0]) / 2), contour = passage ? [...CROSSINGS, ...PASSAGES_EST].find(p => inPoly(p, milieu[0], milieu[1])) : undefined;
       if (passage) expect(contour, `ruban en (${milieu.map(v => v.toFixed(1))}) hors de tout passage`).toBeDefined();
       for (let k = 0; k < nb; k++) { const tb = Math.min(1, k / Math.max(L - 0.5, 1)), lo = r.lo[0] + (r.lo[1] - r.lo[0]) * tb, hi = r.hi[0] + (r.hi[1] - r.hi[0]) * tb;
         for (const u of [k + 0.02, k + 0.25, k + 0.48]) for (let j = 0; j < 5; j++) { const [x, y] = pt(u, lo + 0.02 + (hi - lo - 0.04) * j / 4); n++;
@@ -70,7 +70,7 @@ describe('maillage et matériau de la peinture', () => {
   it('la géométrie déborde de la peinture de la marge où tient le filtre du bord', () => {
     const aP = g.attributes.aP, aQ = g.attributes.aQ;
     for (let i = 0; i < aP.count; i++) { const v = aP.getY(i), lo = Math.min(aQ.getX(i), aQ.getY(i)), hi = Math.max(aQ.getZ(i), aQ.getW(i));
-      expect(Math.min(Math.abs(v - (lo - MARGE)), Math.abs(v - (hi + MARGE)))).toBeLessThan(1e-5);
+      expect(Math.min(Math.abs(v - (lo - MARGE)), Math.abs(v - (hi + MARGE)))).toBeLessThan(2e-5);   // un pas de flottant 32 bits à 190 m (T501)
       expect(aP.getX(i)).toBeGreaterThanOrEqual(-MARGE - 1e-5); expect(aP.getX(i)).toBeLessThanOrEqual(aP.getZ(i) + MARGE + 1e-5); }
   });
   it('le crochet du matériau trouve ses cinq points d\'ancrage dans le shader Lambert ; trois lectures de texture', () => {

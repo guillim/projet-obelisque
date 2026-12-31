@@ -9,7 +9,8 @@ import { cars, el, walker } from './monde';
 import { driving, mode } from './voiture';
 import { remotes } from './reseau';
 import { REPERES } from './carte-data';
-import { BORDS, cadrer, coins, corps, decoder, ecarter, entre, FLECHE, lieux, PASTILLE, placer, ROND, serrer, SIGNES, surLieu, versAngle, versNord, type Choix, type Lieu, type Nom, type Pose, type Pt, type Vue } from './carte-plan';
+import { cadrer, champLibre, coins, corps, decoder, ecarter, entre, FLECHE, lieux, ouvrir, PASTILLE, placer, ROND, serrer, SIGNES, surLieu, TEINTES, versAngle, versNord, type Choix, type Lieu, type Nom, type Pose, type Pt, type Vue } from './carte-plan';
+import { t } from './langue';
 
 const boite = el('carte'), toile = boite.querySelector('canvas')!, pions = el('pions'), bouton = el('plan'), ville = el('carteVille');
 const ENCRE = '#2a2233', PAPIER = '#fff6e2', DUREE = 480;
@@ -18,6 +19,7 @@ let fond: Fond | null = null, ouverte = false, sale = false;
 let L: Lieu[] = [], noms: Nom[] = [], points: Pt[] = [];
 // `pres` (l'ouverture) et `tout` (Paris) suivent la taille de l'écran ; `vue` est l'un des deux objets tant qu'aucun doigt n'a touché la carte
 const pres = {} as Vue, tout = {} as Vue;
+let permis: number[][] = [];
 let boucle = 0, serre = false;
 let g: CanvasRenderingContext2D, w = 0, h = 0, dpr = 1;
 let vue = pres, vol: { a: Vue; b: Vue; t: number } | null = null;
@@ -43,11 +45,11 @@ function mesurer(): void {
   const s = getComputedStyle(pions), marge = [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(parseFloat);
   w = boite.clientWidth; h = boite.clientHeight; dpr = Math.min(devicePixelRatio || 1, 2);
   toile.width = Math.round(w * dpr); toile.height = Math.round(h * dpr);
-  Object.assign(pres, cadrer(points, w, h, BORDS.map((b, i) => b + marge[i]))); Object.assign(tout, cadrer(fond!.bord, w, h, [12, 12, 12, 12])); sale = true;
+  const moiSurPlan = moiMeme(); Object.assign(pres, ouvrir(points, noms, versNord(moiSurPlan.x, moiSurPlan.y), w, h, n => largeurs.get(n)!, (e, n) => surLieu(L, e, n), marge)); permis = champLibre(pres, w, h, marge); Object.assign(tout, cadrer(fond!.bord, w, h, [12, 12, 12, 12])); sale = true;
 }
 
 // Le passage secret, un autre monde et un manège n'ont pas de carte (leur bouton est caché par index.html et actions/foire.ts)
-const interdite = () => ['passage', 'ailleurs', 'manege'].some(c => document.body.classList.contains(c));
+const interdite = () => ['passage', 'ailleurs', 'manege', 'saut'].some(c => document.body.classList.contains(c));
 export function ouvrirCarte(): void {
   if (ouverte || interdite()) return;
   ouverte = true; fond ??= preparer(); g ??= toile.getContext('2d', { alpha: false })!;
@@ -62,17 +64,29 @@ export function ouvrirCarte(): void {
 }
 export function fermerCarte(): void {
   if (!ouverte) return;
-  ouverte = false; doigts.clear(); vol = null; boite.classList.remove('on'); bouton.classList.remove('on');
-  toile.width = toile.height = 1; pions.replaceChildren(); autres.clear(); moi = null;
+  ouverte = false; doigts.clear(); vol = null; for (const f of aLaFermeture) f(); boite.classList.remove('on'); bouton.classList.remove('on');
+  toile.width = toile.height = 1; pions.replaceChildren(); autres.clear(); moi = null; marque = null;
 }
 // un écran tourné garde le centre et l'échelle choisis au doigt ; sinon il recadre la même échelle
 addEventListener('resize', () => { if (ouverte) { mesurer(); vue = vol?.b ?? vue; vol = null; dire(); } });
+/** T721 (jeu/teleport.ts) : ce qu'il y a sous un point de l'écran, au nord vrai, et le même en pixels depuis l'origine de la carte. */
+export const planSous = (sx: number, sy: number) => ouverte ? { e: (sx - ox) / vue.k, n: (oy - sy) / vue.k, x: sx - ox, y: sy - oy, k: vue.k, L, poses } : null;
+/** Les doigts posés ne déplacent plus rien. */
+export const lacherDoigts = (): void => { doigts.clear(); };
+export const aLaFermeture: (() => void)[] = [];
+/** L'épingle du lieu visé (est, nord), ou rien. */
+export function marquer(p: Pt | null): void {
+  marque?.pion.e.remove(); marque = null;
+  if (p && ouverte) marque = { p, pion: pion('<svg viewBox="0 0 24 32"><path d="M12 31C12 31 2 18 2 11a10 10 0 0 1 20 0c0 7-10 20-10 20z"/><circle cx="12" cy="11" r="3.5"/></svg>') };
+  marque?.pion.e.classList.add('cible');
+}
+let marque: { p: Pt; pion: Pion } | null = null;
 export const basculerCarte = (): void => { if (ouverte) fermerCarte(); else ouvrirCarte(); };
 /** Crochet de test : la vue, les noms posés, et le point d'écran d'un point du jeu. */
 export const etatCarte = () => ({ ouverte, vue: { ...vue }, poses, ecran: (x: number, y: number) => ecran(versNord(x, y)) });
 
 const loin = () => (vol ? vol.b === tout : serrer(vue.k, pres.k, tout.k, serre));
-function dire(): void { const t = loin() ? 'LES LIEUX' : 'TOUT PARIS'; if (ville.textContent !== t) ville.textContent = t; }
+function dire(): void { const titre = loin() ? t('lieux') : t('toutParis'); if (ville.textContent !== titre) ville.textContent = titre; }
 // l'obélisque à l'écran, à la dernière image
 let ox = 0, oy = 0;
 const ecran = ([e, n]: Pt): Pt => [ox + e * vue.k, oy - n * vue.k];
@@ -119,16 +133,20 @@ function dessiner(): void {
   // noms et repères, en pixels
   g.setTransform(dpr, 0, 0, dpr, ox * dpr, oy * dpr); g.textBaseline = 'middle';
   serre = serrer(k, pres.k, tout.k, serre); vus = gens;
-  poses = placer(noms, vue, n => largeurs.get(n)!, cotes, (e, n) => surLieu(L, e, n), gens, serre);
-  g.beginPath(); for (const p of poses) if (p.r || (serre && !p.nom.gris)) {
-    const x = p.nom.p[0] * k, y = -p.nom.p[1] * k, [X, Y] = p.r ?? [p.x > x ? p.x - 3 : p.x + p.w + 3, p.y];
+  poses = placer(noms, vue, n => largeurs.get(n)!, cotes, (e, n) => surLieu(L, e, n), gens, serre, permis);
+  g.beginPath(); for (const p of poses) if (p.r || p.c > 8 || (serre && !p.nom.gris)) {
+    const x = p.nom.p[0] * k, y = -p.nom.p[1] * k;
+    // vers un nom, le trait arrive sur son flanc, ou au-dessus et au-dessous quand le point est en face
+    const [X, Y] = p.r ?? (x > p.x && x < p.x + p.w ? [x, p.y + (y > p.y ? 9 : -9)] : [p.x > x ? p.x - 3 : p.x + p.w + 3, p.y]);
     g.moveTo(x, y); g.arc(x, y, 1.2, 0, 7); g.lineTo(X, Y);
+    // T721 : le nom d'une entrée écarté de son rond y est relié
+    if (p.r && p.c > 8 && p.w) { g.moveTo(X, Y); g.lineTo(p.x > X ? p.x - 3 : p.x + p.w + 3, p.y); }
   }
   g.lineWidth = 3.6; g.strokeStyle = PAPIER; g.stroke(); g.lineWidth = 1.4; g.strokeStyle = ENCRE; g.stroke();
   for (const p of poses) {
     if (p.r) {
       const [x, y] = p.r;
-      g.beginPath(); g.arc(x, y, ROND, 0, 7); g.fillStyle = ENCRE; g.fill(); g.lineWidth = 1.5; g.strokeStyle = PAPIER; g.stroke();
+      g.beginPath(); g.arc(x, y, ROND, 0, 7); g.fillStyle = TEINTES[p.nom.signe!] ?? ENCRE; g.fill(); g.lineWidth = 1.5; g.strokeStyle = PAPIER; g.stroke();
       g.save(); g.translate(x - 7, y - 7); g.scale(14 / 24, 14 / 24); g.lineWidth = 2.2; g.stroke(f.signes[p.nom.signe!]); g.restore();
     }
     if (p.c < 0) continue;
@@ -164,6 +182,7 @@ function placerPions(): void {
     poser(p, eux[i]);
   }
   for (const [id, p] of autres) if (!remotes.some(r => r.id === id)) { p.e.remove(); autres.delete(id); }
+  if (marque) poser(marque.pion, ecran(marque.p));
   moi ??= pion('<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="15"/><path d="M17 4.5 26 26l-9-4.5L8 26z"/></svg>');
   poser(moi, m, ` rotate(${versAngle(s.h).toFixed(0)}deg)`);
 }
@@ -186,7 +205,7 @@ boite.addEventListener('pointermove', ev => {
 });
 const lever = (ev: PointerEvent) => { doigts.delete(ev.pointerId); };
 boite.addEventListener('pointerup', lever); boite.addEventListener('pointercancel', lever); boite.addEventListener('lostpointercapture', lever);
-const touche = (e: HTMLElement, f: () => void) => {
+export const touche = (e: HTMLElement, f: () => void) => {
   e.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); f(); });
   // pas de « click » de rattrapage sur ce que la carte découvre en se fermant
   e.addEventListener('touchend', ev => ev.preventDefault(), { passive: false });

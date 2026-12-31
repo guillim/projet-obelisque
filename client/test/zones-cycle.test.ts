@@ -21,6 +21,8 @@ describe('règle d\'approche', () => {
     expect(approche(Z, a(REGLES.PRES - 0.2))).toBe(true); expect(approche(Z, a(REGLES.PRES + 0.2))).toBe(false);
   });
   it('en route : charge si la porte est à moins de 6 s, jusqu\'à 260 m ; pas en s\'éloignant ni en la longeant', () => {
+    // T499 : à ciel ouvert, dès LARGE m, sous la distance où elle se ferme
+    expect(approche(Z, a(REGLES.LARGE - 0.2, { large: true }))).toBe(true); expect(approche(Z, a(REGLES.LARGE + 0.2, { large: true }))).toBe(false); expect(REGLES.LARGE).toBeLessThan(REGLES.FERME_D - 5);
     expect(approche(Z, a(200, { vy: 62 }))).toBe(true);           // la moto à fond depuis le sud de l'obélisque
     expect(approche(Z, a(200, { vy: 20 }))).toBe(false);          // 10 s
     expect(approche(Z, a(200, { vy: -62 }))).toBe(false); expect(approche(Z, a(200, { vx: 62 }))).toBe(false);
@@ -56,6 +58,14 @@ describe('cycle', () => {
       t += REGLES.REESSAI; expect(avancer(c, Z, a(50, { t }))).toBe('rien'); expect(c.etat).toBe('repos');
     }
     for (let k = 0; k < 100; k++) expect(avancer(c, Z, a(5, { t: t + k }))).toBe('rien');
+  });
+  it('T735 : une zone que la course attend est redemandée 4 s après chaque échec, autant de fois qu\'il faut', () => {
+    const c = cycleNeuf(), g = { insiste: true, retour: true, vise: true }; let t = 0;
+    for (let k = 0; k < REGLES.ECHECS * 3; k++) {
+      expect(avancer(c, Z, a(900, { t, ...g })), `essai ${k}`).toBe('charger'); avancer(c, Z, a(900, { t, ...g, paquet: 'echec' })); expect(c.etat).toBe('echec');
+      avancer(c, Z, a(900, { t: t + REGLES.INSISTE - 0.1, ...g })); expect(c.etat).toBe('echec');
+      t += REGLES.INSISTE; avancer(c, Z, a(900, { t, ...g })); expect(c.etat).toBe('repos');
+    }
   });
   it('un passage pendant le chargement ou le chantier abandonne tout', () => {
     const c = cycleNeuf(); avancer(c, Z, a(50)); expect(avancer(c, Z, a(50, { doitFermer: true }))).toBe('abandonner'); expect(c.etat).toBe('repos');
@@ -164,8 +174,9 @@ describe('page et serveur d\'âges différents (T190)', () => {
       const tours = (v: number) => { const k = cycleNeuf(); k.etat = 'ouverte'; let f = 0, r = 0; for (let t = 0; t < 3 * 2 * Math.PI * 75 / v; t += DT) { const w = v * t / 75, o = avancer(k, z, { ...base, x: 75 * Math.cos(w), y: 75 * Math.sin(w), vx: -v * Math.sin(w), vy: v * Math.cos(w), t }); if (o === 'liberer') f++; if (o === 'charger') { r++; k.etat = 'ouverte'; } } return [f, r]; };
       // en voiture : jamais rouverte après une fermeture, une fermeture au plus ; le jardin, lui, n'est pas fermé du tout
       for (const v of [12, 30]) { const [fe, ro] = tours(v); expect(ro, `${z.nom} à ${v} m/s`).toBe(0); expect(fe).toBeLessThanOrEqual(1); if (z.nom === 'tuileries') expect(fe).toBe(0); }
-      // témoin, à pied : le jardin ferme et rouvre à chaque tour, la rue ferme une fois
-      expect(tours(1.5)).toEqual(z.nom === 'tuileries' ? [3, 3] : [1, 0]);
+      // témoin, à pied : le jardin et les Champs (T490, en face : le tour part du côté du jardin, d'où une fermeture de plus) ferment et
+      // rouvrent à chaque tour, la rue ferme une fois
+      expect(tours(1.5)).toEqual(z.nom === 'tuileries' ? [3, 3] : z.nom === 'champs' ? [4, 3] : [1, 0]);
     }
   });
 });

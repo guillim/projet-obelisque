@@ -216,3 +216,90 @@ Credits corrected (T302, second part, 25 Dec): `README.md`, the start screen and
 
 
 North of the church in OpenStreetMap (read 25 Dec 2026, game frame; in the pack since version 15 unless noted): street lamps at (-25.4, 651.6) and (34.4, 651.8); a signalled pedestrian crossing on the axis (x = -0.2, y 652.6 to 659.3) with a cycle crossing beside it (x = 4.1), another signalled crossing at (48.7, 654.8); bicycle stands of 6 at (-40.4, 629.3) and (-2.9, 661.8); an underground entrance at (60.8, 622.7), a lift and entrance at (60.2, 630.4), toilets at (58.5, 631.1) (not drawn). **Drawn since version 17:** the service way of the underground car park along x = -43 from y = 614.5 to 657.9 (a walled trough from y = 617 to 634, shortened for a bench of the pack, then a painted lane; its boom stands at the mouth, the survey's lift gate is at (-31.6, 630.0)); a cycle track across the slab from (4.1, 631.9) to (31.8, 652.6) (stopped at the pack's straight edge). **Not drawn:** the real north kerb, which runs askew from y = 642 in the west to 652 in the east where the pack has a straight edge at 648. No tree, bench, planter or kiosk is recorded on the slab. The City's kiosk set (580 outlines of class "CONCESSIONS" in the download, many of them a few decimetres long) was listed and not turned into footprints.
+
+## Commerces de la rue Royale
+
+Relevé T552, 26 décembre 2026 ; règle : `lieux/enseignes.md` ; noms, tri, budgets et ordre : `lieux/commerces.md`. Rang **P** = vitrine profonde, **E** = enseigne et teintes propres, **T** = devanture teintée. Positions au nu du mur, en mètres ; longueurs à ±2 m, déduites des points du relevé et des photos. Teintes prises sur la photo, donc salies par son jour : à éclaircir au dessin. « charte » = façade non vue, couleurs connues de la marque. Repère du jeu. **Bâti (T566, `royale` v25)** : les bornes exactes sont dans la fiche du lieu (`style.commerces`), calées sur les baies de l'ordonnance. Cherché de nouveau le 26 décembre 2026 : Panoramax n'a rien au sud de la rue après le 8 novembre 2024, sauf le carrefour Saint-Honoré (juin 2025) ; Commons refuse nos demandes. Les ouvertures récentes viennent donc des maisons et de la presse, citées en face. Sources : OpenStreetMap (ODbL, date du dernier passage), Panoramax (Ville de Paris / Immergis et nassigny, Licence Ouverte ; amicklew et benoitdd, CC BY-SA), photos regardées, aucune gardée.
+
+| y | m | Métier | Réel | Jeu | Devanture, store, enseigne | Vitrine | Rang | Source |
+|---|---|---|---|---|---|---|---|---|
+| **Ouest, sud de la rue (mur x -14,4)** | | | | | | | | |
+| 213–227 | 14 | restaurant | Maxim's | Maxime's | deux arcs, grand store rouge orangé `#d67e63`, écriture dorée penchée sur le lambrequin, bacs de buis taillés, lanternes | salle sombre, lampes à abat-jour | P | photo 11/24, OSM 10/26 ; façade inscrite (monumentum.fr, pa00088853) |
+| 240–244 | 4 | boulangerie | Copains | Copines | pierre, petite baie blanche, papier au vantail | pains | T | OSM 04/26 |
+| 244–252 | 8 | restaurant | Minim's | Minime's | boiserie et store vert bouteille `#554a3e` au soleil bas, écriture dorée fine | rideaux | E | photo 11/24, OSM 11/22 |
+| 253–258 | 5 | porcelaine | J.L Coquet | J.L Coquette | panneau de pierre blanche | assiettes | T | OSM 12/25 |
+| 259–269 | 10 | orfèvre | Christofle | Christophe | galerie en retrait, panneaux pâles `#cbb9af`, écriture cursive dorée éclairée par derrière `#fee7c7` | argenterie sur socles | E | photo 11/24, OSM 12/25 |
+| 270–281 | 11 | cristal | Lalique | Laïque | même galerie, capitales dorées espacées, très larges | vases sur verre éclairé | P | photo 11/24, OSM 02/26 ; rouverte le 18/11/25, façade gardée (lalique.com, sbid.org) |
+| 281–293 | 12 | porcelaine | Bernardaud | Bernardeau | panneaux ocre rosé, capitales de bronze à empattements, petits stores blancs au nom | table dressée | E | photo 11/24, OSM 07/24 |
+| 301–311 | 10 | cristal | Saint-Louis | Saint-Loup | pierre, capitales de bronze maigres, deux stores écrus | étagères de verre très éclairées | E | photo 11/24, OSM 02/26 |
+| 311–319 | 8 | mode enfant | Bonpoint | Rondpoint | porphyre rosé `#af8d73`, cursive blanche lumineuse au centre | décor rouge vif, petits mannequins | P | photo 11/24, OSM 02/26 |
+| 319–331 | 12 | montres | Breitling | Breitlong | pierre, capitales dorées `#c7a975`, stores écrus, laiton aux baies | écrins, murs sombres | E | photo 11/24, OSM 02/26 |
+| 332–338 | 6 | bijoux | Marli | Marlin | un arc de pierre, capitales dorées espacées | écrins clairs | T | photo 06/25, OSM 02/26 |
+| 339–350 | 11 | montres | Audemars Piguet | Audemars Piquet | angle à bossages, trois baies, capitales dorées sous l'arc, stores roulés olive | lamelles de bois verticales | E | photo 06/25, OSM 02/26 |
+| **Est, sud de la rue (mur x 14,4)** | | | | | | | | |
+| 247–256 | 9 | médailles | Arthus-Bertrand | Arthur-Bertrand | store doré, vitrine jaune chaud, porte cochère bleu canard `#535660` | médailles sur velours | T | photo 11/24, OSM 12/26 |
+| 257–269 | 12 | cristal, porcelaine | Daum & Haviland | Daim & Haviland | pierre, une cursive et des capitales de bronze l'une sur l'autre, lambrequins marine | verres colorés | E | photo 11/24, OSM 12/26 |
+| 270–274 | 4 | montres | Herbelin | Herberlin | pierre, lettres fines | écrins | T | OSM 12/26, façade non vue |
+| 275–288 | 13 | bijoux | Émile Léon | Émile Léon (réel) | pierre, capitales dorées `#d8c0ad`, quatre stores blancs | présentoirs clairs | E | photo 11/24, OSM 12/26 |
+| 289–297 | 8 | montres | Royal Quartz | Royal Quarts | pierre, écriture dorée penchée, stores écrus | montres serrées | T | photo 11/24, OSM 12/26 |
+| 299–309 | 10 | mode | Iro | Miro | pierre, glace nue, capitales blanches lumineuses très espacées | deux mannequins noirs | T | photo 11/24, OSM 12/26 |
+| 313–318 | 5 | cercle de jeux | Royale Paris | Royale Paris (réel) | deux panneaux noirs étroits | aucune | T | photo 11/24, OSM 12/26 |
+| 319–326 | 7 | non identifié | — | — | store arrondi écru, lettres de bronze | lampes chaudes | T | photo 11/24, à revoir |
+| 331–350 | 19 | montres | Rolex | Relax | angle, chantier en 06/25 : la façade d'aujourd'hui n'est pas vue, charte de la marque : vert sombre, bronze, or | écrins verts | P | OSM 12/26 ; tenue par Bucherer, deux niveaux (coronet.org), date d'ouverture non trouvée |
+| **Ouest, nord de la rue (mur x -21,6)** | | | | | | | | |
+| 363–404 | 41 | mode | Gucci | Glucci | pierre `#afaba1`, petites capitales de bronze espacées, stores blancs à l'entresol, cadres sombres | mannequins en rang, fond vert sombre | P | photo 06/25, OSM 12/26 |
+| 386–394 | 8 | arts de la table | Villeroy & Boch | Villeroy & Bock | bandeau clair, lettres noires maigres, vitrine jaune | vaisselle | T | photo 11/24, OSM 02/26 |
+| 406–413 | 7 | mode | A.P.C. | A.B.C. | pierre, cadre sombre | intérieur orange vif | T | photo 11/24, OSM 02/26 |
+| 415–430 | 15 | mode | Chanel | Chenal | façade non vue, charte : noir, blanc, capitales grasses | décor blanc, tweed | P | OSM 12/26 |
+| 433–457 | 24 | mode | Dior | D'or | façade non vue, palissade blanche à l'angle en 11/24, charte : gris perle, blanc, capitales à empattements | robes claires | E | OSM 12/26, adresse confirmée (dior.com) |
+| 430–433 | 3 | passage | Village Royal | Village Royal (réel) | porche ouvert dans la façade, nom doré sur l'arc, buis à l'entrée | allée claire à devantures basses | — | OSM ; notable B857 |
+| **Est, nord de la rue (mur x 21,6)** | | | | | | | | |
+| 363–375 | 12 | montres | Wempe | Wampe | angle de pierre et bois clair, bandeau noir, petites capitales blanches, stores rouge sombre | montres | E | photo 06/25, OSM 12/26 |
+| 376–386 | 10 | salon de thé | Ladurée | Ladorée | façade non vue (un car devant), charte : boiserie vert céladon, or, filets | pyramides de macarons | P | OSM 12/26 ; rouverte en juillet 2024 après travaux (journaldespalaces.com 71185, habituallychic.luxury) |
+| 386–392 | 6 | mode | Gérard Darel | Gérard Dorel | non vue | mannequins | T | OSM 04/26 |
+| 392–397 | 5 | maillots | Vilebrequin | Vilebouquin | non vue, charte : bleu vif et blanc | maillots colorés | T | OSM 12/26 |
+| 397–405 | 8 | mode | Marina Rinaldi | Marina Rinaldo | bandeau noir, capitales ivoire | mannequins | T | photo 11/24, OSM 12/26 |
+| 405–415 | 10 | non identifié | — | — | devanture de bois presque noire à pilastres | éteinte | T | photo 11/24, à revoir |
+| 425–438 | 13 | mode | Massimo Dutti | Massimo Tutti | pierre, petites capitales dorées, larges glaces basses | mannequins | E | photo 11/24, OSM 12/26 |
+| 438–457 | 19 | mode | Ralph Lauren | Ralph Laurel | trois arcs de pierre, stores en corbeille bleu nuit `#302834`, lettres dorées | bois sombre, laiton, mannequins | P | photo 11/24, OSM 12/26 |
+
+## Commerces de la place de la Madeleine
+
+Relevé T552, 26 décembre 2026 ; règle : `lieux/enseignes.md` ; noms, tri, budgets et ordre : `lieux/commerces.md`. Rang **P** = vitrine profonde, **E** = enseigne et teintes propres, **T** = devanture teintée. Positions au nu du mur, en mètres ; longueurs à ±2 m, déduites des points du relevé et des photos. Teintes prises sur la photo, donc salies par son jour : à éclaircir au dessin. « charte » = façade non vue, couleurs connues de la marque. Repère du jeu. Côté ouest vu en juin 2024 seulement ; côté est en octobre 2026 ; nord en juin 2025 et octobre 2026. **Bâti (T566, `madeleine` v3)** ; bornes exactes dans la fiche. Corrigé le 26 décembre : la concession et le magasin de téléphones sont sur le front sud du boulevard Malesherbes, pas sur la place ; cinq commerces ajoutés ou déplacés à l'ouest et à l'est. Sources : OpenStreetMap (ODbL, date du dernier passage), Panoramax (Ville de Paris / Immergis et nassigny, Licence Ouverte ; amicklew et benoitdd, CC BY-SA), photos regardées, aucune gardée.
+
+| y ou x | m | Métier | Réel | Jeu | Devanture, store, enseigne | Vitrine | Rang | Source |
+|---|---|---|---|---|---|---|---|---|
+| **Sud (mur y 455)** | | | | | | | | |
+| x -58 à -48 | 10 | chocolat | Patrick Roger | Patrick Rocher | non vue | sculptures brunes | E | OSM 11/22 |
+| x 48 à 58 | 10 | moutarde | Maille | Maillet | non vue, charte : noir et or | pots | E | OSM 08/25 |
+| **Ouest (mur x -64,8)** | | | | | | | | |
+| 457–465 | 8 | spiritueux | The Whisky Shop | The Whisky Chop | non vue | bouteilles | T | OSM 10/22 |
+| 465–473 | 7 | mode homme | Slowear | Slowbear | non vue | vestes | T | OSM 2021, à revoir |
+| 473–481 | 7 | montres | Louis Pion | Louis Lion | non vue | écrins | T | OSM 2024 |
+| 481–493 | 12 | restaurant | Lucas Carton | Lucas Carbon | bois verni à glaces et coups de fouet, façade de 1902 | tables dressées | P | OSM 10/22 ; réouverture annoncée pour le 25/09/26, nom gardé (sortiraparis.com 351763) |
+| **Boulevard Malesherbes, front sud (mètres depuis l'angle (-69,3 ; 497,2))** | | | | | | | | |
+| 8–17,5 | 10 | voitures | Tesla | Testa | arcs à bossages, stores noirs arrondis, capitales blanches espacées | une voiture derrière la glace | P | photo 06/24, OSM 08/26 |
+| 18–26 | 8 | téléphones | Samsung | Samsing | mêmes arcs, fond noir, lettres blanches | écrans | T | photo 06/24, OSM 08/26 |
+| **Ouest, au nord du boulevard** | | | | | | | | |
+| 560–576 | 16 | café | Fauchon (Grand Café) | Café Faucon | bois cuivré `#765e44` et noir, lettres fines, haies en terrasse | tables | E | photo 06/24, OSM 08/26 |
+| 577–587 | 10 | épicerie fine | Fauchon | Faucon | bandeau cuivre `#8a7159`, noir, rose vif | boîtes roses et noires en rang | P | photo 06/24, OSM 12/25 |
+| 583–590 | 7 | bar à vins | L'Écluse | L'Éclisse | brun noir, store jaune paille `#fcf5d7` | tonneaux | T | photo 06/24, OSM 11/23 |
+| 590–598 | 8 | caviar | Prunier | Prunelier | bandeau brun noir `#594234`, capitales dorées étroites, store sombre | boîtes bleues | E | photo 06/24, OSM 08/20 |
+| 598–608 | 10 | caviar | Caviar Kaspia | Caviar Kaspla | stores bleu canard aux deux étages `#838e8b`, lettres dorées en relief, plantes | tables hautes | P | photo 06/24, OSM 03/24 |
+| 608–611 | 3 | thé | Mariage Frères | Mirage Frères | non vue, charte : noir et jaune paille | boîtes noires | T | OSM 08/25 |
+| 611–629 | 18 | épicerie fine | Maison de la Truffe | Saison de la Truffe | long store noir, capitales crème `#e0cbb1`, lettres dorées en volume au-dessus | bocaux | E | photo 06/24, OSM 02/26 |
+| 640–660 | 20 | informatique | LDLC | LDLD | devanture noire d'angle, charte : bleu et blanc | écrans | T | photo 06/25 (travaux), OSM 12/26 |
+| **Nord (mur y 662)** | | | | | | | | |
+| x -62 à -50 | 12 | électroménager | Darty | Darti | charte : rouge et blanc | écrans | T | OSM 09/26 |
+| x -48 à -20 | 28 | bricolage | Leroy Merlin | Leroy Mage | immeuble blanc à colonnes rondes, grandes capitales noires au linteau | outils, plantes | E | photo 06/24, OSM 09/26 |
+| **Est (mur x 64,8)** | | | | | | | | |
+| 459–467 | 8 | café | Le Castiglione | Le Castiglione (réel) | non vue | tables | T | OSM 05/26 |
+| 469–477 | 8 | mode homme | Luca Faloni | Luca Falone | non vue | mailles pliées | T | OSM |
+| 490–501 | 11 | mode | Kenzo | Kenza | pierre blanche, angle arrondi | motifs vifs | T | photo 06/24, OSM 08/26 |
+| 510–545 | 35 | sport | Decathlon | Décathlan | grand immeuble de verre en retrait, capitales blanches grasses penchées | mannequins sportifs, vélo | P | photo 10/26 |
+| 562–580 | 18 | restaurant | Magdalena | Magdalena (réel) | long store rouge framboise `#ec4553`, capitales crème, cyprès, haies, banquettes rayées | tables | E | photo 10/26 |
+| 582–600 | 18 | café | Paris London | Paris London (réel) | store rayé vert et écru, coins vert `#439184`, bandeau noir à lettres dorées | tables rondes, chaises cannées | E | photo 10/26 |
+| 600–608 | 8 | mode | Marella | Marelle | glace et métal gris | mannequins clairs | T | photo 10/26 |
+| 608–621 | 13 | chemises | Figaret | Figarot | vert bouteille, stores `#5c7f7b`, capitales blanches | chemises, bustes | E | photo 10/26 |
+| 626–634 | 8 | banque | LCL | Banque | bleu nuit, jaune | affiches | T | photo 10/26 |
+| 641–662 | 21 | lingerie | Oysho | Oyshow | panneaux gris vert `#808175` puis ardoise `#3f4142`, capitales blanches à empattements | portants, bois | E | photo 10/26 ; ouverte le 14/03/25 à la place de l'épicerie (lsa-conso.fr 459760) |

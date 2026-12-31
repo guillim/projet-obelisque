@@ -6,7 +6,7 @@ import { COUNTER } from '../camion';
 import { type Ped, zoneAt } from '../peds';
 import { TAKE_RISE } from '../takedown';
 import { crosses, WALKER_R, type WalkerState } from '../walker';
-import { PED_ZONES, staticGap, STATICS, surfaceAt, type Prop, type StaticShape } from '../world';
+import { fixeContre, PED_ZONES, staticGap, STATICS, surfaceAt, type Prop, type StaticShape } from '../world';
 import { marcheLibre } from './voie';
 
 const surChaussee = (x: number, y: number) => zoneAt(x, y) < 0 && surfaceAt(x, y) === 'road';
@@ -25,14 +25,27 @@ function duBonCote(peds: Ped[], p: Ped, L: WalkerState, sin: number, cos: number
   const m = a === p ? b : a, e = c - (m.st.y - L.y) * cos + (m.st.x - L.x) * sin;
   if (Math.abs(e) > COTE && e * (p.slot - m.slot) < 0) { const k = p.slot; p.slot = m.slot; m.slot = k; }
 }
+const dansBande = (x: number, y: number, z: readonly number[], m: number) => x >= z[0] - m && x <= z[1] + m && y >= z[2] - m && y <= z[3] + m;
 /** En groupe : marche à sa place, à côté du meneur (speed : son allure ordinaire). */
 export function suitMeneur(peds: Ped[], p: Ped, speed: number): typeof SUIT {
   const s = p.st, L = peds[p.lead];
   const sin = det.sin(L.st.h), cos = det.cos(L.st.h);
   duBonCote(peds, p, L.st, sin, cos);
   let lx = L.st.x - sin * p.slot - cos * 0.15, ly = L.st.y + cos * p.slot - sin * 0.15;
+  // B697 : un meneur arrêté contre le décor (grille de l'obélisque) a sa place d'un côté dans ce décor : le suiveur prend l'autre
+  if (det.hypot(L.st.vx, L.st.vy) <= 0.1 && fixeContre(lx, ly, WALKER_R)) {
+    const ox = L.st.x + sin * p.slot - cos * 0.15, oy = L.st.y - cos * p.slot - sin * 0.15;
+    if (!fixeContre(ox, oy, WALKER_R) && dansBande(ox, oy, PED_ZONES[L.zone], 0.35)) { p.slot = -p.slot; lx = ox; ly = oy; }
+  }
   // sa place à côté d'un meneur au bord du trottoir peut être sur la chaussée : de là, il vise le bord de la zone (B125)
   if (surChaussee(s.x, s.y) && !surChaussee(L.st.x, L.st.y)) { const z = PED_ZONES[L.zone]; lx = Math.max(z[0], Math.min(z[1], lx)); ly = Math.max(z[2], Math.min(z[3], ly)); }
+  // B697 : la place à côté d'un meneur qui longe le bord de sa zone tombe dehors, et le bord ramenait le suiveur dans ses pas : il se met
+  // alors derrière lui (le second d'un trio un rang plus loin)
+  const Z = PED_ZONES[L.zone];
+  if (dansBande(L.st.x, L.st.y, Z, 0) && !dansBande(lx, ly, Z, 0.35)) {
+    const d = Math.abs(p.slot) * (p.slot < 0 ? 2 : 1.2);
+    lx = L.st.x - cos * d; ly = L.st.y - sin * d;
+  }
   let dx = lx - s.x, dy = ly - s.y; const e = det.hypot(dx, dy);
   SUIT.fh = NaN;
   const vL = det.hypot(L.st.vx, L.st.vy);

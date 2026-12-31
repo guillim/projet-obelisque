@@ -18,6 +18,16 @@ AX = (-0.912, 0.411)
 _E = math.atan(1 / SH[2])
 VERS_SOLEIL = (-SH[0] * math.cos(_E), -SH[1] * math.cos(_E), math.sin(_E))
 
+# T602 : en dessous de ce produit (normale · soleil) une face verticale compte comme tournant le dos au soleil : ni soleil, ni ombre portée,
+# le retour chaud de la rue. 0.02 partout ; un lieu dont l'axe suit le soleil le relève (`style.rasant`, `raser`).
+DOS = 0.02
+
+
+def raser(seuil):
+    """T602 : relève `DOS` pour un lieu (rue dans l'axe du soleil). À appeler avant d'importer les pièces, comme `tourner_soleil`."""
+    global DOS
+    DOS = seuil
+
 
 def tourner_soleil(a):
     """T385 : le soleil vu d'un repère de lieu tourné de `a` radians (`repere.RepereLieu`). À appeler avant d'importer les pièces : elles
@@ -46,12 +56,29 @@ def ombre_mur(nl, gain=(1, 1, 1)):
 
 class Ombres:
     """Occulteurs en boîtes [x0, y0, x1, y1, z0, z1] ; `a_l_ombre` suit le rayon vers le soleil (tableaux numpy admis)."""
-    def __init__(self): self.b = []
+    PEU = 4   # points au plus pour le calcul d'un coup (T723)
+
+    def __init__(self): self.b = []; self._lues, self._t = [], np.zeros((0, 6))
 
     def boite(self, x0, y0, x1, y1, z0, z1): self.b.append((min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1), z0, z1))
 
+    def table(self):
+        """Les boîtes en tableau (n, 6), refait dès que `b` a changé, même à nombre égal : le contenu est comparé (T723)."""
+        if self._lues != self.b: self._lues = [tuple(q) for q in self.b]; self._t = np.array(self.b, float).reshape(-1, 6)
+        return self._t
+
+    @staticmethod
+    def peu(B, x, y, z):
+        """Peu de points contre toutes les boîtes du tableau `B` d'un coup : mêmes opérations que la boucle de `a_l_ombre`, mêmes réponses."""
+        x0, y0, x1, y1, z0, z1 = B.T; X, Y, Z = (v.reshape(-1, 1) for v in (x, y, z)); dx, dy, k = -SH[0], -SH[1], SH[2]
+        ta, tb = (x0 - X) / dx, (x1 - X) / dx; ua, ub = (y0 - Y) / dy, (y1 - Y) / dy
+        t0 = np.maximum(np.maximum(np.minimum(ta, tb), np.minimum(ua, ub)), 1e-3); t1 = np.minimum(np.maximum(ta, tb), np.maximum(ua, ub))
+        return ((t0 < t1) & (Z + t0 / k < z1) & (Z + t1 / k > z0)).any(1).reshape(x.shape)
+
     def a_l_ombre(self, x, y, z):
         x, y, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(y, float), np.asarray(z, float))
+        # au-delà, boîte par boîte : le tableau points × boîtes serait trop grand
+        if x.size <= self.PEU: return self.peu(self.table(), x, y, z)
         r = np.zeros(x.shape, bool); dx, dy, k = -SH[0], -SH[1], SH[2]
         for x0, y0, x1, y1, z0, z1 in self.b:
             ta, tb = (x0 - x) / dx, (x1 - x) / dx; ua, ub = (y0 - y) / dy, (y1 - y) / dy
@@ -136,7 +163,7 @@ class Relief(Maille):
         m = [sum(p[i] for p in pts) / len(pts) + n[i] * 0.04 for i in range(3)]
         rgb = [x * k for x in (c if isinstance(c, list) else lin(c))]
         nl = n[0] * VERS_SOLEIL[0] + n[1] * VERS_SOLEIL[1] + n[2] * VERS_SOLEIL[2]
-        if nl > 0.02 and self.o is not None and bool(self.o.a_l_ombre(m[0], m[1], m[2])):
+        if nl > DOS and self.o is not None and bool(self.o.a_l_ombre(m[0], m[1], m[2])):
             rgb = [x * f for x, f in zip(rgb, ombre_mur(nl, self.gain))]
         self.face(pts, n, color=[rgb] * len(pts))
 
@@ -173,7 +200,7 @@ class ReliefRenvoi(Relief):
         plein = [x * k for x in (c if isinstance(c, list) else lin(c))]; col = a['color'][i:i + 3]
         if nz > 0.75:                                                            # dessus : part de soleil renvoyée
             f = [v + (p - v) * self.sol for v, p in zip(col, plein)]
-        elif nl <= 0.02 or any(abs(v - p) > 1e-9 for v, p in zip(col, plein)):
+        elif nl <= DOS or any(abs(v - p) > 1e-9 for v, p in zip(col, plein)):
             m = 1.0 if nz > -0.5 else 0.6                                        # une sous-face en reçoit moins
             # une face à l'ombre portée rejoint le niveau d'une face qui tourne le dos au soleil
             b = [1 + (r - 1) * m for r in self.renvoi]; f = [v * r for v, r in zip(col, b)]
@@ -197,7 +224,7 @@ class Murs:
         V = (lambda z: z / self.ah) if v0 is None else (lambda z: v0 + (v1 - v0) * (z - z0) / (h - z0))
         P = lambda s, z: (x0 + (x1 - x0) * s / L, y0 + (y1 - y0) * s / L, z)
         Q = lambda m, s0, za0, zb0, s1, za1, zb1: m.face([P(s0, za0), P(s1, za1), P(s1, zb1), P(s0, zb0)], n, uv=[((u0 + s0 * ku) / self.al, V(za0)), ((u0 + s1 * ku) / self.al, V(za1)), ((u0 + s1 * ku) / self.al, V(zb1)), ((u0 + s0 * ku) / self.al, V(zb0))])
-        if nx * VERS_SOLEIL[0] + ny * VERS_SOLEIL[1] <= 0.02:
+        if nx * VERS_SOLEIL[0] + ny * VERS_SOLEIL[1] <= DOS:
             Q(self.soleil, 0, z0, h, L, z0, h); return
         nc = max(1, math.ceil(L / pas)); s = np.linspace(0, L, nc + 1); zs = np.linspace(z0, h, 161)
         X = (x0 + (x1 - x0) * s / L + nx * 0.06)[:, None]; Y = (y0 + (y1 - y0) * s / L + ny * 0.06)[:, None]
@@ -216,11 +243,11 @@ class Bordures(Maille):
     def __init__(self):
         super().__init__({'position': 3, 'normal': 3, 'aK': 2}); self.s = 0.0
 
-    def bord(self, x0, y0, x1, y1, nx, ny):
-        """Arête de trottoir de (x0, y0) à (x1, y1) ; (nx, ny) : vers la chaussée."""
+    def bord(self, x0, y0, x1, y1, nx, ny, h=KERB_H, top=KERB_TOP):
+        """Arête de trottoir de (x0, y0) à (x1, y1) ; (nx, ny) : vers la chaussée. `h`, `top` (T651) : une bordurette, plus basse."""
         L = math.hypot(x1 - x0, y1 - y0); s0 = self.s; self.s += L; s1 = self.s
-        self.face([(x0, y0, 0), (x1, y1, 0), (x1, y1, KERB_H), (x0, y0, KERB_H)], (nx, ny, 0), aK=[(s0, 0), (s1, 0), (s1, 1), (s0, 1)])
-        self.face([(x0, y0, KERB_H), (x1, y1, KERB_H), (x1 - nx * KERB_TOP, y1 - ny * KERB_TOP, KERB_H), (x0 - nx * KERB_TOP, y0 - ny * KERB_TOP, KERB_H)], (0, 0, 1), aK=[(s0, 1), (s1, 1), (s1, 2), (s0, 2)])
+        self.face([(x0, y0, 0), (x1, y1, 0), (x1, y1, h), (x0, y0, h)], (nx, ny, 0), aK=[(s0, 0), (s1, 0), (s1, 1), (s0, 1)])
+        self.face([(x0, y0, h), (x1, y1, h), (x1 - nx * top, y1 - ny * top, h), (x0 - nx * top, y0 - ny * top, h)], (0, 0, 1), aK=[(s0, 1), (s1, 1), (s1, 2), (s0, 2)])
 
     def plaque(self, x, y, r, z=0.0):
         q = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
@@ -246,6 +273,13 @@ class Peinture(Maille):
                 self.a['position'] += [x + nx * v, PEINTURE_H, -(y + ny * v)]; self.a['normal'] += [0, 1, 0]; self.a['color'] += [*c, 1.0]
                 self.a['aP'] += [s + bout, v, L, (1 if raye else 0) + 2 * round(pli * 2)]; self.a['aQ'] += [-demi, -demi, demi, demi]
         self.idx += [k, k + 2, k + 1, k + 2, k + 3, k + 1]
+
+
+def bande(v, a, b):
+    """T720 : la tranche des rangs où `v`, trié dans un sens ou dans l'autre, est entre `a` et `b`, une case de plus de chaque côté : de quoi ne pas
+    calculer un petit motif sur toute l'image."""
+    if v[0] > v[-1]: v, a, b = -v, -b, -a
+    return slice(max(0, int(np.searchsorted(v, a)) - 1), int(np.searchsorted(v, b, 'right')) + 1)
 
 
 class Feuille:

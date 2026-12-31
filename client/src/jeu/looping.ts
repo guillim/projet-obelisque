@@ -8,6 +8,7 @@ import { enNoel } from '../decor/noel';
 import { setShake, shake } from './etat';
 import { obstacle } from './explosions';
 import { cars } from './monde';
+import { t } from './langue';
 
 /** La voiture i est-elle dans la boucle, au-dessus de ce qui passe au sol ? (la mienne ou celle d'un autre joueur) */
 export const enLAir = (i: number) => cars[i].pose.z > HAUT_AUTO;
@@ -57,6 +58,6 @@ export function hudLooping(i: number): void {
     document.head.append(st); plaque = document.createElement('div'); plaque.id = 'boucle'; document.body.append(plaque);
   }
   plaque.classList.toggle('on', d >= 0); if (d < 0) return;
-  const but = Math.ceil(vitesseBoucle(i) * 3.6), ok = cars[i].s.vf >= vitesseBoucle(i), t = ok ? 'LOOPING : ÇA PASSE !' : `LOOPING : accélère, ${but} km/h`;
-  plaque.classList.toggle('ok', ok); if (t !== texte) plaque.textContent = texte = t;
+  const but = Math.ceil(vitesseBoucle(i) * 3.6), ok = cars[i].s.vf >= vitesseBoucle(i), mot = ok ? t('loopingPasse') : t('loopingAccelere', { but });
+  plaque.classList.toggle('ok', ok); if (mot !== texte) plaque.textContent = texte = mot;
 }

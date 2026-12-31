@@ -9,7 +9,10 @@ import { SOLIDS, type SolidShape } from '@shared/world';
 import { SAPIN } from '@shared/noel';
 import { SINGER, STAGE } from '@shared/concert';
 import { WALKER_R } from '@shared/walker';
-import { foot } from '../src/tuning';
+import { CAM_LARGE } from '../src/tuning';
+
+// T1120 : ces règles ne dépendent pas du recul ; leurs cas sont mesurés dans la vue large (trottinette, neige, cube), celle de tous avant T1120
+const foot = { camDist: CAM_LARGE.dist, camHeight: CAM_LARGE.height };
 
 // textes des sources, pour le câblage
 const SRC = { noel: (await import('../src/decor/noel.ts?raw')).default as string, concert: (await import('../src/concert.ts?raw')).default as string, crepes: (await import('../src/crepes.ts?raw')).default as string, partage: (await import('../../shared/noel.ts?raw')).default as string };

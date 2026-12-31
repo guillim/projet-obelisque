@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from repere import Repere
-from zones_outils import VERS_SOLEIL, webp
+from zones_outils import VERS_SOLEIL, bande, webp
 
 W, H, SUR = 512, 640, 3
 ZC, ZT = 24.7, 25.6                                                             # corniche et chéneau de l'administration
@@ -47,10 +47,11 @@ class Relief:
 
     def bosse(self, x, z, rx, rz, h, c=None, rot=0.0, plus=True):
         """Demi-ellipsoïde de saillie `h`."""
-        a, b = self.X2 - x, self.Y2 - z; u, v = (a * math.cos(rot) + b * math.sin(rot)) / rx, (b * math.cos(rot) - a * math.sin(rot)) / rz; d = 1 - u * u - v * v; q = d > 0; f = h * np.sqrt(np.clip(d, 0, 1))
-        if plus: self.h[q] += f[q]
-        else: self.h[q] = np.maximum(self.h[q], f[q])
-        if c is not None: self.c[q] = c
+        k = max(abs(rx), abs(rz)); o = np.s_[bande(self.Y, z - k, z + k), bande(self.X, x - k, x + k)]; H = self.h[o]      # T720 : la fenêtre qui contient l'ellipse, tournée ou non
+        a, b = self.X2[o] - x, self.Y2[o] - z; u, v = (a * math.cos(rot) + b * math.sin(rot)) / rx, (b * math.cos(rot) - a * math.sin(rot)) / rz; d = 1 - u * u - v * v; q = d > 0; f = h * np.sqrt(np.clip(d, 0, 1))
+        if plus: H[q] += f[q]
+        else: H[q] = np.maximum(H[q], f[q])
+        if c is not None: self.c[o][q] = c
 
     def anneau(self, x, z, r0, r1, h, c=None):
         d = np.hypot(self.X2 - x, self.Y2 - z); self._pose((d >= r0) & (d < r1), h, c, None, True)

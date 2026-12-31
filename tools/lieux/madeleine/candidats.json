@@ -1,0 +1,10 @@
+{
+ "//": "Écrit par lieu.py madeleine --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-65, 440, 64, 662],
+ "liste": [
+  {"osm": "w54180046", "nom": "Église de la Madeleine", "genre": "culte", "x": -4, "y": 551, "dist": 0, "vu": "oui", "facade": 344, "rang": 1},
+  {"osm": "w1094130100", "nom": "Le Village Royal", "genre": "grand magasin", "x": -69, "y": 426, "dist": 0, "vu": "oui", "facade": 67, "rang": 2},
+  {"osm": "w67560877", "nom": "Hôtel Fauchon", "genre": "hôtel", "x": -78, "y": 576, "dist": 0, "vu": "oui", "facade": 56, "rang": 2},
+  {"osm": "n2656051559", "nom": "Kenzo", "genre": "enseigne", "x": 75, "y": 496, "dist": 0, "vu": "oui", "facade": 55, "rang": 2},
+  {"osm": "n9793127612", "nom": "Europa Expérience", "genre": "musée", "x": 55, "y": 676, "dist": 10, "vu": "oui", "facade": 13, "rang": 2}
+ ]
+}

@@ -6,11 +6,13 @@ import math
 from collections import namedtuple
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
+
+import bulle as BU
 
 from zones_outils import Maille, webp
 
-L, H, SUR = 512, 384, 3                          # pixels ; on peint trois fois plus grand
+L, H, SUR = 512, 896, 3                          # pixels ; on peint trois fois plus grand
 Piece = namedtuple('Piece', 'x y l h loin')      # case de l'image (y depuis le pied) ; `loin` : pièce de l'atlas des façades, pour la vue d'un lieu voisin
 LARGE, HAUT = 3.5, 5.55                          # la baie des portes, en mètres
 IMPOSTE, LINTEAU, VANTAIL = 3.8, 3.42, 2.72      # naissance de l'arc, dessous du linteau de fer, haut des vantaux
@@ -79,26 +81,36 @@ def _en_face(l, h, m=36.0, haut=23.0):
 
 
 def _claire(l, h):
-    """Vitre d'un édicule : à peine teintée, plus claire vers le haut où elle prend le ciel, deux éclats en biais."""
-    y, x = np.mgrid[0:h, 0:l] / np.array([h, l])[:, None, None]; e = np.exp(-(((x + 0.35 * y) % 0.62 - 0.3) / 0.07) ** 2); a = 70 + 75 * (1 - y) + 45 * e; g = 0.75 + 0.25 * (1 - y)
+    """Vitre d'un édicule : à peine teintée, plus claire vers le haut où elle prend le ciel, deux éclats en biais.
+    T571 : trois fois plus claire ; quand la caméra passait derrière, tout l'écran se voilait de blanc."""
+    y, x = np.mgrid[0:h, 0:l] / np.array([h, l])[:, None, None]; e = np.exp(-(((x + 0.35 * y) % 0.62 - 0.3) / 0.07) ** 2); a = 24 + 30 * (1 - y) + 26 * e; g = 0.75 + 0.25 * (1 - y)
     return Image.fromarray(np.dstack([186 * g + 24 * e, 206 * g + 20 * e, 214 * g + 18 * e, a]).clip(0, 255).astype(np.uint8), 'RGBA')
 
 
-def texture():
-    """Image RVBA, ligne 0 = pied."""
+def _lettres(l, h):
+    """T581 : lettres dorées d'un hôtel au nom inventé, sur un garde-corps de fer sombre."""
+    im = Image.new('RGBA', (l * SUR, h * SUR), (*ACIER, 205)); d = ImageDraw.Draw(im); f = ImageFont.load_default(29 * SUR); t = 'HÔTEL VALDORAINE'; a, b, c, e = d.textbbox((0, 0), t, f)
+    for y in (0.12, 0.93): d.rectangle([0, h * SUR * y, l * SUR, h * SUR * y + 4], fill=(*ACIER, 255))
+    n = Image.new('RGBA', (c - a, e - b)); ImageDraw.Draw(n).text((-a, -b), t, (244, 208, 116, 255), f); n = n.resize((int(l * SUR * 0.96), int(h * SUR * 0.74))); im.paste(n, (int(l * SUR * 0.02), int(h * SUR * 0.17)), n); return im.resize((l, h), Image.LANCZOS)
+
+
+def texture(bulle):
+    """Image RVBA, ligne 0 = pied. `bulle` : celle de bulle.py dont une case porte le verre (T581)."""
     im = Image.new('RGBA', (L, H), (*ACIER, 255))
-    for p, q in ((HALL, _baie(168, 266, LARGE, HAUT, True)), (FERMEE, _baie(168, 266, LARGE, HAUT, False)), (VERRIERE, _baie(168, 202, 3.0, 3.6, False, False)), (EN_FACE, _en_face(512, 112)), (CLAIRE, _claire(168, 58))): im.paste(q, (p.x, H - p.y - p.h))
+    for p, q in ((HALL, _baie(168, 266, LARGE, HAUT, True)), (FERMEE, _baie(168, 266, LARGE, HAUT, False)), (VERRIERE, _baie(168, 202, 3.0, 3.6, False, False)), (EN_FACE, _en_face(512, 112)), (CLAIRE, _claire(168, 58)), (DALLES, BU.image_dalles(512, 256)), (DOME, BU.image_dome(bulle, 256)), (LETTRES, _lettres(248, 36))): im.paste(q, (p.x, H - p.y - p.h))
     return dict(nom='verre', l=L, h=H, c=0, data=webp(np.ascontiguousarray(np.asarray(im)[::-1]), 90), rep=1, aniso=8, srgb=1, type='image/webp')
 
 
 HALL, FERMEE, VERRIERE, EN_FACE = Piece(0, 0, 168, 266, (0, 3.0)), Piece(172, 0, 168, 266, (0, 3.0)), Piece(344, 0, 168, 202, (3.0, 6.0)), Piece(0, 272, 512, 112, None)
 CLAIRE = Piece(344, 208, 168, 58, None)
+DALLES, DOME = Piece(0, 384, 512, 256, None), Piece(0, 640, 256, 256, None)      # T581 : bulle.py
+LETTRES = Piece(260, 640, 248, 36, None)
 MATIERE = dict(nom='z-verre', base='nappe-eau', tex={'map': 'verre'}, coul=[1, 1, 1])
 
 
 class Vitrages:
     """Les vitres d'un lieu : `fond` (reflets), `verre` (baies, dessinées après), `loin` (les mêmes, peintes, pour le lieu voisin), `poses` des ouvrants."""
-    def __init__(self): self.fond, self.verre, self.loin, self.poses = Maille(dict(position=3, normal=3, uv=2)), Maille(dict(position=3, normal=3, uv=2)), None, []
+    def __init__(self): self.sol, self.fond, self.verre, self.loin, self.poses = (*(Maille(dict(position=3, normal=3, uv=2)) for _ in range(3)), None, [])
 
     def vitre(self, D, q, contour, m, l, seuil, haut, d):
         """La baie `contour` [(s, z)] de la façade `D`, au recul `d`."""
@@ -116,8 +128,27 @@ class Vitrages:
         p = EN_FACE; v0, v1 = (p.y + 1) / H, (p.y + p.h - 1) / H; u = lambda x: (x + decale) / 36.0 / ech; h = 23.0 * ech
         self.fond.face([(*D.R.p(x, recul), z) for x, z in ((x0, 0), (x1, 0), (x1, h), (x0, h))], D.n, uv=[(u(x0), v0), (u(x1), v0), (u(x1), v1), (u(x0), v1)])
 
+    def retour(self, D, coins, recul, ech, decale=0.0, oeil=(0.0, 14.0, 1.7)):
+        """T731 : le bout d'un `miroir` replié le long du flanc du bâtiment, au lieu de dépasser dans la rue d'à côté. `coins` [(x, d)] : du bout du
+        panneau à la façade, à l'intérieur du flanc. Vu de `oeil` (x, distance à la façade, hauteur), chaque coin porte le point et la hauteur
+        qu'aurait montrés le panneau prolongé : le reflet continue sans marche."""
+        p = EN_FACE; v0, v1 = (p.y + 1) / H, (p.y + p.h - 1) / H; ox, od, oz = oeil; q = []
+        for x, d in coins: k = (od + d) / (od + recul); q.append((x, d, oz + (23.0 * ech - oz) * k, (ox + (x - ox) / k + decale) / 36.0 / ech))
+        for (x0, d0, h0, u0), (x1, d1, h1, u1) in zip(q, q[1:]):
+            self.fond.face([(*D.R.p(x0, d0), 0), (*D.R.p(x1, d1), 0), (*D.R.p(x1, d1), h1), (*D.R.p(x0, d0), h0)], D.n, uv=[(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+
+    def case(self, p):
+        """Coordonnées (0 à 1) dans la case `p` ; une case large comme l'image se répète en long."""
+        return lambda u, v: (u if p.l == L else (p.x + 0.5 + u * (p.l - 1)) / L, (p.y + 0.5 + v * (p.h - 1)) / H)
+
+    def enseigne(self, a, b, z, haut):
+        """Les lettres de l'hôtel, de `a` à `b` (la façade à droite de ce sens), au pied `z`."""
+        c = self.case(LETTRES); self.verre.face([(*a, z), (*b, z), (*b, z + haut), (*a, z + haut)], (b[1] - a[1], a[0] - b[0], 0), uv=[c(0, 0), c(1, 0), c(1, 1), c(0, 1)])
+
     def maille(self):
-        k = self.fond.n(); m = Maille(self.fond.attrs); m.a = {q: self.fond.a[q] + self.verre.a[q] for q in m.a}; m.idx = self.fond.idx + [i + k for i in self.verre.idx]; return m
+        m = Maille(self.fond.attrs)
+        for c in (self.sol, self.fond, self.verre): k = m.n(); [m.a[q].extend(c.a[q]) for q in m.a]; m.idx += [i + k for i in c.idx]
+        return m
 
 
 def ouvrants(m):

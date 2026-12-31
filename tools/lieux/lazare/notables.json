@@ -1,0 +1,23 @@
+{
+  "//": "Tenu à la main (docs/lieux/notables.md). Éléments intérieurs de la gare Saint-Lazare (AREP 2003-2012, Mérimée PA00088816).",
+  "liste": [
+    {
+      "osm": "w727994377",
+      "nom": "Salle des pas perdus — Gare Saint-Lazare",
+      "x": -243,
+      "y": 1208,
+      "rang": 1,
+      "etat": "fait",
+      "piece": "tools/lieux/commun/lazare.py def _salle_des_pas_perdus",
+      "traits": [
+        "grande verrière zénithale sur fermes Polonceau restaurées en acier gris-bleu",
+        "deux trémies vitrées à escalators croisés ouvrant sur la galerie commerciale basse",
+        "horloge monumentale ronde suspendue devant le quai transversal, les tableaux de départs et les voies"
+      ],
+      "sources": [
+        "docs/details-lazare.md",
+        "Base Mérimée PA00088816"
+      ]
+    }
+  ]
+}

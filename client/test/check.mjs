@@ -9,12 +9,16 @@
 // `--only=multi` lance le multijoueur à vrais navigateurs). --impact[=<réf>] : passe rapide + les étapes profondes que demandent les fichiers modifiés depuis <réf> (défaut
 // origin/main ; carte dans test/impact.mjs ; le rendu ou un fichier sans règle demande toute la passe profonde).
 // --vues : captures du banc chaud (qa/chaud/).
-// Options : --fast (tsc, vitest, build) · --only=a,b (toutes passes) · --profond · --impact[=réf] · --vues · --skip=a,b · --seq=nom[,nom] (anim) · --jobs=N (1 = à la suite) · --paquet (étapes d'actions avec les personnes du paquet T74)
-//           --lieu <nom> (T364 : le temps de faire un lieu, sous la minute : son contrôle, les essais des zones, tsc, docs ; `--fast` en entier une fois à la fin)
+// Options : --fast (tsc, vitest, build) · --lot=i/n (vitest : une part des fichiers, pour la CI) · --only=a,b (toutes passes) · --profond · --impact[=réf] · --vues · --skip=a,b · --seq=nom[,nom] (anim) · --jobs=N (1 = à la suite) · --paquet (étapes d'actions avec les personnes du paquet T74)
+//           --lieu <nom> [<nom>…] (T364 : le temps de faire un lieu, sous la minute : son contrôle, les essais des zones, tsc, docs, garde de la base ; `--fast` en entier une fois à la fin)
+//           --devanture <lieu> (T1041 : le contrôle court d'un dessinateur, sans tsc ni essais des zones ; options d'images comme --lieu) : lieu.mjs, docs, essais du quartier (lieu/devanture.mjs)
+//           --selection[=<base>] (T766, CI des PR : seuls les essais concernés par le changement depuis <base> ; test/selection.mjs)
 //           --resume (même code exigé : commit, diff et fichiers non suivis identiques) · --keepGoing · --lockWait=<min> (défaut 45)
 // Ports : MULTI_PORT (multi, défaut 2599) ; HD_PORT (hd) vaut MULTI_PORT + 100 si MULTI_PORT est donné et HD_PORT non ; de même
 // PROCHES_PORT (proches) vaut MULTI_PORT + 200, T83_PORT (t83) MULTI_PORT + 300.
 // Liste des étapes : une ligne par étape ; `timed: true` = chronomètre des images ou un chargement (sous verrou, jamais en parallèle).
+import { essaisDevanture } from './lieu/devanture.mjs';
+import { lieuxDemandes, optionsImages, sansServeur } from './lieu/noms.mjs';
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -27,7 +31,27 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');  
 process.chdir(root);
 const opt = Object.fromEntries(process.argv.slice(2).map(a => { const m = a.match(/^--([^=]+)(?:=(.*))?$/); return m ? [m[1], m[2] ?? true] : [a, true]; }));
 const list = v => (typeof v === 'string' ? v.split(',').filter(Boolean) : []);
-const logDir = path.join(root, '..', 'qa', '.logs'); fs.mkdirSync(logDir, { recursive: true }); fs.rmSync(path.join(logDir, 'vitest.json'), { force: true });
+const logDir = path.join(root, '..', 'qa', '.logs'); fs.mkdirSync(logDir, { recursive: true }); for (const f of ['vitest.json', 'durees.json']) fs.rmSync(path.join(logDir, f), { force: true });
+
+// T1200 : l'empreinte des durées, la même dans tous les lots d'un passage (test/lots.mjs)
+if (typeof opt.lot === 'string') {
+  const { DUREES } = await import('./lots.mjs'), { createHash } = await import('node:crypto');
+  console.log(`durées : ${process.env.DUREES_ESSAIS ? 'communes au passage' : 'liste versionnée'}, empreinte ${createHash('sha256').update(JSON.stringify(Object.entries(DUREES).sort())).digest('hex').slice(0, 12)}`);
+}
+
+// T766 : sur une PR, `--selection=<base>` ne garde que les essais que le changement peut faire rougir (test/selection.mjs) ; le lot est
+// alors découpé ici, parmi les essais retenus, et vitest doit en lancer exactement ce nombre.
+let retenus = null;
+if (opt.selection) {
+  const { selection } = await import('./selection.mjs'), { partage, dureeEssai } = await import('./lots.mjs');
+  const r = selection(typeof opt.selection === 'string' ? opt.selection : 'origin/main'), relatifs = r.essais.map(f => f.replace(/^client\//, ''));
+  const [i, n] = typeof opt.lot === 'string' ? opt.lot.split('/').map(Number) : [1, 1], lots = partage(relatifs, n);
+  retenus = lots[i - 1].fichiers;
+  const total = fs => Math.round(fs.reduce((a, f) => a + dureeEssai(f), 0));
+  // quatre essais à la fois sur une machine de GitHub, et aucun lot plus court que son plus long fichier
+  const prevu = Math.round(Math.max(0, ...lots.map(l => Math.max(l.total / 4, ...l.fichiers.map(f => dureeEssai(f))))));
+  console.log(`sélection : ${r.tout ? 'tout' : 'choix'}, ${r.essais.length} essais (${r.raison}) ; ce lot : ${retenus.length} fichiers, ${total(retenus)} s d'essais ; lot le plus long prévu ≈ ${prevu} s`);
+}
 
 const statePath = path.join(logDir, 'etat.json');
 function readState() { try { return JSON.parse(fs.readFileSync(statePath, 'utf8')); } catch { return null; } }
@@ -35,8 +59,9 @@ const node = f => ['node', [`test/${f}.mjs`]];
 // deux fois : personnes de base, puis personnes du paquet (T74), dont le squelette est ajouté après la création des poses
 const deuxCorps = f => ['sh', ['-c', `node test/${f}.mjs && node --import ./test/avec-paquet.mjs test/${f}.mjs`]];
 const STEPS = [
-  { name: 'tsc', cmd: ['npx', ['tsc', '--noEmit']], fast: true },
-  { name: 'vitest', cmd: ['npx', ['vitest', 'run', '--reporter=default', '--reporter=json', '--outputFile.json=../qa/.logs/vitest.json']], fast: true },
+  { name: 'base', cmd: ['node', ['test/garde-base.mjs']], fast: true },   // T728 : structure de la base hors de server/schema.ts
+  { name: 'tsc', cmd: ['npm', ['run', 'types']], fast: true },   // T1027 : incrémental ; la CI part sans fichier d'état, donc complet
+  { name: 'vitest', cmd: ['npx', ['vitest', 'run', '--reporter=default', '--reporter=json', '--outputFile.json=../qa/.logs/vitest.json', '--reporter=./test/durees.mjs', ...(typeof opt.lot === 'string' && !opt.selection ? [`--shard=${opt.lot}`] : [])]], fast: true },
   { name: 'build', cmd: ['npx', ['vite', 'build']], fast: true },
   { name: 'server', cmd: ['npm', ['run', 'build', '--prefix', '../server']], rapide: true },
   { name: 'chaud', cmd: ['node', ['test/chaud.mjs', ...(opt.vues ? ['--vues'] : [])]], rapide: true },   // T63 : banc chaud (accueil, préchauffage, hud, budgets)
@@ -113,16 +138,34 @@ const STEPS = [
   { name: 'docs', cmd: node('docs'), fast: true, rapide: true },   // T58 : PLAN « Next », carte des domaines, commentaires avaleurs, noms interdits
 ];
 for (const s of STEPS) if (s.fast) s.rapide = true;
-// T364 : la passe d'un lieu (`--lieu <nom>`, `--lieu=<nom>`, gardé pour --resume)
-const argLieu = process.argv.indexOf('--lieu');
-const lieu = typeof opt.lieu === 'string' ? opt.lieu : argLieu > 0 ? process.argv[argLieu + 1] : opt.resume ? readState()?.lieu : undefined;
-if (argLieu > 0 && !lieu) { console.error('--lieu attend le nom d\'un lieu (tools/lieux/<nom>/)'); process.exit(2); }
+// T364 : la passe d'un lieu, ou de plusieurs (T506) : `--lieu <nom> <nom>`, `--lieu=<nom>,<nom>`, gardés pour --resume
+let lieux = [];
+try { lieux = lieuxDemandes(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exit(2); }
+if (!lieux.length && opt.resume) lieux = readState()?.lieux ?? [];
+let devanture = '';
+try { devanture = lieuxDemandes(process.argv.slice(2), '--devanture').join(); } catch (e) { console.error(e.message); process.exit(2); }
+if (!devanture && !lieux.length && opt.resume) devanture = readState()?.devanture ?? '';
+if (devanture && (lieux.length || devanture.includes(','))) { console.error('--devanture : un seul lieu à la fois, et sans --lieu'); process.exit(2); }
+const lieu = lieux.length > 0;
+let images = optionsImages(process.argv.slice(2));
+if (!images.length && opt.resume) images = readState()?.images ?? [];
+if (images.length && !lieu && !devanture) { console.error(`${images[0]} ne va qu'avec --lieu <nom> ou --devanture <nom>`); process.exit(2); }
 // les essais anciens propres aux deux premiers lieux ; un nouveau lieu nomme les siens `<nom>*.test.*`
-const ESSAIS_LIEU = { royale: ['t260', 't271', 't282', 't284', 't302'], tuileries: ['t285', 't287'] };
+const ESSAIS_LIEU = { royale: ['t260', 't271', 't282', 't284', 't302', 't556'], madeleine: ['t260', 't271', 't282', 't284', 't302', 't322', 't383', 't556'], tuileries: ['t285', 't287'], haussmann: ['t389', 't530', 't559'], opera: ['t452', 't530', 't551', 't559'] };
 if (lieu) STEPS.push(
-  { name: 'lieu', cmd: ['node', ['test/lieu.mjs', lieu]], lieu: true },
-  { name: 'zones', cmd: ['npx', ['vitest', 'run', 'zones', 'place-loin', 'camera-mur', 'vie-zones', 'assis', 'lieux', 't286', 'relais', `${lieu}.`, ...(ESSAIS_LIEU[lieu] ?? [])]], lieu: true },
+  { name: 'lieu', cmd: ['node', ['test/lieu.mjs', ...lieux, ...images]], cap: 40, lieu: true },
+  { name: 'zones', cmd: ['npx', ['vitest', 'run', 'zones', 'place-loin', 'camera-mur', 'vie-zones', 'assis', 'lieux', 'notables', 't286', 'relais', ...lieux.map(l => `${l}.`), ...new Set(lieux.flatMap(l => ESSAIS_LIEU[l] ?? []))]], lieu: true },
 );
+// sans `ws`, l'essai `relais` tombait au bout de plusieurs minutes, sans dire pourquoi (19 dessinateurs, 30 déc.) : le dire avant de commencer
+const manque = lieu ? sansServeur() : null;
+if (manque) { console.error(manque); process.exit(2); }
+if (devanture) {
+  let e;
+  try { e = essaisDevanture(devanture); } catch (x) { console.error(x.message); process.exit(2); }
+  console.log(`devanture (${devanture}) : ${e.lances.map(f => f.replace('.test.mjs', '')).join(', ')}, sans les essais propres aux autres lieux\n  laissés à l'assemblage : tsc, zones, vitest entier, dont ${e.laisses.length} fichiers qui parlent du lieu : ${e.laisses.map(f => f.replace(/\.test\.\w+$/, '')).join(', ')}${e.sansEssai.length ? `\n  numéros sans essai à eux : ${e.sansEssai.join(', ')}` : ''}`);
+  STEPS.push({ name: 'lieu', cmd: ['node', ['test/lieu.mjs', devanture, ...images]], cap: 40, devanture: true },
+    { name: 'quartier', cmd: ['npx', ['vitest', 'run', ...e.lances.map(f => `test/${f}`), '-t', e.filtre]], devanture: true });
+}
 let steps = STEPS.filter(s => s.rapide);   // défaut : passe rapide
 // T86 : `multi` n'est pas dans la passe profonde tant qu'aucun serveur n'est déployé (impact.mjs, MULTI)
 if (opt.profond) steps = STEPS.filter(s => s.name !== 'multi');
@@ -139,9 +182,12 @@ if (opt.impact && !opt.profond && !opt.only) {
   console.log(`impact (${ref}) : ${files.length} fichier(s) ; ${tout ? `passe profonde entière (rendu ou sans règle : ${parRendu.slice(0, 4).join(', ')}${parRendu.length > 4 ? '…' : ''})` : `étapes profondes : ${STEPS.filter(s => !s.rapide && etapes.has(s.name)).map(s => s.name).join(', ') || 'aucune'}`}`);
 }
 if (opt.fast) steps = STEPS.filter(s => s.fast);
-if (lieu) steps = STEPS.filter(s => s.lieu || s.name === 'tsc' || s.name === 'docs').map(s => ({ ...s, fast: false }));
+if (lieu) steps = STEPS.filter(s => s.lieu || s.name === 'base' || s.name === 'tsc' || s.name === 'docs').map(s => ({ ...s, fast: false }));
+if (devanture) steps = STEPS.filter(s => s.devanture || s.name === 'docs').map(s => ({ ...s, fast: false }));
 if (opt.only) steps = steps.filter(s => list(opt.only).includes(s.name));
 if (opt.skip) steps = steps.filter(s => !list(opt.skip).includes(s.name));
+// aucun fichier pour ce lot : vitest, sans filtre, les lancerait tous
+if (retenus) steps = steps.flatMap(s => s.name !== 'vitest' ? [s] : retenus.length ? [{ ...s, cmd: ['npx', [...s.cmd[1], ...retenus]] }] : []);
 // --paquet : les étapes d'actions jouent avec les personnes du paquet (T74, avec-paquet.mjs) ; --impact le prend de lui-même
 // quand le paquet ou le rendu des personnes change (--paquet=0 pour s'en passer)
 const paquet = opt.paquet === '0' ? false : !!opt.paquet || paquetImpact;
@@ -159,7 +205,7 @@ const code = (() => { const h = crypto.createHash('sha1'), where = ['--', '.', '
   return git(['rev-parse', 'HEAD']).trim() + ':' + h.digest('hex').slice(0, 12); })();
 const prev = readState();
 // avisMulti : la passe devait tout couvrir ; gardé dans l'état pour que --resume le dise aussi (T86)
-let state = { code, lieu, steps: steps.map(s => s.name), avisMulti: !!((opt.profond || opt.impact) && !opt.only), res: {}, ms: prev?.ms ?? {} };   // ms : dernière durée connue de chaque étape (ordre de départ)
+let state = { code, lieux, devanture, images, steps: steps.map(s => s.name), avisMulti: !!((opt.profond || opt.impact) && !opt.only), res: {}, ms: prev?.ms ?? {} };   // ms : dernière durée connue de chaque étape (ordre de départ)
 let reused = [];
 if (opt.resume) {
   if (!prev) { console.error('--resume : aucune passe précédente (qa/.logs/etat.json)'); process.exit(2); }
@@ -206,10 +252,16 @@ function analyse(r) {
   const text = fs.readFileSync(r.logPath, 'utf8'), lines = text.split('\n'), n = r.step.name;
   let ok = r.code === 0, info = [];
   if (n === 'lieu') {
-    info.push(...lines.filter(l => / v\d+ : (OK|FAIL)/.test(l)), ...lines.filter(l => /^(ATTENTION|  FAIL)/.test(l)).map(l => l.trim().slice(0, 120)));
-  } else if (n === 'vitest' || n === 'zones') {
+    info.push(...lines.filter(l => / v\d+ : (OK|FAIL)/.test(l)), ...lines.filter(l => /^  (planche|temps|net) : /.test(l)).map(l => l.trim()), ...lines.filter(l => /^(ATTENTION|  FAIL)/.test(l)).map(l => l.trim().slice(0, 120)));
+  } else if (n === 'vitest' || n === 'zones' || n === 'quartier') {
     const m = text.match(/Tests\s+(?:(\d+) failed \| )?(\d+) passed(?: \| \d+ \w+)? \((\d+)\)/);
     info.push(m ? `${m[2]}/${m[3]} tests` : 'tests ?'); if (m?.[1]) ok = false;
+    // un filtre qui ne garde rien laisse vitest vert
+    if (n === 'quartier' && !m) ok = false;
+    if (n === 'vitest' && retenus) {
+      const lances = +(text.match(/Test Files\s+.*\((\d+)\)/)?.[1] ?? 0);
+      info.push(`${lances}/${retenus.length} fichiers`); if (lances !== retenus.length) ok = false;
+    }
   } else if (n === 'build') {
     try { info.push(`index.html ${fs.statSync(path.join(root, 'dist/index.html')).size} o`); } catch { ok = false; info.push('dist/index.html absent'); }
   } else if (n === 'server') {
@@ -237,7 +289,7 @@ function analyse(r) {
 const fmt = ms => ms >= 60e3 ? `${Math.floor(ms / 60e3)}m${String(Math.round(ms % 60e3 / 1e3)).padStart(2, '0')}s` : `${(ms / 1e3).toFixed(1)}s`;
 function tail(logPath) {
   const L = fs.readFileSync(logPath, 'utf8').split('\n').filter(l => l.trim());
-  const key = L.filter(l => /error|erreur|fail|échec|Error:/i.test(l) && !/^(console|errs|erreurs page)\s*:?\s*\[\]\s*$/.test(l));
+  const key = L.filter(l => /error|erreur|fail|échec|Error:|^  (machine|vues déjà|à faire) /i.test(l) && !/^(console|errs|erreurs page)\s*:?\s*\[\]\s*$/.test(l));
   return (key.length ? key : L).slice(-15).map(l => '    ' + l.slice(0, 200));
 }
 
@@ -252,7 +304,7 @@ if (broken) for (const s of rest.concat(first.filter(f => !results.some(r => r.s
 else {
   // 2) étapes sans chronomètre en parallèle, les plus longues d'abord (durées de la dernière passe réussie) ;
   //    réserve par défaut : un processus par 1,5 cœur et par 3 Go de mémoire, entre 1 et 4
-  const jobs = Math.max(1, +opt.jobs || (lieu ? 4 : 0) || Math.min(4, Math.floor(os.cpus().length / 1.5), Math.floor(os.totalmem() / 3e9)) || 1);
+  const jobs = Math.max(1, +opt.jobs || (lieu || devanture ? 4 : 0) || Math.min(4, Math.floor(os.cpus().length / 1.5), Math.floor(os.totalmem() / 3e9)) || 1);
   const pool = rest.filter(s => !s.timed).sort((a, b) => (state.ms[b.name] ?? 6e4) - (state.ms[a.name] ?? 6e4));
   let k = 0;
   await Promise.all(Array.from({ length: Math.min(jobs, pool.length) }, async () => { while (k < pool.length) record(await run(pool[k++])); }));
@@ -263,9 +315,10 @@ else {
 // T223 : la durée des dix fichiers d'essai les plus longs, seule trace de ce qui pèse sur la machine de GitHub
 function lents() {
   try {
-    const j = JSON.parse(fs.readFileSync(path.join(logDir, 'vitest.json'), 'utf8'));
-    const t = j.testResults.map(f => [path.basename(f.name).replace(/\.test\.\w+$/, ''), (f.endTime - f.startTime) / 1000]).sort((a, b) => b[1] - a[1]).slice(0, 10);
-    return `      plus longs (s) : ${t.map(([n, d]) => `${n} ${d.toFixed(1)}`).join(', ')}`;
+    const t = Object.entries(JSON.parse(fs.readFileSync(path.join(logDir, 'durees.json'), 'utf8'))).sort((a, b) => b[1] - a[1]);
+    // T725 : sur un lot, toutes les durées, que `node test/lots.mjs <passage>` relit pour équilibrer les lots
+    const tout = opt.lot ? `\n      durées (s) : ${JSON.stringify(Object.fromEntries(t))}` : '';
+    return `      plus longs (s) : ${t.slice(0, 10).map(([n, d]) => `${n} ${d.toFixed(1)}`).join(', ')}${tout}`;
   } catch { return '      plus longs : rapport absent'; }
 }
 let failed = 0; const out = [];

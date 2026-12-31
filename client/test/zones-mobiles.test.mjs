@@ -26,10 +26,12 @@ const paquet = lirePaquet(await decompresser(deBase64(texte)), Z, texte.length);
 /** Loin de la porte (plus de 230 m), et d'où l'on ne voit ni la rue ni la place de départ de la voiture 0 (plus de 150 m). */
 const COIN = { x: -100, y: -165 }, PRES = { x: 0, y: -70 };
 let c, t = 0;
+/** Les rangs, dans le catalogue, des lieux où quelque chose de mobile se trouve. */
+const rangs = (moi, a) => [...zoneOccupee(moi, a, false)].flatMap((v, k) => v ? [k] : []);
 /** Un pas de jeu de `dt` s : ce que fait jeu/zones.ts (occupation, puis cycle), puis l'ordre exécuté. Renvoie l'ordre. */
 function pas(moi, doitFermer = false, dt = 0.5) {
   t += dt;
-  const occupee = AIRES.length > 0 && zoneOccupee(moi, t, doitFermer);
+  const occupee = AIRES.length > 0 && zoneOccupee(moi, t, doitFermer)[ZONES.indexOf(Z)] === 1;
   const o = avancer(c, Z, { t, x: moi.x, y: moi.y, vx: 0, vy: 0, peutCharger: false, doitFermer, paquet: 'recu', chantierFini: true, occupee });
   if (o === 'liberer') fermerZone(Z.nom, Z.porte);
   return o;
@@ -72,11 +74,11 @@ describe('T195 : une voiture partagée laissée dans la zone', () => {
   it('mon joueur dans la zone : le délai ne court pas ; la voiture que je conduis ne compte pas ; celle d\'un autre joueur ou en ligne n\'est jamais rappelée ici', () => {
     const k = M.cars[0].s; k.x = 3; k.y = 300;
     const moi = { x: 0, y: 400 };
-    for (let i = 0; i < 400; i++) expect(zoneOccupee(moi, t += 0.5, false)).toBe(1);
+    for (let i = 0; i < 400; i++) expect(rangs(moi, t += 0.5)).toEqual([0]);
     expect(M.rentrees).toEqual([]);
-    expect(zoneOccupee(k, t, false)).toBe(0);
-    M.net.online = true; for (let i = 0; i < 400; i++) expect(zoneOccupee(COIN, t += 0.5, false)).toBe(1);
-    M.net.online = false; M.cars[0].remote = true; for (let i = 0; i < 400; i++) expect(zoneOccupee(COIN, t += 0.5, false)).toBe(1);
+    expect(rangs(k, t)).toEqual([]);
+    M.net.online = true; for (let i = 0; i < 400; i++) expect(rangs(COIN, t += 0.5)).toEqual([0]);
+    M.net.online = false; M.cars[0].remote = true; for (let i = 0; i < 400; i++) expect(rangs(COIN, t += 0.5)).toEqual([0]);
     expect(M.rentrees).toEqual([]);
   });
   it('fermeture forcée (passage, nuit, banc) : elle rentre dans le pas et la zone est libérée dans le même pas', () => {
@@ -87,16 +89,16 @@ describe('T195 : une voiture partagée laissée dans la zone', () => {
 });
 
 describe('T280 : ce qui occupe une zone est dit zone par zone', () => {
-  const rue = 1 << ZONES.findIndex(z => z.nom === 'royale');
+  const rue = ZONES.findIndex(z => z.nom === 'royale');
   const occupants = [
     ['une voiture laissée', () => { M.cars[0].s.x = 0; M.cars[0].s.y = 240; }],
     ['un promeneur', () => { M.pedSt[0].x = 0; M.pedSt[0].y = 240; }],
     ['un autre joueur', () => M.remotes.push({ x: 0, y: 240 })],
   ];
   it.each(occupants)('%s dans la rue Royale : la rue seule est occupée, le jardin n\'est pas retenu', (_, poser) => {
-    expect(zoneOccupee({ x: 75, y: 0 }, t, false)).toBe(0);
+    expect(rangs({ x: 75, y: 0 }, t)).toEqual([]);
     poser();
-    expect(zoneOccupee({ x: 75, y: 0 }, t += 0.5, false)).toBe(rue);
+    expect(rangs({ x: 75, y: 0 }, t += 0.5)).toEqual([rue]);
   });
 });
 

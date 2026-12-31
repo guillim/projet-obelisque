@@ -1,5 +1,7 @@
 # Boulevard Haussmann (lieu `haussmann`)
 
+**Depuis T559 (26 déc.), l'est du boulevard est le lieu `opera`** (`opera.md`) : Galeries Lafayotte, Gourmet et Opéra y sont ; ce qui suit a été écrit quand tout tenait en un seul lieu.
+
 ## T385, le brouillon (25 déc.)
 
 Bout droit de la rue Tronchet (x ±14, y 957 à 1016), puis 440 m de boulevard au cap 14,2°. Cotes : `docs/details-haussmann.md` ; champs de la fiche : `fiche.md`, « Lieu en biais ».
@@ -147,11 +149,11 @@ Essai : `t530-magasins.test.mjs` (échoue sur v8).
 
 **Enseignes inventées** (décision du propriétaire, 26 déc. ; `CLAUDE.md` §3)
 
-- **« Galeries Fayolette »** : capitales fines crème sur lambrequin rouge, or sur fond noir au-dessus des portes, bannières rouges ; emblème : une coupole à côtes. Sur le toit, une écriture au pinceau dessinée par nous, sans suivre le tracé réel.
-- **« Le Printanier »** : capitales blanches larges sur toile sombre, vert foncé sur bandeau vert, « Au Printanier » en mosaïque ; emblème : une pousse à deux feuilles, jamais la lettre en forme de feuille du vrai.
+- **« Galeries Lafayotte »** (T722 ; « Fayolette » avant) : capitales fines crème sur lambrequin rouge, or sur fond noir au-dessus des portes, bannières rouges ; emblème : une coupole à côtes. Sur le toit, une écriture au pinceau dessinée par nous, sans suivre le tracé réel.
+- **« Le Primetemps »** (T722 ; « Le Printanier » avant) : capitales blanches larges sur toile sombre, vert foncé sur bandeau vert ; emblème : une pousse à deux feuilles, jamais la lettre en forme de feuille du vrai.
 - Lettres tracées au trait par notre code, sans police. Valeurs de peinture de l'essai : rouge `#b22c30`, crème `#f6ead2`, or `#e0ba68`, toile `#2e292e`, vert `#68d096`.
-- **Recherche des noms** : aucun commerce trouvé sous « Fayolette » ni « Le Printanier » par moteur de recherche. **Registre des marques non consulté** : data.inpi.fr refuse les robots. À vérifier à la main avant publication.
-- **Risque qui reste** : un nom et des couleurs faits pour rappeler une marque renommée peuvent être contestés, même sans le nom exact. Notre distance : nom, lettres et emblème différents, aucune vente, et la mention « Enseignes inventées, sans lien avec des marques existantes » au `README.md` et à l'écran de départ, dans le même commit que les enseignes.
+- **Recherche des noms** : ces deux noms ne sont pas cherchés sur le web (ceux d'avant l'étaient). **Registre des marques non consulté** : data.inpi.fr refuse les robots. À vérifier à la main avant publication.
+- **Risque qui reste** : un nom et des couleurs faits pour rappeler une marque renommée peuvent être contestés, même sans le nom exact. Notre distance : nom, lettres et emblème différents, aucune vente, et la mention « Enseignes inventées, sans lien avec des marques existantes » au `README.md`, dans le même commit que les enseignes.
 
 **Place** (v7 mesurée : 57 308 triangles, 38 appels, 23,7 Mio, 1 866 740 octets)
 
@@ -176,4 +178,49 @@ Les belles vitrines seront centrées sur ces places. Groupes : O1 et O2, E1 et E
 **Pièges vus** : les platanes sont à 5 ou 6 m du front, l'auvent s'arrête donc à 4,6 m ; l'ombre portée du joueur reste au soleil sous l'auvent ; lettres d'or lisibles seulement au-dessus de 0,5 m de haut environ.
 
 ## T482, les enfants devant les vitrines (26 déc.)
-Treize petites familles debout devant dix vitrines du front nord, celles que le relevé de T530 a choisies : liste `VITRINES` de `shared/comportements/enfants.ts` (un point et un cap par vitrine). Ni rail ni estrade, les photos récentes n'en montrent pas. Rien n'est dans le paquet de la zone : les gens sont faits et dessinés par le jeu, en deux appels de dessin, et les passants du boulevard les contournent. Si une vitrine bouge dans le paquet, déplacer sa ligne. Règles : `docs/domaines/comportements.md` ; corps : `docs/domaines/personnages.md`.
+Treize petites familles debout devant dix vitrines du front nord, celles que le relevé de T530 a choisies : liste `VITRINES` de `shared/comportements/enfants.ts` (un point et un cap par vitrine). Ni rail ni estrade, les photos récentes n'en montrent pas. Rien n'est dans le paquet de la zone : les gens sont faits et dessinés par le jeu, en deux appels de dessin, et les passants du boulevard les contournent. Si une vitrine bouge dans le paquet, déplacer sa ligne. Règles : `docs/domaines/comportements/vie-zones.md` ; corps : `docs/domaines/personnages.md`.
+
+## T551, finitions d'après la relecture du 26 déc.
+
+Paquets `haussmann` v10, `augustin` v5, `havre` v8, `tronchet` v11, `royale` v23.
+
+- **Barrières de porte** (`raccord.py`, `barriere`, toutes les portes de zone à zone) : une planche rouge et blanche de 35 cm à la place de la lisse haute et de deux barreaux. Grises, elles se confondaient à 35 m avec un passage piéton. Autant de triangles qu'avant.
+- **Immeuble fantôme** : ni brume ni matière, une face manquante. Une façade nue qui ferme une rue au bord du cadre (`bouts`) n'a pas d'immeuble derrière elle ; son pignon ne commençait qu'à la corniche, et l'horizon peint, bleu, se voyait dessous. Il descend au sol si la façade est seule (`isole`), à 12 m sinon, comme les autres. Cherché par script depuis toute l'aire (coupes à 8, 14 et 23,5 m, un rayon par demi-degré) : place Saint-Augustin, 328 vues d'un toit flottant vers (-444 ; 1068) et 102 vers (-672 ; 768) ont disparu ; `t551-finitions.test.mjs` garde la vue signalée.
+- **Lambeaux de feuilles** : la feuille des platanes (`zones_royale_platanes.py`, `atlas`) avait des feuilles jusqu'au bord de chaque touffe (le bruit de densité passait outre la marge) : la carte finissait par une ligne droite de feuilles, et les mipmaps y mêlaient la touffe voisine. Bord vidé sur 9 à 23 texels, en dents. Commun à tous les platanes des paquets, rue Royale comprise ; les arbres de la place et des Tuileries ont leurs propres images, inchangées.
+- **Enseignes de porte du Primetemps** : 3,1 m de large au lieu de 4,8, au ras du linteau (3,08 m), et le bas du store monte de 22 cm (3,25 m) : le nom se lit entier du trottoir.
+- **Vitrines simples** : douze décors au lieu de six, deux pièces de plus (`sacs`, `chapeaux`, dans une bande libre de l'atlas, qui ne laisse que 75 cm de haut) ; la robe rouge dans un seul ; une vitrine simple saute les décors dont le fond est celui d'une voisine.
+- **Clôtures** (`jointes`) : deux barrières bout à bout, coupées sur moins de 1,3 m au bord de deux boîtes de l'aire, se rejoignent ; devant l'Opéra ce trou de 80 cm ne se franchissait pas. Dans le même alignement seulement : à un angle, une clôture étirée pivotait et laissait des arrêts sans rien de dessiné (`marche-mur-invisible`).
+- **Vue lointaine** : `voisin.zone` de `augustin` va jusqu'à x 163 ; à 160, `au_loin` laissait tomber un triangle du pignon et le toit flottait encore, porte fermée.
+- **Façades seules** : 16 m de profondeur au lieu de 12, sinon une fente d'horizon restait à droite du pignon.
+- **Mesures**, avec les commerces de T553 et le Cercle de T554 (octets, triangles au pire, appels, Mio de textures) : `haussmann` 1 897 992, 59 797, 40, 23,7 ; `augustin` 2 046 040, 59 058, 33, 23,0 ; `havre` 1 650 172, 56 379, 32, 21,6 ; `tronchet` 1 773 868, 50 976, 39, 23,6 ; `royale` 1 882 332, 57 589, 31, 21,8 (23,8 avant : il prend le masque de façade au quart de T530). Téléchargement de tous les paquets : 16 507 758 octets.
+
+## T570, les commerces de l'ouest (27 déc.)
+
+Paquet v14. Tableau et sources : `docs/details-haussmann.md`, §7 ; noms : `commerces.md` ; pièces : `boutiques_boulevard.py`.
+
+- **25 devantures** à la place des façades inventées et de deux terrasses qui n'existent pas : le boulevard à l'ouest du carrefour, le haut de la rue Tronchet des deux côtés (Prêt à Grignoter, Venchetto, Guirlande, Tempérance, Ilvanelle), le sud jusqu'à la porte d'`opera`, et les deux maisons de mode au pied du grand magasin récent (`grand_magasin.recent`).
+- **Quatre façades à part** : Jadis Sports (angle, deux niveaux de verre noir à traits de néon jaune), Pop Kermesse (six arcades de pierre de deux étages, une grosse figurine à nous par baie), Aux Hirondelles (portail de pierre au nom gravé), et le garage Renaudot dans `augustin`.
+- **Un seul maillage texturé pour les deux côtés** : une rue à commerces en avait deux, l'un au soleil, l'autre à l'ombre. La face au soleil reçoit la normale opposée au soleil : même matière, même lumière que l'ombre. Reliefs et glaces entrent dans ceux du lieu : **un appel de plus**, 39 sur 40.
+- **Pan coupé de moins de 7 m** : il passait par l'ancien dessin plat, sans vide pour la boutique, et la suivante y était posée avec les cotes d'un autre front, au milieu du trottoir. `Maisons.rangee` le traite comme un front dès qu'il porte un commerce.
+- **Vu des lieux voisins** : `du-voisin-commerces`, une glace tiède et une bande au ton de l'enseigne ; `voisin.py` écarte les `-boutiques-`, sans quoi le rez-de-chaussée y serait vide. Dans `partage.py`, `opera` (v3) prend ce même plat, aussi pour Manguier, dont le mur est dans les deux paquets.
+- **Non dessiné** : Pâtisserie Mirliton (dans le grand magasin, sans devanture à elle), l'immeuble en travaux s 110 à 165, les autres commerces de la rue Auber.
+- **Mesures** : v13 puis v14, `opera` v2 comprise au loin : octets 1 709 896 puis 1 941 968 (téléchargés 1 451 774), triangles au pire 48 683 puis 54 711, appels 38 puis 39, textures 21,6 puis 23,9 Mio. Reste 5 289 triangles, 1 appel, 0,1 Mio, 155 184 octets.
+- **Limites** : & Other Tales et les deux enseignes de mode d'après leur charte et des photos de 2025 ; Pop Kermesse d'après la description du magasin, façade non vue. Temps d'image non mesuré, rien sur iPhone.
+
+## T571 (27 déc.)
+
+Paquet v15. Pignons taillés et façade seule plus mince (`tronchet.md`, T571) : le grand pan beige à droite en haut de la rue Tronchet, à (24 ; 951), est devenu une maison à fenêtres. 1 942 072 octets, 54 726 triangles au pire, 39 appels, 23,9 Mio.
+
+## T574 (27 déc.)
+
+Paquet v16 : Pop Kermesse remplace l'ancien nom des six arcades, à un son de son modèle ; même bandeau rouge, même bonnet, lettres un peu moins larges. 1 942 200 octets, 54 637 triangles au pire, 39 appels, 23,9 Mio.
+
+## T668 (27 déc.)
+
+Paquet v17 : sa vue de `havre` prend aussi ce que `havre` montre de la rue d'Amsterdam (`voisin.avec_loin`), sans quoi le ciel se voyait au bout de cette rue. Ses 35 maillages propres sont identiques à ceux de v16, octet pour octet (relevé rechargé dans un arbre de travail neuf) ; seuls `loin-havre-*` changent.
+
+Paquet v19 (fusion du 27 déc., T710) : v17 et v18 de `main`, plus la vue lointaine de l'Opéra d'`opera`, rebâtie.
+
+## T715 (28 déc.)
+
+Paquet v20 : la rue des Mathurins est à `vignon` jusqu'à x 88,4. Le bout qui la fermait commence à (88,39 ; 975,98), à la limite de deux panneaux, avec les maisons d'avant (`rangees.json`) ; un pan rejoint l'angle (78,3 ; 979,8). La façade nord (36,9 ; 965) → (78,3 ; 979,8) ne se voyait d'aucun point de l'aire ; ce qui part à l'ouest de x 66 ne se voyait que de la bouche de la rue Tronchet (où `tronchet` et `vignon` sont montrés) et pour 693 pixels au plus de (168 ; 1050) (lancer de rayons). Ses vues lointaines d'`augustin` et de `havre` ont suivi leurs paquets du jour. Un paquet bâti sur la même rue entière, `opera`, est rebâti avec (v10). **`tronchet` porte une copie de l'ancien mur (`loin-haussmann-mur`) : à rebâtir après celui-ci**, `t389-raccord` le dit.

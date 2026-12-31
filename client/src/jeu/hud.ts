@@ -5,12 +5,21 @@ import { fmtTime } from '@shared/lap';
 import { COINS, spawnPoint } from '@shared/proto';
 import { claim, net, revenir, sendState } from '../net';
 import { cars, el, lap, sx0, sy0, walker } from './monde';
+import { noteKlaxon } from './caracteres';
 import { driving, leaveCarTo, mode } from './voiture';
 import { deNom } from '@shared/names';
-import { hugged, lulled, lullFrom } from './calins';
+import { hugged, JOUEUR, lulled, lullFrom, PASSANT } from './calins';
 import { hudActions } from './actions';
 import { hudLooping } from './looping';
+import { absolu, neuf } from './records';
+import { LANGUE, t } from './langue';
 
+const absEtoiles = () => { const a = absolu('etoiles'); return a ? t('absoluDe', { t: fmtTime(a.t), nom: a.nom }) : ''; };
+/** La phrase du câlin reçu : d'un passant, d'un joueur sans nom, ou d'un nom (« de » élidé en français seulement). */
+function phraseCalin(qui: string, n: number): string {
+  if (qui === PASSANT) return t('calinPassant', { n });
+  return qui === JOUEUR ? t('calinJoueur', { n }) : t('calinNom', { nom: LANGUE === 'fr' ? deNom(qui) : qui, n });
+}
 let spawnedOnline = false;
 let needReclaim = false;
 export const lapBox = el('lap'), lapTime = el('lapTime'), lapBest = el('lapBest'), kmh = el('kmh'), fpsEl = el('fps');
@@ -23,26 +32,26 @@ export function hud(now: number): void {
   if (flashUntil && now > flashUntil) { flashUntil = 0; lapBox.classList.remove('flash'); }
   if (++hudTick % 3) return;
   coinsEl.classList.toggle('done', !!coinDoneAt);
-  coinsEl.textContent = coinDoneAt ? `★ ${fmtTime((coinDoneAt - coinT0) / 1000)}${coinBest !== null ? ' · record ' + fmtTime(coinBest) : ''}` : `★ ${coinCount}/${COINS.length}` + (coinCount ? '  ' + fmtTime((now - coinT0) / 1000) : coinBest !== null ? '  record ' + fmtTime(coinBest) : '');
+  coinsEl.textContent = coinDoneAt ? `★ ${fmtTime((coinDoneAt - coinT0) / 1000)}${coinBest !== null ? ` · ${t('record')} ` + fmtTime(coinBest) : ''}${absEtoiles()}` : `★ ${coinCount}/${COINS.length}` + (coinCount ? '  ' + fmtTime((now - coinT0) / 1000) : coinBest !== null ? `  ${t('record')} ` + fmtTime(coinBest) : '');   // pendant la chasse, la pastille reste courte
   tagEl.classList.toggle('on', net.it !== -1); tagEl.classList.toggle('me', net.it === net.id);
-  if (net.it !== -1) tagEl.textContent = net.it === net.id ? 'Tu es le chat : touche quelqu\'un !' : `${net.roster.get(net.it)?.name ?? '…'} est le chat`;
+  if (net.it !== -1) tagEl.textContent = net.it === net.id ? t('chatMoi') : t('chatDe', { nom: net.roster.get(net.it)?.name ?? '…' });
   hudActions(now);
   hudLooping(mode === 'car' ? driving : -1);
   const lu = lulled(); lullEl.classList.toggle('on', lu);
-  if (lu) lullEl.firstElementChild!.textContent = `♥ Câlin ${deNom(lullFrom)}… ${Math.ceil(((hugged.get(net.id) ?? 0) - now) / 1000)}`;
+  if (lu) lullEl.firstElementChild!.textContent = phraseCalin(lullFrom, Math.ceil(((hugged.get(net.id) ?? 0) - now) / 1000));
   lapTime.textContent = flashUntil ? fmtTime(lap.last) : lap.running ? fmtTime(lap.time) : '--:--.--';
-  if (lap.best !== null) lapBest.textContent = 'Meilleur tour ' + fmtTime(lap.best);
-  else if (lap.running) lapBest.textContent = 'Fais le tour';
-  else lapBest.textContent = 'Franchis la ligne';
+  { const a = absolu('tour'), l = flashUntil && neuf.tour ? t('recordAbsolu') : (lap.best !== null ? t('meilleurTour', { t: fmtTime(lap.best) }) : lap.running ? t('faisTour') : t('franchisLigne')) + (a ? t('absoluDe', { t: fmtTime(a.t), nom: a.nom }) : ''); if (lapBest.textContent !== l) lapBest.textContent = l; }
   if (mode === 'car') kmh.textContent = String(Math.round(Math.abs(cars[driving].tour?.v ?? hypot(cars[driving].s.vx, cars[driving].s.vy)) * 3.6));
 }
 
 // T156 : la liaison tombe ou revient pendant la partie ; une ligne courte, puis elle s'efface
 const AVIS = {
-  perdu: 'Connexion perdue : tu continues seul…', retrouve: 'Te revoilà avec les autres.', abandon: 'Serveur introuvable : tu joues en solo.',
-  complet: 'Serveur complet : tu joues en solo.', recharge: 'Le jeu a changé : recharge la page pour jouer à plusieurs.',
-  ancien: 'Serveur pas encore à jour : tu joues en solo.', absent: 'Immobile depuis 10 minutes : retour en solo.',
-  quota: 'Le serveur a atteint sa limite du jour. Reviens plus tard.',
+  perdu: t('avisPerdu'), retrouve: t('avisRetrouve'), abandon: t('avisAbandon'),
+  complet: t('avisComplet'), recharge: t('echecRecharge'),
+  ancien: t('avisAncien'), absent: t('avisAbsent'),
+  quota: t('avisQuota'),
+  pseudo: t('avisPseudo'),
+  temps: t('avisTemps'),
 };
 let avisTo = 0;
 net.onAvis = a => {
@@ -51,10 +60,11 @@ net.onAvis = a => {
   clearTimeout(avisTo); if (a !== 'absent') avisTo = window.setTimeout(() => e.classList.remove('on'), 8000);
 };
 el('revenir').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); el('avis').classList.remove('on'); revenir(); });
+el('horn').addEventListener('pointerdown', noteKlaxon);
 
 net.onChange = () => {
   const n = net.roster.size;
-  netState.textContent = net.online ? (n > 1 ? `${n} joueurs` : 'en ligne, seul pour l\'instant') : 'solo';
+  netState.textContent = net.online ? t(n > 1 ? 'joueurs' : 'enLigneSeul', { n }) : 'solo';
   boardEl.replaceChildren(...net.board.map(([name, t], i) => { const d = document.createElement('div'); d.textContent = `${i + 1}. ${name}  ${fmtTime(t)}`; return d; }));
   if (!net.online) { needReclaim = mode === 'car'; return; }
   if (!spawnedOnline) {

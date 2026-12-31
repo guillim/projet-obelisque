@@ -2,7 +2,7 @@
 // intégrés : c'est le pied qui bascule autour de la cheville tenue, encore en l'air ; dès l'image suivante il ne bouge plus.
 import { expect, it } from 'vitest';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { B, NB } from '../src/personnages/squelette';
 
 const CAP = NB * 3, MESURE = false;

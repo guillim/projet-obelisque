@@ -95,20 +95,22 @@ class Commerces:
             self.touffe(xe + 0.3, yc + 0.3, 0.26, 0.76, 0.56, k, (1, 0)); self.gerbe(xe + 0.32, yc + 0.3, 0.3, 0.68, 0.62, k, k * 3 + 1, (1, 0))
             self.gerbe(xe + 0.34, yc + 1.0, 0.26, 0.6, 0.5, k + 2, k * 5 + 2, (1, 0))
         solide((x0 - 1.35 + x1 + 0.6) / 2, (y0 + y1) / 2, (x1 + 0.6 - x0 + 1.35) / 2, (y1 - y0) / 2, 'zone-kiosque', 2.8); mobilier.append(['kiosque', round((x0 - 1.35 + x1 + 0.6) / 2, 2), round((y0 + y1) / 2, 2), 0])
-    def terrasse(self, px, s, y0, y1, toile):
-        """Terrasse de café le long d'un mur x = s·px (la rue du côté de 0) : grand store, tables rondes, chaises cannées, jardinières aux deux bouts."""
-        F, solide, mobilier = self.F, self.solide, self.mobilier; x = lambda d: s * (px - d)
+    def terrasse(self, px, s, y0, y1, toile, rangs=(0.75, 2.05), chaises=None):
+        """Terrasse de café le long d'un mur x = s·px (la rue du côté de 0) : grand store, tables rondes, chaises cannées, jardinières aux deux bouts.
+        `toile` None (T553) : le store est celui de la boutique ; `rangs` : distances au mur des rangs de tables ; `chaises` : leurs deux couleurs (T931)."""
+        F, solide, mobilier = self.F, self.solide, self.mobilier; x = lambda d: s * (px - d); prof = rangs[-1] + 0.65
         n = max(2, int(round((y1 - y0) / 2.0)))
         for i in range(n):
             ya, yb = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n
-            F.plan([(x(0.05), ya, 3.35), (x(0.05), yb, 3.35), (x(2.7), yb, 2.7), (x(2.7), ya, 2.7)], toile, (-s, 0, 2)); F.plan([(x(0.05), ya, 3.33), (x(0.05), yb, 3.33), (x(2.7), yb, 2.68), (x(2.7), ya, 2.68)], tuple(min(255, int(v * 1.15 + 14)) for v in toile), (s, 0, -2), 1.1)
-            F.plan([(x(2.7), ya, 2.7), (x(2.7), yb, 2.7), (x(2.7), yb, 2.46), (x(2.7), (ya + yb) / 2, 2.38), (x(2.7), ya, 2.46)], toile, (-s, 0, 0), 0.92)
-            for d in (0.75, 2.05):
+            if toile:
+                F.plan([(x(0.05), ya, 3.35), (x(0.05), yb, 3.35), (x(2.7), yb, 2.7), (x(2.7), ya, 2.7)], toile, (-s, 0, 2)); F.plan([(x(0.05), ya, 3.33), (x(0.05), yb, 3.33), (x(2.7), yb, 2.68), (x(2.7), ya, 2.68)], tuple(min(255, int(v * 1.15 + 14)) for v in toile), (s, 0, -2), 1.1)
+                F.plan([(x(2.7), ya, 2.7), (x(2.7), yb, 2.7), (x(2.7), yb, 2.46), (x(2.7), (ya + yb) / 2, 2.38), (x(2.7), ya, 2.46)], toile, (-s, 0, 0), 0.92)
+            for d in rangs:
                 xt, yt = x(d), (ya + yb) / 2; F.prisme(xt, yt, 0.03, 0.03, 0.03, 0.72, 3, (40, 42, 44)); F.prisme(xt, yt, 0.1, 0.33, 0.7, 0.76, 6, (206, 200, 188), True)
                 for sy in (-1, 1):                                               # chaise : assise, dossier rayé, pieds
-                    yc = yt + sy * 0.62; a, b = xt - 0.2, xt + 0.2; c = [(188, 60, 50), (206, 176, 116)][(i + int(d)) % 2]
+                    yc = yt + sy * 0.62; a, b = xt - 0.2, xt + 0.2; c = (chaises or [(188, 60, 50), (206, 176, 116)])[(i + int(d)) % 2]
                     F.bloc(a, yc - 0.2, b, yc + 0.2, 0.43, 0.47, c, 'hsn'); q = yc + sy * 0.2; F.plan([(a, q, 0.47), (b, q, 0.47), (b, q + sy * 0.05, 0.88), (a, q + sy * 0.05, 0.88)], c, (0, 1, 0)); F.plan([(a, q, 0.47), (b, q, 0.47), (b, q + sy * 0.05, 0.88), (a, q + sy * 0.05, 0.88)], c, (0, -1, 0))
                     for xx in (a, b - 0.03): F.plan([(xx, yc - 0.18, 0), (xx, yc + 0.18, 0), (xx, yc + 0.18, 0.43), (xx, yc - 0.18, 0.43)], (150, 116, 74), (-1, 0, 0), 0.8); F.plan([(xx + 0.03, yc - 0.18, 0), (xx + 0.03, yc + 0.18, 0), (xx + 0.03, yc + 0.18, 0.43), (xx + 0.03, yc - 0.18, 0.43)], (150, 116, 74), (1, 0, 0), 0.8)
         for yy in (y0 - 0.35, y1 + 0.35):                                        # haies en bac
-            xa, xb = sorted((x(0.1), x(2.6))); F.bloc(xa, yy - 0.22, xb, yy + 0.22, 0, 0.5, VERT, 'hsnoe'); F.bloc(xa + 0.05, yy - 0.18, xb - 0.05, yy + 0.18, 0.5, 1.15, (70, 104, 54), 'hsnoe')
-        solide(s * (px - 1.4), (y0 + y1) / 2, 1.35, (y1 - y0) / 2 + 0.55, 'zone-terrasse', 1.1); mobilier.append(['terrasse', round(s * (px - 1.4), 2), round((y0 + y1) / 2, 2), 0])
+            xa, xb = sorted((x(0.1), x(prof - 0.1))); F.bloc(xa, yy - 0.22, xb, yy + 0.22, 0, 0.5, VERT, 'hsnoe'); F.bloc(xa + 0.05, yy - 0.18, xb - 0.05, yy + 0.18, 0.5, 1.15, (70, 104, 54), 'hsnoe')
+        solide(x(prof / 2 + 0.05), (y0 + y1) / 2, prof / 2, (y1 - y0) / 2 + 0.55, 'zone-terrasse', 1.1); mobilier.append(['terrasse', round(x(prof / 2 + 0.05), 2), round((y0 + y1) / 2, 2), 0])

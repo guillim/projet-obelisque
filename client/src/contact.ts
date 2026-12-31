@@ -7,6 +7,20 @@ import { NUAGE_PARS, NUAGE_U, nuageSol } from './decor/nuages';
 import { OMBRE_CUITE, OMBRE_JOUR, OMBRE_SOL, pierreAuSoleil, srgb, tons } from './soleil';
 import { WORLD } from '@shared/world';
 
+/** Bruit de la playa (26 déc.) : la nuit du festival seulement (1 ; 0 le jour et à Noël), les couleurs unies du décor sont cassées
+ *  par un bruit calculé dans le shader, sans texture donc sans motif répété : grandes taches douces (~3,5 m et ~0,9 m) et grain fin
+ *  (3,5 cm), le grain s'effaçant au loin avant de scintiller. En repère de l'objet : rien ne glisse sur ce qui se déplace en bloc.
+ *  Même programme le jour (test d'uniforme). */
+export const BRUIT_U = { value: 0 };
+/** Pour `aoSol` : jamais de bruit, sur un maillage dont les sommets sont réécrits à chaque image (le bruit y glisserait). */
+export const SANS_BRUIT = { value: 0 };
+const BRUIT_GLSL = `uniform float uBruit;
+varying vec3 vBrP;
+float brH( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+float brN( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
+	return mix( mix( mix( brH( i ), brH( i + vec3( 1, 0, 0 ) ), f.x ), mix( brH( i + vec3( 0, 1, 0 ) ), brH( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+		mix( mix( brH( i + vec3( 0, 0, 1 ) ), brH( i + vec3( 1, 0, 1 ) ), f.x ), mix( brH( i + vec3( 0, 1, 1 ) ), brH( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }`;
+
 /** Hauteur (m) sur laquelle le sol assombrit ce qui y est posé, et part de lumière retirée tout en bas. */
 const AO_H = 1.1, AO_K = 0.5;
 
@@ -16,21 +30,26 @@ const AO_H = 1.1, AO_K = 0.5;
  * `h` : hauteur de l'assombrissement (plus basse pour les bordures, dont la face entière aurait sinon foncé de 40 %).
  * À appeler après les autres retouches `onBeforeCompile` du matériau.
  */
-export function aoSol<T extends THREE.Material>(m: T, h = AO_H): T {
+export function aoSol<T extends THREE.Material>(m: T, h = AO_H, bruit = BRUIT_U): T {
   const avant = m.onBeforeCompile, cle = m.customProgramCacheKey();
   m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r); pierreAuSoleil(sh, false);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAo;')
+    sh.uniforms.uBruit = bruit;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAo;\nvarying vec3 vBrP;')
       .replace('#include <project_vertex>', `#include <project_vertex>
 	{ vec4 aoP = vec4( transformed, 1.0 );
 	#ifdef USE_INSTANCING
 	aoP = instanceMatrix * aoP;
 	#endif
+	vBrP = aoP.xyz;
 	vAo = vec2( ( modelMatrix * aoP ).y, 1.0 - max( normal.y, 0.0 ) ); }`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vAo;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vAo;\n' + BRUIT_GLSL)
       .replace('#include <color_fragment>', `#include <color_fragment>
-	{ float aoU = vAo.x < -0.05 ? 0.0 : 1.0 - clamp( vAo.x / ${h.toFixed(2)}, 0.0, 1.0 ); diffuseColor.rgb *= 1.0 - ${AO_K.toFixed(2)} * vAo.y * aoU * aoU; }`);
+	{ float aoU = vAo.x < -0.05 ? 0.0 : 1.0 - clamp( vAo.x / ${h.toFixed(2)}, 0.0, 1.0 ); diffuseColor.rgb *= 1.0 - ${AO_K.toFixed(2)} * vAo.y * aoU * aoU; }
+	if ( uBruit > 0.0 ) { float brT = 0.62 * brN( vBrP * 0.28 ) + 0.38 * brN( vBrP * 1.1 + 7.3 ), brG = brH( floor( vBrP * 28.0 ) ) - 0.5;
+		float brF = 1.0 - clamp( length( fwidth( vBrP ) ) * 14.0, 0.0, 1.0 );
+		diffuseColor.rgb *= 1.0 + uBruit * ( 0.5 * ( brT - 0.5 ) + 0.1 * brG * brF ); }`);
   };
-  m.customProgramCacheKey = () => cle + '|ao' + h;
+  m.customProgramCacheKey = () => cle + '|ao' + h + '|br';
   return m;
 }
 

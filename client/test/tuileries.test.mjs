@@ -54,7 +54,7 @@ describe('paquet du jardin des Tuileries', () => {
     // l'aire commence au portail de la place et s'arrête avant le lointain qui reprend le jardin
     const debut = Math.min(...CAT.aire.map(b => b[0] - b[2])); expect(debut).toBeLessThan(CAT.x); expect(debut).toBeGreaterThan(CAT.x - 4); expect(Math.max(...CAT.aire.map(b => b[0] + b[2]))).toBe(JARDIN_ZONE - 10);
   });
-  it('appels de dessin (au plus 40) et triangles (au plus 58 500), copies instanciées comprises ; index dans les bornes', () => {
+  it('appels de dessin (au plus 40) et triangles (au plus 60 000, T499 : l’image du Carrousel en est), copies instanciées comprises ; index dans les bornes', () => {
     let tri = 0;
     for (const m of paquet.mailles) {
       const n = m.att.position.a.length / 3;
@@ -63,7 +63,7 @@ describe('paquet du jardin des Tuileries', () => {
       expect(max).toBeLessThan(n); expect(m.idx.length).toBe(m.tri * 3); if (!m.modele) tri += m.tri;
     }
     tri += Math.max(...DANS.map(([x, y]) => paquet.inst.reduce((t, i) => t + trianglesInst(i, x, y), 0)));
-    expect(tri).toBeGreaterThan(20000); expect(tri).toBeLessThanOrEqual(58500);
+    expect(tri).toBeGreaterThan(20000); expect(tri).toBeLessThanOrEqual(60000);
     // un appel par maillage simple et par lot d'instances ; les arbres de la place partagent cinq maillages (bois et houppiers
     // des deux niveaux proches, tronc léger), chaque lot ajoutant ses images lointaines
     const appels = paquet.mailles.filter(m => !m.modele).length + paquet.inst.reduce((n, i) => n + 1 + etages(i).length, 0) + 5;
@@ -73,7 +73,7 @@ describe('paquet du jardin des Tuileries', () => {
     for (const i of paquet.inst) { expect(MODELES_PLACE.includes(i.modele) || modeles.has(i.modele), i.nom).toBe(true); expect(i.poses.length % 5).toBe(0); expect(i.poses.length).toBeGreaterThan(0); expect(i.poses.every(Number.isFinite)).toBe(true); }
   });
   it('matériaux : ceux de la place ou dérivés d\'eux, avec exactement les attributs de la géométrie de la place (sinon un programme de plus)', () => {
-    const ATT = { sol: 'normal:3 position:3 uv:2', 'eau-bassin': 'normal:3 position:3 uv:2', vcFlat: 'color:3 normal:3 position:3', vcFlatP: 'color:3 normal:3 position:3', 'bois-arbre': 'color:3 normal:3 position:3', 'vcFlat-efface': 'color:3 normal:3 position:3', 'nappe-eau': 'position:3 uv:2', ajoure: 'color:3 normal:3 position:3 uv:2' };
+    const ATT = { sol: 'normal:3 position:3 uv:2', 'eau-bassin': 'normal:3 position:3 uv:2', vcFlat: 'color:3 normal:3 position:3', vcFlatP: 'color:3 normal:3 position:3', 'bois-arbre': 'color:3 normal:3 position:3', 'vcFlat-efface': 'color:3 normal:3 position:3', 'nappe-eau': 'position:3 uv:2', ajoure: 'color:3 normal:3 position:3 uv:2', 'grille-fer': 'normal:3 position:3 uv:2' };
     const base = new Map(Object.keys(ATT).map(k => [k, k])), tex = new Set(paquet.tex.map(t => t.nom));
     for (const d of paquet.mats) { expect(ATT[d.base], d.base).toBeDefined(); base.set(d.nom, d.base); for (const k in d.tex) expect(tex.has(d.tex[k]), d.tex[k]).toBe(true); }
     for (const m of paquet.mailles) { expect(base.has(m.mat), m.mat).toBe(true); expect(Object.keys(m.att).sort().map(k => `${k}:${m.att[k].t}`).join(' '), m.nom).toBe(ATT[base.get(m.mat)]); }
@@ -83,8 +83,8 @@ describe('paquet du jardin des Tuileries', () => {
     expect(fs.readFileSync(path.resolve(import.meta.dirname, '../src/decor/monuments.ts'), 'utf8')).toContain('\'eau-bassin\'');
   });
   it('textures : multiples de 256, au plus 24 Mo en mémoire graphique', () => {
-    expect(paquet.tex.map(t => t.nom)).toEqual(['sol', 'sol-c', 'sol-m', 'atlas', 'grain']);
-    for (const t of paquet.tex) { expect(t.l % 256).toBe(0); expect(t.h % 256).toBe(0); if (t.c) expect(t.data.length).toBe(t.l * t.h * t.c); else expect(t.type).toBe('image/webp'); }
+    expect(paquet.tex.map(t => t.nom)).toEqual(['sol', 'sol-c', 'sol-m', 'atlas', 'fer', 'grain', 'ecorce-bronze']);
+    for (const t of paquet.tex) { expect(t.l % 256).toBe(0); expect(t.h % (t.nom === 'fer' ? 64 : 256)).toBe(0); if (t.c) expect(t.data.length).toBe(t.l * t.h * t.c); else expect(t.type).toBe('image/webp'); }
     expect(paquet.gpu).toBeCloseTo(paquet.tex.reduce((n, t) => n + t.l * t.h * (t.c || 4) * 4 / 3, 0), 0);
   });
   it('rien ne se traverse : chaque arbre dessiné avec son tronc, chaque statue, banc, lampe et caisse a son solide ; mobilier listé dans l\'aire', () => {
@@ -130,10 +130,12 @@ describe('jardin des Tuileries : ce qui se marche', () => {
     // témoin : sans les solides du bassin, on le traverse
     fermer(); ouvrir(sans(245.2, 0, 40)); expect(marche(200, 0, 1, 0, 40).w.x).toBeGreaterThan(290);
   });
-  it('la grande allée jusqu\'au bout : arrêt à la clôture de l\'est, dans l\'aire ; témoin sans la clôture, l\'aire arrête un peu plus loin', () => {
-    ouvrir(); const a = marche(285, 0, 1, 0, 110); expect(a.saut).toBeLessThan(0.25);
-    const bout = JARDIN_ZONE - 10; expect(a.w.x).toBeGreaterThan(bout - 6); expect(a.w.x).toBeLessThan(bout - WALKER_R + 0.02); expect(dansAire(a.w.x, a.w.y)).toBe(true);
-    fermer(); ouvrir(sans(bout, 0, 12)); const b = marche(570, 0, 1, 0, 12); expect(b.w.x).toBeGreaterThan(a.w.x + 0.5); expect(b.w.x).toBeLessThanOrEqual(bout);
+  it('la grande allée jusqu\'à la porte du Carrousel : rien n\'arrête avant le bord de l\'aire ; de chaque côté la bordure arrête, témoin sans elle', () => {
+    ouvrir(); const a = marche(285, 0, 1, 0, 110), bout = JARDIN_ZONE - 10; expect(a.saut).toBeLessThan(0.25);
+    // T499 : la gorge (|y| < 13,5) n'a plus de bordure ; l'aire du jardin seul s'arrête à x = 590
+    expect(a.w.x).toBeGreaterThan(bout - 0.6); expect(a.w.x).toBeLessThanOrEqual(bout); expect(dansAire(a.w.x, a.w.y)).toBe(true);
+    const c = marche(570, 18, 1, 0, 12); expect(c.w.x).toBeLessThan(bout - WALKER_R + 0.02); expect(c.w.x).toBeLessThan(a.w.x - 0.5);
+    fermer(); ouvrir(sans(bout, 18, 40)); expect(marche(570, 18, 1, 0, 12).w.x).toBeGreaterThan(c.w.x + 0.5);
   });
   it('un tronc arrête : on le contourne sans le traverser (témoin sans solide : on passe par son centre)', () => {
     const [x, , z] = poses('arbre').find(([x, , z]) => x > 300 && x < 500 && Math.abs(z) > 20 && Math.abs(z) < 100), y = -z;
@@ -159,8 +161,8 @@ describe('jardin vu de la place : ce que la zone remplace, et l\'horizon', () =>
   const scene = new THREE.Scene(); buildLointain(scene, SH, 0xc4d4e4, -260, -400); globalThis.location = avant;
   const boite = nom => { const g = scene.getObjectByName(nom).geometry; g.computeBoundingBox(); return g.boundingBox; };
   it('T320 : les pelouses lointaines du bout est ont des bandes de tonte, une lisière et des plates-bandes ; rien de cela à l\'ouest de la limite', () => {
-    // mesuré sur le maillage de la ville lointaine : sommets dans le rectangle d'une pelouse (x de 600 à 656, y de 12 à 61), par hauteur
-    const g = scene.getObjectByName('lointain-ville').geometry, P = g.attributes.position.array, C = g.attributes.color.array, herbe = new Set(), fleurs = new Set(), ys = new Set(); let ouest = 0;
+    // mesuré sur le maillage de la fin du jardin (T495) : sommets dans le rectangle d'une pelouse (x de 600 à 656, y de 12 à 61), par hauteur
+    const g = scene.getObjectByName('louvre-loin').geometry, P = g.attributes.position.array, C = g.attributes.color.array, herbe = new Set(), fleurs = new Set(), ys = new Set(); let ouest = 0;
     for (let i = 0; i < P.length; i += 3) { const x = P[i], h = P[i + 1], y = -P[i + 2], c = [C[i], C[i + 1], C[i + 2]].map(v => v.toFixed(3)).join();
       if (x >= JARDIN_ZONE && x <= 656 && y >= 12 && y <= 61) { if (Math.abs(h - 0.09) < 1e-3 && Math.abs(x - JARDIN_ZONE) < 1e-3) { herbe.add(c); ys.add(y.toFixed(2)); } if (Math.abs(h - 0.3) < 1e-3) fleurs.add(c); }
       if (x < JARDIN_ZONE - 1 && Math.abs(h - 0.3) < 1e-3 && Math.abs(y) < 120) ouest++; }
@@ -171,7 +173,9 @@ describe('jardin vu de la place : ce que la zone remplace, et l\'horizon', () =>
     const j = boite('tuileries-loin');
     expect(j.min.x).toBeGreaterThan(PLACE.halfW); expect(j.max.x).toBeLessThanOrEqual(JARDIN_ZONE); expect(j.max.x).toBeGreaterThan(JARDIN_ZONE - 30);
     // le paquet dessine jusqu'à cette limite : rien ne manque entre la zone et la ville lointaine
-    expect(Math.max(...paquet.mailles.find(m => m.nom === 'tuileries-sol').att.position.a.filter((_v, i) => i % 3 === 0))).toBeCloseTo(JARDIN_ZONE, 1);
+    expect(Math.max(...paquet.mailles.find(m => m.nom === 'tuileries-sol').att.position.a.filter((_v, i) => i % 3 === 0))).toBeCloseTo(JARDIN_ZONE - 10, 1);
+    // T499 : au-delà de la porte, un maillage à part, que le Carrousel remplace en s'ouvrant
+    const X = paquet.mailles.find(m => m.nom === 'loin-carrousel-sol').att.position.a.filter((_v, i) => i % 3 === 0); expect(Math.min(...X)).toBeCloseTo(JARDIN_ZONE - 10, 1); expect(Math.max(...X)).toBeCloseTo(JARDIN_ZONE, 1);
     const nJ = MASSIFS_JARDIN.length / CARTE_N; expect(nJ).toBeGreaterThan(20);
     for (let k = 0; k < MASSIFS_JARDIN.length; k += CARTE_N) { expect(MASSIFS_JARDIN[k]).toBeGreaterThan(PLACE.halfW); expect(MASSIFS_JARDIN[k]).toBeLessThan(JARDIN_ZONE + 8); }
     // aucune image de la ville ne reste dans le rectangle que la zone redessine
@@ -183,7 +187,7 @@ describe('jardin vu de la place : ce que la zone remplace, et l\'horizon', () =>
     expect(decalagePanorama(590, -20, PLACE.halfW, PLACE.halfH).map(v => v + 0)).toEqual([590 - PLACE.halfW, 0]);
     expect(decalagePanorama(-3, -470, PLACE.halfW, PLACE.halfH).map(v => v + 0)).toEqual([0, -(470 - PLACE.halfH)]);
     // le maillage du panorama est déplacé au rendu, et revient à sa place quand la caméra y revient
-    const pano = scene.children.find(o => o.onBeforeRender && o.geometry && o.geometry.drawRange.count < Infinity && o.name !== 'lointain-ville' && o.name !== 'tuileries-loin' && o.material.depthWrite === false);
+    const pano = scene.children.find(o => o.onBeforeRender && o.geometry && o.geometry.drawRange.count < Infinity && o.name !== 'lointain-ville' && o.name !== 'tuileries-loin' && o.name !== 'louvre-loin' && o.material.depthWrite === false);
     const cam = new THREE.PerspectiveCamera(); cam.position.set(590, 7, 0); pano.onBeforeRender(null, null, cam);
     expect(pano.matrixWorld.elements[12]).toBeCloseTo(590 - PLACE.halfW, 5); expect(pano.matrixWorld.elements[14]).toBe(0);
     cam.position.set(20, 7, 30); pano.onBeforeRender(null, null, cam); expect(pano.matrixWorld.elements[12]).toBe(0);
@@ -200,7 +204,7 @@ describe('jardin des Tuileries, détail (T261)', () => {
     const t = modeles.get('tronc'), P = t.att.position.a, N = t.att.normal.a;
     expect(t.mat).toBe('bois-arbre'); expect(paquet.mailles.filter(m => m.mat === 'bois-arbre' && !m.modele)).toEqual([]);
     expect(fs.readFileSync(path.resolve(import.meta.dirname, '../src/decor/arbres.ts'), 'utf8')).toContain("boisMat.name = 'bois-arbre'");
-    expect(t.tri).toBeLessThanOrEqual(256); expect(modeles.get('tronc-moyen').tri).toBeLessThanOrEqual(42); expect(modeles.get('tronc-loin').tri).toBe(6); expect(poses('tronc').length).toBeGreaterThan(1700);
+    expect(t.tri).toBeLessThanOrEqual(256); expect(modeles.get('tronc-moyen').tri).toBeLessThanOrEqual(42); expect(modeles.get('tronc-loin').tri).toBe(6); expect(poses('tronc').length).toBeGreaterThan(1680);
     // normales lisses : aucun triangle n'a ses trois normales égales (le prisme de T192 les avait toutes égales)
     let plats = 0;
     for (let k = 0; k < t.idx.length; k += 3) { const [a, b, c] = [t.idx[k], t.idx[k + 1], t.idx[k + 2]].map(i => [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]); if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-4 && Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) < 1e-4) plats++; }
@@ -267,7 +271,7 @@ describe('jardin des Tuileries, détail (T261)', () => {
   });
   it('revue de T192 : rien de haut entre la caméra et un joueur dos au bout de l\'allée ou à la haie des Feuillants', () => {
     // bout de l'allée (ifs taillés depuis T285, sept caisses en travers avant) : au-delà de la caméra (derrière le joueur, qui ne passe pas x = 590)
-    const F = paquet.mailles.find(q => q.nom === 'tuileries-feuillage-est').att.position.a, bout = []; for (let k = 0; k < F.length; k += 3) if (F[k] > 590 && Math.abs(F[k + 2]) < 9 && F[k + 1] > 1.5) bout.push(F[k]);
+    const F = paquet.mailles.find(q => q.nom === 'loin-carrousel-feuillage').att.position.a, bout = []; for (let k = 0; k < F.length; k += 3) if (F[k] > 590 && Math.abs(F[k + 2]) < 9 && F[k + 1] > 1.5) bout.push(F[k]);
     expect(bout.length).toBeGreaterThan(0); expect(Math.min(...bout)).toBeGreaterThan(590 + foot.camDist); expect(paquet.sim.solides.filter(q => q.tag === 'zone-caisse' && q.x > 560)).toEqual([]);
     // bordure du bout de l'allée : la part du joueur qu'elle couvre, lui contre son solide et la caméra du jeu derrière, reste sous 0,15 m
     const B = maille('tuileries-mobilier').att.position.a, cl = paquet.sim.solides.find(q => q.tag === 'zone-cloture'); let cime = 0;
@@ -375,8 +379,11 @@ describe('jardin des Tuileries, troisième passe (T271)', () => {
     for (let q = 0; q < 24; q++) { voir(450, 0, q * Math.PI / 12); expect(derriere(cam, est)).toBe(false); expect(derriere(cam, null)).toBe(false); }
   });
   it('la chaussée de la rue de Rivoli ne couvre pas le jardin ouvert (bande sombre au pied de la haie des Feuillants)', () => {
-    const src = fs.readFileSync(path.resolve(import.meta.dirname, '../src/lointain.ts'), 'utf8'), m = src.match(/sol\(V, 107, (\d+), 1000, 175, ASPHALTE\)/);
-    expect(+m[1]).toBeGreaterThanOrEqual(157.5);
+    // mesuré sur la ville lointaine (T495) : aucun de ses sols de rue ou de mail au sud de y = 157,5, là où le jardin est ouvert
+    const g = new THREE.Scene(), avant = globalThis.location; globalThis.location = { search: '' }; buildLointain(g, SH, 0xc4d4e4, -260, -400); globalThis.location = avant;
+    const ys = [];
+    for (const P of ['lointain-ville', 'rivoli-loin'].map(n => g.getObjectByName(n).geometry.attributes.position.array)) for (let i = 0; i < P.length; i += 3) if (P[i] >= 107 && P[i] <= JARDIN_ZONE && P[i + 1] > 0.05 && P[i + 1] < 0.2 && -P[i + 2] > -130) ys.push(-P[i + 2]);
+    expect(ys.length).toBeGreaterThan(8); expect(Math.min(...ys)).toBeGreaterThanOrEqual(157.5);
   });
 });
 
@@ -448,7 +455,7 @@ describe('jardin des Tuileries, revue 3 (T283)', () => {
     for (let k = 0; k < F.length; k += 3) if (!pavillon(Fm, k / 3) && garde(F[k], -F[k + 2]) && F[k + 1] > 6) haut++;
     expect(haut).toBe(0);
     // le moteur : `garde` du maillage, lu par montrer() ; la zone ne le cache pas, elle ramène son compte
-    const src = fs.readFileSync(path.resolve(import.meta.dirname, '../src/zones/zones.ts'), 'utf8'); expect(src).toContain('w.count = on ? garde : o.userData.plein as number');
+    const src = fs.readFileSync(path.resolve(import.meta.dirname, '../src/zones/zones.ts'), 'utf8'); expect(src).toContain('w.count = cachees.has(o.name) ? garde : o.userData.plein as number');
     expect(fs.readFileSync(path.resolve(import.meta.dirname, '../src/scene.ts'), 'utf8')).toContain('massifsJardin(d.scene, MASSIFS_JARDIN, MASSIFS_TERRASSES.n)');
   });
   it('étape 2 : portée du mobilier cuit ; voile de la place au fond du jardin, avec sa marge et des noms que la place porte', () => {

@@ -1,0 +1,12 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md). `lieu.py opera --notables` y ajoute les candidats neufs",
+ "liste": [
+  {"osm": "w69224062", "nom": "Galeries Lafayette", "x": 324, "y": 1183, "rang": 1, "etat": "fait", "piece": "tools/lieux/commun/grand_magasin.py recent", "traits": ["falaise de pierre à cinq étages sur 110 m", "bandeau et auvent rouges", "vitrines en file au rez-de-chaussée"], "sources": ["docs/details-haussmann.md"]},
+  {"osm": "r1085369", "nom": "Siège Central de la Société Générale", "x": 382, "y": 1098, "rang": 1, "etat": "fait", "piece": "tools/lieux/commun/siege_banque.py batir", "traits": ["pavillon central à fronton sculpté et haut toit carré d'ardoise", "rotondes aux deux angles", "rez-de-chaussée tout en arcades à refends, portes noires et or"], "sources": ["docs/details-haussmann.md", "https://commons.wikimedia.org/wiki/File:Siège central de la Société Générale extérieur.jpg", "https://commons.wikimedia.org/wiki/File:29-31 boulevard Haussmann Paris.jpg", "https://fr.wikipedia.org/wiki/Siège_central_de_la_Société_générale"]},
+  {"osm": "w54667456", "nom": "Opéra Garnier", "x": 420, "y": 1020, "rang": 1, "etat": "fait", "piece": "tools/lieux/commun/opera.py Opera", "traits": ["cour entre deux ailes, portail à fronton cintré", "cage de scène à grand pignon et lyres", "pierre blonde, gouttière vert-de-gris"], "sources": ["docs/details-haussmann.md"]},
+  {"osm": "w69224027", "nom": "Galerie Lafayette Maison / Gourmet", "x": 265, "y": 1056, "rang": 2, "etat": "fait", "piece": "tools/lieux/commun/boutiques_est.py magasin", "traits": ["marquise plate de fer et de verre d'un bout à l'autre", "baies de fonte noire entre des piles de pierre, le nom en gris", "panneaux et bannières rouges des magasins d'en face"], "sources": ["docs/details-haussmann.md", "OpenStreetMap"]},
+  {"osm": "w868297860", "nom": "Place Théophile Bader", "x": 433, "y": 1125, "rang": 3, "etat": "rien de particulier", "raison": "élargissement du trottoir, sans monument"},
+  {"osm": "n12139277959", "nom": "Musée du Parfum Fragonard", "x": 307, "y": 896, "rang": 3, "etat": "pas visible", "raison": "rue Scribe, à 161 m, façade ordinaire vue en enfilade"},
+  {"osm": "w69226411", "nom": "Paris Story", "x": 283, "y": 990, "rang": 3, "etat": "rien de particulier", "raison": "commerce au pied d'un immeuble ordinaire : enseignes.md (T552, T553)"}
+ ]
+}

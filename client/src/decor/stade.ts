@@ -10,6 +10,11 @@ import { boulette, cone, pose, stand, type Caches, type Objets } from './noel-ob
 const ROUGE = 0xc02030, BLEU = 0x2456b0, BLANC = 0xe6ecf4, ETANG = { x: 246, y: 6, a: 10, b: 8 };
 export interface Stade { objets: THREE.Mesh[]; caches: Caches; cibles: THREE.Mesh; solides: { x: number; y: number; r: number }[] }
 const presPiste = (x: number, y: number, m: number): boolean => { for (const t of [...TRACES, ANNEAU]) for (let i = 0; i < t.pts.length; i += 2) { const p = t.pts[i]; if ((p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) < m * m) return true; } return false; };
+/** Mâts d'éclairage : places voulues, chacune poussée au plus près hors des pistes si elle tombe dessus (deux étaient au milieu de la neige damée). */
+export const MATS: [number, number][] = ([[172, -34], [211, -12], [211, 14], [171, 14], [148, 20], [218, 62], [180, 100], [160, 62], [246, -58], [222, -100], [176, -118], [146, -88], [150, -44], [262, 11.5], [286, -11.8], [312, 11.5]] as [number, number][]).map(([x, y]) => {
+  for (let r = 0; r < 14; r += 0.5) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, X = x + r * Math.cos(a), Y = y + r * Math.sin(a); if (!presPiste(X, Y, DEMI + 1.8)) return [X, Y]; }
+  return [x, y];
+});
 const surStand = (x: number, y: number, m = 0) => x > 176 - m && x < 206 + m && y > -48 - m && y < 24 + m;
 
 function maille(pos: number[], col: number[], idx: number[]): THREE.BufferGeometry { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
@@ -69,7 +74,7 @@ export function* construireStade(o: Objets): Generator<void, Stade> {
   for (let k = 0; k < 46; k++) { const x = 130 + r() * 125, y = -124 + r() * 244; if (surStand(x, y, 3) || presPiste(x, y, DEMI + 1.8)) continue; l.push([boulette(0.7 + r() * 0.9, x, hauteur(x, y) - 0.1, -y, 1.5, 0.45, 1.2), BLANC]); }
   yield;
   // mâts d'éclairage : au stand, au pied des buttes, dans l'allée
-  for (const [x, y] of [[172, -34], [211, -12], [211, 14], [171, 14], [148, 20], [218, 62], [180, 100], [160, 62], [246, -58], [222, -100], [176, -118], [146, -88], [150, -44], [262, 11.5], [286, -11.8], [312, 11.5]] as const) { const z = hauteur(x, y); f.push([cyl(0.08, 0.13, 6.4, 6, x, z + 3.2, -y), 0x2a3038], [box(0.9, 0.16, 0.3, x, z + 6.4, -y), 0x3a4250]); o.lampes.push({ x: x - 0.25, y: z + 6.2, z: -y, c: 0xfff0d0, k: -1 }, { x: x + 0.25, y: z + 6.2, z: -y, c: 0xfff0d0, k: -1 }); o.lueurs.push({ d: [x, y, 11, 0xffdca8, 0.34] }); solides.push({ x, y, r: 0.25 }); }
+  for (const [x, y] of MATS) { const z = hauteur(x, y); f.push([cyl(0.08, 0.13, 6.4, 6, x, z + 3.2, -y), 0x2a3038], [box(0.9, 0.16, 0.3, x, z + 6.4, -y), 0x3a4250]); o.lampes.push({ x: x - 0.25, y: z + 6.2, z: -y, c: 0xfff0d0, k: -1 }, { x: x + 0.25, y: z + 6.2, z: -y, c: 0xfff0d0, k: -1 }); o.lueurs.push({ d: [x, y, 11, 0xffdca8, 0.34] }); solides.push({ x, y, r: 0.25 }); }
   yield;
   const s: Objets = { facettes: [], lisses: [], lampes: o.lampes, lueurs: o.lueurs }, caches = stand(s, { ...TIR, sol: SOL }); yield;
   ajouter('facettes', colored([...f, ...l]), vcFlat); ajouter('stand', s.facettes[0], vcFlat); yield;

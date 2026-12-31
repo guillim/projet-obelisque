@@ -7,11 +7,12 @@
 import * as det from './maths';
 import { makeCar, type CarState } from './car';
 import { VOIES } from './proto';
-import { abscisseApres, abscisseAvant, laneLength, lanePoint, LANES, LANES_AVANT, type Lane } from './world';
+import { dansTour, voieTournee } from './demi-tour';
+import { abscisseApres, abscisseAvant, laneLength, lanePoint, GATES, LANES, LANES_AVANT, type Lane } from './world';
 
 // gone : secondes avant le retour d'une remplaçante (0 : en circulation ; Infinity : c'est le serveur qui décidera) ; gen : remplaçantes déjà venues (teinte)
-// hold : secondes d'attente restantes après une personne sur la trajectoire ; wait : secondes retenue avant le coin, la sortie prise (T420)
-export interface AiCar { lane: number; s: number; v: number; cruise: number; st: CarState; blocked: number; gone: number; gen: number; hold: number; wait: number }
+// hold : secondes d'attente restantes après une personne sur la trajectoire ; wait : secondes retenue avant le coin, la sortie prise (T420) ; tour : elle fait demi-tour sur le pont (T788)
+export interface AiCar { lane: number; s: number; v: number; cruise: number; st: CarState; blocked: number; gone: number; gen: number; hold: number; wait: number; tour: boolean }
 export interface Obstacle { x: number; y: number }
 
 // T194 : les voies sur lesquelles roule la circulation, et ses règles. Celles d'aujourd'hui, sauf sur un téléphone joint à un serveur
@@ -19,6 +20,10 @@ export interface Obstacle { x: number; y: number }
 // règles d'avant T420 (couloir d'une personne, saut du coin sans garde), pour prévoir ce que ce serveur fera.
 export let voies: Lane[] = LANES;
 export let niveau = VOIES;
+// T788 : `c.tour` ne change jamais dans le demi-tour, pour qu'aucune voiture n'y change de place quand le lieu s'ouvre ou se ferme.
+const TOUR_MARGE = 20;
+/** La file que suit la voiture : celle du demi-tour du pont, ou celle qui saute. */
+export const voieDe = (c: AiCar): Lane => (c.tour ? voieTournee(voies[c.lane], c.lane) : voies[c.lane]);
 /** Change de voies : chaque voiture garde sa place sur la partie commune (au-delà, le début de la file ; le serveur la replace). */
 export function choisirVoies(cars: AiCar[], vo: number): void {
   niveau = vo;
@@ -65,7 +70,7 @@ export function makeTraffic(n: number): AiCar[] {
     for (let k = 0; k < m; k++, i++) {
       const s = (k + 0.5 * lane) / m * L;
       lanePoint(LANES[lane], s, p);
-      out.push({ lane, s, v: Math.min(9, p.v), cruise: 9.5 + ((i * 37) % 10) * 0.35, st: makeCar(p.x, p.y, p.h), blocked: 0, gone: 0, gen: 0, hold: 0, wait: 0 });
+      out.push({ lane, s, v: Math.min(9, p.v), cruise: 9.5 + ((i * 37) % 10) * 0.35, st: makeCar(p.x, p.y, p.h), blocked: 0, gone: 0, gen: 0, hold: 0, wait: 0, tour: false });
     }
   });
   return out;
@@ -118,8 +123,10 @@ const hide = (c: AiCar, i: number) => { c.st.x = 0; c.st.y = -9000 - i * 20; c.s
 
 // Délai déterministe avant la remplaçante : 30 à 60 s
 export const replaceDelay = (i: number, gen: number) => 30 + ((i * 7919 + gen * 104729) % 31);
+// T788 : au-delà de la barrière du pont, à pied seulement : personne n'y prend le volant (le relais ramènerait la voiture sur la place).
+export const surPont = (c: AiCar): boolean => c.st.y < GATES[1].y;
 // Une voiture automatique est prenable par quelqu'un en (x, y) : en circulation, arrêtée, et à portée de portière.
-export const aiTakeable = (c: AiCar, x: number, y: number) => c.gone === 0 && c.v < AI_TAKE_V && det.hypot(c.st.x - x, c.st.y - y) < AI_TAKE_R;
+export const aiTakeable = (c: AiCar, x: number, y: number) => c.gone === 0 && c.v < AI_TAKE_V && det.hypot(c.st.x - x, c.st.y - y) < AI_TAKE_R && !surPont(c);
 // Le conducteur s'efface : la voiture quitte la circulation ; delay (s) avant qu'une remplaçante ne revienne.
 export function retireAi(cars: AiCar[], i: number, delay: number): void {
   const c = cars[i]; c.gone = delay; c.v = 0; c.blocked = 0; c.hold = 0; c.wait = 0; hide(c, i);
@@ -127,20 +134,25 @@ export function retireAi(cars: AiCar[], i: number, delay: number): void {
 // Remet la voiture i en circulation à l'abscisse s (par défaut le fond de la rue Royale) ; gen : nouvelle teinte.
 export function restoreAi(cars: AiCar[], i: number, s = SPAWN.get(voies)![cars[i].lane][0], gen = cars[i].gen + 1): void {
   const c = cars[i]; c.gone = 0; c.gen = gen; c.s = wrapS(s, voies[c.lane].L); c.hold = 0; c.blocked = 0; c.wait = 0;
-  lanePoint(voies[c.lane], s, tmp); c.v = Math.min(6, tmp.v); c.st.x = tmp.x; c.st.y = tmp.y; c.st.h = tmp.h;
+  lanePoint(voieDe(c), s, tmp); c.v = Math.min(6, tmp.v); c.st.x = tmp.x; c.st.y = tmp.y; c.st.h = tmp.h;
 }
 
 // obstacles : voitures (couloir droit devant le capot) ; people : personnes debout (couloir le long de la voie, voir PERSON_CLEAR).
 // auto : la voiture partie revient d'elle-même après son délai (hors ligne et sur le serveur ; en ligne, le téléphone suit le serveur).
-export function stepTraffic(cars: AiCar[], obstacles: readonly Obstacle[], dt: number, people: readonly Obstacle[] = [], auto = true): void {
+// tour : les voitures font demi-tour sur le pont au lieu de s'y effacer (T788 : lieu ouvert ; toujours sur le serveur).
+export function stepTraffic(cars: AiCar[], obstacles: readonly Obstacle[], dt: number, people: readonly Obstacle[] = [], auto = true, tour = false): void {
   for (let i = 0; i < cars.length; i++) {
-    const c = cars[i], lane = voies[c.lane], L = laneLength(lane);
+    const c = cars[i];
+    if (c.tour !== tour && (c.gone > 0 || !dansTour(c.lane, c.s, TOUR_MARGE))) c.tour = tour;
+    const lane = voieDe(c), L = laneLength(lane);
     if (c.gone > 0) {
       c.gone -= dt;
       if (c.gone > 0) continue;
       // retour seulement si la place est libre et que personne n'est assez près pour la voir apparaître ; sinon nouvel essai plus tard
       let s0 = -1;
       for (const s of SPAWN.get(voies)![c.lane]) {
+        // T788 : pas au milieu du pont, on la verrait apparaître
+        if (tour && dansTour(c.lane, s)) continue;
         lanePoint(lane, s, look); let clear = auto;
         for (let j = 0; j < cars.length && clear; j++) if (j !== i && cars[j].gone === 0 && cars[j].lane === c.lane) { const d = ((cars[j].s - s) % L + L) % L; if (Math.min(d, L - d) < 25) clear = false; }
         for (const o of [...obstacles, ...people]) if (clear && det.hypot(o.x - look.x, o.y - look.y) < 45) clear = false;

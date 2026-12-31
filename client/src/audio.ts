@@ -1,21 +1,16 @@
-// Son synthétisé (aucun fichier) : moteur lié à la vitesse, crissement en dérapage, musique du concert (T24).
+// Son synthétisé (aucun fichier) : moteurs (audio-moteur.ts), crissement en dérapage, musique du concert (T24).
 import { brancherCorps, couperCorps } from './audio-corps';
+import { brancherMoteur, couperMoteur, sonnerMoteur } from './audio-moteur';
 let ctx: AudioContext | null = null;
 let cityGain: GainNode, fountainGain: GainNode;
 let sifOsc: OscillatorNode, sifGain: GainNode, sifV = 0;
-let o1: OscillatorNode, o2: OscillatorNode, engGain: GainNode, lp: BiquadFilterNode, skidGain: GainNode, noiseBuf: AudioBuffer;
+let skidGain: GainNode, noiseBuf: AudioBuffer;
 
 export function unlockAudio(): void {
   if (ctx) { void ctx.resume(); return; }
   try {
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     ctx = new AC();
-    lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500;
-    engGain = ctx.createGain(); engGain.gain.value = 0;
-    o1 = ctx.createOscillator(); o1.type = 'sawtooth'; o2 = ctx.createOscillator(); o2.type = 'square';
-    const g2 = ctx.createGain(); g2.gain.value = 0.35;
-    o1.connect(lp); o2.connect(g2).connect(lp); lp.connect(engGain).connect(ctx.destination);
-    o1.start(); o2.start();
     const buf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     noiseBuf = buf;
@@ -30,12 +25,11 @@ export function unlockAudio(): void {
     fountainGain = ctx.createGain(); fountainGain.gain.value = 0; noise.connect(fo).connect(fountainGain).connect(ctx.destination);
     // T116 : voix des pas, des chutes et de la rumeur, créées ici (dans le geste qui ouvre le son sur iOS)
     brancherCorps(ctx, noiseBuf);
+    brancherMoteur(ctx, noiseBuf);
     // T326 : le sifflement discret d'une trottinette électrique, créé ici et muet tant qu'on ne roule pas
     const so = ctx.createOscillator(); so.type = 'triangle'; so.frequency.value = 420; sifGain = ctx.createGain(); sifGain.gain.value = 0; so.connect(sifGain).connect(ctx.destination); so.start(); sifOsc = so;
   } catch { ctx = null; }
 }
-
-const GEARS = [0, 9, 17, 26, 40];
 
 /** Trottinette (T326), v : part de la vitesse maximale, 0 : silence. */
 export function sifflet(v: number): void {
@@ -45,23 +39,17 @@ export function sifflet(v: number): void {
   sifGain.gain.setTargetAtTime(0.012 * Math.min(1, v * 2), ctx.currentTime, 0.08);
 }
 
-const TIMBRE = [1, 3, 4.1, 2.1, 1.5];
+/** Moteur et pneus (audio-moteur.ts) ; course : 0 voiture, 1 monoplace, 2 moto de course, 3 moto-cross, 4 quad. */
 export function updateAudio(speed: number, throttle: number, slip: number, engineOn = true, course = 0): void {
   if (!ctx) return;
-  if (!engineOn) { engGain.gain.setTargetAtTime(0, ctx.currentTime, 0.1); skidGain.gain.setTargetAtTime(0, ctx.currentTime, 0.05); return; }
-  const v = Math.abs(speed) / (course === 1 || course === 2 ? 1.6 : 1);   // course : 1 monoplace (rapports plus longs, régime bien plus aigu), 2 moto (plus aiguë encore), 3 moto-cross, 4 quad
-  let gi = 0; while (gi < GEARS.length - 2 && v > GEARS[gi + 1]) gi++;
-  const frac = Math.min(1, (v - GEARS[gi]) / (GEARS[gi + 1] - GEARS[gi]));
-  const f = (48 + frac * 78 + gi * 9) * TIMBRE[course];
   const t = ctx.currentTime;
-  o1.frequency.setTargetAtTime(f, t, 0.05); o2.frequency.setTargetAtTime(f * 0.5, t, 0.05);
-  lp.frequency.setTargetAtTime((320 + frac * 700 + throttle * 500) * (course === 1 || course === 2 ? 1.8 : course ? 1.35 : 1), t, 0.08);
-  engGain.gain.setTargetAtTime(0.035 + throttle * 0.045, t, 0.08);
+  if (!engineOn) { couperMoteur(); skidGain.gain.setTargetAtTime(0, t, 0.05); return; }
+  sonnerMoteur(speed, throttle, course);
   const s = Math.max(0, Math.min(1, (Math.abs(slip) - 2.5) / 6));
   skidGain.gain.setTargetAtTime(s * 0.11, t, 0.05);
 }
 
-export function muteAudio(): void { if (ctx) { sifGain.gain.value = 0; sifV = 0; engGain.gain.value = 0; skidGain.gain.value = 0; fountainGain.gain.value = 0; if (musBus) musBus.gain.value = 0; couperCorps(); for (const f of coupures) f(); } }
+export function muteAudio(): void { if (ctx) { sifGain.gain.value = 0; sifV = 0; couperMoteur(true); skidGain.gain.value = 0; fountainGain.gain.value = 0; if (musBus) musBus.gain.value = 0; couperCorps(); for (const f of coupures) f(); } }
 // T64d : ce que la techno de la nuit (techno.ts) partage avec le reste du son : le contexte et le bruit, la sourdine, et la part
 // du concert quand elle joue plus près que lui (1 : concert seul)
 export const sonCommun = () => (ctx ? { ctx: ctx as BaseAudioContext, bruit: noiseBuf } : null);
@@ -146,16 +134,32 @@ export function eclate(volume = 1): void {
   src.connect(bp).connect(g).connect(ctx.destination); src.start(t); thud(volume);
 }
 
-// Explosion : claquement, grondement (bruit dont le filtre se ferme) et coup grave ; volume de 0 à 1.
+// Explosion (T1225) : claquement sec, souffle qui sature et se referme, coup grave qui descend, puis un roulement renvoyé par les
+// façades et le crépitement des débris qui retombent ; volume de 0 à 1. Un seul bruit de 3,2 s, calculé une fois.
+let detonation: AudioBuffer | null = null;
+/** Les échantillons de l'explosion, à la cadence `sr`. */
+export function onde(sr: number, alea: () => number = Math.random): Float32Array {
+  const d = new Float32Array(Math.floor(sr * 3.2)), pas = 1 / sr; let b1 = 0, b2 = 0, b3 = 0, ph = 0, cr = 0;
+  for (let i = 0; i < d.length; i++) {
+    const t = i * pas, w = alea() * 2 - 1;
+    // souffle : bruit passé deux fois dans un filtre qui se ferme (de 5 kHz à 130 Hz) ; roulement : bruit très grave, en trois vagues
+    const f = 130 + 4900 * Math.exp(-t * 9), k = 1 - Math.exp(-6.283 * f * pas); b1 += (w - b1) * k; b2 += (b1 - b2) * k;
+    b3 += (w - b3) * (1 - Math.exp(-6.283 * 95 * pas));
+    ph += 6.283 * (30 + 88 * Math.exp(-t * 7)) * pas;
+    const roule = b3 * 5.5 * (Math.exp(-t * 1.5) + 0.6 * Math.exp(-(((t - 0.42) / 0.16) ** 2)) + 0.4 * Math.exp(-(((t - 0.95) / 0.25) ** 2)));
+    // débris : petits chocs secs, de plus en plus rares
+    if (t > 0.35 && alea() < 26 * Math.exp(-(t - 0.35) * 1.5) * pas) cr = 0.12 + alea() * 0.2; cr *= Math.exp(-pas * 260);
+    const s = w * 0.9 * Math.exp(-t * 95) + b2 * (3.4 * Math.exp(-t * 4.2) + 1.1 * Math.exp(-t * 1.6)) + Math.sin(ph) * 1.1 * Math.exp(-t * 4.6) + roule * Math.min(1, t * 14) + w * cr;
+    d[i] = Math.tanh(s * 1.5) * Math.min(1, (3.2 - t) * 2.5);
+  }
+  return d;
+}
 export function boom(volume = 1): void {
   if (!ctx || volume <= 0.02) return;
-  const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 1.5), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2.5;
-  const src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf;
-  lp.type = 'lowpass'; lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(160, t + 0.7); g.gain.value = 0.7 * volume;
-  src.connect(lp).connect(g).connect(ctx.destination); src.start(t);
-  const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(28, t + 0.5);
-  og.gain.setValueAtTime(0.7 * volume, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.7); o.connect(og).connect(ctx.destination); o.start(t); o.stop(t + 0.75);
+  if (!detonation || detonation.sampleRate !== ctx.sampleRate) { const d = onde(ctx.sampleRate); detonation = ctx.createBuffer(1, d.length, ctx.sampleRate); detonation.getChannelData(0).set(d); }
+  // loin, l'air mange les aigus : il ne reste que le grondement
+  const t = ctx.currentTime, src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = detonation; src.playbackRate.value = 0.93 + Math.random() * 0.14;
+  lp.type = 'lowpass'; lp.frequency.value = 300 + 9000 * volume ** 1.5; g.gain.value = 0.72 * volume; src.connect(lp).connect(g).connect(ctx.destination); src.start(t);
 }
 
 // Klaxon deux tons ; volume de 0 à 1.
@@ -330,3 +334,38 @@ export function plaque(volume = 1): void { if (ctx) cloche(1180, 0.22 * volume, 
 export function coeur(volume = 1): void { if (!ctx) return; bruit(0.09, u => Math.sin(Math.PI * u), 'lowpass', 90, 55, 1.6 * volume); bruit(0.08, u => Math.sin(Math.PI * u), 'lowpass', 75, 50, 1.1 * volume, 0.16); }
 /** Culasse : deux clics. */
 export function culasse(): void { if (!ctx) return; bruit(0.03, u => 1 - u, 'highpass', 2400, 1800, 0.35, 0.12); bruit(0.04, u => 1 - u, 'highpass', 1900, 1500, 0.4, 0.26); }
+/** Sifflet à bille du voiturier : deux coups, le second plus long, roulés par la bille. */
+export function coupDeSifflet(volume = 1): void {
+  if (!ctx || volume <= 0.04) return;
+  const c = ctx, t0 = c.currentTime + 0.25;
+  for (const [d, l] of [[0, 0.16], [0.24, 0.5]]) {
+    const o = c.createOscillator(), r = c.createOscillator(), rg = c.createGain(), g = c.createGain(), t = t0 + d;
+    o.type = 'triangle'; o.frequency.setValueAtTime(2250, t); o.frequency.linearRampToValueAtTime(2420, t + 0.05); o.frequency.linearRampToValueAtTime(2300, t + l);
+    r.frequency.value = 34; rg.gain.value = 130; r.connect(rg).connect(o.frequency);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.07 * volume, t + 0.02); g.gain.setValueAtTime(0.07 * volume, t + l - 0.05); g.gain.linearRampToValueAtTime(0, t + l);
+    o.connect(g).connect(c.destination); o.start(t); r.start(t); o.stop(t + l + 0.02); r.stop(t + l + 0.02);
+  }
+  bruit(0.7, u => (u < 0.24 || u > 0.35 ? 1 : 0) * 0.5, 'highpass', 2600, 2600, 0.02 * volume, 0.25);
+}
+/** Sonnette de vélo (T866b) : deux coups de timbre, « dring-dring ». */
+export function sonnette(volume = 1): void { if (!ctx || volume <= 0.04) return; for (const r of [0, 0.045, 0.14, 0.185]) cloche(r < 0.1 ? 2090 : 2160, 0.075 * volume, 0.42, r); }
+/** Tasse posée sur le marbre (T856b) : soucoupe, puis cuillère. */
+export function tasse(volume = 1, retard = 0): void { if (!ctx || volume <= 0.04) return; cloche(1900, 0.05 * volume, 0.1, retard); cloche(3150, 0.03 * volume, 0.22, retard + 0.07); }
+/** Une page qu'on tourne, un livre qu'on secoue (T868b) : papier froissé, puis la page qui retombe. */
+export function feuillet(volume = 1, retard = 0): void { if (!ctx || volume <= 0.04) return; bruit(0.22, u => Math.sin(Math.PI * u) * (0.5 + 0.5 * Math.random()), 'bandpass', 2400, 5200, 0.3 * volume, retard); bruit(0.05, u => (1 - u) ** 2, 'lowpass', 1500, 600, 0.35 * volume, retard + 0.2); }
+/** La paume sur les lattes d'un banc (T867b). */
+export function tapote(volume = 1, retard = 0): void { if (!ctx || volume <= 0.04) return; bruit(0.07, u => (1 - u) ** 3, 'lowpass', 520, 190, 0.8 * volume, retard); }
+/** Boule de pétanque qui tombe dans le sable (T859b) ; `choc` : elle en a touché une autre, acier contre acier. */
+export function boule(volume = 1, choc = false): void { if (!ctx || volume <= 0.04) return; bruit(0.12, u => (1 - u) ** 3, 'lowpass', 420, 120, 0.9 * volume); if (choc) { cloche(2150, 0.11 * volume, 0.16); cloche(2830, 0.08 * volume, 0.12, 0.012); } }
+/** Le téléphone de l'influenceur (T870b) : deux bips du retardateur, puis l'obturateur, au bout de ses trois pas. */
+export function declencheur(volume = 1): void { if (!ctx || volume <= 0.04) return; for (const r of [2.5, 3.1]) cloche(1760, 0.022 * volume, 0.07, r); for (const [r, f] of [[3.7, 4200], [3.78, 2600]]) bruit(0.035, u => (1 - u) ** 3, 'bandpass', f, f * 0.7, 0.5 * volume, r); }
+/** Papier du sac de miettes (T872b) : trois froissements. */
+export function papier(volume = 1, retard = 0): void { if (!ctx || volume <= 0.04) return; for (const r of [0, 0.09, 0.2]) bruit(0.07, u => Math.sin(Math.PI * u) * (Math.random() < 0.35 ? 1 : 0.15), 'highpass', 2600, 3800, 0.16 * volume, retard + r); }
+/** Un cahot de valise à roulettes sur le pavé (T857b) : deux petites roues dures, jamais tout à fait pareilles. */
+export function roulette(volume = 1): void { if (!ctx || volume <= 0.04) return; const f = 700 + 500 * Math.random(); for (const r of [0, 0.028]) bruit(0.035, u => (1 - u) ** 2, 'bandpass', f, f * 0.6, 0.4 * volume, r); }
+/** La serpillière mouillée passée sur le trottoir (T865b) : deux allers-retours de drap trempé. */
+export function serpilliere(volume = 1): void { if (!ctx || volume <= 0.04) return; for (const [r, f] of [[0, 900], [0.32, 1250]]) bruit(0.28, u => Math.sin(u * Math.PI) ** 2, 'bandpass', f, f * 1.6, 0.32 * volume, r); }
+/** Le seau de fer posé et qui prend un poids (T865b). */
+export function seau(volume = 1): void { if (!ctx || volume <= 0.04) return; cloche(410, 0.1 * volume, 0.35, 0.3); cloche(655, 0.06 * volume, 0.25, 0.32); bruit(0.09, u => (1 - u) ** 2, 'lowpass', 500, 160, 0.5 * volume, 0.3); }
+/** Un ticket arraché du rouleau, d'un coup sec (T871b), `retard` secondes plus tard. */
+export function ticket(volume = 1, retard = 0): void { if (!ctx || volume <= 0.04) return; bruit(0.13, (u, i) => (i % 190 < 95 ? 1 : 0.35) * (1 - u), 'highpass', 1700, 4200, 0.3 * volume, retard); }

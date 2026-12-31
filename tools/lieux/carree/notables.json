@@ -1,0 +1,9 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {"nom": "Aile Lescot", "x": 1337, "y": 10, "rang": 1, "etat": "fait", "piece": "tools/lieux/commun/cour_carree.py lescot", "traits": ["arcades au rez-de-chaussée, frontons alternés à l'étage", "attique très sculpté", "trois avant-corps à fronton courbe"], "sources": ["docs/details-louvre-carree.md"]},
+  {"nom": "Pavillon de l'Horloge, côté cour Carrée", "x": 1337, "y": 38, "rang": 1, "etat": "fait", "piece": "tools/lieux/commun/cour_carree.py horloge", "traits": ["pavillon plus haut que les ailes", "horloge sous un grand fronton", "dôme d'ardoise carré"], "sources": ["docs/details-louvre-carree.md"]},
+  {"osm": "w53818012", "nom": "fontaine", "x": 1398, "y": 44, "rang": 2, "etat": "fait", "piece": "tools/lieux/commun/cour_carree.py gerbes", "traits": ["bassin rond au centre de la cour", "margelle basse", "gerbe d'eau"], "sources": ["docs/details-louvre-carree.md"]},
+  {"nom": "Cariatides du pavillon de l'Horloge", "x": 1337, "y": 38, "rang": 2, "etat": "à faire", "tache": "B870", "traits": ["huit femmes drapées, par paires", "portent le fronton", "au dernier étage"], "cout": "illisibles à la caméra du jeu : une figure copiée huit fois, environ 1 500 triangles, 0 appel", "sources": ["docs/details-louvre-sculptures.md"]}
+ ]
+}

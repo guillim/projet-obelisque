@@ -35,3 +35,6 @@ export let verrou = false;
 export let abri = false;
 export function setAbri(v: boolean): void { abri = v; }
 export function setVerrou(v: boolean): void { verrou = v; }
+// T721 : une téléportation conduit mon corps (écran noir) : la marche et le joystick attendent
+export let enSaut = false;
+export function setSaut(v: boolean): void { enSaut = v; }

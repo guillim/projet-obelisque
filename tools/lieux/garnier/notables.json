@@ -1,0 +1,236 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {
+   "osm": "w54667456",
+   "nom": "Opéra Garnier",
+   "x": 420,
+   "y": 1020,
+   "rang": 1,
+   "etat": "à faire",
+   "traits": [
+    "façade à sept arcades et loggia de colonnes jumelées",
+    "coupole de cuivre vert et pignon de la scène",
+    "deux groupes dorés aux angles de l'attique"
+   ],
+   "sources": [
+    "OpenStreetMap, 27 déc. 2026",
+    "docs/details-garnier.md"
+   ],
+   "tache": "T620",
+   "cout": "façades, groupes et Apollon faits (T623, commun/garnier.py) ; reste à cocher la coupole et le pignon sur une capture de loin (T625)"
+  },
+  {
+   "osm": "r1085369",
+   "nom": "Siège Central de la Société Générale",
+   "x": 382,
+   "y": 1098,
+   "rang": 1,
+   "etat": "à faire",
+   "traits": [
+    "rotondes d'angle",
+    "arcades à refends",
+    "haut comble d'ardoise"
+   ],
+   "sources": [
+    "OpenStreetMap, 27 déc. 2026",
+    "docs/details-garnier.md"
+   ],
+   "tache": "T620",
+   "cout": "fait dans `opera` (siege_banque.py) ; ici son dos, rue Gluck, par le raccord"
+  },
+  {
+   "osm": "n1682771444",
+   "nom": "restaurant",
+   "x": 354,
+   "y": 819,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap, 27 déc. 2026",
+    "docs/details-garnier.md"
+   ],
+   "raison": "à 30 m au sud du bout de l'aire, rue Scribe, derrière la barrière"
+  },
+  {
+   "osm": "w868297860",
+   "nom": "Place Théophile Bader",
+   "x": 433,
+   "y": 1125,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap, 27 déc. 2026",
+    "docs/details-garnier.md"
+   ],
+   "raison": "une place sans édifice, dans `opera`"
+  },
+  {
+   "osm": "n1670553012",
+   "nom": "grand magasin, Boulevard des Capucines",
+   "x": 500,
+   "y": 914,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "angle arrondi sur la place",
+    "devanture sombre",
+    "nom en capitales claires"
+   ],
+   "sources": [
+    "OpenStreetMap, 27 déc. 2026",
+    "docs/details-garnier.md"
+   ],
+   "piece": "tools/lieux/commun/boutiques_garnier.py LIGNES"
+  },
+  {
+   "osm": "n12139277959",
+   "nom": "Musée du Parfum Fragonard",
+   "x": 307,
+   "y": 896,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "hôtel particulier de pierre",
+    "porte cochère",
+    "enseigne dorée"
+   ],
+   "sources": [
+    "OpenStreetMap, 27 déc. 2026",
+    "docs/details-garnier.md"
+   ],
+   "piece": "tools/lieux/commun/boutiques_garnier.py LIGNES"
+  },
+  {
+   "osm": "n1650221896",
+   "nom": "boutique, 12 Rue Halévy",
+   "x": 466,
+   "y": 1066,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "façade de pierre à grandes baies",
+    "vitrage clair sans enseigne",
+    "emblème lumineux"
+   ],
+   "sources": [
+    "OpenStreetMap, 27 déc. 2026",
+    "docs/details-garnier.md"
+   ],
+   "piece": "tools/lieux/commun/boutiques_garnier.py LIGNES"
+  },
+  {
+   "osm": "n5313859512",
+   "nom": "Édicule Guimard",
+   "x": 333,
+   "y": 911,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "entourage de fonte verte à écussons",
+    "deux candélabres en tige à lampe rouge",
+    "panneau jaune sans inscription"
+   ],
+   "sources": [
+    "OpenStreetMap, 27 déc. 2026",
+    "docs/details-garnier.md"
+   ],
+   "piece": "tools/lieux/commun/garnier_tour.py guimard"
+  },
+  {
+   "osm": "n3702669825",
+   "nom": "boutique",
+   "x": 528,
+   "y": 884,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap, 27 déc. 2026",
+    "docs/details-garnier.md"
+   ],
+   "raison": "à 30 m à l'est de l'aire, boulevard des Capucines"
+  },
+  {
+   "osm": "n308530497",
+   "nom": "hôtel",
+   "x": 313,
+   "y": 791,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap, 27 déc. 2026",
+    "docs/details-garnier.md"
+   ],
+   "raison": "à 60 m au sud du bout de l'aire"
+  },
+  {
+   "osm": "w69221119",
+   "nom": "Pathé Palace",
+   "x": 548,
+   "y": 982,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "façade de cinéma",
+    "marquise",
+    "enseigne verticale"
+   ],
+   "sources": [
+    "OpenStreetMap, 27 déc. 2026",
+    "docs/details-garnier.md"
+   ],
+   "tache": "T620",
+   "cout": "une façade lointaine"
+  },
+  {
+   "osm": "w69226411",
+   "nom": "Paris Story",
+   "x": 283,
+   "y": 990,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap, 27 déc. 2026",
+    "docs/details-garnier.md"
+   ],
+   "raison": "devanture ordinaire, rue Scribe"
+  },
+  {
+   "nom": "Hôtel et brasserie de la place de l'Opéra",
+   "x": 442,
+   "y": 867,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "stores verts",
+    "drapeaux au balcon filant",
+    "angle arrondi"
+   ],
+   "sources": [
+    "Panoramax da293bcf, 21 juin 2025, CC BY-SA 4.0"
+   ],
+   "piece": "tools/lieux/commun/boutiques_garnier.py LIGNES"
+  },
+  {
+   "nom": "Monument à Charles Garnier",
+   "x": 345,
+   "y": 975,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "stèle à buste doré",
+    "plaque et deux figures assises",
+    "deux colonnes rostrales à lanterne"
+   ],
+   "sources": [
+    "de mémoire, à vérifier"
+   ],
+   "piece": "tools/lieux/commun/garnier_tour.py monument"
+  }
+ ]
+}

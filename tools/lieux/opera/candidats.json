@@ -1,0 +1,12 @@
+{
+ "//": "Écrit par lieu.py opera --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [195, 1059, 415, 1141],
+ "liste": [
+  {"osm": "w69224062", "nom": "Galeries Lafayette", "genre": "grand magasin", "x": 324, "y": 1183, "dist": 0, "vu": "oui", "facade": 216, "rang": 1},
+  {"osm": "r1085369", "nom": "Siège Central de la Société Générale", "genre": "classé", "x": 382, "y": 1098, "dist": 0, "vu": "oui", "facade": 180, "rang": 1},
+  {"osm": "w69224027", "nom": "Galerie Lafayette Maison / Gourmet", "genre": "grand magasin", "x": 265, "y": 1056, "dist": 0, "vu": "oui", "facade": 117, "rang": 2, "aussi": ["Orion Paris Haussmann"]},
+  {"osm": "w868297860", "nom": "Place Théophile Bader", "genre": "place", "x": 433, "y": 1125, "dist": 1, "vu": "oui", "facade": 133, "rang": 2},
+  {"osm": "w54667456", "nom": "Opéra Garnier", "genre": "théâtre", "x": 420, "y": 1020, "dist": 32, "vu": "oui", "facade": 168, "rang": 2, "aussi": ["L'Opéra Restaurant", "Bibliothèque-Musée de l'Opéra"]},
+  {"osm": "n12139277959", "nom": "Musée du Parfum Fragonard", "genre": "musée", "x": 307, "y": 896, "dist": 161, "vu": "oui", "facade": 40, "rang": 2},
+  {"osm": "w69226411", "nom": "Paris Story", "genre": "cinéma", "x": 283, "y": 990, "dist": 75, "vu": "oui", "facade": 18, "rang": 3}
+ ]
+}

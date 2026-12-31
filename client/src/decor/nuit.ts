@@ -12,8 +12,8 @@ import { fenetrer } from './fenetre';
 import * as THREE from 'three';
 import { EDGE, groundAt, STATICS, WORLD } from '@shared/world';
 import { eclat, LASER_L, LASERS, rayon } from '@shared/nuit';
-import { TACHE_PAVE, tachePave } from '../contact';
-import { basculerRenvois, OMBRE_JOUR, OMBRE_NUIT, OMBRE_SOL, pierreDeNuit, PIERRE_SOLEIL, PIERRE_SOLEIL_JOUR, REFLET_SOL_JOUR, SOL_REFLET, SOL_SOLEIL, SOL_FONCE, SOL_FONCE2, SOL_SOLEIL_JOUR, SOL_VECU, solFonce, solVecu, T36, TONS } from '../soleil';
+import { BRUIT_U, TACHE_PAVE, tachePave } from '../contact';
+import { basculerRenvois, OMBRE_DU_JOUR, OMBRE_NUIT, SOL_SOLEIL_DU_JOUR, OMBRE_SOL, pierreDeNuit, PIERRE_SOLEIL, PIERRE_SOLEIL_JOUR, REFLET_SOL_JOUR, SOL_REFLET, SOL_SOLEIL, SOL_FONCE, SOL_FONCE2, SOL_MASSE, solMasse, SOL_VECU, solFonce, solVecu, T36, TONS } from '../soleil';
 import { ECRAN, ECRAN_JOUR, ECRAN_NUIT } from '../ornements';
 import { lointainNuit, type TeinteLoin } from '../lointain';
 import { CIEL_NUIT, peindreCiel } from './ciel-nuit';
@@ -302,12 +302,13 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   if (fog) { fog.color.set(L ? L.brume : jour.brume); fog.near = L ? L.pres : jour.pres; fog.far = L ? L.loin : jour.loin; }
   sun.color.set(L ? L.lune.c : jour.sunC); sun.intensity = L ? L.lune.i : jour.sunI;
   // T81 : l'ombre unique du sol suit la lumière (la lune pèse moins que le soleil devant la lumière du ciel)
-  OMBRE_SOL.value = L ? L.ombre ?? OMBRE_NUIT : OMBRE_JOUR; SOL_SOLEIL.value = L ? [1, 1, 1] : SOL_SOLEIL_JOUR; SOL_REFLET.value = L ? [2, 2, 2] : REFLET_SOL_JOUR; PIERRE_SOLEIL.value = L ? [1, 1, 1] : PIERRE_SOLEIL_JOUR; basculerRenvois(L === NUIT ? 'nuit' : L ? 'noel' : 'jour');
+  OMBRE_SOL.value = L ? L.ombre ?? OMBRE_NUIT : [...OMBRE_DU_JOUR]; SOL_SOLEIL.value = L ? [1, 1, 1] : SOL_SOLEIL_DU_JOUR; SOL_REFLET.value = L ? [2, 2, 2] : REFLET_SOL_JOUR; PIERRE_SOLEIL.value = L ? [1, 1, 1] : PIERRE_SOLEIL_JOUR; basculerRenvois(L === NUIT ? 'nuit' : L ? 'noel' : 'jour');
+  BRUIT_U.value = L === NUIT ? 1 : 0;   // playa : couleurs unies cassées par le bruit (contact.ts)
   // T254 : la pierre de nuit (chaude au pied, bleu-violet en haut) ne vaut que pour la nuit du festival
-  pierreDeNuit(L === NUIT);
+  pierreDeNuit(L === NUIT ? 'nuit' : L ? 'noel' : 'jour');
   // T291 : l'écart de ton du sol est creusé la nuit du festival seulement (la glace et la neige de Noël gardent le leur)
   // T295 : de jour le sol est assombri (`SOL_JOUR`) et son ombre relevée par `OMBRE_FONCE_JOUR` ; la tache n'a alors qu'une teinte
-  SOL_VECU.value = solVecu(L === NUIT ? 'nuit' : L ? 'noel' : 'jour'); { const f = solFonce(!L); SOL_FONCE.value = f.a; SOL_FONCE2.value = f.b; } TACHE_PAVE.value = tachePave(!L); nuagesDeJour(!L);
+  SOL_VECU.value = solVecu(L === NUIT ? 'nuit' : L ? 'noel' : 'jour'); { const f = solFonce(!L); SOL_FONCE.value = f.a; SOL_FONCE2.value = f.b; } SOL_MASSE.value = solMasse(!L); TACHE_PAVE.value = tachePave(!L); nuagesDeJour(!L);
   // T255 : fenêtres allumées des palais, la nuit du festival et à Noël (T435)
   fenetresDeNuit(L !== null, L === NUIT ? FEN_REGLAGE : FEN_NOEL);
   // T257 : phares et feux des voitures, leur lumière sur la chaussée (decor/phares.ts)
@@ -335,7 +336,7 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
     // T257 : teinte propre d'une matière sans éclairage, la nuit du festival seulement (pelouses des jardins ouest)
     if (L === NUIT && m.userData.teinteNuit) m.color.multiply(couleur.fromArray(m.userData.teinteNuit as number[])); }
   if (v.pano) { if (L) v.pano.color.set(L.pano); else v.pano.color.copy(v.panoJour); }
-  if (v.seine) { const u = v.seine.uniforms; u.tDome.value = L ? dome : v.domeJour;
+  if (v.seine) { const u = v.seine.uniforms; u.uEst.value = L ? 0 : 1; u.tDome.value = L ? dome : v.domeJour;
     if (L) { u.uDeep.value.set(L.seine.profond); u.uShallow.value.set(L.seine.clair); u.uQuay.value.set(L.seine.quai); }
     else { u.uDeep.value.copy(v.seineJour[0]); u.uShallow.value.copy(v.seineJour[1]); u.uQuay.value.copy(v.seineJour[2]); } }
 }

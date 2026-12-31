@@ -10,22 +10,25 @@ import { garer, haltes, installer, peupler, reserver, retirer, ZGENS_N, type Peu
 import { fermerZone, LANES, makeProps, ouvrirZone, STATICS, type SolidShape } from '@shared/world';
 import { boiteAire, nomPaquet, ZONES, type ZoneSim } from '@shared/zones';
 
-const cat = ZONES[0];
+const cat = ZONES[0], catPlace = ZONES.find(z => z.nom === 'madeleine')!;
 // le paquet de la version du catalogue, pour ne pas suivre ses numéros à la main
 const textes = import.meta.glob<string>('../public/zones/*.txt', { query: '?raw', import: 'default', eager: true });
 const texte = textes[`../public/zones/${nomPaquet(cat)}`];
 const brut = await decompresser(deBase64(texte));
+const brutPlace = await decompresser(deBase64(textes[`../public/zones/${nomPaquet(catPlace)}`]));
 const paquet = () => lirePaquet(brut.slice(), cat);
 const props = makeProps();
 const foule = () => addAmbient(makeCrowd(), props);
 const dedans = (s: SolidShape, x: number, y: number, m: number) => s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) < s.r + m
   : Math.abs((x - s.x) * (s.ca ?? 1) + (y - s.y) * (s.sa ?? 0)) < s.hw + m && Math.abs((y - s.y) * (s.ca ?? 1) - (x - s.x) * (s.sa ?? 0)) < s.hh + m;
 const fileA = (x: number, y: number) => Math.min(...LANES.map(l => { let d = 1e9; for (let i = 0; i < l.n; i++) d = Math.min(d, Math.hypot(l.x[i] - x, l.y[i] - y)); return d; }));
-const poser = (sim: ZoneSim, vie = { gens: [] as number[][], garees: [] as number[][] }) => { const g = garer(sim, vie, cat); return { g, p: peupler(sim, vie, cat) }; };
+const poser = (sim: ZoneSim, vie = { gens: [] as number[][], garees: [] as number[][] }, c = cat) => { const g = garer(sim, vie, c); return { g, p: peupler(sim, vie, c) }; };
 const libres = (p: Peuple, c: AmbCrowd) => { for (let i = c.amb.fin; i < c.amb.fin + p.liste.length; i++) c.out[i] = 0; };
 
 describe('vie de la rue Royale', () => {
   const sim = paquet().sim, { g, p } = poser(sim);
+  // T556 : la place de la Madeleine, lieu à part, avec ses propres passants et ses voitures
+  const place = lirePaquet(brutPlace.slice(), catPlace).sim, M = poser(place, undefined, catPlace);
   it('pose une soixantaine de passants, marcheurs, groupes et vitrines, hors des solides et des files', () => {
     expect(p.liste.length).toBe(ZGENS_N);
     const marcheurs = p.liste.filter(q => q.kind);
@@ -41,10 +44,13 @@ describe('vie de la rue Royale', () => {
     for (let i = 0; i < debout.length; i++) for (let j = 0; j < i; j++) expect(Math.hypot(debout[i].x - debout[j].x, debout[i].y - debout[j].y)).toBeGreaterThan(0.48);
   });
   it('gare des voitures le long des trottoirs, hors des files, avec leurs ronds solides', () => {
-    expect(g.length).toBeGreaterThan(80); expect(g.length).toBeLessThan(140);
+    const tout = [...g, ...M.g];
+    expect(tout.length).toBeGreaterThan(80); expect(tout.length).toBeLessThan(140); expect(g.length).toBeGreaterThan(30);
+    // aucune voiture de l'un sur une voiture de l'autre, de part et d'autre de la porte
+    for (const v of g) for (const w of M.g) expect(Math.hypot(v.x - w.x, v.y - w.y)).toBeGreaterThan(4);
     // T281 : jusqu'au bout de la place, et le long de la grille de l'église des deux côtés
-    expect(g.filter(v => v.y > 620).length).toBeGreaterThan(5);
-    for (const s of [-1, 1]) expect(g.filter(v => Math.abs(v.x - s * 30.6) < 0.1).length).toBeGreaterThan(5);
+    expect(tout.filter(v => v.y > 620).length).toBeGreaterThan(5);
+    for (const s of [-1, 1]) expect(tout.filter(v => Math.abs(v.x - s * 30.6) < 0.1).length).toBeGreaterThan(5);
     expect(sim.solides.filter(s => s.tag === 'garee').length).toBe(3 * g.length);
     // à 1,05 m de la bordure du trottoir d'en face, telle que le paquet la donne
     const auBord = (v: { x: number; y: number }) => Math.min(...sim.trottoirs.flatMap(p => p.map(([ax, ay], i) => {
@@ -58,8 +64,8 @@ describe('vie de la rue Royale', () => {
   });
   it('en met partout sur la zone, et du monde aux terrasses, aux étals et au pied des marches', () => {
     // par tranche de 100 m depuis la porte : personne ne s'arrêtait au-delà de 300 m
-    for (let t = 0; t < 5; t++) expect(p.liste.filter(q => q.y - cat.y >= t * 100 && q.y - cat.y < (t + 1) * 100).length, `tranche ${t}`).toBeGreaterThan(10);
-    const pres = (tag: string, d: number) => sim.solides.filter(o => o.tag === tag && o.kind === 'box').map(o => p.liste.filter(q => !q.kind && dedans(o, q.x, q.y, d)).length);
+    for (let t = 0; t < 5; t++) expect([...p.liste, ...M.p.liste].filter(q => q.y - cat.y >= t * 100 && q.y - cat.y < (t + 1) * 100).length, `tranche ${t}`).toBeGreaterThan(10);
+    const pres = (tag: string, d: number) => place.solides.filter(o => o.tag === tag && o.kind === 'box').map(o => M.p.liste.filter(q => !q.kind && dedans(o, q.x, q.y, d)).length);
     for (const n of pres('zone-terrasse', 1.7)) expect(n).toBeGreaterThanOrEqual(2);
     for (const n of pres('zone-marches', 4)) expect(n).toBeGreaterThanOrEqual(5);
     expect(pres('zone-kiosque', 1.7).filter(n => n > 0).length).toBeGreaterThan(5);

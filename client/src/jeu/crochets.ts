@@ -1,7 +1,7 @@
 // Crochets de test (window.__game) et lancement.
 import { avecTrame, etatDevant, inscrire } from '../decor/devant';
 import { elephantsEtat } from './elephants';
-import { attenteZones, etatZones, placeLoin, zoneVeille, paquetsArrives } from './zones';
+import { attenteZones, etatZones, placeLoin, presZones, zoneVeille, paquetsArrives } from './zones';
 import { ecranZones } from '../zones/zones';
 import { inscrits } from './place-loin';
 import { VUE } from '../zones/recul';
@@ -11,6 +11,7 @@ import { WORLD } from '@shared/world';
 import { helloMsg } from './accueil';
 import './actions/index';
 import { crochetsActions } from './actions';
+import { etatSaut } from './teleport';
 import { type CarState } from '@shared/car';
 import { A_HUG, A_KICK, A_PUNCH, A_TAKE } from '@shared/npc';
 import { GATE_LIFT, surfaceAt } from '@shared/world';
@@ -31,15 +32,19 @@ import { setPedVus, ai, BOUCLE, camera, cars, carStates, concertView, crepes, cr
 import { driving, mode } from './voiture';
 import { RK } from './calins';
 import { tels } from './telephone';
+import { partSprint } from './sprint';
 import { acts, K_ME, pedAct } from './coups';
 import { netSend, step } from './pas';
 import { hud, setHudTick } from './hud';
 import { boomEtat, boomRaz, chocFx, poseDegats } from './explosions';
+import { cadrerZones } from '../zones/zones';
 import { fovCible, render, setFovNow } from './rendu';
 import { annonces, durees, essai, rallonge } from './chargement';
 import { advance, begin, calibFait, chauffe, chauffer, departs, frame, monte, monteFini, pret, setAcc, shadowsOn, setHdSansGarde, setGardeOn, forcerFinesse } from './boucle';
 import { started, nearCar, setNowMs, nowMs, setCamH, setShake, shake, setFootYaw, setStarted } from './etat';
 import { remotes, syncNet } from './reseau';
+import { epingle } from '@shared/comportements/caracteres/postes';
+import { caracteres } from './caracteres';
 import { concertClock, someoneNear, promote } from './foule';
 
 let testClock: number | null = null;
@@ -95,10 +100,11 @@ if (TEST || BOUCLE) {
     peds,
     world,
     meBody,
+    sprint: () => ({ k: partSprint() }),
     closures: CLOSURE_BOXES,
     // niveaux de détail du décor choisis autour de la caméra, comme pour un joueur qui s'y tiendrait (revue T7) ; niveau de détail
     // et tri hors champ des personnes refaits pour cette caméra (sinon elles restent triées pour la caméra du jeu)
-    shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); world.update(nowMs / 1000, px, -pz); concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car'); camera.updateMatrixWorld(); people.commit(px, pz, camera); renderer.render(scene, camera); return people.drawn(); },
+    shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); world.update(nowMs / 1000, px, -pz); concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car'); cadrerZones(); camera.updateMatrixWorld(); people.commit(px, pz, camera); renderer.render(scene, camera); return people.drawn(); },
     setCar: (i: number, o: Partial<CarState>) => Object.assign(cars[i].s, o),
     // T49 : état de la caméra (champ, secousse en cours, roulis) et choc posé à la main
     camEtat: () => ({ fov: camera.fov, shake, x: camera.position.x, y: camera.position.y, z: camera.position.z, roulis: Math.asin(camera.matrixWorld.elements[1]) }),
@@ -109,7 +115,7 @@ if (TEST || BOUCLE) {
     send: netSend,
     acts,
     pedAct,
-    minds,
+    minds, caracteres,
     crowd: (n?: number) => { if (n !== undefined) { setCrowdShown(n); setPedVus(n); } return crowdShown; },
     A_PUNCH,
     A_TAKE,
@@ -130,6 +136,8 @@ if (TEST || BOUCLE) {
     // T190 : état des zones au-delà de la place (cycle, mesures du dernier chargement), ce qui les retient, veille
     zones: () => ({ zones: etatZones(), attente: attenteZones(), paquets: paquetsArrives(), veille: zoneVeille(), lisses: Array.from(GATE_LIFT), recul: VUE.recul, loin: inscrits() }),
     placeLoin,
+    // T736 : `presZones(false)` retire les devantures en haute définition sans les rendre ; leur état : `zones().zones[k].pres`
+    presZones,
     ecranZones,
     // Concert (T24) : foule, places de réserve (spectateur porté, -1), sortie forcée d'un spectateur, spectateurs affichés (garde-fou)
     concertCrowd: crowd,
@@ -151,7 +159,8 @@ if (TEST || BOUCLE) {
     SLOT_SINGER,
     SLOT_SPEC,
     devant: etatDevant,
-    npcCalm: (on: boolean) => { for (const m of minds) { m.calm = on; if (on) Object.assign(m, { mode: 0, act: 0, cd: 0 }); } },
+    saut: etatSaut,
+    npcCalm: (on: boolean) => { for (let i = 0; i < minds.length; i++) { const m = minds[i]; m.calm = on || epingle(i); if (on) Object.assign(m, { mode: 0, act: 0, cd: 0 }); } },
     camera,
   };
   // crochets des actions (jeu/actions/) : un nom déjà pris ici fait échouer le chargement

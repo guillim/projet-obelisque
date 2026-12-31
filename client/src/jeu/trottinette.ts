@@ -2,13 +2,16 @@
 // joueurs (reconnus à la hauteur de leur genre, shared/montures.ts), les gens qu'on heurte, et ce que le dessin lit.
 import { hypot } from '@shared/maths';
 import { G_SCOOTER, GENRES, genreDe } from '@shared/montures';
-import { chezElle, descendre, ecartee, lacher, M_MONTE, M_RIEN, makeDeuxRoues, makeMonture, makeParc, makeTrotts, monter, pasTrott, placeLibre, poidsTrott, prendre, rendre, trottProche, veillerZone, type Autour, type Pose2 } from '@shared/trottinette';
+import { aDeuxRoues, chezElle, descendre, ecartee, emprunter, lacher, M_MONTE, M_RIEN, makeDeuxRoues, makeMonture, makeParc, makeScooters, makeTrotts, makeVelos, monter, pasTrott, placeLibre, poidsTrott, prendre, rendre, trottProche, veillerZone, type Autour, type Pose2 } from '@shared/trottinette';
+import { dansAire } from '@shared/zones';
 import { floorPed, memeNiveau, staggerPed } from '@shared/punch';
 import { free } from '@shared/actor';
 import { BODY_R, knockPed } from '@shared/peds';
 import { FAUCHE_V } from '@shared/contacts';
 import { aloft, flying, holding } from '@shared/balloon';
 import { nearCrowd, SPEC_N, SPEC_R } from '@shared/concert';
+import { assiette } from '@shared/pentes';
+import { pencher } from './assiette';
 import type { Pose } from '../people';
 import { thud } from '../audio';
 import { enNoel } from '../decor/noel';
@@ -16,6 +19,8 @@ import { roues } from './partage';
 import { ai, allCarStates, crowd, DT, meBody, PED_N, peds, shown, specPos, walker, world } from './monde';
 import { setShake, shake } from './etat';
 import { remotes } from './reseau';
+import { barrieres } from './zones';
+import { partPermise } from '@shared/portes';
 import { mode } from './voiture';
 import { lulled } from './calins';
 import { gensAutour, promote, specSkip } from './foule';
@@ -24,7 +29,7 @@ import { jeSuisAssis } from './siege';
 import { enTir } from './biathlon';
 
 const RUE = makeDeuxRoues(world.props);
-export const trotts = [...makeTrotts(), ...makeParc(), ...RUE], maTrott = makeMonture();
+export const trotts = [...makeTrotts(), ...makeParc(), ...makeVelos(), ...makeScooters(), ...RUE], maTrott = makeMonture();
 roues.liste = trotts;
 /** Heurter quelqu'un : au-delà de V_HEURT on titube tous les deux, au-delà de V_TOMBE on tombe (m/s). */
 export const V_HEURT = 3, V_TOMBE = 5;
@@ -46,7 +51,7 @@ export const DEBUT_RUE = trotts.length - RUE.length;
 export const enTrott = (): boolean => maTrott.e !== M_RIEN;
 /** La trottinette que mon personnage peut prendre, -1 : aucune. */
 export function trottOfferte(): number {
-  if (mode !== 'foot' || maTrott.e !== M_RIEN || !free(meBody) || lulled() || meBody.sur > 0 || flying(meBody.fly) || holding(meBody.fly) || jeSuisAssis() || enNoel()) return -1;
+  if (mode !== 'foot' || maTrott.e !== M_RIEN || !free(meBody) || lulled() || meBody.sur > 0 && !walker.z || flying(meBody.fly) || holding(meBody.fly) || jeSuisAssis() || enNoel()) return -1;
   return trottProche(trotts, walker.x, walker.y);
 }
 /** Le bouton : en descendre, ou monter sur celle à portée. Faux : ni l'un ni l'autre, l'appui sert à autre chose. */
@@ -55,7 +60,7 @@ export function boutonTrott(): boolean {
   const k = trottOfferte(); if (k < 0) return false;
   monter(maTrott, trotts, k, walker.x, walker.y); return true;
 }
-function descente(): void { lacher(maTrott, trotts, walker, voisins(walker.x, walker.y)); }
+export function descente(): void { lacher(maTrott, trotts, walker, voisins(walker.x, walker.y)); }
 
 // Quelqu'un droit devant, à moins d'un pas : on se heurte, et la trottinette reste là.
 const devant = (x: number, y: number) => {
@@ -110,8 +115,11 @@ function heurter(): boolean {
  *  corps (passage, câlin, tir). Vrai : la trottinette le conduit. */
 export function pasMaTrott(mx: number, my: number, gene: boolean): boolean {
   if (maTrott.e !== M_RIEN && (gene || mode !== 'foot' || lulled() || enTir() || meBody.down > 0 || meBody.stag > 0 || meBody.tk > 0 || meBody.duo !== 0 || meBody.tilt > 0.3 || flying(meBody.fly))) descente();
+  // B770 : en selle, on me frappe et on m'étreint comme à pied (le coup me fait descendre, ci-dessus)
+  meBody.enSelle = maTrott.e !== M_RIEN;
   if (maTrott.e === M_RIEN) return false;
   if (maTrott.e !== M_MONTE && heurter()) return false;
+  if (maTrott.v > 0) maTrott.v *= partPermise(walker.x, walker.y, Math.cos(walker.h) * maTrott.v, Math.sin(walker.h) * maTrott.v, 1.2, barrieres(), DT);   // T550
   const v = pasTrott(maTrott, trotts, walker, mx, my, voisins(walker.x, walker.y), DT);
   if (v > 0) {
     // jeté en arrière, loin de ce qu'on a heurté
@@ -127,10 +135,11 @@ export function pasMaTrott(mx: number, my: number, gene: boolean): boolean {
 }
 
 // --- Les autres joueurs : k leur trottinette (-1 : aucune d'ici), u monte 0..1, de sa place, puis celle où elle est reposée ---
-export interface Distante { genre: number; phase: number; k: number; u: number; de: Pose2 | null; x: number; y: number; h: number; roulis: number; roule: boolean; vu: boolean }
+export interface Distante { genre: number; phase: number; k: number; u: number; de: Pose2 | null; x: number; y: number; h: number; roulis: number; roule: boolean; vu: boolean; /** Hauteur au-dessus du sol (saut, T594). */ z: number }
 export const distantes = new Map<number, Distante>();
-/** La monture d'un autre joueur : le serveur ne sait rien des trottinettes, chaque téléphone déduit laquelle quitte sa place. */
-function suivreDistants(): void {
+/** La monture d'un autre joueur : le serveur ne sait rien des trottinettes, chaque téléphone déduit laquelle quitte sa place, même dans
+ *  un lieu fermé ici ; à défaut, il en emprunte une quand l'autre la pose. */
+function suivreDistants(vue: { x: number; y: number }): void {
   for (const e of distantes.values()) e.vu = false;
   for (let k = 0; k < remotes.length; k++) {
     const r = remotes[k], genre = r.m === 0 ? genreDe(r.fy) : -1, roule = genre >= 0;
@@ -138,10 +147,10 @@ function suivreDistants(): void {
     if (roule && (!e || !e.roule || e.genre !== genre)) {
       if (e?.roule && e.k >= 0) rendre(trotts[e.k], chezElle(trotts[e.k]));
       let t = -1, bd = 2.5 + GENRES[genre].r;
-      for (let i = 0; i < trotts.length; i++) { const d = hypot(trotts[i].x - r.x, trotts[i].y - r.y); if (!trotts[i].prise && !trotts[i].absente && trotts[i].genre === genre && d < bd) { bd = d; t = i; } }
+      for (let i = 0; i < trotts.length; i++) { const d = hypot(trotts[i].x - r.x, trotts[i].y - r.y); if (!trotts[i].prise && trotts[i].genre === genre && d < bd) { bd = d; t = i; } }
       let de: Pose2 | null = null;
       if (t >= 0) { de = { x: trotts[t].x, y: trotts[t].y, h: trotts[t].h }; prendre(trotts[t]); }
-      distantes.set(r.id, e = { genre, phase: 0, k: t, u: e ? e.u : 0, de, x: r.x, y: r.y, h: r.h, roulis: 0, roule: true, vu: true });
+      distantes.set(r.id, e = { genre, phase: 0, k: t, u: e ? e.u : 0, de, x: r.x, y: r.y, h: r.h, roulis: 0, roule: true, vu: true, z: 0 });
     }
     if (!e) continue;
     e.vu = true;
@@ -150,11 +159,13 @@ function suivreDistants(): void {
       const g = GENRES[e.genre], p = Math.abs(g.penche);
       e.roulis += (Math.max(-p, Math.min(p, Math.atan2(v * d / DT, 9.8) * 0.8)) * Math.sign(g.penche) - e.roulis) * 0.06;
       if (g.tour) e.phase += v * DT * 6.283 / g.tour;
-      e.x = r.x; e.y = r.y; e.h = r.h; e.u = Math.min(1, e.u + DT / 0.4);
+      e.x = r.x; e.y = r.y; e.h = r.h; e.z = r.z; e.u = Math.min(1, e.u + DT / 0.4);
     } else {
       if (e.roule) {
         e.roule = false; e.de = null;
-        if (e.k >= 0) { const t = trotts[e.k]; e.de = e.genre ? { x: e.x, y: e.y, h: e.h } : placeLibre(r, t, voisins(r.x, r.y)); rendre(t, e.de); }
+        if (e.k < 0) { e.k = emprunter(trotts, e.genre, e.x, e.y, vue.x, vue.y); if (e.k >= 0) prendre(trotts[e.k]); }
+        // sur un sol fermé ici, rien à chercher autour : elle attend là où il était
+        if (e.k >= 0) { const t = trotts[e.k]; e.de = e.genre || !dansAire(r.x, r.y, 0) ? { x: e.x, y: e.y, h: e.h } : placeLibre(r, t, voisins(r.x, r.y)); rendre(t, e.de); }
       }
       e.x = r.x; e.y = r.y; e.h = r.h; e.u -= DT / 0.4;
       if (e.u <= 0) distantes.delete(r.id);
@@ -165,15 +176,15 @@ function suivreDistants(): void {
 
 /** Glissement dessiné d'une trottinette repoussée par une voiture : ce qui reste à parcourir. */
 export const glisses = trotts.map(() => ({ x: 0, y: 0 }));
-/** Un pas pour les trottinettes posées : autres joueurs, voitures qui roulent dedans, zones refermées. */
-export function pasTrotts(): void {
-  if (remotes.length || distantes.size) suivreDistants();
+/** Un pas pour les trottinettes posées : autres joueurs, voitures qui roulent dedans, zones refermées. `vue` : où je suis, à pied ou au volant. */
+export function pasTrotts(vue: { x: number; y: number } = walker): void {
+  if (remotes.length || distantes.size) suivreDistants(vue);
   for (let i = 0; i < trotts.length; i++) {
     const t = trotts[i], g = glisses[i];
     g.x *= 0.85; g.y *= 0.85;
     if (t.prise || t.garee) continue;
     // l'hiver, ceux de la place restent où ils sont, pris dans la glace ; laissé dans le jardin (le stade), chacun rentre
-    if (t.genre >= G_SCOOTER) { if (enNoel() && t.x > 100) rendre(t, chezElle(t)); veillerZone(t); } else veillerZone(t, t.genre > 0 && enNoel()); if (t.absente) continue;
+    if (t.genre >= G_SCOOTER) { if (enNoel() && t.x > 100) rendre(t, chezElle(t)); veillerZone(t, vue.x, vue.y); } else veillerZone(t, vue.x, vue.y, t.genre > 0 && enNoel()); if (t.absente) continue;
     for (let c = 0; c < allCarStates.length; c++) {
       const x = t.x, y = t.y;
       if (c >= allCarStates.length - ai.length && ai[c - (allCarStates.length - ai.length)].gone > 0) continue;
@@ -184,16 +195,17 @@ export function pasTrotts(): void {
 }
 
 /** Ma pose sur la trottinette. */
+const tenue = { p: 0, r: 0 };
 export function poseMaTrott(q: Pose): Pose {
   const w = poidsTrott(maTrott);
   if (w <= 0) return q;
   // ni geste d'émoticône ni objet en main : les deux sont au guidon
-  q.trott = w; q.trottRoulis = maTrott.roulis; q.trottGenre = maTrott.genre; q.trottPhase = phase; q.speed = 0; q.emo = undefined; q.selfie = undefined; q.hold = false;
+  q.trott = w; pencher(q, maTrott.roulis, maTrott.tenue); q.trottGenre = maTrott.genre; q.trottPhase = phase; q.speed = 0; q.emo = undefined; q.selfie = undefined; q.hold = false;
   return q;
 }
 export function poseTrottDe(id: number, q: Pose): Pose {
   const e = distantes.get(id); if (!e || e.u <= 0) return q;
-  q.trott = e.u * e.u * (3 - 2 * e.u); q.trottRoulis = e.roulis; q.trottGenre = e.genre; q.trottPhase = e.phase; q.speed = 0; q.emo = undefined; q.selfie = undefined; q.hold = false;
+  q.trott = e.u * e.u * (3 - 2 * e.u); pencher(q, e.roulis, assiette(e.x, e.y, e.h, aDeuxRoues(e.genre), tenue)); q.trottGenre = e.genre; q.trottPhase = e.phase; q.speed = 0; q.emo = undefined; q.selfie = undefined; q.hold = false;
   return q;
 }
 /** Pour les tests. */

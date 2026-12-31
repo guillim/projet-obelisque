@@ -1,0 +1,12 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md). `lieu.py haussmann --notables` y ajoute les candidats neufs",
+ "liste": [
+  {"osm": "w69226605", "nom": "Printemps", "x": 23, "y": 1061, "rang": 1, "etat": "fait", "piece": "tools/lieux/commun/grand_magasin.py corps_ancien", "traits": ["tours d'angle rondes à dôme bleu gris et flèche", "grandes baies de fer et de verre entre pilastres", "frise de mosaïque, statues, passerelles vitrées"], "sources": ["docs/details-haussmann.md"]},
+  {"osm": "w69224027", "nom": "Galerie Lafayette Maison / Gourmet", "x": 265, "y": 1056, "rang": 2, "etat": "à faire", "tache": "B856", "traits": ["troisième magasin du groupe, en face des deux autres", "front commercial continu : vitrines sur tout le rez-de-chaussée", "même bandeau que les magasins d'en face ; étages à lire sur photo"], "cout": "réemploi de `recent` : 800 à 1 200 triangles, 0 appel, 40 ko, 0 à 0,3 Mio", "sources": ["OpenStreetMap"]},
+  {"osm": "n2899885798", "nom": "Paul", "x": -29, "y": 995, "rang": 2, "etat": "à faire", "tache": "B857", "traits": ["tortues et rinceaux de bronze sculptés autour des vitrines", "cadres de bois brun, glaces gravées", "angle du boulevard et de la rue Tronchet"], "cout": "deux devantures : environ 300 triangles, 0 appel, 0,1 Mio", "sources": ["https://commons.wikimedia.org/wiki/File:Tortuestronchet.JPG"]},
+  {"osm": "r1108009", "nom": "Hôtel de Beauharnais", "x": -48, "y": 965, "rang": 2, "etat": "à faire", "tache": "B857", "traits": ["immeuble inscrit aux monuments historiques (PA00088819)", "façade de 26 m derrière le front ouest de la rue Tronchet", "traits à lire sur photo : aucune libre trouvée le 26 déc."], "cout": "façade propre : environ 600 triangles, 0 appel", "sources": ["OpenStreetMap", "https://www.wikidata.org/wiki/Q22924689"]},
+  {"osm": "n8927070848", "nom": "anciens Bains Turcs", "x": 139, "y": 1003, "rang": 3, "etat": "pas visible", "raison": "sa façade mauresque donne sur la rue des Mathurins ; le boulevard ne voit que des immeubles ordinaires du même îlot"},
+  {"osm": "n1223611310", "nom": "Théâtre de l'Athénée - Louis-Jouvet", "x": 201, "y": 893, "rang": 3, "etat": "pas visible", "raison": "à 129 m, derrière les immeubles de la rue Auber"},
+  {"osm": "w69224139", "nom": "George Sand", "x": 36, "y": 975, "rang": 3, "etat": "rien de particulier", "raison": "hôtel de voyageurs dans un immeuble ordinaire ; son enseigne relève d'enseignes.md"}
+ ]
+}

@@ -1,5 +1,5 @@
 """Enseignes inventées des grands magasins (T530, décision du propriétaire du 26 déc.) : lettres et emblèmes tracés par nous, sans police ni décalque.
-« GALERIES FAYOLETTE » et « LE PRINTANIER » n'existent pas ; aucun lien avec des marques existantes (README, écran de départ)."""
+« GALERIES LAFAYOTTE » et « LE PRIMETEMPS » sont des noms déformés exprès, sans lien ni affiliation avec les vraies marques (README)."""
 import math
 
 from PIL import Image, ImageDraw
@@ -14,7 +14,7 @@ def arc(cx, cy, rx, ry, a0, a1, n=26): return [(cx + rx * math.cos(math.radians(
 # squelette de chaque lettre, sur une case de 1 de haut : (largeur, traits)
 LETTRES = {
     'A': (0.74, [[(0, 0), (0.37, 1), (0.74, 0)], [(0.13, 0.32), (0.61, 0.32)]]), 'E': (0.5, [[(0.5, 1), (0, 1), (0, 0), (0.5, 0)], [(0, 0.53), (0.42, 0.53)]]), 'F': (0.5, [[(0.5, 1), (0, 1), (0, 0)], [(0, 0.5), (0.4, 0.5)]]),
-    'G': (0.84, [arc(0.44, 0.5, 0.44, 0.5, 42, 318) + [(0.8, 0.42), (0.5, 0.42)]]), 'I': (0.0, [[(0, 0), (0, 1)]]), 'L': (0.46, [[(0, 1), (0, 0), (0.46, 0)]]), 'N': (0.68, [[(0, 0), (0, 1), (0.68, 0), (0.68, 1)]]), 'O': (0.96, [arc(0.48, 0.5, 0.48, 0.5, 0, 360)]),
+    'G': (0.84, [arc(0.44, 0.5, 0.44, 0.5, 42, 318) + [(0.8, 0.42), (0.5, 0.42)]]), 'I': (0.0, [[(0, 0), (0, 1)]]), 'M': (0.84, [[(0, 0), (0.06, 1), (0.42, 0.2), (0.78, 1), (0.84, 0)]]), 'L': (0.46, [[(0, 1), (0, 0), (0.46, 0)]]), 'N': (0.68, [[(0, 0), (0, 1), (0.68, 0), (0.68, 1)]]), 'O': (0.96, [arc(0.48, 0.5, 0.48, 0.5, 0, 360)]),
     'P': (0.54, [[(0, 0), (0, 1), (0.28, 1)] + arc(0.28, 0.73, 0.26, 0.27, 90, -90) + [(0, 0.46)]]), 'R': (0.56, [[(0, 0), (0, 1), (0.28, 1)] + arc(0.28, 0.74, 0.25, 0.26, 90, -90) + [(0, 0.48)], [(0.26, 0.48), (0.56, 0)]]),
     'S': (0.5, [arc(0.25, 0.745, 0.225, 0.255, 38, 270) + arc(0.25, 0.245, 0.25, 0.245, 90, -142)]), 'T': (0.6, [[(0, 1), (0.6, 1)], [(0.3, 1), (0.3, 0)]]), 'Y': (0.66, [[(0, 1), (0.33, 0.5), (0.66, 1)], [(0.33, 0.5), (0.33, 0)]]), ' ': (0.34, [])}
 
@@ -58,10 +58,10 @@ def banniere(im, texte, c, graisse, k, emblem):
 
 
 ENSEIGNES = {
-    'ens-rouge': (ROUGE, lambda im: bandeau(im, 'GALERIES FAYOLETTE', CREME, 0.12, 0.46, 0.32)), 'ens-or': (ENCRE, lambda im: bandeau(im, 'GALERIES FAYOLETTE', OR, 0.11, 0.46, 0.3)),
-    'ens-toile': (TOILE, lambda im: bandeau(im, 'LE PRINTANIER', BLANC, 0.15, 0.6, 0.3)), 'ens-porte': (PORTE, lambda im: bandeau(im, 'LE PRINTANIER', BLANC, 0.13, 0.46, 0.32)),
-    'ban-rouge': (ROUGE, lambda im: banniere(im, 'FAYOLETTE', CREME, 0.12, 0.33, lambda d, W, H: coupole(d, W / 2, H * 0.2, W * 0.42, CREME, 0.08))),
-    'ban-verte': (VERT, lambda im: banniere(im, 'PRINTANIER', BLANC, 0.16, 0.32, lambda d, W, H: pousse(d, W / 2, H * 0.22, W * 0.62, BLANC)))}
+    'ens-rouge': (ROUGE, lambda im: bandeau(im, 'GALERIES LAFAYOTTE', CREME, 0.12, 0.46, 0.32)), 'ens-or': (ENCRE, lambda im: bandeau(im, 'GALERIES LAFAYOTTE', OR, 0.11, 0.46, 0.3)),
+    'ens-toile': (TOILE, lambda im: bandeau(im, 'LE PRIMETEMPS', BLANC, 0.15, 0.6, 0.3)), 'ens-porte': (PORTE, lambda im: bandeau(im, 'LE PRIMETEMPS', BLANC, 0.13, 0.46, 0.32)),
+    'ban-rouge': (ROUGE, lambda im: banniere(im, 'LAFAYOTTE', CREME, 0.12, 0.33, lambda d, W, H: coupole(d, W / 2, H * 0.2, W * 0.42, CREME, 0.08))),
+    'ban-verte': (VERT, lambda im: banniere(im, 'PRIMETEMPS', BLANC, 0.16, 0.32, lambda d, W, H: pousse(d, W / 2, H * 0.22, W * 0.62, BLANC)))}
 
 
 def peindre(nom, w, h):

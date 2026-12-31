@@ -17,12 +17,12 @@ import { B } from '../src/personnages/squelette';
 import { META } from '../src/humans-data';
 import { banc, type Banc } from './banc-pose';
 // @ts-expect-error : module d'essai sans types
-import { charger } from './lieu/monde.mjs';
+import { boulevard } from './blocs-zone.mjs';
 
 const NEAR = 4, SLOT = 1 + NEAR, c = reserver(addAmbient(makeCrowd(), makeProps())), cam = new THREE.PerspectiveCamera(60, 844 / 390, 0.1, 1500);
 let b: Banc, vue: ConcertView;
 beforeAll(async () => {
-  ouvrirZone((await charger('haussmann')).paquet.sim as ZoneSim, -1); poserVitrines(c, 'haussmann', true);
+  ouvrirZone((await boulevard()).paquet.sim as ZoneSim, -1); for (const z of ['haussmann', 'opera']) poserVitrines(c, z, true);
   b = await banc(SLOT + 2); vue = buildConcertView(b.P, c, b.P.crowd(c.n), 0, 1, NEAR);
 });
 const image = (t: number) => { b.P.commit(cam.position.x, cam.position.z, cam); vue.update(t, cam, c.n0, 100 + t); };
@@ -88,6 +88,15 @@ describe('le vêtement suit le corps', () => {
         if (!pieces.has(nom)) { pieces.add(nom); if (!estEnfant(p)) for (let t = 0; t < ix.length; t += 3) { const c = [0, 1, 2].map(m => jambe(W[ix[t + m]] >= 128 ? O[ix[t + m] * 2] : O[ix[t + m] * 2 + 1])); const y = [0, 1, 2].map(m => A[ix[t + m] * 3 + 1]), basse = c.filter((_, m) => y[m] < 0.72), deux = c.includes(1) && c.includes(-1); if (basse.includes(1) && basse.includes(-1) || deux && c[0] + c[1] + c[2] && Math.min(...y) < 0.72) ponts.add(nom); } }
       } } }
     console.log('étirement', pire.toFixed(3), ou, vues); expect(vues).toBeGreaterThan(3000); expect([...ponts]).toEqual([]); expect(pire, ou).toBeLessThan(0.17);
+  });
+  it('T551 : le dos de la jupe pend sous les hanches dans toutes les poses, penchée comprise : l\'ourlet ne file pas en pointe sous les cuisses', () => {
+    let pire = 0, ou = '', penchees = 0;
+    for (let v = 0; v < VITRINES.length; v++) for (const d of [2, 9]) { devant(v, d);
+      for (let k = 0; k < 30; k++) { image(600 + k * 0.41); for (const p of GENS) if (p.v === v) for (const { rang, geo, os } of vue.enfants.pieces(p.n)) { if (rang !== 13 && rang !== 14) continue;
+        const A = geo.getAttribute('position').array, O = geo.getAttribute('aOs').array, W = geo.getAttribute('aPoids').array, N = A.length / 9 - 1; if (p.role === PENCHE) penchees++;
+        const S = (q: number) => { const s = [0, 0, 0]; for (let a = 0; a < 3; a++) for (let m = 0; m < 2; m++) { const u = O[q * 2 + m] * 12 + a * 4, w = m ? 1 - W[q] / 255 : W[q] / 255; s[a] += w * (os[u] * A[q * 3] + os[u + 1] * A[q * 3 + 1] + os[u + 2] * A[q * 3 + 2] + os[u + 3]); } return s; };
+        for (let i = 0; i < N; i++) { if (Math.cos(i / N * 2 * Math.PI) > -0.7) continue; const h = S(i * 3 + 1), b = S(i * 3 + 2), e = Math.hypot(b[0] - h[0], b[2] - h[2]); if (e > pire) { pire = e; ou = `personne ${p.n}, rôle ${p.role}`; } } } } }
+    expect(penchees).toBeGreaterThan(20); expect(pire, `écart de l'ourlet aux hanches, ${ou}`).toBeLessThan(0.06);
   });
 });
 

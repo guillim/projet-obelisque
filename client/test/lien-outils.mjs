@@ -25,9 +25,10 @@ export function banc(nom) {
   let serveurs = [], phones = [];
   const b = {
     dir: '',
-    async construire() {
+    /** `plugins` (T611) : greffons esbuild, pour construire le serveur avec un autre catalogue. */
+    async construire(plugins = []) {
       b.dir = fs.mkdtempSync(path.join(os.tmpdir(), 't156-'));
-      await build({ entryPoints: [SERVER + '/index.ts'], bundle: true, platform: 'node', format: 'esm', external: ['ws'], outfile: OUT, logLevel: 'silent' });
+      await build({ entryPoints: [SERVER + '/index.ts'], bundle: true, platform: 'node', format: 'esm', external: ['ws', 'pg'], outfile: OUT, logLevel: 'silent', plugins });
     },
     fermer() { for (const q of phones) q.ws.close(); for (const s of serveurs) s.p.kill('SIGKILL'); phones = []; serveurs = []; },
     ranger() { b.fermer(); fs.rmSync(b.dir, { recursive: true, force: true }); },

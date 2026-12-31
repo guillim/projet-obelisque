@@ -1,16 +1,12 @@
 // T260 : la rue Royale et la Madeleine aux cotes du relevé (docs/details-royale-tuileries.md, § 2). Ce que la place montre de
 // loin (lointain.ts, decor/palais.ts) et ce que le paquet de la zone pose de près disent les mêmes cotes : rien ne saute au relais.
 import { describe, expect, it } from 'vitest';
-import fs from 'node:fs';
-import path from 'node:path';
-import { nomPaquet, ROYALE_MURS, ZONES } from '@shared/zones';
+import { ROYALE_MURS } from '@shared/zones';
 import { fermerZone, ouvrirZone, SLAB_H, surfaceAt } from '@shared/world';
-import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
-import { reunir } from './blocs-zone.mjs';
+import { reunir, rueEtPlace } from './blocs-zone.mjs';
 import { MADELEINE, ROYALE_HAUT, ROYALE_REBOND } from '../src/lointain';
 
-const CAT = ZONES.find(z => z.nom === 'royale'), texte = fs.readFileSync(path.resolve(import.meta.dirname, '../public/zones', nomPaquet(CAT)), 'utf8');
-const paquet = lirePaquet(await decompresser(deBase64(texte)), CAT, texte.length);
+const { CAT, paquet } = await rueEtPlace();
 const maille = nom => reunir(paquet, nom), tex = nom => paquet.tex.find(t => t.nom === nom);
 // sommets d'un maillage dans le repère de la simulation : [x, y, hauteur]
 const points = m => { const p = m.att.position.a, q = []; for (let i = 0; i < p.length; i += 3) q.push([p[i], -p[i + 2], p[i + 1]]); return q; };
@@ -61,7 +57,8 @@ describe('T260 : rue Royale et Madeleine aux cotes du relevé', () => {
       // (à 14 m des bouts : les toits des immeubles en retour ont des sommets dans ce plan)
       const mur = Q.filter(p => Math.abs(p[0] - x) < 0.005 && p[1] > ya + 14 && p[1] < yb - 14);
       expect(mur.length).toBeGreaterThan(8);
-      const hauts = [...new Set(mur.filter(p => p[2] > 1).map(p => +p[2].toFixed(2)))].sort((a, b) => a - b), toit = Q.filter(p => Math.sign(p[0]) === Math.sign(x) && Math.abs(p[0]) > Math.abs(x) + 0.2 && Math.abs(p[0]) < Math.abs(x) + 13 && p[1] > ya + 6 && p[1] < yb - 6);
+      // (4,16 m : le bas du mur au-dessus des commerces, T566)
+      const hauts = [...new Set(mur.filter(p => p[2] > 5).map(p => +p[2].toFixed(2)))].sort((a, b) => a - b), toit = Q.filter(p => Math.sign(p[0]) === Math.sign(x) && Math.abs(p[0]) > Math.abs(x) + 0.2 && Math.abs(p[0]) < Math.abs(x) + 13 && p[1] > ya + 6 && p[1] < yb - 6);
       if (k === 0) {
         // une seule ordonnance, et le comble en retrait jusqu'au faîte
         // (les sommets plus bas sont ceux de la ligne d'ombre taillée dans le mur)

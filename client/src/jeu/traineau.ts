@@ -17,6 +17,7 @@ import { busy } from './plaquage';
 import { placer } from './biathlon';
 import { setAilleurs } from './foire';
 import { enEntree, mode, type UsageMonter } from './voiture';
+import { t } from './langue';
 
 const SORTIR = ['KeyE', 'Enter', 'Escape'];
 let abord = false, change = false, duree = 0, lacet = 0, assiette = 0, fov = 62, yeux = false, tenue = false, parti = false;
@@ -38,7 +39,7 @@ export function appelerTraineau(): void {
   fondu(() => placer(HALTE.x + 3, HALTE.y - 1.2, Math.PI));
 }
 /** Le bouton MONTER à côté du traîneau posé (inscrit par jeu/actions/patinoire.ts). */
-export const usageTraineau: UsageMonter = { pret: () => quai, prend: () => { if (!quai) return false; fondu(monterTraineau); return true; }, libelle: () => 'LE TRAÎNEAU', aria: () => 'Monter dans le traîneau du Père Noël', icone: 'monter' };
+export const usageTraineau: UsageMonter = { pret: () => quai, prend: () => { if (!quai) return false; fondu(monterTraineau); return true; }, libelle: () => t('traineauSeul'), aria: () => t('traineauMonterAria'), icone: 'monter' };
 
 /** Un pas de simulation. */
 export function pasTraineau(): void {

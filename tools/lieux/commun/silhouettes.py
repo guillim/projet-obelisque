@@ -132,6 +132,23 @@ def flacons():
     t.rect(0.82, 0.24, 1.14, 0.48, ROUGE, 0.04); t.trait([(0.88, 0.47), (0.92, 0.68), (1.04, 0.68), (1.08, 0.47)], teinte(ROUGE, 0.7), 0.025); t.rect(0.95, 0.4, 1.01, 0.46, OR); return t
 
 
+def sacs():
+    """T551 : deux sacs à main et une boîte ronde, sur un socle bas (une bande libre de la feuille ne laisse que 75 cm de haut)."""
+    t = Toile(1.5, 0.74); t.rect(0.0, 0.0, 1.5, 0.1, IVOIRE, 0.01)
+    for x, l, h, c in ((0.06, 0.52, 0.34, (58, 96, 150)), (0.94, 0.48, 0.3, (222, 160, 60))):
+        t.trait([(x + l * 0.24, 0.1 + h * 0.9), (x + l * 0.3, 0.2 + h * 1.35), (x + l * 0.7, 0.2 + h * 1.35), (x + l * 0.76, 0.1 + h * 0.9)], teinte(c, 0.7), 0.035)
+        t.rect(x, 0.1, x + l, 0.1 + h, c, 0.05); t.rect(x, 0.06 + h * 0.62, x + l, 0.1 + h * 0.66, teinte(c, 0.74)); t.rect(x + l * 0.42, 0.06 + h * 0.5, x + l * 0.58, 0.1 + h * 0.74, OR, 0.01)
+    t.rect(0.62, 0.1, 0.9, 0.36, ROSE, 0.01); t.rect(0.6, 0.34, 0.92, 0.43, teinte(ROSE, 0.84), 0.01); t.rect(0.73, 0.1, 0.79, 0.43, IVOIRE); return t
+
+
+def chapeaux():
+    """T551 : trois chapeaux de couleur sur leurs pieds de bois."""
+    t = Toile(1.5, 0.74); t.rect(0.0, 0.0, 1.5, 0.08, (150, 118, 84), 0.01)
+    for x, z, c, d in ((0.27, 0.34, (120, 92, 164), IVOIRE), (0.76, 0.46, (236, 196, 96), (176, 60, 74)), (1.24, 0.3, (72, 142, 118), OR)):
+        t.rect(x - 0.05, 0.06, x + 0.05, z, (238, 214, 190), 0.02); t.rect(x - 0.12, z, x + 0.12, z + 0.2, teinte(c, 1.08), 0.02); t.rect(x - 0.12, z + 0.01, x + 0.12, z + 0.075, d); t.ell(x, z, 0.24, 0.032, c)
+    return t
+
+
 # ------------------------------------------------------------------ bord de mer
 def cabine(c):
     t = Toile(0.95, 1.7); t.rect(0.1, 0.0, 0.85, 1.22, IVOIRE)
@@ -205,8 +222,8 @@ def colline():
     t.poly([(0, 0), *((x, z(x)) for x in X), (3.5, 0)], c); t.ligne([(x, z(x) - 0.02) for x in X], teinte(c, 1.2), 0.03); return t
 
 
-def fond(haut, bas, motif):
-    t = Toile(L_FOND, H_FOND, PX_FOND); W, H = t.im.size
+def fond(haut, bas, motif, px=PX_FOND):
+    t = Toile(L_FOND, H_FOND, px); W, H = t.im.size
     for j in range(H): k = (j / H) ** 0.9; t.d.line([(0, j), (W, j)], fill=(*[int(a + (b - a) * k) for a, b in zip(haut, bas)], 255))
     motif(t); return t
 
@@ -264,7 +281,7 @@ PIECES = {
     'cheval1': lambda: cheval((250, 242, 230), (214, 96, 80), (46, 120, 128)), 'cheval2': lambda: cheval((176, 206, 214), (250, 246, 236), (206, 70, 74)), 'cheval3': lambda: cheval((244, 196, 170), (120, 72, 92), (92, 132, 92)),
     'ours1': lambda: ours((196, 140, 92), (196, 58, 56), (54, 62, 92)), 'ours2': lambda: ours((246, 238, 224), (74, 104, 164), (236, 170, 74)), 'ballon1': lambda: ballon((214, 66, 62), (250, 240, 220)), 'ballon2': lambda: ballon((56, 132, 140), (248, 206, 110)),
     'loco': loco, 'wagon1': lambda: wagon((62, 128, 124)), 'wagon2': lambda: wagon((226, 142, 80)), 'fleur1': lambda: fleur((250, 232, 206)), 'fleur2': lambda: fleur((190, 170, 214), 8), 'tige': tige,
-    'robe1': lambda: robe((206, 58, 60), (54, 48, 66), True), 'robe2': lambda: robe((40, 112, 118), (232, 176, 92), False), 'robe3': lambda: robe((240, 196, 120), (176, 60, 74), False), 'flacons': flacons,
+    'robe1': lambda: robe((206, 58, 60), (54, 48, 66), True), 'robe2': lambda: robe((40, 112, 118), (232, 176, 92), False), 'robe3': lambda: robe((240, 196, 120), (176, 60, 74), False), 'flacons': flacons, 'sacs': sacs, 'chapeaux': chapeaux,
     'cabine1': lambda: cabine(ROUGE), 'cabine2': lambda: cabine(SARCELLE), 'poisson1': lambda: poisson(ORANGE, IVOIRE), 'poisson2': lambda: poisson((96, 150, 190), ROSE), 'voilier': voilier, 'vagues': vagues,
     'chat1': lambda: chat((236, 168, 96), (48, 58, 96), 'violon'), 'chat2': lambda: chat((112, 112, 126), (168, 52, 60), 'trompette'), 'chat3': lambda: chat((246, 236, 222), (52, 96, 88), 'violoncelle'), 'robot': robot, 'cubes': cubes, 'diable': diable, 'colline': colline}
 FONDS = {'f-ciel': ((250, 170, 150), (255, 222, 196), f_ciel), 'f-manege': ((20, 84, 96), (44, 134, 136), f_manege), 'f-mer': ((120, 198, 214), (190, 230, 226), f_mer), 'f-theatre': ((70, 40, 76), (110, 62, 96), f_theatre), 'f-atelier': ((246, 214, 160), (236, 190, 130), f_atelier), 'f-clair': ((248, 214, 192), (240, 188, 166), f_clair)}
@@ -296,15 +313,22 @@ def etaler(a):
     return c.clip(0, 255).astype(np.uint8)
 
 
-@functools.lru_cache(None)
-def pieces():
+# T557 : pièces en tas, dont le bord dentelé coûterait des triangles que l'œil ne voit pas derrière la glace (tolérance du contour, en pixels)
+SOBRES = {'guirlande': 5, 'table1': 6, 'table2': 6, 'papiers': 6, 'plateaux': 6, 'casques': 5, 'beignet1': 5, 'beignet2': 5, 'broche': 3.5, 'brodequins': 3.5, 'hamburger': 5, 'pains': 3.5, 'piles1': 3.5, 'piles2': 3.5}
+
+
+def decoupees(P, fonds, px=PX_FOND):
     """{nom: (image RGB, largeur m, hauteur m, contour en parts 0..1 depuis le pied)} ; les fonds sont des rectangles, sans contour."""
     r = {}
-    for n, f in PIECES.items():
+    for n, f in P.items():
         t = f(); im = np.asarray(t.modele(0.4 if n.startswith('fleur') else 0.28)); al = Image.fromarray(im[..., 3]).filter(ImageFilter.MaxFilter(3)); h, l = im.shape[:2]
-        r[n] = etaler(im), t.l, t.h, [(min(1.0, max(0.0, x / l)), min(1.0, max(0.0, 1 - y / h))) for x, y in contour(np.asarray(al), 2.2)]
-    for n, q in FONDS.items(): t = fond(*q); r[n] = np.asarray(t.reduire().convert('RGB')), t.l, t.h, None
+        r[n] = etaler(im), t.l, t.h, [(min(1.0, max(0.0, x / l)), min(1.0, max(0.0, 1 - y / h))) for x, y in contour(np.asarray(al), SOBRES.get(n, 2.2))]
+    for n, q in fonds.items(): t = fond(*q, px); r[n] = np.asarray(t.reduire().convert('RGB')), t.l, t.h, None
     return r
+
+
+@functools.lru_cache(None)
+def pieces(): return decoupees(PIECES, FONDS)
 
 
 if __name__ == '__main__':                                                       # planche de travail : python3 silhouettes.py sortie.png

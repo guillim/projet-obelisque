@@ -2,8 +2,8 @@
 // réverbère ou un tronc collait le corps dessus, stick à fond, sans plus avancer. La direction voulue passe maintenant juste à côté,
 // du côté où l'obstacle dépasse le moins. Un mur, un banc, ce qui s'escalade : rien ne change. Déterministe, sans rendu.
 import * as det from './maths';
-import { fixesPres, WALKER_R } from './walker';
-import { STATICS, type StaticShape } from './world';
+import { WALKER_R } from './walker';
+import { fixesPres, STATICS, type StaticShape } from './world';
 
 /** demi : demi-largeur au plus de ce qu'on contourne (m) ; haut : hauteur au moins (plus bas, on l'enjambe ou on l'escalade) ;
  *  marge : passage laissé (m) ; avant : distance où l'on commence à s'écarter (m), et ce qu'y ajoute chaque m/s. */

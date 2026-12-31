@@ -1,0 +1,14 @@
+{
+ "paquet": {
+  "version": 1,
+  "constructeur": "cardinet",
+  "style": {
+   "repere": [
+    -1560.0,
+    2033.6,
+    158.56
+   ]
+  }
+ },
+ "sha256": "4d33259633ace5847f93b476fa4542a250f3d508993daff83f7d845a71615d06"
+}

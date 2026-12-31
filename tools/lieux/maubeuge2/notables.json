@@ -1,0 +1,57 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {
+   "osm": "w68925967",
+   "nom": "Cité ouvrière Napoléon",
+   "x": 966,
+   "y": 2333,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "rue de Rochechouart, à 141 m de l'aire, derrière les fronts ; regardé en jeu le 29 déc. (1011 ; 2112, cap 82) : ne se voit pas"
+  },
+  {
+   "osm": "n9132781019",
+   "nom": "hôtel",
+   "x": 999,
+   "y": 2125,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "regardé en jeu le 29 déc. : immeuble courant, sa devanture « Hôtel de Paris » est posée ; façade non vue sur photo"
+  },
+  {
+   "osm": "n1836870626",
+   "nom": "Bibliothèque Valeyre",
+   "x": 977,
+   "y": 2018,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "regardé en jeu le 29 déc. depuis la rue : immeuble courant, rien ne le distingue de ses voisins ; façade non vue sur photo"
+  },
+  {
+   "osm": "w69418226",
+   "nom": "Conservatoire Municipal Nadia et Lili Boulanger",
+   "x": 953,
+   "y": 1946,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "regardé en jeu le 29 déc. depuis la rue : immeuble courant, rien ne le distingue de ses voisins ; façade non vue sur photo"
+  }
+ ]
+}

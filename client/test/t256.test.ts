@@ -11,11 +11,11 @@ const ctx2d = () => new Proxy({ createImageData: (w: number, h: number) => ({ wi
 const { EFFACE, EFFACE_VERT, effacer, partEffacee } = await import('../src/decor/efface');
 const { Decor } = await import('../src/decor/contexte');
 const { bords, aplatiMur, APLATI_VERT } = await import('../src/decor/bords');
-const { MUR_TUILERIES, MUR_FACE, piliers } = await import('../src/decor/mur');
+const { MUR_TUILERIES, MUR_FACE, piliers, MUR_BATI } = await import('../src/decor/mur');
 const { guerites, EFFACE_GUERITE } = await import('../src/decor/monuments');
 const { EFFACE_TRONC } = await import('../src/decor/arbres');
 const { EFFACE_FUT } = await import('../src/decor/reverberes');
-const { WORLD, STATICS, EDGE } = await import('@shared/world');
+const { WORLD, STATICS } = await import('@shared/world');
 
 const CORPS: [number, number] = [0.3, 0.3], P = Math.PI;
 /** Caméra du jeu à pied : celle de src/tuning.ts, derrière le joueur (repère du rendu : z = −y). */
@@ -34,7 +34,7 @@ describe('T256 — mur des Tuileries et grille : tracés du seul côté de la pl
   const d = new Decor(new THREE.Scene(), null as never); bords(d);
   const mur = d.scene.getObjectByName('d5-mur') as THREE.Mesh;
   it('le mur n\'a plus aucune face vers le jardin ; sa face côté place est entière ; seuls dessous : les saillies vues d\'en bas (chaperon, appui, vases)', () => {
-    const [est, ouest, dessous] = aires(mur.geometry), sideL = WORLD.halfH - EDGE.gateHalf;
+    const [est, ouest, dessous] = aires(mur.geometry), sideL = MUR_BATI;   // T501 : le mur s'arrête aux sorties est
     expect(est).toBe(0);
     // face ouest : au moins le mur nu sur ses deux moitiés (socle, pilastres et plaques d'ombre s'y ajoutent)
     expect(ouest).toBeGreaterThan(2 * sideL * MUR_TUILERIES.haut);
@@ -56,7 +56,7 @@ describe('T256 — mur des Tuileries et grille : tracés du seul côté de la pl
     mur.geometry.computeBoundingBox(); expect(mur.geometry.boundingBox!.max.x).toBeGreaterThan(1.5);
   });
   it('la grille n\'a qu\'une face, et elle regarde la place : vue du jardin elle n\'est pas tracée', () => {
-    const grilles = d.scene.children.filter(o => (o as THREE.Mesh).isMesh && ((o as THREE.Mesh).material as THREE.MeshBasicMaterial).alphaTest === 0.4 && o.position.x < -WORLD.halfW) as THREE.Mesh[];
+    const grilles = d.scene.children.filter(o => (o as THREE.Mesh).isMesh && ((o as THREE.Mesh).material as THREE.MeshBasicMaterial).alphaTest === 0.4 && Math.abs(o.position.x + WORLD.halfW) < 1) as THREE.Mesh[];   // T558 : pas celle de l'ambassade
     expect(grilles.length).toBe(2);
     for (const g of grilles) { expect((g.material as THREE.Material).side).toBe(THREE.FrontSide);
       const n = new THREE.Vector3().fromBufferAttribute(g.geometry.attributes.normal, 0).applyQuaternion(g.quaternion);

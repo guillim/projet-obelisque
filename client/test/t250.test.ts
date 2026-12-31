@@ -157,8 +157,8 @@ describe('T250 : ce que les essais de T233 ne voyaient pas dans les shaders', ()
   it('la coque givrée est éclaircie, et seulement à Noël', () => {
     const s = source('t212-ecrans');
     expect(GIVRE.image.ecran).toBeGreaterThan(1.2);
-    expect(s.fragmentShader).toContain(`#ifdef NEIGE\n#define OMBRE_GIVRE ${f(GIVRE.image.ecran)}\n#else\n#define OMBRE_GIVRE 1.0\n#endif`);
-    expect(s.defines.OMBRE).toBe(`${f(ECRAN.ombre)} * OMBRE_GIVRE`);
+    expect(s.fragmentShader).toContain(`#ifdef NEIGE\n#define OMBRE_ECRAN ${f(ECRAN.ombre * GIVRE.image.ecran)}\n#else\nuniform float uGainLoin;\n#define OMBRE_ECRAN mix( ${f(ECRAN.ombre)}, ${f(ECRAN.jour)}, uGainLoin * ${f(1 / 0.6)} )\n#endif`);
+    expect(s.defines.OMBRE).toBe('OMBRE_ECRAN');
   });
 });
 

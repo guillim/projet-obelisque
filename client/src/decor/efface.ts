@@ -23,7 +23,7 @@ import { sansTrame } from './trame';
 export const EFFACE = { bord: 0.08, rampe: 0.2, rampeLoin: 0.25, pres: 0.05, fin: 0.9, haut: 0.6, plein: 0.996, cam: [2.5, 5], bordCam: 1, rampeCam: 0.5, dedans: 0.35, dehors: 0.25 };
 
 // Joueur : x, hauteur des pieds, z (repère du rendu) ; w : 1 quand la règle joue. Corps : demi-largeur, demi-longueur.
-const SUJET = { value: new THREE.Vector4(0, 0, 0, 0) }, CORPS = { value: new THREE.Vector2(0.3, 0.3) };
+export const SUJET = { value: new THREE.Vector4(0, 0, 0, 0) }, CORPS = { value: new THREE.Vector2(0.3, 0.3) };
 
 /** À chaque image, après la pose de la caméra : où est le joueur (à pied ou sa voiture), dans le repère du rendu. */
 export function viserSujet(x: number, pieds: number, z: number, demiLargeur: number, demiLongueur: number, on = true): void {

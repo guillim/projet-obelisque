@@ -1,0 +1,11 @@
+{
+ "//": "Écrit par lieu.py maubeuge4 --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [1348, 2553, 1414, 2948],
+ "liste": [
+  {"osm": "w63195471", "nom": "Gare du Nord", "genre": "gare", "x": 1514, "y": 2575, "dist": 8, "vu": "oui", "facade": 92, "rang": 1},
+  {"osm": "n3090733718", "nom": "Paris Gare du Nord", "genre": "gare", "x": 1512, "y": 2575, "dist": 24, "vu": "oui", "facade": 116, "rang": 1},
+  {"osm": "n13394733636", "nom": "Paris Gare du Nord", "genre": "gare", "x": 1616, "y": 2698, "dist": 186, "vu": "oui", "facade": 30, "rang": 1},
+  {"osm": "w24026124", "nom": "Hôpital Lariboisière", "genre": "classé", "x": 1276, "y": 2773, "dist": 0, "vu": "oui", "facade": 688, "rang": 2},
+  {"osm": "n1036512812", "nom": "FGO-Barbara", "genre": "culture", "x": 1250, "y": 2929, "dist": 107, "vu": "oui", "facade": 18, "rang": 2},
+  {"osm": "w232589074", "nom": "Bibliothèque Goutte d’Or", "genre": "bibliothèque", "x": 1272, "y": 2951, "dist": 85, "vu": "oui", "facade": 9, "rang": 3}
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "//": "Écrit par lieu.py etoile --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-2267, -146, -1887, 138],
+ "liste": [
+  {"osm": "w226413508", "nom": "Arc de Triomphe", "genre": "curiosité", "x": -2138, "y": 12, "dist": 0, "vu": "oui", "facade": 156, "rang": 1, "aussi": ["La Résistance de 1814", "Le Départ des volontaires de 1792", "La Paix de 1815", "Musée de l'Arc de Triomphe"]},
+  {"osm": "w84323015", "nom": "Hôtel de Günsburg", "genre": "monument", "x": -2165, "y": 135, "dist": 0, "vu": "oui", "facade": 94, "rang": 1},
+  {"osm": "w108200345", "nom": "Hôtel Landolfo-Carcano", "genre": "monument", "x": -1990, "y": 43, "dist": 2, "vu": "oui", "facade": 100, "rang": 1, "aussi": ["Ambassade du Qatar"]},
+  {"osm": "w84322982", "nom": "Ambassade de Belgique", "genre": "ambassade", "x": -2231, "y": 108, "dist": 2, "vu": "oui", "facade": 73, "rang": 1},
+  {"osm": "w108200349", "nom": "Ambassade du Kazakhstan", "genre": "connu", "x": -2021, "y": 103, "dist": 4, "vu": "oui", "facade": 71, "rang": 1},
+  {"osm": "r1100897", "nom": "Hôtel Élysée Palace", "genre": "classé", "x": -1721, "y": -53, "dist": 119, "vu": "oui", "facade": 170, "rang": 1},
+  {"osm": "w70223975", "nom": "Saint-Joseph's Church (mission anglophone)", "genre": "culte", "x": -1984, "y": 277, "dist": 161, "vu": "oui", "facade": 26, "rang": 1},
+  {"osm": "w339016618", "nom": "Tombe du Soldat inconnu", "genre": "curiosité", "x": -2117, "y": -3, "dist": 0, "vu": "oui", "facade": 16, "rang": 2},
+  {"osm": "n4529297857", "nom": "L'Arc", "genre": "connu", "x": -2262, "y": -51, "dist": 4, "vu": "oui", "facade": 68, "rang": 2},
+  {"osm": "w70187653", "nom": "Maison du Danemark", "genre": "connu", "x": -1835, "y": 44, "dist": 40, "vu": "oui", "facade": 20, "rang": 2},
+  {"osm": "n5690175583", "nom": "Le Duplex", "genre": "connu", "x": -2292, "y": -97, "dist": 49, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n1428083261", "nom": "Cinema Mac Mahon", "genre": "cinéma", "x": -2251, "y": 154, "dist": 53, "vu": "oui", "facade": 25, "rang": 2},
+  {"osm": "w1222868263", "nom": "Flamme du Souvenir", "genre": "monument", "x": -2119, "y": -3, "dist": 0, "vu": "non", "facade": 0, "rang": 3},
+  {"osm": "w79388248", "nom": "Ambassade de Brunei", "genre": "ambassade", "x": -2091, "y": -182, "dist": 31, "vu": "oui", "facade": 8, "rang": 3},
+  {"osm": "n6316747543", "nom": "hôtel", "genre": "hôtel", "x": -2243, "y": 139, "dist": 32, "vu": "oui", "facade": 9, "rang": 3}
+ ]
+}

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { META } from '../humans-data';
 import { AX, AZ, B, NB, tourner } from './squelette';
 import { ORDRE, type FabriqueCouche } from './couche';
+import { chevilleVers, JAMBES } from './jambe-tenue';
 
 /** Réglages à pleine force (sprint de 10 m/s) ; exportés pour le test. Longueurs en m, angles en rad. */
 export const FREINAGE = {
@@ -30,8 +31,8 @@ export const freinage: FabriqueCouche = k => {
   // vp : vitesse à l'image précédente ; el : élan perdu ; am : force de l'arrêt en cours ; ts : temps depuis la dernière baisse, puis depuis l'arrêt ;
   // mn : vitesse la plus basse de l'arrêt ; et : état ; dv : pied de devant (1 gauche, -1 droit, 0 pas encore choisi)
   const vp = new Float32Array(n), el = new Float32Array(n), am = new Float32Array(n), ts = new Float32Array(n), mn = new Float32Array(n), mq = new Float32Array(n), et = new Uint8Array(n), dv = new Int8Array(n), z = new Float32Array(n * NV * 2);
-  const but = new Float32Array(NV), q1 = new THREE.Quaternion(), vA = new THREE.Vector3(), vB = new THREE.Vector3(), vN = new THREE.Vector3(), vT = new THREE.Vector3(), cib = [new THREE.Vector3(), new THREE.Vector3()];
-  const JAMBES = [[B.thigh_l, B.calf_l, B.foot_l, B.ball_l], [B.thigh_r, B.calf_r, B.foot_r, B.ball_r]], BRAS = [[B.upperarm_l, B.lowerarm_l], [B.upperarm_r, B.lowerarm_r]];
+  const but = new Float32Array(NV), q1 = new THREE.Quaternion(), vA = new THREE.Vector3(), cib = [new THREE.Vector3(), new THREE.Vector3()];
+  const BRAS = [[B.upperarm_l, B.lowerarm_l], [B.upperarm_r, B.lowerarm_r]];
   const tourne = (axe: THREE.Vector3, a: number, b: number) => { q1.setFromAxisAngle(axe, a); tourner(Q, b, q1); };
   return {
     etat: [vp, el, am, ts, mn, mq, et, dv, z],
@@ -102,15 +103,7 @@ export const freinage: FabriqueCouche = k => {
       }
       mq[i] = Math.max(0, Math.min(BAS_MAX, bas + z[o + MANQUE * 2]));
       for (let m = 0; m < 2; m++) {
-        const G = JAMBES[m], th = G[0], ca = G[1], ft = G[2], bl = G[3], H = P[th], K = P[ca];
-        // le genou plie dans son plan du moment (comme pieds.ts), puis la jambe tourne depuis la hanche ; le pied garde son assiette
-        const la = K.distanceTo(H), lb = P[ft].distanceTo(K), d = Math.max(Math.abs(la - lb) + 1e-3, Math.min((la + lb) * 0.999, cib[m].distanceTo(H)));
-        vA.copy(H).sub(K); vB.copy(P[ft]).sub(K); vN.crossVectors(vA, vB);
-        const qf = Q[ft], qx = qf.x, qy = qf.y, qz = qf.z, qw = qf.w;
-        if (vN.lengthSq() > 1e-10) { q1.setFromAxisAngle(vN.normalize(), Math.acos(Math.max(-1, Math.min(1, (la * la + lb * lb - d * d) / (2 * la * lb)))) - vA.angleTo(vB)); Q[ca].premultiply(q1); }
-        vA.copy(R[ft]).sub(R[ca]).applyQuaternion(Q[ca]).add(K).sub(H); q1.setFromUnitVectors(vA.normalize(), vT.copy(cib[m]).sub(H).normalize());
-        Q[th].premultiply(q1); Q[ca].premultiply(q1); qf.set(qx, qy, qz, qw);
-        P[ca].copy(vA.copy(R[ca]).sub(R[th]).applyQuaternion(Q[th])).add(H); P[ft].copy(vA.copy(R[ft]).sub(R[ca]).applyQuaternion(Q[ca])).add(P[ca]); P[bl].copy(vA.copy(R[bl]).sub(R[ft]).applyQuaternion(Q[ft])).add(P[ft]);
+        chevilleVers(R, P, Q, JAMBES[m], cib[m]);
       }
     } }],
   };

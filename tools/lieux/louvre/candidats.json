@@ -1,0 +1,13 @@
+{
+ "//": "Écrit par lieu.py louvre --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [997, -132, 1325, 161],
+ "liste": [
+  {"osm": "r3262297", "nom": "Palais du Louvre", "genre": "curiosité", "x": 1164, "y": 89, "dist": 0, "vu": "oui", "facade": 1471, "rang": 1, "aussi": ["Musée des Arts Décoratifs", "Amphithéâtre Rohan", "Le Travail manuel"]},
+  {"osm": "w375076234", "nom": "Pyramide du Louvre", "genre": "curiosité", "x": 1183, "y": 23, "dist": 0, "vu": "oui", "facade": 147, "rang": 1},
+  {"osm": "r7515426", "nom": "Musée du Louvre", "genre": "musée", "x": 1140, "y": 7, "dist": 0, "vu": "oui", "facade": 882, "rang": 2},
+  {"osm": "w53815252", "nom": "fontaine", "genre": "fontaine", "x": 1220, "y": 5, "dist": 0, "vu": "oui", "facade": 121, "rang": 2},
+  {"osm": "w446633231", "nom": "café", "genre": "enseigne", "x": 1185, "y": 87, "dist": 0, "vu": "oui", "facade": 42, "rang": 2},
+  {"osm": "w568455193", "nom": "Louis XIV", "genre": "œuvre", "x": 1129, "y": 1, "dist": 0, "vu": "oui", "facade": 11, "rang": 2},
+  {"osm": "r2354933", "nom": "Jardin de l'Infante", "genre": "jardin", "x": 1361, "y": -64, "dist": 12, "vu": "oui", "facade": 106, "rang": 2},
+  {"osm": "w53814914", "nom": "Cour Puget", "genre": "connu", "x": 1219, "y": 126, "dist": 19, "vu": "oui", "facade": 152, "rang": 2}
+ ]
+}

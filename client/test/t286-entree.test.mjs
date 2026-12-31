@@ -30,6 +30,10 @@ describe('voitures garées à l’ouverture (B607)', () => {
     expect(debut[2]).toBeLessThan(debut[1]); expect(debut[1]).toBeLessThan(debut[0]);
     expect(avant).toEqual([1, 1, 1]);
   });
+  test('T702 : déjà vues de loin (`gareesVues`), elles sont entières dès l’image de l’échange, et repartent en fondu', () => {
+    banc.garees = liste.map(g => ({ ...g, vue: true })); imageVieZone(cam, DT); expect(parts()).toEqual([1, 1, 1]);
+    banc.garees = undefined; imageVieZone(cam, DT); expect(Math.min(...parts())).toBeGreaterThan(0.9);
+  });
   test('une longue image à l’ouverture ne saute pas l’entrée', () => {
     banc.garees = liste; imageVieZone(cam, 0.8);
     expect(Math.max(...parts())).toBeLessThan(0.02);

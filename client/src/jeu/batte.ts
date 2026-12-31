@@ -49,6 +49,8 @@ function aPortee(): number {
   return b;
 }
 export const batteCible = () => cible;
+/** La batte est dans ma main (caracteres-pas.ts). */
+export const batteEnMain = (): boolean => tenues.has(MOI);
 export const battePrete = () => nowMs >= pret && !occupe && !vise(K_ME) && canAct() && free(meBody) && meBody.sur <= 0 && !flying(meBody.fly);
 export function frapper(): void {
   if (!battePrete()) return;

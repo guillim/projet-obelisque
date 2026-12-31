@@ -2,17 +2,22 @@
 // non : `/` renvoie à la page GitHub Pages. Les limites d'un serveur seul sur internet sont dans garde.ts.
 import type { WebSocket } from 'ws';
 import { PARKED, abscisseAvant } from '../shared/world';
-import { admettre, enVue, zoneEn } from '../shared/zones';
+import { admettre, enVue, zoneEn, BORNE_M } from '../shared/zones';
 import { batte, BATTE_CD_NET, BATTE_R_NET, carrosserie, CAISSE_L, CAISSE_l, FIXE, ROULE, heurte, MOBILIER, OBST_CD, VOITURE } from '../shared/dommages';
 import { BOOM_CD, BOOM_CD_NET, BOOM_HOLD, BOOM_RAFALE, BOOM_VOLANT, boomDoublon, CHOC_FORT_V, CHOC_HOLD, estHS, gravite, suitDegats, type Degats } from '../shared/explosion';
 import { AUCUN, H_PIEDS_MAX, lireGrimpe, makeGrimpe, msgGrimpe } from '../shared/escalade';
 import { histoire, tourDiffusion, type Histoire, type Suivi } from './diffusion';
 import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, pickSpare, PROTO, SEND_HZ, ST_FRAIS_MS, VOIES, ZONES_PROTO } from '../shared/proto';
 import { randomBytes } from 'node:crypto';
+import { baseMemoire, basePostgres } from './base';
+import { ouvrirLeaderboard } from './leaderboard';
+import { ouvrirStats } from './stats';
 import { ACTES, BOUGE_M, cadence, envoyer, LIMITES } from './garde';
 import { serveurHttp } from './page';
 import { ouvrirPrises } from './prises';
-import { AI_TAKE_R, AI_TAKE_V, makeTraffic, replaceDelay, retireAi, stepTraffic, type AiCar } from '../shared/traffic';
+import { ouvrirGp } from './gp';
+import { GP_PROTO } from '../shared/gp-salon';
+import { AI_TAKE_R, AI_TAKE_V, makeTraffic, replaceDelay, retireAi, stepTraffic, surPont, type AiCar } from '../shared/traffic';
 import { emoteAllowed, emoteId } from '../shared/emote';
 import { nameOr } from '../shared/names';
 import { avecGestes, ecrit, entiers, geste, GESTES_MAX, type Entiers, type Instantane } from '../shared/instantane';
@@ -48,8 +53,8 @@ const RIXE_LOIN = 60;                  // m : du joueur à la bagarre qu'il anno
 const num = (v: unknown, lo: number, hi: number, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
 // T190 : une position est admise telle quelle sur la place ou dans l'aire d'une zone du catalogue (shared/zones.ts : le serveur ne
 // charge aucun paquet et ne sait pas quelles zones sont ouvertes chez qui), sinon ramenée sur la place comme avant.
-const LIEU = { x: 0, y: 0 }, LOIN = 1500;   // T381 : une zone d'une chaîne va jusqu'à 1 400 m de l'obélisque
-const lieu = (vx: unknown, vy: unknown, dx = 0, dy = 0, voiture = false) => { admettre(num(vx, -LOIN, LOIN, dx), num(vy, -LOIN, LOIN, dy), LIEU, voiture); return LIEU; };
+const LIEU = { x: 0, y: 0 };
+const lieu = (vx: unknown, vy: unknown, dx = 0, dy = 0, voiture = false) => { admettre(num(vx, -BORNE_M, BORNE_M, dx), num(vy, -BORNE_M, BORNE_M, dy), LIEU, voiture); return LIEU; };
 /** Une voiture libre laissée dans une zone revient à sa place au bout de ce délai, compté tant que personne n'est dans cette zone. */
 const RAPPEL_MS = Number(process.env.RAPPEL_MS) || 60000;
 
@@ -108,17 +113,20 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
     case 'hello': {
       // une seule fois par connexion : répété, il rejouerait la liste des joueurs et le mobilier à toute la salle
       if (p.ready) break;
-      p.name = nameOr(msg.name, p.id);   // T35 : pseudo tapé, nettoyé par cleanName (shared/names.ts, même règle que le client) ; refusé → un nom du générateur tiré du numéro
+      p.name = nameOr(msg.name, p.id);
+      // T706 : une page d'avant ne sait pas montrer sa clé ; sur un pseudo réservé, elle entre sous un nom tiré (une page à jour a été refusée)
+      if (!lb.admis(p.name, msg.k)) p.name = nameOr(null, p.id);   // T35 : pseudo tapé, nettoyé par cleanName (shared/names.ts, même règle que le client) ; refusé → un nom du générateur tiré du numéro
       p.color = num(msg.color, 0, 0xffffff, 0xe9b548) | 0; p.pf = num(msg.pf, 0, 9, 0) | 0;
       p.ready = true;
       p.compact = msg.c === 1; p.rythme = p.compact && msg.r === 1; p.gestes = p.rythme && msg.g === 1; p.file.length = 0; p.entier = true; p.avant = !(msg.vo >= 2);
-      send(p, { t: 'welcome', v: PROTO, id: p.id, jeton: p.jeton, z: ZONES_PROTO, vo: VOIES });
-      broadcast(room, roster(room)); send(p, board(room)); send(p, { t: 'tag', it: room.it });
+      send(p, { t: 'welcome', v: PROTO, id: p.id, jeton: p.jeton, z: ZONES_PROTO, vo: VOIES, gp: GP_PROTO });
+      broadcast(room, roster(room)); send(p, board(room)); { const l = lb.lignes(); if (l) send(p, { t: 'rec', l }); } send(p, { t: 'tag', it: room.it });
       for (const [i, [dx, dy]] of room.down) send(p, { t: 'prop', i, dx, dy });
       send(p, { t: 'deg', l: [...room.deg.keys()].map(i => etat(room, i)), tout: 1 });   // voitures abîmées et épaves
       send(p, balState(room, Date.now()));                                         // poteaux vides ou garnis, pour qui arrive en cours de partie
       break;
     }
+    case 'gp': gp.message(p, msg, Date.now()); break;   // T764 : server/gp.ts
     case 'grimpe': {   // T56b : relayé aux autres, après un contrôle de bon sens (à pied, près de sa position, au plus un début par 0,2 s)
       const g = makeGrimpe(), now = Date.now();
       if (!p.ready || p.m !== 0 || !lireGrimpe(g, msg)) return;
@@ -172,7 +180,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       // arrêtée ; elle devient une voiture partagée sur une place de réserve, et une remplaçante reviendra par la rue Royale.
       const k = num(msg.k, 0, room.ai.length - 1, -1) | 0, a = room.ai[k];
       let i = -1;
-      if (a && p.ready && p.car === -1 && p.m === 0 && p.tl <= 0.3 && a.gone === 0 && !estHS(room.deg, room.cars.length + k) && a.v < AI_TAKE_V + 0.6 && Math.hypot(a.st.x - p.x, a.st.y - p.y) < AI_TAKE_R + 1.8) {
+      if (a && p.ready && p.car === -1 && p.m === 0 && p.tl <= 0.3 && a.gone === 0 && !surPont(a) && !estHS(room.deg, room.cars.length + k) && a.v < AI_TAKE_V + 0.6 && Math.hypot(a.st.x - p.x, a.st.y - p.y) < AI_TAKE_R + 1.8) {
         i = pickSpare(room.cars, [...room.players.values()].filter(q => q.ready && q.lastMs));
         if (i >= 0) {
           Object.assign(room.cars[i], { x: a.st.x, y: a.st.y, h: a.st.h, owner: p.id, src: k * 1000 + a.gen });
@@ -442,6 +450,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
 function tick(): void {
   const room = salle;
   if (!room.players.size) return;
+  gp.tour(Date.now());
     // Jeu du chat : dès deux joueurs, l'un est le chat ; il passe le rôle en touchant quelqu'un
     const ready = [...room.players.values()].filter(q => q.ready && q.lastMs), now = Date.now();
     let it = room.players.get(room.it);
@@ -463,7 +472,7 @@ function tick(): void {
     // Circulation : mêmes règles que sur les téléphones, obstacles = voitures et joueurs à pied
     // (T21 : les joueurs à pied, debout ou au sol, comptent comme personnes sur la trajectoire ; les promeneurs, locaux à chaque téléphone, non)
     const foot: { x: number; y: number }[] = []; for (const p of room.players.values()) if (p.ready && p.lastMs && p.m === 0 && low(p)) foot.push(p);
-    stepTraffic(room.ai, room.cars, 1 / SEND_HZ, foot);
+    stepTraffic(room.ai, room.cars, 1 / SEND_HZ, foot, true, true);
     instantane(room, { p: ps, c: room.cars.map((c, i) => i < CAR_SPAWNS.length ? [r2(c.x), r2(c.y), r2(c.h), c.owner] : [r2(c.x), r2(c.y), r2(c.h), c.owner, c.src]),
       a: room.ai.map(c => c.gone > 0 ? -1 : Math.round(c.s * 10) / 10), g: room.ai.map(c => c.gen) });
 }
@@ -498,11 +507,11 @@ function instantane(room: Room, s: Instantane): void {
 // aucun joueur ne peut voir ni la voiture ni sa place (`enVue`, shared/zones.ts : un joueur à la porte la voyait disparaître à 5 m).
 function rappelerVoitures(room: Room, now: number): void {
   for (let i = 0; i < room.cars.length; i++) {
-    const c = room.cars[i], z = c.owner < 0 ? zoneEn(c.x, c.y) : null;
+    const c = room.cars[i], z = c.owner < 0 ? zoneEn(c.x, c.y, true) : null;
     if (!z) { c.hors = 0; continue; }
     const [x, y, h] = CAR_SLOTS[i];
     let dans = false, vue = false;
-    for (const q of room.players.values()) if (q.ready) { if (zoneEn(q.x, q.y) === z) dans = true; else if (enVue(q.x, q.y, c.x, c.y) || enVue(q.x, q.y, x, y)) vue = true; }
+    for (const q of room.players.values()) if (q.ready) { if (zoneEn(q.x, q.y, true) === z) dans = true; else if (enVue(q.x, q.y, c.x, c.y) || enVue(q.x, q.y, x, y)) vue = true; }
     if (dans) { c.hors = 0; continue; }
     if (!c.hors) { c.hors = now; continue; }
     if (now - c.hors < RAPPEL_MS || vue) continue;
@@ -552,7 +561,7 @@ function reprend(ws: WebSocket, jeton: unknown): Player | undefined {
 }
 function quitte(p: Player): void {
   const room = p.room;
-  jetons.delete(p.jeton);
+  jetons.delete(p.jeton); gp.quitte(p, Date.now());
   if (p.car >= 0) room.cars[p.car].owner = -1;
   room.players.delete(p.id);
   for (const q of room.players.values()) { q.hitBy.delete(p.id); q.hits.delete(p.id); }
@@ -561,7 +570,15 @@ function quitte(p: Player): void {
   broadcast(room, roster(room));
 }
 
-const server = serveurHttp(), prises = ouvrirPrises<Player>(server, { entre, reprend, quitte, message: (p, msg) => onMessage(p.room, p, msg) });
+// T706 : sans DATABASE_URL, le tableau reste en mémoire (local, essais)
+const base = process.env.DATABASE_URL ? basePostgres(process.env.DATABASE_URL) : baseMemoire();
+const lb = ouvrirLeaderboard(base, l => broadcast(salle, { t: 'rec', l }));
+void lb.charger();
+const gp = ouvrirGp<Player>({ texte: send, trame: (p, t) => envoyer(p.ws, t, p.compact) });
+// T970 : joueurs comptés ; sans STATS_CLE, la page des chiffres n'existe pas
+const stats = ouvrirStats(base, process.env.STATS_CLE);
+const server = serveurHttp((req, res) => lb.http(req, res) || stats.http(req, res));
+const prises = ouvrirPrises<Player>(server, { entre, reprend, quitte, message: (p, msg) => onMessage(p.room, p, msg), pseudoPris: msg => msg.lb === 1 && !lb.admis(msg.name, msg.k) });
 const battement = setInterval(tick, 1000 / SEND_HZ);
 server.listen(PORT, () => console.log(`Projet Obélisque : port ${PORT} (http://localhost:${PORT})`));
 
@@ -569,7 +586,10 @@ function arret(): void {
   clearInterval(battement);
   server.close();
   prises.arreter();
-  setTimeout(() => process.exit(0), 500);
+  // une écriture en cours se termine ; 10 s au plus, Render en laisse 30
+  // les compteurs d'abord : lb.finir ferme la base
+  const ecrit = Promise.race([stats.finir().then(() => lb.finir()), new Promise(r => setTimeout(r, 10_000))]);
+  void Promise.all([ecrit, new Promise(r => setTimeout(r, 500))]).then(() => process.exit(0));
 }
 process.once('SIGTERM', arret);
 process.once('SIGINT', arret);

@@ -1,0 +1,906 @@
+{
+ "paquet": {
+  "version": 16,
+  "constructeur": "croisee",
+  "releve": {
+   "bbox": [
+    2.3353,
+    48.8727,
+    2.341,
+    48.8769
+   ],
+   "cadre": [
+    540.0,
+    800.0,
+    1300.0,
+    1660.0
+   ]
+  },
+  "style": {
+   "genre": "rue",
+   "repere": [
+    622.574,
+    1355.63,
+    47.45
+   ],
+   "cadre": [
+    -105,
+    40,
+    -35,
+    290
+   ],
+   "gorge": 10.0,
+   "hauteur": 22.0,
+   "maisons": true,
+   "etages_max": 8,
+   "portee": 45.0,
+   "sol": [
+    512,
+    1152
+   ],
+   "grain_route": [
+    0.08,
+    0.07
+   ],
+   "aire": [
+    [
+     -9.6,
+     -3.0,
+     9.2,
+     201.0
+    ],
+    [
+     -42.884,
+     176.674,
+     -28.884,
+     279.374,
+     52.41
+    ],
+    [
+     -9.795,
+     -1.101,
+     -5.795,
+     8.908,
+     -2.76
+    ],
+    [
+     5.594,
+     -1.171,
+     9.594,
+     10.86,
+     4.44
+    ],
+    [
+     1.16,
+     190,
+     9.16,
+     203
+    ]
+   ],
+   "bordures_depuis": [
+    0,
+    100
+   ],
+   "arbres_releve": [
+    -80,
+    15,
+    -3,
+    280
+   ],
+   "barriere": [
+    -10,
+    10
+   ],
+   "main": [
+    "ecran",
+    "voile"
+   ],
+   "volumes": [
+    {
+     "genre": "eglise_loin",
+     "dans": [],
+     "axe": [
+      651.17,
+      1637.56,
+      102.4
+     ],
+     "rue": [
+      10,
+      82,
+      99.5
+     ]
+    }
+   ],
+   "garees_lignes": [
+    [
+     4.6,
+     40,
+     4.6,
+     190
+    ],
+    [
+     -31.74,
+     228.85,
+     -40.36,
+     235.35
+    ],
+    [
+     -44.09,
+     237.72,
+     -68.36,
+     256.32
+    ]
+   ],
+   "pieces": [
+    {
+     "genre": "plaques",
+     "liste": [
+      [
+       -68.47,
+       243.58,
+       -37.8,
+       "blanc"
+      ]
+     ]
+    },
+    {
+     "genre": "potelets",
+     "a": [
+      -6.2,
+      196.4
+     ],
+     "b": [
+      -3.8,
+      197.0
+     ],
+     "n": 3
+    }
+   ],
+   "ouverts": [
+    [
+     -105,
+     173
+    ],
+    [
+     -105,
+     278
+    ],
+    [
+     -99,
+     290
+    ],
+    [
+     -75,
+     290
+    ],
+    [
+     -105,
+     252
+    ],
+    [
+     0,
+     -35
+    ],
+    [
+     -32,
+     -35
+    ],
+    [
+     27,
+     -35
+    ]
+   ],
+   "etages": [
+    [
+     14.9,
+     45.4,
+     8
+    ],
+    [
+     14.6,
+     167.6,
+     7
+    ],
+    [
+     15.0,
+     7.3,
+     8
+    ],
+    [
+     15.0,
+     25.4,
+     8
+    ],
+    [
+     15.4,
+     205.1,
+     6
+    ],
+    [
+     -34.9,
+     200.3,
+     5
+    ],
+    [
+     -29.7,
+     207.5,
+     5
+    ],
+    [
+     -15.2,
+     175.4,
+     6
+    ],
+    [
+     -59.8,
+     262.0,
+     6
+    ],
+    [
+     -16.2,
+     228.3,
+     6
+    ],
+    [
+     20.3,
+     67.1,
+     8
+    ]
+   ],
+   "profil": {
+    "de": -32,
+    "a": 186,
+    "piste": [
+     1.8,
+     0.36
+    ],
+    "file": 2.75,
+    "bus": [
+     3.2,
+     -40,
+     -40
+    ]
+   },
+   "contresens": [
+    {
+     "de": [
+      -29.9,
+      223.4
+     ],
+     "a": [
+      -101.4,
+      278.0
+     ],
+     "bande": [
+      0.3,
+      1.8
+     ],
+     "demi": 4.2
+    }
+   ],
+   "boutiques": {
+    "salamandre-assurances": {
+     "metier": "agence",
+     "rang": "E",
+     "c": [
+      22,
+      50,
+      108
+     ],
+     "nom": "Alliant",
+     "lettres": [
+      246,
+      246,
+      240
+     ],
+     "graisse": 0.2
+    },
+    "dentelure": {
+     "metier": "image",
+     "rang": "T",
+     "c": [
+      24,
+      58,
+      46
+     ],
+     "nom": "Yvert et Sellier",
+     "lettres": [
+      222,
+      186,
+      110
+     ],
+     "genre": "plume"
+    },
+    "gazette": {
+     "metier": "cafe",
+     "rang": "P",
+     "c": [
+      26,
+      48,
+      38
+     ],
+     "nom": "Good Nems",
+     "lettres": [
+      244,
+      236,
+      212
+     ],
+     "genre": "main"
+    },
+    "frisquet": {
+     "metier": "coiffure",
+     "rang": "T",
+     "c": [
+      30,
+      30,
+      34
+     ],
+     "nom": "Claude Pascal",
+     "lettres": [
+      244,
+      244,
+      240
+     ],
+     "genre": "plume"
+    },
+    "verdurine": {
+     "metier": "pain",
+     "rang": "T",
+     "c": [
+      64,
+      116,
+      58
+     ],
+     "nom": "Cojeanne",
+     "fond": [
+      240,
+      238,
+      226
+     ],
+     "lettres": [
+      52,
+      104,
+      48
+     ],
+     "genre": "main",
+     "rang0": 1
+    },
+    "mutuelle": {
+     "metier": "agence",
+     "rang": "T",
+     "c": [
+      0,
+      96,
+      112
+     ],
+     "nom": "MUTUELLE",
+     "fond": [
+      244,
+      244,
+      240
+     ],
+     "lettres": [
+      0,
+      96,
+      112
+     ],
+     "rang0": 1
+    },
+    "tourteau": {
+     "metier": "tables",
+     "rang": "E",
+     "c": [
+      232,
+      230,
+      222
+     ],
+     "nom": "Wowcrab",
+     "fond": [
+      244,
+      242,
+      236
+     ],
+     "lettres": [
+      204,
+      56,
+      40
+     ],
+     "genre": "main",
+     "cadre": [
+      60,
+      62,
+      66
+     ]
+    },
+    "encheres": {
+     "metier": "meubles",
+     "rang": "E",
+     "c": [
+      70,
+      24,
+      30
+     ],
+     "nom": "LEDUCQ",
+     "lettres": [
+      226,
+      190,
+      112
+     ],
+     "part": 0.6
+    },
+    "framboisine": {
+     "metier": "tables",
+     "rang": "T",
+     "c": [
+      134,
+      30,
+      64
+     ],
+     "nom": "Mûres",
+     "lettres": [
+      250,
+      236,
+      226
+     ],
+     "genre": "plume",
+     "rang0": 1
+    },
+    "decoudre": {
+     "metier": "homme",
+     "rang": "T",
+     "c": [
+      28,
+      50,
+      104
+     ],
+     "nom": "Atelier NB",
+     "lettres": [
+      240,
+      238,
+      228
+     ]
+    },
+    "estampille": {
+     "metier": "rotisserie",
+     "rang": "E",
+     "c": [
+      150,
+      40,
+      34
+     ],
+     "nom": "LA BELLE FERME",
+     "fond": [
+      240,
+      230,
+      206
+     ],
+     "lettres": [
+      150,
+      40,
+      34
+     ]
+    },
+    "perluche": {
+     "metier": "pain",
+     "rang": "T",
+     "c": [
+      34,
+      34,
+      38
+     ],
+     "nom": "Goûtran",
+     "lettres": [
+      222,
+      186,
+      110
+     ],
+     "genre": "plume"
+    },
+    "radeau": {
+     "metier": "grill",
+     "rang": "T",
+     "c": [
+      18,
+      18,
+      20
+     ],
+     "nom": "Kisoro Sushi",
+     "fond": [
+      22,
+      22,
+      24
+     ],
+     "lettres": [
+      250,
+      238,
+      226
+     ],
+     "graisse": 0.2,
+     "part": 0.74
+    },
+    "cordonnier": {
+     "metier": "bottines",
+     "rang": "T",
+     "c": [
+      112,
+      78,
+      36
+     ],
+     "nom": "CORDONNIER",
+     "fond": [
+      244,
+      204,
+      44
+     ],
+     "lettres": [
+      30,
+      30,
+      32
+     ],
+     "graisse": 0.22
+    },
+    "mezze": {
+     "metier": "grill",
+     "rang": "T",
+     "c": [
+      26,
+      92,
+      110
+     ],
+     "nom": "Med'eat",
+     "lettres": [
+      246,
+      244,
+      236
+     ],
+     "genre": "main",
+     "rang0": 1
+    },
+    "nonna": {
+     "metier": "tables",
+     "rang": "T",
+     "c": [
+      40,
+      92,
+      52
+     ],
+     "nom": "Pizza di Loretto",
+     "fond": [
+      238,
+      230,
+      208
+     ],
+     "lettres": [
+      172,
+      40,
+      30
+     ],
+     "genre": "plume",
+     "rang0": 2
+    },
+    "cadran": {
+     "metier": "cafe",
+     "rang": "T",
+     "c": [
+      206,
+      164,
+      56
+     ],
+     "nom": "Dayz",
+     "fond": [
+      250,
+      240,
+      210
+     ],
+     "lettres": [
+      60,
+      44,
+      30
+     ],
+     "genre": "main",
+     "rang0": 1
+    },
+    "teinte": {
+     "metier": "beaute",
+     "rang": "T",
+     "c": [
+      196,
+      56,
+      118
+     ],
+     "nom": "Color Fever",
+     "lettres": [
+      250,
+      246,
+      240
+     ],
+     "genre": "main"
+    },
+    "papaye": {
+     "metier": "grill",
+     "rang": "T",
+     "c": [
+      236,
+      136,
+      40
+     ],
+     "nom": "Mangoo",
+     "lettres": [
+      64,
+      32,
+      20
+     ],
+     "genre": "main",
+     "rang0": 2
+    },
+    "tarif": {
+     "metier": "epicerie",
+     "rang": "P",
+     "c": [
+      200,
+      30,
+      40
+     ],
+     "nom": "PRIMAPRIS",
+     "fond": [
+      250,
+      214,
+      40
+     ],
+     "lettres": [
+      200,
+      30,
+      40
+     ],
+     "graisse": 0.24
+    }
+   },
+   "commerces": [
+    [
+     1,
+     -1.45,
+     5.6,
+     "salamandre-assurances"
+    ],
+    [
+     1,
+     6.2,
+     11.8,
+     "dentelure"
+    ],
+    [
+     1,
+     17.0,
+     25.6,
+     "gazette"
+    ],
+    [
+     1,
+     27.4,
+     33.4,
+     "frisquet"
+    ],
+    [
+     [
+      13.2,
+      63.5
+     ],
+     7.0,
+     "banque"
+    ],
+    [
+     [
+      16.9,
+      71.7
+     ],
+     7.0,
+     "verdurine"
+    ],
+    [
+     [
+      -17.2,
+      21.9
+     ],
+     7.0,
+     "mutuelle"
+    ],
+    [
+     -1,
+     123.5,
+     130.0,
+     "tourteau"
+    ],
+    [
+     -1,
+     130.6,
+     138.6,
+     "encheres"
+    ],
+    [
+     -1,
+     149.0,
+     156.4,
+     "framboisine"
+    ],
+    [
+     -1,
+     157.2,
+     164.6,
+     "ferme2"
+    ],
+    [
+     1,
+     205.4,
+     211.0,
+     "decoudre"
+    ],
+    [
+     [
+      -24.1,
+      203.0
+     ],
+     6.5,
+     "estampille"
+    ],
+    [
+     [
+      -22.8,
+      208.6
+     ],
+     4.1,
+     "perluche"
+    ],
+    [
+     [
+      -26.8,
+      211.6
+     ],
+     5.2,
+     "radeau"
+    ],
+    [
+     [
+      -30.4,
+      214.4
+     ],
+     3.4,
+     "cordonnier"
+    ],
+    [
+     [
+      -15.4,
+      221.0
+     ],
+     4.6,
+     "mezze"
+    ],
+    [
+     [
+      -19.2,
+      224.3
+     ],
+     4.6,
+     "nonna"
+    ],
+    [
+     [
+      -23.2,
+      227.7
+     ],
+     5.2,
+     "cadran"
+    ],
+    [
+     [
+      -25.2,
+      236.9
+     ],
+     6.0,
+     "teinte"
+    ],
+    [
+     [
+      -29.5,
+      251.0
+     ],
+     6.4,
+     "papaye"
+    ],
+    [
+     [
+      -49.2,
+      247.6
+     ],
+     10.0,
+     "tarif"
+    ]
+   ],
+   "voisines_distinctes": "fronts",
+   "fronts_par_immeuble": true,
+   "terrasses": 0,
+   "angles_arrondis": true,
+   "variantes": true,
+   "rdc_sobre": "retours",
+   "voisin": [
+    {
+     "nom": "maubeuge1",
+     "zone": [
+      -60,
+      -3,
+      90,
+      170
+     ],
+     "sol": [
+      -45,
+      7,
+      45,
+      80
+     ],
+     "pixels": 400,
+     "yeux": [
+      4,
+      110,
+      12
+     ],
+     "barriere": [
+      -7.2,
+      7.6,
+      0.3
+     ]
+    }
+   ],
+   "fronts_net": [
+    [
+     0,
+     -1.5,
+     200,
+     400
+    ],
+    [
+     -20.5,
+     5.4,
+     0,
+     400
+    ],
+    [
+     -70.62,
+     -11,
+     -20.5,
+     400
+    ],
+    [
+     -81.47,
+     -11,
+     -70.62,
+     259
+    ]
+   ],
+   "traits_entiers": true,
+   "repli": {
+    "nom": "fayette",
+    "zone": [
+     -45,
+     -4,
+     45,
+     130
+    ],
+    "sol": [
+     -11,
+     -7,
+     11,
+     40
+    ],
+    "pixels": 400,
+    "yeux": [
+     3,
+     190,
+     10
+    ],
+    "cuit": true,
+    "pas": 3.0,
+    "fond": -7.0
+   }
+  }
+ },
+ "sha256": "ccaa8f6942ea1a8387bbe2cb18cbf7f0b106a56928e6cf8b433ae38af6b0f629"
+}

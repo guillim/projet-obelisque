@@ -5,9 +5,10 @@
 // feuilles à alpha testé posées sur la surface (contour troué de ciel, feuilles qui mordent sur le cœur).
 import { GLSL_DOME } from './allure';
 import { AIR } from './air';
+import { GLSL_OUVRE, ouvrir, suivreCouronnes } from './ouvre';
 import { NEIGE } from '../neige';
 import * as THREE from 'three';
-import { rapportT36, SH } from '../soleil';
+import { rapportDore, rapportT36, SH } from '../soleil';
 import { VENT, ventBloc } from '../saison';
 import { rng } from './outils';
 import { WORLD } from '@shared/world';
@@ -256,7 +257,10 @@ const suivre = (k: 'soleil' | 'ciel' | 'sol'): number[] => { const r = rapportT3
 const JOUR_LUM = { soleil: suivre('soleil'), ciel: suivre('ciel'), sol: suivre('sol') };
 /** T295 : de jour, chaque lumière est multipliée par `AIR.feuillage` (olive et chaud au soleil, froid et sombre à l'ombre) ; la
  *  nuit et Noël partent des valeurs de T91, sans ce facteur. */
-const air = (k: 'soleil' | 'ciel' | 'sol'): [number, number, number] => [0, 1, 2].map(i => JOUR_LUM[k][i] * AIR.feuillage[k][i]) as [number, number, number];
+// T1090 : de jour, le feuillage suit le soleil doré de la scène (`rapportDore`). La nuit et Noël reçoivent leurs lumières en rapport
+// à celles du jour de la scène, donc au jour doré : le même facteur les ramène aux valeurs qu'ils avaient avec le jour de T91.
+const DORE = { soleil: rapportDore('soleil'), ciel: rapportDore('ciel'), sol: rapportDore('sol') };
+const air = (k: 'soleil' | 'ciel' | 'sol'): [number, number, number] => [0, 1, 2].map(i => JOUR_LUM[k][i] * AIR.feuillage[k][i] * DORE[k][i]) as [number, number, number];
 export const LUM = { soleil: { value: new THREE.Vector3(...air('soleil')) }, ciel: { value: new THREE.Vector3(...air('ciel')) }, sol: { value: new THREE.Vector3(...air('sol')) },
   lampes: { value: new THREE.Vector3(0, 0, 0) } };
 /** T88 — la nuit sur les arbres. Le feuillage est au-dessus des lampadaires : la lumière chaude du festival, qui vient d'en bas,
@@ -265,12 +269,14 @@ export const LUM = { soleil: { value: new THREE.Vector3(...air('soleil')) }, cie
  *  `lampes` : la lumière chaude des lampadaires de la place, que le shader ne pose que sur le bas des couronnes des premiers
  *  rangs, du côté de la place ; `bois` : teinte du bois (il est éclairé par la scène, dont le festival le rougissait). */
 const NUIT_ARBRES = { soleil: [0.28, 0.36, 1.5], ciel: [0.42, 0.62, 4.2], sol: [0.035, 0.035, 0.035], lampes: [0.07, 0.038, 0.012], bois: [0.05, 0.15, 0.27] } as const;
+/** T1160 : de jour les troncs sont sous leur couronne : plus sombres et un peu froids, ils font masse avec elle. */
+export const BOIS_JOUR = [0.52, 0.52, 0.6] as const;
 let boisArbres: THREE.MeshLambertMaterial | null = null;
 /** Le feuillage n'est pas éclairé par les lumières de la scène (éclairage par sommet, matériau sans éclairage) : quand elles
  *  changent (nuit du passage), on lui donne le rapport de chacune à sa valeur du jour, canal par canal ; (1, 1, 1) : le jour. */
 export function eclairerFeuillage(soleil: THREE.Color, ciel: THREE.Color, sol: THREE.Color, nuit = false, jour = false): void {
-  ([['soleil', soleil], ['ciel', ciel], ['sol', sol]] as const).forEach(([k, c]) => { const q: readonly number[] = nuit ? NUIT_ARBRES[k] : jour ? AIR.feuillage[k] : [1, 1, 1]; LUM[k].value.set(JOUR_LUM[k][0] * c.r * q[0], JOUR_LUM[k][1] * c.g * q[1], JOUR_LUM[k][2] * c.b * q[2]); });
-  const l: readonly number[] = nuit ? NUIT_ARBRES.lampes : [0, 0, 0], b: readonly number[] = nuit ? NUIT_ARBRES.bois : [1, 1, 1];
+  ([['soleil', soleil], ['ciel', ciel], ['sol', sol]] as const).forEach(([k, c]) => { const q: readonly number[] = (nuit ? NUIT_ARBRES[k] : jour ? AIR.feuillage[k] : [1, 1, 1]).map((v, i) => v * DORE[k][i]); LUM[k].value.set(JOUR_LUM[k][0] * c.r * q[0], JOUR_LUM[k][1] * c.g * q[1], JOUR_LUM[k][2] * c.b * q[2]); });
+  const l: readonly number[] = nuit ? NUIT_ARBRES.lampes : [0, 0, 0], b: readonly number[] = nuit ? NUIT_ARBRES.bois : jour ? BOIS_JOUR : [1, 1, 1];
   LUM.lampes.value.set(l[0], l[1], l[2]); boisArbres?.color.setRGB(b[0], b[1], b[2]);
   GAIN_LOIN.value = nuit ? 0 : GAIN_JOUR;
 }
@@ -364,8 +370,8 @@ vec3 hLum( vec3 n, float hy, float hb, float rim, vec3 lampe ) {
 `;
   const pose = (m: THREE.MeshBasicMaterial, cle: string, corps: string) => {
     m.onBeforeCompile = sh => {
-      sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uLS = LUM.soleil; sh.uniforms.uLC = LUM.ciel; sh.uniforms.uLG = LUM.sol; sh.uniforms.uLL = LUM.lampes; sh.uniforms.uGainLoin = GAIN_LOIN; sh.uniforms.uNeige = NEIGE;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent; uniform vec2 uJoueur; uniform vec3 uLS; uniform vec3 uLC; uniform vec3 uLG; uniform vec3 uLL; uniform float uGainLoin;\n#ifdef NEIGE\nuniform vec4 uNeige;\n#endif\nattribute vec4 aB;' + lumFn)
+      sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uLS = LUM.soleil; sh.uniforms.uLC = LUM.ciel; sh.uniforms.uLG = LUM.sol; sh.uniforms.uLL = LUM.lampes; sh.uniforms.uGainLoin = GAIN_LOIN; sh.uniforms.uNeige = NEIGE; ouvrir(sh.uniforms);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent; uniform vec2 uJoueur; uniform vec3 uLS; uniform vec3 uLC; uniform vec3 uLG; uniform vec3 uLL; uniform float uGainLoin;\n#ifdef NEIGE\nuniform vec4 uNeige;\n#endif\nattribute vec4 aB;' + GLSL_OUVRE + lumFn)
         .replace('#include <project_vertex>', tete + givre + corps + `
 	#ifdef T141_CARTES
 	  // T141 : vers l'image qui remplace la couronne. Clarté rejointe avec la distance ; le cœur rentre dans la carte, sauf vu
@@ -373,11 +379,13 @@ vec3 hLum( vec3 n, float hy, float hb, float rim, vec3 lampe ) {
 	  vColor.rgb *= 1.0 + ${glslClair('hdj')} * uGainLoin;
 	  ${cle === 't80-opaque' ? 'hw = mix( hw, hc, hre );' : ''}
 	#endif
+	// B874, B1051 : entre la caméra et le joueur, la couronne rentre dans sa cime (ouvre.ts)
+	hw = hOuvre( hw, hm, vec2( hx, hs ) );
 	vec4 mvPosition = viewMatrix * vec4( hw, 1.0 ); gl_Position = projectionMatrix * mvPosition;
 ` + ventBloc(BAS + 0.1, 7, VENT_ARBRES.houle, 0.045, 0.1, VENT_ARBRES.vite, 0.005));
     };
     if (!sansFeuilles()) m.defines = { ...m.defines, T141_CARTES: '' };
-    m.customProgramCacheKey = () => cle; m.userData.eclaire = m.userData.givre = true; return m;
+    m.customProgramCacheKey = () => cle; m.userData.eclaire = m.userData.givre = true; m.userData.devant = false; suivreCouronnes(m); return m;
   };
   const opaque = pose(new THREE.MeshBasicMaterial({ map, vertexColors: true }), 't80-opaque', `
 	vec3 hp = aB.w < 0.0 ? vec3( 0.0, position.y, 0.0 ) : mix( position, aB.xyz, hf );
@@ -439,6 +447,6 @@ vec3 hLum( vec3 n, float hy, float hb, float rim, vec3 lampe ) {
 #else
 	diffuseColor.rgb *= hT * hT * 2.6;
 #endif`); }; }
-  const bois = boisArbres = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const bois = boisArbres = new THREE.MeshLambertMaterial({ vertexColors: true }); bois.color.setRGB(BOIS_JOUR[0], BOIS_JOUR[1], BOIS_JOUR[2]);
   return { opaque, carte, voute, bois };
 }

@@ -7,21 +7,10 @@ import * as THREE from 'three';
 import { banc, marcheur, type Banc } from './banc-pose';
 import type { Pose } from '../src/people';
 import { B } from '../src/personnages/squelette';
-import { inflateRaw } from '../src/blob';
-import { fichierPaquet } from './paquet-commite';
+import { chargerPaquet } from './banc-tenue';
 
 const POSES: [string, number, Partial<Pose>][] = [['crêpe', 0, { hold: true, maintien: 10 }], ['téléphone', 0, { tel: true, maintien: 10 }], ['selfie', 0, { selfie: 2 }], ['crêpe en marchant', 1.4, { hold: true }], ['téléphone en marchant', 1.4, { tel: true }], ['batte en marchant', 1.4, { batte: true, maintien: 0 }], ['batte en courant', 4.5, { batte: true, maintien: 0 }]];
 let b: Banc;
-
-/** Charge les cinq modèles du paquet dans le banc (comme personnages/paquet.ts une fois les fichiers reçus). */
-export async function chargerPaquet(bc: Banc): Promise<void> {
-  const { cartesAttente, lireGeo } = await import('../src/personnages/proches');
-  const man = JSON.parse(fichierPaquet('manifeste')) as { modeles: { nom: string; joueurs: number[]; fichiers: { geo: { taille: number } } }[] };
-  man.modeles.forEach((m, k) => {
-    const octets = inflateRaw(Uint8Array.from(atob(fichierPaquet(`${m.nom}-geo`)), c => c.charCodeAt(0)), m.fichiers.geo.taille);
-    bc.P.modele(lireGeo(octets.buffer as ArrayBuffer), cartesAttente(), k, man.modeles.length, m.joueurs, [[null, 1]], true);
-  });
-}
 
 /** Plus grand écart (m), sur 1,5 s d'une pose, entre le point rendu par `hand()` et le poignet posé prolongé de 8,5 cm le long de
  *  l'avant-bras ; les deux sont pris par rapport à l'os de la tête (la sonde est dans le repère de la personne, cap nul). */

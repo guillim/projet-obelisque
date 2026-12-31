@@ -1,4 +1,6 @@
 import { hypot } from '@shared/maths';
+import { enGp } from './gp-etat';
+import { poseDistante, reliefDe } from './relief';
 import { CABRE_AR } from '@shared/cabre';
 // Synchro réseau du pas : autres joueurs échantillonnés, voitures tenues par d'autres, ce que je simule moi-même.
 import { CAR_SPAWNS } from '@shared/proto';
@@ -12,8 +14,10 @@ export let remotes: Remote[] = [];
 // T433 : au premier relevé reçu, les voitures libres vont d'un coup là où le serveur les a (un serveur plus ancien les gare ailleurs)
 let rejoint = false;
 export function syncNet(now: number): void {
+  // T733 : en course, les autres joueurs et leurs voitures n'existent pas sur mon circuit
+  if (enGp()) { remotes = []; for (const c of cars) c.remote = false; return; }
   remotes = net.online ? sampleRemotes(now) : [];
-  for (let i = 0; i < cars.length; i++) { const c = cars[i]; c.remote = net.online && net.carOwner[i] !== -1 && net.carOwner[i] !== net.id && i !== driving; c.rvx = c.rvy = 0; if (!c.tour) c.pose.z = c.pose.p = c.pose.l = 0; if (net.online && i !== driving && !c.remote) c.cabre.a = c.cabre.w = 0; }
+  for (let i = 0; i < cars.length; i++) { const c = cars[i]; c.remote = net.online && net.carOwner[i] !== -1 && net.carOwner[i] !== net.id && i !== driving; c.rvx = c.rvy = 0; if (!c.tour && (c.remote || !reliefDe(c).z && !c.pose.r)) c.pose.z = c.pose.p = c.pose.l = c.pose.r = 0; if (net.online && i !== driving && !c.remote) c.cabre.a = c.cabre.w = 0; }
   for (const r of remotes) {
     if (r.m === 1 && r.car >= 0 && r.car < cars.length && r.car !== driving) {
       const c = cars[r.car], s = c.s; c.remote = true;
@@ -21,8 +25,9 @@ export function syncNet(now: number): void {
       // sa vraie vitesse, à part : elle dose les chocs (pas.ts), la simulation de ce téléphone continue de la voir immobile
       c.rvx = r.cvx ?? 0; c.rvy = r.cvy ?? 0;
       c.tour = null; c.pose.z = c.pose.z0 = r.cz ?? 0; c.pose.p = c.pose.p0 = r.cp ?? 0; c.pose.l = 0;
+      poseDistante(c, r.cz ?? 0, r.cp ?? 0);
       // moto sur une roue : même champ que le cabré du looping, mais au sol (shared/cabre.ts)
-      if (s.fin) { const roue = !r.cz && Math.abs(c.pose.p) <= CABRE_AR; c.cabre.a = roue ? c.pose.p : 0; c.cabre.w = 0; if (roue) c.pose.p = c.pose.p0 = 0; }
+      if (s.fin) { const roue = !c.pose.z && Math.abs(c.pose.p) <= CABRE_AR; c.cabre.a = roue ? c.pose.p : 0; c.cabre.w = 0; if (roue) c.pose.p = c.pose.p0 = 0; }
     }
   }
   if (!net.online) { rejoint = false; return; }

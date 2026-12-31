@@ -1,0 +1,51 @@
+{
+  "//": {
+    "porte": "y 443 : entre deux platanes, à la limite de deux maisons, à plus de 210 m des deux autres portes (docs/lieux/madeleine.md)",
+    "proto": "1, comme la rue : le serveur en place admet déjà ce sol, qui était dans l'aire de `royale`",
+    "ecran": "les baies de la rue Royale, comptées depuis cette porte, et le bout de la rue (454,5)",
+    "carrefour": "T601 : la porte du boulevard Malesherbes est à 94 m de celle de la rue Royale, en vue l'une de l'autre : les deux voisins se chargent ensemble. Son point est en y 512 (le débouché va de 493,4 à 563) pour rester à plus de 150 m de la porte de la rue Tronchet",
+    "annexes": "T601 : le boulevard Malesherbes. La coupe prend tout ce qui passe la porte dans le débouché (y 493,5 à 562,9) et, au nord, ce qui est à l'ouest de x -79,6 : le bout de boulevard dessiné ici, ses chaînes, son église lointaine",
+    "sansPlace": "au-delà de l'aire (229,7 m depuis T709) : la place de la Concorde se voit de partout ici, sauf derrière l'église",
+    "debouches": "T678 : [x, y0, y1], le trottoir que traverse le plan x est ouvert de y0 à y1 (`sim.trottoirs` seulement, le sol dessiné ne change pas) : sans cela `garer` range des voitures en travers de la rue qui débouche. Ici le boulevard Malesherbes ; la rue de Sèze sort au nord-est (T709) : le trottoir est (x 61) et le flanc de la maison en avancée (x 41)",
+    "aire": "T709 : troisième et quatrième boîtes, le coin nord-est du relevé, de x 38,7 à la porte de la rue de Sèze (x 64,5) plus 1 m, à 0,46 m du front de y 672,7 (devantures en applique du bout fermé, T711)"
+  },
+  "rang": 1,
+  "paquet": {
+    "version": 11,
+    "constructeur": "zones_madeleine",
+    "style": {"debouches": [[-64.3, 497.4, 562.9], [61, 648, 676], [41, 662.5, 676]], "commerces": [
+      ["o", 443.1, 456.2, "diaurel"], ["e", 439.3, 456.2, "laurier"], ["s", -58, -48, "cacao"], ["s", 48, 58, "corvisart"], ["o", 457.4, 464.6, "chardon"],
+      ["o", 465, 472.6, "tempslent"], ["o", 473, 480.6, "pivoinet"], ["o", 481.2, 493.2, "carafon"], ["m", 7.8, 17.6, "tesselia"], ["m", 18, 26, "samsonnet"],
+      ["o", 563.6, 576, "cafefaucheval"], ["o", 576.4, 583, "faucheval"], ["o", 583.4, 589.8, "eclusette"], ["o", 590.2, 597.4, "prunelier"], ["o", 597.8, 607.6, "kaspienne"],
+      ["o", 608, 611.4, "cousins"], ["o", 611.8, 629, "truffier"], ["o", 640.4, 659, "eldelo"], ["n", -62, -50, "dartigo"], ["n", -48, -20.4, "mage"],
+      ["e", 459, 467, "castelmont"], ["e", 469.4, 477, "falaise"], ["e", 490, 501, "kenzaro"], ["e", 510, 545, "heptathlon"], ["e", 562, 580, "mirandole"],
+      ["e", 582, 600, "londinium"], ["e", 600.4, 607.8, "marellina"], ["e", 608.2, 621, "figarolle"], ["e", 626, 634, "banque-m"], ["e", 641, 661.6, "oyshana"]
+    ]},
+    "annexes": [{"voisin": "malesherbes", "version": 6, "coupe": {"long": 900, "large": 14.6, "marge": 0}, "retirer": [[-900, 526.6, -64.3, 562.9], [-900, 562.9, -79.6, 1200], [-65.6, 493.5, -64.9, 497.4]],
+      "zone": [-33, 0, 520, 640], "sol": [-19, 0, 120, 140], "pixels": 4000, "yeux": [3, 110, 50], "fin": [495, 610, 40, 70], "demi": true, "repli": true,
+      "fondre": {"z-mur-ombre": "z-mur-dos", "z-mur-b": "z-mur", "z-mur-dos-b": "z-mur-dos", "z-mur-ombre-b": "z-mur-dos", "z-monument-dos": "z-monument"}, "barriere": [-18.4, 50.8, 0.8]},
+      {"voisin": "vignon", "version": 3, "garde": true, "coupe": {"depuis": 0, "long": 120, "large": 5.2, "large_murs": 0},
+      "retirer": [[66.5, 640, 170, 662.2], [66.5, 672.6, 170, 700], [48.5, 672.8, 64.6, 674.5]],
+      "oter": [[[64.5, 662.55], [170, 662.55], [170, 700], [64.5, 700]], [[68.5, 630], [170, 630], [170, 663], [68.5, 663]], [[48.5, 671.2], [64.6, 671.2], [64.6, 700], [48.5, 700]]], "barriere": [-4.7, 5.1, 0.7]}],
+    "releve_de": "royale",
+    "releve": {"bbox": [2.3215, 48.8685, 2.328, 48.8722], "cadre": [-115, 115, 440, 665]}
+  },
+  "catalogue": {
+    "octetsMax": 2097152,
+    "fermeture": "barriere",
+    "porte": -2,
+    "proto": 1,
+    "x": 0,
+    "y": 443,
+    "nx": 0,
+    "ny": 1,
+    "parent": "royale",
+    "carrefour": ["royale", "tronchet", "malesherbes", "vignon"],
+    "sansPlace": 231,
+    "aire": [[0, 449, 21.4, 9], [-0.15, 558.5, 64.65, 103.5], [51.6, 663.77, 12.9, 8.47], [63.3, 667.75, 1.8, 4.85]],
+    "carte": {"noms": [["Place de la Madeleine", 0, 558]], "dessin": [["bati", 0, 561.7, 21.84, 51.5]]},
+    "remplace": ["royale-chaussee", "royale-murs", "royale-murs-dos", "royale-murs-ombre", "lointain-royale", "t210-massifs", "zone-royale-loin-madeleine-sol", "zone-royale-loin-madeleine-bordure", "zone-royale-loin-madeleine-peinture", "zone-royale-loin-madeleine-mur", "zone-royale-loin-madeleine-mur-dos", "zone-royale-loin-madeleine-mur-b", "zone-royale-loin-madeleine-mur-dos-b", "zone-royale-loin-madeleine-mur-ombre-b", "zone-royale-loin-madeleine-eglise", "zone-royale-loin-madeleine-eglise-dos", "zone-royale-loin-madeleine-feuilles", "zone-royale-loin-madeleine-volumes", "zone-malesherbes-loin-madeleine-sol", "zone-malesherbes-loin-madeleine-volumes", "zone-malesherbes-loin-madeleine-mur", "zone-malesherbes-loin-madeleine-mur-dos", "zone-malesherbes-loin-madeleine-eglise", "zone-malesherbes-loin-madeleine-eglise-dos", "zone-malesherbes-loin-madeleine-feuilles"],
+    "repli": ["repli-royale-sol", "repli-royale-peinture", "repli-royale-mur", "repli-royale-mur-dos", "repli-royale-mur-dos-b", "repli-royale-feuilles", "repli-royale-volumes"],
+    "ecran": {"haut": 17, "baies": [[-270.5, 11.4], [-248.7, 11.4], [-96, 14.4], [11.5, 21.4]]}
+  }
+}

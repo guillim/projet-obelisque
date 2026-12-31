@@ -23,8 +23,9 @@ describe('T322 : murs à l\'ombre des palais du nord', () => {
   it('de jour : la même pierre, chaude, nettement plus sombre qu\'au soleil, plus claire vers le sol, plus sombre sous le plafond', () => {
     expect(FROID).toBeLessThan(0.9);
     for (const o of [ombreLoggia(LOGGIA.bas), ombreLoggia(13), ombreGalerie(0), ombreGalerie(2), ombreNue()]) {
-      expect(o[0] / o[2]).toBeGreaterThan(1.15); expect(o[0] / o[2]).toBeLessThan(1.45); expect(o[0]).toBeGreaterThan(o[1]); expect(o[1]).toBeGreaterThan(o[2]);
-      expect(lum(o)).toBeGreaterThan(0.45); expect(lum(o)).toBeLessThan(0.8); }
+      // T1160 : le portique est une masse sombre derrière ses colonnes (0,45 à 0,8 de la pierre au soleil avant), à peine chaude, jamais ardoise
+      expect(o[0] / o[2]).toBeGreaterThan(1.02); expect(o[0] / o[2]).toBeLessThan(1.45); expect(o[0]).toBeGreaterThan(o[1]); expect(o[1]).toBeGreaterThan(o[2]);
+      expect(lum(o)).toBeGreaterThan(0.24); expect(lum(o)).toBeLessThan(0.5); }
     for (const [f, y] of [[ombreLoggia, [LOGGIA.bas, 13, 17.5, LOGGIA.haut]], [ombreGalerie, [0, 2, 4, plafondArc]]] as const)
       for (let k = 1; k < y.length; k++) expect(lum(f(y[k]))).toBeLessThan(lum(f(y[k - 1])));
     expect(lum(ombreLoggia(LOGGIA.haut)) / lum(ombreLoggia(LOGGIA.bas))).toBeLessThan(0.65); expect(lum(ombreGalerie(plafondArc)) / lum(ombreGalerie(0))).toBeLessThan(0.5);
@@ -66,8 +67,8 @@ describe('T322 : la Madeleine et ses platanes, vus de la place', () => {
     expect(m.i.length / 3).toBeLessThan(500);
   });
   it('rien ne dépasse de l\'église de la zone, qui l\'enveloppe quand la rue est ouverte (le témoin : 0,4 m plus au sud, il dépasse)', async () => {
-    const C = ZONES.find(z => z.nom === 'royale')!, t: string = readFileSync('public/zones/' + nomPaquet(C), 'utf8'), Z = lirePaquet(await decompresser(deBase64(t)), C, t.length), eglise = new THREE.Group();
-    for (const q of Z.mailles.filter(q => q.nom.startsWith('royale-eglise'))) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(q.att.position.a), 3)); g.setIndex([...q.idx!]); eglise.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))); }
+    const C = ZONES.find(z => z.nom === 'madeleine')!, t: string = readFileSync('public/zones/' + nomPaquet(C), 'utf8'), Z = lirePaquet(await decompresser(deBase64(t)), C, t.length), eglise = new THREE.Group();
+    for (const q of Z.mailles.filter(q => q.nom.startsWith('madeleine-eglise'))) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(q.att.position.a), 3)); g.setIndex([...q.idx!]); eglise.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))); }
     eglise.updateMatrixWorld(true);
     const m = new Maille(lumiere), r = new THREE.Raycaster(), n = new THREE.Vector3(), d = new THREE.Vector3(); madeleine(m);
     const dehors = (sud: number): number => { let k = 0; for (const o of [[3, 6, -440], [-15, 6, -460], [28, 6, -470]].map(p => new THREE.Vector3(...p))) for (let i = 0; i < m.i.length; i += 3) {

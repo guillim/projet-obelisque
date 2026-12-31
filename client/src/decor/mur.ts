@@ -24,11 +24,13 @@ export const MUR_TUILERIES = { haut: 4.325, chaperon: { ep: 0.45, saillie: 0.38 
 export const MUR_FACE = WORLD.halfW + 0.3;
 /** Longueur d'une moitié, du portail au coin de la carte. */
 export const MUR_L = WORLD.halfH - EDGE.gateHalf;
+/** T501 : longueur bâtie d'une moitié : le mur s'arrête où s'ouvrent les sorties est (|y| = 158). La carte garde `MUR_L`, rien n'y glisse. */
+export const MUR_BATI = 158 - EDGE.gateHalf;
 /** Cosinus entre la normale du mur (il regarde l'ouest) et le soleil. */
 export const NL_MUR = SH.dx / Math.hypot(SH.dx, SH.dy) * Math.cos(Math.atan(1 / SH.k));
 /** Hauteur de l'ombre que le chaperon porte sur le mur : sa saillie d devant un mur tourné vers l'ouest tombe de d / (k · dx). */
 export function ombreChaperon(): number { return MUR_TUILERIES.chaperon.saillie / (SH.k * SH.dx); }
-const PIERRE = 0xbab7ac, SOMBRE = ombrer(PIERRE, ombreMur(NL_MUR, PIERRE_SOLEIL_JOUR)), VASE = 0xe3e2da;
+const PIERRE = 0xbab7ac, VASE = 0xe3e2da;
 
 /** Positions des contreforts et des pilastres, en mètres depuis le portail : `fort` un sur deux. */
 export function piliers(): { s: number; fort: boolean }[] {
@@ -38,7 +40,7 @@ export function piliers(): { s: number; fort: boolean }[] {
 
 /** Section du mur : [x (0 = la face, négatif vers la place), hauteur], de bas en haut, et la couleur de la bande qui la suit. */
 function section(): [number, number, number][] {
-  const { haut: H, chaperon: c, socle: so, balustrade: b } = MUR_TUILERIES, D = H + c.ep;
+  const { haut: H, chaperon: c, socle: so, balustrade: b } = MUR_TUILERIES, D = H + c.ep, SOMBRE = ombrer(PIERRE, ombreMur(NL_MUR, PIERRE_SOLEIL_JOUR));
   return [[-so.saillie, 0, 0xb2afa4], [-so.saillie, so.h - 0.22, 0xc2bfb4], [-0.08, so.h - 0.02, 0xb8b5aa], [0, so.h, PIERRE], [0, H - ombreChaperon(), SOMBRE], [0, H, ombrer(PIERRE, [0.5, 0.5, 0.52])],
     [-c.saillie + 0.1, H + 0.17, 0xb8b7b0], [-c.saillie + 0.1, H + 0.24, 0x8d8c88], [-c.saillie, H + 0.24, 0xcbcac3], [-c.saillie, D, 0xb8b7b0],
     [0.02, D, 0xc6c5be], [0.02, b.bas, 0xb8b7b0], [b.plan, b.bas, PIERRE], [b.plan, b.haut, 0x8d8c88], [-0.04, b.haut, 0xd0cfc8], [-0.04, b.dessus, 0xd6d5ce], [0.5, b.dessus, 0]];
@@ -70,15 +72,17 @@ function vase(x: number, y: number, z: number): THREE.BufferGeometry {
 export function geometrieMur(): THREE.BufferGeometry {
   const M: Morceau[] = [], S = section(), { haut: H, chaperon: c, pilastre: pi, balustrade: b } = MUR_TUILERIES, D = H + c.ep;
   for (const sz of [-1, 1]) {
-    const z0 = Math.min(sz * EDGE.gateHalf, sz * WORLD.halfH), z1 = Math.max(sz * EDGE.gateHalf, sz * WORLD.halfH);
+    const zb = sz * (EDGE.gateHalf + MUR_BATI), z0 = Math.min(sz * EDGE.gateHalf, zb), z1 = Math.max(sz * EDGE.gateHalf, zb);
     for (let k = 0; k + 1 < S.length; k++) M.push({ g: bande(S[k][0], S[k][1], S[k + 1][0], S[k + 1][1], z0, z1), c: S[k][2], sel: S[k][0] === b.plan && S[k + 1][0] === b.plan ? 3 : 2 });
-    for (const { s, fort } of piliers()) { const z = sz * (EDGE.gateHalf + s);
+    for (const { s, fort } of piliers()) { if (s > MUR_BATI - 3) continue; const z = sz * (EDGE.gateHalf + s);
       for (const g of pilier(z, fort ? pi.l : pi.mince, fort ? pi.saillie : pi.creux, 0, H)) M.push({ g, c: 0xc3c0b5 });
       if (!fort) continue;
       for (const g of pilier(z, 1.0, 0.14, D, b.dessus + 0.12, 0.2)) M.push({ g, c: 0xd0cfc8 });
       M.push({ g: bande(-0.14, b.dessus + 0.12, 0.66, b.dessus + 0.12, z - 0.5, z + 0.5), c: 0xd0cfc8 }, { g: vase(0.3, b.dessus + 0.12, z), c: VASE }); }
-    for (const g of pilier(sz * (EDGE.gateHalf + 1.2), 2.4, 0.3, 0, 5.8, 2.1)) M.push({ g, c: 0xc3c0b6 });
-    M.push({ g: bande(-0.3, 5.8, 2.1, 5.8, sz * (EDGE.gateHalf + 1.2) - 1.2, sz * (EDGE.gateHalf + 1.2) + 1.2), c: 0xc3c0b6 });
+    // une pile à chaque bout : au portail du jardin et à la sortie est
+    for (const s of [1.2, MUR_BATI - 1.2]) { const z = sz * (EDGE.gateHalf + s);
+      for (const g of pilier(z, 2.4, 0.3, 0, 5.8, 2.1)) M.push({ g, c: 0xc3c0b6 });
+      M.push({ g: bande(-0.3, 5.8, 2.1, 5.8, z - 1.2, z + 1.2), c: 0xc3c0b6 }); }
   }
   const col = new THREE.Color();
   return mergeGeometries(M.map(({ g, c: hex, sel = 2 }) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), so = new Float32Array(n * 2); col.setHex(hex);
@@ -92,8 +96,8 @@ export const CARTE = { l: 1024, lignes: 64, haut: 5.65, garde: 1.5 } as const;
 /** Lierre : [côté (1 nord, −1 sud) ; distance au portail (m) ; demi-largeur ; bas de la nappe (m du sol) ; irrégularité du bord]. Sous les
  *  grandes touffes, en nappes inégales ; loin des réverbères du mur (leur flaque de nuit est de la lumière sur la pierre) et des tags. */
 export const LIERRE: readonly [number, number, number, number, number][] = [
-  [1, 27, 6.2, 1.7, 1.3], [1, 63.5, 4.0, 2.6, 0.9], [1, 98, 8.0, 1.0, 1.6], [1, 134, 5.0, 2.0, 1.1], [1, 8, 2.4, 3.2, 0.6], [1, 149, 2.2, 3.0, 0.7],
-  [-1, 44.8, 7.2, 1.1, 1.5], [-1, 63.5, 3.0, 2.8, 0.7], [-1, 81, 2.2, 3.1, 0.7], [-1, 96.5, 4.6, 2.2, 1.1], [-1, 117, 7.0, 1.5, 1.4], [-1, 142, 4.6, 2.5, 1.0], [-1, 6.5, 2.4, 3.3, 0.6]];
+  [1, 27, 6.2, 1.7, 1.3], [1, 63.5, 4.0, 2.6, 0.9], [1, 98, 8.0, 1.0, 1.6], [1, 134, 5.0, 2.0, 1.1], [1, 8, 2.4, 3.2, 0.6], [1, 117, 2.2, 3.0, 0.7],
+  [-1, 44.8, 7.2, 1.1, 1.5], [-1, 63.5, 3.0, 2.8, 0.7], [-1, 81, 2.2, 3.1, 0.7], [-1, 96.5, 4.6, 2.2, 1.1], [-1, 117, 7.0, 1.5, 1.4], [-1, 134.4, 4.6, 2.5, 1.0], [-1, 6.5, 2.4, 3.3, 0.6]];
 /** Bruit de valeur lisse sur une grille entière, déterministe. */
 function bruit(seed: number): (x: number, y: number) => number {
   const r = rng(seed), T = Float32Array.from({ length: 4096 }, () => r()), at = (i: number, j: number) => T[((i & 63) + (j & 63) * 64)];

@@ -137,16 +137,18 @@ export function gabarits(): [Gabarit, Gabarit][] {
 }
 
 export interface RenduDeuxRoues {
-  pres: THREE.Mesh; loin: THREE.Mesh;
+  pres: THREE.Mesh; loin: THREE.Mesh; /** T594 : ceux partis loin de leur place. */ emmenes: THREE.Mesh;
   /** À chaque image : t (s), position du joueur. Rend vrai si un tampon a été réécrit. */
   maj(t: number, px: number, py: number): boolean;
   /** Pose le deux-roues i qu'on a pris (jeu/rendu.ts) : place, cap, roulis (rad). Il ne suit plus son mobilier. */
-  placer(i: number, x: number, y: number, h: number, roulis: number): void;
+  placer(i: number, x: number, y: number, h: number, roulis: number, haut?: number, tangage?: number): void;
   /** Niveau de chacun (vrai : proche), pour les essais. */
   proches: readonly boolean[];
 }
 
 /** Bâtit les deux maillages. `props` : la liste de `makeProps` (les deux-roues en sont les derniers) ; `sol` : hauteur du sol. */
+// au-delà de DR_EMMENE (m) de sa place un deux-roues est « emmené », en deçà de DR_RENDU il est rentré
+const DR_EMMENE = 8, DR_RENDU = 6;
 export function batirDeuxRoues(props: readonly Prop[], sol: (x: number, y: number) => number = groundAt): RenduDeuxRoues {
   const N = DEUX_ROUES.length, base = props.length - N, G = gabarits(), teinte = new THREE.Color();
   if (base < 0 || props[base].kind !== PK.DEUX_ROUES) throw new Error('deux-roues : absents de la liste du mobilier');
@@ -168,8 +170,16 @@ export function batirDeuxRoues(props: readonly Prop[], sol: (x: number, y: numbe
     return { v0, pos, nor, aPos, aNor, index, geo, mesh };
   };
   // place de chacun à cet instant (px, py), et ce que `placer` a écrit en dernier
-  const ou = DEUX_ROUES.map(d => ({ x: d.x, y: d.y, h: d.h, r: NaN, sol: 0 }));
-  const L = [niveau(0), niveau(1)], proches = DEUX_ROUES.map(() => false), pose = DEUX_ROUES.map(() => -1), M = new THREE.Matrix4(), R = new THREE.Matrix4();
+  const ou = DEUX_ROUES.map(d => ({ x: d.x, y: d.y, h: d.h, r: NaN, sol: 0, t: 0 }));
+  const L = [niveau(0), niveau(1)];
+  // T594 : un deux-roues emmené loin de sa place est dessiné à part (les sommets du niveau proche, son propre index) : ce maillage
+  // bouge avec son pilote, les zones ne l'effacent pas avec le décor fixe de la place (zones/zones.ts, `userData.mobile`)
+  const hors = new THREE.BufferGeometry(), iHors = new THREE.BufferAttribute(new Uint16Array(L[0].index.count), 1), emmenes = DEUX_ROUES.map(() => false);
+  for (const n of ['position', 'normal', 'color']) hors.setAttribute(n, L[0].geo.getAttribute(n));
+  hors.setIndex(iHors); hors.boundingSphere = new THREE.Sphere();
+  const loinDeChezLui = new THREE.Mesh(hors, vcMetal);
+  loinDeChezLui.name = 't325-emmenes'; loinDeChezLui.matrixAutoUpdate = false; loinDeChezLui.castShadow = false; loinDeChezLui.userData.mobile = true;
+  const proches = DEUX_ROUES.map(() => false), pose = DEUX_ROUES.map(() => -1), M = new THREE.Matrix4(), R = new THREE.Matrix4(), T = new THREE.Matrix4();
   // Écrit le deux-roues i, avancé de `a` (0 debout, 1 couché) dans sa chute, dans les deux niveaux.
   const ecrire = (i: number, a: number) => {
     const d = DEUX_ROUES[i], q = props[base + i], e = 1 - (1 - a) * (1 - a), cote = q.dx * -Math.sin(d.h) + q.dy * Math.cos(d.h) >= 0 ? 1 : -1;
@@ -189,19 +199,23 @@ export function batirDeuxRoues(props: readonly Prop[], sol: (x: number, y: numbe
         l.nor[o] = m[0] * nx + m[4] * ny + m[8] * nz; l.nor[o + 1] = m[1] * nx + m[5] * ny + m[9] * nz; l.nor[o + 2] = m[2] * nx + m[6] * ny + m[10] * nz; }
       demander(l.aPos, o0, g.n * 3); demander(l.aNor, o0, g.n * 3); }
   }
-  const placer = (i: number, x: number, y: number, h: number, roulis: number): void => {
-    const p = ou[i], y0 = sol(x, y); if (p.x === x && p.y === y && p.h === h && p.r === roulis && p.sol === y0) return;
-    p.x = x; p.y = y; p.h = h; p.r = roulis; p.sol = y0;
-    M.makeRotationY(h).multiply(R.makeRotationX(roulis)).setPosition(x, y0 + 0.07 * Math.abs(Math.sin(roulis)), -y); verser(i);
+  const placer = (i: number, x: number, y: number, h: number, roulis: number, haut?: number, tangage = 0): void => {
+    const p = ou[i], y0 = haut ?? sol(x, y); if (p.x === x && p.y === y && p.h === h && p.r === roulis && p.sol === y0 && p.t === tangage) return;
+    p.x = x; p.y = y; p.h = h; p.r = roulis; p.sol = y0; p.t = tangage;
+    M.makeRotationY(h).multiply(R.makeRotationZ(tangage)).multiply(T.makeRotationX(roulis)).setPosition(x, y0 + 0.07 * Math.abs(Math.sin(roulis)), -y); verser(i);
+    // à plus de 8 m de sa place il change de maillage, et n'y revient qu'à moins de 6 m
+    const d = DEUX_ROUES[i], e = Math.hypot(x - d.x, y - d.y) > (emmenes[i] ? DR_RENDU : DR_EMMENE);
+    if (e !== emmenes[i]) { emmenes[i] = e; indexer(); return; }
     // la sphère de son maillage le suit
-    const s = L[proches[i] ? 0 : 1].geo.boundingSphere!; s.radius = Math.max(s.radius, Math.hypot(x - s.center.x, -y - s.center.z) + 2);
+    const s = e ? hors.boundingSphere! : L[proches[i] ? 0 : 1].geo.boundingSphere!; s.radius = Math.max(s.radius, Math.hypot(x - s.center.x, y0 + 0.6 - s.center.y, -y - s.center.z) + 2);
   };
-  // Refait les deux index et leurs sphères englobantes d'après `proches`.
+  // Refait les index et leurs sphères englobantes d'après `proches` et `emmenes` : les deux niveaux, puis les emmenés.
   const indexer = () => {
-    for (let k = 0; k < 2; k++) { const l = L[k], idx = l.index.array as Uint16Array, s = l.geo.boundingSphere!; let n = 0, cx = 0, cz = 0, nb = 0, r = 0;
-      DEUX_ROUES.forEach((d, i) => { if (proches[i] !== (k === 0)) return; const c = G[d.modele][k].idx, v = l.v0[i]; for (let j = 0; j < c.length; j++) idx[n++] = v + c[j]; cx += ou[i].x; cz -= ou[i].y; nb++; });
-      if (nb) { cx /= nb; cz /= nb; ou.forEach((d, i) => { if (proches[i] === (k === 0)) r = Math.max(r, Math.hypot(d.x - cx, -d.y - cz)); }); }
-      s.center.set(cx, 0.6, cz); s.radius = r + 2; l.geo.setDrawRange(0, n); l.index.needsUpdate = true; l.mesh.visible = n > 0; }
+    for (let k = 0; k < 3; k++) { const l = L[k & 1], geo = k < 2 ? l.geo : hors, mesh = k < 2 ? l.mesh : loinDeChezLui, ix = k < 2 ? l.index : iHors, idx = ix.array as Uint16Array;
+      const la = (i: number) => k < 2 ? !emmenes[i] && proches[i] === (k === 0) : emmenes[i], niveau = k < 2 ? k : 0, s = geo.boundingSphere!; let n = 0, cx = 0, cy = 0, cz = 0, nb = 0, r = 0;
+      DEUX_ROUES.forEach((d, i) => { if (!la(i)) return; const c = G[d.modele][niveau].idx, v = L[niveau].v0[i]; for (let j = 0; j < c.length; j++) idx[n++] = v + c[j]; cx += ou[i].x; cy += ou[i].sol + 0.6; cz -= ou[i].y; nb++; });
+      if (nb) { cx /= nb; cy /= nb; cz /= nb; ou.forEach((d, i) => { if (la(i)) r = Math.max(r, Math.hypot(d.x - cx, d.sol + 0.6 - cy, -d.y - cz)); }); }
+      s.center.set(cx, cy, cz); s.radius = r + 2; geo.setDrawRange(0, n); ix.needsUpdate = true; mesh.visible = n > 0; }
   };
   for (let i = 0; i < N; i++) ecrire(i, 0);
   indexer();
@@ -214,11 +228,11 @@ export function batirDeuxRoues(props: readonly Prop[], sol: (x: number, y: numbe
     if (change) indexer();
     return change || ecrit;
   };
-  return { pres: L[0].mesh, loin: L[1].mesh, maj, placer, proches };
+  return { pres: L[0].mesh, loin: L[1].mesh, emmenes: loinDeChezLui, maj, placer, proches };
 }
 
 /** Pièce du décor : après `renversables`, qui laisse `d.props`. */
 export function deuxRoues(d: Decor): void {
   const r = batirDeuxRoues(d.props);
-  d.deuxRoue = r.placer; d.scene.add(r.loin, r.pres); d.maj.push((t, px, py) => { r.maj(t, px, py); });
+  d.deuxRoue = r.placer; d.scene.add(r.loin, r.pres, r.emmenes); d.maj.push((t, px, py) => { r.maj(t, px, py); });
 }

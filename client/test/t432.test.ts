@@ -21,7 +21,7 @@ describe('T432 : ce que le décor envoie', () => {
   const avant = (m: THREE.Mesh) => m.onBeforeRender(M.renderer, S, cam, m.geometry, m.material as THREE.Material, vide), apres = (m: THREE.Mesh) => m.onAfterRender(M.renderer, S, cam, m.geometry, m.material as THREE.Material, vide);
   const parties = (m: THREE.Mesh) => { avant(m); const N = m.geometry.index?.count ?? m.geometry.attributes.position.count, l = suitesDe(m).filter(q => q[1] > 0).map(([d, n]) => [d, Math.min(N, d + n)]); apres(m); return l; };
   const envoyes = (m: THREE.Mesh) => parties(m).reduce((n, [d, z]) => n + (z - d) / 3, 0);
-  const compter = () => { let tri = 0; S.traverseVisible(o => { const m = o as THREE.InstancedMesh; if (!m.isMesh || /^(foule|proche|accessoires|lot-)/.test(m.name) || m.frustumCulled && !champ.intersectsObject(m)) return;
+  const compter = () => { let tri = 0; S.traverseVisible(o => { const m = o as THREE.InstancedMesh; if (!m.isMesh || !(m.layers.mask & 1) || /^(foule|proche|accessoires|lot-)/.test(m.name) || m.frustumCulled && !champ.intersectsObject(m)) return;
     avant(m); const n = m.isInstancedMesh && suitesDe(m).length < 2 ? m.count : 1, N = m.geometry.index?.count ?? m.geometry.attributes.position.count; tri += suitesDe(m).reduce((s, [d, k]) => s + Math.max(0, Math.min(N, d + k) - d) / 3, 0) * n; apres(m); }); return tri; };
   const VUES = [[78, -64, 135], [72, -72, 135], [-70, -30, 0], [56, 168, 270]];
   beforeAll(async () => { await import('../src/jeu/crochets'); M = await import('../src/jeu/monde'); await import('../src/jeu/rendu'); S = M.scene;  PIECE_LOIN.R = (await import('../src/scene')).PIECE_LOIN.R; M.world.hater();
@@ -49,7 +49,10 @@ describe('T432 : ce que le décor envoie', () => {
     beforeAll(async () => { const nuit = await import('../src/decor/nuit'); nuit.basculerNuit(S, M.renderer, true); }, 120000);
     // mesuré le 26 déc. sur cette branche sans les corps des gens (210 099, 218 713, 204 694, 227 263), plus 1 % ; sans les fenêtres : au-dessus
     // T433 : 206 429 et 217 159 pour les deux premières, les trois voitures du départ garées ailleurs (Noël : 206 895 et 209 439)
-    const PLAFOND = [208500, 219300, 201600, 223700];
+    // T501 : 202 220 pour la troisième (deux barrières de plus, bordures, rue de Rivoli et quai derrière elles) ; 225 271 pour la dernière ; 208 632 et 219 324 pour les deux premières, 231 817 et 235 071 à Noël, avec la rue de T502 ; plus 1 %
+    // T1080, 30 déc. : 240 580 pour la dernière, plus 1 %. Deux voitures garées à 10 et 12 m y sont passées du modèle intermédiaire au modèle détaillé
+    // (demande du propriétaire : mêmes distances que la circulation) ; temps d'image de cette vue mesuré à +3,3 % (rendu logiciel, 16 paires)
+    const PLAFOND = [210700, 221500, 204200, 242900];
     it('plafond du décor des vues les plus lourdes', () => {
       const avec: number[] = [], sans: number[] = [];
       for (const [x, y, d] of VUES) { FENETRE.active = false; viser(x, y, d); sans.push(compter()); FENETRE.active = true; viser(x, y, d); avec.push(compter()); }
@@ -87,7 +90,7 @@ describe('T432 : ce que le décor envoie', () => {
   it('Noël : plafond, et une plaque du stand posée en jeu est dessinée', async () => {
     const noel = await import('../src/decor/noel'), nuit = await import('../src/decor/nuit'); nuit.basculerNuit(S, M.renderer, false); noel.basculerNoel(S, M.renderer, true);
     // patinoire (cannes, sapins, statues, bonshommes, rennes, animaux de loin cachés) : 229 289 et 232 673 mesurés, plus 1 %
-    const avec: number[] = [], sans: number[] = [], PLAFOND = [231600, 235000];
+    const avec: number[] = [], sans: number[] = [], PLAFOND = [234100, 237400];
     for (const [x, y, d] of VUES.slice(0, 2)) { FENETRE.active = false; viser(x, y, d); sans.push(compter()); FENETRE.active = true; viser(x, y, d); avec.push(compter()); }
     dire('Noël', sans.join(' '), '→', avec.join(' ')); avec.forEach((n, k) => { expect(n).toBeLessThanOrEqual(PLAFOND[k]); expect(sans[k]).toBeGreaterThan(PLAFOND[k]); });
     const l = S.getObjectByName('noel-stade-cibles') as THREE.Mesh, p = l.geometry.attributes.position, bouge: number[] = [], y0 = Array.from({ length: p.count }, (_, i) => p.getY(i)); noel.cacher(2, true);

@@ -1,0 +1,19 @@
+{
+ "//": "Écrit par lieu.py elysees --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-1465, -50, -997, 45],
+ "liste": [
+  {"osm": "r1086118", "nom": "Hôtel de la Païva", "genre": "monument", "x": -1075, "y": -67, "dist": 0, "vu": "oui", "facade": 33, "rang": 1},
+  {"osm": "w372826821", "nom": "galerie marchande", "genre": "grand magasin", "x": -1434, "y": 77, "dist": 0, "vu": "oui", "facade": 55, "rang": 2},
+  {"osm": "n2680556680", "nom": "boutique", "genre": "enseigne", "x": -1445, "y": -40, "dist": 0, "vu": "oui", "facade": 53, "rang": 2},
+  {"osm": "w373232615", "nom": "galerie marchande", "genre": "grand magasin", "x": -1362, "y": 88, "dist": 0, "vu": "oui", "facade": 32, "rang": 2},
+  {"osm": "n843477435", "nom": "restaurant", "genre": "enseigne", "x": -1227, "y": -42, "dist": 0, "vu": "oui", "facade": 17, "rang": 2},
+  {"osm": "n4533627787", "nom": "Champs Élysées", "genre": "curiosité", "x": -1299, "y": 23, "dist": 0, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n6362566178", "nom": "grand magasin", "genre": "grand magasin", "x": -1223, "y": 52, "dist": 1, "vu": "oui", "facade": 149, "rang": 2},
+  {"osm": "n3980268298", "nom": "boutique, 68 Avenue des Champs-Élysées", "genre": "enseigne", "x": -1319, "y": 39, "dist": 1, "vu": "oui", "facade": 17, "rang": 2},
+  {"osm": "n9937755659", "nom": "galerie marchande", "genre": "grand magasin", "x": -1030, "y": 38, "dist": 2, "vu": "oui", "facade": 46, "rang": 2},
+  {"osm": "w1307590480", "nom": "banque", "genre": "enseigne", "x": -1307, "y": -74, "dist": 11, "vu": "oui", "facade": 22, "rang": 2},
+  {"osm": "n7070741745", "nom": "hôtel, 128 Rue La Boétie", "genre": "hôtel", "x": -1273, "y": 64, "dist": 1, "vu": "oui", "facade": 37, "rang": 3},
+  {"osm": "n597414066", "nom": "hôtel, 70 Avenue des Champs-Élysées", "genre": "hôtel", "x": -1334, "y": 50, "dist": 1, "vu": "oui", "facade": 13, "rang": 3},
+  {"osm": "n829202986", "nom": "Le Lincoln", "genre": "cinéma", "x": -1428, "y": -65, "dist": 11, "vu": "oui", "facade": 20, "rang": 3},
+  {"osm": "n828728726", "nom": "hôtel", "genre": "hôtel", "x": -1124, "y": 69, "dist": 20, "vu": "non", "facade": 5, "rang": 3}
+ ]
+}

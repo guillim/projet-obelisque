@@ -1,0 +1,15 @@
+{
+ "//": "Écrit par lieu.py quai --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [103, -186, 591, -155],
+ "liste": [
+  {"osm": "w63564188", "nom": "Hôtel de Seignelay", "genre": "monument", "x": 260, "y": -412, "dist": 206, "vu": "oui", "facade": 36, "rang": 1},
+  {"osm": "w200164069", "nom": "Port des Tuileries", "genre": "connu", "x": 357, "y": -189, "dist": 0, "vu": "oui", "facade": 1595, "rang": 2},
+  {"osm": "w176396897", "nom": "Passerelle Léopold-Sédar-Senghor", "genre": "ouvrage", "x": 413, "y": -255, "dist": 0, "vu": "oui", "facade": 306, "rang": 2},
+  {"osm": "w203344195", "nom": "Port de Solférino", "genre": "connu", "x": 456, "y": -315, "dist": 100, "vu": "oui", "facade": 1540, "rang": 2},
+  {"osm": "n4896853295", "nom": "Thomas Jefferson", "genre": "monument", "x": 407, "y": -329, "dist": 144, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "r1002192", "nom": "Palais de la Légion d'Honneur", "genre": "classé", "x": 489, "y": -404, "dist": 161, "vu": "oui", "facade": 224, "rang": 2, "aussi": ["Musée de la Légion d'Honneur et des Ordres de Chevalerie"]},
+  {"osm": "w63564092", "nom": "Fondation Charles de Gaulle", "genre": "classé", "x": 437, "y": -466, "dist": 273, "vu": "oui", "facade": 15, "rang": 2},
+  {"osm": "r1020065", "nom": "Hôtel de Rochechouart", "genre": "classé", "x": 403, "y": -859, "dist": 631, "vu": "oui", "facade": 34, "rang": 2},
+  {"osm": "w96156251", "nom": "Lion au serpent", "genre": "œuvre", "x": 245, "y": -149, "dist": 6, "vu": "non", "facade": 6, "rang": 3},
+  {"osm": "w63564054", "nom": "boutique", "genre": "culture", "x": 207, "y": -376, "dist": 170, "vu": "oui", "facade": 22, "rang": 3}
+ ]
+}

@@ -3,13 +3,16 @@ docs/details-augustin.md. Constructeur `augustin` ; pièces en plus dans `style.
 import math
 
 import atlas_monuments as AT
+import atlas_serre as AS
+import caches as CA
 import cavaliere as CV
+import cercle as CR
 import croisee as C
 import monuments as MO
 import zones_tuileries_statues as ST
 from copies import modele
 from mobilier_jardin import banc
-from repere import Repere
+from repere import Repere, bandes, dedans
 from sol_jardin import GRAIN_SABLE
 
 FER = (44, 52, 48)
@@ -20,7 +23,9 @@ def construire(nom, fiche):
     import json, os
     f = os.path.join(C.B.DONNEES, nom + '.json')
     if not os.path.exists(f): raise SystemExit('relevé absent : python3 tools/lieux/lieu.py %s --releve' % nom)
-    return Augustin(nom, fiche, json.load(open(f, encoding='utf-8'))).rendre()
+    sim, vie, mailles, textures, mats, *reste = Augustin(nom, fiche, json.load(open(f, encoding='utf-8'))).rendre(); mats = [k for k in mats if any(e['mat'] == k['nom'] for e in mailles) or k['nom'] in ('z-sol', 'z-platane')]; la = {t for k in mats for t in k['tex'].values()}
+    mailles = CA.retirer(nom, mailles)                                         # T570
+    return (sim, vie, mailles, AS.serrer(mailles, [t for t in textures if t['nom'] in la or not t['nom'].startswith('route')], fiche['paquet']['style']['atlas_vide']), mats, *reste)
 
 
 class Augustin(C.Croisee):
@@ -31,6 +36,17 @@ class Augustin(C.Croisee):
         """Le solide d'un corps de bâtiment et son ombre au sol (`ombre` : une autre hauteur, 0 pour aucune)."""
         R.solide((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, 'zone-pavillon', h); h = h if ombre is None else ombre
         if h: self.ombre_poly([R.p(x0, y0), R.p(x1, y0), R.p(x1, y1), R.p(x0, y1)], h)
+
+    def _edifice(self, v, dessin):
+        """T554 : un édifice notable à l'emprise du relevé (`dans` : un point de son immeuble), sa masse pour les ombres, ses pieds de mur."""
+        p = self.p; c = [tuple(q) for q in p.immeubles[next(i for i in p.exclus if dedans(p.immeubles[i][0], *v['dans'][0]))][0]]
+        for xm, a, b in bandes(c, 1.5, min(q[0] for q in c), max(q[0] for q in c)): self.O.boite(xm - 0.75, a + 0.9, xm + 0.75, b - 0.9, 0, v['haut'])
+        self.ombre_poly(c, v['haut'])
+        for x0, y0, x1, y1 in dessin(self.TM, v, c): l = math.dist((x0, y0), (x1, y1)); self.murs_sol.append((x0, y0, x1, y1, (y1 - y0) / l, (x0 - x1) / l))
+
+    def v_cercle(self, v): self._edifice(v, CR.cercle)
+
+    def v_caserne(self, v): self._edifice(v, CR.caserne)
 
     def p_eglise(self, q):
         R = self.TM.R = self._place(q); MO.eglise(self.TM)
@@ -86,8 +102,11 @@ class Augustin(C.Croisee):
         self.st = {**self.st, 'pieces': [q for q in self.st.get('pieces', []) if q['genre'] != 'grille']}; super().clore()
 
     def fermer_rue(self, u, w):
-        """La barrière basse de la rue du Havre d'un bout à l'autre, trottoirs compris : quatre fois moins de triangles que des potelets."""
-        C.GA.barriere(Repere(self.F, *u, math.atan2(w[1] - u[1], w[0] - u[0]), self.solide), math.dist(u, w), pas=2.6)
+        """La barrière basse de la rue du Havre d'un bout à l'autre, trottoirs compris : quatre fois moins de triangles que des potelets.
+        T570 : sa seule face visible, celle de l'aire, sous les commerces du boulevard."""
+        L = math.dist(u, w); n = ((u[1] - w[1]) / L, (w[0] - u[0]) / L); m = ((u[0] + w[0]) / 2, (u[1] + w[1]) / 2); ici = lambda s: any(C.B.PLN.dans_boite(b, m[0] - q * n[0], m[1] - q * n[1], 0) for b in self.aire for q in (s, 2.5 * s))
+        if not ici(1.2) and ici(-1.2): u, w = w, u
+        C.GA.barriere(Repere(self.F, *u, math.atan2(w[1] - u[1], w[0] - u[0]), self.solide), L, pas=2.6, dos=False)
 
     def peindre_sol(self):
         self.p.herbe |= self.p.masque(self.gazons); super().peindre_sol(); Fe, p = self.Fe, self.p; s = Fe.lire(p, p.masque(self.st.get('sable', [])) & ~p.herbe)

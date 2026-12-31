@@ -1,0 +1,289 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {
+   "osm": "r1086118",
+   "nom": "Hôtel de la Païva",
+   "x": -1075,
+   "y": -67,
+   "rang": 1,
+   "etat": "fait",
+   "traits": [
+    "rez-de-chaussée à refends et cinq arcades en plein cintre, porte de chêne au milieu",
+    "étage noble à six colonnes engagées, baies cintrées, médaillons aux écoinçons, niches à statue aux deux bouts",
+    "avant-corps de trois travées à balcon, entablement à modillons et balustrade, comble d'ardoise en retrait"
+   ],
+   "sources": [
+    "de mémoire, sans photo relue (les sites de photos libres ne sont pas joignables depuis l'atelier) : à comparer à une photo"
+   ],
+   "tache": "T628",
+   "cout": "948 triangles, 0 appel, 0 Mio (pièces peintes dans l'atlas des façades)",
+   "piece": "tools/lieux/commun/hotel_paiva.py def monter"
+  },
+  {
+   "osm": "w372826821",
+   "nom": "galerie marchande",
+   "x": -1434,
+   "y": 77,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "entrée à son nom de jeu",
+    "devanture à sa teinte",
+    "enseigne sur le bandeau"
+   ],
+   "sources": [
+    "https://fr.wikipedia.org/wiki/Avenue_des_Champs-%C3%89lys%C3%A9es (de mémoire, non relu)"
+   ],
+   "tache": "T611",
+   "cout": "1 500 triangles (estimé)"
+  },
+  {
+   "osm": "n2680556680",
+   "nom": "boutique",
+   "x": -1445,
+   "y": -40,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "entrée à son nom de jeu",
+    "devanture à sa teinte",
+    "enseigne sur le bandeau"
+   ],
+   "sources": [
+    "https://fr.wikipedia.org/wiki/Avenue_des_Champs-%C3%89lys%C3%A9es (de mémoire, non relu)"
+   ],
+   "tache": "T611",
+   "cout": "1 500 triangles (estimé)"
+  },
+  {
+   "osm": "w373232615",
+   "nom": "galerie marchande",
+   "x": -1362,
+   "y": 88,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "entrée à son nom de jeu",
+    "devanture à sa teinte",
+    "enseigne sur le bandeau"
+   ],
+   "sources": [
+    "https://fr.wikipedia.org/wiki/Avenue_des_Champs-%C3%89lys%C3%A9es (de mémoire, non relu)"
+   ],
+   "tache": "T611",
+   "cout": "1 500 triangles (estimé)"
+  },
+  {
+   "osm": "n843477435",
+   "nom": "restaurant",
+   "x": -1227,
+   "y": -42,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "entrée à son nom de jeu",
+    "devanture à sa teinte",
+    "enseigne sur le bandeau"
+   ],
+   "sources": [
+    "https://fr.wikipedia.org/wiki/Avenue_des_Champs-%C3%89lys%C3%A9es (de mémoire, non relu)"
+   ],
+   "tache": "T611",
+   "cout": "1 500 triangles (estimé)"
+  },
+  {
+   "osm": "n4533627787",
+   "nom": "Champs Élysées",
+   "x": -1299,
+   "y": 23,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "entrée à son nom de jeu",
+    "devanture à sa teinte",
+    "enseigne sur le bandeau"
+   ],
+   "sources": [
+    "https://fr.wikipedia.org/wiki/Avenue_des_Champs-%C3%89lys%C3%A9es (de mémoire, non relu)"
+   ],
+   "tache": "T611",
+   "cout": "1 500 triangles (estimé)"
+  },
+  {
+   "osm": "n6362566178",
+   "nom": "grand magasin",
+   "x": -1223,
+   "y": 52,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "entrée à son nom de jeu",
+    "devanture à sa teinte",
+    "enseigne sur le bandeau"
+   ],
+   "sources": [
+    "https://fr.wikipedia.org/wiki/Avenue_des_Champs-%C3%89lys%C3%A9es (de mémoire, non relu)"
+   ],
+   "tache": "T611",
+   "cout": "1 500 triangles (estimé)"
+  },
+  {
+   "osm": "n3980268298",
+   "nom": "boutique, 68 Avenue des Champs-Élysées",
+   "x": -1319,
+   "y": 39,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "entrée à son nom de jeu",
+    "devanture à sa teinte",
+    "enseigne sur le bandeau"
+   ],
+   "sources": [
+    "https://fr.wikipedia.org/wiki/Avenue_des_Champs-%C3%89lys%C3%A9es (de mémoire, non relu)"
+   ],
+   "tache": "T611",
+   "cout": "1 500 triangles (estimé)"
+  },
+  {
+   "osm": "n9937755659",
+   "nom": "galerie marchande",
+   "x": -1030,
+   "y": 38,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "entrée à son nom de jeu",
+    "devanture à sa teinte",
+    "enseigne sur le bandeau"
+   ],
+   "sources": [
+    "https://fr.wikipedia.org/wiki/Avenue_des_Champs-%C3%89lys%C3%A9es (de mémoire, non relu)"
+   ],
+   "tache": "T611",
+   "cout": "1 500 triangles (estimé)"
+  },
+  {
+   "osm": "w1307590480",
+   "nom": "banque",
+   "x": -1307,
+   "y": -74,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "entrée à son nom de jeu",
+    "devanture à sa teinte",
+    "enseigne sur le bandeau"
+   ],
+   "sources": [
+    "https://fr.wikipedia.org/wiki/Avenue_des_Champs-%C3%89lys%C3%A9es (de mémoire, non relu)"
+   ],
+   "tache": "T611",
+   "cout": "1 500 triangles (estimé)"
+  },
+  {
+   "osm": "n7070741745",
+   "nom": "hôtel, 128 Rue La Boétie",
+   "x": -1273,
+   "y": 64,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "https://fr.wikipedia.org/wiki/Avenue_des_Champs-%C3%89lys%C3%A9es (de mémoire, non relu)"
+   ],
+   "raison": "façade courante au relevé, seule une porte la signale"
+  },
+  {
+   "osm": "n597414066",
+   "nom": "hôtel, 70 Avenue des Champs-Élysées",
+   "x": -1334,
+   "y": 50,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "https://fr.wikipedia.org/wiki/Avenue_des_Champs-%C3%89lys%C3%A9es (de mémoire, non relu)"
+   ],
+   "raison": "façade courante au relevé, seule une porte la signale"
+  },
+  {
+   "osm": "n829202986",
+   "nom": "Le Lincoln",
+   "x": -1428,
+   "y": -65,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "https://fr.wikipedia.org/wiki/Avenue_des_Champs-%C3%89lys%C3%A9es (de mémoire, non relu)"
+   ],
+   "raison": "façade courante au relevé, seule une porte la signale"
+  },
+  {
+   "osm": "n828728726",
+   "nom": "hôtel",
+   "x": -1124,
+   "y": 69,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "https://fr.wikipedia.org/wiki/Avenue_des_Champs-%C3%89lys%C3%A9es (de mémoire, non relu)"
+   ],
+   "raison": "façade courante au relevé, seule une porte la signale"
+  },
+  {
+   "nom": "Immeuble Guerlain, 68",
+   "x": -1319,
+   "y": 35,
+   "rang": 2,
+   "etat": "à faire",
+   "tache": "T611",
+   "cout": "1 500 triangles (estimé)",
+   "traits": [
+    "façade de pierre de 1913",
+    "hautes baies en arcade",
+    "devanture sombre et dorée"
+   ],
+   "sources": [
+    "https://fr.wikipedia.org/wiki/Avenue_des_Champs-%C3%89lys%C3%A9es (de mémoire, non relu)"
+   ]
+  },
+  {
+   "nom": "Hôtel Claridge et ses arcades, 74-78",
+   "x": -1345,
+   "y": 35,
+   "rang": 2,
+   "etat": "à faire",
+   "tache": "T611",
+   "cout": "1 500 triangles (estimé)",
+   "traits": [
+    "grande façade de palace",
+    "galerie marchande en arcades au rez-de-chaussée",
+    "balcons filants"
+   ],
+   "sources": [
+    "https://fr.wikipedia.org/wiki/Avenue_des_Champs-%C3%89lys%C3%A9es (de mémoire, non relu)"
+   ]
+  },
+  {
+   "nom": "Vitrine automobile, 53",
+   "x": -1264,
+   "y": -37,
+   "rang": 2,
+   "etat": "à faire",
+   "tache": "T611",
+   "cout": "1 500 triangles (estimé)",
+   "traits": [
+    "très haute devanture vitrée",
+    "voiture exposée",
+    "bandeau noir"
+   ],
+   "sources": [
+    "https://fr.wikipedia.org/wiki/Avenue_des_Champs-%C3%89lys%C3%A9es (de mémoire, non relu)"
+   ]
+  }
+ ]
+}

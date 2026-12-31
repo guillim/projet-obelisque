@@ -67,7 +67,7 @@ export const UNITES: readonly Unite[] = [
   { nom: 'reglage', etape: 'reglage', genre: 'graphique', ms: 210, poids: 300, max: 1500, retenue: 4500 },
   { nom: 'lieu', etape: 'reglage', genre: 'horloge', ms: 0, max: LIEU_MAX_MS },
 ];
-// photos, ciel et personnes, compressés en route (textures-hd.md, test/paquets-poids.test.mjs)
+// photos, ciel et personnes, compressés en route (textures-hd.md)
 const PAQUETS_OCTETS = 6.8e6;
 const CLE = 'obelisque.charge', BLOC = location.hash === '#test';
 const t = () => performance.now();

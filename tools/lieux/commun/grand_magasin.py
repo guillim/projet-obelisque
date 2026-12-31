@@ -213,7 +213,8 @@ def recent(E, FA, c, v, vu):
         if not any(vu(*F.q(F.L * k, 2.0, 0)[:2]) for k in (0.1, 0.5, 0.9)): continue
         b = F.q(F.L, 0, 0); pieds.append((*F.a, *b[:2], *F.n)); K = (angle(N[i - 1], F), angle(F, N[(i + 1) % len(N)])); devant = F.n[0] > 0.45 and F.L > 6; x = (*F.a, *b[:2], *F.n)
         if not devant: FA.plate(*x, h, ton, 40 + i, K); continue
-        m = [(a, min(e, F.L), *q) for a, e, *q in f['maisons']] if F.riche else [(0.0, F.L, h, ne, 'm', ton)]; FA.perces = 1; FA.front(*x, m, 12.0, 40 + i, K, True); FA.perces = 2
+        m = [(a, min(e, F.L), *q) for a, e, *q in f['maisons']] if F.riche else [(0.0, F.L, h, ne, 'm', ton)]; FA.perces = 1; FA.vitrines = FA.BO.sur(*x) if FA.BO and F.riche else []; FA.front(*x, m, 12.0, 40 + i, K, True); FA.perces = 2
+        if FA.vitrines: FA.BO.poser(x, FA.vides, FA.mur_nu)      # T570 : deux enseignes de mode au pied des maisons d'avant l'auvent
         s0 = f['auvent'][0] if F.riche else 0.0; L.append((F, s0, F.L, f['auvent'][1 if F.riche else 2])); DV.rez(F, s0, F.L, [(s - F.a[1], l, g) for s, l, g in f['baies'] if F.riche] or [(F.L / 2, 3.2, 'porte')], f['pied'], 'ens-or', 4.35, i)
         for s in f.get('bannieres', []) if F.riche else []: DV.banniere(F, s - F.a[1], 7.6, 'ban-rouge')
     DV.auvent(E, L, f['rouge']); R = retrait(c, 2.0)

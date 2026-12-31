@@ -6,7 +6,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { banc, marcheur, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { COUCHES } from '../src/personnages/registre';
 import { FERME, OS_AVANT_BRAS, OS_MAINS, PAR_MAIN, POING_GLSL, VITESSE, V_COURSE, V_MARCHE, fermerPoing, mesurerPoing, poing } from '../src/personnages/poing';
 import { ENJAMBER } from '@shared/escalade';

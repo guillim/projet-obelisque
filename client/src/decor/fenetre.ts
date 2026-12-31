@@ -60,14 +60,14 @@ function mesurer(f: Fenetre, b: number, p: ArrayLike<number>, idx: ArrayLike<num
 }
 
 // --- Suites : ce qui part, en indices [début, fin[, dans l'ordre de la liste ---
-const RUNS = 512, S0 = new Int32Array(RUNS), S1 = new Int32Array(RUNS); let ns = 0;
+const RUNS = 512, S0 = new Int32Array(RUNS), S1 = new Int32Array(RUNS), DUR = new Uint8Array(RUNS); let ns = 0, mur = false;
 const envoi = { d: new Int32Array(SUITES), n: new Int32Array(SUITES), i: new Int32Array(SUITES).fill(1) };
-/** Ajoute [a, z[ aux suites ; tout près de la précédente, il la prolonge. */
-function suite(a: number, z: number): void { if (ns && a - S1[ns - 1] <= TROU * 3) S1[ns - 1] = z; else if (ns < RUNS) { S0[ns] = a; S1[ns++] = z; } else S1[ns - 1] = z; }
+/** Ajoute [a, z[ aux suites ; tout près de la précédente, il la prolonge, sauf par-dessus une partie qui ne se dessine pas (`mur`, noté dans `DUR`). */
+function suite(a: number, z: number): void { const dur = mur; mur = false; if (ns && !dur && a - S1[ns - 1] <= TROU * 3) S1[ns - 1] = z; else if (ns < RUNS) { S0[ns] = a; DUR[ns] = +dur; S1[ns++] = z; } else S1[ns - 1] = z; }
 /** Au plus SUITES suites : les plus petits trous sont bouchés. */
 function serrer(): void {
-  while (ns > SUITES) { let t = 1, m = Infinity; for (let k = 1; k < ns; k++) { const e = S0[k] - S1[k - 1]; if (e < m) { m = e; t = k; } }
-    S1[t - 1] = S1[t]; for (let k = t + 1; k < ns; k++) { S0[k - 1] = S0[k]; S1[k - 1] = S1[k]; } ns--; }
+  while (ns > SUITES) { let t = 0, m = Infinity; for (let k = 1; k < ns; k++) { const e = S0[k] - S1[k - 1]; if (!DUR[k] && e < m) { m = e; t = k; } } if (!t) return;
+    S1[t - 1] = S1[t]; for (let k = t + 1; k < ns; k++) { S0[k - 1] = S0[k]; S1[k - 1] = S1[k]; DUR[k - 1] = DUR[k]; } ns--; }
 }
 interface MultiDessin { multiDrawElementsInstancedWEBGL(mode: number, nb: Int32Array, o0: number, type: number, debuts: Int32Array, o1: number, inst: Int32Array, o2: number, n: number): void }
 /** Les suites que le maillage va dessiner (essais, mesures), lues entre `onBeforeRender` et `onAfterRender`. */
@@ -81,7 +81,7 @@ function parSuites(m: THREE.Mesh, choisir: (cam: THREE.Camera, d: number, n: num
   const exemplaires = (n: number) => { if (im.isInstancedMesh) im.count = n; else g.instanceCount = n; };
   const avant = (cam: THREE.Camera, dos: boolean) => {
     if (!FENETRE.active) return;
-    d0 = g.drawRange.start; n0 = g.drawRange.count; pose = true; enCours = m; ns = 0; choisir(cam, d0, n0, dos); serrer();
+    d0 = g.drawRange.start; n0 = g.drawRange.count; pose = true; enCours = m; ns = 0; mur = false; choisir(cam, d0, n0, dos); serrer();
     // rien en vue : une plage au-delà de la liste, que Three.js écarte sans appel de dessin
     if (ns < 2) { g.drawRange.start = ns ? S0[0] : g.index!.count + 3; g.drawRange.count = ns ? S1[0] - S0[0] : 0; } else exemplaires(0);
   };
@@ -98,7 +98,7 @@ function parSuites(m: THREE.Mesh, choisir: (cam: THREE.Camera, d: number, n: num
 }
 
 /** Range les triangles de `m` et pose sa fenêtre. `coupes` : sommets où une partie commence (les triangles restent dans la leur) ; `bas` : hauteur
- *  jusqu'où le nuanceur peut descendre un sommet (balustrade qui monte du sol) ; `voit` : cette partie est-elle dessinée ? */
+ *  jusqu'où le nuanceur peut descendre un sommet (balustrade qui monte du sol) ; `voit` : cette partie est-elle dessinée ? (au plus SUITES − 1 parties : on n'enjambe jamais une partie absente) */
 export function fenetrer(m: THREE.Mesh, coupes: readonly number[] = [], bas = Infinity, voit?: (part: number) => boolean): void {
   const g = m.geometry, p = g.attributes.position.array, ix = g.index?.array, N = ix ? ix.length : p.length / 3, nt = N / 3, mat = m.material as THREE.Material;
   if (mat.transparent && mat.blending !== THREE.AdditiveBlending) throw new Error(`fenetrer : l'ordre des triangles compte dans « ${m.name} »`);
@@ -126,7 +126,8 @@ export function fenetrer(m: THREE.Mesh, coupes: readonly number[] = [], bas = In
     if (f.sales) { f.sales = false; for (let b = 0; b < nb; b++) if (f.sale[b]) { f.sale[b] = 0; mesurer(f, b, g.attributes.position.array, idx); } }
     W.copy(m.matrixWorld); if (un) W.multiply(un); M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(W); plans();
     dos &&= W.determinant() > 0; if (dos) OEIL.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(W.invert());
-    const D = f.debuts, z = Math.min(N, d + n); for (let b = 0; b < nb; b++) if (D[b] >= d && D[b] < z && (!voit || voit(f.part[b])) && enVue(f.boites, b) && !(dos && deDos(f, b))) suite(D[b], Math.min(D[b + 1], z)); });
+    const D = f.debuts, z = Math.min(N, d + n); for (let b = 0; b < nb; b++) { if (voit && !voit(f.part[b])) { mur = true; continue; }
+      if (D[b] >= d && D[b] < z && enVue(f.boites, b) && !(dos && deDos(f, b))) suite(D[b], Math.min(D[b + 1], z)); } });
 }
 /** `n` sommets de `g` réécrits à partir de `de` : leurs blocs seront remesurés avant le prochain dessin. */
 export function elargir(g: THREE.BufferGeometry, de: number, n: number): void {

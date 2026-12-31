@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { makeCrowd } from '@shared/concert';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { fichierPaquet } from './paquet-commite';
 import { inflateRaw } from '../src/blob';
 import { viserSujet, sujetVise } from '../src/decor/efface';
@@ -90,7 +90,7 @@ describe('cheveux', () => {
     const scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(), new THREE.DirectionalLight());
     const sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
     matProche(cartesAttente(), new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType), true, false, scene, modele('h3'), 3).onBeforeCompile(sh as never, null as never);
-    const f = sh.fragmentShader; expect(f).toContain('if ( gChev > 0.02 ) lireMeche( vRepos, pxM );'); expect(f.match(/textureLod\( uMeches/g)!.length).toBe(2);
+    const f = sh.fragmentShader; expect(f).toContain('lireMeche( vRepos, pxM );'); expect(f.match(/textureLod\( uMeches/g)!.length).toBe(3); expect(f).toContain('bool brin = vMapUv.x > 1.5;');
     expect(f.indexOf('float pxM')).toBeLessThan(f.indexOf('#include <alphatest_fragment>')); expect(f).toContain('if ( gChev > 0.0 ) reflectedLight.directDiffuse += refletMeche(');
     expect(sh.uniforms.uCoiffe.value.z).toBe(1); expect(sh.uniforms.uMeches.value).toBeTruthy();
   });

@@ -2,15 +2,11 @@
 // l'église d'après le relevé (traversées, piste cyclable, voie du parc souterrain, peinture au pli de la feuille de sol), second
 // ton de pierre. Lu dans le paquet publié, sans navigateur.
 import { describe, expect, it } from 'vitest';
-import fs from 'node:fs';
-import path from 'node:path';
-import { ZONES, nomPaquet } from '../../shared/zones';
-import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
+import { rueEtPlace } from './blocs-zone.mjs';
 import * as THREE from 'three';
 import { peintureMaterial } from '../src/decor/peinture';
 
-const CAT = ZONES.find(z => z.nom === 'royale'), texte = fs.readFileSync(path.resolve(import.meta.dirname, '../public/zones', nomPaquet(CAT)), 'utf8');
-const paquet = lirePaquet(await decompresser(deBase64(texte)), CAT, texte.length);
+const { CAT, paquet } = await rueEtPlace();
 const maille = nom => paquet.mailles.find(m => m.nom === nom), mat = nom => paquet.mats.find(m => m.nom === nom);
 const MOBILIER = ['royale-mobilier', 'royale-mobilier-no', 'royale-mobilier-ne'], BARAQUES = [[540, 546], [557, 571], [574, 581], [584, 599], [601, 616]];
 /** Sommets du mobilier (x, y de la simulation, hauteur) dans une boîte. */
@@ -39,7 +35,7 @@ describe('T302 : place de la Madeleine, troisième partie', () => {
       l: Math.hypot(P[i * 3 + 3] - P[i * 3], P[i * 3 + 5] - P[i * 3 + 2]), tuile: Math.floor(U[i * 2 + 5] * 4), c: [C[i * 3 + 6], C[i * 3 + 7], C[i * 3 + 8]].map(v => Math.round(v * 20)).join() });
     return r; };
   it('B652 : les fleurs sont des cartes découpées sur la feuille des platanes, plus larges que l\u2019écart des seaux, de quatre variétés', () => {
-    const t = paquet.tex.find(q => q.nom === 'feuilles'); expect([t.l, t.h]).toEqual([512, 256]); expect(paquet.tex.length).toBe(9); expect(paquet.mailles.filter(m => !/^(loin|porte)-/.test(m.nom)).length).toBe(23);
+    const t = paquet.tex.find(q => q.nom === 'feuilles'); expect([t.l, t.h]).toEqual([512, 256]); expect(paquet.tex.length).toBe(12); expect(paquet.mailles.filter(m => !/^(loin|porte)-/.test(m.nom)).length).toBe(24);   // T566 : les trois maillages et textures des commerces
     // aucune carte de fleurs dans la rue ni à l'ouest hors des parterres : les touffes des arbres ne débordent pas sur la colonne des gerbes
     expect(gerbes('royale-platanes').length).toBe(0); expect(gerbes('royale-platanes-no').every(g => g.y < 506 && g.x > -18)).toBe(true);
     const est = gerbes('royale-platanes-ne');
@@ -83,6 +79,15 @@ describe('T302 : place de la Madeleine, troisième partie', () => {
     for (const q of paquet.sim.solides) if (q !== s[0]) expect(Math.abs(q.x + 43.7) < 1.7 + q.hw && Math.abs(q.y - 632.5) < 15.5 + q.hh, `${q.tag} (${q.x} ; ${q.y})`).toBe(false);
     for (const m of paquet.vie.mobilier) if (m[0] === 'banc') expect(Math.abs(m[1] + 43.7) < 4.7 && Math.abs(m[2] - 632.5) < 15.5 + 3 + 1.5, `banc (${m[1]} ; ${m[2]})`).toBe(false);
     expect(meuble('kiosque', -39.6, 641.5)).toBe(true);
+  });
+
+  it('B651 (T1022) : au bout de la voie de service la dalle descend à la chaussée par un bateau de granit', () => {
+    const P = dans(-45.5, -41.4, 647.9, 648.8, 0, 0.3);
+    // le haut du plan au bord de la dalle, son bas 70 cm plus au nord au ras de la chaussée, sur la largeur de la voie
+    for (const [y, haut] of [[648, true], [648.7, false]]) {
+      const l = P.filter(p => Math.abs(p[1] - y) < 0.01 && (haut ? p[2] > 0.1 : p[2] < 0.03));
+      expect(Math.max(...l.map(p => p[0])) - Math.min(...l.map(p => p[0]))).toBeGreaterThan(2.9);
+    }
   });
 
   it('au nord de l\u2019église, ce que le relevé donne : candélabres, feux et potelets des traversées, arceaux, bouche de métro', () => {

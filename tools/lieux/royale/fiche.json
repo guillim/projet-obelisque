@@ -1,12 +1,21 @@
 {
   "//": {
     "murs": "les flancs des palais sont à |x| = 10,69 jusqu'à y = 194,8, puis le mur à 11,4 : sans eux le corps entrait de 0,5 à 0,9 m",
-    "ecran": "baies, chacune juste avant que l'aire ne s'élargisse : bord de la place et fin des flancs des palais (y = 172,5 et 194,3), carrefour Saint-Honoré (347), place de la Madeleine (454,5). Les façades font 19 m et plus."
+    "ecran": "baies, chacune juste avant que l'aire ne s'élargisse : bord de la place et fin des flancs des palais (y = 172,5 et 194,3), carrefour Saint-Honoré (347). Les façades font 19 m et plus."
   },
-  "rang": 1,
+  "rang": 0,
   "paquet": {
-    "version": 22,
+    "version": 30,
     "constructeur": "zones_royale",
+    "style": {"commerces": [
+      ["o", 213, 228.6, "maximin"], ["o", 240, 244, "belleroche4"], ["o", 244, 252, "minimin"], ["o", 255.5, 259, "miralune"], ["o", 259, 270.6, "christorelle"],
+      ["o", 270.7, 282.1, "laliane"], ["o", 282.2, 293.6, "bernardouin"], ["o", 301.3, 312.8, "lothaire"], ["o", 312.9, 320.4, "pompon"], ["o", 320.5, 332, "breitwald"],
+      ["o", 332.1, 335.8, "marliane"], ["o", 335.9, 347.4, "audemont"], ["e", 247.7, 251.4, "valombre"], ["e", 255.4, 270.6, "avilonne"], ["e", 270.7, 274.4, "herberine"],
+      ["e", 278.4, 289.8, "montclar"], ["e", 289.9, 297.4, "cadrandor"], ["e", 301.4, 308.9, "irolie"], ["e", 309, 312.7, "etoile"], ["e", 328.3, 347.4, "rolvix"],
+      ["o", 366, 385.6, "gucielli"], ["o", 386, 394, "brosch"], ["o", 394.4, 404.6, "gucielli"], ["o", 406, 413, "apcoton"], ["o", 415, 429.6, "chanterel"],
+      ["o", 429.8, 433.2, "porche"], ["o", 433.4, 442.9, "diaurel"], ["e", 365.8, 375.6, "wemperle"], ["e", 376, 386, "ladorinette"], ["e", 386.4, 391.8, "dentelle"],
+      ["e", 392.2, 397, "manivelle"], ["e", 397.4, 405, "rinelli"], ["e", 405.4, 415, "boisnoir"], ["e", 425, 438.6, "duetti"]
+    ]},
     "releve": {"bbox": [2.319, 48.8664, 2.328, 48.8722], "cadre": [-115, 115, 165, 640]},
     "osm_bbox": "2.3195,48.8668,2.3275,48.8716"
   },
@@ -19,15 +28,15 @@
     "y": 170.3,
     "nx": 0,
     "ny": 1,
-    "aire": [[0.2, 185.75, 11.4, 16.75], [0.25, 275, 14.15, 75.5], [0.25, 356.5, 26.15, 9], [0, 410.25, 21.4, 47.75], [-0.15, 558.5, 64.65, 103.5]],
+    "aire": [[0.2, 185.75, 11.4, 16.75], [0.25, 275, 14.15, 75.5], [0.25, 356.5, 26.15, 9], [0, 402.75, 21.4, 40.25]],
     "murs": [
       {"x": -11.6, "y": 183.4, "hw": 0.91, "hh": 11.4},
       {"x": 11.6, "y": 183.4, "hw": 0.91, "hh": 11.4},
       {"x": 11.95, "y": 197.15, "hw": 0.55, "hh": 2.35}
     ],
-    "carte": {"noms": [["Rue Royale", 0, 275], ["Place de la Madeleine", 0, 558]], "dessin": [["bati", 0, 561.7, 21.84, 51.5]]},
+    "carte": {"noms": [["Rue Royale", 0, 275]]},
     "remplace": ["royale-chaussee", "royale-murs", "royale-murs-dos", "royale-murs-ombre", "lointain-royale", "t210-massifs"],
-    "ecran": {"haut": 17, "baies": [[2.2, 11.4], [24, 11.4], [176.7, 14.4], [284.2, 21.4]]}
+    "ecran": {"haut": 17, "baies": [[2.2, 11.4], [24, 11.4], [176.7, 14.4]]}
   },
   "exports": {
     "ROYALE_MURS": {

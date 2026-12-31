@@ -1,4 +1,5 @@
 // T56a : mon personnage et les obstacles (règle dans shared/escalade.ts, commune à tous les corps).
+import { maPente, solDe } from './relief';
 import { ageGrimpe, AUCUN, elanGrimpe, lireGrimpe, makeGrimpe, marcherLaHaut, msgGrimpe, placeDuo, stepEscalade, tientLaHaut, tole, vueGrimpe, type Entour, type Grimpe, type Tole, type VoitureHaute, type VueGrimpe } from '@shared/escalade';
 import { makeGrimpeurs } from '@shared/comportements/grimpe';
 import { AI_N, ai, allCarStates, cars, DT, fleetModels, meBody, PED_N, pedSt, shown, walker, world } from './monde';
@@ -16,6 +17,8 @@ import { net, sendGrimpe } from '../net';
 import { nowMs } from './etat';
 
 export const maGrimpe = makeGrimpe();
+/** Écart de hauteur (m) admis pour un geste entre deux personnes sur une pente. */
+const MEME_PENTE = 1.5;
 const voitures: (VoitureHaute | null)[] = [];
 const cases: VoitureHaute[] = [];
 const gens: { x: number; y: number }[] = [];
@@ -39,6 +42,8 @@ export function majEntour(aPied: boolean): void {
 }
 /** Un pas ; true : l'escalade conduit mon corps (geste en cours, ou debout sur un obstacle). */
 export function escalader(mx: number, my: number, gene: boolean, fige: boolean): boolean {
+  // T594 : sur une pente, ni geste ni dessus : on y marche
+  if (maPente() > 0 && maGrimpe.mv === AUCUN) return false;
   entour.moi = walker;
   return stepEscalade(maGrimpe, meBody, mx, my, foot, entour, gene, DT, fige);
 }
@@ -46,16 +51,19 @@ export function escalader(mx: number, my: number, gene: boolean, fige: boolean):
 let hautZ = 0;
 const marcheHaut: typeof stepWalker = (s, mx, my, c, _cars, dt) => marcherLaHaut(s, hautZ, mx, my, c, entour, dt);
 /** Ce qui déplace ce corps pendant un câlin : la marche au sol, ou celle du dessus où il est (à appeler juste avant le pas). */
-export function pasDe(p: Ped): typeof stepWalker { if (p.sur <= 0) return stepWalker; hautZ = p.sur; return marcheHaut; }
+export function pasDe(p: Ped): typeof stepWalker { if (p.sur <= 0 || p.st.z) return stepWalker; hautZ = p.sur; return marcheHaut; }
 /** Poussé par quelqu'un, un corps debout là-haut ne sort pas de son dessus : il revient en (x, y). */
-export function garde(p: Ped, x: number, y: number): void { if (p.sur > 0 && !tientLaHaut(p, entour)) { p.st.x = x; p.st.y = y; } }
+export function garde(p: Ped, x: number, y: number): void { if (p.sur > 0 && !p.st.z && !tientLaHaut(p, entour)) { p.st.x = x; p.st.y = y; } }
 /** Le corps k (promeneur, ou moi : k < 0) quitte un dessus, ou est en plein geste d'escalade : c'est elle qui le déplace. */
 export const enChemin = (k: number): boolean => { const g = k < 0 ? maGrimpe : grimpeurs.g[k]; return g.mv !== AUCUN || g.sortie; };
 /** Place d'une prise au sol à la hauteur z d'un dessus (shared/duo.ts, takeAnchor). */
 export const placeHaut = (z: number) => (segs: readonly Seg[]): boolean => placeDuo(segs, z, entour);
 /** Un autre joueur et ce corps d'ici sont-ils au même niveau (memeNiveau) ? Le serveur refuse au-dessus de BAL_REACH_Z : là-haut, aucun
  *  geste entre joueurs, sinon il ne se verrait que sur un téléphone. */
-export function niveauDistant(p: Ped, r: { id: number; fy: number; bh: number }): boolean {
+export function niveauDistant(p: Ped, r: { id: number; fy: number; bh: number; m: number; x: number; y: number }): boolean {
+  // T594 : sur une pente, deux corps à un pas l'un de l'autre n'ont pas la même hauteur
+  const sol = solDe(r);
+  if (sol > 0.6 || p.st.z) return Math.abs(sol + r.fy - p.fly.alt) <= MEME_PENTE;
   if (p.sur <= 0 && (r.bh || r.fy < 0.05 || grimpeDistante(r.id))) return true;
   return Math.abs(r.fy - p.fly.alt) <= MEME_H && p.fly.alt <= BAL_REACH_Z && r.fy <= BAL_REACH_Z;
 }

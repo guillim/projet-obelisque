@@ -2,7 +2,7 @@
 // l'étape de navigateur `calin` (etreinte.mjs), joués ici sans page : l'étreinte ne s'est pas ouverte.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { enlace, pageDe } from './peau-calin';
 // @ts-expect-error script de navigateur, sans types
 import { etreinte } from './etreinte.mjs';

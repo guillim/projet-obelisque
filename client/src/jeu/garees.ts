@@ -10,9 +10,12 @@ import { TRAFFIC_COLORS } from '../cars';
 import { ombreGaree } from '../decor/sol-garees';
 import { net } from '../net';
 import { gareesOuvertes } from '../zones/zones';
-import { AI_N, ai, cars, carSrc, DT, fleetColors, fleetModels, pedSt, PED_N, shown, TOUCH_MS, walker } from './monde';
+import { enGp } from './gp-etat';
+import { AI_N, ai, cars, carSrc, DT, fleetColors, fleetModels, peds, pedSt, PED_N, shown, TOUCH_MS, walker } from './monde';
 import { chocsDe, horsService, neuve, prendDegats } from './explosions';
 import { enNoel } from '../decor/noel';
+import { TAXI, TAXI_GAREE } from '@shared/comportements/caracteres/postes';
+import { caracteres } from './caracteres';
 import { nowMs } from './etat';
 import { remotes } from './reseau';
 
@@ -53,6 +56,13 @@ export function adopter(p: Place, k: number, j: number): void {
 // Objets réutilisés d'un pas à l'autre.
 const reserves: Reserve[] = CAR_SLOTS.map(() => ({ x: 0, y: 0, h: 0, src: -1, prise: false, bouge: false }));
 const voitures: { x: number; y: number }[] = [], gens: { x: number; y: number }[] = [], places: Place[] = [];
+const chauffeur = { cle: `c${TAXI_GAREE}`, qui: { x: 0, y: 0 } };
+/** Le taxi debout, pour la place de sa voiture ; null s'il n'est joué par personne ou s'il est à terre (son corps est long). */
+function riverain(): typeof chauffeur | null {
+  const p = peds[caracteres.c[TAXI].rang];
+  if (!p || p.down > 0 || p.tilt > 0) return null;
+  chauffeur.qui = p.st; return chauffeur;
+}
 function rentrer(j: number): void {
   const [x, y, h] = CAR_SLOTS[j], c = cars[j];
   Object.assign(c.s, makeCar(x, y, h)); c.px = x; c.py = y; c.ph = h; neuve(j);
@@ -72,8 +82,8 @@ export function stepGarees(driving: number): void {
     for (const r of remotes) gens.push(r);
     for (let i = 0; i < PED_N; i++) if (shown(i)) gens.push(pedSt[i]);
     for (const p of carre) places.push(p);
-    if (z) for (const p of z) places.push(p);
-    suivre(sorties, { dt: DT, reserves, moi: driving >= 0 ? cars[driving].s : walker, conduite: driving, voitures, gens, enLigne: net.online, places, rentrer });
+    if (z && !enGp()) for (const p of z) places.push(p);
+    suivre(sorties, { dt: DT, reserves, moi: driving >= 0 ? cars[driving].s : walker, conduite: driving, voitures, gens, riverain: riverain(), enLigne: net.online, places, rentrer });
   }
   for (let i = 0; i < carre.length; i++) {
     const v = sorties.has(carre[i].cle);
@@ -81,7 +91,7 @@ export function stepGarees(driving: number): void {
     if (!!PARKED[i].vide !== v) { PARKED[i].vide = v; ombreGaree(i, PARKED.map(p => !p.vide)); }
   }
   // les solides d'une zone ne sont dans STATICS que tant qu'elle est ouverte (ce que dit gareesOuvertes)
-  if (z) for (const g of z) poserRonds(g.ronds, !sorties.has(g.cle));
+  if (z) for (const g of z) poserRonds(g.ronds, !enGp() && !sorties.has(g.cle));
 }
 
 /** Les réserves déjà repeintes : à la sortie de la leur, elles reprennent leur allure. */

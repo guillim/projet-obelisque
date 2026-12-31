@@ -1,0 +1,1884 @@
+{
+  "//": "T654. Rue de Maubeuge, de la porte de `maubeuge1` (s 304) à celle de `maubeuge3` (s 678). Dessin dans le repère de la porte (y = le cap de `maubeuge1`, x vers le sud-est) ; la rue s'infléchit à droite de 6 puis 12 degrés.",
+  "rang": 33,
+  "paquet": {
+    "version": 13,
+    "constructeur": "croisee",
+    "releve": {
+      "bbox": [
+        2.3424,
+        48.8761,
+        2.3488,
+        48.8806
+      ],
+      "cadre": [
+        840.0,
+        1150.0,
+        1880.0,
+        2260.0
+      ]
+    },
+    "style": {
+      "genre": "rue",
+      "repere": [
+        884.3,
+        1919.6,
+        61.6
+      ],
+      "cadre": [
+        -45,
+        85,
+        -35,
+        400
+      ],
+      "gorge": 8.0,
+      "hauteur": 20.0,
+      "maisons": true,
+      "etages_max": 8,
+      "portee": 35.0,
+      "sol": [
+        512,
+        1536
+      ],
+      "grain_route": [
+        0.08,
+        0.07
+      ],
+      "aire": [
+        [
+          -7.55,
+          -3.041,
+          6.65,
+          152.501,
+          0.33
+        ],
+        [
+          13.8,
+          147.29,
+          28.0,
+          367.44,
+          -11.57
+        ],
+        [
+          -7.782,
+          150.52,
+          -1.782,
+          153.89,
+          -20
+        ]
+      ],
+      "bordures_depuis": [
+        -0.9,
+        60
+      ],
+      "arbres_releve": [
+        -10,
+        52,
+        0,
+        362
+      ],
+      "barriere": [
+        -8.2,
+        7.3
+      ],
+      "main": [
+        "ecran",
+        "voile"
+      ],
+      "etages": [
+        [
+          10.1,
+          69.0,
+          6
+        ],
+        [
+          -11.9,
+          86.3,
+          5
+        ],
+        [
+          10.1,
+          13.5,
+          7
+        ],
+        [
+          10.1,
+          55.7,
+          6
+        ],
+        [
+          10.1,
+          38.5,
+          6
+        ],
+        [
+          10.1,
+          89.1,
+          6
+        ],
+        [
+          -11.9,
+          49.6,
+          5
+        ],
+        [
+          -11.9,
+          68.1,
+          5
+        ],
+        [
+          10.1,
+          115.1,
+          7
+        ],
+        [
+          16.7,
+          183.4,
+          5
+        ],
+        [
+          14.1,
+          170.6,
+          5
+        ],
+        [
+          35.5,
+          274.7,
+          7
+        ],
+        [
+          28.5,
+          240.6,
+          6
+        ],
+        [
+          17.7,
+          295.2,
+          6
+        ],
+        [
+          20.8,
+          310.6,
+          6
+        ],
+        [
+          24.1,
+          326.7,
+          6
+        ],
+        [
+          3.3,
+          225.4,
+          5
+        ],
+        [
+          5.0,
+          233.3,
+          5
+        ],
+        [
+          27.1,
+          341.5,
+          6
+        ],
+        [
+          32.0,
+          365.9,
+          6
+        ],
+        [
+          48.1,
+          336.3,
+          6
+        ],
+        [
+          54.0,
+          366.4,
+          6
+        ],
+        [
+          -11.9,
+          4.8,
+          5
+        ],
+        [
+          10.1,
+          27.6,
+          7
+        ],
+        [
+          -11.9,
+          20.7,
+          5
+        ],
+        [
+          -11.9,
+          35.6,
+          5
+        ],
+        [
+          -11.9,
+          100.9,
+          6
+        ],
+        [
+          21.6,
+          207.2,
+          6
+        ],
+        [
+          19.4,
+          196.4,
+          5
+        ],
+        [
+          39.6,
+          295.0,
+          6
+        ],
+        [
+          14.3,
+          278.8,
+          6
+        ],
+        [
+          29.6,
+          353.7,
+          6
+        ],
+        [
+          52.4,
+          357.3,
+          6
+        ],
+        [
+          7.8,
+          247.3,
+          5
+        ],
+        [
+          24.0,
+          218.9,
+          6
+        ],
+        [
+          11.0,
+          262.5,
+          6
+        ],
+        [
+          -11.9,
+          121,
+          7
+        ],
+        [
+          -3.3,
+          193,
+          6
+        ],
+        [
+          -12.3,
+          143.9,
+          6
+        ],
+        [
+          13.5,
+          146.0,
+          8
+        ]
+      ],
+      "profil": {
+        "mot_bus": true,
+        "de": 8,
+        "a": 362,
+        "axe": [
+          [
+            0,
+            0.0
+          ],
+          [
+            151,
+            0.0
+          ],
+          [
+            365.2,
+            43.9
+          ]
+        ],
+        "piste": [
+          3.0,
+          0
+        ],
+        "file": 3.0,
+        "bus": [
+          0.15,
+          0,
+          0
+        ],
+        "suit_axe": 1,
+        "droite": 2.4,
+        "fond": 4.1,
+        "baies": [
+          [
+            19,
+            29.2
+          ],
+          [
+            34.8,
+            44.2
+          ],
+          [
+            49.8,
+            61.2
+          ],
+          [
+            66.8,
+            77.2
+          ],
+          [
+            82.8,
+            93.2
+          ],
+          [
+            98.8,
+            114
+          ],
+          [
+            185,
+            195.2
+          ],
+          [
+            201,
+            215.2
+          ],
+          [
+            274,
+            285.2
+          ],
+          [
+            291,
+            305.3
+          ],
+          [
+            342,
+            351.2
+          ]
+        ]
+      },
+      "garees_lignes": [
+        [
+          3.06,
+          28.5,
+          3.06,
+          19.7
+        ],
+        [
+          3.06,
+          43.5,
+          3.06,
+          35.5
+        ],
+        [
+          3.06,
+          60.5,
+          3.06,
+          50.5
+        ],
+        [
+          3.06,
+          76.5,
+          3.06,
+          67.5
+        ],
+        [
+          3.06,
+          92.5,
+          3.06,
+          83.5
+        ],
+        [
+          3.06,
+          113.3,
+          3.06,
+          99.5
+        ],
+        [
+          12.12,
+          194.5,
+          10.31,
+          185.7
+        ],
+        [
+          16.21,
+          214.5,
+          13.59,
+          201.7
+        ],
+        [
+          30.56,
+          284.5,
+          28.55,
+          274.7
+        ],
+        [
+          34.68,
+          304.6,
+          32.04,
+          291.7
+        ],
+        [
+          44.09,
+          350.5,
+          42.49,
+          342.7
+        ]
+      ],
+      "fronts_par_immeuble": true,
+      "angles_arrondis": true,
+      "boutiques": {
+        "m2-massage": {
+          "metier": "beaute",
+          "rang": "T",
+          "c": [
+            236,
+            232,
+            224
+          ],
+          "nom": "Massage",
+          "lettres": [
+            120,
+            30,
+            48
+          ],
+          "genre": "plume"
+        },
+        "m2-famette": {
+          "metier": "tables",
+          "rang": "E",
+          "c": [
+            38,
+            60,
+            48
+          ],
+          "nom": "Fama",
+          "lettres": [
+            244,
+            236,
+            212
+          ],
+          "genre": "main"
+        },
+        "m2-louche": {
+          "metier": "cuisine",
+          "rang": "T",
+          "c": [
+            120,
+            34,
+            30
+          ],
+          "nom": "Phô Neuf",
+          "lettres": [
+            244,
+            236,
+            212
+          ]
+        },
+        "m2-mirliflore": {
+          "metier": "chocolat",
+          "rang": "T",
+          "c": [
+            226,
+            206,
+            198
+          ],
+          "nom": "Pâtisserie Rayonnance",
+          "lettres": [
+            92,
+            52,
+            48
+          ],
+          "genre": "plume",
+          "porte": 0.14
+        },
+        "m2-barbu": {
+          "metier": "cafe",
+          "rang": "E",
+          "c": [
+            28,
+            34,
+            54
+          ],
+          "nom": "Le Chauve qui rit",
+          "lettres": [
+            232,
+            196,
+            120
+          ],
+          "genre": "main",
+          "store": [
+            150,
+            40,
+            36
+          ]
+        },
+        "m2-pigeons": {
+          "metier": "brasserie",
+          "rang": "P",
+          "c": [
+            26,
+            52,
+            128
+          ],
+          "nom": "La Terrasse aux Pigeons",
+          "lettres": [
+            246,
+            246,
+            240
+          ],
+          "genre": "plume",
+          "store": [
+            26,
+            52,
+            128
+          ]
+        },
+        "m2-coin": {
+          "metier": "pain",
+          "rang": "E",
+          "c": [
+            196,
+            150,
+            70
+          ],
+          "nom": "Pâtisserie Hubert",
+          "fond": [
+            240,
+            232,
+            208
+          ],
+          "lettres": [
+            120,
+            70,
+            24
+          ],
+          "genre": "plume"
+        },
+        "m2-boucle": {
+          "metier": "coiffure",
+          "rang": "T",
+          "c": [
+            24,
+            24,
+            26
+          ],
+          "nom": "Coiffure Boucle d'Ambre",
+          "lettres": [
+            246,
+            246,
+            240
+          ]
+        },
+        "m2-croisette": {
+          "metier": "epicerie",
+          "rang": "P",
+          "c": [
+            26,
+            26,
+            28
+          ],
+          "nom": "Carrouf Market",
+          "lettres": [
+            246,
+            246,
+            240
+          ],
+          "filet": [
+            200,
+            30,
+            36
+          ],
+          "graisse": 0.2
+        },
+        "m2-dentaire": {
+          "metier": "agence",
+          "pieces": [
+            "bureau"
+          ],
+          "vitrine": "f-sable",
+          "rang": "T",
+          "c": [
+            232,
+            236,
+            238
+          ],
+          "nom": "Centre dentaire",
+          "lettres": [
+            40,
+            110,
+            140
+          ]
+        },
+        "m2-caillou": {
+          "metier": "billard",
+          "rang": "E",
+          "c": [
+            70,
+            36,
+            28
+          ],
+          "nom": "René Pierrot",
+          "lettres": [
+            232,
+            196,
+            120
+          ],
+          "genre": "plume",
+          "porte": 0.0
+        },
+        "m2-fennec": {
+          "metier": "tables",
+          "rang": "T",
+          "c": [
+            176,
+            96,
+            40
+          ],
+          "nom": "Delices du Sahel",
+          "lettres": [
+            244,
+            236,
+            212
+          ],
+          "genre": "main"
+        },
+        "m2-cerfvolant": {
+          "metier": "hotel",
+          "rang": "P",
+          "c": [
+            36,
+            40,
+            48
+          ],
+          "nom": "Hôtel de Paris",
+          "lettres": [
+            236,
+            224,
+            190
+          ],
+          "genre": "plume",
+          "drapeau": "dr-lune"
+        },
+        "m2-mimosa": {
+          "metier": "fleurs",
+          "rang": "E",
+          "c": [
+            44,
+            84,
+            52
+          ],
+          "nom": "Sidney Fleurs",
+          "lettres": [
+            244,
+            214,
+            80
+          ],
+          "genre": "main",
+          "store": [
+            236,
+            190,
+            60
+          ]
+        },
+        "m2-cuir": {
+          "metier": "sacs",
+          "rang": "T",
+          "c": [
+            96,
+            58,
+            36
+          ],
+          "nom": "Ohso",
+          "lettres": [
+            244,
+            236,
+            212
+          ],
+          "genre": "plume"
+        },
+        "m2-chiaro": {
+          "metier": "tables",
+          "rang": "E",
+          "c": [
+            40,
+            74,
+            52
+          ],
+          "nom": "Bella Luna",
+          "lettres": [
+            244,
+            236,
+            212
+          ],
+          "genre": "main",
+          "store": [
+            184,
+            40,
+            36
+          ]
+        },
+        "m2-yak": {
+          "metier": "cuisine",
+          "rang": "T",
+          "c": [
+            128,
+            30,
+            36
+          ],
+          "nom": "Tibet Kitchen",
+          "lettres": [
+            244,
+            206,
+            90
+          ]
+        },
+        "m2-osteria": {
+          "metier": "cafe",
+          "pieces": [
+            "comptoir",
+            "tonneau"
+          ],
+          "rang": "P",
+          "c": [
+            58,
+            30,
+            34
+          ],
+          "nom": "Taverna Baraonda",
+          "lettres": [
+            244,
+            236,
+            212
+          ],
+          "genre": "plume"
+        },
+        "m2-truelle": {
+          "metier": "outils",
+          "rang": "E",
+          "c": [
+            30,
+            70,
+            150
+          ],
+          "nom": "Au Forum du Bâtimant",
+          "lettres": [
+            246,
+            246,
+            240
+          ],
+          "graisse": 0.2
+        },
+        "m2-hibou": {
+          "metier": "agence",
+          "rang": "T",
+          "c": [
+            120,
+            108,
+            98
+          ],
+          "nom": "Providence Immobilier",
+          "lettres": [
+            246,
+            246,
+            240
+          ]
+        },
+        "m2-houppette": {
+          "metier": "beaute",
+          "rang": "T",
+          "c": [
+            176,
+            150,
+            196
+          ],
+          "nom": "L'Atelier de Beauté",
+          "lettres": [
+            70,
+            40,
+            96
+          ],
+          "genre": "plume"
+        },
+        "m2-nacelle": {
+          "metier": "emploi",
+          "rang": "T",
+          "c": [
+            232,
+            120,
+            30
+          ],
+          "nom": "Sérius Interim",
+          "lettres": [
+            246,
+            246,
+            240
+          ]
+        },
+        "m2-meche": {
+          "metier": "coiffure",
+          "rang": "T",
+          "c": [
+            86,
+            30,
+            84
+          ],
+          "nom": "Hoji",
+          "lettres": [
+            240,
+            220,
+            236
+          ],
+          "genre": "main"
+        },
+        "m2-interim": {
+          "metier": "emploi",
+          "rang0": 1,
+          "rang": "T",
+          "c": [
+            40,
+            60,
+            110
+          ],
+          "nom": "Intérim",
+          "lettres": [
+            246,
+            246,
+            240
+          ]
+        },
+        "m2-palmier": {
+          "metier": "hotel",
+          "rang": "E",
+          "c": [
+            232,
+            222,
+            196
+          ],
+          "nom": "Hôtel du Palmier Nain",
+          "lettres": [
+            24,
+            24,
+            26
+          ],
+          "genre": "plume"
+        },
+        "m2-friperie": {
+          "metier": "mode",
+          "rang": "T",
+          "c": [
+            70,
+            90,
+            110
+          ],
+          "nom": "Friperie solidaire",
+          "lettres": [
+            246,
+            246,
+            240
+          ]
+        },
+        "m2-chauffe": {
+          "metier": "outils",
+          "pieces": [
+            "outils"
+          ],
+          "rang": "E",
+          "c": [
+            22,
+            36,
+            84
+          ],
+          "nom": "Chauffe-Goutte",
+          "lettres": [
+            246,
+            246,
+            240
+          ],
+          "graisse": 0.2
+        },
+        "m2-sepia": {
+          "metier": "image",
+          "rang": "T",
+          "c": [
+            240,
+            238,
+            232
+          ],
+          "nom": "Atelier Sépia Nomade",
+          "lettres": [
+            60,
+            50,
+            44
+          ],
+          "genre": "main"
+        },
+        "m2-fringale": {
+          "metier": "grill",
+          "rang": "T",
+          "c": [
+            226,
+            150,
+            30
+          ],
+          "nom": "Snack Attack",
+          "lettres": [
+            60,
+            30,
+            20
+          ]
+        },
+        "m2-palet": {
+          "metier": "cafe",
+          "rang": "E",
+          "c": [
+            30,
+            84,
+            62
+          ],
+          "nom": "Le Disque Bleu",
+          "lettres": [
+            244,
+            236,
+            212
+          ],
+          "genre": "plume",
+          "store": [
+            30,
+            84,
+            62
+          ]
+        },
+        "m2-serrurerie": {
+          "metier": "cles",
+          "rang": "T",
+          "c": [
+            110,
+            26,
+            30
+          ],
+          "nom": "Serrurerie",
+          "lettres": [
+            240,
+            220,
+            120
+          ]
+        },
+        "m2-ecorce": {
+          "metier": "beaute",
+          "rang": "T",
+          "c": [
+            124,
+            84,
+            56
+          ],
+          "nom": "L'Écorce Rose",
+          "lettres": [
+            244,
+            200,
+            204
+          ],
+          "genre": "plume"
+        },
+        "m2-lucette": {
+          "metier": "cafe",
+          "rang": "P",
+          "c": [
+            34,
+            44,
+            40
+          ],
+          "nom": "Odette & Aimé",
+          "lettres": [
+            236,
+            214,
+            170
+          ],
+          "genre": "plume",
+          "store": [
+            60,
+            150,
+            150
+          ]
+        },
+        "m2-auguste": {
+          "metier": "agence",
+          "pieces": [
+            "annonces1",
+            "bureau"
+          ],
+          "vitrine": "f-sable",
+          "rang": "E",
+          "c": [
+            22,
+            22,
+            24
+          ],
+          "nom": "César & Brutus",
+          "lettres": [
+            230,
+            200,
+            130
+          ],
+          "genre": "plume"
+        },
+        "m2-maki": {
+          "metier": "tables",
+          "rang": "T",
+          "c": [
+            176,
+            28,
+            34
+          ],
+          "nom": "Sushi Boubou",
+          "lettres": [
+            246,
+            246,
+            240
+          ],
+          "graisse": 0.22
+        },
+        "m2-bobine": {
+          "metier": "rideaux",
+          "rang": "T",
+          "c": [
+            110,
+            124,
+            196
+          ],
+          "nom": "Au Fil d'Amel",
+          "lettres": [
+            246,
+            246,
+            240
+          ],
+          "genre": "main"
+        },
+        "m2-multi": {
+          "metier": "telephones",
+          "rang": "T",
+          "c": [
+            30,
+            80,
+            170
+          ],
+          "nom": "Petros Multi Service",
+          "lettres": [
+            246,
+            246,
+            240
+          ]
+        },
+        "m2-parapluie": {
+          "metier": "agence",
+          "rang0": 1,
+          "rang": "E",
+          "c": [
+            120,
+            122,
+            126
+          ],
+          "nom": "EMMA",
+          "lettres": [
+            246,
+            246,
+            240
+          ],
+          "filet": [
+            120,
+            40,
+            110
+          ]
+        },
+        "m2-gantelet": {
+          "metier": "agence",
+          "pieces": [
+            "annonces2",
+            "bureau"
+          ],
+          "rang": "T",
+          "c": [
+            26,
+            40,
+            96
+          ],
+          "nom": "Gant Assurances",
+          "lettres": [
+            246,
+            246,
+            240
+          ],
+          "filet": [
+            220,
+            60,
+            40
+          ]
+        },
+        "m2-bois58": {
+          "metier": "vide",
+          "rang": "E",
+          "c": [
+            150,
+            104,
+            62
+          ],
+          "ens": "pharmacie",
+          "drapeau": "dr-croix",
+          "cadre": [
+            112,
+            76,
+            44
+          ]
+        },
+        "m2-parisette": {
+          "metier": "epicerie",
+          "rang0": 1,
+          "rang": "P",
+          "c": [
+            24,
+            24,
+            26
+          ],
+          "nom": "Franpris",
+          "lettres": [
+            246,
+            246,
+            240
+          ],
+          "filet": [
+            206,
+            32,
+            40
+          ],
+          "graisse": 0.2
+        },
+        "m2-emploi": {
+          "metier": "emploi",
+          "rang": "T",
+          "c": [
+            60,
+            110,
+            70
+          ],
+          "nom": "Emploi",
+          "lettres": [
+            246,
+            246,
+            240
+          ]
+        },
+        "m2-guidon": {
+          "metier": "motos",
+          "rang": "T",
+          "c": [
+            30,
+            30,
+            32
+          ],
+          "nom": "City Bikes",
+          "lettres": [
+            240,
+            120,
+            30
+          ],
+          "porte": 0.0
+        },
+        "m2-recoltes": {
+          "metier": "primeur",
+          "rang": "E",
+          "c": [
+            64,
+            104,
+            54
+          ],
+          "nom": "Saisonniers",
+          "lettres": [
+            244,
+            236,
+            212
+          ],
+          "genre": "main",
+          "store": [
+            226,
+            170,
+            50
+          ]
+        },
+        "m2-chou": {
+          "metier": "grill",
+          "rang": "T",
+          "c": [
+            196,
+            44,
+            36
+          ],
+          "nom": "Gang Nam",
+          "lettres": [
+            250,
+            230,
+            120
+          ]
+        }
+      },
+      "commerces": [
+        [
+          [
+            -8.57,
+            0.34
+          ],
+          4.4,
+          "m2-massage"
+        ],
+        [
+          [
+            -8.64,
+            14.95
+          ],
+          3.82,
+          "m2-famette"
+        ],
+        [
+          [
+            -8.67,
+            19.95
+          ],
+          5.17,
+          "m2-louche"
+        ],
+        [
+          [
+            -8.7,
+            25.87
+          ],
+          5.68,
+          "m2-mirliflore"
+        ],
+        [
+          [
+            -9.09,
+            99.3
+          ],
+          6.32,
+          "m2-barbu"
+        ],
+        [
+          [
+            -9.17,
+            114.69
+          ],
+          9.5,
+          "m2-pigeons"
+        ],
+        [
+          [
+            -9.22,
+            123.43
+          ],
+          6.98,
+          "m2-coin"
+        ],
+        [
+          [
+            -9.26,
+            131.35
+          ],
+          7.86,
+          "m2-boucle"
+        ],
+        [
+          [
+            -9.32,
+            143.59
+          ],
+          10.5,
+          "m2-croisette"
+        ],
+        [
+          [
+            -3.08,
+            179.94
+          ],
+          6.1,
+          "m2-dentaire"
+        ],
+        [
+          [
+            0.57,
+            197.84
+          ],
+          5.44,
+          "m2-caillou"
+        ],
+        [
+          [
+            7.24,
+            229.28
+          ],
+          5.45,
+          "m2-fennec"
+        ],
+        [
+          [
+            8.46,
+            235.38
+          ],
+          6.0,
+          "m2-cerfvolant"
+        ],
+        [
+          [
+            10.67,
+            246.38
+          ],
+          6.32,
+          "m2-mimosa"
+        ],
+        [
+          [
+            14.37,
+            264.79
+          ],
+          5.88,
+          "m2-cuir"
+        ],
+        [
+          [
+            15.96,
+            272.73
+          ],
+          5.88,
+          "m2-chiaro"
+        ],
+        [
+          [
+            17.2,
+            278.88
+          ],
+          5.66,
+          "m2-yak"
+        ],
+        [
+          [
+            22.59,
+            305.68
+          ],
+          6.1,
+          "m2-osteria"
+        ],
+        [
+          [
+            23.95,
+            312.47
+          ],
+          6.76,
+          "m2-truelle"
+        ],
+        [
+          [
+            25.85,
+            321.93
+          ],
+          7.64,
+          "m2-hibou"
+        ],
+        [
+          [
+            29.82,
+            341.69
+          ],
+          6.76,
+          "m2-houppette"
+        ],
+        [
+          [
+            31.7,
+            351.06
+          ],
+          5.88,
+          "m2-nacelle"
+        ],
+        [
+          [
+            34.04,
+            362.67
+          ],
+          6.76,
+          "m2-meche"
+        ],
+        [
+          [
+            35.23,
+            368.63
+          ],
+          4.4,
+          "m2-interim"
+        ],
+        [
+          [
+            7.42,
+            16.88
+          ],
+          6.97,
+          "m2-palmier"
+        ],
+        [
+          [
+            7.46,
+            9.72
+          ],
+          6.35,
+          "m2-friperie"
+        ],
+        [
+          [
+            7.2,
+            52.12
+          ],
+          5.88,
+          "m2-chauffe"
+        ],
+        [
+          [
+            9.21,
+            122.46
+          ],
+          4.35,
+          "m2-sepia"
+        ],
+        [
+          [
+            18.3,
+            115.1
+          ],
+          6.98,
+          "m2-fringale"
+        ],
+        [
+          [
+            13.97,
+            120.37
+          ],
+          5.66,
+          "m2-palet"
+        ],
+        [
+          [
+            11.19,
+            147.88
+          ],
+          6.5,
+          "pharmacie"
+        ],
+        [
+          [
+            12.79,
+            166.57
+          ],
+          4.31,
+          "m2-serrurerie"
+        ],
+        [
+          [
+            12.77,
+            177.13
+          ],
+          5.55,
+          "m2-ecorce"
+        ],
+        [
+          [
+            11.54,
+            171.09
+          ],
+          5.76,
+          "m2-lucette"
+        ],
+        [
+          [
+            17.24,
+            199.0
+          ],
+          6.1,
+          "m2-auguste"
+        ],
+        [
+          [
+            19.44,
+            209.8
+          ],
+          5.46,
+          "m2-bobine"
+        ],
+        [
+          [
+            18.42,
+            204.8
+          ],
+          3.74,
+          "m2-maki"
+        ],
+        [
+          [
+            23.45,
+            229.44
+          ],
+          5.56,
+          "m2-multi"
+        ],
+        [
+          [
+            22.37,
+            224.14
+          ],
+          4.26,
+          "ferme2"
+        ],
+        [
+          [
+            21.0,
+            217.41
+          ],
+          8.47,
+          "m2-parapluie"
+        ],
+        [
+          [
+            25.11,
+            237.56
+          ],
+          6.98,
+          "m2-gantelet"
+        ],
+        [
+          [
+            32.34,
+            272.69
+          ],
+          6.5,
+          "m2-bois58"
+        ],
+        [
+          [
+            38.35,
+            302.34
+          ],
+          10.0,
+          "m2-parisette"
+        ],
+        [
+          [
+            35.33,
+            287.44
+          ],
+          4.4,
+          "m2-emploi"
+        ],
+        [
+          [
+            44.7,
+            328.61
+          ],
+          4.34,
+          "m2-guidon"
+        ],
+        [
+          [
+            46.44,
+            342.29
+          ],
+          4.4,
+          "m2-interim"
+        ],
+        [
+          [
+            50.08,
+            359.69
+          ],
+          5.25,
+          "m2-recoltes"
+        ],
+        [
+          [
+            48.97,
+            354.4
+          ],
+          4.58,
+          "m2-chou"
+        ]
+      ],
+      "voisines_distinctes": "fronts",
+      "variantes": true,
+      "rdc_sobre": "retours",
+      "terrasses": 0,
+      "recents": [
+        [
+          13.0,
+          89.6
+        ]
+      ],
+      "recente": {
+        "trame": 1.35,
+        "verre": [
+          96,
+          112,
+          134
+        ],
+        "metal": [
+          34,
+          44,
+          78
+        ],
+        "panneau": [
+          238,
+          238,
+          234
+        ]
+      },
+      "chaines": [
+        [
+          31.0,
+          259.4,
+          9.0
+        ]
+      ],
+      "pieces": [
+        {
+          "genre": "plaques",
+          "liste": [
+            [
+              18.84,
+              287.05,
+              -101.4,
+              "laiton"
+            ]
+          ]
+        },
+        {
+          "genre": "impasse",
+          "autos": [
+            [
+              39.86,
+              255.1,
+              -49.8,
+              [
+                176,
+                30,
+                34
+              ]
+            ],
+            [
+              37.62,
+              245.36,
+              -49.8,
+              [
+                226,
+                226,
+                222
+              ]
+            ],
+            [
+              47.92,
+              245.55,
+              -49.8,
+              [
+                40,
+                44,
+                52
+              ]
+            ],
+            [
+              45.21,
+              236.06,
+              -49.8,
+              [
+                58,
+                84,
+                128
+              ]
+            ],
+            [
+              55.66,
+              236.39,
+              -49.8,
+              [
+                150,
+                152,
+                150
+              ]
+            ]
+          ],
+          "pignon": {
+            "a": [
+              56.04,
+              220.5
+            ],
+            "b": [
+              64.54,
+              228.8
+            ],
+            "haut": 20.0
+          }
+        }
+      ],
+      "sel": 3,
+      "repli": {
+        "nom": "maubeuge1",
+        "zone": [
+          -45,
+          -4,
+          45,
+          180
+        ],
+        "sol": [
+          -8.5,
+          -7,
+          7.6,
+          26
+        ],
+        "pixels": 1000,
+        "yeux": [
+          3,
+          110,
+          12
+        ],
+        "demi": true
+      },
+      "fronts_net": [
+        [
+          -200,
+          -2.69,
+          0,
+          371.59
+        ],
+        [
+          0,
+          -4.68,
+          200,
+          300
+        ],
+        [
+          0,
+          300,
+          43.5,
+          371.59
+        ],
+        [
+          43.5,
+          300,
+          200,
+          362.78
+        ]
+      ],
+      "ouverts": [
+        [
+          0,
+          -35
+        ],
+        [
+          -27,
+          -35
+        ],
+        [
+          50.0,
+          400
+        ]
+      ],
+      "arceaux": 13,
+      "traits_entiers": true,
+      "voisin": [
+        {
+          "nom": "maubeuge3",
+          "zone": [
+            -45,
+            -3,
+            45,
+            200
+          ],
+          "sol": [
+            -8.5,
+            7,
+            8.5,
+            26
+          ],
+          "pixels": 1000,
+          "yeux": [
+            4,
+            110,
+            12
+          ],
+          "barriere": [
+            -7.8,
+            7.9,
+            0.3
+          ]
+        }
+      ]
+    }
+  },
+  "catalogue": {
+    "octetsMax": 2097152,
+    "fermeture": "barriere",
+    "porte": -2,
+    "proto": 14,
+    "parent": "maubeuge1",
+    "sansPlace": 0,
+    "x": 884.3,
+    "y": 1919.6,
+    "nx": 0.475624,
+    "ny": 0.879648,
+    "aire": [
+      [
+        919.448,
+        1985.55,
+        7.1,
+        77.771,
+        -28.07
+      ],
+      [
+        1025.094,
+        2136.05,
+        7.1,
+        110.075,
+        -39.97
+      ],
+      [
+        952.486,
+        2055.761,
+        1.685,
+        3.0,
+        41.6
+      ]
+    ],
+    "carte": {
+      "noms": [
+        [
+          "Rue de Maubeuge",
+          999,
+          2106
+        ]
+      ]
+    },
+    "remplace": [
+      "zone-maubeuge1-loin-maubeuge2-sol",
+      "zone-maubeuge1-loin-maubeuge2-volumes",
+      "zone-maubeuge1-loin-maubeuge2-mur",
+      "zone-maubeuge1-loin-maubeuge2-mur-dos",
+      "zone-maubeuge1-loin-maubeuge2-feuilles"
+    ],
+    "repli": [
+      "repli-sol",
+      "repli-volumes",
+      "repli-mur",
+      "repli-mur-dos",
+      "repli-feuilles"
+    ]
+  }
+}

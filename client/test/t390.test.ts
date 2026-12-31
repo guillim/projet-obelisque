@@ -98,7 +98,10 @@ describe('T390 : la nuit', () => {
     const a = f.array.slice(); M.world.update(13, 0, 0); let dernier = 0; for (let i = 0; i < a.length; i++) if (a[i] !== f.array[i]) dernier = i; expect(dernier).toBeLessThan(f.updateRanges[0].count);
     const n = dessinables();
     // mesuré le 26 déc. : 98 le jour, 103 la nuit (96 et 101 avant T433) et 112 du départ (106), sans le paquet de personnes, plus trois de marge. Avant de le relever : réunir (`d.fondre`)
-    expect(jour).toBeLessThanOrEqual(101); expect(n).toBeLessThanOrEqual(106); expect(depart).toBeLessThanOrEqual(115);
+    // 26 déc. : 102 le jour, 107 la nuit et 116 au départ (101, 106 et 115 avant les abords du Louvre) : `louvre-massifs`, et `quai-est` (T503, la berge et la passerelle
+    // lointaine que `quai` remplace) ; jardin, Louvre, rue de Rivoli, quai et bas des Champs-Élysées lointains sont un seul maillage dessiné, `lieux-loin`
+    // T856a : 104, 109 et 118 : aucun maillage de plus, mais le touriste, à 40 m du centre et du départ, fait dessiner son corps, qui n'y était pas
+    expect(jour).toBeLessThanOrEqual(104); expect(n).toBeLessThanOrEqual(109); expect(depart).toBeLessThanOrEqual(118);
     nuit.basculerNuit(S, M.renderer, false);
   });
 });

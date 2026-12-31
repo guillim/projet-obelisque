@@ -1,0 +1,134 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {
+   "osm": "w25688622",
+   "nom": "Église Notre-Dame-de-Lorette",
+   "x": 643,
+   "y": 1675,
+   "rang": 1,
+   "etat": "fait",
+   "traits": [
+    "quatre colonnes corinthiennes en avant du portail, entablement BEATAE·MARIAE·VIRGINI·LAVRETANAE",
+    "fronton triangulaire sculpté et trois statues",
+    "nef et bas-côtés sans fenêtre basse, tour carrée au chevet, une baie cintrée à claustra par face"
+   ],
+   "sources": [
+    "OpenStreetMap",
+    "Wikipédia",
+    "docs/details-fayette.md",
+    "docs/lieux/peletier.md"
+   ],
+   "cout": "0 appel ; vue entière au bout de la rue Laffitte depuis le carrefour La Fayette (691,4 ; 1443,9 ; cap 102)",
+   "piece": "tools/lieux/commun/lorette.py def poser"
+  },
+  {
+   "osm": "w69363730",
+   "nom": "Grande Synagogue de la Victoire",
+   "x": 532,
+   "y": 1483,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "docs/details-fayette.md",
+    "OpenStreetMap"
+   ],
+   "raison": "rue de la Victoire, fermée au virage ; façade parallèle à la rue, derrière les immeubles de l'angle (à vérifier en jeu)"
+  },
+  {
+   "osm": "r1085194",
+   "nom": "Malakoff Humanis",
+   "x": 665,
+   "y": 1321,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "grand bloc de bureaux en pierre claire",
+    "hautes baies verticales sur plusieurs étages",
+    "toit plat en retrait"
+   ],
+   "sources": [
+    "docs/details-fayette.md",
+    "OpenStreetMap"
+   ],
+   "tache": "T652",
+   "cout": "façade dans l'atlas, 0 appel"
+  },
+  {
+   "osm": "n12020698495",
+   "nom": "journal, 23 Rue de Provence",
+   "x": 794,
+   "y": 1437,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "long immeuble de bureaux en pierre",
+    "baies régulières",
+    "entrée large au rez-de-chaussée"
+   ],
+   "sources": [
+    "docs/details-fayette.md",
+    "OpenStreetMap"
+   ],
+   "tache": "T652",
+   "cout": "façade dans l'atlas ; vérifier sur photo"
+  },
+  {
+   "osm": "n4869801237",
+   "nom": "younited-credit",
+   "x": 631,
+   "y": 1587,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "docs/details-fayette.md",
+    "OpenStreetMap"
+   ],
+   "raison": "siège d'entreprise dans un immeuble de pierre courant ; façade de 74 m à vérifier sur photo"
+  },
+  {
+   "osm": "n3258211063",
+   "nom": "Trainline",
+   "x": 583,
+   "y": 1504,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "docs/details-fayette.md",
+    "OpenStreetMap"
+   ],
+   "raison": "à plus de 90 m dans une rue de côté fermée (à vérifier en jeu)"
+  },
+  {
+   "osm": "w69363814",
+   "nom": "Hôtel Bélanger",
+   "x": 567,
+   "y": 1500,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "docs/details-fayette.md",
+    "OpenStreetMap"
+   ],
+   "raison": "hôtel en cœur d'îlot à 110 m, derrière les immeubles sur rue (à vérifier en jeu)"
+  },
+  {
+   "osm": "n1445872330",
+   "nom": "Institut Pratique de Journalisme",
+   "x": 577,
+   "y": 1521,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "docs/details-fayette.md",
+    "OpenStreetMap"
+   ],
+   "raison": "à plus de 90 m dans une rue de côté fermée (à vérifier en jeu)"
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+"""Enseignes de la rue Royale et de la place de la Madeleine (T566), à côté de celles d'`enseignes_rue.py` : même alphabet, mêmes règles
+(docs/lieux/enseignes.md). Rue réglementée : lettres d'or ou de bronze sur un ton de pierre, jamais d'emblème de maison, seulement un nom."""
+import enseignes_rue as ER
+from enseignes_rue import BLANC, NOIR, OR, PIERRE, E
+
+BRONZE, FONCE, MARBRE, CREMEUX = (92, 70, 42), (72, 48, 20), (232, 226, 212), (246, 230, 190)
+
+ER.RUE.update({
+    # rue Royale, au sud
+    'maximin': E("Maxime's", (206, 64, 46), CREMEUX, 'main', 0.19, 0.16, 0.26, part=0.72), 'belleroche4': E('COPINES', PIERRE, BRONZE, 'plume', part=0.6), 'minimin': E("Minime's", (30, 58, 44), OR, 'main', 0.17, 0.14, 0.26, part=0.68),
+    'miralune': E('COQUETTE', MARBRE, (70, 78, 96), 'plume', 0.17, 0.36), 'christorelle': E('Christophe', (112, 92, 78), (255, 240, 208), 'main', 0.2, 0.13, 0.24, part=0.7), 'laliane': E('LAÏQUE', (222, 212, 192), (116, 78, 26), 'plume', 0.18, 0.44),
+    'bernardouin': E('BERNARDEAU', (208, 190, 166), BRONZE, 'plume', 0.18, 0.24), 'lothaire': E('SAINT-LOUP', PIERRE, BRONZE, 'plume', 0.17, 0.26), 'pompon': E('Rondpoint', (150, 112, 92), (255, 250, 240), 'main', 0.18, 0.13, 0.2, part=0.7),
+    'breitwald': E('BREITLONG', (216, 204, 180), (116, 78, 26), 'baton', 0.19, 0.3), 'marliane': E('MARLIN', PIERRE, (116, 78, 26), 'plume', 0.17, 0.36), 'audemont': E('AUDEMARS PIQUET', PIERRE, (116, 78, 26), 'plume', 0.17, 0.24),
+    'valombre': E('ARTHUR-BERTRAND', (36, 52, 60), OR, 'plume', part=0.6), 'avilonne': E('Daim & Haviland', PIERRE, FONCE, 'plume', 0.2, 0.18, part=0.62), 'herberine': E('HERBERLIN', PIERRE, NOIR, 'baton', 0.16, 0.34), 'montclar': E('ÉMILE LÉON', (224, 212, 190), FONCE, 'plume', 0.2, 0.25, part=0.62),
+    'cadrandor': E("Royal Quarts", (218, 206, 182), (116, 78, 26), 'main', 0.18, 0.14, 0.24, part=0.7), 'irolie': E('MIRO', (58, 58, 60), (255, 252, 244), 'baton', 0.18, 0.7), 'etoile': E("ROYALE PARIS", (22, 22, 24), (252, 222, 140), 'plume', 0.2, 0.25, part=0.62), 'rolvix': E('RELAX', (12, 66, 46), (232, 196, 108), 'plume', 0.2, 0.4),
+    # rue Royale, au nord
+    'gucielli': E('GLUCCI', (212, 204, 188), (104, 80, 44), 'plume', 0.18, 0.44), 'brosch': E('VILLEROY & BOCK', (236, 230, 216), NOIR, 'baton', 0.16, 0.18, part=0.6), 'apcoton': E('A.B.C.', (214, 206, 190), NOIR, 'baton', 0.18, 0.3), 'chanterel': E('CHENAL', (20, 20, 22), BLANC, 'baton', 0.22, 0.34),
+    'porche': E('VILLAGE ROYAL', (30, 50, 46), OR, 'plume', 0.17, 0.3), 'diaurel': E("D'or", (226, 224, 220), (72, 70, 74), 'plume', 0.17, 0.2, part=0.72), 'wemperle': E('WAMPE', (24, 23, 25), BLANC, 'plume', 0.17, 0.32), 'ladorinette': E('Ladorée', (160, 194, 172), (116, 78, 26), 'plume', 0.18, 0.2, part=0.72, filet=(196, 156, 74)),
+    'dentelle': E('GÉRARD DOREL', (34, 33, 35), BLANC, 'baton', 0.17, 0.2, part=0.6), 'manivelle': E('VILEBOUQUIN', (26, 74, 168), BLANC, 'baton', 0.18, 0.2, part=0.6), 'rinelli': E('MARINA RINALDO', (24, 23, 25), CREMEUX, 'baton', 0.16, 0.26, part=0.6), 'duetti': E('Massimo Tutti', (214, 204, 184), (116, 78, 26), 'plume', 0.17, 0.18, part=0.68), 'laurier': E('RALPH LAUREL', (30, 34, 58), OR, 'plume', 0.18, 0.3),
+    # place de la Madeleine
+    'chardon': E('THE WHISKY CHOP', (40, 44, 62), CREMEUX, 'plume', part=0.6), 'tempslent': E('SLOWBEAR', (222, 214, 198), NOIR, 'baton', 0.16, 0.34, part=0.6), 'pivoinet': E('LOUIS LION', (38, 38, 42), BLANC, 'plume', 0.17, 0.3), 'carafon': E('Lucas Carbon', (104, 60, 34), (250, 214, 126), 'main', 0.18, 0.14, 0.22, part=0.72),
+    'cacao': E('PATRICK ROCHER', (38, 92, 84), CREMEUX, 'baton', 0.17, 0.2, part=0.6), 'corvisart': E('MAILLET', (22, 21, 22), OR, 'plume', part=0.6), 'tesselia': E('TESTA', (26, 26, 28), BLANC, 'baton', 0.2, 0.6), 'samsonnet': E('SAMSING', (18, 18, 20), BLANC, 'baton', 0.22, 0.2),
+    'cafefaucheval': E('FAUCON', (120, 88, 60), CREMEUX, 'plume', 0.17, 0.3), 'faucheval': E('FAUCON', (24, 20, 22), (240, 74, 140), 'baton', 0.2, 0.3), 'eclusette': E("L'ÉCLISSE", (248, 238, 204), (74, 44, 30), 'plume', 0.18, 0.24), 'prunelier': E('PRUNELIER', (44, 30, 24), OR, 'plume', 0.17, 0.3), 'kaspienne': E('CAVIAR KASPLA', (66, 118, 118), OR, 'plume', 0.18, 0.26),
+    'cousins': E('MIRAGE FRÈRES', (22, 21, 22), (246, 220, 130), 'plume', part=0.6), 'truffier': E('SAISON DE LA TRUFFE', (24, 22, 21), CREMEUX, 'plume', 0.17, 0.26), 'eldelo': E('LDLD', (24, 84, 178), BLANC, 'baton', 0.24, 0.2), 'dartigo': E('DARTI', (214, 32, 38), BLANC, 'baton', 0.24, 0.16, 0.08), 'mage': E('LEROY MAGE', (240, 238, 230), (30, 32, 32), 'baton', 0.24, 0.18),
+    'castelmont': E('Le Castiglione', (92, 30, 32), CREMEUX, 'plume', 0.17, 0.16), 'falaise': E('LUCA FALONE', (218, 208, 188), (58, 66, 60), 'plume', part=0.6), 'kenzaro': E('KENZA', (232, 228, 218), (190, 34, 40), 'baton', 0.2, 0.36), 'heptathlon': E('DÉCATHLAN', (36, 66, 190), BLANC, 'baton', 0.25, 0.2, 0.14),
+    'mirandole': E('MAGDALENA', (226, 62, 82), CREMEUX, 'plume', 0.18, 0.26), 'londinium': E('Paris London', (20, 22, 22), OR, 'plume', 0.17, 0.18), 'marellina': E('MARELLE', (70, 74, 78), BLANC, 'baton', 0.17, 0.34), 'figarolle': E('FIGAROT', (34, 72, 60), BLANC, 'plume', 0.17, 0.32), 'banque-m': E('BANQUE', (22, 40, 96), (250, 214, 60), 'baton', 0.2, 0.3), 'oyshana': E('OYSHOW', (120, 122, 110), BLANC, 'plume', 0.18, 0.4)})

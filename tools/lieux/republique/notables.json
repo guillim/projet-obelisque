@@ -1,0 +1,282 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {
+   "osm": "w450130138",
+   "nom": "Place de la République",
+   "x": 2751,
+   "y": 1570,
+   "rang": 1,
+   "etat": "à faire",
+   "traits": [
+    "grande esplanade de dalles gris clair",
+    "platanes en rangs sur les côtés",
+    "monument au milieu, chaussée au sud"
+   ],
+   "sources": [
+    "https://fr.wikipedia.org/wiki/Place_de_la_R%C3%A9publique_(Paris)",
+    "Panoramax (CC BY-SA 4.0), prises 2023 et 2025"
+   ],
+   "tache": "T806",
+   "cout": 3000
+  },
+  {
+   "osm": "r983904",
+   "nom": "Caserne Vérines",
+   "x": 2698,
+   "y": 1664,
+   "rang": 1,
+   "etat": "à faire",
+   "traits": [
+    "long front de pierre claire à trois étages",
+    "pavillons à toit d'ardoise bombé",
+    "1854, borde le nord de la place"
+   ],
+   "sources": [
+    "https://fr.wikipedia.org/wiki/Place_de_la_R%C3%A9publique_(Paris)",
+    "Panoramax (CC BY-SA 4.0), prises 2023 et 2025"
+   ],
+   "tache": "T806",
+   "cout": 4000
+  },
+  {
+   "osm": "w56457505",
+   "nom": "Église Sainte-Elisabeth",
+   "x": 2577,
+   "y": 1326,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "à 187 m dans la rue du Temple, hors de l'aire ; vue non essayée en jeu"
+  },
+  {
+   "osm": "w313420244",
+   "nom": "Miroir d'Eau",
+   "x": 2657,
+   "y": 1586,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "plan d'eau plat d'environ 23 x 12 m",
+    "à fleur du dallage gris, jets de brume",
+    "au pied ouest du monument"
+   ],
+   "sources": [
+    "https://www.transsolar.com (dossier de presse TVK)"
+   ],
+   "tache": "T806",
+   "cout": 200
+  },
+  {
+   "osm": "w227150549",
+   "nom": "Monument à la République",
+   "x": 2721,
+   "y": 1567,
+   "rang": 1,
+   "etat": "à faire",
+   "traits": [
+    "statue de bronze de 9,5 m tenant un rameau d'olivier",
+    "piédestal de pierre de 15,5 m à trois allégories assises",
+    "douze hauts-reliefs de bronze et un lion au pied"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Monument_%C3%A0_la_R%C3%A9publique",
+    "Panoramax (CC BY-SA 4.0), prises 2023 et 2025"
+   ],
+   "tache": "T806",
+   "cout": 15000
+  },
+  {
+   "osm": "w313420213",
+   "nom": "République",
+   "x": 2753,
+   "y": 1558,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "petit édicule de métro classé",
+    "vitré, au milieu de l'esplanade",
+    "à l'est du monument"
+   ],
+   "sources": [
+    "OpenStreetMap",
+    "base Mérimée PA00086550 (non ouverte)"
+   ],
+   "tache": "T806",
+   "cout": 300
+  },
+  {
+   "osm": "w56347022",
+   "nom": "Le République",
+   "x": 2582,
+   "y": 1535,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "salle de spectacle au rez-de-chaussée",
+    "à l'angle du boulevard Saint-Martin",
+    "enseigne au nom de jeu"
+   ],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "tache": "T806",
+   "cout": 300
+  },
+  {
+   "osm": "n711007572",
+   "nom": "Théâtre Déjazet",
+   "x": 2812,
+   "y": 1441,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "façade de théâtre sur le boulevard du Temple",
+    "immeuble de quatre à six niveaux",
+    "enseigne en bandeau"
+   ],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "tache": "T806",
+   "cout": 400
+  },
+  {
+   "osm": "n7356623336",
+   "nom": "boutique, 180 Rue du Temple",
+   "x": 2692,
+   "y": 1482,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "devanture de boutique classée",
+    "rez-de-chaussée en boiserie",
+    "à l'amorce de la rue du Temple"
+   ],
+   "sources": [
+    "OpenStreetMap",
+    "classement au relevé, devanture non vue"
+   ],
+   "tache": "T806",
+   "cout": 400
+  },
+  {
+   "osm": "w63201555",
+   "nom": "Bourse du travail",
+   "x": 2536,
+   "y": 1646,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "rue du Château-d'Eau, hors de l'aire ; vue non essayée en jeu"
+  },
+  {
+   "osm": "n13907525586",
+   "nom": "PA_955",
+   "x": 2808,
+   "y": 1407,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [],
+   "raison": "mosaïque d'un artiste vivant (protégée) : à ne pas dessiner"
+  },
+  {
+   "osm": "n1635047339",
+   "nom": "Le Gibus",
+   "x": 2850,
+   "y": 1721,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "à 73 m de l'aire, dans une rue de côté"
+  },
+  {
+   "osm": "w76910095",
+   "nom": "Square Frédérick Lemaître",
+   "x": 2846,
+   "y": 1840,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "à 179 m de l'aire, sur le canal"
+  },
+  {
+   "osm": "n706744257",
+   "nom": "hôtel",
+   "x": 2545,
+   "y": 1573,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [],
+   "raison": "hôtel dans un immeuble courant, sans devanture propre relevée"
+  },
+  {
+   "osm": "n12565341501",
+   "nom": "Le Donjon - Escape The Room",
+   "x": 2749,
+   "y": 1572,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [],
+   "raison": "une porte d'immeuble sans façade propre relevée"
+  },
+  {
+   "osm": "n293982721",
+   "nom": "hôtel, 10 Place de la République",
+   "x": 2845,
+   "y": 1601,
+   "rang": 1,
+   "etat": "à faire",
+   "traits": [
+    "front continu de Davioud (1866), ancien grand magasin",
+    "arcades au rez-de-chaussée",
+    "toit à la Mansart avec lucarnes"
+   ],
+   "sources": [
+    "https://fr.wikipedia.org/wiki/Place_de_la_R%C3%A9publique_(Paris)"
+   ],
+   "tache": "T806",
+   "cout": 2500
+  },
+  {
+   "osm": "w63196904",
+   "nom": "hôtel",
+   "x": 2574,
+   "y": 1695,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [],
+   "raison": "hôtel dans un immeuble courant, sans devanture propre relevée"
+  },
+  {
+   "osm": "w56347066",
+   "nom": "hôtel, 4 Rue Meslay",
+   "x": 2640,
+   "y": 1514,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [],
+   "raison": "hôtel dans un immeuble courant de la rue Meslay"
+  },
+  {
+   "osm": "n12518524676",
+   "nom": "galerie",
+   "x": 2736,
+   "y": 1476,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "0 m de façade vue depuis la place, au calcul à plat"
+  }
+ ]
+}

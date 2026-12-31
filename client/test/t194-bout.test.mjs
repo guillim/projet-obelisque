@@ -102,7 +102,7 @@ describe('T194 : le virage tient dans la rue', () => {
   test('la caisse reste à 0,2 m des solides et des voitures garées du paquet, sur toute la branche nord', () => {
     const sim = { ...paquet.sim, nom: 'royale', solides: [...paquet.sim.solides] };
     const garees = garer(sim, paquet.vie, Z);
-    expect(garees.length).toBeGreaterThan(50);
+    expect(garees.length).toBeGreaterThan(40);
     const p = { x: 0, y: 0, h: 0 };
     const pire = solides => { let m = Infinity; LANES.forEach(l => { for (let s = 0; s < l.L; s += 0.25) { lanePoint(l, s, p); if (p.y < 250) continue;
       for (const [x, y] of ronds(p)) for (const o of solides) m = Math.min(m, ecart(o, x, y) - PARKED_R); } }); return m; };

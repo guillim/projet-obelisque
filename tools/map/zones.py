@@ -11,6 +11,7 @@ textures, matériaux dérivés de ceux de la place et maillages cuits (zones_out
 page ne fait que décoder (client/src/zones/). Format : docs/domaines/zones.md.
 
 Données : © les contributeurs d'OpenStreetMap, licence ODbL. Seuls des nombres et l'étiquette « building » sont lus.
+La place de la Madeleine lit l'extrait de la rue Royale (`releve_de`, T556).
 Les murs de la rue lus ici sont aussi ceux du lointain de la place (ROYALE_MURS, fiche de la rue Royale) : la commande
 les affiche, à recopier si le relevé change. La place de la Madeleine et l'église suivent les volumes que le
 lointain dessine déjà (client/src/lointain.ts), pas le relevé.
@@ -87,9 +88,10 @@ def murs_rue(bats, y0, y1):
     return res
 
 
-def royale(src, P):
-    """Relevé de la rue (murs, carrefour, fin du bâti) → aire de jeu ; l'aspect est cuit par zones_royale.py (T191)."""
-    import zones_royale as R
+def royale(src, P, nom='royale'):
+    """Relevé de la rue (murs, carrefour, fin du bâti) → aire de jeu ; l'aspect est cuit par zones_royale.py (T191), partagé entre la rue et
+    la place de la Madeleine par zones_madeleine.py (T556)."""
+    import zones_madeleine as M, zones_royale as R
     bats = batiments(src, P)
     murs = murs_rue(bats, 176, 462)
     w, e = murs[-1], murs[1]
@@ -114,13 +116,20 @@ def royale(src, P):
         if i == 0: aire[i][1] -= RECOUVRE                           # vers la place, plus large
         if i > 0 and brut[i - 1][0] <= b[0] and b[2] <= brut[i - 1][2]: aire[i][1] -= RECOUVRE
         if i + 1 < len(brut) and brut[i + 1][0] <= b[0] and b[2] <= brut[i + 1][2]: aire[i][3] += RECOUVRE
+    y = M.PORTE_Y; aire = [[a, b, c, min(d, y)] for a, b, c, d in aire if b < y] if nom == 'royale' else [[a, max(b, y - M.RECOUVRE), c, d] for a, b, c, d in aire if d > y]
     boites = [[round((a + c) / 2, 2), round((b + d) / 2, 2), round((c - a) / 2, 2), round((d - b) / 2, 2)] for a, b, c, d in aire]
     y1 = coupes[1]
     S = dict(y1=y1, t0=t0, t1=t1, fin=fin, sw=-front(w, t0 - 2), se=front(e, t0 - 2), nw=-front(w, fin - 2), ne=front(e, fin - 2))
-    solides, trott, mailles, textures, mats, mobilier, inst = R.construire(S)
+    solides, trott, mailles, textures, mats, mobilier, inst = M.partager(nom, R.construire(S))
+    boites += [list(b) for b in F.fiches()[nom]['catalogue']['aire'][len(boites):]]                                  # T709 : les boîtes de plus, écrites dans la fiche (le coin de la rue de Sèze)
     sim = {'aire': boites, 'solides': solides, 'trottoirs': trott}
     vie = {'gens': [], 'garees': [], 'mobilier': mobilier}
+    for cle, places in (('velos', R.VELOS), ('scooters', R.SCOOTERS)):
+        if ici := [v for v in places if (v[1] < M.PORTE_Y) == (nom == 'royale')]: vie[cle] = ici
     return sim, vie, mailles, textures, mats, {'ouest': w, 'est': e, 'carrefour': [t0, t1], 'fin': fin}, inst
+
+
+def madeleine(src, P): return royale(src, P, 'madeleine')
 
 
 def tuileries(src, P):
@@ -130,12 +139,12 @@ def tuileries(src, P):
     return sim, vie, mailles, textures, mats, comptes, inst
 
 
-def paquet(nom, version, sim, vie, mailles, textures, mats, inst=()):
+def paquet(nom, version, sim, vie, mailles, textures, mats, inst=(), plus=None):
     """ZON1 : « ZON1 », longueur du JSON (u32), JSON UTF-8 bourré à 4 octets, tableaux binaires ; le tout en zlib, précédé de sa
     taille décodée (u32) ; base64 (l'hôte de l'artefact refuse les fichiers binaires, comme pour tex/). Version 2 du contenu
     (T191) : attributs de sommet libres par maillage, textures (brutes ou images) et matériaux dérivés de ceux de la place.
     T192 : `inst`, des copies instanciées (cinq flottants par pose : x, hauteur, -y, rotation, échelle) d'un modèle de la place ou
-    d'un maillage du paquet marqué `modele`, qui n'est alors jamais dessiné seul."""
+    d'un maillage du paquet marqué `modele`, qui n'est alors jamais dessiné seul. T741 : `plus`, d'autres champs du JSON."""
     binaire, decr, dtex = b'', [], []
     def bloc(fmt, vals, c=0):
         """`c` (T271) : octets rangés en `c` plans (remis par `entrelacer`, paquet.ts) : un maillage se comprime bien mieux ainsi."""
@@ -152,11 +161,13 @@ def paquet(nom, version, sim, vie, mailles, textures, mats, inst=()):
                      'idx': bloc('H' if nv < 65536 else 'I', m.idx, (2 if nv < 65536 else 4) if pl else 0), 'u32': nv >= 65536, 'tri': m.tri(), 'ombre': d.get('ombre', 0), 'ordre': d.get('ordre', 0)})
         if d.get('modele'): decr[-1]['modele'] = True
         if pl: decr[-1]['plans'] = 1
+        if d.get('coupes'): decr[-1]['coupes'] = d['coupes']                      # T854 : bouts rangés à la fin des indices, que le moteur ôte (`limite.rendre`)
         if d.get('portee'): decr[-1]['portee'] = d['portee']                      # T283 : n'est plus dessiné au-delà (m du joueur à sa boîte)
     for t in textures:
+        if not (t['l'] > 0 and t['h'] > 0 and len(t['data'])): raise SystemExit('%s : texture vide : %s (%d × %d)' % (nom, t['nom'], t['l'], t['h']))      # T706 : une feuille coupée à côté de sa voisine donnait un sol bleu, sans rien dire
         dtex.append({'nom': t['nom'], 'l': t['l'], 'h': t['h'], 'c': t['c'], 'o': octets(b''.join(t['data'][k::t['c']] for k in range(t['c'])) if t.get('plans') else t['data']), 'rep': t.get('rep', 0), 'aniso': t.get('aniso', 1), 'srgb': t.get('srgb', 0), 'type': t.get('type', '')})
         if t.get('plans'): dtex[-1]['plans'] = 1                                   # T271 : canaux rangés l'un après l'autre (un quart de moins une fois comprimé)
-    doc = {'v': 2, 'nom': nom, 'version': version, 'source': "© les contributeurs d'OpenStreetMap (ODbL)", 'sim': sim, 'vie': vie, 'tex': dtex, 'mats': mats, 'mailles': decr}
+    doc = {'v': 2, 'nom': nom, 'version': version, 'source': "© les contributeurs d'OpenStreetMap (ODbL)", 'sim': sim, 'vie': vie, 'tex': dtex, 'mats': mats, 'mailles': decr, **(plus or {})}
     dinst = []
     for i in inst:
         e = {'nom': i['nom'], 'modele': i['modele'], 'poses': bloc('f', i['poses'])}
@@ -166,6 +177,7 @@ def paquet(nom, version, sim, vie, mailles, textures, mats, inst=()):
         if i.get('teinte'): e['teinte'] = i['teinte']                       # T282 : teinte du dessous du houppier et du bois
         if i.get('tons'): e['tons'] = i['tons']                              # T283 : clarté tirée par copie, de tant à tant
         if i.get('large'): e['large'] = i['large']                         # T271 : arbres élancés (largeur / échelle)
+        if i.get('penche'): e['penche'] = i['penche']                      # T825 : inclinaison la plus forte des arbres du lot (m par m de haut)
         dinst.append(e)
     if dinst: doc['inst'] = dinst
     j = json.dumps(doc, separators=(',', ':'), ensure_ascii=False).encode('utf-8'); j += b' ' * (-len(j) % 4)
@@ -177,7 +189,7 @@ def main():
     nom = next((a for a in sys.argv[1:] if not a.startswith('-')), None)
     zones = F.fiches()
     if nom not in zones: sys.exit('usage : zones.py <%s> [--fetch]' % '|'.join(zones))
-    z = zones[nom]['paquet']; src = os.path.join(HERE, 'data', nom + '.osm')
+    z = zones[nom]['paquet']; src = os.path.join(HERE, 'data', z.get('releve_de', nom) + '.osm')
     if '--fetch' in sys.argv and 'osm_bbox' not in z: sys.exit('relevé de cette zone : python3 tools/map/releves.py %s --dossier tools/map/data --fetch' % nom)
     if '--fetch' in sys.argv:
         os.makedirs(os.path.dirname(src), exist_ok=True)
@@ -188,13 +200,16 @@ def main():
         if 'repere' in z.get('style', {}):                                        # T385 : lieu dessiné dans son repère tourné
             import zones_outils; from repere import RepereLieu
             zones_outils.tourner_soleil(RepereLieu(*z['style']['repere']).a)
+            if 'rasant' in z['style']: zones_outils.raser(z['style']['rasant'])       # T602 : rue dans l'axe du soleil
         import importlib; module = importlib.import_module(z.get('constructeur', 'brouillon'))   # `brouillon`, ou `croisee` (T387)
         globals()[nom] = lambda s, P: module.construire(nom, zones[nom])
     sim, vie, mailles, textures, mats, releve, *reste = globals()[nom](src, projection())
     inst = reste[0] if reste else []
+    from pignons import degager
+    print('pignons nus ôtés devant une façade : %.0f m²' % degager(nom, mailles, mats))
     b64, brut = paquet(nom, z['version'], sim, vie, mailles, textures, mats, inst)
     os.makedirs(F.SORTIE, exist_ok=True); dest = os.path.join(F.SORTIE, F.nom_paquet(nom, zones[nom]))
-    open(dest, 'wb').write(b64); F.empreinte(nom, zones[nom])
+    F.ecrire(dest, b64); F.empreinte(nom, zones[nom])
     gpu = sum(t['l'] * t['h'] * (t['c'] or 4) * 4 / 3 for t in textures)
     print('écrit : %s (%d octets, %d décodés, %d maillages, %d triangles, textures %.1f Mo en mémoire graphique)' % (os.path.normpath(dest), len(b64), brut, len(mailles), sum(d['m'].tri() for d in mailles), gpu / 1048576))
     for d in mailles: print('  %-18s %-12s %6d triangles%s' % (d['nom'], d['mat'], d['m'].tri(), ' (modèle)' if d.get('modele') else ''))

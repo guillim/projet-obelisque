@@ -1,0 +1,14 @@
+{
+ "//": "Écrit par lieu.py tronchet --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-14, 659, 14, 960],
+ "liste": [
+  {"osm": "n7435197617", "nom": "Scality", "genre": "connu", "x": -67, "y": 798, "dist": 0, "vu": "oui", "facade": 28, "rang": 2, "aussi": ["Folkestone Opéra"]},
+  {"osm": "w67561484", "nom": "Hôtel de Pourtalès", "genre": "hôtel", "x": -20, "y": 724, "dist": 0, "vu": "oui", "facade": 18, "rang": 2, "aussi": ["Akrame"]},
+  {"osm": "n4370780061", "nom": "La Maison du Miel", "genre": "classé", "x": 57, "y": 785, "dist": 38, "vu": "oui", "facade": 18, "rang": 2},
+  {"osm": "n3611457779", "nom": "Ancienne confiserie Tanrade", "genre": "classé", "x": 71, "y": 735, "dist": 51, "vu": "oui", "facade": 20, "rang": 2},
+  {"osm": "n815831251", "nom": "Hôtel Opal", "genre": "hôtel", "x": -20, "y": 832, "dist": 0, "vu": "oui", "facade": 25, "rang": 3},
+  {"osm": "n3614120606", "nom": "Masséna", "genre": "hôtel", "x": 16, "y": 802, "dist": 0, "vu": "oui", "facade": 14, "rang": 3},
+  {"osm": "w67561793", "nom": "Chavanel", "genre": "hôtel", "x": 19, "y": 835, "dist": 0, "vu": "oui", "facade": 12, "rang": 3},
+  {"osm": "n2655943001", "nom": "Hôtel Madeleine Plaza", "genre": "hôtel", "x": -29, "y": 678, "dist": 9, "vu": "oui", "facade": 10, "rang": 3},
+  {"osm": "n5286239327", "nom": "Hôtel Le Vignon", "genre": "hôtel", "x": 36, "y": 790, "dist": 12, "vu": "non", "facade": 0, "rang": 3}
+ ]
+}

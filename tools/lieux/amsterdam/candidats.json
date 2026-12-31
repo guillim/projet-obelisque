@@ -1,0 +1,15 @@
+{
+ "//": "Écrit par lieu.py amsterdam --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-303, 1223, -121, 1609],
+ "liste": [
+  {"osm": "w727994377", "nom": "Gare Saint-Lazare", "genre": "gare", "x": -270, "y": 1243, "dist": 0, "vu": "oui", "facade": 324, "rang": 1},
+  {"osm": "n4512059579", "nom": "Centre Edgar Morin", "genre": "connu", "x": -189, "y": 1458, "dist": 19, "vu": "oui", "facade": 13, "rang": 2},
+  {"osm": "w67854851", "nom": "Maison Courmont", "genre": "classé", "x": -368, "y": 1576, "dist": 62, "vu": "oui", "facade": 14, "rang": 2},
+  {"osm": "w454667825", "nom": "Place de l’Europe - Simone Veil", "genre": "ouvrage", "x": -506, "y": 1421, "dist": 160, "vu": "oui", "facade": 131, "rang": 2},
+  {"osm": "n11937481922", "nom": "hôtel", "genre": "hôtel", "x": -218, "y": 1454, "dist": 0, "vu": "oui", "facade": 30, "rang": 3},
+  {"osm": "n819175919", "nom": "hôtel", "genre": "hôtel", "x": -160, "y": 1331, "dist": 0, "vu": "oui", "facade": 20, "rang": 3},
+  {"osm": "n819175697", "nom": "hôtel", "genre": "hôtel", "x": -251, "y": 1478, "dist": 0, "vu": "oui", "facade": 10, "rang": 3},
+  {"osm": "n7812369948", "nom": "hôtel", "genre": "hôtel", "x": -122, "y": 1236, "dist": 0, "vu": "non", "facade": 3, "rang": 3},
+  {"osm": "n12895391498", "nom": "hôtel", "genre": "hôtel", "x": -170, "y": 1433, "dist": 12, "vu": "oui", "facade": 12, "rang": 3},
+  {"osm": "n5286233126", "nom": "hôtel", "genre": "hôtel", "x": -267, "y": 1437, "dist": 21, "vu": "non", "facade": 0, "rang": 3}
+ ]
+}

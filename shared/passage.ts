@@ -8,7 +8,11 @@ import * as det from './maths';
 export const CABINE_R = 0.72;
 /** Demi-côté du corps de la cabine (m) et hauteur du toit. */
 export const CABINE_DEMI = 0.56, CABINE_H = 2.32;
-export interface Cabine { x: number; y: number; h: number }   // h : cap vers lequel la porte regarde (0 = est, sens trigonométrique)
+export interface Cabine {
+  x: number; y: number;
+  /** Cap vers lequel la porte regarde (0 = est, sens trigonométrique). */ h: number;
+  /** T736b : le monde de cette cabine donne sa place au joueur dès l'écran noir levé (la course : au volant) ; à l'aller, il n'en ressort pas à pied. */ direct?: true;
+}
 
 // Bord sud-ouest du fossé, de (84,2 ; −101,4) vers (52,7 ; −84,8) : les cabines sont alignées à 2 m à l'intérieur, portes
 // tournées vers la demi-place, de travers (écart et cap tirés une fois pour toutes), le premier candélabre du bord laissé libre.
@@ -22,6 +26,13 @@ export const CABINES: Cabine[] = RANG.map(([t, r, dh]) => ({ x: +(A.x + D.x * t 
 export const SECRETE = 2;
 /** La cabine du monde de Noël (Paul, 23 déc.) : la dernière du rang, givrée. */
 export const GIVREE = 4;
+/** La cabine du Grand Prix (T733) : à part du rang. T737b (demande du propriétaire) : sur le trottoir pavé de l'avenue Winston-Churchill,
+ *  à hauteur de la ligne de départ, à 13 m de sa barrière, porte vers la ligne et le Petit Palais ; elle est dans le lieu HOTE, que le passage attend écran noir. */
+export const COURSE = 5;
+/** Toutes les cabines : le rang, puis celle du Grand Prix. */
+export const TOUTES_CABINES: Cabine[] = [...CABINES, { x: -529.2, y: -97, h: 0.39, direct: true }];
+/** T737b : le lieu de la cabine du Grand Prix ; où l'on est posé, au bas de l'avenue, s'il ne se rouvre pas au retour ; combien de secondes on l'attend. */
+export const HOTE = 'champs', SECOURS = { x: -96, y: 14, h: 0 }, ATTENTE_HOTE = 12;
 
 /** Point devant la porte d'une cabine, à d m de la façade (0 : sur le seuil). */
 export function devantPorte(c: Cabine, d: number): { x: number; y: number } {
@@ -30,7 +41,7 @@ export function devantPorte(c: Cabine, d: number): { x: number; y: number } {
 /** Distance à partir de laquelle on peut entrer : centre de la marche à moins de PORTEE m du point d'arrêt devant la porte. */
 export const PORTEE = 1.15, ARRET = 0.66;
 export function presPorte(x: number, y: number, i = SECRETE): boolean {
-  const p = devantPorte(CABINES[i], ARRET); return det.hypot(x - p.x, y - p.y) < PORTEE;
+  const p = devantPorte(TOUTES_CABINES[i], ARRET); return det.hypot(x - p.x, y - p.y) < PORTEE;
 }
 
 /** Étapes de la séquence et leur durée (s). Dans l'ordre ; `inverse` vaut pour l'aller comme pour le retour. */
@@ -50,6 +61,8 @@ export type Etape = typeof ETAPES[number][0];
 export const DUREE_PASSAGE = ETAPES.reduce((s, e) => s + e[1], 0);
 /** Avant cette étape, un coup ou une chute annule le passage ; ensuite on est dans la cabine. */
 export const ENGAGE: Etape = 'entre';
+/** T736b : le passage par `c` s'arrête à l'étape `e`, le monde changé (`arrive` : on va vers son monde ; le retour à Paris se joue en entier). */
+export const finDirecte = (c: Cabine, arrive: boolean, e: Etape): boolean => !!c.direct && arrive && e === 'revele';
 /** Étape et avancement (0..1) au temps t (s) depuis le début ; null une fois fini. */
 export function etapeA(t: number): { e: Etape; k: number } | null {
   for (const [e, d] of ETAPES) { if (t < d) return { e, k: t / d }; t -= d; }

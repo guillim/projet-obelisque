@@ -1,0 +1,138 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {
+   "osm": "w55178129",
+   "nom": "Église Notre-Dame-de-Bonne-Nouvelle",
+   "x": 1711,
+   "y": 1330,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "à 70 m au sud du boulevard, derrière la rue de la Lune et ses immeubles (non vue en jeu)"
+  },
+  {
+   "osm": "n690982176",
+   "nom": "Le Grand Rex",
+   "x": 1507,
+   "y": 1353,
+   "rang": 1,
+   "etat": "à faire",
+   "traits": [
+    "angle arrondi blanc sous une marquise noire cintrée à affiches",
+    "tour d'angle à bandes verticales de verre, couronnement à gradins et lettres lumineuses, environ 37 m (estimé sur une photo)",
+    "long mur blanc presque aveugle sur le boulevard, enseigne verticale"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Grand_Rex",
+    "Panoramax (Etalab 2.0 / CC BY-SA 4.0), 2024-2026"
+   ],
+   "tache": "T803",
+   "cout": "pièce propre (tour en volume, marquise, atlas) : non chiffré"
+  },
+  {
+   "osm": "n4537624075",
+   "nom": "Lycée Edgard Poe",
+   "x": 1515,
+   "y": 1406,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [],
+   "raison": "immeuble courant, rien ne le distingue sur les photos regardées"
+  },
+  {
+   "osm": "n7527003433",
+   "nom": "Jamel Comedy Club",
+   "x": 1551,
+   "y": 1406,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [],
+   "raison": "salle au rez-de-chaussée d'un immeuble courant, devanture portée par la table des commerces"
+  },
+  {
+   "osm": "n12731365910",
+   "nom": "boutique, 12 Rue du Faubourg Poissonnière",
+   "x": 1481,
+   "y": 1473,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "rue latérale, au-delà de l'amorce ouverte"
+  },
+  {
+   "osm": "r549743",
+   "nom": "Hôtel Rivié",
+   "x": 1447,
+   "y": 1284,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "à 80 m au sud, au-delà des immeubles du boulevard"
+  },
+  {
+   "osm": "r549744",
+   "nom": "af83",
+   "x": 1556,
+   "y": 1226,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [],
+   "raison": "à 140 m au sud du boulevard, hors du lieu"
+  },
+  {
+   "osm": "n1209893702",
+   "nom": "Musée du chocolat",
+   "x": 1666,
+   "y": 1437,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [],
+   "raison": "rez-de-chaussée d'un immeuble courant, non distingué sur les photos"
+  },
+  {
+   "osm": "w63195400",
+   "nom": "Théâtre du Gymnase Marie Bell",
+   "x": 1564,
+   "y": 1409,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "façade de pierre crème en retrait sur un parvis à marches",
+    "portes en plein cintre",
+    "marquise et balcon de ferronnerie verte, fronton"
+   ],
+   "sources": [
+    "Panoramax (Etalab 2.0 / CC BY-SA 4.0), 2024-2026"
+   ],
+   "tache": "T803",
+   "cout": "façade propre : non chiffré"
+  },
+  {
+   "nom": "Rotonde du 18-20 boulevard de Bonne-Nouvelle (ancien central des postes, identification à confirmer)",
+   "x": 1738,
+   "y": 1438,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "grande façade courbe de pierre claire à l'angle de la rue de Mazagran",
+    "rangées régulières de fenêtres, environ 25 m à l'égout",
+    "dernier niveau à petites fenêtres"
+   ],
+   "sources": [
+    "https://www.pca-stream.com/en/projects/bonne-nouvelle",
+    "https://www.pss-archi.eu/immeubles/FR-75056-29615.html",
+    "Panoramax (Etalab 2.0 / CC BY-SA 4.0), 2024-2026"
+   ],
+   "tache": "T803",
+   "cout": "volume courbe : non chiffré ; oeuvre peut-être protégée, voir docs/details-bonnenouvelle.md"
+  }
+ ]
+}

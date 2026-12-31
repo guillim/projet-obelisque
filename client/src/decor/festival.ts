@@ -12,6 +12,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { groundAt } from '@shared/world';
 import { ALLUMEURS, ARCHES, CABINE_DJ, chaises, flamme, flammeBouche, FLEUR, FLEURS, MANEGE, ondule, PANNEAUX, PIEUVRE, SAPIN_NUIT, abscisseAllumeur, abscisseVelo, posVelo, surRoute, ROBOT, SONO, VELOS, type Piece } from '@shared/festival';
 import { colored, vcSmooth, type Part } from './outils';
+import { aoSol, SANS_BRUIT } from '../contact';
 import { biseau, moulure } from './volumes';
 import { drones, DRONES } from '@shared/drones';
 import { teinteFeu } from './feu';
@@ -217,15 +218,20 @@ function poserTentacules(g: THREE.BufferGeometry, t: number, feu: number): void 
 // éteint à la pointe ; chaque rang est déporté par une turbulence qui monte le long de la flamme. Veilleuse d'un mètre en
 // permanence, colonne de ~10 m pendant une salve. Et une lueur orange au sol.
 const JETS = TENT + 1, RUB = 3, RANGS = 8, PAR = RUB * RANGS * 3, SOL_SEG = 14;   // huit bras et la bouche
+// Halo de chaque jet (playa, 26 déc.) : sans passe de flou (« bloom »), la lueur qui déborde de la flamme est dessinée : un disque
+// tourné vers la caméra, centre chaud et bord éteint (couleurs de sommets, aucune texture), en addition comme la flamme.
+const HALO_S = 8, HALO = JETS * (1 + HALO_S), O_HALO = JETS * PAR + 1 + SOL_SEG;
+const haloC = Array.from({ length: JETS }, () => new THREE.Vector3()), haloR = new Float32Array(JETS), haloF = new Float32Array(JETS);
 /** Caractère de chaque jet : longueur, cadence de la turbulence, teinte. */
 const CARAC = Array.from({ length: TENT + 1 }, (_, j) => ({ L: 0.88 + 0.24 * ((j * 0.618) % 1), fr: 0.8 + 0.45 * ((j * 0.414 + 0.3) % 1), dt: ((j * 0.732 + 0.1) % 1) * 2 - 1 }));
 function flammesGeo(): THREE.BufferGeometry {
-  const n = JETS * PAR + 1 + SOL_SEG, idx: number[] = [];
+  const n = O_HALO + HALO, idx: number[] = [];
   for (let j = 0; j < JETS; j++) for (let q = 0; q < RUB; q++) for (let r = 0; r < RANGS - 1; r++) for (let e = 0; e < 2; e++) {
     const o = j * PAR + q * RANGS * 3 + r * 3 + e, a = o, b = o + 1, c = o + 3, d = o + 4;   // bande gauche (e = 0) ou droite (e = 1)
     idx.push(a, b, c, c, b, d, a, c, b, c, d, b);   // deux faces (même matière que la lueur : face avant seulement)
   }
   const c = JETS * PAR; for (let s = 0; s < SOL_SEG; s++) idx.push(c, c + 1 + s, c + 1 + (s + 1) % SOL_SEG);
+  for (let j = 0; j < JETS; j++) { const o = O_HALO + j * (1 + HALO_S); for (let s = 0; s < HALO_S; s++) idx.push(o, o + 1 + s, o + 1 + (s + 1) % HALO_S); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
   g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage));
@@ -235,7 +241,8 @@ function flammesGeo(): THREE.BufferGeometry {
 }
 const REPERE = new THREE.Matrix4().makeRotationY(PIEUVRE.h).setPosition(PIEUVRE.x, groundAt(PIEUVRE.x, PIEUVRE.y), -PIEUVRE.y);
 const vD = new THREE.Vector3(), vS = new THREE.Vector3(), vS1 = new THREE.Vector3(), vS2 = new THREE.Vector3(), vP = new THREE.Vector3(), AX = new THREE.Vector3(1, 0, 0);
-function poserFlammes(g: THREE.BufferGeometry, t: number): number {
+const vCam = new THREE.Vector3(), vR = new THREE.Vector3(), vU = new THREE.Vector3();
+function poserFlammes(g: THREE.BufferGeometry, t: number, cam: THREE.Vector3): number {
   const pos = g.attributes.position.array as Float32Array, col = g.attributes.color.array as Float32Array;
   let somme = 0;
   for (let j = 0; j < JETS; j++) {
@@ -244,6 +251,7 @@ function poserFlammes(g: THREE.BufferGeometry, t: number): number {
     vS1.crossVectors(vD, AX).normalize(); vS2.crossVectors(vD, vS1).normalize();
     const C = CARAC[j], tj = t * C.fr;
     const vac = 1 + 0.12 * Math.sin(tj * 17 + j * 2.3) + 0.08 * Math.sin(tj * 29 + j * 5.1), L = (bouche ? 8 * f : 1.6 + 9.5 * f) * vac * C.L, W = bouche ? 0.4 + 3.2 * f : 1.0 + 4.2 * f;   // la bouche n'a pas de veilleuse
+    haloC[j].copy(bouts[j]).addScaledVector(vD, 0.1 + L * 0.4); haloR[j] = 0.8 + 0.55 * L + 0.3 * W; haloF[j] = bouche ? f : 0.25 + 0.75 * f;
     for (let q = 0; q < RUB; q++) {
       // trois rubans qui ne se ressemblent pas : longueur, largeur et phase propres, pour une flamme en plusieurs langues
       const th = q / RUB * Math.PI, Lq = L * (1 - 0.13 * q + 0.09 * Math.sin(tj * 7 + q * 2.1 + j)), Wq = W * (1 - 0.12 * q);
@@ -269,7 +277,18 @@ function poserFlammes(g: THREE.BufferGeometry, t: number): number {
     pos[i] = Math.cos(a) * r; pos[i + 1] = 0.08; pos[i + 2] = Math.sin(a) * r;
     col[k] = 1; col[k + 1] = 0.45; col[k + 2] = 0.1; col[k + 3] = s < 0 ? 0.18 + 0.6 * feu : 0;
   }
-  for (let i = 0; i < NF; i++) vP.fromArray(pos, i * 3).applyMatrix4(REPERE).toArray(pos, i * 3);   // repère de la pieuvre → monde
+  for (let i = 0; i < O_HALO; i++) vP.fromArray(pos, i * 3).applyMatrix4(REPERE).toArray(pos, i * 3);   // repère de la pieuvre → monde
+  // halos, posés dans le monde face à la caméra (B234 : vecteurs du module, aucune allocation)
+  for (let j = 0; j < JETS; j++) {
+    const C = haloC[j].applyMatrix4(REPERE), o = O_HALO + j * (1 + HALO_S), R = haloR[j], k = haloF[j];
+    vCam.subVectors(cam, C); vR.set(-vCam.z, 0, vCam.x); if (vR.lengthSq() < 1e-6) vR.set(1, 0, 0); vR.normalize(); vU.crossVectors(vCam, vR).normalize();
+    for (let s = -1; s < HALO_S; s++) {
+      const a = s / HALO_S * Math.PI * 2, r = s < 0 ? 0 : R, i = o + 1 + s;
+      vP.copy(C).addScaledVector(vR, Math.cos(a) * r).addScaledVector(vU, Math.sin(a) * r * 1.25);   // un peu plus haut que large
+      pos[i * 3] = vP.x; pos[i * 3 + 1] = vP.y; pos[i * 3 + 2] = vP.z;
+      col[i * 4] = 1; col[i * 4 + 1] = 0.5; col[i * 4 + 2] = 0.16; col[i * 4 + 3] = s < 0 ? 0.42 * k : 0;
+    }
+  }
   g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true;
   return feu;
 }
@@ -735,6 +754,11 @@ function cabineDJ(): { corps: Part[]; lum: Lum[] } {
   for (let r = 0; r < 4; r++) for (let q = 0; q < 6; q++) lum.push([new THREE.PlaneGeometry(0.62, 0.72).rotateY(Math.PI / 2).translate(-1.54, 1.15 + r * 0.8, -1.8 + q * 0.72), [0xff3fd2, 0x2fe4ff, 0x9b5cff, 0xffd60a][(r + q) % 4], 0.45]);
   for (const s of [-1, 1]) for (const y of [1.0, 1.95]) lum.push([new THREE.TorusGeometry(0.28, 0.03, 4, 16).rotateY(Math.PI / 2).translate(-0.44, y, s * 1.75), 0xffb347, 0.9]);
   lum.push([box(0.04, 0.05, 2.8, 1.16, 0.64, 0), 0x2fe4ff, 1]);
+  // B561 : dos du mur de LED, un bloc noir vu de l'ouest : cadre de tubes et barres d'égaliseur, plans tournés vers l'arrière
+  const dos = (h: number, l: number, y: number, z: number, c: number, a: number) => { lum.push([new THREE.PlaneGeometry(l, h).rotateY(-Math.PI / 2).translate(-1.83, y, z), c, a]); };
+  for (const y of [0.72, 4.08]) dos(0.06, 4.3, y, 0, 0xff3fd2, 0.9);
+  for (const s of [-1, 1]) dos(3.3, 0.06, 2.4, s * 2.12, 0x2fe4ff, 0.9);
+  [0.9, 1.7, 1.2, 2.5, 2.1, 1.4, 1.9, 0.7].forEach((h, k) => dos(h, 0.3, 1 + h / 2, (k - 3.5) * 0.48, [0xff3fd2, 0x9b5cff, 0x2fe4ff][k % 3], 0.4));
   return { corps, lum };
 }
 
@@ -778,7 +802,7 @@ const PRES = 140;
 // dans le plan du vélo et s'y défaisait en planches. Repère du vélo : u vers l'avant, y vers le haut, w vers la gauche.
 const SEG_VELO = 44, ROUE = 0.34, PLAT = 0.17;
 /** Les vélos suivent les flammes dans le même maillage (un seul appel de dessin pour tout ce qui bouge en lumière). */
-const NF = JETS * PAR + 1 + SOL_SEG; let O_ARTIFICE = 0, O_SCENE = 0, O_ALLUM = 0, O_TRAI = 0, O_VELOS = 0;   // flammes, lumières et feu des éléphants, feu d'artifice, scène, vélos
+const NF = O_HALO + HALO; let O_ARTIFICE = 0, O_SCENE = 0, O_ALLUM = 0, O_TRAI = 0, O_VELOS = 0;   // flammes, lumières et feu des éléphants, feu d'artifice, scène, vélos
 function velosGeo(): THREE.BufferGeometry {
   const n = VELOS.length * SEG_VELO * 4, idx: number[] = [];
   for (let k = 0; k < VELOS.length * SEG_VELO; k++) { const o = k * 4; idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); }   // T432 : une face, chaque trait est posé tourné vers la caméra
@@ -874,7 +898,9 @@ const CAM_DEFAUT = new THREE.Vector3(0, 60, 0);
 
 // vcSmooth n'est préchauffé qu'en instances (mobilier) : un maillage simple lui ferait lier un programme de plus au passage.
 // Les corps sont donc des maillages instanciés à un seul exemplaire (matrice identité), qui reprennent ce programme-là.
-const seul = (g: THREE.BufferGeometry) => { const m = new THREE.InstancedMesh(g, vcSmooth, 1); m.setMatrixAt(0, new THREE.Matrix4()); return m; };
+/** `vcSmooth` sans le bruit de la playa, pour les corps réécrits à chaque image ; même clé, donc même programme. */
+export const vcVif = aoSol(new THREE.MeshLambertMaterial({ vertexColors: true }), undefined, SANS_BRUIT);
+const seul = (g: THREE.BufferGeometry, mat: THREE.Material = vcSmooth) => { const m = new THREE.InstancedMesh(g, mat, 1); m.setMatrixAt(0, new THREE.Matrix4()); return m; };
 const matLum = () => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
 
 // T432 : ces deux maillages font le tour de la place. Leurs pièces (un bras, un éléphant, un trio, un allumeur, un jet, une fusée) sont testées une par une
@@ -894,6 +920,7 @@ function piecesFeux(bouts: readonly THREE.BufferGeometry[], sol: number, cube: r
   const l: Mobile[] = [], e = elephantsMorceaux(), nb = (k: number) => bouts[k].index!.count, jet = RUB * (RANGS - 1) * 24, c = new THREE.Vector3();
   for (let j = 0; j < JETS; j++) l.push({ n: jet, sommet: j * PAR + 1, rayon: 16 });
   l.push({ n: SOL_SEG * 3, sommet: JETS * PAR, rayon: 20 });
+  for (let j = 0; j < JETS; j++) l.push({ n: HALO_S * 3, sommet: O_HALO + j * (1 + HALO_S), rayon: 16 });   // halos, dans l'ordre de flammesGeo
   ELEPHANTS.forEach((b, k) => { const o = NF + k * e.lumSommets; l.push({ n: e.lum, sommet: o, rayon: 8 * b.taille }, { n: e.feu, sommet: o, rayon: 22 * b.taille, alpha: o + e.feuSommet }); });
   for (let k = 0; k < FUSEES_MAX; k++) l.push({ n: nb(2) / FUSEES_MAX, rayon: Infinity, alpha: O_ARTIFICE + k * (ARTIFICE_N / FUSEES_MAX) + 2 });
   c.setFromMatrixPosition(SCENE_M); l.push({ n: nb(3), centre: [c.x, c.y, c.z], rayon: 60 });
@@ -954,14 +981,14 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
   // bras, corps des éléphants et des cyclistes, puis allumeurs, puis le traîneau du Père Noël et ses rennes (géométries dynamiques)
   O_CYCLISTES = O_CORPS + N_ELEPHANTS.corps; const tg = ajouterTraineau(ajouterAllumeurs(mergeGeometries([tentaculesGeo(), vide(N_ELEPHANTS.corps, 3, bi.corps), cyclistesGeo()])!)); yield;
   poserTentacules(tg, 0, 0); yield;
-  const tentacules = seul(tg); tentacules.name = 'festival-tentacules'; tentacules.frustumCulled = false; tentacules.matrixAutoUpdate = false; tentacules.matrix.copy(REPERE); fenetrerMobiles(tentacules, piecesBras());
+  const tentacules = seul(tg, vcVif); tentacules.name = 'festival-tentacules'; tentacules.frustumCulled = false; tentacules.matrixAutoUpdate = false; tentacules.matrix.copy(REPERE); fenetrerMobiles(tentacules, piecesBras());
   // T390 : les lumières du manège (elles tournent avec lui) et les lasers de la nuit sont au bout de ce maillage
   const m = manege(), g0 = groundAt(MANEGE.x, MANEGE.y), manegeLum = mergeVertices(lumieres(m.lum)).translate(0, g0, 0), manegePos = manegeLum.attributes.position.array; yield;
   // feu de la pieuvre, éléphants, feu d'artifice, scène (faisceaux, plastron, bâtons) et vélos lumineux : un seul maillage, réécrit à chaque image
   const bouts = [flammesGeo(), vide(N_ELEPHANTS.lum, 4, bi.lum), vide(ARTIFICE_N, 4, artificeIdx()), sceneGeo(), allumGeo(), traiGeo(), velosGeo(), manegeLum]; if (cube) bouts.push(lasers!, cubeLum); const faces = cube ? parFaces(cubeLum) : [];
   const fg = mergeGeometries(bouts)!, fpos = fg.attributes.position as THREE.BufferAttribute, fcol = fg.attributes.color as THREE.BufferAttribute, debut = (k: number) => bouts.slice(0, k).reduce((n, g) => n + g.attributes.position.count, 0);
   fpos.setUsage(THREE.DynamicDrawUsage); fcol.setUsage(THREE.DynamicDrawUsage);
-  poserFlammes(fg, 0); poserVelos(tg, fg, 0, CAM_DEFAUT); poserElephants(tg, O_CORPS, REPERE_INV, fg, NF, 0); poserScene(fg, O_SCENE, 0); poserBatons(fg, O_SCENE, 0); poserAllumeurs(tg, fg, O_ALLUM, 0, 0); poserTraineau(tg, fg, O_TRAI, 0);
+  poserFlammes(fg, 0, CAM_DEFAUT); poserVelos(tg, fg, 0, CAM_DEFAUT); poserElephants(tg, O_CORPS, REPERE_INV, fg, NF, 0); poserScene(fg, O_SCENE, 0); poserBatons(fg, O_SCENE, 0); poserAllumeurs(tg, fg, O_ALLUM, 0, 0); poserTraineau(tg, fg, O_TRAI, 0);
   const feux = new THREE.Mesh(fg, matLum()); feux.name = 'festival-feux'; feux.frustumCulled = false;
   feux.renderOrder = 2;   // T390 : le rang de la lumière du cube, qu'il porte aussi : après l'eau des bassins, qui couvrirait ce qui brille devant elle
   fenetrerMobiles(feux, piecesFeux(bouts, g0, faces)); yield;
@@ -985,7 +1012,7 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
       poserScene(fg, O_SCENE, t); poserBatons(fg, O_SCENE, t); poserAllumeurs(tg, fg, O_ALLUM, tempsAllumeurs(t), t); poserTraineau(tg, fg, O_TRAI, t);
       if (lanternesGeo) poserDrones(lanternesGeo, debutDrones, t, drEtAT);
       if (cam && (cam.x - PIEUVRE.x) ** 2 + (cam.z + PIEUVRE.y) ** 2 > PRES * PRES) return;   // de loin, feu et bras restent tels quels
-      poserTentacules(tg, t, feu); feu = poserFlammes(fg, t);   // le feu de l'image d'avant éclaire les bras
+      poserTentacules(tg, t, feu); feu = poserFlammes(fg, t, cam ?? CAM_DEFAUT);   // le feu de l'image d'avant éclaire les bras
     },
   };
 }

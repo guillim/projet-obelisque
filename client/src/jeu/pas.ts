@@ -1,22 +1,30 @@
 // Pas de simulation (1/60 s) et envoi réseau.
 import { hypot } from '@shared/maths';
 import { huggable, stepNpcs } from './pnj';
-import { fouleDort, stepZones } from './zones';
+import { pasCaracteres } from './caracteres-pas';
+import { barrieres, fouleDort, stepZones } from './zones';
+import { partPermise, surBarriere } from '@shared/portes';
 import { zoneOccupee } from './zones-mobiles';
-import { carVsCircle, carVsProps, collideCars, heurt, IDLE_INPUT, makeCar, stepCar } from '@shared/car';
+import { carVsCircle, carVsProps, collideCars, ecartV, HAUT_AUTO, heurt, IDLE_INPUT, makeCar, rayonV, stepCar } from '@shared/car';
 import { stepLap } from '@shared/lap';
 import { guidonLibre, stepCabre, versAngle } from '@shared/cabre';
 import { FAUCHE_V, heurteAuto, pousse } from '@shared/contacts';
 import { stepContacts } from './contacts';
 import { charge, stepPatine, stepRoule } from '@shared/drift';
 import { guide } from '@shared/looping';
+import { hauteurPente } from '@shared/pentes';
+import { maPente, pasEnVol, pasPied, reliefDe, solDe, suivreRelief } from './relief';
+import { memeHauteur } from './assiette';
 import { enLAir, entreLooping, looping } from './looping';
-import { COINS, HUG_RANGE } from '@shared/proto';
+import { COINS, HUG_RANGE, MIN_LAP_S } from '@shared/proto';
+import { neuf, noter } from './records';
+import { debut as debutTrace, finir as finirTrace, makeTrace, noter as noterTrace, suivreTour } from '@shared/trace/trace';
 import { piecesCachees } from './partage';
 import { annoncerGrimpe, escalader, grimpeurs, majEntour, niveauDistant } from './escalade';
 import { memeNiveau } from '@shared/punch';
 import { VOIES } from '@shared/proto';
 import { aiTakeable, choisirVoies, restoreAi, retireAi, stepTraffic, followAi } from '@shared/traffic';
+import { pontOuvert } from '@shared/demi-tour';
 import { knockPed, stepPeds, type Autre } from '@shared/peds';
 import { stepPied, type Pied } from '@shared/escalade';
 import { FY_ASSIS } from '@shared/siege';
@@ -34,15 +42,17 @@ import { readCarInput, readStick } from '../input';
 import { car as carCfg, carOf } from '../tuning';
 import { ding, honk, thud } from '../audio';
 import { net, sendHit, sendLap, sendState } from '../net';
-import { ai, AI_N, allCarStates, avoid, balloons, cars, coinGot, coins, crowd, DT, folk, honkAt, lap, meBody, minds, obstacles, PED_N, pedCars, pedFlyIn, pedGo, peds, pedSt, shown, specPos, TOUCH_MS, walker, world, wPrev, pedVus } from './monde';
+import { ai, AI_N, allCarStates, avoid, balloons, cars, coinGot, coins, crowd, DT, folk, honkAt, lap, meBody, minds, obstacles, PED_N, pedCars, pedFlyIn, pedGo, peds, pedSt, shown, specPos, TOUCH_MS, TOUR_CLE, walker, world, wPrev, pedVus } from './monde';
+import { etatAbsent, stepGp } from './gp';
+import { enGp } from './gp-etat';
 import { carFree, driving, knockPropBy, mode, myState } from './voiture';
-import { hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, sepVolBas, SPEC_HUG, stepHugs } from './calins';
+import { hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, sepVolBas, SPEC_HUG, stepHugs, tenirEtreintes } from './calins';
 import { acts, stepImpacts } from './coups';
 import { canAct, duoCamStep, knockKey, stepDuos } from './plaquage';
 import { crash, derive, enVrille, horsService, obstacle, parkedHit, reglages, stepEpaves, tonneau, vrille } from './explosions';
 import { FIXE, MOBILIER } from '@shared/dommages';
 import { propNearest } from '@shared/world';
-import { setNearPlayer, setNearSpec, setNearCar, setNearBal, nowMs, setShake, shake, footYaw } from './etat';
+import { setNearPlayer, setNearSpec, setNearCar, setNearBal, nowMs, setShake, shake, footYaw, enSaut } from './etat';
 import { remotes, simulated } from './reseau';
 import { specSkipEnf, stepConcert } from './foule';
 import { pasVieZone, vieLa } from './vie-zones';
@@ -51,6 +61,7 @@ import { touchesActions, pasActions } from './actions';
 import { stepPassage } from './passage';
 import { courir } from './sprint';
 import { enManege } from './foire';
+import { surMesJambes } from './jambes';
 import { enNoel } from '../decor/noel';
 import { placerElephants, stepElephants } from './elephants';
 import { garerCirculation, gelee, marche, pasGlisse, patiner, retenir } from './noel';
@@ -59,11 +70,12 @@ import { guider, pasStade } from './stade';
 
 export let coinCount = 0;
 export let coinT0 = 0;
+const traceTour = makeTrace(), traceEtoiles = makeTrace();
 export let coinDoneAt = 0;
 export let coinBest: number | null = null;
 export let camLift = 0;
 export let camBal = 0;
-try { const b = parseFloat(localStorage.getItem('obelisque.coins') ?? ''); if (b > 0) coinBest = b; } catch { /* ignoré */ }
+try { const b = parseFloat(localStorage.getItem('obelisque.coins') ?? ''); if (b > 0) { coinBest = b; } } catch { /* ignoré */ }
 // B421 : les personnes à éviter de chaque pas, un objet par rang gardé d'un pas à l'autre (stepPeds les lit sans les garder)
 const aEviter: Autre[] = [];
 function eviter(x: number, y: number, fast: boolean, gisant: boolean, vx: number, vy: number): void {
@@ -71,6 +83,11 @@ function eviter(x: number, y: number, fast: boolean, gisant: boolean, vx: number
   a.x = x; a.y = y; a.fast = fast; a.gisant = gisant; a.vx = vx; a.vy = vy; avoid.push(a);
 }
 const detour = { x: 0, y: 0 };
+/** T721 : une téléportation annule la chasse aux pièces en cours (jamais terminée ni améliorée par un saut). */
+export function annulerPieces(): void {
+  if (coinDoneAt || !coinCount) return;
+  coinCount = 0; coinGot.fill(false); COINS.forEach((_, i) => coins.show(i, !piecesCachees.has(i)));
+}
 export function step(): void {
   obstacles.length = 0; folk.length = 0;
   // c.s.z : la hauteur dans le looping, pour que personne au sol ne soit poussé d'en haut (B221)
@@ -84,8 +101,8 @@ export function step(): void {
     for (let i = 0; i < AI_N; i++) if (ai[i].gone === Infinity) ai[i].gone = 5;   // de nouveau hors ligne : la remplaçante revient d'elle-même
   }
   choisirVoies(ai, net.online ? net.voies : VOIES);   // T194 : les voies et les règles que le serveur joint connaît
-  stepTraffic(ai, obstacles, DT, folk, !net.online);
-  if (net.online && net.aiS) for (let i = 0; i < AI_N && i < net.aiS.length; i++) {
+  if (!enGp()) stepTraffic(ai, obstacles, DT, folk, !net.online, pontOuvert());   // T788 : demi-tour sur le pont quand on y marche
+  if (net.online && net.aiS && !enGp()) for (let i = 0; i < AI_N && i < net.aiS.length; i++) {
     // Voiture prise (partie) ou remplaçante revenue, d'après le serveur
     if (net.aiS[i] < 0) { if (ai[i].gone === 0) retireAi(ai, i, Infinity); continue; }
     if (ai[i].gone > 0) { restoreAi(ai, i, net.aiS[i], net.aiG?.[i] ?? ai[i].gen + 1); continue; }
@@ -93,12 +110,12 @@ export function step(): void {
     followAi(ai[i], net.aiS[i]);
   }
   garerCirculation();   // monde de Noël : personne ne roule
-  stepZones(mode === 'car' ? cars[driving].s : walker, nowMs / 1000, zoneOccupee);   // T190 : cycle des zones (avant les lisses : il tient leur levée)
+  stepZones(mode === 'car' ? cars[driving].s : walker, nowMs / 1000, zoneOccupee, mode === 'car', surMesJambes());   // T190 : cycle des zones (avant les lisses : il tient leur levée)
   stepClosures(ai, DT);   // barrières levantes de la rue Royale (T33a) : levées par les seules voitures automatiques en circulation
   stepGarees(driving);
-  pasTrotts();
-  stepEpaves();
   const meS = mode === 'car' ? cars[driving].s : walker;
+  pasTrotts(meS);
+  stepEpaves();
   for (let i = 0; i < AI_N; i++) if (ai[i].blocked > 2.2 && nowMs > honkAt[i]) {   // une voiture bloquée s'impatiente
     honkAt[i] = nowMs + 3500 + i * 150; honk(Math.max(0, 1 - hypot(ai[i].st.x - meS.x, ai[i].st.y - meS.y) / 60), 0.9 + (i % 5) * 0.06);
   }
@@ -106,7 +123,7 @@ export function step(): void {
   for (let k = 0; k < remotes.length; k++) { const r = remotes[k]; eviter(r.x, r.y, r.m === 1, r.m === 0 && (r.tilt > 0.3 || r.fy > BAL_REACH_Z), r.vx ?? 0, r.vy ?? 0); }
   placerElephants();
   majEntour(mode === 'foot');
-  stepNpcs(); patiner();
+  stepNpcs(); pasCaracteres(); patiner();
   stepBalloons(balloons, DT);
   // Par jeu, un promeneur qui passe près d'un ballon le prend parfois (en ligne : demandé au serveur, qui tient les poteaux)
   for (let i = 0; i < pedVus; i++) {
@@ -119,24 +136,29 @@ export function step(): void {
     pedFlyIn.delete(i); const p = peds[i]; if (p.down <= 0 && p.stag <= 0 && p.tk === 0 && !flying(p.fly)) { startFlight(p.fly); p.st.vx = p.st.vy = 0; }
   }
   pedCars.length = 0; for (const c of cars) pedCars.push(c.s); for (const a of ai) pedCars.push(a.st);
+  tenirEtreintes();
   stepPeds(peds, avoid, DT, pedGo, world.props, pedVus, pedCars, grimpeurs);   // une voiture, arrêtée ou non, ne se traverse pas (T51)                                  // bornes, potelets et feux : contournés, ou arrêtent qui titube ou tombe
   for (let i = 0; i < cars.length; i++) {
     if (!simulated(i)) continue;
     const c = cars[i], s = c.s; c.px = s.x; c.py = s.y; c.ph = s.h;
     const vf0 = s.vf;
-    if (s.fin && c.cabre.a !== 0 && (i !== driving || c.tour || c.drift.t > 0)) versAngle(c.cabre, 0, DT);   // plus personne aux gaz : elle retombe sur ses roues
+    if (s.fin && c.cabre.a !== 0 && (i !== driving || c.tour || reliefDe(c).air || c.drift.t > 0)) versAngle(c.cabre, 0, DT);   // plus personne aux gaz : elle retombe sur ses roues
     if (i !== driving && c.patine.k) { c.patine.on = false; c.patine.k = c.patine.w = 0; }   // plus personne aux gaz
     if (looping(i, DT)) { c.yawRate = 0; c.accel = 0; continue; }   // dans la boucle : la piste conduit
+    // T550 : devant une barrière de chargement encore fermée, elle est freinée d'avance
+    if (i === driving) { const f = partPermise(s.x, s.y, s.vx, s.vy, ecartV(s) + rayonV(s), barrieres(), DT); if (f < 1) { s.vx *= f; s.vy *= f; } }
     vrille(i, s);   // lacet d'un choc (T67) ; stepCar la sort ensuite de tout obstacle fixe
-    if (stepRoule(c.drift, s, carOf(i), DT)) { /* en tonneau (shared/drift.ts) : personne ne la conduit */ }
+    if (pasEnVol(c, i)) { /* T594 : en l'air, sur son élan */ }
+    else if (stepRoule(c.drift, s, carOf(i), DT)) { /* en tonneau (shared/drift.ts) : personne ne la conduit */ }
     else if (i === driving) { const c0 = reglages(i); Object.assign(volant, readCarInput()); volant.steer = Math.max(-1, Math.min(1, volant.steer + derive(i, s.vf))); if (s.fin) { const v = stepCabre(c.cabre, s, volant, c0, DT); volant.steer *= guidonLibre(c.cabre); if (v > 1) { thud(Math.min(0.3, v * 0.12)); setShake(Math.max(shake, Math.min(0.16, v * 0.05))); } } guide(s, DT); if (!stepPatine(c.patine, s, volant, c0, DT)) stepCar(s, volant, c0, DT); entreLooping(i); if (!c.tour && !c.patine.on && charge(c.drift, s, volant, c0, DT)) tonneau(i); }   // voiture abîmée : elle tire d'un côté, va moins vite
     else stepCar(s, IDLE_INPUT, carOf(i), DT);
-    if (s.hit > 0) { const p = parkedHit(s); if (p >= 0) crash(i, p, s.hit); else obstacle(i, heurt.x, heurt.y, heurt.nx, heurt.ny, s.hit, FIXE); }   // voiture garée (fixe) : le choc vient du décor
+    if (s.hit > 0) { const p = parkedHit(s); if (p >= 0) crash(i, p, s.hit); else if (!surBarriere(heurt.x, heurt.y, barrieres())) obstacle(i, heurt.x, heurt.y, heurt.nx, heurt.ny, s.hit, FIXE); }   // voiture garée (fixe) : le choc vient du décor
     c.yawRate = (s.h - c.ph) / DT; c.accel = (s.vf - vf0) / DT;
+    suivreRelief(c, i === driving, i === driving && (volant.throttle > 0 || volant.brake > 0));
   }
   for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {
     const a = cars[i], b = cars[j], si = simulated(i), sj = simulated(j);
-    if ((!si && !sj) || enLAir(i) !== enLAir(j)) continue;   // l'une dans le looping, l'autre dessous
+    if ((!si && !sj) || Math.abs((a.s.z ?? 0) - (b.s.z ?? 0)) > HAUT_AUTO) continue;   // l'une en l'air ou dans le looping, l'autre dessous
     const ax = a.s.x, ay = a.s.y, bx = b.s.x, by = b.s.y;
     const ha = a.s.hit, hb = b.s.hit; a.s.hit = b.s.hit = 0;
     // Voiture tenue par un autre joueur : immobile pour ma simulation, mais le choc se dose avec sa vraie vitesse (portée par ses
@@ -159,11 +181,12 @@ export function step(): void {
     carVsProps(s, carCfg, world.props, (k, v) => { knockPropBy(s, k, v); thud(0.5); couche(i, k, v); });
   }
 
+  stepGp();   // T733 : la course (sans effet hors de son monde)
   if (mode === 'car') {
     stepPassage();   // le passage ne survit pas hors du mode à pied
     const c = cars[driving], ps = c.s, sol = !enLAir(driving);   // sol : pas en l'air dans le looping
     // Chocs avec la circulation : la voiture automatique ne dévie pas, c'est le joueur qui rebondit
-    for (let k = 0; k < AI_N && sol; k++) {
+    for (let k = 0; k < AI_N && sol && !enGp(); k++) {
       const a = ai[k], v = heurteAuto(ps, a.st, carCfg);
       if (v > 0) { a.v *= 0.6; crash(driving, cars.length + k, v); }
     }
@@ -180,14 +203,15 @@ export function step(): void {
     // Joueurs à pied : le choc leur est transmis, ils sont projetés
     for (let k = 0; k < remotes.length; k++) {
       const r = remotes[k];
-      if (!sol || r.m !== 0 || r.tilt > 0.3 || r.fy > BAL_REACH_Z || Math.abs(r.x - ps.x) > 4 || Math.abs(r.y - ps.y) > 4) continue;
+      if (Math.abs(solDe(r) - c.pose.z) > HAUT_AUTO || r.m !== 0 || r.tilt > 0.3 || r.fy > BAL_REACH_Z || Math.abs(r.x - ps.x) > 4 || Math.abs(r.y - ps.y) > 4) continue;
       if (carVsCircle(ps, carCfg, r.x, r.y, 0.4, speed <= 1.6) < 0 || speed <= 1.6 || nowMs < (hitAt.get(r.id) ?? 0)) continue;
       hitAt.set(r.id, nowMs + 900); ps.vx *= 0.94; ps.vy *= 0.94; thud(Math.min(1, speed / 14)); setShake(Math.max(shake, 0.6));
       sendHit(r.id, ps.vx, ps.vy); knockKey(RK(r.id), ps.vx, ps.vy);
     }
     if (c.s.hit > 3) setShake(Math.min(1, c.s.hit / 14));
     stepLap(lap, c.px, c.py, c.s.x, c.s.y, DT);
-    if (lap.justFinished && lap.last !== null) sendLap(lap.last);
+    const trTour = suivreTour(traceTour, lap, c.s.x, c.s.y);
+    if (lap.justFinished && lap.last !== null) { sendLap(lap.last); neuf.tour = noter('tour', lap.last, trTour); if (lap.last === lap.best && lap.best >= MIN_LAP_S) try { localStorage.setItem(TOUR_CLE, String(lap.best)); } catch { /* ignoré */ } }
   } else {
     wPrev.x = walker.x; wPrev.y = walker.y; wPrev.h = walker.h;
     const manege = enManege() >= 0, st = readStick(), slow = (enTir() || manege ? 0 : lulled() ? 0.12 : 1) * (meBody.tilt > 0.28 ? 0 : 1);   // pas de déplacement avant d'être presque debout (relevé, B15)
@@ -195,7 +219,7 @@ export function step(): void {
     if (meBody.safe > 0) meBody.safe = Math.max(0, meBody.safe - DT);
     tickActor(meBody, DT);
     if (meBody.down > 0 && acts.get(net.id)?.[0] === ACT_TAKE) acts.delete(net.id);   // renversé pendant un plaquage : il s'arrête
-    const conduit = stepPassage(), etreint = (posing.get(net.id) ?? 0) > nowMs && hugPair.has(net.id);
+    const conduit = stepPassage() || enSaut, etreint = (posing.get(net.id) ?? 0) > nowMs && hugPair.has(net.id);
     // T56a : passer un obstacle, marcher dessus ; le joystick poussé contre lui suffit
     // B247 : câliné ou engourdi là-haut, j'y reste (le stick freiné par slow ne fait ni grimper ni descendre)
     if (etreint) st.x = st.y = 0;
@@ -209,9 +233,11 @@ export function step(): void {
     const dx = evite || guide ? detour.x : mx, dy = evite || guide ? detour.y : my;   // un réverbère, un tronc : on passe à côté
     const grimpe = escalader(mx, my, !!conduit || enTir() || manege || siege.actif || roule, lulled() || etreint);
     pied.conduit = !!conduit || siege.tient || roule || manege; pied.gele = etreint;
+    const x0 = walker.x, y0 = walker.y;
     stepPied(meBody, grimpe, dx, dy, courir(marche(), dx, dy, !conduit && !siege.actif && !roule && !grimpe && slow === 1 && !enNoel() && !flying(meBody.fly)), allCarStates, world.props, pied, DT);
     if (siege.tient || roule) pied.percute();
     if (roule && maTrott.e !== M_MONTE && !(maTrott.genre && maTrott.e === M_DESCEND)) pied.repousse();
+    pasPied(x0, y0, roule ? maTrott.rel : null);
     setNearPlayer(-1); let bestP = HUG_RANGE;
     for (let k = 0; k < remotes.length; k++) { const r = remotes[k]; if (r.m !== 0 || r.fy > BAL_REACH_Z || !niveauDistant(meBody, r)) continue; const d = hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; setNearPlayer(r.id); } }   // en l'air au ballon : pas de câlin
     for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const q = pedSt[i], d = hypot(q.x - walker.x, q.y - walker.y); if (d < bestP && huggable(i) && memeNiveau(meBody, peds[i])) { bestP = d; setNearPlayer(PEDK(i)); } }   // les promeneurs aussi
@@ -219,7 +245,7 @@ export function step(): void {
     if (meBody.sur <= 0 && nearCrowd(crowd, walker.x, walker.y, bestP)) for (let i = 0; i < crowd.n; i++) { if (specSkipEnf(i) || Math.abs(specPos[i].x - walker.x) > bestP) continue; const d = hypot(specPos[i].x - walker.x, specPos[i].y - walker.y); if (d < bestP) { bestP = d; setNearSpec(i); setNearPlayer(SPEC_HUG); } }
     setNearCar(-1); let best = 3.8;
     for (let i = 0; i < cars.length; i++) {
-      if (!carFree(i) || horsService(i) || gelee(i)) continue;
+      if (!carFree(i) || horsService(i) || gelee(i) || !memeHauteur(cars[i].s.z ?? 0, cars[i].s.x, cars[i].s.y, walker.z ?? 0, walker.x, walker.y)) continue;
       const d = hypot(cars[i].s.x - walker.x, cars[i].s.y - walker.y); if (d < best) { best = d; setNearCar(i); }
     }
     // T21 : une voiture de la circulation arrêtée à portée de portière se prend comme une voiture garée (indice cars.length + k)
@@ -238,17 +264,19 @@ export function step(): void {
   const dort = fouleDort(); if (!dort || vieLa()) stepConcert(!dort);   // T193 : au fond d'une zone, personne de la place n'est plus à portée de vue
   // Pièces d'or
   if (coinDoneAt) { if (nowMs > coinDoneAt + 6000) { coinDoneAt = 0; coinCount = 0; coinGot.fill(false); COINS.forEach((_, i) => coins.show(i, !piecesCachees.has(i))); } }
-  else if (mode === 'car' || !aloft(meBody.fly)) { const me3 = mode === 'car' ? cars[driving].s : walker, reach = mode === 'car' ? 2.4 : 1.3;
+  // T706 : la trace des étoiles suit, à chaque pas, la course commencée à la première
+  else if (coinCount) { const q = mode === 'car' ? cars[driving].s : walker; noterTrace(traceEtoiles, (nowMs - coinT0) / 1000, q.x, q.y); }
+  if (!coinDoneAt && (mode === 'car' || !aloft(meBody.fly))) { const me3 = mode === 'car' ? cars[driving].s : walker, reach = mode === 'car' ? 2.4 : 1.3;
     for (let i = 0; i < COINS.length; i++) { if (coinGot[i] || piecesCachees.has(i) || Math.abs(COINS[i][0] - me3.x) > reach || Math.abs(COINS[i][1] - me3.y) > reach) continue;
-      coinGot[i] = true; coins.show(i, false); if (!coinCount++) coinT0 = nowMs;
-      if (coinCount === COINS.length) { coinDoneAt = nowMs; const t = (nowMs - coinT0) / 1000; if (coinBest === null || t < coinBest) { coinBest = t; try { localStorage.setItem('obelisque.coins', String(t)); } catch { /* ignoré */ } } ding(true); } else ding(); } }
+      coinGot[i] = true; coins.show(i, false); if (!coinCount++) { coinT0 = nowMs; debutTrace(traceEtoiles, me3.x, me3.y); } else noterTrace(traceEtoiles, (nowMs - coinT0) / 1000, me3.x, me3.y, true);
+      if (coinCount === COINS.length) { coinDoneAt = nowMs; const t = (nowMs - coinT0) / 1000; noter('etoiles', t, finirTrace(traceEtoiles, t, me3.x, me3.y)); if (coinBest === null || t < coinBest) { coinBest = t; try { localStorage.setItem('obelisque.coins', String(t)); } catch { /* ignoré */ } } ding(true); } else ding(); } }
   // pas propre à chaque action, puis ses touches (jeu/actions/)
   pasActions(); touchesActions();
   stepImpacts(); stepDuos(); duoCamStep();
   // T64d : dans une chute (saut du cube) elle suit plus vite, sinon je sors du cadre par le bas ; de 3 à 7 par seconde, sans seuil
   const cible = mode === 'foot' ? meBody.fly.alt : 0;
   // (jamais plus de 0,25 m par pas : la caméra ne saute pas, même après une téléportation)
-  camLift += Math.max(-0.25, Math.min(0.25, (cible - camLift) * (3 + 4 * Math.min(1, Math.max(0, (camLift - cible - 0.6) / 1.2))) * DT));          // la caméra suit ma hauteur au ballon, lissée (T25)
+  camLift += Math.max(-0.25, Math.min(0.25, (cible - camLift) * (mode === 'foot' && walker.z ? 8 : 3 + 4 * Math.min(1, Math.max(0, (camLift - cible - 0.6) / 1.2))) * DT));          // la caméra suit ma hauteur au ballon, lissée (T25)
   camBal += ((mode === 'foot' && holding(meBody.fly) ? 1 : 0) - camBal) * 2 * DT;   // et cadre le ballon tenu sous le chrono (haut de l'écran)
 }
 
@@ -286,14 +314,16 @@ function couche(i: number, k: number, v: number): void {
 }
 export function netSend(): void {
   if (!net.online) return;
-  const st: Record<string, unknown> = myState();
+  const st: Record<string, unknown> = enGp() ? etatAbsent() : myState();
   const cs: number[][] = [];
   for (let i = 0; i < cars.length; i++) {
     const c = cars[i];
-    if (i !== driving && c.touched > nowMs && net.carOwner[i] === -1) cs.push([i, +c.s.x.toFixed(2), +c.s.y.toFixed(2), +c.s.h.toFixed(2)]);
+    if (!enGp() && i !== driving && c.touched > nowMs && net.carOwner[i] === -1) cs.push([i, +c.s.x.toFixed(2), +c.s.y.toFixed(2), +c.s.h.toFixed(2)]);
   }
   if (cs.length) st.cs = cs;
   if (mode === 'foot' && jeSuisAssis()) st.fy = FY_ASSIS;
+  // T594 : sur une pente, ni hauteur ni geste ne partent : chaque téléphone lit la hauteur sous ma position (et le serveur accepte les coups)
+  if (mode === 'foot' && maPente() > 0) { st.fy = 0; st.z = maTrott.rel.air ? Math.min(8, maTrott.rel.z - hauteurPente(walker.x, walker.y)) : 0; }
   if (mode === 'foot' && enTrott() && (maTrott.genre && maTrott.e === M_DESCEND ? Number.isNaN(maTrott.de.x) : poidsTrott(maTrott) > 0.3)) st.fy = GENRES[maTrott.genre].fy;
   sendState(st);
 }

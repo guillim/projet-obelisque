@@ -1,4 +1,5 @@
 // Modes à pied / en voiture : entrer, sortir, prendre une voiture de la circulation.
+import { estPente, hauteurPente } from '@shared/pentes';
 import { hypot } from '@shared/maths';
 import { ai, aiColor, aiModel, AI_N, body, cars, carSrc, fade, fleetColors, fleetModels, meBody, minds, PED_N, pedSt, TEST, TOUCH_MS, walker, world, wPrev } from './monde';
 import { dansAire } from '@shared/zones';
@@ -32,13 +33,14 @@ function withFade(fn: () => void): void {
 function blocked(x: number, y: number): boolean {
   if (!dansAire(x, y, 1)) return true;
   for (const sh of STATICS) {
+    if (estPente(sh.tag)) continue;
     if (sh.kind === 'circle' ? hypot(x - sh.x, y - sh.y) < sh.r + WALKER_R : Math.abs(boxU(sh, x, y)) < sh.hw + WALKER_R && Math.abs(boxV(sh, x, y)) < sh.hh + WALKER_R) return true;
   }
   return cars.some((c, i) => i !== driving && hypot(x - c.s.x, y - c.s.y) < 2.6);
 }
 export const carFree = (i: number) => !net.online || net.carOwner[i] === -1;
 export const myState = () => mode === 'car'
-  ? { m: 1, x: cars[driving].s.x, y: cars[driving].s.y, h: cars[driving].s.h, steer: cars[driving].s.steer, vx: +cars[driving].s.vx.toFixed(1), vy: +cars[driving].s.vy.toFixed(1), ...(cars[driving].tour ? { cz: +cars[driving].pose.z.toFixed(2), cp: +cars[driving].pose.p.toFixed(2) } : cars[driving].cabre.a ? { cz: 0, cp: +cars[driving].cabre.a.toFixed(2) } : {}) }
+  ? { m: 1, x: cars[driving].s.x, y: cars[driving].s.y, h: cars[driving].s.h, steer: cars[driving].s.steer, vx: +cars[driving].s.vx.toFixed(1), vy: +cars[driving].s.vy.toFixed(1), ...(cars[driving].tour || cars[driving].pose.z > 0 ? { cz: +cars[driving].pose.z.toFixed(2), cp: +cars[driving].pose.p.toFixed(2) } : cars[driving].cabre.a ? { cz: 0, cp: +cars[driving].cabre.a.toFixed(2) } : {}) }
   : { m: 0, x: walker.x, y: walker.y, h: walker.h, steer: 0, tl: +meBody.tilt.toFixed(2), z: +meBody.z.toFixed(2), fy: +meBody.fly.alt.toFixed(2), bh: holding(meBody.fly) ? 1 : 0, ...friendPos() };
 // Mes amis (T22) et leur position, envoyés avec mes états : le serveur vérifie d'après elle les coups de leur défense (guard)
 function friendPos(): { fp?: number[][] } {
@@ -109,7 +111,7 @@ function takeAi(k: number): void {
 }
 export function knockPropBy(s: CarState, i: number, v: number): void { world.knockProp(i, s.vx, s.vy, nowMs); sendProp(i, s.vx / v, s.vy / v); }
 export function leaveCarTo(x: number, y: number, h: number): void {
-  walker.x = wPrev.x = x; walker.y = wPrev.y = y; walker.h = wPrev.h = h; walker.vx = walker.vy = 0;
+  walker.x = wPrev.x = x; walker.y = wPrev.y = y; walker.h = wPrev.h = h; walker.vx = walker.vy = 0; walker.z = hauteurPente(x, y);
   setFootYaw(h); driving = -1; setMode('foot');
 }
 export function exitCar(): void {

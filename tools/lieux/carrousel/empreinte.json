@@ -1,0 +1,24 @@
+{
+ "paquet": {
+  "version": 7,
+  "constructeur": "carrousel",
+  "releve": {
+   "bbox": [
+    2.32687,
+    48.86003,
+    2.33452,
+    48.86483
+   ],
+   "cadre": [
+    560,
+    1060,
+    -190,
+    200
+   ]
+  },
+  "style": {
+   "genre": "jardin"
+  }
+ },
+ "sha256": "4311ba761bff76147c77640caac6e2e781f22491ab28808e711dd5f826958506"
+}

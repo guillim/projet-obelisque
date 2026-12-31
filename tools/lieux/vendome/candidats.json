@@ -1,0 +1,28 @@
+{
+ "//": "Écrit par lieu.py vendome --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [380, 232, 523, 570],
+ "liste": [
+  {"osm": "w54175774", "nom": "Place Vendôme", "genre": "place", "x": 455, "y": 466, "dist": 0, "vu": "oui", "facade": 221, "rang": 1},
+  {"osm": "w54175248", "nom": "Hôtel Crozat", "genre": "monument", "x": 325, "y": 533, "dist": 0, "vu": "oui", "facade": 150, "rang": 1},
+  {"osm": "w54175264", "nom": "Hôtel de Gramont", "genre": "monument", "x": 389, "y": 496, "dist": 0, "vu": "oui", "facade": 105, "rang": 1},
+  {"osm": "w54173706", "nom": "Hôtel de France et de Choiseul", "genre": "classé", "x": 385, "y": 323, "dist": 0, "vu": "oui", "facade": 85, "rang": 1},
+  {"osm": "w148573267", "nom": "Hôtel de Bourvallais", "genre": "monument", "x": 340, "y": 469, "dist": 0, "vu": "oui", "facade": 81, "rang": 1},
+  {"osm": "r542286", "nom": "Hôtel de Ségur", "genre": "monument", "x": 521, "y": 571, "dist": 0, "vu": "oui", "facade": 60, "rang": 1, "aussi": ["L'École des Arts Joailliers"]},
+  {"osm": "w227762241", "nom": "Colonne Vendôme", "genre": "monument", "x": 452, "y": 465, "dist": 0, "vu": "oui", "facade": 26, "rang": 1},
+  {"osm": "r542353", "nom": "Hôtel d'Évreux", "genre": "monument", "x": 335, "y": 577, "dist": 1, "vu": "oui", "facade": 169, "rang": 1},
+  {"osm": "r542284", "nom": "Ancien hôtel de Latour-Maubourg", "genre": "classé", "x": 557, "y": 415, "dist": 1, "vu": "oui", "facade": 107, "rang": 1},
+  {"osm": "w54175277", "nom": "Hôtel de Fontpertuis", "genre": "monument", "x": 424, "y": 555, "dist": 3, "vu": "oui", "facade": 45, "rang": 1},
+  {"osm": "n12891894801", "nom": "Ministère de la Justice", "genre": "connu", "x": 389, "y": 463, "dist": 0, "vu": "oui", "facade": 63, "rang": 2, "aussi": ["Mètre étalon"]},
+  {"osm": "r542287", "nom": "Hôtel de Nocé", "genre": "classé", "x": 484, "y": 547, "dist": 0, "vu": "oui", "facade": 47, "rang": 2},
+  {"osm": "w54175280", "nom": "Hôtel de Boullongne", "genre": "classé", "x": 442, "y": 549, "dist": 0, "vu": "oui", "facade": 41, "rang": 2},
+  {"osm": "r542285", "nom": "Hôtel Delpech de Chaunot", "genre": "classé", "x": 534, "y": 383, "dist": 0, "vu": "oui", "facade": 25, "rang": 2},
+  {"osm": "n5029945222", "nom": "restaurant, 228 Rue de Rivoli", "genre": "enseigne", "x": 478, "y": 206, "dist": 1, "vu": "oui", "facade": 43, "rang": 2},
+  {"osm": "r542283", "nom": "Hôtel Moufle", "genre": "monument", "x": 547, "y": 472, "dist": 1, "vu": "oui", "facade": 17, "rang": 2},
+  {"osm": "w54170984", "nom": "Hôtel Gaillard de la Bouëxière", "genre": "classé", "x": 482, "y": 565, "dist": 3, "vu": "oui", "facade": 30, "rang": 2},
+  {"osm": "n1682768696", "nom": "hôtel", "genre": "hôtel", "x": 328, "y": 349, "dist": 30, "vu": "oui", "facade": 13, "rang": 2},
+  {"osm": "n4356553693", "nom": "hôtel", "genre": "hôtel", "x": 400, "y": 230, "dist": 0, "vu": "oui", "facade": 112, "rang": 3},
+  {"osm": "n247437972", "nom": "hôtel, 7 Rue de Castiglione", "genre": "hôtel", "x": 416, "y": 300, "dist": 0, "vu": "oui", "facade": 106, "rang": 3},
+  {"osm": "n3980828272", "nom": "hôtel", "genre": "hôtel", "x": 424, "y": 372, "dist": 0, "vu": "oui", "facade": 44, "rang": 3},
+  {"osm": "n12606394474", "nom": "hôtel", "genre": "hôtel", "x": 438, "y": 575, "dist": 1, "vu": "oui", "facade": 38, "rang": 3},
+  {"osm": "n6533973685", "nom": "hôtel", "genre": "hôtel", "x": 552, "y": 255, "dist": 12, "vu": "oui", "facade": 22, "rang": 3}
+ ]
+}
