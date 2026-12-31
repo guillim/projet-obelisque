@@ -11777,6 +11777,13 @@ Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `client/src/
 - **Coût** : 82 % des octets, 83 % des triangles, 85 % des appels, 86 % des textures ; `batignolles` v2 à 86, 81, 90 et 87 %.
 - **Écarts** : au-dessus des 75 % visés pour un premier paquet ; sept commerces sans devanture propre. Barrières de `batignolles` 101 → 85 : son cadre s'arrête à la porte, les autres étaient au-delà.
 - **Non vérifié** : iPhone, temps d'image réel.
+## T1202 : foule et devantures, calculs répétés (30 décembre)
+
+- **Foule.** 94 % du temps propre de `suitMeneur`, et l'appel en ligne le plus lourd de `stepPedsInner`, venaient de `STATICS.some(...)` sur la place d'un suiveur. `fixeContre(x, y, r)` (`world.ts`) pose la question à la grille des piétons (`fixesPres`), qui se refait aussi quand le dernier objet de `STATICS` change à longueur égale. `contourneBlocs` (`peds.ts`) l'utilise aussi. Le parcours des voisins entre piétons n'a pas bougé (42 piétons, meneur lu par son indice : coût faible au profil).
+- **Devant la caméra.** `obstrue`, `envahit`, `pilierDevant` parcouraient tous les solides des lieux ouverts (24 865 dans le banc, qui les ouvre tous ; en jeu, quelques lieux à la fois). `decor/tranches.ts` borne les tranches de 32 solides d'affilée (marge 1 m) : même ordre, même réponse, aucune allocation par image hors changement de longueur d'une liste.
+- **Preuve.** États complets de 6 graines, plusieurs milliers de pas, empreintes identiques avant et après. `t1202-voisins.test.mjs` compare recherche rapide et parcours complet ; rouge quand on rétrécit la boîte d'une tranche ou qu'on saute un candidat de la grille.
+- **CPU `user`, ce Mac, un ouvrier, deux passes alternées (avant → après).** `caracteres-arrivees` 45,7 et 40,8 → 24,7 et 24,2 ; `t423` 36,7 et 35,9 → 16,0 et 15,5 ; `t423-rues` 36,2 et 37,3 → 17,7 et 17,7. Les trois délais de 60 s de `caracteres-arrivees` sont retirés (180 s de la règle T223).
+- **Non fait.** `lieu-1` (20 s de CPU) : le temps est dans le banc `test/lieu/` (B1624). Aucun essai de rendu, temps d'image et gain dans la page non mesurés.
 ## T1200 — CI : durées rafraîchies, tri des essais, `lots.mjs` (30 déc.)
 
 **Fait.** `lots.mjs` passe `--allow-escape-sequences` à `gh api` et recommence sans si `gh` ne le connaît pas ; sans numéro, médiane des 8 derniers passages verts de `main`. `durees-essais.json` réécrit ainsi : 588 fichiers d'au moins 1 s sur 729, 7916 s. Simulation à 7 lots, durées neuves : lot le plus lourd 1382 → 1136 s d'essais cumulés (le plus léger 781 → 1126).

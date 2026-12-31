@@ -43,7 +43,7 @@ How the 36 walkers move, stay in their zone, follow a leader and get out of what
 
 - `shared/comportements/chemin.ts` (T145: the way home of a stuck pedestrian).
 - `maths.ts` (T85, B150): `sin`, `cos`, `atan`, `atan2`, `exp`, `tan`, `asin`, `hypot` with the same bits on every machine and engine. **Rule for all of `shared/`: import it (`import * as det from './maths'`), never call these on `Math`, and no `**` with another exponent than `** 2`** (not `**=`, no fractional or variable exponent: V8 and JavaScriptCore give other bits for `x ** 3`) (`test/maths.test.ts` fails on it). Why: V8 compiles `Math.sin`, `cos`, `atan2`, `exp` per platform (on arm64 multiply-add is fused, last bit differs) and Safari is free to differ, so the pedestrian simulation diverged between a Mac and Linux. The port is fdlibm in JavaScript and returns what x86-64 V8 returns (the golden hashes recorded on Linux pass unchanged on macOS arm64).
-- `groupe.ts` (strolling, walking groups and their chat pauses)
+- `groupe.ts` (strolling, walking groups and their chat pauses; T1202: a follower's place is asked to `fixeContre`, `world.ts`, the grid, checked by `t1202-voisins.test.mjs`)
 - `grimpe.ts` (T56b: climbing for pedestrians and friends); `voie.ts` (T242: the dry walk before each destination)
 - Entry points and places in `shared/`: `peds.ts`, `but.ts`, `npc.ts`, `friend.ts`, `crepes.ts`, `camion.ts`, `concert.ts` (stage, 150 places, pushing and return).
 - Also named in the rules above: `shared/comportements/grimpe.ts`, `shared/comportements/voie.ts`.
