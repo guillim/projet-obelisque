@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 31 déc. : T1230 (PR 466), tête sculptée du héros dans le jeu, trois niveaux, cinq expressions. À vérifier : avis sur iPhone, étreinte et coup vus de près. La suite, passants et joueuse : T1231.
 - 31 déc. : T1230b (PR 465), 37 intérieurs de magasins posés par l'outil rue d'Amsterdam. Relue après la fusion : aucun défaut visible trouvé. À voir avant la prochaine rue : fin de la section de `PROGRESS.md`. Non faits : temps d'image, nuit, iPhone.
 - 31 déc. : T1227 à T1231 des réactions (PR 462), passants et foules qui réagissent autour du joueur et entre eux, empoignade. Seul le passant empoigne pour l'instant (B1636). Non essayé : rendu, mouvement à l'œil, deux téléphones, iPhone.
 - 31 déc. : T1204 (PR 464), essais sur seize lots, nombre lu sur la matrice. Jusqu'à « Vérifications », tous les essais : 199 s sur le passage de la PR, 194 s (52945530636) et 209 s (52946373235) sur `main`.
@@ -2233,3 +2234,9 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 
 | T1134 (texte entier) | Docs de domaine lisibles : `reseau.md` et `livraison.md` (propriétaire, 30 déc.) | review | builder | `reseau.md` 55 975 → 7 454 octets, `livraison.md` 32 512 → 6 285, lus en entier ; 6 sujets dans `docs/domaines/reseau/` (`relais`, `lien`, `debit`, `lieux`, `classement`, `gp`), 4 dans `docs/domaines/livraison/` (`copies`, `page`, `ci`, `serveur`), de 4 000 à 10 283 octets ; ancien texte tel quel dans `histoire/`. Couverture : 0 numéro, 0 fichier introuvable ; `docs.mjs` vert. Reste : décision du propriétaire sur les identifiants d'artefact restés dans `livraison/histoire/copies.md` (PROGRESS). Limites : mesures de débit non refaites, réglages Render et GitHub non vérifiés. |
 | T1133 (texte entier) | Docs de domaine lisibles : `performance.md` (suite de T1123 ; propriétaire, 30 déc.) | review | builder | `performance.md` 118 239 → 11 156 octets, lu en entier, « Measuring frame time » gardé tel quel ; 12 sujets dans `docs/domaines/performance/` (1 821 à 7 659 octets) ; l'ancien texte tel quel dans `performance/histoire/`. Plan `tools/docs/plan-performance.txt`. Couverture : 0 numéro, 0 fichier introuvable. Constantes confrontées au code : 2 écarts corrigés (plafonds T390, image bloquée 2 s). B1558 corrigé (renvoi de `personnages/caracteres.md` compris). Aucun code, aucun essai de rendu. |
+
+## Tâches archivées : T1230 (31 déc., PR 466)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1230 | **Nouvelle tête du héros dans le jeu** (propriétaire, 31 déc. : « we should definitely implement that », fluidité d'abord) | done | builder-visual | Joueur h1 : tête sculptée à toute distance, 3 niveaux (5 177, 2 703, 759 triangles), cinq expressions, paupières. Mini-mesure contre `main` : +0,4 à +4,0 % sur quatre vues ; `regression` sans écart. Reçu + 830 087 octets, carte graphique + 470 560. 127 programmes, accordés. Fusionnée le 31 déc. (PR 466). Reste : avis sur iPhone, étreinte et coup vus de près. `docs/domaines/personnages/tete.md` |

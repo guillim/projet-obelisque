@@ -5,7 +5,7 @@ T1230: the player wearing pack body h1 has a sculpted head: skin, real eyelids a
 ## Rules in force
 
 - **Who wears what** (`poserTete` in `rendu.ts`): the h1 player wears the hero's head; the f1 player and all pedestrians wear their own body's face (`p1` for h1). The body underneath hides its whole head for the hero (`SANS_TETE`, 512 added to the pattern code in `aShirt.w`), its skin and eyes only for the others (`SANS_PEAU`, 1024): their hair is the body's.
-- **Kept hair is a list of body vertices in the file** (`garde`). `detacherCheveux` duplicates the vertices that hair and skin share, or the hidden skin stretches into shards.
+- **Kept hair is a list of body vertices in the file** (`garde`). One more row of skin triangles is kept at the hairline of h3, f2 and h4 only (`lisiere` in `origine.py`: daylight showed at their forehead or temple); on f1 and h5 that row shows as dark teeth. `detacherCheveux` duplicates the vertices that hair and skin share, or the hidden skin stretches into shards.
 - **Two groups, whatever the number of faces**: the hero, and the eight faces together. A group is one instanced mesh per level and two of strands. The vertex shader pulls its face's line from integer textures by `gl_VertexID`, the pixel shader its layer from a texture array. **At most 5 draw calls a group.**
 - **Three levels by size on screen**, not by metres (`tailleTete`, `SEUILS`): level 0 above 0.125 of the height (about 1.7 m at 60° of field), level 1 above 0.032 (about 6.8 m), level 2 beyond. Margin 9 % on each side; the memory of the level is per person, in `etats`. **In a crush** (within `SERRE_D`, 7 m, on a body that is not at level 0) a head is at level 1 at best, without strands or expression, and only the first `SIMPLES` (12) of them: the next take level 2.
 - **Nothing pops:** the share of strands drawn (`partBrins`) follows the size continuously, each strand thickens from nothing, those left are wider (`largeurBrins`), and strands and expressions (`partVisage`) are back to zero before level 2, which reads neither.
@@ -34,7 +34,7 @@ Wholly invented ICT faces were tried first for pedestrians and dropped: orange, 
 
 ## Limits
 
-- f1 lost the thin necklace painted on her chest. A soft edge shows at 1 m where her sculpted chest meets the body's.
+- f1 lost the thin necklace painted on her chest, f2 most of hers. At 1 m the mouth corners of f1 carry a small dark mark. A soft edge shows at 1 m where her sculpted chest meets the body's.
 - Beyond 28 to 32 m, and in the standing crowd, people keep their old heads (T1232). Same face, hair and tones, so the person does not change.
 - Mouth corners at level 1 may show one darker pixel at the game camera.
 - The nose's shadow ignores expressions and what shades the head from outside; the brows and the hair keep the soft baked one.

@@ -14,8 +14,8 @@ const open = async f => { const ctx = await b.newContext({ viewport: { width: 84
   await p.goto('file://' + f + '#test'); await p.waitForFunction(() => window.__game, null, { timeout: 120000 }); await p.waitForTimeout(5000);
   // T52 : si la page charge le paquet de textures photo (?hd=1), la mesure attend qu'il soit posé
   await p.waitForFunction(() => { const h = window.__game.hd, e = h && h.etat(); return !e || e.etat === 'repos' || e.etat === 'ignore' || e.poses.length === (h.n ?? 4); }, null, { timeout: 90000 }).catch(() => {});
-  // T74 : de même pour le paquet des personnes proches (?hd=1&hdbase=… : ses cinq modèles posés, ou ignoré)
-  await p.waitForFunction(() => { const e = window.__game.proches?.etat(); return !e || e.etat === 'repos' || e.etat === 'ignore' || e.raison !== '' || e.modeles.length >= 5; }, null, { timeout: 90000 }).catch(() => {});
+  // T74 : de même pour le paquet des personnes proches (?hd=1&hdbase=… : ses huit modèles posés, ou ignoré)
+  await p.waitForFunction(() => { const e = window.__game.proches?.etat(); return !e || e.etat === 'repos' || e.etat === 'ignore' || e.raison !== '' || e.modeles.length >= 8; }, null, { timeout: 90000 }).catch(() => {});
   console.log('  personnes proches :', await p.evaluate(() => { const e = window.__game.proches?.etat(); return e ? `${e.etat} ${e.modeles.length} modèle(s) ${e.raison}` : 'sans objet'; }));
   console.log('  textures photo :', await p.evaluate(() => { const h = window.__game.hd, e = h && h.etat(); return e ? `${e.etat} ${e.poses.length}/${h.n ?? 4} ${e.raison}` : 'sans objet'; }));
   await p.evaluate(() => { const g = window.__game; g.setProfile?.(0); let t = 1e6; g.setWalker({ x: 0, y: 60, vx: 0, vy: 0, h: 0 }, 0); for (let i = 0; i < 3600; i++) { t += 1000 / 60; g.clock(t); g.step(1); }
