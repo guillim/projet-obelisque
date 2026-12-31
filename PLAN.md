@@ -27,6 +27,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1231 | **Têtes des passants proches à la même qualité** : même maillage et mêmes programmes, visages, âges, peaux et coiffures variés | review | builder-visual | Huit visages, un groupe, 5 appels au plus : ceux des corps du paquet, resculptés : regard, paupières, humeurs. 3 570, 2 067, 589 triangles. Temps d'image + 0,5 à + 4,3 % sur sept vues. Reçu + 1 504 199 octets, carte graphique + 1 507 664. 127 programmes. Restes : iPhone, défauts à 1 m (tete.md), carte de couleur (journal). `docs/domaines/personnages/tete.md` |
 | T1232 | **Passants de loin ressemblant aux nouveaux** : niveaux moyens, foule et silhouettes reprennent peau, coiffure, barbe et carrure de la personne ; relais sans saut visible | todo | builder-visual | Après T1231, qui garde les visages d'origine : personne ne change au relais. À reprendre au-delà de 28 m : fin de T1231 dans `PROGRESS.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
+| T1290 | Rue d'Amsterdam : de loin, les 37 boutiques automatiques montrent la photo de leur salle | review | builder-visual | v22, 9,5 texels/m, plus léger que v21. Écart de couleur à l'échange divisé par deux de face. Reste : le flou, avis iPhone, autres rues (B1681). |
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
 | T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |
 | T1251 | Bd de Courcelles, Villiers – parc Monceau | review | | `docs/lieux/monceau.md` |

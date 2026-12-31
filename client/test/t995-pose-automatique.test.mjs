@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { nomPaquet, paquetMetier, paquetPres, PRES, ZONES } from '@shared/zones';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
-import { aLaMain, autos, copies, fichePres, largeur, PETITE, plancher } from './pres-auto.mjs';
+import { aLaMain, autos, copies, fichePres, largeur, PETITE, photographiees, plancher } from './pres-auto.mjs';
 
 const texte = f => fs.readFileSync(new URL(`../public/zones/${nomPaquet(f)}`, import.meta.url), 'utf8');
 const lire = async f => { const t = texte(f); return lirePaquet(await decompresser(deBase64(t)), f, t.length); };
@@ -43,10 +43,11 @@ describe('T995 : pose automatique des intérieurs', () => {
     }
     expect(bornes('x-pierre', q(0, -0.62, -0.62))).toEqual([2.61, 2.97, 2.97]);
   });
-  it('le lieu cède la carte peinte et le châssis, garde l\'enseigne et la glace ; aucune photo n\'est prise ni posée pour elles', async () => {
+  it('le lieu cède la carte peinte et le châssis, garde l\'enseigne et la glace ; ses photos sont à part, et seulement si le lieu les demande (T1290, `t758`)', async () => {
     const hauts = [];      // toutes les boutiques d'un coup : l'essai s'arrêtait à la première (T1230b)
     for (const z of LIEUX) {
       const paq = await lire(z), etat = JSON.parse(fs.readFileSync(new URL(`../../tools/lieux/${z.nom}/simple.json`, import.meta.url), 'utf8'));
+      expect(Object.keys(etat.autos?.hd ?? {}).sort(), z.nom).toEqual(photographiees(z).map(p => p.cle).sort());
       for (const p of fichePres(z.nom).filter(a => a.auto)) {
         expect(etat.hd[p.cle], p.cle).toBeUndefined(); expect([...etat.baies, ...etat.joues].some(b => b.cle === p.cle), p.cle).toBe(false); let cedes = 0, glace = 0;
         for (const m of paq.mailles) {
