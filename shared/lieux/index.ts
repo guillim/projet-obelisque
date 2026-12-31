@@ -32,6 +32,7 @@ import { lieu as maubeuge1 } from './maubeuge1';
 import { lieu as maubeuge2 } from './maubeuge2';
 import { lieu as maubeuge3 } from './maubeuge3';
 import { lieu as maubeuge4 } from './maubeuge4';
+import { lieu as monceau } from './monceau';
 import { lieu as montmartre } from './montmartre';
 import { lieu as notredame } from './notredame';
 import { lieu as opera } from './opera';
@@ -87,6 +88,7 @@ export const LIEUX: ZoneCat[] = [
   maubeuge2,
   maubeuge3,
   maubeuge4,
+  monceau,
   montmartre,
   notredame,
   opera,

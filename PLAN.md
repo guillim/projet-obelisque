@@ -29,6 +29,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1232 | **Passants de loin ressemblant aux nouveaux** : niveaux moyens, foule et silhouettes reprennent peau, coiffure, barbe et carrure de la personne ; relais sans saut visible | todo | builder-visual | Après T1231 |
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
 | T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |
+| T1251 | Bd de Courcelles, Villiers – parc Monceau | review | | `docs/lieux/monceau.md` |
 | T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | In the game; `rue:` rows in `PLAN-archive.md`. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
 | T822 | `arts`: quai, pont des Arts | review | builder | v13, porte est ouverte (T824) ; `details-arts.md` |
 | T972 | **Devantures de la gare, seconde vague (`pepiniere`, `amsterdam`)** : rues et relevé T770 (`docs/details-havre.md`) | todo | builder-devanture-simple | 8 rue d'Amsterdam fait (T1042). Le reste, 25 devantures, est arrêté par le propriétaire (30 déc.) : ne rien lancer sans son accord. Intérieurs : T1230b. Un dessinateur par numéro, `devantures.md` |
@@ -74,6 +75,7 @@ One row per street being built, kept by its own branch (owner, 28 Dec). Read eve
 | rue:republique | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `saintmartin` → `republique` (2550 ; 1553,5), n (0,977 ; 0,215) |  |
 | rue:batignolles | `claude/lieu-batignolles` | à relire | `clichy` → `batignolles` (-507 ; 1962) | `clichy` |
 | rue:villiers | `claude/lieu-villiers` | à relire | `batignolles` → `villiers` (-813 ; 1677), n (-0,732 ; -0,681) | `batignolles`, `shared/proto.ts` |
+| rue:monceau | `claude/lieu-courcelles` | à relire | `villiers` → `monceau` (-1151 ; 1381), n (-0,807 ; -0,590) | `villiers`, `shared/proto.ts` |
 
 ## Pris ailleurs (relevé du 30 déc.)
 
