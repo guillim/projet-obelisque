@@ -12014,3 +12014,11 @@ Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T124
 - **Outils** : `test/lieu/monde.mjs` (`solDe`) et `regles.mjs` suivent le relief ; `images.mjs` ouvre un lieu sans rue par la reprise de partie (l'approche ne le charge jamais : la première prise a tourné 362 s puis perdu le navigateur ; ensuite 44 s pour quatre vues).
 - **Vu** : dix vues à la caméra du jeu, en rendu logiciel. Retouches après la première planche : paliers du milieu en sable (ils étaient en herbe), contremarches éclaircies.
 - **Non vérifié** : image par seconde (lieu hors jeu, aucun travail par image ajouté), iPhone, vitest entier, essais de rendu, bascule de la basilique à 110 m vue image par image.
+
+## T1248 : règle de la descente à ski de la Butte (31 déc.)
+
+- **Fait** : `shared/bosses.ts` (neige, pas fixes de 1/120 s, virages, ABSORBER, déséquilibre, sauts et figures, filets, note, record), épreuve `bosses` au tableau (plancher 17 s), relecture de sa trace par le serveur (`descente` dans `verif.ts` : sans elle, un envoi `bosses` faisait tomber la relecture sur un parcours inexistant). Règle et interface : `docs/domaines/jeu/bosses.md`.
+- **Écarts à la demande** : `hauteurBosses(u, v, sol)` est dans le repère du lieu et reçoit l'altitude du relief, pour rester pure ; le maillage et le skieur lisent `altitudeNeige(u, v)`.
+- **Réglage** : au premier jet, descente en 17 à 22 s et martèlement à 16 Hz à 74 sur 100. Traînée portée à 0,035, pentes des appels à 0,58 et 0,38, appui doublé ou pendant la raideur puni.
+- **Robots** (note ; temps) : slalom 0,25 avec saut périlleux 100 ; 22,2 s. Slalom 0,4 : 93 ; 24,2 s. Tout droit : 55 ; 20,5 s. Sans détente : 73 ; 26,7 s. Appui en retard de 0,3 s : 22 ; 30,8 s. Rien touché : 0 ; 32,8 s, 4 chutes.
+- **Non vérifié** : rien dans un navigateur ni sur iPhone, jamais joué par une personne, image de la neige non dessinée, vitest entier non lancé.

@@ -17,11 +17,13 @@ export const EPREUVE_GP = `gp-${LONGUEUR}-${Math.round(large / 10)}` as `gp-${nu
 
 /** Épreuves et temps le plus court admis (s) : en dessous, ce n'est pas une vraie course. */
 const FIXES = { tour: MIN_LAP_S, etoiles: 10, sprint: 90, individuelle: 170, groupe: 105, vitesse: 38 } as const;
-export type EpreuveRec = keyof typeof FIXES | typeof EPREUVE_GP;
-// le Grand Prix en dernier : une page d'avant ignore ses lignes sans perdre les autres
-export const PLANCHERS: Record<EpreuveRec, number> = { ...FIXES, [EPREUVE_GP]: PLANCHER_GP };
+/** Descente à ski de la Butte (T1248) : 85 % du meilleur temps d'un robot parfait (20,5 s tout droit ; test/bosses.test.ts le recalcule). */
+export const PLANCHER_BOSSES = 17;
+export type EpreuveRec = keyof typeof FIXES | typeof EPREUVE_GP | 'bosses';
+// les épreuves neuves en dernier, dans l'ordre où elles sont venues : une page d'avant ignore leurs lignes sans perdre les autres
+export const PLANCHERS: Record<EpreuveRec, number> = { ...FIXES, [EPREUVE_GP]: PLANCHER_GP, bosses: PLANCHER_BOSSES };
 /** Épreuves ajoutées après T706 : un serveur d'avant les refuserait pour de bon, la page ne les envoie qu'à un serveur qui les annonce. */
-export const RECENTES: readonly EpreuveRec[] = [EPREUVE_GP];
+export const RECENTES: readonly EpreuveRec[] = [EPREUVE_GP, 'bosses'];
 export const RECORDS_N = 3, TEMPS_MAX = 3600;
 export const IDS = Object.keys(PLANCHERS) as EpreuveRec[];
 /** Par épreuve, du meilleur au moins bon : [pseudo, secondes], un pseudo une seule fois. */

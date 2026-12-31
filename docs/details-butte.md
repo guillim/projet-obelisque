@@ -49,7 +49,7 @@ Funiculaire : 34,72 m entre les gares sur la grille (réel 36 m sur 108 m de voi
 
 ## Descente réservée (ski, PR suivante)
 
-Couloir x 4..16 (12 m), y -20..140 (160 m) : aucun arbre relevé entre x 2 et 19, 42,4 m de dénivelé (pente moyenne 27 %), un saut de 9 m au grand mur (y 96,5). Ni arbre, ni banc, ni réverbère dedans (essai). À franchir par la descente : le fer à cheval (y 0,5), le grand mur et sa balustrade, les limons des volées x 1..8 et -1..7 ; leurs solides arrêtent un skieur au sol.
+Couloir x 4..16 (12 m), y -20..140 (160 m) : aucun arbre relevé entre x 2 et 19, 42,4 m de dénivelé (pente moyenne 27 %), un saut de 9 m au grand mur (y 96,5). Ni arbre, ni banc, ni réverbère dedans (essai). À franchir par la descente : le fer à cheval (y 0,5), le grand mur et sa balustrade, les limons des volées x 1..8 et -1..7 ; leurs solides arrêtent un marcheur. La règle de la descente (T1248, `docs/domaines/jeu/bosses.md`) les couvre de neige ou les survole et ne lit aucun solide.
 
 ## Dimensions et teintes
 
