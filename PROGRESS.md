@@ -11943,6 +11943,29 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - **Sous 2 min : pas atteint** (3 min 15). Le plus long lot fait la durée : attente jusqu'à 22 s, mise en place jusqu'à 26 s, essais jusqu'à 172 s, puis 4 s de « Vérifications ». Les machines ne vont pas à la même vitesse : pour 496 s prévues par lot, 304 à 669 s mesurées (rapport médian par fichier de 0,73 à 1,44). Fichiers les plus longs : 86 à 91 s (`chute-avant`, `t1111-mobilier-partout-1`, `file-joueur`). Dix-huit lots au plus tiendraient, sans place pour une autre PR. Pour 90 s d'essais sur la machine la plus lente, il faudrait descendre d'environ 6950 à 4000 s de fichiers (calcul) et couper les fichiers de plus de 60 s (B1627).
 - **Non vérifié** : un vrai passage de PR (choix d'essais sur 16 lots, plusieurs PR à la fois), le travail `durees` après la fusion. Vitest entier local et essais de rendu non lancés.
 
+## T1230 : tête sculptée du héros dans le jeu (31 décembre)
+
+- **Source** : la maquette approuvée (ICT-FaceKit, MIT ; peau, yeux, cheveux, barbe et personne inventée par nos scripts). Chaîne dans `tools/humans/tete/`, règles dans `docs/domaines/personnages/tete.md`.
+- **Fichiers livrés** : `v1-h1-tete.txt` 201 915 caractères (3 313 sommets, 1 068 mobiles, cinq formes, brins à 5 points ou moins), deux cartes ASTC 512 px de 314 136 caractères et 235 280 octets chacune sur la carte graphique. Page 4 991 426 → 5 015 599 octets, reçu du paquet 9 977 026 → 10 807 213, carte graphique du paquet 6 291 840 → 6 762 400. Programmes 124 → 127, 4 105 965 → 4 232 784 caractères (plafonds relevés à 127 et 4 300 000).
+- **Paliers comparés** à poses identiques (banc hors jeu, densité 2, triangles de l'image entière, de près puis à la caméra du jeu ; maquette approuvée : 477 165 et 176 991) :
+
+| palier | brins cheveux / barbe / sourcils | points par brin | de près | caméra du jeu | caractères | carte graphique |
+|---|---|---|---|---|---|---|
+| 1 | 2 400 / 1 500 / 260 | 6 | 46 517 | 13 889 | 1 698 607 | 1 048 608 |
+| 2 | 1 800 / 1 000 / 160 | 5 | 33 266 | 11 688 | 1 250 219 | 759 584 |
+| 3, livré | 1 300 / 700 / 120 | 5 | 27 298 | 11 016 | 830 187 | 470 560 |
+| 4 | 700 / 300 / 60 | 4 | 17 767 | 9 476 | 490 443 | 262 176 |
+
+- **Où la perte se voit** : au palier 4, de près. Les brins à 4 points se brisent en segments droits au sommet du crâne, la mèche du front fait des marches, le bord des cheveux devient net. À la caméra du jeu, les quatre se valent. Écart voulu avec la maquette, de près : peau moins orange.
+- **Mini-mesure** (rendu logiciel, 6 paires, A = `fd94b8459`) : `t1161-dos` −1,1 %, `visage` −3,7 %, `t1161-pres` −6,5 %, `t1161-six` +3,2 %. Première version ; la version livrée est plus bas.
+- **Appels / triangles** avant → après : `t1161-dos` 60 / 100 283 → 61 / 101 882 ; `t1161-pres` 56 / 97 865 → 57 / 109 642 ; `t1161-six` 62 / 151 808 → 63 / 158 204 ; `visage` 95 / 135 270 → 96 / 154 023.
+- **Pièges** : la frange d'or du corps blanchissait la barbe contre le soleil (`BORD_POIL`) ; le trait entre les dents venait du vide derrière elles (ruban de fond couleur dent) ; un bord de coque plein dessine un casque sur le front, un bord effilé partout laisse les mèches des côtés en peigne : seul le front s'effile.
+- **Essais** : `tete-heros.test.ts` (15), vus en échec sans la marge, avec un programme par visage, avec l'ombre portée, sans `SANS_TETE`, avec la tête donnée au passant, avec l'expression gardée au loin.
+- **Passe de finition, le même jour** : bord de la barbe rongé par du bruit et brins épars, sourcils plus clairs et plus fins, raie et tempes réchauffées, dents sans bleu et molaires dans l'ombre (tache grise de la surprise), raccord de teinte à la nuque, ombre nette du nez calculée au sommet par deux coupes (`nez`), sans passe ni programme de plus. Mêmes triangles ; fichiers 830 187 → 830 087 octets ; reçu du paquet 10 807 113 ; 127 programmes, 4 237 535 caractères ; page 5 032 481 octets, `main` compris.
+- **Mini-mesure finale** (6 paires, A = `fd94b8459`, B = la passe de finition avec `main` à `5b891f1ff`) : `visage` −2,9 %, `t1161-dos` −3,9 %, `t1161-pres` +2,8 %, `t1161-six` +4,9 %. A n'avait pas les pigeons, câlins, moteurs et explosions arrivés sur `main` entre-temps (T1210, T1220 à T1226) : leur coût ou leur gain est compté ici avec la tête, sans qu'on sache dans quel sens. `main` à `766836e42` (T1240, relief par lieu, qu'aucun lieu livré n'utilise) est entré après la mesure.
+- **Refaite contre `main` sans la tête** (A = `766836e42`, B = `cd63f0f26`, 6 paires) : `visage` +4,0 %, `t1161-dos` +1,6 %, `t1161-pres` +0,4 %, `t1161-six` +1,0 %. C'est la mesure qui compte : seule la tête sépare les deux pages. À 6 paires, le bruit d'une page contre elle-même atteint plusieurs points (en-tête de `ab.mjs`).
+- **`regression`** (accord du propriétaire, un passage, contre `5b891f1ff`) : aucun écart de netteté, de couleur ni d'exposition sur les six vues. L'essai tire le profil et la couleur du joueur au hasard à graine fixe, et les objets créés en plus décalent le tirage : il compare donc deux joueurs différents et ne montre pas la nouvelle tête. Refait à part sur cinq de ces vues avec le même joueur h1 et la même couleur : 602 à 627 pixels changent, tous dans les 26 x 31 de la tête, rien ailleurs. Vue oblique (`766836e42` contre `cd63f0f26`) : 6 pixels, la tête du joueur, que l'essai range au bord de la carte.
+- **Non fait** : iPhone, `multi`, vitest entier, étreinte et coup regardés image par image de près, conducteur en voiture, dissolution regardée dans le jeu.
 ## T1205 : un lot dont le choix des essais échoue rougit (31 décembre)
 
 - **Défaut (B1629, lu dans le code, jamais observé).** Chaque lot d'une PR choisit seul les essais ; `selection()` rendait « tout » à la moindre erreur. Un raté dans un seul lot lui faisait partager une autre liste que les quinze autres.
