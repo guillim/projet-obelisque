@@ -125,5 +125,33 @@ describe('T1244 : la Butte à pied', () => {
     const dans = s => { const [u, v] = lieu(s.x, s.y); return u > 4 && u < 16 && v > -20 && v < 140; };
     expect(paquet.sim.solides.filter(s => /arbre|banc|reverbere/.test(s.tag) && dans(s))).toEqual([]);
   });
-  it('le paquet se lit, et la fiche reste hors du jeu', () => { expect(ZONES.some(z => z.nom === NOM)).toBe(false); expect(cat.sansRue).toBe(true); expect(fs.existsSync(path.resolve(import.meta.dirname, '../public/zones/butte-v1.txt'))).toBe(false); });
+  /** Poussé 4 s depuis (u, v) vers (du, dv) ; où il finit, et le plus près qu'il soit passé de l'axe du manège. */
+  const longer = (u, v, du, dv) => { const [x, y] = jeu([u, v]), w = makeWalker(x, y), mx = du * CA - dv * SA, my = du * SA + dv * CA; let r = 1e9, q; for (let i = 0; i < 240; i++) { stepWalker(w, mx, my, foot, [], DT); q = lieu(w.x, w.y); r = Math.min(r, Math.hypot(q[0] + 2.5, q[1] + 10.5)); } return [...q, r]; };
+  // T1249 : les monuments posés ; chaque essai : départ, sens, et ce qui serait franchi sans leurs solides
+  const BUTS = [['gare basse', -44, -11.2, 0, 1, q => q[1] > -8], ['gare haute', -44, 107.3, 0, -1, q => q[1] < 105], ['manège, du sud', -2.5, -19, 0, 1, q => q[2] < 5], ['manège, de l\'ouest', -11, -10.5, 1, 0, q => q[2] < 5], ['manège, du nord', -2.5, -3, 0, -1, q => q[2] < 5]];
+  it('gares et manège : on va jusqu\'aux portes, de plain-pied, et l\'on n\'y entre pas ; sans son solide, on traverserait le manège (les gares sont aussi fermées par le bord de l\'aire)', () => {
+    for (const [nom, u, v, du, dv, dedans] of BUTS) expect(dedans(longer(u, v, du, dv)), nom).toBe(false);
+    expect(Math.abs(longer(-44, -11.2, 0, 1)[1] + 11)).toBeLessThan(1); expect(Math.abs(longer(-44, 107.3, 0, -1)[1] - 107)).toBeLessThan(1);
+    // le tour du manège se fait en entier
+    const tour = Array.from({ length: 17 }, (_, k) => [-2.5 + 6.6 * Math.cos(k * Math.PI / 8 - 2), -10.5 + 6.6 * Math.sin(k * Math.PI / 8 - 2)]); expect(pire(marcher(tour))).toBeLessThan(0.1);
+    W.fermerZone(NOM, -2); ouvrir({ solides: paquet.sim.solides.filter(s => { const [u, v] = lieu(s.x, s.y); return Math.hypot(u + 2.5, v + 10.5) > 6; }) });
+    try { for (const [nom, u, v, du, dv, dedans] of BUTS.slice(2)) expect(dedans(longer(u, v, du, dv)), `${nom}, sans solides`).toBe(true); } finally { W.fermerZone(NOM, -2); ouvrir(); }
+  });
+  it('de la place à la gare haute, puis au parvis', () => {
+    const gare = marcher([[11, -44], [-45, -44], [-44, -12]]); expect(Math.abs(gare.at(-1)[2] - 9.85)).toBeLessThan(0.9);
+    expect(denivele(marcher([[-44, 108], [-44, 112], [-50, 113], [0, 121], [3, 126], [3, 148], [0, 155], [0, 172]]))).toBeGreaterThan(8);
+  });
+  it('les gens et les bancs ne sont ni dans le couloir de descente, ni dans un monument', () => {
+    const copies = nom => { const d = paquet.inst.find(q => q.nom === nom).poses; return Array.from({ length: d.length / 5 }, (_, i) => lieu(d[5 * i], -d[5 * i + 2])); }, gens = paquet.vie.gens.map(g => lieu(g[0], g[1])), bancs = copies('bancs');
+    expect([gens.length, bancs.length, copies('platanes').length]).toEqual([46, 25, 38]);
+    // toute la profondeur de la butte est habitée : la place, le bas, le milieu et le haut du square, le parvis
+    for (const [v0, v1] of [[-60, -10], [-10, 40], [40, 90], [90, 130], [130, 175]]) { expect(gens.filter(q => q[1] >= v0 && q[1] < v1).length, `gens ${v0}`).toBeGreaterThan(4); }
+    for (const [nom, l] of Object.entries({ gens, bancs, platanes: copies('platanes'), lampes: copies('lampes') })) for (const [u, v] of l) {
+      expect(u > 4 && u < 16 && v > -20 && v < 140, `${nom} dans le couloir : ${u} ; ${v}`).toBe(false);
+      expect(Math.hypot(u + 2.5, v + 10.5) < 5.8 || (u > -51 && u < -37 && v > -11 && v < 107), `${nom} dans un monument : ${u} ; ${v}`).toBe(false);
+    }
+    // chaque passant se tient là où l'on peut marcher, sur le sol du relief
+    const vu = atteint(), loin = gens.filter(([u, v]) => { for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) if (vu.has((Math.round(u / PAS) + i) * 4000 + Math.round(v / PAS) + j)) return false; return true; }); expect(loin).toEqual([]);
+  });
+  it('la fiche est dans le jeu, sans rue ; aucun paquet d\'une version d\'avant ne reste', () => { expect(ZONES.some(z => z.nom === NOM)).toBe(true); expect(cat.sansRue).toBe(true); expect(fs.readdirSync(path.resolve(import.meta.dirname, '../public/zones')).filter(f => /^butte-v/.test(f))).toEqual([`butte-v${cat.version}.txt`]); });
 });
