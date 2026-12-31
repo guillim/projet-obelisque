@@ -55,7 +55,10 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
 | T1270 | Saleté des façades, essai bd Haussmann | review | builder-visual | Paquet v24, 0 triangle, 0 appel ; image + 0,1 % au pire. Voisins propres. Reste : avis du propriétaire. `haussmann.md` |
-| T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
+| T1281 | Arc : règle de l'escalade et du saut, hauteur au serveur | doing | builder-visual | `docs/domaines/jeu/arc.md` |
+| T1282 | Arc : poses, parachute, prises, sons | doing | builder-visual | idem |
+| T1283 | Arc : la terrasse, Paris vu de 50 m | doing | builder-visual | idem |
+| T1284 | Arc : le jeu branché, joué en entier | todo | builder-visual | idem ; après T1281 à T1283 |
 
 ## Rues en cours
 
@@ -301,3 +304,4 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1647 | (T1261) Bouton « Partager » dans le jeu (feuille de partage du téléphone) : il enverrait l'adresse `/jouer`. |
 | B1648 | (T1261) Icône d'écran d'accueil et nom court (`apple-touch-icon`), depuis `docs/marketing/logo/`. |
 | B1672 | (essais) `t1231-reaction` compare `run` sur une seule fenêtre, témoin échauffé 900 fois : même faiblesse que t1230 (corrigé, `reguliers` de `jauge-alloc.ts`) ; l'y passer, fenêtre d'un cycle entier. |
+| B1673 | Arc : classement mondial du saut (ouverture la plus basse), rejoué par le serveur. |
