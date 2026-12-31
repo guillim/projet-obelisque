@@ -32,7 +32,7 @@ export const cap: FabriqueCouche = k => {
     etapes: [{ ordre: ORDRE.LISSAGE, run(c) {
       const { i, q, dt } = c;
       const saut = hypot(q.x - lx[i], q.y - ly[i]) > SAUT; lx[i] = q.x; ly[i] = q.y;
-      const exact = c.fresh || saut || (q.tilt ?? 0) > 0 || (q.hang ?? 0) > 0;
+      const exact = c.fresh || saut || (q.tilt ?? 0) > 0 || (q.hang ?? 0) > 0 || !!q.arc;
       const geste = q.act !== undefined || q.ax !== undefined || !!q.hug || !!q.selfie || !!q.huddle || !!q.grimpe || (q.batteT ?? FIN_COUP) < FIN_COUP || vise(q);
       if (exact) { rh[i] = q.h; vit[i] = 0; }
       else if (dt > 0) {

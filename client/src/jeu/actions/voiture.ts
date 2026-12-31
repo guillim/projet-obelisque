@@ -23,7 +23,7 @@ action({
     body.classList.toggle('near', mode === 'foot' && (voitureProposee(nearCar, partSprint()) || u !== null) && !lulled() && !flying(meBody.fly));
     const txt = u ? u.libelle() : t('monter'), ic = u ? u.icone : 'monter';
     // l'icône compte aussi : devant une trottinette le mot est le même que devant une voiture
-    if (txt !== enterTxt || ic !== enterIcone) { enterTxt = txt; enterIcone = ic; enterBtn.innerHTML = `${icone(ic)}<b>${txt}</b>`; enterBtn.classList.toggle('long', txt.length > 9); enterBtn.setAttribute('aria-label', u ? u.aria() : t('monterAria')); }
+    if (txt !== enterTxt || ic !== enterIcone) { enterTxt = txt; enterIcone = ic; enterBtn.innerHTML = `${icone(ic)}<b>${txt}</b>`; enterBtn.classList.toggle('long', txt.length > 8); enterBtn.setAttribute('aria-label', u ? u.aria() : t('monterAria')); }
     exitBtn.classList.toggle('ok', mode === 'car' && Math.abs(cars[driving].s.vf) <= 4 && !cars[driving].tour && cars[driving].drift.t <= 0);
   },
   crochets: {

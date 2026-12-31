@@ -25,6 +25,8 @@ import { allerZones, lacherCible } from './zones';
 import { aRecharger, selonVersion, messagePanne, type Panne } from './teleport-panne';
 import { noterSaut } from './rapport';
 import { K_ME } from './coups';
+import { arcTient } from './arc';
+import { quitterArc } from './arc-vue';
 import { aLaFermeture, fermerCarte, lacherDoigts, marquer, planSous, touche } from './carte';
 import { versNord } from './carte-plan';
 import { annulerTour, AppuiLong, arrivee, butSous, motifRefus, sauter, type But, type Hote } from './teleport-plan';
@@ -37,7 +39,7 @@ declare const __BUILD__: string;
 const pasAMoi = (): string => {
   const c = mode === 'car' ? cars[driving] : null;
   return motifRefus({
-    passage: enPassage(), manege: enManege() >= 0, abri,
+    passage: enPassage(), manege: enManege() >= 0, abri: abri && !arcTient(),
     chute: meBody.down > 0 || meBody.tilt > 0.28 || meBody.tk > 0, coup: meBody.stag > 0, prise: meBody.duo !== 0,
     // sur un engin, mes mains sont prises (`lock`) sans que rien ne me tienne
     geste: (busy() && !enTrott()) || lunging(meBody), lethargie: lulled(), calin: (posing.get(net.id) ?? 0) > nowMs,
@@ -97,6 +99,7 @@ const HOTE: Hote = {
       sendRelease(i, c.x, c.y, c.h); cars[i].touched = nowMs + TOUCH_MS; poserACote(c);
     }
     if (enTrott()) descente();
+    if (arcTient()) quitterArc();
     Object.assign(monSiege, makeSit());
     meBody.sur = meBody.z = 0; walker.vx = walker.vy = 0; acts.delete(net.id);
   },
