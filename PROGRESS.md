@@ -12430,6 +12430,18 @@ Résultat, chiffres et limites : `docs/lieux/devantures-hd.md`, « Les boutiques
 - Premier paquet 2 596 octets au-dessus de la v21, alors que l'outil le disait plus léger que le lieu sans photo : la clé `octets_en_moins` (4 408).
 - Outil : 47 s pour refaire le lieu.
 - Non faits : temps d'image, essais de rendu autres que la mesure de l'échange, iPhone.
+## T1285 : l'Arc après relecture (31 décembre)
+
+Résultat et chiffres : `docs/lieux/moteur.md`, « Around a monument » ; règle du serveur : `docs/domaines/jeu/arc.md`, « Seen by the others ».
+
+- Budget de la montée : confirmé, 80 448 triangles à l'image de 12 à 24 m pour le lieu seul ; 59 452 au pire après tri par secteurs et masquage par l'Arc. Sans le cadrage, rien n'a changé : 67 583 à 3 m, 96 703 à 13 m, 96 633 à 25 et 41 m, 79 827 à 51 m.
+- Glissement vertical : reproduit d'abord (œil à 54,54 m au lieu de 51,84 à la première image de la terrasse).
+- Serveur : neuf essais rouges avant, dont chaque étape annoncée à 25 m de la pierre. Une première marge de 3 m refusait 2 676 pas de joueurs honnêtes (l'approche du piédestal, la chute après un saut de côté) : elle suit désormais la portée d'ESCALADER.
+- `leve` : dans les vrais paquets, seule la place de l'Étoile en a, et deux lots (`fronts`, `ilots`) n'ont pas leur base au sol.
+- Reste : un joueur qui se dit à 2,3 m de haut, n'importe où, échappe aux coups (règle d'avant l'Arc) ; le chat qui reste sur la paroi gèle le jeu du chat.
+- Temps d'image : le tri par secteurs coûtait environ 6 % sur les Champs-Élysées, à triangles égaux. L'ordre du paquet, gardé en tête du même tampon, ramène la vue dans le bruit (+0,2 à +1,6 % en quatre passages ; bruit −2,0 %). Mémoire des indices : +0,75 Mo, et non 0,37 comme écrit d'abord.
+- Trouvé en route : la porte, jamais dessinée ni cadrée, gardait une plage ouverte sur tout le tampon, triangles en double compris ; la plage est maintenant posée dès le rangement.
+- Non lancés : vitest entier, `regression`, `multi`, iPhone.
 
 ## T1291 : la saleté des façades à `garnier` et `fayette` (31 décembre)
 
@@ -12440,7 +12452,7 @@ Résultat et chiffres : `docs/lieux/garnier.md` et `docs/lieux/fayette.md`, sect
 - **`--tours` s'arrête** si l'ancien paquet du parent est ôté avant que le nouveau existe : garder l'ancien sous le nouveau nom, puis bâtir.
 - **`t559-raccord`** exige maintenant les deux empreintes salies au lieu de refuser deux empreintes propres : aucune autre image ne passe. B1682 est réglé ainsi, sans ligne de backlog.
 - **`t1270-salete`** : liste fermée d'empreintes d'atlas salis, un essai par porte. Rouges montrés avec les anciens paquets étiquetés à la version neuve : `garnier` 2 échecs sur 6 (part des murs au sol éclaboussés, 0), `fayette` 2 sur 6 (0,178 de triangles communs d'une autre couleur).
-- **Écart restant à la porte `opera` / `garnier`** : les deux paquets dessinent les mêmes immeubles avec d'autres colonnes de l'atlas, avant comme après.
+- **Écart restant à la porte `opera` / `garnier`** (B1708) : les deux paquets dessinent les mêmes immeubles avec d'autres colonnes de l'atlas, avant comme après.
 - Deux constructions identiques à l'octet pour les quatre paquets.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
@@ -12458,10 +12470,21 @@ Usage, chiffres et rues à poser : `docs/lieux/devantures-hd.md`, « Une rue ent
 
 ## T1301 : début de la rue de Maubeuge, 34 intérieurs posés par l'outil (31 décembre)
 
-`pres_auto.py maubeuge1 --rue`, une commande, aucune retouche : 56 min de machine, à trois rues en même temps sur 4 cœurs.
+`pres_auto.py maubeuge1 --rue`, une commande, aucune retouche : 56 min de machine, à trois rues en même temps sur 4 cœurs ; puis 20 min pour recouper la rue sur le v15 de T1296 (mur sali), arrivé dans `main` entre-temps : mêmes 34 boutiques, paquets identiques à l'octet.
 
 - **53 façades, 34 posées, 19 laissées** (vitrine peinte intacte) : 14 sans garniture (agence 4, beignets, laverie, épicerie 2 chacun, fleurs, voyages, primeur, animaux) ; clarté 3 (`combine`, `puce`, `origan`), étoile de soleil 1 (`jatte`), après douze garnitures ; essai 1 (`lorgnoncie`).
-- **Lieu v14 → v15** : 1 881 240 → 1 882 368 octets, 56 048 → 55 500 triangles, textures 21,443 Mio inchangées, photos de loin à 12,9 texels/m. 34 paquets, 892 220 octets, le plus lourd 38 540. **Aucun voisin recoupé.**
+- **Lieu v15 → v16** : 1 923 120 → 1 924 444 octets, 56 048 → 55 500 triangles, textures 21,443 Mio inchangées, photos de loin à 12,9 texels/m. 34 paquets, 892 220 octets, le plus lourd 38 540. **Aucun voisin recoupé.**
 - **Vu** (navigateur logiciel, six vues : deux de rue, `velours` de part et d'autre de l'échange, `accordez` et `lettrine` de biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. La photo de loin est floue juste avant l'échange. Les 31 autres boutiques n'ont pas été regardées de près.
 - B1710 : façade rasée par le soleil (`lorgnoncie`, n·soleil presque nul) : `t743` attend une salle sans éclairage, le jeu la rend éclairée ; écartée sans essayer d'autre garniture. Cause supposée, à mesurer : l'outil tranche sur la façade, le jeu et l'essai sur les faces de la pièce.
 - B1711 : téléphones et comptoir rapide refusés pour la clarté (0,069 à 0,115, borne 0,02), quelle que soit la garniture : la pièce commune du métier est à regarder, pas l'adresse. Aucune boutique de téléphones n'est posée dans le jeu.
+## T1296 : la saleté des façades à `capucines`, `montmartre`, `peletier` et `maubeuge1` (31 décembre)
+
+Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capucines.md`, `montmartre.md`, `peletier.md`, `maubeuge1.md`, `maubeuge2.md`. Ici, ce qui a été appris.
+
+- **Cascade réelle** : `garnier` v13 (vue de `capucines`), `fayette` v22 (vue de `peletier`) et `maubeuge2` v14 (copie de `maubeuge1`) changent d'octets. `opera` v21 et `haussmann` v25 se rebâtissent à l'octet près : non montés. `maubeuge3` n'a pas été rebâti (son relevé n'est pas sur cette machine) ; `maubeuge2` n'y change que par ses copies de `maubeuge1`.
+- **« Sans code » était faux à deux endroits.** `croisee.py` remplace `self.FA` et perdait `salete` (atlas sali, saillies et pied propres : invisible au poids, vu par l'essai du pied). `boutiques_montmartre.py` posait ses murs nus avec le rang propre. `maisons.mur_nu` prend maintenant un rang de départ (`bas`), propre par défaut ; `opera`, `haussmann`, `garnier` et `fayette` se bâtissent comme avant.
+- **`havre` v29 publié ne se rebâtit plus à l'octet**, avec ou sans ces lignes (vue de `amsterdam` et couleurs des replis, déjà avant) : laissé tel quel.
+- **Portes**, triangles communs d'une autre couleur : `garnier`/`capucines` 14,4 % de 584 → 0 ; `fayette`/`peletier` 14,2 % de 1 318 → 0 ; 0 avant et après aux autres portes. `opera`/`garnier` n'a que 5 et 13 triangles communs (B1708) : exclue de la borne de 1 %.
+- **Empreintes** des atlas salis à un seul endroit : `client/test/lieu/empreintes.mjs`. `b1151-retours` attend le rang éclaboussé dans un lieu sali. `t1270-salete` sur les anciens paquets : 4 échecs sur 8.
+- **Temps d'image et scintillement** : douze vues, 24 paires, de − 1,4 à + 2,0 % ; variation d'un pixel de mur en avançant, sale / propre, de 0,89 à 1,06 sur huit vues.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
