@@ -22,6 +22,8 @@ jobs:
   # Les essais, partagés entre plusieurs machines selon la durée de chaque fichier (T725, client/test/lots.mjs). Le nombre de lots est la
   # longueur de `matrix.lot`, écrit là seulement : la commande le lit par `strategy.job-total`. Le compte gratuit donne 20 travaux à la fois,
   # « Construction » et « Documents » compris ; plusieurs passages ensemble s'attendent (T1204, docs/domaines/livraison/ci.md).
+  # Tous les lots partent à chaque passage, petite PR comprise : un travail préalable retarderait tout le monde, et un lot qui s'arrêterait
+  # avant `npm ci` n'épargnerait que 1 à 3 s (le choix des essais a besoin des paquets du client).
   # T766 : sur une PR, seuls les essais concernés par le changement (client/test/selection.mjs) ; sur main, toujours tous.
   essais:
     name: Essais (lot ${{ matrix.lot }})

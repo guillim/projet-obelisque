@@ -87,7 +87,7 @@ Les tests de rendu (tout ce qui ouvre un navigateur : `npm run check` seul, `--i
 
 ### Ce que GitHub vérifie, et la fusion
 
-Chaque PR lance `.github/workflows/publication.yml` : les essais vitest que ta modification peut faire rougir (tous sur `main`), en sept lots, avec tsc, le build et la liste des fichiers publiés ; « Vérifications » les résume, et « Documents » (`docs.mjs` et la garde de la base). Il faut que « Vérifications » et « Documents » soient verts pour fusionner. Certains fichiers sensibles (workflows, `render.yaml`, `server/schema.ts`, `docs/personnes-autorisees.md` : liste dans `.github/CODEOWNERS`) attendent en plus l'accord de `@guillim`. La première PR depuis un fork peut attendre un clic du propriétaire avant que les vérifications démarrent.
+Chaque PR lance `.github/workflows/publication.yml` : les essais vitest que ta modification peut faire rougir (tous sur `main`), en seize lots, avec tsc, le build et la liste des fichiers publiés ; « Vérifications » les résume, et « Documents » (`docs.mjs` et la garde de la base). Il faut que « Vérifications » et « Documents » soient verts pour fusionner. Certains fichiers sensibles (workflows, `render.yaml`, `server/schema.ts`, `docs/personnes-autorisees.md` : liste dans `.github/CODEOWNERS`) attendent en plus l'accord de `@guillim`. La première PR depuis un fork peut attendre un clic du propriétaire avant que les vérifications démarrent.
 
 Une fois fusionnée dans `main`, ta modification est publiée automatiquement si tsc, vitest et le build passent. Le serveur multijoueur, lui, est redéployé à la main. La relecture détaillée vient souvent après la fusion : on peut donc te demander une correction ensuite.
 

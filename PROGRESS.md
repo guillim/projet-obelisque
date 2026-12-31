@@ -11882,3 +11882,22 @@ Les cinq PR à paquets renommés ou ajoutés : #437 (724 → 475) et #432 (719 �
 - **Restent au-dessus de 60 s, estimés.** `t1111-mobilier-partout-1` et `-2` (environ 77 et 71 s : chaque marche est une boucle sur toutes les zones aux compteurs cumulés, 9,6 et 7,3 s ici, plus 2 s de préparation ; B1627) ; `sosies` (80 s : une simulation lue deux fois, `describe.skipIf`), `chute-avant` (67 s : un essai de 9,5 s), `alloc-festival` (65 s : un seul essai, mesure d'allocations) : non touchés. `t1084-bassins` : 11,4 s ici, environ 60 s (B1627).
 - **Limites.** Les durées GitHub des morceaux dans `durees-essais.json` sont des parts estimées de la durée d'avant, pas des mesures : le premier passage de `main` les refait (T1200). Le premier essai d'une tranche part d'un état neuf au lieu de celui laissé par l'essai d'avant : aucun écart d'état ni d'`expect` ici, sur une passe par morceau. Le total de CPU monte de 1 à 9 s par fichier coupé (le jeu est importé dans chaque morceau). `shared/gp-enligne.ts` cite l'ancien nom (B1626).
 - **Non lancé** : vitest entier, `--fast`, essais de rendu.
+
+## T1204 : seize lots d'essais sur GitHub (31 décembre)
+
+- **Fait.** `publication.yml` : `matrix.lot` de 1 à 16, et la commande lit le nombre par `strategy.job-total`, qui n'est donc écrit qu'une fois. `lots.test.mjs` rougit si un diviseur est recopié (`/7`) ou si la matrice saute un numéro (les deux essayés), et vérifie qu'un choix d'essais, même vide, reste entier dans 16 lots. Noms des contrôles exigés, permissions, `publier`, `durees`, `dependabot` inchangés ; aucun essai retiré.
+- **Petites PR : 16 lots fixes.** Le choix des essais lit du TypeScript (`selection.mjs` importe `typescript`) : il vient après `npm ci` du client. Un travail préalable (`fromJSON`) ajouterait son démarrage à chaque passage, `main` compris. S'arrêter avant `npm ci` n'épargnerait que 1 à 3 s sur les 10 à 26 s de mise en place. Des lots en nombre variable rendraient une petite PR plus lente seule, pour libérer des machines quand d'autres attendent : pas retenu. Une petite PR garde au moins 72 essais (documents seuls, 384 s de fichiers d'après la liste versionnée) : chaque lot a de quoi jouer.
+- **Mesures GitHub** (tous les essais, aucun autre passage en cours pour 12 et 16 ; secondes ; « Vérifications » = fin du contrôle depuis la création du passage).
+
+| Passage | Lots | Attente max | Mise en place | Essais par lot | Lot entier | Somme des fichiers | Fichiers, essais | « Vérifications » |
+|---|---|---|---|---|---|---|---|---|
+| 52924192911 (PR 461, trois PR ensemble) | 7 | 131 | 13 à 19 | 252 à 374 | 271 à 389 | 8756 | 783 | 476 |
+| 52928570256 (`main`) | 7 | 18 | 13 à 25 | 186 à 341 | 199 à 363 | 6939 | 783, 7119 | 378 |
+| 52942593835 | 12 | 21 | 12 à 22 | 125 à 219 | 137 à 237 | 7761 | 783, 7120 | 255 |
+| 52943402023 | 16 | 22 | 10 à 24 | 81 à 162 | 94 à 180 | 6976 | 783, 7120 | 195 |
+| 52943978198 | 16 | 19 | 12 à 26 | 79 à 172 | 92 à 185 | 6928 | 783, 7120 | 199 |
+
+- L'essai de plus est celui ajouté à `lots.test.mjs` (réussis : 6863 puis 6864). Empreinte des durées identique dans tous les lots de chaque passage.
+- **Plusieurs PR ensemble** (calculé, non mesuré : file de 20 machines servie dans l'ordre, passages à 10 s d'écart, durées de lots mesurées ; le calcul retrouve à 4 à 12 s près les passages seuls). Fin de chaque passage, en secondes : 7 lots 369 / 369 / 384 ; 16 lots 186 à 191 / 301 / 403 à 407. La deuxième PR finit plus tôt qu'à sept, la troisième 20 s plus tard. Temps de machine des lots : 1911 s à 7, environ 2040 à 16.
+- **Sous 2 min : pas atteint** (3 min 15). Le plus long lot fait la durée : attente jusqu'à 22 s, mise en place jusqu'à 26 s, essais jusqu'à 172 s, puis 4 s de « Vérifications ». Les machines ne vont pas à la même vitesse : pour 496 s prévues par lot, 304 à 669 s mesurées (rapport médian par fichier de 0,73 à 1,44). Fichiers les plus longs : 86 à 91 s (`chute-avant`, `t1111-mobilier-partout-1`, `file-joueur`). Dix-huit lots au plus tiendraient, sans place pour une autre PR. Pour 90 s d'essais sur la machine la plus lente, il faudrait descendre d'environ 6950 à 4000 s de fichiers (calcul) et couper les fichiers de plus de 60 s (B1627).
+- **Non vérifié** : un vrai passage de PR (choix d'essais sur 16 lots, plusieurs PR à la fois), le travail `durees` après la fusion. Vitest entier local et essais de rendu non lancés.
