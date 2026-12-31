@@ -27,9 +27,11 @@ const dansTri = ([ax, ay, bx, by, cx, cy], x, y) => { const a = (bx - ax) * (y -
 const sols = (x, y) => (cases.get(Math.floor(x / CASE) * 10000 + Math.floor(y / CASE)) ?? []).filter(s => !ecarte(s.nom, x, y, s.z) && dansTri(s.t, x, y));
 /** T822 : une maille d'eau, celle du paquet ou la Seine de la place. */
 const EAU = /^(eau-bassin|t38-seine)$/, PEAU = new Map();
-/** T822 : un lieu qui dessine de l'eau est rangé tout entier, triangle par triangle et à sa hauteur ; vrai s'il en est un. */
+/** T1210 : les volumes du lieu où une tranchée de chemin de fer passe sous la rue (ballast et rails 6 m plus bas). */
+const CREUX = /^villiers-volumes/;
+/** T822, T1210 : un lieu qui dessine de l'eau ou une tranchée est rangé tout entier, triangle par triangle et à sa hauteur ; vrai s'il en est un. */
 function peler(paquet) {
-  const M = paquet.mailles.filter(m => !m.modele && !/^(loin-|repli|porte|fermee)/.test(m.nom)); if (!M.some(m => EAU.test(baseDe(paquet, m.mat)))) return false;
+  const M = paquet.mailles.filter(m => !m.modele && !/^(loin-|repli|porte|fermee)/.test(m.nom)); if (!M.some(m => EAU.test(baseDe(paquet, m.mat)) || CREUX.test(m.nom))) return false;
   const haut = m => { let a = Infinity, b = -Infinity; const p = m.att.position.a; for (let k = 1; k < p.length; k += 3) { a = Math.min(a, p[k]); b = Math.max(b, p[k]); } return b - a; };
   for (const m of M) {
     // comme `inscrire` : un matériau du lieu dont aucune maille ne dépasse `plat` ne s'ouvre pas ; un matériau partagé avec le décor s'ouvre toujours
@@ -134,6 +136,10 @@ export const basDeLImage = part => describe('T423 : dos aux façades', () => {
     const l = lieux.find(q => q.cat.nom === 'arts'), boite = (x0, x1, y0, y1) => (nom, x, y, z) => z > -0.3 && z < 0.3 && x > x0 && x < x1 && y > y0 && y < y1; bord = rive(l);
     expect(bord.pied.size / 16).toBeGreaterThan(5000);
     for (const [quoi, f] of [['eau', nom => nom.endsWith('-seine')], ['sol tenu', nom => nom.endsWith('-sol-tenu')], ['tablier', boite(1418, 1444, -240, -200)], ['trottoir', boite(1300, 1330, -140, -110)]]) { ecarte = f; expect(balayer(l).vide.length, quoi).toBeGreaterThan(0); }
+  });
+  // T1210 : dos à la grille du pont, on voit les voies en contrebas ; sans elles, le même balayage trouve le ciel
+  if (part === 1) it('sans les voies sous le boulevard des Batignolles, le même balayage trouve le ciel', () => {
+    const l = lieux.find(q => q.cat.nom === 'villiers'); bord = rive(l); ecarte = (nom, x, y, z) => CREUX.test(nom) && z < -3; expect(balayer(l).vide.length).toBeGreaterThan(0);
   });
 });
 

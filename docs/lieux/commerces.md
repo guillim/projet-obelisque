@@ -29,7 +29,7 @@ Relevé du 26 décembre 2026. Bâtis : rue Tronchet (T553, `tronchet.md`), rue d
 | PrimaPrix | Primapris | Mon-marché.fr | Ton-marché.fr | NOUS anti-gaspi | VOUS anti-gaspi |
 | La Vie Claire | La Vie Éclaire | Au Forum du Bâtiment | Au Forum du Bâtimant | Vapostore | Vapostor |
 | Auchan | Auchon | Picard | Pikard | Schmidt | Schmidi |
-| Chez Gladines | Chez Gladinette | Napoli Gang | Napoli Bang | Havas Voyages | Havane Voyages |
+| Chez Gladines | Chez Gladinas | Napoli Gang | Napoli Bang | Havas Voyages | Havane Voyages |
 | Sevetys | Sevetos | Mademoiselle bio | Mademoiselle Bia | Sézane | Suzane |
 
 ### Grands magasins
@@ -1298,7 +1298,7 @@ Source : OpenStreetMap (© les contributeurs, ODbL) et photos Panoramax de l'IGN
 | 8e | (-1104, 1377) | boulangerie | Pâtisserie Pages Blanches | Pâtisserie Pages Blanches (réel) |
 | 8e | (-1115, 1368) | restaurant | Maison Sauvage | Maison Sauvage (réel) |
 | 17e | (-880, 1643) | café | Le Chaptal | Le Chaptal (réel) |
-| 17e | (-889, 1635) | restaurant | Chez Gladines | Chez Gladinette |
+| 17e | (-889, 1635) | restaurant | Chez Gladines | Chez Gladinas |
 | 17e | (-899, 1625) | grill | Le Savoureux Kebab | Le Savoureux Kebab (réel) |
 | 17e | (-913, 1612) | maison | Atout Cœur | Atout Cœur (réel) |
 | 17e | (-922, 1604) | pharmacie | nom non relevé | Pharmacie (métier) |
