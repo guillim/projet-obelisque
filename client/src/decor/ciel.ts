@@ -1,7 +1,7 @@
 // Pièce « ciel » : brume, ciel peint, carte d'environnement, soleil d'été et son ombre dynamique qui suit le joueur.
 import * as THREE from 'three';
 import { CIEL_BAS, reduireCiel } from '../zones/pres-lumiere';
-import { BIAIS, JOUR, OMBRE_CENTRE, OMBRE_DEMI, OMBRE_FOND, SH } from '../soleil';
+import { BIAIS, LUMIERES_JOUR, OMBRE_CENTRE, OMBRE_DEMI, OMBRE_FOND, SH } from '../soleil';
 import { AIR, AIR_HEX, couleurAir, lobeAir, versToile } from './air';
 import { canvasTex, rng } from './outils';
 import { vcMetal } from '../ornements';
@@ -18,24 +18,60 @@ export const HAZE = AIR_HEX;
  *  lumineuse d'environ 4°, chaude du côté du soleil, puis un bleu qui s'approfondit vite : à la caméra du jeu on ne voit que
  *  les 12 premiers degrés (mesuré : l'horizon est à 70 px du haut d'une image de 285). `AIR.ciel` règle la profondeur du bleu. Converties en couleurs de toile par `versToile`. */
 export const CIEL: readonly (readonly [number, readonly number[], readonly number[]])[] = [
-  [0, AIR.froid, AIR.chaud], [0.012, [188, 206, 230], [241, 231, 208]], [0.035, [172, 198, 231], [236, 228, 212]], [0.065, [136, 176, 226], [200, 210, 222]],
-  [0.105, [100, 150, 214], [146, 180, 220]], [0.15, [78, 130, 204], [100, 146, 208]], [0.3, [58, 108, 188], [64, 114, 190]], [1, [34, 74, 150], [34, 74, 150]]];
+  // T1090 : la bande du côté du soleil est dorée et monte plus haut
+  [0, AIR.froid, AIR.chaud], [0.012, [188, 206, 230], [250, 228, 184]], [0.035, [172, 198, 231], [246, 226, 190]], [0.065, [136, 176, 226], [226, 214, 196]],
+  [0.105, [100, 150, 214], [176, 188, 208]], [0.15, [78, 130, 204], [118, 152, 204]], [0.3, [58, 108, 188], [64, 114, 190]], [1, [34, 74, 150], [34, 74, 150]]];
 const tableCiel = (): number[][] => CIEL.map(([h, fr, ch]) => [h, ...versToile(fr.map((v, i) => Math.max(0, AIR.froid[i] + (v - AIR.froid[i]) * AIR.ciel))), ...versToile(ch.map((v, i) => Math.max(0, AIR.chaud[i] + (v - AIR.chaud[i]) * AIR.ciel)))]);
 const rvb = (c: readonly number[], a = 1): string => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
-/** T295 — met le ciel photo à l'accord du ciel peint, sans toucher à son fichier : bleu approfondi vers le zénith (un produit
- *  par un dégradé, en quatre bandes), puis la bande d'horizon du voile, chaude vers le soleil, sur les 9
+/** T295, T1090 — met le ciel photo à l'accord du ciel peint, sans toucher à son fichier : bleu approfondi vers le zénith et nuages
+ *  rééclairés (`relumerCiel`, pixel à pixel, en huit morceaux), puis la bande d'horizon du voile, chaude vers le soleil, sur les 9
  *  derniers degrés (dernière ligne = la couleur du voile dans chaque direction). En morceaux : la photo arrive en jeu. */
 export function* accorderCiel(g: CanvasRenderingContext2D, W: number, H: number): Generator<void, void> {
-  const z = g.createLinearGradient(0, 0, 0, H), q = (c: number[]) => rvb(c.map(v => Math.round(255 - (255 - v) * AIR.ciel)));
-  z.addColorStop(0, q([140, 180, 236])); z.addColorStop(0.78, q([168, 202, 248])); z.addColorStop(0.87, q([184, 212, 250])); z.addColorStop(0.92, q([214, 230, 255])); z.addColorStop(0.955, '#fff');
-  for (let k = 0; k < 4; k++) { g.globalCompositeOperation = 'multiply'; g.fillStyle = z; g.fillRect(0, Math.round(k * H * 0.96 / 4), W, Math.round((k + 1) * H * 0.96 / 4) - Math.round(k * H * 0.96 / 4)); g.globalCompositeOperation = 'source-over'; yield; }
+  yield* relumerCiel(g, W, H);
   const B = Math.ceil(H * 0.1), bande = document.createElement('canvas'); bande.width = W; bande.height = B;
   const b = bande.getContext('2d')!, tour = (k: CanvasRenderingContext2D) => { const t = k.createLinearGradient(0, 0, W, 0);
     for (let i = 0; i <= 48; i++) t.addColorStop(i / 48, rvb(versToile(couleurAir(Math.cos((i / 48 - 0.064) * 2 * Math.PI))))); return t; };
   b.fillStyle = tour(b); b.fillRect(0, 0, W, B); b.globalCompositeOperation = 'destination-in';
   const a = b.createLinearGradient(0, 0, 0, B); a.addColorStop(0, 'rgba(0,0,0,0)'); a.addColorStop(0.5, 'rgba(0,0,0,0.5)'); a.addColorStop(0.84, 'rgba(0,0,0,0.92)'); a.addColorStop(1, '#000'); b.fillStyle = a; b.fillRect(0, 0, W, B);
-  g.drawImage(bande, 0, H - B); g.fillStyle = tour(g); g.fillRect(0, H - 1, W, 1); bande.width = bande.height = 0;
+  g.drawImage(bande, 0, H - B);
+  lueurDoree(g, W, H);
+  g.fillStyle = tour(g); g.fillRect(0, H - 1, W, 1); bande.width = bande.height = 0;
+}
+/** Azimut du soleil sur la toile du ciel (part de la largeur), comme `tour` ci-dessus. */
+const U_SOLEIL = 0.064;
+/** T1090 : couleurs du rééclairage des nuages de la photo, par canal : face au soleil (crème), dessous à l'ombre (mauve) ;
+ *  `garde` : part du bleu du dégradé qu'un nuage ne prend pas (il reste blanc au lieu de bleuir) ; `clair`, `sombre` : luminance (0–255) du plein soleil et du dessous. */
+export const NUAGES_DORES = { creme: [0.9, 0.83, 0.68], mauve: [0.76, 0.7, 0.86], garde: 0.6, sombre: 165, clair: 245 } as const;
+/** Part de nuage d'un pixel de la photo (0 = bleu du ciel, 1 = nuage) : peu saturé et clair. */
+export const partNuage = (r: number, v: number, b: number): number => { const mx = Math.max(r, v, b), mn = Math.min(r, v, b);
+  return Math.min(1, Math.max(0, (mn / (mx + 1) - 0.42) / 0.5)) * Math.min(1, Math.max(0, (mx - 140) / 100)); };
+/** T1090 : le pixel `c` (0–255) de la photo sous le dégradé bleu `d` (0–1 par canal), à l'azimut de cosinus `cos` avec le soleil.
+ *  Le bleu du ciel prend le dégradé comme avant ; un nuage n'en prend que 40 % et reçoit le soir, toujours en dessous de son blanc (son modelé reste, rien n'écrête) : crème là où il est clair, mauve dessous, davantage du côté du soleil. */
+export function pixelDore(c: readonly number[], d: readonly number[], cos: number): number[] {
+  const n = partNuage(c[0], c[1], c[2]), l = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2], { creme, mauve, garde, sombre, clair } = NUAGES_DORES;
+  const t = Math.min(1, Math.max(0, (l - sombre) / (clair - sombre))), e = t * t * (3 - 2 * t), a = Math.max(cos, 0), s = n * (0.7 + 0.3 * a * a);
+  return c.map((v, i) => v * (d[i] + (1 - d[i]) * garde * n) * (1 + (mauve[i] + (creme[i] - mauve[i]) * e - 1) * s));
+}
+/** T1090 : le dégradé bleu de T295 (un produit, avant) appliqué pixel à pixel avec le rééclairage des nuages, une seule fois à la pose de la photo, en
+ *  huit morceaux (131 000 pixels chacun) : rien par image. Le bas de la toile (au-delà de 0,955) n'est pas touché, comme avant. */
+function* relumerCiel(g: CanvasRenderingContext2D, W: number, H: number): Generator<void, void> {
+  const P: [number, number[]][] = [[0, [140, 180, 236]], [0.78, [168, 202, 248]], [0.87, [184, 212, 250]], [0.92, [214, 230, 255]], [0.955, [255, 255, 255]]];
+  const deg = (y: number): number[] => { const q = y / H; let k = 0; while (k < P.length - 2 && q > P[k + 1][0]) k++; const t = Math.min(1, (q - P[k][0]) / (P[k + 1][0] - P[k][0]));
+    return P[k][1].map((v, i) => (255 - (255 - (v + (P[k + 1][1][i] - v) * t)) * AIR.ciel) / 255); };
+  const cos = Float32Array.from({ length: W }, (_, x) => Math.cos((x / W - U_SOLEIL) * 2 * Math.PI)), fin = Math.round(H * 0.96), pas = Math.ceil(fin / 8);
+  for (let y0 = 0; y0 < fin; y0 += pas) { const n = Math.min(pas, fin - y0), im = g.getImageData(0, y0, W, n), p = im.data, c = [0, 0, 0];
+    for (let y = 0; y < n; y++) { const d = deg(y0 + y + 0.5); for (let x = 0, i = y * W * 4; x < W; x++, i += 4) { c[0] = p[i]; c[1] = p[i + 1]; c[2] = p[i + 2];
+      const o = pixelDore(c, d, cos[x]); p[i] = o[0]; p[i + 1] = o[1]; p[i + 2] = o[2]; } }
+    g.putImageData(im, 0, y0); yield; }
+}
+/** T1090 : lueur dorée autour de l'azimut du soleil, au-dessus de la bande d'horizon (± 47° de large, 19° de haut, qui décroît doucement : du bleu entre les nuages au-delà de 40°), en
+ *  deux remplissages (la toile fait le tour : le second est décalé d'une largeur). */
+function lueurDoree(g: CanvasRenderingContext2D, W: number, H: number): void {
+  const r = W * 0.13; g.save(); g.globalCompositeOperation = 'screen';
+  for (const x of [U_SOLEIL * W, (U_SOLEIL + 1) * W]) { g.save(); g.translate(x, H); g.scale(1, 0.4); const l = g.createRadialGradient(0, 0, 0, 0, 0, r);
+    l.addColorStop(0, 'rgba(255,206,140,0.42)'); l.addColorStop(0.4, 'rgba(255,200,140,0.17)'); l.addColorStop(1, 'rgba(255,200,150,0)'); g.fillStyle = l; g.fillRect(-r, -r, 2 * r, r); g.restore(); }
+  g.restore();
 }
 /** Teinte (par canal, valeurs codées) qui ramène le ciel repeint de T80 à la moyenne de celui de T36 : posée par la carte
  *  d'environnement, relue par le reflet de la Seine (`sud.ts`), pour que l'appoint de lumière et l'eau gardent leur couleur. */
@@ -167,15 +203,15 @@ export function ciel(d: Decor): void {
   // T743 : la même toile en petit, pour la lumière cuite au dedans des devantures proches (les niveaux flous ne changent plus ensuite, ciel-photo.ts)
   CIEL_BAS.px = reduireCiel(toile.getContext('2d')!.getImageData(0, 0, toile.width, toile.height).data, toile.width, toile.height).px;
   const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(envSrc).texture; scene.environment = env; pm.dispose(); envSrc.dispose();
-  scene.environmentIntensity = JOUR.env;
+  scene.environmentIntensity = LUMIERES_JOUR.env;
   // T38 : `envMapIntensity` d'un matériau n'agit que si la carte lui est donnée en propre (sinon Three.js applique l'intensité de
   // la scène). Les matières qui doivent refléter le ciel la reçoivent donc explicitement : métal et dorures ici, vitres des palais,
   // eau des fontaines plus bas, carrosseries et vitres dans cars.ts (qui lit `scene.environment`).
   vcMetal.envMap = env;
 
   // Lumière d'été (T36, T91) : soleil chaud et fort à 30°, ciel bleu en appoint, plus faible et plus froid depuis T91 (`JOUR`, soleil.ts)
-  scene.add(new THREE.HemisphereLight(JOUR.ciel, JOUR.sol, JOUR.hemiI));
-  const sun = new THREE.DirectionalLight(JOUR.soleil, JOUR.soleilI);
+  scene.add(new THREE.HemisphereLight(LUMIERES_JOUR.ciel, LUMIERES_JOUR.sol, LUMIERES_JOUR.hemiI));
+  const sun = new THREE.DirectionalLight(LUMIERES_JOUR.soleil, LUMIERES_JOUR.soleilI);
   const sunDir = new THREE.Vector3(-SH.dx * SH.k, 1, SH.dy * SH.k).normalize();
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
   const sc = sun.shadow.camera; sc.left = sc.bottom = -OMBRE_DEMI; sc.right = sc.top = OMBRE_DEMI; sc.near = 1; sc.far = 1 + OMBRE_FOND; sc.updateProjectionMatrix();

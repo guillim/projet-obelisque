@@ -10,12 +10,14 @@ import cathedrale as CT
 import cathedrale_sculpture as CS
 import facade_parvis as FCT
 import facades as FC
+import hotel_dieu_arriere as HA
 import ile_cite as IC
 import square_notredame as SQ
 import vie_notredame as VN
 from croisee import FeuilleCroisee
 from repere import Repere, dedans
 from sol_jardin import GRAIN_SABLE
+from sol_suite import prolonger
 from zones_outils import SLAB_H, Maille, ReliefRenvoi
 
 # teintes finales, posées après la `clarte` du brouillon : dalles du parvis (gris clair et beige sur les photos de 2025), pavés de l'ancienne rue et traits sombres des maisons disparues (supposés)
@@ -28,7 +30,10 @@ class NotreDame(B.Brouillon):
     # la feuille n'est plus pliée en deux : son repli laissait vides les deux tiers des texels
     FEUILLE = FeuilleCroisee
 
-    def __init__(self, nom, fiche, d): super().__init__(nom, fiche, d); self.FA.pieces = FCT.peindre
+    def __init__(self, nom, fiche, d):
+        super().__init__(nom, fiche, d); self.FA.pieces = FCT.peindre
+        # T993 : une rue que le relevé arrête deux mètres avant le bord du cadre
+        self.p.chaussee |= self.p.masque([[self.rl.lieu(*q) for q in c] for c in self.st.get('chaussee_aussi', [])])
 
     def faire_aire(self):
         super().faire_aire()
@@ -36,15 +41,24 @@ class NotreDame(B.Brouillon):
 
     def volume_nu(self, v):
         if v['genre'] == 'cathedrale':
-            x, y, rot = v['pose']; self.PI = ReliefRenvoi(self.O, (1, 1, 1), FC.RENVOI, 0.4)
+            x, y, rot = v['pose']; self.PI, self.PH = (ReliefRenvoi(self.O, (1, 1, 1), FC.RENVOI, 0.4) for _ in range(2))
             self.ND = CT.Cathedrale(self.PI, self.V, self.O, *self.rl.lieu(x, y), math.radians(rot) - self.rl.a); self.ND.batir()
             for c, h in self.ND.emprises(): self.ombre_poly(c, h)
             self.pleins = self.pied_cathedrale(v); self.murs_sol += self.pleins
         elif v['genre'] == 'masse':
-            m = IC.Masse(self.PI, self.V, self.O, self.p, self.rl, v, self.FA)
+            m = IC.Masse(self.PH, self.V, self.O, self.p, self.rl, v, self.FA)
             for c, h in m.batir(self.contours(v)): self.ombre_poly(c, h)
             self.murs_sol += m.murs; self.pleins += m.murs
+        elif v['genre'] == 'arriere':
+            HA.Arriere(self.PH, self.V, self.O, self.rl, v, self.FA).batir()
+            for m in v['murs']:
+                if 'plein' in m: self.mur_plein(self.rl.lieu(*m['a']), self.rl.lieu(*m['b']), *m['plein'])
         else: super().volume_nu(v)
+
+    def mur_plein(self, a, b, s0, s1):
+        """Le morceau d'un mur de clôture que le joueur peut toucher : un solide de 50 cm derrière son parement."""
+        L = math.dist(a, b); t = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); s = (s0 + s1) / 2; n = (t[1], -t[0]); self.solide(a[0] + t[0] * s - n[0] * 0.25, a[1] + t[1] * s - n[1] * 0.25, (s1 - s0) / 2, 0.25, 'zone-facade', 5, *t)
+        P = lambda q: (a[0] + t[0] * q, a[1] + t[1] * q); m = (*P(s0), *P(s1), *n); self.murs_sol.append(m); self.pleins.append(m)
 
     def meubler_rue(self):
         # les massifs d'abord : candélabres et corbeilles les évitent
@@ -75,7 +89,7 @@ class NotreDame(B.Brouillon):
 
     def mailler_sol(self):
         """Sans le mur de fond des façades (`facades.fonds`, 6,5 m peints du sol) derrière la cathédrale et les masses : leurs murs sont pleins, il ressortait devant les travées en mouchetures."""
-        tous, pleins = self.murs_sol, set(self.pleins); self.murs_sol = [m for m in tous if m not in pleins]; sol = super().mailler_sol(); self.murs_sol = tous
+        tous, pleins = self.murs_sol, set(self.pleins); self.murs_sol = [m for m in tous if m not in pleins]; sol = super().mailler_sol(); self.murs_sol = tous; prolonger(self, sol)
         return sol
 
     def peindre_sol(self):
@@ -107,8 +121,13 @@ class NotreDame(B.Brouillon):
 
     def _matieres(self, mailles, textures, mats, copies):
         super()._matieres(mailles, textures, mats, copies)
+        # T993, à l'œil rien ne change : le sol, la matière la plus chère, passe après ce qui le cache ; les volumes unis, la moins chère, passent avant ce qu'ils cachent
+        for m in mailles:
+            if m['nom'] == 'notredame-sol': m['ordre'] = 0.5
+            elif m['nom'].startswith('notredame-volumes'): m['ordre'] = -0.5
         mats.append(dict(nom='z-cathedrale', base='bois-arbre', tex={'uEcorce': 'pierre-nd'})); textures.append(dict(nom='pierre-nd', l=CT.COTE, h=CT.COTE, c=1, data=CT.tuile(), rep=1, aniso=4))
-        salir(self.PI); mailles.append(dict(nom='cathedrale', mat='z-cathedrale', m=self.PI)); copies.append(dict(nom='i-cathedrale', modele='cathedrale', mat='z-cathedrale', poses=self.ND.poses()))
+        # T993 : les masses à part de l'église (un appel de plus) : des rues de la Cité et d'Arcole, ses 14 000 triangles hors champ étaient calculés pour rien
+        for k, m in (('cathedrale', self.PI), ('masses', self.PH)): salir(m); mailles.append(dict(nom=k, mat='z-cathedrale', m=m)); copies.append(dict(nom='i-' + k, modele=k, mat='z-cathedrale', poses=self.ND.poses()))
         mats += CS.MATS; textures += CS.textures()
         s, v = self.ND.S.mailles(Maille, self.ND.R, CT.Z0, CT.ECH); mailles += [dict(nom='sculpture-nd', mat='z-nd-sculpture', m=s, modele=True), dict(nom='verre-nd', mat='z-nd-verre', m=v)]; copies.append(dict(nom='i-sculpture-nd', modele='sculpture-nd', mat='z-nd-sculpture', poses=self.ND.poses()))
         self.VP.rendre(mailles, textures, mats, copies); self.SQ.rendre(mailles, textures, mats)
@@ -129,5 +148,5 @@ def construire(nom, fiche):
     # la pierre passe au repère de son modèle avant le tri de ce qu'on ne voit de nulle part, qui lit le paquet
     x, y, rot = next(v for v in N.st['volumes'] if v['genre'] == 'cathedrale')['pose']
     for e in mailles:
-        if e['nom'] == 'cathedrale': e.update(m=CT.modele(e['m'], x, y, math.radians(rot)), modele=True)
-    return (sim, vie, CA.retirer(nom, mailles, modeles={'cathedrale': CT.ECH, 'sculpture-nd': CT.ECH}), *reste)
+        if e['nom'] in ('cathedrale', 'masses'): e.update(m=CT.modele(e['m'], x, y, math.radians(rot)), modele=True)
+    return (sim, vie, CA.retirer(nom, mailles, modeles={'cathedrale': CT.ECH, 'masses': CT.ECH, 'sculpture-nd': CT.ECH}), *reste)

@@ -139,9 +139,13 @@ Une clef = une devanture de `LISTE` (`tools/lieux/commun/boutiques_montmartre.py
 
 ## Paquet v6 (T938, 30 déc.)
 
-- **Posées** : les huit devantures des 15, 18 et 23 bd Montmartre (T935, T936, T937), dont une clef de plus, `mon18-indiano` ; `style.commerces` passe de 36 à 37. Restent ordinaires : `mon14-ferme` (bouchée exprès) et `mon16-livres`.
+- **Posées** : les huit devantures des 15, 18 et 23 bd Montmartre (T935, T936, T937), dont une clef de plus, `mon18-indiano` ; `style.commerces` passe de 36 à 37. Restent ordinaires : `mon14-ferme` (fermée ; baies vitrées sans nom depuis T945) et `mon16-livres`.
 - **B1423, mur du 16** : la devanture ordinaire s'arrête sous l'entablement, vers 3,76 m, et le mur de l'hôtel repartait de `H_VIT` (4,16 m) : 0,4 m de ciel sur 8,4 m. Il repart maintenant du haut de la devanture (`mercy(…, haut)`), sans triangle de plus. Essai ajouté à `t927-notables-montmartre` : il rougit sur la v5.
-- **Même trou au 2 bd Haussmann** (`mhau2-bazar`), déjà en v5, laissé : B1430. Les 35 autres devantures n'ont aucun jour entre 0,2 et 6 m de haut (rayons droits tous les 20 cm).
+- **Même trou au 2 bd Haussmann** (`mhau2-bazar`), déjà en v5, laissé alors, fermé en T939 (B1430). Les 35 autres devantures n'ont aucun jour entre 0,2 et 6 m de haut (rayons droits tous les 20 cm).
 - **Budgets** (contrôle du lieu, v5 puis v6) : triangles au pire 44 374 puis 43 490 ; fichier 1 569 280 puis 1 590 220 octets ; téléchargés 1 169 866 puis 1 185 535 ; appels 23 puis 23 ; textures 21,5 puis 21,9 Mio (feuille des boutiques de 616 à 704 lignes). Reste : 16 510 triangles, 506 932 octets, 414 465 téléchargés, 17 appels, 2,1 Mio.
 - **Témoin** : rebâti sans les trois fichiers ni la correction, le paquet est identique à l'octet à la v5 commitée ; tout l'écart vient de T938.
 - Non vérifié : temps d'image, nuit, iPhone.
+
+## Paquet v7 (T939, 30 déc.)
+
+Les terrasses et les troncs notés ci-dessus sont repris : terrasses du 11 Italiens et des 9, 11, 12, 17, 18 et 19 Montmartre posées ; troncs écartés des noms. Restent la terrasse du 1 Italiens et le kiosque à journaux du 2 Haussmann, non dessinés. Détail : `docs/details-montmartre.md`, « Arbres et vie ».

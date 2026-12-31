@@ -713,7 +713,8 @@ export const STATIC_Z: Record<string, number> = {
 Object.assign(STATIC_Z, CLOSURE_Z);   // fermetures des ouvertures (T33a)
 export const staticZ = (s: StaticShape) => STATIC_Z[s.tag] ?? 3;
 // Parties hautes plus étroites que le pied (ne comptent qu'en vol : au sol, le pied plus large arrête déjà le corps).
-export type SolidShape = StaticShape & { z: number };
+/** z : sommet ; z0 : dessous d'un solide en hauteur seulement (B610), absent : il part du sol. */
+export type SolidShape = StaticShape & { z: number; z0?: number };
 const fountainK = (r: number) => r / 9.9;   // échelle du maillage des fontaines (scene.ts : FS)
 export const STATICS_UP: SolidShape[] = [
   { kind: 'box', x: 0, y: 0, hw: 2.3, hh: 2.3, tag: 'obelisk', z: 6.0 },          // piédestal de granit (4,1 à 4,6 m de côté)
@@ -786,9 +787,17 @@ export const GRID_M = 2;
 const PORTEE = GRID_M + 0.42;
 /** Rangs dans STATICS des objets à moins de PORTEE (2,42 m) de (x, y), et d'autres un peu plus loin ; null hors de la grille : tous. */
 export function fixesPres(x: number, y: number): readonly number[] | null {
-  if (gridN !== revSolides() || gridA !== revAires()) buildGrid();
+  // le dernier objet : autant retirés que posés (le festival, puis Noël) laisse la longueur telle quelle
+  if (gridN !== revSolides() || gridA !== revAires() || gridFin !== STATICS[STATICS.length - 1]) buildGrid();
   const gx = Math.floor((x + GRID_OX) / GRID_C) + gridI, gy = Math.floor((y + GRID_OY) / GRID_C) + gridJ;
   return gx >= 0 && gy >= 0 && gx < GRID_W && gy < GRID_H ? grid[gy * GRID_W + gx] : null;
+}
+/** Un objet fixe, de centre à moins de 8 m sur chaque axe, est-il à moins de r m (GRID_M au plus) de (x, y) ? Comme `STATICS.some`, sans
+ *  tout parcourir (T1202). */
+export function fixeContre(x: number, y: number, r: number): boolean {
+  const pres = fixesPres(x, y);
+  for (let k = 0, n = pres ? pres.length : STATICS.length; k < n; k++) { const o = STATICS[pres ? pres[k] : k]; if (Math.abs(o.x - x) < 8 && Math.abs(o.y - y) < 8 && staticGap(o, x, y) < r) return true; }
+  return false;
 }
 // Grille des objets fixes : cases de GRID_C m ; un objet est dans chaque case que touche sa boîte élargie de PORTEE.
 // Les lisses de la rue Royale (tag ouv-lisse) changent de taille en jeu : elles sont dans toutes les cases. Reconstruite si STATICS grandit.
@@ -800,7 +809,7 @@ const GRID_C = 4, GRID_OX = WORLD.halfW + 40, GRID_OY = WORLD.halfH + 40, GRID_W
 const VIDE: number[] = [];
 /** Cases à portée d'un bassin : ailleurs `ecartBassin` répond sans rien parcourir (B1091). */
 export const mouillees = new Set<readonly number[]>();
-let grid: number[][] = [], gridN = -1, gridA = -1, GRID_W = GRID_W0, GRID_H = GRID_H0, gridI = 0, gridJ = 0;
+let grid: number[][] = [], gridN = -1, gridA = -1, GRID_W = GRID_W0, GRID_H = GRID_H0, gridI = 0, gridJ = 0, gridFin: StaticShape | undefined;
 function buildGrid(): void {
   GRID_W = GRID_W0; GRID_H = GRID_H0; gridI = gridJ = 0;
   for (let i = 0; i < AIRES.length; i++) {
@@ -809,7 +818,7 @@ function buildGrid(): void {
     gridI = Math.max(gridI, Math.ceil((halfX(b) + 40 - b.x - GRID_OX) / GRID_C)); gridJ = Math.max(gridJ, Math.ceil((halfY(b) + 40 - b.y - GRID_OY) / GRID_C));
   }
   GRID_W += gridI; GRID_H += gridJ; const ox = GRID_OX + gridI * GRID_C, oy = GRID_OY + gridJ * GRID_C;
-  grid = new Array<number[]>(GRID_W * GRID_H).fill(VIDE); mouillees.clear(); gridN = revSolides(); gridA = revAires();
+  grid = new Array<number[]>(GRID_W * GRID_H).fill(VIDE); mouillees.clear(); gridN = revSolides(); gridA = revAires(); gridFin = STATICS[STATICS.length - 1];
   for (let i = 0; i < STATICS.length; i++) {
     const sh = STATICS[i], all = sh.tag === 'ouv-lisse', e = PORTEE + 1e-3;
     const hw = sh.kind === 'circle' ? sh.r : halfX(sh), hh = sh.kind === 'circle' ? sh.r : halfY(sh);

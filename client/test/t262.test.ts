@@ -15,7 +15,7 @@ import { FOULE, TENUE, TAILLE, CARRURE } from '../src/personnages/foule';
 import { poserFoule } from '../src/personnages/silhouettes';
 import { B } from '../src/personnages/squelette';
 import { telephonesFoule, TEL_BOUCLES, TEL_F } from '../src/personnages/foule-telephone';
-import { ATTITUDES, ATT_BOUCLES, ATT_F, ATT_MONTE, ATT_PARLE, ECART, SEGMENTS, boucleAttitude, fonduAttitude, imageParole, lacetLent } from '../src/personnages/attitudes';
+import { ATTITUDES, ATT_BOUCLES, ATT_F, ATT_MONTE, ATT_PARLE, SEGMENTS, boucleAttitude, fonduAttitude, imageParole, lacetLent } from '../src/personnages/attitudes';
 import { ASSIS_F } from '../src/personnages/foule-assis';
 import { SAC, SACOCHE, porte } from '../src/personnages/accessoires';
 import { graineTenue } from '../src/personnages/motifs';
@@ -25,11 +25,12 @@ import { tenuesFoule } from '../src/personnages/foule';
 import { CONTRASTE_LOIN } from '../src/personnages/materiaux';
 import { FIN } from '../src/personnages/foule-fine';
 import { lireGeo } from '../src/personnages/proches';
+import { APLOMB, ecartDe } from '../src/personnages/aplomb';
 import { inflateRaw } from '../src/blob';
 import { fichierPaquet } from './paquet-commite';
 
 declare const process: { env: Record<string, string | undefined>; stderr: { write(s: string): unknown } };
-const NEAR = 24, TOUS = [0, 5, 9, 13, 8, 12, 16, 20, B.upperarm_r, B.upperarm_l], EPAULES = [8, 9], NEZ = 10, MAINS = [2, 3], PIEDS = [6, 7], dire = (...a: unknown[]) => { if (process.env.T262_MESURE) process.stderr.write('T262 ' + a.join(' ') + '\n'); };
+const ECART = APLOMB.ecart, NEAR = 24, TOUS = [0, 5, 9, 13, 8, 12, 16, 20, B.upperarm_r, B.upperarm_l], EPAULES = [8, 9], NEZ = 10, MAINS = [2, 3], PIEDS = [6, 7], dire = (...a: unknown[]) => { if (process.env.T262_MESURE) process.stderr.write('T262 ' + a.join(' ') + '\n'); };
 let b: Banc, vue: ConcertView, foules: THREE.InstancedMesh[], os: Float32Array, L = 0, lignes = 0, atts: AttFoule, sansRegle: AttFoule, gens: number[] = [], autres: number[] = [], parleurs: number[] = [];
 const c = addAmbient(makeCrowd(), makeProps()), cam = new THREE.PerspectiveCamera(60, 667 / 297, 0.5, 1500), l0 = c.loop.slice();
 const tels = telephonesFoule(c.n, c.hx, c.hy, i => i >= c.n0 && c.amb.kind[i] !== 1 && l0[i] === 3);
@@ -97,6 +98,13 @@ describe('attitudes de la foule d\'ambiance (T262)', () => {
     dire('écart des chevilles : attitudes', Math.min(...larges).toFixed(3), 'à', Math.max(...larges).toFixed(3), 'm ; maintiens fixes', Math.min(...temoin).toFixed(3), 'à', Math.max(...temoin).toFixed(3), '; mains déplacées de', Math.min(...mains).toFixed(2), 'à', Math.max(...mains).toFixed(2), 'm');
     // seuil tiré de la scène : au-dessus du plus large des maintiens fixes, de la moitié de ce que l'écart voulu ajoute
     expect(Math.min(...larges)).toBeGreaterThan(Math.max(...temoin) + (2 * ECART - Math.max(...temoin)) / 2); expect(Math.max(...larges)).toBeLessThan(2 * ECART + 0.05); expect(Math.max(...mains)).toBeGreaterThan(0.4); expect(Math.min(...mains)).toBeGreaterThan(0.03);
+  });
+  it('l\'écart des pieds est celui du modèle, le même de près et de loin (femmes : 27 cm, pas 33)', () => {
+    let pire = 0; const vus = new Map<number, number>();
+    for (const i of gens) { const s = vue.tenues.t && +(() => { t = 300; const x = specX(c, i), y = specY(c, i); image(i, 20); for (const m of foules) for (let j = 0; j < m.count; j++) { m.getMatrixAt(j, I); if (Math.abs(I.elements[12] - x) < 1e-3 && Math.abs(I.elements[14] + y) < 1e-3) return m.name[6]; } return '-1'; })(); if ((vus.get(s) ?? 0) >= 2) continue; vus.set(s, (vus.get(s) ?? 0) + 1);
+      t = repos(i, 300); let loin = image(i, 20); for (let k = 0; k < 20; k++) loin = image(i, 20); let pres = image(i, 9); for (let k = 0; k < 40; k++) pres = image(i, 9); expect([loin.complet, pres.complet]).toEqual([false, true]);
+      const R = FOULE[s].joints.map(j => new THREE.Vector3(j[0], j[1], j[2])), veut = 2 * ecartDe(R); dire('modèle', s, ': loin', ecartPieds(loin).toFixed(3), 'près', ecartPieds(pres).toFixed(3), 'voulu', veut.toFixed(3)); pire = Math.max(pire, Math.abs(ecartPieds(loin) - ecartPieds(pres))); expect(Math.abs(ecartPieds(loin) - veut)).toBeLessThan(0.03); }
+    expect(vus.size).toBeGreaterThanOrEqual(4); expect(pire).toBeLessThan(0.02);
   });
   it('même pose des deux côtés de la bascule (14 m et 16 m), pieds compris', () => {
     let pire = 0, pirePieds = 0, n = 0; const vues = new Set<number>();

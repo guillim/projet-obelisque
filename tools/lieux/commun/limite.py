@@ -49,6 +49,7 @@ class Limite:
         for y, x in self.l['sol']:
             tranche, reste = trancher(reste, 'y', y); nord, sud = trancher(tranche, 'x', x)
             joindre(moi, sud if self.sens > 0 else nord); joindre(lui, nord if self.sens > 0 else sud)
+        if reste.tri(): raise SystemExit('limite.sol : %d triangles de sol au-delà de la dernière marche (y = %s), ils seraient jetés : ajouter une marche à `style.limite.sol`' % (reste.tri(), y))      # B1272
         self.r.maille(moi); self.r.maille(lui); joindre(moi, haut_moi); joindre(lui, haut_lui); return moi, lui
 
     def volumes(self, m, troncs=None):

@@ -19,6 +19,7 @@ import numpy as np
 import annexe as AN
 import avant_photos
 import fiches
+import pres_auto
 import simple_pres
 import zones as Z
 from zones_outils import Maille
@@ -90,16 +91,17 @@ def assembler(nom, p, A, metiers):
 
 
 def paquet(nom, p, recettes, metiers):
-    recette, plafond = recettes.RECETTES[p['cle']]; A = recette(*coins(p)); A.cuire(recettes.PROF, plafond)
-    faire, b64, tri, gpu = assembler(nom, p, A, metiers); fichier = lambda: '%s-pres-%s-v%d.txt' % (nom, p['cle'], p['version'])
-    print('%s : %d triangles, %d octets, %.2f Mio de textures ; %s' % (p['cle'], tri, len(b64), gpu / 1048576, A.compte))
+    if p.get('auto'): faire, b64, tri, gpu, compte = pres_auto.assembler(nom, p, metiers)      # T995
+    else: recette, plafond = recettes.RECETTES[p['cle']]; A = recette(*coins(p)); A.cuire(recettes.PROF, plafond); faire, b64, tri, gpu = assembler(nom, p, A, metiers); compte = A.compte
+    fichier = lambda: '%s-pres-%s-v%d.txt' % (nom, p['cle'], p['version'])
+    print('%s : %d triangles, %d octets, %.2f Mio de textures ; %s' % (p['cle'], tri, len(b64), gpu / 1048576, compte))
     if tri > TRIANGLES or len(b64) > min(OCTETS, p.get('octetsMax', OCTETS)) or gpu > TEXTURES: raise SystemExit('%s : AU-DESSUS DES BORNES (%d triangles, %d octets)' % (p['cle'], TRIANGLES, OCTETS))
     if fiches.change_en_ligne(fichier(), b64): enlever(fichier()); p['version'] = fiches.monter(nom, p['cle']); b64 = faire()
     fiches.ecrire(os.path.join(fiches.SORTIE, fichier()), b64)
     if 'aPart' in p: p['aPart']['sha256'] = hashlib.sha256(b64).hexdigest(); fiches.noter_a_part(nom, p['cle'], p['aPart']['sha256']); fiches.noter_verrou(nom, p)
 
 
-def tailler(A, faces, repere, plans):
+def tailler(A, faces, repere, plans, pied=0.3):
     """Coupe les faces convexes au bord de la pièce : (sommets, ce qui est dedans, ce qui reste). Une face que la pièce ne touche pas reste entière."""
     A = {k: [v] for k, v in A.items()}; P = [tuple(q) for q in repere(A['position'][0])]; coupes, dedans, dehors = {}, [], []
     def sommet(i, j, t):
@@ -110,7 +112,7 @@ def tailler(A, faces, repere, plans):
         return coupes[cle][0]
     for f in faces:
         q = np.array([P[i] for i in f]); d = plans(q); f = list(map(int, f))
-        if (d > -1e-3).all(0).any() or q[:, 2].max() < 0.3: dehors.append(f); continue      # tout entier d'un côté, ou le sol
+        if (d > -1e-3).all(0).any() or q[:, 2].max() < pied: dehors.append(f); continue      # tout entier d'un côté, ou le sol
         ici, bords = f, []
         for k in range(d.shape[1]):
             v = plans(np.array([P[i] for i in ici]))[:, k]; dans, hors = [], []
@@ -137,16 +139,25 @@ def paquet_du_lieu(nom, fiche):
 
 def couper(nom, fiche, doc, binaire, chemin):
     """Range à la fin des maillages du lieu, sous `pres/<cle>`, ce que chaque devanture proche remplace. Garde les coupes des annexes ; relancer refait la même. Écrit `chemin`, laisse `doc`."""
-    regle = fiche['paquet']['pres_coupe']; prof = charger(nom).PROF; doc = json.loads(json.dumps(doc))
+    regle = pres_auto.regle_de(fiche, doc['mailles']); prof = charger(nom).PROF; autos = pres_auto.releve(nom) if any(p.get('auto') for p in fiche['paquet']['pres']) else {}; doc = json.loads(json.dumps(doc))
     neufs, avant = {}, sum(m['tri'] for m in doc['mailles'])
+    salles = [('pres/' + c, r, *v) for c, r in pres_auto.pieces(nom, {p['cle']: autos[p['cle']] for p in fiche['paquet']['pres'] if p.get('auto')}).items() for v in ((), (autos[c],))]      # la pièce, puis l'ouverture entre les piles
     for m in doc['mailles']:
-        if m['nom'] not in regle['entiers'] + regle['tailles'] + regle['fonds']: continue
+        if m['nom'] not in regle['entiers'] + regle['tailles'] + regle['fonds'] + regle['decor']:
+            if autos and m in pres_auto.dessinees(doc) and (x := pres_auto.ouvrir_maille(m, binaire, salles)): neufs[m['nom']] = x      # B1477 : un lointain du lieu, qui traverse une pièce posée toute seule
+            continue
         pl, size = bool(m.get('plans')), 4 if m['u32'] else 2
         A = {k: AN.tableau(binaire, o, n, '<f4', 4 * c if pl else 0).reshape(-1, c) for k, (o, n, c) in m['att'].items()}; idx = AN.tableau(binaire, *m['idx'], '<u%d' % size, size if pl else 0).astype(int).reshape(-1, 3)
         bouts, o = [], len(idx) - sum(n for _, n in m.get('coupes', [])); tete = [idx[:o]]
         for c, n in m.get('coupes', []): (tete if c.startswith('pres/') else bouts).append(idx[o:o + n] if c.startswith('pres/') else (c, idx[o:o + n])); o += n
+        for v in (autos[p['cle']] for p in fiche['paquet']['pres'] if p.get('auto') and m['nom'] in regle['entiers'] + regle['decor']):      # B1484 : la coupe d'une porte voisine emportait un triangle de fond de vitrine, et la simple s'ouvrait sur la rue d'à côté
+            r = pres_auto.pieces(nom, {'v': v})['v']; dedans = lambda i: ((q := pres_auto.au_mur(A['position'][:, :3][i], r))[..., 0] > 0.1).all(1) & (q[..., 0] < r[3] - 0.1).all(1) & (q[..., 1] < 0.1).all(1) & (q[..., 1] > -1.2).all(1) & (q[..., 1].min(1) < -0.3) & (q[..., 2] > 0.1).all(1) & (q[..., 2] < v['zh'] + 0.1).all(1)
+            for k, (c, i) in enumerate(bouts):
+                if len(i) and (w := dedans(i)).any(): tete.append(i[w]); bouts[k] = (c, i[~w])
+        bouts = [x for x in bouts if len(x[1])]
         reste, neuves = [list(f) for f in np.concatenate(tete)], []                 # des faces convexes, remises en triangles à la fin
         for p in fiche['paquet']['pres']:
+            if m['nom'] in regle['decor'] and not p.get('auto'): continue
             a, b = coins(p); t = (b - a) / np.linalg.norm(b - a); n = np.array((p['nx'], p['ny']))
             def repere(P): q = np.stack([P[:, 0], -P[:, 2]], 1) - a; return np.stack([q @ t, q @ n, P[:, 1]], 1)
             if m['nom'] in regle['tailles'] + regle['fonds']:
@@ -155,11 +166,14 @@ def couper(nom, fiche, doc, binaire, chemin):
                 A, pris, reste = tailler(A, reste, repere, plans)
             else:
                 q = repere(A['position'])[np.array(reste)]; ici = ((q[..., 0] > -JEU) & (q[..., 0] < 2 * p['demi'] + JEU) & (q[..., 1] > -DERRIERE) & (q[..., 1] < p.get('devant', DEVANT)) & ((q[..., 2] < p['haut']) | (q[..., 1] > 0.08) & (q[..., 2] < p.get('drapeau', 0)))).all(1)      # `drapeau` (T971) : l'enseigne en drapeau dépasse le haut de la boutique ; restée, on voyait les deux
-                if fiche['paquet'].get('style', {}).get('flancs'):                 # T934 : une face posée sur le joint et tournée vers la boutique est le flanc de la voisine ; cédée, il se rouvrait dès que la HD se montrait
+                if p.get('auto'): ici = pres_auto.cede(q, autos[p['cle']], pres_auto.verre(doc, m))
+                elif fiche['paquet'].get('style', {}).get('flancs'):                 # T934 : une face posée sur le joint et tournée vers la boutique est le flanc de la voisine ; cédée, il se rouvrait dès que la HD se montrait
                     vers = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])[:, 0]     # repère inversé (long du mur, rue, haut) : négatif = tournée vers les s croissants
                     ici &= ~(((abs(q[..., 0]) < JEU).all(1) & (vers < -1e-9)) | ((abs(q[..., 0] - 2 * p['demi']) < JEU).all(1) & (vers > 1e-9)))
                 pris, reste = [[f for f, v in zip(reste, ici) if v == k] for k in (True, False)]
             if len(pris): neuves.append(('pres/' + p['cle'], pris))
+        if salles and m['nom'] in regle['entiers'] + regle['decor'] and not pres_auto.verre(doc, m):      # T1056 : un flanc d'immeuble rangé avec le décor des boutiques (`vignon-mobilier2`) : ni `cede`, qui prend des faces entières, ni la taille des murs ne le voyait
+            A, reste, pris = pres_auto.percer(A, reste, salles); neuves = [(c, l + pris.pop(c, [])) for c, l in neuves]; neuves += pris.items()
         eventail = lambda l: np.array([(f[0], a, b) for f in l for a, b in zip(f[1:], f[2:])], int).reshape(-1, 3)
         reste, neuves = eventail(reste), [(c, eventail(l)) for c, l in neuves]; bouts += neuves; m.pop('coupes', None); tout = np.concatenate([reste, *(s for _, s in bouts)])
         sert, tout = np.unique(tout, return_inverse=True); neufs[m['nom']] = ({k: v[sert] for k, v in A.items()}, tout.reshape(-1, 3))      # sans les sommets d'essai des faces restées entières
@@ -173,7 +187,7 @@ def charger(nom):
 
 
 def construire(nom, paquets=True, refaire=(), accepter=False):
-    fiche = fiches.fiches()[nom]; gardees = fiches.verifier_a_part(nom, fiche, refaire, accepter)
+    fiche = fiches.fiches()[nom]; gardees = fiches.verifier_a_part(nom, fiche, refaire, accepter); pres_auto.verifier(nom, fiche['paquet']['pres'])      # T1064 : avant d'écrire quoi que ce soit
     for p in fiche['paquet']['pres']:
         if p['cle'] in gardees: print('%s : intérieur à part (%s, %s), gardé tel quel' % (p['cle'], p['aPart']['demande'], p['aPart']['date']))
     if paquets:
@@ -181,6 +195,7 @@ def construire(nom, paquets=True, refaire=(), accepter=False):
         for n in noms: fiches.verifier_versions(n)                                # avant d'écrire quoi que ce soit
         m = {n: metier(n) for n in noms}; [paquet(nom, p, recettes, m) for p in l]
     f = fiches.nom_paquet(nom, fiche); ici = paquet_du_lieu(nom, fiche); doc, b = avant_photos.lire(nom, ici)      # T758 : toujours depuis le lieu d'avant ses photos (B1161)
+    doc, b, _ = pres_auto.ouvrir_chez(nom, doc, b)      # B1477 : ses murs cachés qui traversent une boutique d'un voisin
     with tempfile.TemporaryDirectory() as d:
         coupe, neuf = (os.path.join(d, x) for x in ('coupe.txt', 'neuf.txt')); couper(nom, fiche, doc, b, coupe)
         if simple_pres.peindre(nom, fiche, coupe, ici, neuf, sum(m['tri'] for m in doc['mailles'])): octets = avant_photos.noter(nom, doc, b, neuf); print('%s : lieu d\'avant les photos gardé, %d octets' % (nom, octets))

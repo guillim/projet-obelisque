@@ -9,7 +9,7 @@ import { ATLAS, CADRE, ECRANS, ENVELOPPES } from '../src/decor/arbres-loin-data'
 import { CARTE_LOIN, eclairerFeuillage, matFeuillage, piedFeuillage } from '../src/decor/feuillage';
 import * as THREE from 'three';
 import { BAL_TOP } from '@shared/balloon';
-import { foot } from '../src/tuning';
+import { cadrePied } from '../src/tuning';
 
 describe('arbres lointains en images (T141)', () => {
   it('un aller-retour de 20 cm autour du seuil ne change pas la liste des cœurs', () => {
@@ -54,8 +54,8 @@ describe('arbres lointains en images (T141)', () => {
   });
 
   it('au ballon, un cœur est listé là où il revient, et pas au-delà (B354, T212)', () => {
-    // la plus haute caméra du ballon, comme jeu/rendu.ts : à hauteur, plus la montée suivie (BAL_TOP) et le cadrage du ballon tenu
-    const haut = foot.camHeight + BAL_TOP * 1.05 + 0.5, bas = piedFeuillage(0.55) + CARTE_LOIN.centre * 0.55, sans: Listes = { coeur: false };
+    // la plus haute caméra du ballon : celle de jeu/rendu.ts, tout en haut (BAL_TOP)
+    const haut = cadrePied(BAL_TOP, 1, 0).haut, bas = piedFeuillage(0.55) + CARTE_LOIN.centre * 0.55, sans: Listes = { coeur: false };
     expect(haut).toBeGreaterThan(13); expect(niveau(haut, 0)).toBe(1); expect(niveau(haut, 1)).toBe(1);
     // un arbre laissé hors de la liste, au plus près où il peut l'être : son cœur est rétracté en entier, il ne manque pas
     const absent = LISTES.ballon - LISTES.marge - LISTES.pas;

@@ -93,3 +93,10 @@ Paquet v12 (T702, 29 déc.) : la vue de l'Étoile gagne candélabres et voitures
 - **Voisins non rebâtis** : la vue lointaine d'`elysees` (corps sud) et celle d'`etoile` (corps nord) les montrent encore hauts : au plus 364 et 301 pixels sur 518 400 vus du trottoir, derrière les feuillages (calcul hors du jeu).
 - **Limites** : vu d'en haut, une fente de 0,3 m entre le toit bas et la corniche de derrière, comme partout avec ce générateur ; temps d'image non mesuré, rien vu sur iPhone.
 - Essai : `client/test/t992-georgev.test.mjs` (6 cas sur 10 échouent en v14).
+
+## T1033 (30 déc. 2026, v16) : le jour à la porte d'`elysees` (B1398), le fond des portes en retrait (B1481)
+
+- **B1398** : au nord de la porte, 1,4 m sans façade (le ciel jusqu'au sol) : `repli.net` coupait la dernière maison à x -1465, la première d'`elysees` commence à -1463,6. `repli.net_sauf` la prolonge jusque-là ; `elysees` v18 la reprend dans sa vue lointaine.
+- **B1481** : `lansquenet` montrait un mur nu au fond de sa porte ; le noyau de l'immeuble passait 2 à 5 cm devant. `style.dos_porte` -0,6. L'exception `PORTE_NUE` de `t553-commerces` est retirée.
+- **Mesures** : `georgev` 1 641 984 → 1 645 336 octets, `elysees` 1 655 564 → 1 656 056 ; triangles du paquet, instances comprises : 86 170 → 86 383, et `elysees` 54 351 → 54 451.
+- Essais : `client/test/t1033-passage.test.mjs` (deux cas, rouges sur v15 et v17), `t553-commerces.test.mjs`, `t686-raccord.test.mjs` (rien d'`elysees` dans ces 1,4 m).

@@ -130,6 +130,8 @@ describe('T293 : le sol vécu dans la cuisson réelle', () => {
     // files, l'étendue en x des traits passe de 0,40 à 0,56 fois leur étendue en y (rapport d'étendues : aucune hypothèse sur la toile)
     const etendue = (ts: Trace[]) => { const P = ts.flatMap(t => t.pts), xs = P.map(p => p[0]), ys = P.map(p => p[1]); return (Math.max(...xs) - Math.min(...xs)) / (Math.max(...ys) - Math.min(...ys)); };
     expect(etendue(poli)).toBeGreaterThan(0.5); expect(etendue(gras)).toBeGreaterThan(0.5); expect(etendue(poli)).toBeLessThan(0.6);
+    // T1022 (B611) : les anciennes files ne sont jamais au niveau le plus fort, qui ne garde que l'étendue des files du jeu
+    for (const ts of [poli, gras]) { const fort = Math.max(...ts.map(t => alpha(t.style))); expect(etendue(ts.filter(t => alpha(t.style) === fort))).toBeLessThan(0.45); }
     expect(LANES.every(l => Array.from(l.x).every((x, k) => !(x > 20 && l.y[k] > 140 && l.y[k] < 340)))).toBe(true);
     // par tronçons : chaque trait est fait de plusieurs morceaux (des sauts de plus de 3 m entre deux points qui se suivent)
     for (const t of [...poli, ...gras]) expect(t.pts.slice(1).filter((p, i) => Math.hypot(p[0] - t.pts[i][0], p[1] - t.pts[i][1]) > 3 * couleur.width / (WORLD.halfW * 2)).length).toBeGreaterThan(5);

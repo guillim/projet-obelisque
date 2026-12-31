@@ -81,6 +81,15 @@ describe('T302 : place de la Madeleine, troisième partie', () => {
     expect(meuble('kiosque', -39.6, 641.5)).toBe(true);
   });
 
+  it('B651 (T1022) : au bout de la voie de service la dalle descend à la chaussée par un bateau de granit', () => {
+    const P = dans(-45.5, -41.4, 647.9, 648.8, 0, 0.3);
+    // le haut du plan au bord de la dalle, son bas 70 cm plus au nord au ras de la chaussée, sur la largeur de la voie
+    for (const [y, haut] of [[648, true], [648.7, false]]) {
+      const l = P.filter(p => Math.abs(p[1] - y) < 0.01 && (haut ? p[2] > 0.1 : p[2] < 0.03));
+      expect(Math.max(...l.map(p => p[0])) - Math.min(...l.map(p => p[0]))).toBeGreaterThan(2.9);
+    }
+  });
+
   it('au nord de l\u2019église, ce que le relevé donne : candélabres, feux et potelets des traversées, arceaux, bouche de métro', () => {
     expect(meuble('reverbere', -25.4, 647.1)).toBe(true); expect(meuble('reverbere', 34.4, 647.1)).toBe(true);
     const nord = g => paquet.vie.mobilier.filter(m => m[0] === g && m[2] > 645 && m[2] < 662);

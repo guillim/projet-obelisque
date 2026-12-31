@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const m = vi.hoisted(() => ({ now: 1000, ratio: 2, parti: false, places: 24, test: true, paquets: 0, pose: true, accueil: 0, masques: 0, file: [] as ((t: number) => void)[], banc: null as null | { image(now: number): void; lancer(): string | null } }));
 vi.mock('../src/jeu/rendu', () => ({ render: () => {}, imposerVue: () => {} }));
 // l'écran de chargement et sa mémoire : la page n'existe pas ici
-vi.mock('../src/hd', () => ({ HD_N: 2, hdActif: () => false, hdCouper: () => {}, hdMasquer: () => { m.masques++; }, hdAccueil: () => {}, hdRetenirPose: () => {}, hdPose: () => m.pose, hdDemarrer: async () => { m.paquets++; }, hdEtat: () => ({ etat: 'repos', poses: [], fichiers: [], ciel: false }), hdTick: () => {}, hdEnvoie: () => false, hdFini: () => true, hdAttendFinesse: () => false }));
+vi.mock('../src/hd', () => ({ HD_N: 2, hdMonu: (m: unknown) => m, hdActif: () => false, hdCouper: () => {}, hdMasquer: () => { m.masques++; }, hdAccueil: () => {}, hdRetenirPose: () => {}, hdPose: () => m.pose, hdDemarrer: async () => { m.paquets++; }, hdEtat: () => ({ etat: 'repos', poses: [], fichiers: [], ciel: false }), hdTick: () => {}, hdEnvoie: () => false, hdFini: () => true, hdAttendFinesse: () => false }));
 vi.mock('../src/people', () => ({ prochesAvance: () => {}, prochesPartie: () => {}, prochesEtat: () => ({ etat: 'repos', modeles: [] }) }));
 // ce que le banc (jeu/banc.ts) lit en plus de la boucle
 vi.mock('@shared/balloon', () => ({ flying: () => false }));

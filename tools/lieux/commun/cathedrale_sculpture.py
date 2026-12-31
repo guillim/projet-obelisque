@@ -49,10 +49,10 @@ class Sculpture:
     def suite(self, F, s0, s1, z0, z1, d, nom, pas, **k):
         n = max(1, round((s1 - s0) / pas)); [self.quad(F, s0 + (s1 - s0) * i / n, s0 + (s1 - s0) * (i + 1) / n, z0, z1, d, nom, **k) for i in range(n)]
 
-    def statue(self, F, s, d, z, h, nom, w=None, angle=0.0, nx=4, nz=7, relief=1.0, **k):
-        """Demi-ronde-bosse : la face et les flancs de la figure, tournée de `angle` vers les `s` croissants."""
-        w = w or h * 0.3125; g = self.droite(F); e = AT.saillie(nom, nx, nz) * w * relief; e[:, 0] = e[:, -1] = 0; x = (np.arange(nx + 1) / nx - 0.5)[None] * w * np.ones((nz + 1, 1)); a = np.arange(nx + 1)[None] / nx; e = e if g > 0 else e[:, ::-1]; c, q = math.cos(angle), math.sin(angle)
-        self.nappe(F, s + x * c + e * q, d - x * q + e * c, z + h * (np.arange(nz + 1) / nz)[:, None] * np.ones_like(x), nom, a if g > 0 else 1 - a, (np.arange(nz + 1) / nz)[:, None], nor=(q, c, 0.12), **k)
+    def statue(self, F, s, d, z, h, nom, w=None, angle=0.0, nx=4, nz=7, relief=1.0, rond=0.0, **k):
+        """Demi-ronde-bosse : la face et les flancs de la figure, tournée de `angle` vers les `s` croissants ; `rond` (T993) : corps bombé de cette part de la largeur, éclairé selon sa propre surface."""
+        w = w or h * 0.3125; g = self.droite(F); e = AT.saillie(nom, nx, nz) * w * relief; e[:, 0] = e[:, -1] = 0; e = e + rond * w * np.sqrt(np.maximum(0, 1 - np.linspace(-1, 1, nx + 1) ** 2))[None]; x = (np.arange(nx + 1) / nx - 0.5)[None] * w * np.ones((nz + 1, 1)); a = np.arange(nx + 1)[None] / nx; e = e if g > 0 else e[:, ::-1]; c, q = math.cos(angle), math.sin(angle)
+        self.nappe(F, s + x * c + e * q, d - x * q + e * c, z + h * (np.arange(nz + 1) / nz)[:, None] * np.ones_like(x), nom, a if g > 0 else 1 - a, (np.arange(nz + 1) / nz)[:, None], nor=None if rond else (q, c, 0.12), **k)
 
     def ruban(self, F, p, q, dp, dq, nom, rep, long='b', profil=((0, 0), (1, 0)), ao=1.0, **k):
         """Bande entre deux contours de même compte, `rep` fois le morceau sur chaque moitié, symétrique à la clef ; `long` : axe du morceau couché sur l'arc ; `profil` : (part, saillie) en travers."""
@@ -143,7 +143,7 @@ class Sculpture:
             n = max(1, len(noms)); pan(0, z1, 0.10, 'soubassement', max(1, round(L / 2.1)), ao=(0.74, 1.0)); dessus(z1, -0.45, 0.10, 1, 0.5); pan(z1, zd + 0.25, -0.45, 'colonnes', max(1, round(L / 1.6)), ao=(0.62, 0.42), nz=2)
             pan(zd, zf, 0.10, 'dais', max(1, round(n / 3)), a=(0, 1) if n != 4 else (0, 1)); dessus(zd, -0.45, 0.10, -1, 0.35); pan(zf, zs, 0.06, 'frise', max(1, round(L / 3.4)), ao=(0.85, 1)); dessus(zs, -0.1, 0.06, 1, 1)
             for i, nom in enumerate(noms):
-                t = (i + 0.5) / n; t = t if g < 0 else 1 - t; hs = (zd - z1) * (1.03 if i % 2 else 1.0); an = -g * math.atan2(nn[0], nn[1]) * 0.55; self.statue(F, s + g * (h[0] + (dans - h[0]) * t) + g * nn[0] * 0.28, nu + (d4 - nu) * t - nn[1] * 0.28, z1 - 0.02, hs, nom, w=min(L / n * 1.04, hs * 0.31), angle=an, nx=4, nz=8, ao=(0.78 + 0.22 * np.linspace(0, 1, 9)[:, None]) * (1 - 0.18 * np.linspace(0, 1, 9)[:, None] ** 4), ton=((1, 1, 1), (0.95, 0.95, 0.96), (1.04, 1.03, 1.0))[i % 3])
+                t = (i + 0.5) / n; t = t if g < 0 else 1 - t; hs = (zd - z1) * (1.03 if i % 2 else 1.0); an = -g * math.atan2(nn[0], nn[1]) * 0.55; self.statue(F, s + g * (h[0] + (dans - h[0]) * t) + g * nn[0] * 0.28, nu + (d4 - nu) * t - nn[1] * 0.28, z1 - 0.02, hs, nom, w=min(L / n * 0.96, hs * 0.31), angle=an, nx=6, nz=12, rond=0.3, ao=(0.78 + 0.22 * np.linspace(0, 1, 13)[:, None]) * (1 - 0.18 * np.linspace(0, 1, 13)[:, None] ** 4) * (0.62 + 0.38 * np.sqrt(1 - np.linspace(-1, 1, 7) ** 2))[None], ton=((1, 1, 1), (0.95, 0.95, 0.96), (1.04, 1.03, 1.0))[i % 3])
             # retour du mur derrière les statues : sans lui le ciel passe entre le nu et l'ébrasement
             self.nappe(F, np.full((2, 2), s + g * h[0]), np.array([[nu - 0.5 / nn[1], nu]] * 2), np.array([[0, 0], [zs, zs]]), 'pierre', np.array([[0, 1]]), np.array([[0], [1]]), ao=np.array([[0.5, 0.85]]), nor=(-g, 0, 0))
             a, b = sorted((s + g * dans, s + g * (dans + 0.5))); self.quad(F, a, b, 0, zs, d4 + 0.02, 'pierre', b=(0, 1), ao=(0.75, 0.9), nz=2)
@@ -160,7 +160,7 @@ class Sculpture:
         # trumeau : socle à médaillons, statue, dais devant le linteau
         t = 0.42 if dans > 2.4 else 0.3; q = d4 + 0.12; self.quad(F, s - t, s + t, 0, z1, q + 0.3, 'soubassement', a=(0.02, 0.48), ao=(0.74, 1)); self.quad(F, s - t, s + t, z1, zl, q - 0.1, 'colonnes', ao=(0.7, 0.5))
         for g in (-1, 1): [self.nappe(F, np.full((2, 2), s + g * t), np.array([[fond, y]] * 2), np.array([[z0] * 2, [z2] * 2]), 'pierre', np.array([[0, 1]]), np.array([[0], [1]]), ao=np.array([[0.45, 0.9]]), nor=(g, 0, 0)) for y, z0, z2 in ((q + 0.3, 0, z1), (q - 0.1, z1, zl))]
-        hs = (zl - z1) * 0.99; self.nappe(F, np.array([[s - t, s + t]] * 2), np.array([[q - 0.1] * 2, [q + 0.3] * 2]), np.full((2, 2), z1), 'nu', np.array([[0, 1]]), np.array([[0], [1]]), nor=(0, 0, 1)); self.statue(F, s, q - 0.02, z1, hs, trumeau, w=hs * 0.30, nz=9, nx=5); self.quad(F, s - t * 1.25, s + t * 1.25, zl - 0.05, zl + 0.75, q + 0.35, 'dais', a=(0, 0.667))
+        hs = (zl - z1) * 0.99; self.nappe(F, np.array([[s - t, s + t]] * 2), np.array([[q - 0.1] * 2, [q + 0.3] * 2]), np.full((2, 2), z1), 'nu', np.array([[0, 1]]), np.array([[0], [1]]), nor=(0, 0, 1)); self.statue(F, s, q - 0.02, z1, hs, trumeau, w=hs * 0.30, nz=14, nx=8, rond=0.25); self.quad(F, s - t * 1.25, s + t * 1.25, zl - 0.05, zl + 0.75, q + 0.35, 'dais', a=(0, 0.667))
 
     # -------------------------------------------------------------- éclairage et sortie
     def eclairer(self, P, N, ao, vis, ton):

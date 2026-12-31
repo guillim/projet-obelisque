@@ -155,17 +155,17 @@ function lantern6(y: number): MP[] {
 }
 
 /** Réverbère de la famille A (≈ 4,9 m) : socle de pierre, base moulée, fût cannelé vert-brun très sombre, bagues et chapiteau à bandes laiton, lanterne R4. */
-export function lampA(): THREE.BufferGeometry {
+export function lampA(corps = LAMP): THREE.BufferGeometry {
   return mparts([
     [box(0.46, 0.22, 0.46, 0, 0.11, 0), 0x8f8b82, MAT.stone],
-    [lathe([[0.19, 0.22], [0.19, 0.34], [0.15, 0.4], [0.155, 0.5], [0.12, 0.57], [0.1, 0.8], [0.085, 0.88], [0.075, 0.95]], 8), LAMP, MAT.paint],
+    [lathe([[0.19, 0.22], [0.19, 0.34], [0.15, 0.4], [0.155, 0.5], [0.12, 0.57], [0.1, 0.8], [0.085, 0.88], [0.075, 0.95]], 8), corps, MAT.paint],
     [lathe([[0.083, 0.95], [0.083, 1.02]], 8), BRASS, MAT.gold],
-    [fluted(0.074, 0.062, 2.92, 1.02, 12), LAMP, MAT.paint],
+    [fluted(0.074, 0.062, 2.92, 1.02, 12), corps, MAT.paint],
     [lathe([[0.07, 3.94], [0.085, 3.97], [0.085, 4.03], [0.07, 4.06]], 8), BRASS, MAT.gold],
-    [lathe([[0.068, 4.06], [0.1, 4.14], [0.14, 4.22], [0.165, 4.26]], 8), LAMP, MAT.paint],
+    [lathe([[0.068, 4.06], [0.1, 4.14], [0.14, 4.22], [0.165, 4.26]], 8), corps, MAT.paint],
     [lathe([[0.165, 4.26], [0.165, 4.3], [0.12, 4.32]], 8), BRASS, MAT.gold],
-    [cyl(0.04, 0.06, 0.16, 6, 0, 4.39, 0, true), LAMP, MAT.paint],
-    ...lantern4(1, 4.47),
+    [cyl(0.04, 0.06, 0.16, 6, 0, 4.39, 0, true), corps, MAT.paint],
+    ...lantern4(1, 4.47, corps),
   ]);
 }
 /** Même réverbère, lointain : ~60 triangles. */

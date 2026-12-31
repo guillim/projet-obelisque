@@ -138,6 +138,15 @@ def ampoules(L, pas=0.5):
     n = round(L / pas); return [(L * (k + 0.5) / n, 0.03 + 0.09 * math.sin(math.pi * (k % 4 + 0.5) / 4)) for k in range(n)]
 
 
+def partage(b, s0, s1, H, glace):
+    """Où sont les piles, la porte et les glaces d'une boutique (T995 : lu aussi par `pres_auto.py`) : haut des glaces, hauteur et haut du bandeau, avancée des
+    boiseries, largeur de la porte, bords intérieurs des piles, début de la porte, [(début, fin)] des vitrines ; aucune glace de plus de 3,2 m."""
+    zh = min(glace, H - 0.8); hf = min(0.68, H - zh - 0.12); av = 0.02 if b['pierre'] else 0.1; pile = 0.5 if b['faste'] else 0.34 if b['pierre'] else 0.2
+    lp = min(1.3, (s1 - s0) * 0.34) if b['porte'] is not None else 0.0; i0, i1 = s0 + pile, s1 - pile; p0 = i0 + (i1 - i0 - lp) * (b['porte'] or 0.0); p0 = i0 if p0 - i0 < 0.75 else i1 - lp if i1 - lp - p0 < 0.75 else p0
+    vides = [(i0, p0 - 0.1), (p0 + lp + 0.1, i1)] if lp else [(i0, i1)]
+    return zh, hf, zh + hf, av, lp, i0, i1, p0, [(max(i0, x), min(i1, y)) for x, y in vides if y - x > 0.5]
+
+
 class Devanture(GM.Front):
     """Un front vu de dehors, sur la feuille des boutiques."""
     def __init__(self, E, a, b, R, jour=None): super().__init__(E, a, b); self.R, self.jour = R, jour or self.n      # `jour` : la normale que voit la lumière (facade_gare.py, `Rasant`)
@@ -180,7 +189,7 @@ class Devanture(GM.Front):
 
     def porte(self, a, b, zh, c, fond, sol, mur):
         """Porte vitrée 26 cm derrière le bandeau : on voit la boutique au travers."""
-        d = -0.26; ha = min(2.3, zh - 0.25); q = self.q; self.mur(a, b, 0.05, zh, -0.7, fond, (0.3, 0.3 + (b - a) / 3.5), (0, 1)); self.plat(a, b, -0.7, 0.1, 0.05, SEUIL); self.plat(a, b, -0.7, 0.06, zh, (246, 238, 222), False, 1.0, lampe=True)
+        d = -0.26; ha = min(2.3, zh - 0.25); q = self.q; self.mur(a, b, 0.05, zh, getattr(self.R, 'dos_porte', -0.7), fond, (0.3, 0.3 + (b - a) / 3.5), (0, 1)); self.plat(a, b, -0.7, 0.1, 0.05, SEUIL); self.plat(a, b, -0.7, 0.06, zh, (246, 238, 222), False, 1.0, lampe=True)
         for x, g in ((a, 1), (b, -1)): self.joue(x, -0.7, 0.1, 0.0, zh, c, g, 0.9)
         for x0, x1, z0, z1 in ((a, a + 0.09, 0.05, ha), (b - 0.09, b, 0.05, ha), (a + 0.09, b - 0.09, 0.05, 0.3), (a, b, ha, ha + 0.1)): self.pan(x0, x1, z0, z1, d, teinte(c, 1.12))
         self.pan(b - 0.2, b - 0.17, 0.9, 1.45, d + 0.05, GM.OR); self.verre(a, b, 0.3, zh, d - 0.02, False)
@@ -191,9 +200,8 @@ class Devanture(GM.Front):
 
     def boutique(self, s0, s1, H, cle, pierre):
         """Une boutique entre `s0` et `s1`, sous l'entablement de la maison à `H` ; `pierre(a, b, z0, z1)` : le mur de la maison."""
-        b = BOUTIQUES[cle]; L = s1 - s0; c, cadre, rang = b['c'], b['cadre'], b['rang']; fond, sol, mur, P = garnir(b); prof, zs = PROF[rang], b['bas']; zh = min(getattr(self.R, 'glace', 3.1), H - 0.8); hf = min(0.68, H - zh - 0.12); zf = zh + hf; av = 0.02 if b['pierre'] else 0.1; pile = 0.5 if b['faste'] else 0.34 if b['pierre'] else 0.2
-        # --- partage : piles, porte, glaces ; aucune glace de plus de 3,2 m
-        lp = min(1.3, L * 0.34) if b['porte'] is not None else 0.0; i0, i1 = s0 + pile, s1 - pile; p0 = i0 + (i1 - i0 - lp) * (b['porte'] or 0.0); p0 = i0 if p0 - i0 < 0.75 else i1 - lp if i1 - lp - p0 < 0.75 else p0; vides = [(i0, p0 - 0.1), (p0 + lp + 0.1, i1)] if lp else [(i0, i1)]; vides = [(max(i0, x), min(i1, y)) for x, y in vides if y - x > 0.5]
+        b = BOUTIQUES[cle]; L = s1 - s0; c, cadre, rang = b['c'], b['cadre'], b['rang']; fond, sol, mur, P = garnir(b); prof, zs = PROF[rang], b['bas']
+        zh, hf, zf, av, lp, i0, i1, p0, vides = partage(b, s0, s1, H, getattr(self.R, 'glace', 3.1))
         piles = [(s0, i0), (i1, s1)] + ([(x, x + 0.1) for x in (p0 - 0.1, p0 + lp) if i0 < x < i1 - 0.05] if lp else [])
         if lp: self.porte(p0, p0 + lp, zh, c if not b['pierre'] else cadre, fond, sol, mur)
         k0 = 0

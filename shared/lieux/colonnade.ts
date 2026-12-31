@@ -20,5 +20,6 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 61, zone: {
   remplace: ["zone-carree-loin-colonnade-volumes", "zone-carree-loin-colonnade-feuilles", "zone-carree-loin-colonnade-colonnade", "zone-carree-loin-colonnade-colonnade-dos", "zone-carree-loin-colonnade-colonnade-creux", "zone-carree-loin-colonnade-sol"],
   repli: ["repli-carree", "repli-carree-dos", "repli-carree-creux", "repli-volumes", "repli-sol"],
   voile: [{"recul": 120, "noms": ["t163-peinture", "t244-traces", "ombres-mobilier", "bordure", "eau-bassin", "t111-quai", "t38-seine"]}, {"recul": 200, "noms": ["t64-mosaique", "t64-cabines", "t64-porte", "noel-porte-cabine", "d5-balpierre", "d5-balustres", "d5-drapeaux", "ouv-lisses", "moto-bequille"]}],
+  porche: {"lieux": ["carree", "louvre"], "yeux": [19, 126, -79, 81, 1, 5], "murs": [{"face": 14.45, "fond": 0, "demi": 2.35, "haut": 7.05, "sommet": 25.7, "bouts": [-87.3, 87]}, {"face": -133.6, "fond": -145.7, "demi": 3.2, "haut": 7.8, "sommet": 28}]},
   velos: [[1567.92, 109.7, 3.26], [1567.7, 107.5, 3.26], [1571.8, 119.73, -1.45], [1568.82, 119.36, -1.45], [1546.79, 116.32, -1.45]],
 } };

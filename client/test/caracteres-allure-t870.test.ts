@@ -94,6 +94,10 @@ describe('dame aux pigeons', () => {
     // le doigt : d'abord du côté du vol (à sa gauche), puis droit devant elle
     const s = scene(PIGEONS); Object.assign(s.c, { e: COMPTE, ax: 1.1, ay: 2.8, geste: G.COMPTE_VOL }); s.joue(1); s.c.e = INDEX; s.c.geste = G.INDEX_PIGEONS; s.c.tg = 0; const cote = (): number => -s.main().z;
     s.joue(0.4); const vol = cote(); s.joue(2.6); expect(vol - cote()).toBeGreaterThan(0.2);
+    // B1460 : tendu vers vous, le gant se lit de la caméra du jeu : à hauteur d'épaule, plus grand que nature ; il revient à sa taille d'un mouvement
+    const grand = (): number => new THREE.Vector3().setFromMatrixColumn(s.mats[1]!, 1).length();
+    expect(s.main().y).toBeGreaterThan(1.3); expect(grand()).toBeCloseTo(1.8, 2);
+    s.c.geste = G.COMPTE_VOL; for (let a = grand(); a > 1.001;) { s.joue(1 / 60); expect(a - grand()).toBeLessThan(0.08); expect(grand()).toBeLessThan(a); a = grand(); }
   });
   it('elle compte : la grande main près du visage, tournée vers vous ; un doigt par oiseau, celui de Monique essaie et retombe', () => {
     const s = scene(PIGEONS), leves = (): number => s.mats.slice(4, 9).filter(m => new THREE.Vector3().setFromMatrixColumn(m!, 1).y > 1.4).length;

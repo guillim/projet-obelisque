@@ -1,5 +1,5 @@
 // T398 (B774) : quelqu'un contre l'objectif, entre la caméra et le joueur, s'efface en entier : corps, cheveux, objets portés et tenus,
-// dans la trame de `matFondu` (des pixels rejetés, aucune transparence). La caméra est à 4,7 m du joueur : un passant qui coupe la visée à 1 ou
+// dans la trame de `matFondu` (des pixels rejetés, aucune transparence). La caméra est à 2,6 m du joueur (T1120) : un passant qui coupe la visée à 1 ou
 // 2 m prenait jusqu'à un cinquième de l'écran et cachait le joueur. La règle vaut pour tout le monde (promeneur, autre joueur, spectateur en
 // corps complet). Son ombre reste au sol, comme celle du décor qui s'ouvre (decor/efface.ts, devant.ts) : il est toujours là, on le heurte.
 // Tout ou rien : qui s'arrête au bord de la zone ne reste pas en pointillé. On y entre quand la force dépasse la moitié, on n'en sort que

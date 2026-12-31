@@ -101,7 +101,7 @@ describe('B108 — coque des voitures garées très loin', () => {
     const scene = new THREE.Scene(), flotte = buildFleet(scene, [0, 1, 0, 1], [0xffffff, 0xffffff, 0xffffff, 0xffffff], 2, 2);
     const cam = new THREE.PerspectiveCamera(55, 844 / 390, 0.3, 900); cam.position.set(0, 0.8, 0); cam.lookAt(1, 0.8, 0); cam.updateMatrixWorld(true);
     // les maillages de la flotte, retrouvés par leur nombre de sommets ; les deux coques ont le même : dans l'ordre des modèles
-    const mailles = (k: number, cle: 'coque' | 'far') => (scene.children.filter(o => (o as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[]).filter(o => o.geometry.attributes.position.count === G[k][cle]!.attributes.position.count);
+    const mailles = (k: number, cle: 'coque' | 'far') => (scene.children.filter(o => (o as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[]).filter(o => (o.geometry.index ?? o.geometry.attributes.position).count === G[k][cle]!.attributes.position.count);
     const vu = (k: number) => { const c = mailles(k, 'coque'), f = mailles(k, 'far'); expect(c.length).toBe(2); expect(f.length).toBe(1); return [f[0].count, c[k].count]; };
     const image = (pos: number[][]) => { pos.forEach(([x, y], i) => flotte.set(i, x, y, 0, 0)); scene.onBeforeRender(null as never, scene, cam, null as never, null as never, null as never); };
     const derriere = [-300, 0];

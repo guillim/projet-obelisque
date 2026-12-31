@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { deflateSync, inflateSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { nomPaquet, paquetMetier, paquetPres, ZONES } from '@shared/zones';
+import { aLaMain } from './pres-auto.mjs';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
 
 const lieux = ZONES.filter(z => z.pres?.length), racine = new URL('../public/zones/', import.meta.url);
@@ -56,8 +57,8 @@ describe('T758 : la devanture simple suit la HD', () => {
     const e = etat(z.nom);
 
     it('les photos viennent des paquets HD livrés (sinon : `python3 tools/lieux/lieu.py <nom> --pres`)', () => {
-      expect(Object.keys(e.hd).sort()).toEqual(z.pres.map(p => p.cle).sort());
-      for (const p of z.pres) {
+      expect(Object.keys(e.hd).sort()).toEqual(aLaMain(z).map(p => p.cle).sort());
+      for (const p of aLaMain(z)) {
         const attendus = [nomPaquet(paquetPres(z.nom, p)), ...p.metier ? [nomPaquet(paquetMetier(p.metier))] : []];
         expect(e.hd[p.cle], p.cle).toEqual(Object.fromEntries(attendus.map(f => [f, sha(fs.readFileSync(new URL(f, racine)))])));
       }
@@ -67,7 +68,7 @@ describe('T758 : la devanture simple suit la HD', () => {
       const t = texte(z), brut = await decompresser(deBase64(t)), paq = lirePaquet(brut, z, t.length);
       expect(Buffer.from(brut.buffer ?? brut).includes(`"simple":"${e.marque}"`) || Buffer.from(brut.buffer ?? brut).includes(`"simple": "${e.marque}"`)).toBe(true);
       const feuilles = new Set(paq.mats.filter(m => m.tex?.map === 'boutiques').map(m => m.nom));
-      for (const p of z.pres) {
+      for (const p of aLaMain(z)) {
         const siens = [...e.baies.filter(b => b.cle === p.cle).map(b => b.baie), ...e.joues.filter(j => j.cle === p.cle).map(j => j.joue)]; expect(siens.length, p.cle).toBeGreaterThan(0); const aire = siens.map(() => 0); let intrus = 0;
         for (const m of paq.mailles) {
           if (!feuilles.has(m.mat)) continue; let o = m.idx.length - 3 * (m.coupes ?? []).reduce((n, c) => n + c[1], 0);
@@ -87,12 +88,12 @@ describe('T758 : la devanture simple suit la HD', () => {
     // B1161, B1162 : sans numpy, donc sur GitHub aussi
     it('sa source rend le lieu d\'avant ses photos, à l\'octet près', () => {
       const s = avantPhotos(z.nom, ouvrir(texte(z))); expect(sha(s.texte, s.b)).toBe(s.sha256);
-      expect(s.doc.simple).toBeUndefined(); expect([...s.gardes.keys()]).toContain('tex/boutiques');
+      expect(s.doc.simple).toBeUndefined(); expect([...s.gardes.keys()].includes('tex/boutiques'), 'seules les boutiques faites à la main sont photographiées : sans elles (Mathurins, T1063), la feuille est celle du bâti').toBe(aLaMain(z).length > 0);
     });
 
     // T962 (propriétaire, 30 déc.) : 50 Ko de plus par lot de trois boutiques, rue Tronchet seulement, à partir de la dixième ; ailleurs, rien
     it('le poids accordé en plus ne dépasse pas celui du propriétaire', () => {
-      expect(enPlus(z.nom)).toBeGreaterThanOrEqual(0); expect(enPlus(z.nom)).toBeLessThanOrEqual(z.nom === 'tronchet' ? 51200 * Math.max(0, Math.floor((z.pres.length - 9) / 3)) : 0);
+      expect(enPlus(z.nom)).toBeGreaterThanOrEqual(0); expect(enPlus(z.nom)).toBeLessThanOrEqual(z.nom === 'tronchet' ? 51200 * Math.max(0, Math.floor((aLaMain(z).length - 9) / 3)) : 0);
     });
 
     // B1163 : le lieu avec ses photos contre le même lieu sans elles ; un immeuble de plus compte des deux côtés

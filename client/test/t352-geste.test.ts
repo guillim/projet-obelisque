@@ -18,7 +18,7 @@ describe('T352 : se hisser sur la margelle', () => {
     for (let f = 0; f <= 132; f++) {
       const u = Math.max(0, f - 66) / 66, q = poseAsseoir({ x: 0, y: 0, h: 0, phase: 0, speed: 0, sobre: true }, u, -DEBOUT, 0, MARGELLE_Z);
       P.probe(0); P.pose(0, q, 100 + f / 60);
-      const hanche = y(B.pelvis) + (q.floor ?? 0);
+      const hanche = y(B.pelvis) + (q.lift ?? 0);
       // les mains par rapport au bassin, d'une image à l'autre
       const rel = [B.hand_r, B.hand_l].flatMap(b => [0, 1, 2].map(a => J[b * 3 + a] - J[B.pelvis * 3 + a]));
       if (mains) for (const o of [0, 3]) saut = Math.max(saut, Math.hypot(rel[o] - mains[o], rel[o + 1] - mains[o + 1], rel[o + 2] - mains[o + 2]));
@@ -29,7 +29,7 @@ describe('T352 : se hisser sur la margelle', () => {
         expect(hanche, `les hanches montent, u=${u.toFixed(2)}`).toBeGreaterThan(avant - 0.025);
         // les poignets, dans le monde : derrière les pieds jusqu'au siège, à la hauteur du dessus
         for (const [i, b] of [B.hand_r, B.hand_l].entries()) {
-          const x = J[b * 3] + q.x, h = y(b) + (q.floor ?? 0), z = J[b * 3 + 2];
+          const x = J[b * 3] + q.x, h = y(b) + (q.lift ?? 0), z = J[b * 3 + 2];
           { const e = Math.hypot(x + DEBOUT, h - (MARGELLE_Z + 0.08), z - (i ? -0.23 : 0.23)); if (e > ecart) { ecart = e; ou = u; } }
         }
         recule++;

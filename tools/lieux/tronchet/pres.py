@@ -46,7 +46,7 @@ def facade(A, baies, porte, Z, V, corniche, caissons=3, meneaux=2, imposte=2.25,
     for a, b in ((max((b for _, b in baies if b <= p0 + 1e-6), default=bout), p0), (p1, min((a for a, _ in baies if a >= p1 - 1e-6), default=L - bout))):
         if b - a > 1e-6: A.bloc(a, b, -0.06, 0.1, SOL, V, 'bois', 'fgd', 0.9); A.bloc(a, b, 0.1, 0.12, SOL - 0.02, 0.24, 'use', 'fgdh')      # une porte contre le pilastre du bout (T971) n'a pas de montant de ce côté
     E.porte(A, p0, p1, V, 'bois', 'metal', imposte=imposte, vantaux=vantaux, poignee=poignee)
-    if V > HAUT: [A.pan(a, b, HAUT - 0.04, V, d, 'bois') for a, b, d in (*((a, b, -0.075) for a, b in baies), (p0, p1, -0.145))]      # le jour au-dessus du plafond de la pièce : on y voyait le ciel
+    if V > HAUT: [A.pan(a, b, HAUT - 0.04, V, d, 'bois') for a, b, d in (*((a, b, -0.075) for a, b in baies), (p0, p1, -0.14))]      # le jour au-dessus du plafond de la pièce : on y voyait le ciel ; à la porte, au ras de l'embrasure de `E.porte` : 5 mm derrière, le ciel passait entre les deux (T1010)
     [A.pan(0, L, a, b, 0.14, 'c-bandeau', 1.4) for a, b in ((V, z0 + 0.02),) if not clair]; [A.pan(0, L, a, b, 0.14, 'c-bandeau', 1.4) for a, b in ((V, z0 - 2.4 * clair), (z0 - 2.4 * clair, z0 - clair), (z0 - clair, z0 + 0.02)) if clair]; A.plat(0, L, -0.06, 0.14, V, 'c-bandeau', False, 1.4); [A.joue(x, -0.03, 0.14, V, z1, 'bois', g) for x, g in ((0, -1), (L, 1))]
     A.moulure(0, L, [(0.14, V + 0.03), (0.155, V + 0.035), (0.155, V + 0.055), (0.14, V + 0.06)], 'metal')
     P = [(0.14, z0), (0.19, z0 + 0.02), (0.24, z0 + 0.035), (0.24, z1 - 0.03), (0.05, z1), (0.02, haut)]; A.moulure(0, L, P, 'bois', fin=1.4); [A.face([(x, *P[i]) for i in (0, 2, 3)] + [(x, 0.14, z1 - 0.014)], 'bois', (g, 0, 0)) for x, g in ((0, -1), (L, 1))]
@@ -879,7 +879,7 @@ def allege(A):
     """La boutique sans ses faces `jamais_vues` ; la lumière est cuite avant, avec les objets entiers : l'image est la même."""
     solide = A.solide; ote = []
     def sans(faces, *q):
-        if not ote: ote.append(jamais_vues(A) | {i for i, F in enumerate(A.F) if F[0][:, 1].min() > -0.1 and F[0][:, 1].max() < -0.06 and F[0][:, 2].min() > 2.6 and np.ptp(F[0][:, 1]) < 1e-3})      # l'envers du mur au-dessus des glaces ne regarde que la pièce : le jeu ne le montre jamais, la photo de la devanture simple le prenait pour un linteau
+        if not ote: ote.append(jamais_vues(A) | {i for i, F in enumerate(A.F) if F[0][:, 1].min() > -0.1 and F[0][:, 1].max() < -0.06 and F[0][:, 2].min() > 2.6 and np.ptp(F[0][:, 1]) < 1e-3 and F[1][0][1] < 0})      # l'envers seul (T1010 : le panneau de `facade` contre le ciel, au même endroit, regarde la rue) ; l'envers du mur au-dessus des glaces ne regarde que la pièce : le jeu ne le montre jamais, la photo de la devanture simple le prenait pour un linteau
         return solide([i for i in faces if i not in ote[0]], *q)
     A.solide = sans; return A
 CORPS = np.array([(1.5, 0.056, 0.056), (1.462, 0.1, 0.066), (1.42, 0.168, 0.084), (1.36, 0.176, 0.102), (1.27, 0.166, 0.122), (1.2, 0.148, 0.11), (1.08, 0.12, 0.09), (0.98, 0.15, 0.112), (0.88, 0.178, 0.13), (0.78, 0.182, 0.132)])[::-1]      # un buste de femme : (hauteur, demi-largeur, demi-épaisseur)
@@ -889,9 +889,22 @@ def peau_corps(t, z, o=0.0):
 def TOUR(n):
     """Le tour d'un corps en `n` pans, serrés devant et sur les flancs, plus larges dans le dos (100 degrés tournés vers la pièce) : -pi au milieu du dos, 0 devant."""
     k = max(1, round(n / 12)); f = 2.27; return [-math.pi + (math.pi - f) * j / k for j in range(k)] + [-f + 2 * f * j / (n - 2 * k) for j in range(n - 2 * k + 1)] + [f + (math.pi - f) * (j + 1) / k for j in range(k)]
-def torse(A, mat='c-peau', bas=1.2, cou=True):
-    """Le buste nu d'une couturière, d'un seul ton, sans tête : ce que l'encolure laisse voir."""
-    Z = [z for z in (1.5, 1.462, 1.42, 1.36, 1.27, 1.2) if z >= bas]; nappe(A, [[peau_corps(t, z) for t in TOUR(10)] for z in Z], mat)
+def sur_corps(x, z, o=0.0):
+    """Le point du devant du buste à l'abscisse `x` et à la hauteur `z`, `o` au-dessus de la peau : ce qu'on y pose ne s'enfonce pas (T1010)."""
+    return peau_corps(math.asin(min(1.0, abs(x) / (np.interp(z, CORPS[:, 0], CORPS[:, 1]) + o)) ** (1 / 0.86)) * (1 if x >= 0 else -1), z, o)[1]
+def ruban_corps(A, P, w, mat, o):
+    """Un ruban large de `w` qui suit le tracé `P` [(x, z)] sur le devant du buste, ses deux bords posés sur le tissu."""
+    P = [np.array(p, float) for p in P]; L = []
+    for i in range(len(P)): v = P[min(len(P) - 1, i + 1)] - P[max(0, i - 1)]; c = np.array((v[1], -v[0])) / np.linalg.norm(v) * w / 2; L.append([(x, sur_corps(x, z, o), z) for x, z in (P[i] - c, P[i] + c)])
+    nappe(A, L[::-1] if P[0][1] < P[-1][1] else [q[::-1] for q in L], mat)
+def ceinture(A, mat, z0, z1, o, jupe_, n=14, e=0.008):
+    """Une ceinture qui épouse la taille : en haut le corsage posé à `o` du corps, en bas la jupe, dont `jupe_` donne les deux premiers rangs. Ronde sur un corps ovale, elle flottait devant et s'enfonçait en dents sur les côtés (T1010)."""
+    (za, xa, ya), (zb, xb, yb) = (q[:3] for q in jupe_); k = (za - z0) / (za - zb); x, y = xa + (xb - xa) * k + e, ya + (yb - ya) * k + e
+    nappe(A, [[peau_corps(t, z1, o + e) for t in TOUR(n)], [(x * math.copysign(abs(math.sin(t)) ** 0.86, math.sin(t)), y * math.copysign(abs(math.cos(t)) ** 0.86, math.cos(t)) + 0.012 * max(0, math.cos(t)), z0) for t in TOUR(n)]], mat)
+def torse(A, mat='c-peau', bas=1.2, cou=True, vetu=False):
+    """Le buste nu d'une couturière, d'un seul ton, sans tête : ce que l'encolure laisse voir. `vetu` : rentré là où un corsage le couvre, épaules et buste ; l'étoffe, tendue plus droit que lui, le laissait percer (T1010)."""
+    k = lambda z, t: 1.0 if not vetu else {1.42: 0.7, 1.36: 0.9}.get(z, 1.0) if z > 1.3 and abs(math.sin(t)) > 0.7 else 0.95 if z < 1.3 else 1.0
+    Z = [z for z in (1.5, 1.462, 1.42, 1.36, 1.27, 1.2) if z >= bas]; nappe(A, [[(x * k(z, t), y * k(z, t), z) for t in TOUR(10) for x, y, _ in (peau_corps(t, z),)] for z in Z], mat)
     if cou: A.tour(0, 0, 1.5, [(0.054, 0), (0.05, 0.05), (0.052, 0.056), (0.0, 0.062)], 'c-bois', 10)
 def haut_robe(A, mat, col=1.42, creux=0.12, dos=1.4, taille=1.08, n=14, q=4, r=3, o=0.007, serre=1.4, aisselle=0.0):
     """Le corsage : son encolure plonge devant de `creux` (d'autant plus étroite que `serre` est grand), le reste suit le buste jusqu'à la taille."""
@@ -927,8 +940,9 @@ def pied_laiton(A, h, r=0.14):
 def bretelles(A, mat, haut, t=0.62, w=0.011):
     """Deux bretelles fines, de l'encolure au dos, posées sur l'épaule."""
     for g in (-1, 1):
-        a = peau_corps(g * t, haut(g * t), 0.009); s = g * 0.102; P = [np.array(a), np.array((s, 0.078, 1.42)), np.array((s * 0.98, 0.03, 1.475)), np.array((s * 0.98, -0.03, 1.472)), np.array((s, -0.09, 1.36))]
-        for p, q, n in zip(P, P[1:], ((0, 1, 0.1), (0, 0.8, 0.7), (0, 0, 1), (0, -0.8, 0.5))): A.face([p - (w / 2, 0, 0), p + (w / 2, 0, 0), q + (w / 2, 0, 0), q - (w / 2, 0, 0)], mat, n)
+        x0, _, z0 = peau_corps(g * t, haut(g * t)); x = g * 0.1; Z = [z for z in (1.36, 1.42, 1.442, 1.455) if z > z0 + 0.02]; f = lambda z: x0 + (x - x0) * min(1, (z - z0) / (1.42 - z0))
+        D = [[(f(z) + q * w / 2, sur_corps(f(z) + q * w / 2, z, 0.012 if z == z0 else 0.007), z) for q in (-1, 1)] for z in (z0, *Z)]; crete = [(x + q * w / 2, 0.0, 1.474) for q in (-1, 1)]
+        nappe(A, [[(X, -0.95 * Y, z) for X, Y, z in D[k]] for k in (-3, -1)] + [crete] + D[::-1], mat)
 def nuisette(A, satin, dentelle, bas=0.62, graine=1, creux=0.1, laine=None):
     """Une chemise de nuit de satin sur un buste de couturière et son pied de laiton : bretelles fines, haut et ourlet de dentelle, plis tombants ; `laine` : le ton du gilet jeté sur les épaules."""
     pied_laiton(A, 0.8); torse(A); h = haut_robe(A, satin, 1.335, creux, 1.26, 1.06, serre=1.0, aisselle=0.03); bretelles(A, satin, h)
@@ -937,16 +951,16 @@ def nuisette(A, satin, dentelle, bas=0.62, graine=1, creux=0.1, laine=None):
     if laine: [tissu(A, tuyau([(g * 0.03, -0.075, 1.5), (g * 0.13, -0.02, 1.47), (g * 0.205, 0.01, 1.36), (g * 0.235, 0.03, 1.16), (g * 0.215, 0.075, 0.96)], (0.03, 0.05, 0.062, 0.058, 0.05), 8), laine) for g in (-1, 1)]
 def peignoir(A, satin, revers, manche='c-peau', bas=0.42, graine=1):
     """Un déshabillé de satin croisé sur son buste : col châle d'un autre ton, ceinture nouée, manches larges qui tombent."""
-    pied_laiton(A, 0.8); torse(A); haut_robe(A, satin, 1.47, 0.26, 1.48, 1.06, serre=5, n=18, o=0.014); jupe(A, satin, [(1.065, 0.137, 0.107, 0.0, 0), (0.92, 0.19, 0.146, 0.02, 0), (0.72, 0.215, 0.165, 0.05, 0), (bas, 0.262, 0.21, 0.1, 0.008)], 20, graine=graine)
-    P = [(-0.1, -0.02, 1.48), (-0.098, 0.07, 1.44), (-0.078, 0.128, 1.34), (-0.03, 0.146, 1.22), (0.035, 0.125, 1.08)]; [bande(A, [(g * x, y + 0.004 * (g > 0), z) for x, y, z in P], 0.058, revers, (0, 1, 0.25)) for g in (1, -1)]; bande(A, [(0.045, 0.128, 1.05), (0.075, 0.17, 0.86), (0.09, 0.205, 0.62), (0.1, 0.232, bas + 0.005)], 0.045, revers)
-    A.tour(0, 0, 1.045, [(0.136, 0), (0.139, 0.02), (0.136, 0.045)], revers, 14); [bande(A, [(0.05 + 0.012 * k, 0.12, 1.06), (0.06 + 0.03 * k, 0.17, 0.94), (0.052 + 0.055 * k, 0.185, 0.78 - 0.06 * k)], 0.03, revers) for k in (0, 1)]
+    J = [(1.065, 0.137, 0.107, 0.0, 0), (0.92, 0.19, 0.146, 0.02, 0)]; pied_laiton(A, 0.8); torse(A, vetu=True); haut_robe(A, satin, 1.47, 0.26, 1.48, 1.06, serre=5, n=18, o=0.014); jupe(A, satin, [*J, (0.72, 0.215, 0.165, 0.05, 0), (bas, 0.262, 0.21, 0.1, 0.008)], 20, graine=graine)
+    P = [(-0.096, 1.468), (-0.1, 1.43), (-0.092, 1.38), (-0.076, 1.33), (-0.054, 1.27), (-0.03, 1.22), (0.004, 1.145), (0.034, 1.075)]; [ruban_corps(A, [(g * x, z) for x, z in P], 0.058, revers, 0.024 + 0.004 * (g > 0)) for g in (1, -1)]; bande(A, [(0.045, 0.117, 1.05), (0.075, 0.17, 0.86), (0.09, 0.205, 0.62), (0.1, 0.232, bas + 0.005)], 0.045, revers)
+    ceinture(A, revers, 1.045, 1.09, 0.018, J); [bande(A, [(0.05 + 0.012 * k, 0.12, 1.06), (0.06 + 0.03 * k, 0.17, 0.94), (0.052 + 0.055 * k, 0.185, 0.78 - 0.06 * k)], 0.03, revers) for k in (0, 1)]
     for g in (-1, 1): T = tuyau([(g * 0.1, 0, 1.44), (g * 0.185, 0, 1.38), (g * 0.255, 0.015, 1.2), (g * 0.265, 0.07, 1.0)], (0.045, 0.072, 0.075, 0.092), 8); tissu(A, T, satin); tissu(A, tuyau([(g * 0.264, 0.066, 1.02), (g * 0.266, 0.085, 0.955)], (0.095, 0.1), 8), revers)
 def cintre_pyjama(A, tissu_, passe, graine=1, court=False):
     """Un pyjama sur son cintre, de face : la veste à col ouvert, son passepoil et ses boutons, le pantalon dessous. (0, 0, 0) : le crochet, sur la tringle."""
     R = random.Random(graine); f = R.uniform(0, 6); w = 0.21; U = np.linspace(-1, 1, 9); r = lambda z, k, p, m=9: [(w * k * u, 0.045 * math.cos(u * 1.45) + p * math.sin(6 * u + f), z - (0.055 * abs(u) if z > -0.12 else 0)) for u in np.linspace(-1, 1, m)]
     A.bloc(-0.003, 0.003, -0.003, 0.003, -0.08, 0.02, 'metal', 'fgd'); tissu(A, [r(-0.085, 0.92, 0), r(-0.24, 0.93, 0.004), r(-0.44, 0.9, 0.009), r(-0.66, 0.98, 0.014)], tissu_, 4, 1, dos='c-envers')
     A.face([(-0.045, 0.03, -0.084), (0.045, 0.03, -0.084), (0.0, 0.055, -0.22)], 'c-envers', (0, 1, 0.1), normales=[(0, 1, 0.1)] * 3)
-    for g in (-1, 1): A.face([(g * 0.04, 0.034, -0.075), (g * 0.085, 0.048, -0.105), (g * 0.075, 0.06, -0.2), (0.0, 0.058, -0.235)], passe, (g * 0.2, 1, 0.3)); tissu(A, tuyau([(g * 0.17, 0, -0.14), (g * 0.24, 0.012, -0.32), (g * 0.235, 0.035, -0.56)], (0.045, 0.052, 0.045), 6), tissu_, 3, 1); tissu(A, tuyau([(g * 0.235, 0.034, -0.55), (g * 0.234, 0.037, -0.575)], 0.048, 6), passe)
+    for g in (-1, 1): A.face([(g * 0.04, 0.034, -0.075), (g * 0.085, 0.048, -0.105), (g * 0.075, 0.06, -0.2), (0.0, 0.058, -0.235)], passe, (g * 0.2, 1, 0.3)); tissu(A, tuyau([(g * 0.165, 0, -0.14), (g * 0.198, 0.014, -0.32), (g * 0.192, 0.035, -0.56)], (0.045, 0.046, 0.042), 6), tissu_, 3, 1); tissu(A, tuyau([(g * 0.192, 0.034, -0.55), (g * 0.191, 0.037, -0.575)], 0.045, 6), passe)
     bande(A, [(0.0, 0.056, -0.235), (0.0, 0.054, -0.45), (0.0, 0.056, -0.655)], 0.008, passe); [A.face([(0.012 + a, 0.0595, z + b) for a, b in ((-0.007, -0.007), (0.007, -0.007), (0.007, 0.007), (-0.007, 0.007))], 'c-creme', (0, 1, 0)) for z in (-0.28, -0.39, -0.5, -0.6)]
     if not court: [tissu(A, [[(g * 0.09 + 0.088 * k * u, 0.03 * math.cos(u * 1.5) + 0.006 * math.sin(5 * u + f + g), z) for u in np.linspace(-1, 1, 5)] for z, k in ((-0.62, 0.95), (-0.84, 0.95), (-1.06, 1.0), (-1.26, 1.06))], tissu_, 4, 1) for g in (-1, 1)]; [tissu(A, [[(g * 0.09 + 0.094 * u, 0.034 * math.cos(u * 1.5) + 0.006 * math.sin(5 * u + f + g), z) for u in np.linspace(-1, 1, 5)] for z in (-1.25, -1.275)], passe) for g in (-1, 1)]
 def coffret(A, l, p, h, mat, ruban, graine=1):
@@ -1008,8 +1022,8 @@ def etame(a, b):
     salle(A, VE.salle, ('niches', None, None), comptoir=(2.95, 4.35), sol='c-sable', mur='c-rose', meuble='c-laque', tapis=(0.8, 2.9, -2.4, -1.2, 'c-blanc')); estrade(A, 0.06, 5.1, ZE, 'c-blanc'); teintes(A, TEINTES_ETAME); VE.poser(A, debout(GARNI_ETAME))
     chez(A, noeud, 1.42, -0.5, 2.2, 0, 1.3, 'c-satin', 'c-ombre', None, 0.42, 12, 7, 3); A.part = 'cables'; [A.bloc(1.42 + g * 0.3 - 0.0015, 1.42 + g * 0.3 + 0.0015, -0.5, -0.497, 2.32, HAUT, 'metal', 'fgd') for g in (-1, 1)]
     chez(A, nuisette, 0.62, -0.5, ZE, 14, 'c-perle', 'dentelle', 0.5, 4); chez(A, peignoir, 2.18, -0.55, ZE, -10, 'c-rose', 'c-prune', bas=0.34, graine=7); chez(A, nuisette, 4.62, -0.48, ZE, -14, 'c-prune', 'dentelle', 0.68, 9, 0.12)
-    A.part = 'tringle'; A.bloc(2.75, 4.2, -0.606, -0.594, 1.96, 1.972, 'metal', 'fgdhb'); [A.bloc(s - 0.0015, s + 0.0015, -0.6, -0.597, 1.97, HAUT, 'metal', 'fgd') for s in (2.8, 4.15)]
-    for i, (s, t, p, c) in enumerate(((3.02, 'raies', 'c-prune', False), (3.5, 'pois', 'c-satin', False), (3.96, 'plumetis', 'c-nuit', False))): chez(A, cintre_pyjama, s, -0.6, 1.95, (6, -4, 8)[i], t, p, 3 + i, c)
+    A.part = 'tringle'; A.bloc(2.7, 4.28, -0.606, -0.594, 1.96, 1.972, 'metal', 'fgdhb'); [A.bloc(s - 0.0015, s + 0.0015, -0.6, -0.597, 1.97, HAUT, 'metal', 'fgd') for s in (2.75, 4.23)]
+    for i, (s, t, p, c) in enumerate(((2.99, 'raies', 'c-prune', False), (3.49, 'pois', 'c-satin', False), (3.99, 'plumetis', 'c-nuit', False))): chez(A, cintre_pyjama, s, -0.6, 1.95, (6, -4, 8)[i], t, p, 3 + i, c)
     for s, d, z, g, l, p, h, m, r, k in ((1.36, -0.46, ZE, 8, 0.46, 0.36, 0.17, 'c-creme', 'c-satin', 1), (1.4, -0.48, ZE + 0.17, -7, 0.34, 0.28, 0.14, 'c-satin', 'c-creme', 2), (1.37, -0.47, ZE + 0.31, 12, 0.22, 0.2, 0.11, 'c-nuit', 'c-rose', 3), (3.2, -0.34, ZE, -12, 0.38, 0.3, 0.13, 'c-prune', 'c-rose', 4), (3.24, -0.35, ZE + 0.13, 9, 0.25, 0.22, 0.1, 'c-perle', 'c-prune', 5)): chez(A, coffret, s, d, z, g, l, p, h, m, r, k)
     chez(A, lambda A: (mule(A, -0.06, 0, -0.15, 'c-satin', 'c-creme'), mule(A, 0.06, 0.03, 0.3, 'c-satin', 'c-creme')), 0.98, -0.24, ZE, 8); chez(A, lambda A: (mule(A, -0.06, 0, -0.3, 'c-nuit', 'c-rose'), mule(A, 0.06, 0.02, 0.2, 'c-nuit', 'c-rose')), 3.78, -0.28, ZE, -8)
     facade(A, baies, porte, ZE, 2.69, (3.37, 3.46), caissons=0, meneaux=2); cursive(A, 'etamine', 0.42, 2.69); drapeau(A, 'dr-noeud', 0.32, 2.95)
@@ -1156,23 +1170,23 @@ def paille(A, r=0.17, ruban='c-coquelicot'):
     A.tour(0, 0, 0, [(0.505 * r, 0.026), (0.5 * r, 0.062)], ruban, 14); A.tour(0, 0, 0, [(0.5 * r, 0.062), (0.44 * r, 0.115), (0.3 * r, 0.132), (0, 0.128)], 'c-paille', 14); fleur(A, (0.45 * r, 0.42 * r, 0.05), 0.035, 'c-creme', 'c-mimosa', 5, (0.6, 0.8, 0.4))
 def robe_fleurie(A, imprime_, style, graine=1):
     """Une femme de vitrine en robe imprimée. `style` : 'corolle' (ceinturée, jupe ronde, manches ballon), 'longue' (volant jusqu'aux chevilles, manches longues), 'chemise' (droite, col et boutons), 'bretelles' (dos nu, grand volant d'épaules, chapeau de paille)."""
-    R = random.Random(graine); P = ((-0.085, 0.04), (0.08, -0.02)) if graine % 2 else ((-0.075, -0.02), (0.09, 0.05)); A.tour(0, 0, 0, [(0.17, 0), (0.17, 0.012), (0, 0.014)], 'c-bois', 12); mat = imprime_; peau = 'c-peau'; torse(A, cou=False)
+    R = random.Random(graine); P = ((-0.085, 0.04), (0.08, -0.02)) if graine % 2 else ((-0.075, -0.02), (0.09, 0.05)); A.tour(0, 0, 0, [(0.17, 0), (0.17, 0.012), (0, 0.014)], 'c-bois', 12); mat = imprime_; peau = 'c-peau'; torse(A, cou=False, vetu=style != 'bretelles')
     VE.tete(A, 1.545, peau, 0.012, 0.05 * (-1) ** graine); [VE.soulier(A, x, y, 0.014, a, {'corolle': 'c-coquelicot', 'longue': 'c-paille', 'chemise': 'c-bois', 'bretelles': 'c-paille'}[style], 0.235, 0.05, 'c-bois') for (x, y), a in zip(P, (-0.25, 0.3))]
     if style != 'longue': VE.jambes(A, 0.6, P, peau)
     if style == 'corolle':
-        haut_robe(A, mat, 1.45, 0.17, 1.44, 1.08, serre=3); jupe(A, mat, [(1.07, 0.128, 0.098, 0, 0), (0.95, 0.205, 0.16, 0.05, 0), (0.74, 0.305, 0.25, 0.1, 0.002), (0.52, 0.37, 0.305, 0.115, 0.012)], 24, 4, 1, graine); A.tour(0, 0, 1.045, [(0.134, 0), (0.134, 0.05)], 'c-creme', 14)
-        i0 = len(A.F); noeud(A, 0.2, 'c-creme', 'c-creme', 0.045, 1.3, 4, 2, 2); t = A.tourner(np.array((0.07, 0.115, 1.07))); A.F[i0:] = [(q + t, *u) for q, *u in A.F[i0:]]
+        haut_robe(A, mat, 1.45, 0.17, 1.44, 1.08, serre=3); jupe(A, mat, [(1.07, 0.128, 0.098, 0, 0), (0.95, 0.205, 0.16, 0.05, 0), (0.74, 0.305, 0.25, 0.1, 0.002), (0.52, 0.37, 0.305, 0.115, 0.012)], 24, 4, 1, graine); ceinture(A, 'c-creme', 1.045, 1.095, 0.007, [(1.07, 0.128, 0.098), (0.95, 0.205, 0.16)])
+        i0 = len(A.F); noeud(A, 0.2, 'c-creme', 'c-creme', 0.045, 1.3, 4, 2, 2); t = A.tourner(np.array((0.07, 0.122, 1.07))); A.F[i0:] = [(q + t, *u) for q, *u in A.F[i0:]]
         for g in (-1, 1): tissu(A, tuyau([(g * 0.125, 0, 1.45), (g * 0.18, 0, 1.42), (g * 0.232, 0, 1.345), (g * 0.25, -0.005, 1.27)], (0.05, 0.084, 0.09, 0.05), 7), mat, 4, 3); VE.bras(A, g, (0.19, 0, 1.39), (0.27, -0.05, 1.14), ((0.17, 0.09, 1.04) if g < 0 else (0.27, 0.05, 0.9)), peau, (0.043, 0.036, 0.025), peau, n=6)
     elif style == 'longue':
-        haut_robe(A, mat, 1.47, 0.1, 1.47, 1.1, serre=3); jupe(A, mat, [(1.105, 0.132, 0.102, 0, 0), (0.92, 0.19, 0.15, 0.03, 0), (0.68, 0.222, 0.182, 0.065, 0), (0.42, 0.255, 0.215, 0.08, 0.004)], 20, 4, 1, graine); jupe(A, mat, [(0.45, 0.262, 0.222, 0.05, 0.003), (0.29, 0.315, 0.272, 0.12, 0), (0.12, 0.35, 0.3, 0.15, 0.01)], 24, 4, 1, graine + 1); A.tour(0, 0, 1.08, [(0.137, 0), (0.137, 0.034)], 'c-bois', 14)
+        haut_robe(A, mat, 1.47, 0.1, 1.47, 1.1, serre=3); jupe(A, mat, [(1.105, 0.132, 0.102, 0, 0), (0.92, 0.19, 0.15, 0.03, 0), (0.68, 0.222, 0.182, 0.065, 0), (0.42, 0.255, 0.215, 0.08, 0.004)], 20, 4, 1, graine); jupe(A, mat, [(0.45, 0.262, 0.222, 0.05, 0.003), (0.29, 0.315, 0.272, 0.12, 0), (0.12, 0.35, 0.3, 0.15, 0.01)], 24, 4, 1, graine + 1); ceinture(A, 'c-bois', 1.08, 1.114, 0.007, [(1.105, 0.132, 0.102), (0.92, 0.19, 0.15)])
         for g in (-1, 1): e, c, p = ((g * 0.12, 0, 1.445), (g * 0.25, -0.03, 1.16), (g * 0.24, 0.06, 0.93) if g > 0 else (-0.2, 0.12, 1.02)); tissu(A, tuyau([e, (g * 0.19, 0, 1.38), c, p], (0.045, 0.062, 0.062, 0.07), 7), mat, 4, 3); q = np.array(p) - c; q /= np.linalg.norm(q); tissu(A, tuyau([np.array(p) - q * 0.01, np.array(p) + q * 0.035], (0.036, 0.034), 6), 'c-bois'); VE.main_(A, np.array(p) + q * 0.03, np.array(p) + q * 0.17, peau)
     elif style == 'chemise':
         haut_robe(A, mat, 1.48, 0.12, 1.485, 1.08, serre=5, o=0.012); jupe(A, mat, [(1.085, 0.136, 0.106, 0, 0), (0.92, 0.19, 0.147, 0.025, 0), (0.68, 0.216, 0.168, 0.045, 0), (0.42, 0.236, 0.19, 0.07, 0.006)], 20, 4, 1, graine)
-        for g in (-1, 1): A.face([(g * 0.006, 0.112, 1.385), (g * 0.075, 0.028, 1.505), (g * 0.115, 0.05, 1.468), (g * 0.075, 0.118, 1.37)], 'c-creme', (g * 0.3, 1, 0.5)); tissu(A, tuyau([(g * 0.12, 0, 1.445), (g * 0.19, 0, 1.38), (g * 0.262, -0.03, 1.17)], (0.045, 0.066, 0.062), 7), mat, 4, 3); tissu(A, tuyau([(g * 0.258, -0.028, 1.185), (g * 0.268, -0.033, 1.145)], (0.065, 0.064), 8), 'c-creme'); VE.bras(A, g, (0.19, 0, 1.39), (0.27, -0.035, 1.14), ((0.24, 0.09, 0.93) if g > 0 else (0.17, 0.13, 1.05)), peau, (0.043, 0.036, 0.025), peau, n=6)
-        B = [(1.36, 0.122), (1.26, 0.147), (1.14, 0.128)] + [(0.96, 0.152), (0.82, 0.17), (0.66, 0.182), (0.5, 0.196)]; [A.face([(0.004 + r * math.cos(t), y + 0.004, z + r * math.sin(t)) for t in (math.pi / 2 * k + 0.785 for k in range(4))], 'c-creme', (0, 1, 0)) for z, y in B for r in (0.013,)]; A.tour(0, 0, 1.05, [(0.143, 0), (0.143, 0.042)], 'c-bois', 14)
+        for g in (-1, 1): ruban_corps(A, [(g * 0.022, 1.352), (g * 0.058, 1.388), (g * 0.086, 1.43), (g * 0.094, 1.462)], 0.046, 'c-creme', 0.022); tissu(A, tuyau([(g * 0.12, 0, 1.445), (g * 0.19, 0, 1.38), (g * 0.262, -0.03, 1.17)], (0.045, 0.066, 0.062), 7), mat, 4, 3); tissu(A, tuyau([(g * 0.258, -0.028, 1.185), (g * 0.268, -0.033, 1.145)], (0.067, 0.067), 7), 'c-creme'); VE.bras(A, g, (0.19, 0, 1.39), (0.27, -0.035, 1.14), ((0.24, 0.09, 0.93) if g > 0 else (0.17, 0.13, 1.05)), peau, (0.043, 0.036, 0.025), peau, n=6)
+        B = [(1.36, 0.122), (1.26, 0.147), (1.14, 0.128)] + [(0.96, 0.152), (0.82, 0.17), (0.66, 0.182), (0.5, 0.196)]; [A.face([(0.004 + r * math.cos(t), y + 0.004, z + r * math.sin(t)) for t in (math.pi / 2 * k + 0.785 for k in range(4))], 'c-creme', (0, 1, 0)) for z, y in B for r in (0.013,)]; ceinture(A, 'c-bois', 1.05, 1.092, 0.012, [(1.085, 0.136, 0.106), (0.92, 0.19, 0.147)])
     else:
         h = haut_robe(A, mat, 1.38, 0.07, 1.3, 1.08, serre=1.2, aisselle=0.05); bretelles(A, 'c-coquelicot', h, 0.7, 0.02); tissu(A, [[(np.array(peau_corps(t, max(1.2, h(t) + 0.012 - 0.115 * k), 0.014 + 0.034 * k + (0.016 * k if j % 2 else -0.006 * k)))) for j, t in enumerate(TOUR(18))] for k in (0, 0.5, 1)], mat, 4, 3)
-        jupe(A, mat, [(1.085, 0.13, 0.1, 0, 0), (0.92, 0.2, 0.156, 0.05, 0), (0.66, 0.27, 0.22, 0.095, 0), (0.38, 0.32, 0.268, 0.115, 0.012)], 24, 4, 1, graine); A.tour(0, 0, 1.055, [(0.136, 0), (0.136, 0.032)], 'c-coquelicot', 14)
+        jupe(A, mat, [(1.085, 0.13, 0.1, 0, 0), (0.92, 0.2, 0.156, 0.05, 0), (0.66, 0.27, 0.22, 0.095, 0), (0.38, 0.32, 0.268, 0.115, 0.012)], 24, 4, 1, graine); ceinture(A, 'c-coquelicot', 1.055, 1.087, 0.007, [(1.085, 0.13, 0.1), (0.92, 0.2, 0.156)])
         for g in (-1, 1): VE.bras(A, g, (0.185, 0, 1.4), (0.255, -0.03, 1.15), ((0.255, 0.05, 0.9) if g < 0 else (0.2, 0.12, 1.0)), peau, (0.043, 0.036, 0.025), peau, n=6)
         i0 = len(A.F); paille(A, 0.19); t = A.tourner(np.array((0, -0.01, 1.655))); A.F[i0:] = [(q + t, *u) for q, *u in A.F[i0:]]
 

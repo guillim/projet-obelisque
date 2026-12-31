@@ -1,0 +1,175 @@
+# plan de découpe de personnages.md (T1124) ; numéros de lignes après la scission à la main de la ligne « `personnages/` (T59b) » en 17 sous-puces (236 à 253)
+7 rendu
+8 paquet
+9 debout
+10,11 marche
+12 escalade
+13,14 marche
+15-18 gestes
+19,20 chutes
+21,22 tenues
+23 tenues rendu
+24 debout tenues
+25 contacts
+26,27 attitudes
+28 paquet
+29,30 attitudes
+34 foule
+40-45 rendu
+46 escalade
+47 rendu
+48 rendu contacts
+49-53 debout
+54-57 marche
+58 rendu
+59-61 contacts
+62-65 marche
+66 marche contacts
+67-70 contacts
+71 gestes debout
+72,73 gestes
+75-77 escalade
+78 gestes
+79 gestes rendu
+80-84 gestes
+85-87 chutes
+89 rendu paquet
+91,93,95 paquet
+97 tenues
+99-104 tenues
+106,108 tenues
+109 chutes
+110 rendu
+111 marche
+112 debout
+113 tenues
+114 attitudes
+115 contacts
+116-119 attitudes
+121 paquet
+123,124,126,127 tenues
+128 foule
+130,131 foule rendu
+132-134 rendu
+135 foule
+136 paquet rendu
+138 paquet
+140 paquet rendu
+142 paquet
+146,148-156,158-178,180,182,184 caracteres
+188 foule
+189 marche
+190-192 paquet
+193,194 marche
+195 debout
+196,197 marche
+198-201 gestes
+202 contacts
+204 paquet
+205 marche paquet
+206 escalade
+207,208 chutes
+209-212 tenues
+213 tenues rendu
+214 tenues rendu foule
+215 debout tenues
+216-218 attitudes
+219 contacts
+220 attitudes
+222 paquet rendu
+223 paquet
+224 tenues
+225 paquet
+229 rendu
+230 caracteres
+231 foule
+232,233 escalade
+234 escalade foule
+235 rendu
+254 contacts
+255 chutes
+256 gestes
+257 foule gestes
+258 foule
+259,260 gestes
+261,262 escalade
+263,264 rendu
+265 marche caracteres
+266,267 marche
+268 contacts
+269 rendu marche foule
+270 rendu foule
+271 marche foule
+272,273 tenues
+274 contacts
+275 debout
+276 attitudes
+277 rendu
+278 rendu tenues
+279 rendu
+280 rendu foule tenues
+281,282 rendu
+283-286 foule
+287 foule tenues rendu
+288 paquet
+289 rendu marche contacts chutes
+291 rendu paquet
+292 paquet
+293 tenues
+294 paquet
+298 rendu
+302-307 caracteres
+308 foule
+309 rendu
+310 marche rendu
+311 paquet
+312 debout
+313 marche
+314 contacts
+315-317 escalade
+318 debout marche
+319,320 marche
+321-323 gestes
+324 gestes rendu
+325 contacts gestes debout
+326 rendu marche contacts foule
+327,328 gestes
+329,330 chutes
+331 tenues
+332-334 paquet
+335 rendu gestes contacts marche
+336 contacts gestes foule rendu
+337,338 tenues
+339 rendu
+340 tenues
+341 chutes
+342 rendu tenues
+343 foule rendu tenues
+344 debout
+345,346 attitudes
+347 contacts
+348 attitudes
+349 paquet rendu
+350 paquet
+351 tenues
+352 paquet
+353 rendu
+354 marche
+237 rendu
+238 rendu
+239 rendu
+240 rendu
+241 rendu
+242 rendu
+243 marche
+244 debout
+245 marche
+246 chutes
+247 contacts
+248 rendu
+249 contacts
+250 contacts
+251 gestes
+252 gestes
+253 gestes
+236 rendu

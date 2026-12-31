@@ -160,7 +160,7 @@ def bureaux(R, H):
     glace(R, 0.02, L - 0.02, zt + 0.06, zt + 0.95, 0.03, 1.0)
 
 
-def haussmann(R, H, libre):
+def haussmann(R, H, libre, bas):
     """Le grand immeuble blanc du carrefour : deux niveaux vitrés entre des piles, entresol à arcs, trois étages, corniche à modillons, attique, lucarnes alternées."""
     L = R.L; n = 10; w = L / n; C = [w * (j + 0.5) for j in range(n)]; c, k, o = BLANC, BLANC_C, BLANC_O; zv = 6.9; z = lambda q: zv + 0.75 + (q - 7.65) * (H - zv - 0.75) / (26.5 - 7.65); m0 = n // 2 - 2
     for j, m in enumerate(C):
@@ -177,7 +177,7 @@ def haussmann(R, H, libre):
             for x in (m - 0.64, m + 0.64): glace(R, x - 0.42, x + 0.42, 1.1, 2.8, -0.33)
         else: R.bande(a, b, 0.0, 0.45, -0.3, NOIR); v(a, b, 0.45, H_VIT - 0.3, 0.34)
     for j, m in enumerate(C):
-        if m + w / 2 > libre[0] + 0.1 and m - w / 2 < libre[1] - 0.1: R.bande(m - w / 2, m - w / 2 + 0.42, H_VIT, zv, 0.0, c); R.bande(m + w / 2 - 0.42, m + w / 2, H_VIT, zv, 0.0, c); R.bande(m - w / 2 + 0.42, m + w / 2 - 0.42, H_VIT, 4.75, 0.0, c)
+        if m + w / 2 > libre[0] + 0.1 and m - w / 2 < libre[1] - 0.1: R.bande(m - w / 2, m - w / 2 + 0.42, bas, zv, 0.0, c); R.bande(m + w / 2 - 0.42, m + w / 2, bas, zv, 0.0, c); R.bande(m - w / 2 + 0.42, m + w / 2 - 0.42, bas, 4.75, 0.0, c)
     corniche(R, 0.0, L, zv, 0.75, 0.5, k, o); y = zv + 0.75
     # entresol à petits arcs
     etage(R, 0.0, L, y, z(10.6), C, 0.55, z(8.3), z(9.6), c, 0.24, 2)
@@ -253,7 +253,7 @@ class Est:
         if ici('MN'): a, b = MERCY[0] - y, MERCY[1] - y; bas = next(h for u, v, h, _ in self.B.FA.vides if a < (u + v) / 2 < b); self.poser('hôtel de Mercy-Argenteau', lambda R: mercy(R, HAUT_MERCY, libre(a, b), bas), g, avant, a, b, 0.0, 99.0)
         elif ici('IS'): a, b = y - BUREAUX[1], y - BUREAUX[0]; self.poser('bureaux des Italiens', lambda R: bureaux(R, haut((a + b) / 2)), g, avant, a, b, H_VIT, 99.0)
         elif ici('HN'):
-            u, fin = -COIN[0], math.dist(g[:2], g[2:4]); L = fin - COIN[1]; H = haut(L / 2); evider(self.B.FA, avant, g, L, fin, H + 0.05, H_VIT, 8.0); self.poser('2 boulevard Haussmann', lambda R: haussmann(R, H, libre(u, L)), g, avant, u, L, 0.0, H + 0.05, 8.0)
+            u, fin = -COIN[0], math.dist(g[:2], g[2:4]); L = fin - COIN[1]; H = haut(L / 2); bas = next(h for a, b, h, _ in self.B.FA.vides if u < (a + b) / 2 < L); evider(self.B.FA, avant, g, L, fin, H + 0.05, H_VIT, 8.0); self.poser('2 boulevard Haussmann', lambda R: haussmann(R, H, libre(u, L), bas), g, avant, u, L, 0.0, H + 0.05, 8.0)
             tri = lambda: self.B.V.tri() + sum(m.tri() for m in HA.mailles(self.B.FA)); n = tri(); [rotonde(self.B.V, self.B.FA, *q[:3], math.radians(q[3]), math.radians(q[4]), H) for q in ROTONDES]; print('notables_montmartre_est : rotondes, %d triangles' % (tri() - n))
 
     def cote(self, g, avant, haut):

@@ -457,3 +457,29 @@ print(json.dumps(r))`;
     expect(droite - trattoria.s[1]).toBeGreaterThan(0.8); expect(trattoria.s[0]).toBeGreaterThan(pasta.s[1] + 0.5);
   });
 });
+
+// T1042 : le 8, rue d'Amsterdam (`numeros/amsterdam_008.py`). Le nom sur ses deux bandeaux et sur le drapeau : à l'endroit, non étiré, net.
+describe.skipIf(!present)('la devanture du 8, rue d’Amsterdam (T1042)', () => {
+  const code = `
+import json, sys
+sys.path[:0] = [sys.argv[1] + '/commun', sys.argv[1] + '/../map']
+from unittest.mock import MagicMock
+import numeros.amsterdam_008 as N
+drapeaux = []
+N.drapeau = lambda F, s, z, nom, l, h, *a, **k: drapeaux.append((l, h, N.images()[nom][0].shape[1::-1]))
+images = N.images()
+F = MagicMock()
+N.FACADES['am-okiliam'](F, 20.0, 26.5, 4.0)
+print(json.dumps(dict(noms=[(*c.args[:4], images[c.args[5]][0].shape[1::-1]) for c in F.mur.call_args_list if c.args[5] == 'amsterdam008-nom'], drapeaux=drapeaux)))`;
+
+  it('les deux noms et le drapeau sont dans la boutique, à l’endroit, non étirés et à 80 texels par mètre au moins', () => {
+    const { noms, drapeaux } = lu(python(code, outils));
+    expect(noms.length).toBe(2); expect(drapeaux.length).toBe(1);
+    for (const [a, b, z0, z1, [l, h]] of noms) {
+      expect(a).toBeGreaterThan(20); expect(b).toBeLessThan(26.5); expect(b).toBeGreaterThan(a); expect(z0).toBeGreaterThan(2.2);
+      expect(l / (b - a)).toBeGreaterThan(80); expect((l / (b - a)) / (h / (z1 - z0))).toBeCloseTo(1, 1);
+    }
+    const [[l, h, [pl, ph]]] = drapeaux;
+    expect(pl / l).toBeGreaterThan(80); expect((pl / l) / (ph / h)).toBeCloseTo(1, 1);
+  });
+});

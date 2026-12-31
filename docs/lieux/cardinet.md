@@ -10,6 +10,10 @@ Zone piétonne autonome (`rang: 65`, `proto: 5`, sans parent de voirie) construi
 - **Bâtiment voyageurs 1922 (`x = 8,5..21,5 m`, `z = 3,70 m`)** : murs en brique claire et pierre de taille, hall à voûtes en croix et frise de mosaïque, portiques de validation ouverts au centre, automates, tableau des départs, deux commerces intégrés (`CAFÉ CARDINET`, `KIOSQUE DU PONT`), marquise d'entrée vitrée et horloge d'angle sur la façade est.
 - **Parvis rue Cardinet (`x = 21,5..35,0 m`, `z = 3,70 m`)** : pavage clair, garde-corps métallique du pont Cardinet surplombant les voies, bancs, lampadaires parisiens, jardinières et façades Batignolles en décor de fond (le parc Martin-Luther-King est reporté à une PR ultérieure).
 
+## Trajet à bord
+
+- **Une seule heure par image (T1221, `jeu/train.ts`)** : `preparerTrain`, avant tout le reste du rendu, donne la même heure à la rame, au joueur à bord et à la caméra, et place le joueur entre deux pas de simulation. Le corps marche dans la rame (`Pose.porteX/porteY`, `docs/domaines/personnages/marche.md`) ; sans cela il tremblait de dizaines de centimètres à 80 km/h.
+
 ## Budget et rendu
 
 - **0 programme de shader nouveau** : réutilise uniquement `sol`, `t38-vitres`, `nappe-eau`, `vcFlat` et `vcMetal` (7 appels de dessin, ~3 000 triangles, ~210 Ko, 12,2 Mo de textures).

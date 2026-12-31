@@ -10,6 +10,7 @@ import bourbon_decor as DC
 import boutiques_esplanade as BE
 import brouillon as B
 import esplanade_decor as DE
+import etoile as ET
 import facade_aerogare as FA
 import notables_esplanade as NE
 import facades as FC
@@ -62,6 +63,9 @@ def couper(c, k, v, cote):
         if A >= 0: r.append(tuple(a))
         if A * Z < 0: t = A / (A - Z); r.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
     return r
+
+
+RECUL_NU = 0.1                                                                   # T1060 : un mur nu habillé, derrière l'alignement des façades (m)
 
 
 class FeuilleDroite(SL.FeuilleLieu):
@@ -226,6 +230,15 @@ class Esplanade(B.Brouillon):
             return True
         self.masse(self.simple(c), 0, z, toit, hr, habit=habit)
 
+    nu_mini = 2                                                                  # T1060 : le plus petit mur nu habillé (m)
+
+    def pan_nu(self, a, b, z, h, n):
+        """T1060 : un mur du noyau vu de l'aire et long de plus de `nu_mini` m reçoit façade et toit, comme place de l'Étoile (T702), mais 10 cm derrière
+        l'alignement : là où une façade couvre déjà une part du mur, deux dessins dans le même plan scintilleraient."""
+        fait = ET.Etoile.pan_nu(self, a, b, z, h, n)
+        if fait: x0, y0, x1, y1, *r = self.nus[-1]; self.nus[-1] = (x0 - n[0] * RECUL_NU, y0 - n[1] * RECUL_NU, x1 - n[0] * RECUL_NU, y1 - n[1] * RECUL_NU, *r)
+        return fait
+
     def immeubles_pierre(self):
         FA_, tout, vide = self.FA, self.FA.poser_rez_plat, ReliefRenvoi(None)
         def rez_plat(m, p, N, G, sa, sb, *k):
@@ -245,7 +258,10 @@ class Esplanade(B.Brouillon):
         for a, b, h in RUE_LATERALE: NE.cote_de_rue(self.nu, a, b, h, self.fin_min)
         self.solide(-73.0, 124.7, 6.6, 2.0, 'zone-pavillon', 7.0); self.solide(-73.85, 128.2, 5.75, 1.7, 'zone-pavillon', 7.0)
         for y, e in RAMPES: self.rampe(y, e)
-        super().immeubles_pierre()
+        self.nus = []; super().immeubles_pierre(); F = self.FA; garde = F.vitrines, F.coin, F.isole, F.nu; F.vitrines, F.coin, F.isole, F.nu = [], False, False, None
+        for k, (x0, y0, x1, y1, nx, ny, h) in enumerate(self.nus):                    # T1060 : les murs de cour que le relevé laissait nus (`pan_nu`)
+            L = math.dist((x0, y0), (x1, y1)); F.rangee(x0, y0, x1, y1, nx, ny, 'N', 0, 200 + k, (0, 0), maisons=[(0.0, L, h, k % 3)], toit=min(9.0, L))
+        F.vitrines, F.coin, F.isole, F.nu = garde
 
     # --------------------------------------------------------------- sol
     def hors_chaussee(self): return ~self.p.chaussee & ~self.trou

@@ -2,7 +2,7 @@
 // personne n'allait ; quand un lieu s'ouvre à cet endroit, ce dessin barre la rue et on passe au travers. Rien ici ne dépend d'un lieu.
 import fs from 'node:fs';
 import { GARDE } from '../../src/zones/annexes';
-import { boiteAire, cleAnnexe, nomPaquet, paquetAnnexe } from '@shared/zones';
+import { ZONES, CARREFOURS, NIVEAU, porteEntre, boiteAire, cleAnnexe, nomPaquet, paquetAnnexe } from '@shared/zones';
 import { deBase64, decompresser, lirePaquet } from '../../src/zones/paquet';
 
 /** Un mur : dans un maillage de ce nom, dressé, plus large et plus haut qu'un meuble, à hauteur d'homme. */
@@ -42,6 +42,17 @@ function coupeHaute(t) {
 }
 const dans = (b, x, y, m) => { const dx = x - b.x, dy = y - b.y, c = b.ca ?? 1, s = b.sa ?? 0; return Math.abs(dx * c + dy * s) <= b.hw - m && Math.abs(dy * c - dx * s) <= b.hh - m; };
 const plein = (s, x, y) => (s.r !== undefined ? Math.hypot(x - s.x, y - s.y) < s.r + 0.3 : dans(s, x, y, -0.3));
+
+/** T1101 : quand le jeu dessine-t-il `a` et `v`, mon joueur dans `v` (zones.ts, `dessiner`) ? null : directement (porte commune, ou deux sorties
+ *  de la place) ; sinon les carrefours qui les réunissent, eux-mêmes alors dessinés ; aucun : jamais ensemble. */
+export function carrefoursEntre(a, v) {
+  const i = ZONES.findIndex(z => z.nom === a), j = ZONES.findIndex(z => z.nom === v);
+  if (porteEntre(i, j) >= 0 || (NIVEAU[i] === 1 && NIVEAU[j] === 1)) return null;
+  return ZONES.filter((z, h) => [i, j].every(k => k === h || CARREFOURS[h].includes(k))).map(z => z.nom);
+}
+
+/** Ce qui reste des murs de `A` chez `V` quand le carrefour `H`, qui les fait dessiner ensemble, est montré lui aussi. */
+export const resteAvec = (A, V, H) => mursDansLaRue({ ...A, murs: A.murs.filter(w => w.voisin !== H.cat.nom && !H.cat.remplace.includes(`zone-${A.cat.nom}-${w.nom}`) && !(A.cat.parent === H.cat.nom && A.cat.repli?.includes(w.nom))) }, V);
 
 /** Murs du lieu `A` debout là où l'on marche dans le lieu `V` ouvert, les deux montrés : { maillage: { points, x: [min, max], y: [min, max] } }.
  *  Ce que le jeu ôte alors ne compte pas : pièces que `V` remplace, vue lointaine de `A` vers sa parente, bouts de `A` rendus à `V`. */
