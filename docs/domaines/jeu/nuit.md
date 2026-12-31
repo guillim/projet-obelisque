@@ -32,6 +32,7 @@ The cabins, the door sequence and what the festival night adds to play. Look of 
 - secret passage, in `shared/` (T64): `passage.ts` (the cabins' layout, the secret cabin, door reach, sequence steps; read by `world.ts` to make the cabins solid) , `mosaique.ts` (the mosaic's outline, picture, place, collision circles, button reach, light sequence), `playa.ts` (elephants and fireworks: track, stride, flames, shell calendar), `festival.ts` (T64c: the night pieces' places and solid circles, added to `STATICS` at night only; flame timing with the grand finale, arm and ride motion, LED bike loops) and `drones.ts` (T64c: the drone dragon every 90 s — schedule, shape, position and colour of each drone)
 - the rainbow cube of the night, in `shared/` (T64d): `cube.ts` (place, cells and the two stairs, solid boxes with their heights added to `STATICS` and `SOLIDS` at night only, the techno's clock and sections, the light that follows it, the sound level by distance)
 - `jeu/cube.ts` (T64d: per-frame clock and sound level of the cube, who is moved out when it appears, the camera pulled in only where the cube hides the player) and `techno.ts` (T64d: the night's techno, held voices and their scheduling)
+- `jeu/envol.ts` (L'Envol: who stands in its footprint when the night arrives is moved to the nearest edge; look in `decor/mondes.md`)
 
 ## Checks
 

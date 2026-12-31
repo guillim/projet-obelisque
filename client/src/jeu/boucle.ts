@@ -30,6 +30,7 @@ import { syncNet } from './reseau';
 import { concertClock } from './foule';
 import { noterLieu, preparerLieu, reprendreLieu } from './souvenir';
 import { imageCube } from './cube';
+import './envol';   // l'Envol : qui est dans son emprise à l'arrivée de la nuit en est sorti
 
 let acc = 0;
 export function setAcc(v: number): void { acc = v; }

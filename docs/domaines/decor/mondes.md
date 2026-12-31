@@ -17,6 +17,7 @@ Scenery that exists only in the night of the passage or in the Christmas world, 
 - **Mosaic back (T443; `decor/mosaique.ts`):** pale render on a galvanised frame, at most 17 cm behind the wall's axis (its solid circles are 32 cm).
 - **Christmas fir (T296; `decor/noel-objets.ts`).** Two meshes of its own: `noel-sapin` (snow pads, undersides, core: 5,710 triangles on `nu(vcSmooth)`, a copy **without** the snowy variant: the snow is a shape here) and `noel-sapin-aiguilles` (palms, curtains, tassels: 5,520 triangles, unlit, alpha-tested with alpha to coverage, two-sided, drawn after everything opaque; vertex colour is the light). Tiers `SAPIN_V`, first tier at 3.2 m. One 256 × 256 picture `texAiguilles`, its levels by `mipsDecoupe` (shared with the leaf cards: alpha rescaled per level so the cut-out keeps its coverage). 312 garland lamps sit on the boughs and warm the vertices near them (`som`). How it opens before the camera: `camera.md`.
 - **Frozen fountains** (`geler`) and the way back to day values: `sculpture.md`. Frost on trees: `arbres.md`. Christmas ivy: `bords.md`.
+- **L'Envol, the winged statue of light (owner spec, 30 Dec; `shared/envol.ts`, `decor/envol.ts`, `jeu/envol.ts`).** Festival night only: a 10 m dancer-bird in near-black sheet metal lit from inside through slits. No draw call, program or texture of its own: the metal joins `festival-corps` (`vcSmooth`), the slits `festival-lumieres`. Solid: three circles (tag `envol`, height 3.3), added and removed with the night by `poserEnvolNuit`, not in `PIECES_FESTIVAL`. Hidden from the night arrival spot and the passage cabin.
 
 ## Limits
 
@@ -46,6 +47,7 @@ Scenery that exists only in the night of the passage or in the Christmas world, 
 - `decor/betes.ts` (animals and skating snowmen of the Christmas rink: one instanced mesh per species, not drawn beyond 80 m), `decor/traineau.ts` (Santa's sleigh and reindeer, passenger seat on the left) and the rink in `decor/noel-objets.ts` (`patinoire`, `alentours`: snow bank, canes, strings of lights up to the obelisk, snowflake of light, ice statues, nutcrackers, lanterns) and `decor/noel.ts` (`croissants`: the ice over the carriageway, on the ground's own material and picture)
 - `decor/noel-objets.ts` (T296: the great fir's two meshes `Sapin`, its settings `SAPIN_V`, the cylinders `SAPIN_VUE` laid for the camera rule, the needle picture `texAiguilles`); `decor/devant.ts` also holds `emporte` (what stands on an opened object) and the opt-in of fixed transparent decals (`userData.devant = true`).
 - `neige.ts` (snow and ice laid on the existing scenery by a variant of each lit material, `#ifdef NEIGE`, worn only inside the Christmas world: by day and at the festival no program holds a line of it; `accorder` puts a material posed on the way in the right variant, `nu()` gives a material without it) and `equipement.ts` (instanced skates, skis, poles, rifle, hats, scarves, snowmobile, ice around the cars, ground chevrons of the biathlon)
+- `envol.ts` (shared/; L'Envol: place, heading, solid circles, `poserEnvol`, `sousEnvol`, `horsEnvol`) and `client/src/decor/envol.ts` (its metal and slits, `poserEnvolNuit`, the arrival hook)
 
 ## Checks
 
@@ -55,3 +57,4 @@ One line per test; what each proves in full: `histoire/mondes.md`, "Checks".
 - `t255.test.ts` in vitest (T255: see `lumiere.md`; here the far windows on their tile, the lamp triangles copied from named meshes only, the pool mesh carrying them when it receives the scene).
 
 History, measurements and replaced versions: `histoire/mondes.md` (search it, do not read it whole).
+- `envol.test.ts` (L'Envol: placement checks of its three circles, same day crowd after ten nights, round trips leave nothing) and `node test/envol.mjs [built folder]` (views and costs; rendering: owner's yes)

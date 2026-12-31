@@ -6,6 +6,7 @@
 //    image. Une lampe se reflète sur la ligne qui va d'elle à l'œil : dans ce repère, un trait vertical. Couleur : ces traits, pour toutes
 //    les lampes à la fois ; alpha : la lumière des phares. Une seule lecture par pixel, quel que soit le nombre de lampes et de voitures.
 // Le jour et à Noël, `uSolNuit.w` vaut 0 : le nuanceur saute tout le bloc, l'image est la même au bit près.
+import { ENVOL } from '@shared/envol';
 import * as THREE from 'three';
 import { WORLD } from '@shared/world';
 import { CUBE, lumiereCube, onde, type Onde } from '@shared/cube';
@@ -23,11 +24,12 @@ export const SOL_NUIT = {
 /** T430 : la glace de Noël. `vide` : lumière des phares que la glace diffuse dans son épaisseur. */
 export const SOL_NOEL = { phare: 1.5, reflet: 2.6, vide: 0.22, lampe: [1, 0.52, 0.2] } as const;
 /** Sources du festival (repère du jeu, hauteur z, demi-largeur) : lumière au sol, distance (m) où il en reste la moitié, reflet. */
-const FEU = 2, CUBES = 3;
+const FEU = 2, CUBES = 4;
 const SOURCES = [
   { x: 71, y: -77, z: 4.5, l: 3.2, sol: [1.25, 0.34, 0.5], mi: 8, k: 3.2 },
   { x: 40, y: -30, z: 3, l: 1.6, sol: [1.2, 0.14, 1.05], mi: 7, k: 1.6 },
   { x: PIEUVRE.x, y: PIEUVRE.y, z: 8, l: 1.5, sol: [1.0, 0.34, 0.06], mi: 8, k: 1.4 },
+  { x: ENVOL.x, y: ENVOL.y, z: 4.5, l: 2, sol: [1.15, 0.5, 0.1], mi: 6, k: 1.6 },   // l'Envol : le reflet doré de la statue sur la pierre mouillée
   ...[-1, 0, 1].map(c => ({ x: CUBE.x + c * 2.6, y: CUBE.y - c * 2.6, z: 4, l: 1.5, sol: [0.12, 0.3, 0.6], mi: 8, k: 2 })),
 ];
 
