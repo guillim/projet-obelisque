@@ -23,3 +23,4 @@ import './neige-butte';
 import './descente';
 import './arc';
 import './esquiver';
+import './levriers';

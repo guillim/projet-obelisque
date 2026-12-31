@@ -1,0 +1,35 @@
+# Game: greyhound races on the Invalides esplanade (T1300)
+
+Owner, 31 Dec: greyhound races on the Invalides, everything invented; players bet on dogs with funny names, with odds; a tiercé among ten dogs; the result is drawn first, with chances faithful to the odds, and the picture makes the suspense (overtakings, falls, "whatever is fun"). **Play money only** ("croquettes"), kept in the device: nothing is bought, sold or exchanged, and no race copies a real dog, track or bookmaker.
+
+## The loop
+
+One race every 100 s, the same for everybody (`HORAIRE`, from the wall clock): parade and bets 0 to 42 s, boxes, start at 50 s, 1.5 laps (382 m, 27.4 s, the finish in slow motion), result at 82.5 s, back to the kennel. On foot in front of the counter the shared use button reads PARIER (`ajouterUsageMonter`, no new button); QUITTER gives the control back at once.
+
+## Rules in force
+
+- **The draw comes first.** `partants(n)` gives ten dogs out of forty, their strength and odds from the race number alone; `arrivee(n)` draws the finish by those same strengths (each place in proportion to the strength of those left); `ecrireCourse(n)` then writes a run whose finish is that one, always. Never change the run without the test "l'arrivée est celle qui a été tirée".
+- **Odds** pay `RENDU` (92 %) of the fair price, rounded: win, place (first three), tiercé in order or not. A tiercé pays `PLAFOND` times at most. The odds change at each race.
+- **Suspense is written, not random at screen time**: about ten changes of leader, the winner hidden behind four or five dogs 5 s before the line, the first three close together.
+- **Incidents never cheat the draw**: a fall, a pee, a wrong way, a sit-down only happen to dogs drawn last (8th to 10th); a stumble may hit a top-three dog, who recovers. A dog that falls always gets up and finishes: nobody is hurt.
+- **Purse** (`obelisque.levriers.1`): 200 to start, stakes 10, 50, 100 or all, five bets per race; under 10 with no bet running, 100 are given. Bets settle once, by race number, even after a reload.
+- **`shared/levriers.ts` is pure and deterministic**: two phones see the same race with no server message.
+- **TV direction** (`levriers-vue.ts`, `choisirPlan`): boxes, side, front, high, incident, line, winner; VUE rides behind my dog. The view-opening rule is off while the TV is on (`viserSujet(…, false)`).
+- The decor hangs on the place `esplanade` through `completerZone`; it lives and leaves with it. Its solids are `solidesLevriers()`: no rail crosses the track.
+- Names, dogs and the counter clerk are invented. A new name: no brand, no real person, funny, readable by a child.
+
+## Files
+
+- `shared/levriers.ts` (track, stable, odds, draw, written run, clock, solids)
+- `client/src/decor/levrier.ts` (the ten dogs in one mesh, numbered vests, the sausage lure), `client/src/decor/levriers.ts` (track, rails, arch, kennel, counter, board, boxes)
+- `client/src/jeu/levriers.ts` (the race at each frame), `jeu/levriers-bourse.ts` (purse), `jeu/levriers-vue.ts` (screens, commentary, cameras), `jeu/actions/levriers.ts`, `client/src/audio-levriers.ts`
+
+## Checks
+
+- `client/test/levriers.test.ts`: odds against 60,000 draws, order kept, suspense, incidents, no dog out of the track or through another, no jump over the 100 s, solids off the track, purse.
+- `client/test/levriers.mjs` (step `levriers`): the real buttons, two bets paid, the next race, control given back, budgets. `COURSE=<number>` picks a race, an argument `47,53,60.5` the seconds photographed (`qa/levriers/`).
+
+## Known limits
+
+- Other players' bets are not shown. Dogs can brush each other for a few frames (about 5 a race).
+- Not tried on an iPhone.

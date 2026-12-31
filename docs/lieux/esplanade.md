@@ -28,3 +28,7 @@ Esplanade des Invalides : relevé (T784), dessiné en cinq étapes (T785, 29 dé
 - **Mesuré** (v12 → v13) : 2 052 148 → 2 054 928 octets (42 224 sous la limite), 58 691 → 58 948 triangles, 39 appels ; `bourbon` v15 1 547 964 octets (−2 400), `invalides` v10 1 472 732 (−176).
 - **Non vérifié** : iPhone, temps d'image, suites de rendu.
 - **Essai** : `t1060-bateaux`, rouge sur les paquets d'avant.
+
+## Le cynodrome (T1300, 31 déc.)
+
+Sur la pelouse ouest, posé par `completerZone('esplanade')` : piste ovale, guichet, tableau des cotes, chenil. Le paquet du lieu n'a pas changé. Règles, fichiers et essais : `docs/domaines/jeu/levriers.md`.

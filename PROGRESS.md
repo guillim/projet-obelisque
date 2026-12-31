@@ -12443,3 +12443,15 @@ Résultat et chiffres : `docs/lieux/garnier.md` et `docs/lieux/fayette.md`, sect
 - **Écart restant à la porte `opera` / `garnier`** : les deux paquets dessinent les mêmes immeubles avec d'autres colonnes de l'atlas, avant comme après.
 - Deux constructions identiques à l'octet pour les quatre paquets.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1300 : les courses de lévriers des Invalides (31 décembre)
+
+Règles, fichiers, essais, limites : `docs/domaines/jeu/levriers.md`. Ici, ce qui a été appris.
+
+- **Tirer d'abord, écrire ensuite.** L'arrivée est tirée selon les forces des chiens (celles qui font les cotes), puis la course est écrite à rebours : chaque chien reçoit son heure de passage, et des coups de rein et de mou qui s'annulent avant la ligne. Les doublements sont donc libres sans jamais trahir le tirage.
+- **Les bêtises vont aux derniers tirés** : une chute coûte du temps, elle ne peut tomber que sur qui en a à perdre. Seul le trébuchement touche les premiers.
+- **Un maillage mobile ne se dessine pas s'il manque dans `mailles`** : `mobiles` ne fait que marquer ceux dont la vue est réglée ailleurs (première image : une course sans chien).
+- **Caméra qui ne suit plus le joueur** : l'ouverture du décor devant lui faisait un trou dans le guichet ; `viserSujet(…, false)` la suspend.
+- **Classes d'une lettre** dans une feuille de style de page : elles attrapent celles du jeu (`.g`, `.m`). Préfixées `lv-`.
+- **Essai plus court** : la partie reprend sur l'esplanade (`obelisque.lieu`), en petite fenêtre pendant le chargement ; marcher depuis la place dépassait 100 s.
+- Non fait : iPhone.
