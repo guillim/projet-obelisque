@@ -58,7 +58,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1243 | Butte Montmartre : relevé et brouillon du lieu `butte` | review | builder-simple | `docs/details-butte.md`, `tools/lieux/butte/`, commerces. Volumes et relief repris par T1244. Teintes et commerces non vérifiés sur photo. |
 | T1242 | Basilique du Sacré-Cœur (PR 453, OrqueStoique21) | review | builder-gameplay | `commun/sacre_coeur.py`, posée dans `butte` par T1244 (`docs/details-sacre-coeur.md`, §14). Reste : l'image par seconde, le relevé (B1649), les sculptures (B1650). |
 | T1244 | Butte Montmartre : sol, relief, murs, marches de `butte`, basilique posée | review | builder-visual | Hors jeu. On monte de la place Saint-Pierre au porche (49 m) et on redescend, par chaque volée et chaque allée : `client/test/t1244-butte.test.mjs`. 32 978 triangles de près sans la basilique, 22 appels, textures 19,9 Mio. Reste : funiculaire, halle, carrousel (T1245), panorama, ski ; `proto` et serveur avant d'ouvrir. Image par seconde et iPhone non mesurés. Détail : `docs/details-butte.md`, `PROGRESS.md`. |
-| T1248 | Butte : règle de la descente à ski sur bosses (`shared/bosses.ts`), épreuve `bosses`, record | review | builder | Règle seule, rien dans le jeu : branchement et interface dans `docs/domaines/jeu/bosses.md`. Robots : parfait 100 sur 100 en 22 s, rien touché 0 ; plancher 17 s. Limites : jamais joué par une personne ; le saut 2 vole 4 à 6 m, sans franchir toute la terrasse. |
+| T1248 | Butte : règle de la descente à ski (`shared/bosses.ts`), épreuve `bosses` | review | builder | Rien dans le jeu : `docs/domaines/jeu/bosses.md`. Jamais joué par une personne. |
 | T1226 | Pigeons de la place redessinés : forme lisse, plumages, pattes, ombre au sol, vrais battements d'ailes (propriétaire, 31 déc.) | review | builder | `pigeons-dessin.ts`. 306 triangles sous 13 m, 82 au-delà (24 avant) ; + 1 appel au plus, 0 dans la vue de départ ; page + 6,3 Ko ; 124 programmes, inchangé. Non mesuré : temps d'image. Limites : pas d'ombre des arbres ou des monuments sur les oiseaux ; ils peuvent passer tout près de la caméra à l'envol. Suite : plus d'objet créé par image, fin de la suite sans chute. Reste : vue sur iPhone |
 
 ## Rues en cours
@@ -280,8 +280,8 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1624 | (T1202) `lieu-*.test` : le temps est dans le banc `client/test/lieu/` (`poser` 18 % sur `lieu-1`, puis `camera`, `arrets`, `tri` au profil) : calculs répétés à retirer. |
 | B1646 | (T1240) Ombre du soleil, ombre et caméra des voitures, contact au pied des murs et corps couchés ignorent le relief d'un lieu (liste : `PROGRESS.md`, T1240). |
 | B1653 | (T1244) Butte, voies restées fermées : rue Azaïs, escaliers à l'est du square (x > 69), bouts de la rue du Cardinal-Dubois et de la place. |
-| B1661 | (T1248) Butte : brancher la descente à ski au jeu (maillage de neige, filets, CHAUSSER et boutons, caméras, pose, sons, carton, trace et record, planche des records), selon `docs/domaines/jeu/bosses.md`. |
-| B1662 | (T1248) Descente à ski : régler à la main après branchement (durée, vitesses, envol du saut 2 qui ne franchit pas toute la terrasse, hauteur du tremplin sur le grand mur, 10,7 m de neige). |
+| B1661 | (T1248) Brancher la descente à ski au jeu (`docs/domaines/jeu/bosses.md`). |
+| B1662 | (T1248) Régler la descente à la main (durée, saut 2 court). |
 | B1651 | (T1243) Butte : replier la carte peinte de la butte (`CASE.butte`, `lointain.ts`) quand on s'y tient, et poser une nappe de toits au sud du parvis (`docs/details-butte.md`). |
 | B1652 | (T1243) `strictes.md` §3 ne cite pas la Licence Ouverte 2.0 (IGN RGE ALTI, BD TOPO) : à ajouter et créditer au README quand le relief entre en jeu. |
 | B1649 | (T1242) Sacré-Cœur : relever au LiDAR HD de l'IGN les axes des coupoles, les étages du campanile, le chevet et les toits, aujourd'hui posés à l'estime (`docs/details-sacre-coeur.md`, §14). |
