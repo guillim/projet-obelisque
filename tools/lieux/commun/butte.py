@@ -14,6 +14,7 @@ import butte_plan as BP
 import facades as FC
 import maisons as MA
 import rivoli as RV
+import sacre_coeur as SC
 import zones_royale_platanes as PL
 from brouillon import VOILE
 from copies import modele
@@ -27,6 +28,7 @@ from zones_outils import SH, Maille, ReliefRenvoi, trancher
 ICI = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'butte')
 MUR, COURONNE, MARCHE, CONTRE = (201, 191, 168), (214, 206, 186), (198, 191, 175), (164, 156, 139)
 PELOUSE, DALLE, BITUME, PAVE, TERRASSE = (150, 172, 84), (196, 188, 170), (92, 93, 96), (148, 143, 134), (226, 212, 176)
+LOIN_BASILIQUE = 110                            # m : au-delà, 4 552 triangles au lieu de 16 000
 DEPASSE = 0.088                                 # un limon dépasse la pente du pied de moins que la tolérance de 9 cm
 
 
@@ -223,8 +225,8 @@ class Butte:
     def grand_mur(self, ua, ub, v, cote):
         """Le grand mur sous la terrasse : soubassement, pilastres, arcades aveugles et corniche, tous peu saillants (le pied s'arrête à 42 cm du mur)."""
         bas, h = cote(0.5, -1), cote(0.5, 1); Q = self.Q; n = 9; w = (ub - ua) / n
-        Q.bloc(ua, v - 0.18, ub, v, bas - 0.3, bas + 0.8, COURONNE, 'hsoe'); Q.bloc(ua, v - 0.22, ub, v, h - 0.55, h - 0.1, COURONNE, 'hsboe')
-        for i in range(n + 1): u = ua + w * i; Q.bloc(max(ua, u - 0.55), v - 0.3, min(ub, u + 0.55), v, bas - 0.3, h - 0.1, COURONNE, 'soe')
+        Q.bloc(ua, v - 0.12, ub, v, bas - 0.3, bas + 0.8, COURONNE, 'hsoe'); Q.bloc(ua, v - 0.16, ub, v, h - 0.55, h - 0.1, COURONNE, 'hsboe')
+        for i in range(n + 1): u = ua + w * i; Q.bloc(max(ua, u - 0.55), v - 0.2, min(ub, u + 0.55), v, bas - 0.3, h - 0.1, COURONNE, 'soe')
         for i in range(n):
             c = ua + w * (i + 0.5); r = 1.9; zb, zs = bas + 0.8, bas + 4.6; arc = [(c + r * math.cos(math.pi * j / 8), v - 0.02, zs + r * math.sin(math.pi * j / 8)) for j in range(9)]
             # fond de l'arcade, dans l'ombre de son propre arc
@@ -236,11 +238,11 @@ class Butte:
 
     # -------------------------------------------------------------- bords du sol praticable
     def bords(self):
-        """Contour de la réunion des boîtes de l'aire : [(a, b, normale vers le dehors)], par pas de 1 m."""
+        """Contour de la réunion des boîtes de l'aire : [(a, b, normale vers le dehors)], par pas de 10 cm."""
         r = []
         for x0, y0, x1, y1 in BP.AIRE:
             for a, b, n in (((x0, y0), (x1, y0), (0, -1)), ((x1, y0), (x1, y1), (1, 0)), ((x0, y1), (x1, y1), (0, 1)), ((x0, y0), (x0, y1), (-1, 0))):
-                L = math.dist(a, b); m = max(1, round(L)); P = [(a[0] + (b[0] - a[0]) * i / m, a[1] + (b[1] - a[1]) * i / m) for i in range(m + 1)]; cours = None
+                L = math.dist(a, b); m = max(1, round(L * 10)); P = [(a[0] + (b[0] - a[0]) * i / m, a[1] + (b[1] - a[1]) * i / m) for i in range(m + 1)]; cours = None
                 for p, q in zip(P, P[1:]):
                     libre = not BP.dans_aire((p[0] + q[0]) / 2 + n[0] * 0.2, (p[1] + q[1]) / 2 + n[1] * 0.2)
                     if libre: cours = [cours[0] if cours else p, q]
@@ -265,7 +267,8 @@ class Butte:
             if n == (0, 1) and y == 162.5: continue
             if n == (-1, 0) and x == -31: a = (a[0], max(a[1], 109)) if b[1] > 109 else None
             if a is None: continue
-            if n == (0, 1) and y == 176.5: self.seuil(a, b); continue
+            if n == (0, 1) and y == 178.2 or n[0] and abs(x) == 12.4: continue
+            if n == (0, 1) and y == 176.5: a, b = ((-18.5, y), (-12.9, y)) if x < 0 else ((12.9, y), (18.5, y))
             if abs(x) == 18.5:
                 f = lambda t: float(self.H(x + n[0] * 0.2, a[1] + (b[1] - a[1]) * t)) + 0.05; self.balustrade((x + n[0] * 0.2, max(a[1], 163)), (x + n[0] * 0.2, b[1]), f); continue
             self.grille(a, b, n)
@@ -277,9 +280,16 @@ class Butte:
 
     def pilier(self, u, v): z = float(self.H(u, v)); self.Q.bloc(u - 0.35, v - 0.35, u + 0.35, v + 0.35, z - 0.3, z + 2.3, MUR, 'snoe'); self.P.bloc(u - 0.45, v - 0.45, u + 0.45, v + 0.45, z + 2.3, z + 2.5, COURONNE, 'hbsnoe'); self.solide(u, v, 0.35, 0.35, 'zone-borne', z + 2.5)
 
-    def seuil(self, a, b):
-        """Banc de pierre au pied de la basilique : provisoire, il s'en va avec elle (T1242)."""
-        z = BP.HAUT; self.Q.bloc(a[0], a[1] + 0.05, b[0], a[1] + 0.6, z - 0.1, z + 0.46, COURONNE, 'hsnoe')
+    # -------------------------------------------------------------- basilique
+    def basilique(self):
+        """T1242, zéro au sol du porche. Ses murs et ses piles arrêtent ; les échiffres aussi, et le bout du porche a sa balustrade."""
+        x, y, rot = BP.POSE_BASILIQUE; z = BP.PORCHE; poser = lambda a, b, hw, hh, tag, h, *t: self.solide(a, b, hw, hh, tag, z + h, *t)
+        self.B = SC.Basilique(self.O, *self.rl.lieu(x, y), math.radians(rot) - self.rl.a, z=z, poser=poser).batir(); self.B.solides()
+        # les vantaux, à 178,4, puis les piédroits qui avancent entre les trois portes et de part et d'autre
+        self.solide(0, 178.6, 12.8, 0.4, 'zone-facade', z + 5)
+        for u, v, hw in ((-2.6, 177.5, 1.0), (2.75, 177.5, 1.05), (-8.3, 177.05, 1.25), (8.4, 176.8, 1.3)): self.solide(u, (v + 178.6) / 2, hw, (178.6 - v) / 2, 'zone-facade', z + 5)
+        for s in (-1, 1):
+            self.long_solide((s * 12.45, 166.1), (s * 12.45, 178.4), 0.42, 'zone-muret', lambda t: z - 1.3 + 1.8 * min(1, t * 2.7), 2.0); self.balustrade((s * 10.6, 178.2), (s * 12.1, 178.2), lambda t: z)
 
     # -------------------------------------------------------------- maisons du pourtour
     def maisons(self):
@@ -324,8 +334,8 @@ class Butte:
             h = 7.5 * ech; du, dv = SH[0] * SH[2] * h, SH[1] * SH[2] * h; pente = (float(self.H(u + du * 0.7, v + dv * 0.7)) - z) / h; f = 1 / (1 + max(-0.6, pente)) if pente > -0.6 else 2.0
             for k, c in ((0.75, 3.4), (1.0, 3.8), (1.25, 3.0)): self.taches.append(('d', u + du * f * k, v + dv * f * k, c * ech / 0.8, 0.72))
 
-    LAMPES = [(-21.6, -31), (6.2, -30), (15.8, -30), (32, -30), (-8.4, 10.4), (18, 10.4), (-7.4, 21.4), (29.4, 21.4), (-8.4, 50), (30.4, 50), (-22.6, 80.6), (0.4, 95.2), (17.6, 95.2), (38, 80.6), (-23, 106.8), (0.2, 107.4), (18.4, 107.4), (38, 106.8), (-40, 118.6), (-14, 126.6), (10, 128.6), (34, 128.6),
-              (-32, 160.8), (-13.2, 160.8), (13.2, 160.8), (41, 160.8), (-20, 148.6), (24, 148.6), (-55, -39.4), (-20, -39.4), (17.5, -39.4), (44, -40.2), (-36, -15)]
+    LAMPES = [(-21.6, -31), (6.2, -30), (15.8, -30), (32, -30), (-8.4, 10.4), (18, 10.4), (-7.4, 21.4), (29.4, 21.4), (-8.4, 50), (30.4, 50), (-22.6, 83.6), (0.4, 95.2), (17.6, 95.2), (37.6, 83.6), (-23, 106.8), (0.2, 107.4), (18.4, 107.4), (38, 106.8), (-40, 118.6), (-14, 126.6), (-3, 128.6), (34, 128.6),
+              (-32, 160.8), (-13.6, 160.4), (13.6, 160.4), (41, 160.8), (-20, 148.6), (24, 148.6), (-55, -39.4), (-20, -39.4), (17.5, -39.4), (44, -40.2), (-36, -15)]
     BANCS = [(-20.2, -10, 0), (-20.2, -18, 0), (44.2, -10, 180), (44.2, -18, 180), (-7.2, 21.3, -90), (28.4, 21.3, -90), (-22.8, 86, 0), (-22.8, 91, 0), (37.8, 86, 180), (37.8, 91, 180), (-16, 107.2, -90), (-10, 107.2, -90), (22, 107.2, -90), (30, 107.2, -90), (-26, 161, -90), (-19, 161, -90), (20, 161, -90), (34, 161, -90), (-8, -27.2, 90), (24, -27.2, 90)]
     # répartis sur toute la montée ; cap en degrés
     GENS = [(-30, -45, 20), (12, -46, 200), (40, -44, 90), (-48, -28, 60), (10, -31, 90), (-18, -10, 80), (30, -20, 140), (2, 6, 90), (24, 4, 0), (2, 19, 90), (20, 18, 270), (0, 50, 90), (24, 49, 200), (-10, 84, 60), (20, 88, 250), (31, 92, 120), (-12, 103, 270), (6, 105, 270), (26, 102, 260),
@@ -334,7 +344,6 @@ class Butte:
     def meubler(self):
         for u, v in self.LAMPES:
             z = float(self.H(u, v)); self.poses['lampe'] += [u, z, -v, 0.0, 1.0]; self.solide(u, v, 0.14, 0.14, 'zone-reverbere', z + 3.0)
-        for u, v0, v1 in ((-57.5, 8.2, 9.8), (-57.5, 53.5, 57.5)): pass
         for v in (7.0, 20.9, 42.9, 54.2, 69.9, 93.9): z = float(self.H(-57.5, v)); self.poses['lampe'] += [-57.5, z, -v, 0.0, 1.0]; self.solide(-57.5, v, 0.14, 0.14, 'zone-reverbere', z + 3.0)
         for u, v, c in self.BANCS:
             z = float(self.H(u, v)); a = math.radians(c); self.poses['banc'] += [u, z, -v, a, 1.0]; ca, sa = abs(round(math.cos(a))), abs(round(math.sin(a)))
@@ -385,11 +394,11 @@ class Butte:
             s = (u[j] - u[i]) * (v[k] - v[i]) - (u[k] - u[i]) * (v[j] - v[i]); m.idx += [i, j, k] if s > 0 else [i, k, j]
         # 8 cm sous un limon, 3 cm sous un mur : le bord de la coupe reste caché
         trous = [(q[0] + 0.08, q[1] + 0.02, q[2] - 0.08, q[3] - 0.02) for q in BP.VOLEES] + [(min(p[0], p[2]) - 0.47 * (p[0] == p[2]), min(p[1], p[3]) - 0.47 * (p[1] == p[3]), max(p[0], p[2]) + 0.47 * (p[0] == p[2]), max(p[1], p[3]) + 0.47 * (p[1] == p[3])) for p in BP.MURS if p[4] != 'biais']
-        return percer(m, trous)
+        return percer(m, trous + [(-12.75, 170.4, 12.75, 178.4)])
 
     # -------------------------------------------------------------- le paquet
     def construire(self):
-        self.maisons(); self.murs(); self.volees(); self.clore(); self.arbres(); self.meubler(); self.feuille(); nom = self.nom
+        self.maisons(); self.basilique(); self.murs(); self.volees(); self.clore(); self.arbres(); self.meubler(); self.feuille(); nom = self.nom
         sol = self.sol(); mailles = [dict(nom='%s-sol-%s' % (nom, k), mat='z-sol', m=m, ombre=1) for k, m in zip('ab', trancher(sol, 'y', 88.0)) if m.tri()]
         textures = self.Fe.rendre(); mats = [dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=self.st.get('sel', 1))]
         mailles += self.FA.mailles(nom); textures += self.FA.textures(); mats += self.FA.mats()
@@ -398,8 +407,8 @@ class Butte:
         mailles += [dict(nom='%s-platanes-%s' % (nom, c), mat='z-feuilles', m=q) for c, q in zip('ab', trancher(self.H_, 'y', 88.0))]
         textures += [dict(nom='feuilles', l=PL.L_AT, h=PL.H_AT, c=0, data=PL.atlas()[0], rep=0, aniso=4, srgb=1, type='image/webp'), dict(nom='ecorce-platane', l=PL.COTE_EC, h=PL.COTE_EC, c=1, data=PL.ecorce(), rep=1, aniso=4)]
         mats += [dict(nom='z-feuilles', base='ajoure', tex={'map': 'feuilles'}), dict(nom='z-platane', base='bois-arbre', tex={'uEcorce': 'ecorce-platane'}, uni={'uEcHaut': PL.HAUT_EC})]
-        mailles += [dict(nom=n, mat='z-platane', m=m, modele=True) for n, m in PL.bois()] + [modele('lampe', 'vcFlat-efface', lampe), modele('lampe-loin', 'vcFlat-efface', lampe_loin), modele('banc', 'vcFlat', banc)]
-        copies = [dict(nom='platanes', modele='platane', mat='z-platane', niveaux=PL.NIVEAUX, poses=self.poses['platane']), dict(nom='lampes', modele='lampe', mat='vcFlat-efface', niveaux=[['lampe-loin', 45]], poses=self.poses['lampe']), dict(nom='bancs', modele='banc', mat='vcFlat', niveaux=[['', 90]], poses=self.poses['banc'])]
+        mailles += [dict(nom=n, mat='z-platane', m=m, modele=True) for n, m in PL.bois()] + [modele('lampe', 'vcFlat-efface', lampe), modele('lampe-loin', 'vcFlat-efface', lampe_loin), modele('banc', 'vcFlat', banc), dict(nom='basilique', mat='vcFlat', m=self.B.modele(), modele=True), dict(nom='basilique-loin', mat='vcFlat', m=self.B.loin().modele(), modele=True)]
+        copies = [dict(nom='platanes', modele='platane', mat='z-platane', niveaux=PL.NIVEAUX, poses=self.poses['platane']), dict(nom='lampes', modele='lampe', mat='vcFlat-efface', niveaux=[['lampe-loin', 45]], poses=self.poses['lampe']), dict(nom='bancs', modele='banc', mat='vcFlat', niveaux=[['', 90]], poses=self.poses['banc']), dict(nom='basilique', modele='basilique', mat='vcFlat', niveaux=[['basilique-loin', LOIN_BASILIQUE]], poses=self.B.poses())]
         for e in mailles:
             if not e.get('modele'): self.rl.maille(e['m'])
             e['plans'] = 1; f = e['mat'] == 'z-feuilles'; pas = {'position': 64 if f else 512, 'normal': 128, 'uv': 2048 if f else 8192, 'color': 64 if f else 256}
