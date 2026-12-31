@@ -12481,3 +12481,10 @@ Demande du propriétaire : la fiche du saut n'offre plus de remonter ; pour ress
 Seul autre retour au bord sans nouvelle montée, gardé (T1284, voulu) : page cachée pendant l'élan ou la chute, avant l'ouverture (`reprendreSaut`). Il permet de refaire un saut mal parti en changeant d'application.
 
 Aucun test de rendu : la fiche à un bouton n'a pas été vue à l'écran.
+
+## T1289 : sur la carte, « ? » tant qu'une activité n'est pas trouvée (31 décembre)
+
+- Demande du propriétaire : l'escalade de l'Arc et son saut sur la carte ; à la place de l'icône d'une activité (Concorde on Ice, Concorde Playa, Grand Prix, Base jump), un « ? » tant qu'on n'y est pas entré une fois.
+- `jeu/activites.ts` (nouveau) : mémoire `obelisque.activites` du téléphone ; trouvée dans `changerMonde` (les trois cabines) et au premier départ d'escalade. Joueurs d'avant : Arc (aide du mur lue ou record), on Ice (temps d'hiver), Grand Prix (seulement un temps encore en attente d'envoi), Playa (aucune trace : « ? » jusqu'à la prochaine visite).
+- Carte : `nomsCarte` retire nom et couleur ; un rond sans nom ne prend pas de place pour écrire, les autres repères ne bougent pas. « Base jump » : entrée `parachute` de `carte.reperes` de l'Étoile. Appui long : même arrivée sous le « ? » ; à l'Arc, au pied de la voie, ESCALADER offert.
+- Page : +1 955 octets (+710 environ compressée) sur `c8d162a54`.

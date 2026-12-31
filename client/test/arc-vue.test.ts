@@ -129,6 +129,7 @@ describe.each(MOMENTS)('sortir à tout moment : %s', (nom, aller_) => {
   });
 });
 describe('les autres fins', () => {
+  it('T1289 : le premier départ d\u2019escalade trouve l\u2019activité de la carte, et la garde', () => { auMur(); expect(localStorage.getItem('obelisque.activites')).toContain('parachute'); });
   it('le bouton commun ne prend ni voiture ni engin tant que le jeu tient', () => { auMur(); expect(V.usageEscalader.prend()).toBe(true); expect(V.usageEscalader.pret()).toBe(false); });
   it("la police qui tient refuse l'escalade ; de même loin du mur ou dos à lui", () => {
     Object.assign(moi(), pied(1)); h.jeu.police = true; pas(); expect(V.usageEscalader.pret()).toBe(false); expect(V.usageEscalader.prend()).toBe(false);

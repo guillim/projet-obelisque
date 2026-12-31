@@ -3,6 +3,7 @@
 // shared/arc.ts, les dessins dans arc-objets.ts et personnages/grimpeur.ts. Notice : docs/domaines/jeu/arc.md.
 import * as THREE from 'three';
 import { ARC, cibleSaut, CLE_RECORD_ARC, ESCALIER, EVT_GRIMPE, EVT_SAUT, FACES, H_MIN, lireRecordArc, MEDAILLES, mieuxArc, nouvelOu, REGLES_SAUT, voieSous, VOIES, type NoteSaut, type OuGrimpe, type Prise } from '@shared/arc';
+import { trouver } from './activites';
 import { hypot } from '@shared/maths';
 import { knockPed } from '@shared/peds';
 import { claqueVoile, coeurArc, elanArc, enfileSac, finSonArc, glisseArc, mainPierre, pierreFriable, sonArc, tasDeToile, touchArc } from '../audio-arc';
@@ -307,7 +308,7 @@ function prendre(): boolean {
   // le bouton commun ne prend ni voiture ni engin tant que je tiens le mur
   if (arcTient()) return true;
   const v = voieOfferte(); if (v < 0 || !escaladerArc(v, walker.x, walker.y)) return false;
-  if (batteEnMain()) lacheBatte(); pose = false; horloge = 0; gesteA = ''; setAbri(true); setVerrou(true); capVu = footYaw; marquer(v); ecran(); return true;
+  if (batteEnMain()) lacheBatte(); pose = false; horloge = 0; gesteA = ''; trouver('parachute'); setAbri(true); setVerrou(true); capVu = footYaw; marquer(v); ecran(); return true;
 }
 /** Le bouton du contexte, au pied d'une face (actions/arc.ts). */
 export const usageEscalader: UsageMonter = { pret: () => offerte >= 0 && !arcTient(), prend: prendre, libelle: () => t('escalader'), aria: () => t('escaladerAria'), icone: 'grimpe' };

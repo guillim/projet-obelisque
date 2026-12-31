@@ -7,8 +7,10 @@ import { STAGE } from '@shared/concert';
 import { TRUCK } from '@shared/camion';
 import { LOOP } from '@shared/looping';
 import { ARRET, COURSE, devantPorte, GIVREE, SECRETE, TOUTES_CABINES } from '@shared/passage';
+import { nouveauGrimpeur, piedVoie, VOIES, FACES } from '@shared/arc';
 import { hypot } from '@shared/maths';
-import { ALPHABET, FOND } from './carte-data';
+import { ALPHABET, FOND, REPERES } from './carte-data';
+import { estActivite } from './activites';
 
 export type Pt = [number, number];
 const ROT = ROT_DEG * Math.PI / 180, CR = Math.cos(ROT), SR = Math.sin(ROT);
@@ -40,12 +42,16 @@ function dansBoite([bx, by, w, h, a = 0]: readonly number[], x: number, y: numbe
 }
 /** T721 (owner, 28 déc.) : les deux entrées secrètes montrées sur la carte, chacune devant SA porte. Rien d'autre du secret n'y est. */
 export const ENTREES = [['playa', 'Concorde Playa', SECRETE], ['patin', 'Concorde on Ice', GIVREE], ['course', 'Grand Prix', COURSE]] as const;
-export const porteDe = (signe: string): { t: string; x: number; y: number; h: number } | null => {
+export const porteDe = (signe: string): { x: number; y: number; h: number } | null => {
+  // T1289 : l'Arc n'a pas de porte ; on arrive au pied d'une voie de la face des Champs-Élysées, face au mur
+  if (signe === 'parachute') { const p = { x: 0, y: 0 }, f = FACES[VOIES[0].face]; piedVoie(nouveauGrimpeur(0, 0, 0), p); return { ...p, h: Math.atan2(-f.ny, -f.nx) }; }
   const e = ENTREES.find(q => q[0] === signe); if (!e) return null;
-  const c = TOUTES_CABINES[e[2]]; return { t: e[1], ...devantPorte(c, ARRET), h: c.h + Math.PI };
+  const c = TOUTES_CABINES[e[2]]; return { ...devantPorte(c, ARRET), h: c.h + Math.PI };
 };
 /** Teinte du rond d'un repère (les autres : encre). */
-export const TEINTES: Record<string, string> = { playa: '#c2491d', patin: '#1f6fb5', course: '#b3262a' };
+export const TEINTES: Record<string, string> = { playa: '#c2491d', patin: '#1f6fb5', course: '#b3262a', parachute: '#6d3fa0' };
+/** T1289 : ce que porte le rond d'une activité pas encore trouvée, à l'encre et sans nom. */
+export const INCONNU = 'M8 8.5a4 4 0 1 1 6 3.5c-1.4.8-2 1.6-2 3.5M12 20v.5';
 /** Signes des repères : tracés sur une grille de 24, comme jeu/icones.ts. */
 export const SIGNES: Record<string, string> = {
   concert: 'M9 17V6l9-2v11M9 9l9-2M4.5 17a2.25 2.25 0 1 0 4.5 0 2.25 2.25 0 1 0-4.5 0M13.5 15a2.25 2.25 0 1 0 4.5 0 2.25 2.25 0 1 0-4.5 0',
@@ -58,6 +64,7 @@ export const SIGNES: Record<string, string> = {
   playa: 'M12 21c0-5 0-8 1-11M13 10C10 6 6 7 4 10M13 10c-1-5-5-6-7-5M13 10c2-4 5-5 7-3M13 10c3-1 6 1 6 4M5 21h14',
   patin: 'M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4 12 6.5 14.5 4M9.5 20l2.5-2.5 2.5 2.5',
   course: 'M6 21V3M6 4h13l-3 4.5 3 4.5H6M10.3 4v9M14.6 4v9M6 8.5h10',
+  parachute: 'M3 11a9 8 0 0 1 18 0q-3-2.5-6 0q-3-2.5-6 0q-3-2.5-6 0zM3 11l9 9 9-9M9 11l3 9 3-9',
 };
 export interface Lieu { boites: BoiteCat[]; jardin: boolean; ouvert: boolean; /** T1241 : lieu sans rue, loin des autres. */ seul?: boolean; noms: Nom[]; dessin: [string, ...number[]][] }
 /** Nom ou repère à écrire : p, son point ; demi, la demi-largeur (m) de ce qui l'entoure (assez grand : le nom s'écrit dessus). */
@@ -74,6 +81,18 @@ export function lieux(zones: readonly ZoneCat[], ouvre: (z: ZoneCat) => boolean 
     signe(['concert', 'Concert', STAGE.x, STAGE.y]), signe(['crepes', 'Crêpes', TRUCK.x, TRUCK.y]), signe(['boucle', 'Loopings', LOOP.x, LOOP.y]),
     ...ENTREES.map(([s, t]) => { const p = porteDe(s)!; return { ...signe([s, t, p.x, p.y]), tenu: true }; })] },
   ...zones.map(z => ({ boites: z.aire, jardin: !!z.carte.jardin, ouvert: ouvre(z), seul: z.sansRue, dessin: z.carte.dessin ?? [], noms: [...z.carte.noms.map(nom(z.aire)), ...(z.carte.reperes ?? []).map(signe)] }))];
+}
+
+/** T1289 : ce que la carte écrit, dans l'ordre de `placer` : noms des lieux, repères, grands repères gris. Une activité pas trouvée perd son
+ *  nom (et n'est plus `tenu`) ; dans un lieu fermé elle n'est pas montrée. Celle d'un lieu du catalogue passe après tous les repères :
+ *  son rond n'en déplace aucun. */
+export function nomsCarte(L: readonly Lieu[], trouve: (signe: string) => boolean): Nom[] {
+  const des = (f: (n: Nom, i: number) => boolean) => L.flatMap(l => l.noms.filter(f).map(n => ({ ...n, gris: !l.ouvert })));
+  const reperes = des(n => !!n.signe).filter(n => !(n.gris && estActivite(n.signe)))
+    .map(n => estActivite(n.signe) && !trouve(n.signe) ? { ...n, t: '', tenu: false } : n);
+  const apres = (n: Nom) => n.signe === 'parachute';
+  return [...des((n, i) => !n.signe && i === 0), ...des((n, i) => !n.signe && i > 0), ...reperes.filter(n => !apres(n)), ...reperes.filter(apres),
+    ...REPERES.map(([t, e, n]): Nom => ({ t, p: [e, n], demi: 0, gris: true }))];
 }
 
 /** Vrai si ce point (est, nord) est dans un de ces lieux. Les boîtes sont rangées par cases de 64 m au premier appel (T694 : l'ouverture
@@ -175,6 +194,8 @@ export function placer(noms: readonly Nom[], v: Vue, large: (n: Nom) => number, 
   const cache = ([x0, y0, x1, y1]: number[]): number => { let c = 0; for (let i = 0; i < 24; i++) if (gene((x0 + (x1 - x0) * (i >> 1) / 11) / k, -(i & 1 ? y1 : y0) / k)) c++; return c; };
   const signes = noms.filter(n => n.signe), villes = noms.filter(n => !n.signe && !n.gris);
   const nommer = (nom: Nom, s = 0, r?: Pt): void => {
+    // T1289 : un rond sans nom ne prend aucune place pour écrire
+    if (!nom.t && r) { avant.set(nom, { c: -1, s }); out.push({ nom, x: r[0], y: r[1], w: 0, c: -1, r }); return; }
     const borne = champ && dansChamp(champ, nom.p);
     const [x, y] = r ?? [nom.p[0] * k, -nom.p[1] * k], w = large(nom), h = corps(nom) * 0.62, a = avant.get(nom)?.c, d = r ? ROND + 4 : nom.demi * k + 6;
     // 1 à 4 : à droite, à gauche, dessous, dessus ; 5 à 8 (T688) : les quatre coins ; 9 et 10 (T693) : plus loin à droite ou à gauche

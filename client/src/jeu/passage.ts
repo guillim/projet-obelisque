@@ -24,6 +24,7 @@ import { entrerNoel, sortirNoel } from './noel';
 import { brancherGp, entrerGp, sortirGp } from './gp';
 import { grondement, thud } from '../audio';
 import { t as texte } from './langue';
+import { trouver } from './activites';
 import { pasFeuilles } from './feuilles';
 
 type Monde = 'jour' | 'nuit' | 'noel' | 'gp';
@@ -139,12 +140,15 @@ export function stepPassage(): boolean {
   renderer.toneMappingExposure = expoBase() * expo;
   return true;
 }
+/** T1289 : l'activité de chaque monde, trouvée en y entrant. */
+const ACTIVITE_DE = { nuit: 'playa', noel: 'patin', gp: 'course' } as const;
 /** Change de monde : le quitté rend ses lumières et ses solides avant que l'autre ne pose les siens. */
 export function changerMonde(m: Monde): void {
   if (monde === 'noel' && m !== 'noel') { sortirNoel(); basculerNoel(scene, renderer, false); lampesNoel(false); }
   if (monde === 'nuit' && m !== 'nuit') { ecarterFoule(null); basculerNuit(scene, renderer, false); lampesNuit(false); }
   if (monde === 'gp' && m !== 'gp') sortirGp();
   if (monde !== m) apaiser();
+  if (m !== 'jour') trouver(ACTIVITE_DE[m]);
   body.classList.toggle('ailleurs', m !== 'jour');   // T471 : ni carte ni bouton de carte hors de Paris
   monde = m; fx.vider();   // la gomme et la fumée d'un monde ne passent pas dans l'autre (T244)
   if (m === 'nuit') { basculerNuit(scene, renderer, true); lampesNuit(true); ecarterFoule(surPiste); } else if (m === 'gp') entrerGp(); else if (m === 'noel') { basculerNoel(scene, renderer, true); lampesNoel(true); entrerNoel(); }
