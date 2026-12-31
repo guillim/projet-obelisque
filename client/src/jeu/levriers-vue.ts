@@ -152,7 +152,7 @@ function filmer(dt: number): void {
   if (plan === 'vue') { const a = piste.cy * 0.02; lieu(-6, 16 + 3 * Math.sin(a), 9.5, oeil); lieu(48, 2, 0, vise); f = 58; decal = 0.24; vite = 2; }
   else if (plan === 'defile') { const c = choix.length ? choix[choix.length - 1] : Math.floor(piste.cy / 5) % N_CHIENS, e = E[c]; lieu(e.s + 1.9, e.lat - 3.1, 1.15, oeil); lieu(e.s + 0.15, e.lat, 0.62, vise); f = 38; decal = 0.26; vite = 5; }
   else if (plan === 'boites') { const a = Math.min(1, u / 9); lieu(BOITES + 8.5 - 2.6 * a, -2.2 + 0.7 * a, 1.5 - 0.35 * a, oeil); lieu(BOITES, 3.4, 0.55, vise); f = 50 - 6 * a; if (piste.t > 0) { vise.lerp(lieu(groupe, 2.6, 0.6, viseV), 0.5); vite = 30; } }
-  else if (plan === 'cote') { const pres = piste.t > 21 ? 1 : 0; lieu(groupe + 2.4 + 1.5 * pres, -5.6 + 0.6 * pres, 2.1 - 0.5 * pres, oeil); lieu(groupe - 0.6, 2, 0.5, vise); f = 50 - 4 * pres; }
+  else if (plan === 'cote') { const pres = piste.t > 21 ? 1 : 0; lieu(groupe + 2.4 + 1.5 * pres, -5.6 + 0.6 * pres, 2.1 - 0.5 * pres, oeil); lieu(groupe - 0.6, 2, 0.5, vise); f = 43 - 3 * pres; }
   else if (plan === 'haut') { lieu(groupe - 12.5, 2.5, 6.8, oeil); lieu(groupe + 3, 2.2, 0, vise); f = 52; }
   else if (plan === 'devant') { lieu(tete + 7.5, 2.6, 1, oeil); lieu(groupe - 2, 2, 0.55, vise); f = 40; }
   else if (plan === 'incident') { let x = k.incidents[0]; for (const y of k.incidents) if (y.quoi !== 'trebuche' && piste.t > y.t0 - 0.2 && piste.t < y.t0 + 2.7) x = y; const e = E[x.chien]; const r = Math.abs(((e.s - BOITES + TOUR * 3.5) % TOUR) - TOUR / 2) < 7; if (r) lieu(e.s + 6.5, 2.2, 1.1, oeil); else lieu(e.s + 3, Math.min(e.lat, 4) - 4.2, 1.35, oeil); lieu(e.s, e.lat, 0.5, vise); f = 44; vite = 6; }

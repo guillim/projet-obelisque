@@ -29,6 +29,10 @@ One race every 100 s, the same for everybody (`HORAIRE`, from the wall clock): p
 - `client/test/levriers.test.ts`: odds against 60,000 draws, order kept, suspense, incidents, no dog out of the track or through another, no jump over the 100 s, solids off the track, purse.
 - `client/test/levriers.mjs` (step `levriers`): the real buttons, two bets paid, the next race, control given back, budgets. `COURSE=<number>` picks a race, an argument `47,53,60.5` the seconds photographed (`qa/levriers/`).
 
+## Cost
+
+Against the esplanade without the track (`ab-zones.mjs esplanade`, 6 pairs, software renderer): frame time −23.5 % at the counter (it hides the lawn), +1.3 % on the lawn, −1.3 % in the alley; 4 to 11 draw calls and about 31,000 triangles more, dogs included. In a race: 52 draw calls, 133,000 triangles at most.
+
 ## Known limits
 
 - Other players' bets are not shown. Dogs can brush each other for a few frames (about 5 a race).

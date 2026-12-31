@@ -6,7 +6,7 @@ const D = path.resolve('dist'), QA = path.resolve('../qa/levriers'); fs.mkdirSyn
 const srv = http.createServer((q, r) => { const u = new URL(q.url, 'http://x').pathname, f = u === '/' ? path.join(D, 'index.html') : /^\/(tex|zones)\/[\w.-]+$/.test(u) ? path.join(D, u) : null; if (!f || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html' : 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
 const N = Number(process.env.COURSE ?? 17000003), demande = process.argv[2]?.split(',').map(Number);
-const b = await lancer({ logiciel: true }), p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, locale: 'fr-FR' })).newPage(); p.setDefaultTimeout(100000);
+const b = await lancer({ logiciel: true }), p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: Number(process.env.ECHELLE ?? 1), hasTouch: true, isMobile: true, locale: 'fr-FR' })).newPage(); p.setDefaultTimeout(100000);
 const errs = []; p.on('pageerror', e => errs.push(String(e))); let bad = 0; const ok = (nom, c, d) => { console.log(c ? 'OK ' : 'ÉCHEC', nom, d === undefined ? '' : JSON.stringify(d)); if (!c) bad++; };
 const O = [-379, -510], a = -68.6 * Math.PI / 180, jeu = (x, y) => [O[0] + x * Math.sin(a) + y * Math.cos(a), O[1] - x * Math.cos(a) + y * Math.sin(a)], [gx, gy] = jeu(-14.4, 391);
 // la partie reprend devant le guichet, dans l'allée : l'esplanade s'ouvre pendant le chargement ; en petit, pour aller vite

@@ -45,6 +45,8 @@ const VUES = {
     'facades-porte': [297.5, 1067, -75.8], 'facades-soleil': [458, 960, 80], 'facades-ombre': [318, 960, 130] },
   // T1291 : la porte d'`opera`, et le front sud au soleil longé de près
   fayette: { 'rue-436': [436, 1152, 47], 'rue-470': [470, 1190, 227], 'facades-porte': [410, 1128, 75], 'facades-soleil': [560, 1287, 20] },
+  // T1300 : le cynodrome de la pelouse ouest : du guichet, du bout de la piste, de l'allée
+  esplanade: { guichet: [-222.9, -868.8, 21], pelouse: [-215.9, -822, -69], allee: [-241.5, -821.3, -49] },
   // T930 : la foire des Tuileries, boucle arrêtée et horloge fixée (`jouer`). `manege` : 0 la roue après `pas` pas, 1 les autos (la mienne
   // posée en `auto` = [x, y, cap en rad]), 2 le grand huit à `s` m de voie. Sans `manege` : à pied dans l'allée.
   tuileries: {
