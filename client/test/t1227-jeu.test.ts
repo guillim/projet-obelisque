@@ -179,3 +179,31 @@ describe('une promenade à travers les passants', () => {
     expect(pire).toBeLessThanOrEqual(3);
   });
 });
+
+describe('T1230 : du cerveau aux os', () => {
+  it('planté devant un bagarreur : il m’empoigne, les vrais os posent ses poings sur mes épaules, je suis repoussé et je garde la main', async () => {
+    await import('./banc-pose'); const THREE = await import('three'), vrai = await vi.importActual<typeof import('../src/people')>('../src/people');
+    const { poseSaisi } = await import('../src/jeu/reactions'), { B } = await import('../src/personnages/squelette'), { C_BAGARREUR } = await import('@shared/npc');
+    const P = vrai.buildPeople(new THREE.Scene(), 100, 0), Mx = new THREE.Matrix4(), V = new THREE.Vector3();
+    const os = (i: number, j: number) => { P.os(i, j, Mx, V); return V.clone().applyMatrix4(Mx); };
+    const i = 0; minds[i].pers = { ...minds[i].pers, caractere: C_BAGARREUR }; poser(i, X + 1.1, Y, 0);
+    P.look(i, 0, 0x808080); P.look(99, 3, 0x808080);
+    let loin = 0, libre = 9, pousse = 0, tenu = 0, x0 = X;
+    const image = () => {
+      const h = horloge / 1000, p = peds[i].st, base = { phase: 0, maintien: 0, cle: 5, heure: h, near: true };
+      const q = poseReaction(i, { ...base, x: p.x, y: p.y, h: p.h, speed: Math.hypot(p.vx, p.vy) }), moi = poseSaisi(K_ME, { ...base, x: me.st.x, y: me.st.y, h: me.st.h, speed: Math.hypot(me.st.vx, me.st.vy) });
+      P.pose(i, q, h); P.pose(99, moi, h);
+      const e = Math.max(...[B.hand_l, B.hand_r].map(m => Math.min(os(i, m).distanceTo(os(99, B.upperarm_l)), os(i, m).distanceTo(os(99, B.upperarm_r)))));
+      if (reacs[i].genre === 0) libre = Math.min(libre, e);
+      if (reacs[i].genre !== G.REAC_EMPOIGNE || reacs[i].tient <= 0.5) return;
+      tenu++; loin = Math.max(loin, e);
+    };
+    // je ne bouge pas : ni touche, ni position remise ; seul le jeu me déplace
+    moiA(X, Y); me.st.h = 0;
+    for (let n = 0; n < 60 * 25 && !pousse; n++) { un(); image(); if (reacs[i].tient === -1) { pousse = n; x0 = me.st.x; } }
+    expect(tenu).toBeGreaterThan(20); expect(loin).toBeLessThan(0.195); expect(libre).toBeGreaterThan(0.35); expect(pousse).toBeGreaterThan(0);
+    // repoussé à l'opposé, debout, et le manche répond dans la seconde
+    duree(0.8, () => image()); expect(me.st.x).toBeLessThan(x0 - 0.3); expect(me.down).toBeLessThanOrEqual(0);
+    const y = me.st.y, x = me.st.x; H.y = 1; duree(1); H.y = 0; expect(Math.hypot(me.st.x - x, me.st.y - y)).toBeGreaterThan(0.8);
+  });
+});
