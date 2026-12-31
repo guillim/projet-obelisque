@@ -11918,3 +11918,21 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - Non fait : temps d'image, essais de rendu, tout le vitest, iPhone.
 - Reprise du 31 décembre (PR 463, `t432` en échec : 221 528 pour 221 500 la nuit, 237 461 pour 237 400 à Noël). L'image comptée tenait 26 oiseaux légers, dont 15 au bout du fondu, à taille nulle : 1 230 triangles envoyés pour rien. Sous un centième de sa taille, un oiseau n'est plus envoyé ; les 82 et 306 triangles, la bascule et l'aspect ne changent pas. Après : 220 298 (marge 1 202) et 236 231 (marge 1 169), plafonds inchangés. Cette image ne tient aucun oiseau détaillé.
 - `caracteres-allure-t870` regardait la volée d'une caméra à 60 m, où les oiseaux ne sont plus envoyés : caméra à 30 m, mêmes bornes, volée dessinée exigée à chaque image ; l'essai échoue toujours si un oiseau repart d'ailleurs (0,87 m pour 0,6 permis).
+## T1204 : seize lots d'essais sur GitHub (31 décembre)
+
+- **Fait.** `publication.yml` : `matrix.lot` de 1 à 16, et la commande lit le nombre par `strategy.job-total`, qui n'est donc écrit qu'une fois. `lots.test.mjs` rougit si un diviseur est recopié (`/7`) ou si la matrice saute un numéro (les deux essayés), et vérifie qu'un choix d'essais, même vide, reste entier dans 16 lots. Noms des contrôles exigés, permissions, `publier`, `durees`, `dependabot` inchangés ; aucun essai retiré.
+- **Petites PR : 16 lots fixes.** Le choix des essais lit du TypeScript (`selection.mjs` importe `typescript`) : il vient après `npm ci` du client. Un travail préalable (`fromJSON`) ajouterait son démarrage à chaque passage, `main` compris. Les deux `npm ci` ne pèsent que 2 à 5 s sur les 10 à 26 s de mise en place : arrêter tôt un lot inutile n'épargnerait presque rien. Des lots en nombre variable rendraient une petite PR plus lente seule, pour libérer des machines quand d'autres attendent : pas retenu. Une petite PR garde au moins 72 essais (documents seuls, 384 s de fichiers d'après la liste versionnée) : chaque lot a de quoi jouer.
+- **Mesures GitHub** (tous les essais, aucun autre passage en cours pour 12 et 16 ; secondes ; « Vérifications » = fin du contrôle depuis la création du passage).
+
+| Passage | Lots | Attente max | Mise en place | Essais par lot | Lot entier | Somme des fichiers | Fichiers, essais | « Vérifications » |
+|---|---|---|---|---|---|---|---|---|
+| 52924192911 (PR 461, trois PR ensemble) | 7 | 131 | 13 à 19 | 252 à 374 | 271 à 389 | 8756 | 783 | 476 |
+| 52928570256 (`main`) | 7 | 18 | 13 à 25 | 186 à 341 | 199 à 363 | 6939 | 783, 7119 | 378 |
+| 52942593835 | 12 | 21 | 12 à 22 | 125 à 219 | 137 à 237 | 7761 | 783, 7120 | 255 |
+| 52943402023 | 16 | 22 | 10 à 24 | 81 à 162 | 94 à 180 | 6976 | 783, 7120 | 195 |
+| 52943978198 | 16 | 19 | 12 à 26 | 79 à 172 | 92 à 185 | 6928 | 783, 7120 | 199 |
+
+- L'essai de plus est celui ajouté à `lots.test.mjs` (réussis : 6863 puis 6864). Empreinte des durées identique dans tous les lots de chaque passage.
+- **Plusieurs PR ensemble** (calculé, non mesuré : file de 20 machines servie dans l'ordre, passages à 10 s d'écart, durées de lots mesurées ; le calcul retrouve à 8 à 12 s près les passages seuls). Fin de chaque passage, en secondes : 7 lots 369 / 369 / 384 ; 16 lots 186 à 191 / 301 / 403 à 407. La deuxième PR finit plus tôt qu'à sept, la troisième 20 s plus tard. Temps de machine des lots : 1911 s à 7, environ 2040 à 16.
+- **Sous 2 min : pas atteint** (3 min 15). Le plus long lot fait la durée : attente jusqu'à 22 s, mise en place jusqu'à 26 s, essais jusqu'à 172 s, puis 4 s de « Vérifications ». Les machines ne vont pas à la même vitesse : pour 496 s prévues par lot, 304 à 669 s mesurées (rapport médian par fichier de 0,73 à 1,44). Fichiers les plus longs : 86 à 91 s (`chute-avant`, `t1111-mobilier-partout-1`, `file-joueur`). Dix-huit lots au plus tiendraient, sans place pour une autre PR. Pour 90 s d'essais sur la machine la plus lente, il faudrait descendre d'environ 6950 à 4000 s de fichiers (calcul) et couper les fichiers de plus de 60 s (B1627).
+- **Non vérifié** : un vrai passage de PR (choix d'essais sur 16 lots, plusieurs PR à la fois), le travail `durees` après la fusion. Vitest entier local et essais de rendu non lancés.
