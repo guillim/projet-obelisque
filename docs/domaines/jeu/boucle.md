@@ -31,6 +31,7 @@ How `client/src/jeu/` is organised, how to add a player action, what every step 
 - `client/src/jeu/rixe.ts` (T401: rare scuffles between passers-by, never on a player; rules in `comportements.md`).
 - `client/src/jeu/temoins.ts` (T316: witnesses of a blow keep their distance; rules in `comportements.md`).
 - `client/src/jeu/reactions.ts` (T1227: visible reactions of passers-by to the player; rules in `comportements.md`).
+- `client/src/jeu/reactions-entre.ts` (T1229: reactions between passers-by; rules in `comportements.md`).
 - `jeu/garees.ts`, `jeu/sorties.ts` (T300: taking a parked car; rules in `voitures.md`)
 - `main.ts` (entry point only: imports `graine`, then `jeu/crochets`)
 - `graine.ts` (B219: fixed `Math.random` on `#test` pages, `?graine=N` picks another sequence; the real game is untouched except under `?bench` (measurement bench, same fixed sequence, so the player's body and colour are fixed too), and a test that already replaced `Math.random` keeps its own)
