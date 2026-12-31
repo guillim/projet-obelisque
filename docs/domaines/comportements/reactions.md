@@ -81,14 +81,25 @@ La vidéo du propriétaire n'a pas pu être lue (contrôle anti-robot) ; seules 
 - `nuanceDe(rang)` (parts 20/18/15/22/25 ; graine choisie pour que les 36 passants d'ambiance donnent 7/7/5/8/9). Repos social 8 à 12 s, réflexes 2,5 s après la fin ; un contact passe avant le repos social.
 - Les pieds : une consigne `PedGo` posée après toutes les autres (jamais sur une file, une rixe, le vendeur, ni sur la chaussée) ; `face` (`peds.ts`) garde les yeux sur la cause en reculant. Un pas n'est donné que si un mètre devant lui est libre ; sinon il se tourne seulement.
 - Un promeneur arrêté à moins de 1,7 m d'un joueur lent reste et se tourne (le temps ne compte que sous 1,2 m, puis jusqu'à 1,8 m) au lieu de s'écarter.
-- Limites : la bourrade après l'empoignade ne pousse que mon joueur ; marche arrière jouée avec la foulée avant (B1631) ; PNJ contre PNJ T1229, foules T1228.
+- Limites : la bourrade après l'empoignade ne pousse que mon joueur ; marche arrière jouée avec la foulée avant (B1631) ; foules T1228.
+
+## Entre PNJ (T1229)
+
+- Règle pure à part (`reactions-entre.ts`), flux de hasard à elle, paires revues par sixièmes (10 fois par seconde), à moins de 25 m de mon joueur ou de ma voiture seulement. Ni foules ni public.
+- Frôlement : écart prévu sous 1 m d'ici 1 s, l'épaule s'efface chez chacun de ceux qui marchent ; sous 0,65 m, une fois sur deux au plus, un grincheux proteste ou un jovial ou timide montre les paumes, jamais les deux. Face à face sans se frôler : un jovial hoche (1 sur 2), un curieux regarde (3 sur 10), sinon rien.
+- Groupe dont un est touché (à moins de 8 m) : les autres se tournent vers l'auteur ; un seul jovial (pas un enfant) vient entre les deux, paumes, et tient 2 s devant les témoins qui s'écartent.
+- Regard suivi : deux personnes ou plus au même point (2 m) — un coup vu, un monument regardé —, un passant à moins de 8 m sur trois y jette un coup d'œil.
+- Repos : même paire 45 s, personne 10 à 16 s (3 s après une épaule), regard 15 s. Rien ne part s'il y a déjà 2 réactions sociales en cours ; elles comptent dans le plafond de 3 ; les repos envers les joueurs ne sont pas touchés, et un joueur à moins de 2,4 m passe avant.
+- Mesuré : joueur posé en quatre points, 10 minutes simulées, 3,5 passants à portée en moyenne : 16 épaules, 2 coups d'œil, 1 paumes, 1 protestation, aucun salut.
 
 ## Files
+
 
 Écrits par T1227 à T1231 ; chaque tâche ajoute les siens ici.
 T1227 : `shared/comportements/reaction-genres.ts`, `shared/comportements/reactions.ts`, `client/src/jeu/reactions.ts` ; branchements dans `pnj.ts`, `temoins.ts`, `explosions.ts`, `rendu.ts`.
 
 - `shared/comportements/reaction-genres.ts` (T1231, T1227) : les genres.
+- `shared/comportements/reactions-entre.ts`, `client/src/jeu/reactions-entre.ts` (T1229) : entre PNJ ; branchés dans `pnj.ts` et `temoins.ts`.
 - `client/src/personnages/reaction.ts` (T1231) : la couche du corps, ordre `REACTION`, après l'équilibre et avant les pieds. Un ressort amorti par grandeur, bras calculés par profil. Coût : rien à `reac` = 0, aucun objet créé, aucun appel de dessin.
 - Crochets : `cap.ts` (montre et empoigne visent le monde), `freinage.ts` (sursaut, figé, protège, empoigne prennent le corps), `regard.ts` (la réaction tient la tête), `poing.ts` (mains serrées).
 
@@ -97,6 +108,7 @@ Limites du corps : assis, en trottinette ou en patins, pas de geste ; au loin (c
 ## Checks
 
 Chaque tâche ajoute ici ses essais.
+T1229 : `test/t1229.test.ts` (chaque ligne, repos, plafond, mêmes tirages, aucun objet créé) ; dans `t1227-jeu.test.ts`, frôlement près et loin, groupe frappé et témoin sans groupe, monument regardé à deux puis à un, sursauts au pas (sous 5 %) et en courant.
 T1227 : `test/t1227.test.ts` (déclencheurs, nuances, repos, plafond, gardés, enfants) et `test/t1227-jeu.test.ts` (vrai pas de jeu : branchement, mur et chaussée avec témoin, coup, promenade de 31 passants croisés). Aucun essai de rendu.
 
 - `client/test/t1231-reaction.test.ts` : silhouette et retour de chaque genre, ordre du sursaut, reprise par coup, chute ou étreinte, enchaînements à 60 et 120 Hz, marche et course, coudes hors du buste, aucun objet créé. Le haut du corps revient exactement ; un pied tenu au sol garde moins de 1 mm. `T1231_MESURE=1` imprime les mesures. `t245-reprise.test.ts` porte deux scènes de réaction.

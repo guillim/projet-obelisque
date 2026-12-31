@@ -84,6 +84,7 @@ beforeEach(beforeEachJeu);
 const { reacs, poseReaction } = await import('../src/jeu/reactions');
 const G = await import('@shared/comportements/reaction-genres');
 const { nuanceDe } = await import('@shared/comportements/reactions');
+const { epingle } = await import('@shared/comportements/caracteres/postes');
 
 const un = () => { setNowMs(horloge += 1000 / 60); step(); };
 const duree = (s: number, chaque: () => void = rien) => { for (let k = 0; k < s * 60; k++) { un(); chaque(); } };
@@ -155,9 +156,11 @@ describe('une promenade à travers les passants', () => {
   it('la plupart ne font qu\'un coup d\'œil ou rien ; jamais plus de trois réactions sociales à la fois', () => {
     const { social } = R;
     const gens = [...Array(36).keys()].filter(n => aCaractere(minds[n]));
-    const vus = gens.map(() => new Set<number>()), croises = new Set<number>(); let pire = 0;
+    let marches = 0, auPas = new Set<number>(); const vus = gens.map(() => new Set<number>()), croises = new Set<number>(); let pire = 0;
     // 36 passants posés en quinconce sur la demi-place, je la remonte au pas en ondulant, quatre fois
     for (let tour = 0; tour < 4; tour++) {
+      // les trois tours au pas et le tour couru sont comptés à part (T1229)
+      if (tour === 3) { marches = [...croises].filter(j => vus[j].has(G.REAC_SURSAUT)).length / croises.size; auPas = new Set([...croises].filter(j => vus[j].has(G.REAC_SURSAUT))); auPas.forEach(j => vus[j].delete(G.REAC_SURSAUT)); }
       // trois tours au pas, le dernier en courant
       const allureMoi = tour < 3 ? 1.4 : 4.5;
       gens.forEach((n, j) => poser(n, X + ((j * 7 + tour * 3) % 11) * 0.45 - 2.2, -62 + 3.5 * j + (tour % 2), (j * 2.4 + tour) % 6.28));
@@ -170,6 +173,10 @@ describe('une promenade à travers les passants', () => {
       // on les laisse se reposer
       duree(15, () => moiA(X + 100, Y));
     }
+    const couru = [...croises].filter(j => vus[j].has(G.REAC_SURSAUT)).length / croises.size;
+    auPas.forEach(j => vus[j].add(G.REAC_SURSAUT));
+    console.log('T1229 sursauts : au pas', Math.round(marches * 100), '% ; en courant', Math.round(couru * 100), '%');
+    expect(marches).toBeLessThan(0.05); expect(couru).toBeGreaterThan(0.1);
     const part = (g: number) => Math.round([...croises].filter(j => vus[j].has(g)).length / croises.size * 100);
     const rien0 = Math.round([...croises].filter(j => vus[j].size === 0).length / croises.size * 100);
     const etal = { croises: croises.size, coupOeil: part(G.REAC_COUP_OEIL), salut: part(G.REAC_SALUT_TETE), epaule: part(G.REAC_EPAULE), recul: part(G.REAC_RECUL), paumes: part(G.REAC_PAUMES), proteste: part(G.REAC_PROTESTE), sursaut: part(G.REAC_SURSAUT), rien: rien0, pire };
@@ -177,5 +184,56 @@ describe('une promenade à travers les passants', () => {
     expect(croises.size).toBeGreaterThan(25);
     expect(etal.coupOeil).toBeGreaterThan(50); expect(etal.salut).toBeLessThan(40); expect(etal.proteste).toBeLessThan(25);
     expect(pire).toBeLessThanOrEqual(3);
+  });
+});
+
+// T1229 : entre PNJ, depuis le vrai pas de jeu
+describe('entre PNJ', () => {
+  const trois = () => [...Array(36).keys()].filter(n => aCaractere(minds[n]) && minds[n].pers.caractere === C_ORDINAIRE && !peds[n].enf && !epingle(n) && n !== 8).slice(0, 3);
+  it('deux promeneurs qui se frôlent près de moi effacent l\'épaule ; hors de vue, rien', () => {
+    const essai = (moiX: number) => {
+      beforeEachJeu(); reacs.forEach(R.raz); const [a, b] = trois(), vus = [new Set<number>(), new Set<number>()];
+      poser(a, X - 2, Y, 0); poser(b, X + 2, Y + 0.8, Math.PI);
+      let t = 0;
+      duree(3, () => {
+        t += 1 / 60; moiA(moiX, Y + 6);
+        // menés à la main : de face, à 0,8 m de côté
+        Object.assign(peds[a].st, { x: X - 2 + 1.3 * t, y: Y, h: 0, vx: 1.3, vy: 0 }); Object.assign(peds[b].st, { x: X + 2 - 1.3 * t, y: Y + 0.8, h: Math.PI, vx: -1.3, vy: 0 });
+        [a, b].forEach((i, n) => { if (reacs[i].genre) vus[n].add(reacs[i].genre); });
+      });
+      return vus.map(v => v.has(G.REAC_EPAULE));
+    };
+    expect(essai(X)).toEqual([true, true]);
+    expect(essai(X - 60)).toEqual([false, false]);
+  });
+  it('un du groupe frappé : un autre se tourne vers l\'auteur, le jovial s\'avance entre eux, paumes', () => {
+    const libres = [...Array(36).keys()].filter(n => aCaractere(minds[n]) && minds[n].pers.caractere === C_ORDINAIRE && !peds[n].enf && !epingle(n) && n !== 8);
+    const j = libres.find(n => nuanceDe(n) === R.N_JOVIAL)!, autres = libres.filter(n => n !== j);
+    const scene = (groupe: boolean) => {
+      beforeEachJeu(); reacs.forEach(R.raz); const v = autres[0];
+      poser(v, X + 1, Y, Math.PI); poser(j, X + 0.5, Y + 3.5, 0);
+      if (groupe) peds[v].grp = peds[j].grp = v;
+      moiA(X, Y); me.st.h = 0; receivePunch(K_ME, v, 1, 1, 0, 0);
+      const vus = new Set<number>(), d0 = Math.hypot(peds[j].st.x - (X + 0.45), peds[j].st.y - Y);
+      duree(2.5, () => { moiA(X, Y); if (reacs[j].genre) vus.add(reacs[j].genre); });
+      return { vus, gagne: d0 - Math.hypot(peds[j].st.x - (X + 0.45), peds[j].st.y - Y), ecart: Math.hypot(peds[j].st.x - X, peds[j].st.y - Y) };
+    };
+    const avec = scene(true), sans = scene(false);
+    expect([...avec.vus]).toContain(G.REAC_PAUMES); expect(avec.gagne).toBeGreaterThan(0.6); expect(avec.ecart).toBeGreaterThan(0.7);
+    expect(sans.gagne).toBeLessThan(0.2);
+  });
+  it('deux qui regardent le même monument : des passants y jettent un coup d\'œil', () => {
+    const l = trois(), passants = [...Array(36).keys()].filter(n => aCaractere(minds[n]) && !l.includes(n)).slice(0, 12);
+    const scene = (regardent: number) => {
+      beforeEachJeu(); reacs.forEach(R.raz); l.slice(0, 2).forEach((i, n) => poser(i, X, Y + n)); passants.forEach((i, n) => poser(i, X + 3 + (n % 4) * 1.2, Y - 3 - Math.floor(n / 4) * 1.2));
+      const vus = new Set<number>();
+      duree(4, () => {
+        moiA(X, Y + 12);
+        l.slice(0, regardent).forEach(i => { M.goals.kind[i] = 2; M.goals.ph[i] = 1; M.goals.fx[i] = X - 20; M.goals.fy[i] = Y; M.goals.t[i] = 30; });
+        passants.forEach(i => { if (reacs[i].genre === G.REAC_COUP_OEIL && Math.cos(reacs[i].vers - Math.atan2(Y - peds[i].st.y, X - 20 - peds[i].st.x)) > 0.99) vus.add(i); });
+      });
+      return vus.size;
+    };
+    expect(scene(2)).toBeGreaterThan(1); expect(scene(1)).toBe(0);
   });
 });

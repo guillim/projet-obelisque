@@ -22,7 +22,7 @@ export const reacs: Reac[] = Array.from({ length: PED_N }, (_, i) => makeReac(i)
 const sujet = makeSujet();
 const causes: Acteur[] = Array.from({ length: 12 }, makeActeur); let nCauses = 0;
 const gos: PedGo[] = Array.from({ length: PED_N }, () => ({ dx: 0, dy: 0, speed: 0 }));
-const cles = new Int32Array(PED_N).fill(-1), nuances = new Uint8Array(PED_N);
+export const cles = new Int32Array(PED_N).fill(-1); const nuances = new Uint8Array(PED_N);
 // événements de l'esprit, gardés jusqu'à ce que le corps soit libre : protestation (1 + cap), reconnaissance (0, 1 mauvais, 2 bon), fuite
 const grief = new Int32Array(PED_N).fill(K_ME - 1000), revu = new Uint8Array(PED_N), fuyait = new Uint8Array(PED_N);
 const pas = new Uint8Array(PED_N), allure = new Float64Array(PED_N);
@@ -43,16 +43,17 @@ function cause(id: number, x: number, y: number, vx: number, vy: number): void {
   const a = causes[nCauses]; if (!a) return; nCauses++;
   a.id = id; a.x = x; a.y = y; a.vx = vx; a.vy = vy; a.rancune = false;
 }
-function sujetDe(i: number): void {
+export function sujetDe(i: number, out = sujet): void {
+  const sujet = out;
   const p = peds[i], m = minds[i], s = p.st, cle = i < PED_AMB ? i : FOULE + promo[i - PED_AMB];
   if (cles[i] !== cle) { cles[i] = cle; nuances[i] = nuanceDe(cle); raz(reacs[i]); grief[i] = AUCUN; revu[i] = fuyait[i] = 0; }
   sujet.x = s.x; sujet.y = s.y; sujet.h = s.h; sujet.v = Math.sqrt(s.vx * s.vx + s.vy * s.vy);
   sujet.caractere = m.pers.caractere; sujet.nuance = nuances[i]; sujet.enfant = !!p.enf;
   sujet.garde = m.pers.caractere === C_GARDE || m.calm || m.fr > 0;
 }
-const la = (i: number) => shown(i) && !peds[i].absent && (i < PED_AMB || promo[i - PED_AMB] >= 0);
+export const la = (i: number) => shown(i) && !peds[i].absent && (i < PED_AMB || promo[i - PED_AMB] >= 0);
 // debout et sans geste : sinon tout cède (coup, chute, étreinte, vol, geste en cours)
-const debout = (i: number) => { const p = peds[i]; return free(p) && p.tilt <= 0.05 && p.lull <= 0 && p.z <= 0.05 && !enGeste(i); };
+export const debout = (i: number) => { const p = peds[i]; return free(p) && p.tilt <= 0.05 && p.lull <= 0 && p.z <= 0.05 && !enGeste(i); };
 
 function raser(i: number, s: { x: number; y: number; vx: number; vy: number }): void {
   const dx = sujet.x - s.x; if (dx > AUTO_M || dx < -AUTO_M) return;
@@ -114,9 +115,9 @@ function consigne(i: number, o: Outils): void {
   const k = reacs[i], m = minds[i], p = peds[i], deja = pedGo[i];
   if (k.ordre !== O_PRESSE) rendreAllure(i);
   if (k.ordre !== O_PAS) pas[i] = 0;
-  if (k.ordre === O_RIEN || m.mode !== M_IDLE || m.fr > 0 || m.calm || (deja && (deja.speed > 0 || deja.attend || deja.glisse)) || !o.peutMarcher(i) || surfaceAt(p.st.x, p.st.y) === 'road') return;
+  if (k.ordre === O_RIEN || m.mode !== M_IDLE || m.fr > 0 || m.calm || (deja && ((deja.speed > 0 && !k.impose) || deja.attend || deja.glisse)) || !o.peutMarcher(i) || surfaceAt(p.st.x, p.st.y) === 'road') return;
   if (k.ordre === O_PRESSE) { if (!allure[i]) { allure[i] = p.speed; p.speed *= 1.45; } return; }
-  const g = gos[i]; g.fh = k.ofh; g.pivot = 3.5; g.keep = true; g.face = k.ofa;
+  const g = gos[i]; g.fh = k.ofh; g.pivot = 3.5; g.keep = true; g.face = k.ofa; g.sep = k.impose;
   if (k.ordre === O_FACE) { g.dx = g.dy = g.speed = 0; }
   else {
     // un pas : le chemin est essayé à son départ ; bouché (mur, borne, chaussée), il se contente de se tourner
