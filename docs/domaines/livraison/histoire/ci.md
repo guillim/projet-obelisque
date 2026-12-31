@@ -31,6 +31,8 @@ Text moved as it was from `docs/domaines/livraison.md` by `tools/docs/domaine.py
   - **Dependabot** : ses PR ordinaires (`package.json`, verrous de `client/` et `server/`) ne touchent aucun fichier réservé, la fusion automatique ne devrait pas changer (pas essayé avec la case cochée) ; celles qui touchent les workflows se fusionnaient déjà à la main.
 - **Licence MIT** (`LICENSE`) pour ce qui est fait dans le dépôt ; les ressources de tiers gardent la leur (`README.md`, « Licence »).
 
+**Seize lots (T1204, 31 déc.).** Sept lots avaient été choisis pour que deux PR à la fois tiennent dans les 20 travaux du compte gratuit, sans attente. Le propriétaire veut un passage aussi près que possible de 2 min : à sept, les lots prenaient 199 à 389 s. Mesuré sur la branche, tous les essais : 12 lots, « Vérifications » à 4 min 15 ; 16 lots, 3 min 15 et 3 min 19. Deux PR s'attendent désormais, mais le calcul (file de 20 machines, durées mesurées) rend la seconde plus tôt qu'à sept (5 min contre 6). Pas de lots variables pour les petites PR : le choix des essais demande les paquets du client (`typescript`), un travail préalable retarderait chaque passage, et les deux `npm ci` ne coûtent que 2 à 5 s par lot. Tableau : `PROGRESS.md`, T1204.
+
 ## Files (as written before the split)
 
 - `.github/CODEOWNERS` (28 déc. : qui doit approuver un changement de `docs/personnes-autorisees.md` et de la structure de la base, T728).

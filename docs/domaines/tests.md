@@ -6,7 +6,7 @@
 
 ## What exists
 
-One command, `npm run check` (from `client/`), runs the checks in tiers and prints a short summary; short loops exist for a place (`--lieu`) and a shop front (`--devanture`). About 780 vitest files run without a browser; GitHub runs them in seven lots on every PR (only those concerned by the change) and on `main` (all). About 75 scripts open Chrome through one shared launcher: they are rendering tests, never run without the owner's yes. `node test/docs.mjs` guards the documents, the repo map, the public repository and tracked images. Nothing here proves anything on a real iPhone.
+One command, `npm run check` (from `client/`), runs the checks in tiers and prints a short summary; short loops exist for a place (`--lieu`) and a shop front (`--devanture`). About 780 vitest files run without a browser; GitHub runs them in sixteen lots on every PR (only those concerned by the change) and on `main` (all). About 75 scripts open Chrome through one shared launcher: they are rendering tests, never run without the owner's yes. `node test/docs.mjs` guards the documents, the repo map, the public repository and tracked images. Nothing here proves anything on a real iPhone.
 
 ## Which topic to read
 
