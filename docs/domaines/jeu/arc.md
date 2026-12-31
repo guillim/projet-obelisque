@@ -52,7 +52,7 @@ Drawing (T1282) reads plain numbers, never the rule: the climber's pose from han
 
 ## Files
 
-`shared/arc.ts` (rule), `shared/arc-relief.ts` (relief depth of the four groups, 29 × 53 values each, generated from `tools/lieux/commun/figures/arc-etoile-groupes.png`), `server/index.ts` (`st`, `low`, `chatSepare`), `client/src/net.ts` (the step is not interpolated).
+In `shared/`: `arc.ts` (rule), `arc-relief.ts` (relief depth of the four groups, 29 × 53 values each, generated from `tools/lieux/commun/figures/arc-etoile-groupes.png`), `server/index.ts` (`st`, `low`, `chatSepare`), `client/src/net.ts` (the step is not interpolated).
 
 ## Checks
 
