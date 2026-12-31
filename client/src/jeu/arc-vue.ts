@@ -210,6 +210,8 @@ function filmer(dt: number): void {
     if (sortie > 0) { sortie = Math.max(0, sortie - dt); const k = sortie / 0.45, d = k * k * (3 - 2 * k); camera.position.lerp(quitteP, d); camera.quaternion.slerp(quitteQ, d); }
     return;
   }
+  // T1285 : le glissement vertical ne sert que sur la terrasse, mais se consomme partout : gardé, il renversait la caméra d'un coup en arrivant là-haut ou au sol
+  const dy = look.dy; look.dy = 0;
   const e = arc.etape, s = arc.s, g = arc.g, portrait = camera.aspect < 0.8;
   corps.set(M.x, M.z, -M.y); let vite = 6, tient = 0.6; champ = 0;
   // le pouce droit a tourné `footYaw` : au mur, c'est un pas de côté qui se défait tout seul
@@ -224,7 +226,7 @@ function filmer(dt: number): void {
     // la caméra regarde un point du mur, pas le dos : le corps passe sous le milieu de l'image
     vise.x -= f.nx * 0.4; vise.z += f.ny * 0.4; vite = 3.5;
   } else if (e === 'terrasse' || e === 'equipe' || (e === 'fondu' && !s)) {
-    const c = Math.cos(footYaw), i = Math.sin(footYaw); tangage = Math.max(-0.35, Math.min(0.7, tangage + look.dy * 0.004)); look.dy = 0;
+    const c = Math.cos(footYaw), i = Math.sin(footYaw); tangage = Math.max(-0.35, Math.min(0.7, tangage + dy * 0.004));
     oeil.set(-c * 4.2 * Math.cos(tangage), 2.3 + 4.2 * Math.sin(tangage), i * 4.2 * Math.cos(tangage));
     if (Math.abs(M.x + oeil.x - ESCALIER.x) < ESCALIER.hw + 0.5 && Math.abs(M.y - oeil.z - ESCALIER.y) < ESCALIER.hh + 0.5) oeil.y = Math.max(oeil.y, 3.4);
     vise.set(c * 2, 1.25, -i * 2); vite = Math.min(9, 2 + arc.t * 9);
