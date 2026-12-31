@@ -12,7 +12,8 @@
 // que `plat`). Le sol, les marquages et les ombres cuites sont plats ou transparents : ils restent. Les personnes et les voitures
 // sont posées hors de la règle par `horsDevant` (jeu/monde.ts), au chargement comme plus tard (paquet des personnes). Ce qui s'efface déjà par instance (T251, T256) garde sa règle.
 import * as THREE from 'three';
-import { boxU, boxV, SOLIDS, WORLD, type BoxShape, type SolidShape } from '../../../shared/world';
+import { boxU, boxV, reliefEn, SOLIDS, WORLD, type BoxShape, type SolidShape } from '../../../shared/world';
+import { RELIEFS } from '../../../shared/relief';
 import { dansAire, dansZone, zonesOuvertes } from '../../../shared/zones';
 import { dansUnMur, TAGS_MUR, TAGS_PALAIS, type Mur } from '../zones/camera-mur';
 import { sujetVise } from './efface';
@@ -482,6 +483,13 @@ const VUE: Vue = { f: { x: 1, y: 0, z: 0 }, r: { x: 0, y: -1, z: 0 }, u: { x: 0,
 // colonne `i` de la matrice de la caméra (repère du rendu) dans le repère de la simulation
 const axe = (a: P3, e: ArrayLike<number>, i: number, signe: number) => { a.x = signe * e[i]; a.y = -signe * e[i + 2]; a.z = signe * e[i + 1]; };
 const centre = new THREE.Vector3(), CAM: P3 = { x: 0, y: 0, z: 0 }, SUJ: P3 = { x: 0, y: 0, z: 0 }, CORPS: [number, number] = [0.3, 0.3];
+/** T1249 : le point le plus haut du sol entre la caméra et le joueur. En descendant un escalier ou une pente, ce sol est plus haut que
+ *  lui : compté depuis 0, il s'ouvrait et montrait le ciel. Marge d'une marche (0,2 m), qui s'annule avec la pente. 0 hors d'un relief. */
+function solDevant(c: P3, j: P3): number {
+  if (!RELIEFS.length) return 0;
+  let h = 0; for (let i = 0; i <= 8; i++) h = Math.max(h, reliefEn(c.x + (j.x - c.x) * i / 8, c.y + (j.y - c.y) * i / 8));
+  return h + Math.min(0.2, h);
+}
 /** À chaque image, caméra posée et tournée : décide si la vue est bouchée, fait monter ou descendre la trame, bascule les
  *  matériaux (par lots de `parImage`) et vise l'ellipse. `largeur`, `hauteur` : le tampon de dessin, en pixels. */
 export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, largeur: number, hauteur: number): void {
@@ -516,7 +524,7 @@ export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, larg
   ELLIPSE.value.set((e[0] * centre.x / d * 0.5 + 0.5) * largeur, (e[5] * centre.y / d * 0.5 + 0.5) * hauteur, 1 / ((DEVANT.rx + (auto ? Math.max(CORPS[0], CORPS[1] * 0.6) : CORPS[0])) * ppm), 1 / ((DEVANT.ry + hc) * ppm));
   // tout ouvert, la coupe est nette : la rampe mouchetait les murs vus en enfilade
   PROF.value.set(loin, 1 / (DEVANT.fin * (1 - large) + 0.005), force, large);
-  lineaire(HAUTEUR.value, 0, 0, 1, largeur, hauteur).w = CAM.z;
+  lineaire(HAUTEUR.value, 0, 0, 1, largeur, hauteur).w = CAM.z - solDevant(CAM, SUJ);
   lineaire(AVANT.value, VUE.f.x / plat, VUE.f.y / plat, 0, largeur, hauteur); COL.value.x = COLONNES * VUE.tx / cote / largeur; COL.value.y = -COLONNES * VUE.tx / cote / 2;
 }
 /** La composante (x, y, z) d'un point de l'image, par mètre de profondeur : une fonction affine du pixel. */

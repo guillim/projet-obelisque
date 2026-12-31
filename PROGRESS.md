@@ -12139,6 +12139,7 @@ Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T124
 - **Serveur ancien** : `t1249-butte-raccord.test.mjs`, vrai moteur et vrai paquet : à 24 le saut est refusé et rien n'est demandé, à 25 il s'ouvre ; trois allers et retours sans reste.
 - **Ombre du soleil** (B1646) : la carte d'ombre restait à la hauteur 0, le joueur n'avait pas d'ombre au parvis (51 m) ; `hautOmbre` la fait suivre, par texels entiers (`t1249-ombre.test.ts`). Corps couchés et étreintes restent au backlog : chaque pose lit une seule hauteur pour deux corps, ce n'est pas petit.
 - **Relevé** : `butte` n'est pas un choix de `tools/map/releves.py` ; les notables se refont avec les relevés locaux de T1243, non versionnés.
+- **Ciel sous les pieds en descendant la rue Foyatier** : `decor/devant.ts` comptait les hauteurs depuis 0 et effaçait les marches entre la caméra et le joueur. Elles se comptent maintenant depuis le sol le plus haut entre les deux (`solDevant`, 9 lectures du relief par image, seulement si un relief est chargé ; même programme GPU). `test/t1249-devant.test.ts` échoue sans le correctif ; vu corrigé sur trois captures (u,v = -57,60 ; -57,75 ; -57,95).
 - **Non vérifié** : image par seconde, iPhone, deux téléphones, vitest entier, essais de rendu, bascule de la basilique à 110 m image par image.
 
 ## T1227 à T1231 (réactions) : clôture avant fusion (31 décembre)
