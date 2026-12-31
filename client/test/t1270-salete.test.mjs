@@ -65,7 +65,7 @@ describe('T1270 : saleté des façades', () => {
     const M = new Map(), tri = (P, nom) => { const m = P.mailles.find(q => q.nom === nom), A = m.att.position.a, C = m.att.color.a, r = []; for (let i = 0; i < m.idx.length; i += 3) { const c = [0, 1, 2].map(k => { const j = m.idx[i + k] * 3; return { p: [0, 1, 2].map(q => Math.round(A[j + q] * 100)).join(), c: [C[j], C[j + 1], C[j + 2]] }; }).sort((a, b) => (a.p < b.p ? -1 : 1)); r.push([c.map(q => q.p).join(' '), c.map(q => q.c)]); } return r; };
     for (const [k, c] of tri(opera, 'opera-volumes')) M.has(k) ? M.get(k).push(c) : M.set(k, [c]);
     const communs = tri(fayette, 'repli-volumes').filter(([k]) => M.has(k)), autres = communs.filter(([k, c]) => !M.get(k).some(d => d.every((s, i) => s.every((v, j) => Math.abs(v - c[i][j]) < 0.05))));
-    // mesuré : 1 225 triangles communs, 17 % d'une autre couleur avec `fayette` v20, 0 avec v21
+    // mesuré : 1 225 triangles communs, 18 % d'une autre couleur avec `fayette` v20, 0 avec v21
     expect(communs.length).toBeGreaterThan(800); expect(autres.length / communs.length).toBeLessThan(0.01);
     expect(degrades(fayette).part).toBeGreaterThan(0.12); const l = auSol(fayette, /^fayette-murs/); expect(l.length).toBeGreaterThan(20); expect(l.filter(Boolean).length / l.length).toBeGreaterThan(0.9);
   });

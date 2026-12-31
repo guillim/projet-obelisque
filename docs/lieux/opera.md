@@ -12,7 +12,11 @@ Même saleté que `haussmann` (`haussmann.md`, section T1270), par `style.salete
 - **Grands magasins** : `partage.magasins` repeignait leur atlas sans passer `salete`, et il était resté propre (relecture de la PR 483). À la porte, le magasin de `haussmann` vu d'ici puis le vrai : 28 % des 1 265 triangles à plus de 12 niveaux sur 255 ; 1 % maintenant, comme quand tout était propre (v23 / v19). Deux fiches propres redonnent l'atlas de v19 à l'octet.
   Vu à l'écran, `haussmann` fermé puis ouvert : les piliers noircissaient à l'ouverture, plus maintenant ; vitres propres. Les rez-de-chaussée d'`opera` sont en granit sombre : la saleté s'y voit à peine.
   Temps d'image (A = `main`) : `magasins-longs` + 0,3 % (12 paires) ; `magasins-face` + 6,6 % (12 paires, quartiles + 1,0 à + 11,3), refaite à 24 paires, - 2,8 % (- 4,7 à + 4,8) ; témoin A contre A, - 1,7 % (- 5,1 à + 0,5). Mêmes appels (57 et 81) et triangles : cette vue mesure à quelques % près, pas mieux.
-- **Limites** : les feuilles `est` et `opera` (la Maison, le siège de la banque) ne sont pas salies ; `garnier` et `fayette`, encore propres, changent de teinte à leur porte avec `opera` jusqu'à leur tour (B1675) ; aucune vue de nuit, un lieu ne s'ouvre que de jour ; pas vérifié sur un iPhone.
+- **Limites** : les feuilles `est` et `opera` (la Maison, le siège de la banque) ne sont pas salies ; `garnier` et `fayette` sont salis depuis T1291 ; aucune vue de nuit, un lieu ne s'ouvre que de jour ; pas vérifié sur un iPhone.
+
+## T1291, `garnier` et `fayette` salis (31 déc., v21)
+
+Le paquet change par sa vue de la rue La Fayette (`loin-fayette-volumes`, cuite dans l'atlas de `fayette`), plus une allège d'`opera-murs` qui lit maintenant le pied éclaboussé. 1 846 504 → 1 848 468 octets ; mêmes 53 899 triangles, 40 maillages et 23,27 Mio de textures. Détail et temps d'image : `garnier.md` et `fayette.md`, sections T1291.
 
 ## T569, le siège de la banque, la Maison et les commerces (27 déc., v2)
 
