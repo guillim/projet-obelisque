@@ -25,7 +25,7 @@ PEAU=[.9,1.05,1.24]
 NU={'f3'}
 # collier peint sur la peau du corps (place dans l'atlas de tête, 512 px, moitié gauche) : trop fin pour la carte de la tête, il reste celui du corps, et la tête sculptée s'arrête `MARGE` (rad, vu de l'axe du cou) au-dessus
 COLLIER={'f1':[(66,307),(110,322),(150,340),(200,362),(256,380)],'f2':[(66,309),(134,316),(180,330),(210,342),(256,354)]}
-MARGE=.1
+MARGE={'f1':.1,'f2':.03}
 def base():
     """La tête du héros avant allègement : ses pièces, ses cils, ses yeux, et les 68 repères (sommet de la peau le plus proche, et l'écart)."""
     MA=json.load(open('maille.json'));K=np.load('meches.npz');G={g['nom']:dict(p=de(g['p'],'<f4').reshape(-1,3).astype(float),no=de(g['no'],'i1').reshape(-1,3)/127,uv=de(g['uv'],'<f4').reshape(-1,2).astype(float),i=de(g['i'],'<u2').reshape(-1,3).astype(int),ao=de(g['ao'],'u1')/255,
@@ -50,7 +50,7 @@ class Cou:
         if m in NU: th,rc_=s.col(pos,T0[~z[T0].any(1)],ph);s.site=np.maximum(s.site,th)
         if m in NU: c_=np.cos(s.th);R=np.minimum(R,rc_[:,None]/c_);s.R=np.concatenate([R[-3:],R,R[:3]]);s.R=flou(s.R,(.7,1.))
         if m in COLLIER:
-            q=Tete(m).lieu(COLLIER[m]);q=np.stack([OEIL[m][0]+q[:,2]*.01,OEIL[m][1]+q[:,1]*.01,-q[:,0]*.01],1)-s.c;a=np.abs(np.arctan2(q[:,2],q[:,0]));k=np.argsort(a);s.site=np.maximum(s.site,np.interp(np.abs(ph),a[k],np.arctan2(q[:,1],np.hypot(q[:,0],q[:,2]))[k])+MARGE)
+            q=Tete(m).lieu(COLLIER[m]);q=np.stack([OEIL[m][0]+q[:,2]*.01,OEIL[m][1]+q[:,1]*.01,-q[:,0]*.01],1)-s.c;a=np.abs(np.arctan2(q[:,2],q[:,0]));k=np.argsort(a);s.site=np.maximum(s.site,np.interp(np.abs(ph),a[k],np.arctan2(q[:,1],np.hypot(q[:,0],q[:,2]))[k])+MARGE[m])
         s.site3=flou(np.concatenate([s.site[-3:],s.site,s.site[:3]]),.8);s.nF=nF
         # sous le bord, la peau descend droit dans le vêtement sur 1,4 cm : arrêtée au bord, elle laissait voir le jour entre deux dents de l'encolure
         s.dep=np.zeros(nF+6)
@@ -167,7 +167,7 @@ def main(sortie,R):
         m4,ch=couleur(te,np.stack([-pb[:,2],pb[:,1]-OY,pb[:,0]-OX],1)*100,TT,DP,tri,bar,oeil(192,IRIS[v])[0],bas);ca[v]=ktx(f'{sortie}/{VERSION}-{v}-tete-c.ktx2',reduit(m4,R['carte']/A),True,R['bloc'])
         F_[v]=dict(rac=np.r_[w,np.zeros(len(Pb)-len(pb))],Pb=Pb,No=No,cou=cou,place=place,sim=sim,x=x,ech=ech,yeux=place(ye[:,:3]),r=r,clin=clin,ch=ch,garde=base64.b64encode(np.packbits(te.garde,bitorder='little').tobytes()).decode())
         print(v,'ouverture des yeux',round(float(clin),2),'cheveux',ch.round(3),'sommets gardés',int(te.garde.sum()),'/',len(te.garde))
-    ca['n']=ktx(f'{sortie}/{VERSION}-gens-tete-n.ktx2',reduit(relief(tri,bar,rac[TT],sm(-8.5,-11.5,pe['p'][:,1])[TT]),R['carten']/A),False,R['blocn'])
+    ca['n']=ktx(f'{sortie}/{VERSION}-gens-tete-n.ktx2',reduit(relief(tri,bar,rac[TT],sm(-5.5,-11.5,pe['p'][:,1])[TT]),R['carten']/A),False,R['blocn'])
     # ---- la topologie commune, dans l'ordre d'usage, les sommets qui bougent d'abord
     nq,nb,ncv,ng=len(pb),len(bo['p']),len(cav),len(gl[0][0]);of=np.cumsum([0,nq,nb,ncv,ng,ng]);yL=gl[0][2];tot=of[-1]
     LL=[np.concatenate([Lp[k]]+([Lb+of[1]] if k==0 else [])+([s_.faces[:,::-1]+of[2]] if k<2 else [])+[yL[k]+of[3+j] for j in(0,1)]) for k in range(3)]
