@@ -15,6 +15,14 @@ tourne=lambda v:np.stack([v[...,2],v[...,1],-v[...,0]],-1)
 TAILLE=dict(h=.01,f=.0095)
 # main de chaque corps (sRVB, médiane de l'atlas) : la peau du visage y est ramenée, au même rapport que le joueur (T1230)
 MAIN={'h1':(224,157,130),'h2':(193,137,115),'h3':(151,101,72),'h4':(206,144,111),'h5':(188,133,115),'f1':(211,160,136),'f2':(204,149,119),'f3':(204,141,101)}
+# corps dont la chevelure d'origine cache le cou
+NU={'f3'}
+# un brin ne sort pas de la coque de plus que cela (cm) : seul en l'air, il se lisait comme un fil de fer
+SAILLIE=dict(afro=.15,boucles=.16,chignon=.18,court=.35,brosse=.45,couronne=.3,frange=.4,carre=.5)
+# part du reflet blanc : une boule crépue ne brille pas
+LUIT=dict(afro=.12,boucles=.4)
+# cheveux crépus et bouclés : peu de reflet
+MAT=dict(afro=.62,boucles=.8)
 RAPPORT=np.array([1.15,1.21,1.26])
 def lit_visage(v):
     d=v+'/';MA=json.load(open(d+'maille.json'));K=dict(np.load(d+'meches.npz'));o=os.getcwd()
@@ -25,7 +33,7 @@ class Cou:
     """Surface du cou d'un corps du paquet, vue d'un point bas de son axe : rayon par direction, et site du bord de la zone de tête (ce que le col cache)."""
     def __init__(s,m):
         f=glob.glob(f'{CLIENT}/public/tex/p?-{m}-geo.txt')
-        assert len(f)==1,f;f=f[0];_,pos,uv,qb,qw,L=foule.geo(f);T=np.concatenate([l[1] for l in L if not l[0]]).astype(int);s.pos,s.bi,s.bw=pos,qb,qw
+        assert len(f)==1,f;f=f[0];_,pos,uv,qb,qw,L=foule.geo(f);T=T0=np.concatenate([l[1] for l in L if not l[0]]).astype(int);s.pos,s.bi,s.bw=pos,qb,qw
         z=(uv[:,1]>.66668)&(uv[:,0]<=1.5);T=T[z[T].all(1)];ys=pos[np.unique(T)];s.bas=ys[:,1].min();s.M=trimesh.Trimesh(pos,T,process=False)
         # l'axe du cou, à l'aplomb du milieu de sa section : mesuré par rapport aux yeux, le col cachant la nuque de plusieurs corps
         s.c=np.array([OEIL[m][0]-(.077 if m[0]=='h' else .085),s.bas-.05,0.])
@@ -36,7 +44,20 @@ class Cou:
         r=np.array([R[i][np.argmin(np.abs(s.th-s.site[i]))] for i in range(nF)]);trou=(np.cos(ph)>0)&(s.c[1]+np.sin(s.site)*r>OEIL[m][1]-.15)
         for i in range(nF): k=np.where(ok[i])[0];R[i]=np.interp(np.arange(nT),k,R[i][k]) if len(k) else .1
         k=np.where(~trou)[0];kk=np.r_[k-nF,k,k+nF];s.site=np.interp(np.arange(nF),kk,np.tile(s.site[k],3));R=np.stack([np.interp(np.arange(nF),kk,np.tile(R[k,j],3)) for j in range(nT)],1)
-        s.R=np.concatenate([R[-3:],R,R[:3]]);s.R=flou(s.R,(.7,1.));s.site3=flou(np.concatenate([s.site[-3:],s.site,s.site[:3]]),.8);s.nF=nF
+        s.R=np.concatenate([R[-3:],R,R[:3]]);s.R=flou(s.R,(.7,1.));
+        if m in NU: th,rc_=s.col(pos,T0[~z[T0].any(1)],ph);s.site=np.maximum(s.site,th)
+        if m in NU: c_=np.cos(s.th);R=np.minimum(R,rc_[:,None]/c_);s.R=np.concatenate([R[-3:],R,R[:3]]);s.R=flou(s.R,(.7,1.))
+        s.site3=flou(np.concatenate([s.site[-3:],s.site,s.site[:3]]),.8);s.nF=nF
+        # sous le bord, la peau descend droit dans le vêtement sur 1,4 cm : arrêtée au bord, elle laissait voir le jour entre deux dents de l'encolure
+        s.dep=np.zeros(nF+6)
+        for i,t in enumerate(s.site3): r=np.interp(t,s.th,s.R[i])*np.cos(t);k=s.th<t;s.R[i][k]=r*.97/np.cos(s.th[k]);s.dep[i]=t-.014*np.cos(t)**2/r
+    def col(s,pos,T,ph):
+        """Le haut du vêtement, par direction : là où la chevelure d'origine descend sur les épaules, la zone de tête ne dit plus où commence la peau."""
+        M=trimesh.Trimesh(pos,T,process=False);o=[]
+        for a in ph:
+            q,r,_=M.ray.intersects_location(np.tile(s.c,(len(s.th),1)),np.stack([np.cos(s.th)*np.cos(a),np.sin(s.th),np.cos(s.th)*np.sin(a)],1),multiple_hits=False)
+            assert len(r),'aucun vêtement dans cette direction';k=np.argmax(r);o.append([s.th[r[k]],np.hypot(q[k,0]-s.c[0],q[k,2])*1.02])
+        return np.array(o).T
     def coucher(s,p,yi,zi,bord):
         """p : sommets de la peau (m) ; yi, zi : leur place dans le visage de base (cm) ; bord : ceux du bas du cou. Du haut du cou au bord, chaque hauteur du visage de base va à la même part du profil du corps (longueur d'arc),
         dans la même direction autour du cou. Rend les sommets couchés et la part de cou."""
@@ -49,8 +70,13 @@ class Cou:
         # profil du corps, par direction : du point à la hauteur où le cou commence jusqu'au bord du vêtement
         nF=s.nF;f_=(np.arange(nF)+.5)/nF*2*np.pi-np.pi;Q=[]
         for i in range(nF):
-            r=s.R[i+3];q=np.stack([np.cos(s.th)*np.cos(f_[i]),np.sin(s.th),np.cos(s.th)*np.sin(f_[i])],1)*r[:,None]+s.c;yh=tr(f_[i],haut);t=np.linspace(s.site3[i+3]-.02,1.3,160);q=np.stack([np.interp(t,s.th,q[:,j]) for j in range(3)],1);e=np.argmax(q[:,1]>yh) if (q[:,1]>yh).any() else len(q)-1;q=q[:max(e,8)+1][::-1];l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))];Q.append(np.stack([np.interp(np.linspace(0,l[-1],40),l,q[:,j]) for j in range(3)],1))
+            r=s.R[i+3];q=np.stack([np.cos(s.th)*np.cos(f_[i]),np.sin(s.th),np.cos(s.th)*np.sin(f_[i])],1)*r[:,None]+s.c;yh=tr(f_[i],haut);t=np.linspace(s.dep[i+3],1.3,160);q=np.stack([np.interp(t,s.th,q[:,j]) for j in range(3)],1);e=np.argmax(q[:,1]>yh) if (q[:,1]>yh).any() else len(q)-1;q=q[:max(e,8)+1][::-1];l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))];Q.append(np.stack([np.interp(np.linspace(0,l[-1],40),l,q[:,j]) for j in range(3)],1))
         Q=np.array(Q);Q=np.concatenate([Q[-3:],Q,Q[:3]]);Q=flou(Q,(.8,0,0));u=(ph+np.pi)/(2*np.pi)*nF-.5+3;q=np.stack([mc(Q[...,j],[u,S*39],order=1,mode='nearest') for j in range(3)],1);return p*(1-w[:,None])+q*w[:,None],w
+def rentre(L,f,m,serre):
+    """Ramène les brins à `m` cm au plus au-dessus de la coque ; `serre` (frisés) : et sur elle, là où elle s'arrête."""
+    q=L.reshape(-1,3);uv,_=f['pol'](L);uv=uv.reshape(-1,2);cq=f['cq'];N=cq['N'];px=np.clip((uv*N).astype(int),0,N-1);loin,(a,b)=EDT(cq['dens']<.5,return_indices=True);j=(px[:,1],px[:,0]);rc=cq['Rc'][a,b][j];v=q-f['cen'];r=np.linalg.norm(v,axis=1);d=v/r[:,None]
+    if serre: au=(np.stack([b[j],a[j]],1)+.5)/N;w=np.maximum(loin[j]/N,np.linalg.norm(uv-au,axis=1));k=np.minimum(1,.03/np.maximum(w,1e-6));d=f['dirs'](au+(uv-au)*k[:,None])
+    h=np.maximum(r-rc,0);return (f['cen']+d*(np.minimum(r,rc)+m*np.tanh(h/m))[:,None]).reshape(L.shape)
 def normales(p,T,soude):
     n=np.zeros((soude.max()+1,3));f=np.cross(p[T[:,1]]-p[T[:,0]],p[T[:,2]]-p[T[:,0]])
     for k in range(3): np.add.at(n,soude[T[:,k]],f)
@@ -108,7 +134,7 @@ def main(sortie,R):
         lis=lambda g:mc(g,[uvc[:,1]*N-.5,uvc[:,0]*N-.5],order=1,mode='nearest');rc=lis(np.where(cq['Rc']>0,cq['Rc'],np.nan_to_num(cq['Rp'])-.5));der=k>.99;D=dirs(uvc);rp=lis(cq['Rp']);rc=np.where(lis(cq['dens'])>.9,np.maximum(rc,rp+.28),rc)-1.1*sm(.3,.1,lis(cq['dens']));rc=np.where(der,np.minimum(rc,np.maximum(rp-.45,3.)),np.maximum(rc,3.));pc=cen+D*rc[:,None]
         g=np.cross(pc[Lc[0][:,1]]-pc[Lc[0][:,0]],pc[Lc[0][:,2]]-pc[Lc[0][:,0]]);assert np.median((g*D[Lc[0][:,0]]).sum(1))>0,'coque à l’envers';nc=np.zeros_like(pc);[np.add.at(nc,Lc[0][:,j],g) for j in range(3)];nc=nm(nc);nc=nm(nc+D*.25)
         yx=[globe(np.array(a[:3]),a[3]) for a in e['MA']['yeux']];P_=np.concatenate([q['p'],bo['p'],cav,pc]+[a[0] for a in yx]);Pb=np.concatenate([pb2,place(bo['p']),place(cav),place(pc)]+[place(a[0]) for a in yx]);No=np.concatenate([no]+[tourne(a) for a in(bo['no'],nm(-s_.vertices),nc)]+[tourne(a[1]) for a in yx])
-        F_[v]=dict(P=P_,Pb=Pb,No=No,ao=np.concatenate([q['ao'],bo['ao'],np.full(len(cav),.03),lis(cq['dens'])]+[np.ones(len(a[0])) for a in yx]),w=w,cou=cou,cq=cq,pol=pol,place=place,ech=ech,yx=yx,nv=len(q['p']))
+        F_[v]=dict(P=P_,Pb=Pb,No=No,ao=np.concatenate([q['ao'],bo['ao'],np.full(len(cav),.03),lis(cq['dens'])]+[np.ones(len(a[0])) for a in yx]),w=w,cou=cou,cq=cq,pol=pol,cen=cen,dirs=dirs,place=place,ech=ech,yx=yx,nv=len(q['p']))
     # ---- la topologie commune, dans l'ordre d'usage, les sommets qui bougent d'abord
     nq=len(pe['p']);nb=len(bm['p']);ncv=len(s_.vertices);nco=len(uvc);ng=len(F_['p1']['yx'][0][0]);of=np.cumsum([0,nq,nb,ncv,nco,ng]);yL=F_['p1']['yx'][0][2]
     LL=[np.concatenate([Lp[k]]+([Lb+of[1]] if k==0 else [])+([s_.faces[:,::-1]+of[2]] if k<2 else [])+[Lc[k]+of[3]]+[yL[k]+of[4]+j*ng for j in(0,1)]) for k in range(3)];tot=of[5]+ng
@@ -133,12 +159,12 @@ def main(sortie,R):
     for v in VISAGES:
         f=F_[v];K=E[v]['K'];sp=V[v];C,occ=K['C'],K['occ'];so=occ[:,3:].mean(1);cq=f['cq'];N=cq['N'];uv_,_=f['pol'](reech(C,9));px=np.clip((uv_*N).astype(int),0,N-1);dq_=cq['dens'][px[...,1],px[...,0]];so=np.maximum(so,np.maximum(.02,.8*sm(5,2,cq['bo_'][px[...,1],px[...,0]][:,-3:].min(1))))**3*(1+14*sm(.75,.25,dq_.min(1)));od_=np.argsort(-rng.random(len(C))**(1/so),kind='stable')
         rj=np.random.default_rng(3).random(1100)[K['Cj']];r1=.72*rj+.28*np.random.default_rng(5).random(len(C));barbu=sp['ras']<.9 and sp['barbe']>0;a=od_[:nc];s2=od_[nc:nc+nba];tr=cKDTree(f['P'][od][vis_])
-        ba=reech(K['B'][:nba],kb) if barbu else reech(C[s2],kb);su=reech(K['So'][:nbs],kb);cil=ci0+(E[v]['G']['visage']['p'][ir]-pp[ir]).mean(1)[:,None];L=np.concatenate([reech(C[a],kp).reshape(-1,3),ba.reshape(-1,3),su.reshape(-1,3),cil.reshape(-1,3)])
+        re=lambda L:rentre(L,f,SAILLIE[sp['coupe']],MAT.get(sp['coupe'],1.)<1);ba=reech(K['B'][:nba],kb) if barbu else re(reech(C[s2],kb));su=reech(K['So'][:nbs],kb);cil=ci0+(E[v]['G']['visage']['p'][ir]-pp[ir]).mean(1)[:,None];L=np.concatenate([re(reech(C[a],kp)).reshape(-1,3),ba.reshape(-1,3),su.reshape(-1,3),cil.reshape(-1,3)])
         ml=lambda p:np.repeat(vis_[tr.query(p[:,0])[1]],kb);X.append(np.round(f['place'](L)*16383));oc_.append(np.round(np.clip(np.concatenate([reech(occ[a][...,None],kp).ravel(),(np.tile(np.linspace(.35,1,kb),nba) if barbu else reech(occ[s2][...,None],kb).ravel()),np.ones(kb*(nbs+nci))]),0,1)*15));al.append(np.round(np.concatenate([r1[a],rng.random(nba) if barbu else r1[s2],rng.random(nbs+nci)])*255));gg.append(np.concatenate([np.full(nba,1 if barbu else 0),np.full(nbs,2),np.full(nci,3)]))
         mm.append(np.concatenate([ml(ba) if barbu else np.full(nba*kb,65535),ml(su),nm_+np.arange(nci*kb)]))
         cen=f['place'](np.array([0,3.,-1.]));ce=f['place'](E[v]['yx']);g=lambda c_,a_,b_:[[round(x*a_,5) for x in c_],[round(x*b_,5) for x in c_]]
         med=lin(np.median((np.asarray(Image.open(v+'/page/peau_c.png').convert('RGB'),float)/255)[700:1300,420:1628].reshape(-1,3),0))
-        visages.append(dict(nom=v,corps=sp['corps'],centre=cen.round(5).tolist(),yeux=[ce[:,0].mean(),ce[:,1].mean(),abs(ce[:,2]).mean(),np.mean([y[3] for y in E[v]['MA']['yeux']])*f['ech']*.985],nez=nez(f['place'](E[v]['G']['visage']['p']),E[v]['G']['visage']['i']),taille=f['ech']/.01,med=med.tolist(),chev=g(sp['chev'],.27,1.73),barbe=g(sp['poil'],.30,1.70),larg=[.0012,.00055]))
+        visages.append(dict(nom=v,corps=sp['corps'],centre=cen.round(5).tolist(),yeux=[ce[:,0].mean(),ce[:,1].mean(),abs(ce[:,2]).mean(),np.mean([y[3] for y in E[v]['MA']['yeux']])*f['ech']*.985],nez=nez(f['place'](E[v]['G']['visage']['p']),E[v]['G']['visage']['i']),taille=f['ech']/.01,med=med.tolist(),chev=g(sp['chev'],.27,1.73),barbe=g(sp['poil'],.30,1.70),larg=[.0009,.00042]))
     # peau : gain qui ramène le visage aux mains du corps, au rapport du joueur
     mh=lin(np.median((np.asarray(Image.open('h1/page/peau_c.png').convert('RGB'),float)/255)[700:1300,420:1628].reshape(-1,3),0));hm=lambda b:lin(np.array(MAIN[b])/255)
     for q in visages: q['peau']=(RAPPORT*(hm(q['corps'])/hm('h1'))*(mh/np.array(q.pop('med')))).round(4).tolist()
@@ -146,7 +172,7 @@ def main(sortie,R):
     mt=np.concatenate([tourne(mo[:,:nm_])*.01,tourne(cd0.reshape(5,-1,3))*.01],1);ech=float(np.abs(mt).max()/32767);mnn=np.concatenate([tourne(mn[:,:nm_]),np.zeros((5,nci*kb,3))],1);n5=np.clip(np.round(mnn*15)+16,1,31).astype(int);F.met('morphe',np.round(mt/ech).transpose(1,0,2).reshape(mt.shape[1],-1),'i2');F.met('morphn',(n5[...,0]|n5[...,1]<<5|n5[...,2]<<10).T,'u2')
     ent=json.loads(json.dumps(dict(v=2,p0=lo.round(6).tolist(),ps=((hi-lo)/65535).tolist(),bouge=nm_,ech=ech,pts=[kp,kb],atlas={k_:[zone[k_][0]/A,zone[k_][1]/H,zone[k_][2]/A,zone[k_][3]/H] for k_ in('coque','iris','blanc')},visages=visages),default=float));brut,txt=F.ecrit(f'{sortie}/{VERSION}-gens-tete.txt',ent);ca={}
     for v in VISAGES:
-        e=E[v];o_=os.getcwd();os.chdir(v);cC,cN,_=matiere_coque(e['K'],F_[v]['cq'],F_[v]['pol'],R);c4,n4=cartes(e['K'],e['G'],R,zone,cC,cN,H,A,list(V[v]['iris']));os.chdir(o_)
+        e=E[v];o_=os.getcwd();os.chdir(v);cC,cN,_=matiere_coque(e['K'],F_[v]['cq'],F_[v]['pol'],R);cC[...,1]=np.maximum(cC[...,1],.6*sm(.97,.75,cC[...,3]))*MAT.get(V[v]['coupe'],1.);cN[...,2]*=LUIT.get(V[v]['coupe'],1.);c4,n4=cartes(e['K'],e['G'],R,zone,cC,cN,H,A,list(V[v]['iris']));os.chdir(o_)
         for k_,a,cle_ in(('c',c4,'carte'),('n',n4,'carten')): ca[v+k_]=ktx(f'{sortie}/{VERSION}-{v}-tete-{k_}.ktx2',reduit(a,R[cle_]/1024),k_=='c',R['bloc' if k_=='c' else 'blocn'])
     print(json.dumps(dict(sommets=n,bougent=nm_,points=nc*kp+nB*kb,triangles=[len(l) for l in LL],brut=brut,texte=txt,cartes_texte=sum(c['texte'] for c in ca.values()),cartes_gpu=sum(c['gpu'] for c in ca.values()))))
 if __name__=='__main__':

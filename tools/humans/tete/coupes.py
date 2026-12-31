@@ -4,7 +4,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 nm=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
 def sm(a,b,x): t=np.clip((x-a)/(b-a),0,1);return t*t*(3-2*t)
-CHI=np.array([0,13.6,-7.9]);RCHI=2.75   # centre et rayon du chignon
+CHI=np.array([0,14.7,-6.7]);RCHI=3.0   # centre et rayon du chignon
 v3=lambda x,a,b,c:np.stack([a+0*x,b+0*x,c+0*x],-1)
 def coupe(nom,g):
     rng,pousse,KD,sp,sn,NP=(g[k] for k in ('rng','pousse','KD','sp','sn','NP'))
@@ -55,7 +55,7 @@ def boucles(nom,g):
     """Cheveux crépus (afro) ou bouclés longs (boucles) : chaque mèche s'éloigne du crâne en vrille ; les vrilles d'un même paquet vont ensemble."""
     rng,racines,pousse,NP=(g[k] for k in ('rng','racines','pousse','NP'));n=26000;gp,gn,_,_=racines('chev',1100);p,q,_,_=racines('chev',n);j=cKDTree(gp).query(p)[1];cen=np.array([0,4.8,-.8])
     dg=nm(gp-cen);x,y,zz=gp.T
-    if nom=='afro': L=(3.0+2.6*sm(3,12,y)-1.5*sm(2,-4,y))*rng.uniform(.82,1.06,1100);d=nm(dg+gn*.5+rng.normal(size=(1100,3))*.10);ch=0.;ray,tours=.34,3.2
+    if nom=='afro': L=(4.3+3.3*sm(3,12,y)-2.0*sm(2,-4,y))*rng.uniform(.82,1.06,1100);d=nm(dg+gn*.5+rng.normal(size=(1100,3))*.10);ch=0.;ray,tours=.34,3.2
     else: L=(6.2+1.4*sm(4,12,y))*rng.uniform(.8,1.08,1100);d=nm(dg*[1.,.75,1.]+gn*.35+[0,.12,-.10]+rng.normal(size=(1100,3))*.13);ch=5.0;ray,tours=.42,2.8
     # rien ne tombe devant le visage : une mèche du front part vers le haut et le côté
     av=sm(3,8,zz)[:,None];d=nm(d*(1-av)+nm(d*[1.35,1.25,.45]+[0,.45,0])*av)

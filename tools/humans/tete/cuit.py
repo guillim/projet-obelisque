@@ -85,12 +85,14 @@ base=lin(*FO['peau']);C=np.ones((S,S,3),np.float32)*base
 def teinte(m,mul):
     global C;C=C*(1+m[...,None]*(np.array(mul,np.float32)-1))
 rouge=(1.02,.70,.66)
+# une peau de femme : marbrures, cernes, pores et creux moins marqués
+DOUX=.7 if FO['sexe']=='f' else 1.
 sang=1.15*tache(50,39.5,5.5,4)+.75*tache(57.5,42.5,3,3)+.55*tache(50,33,4,6)+.72*tache(68.5,39,9,6.5)+.35*tache(50,71,9,5)+.9*tache(97,42,6,16)+.35*tache(60,28.6,3,3)+.25*tache(50,18,9,4)
 sang*=(.55+.9*sm(.3,.72,n1))*FO['rouge'];teinte(np.clip(sang,0,1.3),rouge)
 teinte(tache(50,10,28,7),(1.03,.99,.90))
-teinte(np.clip(tache(65,31.2,7.5,2.0)*1.0+tache(59,28.5,2.2,2.2)*.8,0,1),(.80,.70,.74))      # cernes
+teinte(DOUX*np.clip(tache(65,31.2,7.5,2.0)*1.0+tache(59,28.5,2.2,2.2)*.8,0,1),(.80,.70,.74))      # cernes
 teinte(np.clip(tache(65,25,8,1.6),0,1),(.92,.78,.76))         # paupière
-teinte((n1-.5)*1.1,(.86,.74,.70));teinte((n2-.5)*1.2,(.90,.72,.70));teinte(sm(.52,.74,n3)*.55,(.93,.78,.76));teinte((n4-.5)*.8,(.90,.86,.85))
+teinte(DOUX*(n1-.5)*1.1,(.86,.74,.70));teinte(DOUX*(n2-.5)*1.2,(.90,.72,.70));teinte(DOUX*sm(.52,.74,n3)*.55,(.93,.78,.76));teinte((n4-.5)*.8,(.90,.86,.85))
 # couperose fine
 fil=np.exp(-((n3-.5)/.018)**2)*np.clip(tache(68,40,7,5)+tache(56.5,41,3,3),0,1)*sm(.45,.65,n2);teinte(fil*.35,(1.0,.66,.66))
 # --- pores : points semés sur la surface
@@ -102,7 +104,7 @@ zone=np.clip(tache(50,40,8,6)*1.5+tache(62,38,9,9)*1.25+.75*tache(50,14,26,9)+.6
 taille=rng.random(len(pt)).astype(np.float32)[j]
 rp=.016+.018*taille;pore=np.exp(-(d1/rp)**2)*(taille>.35)*zone
 sil=np.exp(-((d2-d1)/.016)**2)
-H=-.0052*pore-.00115*sil*(1-lev)*(.4+.8*np.clip(zone,0,1))+.0016*(n4-.5)+.007*(n3-.5)*.55
+pore=pore*DOUX;H=-.0052*pore-.00115*sil*(1-lev)*(.4+.8*np.clip(zone,0,1))+.0016*(n4-.5)+.007*(n3-.5)*.55
 teinte(pore*.75,(.78,.62,.58));teinte(sil*.16,(.92,.86,.84))
 # rides
 ride=lambda e,l:-np.exp(-(e/l)**2)
@@ -124,7 +126,7 @@ H+=lev*(.012*(sm(.25,.6,pl)-.5)+.004*n4)
 bord=np.clip(G(lev,S*.004)-lev,0,1);H+=.012*G(lev*(1-lev)*4,S*.0012)*.35
 Cl=base*np.array([.90,.44,.47] if FO['sexe']=='h' else [.93,.40,.45],np.float32)*(1 if base[1]>.2 else np.array([1.,1.05,1.05],np.float32))*(0.82+.36*n2[...,None])*(1-.22*sm(.55,.2,pl)[...,None]);mb=(lev*.86)[...,None];C=C*(1-mb)+Cl*mb
 teinte(lev*np.exp(-((yy-57)/1.3)**2),(.62,.46,.46))
-teinte(np.exp(-(((ax-10.6)/1.3)**2+((yy-57.2)/.9)**2)),(.72,.58,.56))
+teinte(np.exp(-(((ax-10.6)/1.3)**2+((yy-57.2)/.9)**2)),tuple(1-DOUX*(1-a) for a in(.72,.58,.56)))
 # taches de rousseur et grains de beauté
 def pose(n,ctr,sig,ray,col,force):
     k=0
@@ -141,7 +143,7 @@ GRAINS=(((71.5,43.5),.085),((36.5,35),.05),((61.5,12.5),.055),((27,46.5),.05),((
 if not HER: GRAINS=[((rng.uniform(20,80),rng.uniform(8,85)),rng.uniform(.035,.07)) for _ in range(rng.integers(1,5))]
 for c,r in GRAINS: pose(1,[c],(0,0),(r,r),(.30,.20,.16),1.)
 # creux : narines, commissures
-cr=sm(.62,.18,ao);teinte(cr*(1-lev)*.8,(.80,.56,.50))
+cr=sm(.62,.18,ao);teinte(cr*(1-lev)*.8*(.5+.5*DOUX),(.80,.56,.50))
 # ombre des poils sous la peau
 pt2=np.exp(-(d1/.013)**2)
 teinte(np.clip(barbe*(.60+.4*n2)*(1-.45*FO['ras']),0,1),(.58,.47,.40) if FO['ras']<.9 else (.70,.66,.68));teinte(np.clip(chev*.97,0,1),(.34,.21,.14));teinte(np.clip(sourc*.5,0,1),(.72,.60,.52))
