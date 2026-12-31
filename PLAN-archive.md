@@ -2312,3 +2312,9 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | ID | Tâche | État | Agent | Notes |
 |---|---|---|---|---|
 | T1291 | Saleté des façades : `garnier` et `fayette` | review | builder-visual | `garnier` v12, `fayette` v21, `opera` v21, `haussmann` v25. 0 triangle, 0 appel, 0 texture ; image − 0,2 à + 0,6 % (24 paires). Reste : B1675, B1683, avis du propriétaire |
+
+## Tâches archivées : T1300 (31 déc., PR 489)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1300 | Intérieurs automatiques : une rue par commande, rue de la Pépinière | done | builder-devanture | PR 489, en jeu. `pres_auto.py <lieu> --rue`. 28 posées sur 72, sans retouche ; `pepiniere` v20, 9,4 texels/m de loin. Suite, rue par rue : « Rues à poser », `devantures-hd.md`. Écartées : plus tard (B1686). Non faits : essais de rendu, iPhone |
