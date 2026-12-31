@@ -71,14 +71,14 @@ const LUMIERE = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 ir
 	if ( gChev > 0.0 ) reflectedLight.directDiffuse += refletMeche( directLight.direction, geometryNormal, geometryViewDir, nlR, material.diffuseColor ) * directLight.color * vSoleil * gChev;`);
 if (!LUMIERE.includes('* vSoleil;') || !LUMIERE.includes('wNL * directLight.color')) throw new Error('proches : morceau de nuanceur introuvable');
 /** T1230, T1231 : ajouté au code de motif (`aShirt.w`) d'une personne dont la tête sculptée est posée : ce que celle-ci remplace se range en un point, à l'intérieur ; l'ombre portée reste.
- *  Le héros perd toute sa tête d'origine (SANS_TETE), un passant la peau seulement (SANS_PEAU) : ses cheveux sont ceux du corps, marqués par `garderCheveux`. */
+ *  Le héros perd toute sa tête d'origine (SANS_TETE), un passant la peau seulement (SANS_PEAU) : ce qui reste du corps, marqué par `garderCheveux`, ce sont ses cheveux ou, s'ils sont refaits (T1233), la peau sous son collier. */
 export const SANS_TETE = 512, SANS_PEAU = 1024;
-/** Marque les sommets des cheveux (`garde` : un bit par sommet du paquet, tête sculptée ; mèches découpées et sommets ajoutés : tous) dans la quatrième case des os, de poids nul sur la tête. */
-export function garderCheveux(mod: Proche, garde: Uint8Array): Proche {
+/** Marque les sommets des cheveux (`garde` : un bit par sommet du paquet, tête sculptée ; mèches découpées et sommets ajoutés : tous, sauf si ces cheveux sont `refaits`) dans la quatrième case des os, de poids nul sur la tête. */
+export function garderCheveux(mod: Proche, garde: Uint8Array, refaits: boolean): Proche {
   const bi = mod.bi.slice(), oui = (i: number) => { if (mod.uv[i * 2 + 1] > 2 / 3 && mod.bw[i * 4 + 3] === 0) bi[i * 4 + 3] = 1; };
   for (let i = 0; i < bi.length / 4; i++) if (mod.uv[i * 2 + 1] > 2 / 3 && mod.bw[i * 4 + 3] === 0) bi[i * 4 + 3] = 0;
   for (let i = 0; i < garde.length * 8; i++) if (garde[i >> 3] >> (i & 7) & 1) oui(i);
-  for (const l of mod.listes) if (l.coupe) for (const ix of l.idx) for (const i of ix) oui(i);
+  if (!refaits) for (const l of mod.listes) if (l.coupe) for (const ix of l.idx) for (const i of ix) oui(i);
   return { ...mod, bi };
 }
 /** Dédouble les sommets que les cheveux partagent avec la peau : retirée, un triangle de peau tenu par un coin de mèche s'étirait en écharde jusqu'au cou. Un triangle dont les trois coins sont à `garde` est du cheveu. */

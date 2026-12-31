@@ -12258,6 +12258,8 @@ Calcul et vitest seulement, aucun navigateur (pas d'accord du propriétaire). `C
 
 ## T1231 : têtes sculptées des passants et de la joueuse (31 décembre)
 
+Fusionnée dans `main` le 31 décembre (PR 479, 5ff83dda8), après l'accord du propriétaire. La suite des cheveux : T1233.
+
 - **Premier essai, écarté** : des visages entièrement inventés sur la forme d'ICT-FaceKit. Comparés à pose identique aux corps du paquet, ils étaient en dessous : orange, visage de poupée. Livré : la topologie du héros posée sur le visage d'origine de chaque corps (personnes inventées du paquet, licence MIT), couleur lue dans son atlas, cheveux d'origine gardés.
 - **Livré** : huit visages dans `v2-gens-tete.txt` (298 199 caractères), un relief commun et huit cartes de couleur de 512 (1 205 760 caractères). 2 326 sommets, dont 1 082 mobiles ; 3 570, 2 067 et 589 triangles (héros : 5 177, 2 703, 759). Un seul groupe : cinq appels au plus pour les huit.
 - **Reçu** 10 807 113 → 12 311 072 octets (+ 1 503 959), **carte graphique** 6 762 400 → 8 270 064 (+ 1 507 664), dont 901 456 de cartes. Page 5 070 680 → 5 078 186 octets. 127 programmes, 4 241 340 caractères.
@@ -12275,8 +12277,43 @@ Calcul et vitest seulement, aucun navigateur (pas d'accord du propriétaire). `C
 - **Commissures** de f1 nettes. **Reste** : un éclat un peu plus clair au cou de f2, vu à 0,6 m ; la coiffure n'est pas touchée.
 - **Fichiers** : 1 504 199 octets (+ 240), triangles et mémoire inchangés.
 - **Mini-mesure** (rendu logiciel, paquet chargé, A = `origin/main` à `7caa8692e`) : 6 paires, `t1231-six` + 2,9 %, `t83-marcheurs` + 3,0 %, `t1161-six` + 1,7 %, `t1161-dos` + 1,9 %. Trois vues au-dessus de 5 % à 6 paires (`t1161-pres` 8,4, `t83-groupe` 5,5, `visage` 5,4), refaites seules à 16 paires comme le veut la règle : + 0,5, + 4,3 et + 3,2 %. Limite + 5 %.
-- **À numéroter** : lire la couleur du visage des passants dans l'atlas de leur corps, déjà reçu, au lieu d'une carte à part : environ 1,2 Mo de moins à charger et 0,85 Mo sur la carte graphique.
+- **À numéroter** (B1673, prévu, est pris par une autre branche) : lire la couleur du visage des passants dans l'atlas de leur corps, déjà reçu, au lieu d'une carte à part : environ 1,2 Mo de moins à charger et 0,85 Mo sur la carte graphique.
 - **Non fait** : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, recompte des programmes et de leur texte.
+
+## T1233 : cheveux en brins des huit passants proches (31 décembre)
+
+- **Livré** : h2 (court, dégarni) et f1 (chignon ; aussi la joueuse). `coiffure.py` mesure la coiffure d'origine (rayon par direction autour de l'épi, lisière lue dans l'atlas), en tire une nappe et 1 100 brins de cinq points, dont 36 % de cheveux fins. Les anciens cheveux ne sont plus dessinés, mèches découpées comprises.
+- **Commun aux huit visages** : mêmes sommets de nappe et mêmes places de brins ; un visage non refait les replie ou les laisse vides. 2 933 sommets, 1 083 mobiles ; 4 626, 2 331 et 666 triangles (avant 3 570, 2 067, 589 ; héros 5 177, 2 703, 759).
+- **Reçu** : têtes 1 504 199 → 1 839 927 octets (+ 335 728), paquet 12 311 312 → 12 647 040 ; carte graphique 8 270 064 → 9 220 144 (+ 950 080, places des huit déjà comprises). Page + 325 octets avant la fusion de `main`.
+- **Appels, triangles** : h2 de près 55 → 54 appels, 84 453 → 93 365 triangles ; à la caméra du jeu 76 → 75 et 102 950 → 103 459. Au plus 101 appels et 174 408 triangles dans les 45 vues photographiées. Programmes et texte recomptés : 127 et 4 241 453 caractères (plafonds 127 et 4 300 000).
+- **Mini-mesure** (rendu logiciel, paquet chargé, avant la fusion de `main`), contre T1231 (706ac050c), 6 paires : `visage` + 2,6 %, `t1161-dos` + 2,2, `t1231-six` - 1,1, `t1233-coiffes` (nouvelle, cinq chignons de dos) - 4,8, `t83-groupe` + 0,1 ; au-dessus, refaites seules à 16 paires : `t1161-pres` 12,2 puis 0,0, `t1161-six` 5,7 puis + 0,5, `t83-marcheurs` 13,4 puis - 3,3 (8,4 points au-dessus de la limite : hors de la fenêtre de reprise de 8 points, reprise quand même).
+- **Contre `main` d'avant T1231** (7caa8692e), 6 paires : `visage` + 1,1 %, `t1161-six` - 1,6, `t1231-six` - 0,5, `t1233-coiffes` - 7,3, `t83-groupe` + 3,7 ; refaites à 16 : `t1161-dos` 6,0 puis + 0,1, `t1161-pres` 6,5 puis + 0,6, `t83-marcheurs` 10,3 puis + 4,5. Limite + 5 %. Après ces mesures, le tirage des brins de h2 et f1 a changé, au même nombre : non remesuré.
+- **Pièges** : la lisière fait un angle derrière l'oreille, quelques brins de h2 y sautaient de 6,6 cm : retirés au sort dans le générateur (au plus 1,6 cm par segment, f1 3,5) ; sous les anciens cheveux, la peau de l'atlas porte leur ombre : reprise des points propres voisins ; l'oreille n'est pas le crâne (`oreilles`).
+- **Essais** : trois nouveaux dans `tete-heros.test.ts` ; chacun tombe quand on coupe `refaits`, les brins ou le tri des mèches.
+- **Suite, six visages** : une ligne de `COUPES` chacun, plus à écrire : frange (h1, h5), carré qui quitte le crâne (f2), boucles en hélice (h3, f3), barbe (h4). Ni programme, ni appel, ni sommet de plus ; environ 17 Ko de texte par visage pour les brins (estimation, non vérifiée).
+- **Non fait** : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, `perf` ; chaque image d'un passage de niveau ; coup et étreinte vus de près.
+
+### Les six autres, et reprise de h2 et f1
+
+- **Livré** : h1, h5 (frange), f2 (carré long), h3 et f3 (boucles), h4 (cheveux et barbe, 380 brins). Lisières, oreilles et nuques de h2 et f1 reprises ; ceux de f1 partent vers le chignon. Les chiffres ci-dessus sont ceux de la première étape.
+- **Version allégée retenue** : 900 places de brins au lieu de 1 100, têtes de 4 626, 1 982 et 565 triangles, brins éteints vers 4,5 m au lieu de 6,4 (champ de 60°). La version pleine (4 626, 2 331, 666) dépassait contre `main` d'avant T1231 : `t83-marcheurs` + 5,1 % à 6 paires, + 6,4 à 16.
+- **Mini-mesure de la version livrée** (rendu logiciel, avant la fusion de `main`). Contre 7caa8692e, 6 paires : `t83-marcheurs` + 4,9 % (+ 1,0 à 16 paires), `t83-groupe` + 2,4, `t1231-six` + 1,6, `t1233-melees` - 9,2 (nouvelle : six passants de cinq coiffures à 1,4 m). Contre 706ac050c : `t83-groupe` - 1,9, `t1231-six` - 1,5, `t1233-melees` - 2,5.
+- **Mesuré juste avant la dernière retouche** du volume des boucles et des pattes de h3, à triangles égaux. Contre 7caa8692e : `t1161-dos` + 0,3, `t1161-pres` + 1,0, `t1161-six` - 3,9, `t1233-coiffes` + 1,6, `visage` + 5,0 puis - 1,8 à 16 paires. Contre 706ac050c : `visage` - 0,3, `t1161-dos` + 1,9, `t1161-pres` + 3,5, `t1161-six` - 6,3, `t1233-coiffes` - 4,8, `t83-marcheurs` + 1,2.
+- **Reçu** : têtes 1 977 699 octets (T1231 : 1 504 199), paquet 12 784 812 ; carte graphique 9 089 072. Au plus 100 appels et 176 691 triangles dans les vues photographiées. Après la fusion de `main` : 127 programmes, 4 243 496 caractères.
+- **Causes trouvées** : point sombre sous une narine (f1, h2, f2, f3, depuis T1231) = la coupe du milieu du nez laissait seule un coin d'ombre sous l'aile ; reflet violet des boucles = ciel sur une nappe trop lisse à la racine.
+- **Vu, pas corrigé** : pendant un clignement, bord brun dentelé des paupières, présent avant cette tâche.
+- **Non fait** : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, `perf` ; chaque image d'un passage de niveau ; temps d'image après la fusion de `main`.
+
+### Reprise des huit têtes vues de face (31 décembre)
+
+- **Demande** : de face, plusieurs têtes étaient moins bonnes qu'avant (boucles lisses de h3 et f3, casque de h5, postiche de h4, lisière dure de h1). Les chiffres d'image et de poids des deux parties ci-dessus sont ceux d'avant cette reprise.
+- **Cause** : la carte de la nappe n'a que 512 points de tour en blocs de 8 x 8, aucun cheveu n'y survit. Le nuanceur dessine maintenant les mèches (`MECHE`), leur bord effilé, le gris de h4 et le relief des boucles, d'après un octet par sommet (`grain`). Rien de changé chez le héros ni au chignon.
+- **Aussi** : lisière claire peinte autour de la nappe retirée ; part de reflet neutre du ciel (les teintes foncées tournaient au noir) ; bord droit de la nappe sur le front de f1 = bruit de l'opacité trop fort au ras de la maille, plafonné par la densité ; tempe de h3 = boule creusée par la tranche jusqu'à la peau.
+- **Piège** : `teinte` ne joue que sur la personne sans variante ; sur les autres, la palette la remplace. h1 réglé à 3,2 n'y changeait rien et aurait été orange sans variante.
+- **Mini-mesure de la version livrée** (rendu logiciel, 6 paires, contre 7caa8692e) : `visage` - 2,3 %, `t1161-pres` + 1,6, `t1231-six` + 1,0, `t1233-melees` - 12,1, `t83-marcheurs` + 1,4, `t83-groupe` - 0,5. Limite + 5 %.
+- **Reçu** : têtes 1 977 359 octets ; 127 programmes, 4 248 408 caractères ; triangles des têtes inchangés ; au plus 101 appels et 178 305 triangles dans les vues photographiées.
+- **Essais** : un nouveau (l'octet de chaque sommet de nappe) et le compte des brins gris de h4 (87) ; ils tombent sur le fichier d'avant.
+- **Reste** : h1 encore un peu plus foncé que l'original, dos plus sombres au grand soleil, petites dents au bas du carré de f2 à 0,6 m. Non lancés : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, `perf`, chaque image d'un passage de niveau.
 
 ## T1270 : saleté des façades, boulevard Haussmann et Opéra (31 décembre)
 

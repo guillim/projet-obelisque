@@ -4,6 +4,7 @@
 // triangles, donc leurs dessins : cinq au plus (trois niveaux, deux de brins) quel que soit le nombre de visages. Le nuanceur lit chaque sommet dans une
 // texture, à la ligne de son visage, la couleur dans une couche par visage (le relief dans la même couche ou, partagé, dans la seule du tableau), et le reste (os, humeur, teintes, nez, yeux, bonnet) dans la ligne de la
 // personne, texture `fiches`. Rien n'est propre à un visage dans les nuanceurs.
+// Un passant dont les cheveux sont refaits (T1233, `coupe`) a comme le héros une coque et des brins ; les autres gardent ceux du corps, leur coque repliée en un point et leurs places de brins vides.
 // Fichier absent ou illisible : la tête d'origine reste.
 import * as THREE from 'three';
 import { NUAGE_PARS, NUAGE_U, nuageEnHaut } from '../decor/nuages';
@@ -23,13 +24,13 @@ import { LARGE_FORME, type Brins, type Tetes3D } from './tete-fichier';
 export const HAUT_TETE = 0.25;
 export const tailleTete = (d: number, p5: number): number => HAUT_TETE * p5 / (2 * Math.max(d, 0.05));
 /** Passages d'un niveau à l'autre (taille à l'écran), avec leur marge ; au-dessous de `brins.rien`, plus un seul brin. */
-export const SEUILS = { pres: 0.125, loin: 0.032, marge: 0.09, brins: { rien: 0.034, tout: 0.34, forme: 0.9 } } as const;
+export const SEUILS = { pres: 0.125, loin: 0.032, marge: 0.09, brins: { rien: 0.034, passant: 0.048, tout: 0.34, forme: 0.9 } } as const;
 export function niveauTete(s: number, avant: number): number {
   const seuil = (v: number, dedans: boolean): boolean => s > v * (dedans ? 1 - SEUILS.marge : 1 + SEUILS.marge);
   return seuil(SEUILS.pres, avant === 0) ? 0 : seuil(SEUILS.loin, avant >= 0 && avant < 2) ? 1 : 2;
 }
-/** Part des brins dessinés à cette taille : continue, nulle avant le passage au troisième niveau. */
-export const partBrins = (s: number): number => { const { rien, tout, forme } = SEUILS.brins; return Math.min(1, Math.max(0, (s - rien) / (tout - rien))) ** forme; };
+/** Part des brins dessinés à cette taille : continue, nulle avant le passage au troisième niveau ; `rien` : plus tôt chez un passant refait (4,5 m à 60°), que l'on croise par dizaines. */
+export const partBrins = (s: number, rien: number = SEUILS.brins.rien): number => { const { tout, forme } = SEUILS.brins; return Math.min(1, Math.max(0, (s - rien) / (tout - rien))) ** forme; };
 /** Part des expressions et du clignement : revenue à rien avant le troisième niveau, qui ne les lit pas. */
 export const partVisage = (s: number): number => Math.min(1, Math.max(0, (s - SEUILS.brins.rien) / 0.012));
 /** Largeur d'un brin quand il en reste une part `f`. */
@@ -66,6 +67,11 @@ vec3 poilSoleil( vec3 t, vec3 n, vec3 l, vec3 v, vec3 alb, float alea, float occ
 	float contre = clamp( - dot( l, v ), 0.0, 1.0 ); contre *= contre * contre;
 	return mix( 0.30, 1.15, occ ) * ( alb * ( sl * 0.30 * face + 0.03 + 0.5 * contre ) + luit * face * smoothstep( -1.0, 0.0, tl ) * ( vec3( 0.055 ) * sa + alb * 0.85 * sb ) ); }
 `;
+// Une mèche : un bruit étiré, `n` autour de l'épi (il se referme), `m` de la racine à la pointe
+const MECHE = `float hacher( vec2 p ) { vec3 k = fract( p.xyx * 0.1031 ); k += dot( k, k.yzx + 33.33 ); return fract( ( k.x + k.y ) * k.z ); }
+float meche( vec2 q, float n, float m ) { q *= vec2( n, m ); vec2 i = floor( q ), f = q - i; f *= f * ( 3.0 - 2.0 * f ); float j = mod( i.x + 1.0, n ); i.x = mod( i.x, n );
+	return mix( mix( hacher( i ), hacher( vec2( j, i.y ) ), f.x ), mix( hacher( i + vec2( 0.0, 1.0 ) ), hacher( vec2( j, i.y + 1.0 ) ), f.x ), f.y ); }
+`;
 const SOMMET = `attribute float aPart; uniform vec3 uSunDir; varying float vOmb; uniform vec3 uP0; uniform vec3 uPs; uniform int uBouge;
 varying vec3 vA; varying vec3 vB; varying vec3 vC; varying vec2 vAo; flat varying vec4 vPeau; flat varying vec4 vChevA; flat varying vec4 vChevB; flat varying vec4 vBarbe; flat varying float vPart;
 void sommetTete( out vec3 p, out vec3 n ) {
@@ -87,9 +93,10 @@ void sommetTete( out vec3 p, out vec3 n ) {
 		exprimer( gl_VertexID < uBouge ? gl_VertexID : -1, hum, etat.x, bonR.w, p, n );
 		// ombre portée du nez : le rayon vers le soleil coupe deux coupes du nez (milieu du visage, aile du côté du sommet) ; en dedans des deux droites d'une coupe (arête, dessous), il est barré.
 		// Tout est affine, donc exact entre les sommets ; z : assez de l'autre côté de la coupe, sur le visage seulement, et le soleil devant (derrière, le rayon entrerait dans le crâne)
+		// uNez[ 1 ].w : la coupe du milieu ne compte que plus loin de l'axe (0 pour le héros ; uNez[ 0 ].w est la clarté d'une barbe grise, lue par les brins) : sous la narine des passants, elle laissait seule un coin sombre que l'aile ne prolongeait pas
 		if ( part == 0.0 ) { vec4 uNez[ 4 ]; for ( int k = 0; k < 4; k ++ ) uNez[ k ] = fiche( 17 + k ); vec3 l = transpose( mat3( T ) ) * uSunDir; float s = l.z < 0.0 ? -1.0 : 1.0, ou = min( 0.05 * l.x, min( 0.2 * ( p.y - uYeux.y + 0.085 ), 0.3 * ( p.x - uYeux.x + 0.04 ) ) ); l.xy /= max( abs( l.z ), 0.06 );
-			float z = - p.z * s, a = z - uNez[ 0 ].w, b = z - uNez[ 2 ].w; vec3 h = vec3( p.xy + l.xy * a, 1.0 ), k = vec3( p.xy + l.xy * b, 1.0 );
-			vA = vec3( dot( uNez[ 0 ].xyz, h ), dot( uNez[ 1 ].xyz, h ), min( a, ou ) ); vB = vec3( dot( uNez[ 2 ].xyz, k ), dot( uNez[ 3 ].xyz, k ), min( b, ou ) ); }
+			float z = - p.z * s, a = z, b = z - uNez[ 2 ].w; vec3 h = vec3( p.xy + l.xy * a, 1.0 ), k = vec3( p.xy + l.xy * b, 1.0 );
+			vA = vec3( dot( uNez[ 0 ].xyz, h ), dot( uNez[ 1 ].xyz, h ), min( a - uNez[ 1 ].w, ou ) ); vB = vec3( dot( uNez[ 2 ].xyz, k ), dot( uNez[ 3 ].xyz, k ), min( b, ou ) ); }
 		if ( uHiver > 0.5 && part != 1.0 ) tasser( p, n, etat.w );
 	}
 	mat4 M = T; if ( aAux.y < 0.996 ) M = aAux.y * T + aAux.z * osT( 1 ) + ( 1.0 - aAux.y - aAux.z ) * osT( 2 );
@@ -97,7 +104,7 @@ void sommetTete( out vec3 p, out vec3 n ) {
 }
 `;
 const COULEUR = `vec4 txC = texture( map, vec3( vMapUv, vChevA.w ) ), txN = texture( normalMap, vec3( vMapUv, vChevA.w ) ); float pxO = length( fwidth( vA ) ) * float( textureSize( map, 0 ).x );
-	float brutA = fwidth( txC.a ); int part = int( vPart + 0.5 ); vec3 mapT = vec3( txN.xy * 2.0 - 1.0, 0.0 );
+	float brutA = fwidth( txC.a ), pasU = fwidth( vMapUv.x ), gris = 0.0; vec2 pente = vec2( 0.0 ); int part = int( vPart + 0.5 ); vec3 mapT = vec3( txN.xy * 2.0 - 1.0, 0.0 );
 	gOcc = 1.0; gRug = txN.b * 0.8; diffuseColor.rgb = txC.rgb; gOmb = vOmb;
 	if ( part == 0 ) { float poil = min( txC.a * 2.0, 1.0 ) * vPeau.a; gOcc = txN.a; gPeau = 1.0 - poil; gMince = vAo.y;
 		{ vec2 on = smoothstep( vec2( -0.0035 ), vec2( 0.0045 ), min( vec2( vA.x, vB.x ), vec2( vA.y, vB.y ) ) ) * smoothstep( vec2( 0.003 ), vec2( 0.008 ), vec2( vA.z, vB.z ) ); gOmb -= 9.0 * max( on.x, on.y ); }
@@ -112,12 +119,25 @@ const COULEUR = `vec4 txC = texture( map, vec3( vMapUv, vChevA.w ) ), txN = text
 		// ombre des paupières et des cils sur le globe
 		float oe = mix( 0.10, 1.0, smoothstep( 0.27, 0.0, vB.y ) ) * mix( 0.5, 1.0, smoothstep( -0.40, -0.16, vB.y ) ) * mix( 0.42, 1.0, smoothstep( 0.98, 0.42, abs( vB.x ) ) ); diffuseColor.rgb *= vec3( pow( oe, 0.85 ), oe, oe );
 		gOcc = smoothstep( 0.40, 0.0, vB.y ) * smoothstep( -0.6, -0.2, vB.y ); gRug = 0.09; }
-	else { gChev = 1.0; /* le bord de la coque s'effile */ diffuseColor.a = saturate( ( txC.a - 0.5 ) / max( brutA, 0.02 ) + 0.5 ); gOcc = txC.g; gAlea = txC.r; gRug = 0.7; diffuseColor.rgb = mix( vChevA.rgb, vChevB.rgb, txC.r ) * mix( 0.55, 1.0, txC.b ); }`;
+	else { gChev = 1.0; float bordA = txC.a;
+		// CHEVEUX un par un (passants, vAo.y de 0,2 à 0,45) : la carte n'a que 512 points de tour. Trois finesses de mèches, la plus fine éteinte quand elle passe sous le pixel, donnent le ton, les creux, la lisière effilée et les cheveux gris (part : vAo.y)
+		if ( vAo.y > 0.1 && vAo.y < 0.5 ) { vec2 q = vec2( vMapUv.x, ( vMapUv.y - 0.83333 ) * 6.0 ); float f = 1.0 - smoothstep( 0.0009, 0.0024, pasU ), a = ( meche( q, 440.0, 3.0 ) - 0.5 ) * f, b = meche( q, 150.0, 2.0 ) - 0.5, c = meche( q, 46.0, 1.5 ) - 0.5;
+			gris = saturate( ( vAo.y - 0.2 ) * 4.0 * ( 0.75 + 1.7 * a + 0.35 * b ) );
+			txC.r = saturate( txC.r + 0.50 * a + 0.30 * b + 0.12 * c ); txC.b = saturate( txC.b + 0.55 * a + 0.75 * b + 0.28 * c ); txC.g = saturate( txC.g + 0.25 * b + 0.3 * c );
+			/* au ras de sa maille, la coque est toujours vide : sinon son bord droit se lisait */ bordA += ( 0.5 * a + 0.4 * b ) * smoothstep( 0.02, 0.30, txC.a ); brutA = min( brutA + 220.0 * pasU * f, 0.3 ); }
+		// BOUCLES : un carreau de boucles, à la place du chignon, répété 7 × 3 fois sur la nappe (coiffure.py, pave ; places : passants.py, ZONE)
+		if ( vAo.y > 0.5 ) { vec2 q = vec2( vMapUv.x * 7.0, ( vMapUv.y - 0.83333 ) * 18.0 ), e = vec2( 0.36, 0.16 ), gx = dFdx( q ) * e, gy = dFdy( q ) * e; vec3 c = textureGrad( map, vec3( vec2( 0.6325, 0.67 ) + e * fract( q ), vChevA.w ), gx, gy ).rgb;
+			// le relief des boucles : la pente de leur profondeur
+			pente = c.b - vec2( textureGrad( map, vec3( vec2( 0.6325, 0.67 ) + e * fract( q + vec2( 0.008, 0.0 ) ), vChevA.w ), gx, gy ).b, textureGrad( map, vec3( vec2( 0.6325, 0.67 ) + e * fract( q + vec2( 0.0, 0.016 ) ), vChevA.w ), gx, gy ).b ); c.r *= 0.55 + 1.1 * txC.r; txC.rgb = c;
+			// le contour : vu par la tranche, le creux des boucles laisse voir le jour
+			float nv = abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ); bordA = min( bordA + 0.6 * ( c.b - 0.5 ), 0.5 + 1.6 * ( c.b - 0.75 * smoothstep( 0.38, 0.05, nv ) * smoothstep( 1.0, 0.75, q.y / 3.0 ) ) ); brutA = max( brutA, 0.12 ); }
+		/* le bord de la coque s'effile */ diffuseColor.a = saturate( ( bordA - 0.5 ) / max( brutA, 0.02 ) + 0.5 );
+		 gOcc = vAo.y > 0.5 ? mix( 0.35, 0.95, txC.b ) : txC.g; gAlea = txC.r; gRug = 0.7; diffuseColor.rgb = mix( mix( vChevA.rgb, vChevB.rgb, txC.r ) + ( vAo.y > 0.5 ? 0.022 * txC.r : vAo.y > 0.1 ? 0.014 + 0.070 * txC.r : 0.0 ), vec3( 0.20, 0.175, 0.15 ) * ( 0.3 + 1.1 * txC.r ), gris ) * ( vAo.y > 0.5 ? mix( 0.25, 2.2, txC.b * txC.b ) : mix( vAo.y > 0.1 ? 0.50 : 0.55, 1.0, txC.b ) ); }`;
 // `gOmb` : l'ombre que la tête se fait à elle-même, cuite par sommet (`vOmb`), plus celle du nez
 const PARS = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color * vSoleil * ( 1.0 - gChev ) / ( 1.0 + exp( - gOmb ) );')
   .replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );', `
 	vec3 soT = directLight.color * vSoleil / ( 1.0 + exp( - gOmb ) );
-	if ( gChev > 0.5 ) reflectedLight.directDiffuse += soT * poilSoleil( gFibre, geometryNormal, directLight.direction, geometryViewDir, material.diffuseColor, gAlea, gOcc, 1.0 );
+	if ( gChev > 0.5 ) reflectedLight.directDiffuse += soT * poilSoleil( gFibre, geometryNormal, directLight.direction, geometryViewDir, material.diffuseColor, gAlea, gOcc, vAo.y > 0.5 ? 1.0 : vAo.y > 0.1 ? 1.3 : 1.0 );
 	else if ( vPart > 1.5 ) { vec3 wO = vec3( 0.35, 0.24, 0.20 ); float nO = dot( geometryNormal, directLight.direction ); vec3 eO = mix( saturate( ( nO + wO ) / ( 1.0 + wO ) ), vec3( 1.15 * saturate( 0.55 + 0.6 * nO ) ), gIris );
 		reflectedLight.directDiffuse += 0.7 * eO * soT * diffuseBRDF; reflectedLight.directSpecular += vec3( 1.1, 1.05, 1.0 ) * vSoleil * uJour * smoothstep( 0.9965, 0.9985, dot( geometryNormal, normalize( vec3( directLight.direction.x, directLight.direction.y * 0.3, directLight.direction.z ) + geometryViewDir ) ) ); }
 	else {
@@ -128,7 +148,9 @@ const PARS = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irrad
 if (!PARS.includes('exp( - gOmb ) );') || !PARS.includes('vec3 soT')) throw new Error('tête : morceau de nuanceur introuvable');
 const NORMALE = `if ( vPart < 0.5 ) { float rel = 1.0 - smoothstep( 8.5, 12.5, length( vViewPosition ) ); mapT.y = - mapT.y; mapT.z = sqrt( saturate( 1.0 - dot( mapT.xy, mapT.xy ) ) ); mapT.xy *= rel; normal = normalize( tbn * mapT ); }
 	// la fibre, cuite dans la carte, revient sur la surface de la coque
-	else if ( vPart > 2.5 ) gFibre = normalize( tbn[ 0 ] * mapT.x + tbn[ 1 ] * mapT.y + normal * 1e-3 );`;
+	else if ( vPart > 2.5 ) { gFibre = normalize( tbn[ 0 ] * mapT.x + tbn[ 1 ] * mapT.y + normal * 1e-3 );
+		// des boucles (vAo.y) : la fibre peinte en vert, cosinus du double de son angle
+		if ( vAo.y > 0.5 ) { normal = normalize( normal + 6.0 * ( tbn[ 0 ] * pente.x + tbn[ 1 ] * pente.y ) ); gFibre = tbn[ 0 ] * sqrt( txC.g ) + tbn[ 1 ] * sqrt( 1.0 - txC.g ); gFibre = normalize( gFibre - normal * dot( gFibre, normal ) ); } }`;
 
 // le liseré du soir et celui du ciel blanchissent un tissu, pas un cheveu : sur le poil ils gardent sa teinte ; et rien ne s'allume là où la tête se fait de l'ombre
 const BORD_POIL = BORD.replace('vec3( 0.7 ), 0.5 )', 'vec3( 0.7 ), 0.5 * gPeau * gPeau )').replace('vec3( 0.6 ), 0.3 )', 'vec3( 0.6 ), 0.3 * gPeau )').replace(/float solG = vSoleil/g, 'float solG = 1.0 / ( 1.0 + exp( - gOmb ) ) * vSoleil');
@@ -146,7 +168,7 @@ export function matTete(t: Tetes3D, c: THREE.Texture, n: THREE.Texture, d: Donne
     sh.vertexShader = HIVER_FICHE + TASSER_GLSL + LIRE + SOMMET + sh.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 posT, objectNormal; sommetTete( posT, objectNormal );').replace('#include <begin_vertex>', 'vec3 transformed = posT;');
     sh.fragmentShader = `uniform float uJour; uniform vec4 uCielBord; uniform vec4 uIris; uniform vec4 uBlanc; varying float vSoleil; varying float vOmb; varying vec3 vA; varying vec3 vB; varying vec3 vC; varying vec2 vAo; flat varying vec4 vPeau; flat varying vec4 vChevA; flat varying vec4 vChevB; flat varying vec4 vBarbe; flat varying float vPart;
 float gOmb = 0.0, gPeau = 0.0, gFace = 1.0, gChev = 0.0, gOcc = 1.0, gRug = 0.6, gIris = 0.0, gAlea = 0.5, gMince = 0.0; vec3 gFibre = vec3( 0.0, 1.0, 0.0 );
-${POIL}` + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', PARS).replace('#include <map_pars_fragment>', CARTE).replace('#include <normalmap_pars_fragment>', RELIEF).replace('#include <map_fragment>', COULEUR).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRug;').replace('#include <normal_fragment_maps>', NORMALE)
+${MECHE}${POIL}` + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', PARS).replace('#include <map_pars_fragment>', CARTE).replace('#include <normalmap_pars_fragment>', RELIEF).replace('#include <map_fragment>', COULEUR).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRug;').replace('#include <normal_fragment_maps>', NORMALE)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n\tmaterial.specularColor *= part == 0 ? 1.2 : part == 2 ? 1.0 : 0.3;')
       .replace('#include <aomap_fragment>', `{ vec3 oc = part == 0 ? pow( vec3( max( gOcc, 0.02 ) ), vec3( 0.80, 1.05, 1.12 ) ) : part == 3 ? vec3( mix( 0.35, 1.5, gOcc * gOcc ) ) : part == 1 ? vec3( 3.7, 2.4, 1.6 ) : vec3( 1.0 );
 	reflectedLight.indirectDiffuse *= oc * ( part == 0 ? mix( vec3( 1.60, 1.30, 0.98 ), vec3( 1.0 ), saturate( txN.b * 4.2 - 3.2 ) ) : vec3( 1.0 ) ); if ( part == 0 ) { reflectedLight.directDiffuse *= mix( vec3( 1.0 ), oc, 0.35 ); reflectedLight.directSpecular *= smoothstep( 0.1, 0.55, gOcc ); }
@@ -168,15 +190,15 @@ ${LIRE}${POIL}` + sh.vertexShader.replace('#include <begin_vertex>', `vec4 hum =
 	vec4 bonA = fiche( 21 ), bonR = fiche( 22 ), cen = fiche( 23 ); uvec4 q = forme( int( bonA.w + 0.5 ) * uParVisage + ( gl_VertexID >> 1 ) ); uBonA = bonA.xyz; uBonR = bonR.xyz;
 	vec3 p = vec3( ivec3( int( q.x << 16 ), int( q.x ), int( q.y << 16 ) ) >> 16 ) * ( 2.0 / 32767.0 ), nu = vec3( 0.0 ), fibre = signes( q.z ).xyz, transformed; float cote = ( gl_VertexID & 1 ) == 0 ? -1.0 : 1.0, alea = float( q.y >> 24 ) / 255.0, occ = float( ( q.y >> 20 ) & 15u ) / 15.0;
 	uint rang = q.w & 65535u, ligne = q.w >> 16; float g = float( q.z >> 24 ), u = float( ( q.y >> 16 ) & 15u ) / 12.0, larg = clamp( ( cA.w * ${PLEIN.toFixed(3)} - float( rang ) / 65535.0 ) * ${(1 / FONDU_Q).toFixed(2)}, 0.0, 1.0 ) * cB.w;
-	if ( uHiver > 0.5 && g < 0.5 && sousBonnet( p, etat.w, 0.002 ) > 0.5 ) larg = 0.0;
-	if ( larg <= 0.0 ) { gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 ); vPoil = vec3( 0.0 ); vBordC = vec2( 0.0 ); return; }
+	if ( uHiver > 0.5 && g < 1.5 && sousBonnet( p, etat.w, 0.002 ) > 0.5 ) larg = 0.0;
+	if ( larg <= 0.0 || g > 3.5 ) { gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 ); vPoil = vec3( 0.0 ); vBordC = vec2( 0.0 ); return; }
 	exprimer( ligne == 65535u ? -1 : int( ligne ), hum, etat.x, bonR.w, p, nu );
 	vec3 wp = ( T * vec4( p, 1.0 ) ).xyz, t = normalize( mat3( T ) * fibre ), wn = normalize( mat3( T ) * ( ( p - cen.xyz ) * vec3( 1.0, 0.8, 1.0 ) ) ), v = cameraPosition - wp; float dv = length( v ); v /= dv;
 	wn = normalize( wn - t * dot( wn, t ) );
 	vec3 c = cross( t, v ); c /= max( length( c ), 0.08 );
 	float l = ( g < 0.5 ? fiche( 15 ).w : g < 1.5 ? cen.w : 0.7 * cen.w ) * larg * ( 0.7 + 0.6 * fract( alea * 7.31 ) ) * ( 1.0 - 0.75 * smoothstep( 0.45, 1.0, u ) ) * ( g < 2.5 ? 1.0 : smoothstep( -0.1, 0.5, u ) * ( fibre.y < 0.0 ? 0.4 : 1.0 ) ), px = dv * fiche( 14 ).w, le = max( l, px );
 	transformed = wp + c * cote * le * 0.5; vBordC = vec2( cote, max( clamp( 1.3 * l / le, 0.0, 1.0 ), ( g < 0.5 ? 0.95 : g < 1.5 ? 0.6 : g < 2.5 ? 0.1 : 0.0 ) * min( larg / cB.w, 1.0 ) ) );
-	float soleil; vec3 a = cA.rgb, b = cB.rgb; if ( g > 2.5 ) { a *= 0.5; b *= 0.13; } else if ( g > 1.5 ) { a *= 2.6; b *= 0.95; } else if ( g > 0.5 ) { a = fiche( 14 ).rgb * 0.4; b = fiche( 15 ).rgb * 0.75; }
+	float soleil; vec3 a = cA.rgb, b = cB.rgb; if ( g > 2.5 ) { a *= 0.5; b *= 0.13; } else if ( g > 1.5 ) { vec3 gris = fiche( 17 ).w * vec3( 1.0, 0.82, 0.62 ); a = a * 2.6 + 0.6 * gris; b = b * 0.95 + 1.3 * gris; } else if ( g > 0.5 ) { a = fiche( 14 ).rgb * 0.4; b = fiche( 15 ).rgb * 0.75; }
 	vec3 alb = mix( a, b, clamp( smoothstep( 0.0, 0.95, u ) * 0.62 + ( alea - 0.5 ) * 0.75, 0.0, 1.0 ) );
 	vec2 gs = vec2( wp.x, - wp.z ) + uOmbreK.zw * max( wp.y, 0.0 ); soleil = ${partSoleil('gs')}; soleil *= ${nuageEnHaut('wp')};${ombrePlateau('wp', 'soleil')}
 	vPoil = uSun * soleil * smoothstep( -0.25, 0.45, dot( wn, uSunDir ) ) * poilSoleil( t, wn, uSunDir, v, alb, alea, occ, g < 0.5 ? 1.0 : g < 1.5 ? 0.3 : 0.05 ) + alb * mix( 0.35, g < 1.5 ? 1.25 : 0.7, occ * occ ) * ( mix( uGensSol, uGensCiel, 0.5 + 0.5 * wn.y ) * RECIPROCAL_PI + ENV_AMB * uEnv + ( feuRecu( wp, wn ) + lampeRecue( wp, wn ) ) * RECIPROCAL_PI );`);
@@ -259,7 +281,7 @@ export class TetesSculptees {
   poser(visage: number, mats: ArrayLike<number>, off: number, d: number, p5: number, m: Mine, avant: number): number {
     const k = this.n; if (k >= this.places) return -1; this.n++;
     const f = this.f, o = k * F * 4, s = tailleTete(d, p5); let niv = niveauTete(s, avant); if (m.simple && niv < 2) niv = this.simples++ < SIMPLES ? 1 : 2;
-    const part = m.simple ? 0 : partBrins(s) * (1 - Math.abs(m.trame) * (m.trame > 0 ? 1 : 0)) * (m.trame < 0 ? -m.trame : 1), vif = m.simple ? 0 : partVisage(s);
+    const part = m.simple ? 0 : partBrins(s, (this.t.visages[visage].coupe ?? -1) >= 0 ? SEUILS.brins.passant : SEUILS.brins.rien) * (1 - Math.abs(m.trame) * (m.trame > 0 ? 1 : 0)) * (m.trame < 0 ? -m.trame : 1), vif = m.simple ? 0 : partVisage(s);
     f.set(this.fixes[visage], o);
     for (let b = 0; b < 3; b++) for (let j = 0; j < 12; j++) f[o + b * 12 + j] = mats[off + OS[b] * 12 + j];
     f[o + 36] = m.sourire * vif; f[o + 37] = m.surprise * vif; f[o + 38] = m.peur * vif; f[o + 39] = m.colere * vif;
