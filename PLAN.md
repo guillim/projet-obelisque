@@ -55,9 +55,9 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
 | T1270 | Saleté des façades, essai bd Haussmann | review | builder-visual | Paquet v24, 0 triangle, 0 appel ; image + 0,1 % au pire. Voisins propres. Reste : avis du propriétaire. `haussmann.md` |
-| T1281 | Arc : règle de l'escalade et du saut, hauteur au serveur | review | builder-visual | `docs/domaines/jeu/arc.md`. Réglé par robots, jamais joué. Serveur à redéployer pour être vu là-haut. |
-| T1282 | Arc : poses, parachute, prises, sons | review | builder-visual | Jugé sur images fixes ; sons jamais entendus. |
-| T1283 | Arc : la terrasse, Paris vu de 50 m | doing | builder-visual | idem |
+| T1281 | Arc : règle de l'escalade et du saut, hauteur au serveur | review | builder-visual | `docs/domaines/jeu/arc.md`. Serveur à redéployer pour être vu là-haut. |
+| T1282 | Arc : poses, parachute, prises, sons | review | builder-visual | Sons jamais entendus. |
+| T1283 | Arc : la terrasse, Paris vu de 50 m | review | builder-visual | idem |
 | T1284 | Arc : le jeu branché, joué en entier | doing | builder-visual | idem |
 
 ## Rues en cours
@@ -309,3 +309,5 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1675 | Arc : laisser la voile planer au-delà de 30 m, vers les avenues. |
 | B1676 | Arc : roulé d'atterrissage, suspentes visibles et corps posé au sol. |
 | B1677 | Arc : la voile ne traverse plus arbres et murs près du sol. |
+| B1678 | Le dôme du ciel suit la caméra : il cache tout au-delà de 585 m à l'ouest de l'Arc. |
+| B1679 | `ab-zones.mjs` cale à `champs` avant `etoile`. |
