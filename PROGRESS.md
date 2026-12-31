@@ -11907,6 +11907,48 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - **Limites.** Les durées GitHub des morceaux dans `durees-essais.json` sont des parts estimées de la durée d'avant, pas des mesures : le premier passage de `main` les refait (T1200). Le premier essai d'une tranche part d'un état neuf au lieu de celui laissé par l'essai d'avant : aucun écart d'état ni d'`expect` ici, sur une passe par morceau. Le total de CPU monte de 1 à 9 s par fichier coupé (le jeu est importé dans chaque morceau). `shared/gp-enligne.ts` cite l'ancien nom (B1626).
 - **Non lancé** : vitest entier, `--fast`, essais de rendu.
 
+## T1230b — Rue d'Amsterdam : intérieurs posés par l'outil (31 déc. 2026)
+
+T1230 jusqu'à la fusion : `main` avait donné ce numéro à la tête du héros. B1631, réservé ici, a aussi été pris sur `main` : tout est en B1630. Les messages de commit et deux commentaires de `pres_auto.py` disent encore T1230.
+
+`pres_auto.py amsterdam --poser --batir`, sans retouche ; un agent de devanture passera plus tard, numéro par numéro.
+
+- **Posé** : 37 façades sur 61. Hôtel 8, vêtements 6, restaurant et opticien 5, café 3, boulangerie, coiffeur et bazar 2 chacun, restauration rapide, pharmacie, librairie et chocolatier 1 chacun. `singes`, faite à la main, est intacte.
+- **Posé puis retiré** (décision du propriétaire, 31 déc.), huit boutiques à reprendre par l'agent de devanture. `pres_auto.py amsterdam --retirer`, puis `clichy` et `havre` recoupés depuis leur paquet de `main` : devanture, vitrine peinte et mur de dos de la v20 rendus ; seuls changent quelques triangles de sol et de murs mitoyens, recoupés pour les boutiques d'à côté. Ni paquet ni entrée de fiche.
+
+| Retirée (façade) | Métier | Pourquoi |
+|---|---|---|
+| `amcadets`, `ampharma2`, `ampassepied` | restaurant, pharmacie, restaurant | étoile de soleil qu'aucune variante de 0 à 11 n'éteint (B1630) |
+| `amvizir` 6,5 m, `ambrochecoin` 4,8 m, `ampixelou` 3,05 m | restauration rapide (2), téléphones | `t743`, clarté : écart 0,021, 0,031 et 0,106 pour 0,02 ; les sommets luisants (rugosité 51) des murs de côté |
+| `amquille` 3,05 m | cave | `t743`, 146 sommets lus pour 300 : presque tout y est en modèles posés |
+| `amcourrier` 8 m | agence | `t995`, 2 315 triangles pour 2 640 ; 2 593 à la meilleure variante |
+
+- **Non posé** : `ampecule`, `amsante`, `amdupotager`, `amaudition`, `ampotager` (local vide) ; `amoswald`, `amcarats`, `amcordonnier`, `ambouchon`, `amquatre` (2,4 m, trop étroit) ; `amjadeline`, `ampoke`, `ambol` (cantine asiatique, T1061) ; `ammarche` (supérette) ; `amvapeurs` (écran).
+- **Poids** : `amsterdam` v20 → v21, 1 627 096 → 1 636 820 octets, +456 triangles ; `clichy` v13 → v14, +44 octets ; `havre` v28 → v29, +292 octets (2 070 308 sur 2 097 152, il en reste 26 844). 37 paquets de boutique, 817 528 octets en tout, chargés un par un à l'approche ; le plus lourd, `amcaraque`, 38 468.
+- **Machine** : 7 min 46 s pour poser et bâtir, 4 min environ pour refaire après deux changements de `variante` : `amoptcont` 3 → 5 (deux étoiles éteintes), `ampharma2` 1 → 3 (une sur deux).
+- **À l'image** : 24 boutiques de face et de biais, trois vues de la rue. Ni lame grise, ni mur debout, ni trou vus. L'échange se voit : les livres peints de `amquille` deviennent une cave, les mannequins de `amgriffes` disparaissent.
+- **Trois pièces au plus à la fois** (`PRES.MONTREES`) : rue étroite, petites boutiques des deux côtés. En arrivant d'un coup à 7 m en face de `ampoucinet`, `amgrandoptique` ou `amberlingot`, trois voisines étaient déjà montrées et la vitrine d'en face restait peinte ; à 3,5 m, sur le trottoir, sa pièce est là.
+
+**Contrôles adaptés aux petites façades** (décision du propriétaire, 31 déc.). Petite : moins de 4 m au relevé, soit 20 des 67 façades posées de tous les lieux (16 ici, 2 à `tronchet`, 2 à `mathurins`). À 4 m et plus, les bornes sont exactement celles d'avant, et un essai le vérifie façade par façade.
+
+| Essai | Avant, et toujours à 4 m et plus | Sous 4 m | Boutiques rendues vertes | Casse essayée, puis remise |
+|---|---|---|---|---|
+| `t995`, triangles | plus de 330 par mètre de façade | plus de 330 par mètre entre les piles (957 à 3,30 m) | `amreserve` 1 064, `amgriffes` 1 088 | sans sa caisse, 868 ; sans un chapeau, 932 : rouge |
+| `t995`, même garniture | une maison | deux maisons au plus, à plus de 30 m (deux fois `PRES.CACHE`) | `amvalleuses` et `amcabourg`, à 146 m | un troisième hôtel pareil, ou les deux à 17 m : rouge |
+
+Hôtel : deux garnitures seulement jusqu'à 5,30 m, quatre à 6,35 m (variantes 0 à 7 mesurées sur neuf largeurs).
+
+**Deux contrôles corrigés, sans toucher à une borne chiffrée** (décision du propriétaire, 31 déc.) :
+
+- **`t995`, mur caché cédé par le lieu.** L'essai le jugeait au nom de sa maille : ici, le bâti est rangé avec le mobilier des façades, et se voyait refuser les 2,97 m (le plafond de la salle) permis à un mur caché. Il le reconnaît maintenant à sa profondeur : le triangle entier derrière la glace. Dix façades en avaient besoin, toutes ici, avec un mur haut de 2,96 m, à 0,62 m au moins de la glace : `ammilet`, `amlame`, `ammarlowe`, `amnika`, `ammalina`, `ampoucinet`, `amextreme`, `amcabourg`, `amgrandoptique`, `ammiche` (deux autres sont parties avec le retrait). L'essai les donne toutes d'un coup au lieu de s'arrêter à la première. Casse sur `ammilet` : ce mur monté à 3,06 m, ou avancé à 2 cm de la façade, est refusé.
+- **`b1108`, socle du voisin.** `amestuaire` et `ampoucinet` rejoignent `SOUBASSEMENTS` : à chaque bout, la pierre d'à côté a un socle de 0,50 m avancé de 6 cm, devant un mur à fleur que le retour touche bien. L'exception, resserrée pour les sept boutiques de la liste, ne vaut que sous 0,60 m et là où un socle dépasse vraiment le mur ; le retour doit alors toucher ce mur, à 3 cm près. Casse : retour reculé de 4 cm au pied, rouge à 0,3 m ; reculé en haut, rouge à 2,5 m et 2,7 m. Vu en passant : ce socle n'a pas de face d'about, ni ici ni aux Mathurins ; de biais on y voit le mur derrière lui, pas le ciel.
+
+**Outil, première correction : sans effet sur les paquets.** L'essai T1056 de `garnitures-metiers` dépassait ses dix minutes (766 s ici, 390 s sur `main`, les deux en même temps) : `ouvrir_chez` demandait `effacee` pour chaque boutique de chaque maille, et relisait toutes les fiches à chaque fois ; chaque rue posée l'allongeait. La réponse sert maintenant à toute la rue. Rue refaite de zéro avec l'outil corrigé : paquets, fiches et versions identiques à l'octet ; coupe du lieu et des voisins 192 s → 95 s.
+
+**Outil, seconde correction : la vue lointaine n'est plus taillée** (rouge de `t666` sur la PR, absent de ma première liste d'essais). Les salles posées découpaient à leur bord `loin-amsterdam-volumes` dans `havre` (186 triangles devenus 414) et `repli-volumes` dans `clichy` (252 devenus 312) : 107 éclats de moins de 0,90 m pour 71 admis. Ces mailles sont masquées dès que `amsterdam` est ouvert, et une boutique n'est montrée que son lieu ouvert : `percer` range maintenant entiers leurs triangles qui traversent une salle (8 et 17), sans les tailler. Ne plus y toucher du tout a été essayé et repris : `t995` (B1477) exige que ces murs soient rangés. `havre` pèse 2 070 308 octets au lieu de 2 073 104, `clichy` 1 657 756 au lieu de 1 658 676. Paquets d'`amsterdam` et des boutiques alors posées identiques à l'octet. Autres lieux : aucun ne porte de coupe de ce genre, et la coupe passée sur chacun des 54 paquets, avant et après la correction, rend le même résultat à l'octet. Seuls `havre` et `clichy` changent.
+
+**Contrôles**, `main` (a9864b6b7) fusionné : `check --lieu amsterdam clichy havre` vert (457 essais), `tsc` et `docs.mjs` verts ; `garnitures`, `t736`, `t737`, `t758` 109 verts sur 109 ; les 157 autres fichiers d'essais qui citent `amsterdam`, `havre` ou `clichy`, ou qui parcourent les lieux (trouvés par grep, avec `t666`, `t743`, `t995`, `b1108`, `t1028` et `commerces`) : 2 157 verts sur 2 157, plus aucun rouge. Paquets des autres lieux identiques à l'octet à ceux de `main`. **Non faits** : vitest entier, essais de rendu, photos après le retrait des huit boutiques, temps d'image, iPhone, nuit.
+
 ## 2026-12-31 — T1227 : réactions visibles, le cerveau autour du joueur
 
 - `shared/comportements/reactions.ts` (pur, déterministe, flux à soi) : nuance par rang, déclencheurs du joueur, repos, plafond de 3 réactions sociales par cause. `client/src/jeu/reactions.ts` l'alimente (joueur à pied, autres joueurs en ligne, voitures qui rasent un promeneur sur trois par pas, coups vus, explosions, fuite, protestation, reconnaissance) et écrit `reac*` dans la pose. `peds.ts` : un seul ajout, `PedGo.face`.
@@ -12146,3 +12188,11 @@ Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T124
 
 - Fusion acceptée par le propriétaire avec l'empoignade réservée aux passants ; l'empoignade du joueur est B1636. Lignes archivées (`PLAN-archive.md`, « Tâches terminées »), avec une précision après le numéro : T1230 et T1231 ont aussi été pris par les têtes (PR 466).
 - Non essayé : les essais de rendu (`npm run check`, `regression`, `multi`, `perf`), le mouvement jugé à l'œil depuis les derniers correctifs, deux téléphones, iPhone. Le temps d'image des réactions en jeu n'est pas mesuré.
+
+## T1260 : caméra variable selon l'action, essai (31 décembre)
+
+- **Règle** (`jeu/allure-vue.ts`) : un nombre de −1 (arrêt) à 1 (sprint), 0 en marche, sur un ressort résolu exactement ; les distances restent dans `tuning.ts` (`CAM_PRES` 2 / 1,55 / 0,7 à droite, `CAM_SPRINT` 3 / 2 / 0,3 ; voiture 6,3 / 2,6, point visé à 0,6 m au lieu de 1,1).
+- **Réglé sur images** : à 0,3 m d'épaule le héros cache son interlocuteur, à 0,6 m le visage sort à moitié, à 0,7 m il est dégagé. La caméra basse coupait la carrosserie d'une voiture voisine et montrait l'intérieur : elle ne s'approche plus contre une voiture (`jeu/camera-voiture.ts`), et ne réessaie qu'après un pas du héros.
+- **Appels et triangles, 844 × 390, avant / après** (rendu logiciel, page `#test`) : arrêt 97 / 99 et 236 826 / 253 729, second endroit 89 / 89 et 156 388 / 156 146 ; face à quelqu'un 96 / 97 et 253 732 / 270 547, second 93 / 93 et 188 658 / 188 416 ; marche 104 / 104 et 188 846 / 188 846 ; sprint 90 / 90 et 174 893 / 174 889 ; voiture à l'arrêt 109 / 109 et 179 893 / 179 551, à 43 km/h 119 / 119 et 261 856 / 261 696. Rue Vignon (servie avec ses lieux) : chaussée 117 / 117 et 249 711 / 247 664, trottoir 116 / 117 et 250 375 / 249 556, dos à la façade 84 / 80 et 206 082 / 210 286. Les 17 000 triangles de plus à un endroit de la place n'ont pas été attribués à un maillage. Page : + 1 541 octets (5 063 296 → 5 064 837).
+- **Essais** : `t1260-allure.test.ts` (neuf) ; `t160-camera.test.ts` lit maintenant le point visé du cadre.
+- **Non fait** : temps d'image, `regression`, `multi`, `npm run check`, vitest entier. Non regardés : émoticônes et bulles à 2 m, neige des Tuileries, la transition image par image à l'écran (calculée seulement).
