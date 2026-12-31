@@ -36,6 +36,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   batte?: boolean; batteT?: number; batteV?: number;
   /** T280 (assis.ts) : part de la pose assise (1 assis, 0 debout). */
   assise?: number;
+  /** Grande tente (gong.ts) : assis au sol, genou levé, bras droit à la mailloche : 0 repos, 1 armé, −1 au contact ; absent : rien. */
+  gong?: number;
   /** Foire : racine imposée du corps (repère du siège d'un manège, dans celui du rendu : avant +x, haut +y) ; bras en l'air (0 à 1) ; mains au volant (0 ou 1). */
   wagon?: THREE.Matrix4; bras?: number; volant?: number;
   /** T1221 : ce qui le porte s'est déplacé de (porteX, porteY) m : `x`, `y` sont sa place à bord (foulée, appui des pieds et cap s'y calculent), il est dessiné plus loin. */

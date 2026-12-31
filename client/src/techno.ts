@@ -13,6 +13,7 @@
 import { BAR } from '@shared/concert';
 import { CHUTE, CYCLE, DOUBLE, energie, MONTEE, PAUSE, PLEIN_JEU, sectionDe } from '@shared/cube';
 import { coupures, sonCommun } from './audio';
+import { sourdine } from './audio-sourdine';
 
 const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 // Quatre mesures : la mineur, la mineur, fa, sol (fondamentales de la basse, accords plaqués)
@@ -123,6 +124,7 @@ coupures.push(() => { if (jeu) jeu.bus.gain.value = 0; });
 /** niveau : 0..1 (shared/cube.ts, niveauTechno) ; t : horloge du concert (s). Rien n'est créé ni programmé sous SEUIL_ARRET. */
 export function majTechno(niveau: number, t: number, son = sonCommun()): void {
   if (!son) return;
+  niveau *= 1 - sourdine.k;   // la grande tente l'étouffe (audio-sourdine.ts)
   const c = son.ctx, now = c.currentTime;
   if (!jeu) {
     // REPOS : au bord de la portée, on ne recrée pas les voix à chaque pas

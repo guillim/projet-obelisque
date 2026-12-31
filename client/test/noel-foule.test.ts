@@ -35,7 +35,7 @@ vi.mock('../src/net', () => ({ net: { online: false, id: 1 } }));
 
 const M = await import('../src/jeu/monde') as unknown as Factice;
 const { entrerNoel, patiner, sortirNoel } = await import('../src/jeu/noel');
-const { changerMonde } = await import('../src/jeu/passage');
+const { changerMonde, horsDesPieces } = await import('../src/jeu/passage');
 const { nAbsents, promoGo, promote, stepConcert } = await import('../src/jeu/foule');
 const { elephantsEtat, placerElephants, stepElephants } = await import('../src/jeu/elephants');
 
@@ -155,7 +155,7 @@ describe('éléphants de la nuit et foule', () => {
     M.promo.fill(-1); H.nuit = false; expect(pire).toBeLessThan(0.05);
   });
   it('par la porte, d\'un monde à l\'autre : la piste de chacun est libre, et la foule entière revient de jour', () => {
-    const suite: [Parameters<typeof changerMonde>[0], (x: number, y: number) => boolean][] = [['nuit', surPiste], ['noel', occupe], ['nuit', surPiste], ['jour', () => false]];
+    const suite: [Parameters<typeof changerMonde>[0], (x: number, y: number) => boolean][] = [['nuit', horsDesPieces], ['noel', occupe], ['nuit', horsDesPieces], ['jour', () => false]];   // la nuit : la piste et la grande tente
     for (const [m, libre] of suite) { changerMonde(m); const l = new Set(vus(() => true)), genants = surTrajet(M.crowd, libre); expect(genants.length > 0, m).toBe(m !== 'jour'); expect(nAbsents(), m).toBe(genants.length); expect(genants.filter(i => l.has(i)), m).toEqual([]); }
   });
   it('le public du concert est hors de leur portée', () => { for (let i = 0; i < M.crowd.amb.n0; i++) for (const d of [0, 5, 10]) expect(surPiste(M.crowd.hx[i], M.crowd.hy[i] + d)).toBe(false); });

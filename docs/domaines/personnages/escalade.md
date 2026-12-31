@@ -35,6 +35,7 @@ Whole-body moves written in the world rather than played from a clip. What can b
 - `client/src/personnages/foule-assis.ts` (T280: seated pose of crowd bodies, baked as one more loop; used by the zones' seated people) and `assis.ts` (the same pose as a layer of the detailed characters, weight `Pose.assise`, no kept state).
 - `personnages/glisse.ts` (Christmas world: skating, cross-country skiing and sitting astride the snowmobile; cancels the body pitch of the run so that blades and skis stay flat)
 - `personnages/escalade.ts` (T56c: drawn climbing moves, one step after the feet; reads `Pose.grimpe`, filled by `vueDe` in `jeu/escalade.ts` for the player, `grimpeurs.g[i]` and `grimpeDistante(id)`; T147: also `Pose.elan` and `Pose.pente`, from `elanDe` and `penteDe` there, player and pedestrians)
+- `client/src/personnages/gong.ts` (the gong player of the tent: seated on the floor, one knee up, the right arm on the mallet by `brasDroit`, read from `Pose.gong`)
 
 ## Checks
 
