@@ -12155,6 +12155,14 @@ Non lancés : vitest entier, `regression`, `demarrage`, les autres essais de ren
 - **Essais** : `t1260-allure.test.ts` (neuf) ; `t160-camera.test.ts` lit maintenant le point visé du cadre.
 - **Non fait** : temps d'image, `regression`, `multi`, `npm run check`, vitest entier. Non regardés : émoticônes et bulles à 2 m, neige des Tuileries, la transition image par image à l'écran (calculée seulement).
 
+### Corrections de la relecture (31 décembre)
+
+- **Branchement** : `t1260-allure.test.ts` exécute les expressions mêmes de `rendu.ts` (`ordinaire`, `pose`, `gene`, `pasAllure(…)`, `ecarterDuMur(…)`). Remplacer `pose` par `true`, `gene` par `false` ou `reculPied(al)` par `reculPied(0)` donne à chaque fois un essai rouge (vérifié, avec huit autres coupures). Le témoin de `PRES_MIN` existe : sans le recul réel, la caméra passe sous la limite de plus de 0,3 m.
+- **Gestes et bulles** : `enGeste(q)` lit la pose complète ; `emo.pres` et `coeursPres` comptent bulles et cœurs à moins de 1,5 m (2 m une fois revenue), sans objet créé. Hauteur à l'écran calculée (1 : bord haut ; la même à 844 × 390 et 667 × 297, l'ouverture verticale étant fixe), héros de 1,75 m : sa bulle 1,02 à 2 m, 0,59 à 2,6 m ; celle du selfie 1,43 et 0,88 ; cœur d'ami au plus haut, au-dessus du héros, 1,21 et 0,71. Cœurs de câlin (2,6 à 4,1 m) : naissance 1,50 et 0,91, fin 3,31 et 2,10 : ils sortaient déjà du cadre à 2,6 m.
+- **Pompage** : 3,5 s d'attente après un geste. **Gêne** : levée à 0,5 m de l'endroit gêné, à toute vitesse, donc aussi après un déplacement d'un coup. **Arrêt puis sprint** : 5,15 cm par image à 60 images par seconde avant, 2,57 après (1,29 à 120) ; le sprint est atteint à 90 % en 1,3 s.
+- **Voitures** : places vides de la Concorde (`vide`) et des rues (`sorties`) ignorées. **Mur** : `reculCourt(x, y)` ne vaut qu'à moins de 1 m de l'endroit mesuré.
+- **Non fait** : aucun navigateur ni rendu, donc aucun de ces cas vu à l'écran ; `emo.pres` et `coeursPres` n'ont pas d'essai propre ; temps d'image ; vitest entier (GitHub).
+
 ## T1262 : README et images « Paris en monde ouvert » (31 décembre)
 
 - **Demande du propriétaire** : le README et les images parlent de tout Paris, plus seulement de la Concorde ; puis, le même jour, garder les images de la Concorde, « la place la mieux faite ». Phrase : « Paris en monde ouvert, dans le navigateur de ton téléphone. » (`FR`, `EN` de `docs/marketing/source/compose.mjs`).
