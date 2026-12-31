@@ -6,6 +6,7 @@ import { auteurDe, C_GARDE, M_FLEE, M_IDLE, NPC_FLEE } from '@shared/npc';
 import { C_PEUREUX, souvenirDe } from '@shared/comportements/memoire';
 import { free } from '@shared/actor';
 import { surfaceAt } from '@shared/world';
+import { retours } from '@shared/comportements/assis';
 import type { PedGo } from '@shared/peds';
 import { degage } from '@shared/comportements/voie';
 import type { Pose } from '../people';
@@ -13,7 +14,7 @@ import { enNoel } from '../decor/noel';
 import { RK } from './calins';
 import { K_ME } from './coups';
 import { enGeste } from './foule';
-import { ai, cars, DT, meBody, minds, PED_AMB, PED_N, pedGo, peds, promo, shown, walker, world } from './monde';
+import { ai, cars, crowd, DT, meBody, minds, PED_AMB, PED_N, pedGo, peds, promo, shown, walker, world } from './monde';
 import { remotes } from './reseau';
 import { FOULE } from '@shared/comportements/temoins';
 import { mode } from './voiture';
@@ -51,8 +52,10 @@ function sujetDe(i: number): void {
   sujet.garde = m.pers.caractere === C_GARDE || m.calm || m.fr > 0;
 }
 const la = (i: number) => shown(i) && !peds[i].absent && (i < PED_AMB || promo[i - PED_AMB] >= 0);
-// debout et sans geste : sinon tout cède (coup, chute, étreinte, vol, geste en cours)
-const debout = (i: number) => { const p = peds[i]; return free(p) && p.tilt <= 0.05 && p.lull <= 0 && p.z <= 0.05 && !enGeste(i); };
+// qui retourne s'asseoir (rasseoir.ts) : 1 en chemin ou tourné vers son siège, 2 en train de s'asseoir
+const retour = (i: number) => (i < PED_AMB ? 0 : retours(crowd).get(promo[i - PED_AMB])?.etat ?? 0);
+// debout et sans geste : sinon tout cède (coup, chute, étreinte, vol, geste en cours, assise en cours)
+const debout = (i: number) => { const p = peds[i]; return free(p) && p.tilt <= 0.05 && p.lull <= 0 && p.z <= 0.05 && !enGeste(i) && retour(i) !== 2; };
 
 function raser(i: number, s: { x: number; y: number; vx: number; vy: number }): void {
   const dx = sujet.x - s.x; if (dx > AUTO_M || dx < -AUTO_M) return;
@@ -109,12 +112,12 @@ function libreDevant(x: number, y: number, ox: number, oy: number, o: Outils): b
   for (let d = 0.2; d <= 1.01; d += 0.2) { const px = x + ox * d, py = y + oy * d; if (surfaceAt(px, py) === 'road' || !degage(px, py, world.props)) return false; }
   return o.libre(x, y, x + ox, y + oy);
 }
-// La consigne de pieds : seulement à qui est libre de sa marche et hors de la chaussée
+// La consigne de pieds : seulement à qui est libre de sa marche et hors de la chaussée ; qui va s'asseoir n'en est pas détourné
 function consigne(i: number, o: Outils): void {
   const k = reacs[i], m = minds[i], p = peds[i], deja = pedGo[i];
   if (k.ordre !== O_PRESSE) rendreAllure(i);
   if (k.ordre !== O_PAS) pas[i] = 0;
-  if (k.ordre === O_RIEN || m.mode !== M_IDLE || m.fr > 0 || m.calm || (deja && (deja.speed > 0 || deja.attend || deja.glisse)) || !o.peutMarcher(i) || surfaceAt(p.st.x, p.st.y) === 'road') return;
+  if (k.ordre === O_RIEN || m.mode !== M_IDLE || m.fr > 0 || m.calm || (deja && (deja.speed > 0 || deja.attend || deja.glisse)) || !o.peutMarcher(i) || retour(i) || surfaceAt(p.st.x, p.st.y) === 'road') return;
   if (k.ordre === O_PRESSE) { if (!allure[i]) { allure[i] = p.speed; p.speed *= 1.45; } return; }
   const g = gos[i]; g.fh = k.ofh; g.pivot = 3.5; g.keep = true; g.face = k.ofa;
   if (k.ordre === O_FACE) { g.dx = g.dy = g.speed = 0; }

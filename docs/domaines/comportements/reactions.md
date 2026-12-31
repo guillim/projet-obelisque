@@ -79,7 +79,7 @@ La vidéo du propriétaire n'a pas pu être lue (contrôle anti-robot) ; seules 
 ## Cerveau (T1227, joueurs seulement)
 
 - `nuanceDe(rang)` (parts 20/18/15/22/25 ; graine choisie pour que les 36 passants d'ambiance donnent 7/7/5/8/9). Repos social 8 à 12 s, réflexes 2,5 s après la fin ; un contact passe avant le repos social.
-- Les pieds : une consigne `PedGo` posée après toutes les autres (jamais sur une file, une rixe, le vendeur, ni sur la chaussée) ; `face` (`peds.ts`) garde les yeux sur la cause en reculant. Un pas n'est donné que si un mètre devant lui est libre ; sinon il se tourne seulement.
+- Les pieds : une consigne `PedGo` posée après toutes les autres (jamais sur une file, une rixe, le vendeur, qui retourne s'asseoir, ni sur la chaussée ; pendant l'assise, aucune réaction) ; `face` (`peds.ts`) garde les yeux sur la cause en reculant. Un pas n'est donné que si un mètre devant lui est libre ; sinon il se tourne seulement.
 - Un promeneur arrêté à moins de 1,7 m d'un joueur lent reste et se tourne (le temps ne compte que sous 1,2 m, puis jusqu'à 1,8 m) au lieu de s'écarter.
 - Limites : la bourrade après l'empoignade ne pousse que mon joueur ; marche arrière jouée avec la foulée avant (B1631) ; PNJ contre PNJ T1229, foules T1228.
 
