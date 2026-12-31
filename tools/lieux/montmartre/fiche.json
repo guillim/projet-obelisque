@@ -2,7 +2,7 @@
   "//": "T801. Fin du bd des Italiens, carrefour Richelieu-Drouot, bd Montmartre : docs/details-montmartre.md. Raccordé à `capucines` (T941) ; `style.fronts_net` : ce que ce lieu dessine, le reste est à `capucines`. Repère du lieu : origine à la porte de `capucines`, y le long du bd des Italiens (cap 40,5), x vers le sud-est ; le bd Montmartre part à droite de 28,3 degrés vers y = 195. Porte suivante (`poissonniere`) : (1109 ; 1291), normale (0,977 ; 0,211), y local 355.",
   "rang": 39,
   "paquet": {
-    "version": 10,
+    "version": 11,
     "constructeur": "boutiques_montmartre",
     "releve": {
       "bbox": [

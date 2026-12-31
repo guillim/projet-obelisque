@@ -6,6 +6,7 @@ proue arrondie, bandeaux de fenêtres, étages en retrait ; ses ornements ne son
 import math
 
 import maisons as MA
+import maison_doree as MD
 import zones_royale_facades as A
 from zones_outils import VERS_SOLEIL
 
@@ -336,12 +337,14 @@ def _arrondir(P, i, j):
 
 class Notables:
     """Les fronts des deux édifices, pris à `FA.rangee` : le ruban est dessiné quand son dernier front arrive."""
-    COMMERCES = {'ita19-banque', 'ita31-banque'}                                        # leurs portes sont dans le dessin de l'édifice
+    COMMERCES = {'ita19-banque', 'ita22-banque', 'ita31-banque'}                                        # leurs portes sont dans le dessin de l'édifice
     LYONNAIS = (51.55, 307.03), (24.0, 316.46), (20.9, 316.2), (18.45, 314.08), (17.68, 308.05), (17.94, 250.93), (51.97, 242.06)
     BERLITZ = (51.64, 144.01), (27.34, 150.05), (23.1, 149.06), (20.95, 147.6), (19.29, 145.47), (18.62, 140.8), (19.15, 138.65), (20.32, 136.62), (51.98, 104.25)
 
+    DOREE = (-31.44, 316.68), (-19.24, 320.9), (-17.91, 322.79), (-17.92, 340.6), (-51.79, 358.7)      # T1290 : rue Taitbout, pan coupé, boulevard, rue Laffitte
+
     def __init__(self, B):
-        self.B = B; self.pris = {}; self.faits = False; self.murs = {(n, i): (a, b) for n, P in (('lyonnais', self.LYONNAIS), ('berlitz', self.BERLITZ)) for i, (a, b) in enumerate(zip(P, P[1:]))}
+        self.B = B; self.pris = {}; self.faits = False; self.murs = {(n, i): (a, b) for n, P in (('lyonnais', self.LYONNAIS), ('berlitz', self.BERLITZ), ('doree', self.DOREE)) for i, (a, b) in enumerate(zip(P, P[1:]))}
 
     def tri(self): return self.B.V.tri() + sum(m.tri() for m in (self.B.FA.soleil, self.B.FA.dos))
 
@@ -358,12 +361,14 @@ class Notables:
         if manque: raise SystemExit('notables_capucines : fronts du relevé introuvables %s' % manque)
 
     def noyau(self, bat, q):
-        """Hauteur du volume plein derrière le Crédit lyonnais : sous la corniche des ailes (le relevé donne l'égout moyen, dôme compris, qui dépassait du comble)."""
-        c = bat.p.immeubles[q][0]; return 20.7 if any(math.dist(p, self.LYONNAIS[4]) < 1.0 for p in c) and any(math.dist(p, self.LYONNAIS[5]) < 1.0 for p in c) else None
+        """Hauteur du volume plein derrière un édifice, sous son couronnement (le relevé donne l'égout moyen de l'îlot, plus haut que les ailes du Crédit lyonnais et que la Maison dorée)."""
+        c = bat.p.immeubles[q][0]; tient = lambda *P: all(any(math.dist(p, a) < 1.0 for p in c) for a in P)
+        return 20.7 if tient(*self.LYONNAIS[4:6]) else MD.CORNICHE if tient(*self.DOREE[2:4]) else None
 
     def batir(self):
-        for n in ('lyonnais', 'berlitz'):
+        for n in ('lyonnais', 'berlitz', 'doree'):
             m = [self.pris[c] for c in sorted(self.pris) if c[0] == n]; P = [m[0][0]] + [((a[1][0] + b[0][0]) / 2, (a[1][1] + b[0][1]) / 2) for a, b in zip(m, m[1:])] + [m[-1][1]]; t = self.tri()
             if n == 'lyonnais': lyonnais(Ruban(self.B.V, self.B.FA, P))
+            elif n == 'doree': MD.maison_doree(Ruban(self.B.V, self.B.FA, P))
             else: Q = _arrondir(P, 1, 7); R = Ruban(self.B.V, self.B.FA, Q); berlitz(R, R.s[-2])
             print('notables_capucines : %s, %d triangles' % (n, self.tri() - t))

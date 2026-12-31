@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 10,
+  "version": 11,
   "constructeur": "boutiques_montmartre",
   "releve": {
    "bbox": [
@@ -1287,5 +1287,5 @@
    ]
   }
  },
- "sha256": "7d7423c34a9bdf76b2de8df40acceddc3b89fb35551922f248061ef9a1243e68"
+ "sha256": "ac426414093a41876b13bd213a7fe2ae0a73dfd7b9e46e753ce1c48bbab8e3f4"
 }
