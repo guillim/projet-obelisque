@@ -89,12 +89,14 @@ La vidéo du propriétaire n'a pas pu être lue (contrôle anti-robot) ; seules 
 
 ## Empoignade (T1230)
 
+Exception acceptée par le propriétaire (31 déc.) : seul le passant empoigne, en attendant B1636.
+
 - Le bagarreur averti deux fois avance à 1,3 m/s ; à 0,9 m il saisit, finit d'approcher jusqu'à 0,82 m, tient 1 s, repousse. Une seule prise à la fois sur une même personne. Au bout d'une seconde sans contact (mur, obstacle), il renonce.
 - **Les commandes ne sont jamais retenues :** partir à plus de 0,7 m/s, ou s'écarter au-delà de 1,1 m, défait la prise au pas même, sans bourrade. Un geste, une chute, une étreinte, un engin, s'asseoir ou grimper (`Acteur.occupe`) la défont ou l'empêchent.
 - Le corps saisi se tourne vers l'autre à l'image seulement ; `walker.h` ne change qu'à la bourrade, pour qu'elle parte de face.
-- Chaque corps laisse dans le monde un témoin (épaules, avant-bras) que l'autre lit à la même image ou à la suivante ; le buste avance de ce qui manque au bras le plus loin (`Ctx.serre`, 0,2 m au plus). Hystérésis de portée : 1,12 puis 1,24 longueur de bras.
-- Écart mesuré du creux du poing à l'articulation de l'épaule pendant la tenue : 0,141 m au pire sur 7 paires de corps (la peau est à 8 cm environ de l'articulation).
-- Second téléphone : chaque téléphone fait tourner ses propres promeneurs. L'autre peut voir sa version de la prise ou rien ; il voit toujours le recul de mon joueur. Un promeneur qui tient un joueur distant chez moi ne le pousse jamais.
+- Chaque corps laisse dans le monde un témoin (épaules, avant-bras) que l'autre lit à la même image ou à la suivante ; le buste avance du manque du bras le plus loin (`Ctx.serre`, 0,2 m au plus). Hystérésis de portée : 1,12 puis 1,24 longueur de bras.
+- Poing à 0,141 m au pire de l'articulation de l'épaule (7 paires ; la peau est à 8 cm environ).
+- Second téléphone : ses promeneurs sont à lui. Il voit sa version de la prise ou rien, et toujours le recul de mon joueur. Un promeneur qui tient un joueur distant chez moi ne le pousse jamais.
 - Limites : une personne petite face à une grande a le visage près de sa poitrine ; la main gauche seule tient si la droite porte quelque chose ; pas de doigts.
 
 

@@ -12080,3 +12080,8 @@ Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire).
 - **Non vu** : rien regardé à l'écran ; l'horizon, le ciel et la carte dessinée à cette distance restent à voir avec `butte`. Le fond de ville de la carte est à refaire avec le lieu (`tools/map/carte.py`).
 
 Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire), `multi`.
+
+## T1227 à T1231 (réactions) : clôture avant fusion (31 décembre)
+
+- Fusion acceptée par le propriétaire avec l'empoignade réservée aux passants ; l'empoignade du joueur est B1636. Lignes archivées (`PLAN-archive.md`, « Tâches terminées »), avec une précision après le numéro : T1230 et T1231 ont aussi été pris par les têtes (PR 466).
+- Non essayé : les essais de rendu (`npm run check`, `regression`, `multi`, `perf`), le mouvement jugé à l'œil depuis les derniers correctifs, deux téléphones, iPhone. Le temps d'image des réactions en jeu n'est pas mesuré.
