@@ -96,7 +96,7 @@ function ecran(): void {
   if (b !== offreBas) { offreBas = b; montrer(bBas, b !== ''); bBas.classList.toggle('long', t('arcDescendre').length > 8 && b === 'renoncer'); if (b === 'lacher') habiller(bBas, 'marches', t('arcLacher'), t('arcDescendreAria')); else if (b) habiller(bBas, 'marches', t('arcDescendre'), t('arcDescendreAria')); }
   if (e === 'grimpe') {
     if (g!.t > 9) lue(1); if (auRebord() && g!.tPrise > 4) lue(2);
-    dire(!(vu & 1) && g!.t > 0.5 ? 'arcAideMur' : !(vu & 2) && auRebord() ? 'arcAideRebord' : '');
+    dire((g!.geste === 'glisse' || g!.geste === 'tombe') && g!.souffle < 0.02 ? 'arcAideVide' : !(vu & 1) && g!.t > 0.5 ? 'arcAideMur' : !(vu & 2) && auRebord() ? 'arcAideRebord' : '');
   } else dire(e === 'terrasse' ? (!arc.sac ? 'arcAideSac' : a === 'saut' ? 'arcAideSaut' : 'arcAideBord') : e === 'saut' && s!.etape === 'elan' ? 'arcAideSaut' : '');
 }
 
@@ -240,8 +240,8 @@ function filmer(dt: number): void {
     oeil.copy(av).multiplyScalar(-r); oeil.y = 2.1; vise.set(0, portrait ? -0.1 : 0.9, 0); if (!portrait) vise.addScaledVector(co, 1.4); vite = 2.6;
   }
   if (!camPrete) {
-    // la prise en main part de la caméra du jeu
-    camPrete = true; suivi.copy(corps); dOeil.copy(camera.position).sub(corps); camera.getWorldDirection(dVise).multiplyScalar(5).add(dOeil); orbite = tangage = 0; sortie = 0;
+    // la prise en main part de la dernière image du jeu : la caméra ordinaire, évitée par le mur, vient de reculer de 2 m d'un coup
+    camPrete = true; if (auPied) { auPied = false; camera.position.copy(quitteP); camera.quaternion.copy(quitteQ); } suivi.copy(corps); dOeil.copy(camera.position).sub(corps); camera.getWorldDirection(dVise).multiplyScalar(5).add(dOeil); orbite = tangage = 0; sortie = 0;
     if (suite) { suite = false; dOeil.copy(oeil); dVise.copy(vise); }
   }
   suivi.lerp(corps, 1 - Math.exp(-9 * dt)); av.copy(suivi).sub(corps); const l = av.length(); if (l > tient) suivi.copy(corps).addScaledVector(av, tient / l);
@@ -256,7 +256,7 @@ function filmer(dt: number): void {
   camera.lookAt(av.copy(suivi).add(dVise)); quitteP.copy(camera.position); quitteQ.copy(camera.quaternion);
 }
 /** Après un fondu, la caméra est prise d'emblée. */
-let suite = false;
+let suite = false, auPied = false;
 
 // ------------------------------------------------------------------ record et note
 const garde = () => { try { return lireRecordArc(localStorage.getItem(CLE_RECORD_ARC)); } catch { return lireRecordArc(null); } };
@@ -379,7 +379,10 @@ export function imageArc(s: number, dt: number): void {
     if ((cible >= 0) !== atout) { atout = cible >= 0; bPrise.classList.toggle('cd', !atout); }
     sonArc(vol ? hypot(hypot(j!.vx, j!.vy), j!.vz) * (j!.etape === 'voile' ? 0.6 : 1) : 0, M.z, vol && j!.etape !== 'chute' ? Math.min(1, tOuvre * 2) : 0); if (j && j.etape === 'chute') coeurArc(M.z, s);
     chiffres();
-  } else if (sortie > 0) filmer(dt);
+  } else {
+    if (sortie > 0) filmer(dt);
+    auPied = offerte >= 0; if (auPied) { quitteP.copy(camera.position); quitteQ.copy(camera.quaternion); }
+  }
   for (let p = autres + 1; p < PLACES; p++) objets.ranger(p); autres = 0;
   objets.maj(s);
 }
