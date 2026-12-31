@@ -1,6 +1,6 @@
 // T1281 : l'Arc de triomphe : prises sur la vraie pierre, escalade et ses robots, terrasse, saut en parachute, record.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { ARC, bordSaut, ESCALIER, ETAPE_ARC, EVT_GRIMPE, EVT_SAUT, FACES, GRIMPE, H, H_ARC, H_MIN, lireRecordArc, mieuxArc, noterSaut, nouveauGrimpeur, nouveauSaut, nouvelOu, OBSTACLES, ouGrimpe, piedVoie, presArc, REPLATS,
+import { ARC, bordSaut, ESCALIER, ETAPE_ARC, etapeAdmise, EN_AIR, EVT_GRIMPE, EVT_SAUT, FACES, GRIMPE, H, H_ARC, H_MIN, lireRecordArc, mieuxArc, noterSaut, nouveauGrimpeur, nouveauSaut, nouvelOu, OBSTACLES, ouGrimpe, piedVoie, REPLATS,
   SAC, stepGrimpe, stepSaut, surface, surTerrasse, tenirTerrasse, TERRASSE, VOIES, voieSous, type EntreeGrimpe, type EntreeSaut, type Grimpeur, type NoteSaut, type OuGrimpe, type Saut } from '@shared/arc';
 // @ts-expect-error module JavaScript sans types
 import { charger } from './lieu/monde.mjs';
@@ -239,8 +239,19 @@ describe('coût, record, réseau', () => {
     expect(lireRecordArc('{"hauteur":4.6,"montee":31.2}')).toEqual({ hauteur: 4.6, montee: 31.2 });
     const r = { hauteur: 9, montee: 40 }; expect(mieuxArc(r, 10, 0)).toBe(r); expect(mieuxArc(r, 3, 41)).toBe(r); expect(mieuxArc(r, 5, 0)).toEqual({ hauteur: 5, montee: 40 }); expect(mieuxArc({ hauteur: 0, montee: 0 }, 0, 50)).toEqual({ hauteur: 0, montee: 50 });
   });
-  it('tout le jeu tient dans la zone et la hauteur que le serveur admet', () => {
-    expect(H_ARC).toBeGreaterThan(ARC.haut + 0.25); expect(presArc(ARC.x, ARC.y)).toBe(true); expect(presArc(ARC.x + 30, ARC.y + 30)).toBe(true); expect(presArc(ARC.x + ARC.demiX + 61, ARC.y)).toBe(false); expect(presArc(0, 0)).toBe(false);
+  it('tout le jeu tient dans la hauteur que le serveur admet', () => {
+    expect(H_ARC).toBeGreaterThan(ARC.haut + 0.25);
     let z = 0; sauterDe(0, 0, 1, 40, undefined, H, s => { z = Math.max(z, s.z); }); expect(z).toBeLessThan(H_ARC); expect(new Set(Object.values(ETAPE_ARC)).size).toBe(6);
+  });
+  it('T1285 : le serveur admet l’étape d’un joueur honnête à chaque pas : au pied, sur toutes les voies, en haut, en l’air et en se relevant', () => {
+    const E = ETAPE_ARC, o = nouvelOu(); let refus = 0, vus = 0, air = 1e9;
+    const dire = (ar: number, x: number, y: number, z: number) => { air = z > EN_AIR ? 0 : air + H * 1000; vus++; if (etapeAdmise(ar, x, y, z, air) !== ar) refus++; };
+    for (let v = 0; v < VOIES.length; v++) for (const u of DEPARTS) for (const p of [bon(1), fou(v + 1)]) { const d = pied(v, u, GRIMPE.portee - 0.01); dire(E.grimpe, d.x, d.y, 0); air = 1e9; grimper(v, p, u, 120, g => { ouGrimpe(g, g.k, o); dire(E.grimpe, o.x, o.y, o.z); }); }
+    const fins = new Set<string>();
+    for (let f = 0; f < 4; f++) for (const h of [-1, 1, 4.5, 20, 48]) for (const [x, y] of [[0, 1], [1, 0], [-1, 1]]) {
+      air = 1e9; const s = sauterDe(f, 0, 1, h, (_, e) => { e.x = x; e.y = y; }, H, s => dire(s.etape === 'elan' ? E.terrasse : s.etape === 'chute' ? E.chute : s.etape === 'boule' ? E.boule : E.voile, s.x, s.y, s.z)); fins.add(s.arrivee);
+    }
+    expect(refus).toBe(0); expect(vus).toBeGreaterThan(50_000); expect(fins.size).toBe(3);
+    for (const ar of [E.chute, E.voile, E.boule]) expect(etapeAdmise(ar, ARC.x + 28, ARC.y, 0, 5000)).toBe(0);
   });
 });

@@ -12430,3 +12430,13 @@ Résultat, chiffres et limites : `docs/lieux/devantures-hd.md`, « Les boutiques
 - Premier paquet 2 596 octets au-dessus de la v21, alors que l'outil le disait plus léger que le lieu sans photo : la clé `octets_en_moins` (4 408).
 - Outil : 47 s pour refaire le lieu.
 - Non faits : temps d'image, essais de rendu autres que la mesure de l'échange, iPhone.
+## T1285 : l'Arc après relecture (31 décembre)
+
+Résultat et chiffres : `docs/lieux/moteur.md`, « Around a monument » ; règle du serveur : `docs/domaines/jeu/arc.md`, « Seen by the others ».
+
+- Budget de la montée : confirmé, 80 448 triangles à l'image de 12 à 24 m pour le lieu seul ; 59 452 au pire après tri par secteurs et masquage par l'Arc. Sans le cadrage, rien n'a changé : 67 583 à 3 m, 96 703 à 13 m, 96 633 à 25 et 41 m, 79 827 à 51 m.
+- Glissement vertical : reproduit d'abord (œil à 54,54 m au lieu de 51,84 à la première image de la terrasse).
+- Serveur : neuf essais rouges avant, dont chaque étape annoncée à 25 m de la pierre. Une première marge de 3 m refusait 2 676 pas de joueurs honnêtes (l'approche du piédestal, la chute après un saut de côté) : elle suit désormais la portée d'ESCALADER.
+- `leve` : dans les vrais paquets, seule la place de l'Étoile en a, et deux lots (`fronts`, `ilots`) n'ont pas leur base au sol.
+- Reste : un joueur qui se dit à 2,3 m de haut, n'importe où, échappe aux coups (règle d'avant l'Arc) ; le chat qui reste sur la paroi gèle le jeu du chat.
+- Non lancés : vitest entier, essais de rendu, temps d'image, iPhone.

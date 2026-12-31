@@ -452,7 +452,11 @@ A mesh or an instance lot of a pack may carry `haut` (`client/src/zones/hauteur.
 - `suite` [indices kept, height]: below it, the end of the index is not drawn (tops of ledges, unseen from the street). Not with `fin` on one mesh, nor with `coupes`.
 - `suit` [k, x, y, z]: a landmark drawn at `k` of its distance from the eye (x, y, z), shifted with the camera so that it keeps its true direction.
 
-Above 12 m, `horsChamp` also culls what lies above or below the image.
+Above 12 m, `horsChamp` also culls what lies above or below the image. The box tested is the drawn one (T1285): height scaled by `leve`, and, for a lot of copies whose model spreads over 8 m, the box of all its copies (`vraieBoite`, `inst.ts`; before, the feet ± 8 m only: too small for the raised city).
+
+**Around a monument (T1285, `client/src/zones/tour.ts`, pure).** The large meshes that ring the Arc (900 indices or more) are always partly in view, so framing removed little. At mount, `rangerAutour` sorts their triangles by 24 azimuth sectors and writes the index twice in a row: the sectors in view are always one contiguous range, so no extra call. Above 12 m, sectors behind the monument's solid boxes (`MONUMENTS`, 0.6 m inside the stone) are left out too: a climber faces the wall that hides half the city. The pack is untouched; the cost is a second copy of those indices in memory (0.37 MB over 10 meshes). To give another place the same, add its solid boxes to `MONUMENTS`.
+- Place alone, worst of 8 routes, 3 camera turns, both formats, real climb cameras, triangles / calls, before → after: 0 m 65,407/24 → 47,103/24; 12 m 80,448/45 → 59,452/36; 24 m 80,448/45 → 51,808/33; 42 m 78,750/42 → 48,202/32; 48 m 62,480/43 → 44,090/38; jump, worst 78,953/41 → 54,863/41. Climber, hub and sky are not counted.
+- Tests without a browser, on the real pack in the real engine (`client/test/arc-place.ts`): `t1285-tour`, `arc-vue` (the whole climb and jump), `t1283-sommet` (3, 13, 25, 41, 51 m against each wall).
 
 ## Mobilier commun (T1070, T1111, 30 Dec)
 
