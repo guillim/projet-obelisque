@@ -24,7 +24,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T1231 | **Têtes des passants proches à la même qualité** : même maillage et mêmes programmes, visages, âges, peaux et coiffures variés | review | builder-visual | Huit visages, un groupe, 5 appels au plus : ceux des corps du paquet, resculptés : regard, paupières, humeurs. 3 570, 2 067, 589 triangles. Temps d'image + 0,5 à + 4,3 % sur sept vues. Reçu + 1 504 199 octets, carte graphique + 1 507 664. 127 programmes. Restes : iPhone, défauts à 1 m (tete.md), carte de couleur (journal). `docs/domaines/personnages/tete.md` |
+| T1231 | **Têtes des passants proches à la même qualité** | review | builder-visual | PR 479, en jeu. Restes : iPhone, défauts à 1 m, carte de couleur. `docs/domaines/personnages/tete.md` |
 | T1232 | **Passants de loin ressemblant aux nouveaux** : niveaux moyens, foule et silhouettes reprennent peau, coiffure, barbe et carrure de la personne ; relais sans saut visible | todo | builder-visual | Après T1231, qui garde les visages d'origine : personne ne change au relais. À reprendre au-delà de 28 m : fin de T1231 dans `PROGRESS.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
 | T1290 | Rue d'Amsterdam : de loin, les 37 boutiques automatiques montrent la photo de leur salle | review | builder-visual | v22, 9,5 texels/m, plus léger que v21. Écart de couleur à l'échange divisé par deux de face. Reste : le flou, avis iPhone, autres rues (B1681). |
@@ -55,12 +55,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Viennent et partent avec la neige : cinq corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. Interface T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), image par seconde, tenue avec le paquet de personnes, iPhone. |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
-| T1270 | Saleté des façades, essai bd Haussmann | review | builder-visual | Paquet v24, 0 triangle, 0 appel ; image + 0,1 % au pire. Voisins propres. Reste : avis du propriétaire. `haussmann.md` |
-| T1281 | Arc : règle de l'escalade et du saut, hauteur au serveur | review | builder-visual | `docs/domaines/jeu/arc.md`. Serveur à redéployer pour être vu là-haut. |
-| T1282 | Arc : poses, parachute, prises, sons | review | builder-visual | Sons jamais entendus. |
-| T1283 | Arc : la terrasse, Paris vu de 50 m | review | builder-visual | idem |
-| T1284 | Arc : le jeu branché, joué en entier | doing | builder-visual | idem |
-| T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
+| T1281–T1284 | Arc de Triomphe : l'escalader, sauter en parachute | review | builder-visual | Joué en entier dans le navigateur. Serveur à redéployer pour être vu là-haut. Reste : iPhone, sons, `multi`. `docs/domaines/jeu/arc.md` |
 
 ## Rues en cours
 
@@ -306,12 +301,12 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1647 | (T1261) Bouton « Partager » dans le jeu (feuille de partage du téléphone) : il enverrait l'adresse `/jouer`. |
 | B1648 | (T1261) Icône d'écran d'accueil et nom court (`apple-touch-icon`), depuis `docs/marketing/logo/`. |
 | B1672 | (essais) `t1231-reaction` compare `run` sur une seule fenêtre, témoin échauffé 900 fois : même faiblesse que t1230 (corrigé, `reguliers` de `jauge-alloc.ts`) ; l'y passer, fenêtre d'un cycle entier. |
-| B1673 | Arc : classement mondial du saut (ouverture la plus basse), rejoué par le serveur. |
-| B1674 | Arc : gestes entre deux joueurs sur la terrasse (câlin, coup), refusés aujourd'hui. |
-| B1675 | Arc : laisser la voile planer au-delà de 30 m, vers les avenues. |
-| B1676 | Arc : roulé d'atterrissage, suspentes visibles et corps posé au sol. |
-| B1677 | Arc : la voile ne traverse plus arbres et murs près du sol. |
-| B1678 | Le dôme du ciel suit la caméra : il cache tout au-delà de 585 m à l'ouest de l'Arc. |
-| B1679 | `ab-zones.mjs` cale à `champs` avant `etoile`. |
+| B1700 | Arc : classement mondial du saut (ouverture la plus basse), rejoué par le serveur. |
+| B1701 | Arc : gestes entre deux joueurs sur la terrasse (câlin, coup), refusés aujourd'hui. |
+| B1702 | Arc : laisser la voile planer au-delà de 30 m, vers les avenues. |
+| B1703 | Arc : roulé d'atterrissage, suspentes visibles et corps posé au sol. |
+| B1704 | Arc : la voile ne traverse plus arbres et murs près du sol. |
+| B1705 | Le dôme du ciel suit la caméra : il cache tout au-delà de 585 m à l'ouest de l'Arc. |
+| B1706 | `ab-zones.mjs` cale à `champs` avant `etoile`. |
 | B1675 | (T1270) À la prochaine reconstruction de `havre`, `augustin` ou `tronchet` propres, leur copie du boulevard prendra les saillies assombries (et `havre` et `augustin` l'atlas `magasins` sali) : à juger alors (`haussmann.md`). `garnier` et `fayette`, propres, changent de teinte à leur porte avec `opera` : à salir à leur tour. |
 | B1676 | (T1270) Le paquet de `haussmann` porte deux fois la texture `vitrine` : 0,33 Mio à reprendre à sa prochaine version, comme `opera` v20 (`partage.matieres`). |

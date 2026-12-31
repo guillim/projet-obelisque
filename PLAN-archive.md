@@ -2281,3 +2281,9 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | ID | Tâche | État | Agent | Notes |
 |---|---|---|---|---|
 | T1270 | Saleté des façades, bd Haussmann et Opéra | done | builder-visual | PR 478 et 483. `haussmann` v24, `opera` v20 : 0 triangle, 0 appel ; image de - 2,0 à + 0,1 % (une vue à + 4,7 % sur 6 paires, - 0,3 % sur 16). Constats de la relecture corrigés. Autres lieux à suivre. `haussmann.md`, `opera.md` |
+
+## Lignes raccourcies le 31 déc. (T1231, fusion de `main` pour l'Arc, texte entier)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1231 | **Têtes des passants proches à la même qualité** : même maillage et mêmes programmes, visages, âges, peaux et coiffures variés | review | builder-visual | Huit visages, un groupe, 5 appels au plus : ceux des corps du paquet, resculptés : regard, paupières, humeurs. 3 570, 2 067, 589 triangles. Temps d'image + 0,5 à + 4,3 % sur sept vues. Reçu + 1 504 199 octets, carte graphique + 1 507 664. 127 programmes. Restes : iPhone, défauts à 1 m (tete.md), carte de couleur (journal). `docs/domaines/personnages/tete.md` |

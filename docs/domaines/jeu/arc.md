@@ -27,7 +27,7 @@ Owner, 31 Dec: on foot at the foot of the Arc, climb it as in a climbing video g
 - **Valid from 4.0 m** (`H_MIN`). Between 4 and 6 m the landing is a roll. Under 4 m or never: « TROP TARD », the card says at what height and why; the canopy wraps the jumper in a ball of cloth that wriggles, then they get up. No blood, no injury.
 - Medals: bronze ≤ 20 m, silver ≤ 12, gold ≤ 8, and the top one ≤ 5.
 - The flight stays outside the Arc's box and within 30 m of its centre (inside the ring of bollards), so the landing is always on a free, walkable spot.
-- Record in the device: `obelisque.arc.1` (lowest valid height, best climb time), bounds checked when read. No world board yet (B1673).
+- Record in the device: `obelisque.arc.1` (lowest valid height, best climb time), bounds checked when read. No world board yet (B1700).
 
 ## Interface
 

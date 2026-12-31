@@ -12404,7 +12404,7 @@ Surface pour T1284, coûts et limites : `docs/domaines/jeu/arc.md`, « Drawing �
 - **Trouvé en jouant** : une clé de texte absente arrêtait le jeu au souffle vide (l'essai lit désormais les vrais textes, le type refuse une clé inconnue) ; caméra : 2,35 m d'un coup à ESCALADER (0,15 au plus), 1 m au rétablissement et 0,54 à la terrasse (0,18) ; voile hors de l'image à l'ouverture ; altimètre et carte arrondis autrement ; sac porté accordé à l'orange du présentoir.
 - **Seuils de hauteur** (5,5, 12, 42 m) : franchis une fois en montant, une fois en descendant, marge comprise.
 - **Essai** `arc-vue` (40) : partie par les boutons, record, quatre familles de sortie à huit moments, 40 parties au hasard ; chaque garde retirée le fait échouer. Les sauts de caméra ne sont tenus par aucun essai, seulement mesurés.
-- **Temps d'image** contre 969f35f3d, rendu logiciel. Six paires : pied de l'Arc -2,4 %, face à l'Arc +3,7 %, avenue George-V -3,3 % (page réduite à `georgev` et `etoile`, B1679) ; place, `oeil-ile` +6,2 % et `depart` +11,5 %, au-dessus de la limite, donc repris à 16 paires : +1,1 % et -0,5 % (témoin, l'ancienne page contre elle-même : -0,2 %).
+- **Temps d'image** contre 969f35f3d, rendu logiciel. Six paires : pied de l'Arc -2,4 %, face à l'Arc +3,7 %, avenue George-V -3,3 % (page réduite à `georgev` et `etoile`, B1706) ; place, `oeil-ile` +6,2 % et `depart` +11,5 %, au-dessus de la limite, donc repris à 16 paires : +1,1 % et -0,5 % (témoin, l'ancienne page contre elle-même : -0,2 %).
 - **Page** : 5 157,05 à 5 245,54 ko (+88,5 ; gzip +40,1), T1281 à T1284 réunis.
 - **Non fait** : partie avec un serveur et un second joueur, vitest entier, essais de rendu, sons écoutés, iPhone.
 
