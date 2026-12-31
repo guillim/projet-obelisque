@@ -483,11 +483,19 @@ const VUE: Vue = { f: { x: 1, y: 0, z: 0 }, r: { x: 0, y: -1, z: 0 }, u: { x: 0,
 // colonne `i` de la matrice de la caméra (repère du rendu) dans le repère de la simulation
 const axe = (a: P3, e: ArrayLike<number>, i: number, signe: number) => { a.x = signe * e[i]; a.y = -signe * e[i + 2]; a.z = signe * e[i + 1]; };
 const centre = new THREE.Vector3(), CAM: P3 = { x: 0, y: 0, z: 0 }, SUJ: P3 = { x: 0, y: 0, z: 0 }, CORPS: [number, number] = [0.3, 0.3];
-/** T1249 : le point le plus haut du sol entre la caméra et le joueur. En descendant un escalier ou une pente, ce sol est plus haut que
- *  lui : compté depuis 0, il s'ouvrait et montrait le ciel. Marge d'une marche (0,2 m), qui s'annule avec la pente. 0 hors d'un relief. */
-function solDevant(c: P3, j: P3): number {
+/** T1249 : hauteur sous laquelle rien ne s'ouvre dans un lieu en relief ; 0 ailleurs. C'est le point le plus haut du sol entre la caméra et le joueur :
+ *  en descendant un escalier, ce sol est plus haut que lui et, compté depuis 0, il s'ouvrait sur le ciel. Mais si ce sol cache le joueur (la terrasse
+ *  au-dessus du mur de soutènement où il s'adosse), c'est le sol du joueur : mur et terrasse s'ouvrent. `falaise` : part de l'un à l'autre, en fondu ;
+ *  15 cm de marge pour en revenir. Et 0,2 m de plus (une marche), qui s'annule avec la pente. */
+let falaise = 0;
+function solDevant(c: P3, j: P3, dt: number): number {
   if (!RELIEFS.length) return 0;
-  let h = 0; for (let i = 0; i <= 8; i++) h = Math.max(h, reliefEn(c.x + (j.x - c.x) * i / 8, c.y + (j.y - c.y) * i / 8));
+  const bas = Math.max(0, reliefEn(j.x, j.y)), marge = falaise > 0 ? 0.15 : 0; let h = bas, cache = false;
+  for (let i = 0; i < 12; i++) {
+    const t = i / 12, sol = reliefEn(c.x + (j.x - c.x) * t, c.y + (j.y - c.y) * t); h = Math.max(h, sol);
+    if (sol + marge > c.z + (j.z + DEVANT.centre - c.z) * t) cache = true;
+  }
+  falaise = fondre(falaise, cache, dt); h += (bas - h) * falaise;
   return h + Math.min(0.2, h);
 }
 /** À chaque image, caméra posée et tournée : décide si la vue est bouchée, fait monter ou descendre la trame, bascule les
@@ -524,7 +532,7 @@ export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, larg
   ELLIPSE.value.set((e[0] * centre.x / d * 0.5 + 0.5) * largeur, (e[5] * centre.y / d * 0.5 + 0.5) * hauteur, 1 / ((DEVANT.rx + (auto ? Math.max(CORPS[0], CORPS[1] * 0.6) : CORPS[0])) * ppm), 1 / ((DEVANT.ry + hc) * ppm));
   // tout ouvert, la coupe est nette : la rampe mouchetait les murs vus en enfilade
   PROF.value.set(loin, 1 / (DEVANT.fin * (1 - large) + 0.005), force, large);
-  lineaire(HAUTEUR.value, 0, 0, 1, largeur, hauteur).w = CAM.z - solDevant(CAM, SUJ);
+  lineaire(HAUTEUR.value, 0, 0, 1, largeur, hauteur).w = CAM.z - solDevant(CAM, SUJ, dt);
   lineaire(AVANT.value, VUE.f.x / plat, VUE.f.y / plat, 0, largeur, hauteur); COL.value.x = COLONNES * VUE.tx / cote / largeur; COL.value.y = -COLONNES * VUE.tx / cote / 2;
 }
 /** La composante (x, y, z) d'un point de l'image, par mètre de profondeur : une fonction affine du pixel. */

@@ -6,6 +6,7 @@ import { fermerZone, groundAt, ouvrirZone, type SolidShape } from '@shared/world
 import { boiteAire, zoneOuverte } from '@shared/zones';
 import { partDevant, regarderDevant } from '../src/decor/devant';
 import { viserSujet } from '../src/decor/efface';
+import { solSousCamera } from '../src/jeu/regard';
 
 const NOM = 'pente-essai', N = 61, L = 400, H = 800;
 afterEach(() => { if (zoneOuverte(NOM)) fermerZone(NOM, -2); });
@@ -25,4 +26,31 @@ it('dos à la montée : une barrière s’ouvre, le sol reste plein', () => {
   };
   for (let x = 331; x < 334.5; x += 0.1) for (const h of [0, 0.15]) expect(part(x, h), `sol en ${x.toFixed(1)}`).toBe(0);
   expect(part(333, 3)).toBeGreaterThan(0.9);
+});
+
+/** Une terrasse à `haut` m pour x > 330, son mur de soutènement au bord, sol à 5 m devant. */
+const terrasse = (haut: number) => ouvrirZone({ nom: NOM, pietons: true, aire: [boiteAire([330, 0, 30, 30])], trottoirs: [],
+  solides: [{ kind: 'box', x: 330.5, y: 0, hw: 0.5, hh: 30, z: 5 + haut, tag: 'zone-muret' }],
+  relief: { x0: 300, y0: -30, pas: 1, nx: N, ny: N, cap: 0, z: Array.from({ length: N * N }, (_, k) => k % N > 30 ? 100 * (5 + haut) : 500) } }, -2);
+
+it('adossé à un mur de soutènement de 9 m : la caméra reste à sa hauteur, mur et terrasse s’ouvrent devant le joueur', () => {
+  terrasse(9); const jx = 329.5, cx = 334, dt = 1 / 60;
+  expect(solSousCamera(jx, 0, cx, 0)).toBeLessThan(6.3);
+  // et l'ouverture, d'où que regarde la caméra : à sa hauteur ordinaire, ou au-dessus de la terrasse
+  for (const z of [6.9, 15.1]) {
+    const camera = new THREE.PerspectiveCamera(60, L / H, 0.1, 500); camera.position.set(cx, z, 0); camera.lookAt(jx, 6, 0);
+    viserSujet(jx, 5, 0, 0.3, 0.3);
+    for (let i = 0; i < 90; i++) regarderDevant(camera, dt, L, H);
+    // sur la ligne du regard, dans l'épaisseur du mur
+    const t = (cx - 330.5) / (cx - jx), p = new THREE.Vector3(330.5, z + (5.9 - z) * t, 0), prof = -p.clone().applyMatrix4(camera.matrixWorldInverse).z; p.project(camera);
+    expect(partDevant((p.x + 1) / 2 * L, (p.y + 1) / 2 * H, prof), `caméra à ${z} m`).toBeGreaterThan(0.9);
+  }
+});
+
+it('la caméra suit toujours une pente en entier ; quand le joueur s’écarte du mur, elle ne monte ni ne saute', () => {
+  ouvrirZone({ nom: NOM, pietons: true, aire: [boiteAire([330, 0, 30, 30])], solides: [], trottoirs: [],
+    relief: { x0: 300, y0: -30, pas: 1, nx: N, ny: N, cap: 0, z: Array.from({ length: N * N }, (_, k) => 80 * (k % N)) } }, -2);
+  for (let x = 302; x < 350; x += 0.7) expect(solSousCamera(x, 0, x + 4.7, 0)).toBeCloseTo(groundAt(x + 4.7, 0), 6);
+  fermerZone(NOM, -2); terrasse(9); let avant = solSousCamera(329.5, 0, 334, 0);
+  for (let d = 0; d < 8; d += 0.05) { const h = solSousCamera(329.5 - d, 0, 334 - d, 0); expect(h).toBeLessThan(6.6); expect(Math.abs(h - avant), `à ${d.toFixed(2)} m`).toBeLessThan(0.06); avant = h; }
 });
