@@ -17,5 +17,6 @@ import './carte';
 import './siege';
 import './feuilles';
 import './foire';
+import './papillon';
 import './patinoire';
 import './train';

@@ -21,6 +21,7 @@ import { glowTex, lanternes } from './reverberes';
 import { domeParLignes } from './sud';
 import { eclairerFeuillage } from './feuillage';
 import { PUBLIC } from './public-nuit';
+import { poserPapillon } from '@shared/festival-papillon';
 import { construireFestival, departAllumeurs, tempsAllumeurs, type Festival } from './festival';
 import { eauNuit } from './monuments';
 import { habitsFestival } from '../personnages/tenues';
@@ -353,7 +354,7 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   for (const o of v.festival.objets) o.visible = n;
   PUBLIC.on = n;   // T443 : le public de la scène-son, dessiné avec la foule du concert
   // les pièces du festival sont solides de nuit seulement (joueur, promeneurs, voitures, ballon)
-  poserFestival(n);
+  poserFestival(n); poserPapillon(n);
   poserCubeNuit(n);   // T64d : le cube arc-en-ciel, solide de nuit seulement
   eauNuit(n);   // l'eau des fontaines aux couleurs de l'arc-en-ciel (decor/monuments.ts)
   habitsFestival(n);   // tenues de festival pour les passants et les foules (personnages/tenues.ts)
