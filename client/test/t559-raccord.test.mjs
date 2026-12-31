@@ -59,10 +59,24 @@ describe('T559 : le boulevard et l’Opéra', () => {
   });
   it('chaque vue lointaine est faite des vrais triangles de l’autre lieu, à la même place (témoin : décalés de 5 cm, non)', () => {
     for (const [ici, prefixe, la, min] of [[ouest.paquet, 'loin-opera-', est.paquet, 1500], [est.paquet, 'repli-', ouest.paquet, 2500]]) {
-      const vrais = triangles(lot(la, n => !/^(loin-opera|repli-|porte)/.test(n) || /^loin-(havre|augustin)|^repli-(murs|murs-dos)$/.test(n))), f = n => n.startsWith(prefixe) && MURS.test(n), v = triangles(lot(ici, f));
+      // T1270 : l'immeuble de la porte, vu de l'ouest, est dans les murs de l'ouest, qui n'y ont pas la coupe des 3 m de recouvrement
+      const chezLui = lot(la, n => !/^(loin-opera|repli-|porte)/.test(n) || /^loin-(havre|augustin)|^repli-(murs|murs-dos)$/.test(n)), vrais = triangles([...chezLui, ...(la === est.paquet ? lot(ici, n => /^haussmann-/.test(n)) : [])]), f = n => n.startsWith(prefixe) && MURS.test(n);
+      const entier = t => !t.v.some(([x, , z]) => { const [u, s] = local(x, -z); return u < -12 && Math.abs(s + 3) < 0.02; }), v = triangles(lot(ici, f)).filter(entier);
       expect(v.length, prefixe).toBeGreaterThan(min); expect(manquants(v, vrais).length / v.length, prefixe).toBeLessThan(0.01);
       expect(manquants(triangles(lot(ici, f), 0.05), vrais).length / v.length, prefixe).toBeGreaterThan(0.8);
     }
+  });
+  // T1270 : `haussmann` est sali, `opera` non. Une face dessinée par les deux à la fois aurait deux teintes et deux atlas l'une dans l'autre (v24 et v19 : 482 triangles)
+  it('l’immeuble de la porte n’est jamais dessiné deux fois : ses doubles sont dans `repli-*`, que `opera` cache quand `haussmann` est montré (témoin : comptés, on les voit)', () => {
+    const dur = (p, cache = []) => triangles(p.mailles.filter(m => !m.modele && !cache.includes(m.nom) && /^(z-mur|z-magasin|vcFlat)/.test(m.mat) && !/^(loin|porte|repli-murs)/.test(m.nom)));
+    const O = ouest.paquet, E = est.paquet, H = dur(O), seuls = dur(E, P.repli), tous = dur(E), communs = a => a.length - manquants(a, H).length;
+    // les deux lieux montrés : aucune face commune ; `opera` seul : l'immeuble y est entier, de 3 m avant la porte au mitoyen
+    expect(communs(seuls)).toBe(0); expect(communs(tous)).toBeGreaterThan(480);
+    const bout = H.filter(t => /^(z-mur|vcFlat)/.test(t.mat) && t.v.every(([x, , z]) => { const [u, s] = local(x, -z); return u < -13.2 && s > -2.99; }));
+    expect(bout.length).toBeGreaterThan(400); expect(manquants(bout, tous.filter(t => !seuls.includes(t))).length).toBe(0);
+    // des sommets communs, il ne reste que les deux coupes : la porte au sud, le mitoyen (12,7 m plus loin) au nord
+    const cle = ([x, y, z]) => [x, y, z].map(c => Math.round(c * 100)).join(), la = new Set(H.flatMap(t => t.v.map(cle))), bords = seuls.flatMap(t => t.v).filter(v => la.has(cle(v))).map(([x, , z]) => local(x, -z));
+    expect(bords.length).toBeGreaterThan(50); for (const [t, s] of bords) if (Math.abs(s - (t < 0 ? 12.7 : 0)) > 0.02) expect([t, s]).toBe('sur une des deux coupes');
   });
   it('les feuilles vues au loin sont celles de l’autre lieu, mêmes triangles et même matière : rien ne saute à l’ouverture', () => {
     const f = p => triangles(lot(p, n => /-platanes$/.test(n))), O = f(ouest.paquet), E = f(est.paquet), m = p => p.mats.find(q => q.nom === 'z-feuilles');

@@ -11,7 +11,9 @@ import numpy as np
 from PIL import Image
 
 import fiches
+import maisons as MA
 import raccord as RA
+import salete as SA
 import zones_royale_eglise as G
 import zones_royale_platanes as PL
 import atlas_serre as AS
@@ -29,7 +31,7 @@ ECRAN = (1100, 520, 700.0)                                                      
 class Paquet:
     """Un paquet `ZON1` relu : maillages, copies."""
     def __init__(self, nom):
-        f = fiches.fiches()[nom]; self.vide = f['paquet'].get('style', {}).get('atlas_vide'); brut = zlib.decompress(base64.b64decode(open(os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, f))).read())[4:])
+        f = fiches.fiches()[nom]; self.vide = f['paquet'].get('style', {}).get('atlas_vide'); self.sale = f['paquet'].get('style', {}).get('salete'); brut = zlib.decompress(base64.b64decode(open(os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, f))).read())[4:])
         n = struct.unpack('<I', brut[4:8])[0]; self.doc, self.bin = json.loads(brut[8:8 + n]), brut[8 + n:]
 
     def lire(self, o, n, fmt, plans):
@@ -45,6 +47,7 @@ class Paquet:
         m = next(q for q in self.doc['mailles'] if q['nom'] == nom); pl = m.get('plans'); t = 4 if m['u32'] else 2
         A = {k: self.lire(o, n, '<f4', 4 * c if pl else 0).reshape(-1, c) for k, (o, n, c) in m['att'].items()}
         if self.vide and AS.mur(m['mat']): A['uv'] = AS.rendre(A['uv'], self.vide)      # T570
+        if self.sale and AS.mur(m['mat']): A['uv'] = SA.au_propre(A['uv'], MA)      # T1270 : l'atlas du lieu qui regarde n'a pas la bande éclaboussée
         return A, self.lire(*m['idx'], '<u%d' % t, t if pl else 0).astype(int)
 
 

@@ -68,6 +68,15 @@ export function ecartsAtlas(a, autres) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
+/** T1270 : le lieu dont la fiche salit l'atlas (`style.salete`). */
+const sali = nom => { const f = path.resolve(import.meta.dirname, `../../../tools/lieux/${nom}/fiche.json`); return fs.existsSync(f) && !!JSON.parse(fs.readFileSync(f, 'utf8')).paquet?.style?.salete; };
+/** Ce qu'il faut faire d'atlas différents, [[lieu, % de points]]. T1270 : la saleté fait différer un atlas dont les pièces sont les mêmes ; `atlas_ici` y remplacerait des façades entières par des pans unis. */
+export function conseilAtlas(parent, ecarts, estSali = sali) {
+  const autres = ecarts.filter(([, c]) => c >= 1), sales = [parent, ...autres.map(([n]) => n)].filter(estSali), nets = estSali(parent) ? [] : autres.filter(([n]) => !estSali(n));
+  return [...(nets.length ? ['  un mur tiré d\'un atlas différent : `atlas_ici` (docs/lieux/fiche.md, « Raccord à une porte en biais »)'] : []),
+    ...(autres.length && sales.length ? [`  ${sales.join(', ')} : atlas sali (\`style.salete\`, T1270), l'écart est la saleté : pas d'\`atlas_ici\` avec lui, il l'effacerait et les fenêtres avec`] : [])];
+}
+
 async function atlas(zones, parent, pp, enfant) {
   const fac = p => p.tex.find(t => t.nom === 'facade')?.data, de = fac(pp);
   if (!de) return [`atlas de façades : ${parent.nom} n'en a pas`];
@@ -80,7 +89,7 @@ async function atlas(zones, parent, pp, enfant) {
   const fam = new Map(); lus.forEach((l, i) => { if (e[i] >= 0) { const c = Math.round(e[i] * 2) / 2; fam.set(c, [...(fam.get(c) ?? []), l.nom]); } });
   const autres = e.filter(v => v < 0).length;
   return [`atlas de façades de ${parent.nom}, points différents : ${[...fam].sort((a, b) => a[0] - b[0]).map(([c, n]) => `${String(c).replace('.', ',')} % (${n.join(', ')})`).join(' ; ') || '-'}${autres ? ` ; ${autres} d'une autre taille, non comparés` : ''}`,
-    ...([...fam.keys()].some(c => c >= 1) ? ['  un mur tiré d\'un atlas différent : `atlas_ici` (docs/lieux/fiche.md, « Raccord à une porte en biais »)'] : [])];
+    ...conseilAtlas(parent.nom, [...fam].flatMap(([c, n]) => n.map(q => [q, c])))];
 }
 
 /** Le bilan. `porte` : { x, y, nx, ny } d'un enfant à dessiner ; `paquet` : celui du parent, s'il n'est pas le publié (essais, ancienne version). */

@@ -1,8 +1,10 @@
 // T716 : le bilan d'avant raccord (`lieu.mjs --raccord`) refuse un parent plein, passe un parent libre et voit le voisin qui ne cède pas.
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { BORNE_M, ZONES } from '@shared/zones';
 import { charger } from './lieu/monde.mjs';
-import { avantRaccord, ecartsAtlas, RESERVE, restes } from './lieu/raccord-avant.mjs';
+import { avantRaccord, conseilAtlas, ecartsAtlas, RESERVE, restes } from './lieu/raccord-avant.mjs';
 
 const porte = { x: 300, y: -200, nx: 0, ny: -1 };
 const bilan = o => avantRaccord({ zones: ZONES, porte, sansAtlas: true, ...o });
@@ -58,5 +60,41 @@ describe('avant un raccord (T716)', () => {
     if (e === null) return;
     expect(e[0]).toBe(0);
     expect(e[1]).toBeGreaterThan(1);
+  });
+
+  it('T1270 : ne conseille pas `atlas_ici` avec un atlas sali (témoin : deux atlas propres, si)', () => {
+    const c = (p, ...e) => conseilAtlas(p, e).join();
+    expect(c('havre', ['amsterdam', 9.5])).toMatch(/un mur tiré/); expect(c('havre', ['malesherbes', 0])).toBe('');
+    expect(c('havre', ['haussmann', 12])).toMatch(/^ {2}haussmann : atlas sali/); expect(c('haussmann', ['havre', 12], ['amsterdam', 14])).toMatch(/^ {2}haussmann : atlas sali/);
+    expect(c('havre', ['haussmann', 12], ['amsterdam', 9.5])).toMatch(/un mur tiré.*,.*haussmann : atlas sali/);
+  });
+
+  // sans python3 ou numpy (GitHub), sautée
+  it('T1270 : un voisin propre relit les pieds de mur du boulevard dans ses refends, pas dans la bande éclaboussée', () => {
+    const r = spawnSync('python3', ['-c', `import sys; sys.path.insert(0, 'tools/lieux/commun')
+import numpy as np, voisin as V, maisons as MA
+P = V.Paquet('haussmann')
+def bande(z): return sum(int(((u > z) & (u < z + MA.H_REFEND)).sum()) for m in P.doc['mailles'] if m['nom'].startswith('haussmann-murs') for u in [P.maille(m['nom'])[0]['uv'][:, 1] * 46])
+a = bande(MA.Z_PIED), bande(MA.Z_REFEND); P.sale = None; print(*a, bande(MA.Z_PIED), bande(MA.Z_REFEND))`], { cwd: path.resolve(__dirname, '../..'), encoding: 'utf8' });
+    if (r.error || /No module named/.test(r.stderr)) return;
+    expect(r.stderr).toBe(''); const [pied, refend, piedBrut, refendBrut] = r.stdout.trim().split(' ').map(Number);
+    expect(piedBrut).toBeGreaterThan(200); expect(pied).toBe(0); expect(refend).toBe(refendBrut + piedBrut);
+  });
+
+  // l'atlas de `havre` est la source propre de celui du boulevard (`voisin.facades`) : mesuré 0,52 à 0,77 sous les saillies, 0,96 à 1,00 au nu du mur, 0,93 en tout
+  it('T1270 : la suie tient sous la corniche et le balcon, la pierre reste claire, les vitres intactes', async () => {
+    const sale = (await charger('haussmann')).paquet, b64 = P => Buffer.from(P.tex.find(t => t.nom === 'facade').data).toString('base64'), havre = (await charger('havre')).paquet;
+    const r = spawnSync('python3', ['-c', `import sys, json, io, base64
+import numpy as np
+from PIL import Image
+S, P = (np.asarray(Image.open(io.BytesIO(base64.b64decode(q))).convert('L'), float) for q in json.load(sys.stdin)); k = S.shape[1] / 23
+m = lambda x0, x1, z0, z1: float(S[int(z0 * k):int(z1 * k), int(x0 * k):int(x1 * k)].mean() / P[int(z0 * k):int(z1 * k), int(x0 * k):int(x1 * k)].mean())
+D = ((0, 9.2), (9.2, 16.1), (16.1, 23))
+print(json.dumps(dict(saillies=[m(*d, *z) for d in D for z in ((22.4, 22.9), (6.9, 7.25))], nu=[m(*d, 5.5 + 3.1 * q, 6.1 + 3.1 * q) for d in D for q in range(6)], vitres=[m(x - .35, x + .35, 9, 9.8) for x in (1.53, 4.6, 7.67, 17.8, 21.3)], tout=m(0, 23, 0, 22.9))))`], { input: JSON.stringify([b64(sale), b64(havre)]), encoding: 'utf8', maxBuffer: 1e8 });
+    // sans python3, numpy ou Pillow (GitHub), sautée : comme `ecartsAtlas`
+    if (r.error || /No module named/.test(r.stderr)) return;
+    expect(r.stderr).toBe(''); const q = JSON.parse(r.stdout);
+    expect(Math.max(...q.saillies)).toBeLessThan(0.85); expect(Math.min(...q.nu)).toBeGreaterThan(0.93); expect(q.tout).toBeGreaterThan(0.9);
+    for (const v of q.vitres) expect(Math.abs(v - 1)).toBeLessThan(0.01);
   });
 });
