@@ -2284,6 +2284,7 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 |---|---|---|---|---|
 | T1270 | Saleté des façades, bd Haussmann et Opéra | done | builder-visual | PR 478 et 483. `haussmann` v24, `opera` v20 : 0 triangle, 0 appel ; image de - 2,0 à + 0,1 % (une vue à + 4,7 % sur 6 paires, - 0,3 % sur 16). Constats de la relecture corrigés. Autres lieux à suivre. `haussmann.md`, `opera.md` |
 | T1281–T1284 | Arc de Triomphe : l'escalader, sauter en parachute | done | builder-visual | PR 486. Joué en entier dans le navigateur. Serveur à redéployer pour être vu là-haut. Reste : iPhone, sons, `multi`. `docs/domaines/jeu/arc.md` |
+| T1285 | Arc : corrections de la relecture | done | builder-visual | PR 487. Montée allégée, caméra, serveur ; temps d'image dans le bruit. Pas testé : iPhone, sons, fluidité pendant la chute. Jeu du chat gardé tel quel (propriétaire, 31 déc.) |
 
 ## Lignes raccourcies le 31 déc. (T1231, fusion de `main` pour l'Arc, texte entier)
 
