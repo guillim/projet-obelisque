@@ -1,0 +1,7 @@
+// T1296 : empreintes (sha1, dix premiers signes) des atlas de façade salis publiés, au seul endroit où elles sont écrites. Relues à l'œil : une autre image est refusée tant qu'on ne l'a pas regardée.
+import { createHash } from 'node:crypto';
+
+export const empreinte = tex => createHash('sha1').update(tex.data).digest('hex').slice(0, 10);
+const BOULEVARD = { facade: '7bbfec5246' }, RUE = { facade: '2ed3b6c9bd' };
+export const SALIS = { haussmann: { ...RUE, magasins: '7b90bb479e' }, opera: { facade: '04f9e3c0a8', magasins: 'f287998b34' }, garnier: BOULEVARD, fayette: BOULEVARD,
+  capucines: BOULEVARD, montmartre: BOULEVARD, peletier: RUE, maubeuge1: RUE };

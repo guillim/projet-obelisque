@@ -3,7 +3,7 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 3, zone: {
   nom: "tronchet",
-  version: 38,
+  version: 37,
   solidesVoisins: [{"x": 13.46, "y": 955.71, "hw": 0.07, "hh": 0.07, "z": 1, "ca": 0.9603, "sa": 0.279}, {"x": 11.42, "y": 904.09, "hw": 0.07, "hh": 0.07, "z": 1, "ca": 0.9603, "sa": 0.279}],
   octetsMax: 2097152,
   fermeture: "barriere",

@@ -1,8 +1,8 @@
 // T559 (docs/lieux/opera.md) : le boulevard Haussmann, un lieu coupé en deux entre Le Primetemps et les Galeries Lafayotte. Lu dans les paquets publiés, sans navigateur.
-import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { ZONES } from '@shared/zones';
 import { EXCEPTIONS } from './lieu/exceptions.mjs';
+import { empreinte, SALIS } from './lieu/empreintes.mjs';
 import { boulevard } from './blocs-zone.mjs';
 import { sol } from './lieu/raccord.mjs';
 import { charger, lignee, preparer } from './lieu/index.mjs';
@@ -87,14 +87,14 @@ describe('T559 : le boulevard et l’Opéra', () => {
   });
   // T1270 : l'atlas des grands magasins est repeint pour `opera` ; resté propre dans la v20 relue, le magasin changeait de teinte à la porte
   it('les grands magasins dessinés dans les deux lieux ont la même matière, et leur atlas n’est pas resté propre d’un seul côté (les pixels : `lieu-raccord-avant.test.mjs`)', () => {
-    const O = ouest.paquet, E = est.paquet, mat = p => p.mats.find(q => q.nom === 'z-magasin'), sha = p => createHash('sha1').update(p.tex.find(q => q.nom === 'magasins').data).digest('hex').slice(0, 10);
+    const O = ouest.paquet, E = est.paquet, mat = p => p.mats.find(q => q.nom === 'z-magasin'), sha = p => empreinte(p.tex.find(q => q.nom === 'magasins'));
     const m = (p, f) => triangles(p.mailles.filter(q => !q.modele && /^z-magasin/.test(q.mat) && f(q.nom)));
     const replis = m(E, n => n.startsWith('repli-')), loin = m(O, n => n.startsWith('loin-opera-'));
     expect(replis.length).toBeGreaterThan(1000); expect(loin.length).toBeGreaterThan(50);
     expect(manquants(replis, m(O, n => !n.startsWith('loin-'))).length / replis.length).toBeLessThan(0.01); expect(manquants(loin, m(E, n => !n.startsWith('repli-'))).length / loin.length).toBeLessThan(0.01);
     expect(mat(E)).toEqual(mat(O));
     // les deux images salies, relues à l'œil (T1291, B1682) : une image propre, laquelle que ce soit, est refusée
-    expect([sha(O), sha(E)]).toEqual(['7b90bb479e', 'f287998b34']);
+    expect([sha(O), sha(E)]).toEqual([SALIS.haussmann.magasins, SALIS.opera.magasins]);
   });
   it('les feuilles vues au loin sont celles de l’autre lieu, mêmes triangles et même matière : rien ne saute à l’ouverture', () => {
     const f = p => triangles(lot(p, n => /-platanes$/.test(n))), O = f(ouest.paquet), E = f(est.paquet), m = p => p.mats.find(q => q.nom === 'z-feuilles');

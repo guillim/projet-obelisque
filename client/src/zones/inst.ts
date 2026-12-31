@@ -57,11 +57,12 @@ function englober(w: THREE.InstancedMesh, pts: ArrayLike<number>, n: number): vo
 }
 const BM = new THREE.Box3(), SM = new THREE.Sphere();
 /** T826 : un modèle posé une seule fois peut être un monument (134 m de long) : sa vraie boîte s'ajoute aux 8 m autour de son pied, sinon il
- *  disparaissait dès que ce pied sortait du champ. */
-function seul(w: THREE.InstancedMesh): void {
-  if (!w.count) return;
+ *  disparaissait dès que ce pied sortait du champ. T1285 : de même pour toutes les copies d'un grand modèle (un îlot fait 42 m sur 26). */
+function vraieBoite(w: THREE.InstancedMesh): void {
   const g = w.geometry; if (!g.boundingBox) g.computeBoundingBox();
-  w.getMatrixAt(0, M); BM.copy(g.boundingBox!).applyMatrix4(M); w.boundingBox!.union(BM); w.boundingSphere!.union(w.boundingBox!.getBoundingSphere(SM));
+  const b = g.boundingBox!, grand = Math.max(-b.min.x, -b.min.y, -b.min.z, b.max.x, b.max.y, b.max.z) > 8; if (!w.count || w.count > 1 && !grand) return;
+  for (let i = 0; i < w.count; i++) { w.getMatrixAt(i, M); w.boundingBox!.union(BM.copy(b).applyMatrix4(M)); }
+  w.boundingSphere!.union(w.boundingBox!.getBoundingSphere(SM));
 }
 const AV = new THREE.Vector3();
 /** T271 (B571) : la boîte est tout entière derrière le plan de la caméra, de plus de 2 m. La sphère de three.js garde un maillage de
@@ -144,7 +145,7 @@ export function monterCopies(scene: THREE.Scene, zone: string, inst: readonly In
           if (part <= 0) continue;
           f.w.setMatrixAt(f.n, matrice(d.poses, i, 0, 1, part)); if (f.w.instanceColor) f.w.setColorAt(f.n, d.tons ? ton(d.poses[k], d.poses[k + 2], d.tons) : BLANC); f.pts.set(d.poses.subarray(k, k + 3), f.n++ * 3);
         }
-        for (const f of ws) { f.w.count = f.n; f.w.instanceMatrix.needsUpdate = true; if (f.w.instanceColor) f.w.instanceColor.needsUpdate = true; englober(f.w, f.pts, f.n); if (n === 1) seul(f.w); }
+        for (const f of ws) { f.w.count = f.n; f.w.instanceMatrix.needsUpdate = true; if (f.w.instanceColor) f.w.instanceColor.needsUpdate = true; englober(f.w, f.pts, f.n); vraieBoite(f.w); }
       };
       lots[rang] = { cachees, w: ws[0].w, ranger };
       // T320 : un lot qui n'a qu'une portée (les statues) se range aussi quand le joueur marche ; rangé une fois depuis (0, 0), il restait vide
