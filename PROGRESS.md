@@ -11906,3 +11906,11 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - **Restent au-dessus de 60 s, estimés.** `t1111-mobilier-partout-1` et `-2` (environ 77 et 71 s : chaque marche est une boucle sur toutes les zones aux compteurs cumulés, 9,6 et 7,3 s ici, plus 2 s de préparation ; B1627) ; `sosies` (80 s : une simulation lue deux fois, `describe.skipIf`), `chute-avant` (67 s : un essai de 9,5 s), `alloc-festival` (65 s : un seul essai, mesure d'allocations) : non touchés. `t1084-bassins` : 11,4 s ici, environ 60 s (B1627).
 - **Limites.** Les durées GitHub des morceaux dans `durees-essais.json` sont des parts estimées de la durée d'avant, pas des mesures : le premier passage de `main` les refait (T1200). Le premier essai d'une tranche part d'un état neuf au lieu de celui laissé par l'essai d'avant : aucun écart d'état ni d'`expect` ici, sur une passe par morceau. Le total de CPU monte de 1 à 9 s par fichier coupé (le jeu est importé dans chaque morceau). `shared/gp-enligne.ts` cite l'ancien nom (B1626).
 - **Non lancé** : vitest entier, `--fast`, essais de rendu.
+
+## 2026-12-31 — T1227 : réactions visibles, le cerveau autour du joueur
+
+- `shared/comportements/reactions.ts` (pur, déterministe, flux à soi) : nuance par rang, déclencheurs du joueur, repos, plafond de 3 réactions sociales par cause. `client/src/jeu/reactions.ts` l'alimente (joueur à pied, autres joueurs en ligne, voitures qui rasent un promeneur sur trois par pas, coups vus, explosions, fuite, protestation, reconnaissance) et écrit `reac*` dans la pose. `peds.ts` : un seul ajout, `PedGo.face`.
+- Mesuré par `t1227-jeu.test.ts` (quatre remontées d'une ligne de 36 passants, trois au pas, la dernière à 4,5 m/s ; 31 croisés à moins de 4 m) : coup d'œil 65 %, salut 6 %, épaule 23 %, sursaut 32 %, recul 3 %, protestation 3 %, rien du tout 23 % ; jamais plus de 2 réactions sociales à la fois. Sursauts et reculs viennent surtout du tour en courant.
+- Témoin : sans l'appel dans `stepNpcs`, les quatre essais de branchement concernés tombent.
+- `t345` : le témoin « sans coup il reste là » dépendait d'une flânerie tirée au sort, qu'un voisin qui se tourne vers moi décale ; placé à 2,4 m. `camion-sortie` : `enGeste` ajouté à son faux `foule`.
+- Non vérifié : aucun rendu (le corps vient de T1226), coût par image, iPhone, deux téléphones.

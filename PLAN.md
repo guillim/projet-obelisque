@@ -55,7 +55,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1204 | (T1200) 12 puis 16 lots, mesure du total sur GitHub | todo | builder-gameplay | Après T1203 ; 20 travaux à la fois sur un compte gratuit |
 | T1220 | (T1221 à T1225) Passe des défauts vus en jouant : bras droit de la course, tremblement à bord du train, câlin à côté d'un tiers, demi-tour en trottinette, bruit des moteurs, explosion | review | Straussette | Restent : écoute des sons et vue sur iPhone. Voitures : aucune dans les lieux piétons, moins de places au Louvre, à la Pépinière, au Pont-Neuf et aux jardins des Champs ; en ajouter demande de refaire ces paquets |
 | T1226 | Réactions visibles, le corps : poses de `docs/domaines/comportements/reactions.md` (propriétaire, 31 déc.) | doing | builder-visual | |
-| T1227 | Réactions visibles, le cerveau : nuances et déclencheurs autour du joueur (même fichier) | doing | builder-gameplay | |
+| T1227 | Réactions visibles, le cerveau : nuances et déclencheurs autour du joueur | review | builder-gameplay | Fait : `reactions.ts` pur et `jeu/reactions.ts`, essais t1227 (21). Sans essai de rendu ; corps : T1226. Limites : bourrade sur mon joueur seul ; marche arrière avec foulée avant (B1631). Détail : PROGRESS « T1227 ». |
 | T1228 | Réactions visibles dans les foules : ambiance, concert, assis, enfants, passants des lieux | todo | builder-gameplay | Après T1226, T1227 |
 | T1229 | Réactions entre PNJ : frôlement, témoins, groupe, regard suivi | todo | builder-gameplay | Après T1227 |
 | T1230 | Empoignade : prise aux épaules par IK puis bourrade | todo | builder-visual | Après T1226, T1227 |
@@ -214,6 +214,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B1626 | (T1203) `shared/gp-enligne.ts` (ligne 2) cite encore `client/test/gp-enligne.test.mjs`, devenu `gp-enligne-banc.mjs` et ses 4 morceaux : commentaire à corriger (T1203 ne touchait pas `shared/`). |
 | B1627 | (T1203) Encore au-dessus de 60 s sur GitHub après la coupe : les deux marches de `t1111-mobilier-partout` (9,6 et 7,3 s sur le Mac, une boucle sur toutes les zones aux compteurs cumulés, plus 2 s de préparation par fichier) et `t1084-bassins` (Tuileries seules, deux essais de 5 et 6 s). À alléger dans le calcul, ou à couper par zone si les compteurs le permettent. |
 | B1628 | (T1203) `durees-essais.json` garde `t1130`, qui n'a plus de fichier. |
+| B1631 | (T1227) Les promeneurs qui reculent d'un pas sans se retourner (`PedGo.face`) jouent la foulée avant : une marche arrière ou un pas glissé dans le corps le corrigerait (T1226 ou T1230). |
 
 ## For later: multiplayer and server deployment
 

@@ -1,0 +1,176 @@
+// T1227 : les réactions dans le vrai jeu (pas, pnj, coups, témoins) : branchement, pose, et une promenade à travers les passants.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_CAR, makeCar, type CarState } from '@shared/car';
+import { makeBody, makePeds, type Ped } from '@shared/peds';
+import { makeWalker } from '@shared/walker';
+import { makeCrepes } from '@shared/comportements/file-crepes';
+import { makeLap } from '@shared/lap';
+import { makeBalloons } from '@shared/balloon';
+import * as R from '@shared/comportements/reactions';
+import { donnerCaracteres, aCaractere, C_ORDINAIRE, makeMinds, type Mind } from '@shared/npc';
+import { makeCrowd, specX, specY } from '@shared/concert';
+import { addAmbient, type AmbCrowd } from '@shared/ambiance';
+import { makeGoals } from '@shared/but';
+import { reserver } from '@shared/comportements/vie-zones';
+import { makeProps, surfaceAt } from '@shared/world';
+import { makeGrimpe } from '@shared/escalade';
+import { setNowMs } from '../src/jeu/etat';
+
+const M = vi.hoisted(() => { const v = () => {}; return { allCarStates: [], world: { props: [] }, PED_N: 42, PED_AMB: 36, PROMO_N: 6, SLOT_REMOTE: 50, SLOT_MAX: 60, DT: 1 / 60, PARK: [-190, -190], el2: () => ({ classList: { add: v, remove: v, toggle: v } }) } as Record<string, any>; });
+const H = vi.hoisted(() => ({ x: 0, y: 0, dits: [] as [number, number][], net: { online: false, id: 1, roster: new Map() } as Record<string, unknown> }));
+const rien = vi.hoisted(() => () => {});
+vi.mock('../src/jeu/monde', async () => (await import('./module-souple')).souple(M));
+vi.mock('../src/jeu/voiture', () => ({ mode: 'foot', driving: -1, carFree: () => true, knockPropBy: rien, myState: () => ({}) }));
+vi.mock('../src/jeu/looping', () => ({ enLAir: () => false, entreLooping: rien, looping: () => false }));
+vi.mock('../src/jeu/explosions', () => ({ crash: rien, derive: () => 0, enVrille: () => false, horsService: () => false, obstacle: rien, parkedHit: () => -1, reglages: () => M.cfg, stepEpaves: rien, tonneau: rien, vrille: rien, heurt: {}, FIXE: 0, MOBILIER: 1 }));
+vi.mock('../src/jeu/reseau', () => ({ get remotes() { return []; }, simulated: () => true }));
+vi.mock('../src/jeu/vie-zones', () => ({ seLever: rien, vieLa: () => false, pasVieZone: rien, fouleDort: () => false }));
+vi.mock('../src/jeu/actions', () => ({ touchesActions: rien, pasActions: rien }));
+vi.mock('../src/jeu/passage', () => ({ stepPassage: () => false }));
+vi.mock('../src/jeu/elephants', () => ({ placerElephants: rien, stepElephants: rien }));
+vi.mock('../src/jeu/noel', async () => { const { foot } = await import('../src/tuning'); return { garerCirculation: rien, gelee: () => false, marche: () => foot, pasGlisse: rien, patiner: rien, retenir: rien }; });
+vi.mock('../src/jeu/biathlon', () => ({ enTir: () => false, stepBiathlon: rien }));
+vi.mock('../src/jeu/stade', () => ({ guider: () => false, pasStade: rien }));
+vi.mock('../src/jeu/emoticones', () => ({ npcReact: rien, npcDit: (k: number, e: number) => H.dits.push([k, e]) }));
+vi.mock('../src/decor/noel', () => ({ enNoel: () => false }));
+vi.mock('../src/densite', () => ({ fleeBonus: () => 0 }));
+vi.mock('../src/personnages/eclaircie', () => ({ eclaircir: rien }));
+vi.mock('../src/personnages/sosies', () => ({ sosieFile: () => false, sosieGroupe: () => false }));
+vi.mock('../src/people', () => new Proxy({}, { has: () => true, get: (_o, k) => (k === 'then' ? undefined : k === 'actDuration' ? () => 1 : 1) }));
+vi.mock('../src/input', () => ({ readCarInput: () => ({}), readStick: () => ({ x: H.x, y: H.y }), releaseAll: () => { H.x = H.y = 0; }, el: rien }));
+vi.mock('../src/audio', () => new Proxy({}, { has: () => true, get: (_o, k) => (k === 'then' ? undefined : rien) }));
+vi.mock('../src/net', () => new Proxy({}, { has: () => true, get: (_o, k) => (k === 'then' ? undefined : k === 'net' ? H.net : rien) }));
+vi.stubGlobal('requestAnimationFrame', () => 0);
+
+const N = 36, TOUT = 42;
+let horloge = 1e6, me: Ped, peds: Ped[], minds: Mind[], crowd: AmbCrowd;
+const world = { props: makeProps() }, BASE = addAmbient(makeCrowd(), world.props);
+// foule.ts lit l'emprise de la foule et le mobilier à son chargement
+Object.assign(M, { crowd: BASE, world });
+const { step } = await import('../src/jeu/pas');
+const { impacts, K_ME, receivePunch } = await import('../src/jeu/coups');
+const { hugged, posing } = await import('../src/jeu/calins');
+const { duos } = await import('../src/jeu/plaquage');
+const { setNearPlayer } = await import('../src/jeu/etat');
+const { grimpeurs, maGrimpe } = await import('../src/jeu/escalade');
+const { temoins } = await import('../src/jeu/temoins');
+const { rixe } = await import('../src/jeu/rixe');
+const { pedAct } = await import('../src/jeu/coups');
+function beforeEachJeu() {
+  peds = makePeds(TOUT); me = makeBody(makeWalker(-60, -100, 0)); minds = makeMinds(TOUT); donnerCaracteres(minds, N);
+  peds.forEach((p, i) => { Object.assign(p.st, { x: -100 + 4 * i, y: -150, vx: 0, vy: 0 }); p.grp = p.lead = -1; p.wait = 1e6; });
+  crowd = reserver(addAmbient(makeCrowd(), world.props));
+  temoins.auteurs.clear(); temoins.peds.clear(); temoins.foule.clear();
+  // pas de bagarre spontanée entre passants (T401) : ce fichier juge les souvenirs, et une bagarre sortirait un passant de la foule
+  rixe().a = -1; rixe().attente = 1e9;
+  H.x = H.y = 0; H.dits.length = 0; impacts.length = duos.length = 0; hugged.clear(); posing.clear();
+  horloge += 1e6; setNowMs(horloge); setNearPlayer(-1);
+  const voitures: CarState[] = [makeCar(-60, -180, 0)]; M.allCarStates.length = 0; M.allCarStates.push(voitures[0]);
+  const promo = new Int16Array(6).fill(-1), pedOn = new Uint8Array(TOUT);
+  const refreshPedOn = () => { for (let i = 0; i < TOUT; i++) pedOn[i] = i < N || promo[i - N] >= 0 ? 1 : 0; }; refreshPedOn();
+  Object.assign(M, {
+    fx: { puff: rien }, npcTrace: {}, parked: [], cfg: DEFAULT_CAR, ai: [], AI_N: 0, avoid: [], balloons: makeBalloons(), fleetModels: [0],
+    cars: voitures.map(s => ({ s, px: s.x, py: s.y, ph: s.h, touched: 0, remote: false, rvx: 0, rvy: 0, cabre: { a: 0 }, drift: { t: 0 }, patine: { on: false, k: 0, w: 0 }, tour: null, pose: { z: 0 } })),
+    crowd, folk: [], honkAt: [], lap: makeLap(), meBody: me, minds, coinGot: [], coins: { show: rien }, promo, promoCalm: new Float32Array(6), pedOn, refreshPedOn, shown: (i: number) => pedOn[i] === 1,
+    obstacles: [], pedCars: [], pedFlyIn: new Map(), pedGo: peds.map(() => null), peds, pedSt: peds.map(p => p.st), crowdShown: N, pedVus: N, cands: [], movers: [], crepes: makeCrepes(N), goals: makeGoals(N),
+    people: { silhouette: (k: number) => k, entree: rien }, concertView: { montre: () => true, look: rien, sortir: rien, pas: () => 0 },
+    spontRng: { r: 1, me: 1e9 }, SLOT_ME: 99, SLOT_PED: 0, specPos: Array.from({ length: crowd.n }, (_, i) => ({ x: specX(crowd, i), y: specY(crowd, i) })), TOUCH_MS: 500, walker: me.st, wPrev: { x: 0, y: 0, h: 0 },
+  });
+  for (const g of [maGrimpe, ...grimpeurs.g]) Object.assign(g, makeGrimpe());
+  grimpeurs.haut.fill(0); grimpeurs.bloq.fill(0);
+}
+beforeEach(beforeEachJeu);
+
+const { reacs, poseReaction } = await import('../src/jeu/reactions');
+const G = await import('@shared/comportements/reaction-genres');
+const { nuanceDe } = await import('@shared/comportements/reactions');
+
+const un = () => { setNowMs(horloge += 1000 / 60); step(); };
+const duree = (s: number, chaque: () => void = rien) => { for (let k = 0; k < s * 60; k++) { un(); chaque(); } };
+const moiA = (x: number, y: number) => { Object.assign(me.st, { x, y, vx: 0, vy: 0 }); me.sur = me.fly.alt = 0; };
+/** Le promeneur i à l'arrêt en (x, y), tourné vers h. */
+const poser = (i: number, x: number, y: number, h = 0) => { Object.assign(peds[i].st, { x, y, h, vx: 0, vy: 0 }); peds[i].wait = 1e6; peds[i].zone = 13; };
+// sur la demi-place est (zone 13 des promeneurs), hors de la chaussée
+const X = 33, Y = 0;
+
+describe('branchement', () => {
+  it('planté devant un promeneur arrêté : il reste, se tourne, recule à 2 s ; loin de moi personne ne bouge', () => {
+    expect(surfaceAt(X, Y)).not.toBe('road');
+    const i = [...Array(36).keys()].find(n => aCaractere(minds[n]) && minds[n].pers.caractere === C_ORDINAIRE)!;
+    poser(i, X + 1.1, Y, 0); poser(i + 1, X + 30, Y);
+    duree(1.5, () => moiA(X, Y));
+    expect(Math.abs(Math.cos(peds[i].st.h) + 1)).toBeLessThan(0.05);
+    expect(Math.hypot(peds[i].st.x - X, peds[i].st.y - Y)).toBeLessThan(1.3);
+    const vus = new Set<number>(); duree(1.5, () => { moiA(X, Y); if (reacs[i].genre) vus.add(reacs[i].genre); });
+    expect([...vus]).toContain(G.REAC_RECUL);
+    expect(peds[i].st.x - X).toBeGreaterThan(1.4);
+    // il a reculé sans me tourner le dos
+    expect(Math.cos(peds[i].st.h)).toBeLessThan(-0.95);
+    expect(reacs[i + 1].genre).toBe(0); expect(peds[i + 1].st.x).toBe(X + 30);
+    const q = poseReaction(i, { x: 0, y: 0, h: 0, phase: 0, speed: 0 });
+    expect(q.reac).toBe(reacs[i].genre || undefined);
+  });
+  it('le pas en arrière ne traverse ni un mur ni la chaussée : bouché, il se tourne sans reculer (témoin : sans obstacle, il recule)', () => {
+    const i = [...Array(36).keys()].find(n => aCaractere(minds[n]) && minds[n].pers.caractere === C_ORDINAIRE)!;
+    // jusqu'où il recule, et la plus grande allure de marche qu'on lui ait donnée (sa zone le retiendrait de toute façon)
+    let allure = 0;
+    const recule = (x: number, y: number) => {
+      beforeEachJeu(); allure = 0; poser(i, x + 1.1, y, 0);
+      duree(3.2, () => { moiA(x, y); allure = Math.max(allure, M.pedGo[i]?.speed ?? 0); });
+      expect(reacs[i].averti).toBe(1); return peds[i].st.x - x - 1.1;
+    };
+    expect(recule(X, Y)).toBeGreaterThan(0.25); expect(allure).toBeGreaterThan(0.5);
+    // un poteau juste derrière lui (un tableau neuf : la grille du mobilier est rangée par tableau)
+    const avant = world.props;
+    world.props = [...avant, { ...avant[0], x: X + 1.75, y: Y }];
+    expect(Math.abs(recule(X, Y))).toBeLessThan(0.1); expect(allure).toBe(0);
+    world.props = avant;
+    // la chaussée juste derrière lui
+    let bx = 0, by = 0;
+    for (let y = -60; y <= 60 && !by; y += 5) for (let x = -90; x < 90; x += 0.1) if (surfaceAt(x, y) !== 'road' && surfaceAt(x - 1.1, y) !== 'road' && surfaceAt(x + 0.6, y) === 'road') { bx = x; by = y; break; }
+    expect(by).not.toBe(0);
+    recule(bx - 1.1, by); expect(allure).toBe(0);
+  });
+  it('un coup porté près de lui le fait sursauter, pas au-delà de 10 m', () => {
+    poser(0, X + 2, Y + 3); poser(1, X + 0.9, Y); poser(2, X + 25, Y);
+    moiA(X, Y); me.st.h = 0; receivePunch(K_ME, 1, 1, 1, 0, 0);
+    expect(reacs[0].genre).toBe(G.REAC_SURSAUT);
+    expect(reacs[2].genre).toBe(0); expect(reacs[1].genre).toBe(0);
+  });
+  it('l\'ordinaire frappé proteste une fois remis ; à terre il ne montre rien', () => {
+    const i = [...Array(36).keys()].find(n => aCaractere(minds[n]) && minds[n].pers.caractere === C_ORDINAIRE)!;
+    poser(i, X + 1, Y, Math.PI); moiA(X, Y); receivePunch(K_ME, i, 1, 1, 0, 0);
+    const vus = new Set<number>(); let pendant = false;
+    duree(4, () => { moiA(peds[i].st.x - 1.5, peds[i].st.y); if (peds[i].stag > 0 && reacs[i].genre) pendant = true; if (reacs[i].genre) vus.add(reacs[i].genre); if (peds[i].stag <= 0) pedAct.fill(-1); });
+    expect(pendant).toBe(false); expect([...vus]).toContain(G.REAC_PROTESTE);
+  });
+});
+
+describe('une promenade à travers les passants', () => {
+  it('la plupart ne font qu\'un coup d\'œil ou rien ; jamais plus de trois réactions sociales à la fois', () => {
+    const { social } = R;
+    const gens = [...Array(36).keys()].filter(n => aCaractere(minds[n]));
+    const vus = gens.map(() => new Set<number>()), croises = new Set<number>(); let pire = 0;
+    // 36 passants posés en quinconce sur la demi-place, je la remonte au pas en ondulant, quatre fois
+    for (let tour = 0; tour < 4; tour++) {
+      // trois tours au pas, le dernier en courant
+      const allureMoi = tour < 3 ? 1.4 : 4.5;
+      gens.forEach((n, j) => poser(n, X + ((j * 7 + tour * 3) % 11) * 0.45 - 2.2, -62 + 3.5 * j + (tour % 2), (j * 2.4 + tour) % 6.28));
+      let y = -68;
+      duree(136 / allureMoi, () => {
+        const x = X + 2 * Math.sin(y / 4); y += allureMoi / 60; moiA(x, y); me.st.vy = allureMoi;
+        let n = 0; gens.forEach((g, j) => { const k = reacs[g]; if (k.genre) { vus[j].add(k.genre); if (social(k.genre)) n++; } if (Math.hypot(peds[g].st.x - x, peds[g].st.y - y) < 4) croises.add(j); });
+        pire = Math.max(pire, n);
+      });
+      // on les laisse se reposer
+      duree(15, () => moiA(X + 100, Y));
+    }
+    const part = (g: number) => Math.round([...croises].filter(j => vus[j].has(g)).length / croises.size * 100);
+    const rien0 = Math.round([...croises].filter(j => vus[j].size === 0).length / croises.size * 100);
+    const etal = { croises: croises.size, coupOeil: part(G.REAC_COUP_OEIL), salut: part(G.REAC_SALUT_TETE), epaule: part(G.REAC_EPAULE), recul: part(G.REAC_RECUL), paumes: part(G.REAC_PAUMES), proteste: part(G.REAC_PROTESTE), sursaut: part(G.REAC_SURSAUT), rien: rien0, pire };
+    console.log('T1227 étalement', JSON.stringify(etal), 'nuances', JSON.stringify(gens.map(g => nuanceDe(g)).reduce((a, n) => (a[n]++, a), [0, 0, 0, 0, 0])));
+    expect(croises.size).toBeGreaterThan(25);
+    expect(etal.coupOeil).toBeGreaterThan(50); expect(etal.salut).toBeLessThan(40); expect(etal.proteste).toBeLessThan(25);
+    expect(pire).toBeLessThanOrEqual(3);
+  });
+});

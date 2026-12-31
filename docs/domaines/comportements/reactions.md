@@ -76,10 +76,19 @@ export const REAC_EMPOIGNE = 13
 
 La vidéo du propriétaire n'a pas pu être lue (contrôle anti-robot) ; seules trois images fixes ont été vues : une passante qui s'arrête et fait face, bras ouverts ; deux hommes qui s'empoignent aux épaules, genoux pliés. Le reste vient de lectures publiques : latences du sursaut (tête 60 à 120 ms, épaules 100 à 121, bras 125 à 195, jambes 145 à 395), indifférence polie (on regarde jusqu'à 2,4 m environ, puis les yeux baissent), espace personnel envahi (on se penche, on détourne le buste, on recule, on part), menace (on se fige, le corps bouge moins), traits de caractère stables distincts de la réaction du moment. Les durées, distances et parts du tableau sont nos réglages, à corriger à l'œil.
 
+## Cerveau (T1227, joueurs seulement)
+
+- `nuanceDe(rang)` (parts 20/18/15/22/25 ; graine choisie pour que les 36 passants d'ambiance donnent 7/7/5/8/9). Repos social 8 à 12 s, réflexes 2,5 s après la fin ; un contact passe avant le repos social.
+- Les pieds : une consigne `PedGo` posée après toutes les autres (jamais sur une file, une rixe, le vendeur, ni sur la chaussée) ; `face` (`peds.ts`) garde les yeux sur la cause en reculant. Un pas n'est donné que si un mètre devant lui est libre ; sinon il se tourne seulement.
+- Un promeneur arrêté à moins de 1,7 m d'un joueur lent reste et se tourne (le temps ne compte que sous 1,2 m, puis jusqu'à 1,8 m) au lieu de s'écarter.
+- Limites : la bourrade après l'empoignade ne pousse que mon joueur ; marche arrière jouée avec la foulée avant (B1631) ; PNJ contre PNJ T1229, foules T1228.
+
 ## Files
 
 Écrits par T1226 à T1230 ; chaque tâche ajoute les siens ici.
+T1227 : `shared/comportements/{reaction-genres,reactions}.ts`, `client/src/jeu/reactions.ts` ; branchements `jeu/{pnj,temoins,explosions,rendu}.ts`.
 
 ## Checks
 
 Chaque tâche ajoute ici ses essais.
+T1227 : `test/t1227.test.ts` (déclencheurs, nuances, repos, plafond, gardés, enfants) et `test/t1227-jeu.test.ts` (vrai pas de jeu : branchement, mur et chaussée avec témoin, coup, promenade de 31 passants croisés). Aucun essai de rendu.

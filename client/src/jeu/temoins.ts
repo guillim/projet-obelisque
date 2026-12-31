@@ -10,6 +10,7 @@ import { specSkip } from './foule';
 import { memeGroupe, tientTete } from './foule-memoire';
 import { remotes } from './reseau';
 import { mode } from './voiture';
+import { bruitReactions } from './reactions';
 
 export const temoins = makeTemoins();
 // un spectateur sorti de la foule reste la même personne qu'à sa place
@@ -41,6 +42,7 @@ export function coupVu(from: number, to: number): void {
     for (let i = 0; i < PED_N; i++) if (shown(i) && peds[i].down <= 0) voit(personne(i), pedSt[i].x, pedSt[i].y);
     for (let i = 0; i < crowd.n; i++) { const s = specPos[i]; if (Math.abs(s.x - p.x) <= VUE && !specSkip(i)) voit(FOULE + i, s.x, s.y); }
   }, allie);
+  bruitReactions(p.x, p.y, from, to);   // T1227 : qui l'entend sursaute
 }
 /** Changement de monde (passage) : plus de poursuite ni de distance gardée ; chacun se souvient encore. */
 export function apaiser(): void { temoins.auteurs.clear(); lacher(minds); }

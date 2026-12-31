@@ -1,0 +1,144 @@
+// T1227 : les réactions visibles dans le jeu. Le cerveau est pur (shared/comportements/reactions.ts) ; ici, ce qu'il sait des corps, des
+// joueurs et des voitures, les consignes de pieds qu'il obtient, et ce que le rendu écrit dans la pose. Local à chaque téléphone.
+import { bruit, fuite, frappe, interrompre, makeActeur, makeReac, makeSujet, nuanceDe, pasReaction, rase, raz, reconnu, type Acteur, type Reac,
+  AUTO_M, AUTO_V, BRUIT_M, O_FACE, O_PAS, O_PRESSE, O_RIEN, OUBLI_M } from '@shared/comportements/reactions';
+import { auteurDe, C_GARDE, M_FLEE, M_IDLE, NPC_FLEE } from '@shared/npc';
+import { C_PEUREUX, souvenirDe } from '@shared/comportements/memoire';
+import { free } from '@shared/actor';
+import { surfaceAt } from '@shared/world';
+import type { PedGo } from '@shared/peds';
+import { degage } from '@shared/comportements/voie';
+import type { Pose } from '../people';
+import { enNoel } from '../decor/noel';
+import { RK } from './calins';
+import { K_ME } from './coups';
+import { enGeste } from './foule';
+import { ai, cars, DT, meBody, minds, PED_AMB, PED_N, pedGo, peds, promo, shown, walker, world } from './monde';
+import { remotes } from './reseau';
+import { FOULE } from '@shared/comportements/temoins';
+import { mode } from './voiture';
+
+export const reacs: Reac[] = Array.from({ length: PED_N }, (_, i) => makeReac(i));
+const sujet = makeSujet();
+const causes: Acteur[] = Array.from({ length: 12 }, makeActeur); let nCauses = 0;
+const gos: PedGo[] = Array.from({ length: PED_N }, () => ({ dx: 0, dy: 0, speed: 0 }));
+const cles = new Int32Array(PED_N).fill(-1), nuances = new Uint8Array(PED_N);
+// événements de l'esprit, gardés jusqu'à ce que le corps soit libre : protestation (1 + cap), reconnaissance (0, 1 mauvais, 2 bon), fuite
+const grief = new Int32Array(PED_N).fill(K_ME - 1000), revu = new Uint8Array(PED_N), fuyait = new Uint8Array(PED_N);
+const pas = new Uint8Array(PED_N), allure = new Float64Array(PED_N);
+const AUCUN = K_ME - 1000;
+let tic = 0;
+
+/** Chemin droit libre (marche à sec) et bourrade (moi seul : un autre téléphone ne la verrait pas) : donnés par pnj.ts. */
+export interface Outils { peutMarcher(i: number): boolean; libre(x: number, y: number, tx: number, ty: number): boolean; pousser(dx: number, dy: number): void }
+
+/** L'ordinaire vient de protester (esprit.ts : émoji de colère) contre la clé `k`. */
+export function noterGrief(i: number, k: number): void { grief[i] = k; }
+/** Il vient de reconnaître quelqu'un. */
+export function noterRevu(i: number, k: number): void {
+  const m = minds[i]; revu[i] = souvenirDe(m.pers, auteurDe(minds, k))?.bon ? 2 : 1; reacs[i].acteur = k;
+}
+
+function cause(id: number, x: number, y: number, vx: number, vy: number): void {
+  const a = causes[nCauses]; if (!a) return; nCauses++;
+  a.id = id; a.x = x; a.y = y; a.vx = vx; a.vy = vy; a.rancune = false;
+}
+function sujetDe(i: number): void {
+  const p = peds[i], m = minds[i], s = p.st, cle = i < PED_AMB ? i : FOULE + promo[i - PED_AMB];
+  if (cles[i] !== cle) { cles[i] = cle; nuances[i] = nuanceDe(cle); raz(reacs[i]); grief[i] = AUCUN; revu[i] = fuyait[i] = 0; }
+  sujet.x = s.x; sujet.y = s.y; sujet.h = s.h; sujet.v = Math.sqrt(s.vx * s.vx + s.vy * s.vy);
+  sujet.caractere = m.pers.caractere; sujet.nuance = nuances[i]; sujet.enfant = !!p.enf;
+  sujet.garde = m.pers.caractere === C_GARDE || m.calm || m.fr > 0;
+}
+const la = (i: number) => shown(i) && !peds[i].absent && (i < PED_AMB || promo[i - PED_AMB] >= 0);
+// debout et sans geste : sinon tout cède (coup, chute, étreinte, vol, geste en cours)
+const debout = (i: number) => { const p = peds[i]; return free(p) && p.tilt <= 0.05 && p.lull <= 0 && p.z <= 0.05 && !enGeste(i); };
+
+function raser(i: number, s: { x: number; y: number; vx: number; vy: number }): void {
+  const dx = sujet.x - s.x; if (dx > AUTO_M || dx < -AUTO_M) return;
+  const dy = sujet.y - s.y; if (dy > AUTO_M || dy < -AUTO_M || dx * dx + dy * dy > AUTO_M * AUTO_M) return;
+  const v2 = s.vx * s.vx + s.vy * s.vy; if (v2 < AUTO_V * AUTO_V) return;
+  // il bondit du côté où il est déjà, à angle droit de la voiture
+  const v = Math.sqrt(v2), c = s.vx * dy - s.vy * dx >= 0 ? 1 : -1;
+  rase(reacs[i], reacs, sujet, Math.atan2(-dy, -dx), -s.vy / v * c, s.vx / v * c);
+}
+
+/** Un pas, après toutes les consignes de marche (pnj.ts) : on n'en donne qu'à qui n'en a pas, ou est déjà sur place. */
+export function pasReactions(o: Outils): void {
+  tic++;
+  if (enNoel()) { for (let i = 0; i < PED_N; i++) { raz(reacs[i]); rendreAllure(i); } return; }
+  nCauses = 0;
+  if (mode === 'foot' && meBody.down <= 0 && meBody.fly.ph === 0) cause(K_ME, walker.x, walker.y, walker.vx, walker.vy);
+  for (let j = 0; j < remotes.length; j++) { const r = remotes[j]; if (r.m === 0 && r.tilt <= 0.3) cause(RK(r.id), r.x, r.y, r.vx ?? 0, r.vy ?? 0); }
+  for (let i = 0; i < PED_N; i++) {
+    const k = reacs[i];
+    if (!la(i)) { if (cles[i] >= 0) { raz(k); cles[i] = -1; } rendreAllure(i); continue; }
+    sujetDe(i);
+    const m = minds[i], mode0 = m.mode;
+    // la cause la plus proche
+    let a: Acteur | null = null, mieux = OUBLI_M * OUBLI_M;
+    for (let j = 0; j < nCauses; j++) { const c = causes[j], dx = c.x - sujet.x, dy = c.y - sujet.y, d = dx * dx + dy * dy; if (d < mieux) { mieux = d; a = c; } }
+    // voitures : un tiers des promeneurs par pas
+    if (i % 3 === tic % 3) { for (let c = 0; c < cars.length; c++) raser(i, cars[c].s); for (let c = 0; c < ai.length; c++) raser(i, ai[c].st); }
+    // presque tous : personne autour, rien en cours ni en attente ; on s'arrête là, avant tout le reste
+    if (!a && mode0 === M_IDLE && k.genre === 0 && k.ordre === O_RIEN && k.suivant === 0 && k.acteur === -99 && k.averti === 0 && grief[i] === AUCUN && !revu[i]) {
+      if (k.reposS > 0) k.reposS -= DT; if (k.reposR > 0) k.reposR -= DT; fuyait[i] = 0; rendreAllure(i); continue;
+    }
+    if (!debout(i) || m.bg || (mode0 !== M_IDLE && mode0 !== M_FLEE)) { interrompre(k); fuyait[i] = 0; rendreAllure(i); continue; }
+    const fuit = mode0 === M_FLEE && m.speed >= NPC_FLEE;
+    if (fuit && !fuyait[i]) fuite(k, reacs, sujet, Math.atan2(-m.fy, -m.fx));
+    fuyait[i] = fuit ? 1 : 0;
+    if (grief[i] !== AUCUN) {
+      for (let j = 0; j < nCauses; j++) if (causes[j].id === grief[i]) { frappe(k, Math.atan2(causes[j].y - sujet.y, causes[j].x - sujet.x)); k.acteur = grief[i]; }
+      grief[i] = AUCUN;
+    }
+    if (revu[i]) {
+      for (let j = 0; j < nCauses; j++) if (causes[j].id === k.acteur) reconnu(k, reacs, sujet, Math.atan2(causes[j].y - sujet.y, causes[j].x - sujet.x), revu[i] === 2);
+      revu[i] = 0;
+    }
+    if (a) a.rancune = sujet.caractere === C_PEUREUX && souvenirDe(m.pers, auteurDe(minds, a.id))?.bon === false;
+    pasReaction(k, reacs, sujet, a, DT);
+    if (k.pousse && a && a.id === K_ME) { const dx = a.x - sujet.x, dy = a.y - sujet.y, d = Math.sqrt(dx * dx + dy * dy) || 1; o.pousser(dx / d, dy / d); }
+    consigne(i, o);
+  }
+}
+
+function rendreAllure(i: number): void { if (allure[i]) { peds[i].speed = allure[i]; allure[i] = 0; } }
+// Un mètre devant lui, point par point : ni mur, ni mobilier, ni chaussée, ni bord de carte
+function libreDevant(x: number, y: number, ox: number, oy: number, o: Outils): boolean {
+  for (let d = 0.2; d <= 1.01; d += 0.2) { const px = x + ox * d, py = y + oy * d; if (surfaceAt(px, py) === 'road' || !degage(px, py, world.props)) return false; }
+  return o.libre(x, y, x + ox, y + oy);
+}
+// La consigne de pieds : seulement à qui est libre de sa marche et hors de la chaussée
+function consigne(i: number, o: Outils): void {
+  const k = reacs[i], m = minds[i], p = peds[i], deja = pedGo[i];
+  if (k.ordre !== O_PRESSE) rendreAllure(i);
+  if (k.ordre !== O_PAS) pas[i] = 0;
+  if (k.ordre === O_RIEN || m.mode !== M_IDLE || m.fr > 0 || m.calm || (deja && (deja.speed > 0 || deja.attend || deja.glisse)) || !o.peutMarcher(i) || surfaceAt(p.st.x, p.st.y) === 'road') return;
+  if (k.ordre === O_PRESSE) { if (!allure[i]) { allure[i] = p.speed; p.speed *= 1.45; } return; }
+  const g = gos[i]; g.fh = k.ofh; g.pivot = 3.5; g.keep = true; g.face = k.ofa;
+  if (k.ordre === O_FACE) { g.dx = g.dy = g.speed = 0; }
+  else {
+    // un pas : le chemin est essayé à son départ ; bouché (mur, borne, chaussée), il se contente de se tourner
+    if (!pas[i]) pas[i] = libreDevant(p.st.x, p.st.y, k.ox, k.oy, o) ? 1 : 2;
+    const va = pas[i] === 1; g.dx = va ? k.ox : 0; g.dy = va ? k.oy : 0; g.speed = va ? k.ov : 0;
+  }
+  pedGo[i] = g;
+}
+
+/** Un coup vu ou un bruit fort en (x, y) : qui est à moins de BRUIT_M sursaute. `sauf` : l'auteur et la victime (clés de corps). */
+export function bruitReactions(x: number, y: number, sauf = -1, sauf2 = -1): void {
+  if (enNoel()) return;
+  for (let i = 0; i < PED_N; i++) {
+    if (i === sauf || i === sauf2 || !la(i)) continue;
+    const s = peds[i].st, dx = x - s.x, dy = y - s.y; if (dx * dx + dy * dy > BRUIT_M * BRUIT_M || !debout(i) || minds[i].bg || minds[i].mode !== M_IDLE) continue;
+    sujetDe(i);
+    bruit(reacs[i], reacs, sujet, Math.atan2(dy, dx), Math.sqrt(dx * dx + dy * dy));
+  }
+}
+
+/** Écrit la réaction en cours dans la pose (le corps fait seul montée, tenue et descente). */
+export function poseReaction(i: number, q: Pose): Pose {
+  const k = reacs[i]; if (k.genre !== 0) { q.reac = k.genre; q.reacT = k.t; q.reacD = k.d; q.reacVers = k.vers; q.reacW = 1; }
+  return q;
+}
