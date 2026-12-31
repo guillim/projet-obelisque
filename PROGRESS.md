@@ -12248,6 +12248,14 @@ Calcul et vitest seulement, aucun navigateur (pas d'accord du propriétaire). `C
 - **Essais** : `t1260-allure.test.ts` (neuf) ; `t160-camera.test.ts` lit maintenant le point visé du cadre.
 - **Non fait** : temps d'image, `regression`, `multi`, `npm run check`, vitest entier. Non regardés : émoticônes et bulles à 2 m, neige des Tuileries, la transition image par image à l'écran (calculée seulement).
 
+### Corrections de la relecture (31 décembre)
+
+- **Branchement** : `t1260-allure.test.ts` exécute les expressions mêmes de `rendu.ts` (`ordinaire`, `pose`, `gene`, `pasAllure(…)`, `ecarterDuMur(…)`). Remplacer `pose` par `true`, `gene` par `false` ou `reculPied(al)` par `reculPied(0)` donne à chaque fois un essai rouge (vérifié, avec huit autres coupures). Le témoin de `PRES_MIN` existe : sans le recul réel, la caméra passe sous la limite de plus de 0,3 m.
+- **Gestes et bulles** : `enGeste(q)` lit la pose complète ; `emo.pres` et `coeursPres` comptent bulles et cœurs à moins de 1,5 m (2 m une fois revenue), sans objet créé. Hauteur à l'écran calculée (1 : bord haut ; la même à 844 × 390 et 667 × 297, l'ouverture verticale étant fixe), héros de 1,75 m : sa bulle 1,02 à 2 m, 0,59 à 2,6 m ; celle du selfie 1,43 et 0,88 ; cœur d'ami au plus haut, au-dessus du héros, 1,21 et 0,71. Cœurs de câlin (2,6 à 4,1 m) : naissance 1,50 et 0,91, fin 3,31 et 2,10 : ils sortaient déjà du cadre à 2,6 m.
+- **Pompage** : 3,5 s d'attente après un geste. **Gêne** : levée à 0,5 m de l'endroit gêné, à toute vitesse, donc aussi après un déplacement d'un coup. **Arrêt puis sprint** : 5,15 cm par image à 60 images par seconde avant, 2,57 après (1,29 à 120) ; le sprint est atteint à 90 % en 1,3 s.
+- **Voitures** : places vides de la Concorde (`vide`) et des rues (`sorties`) ignorées. **Mur** : `reculCourt(x, y)` ne vaut qu'à moins de 1 m de l'endroit mesuré.
+- **Non fait** : aucun navigateur ni rendu, donc aucun de ces cas vu à l'écran ; `emo.pres` et `coeursPres` n'ont pas d'essai propre ; temps d'image ; vitest entier (GitHub).
+
 ## T1231 : têtes sculptées des passants et de la joueuse (31 décembre)
 
 - **Premier essai, écarté** : des visages entièrement inventés sur la forme d'ICT-FaceKit. Comparés à pose identique aux corps du paquet, ils étaient en dessous : orange, visage de poupée. Livré : la topologie du héros posée sur le visage d'origine de chaque corps (personnes inventées du paquet, licence MIT), couleur lue dans son atlas, cheveux d'origine gardés.
@@ -12270,7 +12278,7 @@ Calcul et vitest seulement, aucun navigateur (pas d'accord du propriétaire). `C
 - **À numéroter** : lire la couleur du visage des passants dans l'atlas de leur corps, déjà reçu, au lieu d'une carte à part : environ 1,2 Mo de moins à charger et 0,85 Mo sur la carte graphique.
 - **Non fait** : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, recompte des programmes et de leur texte.
 
-## T1270 : saleté des façades, essai sur le boulevard Haussmann (31 décembre)
+## T1270 : saleté des façades, boulevard Haussmann et Opéra (31 décembre)
 
 - **Demande (propriétaire)** : « Commençons juste avec la saleté alors. » Ni profondeur, ni rideaux, ni ombres, ni relief.
 - **Méthode** : `commun/salete.py` salit l'atlas `facade` rendu (celui de `havre`, repris par `voisin.facades` : le salir avant n'avait aucun effet) et les carreaux de `magasins` ; `saillie` noircit les couleurs des sommets des saillies de `maisons.py`. Vitres épargnées par le masque.
@@ -12282,13 +12290,15 @@ Calcul et vitest seulement, aucun navigateur (pas d'accord du propriétaire). `C
 - **Essai** : `t1270-salete.test.mjs` (3 ; 2 échouent sur le paquet propre ; la comparaison d'atlas est sautée sans Pillow, donc sur GitHub). `lieu-raccord-avant` compare `havre` à `malesherbes` : l'atlas de `haussmann` n'est plus celui de `havre`. `t402-raccord` comparait les deux `facade` octet pour octet (rouge sur GitHub, manqué par le contrôle ciblé) ; il contrôle maintenant la règle, sans Pillow : même taille d'atlas, `facade-m` identique, les 3 400 sommets de mur de `loin-havre-*` lisent le même point d'atlas que dans `havre` (1 cm près), et la bande éclaboussée (27,1 à 28,4 m, avant : ton de pierre 2, lu par aucune maille de mur du paquet) ne sert qu'à des pieds de mur. Quatre cas cassés exprès le font échouer.
 
 Vitest entier, après la fusion de `main` c7b61fa2c : 800 fichiers verts et 1 sauté, 7 474 essais verts et 9 sautés. `main` 5c642eafa fusionné ensuite : 13 fichiers ciblés, 225 essais verts, vitest entier non refait. Non lancés : `regression`, `multi`, `perf`. Scintillement en mouvement et iPhone : non vérifiés. Seulement de jour.
-### Corrections de la relecture (31 décembre)
+### Relecture, puis `opera` sali aussi (31 décembre)
 
-- **Branchement** : `t1260-allure.test.ts` exécute les expressions mêmes de `rendu.ts` (`ordinaire`, `pose`, `gene`, `pasAllure(…)`, `ecarterDuMur(…)`). Remplacer `pose` par `true`, `gene` par `false` ou `reculPied(al)` par `reculPied(0)` donne à chaque fois un essai rouge (vérifié, avec huit autres coupures). Le témoin de `PRES_MIN` existe : sans le recul réel, la caméra passe sous la limite de plus de 0,3 m.
-- **Gestes et bulles** : `enGeste(q)` lit la pose complète ; `emo.pres` et `coeursPres` comptent bulles et cœurs à moins de 1,5 m (2 m une fois revenue), sans objet créé. Hauteur à l'écran calculée (1 : bord haut ; la même à 844 × 390 et 667 × 297, l'ouverture verticale étant fixe), héros de 1,75 m : sa bulle 1,02 à 2 m, 0,59 à 2,6 m ; celle du selfie 1,43 et 0,88 ; cœur d'ami au plus haut, au-dessus du héros, 1,21 et 0,71. Cœurs de câlin (2,6 à 4,1 m) : naissance 1,50 et 0,91, fin 3,31 et 2,10 : ils sortaient déjà du cadre à 2,6 m.
-- **Pompage** : 3,5 s d'attente après un geste. **Gêne** : levée à 0,5 m de l'endroit gêné, à toute vitesse, donc aussi après un déplacement d'un coup. **Arrêt puis sprint** : 5,15 cm par image à 60 images par seconde avant, 2,57 après (1,29 à 120) ; le sprint est atteint à 90 % en 1,3 s.
-- **Voitures** : places vides de la Concorde (`vide`) et des rues (`sorties`) ignorées. **Mur** : `reculCourt(x, y)` ne vaut qu'à moins de 1 m de l'endroit mesuré.
-- **Non fait** : aucun navigateur ni rendu, donc aucun de ces cas vu à l'écran ; `emo.pres` et `coeursPres` n'ont pas d'essai propre ; temps d'image ; vitest entier (GitHub).
+- **Demande (propriétaire)**, après avoir vu l'essai : « Tu peux généraliser ». `haussmann` et `opera` sont salis ; les autres lieux suivront.
+- **Porte d'`opera`** : l'immeuble du nord est dans les deux paquets, sali d'un côté, propre de l'autre. Compté sur v24 / v19, sommets en commun : 836 dans `volumes`, dont 574 de couleur différente (0 avec v23) ; 482 triangles dessinés deux fois. `opera` v20 sali : les deux sont pareils. `partage.py` s'arrête si les deux fiches ne disent pas la même chose. Essayé puis retiré : ranger ces faces dans `repli-*`.
+- **`opera` v20** : 1 846 504 octets (v19 : 1 859 976), deux constructions identiques, 46 s chacune. Détail, temps d'image et scintillement : `opera.md`. `haussmann` rebâti : v24 à l'octet près.
+- **Voisins** : `voisin.Paquet.sale_ici` ; un lieu propre reçoit les murs propres, un lieu sali les garde ; un atlas coupé (`opera`) n'est lu qu'avec sa propre image et reste tel quel. `atlas_ici` compare sali à sali.
+- **Grands magasins d'`opera`** (relecture de la PR 483) : `partage.magasins` appelait `AM.atlas()` sans `salete` ; l'atlas de la v20 relue était celui de v19 à l'octet. Le drapeau de la fiche descend maintenant par `matieres`. Même numéro, la v20 n'avait pas été publiée. La matière `z-vitrine`, rangée deux fois (le même objet), ne l'est plus : le client gardait la dernière, identique. Essais ajoutés, rouges sur la v20 relue (28,3 % des triangles) : `t559-raccord` (sans Pillow, l'empreinte de l'atlas) et `lieu-raccord-avant` (les pixels).
+- **Essais** : `t559-raccord` compare couleurs et points d'atlas des triangles communs, et le masque des deux atlas, sans Pillow : rouge sur v24 / v19 (211 triangles de teinte différente, 64 d'autres points). `t1270-salete` : dessous et pieds salis dans les deux lieux, pas dans `havre`. `lieu-raccord-avant` : les deux cas de copie et les pixels des deux atlas, sautés sans Pillow.
+- **Non lancés** : `regression`, `multi`, `perf`, vitest entier (GitHub).
 
 ## T1247 — Butte : la règle des policiers (31 déc.)
 
@@ -12408,3 +12418,14 @@ Surface pour T1284, coûts et limites : `docs/domaines/jeu/arc.md`, « Drawing �
 - **Trouvé par le contrôle** : il additionnait le sol et le haut (96 720 triangles, 75 appels), jamais dessinés ensemble : il compte désormais une pièce à `haut` comme une pièce à `portee`. Le reste de l'excès au sol (315 triangles) a été ôté du dessin, sans toucher à l'exception du lieu. `pignons.degager` taillait des murs après le rangement des petites pièces : 9 triangles passaient du mauvais côté.
 - **Essai** `t1283-sommet` (13) : `haut.suite` neutralisé, 2 rouges.
 - **Non lancés** : vitest entier, essais de rendu, temps d'image d'en haut, iPhone.
+## T1290 : rue d'Amsterdam, la vue de loin des boutiques automatiques (31 décembre)
+
+Résultat, chiffres et limites : `docs/lieux/devantures-hd.md`, « Les boutiques posées automatiquement aussi ». Ici, ce qui a été essayé.
+
+- `lire_hd` lit un châssis `vcFlat` sans uv comme un atlas de teintes ; les cartes d'une `auto` sont retrouvées par `pres_auto.regle_de`.
+- Première photo environ 1,4 fois trop sombre : mesuré avec une texture blanche des deux côtés, d'où `CLARTE`.
+- Portes noyées à dix texels par mètre : plats du vantail HD reposés en relief, sous la hauteur de la façade (`t995`).
+- Photos du trottoir au soleil d'abord mises dans la maille à l'ombre, comme Land&Donkeys : un appel de plus dans chaque vue de face. Remises dans leur maille, avec un gain mesuré sur cinq boutiques. Appels relevés sur 60 poses : mêmes nombres, à 1 ou 2 près dans les deux sens, l'écart entre deux passages du même paquet.
+- Premier paquet 2 596 octets au-dessus de la v21, alors que l'outil le disait plus léger que le lieu sans photo : la clé `octets_en_moins` (4 408).
+- Outil : 47 s pour refaire le lieu.
+- Non faits : temps d'image, essais de rendu autres que la mesure de l'échange, iPhone.
