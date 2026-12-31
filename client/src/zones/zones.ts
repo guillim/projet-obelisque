@@ -395,7 +395,7 @@ function releverFixes(): void {
   for (const c of fixes) if (c.hors) couche(c.o, 2, false);
   if (placeHors) retirerPlace(false);
   fixes.length = autres.length = 0; ecranDe = null; oeilX = NaN; peinte = false;
-  if (!zones.some(z => z.montree && (z.cat.ecran || z.cat.parent || z.cat.sansPlace !== undefined))) return;
+  if (!zones.some(z => z.montree && (z.cat.ecran || z.cat.parent || z.cat.sansRue || z.cat.sansPlace !== undefined))) return;
   hote!.scene.traverse(o => {
     const w = o as THREE.InstancedMesh;
     if (CHAINE && w.isMesh && (deVille(o.name) === 'lointain-ville' || ZONES.some(z => z.remplace.includes(o.name))) && !o.name.startsWith('zone-')) autres.push(o);
@@ -418,7 +418,10 @@ const RIEN: string[] = [];
 /** T499 : la zone k est à ciel ouvert, sa porte et la suivante se voient de loin : la première d'une chaîne sans murs, et ses suites jusqu'à celle qui a son propre `sansPlace`. */
 const ouvert = (k: number): boolean => ZONES[k].sansPlace === undefined ? PARENT[k] >= 0 && ouvert(PARENT[k]) : sansMurs(k);
 let horizon = RIEN;
+/** T1241 : mon joueur est dans un lieu sans rue : rien ne le relie à la place, rien d'elle ne s'y dessine. */
+const isole = (): boolean => ici >= 0 && ZONES[ici].sansRue === true;
 function horizonDici(): string[] {
+  if (isole()) return ZONES[ici].horizon ?? RIEN;
   for (let k = ici; k >= 0; k = PARENT[k]) if (ZONES[k].sansPlace !== undefined) return (sansMurs(k) && ZONES[k].horizon) || RIEN;
   return RIEN;
 }
@@ -426,6 +429,7 @@ const SANS_MURS = ZONES.map(estSansMurs), sansMurs = (k: number) => SANS_MURS[k]
 /** L'œil est-il assez loin derrière une porte de la chaîne pour que les murs lui cachent toute la place ? T500 : sans murs, le `repli` de la
  *  zone peint la place et la zone parente ensemble : la place part et revient avec celle-ci, dans la même image, sans seuil à elle. */
 function auFond(x: number, y: number): boolean {
+  if (isole()) return true;
   for (let k = ici; k >= 0; k = PARENT[k]) {
     const s = ZONES[k].sansPlace; if (s === undefined) continue;
     if (k !== ici || (sansMurs(k) ? !zones[PARENT[k]].montree : profondeurDe(ZONES[k], x, y) > s + (placeHors ? -MARGE_VOILE : MARGE_VOILE))) return true;
@@ -440,7 +444,7 @@ function masquer(): void { cacherArbres(peinte ? PARTOUT : masque); }
 /** Une pièce de la place qui se met à bouger pendant ce temps est rendue, et n'est plus suivie. */
 function suivrePlace(): void {
   const c = hote!.camera.position, on = auFond(c.x, -c.z), h = on ? horizonDici() : RIEN; if (on !== placeHors || h !== horizon) { horizon = h; retirerPlace(on); }
-  let p = false; if (on) for (let k = ici; k >= 0; k = PARENT[k]) p ||= sansMurs(k);
+  let p = on && isole(); if (on) for (let k = ici; k >= 0; k = PARENT[k]) p ||= sansMurs(k);
   if (p !== peinte) { peinte = p; masquer(); }
   if (on) for (let k = fixes.length - 1; k >= 0; k--) {
     const f = fixes[k], e = f.o.matrixWorld.elements; if (e[12] === f.mx && e[13] === f.my && e[14] === f.mz) continue;

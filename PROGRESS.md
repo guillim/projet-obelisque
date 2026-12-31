@@ -11971,3 +11971,16 @@ Suivent déjà : personnes, foule et leurs ombres rondes, enfants, caméra à pi
 - **À changer** : une marque explicite (par exemple `isolee`) dans `ZoneCat`, la fiche et `lieu.py` ; pas de porte dans `PORTES`, `PARENT` et `NIVEAU` ; `chaine.mjs` qui l'accepte ; `auFond` qui tient la place pour cachée ; puis `proto` du lieu et `ZONES_PROTO` relevés, et le serveur redéployé à la main avant la page.
 
 Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire).
+
+## T1241 : un lieu sans rue, joint par la carte seulement (31 décembre)
+
+- **Demande (propriétaire, 31 déc.)** : pas de métro vers la Butte, on se téléporte depuis la carte ; les rues viendront plus tard. Essais avec un lieu factice en (445 ; 2 809), aucun lieu réel ajouté, catalogue généré et paquets inchangés.
+- **Marque `sansRue`** : `PORTES` garde la ligne du lieu (les rangs suivent `ZONES`), avec `a` = -2 : `porteEntre` ne la trouve jamais. `NIVEAU` 2. `isole()` dans `zones/zones.ts` tient la place hors de l'image. Le trajet (`allerZones`, `chargerZonesDe`) n'a pas bougé.
+- **Constat de T1240 corrigé** : `auFond` n'aurait pas levé d'erreur sans parent (`sansMurs` est faux sans `parent`) ; le vrai défaut était la place restée dessinée là-bas. Le refus de `chaine.mjs` et le rattachement à la place étaient exacts.
+- **Relief depuis la fiche (B1645, clos)** : `paquet.relief` nomme un fichier de hauteurs, contrôlé par `fiches.relief`, écrit dans `sim.relief` par `zones.py`. Aucun paquet n'a été bâti de bout en bout avec cette clé (aucun lieu ne l'a) : lecture et contrôle essayés en Python, l'écriture tient en une ligne.
+- **Grille des marcheurs** : 47,8 ms (pire 61,5) de reconstruction pour le lieu factice, au-delà des 4 ms : les lisses de la rue Royale étaient recopiées dans chaque case. Une liste commune à toutes les cases vides : 0,84 ms (pire 5,0). Node, médiane de 35, jamais mesuré sur un téléphone. Contenu et ordre identiques : 48 lieux avec leurs 25 034 solides, 5 967 233 points comparés, 0 écart.
+- **Serveur** : un lieu réel de ce genre exige de relever `ZONES_PROTO` et de redéployer avant la page (`docs/lieux/moteur.md`). Pas fait ici.
+- **Essais** : `t1241-sans-rue.test.mjs` (8) ; `essai_calculs.py sansrue`. Rouges : le lieu sans la marque 5 sur 8 ; `auFond` sans `isole` 2 ; ancienne grille 1 ; lisses oubliées des cases occupées 1.
+- **Non vu** : rien regardé à l'écran ; l'horizon, le ciel et la carte dessinée à cette distance restent à voir avec `butte`. Le fond de ville de la carte est à refaire avec le lieu (`tools/map/carte.py`).
+
+Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire), `multi`.

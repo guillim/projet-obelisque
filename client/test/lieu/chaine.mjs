@@ -1,6 +1,6 @@
 // T381 : ce qu'un lieu doit déclarer pour s'ouvrir derrière un autre (docs/domaines/zones.md, « Chained zones »). Lu par la règle
 // `catalogue` du contrôle des lieux et par zones-chaine.test.mjs.
-import { boiteAire, CARREFOUR_MAX, CHARGES_MAX, deBiais, LOIN_M, sansMurs, VUE_M } from '@shared/zones';
+import { boiteAire, CARREFOUR_MAX, CHARGES_MAX, deBiais, LOIN_M, PLACE, sansMurs, VUE_M } from '@shared/zones';
 
 /** Distance entre deux portes d'une même zone au-delà de laquelle l'une part sans qu'on le voie quand l'autre charge (VUE_M +
  *  REGLES.PRES). Plus près, elles doivent se cacher l'une à l'autre, à SEPAREES m au moins (sinon aucune des deux zones ne cède). */
@@ -46,6 +46,22 @@ export function defautsCarrefour(zone, mesures) {
   return Object.entries(CARREFOUR).flatMap(([cle, max]) => { const s = [...voisines].sort((a, b) => mesures[b][cle] - mesures[a][cle]).slice(0, CHARGES_MAX - 1).reduce((t, n) => t + mesures[n][cle], mesures[zone.nom]?.[cle] ?? 0);
     return s > max ? [`${zone.nom} : carrefour ${noms.join(', ')} : ${cle} ${Math.round(s)} au-delà de ${max}`] : []; });
 }
+/** T1241 : ce qui n'a de sens que pour un lieu relié ; un lieu sans rue n'en déclare rien (`verifier_chaine`, commun/fiches.py, garde la même liste). */
+const RELIE = ['parent', 'liens', 'carrefour', 'repli', 'sansPlace', 'retourA', 'cedeA', 'prendA', 'rasante', 'aCote'];
+/** T1241 : un lieu sans rue se tient seul : rien ne le relie, rien ne le touche, et son point de référence est dans son aire (la marche du
+ *  contrôle, monde.mjs, part 3 m derrière). */
+function defautsSansRue(z, zones, LIENS) {
+  const faux = RELIE.filter(c => z[c] !== undefined).map(c => `lieu sans rue : ${c} à retirer`);
+  if (z.fermeture !== 'aucune' || z.porte !== -2) faux.push('lieu sans rue : fermeture aucune et porte -2 attendues');
+  if (Math.abs(Math.hypot(z.nx, z.ny) - 1) > 1e-4) faux.push('direction de porte non normée');
+  if (!dans(z, z.x, z.y) || !dans(z, z.x - z.nx * 3, z.y - z.ny * 3)) faux.push("lieu sans rue : son point (x, y) et 3 m derrière doivent être dans son aire");
+  if (recouvre(z, { aire: [[0, 0, PLACE.halfW, PLACE.halfH]] })) faux.push('lieu sans rue : son aire touche la place');
+  for (const q of zones) if (q !== z) {
+    if (q.parent === z.nom || LIENS.some(l => l.b === q && l.a === z)) faux.push(`lieu sans rue : ${q.nom} y a une porte`);
+    if (recouvre(z, q) || recouvre(q, z)) faux.push(`lieu sans rue : son aire touche celle de ${q.nom}`);
+  }
+  return faux;
+}
 /** `garees(nom)` : vrai si le lieu a des voitures garées prenables. */
 export function defautsChaine(zones, garees = () => false) {
   const faux = [], dire = (z, t) => faux.push(`${z.nom} : ${t}`), LIENS = liens(zones);
@@ -69,6 +85,8 @@ export function defautsChaine(zones, garees = () => false) {
     if (c.length > CARREFOUR_MAX) dire(z, `carrefour de ${c.length} voisines : ${CARREFOUR_MAX} au plus`);
     for (const n of c) { const q = zones.find(y => y.nom === n); if (q && !(q.parent === z.nom || z.parent === n || LIENS.some(l => l.a && ((l.a === z && l.b === q) || (l.a === q && l.b === z))))) dire(z, `carrefour : ${n} n'a pas de porte vers elle`); }
     if (sansMurs(z) && !z.repli?.length) dire(z, `sansPlace ${z.sansPlace} (${LOIN_M} ou plus : aucun mur) sans repli : la place et ${z.parent} partiraient sans rien à leur place`);
+    if (z.sansRue) { for (const t of defautsSansRue(z, zones, LIENS)) dire(z, t); return; }
+    if (z.fermeture === 'aucune') dire(z, 'fermeture aucune : seulement pour un lieu sans rue (sansRue)');
     if (z.parent === undefined) { if (z.fermeture === 'barriere') dire(z, 'fermeture barriere sans parent'); return; }
     const p = parente(z);
     if (!p || zones.indexOf(p) >= k) { dire(z, `parent ${z.parent} absent ou rangé après elle (rang)`); return; }

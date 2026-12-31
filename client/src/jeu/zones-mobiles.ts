@@ -20,8 +20,8 @@ const depuis: number[] = CAR_SLOTS.map(() => -1);
 const occupees = new Uint8Array(ZONES.length);
 /** Marque la zone du catalogue qui contient (x, y), au-delà de la place et ouverte ici. */
 function marquer(x: number, y: number, voiture = false): void { if (!horsPlaceEnZone(x, y)) return; const z = zoneEn(x, y, voiture); if (z) occupees[ZONES.indexOf(z)] = 1; }
-/** T500 : une zone qui ne tient qu'à la place, sans porte vers une autre. */
-const derriere = (z: ZoneCat | null): boolean => !z || (!z.parent && !LIEE[ZONES.indexOf(z)]);
+/** T500 : une zone qui ne tient qu'à la place, sans porte vers une autre (T1241 : un lieu sans rue n'y tient pas). */
+const derriere = (z: ZoneCat | null): boolean => !z || (!z.parent && !z.sansRue && !LIEE[ZONES.indexOf(z)]);
 /** Mon joueur retient-il une voiture libre de la zone z ? Dans la même zone, oui ; dans une chaîne, une autre zone ne la retient pas (T381). */
 const retient = (moi: ZoneCat | null, z: ZoneCat | null): boolean => moi !== null && (moi === z || (derriere(moi) && derriere(z)));
 /** Un pas, avant le cycle des zones : `s` mon joueur (ou la voiture qu'il conduit), `t` l'horloge du jeu (s), `force` vrai si la

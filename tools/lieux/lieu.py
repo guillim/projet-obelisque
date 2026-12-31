@@ -4,7 +4,7 @@
   python3 tools/lieux/lieu.py <nom>... [--releve]       # reconstruit les paquets et shared/lieux/ (--releve : retélécharge d'abord) ; plusieurs noms : de front, l'enfant avant le parent (T717)
   python3 tools/lieux/lieu.py <nom>... --essai          # T1043 : bâtit pour voir ; `lieu.py --remettre` rend ensuite fiche, catalogue et paquets comme avant
   python3 tools/lieux/lieu.py <nom>... --tours          # recommence ceux qui ont lu un paquet changé depuis, jusqu'à ce que plus rien ne bouge
-  python3 tools/lieux/lieu.py <nom> --nouveau --style rue|boulevard|jardin --cadre x0,x1,y0,y1 [--porte x,y,nx,ny] [--releve]
+  python3 tools/lieux/lieu.py <nom> --nouveau --style rue|boulevard|jardin --cadre x0,x1,y0,y1 [--porte x,y,nx,ny] [--sans-rue] [--releve]   # --sans-rue : T1241, joint par la carte seulement ; `--porte` : son point (le milieu du cadre, vers le nord, sinon)
   python3 tools/lieux/lieu.py <nom> --annexes            # T600 : ne refait que les annexes, sur le paquet déjà construit
   python3 tools/lieux/lieu.py <nom> --pres               # T737 : ne refait que les devantures proches et leur coupe, sur le paquet déjà construit
   python3 tools/lieux/lieu.py --metier <métier>         # T758 : un dedans commun (boulangerie, restaurant) et tous les lieux qui le portent, photos des devantures simples comprises ; monte les versions déjà en ligne
@@ -43,17 +43,19 @@ def bbox(cadre):
     return [round(min(p[0] for p in pts), 4), round(min(p[1] for p in pts), 4), round(max(p[0] for p in pts), 4), round(max(p[1] for p in pts), 4)]
 
 
-def nouveau(nom, cadre, porte, style, hauteur):
+def nouveau(nom, cadre, porte, style, hauteur, sans_rue=False):
     """Fiche d'un brouillon : la sortie et sa fermeture viennent du bord de la place que touche le cadre ; l'aire est écrite par la construction."""
     import plan_lieu as P
     f = os.path.join(F.LIEUX, nom, 'fiche.json')
     if os.path.exists(f): raise SystemExit('ce lieu existe déjà : %s' % f)
     rang = 1 + max((v['rang'] for v in F.fiches().values()), default=0)
+    if sans_rue and not porte: porte = [round((cadre[0] + cadre[1]) / 2, 2), round((cadre[2] + cadre[3]) / 2, 2), 0, 1]
     s = P.SORTIES[P.sortie_de(cadre)] if not porte else dict(zip(('x', 'y', 'nx', 'ny'), porte), porte=-1, gorge=5.0, remplace=[])
     pied = style == 'jardin' or s['porte'] < 0
     cat = {'octetsMax': 2 * 1024 * 1024, 'fermeture': 'grille' if s['porte'] < 0 else 'lisses', 'porte': s['porte'], 'proto': 2, **({'pietons': True} if pied else {}), **{k: s[k] for k in ('x', 'y', 'nx', 'ny')}, 'aire': [],
            'carte': {'noms': [[nom.replace('-', ' ').capitalize(), round((cadre[0] + cadre[1]) / 2), round((cadre[2] + cadre[3]) / 2)]], **({'jardin': True} if style == 'jardin' else {})}}
     if s.get('murs'): cat['murs'] = s['murs']
+    if sans_rue: cat.update(sansRue=True, fermeture='aucune', porte=-2)
     fiche = {'//': 'Brouillon de lieu.py --nouveau : `aire`, `voile`, `coiffes`, `ecran` sont réécrits à chaque construction, sauf ceux que nomme `style.main`.', 'rang': rang,
              'paquet': {'version': 1, 'constructeur': 'brouillon', 'releve': {'bbox': bbox(cadre), 'cadre': cadre, 'opencities': True}, 'style': {'genre': style, 'gorge': s['gorge'], 'hauteur': hauteur, **({} if style == 'jardin' else {'maisons': True, 'flancs': True})}},
              'catalogue': {**cat, 'remplace': s['remplace']}}
@@ -126,7 +128,9 @@ def main():
     a.add_argument('noms', nargs='*', metavar='nom'); a.add_argument('--tours', action='store_true'); a.add_argument('--releve', action='store_true'); a.add_argument('--nouveau', action='store_true'); a.add_argument('--catalogue', action='store_true'); a.add_argument('--notables', action='store_true'); a.add_argument('--annexes', action='store_true'); a.add_argument('--pres', action='store_true'); a.add_argument('--metier', metavar='metier'); a.add_argument('--refaire-a-part', action='append', default=[], metavar='cle'); a.add_argument('--accepter-les-changements', action='store_true'); a.add_argument('--essai', action='store_true'); a.add_argument('--remettre', action='store_true')
     liste = lambda s: [float(v) for v in s.split(',')]
     a.add_argument('--cadre', type=liste); a.add_argument('--porte', type=liste); a.add_argument('--hauteur', type=float, default=20.0); a.add_argument('--style', choices=('rue', 'boulevard', 'jardin'), default='rue')
+    a.add_argument('--sans-rue', action='store_true')
     o = a.parse_args()
+    if o.sans_rue and not o.nouveau: a.error('--sans-rue : avec --nouveau')
     if o.catalogue: F.generer(); return
     if o.remettre:
         if len(sys.argv) != 2: a.error('--remettre : seul, il sait ce que l\'essai a changé')
@@ -149,7 +153,7 @@ def main():
         return
     if o.nouveau:
         if not o.cadre: a.error('--nouveau demande --cadre')
-        nouveau(o.noms[0], o.cadre, o.porte, o.style, o.hauteur)
+        nouveau(o.noms[0], o.cadre, o.porte, o.style, o.hauteur, o.sans_rue)
     tous = F.fiches()
     for nom in o.noms:
         fiche = tous.get(nom) or a.error('lieu inconnu : %s' % nom)

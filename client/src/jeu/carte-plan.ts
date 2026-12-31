@@ -59,7 +59,7 @@ export const SIGNES: Record<string, string> = {
   patin: 'M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4 12 6.5 14.5 4M9.5 20l2.5-2.5 2.5 2.5',
   course: 'M6 21V3M6 4h13l-3 4.5 3 4.5H6M10.3 4v9M14.6 4v9M6 8.5h10',
 };
-export interface Lieu { boites: BoiteCat[]; jardin: boolean; ouvert: boolean; noms: Nom[]; dessin: [string, ...number[]][] }
+export interface Lieu { boites: BoiteCat[]; jardin: boolean; ouvert: boolean; /** T1241 : lieu sans rue, loin des autres. */ seul?: boolean; noms: Nom[]; dessin: [string, ...number[]][] }
 /** Nom ou repère à écrire : p, son point ; demi, la demi-largeur (m) de ce qui l'entoure (assez grand : le nom s'écrit dessus). */
 export interface Nom { t: string; p: Pt; demi: number; signe?: string; gris?: boolean; /** T721 : ce repère a toujours son nom, au besoin au bout d'un trait. */ tenu?: boolean }
 
@@ -73,7 +73,7 @@ export function lieux(zones: readonly ZoneCat[], ouvre: (z: ZoneCat) => boolean 
   return [{ boites: place, jardin: false, ouvert: true, dessin: [], noms: [nom(place)(['Place de la Concorde', 0, 0]),
     signe(['concert', 'Concert', STAGE.x, STAGE.y]), signe(['crepes', 'Crêpes', TRUCK.x, TRUCK.y]), signe(['boucle', 'Loopings', LOOP.x, LOOP.y]),
     ...ENTREES.map(([s, t]) => { const p = porteDe(s)!; return { ...signe([s, t, p.x, p.y]), tenu: true }; })] },
-  ...zones.map(z => ({ boites: z.aire, jardin: !!z.carte.jardin, ouvert: ouvre(z), dessin: z.carte.dessin ?? [], noms: [...z.carte.noms.map(nom(z.aire)), ...(z.carte.reperes ?? []).map(signe)] }))];
+  ...zones.map(z => ({ boites: z.aire, jardin: !!z.carte.jardin, ouvert: ouvre(z), seul: z.sansRue, dessin: z.carte.dessin ?? [], noms: [...z.carte.noms.map(nom(z.aire)), ...(z.carte.reperes ?? []).map(signe)] }))];
 }
 
 /** Vrai si ce point (est, nord) est dans un de ces lieux. Les boîtes sont rangées par cases de 64 m au premier appel (T694 : l'ouverture
@@ -93,6 +93,13 @@ export function surLieu(L: readonly Lieu[], e: number, n: number): boolean {
   return !!cases.get(cle(Math.floor(x / 64), Math.floor(y / 64)))?.some(b => dansBoite(b, x, y));
 }
 const rangees = new WeakMap<readonly Lieu[], Map<number, BoiteCat[]>>();
+
+/** Les points que la vue d'ouverture montre : les lieux ouverts reliés entre eux. T1241 : un lieu sans rue, à des kilomètres, écraserait
+ *  l'échelle de tous les autres : il n'y entre pas (la carte entière le montre), sauf si j'y suis (`moi`) ; alors il y est seul. */
+export function aCadrer(L: readonly Lieu[], moi: Pt): Pt[] {
+  const ici = L.find(l => l.ouvert && l.seul && surLieu([l], ...moi));
+  return (ici ? [ici] : L.filter(l => l.ouvert && !l.seul)).flatMap(l => l.boites.flatMap(coins));
+}
 
 /** Vue : centre (est, nord) et échelle k (pixels par mètre). */
 export interface Vue { e: number; n: number; k: number }

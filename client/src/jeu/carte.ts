@@ -9,7 +9,7 @@ import { cars, el, walker } from './monde';
 import { driving, mode } from './voiture';
 import { remotes } from './reseau';
 import { REPERES } from './carte-data';
-import { cadrer, champLibre, coins, corps, decoder, ecarter, entre, FLECHE, lieux, ouvrir, PASTILLE, placer, ROND, serrer, SIGNES, surLieu, TEINTES, versAngle, versNord, type Choix, type Lieu, type Nom, type Pose, type Pt, type Vue } from './carte-plan';
+import { aCadrer, cadrer, champLibre, coins, corps, decoder, ecarter, entre, FLECHE, lieux, ouvrir, PASTILLE, placer, ROND, serrer, SIGNES, surLieu, TEINTES, versAngle, versNord, type Choix, type Lieu, type Nom, type Pose, type Pt, type Vue } from './carte-plan';
 import { t } from './langue';
 
 const boite = el('carte'), toile = boite.querySelector('canvas')!, pions = el('pions'), bouton = el('plan'), ville = el('carteVille');
@@ -53,7 +53,7 @@ const interdite = () => ['passage', 'ailleurs', 'manege', 'saut'].some(c => docu
 export function ouvrirCarte(): void {
   if (ouverte || interdite()) return;
   ouverte = true; fond ??= preparer(); g ??= toile.getContext('2d', { alpha: false })!;
-  L = lieux(ZONES, z => !net.online || net.niveauZones >= z.proto); points = L.flatMap(l => (l.ouvert ? l.boites.flatMap(coins) : []));
+  L = lieux(ZONES, z => !net.online || net.niveauZones >= z.proto); const moi = moiMeme(); points = aCadrer(L, versNord(moi.x, moi.y));
   const des = (f: (n: Nom, i: number) => boolean) => L.flatMap(l => l.noms.filter(f).map(n => ({ ...n, gris: !l.ouvert })));
   noms = [...des((n, i) => !n.signe && i === 0), ...des((n, i) => !n.signe && i > 0), ...des(n => !!n.signe), ...REPERES.map(([t, e, n]): Nom => ({ t, p: [e, n], demi: 0, gris: true }))];
   largeurs.clear(); cotes.clear(); doigts.clear(); vol = null;
