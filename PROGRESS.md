@@ -11817,3 +11817,22 @@ Les cinq PR à paquets renommés ou ajoutés : #437 (724 → 475) et #432 (719 �
 **Lectures tracées** (`fs` intercepté dans les ouvriers de vitest ; les imports sont suivis par le graphe et n'y paraissent pas). #452 et #450 : 60 essais laissés chacun, 0 lecture d'un fichier changé. #437 et #432 : 110 essais laissés chacun (tirage parmi ceux de moins de 20 s), verts, 0 lecture d'un fichier changé, 0 lecture d'une version montée (accesseur posé sur les lieux changés ; témoin `lieux.test` : 8 lectures). Sans ce filtre, #437 montrait 15 essais lisant les versions des annexes, inchangées, au chargement du jeu. Renommage simulé de trois paquets : 361 ou 362 essais sur 728, aucun des 90 laissés tracés n'ouvre un des trois. Un échantillon n'est pas une preuve pour les autres essais : `main` lance toujours tout.
 
 **Non lancé** : vitest entier, essais de rendu.
+
+## 2026-12-31 — T1220 à T1225 : passe des défauts vus en jouant
+
+Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la marche, bras droit bizarre en courant, bruit du moteur, explosion peu réaliste, et une passe générale. Relevé : os lus image par image, allers et retours de plus de 3 mm d'une image à l'autre.
+
+| Défaut | Avant | Après | Cause |
+|---|---|---|---|
+| Câlin à côté d'un tiers | 68 à 70 allers et retours | 0 à 3 | la mise à l'écart et l'étreinte se renvoyaient le couple à chaque pas |
+| Marche à bord du train | 28 à 39 sur 70 images, 484 mm au pied | 2 au plus | trois heures différentes par image (rame, corps, caméra), et les mètres du train comptés dans la foulée |
+| Bras droit, trot et course | avant-bras vrillé de 20°, main de 40° | celui de gauche en miroir | clips d'origine |
+| Demi-tour en trottinette | accélère et freine un pas sur trois | vitesse tenue à 0,6 m/s | deux seuils qui se contredisaient |
+
+**Moteurs (T1224)** : boucles calculées à la première utilisation (3 à 41 ms par moteur ici), boîte de vitesses, environ 3 dB de plus que l'ancien bruit. **Explosion (T1225)** : elle part de l'épave et la suit ; blanche, marbrée de suie, puis nuage noir ; surface transparente dans le temps toujours sous celle d'avant T251 (`t251.test.ts`, croissance des volutes mise à jour dans le calcul).
+
+**Passe générale** : marche, sprint, arrêts, virages, obstacles, bordure, coups, émoticônes, manèges, voitures, trottinettes et scooters calmes. Décor : même vue à 0,4 mm près dans 47 lieux sur 54, rien de visible au-delà de quelques pans de vitrine lointains (Havre, Maubeuge, Opéra, Haussmann) dont le bord change d'un pixel. Non vus : bonnenouvelle, poissonniere, saintdenis, saintmartin, republique, paix, metiers (le banc n'y entre pas), F1 et moto au volant, glace, ski, traîneau, ballon.
+
+**Voitures** : 1 098 à prendre en comptant garées et partagées. Dans 34 lieux sur 47 il y en a presque toujours une à moins de 60 m. Aucune dans les lieux piétons ; peu au Louvre (6), aux jardins des Champs, à la Pépinière, au Pont-Neuf. Rien d'ajouté : la règle « no car added » vaut pour la circulation, et les places garées demandent de refaire les paquets.
+
+**Non fait** : personne n'a écouté les sons ; rien vu sur un téléphone ; durée d'image non mesurée.

@@ -28,7 +28,7 @@ export const regard: FabriqueCouche = k => {
         const ch = Math.cos(c.rh), sh = Math.sin(c.rh), t0 = vers[i]; let best = 1e9, gf = 0, gl = 0, qui = -1;
         for (let j = 0; j < n; j++) {
           if (j === i || !vis[j]) continue;
-          const dx = px[j] - q.x, dy = -pz[j] - q.y, d2 = dx * dx + dy * dy, r = j === t0 ? GARDE_R : RAYON; if (d2 >= r * r || d2 < 0.04) continue;
+          const dx = px[j] - q.x - (q.porteX ?? 0), dy = -pz[j] - q.y - (q.porteY ?? 0), d2 = dx * dx + dy * dy, r = j === t0 ? GARDE_R : RAYON; if (d2 >= r * r || d2 < 0.04) continue;
           const f = dx * ch + dy * sh; if (f < 0 || f * f < (j === t0 ? GARDE_COS2 : CONE_COS2) * d2) continue;
           const e = j === t0 ? d2 * PREF : d2; if (e < best) { best = e; gf = f; gl = dy * ch - dx * sh; qui = j; }
         }

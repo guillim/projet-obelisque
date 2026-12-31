@@ -55,6 +55,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1202 | (T1200) Calculs répétés, partie foule et décor : `stepPedsInner`, `suitMeneur`, `regarderDevant` | doing | builder-gameplay | Même résultat au bit près |
 | T1203 | (T1200) Couper les fichiers d'essais de plus de 45 s, sans perdre une vérification | todo | builder | Après T1201 et T1202 |
 | T1204 | (T1200) 12 puis 16 lots, mesure du total sur GitHub | todo | builder-gameplay | Après T1203 ; 20 travaux à la fois sur un compte gratuit |
+| T1220 | (T1221 à T1225) Passe des défauts vus en jouant : bras droit de la course, tremblement à bord du train, câlin à côté d'un tiers, demi-tour en trottinette, bruit des moteurs, explosion | review | Straussette | Restent : écoute des sons et vue sur iPhone. Voitures : aucune dans les lieux piétons, moins de places au Louvre, à la Pépinière, au Pont-Neuf et aux jardins des Champs ; en ajouter demande de refaire ces paquets |
 
 ## Rues en cours
 

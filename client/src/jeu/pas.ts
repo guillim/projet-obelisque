@@ -46,7 +46,7 @@ import { ai, AI_N, allCarStates, avoid, balloons, cars, coinGot, coins, crowd, D
 import { etatAbsent, stepGp } from './gp';
 import { enGp } from './gp-etat';
 import { carFree, driving, knockPropBy, mode, myState } from './voiture';
-import { hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, sepVolBas, SPEC_HUG, stepHugs } from './calins';
+import { hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, sepVolBas, SPEC_HUG, stepHugs, tenirEtreintes } from './calins';
 import { acts, stepImpacts } from './coups';
 import { canAct, duoCamStep, knockKey, stepDuos } from './plaquage';
 import { crash, derive, enVrille, horsService, obstacle, parkedHit, reglages, stepEpaves, tonneau, vrille } from './explosions';
@@ -136,6 +136,7 @@ export function step(): void {
     pedFlyIn.delete(i); const p = peds[i]; if (p.down <= 0 && p.stag <= 0 && p.tk === 0 && !flying(p.fly)) { startFlight(p.fly); p.st.vx = p.st.vy = 0; }
   }
   pedCars.length = 0; for (const c of cars) pedCars.push(c.s); for (const a of ai) pedCars.push(a.st);
+  tenirEtreintes();
   stepPeds(peds, avoid, DT, pedGo, world.props, pedVus, pedCars, grimpeurs);   // une voiture, arrêtée ou non, ne se traverse pas (T51)                                  // bornes, potelets et feux : contournés, ou arrêtent qui titube ou tombe
   for (let i = 0; i < cars.length; i++) {
     if (!simulated(i)) continue;

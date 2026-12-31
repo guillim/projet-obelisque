@@ -94,6 +94,25 @@ let dernierCycle: EtatCycleTrain = cycleTrain(0);
 let dernierBip = -1;
 let dernierSonGlisse: 'ouvert' | 'ferme' = 'ouvert';
 let croiseJoue = false;
+// T1221 : une seule heure par image pour la rame, le joueur à bord et la caméra. Chacun lisait la sienne (le dernier pas de simulation, ou
+// Date.now() au moment du tracé) : à 80 km/h, un écart de quelques millisecondes les séparait de dizaines de centimètres, jamais les mêmes
+// d'une image à l'autre. L'heure du mur sert au départ (le même train pour tous) ; ensuite celle des images, régulière, l'avance.
+let ecartHorloge = NaN;
+function heure(): number {
+  const e = Date.now() - nowMs; if (!(Math.abs(e - ecartHorloge) < 400)) ecartHorloge = e;
+  return (nowMs + ecartHorloge) / 1000;
+}
+let cycleImage: EtatCycleTrain = dernierCycle;
+/** Place à bord au pas d'avant, et celle de l'image, entre les deux. */
+const bordAvant = { dx: 0, dy: 0, cap: 0 }, bord = { dx: 0, dy: 0, cap: 0 };
+function calerBord(): void { bordAvant.dx = bord.dx = marcheBord.dx; bordAvant.dy = bord.dy = marcheBord.dy; bordAvant.cap = bord.cap = marcheBord.capLocal; }
+/** Avant tout le reste de l'image : `alpha`, part écoulée entre les deux derniers pas de simulation. */
+export function preparerTrain(alpha: number): void {
+  if (!gares.lazare.decors && !gares.cardinet.decors) return;
+  cycleImage = cycleTrain(heure());
+  bord.dx = bordAvant.dx + (marcheBord.dx - bordAvant.dx) * alpha; bord.dy = bordAvant.dy + (marcheBord.dy - bordAvant.dy) * alpha;
+  bord.cap = bordAvant.cap + (marcheBord.capLocal - bordAvant.cap) * alpha;
+}
 
 /** Masque la coque statique `rame-v2-*` du paquet d'une gare pour éviter toute superposition avec la rame dynamique. */
 function masquerStatique(gare: GareTrain): void {
@@ -119,6 +138,7 @@ function demarrerTrajet(depuis: GareTrain): void {
   marcheBord.vx = 0;
   marcheBord.vy = 0;
   marcheBord.capLocal = walker.h - Math.atan2(o.sa, o.ca);
+  calerBord();
   enTrajet = true;
   gareTrajet = depuis;
   modeVue = 0;
@@ -184,7 +204,7 @@ function basculerGare(cible: GareTrain): void {
         // Place immédiatement le joueur dans l'aire de la gare ouverte avant `lacherCible()` pour que `stepZones` la garde active
         poserJoueurDansRame(cible);
         lacherCible();
-        const cNow = cycleTrain(Date.now() / 1000);
+        const cNow = cycleImage = cycleTrain(heure());
         dernierCycle = cNow;
         pasGare(cible, cNow);
         const aQuaiCible = cible === 'cardinet' ? cNow.aQuaiCardinet : cNow.aQuai;
@@ -400,8 +420,7 @@ export function pasTrain(): void {
     return;
   }
 
-  const tSec = Date.now() / 1000;
-  const c = cycleTrain(tSec);
+  const c = cycleTrain(heure());
   dernierCycle = c;
 
   if (lazOuverte) pasGare('lazare', c);
@@ -433,6 +452,7 @@ export function pasTrain(): void {
 
   // Marche libre dans le couloir de la rame et touche V pour changer de vue pendant le trajet
   if (enTrajet) {
+    bordAvant.dx = marcheBord.dx; bordAvant.dy = marcheBord.dy; bordAvant.cap = marcheBord.capLocal;
     if (modeVue !== 1) {
       const st = readStick();
       const o = gareTrajet === 'lazare' ? LAZARE_O : CARDINET_O;
@@ -502,7 +522,6 @@ const M_CAISSE = new THREE.Matrix4();
 const M_SUD = new THREE.Matrix4();
 const M_NORD = new THREE.Matrix4();
 const M_CROISEE = new THREE.Matrix4();
-const W_POSE = new THREE.Matrix4();
 const V_POS = new THREE.Vector3();
 const V_VISE = new THREE.Vector3();
 
@@ -525,11 +544,12 @@ export function poseTrain(o: Pose): void {
   const xVoie = gareTrajet === 'lazare' ? RAME_V2.xVoie : RAME_CARDINET.xVoie;
   const y0 = gareTrajet === 'lazare' ? RAME_V2.y0 : RAME_CARDINET.y0;
   const zPlancher = gareTrajet === 'lazare' ? RAME_V2.zPlancher : RAME_CARDINET.zPlancher;
-  const s = gareTrajet === 'lazare' ? dernierCycle.s : dernierCycle.sCardinet;
-  const p = ptTrajet(xVoie + marcheBord.dx, y0 + marcheBord.dy + s);
-  const h = capMondeRame(oGare, marcheBord.capLocal);
-  W_POSE.makeRotationY(h).setPosition(p.x, zPlancher, -p.y);
-  o.wagon = W_POSE;
+  const s = gareTrajet === 'lazare' ? cycleImage.s : cycleImage.sCardinet;
+  // la foulée, l'appui des pieds et le cap se calculent à bord, comme sur un sol qui ne bouge pas ; la rame emporte le tout (sans quoi les
+  // jambes comptaient les mètres du train et pédalaient, les pieds cherchant à rester sur la voie)
+  const p = ptTrajet(xVoie + bord.dx, y0 + bord.dy), q = ptTrajet(xVoie + bord.dx, y0 + bord.dy + s);
+  o.porteX = q.x - p.x; o.porteY = q.y - p.y;
+  o.h = capMondeRame(oGare, bord.cap);
   o.assise = 0;
   o.speed = hypot(marcheBord.vx, marcheBord.vy);
   o.tilt = 0;
@@ -538,7 +558,7 @@ export function poseTrain(o: Pose): void {
   o.volant = 0;
   o.x = p.x;
   o.y = p.y;
-  o.lift = zPlancher;
+  o.lift = 0;
   o.floor = zPlancher;
 }
 
@@ -555,7 +575,7 @@ export function vueTrain(dt: number): boolean {
     changerVueTrain();
   }
 
-  const c = dernierCycle;
+  const c = cycleImage;
   const oGare = gareTrajet === 'lazare' ? LAZARE_O : CARDINET_O;
   const xVoie = gareTrajet === 'lazare' ? RAME_V2.xVoie : RAME_CARDINET.xVoie;
   const y0 = gareTrajet === 'lazare' ? RAME_V2.y0 : RAME_CARDINET.y0;
@@ -564,7 +584,7 @@ export function vueTrain(dt: number): boolean {
   const sens = c.phase === 'retour' ? -1 : 1;
   const capNord = gareTrajet === 'lazare' ? CAP_LAZ : CAP_CAR;
   const capBase = sens > 0 ? capNord : capNord + Math.PI;
-  const vib = Math.min(1, Math.abs(c.v) / 22) * 0.014 * Math.sin(nowMs * 0.032);
+  const vib = Math.min(1, Math.abs(c.v) / 22) * 0.004 * (Math.sin(nowMs * 0.0085) + 0.5 * Math.sin(nowMs * 0.0137));   // le roulement de la rame, à peine : la rame, elle, ne bouge pas autour de nous
 
   let targetFov = 66;
   let cacherCorps = false;
@@ -574,10 +594,10 @@ export function vueTrain(dt: number): boolean {
     const ch = Math.cos(h), sh = Math.sin(h);
     const lxDir = ch * oGare.ca + sh * oGare.sa;
     const lyDir = sh * oGare.ca - ch * oGare.sa;
-    const camLx = Math.max(xVoie - 0.92, Math.min(xVoie + 0.92, xVoie + marcheBord.dx - lxDir * 2.1));
-    const camLy = Math.max(y0 + 1.55, Math.min(y0 + RAME_V2.longueur - 1.55, y0 + marcheBord.dy - lyDir * 2.1));
+    const camLx = Math.max(xVoie - 0.92, Math.min(xVoie + 0.92, xVoie + bord.dx - lxDir * 2.1));
+    const camLy = Math.max(y0 + 1.55, Math.min(y0 + RAME_V2.longueur - 1.55, y0 + bord.dy - lyDir * 2.1));
     const p = ptTrajet(camLx, camLy + s);
-    const v = ptTrajet(xVoie + marcheBord.dx + lxDir * 6.0, y0 + marcheBord.dy + lyDir * 6.0 + s);
+    const v = ptTrajet(xVoie + bord.dx + lxDir * 6.0, y0 + bord.dy + lyDir * 6.0 + s);
     V_POS.set(p.x, zPlancher + 1.72 + vib + Math.max(0, assiette) * 0.28, -p.y);
     V_VISE.set(v.x, zPlancher + 1.48 - assiette * 2.4, -v.y);
     targetFov = 68;
@@ -658,9 +678,9 @@ function animerRameGare(
 }
 
 /** À chaque image : anime la rame dynamique dans Saint-Lazare et/ou Pont-Cardinet ainsi que la rame croisée. */
-export function imageTrain(_tSec?: number): void {
-  const tSec = Date.now() / 1000;
-  const c = cycleTrain(tSec);
+export function imageTrain(): void {
+  const tSec = heure();
+  const c = cycleImage;
 
   if (gares.lazare.decors) {
     const visL = gares.lazare.montree;
