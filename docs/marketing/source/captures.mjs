@@ -11,13 +11,13 @@ import { pathToFileURL } from 'node:url';
 
 const arg = n => { const a = process.argv.find(s => s.startsWith(`--${n}`)); return a ? (a.split('=')[1] ?? '1') : null; };
 const DIST = path.resolve('dist'), ESSAI = !!arg('essai'), OUT = path.resolve(arg('out') ?? (ESSAI ? path.join(os.tmpdir(), 'obelisque-captures-essai') : '../docs/marketing/captures')), SEULES = arg('only')?.split(',');
-const { lancer } = await import(pathToFileURL(path.resolve('test/navigateur.mjs')).href);
+const { lancer } = await import(pathToFileURL(path.resolve('test/navigateur.mjs')).href), { horloge, voile } = await import(pathToFileURL(path.resolve('test/lieu/voile.mjs')).href);
 fs.mkdirSync(OUT, { recursive: true });
 console.log('sortie :', OUT);
 
 // la page pose un cookie et tex/ le demande, comme l'hébergement réel (docs/domaines/livraison.md)
 const srv = http.createServer((q, r) => {
-  const u = new URL(q.url, 'http://x').pathname, f = u === '/' ? path.join(DIST, 'index.html') : u.startsWith('/tex/') ? path.join(DIST, 'tex', path.basename(u)) : null;
+  const u = new URL(q.url, 'http://x').pathname, f = u === '/' ? path.join(DIST, 'index.html') : /^\/(tex|zones)\/[\w.-]+$/.test(u) ? path.join(DIST, u) : null;
   if (u.startsWith('/tex/') && !String(q.headers.cookie || '').includes('sid=1')) { r.writeHead(403); r.end(); return; }
   if (!f || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; }
   r.writeHead(200, { 'Content-Type': f.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/plain; charset=utf-8', 'Set-Cookie': 'sid=1; HttpOnly; Path=/', 'Content-Length': fs.statSync(f).size });
@@ -27,16 +27,13 @@ await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
 
 const b = await lancer();
 const ctx = await b.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
-const p = await ctx.newPage(), errs = [];
-p.on('pageerror', e => errs.push(String(e)));
-p.setDefaultTimeout(240000);
-await p.goto(`http://127.0.0.1:${srv.address().port}/?hd=1#test`);
-await p.waitForFunction(() => window.__game);
-await p.evaluate(() => Promise.all([window.__game.world?.ready, window.__game.people?.ready]));
-// les deux paquets posés, sinon on photographierait le jeu sans eux sans le savoir
-await p.waitForFunction(() => { const g = window.__game, h = g.hd.etat(), q = g.proches.etat(); return h.poses.length === (g.hd.n ?? 2) && q.modeles.length === 5; });
-await p.evaluate(() => {
-  const g = window.__game; g.garde(false); g.finesse(2); g.render(); g.prechauffer?.(); window.__t = 1e6;
+const errs = [];
+const VUES = (await import(pathToFileURL(path.resolve(arg('vues') ?? '../docs/marketing/source/vues.mjs')).href)).default;
+const voulues = Object.entries(VUES).filter(([nom]) => !SEULES || SEULES.includes(nom));
+
+// Les outils des poses, dans la page. Chaque pas avance l'horloge du jeu de 1/60 s ; une seule image est dessinée, à la fin.
+const outils = () => {
+  const g = window.__game;
   window.__tick = n => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.step(1); } return g.render(); };
   // caméra du jeu derrière le joueur à pied, posé en (x, y), tourné vers h
   window.__pied = (x, y, h, pas = 30) => { g.setWalker({ x, y, h, vx: 0, vy: 0 }, h); window.__tick(pas); };
@@ -48,27 +45,69 @@ await p.evaluate(() => {
     return g.driving();
   };
   window.__apied = async () => { if (g.driving() >= 0) { const i = g.driving(); g.setCar(i, { vx: 0, vy: 0, vf: 0 }); window.__tick(1); g.exit(); await new Promise(r => setTimeout(r, 200)); window.__tick(60); } };
-});
-await p.evaluate(() => window.__tick(900));
-console.log('état :', JSON.stringify(await p.evaluate(() => { const g = window.__game, e = g.perfEtat(); return { pixelRatio: e.pixelRatio, tampon: [g.renderer.domElement.width, g.renderer.domElement.height], hd: g.hd.etat().poses.length, proches: g.proches.etat().modeles.length, ciel: g.ciel.etat() }; })));
+};
+const ouvrir = async adresse => { const p = await ctx.newPage(); p.on('pageerror', e => errs.push(String(e))); p.setDefaultTimeout(240000); await p.goto(`http://127.0.0.1:${srv.address().port}/${adresse}`); await p.waitForFunction(() => window.__game); return p; };
+// les deux paquets posés, sinon on photographierait le jeu sans eux sans le savoir
+const paquetsPoses = () => { const g = window.__game, h = g.hd.etat(), q = g.proches.etat(); return h.poses.length === (g.hd.n ?? 2) && q.etat === 'actif' && q.modeles.length >= 8; };
+
+// La place et le festival : page « #test », sans boucle, tout se fait par pas.
+const pageDeLaPlace = async () => {
+  const p = await ouvrir('?hd=1#test');
+  await p.evaluate(() => Promise.all([window.__game.world?.ready, window.__game.people?.ready]));
+  await p.waitForFunction(paquetsPoses);
+  await p.evaluate(outils);
+  await p.evaluate(() => { const g = window.__game; g.garde(false); g.finesse(2); g.render(); g.prechauffer?.(); window.__t = 1e6; window.__tick(900); });
+  return p;
+};
+
+// Un autre lieu (T1262) : la partie reprend là où l'on s'était arrêté, donc au point `lieu` [x, y, cap], ses rues ouvertes. Les rues se bâtissent
+// d'image en image : la boucle tourne dans une petite fenêtre, sans dessiner et à l'horloge pressée (client/test/lieu/voile.mjs), puis elle est
+// arrêtée (`__fige`) et la pose se prend par pas, comme sur la place.
+const pageDuLieu = async ([x, y, h]) => {
+  const p = await ctx.newPage(); await p.setViewportSize({ width: 104, height: 58 });
+  await p.addInitScript(horloge);
+  await p.addInitScript(l => {
+    localStorage.setItem('obelisque.lieu', l);
+    const raf = window.requestAnimationFrame;
+    window.requestAnimationFrame = f => (window.__fige ? 0 : raf(f));
+  }, JSON.stringify({ v: 1, x, y, h }));
+  p.on('pageerror', e => errs.push(String(e))); p.setDefaultTimeout(400000);
+  await p.goto(`http://127.0.0.1:${srv.address().port}/?zones=1#boucle`, { waitUntil: 'commit' });
+  await p.waitForFunction(() => window.__game, null, { polling: 500 });
+  await p.evaluate(voile); await p.evaluate(() => { window.__game.garde(false); document.getElementById('go').click(); });
+  await p.waitForFunction(() => window.__game.started(), null, { polling: 200 });
+  await p.evaluate(() => window.__game.finesse(2));
+  await p.waitForFunction(paquetsPoses, null, { polling: 500 });
+  const avancer = n => p.evaluate(n => new Promise(fin => { let i = 0; window.__presse = true; const tour = () => { if (++i < n) requestAnimationFrame(tour); else { window.__presse = false; fin(); } }; requestAnimationFrame(tour); }), n);
+  const enRoute = () => p.evaluate(() => window.__game.zones().zones.some(z => [z, ...(z.pres ?? [])].some(q => q.etat === 'charge' || q.etat === 'chantier')));
+  let calme = 0; for (const fin = Date.now() + 120000; calme < 3 && Date.now() < fin;) { await avancer(30); calme = await enRoute() ? 0 : calme + 1; }
+  console.log('lieux ouverts :', await p.evaluate(() => window.__game.zones().zones.filter(z => z.etat === 'ouverte' || z.etat === 'dedans').map(z => z.nom).join(', ')), calme < 3 ? '(CHARGEMENT INACHEVÉ)' : '');
+  await p.evaluate(() => { window.__fige = true; }); await p.setViewportSize({ width: 960, height: 540 });
+  await p.evaluate(outils);
+  await p.evaluate(() => { window.__voit = true; window.__t = performance.now(); window.dispatchEvent(new Event('resize')); });
+  return p;
+};
 
 // Passe la porte secrète (cabine) et attend la fin du passage, dans un sens ou dans l'autre
-const passer = async () => {
+const passer = async p => {
   await p.evaluate(async () => { const g = window.__game; await window.__apied(); const c = g.cabines[g.secrete], q = g.devantPorte(c, 0.66); g.setWalker({ x: q.x, y: q.y, vx: 0, vy: 0, h: c.h + Math.PI }, c.h + Math.PI); window.__tick(4); g.enter(); });
   for (let i = 0; i < 400; i++) if (!await p.evaluate(() => { window.__tick(6); return window.__game.passage().e; })) break;
   return p.evaluate(() => window.__game.passage().monde);
 };
 
-const VUES = (await import(pathToFileURL(path.resolve(arg('vues') ?? '../docs/marketing/source/vues.mjs')).href)).default;
-for (const [nom, vue] of Object.entries(VUES)) {
-  if (SEULES && !SEULES.includes(nom)) continue;
-  if (vue.monde) { const m = await p.evaluate(() => window.__game.passage().monde); if (m !== vue.monde) console.log('passage →', await passer()); }
-  const info = await p.evaluate(typeof vue.pose === 'string' ? vue.pose : vue.pose);
+let place = null, lieu = null, ici = '';
+for (const [nom, vue] of voulues) {
+  // des vues qui se suivent dans le même lieu partagent sa page
+  const cle = JSON.stringify(vue.lieu ?? 0);
+  if (vue.lieu && cle !== ici) { await lieu?.close(); lieu = await pageDuLieu(vue.lieu); ici = cle; }
+  const p = vue.lieu ? lieu : (place ??= await pageDeLaPlace());
+  if (vue.monde) { const m = await p.evaluate(() => window.__game.passage().monde); if (m !== vue.monde) console.log('passage →', await passer(p)); }
+  const info = await p.evaluate(vue.pose);
   await p.evaluate(() => { window.__game.render(); });
   const brut = await p.screenshot({ type: 'png' });
   // réduction à 1280×720 dans une page à part, puis JPEG à la meilleure qualité qui tient sous 200 Ko
   const q2 = await ctx.newPage(); await q2.setViewportSize({ width: ESSAI ? 640 : 1280, height: ESSAI ? 360 : 720 });
-  await q2.setContent(`<body style="margin:0"><img style="width:100vw;height:100vh;display:block" src="data:image/png;base64,${brut.toString('base64')}">`);
+  await q2.setContent(`<meta name="viewport" content="width=device-width"><body style="margin:0"><img style="width:100vw;height:100vh;display:block" src="data:image/png;base64,${brut.toString('base64')}">`);
   await q2.evaluate(() => document.images[0].decode());
   let buf, q = 90; do { buf = await q2.screenshot({ type: 'jpeg', quality: q, scale: 'css' }); q -= 4; } while (buf.length > 200000 && q > 50);
   await q2.close();
