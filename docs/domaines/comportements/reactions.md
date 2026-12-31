@@ -1,6 +1,6 @@
-# Réactions visibles des PNJ (T1226 à T1230)
+# Réactions visibles des PNJ (T1227 à T1231)
 
-Demande du propriétaire (31 déc.) : que chaque PNJ ait un peu son caractère et réagisse de façon crédible quand on s'approche, qu'on le touche ou qu'on agit avec lui, et entre PNJ. Avant T1226, la logique existait (fuir, rendre, se souvenir) mais les corps la montraient peu.
+Demande du propriétaire (31 déc.) : que chaque PNJ ait un peu son caractère et réagisse de façon crédible quand on s'approche, qu'on le touche ou qu'on agit avec lui, et entre PNJ. Avant T1231, la logique existait (fuir, rendre, se souvenir) mais les corps la montraient peu.
 
 ## Rules in force
 
@@ -19,7 +19,7 @@ Demande du propriétaire (31 déc.) : que chaque PNJ ait un peu son caractère e
 `shared/comportements/reaction-genres.ts` porte les genres, rien d'autre :
 
 ```ts
-/** T1226 : genres de réaction visible, écrits par le cerveau (reactions.ts) et lus par le corps (personnages/reaction.ts). */
+/** T1231 : genres de réaction visible, écrits par le cerveau (reactions.ts) et lus par le corps (personnages/reaction.ts). */
 export const REAC_RIEN = 0
 export const REAC_SURSAUT = 1
 export const REAC_RECUL = 2
@@ -78,7 +78,7 @@ La vidéo du propriétaire n'a pas pu être lue (contrôle anti-robot) ; seules 
 
 ## Files
 
-Écrits par T1226 à T1230 ; chaque tâche ajoute les siens ici.
+Écrits par T1227 à T1231 ; chaque tâche ajoute les siens ici.
 
 ## Checks
 
