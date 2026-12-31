@@ -1231,7 +1231,7 @@ Bornes du banc : 6 000 triangles dont 4 500 au plus dedans, 4 Mio dont 1,4 laiss
 1. photo de la salle vue de la rue (œil à 14 m), sur un plan à 0,60 m derrière chaque glace, juste derrière le verre aux portes (vantail et affiches compris) ;
 2. rangée en morceaux dans les trous de la feuille `boutiques` du lieu ; les cartes dessinées à la main, leurs rampes et l'huisserie de porte s'en vont ; les joues des baies ont leur propre photo, prise de biais, là où on les voit ; les affiches collées sur la glace sont dans la photo (B1129) ; sol et plafond des baies prennent la teinte du bord de la photo, le relief peint du dehors celle de la HD, et sa normale regarde la rue comme elle ;
 3. l'enseigne peinte est refaite d'après la HD, aux mêmes texels, si elle ne sert qu'à cette boutique ;
-4. au soleil (B1087), les photos passent d'elles-mêmes dans la maille à l'ombre, dos tourné ;
+4. au soleil (B1087), les photos passent d'elles-mêmes dans la maille à l'ombre, dos tourné (sauf celles des `auto`, plus bas) ;
 5. si le lieu pèse plus que sans ses photos, il recommence moins fin, toujours depuis 42 texels par mètre, par pas de 5 % jusqu'à 28, puis trois fois à mi-chemin entre le dernier essai trop lourd et le premier qui tient ; à 28 et encore trop lourd, il écrit `ATTENTION`. Le poids ne baisse pas tout à fait régulièrement avec la densité : c'est la meilleure des densités essayées, pas la meilleure possible.
 
 **Refaire ne dépend que du lieu bâti et de la HD du moment (B1161, B1162)**, jamais du nombre de fois.
@@ -1258,6 +1258,40 @@ Bornes du banc : 6 000 triangles dont 4 500 au plus dedans, 4 Mio dont 1,4 laiss
 ΔE mesurés à la première livraison. Refaites depuis le lieu bâti, les six devantures donnent le même écart qu'elle, à 0,4 près au plus (mêmes poses, même cadre pour les deux, un peu plus large que celui du tableau). Textures décodées : 13 312 octets de moins (`havre`), 16 384 de moins (`malesherbes`), autant qu'avant ailleurs. Appels de la vue, devanture simple, mêmes poses au Roi du Pot-au-Feu : 14, 16, 16, 15 avant comme après. Voisins : la feuille `boutiques` est encodée une seule fois de plus que le lieu bâti, quel que soit le nombre de reprises : sur les texels que lisent les autres boutiques, 3,4 à 4,4 sur 255 d'écart moyen au canal le plus touché, 62 au pire.
 
 **Limites.** La photo est plate : de biais à 45°, étagères et lampes glissent encore à l'échange. La glace simple garde ses propres reflets. Sur l'enseigne, la moulure qui passe devant en vue de rue est ôtée le fond du nom et le reste du bandeau prennent la même teinte, celle de sa toile (les nuances de la toile dessinaient un cadre clair autour de LAND&DONKEYS) : l'accent de THÉMA, qui déborde de la carte, y est rogné. « VIENNOISERIE » et « SALON DE THÉ » du store de Malesherbes n'existent qu'en HD. Une seule densité par lieu.
+
+### Les boutiques posées automatiquement aussi (T1290, 31 déc.)
+
+**Demande du propriétaire** : le près est « incroyable », n'y pas toucher ; mais son échange avec le loin est « trop marqué, du coup ça ressemble à une saccade ». **Cause** : l'outil écartait exprès les `auto` (T995, écrit pour `tronchet`, dont les textures sont pleines). Il ne savait pas non plus lire leur paquet : châssis en aplats, sans image.
+
+**Usage.** `"autos": true` dans `paquet.pres_coupe` de la fiche, puis `python3 tools/lieux/lieu.py <lieu> --pres`. Rien par numéro. Sans la clé, rien ne change : seul `amsterdam` l'a.
+- **Photo** de chaque vitrine et de chaque porte (sans son vantail), dans la place que les photos faites à la main laissent libre dans la feuille `boutiques`. Joues, sol et plafond étirent le bord de la photo : pas un texel de plus. Montants et traverses de la porte HD, en relief : au plus 18 triangles.
+- **Densité à part** : la plus fine qui tient, d'abord en place, puis en poids (par pas de 5 %). Les `auto` cèdent avant les boutiques faites à la main.
+- **Clarté** : la pièce HD n'a pas d'éclairage calculé et sort plus claire que la feuille du lieu. `CLARTE` (ombre) et `CLARTE_SOLEIL` le corrigent, mesurés en jeu.
+- **Au soleil, la photo reste dans la maille de son trottoir**, tournée vers la rue. Dans la maille à l'ombre, comme les autres, celle-ci couvrait les deux trottoirs et chaque vue de face dessinait une maille de plus.
+- **`octets_en_moins`** (facultatif, même clé `pres_coupe`) baisse la limite : le lieu reste sous son poids en ligne. La référence habituelle, le lieu sans photo, est ici plus lourde que la v21.
+
+**`amsterdam` v22** : 37 boutiques sur 37 ont leur photo, aucune en teintes seules ; 9,5 texels/m. Land&Donkeys reste à 42,0. 1 634 092 octets (v21 : 1 636 820), 45 786 triangles (46 940 sans photo), textures décodées inchangées, 36 maillages et 19 matières comme avant.
+
+ΔE à 11,9 m, mêmes poses, avant → après (surface de la façade ; passants et voitures écartés, un figurant reste parfois) :
+
+| Boutique | De face | À 45° |
+|---|---|---|
+| `amcaraque` | 32,8 → 12,1 | 25,5 → 12,8 |
+| `amjoujou` | 43,3 → 21,9 | 33,7 → 19,7 |
+| `alencon` | 27,1 → 15,2 | 21,3 → 14,3 |
+| `amextreme` | 30,8 → 11,1 | 18,8 → 11,2 |
+| `ampharma` | 17,4 → 11,0 | 16,7 → 14,7 |
+| `amdestock` | 32,2 → 18,6 | 20,3 → 15,1 |
+| `amoptcont` | 25,4 → 14,4 | 20,8 → 15,3 |
+| `amsilvio` | 19,7 → 15,1 | 19,2 → 16,0 |
+| `amneustrie` | 21,0 → 13,5 | 21,4 → 14,5 |
+| `amseigle` | 28,4 → 11,7 | 19,6 → 13,8 |
+| Moyenne | 27,8 → 14,5 | 21,7 → 14,7 |
+| Moyenne, images floutées (couleurs et masses seules) | 21,9 → 8,1 | 16,6 → 9,4 |
+
+**Ce qui se voit encore** : la netteté arrive d'un coup (rayons, bouteilles, chaises) ; les poignées de porte n'existent que de près ; à 45°, les lampes glissent un peu. Les rayons très contrastés (`amjoujou`, `amdestock`) restent les plus loin du compte.
+
+**Essais** : `t758` tombe si une `auto` d'`amsterdam` n'a pas de photo ou si sa HD a changé depuis ; `t995` compare la liste à `pres-auto.mjs`.
 
 **La nuit** : aucune boutique de ces lieux n'est dessinée, ni simple ni HD : tous les lieux sont fermés (`client/src/jeu/zones.ts`, `toutFermer`). Il n'y a donc pas d'échange de nuit.
 
@@ -1342,7 +1376,7 @@ Partager des photos **entre lieux** ne gagne rien ici : aucune boutique n'est de
 
 **Principe.** La devanture simple garde piles, bandeau, enseigne, store, retours et glace. Entre les piles, ses cartes peintes cèdent à un châssis, un soubassement et une porte en relief, à ses couleurs (`vcFlat`), puis à la pièce du métier déjà partagée.
 - Pourquoi un châssis : glaces ouvertes derrière la façade telle quelle, la porte restait une carte peinte, plate à 3 m.
-- Pourquoi aucune photo de la pièce dans la simple : la mémoire d'images du lieu est pleine (0,284 Mio libre). Tout tient dans le paquet de près, sans texture ni matière à lui ; les 16 feuilles du lieu sont les mêmes à l'octet près.
+- Pourquoi aucune photo de la pièce dans la simple : la mémoire d'images de `tronchet` est pleine (0,284 Mio libre) ; rue d'Amsterdam, T1290 les a mises dans la place libre. Tout tient dans le paquet de près, sans texture ni matière à lui ; les 16 feuilles du lieu sont les mêmes à l'octet près.
 
 **Usage** (`tools/lieux/commun/pres_auto.py`, tout lieu dont les façades passent par `boutiques.py`) :
 
@@ -1472,7 +1506,7 @@ Marche à suivre : « Garnir une rue », en tête de ce document.
 **Rue d'Amsterdam (T1230b, 31 déc.)**, posée sans retouche : 37 façades sur 61 (45, moins huit retirées : `amsterdam.md`, B1630), 7 min 46 s de machine pour poser et bâtir. **Petite façade : moins de 4 m au relevé** (`client/test/pres-auto.mjs`, accord du propriétaire). Deux bornes de `t995` en dépendent, celles des autres ne bougent pas : 330 triangles par mètre se comptent entre ses piles (0,20 m à chaque bout, où rien ne se garnit) ; deux boutiques d'un métier, jamais trois, peuvent y porter la même garniture à plus de 30 m l'une de l'autre, donc jamais montrées ensemble (l'hôtel n'a que deux garnitures sous 5,3 m, faute de place pour son salon). **Mur caché cédé par le lieu** (`t995`) : un triangle tout entier derrière la glace peut monter jusqu'au plafond de la salle, 2,97 m, quel que soit le nom de sa maille ; un seul sommet au nu de la façade, et c'est le haut de la boutique qui compte. **Socle du voisin** (`b1108`, `SOUBASSEMENTS`) : une façade de pierre dont la voisine a un socle avancé de 6 cm s'inscrit dans cette liste ; sous 0,60 m, son retour doit toucher le mur au-dessus du socle, à la profondeur de ce mur. Une rue voisine peut aussi changer de version : ici `clichy` et `havre`. Une maille qu'on ne voit jamais quand la rue est ouverte (sa vue lointaine chez un voisin, `catalogue.remplace`, ou le repli d'un lieu qui en descend) n'est plus taillée au bord des salles : ses triangles qui en traversent une sont rangés entiers, sans quoi la vue lointaine se remplit d'éclats (`t666`). L'outil relisait toutes les fiches pour chaque boutique posée : corrigé, la coupe est passée de 192 à 95 s.
 
 **Écart avec le fait main, sans fard** :
-- **L'échange se voit** : à 12 m la vitrine peinte (mannequins sur fond clair) devient la pièce d'un coup. Très net chez Savon, blanc puis brun ; enseigne, châssis et couleurs ne bougent pas. Suite : B1478.
+- **L'échange se voit** : à 12 m la vitrine peinte (mannequins sur fond clair) devient la pièce d'un coup. Très net chez Savon, blanc puis brun ; enseigne, châssis et couleurs ne bougent pas. Réglé rue d'Amsterdam (T1290, plus haut) ; ailleurs, B1681.
 - Porte et châssis génériques, en aplats sans usure ; enseigne plate ; aucune affiche ni objet propre à la maison.
 - Les mêmes mannequins reviennent d'une boutique à l'autre ; la boutique d'enfants a les étagères des adultes ; les petites (Andies, Colombine) n'ont qu'un mannequin.
 
@@ -1499,4 +1533,5 @@ Défauts vus sur les photos : marchandises lisses, un peu jouet ; ardoise « PAI
 - B1444 : (T962) `tronchet`: `clair` for the older wood fascias
 - B1324 : (T901) One-pixel hole, top corner of the simple Saint Jamais, Centrale, Croizel (`tronchet`)
 - B1382 : (T934) Thin N in EDENNE and LAND&DONKEYS (HD): `francs='N'`
-- B1478 : (T995) auto shops: at 12 m the painted goods become a room at once (Savon: white to brown); photograph the room into the simple front once the place has texture room ("Finir la rue")
+- B1680 : (T1290) hand-made shops: the simple front is a little darker than the HD (Land&Donkeys: L +6.1); measure a gain like `CLARTE`
+- B1681 : (T1290, ex-B1478) other streets with `auto` shops: `pres_coupe.autos`, then `--pres`; `tronchet` has little texture room

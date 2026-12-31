@@ -16,8 +16,9 @@ const lieux = ZONES.filter(z => z.pres?.length), racine = new URL('../public/zon
 const sha = (...x) => { const h = crypto.createHash('sha256'); for (const v of x) h.update(v); return h.digest('hex'); };
 const etat = nom => { try { return JSON.parse(fs.readFileSync(new URL(`../../tools/lieux/${nom}/simple.json`, import.meta.url), 'utf8')); } catch { return null; } };
 const entre = (v, a, b) => v > Math.min(a, b) - 0.02 && v < Math.max(a, b) + 0.02;
+const coupe = nom => JSON.parse(fs.readFileSync(new URL(`../../tools/lieux/${nom}/fiche.json`, import.meta.url), 'utf8')).paquet.pres_coupe ?? {};
 /** Les octets que la fiche d'un lieu accorde à ses photos (T962), 0 si elle n'en dit rien. */
-const enPlus = nom => JSON.parse(fs.readFileSync(new URL(`../../tools/lieux/${nom}/fiche.json`, import.meta.url), 'utf8')).paquet.pres_coupe?.octets_en_plus ?? 0;
+const enPlus = nom => coupe(nom).octets_en_plus ?? 0;
 /** Le triangle (s, d, z par sommet) est-il dans cette photo ? Baie : [s0, s1, z0, z1, plan] ; joue : [s, côté qu'elle regarde, avant, plan, z0, z1]. */
 const dans = (b, q) => q.every(r => b.length === 6 ? Math.abs(r[0] - b[0]) < 0.03 && entre(r[1], b[2], b[3]) && entre(r[2], b[4], b[5]) : Math.abs(r[1] - b[4]) < 0.02 && entre(r[0], b[0], b[1]) && entre(r[2], b[2], b[3]));
 /** Un paquet de lieu décodé : son document et ses tableaux. */
@@ -117,6 +118,10 @@ describe('T758 : la devanture simple suit la HD', () => {
     it('sa source rend le lieu d\'avant ses photos, à l\'octet près', () => {
       const s = avantPhotos(z.nom, ouvrir(texte(z))); expect(sha(s.texte, s.b)).toBe(s.sha256);
       expect(s.doc.simple).toBeUndefined(); expect([...s.gardes.keys()].includes('tex/boutiques'), 'sans boutique photographiée (Mathurins, T1063), la feuille est celle du bâti').toBe(aLaMain(z).length + photographiees(z).length > 0);
+    });
+
+    it.runIf(coupe(z.nom).octets_en_moins !== undefined)('le lieu tient sous la limite abaissée par sa fiche (T1290)', () => {
+      const moins = coupe(z.nom).octets_en_moins; expect(moins).toBeGreaterThan(0); expect(texte(z).length).toBeLessThanOrEqual(e.avant.octets - moins);
     });
 
     // T962 (propriétaire, 30 déc.) : 50 Ko de plus par lot de trois boutiques, rue Tronchet seulement, à partir de la dixième ; ailleurs, rien

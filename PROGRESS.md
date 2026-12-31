@@ -12365,3 +12365,15 @@ Vitest entier, après la fusion de `main` c7b61fa2c : 800 fichiers verts et 1 sa
 ## B1672 : « aucun objet créé par image » (t1230) rouge par à-coups
 
 Artefact de mesure, pas une allocation du jeu : voir `docs/domaines/tests/histoire/vitest.md`. Mesuré : avant 1 échec sur 12 passages du fichier (deux à la fois) ; après 20 sur 20 verts. Une allocation injectée dans l'empoignade fait échouer l'essai, seul et en fichier entier : un objet par image (6 sur 6), un par cycle du geste (6 sur 6). Non lancés : vitest entier, essais de rendu.
+
+## T1290 : rue d'Amsterdam, la vue de loin des boutiques automatiques (31 décembre)
+
+Résultat, chiffres et limites : `docs/lieux/devantures-hd.md`, « Les boutiques posées automatiquement aussi ». Ici, ce qui a été essayé.
+
+- `lire_hd` lit un châssis `vcFlat` sans uv comme un atlas de teintes ; les cartes d'une `auto` sont retrouvées par `pres_auto.regle_de`.
+- Première photo environ 1,4 fois trop sombre : mesuré avec une texture blanche des deux côtés, d'où `CLARTE`.
+- Portes noyées à dix texels par mètre : plats du vantail HD reposés en relief, sous la hauteur de la façade (`t995`).
+- Photos du trottoir au soleil d'abord mises dans la maille à l'ombre, comme Land&Donkeys : un appel de plus dans chaque vue de face. Remises dans leur maille, avec un gain mesuré sur cinq boutiques. Appels relevés sur 60 poses : mêmes nombres, à 1 ou 2 près dans les deux sens, l'écart entre deux passages du même paquet.
+- Premier paquet 2 596 octets au-dessus de la v21, alors que l'outil le disait plus léger que le lieu sans photo : la clé `octets_en_moins` (4 408).
+- Outil : 47 s pour refaire le lieu.
+- Non faits : temps d'image, essais de rendu autres que la mesure de l'échange, iPhone.
