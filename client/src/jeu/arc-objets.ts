@@ -152,8 +152,12 @@ export interface ObjetsArc {
   mesures(): { epaules: Float32Array; triangles: number; appels: number; corps: THREE.Mesh; prises: THREE.Mesh; halo: THREE.Mesh };
 }
 
+/** Un seul exemplaire, à l'identité : un maillage simple et lisse ferait lier un programme de plus au chargement, le décor n'en a qu'en instances. */
+const seul = (g: THREE.BufferGeometry, m: THREE.Material): THREE.InstancedMesh => { const o = new THREE.InstancedMesh(g, m, 1); o.setMatrixAt(0, new THREE.Matrix4()); return o; };
 export function creerObjetsArc(scene: THREE.Scene, people: Pick<People, 'os'>): ObjetsArc {
   const mat = aoSol(new THREE.MeshLambertMaterial({ vertexColors: true }), undefined, SANS_BRUIT); mat.name = 't1282';
+  // le programme déjà lié du décor lisse en instances, dans sa variante ordinaire : même texte. Jamais inscrit à la trame, qui trouerait le sac et la voile entre l'œil et le joueur
+  mat.userData.devant = false; const cle = mat.customProgramCacheKey; mat.customProgramCacheKey = function () { return cle.call(this) + '|devant'; };
   const parts = [gabaritSac(), gabaritVoile(), gabaritFils(), gabaritToile()], ecl = gabaritEclats(), NV = parts.reduce((s, g) => s + g.n, 0), total = NV * PLACES + ecl.n;
   const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), col = new Float32Array(total * 3), idx: number[] = [], M: Morceau[] = [], I: Morceau[] = [];
   const pose = (g: Gabarit, d: number): void => { col.set(g.col, d * 3); const i0 = idx.length; for (const q of g.idx) idx.push(q + d); I.push({ debut: i0, n: g.idx.length }); M.push({ debut: d, n: g.n }); };
@@ -161,7 +165,7 @@ export function creerObjetsArc(scene: THREE.Scene, people: Pick<People, 'os'>): 
   pose(ecl, 0); for (let p = 0, d = ecl.n; p < PLACES; p++) for (const g of parts) { pose(g, d); d += g.n; }
   const geo = new THREE.BufferGeometry(), A = [pos, nor, col].map(a => new THREE.BufferAttribute(a, 3)); A[0].setUsage(THREE.DynamicDrawUsage); A[1].setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('position', A[0]); geo.setAttribute('normal', A[1]); geo.setAttribute('color', A[2]); const ind = new Uint16Array(idx); geo.setIndex(new THREE.BufferAttribute(ind, 1));
-  const corps = new THREE.Mesh(geo, mat); corps.name = 't1282-corps'; corps.frustumCulled = false; corps.matrixAutoUpdate = false; corps.visible = false; scene.add(corps);
+  const corps = seul(geo, mat); corps.name = 't1282-corps'; corps.frustumCulled = false; corps.matrixAutoUpdate = false; corps.visible = false; scene.add(corps);
   // un morceau est à dessiner, à éteindre (ramené en un point, une fois) ou déjà éteint
   const vif = new Uint8Array(M.length), prise = new Uint8Array(PLACES);
   const eteindre = (m: number): void => { if (!vif[m]) return; vif[m] = 0; pos.fill(0, M[m].debut * 3, (M[m].debut + M[m].n) * 3); };
@@ -259,7 +263,7 @@ export function creerObjetsArc(scene: THREE.Scene, people: Pick<People, 'os'>): 
   let pg = new THREE.BufferGeometry(), np = 0, xyz0 = new Float32Array(0), nrm = new Float32Array(0), pos0 = new Float32Array(0), vise = -1;
   // T1284 : les marques se lisent aussi sur la face à l'ombre (jouée, la craie y devenait grise sur gris) : un peu de lumière propre, même programme
   const pmat = aoSol(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x4a4842 }), undefined, SANS_BRUIT); pmat.name = 't1284-prises';
-  const pmesh = new THREE.Mesh(pg, pmat); pmesh.name = 't1282-prises'; pmesh.visible = false; pmesh.matrixAutoUpdate = false; pmesh.frustumCulled = false; scene.add(pmesh);
+  const pmesh = seul(pg, pmat); pmesh.name = 't1282-prises'; pmesh.visible = false; pmesh.matrixAutoUpdate = false; pmesh.frustumCulled = false; scene.add(pmesh);
   // mêmes attributs et réglages que la lueur des cabines (couleur à quatre canaux, normales gardées) : même programme ; mélange ordinaire, l'ajout ne se verrait pas sur la pierre au soleil
   const hn = 20, hp: number[] = [], hc: number[] = [], hno: number[] = [], hi: number[] = [];
   [[0, 0], [0.62, 0.05], [0.8, 0.85], [1, 0]].forEach(([r, al], a) => { for (let e = 0; e < hn; e++) { const t = e / hn * Math.PI * 2; hp.push(Math.cos(t) * r * 0.27, Math.sin(t) * r * 0.21, 0); hno.push(0, 0, 1); hc.push(1, 0.55, 0.06, al); const n = (e + 1) % hn, o = a * hn; if (a) hi.push(o - hn + e, o + e, o + n, o - hn + e, o + n, o - hn + n); } });

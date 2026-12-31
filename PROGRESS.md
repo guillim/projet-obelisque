@@ -12407,6 +12407,7 @@ Surface pour T1284, coûts et limites : `docs/domaines/jeu/arc.md`, « Drawing �
 - **Temps d'image** contre 969f35f3d, rendu logiciel. Six paires : pied de l'Arc -2,4 %, face à l'Arc +3,7 %, avenue George-V -3,3 % (page réduite à `georgev` et `etoile`, B1706) ; place, `oeil-ile` +6,2 % et `depart` +11,5 %, au-dessus de la limite, donc repris à 16 paires : +1,1 % et -0,5 % (témoin, l'ancienne page contre elle-même : -0,2 %).
 - **Page** : 5 157,05 à 5 245,54 ko (+88,5 ; gzip +40,1), T1281 à T1284 réunis.
 - **Non fait** : partie avec un serveur et un second joueur, vitest entier, essais de rendu, sons écoutés, iPhone.
+- **Programmes au chargement** : 130, puis 127 comme `main` (4 241 452 caractères). Les trois de trop : sac et voile, prises tramées, prises ordinaires, trois maillages simples et lisses. Remède : maillages instanciés d'un seul exemplaire ; rien n'est remis au jeu, donc pas d'à-coup au premier usage.
 
 ## T1283 : la terrasse de l'Arc et Paris vu d'en haut (31 décembre)
 
