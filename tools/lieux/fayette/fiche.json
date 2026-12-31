@@ -2,7 +2,7 @@
   "//": "T651. Rue La Fayette, d'`opera` à la coupe de `peletier` (s 311). Dessin dans le repère de la rue (y = la rue, x vers le sud-est). `aire` se règle dans `style.aire`.",
   "rang": 30,
   "paquet": {
-    "version": 17,
+    "version": 20,
     "constructeur": "brouillon",
     "releve": {
       "bbox": [
@@ -850,6 +850,30 @@
       },
       "repli": {
         "nom": "opera",
+        "garder": [
+          [
+            [
+              444.5,
+              1101.0
+            ],
+            [
+              450.0,
+              1099.0
+            ],
+            [
+              461.0,
+              1108.0
+            ],
+            [
+              460.0,
+              1117.0
+            ],
+            [
+              444.5,
+              1117.0
+            ]
+          ]
+        ],
         "zone": [
           -75,
           -115,
@@ -903,6 +927,16 @@
             ]
           ],
           "haut": 25.0
+        },
+        {
+          "genre": "voisin",
+          "dans": [
+            [
+              50.0,
+              12.0
+            ]
+          ],
+          "haut": 22.7
         }
       ],
       "fronts_au_voisin": [
@@ -974,6 +1008,18 @@
     }
   },
   "catalogue": {
+    "solidesVoisins": [
+      {
+        "x": 448.6,
+        "y": 1153.6,
+        "hw": 1.4,
+        "hh": 1.4,
+        "z": 3.3,
+        "ca": 0.9694,
+        "sa": 0.2453,
+        "plein": true
+      }
+    ],
     "octetsMax": 2097152,
     "fermeture": "barriere",
     "porte": -2,

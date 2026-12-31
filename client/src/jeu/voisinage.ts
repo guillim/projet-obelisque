@@ -43,3 +43,8 @@ export function quelquunPres(x: number, y: number, r: number): boolean {
   for (let i = 0; i < nG; i += 2) if (hypot(gens[i] - x, gens[i + 1] - y) < r) return true;
   return false;
 }
+/** T1120, regard levé : quelque chose de solide, haut ou bas, se trouve-t-il entre le joueur (x, y) et la caméra (kx, ky), là où elle descendrait ? */
+export function derriereGene(x: number, y: number, kx: number, ky: number): boolean {
+  const L = hypot(kx - x, ky - y), ux = (kx - x) / (L || 1), uy = (ky - y) / (L || 1); autourDe(x, y, L);
+  for (let d = Math.min(0.8, L); ; d = Math.min(L, d + 0.35)) { if (solidePres(x + ux * d, y + uy * d, 0.3)) return true; if (d >= L) return false; }
+}

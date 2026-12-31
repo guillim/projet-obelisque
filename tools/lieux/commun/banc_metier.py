@@ -1,6 +1,8 @@
 """T776 (docs/lieux/devantures-hd.md, « Un métier sans adresse ») : les boutiques de démonstration d'un métier, derrière une devanture neutre.
 
   python3 tools/lieux/commun/banc_metier.py [<métier>...] [--json]     # sans navigateur ni adresse : mesures et défauts, code 1 s'il y en a
+  python3 tools/lieux/commun/banc_metier.py --sonde [<métier>...]      # quelques secondes : la sonde (`sonde_metier.py`) sur `DEMOS` et `MODELE`
+  python3 tools/lieux/commun/banc_metier.py --adresse [<lieu> [<clé>]] # la sonde sur ce que pose une vraie adresse, sinon sur toutes
 
 Le module du métier (`metier_<nom>.py`) les déclare dans `DEMOS` : {'etroite': …, 'large': …}, chacune avec `largeur` (m), `salle` (les arguments
 de sa `salle`), `pieces` (comme `MODELE`), et au besoin `porte` (s0, s1) et `lampes`. Le banc photo (`client/test/banc-metier.mjs`) les pose sur
@@ -13,6 +15,7 @@ sys.path[:0] = [ICI, os.path.join(ICI, '..', '..', 'map')]
 import etalages_pres as E
 import fiches
 import pres_paquets as PP
+import sonde_metier as SO
 from devanture_pres import Atelier
 from etalages_pres import SOL
 
@@ -56,6 +59,40 @@ def recette(M, demo, haut):
         A.cuire = cuire_puis_decaler; return A
     return f
 
+# ---------------------------------------------------------------- la sonde (T850, B1230 ; `sonde_metier.py`)
+def monter(M, q, dehors=True):
+    """La boutique `q` (une de `DEMOS`, ou le modèle) dans l'atelier, à sa largeur, sans lumière."""
+    A = Atelier('banc', (0, 0), (q['largeur'], 0), MATIERES, {}, (), M.AMBIANCE, M.CHAUD, metier=M.palette(), taille=(592, 200), y0=0, libres=((512, 0, 592, 200),))
+    E.voiles(A); M.salle(A, **q['salle']); M.poser(A, q['pieces'])
+    if dehors: devanture(A, q.get('porte'), 0, 3.5)
+    return A
+
+
+def sonder(M, q, dehors=True): return SO.sonder(M, monter(M, q, dehors), [q['porte']] if dehors and q.get('porte') else [])
+
+
+def sonder_adresse(lieu, cle):
+    """[phrase] : la même sonde sur ce que la recette d'une adresse (`tools/lieux/<lieu>/pres.py`) pose vraiment, sans rien cuire ni écrire."""
+    p = next(q for q in fiches.fiches()[lieu]['paquet']['pres'] if q['cle'] == cle); portes, vraie = [], E.porte
+    def porte(A, s0, s1, *a, **o): portes.append((s0, s1)); return vraie(A, s0, s1, *a, **o)
+    E.porte = porte
+    try: A = PP.charger(lieu).RECETTES[cle][0](*PP.coins(p))
+    finally: E.porte = vraie
+    return SO.sonder(PP.importlib.import_module('metier_' + p['metier']), A, portes)
+
+
+def adresses(lieu=None, cle=None):
+    """[(lieu, clé)] : les devantures HD qui portent un métier ; tous les lieux si `lieu` est vide."""
+    l = [(n, p['cle']) for n, f in sorted(fiches.fiches().items()) for p in f.get('paquet', {}).get('pres', ()) if p.get('metier') and lieu in (None, n) and cle in (None, p['cle'])]
+    if not l: raise SystemExit('aucune devanture HD de métier : %s' % ' '.join(x for x in (lieu, cle) if x))
+    return l
+
+
+def sonder_metier(nom):
+    """{'etroite', 'large', 'modele' : [phrase]}"""
+    M = PP.importlib.import_module('metier_' + nom)
+    return {**{c: sonder(M, q) for c, q in M.DEMOS.items()}, 'modele': sonder(M, dict(largeur=M.L, salle=getattr(M, 'SALLE', {}), pieces=M.MODELE), False)}
+
 
 def mesurer(nom):
     """{'metier': …, 'demos': {clé: chiffres}, 'defauts': [phrases]} : tout ce que le métier doit tenir, sans rien écrire."""
@@ -92,6 +129,7 @@ def mesurer(nom):
         if r['dedans'] > DEDANS: defaut('%s : %d triangles dedans, au plus %d' % (cle, r['dedans'], DEDANS))
         if total > PP.TRIANGLES: defaut('%s : %d triangles, au plus %d' % (cle, total, PP.TRIANGLES))
         if gpu > PP.TEXTURES: defaut('%s : %.2f Mio de textures, au plus 4' % (cle, gpu / 1048576))
+        for l in sonder(M, q) if total <= PP.TRIANGLES else (): defaut('%s : %s' % (cle, l))                         # la boutique modèle, jamais vue, n'est dite que par --sonde
         if len(octets) > PP.OCTETS: defaut('%s : %d octets, au plus %d' % (cle, len(octets), PP.OCTETS))
     if len(vues) == 2 and vues[0] == vues[1]: defaut('les deux démonstrations ont le même agencement')
     return d
@@ -105,7 +143,17 @@ def dire(nom, d):
 
 
 if __name__ == '__main__':
-    noms = [a for a in sys.argv[1:] if a != '--json'] or fiches.modules_metiers()
+    if '--adresse' in sys.argv:
+        vus = {'%s %s' % q: sonder_adresse(*q) for q in adresses(*[a for a in sys.argv[1:] if not a.startswith('--')])}
+        if '--json' in sys.argv: print(json.dumps(vus, ensure_ascii=False))
+        else: [print('%s : %s' % (n, 'rien' if not l else '%d défaut(s)' % len(l)), *l, sep='\n  ') for n, l in vus.items()]
+        sys.exit(any(vus.values()))
+    noms = [a for a in sys.argv[1:] if a not in ('--json', '--sonde')] or fiches.modules_metiers()
+    if '--sonde' in sys.argv:
+        vus = {n: sonder_metier(n) for n in noms}
+        if '--json' in sys.argv: print(json.dumps(vus, ensure_ascii=False))
+        else: [print('%s, %s : %s' % (n, c, 'rien' if not l else '%d défaut(s)' % len(l)), *l, sep='\n  ') for n, d in vus.items() for c, l in d.items()]
+        sys.exit(any(l for d in vus.values() for l in d.values()))
     tous = {n: mesurer(n) for n in noms}
     if '--json' in sys.argv: print(json.dumps(tous, ensure_ascii=False))
     else: [dire(n, d) for n, d in tous.items()]

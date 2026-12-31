@@ -142,6 +142,7 @@ def verifier_pres(tous):
             if not set(CHAMPS_PRES[:-2]) <= set(p) or not re.fullmatch(r'[a-z0-9]+', p['cle']) or p['demi'] <= 0 or abs(p['nx'] ** 2 + p['ny'] ** 2 - 1) > 1e-4:
                 raise SystemExit('%s : une entrée de `paquet.pres` a cle (a-z, 0-9), version, x, y, nx, ny (normée), demi > 0 : %s' % (nom, p))
             if 'aPart' in p and 'metier' in p: raise SystemExit('%s : %s est un intérieur à part (`aPart`) et a encore `metier` : le retirer, tout doit être dans son paquet' % (nom, p['cle']))
+            if p.get('auto') and 'aPart' in p: raise SystemExit('%s : %s est un intérieur à part : la pose automatique (`auto`) n\'y touche pas' % (nom, p['cle']))
             if 'aPart' in p and not (p['aPart'].get('demande') and p['aPart'].get('date')): raise SystemExit('%s : %s : `aPart` dit la demande du propriétaire (`demande`) et sa date (`date`)' % (nom, p['cle']))
             if p.get('metier', next(iter(connus))) not in connus: raise SystemExit('%s : métier inconnu : %s (tools/lieux/commun/metiers.json)' % (nom, p['metier']))
 

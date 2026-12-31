@@ -72,15 +72,16 @@ def marigny(R):
         Q = lambda t, d, z: (a[0] + (b[0] - a[0]) * t + n[0] * d, a[1] + (b[1] - a[1]) * t + n[1] * d, z); F = lambda t0, t1, z0, z1, d, c, q=1.0: R.plan([Q(t0, d, z0), Q(t1, d, z0), Q(t1, d, z1), Q(t0, d, z1)], c, (*n, 0), q)
         F(0, 1, 0, h, 0, BLANC); F(-0.02, 1.02, h - 0.9, h, 0.55, BLANC); R.plan([Q(0, 0, h - 0.9), Q(1, 0, h - 0.9), Q(1, 0.55, h - 0.9), Q(0, 0.55, h - 0.9)], OMBRE, (0, 0, -1)); R.plan([Q(0, 0.55, h), Q(1, 0.55, h), Q(0.8, -3, h), Q(0.2, -3, h)], GRIS, (0, 0, 1))
         R.plan([Q(0, 0, h), Q(1, 0, h), (0.36 * b[0], 0.36 * b[1], 18.4), (0.36 * a[0], 0.36 * a[1], 18.4)], GRIS, (*n, 2), 0.94 + 0.06 * (k % 2))
-        if not vu: continue
-        F(0, 1, 7.6, 8.0, 0.3, CLAIRE); F(0, 1, h - 1.6, h - 1.3, 0.12, OMBRE)
+        F(0, 1, 7.6, 8.0, 0.3 if vu else 0.1, CLAIRE); F(0.1, 0.9, 8.9, h - 2.3, 0.08, PIERRE)      # bandeau et table lisse du mur aveugle, sur les douze pans
+        for t in (0.2, 0.5, 0.8): F(t - 0.07, t + 0.07, 4.9, 6.9, 0.05, (70, 76, 80))
+        if not vu: continue                                                          # T855 : les trois pans de l'ouest, vus du Rond-Point, sans pilastres ni auvents
+        F(0, 1, h - 1.6, h - 1.3, 0.12, OMBRE)
         for t in (0.0, 0.93): F(t, t + 0.07, 0, h - 1.6, 0.16, CLAIRE)
-        for t in (0.2, 0.5, 0.8): F(t - 0.07, t + 0.07, 4.9, 6.9, 0.05, (70, 76, 80)); F(t - 0.1, t + 0.1, 6.9, 7.15, 0.2, CLAIRE)
-        F(0.1, 0.9, 8.9, h - 2.3, 0.08, PIERRE)                                      # table lisse du mur aveugle
+        for t in (0.2, 0.5, 0.8): F(t - 0.1, t + 0.1, 6.9, 7.15, 0.2, CLAIRE)
         if k in (0, 1, 11): continue
         F(0.08, 0.92, 0, 3.0, 0.06, (52, 50, 48))
         for i in range(8): t0, t1 = 0.08 + 0.105 * i, 0.08 + 0.105 * (i + 1); R.plan([Q(t0, 0.1, 3.9), Q(t1, 0.1, 3.9), Q(t1, 2.6, 2.9), Q(t0, 2.6, 2.9)], (228, 226, 220) if i % 2 else (112, 112, 114), (*n, 2))
-    R.prisme(0, 0, 8.2, 8.0, 18.2, 20.0, 12, BLANC); dome(R, 0, 0, 8.4, 20.0, 2.6, GRIS, 12, 2, None); R.prisme(0, 0, 0.9, 0.05, 22.4, 25.0, 6, GRIS)
+    R.prisme(0, 0, 8.2, 8.0, 18.2, 20.0, 12, BLANC); dome(R, 0, 0, 8.4, 20.0, 2.6, GRIS, 12, 2, None); R.prisme(0, 0, 0.9, 0.05, 22.4, 25.0, 4, GRIS)
     # entrée vers l'avenue de Marigny : quatre pilastres, trois hautes baies, fronton, auvent de verre
     x0, x1, w, hc = 19.0, 31.4, 10.4, 9.4; R.bloc(x0, -w, x1, w, 0, hc, BLANC, 'sne'); R.bloc(x0, -w - 0.4, x1 + 0.4, w + 0.4, hc, hc + 0.9, CLAIRE, 'hbsne')
     for y in (-w + 0.6, -3.6, 3.6, w - 0.6): R.bloc(x1, y - 0.5, x1 + 0.3, y + 0.5, 0, hc, CLAIRE, 'sne')

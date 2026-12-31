@@ -1,5 +1,7 @@
 """Pièces de voirie (sorties de la rue Royale en T363) : bouche de métro, édicule, trémie de parc souterrain, cônes à chaînes. Pièces droites :
 ailleurs, les dessiner dans un `Repere` (repere.py)."""
+import math
+
 from mobilier_rue import VERT
 from zones_outils import SLAB_H
 
@@ -49,6 +51,12 @@ def rampe(F, solide, rx0, rx1, ry0, ry1, ryc, pierre=(186, 180, 168)):
         F.bloc(xa, ry1 - 0.45, xb, ry1 - 0.35, 0.92, 1.02, (196, 44, 40) if j % 2 == 0 else (236, 234, 226), 'hbsn')
     solide((rx0 + rx1) / 2, (ry0 + ry1) / 2, (rx1 - rx0) / 2, (ry1 - ry0) / 2, 'zone-kiosque', 2.6)
 
+
+
+def bateau(F, x0, x1, y, z, saillie=0.7, aile=0.5, granit=(172, 168, 158)):
+    """T1022 (B651) : bordure abaissée devant une voie de service : un plan de granit de la dalle (hauteur `z`, bord en `y`) à la chaussée, au nord, et ses deux ailes."""
+    F.plan([(x0, y, z), (x1, y, z), (x1, y + saillie, 0.015), (x0, y + saillie, 0.015)], granit, (0, z / math.hypot(z, saillie), saillie / math.hypot(z, saillie)))
+    for x, s in ((x0, -1), (x1, 1)): F.plan([(x, y, z), (x, y + saillie, 0.015), (x + s * aile, y, 0.015)], granit, (s * 0.25, 0.2, 0.95), 0.94)
 
 def chaines(F, solide, cone, x, y0, y1, pas=3.0, passage=5.0):
     """T282 : cônes de béton blanc reliés par des chaînes le long de x, de y0 à y1 : par groupes de quatre, un solide par groupe (la chaîne

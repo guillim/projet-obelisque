@@ -1,0 +1,14 @@
+{
+ "//": "Écrit par lieu.py colonnade --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [1461, -39, 1591, 161],
+ "liste": [
+  {"osm": "r538908", "nom": "Quartier Jeunes", "genre": "classé", "x": 1591, "y": 102, "dist": 2, "vu": "oui", "facade": 94, "rang": 1},
+  {"osm": "w53770908", "nom": "Église Saint-Germain l'Auxerrois", "genre": "culte", "x": 1620, "y": 46, "dist": 5, "vu": "oui", "facade": 147, "rang": 1},
+  {"osm": "w200452261", "nom": "Beffroi de Saint-Germain l'Auxerrois", "genre": "ouvrage", "x": 1586, "y": 68, "dist": 0, "vu": "oui", "facade": 30, "rang": 2},
+  {"osm": "n1601500202", "nom": "Édicule Guimard", "genre": "œuvre", "x": 1537, "y": 157, "dist": 0, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n1871186494", "nom": "Camp de César", "genre": "monument", "x": 1553, "y": 45, "dist": 0, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n8458628895", "nom": "Hautes Herbes", "genre": "œuvre", "x": 1554, "y": 64, "dist": 0, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n8629879559", "nom": "monument", "genre": "monument", "x": 1554, "y": 98, "dist": 0, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n4249899936", "nom": "Musée en Herbe", "genre": "musée", "x": 1644, "y": 136, "dist": 27, "vu": "oui", "facade": 36, "rang": 2},
+  {"osm": "n3396586046", "nom": "hôtel", "genre": "hôtel", "x": 1614, "y": 11, "dist": 20, "vu": "non", "facade": 8, "rang": 3}
+ ]
+}

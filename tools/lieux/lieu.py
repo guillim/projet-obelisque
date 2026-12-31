@@ -2,6 +2,7 @@
 """Une seule entrée pour un lieu (T362, docs/lieux/fiche.md) : relevé, construction, catalogue, compte rendu.
 
   python3 tools/lieux/lieu.py <nom>... [--releve]       # reconstruit les paquets et shared/lieux/ (--releve : retélécharge d'abord) ; plusieurs noms : de front, l'enfant avant le parent (T717)
+  python3 tools/lieux/lieu.py <nom>... --essai          # T1043 : bâtit pour voir ; `lieu.py --remettre` rend ensuite fiche, catalogue et paquets comme avant
   python3 tools/lieux/lieu.py <nom>... --tours          # recommence ceux qui ont lu un paquet changé depuis, jusqu'à ce que plus rien ne bouge
   python3 tools/lieux/lieu.py <nom> --nouveau --style rue|boulevard|jardin --cadre x0,x1,y0,y1 [--porte x,y,nx,ny] [--releve]
   python3 tools/lieux/lieu.py <nom> --annexes            # T600 : ne refait que les annexes, sur le paquet déjà construit
@@ -18,6 +19,7 @@ import argparse, json, os, subprocess, sys, tempfile
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ICI, 'commun'))
 sys.path.insert(0, os.path.join(ICI, '..', 'map'))
+import essai as E  # noqa: E402
 import fiches as F  # noqa: E402
 import tournee as T  # noqa: E402
 
@@ -53,7 +55,7 @@ def nouveau(nom, cadre, porte, style, hauteur):
            'carte': {'noms': [[nom.replace('-', ' ').capitalize(), round((cadre[0] + cadre[1]) / 2), round((cadre[2] + cadre[3]) / 2)]], **({'jardin': True} if style == 'jardin' else {})}}
     if s.get('murs'): cat['murs'] = s['murs']
     fiche = {'//': 'Brouillon de lieu.py --nouveau : `aire`, `voile`, `coiffes`, `ecran` sont réécrits à chaque construction, sauf ceux que nomme `style.main`.', 'rang': rang,
-             'paquet': {'version': 1, 'constructeur': 'brouillon', 'releve': {'bbox': bbox(cadre), 'cadre': cadre, 'opencities': True}, 'style': {'genre': style, 'gorge': s['gorge'], 'hauteur': hauteur, **({} if style == 'jardin' else {'maisons': True})}},
+             'paquet': {'version': 1, 'constructeur': 'brouillon', 'releve': {'bbox': bbox(cadre), 'cadre': cadre, 'opencities': True}, 'style': {'genre': style, 'gorge': s['gorge'], 'hauteur': hauteur, **({} if style == 'jardin' else {'maisons': True, 'flancs': True})}},
              'catalogue': {**cat, 'remplace': s['remplace']}}
     os.makedirs(os.path.dirname(f), exist_ok=True)
     open(f, 'w', encoding='utf-8').write(json.dumps(fiche, ensure_ascii=False, indent=2) + '\n')
@@ -77,6 +79,14 @@ def lancer(*args, journal=None, sortie=None):
     subprocess.run([sys.executable, os.path.join(CARTE, args[0]), *args[1:]], check=True, env=env, stdout=sortie, stderr=sortie and subprocess.STDOUT)
 
 
+def commande_releve(nom, tous):
+    """Quel script retélécharge le relevé d'un lieu : celui de l'extrait qu'il lit (`releve_de`, T556, B1311)."""
+    source = tous[nom]['paquet'].get('releve_de', nom)
+    # la rue Royale lit l'extrait OpenStreetMap brut ; les autres lieux, le relevé complet de releves.py
+    if 'osm_bbox' in tous[source]['paquet']: return ['zones.py', source, '--fetch']
+    return ['releves.py', source, '--dossier', os.path.join(CARTE, 'data'), '--fetch']
+
+
 def de_front():
     """Combien de constructions à la fois : les cœurs libres, et ce que tient la mémoire libre."""
     n = F.coeurs()
@@ -84,7 +94,7 @@ def de_front():
     return max(1, n)
 
 
-def batir(noms, tours=1, annexes=False, pres=False, refaire=(), accepter=False):
+def batir(noms, tours=1, annexes=False, pres=False, refaire=(), accepter=False, essai=False):
     """T717 : construit les lieux (paquet, puis annexes de passage : T600) et refait `shared/lieux/` une seule fois."""
     tous = F.fiches(); noms = T.ordre(noms, tous)
     for n in noms: F.verifier_a_part(n, tous[n], refaire, accepter)      # T749 : avant d'écrire quoi que ce soit
@@ -97,6 +107,7 @@ def batir(noms, tours=1, annexes=False, pres=False, refaire=(), accepter=False):
                 if not annexes and not pres: lancer('zones.py', n, journal=journal(n), sortie=f)
                 if tous[n]['paquet'].get('annexes') and not pres: lancer(os.path.join(ICI, 'commun', 'annexe.py'), n, journal=journal(n), sortie=f)
                 if tous[n]['paquet'].get('pres'): lancer(os.path.join(ICI, 'commun', 'pres_paquets.py'), n, *([] if pres else ['--coupe']), *('--refaire-a-part=' + c for c in refaire), *(['--accepter-les-changements'] if accepter else []), journal=journal(n), sortie=f)      # T737 : la découpe des annexes vient d'ôter celle des devantures
+                elif not pres: lancer(os.path.join(ICI, 'commun', 'pres_auto.py'), n, '--ouvrir', sortie=f)      # B1477 : ses murs cachés qui traversent une boutique posée chez un voisin ; `pres_paquets` le fait lui-même
                 return True
             except subprocess.CalledProcessError: return False
             finally:
@@ -106,17 +117,21 @@ def batir(noms, tours=1, annexes=False, pres=False, refaire=(), accepter=False):
                                   T.liens(noms, tous), un, lus, lambda: T.etat([F.LIEUX, F.SORTIE]), de_front(), tours, lambda q: print(q, flush=True))
     if rates: raise SystemExit('échec : %s' % ', '.join(rates))
     F.generer()
-    if reste: print('\nà refaire, ou relancer avec --tours (un paquet ou une fiche lus ont changé depuis) : %s' % ', '.join(reste))
+    if reste and not essai: print('\nà refaire, ou relancer avec --tours (un paquet ou une fiche lus ont changé depuis) : %s' % ', '.join(reste))
     return reste
 
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument('noms', nargs='*', metavar='nom'); a.add_argument('--tours', action='store_true'); a.add_argument('--releve', action='store_true'); a.add_argument('--nouveau', action='store_true'); a.add_argument('--catalogue', action='store_true'); a.add_argument('--notables', action='store_true'); a.add_argument('--annexes', action='store_true'); a.add_argument('--pres', action='store_true'); a.add_argument('--metier', metavar='metier'); a.add_argument('--refaire-a-part', action='append', default=[], metavar='cle'); a.add_argument('--accepter-les-changements', action='store_true')
+    a.add_argument('noms', nargs='*', metavar='nom'); a.add_argument('--tours', action='store_true'); a.add_argument('--releve', action='store_true'); a.add_argument('--nouveau', action='store_true'); a.add_argument('--catalogue', action='store_true'); a.add_argument('--notables', action='store_true'); a.add_argument('--annexes', action='store_true'); a.add_argument('--pres', action='store_true'); a.add_argument('--metier', metavar='metier'); a.add_argument('--refaire-a-part', action='append', default=[], metavar='cle'); a.add_argument('--accepter-les-changements', action='store_true'); a.add_argument('--essai', action='store_true'); a.add_argument('--remettre', action='store_true')
     liste = lambda s: [float(v) for v in s.split(',')]
     a.add_argument('--cadre', type=liste); a.add_argument('--porte', type=liste); a.add_argument('--hauteur', type=float, default=20.0); a.add_argument('--style', choices=('rue', 'boulevard', 'jardin'), default='rue')
     o = a.parse_args()
     if o.catalogue: F.generer(); return
+    if o.remettre:
+        if len(sys.argv) != 2: a.error('--remettre : seul, il sait ce que l\'essai a changé')
+        E.remettre(); return
+    if o.essai and (o.nouveau or o.metier or o.tours or o.refaire_a_part): a.error('--essai : avec des noms de lieux, --annexes ou --pres seulement')
     avant = F.versions()
     if o.metier:                                                                   # T758 : un dedans commun, et tous ses lieux, photos comprises
         if len(sys.argv) != 3: a.error('--metier <métier> : seul, il trouve ses lieux lui-même')
@@ -139,10 +154,7 @@ def main():
     for nom in o.noms:
         fiche = tous.get(nom) or a.error('lieu inconnu : %s' % nom)
         if o.releve:
-            # la rue Royale lit l'extrait OpenStreetMap brut ; les autres lieux, le relevé complet de releves.py
-            if 'osm_bbox' in fiche['paquet']: lancer('zones.py', nom, '--fetch')
-            elif 'releve_de' in fiche['paquet']: lancer('zones.py', fiche['paquet']['releve_de'], '--fetch')   # T556 : la Madeleine lit l'extrait de la rue
-            else: lancer('releves.py', nom, '--dossier', os.path.join(CARTE, 'data'), '--fetch')
+            lancer(*commande_releve(nom, tous))
     if o.nouveau:                                                                  # un premier jet laisse un quart des octets et des triangles aux passes de détail
         nom = o.noms[0]; lancer('zones.py', nom)
         for allege in range(1, 5):
@@ -152,9 +164,10 @@ def main():
             f = os.path.join(F.LIEUX, nom, 'fiche.json'); d = json.load(open(f, encoding='utf-8')); d['paquet']['style']['allege'] = allege
             open(f, 'w', encoding='utf-8').write(json.dumps(d, ensure_ascii=False, indent=2) + '\n'); lancer('zones.py', nom)
         print('premier jet : %d %% du plafond (%s), %d %% visés' % (100 * part_prise(nom, F.fiches()[nom])[0], part_prise(nom, F.fiches()[nom])[1], 100 * PREMIER_JET)); F.generer(); reste = []
+    elif o.essai: reste = E.essayer(lambda: batir(o.noms, 1, o.annexes, o.pres, essai=True))
     else: reste = batir(o.noms, TOURS if o.tours else 1, o.annexes, o.pres, o.refaire_a_part, o.accepter_les_changements)
     lourds, tous, ici = 0, F.fiches(), F.versions(); montees = ['%s v%d -> v%d' % (q, avant[q], v) for q, v in ici.items() if avant.get(q, v) != v]
-    print('\nversions montées : %s' % (' ; '.join(montees) + ' (`git add -A client/public/zones tools/lieux shared/lieux`)' if montees else 'aucune'))
+    print('\nversions montées : %s' % (' ; '.join(montees) + ' (%s)' % ('essai : `python3 tools/lieux/lieu.py --remettre` avant de commiter' if o.essai else '`git add -A client/public/zones tools/lieux shared/lieux`') if montees else 'aucune'))
     for nom in o.noms:
         paquet = os.path.join(F.SORTIE, F.nom_paquet(nom, tous[nom])); n, plafond = os.path.getsize(paquet), tous[nom]['catalogue']['octetsMax']; lourds += n > plafond
         print('\n%s : %s, %d octets sur %d%s' % (nom, os.path.relpath(paquet, F.RACINE), n, plafond, ' : AU-DESSUS DU PLAFOND' if n > plafond else ''))

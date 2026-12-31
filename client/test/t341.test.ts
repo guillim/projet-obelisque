@@ -17,7 +17,7 @@ import { makeProps } from '@shared/world';
 import { makeGrimpe } from '@shared/escalade';
 import { asseoirPlace, GENS_MARGELLES } from '@shared/comportements/margelles';
 import { chemin, placeLevee } from '@shared/comportements/lever';
-import { descente, leveeAssise, ASSISE_Z } from '@shared/siege';
+import { descente, descenteCote, leveeAssise, ASSISE_Z } from '@shared/siege';
 import { spontanePublic, PUBLIC_RESERVE } from '@shared/comportements/public-spontane';
 import { carVsCircle } from '@shared/car';
 import { CONCERT } from '@shared/comportements/concert-public';
@@ -141,8 +141,10 @@ describe('T341 : se lever sans passer à travers qui arrive', () => {
     // le trajet dessiné, du siège à sa place debout, ne me traverse pas non plus
     const moi = { x: s.x + c * 0.45, y: s.y + n * 0.45 }, dx = ou.x - siege.x, dy = ou.y - siege.y, av = dx * c + dy * n, tr = dy * c - dx * n;
     for (let u = 0; u <= 1; u += 0.05) {
-      const e = chemin(u, Math.abs(tr) > 0.05), a = av * (1 - e.kr), t = tr * (1 - e.kt);
-      expect(Math.hypot(siege.x + a * c - t * n - moi.x, siege.y + a * n + t * c - moi.y)).toBeGreaterThan(0.35);
+      // vérifié par placeLevee (chemin), puis tel qu'il est dessiné sur une margelle (descenteCote)
+      const e = chemin(u, Math.abs(tr) > 0.05), q = descenteCote(1.05, u);
+      for (const [kr, kt] of [[e.kr, e.kt], [q.recul, q.kt]]) { const a = av * (1 - kr), t = tr * (1 - kt);
+        expect(Math.hypot(siege.x + a * c - t * n - moi.x, siege.y + a * n + t * c - moi.y)).toBeGreaterThan(0.35); }
     }
   });
   it('personne devant : droit devant ; encerclé : pas de place', () => {
@@ -170,6 +172,20 @@ describe('T341 : descendre d\'une margelle', () => {
     expect(descente(1.05, 0.28).mains).toBeGreaterThan(0.9);
     expect([a.recul, a.assise, a.levee]).toEqual([0, 0, 0]);
     expect(descente(ASSISE_Z, 0.5).haute).toBe(false);
+  });
+  it('place prise devant : on glisse assis jusqu\'au bout, puis on descend droit devant ; jamais en biais dans l\'air', () => {
+    let a = descenteCote(1.05, 0); expect([a.kt, a.recul, a.assise]).toEqual([1, 1, 1]);
+    // 1,15 s à 60 images par seconde, la place à 0,7 m de côté
+    for (let f = 1; f <= 69; f++) { const b = descenteCote(1.05, f / 69);
+      if (a.levee - b.levee > 1e-6 || a.recul - b.recul > 1e-6) expect(b.kt).toBeLessThan(0.01);
+      expect(0.7 * (a.kt - b.kt)).toBeLessThan(0.045); expect(a.levee - b.levee).toBeLessThan(0.05); expect(a.recul - b.recul).toBeLessThan(0.05); a = b; }
+    expect([a.kt, a.recul, a.assise, a.levee]).toEqual([0, 0, 0, 0]);
+  });
+  it('la margelle est ronde : on glisse assis dessus, sans la quitter', () => {
+    const R = 7.2; for (const tr of [1.05, -2.8]) { let pire = 0;
+      for (let u = 0; u <= 0.4; u += 0.02) { const d = descenteCote(1.05, u, tr, R); pire = Math.max(pire, Math.abs(Math.hypot(R - d.creux, tr * (1 - d.kt)) - R)); }
+      expect(pire).toBeLessThan(1e-9); expect(descenteCote(1.05, 1, tr, R).creux).toBe(0); }
+    expect(descenteCote(1.05, 0.4, -2.8, R).creux).toBeGreaterThan(0.5);
   });
 });
 

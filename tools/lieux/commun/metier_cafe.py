@@ -20,7 +20,8 @@ MUR = 8.28                                                                      
 MURS = {'zinc': (0.0, 2.84), 'coffee': (2.84, 5.6), 'salon': (5.6, 8.28)}           # ce qui y est peint, de quel mètre à quel mètre ; un pan plus long repart en sens inverse
 TABLE, COMPTOIR, ASSISE = 0.74, 1.08, 0.45                                          # dessus d'une table, du comptoir et de la banquette, depuis le sol de la salle
 T, C = SOL + TABLE, SOL + COMPTOIR                                                  # les mêmes en `z` de la façade
-FOND = -PROF + 0.13                                                                 # `d` du milieu d'une pièce de mur
+FOND = -PROF + 0.13                                                                 # `d` du milieu d'une étagère de mur (et, dans `MODELE`, de toute pièce de mur : l'y changer changerait le paquet)
+PLAT = -PROF + 0.05                                                                 # celui d'une pièce plate : carte, cadre, horloge, journaux
 DALLE, CANNE, METRO = 26, 6, 21                                                     # en texels : carreau de sol (20 cm), brin de rotin (4,7 cm), carreau de métro (16 cm)
 
 # un intérieur à part les reprend dans son propre atlas (`{**MATIERES, …}`, `{**COULEURS, …}`, puis `peindre(A)`)
@@ -347,11 +348,11 @@ def plante_haute(A):
     for i, t in enumerate(T_):
         for k in range((9, 6, 6)[i]): q = 0.3 + 0.7 * k / (8, 5, 5)[i]; p = np.array(t[0]) * (1 - q) + np.array(t[2]) * q; a = 2.4 * k + i * 1.3; e = R.uniform(0.35, 0.9) if q < 0.9 else 1.6; l = R.uniform(0.17, 0.25); feuille_(A, p, p + (math.cos(a), math.sin(a), e), l, l * 0.5, 'c-feuille2' if q > 0.85 else 'c-feuille')
 def plante_tombante(A):
-    """Un pothos dans un pot blanc, à poser au bord d'une étagère ou du comptoir : ses tiges retombent de 45 cm."""
+    """Un pothos dans un pot blanc, le pot au ras du bord d'une étagère ou du comptoir (`d` = le bord − 0,085) : ses tiges passent devant et retombent de 45 cm."""
     R = random.Random(15); pot(A, 0, 0, 0, 0.075, 0.12, 'c-porcelaine')
     for k in range(6):
-        a = 0.3 + 0.52 * k; c = [0.45, 0.3, 0.4, 0.22, 0.36, 0.16][k]; x, y = 0.07 * math.cos(a), 0.07 * math.sin(a); P = [(x, y, 0.12), (x * 1.7, y * 1.7, 0.1), (x * 1.9, y * 1.8, 0.1 - c)]; deux(A, [P[1], P[2], (P[2][0] + 0.006, P[2][1], P[2][2]), (P[1][0] + 0.006, P[1][1], P[1][2])], 'c-feuille', (x, y, 0)); n = int(c / 0.085) + 1
-        for j in range(n): h = 0.1 - c * j / n; b = a + (0.8 if j % 2 else -0.8); p = np.array((x * 1.8, y * 1.75, h)); feuille_(A, p, p + (math.cos(b), math.sin(b), 0.1 if j < 1 else -0.6), R.uniform(0.06, 0.085), 0.05, 'c-feuille2' if R.random() < 0.45 else 'c-feuille')
+        a = 0.3 + 0.52 * k; c = [0.45, 0.3, 0.4, 0.22, 0.36, 0.16][k]; x, y = 0.07 * math.cos(a), 0.07 * math.sin(a); v = 0.105 + 0.03 * math.sin(a); P = [(x, y, 0.12), (x * 1.7, v, 0.1), (x * 1.9, v + 0.01, 0.1 - c)]; deux(A, [P[1], P[2], (P[2][0] + 0.006, P[2][1], P[2][2]), (P[1][0] + 0.006, P[1][1], P[1][2])], 'c-feuille', (x, y, 0)); n = int(c / 0.085) + 1
+        for j in range(n): h = 0.1 - c * j / n; b = a + (0.8 if j % 2 else -0.8); p = np.array((x * 1.8, v + 0.005, h)); feuille_(A, p, p + (math.cos(b), max(0.1, math.sin(b)), 0.1 if j < 1 else -0.6), R.uniform(0.06, 0.085), 0.05, 'c-feuille2' if R.random() < 0.45 else 'c-feuille')
     for k in range(6): a = 1.05 * k + 0.4; feuille_(A, (0, 0, 0.11), (math.cos(a), math.sin(a), 0.11 + R.uniform(0.6, 1.4)), R.uniform(0.09, 0.12), 0.055, 'c-feuille')
 def bouquet(A):
     """Trois tiges dans une petite bouteille, pour une table."""
@@ -434,25 +435,27 @@ PIECES = {
 
 
 def dresser(s, d, table, gauche=None, droite=None, milieu=(), jeu=0.0):
-    """Une table et ce qui va avec, en poses de `poser` : `gauche`, `droite` : la chaise de chaque côté (ou rien) ; `milieu` : [(pièce, ds, dd, angle)] ; `jeu` : de travers (degrés)."""
+    """Une table et ce qui va avec, en poses de `poser` : `gauche`, `droite` : la chaise de chaque côté, face à la table (ou rien) ; `milieu` : [(pièce, ds, dd, angle)] ; `jeu` : de travers (degrés)."""
     G = [(table, s, d, SOL, jeu if table == 'table-chene' else 0)]; loin = lambda n: 0.6 if n == 'fauteuil' else 0.53
-    for g, n in ((-1, gauche), (1, droite)): n and G.append((n, s + g * loin(n), d + 0.03 * g, SOL, 90 * g + jeu * 2 + 9 * g))
+    for g, n in ((-1, gauche), (1, droite)): n and G.append((n, s + g * loin(n), d + 0.03 * g, SOL, -90 * g + jeu * 2 - 9 * g))
     return G + [(p, s + a, d + b, T, *(r or (0,))) for p, a, b, *r in milieu]
 
 
 # la boutique modèle, 8,4 m : toutes les pièces y sont, c'est là que leur lumière est cuite
+SIEGES = {'chaise-rotin': (0, 1), 'chaise-chene': (0, 1), 'chaise-bois': (0, 1), 'fauteuil': (0, 1), 'tabouret': None}  # la sonde : de quel côté on s'y assoit, à 0° ; None : sans dossier
+MURALES = ('carte', 'cadre', 'horloge', 'journaux', 'etagere-tasses', 'etagere-theieres')  # la sonde : le dos au mur
 MODELE = [
     *dresser(1.0, -0.62, 'gueridon', 'chaise-rotin', 'chaise-rotin', (('creme', -0.05, 0.03), ('journal', 0.16, 0.05))), *dresser(2.75, -0.62, 'table-chene', 'chaise-chene', 'chaise-chene', (('flat-white', -0.12, 0.0), ('bouquet', 0.14, -0.14))),
     *dresser(4.55, -0.62, 'gueridon', 'fauteuil', 'chaise-bois', (('the', 0.0, 0.0),)), ('gueridon', 7.4, -0.6, SOL), ('express', 7.4, -0.55, T), ('gouter', 7.4, -0.8, T), ('plante-haute', 8.0, -1.15, SOL), ('chevalet', 5.95, -0.95, SOL),
-    *[('tabouret', s, -1.3, SOL) for s in (0.9, 1.6)], ('percolateur', 0.6, -2.0, C), ('sirops', 1.2, -2.0, C), ('piles-tasses', 1.75, -1.9, C), ('vitrine-viennoiseries', 2.55, -1.85, C), ('tireuse', 3.3, -1.9, C), ('machine-cafe', 4.1, -1.95, C), ('moulin', 4.65, -1.95, C),
-    ('vitrine-gateaux', 5.35, -1.85, C), ('cloche', 6.1, -1.85, C), ('gateau-carotte', 6.5, -1.85, C), ('gateau-chocolat', 6.9, -1.9, C), ('bocaux', 7.35, -1.9, C), ('plante-tombante', 7.75, -1.75, C),
+    *[('tabouret', s, -1.2, SOL) for s in (0.9, 1.6)], ('percolateur', 0.6, -2.0, C), ('sirops', 1.2, -2.0, C), ('piles-tasses', 1.75, -1.9, C), ('vitrine-viennoiseries', 2.55, -1.85, C), ('tireuse', 3.3, -1.9, C), ('machine-cafe', 4.1, -1.95, C), ('moulin', 4.65, -1.95, C),
+    ('vitrine-gateaux', 5.35, -1.85, C), ('cloche', 6.1, -1.85, C), ('gateau-carotte', 6.5, -1.85, C), ('gateau-chocolat', 6.9, -1.9, C), ('bocaux', 7.35, -1.9, C), ('plante-tombante', 7.75, -1.535, C),
     ('globe', 1.0, -0.8, 1.95), ('cone', 2.75, -0.8, 1.95), ('abat-jour', 4.55, -0.8, 1.95), ('globe', 7.4, -0.8, 1.95),
     ('horloge', 0.6, FOND, 2.3), ('carte', 1.7, FOND, 2.1), ('etagere-tasses', 3.2, FOND, 1.75), ('etagere-theieres', 4.9, FOND, 1.75), ('cadre', 6.1, FOND, 2.0), ('journaux', 7.0, FOND, 1.75)]
 
 
 # ---------------------------------------------------------------- l'adresse
-def salle(A, comptoir=None, facade='zinc', dessus='zinc', murs=(), ton='c-creme', lambris=('vert', 1.05), sol='carreau', banquettes=(), coussins=('c-velours', 'c-sauge'), prof=PROF, haut=HAUT):
-    """La salle à ses vraies cotes, au choix de l'adresse :
+def salle(A, comptoir=None, facade='zinc', dessus='zinc', murs=(), ton='c-creme', lambris=('vert', 1.05), sol='carreau', banquettes=(), coussins=('c-velours', 'c-sauge'), prof=PROF, haut=HAUT, peints=(MUR, MURS, {'zinc': 'vert', 'coffee': 'chene', 'salon': 'c-blanc'})):
+    """La salle à ses vraies cotes, au choix de l'adresse (`peints` : la largeur peinte, ses morceaux et leurs montants ; l'épicerie donne les siens) :
     `comptoir` (s0, s1), sa `facade` ('zinc' : panneaux verts à filet de laiton ; 'chene' : tasseaux ; 'metro' : carreaux blancs) et son `dessus` ('zinc' à boudin ou 'c-marbre') ;
     `murs` : ce qui est peint au fond, [(s0, s1, 'zinc' | 'coffee' | 'salon', départ en m)] ; le reste du mur est nu, de la couleur `ton`, à garnir de pièces de mur ;
     `lambris` (matière, hauteur) ou None ; `sol` : 'carreau' (damier) ou 'chene' (lames) ; `banquettes` [(s0, s1)] de chêne au fond, `coussins` leurs couleurs."""
@@ -475,9 +478,9 @@ def salle(A, comptoir=None, facade='zinc', dessus='zinc', murs=(), ton='c-creme'
             A.pan(a, b, bas, haut, -prof, ton, 0.7)
             if lambris: A.pan(a, b, SOL, bas, -prof, lambris[0], 1.0); n = max(1, round((b - a) / 0.55)); w = (b - a) / n; A.bloc(a, b, -prof, -prof + 0.03, bas - 0.05, bas, lambris[0], 'fh', 1.2); [E.panneau(A, a + w * k + 0.03, a + w * (k + 1) - 0.03, SOL + 0.14, bas - 0.08, -prof + 0.012, lambris[0], 0.01, 0.05) for k in range(n)]
         for a, b, nom, *d in murs:
-            m0, m1 = MURS[nom]; l0 = m1 - m0; s = a; d = d[0] if d else 0.0; b = min(b, s1)
-            while s < b - 1e-6: k, v = divmod(d + s - a, l0); l = min(l0 - v, b - s); q0, q1 = ((m0 + v) / MUR, (m0 + v + l) / MUR) if k % 2 == 0 else ((m1 - v) / MUR, (m1 - v - l) / MUR); A.face([(s, -prof, SOL), (s + l, -prof, SOL), (s + l, -prof, haut), (s, -prof, haut)], ('fond', (q0, 0, q1, (haut - SOL) / (HAUT - SOL))), (0, 1, 0)); s += l
-            c = {'zinc': 'vert', 'coffee': 'chene', 'salon': 'c-blanc'}[nom]; [A.bloc(x - 0.035, x + 0.035, -prof, -prof + 0.05, SOL, haut, c, 'fgd', 1.2) for x in (a, b) if s0 + 0.1 < x < s1 - 0.1]
+            m0, m1 = peints[1][nom]; l0 = m1 - m0; s = a; d = d[0] if d else 0.0; b = min(b, s1)
+            while s < b - 1e-6: k, v = divmod(d + s - a, l0); k, v = (k + 1, 0.0) if l0 - v < 1e-9 else (k, v); l = min(l0 - v, b - s); q0, q1 = ((m0 + v) / peints[0], (m0 + v + l) / peints[0]) if k % 2 == 0 else ((m1 - v) / peints[0], (m1 - v - l) / peints[0]); A.face([(s, -prof, SOL), (s + l, -prof, SOL), (s + l, -prof, haut), (s, -prof, haut)], ('fond', (q0, 0, q1, (haut - SOL) / (HAUT - SOL))), (0, 1, 0)); s += l
+            c = peints[2][nom]; [A.bloc(x - 0.035, x + 0.035, -prof, -prof + 0.05, SOL, haut, c, 'fgd', 1.2) for x in (a, b) if s0 + 0.1 < x < s1 - 0.1]
         for a, b in banquettes: banquette(A, a, b, coussins, prof)
         if comptoir: bar(A, *comptoir, facade, dessus)
 def banquette(A, a, b, coussins, prof=PROF):
@@ -531,11 +534,11 @@ DEMOS = {
     # le café au zinc : damier, lambris vert, miroir et sirops, percolateur, guéridons et rotin
     'etroite': dict(largeur=4.7, porte=(3.4, 4.5), salle=dict(comptoir=(0.35, 3.3), murs=((0.06, 2.9, 'zinc'),)), pieces=[
         *dresser(0.95, -0.62, 'gueridon', 'chaise-rotin', 'chaise-rotin', (('creme', -0.08, 0.02), ('journal', 0.17, 0.0)), 4), *dresser(2.6, -0.66, 'gueridon', 'chaise-rotin', None, (('express', 0.0, 0.0),), -5),
-        ('tabouret', 1.75, -1.28, SOL), ('percolateur', 0.8, -1.93, C), ('tireuse', 2.05, -1.85, C), ('piles-tasses', 1.45, -1.78, C), ('cloche', 2.85, -1.85, C), ('globe', 0.95, -0.8, 1.95), ('globe', 2.6, -0.8, 1.95), ('horloge', 3.45, FOND, 2.2)]),
+        ('tabouret', 1.75, -1.2, SOL), ('percolateur', 0.8, -1.93, C), ('tireuse', 2.05, -1.85, C), ('piles-tasses', 1.45, -1.78, C), ('cloche', 2.85, -1.85, C), ('globe', 0.95, -0.8, 1.95), ('globe', 2.6, -0.8, 1.95), ('horloge', 3.45, PLAT, 2.2)]),
     # le coffee shop et salon de thé : parquet, chêne clair, zelliges, vitrine à gâteaux, plantes
     'large': dict(largeur=10.6, porte=(0.45, 1.6), salle=dict(comptoir=(5.1, 9.3), facade='chene', dessus='c-marbre', murs=((1.95, 4.63, 'salon'), (4.63, 7.39, 'coffee')), lambris=None, sol='chene', banquettes=((2.0, 4.58),)),
         lampes=[*LAMPES, (9.3, -0.8, 1.88, 0.9), (9.1, -1.35, 2.3, 0.85), (9.8, -2.45, 2.6, 0.75)], pieces=[
         *dresser(2.75, -0.62, 'table-chene', 'chaise-chene', 'chaise-chene', (('flat-white', -0.12, 0.0), ('bouquet', 0.14, -0.14)), 3), *dresser(5.0, -0.66, 'table-chene', None, 'fauteuil', (('the', 0.0, 0.0),), -6), ('gouter', 7.0, -0.7, T), ('gueridon', 7.0, -0.7, SOL),
         ('machine-cafe', 6.0, -1.95, C), ('moulin', 6.55, -1.95, C), ('vitrine-gateaux', 7.55, -1.85, C), ('gateau-carotte', 8.45, -1.85, C), ('plante-haute', 9.95, -0.9, SOL),
-        ('cone', 2.75, -0.8, 1.95), ('cone', 4.75, -0.8, 1.95), ('cone', 6.3, -0.8, 1.95), ('carte', 9.0, FOND, 2.0), ('cadre', 0.8, FOND, 1.9)]),
+        ('cone', 2.75, -0.8, 1.95), ('cone', 4.75, -0.8, 1.95), ('cone', 6.3, -0.8, 1.95), ('carte', 9.0, PLAT, 2.0), ('cadre', 0.8, PLAT, 1.9)]),
 }

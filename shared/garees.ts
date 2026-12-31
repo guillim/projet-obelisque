@@ -3,7 +3,8 @@
 // règles, sans rendu ; le jeu les branche (client/src/jeu/garees.ts). Voir docs/domaines/voitures.md.
 import * as det from './maths';
 import { CAR_SPAWNS, pickSpare, spareHidden } from './proto';
-import type { StaticShape } from './world';
+import { staticGap, type StaticShape } from './world';
+import { BODY_R } from './peds';
 import { enVue } from './zones';
 
 export interface Place { cle: string; x: number; y: number; h: number; model: number; color: number; /** ses ronds solides, ceux de STATICS */ ronds: StaticShape[] }
@@ -52,9 +53,14 @@ export function sortir(s: Sorties, place: Place, j: number, src: number): void {
 export interface Vue {
   dt: number; reserves: readonly Reserve[]; moi: Point; /** la voiture que je conduis, -1 sinon */ conduite: number;
   /** les autres voitures (partagées posées, circulation) et les personnes debout */ voitures: readonly Point[]; gens: readonly Point[];
+  /** quelqu'un qui vit à côté de la place `cle` (le taxi à sa portière, B1234) : debout et hors de la carrosserie, il ne la retient pas */
+  riverain?: { cle: string; qui: Point } | null;
   enLigne: boolean; /** places connues : celles de la place de la Concorde et des zones ouvertes */ places: readonly Place[];
   /** hors ligne : renvoie la réserve j à sa cachette */ rentrer: (j: number) => void;
 }
+/** Le riverain de cette place, là où la voiture revenue ne le touche pas. */
+const aCote = (v: Vue, p: Place, g: Point): boolean =>
+  g === v.riverain?.qui && p.cle === v.riverain.cle && p.ronds.every(r => staticGap(r, g.x, g.y) > BODY_R);
 /** Un pas : voitures sorties disparues ou abandonnées, places regarnies, et en ligne les voitures garées prises par d'autres. */
 export function suivre(s: Sorties, v: Vue): void {
   for (const [cle, o] of s) {
@@ -70,7 +76,7 @@ export function suivre(s: Sorties, v: Vue): void {
     }
     // regarnie hors de vue seulement, et jamais sur quelqu'un
     const p = o.place;
-    if (o.j < 0 && !enVue(v.moi.x, v.moi.y, p.x, p.y) && !v.voitures.some(c => loin(c, p) < LIBRE_AUTO) && !v.gens.some(g => loin(g, p) < LIBRE_GENS)) s.delete(cle);
+    if (o.j < 0 && !enVue(v.moi.x, v.moi.y, p.x, p.y) && !v.voitures.some(c => loin(c, p) < LIBRE_AUTO) && !v.gens.some(g => loin(g, p) < LIBRE_GENS && !aCote(v, p, g))) s.delete(cle);
   }
   // Le serveur ne sait rien des voitures garées : une réserve posée exactement sur l'une d'elles est celle qu'un autre vient de prendre.
   if (!v.enLigne) return;

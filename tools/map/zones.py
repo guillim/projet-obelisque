@@ -161,6 +161,7 @@ def paquet(nom, version, sim, vie, mailles, textures, mats, inst=(), plus=None):
                      'idx': bloc('H' if nv < 65536 else 'I', m.idx, (2 if nv < 65536 else 4) if pl else 0), 'u32': nv >= 65536, 'tri': m.tri(), 'ombre': d.get('ombre', 0), 'ordre': d.get('ordre', 0)})
         if d.get('modele'): decr[-1]['modele'] = True
         if pl: decr[-1]['plans'] = 1
+        if d.get('coupes'): decr[-1]['coupes'] = d['coupes']                      # T854 : bouts rangés à la fin des indices, que le moteur ôte (`limite.rendre`)
         if d.get('portee'): decr[-1]['portee'] = d['portee']                      # T283 : n'est plus dessiné au-delà (m du joueur à sa boîte)
     for t in textures:
         if not (t['l'] > 0 and t['h'] > 0 and len(t['data'])): raise SystemExit('%s : texture vide : %s (%d × %d)' % (nom, t['nom'], t['l'], t['h']))      # T706 : une feuille coupée à côté de sa voisine donnait un sol bleu, sans rien dire
@@ -176,6 +177,7 @@ def paquet(nom, version, sim, vie, mailles, textures, mats, inst=(), plus=None):
         if i.get('teinte'): e['teinte'] = i['teinte']                       # T282 : teinte du dessous du houppier et du bois
         if i.get('tons'): e['tons'] = i['tons']                              # T283 : clarté tirée par copie, de tant à tant
         if i.get('large'): e['large'] = i['large']                         # T271 : arbres élancés (largeur / échelle)
+        if i.get('penche'): e['penche'] = i['penche']                      # T825 : inclinaison la plus forte des arbres du lot (m par m de haut)
         dinst.append(e)
     if dinst: doc['inst'] = dinst
     j = json.dumps(doc, separators=(',', ':'), ensure_ascii=False).encode('utf-8'); j += b' ' * (-len(j) % 4)

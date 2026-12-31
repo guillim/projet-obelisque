@@ -14,8 +14,8 @@ TOILE, IVOIRE = (84, 11, 23), (212, 208, 220)
 LAMPES = [(s, -0.75, 2.0, 0.85) for s in (1.12, 2.92)] + [(s, -2.75, 1.95, 0.5) for s in (0.3, 1.88, 3.24)] + [(s, -1.95, 2.3, 0.75) for s in (3.9, 5.2)] + [(s, -1.7, 2.85, 0.55) for s in (1.2, 3.2, 5.0)]
 GARNI = [
     *RE.dresser(1.12, -0.6, 'table-vichy', 'couvert-1', 'couvert-2', (('carafe', 0.02, -0.13), ('pain', -0.01, 0.18))),
-    *RE.dresser(2.92, -0.64, 'table-vichy', 'couvert-2', 'couvert-1', (('bouteille', -0.03, -0.14), ('epices', 0.03, 0.08)), chaises=(1.4, 1)),
-    *RE.dresser(0.85, -2.02, 'table-nappe', 'couvert-4', chaises=(0, 0)), *RE.dresser(2.3, -2.05, 'table-nappe', 'couvert-3', chaises=(0, 0)),
+    *RE.dresser(2.92, -0.64, 'table-vichy', 'couvert-2', 'couvert-1', (('bouteille', -0.01, -0.17), ('epices', 0.03, 0.15)), chaises=(1.4, 1)),
+    *RE.dresser(0.85, -2.02, 'table-nappe', 'couvert-4', chaises=(0, 0)), *RE.dresser(2.3, -2.02, 'table-nappe', 'couvert-3', chaises=(0, 0)),
     ('suspension', 1.12, -0.72, 1.95), ('suspension', 2.92, -0.76, 1.95), *RE.appliques(DEPART, 6.0), ('cadre-1', 0.065, -1.15, 1.78, 90), ('cadre-2', 0.065, -1.8, 1.74, 90),
     ('marmite', 3.85, -1.85, RE.C), ('bouteilles-2', 4.42, -1.98, RE.C), ('machine-cafe', 5.15, -1.9, RE.C), ('chevalet', 4.02, -0.34, SOL, 0)]
 

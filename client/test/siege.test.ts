@@ -157,8 +157,8 @@ describe('s’asseoir', () => {
 
 describe('monter sur un banc', () => {
   // pousse vers (dx, dy) jusqu'à la fin du premier geste, puis lâche
-  const essaie = (p: Ped, dx: number, dy: number, s = 1.5) => {
-    const g = makeGrimpe(), pied = { ...jeu };
+  const essaie = (p: Ped, dx: number, dy: number, g = makeGrimpe(), s = 1.5) => {
+    const pied = { ...jeu };
     let zMax = 0, saut = 0, fini = false;
     for (let i = 0; i < Math.round(s / DT); i++) {
       tickActor(p, DT);
@@ -168,7 +168,7 @@ describe('monter sur un banc', () => {
       if (avant !== 0 && g.mv === 0) fini = true;
       zMax = Math.max(zMax, p.fly.alt); saut = Math.max(saut, det.hypot(p.st.x - x0, p.st.y - y0));
     }
-    return { p, zMax, saut };
+    return { p, g, zMax, saut };
   };
   const corps = (x: number, y: number, h: number) => makeBody(makeWalker(x, y, h));
   it.each(['tuileries', 'madeleine'] as const)('%s : de face on monte sur l’assise, puis on en redescend', async nom => {
@@ -179,14 +179,14 @@ describe('monter sur un banc', () => {
       // il reste sur l'assise, devant le dossier
       expect((r.p.st.x - q.x) * det.cos(q.h) + (r.p.st.y - q.y) * det.sin(q.h)).toBeGreaterThan(-0.2);
       // puis il redescend vers l'avant
-      essaie(r.p, det.cos(q.h), det.sin(q.h));
+      expect(essaie(r.p, det.cos(q.h), det.sin(q.h), r.g).saut).toBeLessThanOrEqual(0.2);
       expect(r.p.fly.alt).toBe(0);
     });
   });
   it('par le dossier d’un banc simple on ne monte pas (témoin : devant retourné, on monte)', async () => {
     const { cat, p } = await lire('tuileries'), s = siegesDe(p.sim, p.vie, p.inst);
     ouvrirZone(p.sim, cat.porte);
-    const q = s.find(o => p.sim.solides.some(b => banc(b) && sur(o, b)) && libreAuSol(...front(o, -1.6), vide))!;
+    const q = s.find(o => p.sim.solides.some(b => banc(b) && !(b as { assise?: Assise }).assise?.sansDos && sur(o, b)) && libreAuSol(...front(o, -1.6), vide))!;
     fermerZone(cat.nom, cat.porte);
     const essai = () => { ouvrirZone(p.sim, cat.porte); try { return essaie(corps(...front(q, -1.6), q.h), det.cos(q.h), det.sin(q.h)).zMax; } finally { fermerZone(cat.nom, cat.porte); } };
     expect(essai()).toBe(0);
@@ -195,5 +195,22 @@ describe('monter sur un banc', () => {
     // l'escalade garde ses formes tant que le nombre de solides ne change pas : un solide de plus, au loin, les refait
     p.sim.solides.push({ kind: 'circle', x: 900, y: 900, r: 0.1, tag: 'zone-banc', z: 1 });
     expect(essai()).toBeCloseTo(ASSISE_Z, 5);
+  });
+  it('T1023 : sur un banc de pierre on monte par-derrière aussi, et l\'on tient au milieu', async () => {
+    const { cat, p } = await lire('tuileries'), pierres = lignesDe(p.sim, p.vie, p.inst).filter(l => !l.dossier);
+    ouvrirZone(p.sim, cat.porte);
+    try {
+      const l = pierres.filter(o => libreAuSol(o.x - 1.6 * det.cos(o.h), o.y - 1.6 * det.sin(o.h), vide) && libreAuSol(o.x + 1.6 * det.cos(o.h), o.y + 1.6 * det.sin(o.h), vide)); expect(l.length).toBeGreaterThan(10);
+      for (const o of l) for (const sens of [1, -1]) {
+        const c = det.cos(o.h) * sens, s = det.sin(o.h) * sens;
+        expect(essaie(corps(o.x - 1.6 * c, o.y - 1.6 * s, det.atan2(s, c)), c, s).zMax, `${o.x},${o.y} sens ${sens}`).toBeCloseTo(ASSISE_Z, 5);
+      }
+      // et l'on en redescend des deux côtés
+      for (const sens of [1, -1]) {
+        const c = det.cos(l[0].h), s = det.sin(l[0].h), r = essaie(corps(l[0].x + 1.6 * c, l[0].y + 1.6 * s, l[0].h + Math.PI), -c, -s);
+        const d = essaie(r.p, c * sens, s * sens, r.g); expect([d.p.fly.alt, d.saut <= 0.2]).toEqual([0, true]);
+        expect(((d.p.st.x - l[0].x) * c + (d.p.st.y - l[0].y) * s) * sens).toBeGreaterThan(0.3);
+      }
+    } finally { fermerZone(cat.nom, cat.porte); }
   });
 });

@@ -19,20 +19,26 @@ export const AIR = {
   /** Distance (m) où le voile commence, et distance au-delà où il atteint la moitié : voile = x² / (x² + moitie²). */
   debut: 40, moitie: 560,
   /** Couleur d'écran du voile (et de la dernière ligne du ciel) dos au soleil, et dans l'azimut du soleil. */
-  froid: [182, 201, 227] as readonly number[], chaud: [240, 229, 204] as readonly number[],
+  // T1090 : doré dans l'azimut du soleil, bleu dos à lui (182 / 201 / 227 et 240 / 229 / 204 avant). La teinte dorée du jour borne ce que la
+  // toile du ciel peut rendre (un blanc de toile sort à 248 / 244 / 236, et un bleu clair à 218 au plus) : les deux couleurs restent
+  // dessous, sinon la bande d'horizon du ciel n'est plus celle du voile (`t295.test.ts`, 232 de bleu et 252 de rouge sortaient à 218 et 240)
+  froid: [174, 197, 218] as readonly number[], chaud: [239, 220, 162] as readonly number[],
+  /** T1090 : part du carré de la demi-distance retirée dans l'azimut du soleil (0 : même voile partout). À 0,88 la moitié
+   *  du voile est atteinte à 194 m de `debut` vers le soleil (560 m ailleurs) : 24 % à 150 m, 54 % à 250 m, rien de plus dos au soleil ni de côté. */
+  soleil: 0.88,
   /** Profondeur du bleu du ciel au-dessus de la bande d'horizon (1 = la table `CIEL`). */
   ciel: 1.08,
   /** Lumières de jour du feuillage, par canal, sur celles de T91 : soleil plus olive et chaud, ombre plus froide et sombre. */
-  feuillage: { soleil: [1.26, 1.06, 2.0], ciel: [0.6, 0.74, 1.2], sol: [0.75, 0.75, 1.15] },
+  feuillage: { soleil: [1.36, 1.14, 2.1], ciel: [0.36, 0.46, 0.85], sol: [0.5, 0.5, 0.8] },
 } as const;
 
 /** Azimut du soleil dans le plan du rendu (x, z), normé : là où le voile et la bande d'horizon sont chauds. */
 export const AIR_SOLEIL: readonly [number, number] = [-SH.dx / Math.hypot(SH.dx, SH.dy), SH.dy / Math.hypot(SH.dx, SH.dy)];
 
-/** Part de voile à la distance `d` (m), de jour. */
-export const voileAir = (d: number): number => { const x = Math.max(d - AIR.debut, 0); return x * x / (x * x + AIR.moitie * AIR.moitie); };
 /** Lobe chaud selon le cosinus de l'écart d'azimut avec le soleil : cos² devant, rien derrière. */
 export const lobeAir = (cos: number): number => { const a = Math.max(cos, 0); return a * a; };
+/** Part de voile à la distance `d` (m), de jour ; `cos` : cosinus de l'écart d'azimut avec le soleil (T1090 : plus dense vers lui). */
+export const voileAir = (d: number, cos = -1): number => { const x = Math.max(d - AIR.debut, 0); return x * x / (x * x + AIR.moitie * AIR.moitie * (1 - AIR.soleil * lobeAir(cos))); };
 /** Couleur d'écran du voile (0–255) pour ce cosinus. */
 export const couleurAir = (cos: number): number[] => AIR.froid.map((v, i) => v + (AIR.chaud[i] - v) * lobeAir(cos));
 export const AIR_HEX = (AIR.froid[0] << 16) | (AIR.froid[1] << 8) | AIR.froid[2];
@@ -53,7 +59,7 @@ const D = AIR.chaud.map((v, i) => v / AIR.froid[i] - 1);
  *  une pour le lobe, une multiplication-addition de trois composantes ; ni exponentielle, ni lecture de texture. */
 export const AIR_PARS = `
 	float airVoile() {
-		if ( fogNear < 0.0 ) { float x = max( vFogDepth + fogNear, 0.0 ); x *= x; return x / ( x + fogFar ); }
+		if ( fogNear < 0.0 ) { float x = max( vFogDepth + fogNear, 0.0 ); x *= x; float a = max( vAir.x, 0.0 ); return x / ( x + fogFar * ( 1.0 - ${f(AIR.soleil)} * a * a / ( dot( vAir.xy, vAir.xy ) + 1e-4 ) ) ); }
 		return smoothstep( fogNear, fogFar, vFogDepth );
 	}
 	vec3 airCouleur() {

@@ -12,7 +12,7 @@ const contexte = (): unknown => { const e: Record<string, unknown> = {}, donnees
 (globalThis as { document?: unknown }).document ??= { createElement: () => { let c: unknown; return { width: 0, height: 0, getContext: () => c ??= contexte() }; } };
 const { AIR, AIR_PARS, AIR_SOLEIL, couleurAir, lobeAir, poserAir, versToile, voileAir } = await import('../src/decor/air');
 const { NUAGE_U, NUAGES } = await import('../src/decor/nuages');
-const { OMBRE_FONCE_JOUR, SH, SOL_FONCE, SOL_FONCE2, SOL_SOLEIL, SOL_SOLEIL_JOUR, SOL_VECU, solVecu, srgb, tons } = await import('../src/soleil');
+const { OMBRE_FONCE_JOUR, SH, SOL_FONCE, SOL_FONCE2, SOL_SOLEIL, SOL_SOLEIL_DU_JOUR, SOL_VECU, solVecu, srgb, tons } = await import('../src/soleil');
 const { TACHE_PAVE, TACHE_SOL } = await import('../src/contact');
 const { eclairer, NUIT } = await import('../src/decor/nuit');
 const { NOEL } = await import('../src/decor/noel');
@@ -47,17 +47,17 @@ describe('T295 : le voile dans les blocs de Three.js', () => {
     const avantSol = () => { expect(SOL_FONCE.value).toEqual([0.62, 0.52, 0.34, 2]); expect(SOL_FONCE2.value).toEqual([0, 0, 0]); expect(TACHE_PAVE.value).toEqual([1.127, 1.149, 1.226]); };
     eclairer(scene, rendu, NUIT); expect(fog.near).toBe(NUIT.pres); expect(fog.far).toBe(NUIT.loin); expect(SOL_SOLEIL.value).toEqual([1, 1, 1]); avantSol(); expect(SOL_VECU.value[1]).toBeGreaterThan(0); expect(NUAGE_U.uNuage.value[3]).toBe(0);
     eclairer(scene, rendu, NOEL); expect(fog.near).toBe(NOEL.pres); expect(fog.far).toBe(NOEL.loin); avantSol(); expect(SOL_VECU.value).toEqual([1, 0]); expect(NUAGE_U.uNuage.value[3]).toBe(0);
-    eclairer(scene, rendu, null); expect(fog.near).toBe(-AIR.debut); expect(fog.far).toBe(AIR.moitie ** 2); expect(SOL_SOLEIL.value).toEqual(SOL_SOLEIL_JOUR);
+    eclairer(scene, rendu, null); expect(fog.near).toBe(-AIR.debut); expect(fog.far).toBe(AIR.moitie ** 2); expect(SOL_SOLEIL.value).toEqual(SOL_SOLEIL_DU_JOUR);
     expect(SOL_VECU.value).toEqual(solVecu('jour')); expect(NUAGE_U.uNuage.value[3]).toBeCloseTo(NUAGES.force, 6); expect(SOL_FONCE.value).toEqual([...OMBRE_FONCE_JOUR.gain, 1 / OMBRE_FONCE_JOUR.seuil]); expect(SOL_FONCE2.value).toEqual(OMBRE_FONCE_JOUR.carre);
     expect(TACHE_PAVE.value).toEqual(TACHE_SOL.paveJour);
   });
   it('le feuillage : le facteur du jour n\'est ni dans les valeurs de Noël ni dans celles de la nuit', () => {
     const un = new THREE.Color(1, 1, 1), lu = () => (['soleil', 'ciel', 'sol'] as const).map(k => LUM[k].value.toArray());
-    const depart = lu(); eclairerFeuillage(un, un, un, false, true); const jour = lu(); expect(jour).toEqual(depart);
+    const depart = lu(); eclairerFeuillage(un, un, un, false, true); const jour = lu(); jour.forEach((c, q) => c.forEach((v, i) => expect(v).toBeCloseTo(depart[q][i], 12)));
     eclairerFeuillage(un, un, un, false); const noel = lu(); eclairerFeuillage(un, un, un, true); const nuit = lu();
     (['soleil', 'ciel', 'sol'] as const).forEach((k, q) => { for (let i = 0; i < 3; i++) expect(jour[q][i] / noel[q][i]).toBeCloseTo(AIR.feuillage[k][i], 5); });
     // au soleil plus olive (le bleu monte plus que le vert), à l'ombre plus froid et plus sombre (le rouge baisse)
-    expect(AIR.feuillage.soleil[2]).toBeGreaterThan(AIR.feuillage.soleil[1] * 1.3); expect(AIR.feuillage.ciel[0]).toBeLessThan(0.95); expect(AIR.feuillage.ciel[2]).toBeGreaterThan(1.1);
+    expect(AIR.feuillage.soleil[2]).toBeGreaterThan(AIR.feuillage.soleil[1] * 1.3); expect(AIR.feuillage.ciel[0]).toBeLessThan(0.95); expect(AIR.feuillage.ciel[2]).toBeGreaterThan(AIR.feuillage.ciel[0] * 1.9);   // T1160 : le dessous des couronnes est plus sombre, toujours froid
     expect(nuit[0][2] / noel[0][2]).toBeCloseTo(1.5, 5);
     expect(nuitSrc).toContain('L === NUIT, L === null);');
     eclairerFeuillage(un, un, un, false, true);
@@ -81,8 +81,9 @@ describe('T295 : trois plans, deux teintes', () => {
     expect(voileAir(400)).toBeGreaterThan(0.27); expect(voileAir(600)).toBeGreaterThan(0.45); expect(voileAir(1200)).toBeLessThan(0.85);
     for (let d = 0; d < 1500; d += 0.2) { const p = voileAir(d + 0.2) - voileAir(d); expect(p).toBeGreaterThanOrEqual(0); expect(p).toBeLessThan(0.0003); }
   });
+  // T1090 : `fogFar` est réduit dans l'azimut du soleil (`AIR.soleil` × le lobe) ; dos au soleil et de côté, la formule de T295 telle quelle
   it('le GLSL est la jumelle de `voileAir` : le carré de la distance sur ce carré plus `fogFar`, que la scène pose au carré de la demi-distance', () => {
-    expect(AIR_PARS).toContain('float x = max( vFogDepth + fogNear, 0.0 ); x *= x; return x / ( x + fogFar );');
+    expect(AIR_PARS).toContain('float x = max( vFogDepth + fogNear, 0.0 ); x *= x; float a = max( vAir.x, 0.0 ); return x / ( x + fogFar * ( 1.0 - 0.8800 * a * a / ( dot( vAir.xy, vAir.xy ) + 1e-4 ) ) );');
     expect(SOURCES['../src/decor/ciel.ts']).toContain('new THREE.Fog(HAZE, -AIR.debut, AIR.moitie * AIR.moitie)');
     const glsl = (d: number) => { const f = Math.fround; let x = f(Math.max(f(d - AIR.debut), 0)); x = f(x * x); return f(x / f(x + f(AIR.moitie * AIR.moitie))); };
     for (const d of [10, 60, 150, 250, 400, 900]) expect(Math.abs(glsl(d) - voileAir(d))).toBeLessThan(1e-6);

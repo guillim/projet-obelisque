@@ -107,7 +107,7 @@ class Etoile(C.Croisee):
     def pan_nu(self, a, b, z, h, n):
         """T702 : un mur nu du noyau d'un immeuble (`volumes.noyau`), long de plus de 4 m et vu de l'aire de jeu, reçoit une façade à fenêtres et
         son toit, dans l'alignement de l'immeuble (le noyau est 70 cm derrière), au lieu d'un aplat gris de 20 m."""
-        if z or math.dist(a, b) < 4 or not self.p.se_voit((*a, *b, *n)): return False
+        if z or math.dist(a, b) < getattr(self, 'nu_mini', 4) or not self.p.se_voit((*a, *b, *n)): return False
         u = ((b[0] - a[0]) / math.dist(a, b) * 0.6, (b[1] - a[1]) / math.dist(a, b) * 0.6)
         self.nus.append((a[0] - u[0] + n[0] * 0.7, a[1] - u[1] + n[1] * 0.7, b[0] + u[0] + n[0] * 0.7, b[1] + u[1] + n[1] * 0.7, *n, h + 0.3)); return True
 

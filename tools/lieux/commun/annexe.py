@@ -12,7 +12,8 @@ ferme le passage (`ferme`, des boîtes, 1,6 m de haut au plus) est remplacé à 
 voisin montré (clé suivie de `GARDE`). `coupe.murs`, `coupe.large_murs` : `depuis` et `large` des maillages autres que le sol (le sol
 se partage au plan de la porte, les murs un peu derrière le nu des façades). Boîtes de `retirer` : droites [x0, y0, x1, y1] ou
 tournées [x, y, demi-long, demi-large, degrés], au-delà du plan seulement avec `coupe.au_dela` ; avec `garde`, le sol est taillé sur leurs bords.
-`boutiques` : boîtes où tout ce qui n'est ni mur ni sol part sous 4,5 m, sans ce plan (une devanture coupée au nu du mur laissait un panneau). `net` : contours convexes où tout sauf le sol part, taillé sur leurs côtés (T714 : un pan de mur à cheval sur la porte). Sans `barriere` : aucune barrière (celle du paquet principal sert). Les copies (arbres, potelets)
+`boutiques` : boîtes où tout ce qui n'est ni mur ni sol part sous 4,5 m, sans ce plan (une devanture coupée au nu du mur laissait un panneau). `garder` : polygones convexes où rien ne part hors le sol, même devant le plan (T1056 : le coin d'une façade d'ici que le voisin,
+qui ôte alors la sienne, ne dessine pas : sinon un trou). `net` : contours convexes où tout sauf le sol part, taillé sur leurs côtés (T714 : un pan de mur à cheval sur la porte). Sans `barriere` : aucune barrière (celle du paquet principal sert). Les copies (arbres, potelets)
 au-delà d'une porte et hors de l'aire s'en vont comme les solides : le voisin a les siennes."""
 import base64, json, math, os, struct, sys, zlib
 
@@ -106,11 +107,21 @@ def tableau(binaire, o, n, fmt, plans):
     return (v.reshape(plans, -1).T.reshape(-1) if plans else v).copy().view(fmt)
 
 
-def ecrire(doc, ancien, neufs, chemin, poses={}):
-    """Réécrit le paquet : les tableaux des maillages de `neufs` {nom: (attributs, indices)} et les poses des lots de `poses`, les autres octets tels quels."""
-    out = bytearray()
+def serrer(brut, bouts):
+    """T931 : le même zlib, mieux tassé : chaque tableau comprimé avec le réglage qui lui va, l'un derrière l'autre dans un seul flux. Décompressé, pas un octet de différence."""
+    out, bouts = bytearray(b'\x78\xda'), sorted({0, *bouts, len(brut)})
+    for a, b in zip(bouts, bouts[1:]):
+        def essai(memoire, strategie):
+            c = zlib.compressobj(9, zlib.DEFLATED, -15, memoire, strategie, brut[max(0, a - 32768):a]); return c.compress(brut[a:b]) + c.flush(zlib.Z_FINISH if b == len(brut) else zlib.Z_SYNC_FLUSH)
+        out += min((essai(m, s) for m, s in ((7, 0), (9, 0), (8, 0), (6, 0), (5, 0), (4, 0), (8, 1), (6, 1))), key=len)
+    out += struct.pack('>I', zlib.adler32(brut)); assert zlib.decompress(out) == brut; return bytes(out)
+
+
+def ecrire(doc, ancien, neufs, chemin, poses={}, serre=False):
+    """Réécrit le paquet : les tableaux des maillages de `neufs` {nom: (attributs, indices)} et les poses des lots de `poses`, les autres octets tels quels. `serre` : passe par `serrer`."""
+    out = bytearray(); debuts = []
     def poser(data):
-        o = len(out); out.extend(data); out.extend(b'\0' * (-len(data) % 4)); return o
+        o = len(out); debuts.append(o); out.extend(data); out.extend(b'\0' * (-len(data) % 4)); return o
     def plans(v, c): b = v.tobytes(); return b''.join(b[k::c] for k in range(c)) if c else b
     for m in doc['mailles']:
         pl, large = bool(m.get('plans')), 4 if m['u32'] else 2
@@ -126,7 +137,7 @@ def ecrire(doc, ancien, neufs, chemin, poses={}):
     for i in doc.get('inst', []): o, n = i['poses']; v = poses[i['nom']].astype('<f4').tobytes() if i['nom'] in poses else ancien[o:o + 4 * n]; i['poses'] = [poser(v), len(v) // 4]
     j = json.dumps(doc, separators=(',', ':'), ensure_ascii=False).encode('utf-8'); j += b' ' * (-len(j) % 4)
     brut = b'ZON1' + struct.pack('<I', len(j)) + j + bytes(out)
-    b64 = base64.b64encode(struct.pack('<I', len(brut)) + zlib.compress(brut, 9)); fiches.ecrire(chemin, b64); return len(b64)
+    b64 = base64.b64encode(struct.pack('<I', len(brut)) + (serrer(brut, [8] + [8 + len(j) + o for o in debuts]) if serre else zlib.compress(brut, 9))); fiches.ecrire(chemin, b64); return len(b64)
 
 
 def couper_plan(A, tris, d):
@@ -209,6 +220,7 @@ def decouper(nom, fiche, F, chemin):
             if porte[4].get('boutiques') and not m['mat'].startswith(SOL) and not m['nom'].startswith((nom + '-murs', nom + '-pierre')):       # devantures, leur relief et le mobilier du pied de façade
                 ici |= (A['position'][:, 1][reste].max(1) < HAUT_BOUTIQUE) & np.any([dans_boite(q[reste].mean(1), centree(b)) for b in porte[4]['boutiques']], axis=0)
             if porte[4].get('oter') and not m['mat'].startswith(SOL): ici |= dans_poly(q[reste].mean(1), porte[4]['oter'])              # T606 : tout sauf le sol, par polygones
+            if porte[4].get('garder') and not m['mat'].startswith(SOL): ici &= ~dans_poly(q[reste].mean(1), porte[4]['garder'])           # T1056 : le bout de façade d'ici, au coin, que le voisin ne dessine pas
             if porte[4].get('paires') == 2 and m['nom'].endswith(VS.FEUILLAGE) and len(reste) > 1: ici = VS.en_paires(reste, ici)          # T714 : une carte de feuillage part entière
             if not ici.any(): continue
             change = True

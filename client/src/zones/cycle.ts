@@ -45,8 +45,8 @@ export function droits(o: { enLigne: boolean; serveurZones: boolean; ailleurs: b
   vers.peutCharger = !doitFermer && o.attente === ''; vers.doitFermer = doitFermer; vers.raison = sourd ? 'serveur sans zones' : o.attente;
   return vers;
 }
-/** Distance de la porte au bord de la place, le long de la sortie (1,7 m rue Royale). */
-export const bordPlace = (z: ZoneCat): number => (z.nx ? PLACE.halfW : PLACE.halfH) - Math.abs(z.x * z.nx + z.y * z.ny);
+/** Distance de la porte au bord de la place, le long de la sortie (1,7 m rue Royale ; 0 pour une zone autonome hors de la place). */
+export const bordPlace = (z: ZoneCat): number => Math.max(0, (z.nx ? PLACE.halfW : PLACE.halfH) - Math.abs(z.x * z.nx + z.y * z.ny));
 export const REGLES = {
   /** Charge à moins de PRES m de la porte… */ PRES: 60, /** T499 : …de LARGE dans une chaîne sans murs (10 m sous FERME_D : rien ne clignote). */ LARGE: 140,
   /** T582 : un carrefour charge toutes ses voisines à moins de CARREFOUR m d'une de ses portes, et les garde jusqu'à LOIN_M. */ CARREFOUR: 90,

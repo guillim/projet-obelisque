@@ -137,6 +137,15 @@ describe('vues et noms', () => {
       for (const [q, c] of n) expect(c, `${q.t} à ${k.toFixed(3)}`).toBeLessThan(2);
     }
   });
+  // T788 : un nom effacé par un rond revenait à chaque appel ; l'échelle de l'essai précédent tombait à côté tant que le pont n'était pas nommé
+  it('un doigt qui continue de trembler : plus aucun nom ne bouge au second aller-retour', () => {
+    const { L } = ouverture(ZONES, 667, 375), noms = tri(L), gene = (e: number, n: number) => surLieu(L, e, n), cotes: Choix = new Map();
+    for (let k = 0.088; k < 0.2; k *= 1.03) {
+      const bouge: string[] = [];
+      [1, 1.005, 1, 0.995, 1, 1.005, 1, 0.995, 1].forEach((d, i) => { const avant = new Map(cotes); placer(noms, { e: 0, n: 0, k: k * d }, large, cotes, gene); if (i > 4) for (const q of noms) if (avant.get(q)?.c !== cotes.get(q)?.c || avant.get(q)?.s !== cotes.get(q)?.s) bouge.push(q.t); });
+      expect(bouge, k.toFixed(3)).toEqual([]);
+    }
+  });
   it('un doigt qui tremble au seuil des colonnes n\'y bascule qu\'une fois', () => {
     for (let k = 0.05; k < 0.12; k *= 1.002) { let s = serrer(k, 0.2, 0.035, true), n = 0; for (const d of [1.005, 0.995, 1.01, 0.99, 1]) { const t = serrer(k * d, 0.2, 0.035, s); if (t !== s) n++; s = t; } expect(n, `${k}`).toBeLessThan(2); }
   });

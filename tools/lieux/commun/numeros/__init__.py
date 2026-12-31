@@ -1,10 +1,14 @@
 """Les numéros dont les devantures sont dessinées une à une (T747, docs/lieux/devantures.md) : un fichier `<rue>_<numéro>.py` par numéro, ici, trouvé tout seul.
-Un fichier donne `LIEU`, `FACADES` {clef : dessin(F, s0, s1, H)}, `LOIN` {clef : bandes}, `images()` {nom : plaque} et, s'il change la liste, `LIGNES` {clef : ligne}.
+Un fichier donne `LIEU` (un lieu, ou {lieu : (clefs)} pour une devanture vue de deux), `FACADES` {clef : dessin(F, s0, s1, H)}, `LOIN` {clef : bandes}, `images()` {nom : plaque} et, s'il change la liste, `LIGNES` {clef : ligne}.
+Une ligne est celle de `LISTE` (`boutiques_vignon.py`, `appliquer`) ou, dans un lieu dont la fiche place les commerces, une table de `CHAMPS` (T769, `regler`).
 Sans numpy ni Pillow : ce module ne dessine rien."""
 import importlib.util
 import os
+import types
 import zlib
 
+# une ligne en table : `clef` (successeur), sa place dans la rue (`place`, la ligne de `style.commerces` sans sa clef) ou sous des arcades (`arcades`, [première, dernière]), sa pièce
+CHAMPS = {'clef', 'place', 'arcades', 'metier', 'rang', 'rang0', 'fond', 'pieces', 'terrasse'}
 ICI = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -21,8 +25,12 @@ class Numeros:
             if set(m.FACADES) != set(m.LOIN): stop('%s : une entrée de LOIN par entrée de FACADES, pas pour %s' % (f, ', '.join(sorted(set(m.FACADES) ^ set(m.LOIN)))))
             lignes = getattr(m, 'LIGNES', {})
             for cle, q in lignes.items():
-                if len(q) != 9 or not isinstance(q[8], dict): stop('%s : la ligne de %s n’a pas la forme de celles de LISTE (9 champs, les retouches en dernier)' % (f, cle))
-            for cle in sorted(set(m.FACADES) | set(lignes) | {q[3] for q in lignes.values()}):
+                if isinstance(q, dict):
+                    if set(q) - CHAMPS: stop('%s : la ligne de %s a des champs inconnus : %s (permis : %s)' % (f, cle, ', '.join(sorted(set(q) - CHAMPS)), ', '.join(sorted(CHAMPS))))
+                    if 'place' in q and 'arcades' in q: stop('%s : %s est dans la rue (`place`) ou sous les arcades (`arcades`), pas les deux' % (f, cle))
+                    if q.get('clef', cle) not in m.FACADES: stop('%s : la ligne de %s en table ne sert qu’à une boutique que FACADES dessine' % (f, cle))
+                elif len(q) != 9 or not isinstance(q[8], dict): stop('%s : la ligne de %s n’a pas la forme de celles de LISTE (9 champs, les retouches en dernier)' % (f, cle))
+            for cle in sorted(set(m.FACADES) | set(lignes) | {q.get('clef', cle) if isinstance(q, dict) else q[3] for cle, q in lignes.items()}):
                 if cle in qui: stop('la clef de boutique « %s » est prise par %s et par %s' % (cle, qui[cle], f))
                 qui[cle] = f
             self.facades.update(m.FACADES); self.loin.update(m.LOIN); self.lignes.update({cle: (f, q) for cle, q in lignes.items()})
@@ -39,6 +47,8 @@ class Numeros:
     def appliquer(self, liste, ambiances):
         """`liste` (celle de `boutiques_vignon`, ambiances déjà données) avec les lignes des numéros, et le rang de chacune, qui fait ses lettres, sa porte et son allège.
         Une ligne reprise garde sa place et son rang ; une ligne ajoutée va à la fin, son rang tiré de sa clef : aucune autre ne bouge."""
+        for cle, (f, q) in self.lignes.items():
+            if isinstance(q, dict): stop('%s : la ligne de %s est une table ; ce lieu a une LISTE, elle prend 9 champs' % (f, cle))
         r = list(liste); rangs = list(range(len(r)))
         for cle, (f, q) in self.lignes.items():
             q = (*q[:8], dict(q[8])); neuve = q[3]; la = [i for i, v in enumerate(liste) if v[3] == cle]
@@ -61,13 +71,36 @@ class Numeros:
             if set(m.FACADES) - connues: stop('%s : FACADES dessine %s, qu’aucune ligne ne porte' % (f, ', '.join(sorted(set(m.FACADES) - connues))))
         return r, rangs
 
+    def regler(self, lignes, arcades=False):
+        """T769 : `lignes` [..., clef] (`style.commerces`, ou les `arcades` d'un volume) avec les places et les clefs des numéros ; les autres ne bougent pas."""
+        r = [list(q) for q in lignes]; champ = 'arcades' if arcades else 'place'
+        for cle, (f, q) in self.lignes.items():
+            if not isinstance(q, dict): stop('%s : la ligne de %s a la forme de LISTE ; ce lieu n’en a pas, elle prend une table (%s)' % (f, cle, ', '.join(sorted(CHAMPS))))
+            neuve, place = q.get('clef', cle), q.get(champ); la = [i for i, v in enumerate(r) if v[-1] == cle]
+            if neuve != cle and any(v[-1] == neuve for v in lignes): stop('%s : la clef « %s » est déjà celle d’une autre boutique du lieu' % (f, neuve))
+            if place and len(la) > 1: stop('%s : %s a %d fronts, `%s` ne dit pas lequel' % (f, cle, len(la), champ))
+            for i in la: r[i] = [*(place or r[i][:-1]), neuve]
+            if place and not la: r.append([*place, neuve])
+        return r
+
+
+def vue(f, m, lieu):
+    """Une devanture vue de deux lieux : `LIEU` {lieu : (clefs)} ; de ce fichier, `lieu` ne prend que les siennes, avec leurs lignes, et toutes les images."""
+    clefs, FA, LO, LI = set(m.LIEU[lieu]), getattr(m, 'FACADES', None), getattr(m, 'LOIN', None), getattr(m, 'LIGNES', {})
+    if not isinstance(FA, dict) or not isinstance(LO, dict): return m
+    orphelines = set(FA) - {c for q in m.LIEU.values() for c in q}
+    if clefs - set(FA) or orphelines: stop('%s : LIEU et FACADES ne disent pas les mêmes clefs : %s' % (f, ', '.join(sorted(clefs - set(FA) | orphelines))))
+    q = {k: v for k, v in LI.items() if (v.get('clef', k) if isinstance(v, dict) else v[3]) in clefs}
+    return types.SimpleNamespace(**{**vars(m), 'LIEU': lieu, 'FACADES': {k: v for k, v in FA.items() if k in clefs}, 'LOIN': {k: v for k, v in LO.items() if k in clefs}, 'LIGNES': q})
+
 
 def charger(lieu, dossier=ICI):
-    """Les fichiers de `dossier` dont `LIEU` est `lieu`."""
+    """Les fichiers de `dossier` dont `LIEU` est `lieu`, ou le contient (`vue`)."""
     r = []
     for f in sorted(os.listdir(dossier)):
         if not f.endswith('.py') or f.startswith('_'): continue
         spec = importlib.util.spec_from_file_location('numeros.' + f[:-3], os.path.join(dossier, f)); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
-        if not isinstance(getattr(m, 'LIEU', None), str): stop('%s ne donne pas LIEU' % f)
+        if not isinstance(getattr(m, 'LIEU', None), (str, dict)): stop('%s ne donne pas LIEU' % f)
         if m.LIEU == lieu: r.append((f, m))
+        elif isinstance(m.LIEU, dict) and lieu in m.LIEU: r.append((f, vue(f, m, lieu)))
     return Numeros(r)

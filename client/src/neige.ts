@@ -7,6 +7,7 @@
 import './elague';
 import * as THREE from 'three';
 import { PATINOIRE } from '@shared/noel';
+import { START_LINE } from '@shared/world';
 import { inscrire } from './decor/devant';
 import { sansTrame } from './decor/trame';
 
@@ -45,6 +46,8 @@ if ( neige.x > 0.0 ) {
 /** Un corps (peau, vêtements) ou une machine qui roule : la neige n'y tient pas. À appeler dans son `onBeforeCompile`. */
 export function sansNeige(sh: { uniforms: Record<string, unknown> }): void { sh.uniforms.neige = NUE; }
 
+/** B798 : bande givrée sur la ligne de départ : demi-largeur (m, plus que le damier), fondu du bord, clarté du dallage qu'elle montre à sa place. */
+export const GIVRE_DEPART = { demi: 1.1, bord: 0.6, lum: 0.2 } as const;
 /** Sol : x, y du jeu dans `gM.xz`, hauteur `gM.y`. Glace sombre et bleue, fentes, traits de lames ; neige tassée sur les trottoirs et en plaques. */
 export const GLACE_SOL_PARS = `
 #ifdef NEIGE
@@ -69,6 +72,9 @@ export const GLACE_SOL = `
 		float pat = 1.0 - smoothstep( 0.985, 1.0, dot( gp * gp, vec2( ${(1 / PATINOIRE.rx ** 2).toFixed(7)}, ${(1 / PATINOIRE.ry ** 2).toFixed(7)} ) ) );
 		gNe = mix( clamp( gNe + 0.55 * smoothstep( 0.30, 0.52, b1 ), 0.0, 1.0 ), 0.0, pat );
 		float lum = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) );
+		// B798 : le damier du départ s'y voyait comme des dalles manquantes : la glace a blanchi dessus, il ne se devine plus
+		{ vec2 dD = abs( gp - vec2( ${((START_LINE.x0 + START_LINE.x1) / 2).toFixed(2)}, ${(-START_LINE.y).toFixed(2)} ) ) - vec2( ${((START_LINE.x1 - START_LINE.x0) / 2).toFixed(2)}, ${GIVRE_DEPART.demi.toFixed(2)} );
+		  lum = mix( ${GIVRE_DEPART.lum.toFixed(2)}, lum, smoothstep( 0.0, ${GIVRE_DEPART.bord.toFixed(2)}, max( dD.x, dD.y ) ) ); }
 		// sous la glace, le dallage se devine ; des nappes plus claires où elle a blanchi, des fentes fines
 		float voile = nBr( gp * 0.55 + 9.0 ) * 0.6 + nBr( gp * 2.3 ) * 0.4, f1 = abs( nBr( gp * 0.42 + 2.0 * nBr( gp * 0.9 ) ) - 0.5 );
 		float fente = ( 1.0 - smoothstep( 0.0, 0.006 + fwidth( f1 ), f1 ) ) * clamp( 1.3 - gl / 45.0, 0.0, 1.0 );

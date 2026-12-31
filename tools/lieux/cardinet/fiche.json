@@ -1,0 +1,59 @@
+{
+  "//": "Gare de Pont-Cardinet (`cardinet` v1, 145 rue Cardinet, 75017 Paris). Repère local : origine au sud du quai A (côté tunnel des Batignolles), +y vers Clichy-Levallois (cap 158,56°), +x vers le bâtiment voyageurs 1922 et le parvis rue Cardinet.",
+  "rang": 65,
+  "paquet": {
+    "version": 1,
+    "constructeur": "cardinet",
+    "style": {
+      "repere": [
+        -1560.0,
+        2033.6,
+        158.56
+      ]
+    }
+  },
+  "catalogue": {
+    "octetsMax": 2097152,
+    "fermeture": "grille",
+    "porte": -1,
+    "proto": 5,
+    "pietons": true,
+    "x": -1560.0,
+    "y": 2033.6,
+    "nx": -0.930801,
+    "ny": 0.365528,
+    "aire": [
+      [
+        -1587.459,
+        2044.383,
+        31.5,
+        2.4,
+        -21.44
+      ],
+      [
+        -1616.737,
+        2066.946,
+        7.0,
+        12.7,
+        -21.44
+      ],
+      [
+        -1614.775,
+        2085.622,
+        12.0,
+        6.6,
+        -21.44
+      ]
+    ],
+    "carte": {
+      "noms": [
+        [
+          "Gare de Pont-Cardinet",
+          -1617.0,
+          2066.2
+        ]
+      ]
+    },
+    "remplace": []
+  }
+}

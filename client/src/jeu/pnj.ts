@@ -10,6 +10,7 @@ import { BAL_REACH_Z, flying } from '@shared/balloon';
 import { stepGoals, versLeConcert } from '@shared/but';
 import { seFraie, stepCrepes } from '@shared/crepes';
 import { VENDOR, COUNTER } from '@shared/camion';
+import { epingle } from '@shared/comportements/caracteres/postes';
 import { sosieGroupe } from '../personnages/sosies';
 import { ACT_TAKE } from '../people';
 import { npcAim, reachable } from '@shared/cibles';
@@ -135,7 +136,7 @@ export function stepNpcs(): void {
   vivreFoule(ouEst);                                                              // T315 : qui se souvient sort de la foule
   // Rares initiatives spontanées, toujours amicales : un promeneur câline un voisin, ou moi (au plus une fois toutes les 3 min environ)
   cands.length = 0;
-  for (let i = 0; i < pedVus; i++) cands.push({ key: i, x: pedSt[i].x, y: pedSt[i].y, ok: npcReady(i) && peds[i].sur <= 0 && !enRixe(i) && !minds[i].bg });
+  for (let i = 0; i < pedVus; i++) cands.push({ key: i, x: pedSt[i].x, y: pedSt[i].y, ok: npcReady(i) && !epingle(i) && peds[i].sur <= 0 && !enRixe(i) && !minds[i].bg });
   if (mode === 'foot') cands.push({ key: K_ME, x: walker.x, y: walker.y, ok: npcReady(K_ME) && meBody.sur <= 0 });
   spontaneous(spontRng, minds, cands, pedVus, estMoi, DT);
   // T311 : les mêmes avec le public du concert (jamais à Noël ni quand la fluidité baisse ; en ligne, pas sur moi : les autres ne le verraient pas)

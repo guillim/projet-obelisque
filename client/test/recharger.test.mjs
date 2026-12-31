@@ -13,7 +13,7 @@ const rep = (t, status = 200) => Promise.resolve({ ok: status === 200, status, t
 const site = ({ version = () => rep(NEUVE + '\n'), jeu = () => rep(JEU) } = {}) => adresse => adresse.startsWith('version.txt') ? version() : jeu();
 
 function ouvrir({ id = ANCIENNE, url = ICI, reponse = site(), enLigne = true, cles = x => Promise.resolve(x) } = {}) {
-  const e = { demandes: [], partis: [], vides: [], ecoute: {}, horloge: 0, minuteries: [], reponse };
+  const e = { demandes: [], partis: [], vides: [], ecoute: {}, horloge: 0, minuteries: [], arretees: new Set(), reponse };
   const classes = new Set();
   e.carte = { classList: { add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c) } };
   e.oui = { id: 'fraisOui', disabled: false, hidden: false }; e.etat = { textContent: '' };
@@ -28,7 +28,7 @@ function ouvrir({ id = ANCIENNE, url = ICI, reponse = site(), enLigne = true, cl
       return o.signal ? Promise.race([r, new Promise((_, non) => o.signal.addEventListener('abort', () => non(new Error('abort'))))]) : r; },
     (n, f) => { e.ecoute[n] = f; }, { onLine: enLigne },
     { keys: () => cles(['obelisque-tex-v3', 'obelisque-zones-royale-v1', 'autre-site']), delete: n => { e.vides.push(n); return Promise.resolve(true); } },
-    f => { e.minuteries.push(f); return e.minuteries.length; }, () => {});
+    f => { e.minuteries.push(f); return e.minuteries.length; }, n => { e.arretees.add(n); });
   e.appui = ({ x = 800, y = 30, apres = 100, tenu = 60, glisse = 0, doigt = 1 } = {}) => {
     e.horloge += apres;
     e.ecoute.pointerdown({ pointerId: doigt, clientX: x, clientY: y, timeStamp: e.horloge });
@@ -138,6 +138,19 @@ describe('T752 : la carte', () => {
     e.minuteries[0](); await attendre();
     expect(e.etat.textContent).toMatch(/délai dépassé/);
     expect([e.partis.length, e.oui.disabled]).toEqual([0, false]);
+  });
+  it('B1110 : une page qui arrive par morceaux remet le délai à zéro ; le silence seul l’abandonne', async () => {
+    let donner;
+    const lire = () => new Promise(ok => { donner = ok; }), morceau = t => ({ done: false, value: new TextEncoder().encode(t) });
+    const e = await carte({ reponse: site({ jeu: () => Promise.resolve({ ok: true, body: { getReader: () => ({ read: lire }) } }) }) });
+    await e.bouton('fraisOui');
+    donner(morceau('<div id="cha')); await attendre();
+    // la première minuterie est arrêtée, une neuve court depuis ce morceau
+    expect([e.minuteries.length, e.arretees.has(1), e.arretees.has(2)]).toEqual([2, true, false]);
+    donner(morceau('rge">')); await attendre();
+    expect([e.minuteries.length, e.arretees.has(2)]).toEqual([3, true]);
+    donner({ done: true }); await attendre();
+    expect(e.partis.length).toBe(1);
   });
   it('T754 : la page arrive mais version.txt ne répond jamais : au bout de 5 s on recharge quand même', async () => {
     let coupe = false;

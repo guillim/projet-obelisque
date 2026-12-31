@@ -1,12 +1,13 @@
 // Zones (T195, docs/domaines/zones.md) : ce qui est mobile dans une zone ouverte, hors mon joueur. Règle du propriétaire : rien ne
 // saute ni ne disparaît en vue. Une zone qui se ferme rend tout ce qu'elle contient au bornage de la place (un saut de 90 à 130 m) :
-// donc elle ne se ferme pas tant qu'une voiture partagée, un promeneur ou un autre joueur y est (`zoneOccupee`), et, hors ligne, une
+// donc elle ne se ferme pas tant qu'une voiture partagée, un promeneur (sauf un personnage qui y a son poste : il rend sa place, T856c) ou un autre joueur y est (`zoneOccupee`), et, hors ligne, une
 // voiture laissée libre dans la zone rentre à sa place par la règle du serveur (`rappelerVoitures`, server/index.ts) : 60 s après le
 // départ de mon joueur de la zone, sa place libre, et seulement quand ni la voiture ni sa place ne sont en vue (`enVue`).
 // Fermeture forcée (passage, nuit, banc : le joueur ne regarde plus la place de jour) : les voitures libres rentrent dans le pas.
 import { CAR_SLOTS } from '@shared/proto';
 import { enVue, horsPlaceEnZone, LIEE, zoneEn, ZONES, type ZoneCat } from '@shared/zones';
 import { net } from '../net';
+import { deZone } from './caracteres';
 import { aSaPlace, placeLibre } from './explosions';
 import { cars, PED_N, pedSt } from './monde';
 import { remotes } from './reseau';
@@ -38,7 +39,7 @@ export function zoneOccupee(s: { x: number; y: number }, t: number, force: boole
     } else depuis[i] = -1;
     marquer(c.x, c.y, true);
   }
-  for (let i = 0; i < PED_N; i++) marquer(pedSt[i].x, pedSt[i].y);
+  for (let i = 0; i < PED_N; i++) if (!deZone(i)) marquer(pedSt[i].x, pedSt[i].y);
   for (const r of remotes) marquer(r.x, r.y);
   return occupees;
 }

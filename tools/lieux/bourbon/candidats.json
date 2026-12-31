@@ -1,0 +1,23 @@
+{
+ "//": "Écrit par lieu.py bourbon --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-272, -465, 76, -170],
+ "liste": [
+  {"osm": "r1019368", "nom": "Palais Bourbon", "genre": "monument", "x": -20, "y": -391, "dist": 0, "vu": "oui", "facade": 351, "rang": 1, "aussi": ["Athéna", "Thémis", "Le Suffrage Universel", "L'ordre public"]},
+  {"osm": "w448794899", "nom": "Hôtel du ministre des Affaires étrangères", "genre": "monument", "x": -175, "y": -478, "dist": 31, "vu": "oui", "facade": 143, "rang": 1},
+  {"osm": "w175448743", "nom": "Hôtel de Lassay", "genre": "monument", "x": -89, "y": -457, "dist": 46, "vu": "oui", "facade": 81, "rang": 1},
+  {"osm": "w200435077", "nom": "Port des Champs-Élysées", "genre": "connu", "x": -277, "y": -287, "dist": 0, "vu": "oui", "facade": 1035, "rang": 2},
+  {"osm": "w203344194", "nom": "Port Alexandre III", "genre": "connu", "x": -277, "y": -428, "dist": 0, "vu": "oui", "facade": 955, "rang": 2},
+  {"osm": "w175448742", "nom": "Assemblée nationale", "genre": "curiosité", "x": 1, "y": -494, "dist": 0, "vu": "oui", "facade": 575, "rang": 2},
+  {"osm": "w175448744", "nom": "Ministère de l'Europe et des Affaires étrangères", "genre": "connu", "x": -157, "y": -533, "dist": 0, "vu": "oui", "facade": 436, "rang": 2},
+  {"osm": "w176396895", "nom": "Pont de la Concorde", "genre": "classé", "x": 0, "y": -265, "dist": 0, "vu": "oui", "facade": 436, "rang": 2},
+  {"osm": "n2387435776", "nom": "Henri-François d'Aguesseau - L'unificateur", "genre": "œuvre", "x": -20, "y": -380, "dist": 0, "vu": "oui", "facade": 16, "rang": 2},
+  {"osm": "n2387435777", "nom": "Jean-Baptiste Colbert - L'organisateur", "genre": "œuvre", "x": -30, "y": -380, "dist": 0, "vu": "oui", "facade": 16, "rang": 2},
+  {"osm": "n2387435783", "nom": "Michel de L'Hospital - Le conciliateur", "genre": "œuvre", "x": 21, "y": -380, "dist": 0, "vu": "oui", "facade": 16, "rang": 2},
+  {"osm": "n2387435779", "nom": "Maximilien de Sully - Le réformateur", "genre": "œuvre", "x": 31, "y": -380, "dist": 0, "vu": "oui", "facade": 12, "rang": 2},
+  {"osm": "w203344195", "nom": "Port de Solférino", "genre": "connu", "x": 456, "y": -315, "dist": 2, "vu": "oui", "facade": 568, "rang": 2},
+  {"osm": "n3837560057", "nom": "Aristide Briand", "genre": "monument", "x": -156, "y": -421, "dist": 3, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "w664165059", "nom": "fontaine", "genre": "fontaine", "x": -103, "y": -422, "dist": 20, "vu": "oui", "facade": 27, "rang": 2},
+  {"osm": "w65089499", "nom": "Nouveau centre néerlandais", "genre": "connu", "x": 110, "y": -456, "dist": 26, "vu": "oui", "facade": 21, "rang": 2},
+  {"osm": "w1169379725", "nom": "Cour Mollé", "genre": "place", "x": -62, "y": -510, "dist": 115, "vu": "oui", "facade": 8, "rang": 3},
+  {"osm": "w63564054", "nom": "boutique", "genre": "culture", "x": 207, "y": -376, "dist": 118, "vu": "oui", "facade": 22, "rang": 3}
+ ]
+}

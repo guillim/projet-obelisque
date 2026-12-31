@@ -5,6 +5,8 @@ import { DEFAULT_CAR, makeCar, type CarState } from '@shared/car';
 import { makeBody, makePeds, type Ped } from '@shared/peds';
 import { collideStatics, makeWalker } from '@shared/walker';
 import { makeCrepes } from '@shared/comportements/file-crepes';
+import { epingle } from '@shared/comportements/caracteres/postes';
+import { VENDOR } from '@shared/camion';
 import { makeLap } from '@shared/lap';
 import { makeBalloons } from '@shared/balloon';
 import { C_BAGARREUR, C_ORDINAIRE, makeMinds, type Mind } from '@shared/npc';
@@ -93,6 +95,8 @@ const moiA = (x: number, y: number) => { Object.assign(me.st, { x, y, vx: 0, vy:
 
 /** Promeneur k calme et immobile en (x, y), du caractère donné. */
 function poser(k: number, x: number, y: number, c = C_ORDINAIRE, h = 0): Mind {
+  // un personnage mémorable (T932) ne se bagarre pas : l'essai qui en prend un pour un passant n'observerait rien
+  expect(epingle(k), `rang ${k}`).toBe(false);
   Object.assign(peds[k].st, { x, y, h, vx: 0, vy: 0 }); peds[k].tx = x; peds[k].ty = y; peds[k].wait = 1e6; minds[k].pers.caractere = c; minds[k].g = -1; return minds[k];
 }
 const tourneVers = (k: number, x: number, y: number) => { const s = peds[k].st, a = Math.atan2(y - s.y, x - s.x) - s.h; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); };
@@ -135,12 +139,13 @@ function suivre(l: number[], s: number, chaque: (t: number) => void = rien) {
   return r;
 }
 
-/** Un groupe de cinq promeneurs bagarreurs (rangs a à a + 4) debout autour de moi en (x, y), placés par le tirage `graine` ; je frappe le premier. */
-function auDecor(x: number, y: number, graine: number, a = 0): number[] {
+/** Un groupe de cinq promeneurs bagarreurs (les cinq premiers passants ordinaires à partir du rang a) debout autour de moi en (x, y), placés par le tirage `graine` ; je frappe le premier. */
+function auDecor(x: number, y: number, graine: number, a = 12): number[] {
   remise(); moiA(x, y);
   let r = graine; const tirage = () => ((r = (r * 1664525 + 1013904223) >>> 0) / 4294967296);
   const l: number[] = [];
-  for (let k = a; k < a + 5; k++) {
+  for (let k = a; l.length < 5; k++) {
+    if (epingle(k) || k === VENDOR) continue;
     let px = x + 1, py = y;
     for (let n = 0; n < 200; n++) {
       const t = tirage() * 6.283, d = 1 + tirage() * 7; px = x + Math.cos(t) * d; py = y + Math.sin(t) * d;
@@ -148,7 +153,7 @@ function auDecor(x: number, y: number, graine: number, a = 0): number[] {
     }
     poser(k, px, py, C_BAGARREUR); minds[k].g = 7; peds[k].grp = 7; l.push(k);
   }
-  receivePunch(K_ME, a, 1, -1, 0, 0);
+  receivePunch(K_ME, l[0], 1, -1, 0, 0);
   return l;
 }
 

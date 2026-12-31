@@ -12,17 +12,25 @@ import { ORDRE, parProfil, type FabriqueCouche } from './couche';
 export function poseAsseoir(q: Pose, u: number, dx: number, dy: number, z: number): Pose {
   const h = z > ASSISE_Z + 0.1 ? hisse(z, u) : null, recul = h ? h.recul : reculAssis(u);
   q.x += dx * recul; q.y += dy * recul;
-  if (h) q.floor = (q.floor ?? 0) + h.levee;
-  q.assise = q.tilt ? 0 : h ? h.assise : poidsAssis(u); q.appui = 0;
-  q.pierre = q.tilt || !h ? undefined : { recul: Math.hypot(dx, dy) * (1 - recul), haut: z + 0.08 - h.levee, w: h.mains };
+  if (h) {
+    q.pierre = q.tilt ? undefined : { recul: Math.hypot(dx, dy) * (1 - recul), haut: z + 0.08 - h.levee, w: h.mains };
+    return enHauteur(q, h);
+  }
+  q.assise = q.tilt ? 0 : poidsAssis(u);
   return q;
 }
+/** Sur un siège haut, en s'y hissant ou en le quittant (`hisse`, `descente`), joueur ou passant : les pieds sont en l'air (`lift`, et non
+ *  un sol surélevé, `floor` : l'ombre de contact reste par terre, T1023). */
+function enHauteur(q: Pose, d: { levee: number; assise: number }): Pose { q.lift = (q.lift ?? 0) + d.levee; q.assise = q.tilt ? 0 : d.assise; return q; }
+/** Quitter un siège haut (`descente`) : les mains poussent de part et d'autre des hanches, puis suivent le corps, bras le long de lui. */
+export function quitterPierre(q: Pose, d: { levee: number; assise: number; mains: number }): Pose { q.appui = q.tilt ? 0 : d.mains; return enHauteur(q, d); }
 
 export const assis: FabriqueCouche = k => {
   const { rest, Q, P } = k;
   const cible = new THREE.Vector3(), coude = new THREE.Vector3();
   // cuisse, tibia, pied, bout ; bras, avant-bras, main (droite puis gauche)
   const J = [[B.thigh_r, B.calf_r, B.foot_r, B.ball_r], [B.thigh_l, B.calf_l, B.foot_l, B.ball_l]], A = [[B.upperarm_r, B.lowerarm_r, B.hand_r], [B.upperarm_l, B.lowerarm_l, B.hand_l]];
+  const BUSTE = [B.spine_01, B.spine_02, B.spine_03, B.clavicle_r, B.clavicle_l], penche = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -0.2);
   const repos = parProfil(rest, R => ({ j: J.map(([a, b, c]) => [R[b].clone().sub(R[a]).normalize(), R[c].clone().sub(R[b]).normalize()]), a: A.map(([a, b, c]) => [R[b].clone().sub(R[a]).normalize(), R[c].clone().sub(R[b]).normalize()]) }));
   const qa = new THREE.Quaternion(), v = new THREE.Vector3(), plat = new THREE.Quaternion();
   const vers = (os: number, de: THREE.Vector3, x: number, y: number, z: number, w: number) => { qa.setFromUnitVectors(de, v.set(x, y, z).normalize()); Q[os].slerp(qa, w); };
@@ -40,9 +48,9 @@ export const assis: FabriqueCouche = k => {
         const ax = m(0.22, 0.62, 0.12), ay = m(-0.97, -0.78, 0.95), az = m(0.12, 0.05, 0.3) * sg, bx = m(0.93, 0.98, 0.1), by = m(-0.36, 0.12, 0.99), bz = m(-0.1, -0.12, 0.08) * sg;
         vers(A[s][0], R.a[s][0], ax, ay, az, w); vers(A[s][1], R.a[s][1], bx, by, bz, w);
         vers(A[s][2], R.a[s][1], bx, by, bz, w);
-        // T341 : les bras descendent le long du corps et poussent sur l'assise qu'on quitte
+        // T1023 : buste d'aplomb, à peine penché en avant (le maintien de chacun mettait les épaules au-dessus de la pierre), coudes près du corps, un peu en avant de lui pour ne pas traverser le rebord, mains ouvertes à côté des hanches
         const p = w * (c.q.appui ?? 0);
-        if (p > 0) { vers(A[s][0], R.a[s][0], -0.4, -0.9, 0.2 * sg, p); vers(A[s][1], R.a[s][1], 0.02, -1, 0, p); vers(A[s][2], R.a[s][1], 0.3, -0.95, 0, p); }
+        if (p > 0) { if (!s) for (const o of BUSTE) Q[o].slerp(penche, p); vers(A[s][0], R.a[s][0], -0.1, -1, 0.2 * sg, p); vers(A[s][1], R.a[s][1], 0.3, -1, 0.04 * sg, p); vers(A[s][2], R.a[s][1], 0.9, -0.5, 0, p); }
       }
     } },
     // T352 : les mains sur le dessus de la pierre, dans le monde : depuis les épaules telles qu'elles seront affichées

@@ -4,6 +4,7 @@ import { makeMind, makeMinds, A_HUG, M_CHASE, M_FLEE, M_IDLE, C_BAGARREUR, C_GAR
   souvenirDe, cleDe, BG_COUPS, BG_ECART, MAUVAIS_T, BON_T, POURSUITE_T, PERSONNE_RIEN } from '@shared/npc';
 import { makePeds } from '@shared/peds';
 import { VENDOR } from '@shared/camion';
+import { epingle } from '@shared/comportements/caracteres/postes';
 import { PED_ZONES } from '@shared/world';
 import { collideStatics } from '@shared/walker';
 import { E_ANGRY, E_HEART, E_HELLO, E_SURPRISE } from '@shared/emote';
@@ -27,10 +28,10 @@ const coupsDe = (A: Arene, k: number) => A.hits.filter(h => h.from === k && h.to
 const normal = (A: Arene, k: number) => { const m = A.minds[k]; expect(m.mode).toBe(M_IDLE); expect(m.pours).toBe(0); };
 
 describe('caractères', () => {
-  it('sur les 36 : 9 peureux, 9 bagarreurs, 18 autres (vendeur compris), un seul par groupe ; reproductible', () => {
-    const donner = () => { const peds = makePeds(42), minds = makeMinds(42); minds.forEach((m, i) => { m.g = peds[i].grp; }); donnerCaracteres(minds, 36, VENDOR); return minds; };
+  it('sur les 36 : un quart de peureux, un quart de bagarreurs des ordinaires, le vendeur et les personnages à part, un seul par groupe ; reproductible', () => {
+    const donner = () => { const peds = makePeds(42), minds = makeMinds(42); minds.forEach((m, i) => { m.g = peds[i].grp; }); donnerCaracteres(minds, 36, i => i === VENDOR || epingle(i)); return minds; };
     const minds = donner(), c = minds.map(m => m.pers.caractere), n = (v: number) => c.slice(0, 36).filter(x => x === v).length;
-    expect([n(C_PEUREUX), n(C_BAGARREUR), n(C_ORDINAIRE), n(C_GARDE)]).toEqual([9, 9, 17, 1]);
+    expect([n(C_PEUREUX), n(C_BAGARREUR), n(C_ORDINAIRE), n(C_GARDE)]).toEqual([5, 5, 11, 15]);
     expect(c[VENDOR]).toBe(C_GARDE); expect(c.slice(36)).toEqual(new Array(6).fill(C_GARDE));
     for (const m of minds) if (m.g >= 0) expect(m.pers.caractere).toBe(minds[m.g].pers.caractere);
     // au moins un trio de bagarreurs et un couple de peureux

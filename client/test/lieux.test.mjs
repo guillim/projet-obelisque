@@ -30,7 +30,7 @@ describe('fiches des lieux', () => {
   });
   it.each(NOMS)('%s : catalogue généré et paquet à jour de la fiche', async nom => {
     const f = json(`tools/lieux/${nom}/fiche.json`), z = TOUS.find(c => c.nom === nom);
-    // T563 : `velos` et `scooters` viennent du paquet (velos.test.mjs le compare)
+    // T563 : `velos` et `scooters` viennent du paquet (velos-banc.mjs le compare)
     // T600 : `annexes` vient de la recette du paquet
     const annexes = f.paquet.annexes?.map(({ voisin, porte, version, portee }) => JSON.parse(JSON.stringify({ voisin, porte, version, portee })));
     // T736 : `pres` aussi, sans la recette qui peut suivre

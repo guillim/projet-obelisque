@@ -9,12 +9,15 @@ import { fileURLToPath } from 'node:url';
 import { deflateSync, inflateSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { nomPaquet, paquetMetier, paquetPres, ZONES } from '@shared/zones';
+import { aLaMain } from './pres-auto.mjs';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
 
 const lieux = ZONES.filter(z => z.pres?.length), racine = new URL('../public/zones/', import.meta.url);
 const sha = (...x) => { const h = crypto.createHash('sha256'); for (const v of x) h.update(v); return h.digest('hex'); };
 const etat = nom => { try { return JSON.parse(fs.readFileSync(new URL(`../../tools/lieux/${nom}/simple.json`, import.meta.url), 'utf8')); } catch { return null; } };
 const entre = (v, a, b) => v > Math.min(a, b) - 0.02 && v < Math.max(a, b) + 0.02;
+/** Les octets que la fiche d'un lieu accorde à ses photos (T962), 0 si elle n'en dit rien. */
+const enPlus = nom => JSON.parse(fs.readFileSync(new URL(`../../tools/lieux/${nom}/fiche.json`, import.meta.url), 'utf8')).paquet.pres_coupe?.octets_en_plus ?? 0;
 /** Le triangle (s, d, z par sommet) est-il dans cette photo ? Baie : [s0, s1, z0, z1, plan] ; joue : [s, côté qu'elle regarde, avant, plan, z0, z1]. */
 const dans = (b, q) => q.every(r => b.length === 6 ? Math.abs(r[0] - b[0]) < 0.03 && entre(r[1], b[2], b[3]) && entre(r[2], b[4], b[5]) : Math.abs(r[1] - b[4]) < 0.02 && entre(r[0], b[0], b[1]) && entre(r[2], b[2], b[3]));
 /** Un paquet de lieu décodé : son document et ses tableaux. */
@@ -54,8 +57,8 @@ describe('T758 : la devanture simple suit la HD', () => {
     const e = etat(z.nom);
 
     it('les photos viennent des paquets HD livrés (sinon : `python3 tools/lieux/lieu.py <nom> --pres`)', () => {
-      expect(Object.keys(e.hd).sort()).toEqual(z.pres.map(p => p.cle).sort());
-      for (const p of z.pres) {
+      expect(Object.keys(e.hd).sort()).toEqual(aLaMain(z).map(p => p.cle).sort());
+      for (const p of aLaMain(z)) {
         const attendus = [nomPaquet(paquetPres(z.nom, p)), ...p.metier ? [nomPaquet(paquetMetier(p.metier))] : []];
         expect(e.hd[p.cle], p.cle).toEqual(Object.fromEntries(attendus.map(f => [f, sha(fs.readFileSync(new URL(f, racine)))])));
       }
@@ -65,7 +68,7 @@ describe('T758 : la devanture simple suit la HD', () => {
       const t = texte(z), brut = await decompresser(deBase64(t)), paq = lirePaquet(brut, z, t.length);
       expect(Buffer.from(brut.buffer ?? brut).includes(`"simple":"${e.marque}"`) || Buffer.from(brut.buffer ?? brut).includes(`"simple": "${e.marque}"`)).toBe(true);
       const feuilles = new Set(paq.mats.filter(m => m.tex?.map === 'boutiques').map(m => m.nom));
-      for (const p of z.pres) {
+      for (const p of aLaMain(z)) {
         const siens = [...e.baies.filter(b => b.cle === p.cle).map(b => b.baie), ...e.joues.filter(j => j.cle === p.cle).map(j => j.joue)]; expect(siens.length, p.cle).toBeGreaterThan(0); const aire = siens.map(() => 0); let intrus = 0;
         for (const m of paq.mailles) {
           if (!feuilles.has(m.mat)) continue; let o = m.idx.length - 3 * (m.coupes ?? []).reduce((n, c) => n + c[1], 0);
@@ -85,13 +88,18 @@ describe('T758 : la devanture simple suit la HD', () => {
     // B1161, B1162 : sans numpy, donc sur GitHub aussi
     it('sa source rend le lieu d\'avant ses photos, à l\'octet près', () => {
       const s = avantPhotos(z.nom, ouvrir(texte(z))); expect(sha(s.texte, s.b)).toBe(s.sha256);
-      expect(s.doc.simple).toBeUndefined(); expect([...s.gardes.keys()]).toContain('tex/boutiques');
+      expect(s.doc.simple).toBeUndefined(); expect([...s.gardes.keys()].includes('tex/boutiques'), 'seules les boutiques faites à la main sont photographiées : sans elles (Mathurins, T1063), la feuille est celle du bâti').toBe(aLaMain(z).length > 0);
+    });
+
+    // T962 (propriétaire, 30 déc.) : 50 Ko de plus par lot de trois boutiques, rue Tronchet seulement, à partir de la dixième ; ailleurs, rien
+    it('le poids accordé en plus ne dépasse pas celui du propriétaire', () => {
+      expect(enPlus(z.nom)).toBeGreaterThanOrEqual(0); expect(enPlus(z.nom)).toBeLessThanOrEqual(z.nom === 'tronchet' ? 51200 * Math.max(0, Math.floor((aLaMain(z).length - 9) / 3)) : 0);
     });
 
     // B1163 : le lieu avec ses photos contre le même lieu sans elles ; un immeuble de plus compte des deux côtés
     it('les photos n\'alourdissent pas le lieu : octets, triangles, textures décodées', () => {
       const t = texte(z), livre = ouvrir(t), s = avantPhotos(z.nom, livre), a = e.avant;
-      expect(t.length).toBeLessThanOrEqual(a.octets); expect(triangles(livre.doc)).toBeLessThanOrEqual(a.triangles); expect(textures(livre.doc)).toBeLessThanOrEqual(a.textures);
+      expect(t.length).toBeLessThanOrEqual(a.octets + enPlus(z.nom)); expect(triangles(livre.doc)).toBeLessThanOrEqual(a.triangles); expect(textures(livre.doc)).toBeLessThanOrEqual(a.textures);
       // cette référence est bien le poids du lieu de la source, coupe comprise (Node ne compresse pas tout à fait comme Python : un centième)
       const long = Buffer.alloc(8, 'ZON1'); long.writeUInt32LE(s.texte.length, 4); const nu = Math.ceil((4 + deflateSync(Buffer.concat([long, s.texte, s.b]), { level: 9 }).length) / 3) * 4;
       expect(Math.abs(a.octets / nu - 1)).toBeLessThan(0.01); expect(a.textures).toBe(textures(s.doc));
@@ -126,7 +134,7 @@ for nom in sys.argv[1:]:
     fiche = fiches.fiches()[nom]; d, b = AN.lire(fiches.os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, fiche))); f = SP.image(d, b, 'boutiques').astype(float).mean(-1)
     for q in json.load(open(SP.etat(nom)))['enseignes']:
         p = next(p for p in fiche['paquet']['pres'] if p['cle'] == q['cle']); x0, y0, x1, y1 = q['texels']; s0, s1, z0, z1, prof = q['place']
-        im = SP.photo(SP.lire_hd(nom, p), 2 * p['demi'], p['haut'] + 0.9, -prof, 126, -2.0); im[np.isnan(im[..., 0])] = np.nanmedian(im[int(z0 * 126):int(z1 * 126)].reshape(-1, 3), 0)
+        im = SP.photo(SP.lire_hd(nom, p), 2 * p['demi'], p['haut'] + 0.9, -prof, 126, -SP.recul(prof)); im[np.isnan(im[..., 0])] = np.nanmedian(im[int(z0 * 126):int(z1 * 126)].reshape(-1, 3), 0)
         im = SP.sans_moulure(SP.srgb(np.clip(SP.extrait(im, 126, s0, s1, z0, z1, x1 - x0, y1 - y0) / 2, 0, 1))).mean(-1)
         r[nom + '/' + q['cle']] = float(np.corrcoef(im.ravel(), f[y0:y1, x0:x1].ravel())[0, 1])
 print(json.dumps(r))`, ...lieux.map(l => l.nom)], { encoding: 'utf8', env: { ...env, LIEUX_RACINE: DEPOT, PYTHONPATH: ['tools/lieux/commun', 'tools/map'].map(d => path.join(DEPOT, d)).join(path.delimiter) } });

@@ -12,8 +12,11 @@ export const RACINE = fileURLToPath(new URL('../../', import.meta.url));
 // le motif de vitest (vitest.config.ts garde celui par défaut), sous client/ entier et pas seulement test/
 export const ESSAI = /^client\/.*\.(test|spec)\.[cm]?[jt]sx?$/;
 // Un changement de l'un d'eux lance tout : ils décident de ce qui tourne, ou de comment.
-export const TOUT = /(^|\/)package(-lock)?\.json$|(^|\/)tsconfig[^/]*\.json$|(^|\/)(vite|vitest)\.config\.\w+$|^\.github\/|^client\/test\/(selection|check|lots|durees|impact)\.mjs$|^client\/test\/durees-essais\.json$/;
+// (les configurations de Vite et vitest du client seules : celle d'une autre page, charge/vite.config.ts, se juge par ses lecteurs)
+export const TOUT = /(^|\/)package(-lock)?\.json$|(^|\/)tsconfig[^/]*\.json$|^(client\/)?(vite|vitest)\.config\.\w+$|^\.github\/|^client\/test\/(selection|check|lots|durees|impact)\.mjs$|^client\/test\/durees-essais\.json$/;
 export const DOCUMENT = /\.md$|^docs\//;
+// Contrôlés par un autre travail de publication.yml, qui les lance à chaque PR : sans essai qui les lise, ils n'en lancent aucun.
+export const HORS_ESSAIS = /^deploy\/publication\.mjs$/;
 /** Au-delà de cette part des essais, autant tout lancer. */
 export const PART_TOUT = 0.8;
 
@@ -31,6 +34,10 @@ const AVEC_PYTHON = /^(tools|shared\/lieux|client\/public\/zones)\//;
 const BASES = ['', 'client', 'client/public', 'client/src', 'tools', 'tools/lieux', 'shared', 'server'];
 // un nom de fichier seul (`path.join(dossier, n, 'fiche.json')`) désigne tous les fichiers de ce nom
 const NOM_SEUL = /^[\w-][\w.-]*\.(ts|mjs|js|cjs|json|html|txt|md|py|yml|yaml|jpg|png|webp)$/;
+// Une version de paquet écrite dans le catalogue : les fichiers générés de `shared/lieux/`.
+const CATALOGUE = /^shared\/lieux\/(?!index\.ts$)[\w-]+\.ts$/;
+// Un essai qui peut lire une version de paquet, ou bâtir un nom d'après elle, l'écrit hors du jeu : dans le doute, on le retient.
+const VERSIONS = /\bversion\b|\b(nomPaquet|paquet(Pres|Metier|Annexe))\b|zones[\/'"`]/;
 const DANS_JSON = /"((?:client|shared|server|tools|docs)\/[\w./-]+)[" ]/g;
 const ailleurs = p => p === '..' || p.startsWith('../') || p.startsWith('/');
 const echappe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -66,8 +73,47 @@ export function lire(nom, texte) {
   return { imports, chaines };
 }
 
+const lireFichier = f => fs.readFileSync(path.join(RACINE, f), 'utf8');
+
+/** Les paquets (ancien supprimé, nouveau ajouté) dont `nom`, fichier du catalogue, change la version, ou `null` si autre chose y change,
+ * ne serait-ce qu'un caractère : les deux textes sont comparés entiers, les nombres des versions seuls remplacés. */
+export function versionsSeules(nom, avant, apres) {
+  const lireVersions = texte => {
+    const sf = ts.createSourceFile(nom, texte, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS), nombres = [];
+    const champs = o => Object.fromEntries(o.properties.filter(p => ts.isPropertyAssignment(p) && p.name.text !== undefined).map(p => [p.name.text, p.initializer]));
+    const visite = (n, zone) => {
+      if (ts.isObjectLiteralExpression(n)) {
+        const c = champs(n), texteDe = k => (c[k] && ts.isStringLiteralLike(c[k]) ? c[k].text : undefined);
+        // la liste des métiers : chaque valeur est la version du paquet `metier-<clé>`
+        const metiers = nom.endsWith('/metiers.ts') && ts.isVariableDeclaration(n.parent) && n.parent.name.text === 'METIERS';
+        for (const [k, v] of Object.entries(c)) {
+          if (!ts.isNumericLiteral(v) || !(metiers || k === 'version')) continue;
+          const paquet = metiers ? `metier-${k}`
+            : texteDe('cle') ? zone && `${zone}-pres-${texteDe('cle')}`
+              : texteDe('voisin') ? zone && [zone, texteDe('voisin'), texteDe('porte')].filter(Boolean).join('-')
+                : texteDe('nom');
+          if (paquet) nombres.push({ paquet, v: v.text, de: v.getStart(sf), a: v.end });
+        }
+        zone = texteDe('nom') ?? zone;
+      }
+      ts.forEachChild(n, x => visite(x, zone));
+    };
+    visite(sf);
+    let neutre = '', i = 0;
+    for (const { de, a } of nombres) { neutre += texte.slice(i, de) + '#'; i = a; }
+    return { neutre: neutre + texte.slice(i), nombres };
+  };
+  if (!CATALOGUE.test(nom)) return null;
+  const a = lireVersions(avant), b = lireVersions(apres);
+  if (a.neutre !== b.neutre || a.nombres.length !== b.nombres.length) return null;
+  const paquets = b.nombres.flatMap((n, i) => (n.v === a.nombres[i].v ? [] : [
+    { etat: 'D', fichier: `client/public/zones/${a.nombres[i].paquet}-v${a.nombres[i].v}.txt` },
+    { etat: 'A', fichier: `client/public/zones/${n.paquet}-v${n.v}.txt` }]));
+  return paquets.length ? paquets : null;
+}
+
 /** Pour chaque essai de `fichiers` (chemins depuis la racine), l'ensemble des fichiers dont il dépend. */
-export function graphe(fichiers, contenu = f => fs.readFileSync(path.join(RACINE, f), 'utf8')) {
+export function graphe(fichiers, contenu = lireFichier) {
   const suivis = new Set(fichiers), dossiers = new Map();
   for (const f of fichiers) for (let d = path.posix.dirname(f); d !== '.'; d = path.posix.dirname(d)) { if (!dossiers.has(d)) dossiers.set(d, []); dossiers.get(d).push(f); }
   const noms = new Map();
@@ -108,7 +154,7 @@ export function graphe(fichiers, contenu = f => fs.readFileSync(path.join(RACINE
     }
     return r;
   };
-  const voisins = new Map(), toujours = new Set();
+  const voisins = new Map(), toujours = new Set(), nommes = new Map(), versions = new Set();
   const de = f => {
     let v = voisins.get(f);
     if (v) return v;
@@ -119,38 +165,53 @@ export function graphe(fichiers, contenu = f => fs.readFileSync(path.join(RACINE
     const texte = contenu(f), { imports, chaines } = lire(f, texte);
     for (const s of imports) for (const c of cibles(s, f, true)) v.add(c);
     if (SANS_LECTURE.test(f)) return v;
+    if (VERSIONS.test(texte)) versions.add(f);
     if (LANCE.test(texte) || LIT_TOUT.test(texte)) toujours.add(f);
     const parcourt = PARCOURT.test(texte);
-    for (const s of chaines.flatMap(accolades)) for (const c of cibles(s, f, false, parcourt)) v.add(c);
+    const lus = new Set(chaines.flatMap(accolades).flatMap(s => cibles(s, f, false, parcourt)));
+    nommes.set(f, lus);
+    for (const c of lus) v.add(c);
     return v;
   };
   const essais = new Map();
   for (const e of fichiers.filter(f => ESSAI.test(f))) {
     const vus = new Set([e]), pile = [e];
-    let retenu = false, python = false;
+    let retenu = false, python = false, lit = false;
+    const chemins = new Set();
     while (pile.length) {
       const f = pile.pop();
       for (const g of de(f)) if (!vus.has(g)) { vus.add(g); pile.push(g); }
       if (toujours.has(f)) retenu = true;
+      if (versions.has(f)) lit = true;
+      for (const g of nommes.get(f) ?? []) chemins.add(g);
       if (f.endsWith('.py') && !python) { python = true; for (const g of fichiers) if (AVEC_PYTHON.test(g)) vus.add(g); }
     }
-    essais.set(e, { fichiers: vus, toujours: retenu });
+    // `nomme` : ce qu'une chaîne désigne (et non un import) ; `versions` : peut lire une version du catalogue
+    essais.set(e, { fichiers: vus, toujours: retenu, nomme: chemins, versions: lit || python });
   }
   return essais;
 }
 
-/** `changes` : [{ etat: 'A' | 'M' | 'D'…, fichier }]. Rend les essais à lancer, et `tout` avec sa raison quand on lance tout. */
-export function choisir(changes, essais) {
+/** `changes` : [{ etat: 'A' | 'M' | 'D'…, fichier, paquets? }] (un renommage : D puis A ; `paquets` : voir `versionsSeules`). Rend les essais à lancer, et `tout` avec sa raison quand
+ * on lance tout. `avant` : le graphe où les fichiers supprimés figurent encore, pour savoir qui lisait leur chemin. */
+export function choisir(changes, essais, avant = essais) {
   const tous = [...essais.keys()], entier = raison => ({ tout: true, raison, essais: tous });
   if (!changes.length) return entier('aucun changement lu');
   for (const { etat, fichier } of changes) {
     if (TOUT.test(fichier)) return entier(`${fichier} décide de ce qui tourne`);
-    if (etat !== 'A' && etat !== 'M') return entier(`${fichier} supprimé ou renommé`);
+    if (!['A', 'M', 'D'].includes(etat)) return entier(`${fichier} : changement « ${etat} »`);
   }
-  const choisis = new Set();
-  for (const { fichier } of changes) {
-    const lecteurs = tous.filter(e => essais.get(e).fichiers.has(fichier));
-    if (!lecteurs.length && !DOCUMENT.test(fichier)) return entier(`aucun essai connu ne lit ${fichier}`);
+  const choisis = new Set(), aJuger = [];
+  for (const c of changes) {
+    if (!c.paquets) { aJuger.push(c); continue; }
+    // seules des versions changent : les lecteurs des paquets concernés, plus les essais qui lisent le catalogue en texte ou ses versions
+    aJuger.push(...c.paquets);
+    for (const e of tous) { const x = essais.get(e); if (x.nomme.has(c.fichier) || (x.versions && x.fichiers.has(c.fichier))) choisis.add(e); }
+  }
+  for (const { etat, fichier } of aJuger) {
+    const g = etat === 'D' ? avant : essais, lecteurs = tous.filter(e => g.get(e)?.fichiers.has(fichier));
+    // un essai supprimé ne tourne plus : ceux qui listent son dossier sont déjà pris
+    if (!lecteurs.length && !DOCUMENT.test(fichier) && !HORS_ESSAIS.test(fichier) && !(etat === 'D' && ESSAI.test(fichier))) return entier(`aucun essai connu ne lit ${fichier}`);
     for (const e of lecteurs) choisis.add(e);
   }
   // ceux qui lancent un sous-processus ou lisent tout le dépôt tournent à chaque changement, documents compris
@@ -169,7 +230,13 @@ export function selection(base) {
     const d = git('diff', '--name-status', '--no-renames', '-z', base, 'HEAD', '--');
     const changes = [];
     for (let i = 0; i < d.length; i += 2) changes.push({ etat: d[i], fichier: d[i + 1] });
-    return choisir(changes, graphe(fichiers));
+    const partis = changes.filter(c => c.etat === 'D').map(c => c.fichier), la = new Set(fichiers);
+    const essais = graphe(fichiers), avant = partis.length ? graphe([...fichiers, ...partis].sort(), f => (la.has(f) ? lireFichier(f) : '')) : essais;
+    for (const c of changes.filter(x => x.etat === 'M' && CATALOGUE.test(x.fichier))) {
+      const paquets = versionsSeules(c.fichier, execFileSync('git', ['show', `${base}:${c.fichier}`], { cwd: RACINE, encoding: 'utf8', maxBuffer: 1e9 }), lireFichier(c.fichier));
+      if (paquets) c.paquets = paquets;
+    }
+    return choisir(changes, essais, avant);
   } catch (e) {
     return { tout: true, raison: `choix impossible : ${String(e.message).split('\n')[0]}`, essais: fichiers.filter(f => ESSAI.test(f)) };
   }

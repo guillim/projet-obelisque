@@ -31,9 +31,9 @@ it.each([0, 1, 2, 3])('front %i : la fenêtre du rez est au fond d\'une arcade c
   // travée centrée à 24,25 m, trumeau au droit du pilastre à 21,85 m
   for (const s of [-1, 1]) expect(fond(f, s * 24.3, 4) - fond(f, s * 21.85, 4), `côté ${s}`).toBeGreaterThan(0.5);
 });
-it('les quatre passages se parcourent, les trois du fond s\'arrêtent à leur grille', () => {
-  for (const [u, v] of [[-70, 0], [63, 0], [0, 63], [0, -63]]) expect(atteint(u, v), `${u},${v}`).toBe(true);
-  for (const [u, v] of [[68, 0], [0, 68], [0, -68]]) expect(atteint(u, v), `${u},${v}`).toBe(false);
+it('les quatre passages se parcourent ; au nord et au sud la grille arrête, à l\'est on sort vers la Colonnade (T823)', () => {
+  for (const [u, v] of [[-70, 0], [63, 0], [66, 0], [0, 63], [0, -63]]) expect(atteint(u, v), `${u},${v}`).toBe(true);
+  for (const [u, v] of [[0, 68], [0, -68]]) expect(atteint(u, v), `${u},${v}`).toBe(false);
 });
 it('douze bancs du relevé, chacun abordable du côté de la cour', () => {
   const bancs = L.paquet.sim.solides.filter(s => s.tag === 'zone-banc'); expect(bancs.length).toBe(12);
@@ -49,8 +49,8 @@ it.each([0, 1, 2, 3])('front %i : les baies latérales sont ouvertes, on y entre
     for (const p of [61.7, 62.85, 64.65, 65.8]) expect(atteint(...lieu(f, s * 3.02, p)), `${FRONTS[f]} colonne ${s} ${p}`).toBe(false);
   }
 });
-it('la vue lointaine de la cour Napoléon tient dans les budgets : le lieu sous 52 000 triangles et 29 maillages', () => {
-  const tri = L.paquet.mailles.reduce((n, m) => n + m.idx.length / 3, 0); expect(tri).toBeLessThanOrEqual(52_000); expect(tri + 3000).toBeLessThanOrEqual(PLAFONDS.triangles); expect(L.paquet.mailles.length).toBeLessThanOrEqual(29);
+it('la vue lointaine de la cour Napoléon tient dans les budgets : le lieu sous 53 000 triangles et 36 maillages, Colonnade de loin comprise', () => {
+  const tri = L.paquet.mailles.reduce((n, m) => n + m.idx.length / 3, 0); expect(tri).toBeLessThanOrEqual(53_000); expect(tri + 3000).toBeLessThanOrEqual(PLAFONDS.triangles); expect(L.paquet.mailles.length).toBeLessThanOrEqual(36);
 });
 // B883 (T580) : ce que `carree` montre de `louvre` fermé doit être ce qu'on verra ouvert. Découpée de la v4, la vue changeait le pavé du passage, le dessin de la pyramide et l'ombre de l'arcade.
 describe('B883 : la vue lointaine de `louvre`, comme ouverte', () => {
@@ -83,6 +83,7 @@ describe('B883 : la vue lointaine de `louvre`, comme ouverte', () => {
     const teinte = (P, m) => P.mats.find(q => q.nom === m.mat)?.coul?.join(' '), vrai = new Map(), faux = []; let vus = 0;
     for (const m of louvre.mailles) if (/^louvre-mur-/.test(m.nom)) for (const c of cles(m)) vrai.set(c, (vrai.get(c) ?? new Set()).add(teinte(louvre, m)));
     for (const m of L.paquet.mailles) if (/^repli-palais/.test(m.nom)) for (const c of cles(m)) { const v = vrai.get(c); if (!v) continue; vus++; if (!v.has(teinte(L.paquet, m))) faux.push(m.nom + ' ' + c); }
-    expect(vus).toBeGreaterThan(500); expect(faux).toEqual([]);
+    // 432 depuis carree v6 : la vue est retirée de louvre v11, dont les pans cachés sont ôtés
+    expect(vus).toBeGreaterThan(400); expect(faux).toEqual([]);
   });
 });

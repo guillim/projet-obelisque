@@ -1,0 +1,23 @@
+{
+  "//": "Tenu à la main (docs/lieux/notables.md). Bâtiment voyageurs 1922 et extension vitrée 2024 (AREP) de la gare de Pont-Cardinet.",
+  "liste": [
+    {
+      "osm": "w110566076",
+      "nom": "Bâtiment voyageurs 1922 — Gare de Pont-Cardinet",
+      "x": -1603,
+      "y": 2066,
+      "rang": 1,
+      "etat": "fait",
+      "piece": "tools/lieux/commun/cardinet.py def _batiment_1922",
+      "traits": [
+        "façade 1922 en brique claire et pierre de taille avec marquise d'entrée sur la rue Cardinet et horloge d'angle",
+        "hall à voûtes en croix orné d'une frise de mosaïque, deux commerces intégrés et portiques ouverts",
+        "extension vitrée 2024 en acier anthracite surplombant les quais en contrebas, reliée par escalier et escalator"
+      ],
+      "sources": [
+        "docs/lieux/cardinet.md",
+        "AREP — Rénovation et mise en accessibilité de la gare de Pont-Cardinet (2024)"
+      ]
+    }
+  ]
+}

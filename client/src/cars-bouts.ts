@@ -23,9 +23,10 @@ function sauts(l: Lane): Saut[] {
 }
 
 /** Taille d'une voiture de la circulation à l'abscisse s de sa file : 1 partout, 0 à moins d'un pas de la file d'un saut (elle y est
- *  arrêtée sur le dernier point de la rue, puis sur le premier de la suivante), et une rampe douce entre les deux (BOUT_FONDU m, BOUT_COIN derrière le coin). */
-export function fonduBout(lane: number, s: number, v = Infinity): number {
-  const l = voies[lane], J = sauts(l), ds = l.L / l.n;
+ *  arrêtée sur le dernier point de la rue, puis sur le premier de la suivante), et une rampe douce entre les deux (BOUT_FONDU m, BOUT_COIN derrière le coin).
+ *  `l` : la file suivie (`voieDe`) : sur le pont ouvert à la marche elle tourne au lieu de sauter (T788), la voiture y reste entière. */
+export function fonduBout(lane: number, s: number, v = Infinity, l = voies[lane]): number {
+  const J = sauts(l), ds = l.L / l.n;
   let t = 1;
   for (let k = 0; k < J.length; k++) { let e = Math.abs(s - J[k].s) % l.L; if (e > l.L / 2) e = l.L - e; const u = (e - ds) / J[k].long; if (u < t) t = u; }
   // T424 : une voiture qui ralentit dans la rampe reprend sa taille (entière à l'arrêt) : quelqu'un arrivé après elle la voit telle

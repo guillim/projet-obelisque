@@ -2,6 +2,7 @@
 // quelqu'un. Ce sont des places de réserve de la foule, à l'état « assis » : visés comme les autres, et dès qu'un geste les vise ou
 // qu'on les touche ils se lèvent (`lever`) et sont des passants ordinaires. Déterministe, sans rendu : mêmes places sur tous les téléphones.
 import * as det from '../maths';
+import { BANC, POSTES } from './caracteres/postes';
 import { A_IDLE, type AmbCrowd, type Grille } from '../ambiance';
 import type { Pusher } from '../concert';
 import type { SolidShape } from '../world';
@@ -38,6 +39,9 @@ function dedans(s: SolidShape, x: number, y: number): boolean {
   return Math.abs(dx * (s.ca ?? 1) + dy * (s.sa ?? 0)) < s.hw && Math.abs(dy * (s.ca ?? 1) - dx * (s.sa ?? 0)) < s.hh;
 }
 
+/** Aucune place de la foule à moins de RESERVE m du poste d'un personnage assis : ses deux bouts de banc et la place du joueur. */
+const RESERVE = 1.2;
+
 /** Choisit les places et AJOUTE leurs ronds de jambes à `sim.solides`, avant `garer`, `peupler` et `ouvrirZone`. Au jardin, les
  *  sièges à moins de 45 m de l'axe (grand bassin, Grande Allée) d'abord. */
 export function asseoir(sim: ZoneSim, vie: { mobilier: (string | number)[][] }, copies: readonly Copies[], seed = 577): Assis[] {
@@ -68,6 +72,8 @@ export function asseoir(sim: ZoneSim, vie: { mobilier: (string | number)[][] }, 
   const max = jardin ? ASSIS_JARDIN : ASSIS_RUE, out: Assis[] = [], fixes = sim.solides.slice();
   for (const v of sieges.sort((a, b) => a.rang - b.rang)) {
     if (out.length >= max) break;
+    // le banc de la dame (T867) : la foule ne s'assied pas sur elle
+    if (det.hypot(v.x - POSTES[BANC].x, v.y - POSTES[BANC].y) < RESERVE) continue;
     const cos = det.cos(v.h), sin = det.sin(v.h), px = v.x + cos * 0.45, py = v.y + sin * 0.45;
     // personne à moins de 1,2 m, et rien là où vont les pieds (son propre banc excepté : il s'arrête au bord de l'assise)
     if (out.some(o => det.hypot(o.x - v.x, o.y - v.y) < 1.2) || fixes.some(o => !dedans(o, v.x, v.y) && dedans(o, px, py))) continue;

@@ -16,6 +16,7 @@ import { STAGE, STAGE_BOXES, SUR_SCENE } from './concert';
 import { CABINE_R, CABINES } from './passage';
 import { HAUTEUR as MOSAIQUE_H, MUR_CERCLES, MUR_R } from './mosaique';
 import { DEUX_ROUES, DR_FREIN, DR_LONG, DR_R } from './deux-roues';
+import { CHAISE, TABLE } from './comportements/caracteres/postes';
 
 // Limites jouables : pied des terrasses des Tuileries à l'est, bord des jardins à l'ouest, façades au nord, quai au sud.
 export const WORLD = PLACE;
@@ -59,7 +60,7 @@ export const EDGE = {
   gateHalf: r1(OSM_REF.east.gateHalf), avenueHalf: r1(OSM_REF.west.avenueHalf),
 };
 
-function inPoly(poly: readonly [number, number][], x: number, y: number): boolean {
+export function inPoly(poly: readonly [number, number][], x: number, y: number): boolean {
   let c = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
@@ -491,7 +492,7 @@ export const VAUBAN_HALF = 1.1, VAUBAN_R = 0.2;
 //  - avenue (ouest) : un autocar et une camionnette sans marque garés en travers, séparateurs autour, deux barrières entre eux.
 // Mêmes règles pour tous : marcheur, promeneur, voiture d'un joueur ou voiture libre s'y arrêtent comme sur tout décor fixe.
 // Seules les voitures automatiques en circulation (sur rails, sans collision avec le décor) font lever une barrière.
-export const CLOSURE_Z: Record<string, number> = { 'ouv-chantier': 2.0, 'ouv-separateur': 2.0, 'ouv-grille': 3.4, 'ouv-autocar': 3.2, 'ouv-camionnette': 2.5, 'ouv-ilot': 1.0, 'ouv-lisse': 1.1 };
+export const CLOSURE_Z: Record<string, number> = { 'ouv-chantier': 2.0, 'ouv-separateur': 2.0, 'ouv-pont': 2.0, 'ouv-grille': 3.4, 'ouv-autocar': 3.2, 'ouv-camionnette': 2.5, 'ouv-ilot': 1.0, 'ouv-lisse': 1.1 };
 export const isClosure = (tag: string) => tag in CLOSURE_Z;
 // Autocar (12 m) et camionnette (5,4 m), le long de y, dans les 3 m entre la ligne des trottoirs et le bord du monde.
 export const BUS = { x: -105.1, y: 7.6, hw: 1.3, hh: 6.05 }, VAN = { x: -105.2, y: -10.45, hw: 1.05, hh: 2.75 };
@@ -502,7 +503,9 @@ export const SORTIE_X = 105, SORTIE_Y = 165.2;   // T501 : milieu des barrières
 export const CLOSURE_BOXES: [number, number, number, number, string][] = [
   [-8.95, 170.8, 2.45, 0.9, 'ouv-chantier'], [8.95, 170.8, 2.45, 0.9, 'ouv-chantier'], [0, 170.3, 0.3, 0.55, 'ouv-ilot'],
   // pont : de -168,6 jusqu'au bord du monde (-172) : un marcheur est borné à -171,58, aucun jour derrière le volume
-  [-(EDGE.bridgeHalf + 6.5) / 2, -170.3, (EDGE.bridgeHalf - 6.5) / 2, 1.7, 'ouv-separateur'], [(EDGE.bridgeHalf + 6.5) / 2, -170.3, (EDGE.bridgeHalf - 6.5) / 2, 1.7, 'ouv-separateur'],
+  [-(EDGE.bridgeHalf + 6.5) / 2, -170.3, (EDGE.bridgeHalf - 6.5) / 2, 1.7, 'ouv-pont'], [(EDGE.bridgeHalf + 6.5) / 2, -170.3, (EDGE.bridgeHalf - 6.5) / 2, 1.7, 'ouv-pont'],
+  // les armoires des deux barrières, qui restent quand les clôtures s'écartent (B1246)
+  [-6.7, -170.3, 0.25, 0.3, 'ouv-ilot'], [6.7, -170.3, 0.25, 0.3, 'ouv-ilot'],
   [0, -170.3, 0.3, 0.55, 'ouv-ilot'],
   [106.3, 0, 0.19, EDGE.gateHalf - 0.3, 'ouv-grille'],   // dans le plan du mur des Tuileries, qui commence au bord du monde ; 30 cm de moins à chaque bout pour dégager les bornes d'angle (personne ne passe dans 30 cm)
   [BUS.x, BUS.y, BUS.hw, BUS.hh, 'ouv-autocar'], [VAN.x, VAN.y, VAN.hw, VAN.hh, 'ouv-camionnette'],
@@ -568,7 +571,7 @@ export function setGate(arm: number, lift: number): void {
   if (PORTE_MIN[arm >> 1] >= 1 && lift >= 1) { b.x = 0; b.y = -4000; b.hw = 0; b.hh = 0; }
 }
 /** Somme qui change dès qu'une lisse bouge (gisant.ts : un corps posé dessous se réveille). */
-export const leveesLisses = (): number => { let n = 0; for (let i = 0; i < GATE_LIFT.length; i++) n = n * 3 + GATE_LIFT[i]; return n; };
+export const leveesLisses = (): number => { let n = PONT.levee; for (let i = 0; i < GATE_LIFT.length; i++) n = n * 3 + GATE_LIFT[i]; return n; };
 // T192 : portail à deux vantaux de la grille des Tuileries. `min` : signe pendant le chargement (les vantaux bougent, rien ne
 // s'ouvre) ; `cible` 1 tant que la zone est ouverte. La boîte fermée ne laisse place aux grilles fixes et aux vantaux rabattus
 // qu'une fois le portail grand ouvert : personne ne passe au travers d'un vantail encore en travers.
@@ -590,10 +593,37 @@ function poserGrille(ouverte: boolean): void {
     ouvertes = null;
   }
 }
+// B1246 : clôtures du pont. Porte tenue ouverte, celles des deux trottoirs glissent hors du pont (`glisse` m), puis se rangent contre le
+// bord du quai (`recul` m) ; elles reviennent quand la porte se referme. À l'aller leur volume suit le dessin (client/src/decor/portail.ts)
+// et pousse ce qu'il rencontre ; au retour il avance du bord du monde vers la place, comme une lisse : personne n'est balayé ni coincé.
+// En route il porte l'étiquette des lisses (dans toutes les cases de la grille, ignoré des chemins) ; arrêté, c'est un décor fixe neuf :
+// les caches bâtis sur STATICS le relisent.
+export const PONT = { levee: 0, duree: 4, glisse: 12.5, recul: 1.9 };
+const doux = (k: number) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
+export const glissePont = (l: number): number => PONT.glisse * doux(l / 0.85);
+export const reculPont = (l: number): number => PONT.recul * doux((l - 0.7) / 0.3);
+let clotures: { b: BoxShape; s: SolidShape }[] | null = null;
+function pasPont(dt: number): void {
+  const vers = PORTE_MIN[1] >= 1 ? 1 : 0, avant = PONT.levee; if (avant === vers) return;
+  const l = PONT.levee = vers ? Math.min(1, avant + dt / PONT.duree) : Math.max(0, avant - dt / PONT.duree);
+  const arret = l === vers, neuf = arret || avant === 1 - vers;
+  // ce que le volume laisse libre entre sa face et la ligne fermée (3,4 m jusqu'au bord du monde), et son écart de côté
+  const jeu = vers ? 1.8 * reculPont(l) / PONT.recul : 3.4 * l, cote = vers ? glissePont(l) : 0;
+  clotures ??= STATICS.filter(o => o.tag === 'ouv-pont').map(o => ({ b: o as BoxShape, s: SOLIDS.find(q => q.tag === o.tag && q.x === o.x)! }));
+  for (const [k, c] of clotures.entries()) {
+    const sg = k ? 1 : -1;
+    if (neuf) {
+      const b: BoxShape = { ...c.b, tag: arret ? 'ouv-pont' : 'ouv-lisse' }, s: SolidShape = { ...b, z: CLOSURE_Z['ouv-pont'] };
+      STATICS[STATICS.indexOf(c.b)] = b; SOLIDS[SOLIDS.indexOf(c.s)] = s; c.b = b; c.s = s; mouvements++;
+    }
+    const s = c.s as BoxShape; c.b.x = s.x = sg * ((EDGE.bridgeHalf + 6.5) / 2 + cote); c.b.y = s.y = -170.3 - jeu / 2; c.b.hh = s.hh = 1.7 - jeu / 2;
+  }
+}
 export function stepClosures(cars: readonly GateCar[], dt: number): void {
   const vers = Math.max(GRILLE.cible, GRILLE.min), pas = dt / GRILLE.duree;
   GRILLE.levee = vers > GRILLE.levee ? Math.min(vers, GRILLE.levee + pas) : Math.max(vers, GRILLE.levee - pas);
   poserGrille(GRILLE.cible >= 1 && GRILLE.levee >= 1);
+  pasPont(dt);
   for (let arm = 0; arm < GATE_LIFT.length; arm++) setGate(arm, Math.max(Math.min(Math.max(gateTarget(arm, cars), PORTE_MIN[arm >> 1]), GATE_LIFT[arm] + dt / GATE.lever), GATE_LIFT[arm] - dt / GATE.drop));
 }
 GATE_LIFT.forEach((_, arm) => setGate(arm, 0)); STATICS.push(...GATE_BOX);
@@ -659,6 +689,9 @@ export const VAUBAN_PILES: [number, number, number][] = TEMP_LAYER ? ([[77.5, 8]
   .map(([y, n]): [number, number, number] => [r1x(HERAS_LINES[0][0] - HERAS_HALF - 0.05 - pileEp(n)), y, n]) : [];
 for (const [x, y, n] of VAUBAN_PILES) STATICS.push({ kind: 'box', x, y, hw: pileEp(n), hh: PILE.long, tag: 'pile' });
 
+// La terrasse du serveur vexé (T856b) : son guéridon et une chaise
+STATICS.push({ kind: 'circle', x: TABLE.x, y: TABLE.y, r: TABLE.r, tag: 'gueridon' }, { kind: 'circle', x: CHAISE.x, y: CHAISE.y, r: CHAISE.r, tag: 'chaise' });
+
 // ---------- Hauteurs du décor fixe (T25, vol au ballon) ----------
 // Au sol, seul le pied compte (STATICS). En l'air, un corps plus bas que le haut d'un objet s'y heurte ; plus haut, il le
 // survole. Hauteur du pied de chaque famille (m, d'après les maillages de client/src/scene.ts et ornements.ts) :
@@ -673,13 +706,15 @@ export const STATIC_Z: Record<string, number> = {
   looping: 3.2, bequille: 8, panneau: 2.9,
   garee: 1.5, scooter: 1.15,   // voitures garées, trottinettes (T39)
   mat: 8.2, pile: 1.15,   // mâts des projecteurs LED, barrières Vauban rangées (T123)
+  gueridon: TABLE.z, chaise: CHAISE.z,
   'borne-grille': 0.9,   // T280
   chantier: 2.0, heras: 2.0, tranchee: 0.85, bloc: 0.6,   // clôtures Heras, glissières de la tranchée, blocs de pierre (T16 D-6)
 };
 Object.assign(STATIC_Z, CLOSURE_Z);   // fermetures des ouvertures (T33a)
 export const staticZ = (s: StaticShape) => STATIC_Z[s.tag] ?? 3;
 // Parties hautes plus étroites que le pied (ne comptent qu'en vol : au sol, le pied plus large arrête déjà le corps).
-export type SolidShape = StaticShape & { z: number };
+/** z : sommet ; z0 : dessous d'un solide en hauteur seulement (B610), absent : il part du sol. */
+export type SolidShape = StaticShape & { z: number; z0?: number };
 const fountainK = (r: number) => r / 9.9;   // échelle du maillage des fontaines (scene.ts : FS)
 export const STATICS_UP: SolidShape[] = [
   { kind: 'box', x: 0, y: 0, hw: 2.3, hh: 2.3, tag: 'obelisk', z: 6.0 },          // piédestal de granit (4,1 à 4,6 m de côté)
@@ -752,9 +787,17 @@ export const GRID_M = 2;
 const PORTEE = GRID_M + 0.42;
 /** Rangs dans STATICS des objets à moins de PORTEE (2,42 m) de (x, y), et d'autres un peu plus loin ; null hors de la grille : tous. */
 export function fixesPres(x: number, y: number): readonly number[] | null {
-  if (gridN !== revSolides() || gridA !== revAires()) buildGrid();
+  // le dernier objet : autant retirés que posés (le festival, puis Noël) laisse la longueur telle quelle
+  if (gridN !== revSolides() || gridA !== revAires() || gridFin !== STATICS[STATICS.length - 1]) buildGrid();
   const gx = Math.floor((x + GRID_OX) / GRID_C) + gridI, gy = Math.floor((y + GRID_OY) / GRID_C) + gridJ;
   return gx >= 0 && gy >= 0 && gx < GRID_W && gy < GRID_H ? grid[gy * GRID_W + gx] : null;
+}
+/** Un objet fixe, de centre à moins de 8 m sur chaque axe, est-il à moins de r m (GRID_M au plus) de (x, y) ? Comme `STATICS.some`, sans
+ *  tout parcourir (T1202). */
+export function fixeContre(x: number, y: number, r: number): boolean {
+  const pres = fixesPres(x, y);
+  for (let k = 0, n = pres ? pres.length : STATICS.length; k < n; k++) { const o = STATICS[pres ? pres[k] : k]; if (Math.abs(o.x - x) < 8 && Math.abs(o.y - y) < 8 && staticGap(o, x, y) < r) return true; }
+  return false;
 }
 // Grille des objets fixes : cases de GRID_C m ; un objet est dans chaque case que touche sa boîte élargie de PORTEE.
 // Les lisses de la rue Royale (tag ouv-lisse) changent de taille en jeu : elles sont dans toutes les cases. Reconstruite si STATICS grandit.
@@ -766,7 +809,7 @@ const GRID_C = 4, GRID_OX = WORLD.halfW + 40, GRID_OY = WORLD.halfH + 40, GRID_W
 const VIDE: number[] = [];
 /** Cases à portée d'un bassin : ailleurs `ecartBassin` répond sans rien parcourir (B1091). */
 export const mouillees = new Set<readonly number[]>();
-let grid: number[][] = [], gridN = -1, gridA = -1, GRID_W = GRID_W0, GRID_H = GRID_H0, gridI = 0, gridJ = 0;
+let grid: number[][] = [], gridN = -1, gridA = -1, GRID_W = GRID_W0, GRID_H = GRID_H0, gridI = 0, gridJ = 0, gridFin: StaticShape | undefined;
 function buildGrid(): void {
   GRID_W = GRID_W0; GRID_H = GRID_H0; gridI = gridJ = 0;
   for (let i = 0; i < AIRES.length; i++) {
@@ -775,7 +818,7 @@ function buildGrid(): void {
     gridI = Math.max(gridI, Math.ceil((halfX(b) + 40 - b.x - GRID_OX) / GRID_C)); gridJ = Math.max(gridJ, Math.ceil((halfY(b) + 40 - b.y - GRID_OY) / GRID_C));
   }
   GRID_W += gridI; GRID_H += gridJ; const ox = GRID_OX + gridI * GRID_C, oy = GRID_OY + gridJ * GRID_C;
-  grid = new Array<number[]>(GRID_W * GRID_H).fill(VIDE); mouillees.clear(); gridN = revSolides(); gridA = revAires();
+  grid = new Array<number[]>(GRID_W * GRID_H).fill(VIDE); mouillees.clear(); gridN = revSolides(); gridA = revAires(); gridFin = STATICS[STATICS.length - 1];
   for (let i = 0; i < STATICS.length; i++) {
     const sh = STATICS[i], all = sh.tag === 'ouv-lisse', e = PORTEE + 1e-3;
     const hw = sh.kind === 'circle' ? sh.r : halfX(sh), hh = sh.kind === 'circle' ? sh.r : halfY(sh);

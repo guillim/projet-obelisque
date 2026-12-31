@@ -55,6 +55,20 @@ describe('camion à crêpes', () => {
     void peds;
   });
 
+  // T980 : servi, il revenait au bout de 30 s avec la même crêpe (90 s en main) : la moitié du temps quelqu'un faisait la queue en mangeant
+  it('sur dix minutes, personne en file (ni suiveur d\'un meneur en file) avec une crêpe en main ; la file reste vivante et la crêpe s\'en va avec le client', () => {
+    let enMain = 0, pas = 0, somme = 0, loin = 0, portees = 0; const vu = new Set<number>();
+    const { q } = sim(600, (q, peds) => {
+      pas++; somme += q.line.length;
+      for (let i = 0; i < N; i++) if (q.hold[i] > 0 && (q.line.includes(i) || (peds[i].lead >= 0 && q.line.includes(peds[i].lead)))) enMain++;
+      // servi et parti avec elle : à 15 m du comptoir ou plus, la crêpe encore à la main
+      for (let i = 0; i < N; i++) if (q.hold[i] > 0) { if (!vu.has(i)) { vu.add(i); portees++; } if (Math.hypot(peds[i].st.x - COUNTER.x, peds[i].st.y - COUNTER.y) > 15 && vu.has(i)) { vu.delete(i); loin++; } } else vu.delete(i);
+    });
+    expect(enMain / 60, 's avec une crêpe en main dans la file').toBe(0);
+    expect(somme / pas).toBeGreaterThan(2.5); expect(q.served).toBeGreaterThan(15);
+    expect(loin).toBeGreaterThan(portees / 2);
+  });
+
   it('le vendeur tend la crêpe avant chaque service et garde le bras tendu juste après, jamais quand il ne sert pas (T125, B38)', () => {
     // suivi pas à pas de la vraie file : état du geste à chaque pas, et instants des services (q.served augmente)
     const etats: number[] = [], servis: number[] = []; let avant = 0, ferme = 0, coupe = 0, renverse = false;

@@ -21,6 +21,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   pente?: Tole;
   /** Élan avant un geste d'escalade (T147), 0 à 1 : la part du compte de la poussée déjà écoulée ; les mains viennent devant. */
   elan?: number;
+  /** Personnage à caractère joué (caractere.ts, T856b) : son numéro, son geste (`G`) et l'âge du geste (s). */
+  carac?: number; geste?: number; gesteT?: number; /** ce qu'il vise, dans le repère du corps, et le cas (`Vise`, caracteres/allure.ts) */ viseX?: number; viseY?: number; viseZ?: number; viseCas?: number;
   /** Téléphone en main, regardé à l'arrêt ou en marchant (T125, telephone.ts). */
   tel?: boolean;
   /** T262 : attitude d'une personne de la foule d'ambiance (rang dans ATTITUDES × 2 + côté), poids voulu de ses bras (0 à 1) et pieds écartés (0 ou 1) (attitudes.ts) */
@@ -38,7 +40,9 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   gong?: number;
   /** Foire : racine imposée du corps (repère du siège d'un manège, dans celui du rendu : avant +x, haut +y) ; bras en l'air (0 à 1) ; mains au volant (0 ou 1). */
   wagon?: THREE.Matrix4; bras?: number; volant?: number;
-  /** T341 (assis.ts) : les mains poussent sur le siège qu'on quitte (0 à 1). */
+  /** T1221 : ce qui le porte s'est déplacé de (porteX, porteY) m : `x`, `y` sont sa place à bord (foulée, appui des pieds et cap s'y calculent), il est dessiné plus loin. */
+  porteX?: number; porteY?: number;
+  /** T1023 (assis.ts) : bras le long du corps, mains à plat de part et d'autre des hanches sur le siège haut qu'on quitte (0 à 1). */
   appui?: number;
   /** T352 (assis.ts) : mains sur le dessus d'une pierre derrière soi : à `recul` m derrière les pieds, à `haut` m au-dessus d'eux ; w : 0 à 1. */
   pierre?: { recul: number; haut: number; w: number };
@@ -47,6 +51,7 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   /** 0 à 1 : en schuss, ramassé, mains devant */ schuss?: number; glisse?: number; gPhase?: number; gPousse?: number; vrille?: number; assisRoulis?: number;
   /** T326 (trottinette.ts) : debout sur une trottinette, part de la pose (0 à 1) ; inclinaison en virage (rad, positive à gauche). */
   /** pente sous ses pieds : le corps à terre s'y couche (T670) */ incline?: { gx: number; gy: number }; trott?: number; trottRoulis?: number; /** cabré de l'engin sur une pente (rad, nez en l'air, T594) */ trottTangage?: number; /** Rang dans GENRES (shared/montures.ts) et tour du pédalier (rad). */ trottGenre?: number; trottPhase?: number;
+  /** T866b (selle.ts) : à l'arrêt en selle, part du pied gauche posé au sol ; descendu, part de sa main droite sur le guidon du vélo qu'il pousse à sa droite. */ trottPied?: number; trottCote?: number;
   /** Geste du corps avec une émoticône (T119, emote.ts) : emo, rang de l'émoticône montrée (shared/emote.ts) ; emoT, secondes depuis qu'elle l'est. */
   emo?: number; emoT?: number;
   /** Maintien à l'arrêt (T73, maintiens.ts) : parle, il parle à quelqu'un (gestes des mains) ; maintien : rang imposé, sinon tiré par personne ;
@@ -63,6 +68,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
 export interface Noyau {
   n: number; rest: THREE.Vector3[][]; corr: THREE.Quaternion[][];
   Q: THREE.Quaternion[]; P: THREE.Vector3[]; mix: Melange;
+  /** corps de femme, par profil (T1121 : la marche capturée qu'il joue) */
+  femme: boolean[];
   /** maillage de repos d'un profil (positions, 4 os et 4 poids par sommet) : mesures du corps affiché (T76) */
   geo(pf: number): { pos: ArrayLike<number>; bi: ArrayLike<number>; bw: ArrayLike<number> };
   /** image précédente : visible, position au sol (x, z du monde), détaillée */
@@ -99,6 +106,8 @@ export interface Ctx {
   /** T272 : demi-écart voulu des chevilles (m du monde, 0 : rien) et ouverture voulue de chaque pied (rad, signée) ; pieds.ts ne les applique
    *  que pied en l'air, au départ d'un petit pas ou sur une personne nouvelle : un pied posé ne glisse pas (aplomb.ts). */
   ecart: number; ouvG: number; ouvD: number;
+  /** T866b : part de chaque bras, gauche et droit, que le geste d'un personnage à caractère prend (TENUE) ; selle.ts lâche d'autant le guidon. */
+  lacheG: number; lacheD: number;
   /** virage (VIRAGE) : inclinaison latérale, tangage, part de course */
   lean: number; pitch: number; rk: number;
   /** appui (APPUI) : part « posé au sol » ; cap rendu de la racine (cap.ts dès LISSAGE, T99 ; chute.ts à CAP) */

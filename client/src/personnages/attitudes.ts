@@ -1,6 +1,6 @@
 // Attitudes de la foule d'ambiance (T262, B552) : de 14 à 30 m une personne fait 25 à 50 pixels de haut, et les maintiens de T78 (main
 // sur la hanche, à la poche) ne s'y lisent pas : tout le monde est un piquet. Ici ce qui change la SILHOUETTE. (1) Les pieds : qui prend
-// des attitudes se tient pieds écartés (ECART), tout le temps, sur ses deux corps : un pied ne glisse donc jamais. (2) Les bras et la
+// des attitudes se tient pieds écartés (ecartDe, aplomb.ts : 33 cm au plus, 27 pour les femmes du paquet), tout le temps, sur ses deux corps : un pied ne glisse donc jamais. (2) Les bras et la
 // tête : mains sur les hanches, bras décollés du corps, bras croisés, téléphone à l'oreille, main au menton. Chacun en change lentement : il la prend en PASSAGE_ATT s, la tient, la quitte. La même fonction pose le corps
 // de foule (lignes cuites par rendu.ts : appui pieds écartés, attitude tenue, montée image par image) et le personnage complet (couche
 // `attitude`, Pose.attitude) : rien ne change à la bascule de 14 m. T310 : l'attitude se garde jusqu'à la caméra (elle se défaisait
@@ -9,6 +9,7 @@
 // et ceux qui parlent se tiennent pieds écartés comme les autres (ligne ATT_PARLE).
 import * as THREE from 'three';
 import { B } from './squelette';
+import { ecartDe } from './aplomb';
 import { ORDRE, type FabriqueCouche } from './couche';
 
 type V3 = readonly [number, number, number];
@@ -38,8 +39,6 @@ export const ATTITUDES: readonly Attitude[] = [
   { nom: 'dos', a: [[-0.16, -0.97, 0.18], [-0.42, -0.62, -0.66]], b: [[-0.16, -0.97, 0.18], [-0.4, -0.72, -0.57]], lacet: -0.25, tangage: 0.04, part: 2 },
   { nom: 'bretelle', a: [[0.1, -0.98, 0.17], [0.42, 0.9, -0.12]], b: LIBRE, lacet: 0.3, tangage: 0, part: 4, sac: true },
 ];
-/** Demi-écart des pieds (m) de qui prend des attitudes : 33 cm entre les chevilles, contre une vingtaine pour les maintiens de T73. */
-export const ECART = 0.165;
 /** Rang de la boucle tenue de l'attitude a du côté c (0 ou 1) ; la montée est la suivante ; a = −1 : l'appui pieds écartés. */
 export const boucleAttitude = (a: number, c: number): number => a < 0 ? ATT_BOUCLES + c : ATT_BOUCLES + 2 + (a * 2 + c) * 2;
 /** Durée (s) pour prendre ou quitter une attitude. */
@@ -92,13 +91,13 @@ const arc = (R: THREE.Vector3[], a: number, b: number, d: V3, s: number) => new 
 const BRAS = [[B.upperarm_r, B.lowerarm_r, B.hand_r], [B.upperarm_l, B.lowerarm_l, B.hand_l]] as const;
 const JAMBES = [[B.thigh_r, B.calf_r, B.foot_r, B.ball_r], [B.thigh_l, B.calf_l, B.foot_l, B.ball_l]] as const;
 /** Par modèle, depuis son squelette au repos : pour chaque attitude et chaque côté, les rotations des deux bras (bras, avant-bras) ;
- *  demi : demi-écart des chevilles de l'appui cuit (corps de foule), d'où l'angle qui ouvre les jambes jusqu'à ECART. */
+ *  demi : demi-écart des chevilles de l'appui cuit (corps de foule), d'où l'angle qui ouvre les jambes jusqu'à l'écart de ce corps (ecartDe). */
 export function gabaritAttitude(R: THREE.Vector3[], demi = Math.abs(R[B.foot_r].z)): Gabarit {
   const sr = Math.sign(R[B.upperarm_r].z) || -1;
   // q[attitude][côté][bras droit, bras gauche] : [bras, avant-bras] ou rien ; côté 0 : le bras A est le droit
   const q = ATTITUDES.map(at => [0, 1].map(c => [0, 1].map(m => { const d = m === c ? at.a : at.b, s = m === 0 ? sr : -sr; return d ? [arc(R, BRAS[m][0], BRAS[m][1], d[0], s), arc(R, BRAS[m][1], BRAS[m][2], d[1], s), arc(R, BRAS[m][1], BRAS[m][2], d[2] ?? d[1], s)] : []; })));
   const p = [0, 1].map(c => GESTES.map(k => [0, 1].map(m => { const d = m === c ? k.a : k.b, s = m === 0 ? sr : -sr; return d ? [arc(R, BRAS[m][0], BRAS[m][1], d[0], s), arc(R, BRAS[m][1], BRAS[m][2], d[1], s)] : []; })));
-  return { sr, ouvre: Math.asin(Math.max(0, ECART - demi) / (R[B.thigh_r].y - R[B.foot_r].y)), q, p };
+  return { sr, ouvre: Math.asin(Math.max(0, ecartDe(R) - demi) / (R[B.thigh_r].y - R[B.foot_r].y)), q, p };
 }
 const qy = new THREE.Quaternion(), qz = new THREE.Quaternion(), AY = new THREE.Vector3(0, 1, 0), AZ = new THREE.Vector3(0, 0, 1), AXE = new THREE.Vector3(1, 0, 0);
 /** Pose l'attitude a du côté c au poids w sur les rotations Q (repère du corps, avant +x) : bras et tête. */
@@ -143,7 +142,7 @@ function tournerTete(Q: THREE.Quaternion[], lacet: number, tangage: number): voi
  *  (rad) à l'instant t pour la phase p (0 à 1). Le corps de foule (au-delà de 14 m, une tête de six pixels) ne le joue pas. */
 export const lacetLent = (t: number, p: number): number => 0.2 * Math.sin(2 * Math.PI * (t / 7.3 + p)) + 0.1 * Math.sin(2 * Math.PI * (t / 3.1 + 2.7 * p));
 const tangageLent = (t: number, p: number): number => 0.04 * Math.sin(2 * Math.PI * (t / 5.3 + 1.9 * p));
-/** Écarte les jambes d'un bloc jusqu'à ECART (corps de foule seulement : le personnage complet écarte ses pieds par pieds.ts, Ctx.large). */
+/** Écarte les jambes d'un bloc jusqu'à l'écart du corps, ecartDe (corps de foule seulement : le personnage complet écarte ses pieds par pieds.ts, Ctx.large). */
 export function ecarterJambes(Q: THREE.Quaternion[], z: Gabarit, w = 1): void {
   for (let m = 0; m < 2; m++) { qy.setFromAxisAngle(AXE, (m === 0 ? -z.sr : z.sr) * z.ouvre * w); for (const b of JAMBES[m]) Q[b].premultiply(qy); }
 }
@@ -190,9 +189,9 @@ export const attitude: FabriqueCouche = k => {
       } },
       // T350 : un marcheur qui s'arrête prend son écart pied en l'air ou d'un petit pas (pieds.ts, T272), jamais en glissant ; un pas
       // d'installation part une fois debout (après aplomb.ts, qui ne demande rien aux gens des foules)
-      { ordre: ORDRE.APLOMB + 0.5, run(c) { const i = c.i; if (!c.q.attitudePas || !c.q.loin) return; c.ecart = ECART * c.ex * (c.q.attitudeE ?? 0); if (te[i] >= 1 && c.move < 0.1) c.pas = 0.015 * c.ex; } },
+      { ordre: ORDRE.APLOMB + 0.5, run(c) { const i = c.i; if (!c.q.attitudePas || !c.q.loin) return; c.ecart = ecartDe(rest[c.pf]) * c.ex * (c.q.attitudeE ?? 0); if (te[i] >= 1 && c.move < 0.1) c.pas = 0.015 * c.ex; } },
       { ordre: ORDRE.TENUE, run(c) {
-        const { i, pf } = c; if (e[i] > 0 && !c.q.attitudePas) c.large = Math.max(c.large, ECART * c.ex * e[i]);
+        const { i, pf } = c; if (e[i] > 0 && !c.q.attitudePas) c.large = Math.max(c.large, ecartDe(rest[pf]) * c.ex * e[i]);
         const p = w[i];
         const z = tab[pf] ??= gabaritAttitude(rest[pf]); let propre = 0;
         if (de[i] >= 0.002) decollerBras(Q, z, de[i]);

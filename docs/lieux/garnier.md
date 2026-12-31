@@ -130,10 +130,21 @@ En voiture, on se fracassait sur la barrière du bout de la rue Scribe, où l'on
 
 ## T729 : finitions B934 et B935 (`garnier` v10, `opera` v12)
 
-- **B934, banque de la rue Gluck.** `retourA` 275 au catalogue de `garnier` (le point du tour le plus loin de la porte est à 271 m) : `opera` reste chargé pendant tout le tour, caché au-delà de 180 m comme avant, et revient à l'image à 150 m de la porte. Avant, il était redemandé à 60 m et revenait à 53 m en marchant, 73 m en sprint, devant la banque. Vue de ces deux points de retour, (448 ; 1035) et (355 ; 920), l’image est la même avec et sans `opera` à la caméra du jeu. Rien de plus dans le paquet. Prix : la mémoire d'`opera` n'est plus rendue pendant le tour. Écarté : la banque cuite dans les vues `repli-*` (triangles, octets, et encore un changement visible). L'option `--seul` montre toujours l'immeuble à boutiques : c'est un montage forcé, que le jeu ne fait plus voir de près.
+- **B934, banque de la rue Gluck.** `retourA` 300 au catalogue de `garnier` (275 avant T924 ; le coin d'aire le plus loin de la porte est à 283 m, devant `capucines`) : `opera` reste chargé pendant tout le tour, caché au-delà de 180 m comme avant, et revient à l'image à 150 m de la porte. Avant, il était redemandé à 60 m et revenait à 53 m en marchant, 73 m en sprint, devant la banque. Vue de ces deux points de retour, (448 ; 1035) et (355 ; 920), l’image est la même avec et sans `opera` à la caméra du jeu. Rien de plus dans le paquet. Prix : la mémoire d'`opera` n'est plus rendue pendant le tour. Écarté : la banque cuite dans les vues `repli-*` (triangles, octets, et encore un changement visible). L'option `--seul` montre toujours l'immeuble à boutiques : c'est un montage forcé, que le jeu ne fait plus voir de près.
 - **B935, perron.** Chaque marche a sa joue appareillée (`perron`, `garnier.py`), au lieu du flanc nu : 28 triangles.
 - **B935, fenêtre blanche.** Éclat du soleil sur une vitre d'une façade à l'ombre, dont la normale est penchée. Rugosité du verre portée de 0,27 à 0,71 dans le masque `garnier-m`.
 - **B935, soubassement de la banque.** Les travées dans l'ombre portée mais tournées vers le soleil passaient au matériau de l'ombre (gain fort) et prenaient en plus le vrai soleil : saturées, sans joints. `hors_soleil` (`siege_banque.py`) ôte de leur normale la part tournée vers lui.
 - **B935, arrêts sans dessin.** Une borne dans l'angle de la terrasse et un potelet au coin de la rue Scribe (`bornes`, `fiche.md`) : 0 case dans les deux lieux, les deux exceptions sont retirées.
 - **Écarts des paquets.** `garnier` v9 et `opera` v11 rebâtis sans changement sont identiques à l'octet : l'écart vu par T720b ne se reproduit plus. Rebâtir l'un après l'autre (`opera`, `garnier`, `opera`) : en parallèle, les vues `repli-*` sortent d'un paquet à moitié refait.
 - **Essais** : `client/test/t729-opera.test.mjs` (perron, vitres, banque), `t625-raccord.test.mjs` (distance où `opera` revient à l'image).
+
+## T854 : le pan de la place Diaghilev (29 déc.)
+
+La vue lointaine de la rue La Fayette que dessine `opera` barrait la place ; `opera` v15 en rend le bout à `garnier` (`opera.md`, « T854 »). `garnier` n'est pas rebâti. Ne pas ajouter `loin-fayette-volumes` à son `remplace` : la rue manquerait au loin.
+
+## T924 : la porte du boulevard des Capucines (paquet v11, 30 déc.)
+
+- **Ôté** : la façade qui fermait le boulevard (`bouts_sans`, B1216) et sa ligne de `t715-murs`. **Ajouté** : barrière et vue lointaine de `capucines` (`voisin`), chaussée ouverte jusqu'à la porte (`voisin.chaussee`), boîtes d'aire dans le repère de la porte. Elles se recouvrent d'au moins 0,8 m : bord à bord, elles laissaient un mur invisible en (496 ; 904).
+- **`ecarter`** : ôte de la vue lointaine l'immeuble d'angle que `garnier` dessine déjà.
+- **Coût** (contrôle du lieu, v10 puis v11) : 49 872 puis 52 962 triangles au pire ; fichier 1 619 508 puis 1 733 604 octets ; téléchargés 1 208 808 puis 1 294 609 ; appels 29 puis 35 ; textures 21,3 puis 21,6 Mio ; matériaux 18 puis 19.
+- **`t622-garnier`** : la part de triangles de T622 ne compte plus les maillages `loin-capucines-*` et `porte-capucines` (2 829 triangles) ; avec eux elle dépassait 7 500. Le plafond n'a pas bougé.

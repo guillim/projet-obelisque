@@ -6,6 +6,7 @@ import { chasse, COULOIR, grilleGlace, VITESSE } from '@shared/vitesse';
 import { cadence, cap, PATINS, SKIS } from '@shared/glisse';
 import { surGlace } from '@shared/noel';
 import { VENDOR } from '@shared/camion';
+import { epingle } from '@shared/comportements/caracteres/postes';
 import { groundAt } from '@shared/world';
 import { hypot } from '@shared/maths';
 import { free } from '@shared/actor';
@@ -55,7 +56,7 @@ const avant: { x: number; y: number; h: number }[] = [];
 function engager(n: number): void {
   liberer();
   for (const amis of [false, true]) for (let i = 0; i < PED_AMB && corps.length < (amis ? nR() : n); i++) {
-    const p = peds[i]; if (i === VENDOR || role[i] >= 0 || minds[i].fr > 0 !== amis || !shown(i) || !free(p) || flying(p.fly) || p.fly.alt > 0 || crepes.hold[i] > 0 || p.lull > 0) continue;
+    const p = peds[i]; if (i === VENDOR || epingle(i) || role[i] >= 0 || minds[i].fr > 0 !== amis || !shown(i) || !free(p) || flying(p.fly) || p.fly.alt > 0 || crepes.hold[i] > 0 || p.lull > 0) continue;
     role[i] = corps.length; corps.push(i); avant[i] = { x: p.st.x, y: p.st.y, h: p.st.h };
   }
 }

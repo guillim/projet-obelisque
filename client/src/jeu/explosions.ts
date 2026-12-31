@@ -17,6 +17,7 @@ import { PARKED_OFF, PARKED_R } from '@shared/world';
 import { boom as sonBoom, cogne, eclate, honk, thud, tole, verre } from '../audio';
 import { net, sendBoom, sendObstacle, sendRelease } from '../net';
 import { K_ME } from './coups';
+import { degats as chocsVus } from './caracteres';
 import { knockKey } from './plaquage';
 import { driving, mode, poserACote } from './voiture';
 import { remotes, simulated } from './reseau';
@@ -120,6 +121,7 @@ export const horsService = (i: number) => estHS(degats, i);
 // reçu un coup de batte depuis qu'elle est neuve (le mien, ou celui d'un autre joueur annoncé par le relais)
 const battues = new Set<number>();
 export const chocsDe = (i: number) => degats.get(i)?.n ?? 0;
+chocsVus.de = chocsDe;
 export const battue = (i: number) => battues.has(i);
 export function marqueBatte(i: number): void { battues.add(i); }
 export function prendDegats(de: number, vers: number): void { suitDegats(degats, de, vers); montre.set(vers, montre.get(de) ?? 0); montre.delete(de); parties.delete(de); parties.delete(vers); battues.delete(de); battues.delete(vers); fleet.degats(de, 0); }
@@ -169,7 +171,7 @@ export function obstacle(i: number, x: number, y: number, nx: number, ny: number
   if (hs) eclatees.set(i, nowMs);
   bouge(i, mob ? Math.min(v, 7.9) : v, lx, ly, hs ? EPAVE : CHOC);
   if (!mob) vrilles.set(i, { w: lacet(v, bras, hs) * (hs ? 1 : 0.7) });
-  if (hs) explosion(p.x, p.y);
+  if (hs) explosion(p.x, p.y, i);
 }
 // --- Tonneau : le virage était trop serré, frein à main tenu (règles : shared/drift.ts) ---
 /** La voiture i, que je simule, part en tonneau : comptée comme un choc, montrée partout. Le pilote de la moto, lui, est jeté à terre et se relève. */
@@ -178,7 +180,7 @@ export function tonneau(i: number): void {
   obstFin.set(i, t + OBST_CD);
   const hs = heurte(degats, i, 0, sg, v, ROULE, t); sendObstacle(i, ROULE, 0, sg, v);
   montreCasse(i, false); roule(i, sg, v); setShake(Math.max(shake, 0.6));
-  if (hs) { eclatees.set(i, nowMs); explosion(c.s.x, c.s.y); }
+  if (hs) { eclatees.set(i, nowMs); explosion(c.s.x, c.s.y, i); }
   else if (i === MOTO_SLOT && i === driving) descendJete(4);
 }
 function roule(i: number, sg: 1 | -1, v: number): void {
@@ -213,7 +215,7 @@ export function coupDeBatte(i: number, x: number, y: number): void {
   if (degats.get(i)!.m === avant) debris.ecailles(wx, wy, 0.8, nx, ny, 0, 0, fleetColors[i], 5, nowMs);   // rien de neuf ne cède : la peinture saute quand même
   montreCasse(i, false); bouge(i, 4.5, lx || x / 2.2, ly, hs ? EPAVE : CHOC);
   const a = ai[i - cars.length]; if (a && a.gone === 0) { a.v = 0; a.hold = Math.max(a.hold, 1.5); if (!hs) honk(0.8, 0.9 + (i % 5) * 0.06); }   // il y a quelqu'un au volant, et il proteste
-  if (hs) { eclatees.set(i, nowMs); explosion(p.x, p.y); }
+  if (hs) { eclatees.set(i, nowMs); explosion(p.x, p.y, i); }
 }
 
 // --- Conduite d'une voiture abîmée ---
@@ -244,7 +246,7 @@ net.onDegats = (l, tout) => {
     degats.set(i, { n, m: m | 0, fin: n >= IMPACTS_HS ? nowMs / 1000 + HS_S : Infinity });
     // épave déjà là quand j'arrive : elle a perdu sa roue depuis longtemps, rien ne roule
     if (tout && n >= IMPACTS_HS && fleetModels[i] < 2) parties.set(i, rouePerdue(m | 0));
-    if (hs && !tout && p && nowMs - (eclatees.get(i) ?? -1e9) > 1500) { eclatees.set(i, nowMs); explosion(p.x, p.y); }   // épave que je n'avais pas prévue
+    if (hs && !tout && p && nowMs - (eclatees.get(i) ?? -1e9) > 1500) { eclatees.set(i, nowMs); explosion(p.x, p.y, i); }   // épave que je n'avais pas prévue
     if (tout) montre.set(i, m | 0); else { if (suivi && i < cars.length) montre.set(i, suivi); montreCasse(i, true); }
   }
 };
@@ -297,12 +299,14 @@ function choc(a: number, b: number, x: number, y: number, nx: number, ny: number
     if (hs) { const s = cars[i].s, dx = s.x - x, dy = s.y - y, l = hypot(dx, dy) || 1; s.vx += dx / l * BOOM_CAR_V; s.vy += dy / l * BOOM_CAR_V; }
     if (net.online && i !== driving) cars[i].touched = nowMs + TOUCH_MS;
   });
-  if (e) explosion(x, y);
+  if (e) explosion(x, y, e === 2 ? b : a);
 }
 /** Explosion d'une épave : boule de feu, grand bruit, secousse, souffle sur les personnes à pied. */
-function explosion(x: number, y: number): void {
+function explosion(x: number, y: number, i: number): void {
+  // T1225 : le feu part de l'épave, pas du point de contact, et la suit
+  const p = pos(i), u = vit(i);
   const me = mode === 'car' ? cars[driving].s : walker, d = hypot(x - me.x, y - me.y);
-  nBoum++; boomFx.boom(x, y, nowMs); sonBoom(1 / (1 + (d / 25) ** 2)); setShake(Math.max(shake, 1 - d / 40));
+  nBoum++; boomFx.boom(p?.x ?? x, p?.y ?? y, nowMs, u?.vx ?? 0, u?.vy ?? 0); sonBoom(1 / (1 + (d / 25) ** 2)); setShake(Math.max(shake, 1 - d / 40));
   // Souffle : même règle pour tous à pied (moi, promeneurs ; un autre joueur se l'applique sur son téléphone)
   if (mode === 'foot' && meBody.down <= 0 && !aloft(meBody.fly)) { const v = blastAt(x, y, walker.x, walker.y); if (v) knockKey(K_ME, v[0], v[1]); }
   for (let i = 0; i < PED_N; i++) {

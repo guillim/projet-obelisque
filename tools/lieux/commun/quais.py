@@ -10,7 +10,9 @@ from PIL import Image, ImageDraw, ImageFilter
 import atlas_quais as AQ
 import atlas_rivoli as AR
 import berge_gauche as BG
+import caches as CA
 import facade_quais as FQ
+import partage_quai as PQ
 import raccord as RA
 import rive_gauche as RG
 import rivoli as RI
@@ -28,6 +30,7 @@ from zones_outils import SH, SLAB_H, Maille, ReliefRenvoi, trancher
 
 J = lambda X, Y: (-(Y + 172.0), X - 590.0)
 LOUVRE = RepereLieu(1189.2, 23.4, 95.0)                                      # repère du lieu `louvre` : ses trois passages du quai et leur bout
+ARTS = RepereLieu(1110.5, -145.7, 6.315)                                     # la porte vers `arts` : y vers l'est, x vers la Seine
 PASSAGES, BOUT = ((-149.8, 3.9), (-137.7, 3.8), (-125.8, 3.8)), -142.6
 # lignes du plan, d'ouest en est
 MUR = [(105, -158.0), (107.2, -158.0), (118, -154.8), (400, -157.5), (430, -157.0), (795, -160.0)]
@@ -212,8 +215,8 @@ class Quais:
         f = [(824.3, -138.0)] + FLORE_N + [(1043.0, -141.2), (1047.2, -138.0), (1048.3, -133.0)]; self.dalle(f[::-1] + [(826.8, -138.0), (826.8, -161.6), (852.3, -161.6), (852.3, -152.6), (923.8, -145.0), (937.7, -143.4), (1008, -136.3), (1034.0, -133.4), (1046, -132.4)], [(f, lambda x, y: (x + (-5 if x < 824.5 else 1), y - 5))])
         s = [(851.4, -190.0), (853.4, -187.6), (858.1, -185.2)] + BORD_G[1:] + [(1038.4, -160.2), (1042.2, -164.4), (1048.0, -172.0), (1052.6, -178.4)]; p = [(854.0, -190.0)] + PAR_G + [(1040.0, -178.2), (1052.6, -178.4)]
         self.dalle([(x, y - 0.1) for x, y in p[:-1]] + s[::-1], [(s, lambda x, y: (x, y + 5) if x < 1036 else (x + 5, y + 2))])
-        s = [(1087.4, -176.0), (1088.6, -168.0), (1091.6, -162.6), (1098.0, -160.0), (1140.0, -154.4)]; self.dalle([(1087.4, -176.0), (1097.0, -173.6), (1098.0, -163.1), (1140.0, -158.3)] + s[::-1][:-1], [(s, lambda x, y: (x - 5, y + 5))])
-        e = [(1080.9, -131.0), (1082.6, -134.8), (1086.0, -136.2), (1140.0, -130.2)]; self.dalle(e[::-1] + [(1081.2, -129.4), (1094.5, -128.2), (1140.0, -123.4)], [(e, lambda x, y: (x - 2, y - 5))])
+        s = [(1087.4, -176.0), (1088.6, -168.0), (1090.6, -161.0), (1094.0, -156.4), (1099.0, -153.2), (1106.0, -151.2), (1137.0, -147.4)]; self.dalle([(1087.4, -176.0), (1097.0, -173.6), (1098.0, -163.1), (1137.0, -158.6)] + s[::-1][:-1], [(s, lambda x, y: (x - 5, y + 5))])
+        e = [(1080.9, -131.0), (1082.6, -134.8), (1086.0, -135.7), (1137.0, -129.5)]; self.dalle(e[::-1] + [(1081.2, -129.4), (1094.5, -128.2), (1137.0, -123.7)], [(e, lambda x, y: (x - 2, y - 5))])
         for u, v in zip(PASSAGES, PASSAGES[1:]):                              # refuges entre les passages
             a_, b_ = LOUVRE.jeu(u[0] + u[1], BOUT), LOUVRE.jeu(v[0] - v[1], BOUT); r = [(a_[0] + 0.1, a_[1] + 0.2), (a_[0] - 0.2, a_[1] - 4.6), (a_[0] + 1.2, a_[1] - 6.0), (b_[0] - 1.4, b_[1] - 6.0), (b_[0] - 0.4, b_[1] - 4.8), (b_[0] - 0.1, b_[1] + 0.2)]; m_ = ((a_[0] + b_[0]) / 2, a_[1] - 2.5); self.dalle(r, [(r, lambda x, y, m_=m_: (x + (x - m_[0]) * 3, y + (y - m_[1]) * 3))])
         T = TREMIE; tn, ts = [(T['x0'], T['n'][0]), (T['x1'], T['n'][1])], [(T['x0'], T['s'][0]), (T['x1'], T['s'][1])]; N1 = [(a, MUR[-1][1])]; m_ = [(x, y + 0.3) for x, y in m]; p_ = [(x, y - 0.1) for x, y in self.ligne(PAR, a, 821.4)] + [(826.0, -190.0)]
@@ -336,8 +339,8 @@ class Quais:
         front = n([(914.9, -146.5)] + [(923.4, -145.6)]); lions = n([(923.4, -147.0), (938.1, -145.35)]); sud = s(PAR_G)
         T = [(587.4, 795.0, n(MUR), s(PAR)), (795.0, 826.2, n([(795, -157.0), (827, -157.0)]), s([(795, -186.0), (821.4, -188.0), (827, -188.5)])), (826.2, 914.2, n([(826.2, -162.0), (852.5, -162.3), (859.8, -163.2), (914.3, -157.4)]), s([(826.2, -188.5), (854, -188.8), (858.5, -189.2), (901, -185.4), (950, -179.2)])),
              (914.2, 923.4, front, sud, 1), (923.4, 938.1, lions, sud, 1), (938.1, 1034.6, [(937.7, -143.4), (1008, -136.1), (1034.0, -133.0)], sud), (1034.6, 1039.0, n([(1033.6, -137.6), (1048.75, -136.0)]), sud, 1), (1039.0, 1048.75, n([(1033.6, -137.6), (1048.75, -136.0)]), s([(1038, -178.0), (1049, -178.1)]), 1),
-             (1048.75, 1080.8, n(FRONT[2]), s([(1048, -178.1), (1053.6, -178.0), (1087, -175.4)])), (1080.8, 1095.0, n([(1080, -132.4), (1097, -130.6)]), s([(1053.6, -178.0), (1087, -175.3), (1097, -173.5)]), 1), (1095.0, 1097.4, n([(1094, -128.8), (1108, -127.3)]), s([(1087, -175.3), (1097, -173.5)]), 1), (1097.4, FIN_EST + 3.0, n([(1094, -128.8), (1110, -127.1)]), s([(1097.8, -163.0), (1110, -161.6)]))]
-        return self.couloir(T) + [LOUVRE.boite([u, BOUT - 3.1, r - 0.02, 5.9]) for u, r in PASSAGES]
+             (1048.75, 1080.8, n(FRONT[2]), s([(1048, -178.1), (1053.6, -178.0), (1087, -175.4)])), (1080.8, 1095.0, n([(1080, -132.4), (1097, -130.6)]), s([(1053.6, -178.0), (1087, -175.3), (1097, -173.5)]), 1), (1095.0, 1097.4, n([(1094, -128.8), (1108, -127.3)]), s([(1087, -175.3), (1097, -173.5)]), 1), (1097.4, FIN_EST + 1.1, n([(1094, -128.8), (1110, -127.1)]), s([(1097.8, -163.0), (1110, -161.6)]))]
+        return self.couloir(T) + [LOUVRE.boite([u, BOUT - 3.1, r - 0.02, 5.9]) for u, r in PASSAGES] + [ARTS.boite([-1.2, -3.75, 17.1, 3.35])]      # T822 : la fin suit la porte d'`arts`, de biais
 
     # --------------------------------------------------------------- les deux lieux
     def eau(self):
@@ -377,7 +380,7 @@ class Quais:
         # T506 : la suite du quai derrière la dernière barrière, jusqu'au fond (le sol s'arrêtait à 1 138)
         N, S = [(1137.0, -123.8), (1265.0, -110.6), (1420.0, -91.6)], [(1137.0, -158.5), (1265.0, -144.3), (1420.0, -121.3)]; X = [1137.0, 1200.0, 1265.0, 1340.0, 1420.0]; y = lambda L, x: float(interp(L, x))
         for u, v in zip(X, X[1:]):
-            for d, e, c, z in ((0.0, 0.2, RI.TROTTOIR, SLAB_H), (0.2, 0.89, (134, 130, 124), 0.0), (0.89, 1.0, RI.TROTTOIR, SLAB_H)): F.plan([(*J(x, y(N, x) + (y(S, x) - y(N, x)) * k), z) for x, k in ((u, d), (v, d), (v, e), (u, e))], c, (0, 0, 1))
+            for d, e, c, z in ((0.0, 0.17, RI.TROTTOIR, SLAB_H), (0.17, 0.68, (134, 130, 124), 0.0), (0.68, 1.0, RI.TROTTOIR, SLAB_H)): F.plan([(*J(x, y(N, x) + (y(S, x) - y(N, x)) * k), z) for x, k in ((u, d), (v, d), (v, e), (u, e))], c, (0, 0, 1))
         F.plan([(*J(1420.0, -60.0), 0.0), (*J(1420.0, -121.3), 0.0), (*J(1700.0, -90.0), 0.0), (*J(1700.0, -30.0), 0.0)], (134, 130, 124), (0, 0, 1))
         self.gens(F, PAR, [p for p in GENS if 590 < p[0] < 822]); self.gens(F, PAR_G, [p for p in GENS if p[0] > 860])
         self.tremie(); self.pont_royal(Q, F); self.pont_carrousel(Q, F)
@@ -417,8 +420,8 @@ class Quais:
         for u, r_ in PASSAGES:
             x, y = LOUVRE.jeu(u, BOUT + 3.15); RA.barriere(Repere(B, *J(x, y), LOUVRE.a + math.pi / 2), -r_, r_, 0.0)
         D_ = self.neuf(); RA.barriere(Repere(D_, 0, -3.05, 0), -14.4, 13.4, 0.0); b = lambda a, c_: (RA.barriere(Repere(F, *J(*a), math.atan2(J(*c_)[1] - J(*a)[1], J(*c_)[0] - J(*a)[0])), 0, math.dist(a, c_), 0.0), self.cloison(a, c_, 0.3, 'zone-barriere', 1.06))
-        b((795.4, -157.0), (826.4, -157.0)); b((829.0, -188.7), (850.9, -188.9)); b((1053.6, -178.0), (1087.0, -175.4)); b((FIN_EST, -127.6), (FIN_EST, -162.0)); self.solide(FIN_EST + 1.9, -145.0, 2.0, 18.5, 'zone-barriere', 1.06)
-        return [dict(nom='porte', mat='vcFlat', m=D_), dict(nom='porte-louvre', mat='vcFlat', m=B)], 'loin-quai'
+        b((795.4, -157.0), (826.4, -157.0)); b((829.0, -188.7), (850.9, -188.9)); b((1053.6, -178.0), (1087.0, -175.4)); A_ = self.neuf(); u, v = J(1108.5, -127.4), J(1112.3, -162.0); RA.barriere(Repere(A_, *u, math.atan2(v[1] - u[1], v[0] - u[0])), 0, math.dist(u, v), 0.0)      # T822 : la porte d'`arts`, en maillage à part
+        return [dict(nom='porte', mat='vcFlat', m=D_), dict(nom='porte-louvre', mat='vcFlat', m=B), dict(nom='porte-arts', mat='vcFlat', m=A_)], 'loin-quai'
 
     def gens(self, F, L, places):
         """Promeneurs du quai bas : `places` : (X, retrait vers le fleuve depuis le mur, cap, rang de `HABITS`)."""
@@ -434,7 +437,7 @@ class Quais:
     # --------------------------------------------------------------- écriture
     def rendre(self):
         nom, P, L, F, rl = self.nom, self.P, self.L, self.F, self.rl; self.boites, self.oeuvres = [], []; aire = self.aires(); portes, l = self.lieu_quai() if self.quai else self.lieu_galerie(); self.plan(); self.separateurs(); self.peinture(); self.reverberes()
-        self.peindre(); sol = self.sol(); mailles, textures, mats = SL.rendre_sol(nom, self.Fe, sol, self.aretes, self.traits); mats[0]['sel'] = self.st.get('sel', 1)
+        self.peindre(); sol = self.sol(); mailles, textures, mats = SL.rendre_sol(nom, self.Fe, sol, self.aretes, self.traits, une_page=not self.quai); mats[0]['sel'] = self.st.get('sel', 1)
         for base, mat, m in (('mur', 'z-rue', P.soleil), ('mur-dos', 'z-rue-dos', P.dos), ('mur-ombre', 'z-rue-ombre', P.ombre)):
             for q, e in (('', m),): mailles.append(dict(nom='%s-%s%s' % (nom, base, q), mat=mat, m=e))
         mailles += [dict(nom=l, mat='z-rue', m=L.soleil), dict(nom=l + '-dos', mat='z-rue-dos', m=RI.souder(L.dos, L.ombre)), dict(nom=l + '-sol', mat='vcFlat', m=self.LF)] + ([dict(nom=l + '-fer', mat='z-ajoure', m=self.LG)] if self.quai else [])
@@ -446,11 +449,13 @@ class Quais:
         for e in mailles:
             if not e.get('modele'): rl.maille(e['m'])
         for c in copies: c['poses'] = [round(v, 3) for v in rl.poses(c['poses'])]
+        if 'partage' in self.st: mailles = PQ.partager(self.st['partage'], mailles)      # T822 : ce qui est chez `arts`, dans la vue qu'il remplace
         mailles = [e for e in mailles if e['m'].tri()]
         for e in mailles:
             e['plans'] = 1; pas = {'position': 256, 'normal': 64, 'uv': 4096, 'color': 256}
             for k, v in e['m'].a.items():
                 if k in pas: e['m'].a[k] = (np.round(np.asarray(v) * pas[k]) / pas[k]).tolist()
+        if 'caches' in self.st: mailles = CA.retirer(nom, mailles, aussi=self.st['caches'].get('aussi', ()))      # T827 : sans les faces qu'on ne voit de nulle part (`caches.py`), après l'arrondi : les clefs sont celles du paquet
         if not self.quai:                                                      # T504 : le Louvre par ses guichets du sud ; son sol commence au bout des passages
             q = VL.Baies(LOUVRE, BOUT, [(u, r + 0.4) for u, r in PASSAGES], 1); mailles[0]['m'] = q.percer(mailles[0]['m'], 24.0, -0.1)
             VL.par_les_guichets(mailles, textures, mats, 'louvre', 'loin-louvre', q, 5.0, 8.9, (-34, -0.1, 34, 75), 'z-palais', {'vcFlat': (196, 186, 164)}, 5, 30, sans=('louvre-eau', 'louvre-verre', 'louvre-chassis', 'louvre-ossature', 'louvre-jets', 'louvre-haies'), fond=300.0)

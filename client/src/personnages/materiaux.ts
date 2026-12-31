@@ -105,6 +105,8 @@ export function suivreLumiere(scene: THREE.Scene): void {
     suivreGens(s, LUM.uGround.value, LAMPES_U.uLampesK.value.z > FETE_DES, HIVER_U.uHiver.value > 0.5); }
   if (d) { LUM.uSun.value.copy(d.color).multiplyScalar(d.intensity); LUM.uSunDir.value.subVectors(d.position, d.target.position).normalize(); }
   LUM.uEnv.value = scene.environmentIntensity / env;
+  // T1090 : le jour se reconnaît au signe de `fog.near` (`decor/air.ts`)
+  LUM.uJour.value = scene.fog instanceof THREE.Fog && scene.fog.near < 0 ? 1 : 0;
 }
 
 /** Copie d'un matériau de personne qui s'efface en trame (changement de corps en vue, rendu.ts) : l'attribut d'instance aFondu vaut

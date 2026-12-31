@@ -24,7 +24,7 @@ GARNI = [
     *[('suspension', *p, 180) for p in SUSPENDUES], ('caisse', 3.2, -1.9, C), ('corbeille-comptoir', 2.45, -1.9, C, 200), ('miche', 1.9, -1.85, C, 160),
     # à gauche : les miches en deux rangs sur leurs marches, la pièce montée à la place de celle de la boutique simple
     *[('miche', s, d, M1, a) for s, d, a in ((0.42, -0.6, 150), (0.72, -0.76, 215), (0.99, -0.6, 130), (1.3, -0.75, 185), (1.6, -0.6, 235), (1.86, -0.77, 160))], ('gateaux-1', 2.26, -0.66, M1, 170), ('tarte-citron', 2.72, -0.62, M1, 190),
-    ('tarte-chocolat', 0.45, -0.27, M0, 180), *[('miche', s, d, M0, a) for s, d, a in ((1.14, -0.3, 200), (1.44, -0.22, 140), (1.72, -0.33, 250))], *[('corbeille-croissants', s, d, M0, a) for s, d, a in ((0.8, -0.27, 165), (2.1, -0.26, 210), (2.46, -0.29, 120))],
+    ('tarte-chocolat', 0.45, -0.27, M0, 180), *[('miche', s, d, M0, a) for s, d, a in ((1.14, -0.3, 200), (1.44, -0.22, 140), (1.72, -0.31, 250))], *[('corbeille-croissants', s, d, M0, a) for s, d, a in ((0.8, -0.27, 165), (2.1, -0.26, 210), (2.46, -0.29, 120))],
     # à droite : les tartes, sur le comptoir
     ('tarte-framboise', 5.02, -0.28, HT, 180), ('tarte-citron', 5.38, -0.5, HT, 150), ('tarte-chocolat', 5.72, -0.28, HT, 200), ('tarte-framboise', 6.08, -0.5, HT, 230), ('miche', 6.42, -0.28, HT, 150), ('gateaux-2', 6.84, -0.44, HT, 180)]
 

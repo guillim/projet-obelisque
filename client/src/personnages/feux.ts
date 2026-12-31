@@ -31,13 +31,15 @@ vec3 feuRecu( vec3 p, vec3 n ) { float e = 0.0;
 const AMBIANTE = 'getAmbientLightIrradiance( ambientLightColor )';
 // T393 : l'hémisphère de la scène, avec l'ambiance des personnes à la place de ses deux couleurs (gens-nuit.ts ; le jour, les mêmes valeurs)
 const HEMISPHERE = 'getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal )';
-const LUMIERES = THREE.ShaderChunk.lights_fragment_begin.replace(AMBIANTE, 'getAmbientLightIrradiance( vFeu )').replace(HEMISPHERE, 'mix( uGensSol, uGensCiel, 0.5 * dot( geometryNormal, hemisphereLights[ i ].direction ) + 0.5 )');
-if (!LUMIERES.includes('( vFeu )') || !LUMIERES.includes('mix( uGensSol')) throw new Error('feux : morceau de nuanceur introuvable');
+/** Le bloc des lumières, lu quand un matériau se compile et non au chargement du module : `poserNuages` le modifie entre les deux, et les gens
+ *  gardaient le plein soleil sous un nuage (T1160). */
+const lumieres = (): string => { const l = THREE.ShaderChunk.lights_fragment_begin.replace(AMBIANTE, 'getAmbientLightIrradiance( vFeu )').replace(HEMISPHERE, 'mix( uGensSol, uGensCiel, 0.5 * dot( geometryNormal, hemisphereLights[ i ].direction ) + 0.5 )');
+  if (!l.includes('( vFeu )') || !l.includes('mix( uGensSol')) throw new Error('feux : morceau de nuanceur introuvable'); return l; };
 /** Pose la lumière des feux sur un matériau éclairé par Three.js. `point` et `normale` : expressions du sommet, dans le monde. */
 export function feuSurCorps(sh: { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }, point: string, normale: string): void {
   Object.assign(sh.uniforms, FEUX);
   sh.vertexShader = `varying vec3 vFeu;\n${FEUX_GLSL}` + sh.vertexShader.replace('#include <project_vertex>', `vFeu = feuRecu( ${point}, ${normale} ) + lampeRecue( ${point}, ${normale} );\n#include <project_vertex>`);
-  sh.fragmentShader = 'varying vec3 vFeu; uniform vec3 uGensCiel; uniform vec3 uGensSol;\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>', LUMIERES);
+  sh.fragmentShader = 'varying vec3 vFeu; uniform vec3 uGensCiel; uniform vec3 uGensSol;\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>', lumieres());
   if (!sh.vertexShader.includes('vFeu = feuRecu(') || !sh.fragmentShader.includes('mix( uGensSol')) throw new Error('feux : nuanceur');
 }
 

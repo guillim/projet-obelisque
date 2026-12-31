@@ -132,16 +132,19 @@ it('T663 : aucun triangle bâti du paquet n\'est dans le relevé des triangles j
   const brut = Buffer.from(fs.readFileSync(new URL('../../tools/lieux/havre/caches.txt', import.meta.url), 'utf8'), 'base64');
   const clefs = new Set(new Uint32Array(brut.buffer, brut.byteOffset, brut.length / 4));
   expect(clefs.size).toBeGreaterThan(300);
+  const gardes = JSON.parse(fs.readFileSync(new URL('../../tools/lieux/havre/fiche.json', import.meta.url), 'utf8')).paquet.style.caches.garde;
   let restes = 0, vus = 0;
   for (const m of paquet.mailles.filter(m => !m.modele && /^(vcFlat|z-mur|z-monument)/.test(m.mat) && !/^(repli|loin|porte)/.test(m.nom))) {
     const P = m.att.position.a, I = m.idx, q = new Int32Array(9);
     for (let t = 0; t < I.length; t += 3) {
       for (let k = 0; k < 3; k++) for (let c = 0; c < 3; c++) q[3 * k + c] = Math.round(P[3 * I[t + k] + c] * 128);
-      vus++; if (clefs.has(zlib.crc32(new Uint8Array(q.buffer)))) restes++;
+      vus++; if (!clefs.has(zlib.crc32(new Uint8Array(q.buffer)))) continue;
+      const x = (q[0] + q[3] + q[6]) / 384, y = -(q[2] + q[5] + q[8]) / 384;
+      if (!gardes.some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1)) restes++;
     }
   }
-  // T668 : huit triangles du relevé sont gardés autour de la porte d'amsterdam (`style.caches.garde`), le relevé datant de la rue fermée
-  expect(vus).toBeGreaterThan(40000); expect(restes).toBe(8);
+  // T668, T971 : ceux des boîtes `style.caches.garde` restent (porte d'amsterdam ouverte, autocars reculés depuis le relevé)
+  expect(vus).toBeGreaterThan(40000); expect(restes).toBe(0);
 });
 it('T663, T668b, T708, T731, T737 : 59 867 triangles au pire endroit, raccords à amsterdam, à lazare et à pepiniere compris (59 622 sans le dernier ; 80 de plus pour les murs partagés au bord des trois devantures proches)', () => {
   const r = controler(preparer(cat, paquet), ['budget-triangles'])['budget-triangles'];

@@ -53,7 +53,10 @@ CONES_PAS = 3.0
 FOND_MUR = (18.0, 405.0)                           # T284 : point du sol dont le mur de fond des façades prend le texel
 PLATANES_Y = 470.0                                 # T284 : au sud, les houppiers de la rue ; au nord, ceux de la place, par côté
 VELOS = [[-40.3, 627.3, 0.0], [-40.5, 629.3, 0.0], [-40.35, 631.3, 0.0]]   # T563 : vélos garés entre les arceaux, [x, y, cap] : le jeu les pose (`vie.velos`)
-SCOOTERS = [[-40.6, 633.4, 0.0], [-40.6, 634.25, 0.0], [-40.6, 635.1, 0.0]]   # T563 : de même pour les scooters du même trottoir (`vie.scooters`)
+# T563 : de même pour les scooters du même trottoir (`vie.scooters`) ; T1022 (B676) : et deux groupes rue Royale, entre deux bornes, l'avant vers la chaussée
+SCOOTERS = [[-40.6, 633.4, 0.0], [-40.6, 634.25, 0.0], [-40.6, 635.1, 0.0],
+            [-10.55, 325.3, 0.0], [-10.6, 326.2, 0.0], [-10.5, 327.15, 0.0], [-10.6, 328.1, 0.0],
+            [11.1, 298.4, 3.142], [11.15, 299.35, 3.142], [11.05, 300.3, 3.142]]
 # T302 (B651), relevé d'OpenStreetMap au nord de l'église : piste cyclable en travers de la dalle (axe, demi-largeur), arrêtée au
 # bord droit de la dalle du paquet ; voie de service du parc souterrain (x ouest, x est, fond de la trémie, bouche, dalle de couverture) :
 # le relevé la mène à y = 614,5, où le paquet a un banc (-42,7 ; 612, long de 6 m) : la trémie s'arrête 2 m avant lui
@@ -312,7 +315,7 @@ def construire(S):
     for k in range(6): solide(-40.4, 626.8 + k, 0.4, 0.06, 'zone-borne', 0.9)      # T563 : un par arceau, on passe entre eux jusqu'aux vélos (VELOS)
     # bouche de métro et son ascenseur ; voie de service du parc souterrain (T302, B651)
     V.bouche_metro(F, solide, 61.3, 622.7); V.edicule(F, solide, 60.3, 630.4)
-    V.rampe(F, solide, *RAMPE)
+    V.rampe(F, solide, *RAMPE); V.bateau(F, RAMPE[0] + 0.2, RAMPE[1] - 0.2, ESP_Y1, SLAB_H)
     G.grille(F, solide)
     # T282 : cônes à chaînes au bord de la contre-allée, le long de la grille (photos)
     for s in (-1, 1): V.chaines(F, solide, cone, s * (ALLEE_X[0] + 0.25), ESP_Y0 + 13.0, ESP_Y1 - 13.0, CONES_PAS)

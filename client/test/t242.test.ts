@@ -143,12 +143,12 @@ describe('suiveurs (B457)', () => {
     expect(t).toBeGreaterThan(BUTE - 0.1); expect(t).toBeLessThan(BUTE + 0.2); expect(q.cd[1]).toBeGreaterThan(60);
   });
   it.each([[1, true], [2, false]])('deux trios dans la file : un meneur et %d suiveur(s) appelés : %s (GENS_MAX)', (k, appele) => {
-    const { peds, q, pas, suit, attend } = scene(18);
+    const { peds, q, pas, suit, attend } = scene(24);
     for (const [L, m] of [[0, 0], [3, 1]]) { place(peds[L], COUNTER.x - m, COUNTER.y); for (const j of [1, 2]) { suit(L + j, L); place(peds[L + j], COUNTER.x - m, COUNTER.y + j); } attend(L, 20 + 6 * m); }
-    for (let j = 1; j <= k; j++) suit(12 + j, 12);
-    peds[12].grp = 12;
-    for (let n = 0; n < 900; n++) { for (let j = 0; j <= k; j++) { place(peds[12 + j], 30, -30 + j); peds[12 + j].amp = 1; } pas(); if (q.line.includes(12)) break; }
-    expect(q.line.includes(12)).toBe(appele); expect(6 + 1 + k > GENS_MAX).toBe(!appele);
+    for (let j = 1; j <= k; j++) suit(18 + j, 18);
+    peds[18].grp = 18;
+    for (let n = 0; n < 900; n++) { for (let j = 0; j <= k; j++) { place(peds[18 + j], 30, -30 + j); peds[18 + j].amp = 1; } pas(); if (q.line.includes(18)) break; }
+    expect(q.line.includes(18)).toBe(appele); expect(6 + 1 + k > GENS_MAX).toBe(!appele);
   });
   it('un meneur dans la file a les siens à côté de lui, hors de leur zone', () => {
     const peds = makePeds(9), q = makeCrepes(9), go: (PedGo | null)[] = new Array(9).fill(null);

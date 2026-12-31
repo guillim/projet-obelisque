@@ -7,4 +7,6 @@ create table if not exists leaderboard (id bigserial primary key, epreuve text n
 create table if not exists pseudos (cle text primary key, pseudo text not null, empreinte text not null, code text not null,
   cree_le timestamptz not null default now());
 alter table leaderboard add column if not exists empreinte text not null default '';
-create index if not exists leaderboard_empreinte on leaderboard (empreinte);`;
+create index if not exists leaderboard_empreinte on leaderboard (empreinte);
+create table if not exists stats_jours (jour date primary key, nouveaux integer not null default 0, revenus integer not null default 0,
+  repasses integer not null default 0, solo integer not null default 0, multi integer not null default 0, secondes bigint not null default 0);`;

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { boulevard } from './blocs-zone.mjs';
 import { charger } from './lieu/index.mjs';
+import { otees } from './lieu/raccord.mjs';
 
 /** Sommets d'un paquet devant ou derrière le plan d'un front : [saillie vers la rue (m), hauteur, abscisse], pour les mailles retenues. */
 function sommets(P, r, garde) {
@@ -24,6 +25,7 @@ describe('T451 : relief des immeubles haussmanniens', () => {
   // le détail peint se pèse : à taille et qualité égales, l'atlas sculpté fait 299 à 310 ko, l'ancien 218 à 228 ko
   it.each(['tronchet', 'haussmann', 'havre'])('%s : l\u2019atlas de façade est l\u2019atlas sculpté', async nom => {
     const t = (await charger(nom)).paquet.tex.find(q => q.nom === 'facade');
-    expect([t.l, t.h]).toEqual([1024, 2048]); expect(t.data.length).toBeGreaterThan(260000);
+    // T901 : les rangées que plus aucun mur ne lit sont ôtées (`otees` de simple.json) ; les autres gardent leur taille, texel pour texel
+    expect([t.l, t.h + otees(nom).reduce((n, [a, b]) => n + b - a, 0)]).toEqual([1024, 2048]); expect(t.data.length).toBeGreaterThan(260000);
   });
 });

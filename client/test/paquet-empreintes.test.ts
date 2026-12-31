@@ -8,16 +8,17 @@ import process from 'node:process';
 import { expect, it } from 'vitest';
 import { empreinte, EMPREINTE_N } from '../src/personnages/paquet-cache';
 import { EMPREINTES } from '../src/personnages/paquet-empreintes';
-import { PROCHES_VERSION } from '../src/personnages/paquet';
+import { PROCHES_VERSION, TENUE_VERSION } from '../src/personnages/paquet';
 import { fichierPaquet } from './paquet-commite';
 
 const lire = (p: string) => readFileSync(new URL(p, import.meta.url));
 it('une empreinte par fichier de modèle du paquet, égale à celle du fichier du dépôt, pour la version que la page demande', async () => {
-  const version = PROCHES_VERSION, man = JSON.parse(fichierPaquet('manifeste')) as { version: string; modeles: { nom: string; v?: string }[] };
+  const version = PROCHES_VERSION, man = JSON.parse(fichierPaquet('manifeste')) as { version: string; modeles: { nom: string; v?: string; joueurs: number[] }[] };
   expect(man.version).toBe(version);
   const vraies: Record<string, string> = {};
-  for (const m of man.modeles) for (const s of ['geo.txt', 'c.ktx2.txt', 'n.ktx2.txt', 'r.ktx2.txt']) {
-    const nom = `${m.v ?? version}-${m.nom}-${s}`, b = lire('../public/tex/' + nom) as Uint8Array;
+  // T1161 : et la tenue des modèles que portent les joueurs
+  for (const m of man.modeles) for (const s of ['geo.txt', 'c.ktx2.txt', 'n.ktx2.txt', 'r.ktx2.txt', ...m.joueurs.length ? ['tenue.txt'] : []]) {
+    const nom = `${s === 'tenue.txt' ? TENUE_VERSION : m.v ?? version}-${m.nom}-${s}`, b = lire('../public/tex/' + nom) as Uint8Array;
     vraies[nom] = await empreinte(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer, crypto.subtle);
     expect(vraies[nom]).toHaveLength(EMPREINTE_N);
   }

@@ -43,6 +43,8 @@ import { annonces, durees, essai, rallonge } from './chargement';
 import { advance, begin, calibFait, chauffe, chauffer, departs, frame, monte, monteFini, pret, setAcc, shadowsOn, setHdSansGarde, setGardeOn, forcerFinesse } from './boucle';
 import { started, nearCar, setNowMs, nowMs, setCamH, setShake, shake, setFootYaw, setStarted } from './etat';
 import { remotes, syncNet } from './reseau';
+import { epingle } from '@shared/comportements/caracteres/postes';
+import { caracteres } from './caracteres';
 import { concertClock, someoneNear, promote } from './foule';
 
 let testClock: number | null = null;
@@ -113,7 +115,7 @@ if (TEST || BOUCLE) {
     send: netSend,
     acts,
     pedAct,
-    minds,
+    minds, caracteres,
     crowd: (n?: number) => { if (n !== undefined) { setCrowdShown(n); setPedVus(n); } return crowdShown; },
     A_PUNCH,
     A_TAKE,
@@ -158,7 +160,7 @@ if (TEST || BOUCLE) {
     SLOT_SPEC,
     devant: etatDevant,
     saut: etatSaut,
-    npcCalm: (on: boolean) => { for (const m of minds) { m.calm = on; if (on) Object.assign(m, { mode: 0, act: 0, cd: 0 }); } },
+    npcCalm: (on: boolean) => { for (let i = 0; i < minds.length; i++) { const m = minds[i]; m.calm = on || epingle(i); if (on) Object.assign(m, { mode: 0, act: 0, cd: 0 }); } },
     camera,
   };
   // crochets des actions (jeu/actions/) : un nom déjà pris ici fait échouer le chargement

@@ -32,3 +32,8 @@ export function pasElan(e: Elan, mx: number, my: number, vx: number, vy: number,
   const base = allure(m, v0), l = e.k * (2 - e.k);
   return (base + (Math.max(base, SPRINT.v) - base) * l) / m;
 }
+
+/** B792 : au sprint, on passe à côté d'une voiture en moins d'une seconde ; le bouton MONTER ne clignote pas, il revient dès que
+ *  l'élan retombe (k : part de l'élan). La touche, elle, marche toujours. */
+export const VOIT_ELAN = 0.25;
+export const voitureProposee = (nearCar: number, k: number): boolean => nearCar >= 0 && k < VOIT_ELAN;

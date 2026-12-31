@@ -20,12 +20,11 @@ describe('place de Clichy (T624)', () => {
   it('mobilier et devantures : des blocs à leur portée, hors de vue de l\'autre bout du lieu', async () => {
     const { paquet: P } = await charger('clichy'), blocs = P.mailles.filter(m => /^clichy-mobilier\d+$/.test(m.nom)), bas = P.mailles.filter(m => /^clichy-boutiques-.*-bas$/.test(m.nom));
     expect(blocs.map(m => m.portee)).toEqual([90, 90, 90, 90, 90, 200]);
-    expect(bas.map(m => m.portee)).toEqual([200, 200, 200]);
+    expect(bas).toEqual([]);   // T880 : plus coupées en deux, trois appels rendus à la vue du boulevard des Batignolles
     expect(P.mailles.filter(m => /boutiques-relief|volumes\d/.test(m.nom))).toEqual([]);
     const mon = style.pieces.find(q => q.genre === 'moncey'), monument = jeu(mon.x, mon.y), porte = jeu(0, 0);
-    // du monument : les quatre premiers blocs de la rue et les devantures du bas sont au-delà de leur portée, le bloc de la place en deçà
+    // du monument : les quatre premiers blocs de la rue sont au-delà de leur portée, le bloc de la place en deçà
     for (const m of blocs.slice(0, 4)) expect(ecart(m, monument), m.nom).toBeGreaterThan(m.portee);
-    for (const m of bas) expect(ecart(m, monument), m.nom).toBeGreaterThan(m.portee);
     expect(ecart(blocs[5], monument)).toBe(0);
     // de la porte : le bloc de la place est au-delà de la sienne, le premier de la rue en deçà
     expect(ecart(blocs[5], porte)).toBeGreaterThan(blocs[5].portee);

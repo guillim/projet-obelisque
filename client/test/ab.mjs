@@ -9,11 +9,13 @@ const [fa, fb, nPairs = '20', onlyV] = process.argv.slice(2);
 const b = await lancer({ logiciel: true });
 // 60 s de simulation d'abord (file du camion à crêpes formée, comme en jeu), figures sculptées différées calculées
 const open = async f => { const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }); const p = await ctx.newPage();
+  // T1161 : en rendu logiciel sur une machine chargée, le délai de 15 s des paquets coupait les personnes ; le chargement n'est pas chronométré
+  await p.addInitScript(() => { const s = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...a) => s(f, ms === 15000 ? 300000 : ms, ...a); });
   await p.goto('file://' + f + '#test'); await p.waitForFunction(() => window.__game, null, { timeout: 120000 }); await p.waitForTimeout(5000);
   // T52 : si la page charge le paquet de textures photo (?hd=1), la mesure attend qu'il soit posé
   await p.waitForFunction(() => { const h = window.__game.hd, e = h && h.etat(); return !e || e.etat === 'repos' || e.etat === 'ignore' || e.poses.length === (h.n ?? 4); }, null, { timeout: 90000 }).catch(() => {});
   // T74 : de même pour le paquet des personnes proches (?hd=1&hdbase=… : ses cinq modèles posés, ou ignoré)
-  await p.waitForFunction(() => { const e = window.__game.proches?.etat(); return !e || e.etat === 'repos' || e.etat === 'ignore' || e.raison !== '' || e.modeles.length === 5; }, null, { timeout: 90000 }).catch(() => {});
+  await p.waitForFunction(() => { const e = window.__game.proches?.etat(); return !e || e.etat === 'repos' || e.etat === 'ignore' || e.raison !== '' || e.modeles.length >= 5; }, null, { timeout: 90000 }).catch(() => {});
   console.log('  personnes proches :', await p.evaluate(() => { const e = window.__game.proches?.etat(); return e ? `${e.etat} ${e.modeles.length} modèle(s) ${e.raison}` : 'sans objet'; }));
   console.log('  textures photo :', await p.evaluate(() => { const h = window.__game.hd, e = h && h.etat(); return e ? `${e.etat} ${e.poses.length}/${h.n ?? 4} ${e.raison}` : 'sans objet'; }));
   await p.evaluate(() => { const g = window.__game; g.setProfile?.(0); let t = 1e6; g.setWalker({ x: 0, y: 60, vx: 0, vy: 0, h: 0 }, 0); for (let i = 0; i < 3600; i++) { t += 1000 / 60; g.clock(t); g.step(1); }
@@ -47,6 +49,10 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   't80-jardin': [-90, 62, 2.9],
   // T80 étape 3 : la voûte des arbres de l'ouest vue du ballon (15 m), les couronnes sur les deux tiers de l'image
   'f-t80-ballon': c([-108, 10, 15, -72, 110, 5, 55]),
+  // T1080 : l'endroit de la place d'où l'on voit le plus de voitures garées à moins de 32 m
+  't1080-garees': [-94.7, -56.1, 0],
+  // T1080 : la vue du nord-est de T432 (56, 168, vers le sud), de nuit : deux voitures garées à une dizaine de mètres
+  'n-t1080-nord': [56, 168, -1.5708],
   // T84 : là où les façades remplissent l'image : palais nord à 10 m (galerie, relief proche), vers le fleuve (palais de la rive
   // gauche), palais nord depuis un ballon (15 m)
   't84-palais': [52, 164.8, 1.25], 't84-fleuve': [8, -150, -1.5708], 'f-t84-ballon': c([10, 70, 15, 58, 176, 9, 50]),
@@ -82,6 +88,8 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   // T74 : là où les personnes remplissent le plus l'écran : 6 puis 36 promeneurs tournés vers la caméra de jeu, de 3 à 11 m devant le
   // joueur au départ (6 au niveau proche, les autres au niveau lointain) ; une seule personne de près : `visage`
   'p-6': [24.5, -45, 2.3, 'gens', 6], 'p-36': [24.5, -45, 2.3, 'gens', 36],
+  // T1161 : le héros de dos au cadrage serré, puis de près, puis six joueurs habillés devant la caméra du jeu
+  't1161-dos': [40, -5, 0.06, 'dos', 2.85, 2.15], 't1161-pres': [40, -5, 0.06, 'dos', 1.25, 1.62], 't1161-six': [40, -5, 0.06, 'joueurs', 5],
   // T76 : trois couples de promeneurs en pleine étreinte, de profil, à 3,5 m devant le joueur (caméra du jeu), 0,75 s après le début du geste
   'p-calin': [24.5, -45, 2.3, 'calin', 3],
   // T83 : là où la caméra de jeu voit le plus de gens des foules sous 10,5 m après la mise en place : 4 marcheurs et 4 personnes arrêtées,
@@ -110,10 +118,12 @@ const meas = (p, v, n) => p.evaluate(([v, n]) => { const g = window.__game, gl =
       for (let i = 0; i < 45; i++) pas();
       window.__abC = g.posing.size; fin = t + 30000; }
     g.render();
-    const fc = cam === 'face' ? [x + Math.cos(yaw) * 0.9, 1.62, -(y + Math.sin(yaw) * 0.9), x, 1.58, -y, 30] : null; draw = fc ? () => g.shot(...fc) : () => g.render(); }
+    if (cam === 'joueurs') { for (let k = 0; k < apres; k++) { const l = (k - (apres - 1) / 2) * 0.9; g.people.look(43 + k, k % 2 ? 2 : 0, 0x2f7fd0, 1); for (let i = 0; i < 3; i++) g.people.pose(43 + k, { x: x + Math.cos(yaw) * 2.5 - Math.sin(yaw) * l, y: y + Math.sin(yaw) * 2.5 + Math.cos(yaw) * l, h: yaw, phase: 0, speed: 0 }, 1e3 + i / 60); } }
+    const fc = cam === 'dos' ? [x - Math.cos(yaw) * apres, nb, -(y - Math.sin(yaw) * apres), x + Math.cos(yaw) * 5, nb - (5 + apres) * 0.2, -(y + Math.sin(yaw) * 5), 60] : cam === 'face' ? [x + Math.cos(yaw) * 0.9, 1.62, -(y + Math.sin(yaw) * 0.9), x, 1.58, -y, 30] : null; draw = fc || cam === 'joueurs' ? () => g.shot(...(fc ?? [x - Math.cos(yaw) * 2.85, 2.15, -(y - Math.sin(yaw) * 2.85), x + Math.cos(yaw) * 5, 0.6, -(y + Math.sin(yaw) * 5), 60])) : () => g.render(); }
   draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
   const t0 = performance.now(); for (let i = 0; i < 6; i++) { draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } const ms = (performance.now() - t0) / 6;
   if (fin) { window.__abT = fin; g.clock(fin); if (window.__abC) { g.step(1); window.__abC = 0; } g.render(); }
+  if (v[3] === 'joueurs') for (let k = 0; k < v[4]; k++) g.people.hide(43 + k);
   if (window.__abG) { window.__abG.forEach(([px, py, ph], k) => { const q = g.peds[k].st; q.x = px; q.y = py; q.h = ph; }); window.__abG = null; } if (nuit) g.basculerNuit(false); return ms; }, [v, n]);
 const r = {};
 for (let k = 0; k < +nPairs; k++) for (const n of names) {

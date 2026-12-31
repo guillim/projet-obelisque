@@ -1,5 +1,5 @@
 // Copie du paquet des personnes dans le Cache API (T120, B157), comme le paquet photo (hd.ts) : un raccourci, jamais une
-// dépendance. Rien ici ne lève d'erreur ni n'attend plus de ATTENTE_MS : stockage absent (cadre isolé, page en fichier), plein,
+// dépendance. Rien ici ne lève d'erreur ni ne reste plus de ATTENTE_MS sans avancer : stockage absent (cadre isolé, page en fichier), plein,
 // refusé, ou qui ne répond pas → le fichier vient du réseau comme avant.
 // Une copie n'est rendue que si son contenu est celui du paquet de cette page : empreinte SHA-256 comparée à la liste
 // paquet-empreintes.ts (tenue égale aux fichiers du dépôt par paquet-empreintes.test.ts). La taille ne suffit pas (15 des 20
@@ -8,7 +8,8 @@
 // calculée par le navigateur hors du fil principal (digest asynchrone).
 // Les caches des versions d'avant sont effacés ; celui du paquet photo (autre préfixe) n'est pas touché.
 export const CACHE_PROCHES = 'obelisque-proches-';
-/** Une lecture du cache qui ne répond pas dans ce délai est abandonnée : le départ n'attend jamais le stockage. */
+/** Une lecture du cache dont une étape ne répond pas dans ce délai est abandonnée : un stockage muet ne retient rien. B648 : le délai
+ *  repart à chaque étape (cinq allers-retours) ; compté sur la lecture entière, un fil principal chargé renvoyait au réseau. */
 export const ATTENTE_MS = 400;
 /** Longueur gardée de l'empreinte (chiffres hexadécimaux du SHA-256) : un contrôle d'intégrité, pas une sécurité. */
 export const EMPREINTE_N = 16;
@@ -27,11 +28,13 @@ export async function empreinte(buf: ArrayBuffer, h: Hache): Promise<string> {
 
 export function cacheProches(version: string, d: () => Depot | null = depot, attente = ATTENTE_MS, h: () => Hache | null = hache) {
   const nom = CACHE_PROCHES + version;
-  // au plus `attente` ms pour une lecture ; null à la moindre erreur
-  const borne = <T>(f: () => Promise<T | null>, ms: number): Promise<T | null> => new Promise(ok => {
-    const g = setTimeout(() => ok(null), ms);
-    let p: Promise<T | null>; try { p = f(); } catch { p = Promise.resolve(null); }
-    p.then(v => { clearTimeout(g); ok(v); }, () => { clearTimeout(g); ok(null); });
+  // au plus `ms` sans qu'une étape réponde (`pas` après chacune) ; null à la moindre erreur
+  const borne = <T>(f: (pas: <U>(v: U) => U) => Promise<T | null>, ms: number): Promise<T | null> => new Promise(ok => {
+    let fini = false, g = setTimeout(() => finir(null), ms);
+    const finir = (v: T | null): void => { fini = true; clearTimeout(g); ok(v); };
+    const pas = <U>(v: U): U => { if (fini) throw new Error('abandonnée'); clearTimeout(g); g = setTimeout(() => finir(null), ms); return v; };
+    let p: Promise<T | null>; try { p = f(pas); } catch { p = Promise.resolve(null); }
+    p.then(finir, () => finir(null));
   });
   const oublier = async (url: string): Promise<void> => { try { const c = d(); if (c && await c.has(nom)) await (await c.open(nom)).delete(url); } catch { /* pas de stockage ici */ } };
   return {
@@ -42,10 +45,10 @@ export function cacheProches(version: string, d: () => Depot | null = depot, att
     /** La copie de `url` si son contenu a l'empreinte `attendue` ; sinon null (une copie qui ne correspond pas est effacée).
      *  `patience` (T298) : délai de cette lecture, pour un fichier demandé d'avance que rien n'attend encore. */
     lire(url: string, attendue: string | undefined, patience = attente): Promise<ArrayBuffer | null> {
-      return borne(async () => {
-        const c = d(), s = h(); if (!c || !s || !attendue || !(await c.has(nom))) return null;
-        const r = await (await c.open(nom)).match(url); if (!r) return null;
-        const buf = await r.arrayBuffer(); if (await empreinte(buf, s) === attendue) return buf;
+      return borne(async pas => {
+        const c = d(), s = h(); if (!c || !s || !attendue || !pas(await c.has(nom))) return null;
+        const r = pas(await pas(await c.open(nom)).match(url)); if (!r) return null;
+        const buf = pas(await r.arrayBuffer()); if (pas(await empreinte(buf, s)) === attendue) return buf;
         void oublier(url); return null;
       }, patience);
     },

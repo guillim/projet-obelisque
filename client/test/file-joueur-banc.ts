@@ -1,6 +1,8 @@
 // File des crêpes, moi dedans et immobile (suite de T410) : toujours servi ou dépassé en un temps borné, et la file derrière n'est jamais bloquée.
 import { describe, expect, it } from 'vitest';
 import { COUNTER, makeCrepes, place, seedCrepes, stepCrepes, STAY_MAX } from '@shared/crepes';
+import { VENDOR } from '@shared/camion';
+import { epingle } from '@shared/comportements/caracteres/postes';
 import { makePeds, stepPeds, type PedGo } from '@shared/peds';
 
 const DT = 1 / 60, N = 36, SEEDS = [1337, 1, 2, 3, 4, 5];
@@ -26,6 +28,21 @@ const AUTOUR = Array.from({ length: 8 }, (_, a) => [0.5 * Math.cos(a * Math.PI /
 export const dansLaFile = () => describe('file des crêpes : moi immobile', () => {
   it('posé sur la place qu\'on m\'a donnée, je suis servi', () => {
     for (const seed of SEEDS) { const r = deuxieme(seed, 0, 0); expect(r.entre, `${seed}`).toBe(true); expect(r.servi, `${seed}`).toBe(true); }
+  });
+
+  it('qui marche droit sur moi me contourne : je ne suis pas poussé hors de ma place (T856d)', () => {
+    const m = monde(1337); m.q.line.length = 1; m.pas(false);
+    const s = place(m.q, 1, { x: 0, y: 0 }, N); m.me.x = s.x; m.me.y = s.y; m.pas(true);
+    // un promeneur seul et hors de la file, posé à 2 m au nord et parti vers 4 m au sud : tout droit à travers moi
+    const i = m.peds.findIndex((p, k) => k !== VENDOR && !epingle(k) && p.lead < 0 && p.grp < 0 && !m.q.line.includes(k)), p = m.peds[i];
+    // les autres sont rangés au loin : lui seul peut me toucher
+    for (const [k, o] of m.peds.entries()) if (k !== VENDOR && k !== i && !m.q.line.includes(k)) { o.st.x = o.tx = 200 + k; o.st.y = o.ty = 200; o.wait = Infinity; }
+    const x0 = m.me.x, y0 = m.me.y; Object.assign(p.st, { x: x0, y: y0 + 2, vx: 0, vy: 0, h: -Math.PI / 2 }); p.tx = x0; p.ty = y0 - 4; p.wait = 0; p.zone = m.peds[0].zone; m.q.cd[i] = 1e3;
+    let pire = 0, sud = Infinity;
+    for (let n = 0; n < 8 * 60; n++) { p.tx = x0; p.ty = y0 - 4; m.pas(true); pire = Math.max(pire, Math.hypot(m.me.x - x0, m.me.y - y0)); sud = Math.min(sud, p.st.y - y0); }
+    expect(pire).toBeLessThan(0.3);
+    // et il est bien passé, sans rester planté devant moi
+    expect(sud).toBeLessThan(-1.5);
   });
 
   it('à un demi-mètre de cette place, servi presque toujours, et sinon dépassé en un temps borné', () => {

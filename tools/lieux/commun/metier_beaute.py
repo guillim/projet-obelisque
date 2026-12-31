@@ -407,6 +407,8 @@ def sur(s, d, z, pieces): return [(n, s + a, d + b, z + c, *r) for n, a, b, c, *
 V, T, C = VITRINE, TABLE, COMPTOIR
 SALLE = dict(style='clair', vitrines=((0.2, 5.44), (6.95, 8.2)), comptoir=(4.6, 7.4))
 # la boutique modèle, 8,4 m : toutes les pièces y sont, c'est là que leur lumière est cuite
+SIEGES = {'tabouret': None}  # la sonde : de quel côté on s'y assoit, à 0° ; None : sans dossier
+MURALES = ('miroir-mural', 'image-fleur', 'image-rose')  # la sonde : le dos au mur
 MODELE = [
     ('socle-bas', 0.55, -0.45, V), ('flacon-geant-rose', 0.55, -0.45, V + 0.14), ('socle-haut', 1.05, -0.5, V), ('flacon-geant-noir', 1.05, -0.5, V + 0.32), ('socle-noyer', 1.55, -0.45, V), ('flacon-geant-goutte', 1.55, -0.45, V + 0.2), ('bonbonne', 1.95, -0.5, V), ('coffrets-1', 2.35, -0.4, V), ('coffrets-2', 2.75, -0.42, V),
     ('vaporisateur-1', 3.05, -0.35, V), ('vaporisateur-2', 3.35, -0.4, V), ('gradin-clair', 3.95, -0.45, V), ('gradin-ancien', 4.88, -0.45, V), ('savons', 7.3, -0.42, V), ('savons-emballes', 7.88, -0.42, V),

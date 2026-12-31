@@ -23,6 +23,7 @@ import { emote } from './emote';
 import { regard } from './regard';
 import { escalade } from './escalade';
 import { telephone } from './telephone';
+import { caractere } from './caractere';
 import { attitude } from './attitudes';
 import { crepe } from './crepe';
 import { poing } from './poing';
@@ -43,6 +44,7 @@ export const COUCHES: FabriqueCouche[] = [
   glisse,
   assis,
   telephone,
+  caractere,
   attitude,
   crepe,
   emote,

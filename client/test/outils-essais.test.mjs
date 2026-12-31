@@ -115,12 +115,15 @@ describe('essais découpés : chaque part d\'un banc est appelée une fois, et u
     't245-corps-banc.ts sortirDeLaFoule': () => type('t245-corps-banc.ts', 'sortirDeLaFoule'),
     't550-portes-banc.mjs auxPortes': () => ['8', '14', '34'],
     't652-banc.mjs rueEntiere': () => ['8', '14'],
+    't352-banc.ts vingtMinutes': () => parts('t352-banc.ts'),
+    // T1203 : les bancs partagés par `tranches.ts`, un fichier par morceau
+    ...Object.fromEntries(fichiers.filter(f => !estEssai(f) && /\btranches\(PARTS/.test(lire(f))).map(f => [`${f} essais`, () => parts(f)])),
   };
   // les fonctions exportées qui définissent des essais : { 'banc fonction': a-t-elle un paramètre }
   const fonctions = {}, appels = {};
   for (const f of fichiers) if (!estEssai(f)) for (const bloc of lire(f).split(/^(?=export )/m)) {
     const m = /^export (?:const (\w+) = \(?([^)=]*)|(?:async )?function (\w+)\(([^)]*))/.exec(bloc);
-    if (m && /\b(describe|it)(\.each\([^)]*\))?\(/.test(bloc)) fonctions[`${f} ${m[1] ?? m[3]}`] = !!(m[2] ?? m[4]).trim();
+    if (m && /\b(describe|it)(\.each\([^)]*\))?\(|=> T\.jouer\(/.test(bloc)) fonctions[`${f} ${m[1] ?? m[3]}`] = !!(m[2] ?? m[4]).trim();
   }
   for (const f of fichiers) if (estEssai(f)) for (const [, noms, de] of lire(f).matchAll(/^import \{([^}]*)\} from '\.\/([\w.-]+)'/gm)) {
     const banc = [de, `${de}.ts`].find(b => fichiers.includes(b));
@@ -130,6 +133,15 @@ describe('essais découpés : chaque part d\'un banc est appelée une fois, et u
   }
   it('la table ci-dessus dit les fonctions à paramètre, toutes et rien d\'autre', () => {
     expect(Object.keys(fonctions).filter(k => fonctions[k]).sort()).toEqual(Object.keys(ATTENDU).sort());
+  });
+  it('un banc partagé par `tranches.ts` lui prend ses blocs, ses essais et ses crochets, jamais à vitest (T1203)', () => {
+    const partages = fichiers.filter(f => !estEssai(f) && /\btranches\(PARTS/.test(lire(f)));
+    expect(partages.length).toBeGreaterThan(15);
+    for (const f of partages) {
+      const pris = /^import \{([^}]*)\} from 'vitest';$/m.exec(lire(f))?.[1].split(',').map(x => x.trim()) ?? [];
+      expect(pris.filter(x => /^(describe|it|test|suite|beforeAll|afterAll|beforeEach|afterEach)\b/.test(x)), f).toEqual([]);
+      expect(lire(f), f).toMatch(/^export const essais = \(?part(: number\))? => T\.jouer\(part\);$/m);
+    }
   });
   it.each(Object.keys(fonctions))('%s', k => { expect((appels[k] ?? []).sort()).toEqual((ATTENDU[k]?.() ?? ['']).sort()); });
 });

@@ -17,7 +17,7 @@ PIECES = {
     'niche-a': (1.1, 6.3, 88), 'niche-b': (1.1, 6.3, 88), 'niche-c': (1.1, 6.15, 76), 'niche-d': (1.1, 6.15, 76), 'niche-e': (1.1, 5.0, 60), 'porte': (3.0, 3.9, 80), 'oculus-a': (3.0, 2.4, 100), 'oculus-b': (3.0, 2.4, 100), 'oculus-c': (3.0, 2.4, 100), 'marbre': (1.7, 0.75, 60),
     'attique-a': (4.8, 3.3, 76), 'attique-b': (4.8, 3.3, 76), 'attique-c': (7.6, 3.3, 72), 'fronton-l': (8.6, 2.5, 64), 'fronton-m': (8.6, 2.5, 64), 'cheneau': (2.4, 0.95, 72), 'tympan': (19, 4.3, 36), 'horloge': (5.2, 3.3, 78),
     'fronton-h': (15, 3.5, 40), 'arcade-h': (2.1, 4.6, 58), 'drape': (1.4, 4.6, 66), 'ardoise': (4, 4, 30), 'plomb': (1, 1, 48), 'crete': (3, 1.1, 56), 'balustre': (2.4, 1.4, 70), 'cheminee': (2.2, 6, 24),
-    'voute': (2.4, 2.4, 80), 'bois': (1.7, 4.3, 60), 'sombre': (1, 1, 16), 'vue-e': (8, 8, 24), 'vue-n': (8, 8, 24), 'vue-s': (8, 8, 24)}
+    'voute': (2.4, 2.4, 80), 'bois': (1.7, 4.3, 60), 'sombre': (1, 1, 16), 'vue-n': (8, 8, 24), 'vue-s': (8, 8, 24)}
 REFLET = 90                                                                          # métal du masque au reflet le plus fort d'un carreau (75 partout : des vitres bleues)
 PIERRE, CREUX = np.array([234, 212, 172.0]), np.array([92, 74, 54.0])
 VERRE, STORE, BOISERIE, MARBRE, ARDOISE, PLOMB, FER = np.array([58, 50, 38.0]), np.array([168, 172, 152.0]), np.array([206, 192, 160.0]), np.array([128, 84, 74.0]), np.array([98, 104, 114.0]), np.array([150, 154, 156.0]), np.array([52, 50, 48.0])
@@ -383,15 +383,6 @@ def vue_s():
     return _vue('vue-s', f)
 
 
-def vue_e():
-    """Est : la place du Louvre, le porche et la rose de Saint-Germain-l'Auxerrois, la tour."""
-    def f(R, P):
-        S, O = (226, 212, 184), (128, 114, 98); R(0, 0, 8, 1.5, (170, 164, 152)); R(1.2, 1.4, 5.0, 3.2, S); P([(1.9, 3.2), (4.3, 3.2), (3.1, 5.6)], S)
-        for k in range(5): x = 1.5 + 0.72 * k; R(x, 1.4, x + 0.46, 2.3, O); P([(x, 2.3), (x + 0.46, 2.3), (x + 0.23, 2.75)], O); R(x - 0.16, 1.4, x - 0.06, 3.5, (240, 228, 200))
-        [P([(3.1 + 0.62 * math.cos(a), 4.0 + 0.62 * math.sin(a)) for a in np.linspace(0, 6.28, 24)], c) if q == 0 else P([(3.1 + 0.5 * math.cos(a), 4.0 + 0.5 * math.sin(a)) for a in np.linspace(0, 6.28, 24)], c) for q, c in ((0, (238, 226, 198)), (1, (84, 88, 104)))]; R(1.2, 3.2, 5.0, 3.36, (240, 228, 200)); R(5.7, 1.4, 6.9, 6.6, S); [R(5.95 + 0.42 * k, y, 6.15 + 0.42 * k, y + 0.9, O) for k in range(2) for y in (2.2, 3.6, 5.2)]; P([(5.7, 6.6), (6.9, 6.6), (6.3, 7.3)], (110, 118, 128)); R(7.1, 1.4, 8, 4.8, (210, 194, 164)); [P([(x - 0.5, 1.6), (x + 0.5, 1.6), (x + 0.42, 2.9), (x - 0.42, 2.9)], (74, 98, 54)) for x in (0.6, 7.4)]
-    return _vue('vue-e', f)
-
-
 def vue_n():
     """Nord : la rue de Marengo entre ses immeubles de pierre."""
     def f(R, P):
@@ -411,7 +402,7 @@ def atlas():
     F = {'ent1': lambda: entablement('ent1', 1), 'ent2': lambda: entablement('ent2', 2), 'ent3': lambda: entablement('ent3', 3), 'dé': de, 'vitrail2': lambda: vitrail('vitrail2', 31, 4.2), 'vitrail3': lambda: vitrail('vitrail3', 32, 1.7), 'croisee2': lambda: croisee('croisee2', 34, 2.2), 'croisee3': lambda: croisee('croisee3', 38, 4.3, 0.9), **{n: (lambda n=n, g=g: oculus(n, g)) for g, n in enumerate(('oculus-a', 'oculus-b', 'oculus-c'))},
          'baie2': lambda: baie('baie2', 40, 0.9, False), 'baiea2': lambda: baie('baiea2', 41, 0.9, True), 'baie3': lambda: baie('baie3', 42, 0.9, False), 'baiea3': lambda: baie('baiea3', 43, 0.9, True), 'fronton-t': lambda: fronton('fronton-t', 36), 'fronton-c': lambda: fronton('fronton-c', 37),
          'niche-a': lambda: niche('niche-a', 44, 0.9, 3.6), 'niche-b': lambda: niche('niche-b', 47, 0.9, 3.6), 'niche-c': lambda: niche('niche-c', 46, 0.5, 3.1, medaillon=True), 'niche-d': lambda: niche('niche-d', 49, 0.5, 3.1, medaillon=True), 'niche-e': lambda: niche('niche-e', 48, 0.6, 2.7, False),
-         'attique-a': lambda: attique('attique-a', 55), 'attique-b': lambda: attique('attique-b', 58), 'attique-c': lambda: attique('attique-c', 57), 'fronton-l': fronton_l, 'fronton-m': lambda: fronton_l('fronton-m'), 'fronton-h': fronton_h, 'arcade-h': arcade_h, 'vue-e': vue_e, 'vue-n': vue_n, 'vue-s': vue_s}
+         'attique-a': lambda: attique('attique-a', 55), 'attique-b': lambda: attique('attique-b', 58), 'attique-c': lambda: attique('attique-c', 57), 'fronton-l': fronton_l, 'fronton-m': lambda: fronton_l('fronton-m'), 'fronton-h': fronton_h, 'arcade-h': arcade_h, 'vue-n': vue_n, 'vue-s': vue_s}
     im, ms = Image.new('RGB', (L, H)), Image.new('L', (L, H))
     for n, (x, y, l, h) in ZONES.items(): a, b = (F.get(n) or globals()[n])(); assert a.size == (l, h), n; im.paste(a, (x, y)); ms.paste(Image.fromarray(b), (x, y))
     v = np.asarray(ms.resize((L // 4, H // 4), Image.BOX), float)[::-1] / 255; m = np.zeros((H // 4, L // 4, 4), np.uint8); m[..., 1] = np.round(235 - 200 * np.minimum(1, v * 3)); m[..., 2] = np.round(REFLET * v); m[..., 3] = 255

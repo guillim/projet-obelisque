@@ -1,4 +1,4 @@
-// Géométries de la foire : un seul tas de triangles à couleurs de sommets par maillage (aucune texture). Repère du rendu : (x, h, −y).
+// Petit tas de solides du train et des montures (la foire a le sien, foire-moule.ts) : un seul tas de triangles à couleurs de sommets par maillage (aucune texture). Repère du rendu : (x, h, −y).
 import * as THREE from 'three';
 
 export type V = readonly [number, number, number];
@@ -10,11 +10,9 @@ export const R = (x: number, y: number, z: number): V => [x, z, -y];
 
 export class Tas {
   p: number[] = []; c: number[] = []; n: number[] = []; private col = new THREE.Color();
-  /** `eclat` : multiplie les couleurs (plus de 1 : lumineux même quand l'exposition baisse) ; `modele` : ombre propre peinte (matériau sans lumière). */
-  constructor(public eclat = 1, public modele: V | null = null) {}
   tri(a: V, b: V, c: V, hex: number): void {
-    const n = unit(croix(sub(b, a), sub(c, a))), k = this.eclat * (this.modele ? 0.28 + 0.72 * Math.max(0, n[0] * this.modele[0] + n[1] * this.modele[1] + n[2] * this.modele[2]) : 1);
-    this.col.setHex(hex); for (const q of [a, b, c]) { this.p.push(q[0], q[1], q[2]); this.c.push(this.col.r * k, this.col.g * k, this.col.b * k); this.n.push(n[0], n[1], n[2]); }
+    const n = unit(croix(sub(b, a), sub(c, a)));
+    this.col.setHex(hex); for (const q of [a, b, c]) { this.p.push(q[0], q[1], q[2]); this.c.push(this.col.r, this.col.g, this.col.b); this.n.push(n[0], n[1], n[2]); }
   }
   /** Face dont la normale regarde du côté `vers`. */
   quad(a: V, b: V, c: V, d: V, hex: number, vers?: V): void {
@@ -41,25 +39,8 @@ export class Tas {
     for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) { const a = P(i, j), b = P(i + 1, j), d = P(i + 1, j + 1), e = P(i, j + 1), o = sub(P(i + 0.5, j + 0.5), c);
       if (j === 0) this.quad(a, d, e, e, hex, o); else if (j === n - 1) this.quad(a, b, d, d, hex, o); else this.quad(a, b, d, e, hex, o); }
   }
-  /** Ampoule : petit octaèdre. */
-  ampoule(c: V, r: number, hex: number): void {
-    const s: V[] = [[r, 0, 0], [0, 0, r], [-r, 0, 0], [0, 0, -r]];
-    for (let k = 0; k < 4; k++) for (const h of [r, -r]) { const a = add(c, s[k]), b = add(c, s[(k + 1) % 4]), t = add(c, [0, h, 0]); if (h > 0) this.tri(a, t, b, hex); else this.tri(a, b, t, hex); }
-  }
-  /** Texte en ampoules, lu de face : `o` coin bas gauche, `u` vers la droite, `v` vers le haut (unitaires), pas `e`. */
-  texte(t: string, o: V, u: V, v: V, e: number, hex: number, centre = true): void {
-    const L = [...t].map(k => POLICE[k] ?? POLICE[' ']), l = L.reduce((s, g) => s + g[0].length + 1, -1); let x = centre ? -l / 2 : 0;
-    for (const g of L) { g.forEach((rang, j) => [...rang].forEach((b, i) => { if (b === '1') this.ampoule(add(add(o, u, (x + i + 0.5) * e), v, (g.length - 1 - j) * e), e * 0.42, hex); })); x += g[0].length + 1; }
-  }
-  get triangles(): number { return this.p.length / 9; }
   geo(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.computeBoundingBox(); g.computeBoundingSphere(); return g;
   }
 }
-const P5 = (s: string): string[] => s.split('/');
-const POLICE: Record<string, string[]> = {
-  ' ': P5('00/00/00/00/00'), A: P5('0110/1001/1111/1001/1001'), D: P5('1110/1001/1001/1001/1110'), E: P5('111/100/110/100/111'), F: P5('111/100/110/100/100'), G: P5('0111/1000/1011/1001/0111'),
-  H: P5('1001/1001/1111/1001/1001'), I: P5('1/1/1/1/1'), L: P5('100/100/100/100/111'), M: P5('10001/11011/10101/10001/10001'), N: P5('1001/1101/1011/1001/1001'), O: P5('0110/1001/1001/1001/0110'),
-  P: P5('1110/1001/1110/1000/1000'), R: P5('1110/1001/1110/1010/1001'), S: P5('0111/1000/0110/0001/1110'), T: P5('111/010/010/010/010'), U: P5('1001/1001/1001/1001/0110'), V: P5('10001/10001/01010/01010/00100'),
-};

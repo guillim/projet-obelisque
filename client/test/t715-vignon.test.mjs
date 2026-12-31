@@ -3,8 +3,10 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { charger } from './lieu/index.mjs';
 
-const SOURCE = fs.readFileSync(new URL('../../tools/lieux/commun/boutiques_vignon.py', import.meta.url), 'utf8');
-const LISTE = SOURCE.split('\n').filter(l => /^ {4}\('/.test(l)).join('\n');
+const COMMUN = new URL('../../tools/lieux/commun/', import.meta.url), lire = f => fs.readFileSync(new URL(f, COMMUN), 'utf8');
+const LISTE = lire('boutiques_vignon.py').split('\n').filter(l => /^ {4}\('/.test(l)).join('\n');
+// B1094 : les lignes qu'un numéro reprend ou ajoute (`LIGNES` de `numeros/*.py`), lues après la liste : la dernière l'emporte, comme au paquet
+const NUMEROS = fs.readdirSync(new URL('numeros/', COMMUN)).filter(f => f.endsWith('.py')).map(f => lire(`numeros/${f}`)).filter(s => /^LIEU = 'vignon'/m.test(s)).flatMap(s => s.split('\n').filter(l => /^ {4}'\w+': \('/.test(l))).join('\n');
 const { paquet } = await charger('vignon');
 /** Triangles [[x, y, z] × 3] des maillages dont le nom commence ainsi. */
 const triangles = (p, debut) => p.mailles.filter(m => m.nom.startsWith(debut)).flatMap(m => { const P = m.att.position.a, r = []; for (let k = 0; k < m.idx.length; k += 3) r.push([0, 1, 2].map(j => { const i = 3 * m.idx[k + j]; return [P[i], -P[i + 2], P[i + 1]]; })); return r; });
@@ -13,9 +15,9 @@ const contraste = (a, b) => { const [u, v] = [lum(a), lum(b)].sort((x, y) => y -
 
 describe('vignon après relecture (T715)', () => {
   it('une enseigne se lit : lettres et fond à 2,5 de contraste au moins, quand la liste donne les deux couleurs', () => {
-    const T = Object.fromEntries([...LISTE.matchAll(/'(\w+)', (?:'[^']+'|"[^"]+"), '\w[\w-]*', '\w', '\w', dict\(([^\n]*?)\)\)/g)].map(m => [m[1], m[2]])), TEINTES = { BLANC: [240, 238, 232], ECRU: [228, 220, 200], ROUGE: [178, 40, 36], OR: [214, 180, 100], N_: [24, 24, 26] }, couleur = (s, k) => { const n = s.match(new RegExp(`(?:^|\\W)${k}=(\\w+)`)); if (n && TEINTES[n[1]]) return TEINTES[n[1]]; const m = s.match(new RegExp(`(?:^|\\W)${k}=\\((\\d+), (\\d+), (\\d+)`)); return m && m.slice(1).map(Number); };
+    const T = Object.fromEntries([...`${LISTE}\n${NUMEROS}`.matchAll(/'(\w+)', (?:'[^']+'|"[^"]+"), '\w[\w-]*', '\w', '\w', dict\(([^\n]*?)\)\)/g)].map(m => [m[1], m[2]])), TEINTES = { BLANC: [240, 238, 232], ECRU: [228, 220, 200], ROUGE: [178, 40, 36], OR: [214, 180, 100], N_: [24, 24, 26] }, couleur = (s, k) => { const n = s.match(new RegExp(`(?:^|\\W)${k}=(\\w+)`)); if (n && TEINTES[n[1]]) return TEINTES[n[1]]; const m = s.match(new RegExp(`(?:^|\\W)${k}=\\((\\d+), (\\d+), (\\d+)`)); return m && m.slice(1).map(Number); };
     const lus = Object.entries(T).map(([n, s]) => [n, couleur(s, 'f') ?? couleur(s, 'st') ?? couleur(s, 'c'), couleur(s, 'l')]).filter(q => q[1] && q[2]);
-    expect(lus.length).toBeGreaterThan(30); expect(lus.map(q => q[0])).toEqual(expect.arrayContaining(['titi', 'assiette', 'riz']));
+    expect(lus.length).toBeGreaterThan(30); expect([...NUMEROS.matchAll(/^ {4}'(\w+)'/gm)].map(m => m[1])).toContain('dramaturge'); expect(lus.map(q => q[0])).toEqual(expect.arrayContaining(['titi', 'assiette', 'riz']));
     expect(lus.filter(q => contraste(q[1], q[2]) < 2.5).map(q => [q[0], +contraste(q[1], q[2]).toFixed(2)])).toEqual([]);
   });
   it('quatre hôtels ont leur marquise ou leur auvent : un toit en pente d\'un mètre au moins, au-dessus de la porte', () => {

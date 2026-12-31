@@ -4,12 +4,13 @@ import { bornerCorps } from './zones';
 import type { CarState } from './car';
 import type { Glisse } from './glisse';
 import { collideStatics, horsVoitures, makeWalker, stepWalker, type WalkerConfig, type WalkerState } from './walker';
-import { PED_ZONES, pushFromProps, type Prop } from './world';
+import { fixeContre, PED_ZONES, pushFromProps, type Prop } from './world';
 import { stepStagger, type PunchCount } from './punch';
 import { RISE_RATE, TAKE_IMMUNE, TAKE_RISE } from './takedown';
 import { stepLunge, tickActor } from './actor';
 import { coteChute, TILT_CHUTE } from './chute';
 import { inTruck, TRUCK, VENDOR } from './camion';
+import { AILLEURS, poser, POSTES, RANGS } from './comportements/caracteres/postes';
 import { barreLaNuit, flane, quitteChaussee, suitMeneur } from './comportements/groupe';
 import { capRetour, oublie, pietine, surveille, conduitGrimpe, enHauteur, tenteGrimpe, type Grimpeurs } from './comportements/grimpe';
 import { occupe } from './escalade';
@@ -26,7 +27,7 @@ import { aloft, driftFlight, endFlight, flightFloor, FLY_NONE, holding, lowBody,
 // sur : hauteur du dessus (scène, toit, bloc) où il tient, hors geste d'escalade (tenue par escalade.ts) ; 0 : au sol, en plein geste ou au ballon.
 // duo : 1 auteur, 2 personne tenue d'un plaquage au sol à deux (duo.ts), conduit par le jeu, 0 sinon ;
 // tk : 1 pendant un plaquage (jusqu'au relevé) ; safe : secondes d'immunité restantes après un plaquage (voir takedown.ts).
-export interface Ped { st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number; stag: number; pc: PunchCount; tk: number; duo: number; safe: number; lull: number; lead: number; slot: number; grp: number; pcd: number; tcd: number; kcd: number; lock: number; lg: Lunge; fly: Flight; roue: boolean; av: number; sur: number; /** T482 : un enfant (comportements/enfants.ts) */ enf?: boolean }
+export interface Ped { st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number; stag: number; pc: PunchCount; tk: number; duo: number; safe: number; lull: number; lead: number; slot: number; grp: number; pcd: number; tcd: number; kcd: number; lock: number; lg: Lunge; fly: Flight; roue: boolean; av: number; sur: number; /** T482 : un enfant (comportements/enfants.ts) */ enf?: boolean; /** T856c : place de personnage que personne ne tient (`absenter`) */ absent?: boolean; /** B770 : en trottinette ou sur un engin ; `lock` n'y refuse que mes gestes, pas ceux qu'on me porte */ enSelle?: boolean }
 // Pas vers la cible : de (x0, y0) à (x1, y1) en dur s (t : écoulé) ; v : vitesse affichée
 export interface Lunge { x0: number; y0: number; x1: number; y1: number; t: number; dur: number; v: number }
 const actorInit = () => ({ duo: 0, pcd: 0, tcd: 0, kcd: 0, lock: 0, lg: { x0: 0, y0: 0, x1: 0, y1: 0, t: 0, dur: 0, v: 0 }, fly: makeFlight(), roue: false, av: 0, sur: 0 });
@@ -52,8 +53,10 @@ function rnd(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525
 export function makePeds(n: number, seed = 77): Ped[] {
   const r = rnd(seed), out: Ped[] = [];
   for (let i = 0; i < n; i++) {
-    // rang 24 (T129) : sur la moitié ouest du trottoir sud, où personne ne vivait (le seul rang de la table qui y mène est pris par un groupe)
-    const zone = i === 24 ? 12 : WEIGHTS[i % WEIGHTS.length], z = ZONES[zone];
+    // rang 24 (T129) : sur la moitié ouest du trottoir sud, où personne ne vivait (le seul rang de la table qui y mène est pris par un groupe) ;
+    // rangs 30 et 26 (T932) : sur la moitié est (son seul habitant, le 15, joue un personnage de zone) et au bord d'un passage piéton
+    // (les 9 et 10 qui y vivaient en jouent deux autres)
+    const zone = i === 24 ? 12 : i === 30 ? 11 : i === 26 ? 4 : WEIGHTS[i % WEIGHTS.length], z = ZONES[zone];
     const p: Ped = { st: makeWalker(z[0] + r() * (z[1] - z[0]), z[2] + r() * (z[3] - z[2]), r() * 6), tx: 0, ty: 0, zone, speed: 1.1 + r() * 0.6, wait: r() * 3, phase: r() * 6, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0, lead: -1, slot: 0, grp: -1, ...actorInit() };
     p.tx = z[0] + r() * (z[1] - z[0]); p.ty = z[2] + r() * (z[3] - z[2]); out.push(p);
     // Petits groupes : sur neuf promeneurs, un trio (0, 1, 2) et un couple (4, 5) ; les suiveurs marchent aux côtés du meneur
@@ -68,6 +71,9 @@ export function makePeds(n: number, seed = 77): Ped[] {
     const v = out[VENDOR], z = ZONES[ZONES.length - 1];
     v.zone = ZONES.length - 1; v.speed = 0.7; v.st.x = v.tx = (z[0] + z[1]) / 2; v.st.y = v.ty = (z[2] + z[3]) / 2; v.st.h = Math.PI; v.wait = 4;
   }
+  // Les personnages à caractère (T856) : chacun prend son rang après le tirage, qui ne bouge donc pas (un groupe d'où vient l'un d'eux
+  // continue sans lui) ; ceux d'une zone sont absents tant qu'elle n'est pas ouverte (places.ts)
+  POSTES.forEach((q, k) => { if (n > RANGS[k]) { if (q.lieu === undefined) poser(out[RANGS[k]], q); else absenter(out[RANGS[k]]); } });
   return out;
 }
 
@@ -104,6 +110,12 @@ export function stepFlightBody(p: Ped, dt: number): boolean {
 }
 export function makeBody(st: WalkerState): Ped { return { st, tx: 0, ty: 0, zone: 0, speed: 0, wait: 0, phase: 0, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0, lead: -1, slot: 0, grp: -1, ...actorInit() }; }
 
+/** Personne ne tient ce rang en ce moment (T856c) : un corps neuf, rangé loin de tout, ni simulé ni dessiné, jusqu'à ce que `poser` (postes.ts) le reprenne. */
+export function absenter(p: Ped): void {
+  Object.assign(p, makeBody(p.st), { zone: p.zone, speed: p.speed, wait: Infinity, absent: true });
+  p.st.x = p.st.y = p.tx = p.ty = AILLEURS; p.st.vx = p.st.vy = 0;
+}
+
 /** Repousse s à SOLID m du corps en (x, y) ; rend l'allure (m/s) à laquelle ce corps venait sur lui, 0 sans contact. */
 function solidFrom(s: WalkerState, x: number, y: number, vx: number, vy: number): number {
   const ax = s.x - x, ay = s.y - y; if (Math.abs(ax) >= SOLID || Math.abs(ay) >= SOLID) return 0;   // presque tous : sans racine
@@ -118,10 +130,10 @@ export function zoneAt(x: number, y: number): number {
   for (let k = 0; k < ZONES.length; k++) { const z = ZONES[k]; if (x >= z[0] - 0.3 && x <= z[1] + 0.3 && y >= z[2] - 0.3 && y <= z[3] + 0.3) return k; }
   return -1;
 }
-// Se tourne sur place vers le cap h (au plus 5 rad/s), sans dépasser
-function turnTo(s: WalkerState, h: number, dt: number): void {
+// Se tourne sur place vers le cap h (au plus `max` rad/s), sans dépasser
+function turnTo(s: WalkerState, h: number, dt: number, max = 5): void {
   if (det.hypot(s.vx, s.vy) > 0.4) return;                                     // encore en marche : le cap suit la vitesse
-  const d = det.atan2(det.sin(h - s.h), det.cos(h - s.h)), m = 5 * dt; s.h += Math.max(-m, Math.min(m, d));
+  const d = det.atan2(det.sin(h - s.h), det.cos(h - s.h)), m = max * dt; s.h += Math.max(-m, Math.min(m, d));
 }
 const FREIN = 6;                         // m/s² : freinage avant le bord d'une zone, un peu sous l'accélération d'un corps (CFG.accel)
 /** Part de l'allure (d, de -1 à 1, sur un axe) qui laisse s'arrêter au bord lo ou hi de la zone, au freinage FREIN (T202). */
@@ -135,12 +147,15 @@ function auBord(a: number, a0: number, lo: number, hi: number, dt: number): numb
   return a < lo ? (a0 < lo ? Math.min(lo, Math.max(a, a0 + RENTRE * dt)) : lo) : a > hi ? (a0 > hi ? Math.max(hi, Math.min(a, a0 - RENTRE * dt)) : hi) : a;
 }
 // Consigne d'un personnage qui agit (voir npc.ts) : direction (dx, dy) et allure, ou rester sur place (speed 0) ; null : promenade normale.
-// fh : sur place, cap vers lequel il se tourne (un ami regarde la personne qu'il suit, T22).
+// fh : sur place, cap vers lequel il se tourne (un ami regarde la personne qu'il suit, T22) ; pivot : sa vitesse de rotation (rad/s, 5 sinon).
 // sep (ami, T22) : il s'écarte des autres corps (promeneurs, joueurs) même en courant, et ne les traverse pas ;
 // keep : il reste dans sa zone piétonne (ne descend pas sur la chaussée).
-export interface PedGo { dx: number; dy: number; speed: number; fh?: number; sep?: boolean; keep?: boolean; grimpe?: boolean; attend?: boolean; glisse?: Glisse; vrille?: number }   // glisse, vrille : patineur de Noël (noel.ts), lames et pirouette (rad/s)
+/** lien (B780, B771) : avec peds[lien] je forme un bloc (file, bagarre) que les promeneurs contournent au lieu de le traverser. */
+export interface PedGo { dx: number; dy: number; speed: number; fh?: number; pivot?: number; sep?: boolean; keep?: boolean; grimpe?: boolean; attend?: boolean; glisse?: Glisse; vrille?: number; lien?: number }   // glisse, vrille : patineur de Noël (noel.ts), lames et pirouette (rad/s)
 // grimpe (T56b) : fuit, poursuit ou suit, il franchit ce qui l'arrête ; attend : ami posé là-haut à côté de qui il suit
 const SEPARE = 3;                        // m : au-delà, un suiveur doit se rapprocher de son meneur
+const AU_LARGE = 1.4;                    // m : à cette distance d'un personnage, un promeneur commence à s'en écarter
+const BLOC = 3;                          // m : au-delà, les deux d'un lien (`PedGo.lien`) ne forment plus un bloc
 const SEP = 0.75, SOLID = 0.5;           // m : un ami s'écarte des corps plus proches que SEP, et n'approche jamais à moins de SOLID
 // props : mobilier debout (bornes, potelets, feux…) ; chaque corps le contourne ou bute contre lui dans tous ses états (marche, titube, tombe, au sol, se fend).
 // shown : seuls les shown premiers promeneurs sont affichés (foule réduite) ; un ami ne s'écarte que d'eux.
@@ -152,10 +167,41 @@ export function stepPeds(peds: Ped[], avoid: readonly Autre[], dt: number, go?: 
   if (props) for (let i = 0; i < peds.length; i++) if ((!esc || !enHauteur(esc, i, peds[i])) && !auRepos(peds[i])) pushFromProps(props, peds[i].st, BODY_R, peds[i].lg);
   for (let i = 0; i < peds.length; i++) if (!esc || !enHauteur(esc, i, peds[i])) degage(peds[i], props, dt);   // allongé, il ne finit dans rien (B410)
 }
+const CAP = { x: 0, y: 0 };
+/** B780, B771 : une file ou une bagarre (`PedGo.lien`) ne se traverse pas. Le point le plus proche du segment repousse comme un corps,
+ *  et qui doit passer de l'autre côté le longe vers le bout qui l'allonge le moins, sauf s'il donne sur le décor (tête au comptoir). */
+function contourneBlocs(peds: readonly Ped[], go: readonly (PedGo | null)[], i: number, p: Ped, dx: number, dy: number, out: { x: number; y: number }): void {
+  const s = p.st; out.x = dx; out.y = dy;
+  for (let j = 0; j < peds.length; j++) {
+    const l = go[j]?.lien; if (l === undefined || j === i || l === i || peds[j].absent || peds[l].absent) continue;
+    const a = peds[j].st, b = peds[l].st, bx = b.x - a.x, by = b.y - a.y, bb = bx * bx + by * by;
+    if (bb > BLOC * BLOC || bb <= 0.01) continue;
+    const t = Math.max(0, Math.min(1, ((s.x - a.x) * bx + (s.y - a.y) * by) / bb)), ax = s.x - a.x - bx * t, ay = s.y - a.y - by * t;
+    if (Math.abs(ax) >= AU_LARGE || Math.abs(ay) >= AU_LARGE) continue;
+    const ad = det.hypot(ax, ay); if (ad >= AU_LARGE || ad <= 0.01) continue;
+    const w = 1 - ad / AU_LARGE;
+    out.x += ax / ad * w * 2.5; out.y += ay / ad * w * 2.5;
+    if (((s.x - a.x) * by - (s.y - a.y) * bx) * ((p.tx - a.x) * by - (p.ty - a.y) * bx) >= 0) continue;
+    // les deux bouts de la file : la tête en suivant les liens, la queue en les remontant
+    let tete = l, queue = j;
+    for (let n = 0, m = go[tete]?.lien; n < 8 && m !== undefined; n++, m = go[tete]?.lien) tete = m;
+    for (let n = 0; n < 8; n++) { const m = go.findIndex(o => o?.lien === queue); if (m < 0) break; queue = m; }
+    const d = (e: number) => det.hypot(peds[e].st.x - s.x, peds[e].st.y - s.y) + det.hypot(p.tx - peds[e].st.x, p.ty - peds[e].st.y);
+    // un bout qui n'a pas 1 m de libre au-delà de lui n'est pas un passage : contre le camion, on finissait dedans par sa porte
+    const barre = (e: number, v: number | undefined) => {
+      if (v === undefined || v < 0) return false;
+      const o = peds[e].st, m = peds[v].st, lg = det.hypot(o.x - m.x, o.y - m.y) || 1, x = o.x + (o.x - m.x) / lg, y = o.y + (o.y - m.y) / lg;
+      return fixeContre(x, y, BODY_R);
+    };
+    const bt = barre(tete, go.findIndex(o => o?.lien === tete)), bq = barre(queue, go[queue]?.lien);
+    const u = (bt !== bq ? (bq ? 1 : -1) : d(tete) < d(queue) ? 1 : -1) * Math.min(1, w * 3) * 1.5 / Math.sqrt(bb);
+    out.x += bx * u; out.y += by * u;
+  }
+}
 export const BODY_R = 0.36;              // m : rayon d'un corps contre le mobilier (le joueur : 0,42)
 function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: readonly (PedGo | null)[] | undefined, shown: number, cars: readonly CarState[], esc?: Grimpeurs, props?: Prop[]): void {
   for (let i = 0; i < peds.length; i++) {
-    const p = peds[i], s = p.st, z = ZONES[p.zone];
+    const p = peds[i], s = p.st, z = ZONES[p.zone]; if (p.absent) continue;
     if (p.safe > 0) p.safe = Math.max(0, p.safe - dt);
     if (p.lull > 0) p.lull = Math.max(0, p.lull - dt);
     tickActor(p, dt);
@@ -186,7 +232,7 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
     quitteChaussee(p);
     if (p.lull > 0) { dx = dy = 0; p.wait = Math.max(p.wait, 0.3); }               // câliné : reste sur place, engourdi
     else if (p.tilt > 0) { p.wait -= dt; dx = dy = 0; }                            // se relève : ni marche ni demi-tour avant d'être debout (B124)
-    else if (g) { dx = g.dx; dy = g.dy; speed = g.speed; if (speed <= 0) { dx = dy = 0; if (g.fh !== undefined) turnTo(s, g.fh, dt); } } // agit : va vers sa cible, fuit, ou reste sur place
+    else if (g) { dx = g.dx; dy = g.dy; speed = g.speed; if (speed <= 0) { dx = dy = 0; if (g.fh !== undefined) turnTo(s, g.fh, dt, g.pivot); } } // agit : va vers sa cible, fuit, ou reste sur place
     else if (p.lead >= 0) { const f = suitMeneur(peds, p, speed); dx = f.dx; dy = f.dy; speed = f.speed; if (!Number.isNaN(f.fh)) turnTo(s, f.fh, dt); }   // en groupe : à sa place, à côté du meneur (comportements/groupe.ts)
     else if (p.wait > 0) { p.wait -= dt; dx = dy = 0; }
     else if (d < 0.8 || barreLaNuit(s.x, s.y, p.tx, p.ty) || (esc && !outside && pietine(esc, i, d, dt))) { if (esc) oublie(esc, i); flane(peds, i, z, props); dx = dy = 0; }                              // arrivé : petite pause, puis nouvelle destination (comportements/groupe.ts)
@@ -197,6 +243,16 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
       if (p.tilt > 0 || ((g || p.lull > 0) && !avoid[k].fast)) continue;                          // qui agit ne s'écarte pas des personnes ; câliné et engourdi (T33b), il reste contre qui le câline
       if (ad < reach && ad > 0.01) { const w = (1 - ad / reach) * (avoid[k].fast ? 3 : 1.6); dx += ax / ad * w; dy += ay / ad * w; if (avoid[k].fast) speed = 3.6; p.wait = 0; }
     }
+    // T932 : un promeneur ordinaire contourne les personnages ; sans cela, deux qui marchent ensemble en poussaient un à 30 m de son poste
+    if (!g && (dx || dy)) for (const r of RANGS) {
+      const o = r === i ? undefined : peds[r]; if (!o || o.absent) continue;
+      const ax = s.x - o.st.x, ay = s.y - o.st.y; if (Math.abs(ax) >= AU_LARGE || Math.abs(ay) >= AU_LARGE) continue;
+      const ad = det.hypot(ax, ay); if (ad >= AU_LARGE || ad <= 0.01) continue;
+      // écarté, et dévié du côté qui va dans son sens : de face, il ne reste pas à pousser droit dedans
+      const w = (1 - ad / AU_LARGE) * 2, cote = dx * ay - dy * ax > 0 ? -1 : 1;
+      dx += (ax / ad - cote * ay / ad) * w; dy += (ay / ad + cote * ax / ad) * w;
+    }
+    if (!g && go && (dx || dy)) contourneBlocs(peds, go, i, p, dx, dy, CAP), dx = CAP.x, dy = CAP.y;
     if (g?.sep && (dx || dy)) {                                                    // ami (T22) : s'écarte des autres corps au passage
       for (let j = 0; j < shown; j++) { if (j !== i) { const o = peds[j].st, ax = s.x - o.x, ay = s.y - o.y; if (Math.abs(ax) >= SEP || Math.abs(ay) >= SEP) continue; const ad = det.hypot(ax, ay); if (ad < SEP && ad > 0.01) { const w = (1 - ad / SEP) * 2; dx += ax / ad * w; dy += ay / ad * w; } } }
       for (let k = 0; k < avoid.length; k++) { if (avoid[k].fast) continue; const ax = s.x - avoid[k].x, ay = s.y - avoid[k].y, ad = det.hypot(ax, ay); if (ad < SEP && ad > 0.01) { const w = (1 - ad / SEP) * 2; dx += ax / ad * w; dy += ay / ad * w; } }

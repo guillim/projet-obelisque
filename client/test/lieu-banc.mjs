@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { charger, controler, EXCEPTIONS, HORS_JEU, juger, preparer, ZONES } from './lieu/index.mjs';
 
-const PARTS = 3, TOUS = [...ZONES, ...HORS_JEU];
+const PARTS = 10, TOUS = [...ZONES, ...HORS_JEU];
 /** Un lieu sur PARTS : `lieux(k)` pour chaque k de 0 à PARTS - 1. */
 export async function lieux(part) {
   const miens = TOUS.filter((_, i) => i % PARTS === part), resultats = new Map();

@@ -8,16 +8,17 @@ export const recu = (n, L, reflets) => [0, 1, 2].map(c => {
 });
 /** Part de la lumière qu'une matière non métallique renvoie sans la diffuser, à la rugosité `r`, vue sous le cosinus `nv` : la loi de reflet
  *  physique (GGX, Smith, Schlick, F0 0,04) sommée sur toutes les directions d'où vient la lumière. Vue par l'envers (B1087), la matière compte
- *  comme rasante. */
+ *  comme rasante. Vue rasante d'un vernis, presque tout vient d'un pinceau autour du miroir (l = v, f = π) : 96 × 96 directions régulières le
+ *  manquaient (0,30 au lieu de 0,41 à la rugosité 0,3). Les directions se resserrent donc sur lui, au cube, chacune comptée pour ce qu'elle couvre. */
 export function renvoi(r, nv) {
-  const v = Math.max(0.03, nv), cle = Math.round(r * 255) + ',' + Math.round(v * 50); if (vus.has(cle)) return vus.get(cle);
-  const a2 = r ** 4, vx = Math.sqrt(1 - v * v), N = 96; let s = 0;
-  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
-    const l = (i + 0.5) / N, f = (j + 0.5) / N * Math.PI, lx = Math.sqrt(1 - l * l), vl = v * l + vx * lx * Math.cos(f), h = Math.sqrt(2 + 2 * vl), nh = (v + l) / h, vh = (1 + vl) / h;   // `h` : longueur de vue + lumière
+  const v = Math.max(0.03, nv), cle = Math.round(r * 255) + ',' + Math.round(v * 1000); if (vus.has(cle)) return vus.get(cle);
+  const a2 = r ** 4, vx = Math.sqrt(1 - v * v), N = 48, serre = [...Array(N)].map((_, i) => { const t = (i + 0.5) / N; return [1 - t ** 3, 3 * t * t / N]; }); let s = 0;
+  for (const [l, pl] of serre.flatMap(([q, p]) => [[v * q, v * p], [1 - (1 - v) * q, (1 - v) * p]])) for (const [q, pf] of serre) {
+    const f = Math.PI * q, lx = Math.sqrt(1 - l * l), vl = v * l + vx * lx * Math.cos(f), h = Math.sqrt(2 + 2 * vl), nh = (v + l) / h, vh = (1 + vl) / h;   // `h` : longueur de vue + lumière
     const D = a2 / (Math.PI * (nh * nh * (a2 - 1) + 1) ** 2), V = 0.5 / (l * Math.sqrt(a2 + (1 - a2) * v * v) + v * Math.sqrt(a2 + (1 - a2) * l * l)), F = 0.04 + 0.96 * (1 - vh) ** 5;
-    s += D * V * F * l;
+    s += D * V * F * l * pl * Math.PI * pf;
   }
-  s *= 2 * Math.PI / (N * N); vus.set(cle, s); return s;
+  s *= 2; vus.set(cle, s); return s;
 }
 const vus = new Map();
 /** Le texel (vert : rugosité, bleu : métal, sur 255) d'un masque `K` sous la coordonnée (u, v). */

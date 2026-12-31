@@ -2,6 +2,7 @@
 import { stepTente } from './tente';
 import { hypot } from '@shared/maths';
 import { huggable, stepNpcs } from './pnj';
+import { pasCaracteres } from './caracteres-pas';
 import { barrieres, fouleDort, stepZones } from './zones';
 import { partPermise, surBarriere } from '@shared/portes';
 import { zoneOccupee } from './zones-mobiles';
@@ -24,6 +25,7 @@ import { annoncerGrimpe, escalader, grimpeurs, majEntour, niveauDistant } from '
 import { memeNiveau } from '@shared/punch';
 import { VOIES } from '@shared/proto';
 import { aiTakeable, choisirVoies, restoreAi, retireAi, stepTraffic, followAi } from '@shared/traffic';
+import { pontOuvert } from '@shared/demi-tour';
 import { knockPed, stepPeds, type Autre } from '@shared/peds';
 import { stepPied, type Pied } from '@shared/escalade';
 import { FY_ASSIS } from '@shared/siege';
@@ -45,7 +47,7 @@ import { ai, AI_N, allCarStates, avoid, balloons, cars, coinGot, coins, crowd, D
 import { etatAbsent, stepGp } from './gp';
 import { enGp } from './gp-etat';
 import { carFree, driving, knockPropBy, mode, myState } from './voiture';
-import { hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, sepVolBas, SPEC_HUG, stepHugs } from './calins';
+import { hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, sepVolBas, SPEC_HUG, stepHugs, tenirEtreintes } from './calins';
 import { acts, stepImpacts } from './coups';
 import { canAct, duoCamStep, knockKey, stepDuos } from './plaquage';
 import { crash, derive, enVrille, horsService, obstacle, parkedHit, reglages, stepEpaves, tonneau, vrille } from './explosions';
@@ -100,7 +102,7 @@ export function step(): void {
     for (let i = 0; i < AI_N; i++) if (ai[i].gone === Infinity) ai[i].gone = 5;   // de nouveau hors ligne : la remplaçante revient d'elle-même
   }
   choisirVoies(ai, net.online ? net.voies : VOIES);   // T194 : les voies et les règles que le serveur joint connaît
-  if (!enGp()) stepTraffic(ai, obstacles, DT, folk, !net.online);
+  if (!enGp()) stepTraffic(ai, obstacles, DT, folk, !net.online, pontOuvert());   // T788 : demi-tour sur le pont quand on y marche
   if (net.online && net.aiS && !enGp()) for (let i = 0; i < AI_N && i < net.aiS.length; i++) {
     // Voiture prise (partie) ou remplaçante revenue, d'après le serveur
     if (net.aiS[i] < 0) { if (ai[i].gone === 0) retireAi(ai, i, Infinity); continue; }
@@ -122,7 +124,7 @@ export function step(): void {
   for (let k = 0; k < remotes.length; k++) { const r = remotes[k]; eviter(r.x, r.y, r.m === 1, r.m === 0 && (r.tilt > 0.3 || r.fy > BAL_REACH_Z), r.vx ?? 0, r.vy ?? 0); }
   placerElephants();
   majEntour(mode === 'foot');
-  stepNpcs(); patiner();
+  stepNpcs(); pasCaracteres(); patiner();
   stepBalloons(balloons, DT);
   // Par jeu, un promeneur qui passe près d'un ballon le prend parfois (en ligne : demandé au serveur, qui tient les poteaux)
   for (let i = 0; i < pedVus; i++) {
@@ -135,6 +137,7 @@ export function step(): void {
     pedFlyIn.delete(i); const p = peds[i]; if (p.down <= 0 && p.stag <= 0 && p.tk === 0 && !flying(p.fly)) { startFlight(p.fly); p.st.vx = p.st.vy = 0; }
   }
   pedCars.length = 0; for (const c of cars) pedCars.push(c.s); for (const a of ai) pedCars.push(a.st);
+  tenirEtreintes();
   stepPeds(peds, avoid, DT, pedGo, world.props, pedVus, pedCars, grimpeurs);   // une voiture, arrêtée ou non, ne se traverse pas (T51)                                  // bornes, potelets et feux : contournés, ou arrêtent qui titube ou tombe
   for (let i = 0; i < cars.length; i++) {
     if (!simulated(i)) continue;

@@ -7,7 +7,7 @@ Cotes et sources : `docs/details-champs.md`. Première sortie à l'ouest de la p
 - **Constructeur** `champs` (`tools/lieux/commun/champs.py`) : le brouillon `boulevard`, plus les deux palais posés sur leur façade du relevé (`PALAIS`), le reste de leur tour (`_flancs`) et leur dedans en solides rentrés sous les murs en biais (`_emplir` : les boîtes de 2 m du brouillon dépassaient d'autant que le mur penche).
 - **Dessin des palais** : `palais.py`, en couleurs de sommet, sans texture ni programme : `mur` (baies cintrées à vraie embrasure), `colonne`, `entablement`, `balustrade`, `perron`, `dome`, `verriere` ; façades dans `petit_palais.py` et `grand_palais.py`. Réutilisable pour tout palais à colonnade.
 - **Le lointain de l'ouest est découpé** (B716, moitié ouest) : maillage `champs-loin`, images `champs-massifs`, chaussée `champs-chaussee`, que le lieu remplace. L'ordre des tirages est gardé : le reste de la ville ne bouge pas. Deux appels de plus en regardant l'ouest, lieu fermé (trois avant `lieux-loin`, `decor.md`), et `champs-massifs` est écarté quand on lui tourne le dos.
-- **T618 (27 déc.)** : `champs-massifs` est devenu un témoin sans dessin ; ses images partagent un maillage, `ouest-massifs`, avec celles du lieu `rondpoint` (`docs/domaines/decor.md`, « The west cut »). Rien ne change pour ce lieu ni dans son `remplace`.
+- **T618 (27 déc.)** : `champs-massifs` est devenu un témoin sans dessin ; ses images partagent un maillage, `ouest-massifs`, avec celles du lieu `rondpoint` (`docs/domaines/decor/lointain.md`, « The west cut »). Rien ne change pour ce lieu ni dans son `remplace`.
 - **Le lointain ment moins** : des îlots haussmanniens bordaient l'avenue de x -446 à -770 ; le relevé y a des jardins. Ils sont tirés sans être dessinés, des massifs prennent leur place. Le pont doré est dans l'axe de l'avenue Winston-Churchill.
 - **Seine et quai gardés** : `voile` sans `t38-seine` ni `t111-quai` (l'avenue finit sur eux), par `style.main`.
 - **Feuille du sol au pas de 4 niveaux** sur 256 : 70 Ko de moins. Le même arrondi avant la mise en forme alourdissait le paquet (les teintes `sol-c` ne se compriment plus).
@@ -131,7 +131,7 @@ Demandé : 3 500 triangles, 8 appels, 90 000 octets et 60 000 téléchargés de 
 - **Relief sous la tête** : 25 cm au plus ; les solides sont inchangés (1 859), au nu du mur.
 - **Maillage à part, `champs-palais-ouest`, portée 130 m** : hors de portée au point le plus chargé, donc le pire ne bouge pas. Au-delà, le mur nu ; il se dresse entre 130 et 104 m de sa boîte. Les pans à l'est de x -636, essayés, allongeaient la boîte : 62 071 triangles à 150 m de portée, 61 547 à 100 ; ôtés, leur corniche reste celle de T572.
 - **Mesures** (`node test/lieu.mjs champs`, v12 puis v13) : 2 050 896 puis 2 075 972 octets (reste 21 180) ; 1 530 811 puis 1 549 833 téléchargés ; 60 308 triangles au pire, inchangé ; 39 puis 40 appels (plafond) ; textures 17,8 Mio. Maillage : 2 567 triangles. En vue, aux six mêmes poses des jardins : 38 à 61 appels puis 39 à 62 ; 102 061 à 128 021 triangles puis 108 008 à 133 968.
-- **`caches.py` : ne pas le relancer tel quel.** Ses yeux sont ceux de `champs` seul ; il ôterait ces pans, vus de `rondpoint`.
+- **`caches.py`** : ses yeux étaient ceux de `champs` seul ; il aurait ôté ces pans, vus de `rondpoint`. Réglé par T855 (`vus_de`) : on peut le relancer.
 - **`repli-volumes` de `rondpoint`** (refait par T701b, relief compris) : il prend tout ce que `champs` dessine à l'ouest de x -606, donc ce maillage aussi au prochain rebâtissage. `rondpoint` v13 pèse 2 092 212 octets, reste 4 940 : écarter `champs-palais-ouest`, ou n'en garder que quelques aplats. À x -746 puis -758, la bascule est derrière le théâtre : aucune différence vue.
 - **Relevé** : OSM et les arbres de la Ville ont bougé depuis la v12 ; le relevé d'alors a été reconstitué. Seul écart : un réverbère à 40 cm près, (-170,0 ; 11,79), et les textures du sol autour.
 - **Limites** : groupes sculptés d'Antin, son porche et son toit non dessinés ; ornements du cartouche et de la niche à l'estime, sans copie des originaux. Non vérifié : iPhone, temps d'image, nuit, dressement image par image entre 130 et 104 m.
@@ -143,3 +143,13 @@ Demandé : 3 500 triangles, 8 appels, 90 000 octets et 60 000 téléchargés de 
 - Le mur du bout de l'avenue (-1006 ; -69), que les feuilles des rideaux faisaient compter pour caché, est gardé par `fins`.
 - **Coût** : 2 075 972 → 2 069 144 octets, 60 071 triangles au pire (60 308 en v13), 40 appels. Temps d'image non mesuré.
 - Contrôle : `raccord` ne prend plus un rideau de feuilles pour un mur (`regles.mjs`) ; la barrière se mesure à moins de 5 m de sa porte (`passage.mjs`), les cloisons des haies du Rond-Point faussaient son centre depuis la v14.
+
+## T855, le théâtre Marigny entier (29 déc.), paquet v15
+
+- **Défaut** : des jardins du Rond-Point, le théâtre n'était que des bouts de mur et de toit en l'air. **Cause** : `caches.py` ne regardait que de l'aire de `champs` ; 128 triangles du côté ouest, vus de `rondpoint` seul, étaient partis comme « jamais vus ».
+- **`style.caches.vus_de`** [lieux] : on regarde aussi depuis eux, derrière leurs murs. À remplir dès qu'un lieu se voit d'un autre (`docs/lieux/fiche.md`).
+- **Pans de l'ouest** : bandeau, table lisse et trois fenêtres comme ailleurs (murs nus avant), sans pilastres ni auvents.
+- **`champs-palais-ouest` et `champs-palais-fin` ne cachent plus rien au relevé** (`creux`) : ils s'effacent au-delà de leur portée, le mur nu derrière doit rester. `tenus` : le mur ouest de la cour du Grand Palais, caché par le Rond-Point, reste quand même (T687).
+- **Mesures** (`node test/lieu.mjs champs`) : 2 071 068 octets (2 069 144 en v14), 60 033 triangles au pire (60 308), 40 appels.
+- Essai : `client/test/t855-marigny.test.mjs` (tombe sur v14 et sur `rondpoint` v15). D'`elysees`, le théâtre ne se voit pas à pied au bord nord de la porte (une capture).
+- Ordre : `caches.py champs`, `lieu.py champs`, `caches.py rondpoint`, `lieu.py rondpoint`, puis les deux `lieu.py` : mêmes octets.

@@ -31,7 +31,7 @@
 - Photos ajoutées, regardées, aucun pixel repris : 231 (CC BY-SA 4.0), 35293742255, 30372419683, 57780 (CC BY 2.0), 16148321172 (CC BY-SA 2.0), 62178697 (CC BY 3.0), 27672558973, 28006726830, 39411824171, (14).
 
 ## Colonnade (est)
-Face à u ~+297 (x ≈ 1485–1490) [O], hors de l'aire proposée : **colonnes corinthiennes jumelées** au premier étage sur un soubassement lisse à fenêtres cintrées, pavillon central à fronton triangulaire, balustrade plate sans comble [A, photos non vérifiées]. À ne dessiner qu'en décor si vue par le passage est.
+Face à u ~+297 (x ≈ 1485–1490) [O], hors de l'aire proposée : **colonnes corinthiennes jumelées** au premier étage sur un soubassement lisse à fenêtres cintrées, pavillon central à fronton triangulaire, balustrade plate sans comble [A, photos non vérifiées]. Depuis T823, le lieu `colonnade` (`docs/details-colonnade.md`), par le passage est ouvert.
 
 ## Teintes [P]
 Pierre au soleil `#c6ac81` à `#d8c3a2`, ombre `#71655e` ; ardoise `#454f5d` ; pavé `#4a4850` (ombre `#333138`).
