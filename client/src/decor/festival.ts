@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import type { CubeNuit } from './cube';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundAt } from '@shared/world';
-import { ALLUMEURS, ARCHES, CABINE_DJ, chaises, flamme, flammeBouche, FLEUR, FLEURS, MANEGE, ondule, PANNEAUX, PIEUVRE, abscisseAllumeur, abscisseVelo, posVelo, surRoute, ROBOT, SONO, VELOS, type Piece } from '@shared/festival';
+import { ALLUMEURS, ARCHES, CABINE_DJ, chaises, flamme, flammeBouche, FLEUR, FLEURS, MANEGE, ondule, PANNEAUX, PIEUVRE, SAPIN_NUIT, abscisseAllumeur, abscisseVelo, posVelo, surRoute, ROBOT, SONO, VELOS, type Piece } from '@shared/festival';
 import { colored, vcSmooth, type Part } from './outils';
 import { aoSol, SANS_BRUIT } from '../contact';
 import { biseau, moulure } from './volumes';
@@ -545,6 +545,105 @@ function poserAllumeurs(tg: THREE.BufferGeometry, g: THREE.BufferGeometry, debut
   tg.attributes.position.needsUpdate = true; (tg.attributes.normal as THREE.BufferAttribute).needsUpdate = true; g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true;
 }
 
+// --- Père Noël en traîneau (nuit) : quatre rennes au galop dans le ciel, qui dérapent en tournant autour du grand sapin, au-dessus
+// du toit du manège (19,5 m) et loin des chaises (9,3 m). Le traîneau pointe vers l'intérieur du virage (angle de dérive qui
+// respire), penché dans la courbe ; derrière, une traînée d'étincelles rejetée vers l'extérieur comme la neige d'un dérapage.
+// Corps dans le maillage des bras (comme les allumeurs), lanternes et étincelles dans celui du feu : rien à dessiner de plus.
+// Dans le ciel : au sol il roulerait sur la foule d'ambiance, et lui réserver un anneau déplacerait ses places (B232).
+const TRAI = { r: 15, z: 21, w: 0.6, rennes: [[3.4, -0.55], [3.4, 0.55], [5.6, -0.55], [5.6, 0.55]] as const }, TRAINE = 40, NT = (2 + TRAINE) * 8;
+const ROUGE_N = 0xb3141f, BLANC_N = 0xeeeeea, OR_N = 0xd9a530, BRUN = 0x6b4a2e;
+function traineauGeo(): THREE.BufferGeometry {
+  const p: Part[] = [];
+  for (const z of [-0.55, 0.55]) {
+    p.push([box(2.6, 0.06, 0.07, -0.1, 0, z), OR_N], [new THREE.TorusGeometry(0.32, 0.035, 4, 8, Math.PI).rotateZ(-Math.PI / 2).translate(1.2, 0.32, z), OR_N]);
+    for (const x of [-0.8, 0.6]) p.push([cyl(0.03, 0.03, 0.35, 4, x, 0.18, z), OR_N]);
+  }
+  p.push([box(2.0, 0.6, 1.15, -0.1, 0.6, 0), ROUGE_N], [box(0.3, 1.1, 1.2, -1.0, 0.95, 0), ROUGE_N], [box(0.35, 0.5, 1.15, 0.95, 0.75, 0), ROUGE_N],
+    [box(2.05, 0.06, 1.2, -0.1, 0.93, 0), OR_N], [box(0.32, 0.06, 1.25, -1.0, 1.52, 0), OR_N]);
+  // le Père Noël, assis, rênes en main ; la hotte derrière lui
+  p.push([box(0.6, 0.25, 0.5, -0.25, 1.05, 0), ROUGE_N], [new THREE.CapsuleGeometry(0.3, 0.35, 1, 7).translate(-0.55, 1.45, 0), ROUGE_N],
+    [new THREE.CylinderGeometry(0.31, 0.31, 0.08, 7, 1, true).translate(-0.55, 1.3, 0), 0x16161a], [new THREE.CylinderGeometry(0.31, 0.31, 0.06, 7, 1, true).translate(-0.55, 1.62, 0), BLANC_N],
+    [new THREE.SphereGeometry(0.15, 7, 5).translate(-0.48, 1.97, 0), 0xe0a888], [new THREE.SphereGeometry(0.16, 6, 4).scale(0.8, 1.1, 1).translate(-0.38, 1.85, 0), BLANC_N],
+    [new THREE.ConeGeometry(0.16, 0.42, 7).rotateZ(0.5).translate(-0.6, 2.22, 0), ROUGE_N], [new THREE.TorusGeometry(0.15, 0.04, 4, 8).rotateX(Math.PI / 2).translate(-0.5, 2.06, 0), BLANC_N],
+    [new THREE.SphereGeometry(0.07, 5, 4).translate(-0.8, 2.36, 0), BLANC_N],
+    [new THREE.SphereGeometry(0.42, 7, 5).scale(1, 1.1, 1).translate(-1.35, 1.35, 0.1), 0x3e6b3a]);
+  for (const s of [-1, 1]) p.push([new THREE.CylinderGeometry(0.07, 0.06, 0.55, 5).translate(0, -0.27, 0).rotateZ(1.2).translate(-0.5, 1.6, s * 0.28), ROUGE_N]);
+  return colored(p);
+}
+function renneGeo(k: number): THREE.BufferGeometry {
+  const c = [BRUN, 0x5e3f26, 0x74502f, 0x664428][k], p: Part[] = [[new THREE.CapsuleGeometry(0.26, 0.85, 1, 7).rotateZ(Math.PI / 2).translate(0, 1.0, 0), c],
+    [new THREE.CylinderGeometry(0.1, 0.15, 0.6, 5).rotateZ(-0.7).translate(0.62, 1.32, 0), c], [new THREE.CapsuleGeometry(0.1, 0.22, 1, 6).rotateZ(Math.PI / 2 - 0.3).translate(0.9, 1.6, 0), c],
+    [new THREE.SphereGeometry(0.06, 5, 3).translate(1.07, 1.53, 0), 0x2a1a10], [new THREE.SphereGeometry(0.08, 5, 4).translate(-0.62, 1.12, 0), BLANC_N],
+    [new THREE.TorusGeometry(0.17, 0.035, 4, 8).rotateY(Math.PI / 2).rotateZ(-0.7).translate(0.5, 1.22, 0), ROUGE_N]];
+  // bois : deux tiges et deux andouillers de chaque côté
+  for (const s of [-1, 1]) p.push([new THREE.CylinderGeometry(0.015, 0.025, 0.42, 4).translate(0, 0.21, 0).rotateX(s * 0.45).rotateZ(0.25).translate(0.82, 1.7, s * 0.06), 0xb89868],
+    [new THREE.CylinderGeometry(0.012, 0.018, 0.2, 4).translate(0, 0.1, 0).rotateZ(-0.6).rotateX(s * 0.3).translate(0.86, 1.86, s * 0.14), 0xb89868]);
+  // au galop dans le vide : antérieurs tendus vers l'avant, postérieurs vers l'arrière
+  for (const s of [-1, 1]) p.push([new THREE.CylinderGeometry(0.05, 0.035, 0.75, 4).translate(0, -0.37, 0).rotateZ(-1.0).translate(0.4, 0.92, s * 0.13), c],
+    [new THREE.CylinderGeometry(0.06, 0.035, 0.75, 4).translate(0, -0.37, 0).rotateZ(1.05).translate(-0.4, 0.92, s * 0.13), c]);
+  return colored(p);
+}
+let DEB_TR = 0, N_TR: number[] = [], BASE_TR = new Float32Array(0), NOR_TR = new Float32Array(0);
+function ajouterTraineau(tg: THREE.BufferGeometry): THREE.BufferGeometry {
+  const gs = [traineauGeo(), renneGeo(0), renneGeo(1), renneGeo(2), renneGeo(3)], n0 = tg.attributes.position.count; DEB_TR = n0; N_TR = gs.map(g => g.attributes.position.count);
+  const na = N_TR.reduce((a, b) => a + b, 0), n = n0 + na, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  pos.set(tg.attributes.position.array as Float32Array); nor.set(tg.attributes.normal.array as Float32Array); col.set(tg.attributes.color.array as Float32Array);
+  BASE_TR = new Float32Array(na * 3); NOR_TR = new Float32Array(na * 3);
+  let o = 0; for (const g of gs) { BASE_TR.set(g.attributes.position.array as Float32Array, o); NOR_TR.set(g.attributes.normal.array as Float32Array, o); col.set(g.attributes.color.array as Float32Array, n0 * 3 + o); o += g.attributes.position.count * 3; }
+  const idx = Array.from(tg.index!.array); for (let i = n0; i < n; i++) idx.push(i);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(idx);
+  return g;
+}
+function traiGeo(): THREE.BufferGeometry {
+  const idx: number[] = [];
+  for (let k = 0; k < (2 + TRAINE) * 2; k++) { const o = k * 4; idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3, o, o + 2, o + 1, o + 2, o + 3, o + 1); }
+  return vide(NT, 4, idx);
+}
+const mT = new THREE.Matrix4(), mT2 = new THREE.Matrix4(), mR = new THREE.Matrix4(), nT = new THREE.Matrix3(), LANT_TR = [new THREE.Vector3(1.25, 1.15, -0.62), new THREE.Vector3(1.25, 1.15, 0.62)];
+/** Écrit les sommets du morceau k (0 : traîneau, 1 à 4 : rennes) avec la matrice mT, dans le repère de la pieuvre. */
+function poserMorceauTr(dp: Float32Array, dn: Float32Array, k: number, o: number, b: number): void {
+  mT2.multiplyMatrices(REPERE_INV, mT); nT.getNormalMatrix(mT2);
+  for (let i = 0; i < N_TR[k] * 3; i += 3) {
+    vA.set(BASE_TR[b + i], BASE_TR[b + i + 1], BASE_TR[b + i + 2]).applyMatrix4(mT2); dp[o + i] = vA.x; dp[o + i + 1] = vA.y; dp[o + i + 2] = vA.z;
+    vA.set(NOR_TR[b + i], NOR_TR[b + i + 1], NOR_TR[b + i + 2]).applyMatrix3(nT).normalize(); dn[o + i] = vA.x; dn[o + i + 1] = vA.y; dn[o + i + 2] = vA.z;
+  }
+}
+/** Une étincelle (deux rubans croisés, huit sommets à partir de v0) au point vA2, de demi-largeur w, couleur (r, v, b), opacité a. */
+function etincelle(pos: Float32Array, col: Float32Array, v0: number, w: number, r: number, v: number, bl: number, a: number): void {
+  for (let c = 0; c < 2; c++) for (let i = 0; i < 4; i++) {
+    const n = v0 + c * 4 + i, e = (i % 2 ? 1 : -1) * w, h2 = (i < 2 ? -1 : 1) * w;
+    pos[n * 3] = vA2.x + (c ? e : 0); pos[n * 3 + 1] = vA2.y + h2; pos[n * 3 + 2] = vA2.z + (c ? 0 : e);
+    col[n * 4] = r; col[n * 4 + 1] = v; col[n * 4 + 2] = bl; col[n * 4 + 3] = a;
+  }
+}
+/** Pose le traîneau, les rennes (maillage des bras `tg`), les lanternes et la traînée (maillage du feu `g`, à partir de `debut`). */
+function poserTraineau(tg: THREE.BufferGeometry, g: THREE.BufferGeometry, debut: number, t: number): void {
+  const dp = tg.attributes.position.array as Float32Array, dn = tg.attributes.normal.array as Float32Array, pos = g.attributes.position.array as Float32Array, col = g.attributes.color.array as Float32Array;
+  const sol = groundAt(0, 0), th = t * TRAI.w, derive = 0.45 + 0.15 * Math.sin(t * 1.3), haut = sol + TRAI.z + 0.8 * Math.sin(t * 0.7), R = TRAI.r;
+  // traîneau : sur le cercle, nez vers l'intérieur du virage (dérive), penché dans la courbe
+  mT.makeRotationY(th + Math.PI / 2 + derive).setPosition(Math.cos(th) * R, haut, -Math.sin(th) * R); mT.multiply(mR.makeRotationX(-0.28 - 0.1 * Math.sin(t * 1.3)));
+  poserMorceauTr(dp, dn, 0, DEB_TR * 3, 0);
+  let o = (DEB_TR + N_TR[0]) * 3, b = N_TR[0] * 3;
+  for (let k = 0; k < 4; k++) {
+    const r0 = TRAI.rennes[k], a = th + r0[0] / R, rr = R + r0[1], bond = 0.18 * Math.sin(t * 7 + k * 1.7);
+    mT.makeRotationY(a + Math.PI / 2 + 0.05 * Math.sin(t * 3 + k)).setPosition(Math.cos(a) * rr, haut + 0.25 + bond, -Math.sin(a) * rr); mT.multiply(mR.makeRotationZ(0.12 * Math.sin(t * 7 + k * 1.7)));
+    poserMorceauTr(dp, dn, k + 1, o, b); o += N_TR[k + 1] * 3; b += N_TR[k + 1] * 3;
+  }
+  // lanternes à l'avant du traîneau
+  mT.makeRotationY(th + Math.PI / 2 + derive).setPosition(Math.cos(th) * R, haut, -Math.sin(th) * R); mT.multiply(mR.makeRotationX(-0.28 - 0.1 * Math.sin(t * 1.3)));
+  for (let j = 0; j < 2; j++) { vA2.copy(LANT_TR[j]).applyMatrix4(mT); etincelle(pos, col, debut + j * 8, 0.12, 1, 0.7, 0.3, 0.85 + 0.15 * Math.sin(t * 11 + j)); }
+  // traînée : derrière le traîneau, rejetée vers l'extérieur du virage, de la neige blanche à la poussière d'or
+  for (let j = 1; j <= TRAINE; j++) {
+    const u = j / TRAINE, a = th - j * 0.03, rr = R + (0.4 + 4 * u * u) * (0.6 + derive), h = (j * 0.618034) % 1, jit = Math.sin(j * 12.9898 + t * 3) * 0.35;
+    vA2.set(Math.cos(a) * (rr + jit), haut + 0.3 - 1.6 * u + jit, -Math.sin(a) * (rr + jit));
+    const blanc = 1 - u, sc = 0.6 + 0.4 * Math.sin(t * 9 + j * 2.3);
+    etincelle(pos, col, debut + (1 + j) * 8, 0.09 + 0.1 * h, 1, 0.82 + 0.18 * blanc, 0.45 + 0.55 * blanc, (1 - u) * sc);
+  }
+}
+
 // --- Tunnel de demi-anneaux lumineux, aux couleurs de l'arc-en-ciel ; on passe dessous ---
 const ARC = [0xff3b30, 0xff9500, 0xffd60a, 0x34c759, 0x2fe4ff, 0x5856d6, 0xc644fc];
 function arches(): { corps: Part[]; lum: Lum[] } {
@@ -595,6 +694,47 @@ function panneau(): { corps: Part[]; lum: Lum[] } {
   const dos = texte(ANNONCE, 0.045, 3.55, -1.3, 0.026); for (const [g] of dos) g.rotateY(Math.PI);
   return { corps, lum: [...texte(ANNONCE, 0.045, 3.55, 1.3, 0.026), ...dos] };
 }
+/** Grand sapin à la place de l'obélisque : douze étages de branches (tours à profil tombant, pointes en dents), tronc, guirlandes de
+ *  lampes au bord de chaque étage et en spirale, étoile en haut, lueur au sol. Le pied des marches est à 1 m (repère de la pièce). */
+const SAPIN_BAS = 2.0, SAPIN_HAUT = 29.5, SAPIN_R = 4.4, ETAGES_S = 12;
+/** Rayon des pointes du sapin à la hauteur y (enveloppe). */
+const enveloppe = (y: number) => SAPIN_R * Math.pow(Math.max(0, 1 - (y - SAPIN_BAS) / (SAPIN_HAUT - SAPIN_BAS)), 0.95) + 0.25;
+function sapinNuit(): { corps: Part[]; lum: Lum[] } {
+  const corps: Part[] = [[cyl(0.35, 0.9, 6, 8, 0, 4, 0), 0x3a2818], [cyl(0.15, 0.45, SAPIN_HAUT - 6, 6, 0, (SAPIN_HAUT + 6) / 2, 0), 0x2e2014]];
+  const lum: Lum[] = [], SEG = 14, VERTS = [0x0f4a2c, 0x14573a, 0x0d4026];
+  for (let e = 0; e < ETAGES_S; e++) {
+    const t = e / (ETAGES_S - 1), y = SAPIN_BAS + (SAPIN_HAUT - 2.6 - SAPIN_BAS) * Math.pow(t, 0.93), r = enveloppe(y), h = 1.2 + 2.6 * (1 - t);
+    // profil d'un étage : du tronc, en haut, jusqu'aux pointes qui retombent, puis le dessous qui remonte vers le tronc
+    const prof = [new THREE.Vector2(0.05, y + h), new THREE.Vector2(r * 0.55, y + h * 0.45), new THREE.Vector2(r, y - 0.1), new THREE.Vector2(r * 0.97, y - 0.35), new THREE.Vector2(0.05, y + h * 0.15)].reverse();   // de bas en haut : faces vers l'extérieur
+    const g = new THREE.LatheGeometry(prof, SEG, e * 0.7), p = g.attributes.position;
+    for (let i = 1; i < SEG; i += 2) for (const j of [1, 2]) { const k = i * prof.length + j; p.setXYZ(k, p.getX(k) * 0.8, p.getY(k) + 0.22, p.getZ(k) * 0.8); }   // dents : une branche sur deux plus courte
+    g.computeVertexNormals(); corps.push([g, VERTS[e % 3]]);
+    // lampes au bord de l'étage, tournées vers l'extérieur
+    const n = Math.max(10, Math.round(r * 2 * Math.PI / 0.6));
+    for (let b = 0; b < n; b++) {
+      const a = (b + 0.5 * (e % 2)) / n * Math.PI * 2, rb = r * (b % 2 ? 0.93 : 1.02), yb = y - 0.18 + (b % 2 ? 0.2 : 0);
+      lum.push([new THREE.PlaneGeometry(0.26, 0.26).rotateY(Math.PI / 2 - a).translate(Math.cos(a) * rb, yb, -Math.sin(a) * rb), AMPOULES[(b * 7 + e * 3) % AMPOULES.length], 1]);
+    }
+  }
+  // quatre guirlandes dorées en spirale, posées sur l'enveloppe
+  for (let s = 0; s < 4; s++) {
+    const N = 60, pts: number[] = [];
+    for (let i = 0; i <= N; i++) { const t = i / N, y = SAPIN_BAS + 0.5 + (SAPIN_HAUT - 4 - SAPIN_BAS) * t, a = s * Math.PI / 2 + t * 5 * Math.PI * 2, r = enveloppe(y) * 0.9; pts.push(Math.cos(a) * r, y, -Math.sin(a) * r); }
+    const pos: number[] = [];
+    for (let i = 0; i < N; i++) { const o = i * 3, q = o + 3; pos.push(pts[o], pts[o + 1] - 0.08, pts[o + 2], pts[q], pts[q + 1] - 0.08, pts[q + 2], pts[q], pts[q + 1] + 0.08, pts[q + 2], pts[o], pts[o + 1] - 0.08, pts[o + 2], pts[q], pts[q + 1] + 0.08, pts[q + 2], pts[o], pts[o + 1] + 0.08, pts[o + 2]); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    // dos à dos : visible de l'extérieur quel que soit le sens des triangles
+    const d = g.clone(), dp = d.attributes.position.array as Float32Array; for (let k = 0; k < dp.length; k += 9) for (let c = 0; c < 3; c++) { const x = dp[k + 3 + c]; dp[k + 3 + c] = dp[k + 6 + c]; dp[k + 6 + c] = x; }
+    g.computeVertexNormals(); d.computeVertexNormals();
+    lum.push([g, 0xffc45a, 0.55], [d, 0xffc45a, 0.55]);
+  }
+  // étoile à cinq branches, quatre plans croisés dans les deux sens, et son halo
+  const etoile = new THREE.Shape(); for (let k = 0; k <= 10; k++) { const a = k / 10 * Math.PI * 2 + Math.PI / 2, q = k % 2 ? 0.55 : 1.4; if (k) etoile.lineTo(Math.cos(a) * q, Math.sin(a) * q); else etoile.moveTo(Math.cos(a) * q, Math.sin(a) * q); }
+  for (let k = 0; k < 4; k++) for (const f of [0, Math.PI]) lum.push([new THREE.ShapeGeometry(etoile).rotateY(k * Math.PI / 4 + f).translate(0, SAPIN_HAUT + 2.2, 0), 0xffe08a, 1]);
+  lum.push([new THREE.IcosahedronGeometry(2.2, 0).translate(0, SAPIN_HAUT + 2.2, 0), 0xffc45a, 0.18], [sol(8), 0xffb45a, 0.35, 8]);
+  return { corps, lum };
+}
+const AMPOULES = [0xfff1c8, 0xff3b30, 0xffd23a, 0x3a8bff, 0x3aff7a, 0xff5ad2, 0xfff1c8, 0xffa030];
 /** Cabine : plancher, mur de LED au fond, table du duo (nom en points sur sa face), deux enceintes, le duo, lueur au sol. */
 function cabineDJ(): { corps: Part[]; lum: Lum[] } {
   const N = 0x1e1e24, corps: Part[] = [[box(3.6, 0.6, 4.4, 0, 0.3, 0), 0x2a2a30], [box(0.25, 3.6, 4.4, -1.68, 2.4, 0), N], [box(0.2, 0.2, 4.6, -1.5, 4.25, 0), 0x4a4a52],
@@ -632,10 +772,11 @@ function fleur(i: number, s: number): { corps: Part[]; lum: Lum[] } {
   return { corps, lum };
 }
 
-// --- Manège de chaises volantes accroché au fût de l'obélisque (repère de l'obélisque, tourne autour de l'axe vertical) ---
+// --- Manège de chaises volantes sur son mât, planté au sommet de la fontaine sud (repère du manège, tourne autour de l'axe vertical) ---
 function manege(): { corps: Part[]; lum: Lum[] } {
-  const { z, bras, chaine, angle, n, toit } = MANEGE, ch = chaises(), corps: Part[] = [], lum: Lum[] = [];
+  const { mat, pied, z, bras, chaine, angle, n, toit } = MANEGE, ch = chaises(), corps: Part[] = [], lum: Lum[] = [];
   const TOILE = [0xc8362f, 0xf2e6cf], SIEGES = [0xffd60a, 0x2fe4ff, 0xff5ec4, 0x34c759];
+  corps.push([cyl(mat, mat * 1.3, toit - 0.8 - pied, 12, 0, (toit - 0.8 + pied) / 2, 0), 0xc9a14a]);                    // mât doré, de la pomme au faîte
   corps.push([cyl(1.55, 1.55, 0.8, 16, 0, z, 0), 0xc9a14a], [cyl(1.4, 1.4, 0.5, 16, 0, toit - 1.2, 0), 0xc9a14a]);   // collier, et celui de la toile
   for (let k = 0; k < 16; k++) corps.push([new THREE.CylinderGeometry(1.3, 6.4, 2.2, 1, 1, true, k / 16 * Math.PI * 2, Math.PI * 2 / 16).translate(0, toit, 0), TOILE[k % 2]]);
   corps.push([new THREE.TorusGeometry(6.4, 0.1, 4, 48).rotateX(Math.PI / 2).translate(0, toit - 1.1, 0), 0xc9a14a]);
@@ -661,7 +802,7 @@ const PRES = 140;
 // dans le plan du vélo et s'y défaisait en planches. Repère du vélo : u vers l'avant, y vers le haut, w vers la gauche.
 const SEG_VELO = 44, ROUE = 0.34, PLAT = 0.17;
 /** Les vélos suivent les flammes dans le même maillage (un seul appel de dessin pour tout ce qui bouge en lumière). */
-const NF = O_HALO + HALO; let O_ARTIFICE = 0, O_SCENE = 0, O_ALLUM = 0, O_VELOS = 0;   // flammes, lumières et feu des éléphants, feu d'artifice, scène, vélos
+const NF = O_HALO + HALO; let O_ARTIFICE = 0, O_SCENE = 0, O_ALLUM = 0, O_TRAI = 0, O_VELOS = 0;   // flammes, lumières et feu des éléphants, feu d'artifice, scène, vélos
 function velosGeo(): THREE.BufferGeometry {
   const n = VELOS.length * SEG_VELO * 4, idx: number[] = [];
   for (let k = 0; k < VELOS.length * SEG_VELO; k++) { const o = k * 4; idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); }   // T432 : une face, chaque trait est posé tourné vers la caméra
@@ -771,6 +912,7 @@ function piecesBras(): Mobile[] {
   ELEPHANTS.forEach((b, k) => l.push({ n: e.corps, sommet: O_CORPS + k * e.sommets, rayon: 8 * b.taille }));
   for (let k = 0; k < VELOS.length; k++) l.push({ n: CYC_I, sommet: O_CYCLISTES + k * CYC_N, rayon: 1.8 });
   let o = DEB_ALLUM; for (const n of N_ALLUM) { l.push({ n, sommet: o, rayon: 3.8 }); o += n; }
+  o = DEB_TR; N_TR.forEach((n, k) => { l.push({ n, sommet: o, rayon: k ? 3 : 4.5 }); o += n; });   // traîneau, puis les quatre rennes
   return l;
 }
 /** Pièces du maillage des feux : `bouts` sont ses morceaux, dans l'ordre ; `sol` : hauteur du sol sous le manège. */
@@ -783,9 +925,10 @@ function piecesFeux(bouts: readonly THREE.BufferGeometry[], sol: number, cube: r
   for (let k = 0; k < FUSEES_MAX; k++) l.push({ n: nb(2) / FUSEES_MAX, rayon: Infinity, alpha: O_ARTIFICE + k * (ARTIFICE_N / FUSEES_MAX) + 2 });
   c.setFromMatrixPosition(SCENE_M); l.push({ n: nb(3), centre: [c.x, c.y, c.z], rayon: 60 });
   for (let q = 0; q < PORTEES; q++) l.push({ n: nb(4) / PORTEES, sommet: O_ALLUM + q * 8, rayon: 0.6 });
-  for (let b = 0; b < VELOS.length; b++) l.push({ n: nb(5) / VELOS.length, sommet: O_VELOS + b * SEG_VELO * 4, rayon: 2.8 });
-  const m = bouts[6]; m.computeBoundingBox(); const R = m.boundingBox!; l.push({ n: nb(6), centre: [0, (R.min.y + R.max.y) / 2, 0], rayon: Math.sqrt(Math.max(R.max.x, -R.min.x) ** 2 + Math.max(R.max.z, -R.min.z) ** 2) + (R.max.y - R.min.y) / 2 });
-  if (bouts[7]) l.push({ n: nb(7), rayon: Infinity });
+  l.push({ n: nb(5), sommet: O_TRAI, rayon: 30 });   // lanternes et traînée du traîneau (la traînée s'étire derrière lui sur l'arc)
+  for (let b = 0; b < VELOS.length; b++) l.push({ n: nb(6) / VELOS.length, sommet: O_VELOS + b * SEG_VELO * 4, rayon: 2.8 });
+  const m = bouts[7]; m.computeBoundingBox(); const R = m.boundingBox!; l.push({ n: nb(7), centre: [MANEGE.x, (R.min.y + R.max.y) / 2, -MANEGE.y], rayon: Math.sqrt(Math.max(R.max.x, -R.min.x) ** 2 + Math.max(R.max.z, -R.min.z) ** 2) + (R.max.y - R.min.y) / 2 });
+  if (bouts[8]) l.push({ n: nb(8), rayon: Infinity });
   l.push(...cube);
   return l;
 }
@@ -820,7 +963,7 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
   type Faire = () => { corps: Part[]; lum: Lum[]; metal?: true };
   const pieces: [{ x: number; y: number; h: number }, Faire][] = [
     [PIEUVRE, pieuvre], [SONO, sono], [ROBOT, robot], [ARCHES, arches], ...FLEUR.map((p: Piece, i) => [p, () => fleur(i, FLEURS[i][2])] as [Piece, Faire]),
-    [CABINE_DJ, cabineDJ], ...PANNEAUX.map(p => [p, panneau] as [Piece, Faire])];
+    [CABINE_DJ, cabineDJ], ...PANNEAUX.map(p => [p, panneau] as [Piece, Faire]), [SAPIN_NUIT, sapinNuit]];
   for (const [p, faire] of pieces) {
     const f = faire(); yield;
     const geo = colored(f.corps); yield;
@@ -833,40 +976,40 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
   const fixes = seul(mergeGeometries(corps)!); fixes.name = 'festival-corps'; fenetrer(fixes); yield;
   const lumMat = matLum(), lumieresFixes = new THREE.Mesh(mergeGeometries(lum)!, lumMat); lumieresFixes.name = 'festival-lumieres'; fenetrer(lumieresFixes); yield;
   // pieuvre : tentacules et flammes, dans le repère de la pieuvre
-  const N_ELEPHANTS = elephantsN(); O_ARTIFICE = NF + N_ELEPHANTS.lum; O_SCENE = O_ARTIFICE + ARTIFICE_N; O_ALLUM = O_SCENE + NS; O_VELOS = O_ALLUM + NA; yield;
+  const N_ELEPHANTS = elephantsN(); O_ARTIFICE = NF + N_ELEPHANTS.lum; O_SCENE = O_ARTIFICE + ARTIFICE_N; O_ALLUM = O_SCENE + NS; O_TRAI = O_ALLUM + NA; O_VELOS = O_TRAI + NT; yield;
   const bi = elephantsIdx(); yield;
-  // bras, corps des éléphants et des cyclistes, puis allumeurs (ajouterAllumeurs rend une géométrie dynamique)
-  O_CYCLISTES = O_CORPS + N_ELEPHANTS.corps; const tg = ajouterAllumeurs(mergeGeometries([tentaculesGeo(), vide(N_ELEPHANTS.corps, 3, bi.corps), cyclistesGeo()])!); yield;
+  // bras, corps des éléphants et des cyclistes, puis allumeurs, puis le traîneau du Père Noël et ses rennes (géométries dynamiques)
+  O_CYCLISTES = O_CORPS + N_ELEPHANTS.corps; const tg = ajouterTraineau(ajouterAllumeurs(mergeGeometries([tentaculesGeo(), vide(N_ELEPHANTS.corps, 3, bi.corps), cyclistesGeo()])!)); yield;
   poserTentacules(tg, 0, 0); yield;
   const tentacules = seul(tg, vcVif); tentacules.name = 'festival-tentacules'; tentacules.frustumCulled = false; tentacules.matrixAutoUpdate = false; tentacules.matrix.copy(REPERE); fenetrerMobiles(tentacules, piecesBras());
   // T390 : les lumières du manège (elles tournent avec lui) et les lasers de la nuit sont au bout de ce maillage
-  const m = manege(), g0 = groundAt(0, 0), manegeLum = mergeVertices(lumieres(m.lum)).translate(0, g0, 0), manegePos = manegeLum.attributes.position.array; yield;
+  const m = manege(), g0 = groundAt(MANEGE.x, MANEGE.y), manegeLum = mergeVertices(lumieres(m.lum)).translate(0, g0, 0), manegePos = manegeLum.attributes.position.array; yield;
   // feu de la pieuvre, éléphants, feu d'artifice, scène (faisceaux, plastron, bâtons) et vélos lumineux : un seul maillage, réécrit à chaque image
-  const bouts = [flammesGeo(), vide(N_ELEPHANTS.lum, 4, bi.lum), vide(ARTIFICE_N, 4, artificeIdx()), sceneGeo(), allumGeo(), velosGeo(), manegeLum]; if (cube) bouts.push(lasers!, cubeLum); const faces = cube ? parFaces(cubeLum) : [];
+  const bouts = [flammesGeo(), vide(N_ELEPHANTS.lum, 4, bi.lum), vide(ARTIFICE_N, 4, artificeIdx()), sceneGeo(), allumGeo(), traiGeo(), velosGeo(), manegeLum]; if (cube) bouts.push(lasers!, cubeLum); const faces = cube ? parFaces(cubeLum) : [];
   const fg = mergeGeometries(bouts)!, fpos = fg.attributes.position as THREE.BufferAttribute, fcol = fg.attributes.color as THREE.BufferAttribute, debut = (k: number) => bouts.slice(0, k).reduce((n, g) => n + g.attributes.position.count, 0);
   fpos.setUsage(THREE.DynamicDrawUsage); fcol.setUsage(THREE.DynamicDrawUsage);
-  poserFlammes(fg, 0, CAM_DEFAUT); poserVelos(tg, fg, 0, CAM_DEFAUT); poserElephants(tg, O_CORPS, REPERE_INV, fg, NF, 0); poserScene(fg, O_SCENE, 0); poserBatons(fg, O_SCENE, 0); poserAllumeurs(tg, fg, O_ALLUM, 0, 0);
+  poserFlammes(fg, 0, CAM_DEFAUT); poserVelos(tg, fg, 0, CAM_DEFAUT); poserElephants(tg, O_CORPS, REPERE_INV, fg, NF, 0); poserScene(fg, O_SCENE, 0); poserBatons(fg, O_SCENE, 0); poserAllumeurs(tg, fg, O_ALLUM, 0, 0); poserTraineau(tg, fg, O_TRAI, 0);
   const feux = new THREE.Mesh(fg, matLum()); feux.name = 'festival-feux'; feux.frustumCulled = false;
   feux.renderOrder = 2;   // T390 : le rang de la lumière du cube, qu'il porte aussi : après l'eau des bassins, qui couvrirait ce qui brille devant elle
   fenetrerMobiles(feux, piecesFeux(bouts, g0, faces)); yield;
-  // manège : un groupe posé sur l'obélisque, qui tourne
-  const ride = new THREE.Group(); ride.name = 'festival-manege'; ride.position.set(0, g0, 0); yield;
+  // manège : un groupe posé sur la fontaine sud, qui tourne
+  const ride = new THREE.Group(); ride.name = 'festival-manege'; ride.position.set(MANEGE.x, g0, -MANEGE.y); yield;
   const rc = seul(eclaire(colored(m.corps), 0.8)); rc.name = 'festival-manege-corps'; yield;
   ride.add(rc);
   yield;
-  const oManege = debut(6) * 3, oCube = debut(8), fp = fpos.array, mobiles = { start: 0, count: oCube * 3 };   // des positions, tout bouge sauf le cube : lui ne repart pas à chaque image
-  const tourner = (a: number) => { const c = Math.cos(a), s = Math.sin(a); for (let k = 0; k < manegePos.length; k += 3) { const x = manegePos[k], z = manegePos[k + 2]; fp[oManege + k] = x * c + z * s; fp[oManege + k + 2] = z * c - x * s; } };
+  const oManege = debut(7) * 3, oCube = debut(9), fp = fpos.array, mobiles = { start: 0, count: oCube * 3 };   // des positions, tout bouge sauf le cube : lui ne repart pas à chaque image
+  const tourner = (a: number) => { const c = Math.cos(a), s = Math.sin(a); for (let k = 0; k < manegePos.length; k += 3) { const x = manegePos[k], z = manegePos[k + 2]; fp[oManege + k] = MANEGE.x + x * c + z * s; fp[oManege + k + 2] = -MANEGE.y + z * c - x * s; } };
   tourner(0);
   let feu = 0; const drEtAT = { allume: false };
   return {
-    objets: [fixes, lumieresFixes, tentacules, feux, ride], lasers: { geo: fg, debut: debut(7) },
+    objets: [fixes, lumieresFixes, tentacules, feux, ride], lasers: { geo: fg, debut: debut(8) },
     maj(t, cam) {
       lumMat.opacity = 0.82 + 0.18 * Math.sin(t * 3.1);   // les lumières respirent
       ride.rotation.y = t * MANEGE.vitesse; tourner(ride.rotation.y);
       if (cube) { cube.maj(t); fcol.array.set(cubeLum.attributes.color.array, oCube * 4); fpos.updateRanges[0] = mobiles; }
       poserVelos(tg, fg, t, cam ?? CAM_DEFAUT); poserElephants(tg, O_CORPS, REPERE_INV, fg, NF, t);
       poserArtifice(fg.attributes.position.array as Float32Array, fg.attributes.color.array as Float32Array, O_ARTIFICE, t, cam ?? CAM_DEFAUT);
-      poserScene(fg, O_SCENE, t); poserBatons(fg, O_SCENE, t); poserAllumeurs(tg, fg, O_ALLUM, tempsAllumeurs(t), t);
+      poserScene(fg, O_SCENE, t); poserBatons(fg, O_SCENE, t); poserAllumeurs(tg, fg, O_ALLUM, tempsAllumeurs(t), t); poserTraineau(tg, fg, O_TRAI, t);
       if (lanternesGeo) poserDrones(lanternesGeo, debutDrones, t, drEtAT);
       if (cam && (cam.x - PIEUVRE.x) ** 2 + (cam.z + PIEUVRE.y) ** 2 > PRES * PRES) return;   // de loin, feu et bras restent tels quels
       poserTentacules(tg, t, feu); feu = poserFlammes(fg, t, cam ?? CAM_DEFAUT);   // le feu de l'image d'avant éclaire les bras

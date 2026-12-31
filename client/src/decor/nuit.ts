@@ -22,7 +22,7 @@ import { domeParLignes } from './sud';
 import { eclairerFeuillage } from './feuillage';
 import { PUBLIC } from './public-nuit';
 import { construireFestival, departAllumeurs, tempsAllumeurs, type Festival } from './festival';
-import { eauNuit } from './monuments';
+import { eauNuit, obelisqueNuit } from './monuments';
 import { habitsFestival } from '../personnages/tenues';
 import { DRONES, spectacle } from '@shared/drones';
 import { abscisseAllumeur, ALLUMEURS, heureMeneur, poserFestival, procheRoute, surRoute } from '@shared/festival';
@@ -356,6 +356,7 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   poserFestival(n);
   poserCubeNuit(n);   // T64d : le cube arc-en-ciel, solide de nuit seulement
   eauNuit(n);   // l'eau des fontaines aux couleurs de l'arc-en-ciel (decor/monuments.ts)
+  obelisqueNuit(n);   // le grand sapin à la place de l'obélisque
   habitsFestival(n);   // tenues de festival pour les passants et les foules (personnages/tenues.ts)
   if (n) { departAllumeurs(horloge); v.festival.maj(horloge); poserLasers(origine, horloge); allumerLampes(tempsAllumeurs(horloge)); }   // une première pose ; ensuite avant chaque rendu
 }

@@ -1,10 +1,11 @@
 // Nuit du passage secret (T64c) : voitures d'art et sculptures lumineuses du festival, posées sur la demi-place est, et le manège
-// de chaises volantes autour de l'obélisque (la nuit seulement ; l'obélisque du jour n'est jamais touché). Pièces originales,
+// de chaises volantes sur la fontaine sud (la nuit seulement ; le décor du jour n'est jamais touché). Pièces originales,
 // dans l'esprit des festivals du désert : aucune œuvre, aucun artiste ni aucun nom réels.
 // Ici, la partie pure : emplacements, emprises solides (ajoutées aux solides du monde à l'arrivée de nuit, retirées au retour),
 // mouvements (tentacules, jets de flammes, manège). `poserFestival` ajoute ces emprises à STATICS (marche, voitures) et à SOLIDS (ballon).
 
 import * as det from './maths';
+import { OSM_FOUNTAINS } from './map-data';
 import { SOLIDS, STATICS, type SolidShape } from './world';
 
 /** x puissance 1,5, exact sur tout moteur (T85). */
@@ -71,7 +72,11 @@ export function procheRoute(x: number, y: number): { s: number; d: number } {
   return best;
 }
 
-export const PIECES_FESTIVAL: Piece[] = [PIEUVRE, SONO, ROBOT, ARCHE, ...FLEUR, CABINE_DJ, ...PANNEAUX];
+// Grand sapin de la nuit (T64c) : à la place du piédestal, du fût et du pyramidion (cachés la nuit), posé sur les marches de
+// l'obélisque. Aucun cercle à lui : les solides de l'obélisque (marches, piédestal, fût jusqu'à 28,5 m) restent et le contiennent
+// au sol, donc rien ne change pour la foule ni les voitures.
+export const SAPIN_NUIT: Piece = { nom: 'sapin', x: 0, y: 0, h: 0, z: 31, cercles: [] };
+export const PIECES_FESTIVAL: Piece[] = [PIEUVRE, SONO, ROBOT, ARCHE, ...FLEUR, CABINE_DJ, ...PANNEAUX, SAPIN_NUIT];
 
 /** Cercles solides en coordonnées du monde, avec leur hauteur (vol en ballon). */
 export function cerclesFestival(): { x: number; y: number; r: number; z: number; tard: boolean }[] {
@@ -86,10 +91,13 @@ export function poserFestival(on: boolean): void {
   for (const c of SOLIDES) for (const liste of [STATICS, SOLIDS] as SolidShape[][]) { const i = liste.indexOf(c); if (on && i < 0) liste.push(c); else if (!on && i >= 0) liste.splice(i, 1); }
 }
 
-/** Manège de chaises volantes autour du fût : collier à `z` m au-dessus du sol de l'obélisque, bras de `bras` m, chaînes de
- *  `chaine` m inclinées de `angle` rad par la vitesse ; `n` chaises ; un tour en 2π / `vitesse` s ; toile en haut à `toit` m. */
-export const MANEGE = { z: 16, bras: 5.5, chaine: 6.5, angle: 0.62, n: 16, vitesse: 0.5, toit: 19.5 };
-/** Rayon et hauteur des chaises (repère de l'obélisque). */
+/** Manège de chaises volantes, planté sur la fontaine sud (le sapin a pris la place de l'obélisque, qui le portait) : centre
+ *  (`x`, `y`), mât de `mat` m de rayon debout sur la pomme dorée du sommet (`pied` m) ; collier à `z` m au-dessus du sol, bras de
+ *  `bras` m, chaînes de `chaine` m inclinées de `angle` rad par la vitesse ; `n` chaises ; un tour en 2π / `vitesse` s ; toile en
+ *  haut à `toit` m. Les chaises tournent au-dessus de la margelle (bassin de 7,7 m de rayon), à plus de 10 m : la fontaine, déjà
+ *  solide, porte le mât ; aucun cercle de plus, donc rien ne bouge dans la foule d'ambiance (B232). */
+export const MANEGE = { x: OSM_FOUNTAINS[1][0], y: OSM_FOUNTAINS[1][1], mat: 0.32, pied: 7.9, z: 16, bras: 5.5, chaine: 6.5, angle: 0.62, n: 16, vitesse: 0.5, toit: 19.5 };
+/** Rayon et hauteur des chaises (repère du manège). */
 export function chaises(): { r: number; z: number } {
   return { r: MANEGE.bras + det.sin(MANEGE.angle) * MANEGE.chaine, z: MANEGE.z - det.cos(MANEGE.angle) * MANEGE.chaine };
 }
