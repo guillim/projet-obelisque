@@ -11991,3 +11991,12 @@ Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire), `m
 - Grille : tableau pas / poids / erreur dans la note ; funiculaire 34,72 m sur la grille (36 réels).
 - Hôte refusé par le réseau : `overpass-api.de` (connexion coupée) ; l'extrait vient de l'API d'OpenStreetMap.
 - Non lancés : vitest entier, essais de rendu. Rien vu à l'écran.
+## T1245 : funiculaire, halle et carrousel de la butte, prêts à poser (31 décembre)
+
+- Fait : `monument_cuit.py` (interface de pose, lumière cuite), `funiculaire.py`, `halle_saint_pierre.py`, `manege.py`, leur contrôle, `shared/butte-mobiles.ts` et `client/src/zones/butte-mobiles.ts`. Rien n'est posé ni branché. Notice : `docs/lieux/monuments-butte.md`.
+- Budget : 3 916 triangles (funiculaire 706, cabines 308, halle 1 434, socle 48, manège 1 420), 5 appels.
+- Contrôle : trous 0,009, 0,019 et 0,041 % des pixels ; solides à 8,0 cm du dessin au plus ; voie 107,8 m en plan, 34,6 m de montée ; 3,56 m entre les deux cabines au croisement.
+- Soleil : le reste entre lumière cuite et soleil du lieu est contrôlé (0,45 à 1,05) ; le soleil non tourné et le soleil tourné deux fois rougissent.
+- Coût dans Node : 0,15 à 0,22 µs par image, sans objet créé (essai contre un témoin qui en crée).
+- Pièges : rayons d'ombre à décaler dans le plan de la face, pas vers le mur ; trous à juger avec le terrain en place, sinon les pieds enterrés comptent ; une variable à virgule capturée et réécrite crée un objet par image.
+- Non lancés : vitest entier, essais de rendu, mini-mesure du temps d'image (rien n'est dans le jeu). Jamais vu en jeu.
