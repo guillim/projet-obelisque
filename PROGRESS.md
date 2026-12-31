@@ -11943,3 +11943,19 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - **Plusieurs PR ensemble** (calculé, non mesuré : file de 20 machines servie dans l'ordre, passages à 10 s d'écart, durées de lots mesurées ; le calcul retrouve à 8 à 12 s près les passages seuls). Fin de chaque passage, en secondes : 7 lots 369 / 369 / 384 ; 16 lots 186 à 191 / 301 / 403 à 407. La deuxième PR finit plus tôt qu'à sept, la troisième 20 s plus tard. Temps de machine des lots : 1911 s à 7, environ 2040 à 16.
 - **Sous 2 min : pas atteint** (3 min 15). Le plus long lot fait la durée : attente jusqu'à 22 s, mise en place jusqu'à 26 s, essais jusqu'à 172 s, puis 4 s de « Vérifications ». Les machines ne vont pas à la même vitesse : pour 496 s prévues par lot, 304 à 669 s mesurées (rapport médian par fichier de 0,73 à 1,44). Fichiers les plus longs : 86 à 91 s (`chute-avant`, `t1111-mobilier-partout-1`, `file-joueur`). Dix-huit lots au plus tiendraient, sans place pour une autre PR. Pour 90 s d'essais sur la machine la plus lente, il faudrait descendre d'environ 6950 à 4000 s de fichiers (calcul) et couper les fichiers de plus de 60 s (B1627).
 - **Non vérifié** : un vrai passage de PR (choix d'essais sur 16 lots, plusieurs PR à la fois), le travail `durees` après la fusion. Vitest entier local et essais de rendu non lancés.
+## T1226 : réactions visibles, le corps (31 décembre)
+
+Couche `personnages/reaction.ts` (ordre `REACTION`, 111,8), pilotée par `Pose.reac`, `reacT`, `reacD`, `reacVers`, `reacW`. Chaque grandeur suit un ressort amorti ; un poids général rend le corps en 0,15 s à un coup, une chute ou une étreinte. Les gestes de bras sont calculés une fois par profil, à partir de la poitrine mesurée sur le maillage, pour garder coudes et mains hors du buste.
+
+Mesuré sur cinq corps (trois de secours, deux du paquet) :
+
+- sursaut à mi-course : tête 67 ms, épaules 108, bras 154 à 158, jambes 242 ;
+- poignet plié ou tordu au plus de 1,36 rad (paumes), bras jamais dans l'ellipse du buste (1,37 au plus près, surface à 1) ;
+- vitesse ajoutée la plus grande 9,68 m/s, une main au passage d'empoigne à sursaut ; bornes de l'essai resserrées autour ;
+- retour : haut du corps à moins de 1e-6 m du témoin ; pieds de secours jusqu'à 0,45 mm, l'appui tenu de `pieds.ts` gardant sa place ;
+- aucun objet créé par image ; pose d'un corps du paquet, dans Node : 10,3 µs sans réaction, environ 14 avec ;
+- page : 4 999 019 à 5 007 985 octets (+8 966), +4,3 Ko compressée. Appels de dessin et triangles : la couche n'en ajoute pas, non mesurés.
+
+Sans la couche dans le registre, cinq essais sur huit tombent. Pièges : le paquet chargé habille tout le banc, il faut un banc à part pour les corps de secours ; une main tordue près de pi change de signe d'une image à l'autre, d'où une torsion partagée entre bras et avant-bras qui s'efface.
+
+Non fait : temps d'image en jeu (rien n'appelle encore la couche), vitest entier, étapes de rendu.

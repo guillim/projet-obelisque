@@ -36,6 +36,7 @@ Wave, dance, head turn, phone, crêpe bite and serving arm, selfie, balloon, fac
 - `personnages/telephone.ts` (T125: phone held in front of the chest, bowed head)
 - `personnages/foule-telephone.ts` (T241: who in the ambient crowd holds a phone or takes selfies, when, which baked loop, and the list of phone boxes drawn by `crepes.ts`)
 - `personnages/crepe.ts` (T125, B38: bite of the held crêpe, vendor's serving arm) and `personnages/deux-os.ts` (T125: `brasDroit`, right arm to a point by two bones on the rest skeleton; not a layer)
+- `personnages/reaction.ts` (T1226: visible reactions of the body; rules, limits and checks in `docs/domaines/comportements/reactions.md`)
 - `personnages/emote.ts` (T119: wave and dance with the emotes) and `personnages/regard.ts` (T119: neck and head towards the person looked at)
 
 ## Checks

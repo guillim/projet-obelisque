@@ -20,6 +20,7 @@ import { ballon } from './ballon';
 import { visage } from './visage';
 import { raccord } from './raccord';
 import { emote } from './emote';
+import { reaction } from './reaction';
 import { regard } from './regard';
 import { escalade } from './escalade';
 import { telephone } from './telephone';
@@ -46,7 +47,7 @@ export const COUCHES: FabriqueCouche[] = [
   caractere,
   attitude,
   crepe,
-  emote,
+  emote, reaction,
   regard,
   batte,
   sol,

@@ -88,7 +88,15 @@ La vidéo du propriétaire n'a pas pu être lue (contrôle anti-robot) ; seules 
 Écrits par T1227 à T1231 ; chaque tâche ajoute les siens ici.
 T1227 : `shared/comportements/reaction-genres.ts`, `shared/comportements/reactions.ts`, `client/src/jeu/reactions.ts` ; branchements dans `pnj.ts`, `temoins.ts`, `explosions.ts`, `rendu.ts`.
 
+- `shared/comportements/reaction-genres.ts` (T1226, T1227) : les genres.
+- `client/src/personnages/reaction.ts` (T1226) : la couche du corps, ordre `REACTION`, après l'équilibre et avant les pieds. Un ressort amorti par grandeur, bras calculés par profil. Coût : rien à `reac` = 0, aucun objet créé, aucun appel de dessin.
+- Crochets : `cap.ts` (montre et empoigne visent le monde), `freinage.ts` (sursaut, figé, protège, empoigne prennent le corps), `regard.ts` (la réaction tient la tête), `poing.ts` (mains serrées).
+
+Limites du corps : assis, en trottinette ou en patins, pas de geste ; au loin (corps simplifié), rien ne se voit ; `montre` garde la main ouverte. Les mains d'`empoigne` sont à hauteur d'épaule, pas encore posées sur l'autre (T1230).
+
 ## Checks
 
 Chaque tâche ajoute ici ses essais.
 T1227 : `test/t1227.test.ts` (déclencheurs, nuances, repos, plafond, gardés, enfants) et `test/t1227-jeu.test.ts` (vrai pas de jeu : branchement, mur et chaussée avec témoin, coup, promenade de 31 passants croisés). Aucun essai de rendu.
+
+- `client/test/t1226-reaction.test.ts` : silhouette et retour de chaque genre, ordre du sursaut, reprise par coup, chute ou étreinte, enchaînements à 60 et 120 Hz, marche et course, coudes hors du buste, aucun objet créé. Le haut du corps revient exactement ; un pied tenu au sol garde moins de 1 mm. `T1226_MESURE=1` imprime les mesures. `t245-reprise.test.ts` porte deux scènes de réaction.
