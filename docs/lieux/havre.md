@@ -319,4 +319,4 @@ La méthode est dans `devantures.md` (« Autre lieu que `vignon` ») ; le tri de
 - **Fond derrière une porte vitrée** : à plus de 0,50 m de sa glace (`t553`, plus strict depuis la rue Tronchet). Les entrées du 1 rue du Havre (0,25 m) et du 109 rue Saint-Lazare (0,45 m) sont creusées à 0,60 m. L'essai compte aussi un fond uni de teinte de sommet, rangé dans la maille du mobilier (9 rue du Havre, 14 place du Havre).
 - **Limites** : B1453 (pierre nue du 43 rue Pasquier vue de `havre`). Aucun test de rendu, temps d'image non mesuré, rien vu sur iPhone, ni de nuit.
 
-T1230 (31 déc.) : v29, murs et vue lointaine qui traversaient les salles posées rue d'Amsterdam ôtés quand elles sont là (116 triangles) ; 2 073 104 octets, il en reste 24 048.
+T1230 (31 déc.) : v29, murs qui traversaient une salle posée rue d'Amsterdam ôtés quand ce lieu est ouvert (4 triangles de `havre-volumes2`, 8 de la vue lointaine, ces derniers sans rien tailler) ; 2 070 308 octets, il en reste 26 844.

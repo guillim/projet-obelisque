@@ -204,21 +204,23 @@ def oubliees_du_lieu(nom, vues):
     fiche = fiches.fiches()[nom]; doc, b = AN.lire(os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, fiche))); l = []
     for m in dessinees(doc): A, I = tableaux(m, b); l.append((m['nom'], A['position'][:, :3], *bouts(m, I)))
     regle = regle_de(fiche, doc['mailles']); return oubliees(l, pieces(nom, vues), {*regle['entiers'], *regle['decor']})
-def percer(A, reste, salles):
-    """Taille au bord de chaque pièce les faces `reste` qui la traversent : (attributs, ce qui reste, {clé: ce qui est dedans}). `salles` : [(clé, pièce)], ou [(clé, pièce, relevé)] pour l'ouverture entre les piles."""
+def percer(A, reste, salles, entieres=()):
+    """Taille au bord de chaque pièce les faces `reste` qui la traversent : (attributs, ce qui reste, {clé: ce qui est dedans}). `salles` : [(clé, pièce)], ou [(clé, pièce, relevé)] pour l'ouverture entre les piles.
+    `entieres` : les clés dont les faces passent d'un bloc, sans être taillées, sur une maille qu'on ne voit jamais avec la boutique (`effacee`) ; les tailler ne laissait que des éclats dans la vue lointaine (T1230)."""
     import pres_paquets as PP
     pris = {}
     for cle, r, *v in salles:
         L, haut, (g, h) = r[3:6]; vus = np.zeros(len(reste), bool); T = [(i, f[0], a, c) for i, f in enumerate(reste) for a, c in zip(f[1:], f[2:])]      # une face déjà taillée a plus de trois coins : ses trois premiers ne suffisent pas à la situer (T1056, `parche`)
         if T: T = np.array(T); vus[T[perces(au_mur(A['position'][:, :3][T[:, 1:]], r), r, baie(v[0]) if v else None), 0]] = True
         if not vus.any(): continue
+        if cle in entieres: pris.setdefault(cle, []).extend(f for f, v in zip(reste, vus) if v); reste = [f for f, v in zip(reste, vus) if not v]; continue
         plans = lambda q: np.stack([q[..., 2] - haut - 0.06, g - BORDS - q[..., 0], q[..., 0] - L + h - BORDS, q[..., 1] + 0.02, -PROF - 0.02 - q[..., 1]], -1)      # jusqu'au plafond de la salle : arrêté au haut de la glace, le mur pendait dessous en lame grise
         if v: plans = lambda q: np.stack([q[..., 2] - v[0]['zh'], v[0]['piles'][0] - q[..., 0], q[..., 0] - v[0]['piles'][1], q[..., 1] - 0.14, -0.07 - q[..., 1]], -1)
         A, dedans, dehors_ = PP.tailler(A, [f for f, v in zip(reste, vus) if v], lambda P: au_mur(P[:, :3], r), plans, 0.04 if v else 0.3); reste = [f for f, v in zip(reste, vus) if not v] + dehors_; pris.setdefault(cle, []).extend(dedans)
     return A, reste, {k: f for k, f in pris.items() if f}
-def ouvrir_maille(m, b, salles):
+def ouvrir_maille(m, b, salles, entieres=()):
     """`percer` sur un maillage entier : range ce qui est dedans sous la clé de sa salle ; un bout déjà rangé le reste. Rend (attributs, indices), ou None si rien ne traverse."""
-    A, I = tableaux(m, b); tete, l = bouts(m, I); A, reste, pris = percer(A, [list(f) for f in tete], salles)
+    A, I = tableaux(m, b); tete, l = bouts(m, I); A, reste, pris = percer(A, [list(f) for f in tete], salles, entieres)
     if not pris: return None
     eventail = lambda l: np.array([(f[0], a, c) for f in l for a, c in zip(f[1:], f[2:])], int).reshape(-1, 3)
     for cle, f in pris.items():
@@ -238,7 +240,7 @@ def ouvrir_chez(nom, doc, b):
     neuf, neufs, avant = json.loads(json.dumps(doc)), {}, sum(n for m in doc['mailles'] for _, n in m.get('coupes', []))
     for m in dessinees(neuf):
         cachees = {k for k in {s[0] for s in salles} if effacee(k.split('/')[0], nom, m['nom'])}      # une fois par rue : demandé pour chaque boutique, il relisait toutes les fiches à chaque fois, et l'essai T1056 dépassait dix minutes (T1230)
-        if (x := ouvrir_maille(m, b, [s for s in salles if len(s) < 3 or s[0] not in cachees])): neufs[m['nom']] = x
+        if (x := ouvrir_maille(m, b, [s for s in salles if len(s) < 3 or s[0] not in cachees], cachees)): neufs[m['nom']] = x
     if not neufs: return doc, b, 0
     with tempfile.TemporaryDirectory() as d: AN.ecrire(neuf, b, neufs, os.path.join(d, 'x')); doc, b = AN.lire(os.path.join(d, 'x'))
     n = sum(n for m in doc['mailles'] for _, n in m.get('coupes', [])) - avant; print('%s : %d triangles de murs cachés rangés pour les boutiques d\'un voisin (%s)' % (nom, n, ', '.join(neufs))); return doc, bytes(b), n
