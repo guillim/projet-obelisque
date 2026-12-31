@@ -11914,6 +11914,15 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - **Corrigé** : `villiers` peignait encore « Chez Gladinette » au lieu de « Chez Gladinas ».
 - **Écarts** : au-dessus des 75 % visés pour un premier paquet ; on n'entre pas dans le parc.
 - **Non vérifié** : iPhone, temps d'image réel.
+## 2026-12-31 — T1227 : réactions visibles, le cerveau autour du joueur
+
+- `shared/comportements/reactions.ts` (pur, déterministe, flux à soi) : nuance par rang, déclencheurs du joueur, repos, plafond de 3 réactions sociales par cause. `client/src/jeu/reactions.ts` l'alimente (joueur à pied, autres joueurs en ligne, voitures qui rasent un promeneur sur trois par pas, coups vus, explosions, fuite, protestation, reconnaissance) et écrit `reac*` dans la pose. `peds.ts` : un seul ajout, `PedGo.face`.
+- Mesuré par `t1227-jeu.test.ts` (quatre remontées d'une ligne de 36 passants, trois au pas, la dernière à 4,5 m/s ; 31 croisés à moins de 4 m) : coup d'œil 65 %, salut 6 %, épaule 23 %, sursaut 32 %, recul 3 %, protestation 3 %, rien du tout 23 % ; jamais plus de 2 réactions sociales à la fois. Sursauts et reculs viennent surtout du tour en courant.
+- Témoin : sans l'appel dans `stepNpcs`, les quatre essais de branchement concernés tombent.
+- `t345` : le témoin « sans coup il reste là » dépendait d'une flânerie tirée au sort, qu'un voisin qui se tourne vers moi décale ; placé à 2,4 m. `camion-sortie` : `enGeste` ajouté à son faux `foule`.
+- Non vérifié : aucun rendu (le corps vient de T1231), coût par image, iPhone, deux téléphones.
+
+Correctifs CI (PR #462) : `jeu/reactions` rangé dans la couche des domaines (aucun import à retourner) ; qui retourne s'asseoir ne reçoit plus de consigne de pieds des réactions (elle écrasait son demi-tour vers le siège, il ne s'asseyait jamais, t352), et ne réagit pas pendant l'assise.
 ## T1226 : pigeons de la place redessinés (31 décembre)
 
 - Avant : 24 triangles à facettes, 50 cm de long, ventre à 4,8 cm du sol sans pattes ni ombre, instance étirée × 2,7 en vol, saut de place au départ et à la pose.
@@ -11925,6 +11934,12 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - Non fait : temps d'image, essais de rendu, tout le vitest, iPhone.
 - Reprise du 31 décembre (PR 463, `t432` en échec : 221 528 pour 221 500 la nuit, 237 461 pour 237 400 à Noël). L'image comptée tenait 26 oiseaux légers, dont 15 au bout du fondu, à taille nulle : 1 230 triangles envoyés pour rien. Sous un centième de sa taille, un oiseau n'est plus envoyé ; les 82 et 306 triangles, la bascule et l'aspect ne changent pas. Après : 220 298 (marge 1 202) et 236 231 (marge 1 169), plafonds inchangés. Cette image ne tient aucun oiseau détaillé.
 - `caracteres-allure-t870` regardait la volée d'une caméra à 60 m, où les oiseaux ne sont plus envoyés : caméra à 30 m, mêmes bornes, volée dessinée exigée à chaque image ; l'essai échoue toujours si un oiseau repart d'ailleurs (0,87 m pour 0,6 permis).
+- Suite du 31 décembre, après la PR 463. **Objets par image** : vider `updateRanges` (nous, puis three après l'envoi) jette la mémoire du tableau, reprise au `push` suivant. Une plage permanente par tampon, `clearUpdateRanges` sans effet sur ces quatre tampons, seul `count` change : mêmes données envoyées. Dessin seul, `alloc-pigeons.test.ts` : 4,5 objets avec un maillage, 8,4 avec deux ; après, 0,5 et 0,4 (le banc lui-même).
+- **Fin de la suite à 5 m/s**, d'une image à l'autre à 60 Hz : hauteur 0,606 puis 0,115 m, ailes ouvertes 0,844 puis 0,190, chute sous la hauteur de départ 0,597 puis 0,024 m. Qui volette part aussitôt, de sa hauteur ; ailes, tangage et battement se rejoignent sur 5 % du vol.
+- Trouvé par le même essai et corrigé : la volée dérangée à l'instant où elle se pose repartait de sa vieille place près du joueur, un saut de 6,71 m ; 0,120 m au plus après.
+- À reprendre : la volée qui rentre de loin peut disparaître d'une image à l'autre (`client/src/densite.ts:126-127`).
+- À reprendre : à l'envol sur place, `atan2(0, 0)` tourne toute la volée plein est (`direct`, dans `volee` de `pigeons-dessin.ts`).
+- Limites : au départ, l'oiseau qui suivait en courant s'arrête d'un coup avant de monter (sa vitesse, pas sa place) ; un coup de bec en cours est coupé net.
 ## T1204 : seize lots d'essais sur GitHub (31 décembre)
 
 - **Fait.** `publication.yml` : `matrix.lot` de 1 à 16, et la commande lit le nombre par `strategy.job-total`, qui n'est donc écrit qu'une fois. `lots.test.mjs` rougit si un diviseur est recopié (`/7`) ou si la matrice saute un numéro (les deux essayés), et vérifie qu'un choix d'essais, même vide, reste entier dans 16 lots. Noms des contrôles exigés, permissions, `publier`, `durees`, `dependabot` inchangés ; aucun essai retiré.
@@ -11943,3 +11958,137 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - **Plusieurs PR ensemble** (calculé, non mesuré : file de 20 machines servie dans l'ordre, passages à 10 s d'écart, durées de lots mesurées ; le calcul retrouve à 8 à 12 s près les passages seuls). Fin de chaque passage, en secondes : 7 lots 369 / 369 / 384 ; 16 lots 186 à 191 / 301 / 403 à 407. La deuxième PR finit plus tôt qu'à sept, la troisième 20 s plus tard. Temps de machine des lots : 1911 s à 7, environ 2040 à 16.
 - **Sous 2 min : pas atteint** (3 min 15). Le plus long lot fait la durée : attente jusqu'à 22 s, mise en place jusqu'à 26 s, essais jusqu'à 172 s, puis 4 s de « Vérifications ». Les machines ne vont pas à la même vitesse : pour 496 s prévues par lot, 304 à 669 s mesurées (rapport médian par fichier de 0,73 à 1,44). Fichiers les plus longs : 86 à 91 s (`chute-avant`, `t1111-mobilier-partout-1`, `file-joueur`). Dix-huit lots au plus tiendraient, sans place pour une autre PR. Pour 90 s d'essais sur la machine la plus lente, il faudrait descendre d'environ 6950 à 4000 s de fichiers (calcul) et couper les fichiers de plus de 60 s (B1627).
 - **Non vérifié** : un vrai passage de PR (choix d'essais sur 16 lots, plusieurs PR à la fois), le travail `durees` après la fusion. Vitest entier local et essais de rendu non lancés.
+## T1231 : réactions visibles, le corps (31 décembre)
+
+Couche `personnages/reaction.ts` (ordre `REACTION`, 111,8), pilotée par `Pose.reac`, `reacT`, `reacD`, `reacVers`, `reacW`. Chaque grandeur suit un ressort amorti ; un poids général rend le corps en 0,15 s à un coup, une chute ou une étreinte. Les gestes de bras sont calculés une fois par profil, à partir de la poitrine mesurée sur le maillage, pour garder coudes et mains hors du buste.
+
+Mesuré sur cinq corps (trois de secours, deux du paquet) :
+
+- sursaut à mi-course : tête 67 ms, épaules 108, bras 154 à 158, jambes 242 ;
+- poignet plié ou tordu au plus de 1,36 rad (paumes), bras jamais dans l'ellipse du buste (1,37 au plus près, surface à 1) ;
+- vitesse ajoutée la plus grande 9,68 m/s, une main au passage d'empoigne à sursaut ; bornes de l'essai resserrées autour ;
+- retour : haut du corps à moins de 1e-6 m du témoin ; pieds de secours jusqu'à 0,45 mm, l'appui tenu de `pieds.ts` gardant sa place ;
+- aucun objet créé par image ; pose d'un corps du paquet, dans Node : 10,3 µs sans réaction, environ 14 avec ;
+- page : 4 999 019 à 5 007 985 octets (+8 966), +4,3 Ko compressée. Appels de dessin et triangles : la couche n'en ajoute pas, non mesurés.
+
+Sans la couche dans le registre, cinq essais sur huit tombent. Pièges : le paquet chargé habille tout le banc, il faut un banc à part pour les corps de secours ; une main tordue près de pi change de signe d'une image à l'autre, d'où une torsion partagée entre bras et avant-bras qui s'efface.
+
+Non fait : temps d'image en jeu (rien n'appelle encore la couche), vitest entier, étapes de rendu.
+
+## T1229 : les réactions entre PNJ
+
+Les trois lignes du tableau de `docs/domaines/comportements/reactions.md` (frôlement, groupe, regard suivi) et le salut rare. Règle dans `shared/comportements/reactions-entre.ts`, jeu dans `client/src/jeu/reactions-entre.ts` ; dans les fichiers partagés, deux champs de `Reac` (`entre`, `impose`), le plafond qui compte les réactions entre PNJ, et l'interposé qui tient sa place devant les témoins.
+
+Sursauts, promenade simulée à travers les 31 passants de `t1227-jeu.test.ts` (essai jetable, 26 à 29 croisés) : 0 % à 1,4, 2,5 et 3,4 m/s ; 37 % à 4,5 m/s ; 21 % à 6,2 m/s. Les 32 % mesurés avant venaient du seul tour couru (trois tours au pas : 0 %, un tour couru : 32 %). Aucun réglage changé ; B1635 pour le stick à fond.
+
+Fréquence entre PNJ (essai jetable, 10 minutes simulées, joueur posé en quatre points) : 3,5 passants à moins de 25 m en moyenne ; 16 épaules, 2 coups d'œil, 1 paumes, 1 protestation, 0 salut.
+
+Coût : au plus 7 passants par pas cherchent une rencontre parmi 42 ; aucun objet créé (jauge d'allocation sur `pasEntre`). Aucun appel de dessin ni triangle ajouté.
+Page : 5 023 384 à 5 027 922 octets (+4 538), +1 874 compressés (gzip -9).
+
+Non fait : vitest entier, essais de rendu, temps d'image, iPhone ; l'image des gestes entre PNJ n'a pas été regardée dans le jeu.
+## T1228 : réactions visibles dans les foules (31 décembre)
+
+- Cerveau de T1227 réemployé (`Sujet.masque` restreint les genres) sur les personnages complets de la foule (24) et les gens des vitrines ; plafond de trois commun avec les promeneurs.
+- Pieds par `humeur` (orientation) et un écart à la place, repris par `stepCrowd` ; enfant saisi : un pas vers l'adulte, freiné par le retour (court).
+- Corps : un assis garde bassin et jambes (mesuré < 2 mm), tête et buste réagissent.
+- `humeur(c)` allouait un contexte de fermeture à chaque appel (22 objets par pas de foule au profileur) : corrigé.
+- Vu : une sonde (debout et assis, caméra du jeu, rendu logiciel). Non fait : essais de rendu, temps d'image, vitest complet, iPhone.
+
+## T1230 : empoignade, des mains qui tiennent (31 décembre)
+
+- Couche `personnages/empoignade.ts` : chaque corps laisse ses épaules et ses avant-bras dans le monde, l'autre les vise par IK ; le buste avance en boucle fermée de ce qui manque au bras le plus loin. Première version : poings à 0,34 à 0,55 m des épaules, les corps s'arrêtant à 0,8 m.
+- Mesuré pendant la tenue, 7 paires (3 de repli, 4 du paquet) : creux du poing à l'articulation 0,141 m au pire (cible 0,077), sans le lien 0,146 à 0,313 ; bras à l'axe du tronc 0,136 m au moins ; têtes 0,22 à 0,35 m.
+- Réglage repris après capture (petite face à un grand, qui se couchait sur sa poitrine) : moins de buste, plus de bassin ; 1 cm de précision en moins, seuil d'essai passé de 0,14 à 0,145.
+- Vérifié en cassant : montée des mains instantanée, lien coupé, fuite sans effet, réaction non écrite dans la pose : un essai échoue à chaque fois. L'essai du cerveau aux os lisait d'abord la meilleure image et ne voyait pas le lien coupé ; il lit la pire.
+- B1631 : reculer jouait déjà la foulée à l'envers ; reste le pas de côté.
+- Page : 5 031 545 à 5 035 226 octets (+3 681), +752 compressés (gzip -9). Aucun appel de dessin, triangle ni attribut ; aucun objet créé par image (jauge).
+- Vu : approche, prise, bourrade à une caméra de jeu approchée et de près, trois paires, rendu logiciel, corps menés par une horloge de capture. Non fait : vitest entier, essais de rendu, temps d'image, iPhone, deux téléphones.
+
+## T1227 à T1230 : corrections de la revue (31 décembre)
+
+- Un joueur immobile était rejoint puis pris à partie : le temps « planté » ne regardait que la distance et la lenteur. `Reac.venu` retient qui est venu vers qui. Essai, 36 passants venus à un joueur immobile : 1 empoignade et 3 avec geste d'humeur avant, 0 et 0 après (la revue comptait 7 bousculades sur 28, à 1 m de l'arrêt).
+- Boucle contre une personne debout de la foule : 6 reculs et 6 chasses en 90 s avant, 1 et 1 après. `averti` compte les étapes jouées (0 à 3), oubliées après 5 s à plus de 3 m (avant : décroissance lente, effacée dès 6 m).
+- Abri et étreinte passés dans `occupe` ; les réactions entre PNJ comptent la liste partagée ; la voiture d'un autre joueur rase avec sa vraie vitesse (`rvx`, `rvy`), sans rien ajouter au réseau.
+- Essais qui supposaient qu'un joueur immobile provoquait (`t1227`, `t1227-jeu`, `t1230`) : la cause fait désormais le dernier pas. Venir de loin fait encore s'écarter le passant, comme avant.
+- CI : `t242-pnj` et `camion-sortie` remplaçaient `jeu/calins` sans `posing` ; table vraie ajoutée aux deux bouchons.
+- Seconde revue : une vitesse subie (stick lâché, sans engin) n'est plus donnée au cerveau (12 passants jovials ou grincheux touchés : 11 plaintes avant, 0 après) ; le temps planté demande 0,2 m faits vers la personne (pas de 0,1 m vers un bagarreur venu : il empoignait, plus rien ; 0,35 m : toujours). Essai du plafond : deux groupes de passants à part, il tombe sans la liste partagée.
+
+## T1230 : tête sculptée du héros dans le jeu (31 décembre)
+
+- **Source** : la maquette approuvée (ICT-FaceKit, MIT ; peau, yeux, cheveux, barbe et personne inventée par nos scripts). Chaîne dans `tools/humans/tete/`, règles dans `docs/domaines/personnages/tete.md`.
+- **Fichiers livrés** : `v1-h1-tete.txt` 201 915 caractères (3 313 sommets, 1 068 mobiles, cinq formes, brins à 5 points ou moins), deux cartes ASTC 512 px de 314 136 caractères et 235 280 octets chacune sur la carte graphique. Page 4 991 426 → 5 015 599 octets, reçu du paquet 9 977 026 → 10 807 213, carte graphique du paquet 6 291 840 → 6 762 400. Programmes 124 → 127, 4 105 965 → 4 232 784 caractères (plafonds relevés à 127 et 4 300 000).
+- **Paliers comparés** à poses identiques (banc hors jeu, densité 2, triangles de l'image entière, de près puis à la caméra du jeu ; maquette approuvée : 477 165 et 176 991) :
+
+| palier | brins cheveux / barbe / sourcils | points par brin | de près | caméra du jeu | caractères | carte graphique |
+|---|---|---|---|---|---|---|
+| 1 | 2 400 / 1 500 / 260 | 6 | 46 517 | 13 889 | 1 698 607 | 1 048 608 |
+| 2 | 1 800 / 1 000 / 160 | 5 | 33 266 | 11 688 | 1 250 219 | 759 584 |
+| 3, livré | 1 300 / 700 / 120 | 5 | 27 298 | 11 016 | 830 187 | 470 560 |
+| 4 | 700 / 300 / 60 | 4 | 17 767 | 9 476 | 490 443 | 262 176 |
+
+- **Où la perte se voit** : au palier 4, de près. Les brins à 4 points se brisent en segments droits au sommet du crâne, la mèche du front fait des marches, le bord des cheveux devient net. À la caméra du jeu, les quatre se valent. Écart voulu avec la maquette, de près : peau moins orange.
+- **Mini-mesure** (rendu logiciel, 6 paires, A = `fd94b8459`) : `t1161-dos` −1,1 %, `visage` −3,7 %, `t1161-pres` −6,5 %, `t1161-six` +3,2 %. Première version ; la version livrée est plus bas.
+- **Appels / triangles** avant → après : `t1161-dos` 60 / 100 283 → 61 / 101 882 ; `t1161-pres` 56 / 97 865 → 57 / 109 642 ; `t1161-six` 62 / 151 808 → 63 / 158 204 ; `visage` 95 / 135 270 → 96 / 154 023.
+- **Pièges** : la frange d'or du corps blanchissait la barbe contre le soleil (`BORD_POIL`) ; le trait entre les dents venait du vide derrière elles (ruban de fond couleur dent) ; un bord de coque plein dessine un casque sur le front, un bord effilé partout laisse les mèches des côtés en peigne : seul le front s'effile.
+- **Essais** : `tete-heros.test.ts` (15), vus en échec sans la marge, avec un programme par visage, avec l'ombre portée, sans `SANS_TETE`, avec la tête donnée au passant, avec l'expression gardée au loin.
+- **Passe de finition, le même jour** : bord de la barbe rongé par du bruit et brins épars, sourcils plus clairs et plus fins, raie et tempes réchauffées, dents sans bleu et molaires dans l'ombre (tache grise de la surprise), raccord de teinte à la nuque, ombre nette du nez calculée au sommet par deux coupes (`nez`), sans passe ni programme de plus. Mêmes triangles ; fichiers 830 187 → 830 087 octets ; reçu du paquet 10 807 113 ; 127 programmes, 4 237 535 caractères ; page 5 032 481 octets, `main` compris.
+- **Mini-mesure finale** (6 paires, A = `fd94b8459`, B = la passe de finition avec `main` à `5b891f1ff`) : `visage` −2,9 %, `t1161-dos` −3,9 %, `t1161-pres` +2,8 %, `t1161-six` +4,9 %. A n'avait pas les pigeons, câlins, moteurs et explosions arrivés sur `main` entre-temps (T1210, T1220 à T1226) : leur coût ou leur gain est compté ici avec la tête, sans qu'on sache dans quel sens. `main` à `766836e42` (T1240, relief par lieu, qu'aucun lieu livré n'utilise) est entré après la mesure.
+- **Refaite contre `main` sans la tête** (A = `766836e42`, B = `cd63f0f26`, 6 paires) : `visage` +4,0 %, `t1161-dos` +1,6 %, `t1161-pres` +0,4 %, `t1161-six` +1,0 %. C'est la mesure qui compte : seule la tête sépare les deux pages. À 6 paires, le bruit d'une page contre elle-même atteint plusieurs points (en-tête de `ab.mjs`).
+- **`regression`** (accord du propriétaire, un passage, contre `5b891f1ff`) : aucun écart de netteté, de couleur ni d'exposition sur les six vues. L'essai tire le profil et la couleur du joueur au hasard à graine fixe, et les objets créés en plus décalent le tirage : il compare donc deux joueurs différents et ne montre pas la nouvelle tête. Refait à part sur cinq de ces vues avec le même joueur h1 et la même couleur : 602 à 627 pixels changent, tous dans les 26 x 31 de la tête, rien ailleurs. Vue oblique (`766836e42` contre `cd63f0f26`) : 6 pixels, la tête du joueur, que l'essai range au bord de la carte.
+- **Non fait** : iPhone, `multi`, vitest entier, étreinte et coup regardés image par image de près, conducteur en voiture, dissolution regardée dans le jeu.
+## T1205 : un lot dont le choix des essais échoue rougit (31 décembre)
+
+- **Défaut (B1629, lu dans le code, jamais observé).** Chaque lot d'une PR choisit seul les essais ; `selection()` rendait « tout » à la moindre erreur. Un raté dans un seul lot lui faisait partager une autre liste que les quinze autres.
+- **Fait.** `selectionDuLot` (`selection.mjs`) : deux reprises (1 puis 2 s), puis une erreur ; `check.mjs` avec `--lot` et `--selection` sort en code 1 avant vitest. `selection()` (une seule machine, `node test/selection.mjs`) lance toujours tout.
+- **Les « tout » voulus** de `choisir()` ne dépendent que du contenu des arbres comparés. « Aucun changement lu » demande un `git diff` réussi et vide : un échec ou un arrêt de Git lève une exception (`execFileSync`).
+- **Autres replis relus** (`check.mjs`, `lots.mjs`) : rien à corriger. `lireDurees` : un fichier illisible à la lecture lève ; le `catch` ne couvre qu'un contenu invalide, le même pour tous les lots (l'archive abîmée fait échouer `unzip`, donc reprises puis arrêt). Le `catch` de `git` dans `check.mjs` ne sert qu'à l'empreinte de `--resume`.
+- **Vérifié.** `selection`, `lots`, `outils-essais`, `garde-base` : 122 essais verts ; les trois nouveaux rougissent sans la reprise et l'arrêt, celui de la commande aussi sans le seul branchement de `check.mjs`. Lot avec `--selection=pas-une-base` : rouge en 3,3 s, sans vitest. Types et `docs.mjs` verts.
+- **Non vérifié** : un raté passager réel sur GitHub ; vitest entier (GitHub) et essais de rendu non lancés.
+
+## T1240 : relief par lieu, repris de la PR 308 (31 décembre)
+
+- **Origine** : idée, format de grille et premier code d'OrqueStoique21 (T630, commit `35c96244c`, PR 308). Repris à la main sur `main`, sans fusion. Rien du commit suivant (T631 : métro, grille du marcheur lointain) ni de la spécification du quartier.
+- **Décisions du propriétaire (31 déc.)** : repartir de `main` ; pas de métro pour l'instant, on arrivera à la Butte par la carte, les rues viendront plus tard. **Police de la Butte (plaquage et menottes) : acceptée telle qu'écrite dans la spécification de la PR 308, sans limite ajoutée.** À inscrire dans `docs/regles/strictes.md` par la PR qui la construira ; ce n'est pas fait ici.
+- **Écarts avec T630** : le stade de Noël garde sa ligne dans `groundAt` (T630 le passait par la liste des reliefs) et le ruban du Grand Prix aussi ; tous deux passent avant un relief de lieu. Une grille abîmée est refusée dès la lecture du paquet : levée à l'ouverture, l'erreur tombait dans la boucle d'image. Détail : `docs/lieux/moteur.md`, « Relief in a zone ».
+- **Serveur** : il n'appelle pas `groundAt` et ne relaie aucune hauteur ; rien à redéployer. Chaque téléphone lit la même grille du même paquet.
+- **Mesure de `groundAt` sans relief** (node, 300 000 points tirés au sort, 15 passes, 4 lancements alternés sous verrou) : médiane 138,6 à 146,1 ns avant, 137,7 à 143,5 ns après ; minimum 118,5 à 121,2 puis 118,4 à 119,9. Écart sous le bruit. Empreinte des 900 000 valeurs (`groundAt` nu, puis `groundAt` et `reliefEn` avec ruban et stade posés) identique bit à bit.
+- **Essai** `relief-zone.test.ts` (8). Rouge sans chacun des branchements : ligne de `groundAt` 5 échecs, pose à l'ouverture 6, retrait à la fermeture 2, `reliefEn` 2, champ du paquet 1, contrôle du paquet 1.
+
+### Lecteurs du sol et relief de lieu (code lu, rien regardé à l'écran)
+
+Suivent déjà : personnes, foule et leurs ombres rondes, enfants, caméra à pied (`reliefEn`), roues et caisse des voitures qui roulent, débris, effets, ballons. Ignorent encore, en tout ou partie :
+
+- **Ombres du soleil** : la boîte d'ombre reste centrée à la hauteur 0 (`decor/ciel.ts:228`) ; en haut d'une butte, on en sort.
+- **Voitures** : ombre portée posée à plat (`cars.ts:1136`) ; hauteur des roues d'une voiture garée retenue une fois (`cars.ts:1082`), donc fausse si elle est dessinée avant l'ouverture du lieu ; caméra de conduite sans `reliefEn` (`jeu/rendu.ts:350`).
+- **Assombrissement au pied des murs** (`contact.ts:33`) : hauteur absolue, rien ne s'assombrit en haut.
+- **Corps couché, câlin au sol** (`personnages/calin.ts:200`) : une seule hauteur, à plat sur une pente.
+- **Hauteurs absolues** : `z` des solides, règles de caméra (`decor/devant.ts`) et maillages, arbres, façades lointaines du paquet portent eux-mêmes leur hauteur. La vue (`sightBlocked`) est en deux dimensions : une butte ne cache personne.
+- **Vue lointaine** : un joueur dans un lieu non ouvert sur mon téléphone est dessiné à la hauteur 0.
+- **Vitesse** : `shared/pentes.ts` est un système à part ; la pente d'un lieu ne freine ni ne pousse. Foule des concerts : non vérifiée.
+
+### Se téléporter dans un lieu sans rue, à 2 850 m : non, pas aujourd'hui (code lu, rien lancé)
+
+- **Le trajet, lui, le permettrait.** La carte accepte un point dans tout lieu ouvert (`jeu/teleport-plan.ts:41`) ; `allerZones` ferme tout puis charge le lieu visé (`jeu/zones.ts:126`), seul si aucune porte n'est en vue (`jeu/attente-lieu.ts:7`) ; le lieu visé passe outre la distance à sa porte (`zones/zones.ts:852`, `:880`) et s'ouvre (`:912`). 2 850 m tiennent sous `BORNE_M` (3 500, `shared/zones.ts:16`) ; le serveur admet toute aire du catalogue (`server/index.ts:57`).
+- **Le catalogue ne sait pas dire « sans rue ».** Tout lieu a une porte ; sans `parent`, il est rattaché à la place (`PARENT` -1, `shared/zones.ts:286`) ; le contrôle refuse alors une barrière (`client/test/lieu/chaine.mjs:72`), et des lisses ou une grille lèveraient une vraie porte de la place. S'il cache la place « sans murs », `auFond` lit `zones[-1]` et lève une erreur (`zones/zones.ts:431`).
+- **À changer** : une marque explicite (par exemple `isolee`) dans `ZoneCat`, la fiche et `lieu.py` ; pas de porte dans `PORTES`, `PARENT` et `NIVEAU` ; `chaine.mjs` qui l'accepte ; `auFond` qui tient la place pour cachée ; puis `proto` du lieu et `ZONES_PROTO` relevés, et le serveur redéployé à la main avant la page.
+
+Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire).
+
+## T1241 : un lieu sans rue, joint par la carte seulement (31 décembre)
+
+- **Demande (propriétaire, 31 déc.)** : pas de métro vers la Butte, on se téléporte depuis la carte ; les rues viendront plus tard. Essais avec un lieu factice en (445 ; 2 809), aucun lieu réel ajouté, catalogue généré et paquets inchangés.
+- **Marque `sansRue`** : `PORTES` garde la ligne du lieu (les rangs suivent `ZONES`), avec `a` = -2 : `porteEntre` ne la trouve jamais. `NIVEAU` 2. `isole()` dans `zones/zones.ts` tient la place hors de l'image. Le trajet (`allerZones`, `chargerZonesDe`) n'a pas bougé.
+- **Constat de T1240 corrigé** : `auFond` n'aurait pas levé d'erreur sans parent (`sansMurs` est faux sans `parent`) ; le vrai défaut était la place restée dessinée là-bas. Le refus de `chaine.mjs` et le rattachement à la place étaient exacts.
+- **Relief depuis la fiche (B1645, clos)** : `paquet.relief` nomme un fichier de hauteurs, contrôlé par `fiches.relief`, écrit dans `sim.relief` par `zones.py`. Aucun paquet n'a été bâti de bout en bout avec cette clé (aucun lieu ne l'a) : lecture et contrôle essayés en Python, l'écriture tient en une ligne.
+- **Grille des marcheurs** : 47,8 ms (pire 61,5) de reconstruction pour le lieu factice, au-delà des 4 ms : les lisses de la rue Royale étaient recopiées dans chaque case. Une liste commune à toutes les cases vides : 0,84 ms (pire 5,0). Node, médiane de 35, jamais mesuré sur un téléphone. Contenu et ordre identiques : 48 lieux avec leurs 25 034 solides, 5 967 233 points comparés, 0 écart.
+- **Serveur** : un lieu réel de ce genre exige de relever `ZONES_PROTO` et de redéployer avant la page (`docs/lieux/moteur.md`). Pas fait ici.
+- **Essais** : `t1241-sans-rue.test.mjs` (8) ; `essai_calculs.py sansrue`. Rouges : le lieu sans la marque 5 sur 8 ; `auFond` sans `isole` 2 ; ancienne grille 1 ; lisses oubliées des cases occupées 1.
+- **Non vu** : rien regardé à l'écran ; l'horizon, le ciel et la carte dessinée à cette distance restent à voir avec `butte`. Le fond de ville de la carte est à refaire avec le lieu (`tools/map/carte.py`).
+
+Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire), `multi`.
+
+## T1227 à T1231 (réactions) : clôture avant fusion (31 décembre)
+
+- Fusion acceptée par le propriétaire avec l'empoignade réservée aux passants ; l'empoignade du joueur est B1636. Lignes archivées (`PLAN-archive.md`, « Tâches terminées »), avec une précision après le numéro : T1230 et T1231 ont aussi été pris par les têtes (PR 466).
+- Non essayé : les essais de rendu (`npm run check`, `regression`, `multi`, `perf`), le mouvement jugé à l'œil depuis les derniers correctifs, deux téléphones, iPhone. Le temps d'image des réactions en jeu n'est pas mesuré.

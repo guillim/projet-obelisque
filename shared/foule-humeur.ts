@@ -26,8 +26,10 @@ const etats = new WeakMap<Crowd, Humeur>();
 export function humeur(c: Crowd): Humeur {
   let e = etats.get(c);
   if (!e) {
-    const f = () => new Float32Array(c.n);
-    e = { h0: c.h.slice(), l0: c.loop.slice(), x: f(), y: f(), v: f(), ph: f(), pas: f(), hp: f(), tp: f(), att: f(), vu: f(), hb: f() };
+    // la taille en argument : une fermeture sur `c` ferait allouer un contexte à chaque appel
+    const f = (taille: number) => new Float32Array(taille);
+    const n = c.n;
+    e = { h0: c.h.slice(), l0: c.loop.slice(), x: f(n), y: f(n), v: f(n), ph: f(n), pas: f(n), hp: f(n), tp: f(n), att: f(n), vu: f(n), hb: f(n) };
     for (let i = 0; i < c.n; i++) { e.x[i] = specX(c, i); e.y[i] = specY(c, i); }
     etats.set(c, e);
   }

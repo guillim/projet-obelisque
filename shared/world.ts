@@ -5,6 +5,7 @@
 // (© les contributeurs d'OpenStreetMap, ODbL). Ce fichier-ci n'ajoute que ce que la donnée ne contient pas : voies de jeu,
 // ligne de départ, zones de promenade. Mobilier urbain : shared/furniture-data.ts (tools/map/furniture.py).
 import * as det from './maths';
+import { RELIEFS, poserReliefNomme, reliefDeGrille, reliefIci, retirerRelief } from './relief';
 import { AIRES, PLACE, dansZone, desinscrire, inscrire, revAires, trottoirZone, zoneOuverte, type ZoneSim, voituresPres } from './zones';
 import { OSM_BALUSTRADES, OSM_BLOCKS, OSM_FOUNTAINS, OSM_ISLAND, OSM_ISLETS, OSM_LAMPS, OSM_PAVILIONS, OSM_PLAZA, OSM_REF, OSM_ROADS, OSM_ROSTRAL, OSM_SIGNALS } from './map-data';
 import { PARIS_DIR_ISLETS } from './marks-data';
@@ -122,8 +123,12 @@ export const DIR_ISLETS: [number, number][][] = PARIS_DIR_ISLETS.filter(p => {
 let relief: ((x: number, y: number) => number) | null = null;
 /** Relief au-delà du mur est (les buttes de neige du stade des Tuileries, monde de Noël ; null : aucun). Posé par le client, jamais par un serveur ni un test de la place. */
 export const poserRelief = (f: typeof relief): void => { relief = f; };
-/** Le même, nul ailleurs : ce que la caméra ajoute à sa hauteur. */
-export const reliefEn = (x: number, y: number): number => (relief !== null && x > 106.5 ? relief(x, y) : 0);
+/** Le même, ou celui d'un lieu ouvert (T1240, relief.ts), nul ailleurs : ce que la caméra ajoute à sa hauteur. */
+export const reliefEn = (x: number, y: number): number => {
+  if (relief !== null && x > 106.5) return relief(x, y);
+  if (RELIEFS.length === 0) return 0;
+  const h = reliefIci(x, y); return h === h ? h : 0;
+};
 /** Monde de Noël : la patinoire est de niveau avec le terre-plein, même là où elle déborde sur la chaussée (shared/noel.ts). */
 let glace: ((x: number, y: number) => boolean) | null = null;
 export const poserGlace = (f: typeof glace): void => { glace = f; };
@@ -133,6 +138,8 @@ export const poserRuban = (h: number): void => { ruban = h; };
 export function groundAt(x: number, y: number): number {
   if (ruban > 0 && x < -440) return ruban;
   if (relief !== null && x > 106.5) return relief(x, y);
+  // T1240 : le relief d'un lieu ouvert remplace le sol sur toute sa grille, trottoirs compris (NaN : hors de toute grille)
+  if (RELIEFS.length !== 0) { const h = reliefIci(x, y); if (h === h) return h; }
   if (glace !== null && glace(x, y)) return SLAB_H;
   const s = surfaceAt(x, y);
   if (s === 'island' || s === 'block' || s === 'walk') return SLAB_H;
@@ -737,6 +744,8 @@ export const SOLIDS: SolidShape[] = [...STATICS.map(s => ({ ...s, z: staticZ(s) 
 // c'est déjà fait. Le client n'appelle `fermerZone` ni avec son joueur ni avec rien de mobile dans la zone (T195, zones/cycle.ts).
 export function ouvrirZone(z: ZoneSim, porte: number): void {
   if (zoneOuverte(z.nom)) return;
+  // T1240 : une grille abîmée lève ici, avant que rien ne soit posé
+  if (z.relief) poserReliefNomme(reliefDeGrille(z.nom, z.relief));
   inscrire(z); for (const b of z.solides) {
     // T192 : tout entier au-delà de la place dans une zone à pied : aucune voiture ne peut l'atteindre (car.ts l'ignore)
     if (z.pietons) { const e = b.kind === 'circle' ? b.r : b.hw + b.hh; if ((Math.abs(b.x) - e > WORLD.halfW || Math.abs(b.y) - e > WORLD.halfH) && !voituresPres(b.x, b.y, e)) b.horsVoitures = true; }
@@ -747,7 +756,7 @@ export function ouvrirZone(z: ZoneSim, porte: number): void {
   if (porte === -1) GRILLE.cible = 1; else if (porte >= 0) PORTE_MIN[porte] = 1;   // T381 : entre deux zones (-2), rien à lever ici
 }
 export function fermerZone(nom: string, porte: number): void {
-  const z = desinscrire(nom);
+  const z = desinscrire(nom); retirerRelief(nom);
   // la grille se referme pour la simulation dans le pas (son aire vient de partir) ; les vantaux reviennent en 1,2 s à l'image
   if (porte === -1) { GRILLE.cible = 0; poserGrille(false); } else if (porte >= 0) PORTE_MIN[porte] = 0;
   if (!z) return;
@@ -805,8 +814,6 @@ export function fixeContre(x: number, y: number, r: number): boolean {
 // celle de la place (`gridI`, `gridJ` : cases ajoutées à l'ouest et au sud), dont les cases ne bougent pas ; refaite quand une zone s'ouvre ou se ferme (dans le pas de
 // simulation qui suit, pas dans le chantier de la zone : durée dans docs/lieux/moteur.md).
 const GRID_C = 4, GRID_OX = WORLD.halfW + 40, GRID_OY = WORLD.halfH + 40, GRID_W0 = Math.ceil(2 * GRID_OX / GRID_C), GRID_H0 = Math.ceil(2 * GRID_OY / GRID_C);
-/** Case sans rien, la même partout : loin de la place la grille en a des dizaines de milliers. */
-const VIDE: number[] = [];
 /** Cases à portée d'un bassin : ailleurs `ecartBassin` répond sans rien parcourir (B1091). */
 export const mouillees = new Set<readonly number[]>();
 let grid: number[][] = [], gridN = -1, gridA = -1, GRID_W = GRID_W0, GRID_H = GRID_H0, gridI = 0, gridJ = 0, gridFin: StaticShape | undefined;
@@ -818,13 +825,17 @@ function buildGrid(): void {
     gridI = Math.max(gridI, Math.ceil((halfX(b) + 40 - b.x - GRID_OX) / GRID_C)); gridJ = Math.max(gridJ, Math.ceil((halfY(b) + 40 - b.y - GRID_OY) / GRID_C));
   }
   GRID_W += gridI; GRID_H += gridJ; const ox = GRID_OX + gridI * GRID_C, oy = GRID_OY + gridJ * GRID_C;
-  grid = new Array<number[]>(GRID_W * GRID_H).fill(VIDE); mouillees.clear(); gridN = revSolides(); gridA = revAires(); gridFin = STATICS[STATICS.length - 1];
+  // T1241 : une case qu'aucun objet à elle ne touche garde la liste `commune` (les lisses, ou rien), la même partout : loin de la place la grille
+  // en a des dizaines de milliers. `prises` : les cases qui ont leur liste. Contenu et ordre sont ceux d'une liste par case.
+  const commune: number[] = [], prises: number[][] = [];
+  grid = new Array<number[]>(GRID_W * GRID_H).fill(commune); mouillees.clear(); gridN = revSolides(); gridA = revAires(); gridFin = STATICS[STATICS.length - 1];
   for (let i = 0; i < STATICS.length; i++) {
-    const sh = STATICS[i], all = sh.tag === 'ouv-lisse', e = PORTEE + 1e-3;
+    const sh = STATICS[i], e = PORTEE + 1e-3;
+    if (sh.tag === 'ouv-lisse') { commune.push(i); for (const l of prises) l.push(i); continue; }
     const hw = sh.kind === 'circle' ? sh.r : halfX(sh), hh = sh.kind === 'circle' ? sh.r : halfY(sh);
-    const ax = all ? 0 : Math.max(0, Math.floor((sh.x - hw - e + ox) / GRID_C)), bx = all ? GRID_W - 1 : Math.min(GRID_W - 1, Math.floor((sh.x + hw + e + ox) / GRID_C));
-    const ay = all ? 0 : Math.max(0, Math.floor((sh.y - hh - e + oy) / GRID_C)), by = all ? GRID_H - 1 : Math.min(GRID_H - 1, Math.floor((sh.y + hh + e + oy) / GRID_C));
-    for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) { const k = y * GRID_W + x; if (grid[k] === VIDE) grid[k] = [i]; else grid[k].push(i); if (sh.tag === BASSIN) mouillees.add(grid[k]); }
+    const ax = Math.max(0, Math.floor((sh.x - hw - e + ox) / GRID_C)), bx = Math.min(GRID_W - 1, Math.floor((sh.x + hw + e + ox) / GRID_C));
+    const ay = Math.max(0, Math.floor((sh.y - hh - e + oy) / GRID_C)), by = Math.min(GRID_H - 1, Math.floor((sh.y + hh + e + oy) / GRID_C));
+    for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) { const k = y * GRID_W + x; if (grid[k] === commune) prises.push(grid[k] = [...commune, i]); else grid[k].push(i); if (sh.tag === BASSIN) mouillees.add(grid[k]); }
   }
 }
 

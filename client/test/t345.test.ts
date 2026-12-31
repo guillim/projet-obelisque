@@ -232,8 +232,10 @@ describe('5. le peureux acculé', () => {
 describe('6. le branchement dans le pas de jeu', () => {
   it('témoins : après mon coup, qui l\'a vu s\'écarte (temoinsPas)', () => {
     // témoin : sans coup il reste là
-    moiA(ICI.x, ICI.y); poser(0, ICI.x + 1, ICI.y); poser(1, ICI.x, ICI.y + 1.8);
-    duree(3); expect(ecartMoi(1)).toBeLessThan(2.2);
+    // T1227 : le témoin est à 2,4 m (au-delà de 2,2 m il ne s'écarte pas de moi de lui-même) : à 1,8 m il s'écartait puis flânait au
+    // hasard, et un voisin qui se tourne vers moi décale ce tirage
+    moiA(ICI.x, ICI.y); poser(0, ICI.x + 1, ICI.y); poser(1, ICI.x, ICI.y + 2.4);
+    duree(3); expect(ecartMoi(1)).toBeLessThan(2.6);
     poser(1, ICI.x, ICI.y + 1.8);
     receivePunch(K_ME, 0, 1, 1, 0, 0);
     duree(3); expect(ecartMoi(1)).toBeGreaterThan(2.8);

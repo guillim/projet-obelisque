@@ -1,7 +1,7 @@
 """Fiches des lieux (T362, docs/lieux/fiche.md) : lecture, catalogue généré (shared/lieux/) et empreinte des paquets.
 
 LIEUX_RACINE (variable d'environnement) : un autre arbre de travail que le dépôt, pour essayer un lieu sans le mettre dans le jeu."""
-import ast, base64, glob, hashlib, json, os, re, subprocess, time, zlib
+import ast, base64, glob, hashlib, json, math, os, re, subprocess, time, zlib
 
 DEPOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 RACINE = os.path.abspath(os.environ.get('LIEUX_RACINE') or DEPOT)
@@ -232,6 +232,10 @@ def _js(v):
     return json.dumps(v, ensure_ascii=False, separators=(', ', ': '))
 
 
+# T1241 : ce qu'un lieu sans rue ne déclare pas (la même liste que client/test/lieu/chaine.mjs)
+RELIE = ('parent', 'liens', 'carrefour', 'repli', 'sansPlace', 'retourA', 'cedeA', 'prendA', 'rasante', 'aCote')
+
+
 def verifier_chaine(tous):
     """T381 : une fiche dont `catalogue.parent` nomme un autre lieu s'ouvre derrière lui (docs/domaines/zones.md, « Chained zones »)."""
     rangs = [f['rang'] for f in tous.values()]
@@ -251,12 +255,20 @@ def verifier_chaine(tous):
             if a == p or tous[a]['catalogue'].get('parent') == nom: paire.append(None)
             if len(set(paire)) < len(paire): raise SystemExit("%s : plus d'une porte avec %s : la première sans `nom`, chacune des autres avec le sien" % (nom, a))
             if abs(l['nx'] ** 2 + l['ny'] ** 2 - 1) > 1e-4: raise SystemExit('%s : lien vers %s : direction non normée' % (nom, a))
+            if tous[a]['catalogue'].get('sansRue'): raise SystemExit('%s : lien vers %s, un lieu sans rue' % (nom, a))
             if not f.get('horsJeu') and tous[a].get('horsJeu'): raise SystemExit('%s : lien vers %s, qui est hors du jeu' % (nom, a))
         # T582 : le carrefour, voisines qui chargent ensemble (une voisine pas encore construite est permise)
         g = c.get('carrefour', [])
         if not isinstance(g, list) or len(g) > 4 or len(set(g)) < len(g) or nom in g or not all(isinstance(x, str) for x in g):
             raise SystemExit('%s : `carrefour` est une liste de 4 noms de lieux voisins au plus : %s' % (nom, g))
+        if c.get('fermeture') == 'aucune' and not c.get('sansRue'): raise SystemExit('%s : `fermeture` "aucune" : seulement pour un lieu sans rue (`sansRue`)' % nom)
+        if c.get('sansRue'):                                                        # T1241 : on n'y vient que par un saut depuis la carte
+            trop = [k for k in RELIE if k in c]
+            if trop: raise SystemExit('%s : lieu sans rue : à retirer du catalogue : %s' % (nom, ', '.join(trop)))
+            if c['fermeture'] != 'aucune' or c['porte'] != -2: raise SystemExit('%s : lieu sans rue : `fermeture` "aucune" et `porte` -2' % nom)
+            continue
         if p is None: continue
+        if p in tous and tous[p]['catalogue'].get('sansRue'): raise SystemExit('%s : son parent %s est un lieu sans rue' % (nom, p))
         if p not in tous: raise SystemExit('%s : parent inconnu : %s' % (nom, p))
         if f['rang'] <= tous[p]['rang']: raise SystemExit('%s : `rang` doit suivre celui de son parent %s (%d)' % (nom, p, tous[p]['rang']))
         if c.get('fermeture') != 'barriere' or c.get('porte') != -2: raise SystemExit('%s : derrière un parent, `fermeture` "barriere" et `porte` -2' % nom)
@@ -300,9 +312,30 @@ def generer():
         if n not in ('index', 'metiers') and n not in tous: os.remove(f)
 
 
+def relief(nom, fiche):
+    """T1241 (B1645) : la grille de hauteurs que `paquet.relief` nomme (fichier JSON du dossier du lieu, docs/lieux/fiche.md), contrôlée, à écrire
+    telle quelle dans `sim.relief` ; None sans cette clé."""
+    f = fiche['paquet'].get('relief')
+    if f is None: return None
+    if not isinstance(f, str) or not re.fullmatch(r'[A-Za-z0-9_-]+\.json', f): raise SystemExit('%s : `paquet.relief` nomme un fichier .json du dossier du lieu : %s' % (nom, f))
+    chemin = os.path.join(LIEUX, nom, f)
+    if not os.path.exists(chemin): raise SystemExit('%s : relief : %s manque' % (nom, os.path.relpath(chemin, RACINE)))
+    g = json.load(open(chemin, encoding='utf-8')); nombre = lambda v: type(v) in (int, float) and math.isfinite(v)
+    if not isinstance(g, dict) or set(g) - {'//'} != {'x0', 'y0', 'pas', 'nx', 'ny', 'cap', 'z'}: raise SystemExit('%s : relief : %s a les champs x0, y0, pas, nx, ny, cap, z' % (nom, f))
+    if not all(nombre(g[k]) for k in ('x0', 'y0', 'cap', 'pas')) or g['pas'] <= 0 or not all(type(g[k]) is int and g[k] >= 2 for k in ('nx', 'ny')):
+        raise SystemExit('%s : relief : x0, y0, cap finis, pas > 0, nx et ny entiers de 2 au moins' % nom)
+    if not isinstance(g['z'], list) or len(g['z']) != g['nx'] * g['ny']: raise SystemExit('%s : relief : %d hauteurs attendues (nx × ny)' % (nom, g['nx'] * g['ny']))
+    if not all(type(v) is int for v in g['z']): raise SystemExit('%s : relief : hauteurs en centimètres entiers' % nom)
+    return {k: v for k, v in g.items() if k != '//'}
+
+
+def empreinte_relief(nom, fiche):
+    return hashlib.sha256(open(os.path.join(LIEUX, nom, fiche['paquet']['relief']), 'rb').read()).hexdigest()
+
+
 def empreinte(nom, fiche):
     """Note, à côté de la fiche, de quoi le paquet a été construit : la vérification (client/test/lieux.test.mjs) la compare."""
     sha = lambda f: hashlib.sha256(open(os.path.join(SORTIE, f), 'rb').read()).hexdigest()
     annexes, pres = ({f: sha(f) for f in noms(nom, fiche) if os.path.exists(os.path.join(SORTIE, f))} for noms in (noms_annexes, noms_pres))
     ecrire(os.path.join(LIEUX, nom, 'empreinte.json'),
-        json.dumps({'paquet': fiche['paquet'], 'sha256': sha(nom_paquet(nom, fiche)), **({'annexes': annexes} if annexes else {}), **({'pres': pres} if pres else {})}, ensure_ascii=False, indent=1) + '\n')
+        json.dumps({'paquet': fiche['paquet'], 'sha256': sha(nom_paquet(nom, fiche)), **({'relief': empreinte_relief(nom, fiche)} if fiche['paquet'].get('relief') else {}), **({'annexes': annexes} if annexes else {}), **({'pres': pres} if pres else {})}, ensure_ascii=False, indent=1) + '\n')

@@ -151,7 +151,8 @@ function auBord(a: number, a0: number, lo: number, hi: number, dt: number): numb
 // sep (ami, T22) : il s'écarte des autres corps (promeneurs, joueurs) même en courant, et ne les traverse pas ;
 // keep : il reste dans sa zone piétonne (ne descend pas sur la chaussée).
 /** lien (B780, B771) : avec peds[lien] je forme un bloc (file, bagarre) que les promeneurs contournent au lieu de le traverser. */
-export interface PedGo { dx: number; dy: number; speed: number; fh?: number; pivot?: number; sep?: boolean; keep?: boolean; grimpe?: boolean; attend?: boolean; glisse?: Glisse; vrille?: number; lien?: number }   // glisse, vrille : patineur de Noël (noel.ts), lames et pirouette (rad/s)
+export interface PedGo { dx: number; dy: number; speed: number; fh?: number; pivot?: number; sep?: boolean; keep?: boolean; grimpe?: boolean; attend?: boolean; glisse?: Glisse; vrille?: number; lien?: number; face?: boolean }   // glisse, vrille : patineur de Noël (noel.ts), lames et pirouette (rad/s)
+// face (T1227) : marche sans quitter fh des yeux (pas en arrière ou de côté)
 // grimpe (T56b) : fuit, poursuit ou suit, il franchit ce qui l'arrête ; attend : ami posé là-haut à côté de qui il suit
 const SEPARE = 3;                        // m : au-delà, un suiveur doit se rapprocher de son meneur
 const AU_LARGE = 1.4;                    // m : à cette distance d'un personnage, un promeneur commence à s'en écarter
@@ -274,8 +275,9 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
     const k = g?.keep ? zoneAt(s.x, s.y) : -1, q = !outside && !g ? z : k >= 0 ? ZONES[k] : null;
     if (q && speed > 0) { dx = versBord(dx, speed, s.x, q[0], q[1], dt); dy = versBord(dy, speed, s.y, q[2], q[3], dt); }
     CFG.speed = speed; CFG.glisse = g?.glisse; if (g?.vrille) s.h += g.vrille * dt;
-    const ox = s.x, oy = s.y;
+    const ox = s.x, oy = s.y, h0 = s.h;
     stepWalker(s, dx, dy, CFG, cars, dt);                                          // une voiture, arrêtée ou non, ne se traverse pas (T51)
+    if (g?.face && g.fh !== undefined) { const d = det.atan2(det.sin(g.fh - h0), det.cos(g.fh - h0)), m = (g.pivot ?? 5) * dt; s.h = h0 + Math.max(-m, Math.min(m, d)); }
     // on n'entre pas à pied dans le camion à crêpes, sauf son vendeur : au seuil, on s'arrête (T186 ; projeté dedans, on en ressort : file-crepes.ts)
     if (i !== VENDOR && inTruck(s.x, s.y) && !inTruck(ox, oy)) { s.y = TRUCK.y1; s.vy = 0; }
     if (g?.sep) {                                                                  // ne traverse personne : repoussé à SOLID m de tout corps, au pas
