@@ -241,6 +241,6 @@ describe('coût, record, réseau', () => {
   });
   it('tout le jeu tient dans la zone et la hauteur que le serveur admet', () => {
     expect(H_ARC).toBeGreaterThan(ARC.haut + 0.25); expect(presArc(ARC.x, ARC.y)).toBe(true); expect(presArc(ARC.x + 30, ARC.y + 30)).toBe(true); expect(presArc(ARC.x + ARC.demiX + 61, ARC.y)).toBe(false); expect(presArc(0, 0)).toBe(false);
-    let z = 0; sauterDe(0, 0, 1, 40, undefined, H, s => { z = Math.max(z, s.z); }); expect(z).toBeLessThan(H_ARC); expect(new Set(Object.values(ETAPE_ARC)).size).toBe(5);
+    let z = 0; sauterDe(0, 0, 1, 40, undefined, H, s => { z = Math.max(z, s.z); }); expect(z).toBeLessThan(H_ARC); expect(new Set(Object.values(ETAPE_ARC)).size).toBe(6);
   });
 });

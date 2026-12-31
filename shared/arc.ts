@@ -275,16 +275,21 @@ function passer(g: Grimpeur, j: number): void {
   partir(g, 'main', j, force ? GRIMPE.tForce : GRIMPE.tMain + GRIMPE.tMainM * ecart(a, b));
 }
 /** Meilleure prise dans la direction (`x`, `y`), unitaire : à bout de bras, ou à portée de saut ; -1 : aucune. */
-function viser(g: Grimpeur, x: number, y: number, saut: boolean): number {
-  const P = VOIES[g.voie].prises, a = P[g.de]; let k = -1, mieux = -1e9;
+function viser(g: Grimpeur, x: number, y: number, saut: boolean, de = g.de): number {
+  const P = VOIES[g.voie].prises, a = P[de]; let k = -1, mieux = -1e9;
   for (let j = 0; j < P.length; j++) {
-    const b = P[j]; if (j === g.de || b.etage !== a.etage || (b.bit & g.casse) !== 0) continue;
+    const b = P[j]; if (j === de || b.etage !== a.etage || (b.bit & g.casse) !== 0) continue;
     if (saut ? b.genre === 'rebord' || (a.levre !== b.levre && !lie(a, b)) : a.levre !== b.levre || !lie(a, b)) continue;
     const ds = b.s - a.s, dz = portee(b) - portee(a), long = ds * x + dz * y, travers = Math.abs(ds * y - dz * x);
     if (saut ? long < 1.1 || travers > long * GRIMPE.coneSaut || det.hypot(ds, dz) > GRIMPE.saut : long < 0.3 || travers > long * 1.75) continue;
     const note = long - (saut ? 1.1 : 0.7) * travers; if (note > mieux) { mieux = note; k = j; }
   }
   return k;
+}
+/** Où SAUTER enverrait, stick vers (`x`, `y`) (sans stick : vers le haut), de la prise tenue ou de celle où la main arrive ; -1 : nulle part. */
+export function cibleSaut(g: Grimpeur, x: number, y: number): number {
+  const de = g.geste === 'main' || g.geste === 'saut' || g.geste === 'approche' ? g.vers : g.geste === 'tient' || (g.geste === 'repos' && g.vers < 0) ? g.de : -1, m = det.hypot(x, y);
+  return de < 0 ? -1 : m > 0.35 ? viser(g, x / m, y / m, true, de) : viser(g, 0, 1, true, de);
 }
 function sauter(g: Grimpeur, x: number, y: number, franc: boolean): boolean {
   const P = VOIES[g.voie].prises, a = P[g.de], j = viser(g, x, y, true), elan = g.net && Math.abs(g.tAppui - g.tPrise) <= GRIMPE.elan;
@@ -560,7 +565,7 @@ export function mieuxArc(r: RecordArc, hauteur: number, montee: number): RecordA
 
 // ------------------------------------------------------------------ vu des autres (réseau)
 /** Ce que fait un joueur à pied à l'Arc : champ `ar` de son état, puis dernier champ de sa ligne d'instantané (docs/domaines/reseau/relais.md). */
-export const ETAPE_ARC = { rien: 0, grimpe: 1, terrasse: 2, chute: 3, voile: 4 } as const;
+export const ETAPE_ARC = { rien: 0, grimpe: 1, terrasse: 2, chute: 3, voile: 4, boule: 5 } as const;
 /** Hauteur (m) admise par le serveur sur l'Arc et à moins de 60 m de son emprise. */
 export const H_ARC = 52;
 export const presArc = (x: number, y: number): boolean => Math.abs(x - ARC.x) <= ARC.demiX + 60 && Math.abs(y - ARC.y) <= ARC.demiY + 60;
