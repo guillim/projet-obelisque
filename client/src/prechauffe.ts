@@ -35,7 +35,7 @@ export function prechauffer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, c
   // Les vides se lèvent après le rappel de la scène : la flotte (cars.ts) y recompte ses voitures pour la caméra et remettrait à zéro
   // celles qui sont hors champ (la monoplace, seule à porter certains programmes, arrivait ainsi au premier regard sans état prêt).
   const rappel = scene.onBeforeRender;
-  scene.onBeforeRender = (...a) => { rappel.apply(scene, a); for (const im of lots) if (im.count === 0) im.count = 1; for (const m of porteurs) m.castShadow = true; };
+  scene.onBeforeRender = (...a) => { rappel.apply(scene, a); for (const im of lots) if (im.count === 0) im.count = 1; for (const m of porteurs) { m.castShadow = true; if (m.userData.muets) m.userData.muets = 0; } };
   remettre.push(() => { scene.onBeforeRender = rappel; });
   FENETRE.active = false;   // T391 : les grands maillages en entier, quelle que soit la caméra
   try { renderer.render(scene, camera); }

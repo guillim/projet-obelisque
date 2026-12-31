@@ -149,11 +149,12 @@ describe('T158, deuxième passe : attributs du matériau de foule et tenue du jo
     // un joueur ne reçoit aucun motif de passant
     expect(couleurs([0.5, 0.3, 0.1], MOTIF_JOUEUR)).toEqual([[0.5, 0.3, 0.1], [0.5, 0.3, 0.1]]); expect(part([0, 1.2, 0.1], MOTIF_JOUEUR, { x: 0.2, y: 1.4 })).toBe(0);
   });
-  it('blouson sombre : chacune des couleurs de joueur (manches, disque) s’en détache, et le jean est plus clair que lui', () => {
+  it('haut clair (T1161) : chacune des couleurs de joueur (col, poignets, écusson) s’en détache, il ne brûle pas au soleil, et le jean est bien plus sombre', () => {
     const lum = (c: ArrayLike<number>) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], l = PLAYER_COLORS.map(h => lum(new THREE.Color(h).toArray()));
-    if (mesure) console.log('luminance blouson', lum(TENUE.nuit).toFixed(4), 'jean', lum(JEAN).toFixed(4), 'joueurs', l.map(x => x.toFixed(3)).join(' '));
-    for (const x of l) expect(x).toBeGreaterThan(4 * lum(TENUE.nuit));
-    expect(lum(JEAN)).toBeGreaterThan(1.5 * lum(TENUE.nuit)); expect(lum(JEAN)).toBeLessThan(Math.min(...l) / 2);
+    if (mesure) console.log('luminance haut', lum(TENUE.toile).toFixed(4), 'jean', lum(JEAN).toFixed(4), 'joueurs', l.map(x => x.toFixed(3)).join(' '));
+    const ecart = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    for (const h of PLAYER_COLORS) expect(ecart(new THREE.Color(h).toArray(), TENUE.toile)).toBeGreaterThan(0.2);
+    expect(Math.max(...TENUE.toile)).toBeLessThan(0.6); expect(lum(JEAN)).toBeLessThan(lum(TENUE.toile) / 4);
   });
   it('le bas du blouson est mesuré sur le buste de chaque corps de foule, et vaut la coupe par défaut sans haut', () => {
     const bas = modeles.map((mo, s) => basDuHaut(geos[s][0], mo.corps));

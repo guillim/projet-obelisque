@@ -66,6 +66,8 @@ const ECLATS = { marechal: 17, marionnette: 20 };
 it.each(CAS.map(c => [`${c.z.nom} ${c.p.cle}`, c]))('%s', async (_n, { k, z, p }) => {
   const x = p.x + 4 * p.nx, y = p.y + 4 * p.ny, E = () => etatZones()[k];
   const P = () => E().pres.find(q => q.cle === p.cle);
+  // d'un lieu à l'autre, le joueur repasse par la place : un lieu visé attend que celui d'avant, à deux pas et sans porte commune, se ferme (des Mathurins à Vignon, T1063)
+  if (etatZones().some((e, j) => j !== k && e.etat !== 'repos')) { viserZones(-1, -1); for (let i = 0; i < 6000 && etatZones().some((e, j) => j !== k && e.etat !== 'repos'); i++) await image1(0, 0); }
   viserZones(k, -1); for (let i = 0; i < 6000 && !P().montree; i++) await image1(x, y);
   expect(E().pres.find(q => q.cle === p.cle)).toMatchObject({ montree: true, raison: '', appels: autos(z.nom).has(p.cle) ? 2 : 3 });      // T995 : posée toute seule, elle garde la glace de la simple : un appel de moins
   const s = texte(nomPaquet(paquetPres(z.nom, p))), q = lirePaquet(await decompresser(deBase64(s)), paquetPres(z.nom, p), s.length), miennes = []; scene.traverse(o => { if (o.isMesh && o.name.startsWith(`zone-${z.nom}-pres-${p.cle}-`)) miennes.push(o); });

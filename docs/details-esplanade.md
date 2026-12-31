@@ -124,7 +124,7 @@ Dans le code, x = −v (positif vers l'ouest, côté Fabert). Tout est dans `too
 - Coûts au pire (v12, v10) : `bourbon` 1 545 428 octets, 40 739 triangles, 36 appels, 19,5 Mio ; `esplanade` 2 030 460 octets, 54 301 triangles, 35 appels, 19,4 Mio.
 - **Sol à la porte** : `style.accord` donne à la chaussée et au trottoir la teinte de `bourbon`, la leur 30 m plus loin ; `style.paves_hors` arrête les pavés de la rue Robert-Esnault-Pelterie au bord du quai.
 - Limites : `esplanade` ne garde que 299 triangles et aucun appel de plus que la réserve d'`invalides` (2 400 triangles, 5 appels). Non vérifié : iPhone, temps d'image, deux joueurs, traversées longues (briefs suivants).
-- **Traversées** (brief 2 : `client/test/t789-traversee.test.mjs`, moteur, collisions et relais réels) : aller et retour marche, course, sprint ; porte fermée, paquet absent, muet, coupé ou lent ; serveur d'avant ; voitures retenues ; deux lieux au plus. Le mur invisible trouvé de 5,8 à 7,6 m à droite du milieu est corrigé : la boîte d'entrée de l'aire est tournée comme la porte (27,8°, ±8,2 m), et les haies qui la bordent partent de la porte, contre les bacs de `bourbon`.
+- **Traversées** (brief 2 : `client/test/t789-traversee-banc.mjs`, moteur, collisions et relais réels) : aller et retour marche, course, sprint ; porte fermée, paquet absent, muet, coupé ou lent ; serveur d'avant ; voitures retenues ; deux lieux au plus. Le mur invisible trouvé de 5,8 à 7,6 m à droite du milieu est corrigé : la boîte d'entrée de l'aire est tournée comme la porte (27,8°, ±8,2 m), et les haies qui la bordent partent de la porte, contre les bacs de `bourbon`.
 
 ### Ouverture vers `invalides` (T789 ; `esplanade` v12, `invalides` v8)
 

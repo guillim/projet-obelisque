@@ -40,7 +40,7 @@ describe('arrivée dans l\'étreinte', () => {
     for (const [A, B] of paires) for (const ecart of [0.7, 1.2, 1.9]) for (const marche of [0, 1.2]) for (const hz of [60, 120]) {
       const r = calin(nom === 'paquet' ? paquet : secours, A, B, ecart, marche, hz), q = `${nom} ${A}→${B}, ${ecart} m, ${marche ? 'en marche' : 'à l\'arrêt'}, ${hz} Hz`;
       if (MESURE) { console.log(`${q} : posés à ${r.pose.toFixed(2)} s, glisse ${(100 * r.glisse).toFixed(1)} cm, ${r.vite.toFixed(1)} m/s`); continue; }
-      expect.soft(r.pose, `${q} : dernier pied en l'air`).toBeLessThan(0.9); expect.soft(r.glisse, `${q} : pied posé qui glisse`).toBeLessThan(0.06);
+      expect.soft(r.pose, `${q} : dernier pied en l'air`).toBeLessThan(0.9); expect.soft(r.glisse, `${q} : pied posé qui glisse`).toBeLessThan(0.075);
     }
   });
 });

@@ -6,12 +6,14 @@ import {
   CARDINET_O,
   CYCLE_TRAIN,
   LAZARE_O,
+  MARCHE_RAME,
   PORTES_Y,
   PORTES_Y_CARDINET,
   RAME_CARDINET,
   RAME_V2,
   TRAJET_M,
   TUNNEL_CARDINET_M,
+  capMondeRame,
   cardinetMonde,
   cycleTrain,
   dansRame,
@@ -19,12 +21,17 @@ import {
   lazareMonde,
   mondeCardinet,
   mondeLazare,
+  pasMarcheRame,
+  pointChargementGare,
   presRame,
   presRameCardinet,
   solidesRame,
   solidesRameCardinet,
   type EtatCycleTrain,
+  type EtatMarcheRame,
+  type GareTrain,
 } from '@shared/train';
+import { hypot } from '@shared/maths';
 import { poserRonds, type SolidShape } from '@shared/world';
 import { zoneOuverte } from '@shared/zones';
 import { ambianceRame, bipPortes, croisementTrain, glissePortes, tractionTrain } from '../audio-train';
@@ -32,7 +39,7 @@ import { viserSujet } from '../decor/efface';
 import { expoBase } from '../decor/nuit';
 import { monterRame, type RameDecors } from '../decor/train';
 import { monterCouloir, type CouloirDecors } from '../decor/train-trajet';
-import { look, touchesTenues } from '../input';
+import { look, readStick, touchesTenues } from '../input';
 import type { Pose } from '../people';
 import { completerZone } from '../zones/zones';
 import { nowMs, setAbri, setVerrou } from './etat';
@@ -40,7 +47,7 @@ import { setAilleurs } from './foire';
 import { body, camera, renderer, scene, wPrev, walker } from './monde';
 import { allerZones, lacherCible } from './zones';
 
-export type GareTrain = 'lazare' | 'cardinet';
+export type { GareTrain };
 
 const SOL_LAZ = solidesRame();
 const TOUS_SOL_LAZ: SolidShape[] = [...SOL_LAZ.fixes, ...SOL_LAZ.portes, ...SOL_LAZ.quaiVide];
@@ -66,11 +73,17 @@ let gareActive: GareTrain = 'lazare';
 let dedans = false;
 let presQuai = false;
 let enTrajet = false;
+export const enTrain = (): boolean => enTrajet;
 let gareTrajet: GareTrain = 'lazare';
 let basculeEnCours = false;
-/** Décalage relatif `(dx, dy)` du joueur dans la rame (dx autour de xVoie, dy depuis y0). */
-let bordDx = 0;
-let bordDy = PORTES_Y[0] - RAME_V2.y0;
+/** État de marche relatif du joueur dans la rame (dx autour de xVoie, dy depuis y0, vitesse et cap local). */
+const marcheBord: EtatMarcheRame = {
+  dx: 0,
+  dy: PORTES_Y[0] - RAME_V2.y0,
+  vx: 0,
+  vy: 0,
+  capLocal: Math.PI / 2,
+};
 /** Mode caméra pendant le trajet : 0 = passager intérieur, 1 = cabine conducteur, 2 = extérieur. */
 let modeVue = 0;
 let lacet = 0;
@@ -81,6 +94,25 @@ let dernierCycle: EtatCycleTrain = cycleTrain(0);
 let dernierBip = -1;
 let dernierSonGlisse: 'ouvert' | 'ferme' = 'ouvert';
 let croiseJoue = false;
+// T1221 : une seule heure par image pour la rame, le joueur à bord et la caméra. Chacun lisait la sienne (le dernier pas de simulation, ou
+// Date.now() au moment du tracé) : à 80 km/h, un écart de quelques millisecondes les séparait de dizaines de centimètres, jamais les mêmes
+// d'une image à l'autre. L'heure du mur sert au départ (le même train pour tous) ; ensuite celle des images, régulière, l'avance.
+let ecartHorloge = NaN;
+function heure(): number {
+  const e = Date.now() - nowMs; if (!(Math.abs(e - ecartHorloge) < 400)) ecartHorloge = e;
+  return (nowMs + ecartHorloge) / 1000;
+}
+let cycleImage: EtatCycleTrain = dernierCycle;
+/** Place à bord au pas d'avant, et celle de l'image, entre les deux. */
+const bordAvant = { dx: 0, dy: 0, cap: 0 }, bord = { dx: 0, dy: 0, cap: 0 };
+function calerBord(): void { bordAvant.dx = bord.dx = marcheBord.dx; bordAvant.dy = bord.dy = marcheBord.dy; bordAvant.cap = bord.cap = marcheBord.capLocal; }
+/** Avant tout le reste de l'image : `alpha`, part écoulée entre les deux derniers pas de simulation. */
+export function preparerTrain(alpha: number): void {
+  if (!gares.lazare.decors && !gares.cardinet.decors) return;
+  cycleImage = cycleTrain(heure());
+  bord.dx = bordAvant.dx + (marcheBord.dx - bordAvant.dx) * alpha; bord.dy = bordAvant.dy + (marcheBord.dy - bordAvant.dy) * alpha;
+  bord.cap = bordAvant.cap + (marcheBord.capLocal - bordAvant.cap) * alpha;
+}
 
 /** Masque la coque statique `rame-v2-*` du paquet d'une gare pour éviter toute superposition avec la rame dynamique. */
 function masquerStatique(gare: GareTrain): void {
@@ -97,11 +129,16 @@ function masquerStatique(gare: GareTrain): void {
 /** Entre dans le trajet animé (le joueur était dans la rame à la fermeture des portes). */
 function demarrerTrajet(depuis: GareTrain): void {
   if (enTrajet) return;
+  const o = depuis === 'lazare' ? LAZARE_O : CARDINET_O;
   const loc = depuis === 'lazare' ? mondeLazare(walker.x, walker.y) : mondeCardinet(walker.x, walker.y);
   const xVoie = depuis === 'lazare' ? RAME_V2.xVoie : RAME_CARDINET.xVoie;
   const y0 = depuis === 'lazare' ? RAME_V2.y0 : RAME_CARDINET.y0;
-  bordDx = Math.max(-0.65, Math.min(0.65, loc.lx - xVoie));
-  bordDy = Math.max(2.2, Math.min(RAME_V2.longueur - 2.2, loc.ly - y0));
+  marcheBord.dx = Math.max(-MARCHE_RAME.dxMax, Math.min(MARCHE_RAME.dxMax, loc.lx - xVoie));
+  marcheBord.dy = Math.max(MARCHE_RAME.dyMin, Math.min(MARCHE_RAME.dyMax, loc.ly - y0));
+  marcheBord.vx = 0;
+  marcheBord.vy = 0;
+  marcheBord.capLocal = walker.h - Math.atan2(o.sa, o.ca);
+  calerBord();
   enTrajet = true;
   gareTrajet = depuis;
   modeVue = 0;
@@ -120,6 +157,8 @@ function demarrerTrajet(depuis: GareTrain): void {
 function quitterTrajet(): void {
   if (!enTrajet) return;
   enTrajet = false;
+  marcheBord.vx = 0;
+  marcheBord.vy = 0;
   setAbri(false);
   setVerrou(false);
   setAilleurs(false);
@@ -131,49 +170,64 @@ function quitterTrajet(): void {
 
 /** Place le joueur debout dans la rame à quai de la gare cible (coordonnées monde + altitude plancher). */
 function poserJoueurDansRame(gare: GareTrain): void {
+  const o = gare === 'lazare' ? LAZARE_O : CARDINET_O;
   const xVoie = gare === 'lazare' ? RAME_V2.xVoie : RAME_CARDINET.xVoie;
   const y0 = gare === 'lazare' ? RAME_V2.y0 : RAME_CARDINET.y0;
   const z = gare === 'lazare' ? RAME_V2.zPlancher : RAME_CARDINET.zPlancher;
-  const p = gare === 'lazare' ? lazareMonde(xVoie + bordDx, y0 + bordDy) : cardinetMonde(xVoie + bordDx, y0 + bordDy);
+  const p = gare === 'lazare' ? lazareMonde(xVoie + marcheBord.dx, y0 + marcheBord.dy) : cardinetMonde(xVoie + marcheBord.dx, y0 + marcheBord.dy);
   walker.x = p.x;
   walker.y = p.y;
   walker.z = z;
+  walker.h = capMondeRame(o, marcheBord.capLocal);
   walker.vx = 0;
   walker.vy = 0;
   wPrev.x = p.x;
   wPrev.y = p.y;
+  wPrev.h = walker.h;
 }
 
 /** Bascule transparente de zone (`lazare` ↔ `cardinet`) dans le tunnel des Batignolles. */
-function basculerGare(cible: GareTrain, debarquerApres: boolean): void {
+function basculerGare(cible: GareTrain): void {
   if (basculeEnCours) return;
   basculeEnCours = true;
-  const dest = cible === 'cardinet'
-    ? cardinetMonde(RAME_CARDINET.xVoie + bordDx, RAME_CARDINET.y0 + bordDy)
-    : lazareMonde(RAME_V2.xVoie + bordDx, RAME_V2.y0 + bordDy);
-  // Libère `ailleurs` le temps de charger la zone cible (droits() bloque sinon le chargement)
+  const origine = gareTrajet;
+  // Point sur le quai (dans l'aire statique du catalogue) : `SOL_*.aire` n'est inscrit qu'une fois la zone ouverte
+  const dest = pointChargementGare(cible);
+  // Libère `ailleurs` le temps de charger la zone cible
   setAilleurs(false);
   const attendre = () => new Promise<void>(r => requestAnimationFrame(() => r()));
   void allerZones(dest.x, dest.y, { x: walker.x, y: walker.y }, attendre)
     .then(panne => {
-      lacherCible();
       if (!panne && zoneOuverte(cible)) {
         gareTrajet = cible;
         gareActive = cible;
-        if (debarquerApres) {
-          poserJoueurDansRame(cible);
+        // Place immédiatement le joueur dans l'aire de la gare ouverte avant `lacherCible()` pour que `stepZones` la garde active
+        poserJoueurDansRame(cible);
+        lacherCible();
+        const cNow = cycleImage = cycleTrain(heure());
+        dernierCycle = cNow;
+        pasGare(cible, cNow);
+        const aQuaiCible = cible === 'cardinet' ? cNow.aQuaiCardinet : cNow.aQuai;
+        if (aQuaiCible) {
           quitterTrajet();
-        } else {
+        } else if (enTrajet) {
           setAilleurs(true);
         }
-      } else if (enTrajet) {
-        // Repli propre si le réseau/serveur empêche le chargement : on reste à bord dans la gare d'origine
-        setAilleurs(true);
+      } else {
+        lacherCible();
+        if (enTrajet) {
+          // Si la gare d'origine a été fermée pendant la bascule, quitte le mode trajet pour éviter tout blocage dans le vide
+          if (!zoneOuverte(origine)) quitterTrajet();
+          else setAilleurs(true);
+        }
       }
     })
     .catch(() => {
       lacherCible();
-      if (enTrajet) setAilleurs(true);
+      if (enTrajet) {
+        if (!zoneOuverte(origine)) quitterTrajet();
+        else setAilleurs(true);
+      }
     })
     .finally(() => {
       basculeEnCours = false;
@@ -337,10 +391,6 @@ function pasGare(gare: GareTrain, c: EtatCycleTrain): void {
       poserRonds(sol.fixes, true);
       poserRonds(sol.portes, !passable);
       g.portesBloquees = !passable;
-      if (enTrajet && gareTrajet === gare && !basculeEnCours) {
-        poserJoueurDansRame(gare);
-        quitterTrajet();
-      }
     }
     g.rameAbsente = absente;
   }
@@ -352,6 +402,10 @@ function pasGare(gare: GareTrain, c: EtatCycleTrain): void {
       poserRonds(sol.portes, bloquer);
       g.portesBloquees = bloquer;
     }
+    if (enTrajet && gareTrajet === gare && !basculeEnCours) {
+      poserJoueurDansRame(gare);
+      quitterTrajet();
+    }
   }
 }
 
@@ -360,13 +414,13 @@ export function pasTrain(): void {
   const lazOuverte = gares.lazare.montree && !!gares.lazare.decors && zoneOuverte('lazare');
   const carOuverte = gares.cardinet.montree && !!gares.cardinet.decors && zoneOuverte('cardinet');
   if (!lazOuverte && !carOuverte) {
+    if (enTrajet && !basculeEnCours) quitterTrajet();
     dedans = false;
     presQuai = false;
     return;
   }
 
-  const tSec = Date.now() / 1000;
-  const c = cycleTrain(tSec);
+  const c = cycleTrain(heure());
   dernierCycle = c;
 
   if (lazOuverte) pasGare('lazare', c);
@@ -380,15 +434,12 @@ export function pasTrain(): void {
 
   // Bascule de zone fluide dans le tunnel des Batignolles
   if (enTrajet && !basculeEnCours) {
-    if (gareTrajet === 'lazare' && c.phase === 'terminus') {
-      // Arrivée à Pont-Cardinet : charge `cardinet` et débarque le joueur dans la rame à quai A
-      basculerGare('cardinet', true);
-    } else if (gareTrajet === 'cardinet' && c.phase === 'retour' && c.sCardinet <= -40) {
-      // Retour vers Saint-Lazare : au cœur du tunnel des Batignolles, bascule sur `lazare` pour finir le trajet
-      basculerGare('lazare', false);
-    } else if (gareTrajet === 'cardinet' && c.phase === 'embarquement') {
-      // Garde-fou si la bascule retour n'a pas encore abouti avant l'arrivée à Saint-Lazare
-      basculerGare('lazare', true);
+    if (gareTrajet === 'lazare' && ((c.phase === 'aller' && c.s >= TRAJET_M - TUNNEL_CARDINET_M + 10) || c.phase === 'terminus')) {
+      // Arrivée à Pont-Cardinet : charge `cardinet` dès le tunnel des Batignolles (ou à quai en garde-fou)
+      basculerGare('cardinet');
+    } else if (gareTrajet === 'cardinet' && ((c.phase === 'retour' && c.sCardinet <= -40) || c.phase === 'embarquement')) {
+      // Retour vers Saint-Lazare : au cœur du tunnel des Batignolles (ou à quai en garde-fou)
+      basculerGare('lazare');
     }
   }
 
@@ -399,8 +450,23 @@ export function pasTrain(): void {
   dedans = enTrajet || estDedansQuai;
   presQuai = !dedans && (gareActive === 'lazare' ? presRame(walker.x, walker.y) : presRameCardinet(walker.x, walker.y, walker.z ?? 0));
 
-  // Touche V pour changer de vue pendant le trajet
+  // Marche libre dans le couloir de la rame et touche V pour changer de vue pendant le trajet
   if (enTrajet) {
+    bordAvant.dx = marcheBord.dx; bordAvant.dy = marcheBord.dy; bordAvant.cap = marcheBord.capLocal;
+    if (modeVue !== 1) {
+      const st = readStick();
+      const o = gareTrajet === 'lazare' ? LAZARE_O : CARDINET_O;
+      const capNord = gareTrajet === 'lazare' ? CAP_LAZ : CAP_CAR;
+      const capBase = c.phase === 'retour' ? capNord + Math.PI : capNord;
+      const hCam = capBase + (modeVue === 0 ? lacet : 0);
+      const wx = Math.cos(hCam) * st.y + Math.sin(hCam) * st.x;
+      const wy = Math.sin(hCam) * st.y - Math.cos(hCam) * st.x;
+      const localMx = wx * o.ca + wy * o.sa;
+      const localMy = wy * o.ca - wx * o.sa;
+      pasMarcheRame(marcheBord, localMx, localMy, 1 / 60);
+    } else {
+      pasMarcheRame(marcheBord, 0, 0, 1 / 60);
+    }
     const kv = touchesTenues(['KeyV']);
     if (kv && !toucheVue) changerVueTrain();
     toucheVue = kv;
@@ -456,7 +522,6 @@ const M_CAISSE = new THREE.Matrix4();
 const M_SUD = new THREE.Matrix4();
 const M_NORD = new THREE.Matrix4();
 const M_CROISEE = new THREE.Matrix4();
-const W_POSE = new THREE.Matrix4();
 const V_POS = new THREE.Vector3();
 const V_VISE = new THREE.Vector3();
 
@@ -475,24 +540,25 @@ function ptTrajet(lx: number, ly: number): { x: number; y: number } {
 /** Pose du joueur à bord pendant le trajet. */
 export function poseTrain(o: Pose): void {
   if (!enTrajet) return;
+  const oGare = gareTrajet === 'lazare' ? LAZARE_O : CARDINET_O;
   const xVoie = gareTrajet === 'lazare' ? RAME_V2.xVoie : RAME_CARDINET.xVoie;
   const y0 = gareTrajet === 'lazare' ? RAME_V2.y0 : RAME_CARDINET.y0;
   const zPlancher = gareTrajet === 'lazare' ? RAME_V2.zPlancher : RAME_CARDINET.zPlancher;
-  const s = gareTrajet === 'lazare' ? dernierCycle.s : dernierCycle.sCardinet;
-  const capBase = gareTrajet === 'lazare' ? CAP_LAZ : CAP_CAR;
-  const p = ptTrajet(xVoie + bordDx, y0 + bordDy + s);
-  const h = dernierCycle.phase === 'retour' ? capBase + Math.PI : capBase;
-  W_POSE.makeRotationY(h).setPosition(p.x, zPlancher, -p.y);
-  o.wagon = W_POSE;
+  const s = gareTrajet === 'lazare' ? cycleImage.s : cycleImage.sCardinet;
+  // la foulée, l'appui des pieds et le cap se calculent à bord, comme sur un sol qui ne bouge pas ; la rame emporte le tout (sans quoi les
+  // jambes comptaient les mètres du train et pédalaient, les pieds cherchant à rester sur la voie)
+  const p = ptTrajet(xVoie + bord.dx, y0 + bord.dy), q = ptTrajet(xVoie + bord.dx, y0 + bord.dy + s);
+  o.porteX = q.x - p.x; o.porteY = q.y - p.y;
+  o.h = capMondeRame(oGare, bord.cap);
   o.assise = 0;
-  o.speed = 0;
+  o.speed = hypot(marcheBord.vx, marcheBord.vy);
   o.tilt = 0;
   o.near = true;
   o.bras = 0;
   o.volant = 0;
   o.x = p.x;
   o.y = p.y;
-  o.lift = zPlancher;
+  o.lift = 0;
   o.floor = zPlancher;
 }
 
@@ -509,7 +575,8 @@ export function vueTrain(dt: number): boolean {
     changerVueTrain();
   }
 
-  const c = dernierCycle;
+  const c = cycleImage;
+  const oGare = gareTrajet === 'lazare' ? LAZARE_O : CARDINET_O;
   const xVoie = gareTrajet === 'lazare' ? RAME_V2.xVoie : RAME_CARDINET.xVoie;
   const y0 = gareTrajet === 'lazare' ? RAME_V2.y0 : RAME_CARDINET.y0;
   const zPlancher = gareTrajet === 'lazare' ? RAME_V2.zPlancher : RAME_CARDINET.zPlancher;
@@ -517,18 +584,22 @@ export function vueTrain(dt: number): boolean {
   const sens = c.phase === 'retour' ? -1 : 1;
   const capNord = gareTrajet === 'lazare' ? CAP_LAZ : CAP_CAR;
   const capBase = sens > 0 ? capNord : capNord + Math.PI;
-  const vib = Math.min(1, Math.abs(c.v) / 22) * 0.014 * Math.sin(nowMs * 0.032);
+  const vib = Math.min(1, Math.abs(c.v) / 22) * 0.004 * (Math.sin(nowMs * 0.0085) + 0.5 * Math.sin(nowMs * 0.0137));   // le roulement de la rame, à peine : la rame, elle, ne bouge pas autour de nous
 
   let targetFov = 66;
   let cacherCorps = false;
 
   if (modeVue === 0) {
-    const p = ptTrajet(xVoie + bordDx, y0 + bordDy + s - sens * 3.4);
-    const v = ptTrajet(xVoie + bordDx, y0 + bordDy + s + sens * 10.0);
     const h = capBase + lacet;
     const ch = Math.cos(h), sh = Math.sin(h);
-    V_POS.set(p.x, zPlancher + 1.82 + vib, -p.y);
-    V_VISE.set(v.x + (ch - Math.cos(capBase)) * 8, zPlancher + 1.5 - assiette * 3.5, -(v.y + (sh - Math.sin(capBase)) * 8));
+    const lxDir = ch * oGare.ca + sh * oGare.sa;
+    const lyDir = sh * oGare.ca - ch * oGare.sa;
+    const camLx = Math.max(xVoie - 0.92, Math.min(xVoie + 0.92, xVoie + bord.dx - lxDir * 2.1));
+    const camLy = Math.max(y0 + 1.55, Math.min(y0 + RAME_V2.longueur - 1.55, y0 + bord.dy - lyDir * 2.1));
+    const p = ptTrajet(camLx, camLy + s);
+    const v = ptTrajet(xVoie + bord.dx + lxDir * 6.0, y0 + bord.dy + lyDir * 6.0 + s);
+    V_POS.set(p.x, zPlancher + 1.72 + vib + Math.max(0, assiette) * 0.28, -p.y);
+    V_VISE.set(v.x, zPlancher + 1.48 - assiette * 2.4, -v.y);
     targetFov = 68;
   } else if (modeVue === 1) {
     const yCab = sens > 0 ? y0 + RAME_V2.longueur - 0.8 + s : y0 + 0.8 + s;
@@ -607,9 +678,9 @@ function animerRameGare(
 }
 
 /** À chaque image : anime la rame dynamique dans Saint-Lazare et/ou Pont-Cardinet ainsi que la rame croisée. */
-export function imageTrain(_tSec?: number): void {
-  const tSec = Date.now() / 1000;
-  const c = cycleTrain(tSec);
+export function imageTrain(): void {
+  const tSec = heure();
+  const c = cycleImage;
 
   if (gares.lazare.decors) {
     const visL = gares.lazare.montree;

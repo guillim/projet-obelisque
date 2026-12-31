@@ -4,7 +4,7 @@ import { bornerCorps } from './zones';
 import type { CarState } from './car';
 import type { Glisse } from './glisse';
 import { collideStatics, horsVoitures, makeWalker, stepWalker, type WalkerConfig, type WalkerState } from './walker';
-import { PED_ZONES, pushFromProps, staticGap, STATICS, type Prop } from './world';
+import { fixeContre, PED_ZONES, pushFromProps, type Prop } from './world';
 import { stepStagger, type PunchCount } from './punch';
 import { RISE_RATE, TAKE_IMMUNE, TAKE_RISE } from './takedown';
 import { stepLunge, tickActor } from './actor';
@@ -191,7 +191,7 @@ function contourneBlocs(peds: readonly Ped[], go: readonly (PedGo | null)[], i: 
     const barre = (e: number, v: number | undefined) => {
       if (v === undefined || v < 0) return false;
       const o = peds[e].st, m = peds[v].st, lg = det.hypot(o.x - m.x, o.y - m.y) || 1, x = o.x + (o.x - m.x) / lg, y = o.y + (o.y - m.y) / lg;
-      return STATICS.some(t => Math.abs(t.x - x) < 8 && Math.abs(t.y - y) < 8 && staticGap(t, x, y) < BODY_R);
+      return fixeContre(x, y, BODY_R);
     };
     const bt = barre(tete, go.findIndex(o => o?.lien === tete)), bq = barre(queue, go[queue]?.lien);
     const u = (bt !== bq ? (bq ? 1 : -1) : d(tete) < d(queue) ? 1 : -1) * Math.min(1, w * 3) * 1.5 / Math.sqrt(bb);

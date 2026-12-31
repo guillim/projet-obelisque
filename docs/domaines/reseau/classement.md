@@ -1,0 +1,47 @@
+# Network: leaderboard, traces, reserved names, player counter (`server/leaderboard.ts`, `base.ts`, `schema.ts`, `stats.ts`, `shared/records.ts`, `shared/trace/`, `jeu/envois.ts`)
+
+Everything that goes through the Postgres base. The Grand Prix lap and its replay: `docs/domaines/reseau/gp.md`. What only the owner can do (create the base, cancel a time, free a name, the counter's key) and who approves a table change: `docs/domaines/livraison/serveur.md`, `docs/domaines/livraison/ci.md`.
+
+## Rules in force
+
+- **Board (T706).** Best three times per event (car lap, coins, sprint, individual, mass start, speed skating, Grand Prix lap), one line per pseudo (one more row when a player beats his own time; the board is the best non-cancelled one), solo and multiplayer alike; `epreuve` is free text. Neon Postgres, free, Frankfurt, through plain `pg`. Without `DATABASE_URL`: in memory.
+- **Tables are defined only in `server/schema.ts` (T728):** `leaderboard`, `pseudos`, `stats_jours`. Changing them needs the owner's approval; the guard `client/test/garde-base.mjs` refuses structure SQL or a base client anywhere else. Connection and queries stay in `server/base.ts`; only the server talks to the base.
+- **No IP address, no account, no identifier in the base or the log**, not even hashed. The connection string is a secret: never logged (only an error's `code`), TLS certificate always verified for a remote base.
+- **The base never holds the game:** `/health`, the relay and play never wait for it. The server reads at start, keeps the board in memory, writes new times one at a time and never polls: it reloads when a request comes and the copy is older than 5 min (`FRAIS_MS`; that is how a cancelled time disappears) or 5 s after a failure. On SIGTERM a write in progress finishes (10 s at most). No `statement_timeout` (a pooler can refuse it); `query_timeout` stays.
+- **Routes.** `GET /leaderboard` (503 until the base has answered), `POST /leaderboard {e, n, s, k, tr, v, sc}`, `POST /pseudo {n, code, k}`: 200 only once written; 409 name taken, 422 refused for good, 429 and 503 retried. Body 32 KB at most; per address 12 posts then one per 5 s. Everything, `v` included, is checked before the first write. `rec` from a phone is ignored; the server sends it to connected players when the board changes. A reload overlapping a write gets that write put back after it.
+- **Strict origin:** on Render only the public page's origin may post (`origineTemps`). The game version goes with each time, to cancel a bad build's times at once.
+- **At most 100 writes per address over a sliding 24 h, no global cap (T727; `quotaEcritures`, `reseauDe`, `QUOTA` in `server/garde.ts`).** A send that writes counts once whatever it writes; a refused send or one that writes nothing costs nothing. At the limit: 429 `quota` before any write. Counted per IPv6 /64 (an IPv4 written as IPv6 like the IPv4), in memory only, 10,000 addresses, the one with the fewest writes giving way; the multiplayer connection count keeps the full address.
+- **Trace erased once off the board (T727).** After each time added and at start, `trace` becomes `''` for every row not among the three shown for its event; rows stay. `empreinte` (SHA-256 of the trace, indexed) still recognises a duplicate and a send whose answer was lost; a cancelled time sent again by its author is confirmed but does not come back; a failed erasure does not refuse the time. The upgrade of an older table runs by itself in one transaction and can be replayed.
+- **Page (`jeu/envois.ts`).** A finished time that can enter the board is queued on the phone with its trace and sent; without an answer it stays and leaves later (30 s doubling to 5 min, back online, back to the page). A request without an answer is dropped after 100 s. The board received replaces the phone's. A 422 removes the time and says so (`#avis`). What storage refuses is held in memory. The card asks each question once per page; it never opens while driving. `PROTO` stays 1.
+- **Trace and replay (`shared/trace/trace.ts`, `verif.ts`).** Position twice a second in fixed buffers, **nothing allocated in the loop**, plus one at each coin. The server replays the event's gates; no faster than 1.35 times the fastest vehicle (`V_ROUTE`) or `V_GLISSE` on skis and skates, judged over 4 s with 8 m of play; duration equal to the announced time. The same trace under another name, event or time is refused; a trace is stored, never published.
+- **A step of more than 6 m that the game did not mark voids the run:** any teleport during a lap or a run calls `sauter`; a lap resumed elsewhere or a coin run through the secret passage is not sent. Stadium teleports are marked and bounded (45 m, `SAUT_M`; up to 100 returns to the track).
+- **Reserved pseudo.** At the first time sent the name is reserved for the phone's secret (the base keeps its SHA-256). `cleNom` (`shared/records.ts`) ignores case, accents, spaces, hyphens, apostrophes and look-alike letters. Another phone must pick another name, on the board (`jeu/fiche-pseudo.ts`) and when joining (`non` `pseudo`; `hello` carries `lb: 1, k`, never relayed). An 8-character code gives the name back on another phone (10 tries per name then one per 6 min; 5 per address then one per 2 min). A page from before on a reserved name gets a drawn name; while the base has not been read yet, a joiner is let in. Solo has no name until its first time on the board: JOUER stays immediate, the last validated name is reused.
+- **A new event is added to `RECENTES` (`shared/records.ts`, T765):** a server lists its events (`ev`) and the page sends a recent event only to a server that lists it; otherwise the time stays queued. A new event also goes last in `IDS`, so an older page ignores its lines.
+- **Anonymous player counter (T970; `server/stats.ts`, `stats-page.ts`).** No third-party tool. `POST /stats`: `{v, m}` at the start of a game (`nouveau`, `jour`, `repasse`; `solo` or `multi`), `{d}` seconds on screen when the page is hidden or closed. The phone keeps only the day of its last visit (`obelisque.jour`). No identifier, pseudo, IP or browser is sent or written; the address serves in memory only, for the rate. One row per Paris day (chosen by the server) in `stats_jours`: players = `nouveaux` + `revenus`, visits = `solo` + `multi`. Only the public page counts (https, published host, not a driven browser), with the times' origin check. Writes are grouped (one per 60 s of activity at most, `GROUPE_MS`; retried after 5 min; flushed on SIGTERM); nothing wakes the base without a player. Reading: `/stats` and `/stats/donnees`, 404 without `STATS_CLE`, the key sent in a header.
+
+## Limits
+
+- A modified game within the speeds, or a carefully forged trace, passes; shots and walls are not checked; speed bounds are loose on purpose (a refused honest run is worse); thresholds come from simulated runs, not from people on phones. Cancel in the base what looks wrong.
+- Anyone can reserve a free name; hammering a name's code blocks its recovery for a while (kept on purpose).
+- Quota: a bot with many networks gets 100 on each; players behind one shared address share the 100; a restart starts the count at zero.
+- Cancelling a time moves up a row whose trace is gone.
+- The artifact and a local file have no server, hence no leaderboard and no count.
+- Counter: can be inflated by someone determined (30 sends then one per 10 s per address); durations are on the low side (lost on a crash), capped at 4 h a page; places visited are not counted (B1450).
+- Postgres tests ran once against Postgres 16 (28 Dec), not in CI, never against Neon.
+
+## Files
+
+- `server/` — `schema.ts` (T728: the tables, owner approval).
+- `server/stats.ts`, `server/stats-page.ts` (T970 : compteur anonyme et sa page privée).
+- `records.ts` in `shared/` (absolute records: floors, table, look-alike names), `trace/trace.ts` and `trace/verif.ts` in `shared/` (T706: a run's trace and its replay); `server/base.ts` (memory or Postgres) and `server/leaderboard.ts` (service and HTTP routes).
+- In the page `jeu/records.ts` (wiring), `jeu/envois.ts` (queue, board, reservation) and `jeu/fiche-pseudo.ts` (the card).
+
+## Checks
+
+One line per test; what each proves in full: `histoire/classement.md`, "Checks".
+
+- `test/leaderboard.test.mjs` (T706): the page's queue against the server's routes, no browser: solo offline then online, name taken and given back by code, every refusal, origin and rate, restart, cancellation, base down, blocked storage, « Plus tard », a hung request, a reload overlapping a write. `LEADERBOARD_PG=<url of an empty base>` adds the same on a real Postgres (run once on 28 Dec against Postgres 16) … Also: `test/verif.test.ts`, `test/courses.ts`.
+- `test/stats.test.mjs`, `test/comptage.test.ts` (T970, sans navigateur) : totaux, origine et formes refusées, cadence, base muette ou en panne, vidage à l'arrêt, clé absente ou fausse, jour de Paris, durée comptée une fois ; Postgres avec `LEADERBOARD_PG`.
+- `test/t727.test.mjs` (T727): the 100 writes, what does not count, /64, flood of addresses, erased traces and their replay, a cancelled row, the phone's 429; with `LEADERBOARD_PG` (**it drops the two tables: a throwaway base only**) the same on Postgres plus the upgrade of a T706 table. Run once on 28 Dec against Postgres 16, not in CI, not on Neon.
+
+History, measurements and replaced versions: `histoire/classement.md` (search it, do not read it whole).

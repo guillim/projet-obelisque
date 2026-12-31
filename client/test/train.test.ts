@@ -4,11 +4,14 @@ import {
   CARDINET_O,
   COULOIR,
   CYCLE_TRAIN,
+  LAZARE_O,
+  MARCHE_RAME,
   PORTES_Y,
   PORTES_Y_CARDINET,
   RAME_CARDINET,
   RAME_V2,
   TRAJET_M,
+  capMondeRame,
   cardinetMonde,
   cycleTrain,
   dansRame,
@@ -17,12 +20,15 @@ import {
   lazareMonde,
   mondeCardinet,
   mondeLazare,
+  pasMarcheRame,
+  pointChargementGare,
   presRame,
   presRameCardinet,
   solidesRame,
   solidesRameCardinet,
 } from '@shared/train';
 import type { BoxShape } from '@shared/world';
+import { rangEn, ZONES } from '@shared/zones';
 
 /** Vrai si le point monde `(wx, wy)` heurte une boîte tournée (marge `r`). */
 function toucheBoite(b: BoxShape, wx: number, wy: number, r = 0.35): boolean {
@@ -237,5 +243,56 @@ describe('rame voie 2 et aller-retour Saint-Lazare ↔ Pont-Cardinet (PR 2 à PR
       poserRonds(portes, true);
       fermerZone('test-train-cardinet', -1);
     }
+  });
+
+  it('cible un point dans l\'aire statique du catalogue pour ouvrir lazare et cardinet via allerZones', () => {
+    const pCar = pointChargementGare('cardinet');
+    const kCar = rangEn(pCar.x, pCar.y, -1);
+    expect(kCar).toBeGreaterThanOrEqual(0);
+    expect(ZONES[kCar].nom).toBe('cardinet');
+
+    const pLaz = pointChargementGare('lazare');
+    const kLaz = rangEn(pLaz.x, pLaz.y, -1);
+    expect(kLaz).toBeGreaterThanOrEqual(0);
+    expect(ZONES[kLaz].nom).toBe('lazare');
+
+    // Garde-fou de régression : l'axe de voie 2 est hors aire statique avant `completerZone`
+    const voieCar = cardinetMonde(RAME_CARDINET.xVoie, PORTES_Y_CARDINET[1]);
+    expect(rangEn(voieCar.x, voieCar.y, -1)).toBe(-1);
+    const voieLaz = lazareMonde(RAME_V2.xVoie, PORTES_Y[1]);
+    expect(rangEn(voieLaz.x, voieLaz.y, -1)).toBe(-1);
+  });
+
+  it('permet de se balader librement dans les 3 voitures pendant le trajet en restant borné au couloir', () => {
+    const e = { dx: 0, dy: 10, vx: 0, vy: 0, capLocal: Math.PI / 2 };
+
+    // Marche vers l'avant (voiture 1 → voiture 3) jusqu'à la cloison nord
+    for (let i = 0; i < 1200; i++) pasMarcheRame(e, 0, 1, 1 / 60);
+    expect(e.dy).toBeCloseTo(MARCHE_RAME.dyMax, 4);
+    expect(e.vy).toBe(0);
+
+    // Marche latérale contre les banquettes ouest puis est : bornée à ±dxMax
+    for (let i = 0; i < 120; i++) pasMarcheRame(e, -1, 0, 1 / 60);
+    expect(e.dx).toBeCloseTo(-MARCHE_RAME.dxMax, 4);
+    expect(e.vx).toBe(0);
+    for (let i = 0; i < 120; i++) pasMarcheRame(e, 1, 0, 1 / 60);
+    expect(e.dx).toBeCloseTo(MARCHE_RAME.dxMax, 4);
+
+    // Marche arrière jusqu'à la cloison cabine sud
+    for (let i = 0; i < 1400; i++) pasMarcheRame(e, 0, -1, 1 / 60);
+    expect(e.dy).toBeCloseTo(MARCHE_RAME.dyMin, 4);
+
+    // Relâchement du joystick : arrêt net
+    for (let i = 0; i < 60; i++) pasMarcheRame(e, 0, 0, 1 / 60);
+    expect(e.vx).toBe(0);
+    expect(e.vy).toBe(0);
+
+    // Cap monde cohérent avec l'axe +y de la gare
+    const capLaz = capMondeRame(LAZARE_O, Math.PI / 2);
+    expect(Math.cos(capLaz)).toBeCloseTo(-LAZARE_O.sa, 5);
+    expect(Math.sin(capLaz)).toBeCloseTo(LAZARE_O.ca, 5);
+    const capCar = capMondeRame(CARDINET_O, Math.PI / 2);
+    expect(Math.cos(capCar)).toBeCloseTo(-CARDINET_O.sa, 5);
+    expect(Math.sin(capCar)).toBeCloseTo(CARDINET_O.ca, 5);
   });
 });

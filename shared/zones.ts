@@ -122,6 +122,8 @@ export interface ZoneCat {
   /** Pièces du lointain de la place cachées tant que la zone est montrée (noms de maillages). T381 : ou du paquet de la zone parente
    *  (`zone-<parent>-<maille>`). */
   remplace: string[];
+  /** T1101 : murs du paquet rendus à un voisin montré : triangles de `maille` entièrement dans `boite` [x0, y0, x1, y1] (zones/rendus.ts). */
+  rendus?: { maille: string; voisin: string; boite: [number, number, number, number] }[];
   /** T286 : au-dessus de chaque solide du paquet de marque `sur`, un solide en hauteur seulement (`ZoneSim.dessus`), carré de
    *  demi-côté `demi`, sommet à `z`. */
   coiffes?: { sur: string; demi: number; z: number }[];
@@ -256,6 +258,29 @@ export const horsPlaceEnZone = (x: number, y: number): boolean => AIRES.length >
 // ---- catalogue : ce que lit le serveur (aucun paquet chez lui) ----
 /** Les boîtes de chaque zone du catalogue, tournées s'il le faut. */
 const BOITES: BoxShape[][] = ZONES.map(z => z.aire.map(boiteAire));
+/** T1201 : le rectangle aux axes `[x0, x1, y0, y1]` qui contient une boîte, tournée ou non, à 1 cm près de rab. */
+export function empriseBoite(b: BoxShape): [number, number, number, number] {
+  const c = b.ca ?? 1, s = b.sa ?? 0, n = c * c + s * s, w = (Math.abs(c) * b.hw + Math.abs(s) * b.hh) / n + 0.01, h = (Math.abs(s) * b.hw + Math.abs(c) * b.hh) / n + 0.01;
+  return [b.x - w, b.x + w, b.y - h, b.y + h];
+}
+/** T1201 : quadrillage du catalogue (cases de `CASE` mètres), pour ne lire que les zones voisines d'un point, comme `collide` (T1024). Une
+ *  case donne, rang croissant, les zones dont une emprise la touche. Il ne dépend que du catalogue, fixé au chargement : zone ouverte, fermée ou
+ *  en chargement ne le périment pas. Chaque case se remplit à sa première lecture, et jamais hors du catalogue (le relais lit des positions reçues). */
+const CASE = 16;
+const EMPRISES = BOITES.map(l => l.map(empriseBoite));
+const TOUTE = EMPRISES.flat().reduce((t, e) => [Math.min(t[0], e[0]), Math.max(t[1], e[1]), Math.min(t[2], e[2]), Math.max(t[3], e[3])], [Infinity, -Infinity, Infinity, -Infinity]);
+const CASES = new Map<number, number[]>(), AUCUNE: number[] = [];
+function voisines(x: number, y: number): number[] {
+  if (!(x >= TOUTE[0] && x <= TOUTE[1] && y >= TOUTE[2] && y <= TOUTE[3])) return AUCUNE;
+  const i = Math.floor(x / CASE), j = Math.floor(y / CASE), cle = i * 65536 + j;
+  let l = CASES.get(cle);
+  if (l === undefined) {
+    l = [];
+    for (let k = 0; k < EMPRISES.length; k++) if (EMPRISES[k].some(e => e[0] < (i + 1) * CASE && e[1] >= i * CASE && e[2] < (j + 1) * CASE && e[3] >= j * CASE)) l.push(k);
+    CASES.set(cle, l);
+  }
+  return l;
+}
 /** T381, l'arbre des zones : rang dans `ZONES` de la zone parente (-1 : la place), et niveau (1 : derrière une sortie de la place). */
 export const PARENT: number[] = ZONES.map(z => (z.parent === undefined ? -1 : ZONES.findIndex(p => p.nom === z.parent)));
 export const NIVEAU: number[] = ZONES.map((_, k) => { let n = 1; for (let p = PARENT[k]; p >= 0 && n < ZONES.length; p = PARENT[p]) n++; return n; });
@@ -302,7 +327,8 @@ function delaPorte(k: number, x: number, y: number, avant: number): boolean {
 export function rangEn(x: number, y: number, avant: number): number {
   if (dansPlace(x, y, 0)) return -1;
   let r = -2;
-  for (let k = 0; k < ZONES.length; k++) if ((r < 0 || NIVEAU[k] > NIVEAU[r]) && dansZone(x, y, 0, BOITES[k]) && !delaPorte(k, x, y, avant)) r = k;
+  const l = voisines(x, y);
+  for (let n = 0; n < l.length; n++) { const k = l[n]; if ((r < 0 || NIVEAU[k] > NIVEAU[r]) && dansZone(x, y, 0, BOITES[k]) && !delaPorte(k, x, y, avant)) r = k; }
   return r === -2 ? avant : r;
 }
 /** Zone du catalogue dont l'aire contient (x, y), ouverte ou non ; null sur la place ou nulle part. `voiture` (T494) : un lieu à
@@ -310,7 +336,8 @@ export function rangEn(x: number, y: number, avant: number): number {
 export function zoneEn(x: number, y: number, voiture = false): ZoneCat | null {
   if (dansPlace(x, y, 0)) return null;
   let pied: ZoneCat | null = null;
-  for (let k = 0; k < ZONES.length; k++) if (dansZone(x, y, 0, BOITES[k])) { if (!voiture || !ZONES[k].pietons) return ZONES[k]; pied ??= ZONES[k]; }
+  const l = voisines(x, y);
+  for (let n = 0; n < l.length; n++) { const k = l[n]; if (dansZone(x, y, 0, BOITES[k])) { if (!voiture || !ZONES[k].pietons) return ZONES[k]; pied ??= ZONES[k]; } }
   return pied;
 }
 /** Vrai si un lieu à voitures du catalogue arrive à moins de e mètres de (x, y) : un solide d'un lieu à pied y arrête les voitures. */

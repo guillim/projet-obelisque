@@ -1,6 +1,7 @@
 // Le couloir d'une course dégagé dans un lieu (T735) : ce qui se démonte (arbres, bancs, lampadaires, feux, potelets, bornes,
 // corbeilles, voitures garées) quitte le paquet fraîchement lu, avant son chantier. Rien n'est ajouté, donc rien de plus à dessiner ;
 // le lieu ordinaire, lui, se recharge entier une fois la course finie (zones.ts : `garderZones`). Pur, testé sur les vrais paquets.
+import { finTete } from './annexes';
 import { POSE, type MailleZone, type PaquetZone } from './paquet';
 
 /** Ce qu'une ville démonte pour une course ; façades, kiosques, terrasses, bassins et monuments n'y sont pas. */
@@ -84,7 +85,7 @@ function tailler(m: MailleZone, reste: (x: number, y: number, z: number) => bool
   };
   const suite = (de: number, a2: number): number[] => { const q: number[] = []; for (let k = de; k < a2; k += 3) if (garde(k)) q.push(idx[k], idx[k + 1], idx[k + 2]); return q; };
   // les bouts qu'une annexe remplace (`coupes`) sont rangés à la fin : chacun garde son compte
-  let de = idx.length - (m.coupes ?? []).reduce((n, c) => n + c[1] * 3, 0);
+  let de = finTete(m);
   const tout = suite(0, de);
   if (m.coupes) m.coupes = m.coupes.map(([cle, n]): [string, number] => { const q = suite(de, de += n * 3); tout.push(...q); return [cle, q.length / 3]; });
   if (tout.length === idx.length) return;

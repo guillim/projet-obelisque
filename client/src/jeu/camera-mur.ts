@@ -8,13 +8,13 @@ import { zoneIci } from '../zones/zones';
 
 const RIEN: Mur[] = [], vu: [number, number] = [0, 0], tenue = suivi(), PLACE: Boite = { x: 0, y: 0, hw: WORLD.halfW, hh: WORLD.halfH }, aires: Boite[] = [];
 let mx = 0, my = 0;
-/** Après la pose de la caméra derrière le joueur (x, y) qui regarde vers (cx, cy). */
-export function ecarterDuMur(cam: THREE.Vector3, vise: THREE.Vector3, x: number, y: number, cx: number, cy: number, dt: number): void {
+/** Rend vrai si un mur la tient. Après la pose de la caméra derrière le joueur (x, y) qui regarde vers (cx, cy). */
+export function ecarterDuMur(cam: THREE.Vector3, vise: THREE.Vector3, x: number, y: number, cx: number, cy: number, dt: number, hv: number): boolean {
   const z = zoneIci(x, y), k = Math.min(1, dt * 8), jardin = !!z?.cat.pietons;
   vu[0] = vu[1] = 0; if (z && !jardin) glisseMur(z, cam.x, -cam.z, cx, cy, vu);
   mx += (vu[0] - mx) * k; my += (vu[1] - my) * k;
   cam.x += mx; cam.z -= my; vise.x += mx; vise.z -= my;
   if (z) { aires.length = 0; aires.push(PLACE); for (let i = 0; i < AIRES.length; i++) aires.push(AIRES[i]); }
   // hors d'un lieu, aucun mur ne compte : elle finit seulement de reprendre sa place
-  tenirCamera(tenue, z ? SOLIDS as unknown as Mur[] : RIEN, jardin ? TAGS_MUR : TAGS_PALAIS, aires, jardin, cam, vise, x, y, cx, cy, dt);
+  return tenirCamera(tenue, z ? SOLIDS as unknown as Mur[] : RIEN, jardin ? TAGS_MUR : TAGS_PALAIS, aires, jardin, cam, vise, x, y, cx, cy, dt, hv);
 }

@@ -1,5 +1,6 @@
 // Rame banlieue visitable à pied et trajet cadencé Saint-Lazare ↔ Pont-Cardinet (PR 2 & PR 3).
 // Géométrie locale, solides fixes/mobiles, aire marchable, cinématique douce et cycle horaire déterministe partagé.
+import { atan2, hypot } from './maths';
 import type { BoxShape, SolidShape } from './world';
 
 export interface RepereGare {
@@ -62,6 +63,13 @@ export function mondeCardinet(wx: number, wy: number): { lx: number; ly: number 
     lx: dx * CARDINET_O.ca + dy * CARDINET_O.sa,
     ly: dy * CARDINET_O.ca - dx * CARDINET_O.sa,
   };
+}
+
+export type GareTrain = 'lazare' | 'cardinet';
+
+/** Point monde situé dans l'aire statique du catalogue de la gare (sur le quai), pour `allerZones` avant ouverture. */
+export function pointChargementGare(gare: GareTrain): { x: number; y: number } {
+  return gare === 'cardinet' ? cardinetMonde(0, 24) : lazareMonde(-14, 75);
 }
 
 /** Dimensions de la rame banlieue voie 2 (3 voitures « boa » sur Z_HAUT = 3,70 m à Saint-Lazare). */
@@ -150,6 +158,66 @@ export const INTERIEUR_CARDINET = {
   yMax: RAME_CARDINET.y0 + RAME_V2.longueur - 1.4,
   zMax: 1.8,
 } as const;
+
+/** Limites et cinématique de la marche à pied dans le couloir central des 3 voitures pendant le trajet. */
+export const MARCHE_RAME = {
+  dxMax: 0.62,
+  dyMin: 1.85,
+  dyMax: RAME_V2.longueur - 1.85,
+  vitesse: 3.2,
+  accel: 18,
+  rot: 10,
+} as const;
+
+export interface EtatMarcheRame {
+  /** Décalage transversal depuis l'axe de la voie (m). */
+  dx: number;
+  /** Décalage longitudinal depuis le nez sud `y0` de la rame (m). */
+  dy: number;
+  /** Vitesse locale transversale (m/s). */
+  vx: number;
+  /** Vitesse locale longitudinale (m/s). */
+  vy: number;
+  /** Cap local dans le repère de la rame (0 = +x local, π/2 = +y local). */
+  capLocal: number;
+}
+
+/** Convertit un cap local dans la rame en cap monde pour le repère de gare donné. */
+export function capMondeRame(o: RepereGare, capLocal: number): number {
+  return atan2(o.sa, o.ca) + capLocal;
+}
+
+/** Fait avancer le joueur d'un pas dans le repère local de la rame en mouvement, borné au couloir entre banquettes et cloisons. */
+export function pasMarcheRame(e: EtatMarcheRame, localMx: number, localMy: number, dt: number): void {
+  const norm = hypot(localMx, localMy);
+  const scale = norm > 1 ? 1 / norm : 1;
+  const tx = localMx * scale * MARCHE_RAME.vitesse;
+  const ty = localMy * scale * MARCHE_RAME.vitesse;
+  const k = Math.min(1, MARCHE_RAME.accel * dt);
+  e.vx += (tx - e.vx) * k;
+  e.vy += (ty - e.vy) * k;
+  if (norm < 0.01 && hypot(e.vx, e.vy) < 0.04) {
+    e.vx = 0;
+    e.vy = 0;
+  }
+
+  let nx = e.dx + e.vx * dt;
+  let ny = e.dy + e.vy * dt;
+  if (nx < -MARCHE_RAME.dxMax) { nx = -MARCHE_RAME.dxMax; if (e.vx < 0) e.vx = 0; }
+  else if (nx > MARCHE_RAME.dxMax) { nx = MARCHE_RAME.dxMax; if (e.vx > 0) e.vx = 0; }
+  if (ny < MARCHE_RAME.dyMin) { ny = MARCHE_RAME.dyMin; if (e.vy < 0) e.vy = 0; }
+  else if (ny > MARCHE_RAME.dyMax) { ny = MARCHE_RAME.dyMax; if (e.vy > 0) e.vy = 0; }
+  e.dx = nx;
+  e.dy = ny;
+
+  if (hypot(e.vx, e.vy) > 0.15) {
+    const cible = atan2(e.vy, e.vx);
+    let diff = cible - e.capLocal;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    e.capLocal += diff * Math.min(1, MARCHE_RAME.rot * dt);
+  }
+}
 
 /** Vrai si le point monde `(wx, wy, z)` se trouve à l'intérieur de la rame voie 2 à Saint-Lazare. */
 export function dansRame(wx: number, wy: number, z: number = RAME_V2.zPlancher): boolean {

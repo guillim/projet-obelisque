@@ -45,7 +45,7 @@ beforeAll(() => {
   brancherZones({ scene, renderer: { initTexture() {}, compileAsync: async () => {} }, camera, veille: () => {} });
 });
 afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
-const E = k => etatZones()[k], chargee = k => !['repos', 'echec'].includes(E(k).etat), vues = () => NOMS.filter((_, k) => E(k).vue);
+const E = k => etatZones()[k], plein = z => z.etat !== 'repos' && z.etat !== 'echec', chargee = k => plein(E(k)), vues = () => NOMS.filter((_, k) => E(k).vue);
 const objet = nom => scene.getObjectByName(nom), dessine = nom => { const o = objet(nom); return !!o && o.visible && o.layers.test(camera.layers); };
 /** Un pas du jeu, puis une image, la caméra 3 m derrière. Relève toute zone retirée de l'image alors que sa porte se voit. */
 function pas(s) {
@@ -53,7 +53,7 @@ function pas(s) {
   pasZones(t, s.x, s.y, s.vx, s.vy, permis, force, zoneOccupee(s, t, force));
   const v = Math.hypot(s.vx, s.vy) || 1; camera.position.set(s.x - 3 * s.vx / v, 2.9, -(s.y - 3 * s.vy / v)); scene.updateMatrixWorld(); imageZones(false); stepClosures([], DT);
   const e = etatZones(); let c = 0, n = 0;
-  for (let k = 0; k < e.length; k++) { if (chargee(k)) c++; if (e[k].vue) n++;
+  for (let k = 0; k < e.length; k++) { if (plein(e[k])) c++; if (e[k].vue) n++;
     if (avant[k] && !e[k].vue) { const p = PORTES[porteVers(k, ici)], d = Math.hypot(p.x - s.x, p.y - s.y); if (d < VUE_M && porteEnVue(s.x, s.y, p)) retraits.push([NOMS[k], Math.round(d)]); }
     avant[k] = e[k].vue; }
   max.chargees = Math.max(max.chargees, c); max.vues = Math.max(max.vues, n); voir?.(s);

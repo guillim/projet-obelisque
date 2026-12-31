@@ -2,7 +2,7 @@
   "//": "T825 : quai des Orfèvres, boulevard du Palais, pont Saint-Michel et quai du Marché-Neuf (docs/details-orfevres.md). Porte ouest (1850 ; -271), n (0,8863 ; -0,4631), celle de `pontneuf` ; taillés à la même ligne (`style.partage`) ; porte est vers `notredame` (T826), à pied : (2270 ; -360,4), n (0,999 ; -0,034), taillés de même ; la cathédrale vue du quai vient de son paquet (`style.monuments_loin`). Volumes, façades, Sainte-Chapelle, boutiques, arbres et vie faits (`style.fleuve`, `commun/palais_cite.py`, `commun/numeros/`, `commun/vie_cite.py`).",
   "rang": 63,
   "paquet": {
-    "version": 13,
+    "version": 14,
     "constructeur": "brouillon",
     "releve": {
       "bbox": [
@@ -7348,6 +7348,18 @@
               -480
             ]
           ],
+          "lignes": {
+            "z-rue": [
+              [
+                2271.1,
+                -60
+              ],
+              [
+                2267.3,
+                -352
+              ]
+            ]
+          },
           "colonnes": {
             "z-seine": 2270.0
           },
@@ -7378,18 +7390,44 @@
           "ici": [
             [
               2180,
-              2284,
+              2267.1,
               -356,
               -341
             ],
             [
               2255,
-              2318,
-              -237,
+              2270.5,
+              -233,
               -120
+            ],
+            [
+              2255,
+              2302,
+              -112,
+              200
             ]
           ],
-          "garde": "notredame"
+          "garde": "notredame",
+          "labas": [
+            [
+              2267.1,
+              2284,
+              -356,
+              -233
+            ],
+            [
+              2255.5,
+              2284,
+              -350,
+              -233
+            ],
+            [
+              2270,
+              2330,
+              -156,
+              -130
+            ]
+          ]
         }
       ],
       "blocs_volumes": 2,

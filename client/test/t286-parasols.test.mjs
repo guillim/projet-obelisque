@@ -7,7 +7,10 @@ import { fermerZone, ouvrirZone, SOLIDS, staticGap, STATICS } from '@shared/worl
 import { DEFAULT_WALKER, makeWalker, stepWalker } from '@shared/walker';
 import { obstrue } from '../src/decor/devant';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
-import { foot } from '../src/tuning';
+import { CAM_LARGE } from '../src/tuning';
+
+// T1120 : ces règles ne dépendent pas du recul ; leurs cas sont mesurés dans la vue large (trottinette, neige, cube), celle de tous avant T1120
+const foot = { camDist: CAM_LARGE.dist, camHeight: CAM_LARGE.height };
 
 const CAT = ZONES.find(z => z.nom === 'tuileries'), texte = fs.readFileSync(path.resolve(import.meta.dirname, '../public/zones', nomPaquet(CAT)), 'utf8');
 const paquet = lirePaquet(await decompresser(deBase64(texte)), CAT, texte.length), sim = paquet.sim;

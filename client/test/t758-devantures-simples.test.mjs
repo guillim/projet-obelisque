@@ -88,7 +88,7 @@ describe('T758 : la devanture simple suit la HD', () => {
     // B1161, B1162 : sans numpy, donc sur GitHub aussi
     it('sa source rend le lieu d\'avant ses photos, à l\'octet près', () => {
       const s = avantPhotos(z.nom, ouvrir(texte(z))); expect(sha(s.texte, s.b)).toBe(s.sha256);
-      expect(s.doc.simple).toBeUndefined(); expect([...s.gardes.keys()]).toContain('tex/boutiques');
+      expect(s.doc.simple).toBeUndefined(); expect([...s.gardes.keys()].includes('tex/boutiques'), 'seules les boutiques faites à la main sont photographiées : sans elles (Mathurins, T1063), la feuille est celle du bâti').toBe(aLaMain(z).length > 0);
     });
 
     // T962 (propriétaire, 30 déc.) : 50 Ko de plus par lot de trois boutiques, rue Tronchet seulement, à partir de la dixième ; ailleurs, rien

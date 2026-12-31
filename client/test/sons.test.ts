@@ -199,7 +199,7 @@ describe('accord avec les pieds dessinés (banc-pose)', () => {
     for (const v of [1.4, 3, 6]) for (const pf of [0, 3]) {
       const m = await marcheur(60, pf, () => v, 7), poses: number[] = [];
       for (const h of m.bas) {
-        const fin = h.slice(90), lo = Math.min(...fin), seuil = lo + Math.max(0.02, (Math.max(...fin) - lo) * 0.25);
+        const fin = h.slice(90), lo = Math.min(...fin), seuil = lo + Math.max(0.02, (Math.max(...fin) - lo) * 0.2);   // T1121 : à mi-vol, la pointe d'une vraie marche redescend à 25 % de la levée
         let leve = false;
         h.forEach((y, k) => { if (k < 90) return; if (y > seuil) leve = true; else if (leve) { leve = false; poses.push(m.temps[k]); } });
       }

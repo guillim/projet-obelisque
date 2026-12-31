@@ -33,6 +33,12 @@ const opt = Object.fromEntries(process.argv.slice(2).map(a => { const m = a.matc
 const list = v => (typeof v === 'string' ? v.split(',').filter(Boolean) : []);
 const logDir = path.join(root, '..', 'qa', '.logs'); fs.mkdirSync(logDir, { recursive: true }); for (const f of ['vitest.json', 'durees.json']) fs.rmSync(path.join(logDir, f), { force: true });
 
+// T1200 : l'empreinte des durées, la même dans tous les lots d'un passage (test/lots.mjs)
+if (typeof opt.lot === 'string') {
+  const { DUREES } = await import('./lots.mjs'), { createHash } = await import('node:crypto');
+  console.log(`durées : ${process.env.DUREES_ESSAIS ? 'communes au passage' : 'liste versionnée'}, empreinte ${createHash('sha256').update(JSON.stringify(Object.entries(DUREES).sort())).digest('hex').slice(0, 12)}`);
+}
+
 // T766 : sur une PR, `--selection=<base>` ne garde que les essais que le changement peut faire rougir (test/selection.mjs) ; le lot est
 // alors découpé ici, parmi les essais retenus, et vitest doit en lancer exactement ce nombre.
 let retenus = null;

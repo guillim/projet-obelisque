@@ -28,7 +28,7 @@ it('le contrôle du lieu voit les murs du monument : le renfoncement de l\'Hôte
   const { cat, paquet } = await charger('notredame'), k = preparer(cat, paquet), pres = (x, y) => { let n = 0; k.G.autour(x, y, 0.6, c => { if (k.d[c] & BAS) n++; }); return n; };
   expect(pres(2357, -284.6)).toBeGreaterThan(0); expect(pres(2438, -340)).toBeGreaterThan(0);
   expect(Object.values(controler(k, ['marche-mur-invisible', 'marche-corps'])).every(r => r.ok)).toBe(true);
-  const nu = preparer(cat, { ...paquet, inst: paquet.inst.filter(i => i.modele !== 'cathedrale') });
+  const nu = preparer(cat, { ...paquet, inst: paquet.inst.filter(i => !['cathedrale', 'masses'].includes(i.modele)) });
   expect(Object.values(controler(nu, ['marche-mur-invisible']))[0].ok).toBe(false);
 });
 
@@ -37,7 +37,7 @@ const BOUTS = [['Cité', 2286, -231.7, 0, 1], ['Arcole', 2428, -232.4, 0, 1], ['
 
 it('aucun bout de rue n\'est fermé par une façade : la vue porte à 40 m, et le sol continue', async () => {
   const { paquet } = await charger('notredame');
-  const sols = paquet.mailles.filter(m => /-volumes\d*$/.test(m.nom) && !/repli/.test(m.nom)), sous = (x, y) => sols.some(({ att, idx }) => {
+  const sols = paquet.mailles.filter(m => /-(volumes\d*|sol)$/.test(m.nom) && !/repli/.test(m.nom)), sous = (x, y) => sols.some(({ att, idx }) => {
     const p = att.position.a, c = (a, b) => (p[3 * b] - p[3 * a]) * (-y - p[3 * a + 2]) - (p[3 * b + 2] - p[3 * a + 2]) * (x - p[3 * a]);
     for (let i = 0; i < idx.length; i += 3) {
       const [a, b, d] = idx.subarray(i, i + 3); if ([a, b, d].some(k => p[3 * k + 1] < 0 || p[3 * k + 1] > 0.4)) continue;
