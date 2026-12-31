@@ -66,6 +66,18 @@ export function grimpeDeLoin(a: VueArc, x: number, y: number, haut: number, h: n
   a.vx = x + c * mur; a.vy = y + s * mur; a.vz = haut + 2.6;
 }
 
+/** Étapes connues d'un autre joueur (un nombre sur le réseau) ; 0 et `LOIN_TERRASSE` : il marche, sans vue. */
+export const LOIN_MUR = 1, LOIN_TERRASSE = 2, LOIN_CHUTE = 3, LOIN_VOILE = 4, LOIN_BOULE = 5;
+/** La vue d'un autre joueur d'après ce qu'on sait de lui : `pas` son étape, `depuis` les secondes écoulées depuis qu'on l'a vue commencer (comptées
+ *  ici), sa place, sa hauteur `haut`, son cap `h`, l'horloge `t`. Faux : il marche, ne pas lui donner de vue. Aucune allocation. */
+export function vueDeLoin(a: VueArc, pas: number, depuis: number, x: number, y: number, haut: number, h: number, t: number): boolean {
+  if (pas === LOIN_MUR) { grimpeDeLoin(a, x, y, haut, h, t); return true; }
+  if (!(pas >= LOIN_CHUTE && pas <= LOIN_BOULE)) return false;
+  const s = Math.max(0, depuis), ouvre = pas === LOIN_VOILE && s < 0.7;
+  a.geste = pas === LOIN_CHUTE ? ARC_CHUTE : pas === LOIN_BOULE ? ARC_BOULE : ouvre ? ARC_OUVRE : ARC_VOILE; a.t = pas === LOIN_CHUTE || ouvre ? s : t;
+  a.k = ouvre ? s / 0.7 : pas === LOIN_BOULE ? Math.min(1, s / 4) : 1; a.souffle = 1; a.bouge = 0; a.pend = 0; a.vire = 0; a.voit = 0; return true;
+}
+
 // ------------------------------------------------------------------ poses clés
 // Une pose : bassin (x, y, z du modèle, m), puis tours (roulis, lacet, tangage) du bassin, du dos et de la tête ; poignets depuis l'épaule dans le
 // repère du buste (longueurs de bras), coudes ; chevilles depuis la hanche dans le repère du bassin (longueurs de jambe), genoux ; pointes des
@@ -141,6 +153,8 @@ export const grimpeur: FabriqueCouche = k => {
     const f = doigts[s].normalize(), n0 = paume[s]; n0.addScaledVector(f, -n0.dot(f)).normalize(); v.copy(f).cross(n0);
     M.makeBasis(f, n0, v).multiply(mesures(pf).main[s]); qm[s].setFromRotationMatrix(M); cm[s].copy(p).addScaledVector(f, -DOIGTS).addScaledVector(n0, -POIGNET);
   };
+  // où la pose sans fondu met les quatre membres : le fondu y ramène ce qui est tenu, dans la même part (sinon la part compterait deux fois)
+  const vm = [new V3(), new V3()], vp = [new V3(), new V3()], vqm = [new THREE.Quaternion(), new THREE.Quaternion()], vqp = [new THREE.Quaternion(), new THREE.Quaternion()];
   /** Membres : cibles libres de V, tirées vers les prises selon `wm` et `wp` ; `libre` faux : ce qui n'est pas tenu garde la pose en cours. */
   const membres = (R: THREE.Vector3[], pf: number, libre: boolean): void => {
     const g = mesures(pf);
@@ -148,14 +162,14 @@ export const grimpeur: FabriqueCouche = k => {
       const a = A[s], j = J[s], h = Q[a[2]];
       if (libre || wm[s] > 0) {
         if (libre) v.set(V[MAIN + s * 3], V[MAIN + s * 3 + 1], V[MAIN + s * 3 + 2]).multiplyScalar(g.bras).applyQuaternion(Q[B.spine_03]).add(P[a[0]]); else v.copy(P[a[2]]);
-        v.lerp(cm[s], wm[s]); pole.set(V[COUDE + s * 3], V[COUDE + s * 3 + 1], V[COUDE + s * 3 + 2]).applyQuaternion(Q[B.spine_03]);
-        deuxOs(P, Q, R, a[0], a[1], a[2], v, pole, true); if (wm[s] > 0) h.slerp(qm[s], wm[s]);
+        v.lerp(libre ? cm[s] : vm[s], wm[s]); pole.set(V[COUDE + s * 3], V[COUDE + s * 3 + 1], V[COUDE + s * 3 + 2]).applyQuaternion(Q[B.spine_03]);
+        deuxOs(P, Q, R, a[0], a[1], a[2], v, pole, true); if (wm[s] > 0) h.slerp(libre ? qm[s] : vqm[s], wm[s]);
       }
       if (!libre && !(wp[s] > 0)) continue;
       if (libre) v.set(V[PIED + s * 3], V[PIED + s * 3 + 1], V[PIED + s * 3 + 2]).multiplyScalar(g.jambe).applyQuaternion(Q[B.pelvis]).add(P[j[0]]); else v.copy(P[j[2]]);
-      v.x = Math.min(v.x, devant); v.lerp(cp[s], wp[s]); pole.set(V[GENOU + s * 3], V[GENOU + s * 3 + 1], V[GENOU + s * 3 + 2]).applyQuaternion(Q[B.pelvis]);
+      v.x = Math.min(v.x, devant); v.lerp(libre ? cp[s] : vp[s], wp[s]); pole.set(V[GENOU + s * 3], V[GENOU + s * 3 + 1], V[GENOU + s * 3 + 2]).applyQuaternion(Q[B.pelvis]);
       deuxOs(P, Q, R, j[0], j[1], j[2], v, pole, true); if (libre) Q[j[2]].copy(Q[j[1]]).multiply(eul(qa, 0, 0, V[POINTE + s]));
-      if (wp[s] > 0) Q[j[2]].slerp(eul(qa, 0, op[s], ap[s]), wp[s]); Q[j[3]].copy(Q[j[2]]);
+      if (wp[s] > 0) Q[j[2]].slerp(libre ? eul(qa, 0, op[s], ap[s]) : vqp[s], wp[s]); Q[j[3]].copy(Q[j[2]]);
     }
   };
   /** Pied posé à plat au sol du repère, à (x, z) ; `leve` : hauteur (m). */
@@ -226,7 +240,7 @@ export const grimpeur: FabriqueCouche = k => {
   };
   /** Se rétablir sur un rebord : traction, buste par-dessus, bras tendus en appui, un pied puis l'autre, debout à la racine. */
   const retablir = (c: Ctx, kk: number, mx: number, my: number, mz: number): void => {
-    const { pf, R } = c, g = mesures(pf), h = debout(pf);
+    const { pf } = c, g = mesures(pf), h = debout(pf);
     const haut = sstep(0.06, 0.46, kk), sort = sstep(0.4, 0.72, kk), leve = sstep(0.66, 0.96, kk), pen = haut * (1 - leve), x0 = p.x, y0 = p.y, z0 = p.z;
     V[5] -= 0.75 * pen; V[DOS + 2] -= 0.35 * pen; V[EPAULE] = V[EPAULE + 1] = 0.35 * (1 - haut); V[3] *= 1 - haut; V[DOS] *= 1 - haut;
     p.set(lerp(lerp(x0, mx - 0.3, haut), mx + 0.12, sort), lerp(lerp(y0, my + 0.1, haut), my + 0.42, sort), z0); p.x = lerp(p.x, 0, leve); p.y = lerp(p.y, h, leve); p.z = lerp(p.z, 0, leve);
@@ -239,7 +253,6 @@ export const grimpeur: FabriqueCouche = k => {
       v.set(lerp(mx + 0.16 - 0.1 * s, 0, fin), lerp(my, 0, fin) + g.cheville + 0.14 * l, lerp(mz + 0.13 * sg, Math.max(0.1, g.dehors) * sg, fin)); cp[s].copy(v); op[s] = -0.2 * sg; ap[s] = -0.5 * l; wp[s] = m;
       V[PIED + q] = lerp(-0.1, -0.35, haut) + 0.1 * s; V[PIED + q + 1] = lerp(-0.92, -0.62, haut * (1 - s * 0.6)); V[PIED + q + 2] = 0.12 * sg; V[GENOU + q] = 1; V[GENOU + q + 1] = 0.3; V[GENOU + q + 2] = lerp(0.3, 0.9, s ? 0 : pen) * sg;
     }
-    void R;
   };
   /** La tête cherche la prise suivante (`vx`, `vy`, `vz`), à vitesse bornée. */
   const regard = (c: Ctx, a: VueArc, w: number): void => {
@@ -264,7 +277,7 @@ export const grimpeur: FabriqueCouche = k => {
       met(ENVOL); mele(CHUTE, ge === ARC_POIGNEE ? 1 : sstep(0.05, 0.7, t)); const f = Math.sin(t * 13) * 0.02 + Math.sin(t * 21.7) * 0.012;
       V[MAIN + 1] += f - 0.1 * vire; V[MAIN + 4] += f + 0.02 * Math.sin(t * 17) + 0.1 * vire; V[MAIN] += 0.22 * vire; V[MAIN + 3] -= 0.22 * vire; V[3] += 0.34 * vire; V[4] -= 0.12 * vire; V[TETE + 1] -= 0.35 * vire;
       V[PIED] += 0.03 * Math.sin(t * 11); V[PIED + 3] += 0.03 * Math.sin(t * 12.3 + 1); if (ge === ARC_POIGNEE) mele(TIRE, sstep(0, 1, kk));
-    } else if (ge === ARC_OUVRE) suite(S_OUVRE, kk < 0.3 ? kk / 0.3 : kk < 0.62 ? 1 + (kk - 0.3) / 0.32 : 2 + (kk - 0.62) / 0.38);
+    } else if (ge === ARC_OUVRE) suite(S_OUVRE, kk < 0.5 ? kk / 0.5 : kk < 0.76 ? 1 + (kk - 0.5) / 0.26 : 2 + (kk - 0.76) / 0.24);
     else if (ge === ARC_VOILE) sousVoile(vire, t);
     else if (ge === ARC_POSE) {
       // les deux poignées tirées, un pied touche, deux pas qui s'amortissent, debout
@@ -297,9 +310,11 @@ export const grimpeur: FabriqueCouche = k => {
   const range = (o: number, T: Float32Array): void => { for (let b = 0; b < NB; b++) { const q = Q[b], r = o + b * 4; T[r] = q.x; T[r + 1] = q.y; T[r + 2] = q.z; T[r + 3] = q.w; } const h = P[B.pelvis], r = o + NB * 4; T[r] = h.x; T[r + 1] = h.y; T[r + 2] = h.z; };
   // part tenue de chaque main et de chaque pied (droite, gauche), qui suit ce que veut le geste à vitesse bornée : rien ne saute sur sa prise
   const tenu = new Float32Array(n * 4);
+  // dernières cibles des quatre membres (repère du modèle) : une cible qui bondit (règle qui coupe un geste) lâche le membre, qui y revient en fondu
+  const cible = new Float32Array(n * 12);
   const unite = new THREE.Quaternion();
   return {
-    etat: [vu, fond, montre, ecart, bal, appui, mire, part, avance, tenu],
+    etat: [vu, fond, montre, ecart, bal, appui, mire, part, avance, tenu, cible],
     etapes: [{ ordre: ORDRE.ESCALADE + 0.5, run(c) {
       const { i, q, pf, R, dt } = c, a = q.arc; if (!a && fond[i] >= FONDU && vu[i] < 0) { part[i] = 0; return; }
       if (c.fresh) { vu[i] = -1; fond[i] = 9; part[i] = 0; bal.fill(0, i * 4, i * 4 + 4); mire[i * 2] = mire[i * 2 + 1] = 0; }
@@ -308,9 +323,10 @@ export const grimpeur: FabriqueCouche = k => {
       // au premier geste, l'image d'avant est la pose ordinaire
       if (avant < 0 && a) range(o, montre);
       const joue = !!a && (a.geste < ARC_SAC ? (mur(c, a), true) : saute(c, a)), ge = joue ? a!.geste : -1, pas = c.fresh ? 1 : dt * 5.5;
+      let bond = false; const large = Math.max(0.06, 6 * dt) ** 2; for (let m = 0; m < 4; m++) { const l = m < 2 ? cm[m] : cp[m - 2], r = i * 12 + m * 3, dx = l.x - cible[r], dy = l.y - cible[r + 1], dz = l.z - cible[r + 2]; if (!c.fresh && joue && tenu[i * 4 + m] > 0 && dx * dx + dy * dy + dz * dz > large) { tenu[i * 4 + m] = 0; bond = true; } cible[r] = l.x; cible[r + 1] = l.y; cible[r + 2] = l.z; }
       for (let s = 0; s < 2; s++) { const u = i * 4 + s; if (!joue) wm[s] = wp[s] = 0; tenu[u] += borne(wm[s] - tenu[u], pas); tenu[u + 2] += borne(wp[s] - tenu[u + 2], pas); wm[s] = sstep(0, 1, tenu[u]); wp[s] = sstep(0, 1, tenu[u + 2]); }
       if (joue) { P[B.pelvis].copy(p); tronc(); fk(R); membres(R, pf, true); fk(R); }
-      if (ge !== avant && !c.fresh) {
+      if ((ge !== avant || bond) && !c.fresh) {
         for (let b = 0; b < NB; b++) { const r = o + b * 4; qa.copy(Q[b]).conjugate(); qb.set(montre[r], montre[r + 1], montre[r + 2], montre[r + 3]).multiply(qa); if (qb.w < 0) qb.set(-qb.x, -qb.y, -qb.z, -qb.w); ecart[r] = qb.x; ecart[r + 1] = qb.y; ecart[r + 2] = qb.z; ecart[r + 3] = qb.w; }
         const r = o + NB * 4, h = P[B.pelvis]; ecart[r] = montre[r] - h.x; ecart[r + 1] = montre[r + 1] - h.y; ecart[r + 2] = montre[r + 2] - h.z; fond[i] = 0;
       }
@@ -318,6 +334,7 @@ export const grimpeur: FabriqueCouche = k => {
       if (fond[i] < FONDU) {
         fond[i] += dt; const w = 1 - sstep(0, FONDU, fond[i]);
         if (w > 0) {
+          for (let m = 0; m < 2; m++) { vm[m].copy(P[A[m][2]]); vqm[m].copy(Q[A[m][2]]); vp[m].copy(P[J[m][2]]); vqp[m].copy(Q[J[m][2]]); }
           for (let b = 0; b < NB; b++) { const r = o + b * 4; qb.set(ecart[r], ecart[r + 1], ecart[r + 2], ecart[r + 3]); qa.copy(unite).slerp(qb, w); Q[b].premultiply(qa); }
           const r = o + NB * 4, h = P[B.pelvis]; h.x += ecart[r] * w; h.y += ecart[r + 1] * w; h.z += ecart[r + 2] * w; fk(R); if (joue) { membres(R, pf, false); fk(R); }
         }

@@ -12365,3 +12365,13 @@ Vitest entier, après la fusion de `main` c7b61fa2c : 800 fichiers verts et 1 sa
 ## B1672 : « aucun objet créé par image » (t1230) rouge par à-coups
 
 Artefact de mesure, pas une allocation du jeu : voir `docs/domaines/tests/histoire/vitest.md`. Mesuré : avant 1 échec sur 12 passages du fichier (deux à la fois) ; après 20 sur 20 verts. Une allocation injectée dans l'empoignade fait échouer l'essai, seul et en fichier entier : un objet par image (6 sur 6), un par cycle du geste (6 sur 6). Non lancés : vitest entier, essais de rendu.
+
+## T1282 : grimpeur, parachute, prises et sons de l'Arc
+
+Surface pour T1284, coûts et limites : `docs/domaines/jeu/arc.md`, « Drawing ».
+
+- **Pose** : quatre membres posés par triangles à deux os sur des points du monde ; le poignet vise 4,5 cm hors de la prise, les doigts la couvrent.
+- **Fondu entre gestes** : un membre tenu revient à sa pose sans fondu dans la même part, sinon la part comptait deux fois (17 cm en une image à l'entrée du repos). Une cible qui saute relance le fondu de ce membre seul.
+- **Défauts vus sur planches et corrigés** : sac et dessous de voile tournés à l'envers, donc invisibles ; traces de craie en forme de méduse ; toile qui montait du sol au lieu de tomber ; sac sans panneau de dos quand il pend à la main.
+- **Écart au plan** : prises en un seul maillage fusionné, pas instancié (trois formes, aucun programme d'instances en plus).
+- **Non fait** : sons non écoutés, temps d'image non mesuré, vitest entier et essais de rendu non lancés, aucun téléphone.

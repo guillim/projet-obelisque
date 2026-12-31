@@ -49,6 +49,8 @@ function gabaritSac(): Gabarit {
   // conteneur bombé, plus épais en haut : une nappe qui en fait le tour, puis ses deux fonds
   const tour = (u: number, v: number): [number, number, number] => { const a = (u - 0.5) * Math.PI, e = Math.min(1, Math.min(v, 1 - v) * 7), r = 0.72 + 0.28 * e, p = P * (0.82 + 0.35 * v) * r; return [0.005 - p * Math.max(0, Math.cos(a)) ** 0.45, -0.47 + H * v, LG * (0.82 + 0.18 * v) * r * Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.55]; };
   g.nappe(8, 7, tour, (_, v) => v > 0.62 ? BLEU : v > 0.52 ? BLANC : v > 0.12 ? ROUGE : GRIS, (u, v) => 0.62 + 0.38 * v - (Math.abs(u - 0.5) > 0.3 ? 0.14 : 0));
+  // le panneau du dos, qu'on voit quand le sac pend à la main
+  for (let j = 0; j < 7; j++) g.q(j * 9 + 8, j * 9, j * 9 + 9, j * 9 + 17);
   for (const v of [0, 1]) { const m = g.s(-0.04, -0.47 + H * v, 0, v ? BLEU : GRIS, 0.8), o = g.n; for (let i = 0; i <= 8; i++) g.s(...tour(i / 8, v), v ? BLEU : GRIS, 0.8); for (let i = 0; i < 8; i++) if (v) g.idx.push(m, o + i + 1, o + i); else g.idx.push(m, o + i, o + i + 1); }
   // bretelles : du haut du sac, sur l'épaule, jusqu'au bas des côtes, puis la sangle sous le bras (tracé d'accessoires.ts) ; la poignée rouge à droite
   const L = [[-0.03, -0.14, 0.07], [0.002, -0.095, 0.088], [0.012, -0.05, 0.1], [0.04, -0.01, 0.105], [0.105, 0.006, 0.105], [0.15, -0.012, 0.105], [0.186, -0.055, 0.105], [0.215, -0.1, 0.106], [0.236, -0.14, 0.106], [0.24, -0.235, 0.098], [0.2, -0.33, 0.156], [0.06, -0.4, 0.172], [-0.02, -0.435, 0.125]];
@@ -260,6 +262,8 @@ export function creerObjetsArc(scene: THREE.Scene, people: Pick<People, 'os'>): 
   const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(hp, 3)); hg.setAttribute('normal', new THREE.Float32BufferAttribute(hno, 3)); hg.setAttribute('color', new THREE.Float32BufferAttribute(hc, 4)); hg.setIndex(hi);
   const hmat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, fog: false }), halo = new THREE.Mesh(hg, hmat); halo.name = 't1282-halo'; halo.visible = false; halo.matrixAutoUpdate = false; halo.frustumCulled = false; halo.renderOrder = 2; scene.add(halo);
 
+  // la tranche à renvoyer : toujours le même objet, que le rendu n'efface pas après l'envoi (addUpdateRange en créerait un par image)
+  const tranches = [{ start: 0, count: 0 }, { start: 0, count: 0 }]; for (let q = 0; q < 2; q++) { A[q].updateRanges = [tranches[q]]; A[q].clearUpdateRanges = () => {}; }
   let sale = false;
   return {
     prises(n, xyz, normale, sorte) {
@@ -300,7 +304,7 @@ export function creerObjetsArc(scene: THREE.Scene, people: Pick<People, 'os'>): 
     maj(t) {
       const avant = vif[0]; eclats(t); if (vif[0] || avant) sale = true; if (!sale) return; sale = false;
       let fin = -1; for (let q = 0; q < vif.length; q++) if (vif[q]) fin = q; corps.visible = fin >= 0; if (fin < 0) return;
-      const nv = (M[fin].debut + M[fin].n) * 3; geo.setDrawRange(0, I[fin].debut + I[fin].n); for (let q = 0; q < 2; q++) { A[q].clearUpdateRanges(); A[q].addUpdateRange(0, nv); A[q].needsUpdate = true; }
+      const nv = (M[fin].debut + M[fin].n) * 3; geo.setDrawRange(0, I[fin].debut + I[fin].n); for (let q = 0; q < 2; q++) { tranches[q].count = nv; A[q].needsUpdate = true; }
     },
     mesures: () => ({ epaules, triangles: (corps.visible ? geo.drawRange.count / 3 : 0) + (pmesh.visible ? pg.drawRange.count / 3 : 0) + (halo.visible ? hi.length / 3 : 0), appels: +corps.visible + +pmesh.visible + +halo.visible, corps, prises: pmesh, halo }),
   };
