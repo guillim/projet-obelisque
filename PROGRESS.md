@@ -11961,3 +11961,11 @@ Mesuré sur cinq corps (trois de secours, deux du paquet) :
 Sans la couche dans le registre, cinq essais sur huit tombent. Pièges : le paquet chargé habille tout le banc, il faut un banc à part pour les corps de secours ; une main tordue près de pi change de signe d'une image à l'autre, d'où une torsion partagée entre bras et avant-bras qui s'efface.
 
 Non fait : temps d'image en jeu (rien n'appelle encore la couche), vitest entier, étapes de rendu.
+
+## T1228 : réactions visibles dans les foules (31 décembre)
+
+- Cerveau de T1227 réemployé (`Sujet.masque` restreint les genres) sur les personnages complets de la foule (24) et les gens des vitrines ; plafond de trois commun avec les promeneurs.
+- Pieds par `humeur` (orientation) et un écart à la place, repris par `stepCrowd` ; enfant saisi : un pas vers l'adulte, freiné par le retour (court).
+- Corps : un assis garde bassin et jambes (mesuré < 2 mm), tête et buste réagissent.
+- `humeur(c)` allouait un contexte de fermeture à chaque appel (22 objets par pas de foule au profileur) : corrigé.
+- Vu : une sonde (debout et assis, caméra du jeu, rendu logiciel). Non fait : essais de rendu, temps d'image, vitest complet, iPhone.

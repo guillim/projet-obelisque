@@ -16,7 +16,7 @@ export const foulesOublient = (): void => oublierFoule(foule);
 
 concertView?.reactions?.(poseFoule);
 /** La pose de la place k de la foule, où est dessinée la personne i : sa réaction en cours, sinon rien (la pose est réemployée). */
-export function poseFoule(k: number, i: number, q: Pose): void {
+function poseFoule(k: number, i: number, q: Pose): void {
   const r = foule.reacs[k];
   if (foule.qui[k] !== i || r.genre === 0) { q.reac = 0; return; }
   q.reac = r.genre; q.reacT = r.t; q.reacD = r.d; q.reacVers = r.vers; q.reacW = 1;
