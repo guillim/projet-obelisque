@@ -34,9 +34,10 @@ export const REAC_BRAS_CROISES = 10
 export const REAC_CHASSE = 11
 export const REAC_MONTRE = 12
 export const REAC_EMPOIGNE = 13
+export const REAC_EMPOIGNE_SUBIE = 14  // T1230 : la personne tenue
 ```
 
-`Pose` porte `reac` (genre), `reacT` (âge en s), `reacD` (durée en s), `reacVers` (cap monde vers la cause, en radians) et `reacW` (force 0 à 1). Le corps fait seul montée, tenue et descente.
+`Pose` porte `reac` (genre), `reacT` (âge en s), `reacD` (durée en s), `reacVers` (cap monde vers la cause, en radians) et `reacW` (force 0 à 1), plus `reacSur` (T1230 : place de rendu de l'autre, pour l'empoignade). Le corps fait seul montée, tenue et descente.
 
 | Genre | Corps | Durée |
 |---|---|---|
@@ -52,7 +53,8 @@ export const REAC_EMPOIGNE = 13
 | bras croisés | bras croisés, poids sur une jambe | 2 à 5 s |
 | chasse | la main qui écarte, « du balai » | 0,9 s |
 | montre | bras tendu vers la cause | 1,5 s |
-| empoigne | deux mains aux épaules de l'autre, genoux pliés, buste penché | 1,2 s |
+| empoigne | les deux poings sur les vraies épaules de l'autre, genoux pliés, bustes qui penchent l'un vers l'autre, puis les bras poussent | approche 1 s au plus, tenue 1 s, bourrade et retour 0,42 s |
+| empoigné | secousse en arrière, buste qui résiste et balance, une main monte sur l'avant-bras qui tient | le temps de la tenue |
 
 ## Déclencheurs
 
@@ -81,7 +83,17 @@ La vidéo du propriétaire n'a pas pu être lue (contrôle anti-robot) ; seules 
 - `nuanceDe(rang)` (parts 20/18/15/22/25 ; graine choisie pour que les 36 passants d'ambiance donnent 7/7/5/8/9). Repos social 8 à 12 s, réflexes 2,5 s après la fin ; un contact passe avant le repos social.
 - Les pieds : une consigne `PedGo` posée après toutes les autres (jamais sur une file, une rixe, le vendeur, qui retourne s'asseoir, ni sur la chaussée ; pendant l'assise, aucune réaction) ; `face` (`peds.ts`) garde les yeux sur la cause en reculant. Un pas n'est donné que si un mètre devant lui est libre ; sinon il se tourne seulement.
 - Un promeneur arrêté à moins de 1,7 m d'un joueur lent reste et se tourne (le temps ne compte que sous 1,2 m, puis jusqu'à 1,8 m) au lieu de s'écarter.
-- Limites : la bourrade après l'empoignade ne pousse que mon joueur ; marche arrière jouée avec la foulée avant (B1631) ; PNJ contre PNJ T1229 ; foules : voir plus bas.
+- Limites : PNJ contre PNJ T1229 ; foules : voir plus bas. La marche arrière joue bien la foulée à l'envers (`locomotion.ts`, mesuré par T1230 : 0,70 tour en avant, -0,70 en arrière, à 1 m/s pendant 0,9 s) ; le pas de côté garde la foulée avant.
+
+## Empoignade (T1230)
+
+- Le bagarreur averti deux fois avance à 1,3 m/s ; à 0,9 m il saisit, finit d'approcher jusqu'à 0,82 m, tient 1 s, repousse. Une seule prise à la fois sur une même personne. Au bout d'une seconde sans contact (mur, obstacle), il renonce.
+- **Les commandes ne sont jamais retenues :** partir à plus de 0,7 m/s, ou s'écarter au-delà de 1,1 m, défait la prise au pas même, sans bourrade. Un geste, une chute, une étreinte, un engin, s'asseoir ou grimper (`Acteur.occupe`) la défont ou l'empêchent.
+- Le corps saisi se tourne vers l'autre à l'image seulement ; `walker.h` ne change qu'à la bourrade, pour qu'elle parte de face.
+- Chaque corps laisse dans le monde un témoin (épaules, avant-bras) que l'autre lit à la même image ou à la suivante ; le buste avance de ce qui manque au bras le plus loin (`Ctx.serre`, 0,2 m au plus). Hystérésis de portée : 1,12 puis 1,24 longueur de bras.
+- Écart mesuré du creux du poing à l'articulation de l'épaule pendant la tenue : 0,141 m au pire sur 7 paires de corps (la peau est à 8 cm environ de l'articulation).
+- Second téléphone : chaque téléphone fait tourner ses propres promeneurs. L'autre peut voir sa version de la prise ou rien ; il voit toujours le recul de mon joueur. Un promeneur qui tient un joueur distant chez moi ne le pousse jamais.
+- Limites : une personne petite face à une grande a le visage près de sa poitrine ; la main gauche seule tient si la droite porte quelque chose ; pas de doigts.
 
 
 ## Entre PNJ (T1229)
@@ -116,7 +128,9 @@ T1227 : `shared/comportements/reaction-genres.ts`, `shared/comportements/reactio
 
 T1228 : `shared/comportements/reactions-foule.ts` (règles des foules), `client/src/jeu/reactions-foule.ts` (pas et pose), `concert.ts` (`reactions`, la pose des personnages complets), `Sujet.masque` (genres permis), branche « assis » de `reaction.ts`.
 
-Limites du corps : en trottinette ou en patins, pas de geste ; au loin (corps simplifié), rien ne se voit ; `montre` garde la main ouverte. Les mains d'`empoigne` sont à hauteur d'épaule, pas encore posées sur l'autre (T1230).
+Limites du corps : en trottinette ou en patins, pas de geste ; au loin (corps simplifié), rien ne se voit ; `montre` garde la main ouverte. Sans `reacSur`, les mains d'`empoigne` restent à hauteur d'épaule.
+
+T1230 : `client/src/personnages/empoignade.ts` (les bras, ordre `ETREINTE` ; rien hors d'une prise), `poseSaisi` de `client/src/jeu/reactions.ts`, branché dans `rendu.ts`. Page : voir PROGRESS.
 
 ## Checks
 
@@ -126,3 +140,4 @@ T1227 : `test/t1227.test.ts` (déclencheurs, nuances, repos, plafond, gardés, e
 
 - `client/test/t1231-reaction.test.ts` : silhouette et retour de chaque genre, ordre du sursaut, reprise par coup, chute ou étreinte, enchaînements à 60 et 120 Hz, marche et course, coudes hors du buste, aucun objet créé. Le haut du corps revient exactement ; un pied tenu au sol garde moins de 1 mm. `T1231_MESURE=1` imprime les mesures. `t245-reprise.test.ts` porte deux scènes de réaction.
 - `client/test/t1228.test.ts` (T1228) : chaque sorte de gens sur la vraie foule, plafond partagé avec témoin, aucun objet par pas, couche du corps sur un assis (bassin et jambes < 2 mm, tête > 3 cm) ; une scène dans `t1227-jeu.test.ts`.
+- `client/test/t1230-empoignade.test.ts` (T1230) : poings sur les épaules sur 7 paires de corps avec témoin sans lien, bras hors des bustes, cause qui bouge, main occupée, prise défaite (départ, geste, mur), retour exact (sauf le pied posé, moins de 3 cm), vitesse des mains et des pieds à 60 et 120 Hz, enfant, une seule prise, aucun objet créé, foulée à l'envers. `T1230_MESURE=1` imprime les mesures. Dans `t1227-jeu.test.ts` : du vrai cerveau aux vrais os, puis bourrade et manche.

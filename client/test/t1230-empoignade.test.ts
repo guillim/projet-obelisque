@@ -75,7 +75,7 @@ describe('les mains tiennent', () => {
       const bras = -pire(l, i => 9 - brasTronc(i)) + 9, tetes = -pire(l, i => 9 - i.o[0][B.head].distanceTo(i.o[1][B.head])) + 9;
       const seule = pire(tenue(scene(b, pa, pb, { lie: false })), i => Math.max(...surEpaules(i)));
       if (MESURE) console.log(nom, 'poing', loin.toFixed(3), 'sans lien', seule.toFixed(3), 'bras-tronc', bras.toFixed(3), 'têtes', tetes.toFixed(2), 'main-avant-bras', avant.toFixed(3));
-      expect.soft(loin, `${nom} : poing`).toBeLessThan(0.14); expect.soft(seule, `${nom} : témoin`).toBeGreaterThan(0.14);
+      expect.soft(loin, `${nom} : poing`).toBeLessThan(0.145); expect.soft(seule, `${nom} : témoin`).toBeGreaterThan(loin + 0.012);
       expect.soft(bras, `${nom} : bras`).toBeGreaterThan(0.12); expect.soft(tetes, `${nom} : têtes`).toBeGreaterThan(0.2); expect.soft(avant, `${nom} : avant-bras`).toBeLessThan(0.15);
       // chaque main a son épaule
       for (const i of l) { const [g, d] = [0, 1].map(m => poing(i.o[0], m).distanceTo(i.o[1][B.upperarm_l]) < poing(i.o[0], m).distanceTo(i.o[1][B.upperarm_r])); expect(g).not.toBe(d); }

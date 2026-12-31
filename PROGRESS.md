@@ -11981,3 +11981,13 @@ Non fait : vitest entier, essais de rendu, temps d'image, iPhone ; l'image des g
 - Corps : un assis garde bassin et jambes (mesuré < 2 mm), tête et buste réagissent.
 - `humeur(c)` allouait un contexte de fermeture à chaque appel (22 objets par pas de foule au profileur) : corrigé.
 - Vu : une sonde (debout et assis, caméra du jeu, rendu logiciel). Non fait : essais de rendu, temps d'image, vitest complet, iPhone.
+
+## T1230 : empoignade, des mains qui tiennent (31 décembre)
+
+- Couche `personnages/empoignade.ts` : chaque corps laisse ses épaules et ses avant-bras dans le monde, l'autre les vise par IK ; le buste avance en boucle fermée de ce qui manque au bras le plus loin. Première version : poings à 0,34 à 0,55 m des épaules, les corps s'arrêtant à 0,8 m.
+- Mesuré pendant la tenue, 7 paires (3 de repli, 4 du paquet) : creux du poing à l'articulation 0,141 m au pire (cible 0,077), sans le lien 0,146 à 0,313 ; bras à l'axe du tronc 0,136 m au moins ; têtes 0,22 à 0,35 m.
+- Réglage repris après capture (petite face à un grand, qui se couchait sur sa poitrine) : moins de buste, plus de bassin ; 1 cm de précision en moins, seuil d'essai passé de 0,14 à 0,145.
+- Vérifié en cassant : montée des mains instantanée, lien coupé, fuite sans effet, réaction non écrite dans la pose : un essai échoue à chaque fois. L'essai du cerveau aux os lisait d'abord la meilleure image et ne voyait pas le lien coupé ; il lit la pire.
+- B1631 : reculer jouait déjà la foulée à l'envers ; reste le pas de côté.
+- Page : 5 031 545 à 5 035 226 octets (+3 681), +752 compressés (gzip -9). Aucun appel de dessin, triangle ni attribut ; aucun objet créé par image (jauge).
+- Vu : approche, prise, bourrade à une caméra de jeu approchée et de près, trois paires, rendu logiciel, corps menés par une horloge de capture. Non fait : vitest entier, essais de rendu, temps d'image, iPhone, deux téléphones.

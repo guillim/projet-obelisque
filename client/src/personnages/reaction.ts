@@ -188,8 +188,8 @@ export const reaction: FabriqueCouche = k => {
           break;
         case G.REAC_EMPOIGNE:
           // les mains arrivent sur l'autre (empoignade.ts), les deux se balancent, puis tout le buste repousse
-          dur.fill(20); but[TANGAGE] = reste < G.EMPOIGNE_POUSSEE ? -0.44 : -0.34 - 1.1 * c.serre + 0.05 * Math.sin(T * 8); but[ROULIS] = 0.05 * Math.sin(T * 6); but[NUQUE] = 0.14; but[EPAULES] = 0.16; but[BAS] = 0.12;
-          but[RECUL] = reste < G.EMPOIGNE_POUSSEE ? 0.11 : 0.07 + 0.5 * c.serre; but[CALME] = 0.7; tousDeux(t, s, SAISIT, 1);
+          dur.fill(20); but[TANGAGE] = reste < G.EMPOIGNE_POUSSEE ? -0.44 : -0.34 - 0.6 * c.serre + 0.05 * Math.sin(T * 8); but[ROULIS] = 0.05 * Math.sin(T * 6); but[NUQUE] = 0.14 + 0.9 * Math.max(0, c.serre); but[EPAULES] = 0.16; but[BAS] = 0.12;
+          but[RECUL] = reste < G.EMPOIGNE_POUSSEE ? 0.11 : 0.07 + 0.9 * c.serre; but[CALME] = 0.7; tousDeux(t, s, SAISIT, 1);
           break;
         case G.REAC_EMPOIGNE_SUBIE:
           // secoué : le buste part en arrière, puis résiste, tête rentrée ; une main monte vers le bras qui tient

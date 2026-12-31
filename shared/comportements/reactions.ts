@@ -11,8 +11,8 @@ export const PARTS = [20, 18, 15, 22, 25] as const;
 
 /** Durées (s) de chaque genre ; bras croisés et figé sont tirés dans leur intervalle. */
 export const DUREE: readonly number[] = [0, 0.6, 0.8, 1.5, 1.2, 1.2, 1.4, 0.7, 0.6, 0.7, 3, 0.9, 1.5, 2.5];
-// T1230, empoignade : il avance à PRISE_V au plus APPROCHE_S jusqu'à PRISE_M (les corps s'arrêtent à 0,8 m l'un de l'autre), tient TENUE_S,
-// repousse. S'écarter au-delà de ECHAPPE_M, ou partir à FUITE_V, défait la prise aussitôt.
+// T1230, empoignade : il avance à PRISE_V au plus APPROCHE_S jusqu'à PRISE_M (les corps s'arrêtent à 0,8 m l'un de l'autre), finit d'avancer jusqu'à SERRE_M,
+// tient TENUE_S, repousse. S'écarter au-delà de ECHAPPE_M, ou partir à FUITE_V, défait la prise aussitôt.
 export const PRISE_M = 0.9, PRISE_V = 1.3, APPROCHE_S = 1, TENUE_S = 1, SERRE_M = 0.82, ECHAPPE_M = 1.1, FUITE_V = 0.7;
 export const FIGE_MIN = 0.8, FIGE_MAX = 1.6, BRAS_MIN = 2, BRAS_MAX = 5;
 
