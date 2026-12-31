@@ -11882,3 +11882,30 @@ Les cinq PR à paquets renommés ou ajoutés : #437 (724 → 475) et #432 (719 �
 - **Restent au-dessus de 60 s, estimés.** `t1111-mobilier-partout-1` et `-2` (environ 77 et 71 s : chaque marche est une boucle sur toutes les zones aux compteurs cumulés, 9,6 et 7,3 s ici, plus 2 s de préparation ; B1627) ; `sosies` (80 s : une simulation lue deux fois, `describe.skipIf`), `chute-avant` (67 s : un essai de 9,5 s), `alloc-festival` (65 s : un seul essai, mesure d'allocations) : non touchés. `t1084-bassins` : 11,4 s ici, environ 60 s (B1627).
 - **Limites.** Les durées GitHub des morceaux dans `durees-essais.json` sont des parts estimées de la durée d'avant, pas des mesures : le premier passage de `main` les refait (T1200). Le premier essai d'une tranche part d'un état neuf au lieu de celui laissé par l'essai d'avant : aucun écart d'état ni d'`expect` ici, sur une passe par morceau. Le total de CPU monte de 1 à 9 s par fichier coupé (le jeu est importé dans chaque morceau). `shared/gp-enligne.ts` cite l'ancien nom (B1626).
 - **Non lancé** : vitest entier, `--fast`, essais de rendu.
+
+## T1230 — Rue d'Amsterdam : intérieurs posés par l'outil (31 déc. 2026)
+
+`pres_auto.py amsterdam --poser --batir`, sans retouche ; un agent de devanture passera plus tard, numéro par numéro.
+
+- **Posé** : 45 façades sur 61. Hôtel 8, restaurant 7, vêtements 6, opticien 5, restauration rapide 3, café 3, boulangerie, pharmacie, coiffeur et bazar 2 chacun, librairie, agence, téléphones, cave et chocolatier 1 chacun. `singes`, faite à la main, est intacte.
+- **Non posé** : `ampecule`, `amsante`, `amdupotager`, `amaudition`, `ampotager` (local vide) ; `amoswald`, `amcarats`, `amcordonnier`, `ambouchon`, `amquatre` (2,4 m, trop étroit) ; `amjadeline`, `ampoke`, `ambol` (cantine asiatique, T1061) ; `ammarche` (supérette) ; `amvapeurs` (écran).
+- **Poids** : `amsterdam` v20 → v21, 1 627 096 → 1 638 620 octets, +544 triangles ; `clichy` v13 → v14, +964 octets ; `havre` v28 → v29, +3 088 octets (2 073 104 sur 2 097 152, il en reste 24 048). 45 paquets de boutique, 1 007 932 octets en tout, chargés un par un à l'approche ; le plus lourd, `ampharma2`, 40 936.
+- **Machine** : 7 min 46 s pour poser et bâtir, 4 min environ pour refaire après deux changements de `variante` : `amoptcont` 3 → 5 (deux étoiles éteintes), `ampharma2` 1 → 3 (une sur deux).
+- **À l'image** : 24 boutiques de face et de biais, trois vues de la rue. Ni lame grise, ni mur debout, ni trou vus. L'échange se voit : les livres peints de `amquille` deviennent une cave, les mannequins de `amgriffes` disparaissent.
+- **Trois pièces au plus à la fois** (`PRES.MONTREES`) : rue étroite, petites boutiques des deux côtés. En arrivant d'un coup à 7 m en face de `ampoucinet`, `amgrandoptique` ou `amberlingot`, trois voisines étaient déjà montrées et la vitrine d'en face restait peinte ; à 3,5 m, sur le trottoir, sa pièce est là.
+
+**Essais rouges, laissés tels quels** (aucune borne ni liste d'exceptions touchée) :
+
+| Essai | Boutiques | Mesure | Variantes 0 à 11 |
+|---|---|---|---|
+| `t743`, étoile de soleil (B1630) | `amcadets`, `ampharma2`, `ampassepied` | au-dessus de 12 | aucune ne l'éteint |
+| `t743`, clarté | `amvizir`, `ambrochecoin`, `ampixelou` | écart 0,021, 0,031 et 0,106 pour 0,02 ; sur les deux premières, des sommets luisants (rugosité 51) des murs de côté | même écart, pièce commune |
+| `t743`, sommets lus | `amquille` | 146 pour 300 : petite cave, presque tout en modèles posés | 146 ou 148 |
+| `t995`, triangles | `amcourrier`, `amreserve`, `amgriffes` | 2 315 pour 2 640 ; 1 064 et 1 088 pour 1 089 | au mieux 2 593, 1 086 et 1 088 |
+| `t995`, hauteur cédée | `ammilet` (l'essai s'arrête à la première ; d'autres suivent) | 2,96 m pour 2,941 : mur caché 0,62 m derrière la glace, rangé ici dans `mobilier` | sans effet |
+| `t995`, même garniture | `amcabourg`, `amvalleuses` | l'hôtel étroit n'a que deux garnitures, la rue a trois hôtels étroits | aucune libre |
+| `b1108`, retours | `amestuaire`, `ampoucinet` | de 0,3 à 0,5 m de haut, pierre voisine à 6 cm : cas que `SOUBASSEMENTS` excepte déjà aux Mathurins | sans effet |
+
+**Outil : une seule correction, sans effet sur les paquets.** L'essai T1056 de `garnitures-metiers` dépassait ses dix minutes (766 s ici, 390 s sur `main`, les deux en même temps) : `ouvrir_chez` demandait `effacee` pour chaque boutique de chaque maille, et relisait toutes les fiches à chaque fois ; chaque rue posée l'allongeait. La réponse sert maintenant à toute la rue. Rue refaite de zéro avec l'outil corrigé : paquets, fiches et versions identiques à l'octet ; coupe du lieu et des voisins 192 s → 95 s.
+
+**Contrôles** : `check --lieu amsterdam clichy havre` vert (455 essais), `docs.mjs` vert ; `garnitures`, `t736`, `t737`, `t758`, `commerces`, `t1028`, `amsterdam`, `havre` verts ; `t743` 101 sur 108, `t995` 152 sur 157, `b1108` 172 sur 174 (tableau). **Non faits** : vitest entier, essais de rendu, temps d'image, iPhone, nuit.

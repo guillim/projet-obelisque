@@ -1469,6 +1469,8 @@ Marche à suivre : « Garnir une rue », en tête de ce document.
 - **Le vrai frein est le métier** : aux Mathurins, 16 façades posées sur 34 (4 cafés, 4 hôtels, 3 bijoutiers, 3 restaurants, une parfumerie, une pharmacie) ; 6 cantines asiatiques attendent T1061, 6 un métier, 4 sont un second ou troisième côté d'un coin de rue, 2 croisent une salle déjà faite rue Tronchet.
 - **Défauts vus aux Mathurins** : les deux orfèvres (Chrysalia ; Ercuit, Raynaut) ont une salle de bijoutier, alors que leur vitrine peinte montre de l'argenterie (B1540) ; au soleil, un cadre clair sort presque blanc et le soubassement plus clair que sur la devanture simple (B1541, rue Tronchet comprise).
 
+**Rue d'Amsterdam (T1230, 31 déc.)**, posée sans retouche : 45 façades sur 61, 7 min 46 s de machine pour poser et bâtir. Une rue de petites façades (3 à 3,6 m) met en défaut des essais réglés sur des rues plus larges : clarté des murs de côté luisants, sommets lus, triangles au mètre, deux garnitures seulement pour l'hôtel étroit (B1631) ; trois étoiles restent (B1630). Une rue voisine peut aussi changer de version : ici `clichy` et `havre`. L'outil relisait toutes les fiches pour chaque boutique posée : corrigé, la coupe est passée de 192 à 95 s.
+
 **Écart avec le fait main, sans fard** :
 - **L'échange se voit** : à 12 m la vitrine peinte (mannequins sur fond clair) devient la pièce d'un coup. Très net chez Savon, blanc puis brun ; enseigne, châssis et couleurs ne bougent pas. Suite : B1478.
 - Porte et châssis génériques, en aplats sans usure ; enseigne plate ; aucune affiche ni objet propre à la maison.

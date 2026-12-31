@@ -237,7 +237,8 @@ def ouvrir_chez(nom, doc, b):
     if not salles: return doc, b, 0
     neuf, neufs, avant = json.loads(json.dumps(doc)), {}, sum(n for m in doc['mailles'] for _, n in m.get('coupes', []))
     for m in dessinees(neuf):
-        if (x := ouvrir_maille(m, b, [s for s in salles if len(s) < 3 or not effacee(s[0].split('/')[0], nom, m['nom'])])): neufs[m['nom']] = x
+        cachees = {k for k in {s[0] for s in salles} if effacee(k.split('/')[0], nom, m['nom'])}      # une fois par rue : demandé pour chaque boutique, il relisait toutes les fiches à chaque fois, et l'essai T1056 dépassait dix minutes (T1230)
+        if (x := ouvrir_maille(m, b, [s for s in salles if len(s) < 3 or s[0] not in cachees])): neufs[m['nom']] = x
     if not neufs: return doc, b, 0
     with tempfile.TemporaryDirectory() as d: AN.ecrire(neuf, b, neufs, os.path.join(d, 'x')); doc, b = AN.lire(os.path.join(d, 'x'))
     n = sum(n for m in doc['mailles'] for _, n in m.get('coupes', [])) - avant; print('%s : %d triangles de murs cachés rangés pour les boutiques d\'un voisin (%s)' % (nom, n, ', '.join(neufs))); return doc, bytes(b), n
