@@ -139,8 +139,8 @@ describe('ce qui ne change pas', () => {
     expect(haut.noms().length).toBe(TOUS);
     expect(MONDE).toContain("FINESSE_CLE = 'obelisque.finesse'"); expect(MONDE).toMatch(/PR_MIN = 0\.75\b/);
   });
-  // `v1` : le héros (T1230) ; `v2` : la joueuse et les passants (T1231), dont la forme et le relief sont communs
-  it.each([['v1-h1-tete.txt', 'heros'], ['v1-h1-tete-c.ktx2.txt', 'heros'], ['v1-h1-tete-n.ktx2.txt', 'heros'], ['v2-gens-tete.txt', 'gens'], ['v2-gens-tete-n.ktx2.txt', 'gens'], ['v2-h3-tete-c.ktx2.txt', 'h3'], ['rien', '']])('sans %s : tous les modèles sont posés, seules les têtes qui en dépendent restent celles du corps', async (f, quoi) => {
+  // `v1` : le héros (T1230) ; `v3` : la joueuse et les passants (T1231), dont la forme et le relief sont communs
+  it.each([['v1-h1-tete.txt', 'heros'], ['v1-h1-tete-c.ktx2.txt', 'heros'], ['v1-h1-tete-n.ktx2.txt', 'heros'], ['v3-gens-tete.txt', 'gens'], ['v3-gens-tete-n.ktx2.txt', 'gens'], ['v3-h3-tete-c.ktx2.txt', 'h3'], ['rien', '']])('sans %s : tous les modèles sont posés, seules les têtes qui en dépendent restent celles du corps', async (f, quoi) => {
     const j = await monter({ absents: n => n === f });
     j.inscrire(); await vider(); j.p.prochesAvance({} as never); await j.paquets(); await vider();
     expect(j.noms().includes(f)).toBe(f !== 'rien'); expect(j.poses.map(x => x.nom)).toEqual(ORDRE); expect(j.p.prochesEtat().raison).toBe('');
