@@ -1,0 +1,85 @@
+# Réactions visibles des PNJ (T1226 à T1230)
+
+Demande du propriétaire (31 déc.) : que chaque PNJ ait un peu son caractère et réagisse de façon crédible quand on s'approche, qu'on le touche ou qu'on agit avec lui, et entre PNJ. Avant T1226, la logique existait (fuir, rendre, se souvenir) mais les corps la montraient peu.
+
+## Rules in force
+
+- **Deux couches de caractère.** Le tempérament (`memoire.ts` : craintif, bagarreur, ordinaire) décide de fuir ou de rendre. La **nuance** (`timide`, `jovial`, `grincheux`, `curieux`, `presse`) décide des réactions sociales. Elle est une fonction pure du rang et de la graine, tirée d'un flux à elle, jamais de `Mind.r`.
+- **Le corps d'abord, dans l'ordre humain :** sursaut (tête et épaules avant les bras, bras avant les jambes), regard, buste, puis pieds. Un regard précède toujours un pas.
+- **Lisible de loin :** à 4,5 m un petit geste ne se voit pas. Préférer un pas, un buste qui penche, deux bras levés.
+- **Rien en boucle.** Chaque réaction a une fin, un repos par PNJ et une limite de PNJ qui réagissent ensemble : au plus 3 réactions sociales à la fois autour d'un joueur. La plupart des croisements ne donnent qu'un coup d'œil : l'indifférence polie est la norme.
+- **Une réaction n'est jamais un coup.** Son poids est nul avant tout contact (poing 0,2 s, pied 0,3 s) et elle cède à un coup, une chute, une étreinte.
+- **On n'attaque que provoqué.** Coller quelqu'un donne d'abord recul puis avertissement ; seul un bagarreur averti deux fois empoigne. Les enfants ne frappent ni n'empoignent et ne sont pas empoignés.
+- **Aucun doigt articulé :** une « prise » est un poignet amené par IK sur le corps de l'autre, poing fermé (`poing.ts`).
+- Les personnages de `GARDE` gardent leur conduite : ils ne prennent que regard, sursaut et recul.
+- Local à chaque téléphone, rien sur le réseau.
+
+## Contrat entre cerveau et corps
+
+`shared/comportements/reaction-genres.ts` porte les genres, rien d'autre :
+
+```ts
+/** T1226 : genres de réaction visible, écrits par le cerveau (reactions.ts) et lus par le corps (personnages/reaction.ts). */
+export const REAC_RIEN = 0
+export const REAC_SURSAUT = 1
+export const REAC_RECUL = 2
+export const REAC_PAUMES = 3
+export const REAC_FIGE = 4
+export const REAC_PROTEGE = 5
+export const REAC_PROTESTE = 6
+export const REAC_COUP_OEIL = 7
+export const REAC_SALUT_TETE = 8
+export const REAC_EPAULE = 9
+export const REAC_BRAS_CROISES = 10
+export const REAC_CHASSE = 11
+export const REAC_MONTRE = 12
+export const REAC_EMPOIGNE = 13
+```
+
+`Pose` porte `reac` (genre), `reacT` (âge en s), `reacD` (durée en s), `reacVers` (cap monde vers la cause, en radians) et `reacW` (force 0 à 1). Le corps fait seul montée, tenue et descente.
+
+| Genre | Corps | Durée |
+|---|---|---|
+| sursaut | tête rentrée, épaules hautes, coudes pliés, genoux fléchis ; tête vers 80 ms, épaules 110, bras 160, jambes 250 | 0,6 s |
+| recul | buste et tête en arrière, menton rentré, un avant-bras devant | 0,8 s |
+| paumes | deux paumes ouvertes à hauteur de poitrine, buste un peu en arrière | 1,5 s |
+| figé | arrêt net, épaules serrées, bras contre le corps, balancement presque nul | 0,8 à 1,6 s |
+| protège | avant-bras croisés devant la tête, dos rond ; tient en courant | 1,2 s |
+| proteste | un bras qui s'ouvre paume en l'air, buste en avant | 1,4 s |
+| coup d'œil | tête puis épaules par-dessus l'épaule ; tient en marchant et en courant | 0,7 s |
+| salut de tête | un hochement | 0,6 s |
+| épaule | épaule effacée de 25 à 35 degrés, en marchant, pour laisser passer | 0,7 s |
+| bras croisés | bras croisés, poids sur une jambe | 2 à 5 s |
+| chasse | la main qui écarte, « du balai » | 0,9 s |
+| montre | bras tendu vers la cause | 1,5 s |
+| empoigne | deux mains aux épaules de l'autre, genoux pliés, buste penché | 1,2 s |
+
+## Déclencheurs
+
+| Ce qui se passe | Réactions selon le caractère |
+|---|---|
+| On croise quelqu'un en marchant (4 m puis 2,4 m) | un coup d'œil bref, yeux baissés vers 2,4 m ; jovial : salut de tête ; pressé : rien |
+| On arrive droit et vite (course, trottinette) à moins de 3 m | sursaut puis pas de côté ; timide : recul ; grincheux : proteste une fois passé |
+| On passe à moins de 0,8 m | épaule effacée, en marchant |
+| On touche ou bouscule à peine | recul du côté touché, puis coup d'œil ; jovial : paumes ; grincheux : proteste |
+| On reste planté à moins de 1,2 m, 2 s puis 5 s | se tourne de tout le corps ; 2 s : recul d'un pas ; 5 s : timide s'en va avec un coup d'œil, grincheux chasse, curieux reste, bagarreur bras croisés |
+| On insiste après deux avertissements | bagarreur : empoigne puis repousse ; les autres s'éloignent |
+| On suit quelqu'un 4 s (à moins de 4 m, dans son dos) | coup d'œil, accélère, puis se retourne et fait face |
+| Coup vu ou bruit fort à moins de 10 m | sursaut, figé, puis recul, paumes ou montre selon la distance ; craintif : protège et fuit |
+| Voiture rapide qui rase | sursaut, protège, bond ; puis proteste vers la voiture |
+| Craintif coincé | figé puis protège, dos au mur |
+| PNJ contre PNJ : trajets qui se frôlent | épaules effacées tous les deux ; parfois paumes d'excuse, parfois proteste |
+| PNJ en groupe, l'un touché | les autres se tournent vers la cause ; un jovial s'interpose, paumes |
+| Plusieurs PNJ regardent un point | les passants proches regardent aussi, un sur trois environ |
+
+## D'où ça vient
+
+La vidéo du propriétaire n'a pas pu être lue (contrôle anti-robot) ; seules trois images fixes ont été vues : une passante qui s'arrête et fait face, bras ouverts ; deux hommes qui s'empoignent aux épaules, genoux pliés. Le reste vient de lectures publiques : latences du sursaut (tête 60 à 120 ms, épaules 100 à 121, bras 125 à 195, jambes 145 à 395), indifférence polie (on regarde jusqu'à 2,4 m environ, puis les yeux baissent), espace personnel envahi (on se penche, on détourne le buste, on recule, on part), menace (on se fige, le corps bouge moins), traits de caractère stables distincts de la réaction du moment. Les durées, distances et parts du tableau sont nos réglages, à corriger à l'œil.
+
+## Files
+
+Écrits par T1226 à T1230 ; chaque tâche ajoute les siens ici.
+
+## Checks
+
+Chaque tâche ajoute ici ses essais.
