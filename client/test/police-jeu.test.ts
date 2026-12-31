@@ -98,7 +98,19 @@ describe('T1252 : ESQUIVER et images', () => {
   });
   it('aucune allocation par image', () => {
     const s = face(); s.pas(30); let k = 0;
-    const r = objets(() => { k += DT; s.moi.st.x = X + Math.sin(k) * 8; s.moi.st.y = Y + Math.cos(k) * 8; s.moi.st.vx = 6; C.pasChasse(s.c, true, DT); });
+    const r = objets(() => { k += DT; s.moi.st.x = X + Math.sin(k) * 8; s.moi.st.y = Y + Math.cos(k) * 8; s.moi.st.vx = 6; C.pasChasse(s.c, true, DT); }, 400, 6000);
     expect(r.parAppel, r.ou).toBeLessThan(1);
+  });
+});
+
+describe('T1252 : au départ du skieur', () => {
+  it('les policiers s\'arrêtent, le plus proche applaudit, et aucun ne me saisit ; skis reposés, plus d\'applaudissements', () => {
+    const s = face(); s.jusqua(() => s.c.regle.agents[0].etat === 'poursuite', 3);
+    const pas = (skis: boolean, n: number) => { for (let i = 0; i < n; i++) C.pasChasse(s.c, skis, DT); };
+    pas(true, 1); const avant = s.c.regle.agents.map(a => [a.corps.x, a.corps.y]);
+    pas(true, 300);
+    expect(s.c.bravo).toBe(0); expect(s.c.bravoT).toBeGreaterThan(4.5); expect(phase(s)).toBe('aucune'); expect(s.j.verrou).toBe(false);
+    s.c.regle.agents.forEach((a, k) => expect(Math.hypot(a.corps.x - avant[k][0], a.corps.y - avant[k][1])).toBeLessThan(0.2));
+    pas(false, 1); expect(s.c.bravo).toBe(-1);
   });
 });

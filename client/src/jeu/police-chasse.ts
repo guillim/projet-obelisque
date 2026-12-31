@@ -10,6 +10,8 @@ import { hypot } from '@shared/maths';
 
 /** Au-delà de cette distance du pied de la butte (m), j'ai quitté le lieu : les corps sont rendus. */
 export const HORS_BUTTE_M = 300;
+/** Rangs des promeneurs prêtés à la police : ils ne sont ni à l'arrêt comme les autres ni disponibles pour eux (jeu/pnj.ts). */
+export const pretes = new Uint8Array(64);
 /** Le « ! » reste au-dessus de la tête (s) ; les mains passent dans le dos en (s) ; bascule au plus (rad/s). */
 export const ALERTE_S = 0.9, MAINS_S = 0.3, BASCULE_V = 6;
 const COUCHE = Math.PI / 2;
@@ -41,6 +43,8 @@ export interface Chasse {
   bascule: Float32Array; signe: Uint8Array; alerte: Float32Array;
   /** vitesse de chaque policier selon la règle : hors d'elle son corps est à l'arrêt, sinon le pas des promeneurs le déplacerait aussi */
   vit: Float64Array;
+  /** pendant ma descente : le policier qui applaudit (-1 : aucun) et depuis combien de temps (s) */
+  bravo: number; bravoT: number;
   /** poids des mains dans le dos, 0 à 1 */
   mains: number;
   esquive: ReturnType<typeof creerEsquive>; entree: EntreePolice; appui: boolean; verrou: boolean;
@@ -55,7 +59,7 @@ export function creerChasse(hote: Hote, elance: boolean, arrestations: number, g
   const regle = creerPolice(BUTTE_POLICE, rangs.map(i => hote.peds[i].st), tirage, arrestations);
   for (let k = 0; k < rangs.length; k++) if (k < regle.effectif) hote.preter(rangs[k], true); else rendreUn(regle, k);
   return {
-    hote, regle, rangs, bascule: new Float32Array(rangs.length), signe: new Uint8Array(rangs.length), alerte: new Float32Array(rangs.length), vit: new Float64Array(rangs.length * 2), mains: 0, esquive: creerEsquive(), appui: false, verrou: false,
+    hote, regle, rangs, bascule: new Float32Array(rangs.length), signe: new Uint8Array(rangs.length), alerte: new Float32Array(rangs.length), vit: new Float64Array(rangs.length * 2), bravo: -1, bravoT: 0, mains: 0, esquive: creerEsquive(), appui: false, verrou: false,
     entree: { cible: hote.moi.st, present: true, libre: false, intouchable: false, elance, appui: false, tirage, cars: hote.cars(), props: hote.discs() },
   };
 }
@@ -111,9 +115,19 @@ export function pasChasse(c: Chasse, elance: boolean, dt: number): boolean {
   if (p.verrou !== c.verrou) { c.verrou = p.verrou; h.verrouiller(p.verrou); }
   const menotte = p.prise.phase === 'menottes' || p.prise.phase === 'carton' || p.prise.phase === 'fondu';
   c.mains = menotte ? Math.min(1, c.mains + dt / MAINS_S) : 0;
+  applaudir(c, dt);
   for (let k = 0; k < p.effectif; k++) animer(c, k, dt);
   for (let k = 0; k < p.effectif; k++) if (p.agents[k].etat !== 'terre') { const s = p.agents[k].corps; c.vit[2 * k] = s.vx; c.vit[2 * k + 1] = s.vy; s.vx = s.vy = 0; }
   return true;
+}
+
+/** Je me suis élancé : le plus proche de ceux qui tiennent debout m'applaudit, et le reste tant qu'il le peut. */
+function applaudir(c: Chasse, dt: number): void {
+  const p = c.regle, me = c.hote.moi.st;
+  if (!p.elance) { c.bravo = -1; return; }
+  if (c.bravo >= 0 && p.agents[c.bravo].etat !== 'terre') { c.bravoT += dt; return; }
+  let dm = Infinity; c.bravo = -1; c.bravoT = 0;
+  for (let k = 0; k < p.effectif; k++) { const a = p.agents[k], d = hypot(a.corps.x - me.x, a.corps.y - me.y); if (a.etat !== 'terre' && a.etat !== 'etale' && d < dm) { dm = d; c.bravo = k; } }
 }
 
 /** Coup ou voiture : sonné, ou au sol sans que ce soit la prise. */

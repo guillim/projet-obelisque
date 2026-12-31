@@ -65,7 +65,7 @@ A file not listed: `grep -ln '<file>' docs/domaines/personnages/*.md`.
 
 ## Files
 
-The file map is in the "Files" section of each topic file (`docs/domaines/personnages/*.md`); `node test/docs.mjs` reads them all. Entry point and core: `client/src/people.ts`, `client/src/personnages/rendu.ts`, `couche.ts`, `registre.ts` (`rendu.md`).
+The file map is in the "Files" section of each topic file (`docs/domaines/personnages/*.md`); `node test/docs.mjs` reads them all. Entry point and core: `client/src/people.ts`, `client/src/personnages/rendu.ts`, `couche.ts`, `registre.ts` (`rendu.md`). `client/src/personnages/menottes.ts` (handcuffs pose) belongs to `docs/domaines/comportements/police.md`.
 
 ## Commands
 

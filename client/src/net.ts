@@ -280,9 +280,9 @@ export const sendChoke = () => tx({ t: 'choke' });
 export const sendDuoEnd = () => tx({ t: 'duoend' });   // une voiture a cassé ma prise (B131 : le serveur recompte le délai depuis là)
 export const sendKick = (to: number, c: number) => tx({ t: 'kick', to, c });
 export const sendRixe = (i: number, j: number, s: number, x: number, y: number, u: number, v: number) => tx({ t: 'rixe', i, j, s, x: +x.toFixed(2), y: +y.toFixed(2), u: +u.toFixed(2), v: +v.toFixed(2) });
-/** T1252 : rangs des promeneurs prêtés à la police de la Butte : leurs gestes ne s'envoient pas. */
-export const pretes = new Uint8Array(64);
-export const sendNpc = (i: number, k: number, c: number, r: number, x: number, y: number, h: number) => !pretes[i] && tx({ t: 'npc', i, k, c, r, x: +x.toFixed(2), y: +y.toFixed(2), h: +h.toFixed(2) });
+// T1251 : l'hiver de la Butte n'existe que sur ce téléphone ; ce que j'y fais aux promeneurs ne part pas chez les autres
+let npcMuet = false; export const setNpcMuet = (on: boolean): void => { npcMuet = on; };
+export const sendNpc = (i: number, k: number, c: number, r: number, x: number, y: number, h: number) => npcMuet ? undefined : tx({ t: 'npc', i, k, c, r, x: +x.toFixed(2), y: +y.toFixed(2), h: +h.toFixed(2) });
 // Un ami (promeneur i, T22) me défend contre le joueur `to` : geste k (1 poing, 2 plaquage, 4 pied) depuis la pose (x, y, h)
 export const sendGuard = (i: number, to: number, k: number, c: number, x: number, y: number, h: number) => tx({ t: 'guard', i, to, k, c, x: +x.toFixed(2), y: +y.toFixed(2), h: +h.toFixed(2) });
 // Demande de prise du ballon i : par moi, ou par le promeneur pi vu en (x, y)

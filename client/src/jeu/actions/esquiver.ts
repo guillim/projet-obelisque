@@ -1,8 +1,12 @@
 // ESQUIVER (T1252) : à la place de PIED pendant la chasse de la Butte (règle : shared/comportements/police.ts).
+import { brancherNeige } from '../neige-butte';
 import { action } from '../actions';
-import { allerZones } from '../zones';
 import { t } from '../langue';
 import { arreterPolice, chassePolice, demarrerPolice, esquiverJeu, poseMenottes } from '../police';
+import { preparerHabits } from '../police-habits';
+
+// les policiers viennent avec la neige et partent avec elle ; ce module s'inscrit après celui de la neige, dont la piste est alors posée
+brancherNeige({ *preparer() { preparerHabits(); }, debut: () => { demarrerPolice(); }, fin: arreterPolice });
 
 action({
   boutons: [{ id: 'esquiver', evt: 'pointerdown', fait: () => esquiverJeu(), cree: {
@@ -12,6 +16,6 @@ action({
   touches: ['KeyN'],
   fait: () => esquiverJeu(),
   pose: poseMenottes,
-  // la neige n'appelle pas encore la police (T1253) : les essais la démarrent d'ici
-  crochets: { aller: (x: number, y: number) => allerZones(x, y, { x: 106, y: 172 }, () => new Promise<void>(r => setTimeout(r, 30))), police: { demarrer: () => demarrerPolice(), arreter: arreterPolice, chasse: chassePolice } },
+  // pour les essais et la sonde
+  crochets: { police: { demarrer: () => demarrerPolice(), arreter: arreterPolice, chasse: chassePolice } },
 });

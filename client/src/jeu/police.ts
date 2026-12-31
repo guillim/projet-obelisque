@@ -5,17 +5,17 @@ import { VENDOR } from '@shared/camion';
 import { free } from '@shared/actor';
 import { flying } from '@shared/balloon';
 import { propDiscs, type Disc } from '@shared/duo';
-import type { Pose } from '../people';
+import { LOOP_CLAP, type Pose } from '../people';
 import { coupDeSifflet, slap, thud, whoosh } from '../audio';
 import { readStick } from '../input';
-import { pretes } from '../net';
 import { allCarStates, crepes, meBody, minds, pedVus, peds, people, shown, SLOT_PED, world } from './monde';
 import { abri, footYaw, setVerrou } from './etat';
 import { mode } from './voiture';
 import { placer } from './biathlon';
 import { pedAct } from './coups';
 import { duoArret, duoRelache } from './plaquage';
-import { creerChasse, esquiverChasse, figeChasse, pasChasse, rendreChasse, type Chasse, type Hote } from './police-chasse';
+import { surEpaule } from './neige-butte';
+import { pretes, creerChasse, esquiverChasse, figeChasse, pasChasse, rendreChasse, type Chasse, type Hote } from './police-chasse';
 import { cacherHabits, dessinerHabits, HABIT, montrerCarton, noircir, preparerHabits, retirerCarton } from './police-habits';
 
 let chasse: Chasse | null = null, skis: () => boolean = () => false, arrestations = 0;
@@ -27,7 +27,7 @@ const HOTE: Hote = {
   preter: (i, oui) => { pretes[i] = oui ? 1 : 0; minds[i].calm = oui || epingle(i); pedAct[i] = -1; people.habiller(SLOT_PED + i, oui ? HABIT : null); },
   aPied: () => mode === 'foot', abri: () => abri,
   cars: () => allCarStates, discs: () => propDiscs(world.props, disques),
-  plaquer: duoArret, relacher: duoRelache, verrouiller: setVerrou, replacer: placer,
+  plaquer: (i, a) => duoArret(i, a), relacher: () => duoRelache(), verrouiller: oui => setVerrou(oui), replacer: (x, y, h) => placer(x, y, h),
   effet: (type, loin, amende) => {
     const v = Math.max(0, 1 - loin / 45);
     if (type === 'alerte') coupDeSifflet(v);
@@ -43,8 +43,9 @@ const HOTE: Hote = {
 export const policeActive = (): boolean => chasse !== null;
 /** Pour les essais et la sonde. */
 export const chassePolice = (): Chasse | null => chasse;
-/** Démarre la police ; `enSkis` dit si je me suis élancé (ils s'arrêtent et regardent). Faux : personne à emprunter. */
-export function demarrerPolice(enSkis: () => boolean = () => false): boolean {
+/** Démarre la police ; `enSkis` dit si je me suis élancé (par défaut : les skis ont quitté l'épaule) ; ils s'arrêtent alors, et l'un
+ *  applaudit. Faux : personne à emprunter. */
+export function demarrerPolice(enSkis: () => boolean = () => !surEpaule()): boolean {
   arreterPolice();
   skis = enSkis; preparerHabits();
   chasse = creerChasse(HOTE, skis(), arrestations);
@@ -76,5 +77,6 @@ export function posePolice(i: number, q: Pose): void {
   if (!chasse || !pretes[i]) return;
   const k = chasse.rangs.indexOf(i), t = k < 0 ? 0 : chasse.bascule[k];
   if (t > 0.01) { q.tilt = t; q.avant = true; }
+  if (k >= 0 && k === chasse.bravo) { q.loop = LOOP_CLAP; q.loopT = chasse.bravoT / 1.9 % 1; q.speed = 0; }
 }
 export function renderPolice(temps: number): void { if (chasse) dessinerHabits(chasse, temps); }
