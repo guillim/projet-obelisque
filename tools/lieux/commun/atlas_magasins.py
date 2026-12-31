@@ -6,6 +6,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 import enseignes as EN
+import salete as SA
 import silhouettes as SI
 from zones_outils import webp
 
@@ -91,7 +92,8 @@ def pierre(nom, fond, dx, dz, ton=0.03, joint=0.86, graine=1, m=MAT):
     c = Carreau(nom, fond, m); c.fond = fond; c.joints(dx, dz, tuple(int(v * joint) for v in fond), ton, np.random.RandomState(graine)); return c
 
 
-def atlas():
+def atlas(salete=False):
+    """`salete` (T1270) : les carreaux de pierre, de fer et de toit salis (salete.py)."""
     L, r = [], np.random.RandomState(3)
     c = Carreau('porte', (228, 196, 140), VERRE)                                    # un vantail : hall éclairé derrière une glace et des fers dorés
     c.r(0, 0, 1.75, 4, (212, 176, 118), PEINT); c.r(0.1, 2.9, 1.65, 3.9, (236, 214, 164)); c.degrade(0, 0, 1.75, 2.9, 0.62, 1.1)
@@ -166,6 +168,7 @@ def atlas():
     for n, u, e in (('fleur2', 0.16, 0.8), ('robe1', 0.4, 1.12), ('robe2', 0.68, 1.12), ('flacons', 0.9, 0.9)):
         im, l, z, q = SI.pieces()[n]; e *= h / 2.35; p = Image.fromarray(im).resize((round(l * e), round(z * e)), Image.LANCZOS); m = Image.new('L', p.size); ImageDraw.Draw(m).polygon([(a * p.width, (1 - b) * p.height) for a, b in q], fill=255); f.paste(p, (round(u * w - p.width / 2), h - p.height), m)
     c.im.paste(f, (round(x), round(y))); c.dm.rectangle([x, y, x + w, y + h], fill=PEINT); c.r(0, 3.5, 3.8, 4.4, (38, 33, 35)); c.r(0, 3.5, 3.8, 3.56, (150, 138, 116)); L.append(c)
+    if salete: SA.magasins(L)
     A, M = Image.new('RGB', (W, H), STONE), Image.new('RGB', (W, H), MAT)
     for c in L:
         x, y, w, h = CARREAUX[c.nom][:4]; im = c.im.resize((w, h), Image.LANCZOS); A.paste(im if c.nom in ('porte', 'flanc') else im.point([v * GAIN ** (-1 / 2.2) for v in range(256)] * 3), (x, y)); M.paste(c.ms.resize((w, h), Image.BOX), (x, y))
@@ -176,8 +179,8 @@ def atlas():
     return np.ascontiguousarray(a[::-1]), np.ascontiguousarray(m[::-1])
 
 
-def textures(part=1):
+def textures(part=1, salete=False):
     """`part` 2 : l'atlas à la moitié de sa taille, pour un lieu qui ne voit ces façades que de loin (T389)."""
-    a, m = atlas(); c = dict(rep=0, aniso=8)
+    a, m = atlas(salete); c = dict(rep=0, aniso=8)
     if part > 1: a, m = (np.asarray(v, float).reshape(v.shape[0] // part, part, v.shape[1] // part, part, -1).mean((1, 3)).round().astype(np.uint8) for v in (a, m))
     return [dict(nom='magasins', l=W // part, h=H // part, c=0, data=webp(a, 80), srgb=1, type='image/webp', **c), dict(nom='magasins-m', l=W // 4 // part, h=H // 4 // part, c=4, data=m.tobytes(), plans=1, rep=0, aniso=2)]
