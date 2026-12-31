@@ -47,6 +47,9 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   /** Monde de Noël (glisse.ts) : 1 patins, 2 skis de fond, 3 assis au guidon ; gPhase : avancement du cycle (0 à 1), gPousse : force de la poussée
    *  (0 : en élan), vrille : vitesse de pirouette (rad/s). */
   /** 0 à 1 : en schuss, ramassé, mains devant */ schuss?: number; glisse?: number; gPhase?: number; gPousse?: number; vrille?: number; assisRoulis?: number;
+  /** T1253 (skieur.ts) : à skis sur la piste de la Butte ; genoux pliés (0 à 1), carre (-1 à 1, positif : couché à gauche), figure en l'air (1 à 4)
+   *  et sa part faite, secondes depuis la chute. */
+  ski?: boolean; skiPlie?: number; skiCarre?: number; skiFig?: number; skiFaite?: number; skiChute?: number;
   /** T326 (trottinette.ts) : debout sur une trottinette, part de la pose (0 à 1) ; inclinaison en virage (rad, positive à gauche). */
   /** pente sous ses pieds : le corps à terre s'y couche (T670) */ incline?: { gx: number; gy: number }; trott?: number; trottRoulis?: number; /** cabré de l'engin sur une pente (rad, nez en l'air, T594) */ trottTangage?: number; /** Rang dans GENRES (shared/montures.ts) et tour du pédalier (rad). */ trottGenre?: number; trottPhase?: number;
   /** T866b (selle.ts) : à l'arrêt en selle, part du pied gauche posé au sol ; descendu, part de sa main droite sur le guidon du vélo qu'il pousse à sa droite. */ trottPied?: number; trottCote?: number;

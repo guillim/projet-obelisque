@@ -20,3 +20,4 @@ import './foire';
 import './patinoire';
 import './train';
 import './neige-butte';
+import './descente';
