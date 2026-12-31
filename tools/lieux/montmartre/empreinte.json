@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 10,
+  "version": 11,
   "constructeur": "boutiques_montmartre",
   "releve": {
    "bbox": [
@@ -18,6 +18,7 @@
    "opencities": true
   },
   "style": {
+   "salete": true,
    "genre": "rue",
    "repere": [
     783.0,
@@ -1287,5 +1288,5 @@
    ]
   }
  },
- "sha256": "7d7423c34a9bdf76b2de8df40acceddc3b89fb35551922f248061ef9a1243e68"
+ "sha256": "a32085b0f8231ba62e472ce5564c8d2c99bc82e3318ddf03719d651fdb26975e"
 }
