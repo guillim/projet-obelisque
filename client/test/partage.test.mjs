@@ -2,6 +2,7 @@
 // la page du jeu et dans la page légère à partager (public/jouer.html), image à une adresse complète.
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { poserTextes } from '../src/jeu/vite-textes';
 
 const lire = f => fs.readFileSync(new URL(`../${f}`, import.meta.url));
 const ADRESSE = 'https://guillim.github.io/projet-obelisque/';
@@ -17,7 +18,8 @@ const taille = b => {
 
 describe('aperçu du lien partagé', () => {
   it.each(Object.entries(PAGES))('%s porte toutes les balises, non vides, avant le premier script', (f, adresse) => {
-    const html = lire(f).toString(), b = balises(html.slice(0, html.indexOf('<script')));
+    // la construction ajoute à la page du jeu le script des langues : il doit rester après les balises
+    const html = f === 'index.html' ? poserTextes(lire(f).toString()) : lire(f).toString(), b = balises(html.slice(0, html.indexOf('<script')));
     expect(Object.keys(b).sort()).toEqual([...ATTENDUES].sort());
     for (const n of ATTENDUES) expect(b[n], n).not.toBe('');
     expect(b['og:url']).toBe(adresse);
