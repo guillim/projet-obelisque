@@ -13,3 +13,7 @@ export const REAC_BRAS_CROISES = 10
 export const REAC_CHASSE = 11
 export const REAC_MONTRE = 12
 export const REAC_EMPOIGNE = 13
+/** T1230 : le corps de qui est empoigné. Jamais lancé par lancer() : le jeu l'écrit dans la pose tant que l'autre le tient. */
+export const REAC_EMPOIGNE_SUBIE = 14
+/** s avant la fin de l'empoignade où les bras commencent à repousser (cerveau et corps), et où la bourrade part. */
+export const EMPOIGNE_POUSSEE = 0.52, EMPOIGNE_PART = 0.42

@@ -54,6 +54,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   emo?: number; emoT?: number;
   /** Réaction visible (T1231, reaction.ts) : genre (REAC_*, shared/comportements/reaction-genres.ts), âge et durée (s), cap du monde vers la cause (rad), force (0 à 1). */
   reac?: number; reacT?: number; reacD?: number; reacVers?: number; reacW?: number;
+  /** Empoignade (T1230, empoignade.ts) : place de rendu de l'autre, dont les mains visent les épaules ou l'avant-bras. */
+  reacSur?: number;
   /** Maintien à l'arrêt (T73, maintiens.ts) : parle, il parle à quelqu'un (gestes des mains) ; maintien : rang imposé, sinon tiré par personne ;
    *  sobre : apparaît en appui simple et attend avant un maintien à bras (joueurs : sortie de voiture, arrêts brefs) ; cle et heure : clé et
    *  horloge (s) du tirage, les mêmes sur tous les téléphones pour un joueur en ligne (absentes : rang de la personne et horloge des poses). */
@@ -101,6 +103,8 @@ export interface Ctx {
   duo: boolean; dw: number; fall: number; legA: number;
   /** T76 : écart minimal (m) de chaque pied à la ligne médiane du corps, demandé par le câlin ; 0 : rien. */
   large: number;
+  /** T1230 : ce que le buste doit encore avancer (m) pour que les mains de l'empoignade arrivent sur les épaules de l'autre ; 0 : rien. */
+  serre: number;
   /** T272 : ce qui doit manquer (m) à un pied tenu pour être à sa place écartée avant qu'il y aille par un petit pas, une fois debout et installé (aplomb.ts) ; 0 : pas encore. */
   pas: number;
   /** T272 : demi-écart voulu des chevilles (m du monde, 0 : rien) et ouverture voulue de chaque pied (rad, signée) ; pieds.ts ne les applique

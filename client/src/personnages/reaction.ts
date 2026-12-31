@@ -17,8 +17,8 @@ const RENDU = 0.15, REPRISE = 0.25;
 /** La réaction de cette pose est en cours : elle a un genre, et son âge est dans sa durée. */
 export const enReaction = (q: Pose): boolean => !!q.reac && (q.reacT ?? 0) >= 0 && (q.reacT ?? 0) < (q.reacD ?? 0);
 /** Genres qui visent un point du monde (cap.ts tourne vite le corps vers eux) ; genres qui prennent tout le corps à l'arrêt (freinage.ts lui laisse la place). */
-export const vise = (q: Pose): boolean => (q.reac === G.REAC_MONTRE || q.reac === G.REAC_EMPOIGNE) && enReaction(q);
-export const prendCorps = (q: Pose): boolean => (q.reac === G.REAC_SURSAUT || q.reac === G.REAC_FIGE || q.reac === G.REAC_PROTEGE || q.reac === G.REAC_EMPOIGNE) && enReaction(q);
+export const vise = (q: Pose): boolean => (q.reac === G.REAC_MONTRE || q.reac === G.REAC_EMPOIGNE || q.reac === G.REAC_EMPOIGNE_SUBIE) && enReaction(q);
+export const prendCorps = (q: Pose): boolean => (q.reac === G.REAC_SURSAUT || q.reac === G.REAC_FIGE || q.reac === G.REAC_PROTEGE || q.reac === G.REAC_EMPOIGNE || q.reac === G.REAC_EMPOIGNE_SUBIE) && enReaction(q);
 
 // Voies : angles en rad (tangage positif vers l'arrière, lacet positif à gauche, roulis positif à droite), longueurs en m.
 // CALME : part du balancement du clip effacée ; BRAS : poids du bras gauche puis du droit ; DIR : pour chaque bras, quatre directions
@@ -185,7 +185,14 @@ export const reaction: FabriqueCouche = k => {
           but[LACET] = borne(a * 0.35, -0.55, 0.55); but[REGARD] = borne(a - but[LACET], -1, 1); but[TANGAGE] = -0.04; bras(t, s, m, POINTE, 1, borne((m ? -1 : 1) * (a - lb - but[LACET]), -0.5, 1.9));
           break;
         case G.REAC_EMPOIGNE:
-          dur.fill(20); but[TANGAGE] = -0.24; but[NUQUE] = 0.14; but[EPAULES] = 0.16; but[BAS] = 0.12; but[RECUL] = -0.05; tousDeux(t, s, SAISIT, 1);
+          // les mains arrivent sur l'autre (empoignade.ts), les deux se balancent, puis tout le buste repousse
+          dur.fill(20); but[TANGAGE] = reste < G.EMPOIGNE_POUSSEE ? -0.44 : -0.34 - 1.1 * c.serre + 0.05 * Math.sin(T * 8); but[ROULIS] = 0.05 * Math.sin(T * 6); but[NUQUE] = 0.14; but[EPAULES] = 0.16; but[BAS] = 0.12;
+          but[RECUL] = reste < G.EMPOIGNE_POUSSEE ? 0.11 : 0.07 + 0.5 * c.serre; but[CALME] = 0.7; tousDeux(t, s, SAISIT, 1);
+          break;
+        case G.REAC_EMPOIGNE_SUBIE:
+          // secoué : le buste part en arrière, puis résiste, tête rentrée ; une main monte vers le bras qui tient
+          dur.fill(20); but[TANGAGE] = T < 0.16 ? 0.12 : -0.28 - 0.8 * c.serre + 0.06 * Math.sin(T * 8 + 2); but[ROULIS] = 0.07 * Math.sin(T * 6 + 2.6); but[LACET] = 0.06 * Math.sin(T * 7); but[NUQUE] = 0.08; but[EPAULES] = 0.24;
+          but[BAS] = 0.1; but[RECUL] = T < 0.16 ? -0.03 : 0.06 + 0.4 * c.serre; but[CALME] = 0.6; bras(t, s, m, DEVANT, 1); bras(t, s, 1 - m, ECART, 0.5);
           break;
       }
       if (tient) but[BRAS + 1] = 0;

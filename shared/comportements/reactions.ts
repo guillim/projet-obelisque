@@ -10,7 +10,10 @@ export const N_TIMIDE = 0, N_JOVIAL = 1, N_GRINCHEUX = 2, N_CURIEUX = 3, N_PRESS
 export const PARTS = [20, 18, 15, 22, 25] as const;
 
 /** Durées (s) de chaque genre ; bras croisés et figé sont tirés dans leur intervalle. */
-export const DUREE: readonly number[] = [0, 0.6, 0.8, 1.5, 1.2, 1.2, 1.4, 0.7, 0.6, 0.7, 3, 0.9, 1.5, 1.2];
+export const DUREE: readonly number[] = [0, 0.6, 0.8, 1.5, 1.2, 1.2, 1.4, 0.7, 0.6, 0.7, 3, 0.9, 1.5, 2.5];
+// T1230, empoignade : il avance à PRISE_V au plus APPROCHE_S jusqu'à PRISE_M (les corps s'arrêtent à 0,8 m l'un de l'autre), tient TENUE_S,
+// repousse. S'écarter au-delà de ECHAPPE_M, ou partir à FUITE_V, défait la prise aussitôt.
+export const PRISE_M = 0.9, PRISE_V = 1.3, APPROCHE_S = 1, TENUE_S = 1, SERRE_M = 0.82, ECHAPPE_M = 1.1, FUITE_V = 0.7;
 export const FIGE_MIN = 0.8, FIGE_MAX = 1.6, BRAS_MIN = 2, BRAS_MAX = 5;
 
 export const CROISE_M = 4, PRES_M = 2.4, OUBLI_M = 6;   // m : coup d'œil, puis yeux baissés (salut du jovial) ; au-delà, rencontre finie
@@ -43,8 +46,9 @@ export function nuanceDe(cle: number, graine = 1904): number {
 export interface Sujet { x: number; y: number; h: number; v: number; caractere: number; nuance: number; enfant: boolean; garde: boolean }
 export const makeSujet = (): Sujet => ({ x: 0, y: 0, h: 0, v: 0, caractere: C_GARDE, nuance: N_PRESSE, enfant: false, garde: false });
 /** La cause : un joueur ou un passant ; `id` la distingue (repos, plafond) ; `rancune` : un craintif en garde un mauvais souvenir. */
-export interface Acteur { id: number; x: number; y: number; vx: number; vy: number; rancune: boolean }
-export const makeActeur = (): Acteur => ({ id: -99, x: 0, y: 0, vx: 0, vy: 0, rancune: false });
+export interface Acteur { id: number; x: number; y: number; vx: number; vy: number; rancune: boolean;
+  /** T1230 : pris par autre chose (geste, chute, engin, étreinte) : on ne l'empoigne pas */ occupe: boolean }
+export const makeActeur = (): Acteur => ({ id: -99, x: 0, y: 0, vx: 0, vy: 0, rancune: false, occupe: false });
 
 /** Réaction en cours (genre, t, d, vers : lus par le corps) et tout ce que la personne retient pour la suite. */
 export interface Reac {
@@ -57,15 +61,17 @@ export interface Reac {
   attend: number; suivant: number; suivantD: number; suivantPasse: boolean;
   ordre: number; ot: number; ox: number; oy: number; ov: number; ofh: number; ofa: boolean;
   /** vrai un seul pas : la bourrade qui suit l'empoignade */
-  pousse: boolean; bousculeT: number;
+  pousse: boolean;
+  /** T1230 : s depuis que les mains tiennent la cause (0 : pas encore) ; -1 : repoussée, il finit son geste */
+  tient: number;
 }
 export function makeReac(graine: number): Reac {
   return { genre: 0, t: 0, d: 0, vers: 0, r: (Math.imul(graine + 1, 0x9E3779B1) >>> 0) || 1, acteur: -99, dist: 99, reposS: 0, reposR: 0, vu: 0, debout: 0, plante: 0, averti: 0, suit: 0, etapeS: 0,
-    attend: 0, suivant: 0, suivantD: 0, suivantPasse: false, ordre: 0, ot: 0, ox: 0, oy: 0, ov: 0, ofh: 0, ofa: false, pousse: false, bousculeT: 0 };
+    attend: 0, suivant: 0, suivantD: 0, suivantPasse: false, ordre: 0, ot: 0, ox: 0, oy: 0, ov: 0, ofh: 0, ofa: false, pousse: false, tient: 0 };
 }
 /** Tout oublier (rang qui change de personne, monde qui change). */
 export function raz(k: Reac): void {
-  k.genre = k.t = k.d = k.reposS = k.reposR = k.vu = k.debout = k.plante = k.averti = k.suit = k.etapeS = k.attend = k.suivant = k.ordre = k.ot = k.bousculeT = 0;
+  k.genre = k.t = k.d = k.reposS = k.reposR = k.vu = k.debout = k.plante = k.averti = k.suit = k.etapeS = k.attend = k.suivant = k.ordre = k.ot = k.tient = 0;
   k.acteur = -99; k.dist = 99; k.pousse = false;
 }
 const alea = (k: Reac) => { k.r = (Math.imul(k.r, 1664525) + 1013904223) >>> 0; return k.r / 4294967296; };
@@ -98,15 +104,14 @@ export function lancer(k: Reac, tous: readonly Reac[], s: Sujet, g: number, vers
 function puis(k: Reac, g: number, attend: number, passe = false): void { k.suivant = g; k.attend = attend; k.suivantD = 0; k.suivantPasse = passe; }
 function ordonner(k: Reac, ordre: number, t: number, fh: number, ox = 0, oy = 0, ov = 0, face = true): void { k.ofa = face; k.ordre = ordre; k.ot = t; k.ofh = fh; k.ox = ox; k.oy = oy; k.ov = ov; }
 /** Cède tout : coup, chute, étreinte, geste, poursuite. Les repos courent. */
-export function interrompre(k: Reac): void { k.genre = 0; k.suivant = 0; k.ordre = 0; k.plante = k.suit = k.etapeS = k.bousculeT = 0; k.pousse = false; }
+export function interrompre(k: Reac): void { k.genre = 0; k.suivant = 0; k.ordre = 0; k.plante = k.suit = k.etapeS = k.tient = 0; k.pousse = false; }
 
 function temps(k: Reac, s: Sujet, tous: readonly Reac[], dt: number): void {
   k.pousse = false;
   if (k.reposS > 0) k.reposS -= dt;
   if (k.reposR > 0) k.reposR -= dt;
-  if (k.genre !== 0 && (k.t += dt) >= k.d) { k.genre = 0; k.t = 0; }
+  if (k.genre !== 0 && (k.t += dt) >= k.d) { k.genre = 0; k.t = k.tient = 0; }
   if (k.ordre !== 0 && (k.ot -= dt) <= 0) k.ordre = 0;
-  if (k.bousculeT > 0 && (k.bousculeT -= dt) <= 0) k.pousse = true;
   if (k.suivant !== 0 && k.genre === 0) {
     if (k.suivantPasse) { if (k.attend > 0 && (k.attend -= dt) <= 0) k.suivant = 0; return; }   // attend que la cause s'éloigne (pasReaction)
     if ((k.attend -= dt) <= 0) { const g = k.suivant; k.suivant = k.suivantD; k.suivantD = k.attend = 0; lancer(k, tous, s, g, k.vers, true); }
@@ -116,6 +121,7 @@ function temps(k: Reac, s: Sujet, tous: readonly Reac[], dt: number): void {
 /** Un pas pour une personne libre (debout, sans geste, rien de plus pressé). `a` : la cause la plus proche, null si aucune à OUBLI_M. */
 export function pasReaction(k: Reac, tous: readonly Reac[], s: Sujet, a: Acteur | null, dt: number): void {
   temps(k, s, tous, dt);
+  if (k.genre === G.REAC_EMPOIGNE) { if (a && a.id === k.acteur) { empoigne(k, s, a, dt); return; } lacher(k); }
   if (!a) { k.acteur = -99; k.dist = 99; k.vu = 0; k.debout = k.plante = k.suit = k.etapeS = 0; if (k.averti > 0 && (k.averti -= dt / 30) < 0) k.averti = 0; return; }
   if (a.id !== k.acteur) { k.acteur = a.id; k.dist = 99; k.vu = 0; k.plante = k.suit = k.etapeS = 0; k.averti = 0; }
   k.debout = s.v < 0.25 ? 0 : k.debout + dt;
@@ -160,7 +166,7 @@ export function pasReaction(k: Reac, tous: readonly Reac[], s: Sujet, a: Acteur 
   // ne compte que de près. Qui entre dedans en marchant le laisse s'écarter.
   const pris = k.plante > 0, compte = k.plante > 0.001;
   if (k.debout < 2 && !s.garde && d < (pris ? LACHE_M : FACE_M) && va < (pris ? REPART_V : FACE_V) && !(d < 0.8 && va > PLANTE_V)) {
-    plante(k, tous, s, vers, d < (compte ? LACHE_M : PLANTE_M) && va < (compte ? REPART_V : PLANTE_V) ? dt : 0); return;
+    plante(k, tous, s, vers, d < (compte ? LACHE_M : PLANTE_M) && va < (compte ? REPART_V : PLANTE_V) ? dt : 0, a.occupe); return;
   }
   k.plante = 0;
 
@@ -179,7 +185,28 @@ export function pasReaction(k: Reac, tous: readonly Reac[], s: Sujet, a: Acteur 
   }
 }
 
-function plante(k: Reac, tous: readonly Reac[], s: Sujet, vers: number, dt: number): void {
+function dejaPris(k: Reac, tous: readonly Reac[]): boolean {
+  for (let i = 0; i < tous.length; i++) { const o = tous[i]; if (o !== k && o.genre === G.REAC_EMPOIGNE && o.acteur === k.acteur) return true; }
+  return false;
+}
+/** T1230 : la prise se défait, sans bourrade ; le corps rend ses bras tout seul. */
+function lacher(k: Reac): void { k.genre = 0; k.t = k.tient = k.ordre = 0; }
+function empoigne(k: Reac, s: Sujet, a: Acteur, dt: number): void {
+  const dx = a.x - s.x, dy = a.y - s.y, d = det.hypot(dx, dy), n = d > 0.01 ? d : 0.01;
+  k.dist = d; k.vers = det.atan2(dy, dx);
+  // repoussée : il finit son geste, tourné vers elle
+  if (k.tient < 0) { ordonner(k, O_FACE, 0.25, k.vers); return; }
+  if (a.occupe || d > (k.tient > 0 ? ECHAPPE_M : LACHE_M) || (a.vx * dx + a.vy * dy) / n > FUITE_V) { lacher(k); return; }
+  if (k.tient > 0 || d <= PRISE_M) {
+    if (k.tient === 0) k.d = k.t + TENUE_S + G.EMPOIGNE_PART;
+    k.tient += dt;
+    // il finit d'avancer jusqu'au contact des corps
+    if (d > SERRE_M) ordonner(k, O_PAS, 0.25, k.vers, dx / n, dy / n, 0.5); else ordonner(k, O_FACE, 0.25, k.vers);
+    if (k.d - k.t <= G.EMPOIGNE_PART) { k.pousse = true; k.tient = -1; }
+  } else if (k.t > APPROCHE_S) lacher(k);
+  else ordonner(k, O_PAS, 0.25, k.vers, dx / n, dy / n, PRISE_V);
+}
+function plante(k: Reac, tous: readonly Reac[], s: Sujet, vers: number, dt: number, occupe: boolean): void {
   const avant = k.plante; k.plante += dt > 0 ? dt : avant > 0 ? 0 : 1e-6;
   // il se tourne de tout le corps, sauf parti
   if (k.ordre === O_RIEN || k.ordre === O_FACE) ordonner(k, O_FACE, 0.25, vers);
@@ -196,7 +223,7 @@ function plante(k: Reac, tous: readonly Reac[], s: Sujet, vers: number, dt: numb
     else if (s.nuance === N_JOVIAL) lancer(k, tous, s, G.REAC_PAUMES, vers, true);
   } else if (avant < 9 && k.plante >= 9 && k.averti >= 2) {
     // il insiste après deux avertissements : le bagarreur empoigne et repousse, les autres s'en vont (le curieux reste)
-    if (s.caractere === C_BAGARREUR && !s.enfant) { if (lancer(k, tous, s, G.REAC_EMPOIGNE, vers, true)) k.bousculeT = 0.55; }
+    if (s.caractere === C_BAGARREUR && !s.enfant) { if (!occupe && !dejaPris(k, tous) && lancer(k, tous, s, G.REAC_EMPOIGNE, vers, true)) k.tient = 0; }
     else if (s.nuance !== N_CURIEUX) partir(k, tous, s, vers);
   }
 }

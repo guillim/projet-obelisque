@@ -5,15 +5,20 @@ import { bruit, fuite, frappe, interrompre, makeActeur, makeReac, makeSujet, nua
 import { auteurDe, C_GARDE, M_FLEE, M_IDLE, NPC_FLEE } from '@shared/npc';
 import { C_PEUREUX, souvenirDe } from '@shared/comportements/memoire';
 import { free } from '@shared/actor';
+import { REAC_EMPOIGNE, REAC_EMPOIGNE_SUBIE } from '@shared/comportements/reaction-genres';
 import { surfaceAt } from '@shared/world';
 import type { PedGo } from '@shared/peds';
 import { degage } from '@shared/comportements/voie';
 import type { Pose } from '../people';
 import { enNoel } from '../decor/noel';
-import { RK } from './calins';
-import { K_ME } from './coups';
+import { posing, remoteVisuals, ridOfKey, RK } from './calins';
+import { acts, K_ME } from './coups';
+import { lerpAngle, nowMs } from './etat';
+import { surMesJambes } from './jambes';
+import { jeSuisAssis } from './siege';
+import { net } from '../net';
 import { enGeste } from './foule';
-import { ai, cars, DT, meBody, minds, PED_AMB, PED_N, pedGo, peds, promo, shown, walker, world } from './monde';
+import { ai, cars, DT, meBody, minds, PED_AMB, PED_N, pedGo, peds, promo, shown, SLOT_ME, SLOT_PED, walker, world } from './monde';
 import { remotes } from './reseau';
 import { FOULE } from '@shared/comportements/temoins';
 import { mode } from './voiture';
@@ -39,9 +44,9 @@ export function noterRevu(i: number, k: number): void {
   const m = minds[i]; revu[i] = souvenirDe(m.pers, auteurDe(minds, k))?.bon ? 2 : 1; reacs[i].acteur = k;
 }
 
-function cause(id: number, x: number, y: number, vx: number, vy: number): void {
+function cause(id: number, x: number, y: number, vx: number, vy: number, occupe: boolean): void {
   const a = causes[nCauses]; if (!a) return; nCauses++;
-  a.id = id; a.x = x; a.y = y; a.vx = vx; a.vy = vy; a.rancune = false;
+  a.id = id; a.x = x; a.y = y; a.vx = vx; a.vy = vy; a.rancune = false; a.occupe = occupe;
 }
 function sujetDe(i: number): void {
   const p = peds[i], m = minds[i], s = p.st, cle = i < PED_AMB ? i : FOULE + promo[i - PED_AMB];
@@ -68,8 +73,8 @@ export function pasReactions(o: Outils): void {
   tic++;
   if (enNoel()) { for (let i = 0; i < PED_N; i++) { raz(reacs[i]); rendreAllure(i); } return; }
   nCauses = 0;
-  if (mode === 'foot' && meBody.down <= 0 && meBody.fly.ph === 0) cause(K_ME, walker.x, walker.y, walker.vx, walker.vy);
-  for (let j = 0; j < remotes.length; j++) { const r = remotes[j]; if (r.m === 0 && r.tilt <= 0.3) cause(RK(r.id), r.x, r.y, r.vx ?? 0, r.vy ?? 0); }
+  if (mode === 'foot' && meBody.down <= 0 && meBody.fly.ph === 0) cause(K_ME, walker.x, walker.y, walker.vx, walker.vy, !surMesJambes() || !free(meBody) || meBody.sur > 0 || meBody.z > 0.05 || jeSuisAssis() || (posing.get(net.id) ?? 0) > nowMs);
+  for (let j = 0; j < remotes.length; j++) { const r = remotes[j]; if (r.m === 0 && r.tilt <= 0.3) cause(RK(r.id), r.x, r.y, r.vx ?? 0, r.vy ?? 0, acts.has(r.id) || r.bh === 1 || (posing.get(r.id) ?? 0) > nowMs); }
   for (let i = 0; i < PED_N; i++) {
     const k = reacs[i];
     if (!la(i)) { if (cles[i] >= 0) { raz(k); cles[i] = -1; } rendreAllure(i); continue; }
@@ -98,7 +103,8 @@ export function pasReactions(o: Outils): void {
     }
     if (a) a.rancune = sujet.caractere === C_PEUREUX && souvenirDe(m.pers, auteurDe(minds, a.id))?.bon === false;
     pasReaction(k, reacs, sujet, a, DT);
-    if (k.pousse && a && a.id === K_ME) { const dx = a.x - sujet.x, dy = a.y - sujet.y, d = Math.sqrt(dx * dx + dy * dy) || 1; o.pousser(dx / d, dy / d); }
+    // tourné vers lui comme on le voit, pour que la bourrade parte de face
+    if (k.pousse && a && a.id === K_ME) { walker.h = Math.atan2(sujet.y - a.y, sujet.x - a.x); const dx = a.x - sujet.x, dy = a.y - sujet.y, d = Math.sqrt(dx * dx + dy * dy) || 1; o.pousser(dx / d, dy / d); }
     consigne(i, o);
   }
 }
@@ -139,6 +145,18 @@ export function bruitReactions(x: number, y: number, sauf = -1, sauf2 = -1): voi
 
 /** Écrit la réaction en cours dans la pose (le corps fait seul montée, tenue et descente). */
 export function poseReaction(i: number, q: Pose): Pose {
-  const k = reacs[i]; if (k.genre !== 0) { q.reac = k.genre; q.reacT = k.t; q.reacD = k.d; q.reacVers = k.vers; q.reacW = 1; }
+  const k = reacs[i]; if (k.genre !== 0) { q.reac = k.genre; q.reacT = k.t; q.reacD = k.d; q.reacVers = k.vers; q.reacW = 1; if (k.genre === REAC_EMPOIGNE) q.reacSur = placeDe(k.acteur); }
+  return q;
+}
+/** Place de rendu d'une cause (moi, un autre joueur), -1 si elle n'en a pas. */
+const placeDe = (cle: number): number => cle === K_ME ? SLOT_ME : remoteVisuals.get(ridOfKey(cle))?.slot ?? -1;
+/** T1230 : le corps de la personne `cle` (moi, un autre joueur) pendant qu'un promeneur la tient : elle se tourne vers lui et résiste.
+ *  Rien que l'image : la marche n'est jamais retenue, et partir défait la prise. */
+export function poseSaisi(cle: number, q: Pose): Pose {
+  for (let i = 0; i < PED_N; i++) {
+    const k = reacs[i]; if (k.genre !== REAC_EMPOIGNE || k.acteur !== cle || k.tient <= 0) continue;
+    q.reac = REAC_EMPOIGNE_SUBIE; q.reacT = k.tient; q.reacD = k.tient + k.d - k.t; q.reacVers = k.vers + Math.PI; q.reacW = 1; q.reacSur = SLOT_PED + i;
+    const u = Math.min(1, k.tient / 0.3); q.h = lerpAngle(q.h, q.reacVers, u * u * (3 - 2 * u)); break;
+  }
   return q;
 }

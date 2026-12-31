@@ -33,7 +33,7 @@ import { driving, mode } from './voiture';
 import { coteVu, vueChute } from '@shared/chute';
 import { ranger } from './rang-joueurs';
 import { oterNom, poserNom } from './etiquette';
-import { faceHug, freeSlots, hugged, hugSlot, lulled, PEDK, posing, remoteVisuals, type RemoteVisual } from './calins';
+import { faceHug, freeSlots, hugged, hugSlot, lulled, PEDK, posing, remoteVisuals, RK, type RemoteVisual } from './calins';
 import { actOf, acts, angry, K_ME, pedAct, pedActT } from './coups';
 import { duoCam, duoCamK, duoPose, keyOfRemote } from './plaquage';
 import { camBal, camLift } from './pas';
@@ -68,7 +68,7 @@ import { M_ROULE, poidsTrott } from '@shared/trottinette';
 import { BEQUILLE, buildTrottinettes } from './trottinettes';
 import { poseLever } from './vie-zones';
 import { poseRasseoir } from './rasseoir';
-import { poseReaction } from './reactions';
+import { poseReaction, poseSaisi } from './reactions';
 import { poseSiegeDe } from './siege';
 import { vueTir } from './biathlon';
 import { champSkis, enLairSkis } from './stade';
@@ -215,7 +215,7 @@ function renderRemotes(dt: number): void {
       q.hang = r.bh; q.tilt = r.tilt; q.avant = coteVu(rv.chute, r.x, r.y, r.h, r.tilt, nowMs / 1000) === 1; q.hug = (posing.get(r.id) ?? 0) > nowMs; q.avec = hugSlot(r.id);
       q.lull = (hugged.get(r.id) ?? 0) > nowMs; q.act = an?.act; q.actT = an?.actT;
       if (solDe(r) > 0) surPente(q, r.x, r.y, solDe(r), r.z + r.fy);
-      people.pose(rv.slot, poseEmote(r.id, rv.slot, poseBatte(r.id, duoPose(keyOfRemote(r.id), poseTrottDe(r.id, poseSiegeDe(r, q, dt))))), nowMs / 1000);
+      people.pose(rv.slot, poseEmote(r.id, rv.slot, poseBatte(r.id, poseSaisi(RK(r.id), duoPose(keyOfRemote(r.id), poseTrottDe(r.id, poseSiegeDe(r, q, dt)))))), nowMs / 1000);
     } else people.hide(rv.slot);
     rv.x = r.x; rv.y = r.y;
     poserNom(rv, scene, buildLabel, r.x, onFoot ? 2.25 + r.fy : 2.1, -r.y);
@@ -370,7 +370,7 @@ export function render(alpha: number, dt: number): void {
     if (maPente() > 0) { q.floor = truckFloor(x, y); surPente(q, x, y, enVol() ? maPente() : hauteurPente(x, y), meBody.z); }
     q.grimpe = maVue(alpha); q.pente = penteDe(maGrimpe, meBody.fly, x, y) ?? q.pente; q.elan = elanDe(maGrimpe); q.hang = holding(meBody.fly) ? 1 : 0; q.tilt = meBody.tilt; q.avant = meBody.av === 1;
     q.hug = (posing.get(net.id) ?? 0) > nowMs; q.avec = hugSlot(net.id); q.lull = lulled(); q.act = an?.act; q.actT = an?.actT; q.hold = crepes.hold[crepes.n] > 0; q.sert = pren === crepes.n;
-    people.pose(SLOT_ME, poseMaTrott(poseEmote(net.id, SLOT_ME, poseBatte(-1, poseGlisse(-1, poseActions(duoPose(K_ME, q)))))), nowMs / 1000);
+    people.pose(SLOT_ME, poseMaTrott(poseEmote(net.id, SLOT_ME, poseBatte(-1, poseGlisse(-1, poseSaisi(K_ME, poseActions(duoPose(K_ME, q))))))), nowMs / 1000);
     // T64a : dans la cabine du passage, porte fermée, on ne me dessine pas
     if (dedans()) people.hide(SLOT_ME);
     // Caméra : le pouce droit la fait tourner ; sinon elle se replace doucement derrière la marche

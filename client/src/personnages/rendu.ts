@@ -542,7 +542,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   const PIEDS = [B.foot_l, B.ball_l, B.foot_r, B.ball_r];
   const ctx: Ctx = { i: 0, q: { x: 0, y: 0, h: 0, phase: 0, speed: 0 }, t: 0, dt: 0, fresh: true, pf: 0, R: rest[0], C: corr[0], hipH: 0, tilt: 0, ex: 1, ey: 1,
     ease(k) { return this.fresh ? 1 : 1 - Math.exp(-this.dt * k); },
-    sp: 0, move: 0, calin: 0, berceA: 0, berce: 0, pendu: 0, tombe: 0, releve: 0, sol: 0, avant: 0, duo: false, dw: 0, fall: 0, legA: 0, large: 0, pas: 0, ecart: 0, ouvG: 0, ouvD: 0, lacheG: 0, lacheD: 0, lean: 0, pitch: 0, rk: 0, gs: 0, rh: 0 };
+    sp: 0, move: 0, calin: 0, berceA: 0, berce: 0, pendu: 0, tombe: 0, releve: 0, sol: 0, avant: 0, duo: false, dw: 0, fall: 0, legA: 0, large: 0, serre: 0, pas: 0, ecart: 0, ouvG: 0, ouvD: 0, lacheG: 0, lacheD: 0, lean: 0, pitch: 0, rk: 0, gs: 0, rh: 0 };
   const coeur: Etape[] = [
     { ordre: ORDRE.REMISE, run() { acc.fill(0); mix.wsum = 0; } },
     { ordre: ORDRE.NORMALISE, run() {

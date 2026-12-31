@@ -75,7 +75,7 @@ describe('planté là et suivi', () => {
     expect(jouer(sujet(R.N_JOVIAL), plante(1.1), 6).genres).toContain(G.REAC_PAUMES);
     const t = jouer(sujet(R.N_TIMIDE), plante(1.1), 5.5);
     expect(t.genres).toContain(G.REAC_COUP_OEIL); expect(t.k.ordre).toBe(R.O_PAS); expect(t.k.ox).toBeLessThan(-0.9);
-    const bag = jouer(sujet(R.N_PRESSE, { caractere: C_BAGARREUR }), plante(1.1), 10);
+    const bag = jouer(sujet(R.N_PRESSE, { caractere: C_BAGARREUR }), plante(0.85), 11);
     expect(bag.genres).toEqual([G.REAC_RECUL, G.REAC_BRAS_CROISES, G.REAC_EMPOIGNE]); expect(bag.pousses).toBe(1);
     // les autres ne poussent jamais, l'enfant bagarreur non plus
     for (const s of [sujet(R.N_PRESSE), sujet(R.N_PRESSE, { caractere: C_BAGARREUR, enfant: true })]) { const r = jouer(s, plante(1.1), 12); expect(r.pousses).toBe(0); expect(r.genres).not.toContain(G.REAC_EMPOIGNE); }
