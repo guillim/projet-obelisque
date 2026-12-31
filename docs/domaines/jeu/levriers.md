@@ -23,9 +23,9 @@ One race every 100 s, the same for everybody (`HORAIRE`, from the wall clock): p
 
 ## Files
 
-- `shared/levriers.ts` (track, stable, odds, draw, written run, clock, solids)
+- `levriers.ts` in `shared/` (track, stable, odds, draw, written run, clock, solids)
 - `client/src/decor/levrier.ts` (the ten dogs in one mesh and one draw call: sculpture, bones, gaits, coats, numbered vests, the sausage lure), `client/src/decor/levriers.ts` (track, rails, arch, kennel, counter, board, boxes)
-- `client/src/jeu/levriers.ts` (the race at each frame), `jeu/levriers-bourse.ts` (purse), `jeu/levriers-vue.ts` (screens, commentary, cameras), `jeu/actions/levriers.ts`, `client/src/audio-levriers.ts`
+- `client/src/jeu/levriers.ts` (the race at each frame), `jeu/levriers-bourse.ts` (purse), `jeu/levriers-vue.ts` (screens, commentary, cameras), `jeu/actions/levriers.ts`, `audio-levriers.ts` in `client/src/`
 
 ## Checks
 
