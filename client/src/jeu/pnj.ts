@@ -29,6 +29,7 @@ import { degage, marcheLibre } from '@shared/comportements/voie';
 import { npcDit } from './emoticones';
 import { temoinsPas } from './temoins';
 import { noterGrief, noterRevu, pasReactions, type Outils } from './reactions';
+import { pasReactionsEntre } from './reactions-entre';
 import { E_ANGRY } from '@shared/emote';
 import { enRixe, stepBagarre } from './rixe';
 import { enNoel } from '../decor/noel';
@@ -174,4 +175,5 @@ export function stepNpcs(): void {
   if (!enNoel()) stepGoals(goals, peds, pedVus, pedGo, movers, DT, i => minds[i].fr > 0 || crepes.arr[i] >= 0, world.props);
   stepBagarre();                                                                  // T401 : rares bagarres entre passants (jeu/rixe.ts)
   pasReactions(reactions);                                                        // T1227 : après toutes les consignes de marche
+  pasReactionsEntre();                                                            // T1229 : ce qu'ils se font entre eux
 }

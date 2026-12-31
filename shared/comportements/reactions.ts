@@ -25,6 +25,7 @@ export const AUTO_V = 6, AUTO_M = 2.2;                  // m/s, m : voiture rapi
 export const COINCE_M = 3;                              // m : un craintif acculé devant qui l'a frappé
 export const REPOS_SOCIAL = 8, REPOS_ALEA = 4;          // s entre deux réactions sociales d'une personne
 export const REPOS_REFLEXE = 2.5;                       // s entre deux sursauts, reculs, protections
+export const TIENT_S = 2;                                // s : un interposé tient sa place
 export const PLAFOND = 3;                               // réactions sociales à la fois pour une même cause
 
 /** Ce que demande la réaction aux pieds : rien, se tourner sur place, faire un pas, presser le pas (sans consigne de marche). */
@@ -58,15 +59,17 @@ export interface Reac {
   ordre: number; ot: number; ox: number; oy: number; ov: number; ofh: number; ofa: boolean;
   /** vrai un seul pas : la bourrade qui suit l'empoignade */
   pousse: boolean; bousculeT: number;
+  /** T1229 : réaction en cours née entre PNJ (elle compte dans le plafond) ; pas d'interposition : il passe avant les témoins */
+  entre: boolean; impose: boolean;
 }
 export function makeReac(graine: number): Reac {
   return { genre: 0, t: 0, d: 0, vers: 0, r: (Math.imul(graine + 1, 0x9E3779B1) >>> 0) || 1, acteur: -99, dist: 99, reposS: 0, reposR: 0, vu: 0, debout: 0, plante: 0, averti: 0, suit: 0, etapeS: 0,
-    attend: 0, suivant: 0, suivantD: 0, suivantPasse: false, ordre: 0, ot: 0, ox: 0, oy: 0, ov: 0, ofh: 0, ofa: false, pousse: false, bousculeT: 0 };
+    attend: 0, suivant: 0, suivantD: 0, suivantPasse: false, ordre: 0, ot: 0, ox: 0, oy: 0, ov: 0, ofh: 0, ofa: false, pousse: false, bousculeT: 0, entre: false, impose: false };
 }
 /** Tout oublier (rang qui change de personne, monde qui change). */
 export function raz(k: Reac): void {
   k.genre = k.t = k.d = k.reposS = k.reposR = k.vu = k.debout = k.plante = k.averti = k.suit = k.etapeS = k.attend = k.suivant = k.ordre = k.ot = k.bousculeT = 0;
-  k.acteur = -99; k.dist = 99; k.pousse = false;
+  k.acteur = -99; k.dist = 99; k.pousse = k.entre = k.impose = false;
 }
 const alea = (k: Reac) => { k.r = (Math.imul(k.r, 1664525) + 1013904223) >>> 0; return k.r / 4294967296; };
 
@@ -80,7 +83,7 @@ export function permis(s: Sujet, g: number): boolean {
 /** Combien de réactions sociales en cours pour cette cause ? Au plus PLAFOND. */
 export function placeLibre(tous: readonly Reac[], k: Reac, acteur: number): boolean {
   let n = 0;
-  for (let i = 0; i < tous.length; i++) { const o = tous[i]; if (o !== k && o.acteur === acteur && o.genre !== 0 && social(o.genre)) n++; }
+  for (let i = 0; i < tous.length; i++) { const o = tous[i]; if (o !== k && (o.acteur === acteur || o.entre) && o.genre !== 0 && social(o.genre)) n++; }
   return n < PLAFOND;
 }
 /** Lance le genre g, tourné vers le cap monde `vers` ; vrai s'il part. Le plafond et les repos refusent ; force : suite d'une réaction. */
@@ -89,23 +92,26 @@ export function lancer(k: Reac, tous: readonly Reac[], s: Sujet, g: number, vers
   const soc = social(g);
   if (!force && (soc ? k.reposS : k.reposR) > 0) return false;
   if (soc && !placeLibre(tous, k, k.acteur)) return false;
-  k.genre = g; k.t = 0; k.vers = vers;
+  k.genre = g; k.t = 0; k.vers = vers; k.entre = false;
   k.d = g === G.REAC_BRAS_CROISES ? BRAS_MIN + (BRAS_MAX - BRAS_MIN) * alea(k) : g === G.REAC_FIGE ? FIGE_MIN + (FIGE_MAX - FIGE_MIN) * alea(k) : DUREE[g];
   if (soc) k.reposS = k.d + REPOS_SOCIAL + REPOS_ALEA * alea(k); else k.reposR = k.d + REPOS_REFLEXE;
   return true;
 }
 /** La réaction g après `attend` s (et, si `passe`, seulement une fois la cause qui s'éloigne). */
 function puis(k: Reac, g: number, attend: number, passe = false): void { k.suivant = g; k.attend = attend; k.suivantD = 0; k.suivantPasse = passe; }
-function ordonner(k: Reac, ordre: number, t: number, fh: number, ox = 0, oy = 0, ov = 0, face = true): void { k.ofa = face; k.ordre = ordre; k.ot = t; k.ofh = fh; k.ox = ox; k.oy = oy; k.ov = ov; }
+function ordonner(k: Reac, ordre: number, t: number, fh: number, ox = 0, oy = 0, ov = 0, face = true): void { k.impose = false; k.ofa = face; k.ordre = ordre; k.ot = t; k.ofh = fh; k.ox = ox; k.oy = oy; k.ov = ov; }
 /** Cède tout : coup, chute, étreinte, geste, poursuite. Les repos courent. */
-export function interrompre(k: Reac): void { k.genre = 0; k.suivant = 0; k.ordre = 0; k.plante = k.suit = k.etapeS = k.bousculeT = 0; k.pousse = false; }
+export function interrompre(k: Reac): void { k.genre = 0; k.suivant = 0; k.ordre = 0; k.impose = false; k.plante = k.suit = k.etapeS = k.bousculeT = 0; k.pousse = false; }
 
 function temps(k: Reac, s: Sujet, tous: readonly Reac[], dt: number): void {
   k.pousse = false;
   if (k.reposS > 0) k.reposS -= dt;
   if (k.reposR > 0) k.reposR -= dt;
   if (k.genre !== 0 && (k.t += dt) >= k.d) { k.genre = 0; k.t = 0; }
-  if (k.ordre !== 0 && (k.ot -= dt) <= 0) k.ordre = 0;
+  if (k.ordre !== 0 && (k.ot -= dt) <= 0) {
+    // qui s'est interposé (T1229) reste là, face à l'auteur, le temps de ses paumes
+    if (k.impose && k.ordre === O_PAS) { k.ordre = O_FACE; k.ot = TIENT_S; } else { k.ordre = 0; k.impose = false; }
+  }
   if (k.bousculeT > 0 && (k.bousculeT -= dt) <= 0) k.pousse = true;
   if (k.suivant !== 0 && k.genre === 0) {
     if (k.suivantPasse) { if (k.attend > 0 && (k.attend -= dt) <= 0) k.suivant = 0; return; }   // attend que la cause s'éloigne (pasReaction)

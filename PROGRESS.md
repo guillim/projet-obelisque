@@ -11961,3 +11961,16 @@ Mesuré sur cinq corps (trois de secours, deux du paquet) :
 Sans la couche dans le registre, cinq essais sur huit tombent. Pièges : le paquet chargé habille tout le banc, il faut un banc à part pour les corps de secours ; une main tordue près de pi change de signe d'une image à l'autre, d'où une torsion partagée entre bras et avant-bras qui s'efface.
 
 Non fait : temps d'image en jeu (rien n'appelle encore la couche), vitest entier, étapes de rendu.
+
+## T1229 : les réactions entre PNJ
+
+Les trois lignes du tableau de `docs/domaines/comportements/reactions.md` (frôlement, groupe, regard suivi) et le salut rare. Règle dans `shared/comportements/reactions-entre.ts`, jeu dans `client/src/jeu/reactions-entre.ts` ; dans les fichiers partagés, deux champs de `Reac` (`entre`, `impose`), le plafond qui compte les réactions entre PNJ, et l'interposé qui tient sa place devant les témoins.
+
+Sursauts, promenade simulée à travers les 31 passants de `t1227-jeu.test.ts` (essai jetable, 26 à 29 croisés) : 0 % à 1,4, 2,5 et 3,4 m/s ; 37 % à 4,5 m/s ; 21 % à 6,2 m/s. Les 32 % mesurés avant venaient du seul tour couru (trois tours au pas : 0 %, un tour couru : 32 %). Aucun réglage changé ; B1635 pour le stick à fond.
+
+Fréquence entre PNJ (essai jetable, 10 minutes simulées, joueur posé en quatre points) : 3,5 passants à moins de 25 m en moyenne ; 16 épaules, 2 coups d'œil, 1 paumes, 1 protestation, 0 salut.
+
+Coût : au plus 7 passants par pas cherchent une rencontre parmi 42 ; aucun objet créé (jauge d'allocation sur `pasEntre`). Aucun appel de dessin ni triangle ajouté.
+Page : 5 023 384 à 5 027 922 octets (+4 538), +1 874 compressés (gzip -9).
+
+Non fait : vitest entier, essais de rendu, temps d'image, iPhone ; l'image des gestes entre PNJ n'a pas été regardée dans le jeu.
