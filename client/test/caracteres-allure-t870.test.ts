@@ -151,4 +151,29 @@ describe('la volée qui suit', () => {
     expect(f.suit).toBeGreaterThan(0); expect(pres).toBeGreaterThan(0.6); expect(loin).toBeLessThan(7); for (let n = 0; n < 400; n++) image(true); expect(f.suit).toBeLessThanOrEqual(0); expect(saut).toBeLessThan(0.6);
     vi.restoreAllMocks();
   });
+  it('fin de la suite en courant à 5 m/s : ceux qui voletaient montent de là où ils sont, sans tomber ni fermer les ailes d’un coup', () => {
+    for (const hz of [60, 120]) {
+      const sc = new THREE.Scene(), vie = buildStreetLife(sc), im = sc.getObjectByName('pigeons') as THREE.InstancedMesh, f = vie.vols[0], vies = im.geometry.getAttribute('aVie');
+      const cam = new THREE.PerspectiveCamera(70, 2, 0.1, 400), foc = { x: f.a[0] + 8, y: f.a[1], vx: 0, vy: 0 }, M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), V = new THREE.Vector3();
+      let t = 100, avant: { p: THREE.Vector3; c: THREE.Vector3; o: number; b: number }[] = [], dz = 0, dp = 0, dc = 0, dO = 0, dB = 0, chute = 0, ouverts = 0, haut = 0;
+      const image = (juge: boolean): void => {
+        t += 1 / hz; cam.position.set(foc.x, 30, -foc.y); cam.lookAt(foc.x, 0, -foc.y); cam.updateMatrixWorld(); vie.update(t, cam, foc as never, [], undefined as never);
+        expect(im.count, 'la volée est dessinée').toBeGreaterThanOrEqual(f.n);
+        const l: typeof avant = []; for (let n = 0; n < f.n; n++) { im.getMatrixAt(n, M); M.decompose(P, Q, S); l.push({ p: P.clone(), c: V.set(1, 0, 0).applyQuaternion(Q).clone(), o: vies.getX(n), b: vies.getX(n) * vies.getY(n) }); }
+        if (juge) l.forEach((q, n) => { const a = avant[n]; dz = Math.max(dz, Math.abs(q.p.y - a.p.y)); dp = Math.max(dp, q.p.distanceTo(a.p)); dc = Math.max(dc, q.c.angleTo(a.c)); dO = Math.max(dO, Math.abs(q.o - a.o)); dB = Math.max(dB, Math.abs(q.b - a.b)); });
+        avant = l;
+      };
+      for (let n = 0; n < hz; n++) image(false);
+      suivre(f, 3); for (let n = 0; n < hz * 2; n++) image(false);
+      const sens = f.a[0] > 0 ? -1 : 1; let n = 0; for (; f.suit > 0 && n < hz * 4; n++) { foc.x += sens * 5 / hz; foc.vx = sens * 5; if (f.suit > 1.5 / hz) image(false); else break; }
+      ouverts = avant.filter(q => q.o > 0.5).length; expect(ouverts, 'des oiseaux volettent').toBeGreaterThan(3); const z0 = avant.map(q => q.p.y), o0 = avant.map(q => q.o);
+      const envols = f.envols; for (n = 0; n < hz * 0.6; n++) { foc.x += sens * 5 / hz; image(true); avant.forEach((q, k) => { if (o0[k] > 0.5) chute = Math.max(chute, z0[k] - q.p.y); }); if (n === 3) expect(f.envols).toBe(envols + 1); }
+      for (; n < hz * 5; n++) { image(true); haut = Math.max(haut, ...avant.map(q => q.p.y)); }
+      console.log(`fin de suite à 5 m/s, ${hz} Hz : ${ouverts} ailes ouvertes, hauteur ${dz.toFixed(3)} m, place ${dp.toFixed(3)} m, cap ${dc.toFixed(3)} rad, ailes ${dO.toFixed(3)}, battement ${dB.toFixed(3)}, chute ${chute.toFixed(3)} m`);
+      const k = 60 / hz; expect(haut).toBeGreaterThan(3);
+      // dérangée dès la pose par qui court encore, elle repart d'où elle vient de se poser, pas d'à côté de lui
+      expect(f.envols).toBe(envols + 2); expect(dp).toBeLessThan(0.25 * k);
+      expect(dz).toBeLessThan(0.18 * k); expect(dO).toBeLessThan(0.24 * k); expect(chute).toBeLessThan(0.1);
+    }
+  });
 });
