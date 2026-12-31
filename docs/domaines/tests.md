@@ -36,6 +36,7 @@ One command, `npm run check` (from `client/`), runs the checks in tiers and prin
 ## Traps (symptom: rule)
 
 - A step fails minutes later in `relais` on a fresh worktree: the server's packages are missing (`npm ci` in `server/` too) (`commande.md`).
+- A browser script that drives walkers by rank or sets its scene on a fixed spot (`multi`, T1286): the ranks of `RANGS` and the posts of `POSTES` belong to the characters (T856a), who take no order and are nobody's friend; pick a free rank and a spot away from every post.
 - A lot on GitHub fails with "wrong number of tests": the selection and vitest disagree on a new or renamed file; a deleted or renamed file launches everything (`vitest.md`).
 - A PR goes red in `selection.test.mjs` after adding a test with `child_process`: put it in an existing file (`vitest.md`).
 - A test green here and red on GitHub: it judged a real duration or set its own short timeout; GitHub's machine is several times slower (`vitest.md`).

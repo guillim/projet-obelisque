@@ -12489,6 +12489,36 @@ Résultat et chiffres : `docs/lieux/garnier.md` et `docs/lieux/fayette.md`, sect
 - **`--tours` s'arrête** si l'ancien paquet du parent est ôté avant que le nouveau existe : garder l'ancien sous le nouveau nom, puis bâtir.
 - **`t559-raccord`** exige maintenant les deux empreintes salies au lieu de refuser deux empreintes propres : aucune autre image ne passe. B1682 est réglé ainsi, sans ligne de backlog.
 - **`t1270-salete`** : liste fermée d'empreintes d'atlas salis, un essai par porte. Rouges montrés avec les anciens paquets étiquetés à la version neuve : `garnier` 2 échecs sur 6 (part des murs au sol éclaboussés, 0), `fayette` 2 sur 6 (0,178 de triangles communs d'une autre couleur).
-- **Écart restant à la porte `opera` / `garnier`** : les deux paquets dessinent les mêmes immeubles avec d'autres colonnes de l'atlas, avant comme après.
+- **Écart restant à la porte `opera` / `garnier`** (B1708) : les deux paquets dessinent les mêmes immeubles avec d'autres colonnes de l'atlas, avant comme après.
 - Deux constructions identiques à l'octet pour les quatre paquets.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1300 : une rue entière d'intérieurs d'une seule commande (31 décembre)
+
+Usage, chiffres et rues à poser : `docs/lieux/devantures-hd.md`, « Une rue entière : la commande », « Rues à poser ». Ici, ce qui a été appris.
+
+- **Points dormants de T1230b** : 1. une ancêtre lointaine tenue pour cachante : `effacee` ne garde que la parente directe et `remplace`, comme `accorder` ; aucun paquet livré n'avait de trou de ce fait. 2. une face rangée d'un bloc pour une rue, qui traverse aussi la salle d'une autre : `percer` et `ouvrir_maille` la partagent.
+- **Paquets livrés** : `amsterdam`, `mathurins`, `tronchet` rebâtis par l'outil sur les paquets de `main` : aucun fichier ne change d'un octet, voisins compris (`havre` aussi).
+- **Aucune borne dans l'outil** : `pose-rapport.mjs` rend les refus des essais lisibles, `pres_rue.py` les range par boutique. Un refus sans nom de boutique arrête tout.
+- **Une garniture déjà refusée** (même paquet à l'octet) n'est pas réessayée.
+- **Un mur ne se juge qu'une fois les voisins coupés** : les huit de B1686 ne sortent qu'à la fin, et font refaire une coupe.
+- **Une vue lointaine ne se taille que si le jeu peut la montrer devant la boutique** (`ensemble`, `jamais_vue`). La première version rangeait des faces de `loin-*` et `repli-*` pour des ouvertures que personne ne voit : les sommets neufs manquaient au paquet représenté, `t402` (`havre`, 28 pour 18) et `t455` (`haussmann`, 0,981 pour 0,99) rouges sur GitHub. Ni la fusion de `main` ni l'ordre des coupes n'y étaient pour rien.
+- **`--rue` passe les essais de raccord et de porte** de tous les lieux qu'elle change (`raccords`) ; si une boutique neuve taille une vue lointaine et qu'un raccord tombe, c'est elle qui s'en va, raison `raccord`.
+- Versions : `havre` v30 et `augustin` v21, murs cachés rangés seulement ; `haussmann`, `malesherbes` et `tronchet` gardent le paquet de `main`.
+## T1286 : `multi`, les cinq échecs du câlin (31 décembre)
+
+- **Le jeu n'était pas cassé, l'essai était périmé.** Depuis les personnages à caractère (T856a, T932), les rangs `RANGS` (`shared/comportements/caracteres/postes.ts`) leur appartiennent : ils ne câlinent pas sur ordre et ne deviennent l'ami de personne.
+- (a, b, c) : le touriste tient son poste en (34 ; 20), à l'endroit même où l'essai posait Alice (mesuré : elle câlinait le promeneur 6, à 0 m) ; l'ami visé, 12, est aussi un personnage. L'essai prend le promeneur 2 et la place à y = 12.
+- (d, e) : les promeneurs 14 et 15 sont des personnages ; l'essai prend 18 et 19. Aucune vérification ni tolérance changée, aucun code du jeu touché.
+- À savoir : `calin.mjs` et `t5.mjs` se servent aussi du rang 12, `ami.mjs` des rangs 3 et 16 (non lancés, non vérifiés).
+## T1296 : la saleté des façades à `capucines`, `montmartre`, `peletier` et `maubeuge1` (31 décembre)
+
+Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capucines.md`, `montmartre.md`, `peletier.md`, `maubeuge1.md`, `maubeuge2.md`. Ici, ce qui a été appris.
+
+- **Cascade réelle** : `garnier` v13 (vue de `capucines`), `fayette` v22 (vue de `peletier`) et `maubeuge2` v14 (copie de `maubeuge1`) changent d'octets. `opera` v21 et `haussmann` v25 se rebâtissent à l'octet près : non montés. `maubeuge3` n'a pas été rebâti (son relevé n'est pas sur cette machine) ; `maubeuge2` n'y change que par ses copies de `maubeuge1`.
+- **« Sans code » était faux à deux endroits.** `croisee.py` remplace `self.FA` et perdait `salete` (atlas sali, saillies et pied propres : invisible au poids, vu par l'essai du pied). `boutiques_montmartre.py` posait ses murs nus avec le rang propre. `maisons.mur_nu` prend maintenant un rang de départ (`bas`), propre par défaut ; `opera`, `haussmann`, `garnier` et `fayette` se bâtissent comme avant.
+- **`havre` v29 publié ne se rebâtit plus à l'octet**, avec ou sans ces lignes (vue de `amsterdam` et couleurs des replis, déjà avant) : laissé tel quel.
+- **Portes**, triangles communs d'une autre couleur : `garnier`/`capucines` 14,4 % de 584 → 0 ; `fayette`/`peletier` 14,2 % de 1 318 → 0 ; 0 avant et après aux autres portes. `opera`/`garnier` n'a que 5 et 13 triangles communs (B1708) : exclue de la borne de 1 %.
+- **Empreintes** des atlas salis à un seul endroit : `client/test/lieu/empreintes.mjs`. `b1151-retours` attend le rang éclaboussé dans un lieu sali. `t1270-salete` sur les anciens paquets : 4 échecs sur 8.
+- **Temps d'image et scintillement** : douze vues, 24 paires, de − 1,4 à + 2,0 % ; variation d'un pixel de mur en avançant, sale / propre, de 0,89 à 1,06 sur huit vues.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.

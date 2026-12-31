@@ -89,6 +89,7 @@ Metres, radians, seconds. **Two height references:** in `VueArc`, heights (`main
 - Played by a script through the real buttons, in a browser, at 844 × 390 (T1284): nobody has held it in the hand, no phone.
 - Sounds not heard, no phone. In the landing roll the seated frame floats slightly above the ground.
 - The lines vanish when the jumper rolls or is under the cloth; the canopy does not collide with trees or walls.
+- **Tag game kept as is (owner, 31 Dec):** a « chat » up there cannot touch the ground players; no rule passes the role after a delay.
 
 ## Files
 
