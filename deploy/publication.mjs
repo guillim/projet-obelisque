@@ -55,7 +55,8 @@ const zones = fs.readdirSync(LIEUX).filter(n => fs.existsSync(path.join(LIEUX, n
 });
 if (!zones.length) { console.error('publication : aucune fiche de lieu dans tools/lieux'); process.exit(1); }
 // T317 : version.txt accompagne toujours la page, avec la même version qu'elle
-const liste = ['index.html', 'version.txt', ...photos, ciel, feuilles, manifeste, ...modeles.flatMap(m => suffixes.map(s => `tex/${m}-${s}`)), ...tenues, ...tetes, 'tex/LICENCE-Rocketbox-MIT.txt', 'tex/LICENCE-ICT-FaceKit-MIT.txt', ...zones, ...metiers];
+// T1261 : la page légère à partager et l'image de l'aperçu ; ni le jeu ni son code ne les demandent (partage.test.mjs les compare aux balises)
+const liste = ['index.html', 'version.txt', 'jouer.html', 'partage-v1.jpg', ...photos, ciel, feuilles, manifeste, ...modeles.flatMap(m => suffixes.map(s => `tex/${m}-${s}`)), ...tenues, ...tetes, 'tex/LICENCE-Rocketbox-MIT.txt', 'tex/LICENCE-ICT-FaceKit-MIT.txt', ...zones, ...metiers];
 
 const cites = [...src(EMPREINTES).matchAll(/^\s*'([^']+)':/gm)].map(m => `tex/${m[1]}`), personnes = [...modeles.flatMap(m => suffixes.map(s => `tex/${m}-${s}`)), ...tenues, ...tetes];
 const ecart = [...cites.filter(f => !personnes.includes(f)), ...personnes.filter(f => !cites.includes(f))];

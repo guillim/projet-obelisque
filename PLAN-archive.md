@@ -13,6 +13,7 @@ Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la 
 
 ## Done (one line per merged task, newest first)
 - 31 déc. : T1230 (PR 466), tête sculptée du héros dans le jeu, trois niveaux, cinq expressions. À vérifier : avis sur iPhone, étreinte et coup vus de près. La suite, passants et joueuse : T1231.
+- 31 déc. : T1260 (PR 472), caméra variable : à pied 2 m à l'arrêt, 2,6 en marche, 3 au sprint ; voiture 6,3 m. Corrections de la relecture sur `t1260-corrections`. Non mesuré : temps d'image, iPhone.
 - 31 déc. : T1230b (PR 465), 37 intérieurs de magasins posés par l'outil rue d'Amsterdam. Relue après la fusion : aucun défaut visible trouvé. À voir avant la prochaine rue : fin de la section de `PROGRESS.md`. Non faits : temps d'image, nuit, iPhone.
 - 31 déc. : T1227 à T1231 des réactions (PR 462), passants et foules qui réagissent autour du joueur et entre eux, empoignade. Seul le passant empoigne pour l'instant (B1636). Non essayé : rendu, mouvement à l'œil, deux téléphones, iPhone.
 - 31 déc. : T1204 (PR 464), essais sur seize lots, nombre lu sur la matrice. Jusqu'à « Vérifications », tous les essais : 199 s sur le passage de la PR, 194 s (52945530636) et 209 s (52946373235) sur `main`.
@@ -458,6 +459,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
+- 31 déc., builder-visual : T1260, corrections de la relecture : gestes, bulles, cœurs, places vides, pompage, essais qui exécutent le branchement.
 - 31 déc., Straussette : T1220 à T1225 à relire, passe des défauts (course, train, câlin, trottinette, moteurs, explosion).
 - 30 déc., orchestrator : T1100 à relire, page de test de charge pour iPhone, hors du jeu, en artefact privé ; aucun chiffre d'iPhone encore.
 - 29 déc., builder-visual : T759 (d'abord T757) à relire, Grand Prix : DRS derrière un adversaire (quatre lignes droites, pas au premier tour), 231 spectateurs, deux porteurs de drapeau, bouton « Quitter » ; `main` fusionnée dans la branche (textes du Grand Prix en dix langues).
@@ -601,6 +603,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Tâches terminées
+| T1260 | Caméra variable selon l'action, essai (propriétaire, 31 déc.) | done | builder-visual | PR 472. À pied 2 m à l'arrêt, 2,6 en marche (inchangé), 3 au sprint ; voiture 6,3 m. Pas d'approche contre un mur, une voiture, ni pendant un geste, une bulle ou des cœurs. Non mesuré : temps d'image, iPhone. |
 | T1227 (réactions) | Réactions visibles, le cerveau : nuances et déclencheurs autour du joueur | done | builder-gameplay | PR 462, fusion acceptée par le propriétaire (31 déc.). Essais vitest ; sans essai de rendu, deux téléphones ni iPhone. |
 | T1228 (réactions) | Réactions visibles dans les foules | done | builder-gameplay | PR 462. Une sonde visuelle ; sans essai de rendu ni temps d'image ; rien au-delà de 14 m. |
 | T1229 (réactions) | Réactions entre PNJ : frôlement, témoins, groupe, regard suivi | done | builder-gameplay | PR 462. Pas les foules ; sans essai de rendu ni iPhone. |
@@ -2233,6 +2236,8 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 ## Lignes raccourcies le 31 déc. (fusion de `main` pour la PR 462, texte entier)
 
 | T1134 (texte entier) | Docs de domaine lisibles : `reseau.md` et `livraison.md` (propriétaire, 30 déc.) | review | builder | `reseau.md` 55 975 → 7 454 octets, `livraison.md` 32 512 → 6 285, lus en entier ; 6 sujets dans `docs/domaines/reseau/` (`relais`, `lien`, `debit`, `lieux`, `classement`, `gp`), 4 dans `docs/domaines/livraison/` (`copies`, `page`, `ci`, `serveur`), de 4 000 à 10 283 octets ; ancien texte tel quel dans `histoire/`. Couverture : 0 numéro, 0 fichier introuvable ; `docs.mjs` vert. Reste : décision du propriétaire sur les identifiants d'artefact restés dans `livraison/histoire/copies.md` (PROGRESS). Limites : mesures de débit non refaites, réglages Render et GitHub non vérifiés. |
+| T1126 (texte entier) | Docs de domaine lisibles : `jeu.md` (propriétaire, 30 déc.) | review | builder | `jeu.md` 166 454 → 9 568 octets, lu en entier ; 14 sujets dans `docs/domaines/jeu/` (3 408 à 14 150 octets) ; l'ancien texte tel quel dans `jeu/histoire/`. Plan `tools/docs/plan-jeu.txt`. T1130 de `main` reporté dans `interface.md`. Couverture : 0 numéro, 0 fichier introuvable. Constantes citées confrontées au code : seule `vientDeHaut` n'existe plus (déjà dit). Renvois d'autres docs pointés sur les sujets. Aucun code, aucun essai de rendu. |
+| T1132 (texte entier) | Docs de domaine lisibles : `voitures.md` (propriétaire, 30 déc.) | review | builder | `voitures.md` 122 427 → 10 826 octets, lu en entier ; 13 sujets dans `docs/domaines/voitures/` (3 850 à 10 512 octets) ; l'ancien texte tel quel dans `voitures/histoire/`. Plan `tools/docs/plan-voitures.txt`. Couverture : 0 numéro, 0 fichier introuvable. Environ 190 identifiants cités confrontés au code : tous existent. Renvoi de la batte (`strictes.md`) pointé sur son sujet. Aucun code, aucun essai de rendu, vitest non lancé. |
 | T1133 (texte entier) | Docs de domaine lisibles : `performance.md` (suite de T1123 ; propriétaire, 30 déc.) | review | builder | `performance.md` 118 239 → 11 156 octets, lu en entier, « Measuring frame time » gardé tel quel ; 12 sujets dans `docs/domaines/performance/` (1 821 à 7 659 octets) ; l'ancien texte tel quel dans `performance/histoire/`. Plan `tools/docs/plan-performance.txt`. Couverture : 0 numéro, 0 fichier introuvable. Constantes confrontées au code : 2 écarts corrigés (plafonds T390, image bloquée 2 s). B1558 corrigé (renvoi de `personnages/caracteres.md` compris). Aucun code, aucun essai de rendu. |
 
 ## Tâches archivées : T1230 (31 déc., PR 466)

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- T1261 : la page à partager, légère : certaines messageries renoncent à l'aperçu d'une page de plusieurs Mo, celle du jeu en fait 5.
+     Mêmes balises que client/index.html (partage.test.mjs). Pas de « meta refresh » : un lecteur d'aperçu le suivrait jusqu'au jeu. -->
+<meta name="description" content="De la Concorde au Louvre et à l’Étoile : marche, conduis, tente le double looping. Rien à installer.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Projet Obélisque">
+<meta property="og:title" content="Projet Obélisque : Paris en monde ouvert">
+<meta property="og:description" content="De la Concorde au Louvre et à l’Étoile : marche, conduis, tente le double looping. Rien à installer.">
+<meta property="og:url" content="https://guillim.github.io/projet-obelisque/jouer">
+<meta property="og:image" content="https://guillim.github.io/projet-obelisque/partage-v1.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Une moto de course en roue arrière devant l’obélisque de la Concorde, dans le jeu">
+<meta name="twitter:card" content="summary_large_image">
+<title>Projet Obélisque</title>
+<script>location.replace('./' + location.search + location.hash);</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f0c998">
+<style>
+html{height:100%;background:#f0c998 linear-gradient(#f6d7a6,#eab683)}
+body{margin:0;height:100%;display:grid;place-items:center;font:700 22px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+/* le lien ne paraît que si le jeu tarde : le passage ordinaire ne montre que le fond */
+a{padding:16px 44px;border-radius:999px;background:#2a2233;color:#f4e7cc;text-decoration:none;opacity:0;animation:paraitre .3s 1.5s forwards}
+@keyframes paraitre{to{opacity:1}}
+</style>
+</head>
+<body><a href="./">Jouer</a></body>
+</html>
