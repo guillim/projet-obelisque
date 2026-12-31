@@ -97,13 +97,26 @@ T588 : `boutiques` (nom d’un module de `commun/` qui fournit la classe `Boutiq
 
 **Rue à sens unique, gare et immeubles modernes (T620, `amsterdam`).** `genres` [[x0, y0, x1, y1, genre, corniche]] : le genre imposé aux rangées dont le milieu est dans la boîte, courtes comprises. Genres de `fronts` en plus : `g` (flanc de gare : arcades vitrées, rez de 8,6 m, sans boutique), `v` (moderne : rez vitré sombre, bandeaux blancs, vitrages en long, toit plat, teintes unies). `sans_axe` (pas de tirets d'axe), `bandes_velo` [[x, y0, y1]] (tirets larges), `potelets` (potelets en copies au lieu des bornes, au pas `pas_bornes`), `garees_rangs` [[côté, y0, y1]] (garées dans ces rangs seulement, vers -y, sur une chaussée étroite aussi), `route_neutre` 0 à 1 (enrobé tiré vers le gris). T622 : `verre_gare` (vitrages des genres `g` et `v` lus dans une pièce de l'atlas des façades, portes, pilastres et corniche du flanc de gare ; ce lieu seul).
 
+**Lieu sans rue (T1241).** `catalogue.sansRue` : true, avec `fermeture` "aucune" et `porte` -2 ; `--nouveau --sans-rue` les écrit. On n'y vient que par la carte. `x, y, nx, ny` : un point à 3 m au moins dans l'aire (`--porte` ; sinon le milieu du cadre, vers le nord) et une direction, sans porte. Ni `parent`, ni `liens`, ni rien de ce qui relie. Règles, moteur, et ce que le premier devra faire côté serveur : `moteur.md`, « A place without a street ».
+
+**Sol en hauteur (T1241 ; moteur : `moteur.md`, « Relief in a zone »).** `paquet.relief` : le nom d'un fichier `.json` du dossier du lieu (`"hauteurs.json"`), que la construction contrôle et écrit dans `sim.relief`. Sans la clé, le paquet ne change pas. Format :
+
+```json
+{ "//": "source et licence des hauteurs", "x0": 385, "y0": 2729, "pas": 2, "nx": 61, "ny": 81, "cap": 0, "z": [0, 12, 25] }
+```
+
+- `x0`, `y0` : le premier sommet, en mètres du jeu ; `pas` : l'écart entre sommets (m) ; `nx`, `ny` : combien de sommets sur chaque axe (2 au moins) ; `cap` : degrés dont la grille tourne autour du premier sommet, comme l'angle d'une boîte d'`aire`.
+- `z` : `nx` × `ny` hauteurs en **centimètres entiers** (ci-dessus, le début seulement), rangée par rangée, l'axe des `nx` d'abord ; 0 au point bas du lieu. `//` est facultatif et n'entre pas dans le paquet.
+- La grille remplace le sol partout où elle s'étend, trottoirs compris ; les maillages, les arbres et le `z` des solides doivent porter la même hauteur.
+- `empreinte.json` garde l'empreinte du fichier : des hauteurs changées sans rebâtir font rougir `lieux.test.mjs`.
+
 ## Commandes
 
 ```
 python3 tools/lieux/lieu.py <nom>... [--releve]  # paquets, shared/lieux/, compte rendu (--releve : retélécharge) ; plusieurs noms : de front
 python3 tools/lieux/lieu.py <nom>... --tours     # recommence ceux qui ont lu un paquet changé depuis, jusqu'à ce que plus rien ne bouge
 python3 tools/lieux/lieu.py <nom>... --essai     # bâtit chez soi ; `lieu.py --remettre` rend ensuite tout comme avant (T1043)
-python3 tools/lieux/lieu.py <nom> --nouveau --style rue|boulevard|jardin --cadre=x0,x1,y0,y1 --releve [--porte=x,y,nx,ny] [--hauteur 20]
+python3 tools/lieux/lieu.py <nom> --nouveau --style rue|boulevard|jardin --cadre=x0,x1,y0,y1 --releve [--porte=x,y,nx,ny] [--sans-rue] [--hauteur 20]
 python3 tools/lieux/lieu.py <nom> --notables      # édifices notables du relevé (notables.md) ; ne bâtit rien
 python3 tools/lieux/lieu.py --catalogue          # fiche changée hors paquet : sans relevé
 ```

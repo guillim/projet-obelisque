@@ -207,6 +207,8 @@ def main():
     inst = reste[0] if reste else []
     from pignons import degager
     print('pignons nus ôtés devant une façade : %.0f m²' % degager(nom, mailles, mats))
+    sol = F.relief(nom, zones[nom])
+    if sol: sim['relief'] = sol                                                    # T1241 (B1645) : sans la clé, le paquet ne change pas d'un octet
     b64, brut = paquet(nom, z['version'], sim, vie, mailles, textures, mats, inst)
     os.makedirs(F.SORTIE, exist_ok=True); dest = os.path.join(F.SORTIE, F.nom_paquet(nom, zones[nom]))
     F.ecrire(dest, b64); F.empreinte(nom, zones[nom])

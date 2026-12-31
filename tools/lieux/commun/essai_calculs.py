@@ -79,6 +79,32 @@ def limite():
     else: raise AssertionError('sol jeté en silence')
 
 
+def sansrue():
+    """T1241 : un lieu sans rue (`catalogue.sansRue`) et la grille de hauteurs de `paquet.relief` (B1645)."""
+    import json
+    with tempfile.TemporaryDirectory() as d:
+        os.environ['LIEUX_RACINE'] = d; os.makedirs(os.path.join(d, 'tools', 'lieux', 'loin')); import fiches as F
+        cat = {'aire': [[445, 2809, 60, 80]], 'x': 445, 'y': 2735, 'nx': 0, 'ny': 1, 'fermeture': 'aucune', 'porte': -2, 'sansRue': True, 'carte': {'noms': [['Loin', 445, 2809]]}}
+        grille = {'//': 'source', 'x0': 385, 'y0': 2729.5, 'pas': 40, 'nx': 3, 'ny': 2, 'cap': 0, 'z': [0, 0, 0, 300, 400, 500]}
+        def refuse(mot, f):
+            try: f()
+            except SystemExit as e: assert mot in str(e), (mot, str(e))
+            else: raise AssertionError('accepté : ' + mot)
+        def chaine(plus={}, autre=None):
+            tous = {'loin': {'rang': 1, 'paquet': {}, 'catalogue': {**cat, **plus}}}
+            if autre: tous['autre'] = {'rang': 2, 'paquet': {}, 'catalogue': {**{k: v for k, v in cat.items() if k != 'sansRue'}, 'fermeture': 'barriere', **autre}}
+            F.verifier_chaine(tous)
+        chaine()
+        refuse('à retirer du catalogue : sansPlace', lambda: chaine({'sansPlace': 40})); refuse('"aucune" et `porte` -2', lambda: chaine({'porte': -1}))
+        refuse('seulement pour un lieu sans rue', lambda: chaine({'sansRue': False})); refuse('est un lieu sans rue', lambda: chaine(autre={'parent': 'loin'}))
+        refuse('un lieu sans rue', lambda: chaine(autre={'liens': [{'avec': 'loin', 'x': 0, 'y': 0, 'nx': 0, 'ny': 1}]}))
+        def relief(plus={}, nom='hauteurs.json'):
+            json.dump({**grille, **plus}, open(os.path.join(d, 'tools', 'lieux', 'loin', 'hauteurs.json'), 'w')); return F.relief('loin', {'paquet': {'relief': nom}})
+        assert F.relief('loin', {'paquet': {}}) is None and relief() == {k: v for k, v in grille.items() if k != '//'}
+        refuse('6 hauteurs attendues', lambda: relief({'z': [0] * 5})); refuse('centimètres entiers', lambda: relief({'z': [0.5] * 6})); refuse('pas > 0', lambda: relief({'pas': 0}))
+        refuse('pas > 0', lambda: relief({'nx': 1})); refuse('a les champs', lambda: relief({'echelle': 2})); refuse('manque', lambda: relief(nom='autre.json')); refuse('dossier du lieu', lambda: relief(nom='../x.json'))
+
+
 def brouillon():
     """B1187 : `style.aire` sans `repere`, et un `repli` en dictionnaire : la porte est celle de la sortie (AttributeError `porte` avant)."""
     import brouillon as BR
