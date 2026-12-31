@@ -5,6 +5,7 @@
 // (© les contributeurs d'OpenStreetMap, ODbL). Ce fichier-ci n'ajoute que ce que la donnée ne contient pas : voies de jeu,
 // ligne de départ, zones de promenade. Mobilier urbain : shared/furniture-data.ts (tools/map/furniture.py).
 import * as det from './maths';
+import { RELIEFS, poserReliefNomme, reliefDeGrille, reliefIci, retirerRelief } from './relief';
 import { AIRES, PLACE, dansZone, desinscrire, inscrire, revAires, trottoirZone, zoneOuverte, type ZoneSim, voituresPres } from './zones';
 import { OSM_BALUSTRADES, OSM_BLOCKS, OSM_FOUNTAINS, OSM_ISLAND, OSM_ISLETS, OSM_LAMPS, OSM_PAVILIONS, OSM_PLAZA, OSM_REF, OSM_ROADS, OSM_ROSTRAL, OSM_SIGNALS } from './map-data';
 import { PARIS_DIR_ISLETS } from './marks-data';
@@ -122,8 +123,12 @@ export const DIR_ISLETS: [number, number][][] = PARIS_DIR_ISLETS.filter(p => {
 let relief: ((x: number, y: number) => number) | null = null;
 /** Relief au-delà du mur est (les buttes de neige du stade des Tuileries, monde de Noël ; null : aucun). Posé par le client, jamais par un serveur ni un test de la place. */
 export const poserRelief = (f: typeof relief): void => { relief = f; };
-/** Le même, nul ailleurs : ce que la caméra ajoute à sa hauteur. */
-export const reliefEn = (x: number, y: number): number => (relief !== null && x > 106.5 ? relief(x, y) : 0);
+/** Le même, ou celui d'un lieu ouvert (T1240, relief.ts), nul ailleurs : ce que la caméra ajoute à sa hauteur. */
+export const reliefEn = (x: number, y: number): number => {
+  if (relief !== null && x > 106.5) return relief(x, y);
+  if (RELIEFS.length === 0) return 0;
+  const h = reliefIci(x, y); return h === h ? h : 0;
+};
 /** Monde de Noël : la patinoire est de niveau avec le terre-plein, même là où elle déborde sur la chaussée (shared/noel.ts). */
 let glace: ((x: number, y: number) => boolean) | null = null;
 export const poserGlace = (f: typeof glace): void => { glace = f; };
@@ -133,6 +138,8 @@ export const poserRuban = (h: number): void => { ruban = h; };
 export function groundAt(x: number, y: number): number {
   if (ruban > 0 && x < -440) return ruban;
   if (relief !== null && x > 106.5) return relief(x, y);
+  // T1240 : le relief d'un lieu ouvert remplace le sol sur toute sa grille, trottoirs compris (NaN : hors de toute grille)
+  if (RELIEFS.length !== 0) { const h = reliefIci(x, y); if (h === h) return h; }
   if (glace !== null && glace(x, y)) return SLAB_H;
   const s = surfaceAt(x, y);
   if (s === 'island' || s === 'block' || s === 'walk') return SLAB_H;
@@ -737,6 +744,8 @@ export const SOLIDS: SolidShape[] = [...STATICS.map(s => ({ ...s, z: staticZ(s) 
 // c'est déjà fait. Le client n'appelle `fermerZone` ni avec son joueur ni avec rien de mobile dans la zone (T195, zones/cycle.ts).
 export function ouvrirZone(z: ZoneSim, porte: number): void {
   if (zoneOuverte(z.nom)) return;
+  // T1240 : une grille abîmée lève ici, avant que rien ne soit posé
+  if (z.relief) poserReliefNomme(reliefDeGrille(z.nom, z.relief));
   inscrire(z); for (const b of z.solides) {
     // T192 : tout entier au-delà de la place dans une zone à pied : aucune voiture ne peut l'atteindre (car.ts l'ignore)
     if (z.pietons) { const e = b.kind === 'circle' ? b.r : b.hw + b.hh; if ((Math.abs(b.x) - e > WORLD.halfW || Math.abs(b.y) - e > WORLD.halfH) && !voituresPres(b.x, b.y, e)) b.horsVoitures = true; }
@@ -747,7 +756,7 @@ export function ouvrirZone(z: ZoneSim, porte: number): void {
   if (porte === -1) GRILLE.cible = 1; else if (porte >= 0) PORTE_MIN[porte] = 1;   // T381 : entre deux zones (-2), rien à lever ici
 }
 export function fermerZone(nom: string, porte: number): void {
-  const z = desinscrire(nom);
+  const z = desinscrire(nom); retirerRelief(nom);
   // la grille se referme pour la simulation dans le pas (son aire vient de partir) ; les vantaux reviennent en 1,2 s à l'image
   if (porte === -1) { GRILLE.cible = 0; poserGrille(false); } else if (porte >= 0) PORTE_MIN[porte] = 0;
   if (!z) return;
