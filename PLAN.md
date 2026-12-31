@@ -56,7 +56,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Viennent et partent avec la neige : cinq corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. Interface T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), image par seconde, tenue avec le paquet de personnes, iPhone. |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
-| T1286 | `multi` : cinq vérifications du câlin échouent | in progress | builder-gameplay | 86 sur 91, déjà sur `0dfc15429` (en ligne). Le serveur n'est redéployé que si `multi` passe |
+| T1286 | `multi` : cinq échecs du câlin | review | builder-gameplay | Essai périmé, jeu sain : 91 sur 91. Reste : fusion, puis serveur |
 
 ## Rues en cours
 
@@ -298,7 +298,6 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1669 | Butte : un officier à l'écran quand la police démarre reste en civil jusqu'à sortir du champ (vu au portillon, T1253). |
 | B1670 | Butte : les autres joueurs, restés en été, voient le skieur glisser debout sur le sol, sans skis ni pose (T1253). |
 | B1630 | (T1230b) Retirées, à reposer : `amcadets`, `ampharma2`, `ampassepied` (étoile de soleil), `amvizir`, `ambrochecoin`, `ampixelou`, `amquille`, `amcourrier` (essais) |
-| B1646 | (T1240) Ombre du soleil, ombre et caméra des voitures, contact au pied des murs et corps couchés ignorent le relief d'un lieu (liste : `PROGRESS.md`, T1240). |
 | B1647 | (T1261) Bouton « Partager » dans le jeu (feuille de partage du téléphone) : il enverrait l'adresse `/jouer`. |
 | B1648 | (T1261) Icône d'écran d'accueil et nom court (`apple-touch-icon`), depuis `docs/marketing/logo/`. |
 | B1672 | (essais) `t1231-reaction` compare `run` sur une seule fenêtre, témoin échauffé 900 fois : même faiblesse que t1230 (corrigé, `reguliers` de `jauge-alloc.ts`) ; l'y passer, fenêtre d'un cycle entier. |
@@ -312,5 +311,6 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1708 | (T1291) Porte `opera`/`garnier` : les mêmes immeubles ont une autre façade dans chaque paquet (colonnes d'atlas) |
 | B1675 | (T1270) À la prochaine reconstruction de `havre`, `augustin` ou `tronchet` propres, leur copie du boulevard prendra les saillies assombries (`havre`, `augustin` : et l'atlas `magasins`) : à juger. Encore propres : `maubeuge2`, `poissonniere` |
 | B1707 | Arc : au pied, un client modifié peut encore se dire protégé (`ar` 1). |
+| B1709 | (T1286) `calin`, `t5`, `ami.mjs` visent aussi des rangs de personnages : à vérifier. |
 | B1676 | (T1270) Le paquet de `haussmann` porte deux fois la texture `vitrine` : 0,33 Mio à reprendre à sa prochaine version, comme `opera` v20 (`partage.matieres`). |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |
