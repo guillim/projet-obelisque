@@ -59,6 +59,22 @@ def cache_soleil(p,no,part,T):
         P_=1/(1+np.exp(-np.clip(w@X.T,-30,30)));g=((P_-Y)*W)@X+.15*w;H=np.einsum('ni,ij,ik->njk',W*P_*(1-P_),X,X)+.15*np.eye(4);w=w-np.clip(np.linalg.solve(H,g[...,None])[...,0],-3,3)
     P_=1/(1+np.exp(-w@X.T));print('ombre propre : écart moyen',round(float((np.abs(P_-V)*W).sum()/W.sum()),3));return np.clip(w,-12,12)
 
+def bouche(G,dans):
+    # ---- bouche : gencives et dents, ce que les lèvres montrent ; fond sombre derrière
+    b=[];o=0;Tb=[]
+    for nom in ('gencive','dents'):
+        g=G[nom];t=g['i'][(g['p'][g['i']][:,:,2].mean(1)>6.2)];b.append(dict(g,uv=np.tile(dans('gencive' if nom=='gencive' else 'dent',np.array([.5,.5])),(len(g['p']),1)),ao=np.where(nom=='dents',1.,1.)*np.clip(.02+.73*sm(8.,10.4,g['p'][:,2]),0,1)));Tb.append(t+o);o+=len(g['p'])
+    # un ruban couleur de dent, un peu en retrait, derrière chaque rangée : une fois allégées, les dents laissaient entre elles des coins noirs
+    d=b[-1];bas=np.linalg.norm(d['m'][2],axis=1)>.2;av=d['p'][:,2]>6.2
+    for rangee in (bas&av,~bas&av):
+        q=np.where(rangee)[0];X=np.linspace(-1.75,1.75,15);ici=[q[np.abs(d['p'][q,0]-x)<.28] for x in X];zf=flou(np.array([d['p'][i,2].max() for i in ici])[None],1.)[0]-.16;y0=np.array([d['p'][i,1].min() for i in ici]);y1=np.array([d['p'][i,1].max() for i in ici])
+        r_=np.concatenate([np.stack([X,y0+(y1-y0)*t_,zf],1) for t_ in (.12,.88)]);n_=nm(np.stack([X*.25,0*X,1+0*X],1));pr_=cKDTree(d['p'][q]).query(r_)[1];k=np.arange(14);t=np.concatenate([np.stack([k,k+1,k+16],1),np.stack([k,k+16,k+15],1)])
+        b.append(dict(p=r_,no=np.tile(n_,(2,1)),uv=np.tile(dans('dent',np.array([.5,.5])),(30,1)),ao=np.tile(.62*np.clip(.02+.73*sm(8.,10.4,zf),0,1),2),m=d['m'][:,q[pr_]],mn=d['mn'][:,q[pr_]]));Tb.append(t+o);o+=30
+    bo={k:np.concatenate([q[k] for q in b],1 if k in('m','mn') else 0) for k in ('p','no','uv','ao','m','mn')};Tb=np.concatenate(Tb)
+    # l'interstice des deux dents du milieu se lisait comme un trait noir : les bords y prennent la clarté de la face
+    mi=(np.abs(bo['p'][:,0])<.12)&(bo['p'][:,2]>8);bo['no'][mi]=nm(bo['no'][mi]*[.15,1,1]+[0,0,.6])
+    return bo,Tb
+
 def main(m,sortie,R):
     MA=json.load(open('maille.json'));K=np.load('meches.npz');yx=np.array([y[:3] for y in MA['yeux']]);OX,OY=YEUX[m];C0=yx.mean(0)
     place=lambda p:np.stack([OX+(p[...,2]-C0[2])*.01,OY+(p[...,1]-C0[1])*.01,-p[...,0]*.01],-1);tourne=lambda v:np.stack([v[...,2],v[...,1],-v[...,0]],-1)
@@ -77,19 +93,7 @@ def main(m,sortie,R):
     at=np.concatenate([pe['no']*imp[:,None],pe['uv']*2]+[e*.8 for e in pe['m']],1)
     Ts=allege(pe['p'],T,at,[.5]*3+[.6]*2+[.35]*15,[R['peau'],R['peau1'],R['peau2']],[1,0,0])
     parties.append(dict(pe,part=0,L=Ts))
-    # ---- bouche : gencives et dents, ce que les lèvres montrent ; fond sombre derrière
-    b=[];o=0;Tb=[]
-    for nom in ('gencive','dents'):
-        g=G[nom];t=g['i'][(g['p'][g['i']][:,:,2].mean(1)>6.2)];b.append(dict(g,uv=np.tile(dans('gencive' if nom=='gencive' else 'dent',np.array([.5,.5])),(len(g['p']),1)),ao=np.where(nom=='dents',1.,1.)*np.clip(.02+.73*sm(8.,10.4,g['p'][:,2]),0,1)));Tb.append(t+o);o+=len(g['p'])
-    # un ruban couleur de dent, un peu en retrait, derrière chaque rangée : une fois allégées, les dents laissaient entre elles des coins noirs
-    d=b[-1];bas=np.linalg.norm(d['m'][2],axis=1)>.2;av=d['p'][:,2]>6.2
-    for rangee in (bas&av,~bas&av):
-        q=np.where(rangee)[0];X=np.linspace(-1.75,1.75,15);ici=[q[np.abs(d['p'][q,0]-x)<.28] for x in X];zf=flou(np.array([d['p'][i,2].max() for i in ici])[None],1.)[0]-.16;y0=np.array([d['p'][i,1].min() for i in ici]);y1=np.array([d['p'][i,1].max() for i in ici])
-        r_=np.concatenate([np.stack([X,y0+(y1-y0)*t_,zf],1) for t_ in (.12,.88)]);n_=nm(np.stack([X*.25,0*X,1+0*X],1));pr_=cKDTree(d['p'][q]).query(r_)[1];k=np.arange(14);t=np.concatenate([np.stack([k,k+1,k+16],1),np.stack([k,k+16,k+15],1)])
-        b.append(dict(p=r_,no=np.tile(n_,(2,1)),uv=np.tile(dans('dent',np.array([.5,.5])),(30,1)),ao=np.tile(.62*np.clip(.02+.73*sm(8.,10.4,zf),0,1),2),m=d['m'][:,q[pr_]],mn=d['mn'][:,q[pr_]]));Tb.append(t+o);o+=30
-    bo={k:np.concatenate([q[k] for q in b],1 if k in('m','mn') else 0) for k in ('p','no','uv','ao','m','mn')};Tb=np.concatenate(Tb)
-    # l'interstice des deux dents du milieu se lisait comme un trait noir : les bords y prennent la clarté de la face
-    mi=(np.abs(bo['p'][:,0])<.12)&(bo['p'][:,2]>8);bo['no'][mi]=nm(bo['no'][mi]*[.15,1,1]+[0,0,.6])
+    bo,Tb=bouche(G,dans)
     L=allege(bo['p'],Tb,np.concatenate([bo['no'],bo['uv']*4]+[e for e in bo['m']],1),[.12]*3+[.5]*2+[.1]*15,[R['bouche']],[0]);vide=np.zeros((0,3),int);parties.append(dict(bo,part=1,L=[L[0],vide,vide]))
     s=trimesh.creation.uv_sphere(count=[8,10]);q=s.vertices*[3.4,3.0,4.0]+[0,-4.2,4.9];n=len(q)
     # il suit la mâchoire : la moitié de ce que font les lèvres du bas
@@ -203,12 +207,12 @@ def main(m,sortie,R):
 # ce qui change d'un visage à l'autre sans changer de carte : gains de la peau, cheveux (sombre, clair), barbe (sombre, clair)
 APPARENCE={'h1':dict(peau=[1.15,1.21,1.26],chev=[[.017,.0088,.0048],[.105,.060,.031]],barbe=[[.020,.0095,.0050],[.105,.052,.024]],larg=[.00065,.00036])}
 
-def oeil(n):
+def oeil(n,teinte=None):
     """Iris vu de face et blanc de l'œil (moitié avant du globe, vu de face)."""
     rng=np.random.default_rng(9);F=rng.random((5,256))
     def br(k,a): z=np.mod(a,256);i=z.astype(int)&255;f=z-np.floor(z);return F[k][i]*(1-f)+F[k][(i+1)&255]*f
     S=4;N=n*S;w,u=(np.mgrid[0:N,0:N]-N/2+.5)/(N/2);w=-w;r=np.hypot(u,w);a=np.arctan2(w,u)/6.2832*256+256
-    fi=.45*br(0,a+6*np.sin(r*5))+.35*br(1,a*3+3*np.sin(r*9))+.2*br(2,a*6);t=sm(.30,.92,r)[...,None];c=np.array([66,92,106])+np.array([34,24,32])*t;k=(.42+1.05*fi)[...,None];c=c*k;co=(1-sm(.32,.50,r+.12*(br(3,a*2)-.5)))[...,None]
+    fi=.45*br(0,a+6*np.sin(r*5))+.35*br(1,a*3+3*np.sin(r*9))+.2*br(2,a*6);t=sm(.30,.92,r)[...,None];c=np.array(teinte or [66,92,106])+(np.array([34,24,32]) if teinte is None else np.array(teinte)*.3)*t;k=(.42+1.05*fi)[...,None];c=c*k;co=(1-sm(.32,.50,r+.12*(br(3,a*2)-.5)))[...,None]
     c=c*(1-co)+np.array([104,100,78])*k*co;c=c*(1-.82*sm(.76,.98,r))[...,None]*sm(.27,.315,r+.01*(br(4,a*3)-.5))[...,None];iris=np.dstack([c/255,1-sm(.93,1.0,r)])
     ox,oy=u,w;dv=np.hypot(ox,oy);an=np.arctan2(oy,ox);mx=lambda a_,b_,k_:a_+(np.array(b_)-a_)*k_[...,None];bl=np.ones((N,N,3))*[.68,.62,.58];bl=mx(bl,[.74,.40,.33],.55*sm(.45,1,np.abs(ox)));bl=bl*(1+(np.array([.80,.86,.92])-1)*(.5*(1-sm(.36,.52,dv)))[...,None]);ve=0
     for i in range(4): ve=ve+sm(.030,0,np.abs(np.sin(an*(4+i*2)+i*1.7+2.2*np.sin(dv*(5+i))+.6*np.sin(dv*17+i*3)))*dv)*sm(.50+.05*i,.85,dv)

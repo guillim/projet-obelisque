@@ -26,6 +26,7 @@
 | `comportements/vie-zones.ts`, `enfants.ts`, `assis.ts`, `margelles.ts`, `lever.ts`, `rasseoir.ts`, `flaner.ts`, `allee.ts`: zone passers-by, children, seated people, turnover | `docs/domaines/comportements/vie-zones.md` |
 | `comportements/caracteres/` common part (`postes.ts`, `pas.ts`, `etat.ts`, `registre.ts`, `places.ts`, `detour.ts`, `velo.ts`), `jeu/caracteres-pas.ts`: ranks, common step, adding a character, zone posts | `docs/domaines/comportements/caracteres.md` |
 | One character's file (`serveur.ts`, `taxi.ts`, `agent.ts`…): what each does | `docs/domaines/comportements/conduites.md`, after `caracteres.md` |
+| `comportements/police.ts`, `police-butte.ts`: police of the Butte, tackle, arrest, dodge | `docs/domaines/comportements/police.md` |
 
 ## Rules in force for the whole domain
 

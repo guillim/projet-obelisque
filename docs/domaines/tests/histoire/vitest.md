@@ -36,3 +36,7 @@ Text moved as it was from `docs/domaines/tests.md` by `tools/docs/domaine.py`. N
 ## T1203: the longest files cut (31 Dec)
 
 Before the move from 7 to 16 machines, 28 files took over 60 s on GitHub in the last run (`t825-traversees` 201 s, `t928-traversee-capucines` 152 s). 18 were cut by `tranches.ts` into 57 pieces and 4 shared benches got more files; names, states and the number of `expect` run per test are the same before and after (table in `PROGRESS.md`). The CPU total rises by 1 to 9 s per file cut on the Mac of the day (each piece imports the game again). Durations of the pieces on GitHub were estimates when written.
+
+## B1672 : la jauge d'allocations rouge sans allocation (31 Dec)
+
+`t1230-empoignade` « aucun objet créé par image » échouait par à-coups (0,13 à 0,17 objet par image attribué à `run`), sur `main` aussi. Relevé des échantillons et `--trace-opt` : des objets de tailles variées (jusqu'à 55 Ko) comptés à l'étape en cours (`cap.ts`, `calin.ts`, `glisse.ts`, qui n'allouent rien), dans la fenêtre où V8 finit une compilation en arrière-plan, y compris dans le témoin sans geste. Second défaut : lancé seul (`-t`), le témoin échauffé 900 fois comptait 4 objets par image et aurait caché une fuite d'un objet par image. Remède : `reguliers` (moindre de 5 fenêtres d'un cycle entier, chacune échauffée ; sans échauffement, la reprise du profileur fait compter un objet de 32 octets par étape), 3 000 appels d'échauffement des deux côtés.
