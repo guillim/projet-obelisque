@@ -20,6 +20,7 @@ import { GP_PROTO } from '../shared/gp-salon';
 import { AI_TAKE_R, AI_TAKE_V, makeTraffic, replaceDelay, retireAi, stepTraffic, surPont, type AiCar } from '../shared/traffic';
 import { emoteAllowed, emoteId } from '../shared/emote';
 import { nameOr } from '../shared/names';
+import { ETAPE_ARC, H_ARC, presArc } from '../shared/arc';
 import { avecGestes, ecrit, entiers, geste, GESTES_MAX, type Entiers, type Instantane } from '../shared/instantane';
 import { PERIODES } from '../shared/diffusion';
 import { CONE_NET, countPunch, inCone, PUNCH_CD_NET, PUNCH_REACH_NET, type PunchCount } from '../shared/punch';
@@ -36,7 +37,7 @@ const PORT = Number(process.env.PORT ?? 2567);
 // jeton : secret donné au premier `welcome`, qui rend sa place au téléphone revenu (jamais relayé ni écrit) ; cd : cadences des relais
 // avant : sa page ne connaît que les voies d'avant T194 ; compact : sa page lit les instantanés binaires (T162) ; rythme : et les trames sans les joueurs lointains (T180) ; entier : le prochain doit être une trame entière
 // gestes : et les gestes des autres au bout de la trame (T211) ; file : ceux qui attendent la prochaine
-interface Player { avant: boolean; gestes: boolean; file: number[][]; compact: boolean; rythme: boolean; suivi: Map<number, Suivi>; entier: boolean; jeton: string; cd: Record<string, number>; room: Room; cz: number; cp: number; vu: number; actif: number; ax: number; ay: number; id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; fy: number; bh: number; balCd: number; balT: number; grCd: number; hitCd: number; boomCd: number; batCd: number; batG: number; vol: number; vx: number; vy: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number; guardCd: number; kickCd: number; stagT: number; emo: { last: number }; duoTo: number; duoT0: number; duoPe: number; duoUntil: number; fr: Map<number, Friend>; hitBy: Map<number, HitMark>; hits: Map<number, number> }
+interface Player { avant: boolean; gestes: boolean; file: number[][]; compact: boolean; rythme: boolean; suivi: Map<number, Suivi>; entier: boolean; jeton: string; cd: Record<string, number>; room: Room; cz: number; cp: number; vu: number; actif: number; ax: number; ay: number; id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; fy: number; ar: number; bh: number; balCd: number; balT: number; grCd: number; hitCd: number; boomCd: number; batCd: number; batG: number; vol: number; vx: number; vy: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number; guardCd: number; kickCd: number; stagT: number; emo: { last: number }; duoTo: number; duoT0: number; duoPe: number; duoUntil: number; fr: Map<number, Friend>; hitBy: Map<number, HitMark>; hits: Map<number, number> }
 // T22 : un ami (promeneur i) de ce joueur, d'après le relais du câlin (npc k 5) : dernière position relayée (st.fp), ses délais à lui (s), comme tout attaquant
 interface Friend { x: number; y: number; ms: number; pcd: number; kcd: number; takeCd: number; safe: number; on: number; onT: number }
 // Qui a frappé ce joueur (id → instant en ms, et s'il l'avait provoqué : lui-même avait frappé l'agresseur dans les FRIEND_PROVOKED s)
@@ -87,7 +88,10 @@ const board = (room: Room) => ({ t: 'board', l: [...room.players.values()].filte
 const lulled = (q: Player, now: number) => now < q.immune - HUG_MS;
 // Au ballon (T25), au-dessus de BAL_REACH_Z : hors de portée des coups, plaquages et voitures
 const VOL_MS = 40000;   // ms : un ballon (montée, dérive, redescente) est fini bien avant
-const low = (q: Player) => q.fy <= BAL_REACH_Z;
+// Sur l'Arc (T1281 : paroi, terrasse, chute, voile), dès la première prise : personne ne le touche, et lui ne touche personne
+const low = (q: Player) => q.fy <= BAL_REACH_Z && q.ar === ETAPE_ARC.rien;
+/** Le chat ne passe pas de la paroi au sol ; sur la terrasse, il se joue à deux. */
+const chatSepare = (a: Player, b: Player) => a.ar !== b.ar && (a.ar !== ETAPE_ARC.rien || b.ar !== ETAPE_ARC.rien) || a.ar !== ETAPE_ARC.rien && a.ar !== ETAPE_ARC.terrasse;
 const shieldAt = (x: number, y: number, h: number, to: Player, now: number) => to.m === 0 && now >= to.duoUntil && to.tl <= 0.3 && low(to) && !lulled(to, now) && now / 1000 >= to.safe && inCone(x, y, h, to.x, to.y, CONE_NET);
 const shieldOk = (p: Player, to: Player, now: number) => shieldAt(p.x, p.y, p.h, to, now);
 // Cible au sol d'un coup vers le bas : allongée, à pied, hors prise et hors immunité, devant et à portée ; il ne compte dans aucune série (k 3)
@@ -145,7 +149,10 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       p.jumps = 0;
       if (Math.hypot(x - p.ax, y - p.ay) > BOUGE_M) { p.ax = x; p.ay = y; p.actif = now; }
       p.lastMs = now; p.x = x; p.y = y; p.h = num(msg.h, -1e4, 1e4); p.steer = num(msg.steer, -1.2, 1.2); p.tl = num(msg.tl, 0, 1.6); p.z = num(msg.z, 0, 8); p.cz = msg.m === 1 ? num(msg.cz, 0, 2 * LOOP.r + 1) : 0; p.cp = msg.m === 1 ? num(msg.cp, -7, 7) : 0; // sans ballon accordé récemment par le serveur, à pied on ne monte pas plus haut que les gestes d'escalade
-      p.fy = num(msg.fy, 0, now - p.balT < VOL_MS ? 12 : H_PIEDS_MAX); p.bh = msg.bh === 1 ? 1 : 0;
+      // T1281 : autour de l'Arc seulement, on monte jusqu'à la terrasse ; `ar` dit l'étape (ETAPE_ARC), ailleurs elle est ignorée
+      const arc = msg.m !== 1 && presArc(x, y);
+      p.ar = arc ? num(msg.ar, 0, ETAPE_ARC.boule, 0) | 0 : 0;
+      p.fy = num(msg.fy, 0, arc ? H_ARC : now - p.balT < VOL_MS ? 12 : H_PIEDS_MAX); p.bh = msg.bh === 1 ? 1 : 0;
       if (!p.bh && p.fy === 0) { const k = room.balBy.indexOf(p.id); if (k >= 0 && now > room.bal[k] - (BAL_RESPAWN - 2) * 1000) room.balBy[k] = 0; }   // posé : il ne tient plus de ballon
       p.m = msg.m === 1 && p.car >= 0 ? 1 : 0; if (p.m === 1) p.vol = now;
       p.vx = p.m === 1 ? num(msg.vx, -90, 90) : 0; p.vy = p.m === 1 ? num(msg.vy, -90, 90) : 0;
@@ -210,7 +217,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       // Coup de poing : à pied, debout, délai respecté ; la cible (voir shieldOk, à portée) titube ou tombe au troisième coup en 3 s.
       // Portée et délai un peu plus larges que dans le jeu (1,4 m + un pas de 0,8 m, 0,8 s) pour le retard des positions relayées.
       const now = Date.now(), c = variant(msg.c, false), toId = num(msg.to, -1, 1e9, -1) | 0;   // variante du geste (T44), relayée telle quelle
-      if (!p.ready || p.m !== 0 || p.tl > 0.3 || lulled(p, now) || now < p.punchCd) return;
+      if (!p.ready || p.m !== 0 || p.tl > 0.3 || p.ar || lulled(p, now) || now < p.punchCd) return;
       const to = room.players.get(toId);
       p.punchCd = now + PUNCH_CD_NET * 1000;
       if (to && to !== p && versSol(false, c) && solOk(p, to, now)) { const l = Math.hypot(to.x - p.x, to.y - p.y) || 1; relayer(room, p, { t: 'punch', from: p.id, to: to.id, c, k: 3, dx: r2((to.x - p.x) / l), dy: r2((to.y - p.y) / l) }, [p.id, to.id]); return; }
@@ -224,7 +231,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       // Coup de pied (T20) : mêmes vérifications que le coup de poing (à pied, debout, délai, cible à pied, debout, ni engourdie ni immunisée,
       // dans le cône, à portée). La cible recule de 1,8 m, ou tombe si elle titubait encore (d'après le dernier coup relayé), ou au troisième coup en 3 s.
       const now = Date.now(), c = variant(msg.c, true), toId = num(msg.to, -1, 1e9, -1) | 0;
-      if (!p.ready || p.m !== 0 || p.tl > 0.3 || lulled(p, now) || now < p.kickCd) return;
+      if (!p.ready || p.m !== 0 || p.tl > 0.3 || p.ar || lulled(p, now) || now < p.kickCd) return;
       const to = room.players.get(toId);
       p.kickCd = now + KICK_CD_NET * 1000;
       if (to && to !== p && versSol(true, c) && solOk(p, to, now)) { const l = Math.hypot(to.x - p.x, to.y - p.y) || 1; relayer(room, p, { t: 'kick', from: p.id, to: to.id, c, k: 3, dx: r2((to.x - p.x) / l), dy: r2((to.y - p.y) / l) }, [p.id, to.id]); return; }
@@ -240,7 +247,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       // Les deux sont intouchables jusqu'à la fin de la séquence ; la cible, encore TAKE_RISE + TAKE_IMMUNE s après avoir été lâchée.
       const t = Date.now() / 1000, to = room.players.get(num(msg.to, -1, 1e9, -1) | 0);
       const ox = num(msg.ox, -1e4, 1e4), oy = num(msg.oy, -1e4, 1e4), sx = num(msg.sx, -1e4, 1e4), sy = num(msg.sy, -1e4, 1e4);
-      const ok = p.ready && p.m === 0 && p.tl <= 0.3 && !lulled(p, t * 1000) && t * 1000 >= p.duoUntil && !!to && to !== p && t * 1000 >= to.duoUntil && shieldOk(p, to, t * 1000) && takeAllowed(p, to, t)
+      const ok = p.ready && p.m === 0 && p.tl <= 0.3 && !p.ar && !lulled(p, t * 1000) && t * 1000 >= p.duoUntil && !!to && to !== p && t * 1000 >= to.duoUntil && shieldOk(p, to, t * 1000) && takeAllowed(p, to, t)
         && Math.hypot(ox - to.x, oy - to.y) < 1.6 && Math.hypot(sx - p.x, sy - p.y) < 1.6;
       if (!ok || !to) { send(p, { t: 'takeno' }); return; }
       recordTake(p, to, t); landed(p, to, t * 1000);
@@ -459,14 +466,14 @@ function tick(): void {
       if (!it || !it.ready) { it = ready[Math.floor(Math.random() * ready.length)]; room.it = it.id; room.tagCd = now + 3000; broadcast(room, { t: 'tag', it: it.id }); }
       else if (now > room.tagCd) for (const o of ready) {
         if (o === it || (o.id === room.prevIt && now < room.noBack)) continue;   // pas de « retour à l'envoyeur » pendant 6 s
-        if (Math.hypot(o.x - it.x, o.y - it.y) < (it.m === 0 && o.m === 0 ? 1.4 : 3.4)) { room.prevIt = it.id; room.noBack = now + 6000; room.it = o.id; room.tagCd = now + 3000; broadcast(room, { t: 'tag', it: o.id }); break; }
+        if (!chatSepare(o, it) && Math.hypot(o.x - it.x, o.y - it.y) < (it.m === 0 && o.m === 0 ? 1.4 : 3.4)) { room.prevIt = it.id; room.noBack = now + 6000; room.it = o.id; room.tagCd = now + 3000; broadcast(room, { t: 'tag', it: o.id }); break; }
       }
     }
     for (let k = 0; k < room.bal.length; k++) if (room.balBy[k] && now >= room.bal[k]) room.balBy[k] = 0;   // poteau regarni : le vol de l'ancien ballon est fini depuis longtemps
     const ps: number[][] = [];
     // prise finie : mon partenaire n'est plus envoyé à plein rythme pour elle
     for (const p of room.players.values()) if (p.duoTo >= 0 && now >= p.duoUntil) p.duoTo = -1;
-    for (const p of room.players.values()) if (p.ready && p.lastMs) { const r = [p.id, p.m, r2(p.x), r2(p.y), r2(p.h), p.car, r2(p.steer), r2(p.tl), r2(p.z), r2(p.fy), p.bh]; if (p.m === 1 && now - p.lastMs <= ST_FRAIS_MS) r.push(p.vx, p.vy); if (p.m === 1 && (p.cz || p.cp)) { while (r.length < 13) r.push(0); r.push(r2(p.cz), r2(p.cp)); } ps.push(r); }
+    for (const p of room.players.values()) if (p.ready && p.lastMs) { const r = [p.id, p.m, r2(p.x), r2(p.y), r2(p.h), p.car, r2(p.steer), r2(p.tl), r2(p.z), r2(p.fy), p.bh]; if (p.m === 1 && now - p.lastMs <= ST_FRAIS_MS) r.push(p.vx, p.vy); if (p.m === 1 && (p.cz || p.cp)) { while (r.length < 13) r.push(0); r.push(r2(p.cz), r2(p.cp)); } if (p.m === 0 && p.ar) { while (r.length < 14) r.push(0); r.push(p.ar); } ps.push(r); }   // `ar` prend la place de `cp`, que personne ne lit à pied
     stepEpaves(room, now);
     rappelerVoitures(room, now);
     // Circulation : mêmes règles que sur les téléphones, obstacles = voitures et joueurs à pied
@@ -545,7 +552,7 @@ function entre(ws: WebSocket): Player | undefined {
   // reste donc un de libre, à moins de MAX_PLAYERS numéros d'ici
   for (let k = 0; k < MAX_PLAYERS && [...room.players.keys()].some(id => id % MAX_PLAYERS === nextId % MAX_PLAYERS); k++) nextId++;
   const now = Date.now();
-  const p: Player = { avant: false, gestes: false, file: [], compact: false, rythme: false, suivi: new Map(), entier: true, jeton: randomBytes(16).toString('hex'), cd: {}, room, cz: 0, cp: 0, vu: now, actif: now, ax: 0, ay: 0, id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, fy: 0, bh: 0, balCd: 0, balT: -1e12, grCd: 0, hitCd: 0, boomCd: 0, batCd: 0, batG: 0, vol: -1e12, vx: 0, vy: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0, npcCd: 0, guardCd: 0, kickCd: 0, stagT: 0, emo: { last: -1e9 }, duoTo: -1, duoT0: 0, duoPe: -1, duoUntil: 0, fr: new Map(), hitBy: new Map(), hits: new Map() };
+  const p: Player = { avant: false, gestes: false, file: [], compact: false, rythme: false, suivi: new Map(), entier: true, jeton: randomBytes(16).toString('hex'), cd: {}, room, cz: 0, cp: 0, vu: now, actif: now, ax: 0, ay: 0, id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, fy: 0, ar: 0, bh: 0, balCd: 0, balT: -1e12, grCd: 0, hitCd: 0, boomCd: 0, batCd: 0, batG: 0, vol: -1e12, vx: 0, vy: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0, npcCd: 0, guardCd: 0, kickCd: 0, stagT: 0, emo: { last: -1e9 }, duoTo: -1, duoT0: 0, duoPe: -1, duoUntil: 0, fr: new Map(), hitBy: new Map(), hits: new Map() };
   room.players.set(p.id, p);
   jetons.set(p.jeton, p);
   return p;

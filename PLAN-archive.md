@@ -12,6 +12,8 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 31 déc. : T1270 (PR 478 et 483), saleté des façades sur le boulevard Haussmann, puis `opera` (v20) ; constats de la relecture corrigés (deux teintes à la porte, copies des voisins, essais sans Pillow). Non vu : un vrai téléphone.
+- 31 déc. : T1230 (PR 466), tête sculptée du héros dans le jeu, trois niveaux, cinq expressions. À vérifier : avis sur iPhone, étreinte et coup vus de près. La suite, passants et joueuse : T1231.
 - 31 déc. : T1262 (PR 476), README et images « Paris en monde ouvert », six captures de la Concorde gardées, quatre ajoutées ; corrections de la relecture sur `t1262-corrections`. Restent au propriétaire : description et aperçu social du dépôt GitHub. Non vu : un vrai téléphone.
 - 31 déc. : T1261 (PR 476), carte d'aperçu du lien du jeu ; l'adresse à envoyer est `…/projet-obelisque/jouer`. Non vu : la carte dans une vraie messagerie, un vrai téléphone.
 - 31 déc. : rangées fusionnées restées ouvertes dans `PLAN.md`, archivées par T1249 : T1122 à T1126 et T1131 à T1135 (documents courts, PR 440, 443 à 447), T1170 (PR 455), T1205 (PR 469), T1220 (PR 460), T1226 (pigeons), T1240 (PR 468), T1241 (PR 470).
@@ -2267,3 +2269,21 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1126 (texte entier) | Docs de domaine lisibles : `jeu.md` (propriétaire, 30 déc.) | review | builder | `jeu.md` 166 454 → 9 568 octets, lu en entier ; 14 sujets dans `docs/domaines/jeu/` (3 408 à 14 150 octets) ; l'ancien texte tel quel dans `jeu/histoire/`. Plan `tools/docs/plan-jeu.txt`. T1130 de `main` reporté dans `interface.md`. Couverture : 0 numéro, 0 fichier introuvable. Constantes citées confrontées au code : seule `vientDeHaut` n'existe plus (déjà dit). Renvois d'autres docs pointés sur les sujets. Aucun code, aucun essai de rendu. |
 | T1132 (texte entier) | Docs de domaine lisibles : `voitures.md` (propriétaire, 30 déc.) | review | builder | `voitures.md` 122 427 → 10 826 octets, lu en entier ; 13 sujets dans `docs/domaines/voitures/` (3 850 à 10 512 octets) ; l'ancien texte tel quel dans `voitures/histoire/`. Plan `tools/docs/plan-voitures.txt`. Couverture : 0 numéro, 0 fichier introuvable. Environ 190 identifiants cités confrontés au code : tous existent. Renvoi de la batte (`strictes.md`) pointé sur son sujet. Aucun code, aucun essai de rendu, vitest non lancé. |
 | T1133 (texte entier) | Docs de domaine lisibles : `performance.md` (suite de T1123 ; propriétaire, 30 déc.) | review | builder | `performance.md` 118 239 → 11 156 octets, lu en entier, « Measuring frame time » gardé tel quel ; 12 sujets dans `docs/domaines/performance/` (1 821 à 7 659 octets) ; l'ancien texte tel quel dans `performance/histoire/`. Plan `tools/docs/plan-performance.txt`. Couverture : 0 numéro, 0 fichier introuvable. Constantes confrontées au code : 2 écarts corrigés (plafonds T390, image bloquée 2 s). B1558 corrigé (renvoi de `personnages/caracteres.md` compris). Aucun code, aucun essai de rendu. |
+
+## Tâches archivées : T1230 (31 déc., PR 466)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1230 | **Nouvelle tête du héros dans le jeu** (propriétaire, 31 déc. : « we should definitely implement that », fluidité d'abord) | done | builder-visual | Joueur h1 : tête sculptée à toute distance, 3 niveaux (5 177, 2 703, 759 triangles), cinq expressions, paupières. Mini-mesure contre `main` : +0,4 à +4,0 % sur quatre vues ; `regression` sans écart. Reçu + 830 087 octets, carte graphique + 470 560. 127 programmes, accordés. Fusionnée le 31 déc. (PR 466). Reste : avis sur iPhone, étreinte et coup vus de près. `docs/domaines/personnages/tete.md` |
+
+## Tâches archivées : T1270 (31 déc., PR 478 et 483)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1270 | Saleté des façades, bd Haussmann et Opéra | done | builder-visual | PR 478 et 483. `haussmann` v24, `opera` v20 : 0 triangle, 0 appel ; image de - 2,0 à + 0,1 % (une vue à + 4,7 % sur 6 paires, - 0,3 % sur 16). Constats de la relecture corrigés. Autres lieux à suivre. `haussmann.md`, `opera.md` |
+
+## Lignes raccourcies le 31 déc. (T1231, fusion de `main` pour l'Arc, texte entier)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1231 (texte entier) | **Têtes des passants proches à la même qualité** : même maillage et mêmes programmes, visages, âges, peaux et coiffures variés | review | builder-visual | Huit visages, un groupe, 5 appels au plus : ceux des corps du paquet, resculptés : regard, paupières, humeurs. 3 570, 2 067, 589 triangles. Temps d'image + 0,5 à + 4,3 % sur sept vues. Reçu + 1 504 199 octets, carte graphique + 1 507 664. 127 programmes. Restes : iPhone, défauts à 1 m (tete.md), carte de couleur (journal). `docs/domaines/personnages/tete.md` |

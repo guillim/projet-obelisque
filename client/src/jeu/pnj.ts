@@ -18,6 +18,7 @@ import { memeNiveau } from '@shared/punch';
 import { niveauDistant } from './escalade';
 import { ding, whoosh } from '../audio';
 import { net, sendGuard, sendState } from '../net';
+import { pretes } from './police-chasse';
 import { ai, cands, cars, crepes, crowd, crowdShown, DT, goals, meBody, minds, movers, PED_AMB, PED_N, pedGo, peds, pedSt, people, promo, shown, SLOT_ME, SLOT_PED, spontRng, walker, world, pedVus } from './monde';
 import { mode, myState } from './voiture';
 import { dropFriend, leadOf, onHug, ridOfKey } from './calins';
@@ -77,7 +78,7 @@ const libre = (x: number, y: number, tx: number, ty: number) => grilleLibre(x, y
 const auSec = (x: number, y: number) => degage(x, y, world.props);
 // T1227 : qui peut marcher pour une réaction (ni vendeur, ni file, ni rixe, ni debout sur un obstacle), et la bourrade sur moi
 const reactions: Outils = {
-  peutMarcher: i => i !== VENDOR && !epingle(i) && peds[i].sur <= 0 && !enRixe(i) && crepes.line.indexOf(i) < 0,
+  peutMarcher: i => !pretes[i] && i !== VENDOR && !epingle(i) && peds[i].sur <= 0 && !enRixe(i) && crepes.line.indexOf(i) < 0,
   libre, pousser: (dx, dy) => { if (mode === 'foot' && npcReady(K_ME)) bouscule(dx, dy); },
 };
 // T400 : la cible d'une bagarre, un corps d'ici ou un autre joueur
@@ -141,13 +142,13 @@ const estMoi = (k: number) => k === K_ME, corpsFile: number[] = [], FILE_MOI = 5
 export function stepNpcs(): void {
   for (let i = 0; i < PED_N; i++) if (!shown(i) && minds[i].fr > 0) dropFriend(i);   // foule réduite (garde-fou de fluidité) : les amis cachés s'en vont
   pasBagarres(minds, cibleVue, DT);
-  for (let i = 0; i < PED_N; i++) pedGo[i] = shown(i) ? thinkNpc(i, minds[i]) : i >= PED_AMB ? NPC_STILL : null;
+  for (let i = 0; i < PED_N; i++) pedGo[i] = pretes[i] ? NPC_STILL : shown(i) ? thinkNpc(i, minds[i]) : i >= PED_AMB ? NPC_STILL : null;
   promoGo(ouEst);                                                                 // spectateurs sortis de la foule : sans autre consigne, ils rejoignent leur place
   temoinsPas();                                                                   // T316 : les témoins d'un coup s'écartent de son auteur
   vivreFoule(ouEst);                                                              // T315 : qui se souvient sort de la foule
   // Rares initiatives spontanées, toujours amicales : un promeneur câline un voisin, ou moi (au plus une fois toutes les 3 min environ)
   cands.length = 0;
-  for (let i = 0; i < pedVus; i++) cands.push({ key: i, x: pedSt[i].x, y: pedSt[i].y, ok: npcReady(i) && !epingle(i) && peds[i].sur <= 0 && !enRixe(i) && !minds[i].bg });
+  for (let i = 0; i < pedVus; i++) cands.push({ key: i, x: pedSt[i].x, y: pedSt[i].y, ok: !pretes[i] && npcReady(i) && !epingle(i) && peds[i].sur <= 0 && !enRixe(i) && !minds[i].bg });
   if (mode === 'foot') cands.push({ key: K_ME, x: walker.x, y: walker.y, ok: npcReady(K_ME) && meBody.sur <= 0 });
   spontaneous(spontRng, minds, cands, pedVus, estMoi, DT);
   // T311 : les mêmes avec le public du concert (jamais à Noël ni quand la fluidité baisse ; en ligne, pas sur moi : les autres ne le verraient pas)

@@ -280,7 +280,9 @@ export const sendChoke = () => tx({ t: 'choke' });
 export const sendDuoEnd = () => tx({ t: 'duoend' });   // une voiture a cassé ma prise (B131 : le serveur recompte le délai depuis là)
 export const sendKick = (to: number, c: number) => tx({ t: 'kick', to, c });
 export const sendRixe = (i: number, j: number, s: number, x: number, y: number, u: number, v: number) => tx({ t: 'rixe', i, j, s, x: +x.toFixed(2), y: +y.toFixed(2), u: +u.toFixed(2), v: +v.toFixed(2) });
-export const sendNpc = (i: number, k: number, c: number, r: number, x: number, y: number, h: number) => tx({ t: 'npc', i, k, c, r, x: +x.toFixed(2), y: +y.toFixed(2), h: +h.toFixed(2) });
+// T1254 : l'hiver de la Butte n'existe que sur ce téléphone ; ce que j'y fais aux promeneurs ne part pas chez les autres
+let npcMuet = false; export const setNpcMuet = (on: boolean): void => { npcMuet = on; };
+export const sendNpc = (i: number, k: number, c: number, r: number, x: number, y: number, h: number) => npcMuet ? undefined : tx({ t: 'npc', i, k, c, r, x: +x.toFixed(2), y: +y.toFixed(2), h: +h.toFixed(2) });
 // Un ami (promeneur i, T22) me défend contre le joueur `to` : geste k (1 poing, 2 plaquage, 4 pied) depuis la pose (x, y, h)
 export const sendGuard = (i: number, to: number, k: number, c: number, x: number, y: number, h: number) => tx({ t: 'guard', i, to, k, c, x: +x.toFixed(2), y: +y.toFixed(2), h: +h.toFixed(2) });
 // Demande de prise du ballon i : par moi, ou par le promeneur pi vu en (x, y)
@@ -329,7 +331,7 @@ export function sampleRemotes(nowMs: number): Remote[] {
     const k = c.at > a.at ? Math.max(0, Math.min(1.25, (t - a.at) / (c.at - a.at))) : 0, k1 = Math.min(1, k);
     const jump = hypot(c.x - a.x, c.y - a.y) > 12;   // montée / sortie de voiture : pas d'interpolation
     r.m = c.m; r.car = c.car; r.steer = c.steer; r.cvx = c.cvx; r.cvy = c.cvy; r.bh = c.bh;
-    r.cz = jump ? c.cz : a.cz + (c.cz - a.cz) * k1; r.cp = jump ? c.cp : lerpAngle(a.cp, c.cp, k1);
+    r.cz = jump ? c.cz : a.cz + (c.cz - a.cz) * k1; r.cp = jump || c.m !== 1 ? c.cp : lerpAngle(a.cp, c.cp, k1);   // à pied : l'étape sur l'Arc (ETAPE_ARC), jamais mélangée
     r.tilt = a.tilt + (c.tilt - a.tilt) * k1; r.z = a.z + (c.z - a.z) * k1; r.fy = a.fy + (c.fy - a.fy) * k1;
     r.vx = !jump && c.at > a.at ? (c.x - a.x) / (c.at - a.at) * 1000 : 0; r.vy = !jump && c.at > a.at ? (c.y - a.y) / (c.at - a.at) * 1000 : 0;
     r.x = jump ? c.x : a.x + (c.x - a.x) * k; r.y = jump ? c.y : a.y + (c.y - a.y) * k; r.h = jump ? c.h : lerpAngle(a.h, c.h, k);

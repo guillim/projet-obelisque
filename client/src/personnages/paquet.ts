@@ -12,11 +12,12 @@
 // qu'une fois complet, et, la partie lancée, chaque personne ne change de corps que hors du champ de la caméra, au loin ou en
 // fondu (rendu.ts). Fichier absent, lent ou illisible : les personnes d'aujourd'hui restent.
 import { inflateRaw } from '../blob';
-import { deBase64, hdAvance, hdEnvoyer, hdEtat, hdLiberer, hdSuite, lireKtx2 } from '../hd';
+import { deBase64, hdAvance, hdEnvoyer, hdEtat, hdLiberer, hdSuite, hdTableau, lireKtx2, type HdTableau, type Ktx2 } from '../hd';
 import type * as THREE from 'three';
 import { lireGeo } from './proches';
 import { lireTenue, type Tenue3D } from './tenue-fichier';
-import { lireTete, type Tete3D } from './tete-fichier';
+import { lireTete, type Tetes3D } from './tete-fichier';
+import type { GroupeTetes, TetesModele } from './tete-heros';
 import type { People } from './rendu';
 import { cacheProches, lireModele, type Lu } from './paquet-cache';
 import { EMPREINTES } from './paquet-empreintes';
@@ -103,11 +104,16 @@ const fichiersDe = (m: Modele): string[] => SUFFIXES.map(s => `${prefixe(m)}-${m
 /** T1161 : le tissu de la tenue des joueurs, pour les modèles qu'ils portent (tools/humans/tenue/) ; facultatif : sans lui la tenue reste peinte. */
 export const TENUE_VERSION = 't1';
 const fichierTenue = (m: Modele): string[] => m.joueurs.length ? [`${TENUE_VERSION}-${m.nom}-tenue.txt`] : [];
-/** T1230 : tête sculptée des joueurs (tools/humans/tete/) : maillage, couleur, relief ; facultative : sans elle, celle du corps reste. */
-export const TETE_VERSION = 'v1';
-/** Modèles qui en ont une. */
-const A_TETE = ['h1'], SUFFIXES_TETE = ['tete.txt', 'tete-c.ktx2.txt', 'tete-n.ktx2.txt'];
-const fichiersTete = (m: Modele): string[] => m.joueurs.length && A_TETE.includes(m.nom) ? SUFFIXES_TETE.map(s => `${TETE_VERSION}-${m.nom}-${s}`) : [];
+/** T1230, T1231 : têtes sculptées (tools/humans/tete/), facultatives : sans elles, celle du corps reste. Le héros a la sienne (maillage, couleur, relief) ; les visages des
+ *  passants et de la joueuse partagent un maillage et un relief (`gens-tete`), chacun avec sa carte de couleur. */
+export const TETE_HEROS = 'v1', TETES_GENS = 'v2';
+const HEROS = 'h1', GEO_GENS = `${TETES_GENS}-gens-tete.txt`, carteTete = (nom: string, s: 'c' | 'n'): string => `${nom}-tete-${s}.ktx2.txt`, RELIEF_GENS = carteTete(`${TETES_GENS}-gens`, 'n');
+/** Déjà lus quand le premier corps est posé (`gensTete`) : ne plus les demander d'avance. */
+const COMMUNS = [GEO_GENS, RELIEF_GENS];
+/** Fichiers des têtes d'un modèle, demandés d'avance avec les siens. */
+export const fichiersTetes = (m: { nom: string; joueurs: number[] }): string[] => [...m.nom === HEROS && m.joueurs.length ? [`${TETE_HEROS}-${m.nom}-tete.txt`, carteTete(`${TETE_HEROS}-${m.nom}`, 'c'), carteTete(`${TETE_HEROS}-${m.nom}`, 'n')] : [], GEO_GENS, RELIEF_GENS, carteTete(`${TETES_GENS}-${m.nom === HEROS ? 'p1' : m.nom}`, 'c')];
+/** Un corps attend sa tête, pour ne pas en changer à l'écran, mais pas plus longtemps que ça (ms) : passé ce délai il garde pour la partie celle du paquet. */
+export const TETE_ATTENTE = 8000;
 /** Un fichier dont on peut se passer : lu, puis rangé pour la prochaine visite ; `undefined` s'il manque ou ne se lit pas. */
 async function facultatif<T>(nom: string | undefined, basse: boolean, lire: (b: ArrayBuffer) => T): Promise<T | undefined> {
   if (!nom) return undefined;
@@ -120,15 +126,31 @@ async function facultatif<T>(nom: string | undefined, basse: boolean, lire: (b: 
 /** « taille:base64 » : la taille décompressée est en tête, le manifeste ne connaît pas ces fichiers. */
 const deplier = (buf: ArrayBuffer): ArrayBuffer => { const o = new Uint8Array(buf), k = o.indexOf(58); return inflateRaw(new Uint8Array(deBase64(buf.slice(k + 1))), parseInt(new TextDecoder().decode(o.subarray(0, k)))).buffer as ArrayBuffer; };
 const chercherTenue = (m: Modele, basse: boolean): Promise<Tenue3D | undefined> => facultatif(fichierTenue(m)[0], basse, b => lireTenue(deplier(b)));
-/** Les trois fichiers ou rien : une tête sans ses cartes n'est pas posée. */
-async function chercherTete(m: Modele, basse: boolean): Promise<{ t: Tete3D; c: THREE.Texture; n: THREE.Texture } | undefined> {
-  const [geo, c, n] = fichiersTete(m), lus = await Promise.all([facultatif(geo, basse, b => lireTete(deplier(b))), ...[c, n].map(f => facultatif(f, basse, b => lireKtx2(deBase64(b))))]) as [Tete3D | undefined, ...(ReturnType<typeof lireKtx2> | undefined)[]];
-  const [t, kc, kn] = lus; if (!t || !kc || !kn) return undefined;
-  const envois = [hdEnvoyer(kc, true), hdEnvoyer(kn, false)];
-  try { if (envois.some(e => !e)) throw new Error('ASTC'); await Promise.all(envois.map(e => e!.fin)); } catch { for (const e of envois) if (e) hdLiberer(e.t); return undefined; }
-  etat.octetsGpu += [kc, kn].reduce((s, k) => s + k.niveaux.reduce((u, v) => u + v.data.byteLength, 0), 0);
-  return { t, c: envois[0]!.t, n: envois[1]!.t };
+const octetsDe = (k: Ktx2): number => k.niveaux.reduce((s, v) => s + v.data.byteLength, 0), lireCarte = (b: ArrayBuffer): Ktx2 => lireKtx2(deBase64(b));
+type Groupe = GroupeTetes & { tc: HdTableau };
+const corpsDuGroupe = (man: Manifeste, corps: string[]): number[] => corps.map(k => Math.max(0, man.modeles.findIndex(m => m.nom === k)));
+/** Un groupe prêt : forme, relief envoyé (une couche), tableau des couleurs (une couche par visage) encore vide. `undefined` si une carte ne se lit pas ici. */
+async function groupe(t: Tetes3D, c: Ktx2, n: Ktx2, rangs: number[]): Promise<Groupe | undefined> {
+  const tc = hdTableau(c, rangs.length, true), tn = hdTableau(n, 1, false); if (!tc || !tn) return undefined;
+  await tn.envoyer(n, 0); etat.octetsGpu += t.forme.byteLength + t.brin.byteLength + octetsDe(n); return { t, c: tc.t, n: tn.t, rangs, tc };
 }
+/** La couleur d'un visage à sa couche du groupe ; `undefined` si elle manque : une tête sans sa carte n'est pas posée. */
+async function couche(g: Groupe | undefined, c: Ktx2 | undefined, visage: number): Promise<{ g: GroupeTetes; visage: number } | undefined> {
+  if (!g || !c) return undefined; try { await g.tc.envoyer(c, visage); } catch { return undefined; }
+  etat.octetsGpu += octetsDe(c); return { g, visage };
+}
+let gensTete: Promise<[Tetes3D | undefined, Ktx2 | undefined]> | null = null, groupeGens: Promise<Groupe | undefined> | null = null;
+/** Les têtes d'un modèle : celle du héros si ses joueurs la portent, celle de ses passants (et de sa joueuse) dans le groupe commun. */
+async function chercherTetes(man: Manifeste, m: Modele, basse: boolean): Promise<TetesModele> {
+  const carte = (nom: string, s: 'c' | 'n') => facultatif(carteTete(nom, s), basse, lireCarte), heros = m.nom === HEROS && m.joueurs.length > 0, nomH = `${TETE_HEROS}-${m.nom}`;
+  const duHeros = heros ? Promise.all([facultatif(`${nomH}-tete.txt`, basse, b => lireTete(deplier(b))), carte(nomH, 'c'), carte(nomH, 'n')]).then(async ([t, c, n]) => couche(t && c && n && await groupe(t, c, n, corpsDuGroupe(man, [m.nom])), c, 0)) : undefined;
+  gensTete ??= Promise.all([facultatif(GEO_GENS, basse, b => lireTete(deplier(b))), facultatif(RELIEF_GENS, basse, lireCarte)]);
+  const [t, n] = await gensTete, v = t ? t.visages.findIndex(x => x.corps === m.nom) : -1, c = t && n && v >= 0 ? await carte(`${TETES_GENS}-${t.visages[v].nom}`, 'c') : undefined;
+  const passant = c ? await couche(await (groupeGens ??= groupe(t!, c, n!, corpsDuGroupe(man, t!.visages.map(x => x.corps!)))), c, v) : undefined;
+  return { joueur: heros ? await duHeros : m.joueurs.length ? passant : undefined, passant };
+}
+/** `p`, ou `undefined` si rien n'est venu au bout de `ms`. */
+export const auPlus = <T>(p: Promise<T>, ms: number): Promise<T | undefined> => new Promise(fait => { const t = setTimeout(() => fait(undefined), ms); void p.then(v => { clearTimeout(t); fait(v); }, () => { clearTimeout(t); fait(undefined); }); });
 const lireManifeste = (basse: boolean, differe = false): Promise<Manifeste> => manifeste ??= demander(`${PROCHES_VERSION}-manifeste.txt`, basse, differe).then(b => {
   const m = JSON.parse(new TextDecoder().decode(b)) as Manifeste; if (m.version !== PROCHES_VERSION) throw new Error('version');
   void copie.menage(); return m; });
@@ -140,8 +162,8 @@ async function poser(man: Manifeste, m: Modele, basse: boolean): Promise<boolean
     if (sansCopie) { demandes.delete(nom); duCache.delete(nom); }
     const buf = await demander(nom, basse, false, sansCopie); demandes.delete(nom);
     return { nom, buf, copie: duCache.has(nom) }; };
-  // demandée avec le reste du modèle, sans jamais le retenir par un échec
-  const enTissu = chercherTenue(m, basse), tete = chercherTete(m, basse);
+  // demandées avec le reste du modèle, sans jamais le retenir par un échec
+  const enTissu = chercherTenue(m, basse), tetes = chercherTetes(man, m, basse);
   const { v: { geo, ks }, lus } = await lireModele(fichiersDe(m), lire, ([g, c, n, r]) => ({
     geo: lireGeo(inflateRaw(new Uint8Array(deBase64(g)), m.fichiers.geo.taille ?? 0).buffer as ArrayBuffer), ks: [lireKtx2(deBase64(c)), lireKtx2(deBase64(n)), lireKtx2(deBase64(r))] }),
     nom => void copie.oublier(adresse(nom)));
@@ -153,7 +175,7 @@ async function poser(man: Manifeste, m: Modele, basse: boolean): Promise<boolean
   try { await Promise.all(envois.map(e => e!.fin)); } catch (e) { for (const t of tex) hdLiberer(t); throw e; }
   const tenue = await enTissu;
   gens!.doublures(doubluresDe(man.modeles));
-  gens!.modele(geo, { c: tex[0], n: tex[1], r: tex[2] }, man.modeles.indexOf(m), man.modeles.length, m.joueurs, m.cheveux.map(([h, p]) => [h === null ? null : parseInt(h, 16), p]), sansBoucle || !parti, tenue, await tete);
+  gens!.modele(geo, { c: tex[0], n: tex[1], r: tex[2] }, man.modeles.indexOf(m), man.modeles.length, m.joueurs, m.cheveux.map(([h, p]) => [h === null ? null : parseInt(h, 16), p]), sansBoucle || !parti, tenue, await auPlus(tetes, TETE_ATTENTE));
   etat.modeles.push(m.nom); etat.etat = 'actif';
   // le modèle est posé : ses fichiers venus du réseau sont rangés pour la prochaine visite (sans attendre, sans erreur possible)
   for (const x of lus) if (!x.copie) void copie.ranger(adresse(x.nom), x.buf, EMPREINTES[x.nom]);
@@ -206,7 +228,7 @@ export function prochesInscrire(people: People, joueur: () => number): void {
     for (const m of ordreDe(man.modeles, joueur())) {
       if (parti) return;
       const demande = (n: string): Promise<ArrayBuffer> => demander(n, true, true, false, suivants);
-      await Promise.all([...fichiersDe(m).map(demande), ...[...fichierTenue(m), ...fichiersTete(m)].map(n => demande(n).catch(() => undefined))]);
+      await Promise.all([...fichiersDe(m).map(demande), ...[...fichierTenue(m), ...fichiersTetes(m).filter(n => !gensTete || !COMMUNS.includes(n))].map(n => demande(n).catch(() => undefined))]);
       if (finesseBasse()) return;
       suivants = true;
     } }).catch(() => undefined);

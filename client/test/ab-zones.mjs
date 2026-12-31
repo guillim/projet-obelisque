@@ -28,13 +28,17 @@ const VUES = {
     'porte-orfevres-aller': [2263, -360, -2], 'porte-orfevres-retour': [2277, -361, 178], potelets: [2595.3, -287.3, 330], kiosque: [2630, -295.5, 185] },
   // T1111 : là où le mobilier détaillé ajoute le plus de triangles
   augustin: { mobilier: [-454.8, 912.8, 0] }, maubeuge3: { mobilier: [1120.5, 2267.5, 300] },
-  etoile: { 'anneau-2036': [-2036, 33, 350], 'anneau-2100': [-2100, 88, 75], 'anneau-2193': [-2193, -62, 224], 'anneau-2240': [-2240, -3.5, 180] },
+  // T1284 : au pied de l'Arc, là où ESCALADER paraît, et face à l'Arc depuis l'esplanade ; les Champs-Élysées vus de l'avenue George-V
+  georgev: { avenue: [-1840, -3, 0] },
+  etoile: { 'pied-arc': [-2104, -19, 180], 'face-arc': [-2070, -3.5, 180], 'anneau-2036': [-2036, 33, 350], 'anneau-2100': [-2100, 88, 75], 'anneau-2193': [-2193, -62, 224], 'anneau-2240': [-2240, -3.5, 180] },
   rondpoint: { 'vers-est': [-700, -3, 0], 'vers-ouest': [-800, -3, 180], 'palais-face': [-678, -80, 307], 'palais-biais': [-690, -90, 340] },
   // T1070 : mobilier commun : kiosque et platane, bouche de métro, rang de potelets et d'arbres
   // T1250 : `trottoir-nord`, `trottoir-sud`, là où les pavés et les dalles usées remplissent le bas de l'image
   haussmann: { 'trottoir-nord': [106.7, 1059.2, 14.2], 'trottoir-sud': [166.5, 1055.3, 194.2], kiosque: [-54.3, 998.6, 194], metro: [50.5, 1042.4, 194], potelets: [10, 1032.2, 14],
     // T1270 : les façades remplissent l'image (angle au soleil, front sud longé, grands magasins)
     'facades-coin': [72.9, 1046.0, -9.8], 'facades-trottoir': [132.9, 1045.2, 200.2], 'facades-magasins': [131.5, 1050.5, 42.2] },
+  // T1270 : l'immeuble de la porte vu du trottoir d'en face, l'angle au soleil, le trottoir nord longé
+  opera: { 'facades-porte': [211.4, 1064.6, 104.2], 'facades-soleil': [430, 1090, 14], 'facades-trottoir': [186.2, 1078.8, 22.6], 'magasins-face': [372, 1125, 100], 'magasins-longs': [350, 1119, 40] },
   // T1170 : `bornes` et `lisse`, là où les bornes à lisse et les lanternes sur pied remplissent l'image
   garnier: { bornes: [428.9, 1065.8, -166], lisse: [466.5, 981.6, -76], candelabre: [434.3, 1080.6, 275], feu: [456, 939, 300], carrefour: [458, 942, 250] },
   fayette: { 'rue-436': [436, 1152, 47], 'rue-470': [470, 1190, 227] },

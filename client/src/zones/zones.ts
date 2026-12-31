@@ -6,6 +6,7 @@
 // d'autres textures, donc le même programme. Ce fichier ne connaît pas le jeu : jeu/zones.ts lui donne la scène et, à chaque pas, où est le joueur.
 import { dansBoite } from './camera-mur';
 import * as THREE from 'three';
+import { etatHaut, reglerHaut, type EtatHaut, type Haut } from './hauteur';
 import { chauffer } from './chauffe';
 import { desinscrire, inscrire, ouvert as murOuvert } from '../decor/devant';
 import { fermerZone, GRILLE, ouvrirZone, PORTE_MIN } from '@shared/world';
@@ -89,6 +90,8 @@ interface Active {
 /** Ce que le jeu ajoute à une zone (la foire des Tuileries, jeu/foire.ts) : ses obstacles, inscrits avec ceux du paquet, ses maillages, montés
  *  par le même chantier puis montrés avec les autres (un maillage de `mobiles` règle lui-même sa vue), et l'annonce de l'ouverture. */
 export interface Plus { solides: () => SolidShape[]; aires?: () => BoxShape[]; mailles: () => Generator<void, { mailles: THREE.Mesh[]; mobiles: THREE.Mesh[] }, void>; montrer: (on: boolean) => void }
+/** T1254 : la neige arrête les cabines et le manège de la butte là où ils sont ; relâchés, ils reprennent l'heure commune. */
+let figee = false; export const figerMobiles = (on: boolean): void => { figee = on; };
 const PLUS = new Map<string, Plus>();
 export function completerZone(nom: string, p: Plus): void { PLUS.set(nom, p); }
 let hote: Hote | null = null, images = 0, envoiEnCours = false, joueurX = 0, joueurY = 0;
@@ -327,13 +330,14 @@ function* chantier(a: Active): Generator<true | void, void, void> {
     const vus = m.modele || m.coupes ? null : partVue(a, g, m.ordre, mat!.transparent);
     if (m.modele) { modeles.set(m.nom, { geo: g, mat: m.mat, ordre: m.ordre, ombre: m.ombre }); yield; continue; }
     // B548 : un nom propre à la zone, jamais celui d'une pièce de la place qu'elle remplace
-    const o = mailleDe(m, `zone-${a.cat.nom}-${m.nom}`, g, mat!); if (vus) o.userData.vus = vus; if (m.portee) o.userData.portee = m.portee; if (m.annexe) { o.userData.annexe = m.annexe; o.userData.eteint = !m.nom.startsWith('porte-'); } a.mailles.push(o);
+    const o = mailleDe(m, `zone-${a.cat.nom}-${m.nom}`, g, mat!); if (vus) o.userData.vus = vus; if (m.portee) o.userData.portee = m.portee; if (m.haut) mettreHaut(o, m.haut); if (m.annexe) { o.userData.annexe = m.annexe; o.userData.eteint = !m.nom.startsWith('porte-'); } a.mailles.push(o);
     yield;
   }
   if (p.inst.length) {
     // le gabarit d'un matériau dérivé est celui de sa base
     a.copies = monterCopies(h.scene, a.cat.nom, p.inst, modeles, parNom, n => p.mats.find(d => d.nom === n)?.base ?? n);
     const mobile = (n: string) => a.copies!.mailles.find(o => o.name === `zone-${a.cat.nom}-${n}`), cabines = mobile('cabines'), manege = mobile('manege'); if (cabines && manege) a.anime = animerButte(cabines, manege);
+    for (const i of p.inst) { const o = i.haut && mobile(i.nom); if (o) { mettreHaut(o, i.haut!); o.castShadow = false; } }
     a.copies.maj(joueurX, joueurY); a.mailles.push(...a.copies.mailles); a.geometries.push(...a.copies.geometries);
     yield;
   }
@@ -1037,6 +1041,16 @@ function copiesCachees(o: THREE.InstancedMesh): boolean {
   for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, MONDE); if (!cacheParPorche(b, MONDE)) return false; }
   return true;
 }
+/** T1283 : hauteur de caméra (m) au-dessus de laquelle ce qui est sous l'image ou au-dessus d'elle est aussi écarté : au sol, rien n'y gagne. */
+const PLONGE = 12;
+const mettreHaut = (o: THREE.Mesh, haut: Haut) => { o.userData.haut = haut; o.userData.etatHaut = etatHaut(); };
+/** T1283 : ce qu'une pièce montre selon la hauteur de la caméra (hauteur.ts) ; faux : elle ne se dessine pas. */
+function enHauteur(o: THREE.Mesh, p: THREE.Vector3): boolean {
+  const h = o.userData.haut as Haut, e = o.userData.etatHaut as EtatHaut, peu = e.peu, vu = reglerHaut(h, e, o.matrix.elements, p.x, -p.z, p.y);
+  if (h.leve || h.suit) o.matrixWorldNeedsUpdate = true;
+  if (e.peu !== peu && !o.userData.vus) o.geometry.setDrawRange(0, e.peu ? (h.fin ?? h.suite!)[0] : Infinity);
+  return vu;
+}
 /** T271, T706 : ce qu'aucun bord de l'image ne montre (dans le dos de la caméra, ou à côté du champ) n'est pas dessiné. Juste avant le tracé,
  *  caméra posée : une image de retard laisserait un trou au bord en tournant vite. */
 export function cadrerZones(): void {
@@ -1049,9 +1063,10 @@ export function cadrerZones(): void {
     // la part vue, après la façade qui en couvre presque tout : sous un demi-rang, l'ordre de l'opaque ne change que le nombre de pixels peints deux fois
     if (vus) { PLAGE[0] = 0; PLAGE[1] = vus.tout; if (part) plageVue(AU_PORCHE.de!.porche!, AU_PORCHE.s, AU_PORCHE.t, AU_PORCHE.z, part.tranches, PLAGE); o.geometry.setDrawRange(PLAGE[0], PLAGE[1]); o.renderOrder = vus.ordre + (part && !(o.material as THREE.Material).transparent ? 0.5 : 0); }
     if (o.userData.tue || o.userData.mobile) continue;
+    if (o.userData.haut && !enHauteur(o, cam.position)) { o.visible = false; continue; }
     // T709 : derrière les immeubles d'un coin, tout un lieu, ou la vue lointaine qui le remplace
     if (cache && (cache === a || cache.cat.remplace.includes(o.name))) { o.visible = false; continue; }
-    const copies = o instanceof THREE.InstancedMesh, b = copies ? o.boundingBox : o.geometry.boundingBox; o.visible = o.userData.loin !== true && !(part ? !PLAGE[1] : porche && b && (copies ? copiesCachees(o) : cacheParPorche(b))) && !derriere(cam, b) && (o.castShadow || !horsChamp(cam, b));
+    const copies = o instanceof THREE.InstancedMesh, b = copies ? o.boundingBox : o.geometry.boundingBox; o.visible = o.userData.loin !== true && !(part ? !PLAGE[1] : porche && b && (copies ? copiesCachees(o) : cacheParPorche(b))) && (!!(o.userData.haut as Haut | undefined)?.suit || !derriere(cam, b) && (o.castShadow || !horsChamp(cam, b) && !(cam.position.y > PLONGE && horsChamp(cam, b, true))));
   }
 }
 /** À chaque image, avant le rendu : une tranche de chantier. `envoi` (T196) : un paquet photo ou personnes vient d'envoyer des
@@ -1069,7 +1084,7 @@ export function imageZones(envoi = false, tranche = TRANCHE_MS): void {
   for (const a of zones) {
     const vue = a.montree;
     if (vue && a.annexes.length) reglerAnnexes(a);
-    if (vue && a.copies && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) { a.copies.maj(joueurX, joueurY); if (a.anime) a.anime(heureCommune()); }
+    if (vue && a.copies && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) { a.copies.maj(joueurX, joueurY); if (a.anime && !figee) a.anime(heureCommune()); }
     // T271 : ce que la caméra a tout entier dans son dos n'est pas dessiné
     if (hote && vue && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) {
       if (a.cat.axe) desaxer(a);

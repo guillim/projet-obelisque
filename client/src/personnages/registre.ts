@@ -16,6 +16,8 @@ import { sol } from './sol';
 import { batte } from './batte';
 import { assis } from './assis';
 import { glisse } from './glisse';
+import { skieur } from './skieur';
+import { grimpeur } from './grimpeur';
 import { ballon } from './ballon';
 import { visage } from './visage';
 import { raccord } from './raccord';
@@ -31,6 +33,7 @@ import { crepe } from './crepe';
 import { poing } from './poing';
 import { selle } from './selle';
 import { trottinette } from './trottinette';
+import { menottes } from './menottes';
 
 export const COUCHES: FabriqueCouche[] = [
   locomotion,
@@ -43,6 +46,8 @@ export const COUCHES: FabriqueCouche[] = [
   calin,
   selfie,
   glisse,
+  skieur,
+  grimpeur,
   assis,
   telephone,
   caractere,
@@ -58,4 +63,5 @@ export const COUCHES: FabriqueCouche[] = [
   escalade,
   poing,
   trottinette, selle,
+  menottes,
 ];

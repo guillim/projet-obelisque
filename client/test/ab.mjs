@@ -14,8 +14,8 @@ const open = async f => { const ctx = await b.newContext({ viewport: { width: 84
   await p.goto('file://' + f + '#test'); await p.waitForFunction(() => window.__game, null, { timeout: 120000 }); await p.waitForTimeout(5000);
   // T52 : si la page charge le paquet de textures photo (?hd=1), la mesure attend qu'il soit posé
   await p.waitForFunction(() => { const h = window.__game.hd, e = h && h.etat(); return !e || e.etat === 'repos' || e.etat === 'ignore' || e.poses.length === (h.n ?? 4); }, null, { timeout: 90000 }).catch(() => {});
-  // T74 : de même pour le paquet des personnes proches (?hd=1&hdbase=… : ses cinq modèles posés, ou ignoré)
-  await p.waitForFunction(() => { const e = window.__game.proches?.etat(); return !e || e.etat === 'repos' || e.etat === 'ignore' || e.raison !== '' || e.modeles.length >= 5; }, null, { timeout: 90000 }).catch(() => {});
+  // T74 : de même pour le paquet des personnes proches (?hd=1&hdbase=… : ses huit modèles posés, ou ignoré)
+  await p.waitForFunction(() => { const e = window.__game.proches?.etat(); return !e || e.etat === 'repos' || e.etat === 'ignore' || e.raison !== '' || e.modeles.length >= 8; }, null, { timeout: 90000 }).catch(() => {});
   console.log('  personnes proches :', await p.evaluate(() => { const e = window.__game.proches?.etat(); return e ? `${e.etat} ${e.modeles.length} modèle(s) ${e.raison}` : 'sans objet'; }));
   console.log('  textures photo :', await p.evaluate(() => { const h = window.__game.hd, e = h && h.etat(); return e ? `${e.etat} ${e.poses.length}/${h.n ?? 4} ${e.raison}` : 'sans objet'; }));
   await p.evaluate(() => { const g = window.__game; g.setProfile?.(0); let t = 1e6; g.setWalker({ x: 0, y: 60, vx: 0, vy: 0, h: 0 }, 0); for (let i = 0; i < 3600; i++) { t += 1000 / 60; g.clock(t); g.step(1); }
@@ -89,7 +89,7 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   // joueur au départ (6 au niveau proche, les autres au niveau lointain) ; une seule personne de près : `visage`
   'p-6': [24.5, -45, 2.3, 'gens', 6], 'p-36': [24.5, -45, 2.3, 'gens', 36],
   // T1161 : le héros de dos au cadrage serré, puis de près, puis six joueurs habillés devant la caméra du jeu
-  't1161-dos': [40, -5, 0.06, 'dos', 2.85, 2.15], 't1161-pres': [40, -5, 0.06, 'dos', 1.25, 1.62], 't1161-six': [40, -5, 0.06, 'joueurs', 5],
+  't1161-dos': [40, -5, 0.06, 'dos', 2.85, 2.15], 't1161-pres': [40, -5, 0.06, 'dos', 1.25, 1.62], 't1161-six': [40, -5, 0.06, 'joueurs', 5], 't1231-six': [40, -5, 0.06, 'gens', 6],
   // T76 : trois couples de promeneurs en pleine étreinte, de profil, à 3,5 m devant le joueur (caméra du jeu), 0,75 s après le début du geste
   'p-calin': [24.5, -45, 2.3, 'calin', 3],
   // T83 : là où la caméra de jeu voit le plus de gens des foules sous 10,5 m après la mise en place : 4 marcheurs et 4 personnes arrêtées,

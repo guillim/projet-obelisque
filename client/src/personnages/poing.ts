@@ -10,6 +10,7 @@ import { B, NB, sstep } from './squelette';
 import { ORDRE, type Ctx, type FabriqueCouche } from './couche';
 import { REAC_EMPOIGNE, REAC_EMPOIGNE_SUBIE, REAC_FIGE, REAC_PROTEGE } from '@shared/comportements/reaction-genres';
 import { enReaction } from './reaction';
+import { serreArc } from './grimpeur';
 import { ACT_BODY, ACT_CROSS, ACT_HOOK, ACT_JAB, ACT_KICK, ACT_KICK_LOW, ACT_KICK_ROUND, ACT_KICK_SOL, ACT_PUNCH_SOL, ACT_UPPER } from './gestes';
 
 /** Vecteurs (vec4) par main dans `uPoing` : 5 par doigt (pivot de la base + angle, son axe, 2e charnière + angle, 3e charnière +
@@ -263,6 +264,7 @@ export function viserPoing(c: Ctx, o: [number, number]): void {
   if (q.act !== undefined && POINGS.has(q.act)) d = g = FERME.frappe;
   if (c.calin > 0.05 || c.berce > 0.05 || q.lull || c.tombe || c.duo || c.pendu > 0.05 || q.grimpe || (q.elan ?? 0) > 0) d = g = 0;
   o[0] = d; o[1] = g;
+  if (q.arc) serreArc(q.arc, o);
 }
 /** Couche : la fermeture de chaque main de chaque personne (`Noyau.poing`), que rendu.ts range dans sa ligne d'os. Aucun os ne bouge.
  *  Elle suit sa cible à vitesse bornée, donc un geste coupé (coup interrompu, chute, câlin reçu) rouvre la main sans saut. */

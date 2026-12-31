@@ -1,35 +1,44 @@
 # Characters: the sculpted head (`personnages/tete-heros.ts`, `tete-fichier.ts`, `tools/humans/tete/`)
 
-T1230: the player wearing pack body h1 has a sculpted head: skin, real eyelids and gaze, mouth, hair and beard made of strands, five expressions. Base mesh: ICT-FaceKit (MIT, USC Institute for Creative Technologies); skin, eyes, hair, beard and the face itself (an invented person) are made by the scripts. The pack: `paquet.md`; the outfit and collar under it: `heros.md`. Measurements: `PROGRESS.md`, "T1230".
+T1230: the player wearing pack body h1 has a sculpted head: skin, real eyelids and gaze, mouth, hair and beard made of strands, five expressions. T1231: the woman player (f1) and every pedestrian drawn with a pack body wear one too, on the same topology and programs. Base mesh: ICT-FaceKit (MIT, USC Institute for Creative Technologies). The hero's face, skin and hair are made by the scripts; the eight others keep the face, skin colour and hair of their own pack body (invented people, MIT). The pack: `paquet.md`; the outfit and collar under it: `heros.md`. Measurements: `PROGRESS.md`, "T1230" and "T1231".
 
 ## Rules in force
 
-- **Who wears it** (`tetePosee` in `rendu.ts`): a body of kind `GENRE_JOUEUR` on a model that has a head file, at every distance. The body under it hides its own head (`SANS_TETE`, 512 added to the pattern code in `aShirt.w`), hair cards and eyes included. A walker on the same body keeps the old head.
-- **Three levels by size on screen**, not by metres (`tailleTete`, `SEUILS`): level 0 above 0.125 of the height (about 1.7 m at 60° of field), level 1 above 0.032 (about 6.8 m), level 2 beyond. Margin 9 % on each side.
+- **Who wears what** (`poserTete` in `rendu.ts`): the h1 player wears the hero's head; the f1 player and all pedestrians wear their own body's face (`p1` for h1). The body underneath hides its whole head for the hero (`SANS_TETE`, 512 added to the pattern code in `aShirt.w`), its skin and eyes only for the others (`SANS_PEAU`, 1024): their hair is the body's.
+- **Kept hair is a list of body vertices in the file** (`garde`). One more row of skin triangles is kept at the hairline of h3, f2 and h4 only (`lisiere` in `origine.py`: daylight showed at their forehead or temple); on f1 and h5 that row shows as dark teeth. `detacherCheveux` duplicates the vertices that hair and skin share, or the hidden skin stretches into shards.
+- **Two groups, whatever the number of faces**: the hero, and the eight faces together. A group is one instanced mesh per level and two of strands. The vertex shader pulls its face's line from integer textures by `gl_VertexID`, the pixel shader its layer from a texture array. **At most 5 draw calls a group.**
+- **Three levels by size on screen**, not by metres (`tailleTete`, `SEUILS`): level 0 above 0.125 of the height (about 1.7 m at 60° of field), level 1 above 0.032 (about 6.8 m), level 2 beyond. Margin 9 % on each side; the memory of the level is per person, in `etats`. **In a crush** (within `SERRE_D`, 7 m, on a body that is not at level 0) a head is at level 1 at best, without strands or expression, and only the first `SIMPLES` (12) of them: the next take level 2.
 - **Nothing pops:** the share of strands drawn (`partBrins`) follows the size continuously, each strand thickens from nothing, those left are wider (`largeurBrins`), and strands and expressions (`partVisage`) are back to zero before level 2, which reads neither.
 - **A baked hair shell carries the hairstyle, strands only finish it.** The strands painted in the shell, the beard and the brows (alpha of the colour map) are what is seen at the game camera. The shell's edge fades over the forehead only (same alpha, alpha to coverage; `front` in `coqueC`): sides and nape stay full, or their strands stand out like a comb.
 - **Strands never enter the shadow map,** nor does the head: the ground shadow is the body's. The shadow of the hair on the face is baked per vertex for a few sun directions (`aOmbre`, `vOmb`).
 - **The nose's sharp shadow is computed, not drawn** (`uNez`, `gOmb`): no pass, no texture. The ray to the sun is cut by two sections of the nose, in the middle and at the wing (`nez` in the file: ridge line and underside line of each). It is affine, so the vertex shader does it and the edge stays sharp between vertices.
 - **The colour map's alpha holds two things**: below 0.5 the share of skin hidden, above it the tone of the hair. They are painted and reduced apart (`couv`, `ton` in `livrer.py`): averaged together, the beard became a flat mask. Its edge on the cheek is broken by noise, and the strands thin out across it.
 - **Neck seam**: the back of the neck takes the skin's median tint along the shared edge, and its own occlusion.
-- **One draw call for every head of a level, one for their strands,** whatever the number of players: the bones, expression, gaze and tints of a head are one line of a small float texture (`uFiches`), rewritten without allocation.
+- **One line per head:** the bones, expression, gaze and tints of a head are one line of a small float texture (`uFiches`), rewritten without allocation.
 - **Sky and golden rims are tinted by the hair** (`BORD_POIL`): the body's rim whitened a dark beard.
 - **Programs are born at load** (`gabaritsTete`): three, whatever the number of faces; caps in `elague.test.ts`.
 - **Expressions** come from what the game knows (`visage.ts`, array `mine`: smile, surprise, fear, anger): a blow startles then frightens, falling frightens, a hug, a cradle or a selfie smiles, a frown or an emote shows its own. Their sum stays about one face.
-- **Files:** `tex/<TETE_VERSION>-h1-tete.txt` (raw size, then base64 of raw deflate) and two ASTC maps `-tete-c`, `-tete-n` (512 px, 6x6 blocks), asked with the body (`chercherTete`). A missing, cut or foreign file leaves today's head and blocks nothing. A changed file takes a new version name in `paquet.ts` and `livrer.py`, and its licence notice `LICENCE-ICT-FaceKit-MIT.txt` goes with it.
+- **Skin gain** (`peau`): the head's skin model came out more orange than the body's; the file's gain matches neck and hands. It was measured on captures of the same pose.
+- **Files:** `tex/v1-h1-tete.txt` with maps `-tete-c`, `-tete-n` (512 px, 6x6 blocks) for the hero; `tex/v2-gens-tete.txt` (eight faces), one shared relief `v2-gens-tete-n` (256 px, 8x8) and one colour map per face `v2-<face>-tete-c` (512 px, 8x8) for the others. Sent as raw size, then base64 of raw deflate. A missing, cut or foreign file leaves the pack's head on those that need it, and blocks nothing.
+- **A body waits for its head, 8 s at most** (`TETE_ATTENTE`), so that it never changes head on screen; later than that it keeps the pack's for the visit. The load already waits for the pack behind its screen.
+- A changed file takes a new version name in `paquet.ts` and in the generator; its licence notice `LICENCE-ICT-FaceKit-MIT.txt` goes with it.
 
 ## Adding a face
 
-No constant of this man is in a shader: eyes, scale, tints, atlas places and strands come from the file or from the head's line.
-1. `ident.py`: another draw of identity shapes; `cuit.py` and `cheveux.py`: skin, beard and haircut.
-2. `livrer.py`: one entry in `YEUX` (where the eyes sit on that body) and one in `APPARENCE` (tints of skin, hair and beard, strand width).
-3. `A_TETE` in `paquet.ts`, then the fingerprints (`EMPREINTES=1`). Same topology rules and same programs; one `TetesHeros` per body, so at most two draw calls more per face seen.
-4. Several skins or hair colours on one face: write the tints per person in `poser` instead of the file's; the line has the room.
-Walkers: `tetePosee` tests the kind; levels, places (`TETES_MAX`, 48) and cost must be measured again first.
+No constant of a person is in a shader: eyes, scale, tints and atlas places come from the file or from the head's line.
+1. The person needs a pack body. `origine.py` reads its geometry and atlas; add its eye line to `OEIL`.
+2. `passants.py`: one entry in `VISAGES`, one in `IRIS`. The base mesh is wrapped on the original face, landmarks first; look at the lids, the mouth corners and the neck at 1 m.
+3. Fingerprints (`EMPREINTES=1`). No draw call, no program; about 151 KB of download and 100 KB of graphics memory.
+4. A necklace painted on the body's skin: add its atlas points to `COLLIER` and an edge margin to `MARGE`. The sculpted neck then stops above it and the body's own chest stays visible; look at it in the shade too, and on the woman player (f1's body).
+5. Several skins or hair colours on one face: the person's own tint (`chev`) already colours painted brows and beard.
+Passers' necks go matte and lose the warm ambient tint of the face from 5.5 to 11.5 cm below the eyes (blue channel of the shared relief, 0.76 to 1; the hero's stays under 0.76): the pack's body has neither, and the join showed orange against violet in the shade.
+Wholly invented ICT faces were tried first for pedestrians and dropped: orange, doll-like, below the originals (`PROGRESS.md`, "T1231").
 
 ## Limits
 
-- Only h1 has one; the woman player f1 keeps the pack head.
+- f2's neck keeps a faint, slightly paler sliver above the necklace at 0.6 m. The hair is the pack's, not redone.
+- Beyond 28 to 32 m, and in the standing crowd, people keep their old heads (T1232). Same face, hair and tones, so the person does not change.
+- Mouth corners at level 1 may show one darker pixel at the game camera.
 - The nose's shadow ignores expressions and what shades the head from outside; the brows and the hair keep the soft baked one.
 - Hair does not move with the wind or the run (B1640). Strands of a close head are drawn with alpha to coverage: they need the canvas's antialiasing.
 - Expressions stop where the head is about 30 px high. The tongue and the inside of the mouth are plain.
@@ -38,9 +47,9 @@ Walkers: `tetePosee` tests the kind; levels, places (`TETES_MAX`, 48) and cost m
 ## Files
 
 - `client/src/personnages/tete-fichier.ts` (reads the file, no rendering import), `client/src/personnages/tete-heros.ts` (levels, materials, strands, instances).
-- `tools/humans/tete/` (offline chain: `LISEZMOI.md`); `client/test/tete-commitee.ts` (reads the shipped files).
+- `tools/humans/tete/` (offline chain: `LISEZMOI.md`; `origine.py` and `passants.py` for the pedestrians); `client/test/tete-commitee.ts` (reads the shipped files).
 
 ## Checks
 
-- `npx vitest run test/tete-heros.test.ts` (no browser): file sound and within the triangle ceilings, cut or foreign file refused; the two sections of the nose follow the skin; levels and margins by 0.2 m steps; strands and expressions at zero before level 2; two faces share their programs, several heads one call, no shadow; only the player wears it, one head at every distance; expressions without a jump at 60 and 120 images a second, interrupted blow included.
-- `test/t298-chargement.test.ts` (load order, missing file), `test/paquet-empreintes.test.ts` (shipped bytes), `test/elague.test.ts` (program caps).
+- `npx vitest run test/tete-heros.test.ts` (no browser): file sound and within the triangle ceilings, cut or foreign file refused; the two sections of the nose follow the skin; levels and margins by 0.2 m steps; strands and expressions at zero before level 2; hero and pedestrians share their programs, eight faces one call, no shadow, the crush rule; kept hair never shares a triangle with hidden skin; player and pedestrian on one body each wear their own, at every distance; expressions without a jump at 60 and 120 images a second, interrupted blow included.
+- `test/t298-chargement.test.ts` (load order, each missing file, heads too slow, common files asked once), `test/premier-dessin.test.ts` (the real heads are born at load, no new state), `test/paquet-empreintes.test.ts` (shipped bytes), `test/elague.test.ts` (program caps).
