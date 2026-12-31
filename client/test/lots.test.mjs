@@ -7,7 +7,7 @@ import { api, lireDurees, lireDuPassage, MARGE, mediane, nomEssai, partage, rele
 
 const ICI = new URL('.', import.meta.url), FICHIERS = readdirSync(ICI, { recursive: true }).map(String).filter(f => /\.test\.\w+$/.test(f));
 const CI = readFileSync(new URL('../../.github/workflows/publication.yml', ICI), 'utf8');
-const N = +CI.match(/--lot=\$\{\{ matrix\.lot \}\}\/(\d+)/)[1];
+const MATRICE = CI.match(/^ +lot: \[([\d, ]+)\]$/m)[1].split(',').map(Number), N = MATRICE.length;
 
 describe('partage des essais en lots', () => {
   it('chaque fichier est dans un lot et un seul', () => {
@@ -22,8 +22,16 @@ describe('partage des essais en lots', () => {
     expect(Math.max(...t) - Math.min(...t)).toBeLessThanOrEqual(Math.max(...FICHIERS.map(f => VERSIONNEES[nomEssai(f)] ?? 0)));
     expect(Math.max(...t) / Math.min(...t)).toBeLessThan(1.1);
   });
-  it('GitHub lance tous les lots, de 1 à n', () => {
-    expect(CI.match(/lot: \[([\d, ]+)\]/)[1].split(',').map(Number)).toEqual(Array.from({ length: N }, (_, i) => i + 1));
+  it('GitHub lance tous les lots, de 1 à n, et partage en autant de lots qu\'il en lance', () => {
+    expect(MATRICE).toEqual(Array.from({ length: N }, (_, i) => i + 1));
+    // le diviseur est la longueur de la matrice elle-même : un nombre recopié pourrait s'en écarter, et des essais ne tourneraient nulle part
+    expect(CI.match(/--lot=(?:\$\{\{[^}]*\}\}|[^ ])*/g)).toEqual(['--lot=${{ matrix.lot }}/${{ strategy.job-total }}']);
+  });
+  it('un choix d\'essais, même petit, reste entier : chaque essai retenu dans un lot et un seul', () => {
+    for (const k of [0, 1, N - 1, N, N + 1, 96]) {
+      const choix = FICHIERS.slice(0, k);
+      expect(partage(choix, N).flatMap(l => l.fichiers).sort()).toEqual([...choix].sort());
+    }
   });
 });
 
