@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 23,
+  "version": 24,
   "constructeur": "partage",
   "releve": {
    "bbox": [
@@ -46,6 +46,7 @@
     960
    ],
    "clarte": 1.24,
+   "salete": true,
    "aire": [
     [
      -14.55,
@@ -1100,5 +1101,5 @@
    ]
   }
  },
- "sha256": "9d3405478959fd75b7cc820fcd0d91011499d78dd1caa5f95f73b61d1ac75a88"
+ "sha256": "3efaf0f5aaa9627d6cb10d92fb8f4e874135c6b0869a94d21cc1efacfa1093b6"
 }
