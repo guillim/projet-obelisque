@@ -23,13 +23,13 @@ export const PLATEAUX: readonly Plateau[] = [
   { x: -229.74, y: 1189.756, ca: 0.803441, sa: 0.595384, r: 125, hw: 36, rampeHw: 7.4, v0: 2.4, vHaut: 10.4, v1: 114, haut: 3.6 },
   // Gare de Pont-Cardinet (`cardinet` v1) : escalier/escalator du quai A (v 48..58) montant de +3,60 m vers la passerelle vitrée, le hall 1922 et le parvis rue Cardinet
   { x: -1560.0, y: 2033.6, ca: 0.365528, sa: 0.930801, r: 95, hw: 38, rampeHw: 2.6, v0: 48, vHaut: 58, v1: 84, haut: 3.6 },
-  // Foire des Tuileries (T1250) : l'escalier et le quai du grand huit, puis les deux marches de la grande roue (foire.test.ts les confronte à `QUAI`, `ROUE`)
+  // Foire des Tuileries (T1252) : l'escalier et le quai du grand huit, puis les deux marches de la grande roue (foire.test.ts les confronte à `QUAI`, `ROUE`)
   { x: 405.5, y: 135.6, ca: 1, sa: 0, r: 8, hw: 7.5, rampeHw: 1.7, v0: -1.43, vHaut: 0, v1: 1.6, haut: 1.45 },
   { x: 331, y: 145.6, ca: 1, sa: 0, r: 2, hw: 1.7, rampeHw: 1.7, v0: -0.73, vHaut: -0.2, v1: 0, haut: 0.36 },
 ];
 /** Étiquette du solide qui ferme le pied d'une surface pour qui ne peut pas y aller (promeneurs, circulation). */
 export const estPente = (tag: string): boolean => tag === 'zone-pyramide';
-/** Marches de bois (T1250) : le joueur à pied y monte ; pour les promeneurs, les voitures et les montures, c'est un obstacle. */
+/** Marches de bois (T1252) : le joueur à pied y monte ; pour les promeneurs, les voitures et les montures, c'est un obstacle. */
 export const estMarchable = (tag: string): boolean => tag === 'foire-marches' || estPente(tag);
 
 /** Au-delà (m), un saut de hauteur en un pas n'est pas une pente mais une paroi : on ne la monte pas. */

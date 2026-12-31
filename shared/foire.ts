@@ -133,7 +133,7 @@ const rect = (x0: number, x1: number, y0: number, y1: number, z: number, tag: st
 export function solidesFoire(): (BoxShape | { kind: 'circle'; x: number; y: number; r: number; tag: string; z: number })[] {
   const o: ReturnType<typeof solidesFoire> = [];
   o.push(rect(NOIR.x0, NOIR.x1, NOIR.y0, NOIR.y1, NOIR.z, 'foire-mur'), rect(BASSIN.x0, BASSIN.x1, BASSIN.y0, BASSIN.y1, BASSIN.z, 'foire'), rect(QUAI.x0, QUAI.x1, QUAI.y1, 139.7, QUAI.z, 'foire'));
-  // T1250 : on monte à pied sur le quai du grand huit par son escalier ; rambardes et bouts du quai arrêtent, les marches n'arrêtent que les autres
+  // T1252 : on monte à pied sur le quai du grand huit par son escalier ; rambardes et bouts du quai arrêtent, les marches n'arrêtent que les autres
   { const { x0, x1, y0, y1, z } = QUAI, xm = (x0 + x1) / 2, e = 0.06, m = 1.7;
     o.push(rect(x0, x1, y0, y1, z, 'foire-marches'), rect(xm - m, xm + m, y0 - 1.43, y0, z, 'foire-marches'));
     o.push(rect(x0, xm - m, y0, y0 + 2 * e, z + 0.95, 'foire'), rect(xm + m, x1, y0, y0 + 2 * e, z + 0.95, 'foire'), rect(x0, x0 + 2 * e, y0, y1, z + 0.95, 'foire'), rect(x1 - 2 * e, x1, y0, y1, z + 0.95, 'foire'));
