@@ -12454,4 +12454,8 @@ Règles, fichiers, essais, limites : `docs/domaines/jeu/levriers.md`. Ici, ce qu
 - **Caméra qui ne suit plus le joueur** : l'ouverture du décor devant lui faisait un trou dans le guichet ; `viserSujet(…, false)` la suspend.
 - **Classes d'une lettre** dans une feuille de style de page : elles attrapent celles du jeu (`.g`, `.m`). Préfixées `lv-`.
 - **Essai plus court** : la partie reprend sur l'esplanade (`obelisque.lieu`), en petite fenêtre pendant le chargement ; marcher depuis la place dépassait 100 s.
+- **Chiens refaits à la demande du propriétaire** (« mieux faits, des mouvements bien fluides ») : la première version emboîtait des volumes raides. Un corps d'une seule surface sur 29 os, des pieds posés qui ne glissent pas, le dos qui se plie et se tend.
+- **Les à-coups venaient de la course, pas des chiens** : vingt points par seconde lus en ligne droite changent la vitesse vingt fois par seconde. Une courbe, et l'œil ne voit plus rien.
+- **Un `SkinnedMesh` ne s'affiche pas dans le jeu** (rien, sans erreur) : `elague.ts` retire `USE_SKINNING` des programmes. Il s'affichait dans l'aperçu isolé : regarder dans le vrai jeu.
+- **Une caméra lissée sur une cible rapide traîne** de vitesse × durée du lissage : elle avance d'abord du déplacement de la cible, puis ne lisse que l'écart. À l'essai, avancer aussi `Date.now` : la course suit l'heure, pas les images.
 - Non fait : iPhone.

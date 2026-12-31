@@ -5,9 +5,9 @@ import * as THREE from 'three';
 import { BOITES, dansCycle, DISTANCE, ecrireCourse, ECURIE, etatChien, etatNeuf, HORAIRE, instantCycle, LICE_DEDANS, N_CHIENS, numeroCourse, rangees, RESULTAT, solidesLevriers, surPiste, T_LIGNE, tempsCourse, TOUR, type Course, type Etat } from '@shared/levriers';
 import { hypot } from '@shared/maths';
 import type { SolidShape } from '@shared/world';
-import { aboiement, clameurPublic, foulee, ouverture } from '../audio-levriers';
+import { aboiement, clameurPublic, foulee as bruitFoulee, ouverture } from '../audio-levriers';
 import { petard, tumble } from '../audio';
-import { CASAQUES, poseNeuve, type PoseChien } from '../decor/levrier';
+import { CASAQUES, foulee, poseNeuve, type PoseChien } from '../decor/levrier';
 import { GRAINS, monterCynodrome, poserBoites, SOL, type Cynodrome } from '../decor/levriers';
 import { completerZone } from '../zones/zones';
 import { heureCommune } from './horloge';
@@ -32,7 +32,7 @@ export const heureCourses = (): number => heureCommune() + decale;
 
 /** Écoute : 1 à l'écran des paris, sinon selon la distance. */
 let presse = 0; export const ecouter = (k: number): void => { presse = k; };
-const phases = new Float64Array(N_CHIENS), grainsV = new Float32Array(GRAINS * 8), teinte = new THREE.Color(), M = new THREE.Matrix4(), V = new THREE.Vector3(), E = new THREE.Vector3(), Q = new THREE.Quaternion(), EU = new THREE.Euler(), P = { x: 0, y: 0, h: 0 };
+const phases = Float64Array.from({ length: N_CHIENS }, (_, i) => i * 2.4), grainsV = new Float32Array(GRAINS * 8), teinte = new THREE.Color(), M = new THREE.Matrix4(), V = new THREE.Vector3(), E = new THREE.Vector3(), Q = new THREE.Quaternion(), EU = new THREE.Euler(), P = { x: 0, y: 0, h: 0 };
 // un grain : x, y, z, vitesse x, y, z, âge (négatif : libre), taille ; les confettis ont une taille négative
 grainsV.fill(-1); let prochain = 0, avantT = 0, cyAvant = 0;
 function grain(x: number, y: number, z: number, vx: number, vy: number, vz: number, taille: number, couleur: number): void {
@@ -53,25 +53,37 @@ function poserGrains(dt: number): void {
 /** Une gerbe de confettis au-dessus d'un point de la piste. */
 function confettis(s: number, lat: number): void { surPiste(s, lat, P); for (let i = 0; i < 26; i++) { const a = i * 2.4, v = 1 + (i % 5) * 0.8; grain(P.x, 1.6, -P.y, Math.cos(a) * v, 4 + (i % 4) * 0.9, Math.sin(a) * v, -0.075, CASAQUES[i % 10][0]); } }
 
-/** La pose d'un chien selon son état. `t` : heure continue. */
+/** Allure visée de chaque chien, sans douceur ; la pose affichée la rejoint. */
+const vues = Array.from({ length: N_CHIENS }, poseNeuve), vus = new Float64Array(N_CHIENS), Q2 = { x: 0, y: 0, h: 0 };
+/** Rejoint `b` en gros en `tau` secondes, sans à-coup. */
+const vers = (a: number, b: number, dt: number, tau: number): number => a + (b - a) * (1 - Math.exp(-dt / tau));
+const doux = (x: number): number => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (6 * x - 15) + 10));
+/** La pose d'un chien selon son état. `t` : heure continue ; `dt` : le temps de la course, ralenti à l'arrivée. */
 function poser(c: number, e: Etat, p: PoseChien, t: number, dt: number): void {
-  surPiste(e.s, e.lat, P); const demi = Math.cos(e.tourne) < 0 ? -1 : 1; p.x = P.x; p.z = -P.y; p.y = SOL; p.h = P.h + e.tourne; p.visible = e.allure !== 'cache';
-  p.roulis = p.mou = p.assiette = p.assis = p.pipi = p.nez = 0; p.tete = 0; p.galop = 0; p.pas = 0; p.queue = 0; void demi;
-  // la foulée avance avec le sol parcouru : 4,6 m par foulée au galop, 0,9 m au pas
-  const g = Math.max(0, Math.min(1, (e.v - 3) / 5)); phases[c] += dt * e.v / (4.6 * g + 0.9 * (1 - g)) * 2 * Math.PI; if (phases[c] > 1e4) phases[c] -= 1e4 - (1e4 % (2 * Math.PI)); p.phase = phases[c];
-  if (e.allure === 'galop') { p.galop = g; p.pas = 1 - g; }
-  else if (e.allure === 'pas') { p.pas = 1; p.queue = Math.sin(t * 6 + c) * 0.7; p.tete = 0.35 * Math.sin(t * 0.7 + c * 1.9); p.nez = 0.08 * Math.sin(t * 0.5 + c); }
-  else if (e.allure === 'boite') { p.queue = Math.sin(t * 9 + c) * 0.5; p.tete = 0.1 * Math.sin(t * 1.3 + c); p.nez = -0.12; p.y = SOL + Math.max(0, Math.sin(t * 5 + c * 2.7) - 0.93) * 0.5; }
-  else if (e.allure === 'arret') { p.queue = Math.sin(t * 11 + c); p.tete = 0.5 * Math.sin(t * 0.9 + c * 2); }
-  else if (e.allure === 'pipi') { const k = Math.min(1, (e.u - 0.6) / 0.35, (2.9 - e.u) / 0.3); p.pipi = k; p.tete = -0.7 * k + 0.15 * Math.sin(t * 2); p.nez = 0.12 * k; }
-  else if (e.allure === 'assis') { const k = Math.min(1, (e.u - 0.7) / 0.35, (2.7 - e.u) / 0.35); p.assis = k * k * (3 - 2 * k); p.tete = 0.6 * Math.sin((e.u - 0.7) * 2.2); p.nez = 0.3 * k; p.queue = Math.sin(t * 10) * 0.8; }
+  const b = vues[c], x0 = p.x, z0 = p.z, etait = p.visible; surPiste(e.s, e.lat, P); p.x = P.x; p.z = -P.y; p.y = SOL; p.visible = e.allure !== 'cache';
+  // le cap suit le chemin parcouru : la courbe de la piste et les écarts pour doubler
+  let cap = P.h; if (Math.abs(e.v) > 0.5 || Math.abs(e.cote) > 0.2) { surPiste(e.s + Math.max(2.5, Math.abs(e.v)) * 0.05, e.lat + e.cote * 0.05, Q2); cap = Math.atan2(Q2.y - P.y, Q2.x - P.x); }
+  let dh = cap - P.h; dh -= Math.round(dh / (2 * Math.PI)) * 2 * Math.PI; const hPiste = P.h; surPiste(e.s + 2, e.lat, Q2); let virage = Q2.h - hPiste; virage -= Math.round(virage / (2 * Math.PI)) * 2 * Math.PI;
+  b.roulis = b.mou = b.assiette = b.assis = b.pipi = b.nez = b.tete = b.queue = 0; p.y = SOL;
+  const v = Math.abs(e.v), g = doux((v - 2.2) / 5.5); b.galop = g; b.pas = Math.min(1, v / 0.8) * (1 - g); b.gueule = 0.25 + 0.6 * g; b.pench = Math.max(-0.22, Math.min(0.22, -virage / 2 * v * v / 9.81 * 0.45));
+  if (e.allure === 'pas') { b.queue = Math.sin(t * 6 + c) * 0.7; b.tete = 0.35 * Math.sin(t * 0.7 + c * 1.9); b.nez = 0.08 * Math.sin(t * 0.5 + c); }
+  else if (e.allure === 'boite') { b.queue = Math.sin(t * 9 + c) * 0.5; b.tete = 0.1 * Math.sin(t * 1.3 + c); b.nez = -0.12; const s = (t * 0.8 + c * 0.37) % 1.7; p.y = SOL + (s < 0.3 ? 0.05 * Math.sin(Math.PI * s / 0.3) ** 2 : 0); }
+  else if (e.allure === 'arret') { b.queue = Math.sin(t * 9 + c); b.tete = 0.5 * Math.sin(t * 0.9 + c * 2); }
+  else if (e.allure === 'pipi') { const k = doux(Math.min((e.u - 0.6) / 0.5, (2.95 - e.u) / 0.45)); b.pipi = k; b.tete = -0.7 * k + 0.15 * Math.sin(t * 2); b.nez = 0.12 * k; }
+  else if (e.allure === 'assis') { b.assis = doux(Math.min((e.u - 0.7) / 0.5, (2.75 - e.u) / 0.5)); b.tete = 0.6 * Math.sin((e.u - 0.7) * 2.2); b.nez = 0.3 * b.assis; b.queue = Math.sin(t * 9) * 0.8; }
   else if (e.allure === 'chute') {
-    // deux tonneaux dans la poussière, une seconde sur le dos à agiter les pattes, puis debout
-    const u = e.u, r = u < 1 ? u : 1, roule = r * r * (3 - 2 * r) * 3 * Math.PI; p.galop = u < 0.15 ? 1 - u / 0.15 : u > 1.9 ? Math.min(1, (u - 1.9) / 0.5) : 0; p.mou = u < 0.15 ? u / 0.15 : u < 1.55 ? 1 : Math.max(0, 1 - (u - 1.55) / 0.3);
-    p.roulis = u < 1.35 ? roule : 3 * Math.PI + Math.PI * Math.min(1, (u - 1.35) / 0.3); p.y = SOL + (u < 1 ? 0.5 * Math.abs(Math.sin(u * 2 * Math.PI)) * (1 - u) : 0); if (u > 1 && u < 1.4) p.phase = t * 22;
+    // un tonneau et demi dans la poussière, un instant sur le dos à agiter les pattes, puis un demi-tour et debout
+    const u = e.u; b.mou = u < 1.4 ? doux(u / 0.25) : doux((1.95 - u) / 0.5); b.roulis = (3 * doux(u / 1.05) + doux((u - 1.35) / 0.5)) * Math.PI; p.y = SOL + (u < 1 ? 0.45 * Math.sin(u * 2 * Math.PI) ** 2 * (1 - u) : 0); b.gueule = 0.9;
   }
-  for (let i = 0; i < piste.course!.incidents.length; i++) { const x = piste.course!.incidents[i]; if (x.quoi === 'trebuche' && x.chien === c && piste.t > x.t0 && piste.t < x.t1) p.assiette = -0.42 * Math.sin(Math.PI * (piste.t - x.t0) / 1.1); }
+  for (let i = 0; i < piste.course!.incidents.length; i++) { const x = piste.course!.incidents[i]; if (x.quoi === 'trebuche' && x.chien === c && piste.t > x.t0 && piste.t < x.t1) b.assiette = -0.36 * Math.sin(Math.PI * (piste.t - x.t0) / 1.1) ** 2; }
+  // un chien qui paraît, ou l'heure qui saute : la pose est prise d'un coup ; sinon chaque part de l'allure est rejointe en douceur
+  const neuf = !etait || hypot(p.x - x0, p.z - z0) > 2.5, d = neuf ? 1e3 : dt; vus[c] = vers(vus[c], v, d, 0.08);
+  p.galop = vers(p.galop, b.galop, d, 0.16); p.pas = vers(p.pas, b.pas, d, 0.13); p.tete = vers(p.tete, b.tete, d, 0.16); p.nez = vers(p.nez, b.nez, d, 0.16); p.queue = vers(p.queue, b.queue, d, 0.06); p.gueule = vers(p.gueule, b.gueule, d, 0.2); p.pench = vers(p.pench, b.pench, d, 0.25);
+  p.assis = vers(p.assis, b.assis, d, 0.05); p.pipi = vers(p.pipi, b.pipi, d, 0.05); p.mou = vers(p.mou, b.mou, d, 0.04); p.assiette = b.assiette; p.roulis = b.roulis; cotes[c] = vers(cotes[c], dh, d, 0.07); p.h = hPiste + cotes[c] + e.tourne;
+  // la foulée avance avec le sol parcouru : le pied posé ne glisse pas
+  phases[c] += dt * (vus[c] / foulee(p.galop) * 2 * Math.PI * (1 - p.mou) + 13 * p.mou); if (phases[c] > 1e4) phases[c] -= Math.floor(1e4 / (2 * Math.PI)) * 2 * Math.PI; p.phase = phases[c];
 }
+const cotes = new Float64Array(N_CHIENS);
 
 /** Chaque image, l'esplanade ouverte : écrit la course, pose les chiens, fait le bruit. */
 export function imageLevriers(dt: number): void {
@@ -100,7 +112,7 @@ function sonner(k: Course, cy: number, t: number): void {
   surPiste(piste.etats[piste.rang[0]].s, 3, P); const ouie = presse || Math.max(0, 1 - hypot(P.x - walker.x, P.y - walker.y) / 75) * 0.8, passe = (x: number): boolean => cyAvant < x && cy >= x && cy - cyAvant < 1;
   if (passe(HORAIRE.depart)) { ouverture(); aboiement(ouie, 1); aboiement(ouie * 0.8, 1.3, 0.12); aboiement(ouie * 0.7, 0.8, 0.3); }
   if (cy < HORAIRE.depart && Math.floor(cy / 3.7) !== Math.floor(cyAvant / 3.7)) aboiement(ouie * 0.5, 0.8 + (Math.floor(cy * 7) % 5) * 0.14);
-  if (t > 0 && t < T_LIGNE + 1 && Math.floor(t * 6.4) !== Math.floor(tempsCourse(cyAvant) * 6.4)) foulee(ouie * 0.8);
+  if (t > 0 && t < T_LIGNE + 1 && Math.floor(t * 6.4) !== Math.floor(tempsCourse(cyAvant) * 6.4)) bruitFoulee(ouie * 0.8);
   for (let i = 0; i < k.incidents.length; i++) { const x = k.incidents[i]; if (passe(instantCycle(x.t0 + 0.1))) { if (x.quoi === 'chute') tumble(0.7 * ouie, 0.1); else aboiement(ouie, 1.2); } }
   const v = k.arrivee[0]; for (let i = 0; i < 3; i++) if (passe(FIN + 3.2 + i * 1.5)) { petard(0.35 * ouie); confettis(piste.etats[v].s, piste.etats[v].lat); if (!i) aboiement(ouie, 1.05); }
   clameurPublic(ouie * (cy < HORAIRE.depart || t > T_LIGNE + 7 ? 0 : t < T_LIGNE - 5 ? 0.35 : t < T_LIGNE + 2.5 ? 1 : 0.6)); cyAvant = cy;

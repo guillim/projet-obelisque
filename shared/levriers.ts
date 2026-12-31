@@ -221,7 +221,7 @@ export function ecrireCourse(n: number): Course {
       s[c * PAS + i] = q;
     }
   }
-  placer(s, lat, inc);
+  placer(s, lat, inc); adoucir(lat);
   return { n, partants: l, arrivee: a, s, lat, temps, incidents, moments: raconter(s, a, temps, incidents, photo), photo };
 }
 /** Mètres courus après la ligne : le chien ralentit et s'arrête avant le chenil (à `CHENIL.s`), les derniers plus tôt. */
@@ -252,6 +252,11 @@ function placer(s: Float32Array, lat: Float32Array, inc: readonly (Incident | nu
     }
   }
 }
+/** L'écart à la lice, moyenné sur un quart de seconde : on se décale, on ne sursaute pas. */
+function adoucir(lat: Float32Array): void {
+  const F = [0.23, 0.2, 0.125, 0.045, 0.015], l = new Float32Array(PAS);
+  for (let c = 0; c < N_CHIENS; c++) { const o = c * PAS; for (let i = 0; i < PAS; i++) { let v = F[0] * lat[o + i]; for (let k = 1; k < 5; k++) v += F[k] * (lat[o + Math.max(0, i - k)] + lat[o + Math.min(PAS - 1, i + k)]); l[i] = v; } lat.set(l, o); }
+}
 /** Écart à la lice de la boîte `c`. */
 export const ligneBoite = (c: number): number => 0.55 + 0.65 * c;
 
@@ -280,18 +285,22 @@ export function instantCycle(t: number): number { return HORAIRE.depart + (t < T
 export const RESULTAT = instantCycle(T_LIGNE + 2.4);
 
 export type Allure = 'cache' | 'pas' | 'boite' | 'galop' | 'chute' | 'pipi' | 'assis' | 'arret';
-export interface Etat { s: number; lat: number; /** Vitesse le long de la piste (m/s). */ v: number; /** Cap ajouté à celui de la piste (rad). */ tourne: number; allure: Allure; /** Secondes depuis le début de la bêtise. */ u: number }
-export const etatNeuf = (): Etat => ({ s: 0, lat: 0, v: 0, tourne: 0, allure: 'cache', u: 0 });
+export interface Etat { s: number; lat: number; /** Vitesse le long de la piste (m/s). */ v: number; /** Vitesse en travers, vers la lice du dehors (m/s). */ cote: number; /** Cap ajouté à celui de la piste (rad). */ tourne: number; allure: Allure; /** Secondes depuis le début de la bêtise. */ u: number }
+export const etatNeuf = (): Etat => ({ s: 0, lat: 0, v: 0, cote: 0, tourne: 0, allure: 'cache', u: 0 });
 /** Boîtes de départ, en abscisse de l'anneau : `DISTANCE` avant l'arrivée. */
 export const BOITES = -DISTANCE;
-const lire = (t: Float32Array, c: number, x: number): number => { const i = Math.min(PAS - 2, Math.floor(x)), k = Math.min(1, x - i), o = c * PAS + i; return t[o] + (t[o + 1] - t[o]) * k; };
+// entre deux pas, une courbe (B-spline : place, vitesse et accélération sans saut), pas un segment : lu en ligne droite, le chien avançait par à-coups, vingt par seconde
+const P0 = (t: Float32Array, o: number, i: number): number => t[o + (i < 0 ? 0 : i > PAS - 1 ? PAS - 1 : i)];
+const lire = (t: Float32Array, c: number, x: number): number => { const i = Math.floor(x), k = x - i, o = c * PAS, a = P0(t, o, i - 1), b = P0(t, o, i), d = P0(t, o, i + 1), e = P0(t, o, i + 2), k2 = k * k, k3 = k2 * k; return (a * (1 - 3 * k + 3 * k2 - k3) + b * (4 - 6 * k2 + 3 * k3) + d * (1 + 3 * k + 3 * k2 - 3 * k3) + e * k3) / 6; };
+/** La pente de la même courbe, par seconde. */
+const vite = (t: Float32Array, c: number, x: number): number => { const i = Math.floor(x), k = x - i, o = c * PAS, a = P0(t, o, i - 1), b = P0(t, o, i), d = P0(t, o, i + 1), e = P0(t, o, i + 2), k2 = k * k; return (a * (-1 + 2 * k - k2) + b * (-4 * k + 3 * k2) + d * (1 + 2 * k - 3 * k2) + e * k2) * HZ / 2; };
 // du chenil aux boîtes, dans le sens de la course
 const DEFILE = (() => { let d = (BOITES - CHENIL.s) % TOUR; while (d < 0) d += TOUR; return d; })();
 /** Les boîtes gênent la piste au deuxième passage : 0 en travers de la piste, 1 rangées à l'intérieur de l'anneau. */
 export const rangees = (cy: number): number => { const t = cy - HORAIRE.depart; return t < 0 ? 1 - doux((cy - 1) / 5) : doux((t - 2.2) / 4.5); };
 /** Où est le chien `c` à `cy` s du cycle : défilé, boîte, course, retour au chenil. Rien n'est alloué. */
 export function etatChien(k: Course, c: number, cy: number, o: Etat): Etat {
-  o.tourne = 0; o.u = 0;
+  o.tourne = 0; o.u = 0; o.cote = 0;
   if (cy < HORAIRE.depart) {
     // en file, à 2,2 m l'un de l'autre, puis chacun rejoint sa boîte
     const v = 1.8, tArr = HORAIRE.defile - 8 + c * 1.3, D = DEFILE, q = D - (tArr - cy) * v, l = ligneBoite(c);
@@ -300,7 +309,7 @@ export function etatChien(k: Course, c: number, cy: number, o: Etat): Etat {
     const e = doux((q - D + 9) / 7); o.s = BOITES - D + q; o.lat = 3.2 + 0.35 * sin(c * 2.1 + cy * 0.5) * (1 - e) + (l - 3.2) * e; o.v = v; o.allure = 'pas'; return o;
   }
   const t = tempsCourse(cy), x = Math.max(0, Math.min(PAS - 1, t * HZ)); o.s = BOITES + lire(k.s, c, x); o.lat = lire(k.lat, c, x);
-  o.v = (lire(k.s, c, Math.min(PAS - 1, x + 1)) - lire(k.s, c, Math.max(0, x - 1))) * HZ / (Math.min(PAS - 1, x + 1) - Math.max(0, x - 1));
+  o.v = vite(k.s, c, x); o.cote = vite(k.lat, c, x);
   o.allure = o.v < 0.25 ? 'arret' : 'galop';
   for (let i = 0; i < k.incidents.length; i++) {
     const y = k.incidents[i]; if (y.chien !== c || t < y.t0 || t > y.t1) continue; const u = t - y.t0; o.u = u;
@@ -309,8 +318,8 @@ export function etatChien(k: Course, c: number, cy: number, o: Etat): Etat {
   }
   // la fête finie, tout le monde rentre au chenil en trottinant
   if (cy > HORAIRE.retour) {
-    const d = cy - HORAIRE.retour, but = CHENIL.s, reste = but - o.s, p = Math.max(0, d - c * 0.1) * 11;
-    if (p > 0) { if (p >= reste) { o.s = but; o.lat = 3.2; o.v = 0; o.allure = 'cache'; } else { o.s += p; o.v = 11; o.allure = 'galop'; o.lat += (3.2 - o.lat) * Math.min(1, p / 12); } }
+    const d = cy - HORAIRE.retour, but = CHENIL.s, reste = but - o.s, q = Math.max(0, d - c * 0.1), p = 10.5 * (q - 0.8 * (1 - exp(-q / 0.8)));
+    if (p > 0) { if (p >= reste) { o.s = but; o.lat = 3.2; o.v = 0; o.allure = 'cache'; } else { o.s += p; o.v = 10.5 * (1 - exp(-q / 0.8)); o.allure = 'galop'; o.lat += (3.2 - o.lat) * Math.min(1, p / 12); } }
   }
   return o;
 }

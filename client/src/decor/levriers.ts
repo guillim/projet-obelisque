@@ -24,7 +24,7 @@ function sable(): THREE.BufferGeometry {
   const p: number[] = [], n: number[] = [], c: number[] = [], ix: number[] = [], col = new THREE.Color(), LATS = [LICE_DEDANS - 0.25, 0.1, 1.6, 3.2, 4.8, 6.4, LICE_DEHORS + 0.25], K = 132;
   for (let i = 0; i <= K; i++) for (let j = 0; j < LATS.length; j++) {
     surAnneau(i / K * TOUR, LATS[j], p0); p.push(p0.x, SOL, -p0.y); n.push(0, 1, 0);
-    // au milieu, la couleur exacte des ombres peintes sous les chiens ; aux bords, l'herbe mord un peu
+    // aux bords, l'herbe mord un peu
     col.setHex(SABLE).multiplyScalar(j === 0 || j === LATS.length - 1 ? 0.72 : 1); c.push(col.r, col.g, col.b);
   }
   const m = LATS.length; for (let i = 0; i < K; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = a + m; ix.push(a, a + 1, b, a + 1, b + 1, b); }

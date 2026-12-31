@@ -15,23 +15,27 @@ One race every 100 s, the same for everybody (`HORAIRE`, from the wall clock): p
 - **Purse** (`obelisque.levriers.1`): 200 to start, stakes 10, 50, 100 or all, five bets per race; under 10 with no bet running, 100 are given. Bets settle once, by race number, even after a reload.
 - **`shared/levriers.ts` is pure and deterministic**: two phones see the same race with no server message.
 - **TV direction** (`levriers-vue.ts`, `choisirPlan`): boxes, side, front, high, incident, line, winner; VUE rides behind my dog. The view-opening rule is off while the TV is on (`viserSujet(…, false)`).
+- **A dog is one skin over a skeleton of 29 bones**, sculpted once at mount (`sculpture`), posed by `animer`: a planted foot stays where it is (the phase advances with the ground covered, `foulee`), the back folds and stretches, each part of the gait is joined gently. Never set a pose value in one step: go through `vers`.
+- **The run is read as a curve** (`lire`, a B-spline), not point to point: at 20 points a second a straight reading jerks. The camera rolls with the pack and only catches up its offsets; both advance on the race clock, never on the frame.
+- The game strips Three.js's own skeleton code from its shaders (`elague.ts`): a `SkinnedMesh` shows nothing. The dogs carry theirs (`squelette`), one row of a texture per dog.
 - The decor hangs on the place `esplanade` through `completerZone`; it lives and leaves with it. Its solids are `solidesLevriers()`: no rail crosses the track.
 - Names, dogs and the counter clerk are invented. A new name: no brand, no real person, funny, readable by a child.
 
 ## Files
 
 - `shared/levriers.ts` (track, stable, odds, draw, written run, clock, solids)
-- `client/src/decor/levrier.ts` (the ten dogs in one mesh, numbered vests, the sausage lure), `client/src/decor/levriers.ts` (track, rails, arch, kennel, counter, board, boxes)
+- `client/src/decor/levrier.ts` (the ten dogs in one mesh and one draw call: sculpture, bones, gaits, coats, numbered vests, the sausage lure), `client/src/decor/levriers.ts` (track, rails, arch, kennel, counter, board, boxes)
 - `client/src/jeu/levriers.ts` (the race at each frame), `jeu/levriers-bourse.ts` (purse), `jeu/levriers-vue.ts` (screens, commentary, cameras), `jeu/actions/levriers.ts`, `client/src/audio-levriers.ts`
 
 ## Checks
 
 - `client/test/levriers.test.ts`: odds against 60,000 draws, order kept, suspense, incidents, no dog out of the track or through another, no jump over the 100 s, solids off the track, purse.
+- `client/test/levriers-chien.test.ts`: skin on its surface, planted feet within 2 cm, no bone that jumps, no jerk in the run read at 60 images a second.
 - `client/test/levriers.mjs` (step `levriers`): the real buttons, two bets paid, the next race, control given back, budgets. `COURSE=<number>` picks a race, an argument `47,53,60.5` the seconds photographed (`qa/levriers/`).
 
 ## Cost
 
-Against the esplanade without the track (`ab-zones.mjs esplanade`, 6 pairs, software renderer): frame time −23.5 % at the counter (it hides the lawn), +1.3 % on the lawn, −1.3 % in the alley; 4 to 11 draw calls and about 31,000 triangles more, dogs included. In a race: 52 draw calls, 133,000 triangles at most.
+Against the esplanade without the track (`ab-zones.mjs esplanade`, 6 pairs, software renderer): frame time −23.5 % at the counter (it hides the lawn), +1.3 % on the lawn, −1.3 % in the alley; 4 to 11 draw calls and about 31,000 triangles more, dogs included. In a race: 48 draw calls, 171,000 triangles at most (the dogs: one call, 49,000).
 
 ## Known limits
 
