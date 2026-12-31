@@ -14,9 +14,9 @@ const chaines = t => [...t.matchAll(/'([^']+)'/g)].map(m => m[1]);
 // nouvelle doit être ajoutée ici et à la liste plus bas, sinon rien n'est publié
 // T1070 : les feuilles fines des platanes, un nom entier écrit dans zones.ts ; relu là, il suit un changement de numéro
 const feuilles = trouve(src('zones/zones.ts'), /fetch\('(tex\/feuilles-\d+\.txt)'/, 'tex/feuilles-<n>.txt');
-const FORMES = [feuilles, '${HD_VERSION}-${mat}-${carte}${EXT}', '${CIEL_VERSION}-ciel.jpg', '${PROCHES_VERSION}-manifeste.txt', '${prefixe(m)}-${m.nom}-${s}', '${TENUE_VERSION}-${m.nom}-tenue.txt'];
+const FORMES = [feuilles, '${HD_VERSION}-${mat}-${carte}${EXT}', '${CIEL_VERSION}-ciel.jpg', '${PROCHES_VERSION}-manifeste.txt', '${prefixe(m)}-${m.nom}-${s}', '${TENUE_VERSION}-${m.nom}-tenue.txt', '${TETE_VERSION}-${m.nom}-${s}'];
 // suffixes et extensions, pas des noms entiers
-const MORCEAUX = ['.txt', '.ktx2', '.ktx2.txt', 'geo.txt', 'c.ktx2.txt', 'n.ktx2.txt', 'r.ktx2.txt'];
+const MORCEAUX = ['.txt', '.ktx2', '.ktx2.txt', 'geo.txt', 'c.ktx2.txt', 'n.ktx2.txt', 'r.ktx2.txt', 'tete.txt', 'tete-c.ktx2.txt', 'tete-n.ktx2.txt'];
 // la liste d'empreintes (T120) cite les fichiers des personnes sans les demander : contrôlée plus bas, elle doit dire exactement les mêmes
 const EMPREINTES = path.join('personnages', 'paquet-empreintes.ts');
 const inconnus = [];
@@ -40,6 +40,9 @@ const manifeste = `tex/${v}-manifeste.txt`;
 const lus = fs.existsSync(path.join(DIST, manifeste)) ? JSON.parse(fs.readFileSync(path.join(DIST, manifeste), 'utf8')).modeles : [], modeles = lus.map(m => `${m.v ?? v}-${m.nom}`);
 // T1161 : la tenue en tissu des modèles que portent les joueurs, facultative en jeu mais toujours publiée
 const vTenue = trouve(paquet, /TENUE_VERSION = '(\w+)'/, 'TENUE_VERSION'), tenues = lus.filter(m => m.joueurs.length).map(m => `tex/${vTenue}-${m.nom}-tenue.txt`);
+// T1230 : la tête sculptée des modèles qui en ont une, facultative de même
+const vTete = trouve(paquet, /TETE_VERSION = '(\w+)'/, 'TETE_VERSION'), aTete = chaines(trouve(paquet, /const A_TETE = \[([^\]]+)\]/, 'A_TETE')), sTete = chaines(trouve(paquet, /SUFFIXES_TETE = \[([^\]]+)\]/, 'SUFFIXES_TETE'));
+const tetes = lus.filter(m => m.joueurs.length && aTete.includes(m.nom)).flatMap(m => sTete.map(s => `tex/${vTete}-${m.nom}-${s}`));
 // la notice de licence accompagne les personnes, le code ne la demande pas
 // T190 : un paquet par lieu (sa fiche, tools/lieux/<nom>/fiche.json), récupéré à l'approche ; sans lui la sortie reste fermée
 const LIEUX = path.join(CLIENT, '..', 'tools', 'lieux');
@@ -52,9 +55,9 @@ const zones = fs.readdirSync(LIEUX).filter(n => fs.existsSync(path.join(LIEUX, n
 });
 if (!zones.length) { console.error('publication : aucune fiche de lieu dans tools/lieux'); process.exit(1); }
 // T317 : version.txt accompagne toujours la page, avec la même version qu'elle
-const liste = ['index.html', 'version.txt', ...photos, ciel, feuilles, manifeste, ...modeles.flatMap(m => suffixes.map(s => `tex/${m}-${s}`)), ...tenues, 'tex/LICENCE-Rocketbox-MIT.txt', ...zones, ...metiers];
+const liste = ['index.html', 'version.txt', ...photos, ciel, feuilles, manifeste, ...modeles.flatMap(m => suffixes.map(s => `tex/${m}-${s}`)), ...tenues, ...tetes, 'tex/LICENCE-Rocketbox-MIT.txt', 'tex/LICENCE-ICT-FaceKit-MIT.txt', ...zones, ...metiers];
 
-const cites = [...src(EMPREINTES).matchAll(/^\s*'([^']+)':/gm)].map(m => `tex/${m[1]}`), personnes = [...modeles.flatMap(m => suffixes.map(s => `tex/${m}-${s}`)), ...tenues];
+const cites = [...src(EMPREINTES).matchAll(/^\s*'([^']+)':/gm)].map(m => `tex/${m[1]}`), personnes = [...modeles.flatMap(m => suffixes.map(s => `tex/${m}-${s}`)), ...tenues, ...tetes];
 const ecart = [...cites.filter(f => !personnes.includes(f)), ...personnes.filter(f => !cites.includes(f))];
 if (modeles.length && ecart.length) { console.error(`publication : ${EMPREINTES} et les fichiers des personnes ne disent pas la même chose : ${ecart.join(' ')}`); process.exit(1); }
 

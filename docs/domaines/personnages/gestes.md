@@ -17,7 +17,7 @@ Wave, dance, head turn, phone, crêpe bite and serving arm, selfie, balloon, fac
 - **Selfie from the wheel** (T129, B120; `selfie.ts`): no new pose field, `poseEmote` turns `E_SELFIE` into `Pose.selfie` from the pure rule `selfieEtape` (`shared/emote.ts`). Anything that takes the body stops it for good while the bubble stays (`selfiePris`); refused, bubble only, with a crêpe or the bat in hand. The box is drawn for the slots of `mainsSelfie`. The arm's weight goes through a smooth step, not an exponential; a selfie whose body is not posed for `SELFIE_ABSENT_MS` is over; the bubble rises 0.4 m with the arm (`bulleHaut`). The arm comes down in 0.25 s for a hug or a received gesture, 0.17 s for a strike given (T241). The bubble shader takes columns and rows from the atlas.
 - **What is held is in the drawn hand:** `people.hand()` (`rendu.md`). The fingers do not hold (no finger bones).
 - **Balloon** (`ballon.ts`): the hanging pose; a body that hangs has no heading of its own and blocks stance, braking, gaze and gestures.
-- **Face** (`visage.ts`): blinks, expressions and gaze of the fallback profiles; eyes' angle capped at 0.32 rad for the shader. Pack bodies have no gaze or expression (`paquet.md`).
+- **Face** (`visage.ts`): blinks, expressions and gaze of the fallback profiles; eyes' angle capped at 0.32 rad for the shader. Pack bodies have no gaze or expression (`paquet.md`), except the player's sculpted head, which reads the four moods of `mine`, the blink and the gaze from here (T1230, `tete.md`).
 
 ## Limits
 
@@ -36,6 +36,7 @@ Wave, dance, head turn, phone, crêpe bite and serving arm, selfie, balloon, fac
 - `personnages/telephone.ts` (T125: phone held in front of the chest, bowed head)
 - `personnages/foule-telephone.ts` (T241: who in the ambient crowd holds a phone or takes selfies, when, which baked loop, and the list of phone boxes drawn by `crepes.ts`)
 - `personnages/crepe.ts` (T125, B38: bite of the held crêpe, vendor's serving arm) and `personnages/deux-os.ts` (T125: `brasDroit`, right arm to a point by two bones on the rest skeleton; not a layer)
+- `personnages/reaction.ts` and `personnages/empoignade.ts` (T1231, T1230: visible reactions of the body, hands gripping the other's shoulders; rules, limits and checks in `docs/domaines/comportements/reactions.md`)
 - `personnages/emote.ts` (T119: wave and dance with the emotes) and `personnages/regard.ts` (T119: neck and head towards the person looked at)
 
 ## Checks
