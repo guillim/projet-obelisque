@@ -1,14 +1,25 @@
 // Rame banlieue visitable à pied (voie 2 de `lazare`, PR 2) : 3 voitures « boa » à intérieur complet, portes coulissantes
 // animées et voyants d'état. Tout en couleurs de sommets sur les matériaux existants (`vcFlat`, 0 nouveau programme shader).
 import * as THREE from 'three';
-import { LAZARE_O, PORTES_Y, RAME_V2, lazareMonde } from '@shared/train';
+import { LAZARE_O, PORTES_Y, RAME_V2, type RepereGare } from '@shared/train';
 import { R, Tas, type V } from './foire-geo';
 import { vcFlat } from './outils';
+
+export interface OptionsRame {
+  nomZone?: string;
+  o?: RepereGare;
+  xVoie?: number;
+  y0?: number;
+  zPlancher?: number;
+  zToit?: number;
+  zRail?: number;
+  portesY?: readonly number[];
+}
 
 export interface RameDecors {
   mailles: THREE.Mesh[];
   mobiles: THREE.Mesh[];
-  /** Caisse + intérieur + bogies + cabine (fixe à quai en PR 2, déplacée en PR 3). */
+  /** Caisse + intérieur + bogies + cabine. */
   caisse: THREE.Mesh;
   /** Trois vantaux sud des doubles portes coulissantes côté quai. */
   vantauxSud: THREE.Mesh;
@@ -42,38 +53,36 @@ const GIROUETTE_AMBRE = 0xfcce4e;
 const PHARE_BLANC = 0xfff8e0;
 const FEU_ROUGE = 0xe03430;
 
-/** Convertit un point local `(lx, ly, z)` de `lazare` vers le repère du rendu `(x, z, -y)` centré sur l'origine monde. */
-function pt(lx: number, ly: number, z: number): V {
-  const { x, y } = lazareMonde(lx, ly);
-  return R(x, y, z);
-}
-
-/** Vecteurs unitaires du repère local de `lazare` dans le repère du rendu `(x, z, -y)`. */
-const UX: V = [LAZARE_O.ca, 0, -LAZARE_O.sa];
-const UY: V = [-LAZARE_O.sa, 0, -LAZARE_O.ca];
 const UZ: V = [0, 1, 0];
 const mul = (v: V, k: number): V => [v[0] * k, v[1] * k, v[2] * k];
 
-/** Boîte alignée sur le repère local de `lazare`, de `[x0..x1] × [y0..y1] × [z0..z1]`. */
-function blocLocal(t: Tas, x0: number, y0: number, x1: number, y1: number, z0: number, z1: number, hex: number, dessous = true): void {
-  if (x1 - x0 <= 0.002 || y1 - y0 <= 0.002 || z1 - z0 <= 0.002) return;
-  const c = pt((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-  t.boite(c, mul(UX, (x1 - x0) / 2), mul(UZ, (z1 - z0) / 2), mul(UY, (y1 - y0) / 2), hex, dessous);
-}
+/** Construit la géométrie complète de la rame visitable (caisse + intérieur + vantaux + voyants) dans la gare demandée. */
+export function* monterRame(opt?: OptionsRame): Generator<void, RameDecors, void> {
+  const nomZone = opt?.nomZone ?? 'lazare';
+  const o = opt?.o ?? LAZARE_O;
+  const xVoie = opt?.xVoie ?? RAME_V2.xVoie;
+  const y0 = opt?.y0 ?? RAME_V2.y0;
+  const zPlancher = opt?.zPlancher ?? RAME_V2.zPlancher;
+  const zToit = opt?.zToit ?? RAME_V2.zToit;
+  const zRail = opt?.zRail ?? RAME_V2.zRail;
+  const portesY = opt?.portesY ?? PORTES_Y;
+  const { longueur, hw, epParoi, voitures, soufflet, porteDemi } = RAME_V2;
 
-/** Construit un pilier/barre verticale inox dans le repère local de `lazare`. */
-function barreV(t: Tas, lx: number, ly: number, z0: number, z1: number, r = 0.025, hex = INOX): void {
-  t.tube(pt(lx, ly, z0), pt(lx, ly, z1), r, hex, 6);
-}
+  const UX: V = [o.ca, 0, -o.sa];
+  const UY: V = [-o.sa, 0, -o.ca];
+  const pt = (lx: number, ly: number, z: number): V => R(o.x + lx * o.ca - ly * o.sa, o.y + lx * o.sa + ly * o.ca, z);
+  const blocLocal = (t: Tas, x0: number, yA: number, x1: number, yB: number, z0: number, z1: number, hex: number, dessous = true): void => {
+    if (x1 - x0 <= 0.002 || yB - yA <= 0.002 || z1 - z0 <= 0.002) return;
+    const c = pt((x0 + x1) / 2, (yA + yB) / 2, (z0 + z1) / 2);
+    t.boite(c, mul(UX, (x1 - x0) / 2), mul(UZ, (z1 - z0) / 2), mul(UY, (yB - yA) / 2), hex, dessous);
+  };
+  const barreV = (t: Tas, lx: number, ly: number, z0: number, z1: number, r = 0.025, hex = INOX): void => {
+    t.tube(pt(lx, ly, z0), pt(lx, ly, z1), r, hex, 6);
+  };
+  const barreH = (t: Tas, x0: number, yA: number, z0: number, x1: number, yB: number, z1: number, r = 0.022, hex = INOX): void => {
+    t.tube(pt(x0, yA, z0), pt(x1, yB, z1), r, hex, 5);
+  };
 
-/** Construit une main courante horizontale dans le repère local de `lazare`. */
-function barreH(t: Tas, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, r = 0.022, hex = INOX): void {
-  t.tube(pt(x0, y0, z0), pt(x1, y1, z1), r, hex, 5);
-}
-
-/** Construit la géométrie complète de la rame visitable (caisse + intérieur + vantaux + voyants). */
-export function* monterRame(): Generator<void, RameDecors, void> {
-  const { xVoie, y0, longueur, hw, epParoi, zPlancher, zToit, zRail, voitures, soufflet, porteDemi } = RAME_V2;
   const y1 = y0 + longueur;
   const xO = xVoie - hw;
   const xE = xVoie + hw;
@@ -117,7 +126,7 @@ export function* monterRame(): Generator<void, RameDecors, void> {
   for (let k = 0; k < voitures; k++) {
     const ya = y0 + k * (lVoit + soufflet);
     const yb = ya + lVoit;
-    const yp = PORTES_Y[k];
+    const yp = portesY[k];
     const pA = yp - porteDemi;
     const pB = yp + porteDemi;
 
@@ -222,7 +231,7 @@ export function* monterRame(): Generator<void, RameDecors, void> {
   // 7) Vantaux coulissants des 3 doubles portes côté quai (2 maillages mobiles : sud et nord)
   const sudTas = new Tas();
   const nordTas = new Tas();
-  for (const yp of PORTES_Y) {
+  for (const yp of portesY) {
     // Vantail sud : [yp - porteDemi .. yp - 0.02]
     blocLocal(sudTas, xO - 0.03, yp - porteDemi + 0.01, xO + 0.06, yp - 0.02, zPlancher + 0.04, zPorteH - 0.02, PORTE_GRIS);
     blocLocal(sudTas, xO - 0.04, yp - porteDemi + 0.02, xO - 0.025, yp - 0.03, zBande0, zBande1, BANDE_AZUR, false);
@@ -235,7 +244,7 @@ export function* monterRame(): Generator<void, RameDecors, void> {
 
   // 8) Voyants lumineux au-dessus des 3 portes (côté extérieur quai + côté intérieur)
   const voyTas = new Tas();
-  for (const yp of PORTES_Y) {
+  for (const yp of portesY) {
     blocLocal(voyTas, xO - 0.04, yp - 0.18, xOi + 0.03, yp + 0.18, zPorteH + 0.06, zPorteH + 0.18, 0xffffff, false);
   }
 
@@ -247,10 +256,10 @@ export function* monterRame(): Generator<void, RameDecors, void> {
   const vantauxNord = new THREE.Mesh(nordTas.geo(), vcFlat);
   const voyants = new THREE.Mesh(voyTas.geo(), matVoyants);
 
-  caisse.name = 'zone-lazare-train-caisse';
-  vantauxSud.name = 'zone-lazare-train-portes-sud';
-  vantauxNord.name = 'zone-lazare-train-portes-nord';
-  voyants.name = 'zone-lazare-train-voyants';
+  caisse.name = `zone-${nomZone}-train-caisse`;
+  vantauxSud.name = `zone-${nomZone}-train-portes-sud`;
+  vantauxNord.name = `zone-${nomZone}-train-portes-nord`;
+  voyants.name = `zone-${nomZone}-train-voyants`;
 
   for (const o of [caisse, vantauxSud, vantauxNord, voyants]) {
     o.matrixAutoUpdate = false;

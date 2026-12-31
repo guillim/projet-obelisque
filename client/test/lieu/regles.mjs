@@ -1,5 +1,5 @@
 // T361 : contrôle d'acceptation d'un lieu, le même pour toute zone de `ZONES`, sans navigateur. Utilisé par `test/lieu-banc.mjs`
-// (joué par `lieu-1` à `lieu-3.test.mjs`, dans `--fast`) et par `node test/lieu.mjs <nom>`. Chaque règle rend { ok, mesure, valeur, points, aide } ; `valeur` se compare aux
+// (joué par `lieu-1` à `lieu-10.test.mjs`, dans `--fast`) et par `node test/lieu.mjs <nom>`. Chaque règle rend { ok, mesure, valeur, points, aide } ; `valeur` se compare aux
 // exceptions connues (`exceptions.mjs`), plus grand étant pire.
 import { staticGap } from '@shared/world';
 import { ANNEXE, boiteAire, coupePres, PRES, ZONES } from '@shared/zones';
@@ -16,6 +16,8 @@ import { BAS, baseDe, CORPS, dessiner, EAUX, GENOU, grille, HORS_JEU, marcher, m
 // les plafonds sont ceux des deux zones acceptées (37 ; 19 et 11), arrondis au-dessus
 export const PLAFONDS = { octets: 2_097_152, gzip: 1_600_000, triangles: 60_000, appels: 40, textures: 24 * 1024 * 1024, coupe: 40, masse: 20 };
 /** Attributs de sommet des géométries de la place par matériau de base : un maillage qui diffère lie un programme de plus. */
+// T822 : l'appareil de la pierre des quais part de `aLocal`, comme sur la place (`decor/fusion.ts`) ; un paquet qui ne l'a pas n'a aucun joint
+const JOINTS = { 't111-quai': 'aLocal:3 color:3 normal:3 position:3' };
 const ATTRIBUTS = { sol: 'normal:3 position:3 uv:2', bordure: 'aK:2 normal:3 position:3', peinture: 'aP:4 aQ:4 color:4 normal:3 position:3', 't38-vitres': 'aFen:4 normal:3 position:3 uv:2',
   vcFlat: 'color:3 normal:3 position:3', vcFlatP: 'color:3 normal:3 position:3', 'vcFlat-efface': 'color:3 normal:3 position:3', 'bois-arbre': 'color:3 normal:3 position:3', ajoure: 'color:3 normal:3 position:3 uv:2',
   // B886 : grilles et garde-corps, sur la matière de la grille du jardin (decor/bords.ts)
@@ -179,7 +181,7 @@ function materiauxFaux(paquet) {
   const faux = [], tex = new Set(paquet.tex.map(t => t.nom));
   for (const m of paquet.mats) { if (!ATTRIBUTS[m.base]) faux.push(`base ${m.base} inconnue`); for (const n of Object.values(m.tex)) if (!tex.has(n)) faux.push(`texture ${n} absente`); }
   for (const m of paquet.mailles) { const a = Object.keys(m.att).sort().map(n => `${n}:${m.att[n].t}`).join(' '), base = baseDe(paquet, m.mat);
-    if (a !== ATTRIBUTS[base]) faux.push(`${m.nom} (${base}) : attributs ${a}`); }
+    if (a !== ATTRIBUTS[base] && a !== JOINTS[base]) faux.push(`${m.nom} (${base}) : attributs ${a}`); }
   return faux;
 }
 function materiaux(k) {
@@ -188,7 +190,7 @@ function materiaux(k) {
 }
 
 // ---------------------------------------------------------------- caméra
-/** Poses tous les 2 m et huit caps : la caméra à pied du jeu (`jeu/rendu.ts` : `camDist` derrière, `camHeight`) puis `glisseMur`. */
+/** Poses tous les 2 m et huit caps : la caméra à pied du jeu (`jeu/rendu.ts` : `camDist` derrière, `camHeight` ; sans le décalage d'épaule de T1120, 0,3 m, qu'un mur annule) puis `glisseMur`. */
 function camera(k) {
   const { G, g, d, cat, monde } = k, z = { aire: monde.sim.aire, cat }, out = [0, 0];
   const dedans = (x, y) => profondeur(cat, x, y) <= 0 || z.aire.some(b => dansBoite(b, x, y)) && !cat.murs?.some(b => dansBoite(b, x, y));
@@ -203,7 +205,7 @@ function camera(k) {
       let px = x - cx * foot.camDist, py = y - cy * foot.camDist;
       (k.glisse ?? glisseMur)(z, px, py, cx, cy, out); px += out[0]; py += out[1]; poses++;
       // T572, T573 : contre un palais au milieu du lieu, elle longe le mur et monte (`jeu/camera-mur.ts`)
-      const cam = { x: px, y: foot.camHeight, z: -py }, court = !cat.pietons && tenirCamera(suivi(), monde.statics, TAGS_PALAIS, z.aire, false, cam, { x: x + cx * 2, y: 1.5, z: -(y + cy * 2) }, x, y, cx, cy, 1);
+      const cam = { x: px, y: foot.camHeight, z: -py }, court = !cat.pietons && tenirCamera(suivi(), monde.statics, TAGS_PALAIS, z.aire, false, cam, { x: x + cx * 2, y: foot.camVise, z: -(y + cy * 2) }, x, y, cx, cy, 1, foot.camVise);
       px = cam.x; py = -cam.z;
       if (!court && Math.hypot(px - x, py - y) < PRES_MIN - 1e-6) pres.push(pt(x, y, `cap ${h * 45}, caméra à ${arrondi(Math.hypot(px - x, py - y))} m`));
       // de la place derrière soi (le segment est dans l'aire) : la caméra doit y être aussi

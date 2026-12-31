@@ -1,0 +1,51 @@
+# Network: the relay and what each action sends (`server/index.ts`, `shared/proto.ts`, `jeu/reseau.ts`)
+
+The square's single room, who owns which state, the message of each action, when to raise `PROTO`. Joining, cuts and the server's guards: `docs/domaines/reseau/lien.md`. Size of what is sent: `docs/domaines/reseau/debit.md`. Places beyond the square: `docs/domaines/reseau/lieux.md`.
+
+## Rules in force
+
+- **Client-authoritative, tiny relay.** Each phone simulates its own player; the `ws` server relays snapshots at 15 Hz (`SEND_HZ`), pages draw the others 130 ms late (longer for far players, T180). The server only sanity-checks movement and owns the shared state: cars, AI traffic, tag, hug, hit relay, knocked props, balloons, damage. Not cheat-proof, fine for friends. No Colyseus.
+- **One square of 48, no host (T180).** `MAX_PLAYERS` 48, one room; the 49th gets `non` `complet` and plays solo. No player is host: whoever leaves, in any state, only frees what he held; after a restart the pages call back and meet again. 48 distinct spawns (`spawnPoint`, number modulo 48; never the same residue for two present players).
+- **`PROTO` (T156)** goes in `hello` and `welcome`; a mismatch gets `non` `version` and the page asks to reload. **Raise it** only when a page and a server of different ages would misbehave: a field or message one side needs and the other does not send, a changed meaning, unit or bound, a changed rule of `shared/` that both apply (spawns, car slots, traffic, damage, reach, delays). **Not** for an optional field or message an old peer can ignore: the server is redeployed by hand, so the published page is newer than it for an unknown time and every change must work both ways. It is still 1.
+- **Each side owns its part (T433):** the page computes its own start place from its number, the server announces where the cars are and the page follows (on the first snapshot free cars jump there, `rejoint` in `jeu/reseau.ts`). That is why spawns and parking slots could move without a `PROTO` bump. `depart.test.ts` checks the 48 places against an old and a new server.
+- **The furniture list never moves:** knockable objects are named by rank on the wire, so `makeProps()` gives the same list on both sides; it is drawn around a frozen copy of the old start places (`DEGAGES`, `world.ts`).
+- **Car crashes (`boom`, `deg`; T64, T66, T67).** The phone that simulates a crash announces `boom {a, b, x, y, v}` (speed rounded to 0.1 m/s before grading), shows it at once; the server owns the damage: it checks (ready; at the wheel or out of it for less than 3 s; within 14 m; a burst of 8 then one per 0.25 s, `BOOM_CD_NET`, every announcement counted), decides the wrecks, relays `boom … e` to the others and `deg` to all. A refused announcement gets the server's `deg` back. The same pair again within 1 s (`BOOM_DOUBLON`) is one crash seen by two phones; the 2.5 s pair delay (`BOOM_CD`) is held by the phones only. Between two players' cars one phone announces: the one driving into the other, or the lower-numbered car when the shares are within 15 %; the other waits 0.5 s for the relay. A relayed `boom` is always shown, unless the phone showed that pair itself within the last second; it also carries the struck side of each car.
+- **A car held by another player stays still for the local simulation;** its velocity travels in `st` and the snapshot (`vx`, `vy`, at the wheel only, clamped to ±90 m/s, absent = 0) and only grades crashes (`rapproche` in `jeu/pas.ts`, measured on copies). The server stops relaying it once that player's last `st` is older than `ST_FRAIS_MS` (450 ms). A driver thrown out of a wreck sends `release` like any exit.
+- **Local damage (22 Dec).** `deg` entries are `[rank, hits, broken]` (`shared/dommages.ts`); `obst {i, g, lx, ly, v}` for an obstacle, `batte {i, h}` for the swing, `coup {i, x, y}` for the strike 0.24 s later. The server redoes the same deterministic computation and sends back what it holds.
+- **Loop, roll, wheelie, slopes (23 Dec, T594).** The driver's `st` carries `cz`, `cp` only when not zero (the server clamps `cz` to 0..17 and appends them after the speed, so an ordinary snapshot does not grow). A roll-over is an `obst` of kind 3 relayed as `roule`; the wheelie sends its angle in `cp` with `cz` 0. On a slope each phone reads height, pitch and roll from the position; a walker or ride on a slope sends `fy = 0, z = 0` (the server refuses hits above its reach).
+- **Climbing (T56b).** Feet height travels in `st.fy`; the gesture is one `grimpe` at its start and one with `mv` 0 at its end, read on both sides by the same `lireGrimpe` (bounds, on foot, within 5 m, one start per 0.2 s), relayed with `from` and replayed with the 130 ms of the positions; a peer that does not know the type ignores it. Without a balloon granted in the last 40 s, `fy` is clamped to 2.3 m.
+- **Kick scooters (T326):** no message; a rider sends `st.fy` = `FY_TROTT` and each phone deduces which parked scooter left (`docs/domaines/jeu/montures.md`).
+- **Hug (T76).** The phone that hugs sends its state just before the request; the server joins to the relayed `hug {from, to, x, y, x2, y2}` the positions it holds, and each phone derives its goal from those numbers alone (`hugGoalNet`, `shared/hug.ts`). A pedestrian hugging a player is announced at its place (`hugPlace`).
+- **Scuffles between passers-by (T401):** `rixe {i, j, s, x, y, u, v}`, checked (ranks, `i` within 60 m of the sender, `j` within 10 m of it, one a minute per player) and relayed; rules in `docs/domaines/comportements/actions.md`.
+- **Taking a parked car (T300):** no server change; the page claims a spare slot with `claim {re: true}` and the others recognise a spare car at the exact pose of a parked place (6 cm, `suivre`).
+- **Not relayed, local to each phone:** standing stances (T73: drawn from the network id and the wall clock, `Pose.cle`, `Pose.heure`), pedestrians, concert spectators, crêpes, crowd reactions, the Christmas world (the others see an ordinary walker; cars another player drives are left alone there).
+- **`multi` must pass before any deployment (T9, T86):** it runs at a merge only when `server/`, `shared/proto.ts`, `shared/instantane.ts`, `net.ts`, `jeu/reseau.ts` or `multi.mjs` change, not in `--profond`, and only after the owner's yes (rendering test). It starts and stops its own server: never kill `server.mjs` processes globally, only one you started, by its PID.
+
+## Limits
+
+- A refused crash has already been shown on its phone, fireball included; at the edge of the 15 % band both phones, or neither, may announce; a relayed crash is shown ahead of the remote cars drawn 130 ms late.
+- Stances agree only as far as the phones' clocks do.
+- Parked cars (T300): a late joiner sees the parked car still in place and a second grey car driving; two takers within a few hundred ms get two copies; a proper shared state needs the place kept in the slot (B630).
+- Another player falling off a porch shows on the ground at once (a walker's height on a slope has no field).
+- An old page open during a redeploy starts at its old place; a late joiner misses a climb or scuffle in progress.
+- A change to actions or cars can break `multi` unnoticed until the next `--only=multi`: neither the `shared/` action rules nor the client senders pull it at a merge (accepted).
+- After a restart a car taken from traffic may come back with another paint; in the Christmas world AI traffic is parked on that phone only.
+- Loop and roll: server and page must be updated together. Never tried between real phones.
+
+## Files
+
+- `server/` — `index.ts` (the square, relay and game checks).
+- `shared/proto.ts` (constants, spawns, coins, message limits) and `jeu/reseau.ts` (remote players sampled, remote-held cars).
+
+## Checks
+
+One line per test; what each proves in full: `histoire/relais.md`, "Checks".
+
+- `test/gestes.test.mjs` (T211, real server): packed gestures read back equal to the JSON, size limits, who gets JSON, frame or nothing, the far player still told who holds whom; a cap of 50 asked for still refuses the 49th; the author or the target of a takedown leaving in its middle; the partner no longer at full rate once it is over; a driver silent for too long loses his car. `test/etiquette.test.ts` …
+- `test/diffusion.test.ts` (T180): thresholds without flicker, frames of 47 players read back value for value, `net.ts` replays a player through rate changes without jump or stop, 48 free spawn places, labels and detail for the nearest. `test/departs.test.mjs` (T180): the first player leaves (cut or closed) driving, being the tag, mid-hug or holding a balloon, then the second; two pages meet again after a restart.
+- Since T86 (23 Dec, no server deployed) `multi` runs at a merge only when the multiplayer code itself changes (`server/`, `shared/proto.ts`, `shared/instantane.ts`, `net.ts`, `jeu/reseau.ts`, `multi.mjs`), and not in `--profond`. A change to actions or cars can break it unnoticed until the next `--only=multi`; it must pass before any deployment (T9). Neither the `shared/` action rules the server validates with …
+- `MULTI_PORT=<free port> node test/multi.mjs` with a timeout (port defaults to 2599; builders in parallel worktrees each pick their own): 91 checks expected on 24 Dec (T67: +17, crashes seen by three phones: two drivers in one crash, a free car hit off-centre, a pile-up, the same grade, damage and number of fireballs everywhere, without and with 120 ms of delay on the driver's phone) … Also: `server.mjs`.
+- In vitest: `relais.test.mjs` and `relais-prise.test.ts` run Node clients against the real server (see `tests.md`). `relais.test.mjs` checks the positions joined to the relayed hug; `hug-ligne.test.ts` (T76) plays two phones and a server without a browser, 105 games with speeds from 0 to 6.2 m/s, delays up to 60 ms each way and jitter: both players within 2 mm of the hold's distance, on the server's axis …
+- Steps listed elsewhere that also cover this domain (`npm run check -- --only=…`; what a change pulls at a merge is in `client/test/impact.mjs`): `demarrage`, `emote`, `accueil` (joining, no-server message), and `server` (build).
+
+History, measurements and replaced versions: `histoire/relais.md` (search it, do not read it whole).

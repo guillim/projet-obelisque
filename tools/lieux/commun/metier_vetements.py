@@ -412,16 +412,18 @@ PIECES = {
     'miroir': miroir, 'cabine-sable': cabine('c-sable', 'mur'), 'cabine-verte': cabine('c-vert', 'c-noyer'), 'cabine-corail': cabine('c-corail', 'c-laque'), 'pouf-terre': pouf('c-terre'), 'pouf-vert': pouf('c-vert'),
     'etagere-claire': etagere('mur', [[('maille', 0.22), (('c-camel', 'c-sable'), 0.17), ('c-blanc', 0.11)], [('c-rose', 0.17), ('c-gris', 0.22)], [('coton', 0.16), (('c-sauge', 'c-vert'), 0.22), ('c-sable', 0.11)], [(('c-bordeaux', 'c-terre'), 0.16), ('maille', 0.11)]]),
     'etagere-noyer': etagere('c-noyer', [[('denim', 0.27), ('denim', 0.21), ('c-noir', 0.16)], [('c-marine', 0.21), (('c-gris', 'drap'), 0.22), ('c-camel', 0.16)], [('coton', 0.16), ('c-ciel', 0.22), ('coton', 0.11)], [(('c-bordeaux', 'c-marine'), 0.16), ('c-vert', 0.11), ('c-camel', 0.16)]]),
-    'etagere-vive': etagere('c-laque', [[('denim', 0.27), ('c-canard', 0.16), ('denim', 0.21)], [('c-corail', 0.22), ('c-moutarde', 0.16), ('c-ciel', 0.22)], [('raye', 0.16), (('c-lilas', 'c-rose'), 0.22), ('c-blanc', 0.11)], [('c-canard', 0.16), ('c-corail', 0.11), ('c-moutarde', 0.2)]]),
+    'etagere-vive': etagere('c-laque', [[('denim', 0.27), ('c-canard', 0.16), ('denim', 0.21)], [('c-corail', 0.22), ('c-moutarde', 0.16), ('c-ciel', 0.22)], [('raye', 0.16), (('c-rose', 'c-lilas'), 0.22), ('c-blanc', 0.11)], [('c-canard', 0.16), ('c-corail', 0.11), ('c-moutarde', 0.2)]]),
     'spots': spots, 'suspension-laiton': suspension('laiton'), 'suspension-noire': suspension('c-noir', 0.2), 'suspension-corail': suspension('c-corail', 0.2)}
 # la boutique modèle, 8,4 m : (pièce, s, d, z), et un angle en degrés s'il y a lieu ; toutes les pièces y sont, c'est là que leur lumière est cuite
+SIEGES = {'pouf-terre': None, 'pouf-vert': None}  # la sonde : de quel côté on s'y assoit, à 0° ; None : sans dossier
+MURALES = ('cabine-sable', 'cabine-verte', 'cabine-corail', 'etagere-claire', 'etagere-noyer', 'etagere-vive')  # la sonde : le dos au mur
 MODELE = [
-    *[(n, 0.6 + 0.68 * k, -0.5, VITRINE) for k, n in enumerate(('mannequin-robe', 'mannequin-manteau', 'mannequin-jupe', 'mannequin-costume', 'mannequin-maille', 'mannequin-jean', 'buste-maille'))], ('buste-enfant-robe', 7.05, -0.45, VITRINE), ('buste-enfant-salopette', 7.5, -0.5, VITRINE), ('buste-enfant-cire', 7.95, -0.45, VITRINE),
-    ('portant-robes', 1.0, -1.45, SOL, 12), ('portant-vestes', 2.75, -1.45, SOL, -10), ('portant-couleurs', 1.1, -2.2, SOL), ('portant-enfant', 2.7, -2.2, SOL),
-    ('table-chene', 4.55, -1.5, SOL), ('pile-mailles', 4.15, -1.42, TABLE, 6), ('pile-sombre', 4.6, -1.45, TABLE, -5), ('chemises-blanches', 5.0, -1.4, TABLE, 4), ('table-blanche', 6.3, -1.5, SOL), ('pile-vive', 5.95, -1.42, TABLE), ('pile-jeans', 6.35, -1.45, TABLE, 5), ('chemises-bleues', 6.7, -1.4, TABLE),
-    ('sac-cuir', 0.95, -0.24, VITRINE), ('sac-noir', 1.62, -0.24, VITRINE), ('sac-vif', 2.3, -0.24, VITRINE), ('escarpins', 2.98, -0.24, VITRINE, 20), ('souliers', 3.65, -0.26, VITRINE, -20), ('tennis', 4.33, -0.24, VITRINE), ('bottines-enfant', 7.28, -0.22, VITRINE), ('chapeau-paille', 5.0, -0.28, VITRINE), ('chapeau-feutre', 7.5, -1.9, COMPTOIR), ('sacs-papier', 7.95, -1.85, COMPTOIR), ('caisse', 7.2, -1.9, COMPTOIR),
-    ('gradin-chene', 5.35, -0.32, VITRINE), ('cube-corail', 5.75, -0.32, VITRINE), ('cube-blanc', 6.2, -0.35, VITRINE), ('cube-canard', 6.62, -0.3, VITRINE), ('miroir', 5.35, -2.5, SOL, 8), ('cabine-sable', 4.3, -PROF + 0.02, SOL), ('cabine-verte', 3.2, -PROF + 0.02, SOL), ('cabine-corail', 6.4, -PROF + 0.02, SOL), ('pouf-terre', 3.6, -1.9, SOL), ('pouf-vert', 5.45, -1.9, SOL),
-    ('etagere-claire', 0.07, -1.3, SOL, 90), ('etagere-noyer', 0.07, -2.35, SOL, 90), ('etagere-vive', L - 0.07, -1.0, SOL, -90), *[('spots', s, -0.95, HAUT - 0.01) for s in (1.2, 3.4, 5.6, 7.4)], ('suspension-laiton', 4.6, -1.5, 2.15), ('suspension-noire', 6.3, -1.5, 2.15), ('suspension-corail', 7.6, -1.9, 2.15)]
+    *[(n, 0.6 + 0.68 * k, -0.5, VITRINE) for k, n in enumerate(('mannequin-robe', 'mannequin-manteau', 'mannequin-jupe', 'mannequin-costume', 'mannequin-maille', 'mannequin-jean', 'buste-maille'))], ('buste-enfant-robe', 7.07, -0.45, VITRINE), ('buste-enfant-salopette', 7.38, -0.8, VITRINE), ('buste-enfant-cire', 7.73, -0.45, VITRINE),
+    ('portant-robes', 1.17, -1.45, SOL, 12), ('portant-vestes', 2.75, -1.45, SOL, -10), ('portant-couleurs', 1.25, -2.2, SOL), ('portant-enfant', 2.7, -2.2, SOL),
+    ('table-chene', 4.55, -1.5, SOL), ('pile-mailles', 4.15, -1.42, TABLE, 6), ('pile-sombre', 4.6, -1.45, TABLE, -5), ('chemises-blanches', 5.0, -1.4, TABLE, 4), ('table-blanche', 6.12, -1.5, SOL), ('pile-vive', 5.77, -1.42, TABLE), ('pile-jeans', 6.17, -1.45, TABLE, 5), ('chemises-bleues', 6.52, -1.4, TABLE),
+    ('sac-cuir', 0.95, -0.24, VITRINE), ('sac-noir', 1.62, -0.24, VITRINE), ('sac-vif', 2.3, -0.24, VITRINE), ('escarpins', 2.98, -0.24, VITRINE, 20), ('souliers', 3.65, -0.26, VITRINE, -20), ('tennis', 4.33, -0.24, VITRINE), ('bottines-enfant', 7.28, -0.22, VITRINE), ('chapeau-paille', 5.04, -0.72, VITRINE), ('chapeau-feutre', 7.57, -1.87, COMPTOIR), ('sacs-papier', 8.03, -1.85, COMPTOIR), ('caisse', 7.09, -1.9, COMPTOIR),
+    ('gradin-chene', 5.42, -0.32, VITRINE), ('cube-corail', 5.7, -0.73, VITRINE), ('cube-blanc', 6.19, -0.32, VITRINE), ('cube-canard', 6.615, -0.3, VITRINE), ('miroir', 5.35, -2.5, SOL, 8), ('cabine-sable', 4.3, -PROF + 0.02, SOL), ('cabine-verte', 3.2, -PROF + 0.02, SOL), ('cabine-corail', 6.4, -PROF + 0.02, SOL), ('pouf-terre', 3.6, -1.9, SOL), ('pouf-vert', 5.45, -2.1, SOL),
+    ('etagere-claire', 0.07, -1.3, SOL, 90), ('etagere-noyer', 0.07, -2.35, SOL, 90), ('etagere-vive', L - 0.07, -1.0, SOL, -90), *[('spots', s, -0.95, HAUT - 0.01) for s in (1.2, 3.4, 5.6, 7.4)], ('suspension-laiton', 4.6, -1.5, 2.15), ('suspension-noire', 6.12, -1.5, 2.15), ('suspension-corail', 7.6, -1.9, 2.15)]
 
 
 # ---------------------------------------------------------------- l'adresse
@@ -447,7 +449,7 @@ def poser(A, liste):
     """Les pièces de l'adresse : [(nom, s, d, z)], et un angle en degrés s'il y a lieu (positif : tournée vers la droite, vue de la rue)."""
     for nom, *pose in liste:
         with A.dedans(nom, (*pose, 0)[:4]): PIECES[nom](A)
-SALLE = dict(panneaux=('niches', 'robes', None, 'chemises'), estrades=((0.2, 5.45), (5.45, 8.2)), comptoir=(6.8, 8.2))
+SALLE = dict(panneaux=('niches', 'robes', None, 'chemises'), estrades=((0.45, 5.45), (5.45, 7.95)), comptoir=(6.8, 8.2))
 
 
 def modele():
@@ -464,11 +466,11 @@ def modele():
 DEMOS = {
     'etroite': dict(largeur=4.5, porte=(3.2, 4.3), salle=dict(panneaux=('chemises', 'costumes'), estrades=((0.2, 3.05),), mur='c-sauge', meuble='c-noyer', comptoir=(0.35, 1.55)), pieces=[      # chemisier, tailleur
         ('mannequin-costume', 0.65, -0.48, VITRINE, 8), ('mannequin-maille', 2.6, -0.52, VITRINE, -14), ('gradin-chene', 1.65, -0.42, VITRINE), ('chemises-blanches', 1.65, -0.42, VITRINE + 0.42, 5), ('souliers', 1.2, -0.28, VITRINE, 25), ('chemises-bleues', 2.08, -0.3, VITRINE, -8),
-        ('portant-vestes', 2.75, -1.75, SOL, -12), ('caisse', 0.95, -1.95, COMPTOIR), ('etagere-noyer', 4.43, -1.9, SOL, -90), ('chapeau-feutre', 1.38, -1.9, COMPTOIR), ('suspension-laiton', 1.65, -1.0, 2.15), ('spots', 0.95, -0.95, HAUT - 0.01), ('spots', 2.6, -0.95, HAUT - 0.01)]),
-    'large': dict(largeur=11.0, porte=(4.9, 6.1), salle=dict(panneaux=('couleurs', 'robes', None, None, 'niches', None), estrades=((0.2, 4.7), (6.3, 10.8)), comptoir=(5.0, 6.4), mur='mur', meuble='c-laque', estrade='chene', tapis=(1.4, 3.9, -2.5, -1.1, 'c-ciel')),      # décontracté et enfant
+        ('portant-vestes', 2.75, -1.75, SOL, -12), ('caisse', 0.78, -1.95, COMPTOIR), ('etagere-noyer', 4.43, -1.9, SOL, -90), ('chapeau-feutre', 1.37, -1.88, COMPTOIR), ('suspension-laiton', 1.65, -1.0, 2.15), ('spots', 0.95, -0.95, HAUT - 0.01), ('spots', 2.6, -0.95, HAUT - 0.01)]),
+    'large': dict(largeur=11.0, porte=(4.9, 6.1), salle=dict(panneaux=('couleurs', 'robes', None, 'chemises', 'niches', None), estrades=((0.2, 4.7), (6.3, 10.8)), comptoir=(5.0, 6.4), mur='mur', meuble='c-laque', estrade='chene', tapis=(1.4, 3.9, -2.5, -1.1, 'c-ciel')),      # décontracté et enfant
         lampes=[*LAMPES, (9.0, -1.5, 2.6, 1.2), (10.2, -1.5, 2.6, 1.0), (9.2, -0.25, 2.6, 0.9), (10.4, -0.25, 2.6, 0.7), (9.4, -2.35, 2.7, 0.9)], pieces=[
         ('mannequin-jean', 0.8, -0.5, VITRINE, 10), ('cube-corail', 1.6, -0.4, VITRINE), ('buste-enfant-salopette', 2.3, -0.45, VITRINE, -10), ('buste-enfant-robe', 3.0, -0.55, VITRINE, 12), ('bottines-enfant', 1.6, -0.36, VITRINE + 0.3, 15), ('mannequin-robe', 4.05, -0.5, VITRINE, -12),
         ('buste-enfant-cire', 6.95, -0.45, VITRINE, 14), ('cube-canard', 7.55, -0.45, VITRINE), ('sac-vif', 7.55, -0.42, VITRINE + 0.44, -8), ('buste-maille', 9.95, -0.5, VITRINE, -14),
         ('portant-couleurs', 8.7, -1.55, SOL, -8), ('table-blanche', 3.3, -1.7, SOL), ('pile-vive', 2.95, -1.62, TABLE, 4), ('pile-jeans', 3.4, -1.65, TABLE, -6),
-        ('cabine-corail', 5.48, -PROF + 0.02, SOL), ('caisse', 5.7, -1.95, COMPTOIR), ('suspension-corail', 3.3, -1.6, 2.15), ('spots', 9.0, -0.95, HAUT - 0.01), ('miroir', 9.9, -2.55, SOL, -6)]),
+        ('cabine-corail', 4.42, -PROF + 0.02, SOL), ('caisse', 5.7, -1.95, COMPTOIR), ('suspension-corail', 3.3, -1.6, 2.15), ('spots', 9.0, -0.95, HAUT - 0.01), ('miroir', 9.9, -2.55, SOL, -6)]),
 }

@@ -18,15 +18,15 @@ import { look } from '../input';
 import { cadreAuto, suivreVite, cadrePied, cam, car as carCfg, foot } from '../tuning';
 import { net } from '../net';
 import { conducteurCirculation, conducteurPartagee } from '../cars-conducteur';
-import { COIN_MAX_S } from '@shared/traffic';
+import { COIN_MAX_S, voieDe } from '@shared/traffic';
 import { fonduBout } from '../cars-bouts';
 import { ai, AI_N, aiColor, aiModel, allCarStates, balloonFx, balloons, camera, cars, carSrc, coins, concertView, crepes, crepeView, fleet, fleetColors, fleetModels, fx, goals, meBody, minds, parked, PED_N, peds, pedSt, people, renderer, scene, shown, SLOT_ME, SLOT_PED, tagMarker, vie, walker, world, wPrev, pedVus, specShown, ambShown, me, myProfile } from './monde';
 import { peindreGarees } from './garees';
 import { imageVieZone } from './vie-zones';
 import { ecarterDuMur } from './camera-mur';
-import { imageFoire, vueFoire } from './foire';
+import { enManege, imageFoire, trierFoire, vueFoire } from './foire';
 import { vueManege } from './manege';
-import { imageTrain, vueTrain } from './train';
+import { enTrain, imageTrain, preparerTrain, vueTrain } from './train';
 import { vueTraineau } from './traineau';
 import { imagePatinoire } from './patinoire';
 import { partSprint } from './sprint';
@@ -38,7 +38,9 @@ import { faceHug, freeSlots, hugged, hugSlot, lulled, PEDK, posing, remoteVisual
 import { actOf, acts, angry, K_ME, pedAct, pedActT } from './coups';
 import { duoCam, duoCamK, duoPose, keyOfRemote } from './plaquage';
 import { camBal, camLift } from './pas';
-import { cameraCube } from './cube';
+import { cameraCube, presDuCube } from './cube';
+import { creerRegard, epaule, murPres, oublierRegard, poserRegard, tournerRegard } from './regard';
+import { derriereGene } from './voisinage';
 import { battue, chocsDe, horsService, renderExplosions } from './explosions';
 import { camLooping } from './looping';
 import { poseBatte, renderBattes } from './batte';
@@ -47,6 +49,8 @@ import { remotes } from './reseau';
 import { posee } from './poses';
 import { eclaircirPromeneurs, concertClock, someoneNear } from './foule';
 import { mainsSelfie, poseEmote, renderEmotes } from './emoticones';
+import { dessinerVelo, poseCaractere, renderAllures } from './allures';
+import { noteCamera, sortie } from './caracteres';
 import { cameraSelfie, oublierSelfie } from './selfie';
 import { cameraLecture, oublierLecture } from './feuilles';
 import { poseActions } from './actions';
@@ -68,7 +72,7 @@ import { poseRasseoir } from './rasseoir';
 import { poseSiegeDe } from './siege';
 import { vueTir } from './biathlon';
 import { champSkis, enLairSkis } from './stade';
-import { reliefEn } from '@shared/world';
+import { groundAt, reliefEn } from '@shared/world';
 import { ENFOUI, fonduPersonne, partAuto } from '../zones/recul';
 import { viserSujet } from '../decor/efface';
 import { emporte, jumeler, regarderDevant } from '../decor/devant';
@@ -135,6 +139,9 @@ function renderBalloons(alpha: number): void {
 }
 // part de la caméra « en trottinette » (elle recule un peu), suivie sans à-coup
 let camTrott = 0;
+// T1120 : part de la vue large et centrée, de même, et le regard à pied (épaule, yeux levés ou baissés)
+let camLarge = 0;
+const yeux = creerRegard();
 const trottVues = horsDevant(scene, s => buildTrottinettes(s));
 if (scene.isScene) { reunirTaches(scene); trierPorteurs(scene); suivreInstances(scene); }   // T390 : tout est dans la scène ; après la flotte, qui se range dans le même rappel (un monde d'essai n'a pas de scène)
 /** Un deux-roues posé penche sur sa béquille ; une rosalie, un quad, non. */
@@ -169,6 +176,7 @@ function renderTrotts(bx: number, by: number, bh: number): void {
     const u = e.u * e.u * (3 - 2 * e.u), d = e.de;
     poserTrott(e.genre, e.k, d ? d.x + (e.x - d.x) * u : e.x, d ? d.y + (e.y - d.y) * u : e.y, d ? lerpAngle(d.h, e.h, u) : e.h, bequille(e.genre) * (1 - u) - e.roulis * u, e.z > 0 ? hauteurPente(e.x, e.y) + e.z : 0);
   }
+  dessinerVelo(trottVues);
   trottVues.fin();
 }
 // les autres joueurs du plus proche au plus loin (rang-joueurs.ts), la même liste d'une image à l'autre
@@ -254,6 +262,7 @@ export function imposerVue(f: (() => void) | null): void { vueImposee = f; }
 const volant = { mode: 'foot' as 'foot' | 'car', driving: -1, moi: { couleur: 0, pf: 0 }, distant: false, autre: undefined as { color: number; pf: number } | undefined, chocs: 0, modeles: people.modelesJoueurs() };
 
 export function render(alpha: number, dt: number): void {
+  preparerTrain(alpha);
   const k = Math.min(1, dt * 8);
   cars.forEach((c, i) => {
     const s = c.s, x = c.px + (s.x - c.px) * alpha, y = c.py + (s.y - c.py) * alpha;
@@ -280,7 +289,7 @@ export function render(alpha: number, dt: number): void {
     const o = c.pose, z0 = o.z0 ?? o.z, p0 = o.p0 ?? o.p; fleet.tour(i, z0 + (o.z - z0) * alpha, p0 + (o.p - p0) * alpha, o.l, o.r ?? 0);
   });
   for (let i = 0; i < parked.length; i++) { const k = cars.length + AI_N + i; fleet.set(k, parked[i].x, parked[i].y, parked[i].h, 0); fleet.fond(k, partAuto(parked[i].x, parked[i].y)); if (parked[i].vide) fleet.fond(k, 0); }
-  for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleet.fond(cars.length + i, fonduBout(ai[i].lane, ai[i].s, ai[i].wait < COIN_MAX_S ? ai[i].v : Infinity) * partAuto(ai[i].st.x, ai[i].st.y)); if (enGp()) fleet.fond(cars.length + i, 1); fleetColors[cars.length + i] = aiColor(i, ai[i].gen);
+  for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleet.fond(cars.length + i, fonduBout(ai[i].lane, ai[i].s, ai[i].wait < COIN_MAX_S ? ai[i].v : Infinity, voieDe(ai[i])) * partAuto(ai[i].st.x, ai[i].st.y)); if (enGp()) fleet.fond(cars.length + i, 1); fleetColors[cars.length + i] = aiColor(i, ai[i].gen);
     fleet.conduit(cars.length + i, conducteurCirculation(i, ai[i], chocsDe(cars.length + i), battue(cars.length + i))); }
   for (let j = CAR_SPAWNS.length; j < cars.length; j++) if (carSrc[j] >= 0) { const k = Math.floor(carSrc[j] / 1000); fleetModels[j] = aiModel(k); fleetColors[j] = aiColor(k, carSrc[j] % 1000); }
   peindreGarees();
@@ -295,7 +304,7 @@ export function render(alpha: number, dt: number): void {
   eclaircirPromeneurs(dt);
   for (let i = 0; i < PED_N; i++) {
     // T193 : vu d'une zone, le promeneur trop loin pour être lu s'enfonce puis n'est plus dessiné (zones/recul.ts)
-    const p = peds[i], kl = shown(i) ? fonduPersonne(hypot(p.st.x - camera.position.x, p.st.y + camera.position.z)) : 0; if (kl <= 0 || (truckFloor(p.st.x, p.st.y) > 0 && emporte(p.st.x, p.st.y, truckFloor(p.st.x, p.st.y)))) { people.hide(SLOT_PED + i); continue; }
+    const p = peds[i], kl = shown(i) ? fonduPersonne(hypot(p.st.x - camera.position.x, p.st.y + camera.position.z)) * sortie(i) : 0; if (kl <= 0 || (truckFloor(p.st.x, p.st.y) > 0 && emporte(p.st.x, p.st.y, truckFloor(p.st.x, p.st.y)))) { people.hide(SLOT_PED + i); continue; }
     const an = pedAct[i] >= 0 ? actOf(pedAct[i], pedActT[i]) : null; if (!an) pedAct[i] = -1;
     // file du camion (T26) : ceux qui attendent et le vendeur forment un groupe dont seuls les plus proches sont détaillés (people.ts, CROWD_NEAR)
     const queued = i === VENDOR || (crepes.arr[i] >= 0 && crepes.line.includes(i));
@@ -312,6 +321,7 @@ export function render(alpha: number, dt: number): void {
     q.angry = angry(minds[i]); q.smile = (minds[i].fr > 0 || sf === 2 || hd !== 0) && !angry(minds[i]); q.crowd = queued; q.hold = crepes.hold[i] > 0;
     q.sert = i === pren || (i === VENDOR && serviceTendu(crepes) > 0); q.selfie = sf; q.huddle = hd; q.parle = parle;
     if (danse) { const t = concertClock() / BAR + (i % 3 === 0 ? i * 0.37 : i % 3 === 1 ? (i % 4) / 4 : (i % 2) / 2); q.loop = i % 3; q.loopT = t - Math.floor(t); }
+    poseCaractere(i, q);
     people.pose(SLOT_PED + i, poseRasseoir(i, poseLever(i, poseEmote(PEDK(i), SLOT_PED + i, poseGlisse(i, duoPose(i, q))))), nowMs / 1000);
   }
   if (mode === 'car') { if (enNoel()) poseScooter(vueS.x, vueS.y, vueS.h, cars[driving].roll); else people.hide(SLOT_ME); }
@@ -332,9 +342,12 @@ export function render(alpha: number, dt: number): void {
     // montée à bord : le recul part de la vitesse de cette voiture-ci, pas de la dernière conduite (B1128)
     const vite = Math.min(1, Math.abs(s.vf) / carCfg.maxSpeed), sp = camVite = camAuto === driving ? suivreVite(camVite, vite, dt) : vite;
     camAuto = driving;
+    // T1120 : ce que le pouce glisse au volant ne tourne pas la vue à la descente
+    look.dx = look.dy = 0; oublierRegard(yeux);
     // la moto est petite : caméra plus près et plus basse, qui penche un peu avec elle
     const moto = driving === MOTO_SLOT, { recul: dist, haut } = cadreAuto(sp, moto), cx = Math.cos(camH), cy = Math.sin(camH);
     const sk = secousse(dt, 0.11, 0.5);
+    fleet.centre(x, y, dist);
     camera.position.set(x - cx * dist + skX * sk * cy, haut + skY * sk, -(y - cy * dist) + skX * sk * cx);
     const dev = cam.lookAhead * c.patine.k; tmp.set(x + Math.cos(h) * (cam.lookAhead - dev) + cx * dev, 1.1, -(y + Math.sin(h) * (cam.lookAhead - dev) + cy * dev));
     camLooping(driving, dt, camera.position, tmp, x, y, c.pose.z); camPente(camera.position, tmp, c.tour ? 0 : c.pose.z, dt, x, y, 4.5);
@@ -362,6 +375,8 @@ export function render(alpha: number, dt: number): void {
     if (dedans()) people.hide(SLOT_ME);
     // Caméra : le pouce droit la fait tourner ; sinon elle se replace doucement derrière la marche
     setFootYaw(footYaw - look.dx * foot.lookSens); look.dx = 0;
+    // T1120 : il lève et baisse aussi les yeux ; en marche ils reviennent à l'horizon. Vue large et regard droit là où la caméra a son propre cadre
+    const seul = enManege() < 0 && !enTrain() && !enNoel() && passageCam() === null && !presDuCube(x, y);
     // T64a : pendant le passage, la caméra regarde la porte
     const pc = passageCam(); if (pc !== null) setFootYaw(lerpAngle(footYaw, pc, Math.min(1, dt * 3)));
     const drift = flying(meBody.fly) ? hypot(walker.vx, walker.vy) : 0;
@@ -369,37 +384,44 @@ export function render(alpha: number, dt: number): void {
       let d = walker.h - footYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
       if (Math.abs(d) < 2.4) setFootYaw(footYaw + d * Math.min(1, dt * foot.autoTurn * (1 + 0.5 * camTrott)));
     }
+    const engin = poidsTrott(maTrott);
+    if (tournerRegard(yeux, look.dy, look.active, speed > 1.5 || drift > 0.6, seul && engin === 0 && camBal < 0.05 && duoCamK() <= 0.001, dt)) look.dy = 0;
+    camLarge += ((seul ? engin : 1) - camLarge) * Math.min(1, dt * 3);
     const cx = Math.cos(footYaw), cy = Math.sin(footYaw);
     const sk = secousse(dt, 0.07, 0.7);
     // Au ballon : la caméra monte avec moi (lissée), recule un peu et plonge vers le sol pour qu'on voie la place d'en haut (T25)
     camTrott += (poidsTrott(maTrott) * (0.5 + 0.5 * Math.min(1, maTrott.v / GENRES[maTrott.genre].v)) - camTrott) * Math.min(1, dt * 3);
-    const { recul: back, haut } = cadrePied(camLift, camBal, camTrott, GENRES[maTrott.genre].recul);
-    camera.position.set(x - cx * back + skX * sk * cy, haut + skY * sk, -(y - cy * back) + skX * sk * cx);
+    const { recul: back, haut, cote, vise } = cadrePied(camLift, camBal, camTrott, GENRES[maTrott.genre].recul, camLarge);
+    fleet.centre(x, y, back);
+    // T1120 : à son épaule droite, ou à l'autre contre un mur ; le point visé glisse d'autant, la direction du regard reste `footYaw`
+    const ep = epaule(yeux, x, y, cx, cy, back, cote, murPres, dt);
+    camera.position.set(x - cx * back + (skX * sk + ep) * cy, haut + skY * sk, -(y - cy * back) + (skX * sk + ep) * cx);
     // stade d'hiver des Tuileries : la caméra monte et descend avec la neige, sans jamais passer dessous
     const relief = reliefEn(x, y) + enLairSkis() * 0.6; if (relief > 0) camera.position.y = Math.max(camera.position.y + relief, reliefEn(camera.position.x, -camera.position.z) + 1.1);
-    // T64d : le cube ne cache pas le joueur (la caméra peut y entrer : on voit à travers de l'intérieur)
-    cameraCube(camera.position, x, y, meBody.fly.alt + meBody.z, dt); camPente(camera.position, tmp, 0, dt, x, y);
-    tmp.set(x + cx * 2, 1.5 + camLift * 0.92 + camBal * 1.6 + (relief > 0 ? relief * 0.4 + 0.6 * reliefEn(x + cx * 2, y + cy * 2) : 0), -(y + cy * 2));
-    // T251 : ce qui se dresse entre la caméra et moi s'efface (decor/efface.ts)
-    viserSujet(x, meBody.fly.alt + meBody.z + relief, -y, 0.3, 0.3);
-    ecarterDuMur(camera.position, tmp, x, y, cx, cy, dt);
+    cameraCube(camera.position, x, y, meBody.fly.alt + meBody.z, dt); camPente(camera.position, tmp, 0, dt, x, y);   // T64d : le cube ne cache pas le joueur (la caméra peut y entrer : on voit à travers de l'intérieur)
+    tmp.set(x + cx * 2 + ep * cy, vise + camLift * 0.92 + camBal * 1.6 + (relief > 0 ? relief * 0.4 + 0.6 * reliefEn(x + cx * 2, y + cy * 2) : 0), -(y + cy * 2) + ep * cx);
+    const tenue = ecarterDuMur(camera.position, tmp, x, y, cx, cy, dt, vise), kx = camera.position.x, ky = -camera.position.z;
+    poserRegard(yeux, camera.position, tmp, x, y, Math.max(groundAt(kx, ky), hauteurPente(kx, ky), meBody.fly.alt + meBody.z + truckFloor(x, y)), yeux.a > 0 && (tenue || derriereGene(x, y, kx, ky)), dt);
+    viserSujet(x, meBody.fly.alt + meBody.z + relief, -y, 0.3, 0.3);   // T251 : ce qui se dresse entre la caméra et moi s'efface
     const dk = duoCamK(); if (dk > 0.001) { camera.position.lerp(duoCam.p, dk); tmp.lerp(duoCam.look, dk); }   // prise au sol (T28) : vue rapprochée, en fondu
     // B322 : pendant mon selfie, la caméra passe devant mon visage ; T775 : « Regarder » l'amène à la feuille de records, au dos d'une cabine
     cameraSelfie(camera.position, tmp, x, y, lerpAngle(wPrev.h, walker.h, alpha), dt); if (passageCam() === null && cameraLecture(camera.position, tmp, x, y, dt)) people.hide(SLOT_ME);
     camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16);
     champ(cam.fov + 7 * partSprint() + champSkis() + (GENRES[maTrott.genre].moteur && maTrott.e ? 9 * maTrott.v / 17 : 0), dt);
   }
-  vueTir(); imageFoire(nowMs / 1000); imageTrain(nowMs / 1000); if (vueFoire(dt) || vueTraineau(dt) || vueTrain(dt) || vueManege(dt)) people.hide(SLOT_ME);
+  vueTir(); imageFoire(nowMs / 1000); imageTrain(); if (vueFoire(dt) || vueTraineau(dt) || vueTrain(dt) || vueManege(dt)) people.hide(SLOT_ME);
   vueImposee?.();
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
   crepeView.update(nowMs / 1000, camera, crepes, people, pedVus, SLOT_PED, mode === 'foot' ? SLOT_ME : -1, tels, mainsSelfie);
   imageVieZone(camera, dt);
   { const a = mode === 'foot' ? alpha : 1; renderTrotts(wPrev.x + (walker.x - wPrev.x) * a, wPrev.y + (walker.y - wPrev.y) * a, lerpAngle(wPrev.h, walker.h, a)); }
   concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car');
-  renderBattes(); renderNoel(mode === 'car'); mainsSelfie.length = 0; void top; renderEmotes(); people.commit(camera.position.x, camera.position.z, camera);   // bulles placées avec la caméra de cette image
+  renderAllures(dt); renderBattes(); renderNoel(mode === 'car'); mainsSelfie.length = 0; void top; renderEmotes(); people.commit(camera.position.x, camera.position.z, camera);   // bulles placées avec la caméra de cette image
   if (enNoel()) { imagePatinoire(nowMs / 1000); majNoel(nowMs / 1000, camera); }
-  cadrerZones();   // T706 : après la caméra, avant le tracé
+  trierFoire(camera);
+  noteCamera(camera.matrixWorld.elements);
   // T263 : rien ne cache le joueur (decor/devant.ts) ; caméra posée et tournée, juste avant le tracé
-  regarderDevant(camera, dt, renderer.domElement.width, renderer.domElement.height); jumeler(renderer, camera, scene);
+  regarderDevant(camera, dt, renderer.domElement.width, renderer.domElement.height); cadrerZones();   // T706, T1055 : la caméra posée, la trame décidée, avant le tracé
+  jumeler(renderer, camera, scene);
   renderer.render(scene, camera);
 }

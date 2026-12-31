@@ -16,12 +16,13 @@ export const DT = 1 / 60, rang = n => ZONES.findIndex(z => z.nom === n), NOMS = 
 export function paquetDe(nom) {
   const b = inflateSync(Buffer.from(readFileSync(new URL(`../../public/zones/${nom}-v${ZONES[rang(nom)].version}.txt`, import.meta.url), 'utf8'), 'base64').subarray(4)); return JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4)));
 }
-/** Le vrai paquet, ses maillages réduits à un triangle du matériau de la place ; `sans` : l'étiquette des solides oubliés (témoins). */
+/** Le vrai paquet, ses maillages réduits à un triangle du matériau de la place, plus un par bout de ses `coupes` (T854) ; `sans` : l'étiquette des solides oubliés (témoins). */
 function leger(nom, sans) {
   const d = paquetDe(nom);
-  const o = Buffer.alloc(9 * 4 * 3 + 12); [0, 1, 2].forEach(i => o.writeUInt32LE(i, 108 + 4 * i));
+  const o = Buffer.alloc(9 * 4 * 3 + 12 * 9); for (let i = 0; i < 27; i++) o.writeUInt32LE(i % 3, 108 + 4 * i);
   const noms = [...d.mailles.filter(m => !m.modele).map(m => m.nom), ...(d.inst ?? []).filter(i => i.nom.startsWith('repli')).map(i => i.nom)];
-  const doc = { ...d, sim: { ...d.sim, solides: d.sim.solides.filter(q => q.tag !== sans) }, tex: [], mats: [], inst: [], mailles: noms.map(m => ({ nom: m, mat: 'vcFlatP', att: { position: [0, 9, 3], normal: [36, 9, 3], color: [72, 9, 3] }, idx: [108, 3], u32: true, tri: 1, ombre: 0, ordre: 0 })) };
+  const bouts = new Map(d.mailles.filter(m => m.coupes).map(m => [m.nom, m.coupes.slice(0, 8).map(c => [c[0], 1])]));
+  const doc = { ...d, sim: { ...d.sim, solides: d.sim.solides.filter(q => q.tag !== sans) }, tex: [], mats: [], inst: [], mailles: noms.map(m => { const c = bouts.get(m) ?? [], n = 1 + c.length; return { nom: m, mat: 'vcFlatP', att: { position: [0, 9, 3], normal: [36, 9, 3], color: [72, 9, 3] }, idx: [108, 3 * n], u32: true, tri: n, ombre: 0, ordre: 0, ...c.length && { coupes: c } }; }) };
   let j = Buffer.from(JSON.stringify(doc)); while (j.length % 4) j = Buffer.concat([j, Buffer.from(' ')]);
   const t = Buffer.alloc(8); t.write('ZON1'); t.writeUInt32LE(j.length, 4); const brut = Buffer.concat([t, j, o]), l = Buffer.alloc(4); l.writeUInt32LE(brut.length); return Buffer.concat([l, deflateSync(brut, { level: 1 })]).toString('base64');
 }

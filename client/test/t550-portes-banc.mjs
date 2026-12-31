@@ -112,7 +112,11 @@ function aLaMain(sim, vie, cat, x, y) {
   if (cat.pietons && (x - cat.x) * cat.nx + (y - cat.y) * cat.ny < 1) return false;
   const prof = Math.max(...sim.aire.map(b => { const dx = x - b.x, dy = y - b.y, u = b.ca === undefined ? dx : dx * b.ca + dy * b.sa, v = b.ca === undefined ? dy : dy * b.ca - dx * b.sa; return Math.min(b.hw - Math.abs(u), b.hh - Math.abs(v)); }));
   if (!sim.trottoirs.length && Math.abs(prof - 0.4) < 0.5) return null;   // une boîte droite se remplit case entière
-  return prof >= 0.4 && (!sim.trottoirs.length || sim.trottoirs.some(dans)) && !(vie.pelouses ?? []).some(dans) && sim.solides.every(q => staticGap(q, x, y) >= 0.55);
+  // T996, T1034 : aussi les solides des lieux voisins et les deux-roues garés de tous les lieux (1,86 × 0,56 m, le long du cap)
+  const loin = (cx, cy, ca, sa, hw, hh) => Math.hypot(Math.max(0, Math.abs((x - cx) * ca + (y - cy) * sa) - hw), Math.max(0, Math.abs((y - cy) * ca - (x - cx) * sa) - hh)) >= 0.55;
+  return prof >= 0.4 && (!sim.trottoirs.length || sim.trottoirs.some(dans)) && !(vie.pelouses ?? []).some(dans) && sim.solides.every(q => staticGap(q, x, y) >= 0.55)
+    && (cat.solidesVoisins ?? []).every(q => loin(q.x, q.y, q.ca ?? 1, q.sa ?? 0, q.hw, q.hh))
+    && ZONES.every(z => [...z.velos ?? [], ...z.scooters ?? []].every(([cx, cy, h]) => loin(cx, cy, Math.cos(h), Math.sin(h), 0.93, 0.28)));
 }
 
 export const quellePorte = () => {

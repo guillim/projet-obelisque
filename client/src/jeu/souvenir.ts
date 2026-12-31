@@ -7,6 +7,7 @@ import { allCarStates, cars, el, sx0, sy0, sh0, TEST, walker, wPrev } from './mo
 import { driving, mode } from './voiture';
 import { hypot } from '@shared/maths';
 import { setCamH, setFootYaw } from './etat';
+import { noteCoupe } from './caracteres';
 import { chargerZonesDe } from './zones';
 import { CLE_LIEU as CLE, type ZoneAttendue } from './attente-lieu';
 import { t } from './langue';
@@ -28,6 +29,7 @@ export function reprendreLieu(): void {
   if (coupe) return;
   const l = lire(), p = l && placeLibre(l, allCarStates);
   if (p) {
+    noteCoupe();
     Object.assign(walker, { x: p.x, y: p.y, h: p.h, vx: 0, vy: 0 }); Object.assign(wPrev, { x: p.x, y: p.y, h: p.h });
     setFootYaw(p.h); setCamH(p.h);
   }

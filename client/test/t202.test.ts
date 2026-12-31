@@ -167,7 +167,7 @@ describe('en chemin vers la file', () => {
 
 describe('le vendeur revient pendant que quelqu’un est dans le camion', () => {
   it.each([[50.5, -35], [52.1, -35.5], [52.5, -39]])('vendeur en (%d ; %d) : personne ne reste bloqué à la porte', (vx, vy) => {
-    const peds = makePeds(36), q = makeCrepes(36), v = peds[VENDOR], p = peds[6];
+    const peds = makePeds(36), q = makeCrepes(36), v = peds[VENDOR], p = peds[21];
     q.attract = 1e9;
     for (const o of peds) { if (o !== v) seul(o, 0, -400); }
     v.st.x = vx; v.st.y = vy; v.wait = 0;
@@ -187,7 +187,7 @@ describe('le vendeur revient pendant que quelqu’un est dans le camion', () => 
     q.attract = 1e9;
     for (const o of peds) { if (o !== v) seul(o, 0, -400); }
     v.st.x = vx; v.st.y = vy; v.wait = 0;
-    const gens = places.map(([x, y], k) => { const p = peds[6 + k]; seul(p, x, y); p.tx = 30; return p; });
+    const gens = places.map(([x, y], k) => { const p = peds[21 + k]; seul(p, x, y); p.tx = 30; return p; });
     const go: (PedGo | null)[] = new Array(36).fill(null);
     const pas = () => { go.fill(null); stepCrepes(q, peds, 36, go, null, DT); stepPeds(peds, [], DT, go); if (tenu) { v.st.x = vx; v.st.y = vy; v.st.vx = v.st.vy = 0; } };
     return { q, gens, pas };
@@ -205,15 +205,15 @@ describe('le vendeur revient pendant que quelqu’un est dans le camion', () => 
     for (let a = 0; a < 8; a++) for (let b = 0; b < 6; b++) for (let c = 0; c < 5; c++) for (const dy of [0.05, 0.4]) {
       const lx = TRUCK.x0 + TRUCK.counter + 0.45 + a * (TRUCK.x1 - TRUCK.wall - TRUCK.x0 - TRUCK.counter - 0.9) / 7, ly = TRUCK.cab + 0.45 + b * (TRUCK.y1 - TRUCK.cab - 0.95) / 5;
       const m = camion(VENDOR_AREA[0] + 0.1, (VENDOR_AREA[2] + VENDOR_AREA[3]) / 2, [[lx, ly], [TRUCK.door0 + 0.1 + c * (TRUCK.door1 - TRUCK.door0 - 0.2) / 4, TRUCK.y1 + dy]]), [L, p] = m.gens;
-      L.grp = p.grp = 0; p.lead = 6; p.slot = c % 2 ? 0.95 : -0.95;
+      L.grp = p.grp = 0; p.lead = 21; p.slot = c % 2 ? 0.95 : -0.95;
       let t = 0; for (; t < 25 && (inTruck(L.st.x, L.st.y) || inTruck(p.st.x, p.st.y) || L.st.y < TRUCK.y1 + 0.4 && L.st.x > TRUCK.x0); t += DT) m.pas();
       n++; if (t >= 25) bloques++; else pire = Math.max(pire, t);
     }
     expect(n).toBe(480); expect(bloques).toBe(0); expect(pire).toBeLessThan(14);
   });
   it('un groupe de trois : les deux suiveurs attendent chacun à sa place, sans se gêner (B458)', () => {
-    const m = camion(VENDOR_AREA[0] + 0.1, (VENDOR_AREA[2] + VENDOR_AREA[3]) / 2, [[52.3, -37.8], [TRUCK.door0 + 0.3, TRUCK.y1 + 0.4], [0, -400], [TRUCK.door1 - 0.3, TRUCK.y1 + 1.2]]), [L, a, , b] = m.gens;   // (le rang 8 est le vendeur)
-    L.grp = a.grp = b.grp = 0; a.lead = b.lead = 6; a.slot = 0.95; b.slot = -0.95;
+    const m = camion(VENDOR_AREA[0] + 0.1, (VENDOR_AREA[2] + VENDOR_AREA[3]) / 2, [[52.3, -37.8], [TRUCK.door0 + 0.3, TRUCK.y1 + 0.4], [0, -400], [TRUCK.door1 - 0.3, TRUCK.y1 + 1.2]]), [L, a, , b] = m.gens;   // (le rang de trop est loin)
+    L.grp = a.grp = b.grp = 0; a.lead = b.lead = 21; a.slot = 0.95; b.slot = -0.95;
     // le meneur retenu dedans : ils ont le temps de s'installer
     for (let t = 0; t < 4; t += DT) { m.pas(); L.st.x = 52.3; L.st.y = -37.8; }
     expect(Math.hypot(a.st.x - b.st.x, a.st.y - b.st.y)).toBeGreaterThan(0.5);

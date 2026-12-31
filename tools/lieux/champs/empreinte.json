@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 14,
+  "version": 15,
   "constructeur": "champs",
   "releve": {
    "bbox": [
@@ -32,6 +32,35 @@
     85,
     2
    ],
+   "caches": {
+    "creux": [
+     "loin-",
+     "porte-",
+     "champs-palais-ouest",
+     "champs-palais-fin"
+    ],
+    "vus_de": [
+     "rondpoint",
+     "elysees"
+    ],
+    "epreuve": [
+     80000,
+     5,
+     8
+    ],
+    "dessin": {
+     "SEUIL": 1
+    },
+    "fines": 0.25,
+    "tenus": [
+     [
+      -670,
+      -170,
+      -660,
+      -142
+     ]
+    ]
+   },
    "pages_utiles": [
     4,
     8
@@ -124,5 +153,5 @@
    ]
   }
  },
- "sha256": "81579cc618f0e5825573092105e2328b22bd027df37534181a5128f018090c2e"
+ "sha256": "06dc29ed9abad48f450f1b87eb80fab2bf2931f68d9c3201d4f4d181a32b2c33"
 }

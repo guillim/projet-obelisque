@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 17,
+  "version": 20,
   "constructeur": "boutiques_vignon",
   "releve": {
    "bbox": [
@@ -1406,6 +1406,26 @@
        960.05
       ]
      ]
+    ],
+    "garder": [
+     [
+      [
+       14.551,
+       945.835
+      ],
+      [
+       15.588,
+       946.204
+      ],
+      [
+       14.917,
+       948.088
+      ],
+      [
+       13.88,
+       947.719
+      ]
+     ]
     ]
    },
    {
@@ -1550,7 +1570,7 @@
    {
     "cle": "marmite",
     "metier": "restaurant",
-    "version": 1,
+    "version": 2,
     "x": 36.413,
     "y": 843.098,
     "nx": -0.960054,
@@ -1571,13 +1591,13 @@
    ]
   }
  },
- "sha256": "b3d1891fb71ec6e14062d34a913b2f0434da7fd2e33362e3c2008357c240f470",
+ "sha256": "23e02c9d1ad68e0ed59332550e8fdd9055a845bf723a732b5cd771e4d9be3475",
  "annexes": {
   "vignon-tronchet-v1.txt": "f2ddbc06e45f008c22663d7ad5c39094b9955ffdd12f619c590c41c72f089019",
   "vignon-tronchet-vignon-v2.txt": "0af4fc9a78be92da4178442807e4effd5b8587ef3aa4483c32a8329ecf514f9c",
   "vignon-madeleine-v3.txt": "09b0bca67dee648995a95a33a5b33caa89a012dcbdaa544bef63b1921184c2bd"
  },
  "pres": {
-  "vignon-pres-marmite-v1.txt": "765b58357c3fb325d30099612caf232de743531b961f2abc56b2d399245a14f4"
+  "vignon-pres-marmite-v2.txt": "0f68cd08522376751d96d611f54b986c8051bb168995e7d678267867ea34cec5"
  }
 }

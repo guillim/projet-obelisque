@@ -343,14 +343,22 @@ function sortSeule(s: CarState): boolean {
 /** Enfoncement (m) qu'une retombée résout par les poussées ordinaires, sans rebond. */
 const RENTRE = 0.25;
 
-/** liste : les seuls objets fixes à essayer (null : tous). */
+/** liste : les seuls objets fixes à essayer ; null : ceux de la case du rond (B1145), redemandés après chaque poussée. Un objet hors de la case
+ *  est à plus de 2,42 m, hors d'atteinte : même trajet, au bit près, qu'en les essayant tous dans l'ordre (`b1145-grille-voiture.test.ts`). */
 function collide(s: CarState, c: CarConfig, liste: readonly number[] | null = null): void {
-  const R = rayonV(s), O = ecartV(s), cos = det.cos(s.h), sin = det.sin(s.h), n = liste ? liste.length : STATICS.length;
+  const R = rayonV(s), O = ecartV(s), cos = det.cos(s.h), sin = det.sin(s.h);
   for (let k = 0; k < 3; k++) {
     const off = k === 0 ? O : k === 1 ? -O : 0;
+    let l = liste ?? fixesPres(s.x + cos * off, s.y + sin * off), n = l ? l.length : STATICS.length;
     for (let i = 0; i < n; i++) {
-      const sh = STATICS[liste ? liste[i] : i]; if (passe(s, sh) || k === 2 && !fin(sh)) continue;
-      collideCircleShape(s, c, s.x + cos * off, s.y + sin * off, sh);
+      const r = l ? l[i] : i, sh = STATICS[r]; if (passe(s, sh) || k === 2 && !fin(sh)) continue;
+      const x = s.x, y = s.y;
+      collideCircleShape(s, c, x + cos * off, y + sin * off, sh);
+      if (liste || s.x === x && s.y === y) continue;
+      // poussée : la suite se prend dans la case d'arrivée, après le même rang
+      l = fixesPres(s.x + cos * off, s.y + sin * off); n = l ? l.length : STATICS.length;
+      if (!l) i = r;
+      else { i = 0; while (i < n && l[i] <= r) i++; i--; }
     }
     if (k === 2) break;
     // Limites du monde

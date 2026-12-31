@@ -1,4 +1,5 @@
 // Garde-fou de performance, boucle d'images, préchauffage, étalonnage, départ.
+import { comptage } from './comptage';
 import { hypot } from '@shared/maths';
 import { render } from './rendu';
 import { imageDesZones } from './zones';
@@ -11,6 +12,7 @@ import type * as THREE from 'three';
 import { aPreparer, chaufferEnLots, envoyerTextures, graphiqueFini, lierProgrammes, type Chauffe } from '../prechauffe';
 import { aCote, attendre, ecarterPaquets, etape, fait, faitGraphique, montrer, PLAFOND_RESEAU_MS, prevoirLieu, souffle, termine } from './chargement';
 import { avecTrame, inscrire } from '../decor/devant';
+import { enNoel } from '../decor/noel';
 import { calibImage, calibrage, FOULE_REDUITE, garde, parier, placesFoule, placesSeconde, seconde, type Calib, type Remontee } from '../finesse';
 import { depart, IMAGES_DEPART } from './rapport-lignes';
 import { brancherRapport, noterFinesseChange, noterImage, rapportOuvert } from './rapport';
@@ -107,7 +109,7 @@ export function frame(now: number): void {
   if (started) {
     // le rapport iPhone couvre tout l'écran : en solo la partie attend derrière lui
     if (!rapportOuvert() || net.online) { advance(now, dt); noterLieu(dt); t1 = performance.now(); } else setNowMs(now);
-    if (mode === 'car') { const s = cars[driving].s, pt = cars[driving].patine.k; updateAudio(s.vf + 8.4 * pt, readCarInput().throttle, Math.abs(s.slip) + 6 * pt, true, driving === F1_SLOT ? 1 : driving === MOTO_SLOT ? 2 : 0); } else { const g = regimeMonture(); updateAudio(g[1], g[2], 0, g[0] > 0, g[0]); }
+    if (mode === 'car') { const s = cars[driving].s, pt = cars[driving].patine.k; updateAudio(s.vf + 8.4 * pt, readCarInput().throttle, Math.abs(s.slip) + 6 * pt, true, driving === F1_SLOT ? 1 : driving === MOTO_SLOT ? (enNoel() ? 4 : 2) : 0); } else { const g = regimeMonture(); updateAudio(g[1], g[2], 0, g[0] > 0, g[0]); }
     const fs = mode === 'car' ? cars[driving].s : walker; updateAmbience(Math.min(hypot(fs.x, fs.y - 52), hypot(fs.x, fs.y + 52)));
     imageCube(fs.x, fs.y);   // T64d : techno de la nuit, et la part qu'elle laisse au concert
     updateConcert(hypot(fs.x - STAGE.x, fs.y - STAGE.y), concertClock());
@@ -221,6 +223,7 @@ export function begin(name: string | null): void {
   if (!quandPret(() => begin(name))) return;   // T34 : tout départ passe par ici, une seule fois
   debut(); departs++;
   me.name = name ?? '';
+  comptage.partie(name === null ? 'solo' : 'multi');
   if (name === null) reprendreLieu();
   setStarted(true); startEl.style.display = 'none';
   hdAccueil(false); prochesPartie();

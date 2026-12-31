@@ -158,9 +158,9 @@ class Palais(RU.Rue):
 
 
 # ------------------------------------------------------------------ ponts, dans la pierre des quais (couleurs de sommet)
-def pont(Q, axe, t0, t1, large, arches, becs, h=1.0, leger=False, garde=True, bosse=0.0, mur=None):
+def pont(Q, axe, t0, t1, large, arches, becs, h=1.0, leger=False, garde=True, bosse=0.0, mur=None, troncons=8):
     """Pont d'arches le long de `axe(t, u)` (t m depuis la rive, u à droite) : tympans percés, voûtes, avant-becs à chaperon, parapets, chaussée et trottoirs.
-    `arches` : [(début, fin, naissance, clef)] ; `becs` : demi-épaisseur des piles ; `bosse` : montée du milieu, à la hauteur de la chaussée. `mur` : pose les faces du parapet en pierre d'atlas. Rend la hauteur ajoutée en t."""
+    `arches` : [(début, fin, naissance, clef)] ; `becs` : demi-épaisseur des piles ; `bosse` : montée du milieu, à la hauteur de la chaussée. `troncons` : longueurs du parapet (1 suffit à un pont droit vu de loin). `mur` : pose les faces du parapet en pierre d'atlas. Rend la hauteur ajoutée en t."""
     dz = lambda t: bosse * max(0.0, 4 * (t - t0) * (t1 - t) / (t1 - t0) ** 2); P = lambda t, u, z: (*axe(t, u), z + dz(t) * min(1.0, max(0.0, (z - EAU) / -EAU))); W = large / 2; n = 5 if leger else 10
     def arc(a, b, zi, zc):
         l = (b - a) / 2; k = zc - zi; R = (l * l + k * k) / (2 * k); return [((a + b) / 2 + l * (2 * i / n - 1), zc - R + math.sqrt(max(0.0, R * R - (l * (2 * i / n - 1)) ** 2))) for i in range(n + 1)]
@@ -177,7 +177,7 @@ def pont(Q, axe, t0, t1, large, arches, becs, h=1.0, leger=False, garde=True, bo
         # parapet : pierre pleine, tablette en saillie
         if garde:
             for z0, z1, e0, e1, c in ((-0.35, 0.05, 0.0, 0.16, PALE), (0.05, h, -0.36, 0.0, PIERRE), (h, h + 0.12, -0.44, 0.08, PALE)):
-                for a, b in ([(t0 + (t1 - t0) * i / 8, t0 + (t1 - t0) * (i + 1) / 8) for i in range(8)]):
+                for a, b in ([(t0 + (t1 - t0) * i / troncons, t0 + (t1 - t0) * (i + 1) / troncons) for i in range(troncons)]):
                     e0_, e1_ = (W + e0) * s, (W + e1) * s; ptx = mur is not None and c == PIERRE
                     for e, k in ((e1_, 1), (e0_, -1)):
                         q = [P(a, e, z0), P(b, e, z0), P(b, e, z1), P(a, e, z1)]; n_ = (N[0] * k, N[1] * k, 0)

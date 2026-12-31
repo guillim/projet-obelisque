@@ -161,8 +161,8 @@ describe('voitures et promeneurs', () => {
       return vus;
     };
     const vus = poses(), qui = new Set(vus.map(v => v[0]));
-    // deux promeneurs vivent sur ce trottoir, un de chaque côté du pont (rangs 15 et 24, zones 11 et 12) : chacun pose, plus de 5 s bras levé en tout
-    expect(qui.has(15)).toBe(true); expect(qui.has(24)).toBe(true);
+    // deux promeneurs vivent sur ce trottoir, un de chaque côté du pont (rangs 30 et 24, zones 11 et 12) : chacun pose, plus de 5 s bras levé en tout
+    expect(qui.has(30)).toBe(true); expect(qui.has(24)).toBe(true);
     expect(vus.filter(v => v[1] > 0).length).toBeGreaterThan(300); expect(vus.filter(v => v[1] < 0).length).toBeGreaterThan(300);
     for (const [i, x, y, h] of vus) {
       // jugé sans `expect` d'abord : il n'est appelé que pour une pose fautive (des milliers de poses, T161)
@@ -189,7 +189,7 @@ describe('voitures et promeneurs', () => {
       etats.push(structuredClone(w));
     }
     for (let k = 0; k < 240; k++) {
-      const out = [true, false].map(on => { const peds = structuredClone(etats[k % 20]), g = makeGoals(N, 7 + k * 13), go: (PedGo | null)[] = new Array(N).fill(null), i = [3, 6, 7, 12, 15, 16, 21, 24, 25, 30, 33, 34][k % 12];
+      const out = [true, false].map(on => { const peds = structuredClone(etats[k % 20]), g = makeGoals(N, 7 + k * 13), go: (PedGo | null)[] = new Array(N).fill(null), i = [0, 18, 21, 22, 24, 25, 26, 30, 31, 33, 34, 35][k % 12];
         g.selfie = on; g.cd.fill(1e9); g.cd[i] = 0; stepGoals(g, peds, N, go, NO, DT); return g.kind[i]; });
       expect(out[0] === K_CROSS).toBe(out[1] === K_CROSS); if (out[0] === K_SELFIE) expect([K_LOOK, K_NONE]).toContain(out[1]);   // sans selfie : un regard (ou son point jugé encombré)
       if (out[0] === K_CROSS) cross++; if (out[0] === K_SELFIE) selfie++;

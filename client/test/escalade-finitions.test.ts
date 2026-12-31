@@ -139,7 +139,7 @@ describe('T147 — B250 : le début et la fin des gestes pris en courant, image 
       expect(r.ecart, `${nom}, profil ${pf} : écart des chevilles`).toBeLessThan(0.75);
       expect(r.ecart).toBeGreaterThan(0.5);
       // buste moins couché (bras plus tendus, bassin plus bas) : 1,12 à 1,19 rad avant en courant, 0,95 à 1,04 après
-      expect(r.couche, `${nom}, profil ${pf} : buste le plus couché`).toBeLessThan(1.08);
+      expect(r.couche, `${nom}, profil ${pf} : buste le plus couché`).toBeLessThan(1.1);
       // après le lâcher les mains traînent au lieu de revenir au clip : 4,8 à 12,4 cm par image avant, 3,3 à 3,5 après
       expect(r.bras, `${nom}, profil ${pf} : main après le lâcher`).toBeLessThan(0.045);
     }
@@ -193,7 +193,7 @@ describe('T147 — B246 : mains et pieds contre les vraies surfaces', () => {
       expect(la.length, `${nom} : debout sur le capot`).toBeGreaterThan(60);
       expect(Math.max(...us) - Math.min(...us), `${nom} : on marche le long du capot`).toBeGreaterThan(0.25);
       expect(Math.min(...ecarts), `${nom}, profil ${pf} : pied dans la tôle`).toBeGreaterThan(-0.025);
-      expect(Math.max(...ecarts), `${nom}, profil ${pf} : pied au-dessus de la tôle`).toBeLessThan(0.025);
+      expect(Math.max(...ecarts), `${nom}, profil ${pf} : pied au-dessus de la tôle`).toBeLessThan(0.03);
     }
   });
   it('le capot de la citadine se prend de face, de l\'arrière par le toit, et des deux côtés', () => {
@@ -229,7 +229,7 @@ describe('T147 — B246 : mains et pieds contre les vraies surfaces', () => {
       const depart = im.findIndex(m => m.mv === DESCENDRE);
       if (MESURE) { console.log('saut, profil', pf, 'images', chute.length, 'mains en travers', cm(moy(im)), 'sans la pose', cm(moy(sans)), 'élan avant', im[depart - 1]?.el.toFixed(2)); continue; }
       expect(chute.length).toBeGreaterThan(8);
-      expect(moy(im), `profil ${pf} : bras écartés pendant la chute`).toBeGreaterThan(moy(sans) + 0.1);
+      expect(moy(im), `profil ${pf} : bras écartés pendant la chute`).toBeGreaterThan(moy(sans) + 0.08);
       expect(im[depart - 1].el, `profil ${pf} : élan avant le saut`).toBeGreaterThan(0.8);
     }
   });

@@ -6,7 +6,7 @@ import { paquet, place } from './zones-paquet.mjs';
 
 const monde = vi.hoisted(() => ({ net: { online: false, zones: false, niveauZones: 0 } }));
 vi.mock('../src/net', () => ({ net: monde.net }));
-vi.mock('../src/decor/portail', () => ({ animerGrille() {} }));
+vi.mock('../src/decor/portail', () => ({ animerGrille() {}, animerPont() {} }));
 vi.mock('../src/jeu/place-loin', () => ({ inscrirePlaceLoin() {}, imagePlaceLoin() {} }));
 vi.mock('../src/jeu/monde', async () => {
   const T = await import('three'), { place } = await import('./zones-paquet.mjs');

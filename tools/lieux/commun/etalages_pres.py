@@ -32,10 +32,10 @@ def horaires(A, fond=(246, 243, 234), encre=(52, 46, 44)):
         d.rectangle([l * 0.05, h * 0.03, l * 0.95, h * 0.97], outline=encre, width=max(2, l // 60)); mot(d, l / 2, h * 0.19, h * 0.085, 'HORAIRES', encre, 0.17)
         for i, (j, o) in enumerate((('LUN', '10-19'), ('MAR', '10-19'), ('MER', '10-19'), ('JEU', '10-20'), ('VEN', '10-19'), ('SAM', '10-19'))): y = h * (0.33 + 0.105 * i); mot(d, l * 0.27, y, h * 0.052, j, encre, 0.16); mot(d, l * 0.68, y, h * 0.052, o.replace('-', '.'), encre, 0.16)
     A.tuile('horaires', feuille(64, 88, fond, f))
-def voiles(A, ciel=(196, 214, 236), mur=(222, 208, 186)):
-    """Ce que la glace renvoie de la rue (ciel, façade d'en face avec ses fenêtres, voitures), et les ombres posées."""
+def voiles(A, ciel=(196, 214, 236), mur=(222, 208, 186), fenetre=(92, 104, 120)):
+    """Ce que la glace renvoie de la rue (ciel, façade d'en face avec ses fenêtres, voitures), et les ombres posées. `fenetre` : sur un mur clair, une fenêtre sombre se lit comme une tache carrée (B1323)."""
     h, l = 160, 256; Y, X = np.mgrid[0:h, 0:l].astype(float); Y = 1 - Y / h; X = X / l; v = np.zeros((h, l, 4)); toit = 0.78 + 0.03 * np.sin(X * 9) + 0.05 * (X > 0.62)
-    fen = ((X * 7 % 1) > 0.3) & ((X * 7 % 1) < 0.68) & ((Y * 5.2 % 1) > 0.25) & ((Y * 5.2 % 1) < 0.8); c = np.where((Y > toit)[..., None], lin(ciel) * 1.5, np.where(fen[..., None], lin((92, 104, 120)), lin(mur)))
+    fen = ((X * 7 % 1) > 0.3) & ((X * 7 % 1) < 0.68) & ((Y * 5.2 % 1) > 0.25) & ((Y * 5.2 % 1) < 0.8); c = np.where((Y > toit)[..., None], lin(ciel) * 1.5, np.where(fen[..., None], lin(fenetre), lin(mur)))
     a = np.where(Y > toit, 0.42, np.where(fen, 0.135, 0.155)); a = np.where(Y < 0.26, 0.05 + 0.03 * np.sin(X * 23), a)
     for x0, w, f in ((0.1, 0.055, 0.2), (0.2, 0.02, 0.16), (0.66, 0.08, 0.16)): a = a + f * np.clip(1 - np.abs(X - x0 - 0.34 * Y) / w, 0, 1) ** 0.5
     from devanture_pres import flou

@@ -56,7 +56,6 @@ Toujours **hors jeu**. Relevé et état des noms : `commerces.md`, « La Fayette
 **Mesuré** (`lieu.mjs`), v2, v3 (commerces) puis v4 (dessins communs) : 1 122 848, 1 324 676 puis 1 322 704 octets (+199 856 sur v2 ; 988 453 téléchargés) ; 26 621, 32 883 puis 33 421 triangles au pire (+6 800) ; 20, 24 puis 25 appels ; 15,5 puis 17,7 Mio de textures ; 16 matériaux dérivés, 0 écart. Douze vues à la caméra du jeu, les mêmes en v2 et en v4 ; les dix dans le lieu : 30 à 38 appels devenus 35 à 44, 51 802 à 68 448 triangles devenus 62 104 à 78 781 ; les deux vers la place : 97 et 85 appels devenus 102 et 90, 189 296 et 128 265 triangles devenus 199 873 et 139 035. Trois constructions de v3 et deux de v4 identiques à l'octet. Restent libres 26 579 triangles et 15 appels (réserves de `maubeuge1` et de l'église tenues).
 
 **Reste** :
-- Les retours sur les rues de côté gardent arcades et devantures peintes (`rdc_sobre` "retours" les remplace, fait pour `fayette` en B961 ; pas allumé ici, B1151).
 - B969 : rangée 19, troisième immeuble (26 à 45 m après le virage, côté G) : 23,0 m depuis `fronts_par_immeuble`, aucun étage au relevé ; hauteur de l'IGN non consultée.
 - Hors du cadre : Le Rocher Princier, Cuisine de Quartier, Serrurier (s 635 à 637, G), à poser par `maubeuge1`. L'administration de s 586 (G) n'a pas de plaque.
 
@@ -124,3 +123,7 @@ Au « 586 G » (736,9 ; 1581,4), plaque blanche lisse de l'administration à cô
 - **D'où on la voit** (calcul sur les triangles du paquet, œil à 2,7 m, puis captures) : tout entière au bout de la rue Laffitte, du passage clouté du carrefour La Fayette ((691,4 ; 1443,9) cap 102) ; elle y est petite, à 200 m. Du carrefour de Châteaudun dans `maubeuge1`, un angle du portique seulement ((736,4 ; 1625,6) cap 172). Les rues de Châteaudun et Fléchier qui la bordent sont hors de l'aire : ces deux vues ont été prises en caméra libre.
 - **Coût** (`lieu.mjs`) : 33 appels (inchangé) ; pire vue 40 448 puis 50 349 triangles ; 18 Mio ; paquet 1 494 136 puis 1 590 552 octets, 1 187 199 téléchargés. `maubeuge1` : 38 appels (inchangé), 45 756 puis 54 976 triangles, 1 381 698 octets téléchargés.
 - **Pas vérifié** : temps d'image, iPhone, nuit. Essai : `client/test/b1080.test.mjs`.
+
+## T1022 : les retours sans commerce peint (B1151, 30 déc., paquet v16)
+
+`rdc_sobre` "retours" : les fronts des rues de côté perdent leurs arcades et devantures peintes, comme à `fayette` (B961). 53 803 triangles au pire, 1 590 552 puis 1 632 632 octets. Essai : `b1151-retours.test.mjs`, rouge sur le paquet d'avant.

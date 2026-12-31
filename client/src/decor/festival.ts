@@ -615,6 +615,11 @@ function cabineDJ(): { corps: Part[]; lum: Lum[] } {
   for (let r = 0; r < 4; r++) for (let q = 0; q < 6; q++) lum.push([new THREE.PlaneGeometry(0.62, 0.72).rotateY(Math.PI / 2).translate(-1.54, 1.15 + r * 0.8, -1.8 + q * 0.72), [0xff3fd2, 0x2fe4ff, 0x9b5cff, 0xffd60a][(r + q) % 4], 0.45]);
   for (const s of [-1, 1]) for (const y of [1.0, 1.95]) lum.push([new THREE.TorusGeometry(0.28, 0.03, 4, 16).rotateY(Math.PI / 2).translate(-0.44, y, s * 1.75), 0xffb347, 0.9]);
   lum.push([box(0.04, 0.05, 2.8, 1.16, 0.64, 0), 0x2fe4ff, 1]);
+  // B561 : dos du mur de LED, un bloc noir vu de l'ouest : cadre de tubes et barres d'égaliseur, plans tournés vers l'arrière
+  const dos = (h: number, l: number, y: number, z: number, c: number, a: number) => { lum.push([new THREE.PlaneGeometry(l, h).rotateY(-Math.PI / 2).translate(-1.83, y, z), c, a]); };
+  for (const y of [0.72, 4.08]) dos(0.06, 4.3, y, 0, 0xff3fd2, 0.9);
+  for (const s of [-1, 1]) dos(3.3, 0.06, 2.4, s * 2.12, 0x2fe4ff, 0.9);
+  [0.9, 1.7, 1.2, 2.5, 2.1, 1.4, 1.9, 0.7].forEach((h, k) => dos(h, 0.3, 1 + h / 2, (k - 3.5) * 0.48, [0xff3fd2, 0x9b5cff, 0x2fe4ff][k % 3], 0.4));
   return { corps, lum };
 }
 

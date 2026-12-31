@@ -97,7 +97,7 @@ Constructeur `vendome` (`tools/lieux/commun/vendome.py`, sous-classe de la crois
 - Reliefs : des figures types répétées (quatre frises pour 22 tours, la même au-dessus d'elle-même tous les quatre tours), raides de près ; lus comme des soldats sur une capture à 21 m en double définition, jamais regardés à 8 m ni en levant la caméra (la caméra du jeu ne monte pas : de 12 m on voit le dé, pas le fût). Lumière des reliefs peinte, la même de tous les côtés.
 - Aigles sommaires (cinq volumes lisses), statue sans laurier, globe ni épée ; son sens et le côté de la porte sont estimés. Marquise de l'hôtel mince, potelets peu visibles à 15 m.
 - Depuis la rue de Castiglione (150 m) : la silhouette ferme la rue sur capture, blocs `lointain-ville` masqués à la main pour la prise (non commis) ; en jeu ils restent devant jusqu'à T692. La colonne n'est pas vue depuis `rivoli` (T692).
-- La nuit, l'image garde son jour (B570). Textures à 19,6 Mio sur 21 : il reste 1,4 Mio pour T691.
+- Aucun lieu n'est ouvert hors du jour (T190). Textures à 19,6 Mio sur 21 : il reste 1,4 Mio pour T691.
 - Aucun temps d'image mesuré, rien vu sur iPhone, aucune suite de rendu ; bascule à 45 m non regardée image par image (marge du moteur, `zones-moteur.test.mjs`).
 
 ## T690 : seconde passe des façades (27 déc.)

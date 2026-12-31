@@ -26,6 +26,10 @@ describe('T745 : Land&Donkeys, rue d’Amsterdam', () => {
     expect(v.filter(([n]) => /baguettes|gradin/.test(n))).toEqual([]); for (const q of autres) { expect(vitrine(q).some(([n]) => /baguettes|gradin/.test(n))).toBe(true); expect(tartes(v)).toBeGreaterThan(tartes(vitrine(q))); }
     for (const [nom, , , z] of v) expect(z, nom).toBeGreaterThanOrEqual(0.5);   // le bas de la glace est à 0,41 : rien ne se cache derrière
   });
+  it.skipIf(special)('B1231 : les miches de la marche basse sont devant la contremarche, pas dedans', () => {
+    const basses = ici.q.pieces.filter(([n, , d, z]) => /^miche/.test(n) && d > -0.46 && z < 0.55); expect(basses.length).toBeGreaterThanOrEqual(3);
+    for (const [nom, s, d, , a = 0] of basses) { const p = metier.mailles.find(m => m.nom === nom).att.position.a, r = a * Math.PI / 180; let fond = 9; for (let i = 0; i < p.length; i += 3) fond = Math.min(fond, d - p[i] * Math.sin(r) + p[i + 2] * Math.cos(r)); expect(fond, `${nom} à ${s}`).toBeGreaterThan(-0.46); }
+  });
   it.skipIf(special)('B1087 : la façade est au soleil, la salle et ses pièces rondes lui tournent le dos', () => {
     expect(cat.nx * SOLEIL[0] + cat.ny * SOLEIL[1]).toBeGreaterThan(0.9);
     const [dehors, salle] = ici.q.mailles, part = l => l.filter(n => versSoleil(n) > 0.05).length / l.length;

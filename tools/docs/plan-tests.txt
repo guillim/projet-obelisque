@@ -1,0 +1,40 @@
+# plan de découpe de tests.md (T1135) ; lignes de l'ancien document tel qu'il était sur main (ac8dd1923), après avoir fendu à la main sa
+# ligne 67 (« Files », `client/test/`, 4 410 octets) en neuf lignes 67 à 75, chacune reprenant l'en-tête « - `client/test/` — » ; les
+# anciennes lignes 69, 71 et 73 deviennent 77, 79 et 81. Quatre sujets : commande (check.mjs et ses options), vitest (écrire et lancer
+# les essais sans navigateur, lots, sélection, CI), navigateur (scripts Playwright, banc chaud, régression, captures), depot (docs.mjs,
+# gardes du dépôt public et de la base, images suivies, conversion des domaines).
+# The check command
+7 commande navigateur
+9 vitest
+11 commande
+# Static checks and vitest
+15-17 commande
+18-20 vitest
+22-32 vitest
+34 vitest
+# Scripts common to every domain
+38,39 navigateur
+40-44 depot
+45 navigateur depot
+46,47 depot
+48 navigateur
+# Test notes
+52 commande
+54,55 commande
+57 commande
+59 commande
+61 commande navigateur
+63 navigateur
+# Files
+67 commande
+68 vitest
+69 commande
+70 navigateur
+71 commande
+72 vitest
+73 navigateur
+74 vitest depot
+75 navigateur
+77 depot
+79 depot
+81 navigateur

@@ -8,7 +8,7 @@ import { OSM_REF } from '@shared/map-data';
 import { WORLD } from '@shared/world';
 import { aoSol } from '../contact';
 import { surPlat } from './nuages';
-import { OMBRE_CUITE, OMBRE_SOL, OUVERT, ombreUniquePars, SOL_FONCE, SOL_FONCE2, SOL_REFLET, SOL_SOLEIL, SOL_VECU } from '../soleil';
+import { OMBRE_CUITE, OMBRE_SOL, OUVERT, ombreUniquePars, SOL_FONCE, SOL_FONCE2, SOL_MASSE, SOL_REFLET, SOL_SOLEIL, SOL_VECU } from '../soleil';
 import { kerbGeometry, kerbMaterial, raisedTops } from '../marks';
 import { lam } from './outils';
 import { poserPeinture } from './peinture';
@@ -43,7 +43,7 @@ export const SOL_PAVES_GLSL = `
 #define SOL_PAVES 0.0
 #define SOL_ECLAT 0.5
 #else
-#define SOL_PAVES ${GRANIT.paves.toFixed(2)}
+#define SOL_PAVES ( solMasse.z + solMasse.w * solPres )
 #define SOL_ECLAT dt
 #endif`;
 /** (T370) Rugosité du sol. Avant, un ton clair rendait la pierre plus mate et le joint plus lisse que le pavé : à l'envers. `gd` : le
@@ -70,10 +70,10 @@ export const SOL_RELIEF_GLSL = `
 export const SOL_CARTE_GLSL = `
 	// (T11, T81) carte : luminance et couverture d'ombre cuite ; groundC (demi-résolution) : les deux chrominances (ycc.ts)
 	vec2 gF = texture2D( map, vMapUv ).rg, gC = texture2D( groundC, vMapUv ).rg;
-	solCuit = 1.0 - gF.g;
+	solCuit = 1.0 - min( gF.g * ( 1.0 + solMasse.y * gF.g * gF.g ), 1.0 );
 	// (T291) solVecu : (1, 0) à Noël, donc × 1 exactement, (SOL_JOUR, 0) de jour depuis T295 ; la nuit du festival l'écart de ton du sol est creusé autour du ton des dallages
 	diffuseColor.rgb *= groundLin( gF.r, gC.r, gC.g ) * ( solVecu.x + solVecu.y * gF.r );
-	vec2 dUv = vMapUv * vec2( ${(WORLD.halfW * 2 / DETAIL_TILE).toFixed(3)}, ${(WORLD.halfH * 2 / DETAIL_TILE).toFixed(3)} );
+	vec2 dUv = vMapUv * vec2( ${(WORLD.halfW * 2 / DETAIL_TILE).toFixed(3)}, ${(WORLD.halfH * 2 / DETAIL_TILE).toFixed(3)} ) * uEchSol; dUv.x *= uGrainX;   // (T971) une feuille rognée en largeur agrandit son u : le grain garde ses mètres
 	// (T115) une seule mesure de la taille du pixel au sol pour les quatre fondus (rangs de pavés, grandes et petites dalles, détail) :
 	// deux fwidth de moins, pris jusque-là sur des grilles décalées d'un rang sur deux (le saut du décalage y pâlissait à tort le joint)
 	vec2 dUx = dFdx( dUv ), dUy = dFdy( dUv ), fwD = abs( dUx ) + abs( dUy ); float lfD = length( fwD );
@@ -107,6 +107,8 @@ export const SOL_CARTE_GLSL = `
 	// basse fréquence, cuite dans la texture de sol, casse la répétition de 2,4 m. Une seule lecture du détail par pixel (revue de D-2).
 	float fd = clamp( 1.45 - lfD * 4.5, 0.3, 1.0 );
 	// (T163) de près le grain de l'enrobé est plus marqué (× 1,6 sous 1,5 cm par pixel, rien au-delà de 5 cm) : il se lisait lisse
+	// (T1160) 1 autour du joueur (10 m de la caméra), 0 à 16 m : le relief y revient, le lointain reste calme
+	float solPres = clamp( ( 16.0 - vViewPosition.z ) / 6.0, 0.0, 1.0 );
 	dt = 0.5 + ( dt - 0.5 ) * fd * ( 1.0 + SOL_PAVES * wm.r + 0.6 * wm.b * ( 1.0 - grand ) * clamp( 1.4 - lfD * 50.0, 0.0, 1.0 ) );
 	// (la teinte basse fréquence qui casse la répétition est cuite dans la texture de sol : plus de lecture floue ici)
 	// (T163) La peinture routière n'est plus dans la texture (peinture.ts) : son raidissement d'ici (un fwidth, un smoothstep,
@@ -138,6 +140,16 @@ function holedRect(hw: number, hh: number, holes: [number, number][][]): THREE.B
   g.setAttribute('normal', new THREE.Float32BufferAttribute(p.flatMap(() => [0, 0, 1]), 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(p.flatMap(([x, y]) => [(x + hw) / (2 * hw), (y + hh) / (2 * hh)]), 2));
   g.setIndex(tri.flat()); return g;
+}
+
+/** La vraie rive gauche à l'ouest du port (axe du parapet de `bourbon`, tools/lieux/commun/bourbon.py) : du bord sud du fleuve droit au dernier point. */
+const RIVE_OUEST = [[-100.8, OSM_REF.south.farBankY], [-113.1, -353.6], [-420, -515.5]] as const;
+/** Coupe la calotte sud le long de `RIVE_OUEST` : la terre, puis le coin que le fleuve occupe en vrai. */
+export function riveOuest(sud: THREE.Shape): [THREE.Shape, THREE.Shape] {
+  const [w, a, ...reste] = sud.getPoints(), [p, q, r] = RIVE_OUEST.map(([x, y]) => new THREE.Vector2(x, y));
+  // où la rive sort du premier côté du dodécagone (de `w`, au bord du fleuve, à `a`)
+  const u = r.clone().sub(q), v = a.clone().sub(w), sortie = q.clone().addScaledVector(u, w.clone().sub(q).cross(v) / u.cross(v));
+  return [new THREE.Shape([sortie, a, ...reste, p, q]), new THREE.Shape([w, sortie, q, p])];
 }
 
 /** Contours du sol lointain (repère de la simulation), percés : au nord avec la place, au sud du fleuve. Aussi lu par l'essai du sol vu
@@ -172,8 +184,8 @@ export function* sols(d: Decor): Generator<undefined, void, void> {
   groundMat.userData.fonce = [SOL_FONCE, SOL_FONCE2];   // T295 : le relevé de l'ombre sur sol sombre, pour les contrôles
   groundMat.userData.ombre = OMBRE_SOL;   // l'uniforme partagé de l'ombre unique, pour les contrôles (test/t81.mjs)
   groundMat.onBeforeCompile = sh => {
-    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.uDevantO = OUVERT.boite; sh.uniforms.uOuvert = OUVERT.ombre; sh.uniforms.solFonce = SOL_FONCE; sh.uniforms.solFonce2 = SOL_FONCE2; sh.uniforms.solSoleil = SOL_SOLEIL; sh.uniforms.solReflet = SOL_REFLET; sh.uniforms.solVecu = SOL_VECU; Object.assign(sh.uniforms, SOL_NUIT_U); sansNeige(sh); sh.uniforms.solNeige = NEIGE;   // la neige du sol est la sienne : de la glace (neige.ts)
-    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + SOL_PAVES_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;\nuniform vec2 solVecu;\nuniform vec4 solFonce;\nuniform vec3 solFonce2;' + SOL_NUIT_PARS)
+    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.uDevantO = OUVERT.boite; sh.uniforms.uOuvert = OUVERT.ombre; sh.uniforms.solFonce = SOL_FONCE; sh.uniforms.solFonce2 = SOL_FONCE2; sh.uniforms.solMasse = SOL_MASSE; sh.uniforms.solSoleil = SOL_SOLEIL; sh.uniforms.solReflet = SOL_REFLET; sh.uniforms.solVecu = SOL_VECU; sh.uniforms.uEchSol = { value: 1 }; sh.uniforms.uGrainX = { value: 1 }; Object.assign(sh.uniforms, SOL_NUIT_U); sansNeige(sh); sh.uniforms.solNeige = NEIGE;   // la neige du sol est la sienne : de la glace (neige.ts)
+    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + '\nuniform vec4 solMasse;' + SOL_PAVES_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;\nuniform vec2 solVecu;\nuniform float uEchSol;\nuniform float uGrainX;\nuniform vec4 solFonce;\nuniform vec3 solFonce2;\n' + SOL_NUIT_PARS)
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + GLACE_SOL_PARS)
       .replace('#include <map_fragment>', SOL_CARTE_GLSL)
       // L'ombre unique (T81). L'ombre cuite (canal V de la carte) et l'ombre dynamique ne retirent plus chacune sa lumière :
@@ -186,6 +198,8 @@ export function* sols(d: Decor): Generator<undefined, void, void> {
 	// Noël, par les uniformes solFonce et solFonce2 ; rien ne change au-dessus du seuil).
 	{ float sr = clamp( 1.0 - dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * solFonce.a, 0.0, 1.0 );
 	  vec3 so = mix( solOmbre * ( 1.0 + sr * ( solFonce.rgb + solFonce2 * sr ) ), solSoleil, solReste );
+	  // T1160 : à l'ombre le grain de la pierre s'efface vers son ton moyen (dt = 0,5) : une masse, pas la même dentelle qu'au soleil
+	  so *= mix( 1.0, 0.5 / max( dt, 0.12 ), solMasse.x * ( 1.0 - 0.5 * solPres ) * ( 1.0 - solReste ) );
 	  reflectedLight.directDiffuse *= so; reflectedLight.indirectDiffuse *= so; reflectedLight.directSpecular *= solReflet * ( solReste * SOL_ECLAT ); }`)
       .replace('#include <opaque_fragment>', SOL_NUIT_GLSL + '\n#include <opaque_fragment>')
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
@@ -211,8 +225,12 @@ ${SOL_RELIEF_GLSL}`);
   const contours = contoursLointains();
   // mur de quai de la rive opposée (face tournée vers la place), dans le même maillage : posé dans celui du pont, il en élargissait
   // la sphère englobante à 580 m et le pont n'était plus jamais écarté par le frustum (+1 draw call dans toutes les vues)
-  const farWall = new THREE.PlaneGeometry(1120, 3).rotateX(-Math.PI / 2).translate(0, OSM_REF.south.farBankY, -1.5);
-  const far = new THREE.Mesh(mergeGeometries([new THREE.ShapeGeometry(contours), farWall])!, surPlat(lam(0xb3b0a6))); far.rotation.x = -Math.PI / 2; far.position.y = -0.06; far.name = 't38-sol-lointain'; scene.add(far);
+  // T783 : à l'ouest du pont la vraie rive s'écarte vers le sud. Le coin de sol et le bout de mur qui couvrent là le fleuve sont les derniers
+  // indices : le lieu `bourbon` montré, qui y pose l'eau et son quai, `pontLoin` (sud.ts) ne les dessine plus (`userData.sec`, `userData.tout`).
+  const mur = (x0: number, x1: number) => new THREE.PlaneGeometry(x1 - x0, 3).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, OSM_REF.south.farBankY, -1.5);
+  const [terre, coin] = riveOuest(contours[1]), sec = mergeGeometries([new THREE.ShapeGeometry([contours[0], terre]), mur(RIVE_OUEST[0][0], 560)])!;
+  const far = new THREE.Mesh(mergeGeometries([sec, new THREE.ShapeGeometry(coin), mur(-560, RIVE_OUEST[0][0])])!, surPlat(lam(0xb3b0a6))); far.rotation.x = -Math.PI / 2; far.position.y = -0.06; far.name = 't38-sol-lointain'; scene.add(far);
+  far.userData.sec = sec.index!.count; far.userData.tout = far.geometry.index!.count;
   d.sol = gt; d.detail = detail;
 }
 

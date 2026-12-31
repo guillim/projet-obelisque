@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { charger } from './lieu/index.mjs';
-import { cite, faute, fauteLigne, lignes, marqueDe, marques, nu } from './lieu/marques.mjs';
+import { cite, faute, fauteLigne, lignes, marqueDe, marques, nu, marquesPeintes } from './lieu/marques.mjs';
 
 const lire = f => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
 /** Commerces sans enseigne : un rideau de fer baissé (T571 : les autres locaux vides annoncent leur ouverture). */
@@ -10,10 +10,22 @@ const MUETS = ['ferme2',
   // T696 : `trouville` est à cheval sur la porte x -1465 ; la coupe de T686 n'en garde que 4,2 m de devanture, sans enseigne : en jeu, une petite boutique sans nom (à réécrire, `champs-reste.md`)
   'trouville'];
 /** Lieu : [commerces, dont ceux à enseigne]. */
-const LIEUX = { tronchet: [50, 49], havre: [24, 24], haussmann: [25, 25], augustin: [36, 36], georgev: [42, 41] };
+const LIEUX = { tronchet: [50, 49], havre: [34, 34], haussmann: [25, 25], augustin: [36, 36], georgev: [42, 41] };
 /** Un mur à commerces hors de `rangees.json`, repère du lieu [x0, y0, x1, y1] : le pied des maisons du grand magasin de l'est du boulevard. */
 const AUSSI = { haussmann: [[-15.2, 207.3, -15.4, 296]] };
 const FICHES = Object.fromEntries(Object.keys(LIEUX).map(nom => [nom, JSON.parse(lire(`tools/lieux/${nom}/fiche.json`)).paquet.style]));
+
+/** B1455 : les façades qu'un numéro ajoute lui-même (sa table `LIGNES`), que la fiche ne connaît pas : sans elles, une affiche collée à la glace passait. Lues dans le texte des fichiers : GitHub n'a pas numpy. */
+function ajoutees(nom) {
+  const dir = new URL('../../tools/lieux/commun/numeros/', import.meta.url), r = [];
+  for (const f of fs.readdirSync(dir).filter(q => q.endsWith('.py')).sort()) {
+    const s = fs.readFileSync(new URL(f, dir), 'utf8'), lieu = /^LIEU = (.+)$/m.exec(s)?.[1] ?? '', table = /^LIGNES = \{[^]*?\}$/m.exec(s)?.[0]; if (!table || !lieu.includes(`'${nom}'`)) continue;
+    const L = [...table.matchAll(/'([\w-]+)': dict\(place=\[\[(-?[\d.]+), (-?[\d.]+)\], ([\d.]+)\]/g)].map(m => [[+m[2], +m[3]], +m[4], m[1]]);
+    if (L.length !== table.split('dict(').length - 1) throw Error(`${f} : une ligne de LIGNES n'est pas lue`);
+    const siens = lieu.startsWith('{') ? new RegExp(`'${nom}': \\(([^)]*)\\)`).exec(lieu)[1] : null; r.push(...L.filter(q => !siens || siens.includes(`'${q[2]}'`)));
+  }
+  return r;
+}
 
 /** Les commerces d'un lieu, chacun dans le repère de son mur : `m` son milieu, `t` le long du mur, `n` vers la rue (repère du jeu), `l` sa longueur. */
 function commerces(nom) {
@@ -21,7 +33,8 @@ function commerces(nom) {
   const jeu = (x, y) => [ox + x * c - y * s, oy + x * s + y * c], lieu = (x, y) => [(x - ox) * c + (y - oy) * s, (y - oy) * c - (x - ox) * s];
   const murs = JSON.parse(lire(`tools/lieux/${nom}/rangees.json`)).rangees.map(r => ({ a: r.slice(0, 2), b: r.slice(2, 4), n: r.slice(4, 6), A: lieu(...r.slice(0, 2)), B: lieu(...r.slice(2, 4)), N: [r[4] * c + r[5] * s, r[5] * c - r[4] * s] }));
   for (const [x0, y0, x1, y1] of AUSSI[nom] ?? []) murs.push({ a: jeu(x0, y0), b: jeu(x1, y1), n: [c, s], A: [x0, y0], B: [x1, y1], N: [1, 0] });
-  return st.commerces.map(q => {
+  // une ligne déjà dans la fiche y est seulement déplacée par son numéro : la sienne l'emporte
+  const plus = ajoutees(nom); return [...st.commerces.filter(q => !plus.some(r => r.at(-1) === q.at(-1))), ...plus].map(q => {
     const cle = q.at(-1); let mur, p, l;
     if (q.length === 4) {
       const [g, y0, y1] = q, y = (y0 + y1) / 2, x = w => w.A[0] + (w.B[0] - w.A[0]) * (y - w.A[1]) / (w.B[1] - w.A[1]);
@@ -68,6 +81,8 @@ function coupe(relief, A, B) {
   return false;
 }
 
+const triangles = m => { const p = m.att.position.a, r = []; for (let i = 0; i < m.idx.length; i += 3) r.push([0, 1, 2].map(k => { const v = m.idx[i + k]; return [p[3 * v], -p[3 * v + 2], p[3 * v + 1]]; })); return r; };
+
 describe.each(Object.entries(LIEUX))('T553, T557, T570 : commerces du lieu %s', (nom, [nombre, avecNom]) => {
   let P, faces, moities, relief, verre; const COMMERCES = commerces(nom), NOMMES = COMMERCES.filter(c => !MUETS.includes(c.cle));
   /** Les noms d'un commerce : grands rectangles debout, à hauteur de bandeau, dont la lecture est plus longue que haute (le fond tiré à côté lit un texel) ;
@@ -77,7 +92,7 @@ describe.each(Object.entries(LIEUX))('T553, T557, T570 : commerces du lieu %s', 
     P = (await charger(nom, false)).paquet;
     faces = P.mailles.filter(m => /-boutiques-(ombre|soleil)$/.test(m.nom)).flatMap(rectangles);
     // un fond peut n'avoir gardé que celle de ses deux moitiés qu'on voit (T570, caches.py)
-    moities = P.mailles.filter(m => /-boutiques-(ombre|soleil)$/.test(m.nom)).flatMap(m => { const p = m.att.position.a, r = []; for (let i = 0; i < m.idx.length; i += 3) r.push([0, 1, 2].map(k => { const v = m.idx[i + k]; return [p[3 * v], -p[3 * v + 2], p[3 * v + 1]]; })); return r; });
+    moities = P.mailles.filter(m => /-boutiques-(ombre|soleil)$/.test(m.nom)).flatMap(triangles);
     relief = P.mailles.filter(m => /-(mobilier\d?|volumes|boutiques-(ombre|soleil|relief))$/.test(m.nom));
     verre = P.mailles.filter(m => /^(\w+-boutiques|haussmann)-verre$/.test(m.nom)).flatMap(rectangles);
   });
@@ -99,11 +114,24 @@ describe.each(Object.entries(LIEUX))('T553, T557, T570 : commerces du lieu %s', 
     const c = NOMMES[0], [{ P: Q }] = noms(c), o = s => [0, 1].map(k => Q[0][k] + c.n[k] * 0.5 + c.t[k] * s); relief.push({ nom: 'planche', att: { position: { a: [[...o(-20), 0], [...o(20), 0], [...o(20), 9], [...o(-20), 9]].flatMap(([a, b, z]) => [a, z, -b]) } }, idx: [0, 1, 2, 0, 2, 3] });
     expect(cache(c)).toBeGreaterThan(0); relief.pop();
   });
-  it('chaque commerce a une glace et, derrière elle, un fond de 50 cm au moins', () => {
-    for (const c of COMMERCES) {
-      const V = verre.filter(f => du(c, f.P)); expect(V.length, c.cle).toBeGreaterThan(0);
-      const glace = Math.max(...V.map(f => mur(c, f.P)[0][1])), F = moities.filter(t => du(c, t) && bornes(t, 2)[1] - bornes(t, 2)[0] > 1.5 && glace - bornes(mur(c, t), 1)[1] > 0.5); expect(F.length, `fond de ${c.cle}`).toBeGreaterThan(0);
+  /** Le dedans d'un commerce, par tranches de 10 cm de sa largeur : combien ont une glace, et lesquelles n'ont pas derrière elle 1,50 m de fond d'un seul tenant.
+   *  Le fond est à 50 cm au moins de la glace de la façade, ou collé à celle d'une porte en retrait ; il peut être rangé dans la maille des glaces (salle éclairée) et en morceaux (T962), ou uni, de teinte de sommet, donc dans la maille du mobilier (gare Saint-Lazare). */
+  const sansFond = (c, T) => {
+    const coupes = (L, s) => L.flatMap(M => { const z = []; M.forEach((a, k) => { const b = M[(k + 1) % M.length]; if ((a[0] - s) * (b[0] - s) < 0) { const q = (s - a[0]) / (b[0] - a[0]); z.push([a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q]); } }); return z.length === 2 ? [[Math.max(z[0][0], z[1][0]), Math.min(z[0][1], z[1][1]), Math.max(z[0][1], z[1][1])]] : []; });
+    const V = verre.filter(f => du(c, f.P)).map(f => mur(c, f.P)), F = T.map(t => mur(c, t)).filter(M => { const s = bornes(M, 0), d = bornes(M, 1); return d[1] < 0 && d[0] > -4 && d[1] - d[0] < 0.05 && s[1] > -c.l / 2 && s[0] < c.l / 2; }); let n = 0; const vides = [];
+    for (let s = -c.l / 2 + 0.05; s < c.l / 2; s += 0.1) {
+      const G = coupes(V, s).filter(x => x[2] - x[1] > 1.2); if (!G.length) continue; n++;
+      const d = Math.max(...G.map(x => x[0])); const recul = d < -0.2 ? 0.005 : 0.5; let h = 0, bas = 0, haut = -1;
+      for (const [, a, b] of coupes(F, s).filter(x => x[0] < d - recul).sort((x, y) => x[1] - y[1])) { if (a > haut + 0.03) bas = a; haut = Math.max(haut, b); h = Math.max(h, haut - bas); }
+      if (h < 1.5) vides.push(+s.toFixed(2));
     }
+    return { n, vides };
+  };
+  it('chaque commerce a une glace et, derrière elle, un fond de 50 cm au moins, sur toute la largeur (témoins : un fond coupé en deux, puis réduit à une lame, se voit)', () => {
+    const T = [...moities, ...P.mailles.filter(m => /-(boutiques-verre|mobilier\d?)$/.test(m.nom)).flatMap(triangles)];
+    for (const c of COMMERCES) { const { n, vides } = sansFond(c, T); expect(n, `glace de ${c.cle}`).toBeGreaterThan(5); expect(vides.length / n, `${c.cle} sans fond en ${vides.join(' ')}`).toBeLessThan(0.1); }
+    const c = COMMERCES[0], dans = (t, a) => { const s = bornes(mur(c, t), 0); return !du(c, t) || s[1] < a; };
+    for (const a of [0, -c.l / 2 + 0.3]) { const { n, vides } = sansFond(c, T.filter(t => dans(t, a))); expect(vides.length / n).toBeGreaterThan(0.3); }
   });
   it('deux voisins ne montrent jamais la même vitrine, et aucune matière de plus', () => {
     const vu = c => { const r = new Set(); for (const m of P.mailles.filter(k => /-boutiques-(ombre|soleil)$/.test(k.nom))) { const p = m.att.position.a, u = m.att.uv.a; for (let v = 0; v < p.length / 3; v++) { const [[s, d, z]] = mur(c, [[p[3 * v], -p[3 * v + 2], p[3 * v + 1]]]); if (Math.abs(s) < c.l / 2 && d > -3 && d < 0.05 && z < 3.2) r.add(`${u[2 * v].toFixed(3)} ${u[2 * v + 1].toFixed(3)}`); } } return r; };
@@ -151,6 +179,14 @@ describe('T722 : les noms', () => {
     expect(cite('chez FAUCHON.', 'Fauchon')).toBe(true); expect(cite("L'Éclusette", "L'Écluse")).toBe(false);
     expect(M.filter(m => enseignes.has(nu(m.vrai))).map(m => m.vrai)).toEqual([]);
     expect(M.filter(m => m.vrai.length > 6 && (cite(code, m.vrai) || cite(fiches, m.vrai))).map(m => m.vrai)).toEqual([]);
+  });
+  it('T1041 : ni sur la devanture d’un numéro de rue (`numeros/`), où les lettres sont peintes une à une', () => {
+    const dir = new URL('../../tools/lieux/commun/numeros/', import.meta.url), F = fs.readdirSync(dir).filter(f => /^[^_].*\.py$/.test(f)), source = f => fs.readFileSync(new URL(f, dir), 'utf8');
+    expect(F.length).toBeGreaterThan(50); expect(F.flatMap(f => marquesPeintes(source(f), M).map(v => `${f} : ${v}`))).toEqual([]);
+    // témoins : le vrai nom posé dans un vrai numéro, en capitales, seul ou parmi d'autres mots, puis un nom courant ; en documentation ou en clef, il passe
+    const vrai = source(F[0]), long = M.find(m => m.vrai.length > 6).vrai, court = M.find(m => m.vrai === 'Orange').vrai, avec = ligne => marquesPeintes(`${vrai}\n${ligne}\n`, M);
+    expect(avec(`ecrire(d, 0, 0, 20, '${long.toUpperCase()}', C)`)).toEqual([long]); expect(avec(`ecrire(d, 0, 0, 20, "AU ${long} DE PARIS", C)`)).toEqual([long]); expect(avec(`ecrire(d, 0, 0, 20, '${court.toUpperCase()}', C)`)).toEqual([court]);
+    expect(avec(`"""Vu sur la rue : ${long}."""  # ${long}\nk = '${court.toLowerCase()}'`)).toEqual([]);
   });
 });
 

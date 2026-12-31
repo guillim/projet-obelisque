@@ -2,7 +2,7 @@
   "//": "Rue Tronchet (T382, docs/details-haussmann.md). Aire, mâts (Ville de Paris, éclairage public, ODbL), bancs, passages, pavés et fond tenus à la main ; arbres du relevé de la Ville.",
   "rang": 3,
   "paquet": {
-    "version": 25,
+    "version": 37,
     "constructeur": "brouillon",
     "releve": {
       "bbox": [
@@ -30,6 +30,7 @@
       "gorge": 14.0,
       "hauteur": 22.0,
       "maisons": true,
+      "flancs": true,
       "etages_max": 8,
       "garees": true,
       "sans_bout": "n",
@@ -1721,9 +1722,427 @@
           ]
         ]
       }
-    ]
+    ],
+    "pres": [
+      {
+        "cle": "madeleine",
+        "metier": "cafe",
+        "version": 4,
+        "x": -11.558,
+        "y": 679.0,
+        "nx": 0.999972,
+        "ny": -0.007433,
+        "demi": 6.0,
+        "haut": 3.9,
+        "devant": 1.6
+      },
+      {
+        "cle": "croizel",
+        "metier": "chocolatier",
+        "version": 3,
+        "x": -14.3,
+        "y": 696.8,
+        "nx": 1,
+        "ny": 0,
+        "demi": 4.4,
+        "haut": 3.36
+      },
+      {
+        "cle": "jamais",
+        "metier": "vetements",
+        "version": 4,
+        "x": -14.3,
+        "y": 706.3,
+        "nx": 1,
+        "ny": 0,
+        "demi": 4.5,
+        "haut": 3.88
+      },
+      {
+        "cle": "centrale",
+        "metier": "opticien",
+        "version": 3,
+        "x": -14.3,
+        "y": 713.35,
+        "nx": 1,
+        "ny": 0,
+        "demi": 2.15,
+        "haut": 3.88
+      },
+      {
+        "cle": "cuvex",
+        "metier": "bijoux",
+        "version": 1,
+        "x": 14.199,
+        "y": 706.4,
+        "nx": -0.999996,
+        "ny": 0.002857,
+        "demi": 4.4,
+        "haut": 3.57
+      },
+      {
+        "cle": "caramel",
+        "metier": "chaussures",
+        "version": 2,
+        "x": 14.219,
+        "y": 714.6,
+        "nx": -0.999997,
+        "ny": 0.0025,
+        "demi": 3.4,
+        "haut": 3.85
+      },
+      {
+        "cle": "kuiten",
+        "metier": "vetements",
+        "version": 2,
+        "x": -14.3,
+        "y": 689.4,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 2.5,
+        "haut": 3.39
+      },
+      {
+        "cle": "cosy",
+        "metier": "vetements",
+        "version": 2,
+        "x": -14.3,
+        "y": 748.5,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 5.3,
+        "haut": 3.78
+      },
+      {
+        "cle": "village",
+        "metier": "cafe",
+        "version": 2,
+        "x": 14.4491,
+        "y": 794.95,
+        "nx": -0.999996,
+        "ny": 0.00285,
+        "demi": 3.75,
+        "haut": 3.37,
+        "devant": 2.9
+      },
+      {
+        "cle": "baleine",
+        "metier": "vetements",
+        "version": 2,
+        "x": -14.3,
+        "y": 766.25,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 4.65,
+        "haut": 3.34,
+        "drapeau": 3.65
+      },
+      {
+        "cle": "iksolo",
+        "metier": "vetements",
+        "version": 3,
+        "x": -14.3,
+        "y": 795.0,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 5.0,
+        "haut": 3.7
+      },
+      {
+        "cle": "jacadabra",
+        "metier": "vetements",
+        "version": 2,
+        "x": -14.3,
+        "y": 803.6,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 3.2,
+        "haut": 3.7
+      },
+      {
+        "cle": "dimanche",
+        "metier": "cafe",
+        "version": 2,
+        "x": -14.3,
+        "y": 824.85,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 3.85,
+        "haut": 3.62,
+        "devant": 2.9
+      },
+      {
+        "cle": "tourmaline",
+        "metier": "bijoux",
+        "version": 1,
+        "x": -14.3,
+        "y": 830.3,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 1.3,
+        "haut": 3.62
+      },
+      {
+        "cle": "artus",
+        "metier": "vetements",
+        "version": 1,
+        "x": -14.3,
+        "y": 835.9,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 3.9,
+        "haut": 3.53,
+        "drapeau": 3.65
+      },
+      {
+        "cle": "etamine",
+        "metier": "vetements",
+        "version": 2,
+        "x": -14.3,
+        "y": 846.55,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 3.35,
+        "haut": 3.53,
+        "drapeau": 3.65
+      },
+      {
+        "cle": "serenade",
+        "metier": "vetements",
+        "version": 2,
+        "x": -14.3,
+        "y": 853.1,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 2.9,
+        "haut": 4.54
+      },
+      {
+        "cle": "florine",
+        "metier": "vetements",
+        "version": 2,
+        "x": -14.3,
+        "y": 867.2,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 2.8,
+        "haut": 3.96
+      },
+      {
+        "cle": "embruline",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 10,
+        "version": 3,
+        "x": 14.502,
+        "y": 813.6,
+        "nx": -0.999996,
+        "ny": 0.002844,
+        "demi": 1.6,
+        "haut": 2.973
+      },
+      {
+        "cle": "falconetta",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 11,
+        "version": 3,
+        "x": 14.338,
+        "y": 756.1,
+        "nx": -0.999996,
+        "ny": 0.002846,
+        "demi": 3.9,
+        "haut": 3.1
+      },
+      {
+        "cle": "coronel",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 12,
+        "version": 3,
+        "x": -14.3,
+        "y": 873.85,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 2.85,
+        "haut": 3.1
+      },
+      {
+        "cle": "pierrot",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 13,
+        "version": 3,
+        "x": -14.3,
+        "y": 885.0,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 1.9,
+        "haut": 3.1
+      },
+      {
+        "cle": "savonine",
+        "metier": "beaute",
+        "auto": true,
+        "variante": 0,
+        "version": 3,
+        "x": -14.3,
+        "y": 889.6,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 2.4,
+        "haut": 2.918
+      },
+      {
+        "cle": "lainiers",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 14,
+        "version": 3,
+        "x": -14.3,
+        "y": 927.15,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 6.15,
+        "haut": 2.942
+      },
+      {
+        "cle": "edensquare",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 15,
+        "version": 3,
+        "x": 15.305,
+        "y": 915.8,
+        "nx": -0.959259,
+        "ny": -0.282527,
+        "demi": 3.961,
+        "haut": 2.78
+      },
+      {
+        "cle": "natalune",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 16,
+        "version": 3,
+        "x": 17.587,
+        "y": 908.05,
+        "nx": -0.959261,
+        "ny": -0.282523,
+        "demi": 3.597,
+        "haut": 2.78
+      },
+      {
+        "cle": "welline",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 17,
+        "version": 3,
+        "x": 21.284,
+        "y": 895.5,
+        "nx": -0.959261,
+        "ny": -0.282522,
+        "demi": 2.606,
+        "haut": 2.78
+      },
+      {
+        "cle": "celadon",
+        "metier": "hotel",
+        "auto": true,
+        "variante": 0,
+        "version": 3,
+        "x": 14.57,
+        "y": 837.45,
+        "nx": -0.999996,
+        "ny": 0.002846,
+        "demi": 3.25,
+        "haut": 3.044
+      },
+      {
+        "cle": "marechal",
+        "metier": "hotel",
+        "auto": true,
+        "variante": 1,
+        "version": 3,
+        "x": 14.485,
+        "y": 807.45,
+        "nx": -0.999996,
+        "ny": 0.002859,
+        "demi": 4.25,
+        "haut": 2.826
+      },
+      {
+        "cle": "christelle",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 18,
+        "version": 4,
+        "x": 14.366,
+        "y": 765.6,
+        "nx": -0.999996,
+        "ny": 0.002853,
+        "demi": 5.1,
+        "haut": 2.812
+      },
+      {
+        "cle": "marionnette",
+        "metier": "beaute",
+        "auto": true,
+        "variante": 1,
+        "version": 3,
+        "x": -14.408,
+        "y": 949.95,
+        "nx": 0.999973,
+        "ny": 0.007311,
+        "demi": 3.05,
+        "haut": 2.695
+      },
+      {
+        "cle": "cafelin",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 19,
+        "version": 3,
+        "x": 14.328,
+        "y": 942.3,
+        "nx": -0.999972,
+        "ny": 0.007461,
+        "demi": 3.9,
+        "haut": 2.825
+      }
+    ],
+    "pres_coupe": {
+      "entiers": [
+        "tronchet-boutiques-ombre",
+        "tronchet-boutiques-soleil",
+        "tronchet-boutiques-verre",
+        "tronchet-mobilier1"
+      ],
+      "tailles": [],
+      "fonds": [
+        "tronchet-sol"
+      ],
+      "cede": [
+        "eglise",
+        "magasins",
+        "facade",
+        "sol"
+      ],
+      "bords": "glace",
+      "ciel": [
+        "serenade"
+      ],
+      "rogne": [
+        "sol"
+      ],
+      "octets_en_plus": 51200
+    }
   },
   "catalogue": {
+    "solidesVoisins": [
+      {"x": 13.46, "y": 955.71, "hw": 0.07, "hh": 0.07, "z": 1, "ca": 0.9603, "sa": 0.279},
+      {"x": 11.42, "y": 904.09, "hw": 0.07, "hh": 0.07, "z": 1, "ca": 0.9603, "sa": 0.279}
+    ],
     "octetsMax": 2097152,
     "fermeture": "barriere",
     "porte": -2,

@@ -88,8 +88,8 @@ export function* lumiereDedans(m: MailleZone, masque: { l: number; h: number; da
     if (i % 512 === 511) yield;
     const x = Math.min(masque.l - 1, Math.max(0, Math.floor(uv[2 * i] * masque.l))), y = Math.min(masque.h - 1, Math.max(0, Math.floor(uv[2 * i + 1] * masque.h))), t = 4 * (y * masque.l + x);
     const rug = masque.data[t + 1] / 255, met = masque.data[t + 2] / 255, N: V3 = [no[3 * i], no[3 * i + 1], no[3 * i + 2]], cle = N.join();
-    const vers = unite(oeil[0] - p[3 * i], oeil[1] - p[3 * i + 1], oeil[2] - p[3 * i + 2]), nvm = Math.max(0, N[0] * vers[0] + N[1] * vers[1] + N[2] * vers[2]), pas = Math.round(rug * 32) + ',' + Math.round(nvm * 8);
-    let mat = mats.get(cle + pas);
+    const vers = unite(oeil[0] - p[3 * i], oeil[1] - p[3 * i + 1], oeil[2] - p[3 * i + 2]), nvm = Math.max(0, N[0] * vers[0] + N[1] * vers[1] + N[2] * vers[2]), pas = masque.data[t + 1] + ',' + Math.round(nvm * 8);
+    let mat = mats.get(cle + pas);   // une matière par rugosité exacte : à 1/32 près, la première venue prêtait son reflet à sa voisine, 2,8 % d'écart en vue rasante (Caramel, T901)
     if (!mat) {
       const e = flouCiel(ciel, N, 1), s = 0.5 + 0.5 * N[1], k = Math.max(0, N[0] * L.vers[0] + N[1] * L.vers[1] + N[2] * L.vers[2]), [fx, fy] = partReflet(rug, Math.round(nvm * 8) / 8);
       const un = 0.04 * fx + fy, ems = 1 - fx - fy, mo = 0.04 + 0.96 * 0.047619, multi = un * mo / (1 - ems * mo) * ems;   // F0 0,04 et rebonds, comme la matière physique

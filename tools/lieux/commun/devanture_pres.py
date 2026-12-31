@@ -217,11 +217,13 @@ class Atelier:
         def pt(i, j): x = 2 * math.pi * j / n; v = a * math.cos(x) + b * math.sin(x) * plat; return p + w * l * S[i] + v * R[i], a * math.cos(x) + b * math.sin(x) / plat
         for i in range(m):
             for j in range(n): C = [pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)]; self.face([c[0] for c in C], mat, np.mean([c[1] for c in C], 0), normales=[c[1] for c in C], u=[S[i] * l, S[i + 1] * l, S[i + 1] * l, S[i] * l] if self.mat[mat][3] else None)
-    def lettres(self, texte, s, z, d, h, mat, tranche, e=0.18, esp=0.3, genre='baton', ep=0.03, ombre=None, k=1.0):
-        """Un nom en relief, centré en `s`, pied à `z`, capitales de `h` : traits d'`enseignes_rue.py` (aucune police), épais de `ep` devant `d`."""
+    def lettres(self, texte, s, z, d, h, mat, tranche, e=0.18, esp=0.3, genre='baton', ep=0.03, ombre=None, k=1.0, francs=''):
+        """Un nom en relief, centré en `s`, pied à `z`, capitales de `h` : traits d'`enseignes_rue.py` (aucune police), épais de `ep` devant `d`.
+        `francs='N'` (T934) : deux jambages droits et une diagonale coupée à plat ; d'un seul trait, l'onglet des angles aigus l'amincit et l'effile."""
         x = s - ER.large(texte, esp, e) * h / 2; s0 = x
         for ch in texte:
             w, traits = ER.glyphe(ch)
+            if ch == 'N' and ch in francs: self.n_franc(x, d, z, h, w, e, mat, tranche, ep, k); traits = []
             for q in traits:
                 P = simplifier([np.array(p, float) for i, p in enumerate(q) if i == 0 or math.dist(p, q[i - 1]) > 1e-6])
                 if len(P) < 2: continue
@@ -241,6 +243,15 @@ class Atelier:
                         if abs(t[1]) > 0.6 and min(abs(p[1]), abs(p[1] - 1), abs(p[1] - 0.62)) < 0.02: self.face([O(p + v, d + ep) for v in ((-e, -0.025), (e, -0.025), (e, 0.03), (-e, 0.03))], mat, (0, 1, 0)); self.face([O(p + v, dd) for v, dd in (((-e, -0.025), d), ((e, -0.025), d), ((e, -0.025), d + ep), ((-e, -0.025), d + ep))], tranche, (0, 0, -1))
             x += (w + esp + e * 0.8) * h
         return s0, x
+    def n_franc(self, x, d, z, h, w, e, mat, tranche, ep, k):
+        """Le N en trois pièces jointives : jambages de la largeur du trait, diagonale de la même épaisseur entre eux."""
+        b, t = -0.42 * e, 1 + 0.42 * e; O = lambda v, dd: (x + v[0] * h, dd, z + v[1] * h); l, H = w + e, e
+        for _ in range(30): H = e * math.hypot(l - H, t - b) / (t - b)              # la coupe à plat de la diagonale, pour qu'elle ait `e` en travers
+        p = (t - b) / (l - H); g0, g1, d0, d1 = -e / 2, e / 2, w - e / 2, w + e / 2; haut = lambda u: t - p * (u - (g0 + H)); bas = lambda u: t - p * (u - g0)
+        A, B, C, D, E_, F = (g1, t), (g0 + H, t), (d0, haut(d0)), (d0, b), (d1 - H, b), (g1, bas(g1))
+        for q in ([(g0, b), (g1, b), (g1, t), (g0, t)], [(d0, b), (d1, b), (d1, t), (d0, t)], [F, A, B, C], [C, D, E_, F]): self.face([O(v, d + ep) for v in q], mat, (0, 1, 0), k=k)
+        for u, v, n in (((g0, b), (g0, t), (-1, 0)), ((g0, b), (g1, b), (0, -1)), ((g0, t), B, (0, 1)), ((g1, b), F, (1, 0)), (B, C, (p, 1)), (F, E_, (-p, -1)), (C, (d0, t), (-1, 0)), (E_, (d1, b), (0, -1)), ((d0, t), (d1, t), (0, 1)), ((d1, b), (d1, t), (1, 0))):
+            self.face([O(u, d), O(v, d), O(v, d + ep), O(u, d + ep)], tranche, (n[0], 0, n[1]))
     def voile(self, P, nom, part=(0, 0, 1, 1)):
         """Une face transparente (reflet, ombre posée) : `nom`, une image des voiles ; `part` (x0, y0, x1, y1), y vers le haut."""
         self.V.append((np.array(P, float), nom, part)); self.compte['voiles'] = self.compte.get('voiles', 0) + 2

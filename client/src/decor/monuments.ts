@@ -5,6 +5,7 @@ import { BALUSTRADES, groundAt, SLAB_H, STATICS } from '@shared/world';
 import { basinMat, box, canvasTex, colored, lam, T, vcStone } from './outils';
 import { pierreAuSoleil, pierreSansSoleil } from '../soleil';
 import { CLE_ARCADES, hdMurShader } from '../hd';
+import { portesAllumees } from './portes';
 import { aoSol } from '../contact';
 import { balusterPanels, balusterTexture, grimeMaterial, setSoot } from '../saison';
 import { basinGeo, curtainGeo, curtainTexture, peindreNappe, fountainMetal, obeliskMetal, pavilionStatue, pedestalBox, pedestalTextures, TRES_LOIN, TRES_MARGE, waterGeo } from '../ornements';
@@ -44,7 +45,7 @@ export function obelisque(d: Decor): void {
   // fût de granit rose : signes abstraits en creux (ombre et arête claire peintes), cartouches, épaufrures et coulures (T7)
   // T254 : le fût prend la pierre de nuit (classe `aiguille`) sans programme de plus : même matériau Lambert à texture que
   // les arcades des palais, il en emprunte le crochet et la clé, avec une teinte de soleil neutre (le jour ne bouge pas)
-  const futM = lam(0xffffff, { map: obeliskTexture() }); futM.onBeforeCompile = sh => { hdMurShader(sh, false); pierreSansSoleil(sh, 'aiguille'); }; futM.customProgramCacheKey = () => CLE_ARCADES;
+  const futM = lam(0xffffff, { map: obeliskTexture() }); futM.onBeforeCompile = sh => { hdMurShader(sh, false); portesAllumees(sh, false); pierreSansSoleil(sh, 'aiguille'); }; futM.customProgramCacheKey = () => CLE_ARCADES;
   add(new THREE.CylinderGeometry(1.08, 1.78, 22, 4, 1, true), futM, 0, 16.7, 0, Math.PI / 4);
   // Pyramidion et pointe dorés, grille basse noire à pointes et palmettes dorées : un seul maillage
   d.metal.push(obeliskMetal());

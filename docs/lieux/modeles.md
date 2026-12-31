@@ -31,6 +31,12 @@ Le critère : **une commande peut-elle dire que c'est juste ?** Oui : `sonnet`. 
 ## Attendre un calcul
 Le cache d'un agent expire à 5 minutes : au-delà, tout son contexte est repayé (21 fois sur ce lieu, 3,9 M de jetons ; aucune fois sous 4 minutes). L'agent garde sa tâche et attend par tranches de 3 min 30 au plus.
 
+## Un lieu dessiné n'attend jamais (propriétaire, 30 déc.)
+Dans une chaîne A → B → C, le raccord B → C part **dès que B et C sont dessinés**, en même temps que A → B, sans attendre que celui-ci soit fini ni relu. Sur Concorde → Invalides, `invalides`, dessiné, a attendu 3 h 54 le raccord `bourbon` → `esplanade`, sur 15 h en tout ; gain estimé d'après les horaires : 2 h à 3 h 45, pas encore essayé.
+- Les deux raccords modifient B : partager sa réserve (triangles, appels, octets) entre ses deux portes dans les briefs, et transmettre à l'autre agent toute leçon trouvée par l'un.
+- Une branche par raccord. Le paquet de B ne se fusionne pas : le second arrivé fusionne la fiche, rebâtit B, puis relance `npm run raccord` sur les deux portes.
+- C n'ouvre pas au joueur avant B.
+
 ## Compacter
 `.claude/settings.json` (`autoCompactWindow`) doit compacter sessions et agents vers 200 k de contexte, au lieu d'environ 370 k (pour les agents, pas encore constaté : voir la fin). Un modèle ne peut pas lancer `/compact` lui-même : à la fin de chaque étape l'orchestrateur écrit l'état dans les fichiers, puis le propriétaire peut taper `/compact`. Un résumé perd des détails : chiffres et décisions vont dans les fichiers au fur et à mesure.
 
@@ -39,6 +45,6 @@ Malesherbes, Pépinière, Mathurins, Vignon : environ 704 M de jetons (relecture
 
 1. **Relire trop tôt.** Une vingtaine d'agents de correction. L'outil de raccord, relancé sur les versions refusées par T712 et T713, voit une partie des défauts (façade lointaine devant les boutiques, chocs de voiture à la porte de Sèze), et `t715-murs` les murs d'un voisin dans la rue. Donc **pas de relecture avant que `npm run raccord` rende 0 sur chaque porte du lieu**, `horsJeu` ôté (l'outil refuse un lieu fermé), et `check -- --lieu` vert ; les deux sorties vont dans le brief du relecteur. Il ne cherche plus que ce qu'aucun outil ne voit : trou de ciel, aspect fermé et ouvert, enseignes.
 2. **Refusionner `main` à chaque étape.** Trois agents de fusion : 74 M, 10 % du total, surtout pour des noms d'enseignes changés partout pendant que les rues se dessinaient. **Un changement qui rebâtit beaucoup de lieux (noms, format de paquet, budgets) attend que les rues du tableau « Rues en cours » soient fusionnées**, ou passe avant leur dessin. Sur une rue, `main` se fusionne une fois, juste avant la PR.
-3. **Quatre rues voisines à la fois.** Elles rebâtissaient les mêmes parents (`tronchet`, `madeleine`, `haussmann`, `augustin`). Deux rues qui partagent un parent se raccordent **l'une après l'autre** ; leurs relevés et leurs dessins peuvent aller ensemble.
+3. **Quatre rues voisines à la fois.** Elles rebâtissaient les mêmes parents (`tronchet`, `madeleine`, `haussmann`, `augustin`). Deux rues qui partagent un parent se raccordent **l'une après l'autre** ; leurs relevés et leurs dessins peuvent aller ensemble. Des lieux en chaîne suivent « Un lieu dessiné n'attend jamais ».
 
 **Le compactage à 200 k n'a pas agi sur les agents.** Mesuré : la session principale se compacte vers 170 à 235 k, mais T715 et T725, lancés après le réglage, ont attendu 367 k. Cause non établie (session ouverte avant le réglage, ou réglage ignoré par les agents). À vérifier au premier long agent d'une session neuve ; d'ici là, seul un brief court protège : à la fin d'un livrable, rendre la suite à un agent neuf.

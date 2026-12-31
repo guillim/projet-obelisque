@@ -128,3 +128,7 @@ Une corbeille revenue à sa place (9, comme avant T710) ; un arceau de plus (16)
 - **Notables regardés en jeu** (quatre vues) : la bibliothèque Valeyre, le conservatoire et l'hôtel (devanture « Hôtel de Paris ») sont des immeubles courants ; la Cité Napoléon ne se voit pas de la rue. Aucun ne demande de modèle (`notables.json`).
 - **« BUS »** peint deux fois dans le couloir (`profil.mot_bus`), dans le sens où l'on y roule.
 - `voisines_distinctes` y était déjà. Pas vérifié : iPhone, temps d'image.
+
+## T1022 : les retours sans commerce peint (B1151, 30 déc., paquet v13)
+
+`rdc_sobre` "retours" : les fronts des rues de côté perdent leurs arcades et devantures peintes, comme à `fayette` (B961). 41 690 triangles au pire, 1 519 820 puis 1 546 556 octets. Essai : `b1151-retours.test.mjs`, rouge sur le paquet d'avant.

@@ -46,7 +46,7 @@ def vues(porte, x, sens):
 def entiere(entier):
     """La fiche de la rue entière : celle du parent, plus ce que l'enfant dit de son bout (T569 : `volumes`, `commerces_est`), pour que chacun garde ses listes."""
     f = copy.deepcopy(F.fiches()[entier]); st = f['paquet']['style']; e = F.fiches()[st['partage']['enfant']]['paquet']['style']
-    for k in ('volumes', 'commerces_est', 'voisin', 'fronts_au_voisin', 'aire', 'sans_fermeture', 'bornes', 'bornes_plus'):      # T625, T651 : et le bras d'aire, la vue et la porte de son propre enfant ; T710 : ses bornes au pied des pans coupés
+    for k in ('volumes', 'commerces_est', 'voisin', 'fronts_au_voisin', 'aire', 'sans_fermeture', 'bornes', 'bornes_plus', 'ilots', 'kiosques_releve'):      # T625, T651 : et le bras d'aire, la vue et la porte de son propre enfant ; T710 : ses bornes au pied des pans coupés
         if k in e: st[k] = [*st.get(k, []), *e[k]]
     return f
 
@@ -70,7 +70,9 @@ def construire(nom, fiche):
         if e.get('modele') and not e['nom'].startswith('du-voisin-'): continue
         m = e['m']; retour.maille(m)
         # T652 : la façade qui ferme le bord du cadre là où la rue de l'enfant continue ; ôtée après coup, sol et ombres restent les mêmes à l'octet dans les deux lieux
-        if ici == 1:
+        # T960 : jamais dans les murs cuits d'une vue lointaine (`loin-*`, vcFlat) : le rectangle qui ferme la rue La Fayette ouvrait 20 m de façade dans l'image de
+        # cette même rue. Le sol de la vue (`sol_ici`) reste percé : il porte le mur de fond de la façade ôtée, 6,5 m de haut en travers de la rue
+        if ici == 1 and not (e['nom'].startswith('loin-') and e['mat'] == 'vcFlat'):
             for r in fiche['paquet']['style'].get('sans_fermeture', []): percer(m, *r)
         if e.get('modele'):                                                        # T570 : les commerces en plat, pour les lieux d'à côté ; l'enfant les voit ainsi au loin
             parts[0].append(e if ici == 0 else {**e, 'modele': False}); continue

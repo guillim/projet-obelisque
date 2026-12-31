@@ -35,7 +35,7 @@ function fauxCanevas(): Faux {
 const decor = () => new Decor(new THREE.Scene(), null as never);
 const lambert = () => ({ uniforms: {} as Record<string, unknown>, vertexShader: ShaderLib.lambert.vertexShader, fragmentShader: ShaderLib.lambert.fragmentShader });
 type Maillage = THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
-const maillages = (d: Decor) => d.scene.children as Maillage[];
+const maillages = (d: Decor) => d.scene.children.filter(o => (o as THREE.Mesh).isMesh) as Maillage[];
 const compiler = (m: THREE.Material) => { const sh = lambert(); m.onBeforeCompile(sh as never, null as never); return sh; };
 
 const N = 13, Z_MUR = -6;

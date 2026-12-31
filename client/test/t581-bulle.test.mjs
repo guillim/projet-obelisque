@@ -37,9 +37,9 @@ it('à hauteur de caméra, rien d\'opaque dans la bulle : on voit de l\'autre c�
 
 it('la trémie descend de plus de 4 m, et de la caméra à pied on voit ses marches à plus de 1,5 m sous le sol', () => {
   expect(Math.min(...opaques.filter(f => f.every(p => Math.abs(p[0]) < 3.1 && Math.abs(p[1]) < 4.5)).flat().map(p => p[2]))).toBeLessThan(-4);
-  // du bord du verre, côté gare, vers les marches du haut : aucun sol ne bouche la vue avant elles
-  const o = [0, 9, foot.camHeight], t = touches(opaques, o, [0, -1.0, -2.2]); expect(t.length).toBeGreaterThan(0);
-  expect(o[2] + (-2.2 - o[2]) * t[0]).toBeLessThan(-1.5);
+  // du bord du verre, côté gare, vers les marches du haut : le point le plus bas qu'atteint le regard, de 10 à 30° sous l'horizon (T1120 : à une autre hauteur de caméra, c'est une autre ligne qui les voit)
+  const o = [0, 9, foot.camHeight], vus = Array.from({ length: 41 }, (_, k) => { const a = (10 + k / 2) * Math.PI / 180, z = -30 * Math.sin(a), t = touches(opaques, o, [0, 9 - 30 * Math.cos(a), o[2] + z]); return t.length ? o[2] + z * t[0] : Infinity; });
+  expect(Math.min(...vus)).toBeLessThan(-1.5);
   // témoin : à côté de la trémie, le sol arrête le regard à son niveau
   const s = touches(opaques, [4.5, 9, foot.camHeight], [4.5, -1.0, -3.0]); expect(foot.camHeight + (-3.0 - foot.camHeight) * s[0]).toBeCloseTo(0.1, 1);
 });

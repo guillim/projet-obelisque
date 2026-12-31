@@ -16,6 +16,7 @@ import { poserNuages } from '../decor/nuages';
 import { makeTraffic, type Obstacle } from '@shared/traffic';
 import { makeBody, makePeds, type Autre, type PedGo } from '@shared/peds';
 import { VENDOR } from '@shared/camion';
+import { epingle, RANGS } from '@shared/comportements/caracteres/postes';
 import { donnerCaracteres, makeMinds, type Cand } from '@shared/npc';
 import { makeBalloons, BALLOON_SPOTS } from '@shared/balloon';
 import { buildBalloons } from '../balloons';
@@ -149,7 +150,8 @@ for (let i = PED_AMB; i < PED_N; i++) Object.assign(peds[i], { lead: -1, grp: -1
 // Leurs décisions (shared/npc.ts) : réagir aux gestes reçus, rarement en prendre l'initiative
 export const minds = makeMinds(PED_N);
 minds.forEach((m, i) => { m.g = peds[i].grp; });                                  // petits groupes (peds.ts) : ils ripostent ensemble
-donnerCaracteres(minds, PED_AMB, VENDOR);                                          // T314 : peureux, bagarreurs, ordinaires
+donnerCaracteres(minds, PED_AMB, i => i === VENDOR || epingle(i));   // T314 : peureux, bagarreurs, ordinaires
+for (const i of RANGS) minds[i].calm = true;   // T856 : conduite à part, ils ne frappent ni ne ripostent, et ne suivent personne
 export const pedGo: (PedGo | null)[] = new Array(PED_N).fill(null), spontRng = { r: 977, me: 0 }, cands: Cand[] = [];
 export const avoid: Autre[] = [];
 // Camion à crêpes (T26) : file d'attente (shared/crepes.ts, locale comme les promeneurs) et son rendu
@@ -170,7 +172,7 @@ await etape('concert-vue');
 export const concertView = buildConcertView(people, crowd, corpsFoule, SLOT_SINGER, SLOT_SPEC, NEAR_SPEC);
 goals.public = crowd;   // T311 : des promeneurs vont se joindre au public
 export const promo = new Int16Array(PROMO_N).fill(-1), promoCalm = new Float32Array(PROMO_N), pedOn = new Uint8Array(PED_N);
-export const shown = (i: number) => pedOn[i] === 1;
+export const shown = (i: number) => pedOn[i] === 1 && !peds[i].absent;
 export function refreshPedOn(): void { for (let i = 0; i < PED_N; i++) pedOn[i] = i < PED_AMB ? (i < pedVus ? 1 : 0) : promo[i - PED_AMB] >= 0 ? 1 : 0; }
 export const specPos = Array.from({ length: crowd.n }, (_, i) => ({ x: crowd.hx[i], y: crowd.hy[i] }));
 // Promeneurs, spectateurs et personnes d'ambiance affichés (le garde-fou de fluidité les réduit à 12, 60 et un tiers ; boucle.ts)

@@ -59,6 +59,7 @@ try {
       const p = await planche(racine, L.preparer(cat, (await L.charger(nom)).paquet), { court, libres, net, chemin: horsJeu ? [cat] : L.lignee(cat), horsJeu });
       sortie[sortie.length - 1].images = p;
       if (!json) console.log(`  planche : ${p.fichier} (${p.secondes} s)\n${p.vues.map(v => `    ${v.nom} : ${v.appels} appels, ${v.triangles} triangles`).join('\n')}`);
+      if (!json) console.log(`  temps : ${Object.entries(p.temps).map(([n, t]) => `${n} ${t} s`).join(', ')}`);
       if (!json) for (const f of p.nettes) console.log(`  net : ${f}`);
       if (p.erreurs.length) { code = 1; console.log(`  FAIL erreurs de page : ${p.erreurs.slice(0, 3).join(' | ')}`); }
     }

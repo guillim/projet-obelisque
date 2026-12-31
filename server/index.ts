@@ -11,12 +11,13 @@ import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, pickSpa
 import { randomBytes } from 'node:crypto';
 import { baseMemoire, basePostgres } from './base';
 import { ouvrirLeaderboard } from './leaderboard';
+import { ouvrirStats } from './stats';
 import { ACTES, BOUGE_M, cadence, envoyer, LIMITES } from './garde';
 import { serveurHttp } from './page';
 import { ouvrirPrises } from './prises';
 import { ouvrirGp } from './gp';
 import { GP_PROTO } from '../shared/gp-salon';
-import { AI_TAKE_R, AI_TAKE_V, makeTraffic, replaceDelay, retireAi, stepTraffic, type AiCar } from '../shared/traffic';
+import { AI_TAKE_R, AI_TAKE_V, makeTraffic, replaceDelay, retireAi, stepTraffic, surPont, type AiCar } from '../shared/traffic';
 import { emoteAllowed, emoteId } from '../shared/emote';
 import { nameOr } from '../shared/names';
 import { avecGestes, ecrit, entiers, geste, GESTES_MAX, type Entiers, type Instantane } from '../shared/instantane';
@@ -179,7 +180,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       // arrêtée ; elle devient une voiture partagée sur une place de réserve, et une remplaçante reviendra par la rue Royale.
       const k = num(msg.k, 0, room.ai.length - 1, -1) | 0, a = room.ai[k];
       let i = -1;
-      if (a && p.ready && p.car === -1 && p.m === 0 && p.tl <= 0.3 && a.gone === 0 && !estHS(room.deg, room.cars.length + k) && a.v < AI_TAKE_V + 0.6 && Math.hypot(a.st.x - p.x, a.st.y - p.y) < AI_TAKE_R + 1.8) {
+      if (a && p.ready && p.car === -1 && p.m === 0 && p.tl <= 0.3 && a.gone === 0 && !surPont(a) && !estHS(room.deg, room.cars.length + k) && a.v < AI_TAKE_V + 0.6 && Math.hypot(a.st.x - p.x, a.st.y - p.y) < AI_TAKE_R + 1.8) {
         i = pickSpare(room.cars, [...room.players.values()].filter(q => q.ready && q.lastMs));
         if (i >= 0) {
           Object.assign(room.cars[i], { x: a.st.x, y: a.st.y, h: a.st.h, owner: p.id, src: k * 1000 + a.gen });
@@ -471,7 +472,7 @@ function tick(): void {
     // Circulation : mêmes règles que sur les téléphones, obstacles = voitures et joueurs à pied
     // (T21 : les joueurs à pied, debout ou au sol, comptent comme personnes sur la trajectoire ; les promeneurs, locaux à chaque téléphone, non)
     const foot: { x: number; y: number }[] = []; for (const p of room.players.values()) if (p.ready && p.lastMs && p.m === 0 && low(p)) foot.push(p);
-    stepTraffic(room.ai, room.cars, 1 / SEND_HZ, foot);
+    stepTraffic(room.ai, room.cars, 1 / SEND_HZ, foot, true, true);
     instantane(room, { p: ps, c: room.cars.map((c, i) => i < CAR_SPAWNS.length ? [r2(c.x), r2(c.y), r2(c.h), c.owner] : [r2(c.x), r2(c.y), r2(c.h), c.owner, c.src]),
       a: room.ai.map(c => c.gone > 0 ? -1 : Math.round(c.s * 10) / 10), g: room.ai.map(c => c.gen) });
 }
@@ -570,10 +571,13 @@ function quitte(p: Player): void {
 }
 
 // T706 : sans DATABASE_URL, le tableau reste en mémoire (local, essais)
-const lb = ouvrirLeaderboard(process.env.DATABASE_URL ? basePostgres(process.env.DATABASE_URL) : baseMemoire(), l => broadcast(salle, { t: 'rec', l }));
+const base = process.env.DATABASE_URL ? basePostgres(process.env.DATABASE_URL) : baseMemoire();
+const lb = ouvrirLeaderboard(base, l => broadcast(salle, { t: 'rec', l }));
 void lb.charger();
 const gp = ouvrirGp<Player>({ texte: send, trame: (p, t) => envoyer(p.ws, t, p.compact) });
-const server = serveurHttp((req, res) => lb.http(req, res));
+// T970 : joueurs comptés ; sans STATS_CLE, la page des chiffres n'existe pas
+const stats = ouvrirStats(base, process.env.STATS_CLE);
+const server = serveurHttp((req, res) => lb.http(req, res) || stats.http(req, res));
 const prises = ouvrirPrises<Player>(server, { entre, reprend, quitte, message: (p, msg) => onMessage(p.room, p, msg), pseudoPris: msg => msg.lb === 1 && !lb.admis(msg.name, msg.k) });
 const battement = setInterval(tick, 1000 / SEND_HZ);
 server.listen(PORT, () => console.log(`Projet Obélisque : port ${PORT} (http://localhost:${PORT})`));
@@ -583,7 +587,8 @@ function arret(): void {
   server.close();
   prises.arreter();
   // une écriture en cours se termine ; 10 s au plus, Render en laisse 30
-  const ecrit = Promise.race([lb.finir(), new Promise(r => setTimeout(r, 10_000))]);
+  // les compteurs d'abord : lb.finir ferme la base
+  const ecrit = Promise.race([stats.finir().then(() => lb.finir()), new Promise(r => setTimeout(r, 10_000))]);
   void Promise.all([ecrit, new Promise(r => setTimeout(r, 500))]).then(() => process.exit(0));
 }
 process.once('SIGTERM', arret);

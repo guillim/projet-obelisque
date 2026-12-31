@@ -35,6 +35,15 @@ describe('T750 : le restaurant, deuxième métier', () => {
       expect(t, `${nom} à ${s}, ${d}`).toBeTruthy(); expect(z - t[3] - boite(t[0])[1][1], nom).toBeCloseTo(0, 1);
     }
   });
+  // B1231 : la sonde des intérieurs avait trouvé ces deux tables ; poses du paquet publié
+  it.skipIf(special)('B1231 : bouteille et épices à côté des couverts, table nappée devant la banquette', () => {
+    const points = (nom, s, d, z, a = 0) => { const p = metier.q.mailles.find(m => m.nom === nom).att.position.a, c = Math.cos(a * Math.PI / 180), k = Math.sin(a * Math.PI / 180), r = []; for (let i = 0; i < p.length; i += 3) r.push([s + p[i] * c + p[i + 2] * k, d - p[i] * k + p[i + 2] * c, z + p[i + 1]]); return r; };
+    const pres = ici.q.pieces.filter(([, s, d]) => Math.hypot(s - 2.92, d + 0.64) < 0.4), couverts = pres.filter(([n]) => /^couvert-/.test(n)).flatMap(p => points(...p)), poses = pres.filter(([n]) => /^(bouteille|epices)$/.test(n));
+    expect(poses.map(([n]) => n).sort()).toEqual(['bouteille', 'epices']);
+    for (const p of poses) { let e = 9; for (const [x, y] of points(...p)) for (const [u, v] of couverts) e = Math.min(e, Math.hypot(x - u, y - v)); expect(e, p[0]).toBeGreaterThan(0.015); }
+    const nappees = ici.q.pieces.filter(([n, , d]) => n === 'table-nappe' && d < -1.5); expect(nappees.length).toBeGreaterThan(0);
+    for (const t of nappees) expect(Math.min(...points(...t).map(([, d]) => d)), `table à ${t[1]}`).toBeGreaterThan(-2.44);   // face de la banquette
+  });
   it('la devanture simple s\'efface derrière elle et reste dans le paquet du lieu', async () => {
     const { q } = await lire(vignon), n = q.mailles.filter(m => m.coupes?.some(([c, k]) => c === 'pres/marmite' && k > 0)).map(m => m.nom);
     expect(n).toEqual(expect.arrayContaining(['vignon-boutiques-ombre2', 'vignon-boutiques-verre', 'vignon-mobilier2']));

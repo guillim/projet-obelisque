@@ -14,9 +14,12 @@ import { grouperPassants, oublierPassants } from './foule-memoire';
 import { sortie } from './sorties';
 import { partAuto } from '../zones/recul';
 import { retours, type Assis } from '@shared/comportements/assis';
-import { descente, leveeAssise } from '@shared/siege';
+import { descente, descenteCote, leveeAssise } from '@shared/siege';
 import { chemin } from '@shared/comportements/lever';
+import { fontaineDe } from '@shared/comportements/margelles';
+import { OSM_FOUNTAINS } from '@shared/map-data';
 import type { Pose } from '../personnages/couche';
+import { quitterPierre } from '../personnages/assis';
 
 /** En vue, personne ne paraît à moins de APPARAIT_D m de la caméra ; au-delà il sort du sol en MONTEE s (le fondu de T193). */
 export const APPARAIT_D = 45, MONTEE = 1.2;
@@ -161,23 +164,31 @@ function dessinerGarees(cx: number, cy: number, dt: number): void {
 }
 
 // --- Se lever (T280) : la simulation place aussitôt la personne devant son siège ; à l'image elle s'y lève en LEVER_S ---
-export const LEVER_S = 0.45, LEVER_HAUT_S = 0.7;
-const lever: ({ dx: number; dy: number; h: number; z: number; t: number } | undefined)[] = [];
+export const LEVER_S = 0.45, LEVER_HAUT_S = 0.7, LEVER_COTE_S = 1.15;
+const lever: ({ dx: number; dy: number; h: number; z: number; R: number; t: number } | undefined)[] = [];
+/** Rayon (m) de la margelle où s est assis. */
+const rayon = (s: Assis): number => { const [x, y] = OSM_FOUNTAINS[fontaineDe(s)]; return det.hypot(s.x - x, s.y - y); };
 /** Le promeneur p vient de quitter le siège s pour se tenir en `ou`. */
-export function seLever(p: number, s: Assis, ou: { x: number; y: number }): void { lever[p] = { dx: s.x - ou.x, dy: s.y - ou.y, h: s.h, z: s.levee ?? 0, t: 0 }; }
+export function seLever(p: number, s: Assis, ou: { x: number; y: number }): void { lever[p] = { dx: s.x - ou.x, dy: s.y - ou.y, h: s.h, z: s.levee ?? 0, R: s.levee ? rayon(s) : 0, t: 0 }; }
+/** Au-delà (m), la place debout n'est pas droit devant le siège. */
+const COTE = 0.05;
+const dureeLever = (l: { dx: number; dy: number; h: number; z: number }): number => !l.z ? LEVER_S : Math.abs(l.dy * Math.cos(l.h) - l.dx * Math.sin(l.h)) > COTE ? LEVER_COTE_S : LEVER_HAUT_S;
 function avancerLevers(dt: number): void {
-  for (let p = 0; p < lever.length; p++) { const l = lever[p]; if (l && (l.t += dt) >= (l.z ? LEVER_HAUT_S : LEVER_S)) lever[p] = undefined; }
+  for (let p = 0; p < lever.length; p++) { const l = lever[p]; if (l && (l.t += dt) >= dureeLever(l)) lever[p] = undefined; }
 }
 /** La pose du promeneur p, pendant qu'il se lève : du siège vers sa place debout. Un coup qui le couche l'emporte sur la pose assise. */
 export function poseLever(p: number, q: Pose): Pose {
   const l = lever[p];
-  q.assise = q.appui = 0;
+  // assis d'une autre façon (un personnage sur son banc, jeu/allures.ts) : sa pose reste
   if (!l) return q;
-  const dur = l.z ? LEVER_HAUT_S : LEVER_S, u = l.t / dur, c = Math.cos(l.h), n = Math.sin(l.h), av = l.dx * c + l.dy * n, tr = l.dy * c - l.dx * n;
-  // T341 : droit devant une margelle, les mains poussent, les pieds arrivent au sol, puis l'on se redresse
-  const travers = Math.abs(tr) > 0.05, k = chemin(u, travers), d = descente(travers ? 0 : l.z, u), kr = d.haute ? d.recul : k.kr, m = 1 - u * u * (3 - 2 * u);
-  if (l.z) q.floor = (q.floor ?? 0) + (d.haute ? d.levee : leveeAssise(l.z, k.kr));
-  q.x += av * kr * c - tr * k.kt * n; q.y += av * kr * n + tr * k.kt * c; q.speed = Math.max(q.speed, det.hypot(l.dx, l.dy) * 6 * u * (1 - u) / dur);
-  q.assise = q.tilt ? 0 : d.haute ? d.assise : m; q.appui = q.tilt || !d.haute ? 0 : d.mains;
+  const dur = dureeLever(l), u = l.t / dur, c = Math.cos(l.h), n = Math.sin(l.h), av = l.dx * c + l.dy * n, tr = l.dy * c - l.dx * n;
+  // T341 : devant une margelle, les mains poussent, les pieds arrivent au sol, puis l'on se redresse ; place prise : on glisse d'abord de côté
+  const travers = Math.abs(tr) > COTE, dc = travers ? descenteCote(l.z, u, tr, l.R) : null, d = dc ?? descente(l.z, u), k = chemin(u, travers), kr = d.haute ? d.recul : k.kr, cote = dc?.haute ? dc : null, kt = cote ? cote.kt : k.kt, recul = av * kr - (cote ? cote.creux : 0), m = 1 - u * u * (3 - 2 * u);
+  q.x += recul * c - tr * kt * n; q.y += recul * n + tr * kt * c;
+  // les jambes marchent vers l'avant ; en glissant assis, elles pendent
+  q.speed = Math.max(q.speed, cote ? Math.abs(av) * 6 * cote.v * (1 - cote.v) / (0.6 * dur) : det.hypot(l.dx, l.dy) * 6 * u * (1 - u) / dur);
+  if (d.haute) return quitterPierre(q, d);
+  if (l.z) q.lift = (q.lift ?? 0) + leveeAssise(l.z, k.kr);
+  q.assise = q.tilt ? 0 : m;
   return q;
 }

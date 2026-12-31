@@ -1,6 +1,7 @@
 // T192 : portail de la grille des Tuileries (temporaire.ts le bâtit, jeu/zones.ts l'anime) : rien que des nombres sur des tampons
 // existants, pour que le pas de jeu ne tire pas le décor entier avec lui.
 import { elargir } from './fenetre';
+import { glissePont, PONT, reculPont } from '@shared/world';
 import type * as THREE from 'three';
 
 // T192 : les vantaux restent dans le maillage fusionné (aucun appel de dessin de plus) ; on en retient les sommets, tournés autour
@@ -23,5 +24,21 @@ export function animerGrille(levee: number): void {
     }
     // T390 : ce morceau seul (les lisses écrivent aussi le leur dans ce maillage)
     elargir(v.geo, v.de, v.n); p.addUpdateRange(v.de * 3, v.n * 3); q.addUpdateRange(v.de * 3, v.n * 3); p.needsUpdate = q.needsUpdate = true;
+  }
+}
+
+// B1246 : les deux côtés de la clôture du pont, un bloc de sommets chacun dans le même maillage. Porte ouverte, ils glissent hors du pont
+// et montent la bordure du quai (0,1 m) ; fermés, les tableaux sont ceux d'origine.
+interface Cloture { geo: THREE.BufferGeometry; de: number; n: number; s: number; pos: Float32Array | null }
+export const CLOTURES: Cloture[] = [];
+const BORDURE = 18.9;
+let ecart = 0;
+export function animerPont(): void {
+  if (PONT.levee === ecart || !CLOTURES.length) return;
+  ecart = PONT.levee; const dx = glissePont(ecart), dz = reculPont(ecart);
+  for (const c of CLOTURES) {
+    const p = c.geo.attributes.position as THREE.BufferAttribute, o = c.pos ??= (p.array as Float32Array).slice(c.de * 3, (c.de + c.n) * 3);
+    for (let i = 0; i < o.length; i += 3) { const x = o[i] + c.s * dx; p.setXYZ(c.de + i / 3, x, o[i + 1] + 0.1 * Math.min(1, Math.max(0, (c.s * x - BORDURE) / 0.6)), o[i + 2] + dz); }
+    elargir(c.geo, c.de, c.n); p.addUpdateRange(c.de * 3, c.n * 3); p.needsUpdate = true;
   }
 }

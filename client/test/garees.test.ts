@@ -70,6 +70,16 @@ describe('règles d’une place vidée (shared/garees.ts)', () => {
     suivre(s, vue({ moi: { x: 400, y: 0 }, voitures: [{ x: 3, y: 0 }] })); expect(s.size).toBe(1);
     suivre(s, vue({ moi: { x: 400, y: 0 } })); expect(s.size).toBe(0);
   });
+  it('le riverain de la place ne la retient pas, sauf là où la voiture le toucherait ; les autres, et ailleurs, comme toujours (B1234)', () => {
+    const bornee: Place = { ...place, ronds: [{ kind: 'circle', x: 0, y: 0, r: 0.95, tag: 'garee' }] };
+    const reste = (qui: { x: number; y: number }, autres: { x: number; y: number }[] = [], cle = 'c0') => {
+      const s: Sorties = new Map(); sortir(s, bornee, J, -1); suivre(s, vue({ moi: { x: 400, y: 0 }, gens: [qui, ...autres], riverain: { cle, qui }, places: [bornee] })); return s.size;
+    };
+    expect(reste({ x: 0, y: 1.5 })).toBe(0);
+    expect(reste({ x: 0, y: 1.2 })).toBe(1);
+    expect(reste({ x: 0, y: 1.5 }, [{ x: 2, y: 0 }])).toBe(1);
+    expect(reste({ x: 0, y: 1.5 }, [], 'c1')).toBe(1);
+  });
   it('réserve reprise (circulation, ou saut) : la place attend son retour', () => {
     for (const reserves of [posee(0, 0, 1, 2001), posee(40, 40)]) { const s = sortie(); suivre(s, vue({ reserves })); expect(s.get('c0')!.j).toBe(-1); }
   });

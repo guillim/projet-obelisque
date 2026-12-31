@@ -77,10 +77,12 @@ function marche(x: number, y: number, mx: number, my: number, n: number, cx: num
 }
 
 describe('détails de la place réelle (T123, B25)', () => {
-  it('ajoutés en dernier dans STATICS : cinq mâts puis deux piles, rien d\'autre n\'est décalé', () => {
+  it('ajoutés à la suite dans STATICS : cinq mâts, deux piles, puis la terrasse du serveur ; rien d\'autre n\'est décalé', () => {
     expect(MATS_LED.length).toBe(5); expect(VAUBAN_PILES.length).toBe(2);
-    expect(STATICS.slice(-7).map(s => s.tag)).toEqual(['mat', 'mat', 'mat', 'mat', 'mat', 'pile', 'pile']);
+    // T856b : la terrasse (guéridon, chaise) vient après ; les mâts et les piles gardent leur rang, juste après les trottinettes
+    expect(STATICS.slice(-10).map(s => s.tag)).toEqual(['scooter', 'mat', 'mat', 'mat', 'mat', 'mat', 'pile', 'pile', 'gueridon', 'chaise']);
     expect(STATICS.filter(s => s.tag === 'mat' || s.tag === 'pile').length).toBe(7);
+    expect(STATICS.filter(s => s.tag === 'gueridon' || s.tag === 'chaise').length).toBe(2);
     expect(SOLIDS.filter(s => s.tag === 'mat').every(s => s.z === 8.2)).toBe(true);
     expect(SOLIDS.filter(s => s.tag === 'pile').every(s => s.z === 1.15)).toBe(true);
   });

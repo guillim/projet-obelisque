@@ -101,11 +101,11 @@ export function* assembler(d: MailleZone, modeles: ReadonlyMap<string, MailleZon
   idx.set(d.idx); let v = sommets(d), i = d.idx.length; const p = att.position.a;
   for (const [j, m] of l.entries()) {
     yield;
-    const [, s, e, z, angle] = poses[j], q = angle * Math.PI / 180, S = s - c.demi, u = c.nx * Math.cos(q), w = c.ny * Math.cos(q), g = c.nx * Math.sin(q), h = c.ny * Math.sin(q), n = sommets(m);
+    const [, s, e, z, angle, sens = 1] = poses[j], q = angle * Math.PI / 180, S = s - c.demi, u = c.nx * Math.cos(q), w = c.ny * Math.cos(q), g = c.nx * Math.sin(q), h = c.ny * Math.sin(q), n = sommets(m);
     for (const k in att) {
-      const { a, t } = att[k], b = m.att[k].a, droit = k === 'position' ? 1 : 0; if (!droit && k !== 'normal') { a.set(b, v * t); continue; }
+      const { a, t } = att[k], b = m.att[k].a, droit = k === 'position' ? 1 : 0, f = droit || sens; if (!droit && k !== 'normal') { a.set(b, v * t); continue; }
       const x0 = droit * (c.x - c.ny * S + c.nx * e), z0 = -droit * (c.y + c.nx * S + c.ny * e);
-      for (let r = 0; r < 3 * n; r += 3) { const o = 3 * v + r; a[o] = x0 - (w + g) * b[r] + (u - h) * b[r + 2]; a[o + 1] = droit * z + b[r + 1]; a[o + 2] = z0 - (u - h) * b[r] - (w + g) * b[r + 2]; }
+      for (let r = 0; r < 3 * n; r += 3) { const o = 3 * v + r; a[o] = x0 + f * ((u - h) * b[r + 2] - (w + g) * b[r]); a[o + 1] = droit * z + f * b[r + 1]; a[o + 2] = z0 - f * ((u - h) * b[r] + (w + g) * b[r + 2]); }
     }
     for (const r of m.idx) idx[i++] = r + v;
     v += n;

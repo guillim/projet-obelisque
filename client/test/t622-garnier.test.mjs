@@ -69,8 +69,9 @@ describe('T622 : le tour du palais Garnier', () => {
     expect(R.length).toBeGreaterThanOrEqual(5);
     for (const r of R) for (const m of r[7]) expect(m[3], `front (${r[0]} ; ${r[1]})`).toBe(O.dessin);
   });
+  // T924 : la vue lointaine et la barrière de `capucines` sont la part du raccord, pas celle de T622 ; le plafond du lieu entier est gardé par `budget-triangles`
   it('reste dans sa part du budget : octets et triangles ajoutés à la v2', () => {
-    const octets = fs.statSync(new URL(`../public/zones/garnier-v${FICHE.version}.txt`, import.meta.url)).size, triangles = P.mailles.reduce((s, m) => s + m.idx.length / 3, 0);
+    const octets = fs.statSync(new URL(`../public/zones/garnier-v${FICHE.version}.txt`, import.meta.url)).size, triangles = P.mailles.filter(m => !/^(loin|porte)-capucines/.test(m.nom)).reduce((s, m) => s + m.idx.length / 3, 0);
     expect(FICHE.version).toBeGreaterThanOrEqual(3);
     expect(octets - V2.octets).toBeLessThanOrEqual(PART.octets); expect(triangles - V2.triangles).toBeLessThanOrEqual(PART.triangles);
   });

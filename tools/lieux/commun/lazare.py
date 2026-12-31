@@ -1075,10 +1075,9 @@ def _halles_et_voies(R, M, Mm, G, solides, mobilier, rl, R_v2, Mm_v2):
             za, zb = (H_HALLE0, H_HALLE1) if xa == hx0 else (H_HALLE1, H_HALLE0)
             G.face([(xa, y0, za), (xb, y0, zb), (xb, y1, zb), (xa, y1, za)], n, uv=[(0, 0.52), (3, 0.52), (3, 0.98), (0, 0.98)])
 
-    # Murs latéraux et sortie nord ouverte sur le ciel parisien
+    # Murs latéraux et sortie nord ouverte sur le faisceau de voies vers le Pont de l'Europe (pas de mur en travers des voies)
     for sg in (-1, 1):
         R.bloc(sg * X_HALL, y0, sg * (X_HALL + 0.5), y1, Z_VOIE, H_HALLE0 + 0.4, PIERRE_OMBRE, 'e' if sg < 0 else 'o')
-    _pane(M, [(-X_HALL, y1, Z_VOIE), (X_HALL, y1, Z_VOIE), (X_HALL, y1, Z_VOIE + 2.2), (-X_HALL, y1, Z_VOIE + 2.2)], (0, -1, 0), *HORIZON_RECT, pad=2)
     R.bloc(-X_HALL, y1 - 0.25, X_HALL, y1 + 0.25, H_HALLE0 - 0.15, H_HALLE0 + 0.25, ACIER_CLAIR, 'bsn')
 
 

@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 5,
+  "version": 7,
   "constructeur": "cour_carree",
   "releve": {
    "bbox": [
@@ -79,5 +79,5 @@
    ]
   }
  },
- "sha256": "2ff044a8c7b0fa14efb4274fef8154e89c8dcaaf93f9ea1b2bf05ff201894c3b"
+ "sha256": "a583143dec19e61a9a72106c9bad60a1c9f82d1bf34fda37bb89d57c4cd212cd"
 }

@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 16,
+  "version": 20,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -1169,7 +1169,7 @@
    {
     "cle": "singes",
     "metier": "boulangerie",
-    "version": 1,
+    "version": 2,
     "x": -277.249,
     "y": 1575.344,
     "nx": -0.911403,
@@ -1194,8 +1194,8 @@
    ]
   }
  },
- "sha256": "4b8d60092ce1fd2551b7590db96a3f8629d4f754283d720918c2025f6a4238d7",
+ "sha256": "38c2a5e5eb58b84091480d13c87c516dc13f84768975185da4b0b74995f982b2",
  "pres": {
-  "amsterdam-pres-singes-v1.txt": "21c284ad015e0c4eb5b53ea3fa5932285d19793dc80412c2f267889ffb499224"
+  "amsterdam-pres-singes-v2.txt": "334f7e86f39136490030a1236e4844781c6cb50f0414e68d56ab5c3749d7b2a1"
  }
 }

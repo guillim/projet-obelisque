@@ -21,6 +21,8 @@ export const PENTES: readonly Pente[] = [
 export const PLATEAUX: readonly Plateau[] = [
   // Gare Saint-Lazare (`lazare` v3) : grand escalier Cour de Rome (v 2,4..10,4) montant de +3,60 m vers la Salle des pas perdus et les quais
   { x: -229.74, y: 1189.756, ca: 0.803441, sa: 0.595384, r: 125, hw: 36, rampeHw: 7.4, v0: 2.4, vHaut: 10.4, v1: 114, haut: 3.6 },
+  // Gare de Pont-Cardinet (`cardinet` v1) : escalier/escalator du quai A (v 48..58) montant de +3,60 m vers la passerelle vitrée, le hall 1922 et le parvis rue Cardinet
+  { x: -1560.0, y: 2033.6, ca: 0.365528, sa: 0.930801, r: 95, hw: 38, rampeHw: 2.6, v0: 48, vHaut: 58, v1: 84, haut: 3.6 },
 ];
 /** Étiquette du solide qui ferme le pied d'une surface pour qui ne peut pas y aller (promeneurs, circulation). */
 export const estPente = (tag: string): boolean => tag === 'zone-pyramide';

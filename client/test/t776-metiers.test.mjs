@@ -50,11 +50,15 @@ describe.skipIf(!outils)('T776 : les démonstrations et l\'outil', () => {
   });
   afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-  it('les démonstrations de chaque métier tiennent les bornes, et leurs pièces existent', () => {
-    const r = banc(DEPOT);
-    expect(Object.keys(r.d).sort()).toEqual(noms.sort());
-    for (const n of noms) expect([n, r.d[n].defauts]).toEqual([n, []]);
-  }, 240000);
+  // T1062 : un essai par métier. Tous d'un trait, ils auraient dépassé le délai de 600 s vers 35 métiers ; ici chacun a le sien, et l'échec le nomme
+  it('le banc sans nom prend tous les métiers livrés', () => {
+    const r = spawnSync('python3', ['-c', `import sys, json; sys.path.insert(0, '${path.join(DEPOT, COMMUN)}')\nimport fiches\nprint(json.dumps(fiches.modules_metiers()))`], { encoding: 'utf8', env });
+    expect([r.status, r.stderr]).toEqual([0, '']); expect(JSON.parse(r.stdout).sort()).toEqual([...noms].sort());
+  });
+  it.each(noms)('les démonstrations tiennent les bornes, et leurs pièces existent : %s', n => {
+    const r = banc(DEPOT, n);
+    expect([r.code, Object.keys(r.d), r.d[n]?.defauts, r.err]).toEqual([0, [n], [], '']); expect(Object.keys(r.d[n].demos).sort()).toEqual(['etroite', 'large']);
+  }, 120000);
   it('un métier sans adresse : --metier le bâtit, le refait tant qu\'il n\'est pas en ligne, et le banc l\'accepte', () => {
     expect(lieu()).toContain('aucune adresse');
     const v1 = lire(paquet);
@@ -65,6 +69,46 @@ describe.skipIf(!outils)('T776 : les démonstrations et l\'outil', () => {
     fs.writeFileSync(module_, source); lieu();
     expect(lire(paquet)).toBe(v1); expect(banc(tmp, 'zzz')).toMatchObject({ code: 0, d: { zzz: { defauts: [] } } });
   }, 240000);
+  // T850 : la relecture a trouvé les chaises du café dos à leur table, dossier dans le plateau ; une montre noyée dans son socle
+  it('la sonde : les chaises du café dos à leur table, un dossier dans le plateau, un pied noyé ; rien à redire quand tout est posé juste', () => {
+    const sonder = (metier, largeur, pieces) => { const r = spawnSync('python3', ['-c', `import sys, json; sys.path.insert(0, '${path.join(DEPOT, COMMUN)}')\nimport banc_metier as B, metier_${metier} as M\nprint(json.dumps(B.sonder(M, dict(largeur=${largeur}, salle={}, pieces=[${pieces}])), ensure_ascii=False))`], { encoding: 'utf8', env }); expect(r.stderr).toBe(''); return JSON.parse(r.stdout).join(' | '); };
+    const cafe = g => sonder('cafe', 3, `('table-chene', 1.5, -1.5, M.SOL, 3), ('creme', 1.5, -1.5, M.T), ('chaise-chene', 0.97, -1.53, M.SOL, ${-90 * g}), ('chaise-chene', 2.03, -1.47, M.SOL, ${90 * g})`);
+    expect(cafe(1)).toMatch(/table-chene \S+ \S+ \S+ traverse chaise-chene.*chaise-chene \(0\.97.* tourne le dos à table-chene.*chaise-chene \(2\.03.* tourne le dos à table-chene/);
+    expect(cafe(-1)).toBe('');
+    const montre = h => sonder('bijoux', 3, `('socle-3', 1.5, -1.5, 0.86), ('montre-acier', 1.5, -1.48, 0.86 + ${h})`);
+    expect(montre(0.3)).toMatch(/montre-acier .* est enfoncé dans socle-3/); expect(montre(0.32)).toBe('');
+  }, 120000);
+  // B1230 (relecture de T840 à T845 et T850) : ce que la sonde laissait passer. Chaque règle : la faute, puis la même pose juste
+  const SONDER = (metier, cas, avant = '') => { const r = spawnSync('python3', ['-c', `import sys, json; sys.path.insert(0, '${path.join(DEPOT, COMMUN)}')\nimport banc_metier as B, metier_${metier} as M\n${avant}\nprint(json.dumps([B.sonder(M, dict(dict(largeur=6, salle={}), **q)) for q in (${cas.join(', ')},)], ensure_ascii=False))`], { encoding: 'utf8', env }); expect([r.status, r.stderr]).toEqual([0, '']); return JSON.parse(r.stdout).map(l => l.join(' | ')); };
+  it('la sonde : un canapé ou un club dos à la table, un siège non déclaré, un tabouret qui ne se contrôle pas', () => {
+    const p = q => `dict(salle=dict(style='charme'), pieces=[('table-basse', 3, -1.4, M.SOL), ${q}])`;
+    const [club, clubBon, canape, canapeBon] = SONDER('hotel', [p("('club', 4, -1.4, M.SOL, 90)"), p("('club', 4, -1.4, M.SOL, -90)"), p("('canape', 3, -2.3, M.SOL, 180)"), p("('canape', 3, -2.3, M.SOL)")]);
+    expect([club, canape]).toEqual([expect.stringMatching(/club .* tourne le dos à table-basse/), expect.stringMatching(/canape .* tourne le dos à table-basse/)]); expect([clubBon, canapeBon]).toEqual(['', '']);
+    const [oubli] = SONDER('hotel', [p('')], "del M.SIEGES['club']; M.PIECES['tabouret-neuf'] = M.PIECES['club']"); expect(oubli).toMatch(/club/); expect(oubli).toMatch(/tabouret-neuf/);
+    // un tabouret n'a pas de face : déclaré `None`, il passe dans tous les sens
+    expect(SONDER('cafe', [0, 90, 180].map(a => `dict(salle={}, pieces=[('tabouret', 1.5, -1.2, M.SOL, ${a})])`))).toEqual(['', '', '']);
+  }, 120000);
+  it('la sonde : un cageot enfoncé de 10 cm ou levé de 15 cm, une pièce qui flotte', () => {
+    const [juste, bas, haut] = SONDER('epicerie', [0, -0.1, 0.15].map(h => `dict(M.DEMOS['etroite'], pieces=[(n, s, d, z + (${h} if k == 0 else 0), *a) for k, (n, s, d, z, *a) in enumerate(M.DEMOS['etroite']['pieces'])])`));
+    expect(juste).toBe(''); expect(bas).toMatch(/cageot-\S+ .*(enfoncé|traverse)/); expect(haut).toMatch(/cageot-\S+ .*(flotte|traverse|enfoncé)/);
+  }, 120000);
+  it('la sonde : la porte barrée par une pièce, un étal ou un comptoir', () => {
+    const porte = q => `dict(porte=(2, 3.2), ${q})`;
+    const [rien, piece, etal, comptoir] = SONDER('epicerie', [porte('pieces=[]'), porte("pieces=[('sac-lentilles', 2.6, -0.4, M.SOL)]"), porte('pieces=[], salle=dict(etals=((1.5, 3.6, -0.2, 0.5, 2),))'), porte('pieces=[], salle=dict(comptoir=(1.5, 4))')]);
+    expect(piece).toMatch(/sac-lentilles .*en travers de la porte/); expect(etal).toMatch(/en travers de la porte/);
+    // un comptoir face à la porte laisse 1,4 m : admis. Le même, s'il fallait 1,6 m : vu
+    expect([rien, comptoir]).toEqual(['', '']); expect(SONDER('epicerie', [porte('pieces=[], salle=dict(comptoir=(1.5, 4))')], 'import sonde_metier as SO; SO.COMPTOIR = 1.6')[0]).toMatch(/comptoir.*en travers de la porte/);
+  }, 120000);
+  it('la sonde : une pièce murale face au mur, ou décollée', () => {
+    const [juste, retourne, loin] = SONDER('epicerie', ["('carte', 3, M.PLAT, 1.8)", "('carte', 3, M.PLAT, 1.8, 180)", "('carte', 3, M.PLAT + 0.1, 1.8)"].map(q => `dict(pieces=[${q}])`));
+    expect(juste).toBe(''); expect(retourne).toMatch(/carte .* est face au mur/); expect(loin).toMatch(/carte .* est à 1\d cm du mur/);
+  }, 120000);
+  it('la sonde d\'une adresse d\'un lieu : juste chez Paulo, rouge dès qu\'une pièce y est retournée', () => {
+    const sonde = () => { const r = spawnSync('python3', [f(`${COMMUN}/banc_metier.py`), '--json', '--adresse', 'malesherbes', 'paulino'], { encoding: 'utf8', env: { ...env, LIEUX_RACINE: tmp } }); return [r.status, r.stdout, r.stderr]; };
+    const [code, dit] = sonde(); expect([code, dit]).toEqual([0, expect.stringContaining('paulino')]);
+    const q = 'tools/lieux/commun/metier_boulangerie.py', avant = lire(q); fs.writeFileSync(f(q), avant + "\n_poser = poser\ndef poser(A, L): _poser(A, [*L, ('caisse', 2.0, -0.3, 1.9)])\n");
+    const faute = sonde(); fs.writeFileSync(f(q), avant); expect([faute[0], faute[1]]).toEqual([1, expect.stringMatching(/caisse/)]);
+  }, 120000);
   it('rouge : une pièce qui n\'existe pas, puis une boutique trop lourde', () => {
     const rouge = (ajout, attendu) => { fs.writeFileSync(module_, source + ajout); const r = banc(tmp, 'zzz'); expect([r.code, r.d.zzz.defauts.join(' | ')]).toEqual([1, expect.stringMatching(attendu)]); };
     rouge("DEMOS['etroite']['pieces'].append(('brioche-fantome', 1.0, -1.0, 1.0))\n", /pièces inconnues de PIECES : brioche-fantome/);

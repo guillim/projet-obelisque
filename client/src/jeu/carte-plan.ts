@@ -110,14 +110,14 @@ export function cadrer(pts: readonly Pt[], w: number, h: number, [ht, dr, ba, ga
 }
 /** La vue d'ouverture (T694) : tous les lieux ouverts (`pts`) quand leurs noms tiennent ; sinon de plus en plus près, centrée sur
  *  `moi` sans sortir du plan, jusqu'à ce que chaque nom dont le point est à l'écran y tienne (un peut manquer sous 340 px de haut).
- *  Les autres noms s'atteignent en faisant glisser. */
+ *  Les autres noms s'atteignent en faisant glisser. Jusqu'à sept fois plus près (T789, T824 : quatre puis six ne suffisaient plus, chaque lieu au bout du plan baisse l'échelle de départ). */
 export function ouvrir(pts: readonly Pt[], noms: readonly Nom[], moi: Pt, w: number, h: number, large: (n: Nom) => number, gene: (e: number, n: number) => boolean, marge: readonly number[] = [0, 0, 0, 0]): Vue {
   const bords = BORDS.map((b, i) => b + (marge[i] ?? 0)), tout = cadrer(pts, w, h, bords), [ht, dr, ba, ga] = bords;
   const bornes = [0, 1].map(i => [Math.min(...pts.map(p => p[i])), Math.max(...pts.map(p => p[i]))]);
   // centre de la partie libre de l'écran : sur moi, arrêté au bord du plan
   const centre = (i: number, large_: number) => { const [a, b] = bornes[i]; return large_ >= b - a ? (a + b) / 2 : Math.max(a + large_ / 2, Math.min(b - large_ / 2, moi[i])); };
   let v = tout;
-  for (let k = tout.k; k < tout.k * 4; k *= 1.08) {
+  for (let k = tout.k; k < tout.k * 7; k *= 1.08) {
     if (k > tout.k) v = { e: centre(0, (w - ga - dr) / k) + (dr - ga) / 2 / k, n: centre(1, (h - ht - ba) / k) + (ht - ba) / 2 / k, k };
     const champ = champLibre(v, w, h, marge), P = placer(noms, v, large, new Map(), gene, [[moi[0] * k, -moi[1] * k, FLECHE]], false, champ);
     const poses = new Set(P.filter(p => p.c !== ANNEAU).map(p => p.nom));   // un nom rejeté par les anneaux (T669) ne tient pas : le cadre serre encore
@@ -153,7 +153,7 @@ const ANNEAU = 11;
 const ECART = 20;
 /** Les colonnes de `serre` : à mi-chemin des deux échelles, avec une marge pour qu'un doigt qui tremble n'y bascule pas. */
 export const serrer = (k: number, pres: number, tout: number, avant: boolean): boolean => k < Math.sqrt(pres * tout) * (avant ? 1.04 : 0.96);
-export type Choix = Map<Nom, { c: number; s: number; t?: number }>;
+export type Choix = Map<Nom, { c: number; s: number; t?: number; e?: boolean }>;
 /** Place les noms sans qu'ils se touchent, dans l'ordre donné : au milieu s'il y a la place, sinon à droite, à gauche, dessous, dessus ; à défaut plus loin à droite ou à gauche, au bout d'un trait.
  *  Un repère dont le point est pris va à côté, au bout d'un trait. `serre` (tout Paris) : les lieux se touchent, leurs noms se rangent
  *  en deux colonnes, à l'ouest et à l'est, du nord au sud, chacun au bout d'un trait ; pas de repère. `gens` [x, y, rayon] : ma flèche, puis les
@@ -173,9 +173,9 @@ export function placer(noms: readonly Nom[], v: Vue, large: (n: Nom) => number, 
     // 1 à 4 : à droite, à gauche, dessous, dessus ; 5 à 8 (T688) : les quatre coins ; 9 et 10 (T693) : plus loin à droite ou à gauche
     const boite = (c: number): number[] => { const coin = c > 4 && c < 9, D = coin ? d * 0.7 : c > 8 ? d + ECART : d, est = c === 1 || c === 5 || c === 7 || c === 9, ouest = c === 2 || c === 6 || c === 8 || c === 10, sud = c === 3 || c === 5 || c === 6, nord = c === 4 || c === 7 || c === 8;
       const X = est ? x + D : ouest ? x - D - w : x - w / 2, Y = sud ? y + D : nord ? y - D - 2 * h : y - h; return [X, Y, X + w, Y + 2 * h]; };
-    // 3 px de plus pour prendre une place que pour la garder ; 6 pour y revenir d'un trait (T710 : avec six lieux de plus au nord-est, le Jardin des
-    // Tuileries y revenait sous un doigt qui tremble, et la Fête foraine changeait deux fois de rond), et vers un vrai côté seulement
-    const va = ([X, Y, Z, T]: number[], q: number, m = a === undefined || q === a ? 0 : a === ANNEAU ? 6 : 3) => libre([X - m, Y - m / 2, Z + m, T + m / 2], 5) && (nom.gris || !borne || permis([X, Y, Z, T]));
+    // 8 px de plus pour changer de place que pour la garder (3, ou 6 depuis un trait, jusqu'à T825) : un nom revenu d'un trait trouvait mieux
+    // à l'appel suivant, et ses voisins avec lui, sous un doigt qui tremble
+    const va = ([X, Y, Z, T]: number[], q: number, m = a === undefined || q === a ? 0 : 8) => libre([X - m, Y - m / 2, Z + m, T + m / 2], 5) && (nom.gris || !borne || permis([X, Y, Z, T]));
     let c = -1, mieux = Infinity;
     const choisir = (essais: number[]): void => { for (const q of essais) { const b = boite(q), m = va(b, q) ? cache(b) - (q === a ? 9 : 0) : Infinity; if (m < mieux) { mieux = m; c = q; } } };
     choisir(nom.gris || (!r && nom.demi * k > w * (a === 0 ? 0.2 : 0.22) && va(boite(0), 0)) ? [0] : [1, 2, 3, 4]);
@@ -185,7 +185,7 @@ export function placer(noms: readonly Nom[], v: Vue, large: (n: Nom) => number, 
     if (c < 0 && !r && !nom.gris && a !== ANNEAU) choisir([9, 10]);
     // un nom sans place le note aussi : sans cela il revenait sans marge, et clignotait avec ses voisins sous un doigt qui tremble
     // pour un nom, `s` retient sa case de la seconde passe (+1 ; 0 : aucune), même quand un côté est repris entre-temps
-    avant.set(nom, { c, s: r ? s : avant.get(nom)?.s ?? 0, t: avant.get(nom)?.t }); if (c < 0 && !r) return;
+    avant.set(nom, { c, s: r ? s : avant.get(nom)?.s ?? 0, t: avant.get(nom)?.t, e: avant.get(nom)?.e }); if (c < 0 && !r) return;
     const b = c < 0 ? [x, y, x, y] : boite(c); if (c >= 0) pris.push(b);
     out.push({ nom, x: b[0], y: (b[1] + b[3]) / 2, w: b[2] - b[0], c, r });
   };
@@ -202,12 +202,15 @@ export function placer(noms: readonly Nom[], v: Vue, large: (n: Nom) => number, 
       });
     }
   } else {
-    villes.forEach(n => nommer(n));
+    // T788 : un nom effacé par un rond (T504) reprenait son côté à l'appel suivant, puis le reperdait : il clignotait sous un doigt qui tremble.
+    // Il se place désormais après les ronds, et garde ce rang : il ne revient que si la place est vraiment libre
+    const effaces = new Set(villes.filter(n => avant.get(n)?.e)), debut = new Map(avant), deja = effaces.size;
+    villes.forEach(n => { if (!effaces.has(n)) nommer(n); });
     signes.map((nom): [Nom, number, Pt] => {
       const x = nom.p[0] * k, y = -nom.p[1] * k, a = avant.get(nom)?.s; let s = 0, mieux = Infinity, X = 0, Y = 0;
       // son point d'abord, la place d'avant ensuite ; sinon tout autour (seize directions), au plus près, sans croiser un autre trait
       for (let i = 0; i < 81; i++) {
-        const r = i && 17 + 9 * Math.ceil(i / 16), dx = r * Math.cos(i * Math.PI / 8), dy = r * Math.sin(i * Math.PI / 8), u = x + dx, v = y + dy, R = ROND + (i === a ? 1 : 4);
+        const r = i && 17 + 9 * Math.ceil(i / 16), dx = r * Math.cos(i * Math.PI / 8), dy = r * Math.sin(i * Math.PI / 8), u = x + dx, v = y + dy, R = ROND + (i === a ? 1 : 5);
         if (!loin(u, v, R) || !libre([u - R, v - R, u + R, v + R])) continue;
         const m = i && i !== a ? i + [0.4, 0.6, 0.8].filter(t => !loin(x + dx * t, y + dy * t, 0, traits)).length * 24 : i ? -1 : -2;
         if (m < mieux) { mieux = m; s = i; X = dx; Y = dy; }
@@ -219,12 +222,18 @@ export function placer(noms: readonly Nom[], v: Vue, large: (n: Nom) => number, 
           if (loin(x + dx, y + dy, ROND + (i === a ? 1 : 4)) && (i === a ? -1 : i) < mieux) { mieux = i === a ? -1 : i; s = i; X = dx; Y = dy; }
         }
         const u = x + X, v = y + Y;
-        for (let j = out.length - 1; j >= 0; j--) { const p = out[j], h = corps(p.nom) * 0.62; if (!p.r && u + ROND > p.x && u - ROND < p.x + p.w && v + ROND > p.y - h && v - ROND < p.y + h) out.splice(j, 1); }
+        for (let j = out.length - 1; j >= 0; j--) { const p = out[j], h = corps(p.nom) * 0.62; if (!p.r && u + ROND > p.x && u - ROND < p.x + p.w && v + ROND > p.y - h && v - ROND < p.y + h) { effaces.add(p.nom); out.splice(j, 1); } }
       }
       const r: Pt = [x + X, y + Y]; ronds.push([...r, ROND + 1]); prendre(...r, ROND - 2);
       for (const t of [0, 0.2, 0.4, 0.6, 0.8, 1]) traits.push([x + X * t, y + Y * t, 6]);
       return [nom, s, r];
     }).forEach(q => nommer(...q));
+    // effacé à l'instant : tout se replace aussitôt avec ce rang, sinon les ronds bougeaient encore à l'appel suivant
+    if (debut.size && effaces.size > deja) {
+      avant.clear(); debut.forEach((c, n) => avant.set(n, effaces.has(n) ? { ...c, e: true } : c));
+      return placer(noms, v, large, avant, gene, gens, serre, champ);
+    }
+    effaces.forEach(n => { if (avant.get(n)?.e) nommer(n); });
     // T669 : la carte va jusqu'à la place de Clichy, les lieux se touchent. Un nom sans place (ou qu'un rond a effacé) va au plus près qui soit
     // libre, au bout d'un trait (côté `ANNEAU`) ; après les repères, qui gardent ainsi la leur.
     const ecarte = (nom: Nom, x: number, y: number): number[] | null => {
@@ -241,7 +250,7 @@ export function placer(noms: readonly Nom[], v: Vue, large: (n: Nom) => number, 
       // dans le cadre d'ouverture et hors de ses boutons (`champ`) : toujours pour un lieu de ce cadre, si possible pour les autres
       for (let i = 0; s < 0 && i < 24 * LOIN; i++) if (va(boite(i), 3) && permis(boite(i))) s = i;
       for (let i = 0; s < 0 && !(champ && dansChamp(champ, nom.p)) && i < 16 * LOIN; i++) if (va(boite(i), 3)) s = i;
-      avant.set(nom, nom.signe ? { c: s < 0 ? -1 : ANNEAU, s: a.s, t: s + 1 } : { c: s < 0 ? -1 : ANNEAU, s: s + 1 }); if (s < 0) return null;
+      avant.set(nom, nom.signe ? { c: s < 0 ? -1 : ANNEAU, s: a.s, t: s + 1 } : { c: s < 0 ? -1 : ANNEAU, s: s + 1, e: effaces.has(nom) }); if (s < 0) return null;
       const b = boite(s); pris.push(b); return b;
     };
     villes.filter(n => !out.some(p => p.nom === n)).forEach(nom => {

@@ -1,5 +1,6 @@
 // T170 (relecture) : qui peut se trouver sur la patinoire de Noël, dans un objet du décor (B400) ou sur la piste des éléphants, et où sont les promeneurs
 // au retour. Les vrais modules jeu/noel.ts, jeu/elephants.ts et jeu/foule.ts, avec la vraie foule et les vrais pas ; page et rendu remplacés.
+import { INFLUENCEUR } from '@shared/comportements/caracteres/postes';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRENDRE } from '@shared/crepes';
 import { knockPed, stepPeds, zoneAt } from '@shared/peds';
@@ -48,6 +49,24 @@ function pas(): void {
 const noel = (on: boolean) => { if (on) { STATICS.push(...SOLIDES); H.noel = true; entrerNoel(); } else { sortirNoel(); H.noel = false; STATICS.splice(STATICS.length - SOLIDES.length, SOLIDES.length); } };
 beforeEach(() => { H.chutes.length = 0; H.t = 0; });
 
+describe('le trépied de l\'influenceur et la foule de fond (B1366, T932)', () => {
+  it('debout, les spectateurs s\'en écartent ; porté, il ne pousse personne', async () => {
+    const { caracteres } = await import('../src/jeu/caracteres'), tr = caracteres.c[INFLUENCEUR], a = M.crowd;
+    // chaque essai prend un spectateur immobile frais, porté d'abord (témoin), puis posé sous un autre
+    const pris: number[] = [], joue = (cas: number) => {
+      for (let n = 0; n < 120; n++) pas();
+      const i = vus((x, y) => Math.hypot(x - M.walker.x, y - M.walker.y) > 3).find(k => k < a.amb.n0 && !a.assis?.[k] && !pris.includes(k))!; pris.push(i);
+      const x = specX(a, i) + 0.05, y = specY(a, i);
+      Object.assign(tr, { rang: 13, cas, ah: Math.PI / 2, ax: x, ay: y });
+      for (let n = 0; n < 30; n++) pas();
+      const d = Math.hypot(specX(a, i) - x, specY(a, i) - y);
+      tr.rang = -1; return d;
+    };
+    const porte = joue(1), debout = joue(0);
+    expect(porte).toBeLessThan(0.2); expect(debout).toBeGreaterThan(porte + 0.15);
+  });
+});
+
 describe('surTrajet : qui passerait un jour par un endroit', () => {
   it('un marcheur y passe aussi quand il s\'écarte de sa ligne, d\'un côté comme de l\'autre ; pas au-delà de ses écarts', () => {
     const a = M.crowd.amb; let n = 0;
@@ -68,7 +87,8 @@ describe('changement de monde : la gomme et la fumée restent dans le leur (T244
 
 describe('au public du concert pendant un changement de monde (T311)', () => {
   for (const autre of ['noel', 'nuit'] as const) it(`jour, ${autre}, jour : son but tombe ou continue sans le bloquer, puis il regagne sa zone`, () => {
-    const i = 30, p = M.peds[i], G = M.goals, go = new Array(M.PED_N).fill(null);
+    // 29 : le 30 flâne désormais sur le quai sud (T932), trop loin du concert pour en revenir ici
+    const i = 29, p = M.peds[i], G = M.goals, go = new Array(M.PED_N).fill(null);
     Object.assign(p.st, { x: 71, y: -64.6, vx: 0, vy: 0 }); G.public = M.crowd;
     G.kind[i] = K_CONCERT; G.ph[i] = 1; G.t[i] = 20; G.x[i] = 71; G.y[i] = -64.6; G.ex[i] = 68; G.ey[i] = -55; G.fx[i] = 71; G.fy[i] = -74.8;
     changerMonde(autre);
@@ -93,9 +113,9 @@ describe('monde de Noël : la glace est aux patineurs (B400)', () => {
     expect(foule).toBe(0); expect(glace / n).toBeGreaterThan(0.35);
   });
   it('un promeneur servi à l\'instant reste au comptoir pendant que la crêpe passe dans sa main, puis repart en patins (B313)', () => {
-    noel(true); const p = M.peds[4]; Object.assign(p.st, { x: -20, y: 20, vx: 0, vy: 0 }); M.crepes.hold[4] = 20; p.wait = PRENDRE;
+    noel(true); const p = M.peds[18]; Object.assign(p.st, { x: -20, y: 20, vx: 0, vy: 0 }); M.crepes.hold[18] = 20; p.wait = PRENDRE;
     const x0 = p.st.x, y0 = p.st.y; for (let t = 0; t < PRENDRE - 0.05; t += M.DT) pas(); expect(Math.hypot(p.st.x - x0, p.st.y - y0)).toBeLessThan(0.1);
-    for (let t = 0; t < 4; t += M.DT) pas(); expect(Math.hypot(p.st.x - x0, p.st.y - y0)).toBeGreaterThan(1); M.crepes.hold[4] = 0; noel(false);
+    for (let t = 0; t < 4; t += M.DT) pas(); expect(Math.hypot(p.st.x - x0, p.st.y - y0)).toBeGreaterThan(1); M.crepes.hold[18] = 0; noel(false);
   });
   it('quelqu\'un sorti de la foule pour un geste ne revient pas prendre une place sur la glace', () => {
     const i = Array.from({ length: M.crowd.n }, (_, k) => k).find(k => !M.crowd.amb.kind[k] && occupe(M.crowd.hx[k], M.crowd.hy[k]))!;
@@ -110,9 +130,9 @@ describe('retour à Paris', () => {
   it('chacun retrouve la place qu\'il avait en partant, écran noir ; un ami et quelqu\'un au sol ne sont pas déplacés', () => {
     const avant = M.pedSt.slice(0, M.PED_AMB).map(s => [s.x, s.y]); noel(true); for (let k = 0; k < 60 * 60; k++) pas();
     const loin = M.pedSt.slice(0, M.PED_AMB).filter((s, i) => Math.hypot(s.x - avant[i][0], s.y - avant[i][1]) > 5).length; expect(loin).toBeGreaterThan(25);   // témoin
-    M.minds[3].fr = 1; M.peds[7].down = 2; const [a, b] = [3, 7].map(i => [M.pedSt[i].x, M.pedSt[i].y]); noel(false);
-    for (let i = 0; i < M.PED_AMB; i++) { const v = i === 3 ? a : i === 7 ? b : avant[i]; expect([M.pedSt[i].x, M.pedSt[i].y]).toEqual(v); if (i !== 3 && i !== 7) expect(M.pedSt[i].vx).toBe(0); }
-    M.minds[3].fr = 0; M.peds[7].down = 0;
+    M.minds[18].fr = 1; M.peds[19].down = 2; const [a, b] = [18, 19].map(i => [M.pedSt[i].x, M.pedSt[i].y]); noel(false);
+    for (let i = 0; i < M.PED_AMB; i++) { const v = i === 18 ? a : i === 19 ? b : avant[i]; expect([M.pedSt[i].x, M.pedSt[i].y]).toEqual(v); if (i !== 18 && i !== 19) expect(M.pedSt[i].vx).toBe(0); }
+    M.minds[18].fr = 0; M.peds[19].down = 0;
   });
 });
 

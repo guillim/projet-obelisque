@@ -85,3 +85,6 @@ Remarque d'un joueur : la place dessinée est celle d'avant les travaux. Écarts
 - **Mesuré** (`lieu.mjs`, v11 → v12) : 1 489 140 → 1 502 880 octets (1 110 419 → 1 120 496 téléchargés), 44 379 → 44 959 triangles au pire, 35 appels et 18,8 Mio de textures (35 appels avant).
 - **Contrôle** : `client/test/t730-clichy.test.mjs` (neuf points de trottoir, trois de chaussée, deux témoins) ; sur le paquet v11, les douze points sont faux et les témoins justes. `npm run raccord -- amsterdam clichy` : bon sur 17, deux avis du côté d'`amsterdam`.
 - **Non fait** : panneaux, balises et feux des refuges, bac planté de l'esplanade de l'ouest, chantiers provisoires (à ne pas dessiner). Rien vu sur iPhone, aucun temps d'image.
+
+## T880 (29 déc. 2026) : ouverture sur le boulevard des Batignolles (paquet v13)
+Boîte d'aire tournée jusqu'à la porte de `batignolles`, immeubles qui fermaient le boulevard ôtés, repli et fronts repris par le voisin. Les devantures ne sont plus coupées en deux à y = 176 : trois appels rendus. Mesuré : 1 657 712 octets (79 %), triangles 77 %, appels 93 %. Détail : `batignolles.md`.

@@ -1,0 +1,24 @@
+{
+ "//": "Écrit par lieu.py pontneuf --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [1489, -286, 1871, -10],
+ "liste": [
+  {"osm": "n12985341034", "nom": "Place du Pont Neuf - Christo et Jeanne-Claude", "genre": "place", "x": 1745, "y": -200, "dist": 0, "vu": "oui", "facade": 1, "rang": 1},
+  {"osm": "r3075632", "nom": "La Samaritaine", "genre": "curiosité", "x": 1702, "y": 65, "dist": 11, "vu": "oui", "facade": 277, "rang": 1},
+  {"osm": "w53770908", "nom": "Église Saint-Germain l'Auxerrois", "genre": "culte", "x": 1620, "y": 46, "dist": 50, "vu": "oui", "facade": 63, "rang": 1},
+  {"osm": "w53574149", "nom": "Pont Neuf", "genre": "curiosité", "x": 1734, "y": -266, "dist": 0, "vu": "oui", "facade": 260, "rang": 2},
+  {"osm": "w53567907", "nom": "Place Dauphine", "genre": "classé", "x": 1835, "y": -210, "dist": 0, "vu": "oui", "facade": 227, "rang": 2},
+  {"osm": "w53570787", "nom": "Square du Vert Galant", "genre": "jardin", "x": 1660, "y": -193, "dist": 0, "vu": "oui", "facade": 207, "rang": 2},
+  {"osm": "w200452259", "nom": "Henri IV", "genre": "œuvre", "x": 1715, "y": -201, "dist": 0, "vu": "oui", "facade": 13, "rang": 2},
+  {"osm": "n5964614888", "nom": "monument", "genre": "monument", "x": 1628, "y": -194, "dist": 0, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "w53570003", "nom": "Maison du Barreau", "genre": "classé", "x": 1877, "y": -168, "dist": 7, "vu": "oui", "facade": 15, "rang": 2},
+  {"osm": "w1182194265", "nom": "fontaine", "genre": "fontaine", "x": 1747, "y": 1, "dist": 12, "vu": "oui", "facade": 12, "rang": 2},
+  {"osm": "r536982", "nom": "Palais de Justice de Paris", "genre": "curiosité", "x": 1917, "y": -225, "dist": 30, "vu": "oui", "facade": 421, "rang": 2, "aussi": ["Lion", "L'Equité", "La Force", "La Protection"]},
+  {"osm": "w233604300", "nom": "Centre de Secours La Monnaie", "genre": "connu", "x": 1594, "y": -252, "dist": 52, "vu": "oui", "facade": 61, "rang": 2},
+  {"osm": "w176396893", "nom": "Pont des Arts", "genre": "classé", "x": 1430, "y": -207, "dist": 77, "vu": "oui", "facade": 349, "rang": 2},
+  {"osm": "r967664", "nom": "Hôtel de la Monnaie", "genre": "musée", "x": 1592, "y": -358, "dist": 91, "vu": "oui", "facade": 205, "rang": 2},
+  {"osm": "n4537514537", "nom": "Nicolas de Condorcet", "genre": "monument", "x": 1532, "y": -276, "dist": 108, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n7885176674", "nom": "Bibliothèque Mazarine", "genre": "bibliothèque", "x": 1470, "y": -303, "dist": 172, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "w62235597", "nom": "Hôtel de Beligny", "genre": "classé", "x": 1603, "y": -442, "dist": 227, "vu": "oui", "facade": 16, "rang": 2},
+  {"osm": "n3655292001", "nom": "galerie", "genre": "galerie", "x": 1781, "y": 3, "dist": 18, "vu": "oui", "facade": 41, "rang": 3},
+  {"osm": "n3396586046", "nom": "hôtel", "genre": "hôtel", "x": 1614, "y": 11, "dist": 22, "vu": "non", "facade": 0, "rang": 3}
+ ]
+}

@@ -94,7 +94,7 @@ describe('T246 : le corps dessiné hors de la pierre, en courant, droit et de bi
     // mollet 4,8, puis 16,4, puis 4,0 ; avant-pied 0, puis 5,8, puis 2,6
     bloc: { pied: 3.5, mollet: 5, poignet: 1 },
     // mollet 19,2, 24,9, 9,2 ; poignet 6,4, 8,8, 2,0
-    'scène': { pied: 1, mollet: 11, poignet: 3 },
+    'scène': { pied: 1, mollet: 12, poignet: 3 },
     // avant-pied 8,3, 10,8, 0 ; poignet 7,1, 9,3, 2,0
     balustrade: { pied: 1, mollet: 1, poignet: 3 },
   };

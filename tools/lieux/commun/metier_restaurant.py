@@ -262,10 +262,13 @@ def dresser(s, d, table, gauche=None, droite=None, milieu=(), chaises=(1, 1), je
     return G
 def appliques(depart, l, sauf=()):
     """Une applique devant chaque halo du mur peint que la salle montre, `depart` comme dans `salle`."""
-    return [('applique', k * MUR + a - depart + 0.06, -PROF + 0.005, SOL + 1.86) for k in range(3) for a in APPLIQUES if 0.2 < k * MUR + a - depart + 0.06 < l - 0.2 and not any(x0 < k * MUR + a - depart + 0.06 < x1 for x0, x1 in sauf)]
+    lieux = [((k + 1) * MUR - a if k % 2 else k * MUR + a) - depart + 0.06 for k in range(4) for a in APPLIQUES]      # un rang sur deux du mur est peint en miroir
+    return [('applique', s, -PROF + 0.005, SOL + 1.86) for s in lieux if 0.2 < s < l - 0.2 and not any(x0 < s < x1 for x0, x1 in sauf)]
 
 
 # la boutique modèle, 8,4 m : toutes les pièces y sont, c'est là que leur lumière est cuite
+SIEGES = {'chaise': (0, 1)}  # la sonde : de quel côté on s'y assoit, à 0° ; None : sans dossier
+MURALES = ('applique', 'cadre-1', 'cadre-2', 'cadre-3')  # la sonde : le dos au mur
 MODELE = [
     *dresser(1.15, -0.6, 'table-vichy', 'couvert-1', 'couvert-2', (('carafe', 0.0, -0.12), ('pain', 0.0, 0.17))), *dresser(3.0, -0.6, 'table-nappe', 'couvert-3', 'couvert-4', (('bouteille', 0.0, -0.13), ('epices', 0.02, 0.06), ('bougie', -0.02, 0.2))),
     *dresser(4.85, -0.6, 'table-bois', 'couvert-2', 'couvert-3', (('bougie', 0.0, 0.05),)), ('table-ronde', 7.4, -0.6, SOL), ('epices', 7.4, -0.6, T), *dresser(1.5, -2.05, 'table-nappe', 'couvert-4', 'couvert-1', chaises=(0, 0)), *dresser(3.3, -2.05, 'table-vichy', chaises=(0, 0)),
@@ -274,9 +277,9 @@ MODELE = [
 
 
 # ---------------------------------------------------------------- l'adresse
-def salle(A, banquettes=(), comptoir=None, ardoises=(), depart=0.0, prof=PROF, haut=HAUT):
+def salle(A, banquettes=(), comptoir=None, ardoises=(), depart=0.0, prof=PROF, haut=HAUT, boiserie='bois', assise='moleskine'):
     """La salle à ses vraies cotes : carrelage à damier, lambris, plafond et corniche, mur du fond peint à l'échelle (8,28 m, lu depuis `depart`), banquettes
-    [(s0, s1)] adossées au fond et comptoir (s0, s1). À appeler avant toute autre pièce : son sol doit être la première matière du maillage."""
+    [(s0, s1)] adossées au fond et comptoir (s0, s1) ; `boiserie` et `assise` changent la teinte des bois et de la banquette (T1048). À appeler avant toute autre pièce : son sol doit être la première matière du maillage."""
     if any(p for p, _ in A.de): raise SystemExit('%s : la salle se dessine avant tout le reste du dedans (son damier se cale sur la première matière)' % A.cle)
     s0, s1 = 0.06, A.L - 0.06; e = CARREAU / 128; bas = SOL + 1.12
     with A.dedans():
@@ -287,26 +290,27 @@ def salle(A, banquettes=(), comptoir=None, ardoises=(), depart=0.0, prof=PROF, h
         A.part = 'piece'; A.plat(s0, s1, -prof, -0.07, haut, 'c-creme', False, 1.1); A.pan(s0, s1, 2.62, haut, -0.08, 'c-creme', 1.5, dos=True); y = (haut - SOL) / (HAUT - SOL)
         if y > 1 + 1e-9: raise SystemExit('%s : plafond à %.2f m, le mur peint finit à %.2f' % (A.cle, haut, HAUT))
         for x, g in ((s0, 1), (s1, -1)):
-            A.joue(x, -prof, -0.07, bas, haut, 'c-creme', g, 0.75); A.joue(x, -prof, -0.07, SOL, bas, 'bois', g, 1.0); a, b = x, x + g * 0.035
-            A.face([(b, -prof, bas - 0.05), (b, -0.07, bas - 0.05), (b, -0.07, bas + 0.01), (b, -prof, bas + 0.01)], 'bois', (g, 0, 0)); A.plat(min(a, b), max(a, b), -prof, -0.07, bas + 0.01, 'bois')
+            A.joue(x, -prof, -0.07, bas, haut, 'c-creme', g, 0.75); A.joue(x, -prof, -0.07, SOL, bas, boiserie, g, 1.0); a, b = x, x + g * 0.035
+            A.face([(b, -prof, bas - 0.05), (b, -0.07, bas - 0.05), (b, -0.07, bas + 0.01), (b, -prof, bas + 0.01)], boiserie, (g, 0, 0)); A.plat(min(a, b), max(a, b), -prof, -0.07, bas + 0.01, boiserie)
         s = s0
-        while s < s1 - 1e-6: k, v = divmod(depart + s - 0.06, MUR); l = min(MUR - v, s1 - s); x0, x1 = v / MUR, (v + l) / MUR; A.face([(s, -prof, SOL), (s + l, -prof, SOL), (s + l, -prof, haut), (s, -prof, haut)], ('fond', (1 - x0, 0, 1 - x1, y) if k % 2 else (x0, 0, x1, y)), (0, 1, 0)); s += l
+        while s < s1 - 1e-6: k, v = divmod(depart + s - 0.06, MUR); k, v = (k + 1, 0.0) if MUR - v < 1e-9 else (k, v); l = min(MUR - v, s1 - s); x0, x1 = v / MUR, (v + l) / MUR; A.face([(s, -prof, SOL), (s + l, -prof, SOL), (s + l, -prof, haut), (s, -prof, haut)], ('fond', (1 - x0, 0, 1 - x1, y) if k % 2 else (x0, 0, x1, y)), (0, 1, 0)); s += l
+        if boiserie != 'bois': A.bloc(s0, s1, -prof, -prof + 0.02, SOL, bas + 0.03, boiserie, 'fh', 1.0)      # devant le lambris peint du fond
         for a, b, z0, z1 in ardoises: A.bloc(a - 0.04, b + 0.04, -prof, -prof + 0.03, z0 - 0.04, z1 + 0.04, 'bois', 'fgdh'); A.face([(a, -prof + 0.034, z0), (b, -prof + 0.034, z0), (b, -prof + 0.034, z1), (a, -prof + 0.034, z1)], ('ardoise', (0, 0, 1, 1)), (0, 1, 0))
-        for a, b in banquettes: banquette(A, a, b, prof)
-        if comptoir: bar(A, *comptoir)
-def banquette(A, a, b, prof=PROF):
+        for a, b in banquettes: banquette(A, a, b, prof, boiserie, assise)
+        if comptoir: bar(A, *comptoir, boiserie)
+def banquette(A, a, b, prof=PROF, bois='bois', assise='moleskine'):
     """La banquette de moleskine : dossier capitonné en côtes bombées, assise ronde, joues de bois et barre de laiton."""
     d, z = -prof, SOL + ASSISE; A.part = 'banquette'; n = max(1, round((b - a - 0.08) / 0.3)); w = (b - a - 0.08) / n; h = SOL + 0.98
-    A.moulure(a, b, [(d + 0.5, SOL), (d + 0.5, z - 0.13)], 'bois', fin=1.2); A.moulure(a, b, [(d + 0.5, z - 0.13), (d + 0.56, z - 0.1), (d + 0.56, z - 0.03), (d + 0.52, z), (d + 0.12, z - 0.012)], 'moleskine', fin=0.9)
+    A.moulure(a, b, [(d + 0.5, SOL), (d + 0.5, z - 0.13)], bois, fin=1.2); A.moulure(a, b, [(d + 0.5, z - 0.13), (d + 0.56, z - 0.1), (d + 0.56, z - 0.03), (d + 0.52, z), (d + 0.12, z - 0.012)], assise, fin=0.9)
     for k in range(n):
         x, m, y = a + 0.04 + w * k, a + 0.04 + w * (k + 0.5), a + 0.04 + w * (k + 1)
-        for p, q, g in ((x, m, -1), (m, y, 1)): r, t = (d + 0.09, d + 0.15) if g < 0 else (d + 0.15, d + 0.09); A.face([(p, r + 0.03, z - 0.012), (q, t + 0.03, z - 0.012), (q, t, h), (p, r, h)], 'moleskine', (0.45 * g, 1, 0.08), normales=[(0.8 * g * (r < t if g < 0 else 0), 1, 0.1), (0.8 * g * (g > 0), 1, 0.1), (0.8 * g * (g > 0), 1, 0.1), (0.8 * g * (g < 0), 1, 0.1)])
-    A.bloc(a, b, d, d + 0.15, h, h + 0.035, 'bois', 'fh', 1.2); [A.bloc(x, x + 0.04, d, d + 0.55, SOL, z + 0.2, 'bois', 'fgdh') for x in (a, b - 0.04)]
+        for p, q, g in ((x, m, -1), (m, y, 1)): r, t = (d + 0.09, d + 0.15) if g < 0 else (d + 0.15, d + 0.09); A.face([(p, r + 0.03, z - 0.012), (q, t + 0.03, z - 0.012), (q, t, h), (p, r, h)], assise, (0.45 * g, 1, 0.08), normales=[(0.8 * g * (r < t if g < 0 else 0), 1, 0.1), (0.8 * g * (g > 0), 1, 0.1), (0.8 * g * (g > 0), 1, 0.1), (0.8 * g * (g < 0), 1, 0.1)])
+    A.bloc(a, b, d, d + 0.15, h, h + 0.035, bois, 'fh', 1.2); [A.bloc(x, x + 0.04, d, d + 0.55, SOL, z + 0.2, bois, 'fgdh') for x in (a, b - 0.04)]
     tube(A, [(a + 0.03, d + 0.1, h + 0.13), (b - 0.03, d + 0.1, h + 0.13)], 0.011, 'laiton', 5); [A.tour(a + 0.06 + (b - a - 0.12) * k / 2, d + 0.1, h + 0.03, [(0.018, 0), (0.008, 0.02), (0.008, 0.1)], 'laiton', 5) for k in range(3)]
-def bar(A, a, b):
+def bar(A, a, b, bois='bois'):
     """Le comptoir : panneaux de bois, dessus de zinc à boudin, barre de laiton au pied."""
-    n = max(1, round((b - a - 0.08) / 0.62)); w = (b - a - 0.08) / n; A.part = 'comptoir'; A.bloc(a, b, -2.2, -1.6, SOL, C - 0.05, 'bois', 'fgd', 0.7)
-    for k in range(n): E.panneau(A, a + 0.05 + w * k, a + 0.05 + w * (k + 1) - 0.03, 0.3, C - 0.13, -1.58, 'bois', 0.022, 0.06)
+    n = max(1, round((b - a - 0.08) / 0.62)); w = (b - a - 0.08) / n; A.part = 'comptoir'; A.bloc(a, b, -2.2, -1.6, SOL, C - 0.05, bois, 'fgd', 0.7)
+    for k in range(n): E.panneau(A, a + 0.05 + w * k, a + 0.05 + w * (k + 1) - 0.03, 0.3, C - 0.13, -1.58, bois, 0.022, 0.06)
     A.moulure(a - 0.04, b + 0.04, [(-1.6, C - 0.075), (-1.55, C - 0.07), (-1.53, C - 0.05), (-1.53, C - 0.018), (-1.55, C)], 'c-zinc', fin=0.7); A.plat(a - 0.04, b + 0.04, -2.2, -1.55, C, 'c-zinc', True, 0.6); [A.joue(x, -2.2, -1.53, C - 0.07, C, 'c-zinc', g) for x, g in ((a - 0.04, -1), (b + 0.04, 1))]
     tube(A, [(a + 0.02, -1.46, 0.27), (b - 0.02, -1.46, 0.27)], 0.017, 'laiton', 5)
 def poser(A, liste):
@@ -328,12 +332,12 @@ def modele():
 # T776 : les boutiques de démonstration du banc (banc_metier.py) ; `modele()` ne les lit pas, le paquet n'en dépend pas
 DEMOS = {
     'etroite': dict(largeur=4.5, porte=(3.2, 4.3), salle=dict(banquettes=((0.15, 2.9),)), pieces=[
-        *dresser(0.9, -0.6, 'table-vichy', 'couvert-1', 'couvert-2', (('carafe', 0.0, -0.12),)), *dresser(2.35, -0.6, 'table-bois', 'couvert-3', None, (('bougie', 0.0, 0.05),)),
-        *dresser(1.6, -2.05, 'table-nappe', 'couvert-4', 'couvert-1', chaises=(0, 0)), ('suspension', 0.9, -0.75, 1.95), ('suspension', 2.35, -0.75, 1.95),
+        *dresser(0.92, -0.6, 'table-vichy', 'couvert-1', 'couvert-2', (('carafe', 0.0, -0.2),)), *dresser(2.4, -0.6, 'table-bois', None, 'couvert-3', (('bougie', -0.09, 0.05),), chaises=(0, 1)),
+        *dresser(1.6, -1.98, 'table-nappe', 'couvert-4', 'couvert-1', chaises=(0, 0)), ('suspension', 0.92, -0.75, 1.95), ('suspension', 2.4, -0.75, 1.95),
         *appliques(0.0, 3.0), ('cadre-1', 0.07, -1.2, 1.75, 90), ('cadre-3', 4.43, -1.0, 1.75, -90)]),
     'large': dict(largeur=11.0, porte=(0.45, 1.75), salle=dict(banquettes=((2.0, 5.2),), comptoir=(6.8, 10.6)),
         lampes=[*LAMPES, (9.3, -0.75, 2.0, 0.85), (10.2, -1.95, 2.3, 0.75), (9.6, -2.75, 1.95, 0.5)], pieces=[
-        *dresser(3.0, -0.6, 'table-nappe', 'couvert-1', None, (('bouteille', 0.0, -0.13),), chaises=(1, 0)), ('table-ronde', 5.9, -0.6, SOL), ('epices', 5.9, -0.6, T),
+        *dresser(3.0, -0.6, 'table-nappe', 'couvert-1', None, (('bouteille', 0.08, -0.17),), chaises=(1, 0)), ('table-ronde', 5.9, -0.6, SOL), ('epices', 5.9, -0.6, T),
         *[('suspension', s, -0.75, 1.95) for s in (3.0, 5.9, 9.4)], *appliques(0.0, 4.0), ('cadre-1', 10.93, -1.0, 1.75, -90), ('chevalet', 8.3, -1.35, SOL),
         ('machine-cafe', 9.9, -1.95, C), ('bouteilles-1', 7.4, -1.95, C), ('verres', 8.0, -1.82, C), ('tireuse', 8.7, -1.9, C)]),
 }

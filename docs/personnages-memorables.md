@@ -1,6 +1,6 @@
-# Des piétons avec du caractère : cinq têtes de Paris
+# Des piétons avec du caractère : treize têtes de Paris
 
-Fiche de conception, 29 décembre 2026. Tâches T856 à T860 (`PLAN.md`), lancées le jour même : « Lance les cinq » (propriétaire).
+Fiche de conception, 29 décembre 2026. Tâches T856 à T860 (`PLAN.md`), lancées le jour même : « Lance les cinq » (propriétaire). Huit de plus demandés ensuite : T865 à T872, section 6.
 
 Demande (29 déc.) : « Mieux vaut 5 personnages mémorables que 36 un peu bavards : le serveur vexé, le touriste perdu, le chauffeur de taxi qui râle. […] des comportements spécifiques, des actions particulières, qui seraient rigolotes, mais propres à Paris. […] Ça doit rester léger. »
 
@@ -52,7 +52,7 @@ Les phrases sont des propositions. Les emplacements restent à vérifier dans le
 
 - **Obsession** : la tour Eiffel, qui est **juste derrière lui**. **Objet** : un plan déplié trop grand. **Silhouette** : bob, valise à roulettes.
 - **Quand on ne fait rien** : il s'arrête net, tourne le plan d'un quart, puis encore, repart, revient.
-- **Le jeu** : « Excusez-moi… la tour Eiffel ? » Il vous suit du regard : en passant derrière lui, vous le faites se retourner vers la tour. C'est au joueur de trouver.
+- **Le jeu** : « Excusez-moi… la tour Eiffel ? » Il vous suit du regard : en passant derrière lui, vous le faites se retourner vers la tour. C'est au joueur de trouver. S'il l'a déjà devant lui en posant sa question (on l'aborde du côté de la tour), il la pose le nez dans son plan, puis le baisse et la voit : « OH ! », la photo. Il l'avait sous les yeux depuis le début.
 - **Geste signature** : il la voit, les bras en l'air : « OH ! » Photo, avec le doigt devant l'objectif.
 - **Chute** : la prochaine fois, il est ailleurs (Tuileries, rue Royale, place Vendôme) et cherche… l'obélisque. Toujours ce qu'il a dans le dos.
 
@@ -91,6 +91,7 @@ Les phrases sont des propositions. Les emplacements restent à vérifier dans le
 - **Câlin** : il désarme toujours. Le serveur : « On se connaît ? » Le taxi : « Bon. Montez. » (et il ne démarre pas). Le voiturier : raide comme un piquet.
 - **Provoqués**, ils râlent, ils ne se battent pas : conduite à part, comme le vendeur de crêpes.
 - **Mémoire** : par joueur et par personnage, un compteur de 0 à 3 et sa date. Il s'efface avec la partie.
+- **Répliques** : 8 s entre deux phrases d'un même personnage, un seul parleur à la fois. La même phrase ne revient pas avant 60 s (beaucoup n'en ont qu'une par situation). Une phrase qui répond à un geste du joueur (👋, klaxon, coup sur la voiture) n'attend que la fin de la bulle en cours.
 - **Un son chacun**, par la synthèse qui existe : cuillère sur plateau, roulettes, klaxon, boules qui claquent, sifflet.
 
 ### Choix pris par défaut
@@ -101,7 +102,7 @@ Les phrases sont des propositions. Les emplacements restent à vérifier dans le
 
 ## 5. Ce que ça coûte (estimation, rien n'est mesuré)
 
-- **Aucune personne en plus** : six places prises parmi les 36 piétons, comme le vendeur de crêpes. Pas de nouveau corps.
+- **Aucune personne en plus** : chaque personnage a son rang parmi les 36 piétons, toute la partie (T932). Dix sont sur la place dès le premier pas ; il y reste 21 passants ordinaires (29 avant), 3 en dernier mode de secours. Les quatre des zones ne paraissent que zone ouverte, hors de vue.
 - **Objets** (plateau, plan, valise, lumineux, boules, mètre, chapeau) : une forme groupée, un matériau, **un appel de dessin**, présente dès le chargement.
 - **Bulles** : une image peinte par le code au chargement et **un appel**, seulement quand quelqu'un parle.
 - **Logique** : quelques comparaisons par pas et par personnage ; rien au-delà de 30 m.
@@ -126,20 +127,143 @@ Chaque numéro a deux moitiés : la conduite (`shared/`, prouvée par des essais
 
 | Tâche | Livrable | État |
 |---|---|---|
-| T856a | Socle de conduite : six postes, mémoire, gestes et phrases numérotés ; conduite du serveur | en cours |
-| T856b | Socle d'allure : objets, bulle, sons ; allure du serveur | après T856a |
-| T857a, T859a | Conduite du touriste et des boulistes | après T856a |
-| T858a, T860a | Conduite du taxi et du voiturier | après T856a |
-| T857b, T859b | Allure du touriste et des boulistes | après T856b et leur conduite |
-| T858b, T860b | Allure du taxi et du voiturier | après T856b et leur conduite |
+| T856a | Socle de conduite : six places partagées entre les personnages, postes, mémoire, gestes et phrases numérotés ; conduite du serveur | fait, à relire |
+| T856c | Un poste dans une zone : il y paraît, y subit tout, y rentre (B1228) | fait, à relire |
+| T856b | Socle d'allure : objets, bulle, sons ; allure du serveur | fait, à relire. Recette : `docs/domaines/personnages/caracteres.md` |
+| T857a, T859a | Conduite du touriste et des boulistes | fait, à relire |
+| T858a, T860a | Conduite du taxi et du voiturier | fait, à relire |
+| T857b, T859b | Allure du touriste et des boulistes | fait, à relire ; vu à la caméra du jeu, jour et nuit ; sons jamais écoutés |
+| T858b, T860b | Allure du taxi et du voiturier | fait, à relire ; vu à la caméra du jeu, le taxi de jour et de nuit ; sifflet jamais écouté |
+
+### Où ils se tiennent (T856a)
+
+Les promeneurs ne vivent que sur la place : trois postes sont donc plus près que dans les scènes ci-dessus. Tous sont vérifiés contre le décor.
+
+| Personnage | Poste (x ; y) | Pourquoi là |
+|---|---|---|
+| Serveur | (24 ; 169,6), trottoir à l'angle est de la rue Royale, un guéridon et une chaise à sa gauche | la terrasse est dans la zone de la rue : ce qui manque pour y aller est écrit dans `docs/domaines/comportements/caracteres.md`, « Caractères » |
+| Touriste | (34 ; 20), l'obélisque dans le dos | sur la place |
+| Taxi | (55,17 ; 164,31), contre une voiture garée | sur la place |
+| Boulistes | (96 ; 30), au pied du mur des Tuileries | le jardin est une zone ; cochonnet à 8 m |
+| Voiturier | (-62 ; 166,2), devant le palais de l'ouest | sur la place |
 
 Le propriétaire les juge ensemble sur son iPhone. Numéros de réserve pour ce qu'on trouve en route : B1228 à B1239, donnés dans les briefs.
 
-## 6. Réserve
+## 6. Les huit suivants (T865 à T872)
 
-Dans l'ordre de préférence : la gardienne qui vient de laver (« Je viens de laver ! ») ; le cycliste furieux (« La piste ! ») ; la dame du banc qui juge votre style à chaque passage ; le bouquiniste (« C'est pas un musée. ») ; l'agent au sifflet (« Circulez ! ») ; l'influenceur qui refait la même photo ; la chaisière d'autrefois qui réclame dix sous ; la dame aux pigeons, en guerre contre qui les fait s'envoler.
+Demandés par le propriétaire le 29 décembre : « Une fois que tu auras mis en place les 5 premiers, je veux bien que tu bosses sur les 8 suivants et que tu les mettes en place et que tu merges dans la foulée. » Mêmes règles (sections 2 et 4), même socle. Numéros de réserve : B1340 à B1355.
+
+Quatorze personnes en tout, mais **chacune à son poste** (T932, 30 décembre : à six places partagées, un sur deux manquait à l'arrivée). La place y perd des passants (21 au lieu de 29). Quatre des huit vivent hors de la place, dans des lieux chargés à l'approche. Les emplacements viennent du code et n'ont pas été regardés dans le jeu.
+
+### La gardienne qui vient de laver (T865) : rue Royale, première porte cochère
+
+- **Obsession** : son seuil mouillé. **Objet** : serpillière et seau. **Silhouette** : blouse à fleurs, gants de ménage.
+- **Quand on ne fait rien** : elle lave, recule, admire, voit une trace, recommence.
+- **Le jeu** : vous marchez sur le mouillé et vos semelles marquent. Elle regarde les traces, les suit des yeux jusqu'à vos chaussures. « Je viens de laver ! » La deuxième fois, « Levez les pieds. » Si vous faites le tour : « Merci. » Elle n'en revient pas.
+- **Geste signature** : elle vous suit à un pas et efface chaque trace à mesure que vous marchez.
+- **Chute** : elle plante la serpillière devant vous, s'assied sur son seau, bras croisés. « À vous. »
+
+### Le cycliste furieux (T866) : la piste cyclable au sud de l'obélisque
+
+- **Obsession** : sa piste. **Objet** : la sonnette. **Silhouette** : casque, gilet jaune fluo, pinces au pantalon.
+- **Quand on ne fait rien** : il va et vient sur sa piste, et sonne même quand elle est vide.
+- **Le jeu** : quelqu'un ou quelque chose est sur la piste. Il freine à un mètre et demi, pied à terre, et sonne de plus en plus vite. « La piste ! » Il a toute la place de la Concorde pour passer à côté : il n'y pense pas. Vous arrivez à vélo : « Ah ! Enfin. »
+- **Geste signature** : le bras tendu vers le petit vélo peint par terre.
+- **Chute** : il descend, vous contourne à pied en poussant son vélo, remonte un mètre plus loin. « Je descends. Content ? »
+
+### La dame du banc (T867) : Champs-Élysées, premier banc après la place
+
+- **Obsession** : votre style. **Objet** : ses lunettes noires. **Silhouette** : tailleur, foulard, sac sur les genoux.
+- **Quand on ne fait rien** : elle suit un passant des yeux et fait non de la tête.
+- **Le jeu** : elle juge ce que vous faites et portez, jamais votre corps. Vous marchez : « Hm. » Vous courez : « On court, maintenant. » En trottinette : « À cette heure-ci ? » La batte en main : « Avec ces chaussures ? »
+- **Geste signature** : elle remonte ses lunettes sur le foulard, se penche sur vos chaussures, remonte lentement jusqu'à la tête, les rabaisse (T933 : un doigt qui les baissait ne se voyait pas ; tenues devant elle, elles avaient l'air d'une arme). Monture ivoire, deux verres noirs ; le bras reste toujours plié.
+- **Chute** : au troisième passage, elle se pousse et tapote le banc. Asseyez-vous : elle juge les autres avec vous. « Et celui-là, alors. »
+
+### Le bouquiniste qui raconte la fin (T868) : quai, devant le Louvre
+
+- **Obsession** : dire la fin des livres. Il n'en vend donc aucun. **Objet** : un roman ouvert. **Silhouette** : gros pull, écharpe, lunettes oubliées sur le front.
+- **Quand on ne fait rien** : il lit, mouille son doigt, tourne la page, cherche ses lunettes.
+- **Le jeu** : vous vous arrêtez devant une boîte. « C'est le mari. » Une autre boîte : « À la fin, il meurt. » Vous restez planté : « C'est pas un musée. »
+- **Geste signature** : l'index levé, sans quitter sa page des yeux.
+- **Chute** : il arrive au bout de son propre roman, le retourne, le secoue. « Il manque la fin. »
+
+### L'agent au sifflet (T869) : passage piéton de la place
+
+- **Obsession** : le passage piéton. **Objet** : le sifflet à roulette. **Silhouette** : képi, gants blancs, bâton blanc ; aucun insigne réel.
+- **Quand on ne fait rien** : il règle à grands gestes une circulation qui ne le regarde pas.
+- **Le jeu** : vous traversez à côté du passage : sifflet ; il vient à vous et, de tout le bras, montre les bandes. « Et le passage ? » Puis : « Revenez. On recommence. » En voiture sur le trottoir : « C'est un trottoir, ça ? » Sur les bandes : il arrête pour vous une file imaginaire. « Circulez ! »
+- **Geste signature** : la main gantée qui arrête tout, même quand il n'y a rien.
+- **Chute** : il remplit une contravention, recule pour la relire et se retrouve sur la chaussée, hors du passage. Il se siffle lui-même et se la donne. « C'est pour moi. »
+
+### L'influenceur (T870) : devant une fontaine de la place
+
+- **Obsession** : la même photo, « naturelle ». **Objet** : un téléphone sur trépied. **Silhouette** : grand chapeau, lunettes de soleil, veste claire.
+- **Quand on ne fait rien** : trois pas l'air de rien, regard au loin, puis il court vérifier l'écran, et recommence.
+- **Le jeu** : vous passez entre lui et le téléphone. « On la refait. » Puis : « Encore une. » Il déplace le trépied d'un doigt.
+- **Geste signature** : marcher « naturellement » pour la dixième fois.
+- **Chute** : la seule bonne photo est celle où vous êtes. Il regarde l'écran, vous, l'écran. « En fait… restez. » Vous partez : il vous suit avec le trépied.
+
+### La chaisière (T871) : Tuileries, chaises du bassin rond
+
+- **Obsession** : dix sous la chaise, comme autrefois. **Objet** : un rouleau de tickets. **Silhouette** : chapeau d'un autre temps, sacoche en bandoulière.
+- **Quand on ne fait rien** : elle aligne une chaise, compte les autres, note.
+- **Le jeu** : vous vous asseyez. Elle arrive toujours par derrière, sans un bruit. « Dix sous. » Vous changez de chaise : « Dix sous, l'autre. » Le ruban de tickets s'allonge.
+- **Geste signature** : le ticket déchiré d'un coup sec, sous votre nez.
+- **Chute** : à la troisième chaise, le ruban traîne dans le sable. « Trente sous. » Elle compte sur ses doigts. « En euros… rien. »
+
+### La dame aux pigeons (T872) : près de l'obélisque
+
+- **Obsession** : ses pigeons, qui ont tous un prénom. **Objet** : un sac de miettes. **Silhouette** : manteau et chapeau assortis, très élégante.
+- **Quand on ne fait rien** : elle sème des miettes. « Gérard, laisse Monique. »
+- **Le jeu** : quelqu'un les fait s'envoler. Elle se tourne lentement vers le coupable, qui n'est pas toujours vous. « Gérard avait pas fini. » Elle vient devant vous et, au retour du vol, compte sur ses doigts, la main levée près du visage ; le cinquième retombe : « Il manque Monique. »
+- **Geste signature** : l'index qui compte les pigeons un à un et s'arrête sur vous.
+- **Chute** : elle jette ses miettes à vos pieds. Tout le vol vous suit pendant 30 secondes. « Bon courage. »
+
+### Postes vérifiés dans les zones (T856c)
+
+À recopier tels quels dans `POSTES` : libres du décor, des pelouses et des bords, essayés par `client/test/caracteres-zones.test.ts` sur les vrais paquets.
+
+| Personnage | `lieu` | Poste (x ; y) | Cap `h` | Où |
+|---|---|---|---|---|
+| Gardienne | `royale` | (13,3 ; 230,4) | π | trottoir est, dos à la première porte cochère |
+| Dame du banc | `champs` | (-115 ; -14,9) | π/2 | debout devant le banc, qui est un solide : assise, c'est à sa conduite et à son allure |
+| Chaisière | `tuileries` | (233 ; 37,2) | -1,26 | derrière les chaises, tournée vers le bassin rond |
+| Bouquiniste | `galerie` | (925 ; -181,2) | 1,70 | dos au parapet ; le quai devant la Grande Galerie n'est pas du lieu `quai` |
+| Boulistes | `tuileries` | (164 ; 16) et (165,3 ; 16,3) | π/2 | sable, cochonnet en (164,5 ; 24), 2 m libres de chaque côté |
+| Serveur, proposé | `royale` | (-11,3 ; 220,8) | 0 | devant le restaurant de l'ouest, entre ses deux haies |
+
+Boulistes et serveur ne sont pas déplacés : leur conduite cite encore la place (cochonnet, table), et changer un des six premiers postes refait les empreintes.
+
+### Ordre et état des huit
+
+| Tâches | Livrable | État |
+|---|---|---|
+| T865 à T872, socle | Huit postes, conduites vides, numéros `G`, `P`, lignes, `Entree`, vélo, banc, volée qui suit | fait |
+| T866a, T869a, T870a, T872a | Conduite des quatre de la place : cycliste, agent, influenceur, pigeons | fait (cycliste raccourci, « trottoir » de l'agent = terre-plein) |
+| T865a, T867a, T868a, T871a | Conduite des quatre d'ailleurs : gardienne, banc, bouquiniste, chaisière | fait (allure à faire) |
+| T866b, T869b | Allure du cycliste et de l'agent | fait (jamais vus sur iPhone, sons jamais écoutés) |
+| T870b, T872b | Allure de l'influenceur et de la dame aux pigeons | fait (vus en émulation, jour et nuit ; pas sur iPhone, son jamais écouté) |
+| T865b, T871b | Allure de la gardienne et de la chaisière | fait, à juger à l'œil sur iPhone |
+| T867b, T868b | Allure de la dame du banc et du bouquiniste | fait (vus en émulation, jour et nuit ; pas sur iPhone, sons jamais écoutés) |
 
 Gestes sans paroles, pour tous : épaules levées et paumes ouvertes avec « pff » ; « mon œil » ; la main molle de « oh là là » ; la main à plat au-dessus de la tête, « j'en ai marre » ; la bise à deux.
+
+Trouvé en route :
+
+- **B1228** : fait (T856c), un poste dans une zone. Règles : `docs/domaines/comportements/caracteres.md`.
+- **B1229** : deux essais dépendent du rang du promeneur choisi, déjà avant T856a : `camion-sortie` (« sans danser », rang 15 : 66 s) et `t413` (« qui cale passe la main » : 3 coups pour six départs sur huit).
+- **B1230** : la bulle d'un personnage peut couvrir en partie l'émoticône du joueur quand il est juste derrière lui (vu avec « J'arrive. »).
+- **B1231** : sans le paquet des personnes, le serveur porte un haut gris uni au lieu du gilet noir à manches blanches.
+- **B1232** : le cochonnet et les boules ne sont poussés ni par les pigeons ni par les joueurs des autres téléphones.
+- **B1233** (fait, 29 décembre) : les passants traversent l'allée des boulistes (0 à 4 incidents en 10 min sans le joueur, 5 graines) : à l'œil, décider s'ils doivent la contourner. Fait (T856e, 29 décembre) : un passant n'est plus une gêne, seul le joueur (et les voitures) en sont une.
+- **B1234** (fait, 29 décembre) : le taxi, à 1,5 m de sa voiture, ne la retient plus tant qu'il se tient debout hors de sa carrosserie ; prise, elle revient comme les autres et il garde sa note. Reproduit avant de corriger (`caractere-taxi-place.test.ts`).
+- **B1238** : file des crêpes, défaut ancien vu à T856d : la tête et le second peuvent se croiser (le second debout entre la tête et le comptoir, à sa propre place) et se bloquer pour de bon ; vu avec le joueur tenu 2,8 m en retrait, 3 graines sur 80 (8, 20, 75) servent 15 crêpes ou moins en 10 min.
+- **B1343** : les conduites ne voient ni les joueurs des autres téléphones ni votre auto garée (`Entree` n'a que le joueur local) : le cycliste ne freine pas devant eux.
+- **B1366** : le trépied de l'influenceur se renverse devant vous, un promeneur ou une auto, la foule de fond s'en écarte (T932) ; les joueurs des autres téléphones le traversent encore.
+- **B1387** : près du touriste perdu, un groupe de six de la foule de fond peut s'arrêter entre lui, le joueur et la caméra, et les cacher (vu à T932).
+- **T932** (fait, 30 décembre) : un rang par personnage ; voir `docs/domaines/comportements/caracteres.md`. Prix accepté (le propriétaire : « mieux vaut 5 personnages mémorables que 36 un peu bavards » ; la fluidité d'abord, donc aucun promeneur de plus) : 21 passants ordinaires au lieu de 29 sur la place, une file des crêpes plus courte. Les quatre rangs des zones restent vides tant que leur zone est fermée.
+- **T933** (même relecture, fait, 30 décembre) : à la caméra du jeu, les gestes de la dame du banc, de l'agent et de la dame aux pigeons ne se lisaient pas ; ils partent plus près, face à vous, plus grands et plus longs. Reste : de nuit, on voit la main qui compte mais mal combien de doigts ; droit devant vous, votre propre dos peut cacher la dame du banc.
+- **T980** (relecture de T932 et T933, 30 décembre) : plus personne ne fait la queue aux crêpes avec une crêpe en main ; à l'ouverture de sa zone, un personnage est là avec le décor, même de près ; l'agent qui reste à plus de 6 m renonce à son geste.
 
 ## 7. Sources sur Paris
 

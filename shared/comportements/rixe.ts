@@ -34,7 +34,7 @@ export function makeRixe(graine: number): Rixe {
   const attente = delai(g);
   return { r: g.r, attente, a: -1, b: -1, ph: APPROCHE, t: 0, age: 0, mieux: Infinity, fige: 0, n: 0, coups: [], ordres: [{ dx: 0, dy: 0, speed: 0 }, { dx: 0, dy: 0, speed: 0 }] };
 }
-export function lancer(x: Rixe, a: number, b: number, graine: number): void { x.a = a; x.b = b; x.ph = APPROCHE; x.t = x.age = x.fige = x.n = 0; x.mieux = Infinity; x.coups = scenario(graine); }
+export function lancer(x: Rixe, a: number, b: number, graine: number): void { x.a = a; x.b = b; x.ph = APPROCHE; x.t = x.age = x.fige = x.n = 0; x.mieux = Infinity; x.coups = scenario(graine); x.ordres[0].lien = b; }
 export function finir(x: Rixe): void { x.a = x.b = -1; x.attente = delai(x); }
 
 /** Un corps en (px, py) est-il entre les deux ? Ceux qui se bagarrent sont aux bouts, hors du compte. */

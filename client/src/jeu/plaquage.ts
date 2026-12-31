@@ -14,6 +14,7 @@ import { aloft, BAL_REACH_Z, flying } from '@shared/balloon';
 import { EV_TAKEN } from '@shared/emote';
 import { staticGap, STATICS } from '@shared/world';
 import { VENDOR } from '@shared/crepes';
+import { epingle } from '@shared/comportements/caracteres/postes';
 import { npcCanTake } from '@shared/cibles';
 import { ACT_TAKE, ACT_TAKEN, ACT_DUO_A, ACT_DUO_B, type Pose } from '../people';
 import { MEME_H, memeNiveau, punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP } from '@shared/punch';
@@ -291,7 +292,7 @@ net.onNpc = (from, i, k, c, r, x, y, h) => {
   if (k === A_PUNCH || k === A_KICK) npcTrace.in = { i, x, y, t: nowMs };
   if (k === 5) {                                                                  // T22 : il suit (ou quitte) ce joueur
     if (c) { if (friendOf(minds[i], RK(from))) unfriend(minds[i]); return; }
-    if (i === VENDOR) return;                                                     // le vendeur reste à son comptoir (T26)
+    if (i === VENDOR || epingle(i)) return;                                                     // le vendeur reste à son comptoir (T26)
     const q = peds[i]; if (hypot(x - q.st.x, y - q.st.y) > 1 && q.down <= 0) { q.st.x = x; q.st.y = y; q.st.h = h; q.st.vx = q.st.vy = 0; }   // là où il a été câliné
     befriend(minds[i], minds, RK(from)); return;
   }

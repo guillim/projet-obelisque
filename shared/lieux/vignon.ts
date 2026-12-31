@@ -3,7 +3,8 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 29, zone: {
   nom: "vignon",
-  version: 17,
+  version: 20,
+  solidesVoisins: [{"x": 12.6, "y": 874, "hw": 0.3, "hh": 0.9, "z": 0.9}, {"x": 13.83, "y": 881.08, "hw": 0.2, "hh": 0.2, "z": 0.6, "ca": 0.9588, "sa": 0.2841}],
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,
@@ -21,5 +22,5 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 29, zone: {
   liens: [{"avec": "tronchet", "nom": "vignon", "x": 13.5, "y": 887.8, "nx": 1.0, "ny": 0.0}, {"avec": "madeleine", "x": 64.5, "y": 667.4, "nx": 1.0, "ny": 0.0}],
   velos: [[105.9, 799.0, 3.35], [71.2, 961.69, 3.35], [70.78, 963.64, 3.35], [38.64, 963.04, 1.92]],
   annexes: [{"voisin": "tronchet", "version": 1}, {"voisin": "tronchet", "porte": "vignon", "version": 2}, {"voisin": "madeleine", "version": 3}],
-  pres: [{"cle": "marmite", "version": 1, "x": 36.413, "y": 843.098, "nx": -0.960054, "ny": -0.279815, "demi": 3.0, "metier": "restaurant"}],
+  pres: [{"cle": "marmite", "version": 2, "x": 36.413, "y": 843.098, "nx": -0.960054, "ny": -0.279815, "demi": 3.0, "metier": "restaurant"}],
 } };

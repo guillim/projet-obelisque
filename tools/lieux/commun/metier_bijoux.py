@@ -332,9 +332,9 @@ def orchidee(A):
             x, y, z = (g * 0.144 * t ** 2 + R.uniform(-0.01, 0.01), 0.035 + R.uniform(0, 0.02), 0.085 + h * math.sin(1.75 * t) - 0.012); b = R.uniform(0, 1); r = R.uniform(0.026, 0.034); o = (x, y - 0.006, z)
             for j in range(5): a0 = b + 2 * math.pi * j / 5; e = lambda q, s: (x + s * r * math.cos(q), y + 0.004 * s, z + s * r * math.sin(q)); A.face([o, e(a0 - 0.5, 0.75), e(a0, 1.0), e(a0 + 0.5, 0.75)], 'c-blanc' if g < 0 else 'c-petale', (0.4 * math.cos(a0), 1, 0.4 * math.sin(a0) + 0.2), k=1.2 + 0.35 * math.sin(a0)); 
             A.face([(x - 0.006, y + 0.006, z), (x + 0.006, y + 0.006, z), (x, y + 0.008, z - 0.012)], 'c-rubis', (0, 1, 0), k=1.6)
-def colonne(A):
+def colonne(A, bois='acajou'):
     """Une vitrine haute sur pied, 0,5 × 0,4 × 1,9 m : socle, montants de laiton, tablettes de verre éclairées, bijoux et montres dessus ; se voit de tous les côtés."""
-    A.bloc(-0.25, 0.25, -0.2, 0.2, 0, 0.72, 'acajou', 'fgda'); E.panneau(A, -0.22, 0.22, 0.08, 0.68, 0.212, 'acajou', 0.01, 0.03); A.plat(-0.25, 0.25, -0.2, 0.2, 0.72, 'suede', k=2.0); A.bloc(-0.26, 0.26, -0.21, 0.21, 1.84, 1.92, 'acajou', 'fgdah'); A.plat(-0.24, 0.24, -0.19, 0.19, 1.838, 'lumiere', False, k=2.6)
+    A.bloc(-0.25, 0.25, -0.2, 0.2, 0, 0.72, bois, 'fgda'); E.panneau(A, -0.22, 0.22, 0.08, 0.68, 0.212, bois, 0.01, 0.03); A.plat(-0.25, 0.25, -0.2, 0.2, 0.72, 'suede', k=2.0); A.bloc(-0.26, 0.26, -0.21, 0.21, 1.84, 1.92, bois, 'fgdah'); A.plat(-0.24, 0.24, -0.19, 0.19, 1.838, 'lumiere', False, k=2.6)
     for x in (-0.243, 0.243):
         for y in (-0.193, 0.193): A.bloc(x - 0.007, x + 0.007, y - 0.007, y + 0.007, 0.72, 1.84, 'dorure', 'fgda')
     for z in (1.1, 1.46): A.plat(-0.236, 0.236, -0.186, 0.186, z, 'c-glace', k=1.25); A.pan(-0.236, 0.236, z - 0.008, z, 0.186, 'c-glace', k=2.0); [A.joue(g * 0.236, -0.186, 0.186, z - 0.008, z, 'c-glace', g, k=1.7) for g in (-1, 1)]; A.plat(-0.236, 0.236, -0.186, 0.186, z - 0.008, 'c-glace', False, k=0.8)
@@ -361,18 +361,20 @@ PIECES = {
     'gradin-velours': gradin('velours'), 'gradin-suede': gradin('suede'), 'potence-1': potence('c-ivoire', ((-0.095, 'c-or', 'jonc', 0.0042), (-0.05, 'c-argent', 'c-diamant', 0.0062), (0.0, 'c-rosat', 'jonc', 0.0034), (0.048, 'c-or', 'c-emeraude', 0.0062), (0.098, 'c-or', 'jonc', 0.0055))),
     'potence-2': potence('velours', ((-0.09, 'c-argent', 'jonc', 0.005), (-0.03, 'c-or', 'c-rubis', 0.006), (0.03, 'c-or', 'jonc', 0.0036), (0.09, 'c-argent', 'c-saphir', 0.0064))),
     'ecrin-bleu': ecrin('c-marine', 'c-diamant', 'c-argent'), 'ecrin-rouge': ecrin('c-rubis', 'c-saphir'), 'boucles': boucles,
-    'lustre': lustre, 'rampe': rampe, 'suspension': suspension, 'fauteuil': fauteuil, 'bureau': bureau, 'miroir': miroir, 'rideau': rideau, 'orchidee': orchidee, 'colonne': colonne,
+    'lustre': lustre, 'rampe': rampe, 'suspension': suspension, 'fauteuil': fauteuil, 'bureau': bureau, 'miroir': miroir, 'rideau': rideau, 'orchidee': orchidee, 'colonne': colonne, 'colonne-claire': lambda A: colonne(A, 'laque'),
     'pendule-1': pendule(0, 'acajou', 0.17), 'pendule-2': pendule(2, 'c-argent', 0.13), 'pendule-3': pendule(7, 'c-or', 0.21), 'applique': applique}
 MURALES = ('pendule-1', 'pendule-2', 'pendule-3', 'applique')
 PIECES.update({n + '-soleil': retourne(PIECES[n]) for n in MURALES})
 
 
 # la boutique modèle, 8,4 m : toutes les pièces y sont, c'est là que leur lumière est cuite
+SIEGES = {'fauteuil': (0, -1)}  # la sonde : de quel côté on s'y assoit, à 0° ; None : sans dossier
+EN_LAIR = ('rampe',)  # la sonde : le rail tient au linteau
 MODELE = [
     ('socle-3', 0.5, -0.5, ETAL), ('buste-emeraude', 0.5, -0.5, ETAL + 0.32), ('socle-2', 0.9, -0.42, ETAL), ('buste-perles', 0.9, -0.42, ETAL + 0.2), ('socle-1', 1.3, -0.4, ETAL), ('buste-or', 1.3, -0.4, ETAL + 0.1), ('cones-1', 0.7, -0.2, ETAL), ('cones-2', 1.12, -0.2, ETAL), ('potence-1', 1.7, -0.32, ETAL), ('plateau-bagues', 2.08, -0.28, ETAL), ('buste-rubis', 2.4, -0.48, ETAL),
     ('gradin-velours', 3.0, -0.42, ETAL), ('gradin-suede', 4.0, -0.42, ETAL), *[(n, 2.72 + 0.18 * i, -0.3, ETAL + 0.08) for i, n in enumerate(('montre-cuir', 'montre-acier', 'montre-sport', 'montre-doree'))], *[(n, 3.72 + 0.18 * i, -0.42, ETAL + 0.16) for i, n in enumerate(('montre-verte', 'montre-rose', 'montre-sobre', 'montre-claire'))],
     ('potence-2', 4.72, -0.32, ETAL), ('plateau-montres', 5.1, -0.28, ETAL), ('socle-clair-3', 7.2, -0.5, ETAL), ('socle-clair-2', 7.5, -0.42, ETAL), ('socle-clair-1', 7.9, -0.42, ETAL), ('plateau-pendentifs', 7.9, -0.42, ETAL + 0.09), ('plateau-joncs', 7.5, -0.42, ETAL + 0.19), ('ecrin-bleu', 7.2, -0.5, ETAL + 0.3), ('ecrin-rouge', 2.3, -0.2, ETAL), ('boucles', 7.25, -0.2, ETAL),
-    ('lustre', 1.6, -1.6, 2.0), ('rampe', 1.5, -0.3, 2.5), ('rampe', 4.0, -0.3, 2.5), ('suspension', 4.4, -1.5, 2.1), ('suspension', 6.0, -1.5, 2.1), ('bureau', 1.6, -1.75, SOL), ('fauteuil', 1.3, -1.2, SOL), ('miroir', 4.0, -1.95, COMPTOIR), ('orchidee', 5.4, -1.95, COMPTOIR), ('rideau', 0.4, -2.85, SOL), ('colonne', 6.6, -1.5, SOL),
+    ('lustre', 1.6, -1.6, 2.0), ('rampe', 1.5, -0.3, 2.5), ('rampe', 4.0, -0.3, 2.5), ('suspension', 4.4, -1.5, 2.1), ('suspension', 6.0, -1.5, 2.1), ('bureau', 1.6, -1.75, SOL), ('fauteuil', 1.3, -1.2, SOL), ('miroir', 4.0, -1.95, COMPTOIR), ('orchidee', 5.4, -1.95, COMPTOIR), ('rideau', 0.4, -2.85, SOL), ('colonne', 6.6, -1.5, SOL), ('colonne-claire', 7.5, -1.5, SOL),
     ('pendule-1', 7.0, -PROF + 0.004, 1.9), ('pendule-2', 7.45, -PROF + 0.004, 2.1), ('pendule-3', 7.9, -PROF + 0.004, 1.85), ('applique', 6.6, -PROF + 0.004, 1.9), *[(n + '-soleil', s, -PROF + 0.004, z, 180) for n, s, z in (('pendule-1', 7.0, 1.9), ('pendule-2', 7.45, 2.1), ('pendule-3', 7.9, 1.85), ('applique', 6.6, 1.9))]]
 
 
@@ -390,7 +392,7 @@ def salle(A, etals=(), comptoirs=(), dossiers=(), style='feutre', depart=0.0, co
             """Le mur peint sur `l` m, à partir du point `run` du tour de la pièce."""
             x, w = 0.0, m1 - m0
             while x < l - 1e-6:
-                k, v = divmod(run + x, w); q = min(w - v, l - x); a, b = (v, v + q) if k % 2 == 0 else (w - v, w - v - q); P, Q = place(x), place(x + q); A.face([(*P, SOL), (*Q, SOL), (*Q, haut), (*P, haut)], ('fond', ((m0 + a) / MUR, 0, (m0 + b) / MUR, y)), n); x += q
+                k, v = divmod(run + x, w); k, v = (k + 1, 0.0) if w - v < 1e-9 else (k, v); q = min(w - v, l - x); a, b = (v, v + q) if k % 2 == 0 else (w - v, w - v - q); P, Q = place(x), place(x + q); A.face([(*P, SOL), (*Q, SOL), (*Q, haut), (*P, haut)], ('fond', ((m0 + a) / MUR, 0, (m0 + b) / MUR, y)), n); x += q
         r = depart + 4 * (m1 - m0); c = prof - 0.07; pose(r, s1 - s0, lambda x: (s0 + x, -prof), (0, 1, 0))
         if cotes: pose(r - c, c, lambda x: (s0, -0.07 - x), (1, 0, 0)); pose(r + s1 - s0, c, lambda x: (s1, -prof + x), (-1, 0, 0))
         else:
@@ -451,7 +453,7 @@ DEMOS = {
     'large': dict(largeur=10.6, porte=(4.6, 5.9), salle=dict(style='clair', etals=((0.2, 4.45), (6.05, 10.4)), comptoirs=((0.9, 3.7), (6.4, 9.8)), depart=0.6, cotes=False),
         lampes=[(s, -0.3, 2.55, 1.0) for s in (0.7, 1.7, 2.7, 3.7, 6.6, 7.7, 8.8, 9.9)] + [(s, -1.5, 2.5, 1.0) for s in (1.4, 3.3, 5.3, 7.2, 9.2)] + [(s, -2.4, 2.75, 0.8) for s in (0.9, 2.9, 4.9, 6.9, 8.9)], pieces=[
         ('gradin-velours', 0.85, -0.42, ETAL), *rangee(('montre-sport', 'montre-cuir', 'montre-claire'), 0.6, 0.24, -0.3, ETAL + 0.08), *rangee(('montre-acier', 'montre-verte'), 0.72, 0.25, -0.55, ETAL + 0.24),
-        ('socle-1', 1.65, -0.45, ETAL), ('montre-doree', 1.6, -0.42, ETAL + 0.1, 10), ('montre-rose', 1.71, -0.42, ETAL + 0.1, -8), ('plateau-montres', 2.1, -0.3, ETAL), ('socle-3', 2.55, -0.5, ETAL), ('montre-acier', 2.55, -0.48, ETAL + 0.3), ('plateau-bagues', 2.95, -0.3, ETAL, 5), ('plateau-pendentifs', 3.4, -0.3, ETAL), ('socle-clair-1', 3.95, -0.45, ETAL), ('buste-or', 3.95, -0.45, ETAL + 0.09),
+        ('socle-1', 1.65, -0.45, ETAL), ('montre-doree', 1.6, -0.42, ETAL + 0.1, 10), ('montre-rose', 1.71, -0.42, ETAL + 0.1, -8), ('plateau-montres', 2.1, -0.3, ETAL), ('socle-3', 2.55, -0.5, ETAL), ('montre-acier', 2.55, -0.48, ETAL + 0.32), ('plateau-bagues', 2.95, -0.3, ETAL, 5), ('plateau-pendentifs', 3.4, -0.3, ETAL), ('socle-clair-1', 3.95, -0.45, ETAL), ('buste-or', 3.95, -0.45, ETAL + 0.09),
         ('socle-clair-1', 6.45, -0.42, ETAL), ('plateau-joncs', 6.45, -0.42, ETAL + 0.09), ('socle-2', 6.85, -0.5, ETAL), ('montre-verte', 6.85, -0.48, ETAL + 0.2), ('plateau-montres', 7.2, -0.3, ETAL, -5), ('gradin-velours', 8.05, -0.42, ETAL), *rangee(('montre-cuir', 'montre-acier', 'montre-rose'), 7.78, 0.26, -0.3, ETAL + 0.08, 4), *rangee(('montre-claire', 'montre-sobre'), 7.88, 0.28, -0.55, ETAL + 0.24, 6),
         ('plateau-pendentifs', 8.8, -0.3, ETAL, 4), ('socle-clair-2', 9.3, -0.45, ETAL), ('plateau-bagues', 9.3, -0.45, ETAL + 0.19), ('plateau-montres', 9.72, -0.32, ETAL, -4), ('ecrin-bleu', 10.02, -0.24, ETAL, -8), ('montre-doree', 10.2, -0.42, ETAL, -10),
         *[('rampe', s, -0.28, 2.5) for s in (1.2, 3.2, 7.2, 9.2)], *[('suspension', s, -1.75, 2.1) for s in (1.5, 3.1, 8.1)], ('orchidee', 9.3, -1.85, COMPTOIR),

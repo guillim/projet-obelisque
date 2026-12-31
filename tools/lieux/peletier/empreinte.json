@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 15,
+  "version": 16,
   "constructeur": "croisee",
   "releve": {
    "bbox": [
@@ -820,7 +820,7 @@
    "terrasses": 0,
    "angles_arrondis": true,
    "variantes": true,
-   "rdc_sobre": true,
+   "rdc_sobre": "retours",
    "voisin": [
     {
      "nom": "maubeuge1",
@@ -902,5 +902,5 @@
    }
   }
  },
- "sha256": "c124f741da5414268749ccab6456ab5004678aa1187eb2ebe2495c4be2f325c6"
+ "sha256": "ccaa8f6942ea1a8387bbe2cb18cbf7f0b106a56928e6cf8b433ae38af6b0f629"
 }

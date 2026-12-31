@@ -5,6 +5,7 @@ import { auDecor, H, M, me, peds, minds, remise, un, moiA, poser, frapperBande, 
 import { C_BAGARREUR, C_ORDINAIRE, A_HUG } from '@shared/npc';
 import { befriend } from '@shared/friend';
 import { degage, marcheLibre } from '@shared/comportements/voie';
+import { RANGS } from '@shared/comportements/caracteres/postes';
 import { FLY_NONE } from '@shared/balloon';
 const { angry, RK } = { ...await import('../src/jeu/coups'), ...await import('../src/jeu/calins') };
 
@@ -63,7 +64,8 @@ describe('la bagarre contre le décor', () => {
   });
   // (x, y, graine) où, avant T413, 20 à 29 s passaient sans un coup : le désigné calait derrière un obstacle
   for (const [x, y, graine] of [[80.7, -94.8, 1], [68.7, -92.1, 2], [39.2, -93.6, 1], [80.7, -94.8, 2]]) it(`qui cale passe la main (${x} ; ${y}) : jamais 4 s sans coup, cinq coups au moins`, () => {
-    const r = subir(auDecor(x, y, graine));
+    // rangs 24 à 28 : la scène de (68,7 ; -92,1) dépend du rang (3 coups au lieu de 5 pour six départs sur huit, vérifié avant T856a aussi)
+    const r = subir(auDecor(x, y, graine, 24));
     console.log('cale', x, y, graine, JSON.stringify(r));
     expect(r.attente).toBeLessThan(4);
     expect(r.coups).toBeGreaterThanOrEqual(5);
@@ -74,25 +76,40 @@ describe('un membre et les autres', () => {
   for (const [quoi, geste] of [['un câlin', (p: number) => onHugged(minds[p], 20, minds)], ['une amitié', (p: number) => { befriend(minds[p], minds, 20); }]] as const) it(`${quoi} d'un tiers : il quitte la bagarre, les autres la poursuivent, personne ne frappe le tiers`, () => {
     const l = auDecor(0, 30, 1); for (let k = 0; k < 60; k++) un();
     const p = l[2]; expect(minds[p].bg).toBeTruthy();
-    poser(20, peds[p].st.x + 0.8, peds[p].st.y, C_ORDINAIRE);
+    poser(30, peds[p].st.x + 0.8, peds[p].st.y, C_ORDINAIRE);
     geste(p);
     expect(minds[p].bg).toBeNull(); expect(minds[p].pours).toBe(0);
     let vises = 0; const vus = new Set<object>(impacts);
-    for (let k = 0; k < 10 * 60; k++) { un(); for (const m of impacts) if (!vus.has(m)) { vus.add(m); if (m.to === 20 || m.from === p) vises++; } if (k === 60) expect(l.filter(q => minds[q].bg).length).toBe(4); }
+    for (let k = 0; k < 10 * 60; k++) { un(); for (const m of impacts) if (!vus.has(m)) { vus.add(m); if (m.to === 30 || m.from === p) vises++; } if (k === 60) expect(l.filter(q => minds[q].bg).length).toBe(4); }
     expect(vises).toBe(0);
   });
-  // le tirage des initiatives forcé : il désigne à chaque pas le promeneur 8, qui n'attend que cela
-  const forcer = () => { M.spontRng.r = Math.imul(-1013904223, inverse(1664525)) >>> 0; M.spontRng.me = 1e9; };
+  // le tirage des initiatives forcé : à chaque pas il accepte, pour le seul promeneur dont le délai est tombé, qui n'attend que cela
+  // (premier tirage presque nul : il a lieu ; le second désigne le promeneur `i`)
+  const forcer = (i: number) => {
+    let n = 0; while (Math.floor(((n * 1664525 + 1013904223) >>> 0) / 4294967296 * 36) !== i) n++;
+    M.spontRng.r = Math.imul(n - 1013904223, inverse(1664525)) >>> 0; M.spontRng.me = 1e9;
+  };
   const inverse = (a: number) => { let x = a; for (let k = 0; k < 5; k++) x = Math.imul(x, 2 - Math.imul(a, x)); return x; };
-  const initiative = () => minds[8].act === A_HUG && minds[8].mode !== 0;
+  const initiative = (i: number) => minds[i].act === A_HUG && minds[i].mode !== 0;
   it('tant qu\'elle dure, aucun membre ne prend l\'initiative d\'un câlin et tous restent fâchés', () => {
-    const l = auDecor(0, 30, 1, 8); let pris = 0, lisses = 0;
-    for (let k = 0; k < 10 * 60; k++) { const b = minds[8].bg; if (!b) break; minds[8].cd = 0; forcer(); un(); if (initiative()) pris++; for (const p of l) if (minds[p].bg && !angry(minds[p])) lisses++; }
-    expect(pris).toBe(0); expect(lisses).toBe(0);
+    const l = auDecor(0, 30, 1), [a, c] = l; let pris = 0, lisses = 0, pas = 0;
+    for (let k = 0; k < 10 * 60; k++) { if (!minds[a].bg) break; minds[a].cd = 0; forcer(a); un(); pas++; if (initiative(a)) pris++; for (const p of l) if (minds[p].bg && !angry(minds[p])) lisses++; }
+    expect(pas).toBeGreaterThan(500); expect(pris).toBe(0); expect(lisses).toBe(0);
     // témoin : sans bagarre, le même tirage le fait partir
-    remise(); moiA(0, 30); poser(8, 2, 30, C_BAGARREUR); poser(9, 4, 30);
-    for (let k = 0; k < 30 && !initiative(); k++) { minds[8].cd = 0; forcer(); un(); }
-    expect(initiative()).toBe(true);
+    remise(); moiA(0, 30); poser(a, 2, 30, C_BAGARREUR); poser(c, 4, 30);
+    for (let k = 0; k < 30 && !initiative(a); k++) { minds[a].cd = 0; forcer(a); un(); }
+    expect(initiative(a)).toBe(true);
+  });
+  it('un personnage mémorable tout près : la bagarre se mène comme avant, il n\'en est pas et ne prend aucun coup', () => {
+    auDecor(0, 30, 1); const q = RANGS[0];
+    // posé à la main : poser() du banc refuse un personnage
+    Object.assign(peds[q].st, { x: me.st.x + 1.2, y: me.st.y, vx: 0, vy: 0 }); peds[q].tx = peds[q].st.x; peds[q].ty = peds[q].st.y;
+    const vus = new Set<object>(impacts), de = new Set<number>(); let lui = 0, pres = 99;
+    for (let k = 0; k < 20 * 60; k++) {
+      un(); pres = Math.min(pres, Math.hypot(peds[q].st.x - me.st.x, peds[q].st.y - me.st.y)); expect(minds[q].bg).toBeFalsy();
+      for (const m of impacts) if (!vus.has(m)) { vus.add(m); if (m.to === q || m.from === q) lui++; else if (m.to === K_ME) de.add(m.from); }
+    }
+    expect(pres).toBeLessThan(1.5); expect(de.size).toBeGreaterThanOrEqual(3); expect(lui).toBe(0);
   });
 });
 
@@ -126,11 +143,11 @@ describe('les fins', () => {
   });
   it('contre un promeneur : ils le frappent à tour de rôle, et lui seul', () => {
     const l = auDecor(0, 30, 1); for (const p of l) { minds[p].bg = null; minds[p].pours = 0; }
-    moiA(-60, -100); const c = poser(20, peds[l[0]].st.x + 1, peds[l[0]].st.y); c.calm = true;
-    receivePunch(20, l[0], 1, -1, 0, 0);
-    expect(minds[l[0]].bg?.cible).toBe(20);
+    moiA(-60, -100); const c = poser(30, peds[l[0]].st.x + 1, peds[l[0]].st.y); c.calm = true;
+    receivePunch(30, l[0], 1, -1, 0, 0);
+    expect(minds[l[0]].bg?.cible).toBe(30);
     const vus = new Set<object>(impacts), de = new Set<number>(); let autres = 0;
-    for (let k = 0; k < 31 * 60; k++) { un(); for (const m of impacts) if (!vus.has(m)) { vus.add(m); if (m.to === 20) de.add(m.from); else autres++; } }
+    for (let k = 0; k < 31 * 60; k++) { un(); for (const m of impacts) if (!vus.has(m)) { vus.add(m); if (m.to === 30) de.add(m.from); else autres++; } }
     expect(de.size).toBeGreaterThanOrEqual(3); expect(autres).toBe(0);
     for (const p of l) expect(minds[p].bg).toBeNull();
   });
