@@ -12473,3 +12473,11 @@ Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capu
 - **Empreintes** des atlas salis à un seul endroit : `client/test/lieu/empreintes.mjs`. `b1151-retours` attend le rang éclaboussé dans un lieu sali. `t1270-salete` sur les anciens paquets : 4 échecs sur 8.
 - **Temps d'image et scintillement** : douze vues, 24 paires, de − 1,4 à + 2,0 % ; variation d'un pixel de mur en avançant, sale / propre, de 0,89 à 1,06 sur huit vues.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1287 : plus de REMONTER à l'Arc (31 décembre)
+
+Demande du propriétaire : la fiche du saut n'offre plus de remonter ; pour ressauter, il faut ré-escalader. Retirés : le bouton, le texte `arcRemonter` (dix langues), `remonter`, `arc.monte`, `arc.vers` et le fondu vers le haut. L'escalier pour descendre et son fondu restent. La fiche n'a plus que QUITTER (même taille, même gris), centré. Le temps de montée affiché est toujours celui de la montée qui précède le saut. `server/` et `shared/` non touchés : une page encore ouverte avec l'ancien bouton marche comme avant.
+
+Seul autre retour au bord sans nouvelle montée, gardé (T1284, voulu) : page cachée pendant l'élan ou la chute, avant l'ouverture (`reprendreSaut`). Il permet de refaire un saut mal parti en changeant d'application.
+
+Aucun test de rendu : la fiche à un bouton n'a pas été vue à l'écran.

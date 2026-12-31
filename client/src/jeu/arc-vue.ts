@@ -9,7 +9,7 @@ import { claqueVoile, coeurArc, elanArc, enfileSac, finSonArc, glisseArc, mainPi
 import { look, readStick, touchesTenues } from '../input';
 import type { Pose } from '../people';
 import { ARC_BOULE, ARC_CHUTE, ARC_ELAN, ARC_GLISSE, ARC_MAIN, ARC_OUVRE, ARC_POIGNEE, ARC_POSE, ARC_REPOS, ARC_RETABLIT, ARC_ROULE, ARC_SAC, ARC_SAUT, ARC_TIENT, ARC_VOILE, creerVueArc, vueDeLoin, type VueArc } from '../personnages/grimpeur';
-import { arc, arcTient, auBord, auRebord, brancherArc, descendreEscalier, DUREES, escaladerArc, etapeReseau, lieu, marcheur, pasArc, presDuSac, presEscalier, quitterNote, remonter, renoncer, reprendreSaut, sauterArc, sEquiper, sortir, type EntreeArc, type Etape } from './arc';
+import { arc, arcTient, auBord, auRebord, brancherArc, descendreEscalier, DUREES, escaladerArc, etapeReseau, lieu, marcheur, pasArc, presDuSac, presEscalier, quitterNote, renoncer, reprendreSaut, sauterArc, sEquiper, sortir, type EntreeArc, type Etape } from './arc';
 import { creerObjetsArc, PLACES, poussiereArc, PRISE_FRIABLE, PRISE_MAIN, PRISE_REBORD } from './arc-objets';
 import { batteEnMain, lacheBatte } from './batte';
 import { enSaut, footYaw, nowMs, setAbri, setFootYaw, setVerrou } from './etat';
@@ -41,7 +41,7 @@ style.textContent = `body.arc .pedal:not(.arc),body.arc #emote,body.arc #coins,b
 #arc-note{position:fixed;z-index:6;left:50%;bottom:calc(20px + var(--sb));transform:translateX(-50%);display:none;box-sizing:border-box;width:min(300px,calc(100vw - 32px));padding:14px 16px;border-radius:18px;background:rgba(14,20,32,.9);color:#fff;text-align:center;font-weight:600;font-size:14px}
 #arc-note strong{display:block;font-size:46px;line-height:1.1;font-variant-numeric:tabular-nums}#arc-note strong.non{font-size:32px;color:#ff6a60;margin-bottom:4px}#arc-note small{display:block;opacity:.85;font-size:13px;margin:3px 0}
 #arc-note em{display:inline-block;margin:4px 0 6px;padding:3px 14px;border-radius:12px;color:#14202c;font-style:normal;font-weight:800;letter-spacing:.08em}
-#arc-note button{margin:8px 4px 0;min-width:112px;min-height:46px;padding:10px 14px;border:0;border-radius:12px;font:800 14px inherit;color:#fff;background:#d7343c;touch-action:none}#arc-note button+button{background:#46536b}
+#arc-note button{margin:8px 4px 0;min-width:112px;min-height:46px;padding:10px 14px;border:0;border-radius:12px;font:800 14px inherit;color:#fff;background:#46536b;touch-action:none}
 @media (orientation:landscape){#arc-note{left:auto;right:calc(12px + var(--sr));bottom:auto;top:50%;transform:translateY(-50%)}#arc-alti{left:calc(196px + var(--sl));top:16%;height:62vh}}
 @media (orientation:portrait){#arc-aide{bottom:calc(250px + var(--sb));max-width:calc(100vw - 40px)}}`;
 document.head.append(style);
@@ -149,7 +149,7 @@ function geste(alpha: number): boolean {
     for (let i = 0; i < 3; i++) { a.mains[i] = M.mg[i]; a.mains[i + 3] = M.md[i]; a.pieds[i] = M.pg[i]; a.pieds[i + 3] = M.pd[i]; }
     return true;
   }
-  if (!s || e === 'fondu') return false;
+  if (!s) return false;
   a.t = s.tEtape;
   if (s.etape === 'elan') { a.geste = ARC_ELAN; a.k = Math.min(1, s.tEtape / REGLES_SAUT.elan); }
   else if (s.etape === 'chute') { a.geste = ARC_CHUTE; a.k = 1; }
@@ -225,7 +225,7 @@ function filmer(dt: number): void {
     oeil.copy(av).multiplyScalar(r); oeil.y = sous ? -0.4 : 0.9; vise.set(0, sous ? 3 : rebord ? 2.9 : 2.5, 0);
     // la caméra regarde un point du mur, pas le dos : le corps passe sous le milieu de l'image
     vise.x -= f.nx * 0.4; vise.z += f.ny * 0.4; vite = 3.5;
-  } else if (e === 'terrasse' || e === 'equipe' || (e === 'fondu' && !s)) {
+  } else if (e === 'terrasse' || e === 'equipe' || e === 'fondu') {
     const c = Math.cos(footYaw), i = Math.sin(footYaw); tangage = Math.max(-0.35, Math.min(0.7, tangage + dy * 0.004));
     oeil.set(-c * 4.2 * Math.cos(tangage), 2.3 + 4.2 * Math.sin(tangage), i * 4.2 * Math.cos(tangage));
     if (Math.abs(M.x + oeil.x - ESCALIER.x) < ESCALIER.hw + 0.5 && Math.abs(M.y - oeil.z - ESCALIER.y) < ESCALIER.hh + 0.5) oeil.y = Math.max(oeil.y, 3.4);
@@ -259,7 +259,7 @@ function filmer(dt: number): void {
   camera.position.y = Math.max(camera.position.y, M.z > 46 ? Math.min(50.2, M.z - 0.5 + 1.16 * Math.min(1, (M.z - 46) / 3)) : 0.7);
   camera.lookAt(av.copy(suivi).add(dVise)); quitteP.copy(camera.position); quitteQ.copy(camera.quaternion);
 }
-/** Après un fondu, la caméra est prise d'emblée. */
+/** Au retour d'une page cachée, la caméra est prise d'emblée. */
 let suite = false, auPied = false;
 
 // ------------------------------------------------------------------ record et note
@@ -274,10 +274,10 @@ function ecrireNote(n: NoteSaut): void {
   const lu = n.valide ? Math.max(H_MIN, h).toFixed(1) : (Math.floor(n.hauteur * 10) / 10).toFixed(1);
   note.innerHTML = (n.valide ? `<small>${t('arcOuvert')}</small><strong>${lu} ${m}</strong>${n.medaille ? `<em style="background:${TEINTES[n.medaille]}">${t(`arcMedaille${n.medaille}` as 'arcMedaille1')}</em>` : ''}`
     : `<strong class="non">${t('arcTropTard')}</strong><small>${n.raison === 'jamais' ? t('arcJamais') : `${t('arcOuvert')} ${lu} ${m}`}</small><small>${t('arcIlFallait', { m: H_MIN })}</small>`)
-    + (r.hauteur ? `<small>${t('record')} : ${r.hauteur.toFixed(1)} ${m}${neuf ? ' ★' : ''}</small>` : '') + (arc.montee ? `<small>${t('arcMontee')} : ${arc.montee.toFixed(1)} s · ${t('record')} ${r.montee.toFixed(1)} s</small>` : '')
-    + `${arc.monte ? `<button type="button" id="arc-remonter">${t('arcRemonter')}</button>` : ''}<button type="button" id="arc-quitter">${t('quitter')}</button>`;
-  const encore = note.querySelector('#arc-remonter') as HTMLElement | null, partir = note.querySelector('#arc-quitter') as HTMLElement;
-  if (encore) appui(encore, remonter); appui(partir, quitterNote);
+    + (r.hauteur ? `<small>${t('record')} : ${r.hauteur.toFixed(1)} ${m}${neuf ? ' ★' : ''}</small>` : '') + `<small>${t('arcMontee')} : ${arc.montee.toFixed(1)} s · ${t('record')} ${r.montee.toFixed(1)} s</small>`
+    // pas de raccourci vers le haut (propriétaire, 31 déc.) : pour ressauter, il faut ré-escalader
+    + `<button type="button" id="arc-quitter">${t('quitter')}</button>`;
+  appui(note.querySelector('#arc-quitter') as HTMLElement, quitterNote);
 }
 
 /** Je reste où un autre m'a mis (carte, serveur) : la sortie ne me déplace pas. */
@@ -329,7 +329,6 @@ export function pasVueArc(): void {
   virage += (st.x - virage) * 0.12; horloge += DT;
   const g0 = arc.g; kA = g0 ? g0.k : 0; gesteA = g0 ? g0.geste : '';
   const s0 = arc.s?.etape; pasArc(entree, DT); if (!arcTient()) return;
-  if (av === 'fondu' && arc.etape === 'terrasse') { pose = false; camPrete = false; suite = true; setFootYaw(lieu.h); marquer(-1); }
   if (av === 'grimpe' && arc.etape === 'terrasse') marquer(-1);
   const s = arc.s; if (s) { tOuvre = s.etape === 'ouvre' || s.etape === 'voile' ? (s0 === 'chute' ? 0 : tOuvre + DT) : 0; tSol = s.z > 0 ? 0 : tSol + DT; }
   placer(); bruits(); ecran();
@@ -390,4 +389,4 @@ export function imageArc(s: number, dt: number): void {
   for (let p = autres + 1; p < PLACES; p++) objets.ranger(p); autres = 0;
   objets.maj(s);
 }
-export const etatArc = () => ({ arc, lieu, marcheur, vue: moi, offerte, etape: etapeReseau(), prendre, agir, redescendre, sauter: () => { appuiSaut = true; }, ouvrir: () => { appuiOuvrir = true; }, remonter, quitter: quitterNote, cible: () => (arc.g ? cibleSaut(arc.g, 0, 0) : -1), objets: objets.mesures() });
+export const etatArc = () => ({ arc, lieu, marcheur, vue: moi, offerte, etape: etapeReseau(), prendre, agir, redescendre, sauter: () => { appuiSaut = true; }, ouvrir: () => { appuiOuvrir = true; }, quitter: quitterNote, cible: () => (arc.g ? cibleSaut(arc.g, 0, 0) : -1), objets: objets.mesures() });

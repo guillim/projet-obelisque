@@ -9,7 +9,7 @@ Owner, 31 Dec: on foot at the foot of the Arc, climb it as in a climbing video g
 3. **Top.** Free walk on the terrace. The parachute stand is always there: S'ÉQUIPER (1 s). Stairs (as in the real one) bring back to the foot: DESCENDRE, a short fade. Never trapped up there.
 4. **Jump.** Parachute on, within 3 m of an edge: SAUTER, three steps of run-up and the leap.
 5. **Fall**, about 4 s. OUVRIR: a big button, and any tap outside the stick opens too (a reaction game). The score is the height at that instant: the lower the better.
-6. **Canopy**, steered with the stick, soft landing. **Card**: height in metres to 0.1, medal, record, climb time; REMONTER (fade, back beside the stand; offered once the climb was done in this session) and QUITTER.
+6. **Canopy**, steered with the stick, soft landing. **Card**: height in metres to 0.1, medal, record, climb time; QUITTER only (owner, 31 Dec): no way back up from the card, a new jump needs a new climb.
 
 ## Climb rule
 
