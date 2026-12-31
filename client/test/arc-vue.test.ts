@@ -1,8 +1,9 @@
 // T1284 : le jeu de l'Arc entier par ses vrais boutons, et toutes les façons d'en sortir : personne ne reste en l'air, verrouillé ou sans
 // boutons. Aucun navigateur : page et jeu factices autour de jeu/arc.ts et jeu/arc-vue.ts ; la règle est la vraie.
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ARC, CLE_RECORD_ARC, FACES, lireRecordArc, REPLATS, VOIES } from '@shared/arc';
 import { bon, pied } from './arc-robot';
+import { placeArc } from './arc-place';
 
 const h = await vi.hoisted(async () => {
   const pages = new Map<string, any>(), ecoute: Record<string, (() => void)[]> = {}, classes = new Set<string>(), garde = new Map<string, string>();
@@ -34,7 +35,7 @@ vi.mock('../src/jeu/langue', async () => { const { JEU } = await import('../src/
 vi.mock('../src/jeu/icones', () => ({ icone: () => '' }));
 vi.mock('../src/input', () => ({ look: { dx: 0, dy: 0, active: false }, readStick: () => h.stick, touchesTenues: () => false }));
 
-const V = await import('../src/jeu/arc-vue'), { arc, marcheur, etapeReseau } = await import('../src/jeu/arc');
+const { look } = await import('../src/input') as unknown as { look: { dx: number; dy: number; active: boolean } }, V = await import('../src/jeu/arc-vue'), { arc, marcheur, etapeReseau } = await import('../src/jeu/arc');
 const moi = () => h.monde.walker, corps = () => h.monde.meBody;
 const BOUTONS = ['arc-prise', 'arc-agir', 'arc-bas', 'arc-ouvrir'], vu = (id: string) => ['flex', 'block'].includes(h.pages.get(id).style.display);
 const appuyer = (id: string) => { expect(vu(id), id).toBe(true); h.pages.get(id).appuyer(); };
@@ -144,4 +145,32 @@ describe('les autres fins', () => {
       V.quitterArc(); if (arc.etape !== 'non') throw new Error('coincé'); rendu(); corps().down = 0;
     }
   });
+});
+describe('T1285 : le glissement vertical', () => {
+  const images = (n: number, dy: number, avant?: () => void) => { for (let i = 0; i < n; i++) { avant?.(); look.dy += dy; pas(); V.poserArc({} as never, 1); V.imageArc(i / 60, 1 / 60); } };
+  /** Toute la montée en glissant de `dy` par image, puis dix images de terrasse sans y toucher : la hauteur de l'œil et de son regard. */
+  const arrivee = (dy: number) => {
+    auMur(); const r = bon(1), e = { x: 0, y: 0, saut: false, lacher: false }; let n = 0;
+    while (arc.etape === 'grimpe') { r(arc.g!, e); h.stick.x = e.x; h.stick.y = e.y; if (e.saut) h.pages.get('arc-prise').appuyer(); images(1, corps().fly.alt < 45 ? dy : 0); if (++n > 20000) throw new Error('jamais arrivé'); }
+    h.stick.x = h.stick.y = 0; images(60, 0); expect(arc.etape).toBe('terrasse'); const y = h.monde.camera.position.y, a = h.monde.camera.getWorldDirection(new (h.monde.camera.position.constructor)()).y; V.quitterArc(); corps().down = 0; return [y, a];
+  };
+  it('au mur, il ne renverse pas la caméra de la terrasse', () => { look.dy = 0; const net = arrivee(0); for (const dy of [12, -12]) arrivee(dy).forEach((v, i) => expect(v).toBeCloseTo(net[i], 6)); });
+  it('en chute et sur la note, il ne reste rien pour la caméra du sol', () => {
+    auMur(); grimper(); equipe(); auSaut(); images(60, 9); expect(look.dy).toBe(0); jusqua(() => vu('arc-note')); images(60, 9); expect(look.dy).toBe(0); V.quitterArc(); corps().down = 0;
+  });
+});
+describe('T1285 : ce que le jeu dessine de la place', () => {
+  const page = globalThis.document; afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); globalThis.document = page; });
+  it('du pied au sol, par ses vraies caméras : 60 000 triangles et 48 appels au plus', async () => {
+    const cam = h.monde.camera; Object.assign(cam, { fov: 60, near: 0.1, far: 5000 }); const place = await placeArc(cam); vi.unstubAllGlobals(); vi.restoreAllMocks();
+    const pire = new Map<string, [number, number]>(); let n = 0, bord = 0; const image = () => { look.active = bord !== 0; V.poserArc({} as never, 1); V.imageArc(n / 60, 1 / 60); if (++n % 20) return; const { triangles, appels } = place.compter(), k = `${arc.etape === 'grimpe' ? 'mur' : arc.etape} ${String(Math.round(cam.position.y / 6) * 6).padStart(2)}`, p = pire.get(k) ?? [0, 0]; pire.set(k, [Math.max(p[0], triangles), Math.max(p[1], appels)]); };
+    for (const aspect of [844 / 390, 390 / 844]) for (let voie = 0; voie < VOIES.length; voie++) for (bord of [0, 0.9, -0.9]) {
+      cam.aspect = aspect; cam.updateProjectionMatrix(); look.active = false; auMur(voie); image(); h.jeu.cap += bord; const r = bon(1), e = { x: 0, y: 0, saut: false, lacher: false };
+      jusqua(() => arc.etape === 'terrasse', undefined, () => { image(); r(arc.g!, e); h.stick.x = e.x; h.stick.y = e.y; if (e.saut) h.pages.get('arc-prise').appuyer(); }); h.stick.x = h.stick.y = 0;
+      if (!bord) { for (let i = 0; i < 240; i++) { h.jeu.cap += Math.PI / 120; pas(); image(); } aller(ARC.x + 6, marcheur.y); aller(ARC.x + 6, ARC.y + 5.2); equipe(); auSaut(); jusqua(() => arc.s?.etape === 'chute', 600, image); jusqua(() => vu('arc-note'), undefined, () => { image(); if (corps().fly.alt < 12 && vu('arc-ouvrir')) h.pages.get('arc-ouvrir').appuyer(); }); }
+      V.quitterArc(); corps().down = 0;
+    }
+    const l = [...pire].sort(([a], [b]) => (a < b ? -1 : 1)); console.info(l.map(([k, [t, a]]) => `${k} m : ${t} triangles, ${a} appels`).join('\n'));
+    for (const [k, [t, a]] of l) { expect(t, k).toBeLessThanOrEqual(60_000); expect(a, k).toBeLessThanOrEqual(48); }
+  }, 120_000);
 });

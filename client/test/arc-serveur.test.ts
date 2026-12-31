@@ -25,17 +25,20 @@ const porte = async (q: Tel, cible: Tel, t: 'punch' | 'kick' | 'hug' | 'take', p
 };
 
 describe('la hauteur', () => {
-  it('49,54 m passe sur l’Arc et à 60 m de lui, bornée à 52 ; plus loin et sur la place, 2,3 m comme avant', async () => {
+  it('49,54 m passe sur l’Arc et dans le cercle du saut, bornée à 52 ; plus loin, 2,3 m comme avant', async () => {
     await st(a, ARC.x, ARC.y, 0, { fy: ARC.haut, ar: ETAPE_ARC.terrasse }); expect((await ligne(a))[9]).toBe(ARC.haut);
-    await s.avance(1000); await st(a, ARC.x + ARC.demiX + 59, ARC.y, 0, { fy: 400, ar: ETAPE_ARC.voile }); expect((await ligne(a))[9]).toBe(H_ARC);
-    await s.avance(1000); await st(a, ARC.x + ARC.demiX + 61, ARC.y, 0, { fy: 49, ar: ETAPE_ARC.voile });
+    await s.avance(1000); await st(a, ARC.x + 32, ARC.y, 0, { fy: 400, ar: ETAPE_ARC.voile }); expect((await ligne(a))[9]).toBe(H_ARC);
+    await s.avance(1000); await st(a, ARC.x + 34, ARC.y, 0, { fy: 49, ar: ETAPE_ARC.voile });
     let l = await ligne(a); expect(l[9]).toBe(2.3); expect(l.length).toBe(11);
     const c = await B.phone(s) as Tel; await st(c, 60, 20, 0, { fy: 49, ar: ETAPE_ARC.grimpe }); l = await ligne(c); expect(l[9]).toBe(2.3); expect(l.length).toBe(11);
   });
   it('l’étape voyage à la place de `cp`, bornée ; une page d’avant (sans `ar`) garde sa ligne courte', async () => {
-    for (const k of [1, 2, 3, 4]) { await s.avance(1000); await st(a, PX, ARC.y, 0, { fy: 20, ar: k }); const l = await ligne(a); expect(l.length).toBe(15); expect(l.slice(11)).toEqual([0, 0, 0, k]); }
+    for (const k of [1, 2, 3, 4]) { await s.avance(1000); await st(a, PX, ARC.y, 0, { fy: k === ETAPE_ARC.terrasse ? ARC.haut : 20, ar: k }); const l = await ligne(a); expect(l.length).toBe(15); expect(l.slice(11)).toEqual([0, 0, 0, k]); }
     await st(a, PX, ARC.y, 0, { fy: 20, ar: 99 }); expect((await ligne(a))[14]).toBe(ETAPE_ARC.boule);
     for (const ar of [undefined, 'x', null, -3]) { await st(a, PX, ARC.y, 0, { fy: 0, ar }); expect((await ligne(a)).length).toBe(11); }
+  });
+  it.each([[0, 30], [1, 30], [2, ARC.haut], [2, 20], [5, 30]])('T1285 : loin des faces, l’étape %i à %f m est refusée, et sa hauteur ramenée aux 2,3 m de partout', async (ar, fy) => {
+    await s.avance(1000); await st(a, ARC.x + ARC.demiX + (fy === 20 ? 2 : 25), ARC.y, 0, { ar, fy }); const l = await ligne(a); expect(l[9]).toBe(2.3); expect(l.length).toBe(11);
   });
   it('la trame binaire rend la ligne telle quelle, à l’allongement comme au retour', () => {
     const court = [7, 0, -2113, 3, 0, -1, 0, 0, 0, 0, 0], long = [7, 0, -2113, 3, 0, -1, 0, 0, 0, 49.54, 0, 0, 0, 0, 3], inst = (l: number[]) => entiers({ p: [l], c: [], a: [], g: [] });
@@ -46,15 +49,24 @@ describe('la hauteur', () => {
 
 describe('personne au sol ne touche un grimpeur, ni l’inverse', () => {
   const X2 = PX + 1.1;
-  const poser = async (ar: number, fy: number) => { await s.avance(20_000); await st(a, PX, ARC.y, 0, { ar, fy }); await st(b, X2, ARC.y, Math.PI); };
+  const poser = async (ar: number, fy: number) => { await s.avance(20_000); if (ar >= ETAPE_ARC.chute) await st(a, PX, ARC.y, 0, { ar, fy: 20 }); await st(a, PX, ARC.y, 0, { ar, fy }); await st(b, X2, ARC.y, Math.PI); };
   const prise = { ox: PX, oy: ARC.y, sx: X2, sy: ARC.y, h: 0, dh: 0 }, retour = { ox: X2, oy: ARC.y, sx: PX, sy: ARC.y, h: 0, dh: 0 };
   it.each(['punch', 'kick', 'hug', 'take'] as const)('%s : porte au sol, jamais dès la première prise (0,4 m) ni en haut', async t => {
-    for (const [ar, fy] of [[ETAPE_ARC.grimpe, 0.4], [ETAPE_ARC.terrasse, ARC.haut], [ETAPE_ARC.chute, 1], [ETAPE_ARC.voile, 0.5], [ETAPE_ARC.rien, 30]]) {
+    for (const [ar, fy] of [[ETAPE_ARC.grimpe, 0.4], [ETAPE_ARC.terrasse, ARC.haut], [ETAPE_ARC.chute, 1], [ETAPE_ARC.voile, 0.5], [ETAPE_ARC.boule, 0]]) {
       await poser(ar, fy); expect(await porte(b, a, t, prise), `sur lui, ${ar} ${fy}`).toBe(false);
       if (ar) { await poser(ar, fy); expect(await porte(a, b, t, retour), `de lui, ${ar} ${fy}`).toBe(false); }
     }
     await poser(ETAPE_ARC.rien, 0); expect(await porte(b, a, t, prise)).toBe(true);
     await poser(ETAPE_ARC.rien, 0); expect(await porte(a, b, t, retour)).toBe(true);
+  });
+  it.each([[1, 0], [2, 0], [3, 0], [4, 0], [5, 0]])('T1285 : sur la place, loin des faces, annoncer l’étape %i à %f m ne protège de rien', async (ar, fy) => {
+    const x = ARC.x + ARC.demiX + 25, sa = { ox: x, oy: ARC.y, sx: x + 1.1, sy: ARC.y, h: 0, dh: 0 };
+    await s.avance(20_000); await st(a, x, ARC.y, 0, { ar, fy }); await st(b, x + 1.1, ARC.y, Math.PI); expect(await porte(b, a, 'punch', sa)).toBe(true);
+  });
+  it('T1285 : une chute annoncée au sol ne protège que le temps de se relever', async () => {
+    await s.avance(20_000); await st(a, PX, ARC.y, 0, { ar: ETAPE_ARC.chute, fy: 20 }); await s.avance(3000); await st(a, PX, ARC.y, 0, { ar: ETAPE_ARC.boule, fy: 0 }); await st(b, X2, ARC.y, Math.PI);
+    const n = b.l.length; b.send({ t: 'punch', to: id(a), c: 0, ...prise }); await b.vu(); expect(b.l.slice(n).some(m => m.t === 'punch' && m.to === id(a))).toBe(false);
+    await s.avance(8000); await st(a, PX, ARC.y, 0, { ar: ETAPE_ARC.boule, fy: 0 }); await st(b, X2, ARC.y, Math.PI); expect(await porte(b, a, 'punch', prise)).toBe(true);
   });
   it('le chat ne passe pas de la paroi au sol ; au sol, côte à côte, il passe', async () => {
     const S = await B.serveur() as Serveur; await S.fige(); const g = await B.phone(S) as Tel, h = await B.phone(S) as Tel;
