@@ -12154,3 +12154,16 @@ Non lancés : vitest entier, `regression`, `demarrage`, les autres essais de ren
 - **Appels et triangles, 844 × 390, avant / après** (rendu logiciel, page `#test`) : arrêt 97 / 99 et 236 826 / 253 729, second endroit 89 / 89 et 156 388 / 156 146 ; face à quelqu'un 96 / 97 et 253 732 / 270 547, second 93 / 93 et 188 658 / 188 416 ; marche 104 / 104 et 188 846 / 188 846 ; sprint 90 / 90 et 174 893 / 174 889 ; voiture à l'arrêt 109 / 109 et 179 893 / 179 551, à 43 km/h 119 / 119 et 261 856 / 261 696. Rue Vignon (servie avec ses lieux) : chaussée 117 / 117 et 249 711 / 247 664, trottoir 116 / 117 et 250 375 / 249 556, dos à la façade 84 / 80 et 206 082 / 210 286. Les 17 000 triangles de plus à un endroit de la place n'ont pas été attribués à un maillage. Page : + 1 541 octets (5 063 296 → 5 064 837).
 - **Essais** : `t1260-allure.test.ts` (neuf) ; `t160-camera.test.ts` lit maintenant le point visé du cadre.
 - **Non fait** : temps d'image, `regression`, `multi`, `npm run check`, vitest entier. Non regardés : émoticônes et bulles à 2 m, neige des Tuileries, la transition image par image à l'écran (calculée seulement).
+
+## T1270 : saleté des façades, essai sur le boulevard Haussmann (31 décembre)
+
+- **Demande (propriétaire)** : « Commençons juste avec la saleté alors. » Ni profondeur, ni rideaux, ni ombres, ni relief.
+- **Méthode** : `commun/salete.py` salit l'atlas `facade` rendu (celui de `havre`, repris par `voisin.facades` : le salir avant n'avait aucun effet) et les carreaux de `magasins` ; `saillie` noircit les couleurs des sommets des saillies de `maisons.py`. Vitres épargnées par le masque.
+- **Essayé** : coulures de 6 à 13 cm seules (2 ou 3 texels : perdues dès la chaussée) ; atlas seul, saillies propres (à peine visible). Gardé : nappes larges de quelques décimètres, saillies salies, suie à 0,3 de la pierre.
+- **Mesuré dans l'atlas** (sale / propre) : 0,52 à 0,77 sous corniche et balcon, 0,96 à 1,00 au nu du mur, 1,00 aux vitres, 0,93 en tout.
+- **Coûts** : paquet + 24 984 octets ; triangles, appels, taille des textures inchangés ; aucun shader touché.
+- **Temps d'image** (`ab-zones.mjs`, 6 paires, rendu logiciel, A = `main` 0a38e677b) : `facades-coin` + 0,1 %, `facades-trottoir` 0,0 %, `facades-magasins` - 2,0 % (bruit). Limite + 5 %.
+- **Autres lieux** : `opera`, `havre` et `tronchet` rebâtis, aucun changement (« versions montées : aucune »).
+- **Essai** : `t1270-salete.test.mjs` (3 ; 2 échouent sur le paquet propre ; la comparaison d'atlas est sautée sans Pillow, donc sur GitHub). `lieu-raccord-avant` compare `havre` à `malesherbes` : l'atlas de `haussmann` n'est plus celui de `havre`.
+
+Non lancés : vitest entier, `regression`, `multi`, `perf`. Scintillement en mouvement et iPhone : non vérifiés. Seulement de jour.
