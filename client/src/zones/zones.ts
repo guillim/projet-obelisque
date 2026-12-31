@@ -31,6 +31,7 @@ import { hdBase } from '../hd';
 import { rives } from './rives';
 import { monterMobilier, reserveNeuve, servir, type Mobilier, type Reserve } from './mobilier';
 import { relever } from './travees';
+import { paver } from './trottoirs';
 import { platanePres, SOMMETS_PLATANE } from './mobilier-modeles';
 import { VITRE_LEVEE, VITRE_REFLET, vitreSansPalais } from '../decor/vitrages';
 
@@ -292,6 +293,8 @@ function* chantier(a: Active): Generator<true | void, void, void> {
   const mats = a.mats = new Map(), tex = a.tex = new Map<string, THREE.Texture>();
   // le masque des matières du sol, gardé d'ici au mobilier : la texture envoyée, ses octets sont lâchés
   let attendu = 0, platane = 0; const masque = p.tex.find(t => t.nom === 'sol-m')?.data;
+  // T1250 : après `masque`, qui garde les octets du paquet
+  paver(p); yield;
   for (const t of p.tex) {
     // B549 : une texture ne s'envoie pas dans l'image où un autre paquet envoie les siennes, sauf à attendre trop longtemps
     while (envoiEnCours && attendu < ATTENTE_MAX) { attendu++; yield; }
