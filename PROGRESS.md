@@ -11949,6 +11949,12 @@ Hôtel : deux garnitures seulement jusqu'à 5,30 m, quatre à 6,35 m (variantes 
 
 **Contrôles**, `main` (a9864b6b7) fusionné : `check --lieu amsterdam clichy havre` vert (457 essais), `tsc` et `docs.mjs` verts ; `garnitures`, `t736`, `t737`, `t758` 109 verts sur 109 ; les 157 autres fichiers d'essais qui citent `amsterdam`, `havre` ou `clichy`, ou qui parcourent les lieux (trouvés par grep, avec `t666`, `t743`, `t995`, `b1108`, `t1028` et `commerces`) : 2 157 verts sur 2 157, plus aucun rouge. Paquets des autres lieux identiques à l'octet à ceux de `main`. **Non faits** : vitest entier, essais de rendu, photos après le retrait des huit boutiques, temps d'image, iPhone, nuit.
 
+**Relecture après la fusion (PR 465)** : aucun défaut visible trouvé. À régler avant de poser une autre rue :
+
+- `pres_auto.py`, `effacee` accepte un ancêtre à n'importe quelle profondeur pour une maille `repli`, alors que `client/src/zones/zones.ts` ne la cache que si son parent direct est montré. Une face entière rangée chez le voisin pourrait alors manquer à l'image. Aucun triangle dans ce cas aujourd'hui ; que l'état soit atteignable n'est pas prouvé.
+- Aucun essai ne vérifie qu'une face rangée entière vient bien d'une maille que le client cache : ce défaut passerait au vert.
+- Une face entière qui traverse les salles de deux lieux va au premier : la boutique du second serait refusée à la pose (lu dans le code, non essayé).
+
 ## 2026-12-31 — T1227 : réactions visibles, le cerveau autour du joueur
 
 - `shared/comportements/reactions.ts` (pur, déterministe, flux à soi) : nuance par rang, déclencheurs du joueur, repos, plafond de 3 réactions sociales par cause. `client/src/jeu/reactions.ts` l'alimente (joueur à pied, autres joueurs en ligne, voitures qui rasent un promeneur sur trois par pas, coups vus, explosions, fuite, protestation, reconnaissance) et écrit `reac*` dans la pose. `peds.ts` : un seul ajout, `PedGo.face`.
