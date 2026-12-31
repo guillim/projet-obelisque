@@ -104,6 +104,11 @@ def facades(textures, MA):
     t['data'] = webp(np.ascontiguousarray(V.poser(a, ou).round().astype(np.uint8)[::-1]))
 
 
+def au_propre(uv, MA):
+    """Les coordonnées d'un mur sali, relues par un lieu voisin à l'atlas propre : la bande éclaboussée (`MA.Z_PIED`), qui y est restée le ton 2 (ou un rang ôté), redevient les refends."""
+    z = uv[:, 1] * A.AH; g = (z > MA.Z_PIED) & (z < MA.Z_PIED + MA.H_REFEND); v = np.where(g, uv[:, 1] + (MA.Z_REFEND - MA.Z_PIED) / A.AH, uv[:, 1]); return np.stack([uv[:, 0], v], 1).astype(uv.dtype)
+
+
 def saillie(m, n0, pied=False):
     """Suie des saillies en géométrie (dalles, bandeaux, consoles, plinthe), dans les couleurs des sommets posés depuis `n0` : le dessous
     noircit vers le mur, la face vers son arête basse où l'eau goutte ; `pied` : la plinthe, éclaboussée. Une façade sur l'autre varie."""
