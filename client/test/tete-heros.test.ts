@@ -54,12 +54,19 @@ describe('fichier', () => {
   it('T1233 : les huit passants ont leurs cheveux en brins, courts et accrochés à la tête', () => {
     const { n, k } = g.brins[0], F = g.visages.length, refaits = g.visages.map((v, i) => ({ v, i })).filter(x => x.v.coupe! >= 0); expect(refaits.map(x => x.v.corps)).toHaveLength(F);
     for (let v = 0; v < F; v++) { const l = [0, 0, 0, 0, 0]; for (let i = 0; i < n; i++) l[famille(g, i * k, v)]++;
-      expect(l[0] + l[1] + l[2]).toBe(n); expect(l[2], 'brins de barbe').toBe(g.visages[v].corps === 'h4' ? 380 : 0); expect(l[1] / n).toBeGreaterThan(0.2); expect(l[1] / n).toBeLessThan(0.5);
+      expect(l[0] + l[1] + l[2]).toBe(n); expect(l[2], 'brins de barbe, et 87 cheveux gris').toBe(g.visages[v].corps === 'h4' ? 467 : 0); expect(l[1] / n).toBeGreaterThan(0.2); expect(l[1] / n).toBeLessThan(0.5);
       // chaque brin est court, sans saut, et part près de la tête : jamais devant les yeux
       let devant = 0; const [ex, ey] = g.visages[v].yeux; for (let i = 0; i < n; i++) for (let s = 0; s < k; s++) { const p = brin(g, i * k + s, v); expect(Math.hypot(p[0] - ex + 0.08, p[1] - ey - 0.04, p[2])).toBeLessThan(0.21); if (Math.abs(p[2]) < 0.042 && Math.abs(p[1] - ey) < 0.012 && p[0] > ex) devant++;
         if (s) { const q = brin(g, i * k + s - 1, v); expect(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])).toBeLessThan(({ f1: 0.04, f2: 0.06, h5: 0.03 } as Record<string, number>)[g.visages[v].corps!] ?? 0.015); } }
       // une boucle folle au bord de la frange, au plus
       expect(devant, `points de brins devant les yeux de ${g.visages[v].corps}`).toBeLessThan(5); }
+  });
+  it('T1233 : chaque sommet de coque dit ce que le nuanceur y dessine, boucles, cheveux un par un ou gris', () => {
+    // le dernier octet d'un sommet : 1, des boucles ; 0,2, des cheveux ; au-delà, leur part de gris ; 0, le chignon et le héros, qui gardent la carte seule
+    const grain = (t: typeof g, v: number) => { const o = new Uint8Array(t.forme.buffer), l = [...t.part].flatMap((p, i) => p === 3 ? [o[(v * t.n + i) * 16 + 15] / 255] : []); return [l.filter(x => x > 0.1).length, Math.max(...l)]; };
+    const coques = g.visages.map((v, i) => [v.corps, ...grain(g, i)] as [string, number, number]), nappe = coques[0][1]; expect(nappe).toBeGreaterThan(300);
+    for (const [corps, n, haut] of coques) { expect(n, corps).toBe(nappe); if (corps === 'h3' || corps === 'f3') expect(haut).toBe(1); else if (corps === 'h4') { expect(haut).toBeGreaterThan(0.3); expect(haut).toBeLessThan(0.45); } else expect(haut).toBeCloseTo(0.2, 2); }
+    expect(grain(t, 0)[1]).toBe(0);
   });
   it('T1233 : cheveux refaits, plus aucune mèche découpée du corps n’est gardée', () => {
     const mod = { uv: new Float32Array(8).fill(0.9), bi: new Float32Array(16), bw: new Float32Array(16), listes: [{ coupe: true, idx: [new Uint16Array([0, 1, 2])] }] } as unknown as Proche, marques = (refaits: boolean) => [0, 1, 2, 3].map(i => garderCheveux(mod, new Uint8Array([8]), refaits).bi[i * 4 + 3]);

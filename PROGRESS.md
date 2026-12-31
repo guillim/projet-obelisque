@@ -12304,7 +12304,17 @@ Fusionnée dans `main` le 31 décembre (PR 479, 5ff83dda8), après l'accord du p
 - **Vu, pas corrigé** : pendant un clignement, bord brun dentelé des paupières, présent avant cette tâche.
 - **Non fait** : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, `perf` ; chaque image d'un passage de niveau ; temps d'image après la fusion de `main`.
 
-## T1270 : saleté des façades, essai sur le boulevard Haussmann (31 décembre)
+### Reprise des huit têtes vues de face (31 décembre)
+
+- **Demande** : de face, plusieurs têtes étaient moins bonnes qu'avant (boucles lisses de h3 et f3, casque de h5, postiche de h4, lisière dure de h1). Les chiffres d'image et de poids des deux parties ci-dessus sont ceux d'avant cette reprise.
+- **Cause** : la carte de la nappe n'a que 512 points de tour en blocs de 8 x 8, aucun cheveu n'y survit. Le nuanceur dessine maintenant les mèches (`MECHE`), leur bord effilé, le gris de h4 et le relief des boucles, d'après un octet par sommet (`grain`). Rien de changé chez le héros ni au chignon.
+- **Aussi** : lisière claire peinte autour de la nappe retirée ; part de reflet neutre du ciel (les teintes foncées tournaient au noir) ; bord droit de la nappe sur le front de f1 = bruit de l'opacité trop fort au ras de la maille, plafonné par la densité ; tempe de h3 = boule creusée par la tranche jusqu'à la peau.
+- **Piège** : `teinte` ne joue que sur la personne sans variante ; sur les autres, la palette la remplace. h1 réglé à 3,2 n'y changeait rien et aurait été orange sans variante.
+- **Mini-mesure de la version livrée** (rendu logiciel, 6 paires, contre 7caa8692e) : `visage` - 2,3 %, `t1161-pres` + 1,6, `t1231-six` + 1,0, `t1233-melees` - 12,1, `t83-marcheurs` + 1,4, `t83-groupe` - 0,5. Limite + 5 %.
+- **Reçu** : têtes 1 977 359 octets ; 127 programmes, 4 248 408 caractères ; triangles des têtes inchangés ; au plus 101 appels et 178 305 triangles dans les vues photographiées.
+- **Essais** : un nouveau (l'octet de chaque sommet de nappe) et le compte des brins gris de h4 (87) ; ils tombent sur le fichier d'avant.
+- **Reste** : h1 encore un peu plus foncé que l'original, dos plus sombres au grand soleil, petites dents au bas du carré de f2 à 0,6 m. Non lancés : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, `perf`, chaque image d'un passage de niveau.
+
 ## T1270 : saleté des façades, boulevard Haussmann et Opéra (31 décembre)
 
 - **Demande (propriétaire)** : « Commençons juste avec la saleté alors. » Ni profondeur, ni rideaux, ni ombres, ni relief.

@@ -238,14 +238,14 @@ def main(sortie,R):
         haute=np.zeros(len(od),bool)
         if f['coi']: k=np.where(nappe)[0];haute[k]=f['coi'].haute()[od[k]-of[-2]]
         # l'ombre propre se calcule sur la tête posée, dans le repère du visage de base
-        rc=f['rac'][od][:,None];aux.append(np.round(np.c_[ao[od],wv,np.where(nappe,bool(f['coi'] and f['coi'].c['boucle']),mince[od])]*255));r_=(pb-pb.mean(0))*100;an=np.stack([-r_[:,2],r_[:,1],r_[:,0]],1);nb_=f['No'][od];k=cache_soleil(an,np.stack([-nb_[:,2],nb_[:,1],nb_[:,0]],1),part,LL[0][~(nappe&~haute)[LL[0]].any(1)]);k=k[report]*(1-rc)+np.array([12.,0,0,0])*rc;om.append(np.round(np.c_[tourne(k[:,1:]),k[:,0]]/12*127));nor.append(oct8(nb_))
+        rc=f['rac'][od][:,None];gr=mince[od];gr[nappe]=f['coi'].grain()[od[nappe]-of[-2]] if f['coi'] else 0;aux.append(np.round(np.c_[ao[od],wv,gr]*255));r_=(pb-pb.mean(0))*100;an=np.stack([-r_[:,2],r_[:,1],r_[:,0]],1);nb_=f['No'][od];k=cache_soleil(an,np.stack([-nb_[:,2],nb_[:,1],nb_[:,0]],1),part,LL[0][~(nappe&~haute)[LL[0]].any(1)]);k=k[report]*(1-rc)+np.array([12.,0,0,0])*rc;om.append(np.round(np.c_[tourne(k[:,1:]),k[:,0]]/12*127));nor.append(oct8(nb_))
     F.met('nor',np.stack(nor,1),'i1');F.met('ombre',np.stack(om,1),'i1');F.met('aux',np.stack(aux,1),'u1')
     # ---- cheveux des visages refaits (COUPES) : même nombre et même ordre pour tous, racine puis écarts seconds (1/6000 m) ; les autres visages n'en ont pas
     barbe=reech(np.load('meches.npz')['B'],R['ptsc']);refaits=[v for v in VISAGES if v in COUPES];nc_,kc=R['cheveux'],R['ptsc'];Cr,Ce,Co,Cg=[],[],[],[]
     for v in refaits:
         P_,O_,g_=F_[v]['coi'].brins(nc_,kc);nb_,_g=F_[v]['coi'].c['barbe']
         # la barbe du héros, posée sur ce visage
-        if nb_: j=np.random.default_rng(12);a=barbe[j.permutation(len(barbe))[:nb_]];q=cKDTree(pe['p'][DV]).query(a[:,0],k=6)[1];d=(F_[v]['x'][np.where(DV)[0][q]]-F_[v]['sim'](pe['p'][np.where(DV)[0][q]])).mean(1)[:,None];a=F_[v]['sim'](a)+d;k=j.permutation(nc_)[:nb_];P_[k]=a[:,:1]+(a-a[:,:1])*j.uniform(.9,1.7,nb_)[:,None,None];O_[k]=.55+.45*j.random((nb_,1));g_[k]=2
+        if nb_: j=np.random.default_rng(12);a=barbe[j.permutation(len(barbe))[:nb_]];q=cKDTree(pe['p'][DV]).query(a[:,0],k=6)[1];d=(F_[v]['x'][np.where(DV)[0][q]]-F_[v]['sim'](pe['p'][np.where(DV)[0][q]])).mean(1)[:,None];a=F_[v]['sim'](a)+d;k=j.permutation(nc_)[:nb_];P_[k]=a[:,:1]+(a-a[:,:1])*j.uniform(.9,1.7,nb_)[:,None,None];O_[k]=.55+.45*j.random((nb_,1));g_[k]=2;ph,th,_=F_[v]['coi'].polaire(P_[:,2]);g_[(g_==0)&(j.random(nc_)<F_[v]['coi'].grison(ph,th))]=2
         B_=np.round(F_[v]['place'](P_)*6000).astype(int);cur=B_[:,0].copy();vi_=np.zeros_like(cur);E_=np.zeros((nc_,kc-1,3),int)
         for j in range(1,kc): e_=B_[:,j]-cur-vi_;E_[:,j-1]=e_;vi_=vi_+e_;cur=cur+vi_
         Cr.append(B_[:,0]);Ce.append(E_.reshape(nc_,-1));Co.append(np.round(np.clip(O_,0,1)*15));Cg.append(g_[:,None])
