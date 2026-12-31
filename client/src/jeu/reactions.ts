@@ -13,8 +13,8 @@ import { degage } from '@shared/comportements/voie';
 import type { Pose } from '../people';
 import { enNoel } from '../decor/noel';
 import { posing, remoteVisuals, ridOfKey, RK } from './calins';
-import { acts, K_ME } from './coups';
-import { lerpAngle, nowMs } from './etat';
+import { acts, hugLulled, K_ME } from './coups';
+import { abri, lerpAngle, nowMs } from './etat';
 import { surMesJambes } from './jambes';
 import { jeSuisAssis } from './siege';
 import { net } from '../net';
@@ -29,7 +29,7 @@ export const reacs: Reac[] = Array.from({ length: PED_N }, (_, i) => makeReac(i)
 const sujet = makeSujet();
 const causes: Acteur[] = Array.from({ length: 12 }, makeActeur); let nCauses = 0;
 // T1228 : le plafond des réactions sociales compte aussi les foules
-const tous: Reac[] = [...reacs, ...foule.reacs];
+export const tous: Reac[] = [...reacs, ...foule.reacs];
 const gos: PedGo[] = Array.from({ length: PED_N }, () => ({ dx: 0, dy: 0, speed: 0 }));
 export const cles = new Int32Array(PED_N).fill(-1); const nuances = new Uint8Array(PED_N);
 // événements de l'esprit, gardés jusqu'à ce que le corps soit libre : protestation (1 + cap), reconnaissance (0, 1 mauvais, 2 bon), fuite
@@ -66,13 +66,13 @@ const retour = (i: number) => (i < PED_AMB ? 0 : retours(crowd).get(promo[i - PE
 // debout et sans geste : sinon tout cède (coup, chute, étreinte, vol, geste en cours, assise en cours)
 export const debout = (i: number) => { const p = peds[i]; return free(p) && p.tilt <= 0.05 && p.lull <= 0 && p.z <= 0.05 && !enGeste(i) && retour(i) !== 2; };
 
-function raser(i: number, s: { x: number; y: number; vx: number; vy: number }): void {
+function raser(i: number, s: { x: number; y: number }, vx: number, vy: number): void {
   const dx = sujet.x - s.x; if (dx > AUTO_M || dx < -AUTO_M) return;
   const dy = sujet.y - s.y; if (dy > AUTO_M || dy < -AUTO_M || dx * dx + dy * dy > AUTO_M * AUTO_M) return;
-  const v2 = s.vx * s.vx + s.vy * s.vy; if (v2 < AUTO_V * AUTO_V) return;
+  const v2 = vx * vx + vy * vy; if (v2 < AUTO_V * AUTO_V) return;
   // il bondit du côté où il est déjà, à angle droit de la voiture
-  const v = Math.sqrt(v2), c = s.vx * dy - s.vy * dx >= 0 ? 1 : -1;
-  rase(reacs[i], tous, sujet, Math.atan2(-dy, -dx), -s.vy / v * c, s.vx / v * c);
+  const v = Math.sqrt(v2), c = vx * dy - vy * dx >= 0 ? 1 : -1;
+  rase(reacs[i], tous, sujet, Math.atan2(-dy, -dx), -vy / v * c, vx / v * c);
 }
 
 /** Un pas, après toutes les consignes de marche (pnj.ts) : on n'en donne qu'à qui n'en a pas, ou est déjà sur place. */
@@ -80,7 +80,8 @@ export function pasReactions(o: Outils): void {
   tic++;
   if (enNoel()) { for (let i = 0; i < PED_N; i++) { raz(reacs[i]); rendreAllure(i); } foulesOublient(); return; }
   nCauses = 0;
-  if (mode === 'foot' && meBody.down <= 0 && meBody.fly.ph === 0) cause(K_ME, walker.x, walker.y, walker.vx, walker.vy, !surMesJambes() || !free(meBody) || meBody.sur > 0 || meBody.z > 0.05 || jeSuisAssis() || (posing.get(net.id) ?? 0) > nowMs);
+  // occupe couvre tout ce qui refuse la bourrade (pnj.ts : npcReady) et l'abri : ni prise, ni tête tournée pour rien
+  if (mode === 'foot' && meBody.down <= 0 && meBody.fly.ph === 0) cause(K_ME, walker.x, walker.y, walker.vx, walker.vy, !surMesJambes() || abri || hugLulled(K_ME) || !free(meBody) || meBody.sur > 0 || meBody.z > 0.05 || jeSuisAssis() || (posing.get(net.id) ?? 0) > nowMs);
   for (let j = 0; j < remotes.length; j++) { const r = remotes[j]; if (r.m === 0 && r.tilt <= 0.3) cause(RK(r.id), r.x, r.y, r.vx ?? 0, r.vy ?? 0, acts.has(r.id) || r.bh === 1 || (posing.get(r.id) ?? 0) > nowMs); }
   for (let i = 0; i < PED_N; i++) {
     const k = reacs[i];
@@ -90,8 +91,8 @@ export function pasReactions(o: Outils): void {
     // la cause la plus proche
     let a: Acteur | null = null, mieux = OUBLI_M * OUBLI_M;
     for (let j = 0; j < nCauses; j++) { const c = causes[j], dx = c.x - sujet.x, dy = c.y - sujet.y, d = dx * dx + dy * dy; if (d < mieux) { mieux = d; a = c; } }
-    // voitures : un tiers des promeneurs par pas
-    if (i % 3 === tic % 3) { for (let c = 0; c < cars.length; c++) raser(i, cars[c].s); for (let c = 0; c < ai.length; c++) raser(i, ai[c].st); }
+    // voitures : un tiers des promeneurs par pas (celle qu'un autre conduit est immobile ici : sa vraie vitesse est rvx, rvy)
+    if (i % 3 === tic % 3) { for (let c = 0; c < cars.length; c++) { const v = cars[c]; raser(i, v.s, v.remote ? v.rvx : v.s.vx, v.remote ? v.rvy : v.s.vy); } for (let c = 0; c < ai.length; c++) { const s = ai[c].st; raser(i, s, s.vx, s.vy); } }
     // presque tous : personne autour, rien en cours ni en attente ; on s'arrête là, avant tout le reste
     if (!a && mode0 === M_IDLE && k.genre === 0 && k.ordre === O_RIEN && k.suivant === 0 && k.acteur === -99 && k.averti === 0 && grief[i] === AUCUN && !revu[i]) {
       if (k.reposS > 0) k.reposS -= DT; if (k.reposR > 0) k.reposR -= DT; fuyait[i] = 0; rendreAllure(i); continue;

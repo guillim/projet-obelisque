@@ -88,6 +88,7 @@ const { reacs, poseReaction } = await import('../src/jeu/reactions');
 const G = await import('@shared/comportements/reaction-genres');
 const { nuanceDe } = await import('@shared/comportements/reactions');
 const { epingle } = await import('@shared/comportements/caracteres/postes');
+const { FOULE } = await import('@shared/comportements/temoins');
 
 const un = () => { setNowMs(horloge += 1000 / 60); step(); };
 const duree = (s: number, chaque: () => void = rien) => { for (let k = 0; k < s * 60; k++) { un(); chaque(); } };
@@ -102,7 +103,7 @@ describe('branchement', () => {
     expect(surfaceAt(X, Y)).not.toBe('road');
     const i = [...Array(36).keys()].find(n => aCaractere(minds[n]) && minds[n].pers.caractere === C_ORDINAIRE)!;
     poser(i, X + 1.1, Y, 0); poser(i + 1, X + 30, Y);
-    duree(1.5, () => moiA(X, Y));
+    jArrive(X, Y); duree(1.1, () => moiA(X, Y));
     expect(Math.abs(Math.cos(peds[i].st.h) + 1)).toBeLessThan(0.05);
     expect(Math.hypot(peds[i].st.x - X, peds[i].st.y - Y)).toBeLessThan(1.3);
     const vus = new Set<number>(); let pendant: ReturnType<typeof poseReaction> | undefined;
@@ -124,8 +125,9 @@ describe('branchement', () => {
     // jusqu'où il recule, et la plus grande allure de marche qu'on lui ait donnée (sa zone le retiendrait de toute façon)
     let allure = 0;
     const recule = (x: number, y: number) => {
-      beforeEachJeu(); allure = 0; poser(i, x + 1.1, y, 0);
-      duree(3.2, () => { moiA(x, y); allure = Math.max(allure, M.pedGo[i]?.speed ?? 0); });
+      beforeEachJeu(); reacs.forEach(R.raz); allure = 0; poser(i, x + 1.1, y, 0);
+      const voir = () => { allure = Math.max(allure, M.pedGo[i]?.speed ?? 0); };
+      jArrive(x, y, voir); duree(2.8, () => { moiA(x, y); voir(); });
       expect(reacs[i].averti).toBe(1); return peds[i].st.x - x - 1.1;
     };
     expect(recule(X, Y)).toBeGreaterThan(0.25); expect(allure).toBeGreaterThan(0.5);
@@ -208,8 +210,8 @@ describe('T1230 : du cerveau aux os', () => {
       if (reacs[i].genre !== G.REAC_EMPOIGNE || reacs[i].tient <= 0.5) return;
       tenu++; loin = Math.max(loin, e);
     };
-    // je ne bouge pas : ni touche, ni position remise ; seul le jeu me déplace
-    moiA(X, Y); me.st.h = 0;
+    // je m'approche, puis je ne bouge plus : ni touche, ni position remise ; seul le jeu me déplace
+    jArrive(X, Y); me.st.h = 0;
     for (let n = 0; n < 60 * 25 && !pousse; n++) { un(); image(); if (reacs[i].tient === -1) { pousse = n; x0 = me.st.x; } }
     expect(tenu).toBeGreaterThan(20); expect(loin).toBeLessThan(0.195); expect(libre).toBeGreaterThan(0.35); expect(pousse).toBeGreaterThan(0);
     // repoussé à l'opposé, debout, et le manche répond dans la seconde
@@ -272,9 +274,88 @@ describe('foules (T1228)', () => {
   it('le pas du jeu examine les gens proches de la foule : planté contre lui, il réagit et sa pose le dit', () => {
     let i = crowd.n0!; while (crowd.out[i] || crowd.amb!.kind[i] === 1) i++;
     const x = specX(crowd, i), y = specY(crowd, i), q = { reac: 0 } as Record<string, number>;
-    PRES[0] = i; moiA(x + 0.45, y); let vu = 0;
+    PRES[0] = i; jArrive(x + 0.6, y); let vu = 0;
     duree(6, () => { me.st.x = specX(crowd, i) + 0.6; me.st.y = specY(crowd, i); ecrire(0, i, q); vu ||= q.reac; });
     PRES[0] = -1;
     expect(vu).toBeGreaterThan(0);
+  });
+});
+
+// Qui est venu vers qui, et une seule séquence par approche (revue de T1227 à T1230)
+/** J'arrive de l'ouest à 1 m/s jusqu'en (x, y) : c'est moi qui viens. */
+const jArrive = (x: number, y: number, chaque: () => void = rien) => {
+  let d = 0.3; duree(0.4, () => { d = Math.max(0, d - 1 / 60); moiA(x - d, y); me.st.vx = d > 0 ? 1 : 0; chaque(); });
+};
+/** Compte les départs de chaque genre d'une réaction. */
+const compteur = (genre: () => number) => { const n = new Array<number>(16).fill(0); let avant = 0; return { n, voir: () => { const g = genre(); if (g && g !== avant) n[g]++; avant = g; } }; };
+
+describe('qui vient vers qui', () => {
+  it('à l’abri, je ne suis ni empoigné ni tourné ; témoin : hors abri, le même bagarreur m’empoigne', async () => {
+    const { setAbri } = await import('../src/jeu/etat'), { C_BAGARREUR } = await import('@shared/npc');
+    const essai = (a: boolean) => {
+      beforeEachJeu(); reacs.forEach(R.raz); const i = 0; minds[i].pers = { ...minds[i].pers, caractere: C_BAGARREUR }; poser(i, X + 1.1, Y, 0); setAbri(a);
+      const c = compteur(() => reacs[i].genre); me.st.h = 0; jArrive(X, Y, c.voir);
+      let cap = 0; duree(14, () => { me.st.vx = me.st.vy = 0; c.voir(); cap = Math.max(cap, Math.abs(me.st.h)); });
+      setAbri(false);
+      return { prises: c.n[G.REAC_EMPOIGNE], cap };
+    };
+    const abrite = essai(true), dehors = essai(false);
+    expect(dehors.prises).toBe(1); expect(abrite).toEqual({ prises: 0, cap: 0 });
+  });
+  it('la voiture d’un autre joueur qui me rase fait sursauter le passant (sa vitesse est à part) ; arrêtée, rien', () => {
+    const essai = (v: number) => {
+      beforeEachJeu(); reacs.forEach(R.raz); poser(0, X, Y, 0); const c = M.cars[0];
+      Object.assign(c.s, { x: X, y: Y + 1.6, vx: 0, vy: 0 }); Object.assign(c, { remote: true, rvx: v, rvy: 0 });
+      const vus = new Set<number>(); duree(0.2, () => { moiA(X - 40, Y); Object.assign(c, { remote: true, rvx: v }); if (reacs[0].genre) vus.add(reacs[0].genre); });
+      return vus.has(G.REAC_SURSAUT);
+    };
+    expect([essai(12), essai(0)]).toEqual([true, false]);
+  });
+  it('entre PNJ, les réactions des foules comptent dans le plafond', async () => {
+    const { foule } = await import('../src/jeu/reactions-foule');
+    const l = [...Array(36).keys()].filter(n => aCaractere(minds[n]) && !peds[n].enf && !epingle(n) && n !== 8);
+    const essai = (deLaFoule: number) => {
+      beforeEachJeu(); reacs.forEach(R.raz); l.slice(0, 2).forEach((i, n) => poser(i, X, Y + n)); const passants = l.slice(2, 14); passants.forEach((i, n) => poser(i, X + 3 + (n % 4) * 1.2, Y - 3 - Math.floor(n / 4) * 1.2));
+      for (let k = 0; k < deLaFoule; k++) Object.assign(foule.reacs[k], { genre: G.REAC_COUP_OEIL, acteur: K_ME });
+      let vus = 0;
+      duree(4, () => { moiA(X, Y + 12); l.slice(0, 2).forEach(i => { M.goals.kind[i] = 2; M.goals.ph[i] = 1; M.goals.fx[i] = X - 20; M.goals.fy[i] = Y; M.goals.t[i] = 30; }); passants.forEach(i => { if (reacs[i].genre === G.REAC_COUP_OEIL) vus++; }); });
+      for (let k = 0; k < deLaFoule; k++) R.raz(foule.reacs[k]);
+      return vus > 0;
+    };
+    expect([essai(0), essai(2)]).toEqual([true, false]);
+  });
+  it('je ne bouge jamais, un passant vient à moi et s’arrête : ni recul, ni bras croisés, ni chasse, ni empoignade', () => {
+    const gens = [...Array(36).keys()].filter(n => aCaractere(minds[n]));
+    const durs = [G.REAC_EMPOIGNE, G.REAC_CHASSE, G.REAC_BRAS_CROISES, G.REAC_PROTESTE, G.REAC_PAUMES, G.REAC_RECUL];
+    let empoigne = 0, pires = 0;
+    for (const i of gens) {
+      beforeEachJeu(); reacs.forEach(R.raz); poser(i, X + 3.5, Y, Math.PI);
+      const vus = new Set<number>(); let x = X + 3.5;
+      duree(14, () => {
+        moiA(X, Y); x = Math.max(X + 1, x - 1 / 60);
+        if (x > X + 1) Object.assign(peds[i].st, { x, y: Y, h: Math.PI, vx: -1, vy: 0 });
+        if (reacs[i].genre) vus.add(reacs[i].genre);
+      });
+      if (vus.has(G.REAC_EMPOIGNE)) empoigne++;
+      if (durs.some(g => vus.has(g))) pires++;
+    }
+    console.log('joueur immobile :', gens.length, 'essais,', empoigne, 'empoignades,', pires, 'avec geste d’humeur');
+    expect([empoigne, pires]).toEqual([0, 0]);
+  });
+  it('une approche, une séquence : contre une personne debout de la foule, 90 s sans rien refaire ; parti puis revenu, elle recommence', () => {
+    const debout = (i: number) => !crowd.out[i] && crowd.amb!.kind[i] !== 1 && !crowd.assis?.[i] && nuanceDe(FOULE + i) === R.N_GRINCHEUX;
+    let i = crowd.n0!; while (!debout(i)) i++;
+    const x = specX(crowd, i) - 0.6, y = specY(crowd, i), q = { reac: 0 } as Record<string, number>;
+    PRES[0] = i;
+    const c = compteur(() => { ecrire(0, i, q); return q.reac; });
+    jArrive(x, y, c.voir); duree(90, () => { moiA(x, y); c.voir(); });
+    console.log('foule, 90 s : reculs', c.n[G.REAC_RECUL], 'chasses', c.n[G.REAC_CHASSE]);
+    expect([c.n[G.REAC_RECUL], c.n[G.REAC_CHASSE]]).toEqual([1, 1]);
+    // vraiment parti, puis revenu : une nouvelle séquence, et une seule
+    duree(15, () => { moiA(x - 20, y); c.voir(); });
+    const d = compteur(() => { ecrire(0, i, q); return q.reac; });
+    jArrive(x, y, d.voir); duree(20, () => { moiA(x, y); d.voir(); });
+    PRES[0] = -1;
+    expect([d.n[G.REAC_RECUL], d.n[G.REAC_CHASSE]]).toEqual([1, 1]);
   });
 });

@@ -20,7 +20,8 @@ function jouer(s: R.Sujet, ou: (t: number) => [number, number] | null, secondes:
   return { vus, genres: vus.map(v => v.g), ordres, pousses, k };
 }
 const marche = (y: number, v = 1.4) => (t: number): [number, number] => [6 - v * t, y];
-const plante = (d: number) => (): [number, number] => [d, 0];
+// elle fait elle-même le dernier pas (0,25 m à 0,8 m/s) puis reste à d : on ne s'en prend qu'à qui est venu
+const plante = (d: number) => (t: number): [number, number] => [d + Math.max(0, 0.25 - 0.8 * t), 0];
 
 describe('nuances', () => {
   it('fonction pure du rang et de la graine, aux parts prévues', () => {

@@ -9,7 +9,7 @@ import { M_IDLE } from '@shared/npc';
 import { enNoel } from '../decor/noel';
 import { K_ME } from './coups';
 import { cars, DT, goals, minds, PED_AMB, PED_N, peds, walker } from './monde';
-import { cles, debout, la, reacs, sujetDe } from './reactions';
+import { cles, debout, la, reacs, sujetDe, tous } from './reactions';
 import { driving, mode } from './voiture';
 
 /** m : au-delà, un joueur ne distingue plus ces gestes, on ne les joue pas. */
@@ -40,7 +40,7 @@ export function pasReactionsEntre(): void {
   if (enNoel()) return;
   const moi = mode === 'foot' ? walker : cars[driving]?.s ?? walker;
   for (let i = 0; i < PED_N; i++) membre(i, moi.x, moi.y);
-  pasEntre(E, reacs, gens, DT);
+  pasEntre(E, tous, gens, DT);
 }
 
 /** Un coup porté par qui se tient en (x, y) sur le corps `to` (après bruitReactions) : qui a sursauté regarde là, et le groupe de la
