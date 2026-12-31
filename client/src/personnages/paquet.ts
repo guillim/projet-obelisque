@@ -16,6 +16,7 @@ import { deBase64, hdAvance, hdEnvoyer, hdEtat, hdLiberer, hdSuite, lireKtx2 } f
 import type * as THREE from 'three';
 import { lireGeo } from './proches';
 import { lireTenue, type Tenue3D } from './tenue-fichier';
+import { lireTete, type Tete3D } from './tete-fichier';
 import type { People } from './rendu';
 import { cacheProches, lireModele, type Lu } from './paquet-cache';
 import { EMPREINTES } from './paquet-empreintes';
@@ -102,15 +103,31 @@ const fichiersDe = (m: Modele): string[] => SUFFIXES.map(s => `${prefixe(m)}-${m
 /** T1161 : le tissu de la tenue des joueurs, pour les modèles qu'ils portent (tools/humans/tenue/) ; facultatif : sans lui la tenue reste peinte. */
 export const TENUE_VERSION = 't1';
 const fichierTenue = (m: Modele): string[] => m.joueurs.length ? [`${TENUE_VERSION}-${m.nom}-tenue.txt`] : [];
-async function chercherTenue(m: Modele, basse: boolean): Promise<Tenue3D | undefined> {
-  const [nom] = fichierTenue(m); if (!nom) return undefined;
+/** T1230 : tête sculptée des joueurs (tools/humans/tete/) : maillage, couleur, relief ; facultative : sans elle, celle du corps reste. */
+export const TETE_VERSION = 'v1';
+/** Modèles qui en ont une. */
+const A_TETE = ['h1'], SUFFIXES_TETE = ['tete.txt', 'tete-c.ktx2.txt', 'tete-n.ktx2.txt'];
+const fichiersTete = (m: Modele): string[] => m.joueurs.length && A_TETE.includes(m.nom) ? SUFFIXES_TETE.map(s => `${TETE_VERSION}-${m.nom}-${s}`) : [];
+/** Un fichier dont on peut se passer : lu, puis rangé pour la prochaine visite ; `undefined` s'il manque ou ne se lit pas. */
+async function facultatif<T>(nom: string | undefined, basse: boolean, lire: (b: ArrayBuffer) => T): Promise<T | undefined> {
+  if (!nom) return undefined;
   try {
-    const buf = await demander(nom, basse), o = new Uint8Array(buf), k = o.indexOf(58);
-    // « taille:base64 » : la taille décompressée est en tête, le manifeste ne connaît pas ce fichier
-    const t = lireTenue(inflateRaw(new Uint8Array(deBase64(buf.slice(k + 1))), parseInt(new TextDecoder().decode(o.subarray(0, k)))).buffer as ArrayBuffer);
+    const buf = await demander(nom, basse), t = lire(buf);
     if (duCache.has(nom)) etat.cache++; else { etat.recus += buf.byteLength; void copie.ranger(adresse(nom), buf, EMPREINTES[nom]); }
     return t;
   } catch { void copie.oublier(adresse(nom)); return undefined; } finally { demandes.delete(nom); }
+}
+/** « taille:base64 » : la taille décompressée est en tête, le manifeste ne connaît pas ces fichiers. */
+const deplier = (buf: ArrayBuffer): ArrayBuffer => { const o = new Uint8Array(buf), k = o.indexOf(58); return inflateRaw(new Uint8Array(deBase64(buf.slice(k + 1))), parseInt(new TextDecoder().decode(o.subarray(0, k)))).buffer as ArrayBuffer; };
+const chercherTenue = (m: Modele, basse: boolean): Promise<Tenue3D | undefined> => facultatif(fichierTenue(m)[0], basse, b => lireTenue(deplier(b)));
+/** Les trois fichiers ou rien : une tête sans ses cartes n'est pas posée. */
+async function chercherTete(m: Modele, basse: boolean): Promise<{ t: Tete3D; c: THREE.Texture; n: THREE.Texture } | undefined> {
+  const [geo, c, n] = fichiersTete(m), lus = await Promise.all([facultatif(geo, basse, b => lireTete(deplier(b))), ...[c, n].map(f => facultatif(f, basse, b => lireKtx2(deBase64(b))))]) as [Tete3D | undefined, ...(ReturnType<typeof lireKtx2> | undefined)[]];
+  const [t, kc, kn] = lus; if (!t || !kc || !kn) return undefined;
+  const envois = [hdEnvoyer(kc, true), hdEnvoyer(kn, false)];
+  try { if (envois.some(e => !e)) throw new Error('ASTC'); await Promise.all(envois.map(e => e!.fin)); } catch { for (const e of envois) if (e) hdLiberer(e.t); return undefined; }
+  etat.octetsGpu += [kc, kn].reduce((s, k) => s + k.niveaux.reduce((u, v) => u + v.data.byteLength, 0), 0);
+  return { t, c: envois[0]!.t, n: envois[1]!.t };
 }
 const lireManifeste = (basse: boolean, differe = false): Promise<Manifeste> => manifeste ??= demander(`${PROCHES_VERSION}-manifeste.txt`, basse, differe).then(b => {
   const m = JSON.parse(new TextDecoder().decode(b)) as Manifeste; if (m.version !== PROCHES_VERSION) throw new Error('version');
@@ -124,7 +141,7 @@ async function poser(man: Manifeste, m: Modele, basse: boolean): Promise<boolean
     const buf = await demander(nom, basse, false, sansCopie); demandes.delete(nom);
     return { nom, buf, copie: duCache.has(nom) }; };
   // demandée avec le reste du modèle, sans jamais le retenir par un échec
-  const enTissu = chercherTenue(m, basse);
+  const enTissu = chercherTenue(m, basse), tete = chercherTete(m, basse);
   const { v: { geo, ks }, lus } = await lireModele(fichiersDe(m), lire, ([g, c, n, r]) => ({
     geo: lireGeo(inflateRaw(new Uint8Array(deBase64(g)), m.fichiers.geo.taille ?? 0).buffer as ArrayBuffer), ks: [lireKtx2(deBase64(c)), lireKtx2(deBase64(n)), lireKtx2(deBase64(r))] }),
     nom => void copie.oublier(adresse(nom)));
@@ -136,7 +153,7 @@ async function poser(man: Manifeste, m: Modele, basse: boolean): Promise<boolean
   try { await Promise.all(envois.map(e => e!.fin)); } catch (e) { for (const t of tex) hdLiberer(t); throw e; }
   const tenue = await enTissu;
   gens!.doublures(doubluresDe(man.modeles));
-  gens!.modele(geo, { c: tex[0], n: tex[1], r: tex[2] }, man.modeles.indexOf(m), man.modeles.length, m.joueurs, m.cheveux.map(([h, p]) => [h === null ? null : parseInt(h, 16), p]), sansBoucle || !parti, tenue);
+  gens!.modele(geo, { c: tex[0], n: tex[1], r: tex[2] }, man.modeles.indexOf(m), man.modeles.length, m.joueurs, m.cheveux.map(([h, p]) => [h === null ? null : parseInt(h, 16), p]), sansBoucle || !parti, tenue, await tete);
   etat.modeles.push(m.nom); etat.etat = 'actif';
   // le modèle est posé : ses fichiers venus du réseau sont rangés pour la prochaine visite (sans attendre, sans erreur possible)
   for (const x of lus) if (!x.copie) void copie.ranger(adresse(x.nom), x.buf, EMPREINTES[x.nom]);
@@ -189,7 +206,7 @@ export function prochesInscrire(people: People, joueur: () => number): void {
     for (const m of ordreDe(man.modeles, joueur())) {
       if (parti) return;
       const demande = (n: string): Promise<ArrayBuffer> => demander(n, true, true, false, suivants);
-      await Promise.all([...fichiersDe(m).map(demande), ...fichierTenue(m).map(n => demande(n).catch(() => undefined))]);
+      await Promise.all([...fichiersDe(m).map(demande), ...[...fichierTenue(m), ...fichiersTete(m)].map(n => demande(n).catch(() => undefined))]);
       if (finesseBasse()) return;
       suivants = true;
     } }).catch(() => undefined);

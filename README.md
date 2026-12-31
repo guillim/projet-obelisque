@@ -123,11 +123,11 @@ Règles communes : `CLAUDE.md` et `docs/regles/` ; tâches ouvertes : `PLAN.md` 
 
 ## Licence
 
-Le code et les visuels faits dans ce dépôt sont sous licence MIT (`LICENSE`). Ce qui vient de tiers garde sa propre licence, détaillée dans « Crédits » : le plan et le mobilier tirés d'OpenStreetMap (ODbL, dont `shared/map-data.ts` et `tools/map/concorde.json`), les données de la Ville de Paris (ODbL elles aussi, dont `shared/marks-data.ts`, `shared/furniture-data.ts` et `tools/map/data-details/`), les modèles Microsoft Rocketbox (MIT, © Microsoft), les corps, animations et photos en CC0.
+Le code et les visuels faits dans ce dépôt sont sous licence MIT (`LICENSE`). Ce qui vient de tiers garde sa propre licence, détaillée dans « Crédits » : le plan et le mobilier tirés d'OpenStreetMap (ODbL, dont `shared/map-data.ts` et `tools/map/concorde.json`), les données de la Ville de Paris (ODbL elles aussi, dont `shared/marks-data.ts`, `shared/furniture-data.ts` et `tools/map/data-details/`), les modèles Microsoft Rocketbox (MIT, © Microsoft), la base de visage ICT-FaceKit (MIT, © USC Institute for Creative Technologies), les corps, animations et photos en CC0.
 
 ## Crédits
 
-**Plan et données de carte : © [les contributeurs d'OpenStreetMap](https://www.openstreetmap.org/copyright), licence ODbL.** Aussi : © Ville de Paris (ODbL), © IGN (Licence Ouverte 2.0), modèles Microsoft Rocketbox (MIT), sculptures d'après des scans CC BY 4.0. Le détail, source par source, est dans les volets.
+**Plan et données de carte : © [les contributeurs d'OpenStreetMap](https://www.openstreetmap.org/copyright), licence ODbL.** Aussi : © Ville de Paris (ODbL), © IGN (Licence Ouverte 2.0), modèles Microsoft Rocketbox et ICT-FaceKit (MIT), sculptures d'après des scans CC BY 4.0. Le détail, source par source, est dans les volets.
 
 **Remerciements** — Guillaume Lancrenon.
 
@@ -191,6 +191,8 @@ Le code et les visuels faits dans ce dépôt sont sous licence MIT (`LICENSE`). 
 <summary>Personnages et animations</summary>
 
 **Personnages proches (paquet facultatif, T74) et corps des foules, inclus dans la page (T78)** — modèles Microsoft Rocketbox (https://github.com/microsoft/Microsoft-Rocketbox), Copyright (c) 2020 Microsoft, licence MIT : texte dans `tools/humans/proches/LICENCE-Rocketbox-MIT.md` et, à côté du paquet, `client/public/tex/LICENCE-Rocketbox-MIT.txt`. Les fichiers d'origine ne sont pas dans le dépôt ; `tools/humans/proches/pack.py` les ramène sur nos 22 os et efface les imprimés. Aussi, inclus dans la page (T1121) : la marche des joueurs et des promeneurs, tirée de neuf de ses clips de marche (`tools/anim/marche.mjs`).
+
+**Tête sculptée du héros (paquet facultatif, T1230)** — forme de base et expressions : ICT-FaceKit (https://github.com/ICT-VGL/ICT-FaceKit), Copyright (c) 2020 USC Institute for Creative Technologies, licence MIT : texte dans `tools/humans/tete/LICENCE-ICT-FaceKit-MIT.md` et, à côté du paquet, `client/public/tex/LICENCE-ICT-FaceKit-MIT.txt`. Les fichiers d'origine ne sont pas dans le dépôt. Le visage est un mélange inventé qui ne représente personne ; peau, yeux, cheveux et barbe sont produits par `tools/humans/tete/`.
 
 **Personnages** — corps, visages, mains et squelette : maillage de base et cibles MakeHuman / MPFB2 (makehumancommunity), CC0. Textures, vêtements, coiffures et expressions : générés par le code de ce dépôt.
 

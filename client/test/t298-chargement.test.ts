@@ -11,8 +11,8 @@ const TEXTE = fichierPaquet('manifeste'), MAN = JSON.parse(TEXTE) as { version: 
 const V = MAN.version, NM = MAN.modeles.length, MOI = MAN.modeles.find(m => m.joueurs.includes(0))!;
 const AUTRE = MAN.modeles.find(m => m.joueurs.length > 0 && m.nom[0] !== MOI.nom[0])!;
 const ORDRE = [MOI.nom, AUTRE.nom, ...MAN.modeles.map(m => m.nom).filter(n => n !== MOI.nom && n !== AUTRE.nom)];
-/** Fichiers d'un modèle : géométrie et trois cartes, plus la tenue en tissu de ceux que portent les joueurs (T1161). */
-const nb = (nom: string): number => MAN.modeles.find(m => m.nom === nom)!.joueurs.length ? 5 : 4;
+/** Fichiers d'un modèle : géométrie et trois cartes, plus la tenue en tissu de ceux que portent les joueurs (T1161) et les trois de la tête sculptée de h1 (T1230). */
+const nb = (nom: string): number => MAN.modeles.find(m => m.nom === nom)!.joueurs.length ? nom === 'h1' ? 8 : 5 : 4;
 const jusque = (k: number): number => 1 + ORDRE.slice(0, k).reduce((n, m) => n + nb(m), 0), TOUS = jusque(NM);
 const modeleDe = (fichier: string): string => fichier.split('-')[1];
 const vider = async (): Promise<void> => { for (let i = 0; i < 40; i++) await new Promise(f => setTimeout(f, 0)); };
@@ -20,7 +20,7 @@ const vider = async (): Promise<void> => { for (let i = 0; i < 40; i++) await ne
 interface Options { retenus?: (nom: string) => boolean; absents?: (nom: string) => boolean; finesse?: string; economie?: boolean }
 async function monter(o: Options = {}) {
   vi.resetModules();
-  const demandes: { nom: string; basse: boolean }[] = [], poses: { nom: string; tout: boolean }[] = [], attente: (() => void)[] = [];
+  const demandes: { nom: string; basse: boolean }[] = [], poses: { nom: string; tout: boolean; tete: unknown }[] = [], attente: (() => void)[] = [];
   let suite: ((c: { stable: Promise<boolean>; instantane: boolean }) => Promise<void>) | null = null, doublures = 0;
   vi.doMock('../src/hd', () => ({
     deBase64: (b: ArrayBuffer) => b, hdAvance: () => true, hdEnvoyer: () => ({ t: {}, fin: Promise.resolve() }), hdEtat: () => ({ etat: 'charge' }),
@@ -39,7 +39,7 @@ async function monter(o: Options = {}) {
     return nom.includes('manifeste') || !o.retenus?.(nom) ? Promise.resolve(rep()) : new Promise(ok => attente.push(() => ok(rep())));
   });
   const p = await import('../src/personnages/paquet');
-  const gens = { modele: (...a: unknown[]) => { poses.push({ nom: MAN.modeles[a[2] as number].nom, tout: a[6] as boolean }); }, doublures: () => { doublures++; } };
+  const gens = { modele: (...a: unknown[]) => { poses.push({ nom: MAN.modeles[a[2] as number].nom, tout: a[6] as boolean, tete: a[8] }); }, doublures: () => { doublures++; } };
   return {
     p, demandes, poses, noms: () => demandes.map(d => d.nom), doublures: () => doublures,
     inscrire: () => p.prochesInscrire(gens as never, () => 0),
@@ -133,6 +133,11 @@ describe('ce qui ne change pas', () => {
     haut.inscrire(); await vider();
     expect(haut.noms().length).toBe(TOUS);
     expect(MONDE).toContain("FINESSE_CLE = 'obelisque.finesse'"); expect(MONDE).toMatch(/PR_MIN = 0\.75\b/);
+  });
+  it.each(['tete.txt', 'tete-c.ktx2.txt', 'tete-n.ktx2.txt'])('tête sculptée sans %s (T1230) : tous les modèles sont posés, le héros garde sa tête d\'origine', async f => {
+    const j = await monter({ absents: n => n.endsWith(f) });
+    j.inscrire(); await vider(); j.p.prochesAvance({} as never); await j.paquets(); await vider();
+    expect(j.noms().some(n => n.endsWith(f))).toBe(true); expect(j.poses.map(x => x.nom)).toEqual(ORDRE); expect(j.poses.every(x => x.tete === undefined)).toBe(true); expect(j.p.prochesEtat().raison).toBe('');
   });
   it('tenue en tissu manquante (T1161) : tous les modèles sont posés quand même, le joueur garde sa tenue peinte', async () => {
     const j = await monter({ absents: n => n.endsWith('-tenue.txt') });
