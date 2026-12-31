@@ -12,4 +12,4 @@ Relevé et cotes : `docs/details-wagram.md`. Commerces : `commerces.md`. Dernier
 
 ### Limites
 - Salle Wagram, rues de côté : fermées, façades seules.
-- `etoile` reste au ras de son plafond de triangles (67 561) : l'annexe y va sans feuillages.
+- `etoile` reste au ras de son plafond de triangles (67 559) : l'annexe y va sans feuillages.
