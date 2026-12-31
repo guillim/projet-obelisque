@@ -12455,3 +12455,10 @@ Résultat et chiffres : `docs/lieux/garnier.md` et `docs/lieux/fayette.md`, sect
 - **Écart restant à la porte `opera` / `garnier`** : les deux paquets dessinent les mêmes immeubles avec d'autres colonnes de l'atlas, avant comme après.
 - Deux constructions identiques à l'octet pour les quatre paquets.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1286 : `multi`, les cinq échecs du câlin (31 décembre)
+
+- **Le jeu n'était pas cassé, l'essai était périmé.** Depuis les personnages à caractère (T856a, T932), les rangs `RANGS` (`shared/comportements/caracteres/postes.ts`) leur appartiennent : ils ne câlinent pas sur ordre et ne deviennent l'ami de personne.
+- (a, b, c) : le touriste tient son poste en (34 ; 20), à l'endroit même où l'essai posait Alice (mesuré : elle câlinait le promeneur 6, à 0 m) ; l'ami visé, 12, est aussi un personnage. L'essai prend le promeneur 2 et la place à y = 12.
+- (d, e) : les promeneurs 14 et 15 sont des personnages ; l'essai prend 18 et 19. Aucune vérification ni tolérance changée, aucun code du jeu touché.
+- À savoir : `calin.mjs` et `t5.mjs` se servent aussi du rang 12, `ami.mjs` des rangs 3 et 16 (non lancés, non vérifiés).
