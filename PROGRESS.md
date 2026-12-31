@@ -12154,6 +12154,25 @@ Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire), `m
 - **Essai** : `t1250-trottoirs.test.ts` (6 ; échecs : 5 si rien n'est peint, 2 si la bande déborde de 0,9 m sur la chaussée, 1 si les bouts de refuge comptent).
 
 Non lancés : vitest entier, `regression`, `demarrage`, les autres essais de rendu. iPhone : non vérifié.
+## T1280 : à l'arrêt, la caméra encore plus près (31 décembre)
+
+Calcul et vitest seulement, aucun navigateur (pas d'accord du propriétaire). `CAM_PRES` : 2 / 1,55 / 0,7 / 0,81 → 1,2 / 1,62 / 0,6 / 1,029 (recul, hauteur, côté, point visé). Marche, sprint et voiture inchangés.
+
+| Héros de 1,75 m (part de la hauteur de l'image, même valeur aux deux écrans) | marche 2,6 m | arrêt avant, 2 m | arrêt, 1,2 m |
+|---|---|---|---|
+| Part qu'il occupe | 52 % | 70 % | 76 % |
+| Haut de la tête, depuis le bas | 60 % | 75 % | 76 % |
+| Tête (25 cm) | 8,3 % | 11,4 % | 18,7 % |
+| Coupé à | entier | entier | 0,60 m, au-dessus du genou |
+| Sommet à 2 m (grand et coiffé) | 69 % | 87 % | 96 % |
+
+- **Côté** : corps de 21 à 40 % de la largeur en 844 × 390, de 22 à 41 % en 667 × 297 ; le repère du manche finit à 144 px. Le visage de qui est de 0,8 à 2 m devant est à découvert à droite de sa tête.
+- **Plan proche (0,5 m)** : sur toute la course du pouce, un cylindre de 0,45 m autour du héros reste à 0,51 m au moins.
+- **Mouvement** : 3,26 cm par image au plus à 60 images par seconde (départ en marche et arrêt → sprint), 1,63 à l'approche. Retour à moitié en 0,45 s, à 90 % en 1,03 s (0,6 s avant) ; approche à 90 % 2 s après l'attente. Attentes inchangées.
+- **`glisseMur`** : sous `PRES_MIN`, la boucle ne tournait plus et la caméra ne glissait plus de côté ; corrigé.
+- **Coût** : aucune allocation. La tête sculptée passe au niveau fin (5 177 triangles au lieu de 2 703, plus de mèches) en approchant à 1,59 m et le quitte à 1,90 m, sans fondu ; pas d'autre palier du corps par distance à cette portée relevé dans le code. Appels, triangles et temps d'image : non mesurés.
+- **Preuves** : remis à 2 m, à 1,5 m de haut, à 0,3 m de côté, sans la correction du mur, avec l'ancien retour ou l'ancienne portée des bulles, les essais échouent.
+
 ## T1260 : caméra variable selon l'action, essai (31 décembre)
 
 - **Règle** (`jeu/allure-vue.ts`) : un nombre de −1 (arrêt) à 1 (sprint), 0 en marche, sur un ressort résolu exactement ; les distances restent dans `tuning.ts` (`CAM_PRES` 2 / 1,55 / 0,7 à droite, `CAM_SPRINT` 3 / 2 / 0,3 ; voiture 6,3 / 2,6, point visé à 0,6 m au lieu de 1,1).

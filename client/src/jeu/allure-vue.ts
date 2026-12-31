@@ -9,10 +9,10 @@ export const creerAllure = (): Allure => ({ k: 0, v: 0, arret: 0, repos: 0, bloq
 /** `immobile`, `part` : vitesses (m/s) sous laquelle il est arrêté, au-delà de laquelle il est reparti (entre les deux, rien ne change) ; `attend` : durée d'arrêt (s) avant de s'approcher ;
  *  `repos` : la même après un geste, plus longue qu'entre deux coups isolés (un toutes les 3 s) ; `pas` : distance (m) à faire pour quitter l'endroit gêné, à toute vitesse ;
  *  `approche`, `retour`, `sprint` : raideurs (1/s) des trois mouvements ; un mouvement est fait à 90 % en 3,9 / raideur secondes. */
-export const ALLURE = { immobile: 0.25, part: 0.6, attend: 0.8, repos: 3.5, pas: 0.5, approche: 2.6, retour: 7, sprint: 4 } as const;
+export const ALLURE = { immobile: 0.25, part: 0.6, attend: 0.8, repos: 3.5, pas: 0.5, approche: 1.9, retour: 3.8, sprint: 4 } as const;
 
-/** Bulles et cœurs : à moins de `entre` m du héros ils sortent du cadre à 2 m (au-delà ils y tiennent) ; une fois la caméra revenue, ils comptent jusqu'à `sort` m. */
-export const BULLES = { entre: 1.5, sort: 2 } as const;
+/** Bulles et cœurs : à moins de `entre` m du héros ils sortent du cadre à 1,2 m (au-delà ils y tiennent) ; une fois la caméra revenue, ils comptent jusqu'à `sort` m. */
+export const BULLES = { entre: 2, sort: 2.5 } as const;
 /** Mon personnage fait-il ou subit-il un geste, d'après sa pose complète ? Une crêpe en main n'en est pas un. */
 export const enGeste = (q: Partial<Pose>): boolean => q.act !== undefined || q.emo !== undefined || !!q.hug || !!q.lull || !!q.batte || !!q.reac || !!q.selfie || !!q.huddle || !!q.grimpe || !!q.elan || !!q.hang || !!q.assise || !!q.appui;
 
