@@ -22,6 +22,7 @@ Reference, not to be read in full: find the passage with `grep -n` and read that
 - Overhead-only solids (T286, B605)
 - Life in the zones (T270, 25 Dec)
 - Mobilier commun (T1070, T1111, 30 Dec)
+- Paved pavements (T1250, 31 Dec)
 - How to add a zone
 - Build speed (T720, 28 Dec)
 - Limits
@@ -458,6 +459,16 @@ Owner: better street furniture, reused everywhere, "pas beaucoup plus lourde à 
 - **Metro pit.** `percer` cuts the place's ground sheets (`z-sol`) under the baked black rectangle, which hides the hole while the simple piece is drawn. A copy standing in the opening is never drawn (two posts in `pontneuf`); its solid stays.
 - **Plane trees.** The near model `platane` is replaced at mount (`platanePres`: its rings are read from the pack's own model, 104 vertices, else nothing changes; 10 and 6 sides, limbs start inside the trunk, plaques melt into the mean wood tone at the fork). Leaves: `client/public/tex/feuilles-1.txt` (`tools/map/feuilles_fines.py`), same slots as the pack's atlas at 1024 × 512, fetched once, shared; missing, the pack's stays.
 - **Limits.** Barriers of another drawing are still simple (B1600); a detailed bay costs 111 to 194 triangles, a lamp 450. A light with a white base loses it near the player. Eight posts drawn in a tail that an annexe removes stay simple (`pepiniere` 1, `mathurins` 3, `vignon` 4). Seen on captures only.
+
+## Paved pavements (T1250, 31 Dec)
+
+Owner: the square's ground (`decor/calepinage.ts`) on the streets' pavements; one trial stretch first, `haussmann`, 140 m, both sides. `client/src/zones/trottoirs.ts`, `paver`, one step of the mount.
+
+- **Painted at mount, not in the pack.** Copies of the three ground sheets (`sol`, `sol-c`, `sol-m`) are painted before they are sent; kerbs are read in the pack's own `bordures` meshes (`aK`), metres to texels on the largest flat face. So no pack is rebuilt or versioned, neither are the neighbours that copy it, and **one more street is one line of `PAVEES`** (two corners; the box follows the ground sheet's axes, first the corner of the smaller u and v). No texture, call, program or shader line.
+- **Rule: the pack's mask stays untouched** (`masque` in `chantier` is read before `paver`): tree grates look for "dalles" over 190 in it, and the setts would take theirs away.
+- **What is painted.** Setts from the kerb to 1.35 m, 16 % darker than the slabs, half their tint removed, then a paler joint. Straight rows are the shader's computed ones (mask green + alpha), 60 % strength; where the kerb leaves the sheet's axes (corners) the fan setts (red) at 60 %, or the rows would run askew. Gutter: grime 0.3 m, pale dust to 0.8 m, by stretches. Slabs: patches of a few metres, a grey per small group, joints filled here and there (mask blue).
+- **Sharpness.** A sheet texel is 0.43 × 0.46 m here, a mask texel twice that: single setts are sharp (the shader computes them), but the inner edge of the band fades over about 0.8 m. A narrower band than 1 m would not reach its strength. Setts are 13 × 14 cm in `haussmann`, whose sheet is 1.29 times the square's (`uEchSol` unset).
+- **Limits.** A place's distant copy in its neighbours (`loin-*-sol`) has no setts. A narrow refuge (no pavement 1.6 m behind its kerb) is skipped. No lowered kerb is drawn at garage doors: the band runs through. Our drawing, not a survey. Check: `t1250-trottoirs.test.ts`; views `trottoir-nord`, `trottoir-sud` of `ab-zones.mjs`.
 
 ## How to add a zone
 
