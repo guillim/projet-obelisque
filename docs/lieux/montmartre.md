@@ -15,6 +15,17 @@ Grands Boulevards, deuxième tronçon : fin du boulevard des Italiens, carrefour
 - T944 : sol de la rue de côté de `capucines` refermé (B1479), façades de la rue de Marivaux entières au bout de la rue (B1475) ; v9, `capucines` v12.
 - T945 : relecture corrigée. Bout est prolongé par un boulevard de fond, façades entières au bout de sept rues de côté, 14 bd Montmartre vitré, trois bancs ; v10, `capucines` v13 (sa vue lointaine de `montmartre` seule).
 
+## T1296, la saleté des façades (31 déc., v11)
+
+Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete`. Coulures sous les appuis et les balcons, vitres et boutiques propres, pied de mur sans trait net, vus à la caméra du jeu et en visant les étages.
+- **Paquet** : 1 728 568 → 1 746 420 octets (1 308 735 téléchargés) ; mêmes 26 maillages, 47 467 triangles et 21 textures que v10. Atlas `facade` sali ; les édifices à feuille propre (théâtre, passages, musée de cire) ne changent pas.
+- **Pied de mur** : `boutiques_montmartre.py` posait ses rez-de-chaussée nus avec le rang propre : 145 triangles sur 197, environ 75 m. Il passe maintenant le rang éclaboussé (`maisons.mur_nu`, `bas`) : 163 sur 197. Reste 21 m, des piles de 1,4 m d'un édifice en rue de côté (B1683).
+- **Portes** : aucun triangle commun avec `capucines` de couleur différente. Le bout est, provisoire, est fermé par le décor du lieu lui-même, sali aussi ; `poissonniere`, le suivant, est hors jeu et propre.
+- **Où regarder** : boulevard des Italiens, côté sud, au soleil : « Le Marivaux » ; boulevard Montmartre, côté sud : « Au P'tit Panam ».
+- **Temps d'image** (`ab-zones.mjs`, 24 paires, rendu logiciel, contre la version d'avant) : porte de `capucines` + 0,2 %, soleil − 0,6 %, ombre 0,0 %. Appels 64, 60 et 62, à un près (passants).
+- **Scintillement**, neuf images à 6 cm d'avance, variation d'un pixel de mur d'une image à l'autre, sale / propre : 0,99 au soleil, 1,06 à l'ombre (4,59 → 4,87 niveaux ; les écarts de plus de 25 niveaux baissent, 2,26 → 1,87 %).
+- **Essai** : `t1270-salete.test.mjs` (pied, portes), rouge sur la version d'avant. Pas vu sur un vrai téléphone.
+
 ## Dimensions et catalogue
 
 - Chaussée de 16,6 à 17,3 m, trottoirs d'environ 9 m, 35 m de façade à façade ; coude en (931 ; 1253). Détail et sources : `docs/details-montmartre.md`.
