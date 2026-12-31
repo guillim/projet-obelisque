@@ -25,6 +25,7 @@ Les images montrent le plan de Paris : le crédit **© OpenStreetMap contributor
 | `carre.jpg` | 1080×1080 | publication carrée (Instagram, LinkedIn, Mastodon) |
 | `story.jpg` | 1080×1920 | story verticale ; le logo, l'adresse et le crédit tiennent entre 250 et 1670 px de haut, hors des zones que les applications recouvrent |
 | `captures/01-place.jpg` … `10-notre-dame.jpg` | 1280×720 | captures du jeu : six de la Concorde, quatre d'ailleurs, à poster telles quelles avec le crédit |
+| `client/public/partage-v1.jpg` | 1200×630 | carte d'aperçu quand on envoie le lien du jeu : la moto de course en roue arrière sur les pavés, l'obélisque entier, les palais. Publiée avec le jeu. Crédit écrit dans l'image |
 | `source/` | | ce qui fabrique tout le reste |
 
 <p align="center">
@@ -36,6 +37,10 @@ Les images montrent le plan de Paris : le crédit **© OpenStreetMap contributor
 </p>
 
 Chaque image reste sous 200 Ko (limite de `client/test/docs.mjs`, sans exception pour ce dossier) et le dossier sous 2,5 Mo environ (2 Mo avant les quatre captures de T1262).
+
+## Le lien à partager
+
+**`https://guillim.github.io/projet-obelisque/jouer`** : une page de 2 Ko qui porte l'image, le titre et la description, puis ouvre aussitôt le jeu. L'adresse du jeu porte les mêmes balises et marche aussi, mais sa page pèse 5 Mo : une messagerie qui limite la taille lue peut renoncer à l'aperçu. L'image se refait depuis `client/`, après un build, par `node ../docs/marketing/source/captures.mjs --only=partage`. Les messageries gardent l'ancienne image : pour la changer, passer à `partage-v2.jpg` partout où le nom est écrit (`source/vues.mjs`, `client/index.html`, `client/public/jouer.html`, `deploy/publication.mjs`) ; `client/test/partage.test.mjs` le contrôle.
 
 ## Le logo
 

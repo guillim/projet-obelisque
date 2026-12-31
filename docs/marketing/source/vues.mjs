@@ -20,6 +20,16 @@ const pyramide = async haut => {
 };
 // devant la porte de l'Étoile (elle s'ouvre à l'approche), dans la cour Napoléon, sur le parvis de Notre-Dame
 const ETOILE = [-1876, -3, Math.PI], LOUVRE = [1120, 14, 0.087], PARVIS = [2345, -340, 0];
+// image de partage : la moto part arrêtée, 42 pas de gaz la lèvent en roue arrière sur les pavés au sud de l'obélisque. Caméra libre à 4,7 m d'elle et 0,5 m du sol, 17° à côté
+// de la ligne qui va de l'obélisque à la moto : les deux tiennent dans le carré du milieu, l'obélisque entier, les palais au fond, le soleil derrière la caméra
+const roueArriere = async M => {
+  const g = window.__game, gaz = t => dispatchEvent(new KeyboardEvent(t, { code: 'KeyW' }));
+  await window.__volant(M, -1, -42, 2.95, 0, 1);
+  gaz('keydown'); for (let k = 0; k < 42; k++) window.__tick(1); gaz('keyup');
+  const { x, y } = g.cars[M], a = Math.atan2(y, x) - 0.3, cx = x + 4.7 * Math.cos(a), cy = y + 4.7 * Math.sin(a);
+  const moto = Math.atan2(y - cy, x - cx), aiguille = Math.atan2(-cy, -cx), b = moto + (aiguille - moto) * 0.37;
+  return { cabre: +g.cabre(M).toFixed(2), cam: [cx, 0.5, -cy, cx + 20 * Math.cos(b), 5.3, -(cy + 20 * Math.sin(b)), 46] };
+};
 
 export default {
   '01-place': { pose: () => window.__pied(-6, -44, 1.45) },
@@ -36,4 +46,6 @@ export default {
   // après 08-louvre, dont elle garde la page : à pied d'abord, on ne descend pas de voiture sur la pyramide
   '09-tremplin': { lieu: LOUVRE, pose: `(${pyramide})(8)` },
   '10-notre-dame': { lieu: PARVIS, pose: () => window.__pied(2345, -338, 0) },
+  // carte d'aperçu des liens (T1261) : 1200×630, sans interface, publiée avec le jeu ; un nouveau nom à chaque nouvelle image, les messageries gardent l'ancienne
+  partage: { seule: true, taille: [1200, 630], credit: true, sortie: 'public/partage-v1.jpg', pose: `(${roueArriere})(${MOTO})` },
 };

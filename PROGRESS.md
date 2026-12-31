@@ -11949,6 +11949,12 @@ Hôtel : deux garnitures seulement jusqu'à 5,30 m, quatre à 6,35 m (variantes 
 
 **Contrôles**, `main` (a9864b6b7) fusionné : `check --lieu amsterdam clichy havre` vert (457 essais), `tsc` et `docs.mjs` verts ; `garnitures`, `t736`, `t737`, `t758` 109 verts sur 109 ; les 157 autres fichiers d'essais qui citent `amsterdam`, `havre` ou `clichy`, ou qui parcourent les lieux (trouvés par grep, avec `t666`, `t743`, `t995`, `b1108`, `t1028` et `commerces`) : 2 157 verts sur 2 157, plus aucun rouge. Paquets des autres lieux identiques à l'octet à ceux de `main`. **Non faits** : vitest entier, essais de rendu, photos après le retrait des huit boutiques, temps d'image, iPhone, nuit.
 
+**Relecture après la fusion (PR 465)** : aucun défaut visible trouvé. À régler avant de poser une autre rue :
+
+- `pres_auto.py`, `effacee` accepte un ancêtre à n'importe quelle profondeur pour une maille `repli`, alors que `client/src/zones/zones.ts` ne la cache que si son parent direct est montré. Une face entière rangée chez le voisin pourrait alors manquer à l'image. Aucun triangle dans ce cas aujourd'hui ; que l'état soit atteignable n'est pas prouvé.
+- Aucun essai ne vérifie qu'une face rangée entière vient bien d'une maille que le client cache : ce défaut passerait au vert.
+- Une face entière qui traverse les salles de deux lieux va au premier : la boutique du second serait refusée à la pose (lu dans le code, non essayé).
+
 ## 2026-12-31 — T1227 : réactions visibles, le cerveau autour du joueur
 
 - `shared/comportements/reactions.ts` (pur, déterministe, flux à soi) : nuance par rang, déclencheurs du joueur, repos, plafond de 3 réactions sociales par cause. `client/src/jeu/reactions.ts` l'alimente (joueur à pied, autres joueurs en ligne, voitures qui rasent un promeneur sur trois par pas, coups vus, explosions, fuite, protestation, reconnaissance) et écrit `reac*` dans la pose. `peds.ts` : un seul ajout, `PedGo.face`.
@@ -12128,6 +12134,19 @@ Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire), `m
 - Fusion acceptée par le propriétaire avec l'empoignade réservée aux passants ; l'empoignade du joueur est B1636. Lignes archivées (`PLAN-archive.md`, « Tâches terminées »), avec une précision après le numéro : T1230 et T1231 ont aussi été pris par les têtes (PR 466).
 - Non essayé : les essais de rendu (`npm run check`, `regression`, `multi`, `perf`), le mouvement jugé à l'œil depuis les derniers correctifs, deux téléphones, iPhone. Le temps d'image des réactions en jeu n'est pas mesuré.
 
+## T1250 : sol des trottoirs, essai sur le boulevard Haussmann (31 décembre)
+
+- **Demande (propriétaire, 31 déc.)** : sur un seul bout, ce que le sol de la place a déjà (B1530) : pavés le long de la bordure, caniveau, usure. 140 m, les deux côtés, de 64 à 200 m le long du boulevard, soit de la rue du Havre à la porte d'`opera`.
+- **Méthode** : `zones/trottoirs.ts` peint des copies des trois feuilles de sol au montage, d'après les bordures du paquet. Peindre dans les textures aurait demandé de rebâtir le paquet de chaque rue, sa version et les vues lointaines de ses voisins. Aucun paquet touché. Règles : `docs/lieux/moteur.md`, « Paved pavements ».
+- **Essayé** : éventails partout (nets, mais pas des rangs droits) ; rangs droits à 80 % (treillis, trop fort) ; joint sombre de 20 % derrière la bande (se lisait comme une ombre) ; poussière à + 20 % (se lisait comme une tache de soleil).
+- **Coûts** : appels 39 sur 40, triangles 54 969 et textures 23,6 Mio sur 24 au contrôle, inchangés ; page 5 063 301 → 5 065 348 octets ; étape de montage 9 ms à froid, 3 à 10 ms ensuite (Node, Mac M5).
+- **Temps d'image** (`ab-zones.mjs`, 6 paires, rendu logiciel) : `trottoir-nord` - 0,4 %, `trottoir-sud` + 0,6 % ; témoins A/A avant et après : - 1,1 et + 1,3 %, 0,0 et + 0,2 %. Dans le bruit. Mesuré avant la dernière retouche (bouts des refuges), qui ne change que des octets de texture ; de même pour le mouvement.
+- **Mouvement à l'image** (écart moyen par pixel entre deux images à 2,5 cm d'intervalle, trois trajets) : + 5 à + 17 % dans le tiers bas de l'image, + 5 à + 13 % au milieu, + 2 % au plus au loin.
+- **Vu en jeu** : les deux trottoirs, l'angle sud, un passage piéton, les deux bouts, de haut et à 1,2 m du sol. Aucune entrée de garage n'est dessinée sur ce bout.
+- **Trouvé par l'essai** : la face courte au bout d'un refuge a « un trottoir » derrière elle, dans la longueur ; des pavés débordaient sur la chaussée à côté. Faces de moins de 1,3 m écartées.
+- **Essai** : `t1250-trottoirs.test.ts` (6 ; échecs : 5 si rien n'est peint, 2 si la bande déborde de 0,9 m sur la chaussée, 1 si les bouts de refuge comptent).
+
+Non lancés : vitest entier, `regression`, `demarrage`, les autres essais de rendu. iPhone : non vérifié.
 ## T1260 : caméra variable selon l'action, essai (31 décembre)
 
 - **Règle** (`jeu/allure-vue.ts`) : un nombre de −1 (arrêt) à 1 (sprint), 0 en marche, sur un ressort résolu exactement ; les distances restent dans `tuning.ts` (`CAM_PRES` 2 / 1,55 / 0,7 à droite, `CAM_SPRINT` 3 / 2 / 0,3 ; voiture 6,3 / 2,6, point visé à 0,6 m au lieu de 1,1).
@@ -12144,3 +12163,12 @@ Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire), `m
 - **Deux pannes corrigées** : `paquetsPoses` attendait exactement 5 modèles de personnes, il y en a 8 (attente sans fin) ; `--essai` ne montrait que le coin haut gauche (page de réduction mobile sans `viewport`, large de 980 px).
 - **Chiffres du README** relevés dans le code : 48 lieux (`LIEUX`), contre 42 écrits ; page 5,1 Mo (2,6 compressée), contre 4,5 (2,3) ; photos 1,6 Mo ; personnes 10,8 Mo. République, Saint-Martin, Saint-Denis, Bonne-Nouvelle, Poissonnière et la rue de la Paix sont dans `HORS_JEU` : non cités.
 - **Limites** : place de l'Opéra non prise. Reprise au milieu de la place (406 ; 905), le lieu `garnier` ne s'ouvre pas dans les 15 s de `LIEU_MAX_MS` en rendu logiciel et le joueur repart de la place ; piste, reprendre devant sa porte comme `07-arc`. À Notre-Dame, le haut des tours sort du cadre. Le dossier passe de 1,8 à 2,5 Mo.
+## T1261 : la carte d'aperçu du lien du jeu (31 décembre)
+
+- **Demande (propriétaire, 31 déc.)** : que le lien du jeu se déplie en carte dans une messagerie ; textes sur Paris, image prise à la Concorde.
+- **Deux pages, mêmes balises** : `client/index.html` et `client/public/jouer.html` (2 159 octets), qui ouvre `./` en gardant paramètres et ancre. Le lien à partager est `…/jouer` : la page du jeu dépasse 5 Mo, et Signal sur iPhone abandonnerait l'aperçu au-delà de 2 Mio (rapport d'un utilisateur de son dépôt, pas sa documentation).
+- **Ordre dans la page construite** : `poserTextes` glissait 46 Ko de script des langues juste après le jeu de caractères, donc avant les balises. Il les pose maintenant après : `og:type` à l'octet 372 au lieu de 46 782, premier script à 1 238, `</head>` à 65 074 au lieu de 63 899 (1 175 octets de plus). Rien d'autre ne change au démarrage.
+- **Image** : `partage-v1.jpg`, 1200 × 630, 148 081 octets, sans retouche hors réduction et crédit. Trois cadrages comparés à 1200 px, 300 px et en coupe carrée : moto en roue arrière (retenue : silhouette lisible à 300 px, obélisque et moto dans le carré), voiture rouge (un lampadaire penche dans l'image, l'arrière sort du carré), fontaine et palais (un lampadaire la barre, rien au premier plan). La moto dans la boucle, essayée avant, était petite et coupée. Vue `partage` de `docs/marketing/source/vues.mjs`.
+- **Essai** : `partage.test.mjs` (5). Rouges : balise `og:image` ôtée 3, image ôtée 1, ancien ordre du script des langues 1.
+- **Vérifié en local** : `/jouer?a=1&b=deux#test` arrive sur le jeu avec `?a=1&b=deux#test`, sans laisser la page dans l'historique ; script coupé, le lien « Jouer » est visible (petit serveur local, Chromium).
+- **Non vu** : l'aperçu dans une messagerie et `/jouer` sans `.html` sur GitHub Pages, visibles seulement après publication. Non lancés : vitest entier, essais de rendu.
