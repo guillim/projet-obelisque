@@ -13,13 +13,14 @@ vi.mock('../src/jeu/monde', async () => {
   return { ...M, crepes: makeCrepes(M.PED_AMB), cands: [], movers: [], spontRng: { r: 977, me: 0 }, crowdShown: M.PED_AMB, allCarStates: [], fleetModels: [], people: { ...M.people, silhouette: (k: number) => k } };
 });
 vi.mock('../src/jeu/voiture', () => ({ mode: 'foot', driving: 0, myState: () => 0 }));
-vi.mock('../src/jeu/calins', () => ({ dropFriend: rien, leadOf: () => null, onHug: rien, ridOfKey: () => 0 }));
+// posing est une vraie table : les réactions y lisent qui fait un geste
+vi.mock('../src/jeu/calins', () => ({ dropFriend: rien, leadOf: () => null, onHug: rien, ridOfKey: () => 0, posing: new Map() }));
 vi.mock('../src/jeu/coups', async () => { const M = await import('../src/jeu/monde'); return { K_ME: -2, bodyOf: (k: number) => k < 0 ? M.meBody : M.peds[k], hugLulled: () => false, hugOfKey: (k: number) => k, remoteShielded: () => false, strike: rien, kickBy: rien, setAct: rien, pickKick: () => 0, pickPunch: () => 0, hitAct: () => 0, enLAir: rien, deLoin: () => 1, sonDe: () => 1 }; });
 vi.mock('../src/jeu/plaquage', () => ({ npcDuo: () => false }));
 vi.mock('../src/jeu/explosions', () => ({ horsService: () => false }));
 vi.mock('../src/jeu/looping', () => ({ enLAir: () => false }));
 vi.mock('../src/jeu/reseau', () => ({ remotes: [] }));
-vi.mock('../src/jeu/foule', () => ({ promoGo: rien, promote: () => -1 }));
+vi.mock('../src/jeu/foule', () => ({ promoGo: rien, promote: () => -1, enGeste: () => false }));
 vi.mock('../src/jeu/emoticones', () => ({ npcDit: rien }));
 vi.mock('../src/decor/noel', () => ({ enNoel: () => false }));
 vi.mock('../src/people', () => ({ ACT_TAKE: 1 }));

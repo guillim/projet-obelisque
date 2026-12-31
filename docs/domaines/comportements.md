@@ -16,6 +16,7 @@
 | `shared/but.ts`, `comportements/registre.ts`, `etat.ts`, `traverser.ts`, `regarder.ts`, `selfie.ts`, `trottoir.ts`, `telephone.ts`: goals, adding a goal | `docs/domaines/comportements/buts.md` |
 | `shared/npc.ts`, `shared/friend.ts`, `comportements/esprit.ts`, `riposte*.ts`, `spontane.ts`, `ami.ts`, `rixe.ts`, `temoins.ts`, `public-spontane.ts`: reactions, friends, spontaneous gestures, scuffles, witnesses | `docs/domaines/comportements/actions.md` |
 | `comportements/caractere.ts`, `memoire.ts`, `bagarre.ts`, `foule-fiches.ts`, `jeu/foule-memoire.ts`: temperaments, memory of the player, fights, who gets a reserve slot | `docs/domaines/comportements/memoire.md` |
+| `comportements/reactions.ts`, `reaction-genres.ts`, `jeu/reactions.ts`, `personnages/reaction.ts`: visible reactions, nuances of character, brain–body contract | `docs/domaines/comportements/reactions.md` |
 | `shared/crepes.ts`, `shared/camion.ts`, `comportements/file-crepes.ts`, `file-places.ts`, `client/src/crepes.ts`: truck, vendor, queue, the crêpe in hand | `docs/domaines/comportements/crepes.md` |
 | `shared/ambiance.ts`, `shared/pigeons.ts`, `client/src/densite.ts`: the 200 ambient people (places, groups, walkers, seed), pigeons | `docs/domaines/comportements/ambiance.md` |
 | `shared/concert.ts`, `shared/foule-humeur.ts`, `comportements/concert-public.ts`, `client/src/concert-fond.ts`, `concert-coulisses.ts`, `decor/public-nuit.ts`: stage, backdrop, spectators, joining the audience, standing crowd's reactions | `docs/domaines/comportements/concert.md` |

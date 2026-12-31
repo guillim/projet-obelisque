@@ -52,6 +52,10 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   /** T866b (selle.ts) : à l'arrêt en selle, part du pied gauche posé au sol ; descendu, part de sa main droite sur le guidon du vélo qu'il pousse à sa droite. */ trottPied?: number; trottCote?: number;
   /** Geste du corps avec une émoticône (T119, emote.ts) : emo, rang de l'émoticône montrée (shared/emote.ts) ; emoT, secondes depuis qu'elle l'est. */
   emo?: number; emoT?: number;
+  /** Réaction visible (T1231, reaction.ts) : genre (REAC_*, shared/comportements/reaction-genres.ts), âge et durée (s), cap du monde vers la cause (rad), force (0 à 1). */
+  reac?: number; reacT?: number; reacD?: number; reacVers?: number; reacW?: number;
+  /** Empoignade (T1230, empoignade.ts) : place de rendu de l'autre, dont les mains visent les épaules ou l'avant-bras. */
+  reacSur?: number;
   /** Maintien à l'arrêt (T73, maintiens.ts) : parle, il parle à quelqu'un (gestes des mains) ; maintien : rang imposé, sinon tiré par personne ;
    *  sobre : apparaît en appui simple et attend avant un maintien à bras (joueurs : sortie de voiture, arrêts brefs) ; cle et heure : clé et
    *  horloge (s) du tirage, les mêmes sur tous les téléphones pour un joueur en ligne (absentes : rang de la personne et horloge des poses). */
@@ -74,6 +78,8 @@ export interface Noyau {
   vis: Uint8Array; px: Float32Array; pz: Float32Array; wasNear: Uint8Array;
   /** visage : poids d'expression (4 par personne), écart du regard (rad), prochain clignement (s) */
   exw: Float32Array; gaze: Float32Array; nextBlink: Float64Array;
+  /** humeurs d'une tête sculptée (T1230) : sourire, surprise, peur, colère, 4 par personne (visage.ts) */
+  mine: Float32Array;
   /** fermeture des mains (T176, poing.ts) : 2 par personne, droite puis gauche, 0 ouverte à 1 poing */
   poing: Float32Array;
 }
@@ -99,6 +105,8 @@ export interface Ctx {
   duo: boolean; dw: number; fall: number; legA: number;
   /** T76 : écart minimal (m) de chaque pied à la ligne médiane du corps, demandé par le câlin ; 0 : rien. */
   large: number;
+  /** T1230 : ce que le buste doit encore avancer (m) pour que les mains de l'empoignade arrivent sur les épaules de l'autre ; 0 : rien. */
+  serre: number;
   /** T272 : ce qui doit manquer (m) à un pied tenu pour être à sa place écartée avant qu'il y aille par un petit pas, une fois debout et installé (aplomb.ts) ; 0 : pas encore. */
   pas: number;
   /** T272 : demi-écart voulu des chevilles (m du monde, 0 : rien) et ouverture voulue de chaque pied (rad, signée) ; pieds.ts ne les applique
@@ -131,7 +139,7 @@ export const ORDRE = {
   REMISE: 49, BASE: 50, BASE_BERCE: 52, BASE_CHUTE: 54, NORMALISE: 59, BRAS: 65, DEMARCHE: 67,
   PRISE: 70, GESTE: 72, REPOS: 80,
   CALIN: 90, TENUE: 92, BALLON: 96, VIRAGE: 100, RACCORD: 105,
-  APPUI: 110, APLOMB: 111, PIEDS: 112, CAP: 116, ETREINTE: 117, ESCALADE: 118, SONDE: 119, RACINE: 120,
+  APPUI: 110, APLOMB: 111, REACTION: 111.8, PIEDS: 112, CAP: 116, ETREINTE: 117, ESCALADE: 118, SONDE: 119, RACINE: 120,
 } as const;
 
 /** Table par profil remplie à la première lecture : un profil ajouté après la création des couches (modèle du paquet des

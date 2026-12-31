@@ -8,6 +8,8 @@
 import * as THREE from 'three';
 import { B, NB, sstep } from './squelette';
 import { ORDRE, type Ctx, type FabriqueCouche } from './couche';
+import { REAC_EMPOIGNE, REAC_EMPOIGNE_SUBIE, REAC_FIGE, REAC_PROTEGE } from '@shared/comportements/reaction-genres';
+import { enReaction } from './reaction';
 import { ACT_BODY, ACT_CROSS, ACT_HOOK, ACT_JAB, ACT_KICK, ACT_KICK_LOW, ACT_KICK_ROUND, ACT_KICK_SOL, ACT_PUNCH_SOL, ACT_UPPER } from './gestes';
 
 /** Vecteurs (vec4) par main dans `uPoing` : 5 par doigt (pivot de la base + angle, son axe, 2e charnière + angle, 3e charnière +
@@ -255,6 +257,7 @@ const POINGS = new Set([ACT_JAB, ACT_CROSS, ACT_HOOK, ACT_UPPER, ACT_BODY, ACT_P
 export function viserPoing(c: Ctx, o: [number, number]): void {
   const q = c.q; let d = FERME.course * sstep(V_MARCHE, V_COURSE, c.sp), g = d;
   if (q.act !== undefined && PIEDS.has(q.act)) d = g = FERME.course;
+  if (enReaction(q)) { if (q.reac === REAC_EMPOIGNE) d = g = FERME.frappe; else if (q.reac === REAC_FIGE || q.reac === REAC_PROTEGE || q.reac === REAC_EMPOIGNE_SUBIE) d = g = FERME.course; }
   if (q.hold || q.tel || q.selfie || q.sert) d = 0;
   if (q.batte) { d = FERME.batte; if (q.batteT !== undefined) g = FERME.batte; }
   if (q.act !== undefined && POINGS.has(q.act)) d = g = FERME.frappe;
