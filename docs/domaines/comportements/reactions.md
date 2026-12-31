@@ -7,11 +7,12 @@ Demande du propriétaire (31 déc.) : que chaque PNJ ait un peu son caractère e
 - **Deux couches de caractère.** Le tempérament (`memoire.ts` : craintif, bagarreur, ordinaire) décide de fuir ou de rendre. La **nuance** (`timide`, `jovial`, `grincheux`, `curieux`, `presse`) décide des réactions sociales. Elle est une fonction pure du rang et de la graine, tirée d'un flux à elle, jamais de `Mind.r`.
 - **Le corps d'abord, dans l'ordre humain :** sursaut (tête et épaules avant les bras, bras avant les jambes), regard, buste, puis pieds. Un regard précède toujours un pas.
 - **Lisible de loin :** à 4,5 m un petit geste ne se voit pas. Préférer un pas, un buste qui penche, deux bras levés.
-- **Rien en boucle.** Chaque réaction a une fin, un repos par PNJ et une limite de PNJ qui réagissent ensemble : au plus 3 réactions sociales à la fois autour d'un joueur. La plupart des croisements ne donnent qu'un coup d'œil : l'indifférence polie est la norme.
+- **Rien en boucle.** Une approche, une séquence du planté : chaque étape (2, 5, 9 s) n'arrive qu'une fois ; elle recommence après 5 s à plus de 3 m, ou si on bouscule ou frappe de nouveau. Chaque réaction a une fin, un repos par PNJ et une limite de PNJ qui réagissent ensemble : au plus 3 réactions sociales à la fois autour d'un joueur. La plupart des croisements ne donnent qu'un coup d'œil : l'indifférence polie est la norme.
 - **Une réaction n'est jamais un coup.** Son poids est nul avant tout contact (poing 0,2 s, pied 0,3 s) et elle cède à un coup, une chute, une étreinte.
-- **On n'attaque que provoqué.** Coller quelqu'un donne d'abord recul puis avertissement ; seul un bagarreur averti deux fois empoigne. Les enfants ne frappent ni n'empoignent et ne sont pas empoignés.
+- **On n'attaque que provoqué.** Provoque qui vient de lui-même (à plus de 0,3 m/s vers la personne, à moins de 1,7 m), qui la suit, la touche ou la frappe. Qui est venu à un joueur immobile le croise : coup d'œil, au plus un petit recul s'il entre dedans. Coller quelqu'un donne d'abord recul puis avertissement ; seul un bagarreur averti deux fois empoigne. Les enfants ne frappent ni n'empoignent et ne sont pas empoignés.
 - **Aucun doigt articulé :** une « prise » est un poignet amené par IK sur le corps de l'autre, poing fermé (`poing.ts`).
 - Les personnages de `GARDE` gardent leur conduite : ils ne prennent que regard, sursaut et recul.
+- Un joueur à l'abri (ou après une étreinte) n'est ni empoigné ni tenu.
 - Local à chaque téléphone, rien sur le réseau.
 
 ## Contrat entre cerveau et corps
@@ -135,6 +136,7 @@ T1230 : `client/src/personnages/empoignade.ts` (les bras, ordre `ETREINTE` ; rie
 ## Checks
 
 Chaque tâche ajoute ici ses essais.
+« Qui vient vers qui » (`t1227-jeu.test.ts`) : joueur immobile, 36 passants venus à lui ; 90 s contre une personne de la foule, puis parti et revenu ; abri ; voiture d'un autre joueur ; plafond des foules entre PNJ. Ailleurs, les essais font venir le joueur.
 T1229 : `test/t1229.test.ts` (chaque ligne, repos, plafond, mêmes tirages, aucun objet créé) ; dans `t1227-jeu.test.ts`, frôlement près et loin, groupe frappé et témoin sans groupe, monument regardé à deux puis à un, sursauts au pas (sous 5 %) et en courant.
 T1227 : `test/t1227.test.ts` (déclencheurs, nuances, repos, plafond, gardés, enfants) et `test/t1227-jeu.test.ts` (vrai pas de jeu : branchement, mur et chaussée avec témoin, coup, promenade de 31 passants croisés). Aucun essai de rendu.
 

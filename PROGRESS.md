@@ -11997,3 +11997,11 @@ Non fait : vitest entier, essais de rendu, temps d'image, iPhone ; l'image des g
 - B1631 : reculer jouait déjà la foulée à l'envers ; reste le pas de côté.
 - Page : 5 031 545 à 5 035 226 octets (+3 681), +752 compressés (gzip -9). Aucun appel de dessin, triangle ni attribut ; aucun objet créé par image (jauge).
 - Vu : approche, prise, bourrade à une caméra de jeu approchée et de près, trois paires, rendu logiciel, corps menés par une horloge de capture. Non fait : vitest entier, essais de rendu, temps d'image, iPhone, deux téléphones.
+
+## T1227 à T1230 : corrections de la revue (31 décembre)
+
+- Un joueur immobile était rejoint puis pris à partie : le temps « planté » ne regardait que la distance et la lenteur. `Reac.venu` retient qui est venu vers qui. Essai, 36 passants venus à un joueur immobile : 1 empoignade et 3 avec geste d'humeur avant, 0 et 0 après (la revue comptait 7 bousculades sur 28, à 1 m de l'arrêt).
+- Boucle contre une personne debout de la foule : 6 reculs et 6 chasses en 90 s avant, 1 et 1 après. `averti` compte les étapes jouées (0 à 3), oubliées après 5 s à plus de 3 m (avant : décroissance lente, effacée dès 6 m).
+- Abri et étreinte passés dans `occupe` ; les réactions entre PNJ comptent la liste partagée ; la voiture d'un autre joueur rase avec sa vraie vitesse (`rvx`, `rvy`), sans rien ajouter au réseau.
+- Essais qui supposaient qu'un joueur immobile provoquait (`t1227`, `t1227-jeu`, `t1230`) : la cause fait désormais le dernier pas. Venir de loin fait encore s'écarter le passant, comme avant.
+- CI : `t242-pnj` et `camion-sortie` remplaçaient `jeu/calins` sans `posing` ; table vraie ajoutée aux deux bouchons.
