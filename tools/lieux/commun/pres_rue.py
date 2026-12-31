@@ -4,7 +4,7 @@
 
 1. relève et trie ; 2. inscrit et bâtit tout ce qui est possible, et coupe le lieu ; 3. passe les boutiques aux essais du jeu (`ESSAIS`, les vrais, par vitest, sans navigateur) :
 celle qui échoue essaie les autres garnitures de son métier (`variante`), et si aucune ne tient, elle est laissée de côté avec sa raison (`ecartee`, `devantures.json`) et la rue est recoupée d'où elle est
-partie ; puis les murs des voisins, une seule fois ; 4. la vue de loin : `pres_coupe.autos` et la photo de chaque pièce ; 5. les essais encore, `t758` et `t666` avec eux ; 6. le compte. Aucune borne n'est écrite ici : seuls les essais jugent.
+partie ; puis les murs des voisins, une seule fois, et les raccords de ces voisins ; 4. la vue de loin : `pres_coupe.autos` et la photo de chaque pièce ; 5. les essais encore, `t758` et `t666` avec eux ; 6. le compte. Aucune borne n'est écrite ici : seuls les essais jugent.
 Une boutique déjà livrée ou faite à la main ne change jamais : si un essai la refuse, l'outil s'arrête et le dit."""
 import collections, glob, hashlib, json, math, os, re, subprocess, tempfile, time
 
@@ -34,6 +34,18 @@ def pourquoi(mesure): return next((r for m, r in RAISONS if re.search(r'\b' + re
 def essayer(nom, ensemble=False):
     """Les refus des essais pour cette rue. `t995` compare les boutiques entre elles : il tourne entier."""
     return lancer(['t743', 'b1108'], r'%s[ ,]' % nom) + lancer(['t995', *(ENSEMBLE if ensemble else ())])
+def raccords(nom, versions):
+    """Les refus des essais de raccord et de porte qui lisent la rue, ou un lieu que la pose a changé : une vue lointaine taillée n'a plus les sommets du paquet qu'elle représente (T1300)."""
+    changes = [nom] + [n for n, v in fiches.versions().items() if n in fiches.fiches() and versions.get(n) != v]; motif = re.compile(r"['\"](%s)['\"]" % '|'.join(changes))
+    l = [os.path.basename(f) for q in ('*raccord*', '*porte*') for f in glob.glob(os.path.join(CLIENT, 'test', q + '.test.mjs')) if motif.search(open(f, encoding='utf-8').read())]
+    return ['%s, « %s » : %s' % (f.split('-')[0], titre, message.split('\n')[0]) for f, titre, _, message, _ in lancer(sorted(set(l)))] if l else []
+def accorder(nom, l, loin, versions):
+    """Un raccord refusé parce que la vue lointaine d'un voisin a été taillée pour des boutiques neuves (`loin`) : elles s'en vont, le raccord reste. Rend s'il y en a eu."""
+    if not (refus := raccords(nom, versions)): return False
+    if not loin: raise SystemExit('%s : un raccord ne tient plus, et aucune boutique neuve n\'y touche : %s' % (nom, ' ; '.join(refus)))
+    for p in l:
+        if p['cle'] in loin: PA.ecarter(nom, p, 'raccord', 'sa salle taille la vue lointaine de %s ; %s' % (', '.join(loin[p['cle']]), refus[0][:200]))
+    return True
 def lire_refus(nom, refus, cles):
     """{clé: (raison, détail, la garniture y peut quelque chose)} pour les boutiques `cles` que ces refus nomment, et les refus qui n'en nomment aucune."""
     fautes, seuls = {}, []
@@ -152,14 +164,15 @@ def rue(nom, refusees):
         if not voulues: raise SystemExit('%s : aucune boutique possible' % nom)
         etape('%d boutiques à bâtir' % len(voulues)); depart.rendre(); nommer(nom); PA.batir(nom, livrees, voisins=False); etape('essais'); tamiser(nom, voulues - livrees, murs=False)
         if autos() != voulues: etape('%d écartées : la rue est recoupée d\'où elle est partie' % len(voulues - autos())); continue
-        etape('murs des voisins'); l = [p for p in fiches.fiches()[nom]['paquet']['pres'] if p.get('auto')]; reste = PA.intrus(nom, PA.degager(nom, l, sien=False))
+        etape('murs des voisins'); vues = {c: v for c, v in PA.releve(nom).items() if c in voulues - livrees}; loin = PA.intrus(nom, vues, loin=True); l = [p for p in fiches.fiches()[nom]['paquet']['pres'] if p.get('auto')]; reste = PA.intrus(nom, PA.degager(nom, l, sien=False))
         if set(reste) & livrees: raise SystemExit('un mur caché traverse encore : %s' % reste)
         for p in l:
             if p['cle'] in reste: PA.ecarter(nom, p, 'mur', 'un mur traverse encore sa salle (%s)' % ', '.join(reste[p['cle']]))
         fiches.generer(); fiches.empreinte(nom, fiches.fiches()[nom])
-        if not reste: etape('essais, murs compris'); tamiser(nom, voulues - livrees)
+        if not reste and accorder(nom, l, loin, versions): pass
+        elif not reste: etape('essais, murs compris'); tamiser(nom, voulues - livrees)
         if autos() != voulues: etape('%d écartées : la rue est recoupée d\'où elle est partie' % len(voulues - autos())); continue
-        etape('vue de loin'); loin = photographier(nom); etape('essais, vue de loin comprise'); fautes, seuls = lire_refus(nom, essayer(nom, True), sorted(voulues))
+        etape('vue de loin'); flou = photographier(nom); etape('essais, vue de loin comprise'); fautes, seuls = lire_refus(nom, essayer(nom, True), sorted(voulues)); seuls += raccords(nom, versions)
         if seuls or set(fautes) & livrees: raise SystemExit('%s : essais refusés, à lire : %s' % (nom, ' ; '.join(seuls + ['%s : %s' % (c, q[1]) for c, q in fautes.items()])))
         if not fautes: break
         for p in [p for p in fiches.fiches()[nom]['paquet']['pres'] if p['cle'] in fautes]: PA.ecarter(nom, p, *fautes[p['cle']][:2])
@@ -169,5 +182,5 @@ def rue(nom, refusees):
     etape('fini'); print('%s : %d façades, %d posées, %d laissées de côté' % (nom, len(vues), len(l), len(vues) - len(l)))
     for q, n in (raisons + tri).most_common(): print('  %3d %s' % (n, q))
     print('lieu v%d → v%d : %d → %d octets, %d → %d triangles, textures %.3f → %.3f Mio' % (avant['version'], apres['version'], avant['octets'], apres['octets'], avant['triangles'], apres['triangles'], avant['textures'], apres['textures']))
-    print('%d paquets de boutique : %d octets, le plus lourd %d' % (len(hd), sum(hd), max(hd))); print('vue de loin : %s' % ('impossible, %s' % loin if loin else '%.1f texels/m' % e['autos']['densite']))
+    print('%d paquets de boutique : %d octets, le plus lourd %d' % (len(hd), sum(hd), max(hd))); print('vue de loin : %s' % ('impossible, %s' % flou if flou else '%.1f texels/m' % e['autos']['densite']))
     neuves = fiches.versions(); print('voisins recoupés : %s' % (', '.join('%s v%d → v%d' % (n, v, neuves[n]) for n, v in versions.items() if n != nom and n in fiches.fiches() and neuves[n] != v) or 'aucun'))
