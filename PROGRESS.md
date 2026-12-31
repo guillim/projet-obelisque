@@ -12290,6 +12290,54 @@ Vitest entier, après la fusion de `main` c7b61fa2c : 800 fichiers verts et 1 sa
 - **Voitures** : places vides de la Concorde (`vide`) et des rues (`sorties`) ignorées. **Mur** : `reculCourt(x, y)` ne vaut qu'à moins de 1 m de l'endroit mesuré.
 - **Non fait** : aucun navigateur ni rendu, donc aucun de ces cas vu à l'écran ; `emo.pres` et `coeursPres` n'ont pas d'essai propre ; temps d'image ; vitest entier (GitHub).
 
+## T1247 — Butte : la règle des policiers (31 déc.)
+
+- `shared/comportements/police.ts` (règle pure, horloge et tirages en argument) et `police-butte.ts` (rondes sur les voies ouvertes, amendes, portillon). Rien n'est branché au jeu (B1659) ; interface : `docs/domaines/comportements/police.md`.
+- Spécification montmartre §6.2 et §8 suivie ; métro abandonné, lieu `butte`. Rondes : terrasse, rue du Cardinal-Dubois, rue Foyatier, sous le grand mur, bas du square.
+- Robots (200 parties, vrai paquet) : tout droit au centre pris 192 (6,2 m/s) et 148 (7,8) ; cache et esquive par Foyatier 185 passés. Seuils atteints au premier jet, aucun nombre de la spécification changé.
+- Choisis ici : plongeon 0,2 s, saisie à 0,9 m, à terre 4 s, rameutés 6 s, carton 2,5 s, accélération 16.
+- L'esquive fait presque tout : cache seule par Foyatier 0 passé ; par l'est au plus 45 passés sur 200. Jamais joué par un humain (B1660).
+- Corrigé en route : le plongeon traversait un mur mince (position interpolée puis repoussée de l'autre côté) ; il avance maintenant par pas de 15 cm (essai).
+- Contenu : troisième exception dans `strictes.md` (plaquage et menottes, 27 déc.).
+- Non vérifié : aucun navigateur, pas de vitest entier, coût sur téléphone (0,23 ms par pas en chasse à cinq sur la machine de compilation).
+## T1248 : règle de la descente à ski de la Butte (31 déc.)
+
+- **Fait** : `shared/bosses.ts` (neige, pas fixes de 1/120 s, virages, ABSORBER, déséquilibre, sauts et figures, filets, note, record), épreuve `bosses` au tableau (plancher 17 s), relecture de sa trace par le serveur (`descente` dans `verif.ts` : sans elle, un envoi `bosses` faisait tomber la relecture sur un parcours inexistant). Règle et interface : `docs/domaines/jeu/bosses.md`.
+- **Écarts à la demande** : `hauteurBosses(u, v, sol)` est dans le repère du lieu et reçoit l'altitude du relief, pour rester pure ; le maillage et le skieur lisent `altitudeNeige(u, v)`.
+- **Réglage** : au premier jet, descente en 17 à 22 s et martèlement à 16 Hz à 74 sur 100. Traînée portée à 0,035, pentes des appels à 0,58 et 0,38, appui doublé ou pendant la raideur puni.
+- **Robots** (note ; temps) : slalom 0,25 avec saut périlleux 100 ; 22,2 s. Slalom 0,4 : 93 ; 24,2 s. Tout droit : 55 ; 20,5 s. Sans détente : 73 ; 26,7 s. Appui en retard de 0,3 s : 22 ; 30,8 s. Rien touché : 0 ; 32,8 s, 4 chutes.
+- **Non vérifié** : rien dans un navigateur ni sur iPhone, jamais joué par une personne, image de la neige non dessinée, vitest entier non lancé.
+## T1254 : la neige de la Butte et les skis cachés (31 déc.)
+
+- **Fait** : état local `jeu/neige-butte.ts`, habillage `decor/neige-butte*.ts`, vue et bouton `jeu/neige-butte-vue.ts`, partie pure `shared/neige-butte.ts`. Règles, coûts, interface et limites : `docs/domaines/jeu/neige-butte.md`.
+- **Aucun programme de plus** (133 été, 133 hiver) : géométries jumelles qui partagent leurs tampons, `variante` du sol, lumières de la scène relevées puis rendues.
+- **Essayé et abandonné** : givrer les arbres par `LUM` puis par la couleur des copies (`zones/inst.ts`), sans effet, leurs houppiers étant cuits dans `z-feuilles` ; la couleur des sommets suffit. Bleu multiplié par 34 : grain de compression visible de près, ramené à 26.
+- **Piste pleine à pied** : une seule boîte pour les marcheurs ; par tronçons, qui se trouvait dessous était repoussé de l'un à l'autre.
+- **Poids** : page 5 072 137 octets avant, 5 092 093 après (2 546 732 et 2 554 831 compressés).
+- **Non vérifié** : image par seconde, téléphone, suites de rendu, vitest entier.
+
+## T1252 : les policiers de la Butte dans le jeu (31 déc.)
+
+- **Fait** : `jeu/police.ts`, `police-chasse.ts`, `police-habits.ts`, `actions/esquiver.ts`, `personnages/menottes.ts` ; fusion de T1254, les policiers viennent et partent avec la neige.
+- **Trouvé en route** : la caméra du plaquage passait sous le sol sur la butte (hauteur du sol ajoutée, pour tous les plaquages) ; les mains dans le dos étaient écrasées par les couches suivantes (rang 117,5) ; l'annonce de `frapper` était vidée par le pas de la règle.
+- **Piste** : quatre rondes la traversaient, déplacées ; le banc des robots joue désormais sous la neige (60 parties au choix des rondes : flanc ouest pris 60 et 44, Foyatier passé 57).
+- **Pas fait** : allègement du calcul (B1667), équilibre par l'est (B1668).
+- **Non vérifié** : rien sur iPhone, aucune suite de rendu, image par seconde et appels de dessin, tenue avec le paquet de personnes, sons, sonde en neige avec la police.
+
+## T1253 : la descente à ski de la Butte dans le jeu (31 déc.)
+
+- **Fait** : portillon (CHAUSSER, S'ÉLANCER), descente sur `stepDescente`, pose et skis, caméras (départ, VUE, ralenti), note, record, épreuve `bosses`, sons faits par le code, sorties ; fusion de T1252 (policiers arrêtés à S'ÉLANCER, retirés à REJOUER). Notice : `docs/domaines/jeu/bosses.md`.
+- **Trouvé en route** : la fusion de T1252 appelait deux fois par image les allures, les battes, Noël, les émoticônes et le commit des personnes (ligne doublée dans `jeu/rendu.ts`, retirée) ; skieur caché sous la terrasse et derrière la balustrade au portillon (hauteur et caméra corrigées) ; skieur hors cadre en vol (place de caméra lissée à part de celle du jeu).
+- **Ciel noir de la planche de T1252** : leur sonde ; après fusion le ciel est gris l'hiver et bleu l'été dans les captures.
+- **Mesuré (rendu logiciel, scène entière, `renderer.info`)** : été au portillon 34 appels et 69 k triangles ; pire point vu avec les policiers 46 appels et 127 k ; en course 42 à 53 appels, 70 à 98 k. Page 5 115,41 → 5 143,15 ko (2 574,33 → 2 584,71 compressés).
+- **Non vérifié** : iPhone, image par seconde, sons à l'oreille, joueur distant, montée à pied jusqu'au portillon, partie jouée par une personne, suites de rendu, vitest entier.
+
+### Corrections de la relecture (31 décembre)
+
+- **Arrestation debout au portillon** : la descente partait pendant les menottes, le carton et le fondu (aucun `duo`, `down` ni `stag`). `policeTient()` (`police.ts`) annule la descente, bloque S'ÉLANCER, CHAUSSER et REPOSER LES SKIS. Essai `descente-vue.test.ts`, rouge avant, vert après.
+- QUITTER rend la police avant le fondu ; ABSORBER tenu est relâché à REJOUER (sans essai). Notices neige et police précisées.
+- **Laissé** : le but des robots (`police-butte.ts`, u 3) reste distinct de la zone CHAUSSER (u 4 à 16) : le déplacer change l'équilibre mesuré.
+
 ## T1262 : README et images « Paris en monde ouvert » (31 décembre)
 
 - **Demande du propriétaire** : le README et les images parlent de tout Paris, plus seulement de la Concorde ; puis, le même jour, garder les images de la Concorde, « la place la mieux faite ». Phrase : « Paris en monde ouvert, dans le navigateur de ton téléphone. » (`FR`, `EN` de `docs/marketing/source/compose.mjs`).

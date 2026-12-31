@@ -34,8 +34,8 @@ describe('meilleur tour du Grand Prix : le nom et le plancher', () => {
   });
   it('une page d’avant (qui ne connaît pas l’épreuve) garde les autres lignes', () => {
     const t = tableau(); ranger(t, 'tour', 'Paul', 40); ranger(t, EPREUVE_GP, 'Anna', 100);
-    // l'épreuve est la dernière : ses lignes arrivent après toutes les autres et ne poussent personne hors de la lecture
-    expect(IDS[IDS.length - 1]).toBe(EPREUVE_GP);
+    // les épreuves neuves sont en dernier (le Grand Prix, puis la descente T1248) : leurs lignes arrivent après les autres
+    expect(IDS.slice(-2)).toEqual([EPREUVE_GP, 'bosses']);
     const d = tableau(); rangerTout(d, [...lignes(t).filter(q => q[0] !== EPREUVE_GP), ['inconnue', 'Anna', 100]]);
     expect(lignes(d)).toEqual([['tour', 'Paul', 40]]);
     expect(cleNom('Anna')).toBe('anna');
