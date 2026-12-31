@@ -1318,3 +1318,54 @@ Source : OpenStreetMap (© les contributeurs, ODbL) et photos Panoramax de l'IGN
 | 17e | (-1042, 1493) | beauté | Mademoiselle bio | Mademoiselle Bia |
 | 17e | (-1053, 1482) | café | Briquettes | Briquettes (réel) |
 | 17e | (-1068, 1469) | banque | BRED | Banque (métier) |
+
+## Boulevard de Courcelles, est (`monceau`, T1251, 31 déc.)
+
+Source : OpenStreetMap (© les contributeurs, ODbL) et photos Panoramax de l'IGN (Licence Ouverte 2.0), regardées seulement. Aux deux angles du boulevard Malesherbes, deux terrasses vitrées sans nom. Non dessinés : le collège et l'école du 17e, un cabinet médical, les commerces des rues de côté.
+
+| Côté | Place (jeu) | Métier | Vrai nom | Nom dans le jeu |
+|---|---|---|---|---|
+| 8e | (-1144, 1364) | pâtisserie | Lenôtre | Lenotte |
+| 8e | (-1151, 1359) | audition | Anthony Athuil | Anthony Athuil (réel) |
+| 8e | (-1156, 1355) | agence | Breteuil | Breteil |
+| 8e | (-1161, 1351) | mode homme | Gentlemen's Club | Gentlemen's Club (réel) |
+| 8e | (-1246, 1289) | coiffeur | Infinity | Infinity (réel) |
+| 8e | (-1251, 1285) | épicerie fine | La Casa de los Franceses | La Casa de los Franceses (réel) |
+| 8e | (-1263, 1277) | fleuriste, chaîne | Monceau Fleurs | Morceau Fleurs (repris) |
+| 17e | (-1165, 1393) | banque | BNP Paribas | Banque (métier) |
+| 17e | (-1178, 1384) | coiffeur | Le Courcelles Coiffure | Le Courcelles Coiffure (réel) |
+| 17e | (-1184, 1379) | caviste | La Cave de Villers | La Cave de Villers (réel) |
+| 17e | (-1196, 1370) | pressing | Alaska Pressing | Alaska Pressing (réel) |
+| 17e | (-1201, 1367) | réparation | nom non relevé | Répar Phone (métier) |
+| 17e | (-1217, 1355) | coiffeur | 1 2 3 ciseaux | 1 2 3 ciseaux (réel) |
+| 17e | (-1222, 1352) | pizzeria | nom non relevé | Pizza Mia (inventé) |
+| 17e | (-1228, 1347) | pizzeria | Pizza di Loretta | Pizza di Loretto (repris) |
+| 17e | (-1232, 1344) | retouches | Kaplan Retouches | Kaplan Retouches (réel) |
+| 17e | (-1237, 1340) | auto-école | La Navette | La Navette (réel) |
+| 17e | (-1245, 1334) | bijouterie | Ange | Ange (réel) |
+| 17e | (-1302, 1293) | beauté | Nicolao | Nicolao (réel) |
+
+## Butte Montmartre (`butte`, T1243, 31 déc. 2026)
+
+Commerces bordant le cadre marchable, d'après OpenCities/OpenStreetMap (ODbL). Positions en repère du lieu (x à droite, y vers la basilique ; `docs/details-butte.md`). **Rien n'est recoupé par photo** : ni existence, ni teintes, ni enseigne. Indépendants supposés tels, à confirmer.
+
+| x, y | Métier | Nom réel | Nom du jeu | Vérifié au (source) |
+|---|---|---|---|---|
+| -61, -60 | parfumerie | Fragonard | Dragonard | 19 déc. 2026 |
+| -49, -56 | souvenirs | Shop Souvenirs | Souvenirs (métier) | sans date |
+| -46, -56 | pâtisserie | Félicité | Félicité (réel) | 19 déc. 2026 |
+| -40, -55 | souvenirs | I (love) Paris | J'aime Paris | sans date |
+| -37, -54 | souvenirs | Paris Sacré-Cœur | Paris Sacré-Cœur (réel) | sans date |
+| -31, -55 | souvenirs | C.T.B | Souvenirs (métier) | sans date |
+| -28, -55 | souvenirs | Souvenirs de Montmartre | Souvenirs de Montmartre (réel) | sans date |
+| -21, -54 | restaurant | Sweet Rawmance | Sweet Rawmance (réel) | sans date |
+| -6, -55 | café | Le Studio Café | Le Studio Café (réel) | 30 août 2026 |
+| 9, -55 | bar | Le Ronsad | Le Ronsad (réel) | 30 août 2026 |
+| 10, -61 | restauration rapide | Le Poulet d'Amélie | Le Poulet d'Amélie (réel) | 28 déc. 2024 |
+| 11, -71 | souvenirs | B. Adam Souvenirs | Souvenirs de la Butte | sans date |
+| -2, -67 | chocolatier | Lindt | Linda | 28 déc. 2024 |
+| 96, -57 | tissus | Reine | Reine (réel) | à relever |
+| 117, -55 | tissus | Les Coupons de Saint-Pierre | Poupons de Saint-Pierre | à relever |
+| 94, -90 | supérette | Franprix | Franpris | à relever |
+| -67, 93 | bar | Le Corcoran's Sacré Coeur | Le Corcovan's | sans date |
+| -65, 101 | cadeaux | Le Café Cœur Sacré | Le Café Cœur Sacré (réel) | sans date |

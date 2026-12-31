@@ -2,7 +2,7 @@
   "//": "Boulevard des Batignolles, du métro Rome à la place Prosper-Goubaux (métro Villiers) (docs/details-villiers.md). Deuxième morceau de la liaison Clichy – Étoile. `repere` : l'axe du boulevard est l'axe y, la porte l'origine, x > 0 du côté du 17e. Enfant de `batignolles`.",
   "rang": 66,
   "paquet": {
-    "version": 1,
+    "version": 2,
     "constructeur": "villiers",
     "releve": {
       "bbox": [
@@ -33,7 +33,7 @@
         -62,
         62,
         -12,
-        520
+        500
       ],
       "etages_max": 7,
       "barrieres_basses": true,
@@ -285,6 +285,13 @@
           46.44,
           410.35,
           -35.08
+        ],
+        [
+          -5.55,
+          426.52,
+          29.65,
+          449.52,
+          -6.74
         ]
       ],
       "bordures_depuis": [
@@ -962,7 +969,7 @@
             38,
             34
           ],
-          "nom": "CHEZ GLADINETTE",
+          "nom": "CHEZ GLADINAS",
           "genre": "plume",
           "store": [
             168,
@@ -1544,8 +1551,52 @@
           -702.66,
           1745.25,
           132.92
+        ],
+        [
+          -1233.07,
+          1273.29,
+          -1145.07,
+          1393.29,
+          126.18
         ]
-      ]
+      ],
+      "voisin": {
+        "nom": "monceau",
+        "zone": [
+          -62,
+          0,
+          62,
+          420
+        ],
+        "sol": [
+          -18,
+          7,
+          18,
+          300
+        ],
+        "pixels": 700,
+        "yeux": [
+          2,
+          70,
+          16
+        ],
+        "barriere": [
+          -17.6,
+          17.6,
+          0.6
+        ],
+        "large": 18,
+        "fondre": {
+          "z-mur-ombre": "z-mur-dos"
+        },
+        "fond_reel": true,
+        "atlas_ici": true,
+        "troncs": [
+          "platanes"
+        ],
+        "portee_arbres": 90
+      },
+      "blocs_mobilier": 2
     }
   },
   "catalogue": {
@@ -1718,6 +1769,13 @@
         13.745,
         7.0,
         7.84
+      ],
+      [
+        -1142.02,
+        1387.533,
+        11.5,
+        17.6,
+        36.18
       ]
     ],
     "carte": {

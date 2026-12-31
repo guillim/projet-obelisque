@@ -221,3 +221,19 @@ export function poserArc(g: THREE.BufferGeometry, cam: THREE.Vector3, ox: number
     for (let k = 0; k < 4; k++) { const v = c[k ^ 1], fx = F[3 * k] + ox, fy = F[3 * k + 1], fz = F[3 * k + 2] + oz; pos.setXYZ(a.s + k, fx + (v[0] - fx) * t - ox, fy + (v[1] - fy) * t, fz + (v[2] - fz) * t - oz); } }
   pos.addUpdateRange(a.s * 3, 12); pos.needsUpdate = true;
 }
+
+/** T1246 : repères de l'horizon peint vus de la butte, à leur place du relevé (positions OSM ramenées dans le repère du jeu, à 20 m près) et à leur
+ *  taille : tour sombre de la rive gauche, dôme vert-de-gris, coupole du nord-ouest, flèches jumelles. `butte` : la butte peinte, que l'on ne voit pas de la vraie. */
+export const VUS_BUTTE = { butte: null, barre: { x: 1185, y: -2311, l: 49, h: 208 }, opera: { x: 378, y: 984, l: 57, h: 57 }, coupole: { x: -651, y: 988, l: 58, h: 77 }, fleches: { x: 223, y: -762, l: 26, h: 62 } } as const;
+/** Avant le rendu du panorama, en dernier. `montre` : aucun lieu ne dessine la vraie butte (témoin `butte-loin`) : les cartes gardent leur place
+ *  de toujours, rien n'est écrit. Sinon la butte peinte est repliée sur un point et les autres suivent la caméra comme `poserVrais`. */
+export function poserButte(g: THREE.BufferGeometry, cam: THREE.Vector3, ox: number, oz: number, montre: boolean): void {
+  const e = (g.userData.butte ??= { vu: new THREE.Vector3(), montre: true }) as { vu: THREE.Vector3; montre: boolean };
+  if (montre === e.montre && (montre || e.vu.distanceToSquared(cam) < PAS_VRAI * PAS_VRAI)) return;
+  e.montre = montre; e.vu.copy(cam);
+  const pos = g.attributes.position as THREE.BufferAttribute;
+  for (const [nom, s, F] of g.userData.loin as [keyof typeof VUS_BUTTE, number, number[]][]) { const q = VUS_BUTTE[nom], c = montre || !q ? null : carteVraie(q, cam.x, cam.y, cam.z);
+    for (let k = 0; k < 4; k++) { if (c) pos.setXYZ(s + k, c[k][0] - ox, c[k][1], c[k][2] - oz); else { const j = montre ? 3 * k : 0; pos.setXYZ(s + k, F[j], F[j + 1], F[j + 2]); } }
+    pos.addUpdateRange(s * 3, 12); }
+  pos.needsUpdate = true;
+}

@@ -1,16 +1,16 @@
 <p align="center">
-  <a href="https://guillim.github.io/projet-obelisque/"><img src="docs/marketing/banniere.jpg" width="100%" alt="Projet Obélisque : la place de la Concorde en monde ouvert, dans le navigateur de ton téléphone. Capture du jeu, joueur à pied devant l'obélisque."></a>
+  <a href="https://guillim.github.io/projet-obelisque/"><img src="docs/marketing/banniere.jpg" width="100%" alt="Projet Obélisque : Paris en monde ouvert, dans le navigateur de ton téléphone. Capture du jeu, joueur à pied devant l'obélisque de la Concorde."></a>
 </p>
 
 # Projet Obélisque
 
-**Un morceau de Paris en monde ouvert, dans le navigateur de ton téléphone.** Un jeu de rue original, parti de la place de la Concorde aux dimensions réelles et qui s'étend maintenant aux rues autour : on se promène, on conduit, on prend un double looping, on fait un câlin aux passants. Une adresse, rien à installer.
+**Paris en monde ouvert, dans le navigateur de ton téléphone.** Un jeu de rue original, aux dimensions réelles : de l'Arc de triomphe à Notre-Dame, des Invalides à la place de Clichy, on se promène, on conduit, on saute les pyramides du Louvre, on fait un câlin aux passants. Tout part de l'obélisque de la Concorde, qui donne son nom au jeu. Une adresse, rien à installer.
 
 ### [Jouer maintenant : guillim.github.io/projet-obelisque](https://guillim.github.io/projet-obelisque/)
 
 Sur téléphone, tenu en paysage, commandes tactiles. En solo tout de suite, ou à plusieurs avec SE CONNECTER.
 
-> **In English.** Projet Obélisque is an original open-world street game for phones that runs in the browser. It started as the Place de la Concorde in Paris, at real size, and now reaches the streets around it: the Champs-Élysées up to the Étoile, the Tuileries and the Louvre, the Opéra, the Saint-Lazare station, the place de Clichy. Walk, drive, ride a bike or a scooter, take the double loop, hug passers-by, race against the clock. Nothing to install: [open the link](https://guillim.github.io/projet-obelisque/) on a phone held in landscape. The interface follows your browser's language (ten languages, English included). Play solo, or join other players with the online button (a free server that may take about a minute to wake up; multiplayer has not been tried between real phones yet). Want to help? Start with [`CONTRIBUTING.md`](CONTRIBUTING.md); it is in French, like the code comments and most of the docs. The code is under the MIT licence; the map and other third-party data keep their own. The rest of this page is in French.
+> **In English.** Projet Obélisque is an original open-world street game for phones that runs in the browser. It is Paris at real size, starting from the obelisk of the Place de la Concorde: the Champs-Élysées up to the Arc de Triomphe, the Tuileries and the Louvre, Notre-Dame, the Opéra and the Grands Boulevards, the Invalides, the Saint-Lazare station, the Place de Clichy. Not every street is there yet. Walk, drive, ride a bike or a scooter, jump off the Louvre pyramids, take the double loop, hug passers-by, race against the clock. Nothing to install: [open the link](https://guillim.github.io/projet-obelisque/) on a phone held in landscape. The interface follows your browser's language (ten languages, English included). Play solo, or join other players with the online button (a free server that may take about a minute to wake up; multiplayer has not been tried between real phones yet). Want to help? Start with [`CONTRIBUTING.md`](CONTRIBUTING.md); it is in French, like the code comments and most of the docs. The code is under the MIT licence; the map and other third-party data keep their own. The rest of this page is in French.
 
 ## En images
 
@@ -21,21 +21,25 @@ Sur téléphone, tenu en paysage, commandes tactiles. En solo tout de suite, ou 
   <img src="docs/marketing/captures/04-fontaine.jpg" width="49%" alt="La fontaine sud, ses jets d'eau, l'obélisque derrière">
   <img src="docs/marketing/captures/05-concert.jpg" width="49%" alt="Le concert : la foule des spectateurs devant la scène">
   <img src="docs/marketing/captures/06-nuit.jpg" width="49%" alt="Le festival de nuit : ciel violet, guirlandes sur l'obélisque, un groupe de personnes sous les candélabres">
+  <img src="docs/marketing/captures/07-arc.jpg" width="49%" alt="Au volant en haut des Champs-Élysées, à 48 km/h, l'Arc de triomphe devant">
+  <img src="docs/marketing/captures/08-louvre.jpg" width="49%" alt="À pied dans la cour Napoléon, la pyramide du Louvre en face">
+  <img src="docs/marketing/captures/09-tremplin.jpg" width="49%" alt="Une voiture rouge monte sur le verre de la pyramide du Louvre, à 99 km/h">
+  <img src="docs/marketing/captures/10-notre-dame.jpg" width="49%" alt="À pied sur le parvis, la façade de Notre-Dame">
 </p>
 
-Captures de la place et de ses alentours immédiats, telles quelles, interface comprise, prises le 23 déc. 2026 sur la version `e58c2ff` de `main`, paquets de photos et de personnes chargés ; aucune retouche ; les rues ouvertes depuis n'y sont pas (`docs/marketing/README.md` dit comment les refaire). Plan de la place : © OpenStreetMap contributors.
+Captures du jeu telles quelles, interface comprise, sans retouche. Les six premières (la Concorde) datent du 23 déc. 2026, version `e58c2ff` de `main` ; les quatre dernières (Arc de triomphe, Louvre, Notre-Dame) du 31 déc. 2026, version `0134402`, avec la caméra d'aujourd'hui, plus proche. `docs/marketing/README.md` dit comment les refaire. Plan de Paris : © OpenStreetMap contributors.
 
 ## Où l'on va
 
-On commence sur la place de la Concorde. Au bord, les rues s'ouvrent quand on s'en approche ; 42 lieux se suivent aujourd'hui, à pied et en voiture sauf mention contraire.
+On commence sur la place de la Concorde. Au bord, les rues s'ouvrent quand on s'en approche ; 48 lieux se suivent aujourd'hui, à pied et en voiture sauf mention contraire. Tout Paris n'y est pas : il s'agrandit lieu par lieu.
 
 | Direction | Lieux |
 |---|---|
-| **Vers l'ouest** | les Champs-Élysées et leurs jardins, le Rond-Point, l'avenue jusqu'à la place de l'Étoile et l'Arc de triomphe |
-| **Vers l'est** | le jardin des Tuileries (à pied, avec sa fête foraine), le Carrousel et la Cour Carrée (à pied), la Colonnade et la place du Louvre (à pied), la cour Napoléon et ses pyramides, la rue de Rivoli, le quai, la passerelle des Arts, le Pont Neuf et la place Dauphine, la place Vendôme |
-| **Vers le nord** | la rue Royale, la Madeleine, le boulevard Haussmann et les grands magasins, l'Opéra, les Grands Boulevards (Capucines, Italiens et Montmartre), les rues La Fayette, Le Peletier et de Maubeuge |
-| **Vers le sud** | le pont de la Concorde, le palais Bourbon, le quai d'Orsay et l'esplanade des Invalides (à pied) |
-| **Vers le nord-ouest** | la gare Saint-Lazare et sa salle des pas perdus (à pied), la rue d'Amsterdam jusqu'à la place de Clichy, le boulevard Malesherbes, la place Saint-Augustin |
+| **Vers l'ouest** | les Champs-Élysées et leurs jardins, le Rond-Point, l'avenue George-V, la place de l'Étoile et l'Arc de triomphe |
+| **Vers l'est** | le jardin des Tuileries (à pied, avec sa fête foraine), le Carrousel et la Cour Carrée (à pied), la Colonnade et la place du Louvre (à pied), la cour Napoléon et ses pyramides, la rue de Rivoli, la place Vendôme, les quais, la passerelle des Arts, le Pont Neuf et la place Dauphine, le quai des Orfèvres, Notre-Dame et son parvis (à pied) |
+| **Vers le nord** | la rue Royale, la Madeleine, le boulevard Haussmann et les grands magasins, l'Opéra, les Grands Boulevards (Capucines, Italiens et Montmartre), les rues La Fayette et Le Peletier, la rue de Maubeuge jusqu'au boulevard de la Chapelle |
+| **Vers le sud** | le pont de la Concorde, le palais Bourbon, le quai d'Orsay, l'esplanade et l'hôtel des Invalides (à pied) |
+| **Vers le nord-ouest** | la gare Saint-Lazare et ses trains (à pied), les rues de Rome et de la Pépinière, la rue d'Amsterdam, la place de Clichy, le boulevard des Batignolles, le boulevard Malesherbes, la place Saint-Augustin, la gare de Pont-Cardinet (à pied) |
 
 Il y a aussi des passages secrets vers des mondes parallèles. On ne dit pas où : cherche.
 
@@ -75,7 +79,7 @@ Les textes suivent la langue du navigateur : français, anglais, espagnol, allem
 
 **À plusieurs.** Le serveur public est sur une offre gratuite : il s'endort sans joueur et met environ une minute à se réveiller. 48 joueurs au plus en tout. On choisit un pseudo de 2 à 16 caractères ; il n'y a pas de texte libre entre joueurs, seulement les émoticônes. Un lieu tout neuf peut rester fermé en ligne tant que le serveur, mis à jour à la main, ne le connaît pas ; en solo il est ouvert.
 
-**Téléchargement.** La page pèse 4,5 Mo (2,3 Mo compressée). Ensuite arrivent, pendant la partie, les photos de façades et de ciel (1,5 Mo), les personnes détaillées (jusqu'à 9,7 Mo) et chaque lieu quand on s'en approche (2 Mo au plus environ). Mieux vaut le Wi-Fi la première fois.
+**Téléchargement.** La page pèse 5,1 Mo (2,6 Mo compressée). Ensuite arrivent, pendant la partie, les photos de façades et de ciel (1,6 Mo), les personnes détaillées (jusqu'à 10,8 Mo) et chaque lieu quand on s'en approche (2 Mo au plus environ). Mieux vaut le Wi-Fi la première fois.
 
 ## Où en est le projet
 
@@ -160,6 +164,10 @@ Le code et les visuels faits dans ce dépôt sont sous licence MIT (`LICENSE`). 
 **Fin du boulevard des Italiens et boulevard Montmartre (T801, T941)** — plan, emprises, voies, commerces et kiosques : © les contributeurs d'OpenStreetMap (ODbL) ; arbres, bordures et mobilier relevés : © Ville de Paris, opendata.paris.fr (ODbL) ; hauteurs : © IGN, BD TOPO® (Licence Ouverte 2.0) ; le relevé brut n'est pas versionné. Photos regardées, aucune copiée : `docs/details-montmartre.md`.
 
 **Hôtel des Invalides (T786, T787, T789)** — plan, emprises et voies : © les contributeurs d'OpenStreetMap (ODbL) ; arbres relevés : © Ville de Paris, opendata.paris.fr (ODbL) ; hauteurs : © IGN, BD TOPO® (Licence Ouverte 2.0), lues par OpenCities (ci-dessous) ; le relevé brut n'est pas versionné. Documents du musée de l'Armée, photos et Wikipédia consultés, rien copié : `docs/details-invalides.md`.
+
+**Basilique du Sacré-Cœur (`tools/lieux/commun/sacre_coeur.py`)** — contour du mur extérieur, centres des absidioles, plan du campanile et altitudes du sol : © IGN, BD TOPO® et RGE ALTI® (Licence Ouverte 2.0), et plan cadastral (DGFiP, Licence Ouverte 2.0), relevés dans `tools/lieux/butte/sacre-coeur-cotes.json` ; les autres cotes sont publiées ou mesurées sur des photos qui ne sont pas versionnées.
+
+**Butte Montmartre (T1243 à T1249)** — plan, voies et volées : © les contributeurs d'OpenStreetMap (ODbL) ; arbres, murs et mobilier relevés : © Ville de Paris, opendata.paris.fr (ODbL) ; altitudes du sol, aplanies au droit des murs et des paliers : © IGN, RGE ALTI® (Licence Ouverte 2.0) ; le relevé brut n'est pas versionné.
 
 **Boulevard Malesherbes (T583)** — plan, bâtiments, voies et mobilier : © les contributeurs d'OpenStreetMap (ODbL) ; arbres, bordures, kiosques, murs et portes : © Ville de Paris, opendata.paris.fr (ODbL) ; le relevé brut n'est pas versionné.
 

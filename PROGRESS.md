@@ -11907,6 +11907,13 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - **Limites.** Les durées GitHub des morceaux dans `durees-essais.json` sont des parts estimées de la durée d'avant, pas des mesures : le premier passage de `main` les refait (T1200). Le premier essai d'une tranche part d'un état neuf au lieu de celui laissé par l'essai d'avant : aucun écart d'état ni d'`expect` ici, sur une passe par morceau. Le total de CPU monte de 1 à 9 s par fichier coupé (le jeu est importé dans chaque morceau). `shared/gp-enligne.ts` cite l'ancien nom (B1626).
 - **Non lancé** : vitest entier, `--fast`, essais de rendu.
 
+## 2026-12-31 — T1251 : boulevard de Courcelles, de Villiers au parc Monceau (`monceau`)
+
+- **Fait** : 486 m de boulevard au bout de `villiers`, ouverts aux piétons et aux voitures : contre-allées plantées, carrefour Malesherbes, 190 m de grille du parc Monceau, ses deux portails, la rotonde de Chartres, deux entrées de métro Guimard, 19 devantures. `ZONES_PROTO` 25 : fermé en ligne tant que le serveur n'est pas redéployé.
+- **Coût** : 78 % des octets, 71 % des triangles, 85 % des appels, 84 % des textures ; `villiers` v2 à 85, 87, 93 et 86 %. Barrières de `villiers` 112 → 107 : son cadre s'arrête à y = 500, les autres étaient au-delà de la porte.
+- **Corrigé** : `villiers` peignait encore « Chez Gladinette » au lieu de « Chez Gladinas ».
+- **Écarts** : au-dessus des 75 % visés pour un premier paquet ; on n'entre pas dans le parc.
+- **Non vérifié** : iPhone, temps d'image réel.
 ## T1230b — Rue d'Amsterdam : intérieurs posés par l'outil (31 déc. 2026)
 
 T1230 jusqu'à la fusion : `main` avait donné ce numéro à la tête du héros. B1631, réservé ici, a aussi été pris sur `main` : tout est en B1630. Les messages de commit et deux commentaires de `pres_auto.py` disent encore T1230.
@@ -12128,6 +12135,73 @@ Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire).
 - **Non vu** : rien regardé à l'écran ; l'horizon, le ciel et la carte dessinée à cette distance restent à voir avec `butte`. Le fond de ville de la carte est à refaire avec le lieu (`tools/map/carte.py`).
 
 Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire), `multi`.
+## T1243 : butte Montmartre, relevé et brouillon (31 décembre)
+
+- Fait : `docs/details-butte.md`, `tools/lieux/butte/` (`fiche.json` hors jeu, `relief.py`, `relief.json`, `candidats.json`, `notables.json`, 12 entrées), paquet `butte-v1` (814 116 o, 20 213 triangles, textures 15,1 Mo), 18 commerces dans `docs/lieux/commerces.md`.
+- Aire du brouillon réduite à la place Saint-Pierre : avec les six voies visées, `test/lieu.mjs butte` échouait sur quatre règles de marche (rien n'est dessiné aux bords ; 884 688 o, 25 830 triangles). Les voies visées sont dans la note et dans `relief.py` (`MARCHE`).
+- Grille : tableau pas / poids / erreur dans la note ; funiculaire 34,72 m sur la grille (36 réels).
+- Hôte refusé par le réseau : `overpass-api.de` (connexion coupée) ; l'extrait vient de l'API d'OpenStreetMap.
+- Non lancés : vitest entier, essais de rendu. Rien vu à l'écran.
+## T1242 : la basilique du Sacré-Cœur, prête à poser (31 décembre)
+
+Départ : PR 453 (494afe772, OrqueStoique21), fusionnée telle quelle, 20 627 / 4 617 triangles. Arrivée : 16 000 / 4 552. Mode d'emploi et liste des estimations : `docs/details-sacre-coeur.md`, §14.
+
+- **Défauts confirmés par sonde sur l'état de départ** : 63,1 % de la surface au soleil cuite à l'ombre (53,7 % l'est vraiment au lancer de rayons, 17,5 % à tort) ; roses et arcs nord à environ 19 m derrière leur mur ; 330 triangles d'aire nulle ; ni pose ni soleil tourné.
+- **Ombre portée** : elle se lit dans une carte d'ombre de la géométrie (`Regard`), jamais dans les boîtes données au lieu. Écart à un lancer de rayons indépendant : 2,3 % à tort, 1,2 % oubliée (de loin 2,9 et 2,3 ; seuils 3, et 4 à tort de loin, où les faces sont plus grandes). La nef est coupée en trois travées et le campanile en deux hauteurs, sinon une face entière prend l'ombre d'un seul point.
+- **Trous trouvés en plus** : coins hauts de chaque baie percée, dessous de corniches et de lanternons, dos de l'édicule, jour entre les murs à 20 pans du dôme et ses anneaux à 40 pans. Reste 0,033 % des pixels de près, 0,046 % de loin, aux bouts de bandeaux et au faîte de la nef.
+- **Où sont partis les triangles** : arcades de la galerie du dôme à fleur (1 200 de moins), pans des coupoles nord. Où ils sont allés : toits, corniches, bandeaux, contreforts du contour, fenêtres des bras et de l'abside, clochetons.
+- **Poids** : attributs arrondis (`alleger`), 354 Ko de près au lieu de 589 ; 117 Ko de loin ; 471 Ko les deux, en base64 par `zones.paquet`, plans séparés.
+- **Contrôle** : neuf défauts remis (boîtes englobantes, soleil du repère local, pose oubliée, roses au nord, porche court, triangle nul, mur des portes doublé, campanile ouvert, sans renvoi), tous rouges sur leur ligne. Le triangle nul était d'abord muet après l'arrondi : le critère est maintenant une hauteur sous 2 mm.
+
+Non vérifiés : temps d'image, forme instanciée de `vcFlat` pour `B.modele()`, bascule entre niveaux dans le jeu (seule la silhouette est comparée, 1,7 % de pixels au pire de huit côtés). Non lancés : vitest, essais de rendu (pas d'accord du propriétaire).
+
+## T1244 : la butte Montmartre à pied, volumes et relief (31 décembre)
+
+Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T1242). Description : `docs/details-butte.md`.
+
+- **Essai de marche** (`client/test/t1244-butte.test.mjs`, 16 cas) : huit parcours complets de la place au porche et retour, sans reposer le marcheur ; chaque volée et chaque allée du plan dans les deux sens (lues de `butte_plan.py`, sautées sans python3) ; pied à 9 cm au plus du dessin sur toute la trace ; aucune marche de plus de 30 cm par 25 cm sur tout le sol atteint ; quinze poussées de 4 s contre les murs ; 400 marcheurs au hasard, deux fois, mêmes positions. Témoins : sans solides, le grand mur se passe ; 20 cm plus haut, le dessin n'est plus sous le pied.
+- **Sol trop lourd d'abord** : une découpe régulière (RTIN) donnait 28 000 triangles ; l'insertion gourmande de Delaunay environ 6 000. Au pas de 1 m elle laissait 14 cm aux bouts des allées (une maille gauche n'est pas ses deux triangles) : elle tourne au demi-mètre.
+- **Portes de la basilique** : un seul solide au nu des piédroits arrêtait à 90 cm du vide, au nu des vantaux il laissait entrer dans les piédroits : cinq solides.
+- **Outils** : `test/lieu/monde.mjs` (`solDe`) et `regles.mjs` suivent le relief ; `images.mjs` ouvre un lieu sans rue par la reprise de partie (l'approche ne le charge jamais : la première prise a tourné 362 s puis perdu le navigateur ; ensuite 44 s pour quatre vues).
+- **Vu** : dix vues à la caméra du jeu, en rendu logiciel. Retouches après la première planche : paliers du milieu en sable (ils étaient en herbe), contremarches éclaircies.
+- **Non vérifié** : image par seconde (lieu hors jeu, aucun travail par image ajouté), iPhone, vitest entier, essais de rendu, bascule de la basilique à 110 m vue image par image.
+
+## T1246 : Paris vu de la butte, façade sud de la basilique (31 décembre)
+
+- **Façade blanche, cause mesurée** : sonde en jeu (quad blanc, cible flottante). `scene.environment` (0,6) donne à un mur 0,37 / 0,44 / 0,65, plus que l'hémisphère (environ 0,29 / 0,28 / 0,31) ; la cuisson et le contrôle hors jeu ne comptaient que ce dernier, et le renvoi de 7 multipliait l'erreur. Corrigé, le contrôle donne 230 sur 255 aux anciennes couleurs (centiles 5 à 95 : 217 à 232, donc plat). Ni l'exposition ni la version lointaine n'y sont pour rien. Lumière du jeu et autres lieux intacts : seules les couleurs cuites de la basilique changent.
+- **Réglage** : renvoi 4,4 : façade 160 mais coupole trop plate (écart soleil/ombre 29, il en faut 30) ; 4,0 : façade 149, écart 33. Creux 0,5 puis 0,25 : c'est lui qui rend les arcs et les corniches.
+- **Nappe** : premier jet 2 164 triangles, allongé les immeubles lointains : 1 788. Première planche : le ciel passait sous les façades coupées à 11 m, vu entre les balustres ; façades au sol à moins de 420 m et fond sombre.
+- **Horizon ailleurs** : empreinte du panorama (positions, uv, teintes, indices, décalage) à neuf caméras, calculée sur le code de df4c16813 puis sur celui-ci : la même.
+- **Page** : +900 octets (5 008 461 à 5 009 361). B1651 est fait par cette tâche.
+- **Non vérifié** : image par seconde (lieu hors jeu), iPhone, vitest entier, essais de rendu, nuit et pluie sur la nappe.
+## T1245 : funiculaire, halle et carrousel de la butte, prêts à poser (31 décembre)
+
+- Fait : `monument_cuit.py` (interface de pose, lumière cuite), `funiculaire.py`, `halle_saint_pierre.py`, `manege.py`, leur contrôle, `shared/butte-mobiles.ts` et `client/src/zones/butte-mobiles.ts`. Rien n'est posé ni branché. Notice : `docs/lieux/monuments-butte.md`.
+- Budget : 3 916 triangles (funiculaire 706, cabines 308, halle 1 434, socle 48, manège 1 420), 5 appels.
+- Contrôle : trous 0,009, 0,019 et 0,041 % des pixels ; solides à 8,0 cm du dessin au plus ; voie 107,8 m en plan, 34,6 m de montée ; 3,56 m entre les deux cabines au croisement.
+- Soleil : le reste entre lumière cuite et soleil du lieu est contrôlé (0,45 à 1,05) ; le soleil non tourné et le soleil tourné deux fois rougissent.
+- Coût dans Node : 0,15 à 0,22 µs par image, sans objet créé (essai contre un témoin qui en crée).
+- Pièges : rayons d'ombre à décaler dans le plan de la face, pas vers le mur ; trous à juger avec le terrain en place, sinon les pieds enterrés comptent ; une variable à virgule capturée et réécrite crée un objet par image.
+- Non lancés : vitest entier, essais de rendu, mini-mesure du temps d'image (rien n'est dans le jeu). Jamais vu en jeu.
+
+## T1249 : la butte Montmartre assemblée et ouverte (31 décembre)
+
+- **Départ** : c44e220e4 (T1246) + 674f9f64f (T1245) + `origin/main` a9864b6b7, fusionné une seule fois. Description : `docs/details-butte.md`, « En jeu ».
+- **Poses** : `MONUMENTS` (`butte_plan.py`), lues par le constructeur et par le contrôle. Seuils au relief de T1244 : gare basse 9,1, halle 3,0, manège 6,1 ; pente de la voie portée à 35,47 m pour que la gare haute soit de plain-pied.
+- **Trop clairs en jeu** : cuisson passée à l'`ambiance` de la basilique ; gares et halle encore à 173 (sRGB) contre 152 pour elle à l'ombre : 40 % de son renvoi. Le contrôle du soleil lisait une ombre qui ne dit rien sur une façade dégagée : il lit la teinte. Avec le renvoi plus faible il redevenait muet à 2 % : seuil 1 %, 5 % de faces au plus (normal 3,6 % au pire, défauts 7,4 et 27,2).
+- **Mur invisible** devant la gare haute (16 cases, `marche-mur-invisible`) : deux boîtes de l'aire se touchaient sans se recouvrir.
+- **Heure commune** : sortie de `train.ts` dans `jeu/horloge.ts` ; une lecture par image dans le lieu, aucune ailleurs (essai).
+- **Serveur ancien** : `t1249-butte-raccord.test.mjs`, vrai moteur et vrai paquet : à 24 le saut est refusé et rien n'est demandé, à 25 il s'ouvre ; trois allers et retours sans reste.
+- **Ombre du soleil** (B1646) : la carte d'ombre restait à la hauteur 0, le joueur n'avait pas d'ombre au parvis (51 m) ; `hautOmbre` la fait suivre, par texels entiers (`t1249-ombre.test.ts`). Corps couchés et étreintes restent au backlog : chaque pose lit une seule hauteur pour deux corps, ce n'est pas petit.
+- **Relevé** : `butte` n'est pas un choix de `tools/map/releves.py` ; les notables se refont avec les relevés locaux de T1243, non versionnés.
+- **Ciel sous les pieds en descendant la rue Foyatier** : `decor/devant.ts` comptait les hauteurs depuis 0 et effaçait les marches entre la caméra et le joueur. Elles se comptent maintenant depuis le sol le plus haut entre les deux (`solDevant`, 9 lectures du relief par image, seulement si un relief est chargé ; même programme GPU). `test/t1249-devant.test.ts` échoue sans le correctif ; vu corrigé sur trois captures (u,v = -57,60 ; -57,75 ; -57,95).
+- **Trois défauts vus par la CI (PR 473)** : `jeu/horloge` n'avait pas de couche dans `jeu-domaines.test.ts` (elle va dans la plus basse, avec `etat`, le seul module qu'elle lit) ; `commerces.md` donnait les Coupons de Saint-Pierre sous leur vrai nom, alors que la table des marques dit « Poupons de Saint-Pierre » (tableau seul : aucune enseigne de la butte n'est lettrée, paquet inchangé) ; la butte entre dans `SANS` de `t1111-mobilier-partout-banc.ts`, car elle n'a que des lampes et bancs de jardin en copies et aucun de ses 38 arbres n'est sur des dalles (`t1249-mobilier.test.ts` tombe si cela change).
+- **Relecture, héros caché dos aux murs de soutènement** : deux causes. `solDevant` prenait la terrasse pour sol, le mur ne s'ouvrait pas : si le sol lui-même coupe le regard, on revient au sol du joueur, en fondu. Et la caméra montait à 1,1 m au-dessus de la terrasse, dont la nappe cachait tout : `solSousCamera` retire ce qui monte à plus de 45° (`Relief.raide`, exact case par case, sans seuil). Essai `t1249-devant.test.ts` (mur de 9 m, pente, éloignement par pas de 5 cm).
+- **Trou de ciel dans l'escalier vu de biais** (rue Foyatier, vu en refaisant la planche, antérieur à la relecture) : le seuil d'effacement était horizontal, les marches qui montent sur le côté le dépassaient. Il penche avec le sol (`devers`, trois lectures du relief par image, même programme GPU) ; essai qui tombe sans lui.
+- **Les 13 autres fiches à `relief`** : c'est le relief des façades ; seul le paquet de la butte porte `sim.relief` (essai sur tous les paquets, `t1249-mobilier.test.ts`). Rien n'y change.
+- **Talus noir à l'est** : tout y était peint en chaussée. Talus planté, rue, pelouse ; `BITUME` de (92, 93, 96) à (136, 132, 124). Paquet v4 : 48 551 triangles, 25 appels.
+- **Arrivée réelle** (vrai serveur, en ligne, doigt simulé, rendu logiciel) : appui long, « Butte Montmartre », arrivée en 3,6 s, retour à la Concorde, seconde arrivée en 3,4 s, aucune erreur ; 28 appels et 36 774 triangles à l'arrivée. On garde son cap : on peut arriver dos à la basilique.
+- **Non vérifié** : image par seconde, iPhone, deux téléphones, vitest entier, essais de rendu, bascule de la basilique à 110 m image par image.
 
 ## T1227 à T1231 (réactions) : clôture avant fusion (31 décembre)
 
@@ -12147,6 +12221,25 @@ Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire), `m
 - **Essai** : `t1250-trottoirs.test.ts` (6 ; échecs : 5 si rien n'est peint, 2 si la bande déborde de 0,9 m sur la chaussée, 1 si les bouts de refuge comptent).
 
 Non lancés : vitest entier, `regression`, `demarrage`, les autres essais de rendu. iPhone : non vérifié.
+## T1280 : à l'arrêt, la caméra encore plus près (31 décembre)
+
+Calcul et vitest seulement, aucun navigateur (pas d'accord du propriétaire). `CAM_PRES` : 2 / 1,55 / 0,7 / 0,81 → 1,2 / 1,62 / 0,6 / 1,029 (recul, hauteur, côté, point visé). Marche, sprint et voiture inchangés.
+
+| Héros de 1,75 m (part de la hauteur de l'image, même valeur aux deux écrans) | marche 2,6 m | arrêt avant, 2 m | arrêt, 1,2 m |
+|---|---|---|---|
+| Part qu'il occupe | 52 % | 70 % | 76 % |
+| Haut de la tête, depuis le bas | 60 % | 75 % | 76 % |
+| Tête (25 cm) | 8,3 % | 11,4 % | 18,7 % |
+| Coupé à | entier | entier | 0,60 m, au-dessus du genou |
+| Sommet à 2 m (grand et coiffé) | 69 % | 87 % | 96 % |
+
+- **Côté** : corps de 21 à 40 % de la largeur en 844 × 390, de 22 à 41 % en 667 × 297 ; le repère du manche finit à 144 px. Le visage de qui est de 0,8 à 2 m devant est à découvert à droite de sa tête.
+- **Plan proche (0,5 m)** : sur toute la course du pouce, un cylindre de 0,45 m autour du héros reste à 0,51 m au moins.
+- **Mouvement** : 3,26 cm par image au plus à 60 images par seconde (départ en marche et arrêt → sprint), 1,63 à l'approche. Retour à moitié en 0,45 s, à 90 % en 1,03 s (0,6 s avant) ; approche à 90 % 2 s après l'attente. Attentes inchangées.
+- **`glisseMur`** : sous `PRES_MIN`, la boucle ne tournait plus et la caméra ne glissait plus de côté ; corrigé.
+- **Coût** : aucune allocation. La tête sculptée passe au niveau fin (5 177 triangles au lieu de 2 703, plus de mèches) en approchant à 1,59 m et le quitte à 1,90 m, sans fondu ; pas d'autre palier du corps par distance à cette portée relevé dans le code. Appels, triangles et temps d'image : non mesurés.
+- **Preuves** : remis à 2 m, à 1,5 m de haut, à 0,3 m de côté, sans la correction du mur, avec l'ancien retour ou l'ancienne portée des bulles, les essais échouent.
+
 ## T1260 : caméra variable selon l'action, essai (31 décembre)
 
 - **Règle** (`jeu/allure-vue.ts`) : un nombre de −1 (arrêt) à 1 (sprint), 0 en marche, sur un ressort résolu exactement ; les distances restent dans `tuning.ts` (`CAM_PRES` 2 / 1,55 / 0,7 à droite, `CAM_SPRINT` 3 / 2 / 0,3 ; voiture 6,3 / 2,6, point visé à 0,6 m au lieu de 1,1).
@@ -12174,3 +12267,21 @@ Vitest entier, après la fusion de `main` c7b61fa2c : 800 fichiers verts et 1 sa
 - **Pompage** : 3,5 s d'attente après un geste. **Gêne** : levée à 0,5 m de l'endroit gêné, à toute vitesse, donc aussi après un déplacement d'un coup. **Arrêt puis sprint** : 5,15 cm par image à 60 images par seconde avant, 2,57 après (1,29 à 120) ; le sprint est atteint à 90 % en 1,3 s.
 - **Voitures** : places vides de la Concorde (`vide`) et des rues (`sorties`) ignorées. **Mur** : `reculCourt(x, y)` ne vaut qu'à moins de 1 m de l'endroit mesuré.
 - **Non fait** : aucun navigateur ni rendu, donc aucun de ces cas vu à l'écran ; `emo.pres` et `coeursPres` n'ont pas d'essai propre ; temps d'image ; vitest entier (GitHub).
+
+## T1262 : README et images « Paris en monde ouvert » (31 décembre)
+
+- **Demande du propriétaire** : le README et les images parlent de tout Paris, plus seulement de la Concorde ; puis, le même jour, garder les images de la Concorde, « la place la mieux faite ». Phrase : « Paris en monde ouvert, dans le navigateur de ton téléphone. » (`FR`, `EN` de `docs/marketing/source/compose.mjs`).
+- **Captures** : les six de la Concorde (23 déc.) sont intactes ; quatre ajoutées, `07-arc`, `08-louvre`, `09-tremplin`, `10-notre-dame`, prises sur la base `0134402`. Le carré montre la Concorde, l'Arc, la pyramide et la nuit ; la story la Concorde et le Louvre ; bannière et aperçu GitHub gardent la Concorde.
+- **`captures.mjs`, ailleurs que sur la place** : une vue porte `lieu: [x, y, cap]`. La page `#test` n'ouvre pas les rues ; `pageDuLieu` pose donc `obelisque.lieu` avant le chargement (la partie reprend là), fait tourner la vraie boucle dans une fenêtre de 104×58 sans dessiner et à l'horloge pressée (`voile.mjs`), puis l'arrête et photographie par pas. Des vues qui se suivent au même `lieu` partagent la page. En rendu logiciel : 98 s pour trois vues et deux lieux.
+- **Deux pannes corrigées** : `paquetsPoses` attendait exactement 5 modèles de personnes, il y en a 8 (attente sans fin) ; `--essai` ne montrait que le coin haut gauche (page de réduction mobile sans `viewport`, large de 980 px).
+- **Chiffres du README** relevés dans le code : 48 lieux (`LIEUX`), contre 42 écrits ; page 5,1 Mo (2,6 compressée), contre 4,5 (2,3) ; photos 1,6 Mo ; personnes 10,8 Mo. République, Saint-Martin, Saint-Denis, Bonne-Nouvelle, Poissonnière et la rue de la Paix sont dans `HORS_JEU` : non cités.
+- **Limites** : place de l'Opéra non prise. Reprise au milieu de la place (406 ; 905), le lieu `garnier` ne s'ouvre pas dans les 15 s de `LIEU_MAX_MS` en rendu logiciel et le joueur repart de la place ; piste, reprendre devant sa porte comme `07-arc`. À Notre-Dame, le haut des tours sort du cadre. Le dossier passe de 1,8 à 2,5 Mo.
+## T1261 : la carte d'aperçu du lien du jeu (31 décembre)
+
+- **Demande (propriétaire, 31 déc.)** : que le lien du jeu se déplie en carte dans une messagerie ; textes sur Paris, image prise à la Concorde.
+- **Deux pages, mêmes balises** : `client/index.html` et `client/public/jouer.html` (2 159 octets), qui ouvre `./` en gardant paramètres et ancre. Le lien à partager est `…/jouer` : la page du jeu dépasse 5 Mo, et Signal sur iPhone abandonnerait l'aperçu au-delà de 2 Mio (rapport d'un utilisateur de son dépôt, pas sa documentation).
+- **Ordre dans la page construite** : `poserTextes` glissait 46 Ko de script des langues juste après le jeu de caractères, donc avant les balises. Il les pose maintenant après : `og:type` à l'octet 372 au lieu de 46 782, premier script à 1 238, `</head>` à 65 074 au lieu de 63 899 (1 175 octets de plus). Rien d'autre ne change au démarrage.
+- **Image** : `partage-v1.jpg`, 1200 × 630, 148 081 octets, sans retouche hors réduction et crédit. Trois cadrages comparés à 1200 px, 300 px et en coupe carrée : moto en roue arrière (retenue : silhouette lisible à 300 px, obélisque et moto dans le carré), voiture rouge (un lampadaire penche dans l'image, l'arrière sort du carré), fontaine et palais (un lampadaire la barre, rien au premier plan). La moto dans la boucle, essayée avant, était petite et coupée. Vue `partage` de `docs/marketing/source/vues.mjs`.
+- **Essai** : `partage.test.mjs` (5). Rouges : balise `og:image` ôtée 3, image ôtée 1, ancien ordre du script des langues 1.
+- **Vérifié en local** : `/jouer?a=1&b=deux#test` arrive sur le jeu avec `?a=1&b=deux#test`, sans laisser la page dans l'historique ; script coupé, le lien « Jouer » est visible (petit serveur local, Chromium).
+- **Non vu** : l'aperçu dans une messagerie et `/jouer` sans `.html` sur GitHub Pages, visibles seulement après publication. Non lancés : vitest entier, essais de rendu.

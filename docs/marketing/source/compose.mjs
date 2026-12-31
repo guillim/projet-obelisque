@@ -12,8 +12,8 @@ const cap = n => `data:image/jpeg;base64,${fs.readFileSync(path.join(M, 'capture
 const logo = n => `data:image/svg+xml;base64,${fs.readFileSync(path.join(M, 'logo', n + '.svg')).toString('base64')}`;
 // l'adresse est sensible à la casse : toujours écrite en minuscules, jamais passée en capitales par le style
 const ADRESSE = 'guillim.github.io/projet-obelisque', OSM = '© OpenStreetMap contributors';
-const FR = 'La place de la Concorde en monde ouvert, dans le navigateur de ton téléphone.', EN = 'The Place de la Concorde as a small open world, in your phone’s browser.';
-const CSS = `*{box-sizing:border-box;margin:0}body{font:600 20px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f4e7cc;background:#2a2233}
+const FR = 'Paris en monde ouvert, dans le navigateur de ton téléphone.', EN = 'Paris as an open world, in your phone’s browser.';
+const CSS = `*{box-sizing:border-box;margin:0}p{text-wrap:balance}body{font:600 20px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f4e7cc;background:#2a2233}
 .c{position:relative;overflow:hidden;background:#2a2233}.c img.f{position:absolute;object-fit:cover}
 .osm{position:absolute;right:16px;bottom:10px;font-size:13px;font-weight:500;opacity:.85;text-shadow:0 1px 3px #000}
 .or{color:#e9b548;letter-spacing:.14em;text-transform:uppercase}.adr{color:#e9b548;letter-spacing:.03em;font-weight:700}.url{display:inline-block;background:#e9b548;color:#2a2233;border-radius:999px;font-weight:700}`;
@@ -26,7 +26,7 @@ const PAGES = {
     <img class="f" src="${cap('01-place')}" style="left:560px;top:0;width:720px;height:480px;object-position:right center">
     <div style="position:absolute;left:560px;top:0;width:70px;height:480px;background:linear-gradient(90deg,#2a2233,#2a223300)"></div>
     <img src="${logo('logo-fond-sombre')}" style="position:absolute;left:44px;top:66px;height:118px">
-    <p style="position:absolute;left:52px;top:232px;width:470px;font-size:30px;line-height:1.25">${FR}</p>
+    <p style="position:absolute;left:52px;top:232px;width:470px;font-size:36px;line-height:1.2">${FR}</p>
     <p class="or" style="position:absolute;left:52px;top:382px;font-size:15px">${SOUS}</p>
     <span class="osm" style="left:52px;right:auto;bottom:18px">${OSM}</span></div>`],
   // aperçu des réseaux sociaux pour le dépôt GitHub (Settings → Social preview) : 1280×640, contenu utile à plus de 64 px des bords
@@ -34,7 +34,7 @@ const PAGES = {
     <img class="f" src="${cap('02-conduite')}" style="left:500px;top:0;width:780px;height:640px">
     <div style="position:absolute;left:0;top:0;width:660px;height:640px;background:linear-gradient(90deg,#2a2233 80%,#2a223300)"></div>
     <img src="${logo('logo-fond-sombre')}" style="position:absolute;left:60px;top:84px;height:108px">
-    <p style="position:absolute;left:68px;top:238px;width:450px;font-size:34px;line-height:1.22">${FR}</p>
+    <p style="position:absolute;left:68px;top:238px;width:450px;font-size:40px;line-height:1.2">${FR}</p>
     <p style="position:absolute;left:68px;top:432px;width:450px;font-size:21px;font-weight:500;opacity:.92">${EN}</p>
     <p class="adr" style="position:absolute;left:68px;top:540px;font-size:23px">${ADRESSE}</p>
     <span class="osm" style="right:40px;bottom:30px">${OSM}</span></div>`],
@@ -42,17 +42,18 @@ const PAGES = {
   'carre': [1080, 1080, `<div class="c" style="width:1080px;height:1080px">
     <img src="${logo('logo-fond-sombre')}" style="position:absolute;left:50%;top:34px;height:140px;transform:translateX(-50%)">
     <div style="position:absolute;left:0;top:206px;width:1080px;display:grid;grid-template-columns:1fr 1fr;gap:6px">
-      ${['01-place', '02-conduite', '03-looping', '06-nuit'].map(n => `<img src="${cap(n)}" style="width:537px;height:302px;display:block">`).join('')}</div>
+      ${['01-place', '07-arc', '09-tremplin', '06-nuit'].map(n => `<img src="${cap(n)}" style="width:537px;height:302px;display:block">`).join('')}</div>
     <p style="position:absolute;left:90px;top:838px;width:900px;text-align:center;font-size:33px;line-height:1.22">${FR}</p>
     <p class="or" style="position:absolute;left:0;top:934px;width:1080px;text-align:center;font-size:16px">${SOUS}</p>
     <p style="position:absolute;left:0;top:984px;width:1080px;text-align:center"><span class="url" style="font-size:25px;padding:11px 30px">${ADRESSE}</span></p>
     <span class="osm" style="right:24px;bottom:18px">${OSM}</span></div>`],
   // story 1080×1920 : le logo, l'adresse et le crédit tiennent entre 250 et 1670 px, hors des zones que les applications recouvrent.
-  // Deux captures en pleine largeur, coupées seulement en haut (136 px sur 608) : les boutons du bas restent entiers, ceux du haut sortent.
+  // Deux captures en pleine largeur, coupées de 136 px sur 608 : tout en haut pour la Concorde (les boutons du bas restent entiers), 30 px en
+  // haut pour le Louvre (la pointe de la pyramide reste).
   'story': [1080, 1920, `<div class="c" style="width:1080px;height:1920px">
     <img src="${logo('logo-fond-sombre')}" style="position:absolute;left:50%;top:262px;height:120px;transform:translateX(-50%)">
     <div style="position:absolute;left:0;top:404px;width:1080px;display:grid;gap:6px">
-      ${['02-conduite', '06-nuit'].map(n => `<div style="height:472px;overflow:hidden"><img src="${cap(n)}" style="width:1080px;height:608px;display:block;margin-top:-136px"></div>`).join('')}</div>
+      ${[['02-conduite', 136], ['08-louvre', 30]].map(([n, haut]) => `<div style="height:472px;overflow:hidden"><img src="${cap(n)}" style="width:1080px;height:608px;display:block;margin-top:-${haut}px"></div>`).join('')}</div>
     <span class="osm" style="right:24px;bottom:auto;top:1362px;font-size:16px">${OSM}</span>
     <p style="position:absolute;left:100px;top:1400px;width:880px;text-align:center;font-size:40px;line-height:1.25">${FR}</p>
     <p class="or" style="position:absolute;left:0;top:1516px;width:1080px;text-align:center;font-size:19px">${SOUS}</p>
