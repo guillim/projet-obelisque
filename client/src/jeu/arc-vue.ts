@@ -73,7 +73,8 @@ function agir(): void {
 }
 function redescendre(): void { if (offreBas === 'lacher') appuiLacher = true; else if (offreBas === 'renoncer') renoncer(); }
 const montrer = (e: HTMLElement, oui: boolean, facon = 'flex'): void => { e.style.display = oui ? facon : 'none'; };
-function dire(cle: string): void { if (cle === dite) return; dite = cle; if (cle) aide.textContent = t(cle as 'arcAideSac', { m: H_MIN }); montrer(aide, cle !== '', 'block'); }
+type Aide = '' | 'arcAideMur' | 'arcAideRebord' | 'arcAideVide' | 'arcAideSac' | 'arcAideBord' | 'arcAideSaut';
+function dire(cle: Aide): void { if (cle === dite) return; dite = cle; if (cle) aide.textContent = t(cle, { m: H_MIN }); montrer(aide, cle !== '', 'block'); }
 /** Aides déjà lues sur cet appareil (bits) : 1 le mur, 2 le rebord. */
 const CLE_VU = 'obelisque.arc.vu';
 let vu = 0; try { vu = Number(localStorage.getItem(CLE_VU)) || 0; } catch { /* ignoré */ }

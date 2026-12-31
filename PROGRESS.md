@@ -12384,3 +12384,9 @@ Surface pour T1284, coûts et limites : `docs/domaines/jeu/arc.md`, « Drawing �
 - **Défauts vus sur planches et corrigés** : sac et dessous de voile tournés à l'envers, donc invisibles ; traces de craie en forme de méduse ; toile qui montait du sol au lieu de tomber ; sac sans panneau de dos quand il pend à la main.
 - **Écart au plan** : prises en un seul maillage fusionné, pas instancié (trois formes, aucun programme d'instances en plus).
 - **Non fait** : sons non écoutés, temps d'image non mesuré, vitest entier et essais de rendu non lancés, aucun téléphone.
+
+## T1284 : le jeu de l'Arc branché et joué
+
+Étapes, sorties, caméras, réseau : `docs/domaines/jeu/arc.md`, « Interface » et « Checks ».
+
+- **La règle n'a pas bougé** : jouée par script avec les vrais boutons, la montée demande de choisir sa ligne ; un joueur qui saute quand le halo paraît monte en 26,9 à 27,9 s.

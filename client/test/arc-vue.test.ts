@@ -29,7 +29,8 @@ vi.mock('../src/jeu/batte', () => ({ batteEnMain: () => false, lacheBatte() {} }
 vi.mock('../src/jeu/neige-butte-vue', () => ({ libre: () => h.jeu.mode === 'foot' && h.monde.meBody.down <= 0 }));
 vi.mock('../src/jeu/police', () => ({ figePolice: () => h.jeu.police, policeTient: () => h.jeu.police }));
 vi.mock('../src/jeu/voiture', () => ({ get mode() { return h.jeu.mode; } }));
-vi.mock('../src/jeu/langue', () => ({ t: (k: string) => k }));
+// une clé absente des textes du jeu lèverait ici comme en jeu
+vi.mock('../src/jeu/langue', async () => { const { JEU } = await import('../src/jeu/textes'); return { t: (k: keyof typeof JEU) => (JEU[k].fr ? k : '') }; });
 vi.mock('../src/jeu/icones', () => ({ icone: () => '' }));
 vi.mock('../src/input', () => ({ look: { dx: 0, dy: 0, active: false }, readStick: () => h.stick, touchesTenues: () => false }));
 
