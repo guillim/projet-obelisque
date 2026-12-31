@@ -11969,5 +11969,6 @@ Sursauts, promenade simulée à travers les 31 passants de `t1227-jeu.test.ts` (
 Fréquence entre PNJ (essai jetable, 10 minutes simulées, joueur posé en quatre points) : 3,5 passants à moins de 25 m en moyenne ; 16 épaules, 2 coups d'œil, 1 paumes, 1 protestation, 0 salut.
 
 Coût : au plus 7 passants par pas cherchent une rencontre parmi 42 ; aucun objet créé (jauge d'allocation sur `pasEntre`). Aucun appel de dessin ni triangle ajouté.
+Page : 5 023 384 à 5 027 922 octets (+4 538), +1 874 compressés (gzip -9).
 
 Non fait : vitest entier, essais de rendu, temps d'image, iPhone ; l'image des gestes entre PNJ n'a pas été regardée dans le jeu.
