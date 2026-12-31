@@ -12096,6 +12096,6 @@ Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire), `m
 - **Mouvement à l'image** (écart moyen par pixel entre deux images à 2,5 cm d'intervalle, trois trajets) : + 5 à + 17 % dans le tiers bas de l'image, + 5 à + 13 % au milieu, + 2 % au plus au loin.
 - **Vu en jeu** : les deux trottoirs, l'angle sud, un passage piéton, les deux bouts, de haut et à 1,2 m du sol. Aucune entrée de garage n'est dessinée sur ce bout.
 - **Trouvé par l'essai** : la face courte au bout d'un refuge a « un trottoir » derrière elle, dans la longueur ; des pavés débordaient sur la chaussée à côté. Faces de moins de 1,3 m écartées.
-- **Essai** : `t1250-trottoirs.test.ts` (6 ; 5 échouent si rien n'est peint, 1 si la bande déborde ou si les bouts de refuge comptent).
+- **Essai** : `t1250-trottoirs.test.ts` (6 ; échecs : 5 si rien n'est peint, 2 si la bande déborde de 0,9 m sur la chaussée, 1 si les bouts de refuge comptent).
 
 Non lancés : vitest entier, `regression`, `demarrage`, les autres essais de rendu. iPhone : non vérifié.
