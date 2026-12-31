@@ -11913,7 +11913,7 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - Mesuré par `t1227-jeu.test.ts` (quatre remontées d'une ligne de 36 passants, trois au pas, la dernière à 4,5 m/s ; 31 croisés à moins de 4 m) : coup d'œil 65 %, salut 6 %, épaule 23 %, sursaut 32 %, recul 3 %, protestation 3 %, rien du tout 23 % ; jamais plus de 2 réactions sociales à la fois. Sursauts et reculs viennent surtout du tour en courant.
 - Témoin : sans l'appel dans `stepNpcs`, les quatre essais de branchement concernés tombent.
 - `t345` : le témoin « sans coup il reste là » dépendait d'une flânerie tirée au sort, qu'un voisin qui se tourne vers moi décale ; placé à 2,4 m. `camion-sortie` : `enGeste` ajouté à son faux `foule`.
-- Non vérifié : aucun rendu (le corps vient de T1226), coût par image, iPhone, deux téléphones.
+- Non vérifié : aucun rendu (le corps vient de T1231), coût par image, iPhone, deux téléphones.
 ## T1226 : pigeons de la place redessinés (31 décembre)
 
 - Avant : 24 triangles à facettes, 50 cm de long, ventre à 4,8 cm du sol sans pattes ni ombre, instance étirée × 2,7 en vol, saut de place au départ et à la pose.
@@ -11943,7 +11943,7 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - **Plusieurs PR ensemble** (calculé, non mesuré : file de 20 machines servie dans l'ordre, passages à 10 s d'écart, durées de lots mesurées ; le calcul retrouve à 8 à 12 s près les passages seuls). Fin de chaque passage, en secondes : 7 lots 369 / 369 / 384 ; 16 lots 186 à 191 / 301 / 403 à 407. La deuxième PR finit plus tôt qu'à sept, la troisième 20 s plus tard. Temps de machine des lots : 1911 s à 7, environ 2040 à 16.
 - **Sous 2 min : pas atteint** (3 min 15). Le plus long lot fait la durée : attente jusqu'à 22 s, mise en place jusqu'à 26 s, essais jusqu'à 172 s, puis 4 s de « Vérifications ». Les machines ne vont pas à la même vitesse : pour 496 s prévues par lot, 304 à 669 s mesurées (rapport médian par fichier de 0,73 à 1,44). Fichiers les plus longs : 86 à 91 s (`chute-avant`, `t1111-mobilier-partout-1`, `file-joueur`). Dix-huit lots au plus tiendraient, sans place pour une autre PR. Pour 90 s d'essais sur la machine la plus lente, il faudrait descendre d'environ 6950 à 4000 s de fichiers (calcul) et couper les fichiers de plus de 60 s (B1627).
 - **Non vérifié** : un vrai passage de PR (choix d'essais sur 16 lots, plusieurs PR à la fois), le travail `durees` après la fusion. Vitest entier local et essais de rendu non lancés.
-## T1226 : réactions visibles, le corps (31 décembre)
+## T1231 : réactions visibles, le corps (31 décembre)
 
 Couche `personnages/reaction.ts` (ordre `REACTION`, 111,8), pilotée par `Pose.reac`, `reacT`, `reacD`, `reacVers`, `reacW`. Chaque grandeur suit un ressort amorti ; un poids général rend le corps en 0,15 s à un coup, une chute ou une étreinte. Les gestes de bras sont calculés une fois par profil, à partir de la poitrine mesurée sur le maillage, pour garder coudes et mains hors du buste.
 

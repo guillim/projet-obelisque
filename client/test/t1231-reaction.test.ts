@@ -1,5 +1,5 @@
-// Réactions visibles du corps (T1226), sans navigateur : chaque genre posé image par image sur le banc de test/banc-pose.ts, sur les corps
-// de repli et sur ceux du paquet, comparé à un témoin sans réaction posé aux mêmes instants. `T1226_MESURE=1` écrit les mesures.
+// Réactions visibles du corps (T1231), sans navigateur : chaque genre posé image par image sur le banc de test/banc-pose.ts, sur les corps
+// de repli et sur ceux du paquet, comparé à un témoin sans réaction posé aux mêmes instants. `T1231_MESURE=1` écrit les mesures.
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import * as G from '@shared/comportements/reaction-genres';
@@ -11,7 +11,7 @@ import { ACT_JAB } from '../src/personnages/gestes';
 import { GENRE_JOUEUR, type Pose } from '../src/people';
 
 // @ts-expect-error process : module Node, absent des types du client
-const MESURE = !!process.env.T1226_MESURE;
+const MESURE = !!process.env.T1231_MESURE;
 const GENRES = { sursaut: [G.REAC_SURSAUT, 0.6], recul: [G.REAC_RECUL, 0.8], paumes: [G.REAC_PAUMES, 1.5], fige: [G.REAC_FIGE, 1.2], protege: [G.REAC_PROTEGE, 1.2], proteste: [G.REAC_PROTESTE, 1.4], coupOeil: [G.REAC_COUP_OEIL, 0.7],
   salutTete: [G.REAC_SALUT_TETE, 0.6], epaule: [G.REAC_EPAULE, 0.7], brasCroises: [G.REAC_BRAS_CROISES, 3], chasse: [G.REAC_CHASSE, 0.9], montre: [G.REAC_MONTRE, 1.5], empoigne: [G.REAC_EMPOIGNE, 1.2] } as const;
 type Nom = keyof typeof GENRES;
@@ -77,7 +77,7 @@ const main = (v: Vue, m: number) => v.p[m ? B.hand_r : B.hand_l].y - v.p[m ? B.u
 /** Normale de la paume : au repos vers le corps, en bas et un peu en arrière (mesurée sur les deux familles de corps). */
 const paume = (v: Vue, m: number) => new THREE.Vector3(-0.3, -0.35, m ? -0.88 : 0.88).normalize().applyQuaternion(v.q[m ? B.hand_r : B.hand_l]);
 
-describe('réactions du corps (T1226)', () => {
+describe('réactions du corps (T1231)', () => {
   it('chaque genre atteint sa silhouette, puis le corps revient exactement au témoin', () => {
     for (const [c, qui] of corps) for (const nom of NOMS) {
       const D = GENRES[nom][1], im = joue(qui, 60, D + 0.7, 0, s => s < D ? reac(nom, s) : {}), [u, f] = SILHOUETTE[nom], { r, w } = milieu(im, u);

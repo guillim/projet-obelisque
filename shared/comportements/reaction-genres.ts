@@ -1,4 +1,4 @@
-/** T1226 : genres de réaction visible, écrits par le cerveau (reactions.ts) et lus par le corps (personnages/reaction.ts). */
+/** T1231 : genres de réaction visible, écrits par le cerveau (reactions.ts) et lus par le corps (personnages/reaction.ts). */
 export const REAC_RIEN = 0
 export const REAC_SURSAUT = 1
 export const REAC_RECUL = 2

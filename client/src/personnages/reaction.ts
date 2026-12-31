@@ -1,4 +1,4 @@
-// Réactions visibles du corps (T1226) : sursaut, recul, paumes levées, corps figé, bras devant la tête, protestation, coup d'œil, salut
+// Réactions visibles du corps (T1231) : sursaut, recul, paumes levées, corps figé, bras devant la tête, protestation, coup d'œil, salut
 // de tête, épaule qui s'efface, bras croisés, geste de chasser, doigt vers la cause, empoignade. Le cerveau (shared/comportements/
 // reactions.ts) écrit le genre et l'âge dans Pose.reac* ; cette couche fait seule la montée, le maintien et la retombée.
 // Rien n'est un clip : chaque genre donne des consignes (buste, nuque, épaules, bassin, mains) à des ressorts sans rebond, qui partent
