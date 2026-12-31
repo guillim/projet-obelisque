@@ -1,6 +1,8 @@
 // Pièce « ciel » : brume, ciel peint, carte d'environnement, soleil d'été et son ombre dynamique qui suit le joueur.
 import * as THREE from 'three';
 import { CIEL_BAS, reduireCiel } from '../zones/pres-lumiere';
+import { RELIEFS } from '@shared/relief';
+import { reliefEn } from '@shared/world';
 import { BIAIS, LUMIERES_JOUR, OMBRE_CENTRE, OMBRE_DEMI, OMBRE_FOND, SH } from '../soleil';
 import { AIR, AIR_HEX, couleurAir, lobeAir, versToile } from './air';
 import { canvasTex, rng } from './outils';
@@ -192,6 +194,14 @@ export function* toileEnv(ciel: CanvasImageSource, photo: boolean): Generator<vo
 const fini = <T>(g: Generator<void, T>): T => { for (;;) { const r = g.next(); if (r.done) return r.value; } };
 
 /** Brume, ciel, carte d'environnement, lumières (T36) ; le soleil et son ombre suivent le joueur. */
+/** Hauteur de la carte d'ombre du soleil (T1249) : dans un lieu en relief elle suit le sol du joueur, sinon son ombre sort de la carte ;
+ *  par pas d'un texel exactement vu du soleil, pour ne pas scintiller en montant. Partout ailleurs, 0 : rien ne change. */
+export function hautOmbre(px: number, py: number, soleil: THREE.Vector3): number {
+  if (!RELIEFS.length) return 0;
+  const pas = 2 * OMBRE_DEMI / 1024 / Math.hypot(soleil.x, soleil.z);
+  return Math.round(reliefEn(px, py) / pas) * pas;
+}
+
 export function ciel(d: Decor): void {
   const { scene, renderer } = d;
   scene.fog = new THREE.Fog(HAZE, -AIR.debut, AIR.moitie * AIR.moitie);
@@ -225,7 +235,8 @@ export function ciel(d: Decor): void {
     // L'ombre dynamique ne couvre que les environs du joueur ; elle est recalée sur la grille de texels pour ne pas scintiller
     const texel = 2 * OMBRE_DEMI / 1024, cx = Math.round(px / texel) * texel, cz = Math.round(-py / texel) * texel;
     OMBRE_CENTRE.x = px; OMBRE_CENTRE.y = py;
-    sun.target.position.set(cx, 0, cz); off.copy(sunDir).multiplyScalar(80); sun.position.set(cx + off.x, off.y, cz + off.z); sun.target.updateMatrixWorld();
+    const cy = hautOmbre(px, py, sunDir);
+    sun.target.position.set(cx, cy, cz); off.copy(sunDir).multiplyScalar(80); sun.position.set(cx + off.x, cy + off.y, cz + off.z); sun.target.updateMatrixWorld();
   });
 }
 

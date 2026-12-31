@@ -31,7 +31,7 @@ Captures du jeu telles quelles, interface comprise, sans retouche. Les six premi
 
 ## Où l'on va
 
-On commence sur la place de la Concorde. Au bord, les rues s'ouvrent quand on s'en approche ; 48 lieux se suivent aujourd'hui, à pied et en voiture sauf mention contraire. Tout Paris n'y est pas : il s'agrandit lieu par lieu.
+On commence sur la place de la Concorde. Au bord, les rues s'ouvrent quand on s'en approche ; 50 lieux sont ouverts aujourd'hui, à pied et en voiture sauf mention contraire. Tout Paris n'y est pas : il s'agrandit lieu par lieu.
 
 | Direction | Lieux |
 |---|---|
@@ -39,7 +39,8 @@ On commence sur la place de la Concorde. Au bord, les rues s'ouvrent quand on s'
 | **Vers l'est** | le jardin des Tuileries (à pied, avec sa fête foraine), le Carrousel et la Cour Carrée (à pied), la Colonnade et la place du Louvre (à pied), la cour Napoléon et ses pyramides, la rue de Rivoli, la place Vendôme, les quais, la passerelle des Arts, le Pont Neuf et la place Dauphine, le quai des Orfèvres, Notre-Dame et son parvis (à pied) |
 | **Vers le nord** | la rue Royale, la Madeleine, le boulevard Haussmann et les grands magasins, l'Opéra, les Grands Boulevards (Capucines, Italiens et Montmartre), les rues La Fayette et Le Peletier, la rue de Maubeuge jusqu'au boulevard de la Chapelle |
 | **Vers le sud** | le pont de la Concorde, le palais Bourbon, le quai d'Orsay, l'esplanade et l'hôtel des Invalides (à pied) |
-| **Vers le nord-ouest** | la gare Saint-Lazare et ses trains (à pied), les rues de Rome et de la Pépinière, la rue d'Amsterdam, la place de Clichy, le boulevard des Batignolles, le boulevard Malesherbes, la place Saint-Augustin, la gare de Pont-Cardinet (à pied) |
+| **Vers le nord-ouest** | la gare Saint-Lazare et ses trains (à pied), les rues de Rome et de la Pépinière, la rue d'Amsterdam, la place de Clichy, le boulevard des Batignolles, le boulevard Malesherbes, la place Saint-Augustin, la gare de Pont-Cardinet (à pied), le boulevard de Courcelles jusqu'au parc Monceau |
+| **Par la carte** | la Butte Montmartre : la basilique du Sacré-Cœur, son square et son funiculaire (à pied ; un appui long sur la carte y téléporte) |
 
 Il y a aussi des passages secrets vers des mondes parallèles. On ne dit pas où : cherche.
 
@@ -164,6 +165,10 @@ Le code et les visuels faits dans ce dépôt sont sous licence MIT (`LICENSE`). 
 **Fin du boulevard des Italiens et boulevard Montmartre (T801, T941)** — plan, emprises, voies, commerces et kiosques : © les contributeurs d'OpenStreetMap (ODbL) ; arbres, bordures et mobilier relevés : © Ville de Paris, opendata.paris.fr (ODbL) ; hauteurs : © IGN, BD TOPO® (Licence Ouverte 2.0) ; le relevé brut n'est pas versionné. Photos regardées, aucune copiée : `docs/details-montmartre.md`.
 
 **Hôtel des Invalides (T786, T787, T789)** — plan, emprises et voies : © les contributeurs d'OpenStreetMap (ODbL) ; arbres relevés : © Ville de Paris, opendata.paris.fr (ODbL) ; hauteurs : © IGN, BD TOPO® (Licence Ouverte 2.0), lues par OpenCities (ci-dessous) ; le relevé brut n'est pas versionné. Documents du musée de l'Armée, photos et Wikipédia consultés, rien copié : `docs/details-invalides.md`.
+
+**Basilique du Sacré-Cœur (`tools/lieux/commun/sacre_coeur.py`)** — contour du mur extérieur, centres des absidioles, plan du campanile et altitudes du sol : © IGN, BD TOPO® et RGE ALTI® (Licence Ouverte 2.0), et plan cadastral (DGFiP, Licence Ouverte 2.0), relevés dans `tools/lieux/butte/sacre-coeur-cotes.json` ; les autres cotes sont publiées ou mesurées sur des photos qui ne sont pas versionnées.
+
+**Butte Montmartre (T1243 à T1249)** — plan, voies et volées : © les contributeurs d'OpenStreetMap (ODbL) ; arbres, murs et mobilier relevés : © Ville de Paris, opendata.paris.fr (ODbL) ; altitudes du sol, aplanies au droit des murs et des paliers : © IGN, RGE ALTI® (Licence Ouverte 2.0) ; le relevé brut n'est pas versionné.
 
 **Boulevard Malesherbes (T583)** — plan, bâtiments, voies et mobilier : © les contributeurs d'OpenStreetMap (ODbL) ; arbres, bordures, kiosques, murs et portes : © Ville de Paris, opendata.paris.fr (ODbL) ; le relevé brut n'est pas versionné.
 

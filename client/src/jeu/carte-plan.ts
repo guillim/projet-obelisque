@@ -254,9 +254,11 @@ export function placer(noms: readonly Nom[], v: Vue, large: (n: Nom) => number, 
       // la case tenue se garde jusqu'à 2 px de recouvrement : un doigt qui tremble ne la fait pas changer
       const tenue = nom.signe ? a.t : a.s;
       let s = tenue && va(boite(tenue - 1), -2) ? tenue - 1 : -1;
+      // T1249 : un nom resté sans place demande plus de marge pour revenir : sa seule case, juste assez grande, s'ouvrait et se fermait sous un doigt qui tremble
+      const marge = debut.get(nom)?.c === -1 ? 8 : 3;
       // dans le cadre d'ouverture et hors de ses boutons (`champ`) : toujours pour un lieu de ce cadre, si possible pour les autres
-      for (let i = 0; s < 0 && i < 24 * LOIN; i++) if (va(boite(i), 3) && permis(boite(i))) s = i;
-      for (let i = 0; s < 0 && !(champ && dansChamp(champ, nom.p)) && i < 16 * LOIN; i++) if (va(boite(i), 3)) s = i;
+      for (let i = 0; s < 0 && i < 24 * LOIN; i++) if (va(boite(i), marge) && permis(boite(i))) s = i;
+      for (let i = 0; s < 0 && !(champ && dansChamp(champ, nom.p)) && i < 16 * LOIN; i++) if (va(boite(i), marge)) s = i;
       avant.set(nom, nom.signe ? { c: s < 0 ? -1 : ANNEAU, s: a.s, t: s + 1 } : { c: s < 0 ? -1 : ANNEAU, s: s + 1, e: effaces.has(nom) }); if (s < 0) return null;
       const b = boite(s); pris.push(b); return b;
     };

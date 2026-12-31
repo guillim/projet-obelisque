@@ -69,7 +69,8 @@ export const PROTO = 1;
 // 23 (T880) : le boulevard des Batignolles, au-delà de la place de Clichy
 // 24 (T1210) : `villiers`, la suite du même boulevard jusqu'à la place Prosper-Goubaux : un serveur de niveau 23 la garde fermée
 // 25 (T1251) : `monceau`, le boulevard de Courcelles de Villiers au parc Monceau : un serveur de niveau 24 la garde fermée
-export const ZONES_PROTO = 25;
+// 26 (T1249) : `butte`, la Butte Montmartre, sans rue et en relief : un serveur de niveau 25 la garde fermée, l'appui long y est refusé
+export const ZONES_PROTO = 26;
 // T194 : les voies de la circulation que page et serveur connaissent (champ `vo` de `hello` et de `welcome`). 2 : la rue Royale tourne
 // au carrefour Saint-Honoré ; 3 (T420) : couloir d'une personne élargi, saut du coin seulement si la sortie est libre. PROTO ne bouge pas : un serveur sans ce champ fait rouler la page sur les voies d'avant, et le serveur
 // convertit les abscisses pour une page qui ne l'envoie pas.

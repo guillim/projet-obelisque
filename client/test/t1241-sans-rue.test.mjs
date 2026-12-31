@@ -1,5 +1,5 @@
 // T1241 : un lieu « sans rue » (docs/lieux/moteur.md), à 2 850 m de la place, joint par la seule téléportation depuis la carte : le vrai moteur,
-// le vrai saut, le vrai catalogue plus un lieu factice, avec un relief. Le témoin est le même lieu sans la marque.
+// le vrai saut, le vrai catalogue (ses lieux reliés) plus un lieu factice, avec un relief. Le témoin est le même lieu sans la marque.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defautsChaine } from './lieu/chaine.mjs';
 
@@ -12,7 +12,7 @@ const M = vi.hoisted(() => {
 });
 const { FACTICE, TEMOIN } = M, { nom: NOM, aire: [[X, Y]] } = FACTICE;
 // lu à chaque démarrage : la fabrique d'un `vi.mock` ne tourne qu'une fois, `resetModules` ne la refait pas
-vi.mock('../../shared/lieux', async original => { const { LIEUX } = await original(); return { get LIEUX() { return [...LIEUX, M.marque ? M.FACTICE : M.TEMOIN]; } }; });
+vi.mock('../../shared/lieux', async original => { const { LIEUX } = await original(); return { get LIEUX() { return [...LIEUX.filter(z => !z.sansRue), M.marque ? M.FACTICE : M.TEMOIN]; } }; });
 vi.mock('../src/net', () => ({ net: M.net }));
 vi.mock('../src/decor/portail', () => ({ animerGrille() {}, animerPont() {} }));
 vi.mock('../src/jeu/place-loin', () => ({ inscrirePlaceLoin() {}, imagePlaceLoin() {} }));

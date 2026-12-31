@@ -28,8 +28,8 @@ const PIED: Cadre = { recul: 0, haut: 0, cote: 0, vise: 0 }, AUTO: Cadre = { rec
 /** Vue large, centrée : celle d'avant T1120, gardée sur un engin, dans la neige, au cube et au passage. */
 export const CAM_LARGE = { dist: 4.7, height: 2.35, vise: 1.5 };
 /** T1260 : à l'arrêt, le héros plus grand et plus décalé (on voit à qui il fait face) ; au sprint, un peu de recul. Même inclinaison qu'en marche (10,5° vers le bas) : le regard au pouce
- *  a la même course partout. Quand elles servent : jeu/allure-vue.ts. */
-export const CAM_PRES = { dist: 2, height: 1.55, cote: 0.7, vise: 0.81 }, CAM_SPRINT = { dist: 3, height: 2, cote: 0.3, vise: 1.076 };
+ *  a la même course partout. T1280 : 1,2 m à l'arrêt, le héros coupé au-dessus du genou, sa tête et un bonnet entiers. Quand elles servent : jeu/allure-vue.ts. */
+export const CAM_PRES = { dist: 1.2, height: 1.62, cote: 0.6, vise: 1.029 }, CAM_SPRINT = { dist: 3, height: 2, cote: 0.3, vise: 1.076 };
 /** Moto et scooter des neiges : petits, déjà cadrés de près ; ils gardent leur vue d'avant T160 (`vite` : recul de plus à fond). */
 export const CAM_MOTO = { dist: 5.16, height: 2.44, vise: 1.1, vite: 0.96 };
 /** Au ballon tenu : ce qui ramène la caméra à 7,2 m et 3,4 m plus la montée, quelle que soit la vue à pied (T25 : le ballon reste
