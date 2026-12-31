@@ -32,3 +32,7 @@ Text moved as it was from `docs/domaines/tests.md` by `tools/docs/domaine.py`. N
 
 - **T1200 (30 déc.).** Remplacé : « durées seulement dans le fichier versionné, `node test/lots.mjs <passage>` à la main » ; il datait d'un jour et dix fichiers y manquaient. Écarté : un cache ou un artefact lu par chaque lot de son côté (deux lots peuvent lire deux listes : essais perdus), un travail de plus avant les lots (attente sur la PR). Écarté aussi : « un fichier supprimé ou renommé lance tout ».
 - **T1200, seconde passe (30 déc.).** Remplacé avant d'avoir servi : l'accord des lots par le premier dépôt d'un artefact du passage (`--proposer`, `--recevoir`), qui ajoutait un dépôt et une attente à chaque lot et dépendait du refus du second dépôt. Une relance garde `created_at` (passage 52792079764 : essais 1 et 2 créés à 16:29:57, commencés à 16:29:57 et 16:34:44).
+
+## T1203: the longest files cut (31 Dec)
+
+Before the move from 7 to 16 machines, 28 files took over 60 s on GitHub in the last run (`t825-traversees` 201 s, `t928-traversee-capucines` 152 s). 18 were cut by `tranches.ts` into 57 pieces and 4 shared benches got more files; names, states and the number of `expect` run per test are the same before and after (table in `PROGRESS.md`). The CPU total rises by 3 to 6 s per file cut on the Mac of the day (each piece imports the game again). Durations of the pieces on GitHub were estimates when written.
