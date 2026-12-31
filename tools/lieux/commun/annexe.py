@@ -289,6 +289,9 @@ def annexe(nom, fiche, F, a, principal):
     doc, binaire = principal; k = cle(a); q = _Porte(*passage(nom, a, F)); pre = 'loin-' + k
     enfant = F[a['voisin']]['catalogue'].get('parent') == nom or any(l['avec'] == nom for l in F[a['voisin']]['catalogue'].get('liens', []))
     mailles, textures, mats = [], [], []
+    if a.get('atlas_ici'):                                                        # T1299 : les façades du voisin lues dans l'atlas d'ici, déjà en mémoire (`voisin._atlas_ici`)
+        for t in doc['tex']:
+            if t['nom'] in ('facade', 'facade-m'): o, n = t['o']; b = bytes(binaire[o:o + n]); textures.append({**{k_: v for k_, v in t.items() if k_ != 'o'}, 'data': np.frombuffer(b, 'u1').reshape(t['c'], -1).T.tobytes() if t.get('plans') else b})
     if 'zone' in a:
         VS.raccorder(_Lieu(nom, fiche), mailles, textures, mats, a['voisin'], q, pre, 1 if enfant else -1, {**a, 'sans_bout': nom + ('-' + a['porte'] if a.get('porte') else '')})
         for e in mailles:                                                         # T606 : le sol lointain ne couvre que ce que le sol d'ici lui laisse (`contours`)

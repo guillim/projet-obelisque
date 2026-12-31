@@ -2,7 +2,7 @@
   "//": "Boulevard de Courcelles, de la place Prosper-Goubaux (métro Villiers) à la rotonde du parc Monceau (docs/details-monceau.md). Troisième morceau de la liaison Clichy – Étoile. `repere` : l'axe du boulevard est l'axe y, la porte l'origine, x > 0 du côté du 17e, le parc à x < 0. Enfant de `villiers`.",
   "rang": 67,
   "paquet": {
-    "version": 1,
+    "version": 2,
     "constructeur": "monceau",
     "releve": {
       "bbox": [
@@ -33,7 +33,7 @@
         -62,
         62,
         -12,
-        530
+        505
       ],
       "etages_max": 7,
       "barrieres_basses": true,
@@ -155,7 +155,7 @@
           -17.75,
           9.6,
           17.75,
-          486
+          484
         ],
         [
           -40.2,
@@ -210,10 +210,17 @@
           461
         ],
         [
-          14,
+          12.5,
           461,
           21.6,
           486
+        ],
+        [
+          -20.2,
+          463.6,
+          15.2,
+          486.6,
+          7.75
         ]
       ],
       "bordures_depuis": [
@@ -717,8 +724,8 @@
           ],
           [
             -5.7,
-            226,
-            392,
+            229.5,
+            393.5,
             -1
           ],
           [
@@ -772,8 +779,8 @@
               478.6
             ],
             [
-              -27.4,
-              530
+              -21.56,
+              479.47
             ]
           ]
         ],
@@ -841,8 +848,8 @@
               481
             ],
             [
-              -29.5,
-              528
+              -27.0,
+              498
             ],
             3.0
           ],
@@ -852,8 +859,8 @@
               470
             ],
             [
-              -44,
-              528
+              -42.5,
+              503
             ],
             7.0
           ],
@@ -1379,8 +1386,51 @@
           -1037.8,
           1445.24,
           126.18
+        ],
+        [
+          -1643.93,
+          989.91,
+          -1523.93,
+          1109.91,
+          133.93
         ]
-      ]
+      ],
+      "voisin": {
+        "nom": "courcelles",
+        "zone": [
+          -62,
+          0,
+          62,
+          420
+        ],
+        "sol": [
+          -18,
+          7,
+          18,
+          300
+        ],
+        "pixels": 700,
+        "yeux": [
+          2,
+          70,
+          16
+        ],
+        "barriere": [
+          -18.0,
+          17.4,
+          0.6
+        ],
+        "large": 18,
+        "fondre": {
+          "z-mur-ombre": "z-mur-dos"
+        },
+        "fond_reel": true,
+        "atlas_ici": true,
+        "troncs": [
+          "platanes"
+        ],
+        "portee_arbres": 90
+      }
     }
   },
   "catalogue": {
@@ -1401,9 +1451,9 @@
         36.18
       ],
       [
-        -1351.316,
-        1234.458,
-        238.2,
+        -1350.509,
+        1235.048,
+        237.2,
         17.75,
         36.18
       ],
@@ -1464,11 +1514,18 @@
         36.18
       ],
       [
-        -1544.001,
-        1115.589,
+        -1543.558,
+        1114.984,
         12.5,
-        3.8,
+        4.55,
         36.18
+      ],
+      [
+        -1533.309,
+        1098.259,
+        11.5,
+        17.7,
+        43.93
       ]
     ],
     "carte": {
