@@ -40,8 +40,11 @@ const VUES = {
   // T1270 : l'immeuble de la porte vu du trottoir d'en face, l'angle au soleil, le trottoir nord longé
   opera: { 'facades-porte': [211.4, 1064.6, 104.2], 'facades-soleil': [430, 1090, 14], 'facades-trottoir': [186.2, 1078.8, 22.6], 'magasins-face': [372, 1125, 100], 'magasins-longs': [350, 1119, 40] },
   // T1170 : `bornes` et `lisse`, là où les bornes à lisse et les lanternes sur pied remplissent l'image
-  garnier: { bornes: [428.9, 1065.8, -166], lisse: [466.5, 981.6, -76], candelabre: [434.3, 1080.6, 275], feu: [456, 939, 300], carrefour: [458, 942, 250] },
-  fayette: { 'rue-436': [436, 1152, 47], 'rue-470': [470, 1190, 227] },
+  garnier: { bornes: [428.9, 1065.8, -166], lisse: [466.5, 981.6, -76], candelabre: [434.3, 1080.6, 275], feu: [456, 939, 300], carrefour: [458, 942, 250],
+    // T1291 : les façades salies : la porte d'`opera` dans les deux sens, l'est de la rue Halévy au soleil, l'ouest de la rue Scribe à l'ombre
+    'facades-porte': [297.5, 1067, -75.8], 'facades-soleil': [458, 960, 80], 'facades-ombre': [318, 960, 130] },
+  // T1291 : la porte d'`opera`, et le front sud au soleil longé de près
+  fayette: { 'rue-436': [436, 1152, 47], 'rue-470': [470, 1190, 227], 'facades-porte': [410, 1128, 75], 'facades-soleil': [560, 1287, 20] },
   // T930 : la foire des Tuileries, boucle arrêtée et horloge fixée (`jouer`). `manege` : 0 la roue après `pas` pas, 1 les autos (la mienne
   // posée en `auto` = [x, y, cap en rad]), 2 le grand huit à `s` m de voie. Sans `manege` : à pied dans l'allée.
   tuileries: {

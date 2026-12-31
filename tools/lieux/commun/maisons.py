@@ -125,9 +125,10 @@ class Maisons(FC.Facades):
         sur les fronts qu'on longe : croisées de l'atlas dans les refends, une porte d'immeuble ; renfoncées de 27 cm si `relief` est 2, posées sur le mur sinon."""
         P, H, L, D = self.P, FC.H_PLAT, sb - sa, (-G[0], -G[1], 0); w = L / n; creux = relief >= 2; pc = FC.PIERRE_C
         def face(a, b, z0, z1, pr, u0, u1, v0, v1): m.face([p(a, pr, z0), p(b, pr, z0), p(b, pr, z1), p(a, pr, z1)], N, uv=[(u / AL, v / AH) for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))])
+        rang = lambda z: Z_PIED if self.salete and z == 0 else Z_REFEND               # T1291 : le premier rang éclaboussé, comme `pile` de `front`
         def mur(a, b, z0, z1):
             k = max(1, math.ceil((b - a) / 9.0)); q = max(1, round((z1 - z0) / 1.25)); e = (z1 - z0) / q
-            if b - a > 0.02 and z1 - z0 > 0.02: [face(u, u + (b - a) / k, z0 + e * j, z0 + e * (j + 1), 0.0, u % 11, u % 11 + (b - a) / k, Z_REFEND + 0.01, Z_REFEND + min(1.29, e)) for u in (a + (b - a) * i / k for i in range(k)) for j in range(q)]
+            if b - a > 0.02 and z1 - z0 > 0.02: [face(u, u + (b - a) / k, z0 + e * j, z0 + e * (j + 1), 0.0, u % 11, u % 11 + (b - a) / k, rang(z0 + j) + 0.01, rang(z0 + j) + min(1.29, e)) for u in (a + (b - a) * i / k for i in range(k)) for j in range(q)]
         def baie(u, v, z0, z1, u0, u1, v0, v1):
             face(u, v, z0, z1, -self.creux if creux else 0.03, u0, u1, v0, v1)
             if not creux: return
@@ -271,9 +272,10 @@ class Maisons(FC.Facades):
             haut = rdc - 0.72
             if genre != 'm': bande(haut, rdc, 3.56, A.RDC); boite(P, sa, sb, rdc - 0.2, rdc, 0.12, pc, 'bj')
             socles = []                                                            # T785 (`cadres_rdc`) : un soubassement continu sous les croisées, coupé aux portes
+            rang = lambda z: Z_PIED if self.salete and z == 0 else Z_REFEND           # T1270 : le premier rang du mur est éclaboussé ; T1291 : sous les croisées, les baies et les arcades aussi
             def pile(a, b):
                 if b - a < 0.02: return
-                for za in np.arange(0, haut, 1.3): zb = min(haut, za + 1.3); zr = Z_PIED if self.salete and za == 0 else Z_REFEND; pan(a, b, za, zb, a % 11, a % 11 + b - a, zr + 0.01, zr + (zb - za) - 0.01)
+                for za in np.arange(0, haut, 1.3): zb = min(haut, za + 1.3); zr = rang(za); pan(a, b, za, zb, a % 11, a % 11 + b - a, zr + 0.01, zr + (zb - za) - 0.01)
                 if not self.cadres: boite(P, a, b, 0, 0.5, 0.06, tuple(int(v * 0.88) for v in pi), 'h')
                 elif socles and a - socles[-1][1] < 1.17: socles[-1][1] = b
                 else: socles.append([a, b])
@@ -288,14 +290,14 @@ class Maisons(FC.Facades):
             def bureau(deb, sc, dl):
                 """T651 (`rdc_sobre`) : baie de bureaux : glace sombre sur allège, cadre de métal gris, ni bandeau ni enseigne."""
                 u, v = sc - dl, sc + dl; zb, zt = 0.75, haut - 0.45; pile(deb, u)
-                for za, zc in ((0.0, zb), (zt, haut)): pan(u, v, za, zc, u % 11, u % 11 + v - u, Z_REFEND + 0.01, Z_REFEND + min(1.29, zc - za))
+                for za, zc in ((0.0, zb), (zt, haut)): pan(u, v, za, zc, u % 11, u % 11 + v - u, rang(za) + 0.01, rang(za) + min(1.29, zc - za))
                 F.plan([p(u, -self.creux, zb), p(v, -self.creux, zb), p(v, -self.creux, zt), p(u, -self.creux, zt)], (52, 58, 66), N, 0.9 + 0.1 * (int(sc * 7) % 3)); tableaux(P, u, v, zb, zt, self.creux, pc)
                 for a_, b_, c_, d_ in ((sc - 0.03, sc + 0.03, zb, zt), (u, v, zt - 0.62, zt - 0.56), (u, u + 0.05, zb, zt), (v - 0.05, v, zb, zt), (u, v, zb, zb + 0.06)): F.plan([p(a_, -0.24, c_), p(b_, -0.24, c_), p(b_, -0.24, d_), p(a_, -0.24, d_)], (120, 124, 128), N)
                 return v
             def croisee_rdc(deb, sc, q):
                 """T651 (`rdc_sobre`) : une croisée de l'atlas dans les refends, sur son appui."""
                 u, v = sc - 0.58, sc + 0.58; q *= L_CROISEE; pile(deb, u)
-                for za, zc in ((0.0, 1.2), (3.2, haut)): pan(u, v, za, zc, u % 11, u % 11 + v - u, Z_REFEND + 0.01, Z_REFEND + min(1.29, zc - za))
+                for za, zc in ((0.0, 1.2), (3.2, haut)): pan(u, v, za, zc, u % 11, u % 11 + v - u, rang(za) + 0.01, rang(za) + min(1.29, zc - za))
                 face([(u, 1.2), (v, 1.2), (v, 3.2), (u, 3.2)], [(q + 0.02, Z_CROISEE + 0.01), (q + L_CROISEE - 0.02, Z_CROISEE + 0.01), (q + L_CROISEE - 0.02, Z_CROISEE + 1.99), (q + 0.02, Z_CROISEE + 1.99)], -self.creux); tableaux(P, u, v, 1.2, 3.2, self.creux, pc, 0.07 if self.cadres else 0.0); cadre(u, v, 1.2, 3.2); boite(relief_bas(), u - 0.1, v + 0.1, 1.06, 1.2, 0.12, pc, 'h' if self.cadres else 'bj')
                 return v
             b, deb = (n, sb) if genre == 'm' else (0, sa); prises = [v for v in self.vitrines if v[0] < sb - 0.3 and v[1] > sa + 0.3]
@@ -316,7 +318,7 @@ class Maisons(FC.Facades):
                 if self.verre: boite(P, sa, sb, rdc, rdc + 0.22, 0.3, pc, 'bhj'); boite(P, sa, sb, haut - 0.08, haut + 0.1, 0.1, pc, 'bj')      # T622 : corniche et bandeau de l'étage des arcades
                 for j in range(na):
                     sc = sa + (j + 0.5) * wa_; pile(deb, sc - ray); dq = ray / 2 if self.verre and j % 3 == 1 else 0.0      # T622 : une porte dans une arcade sur trois, l'allège s'y ouvre
-                    for a_, b_ in ((sc - ray, sc - dq), (sc + dq, sc + ray)) if dq else ((sc - ray, sc + ray),): pan(a_, b_, 0, za, a_ % 9, a_ % 9 + b_ - a_, Z_REFEND + 0.01, Z_REFEND + za); P.plan([p(a_, -0.4, za), p(b_, -0.4, za), p(b_, 0, za), p(a_, 0, za)], pc, (0, 0, 1))
+                    for a_, b_ in ((sc - ray, sc - dq), (sc + dq, sc + ray)) if dq else ((sc - ray, sc + ray),): pan(a_, b_, 0, za, a_ % 9, a_ % 9 + b_ - a_, rang(0) + 0.01, rang(0) + za); P.plan([p(a_, -0.4, za), p(b_, -0.4, za), p(b_, 0, za), p(a_, 0, za)], pc, (0, 0, 1))
                     cintre(sc, ray, zs, za, haut, lambda z: Z_REFEND + 0.01 + max(0.0, z - zs) * 1.28 / (haut - zs), None, 0.4, pc, n=9)
                     arc = [(sc - ray, za)] + [(sc - math.cos(math.pi * i / 9) * ray, zs + math.sin(math.pi * i / 9) * ray) for i in range(10)] + [(sc + ray, za)]
                     if self.verre:
@@ -350,7 +352,7 @@ class Maisons(FC.Facades):
                 elif self.sobre and not self.cadres and genre != 'c' and (im + graine) % 3 == 1: deb = bureau(deb, sc, w / 2 - 0.45)
                 elif genre == 'c' or self.sobre:
                     u, v = sc - 0.58, sc + 0.58; pile(deb, u); q = (b * 5 + im) % 17 * L_CROISEE; deb = v
-                    for za, zb in ((0.0, 1.2), (3.2, haut)): pan(u, v, za, zb, u % 11, u % 11 + v - u, Z_REFEND + 0.01, Z_REFEND + min(1.29, zb - za))
+                    for za, zb in ((0.0, 1.2), (3.2, haut)): pan(u, v, za, zb, u % 11, u % 11 + v - u, rang(za) + 0.01, rang(za) + min(1.29, zb - za))
                     face([(u, 1.2), (v, 1.2), (v, 3.2), (u, 3.2)], [(q + 0.02, Z_CROISEE + 0.01), (q + L_CROISEE - 0.02, Z_CROISEE + 0.01), (q + L_CROISEE - 0.02, Z_CROISEE + 1.99), (q + 0.02, Z_CROISEE + 1.99)], -self.creux); tableaux(P, u, v, 1.2, 3.2, self.creux, pc, 0.07 if self.cadres else 0.0); cadre(u, v, 1.2, 3.2); boite(relief_bas(), u - 0.1, v + 0.1, 1.06, 1.2, 0.12, pc, 'h' if self.cadres else 'bj')
                 else:
                     ds = k * w / 2 - 0.3; pile(deb, sc - ds); z1 = haut - 0.08; nm = max(1, round(2 * ds / 3.3)); [devanture(sc - ds + 2 * ds * j / nm, sc - ds + 2 * ds * (j + 1) / nm, z1, bois, (j == 0, j == nm - 1)) for j in range(nm)]; boite(F, sc - ds - 0.05, sc + ds + 0.05, z1 - 0.03, z1 + 0.09, 0.2, FR.BOIS_V[bois], 'bj')
