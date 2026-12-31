@@ -11943,6 +11943,15 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - **Sous 2 min : pas atteint** (3 min 15). Le plus long lot fait la durée : attente jusqu'à 22 s, mise en place jusqu'à 26 s, essais jusqu'à 172 s, puis 4 s de « Vérifications ». Les machines ne vont pas à la même vitesse : pour 496 s prévues par lot, 304 à 669 s mesurées (rapport médian par fichier de 0,73 à 1,44). Fichiers les plus longs : 86 à 91 s (`chute-avant`, `t1111-mobilier-partout-1`, `file-joueur`). Dix-huit lots au plus tiendraient, sans place pour une autre PR. Pour 90 s d'essais sur la machine la plus lente, il faudrait descendre d'environ 6950 à 4000 s de fichiers (calcul) et couper les fichiers de plus de 60 s (B1627).
 - **Non vérifié** : un vrai passage de PR (choix d'essais sur 16 lots, plusieurs PR à la fois), le travail `durees` après la fusion. Vitest entier local et essais de rendu non lancés.
 
+## T1205 : un lot dont le choix des essais échoue rougit (31 décembre)
+
+- **Défaut (B1629, lu dans le code, jamais observé).** Chaque lot d'une PR choisit seul les essais ; `selection()` rendait « tout » à la moindre erreur. Un raté dans un seul lot lui faisait partager une autre liste que les quinze autres.
+- **Fait.** `selectionDuLot` (`selection.mjs`) : deux reprises (1 puis 2 s), puis une erreur ; `check.mjs` avec `--lot` et `--selection` sort en code 1 avant vitest. `selection()` (une seule machine, `node test/selection.mjs`) lance toujours tout.
+- **Les « tout » voulus** de `choisir()` ne dépendent que du contenu des arbres comparés. « Aucun changement lu » demande un `git diff` réussi et vide : un échec ou un arrêt de Git lève une exception (`execFileSync`).
+- **Autres replis relus** (`check.mjs`, `lots.mjs`) : rien à corriger. `lireDurees` : un fichier illisible à la lecture lève ; le `catch` ne couvre qu'un contenu invalide, le même pour tous les lots (l'archive abîmée fait échouer `unzip`, donc reprises puis arrêt). Le `catch` de `git` dans `check.mjs` ne sert qu'à l'empreinte de `--resume`.
+- **Vérifié.** `selection`, `lots`, `outils-essais`, `garde-base` : 122 essais verts ; les trois nouveaux rougissent sans la reprise et l'arrêt, celui de la commande aussi sans le seul branchement de `check.mjs`. Lot avec `--selection=pas-une-base` : rouge en 3,3 s, sans vitest. Types et `docs.mjs` verts.
+- **Non vérifié** : un raté passager réel sur GitHub ; vitest entier (GitHub) et essais de rendu non lancés.
+
 ## T1240 : relief par lieu, repris de la PR 308 (31 décembre)
 
 - **Origine** : idée, format de grille et premier code d'OrqueStoique21 (T630, commit `35c96244c`, PR 308). Repris à la main sur `main`, sans fusion. Rien du commit suivant (T631 : métro, grille du marcheur lointain) ni de la spécification du quartier.

@@ -223,22 +223,40 @@ export function choisir(changes, essais, avant = essais) {
 
 const git = (...a) => execFileSync('git', a, { cwd: RACINE, encoding: 'utf8', maxBuffer: 1e9 }).split('\0').filter(Boolean);
 export const suivis = () => git('ls-files', '-z').filter(f => fs.existsSync(path.join(RACINE, f))).sort();
-/** Le choix pour HEAD contre `base`. Une erreur (base absente, fichier illisible) lance tout. */
+/** Le choix pour HEAD contre `base` ; une erreur (base absente, fichier illisible) est levée. */
+function calculer(base, fichiers) {
+  const d = git('diff', '--name-status', '--no-renames', '-z', base, 'HEAD', '--');
+  const changes = [];
+  for (let i = 0; i < d.length; i += 2) changes.push({ etat: d[i], fichier: d[i + 1] });
+  const partis = changes.filter(c => c.etat === 'D').map(c => c.fichier), la = new Set(fichiers);
+  const essais = graphe(fichiers), avant = partis.length ? graphe([...fichiers, ...partis].sort(), f => (la.has(f) ? lireFichier(f) : '')) : essais;
+  for (const c of changes.filter(x => x.etat === 'M' && CATALOGUE.test(x.fichier))) {
+    const paquets = versionsSeules(c.fichier, execFileSync('git', ['show', `${base}:${c.fichier}`], { cwd: RACINE, encoding: 'utf8', maxBuffer: 1e9 }), lireFichier(c.fichier));
+    if (paquets) c.paquets = paquets;
+  }
+  return choisir(changes, essais, avant);
+}
+
+/** Le choix sur une seule machine (le Mac) : dans le doute, une erreur lance tout. */
 export function selection(base) {
   const fichiers = suivis();
   try {
-    const d = git('diff', '--name-status', '--no-renames', '-z', base, 'HEAD', '--');
-    const changes = [];
-    for (let i = 0; i < d.length; i += 2) changes.push({ etat: d[i], fichier: d[i + 1] });
-    const partis = changes.filter(c => c.etat === 'D').map(c => c.fichier), la = new Set(fichiers);
-    const essais = graphe(fichiers), avant = partis.length ? graphe([...fichiers, ...partis].sort(), f => (la.has(f) ? lireFichier(f) : '')) : essais;
-    for (const c of changes.filter(x => x.etat === 'M' && CATALOGUE.test(x.fichier))) {
-      const paquets = versionsSeules(c.fichier, execFileSync('git', ['show', `${base}:${c.fichier}`], { cwd: RACINE, encoding: 'utf8', maxBuffer: 1e9 }), lireFichier(c.fichier));
-      if (paquets) c.paquets = paquets;
-    }
-    return choisir(changes, essais, avant);
+    return calculer(base, fichiers);
   } catch (e) {
     return { tout: true, raison: `choix impossible : ${String(e.message).split('\n')[0]}`, essais: fichiers.filter(f => ESSAI.test(f)) };
+  }
+}
+
+/** T1205 : le choix d'un lot. Les seize lots d'un passage le font chacun de leur côté : un lot qui lancerait « tout » seul partagerait une
+ * autre liste que les autres, et un essai pourrait ne tourner nulle part. Après quelques reprises (un raté passager de Git), il échoue. */
+export async function selectionDuLot(base, { essayer = b => calculer(b, suivis()), pauses = [1000, 2000] } = {}) {
+  for (let k = 0; ; k++) {
+    try {
+      return essayer(base);
+    } catch (e) {
+      if (k >= pauses.length) throw new Error(`choix des essais impossible (${String(e.message).split('\n')[0]}) : le lot s'arrête plutôt que de partager seul, à relancer`);
+      await new Promise(r => setTimeout(r, pauses[k]));
+    }
   }
 }
 
