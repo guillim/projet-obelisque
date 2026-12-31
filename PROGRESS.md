@@ -11906,3 +11906,13 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - **Restent au-dessus de 60 s, estimés.** `t1111-mobilier-partout-1` et `-2` (environ 77 et 71 s : chaque marche est une boucle sur toutes les zones aux compteurs cumulés, 9,6 et 7,3 s ici, plus 2 s de préparation ; B1627) ; `sosies` (80 s : une simulation lue deux fois, `describe.skipIf`), `chute-avant` (67 s : un essai de 9,5 s), `alloc-festival` (65 s : un seul essai, mesure d'allocations) : non touchés. `t1084-bassins` : 11,4 s ici, environ 60 s (B1627).
 - **Limites.** Les durées GitHub des morceaux dans `durees-essais.json` sont des parts estimées de la durée d'avant, pas des mesures : le premier passage de `main` les refait (T1200). Le premier essai d'une tranche part d'un état neuf au lieu de celui laissé par l'essai d'avant : aucun écart d'état ni d'`expect` ici, sur une passe par morceau. Le total de CPU monte de 1 à 9 s par fichier coupé (le jeu est importé dans chaque morceau). `shared/gp-enligne.ts` cite l'ancien nom (B1626).
 - **Non lancé** : vitest entier, `--fast`, essais de rendu.
+
+## T1226 : pigeons de la place redessinés (31 décembre)
+
+- Avant : 24 triangles à facettes, 50 cm de long, ventre à 4,8 cm du sol sans pattes ni ombre, instance étirée × 2,7 en vol, saut de place au départ et à la pose.
+- `client/src/pigeons-dessin.ts` : corps tendu sur 13 sections (7 au loin), deux poses par sommet (`position`, `aVol`), quatre nombres par oiseau (`aVie` : ailes ouvertes, angle, coup de bec, plumage + foulée). `densite.ts` ne garde que les volées et le tri par le champ de vue ; `shared/pigeons.ts` n'a pas changé.
+- Deux maillages, un matériau : détaillé sous 13 m, rendu au léger au-delà de 15,5 m ; de 40 à 50 m l'oiseau rapetisse jusqu'à rien (il disparaissait d'un coup).
+- Ombre : tuile `OMBRE` de `contact.ts`, réunie aux autres (aucun appel de plus) ; elle s'éloigne et fond quand l'oiseau monte.
+- Mesuré sur deux constructions, 844 × 390 : départ 114 appels avant et après ; près d'une volée de 12, 36 et 36. Le joueur tiré au hasard diffère d'une construction à l'autre, donc les triangles se comparent par oiseau : départ + 900, près d'une volée + 3 408. Page 4 999 019 → 5 005 325 octets (compressée par gzip : + 3,4 Ko environ).
+- Plus grand écart d'une image à l'autre pendant un envol, à 120 Hz : 0,077 m et 0,104 rad. Essai vérifié en échec sans la marge de bascule, sans le fondu au loin, avec l'étirement, avec les ailes ouvertes d'un coup et avec le saut de départ.
+- Non fait : temps d'image, essais de rendu, tout le vitest, iPhone.

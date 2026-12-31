@@ -20,7 +20,7 @@ What is underfoot on the square. Its light, sheen, puddle reflections, the singl
 - **In the ground shader, no texture read added:** the pixel size is measured once (`fwD`, `lfD`) and shared by the distance fades; small debris (B117; `DEBRIS`: at most one per 0.6 m cell, an ellipse filtered to the pixel size, nothing computed beyond 8.5 cm per pixel); hairline cracks (`FISSURE`). Any line added there is paid on most of the screen: count operations, recommend a frame-time measurement.
 - **The ground beyond 8 m (T399; `decor/sol-vivant.ts`, `decor/sol-depots.ts`, `decor/sol-humide.ts`):** leaf drifts, litter, loose setts, drain grates, wet gutters and 38 hand-placed puddles; **pure decoration, nothing enters `STATICS` or `props`**, same draw on every phone. One mesh, one material, one draw call; only the index changes, when the player or the camera has moved 3 m or turned 0.22 rad (the camera's own place counts: teleport). **Always fade before removal, with more margin than the 3 m step** (small volumes shrink 19–27 m, leave at 30; drifts thin 56–76 m, leave at 79; water to 130). Leaf edges come from an antialiased coverage, not a threshold on the rank (stair-steps that flickered). Christmas: the same mesh draws snow drifts and shoe prints with the ice formula of `GLACE_SOL` (`neige.ts`): **change one, change the other.**
 - **Drawn ground and standing height (T146, closes B302, B280).** The renderer stands soles and wheels at `groundAt` (0 on roadway and plaza, `SLAB_H` 0.10 m on island, blocks, pavements, refuges), smoothed by `groundSmooth`; **whatever a wheel or a sole can reach is drawn at that height.** Blob-shadow quads lie 3 cm above their ground (not a surface); kerb tops 2 cm above the slab (`KERB_H`). Street furniture placed along a balustrade keeps 0.95 m from it (`PASSAGE`, T178).
-- **West gardens (T46):** two vertex-coloured meshes built in the deferred jobs, drawn before the far ground. Pigeons: one instanced mesh, flocks within 50 m and in view. No kiosk: none exists on the real square (T16 D-3 stands).
+- **West gardens (T46):** two vertex-coloured meshes built in the deferred jobs, drawn before the far ground. Pigeons (T1226, `pigeons-dessin.ts`): two instanced meshes, one material; 306 triangles under 13 m (kept to 15.5 m), 82 beyond, shrinking to nothing from 40 to 50 m; shadow = a `contact.ts` patch. Every vertex carries a standing and a flying pose, the vertex shader blends them: never stretch the instance. No kiosk: none exists on the real square (T16 D-3 stands).
 
 ## Limits
 
@@ -40,7 +40,8 @@ What is underfoot on the square. Its light, sheen, puddle reflections, the singl
 - `decor/sol.ts` (ground mesh and shader, kerbs, far ground)
 - `marks.ts` (kerbs, manhole covers, gutters, tactile strips; the road paint left it in T163)
 - `decor/peinture.ts` (T163: road paint as one mesh of ribbons over the ground, its coverage filter, wear and material; built by `sols`)
-- `densite.ts` (T39: ground wear painting, pigeons; the scooters moved to `jeu/trottinettes.ts` with T326, `docs/domaines/jeu/montures.md`)
+- `pigeons-dessin.ts` (T1226: the birds, their shader, walk and flight)
+- `densite.ts` (T39: ground wear painting, pigeon flocks; the scooters moved to `jeu/trottinettes.ts` with T326, `docs/domaines/jeu/montures.md`)
 - `sol-vie.ts` (T46: slab tints, gutters, stains and cracks painted into the ground bake; west gardens and their tree shadows)
 - T399: `decor/sol-humide.ts` (puddle list, damp outline, shared noise), `decor/sol-depots.ts` (pure: what lies where, geometry), `decor/sol-vivant.ts` (leaf tile, material, water reflection, index choice).
 
@@ -51,6 +52,7 @@ One line per test; what each proves in full: `histoire/sol.md`, "Checks".
 - `node test/sol.mjs` (ground close-ups)
 - `node test/t81.mjs [--base=<reference index.html>] [--page=<index.html>]` (T81, deep step `t81`: eight views at the owner's phone size, same player on both sides, `qa/t81/`; lamp shadow edge seen from above against a straight line and beads along it) …
 - `sol.test.ts` in vitest (T291: no per-small-slab tint left in the shader, four sines where five were, no tint per large slab since T370, joint range read from `GRANDE_DALLE`; T115: the ground coordinates are derived once for all the fades) …
+- `pigeons-dessin.test.ts` in vitest (T1226: triangle budgets, feet at 0, same silhouette near and far, beak reaches the ground, ± 0.2 m around each switch, a whole flight at 120 Hz without a jump or a stretch)
 - `densite.test.ts` in vitest (T115, B191: no speck on the roadway or off the map; within 1.5 m of a stopping point more than 8 times the share the even draw gives there, measured on the same square (15 times measured; exactly 1 by construction without the gathering)) …
 - `hauteur-sol.test.ts` in vitest (T146: the raised slab tops as the ground mesh merges them, against `groundAt` on a 1 m grid of the play area, trench left out; the south) … Also: `sud.ts`, `palais.ts`, `bords.ts`.
 - `peinture-mondes.test.ts` in vitest (T183: the real paint mesh and coins in a scene, the real switches: the paint is hidden in the Christmas world and back after it, twice; the coins' glow is 0.62 by day, 1.5 at night) … Also: `peinture.test.ts`.
