@@ -12385,6 +12385,19 @@ Surface pour T1284, coûts et limites : `docs/domaines/jeu/arc.md`, « Drawing �
 - **Écart au plan** : prises en un seul maillage fusionné, pas instancié (trois formes, aucun programme d'instances en plus).
 - **Non fait** : sons non écoutés, temps d'image non mesuré, vitest entier et essais de rendu non lancés, aucun téléphone.
 
+## T1284 : le jeu de l'Arc branché et joué
+
+Étapes, sorties, caméras, réseau : `docs/domaines/jeu/arc.md`, « Interface » et « Checks ».
+
+- **Règle** : seule la portée du présentoir change (2 à 2,6 m : à côté du sac, le bouton manquait). La montée prend 26,5 à 27,9 s à un joueur scripté qui saute quand le halo paraît.
+- **Joué dans le navigateur** (844 × 390, rendu logiciel, sans serveur, par script : touches de direction pour le stick, pointeur simulé sur les vrais boutons) : montée, terrasse, S'ÉQUIPER, SAUTER, OUVRIR à 7,4, 6,6, 4,9, 4,5 et 4,4 m, carte, REMONTER, DESCENDRE par l'escalier, ouverture à 3,2 m (TROP TARD), souffle vide deux fois (chute au sol, glissade jusqu'au piédestal), carte ouverte et page cachée 20 s sur la paroi. Le personnage est placé près de l'Arc au départ. Aucune erreur de script ; quatre 404 au chargement de la page d'essai, non recherchés.
+- **Trouvé en jouant** : une clé de texte absente arrêtait le jeu au souffle vide (l'essai lit désormais les vrais textes, le type refuse une clé inconnue) ; caméra : 2,35 m d'un coup à ESCALADER (0,15 au plus), 1 m au rétablissement et 0,54 à la terrasse (0,18) ; voile hors de l'image à l'ouverture ; altimètre et carte arrondis autrement ; sac porté accordé à l'orange du présentoir.
+- **Seuils de hauteur** (5,5, 12, 42 m) : franchis une fois en montant, une fois en descendant, marge comprise.
+- **Essai** `arc-vue` (40) : partie par les boutons, record, quatre familles de sortie à huit moments, 40 parties au hasard ; chaque garde retirée le fait échouer. Les sauts de caméra ne sont tenus par aucun essai, seulement mesurés.
+- **Temps d'image** contre 969f35f3d, rendu logiciel. Six paires : pied de l'Arc -2,4 %, face à l'Arc +3,7 %, avenue George-V -3,3 % (page réduite à `georgev` et `etoile`, B1679) ; place, `oeil-ile` +6,2 % et `depart` +11,5 %, au-dessus de la limite, donc repris à 16 paires : +1,1 % et -0,5 % (témoin, l'ancienne page contre elle-même : -0,2 %).
+- **Page** : 5 157,05 à 5 245,54 ko (+88,5 ; gzip +40,1), T1281 à T1284 réunis.
+- **Non fait** : partie avec un serveur et un second joueur, vitest entier, essais de rendu, sons écoutés, iPhone.
+
 ## T1283 : la terrasse de l'Arc et Paris vu d'en haut (31 décembre)
 
 - **Livré** : `etoile` v13 ; terrasse, présentoir, édicule, manche à air, saillies fermées, toits, avenues prolongées, îlots et repères de l'horizon. Détail : `docs/lieux/etoile.md`, section T1283. Moteur : champ `haut` (`docs/lieux/moteur.md`), conduit par la seule hauteur de la caméra.

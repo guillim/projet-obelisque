@@ -34,7 +34,7 @@ describe('la hauteur', () => {
   });
   it('l’étape voyage à la place de `cp`, bornée ; une page d’avant (sans `ar`) garde sa ligne courte', async () => {
     for (const k of [1, 2, 3, 4]) { await s.avance(1000); await st(a, PX, ARC.y, 0, { fy: 20, ar: k }); const l = await ligne(a); expect(l.length).toBe(15); expect(l.slice(11)).toEqual([0, 0, 0, k]); }
-    await st(a, PX, ARC.y, 0, { fy: 20, ar: 99 }); expect((await ligne(a))[14]).toBe(ETAPE_ARC.voile);
+    await st(a, PX, ARC.y, 0, { fy: 20, ar: 99 }); expect((await ligne(a))[14]).toBe(ETAPE_ARC.boule);
     for (const ar of [undefined, 'x', null, -3]) { await st(a, PX, ARC.y, 0, { fy: 0, ar }); expect((await ligne(a)).length).toBe(11); }
   });
   it('la trame binaire rend la ligne telle quelle, à l’allongement comme au retour', () => {

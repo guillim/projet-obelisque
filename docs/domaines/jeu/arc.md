@@ -43,12 +43,19 @@ Owner, 31 Dec: on foot at the foot of the Arc, climb it as in a climbing video g
 
 **Holes closed (T1283, pack `etoile` v13):** tops of the four pedestals (5.9), of the impost (22.25), of the architrave (34.9), of the cornice (40.75 to 41) and of the crown moulding (49.0), drawn above a camera height of 5.5 m. The terrace, the roofs and the city show by themselves with the camera's height (`haut`, `docs/lieux/moteur.md`): the game calls nothing.
 
-Drawing (T1282) reads plain numbers, never the rule: see "Drawing" below. T1284 fills them.
+Drawing (T1282) reads plain numbers, never the rule: see "Drawing" below. `arc-vue.ts` fills them.
+
+**In the client (T1284).** `jeu/arc.ts`: pure steps `non`, `grimpe`, `terrasse`, `equipe`, `saut`, `pose`, `note`, `fondu`. `jeu/arc-vue.ts`: buttons, cameras, gauge, altimeter, card, sounds, my place at each step (no walker collision up there). While the game holds, the player is sheltered and locked (`setAbri`, `setVerrou`), and the coins, the rides and the vehicle button are off.
+- **Every way out ends in `sortir()`**, on the ground, outside the stone, buttons back: LÂCHER or a fall (the ordinary fall of the game, away from the wall), DESCENDRE on a ledge or at the stairs, QUITTER, map teleport (`quitterArc` in `teleport.ts`), moved more than 3 m by someone else, no longer on foot, laid down or caught in spite of the shelter.
+- **Page hidden** during the run-up or the fall: back at the edge, bag on, nothing lost. On the wall and on the terrace the game waits.
+- **Cameras:** `filmer()`, relative to the body. It rises with the climber at the last pull-up and slows for the change to the terrace one (0.18 m a frame at most there, 0.54 before). The height thresholds of the pack (5.5, 12, 42 m) are each crossed once going up and once coming down. The entry starts from the last picture before the button (the ordinary camera, pushed by the wall, would otherwise step back 2.3 m in one frame); 0.45 s back to the ordinary camera on leaving. Fall: +12° of field.
+- **Map opened, tab asleep or server lost on the wall:** the climb waits or goes on, same hold, buttons there; the bag stays on its stand after S'ÉQUIPER, the one worn has its orange.
+- **Phones play in landscape** (`#rotate` covers portrait): the portrait branches exist, nobody sees them on a phone.
 
 **Seen by the others:** height rides on `fy`; the server clamps it to `H_PIEDS_MAX`, so it lets 52 m through on the Arc's footprint plus 60 m around it only (T1281). One optional field, `st.ar` (`ETAPE_ARC`: 1 climb, 2 terrace, 3 fall, 4 canopy), carries the step; the server returns it in the snapshot in the place of `cp`, which nobody reads for a walker, so nothing grows for anyone else and `PROTO` does not move.
 - **Old page:** sends no `ar`, stays on the ground; it draws a player of the Arc as an ordinary walker at the right height. **Old server:** ignores `ar`, clamps the height to 2.3 m; the others see a walker at the foot of the wall.
 - **Nobody on the ground touches a player of the Arc, nor the other way round** (punch, kick, hug, takedown, car, traffic, tag): the server refuses as soon as `ar` is not 0, so from the first hold. Between two players on the terrace only the tag game works.
-- **T1284 must:** send `ar` and `fy` while the game runs (`jeu/reseau.ts`), read the step in `r.cp` when `r.m` is 0; keep `meBody.fly.alt` at the player's height and `sur` at 0 (the local rules of punch, takedown and cars read them), and never lay the body down up there.
+- **Wired (T1284):** `jeu/pas.ts` sends `ar` and `fy`; `jeu/rendu.ts` reads the step in `r.cp` when `r.m` is 0; `meBody.fly.alt` holds the player's height and `sur` is 0, so punch, takedown and cars leave the player alone. Only the first three remote jumpers get a bag and canopy; no step received: an ordinary walker.
 
 ## Drawing
 
@@ -79,18 +86,20 @@ Metres, radians, seconds. **Two height references:** in `VueArc`, heights (`main
 ## Limits
 
 - If the groups of the Arc are redrawn, `arc-relief.ts` must be redone: the mesh check fails first.
-- The rule's timings come from robots; nobody has played it yet.
-- T1282: poses judged on still sheets of a bare wall, not in motion in the game. Sounds not heard, no phone, frame time not measured. In the landing roll the seated frame floats slightly above the ground.
+- Played by a script through the real buttons, in a browser, at 844 × 390 (T1284): nobody has held it in the hand, no phone.
+- Sounds not heard, no phone. In the landing roll the seated frame floats slightly above the ground.
 - The lines vanish when the jumper rolls or is under the cloth; the canopy does not collide with trees or walls.
 
 ## Files
 
 - In `shared/`: `arc.ts` (rule), `arc-relief.ts` (relief depth of the four groups, 29 × 53 values each, generated from `tools/lieux/commun/figures/arc-etoile-groupes.png`), `server/index.ts` (`st`, `low`, `chatSepare`), `client/src/net.ts` (the step is not interpolated).
+- In `client/src/jeu/`: `arc.ts` (steps), `arc-vue.ts` (everything shown), `actions/arc.ts` (its button).
 - `grimpeur.ts` (climber and jumper, in `client/src/personnages/`), `arc-objets.ts` (bag, canopy, cloth, holds, in `client/src/jeu/`), `audio-arc.ts` (sounds).
 
 ## Checks
 
 - `client/test/arc.test.ts` with the robots of `arc-robot.ts`: hands and feet within 8 cm of the mesh of the pack, climbs, falls, limbs without a jump between frames, jumps from the four sides, 30/60/120 images, no allocation, record.
+- `client/test/arc-vue.test.ts` (no browser, the real rule under a fake page): the whole loop by the buttons, record stored and read back, too late and never opened, four families of exits at eight moments, 40 random games.
 - `client/test/arc-serveur.test.ts`: the real server, height and step, every gesture between the ground and the wall.
 - `test/arc-dessin.test.ts` (no browser): hands within 3 cm of reachable holds, out-of-reach targets, a gesture cut by another at 120 Hz, remote steps, lines at the shoulders, calls, no allocation.
 - `test/arc-sons.test.ts` (no browser): wind, heartbeat, loops made once and stopped.

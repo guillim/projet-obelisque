@@ -151,7 +151,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       p.lastMs = now; p.x = x; p.y = y; p.h = num(msg.h, -1e4, 1e4); p.steer = num(msg.steer, -1.2, 1.2); p.tl = num(msg.tl, 0, 1.6); p.z = num(msg.z, 0, 8); p.cz = msg.m === 1 ? num(msg.cz, 0, 2 * LOOP.r + 1) : 0; p.cp = msg.m === 1 ? num(msg.cp, -7, 7) : 0; // sans ballon accordé récemment par le serveur, à pied on ne monte pas plus haut que les gestes d'escalade
       // T1281 : autour de l'Arc seulement, on monte jusqu'à la terrasse ; `ar` dit l'étape (ETAPE_ARC), ailleurs elle est ignorée
       const arc = msg.m !== 1 && presArc(x, y);
-      p.ar = arc ? num(msg.ar, 0, ETAPE_ARC.voile, 0) | 0 : 0;
+      p.ar = arc ? num(msg.ar, 0, ETAPE_ARC.boule, 0) | 0 : 0;
       p.fy = num(msg.fy, 0, arc ? H_ARC : now - p.balT < VOL_MS ? 12 : H_PIEDS_MAX); p.bh = msg.bh === 1 ? 1 : 0;
       if (!p.bh && p.fy === 0) { const k = room.balBy.indexOf(p.id); if (k >= 0 && now > room.bal[k] - (BAL_RESPAWN - 2) * 1000) room.balBy[k] = 0; }   // posé : il ne tient plus de ballon
       p.m = msg.m === 1 && p.car >= 0 ? 1 : 0; if (p.m === 1) p.vol = now;
