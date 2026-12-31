@@ -1,14 +1,21 @@
 // T1260 : la caméra à pied suit l'allure (src/jeu/allure-vue.ts, `cadrePied` de src/tuning.ts) : plus près à l'arrêt, inchangée en marche, un peu plus loin au sprint.
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { ALLURE, AUTOUR, contreVoiture, creerAllure, oublierAllure, pasAllure, type Allure } from '../src/jeu/allure-vue';
+import { ALLURE, AUTOUR, BULLES, contreVoiture, creerAllure, enGeste, oublierAllure, pasAllure, type Allure } from '../src/jeu/allure-vue';
 import { creerRegard, poserRegard, REGARD } from '../src/jeu/regard';
 import { CAM_LARGE, CAM_PRES, CAM_SPRINT, cadreAuto, cadrePied, cam, foot, reculPied } from '../src/tuning';
 import { glisseMur, PRES_MIN } from '../src/zones/camera-mur';
 
 const RENDU = Object.values((import.meta as unknown as { glob: (f: string, o: object) => Record<string, string> }).glob('../src/jeu/rendu.ts', { query: '?raw', import: 'default', eager: true }))[0];
+/** Chemin (m) fait par le héros de chaque essai, tout droit. */
+const chemin = new WeakMap<Allure, number>();
 /** `s` secondes à la vitesse `v` ; rend les valeurs de chaque image. */
-const jouer = (a: Allure, s: number, v: number, { sprint = 0, libre = true, pose = true, court = false, hz = 60 } = {}) => { const k: number[] = []; for (let i = 0; i < Math.round(s * hz); i++) k.push(pasAllure(a, v, sprint, libre, pose, court, 1 / hz)); return k; };
+const jouer = (a: Allure, s: number, v: number, { sprint = 0, libre = true, pose = true, court = false, hz = 60 } = {}) => { const k: number[] = []; let x = chemin.get(a) ?? 0; for (let i = 0; i < Math.round(s * hz); i++) { x += v / hz; k.push(pasAllure(a, x, 0, v, sprint, libre, pose, court, 1 / hz)); } chemin.set(a, x); return k; };
+/** L'expression que `rendu.ts` calcule pour `nom` (jusqu'à `fin`), exécutée avec les valeurs données : le branchement réel, pas une copie. */
+const branche = (debut: string, fin: string, o: Record<string, unknown>): unknown => {
+  const i = RENDU.indexOf(debut); expect(i, debut).toBeGreaterThan(0); expect(RENDU.indexOf(debut, i + 1), debut).toBe(-1);
+  const e = RENDU.slice(i + debut.length, RENDU.indexOf(fin, i)); return new Function(...Object.keys(o), `return (${e});`)(...Object.values(o));
+};
 const pres = () => { const a = creerAllure(); jouer(a, 6, 0); return a; };
 
 describe('T1260 : les états', () => {
@@ -38,9 +45,9 @@ describe('T1260 : les transitions', () => {
     // l'attente se compte en images entières : une image à 30 par seconde de décalage au plus
     const b = fin(120); for (const hz of [30, 60]) fin(hz).forEach((k, i) => expect(Math.abs(k - b[i]), `${hz} ${i}`).toBeLessThan(0.035));
   });
-  it('à chaque image, le recul bouge de moins de 3,3 cm à 60 et 1,7 cm à 120 images par seconde, même coupé au milieu', () => {
+  it('à chaque image, le recul bouge de moins de 3,3 cm à 60 et 1,7 cm à 120 images par seconde, même coupé au milieu ou parti droit au sprint', () => {
     for (const hz of [60, 120]) { const a = creerAllure(); let av = foot.camDist, max = 0; const suivre = (k: number[]) => { for (const q of k) { const d = reculPied(q); max = Math.max(max, Math.abs(d - av)); av = d; } };
-      suivre(jouer(a, 1.4, 0, { hz })); suivre(jouer(a, 0.1, 2, { hz })); suivre(jouer(a, 3, 0, { hz })); suivre(jouer(a, 0.4, 2, { hz })); suivre(jouer(a, 1.5, 5, { hz, sprint: 1 })); suivre(jouer(a, 4, 0, { hz }));
+      suivre(jouer(a, 1.4, 0, { hz })); suivre(jouer(a, 0.1, 2, { hz })); suivre(jouer(a, 3, 0, { hz })); suivre(jouer(a, 0.4, 2, { hz })); suivre(jouer(a, 1.5, 5, { hz, sprint: 1 })); suivre(jouer(a, 6, 0, { hz })); expect(a.k).toBe(-1); suivre(jouer(a, 4, 5, { hz, sprint: 1 })); expect(a.k).toBe(1);
       expect(max, `${hz}`).toBeLessThan(1.95 / hz); expect(max).toBeGreaterThan(0.2 / hz); }
   });
   it('sans pompage : des arrêts de 0,7 s répétés ne la font jamais approcher ; témoin : 1,5 s, si', () => {
@@ -48,13 +55,13 @@ describe('T1260 : les transitions', () => {
     expect(cycle(0.7)).toBe(0); expect(cycle(1.5)).toBeLessThan(-0.3);
   });
   it('autour de chaque seuil, une vitesse qui tremble ne la fait pas changer d\'avis', () => {
-    for (const s of [ALLURE.immobile, ALLURE.part - 0.06]) { const a = pres(); for (let i = 0; i < 240; i++) expect(pasAllure(a, s + 0.05 * Math.sin(i / 3), 0, true, true, false, 1 / 60)).toBe(-1); }
+    for (const s of [ALLURE.immobile, ALLURE.part - 0.06]) { const a = pres(); for (let i = 0; i < 240; i++) expect(pasAllure(a, 0, 0, s + 0.05 * Math.sin(i / 3), 0, true, true, false, 1 / 60)).toBe(-1); }
     // en marche très lente (entre les deux seuils), elle ne s'approche pas d'elle-même
     expect(jouer(creerAllure(), 5, 0.4).every(k => k === 0)).toBe(true);
   });
   it('un mur ou une voiture la renvoie une seule fois : elle ne revient pas avant le prochain pas du héros', () => {
     const a = pres(); jouer(a, 0.1, 0, { court: true }); const k = jouer(a, 5, 0); for (let i = 1; i < k.length; i++) expect(k[i]).toBeGreaterThanOrEqual(k[i - 1]); expect(a.k).toBe(0);
-    jouer(a, 0.2, 2); jouer(a, 6, 0); expect(a.k).toBe(-1);
+    jouer(a, 0.3, 2); jouer(a, 6, 0); expect(a.k).toBe(-1);
   });
 });
 
@@ -62,9 +69,9 @@ describe('T1260 : murs, voitures, sol', () => {
   it('jamais plus près que PRES_MIN contre une façade, à toute allure ; sans le recul réel, si (témoin)', () => {
     // une façade dont l'aire libre s'arrête à x = 0 : la caméra derrière un héros qui regarde vers +x y entrerait
     const z = { aire: [{ x: 50, y: 0, hw: 50, hh: 50 }], cat: { murs: [], x: -99, y: 0, nx: 1, ny: 0 } } as unknown as Parameters<typeof glisseMur>[0];
-    let touche = 0;
-    for (const k of [-1, -0.5, 0, 0.5, 1]) for (let x = 0.2; x < 3; x += 0.05) { const r = reculPied(k), g = glisseMur(z, x - r, 0, 1, 0, [0, 0], r); if (g[0] > 0) touche++; expect(r - g[0], `${k} ${x}`).toBeGreaterThanOrEqual(PRES_MIN - 1e-6); }
-    expect(touche).toBeGreaterThan(20); expect(CAM_PRES.dist).toBeGreaterThan(PRES_MIN);
+    let touche = 0, temoin = Infinity;
+    for (const k of [-1, -0.5, 0, 0.5, 1]) for (let x = 0.2; x < 3; x += 0.05) { const r = reculPied(k), g = glisseMur(z, x - r, 0, 1, 0, [0, 0], r); if (g[0] > 0) touche++; expect(r - g[0], `${k} ${x}`).toBeGreaterThanOrEqual(PRES_MIN - 1e-6); temoin = Math.min(temoin, r - glisseMur(z, x - r, 0, 1, 0, [0, 0])[0]); }
+    expect(touche).toBeGreaterThan(20); expect(temoin).toBeLessThan(PRES_MIN - 0.3); expect(CAM_PRES.dist).toBeGreaterThan(PRES_MIN);
   });
   it('contre une voiture, selon son cap ; ±0,2 m autour du bord', () => {
     for (const h of [0, 0.7, Math.PI / 2]) { const c = { x: 10, y: 5, h }, en = (l: number, w: number) => contreVoiture(10 + l * Math.cos(h) - w * Math.sin(h), 5 + l * Math.sin(h) + w * Math.cos(h), c);
@@ -96,8 +103,60 @@ describe('T1260 : les vues qui ne changent pas', () => {
     for (const k of [-1, 0, 1]) expect({ ...cadrePied(0, 0, 0, 1.3, 1, k) }).toEqual({ recul: CAM_LARGE.dist, haut: CAM_LARGE.height, cote: 0, vise: CAM_LARGE.vise });
     expect({ ...cadreAuto(0, true) }).toMatchObject({ recul: 5.16, haut: 2.44, vise: 1.1 });
   });
-  it('au rendu, l\'allure n\'agit que dans la vue à pied ordinaire, sur la caméra seule', () => {
-    expect(RENDU).toMatch(/const ordinaire = seul && engin === 0 && camBal < 0\.05 && duoCamK\(\) <= 0\.001;/); expect(RENDU).toMatch(/pasAllure\(allureVue, speed, partSprint\(\), ordinaire, /);
-    expect(RENDU.match(/\bal\b/g)!.filter(Boolean).length).toBe((RENDU.match(/const al = |camLarge, al\)|reculPied\(al\)/g) ?? []).length);
+  it('au rendu, l\'allure n\'agit que dans la vue à pied ordinaire', () => {
+    const o = { seul: true, engin: 0, camBal: 0, duoCamK: () => 0 }, v = (p: object) => branche('const ordinaire = ', ';', { ...o, ...p });
+    expect(v({})).toBe(true); for (const p of [{ seul: false }, { engin: 0.1 }, { camBal: 0.06 }, { duoCamK: () => 0.01 }]) expect(v(p)).toBe(false);
+  });
+});
+
+describe('T1260 : le branchement au rendu, exécuté', () => {
+  const base = { x: 0, y: 0, rb: BULLES.entre, q: {}, enGeste, emo: { pres: () => false }, coeursPres: () => false, meBody: { down: 0, stag: 0, z: 0, fly: { alt: 0 } }, jeSuisAssis: () => false, maPente: () => 0, truckFloor: () => 0 };
+  const pose = (p: object) => branche(', pose = ', ';', { ...base, ...p });
+  const gene = (p: object) => branche(', gene = ', ';', { x: 0, y: 0, cx: 1, cy: 0, CAM_PRES, yeux: { cote: 1 }, reculCourt: () => false, voitureContre: () => false, allureVue: { arret: 1, bloque: false }, ...p });
+  // les arguments de `pasAllure` tels que le rendu les passe
+  const al = (p: object) => branche('const al = ', ';\n', { pasAllure, x: 0, y: 0, speed: 0, partSprint: () => 0, ordinaire: true, pose: true, gene: false, dt: 1 / 60, ...p }) as number;
+  it('debout sans rien : proche ; un geste, une bulle, un cœur, une chute, un siège, une pente, en l\'air : non', () => {
+    expect(pose({})).toBe(true);
+    for (const p of [{ q: { hug: true } }, { emo: { pres: () => true } }, { coeursPres: () => true }, { meBody: { ...base.meBody, down: 1 } }, { meBody: { ...base.meBody, stag: 1 } }, { meBody: { ...base.meBody, z: 1 } }, { jeSuisAssis: () => true }, { maPente: () => 1 }, { truckFloor: () => 1 }]) expect(pose(p), JSON.stringify(p)).toBe(false);
+  });
+  it('un mur ou une voiture à la place de la caméra proche gênent ; une voiture ne se cherche qu\'à l\'arrêt', () => {
+    let ou = [NaN, NaN]; const contre = (x: number, y: number) => { ou = [x, y]; return true; };
+    expect(gene({})).toBe(false); expect(gene({ reculCourt: () => true })).toBe(true); expect(gene({ voitureContre: contre })).toBe(true); expect(ou).toEqual([-CAM_PRES.dist, -CAM_PRES.cote]);
+    expect(gene({ voitureContre: contre, allureVue: { arret: 0, bloque: false } })).toBe(false);
+  });
+  it('la pose et la gêne arrivent à la règle : elles seules retiennent la caméra', () => {
+    const fin = (p: object) => { const allureVue = creerAllure(); let k = 0; for (let i = 0; i < 360; i++) k = al({ allureVue, ...p }); return k; };
+    expect(fin({})).toBe(-1); expect(fin({ pose: false })).toBe(0); expect(fin({ gene: true })).toBe(0); expect(fin({ ordinaire: false })).toBe(0); expect(fin({ speed: 5, partSprint: () => 1 })).toBe(1);
+  });
+  it('le recul du mur est celui de l\'allure', () => {
+    for (const k of [-1, 0, 1]) { let recu = NaN; branche('const tenue = ', ', kx =', { camera: {}, tmp: 0, x: 0, y: 0, cx: 1, cy: 0, dt: 0.016, vise: 1, al: k, reculPied, ecarterDuMur: (...a: unknown[]) => { recu = a[a.length - 1] as number; } }); expect(recu).toBe(cadrePied(0, 0, 0, 1.3, 0, k).recul); }
+  });
+});
+
+describe('T1260 : gestes, bulles, cœurs', () => {
+  it('chaque geste compte ; debout, en marche ou une crêpe en main, non', () => {
+    expect(enGeste({ x: 0, y: 0, h: 0, phase: 0, speed: 0, lift: 0, tilt: 0, near: true, sobre: true, hug: false, lull: false, hang: 0, hold: true, maintien: 0 })).toBe(false);
+    for (const q of [{ hug: true }, { lull: true }, { act: 0 }, { emo: 0 }, { batte: true }, { reac: 3 }, { selfie: 1 }, { elan: 0.4 }, { appui: 0.5 }]) expect(enGeste(q), JSON.stringify(q)).toBe(true);
+  });
+  it('un coup isolé toutes les 3 s : elle reste à sa place, sans aller-retour ; un seul : elle revient 3,5 s après', () => {
+    const a = pres(); let k: number[] = []; for (let i = 0; i < 6; i++) k = k.concat(jouer(a, 0.5, 0, { pose: false }), jouer(a, 2.5, 0));
+    for (let i = 1; i < k.length; i++) expect(k[i]).toBeGreaterThanOrEqual(k[i - 1]); expect(a.k).toBe(0);
+    // dernier coup fini depuis 2,5 s
+    expect(Math.min(...jouer(a, ALLURE.repos - 2.5 - 0.05, 0))).toBe(0); jouer(a, 5, 0); expect(a.k).toBe(-1);
+  });
+  it('à 0,5 m/s, une gêne passée est levée après un pas, puis il s\'arrête : elle s\'approche ; sur place, jamais', () => {
+    const a = pres(); jouer(a, 0.1, 0, { court: true }); jouer(a, 1.3, 0.5); expect(a.bloque).toBe(false); expect(Math.min(...jouer(a, 3, 0.5))).toBeGreaterThan(-0.01); jouer(a, 6, 0); expect(a.k).toBe(-1);
+    const b = pres(); jouer(b, 0.1, 0, { court: true }); jouer(b, 20, 0); expect(b.bloque).toBe(true); expect(b.k).toBe(0);
+  });
+  // hauteur à l'écran (1 : bord haut) d'un point à `f` m devant le héros, à `z` m, et `s` m plus haut dans le plan de l'image ; l'ouverture verticale (60°) ne dépend pas de l'écran
+  const haut = (k: number, f: number, z: number, s = 0, W = 844, H = 390) => { const c = cadrePied(0, 0, 0, 1.3, 0, k), p = new THREE.PerspectiveCamera(cam.fov, W / H, 0.1, 100); p.position.set(0, c.haut, c.recul); p.lookAt(0, c.vise, -2); p.updateMatrixWorld(); const v = new THREE.Vector3(0, z, -f).applyMatrix4(p.matrixWorldInverse); v.y += s; return v.applyMatrix4(p.projectionMatrix).y; };
+  it('à 2 m une bulle sort du cadre, à 2,6 m elle y tient, selfie compris ; au-delà de la portée elle tient aussi à 2 m', () => {
+    for (const [W, H] of [[844, 390], [667, 297]]) {
+      expect(haut(-1, 0, 1.82, 0.5, W, H)).toBeGreaterThan(1);
+      for (const taille of [1.62, 1.75, 1.9]) { expect(haut(0, 0, taille + 0.07, 0.5, W, H)).toBeLessThan(0.75); expect(haut(0, 0, taille + 0.47, 0.5, W, H)).toBeLessThan(1); expect(haut(-1, BULLES.entre, taille + 0.07, 0.5, W, H)).toBeLessThan(0.85); }
+      expect(haut(-1, 0, 2.35, 0.12, W, H)).toBeGreaterThan(1); expect(haut(0, 0, 2.35, 0.12, W, H)).toBeLessThan(0.75);
+      // cœurs de câlin (2,6 à 4,1 m) : à 2,6 m ils naissent dans le cadre et en sortent en montant ; à 2 m ils naissent dehors
+      expect(haut(0, 0, 2.6, 0, W, H)).toBeLessThan(1); expect(haut(0, 0, 4.1, 0, W, H)).toBeGreaterThan(1); expect(haut(-1, 0, 2.6, 0, W, H)).toBeGreaterThan(1);
+    }
   });
 });

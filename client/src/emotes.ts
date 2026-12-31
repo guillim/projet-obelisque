@@ -134,6 +134,8 @@ export interface EmoteFx {
   live(now: number): [number, number][];
   /** Tests : bulles placées à la dernière mise à jour, [clé, x, y, largeur, opacité] en unités d'écran (x/profondeur, y/profondeur). */
   layout(): [number, number, number, number, number][];
+  /** Une bulle dessinée à la dernière mise à jour est-elle à moins de r m de (x, y) ? Sans objet créé (T1260). */
+  pres(x: number, y: number, r: number): boolean;
   atlas: HTMLCanvasElement;
 }
 
@@ -180,6 +182,7 @@ export function buildEmotes(scene: THREE.Scene): EmoteFx {
     show(key, e, now) { if (e >= 0 && e < EMOTE_N) { on.delete(key); on.set(key, [e, now]); } },
     live(now) { return [...on].filter(([, [, t0]]) => now - t0 < EMOTE_MS).map(([k, [e]]) => [k, e]); },
     layout() { return placed.map(q => [q.key, q.sx + q.dx, q.sy + q.lift, q.w, q.a]); },
+    pres(x, y, r) { for (let i = 0; i < placed.length; i++) { const dx = placed[i].x - x, dy = -placed[i].z - y; if (dx * dx + dy * dy < r * r) return true; } return false; },
     update(now, where, cam) {
       cam.updateMatrixWorld(); const view = cam.matrixWorldInverse;
       const list: Slot[] = [];
