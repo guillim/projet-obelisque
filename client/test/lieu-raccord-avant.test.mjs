@@ -121,4 +121,27 @@ print(json.dumps([e(H), e(V)]))`], { input: JSON.stringify([await b64('opera'), 
     expect(r.stderr).toBe(''); const [meme, propre] = JSON.parse(r.stdout);
     expect(meme).toBeGreaterThanOrEqual(0); expect(meme).toBeLessThan(0.5); expect(propre).toBeGreaterThan(3);
   });
+
+  // vu d'`opera`, le magasin de `haussmann` est un `repli-` ; vu de `haussmann`, celui d'`opera` est un `loin-`. Les carreaux sont rangés autrement dans les deux atlas : on compare la teinte de chaque triangle
+  it('T1270 : un grand magasin dessiné dans les deux lieux y a la même teinte, triangle par triangle (témoin : lu un carreau plus loin, non)', async () => {
+    const O = (await charger('haussmann')).paquet, E = (await charger('opera')).paquet, b64 = P => Buffer.from(P.tex.find(t => t.nom === 'magasins').data).toString('base64');
+    const lire = (P, f) => { const M = new Map(); for (const m of P.mailles) { if (m.modele || !/^z-magasin/.test(m.mat) || !f(m.nom)) continue; const A = m.att.position.a, U = m.att.uv.a;
+      for (let i = 0; i < m.idx.length; i += 3) { const s = [0, 1, 2].map(k => m.idx[i + k]).map(j => [[0, 1, 2].map(k => Math.round(A[j * 3 + k] * 100)).join(), [U[j * 2], U[j * 2 + 1]]]).sort((x, y) => (x[0] < y[0] ? -1 : 1)); M.set(s.map(q => q[0]).join(' '), s.map(q => q[1])); } }
+    return M; };
+    const paires = (a, b) => [...a].filter(([k]) => b.has(k)).map(([k, u]) => [u, b.get(k)]), vrai = n => !/^(loin|repli)-/.test(n);
+    const replis = paires(lire(O, vrai), lire(E, n => n.startsWith('repli-'))), loin = paires(lire(O, n => n.startsWith('loin-opera-')), lire(E, vrai));
+    expect(replis.length).toBeGreaterThan(1000); expect(loin.length).toBeGreaterThan(50);
+    const r = spawnSync('python3', ['-c', `import sys, json, io, base64
+import numpy as np
+from PIL import Image
+q = json.load(sys.stdin); O, E = (np.asarray(Image.open(io.BytesIO(base64.b64decode(b))).convert('RGB'), float) for b in q['img'])
+G = np.array([(i, j, 6 - i - j) for i in range(7) for j in range(7 - i)], float) / 6 * 0.8 + 0.2 / 3
+def teinte(I, u, d=0):
+    h, w = I.shape[:2]; p = G @ np.array(u); return I[(p[:, 1] * h).astype(int).clip(0, h - 1), ((p[:, 0] + d) % 1 * w).astype(int).clip(0, w - 1)].mean(0)
+part = lambda l, d=0: float(np.mean([np.abs(teinte(O, a) - teinte(E, b, d)).max() > 12 for a, b in l]) * 100)
+print(json.dumps([part(q['replis']), part(q['loin']), part(q['replis'], 0.25)]))`], { input: JSON.stringify({ img: [b64(O), b64(E)], replis, loin }), encoding: 'utf8', maxBuffer: 1e8 });
+    if (r.error || /No module named/.test(r.stderr)) return;
+    expect(r.stderr).toBe(''); const [repli, vue, temoin] = JSON.parse(r.stdout);
+    expect(repli).toBeLessThan(5); expect(vue).toBeLessThan(5); expect(temoin).toBeGreaterThan(30);
+  });
 });

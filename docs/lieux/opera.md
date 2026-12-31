@@ -3,13 +3,16 @@
 ## T1270, la saleté des façades (31 déc., v20)
 
 Même saleté que `haussmann` (`haussmann.md`, section T1270), par `style.salete`, même dosage.
-- **Paquet** : 1 859 976 → 1 846 120 octets ; 54 139 triangles et 40 maillages, comme v19 ; textures 23,2 → 23,3 Mio.
+- **Paquet** : 1 859 976 → 1 846 504 octets ; 54 139 triangles et 40 maillages, comme v19 ; textures 23,2 → 23,3 Mio.
 - **Atlas des façades** : 1024 × 1740 → 1812. Les rangs 1207 à 1264, où est le pied éclaboussé, étaient dans la bande ôtée (`partage.VIDE`) ; ils reviennent, 0,38 Mio. Payés par la texture `vitrine`, que le paquet portait deux fois (0,33 Mio).
 - **Octets** : l'atlas relu était réencodé en qualité 90 ; à 86, sa qualité d'origine, il pèse 33 ko de moins et s'écarte moins de celui de `haussmann` (1,57 niveau contre 1,72).
 - **Vu à l'écran** (rendu logiciel, de jour) : la porte depuis le trottoir d'en face, puis 15 et 30 m plus loin, une façade au soleil, une à l'ombre, le pied du mur : ni saut à la porte, ni trait au pied, vitres propres.
 - **Scintillement**, neuf images à 6 cm d'avance, variation d'un pixel de mur d'une image à l'autre, sale / propre : 0,93 à l'ombre, dans `opera` ; 0,70 et 0,73 à la porte, où v19 dessinait en plus deux teintes l'une dans l'autre.
 - **Temps d'image** (`ab-zones.mjs`, A = `main` 0dfc15429, 6 paires) : `facades-soleil` - 0,3 %, `facades-trottoir` + 0,1 %, `facades-porte` + 4,7 % (quartiles + 1,3 à + 8,2, machine occupée) ; refaite à 16 paires, - 0,3 %. Limite + 5 %.
-- **Limites** : aucune vue de nuit, un lieu ne s'ouvre que de jour ; pas vérifié sur un iPhone.
+- **Grands magasins** : `partage.magasins` repeignait leur atlas sans passer `salete`, et il était resté propre (relecture de la PR 483). À la porte, le magasin de `haussmann` vu d'ici puis le vrai : 28 % des 1 265 triangles à plus de 12 niveaux sur 255 ; 1 % maintenant, comme quand tout était propre (v23 / v19). Deux fiches propres redonnent l'atlas de v19 à l'octet.
+  Vu à l'écran, `haussmann` fermé puis ouvert : les piliers noircissaient à l'ouverture, plus maintenant ; vitres propres. Les rez-de-chaussée d'`opera` sont en granit sombre : la saleté s'y voit à peine.
+  Temps d'image (A = `main`) : `magasins-longs` + 0,3 % (12 paires) ; `magasins-face` + 6,6 % (12 paires, quartiles + 1,0 à + 11,3), refaite à 24 paires, - 2,8 % (- 4,7 à + 4,8) ; témoin A contre A, - 1,7 % (- 5,1 à + 0,5). Mêmes appels (57 et 81) et triangles : cette vue mesure à quelques % près, pas mieux.
+- **Limites** : les feuilles `est` et `opera` (la Maison, le siège de la banque) ne sont pas salies ; `garnier` et `fayette`, encore propres, changent de teinte à leur porte avec `opera` jusqu'à leur tour (B1675) ; aucune vue de nuit, un lieu ne s'ouvre que de jour ; pas vérifié sur un iPhone.
 
 ## T569, le siège de la banque, la Maison et les commerces (27 déc., v2)
 

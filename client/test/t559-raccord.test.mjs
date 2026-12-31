@@ -1,4 +1,5 @@
 // T559 (docs/lieux/opera.md) : le boulevard Haussmann, un lieu coupé en deux entre Le Primetemps et les Galeries Lafayotte. Lu dans les paquets publiés, sans navigateur.
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { ZONES } from '@shared/zones';
 import { EXCEPTIONS } from './lieu/exceptions.mjs';
@@ -83,6 +84,17 @@ describe('T559 : le boulevard et l’Opéra', () => {
     const mo = O.tex.find(q => q.nom === 'facade-m'), me = E.tex.find(q => q.nom === 'facade-m'), pas = mo.l * mo.c; let j = 0, faux = 0;
     for (let r = 0; r < mo.h; r++) { if (VIDE.some(([b, h]) => r >= b / 4 && r < h / 4)) continue; for (let i = 0; i < pas; i++) if (mo.data[r * pas + i] !== me.data[j * pas + i]) faux++; j++; }
     expect([j, faux]).toEqual([me.h, 0]);
+  });
+  // T1270 : l'atlas des grands magasins est repeint pour `opera` ; resté propre dans la v20 relue, le magasin changeait de teinte à la porte
+  it('les grands magasins dessinés dans les deux lieux ont la même matière, et leur atlas n’est pas resté propre d’un seul côté (les pixels : `lieu-raccord-avant.test.mjs`)', () => {
+    const O = ouest.paquet, E = est.paquet, mat = p => p.mats.find(q => q.nom === 'z-magasin'), sha = p => createHash('sha1').update(p.tex.find(q => q.nom === 'magasins').data).digest('hex').slice(0, 10);
+    const m = (p, f) => triangles(p.mailles.filter(q => !q.modele && /^z-magasin/.test(q.mat) && f(q.nom)));
+    const replis = m(E, n => n.startsWith('repli-')), loin = m(O, n => n.startsWith('loin-opera-'));
+    expect(replis.length).toBeGreaterThan(1000); expect(loin.length).toBeGreaterThan(50);
+    expect(manquants(replis, m(O, n => !n.startsWith('loin-'))).length / replis.length).toBeLessThan(0.01); expect(manquants(loin, m(E, n => !n.startsWith('repli-'))).length / loin.length).toBeLessThan(0.01);
+    expect(mat(E)).toEqual(mat(O));
+    // les images propres : `haussmann` v23, `opera` v19 et la v20 relue
+    expect(sha(O)).not.toBe('0c7a66b030'); expect(sha(E)).not.toBe('74de3dbfac');
   });
   it('les feuilles vues au loin sont celles de l’autre lieu, mêmes triangles et même matière : rien ne saute à l’ouverture', () => {
     const f = p => triangles(lot(p, n => /-platanes$/.test(n))), O = f(ouest.paquet), E = f(est.paquet), m = p => p.mats.find(q => q.nom === 'z-feuilles');

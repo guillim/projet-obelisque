@@ -104,7 +104,7 @@ def construire(nom, fiche):
     trottoirs = [J(q) for q in (dallage([rl.lieu(*c) for c in t], Y if ici == 0 else Y - RECOUVRE, 1 if ici else -1) for t in sim['trottoirs']) if q]
     vie = {**vie, **{k: [m for m in vie[k] if (V(*m[i:i + 2]) < Y) == (ici == 0)] for k, i in (('garees', 0), ('mobilier', 1), ('velos', 0))}}
     k = next(e for e in moi if e['mat'] == 'z-feuilles'); [joindre(k['m'], e['m']) for e in far if e['mat'] == 'z-feuilles']; far = [e for e in far if e['mat'] != 'z-feuilles']
-    tout = moi + far; textures, mats = matieres(tout, textures, mats, ici)
+    tout = moi + far; textures, mats = matieres(tout, textures, mats, ici, bool(f['paquet']['style'].get('salete')))
     # T651 : le sel du lieu enfant est le sien (`style.sel` de sa fiche), pas celui du lieu entier : on le change quand le base64 de son paquet écrit par hasard un nom refusé
     if ici and 'sel' in F.fiches()[nom]['paquet']['style']: mats[0]['sel'] = F.fiches()[nom]['paquet']['style']['sel']
     for e in tout: rl.maille(e['m'])
@@ -176,12 +176,12 @@ def cuire(V, m, textures, feuille, gain):
         c = np.mean([im[int(np.clip(q[1] * H, 0, H - 1)), int(np.clip(q[0] * W, 0, W - 1))] for q in (k @ uv[t] for k in K)], 0); V.plan([(a, -b, z) for a, z, b in p[t]], (c * gain).tolist(), (n[t[0]][0], -n[t[0]][2], n[t[0]][1]))
 
 
-def matieres(tout, textures, mats, resserrer):
+def matieres(tout, textures, mats, resserrer, salete=False):
     """Les textures et matériaux que ces maillages emploient ; `resserrer` : l'atlas des grands magasins réduit aux carreaux d'ici, ceux de la vue lointaine à moitié."""
-    if resserrer: textures = facade(tout, magasins(tout, textures), VIDE)
+    if resserrer: textures = facade(tout, magasins(tout, textures, salete), VIDE)
     m = [k for k in mats if any(e['mat'] == k['nom'] for e in tout) or k['nom'] in ('z-sol', 'z-platane')]; la = {t for k in m for t in k['tex'].values()}
     if resserrer:      # T1270 : la nappe des vitrines vient de deux constructeurs, la même image ; une seule paie les 72 rangs de pied de mur rendus à l'atlas (0,33 Mio)
-        vus_ = {}; textures = [t for t in textures if vus_.setdefault(t['nom'], t) is t or t['data'] != vus_[t['nom']]['data']]; noms = {}; m = [k for k in m if noms.setdefault(k['nom'], k) is k or k != noms[k['nom']]]
+        vus_ = {}; textures = [t for t in textures if vus_.setdefault(t['nom'], t) is t or t['data'] != vus_[t['nom']]['data']]; m = list({json.dumps(k, sort_keys=True): k for k in m}.values())
     return [t for t in textures if t['nom'] in la], m
 
 
@@ -201,13 +201,14 @@ def facade(tout, textures, vides, H=2048):
     return [dict(t, data=webp(np.ascontiguousarray(t['data']), 86)) if t['nom'] == 'facade' else t for t in textures]
 
 
-def magasins(tout, textures):
+def magasins(tout, textures, salete):
+    """L'atlas des grands magasins, repeint et réduit aux carreaux d'ici ; `salete` (T1270) : sali comme celui du parent."""
     C = {n: q for n, q in AM.CARREAUX.items()}; noms = list(C); R = np.array([(q[0], AM.H - q[1] - q[3], q[0] + q[2], AM.H - q[1]) for q in C.values()], float); lots = [e for e in tout if e['mat'].startswith('z-magasin')]; pris = {}
     qui = []
     for e in lots:
         uv = np.array(e['m'].a['uv']).reshape(-1, 2) * (AM.W, AM.H); c = uv[np.array(e['m'].idx).reshape(-1, 3)].mean(1); d = np.maximum(np.maximum(R[None, :, 0] - c[:, None, 0], c[:, None, 0] - R[None, :, 2]), np.maximum(R[None, :, 1] - c[:, None, 1], c[:, None, 1] - R[None, :, 3])); k = d.argmin(1); assert d.min(1).max() < 1.0
         qui.append(k); [pris.__setitem__(noms[i], pris.get(noms[i], True) and e['nom'].startswith('repli')) for i in set(k.tolist())]
-    T = {n: (C[n][2] // (2 if loin else 1), C[n][3] // (2 if loin else 1)) for n, loin in pris.items()}; h = next(h for h in range(256, AM.H + 1, 16) if tient(T, h)); N = AM.ranger(T, AM.W, h); a, m = AM.atlas(); a, m = np.asarray(a)[::-1], np.repeat(np.repeat(np.asarray(m)[::-1], 4, 0), 4, 1); A, M = np.zeros((h, AM.W, 3), np.uint8), np.zeros((h, AM.W, 4), np.uint8); M[..., 1] = 235; M[..., 3] = 255; A[:] = a.reshape(-1, 3).mean(0)
+    T = {n: (C[n][2] // (2 if loin else 1), C[n][3] // (2 if loin else 1)) for n, loin in pris.items()}; h = next(h for h in range(256, AM.H + 1, 16) if tient(T, h)); N = AM.ranger(T, AM.W, h); a, m = AM.atlas(salete); a, m = np.asarray(a)[::-1], np.repeat(np.repeat(np.asarray(m)[::-1], 4, 0), 4, 1); A, M = np.zeros((h, AM.W, 3), np.uint8), np.zeros((h, AM.W, 4), np.uint8); M[..., 1] = 235; M[..., 3] = 255; A[:] = a.reshape(-1, 3).mean(0)
     for n, (x, y, l, k, *_) in N.items():
         u, v, L, K = C[n][:4]; g = AM.MARGE.get(n, 0); f = L // l
         for S, D in ((a, A), (m, M)):
