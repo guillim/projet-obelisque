@@ -46,8 +46,14 @@ def essai(salles, *faces):
     for sens in (1, -1):
         A, reste, pris = PA.percer({'position': P.copy()}, [list(f)[::sens] for f in faces], [(k + '/voisin', R[k]) for k in salles], clefs)
         if pris: return {k: [sorted(map(int, f)) for f in v] for k, v in pris.items()}, len(reste)
-print(json.dumps([essai(['un', 'deux'], (0, 1, 2), (3, 4, 5)), essai(['un'], (0, 1, 2), (3, 4, 5))]))`);
-    const [deux, une] = r; expect(Object.keys(deux[0]).sort()).toEqual(['deux/voisin', 'un/voisin']); expect(deux[1]).toBeGreaterThan(0);      // le reste du mur tient debout
+def deja(salles):      # les deux faces sont déjà rangées d'un bloc pour la première rue, dans un paquet livré
+    for sens in (1, -1):
+        PA.tableaux = lambda m, b: ({'position': P.copy()}, np.array([(0, 1, 2)[::sens], (3, 4, 5)[::sens]]))
+        m = {'nom': 'mur', 'coupes': [['un/voisin', 2]]}
+        if PA.ouvrir_maille(m, b'', [(k + '/voisin', R[k]) for k in salles], clefs): return m['coupes']
+print(json.dumps([essai(['un', 'deux'], (0, 1, 2), (3, 4, 5)), essai(['un'], (0, 1, 2), (3, 4, 5)), deja(['un', 'deux']), deja(['un'])]))`);
+    const [deux, une, repris, laisse] = r; expect(repris.map(c => c[0]).sort()).toEqual(['deux/voisin', 'un/voisin']); expect(laisse).toBe(null);      // seule sa rue la traverse : rien à refaire
+     expect(Object.keys(deux[0]).sort()).toEqual(['deux/voisin', 'un/voisin']); expect(deux[1]).toBeGreaterThan(0);      // le reste du mur tient debout
     expect(deux[0]['un/voisin']).toContainEqual([3, 4, 5]); for (const l of Object.values(deux[0])) expect(l).not.toContainEqual([0, 1, 2]);
     expect(une).toEqual([{ 'un/voisin': [[0, 1, 2], [3, 4, 5]] }, 0]);
   }, 60000);

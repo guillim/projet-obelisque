@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 24,
+  "version": 25,
   "constructeur": "partage",
   "releve": {
    "bbox": [
@@ -1101,5 +1101,5 @@
    ]
   }
  },
- "sha256": "3efaf0f5aaa9627d6cb10d92fb8f4e874135c6b0869a94d21cc1efacfa1093b6"
+ "sha256": "9afdd0f2f15ec95c6760df807426aa3d63e43d8cc3b041d95fba0da0c029fffc"
 }
