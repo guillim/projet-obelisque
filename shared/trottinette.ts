@@ -261,6 +261,8 @@ function tenir(m: Monture, s: WalkerState, dt: number): void {
   const k = Math.min(1, tenueK(m.rel) * dt);
   m.tenue.p += (cible.p - m.tenue.p) * k; m.tenue.r += (cible.r - m.tenue.r) * k;
 }
+// Manche tiré en arrière (rad du cap) : demi-tour à V_PIVOT (m/s). T1223 : sans ce plafond, il accélérait et freinait un pas sur trois, par saccades
+const DOS = 2.1, V_PIVOT = 0.6;
 function avancerTrott(m: Monture, l: readonly Trott[], s: WalkerState, mx: number, my: number, a: Autour, dt: number): number {
   if (m.e === M_RIEN) return 0;
   m.coup = 0;
@@ -294,11 +296,11 @@ function avancerTrott(m: Monture, l: readonly Trott[], s: WalkerState, mx: numbe
   else if (force > 0.15) {
     const d = tour(det.atan2(my, mx) - s.h);
     // manche tiré en arrière : on freine ; arrêté, on tourne sur place
-    if (Math.abs(d) > 2.1 && m.v > 0.6) m.v = Math.max(0, m.v - g.frein * force * dt);
+    if (Math.abs(d) > DOS && m.v > V_PIVOT) m.v = Math.max(0, m.v - g.frein * force * dt);
     else {
       const taux = g.lent + (g.vite - g.lent) * Math.min(1, m.v / g.v);
       vire = borne(d, taux * dt); s.h = tour(s.h + vire);
-      const but = g.v * force * (Math.abs(d) > 1.2 ? 0.5 : 1);
+      const but = Math.abs(d) > DOS ? Math.min(V_PIVOT, g.v * force) : g.v * force * (Math.abs(d) > 1.2 ? 0.5 : 1);
       m.v = but > m.v ? Math.min(but, m.v + g.acc * dt) : Math.max(but, m.v - g.libre * dt);
     }
   } else m.v = Math.max(0, m.v - g.libre * dt);

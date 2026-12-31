@@ -29,6 +29,8 @@ Relevé du 26 décembre 2026. Bâtis : rue Tronchet (T553, `tronchet.md`), rue d
 | PrimaPrix | Primapris | Mon-marché.fr | Ton-marché.fr | NOUS anti-gaspi | VOUS anti-gaspi |
 | La Vie Claire | La Vie Éclaire | Au Forum du Bâtiment | Au Forum du Bâtimant | Vapostore | Vapostor |
 | Auchan | Auchon | Picard | Pikard | Schmidt | Schmidi |
+| Chez Gladines | Chez Gladinas | Napoli Gang | Napoli Bang | Havas Voyages | Havane Voyages |
+| Sevetys | Sevetos | Mademoiselle bio | Mademoiselle Bia | Sézane | Suzane |
 
 ### Grands magasins
 | Réel | Jeu | Réel | Jeu | Réel | Jeu |
@@ -1278,3 +1280,41 @@ Source : OpenCities/OSM (© les contributeurs d'OpenStreetMap, ODbL), date du de
 | 8e | (-559, 1885) | pharmacie | nom non relevé | Pharmacie (métier) |
 | 17e | (-671, 1838) | pharmacie | nom non relevé | Pharmacie (métier) |
 | 17e | (-644, 1863) | banque | Crédit Mutuel | Banque (métier) |
+
+## Boulevard des Batignolles, ouest (`villiers`, T1210, 30 déc.)
+
+Source : OpenStreetMap (© les contributeurs, ODbL) et photos Panoramax de l'IGN (Licence Ouverte 2.0), regardées seulement. Théâtre Hébertot : nom réel gardé, comme les autres théâtres. Non dessinés, faute de place dans le budget : Mondial fenêtres, Secret Soleil, un photographe, un marchand de portes, The pipeline store, Alexandre Gouin, Batignolles optique ; les commerces de la rue de Lévis et des rues de côté.
+
+| Côté | Place (jeu) | Métier | Vrai nom | Nom dans le jeu |
+|---|---|---|---|---|
+| 8e | (-945, 1526) | maison | ID Rangements | ID Rangements (réel) |
+| 8e | (-950, 1521) | épicerie | Gastronomie Russe | Gastronomie Russe (réel) |
+| 8e | (-961, 1511) | restaurant | Le Bar à sushi Izumi | Le Bar à sushi Izumi (réel) |
+| 8e | (-967, 1505) | restaurant | Cosy 55 | Cosy 55 (réel) |
+| 8e | (-1002, 1472) | bazar | La Boutique aux 2 Balais | La Boutique aux 2 Balais (réel) |
+| 8e | (-1026, 1450) | mode | Sézane | Suzane |
+| 8e | (-1082, 1398) | banque | LCL | Banque (métier) |
+| 8e | (-1100, 1381) | or | Saint Or - Achat d'Or | Saint Or - Achat d'Or (réel) |
+| 8e | (-1104, 1377) | boulangerie | Pâtisserie Pages Blanches | Pâtisserie Pages Blanches (réel) |
+| 8e | (-1115, 1368) | restaurant | Maison Sauvage | Maison Sauvage (réel) |
+| 17e | (-880, 1643) | café | Le Chaptal | Le Chaptal (réel) |
+| 17e | (-889, 1635) | restaurant | Chez Gladines | Chez Gladinas |
+| 17e | (-899, 1625) | grill | Le Savoureux Kebab | Le Savoureux Kebab (réel) |
+| 17e | (-913, 1612) | maison | Atout Cœur | Atout Cœur (réel) |
+| 17e | (-922, 1604) | pharmacie | nom non relevé | Pharmacie (métier) |
+| 17e | (-957, 1572) | restaurant | Anona | Anona (réel) |
+| 17e | (-966, 1564) | restaurant | Raja's | Raja's (réel) |
+| 17e | (-971, 1559) | serrurier | Cogeferm | Cogeferm (réel) |
+| 17e | (-975, 1555) | beauté | One Pulse | One Pulse (réel) |
+| 17e | (-987, 1544) | bazar | Sanitaire Monceau | Sanitaire Monceau (réel) |
+| 17e | (-994, 1537) | vétérinaire | Sevetys | Sevetos |
+| 17e | (-1001, 1531) | voyages | Havas Voyages | Havane Voyages |
+| 17e | (-1006, 1526) | opticien | Optical Center | Optical Centaur (repris) |
+| 17e | (-1012, 1521) | restaurant | Sakata | Sakata (réel) |
+| 17e | (-1017, 1516) | primeur | Bio Prestige | Bio Prestige (réel) |
+| 17e | (-1024, 1509) | pub | La Bastide | La Bastide (réel) |
+| 17e | (-1034, 1500) | restaurant | Au Bon Couscous | Au Bon Couscous (réel) |
+| 17e | (-1038, 1496) | épicerie | Queijaria Nacional | Queijaria Nacional (réel) |
+| 17e | (-1042, 1493) | beauté | Mademoiselle bio | Mademoiselle Bia |
+| 17e | (-1053, 1482) | café | Briquettes | Briquettes (réel) |
+| 17e | (-1068, 1469) | banque | BRED | Banque (métier) |

@@ -36,6 +36,13 @@ export function miroir(cl: Clip): Clip {
   }
   return { ...cl, data };
 }
+/** T1220 : le bras droit des clips d'origine est vrillé (avant-bras de 20°, main de 40° de plus que le gauche, d'un bout à l'autre de la foulée).
+ *  À la course, deux bras qui font la même chose à une demi-foulée d'écart : le droit reprend le gauche, dans le miroir. */
+function brasDroit(cl: Clip): void {
+  const mi = miroir(cl).data, d = cl.data, demi = cl.n / 2;
+  for (let f = 0; f < cl.n; f++) for (const os of ['clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r']) { const s = ((f + demi) % cl.n) * FS + B[os] * 4, o = f * FS + B[os] * 4; for (let k = 0; k < 4; k++) d[o + k] = mi[s + k]; }
+}
+brasDroit(CLIPS.trot); brasDroit(CLIPS.course);
 /** Marches capturées (T1121), homme puis femme : une boucle de FOULEES foulées différentes ; `dur` et `speed` sont ceux d'une foulée. */
 export const MARCHES = [CLIPS.marche_h, CLIPS.marche_f], FOULEES = MARCHE.clips[0].foulees;
 // Boucles du concert (T24) : balancement, mains qui frappent, bras levés, chanteuse au micro (une mesure, deux pour la chanteuse)

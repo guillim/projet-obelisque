@@ -4,7 +4,7 @@ Adding a place: skill `ajouter-un-lieu`. 16,000 bytes at most (`docs.mjs`): meas
 
 ## What a zone is
 
-Ground behind an exit: entry in `ZONES` (fiche `tools/lieux/<nom>/fiche.json` generates `shared/lieux/`, for page and server) and a pack `client/public/zones/<nom>-v<n>.txt` fetched on approach. `horsJeu`: not in the game. Open: Royale, Madeleine, Champs-Élysées to the Arc (`champs` to `etoile`: cars), Tronchet, Vignon, bd Haussmann, Malesherbes, Opéra, La Fayette, Le Peletier, Maubeuge, Mathurins, Havre, Amsterdam, Clichy, Batignolles, Saint-Augustin, Tuileries, Louvre, colonnade (on foot), Rivoli, Rohan, quai, galerie, arts, pontneuf, orfevres, Vendôme, Capucines, Montmartre (cars), Bourbon, Esplanade, Invalides, notredame (on foot). Owner: start-up unchanged, no black screen, exits shut until ready.
+Ground behind an exit: entry in `ZONES` (fiche `tools/lieux/<nom>/fiche.json` generates `shared/lieux/`, for page and server) and a pack `client/public/zones/<nom>-v<n>.txt` fetched on approach. `horsJeu`: not in the game. Open: Royale, Madeleine, Champs-Élysées to Arc (`champs` to `etoile`: cars), Tronchet, Vignon, bd Haussmann, Malesherbes, Opéra, La Fayette, Le Peletier, Maubeuge, Mathurins, Havre, Amsterdam, Clichy, Batignolles, Villiers, Saint-Augustin, Tuileries, Louvre, colonnade (on foot), Rivoli, Rohan, quai, galerie, arts, pontneuf, orfevres, Vendôme, Capucines, Montmartre (cars), Bourbon, Esplanade, Invalides, notredame (on foot). Owner: start-up unchanged, no black screen, exits shut until ready.
 
 ## Engine rules
 

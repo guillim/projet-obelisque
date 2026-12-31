@@ -19,9 +19,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Les essais, en sept lots sur sept machines, partagés selon la durée de chaque fichier (T725, client/test/lots.mjs). Sept, pour
-  # que deux PR à la fois tiennent dans les 20 travaux simultanés du compte gratuit (9 par passage avec « Construction » et « Documents ») ;
-  # depuis T768 un huitième lot ferait gagner du temps, chiffres dans docs/domaines/livraison.md.
+  # Les essais, partagés entre plusieurs machines selon la durée de chaque fichier (T725, client/test/lots.mjs). Le nombre de lots est la
+  # longueur de `matrix.lot`, écrit là seulement : la commande le lit par `strategy.job-total`. Le compte gratuit donne 20 travaux à la fois,
+  # « Construction » et « Documents » compris ; plusieurs passages ensemble s'attendent (T1204, docs/domaines/livraison/ci.md).
+  # Tous les lots partent à chaque passage, petite PR comprise : un travail préalable retarderait tout le monde, et les deux `npm ci`
+  # d'un lot ne coûtent que 2 à 5 s (celui du client est de toute façon nécessaire au choix des essais).
   # T766 : sur une PR, seuls les essais concernés par le changement (client/test/selection.mjs) ; sur main, toujours tous.
   essais:
     name: Essais (lot ${{ matrix.lot }})
@@ -34,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lot: [1, 2, 3, 4, 5, 6, 7]
+        lot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     steps:
       # deux commits : sur une PR, HEAD est la fusion dans la base et HEAD^1 la base
       - uses: actions/checkout@v6
@@ -63,7 +65,7 @@ jobs:
       - name: Essais
         env:
           DUREES_ESSAIS: ${{ runner.temp }}/durees/durees-essais.json
-        run: npm run check -- --fast --only=vitest --lot=${{ matrix.lot }}/7 ${{ github.event_name == 'pull_request' && '--selection=HEAD^1' || '' }}
+        run: npm run check -- --fast --only=vitest --lot=${{ matrix.lot }}/${{ strategy.job-total }} ${{ github.event_name == 'pull_request' && '--selection=HEAD^1' || '' }}
         working-directory: client
       - name: Montrer les journaux en cas d'échec
         if: failure()
@@ -138,7 +140,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Les sept lots d'essais et la construction sont verts
+      - name: Les lots d'essais et la construction sont verts
         run: test "${{ needs.essais.result }}" = success && test "${{ needs.construction.result }}" = success
 
   # À part : un plan ou une carte des fichiers en retard se voit ici en rouge, mais ne retient pas la publication.

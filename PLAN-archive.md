@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 31 déc. : T1203 (PR 461), 18 fichiers d'essais longs coupés en 57 morceaux, sans une vérification de moins. Sur GitHub, plus long fichier du passage de la PR : 95 s.
 - 31 déc. : T1201 (PR 458), calculs répétés des zones retirés (cases de 16 m, table des zones lue une fois), réponses identiques. Sur GitHub, un seul passage après : `t608-carrefour` 232 → 50 s, `t824-traversees` 133 → 63 s, `t823-traversees` 136 → 77 s, `t928-traversee-capucines` 233 → 152 s. Gain dans la page non mesuré.
 - 31 déc. : T1202 (PR 457), calculs répétés de la foule et des devantures retirés, résultats identiques. Sur GitHub, `caracteres-arrivees` 207 → 95 s, `t423` 169 → 48 s. Gain dans la page non mesuré.
 - 31 déc. : T1200 (PR 456), durées des essais rafraîchies seules à chaque passage de `main` et communes aux lots, tri des essais moins craintif. Vérifié sur GitHub : même empreinte des durées dans les 7 lots.
@@ -450,6 +451,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
+- 31 déc., Straussette : T1220 à T1225 à relire, passe des défauts (course, train, câlin, trottinette, moteurs, explosion).
 - 30 déc., orchestrator : T1100 à relire, page de test de charge pour iPhone, hors du jeu, en artefact privé ; aucun chiffre d'iPhone encore.
 - 29 déc., builder-visual : T759 (d'abord T757) à relire, Grand Prix : DRS derrière un adversaire (quatre lignes droites, pas au premier tour), 231 spectateurs, deux porteurs de drapeau, bouton « Quitter » ; `main` fusionnée dans la branche (textes du Grand Prix en dix langues).
 - 29 déc., builder-visual : T756 à relire, Grand Prix : cinq feux rouges puis verts au portique et en haut de l'écran, petite carte translucide du circuit.
@@ -2186,6 +2188,7 @@ Ses mots : garder ce qui demande beaucoup de travail, faire tout de suite ce qui
 | T1200 | **CI sous 2 min sur une PR (propriétaire, 30 déc. : « Lance tout »)**, étape 1 : durées à jour et rafraîchies seules, tri des essais moins craintif, `lots.mjs` réparé | done | builder-gameplay | Fait : `lots.mjs` réparé, liste refaite (lot le plus lourd simulé 1382 → 1136 s), durées de `main` lues par chaque lot (artefact d'avant le passage), tri des supprimés, renommés et versions seules. 28 fusions rejouées : médiane 422 → 422, « tout » 8 → 4. Non vérifié sur GitHub : travail `durees`, lecture par les lots. `publication.yml` changé : accord du propriétaire |
 | T1202 | (T1200) Calculs répétés, partie foule et décor : `stepPedsInner`, `suitMeneur`, `regarderDevant` | done | builder-gameplay | Foule et devantures, au bit près : `fixeContre` (grille) au lieu de `STATICS.some` par suiveur, solides des lieux bornés par tranches (`decor/tranches.ts`). CPU : arrivées 43 → 24 s, t423 36 → 16 s, t423-rues 37 → 18 s. Traces de 6 graines identiques, `t1202-voisins`. Reste : `lieu-*` (B1624). Gain en jeu non mesuré. |
 | T1201 | (T1200) Calculs répétés, partie zones : `zoneEn`, `rangEn`, `enVue`, `siegesDe` et les bancs qui les appellent | done | builder-gameplay | Cases de 16 m, solides proches, table des zones lue une fois ; réponses identiques (`t1201-zones-rapides`). CPU et détail : `PROGRESS.md`. Page non mesurée ; essais de rendu non lancés. `t241-alloc` rouge aussi sur la base |
+| T1203 | (T1200) Couper les fichiers d'essais de plus de 45 s, sans perdre une vérification | done | builder | 18 fichiers coupés en 57 morceaux par `tranches.ts`, 4 bancs partagés en plus de fichiers (lieux 3 → 10) : mêmes noms, mêmes états, même nombre d'`expect` par essai (tableau : `PROGRESS.md`). Restent au-dessus de 60 s estimés : `t1111-mobilier-partout-1` et `-2` (une marche de 9,6 s), `sosies`, `chute-avant`, `alloc-festival` ; `t1084-bassins` à la limite. Durées GitHub des morceaux estimées, non mesurées. Vitest entier et essais de rendu non lancés |
 | B1487 | (T1048) boucle sans fin du mur du fond, `metier_boulangerie.py` | Faite (fermée par T1056, 30 déc.) : garde dans les sept métiers, essai `garnitures-metiers.test.mjs` |
 | B1489 | (T1049) `entiers` incomplet, murs voisins, `finchley`, `KeyError`, `royale` | Faite (fermée par T1056, 30 déc.), essai `garnitures-metiers.test.mjs` |
 | B1494 | (T1052) `vignon`, `malesherbes` : `pres_coupe.entiers` à compléter | Faite (fermée par T1056, 30 déc.) : règle générale, rien à écrire dans les fiches |
