@@ -11966,6 +11966,15 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - **Refaite contre `main` sans la tête** (A = `766836e42`, B = `cd63f0f26`, 6 paires) : `visage` +4,0 %, `t1161-dos` +1,6 %, `t1161-pres` +0,4 %, `t1161-six` +1,0 %. C'est la mesure qui compte : seule la tête sépare les deux pages. À 6 paires, le bruit d'une page contre elle-même atteint plusieurs points (en-tête de `ab.mjs`).
 - **`regression`** (accord du propriétaire, un passage, contre `5b891f1ff`) : aucun écart de netteté, de couleur ni d'exposition sur les six vues. L'essai tire le profil et la couleur du joueur au hasard à graine fixe, et les objets créés en plus décalent le tirage : il compare donc deux joueurs différents et ne montre pas la nouvelle tête. Refait à part sur cinq de ces vues avec le même joueur h1 et la même couleur : 602 à 627 pixels changent, tous dans les 26 x 31 de la tête, rien ailleurs. Vue oblique (`766836e42` contre `cd63f0f26`) : 6 pixels, la tête du joueur, que l'essai range au bord de la carte.
 - **Non fait** : iPhone, `multi`, vitest entier, étreinte et coup regardés image par image de près, conducteur en voiture, dissolution regardée dans le jeu.
+## T1205 : un lot dont le choix des essais échoue rougit (31 décembre)
+
+- **Défaut (B1629, lu dans le code, jamais observé).** Chaque lot d'une PR choisit seul les essais ; `selection()` rendait « tout » à la moindre erreur. Un raté dans un seul lot lui faisait partager une autre liste que les quinze autres.
+- **Fait.** `selectionDuLot` (`selection.mjs`) : deux reprises (1 puis 2 s), puis une erreur ; `check.mjs` avec `--lot` et `--selection` sort en code 1 avant vitest. `selection()` (une seule machine, `node test/selection.mjs`) lance toujours tout.
+- **Les « tout » voulus** de `choisir()` ne dépendent que du contenu des arbres comparés. « Aucun changement lu » demande un `git diff` réussi et vide : un échec ou un arrêt de Git lève une exception (`execFileSync`).
+- **Autres replis relus** (`check.mjs`, `lots.mjs`) : rien à corriger. `lireDurees` : un fichier illisible à la lecture lève ; le `catch` ne couvre qu'un contenu invalide, le même pour tous les lots (l'archive abîmée fait échouer `unzip`, donc reprises puis arrêt). Le `catch` de `git` dans `check.mjs` ne sert qu'à l'empreinte de `--resume`.
+- **Vérifié.** `selection`, `lots`, `outils-essais`, `garde-base` : 122 essais verts ; les trois nouveaux rougissent sans la reprise et l'arrêt, celui de la commande aussi sans le seul branchement de `check.mjs`. Lot avec `--selection=pas-une-base` : rouge en 3,3 s, sans vitest. Types et `docs.mjs` verts.
+- **Non vérifié** : un raté passager réel sur GitHub ; vitest entier (GitHub) et essais de rendu non lancés.
+
 ## T1240 : relief par lieu, repris de la PR 308 (31 décembre)
 
 - **Origine** : idée, format de grille et premier code d'OrqueStoique21 (T630, commit `35c96244c`, PR 308). Repris à la main sur `main`, sans fusion. Rien du commit suivant (T631 : métro, grille du marcheur lointain) ni de la spécification du quartier.
@@ -11994,3 +12003,16 @@ Suivent déjà : personnes, foule et leurs ombres rondes, enfants, caméra à pi
 - **À changer** : une marque explicite (par exemple `isolee`) dans `ZoneCat`, la fiche et `lieu.py` ; pas de porte dans `PORTES`, `PARENT` et `NIVEAU` ; `chaine.mjs` qui l'accepte ; `auFond` qui tient la place pour cachée ; puis `proto` du lieu et `ZONES_PROTO` relevés, et le serveur redéployé à la main avant la page.
 
 Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire).
+
+## T1241 : un lieu sans rue, joint par la carte seulement (31 décembre)
+
+- **Demande (propriétaire, 31 déc.)** : pas de métro vers la Butte, on se téléporte depuis la carte ; les rues viendront plus tard. Essais avec un lieu factice en (445 ; 2 809), aucun lieu réel ajouté, catalogue généré et paquets inchangés.
+- **Marque `sansRue`** : `PORTES` garde la ligne du lieu (les rangs suivent `ZONES`), avec `a` = -2 : `porteEntre` ne la trouve jamais. `NIVEAU` 2. `isole()` dans `zones/zones.ts` tient la place hors de l'image. Le trajet (`allerZones`, `chargerZonesDe`) n'a pas bougé.
+- **Constat de T1240 corrigé** : `auFond` n'aurait pas levé d'erreur sans parent (`sansMurs` est faux sans `parent`) ; le vrai défaut était la place restée dessinée là-bas. Le refus de `chaine.mjs` et le rattachement à la place étaient exacts.
+- **Relief depuis la fiche (B1645, clos)** : `paquet.relief` nomme un fichier de hauteurs, contrôlé par `fiches.relief`, écrit dans `sim.relief` par `zones.py`. Aucun paquet n'a été bâti de bout en bout avec cette clé (aucun lieu ne l'a) : lecture et contrôle essayés en Python, l'écriture tient en une ligne.
+- **Grille des marcheurs** : 47,8 ms (pire 61,5) de reconstruction pour le lieu factice, au-delà des 4 ms : les lisses de la rue Royale étaient recopiées dans chaque case. Une liste commune à toutes les cases vides : 0,84 ms (pire 5,0). Node, médiane de 35, jamais mesuré sur un téléphone. Contenu et ordre identiques : 48 lieux avec leurs 25 034 solides, 5 967 233 points comparés, 0 écart.
+- **Serveur** : un lieu réel de ce genre exige de relever `ZONES_PROTO` et de redéployer avant la page (`docs/lieux/moteur.md`). Pas fait ici.
+- **Essais** : `t1241-sans-rue.test.mjs` (8) ; `essai_calculs.py sansrue`. Rouges : le lieu sans la marque 5 sur 8 ; `auFond` sans `isole` 2 ; ancienne grille 1 ; lisses oubliées des cases occupées 1.
+- **Non vu** : rien regardé à l'écran ; l'horizon, le ciel et la carte dessinée à cette distance restent à voir avec `butte`. Le fond de ville de la carte est à refaire avec le lieu (`tools/map/carte.py`).
+
+Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire), `multi`.

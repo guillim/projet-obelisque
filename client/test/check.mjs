@@ -43,8 +43,11 @@ if (typeof opt.lot === 'string') {
 // alors découpé ici, parmi les essais retenus, et vitest doit en lancer exactement ce nombre.
 let retenus = null;
 if (opt.selection) {
-  const { selection } = await import('./selection.mjs'), { partage, dureeEssai } = await import('./lots.mjs');
-  const r = selection(typeof opt.selection === 'string' ? opt.selection : 'origin/main'), relatifs = r.essais.map(f => f.replace(/^client\//, ''));
+  const { selection, selectionDuLot } = await import('./selection.mjs'), { partage, dureeEssai } = await import('./lots.mjs');
+  const base = typeof opt.selection === 'string' ? opt.selection : 'origin/main';
+  // T1205 : sur un lot, un choix impossible arrête en rouge avant vitest ; seul, tout lancer reste sûr
+  const r = typeof opt.lot !== 'string' ? selection(base) : await selectionDuLot(base).catch(e => { console.error(e.message); process.exit(1); });
+  const relatifs = r.essais.map(f => f.replace(/^client\//, ''));
   const [i, n] = typeof opt.lot === 'string' ? opt.lot.split('/').map(Number) : [1, 1], lots = partage(relatifs, n);
   retenus = lots[i - 1].fichiers;
   const total = fs => Math.round(fs.reduce((a, f) => a + dureeEssai(f), 0));

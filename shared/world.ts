@@ -814,8 +814,6 @@ export function fixeContre(x: number, y: number, r: number): boolean {
 // celle de la place (`gridI`, `gridJ` : cases ajoutées à l'ouest et au sud), dont les cases ne bougent pas ; refaite quand une zone s'ouvre ou se ferme (dans le pas de
 // simulation qui suit, pas dans le chantier de la zone : durée dans docs/lieux/moteur.md).
 const GRID_C = 4, GRID_OX = WORLD.halfW + 40, GRID_OY = WORLD.halfH + 40, GRID_W0 = Math.ceil(2 * GRID_OX / GRID_C), GRID_H0 = Math.ceil(2 * GRID_OY / GRID_C);
-/** Case sans rien, la même partout : loin de la place la grille en a des dizaines de milliers. */
-const VIDE: number[] = [];
 /** Cases à portée d'un bassin : ailleurs `ecartBassin` répond sans rien parcourir (B1091). */
 export const mouillees = new Set<readonly number[]>();
 let grid: number[][] = [], gridN = -1, gridA = -1, GRID_W = GRID_W0, GRID_H = GRID_H0, gridI = 0, gridJ = 0, gridFin: StaticShape | undefined;
@@ -827,13 +825,17 @@ function buildGrid(): void {
     gridI = Math.max(gridI, Math.ceil((halfX(b) + 40 - b.x - GRID_OX) / GRID_C)); gridJ = Math.max(gridJ, Math.ceil((halfY(b) + 40 - b.y - GRID_OY) / GRID_C));
   }
   GRID_W += gridI; GRID_H += gridJ; const ox = GRID_OX + gridI * GRID_C, oy = GRID_OY + gridJ * GRID_C;
-  grid = new Array<number[]>(GRID_W * GRID_H).fill(VIDE); mouillees.clear(); gridN = revSolides(); gridA = revAires(); gridFin = STATICS[STATICS.length - 1];
+  // T1241 : une case qu'aucun objet à elle ne touche garde la liste `commune` (les lisses, ou rien), la même partout : loin de la place la grille
+  // en a des dizaines de milliers. `prises` : les cases qui ont leur liste. Contenu et ordre sont ceux d'une liste par case.
+  const commune: number[] = [], prises: number[][] = [];
+  grid = new Array<number[]>(GRID_W * GRID_H).fill(commune); mouillees.clear(); gridN = revSolides(); gridA = revAires(); gridFin = STATICS[STATICS.length - 1];
   for (let i = 0; i < STATICS.length; i++) {
-    const sh = STATICS[i], all = sh.tag === 'ouv-lisse', e = PORTEE + 1e-3;
+    const sh = STATICS[i], e = PORTEE + 1e-3;
+    if (sh.tag === 'ouv-lisse') { commune.push(i); for (const l of prises) l.push(i); continue; }
     const hw = sh.kind === 'circle' ? sh.r : halfX(sh), hh = sh.kind === 'circle' ? sh.r : halfY(sh);
-    const ax = all ? 0 : Math.max(0, Math.floor((sh.x - hw - e + ox) / GRID_C)), bx = all ? GRID_W - 1 : Math.min(GRID_W - 1, Math.floor((sh.x + hw + e + ox) / GRID_C));
-    const ay = all ? 0 : Math.max(0, Math.floor((sh.y - hh - e + oy) / GRID_C)), by = all ? GRID_H - 1 : Math.min(GRID_H - 1, Math.floor((sh.y + hh + e + oy) / GRID_C));
-    for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) { const k = y * GRID_W + x; if (grid[k] === VIDE) grid[k] = [i]; else grid[k].push(i); if (sh.tag === BASSIN) mouillees.add(grid[k]); }
+    const ax = Math.max(0, Math.floor((sh.x - hw - e + ox) / GRID_C)), bx = Math.min(GRID_W - 1, Math.floor((sh.x + hw + e + ox) / GRID_C));
+    const ay = Math.max(0, Math.floor((sh.y - hh - e + oy) / GRID_C)), by = Math.min(GRID_H - 1, Math.floor((sh.y + hh + e + oy) / GRID_C));
+    for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) { const k = y * GRID_W + x; if (grid[k] === commune) prises.push(grid[k] = [...commune, i]); else grid[k].push(i); if (sh.tag === BASSIN) mouillees.add(grid[k]); }
   }
 }
 

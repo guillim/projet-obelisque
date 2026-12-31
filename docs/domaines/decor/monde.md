@@ -21,7 +21,7 @@ What the simulation knows of the square: map, statics, props, surfaces. Lanes an
 
 ## Files
 
-- world and movement: `world.ts` (map, statics, their grid `fixesPres` and `fixeContre`, "is a static against this point" (T1202: never scan `STATICS` per walker per step), lanes, props, work sites, balloon posts), `map-data.ts`, `marks-data.ts`, `furniture-data.ts` (generated, do not edit), `walker.ts`, `car.ts`, `traffic.ts`, `peds.ts`, `but.ts` (T51 goals),  `lap.ts`, `proto.ts` (constants, spawns, coins);
+- world and movement: `world.ts` (map, statics, their grid `fixesPres` and `fixeContre`, "is a static against this point" (T1202: never scan `STATICS` per walker per step; T1241: untouched cells share one list, never write in a cell's list outside `buildGrid`), lanes, props, work sites, balloon posts), `map-data.ts`, `marks-data.ts`, `furniture-data.ts` (generated, do not edit), `walker.ts`, `car.ts`, `traffic.ts`, `peds.ts`, `but.ts` (T51 goals),  `lap.ts`, `proto.ts` (constants, spawns, coins);
 - `tools/map/` — `extract.py` (OpenStreetMap → `shared/map-data.ts`), `carte.py` (T471: grey Paris of the player's map → `client/src/jeu/carte-data.ts`, `docs/domaines/jeu/carte.md`), `marks.py` (→ `marks-data.ts`), `furniture.py` (→ `furniture-data.ts`), `data-details/` (derived positions, OSM + Paris open data); raw downloads git-ignored. `tools/blob.py` packs the compact data blocks. `tools/arbres/cartes.py` (T141: the four far-tree pictures and their 24-vertex cut-out fans → `client/src/decor/arbres-loin-data.ts`; needs numpy, scipy, pillow with WebP; `python3 tools/arbres/cartes.py [preview folder]`, 8 s).
 
 History, measurements and replaced versions: `histoire/monde.md` (search it, do not read it whole).

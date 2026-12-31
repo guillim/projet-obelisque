@@ -41,6 +41,8 @@ describe('fiches des lieux', () => {
     const e = json(`tools/lieux/${nom}/empreinte.json`);
     expect(e.paquet).toEqual(f.paquet);
     expect(createHash('sha256').update(lire(`client/public/zones/${nomPaquet(z)}`)).digest('hex')).toBe(e.sha256);
+    // T1241 : des hauteurs changées sans rebâtir le paquet
+    if (e.paquet.relief) expect(createHash('sha256').update(lire(`tools/lieux/${nom}/${e.paquet.relief}`)).digest('hex'), 'relief').toBe(e.relief);
     for (const a of z.annexes ?? []) { const fichier = nomPaquet(paquetAnnexe(nom, a)); expect(createHash('sha256').update(lire(`client/public/zones/${fichier}`)).digest('hex'), fichier).toBe(e.annexes?.[fichier]); }
     for (const p of z.pres ?? []) { const fichier = nomPaquet(paquetPres(nom, p)); expect(createHash('sha256').update(lire(`client/public/zones/${fichier}`)).digest('hex'), fichier).toBe(e.pres?.[fichier]); }
   });

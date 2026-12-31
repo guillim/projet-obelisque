@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 31 déc. : T1204 (PR 464), essais sur seize lots, nombre lu sur la matrice. Jusqu'à « Vérifications », tous les essais : 199 s sur le passage de la PR, 194 s (52945530636) et 209 s (52946373235) sur `main`.
 - 31 déc. : T1203 (PR 461), 18 fichiers d'essais longs coupés en 57 morceaux, sans une vérification de moins. Sur GitHub, plus long fichier du passage de la PR : 95 s.
 - 31 déc. : T1201 (PR 458), calculs répétés des zones retirés (cases de 16 m, table des zones lue une fois), réponses identiques. Sur GitHub, un seul passage après : `t608-carrefour` 232 → 50 s, `t824-traversees` 133 → 63 s, `t823-traversees` 136 → 77 s, `t928-traversee-capucines` 233 → 152 s. Gain dans la page non mesuré.
 - 31 déc. : T1202 (PR 457), calculs répétés de la foule et des devantures retirés, résultats identiques. Sur GitHub, `caracteres-arrivees` 207 → 95 s, `t423` 169 → 48 s. Gain dans la page non mesuré.
@@ -864,6 +865,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 | T703 | Grand Palais: west façade (`champs-reste.md`) | done | builder-visual | `champs` v13: real composition in relief at the north-west corner (the only part seen, from the `rondpoint` gardens), flat for the court and Palais d'Antin. +25,076 bytes, worst triangles unchanged (60,308), 40 calls (cap). T701b: the same relief is in the `rondpoint` far view (v15), no jump at the gate. Not verified: iPhone, frame time, night |
 | T766 | CI: a PR runs only the tests its change can break, build alongside (owner, 29 Dec) | done | builder | PR 344 |
 | T758 | Simple front = photo of its HD front, always (owner, 29 Dec): `lieu.py <place> --pres`; shared inside: `lieu.py --metier <trade>`. All six, no place heavier, remakes repeatable (B1161 to B1163) | done | builder-devanture | T737, PR 346 |
+| T1204 | (T1200) 12 puis 16 lots, mesure du total sur GitHub | done | builder-gameplay | PR 464. 16 lots fixes, nombre lu sur la matrice (`strategy.job-total`). Jusqu'à « Vérifications », tous les essais : 199 s (PR 464), 194 et 209 s (`main`). Sous 2 min : non, il faut moins de temps d'essais (B1627), pas plus de lots |
 
 ## Ancienne section Done
 
