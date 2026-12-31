@@ -6,6 +6,7 @@ import { enGp } from './gp-etat';
 import { hypot } from '@shared/maths';
 import { FOULE_REDUITE } from '../finesse';
 import { ai, AI_N, boomFx, cars, carSrc, crowdShown, debris, DT, fleet, fleetColors, fleetModels, meBody, parked, PED_N, peds, pedSt, shown, TOUCH_MS, walker } from './monde';
+import { bruitReactions } from './reactions';
 import { aloft, BAL_REACH_Z } from '@shared/balloon';
 import { MEME_H } from '@shared/punch';
 import { APLAT_XY, batte, BRAISE, bride, casseDe, heurte, MOBILIER, OBST_CD, ROULE, rouePerdue, union, visible, VOITURE } from '@shared/dommages';
@@ -306,7 +307,7 @@ function explosion(x: number, y: number, i: number): void {
   // T1225 : le feu part de l'épave, pas du point de contact, et la suit
   const p = pos(i), u = vit(i);
   const me = mode === 'car' ? cars[driving].s : walker, d = hypot(x - me.x, y - me.y);
-  nBoum++; boomFx.boom(p?.x ?? x, p?.y ?? y, nowMs, u?.vx ?? 0, u?.vy ?? 0); sonBoom(1 / (1 + (d / 25) ** 2)); setShake(Math.max(shake, 1 - d / 40));
+  nBoum++; bruitReactions(p?.x ?? x, p?.y ?? y); boomFx.boom(p?.x ?? x, p?.y ?? y, nowMs, u?.vx ?? 0, u?.vy ?? 0); sonBoom(1 / (1 + (d / 25) ** 2)); setShake(Math.max(shake, 1 - d / 40));
   // Souffle : même règle pour tous à pied (moi, promeneurs ; un autre joueur se l'applique sur son téléphone)
   if (mode === 'foot' && meBody.down <= 0 && !aloft(meBody.fly)) { const v = blastAt(x, y, walker.x, walker.y); if (v) knockKey(K_ME, v[0], v[1]); }
   for (let i = 0; i < PED_N; i++) {

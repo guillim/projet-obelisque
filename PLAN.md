@@ -56,6 +56,9 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1231 | Réactions visibles, le corps : poses de `docs/domaines/comportements/reactions.md` (propriétaire, 31 déc.) | doing | builder-visual | |
 | T1227 | Réactions visibles, le cerveau : nuances et déclencheurs autour du joueur (même fichier) | doing | builder-gameplay | |
 | T1228 | Réactions visibles dans les foules : ambiance, concert, assis, enfants, passants des lieux | todo | builder-gameplay | Après T1231, T1227 |
+| T1226 | Réactions visibles, le corps : poses de `docs/domaines/comportements/reactions.md` (propriétaire, 31 déc.) | doing | builder-visual | |
+| T1227 | Réactions visibles, le cerveau : nuances et déclencheurs autour du joueur | review | builder-gameplay | Fait : `reactions.ts` pur et `jeu/reactions.ts`, essais t1227 (21). Sans essai de rendu ; corps : T1226. Limites : bourrade sur mon joueur seul ; marche arrière avec foulée avant (B1631). Détail : PROGRESS « T1227 ». |
+| T1228 | Réactions visibles dans les foules : ambiance, concert, assis, enfants, passants des lieux | todo | builder-gameplay | Après T1226, T1227 |
 | T1229 | Réactions entre PNJ : frôlement, témoins, groupe, regard suivi | todo | builder-gameplay | Après T1227 |
 | T1230 | Empoignade : prise aux épaules par IK puis bourrade | todo | builder-visual | Après T1231, T1227 |
 | T1226 | Pigeons de la place redessinés : forme lisse, plumages, pattes, ombre au sol, vrais battements d'ailes (propriétaire, 31 déc.) | review | builder | `pigeons-dessin.ts`. 306 triangles sous 13 m, 82 au-delà (24 avant) ; + 1 appel au plus, 0 dans la vue de départ ; page + 6,3 Ko ; 124 programmes, inchangé. Non mesuré : temps d'image. Limites : pas d'ombre des arbres ou des monuments sur les oiseaux ; ils peuvent passer tout près de la caméra à l'envol. Reste : vue sur iPhone |
@@ -214,6 +217,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B1626 | (T1203) `shared/gp-enligne.ts` (ligne 2) cite encore `client/test/gp-enligne.test.mjs`, devenu `gp-enligne-banc.mjs` et ses 4 morceaux : commentaire à corriger (T1203 ne touchait pas `shared/`). |
 | B1627 | (T1203) Encore au-dessus de 60 s sur GitHub après la coupe : les deux marches de `t1111-mobilier-partout` (9,6 et 7,3 s sur le Mac, une boucle sur toutes les zones aux compteurs cumulés, plus 2 s de préparation par fichier) et `t1084-bassins` (Tuileries seules, deux essais de 5 et 6 s). À alléger dans le calcul, ou à couper par zone si les compteurs le permettent. |
 | B1628 | (T1203) `durees-essais.json` garde `t1130`, qui n'a plus de fichier. |
+| B1631 | (T1227) Les promeneurs qui reculent d'un pas sans se retourner (`PedGo.face`) jouent la foulée avant : une marche arrière ou un pas glissé dans le corps le corrigerait (T1226 ou T1230). |
 | B1629 | (T1204) Si le choix des essais échoue dans un seul lot d'une PR (erreur passagère de Git), ce lot partage « tout » quand les autres partagent le choix : des essais choisis peuvent ne tourner nulle part, sans rouge. Lu dans `selection.mjs` et `check.mjs`, jamais observé |
 
 ## For later: multiplayer and server deployment

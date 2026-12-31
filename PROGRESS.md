@@ -11907,6 +11907,13 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - **Limites.** Les durées GitHub des morceaux dans `durees-essais.json` sont des parts estimées de la durée d'avant, pas des mesures : le premier passage de `main` les refait (T1200). Le premier essai d'une tranche part d'un état neuf au lieu de celui laissé par l'essai d'avant : aucun écart d'état ni d'`expect` ici, sur une passe par morceau. Le total de CPU monte de 1 à 9 s par fichier coupé (le jeu est importé dans chaque morceau). `shared/gp-enligne.ts` cite l'ancien nom (B1626).
 - **Non lancé** : vitest entier, `--fast`, essais de rendu.
 
+## 2026-12-31 — T1227 : réactions visibles, le cerveau autour du joueur
+
+- `shared/comportements/reactions.ts` (pur, déterministe, flux à soi) : nuance par rang, déclencheurs du joueur, repos, plafond de 3 réactions sociales par cause. `client/src/jeu/reactions.ts` l'alimente (joueur à pied, autres joueurs en ligne, voitures qui rasent un promeneur sur trois par pas, coups vus, explosions, fuite, protestation, reconnaissance) et écrit `reac*` dans la pose. `peds.ts` : un seul ajout, `PedGo.face`.
+- Mesuré par `t1227-jeu.test.ts` (quatre remontées d'une ligne de 36 passants, trois au pas, la dernière à 4,5 m/s ; 31 croisés à moins de 4 m) : coup d'œil 65 %, salut 6 %, épaule 23 %, sursaut 32 %, recul 3 %, protestation 3 %, rien du tout 23 % ; jamais plus de 2 réactions sociales à la fois. Sursauts et reculs viennent surtout du tour en courant.
+- Témoin : sans l'appel dans `stepNpcs`, les quatre essais de branchement concernés tombent.
+- `t345` : le témoin « sans coup il reste là » dépendait d'une flânerie tirée au sort, qu'un voisin qui se tourne vers moi décale ; placé à 2,4 m. `camion-sortie` : `enGeste` ajouté à son faux `foule`.
+- Non vérifié : aucun rendu (le corps vient de T1226), coût par image, iPhone, deux téléphones.
 ## T1226 : pigeons de la place redessinés (31 décembre)
 
 - Avant : 24 triangles à facettes, 50 cm de long, ventre à 4,8 cm du sol sans pattes ni ombre, instance étirée × 2,7 en vol, saut de place au départ et à la pose.

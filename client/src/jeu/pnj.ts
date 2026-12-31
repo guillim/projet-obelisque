@@ -4,7 +4,7 @@ import { hypot } from '@shared/maths';
 import { npcDuo } from './plaquage';
 import { type Ped, type PedGo } from '@shared/peds';
 import { beginKick, beginPunch, beginTake, canKick, canPunch, canTake, free } from '@shared/actor';
-import { A_KICK, A_PUNCH, A_TAKE, grimpant, mindFired, spontanePublic, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, spontaneous, stepCaractere, stepEsprit, pasBagarres, membreFrappe, C_GARDE, M_FLEE, type CibleVue, type Mind, type Vu } from '@shared/npc';
+import { A_KICK, A_PUNCH, A_TAKE, grimpant, mindFired, spontanePublic, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, spontaneous, stepCaractere, stepEsprit, pasBagarres, membreFrappe, C_GARDE, M_FLEE, type CibleVue, type Mind, type Vu , M_IDLE } from '@shared/npc';
 import { F_GO, F_STAND, FOLLOW, ordreLaHaut, stepFriend } from '@shared/friend';
 import { BAL_REACH_Z, flying } from '@shared/balloon';
 import { stepGoals, versLeConcert } from '@shared/but';
@@ -28,6 +28,8 @@ import { INVITE, veutBien, vivreFoule } from './foule-memoire';
 import { degage, marcheLibre } from '@shared/comportements/voie';
 import { npcDit } from './emoticones';
 import { temoinsPas } from './temoins';
+import { noterGrief, noterRevu, pasReactions, type Outils } from './reactions';
+import { E_ANGRY } from '@shared/emote';
 import { enRixe, stepBagarre } from './rixe';
 import { enNoel } from '../decor/noel';
 
@@ -72,6 +74,11 @@ function grilleLibre(x: number, y: number, tx: number, ty: number): boolean {
 }
 const libre = (x: number, y: number, tx: number, ty: number) => grilleLibre(x, y, tx, ty) && marcheLibre(x, y, tx, ty, world.props, null);
 const auSec = (x: number, y: number) => degage(x, y, world.props);
+// T1227 : qui peut marcher pour une réaction (ni vendeur, ni file, ni rixe, ni debout sur un obstacle), et la bourrade sur moi
+const reactions: Outils = {
+  peutMarcher: i => i !== VENDOR && !epingle(i) && peds[i].sur <= 0 && !enRixe(i) && crepes.line.indexOf(i) < 0,
+  libre, pousser: (dx, dy) => { if (mode === 'foot' && npcReady(K_ME)) bouscule(dx, dy); },
+};
 // T400 : la cible d'une bagarre, un corps d'ici ou un autre joueur
 const vueTmp: CibleVue = { x: 0, y: 0, v: 0, parti: false, bas: false, sonne: false, serie: 0 };
 function cibleVue(k: number): CibleVue | null {
@@ -84,7 +91,10 @@ function cibleVue(k: number): CibleVue | null {
 export const NPC_STILL: PedGo = { dx: 0, dy: 0, speed: 0, attend: true }, NPC_BLEND = 0.3;   // s pour rejoindre la pose relayée d'un promeneur (multijoueur)
 function thinkNpc(k: number, m: Mind): PedGo | null {
   const self = bodyOf(k);
+  const grief = m.dit === E_ANGRY;
   stepCaractere(m, minds, self.st.x, self.st.y, ouEst, libre, npcReady(k), DT);
+  // T1227 : la réaction visible de ce que l'esprit vient de dire (protestation, reconnaissance)
+  if (grief) noterGrief(k, m.vers); else if (m.dit >= 0 && m.regard > 0 && m.mode === M_IDLE) noterRevu(k, m.vers);
   if (m.dit >= 0) { npcDit(hugOfKey(k), m.dit); m.dit = -1; }
   const tgt = npcTarget(m, self), r = stepEsprit(m, minds, self, npcReady(k), tgt, libre, auSec, DT);
   // Ami (T22) : il suit quand il n'a pas d'autre geste en cours (son amitié s'écoule dans tous les cas)
@@ -163,4 +173,5 @@ export function stepNpcs(): void {
   goals.autres = joueurs; goals.calme = minds[minds.length - 1]?.calm;
   if (!enNoel()) stepGoals(goals, peds, pedVus, pedGo, movers, DT, i => minds[i].fr > 0 || crepes.arr[i] >= 0, world.props);
   stepBagarre();                                                                  // T401 : rares bagarres entre passants (jeu/rixe.ts)
+  pasReactions(reactions);                                                        // T1227 : après toutes les consignes de marche
 }
