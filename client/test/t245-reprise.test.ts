@@ -55,6 +55,7 @@ const SCENES: Record<string, Scene> = {
   'coup de pied en pleine course': s => ({ v: s < 2 ? 6 : 0, act: s > 2 ? 19 : undefined, actT: s - 2 }), 'batte armée': s => ({ batte: true, batteT: s > 1.9 ? s - 1.9 : undefined }), 'crêpe tendue': s => ({ sert: s > 1.9 }), 'câlin': s => ({ hug: s > 1.6 }), 'ballon': s => ({ hang: Math.min(1, s), lift: 2 }),  'regarde quelqu\'un': () => ({ voisin: 1.7 }), 'le garde des yeux': s => ({ voisin: s < 2 ? 2.6 : 3 }),
   'mains vers l\'obstacle': s => ({ elan: s > 2.05 ? 1 : 0 }), 'franchit un obstacle': (s, x, y) => ({ v: 1.4, grimpe: s > 1.85 ? obstacle((s - 1.85) / 0.4, x, y) : undefined }),
   'finit de franchir': (s, x, y) => ({ v: 1.4, grimpe: s > 1.65 && s < 2.05 ? obstacle((s - 1.65) / 0.4, x, y) : undefined }), 'franchit deux obstacles': (s, x, y) => ({ v: 1.4, grimpe: s > 1.65 && s < 2.05 ? obstacle((s - 1.65) / 0.4, x, y) : s > 2.08 ? obstacle((s - 2.08) / 0.4, x, y) : undefined }),
+  'paumes levées': s => ({ reac: s > 1.7 ? 3 : undefined, reacT: s - 1.7, reacD: 1.5, reacVers: 0.6, reacW: 1 }), 'sursaut en marche': s => ({ v: 1.4, reac: s > 1.9 ? 1 : undefined, reacT: s - 1.9, reacD: 0.6, reacVers: -0.9, reacW: 1 }),
   'patins': s => ({ glisse: 1, gPhase: s % 1, gPousse: 1, v: 3 }),
 };
 
