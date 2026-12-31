@@ -11971,3 +11971,11 @@ Suivent déjà : personnes, foule et leurs ombres rondes, enfants, caméra à pi
 - **À changer** : une marque explicite (par exemple `isolee`) dans `ZoneCat`, la fiche et `lieu.py` ; pas de porte dans `PORTES`, `PARENT` et `NIVEAU` ; `chaine.mjs` qui l'accepte ; `auFond` qui tient la place pour cachée ; puis `proto` du lieu et `ZONES_PROTO` relevés, et le serveur redéployé à la main avant la page.
 
 Non lancés : vitest entier, essais de rendu (pas d'accord du propriétaire).
+
+## T1243 : butte Montmartre, relevé et brouillon (31 décembre)
+
+- Fait : `docs/details-butte.md`, `tools/lieux/butte/` (`fiche.json` hors jeu, `relief.py`, `relief.json`, `candidats.json`, `notables.json`, 12 entrées), paquet `butte-v1` (814 116 o, 20 213 triangles, textures 15,1 Mo), 18 commerces dans `docs/lieux/commerces.md`.
+- Aire du brouillon réduite à la place Saint-Pierre : avec les six voies visées, `test/lieu.mjs butte` échouait sur quatre règles de marche (rien n'est dessiné aux bords ; 884 688 o, 25 830 triangles). Les voies visées sont dans la note et dans `relief.py` (`MARCHE`).
+- Grille : tableau pas / poids / erreur dans la note ; funiculaire 34,72 m sur la grille (36 réels).
+- Hôte refusé par le réseau : `overpass-api.de` (connexion coupée) ; l'extrait vient de l'API d'OpenStreetMap.
+- Non lancés : vitest entier, essais de rendu. Rien vu à l'écran.
