@@ -12,6 +12,7 @@ import { WALKER_R } from '@shared/walker';
 import { hauteurPlateau, PLATEAUX } from '@shared/pentes';
 import { asseoir } from '@shared/comportements/assis';
 import { garer, passagesPeints, peupler } from '@shared/comportements/vie-zones';
+import { reliefDeGrille } from '@shared/relief';
 import { siegesDe } from '@shared/siege';
 import { OSM_REF } from '@shared/map-data';
 import { deBase64, decompresser, lirePaquet, MODELES_PLACE } from '../../src/zones/paquet';
@@ -193,14 +194,20 @@ const PLAT = ['sol', 'peinture', ...EAU];
 // couches de la grille : bas (15 cm à 2 m), corps (0,9 à 1,1), genou (0,45 à 0,55), oeil (hauteur de la caméra), eau
 export const BAS = 1, CORPS = 2, GENOU = 4, OEIL = 8, EAUX = 16;
 
+/** T1244 : hauteur du sol d'un lieu pour les règles : son relief (`paquet.sim.relief`), sinon les terrasses de la place. Le relief est lu du paquet, le lieu étant refermé. */
+export function solDe(sim) {
+  const r = sim.relief && reliefDeGrille('controle', sim.relief);
+  return r ? (x, y) => r.dedans(x, y) ? r.f(x, y) : 0 : hauteurPlateau;
+}
+
 /** Ce qui est dessiné, case par case : le paquet et ses copies, les pièces de la place qu'il ne remplace pas, ce que le catalogue dit
  *  dessiné par la place (`murs`) et les voitures garées. */
 export function dessiner(G, cat, paquet, monde, seulRepli = false) {
-  const d = new Uint8Array(G.n);
-  const poser = (x, y, z) => { const c = G.c(x, y), zr = z - hauteurPlateau(x, y); if (c < 0 || zr <= 0.15) return;
+  const d = new Uint8Array(G.n), sol = solDe(paquet.sim), relief = !!paquet.sim.relief, pied = relief ? sol : () => 0;
+  const poser = (x, y, z) => { const c = G.c(x, y), zr = z - sol(x, y); if (c < 0 || zr <= 0.15) return;
     d[c] |= (zr <= 2 ? BAS : 0) | (zr > 0.9 && zr < 1.1 ? CORPS : 0) | (zr > 0.45 && zr < 0.55 ? GENOU : 0) | (Math.abs(zr - foot.camHeight) < 0.3 ? OEIL : 0); };
   const rect = [G.X0, G.Y0, G.X0 + G.L * PAS, G.Y0 + G.H * PAS];
-  const zMax = 3.5 + PLATEAUX.reduce((m, p) => p.x + p.r >= rect[0] && p.x - p.r <= rect[2] && p.y + p.r >= rect[1] && p.y - p.r <= rect[3] ? Math.max(m, p.haut) : m, 0);
+  const zMax = 3.5 + PLATEAUX.reduce((m, p) => p.x + p.r >= rect[0] && p.x - p.r <= rect[2] && p.y + p.r >= rect[1] && p.y - p.r <= rect[3] ? Math.max(m, p.haut) : m, relief ? paquet.sim.relief.z.reduce((m, z) => Math.max(m, z), 0) / 100 : 0);
   /** Les cases que couvrent, vues d'en haut, les triangles d'un maillage tournés vers le ciel, avec leur hauteur. */
   const remplir = (m, f) => { const p = m.att.position.a; for (let k = 0; k < m.idx.length; k += 3) {
       const [ax, ay, bx, by, cx, cy] = [0, 1, 2].flatMap(q => [p[m.idx[k + q] * 3], -p[m.idx[k + q] * 3 + 2]]), s = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
@@ -232,16 +239,18 @@ export function dessiner(G, cat, paquet, monde, seulRepli = false) {
   for (let a = 0; a < 6.28; a += 0.5) for (const h of [0.5, 1, 2.9]) tronc.push(0.25 * Math.cos(a), 0.25 * Math.sin(a), h);
   for (const lot of paquet.inst) {
     const p = modeles.get(lot.modele) ?? (lot.modele === MODELES_PLACE[0] ? tronc : []);
+    // portée du modèle : une basilique posée par copie (T1244) dépasse de 50 m son point de pose
+    let R = 6; for (let k = 0; k < p.length; k += 3) R = Math.max(R, Math.hypot(p[k], p[k + 1]));
     for (let q = 0; q < lot.poses.length; q += 5) {
       const x = lot.poses[q], y = -lot.poses[q + 2], c = Math.cos(lot.poses[q + 3]), s = Math.sin(lot.poses[q + 3]), e = lot.poses[q + 4];
-      if (x < G.X0 - 6 || y < G.Y0 - 6 || x > G.X0 + G.L * PAS + 6 || y > G.Y0 + G.H * PAS + 6) continue;
+      if (x < G.X0 - R || y < G.Y0 - R || x > G.X0 + G.L * PAS + R || y > G.Y0 + G.H * PAS + R) continue;
       // T826 : un monument (cotes divisées par 5, origine à 84 m du sol) : aux cotes du jeu avant d'être échantillonné. Sans sa hauteur, aucun de ses murs ne comptait comme dessiné
       if (e > 2 && bruts.has(lot.modele)) {
         const { att: { position: { a } }, idx } = bruts.get(lot.modele), P = new Float32Array(a.length);
         for (let k = 0; k < a.length; k += 3) { P[k] = x + (a[k] * c + a[k + 2] * s) * e; P[k + 1] = a[k + 1] * e + lot.poses[q + 1]; P[k + 2] = lot.poses[q + 2] + (a[k + 2] * c - a[k] * s) * e; }
         echantillons(P, idx, poser, 0.15, rect, zMax); continue;
       }
-      for (let k = 0; k < p.length; k += 3) poser(x + (p[k] * c - p[k + 1] * s) * e, y + (p[k] * s + p[k + 1] * c) * e, p[k + 2] * e);
+      for (let k = 0; k < p.length; k += 3) poser(x + (p[k] * c - p[k + 1] * s) * e, y + (p[k] * s + p[k + 1] * c) * e, p[k + 2] * e + (relief ? lot.poses[q + 1] : 0));
     }
   }
   // la place : ses pièces gardées, là où la grille passe (T383 : la zone d'où l'on vient cache aussi les siennes)
@@ -249,8 +258,8 @@ export function dessiner(G, cat, paquet, monde, seulRepli = false) {
   // T692 : ce qu'une pièce cachée fait replier de la ville lointaine (`PLIS`, decor/rive-loin.ts) n'est plus dessiné non plus
   const plies = geo => { const hors = new Set(cachees.flatMap(n => PLIS[n]?.(geo) ?? [])), a = geo.index.array, ix = []; for (let i = 0; i < a.length; i += 3) if (!hors.has(i)) ix.push(a[i], a[i + 1], a[i + 2]); return ix; };
   for (const { nom, geo } of place()) if (!cachees.includes(nom)) echantillons(geo.attributes.position.array, nom === 'lointain-ville' ? plies(geo) : geo.index?.array, poser, 0.2, rect);
-  const boite = (s, z) => G.autour(s.x, s.y, Math.hypot(s.hw, s.hh), c => { if (staticGap(s, G.x(c), G.y(c)) <= 0) for (const h of z) poser(G.x(c), G.y(c), h); });
+  const boite = (s, z) => G.autour(s.x, s.y, Math.hypot(s.hw, s.hh), c => { if (staticGap(s, G.x(c), G.y(c)) <= 0) for (const h of z) poser(G.x(c), G.y(c), h + pied(G.x(c), G.y(c))); });
   for (const m of cat.murs ?? []) boite({ kind: 'box', ...m }, [0.5, 1, 2.9]);
-  for (const s of monde.sim.solides) if (s.tag === 'garee') G.autour(s.x, s.y, s.r ?? s.hw, c => { if (staticGap(s, G.x(c), G.y(c)) <= 0) for (const h of [0.5, 1]) poser(G.x(c), G.y(c), h); });
+  for (const s of monde.sim.solides) if (s.tag === 'garee') G.autour(s.x, s.y, s.r ?? s.hw, c => { if (staticGap(s, G.x(c), G.y(c)) <= 0) for (const h of [0.5, 1]) poser(G.x(c), G.y(c), h + pied(G.x(c), G.y(c))); });
   return d;
 }

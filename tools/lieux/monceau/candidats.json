@@ -1,0 +1,30 @@
+{
+ "//": "Écrit par lieu.py monceau --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-1556, 1080, -1138, 1397],
+ "liste": [
+  {"osm": "r1261334", "nom": "Hôtel Gaillard", "genre": "monument", "x": -1484, "y": 1309, "dist": 78, "vu": "oui", "facade": 138, "rang": 1, "aussi": ["Cité de l'Économie"]},
+  {"osm": "w84324974", "nom": "Église Saint-Charles-de-Monceau", "genre": "culte", "x": -1389, "y": 1459, "dist": 153, "vu": "oui", "facade": 15, "rang": 1},
+  {"osm": "r1075803", "nom": "Hôtel de Camondo", "genre": "monument", "x": -1252, "y": 1049, "dist": 166, "vu": "oui", "facade": 102, "rang": 1},
+  {"osm": "r3066029", "nom": "Rotonde de Chartres", "genre": "curiosité", "x": -1511, "y": 1094, "dist": 0, "vu": "oui", "facade": 47, "rang": 2},
+  {"osm": "n5313847659", "nom": "Métropolitain, station Villiers", "genre": "œuvre", "x": -1214, "y": 1318, "dist": 0, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n5313847662", "nom": "Monceau", "genre": "œuvre", "x": -1489, "y": 1121, "dist": 0, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "w68353920", "nom": "Musée Cernuschi", "genre": "musée", "x": -1239, "y": 1126, "dist": 84, "vu": "oui", "facade": 87, "rang": 2},
+  {"osm": "n5251467424", "nom": "Organisation Mondiale de la Santé Animale", "genre": "connu", "x": -1656, "y": 1123, "dist": 90, "vu": "oui", "facade": 19, "rang": 2},
+  {"osm": "w68353844", "nom": "Musée Nissim de Camondo", "genre": "musée", "x": -1261, "y": 1102, "dist": 98, "vu": "oui", "facade": 185, "rang": 2},
+  {"osm": "w68335779", "nom": "Ambroise Thomas", "genre": "monument", "x": -1418, "y": 1025, "dist": 111, "vu": "oui", "facade": 7, "rang": 2},
+  {"osm": "w68353886", "nom": "Hôtel Moïse de Camondo", "genre": "classé", "x": -1222, "y": 1081, "dist": 127, "vu": "oui", "facade": 124, "rang": 2},
+  {"osm": "r17339443", "nom": "Jardin de la Lituanie", "genre": "jardin", "x": -1512, "y": 1340, "dist": 132, "vu": "oui", "facade": 129, "rang": 2},
+  {"osm": "w84318746", "nom": "Alexandre Dumas Fils", "genre": "monument", "x": -1461, "y": 1361, "dist": 132, "vu": "oui", "facade": 13, "rang": 2},
+  {"osm": "w757659087", "nom": "monument", "genre": "monument", "x": -1371, "y": 1030, "dist": 133, "vu": "oui", "facade": 15, "rang": 2},
+  {"osm": "n4861495923", "nom": "Édouard Pailleron", "genre": "monument", "x": -1293, "y": 1084, "dist": 139, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "w68335800", "nom": "Charles Gounod", "genre": "monument", "x": -1412, "y": 989, "dist": 143, "vu": "oui", "facade": 11, "rang": 2},
+  {"osm": "w84323392", "nom": "Sarah Bernhardt", "genre": "monument", "x": -1497, "y": 1335, "dist": 147, "vu": "oui", "facade": 15, "rang": 2},
+  {"osm": "n13956190423", "nom": "Edmond Rostand", "genre": "monument", "x": -1505, "y": 1337, "dist": 156, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "r21096449", "nom": "Jardin Solitude", "genre": "jardin", "x": -1522, "y": 1400, "dist": 158, "vu": "oui", "facade": 83, "rang": 2},
+  {"osm": "n14096761801", "nom": "La première descente en parachute de l'histoire", "genre": "monument", "x": -1305, "y": 1042, "dist": 165, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n4511012834", "nom": "Alfred de Musset", "genre": "monument", "x": -1582, "y": 910, "dist": 176, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "w115131625", "nom": "Général Dumas", "genre": "monument", "x": -1515, "y": 1395, "dist": 197, "vu": "oui", "facade": 5, "rang": 2},
+  {"osm": "w84330838", "nom": "École normale de musique Alfred Cortot", "genre": "classé", "x": -1685, "y": 1480, "dist": 351, "vu": "oui", "facade": 17, "rang": 2},
+  {"osm": "w84332906", "nom": "Ambassade de Lituanie", "genre": "ambassade", "x": -1292, "y": 1321, "dist": 0, "vu": "oui", "facade": 29, "rang": 3},
+  {"osm": "n11102867810", "nom": "culte", "genre": "culte", "x": -1320, "y": 1038, "dist": 159, "vu": "oui", "facade": 1, "rang": 3}
+ ]
+}

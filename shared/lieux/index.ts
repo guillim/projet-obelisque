@@ -6,6 +6,7 @@ import { lieu as augustin } from './augustin';
 import { lieu as batignolles } from './batignolles';
 import { lieu as bonnenouvelle } from './bonnenouvelle';
 import { lieu as bourbon } from './bourbon';
+import { lieu as butte } from './butte';
 import { lieu as capucines } from './capucines';
 import { lieu as cardinet } from './cardinet';
 import { lieu as carree } from './carree';
@@ -32,6 +33,7 @@ import { lieu as maubeuge1 } from './maubeuge1';
 import { lieu as maubeuge2 } from './maubeuge2';
 import { lieu as maubeuge3 } from './maubeuge3';
 import { lieu as maubeuge4 } from './maubeuge4';
+import { lieu as monceau } from './monceau';
 import { lieu as montmartre } from './montmartre';
 import { lieu as notredame } from './notredame';
 import { lieu as opera } from './opera';
@@ -61,6 +63,7 @@ export const LIEUX: ZoneCat[] = [
   augustin,
   batignolles,
   bourbon,
+  butte,
   capucines,
   cardinet,
   carree,
@@ -87,6 +90,7 @@ export const LIEUX: ZoneCat[] = [
   maubeuge2,
   maubeuge3,
   maubeuge4,
+  monceau,
   montmartre,
   notredame,
   opera,
