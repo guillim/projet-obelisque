@@ -57,7 +57,7 @@ vec3 poilSoleil( vec3 t, vec3 n, vec3 l, vec3 v, vec3 alb, float alea, float occ
 	float contre = clamp( - dot( l, v ), 0.0, 1.0 ); contre *= contre * contre;
 	return mix( 0.30, 1.15, occ ) * ( alb * ( sl * 0.30 * face + 0.03 + 0.5 * contre ) + luit * face * smoothstep( -1.0, 0.0, tl ) * ( vec3( 0.055 ) * sa + alb * 0.85 * sb ) ); }
 `;
-const SOMMET = `attribute float aPart; attribute vec4 aAux; attribute vec4 aOmbre; uniform vec3 uSunDir; varying float vOmb; uniform vec4 uYeux; uniform int uBouge;
+const SOMMET = `attribute float aPart; attribute vec4 aAux; attribute vec4 aOmbre; uniform vec3 uSunDir; varying float vOmb; uniform vec4 uYeux; uniform vec4 uNez[ 4 ]; uniform int uBouge;
 varying vec3 vA; varying vec3 vB; varying vec3 vC; varying vec2 vAo; flat varying vec4 vPeau; flat varying vec4 vChevA; flat varying vec4 vChevB; flat varying vec4 vBarbe; flat varying float vPart;
 void sommetTete( out vec3 p, out vec3 n ) {
 	vec4 hum = fiche( 9 ), etat = fiche( 10 ); p = position; n = normal; vPart = aPart; vAo = vec2( aAux.x, aAux.w ); vA = vB = vC = vec3( 0.0 );
@@ -72,6 +72,11 @@ void sommetTete( out vec3 p, out vec3 n ) {
 		vec3 k = ( transpose( mat3( T ) ) * ( cameraPosition - T[ 3 ].xyz ) - c ) / uYeux.w; vC = transpose( R ) * vec3( - k.z, k.y, k.x );
 	} else {
 		exprimer( gl_VertexID < uBouge ? gl_VertexID : -1, hum, etat.x, p, n );
+		// ombre portée du nez : le rayon vers le soleil coupe deux coupes du nez (milieu du visage, aile du côté du sommet) ; en dedans des deux droites d'une coupe (arête, dessous), il est barré.
+		// Tout est affine, donc exact entre les sommets ; z : assez de l'autre côté de la coupe, et sur le visage seulement
+		if ( aPart < 0.5 ) { vec3 l = transpose( mat3( T ) ) * uSunDir; float s = l.z < 0.0 ? -1.0 : 1.0, ou = min( 0.2 * ( p.y - uYeux.y + 0.085 ), 0.3 * ( p.x - uYeux.x + 0.04 ) ); l.xy /= max( abs( l.z ), 0.06 );
+			float z = - p.z * s, a = z - uNez[ 0 ].w, b = z - uNez[ 2 ].w; vec3 h = vec3( p.xy + l.xy * a, 1.0 ), k = vec3( p.xy + l.xy * b, 1.0 );
+			vA = vec3( dot( uNez[ 0 ].xyz, h ), dot( uNez[ 1 ].xyz, h ), min( a, ou ) ); vB = vec3( dot( uNez[ 2 ].xyz, k ), dot( uNez[ 3 ].xyz, k ), min( b, ou ) ); }
 		if ( uHiver > 0.5 && aPart != 1.0 ) tasser( p, n, etat.w );
 	}
 	mat4 M = T; if ( aAux.y < 0.996 ) M = aAux.y * T + aAux.z * osT( 1 ) + ( 1.0 - aAux.y - aAux.z ) * osT( 2 );
@@ -80,11 +85,12 @@ void sommetTete( out vec3 p, out vec3 n ) {
 `;
 const COULEUR = `vec4 txC = texture2D( map, vMapUv ), txN = texture2D( normalMap, vMapUv ); float pxO = length( fwidth( vA ) ) * float( textureSize( map, 0 ).x );
 	float brutA = fwidth( txC.a ); int part = int( vPart + 0.5 ); vec3 mapT = vec3( txN.xy * 2.0 - 1.0, 0.0 );
-	gOcc = 1.0; gRug = txN.b * 0.8; diffuseColor.rgb = txC.rgb;
+	gOcc = 1.0; gRug = txN.b * 0.8; diffuseColor.rgb = txC.rgb; gOmb = vOmb;
 	if ( part == 0 ) { float poil = min( txC.a * 2.0, 1.0 ) * vPeau.a; gOcc = txN.a; gPeau = 1.0 - poil; gMince = vAo.y;
-		// barbe et sourcils peints : la première moitié de la carte cache la peau, la seconde donne le ton du poil
-		diffuseColor.rgb = mix( txC.rgb * vPeau.rgb, vBarbe.rgb * mix( 0.38, 1.9, max( txC.a * 2.0 - 1.0, 0.0 ) ), poil ); gRug = mix( gRug, 0.75, poil ); }
-	else if ( part == 1 ) { gOcc = vAo.x; diffuseColor.rgb *= gOcc; gRug = 0.5; }
+		{ vec2 on = smoothstep( vec2( -0.0012 ), vec2( 0.0016 ), min( vec2( vA.x, vB.x ), vec2( vA.y, vB.y ) ) ) * smoothstep( vec2( 0.003 ), vec2( 0.008 ), vec2( vA.z, vB.z ) ); gOmb -= 30.0 * max( on.x, on.y ); }
+		// barbe et sourcils peints : la première moitié de la carte cache la peau, la seconde donne le ton du poil ; un poil isolé (peau à demi cachée) n'est pas noir
+		diffuseColor.rgb = mix( txC.rgb * vPeau.rgb, vBarbe.rgb * ( 0.38 + 0.7 * max( 1.0 - txC.a * 2.0, 0.0 ) + 1.52 * max( txC.a * 2.0 - 1.0, 0.0 ) ), poil ); gRug = mix( gRug, 0.75, poil ); }
+	else if ( part == 1 ) { gOcc = vAo.x; diffuseColor.rgb *= vec3( 1.40, 1.30, 1.12 ) * gOcc * gOcc; gRug = 0.7; }
 	else if ( part == 2 ) {
 		vec3 d = refract( normalize( vA - vC ), normalize( vA ), 0.75 ); vec2 q = vA.xy + d.xy * max( ( vA.z - 0.90 ) / max( - d.z, 0.15 ), 0.0 );
 		gIris = 1.0 - smoothstep( 0.93, 1.03, length( q ) / 0.395 );
@@ -94,10 +100,10 @@ const COULEUR = `vec4 txC = texture2D( map, vMapUv ), txN = texture2D( normalMap
 		float oe = mix( 0.10, 1.0, smoothstep( 0.27, 0.0, vB.y ) ) * mix( 0.5, 1.0, smoothstep( -0.40, -0.16, vB.y ) ) * mix( 0.42, 1.0, smoothstep( 0.98, 0.42, abs( vB.x ) ) ); diffuseColor.rgb *= vec3( pow( oe, 0.85 ), oe, oe );
 		gOcc = smoothstep( 0.40, 0.0, vB.y ) * smoothstep( -0.6, -0.2, vB.y ); gRug = 0.09; }
 	else { gChev = 1.0; /* le bord de la coque s'effile */ diffuseColor.a = saturate( ( txC.a - 0.5 ) / max( brutA, 0.02 ) + 0.5 ); gOcc = txC.g; gAlea = txC.r; gRug = 0.7; diffuseColor.rgb = mix( vChevA.rgb, vChevB.rgb, txC.r ) * mix( 0.55, 1.0, txC.b ); }`;
-// `vOmb` : l'ombre que la tête se fait à elle-même, cuite par sommet
-const PARS = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color * vSoleil * ( 1.0 - gChev ) / ( 1.0 + exp( - vOmb ) );')
+// `gOmb` : l'ombre que la tête se fait à elle-même, cuite par sommet (`vOmb`), plus celle du nez
+const PARS = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color * vSoleil * ( 1.0 - gChev ) / ( 1.0 + exp( - gOmb ) );')
   .replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );', `
-	vec3 soT = directLight.color * vSoleil / ( 1.0 + exp( - vOmb ) );
+	vec3 soT = directLight.color * vSoleil / ( 1.0 + exp( - gOmb ) );
 	if ( gChev > 0.5 ) reflectedLight.directDiffuse += soT * poilSoleil( gFibre, geometryNormal, directLight.direction, geometryViewDir, material.diffuseColor, gAlea, gOcc, 1.0 );
 	else if ( vPart > 1.5 ) { vec3 wO = vec3( 0.35, 0.24, 0.20 ); float nO = dot( geometryNormal, directLight.direction ); vec3 eO = mix( saturate( ( nO + wO ) / ( 1.0 + wO ) ), vec3( 1.15 * saturate( 0.55 + 0.6 * nO ) ), gIris );
 		reflectedLight.directDiffuse += 0.7 * eO * soT * diffuseBRDF; reflectedLight.directSpecular += vec3( 1.1, 1.05, 1.0 ) * vSoleil * uJour * smoothstep( 0.9965, 0.9985, dot( geometryNormal, normalize( vec3( directLight.direction.x, directLight.direction.y * 0.3, directLight.direction.z ) + geometryViewDir ) ) ); }
@@ -105,28 +111,28 @@ const PARS = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irrad
 		// peau : la lumière rouge passe plus loin que la bleue, donc relief adouci et bord d'ombre chaud
 		vec3 nG = normalize( vNormal ), wP = vec3( 0.26, 0.15, 0.11 ), nP = vec3( dot( normalize( mix( geometryNormal, nG, 0.82 ) ), directLight.direction ), dot( normalize( mix( geometryNormal, nG, 0.45 ) ), directLight.direction ), dot( normalize( mix( geometryNormal, nG, 0.25 ) ), directLight.direction ) );
 		float traverse = saturate( - dot( directLight.direction, geometryViewDir ) ); traverse *= traverse * 0.5 * gMince;
-		reflectedLight.directDiffuse += ( saturate( ( nP + wP ) / ( 1.0 + wP ) ) + vec3( 1.0, 0.22, 0.1 ) * traverse * ( 1.0 + exp( - vOmb ) ) ) * soT * diffuseBRDF; }`);
-if (!PARS.includes('exp( - vOmb ) );') || !PARS.includes('vec3 soT')) throw new Error('tête : morceau de nuanceur introuvable');
+		reflectedLight.directDiffuse += ( saturate( ( nP + wP ) / ( 1.0 + wP ) ) + vec3( 1.0, 0.22, 0.1 ) * traverse * ( 1.0 + exp( - gOmb ) ) ) * soT * diffuseBRDF; }`);
+if (!PARS.includes('exp( - gOmb ) );') || !PARS.includes('vec3 soT')) throw new Error('tête : morceau de nuanceur introuvable');
 const NORMALE = `if ( vPart < 0.5 ) { float rel = 1.0 - smoothstep( 8.5, 12.5, length( vViewPosition ) ); mapT.y = - mapT.y; mapT.z = sqrt( saturate( 1.0 - dot( mapT.xy, mapT.xy ) ) ); mapT.xy *= rel; normal = normalize( tbn * mapT ); }
 	// la fibre, cuite dans la carte, revient sur la surface de la coque
 	else if ( vPart > 2.5 ) gFibre = normalize( tbn[ 0 ] * mapT.x + tbn[ 1 ] * mapT.y + normal * 1e-3 );`;
 
 // le liseré du soir et celui du ciel blanchissent un tissu, pas un cheveu : sur le poil ils gardent sa teinte ; et rien ne s'allume là où la tête se fait de l'ombre
-const BORD_POIL = BORD.replace('vec3( 0.7 ), 0.5 )', 'vec3( 0.7 ), 0.5 * gPeau * gPeau )').replace('vec3( 0.6 ), 0.3 )', 'vec3( 0.6 ), 0.3 * gPeau )').replace(/float solG = vSoleil/g, 'float solG = 1.0 / ( 1.0 + exp( - vOmb ) ) * vSoleil');
-if (BORD_POIL.split('* gPeau )').length !== 3 || BORD_POIL.split('- vOmb').length !== 3) throw new Error('tête : liseré introuvable');
+const BORD_POIL = BORD.replace('vec3( 0.7 ), 0.5 )', 'vec3( 0.7 ), 0.5 * gPeau * gPeau )').replace('vec3( 0.6 ), 0.3 )', 'vec3( 0.6 ), 0.3 * gPeau )').replace(/float solG = vSoleil/g, 'float solG = 1.0 / ( 1.0 + exp( - gOmb ) ) * vSoleil');
+if (BORD_POIL.split('* gPeau )').length !== 3 || BORD_POIL.split('- gOmb').length !== 3) throw new Error('tête : liseré introuvable');
 
 /** Peau, yeux, bouche et coque : un seul programme. */
-export function matTete(t: Pick<Tete3D, 'yeux' | 'ech' | 'atlas'>, bouge: number, c: THREE.Texture, n: THREE.Texture, fiches: THREE.DataTexture, morphe: THREE.DataTexture, scene: THREE.Scene, rang: number): THREE.MeshStandardMaterial {
+export function matTete(t: Pick<Tete3D, 'yeux' | 'nez' | 'ech' | 'atlas'>, bouge: number, c: THREE.Texture, n: THREE.Texture, fiches: THREE.DataTexture, morphe: THREE.DataTexture, scene: THREE.Scene, rang: number): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ map: c, normalMap: n, roughness: 1, metalness: 0, alphaToCoverage: true }), v4 = (a: number[]) => ({ value: new THREE.Vector4(...a) }); mat.userData.nue = true;
   mat.onBeforeCompile = sh => {
-    sansNeige(sh); suivreLumiere(scene); Object.assign(sh.uniforms, { uCielBord: LUM.uCielBord, uJour: LUM.uJour, uSunDir: LUM.uSunDir, uHiver: HIVER_U.uHiver, uFiches: { value: fiches }, uMorphe: { value: morphe }, uEch: { value: t.ech }, uBouge: { value: bouge }, uYeux: v4(t.yeux), uIris: v4(t.atlas.iris), uBlanc: v4(t.atlas.blanc) }, uniformesBonnet(rang)); ombreRecue(sh);
+    sansNeige(sh); suivreLumiere(scene); Object.assign(sh.uniforms, { uCielBord: LUM.uCielBord, uJour: LUM.uJour, uSunDir: LUM.uSunDir, uHiver: HIVER_U.uHiver, uFiches: { value: fiches }, uMorphe: { value: morphe }, uEch: { value: t.ech }, uBouge: { value: bouge }, uYeux: v4(t.yeux), uNez: { value: t.nez.map(a => new THREE.Vector4(...a)) }, uIris: v4(t.atlas.iris), uBlanc: v4(t.atlas.blanc) }, uniformesBonnet(rang)); ombreRecue(sh);
     sh.vertexShader = HIVER_GLSL + TASSER_GLSL + LIRE + SOMMET + sh.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 posT, objectNormal; sommetTete( posT, objectNormal );').replace('#include <begin_vertex>', 'vec3 transformed = posT;');
     sh.fragmentShader = `uniform float uJour; uniform vec4 uCielBord; uniform vec4 uIris; uniform vec4 uBlanc; varying float vSoleil; varying float vOmb; varying vec3 vA; varying vec3 vB; varying vec3 vC; varying vec2 vAo; flat varying vec4 vPeau; flat varying vec4 vChevA; flat varying vec4 vChevB; flat varying vec4 vBarbe; flat varying float vPart;
-float gPeau = 0.0, gFace = 1.0, gChev = 0.0, gOcc = 1.0, gRug = 0.6, gIris = 0.0, gAlea = 0.5, gMince = 0.0; vec3 gFibre = vec3( 0.0, 1.0, 0.0 );
+float gOmb = 0.0, gPeau = 0.0, gFace = 1.0, gChev = 0.0, gOcc = 1.0, gRug = 0.6, gIris = 0.0, gAlea = 0.5, gMince = 0.0; vec3 gFibre = vec3( 0.0, 1.0, 0.0 );
 ${POIL}` + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', PARS).replace('#include <map_fragment>', COULEUR).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRug;').replace('#include <normal_fragment_maps>', NORMALE)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n\tmaterial.specularColor *= part == 0 ? 1.2 : part == 2 ? 1.0 : 0.3;')
-      .replace('#include <aomap_fragment>', `{ vec3 oc = part == 0 ? pow( vec3( max( gOcc, 0.02 ) ), vec3( 0.80, 1.05, 1.12 ) ) : part == 3 ? vec3( mix( 0.35, 1.5, gOcc * gOcc ) ) : part == 1 ? vec3( 2.1, 1.7, 1.25 ) : vec3( 1.0 );
-	reflectedLight.indirectDiffuse *= oc * ( part == 0 ? vec3( 1.45, 1.42, 1.34 ) : vec3( 1.0 ) ); if ( part == 0 ) { reflectedLight.directDiffuse *= mix( vec3( 1.0 ), oc, 0.35 ); reflectedLight.directSpecular *= smoothstep( 0.1, 0.55, gOcc ); }
+      .replace('#include <aomap_fragment>', `{ vec3 oc = part == 0 ? pow( vec3( max( gOcc, 0.02 ) ), vec3( 0.80, 1.05, 1.12 ) ) : part == 3 ? vec3( mix( 0.35, 1.5, gOcc * gOcc ) ) : part == 1 ? vec3( 3.7, 2.4, 1.6 ) : vec3( 1.0 );
+	reflectedLight.indirectDiffuse *= oc * ( part == 0 ? vec3( 1.60, 1.30, 0.98 ) : vec3( 1.0 ) ); if ( part == 0 ) { reflectedLight.directDiffuse *= mix( vec3( 1.0 ), oc, 0.35 ); reflectedLight.directSpecular *= smoothstep( 0.1, 0.55, gOcc ); }
 	reflectedLight.indirectSpecular *= part == 3 || part == 1 ? 0.0 : part == 2 ? gOcc : gOcc * gOcc; }`).replace('#include <opaque_fragment>', BORD_POIL);
     if (!sh.vertexShader.includes('sommetTete( posT, objectNormal );') || !sh.vertexShader.includes('transformed = posT;') || !['vec4 txC', 'float roughnessFactor = gRug', 'gFibre = normalize', 'vec3 oc = part', 'uCielBord.rgb', 'part == 0 ? 1.2'].every(m => sh.fragmentShader.includes(m))) throw new Error('tête : nuanceur');
   };
@@ -150,7 +156,7 @@ ${LIRE}${POIL}` + sh.vertexShader.replace('#include <begin_vertex>', `vec4 hum =
 	vec3 c = cross( t, v ); c /= max( length( c ), 0.08 );
 	float l = ( g < 0.5 ? uLarg.x : g < 1.5 ? uLarg.y : 0.7 * uLarg.y ) * larg * ( 0.7 + 0.6 * fract( aTir.y * 7.31 ) ) * ( 1.0 - 0.75 * smoothstep( 0.45, 1.0, u ) ) * ( g < 2.5 ? 1.0 : smoothstep( -0.1, 0.5, u ) * ( aFibre.y < 0.0 ? 0.4 : 1.0 ) ), px = dv * fiche( 14 ).w, le = max( l, px );
 	transformed = wp + c * sign( aCote ) * le * 0.5; vBordC = vec2( sign( aCote ), max( clamp( 1.3 * l / le, 0.0, 1.0 ), ( g < 0.5 ? 0.95 : g < 1.5 ? 0.6 : g < 2.5 ? 0.1 : 0.0 ) * min( larg / cB.w, 1.0 ) ) );
-	float occ = aFibre.w, soleil; vec3 a = cA.rgb, b = cB.rgb; if ( g > 2.5 ) { a *= 0.5; b *= 0.13; } else if ( g > 1.5 ) { a *= 1.8; b *= 0.6; } else if ( g > 0.5 ) { a = fiche( 14 ).rgb * 0.4; b = fiche( 15 ).rgb * 0.75; }
+	float occ = aFibre.w, soleil; vec3 a = cA.rgb, b = cB.rgb; if ( g > 2.5 ) { a *= 0.5; b *= 0.13; } else if ( g > 1.5 ) { a *= 2.6; b *= 0.95; } else if ( g > 0.5 ) { a = fiche( 14 ).rgb * 0.4; b = fiche( 15 ).rgb * 0.75; }
 	vec3 alb = mix( a, b, clamp( smoothstep( 0.0, 0.95, u ) * 0.62 + ( aTir.y - 0.5 ) * 0.75, 0.0, 1.0 ) );
 	vec2 gs = vec2( wp.x, - wp.z ) + uOmbreK.zw * max( wp.y, 0.0 ); soleil = ${partSoleil('gs')}; soleil *= ${nuageEnHaut('wp')};${ombrePlateau('wp', 'soleil')}
 	vPoil = uSun * soleil * smoothstep( -0.25, 0.45, dot( wn, uSunDir ) ) * poilSoleil( t, wn, uSunDir, v, alb, aTir.y, occ, g < 0.5 ? 1.0 : g < 1.5 ? 0.3 : 0.05 ) + alb * mix( 0.35, g < 1.5 ? 1.25 : 0.7, occ * occ ) * ( mix( uGensSol, uGensCiel, 0.5 + 0.5 * wn.y ) * RECIPROCAL_PI + ENV_AMB * uEnv + ( feuRecu( wp, wn ) + lampeRecue( wp, wn ) ) * RECIPROCAL_PI );`);
@@ -242,7 +248,7 @@ export const TETES_MAX = 48;
 export function gabaritsTete(scene: THREE.Scene): void {
   const c3 = (): [number, number, number] => [0, 0, 0], z4 = [0, 0, 1, 1], brin: Brins = { n: 1, k: 2, p: new Float32Array(6), occ: new Float32Array(2), alea: new Float32Array(1), q: new Float32Array(1), g: new Uint8Array(1), m: new Int32Array(1).fill(-1) };
   const t: Tete3D = { n: 3, pos: new Float32Array(9), nor: new Int8Array(9), part: new Uint8Array(3), uv: new Uint16Array(6), aux: new Uint8Array(12), ombre: new Int8Array(12), idx: [0, 1, 2].map(() => new Uint16Array([0, 1, 2])), lignes: 1, ech: 1, morphe: new Int16Array(15), morphn: new Uint16Array(5),
-    yeux: [0, 0, 0, 1], centre: c3(), brins: [brin], atlas: { coque: z4, iris: z4, blanc: z4 }, peau: c3(), chev: [c3(), c3()], barbe: [c3(), c3()], larg: [0, 0] };
+    yeux: [0, 0, 0, 1], nez: [z4, z4, z4, z4], centre: c3(), brins: [brin], atlas: { coque: z4, iris: z4, blanc: z4 }, peau: c3(), chev: [c3(), c3()], barbe: [c3(), c3()], larg: [0, 0] };
   const carte = (): THREE.DataTexture => { const d = new THREE.DataTexture(new Uint8Array(4), 1, 1); d.needsUpdate = true; return d; };
   new TetesHeros(t, carte(), carte(), scene, 'gabarit-tete', 1, 1, 0).fondre();
 }

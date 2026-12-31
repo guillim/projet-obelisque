@@ -9,6 +9,9 @@ T1230: the player wearing pack body h1 has a sculpted head: skin, real eyelids a
 - **Nothing pops:** the share of strands drawn (`partBrins`) follows the size continuously, each strand thickens from nothing, those left are wider (`largeurBrins`), and strands and expressions (`partVisage`) are back to zero before level 2, which reads neither.
 - **A baked hair shell carries the hairstyle, strands only finish it.** The strands painted in the shell, the beard and the brows (alpha of the colour map) are what is seen at the game camera. The shell's edge fades over the forehead only (same alpha, alpha to coverage; `front` in `coqueC`): sides and nape stay full, or their strands stand out like a comb.
 - **Strands never enter the shadow map,** nor does the head: the ground shadow is the body's. The shadow of the hair on the face is baked per vertex for a few sun directions (`aOmbre`, `vOmb`).
+- **The nose's sharp shadow is computed, not drawn** (`uNez`, `gOmb`): no pass, no texture. The ray to the sun is cut by two sections of the nose, in the middle and at the wing (`nez` in the file: ridge line and underside line of each). It is affine, so the vertex shader does it and the edge stays sharp between vertices.
+- **The colour map's alpha holds two things**: below 0.5 the share of skin hidden, above it the tone of the hair. They are painted and reduced apart (`couv`, `ton` in `livrer.py`): averaged together, the beard became a flat mask. Its edge on the cheek is broken by noise, and the strands thin out across it.
+- **Neck seam**: the back of the neck takes the skin's median tint along the shared edge, and its own occlusion.
 - **One draw call for every head of a level, one for their strands,** whatever the number of players: the bones, expression, gaze and tints of a head are one line of a small float texture (`uFiches`), rewritten without allocation.
 - **Sky and golden rims are tinted by the hair** (`BORD_POIL`): the body's rim whitened a dark beard.
 - **Programs are born at load** (`gabaritsTete`): three, whatever the number of faces; caps in `elague.test.ts`.
@@ -27,8 +30,8 @@ Walkers: `tetePosee` tests the kind; levels, places (`TETES_MAX`, 48) and cost m
 ## Limits
 
 - Only h1 has one; the woman player f1 keeps the pack head.
-- No sharp shadow of the nose on the cheek: the head's own shadow is baked per vertex (B1640).
-- Hair does not move with the wind or the run. Strands of a close head are drawn with alpha to coverage: they need the canvas's antialiasing.
+- The nose's shadow ignores expressions and what shades the head from outside; the brows and the hair keep the soft baked one.
+- Hair does not move with the wind or the run (B1640). Strands of a close head are drawn with alpha to coverage: they need the canvas's antialiasing.
 - Expressions stop where the head is about 30 px high. The tongue and the inside of the mouth are plain.
 - Not checked: an iPhone, every frame of a hug or a punch seen close, a driver in a car.
 
@@ -39,5 +42,5 @@ Walkers: `tetePosee` tests the kind; levels, places (`TETES_MAX`, 48) and cost m
 
 ## Checks
 
-- `npx vitest run test/tete-heros.test.ts` (no browser): file sound and within the triangle ceilings, cut or foreign file refused; levels and margins by 0.2 m steps; strands and expressions at zero before level 2; two faces share their programs, several heads one call, no shadow; only the player wears it, one head at every distance; expressions without a jump at 60 and 120 images a second, interrupted blow included.
+- `npx vitest run test/tete-heros.test.ts` (no browser): file sound and within the triangle ceilings, cut or foreign file refused; the two sections of the nose follow the skin; levels and margins by 0.2 m steps; strands and expressions at zero before level 2; two faces share their programs, several heads one call, no shadow; only the player wears it, one head at every distance; expressions without a jump at 60 and 120 images a second, interrupted blow included.
 - `test/t298-chargement.test.ts` (load order, missing file), `test/paquet-empreintes.test.ts` (shipped bytes), `test/elague.test.ts` (program caps).

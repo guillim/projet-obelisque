@@ -14,11 +14,13 @@ export interface Tete3D {
   lignes: number; ech: number; morphe: Int16Array; morphn: Uint16Array;
   /** x, y, |z| du centre des yeux et leur rayon ; centre du crâne pour l'éclairage des brins. */
   yeux: [number, number, number, number]; centre: Couleur;
+  /** Deux coupes du nez (milieu, aile) pour son ombre : par coupe deux droites (arête, dessous) a x + b y + c, positives en dedans, puis l'écart de la coupe au milieu ; mètres. */
+  nez: number[][];
   brins: Brins[];
   atlas: { coque: number[]; iris: number[]; blanc: number[] };
   peau: Couleur; chev: [Couleur, Couleur]; barbe: [Couleur, Couleur]; larg: [number, number];
 }
-interface Entete { v: number; p0: number[]; ps: number[]; bouge: number; ech: number; yeux: number[]; centre: number[]; pts: number[]; atlas: Tete3D['atlas']; peau: Couleur; chev: [Couleur, Couleur]; barbe: [Couleur, Couleur]; larg: [number, number]; t: [string, string, number, number, number][] }
+interface Entete { v: number; p0: number[]; ps: number[]; bouge: number; ech: number; yeux: number[]; nez: number[][]; centre: number[]; pts: number[]; atlas: Tete3D['atlas']; peau: Couleur; chev: [Couleur, Couleur]; barbe: [Couleur, Couleur]; larg: [number, number]; t: [string, string, number, number, number][] }
 /** Points par unité des brins (livrer.py : QB). */
 const QB = 6000;
 export function lireTete(buf: ArrayBuffer): Tete3D {
@@ -42,5 +44,5 @@ export function lireTete(buf: ArrayBuffer): Tete3D {
   });
   const morphe = Int16Array.from(lu('morphe')), lignes = morphe.length / 15; if (brins[1].m.some((m, i) => m < 0 || m >= lignes || (brins[1].g[i] === 3) !== (m >= cils))) throw new Error('tête : expression');
   return { n, pos, nor: Int8Array.from(lu('nor')), part, uv: Uint16Array.from(lu('uv')), aux: Uint8Array.from(lu('aux')), ombre: Int8Array.from(lu('ombre')), idx, lignes, ech: e.ech, morphe, morphn: Uint16Array.from(lu('morphn')),
-    yeux: e.yeux as Tete3D['yeux'], centre: e.centre as Couleur, brins, atlas: e.atlas, peau: e.peau, chev: e.chev, barbe: e.barbe, larg: e.larg };
+    yeux: e.yeux as Tete3D['yeux'], nez: e.nez, centre: e.centre as Couleur, brins, atlas: e.atlas, peau: e.peau, chev: e.chev, barbe: e.barbe, larg: e.larg };
 }

@@ -80,13 +80,13 @@ def main(m,sortie,R):
     # ---- bouche : gencives et dents, ce que les lèvres montrent ; fond sombre derrière
     b=[];o=0;Tb=[]
     for nom in ('gencive','dents'):
-        g=G[nom];t=g['i'][(g['p'][g['i']][:,:,2].mean(1)>6.2)];b.append(dict(g,uv=np.tile(dans('gencive' if nom=='gencive' else 'dent',np.array([.5,.5])),(len(g['p']),1)),ao=np.where(nom=='dents',1.,1.)*np.clip(.05+.7*sm(6.5,10.3,g['p'][:,2]),0,1)));Tb.append(t+o);o+=len(g['p'])
+        g=G[nom];t=g['i'][(g['p'][g['i']][:,:,2].mean(1)>6.2)];b.append(dict(g,uv=np.tile(dans('gencive' if nom=='gencive' else 'dent',np.array([.5,.5])),(len(g['p']),1)),ao=np.where(nom=='dents',1.,1.)*np.clip(.02+.73*sm(8.,10.4,g['p'][:,2]),0,1)));Tb.append(t+o);o+=len(g['p'])
     # un ruban couleur de dent, un peu en retrait, derrière chaque rangée : une fois allégées, les dents laissaient entre elles des coins noirs
     d=b[-1];bas=np.linalg.norm(d['m'][2],axis=1)>.2;av=d['p'][:,2]>6.2
     for rangee in (bas&av,~bas&av):
         q=np.where(rangee)[0];X=np.linspace(-1.75,1.75,15);ici=[q[np.abs(d['p'][q,0]-x)<.28] for x in X];zf=flou(np.array([d['p'][i,2].max() for i in ici])[None],1.)[0]-.16;y0=np.array([d['p'][i,1].min() for i in ici]);y1=np.array([d['p'][i,1].max() for i in ici])
         r_=np.concatenate([np.stack([X,y0+(y1-y0)*t_,zf],1) for t_ in (.12,.88)]);n_=nm(np.stack([X*.25,0*X,1+0*X],1));pr_=cKDTree(d['p'][q]).query(r_)[1];k=np.arange(14);t=np.concatenate([np.stack([k,k+1,k+16],1),np.stack([k,k+16,k+15],1)])
-        b.append(dict(p=r_,no=np.tile(n_,(2,1)),uv=np.tile(dans('dent',np.array([.5,.5])),(30,1)),ao=np.tile(.62*np.clip(.05+.7*sm(6.5,10.3,zf),0,1),2),m=d['m'][:,q[pr_]],mn=d['mn'][:,q[pr_]]));Tb.append(t+o);o+=30
+        b.append(dict(p=r_,no=np.tile(n_,(2,1)),uv=np.tile(dans('dent',np.array([.5,.5])),(30,1)),ao=np.tile(.62*np.clip(.02+.73*sm(8.,10.4,zf),0,1),2),m=d['m'][:,q[pr_]],mn=d['mn'][:,q[pr_]]));Tb.append(t+o);o+=30
     bo={k:np.concatenate([q[k] for q in b],1 if k in('m','mn') else 0) for k in ('p','no','uv','ao','m','mn')};Tb=np.concatenate(Tb)
     # l'interstice des deux dents du milieu se lisait comme un trait noir : les bords y prennent la clarté de la face
     mi=(np.abs(bo['p'][:,0])<.12)&(bo['p'][:,2]>8);bo['no'][mi]=nm(bo['no'][mi]*[.15,1,1]+[0,0,.6])
@@ -149,14 +149,17 @@ def main(m,sortie,R):
     pr=im('peau_r',1024);sou=np.asarray(Image.fromarray(np.load('cuit.npz')['sourc']).resize((1024,1024)));che=np.asarray(Image.fromarray(np.load('cuit.npz')['chev']).resize((1024,1024)))
     # poil peint (alpha) : de 0 à 0,5 la part de peau cachée, au-dessus le ton du poil ; tous les brins de la barbe et des sourcils y sont tracés,
     # ceux du fichier ne servent plus qu'au relief et au contour ; le cuir chevelu est ombré sous la coque, la raie ne fait pas une tache claire
-    base=np.clip(np.maximum(np.maximum(pr[...,2]*.62,sou*.30),sm(.95,1.,flou(che,14))*.62),0,1)*.5;v_=G['visage'];mb=pr[np.clip(((1-v_['uv'][:,1])*1024).astype(int),0,1023),np.clip((v_['uv'][:,0]*1024).astype(int),0,1023),2];ms=sou[np.clip(((1-v_['uv'][:,1])*1024).astype(int),0,1023),np.clip((v_['uv'][:,0]*1024).astype(int),0,1023)]
+    # part de peau cachée (couv) et ton du poil sont réduits à part : mêlés, un poil isolé devenait une tache noire
+    couv=np.clip(np.maximum(np.maximum(pr[...,2]*.46,sou*.16),sm(.95,1.,flou(che,14))*.45),0,1);ton=np.full((1024,1024),.25);v_=G['visage'];mb=pr[np.clip(((1-v_['uv'][:,1])*1024).astype(int),0,1023),np.clip((v_['uv'][:,0]*1024).astype(int),0,1023),2];ms=sou[np.clip(((1-v_['uv'][:,1])*1024).astype(int),0,1023),np.clip((v_['uv'][:,0]*1024).astype(int),0,1023)]
     ti=v_['i'][np.maximum(mb,ms)[v_['i']].max(1)>.02];ar=np.linalg.norm(np.cross(v_['p'][ti[:,1]]-v_['p'][ti[:,0]],v_['p'][ti[:,2]]-v_['p'][ti[:,0]]),axis=1);rp=np.random.default_rng(9);ch=rp.choice(len(ti),600000,p=ar/ar.sum());b1,b2=np.sqrt(rp.random(len(ch))),rp.random(len(ch));bc=np.stack([1-b1,b1*(1-b2),b1*b2],1)[...,None];arbre=cKDTree((v_['p'][ti[ch]]*bc).sum(1));uvs=(v_['uv'][ti[ch]]*bc).sum(1)
-    for nom,part_ in(('B',.42),('So',.5)):
-        q=reech(K[nom][:int(len(K[nom])*part_)],17);dd,ii=arbre.query(q.reshape(-1,3));ok=dd<.6;tn=np.clip((.12+.88*rp.random((len(q),1)))*np.linspace(.45,1.1,17)[None],0,1).ravel();x_=np.clip((uvs[ii,0]*1024).astype(int),0,1023);y_=np.clip(((1-uvs[ii,1])*1024).astype(int),0,1023);od=rp.permutation(len(q));od=(od[:,None]*17+np.arange(17)).ravel();od=od[ok[od]];base[y_[od],x_[od]]=.5+.5*tn[od]
-    poil=base
+    for nom,part_ in(('B',.40),('So',.30)):
+        q=reech(K[nom][:int(len(K[nom])*part_)],17);dd,ii=arbre.query(q.reshape(-1,3));ok=dd<.6;tn=np.clip((.12+.88*rp.random((len(q),1)))*np.linspace(.45,1.1,17)[None],0,1).ravel();x_=np.clip((uvs[ii,0]*1024).astype(int),0,1023);y_=np.clip(((1-uvs[ii,1])*1024).astype(int),0,1023);od=rp.permutation(len(q));od=(od[:,None]*17+np.arange(17)).ravel();od=od[ok[od]];couv[y_[od],x_[od]]=1. if nom=='B' else .8;ton[y_[od],x_[od]]=tn[od]*(1. if nom=='B' else .8)+(0 if nom=='B' else .2)
+    g_=max(1,1024//R['carte']);p_=lambda a_:a_.reshape(1024//g_,g_,1024//g_,g_).mean((1,3)).repeat(g_,0).repeat(g_,1);cm=p_(couv);tm=p_(couv*ton)/np.maximum(cm,1e-3);poil=np.clip(.5*cm+.5*tm*sm(.72,1.,cm),0,1)
     pose('visage',np.dstack([im('peau_c',1024),poil]),np.dstack([im('peau_n',1024)[...,:2],pr[...,1],pr[...,0]]))
-    pose('dos',np.dstack([im('dos_c',320),np.zeros((320,320))]),np.dstack([im('dos_n',320)[...,:2],np.full((320,320,1),.56),np.ones((320,320,1))]))
-    pose('coque',coqueC,coqueN);pose('dent',[.86,.79,.69,0],[.5,.5,.30,1]);pose('gencive',[.56,.26,.24,0],[.5,.5,.38,1])
+    # la nuque prend au bord commun la teinte et l'occlusion du visage : le raccord se lisait sur le cou
+    vi,do=G['visage'],G['dos'];lire=lambda im_,uv_:im_[np.clip(((1-uv_[:,1])*len(im_)).astype(int),0,len(im_)-1),np.clip((uv_[:,0]*len(im_)).astype(int),0,len(im_)-1)];dd,ii=cKDTree(vi['p']).query(do['p']);bo_c=(dd<.05)&(do['p'][:,1]<-6);gain=np.median(lin(lire(im('peau_c',1024),vi['uv'][ii[bo_c]]))/lin(lire(im('dos_c',320),do['uv'][bo_c])),0);print('nuque : gain',gain.round(3),int(bo_c.sum()))
+    pose('dos',np.dstack([srgb(lin(im('dos_c',320))*gain),np.zeros((320,320))]),np.dstack([im('dos_n',320)[...,:2],np.full((320,320,1),.56),im('dos_r',320)[...,:1]]))
+    pose('coque',coqueC,coqueN);pose('dent',[.87,.79,.66,0],[.5,.5,.30,1]);pose('gencive',[.56,.26,.24,0],[.5,.5,.38,1])
     ir,bl=oeil(192)[0],oeil(128)[1];pose('iris',ir);pose('blanc',bl)
     c4,n4=(a if R[k_]==1024 else reduit(a,R[k_]/1024) for k_,a in (('carte',c4),('carten',n4)))
     ng={k_:ktx(f'{sortie}/{VERSION}-{m}-tete-{k_}.ktx2',a,k_=='c',R['bloc' if k_=='c' else 'blocn']) for k_,a in(('c',c4),('n',n4))}
@@ -193,7 +196,7 @@ def main(m,sortie,R):
         F.met(fam+'r',B_[:,0],'i2');F.met(fam+'e',E_.reshape(len(a),-1),'i1');F.met(fam+'o',np.round(np.clip(cat_(lambda p_:p_['oc'])[o_],0,1)*15),'u1');F.met(fam+'a',np.round(cat_(lambda p_:p_['r'])[o_]*255),'u1');F.met(fam+'q',np.round(cat_(lambda p_:p_['q'])[o_]*65535),'u2')
         if fam=='b': F.met('bg',cat_(lambda p_:np.full(len(p_['q']),p_['g']))[o_],'u1');mi=cat_(lambda p_:p_['mi'])[o_];F.met('bm',mi[:,0],'u2')
         print('brins',fam,len(a),kp,'écart max mm',pire/QB*1000)
-    ce=place(yx);ent=dict(v=1,centre=place(np.array([0,3.,-1.])).round(5).tolist(),p0=lo.round(6).tolist(),ps=((hi-lo)/65535).tolist(),bouge=nm_,ech=ech,yeux=[ce[:,0].mean(),ce[:,1].mean(),abs(ce[:,2]).mean(),np.mean([y[3] for y in MA['yeux']])*.01*.985],pts=[np_,pb_],atlas={k_:[zone[k_][0]/A,zone[k_][1]/H,zone[k_][2]/A,zone[k_][3]/H] for k_ in('coque','iris','blanc')},**APPARENCE[m])
+    ce=place(yx);ent=dict(v=1,centre=place(np.array([0,3.,-1.])).round(5).tolist(),p0=lo.round(6).tolist(),ps=((hi-lo)/65535).tolist(),bouge=nm_,ech=ech,yeux=[ce[:,0].mean(),ce[:,1].mean(),abs(ce[:,2]).mean(),np.mean([y[3] for y in MA['yeux']])*.01*.985],nez=nez(place(G['visage']['p']),G['visage']['i']),pts=[np_,pb_],atlas={k_:[zone[k_][0]/A,zone[k_][1]/H,zone[k_][2]/A,zone[k_][3]/H] for k_ in('coque','iris','blanc')},**APPARENCE[m])
     ent=json.loads(json.dumps(ent,default=float));brut,txt=F.ecrit(f'{sortie}/{VERSION}-{m}-tete.txt',ent)
     print(json.dumps(dict(sommets=len(pos),bougent=nm_,cils=nci*pb_,triangles=[len(l) for l in LL],brut=brut,texte=txt,cartes=ng)))
 
@@ -210,6 +213,14 @@ def oeil(n):
     ox,oy=u,w;dv=np.hypot(ox,oy);an=np.arctan2(oy,ox);mx=lambda a_,b_,k_:a_+(np.array(b_)-a_)*k_[...,None];bl=np.ones((N,N,3))*[.68,.62,.58];bl=mx(bl,[.74,.40,.33],.55*sm(.45,1,np.abs(ox)));bl=bl*(1+(np.array([.80,.86,.92])-1)*(.5*(1-sm(.36,.52,dv)))[...,None]);ve=0
     for i in range(4): ve=ve+sm(.030,0,np.abs(np.sin(an*(4+i*2)+i*1.7+2.2*np.sin(dv*(5+i))+.6*np.sin(dv*17+i*3)))*dv)*sm(.50+.05*i,.85,dv)
     bl=mx(bl,[.62,.17,.13],np.clip(ve,0,1)*.42);blanc=np.dstack([srgb(bl),np.zeros((N,N))]);red=lambda q:q.reshape(n,S,n,S,4).mean((1,3));return red(iris),red(blanc)
+def nez(p,T):
+    """Deux coupes du nez (plan du milieu, aile à 1,1 cm) pour son ombre sur la joue : par coupe, la droite de l'arête (creux des yeux, pointe) et celle du dessous (pointe, lèvre), positives en dedans, puis l'écart au milieu."""
+    M=trimesh.Trimesh(p,T,process=False);o=[]
+    for w in(0,.011):
+        q=trimesh.intersections.mesh_plane(M,[0,0,1.],[0,0,-w]).reshape(-1,3);y0=q[(q[:,0]>q[:,0].max()-.04)];t=y0[y0[:,0].argmax()];pr=np.array([[v,max(q[np.abs(q[:,1]-v)<.0025][:,0],default=-1)] for v in t[1]+np.arange(-.022,.056,.001)])
+        haut=pr[pr[:,0]>t[1]+.02];bas=pr[pr[:,0]<t[1]-.008];h=haut[haut[:,1].argmin()][::-1];b=bas[bas[:,1].argmin()][::-1]
+        for u,v in((h,t),(t,b)): n=np.array([u[1]-v[1],v[0]-u[0]]);n/=-np.hypot(*n);o.append([*n,-n@u[:2],w])
+    return np.round(o,5).tolist()
 def reduit(a,q): return np.dstack([np.asarray(Image.fromarray(a[...,k].astype(np.float32)).resize((int(a.shape[1]*q),int(a.shape[0]*q)),Image.BOX)) for k in range(4)])
 def ktx(chemin,a,coul,bloc):
     """a (h, l, 4) en 0-1 -> KTX2 ASTC en base64, niveaux moyennés en lumière linéaire pour la couleur, jusqu'à 4 px."""

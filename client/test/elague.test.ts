@@ -20,7 +20,7 @@ beforeAll(async () => {
 }, 120000);
 
 // mesuré le 26 déc. : 122 programmes, 3,96 M de caractères (130 et 9,85 M avant T456, même compte)
-// T1230 : trois de plus pour les têtes sculptées (tête, la même en fondu, brins), quel que soit le nombre de visages
+// T1230 : trois de plus pour les têtes sculptées (tête, la même en fondu, brins), quel que soit le nombre de visages ; 127 accordé par le propriétaire le 31 décembre 2026, pas un de plus sans lui
 const PLAFOND = { programmes: 127, caracteres: 4_300_000 };
 
 const vivant = (s: string) => preparer(s).code.replace(/\s+/g, ' ').trim();

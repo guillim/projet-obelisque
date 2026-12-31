@@ -66,6 +66,8 @@ lev=masque([levh,levb],.35)
 b1=[(89,44),(85.5,46),(84,51),(79,54.5),(72,55.5),(66,54.0),(62.5,50.5),(60,46.8),(56,46.0),(52.5,46.8),(50,47.4),(50,50.6),(55,51.6),(59.8,55.4),(60.6,58.5),(58.4,61.5),(54.5,65),(50,65.5),(50,83),(60,83.5),(70,82),(80,79),(88,71),(90.5,60)]
 barbe=np.maximum(masque(mir(b1),.75),0)
 vide=masque(mir([(52.4,62.2),(58,62.2),(57.5,66.5),(54.5,66.3),(52.8,64.6)]),.5)
+# le haut de la barbe, sur la joue, se clairsème sans ligne : bord large, mangé par le bruit ; la bouche garde le sien
+large=np.maximum(masque(mir(b1),2.6),0);clair=sm(.16,1.02,large+(n1-.5)*.55+(n2-.5)*.45)**1.4;cote=sm(9.5,14,ax);barbe=barbe*(1-cote)+clair*cote
 barbe*=1-.8*vide;barbe=np.clip(barbe,0,1)*(1-lev)
 sourc=masque(mir([(56.0,25.4),(56.2,22.0),(62,20.9),(68,20.3),(73,21.3),(77,24.2),(72.5,23.3),(67.5,22.9),(62,23.7)]),.35)
 chevP=[(0,0),(100,0),(100,30),(92,31),(88,46),(84.3,45),(84,34),(82.6,26),(80,19),(80.5,12),(77,8.6),(69,6.2),(60,5.6),(50,6.2),(40,5.6),(31,6.2),(23,8.6),(19.5,12),(20,19),(17.4,26),(16,34),(15.7,45),(12,46),(8,31),(0,30)]
@@ -128,8 +130,8 @@ for c,r in (((71.5,43.5),.085),((36.5,35),.05),((61.5,12.5),.055),((27,46.5),.05
 cr=sm(.62,.18,ao);teinte(cr*(1-lev)*.8,(.80,.56,.50))
 # ombre des poils sous la peau
 pt2=np.exp(-(d1/.013)**2)
-teinte(np.clip(barbe*(.60+.4*n2),0,1),(.36,.34,.36));teinte(np.clip(chev*.97,0,1),(.11,.085,.075));teinte(np.clip(sourc*.62,0,1),(.42,.36,.34))
-teinte(np.clip(pt2*G(barbe,S*.012)*.6,0,1),(.4,.36,.36))
+teinte(np.clip(barbe*(.60+.4*n2),0,1),(.58,.47,.40));teinte(np.clip(chev*.97,0,1),(.34,.21,.14));teinte(np.clip(sourc*.5,0,1),(.72,.60,.52))
+teinte(np.clip(pt2*G(barbe,S*.012)*.6,0,1),(.46,.38,.33))
 # rugosité, normales
 ru=.56-.10*np.clip(tache(50,38,7,9)+.7*tache(50,14,18,8)+.5*tache(68,35,8,4),0,1)+.07*(n2-.5)+.10*np.clip(pore,0,1)-.20*lev+.12*barbe
 def norm(H,X):
@@ -147,8 +149,8 @@ m1=im(fbm(Q2,.9,4,1));m2=im(fbm(Q2,4.5,3,21));m3=im(fbm(Q2,16,3,41));m4=im(fbm(Q
 C=np.ones((S,S,3),np.float32)*base;teinte((m1-.5)*1.1,(.86,.74,.70));teinte((m2-.5)*1.2,(.90,.72,.70));teinte(sm(.52,.74,m3)*.55,(.93,.78,.76));teinte((m4-.5)*.8,(.90,.86,.85));teinte(sm(-9,-15,X2[...,1])*.5,(1.02,.86,.82))
 # racine des cheveux derrière : au-dessus d'une ligne de nuque
 nuq=sm(-5.2,-3.6,X2[...,1]+.35*(m2-.5)*2)*sm(4.6,2.6,X2[...,2]);nuq=np.maximum(nuq,sm(6,8,X2[...,1]))
-teinte(nuq*.97,(.11,.085,.075));H2=.0016*(m4-.5)+.004*(m3-.5)
-ecrit('dos_c',srgb(C));ecrit('dos_n',((norm(H2,X2)*.5+.5)*255+.5).astype(np.uint8))
+teinte(nuq*.97,(.34,.21,.14));H2=.0016*(m4-.5)+.004*(m3-.5)
+ecrit('dos_c',srgb(C));ecrit('dos_n',((norm(H2,X2)*.5+.5)*255+.5).astype(np.uint8));ecrit('dos_r',(np.repeat(np.clip(ao2,0,1)[...,None],3,-1)*255).astype(np.uint8))
 np.savez('cuit.npz',X=X[::2,::2],barbe=barbe[::2,::2],chev=chev[::2,::2],sourc=sourc[::2,::2],lev=lev[::2,::2],N=N,A=A)
 b=lambda a,t:base64.b64encode(np.asarray(a).astype(t).tobytes()).decode()
 # ---------- maillage : un sommet par couple (point, uv)

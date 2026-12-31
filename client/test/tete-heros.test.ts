@@ -29,6 +29,15 @@ describe('fichier', () => {
     expect(() => lireTete(copie(o.length))).not.toThrow(); expect(() => lireTete(copie(o.length - 1))).toThrow('tronqué'); expect(() => lireTete(copie(o.length + 1))).toThrow('tronqué');
     const v = new Uint8Array(copie(o.length)), s = new TextDecoder('latin1').decode(v.subarray(0, 200)), k = s.search(/"v": ?1/) + s.match(/"v": ?1/)![0].length - 1; v[k] = 50; expect(() => lireTete(v.buffer)).toThrow('version');
   });
+  it('deux coupes du nez pour son ombre : la chair en dedans, l’air devant et la lèvre en dehors', () => {
+    const val = (d: number[], x: number, y: number) => d[0] * x + d[1] * y + d[2]; expect(t.nez).toHaveLength(4); expect(t.nez[0][3]).toBe(0); expect(t.nez[2][3]).toBeCloseTo(0.011, 4);
+    for (const c of [0, 2]) {
+      // la pointe de la coupe est le croisement de ses deux droites
+      const [u, v] = [t.nez[c], t.nez[c + 1]], q = u[0] * v[1] - u[1] * v[0], x = (u[1] * v[2] - v[1] * u[2]) / q, y = (v[0] * u[2] - u[0] * v[2]) / q;
+      let d = 1; for (let i = 0; i < t.part.length; i++) if (t.part[i] === 0) d = Math.min(d, Math.hypot(t.pos[i * 3] - x, t.pos[i * 3 + 1] - y, Math.abs(t.pos[i * 3 + 2]) - u[3])); expect(d, `coupe ${c}`).toBeLessThan(0.006);
+      const dedans = (dx: number, dy: number) => Math.min(val(u, x + dx, y + dy), val(v, x + dx, y + dy)) > 0; expect([dedans(-0.012, 0), dedans(0.004, 0), dedans(-0.012, -0.03), dedans(-0.005, 0.05)]).toEqual([true, false, false, false]);
+    }
+  });
   it('relu deux fois, il donne les mêmes tampons', () => { expect(teteDe('h1')).toEqual(t); });
 });
 

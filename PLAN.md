@@ -213,7 +213,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B1627 | (T1203) Encore au-dessus de 60 s sur GitHub après la coupe : les deux marches de `t1111-mobilier-partout` (9,6 et 7,3 s sur le Mac, une boucle sur toutes les zones aux compteurs cumulés, plus 2 s de préparation par fichier) et `t1084-bassins` (Tuileries seules, deux essais de 5 et 6 s). À alléger dans le calcul, ou à couper par zone si les compteurs le permettent. |
 | B1628 | (T1203) `durees-essais.json` garde `t1130`, qui n'a plus de fichier. |
 | B1629 | (T1204) Si le choix des essais échoue dans un seul lot d'une PR (erreur passagère de Git), ce lot partage « tout » quand les autres partagent le choix : des essais choisis peuvent ne tourner nulle part, sans rouge. Lu dans `selection.mjs` et `check.mjs`, jamais observé |
-| B1640 | (T1230) Tête sculptée de près : ombre nette du nez sur la joue (l'ombre propre est cuite par sommet) et mèches qui bougent au vent et à la course. |
+| B1640 | (T1230) Tête sculptée de près : mèches qui bougent au vent et à la course. |
 
 ## For later: multiplayer and server deployment
 
