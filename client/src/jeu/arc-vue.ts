@@ -227,14 +227,14 @@ function filmer(dt: number): void {
     const c = Math.cos(footYaw), i = Math.sin(footYaw); tangage = Math.max(-0.35, Math.min(0.7, tangage + look.dy * 0.004)); look.dy = 0;
     oeil.set(-c * 4.2 * Math.cos(tangage), 2.3 + 4.2 * Math.sin(tangage), i * 4.2 * Math.cos(tangage));
     if (Math.abs(M.x + oeil.x - ESCALIER.x) < ESCALIER.hw + 0.5 && Math.abs(M.y - oeil.z - ESCALIER.y) < ESCALIER.hh + 0.5) oeil.y = Math.max(oeil.y, 3.4);
-    vise.set(c * 2, 1.25, -i * 2); vite = 9;
+    vise.set(c * 2, 1.25, -i * 2); vite = Math.min(9, 2 + arc.t * 9);
   } else if (s && (s.etape === 'elan' || s.etape === 'chute')) {
     const c = Math.cos(s.cap), i = Math.sin(s.cap), elan = s.etape === 'elan';
     if (elan) { oeil.set(-c * 3.6, 2.4, i * 3.6); vise.set(c * 3, -0.2, -i * 3); vite = 5; } else { oeil.set(-c * 2.6, 4.6, i * 2.6); vise.set(c * 1.7, -3.2, -i * 1.7); vite = 3.2; champ = 12; tient = 1.6; }
     contour = 0;
   } else if (s && (s.etape === 'ouvre' || s.etape === 'voile')) {
     const bas = Math.min(1, M.z / 6), r = (portrait ? 11.5 : 9) * (0.72 + 0.28 * bas), a = derriere(s.cap, r);
-    oeil.set(-Math.cos(a) * r, 2 + 1.6 * bas, Math.sin(a) * r); vise.set(0, 1.4 + 1.6 * bas, 0); vite = 2.6; tient = 1.4;
+    oeil.set(-Math.cos(a) * r, 2 + 1.6 * bas, Math.sin(a) * r); vise.set(0, 2 + 1.4 * bas, 0); vite = 4; tient = 1.4;
   } else {
     // posé : le panneau tient en bas en portrait, à droite en paysage ; le personnage passe de l'autre côté
     const r = portrait ? 5.6 : 5, a = derriere(M.h, r); av.set(Math.cos(a), 0, -Math.sin(a)); co.set(-av.z, 0, av.x);
@@ -253,7 +253,8 @@ function filmer(dt: number): void {
     const p = camera.position, mx = ARC.demiX + ARC.saillie + 0.5, my = ARC.demiY + ARC.saillie + 0.5, dx = M.x - ARC.x, dy = M.y - ARC.y;
     if (dansArc(p.x, -p.z, p.y, 0.5)) { if (Math.abs(dx) - ARC.demiX > Math.abs(dy) - ARC.demiY) p.x = ARC.x + Math.sign(dx) * mx; else p.z = -(ARC.y + Math.sign(dy) * my); }
   }
-  camera.position.y = Math.max(camera.position.y, M.z > 49 ? 50.2 : 0.7);
+  // le bord de la terrasse ne passe jamais devant l'œil : le plancher monte avec le corps au rétablissement, sans saut d'image
+  camera.position.y = Math.max(camera.position.y, M.z > 46 ? Math.min(50.2, M.z - 0.5 + 1.16 * Math.min(1, (M.z - 46) / 3)) : 0.7);
   camera.lookAt(av.copy(suivi).add(dVise)); quitteP.copy(camera.position); quitteQ.copy(camera.quaternion);
 }
 /** Après un fondu, la caméra est prise d'emblée. */
@@ -358,8 +359,8 @@ function chiffres(): void {
     const m = Math.max(0, Math.min(59, Math.round(M.z))); if (m !== affiche) { affiche = m; haut.textContent = METRES[m]; }
     const q = Math.round(g.souffle * 100); if (q !== jauge) { jauge = q; souffle.style.transform = TRANCHES[q]; barre.classList.toggle('rouge', q < 35); }
   } else if (s && arc.etape === 'saut') {
-    // une fois ouvert, l'altimètre garde la hauteur jouée
-    const h = Math.max(0, s.ouvert >= 0 ? s.ouvert : M.z), i = h < 14 ? Math.min(139, Math.floor(h * 10)) : 1000 + Math.min(59, Math.floor(h));
+    // une fois ouvert, l'altimètre garde la hauteur jouée, arrondie comme sur la carte
+    const h = Math.max(0, s.ouvert >= 0 ? s.ouvert : M.z), i = h < 14 ? Math.min(139, s.ouvert >= H_MIN ? Math.round(h * 10) : Math.floor(h * 10)) : 1000 + Math.min(59, Math.floor(h));
     if (i !== affiche) { affiche = i; chiffre.textContent = i < 1000 ? DIXIEMES[i] : METRES[i - 1000]; alti.classList.toggle('rouge', h < H_MIN); }
     const e = Math.round(surEchelle(h) * 400); if (e !== hAlti) { hAlti = e; curseur.style.transform = `translateY(${(1 - e / 400) * hautAlti}px)`; }
   }

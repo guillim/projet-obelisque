@@ -27,7 +27,7 @@ export interface Boite { x: number; y: number; hw: number; hh: number; z: number
 /** Rectangle où l'on marche, à `ARC.haut` : jusqu'à 0,5 m du bord. */
 export const TERRASSE = { x: ARC.x, y: ARC.y, hw: ARC.demiX - 0.5, hh: ARC.demiY - 0.5, z: ARC.haut } as const;
 /** Le présentoir du parachute (centre, demi-cotes, hauteur) : on s'équipe à moins de `portee`. */
-export const SAC = { x: ARC.x, y: ARC.y + 6, hw: 0.6, hh: 0.4, z: 1.5, portee: 2 } as const;
+export const SAC = { x: ARC.x, y: ARC.y + 6, hw: 0.6, hh: 0.4, z: 1.5, portee: 2.6 } as const;
 /** L'édicule de l'escalier ; sa porte est au nord, on descend à moins de `portee` de (`px`, `py`) et l'on ressort au sol en (`bx`, `by`). */
 export const ESCALIER = { x: ARC.x, y: ARC.y - 12, hw: 1.5, hh: 2, z: 2.4, portee: 1.6, px: ARC.x, py: ARC.y - 9.4, bx: ARC.x + 15.5, by: ARC.y + 5 } as const;
 /** Tout ce qui arrête un marcheur là-haut : T1283 n'y dessine aucun autre obstacle de plus de 0,3 m sans l'ajouter ici. */

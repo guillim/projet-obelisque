@@ -27,6 +27,8 @@ export const toile = (a: VueArc): number => a.geste === ARC_BOULE ? 1 - sstep(0.
 export const chuteToile = (a: VueArc): number => a.geste === ARC_BOULE ? 1.9 * Math.max(0, 1 - (a.k / 0.07) ** 2) : 0;
 
 const BLEU = [0.03, 0.12, 0.62], BLANC = [0.9, 0.9, 0.88], ROUGE = [0.75, 0.03, 0.05], NUIT = [0.02, 0.03, 0.08], FIL = [0.72, 0.72, 0.68], JAUNE = [0.95, 0.6, 0.04], GRIS = [0.09, 0.09, 0.1];
+// le sac porté a l'orange de celui du présentoir (etoile_sommet.py : ORANGE, VIF), en linéaire
+const ORANGE = [1, 0.107, 0.0044], VIF = [1, 0.262, 0.013];
 const bandes = [BLEU, BLEU, BLANC, BLANC, BLANC, ROUGE, ROUGE];
 
 // ------------------------------------------------------------------ gabarits (au chargement)
@@ -48,10 +50,10 @@ function gabaritSac(): Gabarit {
   const g = new Gabarit(), LG = 0.14, H = 0.44, P = 0.12;
   // conteneur bombé, plus épais en haut : une nappe qui en fait le tour, puis ses deux fonds
   const tour = (u: number, v: number): [number, number, number] => { const a = (u - 0.5) * Math.PI, e = Math.min(1, Math.min(v, 1 - v) * 7), r = 0.72 + 0.28 * e, p = P * (0.82 + 0.35 * v) * r; return [0.005 - p * Math.max(0, Math.cos(a)) ** 0.45, -0.47 + H * v, LG * (0.82 + 0.18 * v) * r * Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.55]; };
-  g.nappe(8, 7, tour, (_, v) => v > 0.62 ? BLEU : v > 0.52 ? BLANC : v > 0.12 ? ROUGE : GRIS, (u, v) => 0.62 + 0.38 * v - (Math.abs(u - 0.5) > 0.3 ? 0.14 : 0));
+  g.nappe(8, 7, tour, (_, v) => v > 0.62 ? VIF : v > 0.52 ? BLANC : v > 0.12 ? ORANGE : GRIS, (u, v) => 0.62 + 0.38 * v - (Math.abs(u - 0.5) > 0.3 ? 0.14 : 0));
   // le panneau du dos, qu'on voit quand le sac pend à la main
   for (let j = 0; j < 7; j++) g.q(j * 9 + 8, j * 9, j * 9 + 9, j * 9 + 17);
-  for (const v of [0, 1]) { const m = g.s(-0.04, -0.47 + H * v, 0, v ? BLEU : GRIS, 0.8), o = g.n; for (let i = 0; i <= 8; i++) g.s(...tour(i / 8, v), v ? BLEU : GRIS, 0.8); for (let i = 0; i < 8; i++) if (v) g.idx.push(m, o + i + 1, o + i); else g.idx.push(m, o + i, o + i + 1); }
+  for (const v of [0, 1]) { const m = g.s(-0.04, -0.47 + H * v, 0, v ? VIF : GRIS, 0.8), o = g.n; for (let i = 0; i <= 8; i++) g.s(...tour(i / 8, v), v ? VIF : GRIS, 0.8); for (let i = 0; i < 8; i++) if (v) g.idx.push(m, o + i + 1, o + i); else g.idx.push(m, o + i, o + i + 1); }
   // bretelles : du haut du sac, sur l'épaule, jusqu'au bas des côtes, puis la sangle sous le bras (tracé d'accessoires.ts) ; la poignée rouge à droite
   const L = [[-0.03, -0.14, 0.07], [0.002, -0.095, 0.088], [0.012, -0.05, 0.1], [0.04, -0.01, 0.105], [0.105, 0.006, 0.105], [0.15, -0.012, 0.105], [0.186, -0.055, 0.105], [0.215, -0.1, 0.106], [0.236, -0.14, 0.106], [0.24, -0.235, 0.098], [0.2, -0.33, 0.156], [0.06, -0.4, 0.172], [-0.02, -0.435, 0.125]];
   for (const s of [1, -1]) {
