@@ -17,13 +17,15 @@ const { abs, max, min, sin } = Math, borner = (v: number): number => min(1, max(
 const tirer = (a: number, b: number): number => (Math.imul(a * 7919 ^ b * 104729, 668265263) >>> 22) / 1023;
 /** Peint les trottoirs du lieu, en une étape du chantier. Le masque du paquet n'est pas touché : le mobilier y lit où poser ses grilles d'arbres. */
 export function paver(p: PaquetZone): void {
-  const boite = PAVEES[p.nom]; if (!boite) return;
+  const boite = PAVEES[p.nom], plan = p.mailles.find(m => m.nom === p.nom + '-sol');
+  // un décor ne ferme jamais une rue : sans ses trois feuilles ou sans son sol (paquets réduits des essais), le lieu s'ouvre tel quel
+  if (!boite || !plan?.idx.length || ['sol', 'sol-c', 'sol-m'].some(n => !p.tex.find(t => t.nom === n)?.data?.length)) return;
   // trois feuilles copiées : clarté et ombre, chrominance, matières ; les deux dernières ont deux fois moins de texels de côté
   const T = ['sol', 'sol-c', 'sol-m'].map(n => p.tex.find(t => t.nom === n)!), avant = T[2].data, [Y, C, M] = T.map(t => t.data = t.data.slice()), { l: W, h: H } = T[0];
   const V = (x: number, y: number) => new THREE.Vector2(x, y).applyMatrix3(F), F = new THREE.Matrix3(), D = new Float32Array(W * H).fill(-LOIN), droit: number[] = [];
   // `F` : du mètre au texel, sur la plus grande face à plat du sol ; `pas` : le côté d'un texel
   let mieux = 0;
-  const { att, idx } = p.mailles.find(m => m.nom === p.nom + '-sol')!, P = att.position.a, U = att.uv.a;
+  const { att, idx } = plan, P = att.position.a, U = att.uv.a;
   for (let k = 0; k < idx.length; k += 3) {
     const t = [...idx.subarray(k, k + 3)], m = new THREE.Matrix3().fromArray(t.flatMap(i => [P[i * 3], -P[i * 3 + 2], 1])), d = abs(m.determinant());
     if (d > mieux) { mieux = d; F.fromArray(t.flatMap(i => [U[i * 2] * W, U[i * 2 + 1] * H, 1])).multiply(m.invert()); }
