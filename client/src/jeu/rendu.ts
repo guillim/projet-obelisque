@@ -25,7 +25,7 @@ import { peindreGarees } from './garees';
 import { imageVieZone } from './vie-zones';
 import { ecarterDuMur } from './camera-mur';
 import { enManege, imageFoire, trierFoire, vueFoire } from './foire';
-import { enTrain, imageTrain, vueTrain } from './train';
+import { enTrain, imageTrain, preparerTrain, vueTrain } from './train';
 import { vueTraineau } from './traineau';
 import { imagePatinoire } from './patinoire';
 import { partSprint } from './sprint';
@@ -261,6 +261,7 @@ export function imposerVue(f: (() => void) | null): void { vueImposee = f; }
 const volant = { mode: 'foot' as 'foot' | 'car', driving: -1, moi: { couleur: 0, pf: 0 }, distant: false, autre: undefined as { color: number; pf: number } | undefined, chocs: 0, modeles: people.modelesJoueurs() };
 
 export function render(alpha: number, dt: number): void {
+  preparerTrain(alpha);
   const k = Math.min(1, dt * 8);
   cars.forEach((c, i) => {
     const s = c.s, x = c.px + (s.x - c.px) * alpha, y = c.py + (s.y - c.py) * alpha;
@@ -407,7 +408,7 @@ export function render(alpha: number, dt: number): void {
     camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16);
     champ(cam.fov + 7 * partSprint() + champSkis() + (GENRES[maTrott.genre].moteur && maTrott.e ? 9 * maTrott.v / 17 : 0), dt);
   }
-  vueTir(); imageFoire(nowMs / 1000); imageTrain(nowMs / 1000); if (vueFoire(dt) || vueTraineau(dt) || vueTrain(dt)) people.hide(SLOT_ME);
+  vueTir(); imageFoire(nowMs / 1000); imageTrain(); if (vueFoire(dt) || vueTraineau(dt) || vueTrain(dt)) people.hide(SLOT_ME);
   vueImposee?.();
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
   crepeView.update(nowMs / 1000, camera, crepes, people, pedVus, SLOT_PED, mode === 'foot' ? SLOT_ME : -1, tels, mainsSelfie);

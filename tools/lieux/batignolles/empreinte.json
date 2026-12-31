@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 1,
+  "version": 2,
   "constructeur": "batignolles",
   "releve": {
    "bbox": [
@@ -31,7 +31,7 @@
     -52,
     52,
     -12,
-    540
+    436
    ],
    "etages_max": 7,
    "barrieres_basses": true,
@@ -47,7 +47,7 @@
     -12,
     12,
     -9,
-    530
+    424
    ],
    "essences": {
     "Celtis": [
@@ -1262,9 +1262,52 @@
      -396.56,
      2029.9,
      132.92
+    ],
+    [
+     -935.89,
+     1577.15,
+     -775.89,
+     1697.15,
+     132.92
     ]
-   ]
+   ],
+   "voisin": {
+    "nom": "villiers",
+    "zone": [
+     -62,
+     0,
+     62,
+     420
+    ],
+    "sol": [
+     -21,
+     7,
+     21,
+     300
+    ],
+    "pixels": 700,
+    "yeux": [
+     2,
+     70,
+     16
+    ],
+    "barriere": [
+     -20.4,
+     20.5,
+     0.6
+    ],
+    "large": 21,
+    "fondre": {
+     "z-mur-ombre": "z-mur-dos"
+    },
+    "fond_reel": true,
+    "atlas_ici": true,
+    "troncs": [
+     "platanes"
+    ],
+    "portee_arbres": 90
+   }
   }
  },
- "sha256": "4903f4b0148b7ab82f746f69314e2803a540719f26f15babcc75c10f01d694fb"
+ "sha256": "701050bbda11397cade9a9f9d175046617ac37952ee67b467a750aed383a4ede"
 }

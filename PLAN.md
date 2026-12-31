@@ -25,6 +25,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
+| T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |
 | T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | In the game; `rue:` rows in `PLAN-archive.md`. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
 | T822 | `arts`: quai, pont des Arts | review | builder | v13, porte est ouverte (T824) ; `details-arts.md` |
 | T972 | **Devantures de la gare, seconde vague (`pepiniere`, `amsterdam`)** : rues et relevé T770 (`docs/details-havre.md`) | todo | builder-devanture-simple | 8 rue d'Amsterdam fait (T1042). Le reste, 25 devantures, est arrêté par le propriétaire (30 déc.) : ne rien lancer sans son accord. Un dessinateur par numéro, `devantures.md` |
@@ -51,6 +52,9 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1132 | Docs de domaine lisibles : `voitures.md` (propriétaire, 30 déc.) | review | builder | `voitures.md` 122 427 → 10 826 octets, lu en entier ; 13 sujets dans `docs/domaines/voitures/` (3 850 à 10 512 octets) ; l'ancien texte tel quel dans `voitures/histoire/`. Plan `tools/docs/plan-voitures.txt`. Couverture : 0 numéro, 0 fichier introuvable. Environ 190 identifiants cités confrontés au code : tous existent. Renvoi de la batte (`strictes.md`) pointé sur son sujet. Aucun code, aucun essai de rendu, vitest non lancé. |
 | T1170 | Barrières de trottoir et lampadaires à une lanterne dans le mobilier commun (propriétaire, 30 déc. : « vas-y lance les barrières et lampadaires ») | review | builder-visual | 560 travées, 131 lisses de bornes et 134 lanternes remplacées près du joueur dans 10 lieux, par rangées entières ; plafond de 9 000 inchangé, 0 appel de plus. Près de l'Opéra : + 0,7 à + 2,7 % de temps d'image. Retouches après relecture : `t1170-retouches`. Restent simples : autres dessins (B1600). À 20 m, la diagonale devient une croix. Jamais vu sur iPhone. `moteur.md`, « Mobilier commun » |
 | T1204 | (T1200) 12 puis 16 lots, mesure du total sur GitHub | review | builder-gameplay | 16 lots fixes, nombre lu sur la matrice (`strategy.job-total`). GitHub, tous les essais (783 fichiers, 7120 essais) : « Vérifications » à 6 min 18 (7 lots, `main`), 4 min 15 (12), 3 min 15 et 3 min 19 (16). Sous 2 min : non, il faut moins de temps d'essais (B1627), pas plus de lots. Vrai passage de PR (petite ou à plusieurs) à voir ; `publication.yml` : accord du propriétaire |
+| T1203 | (T1200) Couper les fichiers d'essais de plus de 45 s, sans perdre une vérification | review | builder | 18 fichiers coupés en 57 morceaux par `tranches.ts`, 4 bancs partagés en plus de fichiers (lieux 3 → 10) : mêmes noms, mêmes états, même nombre d'`expect` par essai (tableau : `PROGRESS.md`). Restent au-dessus de 60 s estimés : `t1111-mobilier-partout-1` et `-2` (une marche de 9,6 s), `sosies`, `chute-avant`, `alloc-festival` ; `t1084-bassins` à la limite. Durées GitHub des morceaux estimées, non mesurées. Vitest entier et essais de rendu non lancés |
+| T1204 | (T1200) 12 puis 16 lots, mesure du total sur GitHub | todo | builder-gameplay | Après T1203 ; 20 travaux à la fois sur un compte gratuit |
+| T1220 | (T1221 à T1225) Passe des défauts vus en jouant : bras droit de la course, tremblement à bord du train, câlin à côté d'un tiers, demi-tour en trottinette, bruit des moteurs, explosion | review | Straussette | Restent : écoute des sons et vue sur iPhone. Voitures : aucune dans les lieux piétons, moins de places au Louvre, à la Pépinière, au Pont-Neuf et aux jardins des Champs ; en ajouter demande de refaire ces paquets |
 
 ## Rues en cours
 
@@ -64,6 +68,7 @@ One row per street being built, kept by its own branch (owner, 28 Dec). Read eve
 | rue:saintmartin | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `saintdenis` → `saintmartin` (2128,6 ; 1458), n (0,993 ; 0,121) |  |
 | rue:republique | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `saintmartin` → `republique` (2550 ; 1553,5), n (0,977 ; 0,215) |  |
 | rue:batignolles | `claude/lieu-batignolles` | à relire | `clichy` → `batignolles` (-507 ; 1962) | `clichy` |
+| rue:villiers | `claude/lieu-villiers` | à relire | `batignolles` → `villiers` (-813 ; 1677), n (-0,732 ; -0,681) | `batignolles`, `shared/proto.ts` |
 
 ## Pris ailleurs (relevé du 30 déc.)
 

@@ -11771,6 +11771,12 @@ Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `client/src/
 - **Coûts.** Triangles par pièce inchangés (111 à 194, lanterne 450), donc temps d'image non remesuré. Page 4 987 502 → 4 987 984 octets (+ 482). Étape la plus longue du relevé 15,2 ms (hors navigateur, Mac). Balayage : 0 retour, 0 éclair, 13 199 sommets.
 - **Non vérifié** : iPhone, échange image par image, vitest entier, autres essais de rendu.
 
+## 2026-12-30 — T1210 : boulevard des Batignolles, du métro Rome à la place Prosper-Goubaux (`villiers`)
+
+- **Fait** : 441 m de boulevard au bout de `batignolles`, ouverts aux piétons et aux voitures : pont sur les voies de Saint-Lazare, lycée Chaptal, théâtre Hébertot, manège, horloge et buste de la place, 31 devantures. `ZONES_PROTO` 24 : fermé en ligne tant que le serveur n'est pas redéployé.
+- **Coût** : 82 % des octets, 83 % des triangles, 85 % des appels, 86 % des textures ; `batignolles` v2 à 86, 81, 90 et 87 %.
+- **Écarts** : au-dessus des 75 % visés pour un premier paquet ; sept commerces sans devanture propre. Barrières de `batignolles` 101 → 85 : son cadre s'arrête à la porte, les autres étaient au-delà.
+- **Non vérifié** : iPhone, temps d'image réel.
 ## T1201 — calculs répétés, partie zones (31 déc.)
 
 **Fait.** `rangEn` et `zoneEn` (donc `enVue`) ne lisent plus que les zones dont une boîte touche la case de 16 m du point (`shared/zones.ts`, table construite à la première demande sur le catalogue fixe ; hors de l'emprise de toutes les boîtes ou `NaN` : liste vide, aucune mémoire ajoutée). `placesDe` ne teste que les solides proches de la ligne de places. `etatZones` groupe les devantures une fois. `travees.ts` écrit directement dans un `Float32Array`. Bancs : table des zones lue une fois par image (t582, t608, zones-chaine, zones-boucle), `expect` seulement en échec (t825), clés numériques (`lieu/route.mjs`), boîtes d'aire parcourues sur leur seule emprise (`lieu/passage.mjs`).
@@ -11846,6 +11852,24 @@ Les cinq PR à paquets renommés ou ajoutés : #437 (724 → 475) et #432 (719 �
 
 **Non lancé** : vitest entier, essais de rendu.
 
+## 2026-12-31 — T1220 à T1225 : passe des défauts vus en jouant
+
+Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la marche, bras droit bizarre en courant, bruit du moteur, explosion peu réaliste, et une passe générale. Relevé : os lus image par image, allers et retours de plus de 3 mm d'une image à l'autre.
+
+| Défaut | Avant | Après | Cause |
+|---|---|---|---|
+| Câlin à côté d'un tiers | 68 à 70 allers et retours | 0 à 3 | la mise à l'écart et l'étreinte se renvoyaient le couple à chaque pas |
+| Marche à bord du train | 28 à 39 sur 70 images, 484 mm au pied | 2 au plus | trois heures différentes par image (rame, corps, caméra), et les mètres du train comptés dans la foulée |
+| Bras droit, trot et course | avant-bras vrillé de 20°, main de 40° | celui de gauche en miroir | clips d'origine |
+| Demi-tour en trottinette | accélère et freine un pas sur trois | vitesse tenue à 0,6 m/s | deux seuils qui se contredisaient |
+
+**Moteurs (T1224)** : boucles calculées à la première utilisation (3 à 41 ms par moteur ici), boîte de vitesses, environ 3 dB de plus que l'ancien bruit. **Explosion (T1225)** : elle part de l'épave et la suit ; blanche, marbrée de suie, puis nuage noir ; surface transparente dans le temps toujours sous celle d'avant T251 (`t251.test.ts`, croissance des volutes mise à jour dans le calcul).
+
+**Passe générale** : marche, sprint, arrêts, virages, obstacles, bordure, coups, émoticônes, manèges, voitures, trottinettes et scooters calmes. Décor : même vue à 0,4 mm près dans 47 lieux sur 54, rien de visible au-delà de quelques pans de vitrine lointains (Havre, Maubeuge, Opéra, Haussmann) dont le bord change d'un pixel. Non vus : bonnenouvelle, poissonniere, saintdenis, saintmartin, republique, paix, metiers (le banc n'y entre pas), F1 et moto au volant, glace, ski, traîneau, ballon.
+
+**Voitures** : 1 098 à prendre en comptant garées et partagées. Dans 34 lieux sur 47 il y en a presque toujours une à moins de 60 m. Aucune dans les lieux piétons ; peu au Louvre (6), aux jardins des Champs, à la Pépinière, au Pont-Neuf. Rien d'ajouté : la règle « no car added » vaut pour la circulation, et les places garées demandent de refaire les paquets.
+
+**Non fait** : personne n'a écouté les sons ; rien vu sur un téléphone ; durée d'image non mesurée.
 ## T1203 : les fichiers d'essais les plus longs coupés (31 décembre)
 
 - **Outil.** `client/test/tranches.ts` : le banc prend `describe`, `it`, `test` et les crochets à `tranches(PARTS, COUPES)` au lieu de vitest, et exporte `essais`. Chaque fichier `x-k.test` appelle `essais(k - 1)` : les blocs sont lus une fois, les essais numérotés dans l'ordre d'écriture, et seuls ceux de la tranche sont déclarés à vitest, avec leurs blocs et leurs crochets (un bloc vide n'est pas déclaré : vitest le refuse et joue quand même ses crochets, vu à la sonde). `COUPES` vient des durées par essai mesurées avant la coupe, cible 6,5 s par morceau sur ce Mac (GitHub : 4 à 6,5 fois plus selon le fichier). `it.each` et `describe.each` sur un tableau sont pris ; `%#`, un bloc asynchrone, une déclaration tardive, un morceau vide sont refusés.
