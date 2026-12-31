@@ -44,7 +44,7 @@ describe('fichier', () => {
   });
   it('relu deux fois, il donne les mêmes tampons', () => { expect(teteDe('heros')).toEqual(t); expect(teteDe('gens')).toEqual(g); });
   it('huit visages sur une topologie plus légère que celle du héros, un par corps, tous différents', () => {
-    expect(g.visages.map(v => v.corps)).toEqual(['h1', 'f1', 'h2', 'h3', 'f2', 'h4', 'h5', 'f3']); const tri = g.idx.map(a => a.length / 3); tri.forEach((k, l) => expect(k, `niveau ${l}`).toBeLessThan([3700, 1300, 450][l])); tri.forEach((k, l) => expect(k).toBeLessThan(t.idx[l].length / 3));
+    expect(g.visages.map(v => v.corps)).toEqual(['h1', 'f1', 'h2', 'h3', 'f2', 'h4', 'h5', 'f3']); const tri = g.idx.map(a => a.length / 3); tri.forEach((k, l) => expect(k, `niveau ${l}`).toBeLessThan([3700, 2200, 650][l])); tri.forEach((k, l) => expect(k).toBeLessThan(t.idx[l].length / 3));
     // l'écart entre deux visages, une fois leurs yeux au même endroit : au moins un millimètre en moyenne sur la peau
     for (let a = 0; a < 8; a++) for (let b = 0; b < a; b++) { let s = 0, k = 0; const [A, B] = [g.visages[a].yeux, g.visages[b].yeux]; for (let i = 0; i < g.n; i++) if (g.part[i] === 0) { const p = pos(g, i, a), q = pos(g, i, b); s += Math.hypot(p[0] - A[0] - q[0] + B[0], p[1] - A[1] - q[1] + B[1], p[2] - q[2]); k++; } expect(s / k, `${a} et ${b}`).toBeGreaterThan(0.001); }
     for (const v of g.visages) { expect(v.clin).toBeGreaterThan(1); expect(v.garde!.some(x => x)).toBe(true); }

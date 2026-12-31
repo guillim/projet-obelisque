@@ -46,7 +46,8 @@ class Tete:
         # les cheveux, à tous les niveaux : les cartes découpées, et tout triangle hors de la peau du visage dont les cheveux dominent
         s.garde=np.zeros(len(pos),bool);so=np.unique(s.p.round(3),axis=0,return_inverse=True)[1].ravel()
         def lisiere(t,g):
-            """une rangée de triangles de peau en plus au bord des cheveux (deux coins communs), nuque exclue : la peau sculptée passe dessous, sans jour entre les deux"""
+            """h5, dont les pattes s'arrêtaient net : une rangée de triangles de plus au bord des cheveux (deux coins communs), nuque exclue ; chez les autres, elle se verrait en dents sombres sur le front"""
+            if m!='h5': return g
             b=np.zeros(so.max()+1,bool);b[so[t[g]]]=True;return g|((b[so[t]].sum(1)>1)&(s.px[t].mean(1)[:,1]<262))
         for n in range(3):
             for coupe,t in foule.geo(geometrie(m),n)[-1]:

@@ -11,7 +11,7 @@ export const EMPREINTES: Record<string, string> = {
   'v1-h1-tete.txt': '4a1c335e0780879d',
   'v1-h1-tete-c.ktx2.txt': '5625901c49df0abf',
   'v1-h1-tete-n.ktx2.txt': '4fecba8c9dbd245a',
-  'v2-gens-tete.txt': 'd177fd5782801142',
+  'v2-gens-tete.txt': 'cbccf85e5818c89c',
   'v2-gens-tete-n.ktx2.txt': '85dd3a055bbe9c5f',
   'v2-p1-tete-c.ktx2.txt': '2c9b5013217f519b',
   'p2-f1-geo.txt': 'bc83b2bf4fcd8e3c',
