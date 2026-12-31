@@ -44,11 +44,14 @@ class Tete:
         # les anneaux d'oreilles de f3 : deux pièces à part, à garder telles quelles
         anneau=lambda t:(m=='f3')&(np.abs(s.px[t][...,0]-230)<21).all(1)&(np.abs(s.px[t][...,1]-402)<12).all(1);s.fond|=anneau(s.T)
         # les cheveux, à tous les niveaux : les cartes découpées, et tout triangle hors de la peau du visage dont les cheveux dominent
-        s.garde=np.zeros(len(pos),bool)
+        s.garde=np.zeros(len(pos),bool);so=np.unique(s.p.round(3),axis=0,return_inverse=True)[1].ravel()
+        def lisiere(t,g):
+            """une rangée de triangles de peau en plus au bord des cheveux (deux coins communs), nuque exclue : la peau sculptée passe dessous, sans jour entre les deux"""
+            b=np.zeros(so.max()+1,bool);b[so[t[g]]]=True;return g|((b[so[t]].sum(1)>1)&(s.px[t].mean(1)[:,1]<262))
         for n in range(3):
             for coupe,t in foule.geo(geometrie(m),n)[-1]:
                 t=t.astype(int)
-                if not coupe: t=t[(uv[t][...,1]>2/3).all(1)];c=s.px[t].mean(1);t=t[anneau(t)|((c[:,0]>256)&(c[:,1]>300)&s.chevelu(t,False))|(~(c[:,1]>425)&~((c[:,0]<175)&(c[:,1]>300))&s.chevelu(t))]
+                if not coupe: t=t[zone[t].all(1)];c=s.px[t].mean(1);t=t[lisiere(t,anneau(t)|((c[:,0]>256)&(c[:,1]>300)&s.chevelu(t,False))|(~(c[:,1]>425)&~((c[:,0]<175)&(c[:,1]>300))&s.chevelu(t)))]
                 s.garde[t]=True
     def lire(s,px): x=np.clip(px,0,510.99);i=x.astype(int);f=x-i;g=lambda a,b:s.C[i[:,1]+b,i[:,0]+a];return (g(0,0)*(1-f[:,:1])+g(1,0)*f[:,:1])*(1-f[:,1:])+(g(0,1)*(1-f[:,:1])+g(1,1)*f[:,:1])*f[:,1:]
     def chevelu(s,T,cou=True):
