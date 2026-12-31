@@ -12196,3 +12196,13 @@ Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T124
 - **Appels et triangles, 844 × 390, avant / après** (rendu logiciel, page `#test`) : arrêt 97 / 99 et 236 826 / 253 729, second endroit 89 / 89 et 156 388 / 156 146 ; face à quelqu'un 96 / 97 et 253 732 / 270 547, second 93 / 93 et 188 658 / 188 416 ; marche 104 / 104 et 188 846 / 188 846 ; sprint 90 / 90 et 174 893 / 174 889 ; voiture à l'arrêt 109 / 109 et 179 893 / 179 551, à 43 km/h 119 / 119 et 261 856 / 261 696. Rue Vignon (servie avec ses lieux) : chaussée 117 / 117 et 249 711 / 247 664, trottoir 116 / 117 et 250 375 / 249 556, dos à la façade 84 / 80 et 206 082 / 210 286. Les 17 000 triangles de plus à un endroit de la place n'ont pas été attribués à un maillage. Page : + 1 541 octets (5 063 296 → 5 064 837).
 - **Essais** : `t1260-allure.test.ts` (neuf) ; `t160-camera.test.ts` lit maintenant le point visé du cadre.
 - **Non fait** : temps d'image, `regression`, `multi`, `npm run check`, vitest entier. Non regardés : émoticônes et bulles à 2 m, neige des Tuileries, la transition image par image à l'écran (calculée seulement).
+## T1247 — Butte : la règle des policiers (31 déc.)
+
+- `shared/comportements/police.ts` (règle pure, horloge et tirages en argument) et `police-butte.ts` (rondes sur les voies ouvertes, amendes, portillon). Rien n'est branché au jeu (B1659) ; interface : `docs/domaines/comportements/police.md`.
+- Spécification montmartre §6.2 et §8 suivie ; métro abandonné, lieu `butte`. Rondes : terrasse, rue du Cardinal-Dubois, rue Foyatier, sous le grand mur, bas du square.
+- Robots (200 parties, vrai paquet) : tout droit au centre pris 192 (6,2 m/s) et 148 (7,8) ; cache et esquive par Foyatier 185 passés. Seuils atteints au premier jet, aucun nombre de la spécification changé.
+- Choisis ici : plongeon 0,2 s, saisie à 0,9 m, à terre 4 s, rameutés 6 s, carton 2,5 s, accélération 16.
+- L'esquive fait presque tout : cache seule par Foyatier 0 passé ; par l'est au plus 45 passés sur 200. Jamais joué par un humain (B1660).
+- Corrigé en route : le plongeon traversait un mur mince (position interpolée puis repoussée de l'autre côté) ; il avance maintenant par pas de 15 cm (essai).
+- Contenu : troisième exception dans `strictes.md` (plaquage et menottes, 27 déc.).
+- Non vérifié : aucun navigateur, pas de vitest entier, coût sur téléphone (0,23 ms par pas en chasse à cinq sur la machine de compilation).
