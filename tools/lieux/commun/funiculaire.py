@@ -1,12 +1,13 @@
 """Le funiculaire de la butte (T1245), dessin générique : voie double en pente droite, deux gares de fer et de pierre, deux cabines à gradins. Ni marque, ni
 copie des cabines réelles. Emprise d'OpenStreetMap et de l'IGN (docs/details-butte.md) ; hauteurs des gares et forme des cabines inventées.
-Repère local : origine au bout bas de la voie, sur son axe, y vers le haut de la pente, z 0 = sol de la gare basse. Au lieu : x -44, y -6,5, cap 0, z 9,2.
+Repère local : origine au bout bas de la voie, sur son axe, y vers le haut de la pente, z 0 = sol de la gare basse. Au lieu : `butte_plan.MONUMENTS`.
 Deux lots : `funiculaire` (fixe) et `cabines` (deux copies, `butte-mobiles.ts` les croise sur l'horloge commune). Interface : `monument_cuit.py`."""
 import math
 
 from monument_cuit import FER, PIERRE, SOMBRE, VERRE, ZINC, Monument
 
-LONGUEUR, DENIVELE = 108.4, 34.8
+# dénivelé : le seuil de la gare haute (0,75 m plus haut) tombe sur la rue du Cardinal-Dubois
+LONGUEUR, DENIVELE = 108.4, 35.47
 # plateforme : dessus au-dessus de la ligne des bouts, demi-largeur, muret ; axe des deux voies, demi-écart des rails
 PONT, DEMI, MURET, VOIE, RAIL = 0.7, 5.2, 0.45, 3.0, 0.72
 # halles des gares (longueur, demi-largeur, égout et faîte au-dessus de la plateforme), pavillons d'entrée (longueur)

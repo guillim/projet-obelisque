@@ -15,11 +15,10 @@ import numpy as np
 import voir
 import zones_outils as ZO
 from repere import Repere, bandes
+# la lumière du jeu et son renvoi, réglés une fois pour la butte (T1246) : la carte d'environnement compte aussi pour `vcFlat`
+from sacre_coeur import CREUX, RENVOI_BUTTE, SOLEIL, ambiance
 from zones_outils import Maille, Relief, lin
 
-# ce que reçoit une face, comme le matériau du jeu (soleil.ts, plein jour) : soleil × nl, et ciel ou sol selon la pente (mêmes valeurs que la basilique)
-SOLEIL, CIEL, SOL = np.array(lin((255, 220, 162))) * 3.5, np.array(lin((176, 200, 252))) * 0.5, np.array(lin((220, 192, 144))) * 0.5
-RENVOI = np.array((7.0, 6.8, 6.4))
 # teintes communes (sRGB) : spécification du quartier
 BRIQUE, FER, ZINC, PIERRE, VERRE, SOMBRE = (160, 100, 82), (66, 94, 86), (143, 152, 163), (210, 204, 190), (74, 94, 104), (52, 50, 50)
 
@@ -142,9 +141,9 @@ class Monument:
                 X = np.stack([np.clip(n @ s, 0, None) for s in soleils], 1); clair = np.stack([~Regard(T, s, 0.03).cache(q, 0.1) for s in soleils], 1); nl = X.mean(1)[:, None]; lit = ((X * clair).sum(1) / np.maximum(X.sum(1), 1e-6))[:, None]
             else:
                 m.eclairees = np.ones(len(coins), bool) if sorte else (nf @ S > 0) & ~Regard(T, S, 0.05).cache(centre + nf * 0.04, 0.12); nl = np.clip(n @ S, 0, None)[:, None]; lit = np.where(m.eclairees[f][:, None], 1.0, 0.4 * dessus * dessus)
-            # le renvoi vient d'en bas et d'en face : entier sur un mur, moitié sur un dessus ; un dessus à l'ombre garde 0,4 de soleil, comme le sol des lieux
-            H = SOL + (CIEL - SOL) * (n[:, 2:3] * 0.5 + 0.5); R = 1 + (RENVOI - 1) * (1 - 0.5 * dessus)
-            m.a['color'] = (nue * (SOLEIL * nl * lit + H * R * (0.5 + 0.5 * a)[:, None] ** (0.9, 1.0, 1.12)) / (SOLEIL * nl + H)).reshape(-1).tolist()
+            # le renvoi vient d'en bas et d'en face : entier sur un mur, moitié sur un dessus, `CREUX` au fond d'un creux ; un dessus à l'ombre garde 0,4 de soleil, comme le sol des lieux
+            H = ambiance(n[:, 2:3]); R = 1 + (RENVOI_BUTTE - 1) * (1 - 0.5 * dessus)
+            m.a['color'] = (nue * (SOLEIL * nl * lit + H * R * (CREUX + (1 - CREUX) * a)[:, None] ** (0.9, 1.0, 1.12)) / (SOLEIL * nl + H)).reshape(-1).tolist()
 
     # --- primitives (repère local)
     def boite(self, x0, y0, x1, y1, z0, z1, c, faces='hsnoe', k=1.0): self.Q.bloc(x0, y0, x1, y1, z0, z1, c, faces, k)

@@ -43,6 +43,7 @@ import { look, readStick, touchesTenues } from '../input';
 import type { Pose } from '../people';
 import { completerZone } from '../zones/zones';
 import { nowMs, setAbri, setVerrou } from './etat';
+import { heureCommune } from './horloge';
 import { setAilleurs } from './foire';
 import { body, camera, renderer, scene, wPrev, walker } from './monde';
 import { allerZones, lacherCible } from './zones';
@@ -94,14 +95,6 @@ let dernierCycle: EtatCycleTrain = cycleTrain(0);
 let dernierBip = -1;
 let dernierSonGlisse: 'ouvert' | 'ferme' = 'ouvert';
 let croiseJoue = false;
-// T1221 : une seule heure par image pour la rame, le joueur à bord et la caméra. Chacun lisait la sienne (le dernier pas de simulation, ou
-// Date.now() au moment du tracé) : à 80 km/h, un écart de quelques millisecondes les séparait de dizaines de centimètres, jamais les mêmes
-// d'une image à l'autre. L'heure du mur sert au départ (le même train pour tous) ; ensuite celle des images, régulière, l'avance.
-let ecartHorloge = NaN;
-function heure(): number {
-  const e = Date.now() - nowMs; if (!(Math.abs(e - ecartHorloge) < 400)) ecartHorloge = e;
-  return (nowMs + ecartHorloge) / 1000;
-}
 let cycleImage: EtatCycleTrain = dernierCycle;
 /** Place à bord au pas d'avant, et celle de l'image, entre les deux. */
 const bordAvant = { dx: 0, dy: 0, cap: 0 }, bord = { dx: 0, dy: 0, cap: 0 };
@@ -109,7 +102,7 @@ function calerBord(): void { bordAvant.dx = bord.dx = marcheBord.dx; bordAvant.d
 /** Avant tout le reste de l'image : `alpha`, part écoulée entre les deux derniers pas de simulation. */
 export function preparerTrain(alpha: number): void {
   if (!gares.lazare.decors && !gares.cardinet.decors) return;
-  cycleImage = cycleTrain(heure());
+  cycleImage = cycleTrain(heureCommune());
   bord.dx = bordAvant.dx + (marcheBord.dx - bordAvant.dx) * alpha; bord.dy = bordAvant.dy + (marcheBord.dy - bordAvant.dy) * alpha;
   bord.cap = bordAvant.cap + (marcheBord.capLocal - bordAvant.cap) * alpha;
 }
@@ -204,7 +197,7 @@ function basculerGare(cible: GareTrain): void {
         // Place immédiatement le joueur dans l'aire de la gare ouverte avant `lacherCible()` pour que `stepZones` la garde active
         poserJoueurDansRame(cible);
         lacherCible();
-        const cNow = cycleImage = cycleTrain(heure());
+        const cNow = cycleImage = cycleTrain(heureCommune());
         dernierCycle = cNow;
         pasGare(cible, cNow);
         const aQuaiCible = cible === 'cardinet' ? cNow.aQuaiCardinet : cNow.aQuai;
@@ -420,7 +413,7 @@ export function pasTrain(): void {
     return;
   }
 
-  const c = cycleTrain(heure());
+  const c = cycleTrain(heureCommune());
   dernierCycle = c;
 
   if (lazOuverte) pasGare('lazare', c);
@@ -679,7 +672,7 @@ function animerRameGare(
 
 /** À chaque image : anime la rame dynamique dans Saint-Lazare et/ou Pont-Cardinet ainsi que la rame croisée. */
 export function imageTrain(): void {
-  const tSec = heure();
+  const tSec = heureCommune();
   const c = cycleImage;
 
   if (gares.lazare.decors) {

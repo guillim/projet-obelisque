@@ -13,7 +13,10 @@ import numpy as np
 import butte_plan as BP
 import butte_panorama as PN
 import facades as FC
+import funiculaire as FU
+import halle_saint_pierre as HS
 import maisons as MA
+import manege as MG
 import rivoli as RV
 import sacre_coeur as SC
 import zones_royale_platanes as PL
@@ -131,7 +134,7 @@ class Butte:
         self.nom, self.st = nom, fiche['paquet']['style']; self.rl = RepereLieu(*self.st['repere']); self.H = Hauteurs(); self.O = Occulteurs()
         # Q : pierre appareillée (joints du matériau) ; F : volumes nus, façades comprises ; P : pièces fines
         self.Q, self.F, self.P = (ReliefRenvoi(self.O, (1, 1, 1), FC.RENVOI, 0.4) for _ in range(3)); self.FA = MA.Maisons(self.O, self.F, 0.4); self.FA.rez_plat = self.FA.poser_rez_plat
-        self.fer = RV.Fer(); self.solides, self.mobilier, self.taches = [], [], []; self.poses = {'lampe': [], 'banc': [], 'platane': []}
+        self.fer = RV.Fer(); self.solides, self.mobilier, self.taches = [], [], []; self.poses = {'lampe': [], 'banc': [], 'platane': []}; self.mobiles, self.reserves = [], []
 
     def solide(self, x, y, hw, hh, tag, z, ca=None, sa=None):
         s = {'x': round(x, 2), 'y': round(y, 2), 'hw': round(hw, 2), 'hh': round(hh, 2), 'tag': tag, 'z': round(z, 2)}
@@ -271,7 +274,10 @@ class Butte:
             if n == (0, 1) and y == 176.5: a, b = ((-18.5, y), (-12.9, y)) if x < 0 else ((12.9, y), (18.5, y))
             if abs(x) == 18.5:
                 f = lambda t: float(self.H(x + n[0] * 0.2, a[1] + (b[1] - a[1]) * t)) + 0.05; self.balustrade((x + n[0] * 0.2, max(a[1], 163)), (x + n[0] * 0.2, b[1]), f); continue
-            self.grille(a, b, n)
+            # devant les portes des gares, le passage reste ouvert de part et d'autre du pavillon
+            gare = next((g for g in BP.PORTES_GARES if n[1] and y == g[2] and a[0] < g[1] and b[0] > g[0]), None)
+            for p, q in ((a, (gare[0], y)), ((gare[1], y), b)) if gare else ((a, b),):
+                if q[0] - p[0] > 0.3 or n[0]: self.grille(p, q, n)
         # le square a sa grille sur la place ; trois passages : la grande volée, l'escalier de l'est, l'allée de l'ouest
         for a, b in (((-33.4, -38), (7, -38)), ((15, -38), (43, -38)), ((-33.5, -38), (-33.5, -34)), ((-33.5, -29), (-33.5, -11))): self.grille(a, b, solide=True)
         for u in (6.8, 15.2): self.pilier(u, -38)
@@ -290,6 +296,17 @@ class Butte:
         for u, v, hw in ((-2.6, 177.5, 1.0), (2.75, 177.5, 1.05), (-8.3, 177.05, 1.25), (8.4, 176.8, 1.3)): self.solide(u, (v + 178.6) / 2, hw, (178.6 - v) / 2, 'zone-facade', z + 5)
         for s in (-1, 1):
             self.long_solide((s * 12.45, 166.1), (s * 12.45, 178.4), 0.42, 'zone-muret', lambda t: z - 1.3 + 1.8 * min(1, t * 2.7), 2.0); self.balustrade((s * 10.6, 178.2), (s * 12.1, 178.2), lambda t: z)
+
+    # -------------------------------------------------------------- funiculaire, halle, carrousel
+    def monuments(self):
+        """T1245, posés selon `BP.MONUMENTS`. Ce qui ne bouge pas rejoint les volumes : aucun appel de plus ; les cabines et le manège sont des copies."""
+        F = self.F
+        for nom, classe in (('funiculaire', FU.Funiculaire), ('halle', HS.Halle), ('manege', MG.Manege)):
+            M = classe(self.O, *BP.MONUMENTS[nom], poser=self.solide).batir(); M.solides(); self.reserves.append(M.exclusion())
+            for m in M.mailles.values():
+                n = F.n(); F.idx += [n + i for i in m.idx]
+                for k in F.a: F.a[k] += m.a[k]
+            self.mobiles += [(k, m, poses) for k, (m, poses) in M.mobiles().items()]
 
     # -------------------------------------------------------------- maisons du pourtour
     def maisons(self):
@@ -324,10 +341,13 @@ class Butte:
     ARBRES = [(-29, -36), (-22, -36), (-5, -36), (21, -36), (29, -36), (37, -36), (-11, -25), (27, -4), (34.5, -9), (34.5, -16), (34.5, -23), (-27, 6), (-30, 16), (-13, 14), (-28, 24), (-29, 44), (-13, 38.5), (-27, 52), (-13, 67),
               (-29, 72), (36, 15), (28, 30), (26, 40), (38, 52), (27, 64), (28, 72), (-20, 113), (-16, 137), (-28, 141), (22, 113), (32, 112.5), (22, 137), (37.8, 132), (-57, -30), (-47, -34), (-40, -22), (-57, -17), (-46, -16)]
 
+    def dans_monument(self, u, v):
+        return any(min(p[0] for p in q) < u < max(p[0] for p in q) and min(p[1] for p in q) < v < max(p[1] for p in q) for q in self.reserves)
+
     def arbres(self):
         self.H_ = PL.Houppiers(self.O); r = np.random.RandomState(1889); a = self.H_.a['position']
         for i, (u, v) in enumerate(self.ARBRES):
-            if self.pris(u, v, 0.7): raise SystemExit('butte : arbre %s sur une voie, un mur ou le couloir' % ((u, v),))
+            if self.pris(u, v, 0.7) or self.dans_monument(u, v): raise SystemExit('butte : arbre %s sur une voie, un mur ou le couloir' % ((u, v),))
             z = float(self.H(u, v)) - 0.08; rot, ech = r.rand() * 2 * math.pi, 0.62 + 0.2 * r.rand(); n = len(a); self.H_.arbre(u, v, rot, ech); a[n + 1::3] = [q + z for q in a[n + 1::3]]
             self.poses['platane'] += [u, z, -v, rot, ech]; self.solide(u, v, 0.3, 0.3, 'zone-arbre', z + 3.0)
             # l'ombre du houppier tombe sur une pente : sa portée dépend de la cote où elle arrive
@@ -336,17 +356,25 @@ class Butte:
 
     LAMPES = [(-21.6, -31), (6.2, -30), (15.8, -30), (32, -30), (-8.4, 10.4), (18, 10.4), (-7.4, 21.4), (29.4, 21.4), (-8.4, 50), (30.4, 50), (-22.6, 83.6), (0.4, 95.2), (17.6, 95.2), (37.6, 83.6), (-23, 106.8), (0.2, 107.4), (18.4, 107.4), (38, 106.8), (-14, 126.6), (-3, 128.6), (34, 128.6),
               (-32, 160.8), (-13.6, 160.4), (13.6, 160.4), (41, 160.8), (-20, 148.6), (24, 148.6), (-55, -39.4), (-20, -39.4), (17.5, -39.4), (44, -40.2), (-36, -15)]
-    BANCS = [(-20.2, -10, 0), (-20.2, -18, 0), (44.2, -10, 180), (44.2, -18, 180), (-7.2, 21.3, -90), (28.4, 21.3, -90), (-22.8, 86, 0), (-22.8, 91, 0), (37.8, 86, 180), (37.8, 91, 180), (-16, 107.2, -90), (-10, 107.2, -90), (22, 107.2, -90), (30, 107.2, -90), (-26, 161, -90), (-19, 161, -90), (20, 161, -90), (34, 161, -90), (-8, -27.2, 90), (24, -27.2, 90)]
+    BANCS = [(-20.2, -10, 0), (-20.2, -18, 0), (44.2, -10, 180), (44.2, -18, 180), (-7.2, 21.3, -90), (28.4, 21.3, -90), (-22.8, 86, 0), (-22.8, 91, 0), (37.8, 86, 180), (37.8, 91, 180), (-16, 107.2, -90), (-10, 107.2, -90), (22, 107.2, -90), (30, 107.2, -90), (-26, 161, -90), (-19, 161, -90), (20, 161, -90), (34, 161, -90), (-8, -27.2, 90), (24, -27.2, 90),
+             # autour du carrousel, face à lui, puis au bord des paliers, face à Paris
+             (-12.4, -7.5, 0), (-12.4, -13.5, 0), (-6.6, 52, -90), (26, 52, -90), (-40.5, 151, -90)]
     # répartis sur toute la montée ; cap en degrés
-    GENS = [(-30, -45, 20), (12, -46, 200), (40, -44, 90), (-48, -28, 60), (10, -31, 90), (-18, -10, 80), (30, -20, 140), (2, 6, 90), (24, 4, 0), (2, 19, 90), (20, 18, 270), (0, 50, 90), (24, 49, 200), (-10, 84, 60), (20, 88, 250), (31, 92, 120), (-12, 103, 270), (6, 105, 270), (26, 102, 260),
-            (-59, 30, 90), (-56, 56, 270), (-55, 80, 90), (-44, 114, 10), (0, 123, 0), (30, 125, 180), (-24, 152, 270), (0, 150, 270), (3, 158, 90), (28, 151, 280), (-6, 170, 270), (8, 173, 260), (-50, 142, 30)]
+    GENS = [(-30, -45, 20), (12, -46, 200), (40, -44, 90), (-48, -28, 60), (10, -31, 90), (-18, -10, 80), (30, -20, 140), (2, 6, 90), (24, 4, 0), (2, 19, 90), (20, 18, 270), (0, 50, 90), (24, 49, 200), (-10, 84, 60), (20, 88, 250), (31, 92, 120), (-12, 103, 270), (2.4, 105.4, 270), (26, 102, 260),
+            (-59, 30, 90), (-56, 56, 270), (-55, 80, 90), (-44, 114, 10), (0, 123, 0), (30, 125, 180), (-24, 152, 270), (0, 150, 270), (3, 158, 90), (28, 151, 280), (-6, 170, 270), (8, 173, 260), (-50, 142, 30),
+            # devant les gares, autour du carrousel, sur les lacets et les paliers intermédiaires
+            (-45.5, -14, 80), (-40, -15.5, 160), (-46, 109.6, 270), (-41, 110, 200), (-10.4, -10, 0), (-9.2, -5.4, 320), (-3, -18.6, 90), (-1, -3, 270), (-21.5, 32, 90), (38.6, 37, 280), (-21.5, 64, 80), (37.5, 66, 250), (52, -43, 60), (-59, 100, 90)]
+
+    def libre(self, u, v, quoi):
+        a, b, c, d = BP.COULOIR
+        if a < u < c and b < v < d or self.dans_monument(u, v): raise SystemExit('butte : %s %s dans le couloir ou un monument' % (quoi, (u, v)))
 
     def meubler(self):
         for u, v in self.LAMPES:
-            z = float(self.H(u, v)); self.poses['lampe'] += [u, z, -v, 0.0, 1.0]; self.solide(u, v, 0.14, 0.14, 'zone-reverbere', z + 3.0)
+            self.libre(u, v, 'réverbère'); z = float(self.H(u, v)); self.poses['lampe'] += [u, z, -v, 0.0, 1.0]; self.solide(u, v, 0.14, 0.14, 'zone-reverbere', z + 3.0)
         for v in (7.0, 20.9, 42.9, 54.2, 69.9, 93.9): z = float(self.H(-57.5, v)); self.poses['lampe'] += [-57.5, z, -v, 0.0, 1.0]; self.solide(-57.5, v, 0.14, 0.14, 'zone-reverbere', z + 3.0)
         for u, v, c in self.BANCS:
-            z = float(self.H(u, v)); a = math.radians(c); self.poses['banc'] += [u, z, -v, a, 1.0]; ca, sa = abs(round(math.cos(a))), abs(round(math.sin(a)))
+            self.libre(u, v, 'banc'); z = float(self.H(u, v)); a = math.radians(c); self.poses['banc'] += [u, z, -v, a, 1.0]; ca, sa = abs(round(math.cos(a))), abs(round(math.sin(a)))
             self.solide(u, v, 0.3 * ca + 0.9 * sa, 0.3 * sa + 0.9 * ca, 'zone-banc', z + 0.9); self.mobilier.append(['banc', u, v, round(a, 2)]); self.taches.append(('b', u, v, 0.3 * ca + 0.9 * sa, 0.3 * sa + 0.9 * ca, 0.6, 0.6))
 
     # -------------------------------------------------------------- sol
@@ -399,7 +427,7 @@ class Butte:
 
     # -------------------------------------------------------------- le paquet
     def construire(self):
-        self.maisons(); self.basilique(); self.murs(); self.volees(); self.clore(); self.arbres(); self.meubler(); self.feuille(); nom = self.nom
+        self.maisons(); self.basilique(); self.monuments(); self.murs(); self.volees(); self.clore(); self.arbres(); self.meubler(); self.feuille(); nom = self.nom
         sol = self.sol(); mailles = [dict(nom='%s-sol-%s' % (nom, k), mat='z-sol', m=m, ombre=1) for k, m in zip('ab', trancher(sol, 'y', 88.0)) if m.tri()]
         textures = self.Fe.rendre(); mats = [dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=self.st.get('sel', 1))]
         mailles += self.FA.mailles(nom); textures += self.FA.textures(); mats += self.FA.mats()
@@ -410,8 +438,8 @@ class Butte:
         mailles += [dict(nom='%s-platanes-%s' % (nom, c), mat='z-feuilles', m=q) for c, q in zip('ab', trancher(self.H_, 'y', 88.0))]
         textures += [dict(nom='feuilles', l=PL.L_AT, h=PL.H_AT, c=0, data=PL.atlas()[0], rep=0, aniso=4, srgb=1, type='image/webp'), dict(nom='ecorce-platane', l=PL.COTE_EC, h=PL.COTE_EC, c=1, data=PL.ecorce(), rep=1, aniso=4)]
         mats += [dict(nom='z-feuilles', base='ajoure', tex={'map': 'feuilles'}), dict(nom='z-platane', base='bois-arbre', tex={'uEcorce': 'ecorce-platane'}, uni={'uEcHaut': PL.HAUT_EC})]
-        mailles += [dict(nom=n, mat='z-platane', m=m, modele=True) for n, m in PL.bois()] + [modele('lampe', 'vcFlat-efface', lampe), modele('lampe-loin', 'vcFlat-efface', lampe_loin), modele('banc', 'vcFlat', banc), dict(nom='basilique', mat='vcFlat', m=self.B.modele(), modele=True), dict(nom='basilique-loin', mat='vcFlat', m=self.B.loin().modele(), modele=True)]
-        copies = [dict(nom='platanes', modele='platane', mat='z-platane', niveaux=PL.NIVEAUX, poses=self.poses['platane']), dict(nom='lampes', modele='lampe', mat='vcFlat-efface', niveaux=[['lampe-loin', 45]], poses=self.poses['lampe']), dict(nom='bancs', modele='banc', mat='vcFlat', niveaux=[['', 90]], poses=self.poses['banc']), dict(nom='basilique', modele='basilique', mat='vcFlat', niveaux=[['basilique-loin', LOIN_BASILIQUE]], poses=self.B.poses())]
+        mailles += [dict(nom=n, mat='z-platane', m=m, modele=True) for n, m in PL.bois()] + [modele('lampe', 'vcFlat-efface', lampe), modele('lampe-loin', 'vcFlat-efface', lampe_loin), modele('banc', 'vcFlat', banc), dict(nom='basilique', mat='vcFlat', m=self.B.modele(), modele=True), dict(nom='basilique-loin', mat='vcFlat', m=self.B.loin().modele(), modele=True)] + [dict(nom=n, mat='vcFlat', m=m, modele=True) for n, m, _ in self.mobiles]
+        copies = [dict(nom='platanes', modele='platane', mat='z-platane', niveaux=PL.NIVEAUX, poses=self.poses['platane']), dict(nom='lampes', modele='lampe', mat='vcFlat-efface', niveaux=[['lampe-loin', 45]], poses=self.poses['lampe']), dict(nom='bancs', modele='banc', mat='vcFlat', niveaux=[['', 90]], poses=self.poses['banc']), dict(nom='basilique', modele='basilique', mat='vcFlat', niveaux=[['basilique-loin', LOIN_BASILIQUE]], poses=self.B.poses())] + [dict(nom=n, modele=n, mat='vcFlat', niveaux=[], poses=[v for p in poses for v in p]) for n, _, poses in self.mobiles]
         for e in mailles:
             if not e.get('modele'): self.rl.maille(e['m'])
             e['plans'] = 1; f = e['mat'] == 'z-feuilles'; pas = {'position': 64 if f else 512, 'normal': 128, 'uv': 2048 if f else 8192, 'color': 64 if f else 256}
@@ -420,7 +448,8 @@ class Butte:
         for c in copies: c['poses'] = [round(v, 4) for v in self.rl.poses(c['poses'])]
         j, a = self.rl.jeu, self.rl.a; aire = [self.rl.boite([(q[0] + q[2]) / 2, (q[1] + q[3]) / 2, (q[2] - q[0]) / 2, (q[3] - q[1]) / 2]) for q in BP.AIRE]
         for g in self.GENS:
-            if any(abs(g[0] - s['x']) < s['hw'] + 0.45 and abs(g[1] - s['y']) < s['hh'] + 0.45 for s in self.solides if 'ca' not in s): raise SystemExit('butte : passant dans un solide : %s' % (g,))
+            c0, c1, c2, c3 = BP.COULOIR
+            if c0 < g[0] < c2 and c1 < g[1] < c3 or self.dans_monument(*g[:2]) or any(abs(g[0] - s['x']) < s['hw'] + 0.45 and abs(g[1] - s['y']) < s['hh'] + 0.45 for s in self.solides if 'ca' not in s): raise SystemExit('butte : passant dans un solide ou dans le couloir : %s' % (g,))
         vie = {'gens': [[*(round(v, 2) for v in j(x, y)), round(math.radians(h) + a, 2)] for x, y, h in self.GENS], 'garees': [], 'mobilier': [[g, *(round(v, 2) for v in j(x, y)), round(h + a, 2)] for g, x, y, h in self.mobilier], 'pelouses': [], 'velos': []}
         n = len(self.solides); self.catalogue(aire)
         return {'aire': aire, 'solides': [self.rl.solide(s) for s in self.solides], 'trottoirs': []}, vie, mailles, textures, mats, {'arbres': len(self.ARBRES), 'solides': n, 'marches': sum(q[6] for q in BP.VOLEES)}, copies

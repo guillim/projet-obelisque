@@ -62,6 +62,7 @@ export const LIEUX: ZoneCat[] = [
   augustin,
   batignolles,
   bourbon,
+  butte,
   capucines,
   cardinet,
   carree,
@@ -109,7 +110,6 @@ export const LIEUX: ZoneCat[] = [
 
 export const HORS_JEU: ZoneCat[] = [
   bonnenouvelle,
-  butte,
   paix,
   poissonniere,
   republique,

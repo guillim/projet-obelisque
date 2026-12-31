@@ -1,6 +1,6 @@
 """Le carrousel de la place Saint-Pierre (T1245) : manège à étage, dessin original (losanges, rayons et festons géométriques ; aucun décor réel copié).
 Emprise 11 × 11 m d'OpenStreetMap, hauteurs ESTIMÉES. Deux lots : `manege-socle` (fixe) et `manege` (tourne sur l'horloge commune, `butte-mobiles.ts`).
-Repère local : origine sur l'axe, z 0 = sol. Rien ne dépasse `RAYON` ; au lieu : x -2,5, y -10,5. Interface : `monument_cuit.py`."""
+Repère local : origine sur l'axe, z 0 = sol. Rien ne dépasse `RAYON` ; au lieu : `butte_plan.MONUMENTS`. Interface : `monument_cuit.py`."""
 import math
 
 from monument_cuit import SOMBRE, Monument

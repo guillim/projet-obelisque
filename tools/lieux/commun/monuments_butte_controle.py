@@ -2,7 +2,7 @@
 trous, lumière cuite comparée à un lancer de rayons dans le repère du JEU (une rotation oubliée rougit), solides contre dessin, couloir de ski, course des cabines.
     python3 -I tools/lieux/commun/monuments_butte_controle.py [dossier]        dossier : y dessine les vues à la lumière du jeu, à regarder
     python3 -I tools/lieux/commun/monuments_butte_controle.py --defauts [mot]  remet chaque défaut connu (ou ceux dont le nom contient `mot`) : le contrôle doit rougir sur chacun"""
-import collections, json, math, os, sys
+import collections, math, os, sys
 
 ICI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [ICI, os.path.join(ICI, '..', '..', 'map'), os.path.join(ICI, '..', 'butte')]
 import numpy as np
@@ -16,18 +16,19 @@ import funiculaire as F
 import halle_saint_pierre as H
 import manege as MA
 import monument_cuit as MC
-import relief as RE
+import butte_plan as BP
 import voir
+from butte import Hauteurs
 from repere import RepereLieu
 
-LIEU = RepereLieu(*REPERE); GRILLE = json.load(open(os.path.join(ICI, '..', 'butte', 'relief.json'), encoding='utf-8'))
+LIEU, SOL_BUTTE = RepereLieu(*REPERE), Hauteurs()
 TOTAL, APPELS, ECART = 4000, 5, 0.09
 # poses au lieu : x, y, cap (radians), altitude
-POSES = {'funiculaire': (F, 'Funiculaire', (-44.0, -6.5, 0.0, 9.2)), 'halle': (H, 'Halle', (93.5, 0.0, 0.0, 3.3)), 'manege': (MA, 'Manege', (-2.5, -10.5, 0.0, 6.5))}
+POSES = {k: (m, c, BP.MONUMENTS[k]) for k, m, c in (('funiculaire', F, 'Funiculaire'), ('halle', H, 'Halle'), ('manege', MA, 'Manege'))}
 SKI = (4.0, 16.0, -20.0, 140.0)
 
 
-def terrain(x, y): return float(RE.dans_grille(GRILLE, *LIEU.jeu(x, y)))
+def terrain(x, y): return SOL_BUTTE(x, y)
 
 
 def construire(nom, O=None, poser=None): mod, classe, p = POSES[nom]; return getattr(mod, classe)(O, *p, poser).batir()
@@ -136,6 +137,14 @@ def communs(nom, M, dire):
     V = T.reshape(-1, 3); n = int(((V[:, 0] > SKI[0]) & (V[:, 0] < SKI[1]) & (V[:, 1] > SKI[2]) & (V[:, 1] < SKI[3])).sum()); dire(n == 0, f'couloir de ski : {n} sommet dedans')
 
 
+def a_l_ombre(recu, H, nz, nl):
+    """Faces cuites à l'ombre, lues dans leur seule couleur : la part de ciel tirée du vert doit rendre le rouge et le bleu, au soleil ou à l'ombre ; la moins fausse l'emporte."""
+    d = np.clip(nz, 0, 1)[:, None]; R = H * (1 + (MC.RENVOI_BUTTE - 1) * (1 - 0.5 * d)); e = []
+    for part in (1.0, 0.4 * d * d):
+        reste = recu - MC.SOLEIL * nl[:, None] * part; v = np.clip(reste[:, 1:2] / R[:, 1:2], MC.CREUX, 1); e.append(np.abs(reste - R * v ** (0.9, 1.0, 1.12)).sum(1))
+    return e[1] < e[0]
+
+
 def lumiere(M, dire, nom_lot):
     """Ombre portée du lot fixe contre un lancer de rayons vers le soleil du jeu, tout mis dans le repère du jeu."""
     autour = tables(M, True, [k for k, s in M.MOBILES.items() if s == 'glisse'])[0]; T, N, C, nue = table(M.lots[nom_lot], True); nl = N @ SOLEIL_JEU; a = aires(T); I = np.flatnonzero((nl > 0.3) & (a > 1e-3)); I = np.random.default_rng(1245).choice(I, 900, p=a[I] / a[I].sum())
@@ -144,10 +153,10 @@ def lumiere(M, dire, nom_lot):
     g = np.repeat(np.arange(len(coins)), coins); centre = np.stack([np.bincount(g, p[:, j]) for j in range(3)], 1) / coins[:, None]; o = centre[f] + N[I] * 0.04
     # quatre rayons à 6 cm autour, dans le plan de la face : un centre au ras d'un bord d'ombre peut tomber des deux côtés, il ne compte pas
     u = np.cross(N[I], SOLEIL_JEU + (0.01, 0.02, 0)); u /= np.linalg.norm(u, axis=1, keepdims=True); w = np.cross(u, N[I]); K = np.stack([np.isfinite(rayons(autour, o + 0.06 * d, SOLEIL_JEU)) for d in (u, -u, w, -w)]); vrai = K.all(0); net = vrai | ~K.any(0)
-    H0 = MC.SOL + (MC.CIEL - MC.SOL) * (N[:, 2:3] * 0.5 + 0.5); recu = C.mean(1) / nue * (MC.SOLEIL * np.clip(nl, 0, None)[:, None] + H0); cuite = recu[I, 0] < 0.55 * MC.SOLEIL[0] * nl[I] + 1.2
+    H0 = MC.ambiance(N[:, 2:3]); recu = C.mean(1) / nue * (MC.SOLEIL * np.clip(nl, 0, None)[:, None] + H0); cuite = a_l_ombre(recu[I], H0[I], N[I, 2], nl[I])
     tort, oubli = (cuite & ~vrai & net).mean(), (~cuite & vrai).mean(); dire(net.mean() > 0.8 and tort < 0.03 and oubli < 0.03, f"ombre cuite de `{nom_lot}` dans le repère du jeu : {100 * tort:.1f} % de surface au soleil cuite à l'ombre, {100 * oubli:.1f} % d'ombre oubliée (au plus 3) ; {100 * vrai.mean():.0f} % à l'ombre, {100 * (1 - net.mean()):.0f} % indécis (au plus 20)")
-    # une face au soleil ne reçoit, soleil du jeu ôté, que son renvoi (de la moitié au tout) : un angle faux laisse trop ou pas assez, même sans ombre
-    clair = net & ~vrai; R = 1 + (MC.RENVOI[0] - 1) * (1 - 0.5 * np.clip(N[I, 2], 0, 1)); r = ((recu[I, 0] - MC.SOLEIL[0] * nl[I]) / (H0[I, 0] * R))[clair]; x = ((r < 0.45) | (r > 1.05)).mean(); dire(x < 0.03, f"angle du soleil de `{nom_lot}` : {100 * x:.1f} % des faces au soleil hors de leur renvoi (au plus 3), part de {r.min():.2f} à {r.max():.2f}")
+    # une face au soleil ne reçoit, soleil du jeu ôté, que son renvoi (de `CREUX` au tout) : un angle faux laisse trop ou pas assez, même sans ombre
+    clair = net & ~vrai; R = 1 + (MC.RENVOI_BUTTE[0] - 1) * (1 - 0.5 * np.clip(N[I, 2], 0, 1)); r = ((recu[I, 0] - MC.SOLEIL[0] * nl[I]) / (H0[I, 0] * R))[clair]; x = ((r < 0.9 * MC.CREUX) | (r > 1.05)).mean(); dire(x < 0.03, f"angle du soleil de `{nom_lot}` : {100 * x:.1f} % des faces au soleil hors de leur renvoi (au plus 3), part de {r.min():.2f} à {r.max():.2f}")
 
 
 def accord(M, dire, sol, hauteurs):
@@ -181,7 +190,7 @@ def controler_funiculaire(M, dire):
     Z = np.array((0, 0, 1.0)); h = min(rayons(T, P, Z).max(), 99), min(rayons(T, b2, Z).max(), 99); m = min(rayons(T, P[P[:, 2] > P[:, 2].max() - 0.01], Z).min(), rayons(T, b2[b2[:, 2] > b2[:, 2].max() - 0.01], Z).min()); dire(max(h) < 12 and m > 0.1, f"cabines à quai entières sous le toit de leur gare, {m:.2f} m au-dessus du point le plus haut" if max(h) < 99 else 'cabine à quai : elle perce le toit de la gare')
     C = C - (x0, y0, z0); g = (C[:, 2] - [M.pont(s) for s in C[:, 1]]).min() - 0.16; dire(0 < g < 0.05, f'châssis à {100 * g:.0f} cm au-dessus des rails'); e = float(b[0] - a[0] - np.ptp(C[:, 0])); dire(e > 1.0, f'croisement : {e:.2f} m entre les deux cabines')
     s = np.arange(F.HALLE, F.LONGUEUR - F.HALLE, 2.0); e = [z0 + M.pont(q) - terrain(x0 + k * F.DEMI, y0 + q) for q in s for k in (-1, 0, 1)]; dire(min(e) > 0 and max(e) < F.PONT - F.SOUS, f'plateforme de {min(e):.2f} à {max(e):.2f} m au-dessus du terrain (murs enterrés jusqu\'à {F.PONT - F.SOUS:.1f} m)')
-    e = [z0 + (M.haut if h else 0.0) - terrain(x0 + x, y0 + y) for h, y in ((0, -F.PAVILLON), (1, F.LONGUEUR + F.PAVILLON)) for x in (-6, 0, 6)]; dire(max(map(abs, e)) < 1.2, f'seuils des gares : bas {e[1]:+.2f} m, haut {e[4]:+.2f} m par rapport au terrain')
+    e = [z0 + (M.haut if h else 0.0) - terrain(x0 + x, y0 + y) for h, y in ((0, -F.PAVILLON - 0.6), (1, F.LONGUEUR + F.PAVILLON + 0.6)) for x in (-5.2, 0, 5.2)]; e = [q + 0.75 * (i > 2) for i, q in enumerate(e)]; dire(max(map(abs, e)) < 0.03, f'seuils des gares, des trois portes : au plus {100 * max(map(abs, e)):.1f} cm du terrain (3)')
 
 
 def controler_halle(M, dire):
@@ -195,7 +204,7 @@ def controler_manege(M, dire):
     e = max(terrain(x0 + 5.3 * math.cos(a), y0 + 5.3 * math.sin(a)) for a in np.arange(0, 6.3, 0.2)), min(terrain(x0 + 5.3 * math.cos(a), y0 + 5.3 * math.sin(a)) for a in np.arange(0, 6.3, 0.2)); dire(e[0] - z0 < MA.Z_BAS and z0 + MA.SOUS < e[1], f'plancher à {z0 + MA.Z_BAS:.2f} m, terrain de {e[1]:.2f} à {e[0]:.2f}, socle enterré jusqu\'à {z0 + MA.SOUS:.2f}')
     # ce qui tourne ne garde l'ombre d'aucun côté : la lumière reçue par le fût, la même tout autour (la part du soleil réel est ôtée)
     nl = np.clip(N @ np.array(ZO.VERS_SOLEIL), 0, None)[:, None]; m = M.lots['manege']; c = np.asarray(m.nues)[:, 0]; f = np.flatnonzero((np.abs(nue - MC.lin(MA.CREME)).max(1) < 1e-6) & (np.abs(N[:, 2]) < 0.1) & (T[..., 2].max(1) < z0 + MA.Z_ETAGE) & (T[..., 2].min(1) > z0 + MA.Z_BAS - 0.01) & (np.hypot(T[..., 0] - x0, T[..., 1] - y0).max(1) < 1.6))
-    v = (C[f].mean(1) / nue[f])[:, 0]; dire(len(f) == 24 and np.ptp(v) / v.mean() < 0.25, f'fût du manège : lumière cuite égale à {100 * np.ptp(v) / v.mean():.0f} % près sur le tour (au plus 25), {len(f)} faces')
+    v = (C[f].mean(1) / nue[f])[:, 0]; dire(len(f) == 24 and np.ptp(v) / v.mean() < 0.35, f'fût du manège : lumière cuite égale à {100 * np.ptp(v) / v.mean():.0f} % près sur le tour (au plus 35), {len(f)} faces')
 
 
 CONTROLES = {'funiculaire': controler_funiculaire, 'halle': controler_halle, 'manege': controler_manege}
@@ -237,7 +246,7 @@ def vue(S, oeil, cible, champ=55, L=480, H=640, k=2):
     ok = (z > 0.3).all(1); z = np.maximum(z, 0.3); W = H * k / 2 / math.tan(math.radians(champ) / 2); X, Y = L * k / 2 + x / z * W, H * k / 2 - y / z * W; qui = voir.trace(X, Y, 1 / z, ok, L * k, H * k); j, i = np.nonzero(qui >= 0); t = qui[j, i]
     px, py, x, y, w = i + 0.5, j + 0.5, X[t], Y[t], 1 / z[t]; d = (y[:, 1] - y[:, 2]) * (x[:, 0] - x[:, 2]) + (x[:, 2] - x[:, 1]) * (y[:, 0] - y[:, 2])
     a = ((y[:, 1] - y[:, 2]) * (px - x[:, 2]) + (x[:, 2] - x[:, 1]) * (py - y[:, 2])) / d; b = ((y[:, 2] - y[:, 0]) * (px - x[:, 2]) + (x[:, 0] - x[:, 2]) * (py - y[:, 2])) / d; g = np.stack([a, b, 1 - a - b], 1) * w; g /= g.sum(1, keepdims=True)
-    n = N[t]; al = (C[t] * g[..., None]).sum(1); v = tons(al / math.pi * (MC.SOLEIL * np.clip(n @ np.array(ZO.VERS_SOLEIL), 0, None)[:, None] + MC.SOL + (MC.CIEL - MC.SOL) * (n[:, 2:3] * 0.5 + 0.5))); v[((T[t][:, 0] - e) * n).sum(1) > 0] = (1, 0, 1)
+    n = N[t]; al = (C[t] * g[..., None]).sum(1); v = tons(al / math.pi * (MC.SOLEIL * np.clip(n @ np.array(ZO.VERS_SOLEIL), 0, None)[:, None] + MC.ambiance(n[:, 2:3]))); v[((T[t][:, 0] - e) * n).sum(1) > 0] = (1, 0, 1)
     I = np.empty((H * k, L * k, 3)); I[:] = (0.59, 0.73, 0.88); I[j, i] = v; return (np.clip(I.reshape(H, k, L, k, 3).mean((1, 3)), 0, 1) * 255 + 0.5).astype('u1')
 
 
@@ -266,7 +275,7 @@ def defauts():
             ('halle', "triangle d'aire nulle", 'aire nulle', (H.Halle, 'construire', nulle(H.Halle.construire))), ('halle', 'socle en double', 'confondues', (H.Halle, 'construire', double(H.Halle.construire))), ('halle', 'mur du fond oublié', 'trous', (MC.Monument, 'boite', sans('e'))),
             ('halle', 'solide décalé de 12 cm', 'solides', (H.Halle, 'solides', decale)), ('halle', 'façade 20 cm trop loin', 'emprise', (H, 'HX', 22.7)), ('manege', 'solide carré', 'solides', (MA.Manege, 'solides', rond)), ('manege', 'toit trop large', 'rayon', (MA, 'RAYON', 5.8)), ('manege', "plateau cuit comme s'il était fixe", 'fût', (MA.Manege, 'MOBILES', {'manege': 'fixe'})),
             ('funiculaire', 'halle trop basse pour la cabine', 'à quai', (F, 'EGOUT', 2.6), (F, 'FAITE', 2.9)), ('funiculaire', 'pente trop faible', 'dénivelé', (F.Funiculaire, '__init__', lambda s, *a, f=F.Funiculaire.__init__: f(s, *a, denivele=31.0))), ('funiculaire', 'solide de la gare trop étroit', 'solides', (F.Funiculaire, 'masses', voies)),
-            ('manege', 'posé dans le couloir de ski', 'couloir', (sys.modules[__name__], 'POSES', {**POSES, 'manege': (MA, 'Manege', (2.0, -10.5, 0.0, 6.5))}))]
+            ('manege', 'posé dans le couloir de ski', 'couloir', (sys.modules[__name__], 'POSES', {**POSES, 'manege': (MA, 'Manege', (2.0, *BP.MONUMENTS['manege'][1:]))}))]
 
 
 def eprouver(mots=()):

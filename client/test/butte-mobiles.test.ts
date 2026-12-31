@@ -6,12 +6,12 @@ import { angleManege, ARRET, CYCLE_FUNICULAIRE, placeCabine, RAMPE, TOUR_MANEGE,
 import { animerButte } from '../src/zones/butte-mobiles';
 import { objets } from './jauge-alloc';
 
-const CAP = 0.528, COURSE = Math.hypot(97.6, 31.3334), Y = new THREE.Vector3(0, 1, 0), U = new THREE.Vector3(1, 1, 1);
-/** Deux cabines posées comme par le paquet : voies à 6 m, 97,6 m en plan, 31,3 m de haut, au cap du lieu, et un manège. */
+const CAP = 0.528, COURSE = Math.hypot(97.6, 31.9367), Y = new THREE.Vector3(0, 1, 0), U = new THREE.Vector3(1, 1, 1);
+/** Deux cabines posées comme par le paquet : voies à 6 m, 97,6 m en plan, 31,9 m de haut, au cap du lieu, et un manège. */
 function scene() {
   const boite = (n: number) => new THREE.InstancedMesh(new THREE.BoxGeometry(2.4, 3, 8.4), new THREE.MeshBasicMaterial(), n), cab = boite(2), man = boite(1), q = new THREE.Quaternion().setFromAxisAngle(Y, CAP), m = new THREE.Matrix4();
   const pose = (x: number, h: number, y: number) => new THREE.Vector3(x, h, -y).applyQuaternion(q).add(new THREE.Vector3(500, 0, -2600));
-  cab.setMatrixAt(0, m.compose(pose(-3, 11, 5), q, U)); cab.setMatrixAt(1, m.compose(pose(3, 11 + 31.3334, 102.6), q, U)); man.setMatrixAt(0, m.compose(pose(40, 7, 0), q, U));
+  cab.setMatrixAt(0, m.compose(pose(-3, 11, 5), q, U)); cab.setMatrixAt(1, m.compose(pose(3, 11 + 31.9367, 102.6), q, U)); man.setMatrixAt(0, m.compose(pose(40, 7, 0), q, U));
   const lire = (w: THREE.InstancedMesh, i: number) => { const k = new THREE.Matrix4(); w.getMatrixAt(i, k); return k; };
   return { cab, man, lire, pas: animerButte(cab, man), place: (i: number) => new THREE.Vector3().setFromMatrixPosition(lire(cab, i)) };
 }

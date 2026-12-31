@@ -74,6 +74,8 @@ def terrain(lire, zero):
     jeu, _ = repere(); u0, v0, u1, v1 = BP.DESSIN; p = BP.GROS
     U, V = np.meshgrid(np.arange(u0, u1 + 0.1, p), np.arange(v0, v1 + 2.1, p))
     dq = np.arange(-3.5, 3.6, 1.0); z = sum(lire(*jeu(U + a, V + b)) for a in dq for b in dq) / len(dq) ** 2 - zero
+    # la rue remonte au nord de la halle : le trottoir reste sous l'appui de ses baies, le talus reprend au-delà
+    z = np.minimum(z, BP.MONUMENTS['halle'][3] + 0.3 + 0.8 * (np.maximum(0, 68 - U) + np.maximum(0, V - 44)))
     a, b, c, d = BP.BASILIQUE; z[(U >= a - 2.1) & (U <= c + 2.1) & (V >= b)] = BP.HAUT
     return U, V, z
 
