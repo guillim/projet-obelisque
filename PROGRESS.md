@@ -11791,7 +11791,7 @@ Règles : `docs/lieux/moteur.md`, « Mobilier commun ». Fichiers : `client/src/
 
 t423-rues est dominé par `decor/devant.ts` (T1202). Reste au profil de t823 : `pasZones` 8 % (logique répartie), `siegesDe` 6,5 % (18 % avant).
 
-**Limites.** Gain dans la page non mesuré (les recherches et `travees.ts` y servent aussi). Essais de rendu et vitest complet non lancés. `t241-alloc` (vue du concert, 19 Ko contre 10) échoue ici de la même façon sur la base.
+**Limites.** Gain dans la page non mesuré (les recherches et `travees.ts` y servent aussi). Essais de rendu et vitest complet non lancés. Après la fusion de `main`, les 194 fichiers d'essais qui lisent le code touché ont été lancés par lots : des échecs de délai pendant les mises en veille du Mac, tous verts une fois relancés éveillé, sauf `t241-alloc`. `t241-alloc` (vue du concert, 19 Ko contre 10) échoue ici de la même façon sur la base.
 ## T1202 : foule et devantures, calculs répétés (30 décembre)
 
 - **Foule.** 94 % du temps propre de `suitMeneur`, et l'appel en ligne le plus lourd de `stepPedsInner`, venaient de `STATICS.some(...)` sur la place d'un suiveur. `fixeContre(x, y, r)` (`world.ts`) pose la question à la grille des piétons (`fixesPres`), qui se refait aussi quand le dernier objet de `STATICS` change à longueur égale. `contourneBlocs` (`peds.ts`) l'utilise aussi. Le parcours des voisins entre piétons n'a pas bougé (42 piétons, meneur lu par son indice : coût faible au profil).
