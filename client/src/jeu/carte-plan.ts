@@ -64,7 +64,7 @@ export const SIGNES: Record<string, string> = {
   playa: 'M12 21c0-5 0-8 1-11M13 10C10 6 6 7 4 10M13 10c-1-5-5-6-7-5M13 10c2-4 5-5 7-3M13 10c3-1 6 1 6 4M5 21h14',
   patin: 'M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4 12 6.5 14.5 4M9.5 20l2.5-2.5 2.5 2.5',
   course: 'M6 21V3M6 4h13l-3 4.5 3 4.5H6M10.3 4v9M14.6 4v9M6 8.5h10',
-  parachute: 'M3 11a9 8 0 0 1 18 0q-3-2.5-6 0q-3-2.5-6 0q-3-2.5-6 0zM3 11l9 9 9-9M9 11l3 9 3-9',
+  parachute: 'M3 11a9 8 0 0 1 18 0q-3-2.5-6 0q-3-2.5-6 0q-3-2.5-6 0zM3 11l9 7 9-7M10.5 19.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0',
 };
 export interface Lieu { boites: BoiteCat[]; jardin: boolean; ouvert: boolean; /** T1241 : lieu sans rue, loin des autres. */ seul?: boolean; noms: Nom[]; dessin: [string, ...number[]][] }
 /** Nom ou repère à écrire : p, son point ; demi, la demi-largeur (m) de ce qui l'entoure (assez grand : le nom s'écrit dessus). */
