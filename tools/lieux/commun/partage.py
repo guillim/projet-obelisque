@@ -60,6 +60,7 @@ def percer(m, x0, y0, x1, y1):
 def construire(nom, fiche):
     entier = fiche['paquet'].get('releve_de', nom); f = entiere(entier)
     # T729 : la borne de l'enfant ne va que dans son paquet ; le parent est rendu sans elle
+    if nom != entier: f['paquet']['style'].pop('salete', None)                     # T1270 : à l'essai chez le parent seulement
     if nom == entier: f['paquet']['style']['bornes'] = F.fiches()[entier]['paquet']['style'].get('bornes', [])
     B = Entier(entier, f, json.load(open(os.path.join(DONNEES, entier + '.json'), encoding='utf-8')))
     sim, vie, mailles, textures, mats, comptes, copies = B.rendre()

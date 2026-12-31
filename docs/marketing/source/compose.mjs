@@ -48,12 +48,12 @@ const PAGES = {
     <p style="position:absolute;left:0;top:984px;width:1080px;text-align:center"><span class="url" style="font-size:25px;padding:11px 30px">${ADRESSE}</span></p>
     <span class="osm" style="right:24px;bottom:18px">${OSM}</span></div>`],
   // story 1080×1920 : le logo, l'adresse et le crédit tiennent entre 250 et 1670 px, hors des zones que les applications recouvrent.
-  // Deux captures en pleine largeur, coupées de 136 px sur 608 : tout en haut pour la Concorde (les boutons du bas restent entiers), 30 px en
-  // haut pour le Louvre (la pointe de la pyramide reste).
+  // Deux captures de 1080×472, [nom, largeur dessinée, à gauche, en haut]. Chaque bouton y est entier ou absent : la Concorde est coupée en haut (ceux du
+  // bas restent), le Louvre un peu agrandi, entre les boutons de gauche et ceux de droite, de la pointe de la pyramide au bas du blouson.
   'story': [1080, 1920, `<div class="c" style="width:1080px;height:1920px">
     <img src="${logo('logo-fond-sombre')}" style="position:absolute;left:50%;top:262px;height:120px;transform:translateX(-50%)">
     <div style="position:absolute;left:0;top:404px;width:1080px;display:grid;gap:6px">
-      ${[['02-conduite', 136], ['08-louvre', 30]].map(([n, haut]) => `<div style="height:472px;overflow:hidden"><img src="${cap(n)}" style="width:1080px;height:608px;display:block;margin-top:-${haut}px"></div>`).join('')}</div>
+      ${[['02-conduite', 1080, 0, 136], ['08-louvre', 1430, 220, 34]].map(([n, large, x, haut]) => `<div style="height:472px;overflow:hidden"><img src="${cap(n)}" style="width:${large}px;display:block;margin:-${haut}px 0 0 -${x}px"></div>`).join('')}</div>
     <span class="osm" style="right:24px;bottom:auto;top:1362px;font-size:16px">${OSM}</span>
     <p style="position:absolute;left:100px;top:1400px;width:880px;text-align:center;font-size:40px;line-height:1.25">${FR}</p>
     <p class="or" style="position:absolute;left:0;top:1516px;width:1080px;text-align:center;font-size:19px">${SOUS}</p>
@@ -67,7 +67,7 @@ for (const [nom, [l, h, corps]] of Object.entries(PAGES)) {
   await p.evaluate(() => Promise.all([...document.images].map(i => i.decode())));
   let buf, q = 92; do { buf = await p.screenshot({ type: 'jpeg', quality: q }); q -= 3; } while (buf.length > 198000 && q > 40);
   fs.writeFileSync(path.join(M, nom + '.jpg'), buf);
-  const zones = await p.evaluate(() => [...document.querySelectorAll('img:not(.f):not([style*="margin-top"]), .osm, .url, .adr')].map(e => { const r = e.getBoundingClientRect(); return `${e.className || 'logo'} x${Math.round(r.left)}–${Math.round(r.right)} y${Math.round(r.top)}–${Math.round(r.bottom)}`; }).join(' ; '));
+  const zones = await p.evaluate(() => [...document.querySelectorAll('img:not(.f):not([style*="margin:-"]), .osm, .url, .adr')].map(e => { const r = e.getBoundingClientRect(); return `${e.className || 'logo'} x${Math.round(r.left)}–${Math.round(r.right)} y${Math.round(r.top)}–${Math.round(r.bottom)}`; }).join(' ; '));
   console.log(nom, `${l}×${h}`, `${buf.length} o q${q + 3}`, '|', zones);
 }
 // l'icône en PNG, fond transparent

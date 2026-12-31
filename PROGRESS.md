@@ -12248,6 +12248,18 @@ Calcul et vitest seulement, aucun navigateur (pas d'accord du propriétaire). `C
 - **Essais** : `t1260-allure.test.ts` (neuf) ; `t160-camera.test.ts` lit maintenant le point visé du cadre.
 - **Non fait** : temps d'image, `regression`, `multi`, `npm run check`, vitest entier. Non regardés : émoticônes et bulles à 2 m, neige des Tuileries, la transition image par image à l'écran (calculée seulement).
 
+## T1270 : saleté des façades, essai sur le boulevard Haussmann (31 décembre)
+
+- **Demande (propriétaire)** : « Commençons juste avec la saleté alors. » Ni profondeur, ni rideaux, ni ombres, ni relief.
+- **Méthode** : `commun/salete.py` salit l'atlas `facade` rendu (celui de `havre`, repris par `voisin.facades` : le salir avant n'avait aucun effet) et les carreaux de `magasins` ; `saillie` noircit les couleurs des sommets des saillies de `maisons.py`. Vitres épargnées par le masque.
+- **Essayé** : coulures de 6 à 13 cm seules (2 ou 3 texels : perdues dès la chaussée) ; atlas seul, saillies propres (à peine visible). Gardé : nappes larges de quelques décimètres, saillies salies, suie à 0,3 de la pierre.
+- **Mesuré dans l'atlas** (sale / propre) : 0,52 à 0,77 sous corniche et balcon, 0,96 à 1,00 au nu du mur, 1,00 aux vitres, 0,93 en tout.
+- **Coûts** : paquet + 24 984 octets ; triangles, appels, taille des textures inchangés ; aucun shader touché.
+- **Temps d'image** (`ab-zones.mjs`, 6 paires, rendu logiciel, A = `main` 0a38e677b) : `facades-coin` + 0,1 %, `facades-trottoir` 0,0 %, `facades-magasins` - 2,0 % (bruit). Limite + 5 %. Mesuré avant la fusion de T1260 (`rendu.ts`, `camera-mur.ts`), non refait après.
+- **Autres lieux** : `opera`, `havre` et `tronchet` rebâtis, aucun changement (« versions montées : aucune »).
+- **Essai** : `t1270-salete.test.mjs` (3 ; 2 échouent sur le paquet propre ; la comparaison d'atlas est sautée sans Pillow, donc sur GitHub). `lieu-raccord-avant` compare `havre` à `malesherbes` : l'atlas de `haussmann` n'est plus celui de `havre`. `t402-raccord` comparait les deux `facade` octet pour octet (rouge sur GitHub, manqué par le contrôle ciblé) ; il contrôle maintenant la règle, sans Pillow : même taille d'atlas, `facade-m` identique, les 3 400 sommets de mur de `loin-havre-*` lisent le même point d'atlas que dans `havre` (1 cm près), et la bande éclaboussée (27,1 à 28,4 m, avant : ton de pierre 2, lu par aucune maille de mur du paquet) ne sert qu'à des pieds de mur. Quatre cas cassés exprès le font échouer.
+
+Vitest entier, après la fusion de `main` c7b61fa2c : 800 fichiers verts et 1 sauté, 7 474 essais verts et 9 sautés. `main` 5c642eafa fusionné ensuite : 13 fichiers ciblés, 225 essais verts, vitest entier non refait. Non lancés : `regression`, `multi`, `perf`. Scintillement en mouvement et iPhone : non vérifiés. Seulement de jour.
 ### Corrections de la relecture (31 décembre)
 
 - **Branchement** : `t1260-allure.test.ts` exécute les expressions mêmes de `rendu.ts` (`ordinaire`, `pose`, `gene`, `pasAllure(…)`, `ecarterDuMur(…)`). Remplacer `pose` par `true`, `gene` par `false` ou `reculPied(al)` par `reculPied(0)` donne à chaque fois un essai rouge (vérifié, avec huit autres coupures). Le témoin de `PRES_MIN` existe : sans le recul réel, la caméra passe sous la limite de plus de 0,3 m.
@@ -12312,6 +12324,12 @@ Calcul et vitest seulement, aucun navigateur (pas d'accord du propriétaire). `C
 - **Deux pannes corrigées** : `paquetsPoses` attendait exactement 5 modèles de personnes, il y en a 8 (attente sans fin) ; `--essai` ne montrait que le coin haut gauche (page de réduction mobile sans `viewport`, large de 980 px).
 - **Chiffres du README** relevés dans le code : 48 lieux (`LIEUX`), contre 42 écrits ; page 5,1 Mo (2,6 compressée), contre 4,5 (2,3) ; photos 1,6 Mo ; personnes 10,8 Mo. République, Saint-Martin, Saint-Denis, Bonne-Nouvelle, Poissonnière et la rue de la Paix sont dans `HORS_JEU` : non cités.
 - **Limites** : place de l'Opéra non prise. Reprise au milieu de la place (406 ; 905), le lieu `garnier` ne s'ouvre pas dans les 15 s de `LIEU_MAX_MS` en rendu logiciel et le joueur repart de la place ; piste, reprendre devant sa porte comme `07-arc`. À Notre-Dame, le haut des tours sort du cadre. Le dossier passe de 1,8 à 2,5 Mo.
+- **Corrections de la relecture (31 déc., après la PR 476)** :
+  - `09-tremplin`, ailes du Louvre en boîtes plates : défaut de la prise, pas du jeu. C'était `louvre-loin`, le palais simplifié vu de la place, dessiné par-dessus le vrai, pyramide comprise (verre opaque). Quand la voiture avance, `carrousel` se ferme et `releverFixes` rend la place à la vue ; c'est `imageZones`, appelée à chaque image de la boucle (`frame`), qui la retire aussitôt. `captures.mjs` avançait par `step` et `render` seuls, boucle arrêtée : `imageZones` ne passait jamais. Dans un `lieu`, `__tick` joue maintenant des images entières de la boucle. Même pose, même pas (107), `louvre-loin` retirée.
+  - Story : le Louvre est agrandi 1,12 fois et coupé entre les boutons de gauche et de droite ; aucun n'est tranché. Carré refait avec la nouvelle 09.
+  - `gardee` (`vues.mjs`) : sans `--only`, les six de la Concorde ne sont plus réécrites. Textes à coller en `/jouer`, visuels en adresse courte.
+  - `jouer.html` : le lien de secours reprend paramètres et ancre quand on le touche (essai dans `partage.test.mjs`) ; sans script, il ouvre le jeu tout court.
+  - `07` et `10` viennent de l'ancienne façon de prendre et n'ont pas été refaites. Non vu : la carte dans une vraie messagerie, un vrai téléphone.
 ## T1261 : la carte d'aperçu du lien du jeu (31 décembre)
 
 - **Demande (propriétaire, 31 déc.)** : que le lien du jeu se déplie en carte dans une messagerie ; textes sur Paris, image prise à la Concorde.
