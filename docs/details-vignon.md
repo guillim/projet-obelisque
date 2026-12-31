@@ -170,6 +170,8 @@ Sources : « OSM aa-mm » = dernière modification du nœud (pas une visite) ; �
 | Vignon D, n° 30, s 157 | 3 | serrurier | COMPTOIR DES SERRURIERS | COMPTOIR DES SERRURIERS (réel) | F b | clefs | T terrasse |
 | Vignon D, n° 34B, s 188 | 4 | cuisine épicée | SPICED | SPICED (réel) | G b | tables | T terrasse |
 
+**Correction (T732) : pour Godot, les lignes « autorisations seules » ci-dessus sont à l'envers.** Leur `s` part du bout nord (`s` vrai ≈ 297 − `s`) et leur côté est inversé : les numéros pairs sont à l'est (D). Mètres depuis la rue de Sèze, numéros géocodés : 8 à 26, 16 à 64, 18 à 86, 20 à 112, 22 à 127, 24 à 141, 26 à 156, 28 à 170, 30 à 183, 32 à 195, 34 à 217, 36 à 243, 38 à 260, 40 à 274. Dans le jeu, Rania, L'Atelier du Kouskous et BIM'S sont à peu près à leur place ; Grainette est à l'ouest vers 87 m, la photo du 21 juin 2025 la montre à l'est, au n° 16, vers 66 m (B1058). Haï Long (n° 8) et Ikido (n° 34) ne sont pas dessinés ; au n° 8, la photo montre Tonegawa et Le Beckett, dessinés d'après elle depuis T732 (`devantures_mauroy.py`).
+
 Noms du jeu à vérifier à la main (INPI et recherche web non faits un par un). Les noms repris d'autres lieux : Oyshana, Prêt à Grignoter, Café Lin, Bleu Clairière, Bolivelle, Éden Square, Natalune, Rosa Clarence, Welline, Cachemire Isaure.
 
 ## T590 : ce que montrent les photos (Panoramax, juin 2025)

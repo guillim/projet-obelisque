@@ -2,7 +2,8 @@
 cadre, là où l'on ne va pas, la rue file entre deux fronts de l'atlas à plat jusqu'à un fond bâti ; rien n'y est solide ni dans l'aire, et le
 voile est celui de l'air du jeu (`decor/air.ts`). Une fuite : [ax, ay, bx, by, cap (degrés du jeu), longueur, étages, genre, arbres].
 Genre « rue » : trottoirs et pavé en `vcFlat`, 4 cm sous la feuille de sol, `arbres` par trottoir ; genre « jardin » : le sol du lieu relu en
-miroir par-dessus le bord (`miroirs`), des rangs d'arbres tous les `arbres` mètres, et le fond bâti qui déborde à droite de `debord` mètres."""
+miroir par-dessus le bord (`miroirs`), des rangs d'arbres tous les `arbres` mètres, et le fond bâti qui déborde à droite de `debord` mètres ; genre « nu »
+(B1082) : les fronts seuls, le constructeur du lieu pose le sol et les arbres."""
 import math
 
 import facades as FC
@@ -42,6 +43,7 @@ def poser(B, q):
         B.poses.setdefault('platane', []).extend([round(x, 2), 0.0, round(-y, 2), rot, ech]); B.H.arbre(round(x, 2), round(y, 2), rot, ech)
 
     rang(a, fa, 0); rang(fb, b, 1); rang(fa, P(fb, 0.0, -debord), 2); B.FA.vitrines, B.FA.isole, B.FA.nu = etat; large = math.dist(fa, fb)
+    if genre == 'nu': return
     if genre == 'jardin':
         for i, d in enumerate(RANGS_JARDIN):
             for k in range(int((large - 8.0) / arbres) + 1 if arbres else 0): arbre(*P(a, d, -(6.0 + (i % 2) * arbres / 2 + k * arbres)))

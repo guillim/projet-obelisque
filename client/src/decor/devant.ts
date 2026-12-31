@@ -16,6 +16,8 @@ import { boxU, boxV, SOLIDS, WORLD, type BoxShape, type SolidShape } from '../..
 import { dansAire, dansZone, zonesOuvertes } from '../../../shared/zones';
 import { dansUnMur, TAGS_MUR, TAGS_PALAIS, type Mur } from '../zones/camera-mur';
 import { sujetVise } from './efface';
+import { ouvrirCouronnes } from './ouvre';
+import { hors, ranger, TRANCHE, tranchesDe } from './tranches';
 import { OUVERT, SH } from '../soleil';
 
 /** Réglages (m, s). `entree`/`sortie` : marge autour du segment pour qu'un obstacle compte, plus large une fois la trame posée
@@ -55,24 +57,26 @@ export function obstrue(cam: P3, sujet: P3, corps: readonly [number, number], li
   const fin = L - corps[1] * DEVANT.dos; if (fin <= 0) return false;
   const m = tenu ? DEVANT.sortie : DEVANT.entree, seuil = DEVANT.haut[tenu ? 1 : 0], mi = sujet.z + (corps[1] > 1 ? DEVANT.tailleAuto : DEVANT.taille);
   const mx = cam.x + ux * fin * 0.5, my = cam.y + uy * fin * 0.5, demi = fin * 0.5 + m;
-  for (let k = 0; k < listes.length; k++) { const l = listes[k];
-    for (let i = 0; i < l.length; i++) { const s = l[i], r = s.kind === 'circle' ? s.r : s.hw + s.hh;
+  for (let k = 0; k < listes.length; k++) { const l = listes[k], t = tranchesDe(l);
+    for (let j = 0; j < l.length; j += TRANCHE) if (!t || !hors(t, j, mx, my, demi)) for (let i = j, n = Math.min(l.length, j + TRANCHE); i < n; i++) { const s = l[i], r = s.kind === 'circle' ? s.r : s.hw + s.hh;
       if (Math.abs(s.x - mx) > demi + r || Math.abs(s.y - my) > demi + r || SANS.has(s.tag)) continue;
       if (dessous && !(s.kind === 'circle' ? (s.x - cam.x) ** 2 + (s.y - cam.y) ** 2 < (s.r + (tenu ? m : 0)) ** 2 : Math.abs(boxU(s, cam.x, cam.y)) < s.hw + (tenu ? m : 0) && Math.abs(boxV(s, cam.x, cam.y)) < s.hh + (tenu ? m : 0))) continue;
       if (dessous && PLATEAUX.has(s.tag) && s.z < cam.z && sujet.z < s.z - 0.5 && cam.z - sujet.z < DEVANT.ciel) return true;
       // abscisse, le long du segment, du point de l'obstacle le plus proche du joueur (là où la ligne de visée est la plus basse)
-      let a = -1;
+      let a = -1, a0 = 0;
       if (s.kind === 'circle') {
         const px = s.x - cam.x, py = s.y - cam.y, t = Math.max(0, Math.min(fin, px * ux + py * uy)), dx = px - ux * t, dy = py - uy * t, R = s.r + m, d2 = dx * dx + dy * dy;
-        if (d2 < R * R) a = Math.min(fin, t + Math.sqrt(R * R - d2));
+        if (d2 < R * R) { a = Math.min(fin, t + Math.sqrt(R * R - d2)); a0 = Math.max(0, t - Math.sqrt(R * R - d2)); }
       } else {
         // segment dans le repère de la boîte, coupé par ses deux paires de faces
         const pu = boxU(s, cam.x, cam.y), pv = boxV(s, cam.x, cam.y), du = boxU(s, cam.x + ux, cam.y + uy) - pu, dv = boxV(s, cam.x + ux, cam.y + uy) - pv;
         let t0 = 0, t1 = fin;
         if (Math.abs(du) < 1e-9) { if (Math.abs(pu) > s.hw + m) t1 = -1; } else { const q0 = (-s.hw - m - pu) / du, q1 = (s.hw + m - pu) / du; t0 = Math.max(t0, Math.min(q0, q1)); t1 = Math.min(t1, Math.max(q0, q1)); }
         if (Math.abs(dv) < 1e-9) { if (Math.abs(pv) > s.hh + m) t1 = -1; } else { const q0 = (-s.hh - m - pv) / dv, q1 = (s.hh + m - pv) / dv; t0 = Math.max(t0, Math.min(q0, q1)); t1 = Math.min(t1, Math.max(q0, q1)); }
-        if (t0 <= t1) a = t1;
+        if (t0 <= t1) { a = t1; a0 = t0; }
       }
+      // B610 : sous un parasol, la ligne de visée déjà passée sous sa toile à son bord d'entrée ne le croise pas
+      if (s.z0 !== undefined && cam.z + (mi - cam.z) * (a0 / L) < s.z0 - (tenu ? 0.1 : 0)) continue;
       if (a >= 0 && s.z > cam.z + (mi - cam.z) * (a / L) + seuil) return true;
     }
   }
@@ -90,9 +94,9 @@ export interface Vue { f: P3; r: P3; u: P3; tx: number; ty: number }
 const PRES: SolidShape[] = [];
 /** Profondeur de vue à laquelle le rayon entre dans le solide dressé (0 si la caméra est dedans), ou Infinity. */
 function entreeRayon(s: SolidShape, c: P3, dx: number, dy: number, dz: number, m: number): number {
-  // tranche en hauteur : du sol au sommet
-  let t0 = 0, t1 = Infinity;
-  if (Math.abs(dz) < 1e-9) { if (c.z < 0 || c.z > s.z + m) return Infinity; } else { const a = -c.z / dz, b = (s.z + m - c.z) / dz; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); }
+  // tranche en hauteur : du sol (ou du dessous, B610) au sommet
+  let t0 = 0, t1 = Infinity; const bas = s.z0 ?? 0;
+  if (Math.abs(dz) < 1e-9) { if (c.z < bas || c.z > s.z + m) return Infinity; } else { const a = (bas - c.z) / dz, b = (s.z + m - c.z) / dz; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); }
   if (s.kind === 'circle') {
     const px = c.x - s.x, py = c.y - s.y, A = dx * dx + dy * dy, B = px * dx + py * dy, C = px * px + py * py - (s.r + m) * (s.r + m);
     if (A < 1e-12) { if (C > 0) return Infinity; } else { const D = B * B - A * C; if (D < 0) return Infinity; const q = Math.sqrt(D); t0 = Math.max(t0, (-B - q) / A); t1 = Math.min(t1, (-B + q) / A); }
@@ -123,8 +127,8 @@ export function envahit(cam: P3, vue: Vue, loin: number, listes: readonly (reado
   // (de même un palais des Champs-Élysées, T572)
   const mure = !auJardin(cam.x, cam.y) || listes.some(l => dansUnMur(l as unknown as Mur[], cam.x, cam.y));
   let n = 0;
-  for (let k = 0; k < listes.length; k++) { const l = listes[k];
-    for (let i = 0; i < l.length; i++) { const s = l[i], r = portee + (s.kind === 'circle' ? s.r : s.hw + s.hh);
+  for (let k = 0; k < listes.length; k++) { const l = listes[k], t = tranchesDe(l);
+    for (let j = 0; j < l.length; j += TRANCHE) if (!t || !hors(t, j, cam.x, cam.y, portee)) for (let i = j, fin = Math.min(l.length, j + TRANCHE); i < fin; i++) { const s = l[i], r = portee + (s.kind === 'circle' ? s.r : s.hw + s.hh);
       if (Math.abs(s.x - cam.x) <= r && Math.abs(s.y - cam.y) <= r && !SANS.has(s.tag) && (mure || !TAGS_MUR.has(s.tag)) && (!TAGS_PALAIS.has(s.tag) || s.kind === 'box' && Math.abs(boxU(s, cam.x, cam.y)) < s.hw && Math.abs(boxV(s, cam.x, cam.y)) < s.hh) && !(sujet && longe(s, cam, sujet))) PRES[n++] = s;
     }
   }
@@ -279,12 +283,14 @@ export function pilierDevant(cam: P3, sujet: P3, listes: readonly (readonly Soli
   const dx = sujet.x - cam.x, dy = sujet.y - cam.y, L = Math.sqrt(dx * dx + dy * dy), m = DEVANT.epaule + (tenue ? DEVANT.sortie : 0); if (L < 1) return null;
   let p: BoxShape & { z: number } | null = null, pres = 1e9; const fin = L - DEVANT.epaule;
   const devant = (s: SolidShape) => { const px = s.x - cam.x, py = s.y - cam.y, t = (px * dx + py * dy) / L; return t > -1 && t < fin && Math.abs(px * dy - py * dx) / L < m + (s.kind === 'box' ? Math.min(s.hw, s.hh) : s.r) ? t : 1e9; };
-  for (const l of listes) for (const s of l) if (s.kind === 'box' && s.tag === PILIER.tag && Math.abs(s.x - cam.x) < 8 && Math.abs(s.y - cam.y) < 8) { const t = devant(s); if (t < pres) { pres = t; p = s; } }
+  for (const l of listes) { const r = tranchesDe(l); for (let j = 0; j < l.length; j += TRANCHE) if (!r || !hors(r, j, cam.x, cam.y, 8)) for (let i = j, n = Math.min(l.length, j + TRANCHE); i < n; i++) { const s = l[i];
+    if (s.kind === 'box' && s.tag === PILIER.tag && Math.abs(s.x - cam.x) < 8 && Math.abs(s.y - cam.y) < 8) { const t = devant(s); if (t < pres) { pres = t; p = s; } } } }
   if (!p) return null;
   // la rangée tenue le reste tant qu'un de ses piliers est devant
   if (tenue && Math.abs((p.x - tenue.x) * -tenue.sa! + (p.y - tenue.y) * tenue.ca!) < tenue.hh) return tenue;
   let v: SolidShape | null = null, d: number = PILIER.ecart;
-  for (const l of listes) for (const s of l) if (s !== p && s.tag === PILIER.tag) { const e = Math.hypot(s.x - p.x, s.y - p.y); if (e > 1.5 && e < d) { d = e; v = s; } }
+  for (const l of listes) { const r = tranchesDe(l); for (let j = 0; j < l.length; j += TRANCHE) if (!r || !hors(r, j, p.x, p.y, PILIER.ecart)) for (let i = j, n = Math.min(l.length, j + TRANCHE); i < n; i++) { const s = l[i];
+    if (s !== p && s.tag === PILIER.tag) { const e = Math.hypot(s.x - p.x, s.y - p.y); if (e > 1.5 && e < d) { d = e; v = s; } } } }
   if (!v) return null;
   const ca = (v.x - p.x) / d, sa = (v.y - p.y) / d;
   return { x: p.x, y: p.y, hw: PILIER.long, hh: Math.max(p.hw, p.hh) + PILIER.marge, z: p.z, ca, sa, plein: [0, 0, 0, 0] };
@@ -420,6 +426,14 @@ export function inscrire(racine: THREE.Object3D): number {
   voir(racine);
   return n;
 }
+/** T736 : retire de la règle un matériau qu'on libère en cours de partie (devanture proche) : la liste le garderait, et ses textures avec lui. */
+export function desinscrire(m: THREE.Material): void {
+  let i = inscrits.indexOf(m); if (i < 0) return;
+  // les `rang` premiers restent les tramés
+  if (i < rang) { inscrits[i] = inscrits[--rang]; i = rang; }
+  inscrits[i] = inscrits[inscrits.length - 1]; inscrits.pop(); connus.delete(m); parMat.delete(m);
+  for (let k = file.length - 1; k >= 0; k--) if (file[k].m === m) file.splice(k, 1);
+}
 /** Une copie d'un matériau inscrit, posée en cours de route (photos HD), suit la même règle. */
 export function suivre(m: THREE.Material): void { if (!connus.has(m) && admis(m) && m.customProgramCacheKey().includes('|devant')) accrocher(m); }
 /** Le matériau suit-il la règle ? */
@@ -471,8 +485,9 @@ const centre = new THREE.Vector3(), CAM: P3 = { x: 0, y: 0, z: 0 }, SUJ: P3 = { 
 /** À chaque image, caméra posée et tournée : décide si la vue est bouchée, fait monter ou descendre la trame, bascule les
  *  matériaux (par lots de `parImage`) et vise l'ellipse. `largeur`, `hauteur` : le tampon de dessin, en pixels. */
 export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, largeur: number, hauteur: number): void {
+  ouvrirCouronnes(camera.position, dt);
   const s = sujetVise(), zones = zonesOuvertes();
-  LISTES.length = 0; LISTES.push(SOLIDS, OCCULTE, PILES); for (let i = 0; i < zones.length; i++) LISTES.push(zones[i].solides);
+  LISTES.length = 0; LISTES.push(SOLIDS, OCCULTE, PILES); for (let i = 0; i < zones.length; i++) LISTES.push(ranger(zones[i].solides));
   CAM.x = camera.position.x; CAM.y = -camera.position.z; CAM.z = camera.position.y; SUJ.x = s.sujet.x; SUJ.y = -s.sujet.z; SUJ.z = s.sujet.y; CORPS[0] = s.corps.x; CORPS[1] = s.corps.y;
   const auto = CORPS[1] > 1, hc = auto ? DEVANT.tailleAuto : DEVANT.centre;
   camera.updateMatrixWorld(); centre.set(s.sujet.x, s.sujet.y + hc, s.sujet.z).applyMatrix4(camera.matrixWorldInverse);

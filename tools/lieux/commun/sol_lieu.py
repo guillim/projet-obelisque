@@ -101,6 +101,22 @@ class FeuilleLieu(FeuilleJardin):
         a, b = np.clip((u * self.W).astype(int), 0, self.W - 1), np.clip((v * self.H).astype(int), 0, self.H - 1); hors = (u >= 1) | (v >= 1) | (u < 0) | (v < 0)
         s, m = self.plein[b, a].copy(), self.masq[b // 2, a // 2][::2, ::2].copy(); s[hors] = 0; return s, m
 
+    def une_page(self, pages, rayon=10):
+        """T827 : les pages d'un cadre long fondues en une seule feuille, d'où un maillage de bordures et un de peinture au lieu d'un par page
+        (quatre appels de moins pour trois pages). Le repli superpose les pages, mais une rue étroite n'y pose que des lignes : chaque texel
+        prend la page du trait le plus proche. Là où deux traits se croisent dans le repli, l'un des deux lit l'ombre de l'autre sur un mètre
+        ou deux. `pages` : {page: [mailles]}."""
+        W, H = 256, 384; d2 = np.full((H, W), 1e9); s = m = None; Y, X = np.mgrid[-rayon:rayon + 1, -rayon:rayon + 1]; D = X * X + Y * Y
+        poids = np.random.default_rng(1).dirichlet((0.5, 0.5, 0.5), 400)
+        for q, ms in sorted(pages.items()):
+            a, b = self.page(*q, W, H); s, m = (a.copy(), b.copy()) if s is None else (s, m)
+            for e in ms:
+                if not e.tri(): continue
+                P = np.einsum('sk,tkc->tsc', poids, np.asarray(e.a['position'], float).reshape(-1, 3)[np.asarray(e.idx, int)].reshape(-1, 3, 3)).reshape(-1, 3); x, y = self.monde(P[:, 0], -P[:, 2])
+                for j, i in np.unique(np.stack([np.floor((y - Feuille.Y0) / LY % 1 * H), np.floor((x - Feuille.X0) / LX % 1 * W)], 1).astype(int), axis=0):
+                    jj, ii = (j + Y) % H, (i + X) % W; pres = D < d2[jj, ii]; jj, ii = jj[pres], ii[pres]; d2[jj, ii] = D[pres]; s[jj, ii] = a[jj, ii]; m[jj // 2, ii // 2] = b[jj // 2, ii // 2]
+        return s, m
+
 
 PLACE = type('Place', (), dict(X0=Feuille.X0, Y0=Feuille.Y0, LX=LX, LY=LY))()
 
@@ -113,9 +129,10 @@ def dalles(sol, Fe, polys, trianguler, z=SLAB_H):
         for t in trianguler(p): sol.face([(*p[i], z) for i in t], (0, 0, 1), uv=[Fe.uv(*p[i]) for i in t])
 
 
-def rendre_sol(nom, Fe, sol, aretes, traits, plaques=(), bordurettes=()):
+def rendre_sol(nom, Fe, sol, aretes, traits, plaques=(), bordurettes=(), une_page=False):
     """(mailles, textures, matériaux) du sol. `aretes` : bordures [x0, y0, x1, y1, nx, ny] ; `traits` : rubans peints (a, b, demi, rayé[, jaune]) ;
-    `bordurettes` (T651) : bordures basses [x0, y0, x1, y1, nx, ny, hauteur, dessus]."""
+    `bordurettes` (T651) : bordures basses [x0, y0, x1, y1, nx, ny, hauteur, dessus] ; `une_page` (T827) : tout sur une seule
+    page, `FeuilleLieu.une_page`."""
     textures = Fe.rendre(); mailles = [dict(nom=nom + '-sol', mat='z-sol', m=sol, ombre=1)]
     mats = [dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=1)]
     ox, oy = Fe.origine if Fe.repere else (Fe.X0, Fe.Y0)
@@ -138,11 +155,18 @@ def rendre_sol(nom, Fe, sol, aretes, traits, plaques=(), bordurettes=()):
     for a, b, demi, raye, *jaune in traits:
         # un ruban rayé reste d'un seul tenant : ses bandes repartiraient de zéro
         for q, c, e in ([(page((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), a, b)] if raye else couper(a, b)): de(q)[1].ruban(c, e, demi, raye, bool(jaune and jaune[0]))
+    if une_page and len(pages) > 1:
+        feuille = Fe.une_page(pages); tout = Bordures(), Peinture()
+        for t, e in ((t, e) for _, p in sorted(pages.items()) for t, e in zip(tout, p)):
+            n = t.n(); t.idx += [n + i for i in e.idx]
+            for k in t.a: t.a[k] += e.a[k]
+        pages = {(0, 0): tout}
+    else: feuille = None
     for q, (bord, peint) in sorted(pages.items()):
         c = '' if Fe.pliee else '-%d%d' % q; carte, masque = ('sol', 'sol-m') if Fe.pliee else ('route' + c, 'route-m' + c)
         if not (bord.tri() or peint.tri()): continue
         if not Fe.pliee:
-            s, m = Fe.page(*q); textures += [dict(nom=carte, l=s.shape[1], h=s.shape[0], c=2, data=s.tobytes(), plans=1, rep=1, aniso=4), dict(nom=masque, l=m.shape[1], h=m.shape[0], c=4, data=m.tobytes(), plans=1, rep=1, aniso=1)]
+            s, m = feuille or Fe.page(*q); textures += [dict(nom=carte, l=s.shape[1], h=s.shape[0], c=2, data=s.tobytes(), plans=1, rep=1, aniso=4), dict(nom=masque, l=m.shape[1], h=m.shape[0], c=4, data=m.tobytes(), plans=1, rep=1, aniso=1)]
         if bord.tri(): mailles.append(dict(nom=nom + '-bordures' + c, mat='z-bordure' + c, m=bord, ombre=1)); mats.append(dict(nom='z-bordure' + c, base='bordure', tex={'solCarte': carte}))
         if peint.tri(): mailles.append(dict(nom=nom + '-peinture' + c, mat='z-peinture' + c, m=peint, ombre=1, ordre=-5)); mats.append(dict(nom='z-peinture' + c, base='peinture', tex={'solCarte': carte, 'matMask': masque}))
     return mailles, textures, mats

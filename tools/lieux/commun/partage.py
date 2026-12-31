@@ -46,7 +46,7 @@ def vues(porte, x, sens):
 def entiere(entier):
     """La fiche de la rue entière : celle du parent, plus ce que l'enfant dit de son bout (T569 : `volumes`, `commerces_est`), pour que chacun garde ses listes."""
     f = copy.deepcopy(F.fiches()[entier]); st = f['paquet']['style']; e = F.fiches()[st['partage']['enfant']]['paquet']['style']
-    for k in ('volumes', 'commerces_est', 'voisin', 'fronts_au_voisin', 'aire', 'sans_fermeture'):      # T625, T651 : et le bras d'aire, la vue et la porte de son propre enfant
+    for k in ('volumes', 'commerces_est', 'voisin', 'fronts_au_voisin', 'aire', 'sans_fermeture', 'bornes', 'bornes_plus', 'ilots', 'kiosques_releve'):      # T625, T651 : et le bras d'aire, la vue et la porte de son propre enfant ; T710 : ses bornes au pied des pans coupés
         if k in e: st[k] = [*st.get(k, []), *e[k]]
     return f
 
@@ -58,7 +58,10 @@ def percer(m, x0, y0, x1, y1):
 
 
 def construire(nom, fiche):
-    entier = fiche['paquet'].get('releve_de', nom); f = entiere(entier); B = Entier(entier, f, json.load(open(os.path.join(DONNEES, entier + '.json'), encoding='utf-8')))
+    entier = fiche['paquet'].get('releve_de', nom); f = entiere(entier)
+    # T729 : la borne de l'enfant ne va que dans son paquet ; le parent est rendu sans elle
+    if nom == entier: f['paquet']['style']['bornes'] = F.fiches()[entier]['paquet']['style'].get('bornes', [])
+    B = Entier(entier, f, json.load(open(os.path.join(DONNEES, entier + '.json'), encoding='utf-8')))
     sim, vie, mailles, textures, mats, comptes, copies = B.rendre()
     p = f['paquet']['style']['partage']; ici = 0 if nom == entier else 1; Y = p['y']; rl = B.rl
     retour = RepereLieu(*rl.lieu(0, 0), 90.0 - math.degrees(rl.a)); poses = np.array(next(c for c in copies if c['nom'] == 'platanes')['poses'], float).reshape(-1, 5)
@@ -67,7 +70,9 @@ def construire(nom, fiche):
         if e.get('modele') and not e['nom'].startswith('du-voisin-'): continue
         m = e['m']; retour.maille(m)
         # T652 : la façade qui ferme le bord du cadre là où la rue de l'enfant continue ; ôtée après coup, sol et ombres restent les mêmes à l'octet dans les deux lieux
-        if ici == 1:
+        # T960 : jamais dans les murs cuits d'une vue lointaine (`loin-*`, vcFlat) : le rectangle qui ferme la rue La Fayette ouvrait 20 m de façade dans l'image de
+        # cette même rue. Le sol de la vue (`sol_ici`) reste percé : il porte le mur de fond de la façade ôtée, 6,5 m de haut en travers de la rue
+        if ici == 1 and not (e['nom'].startswith('loin-') and e['mat'] == 'vcFlat'):
             for r in fiche['paquet']['style'].get('sans_fermeture', []): percer(m, *r)
         if e.get('modele'):                                                        # T570 : les commerces en plat, pour les lieux d'à côté ; l'enfant les voit ainsi au loin
             parts[0].append(e if ici == 0 else {**e, 'modele': False}); continue
@@ -84,7 +89,8 @@ def construire(nom, fiche):
             if d[k].tri(): parts[k].append(dict(e, m=d[k]))
     moi, lui = parts[ici], parts[1 - ici]; pre = 'loin-' + p['enfant'] if ici == 0 else 'repli'
     moi = fusionner(moi, entier, nom); far = lointain(B, moi, lui, pre, Y, 1 - 2 * ici, A, textures, mats)
-    aire = [q for q in ([a, *((b, min(e, Y)) if ici == 0 else (max(b, Y - RECOUVRE), e)), c, *t] for a, b, c, e, *t in B.aire) if q[2] - q[1] > 1.0]
+    pans = F.fiches()[p['enfant']]['paquet']['style'].get('aire_pans') if ici else None      # T710 : l'aire de l'enfant écrite boîte à boîte, avec les pans coupés des raccords de largeur : le parent garde la sienne
+    aire = [q for q in ([a, *((b, min(e, Y)) if ici == 0 else (max(b, Y - RECOUVRE), e)), c, *t] for a, b, c, e, *t in pans or B.aire) if q[2] - q[1] > 1.0]
     aire = [rl.boite([(a + c) / 2, (b + e) / 2, (c - a) / 2, (e - b) / 2, *t]) for a, b, e, c, *t in aire]
     V = lambda x, y: rl.lieu(x, y)[1]; J = lambda q: [[round(v, 2) for v in rl.jeu(*c)] for c in q]
     def etendue(s):

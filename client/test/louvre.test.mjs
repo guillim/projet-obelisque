@@ -17,6 +17,13 @@ function sommets(nom) {
   return r;
 }
 
+/** Triangles d'un maillage dont tous les points de feuille tombent dans la bande `[x, y, l, h]` d'une image de `L` par `H`. */
+function dansBande(nom, [x, y, l, h], L, H) {
+  const m = paquet.mailles.find(q => q.nom === nom), uv = m.att.uv.a, I = m.idx, r = [];
+  for (let i = 0; i < I.length; i += 3) if ([0, 1, 2].every(k => { const u = uv[I[i + k] * 2] * L, v = (1 - uv[I[i + k] * 2 + 1]) * H; return u >= x && u <= x + l && v >= y && v <= y + h; })) r.push([I[i], I[i + 1], I[i + 2]]);
+  return r;
+}
+
 describe('louvre', () => {
   it('pyramide : 35,4 m de côté, 21,6 m de haut, trois pyramidions', () => {
     const V = sommets('louvre-verre'), G = V.filter(([u, v]) => Math.abs(u) < 18.5 && Math.abs(v) < 18.5);
@@ -26,6 +33,30 @@ describe('louvre', () => {
     const haut = Math.max(...G.map(p => p[2]));
     expect(Math.abs(haut - 21.6)).toBeLessThan(0.3);
     for (const [u, v] of [[0, 45.6], [0, -45.6], [45.8, 0]]) expect(V.some(p => Math.hypot(p[0] - u, p[1] - v) < 0.3 && p[2] > 3), `pyramidion ${u}, ${v}`).toBe(true);
+  });
+  // B1052 (une seule teinte pour tous les volumes, blanche au soleil) : « chaque volume a la teinte qu'il a dans `galerie` » le garde depuis B1066 (b1066.test.mjs)
+  it('quai vu porte fermée : la fonte des lampadaires et le tour des arches à l\'ombre ne sont plus à la teinte de la pierre (B1056)', async () => {
+    const G = (await charger('galerie')).paquet, centres = (P, n, garder) => { const m = P.mailles.find(q => q.nom === n), p = m.att.position.a, r = []; for (let i = 0; i < m.idx.length; i += 3) { const t = [0, 1, 2].map(k => m.idx[i + k]); if (!garder || garder(m, t)) r.push([[0, 1, 2].map(a => t.reduce((q, j) => q + p[j * 3 + a], 0) / 3), t]); } return r; };
+    const cle = c => c.map(v => Math.round(v * 50)).join(' '), ton = (m, j) => { const c = m.att.color; return Math.max(...c.a.slice(j * c.t, j * c.t + 3)); }, pas = (m, t) => t.every(j => ton(m, j) < 0.2), clair = (m, t) => t.every(j => ton(m, j) > 0.4);
+    const pale = new Set(centres(G, 'galerie-pierre', clair).map(([c]) => cle(c))), fonte = new Set(centres(G, 'galerie-pierre', pas).map(([c]) => cle(c))), ombre = new Set(centres(G, 'galerie-mur-ombre').map(([c]) => cle(c)));
+    const m = paquet.mailles.find(q => q.nom === 'loin-galerie-rue-dos'), uv = m.att.uv.a, points = { fonte: new Set(), ombre: new Set(), pierre: {} }, nb = { fonte: 0, ombre: 0 };
+    for (const [c, t] of centres(paquet, 'loin-galerie-rue-dos')) {
+      const q = fonte.has(cle(c)) ? 'fonte' : ombre.has(cle(c)) ? 'ombre' : null, pt = t.map(j => `${uv[j * 2]} ${uv[j * 2 + 1]}`);
+      if (q) { nb[q]++; pt.forEach(k => points[q].add(k)); } else if (pale.has(cle(c))) points.pierre[pt[0]] = (points.pierre[pt[0]] ?? 0) + 1;
+    }
+    const pierre = Object.entries(points.pierre).sort((a, b) => b[1] - a[1])[0][0];
+    expect(points.pierre[pierre]).toBeGreaterThan(20);
+    expect(nb.fonte).toBeGreaterThan(20); expect(nb.ombre).toBeGreaterThan(60);
+    // B1070 : la fonte a ses verts, fût, arêtes et chapeau ; aucun n'est une teinte de pierre
+    expect(points.ombre.size).toBe(1); expect(Object.keys(points.pierre).filter(k => points.fonte.has(k))).toEqual([]); expect(points.ombre.has(pierre)).toBe(false);
+  });
+  it('passage de l\'Horloge vu porte fermée : murs, voûte et façade du fond portent l\'image cuite depuis la cour Carrée (B1056 : pierre pâle et plafond noir)', () => {
+    // les bandes de `CUIT` (tools/lieux/commun/atlas_louvre.py) dans l'image du palais, 2 048 par 1 280
+    const T = paquet.tex.find(t => t.nom === 'palais'); expect([T.l, T.h]).toEqual([2048, 1280]);
+    const P = Object.fromEntries(Object.entries({ passage: [1412, 956, 632, 216], voute: [1412, 1184, 632, 64], cour: [1464, 516, 296, 164] }).map(([n, b]) => [n, ['louvre-horloge', 'louvre-horloge-dos'].flatMap(m => dansBande(m, b, 2048, 1280).map(t => [m, t]))]));
+    const h = n => P[n].flatMap(([m, t]) => t.map(j => paquet.mailles.find(q => q.nom === m).att.position.a[j * 3 + 1])), haut = n => Math.max(...h(n)), bas = n => Math.min(...h(n));
+    for (const n of ['passage', 'voute', 'cour']) expect(P[n].length, n).toBeGreaterThan(1);
+    expect(bas('passage')).toBeLessThan(0.5); expect(haut('voute')).toBeGreaterThan(haut('passage')); expect(bas('voute')).toBeCloseTo(haut('passage'), 0);
   });
   it('dôme de l\'Horloge à la cote de `carree`, seul dans ses maillages', async () => {
     const h = n => Math.max(...sommets(n).map(p => p[2]));

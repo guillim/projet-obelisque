@@ -60,6 +60,7 @@ METIERS = {'restaurant': 'restaurant', 'cafe': 'café', 'bar': 'bar', 'fast_food
 def commerce(t):
     """Son métier si c'est un commerce, None sinon. Le vrai nom d'un commerce ne va que dans les documents (docs/lieux/enseignes.md, T506) : ici, son métier et son adresse."""
     v = t.get('shop') or t.get('amenity') if t.get('shop') or t.get('amenity') in METIERS else t.get('tourism') if t.get('tourism') in METIERS else t.get('office') if t.get('office') in METIERS else None
+    if not v and t.get('office') in ('financial', 'insurance'): return 'immeuble de bureaux'      # T945 : une banque d'affaires ou un assureur garde aussi son vrai nom pour les documents
     return v and METIERS.get(v, 'boutique')
 
 

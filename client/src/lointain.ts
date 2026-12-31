@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { PLACE, ROYALE_MURS } from '@shared/zones';
 import { peindrePignon, uvPignon } from './decor/pignon';
 import { JOUR, OMBRE_JOUR, PIERRE_SOLEIL_JOUR, suivreRenvois, T36 } from './soleil';
+import { voiler } from './zones/pres-lumiere';
 import { cuireHiver, peindreHiver } from './decor/hiver-loin';
 import { QUAI } from './pierre';
 import { sansFeuilles } from './decor/feuillage';
@@ -23,6 +24,8 @@ import { ambassade, orsay, peindreDome, poserArc, poserVrais, riveMontree, VRAIS
 import { arbresCarrousel, louvreLoin } from './decor/louvre-loin';
 import { quaiLoin, rueRivoli } from './decor/sorties-est';
 import { reunirLieux } from './decor/ville-lieux';
+import { castiglione } from './decor/vendome-loin';
+import { serrerSud } from './decor/sud-loin';
 
 type G = CanvasRenderingContext2D;
 type V3 = [number, number, number];
@@ -49,6 +52,10 @@ export interface TeinteLoin { feuillage: readonly [number, number, number]; sol:
  *  deux, restait kaki clair à côté des palais passés au bleu-violet, et ses fenêtres allumées ne s'y lisaient pas. Par sommet,
  *  neutre de jour et à Noël (qui ne la donne pas : la ville y est recuite sous sa lune, `decor/hiver-loin.ts`). */
 export const MUR_LOIN = { value: new THREE.Vector3(1, 1, 1) }, MUR_LOIN_NUIT = [0.36, 0.4, 0.78] as const;
+/** T1160 (B1526) — la ville lointaine de jour suit le soleil doré : elle reste cuite sous le soleil de T91, auquel la nuit se rapporte, et ce que
+ *  la cuisson a mis au soleil (vert de sommet au-delà de `de` à `a`) prend `soleil`, le reste `ombre`, plus sombre et plus froid. Par sommet. */
+export const LOIN_JOUR = { soleil: [1.1, 1.0, 0.8], ombre: [0.58, 0.68, 0.92], de: 0.22, a: 0.5 } as const, MUR_LOIN_OMBRE = { value: new THREE.Vector3(...LOIN_JOUR.ombre) };
+MUR_LOIN.value.fromArray(LOIN_JOUR.soleil);
 /** T322 : la Madeleine est éclairée le soir, comme la vraie : sans quoi la brume de la nuit et de Noël, à 440 m, noyait ses fûts dans leur
  *  fond (5 niveaux d'écart à l'écran). Teinte des seuls sommets du temple, au nord de `TEMPLE_Y` ; neutre de jour. */
 export const TEMPLE_LOIN = { value: new THREE.Vector3(1, 1, 1) }, TEMPLE_NUIT = [5, 3.2, 1.4] as const, TEMPLE_NOEL = [3.6, 2.9, 2.2] as const, TEMPLE_Y = 490;
@@ -65,7 +72,7 @@ const FEUX_TOUR: { geo: THREE.BufferGeometry | null } = { geo: null };
 export function lointainNuit(n: boolean, t: TeinteLoin = LOIN_NUIT): void {
   { const g = FEUX_TOUR.geo; if (g) g.setDrawRange(0, g.index!.count - (n ? 0 : 6)); }
   if (n) { FEUILLAGE_LOIN.value.fromArray(t.feuillage); SOL_LOIN.value.fromArray(t.sol); } else { FEUILLAGE_LOIN.value.setScalar(1); SOL_LOIN.value.setScalar(1); }
-  if (n && t.mur) MUR_LOIN.value.fromArray(t.mur); else MUR_LOIN.value.setScalar(1);
+  if (n) { if (t.mur) MUR_LOIN.value.fromArray(t.mur); else MUR_LOIN.value.setScalar(1); MUR_LOIN_OMBRE.value.copy(MUR_LOIN.value); } else { MUR_LOIN.value.fromArray(LOIN_JOUR.soleil); MUR_LOIN_OMBRE.value.fromArray(LOIN_JOUR.ombre); }
   if (n) TEMPLE_LOIN.value.fromArray(t.mur ? TEMPLE_NUIT : TEMPLE_NOEL); else TEMPLE_LOIN.value.setScalar(1);
 }
 /** Rue Royale : y du bout sud de ses combles, recul de leur croupe au faîte (T159). */
@@ -161,7 +168,7 @@ export class Maille {
   m: number[] = [];
   /** Lumière d'appoint [nx, nz, r, v, b] ajoutée aux faces tournées vers (nx, nz) (repère de rendu), ou rien. */
   appoint: number[] | null = null;
-  private parts: [number, number, number][] = [[0, 0, 0]];   // [clé de tri, premier indice, premier sommet] de chaque objet
+  parts: [number, number, number][] = [[0, 0, 0]];   // [clé de tri, premier indice, premier sommet] de chaque objet
   constructor(readonly lum: (nx: number, ny: number, nz: number, pierre?: boolean) => V3) {}
   /** Début d'un objet en (x, y). Un objet est l'unité de tri et de visibilité : voir `geo`. `tard` : dessiné après les autres
    *  objets de son secteur (sols) ; `fin` (T495) : rangé après tout le reste, pour n'être dessiné que de près (`net` de `geo`). */
@@ -264,15 +271,18 @@ function voute(m: Maille, cx: number, cy: number, len: number, rad: number, rot:
  *  hauteur, répétitions de la tuile, haut de la mansarde au-dessus de a et de b]. Lues par la nuit pour y allumer des fenêtres (`decor/fenetres-nuit.ts`). */
 export const FACADES_LOIN: [V3, V3, number, number, V3, V3][] = [];
 export function bloc(m: Maille, r: () => number, cx: number, cy: number, w: number, d: number, rot: number, h: number,
-  o: { croupe?: boolean; toit?: V3; pierre?: V3; souches?: number; comble?: number; bout?: number; pignon?: number } = {}): void {
+  o: { croupe?: boolean; toit?: V3; pierre?: V3; souches?: number; comble?: number; bout?: number; pignon?: number; rang?: number } = {}): void {
   const P = repere(cx, cy, rot), hw = w / 2, hd = d / 2, ms = 2.2, rise = o.comble ?? 4.5, croupe = o.croupe ?? true, toit = o.toit ?? [1, 1, 1], pierre = o.pierre ?? PIERRES[Math.floor(r() * PIERRES.length)];
   const cn = coins(hw, hd), ci = coins(hw - (croupe ? ms : 0), hd - ms), ht = h + rise, u0 = Math.floor(r() * 4) / 4; m.objet(cx, cy);
   for (let k = 0; k < 4; k++) {
     const a = cn[k], b = cn[(k + 1) % 4], ia = ci[k], ib = ci[(k + 1) % 4], n = Math.max(1, Math.round((k % 2 ? d : w) / BAIE));
     if (!croupe && k % 2) {   // pignon aveugle : en bout de rang jusqu'au sol, sinon les 6 m du haut
+      // T1022 (B802) : un pignon sur deux est peint à l'envers et 22 % plus grand, pour que deux voisins ne montrent pas la même maison démolie
+      // T1034 : `rang`, la place dans la rangée (les coordonnées seules, de parité quelconque, laissaient des voisins pareils)
+      const envers = ((o.rang ?? Math.round(cx) + Math.round(cy)) + (k >> 1)) % 2 !== 0;
       const pied = o.bout === (k === 1 ? 1 : -1) ? 0 : h - (o.pignon ?? 6);
       m.quad(P(a[0], a[1], pied), P(b[0], b[1], pied), P(b[0], b[1], h), P(a[0], a[1], h), BLANC, PIGNON, pied ? 1 : 0.8, 1, true);
-      const uvs = (q: [number, number][]) => m.u.splice(-8, 8, ...q.flatMap(([s, e]) => uvPignon(s, e / ht))), t = ms / d;   // T438 (`pignon.ts`)
+      const uvs = (q: [number, number][]) => m.u.splice(-8, 8, ...q.flatMap(([s, e]) => uvPignon(envers ? 1 - s : s, e / ht * (envers ? 0.82 : 1)))), t = ms / d;   // T438 (`pignon.ts`)
       uvs([[0, pied], [1, pied], [1, h], [0, h]]);
       m.quad(P(a[0], a[1], h), P(b[0], b[1], h), P(ib[0], ib[1], ht), P(ia[0], ia[1], ht), BLANC, PIGNON, 1, 1, true); uvs([[0, h], [1, h], [1 - t, ht], [t, ht]]);
     } else {
@@ -293,21 +303,21 @@ export function bloc(m: Maille, r: () => number, cx: number, cy: number, w: numb
  *  est à l'ombre), ils se lisaient comme une seule bande. Chacun a sa hauteur, sa pierre, son toit (ardoise bleue ou zinc clair, comble
  *  plus ou moins haut) et sa part de lumière du ciel (`appoint`). Tirage à part (`rr`) : le reste de la ville ne bouge pas. */
 /** Rangs d'arbres du quai d'en face : de x0 à x1, hauteur. */
-const RIVE_ARBRES = [[-248, -172, 17], [-150, -84, 14.5], [82, 128, 15], [150, 236, 18], [262, 330, 14.5], [352, 420, 17]] as const;
+const RIVE_ARBRES = [[82, 128, 15], [150, 236, 18], [262, 330, 14.5], [352, 420, 17]] as const;
 export const RIVE_RANG = { haut: [-6.5, 5], comble: [3.6, 7.5], ciel: [0.1, 0.3], pierre: [[1.02, 0.95, 0.84], [0.86, 0.84, 0.82], [1.12, 1.07, 0.98], [0.94, 0.84, 0.7], [1.06, 1.03, 1]], toit: [[0.5, 0.58, 0.74], [1.12, 1.16, 1.22], [0.72, 0.78, 0.88]] } as const;
-function immeubleRive(m: Maille, r: () => number, rr: () => number, c: number, y: number, f: number, dp: number, h: number, bout: number): void {
+function immeubleRive(m: Maille, r: () => number, rr: () => number, c: number, y: number, f: number, dp: number, h: number, bout: number, rang: number): void {
   const e = (a: readonly number[]) => a[0] + (a[1] - a[0]) * rr(), R = RIVE_RANG, l = e(R.ciel), ap = m.appoint;
   r(); m.appoint = [0, -1, l * 1.02, l, l * 0.96];
-  bloc(m, r, c, y, f, dp, 0, h + e(R.haut), { croupe: false, souches: 1 + Math.floor(rr() * 1.99), bout, pignon: 14, comble: e(R.comble), pierre: [...R.pierre[Math.floor(rr() * R.pierre.length)]] as V3, toit: [...R.toit[Math.floor(rr() * R.toit.length)]] as V3 });
+  bloc(m, r, c, y, f, dp, 0, h + e(R.haut), { croupe: false, souches: 1 + Math.floor(rr() * 1.99), bout, rang, pignon: 14, comble: e(R.comble), pierre: [...R.pierre[Math.floor(rr() * R.pierre.length)]] as V3, toit: [...R.toit[Math.floor(rr() * R.toit.length)]] as V3 });
   m.appoint = ap;
 }
 function ilot(m: Maille, r: () => number, x0: number, y0: number, x1: number, y1: number, h: number, rive?: () => number): void {
-  const dp = Math.min(13, (y1 - y0) / 2, (x1 - x0) / 2), rang = (a0: number, a1: number, place: (c: number, f: number, bout: number) => void) => {
-    for (let a = a0; a < a1 - 0.5;) { let f = 14 + r() * 12; if (a1 - a - f < 12) f = a1 - a; place(a + f / 2, f, a === a0 ? -1 : a + f > a1 - 0.5 ? 1 : 0); a += f; } };
+  const dp = Math.min(13, (y1 - y0) / 2, (x1 - x0) / 2), rang = (a0: number, a1: number, place: (c: number, f: number, bout: number, rang: number) => void) => {
+    for (let a = a0, n = 0; a < a1 - 0.5; n++) { let f = 14 + r() * 12; if (a1 - a - f < 12) f = a1 - a; place(a + f / 2, f, a === a0 ? -1 : a + f > a1 - 0.5 ? 1 : 0, n); a += f; } };
   for (const ya of y1 - y0 > 2 * dp + 1 ? [y0 + dp / 2, y1 - dp / 2] : [(y0 + y1) / 2])
-    rang(x0, x1, (c, f, bout) => { const hb = h + (r() - 0.5) * 3.6; if (rive && ya > (y0 + y1) / 2) immeubleRive(m, r, rive, c, ya, f, dp, h, bout); else bloc(m, r, c, ya, f, dp, 0, hb, { croupe: false, souches: 1, bout }); });
+    rang(x0, x1, (c, f, bout, n) => { const hb = h + (r() - 0.5) * 3.6; if (rive && ya > (y0 + y1) / 2) immeubleRive(m, r, rive, c, ya, f, dp, h, bout, n); else bloc(m, r, c, ya, f, dp, 0, hb, { croupe: false, souches: 1, bout, rang: n }); });
   if (y1 - y0 > 2 * dp + 12) for (const xa of [x0 + dp / 2, x1 - dp / 2])
-    rang(y0 + dp, y1 - dp, (c, f) => bloc(m, r, xa, c, f, dp, Math.PI / 2, h + (r() - 0.5) * 3.6, { croupe: false, souches: 1 }));
+    rang(y0 + dp, y1 - dp, (c, f, _, n) => bloc(m, r, xa, c, f, dp, Math.PI / 2, h + (r() - 0.5) * 3.6, { croupe: false, souches: 1, rang: n }));
 }
 /** Houppier : dôme à n pans irréguliers, feuillage texturé, plus sombre vers le bas. `niveau` 0 : calotte seule (arbre au cœur
  *  d'un massif, n triangles) ; 1 : calotte et flanc (3 n) ; 2 : calotte, épaule et flanc (5 n, près du bord de la carte). */
@@ -483,49 +493,55 @@ export function madeleine(m: Maille): void {
   const yn = cy + d / 2; m.quad([hw, ht, -ys], [hw, ht, -yn], [0, hf, -yn], [0, hf, -ys], BLANC, TOIT_GRIS); m.quad([-hw, ht, -yn], [-hw, ht, -ys], [0, hf, -ys], [0, hf, -yn], BLANC, TOIT_GRIS);
 }
 
-/** Palais à colonnes de la rive gauche (T84), vu de 200 m et plus : ce qui compte est la silhouette et le clair-obscur. Sa façade
- *  regarde le nord (repère local : x le long de la façade, y < 0 vers la place). Emmarchement de six marches entre deux massifs
- *  (contremarches sombres, girons clairs), douze colonnes à six pans sous un tailloir, détachées d'un mur de fond tenu dans l'ombre
- *  (il ne reçoit pas la lumière d'appoint), frise assombrie sous la corniche, fronton à rampants saillants dont le tympan en retrait
- *  porte un relief clair, toit de zinc à deux pentes ; deux ailes à hautes baies sombres sous un comble d'ardoise. */
-function palaisRive(m: Maille, cx: number, cy: number, w: number, d: number): void {
-  const P = repere(cx, cy, Math.PI), S = (lx: number, ly: number): [number, number] => { const q = P(lx, ly, 0); return [q[0], -q[2]]; };
-  const hw = w / 2, hd = d / 2, hs = 5, he = hs + 16, ht = he + 3.2, hf = ht + w * 0.14, av = -hd - 2, ep = 1.4, bx = hw + 0.8, k = (t: V3, q: number): V3 => [t[0] * q, t[1] * q, t[2] * q];
+/** Palais à colonnes de la rive gauche (T84), vu de 240 m et plus : ce qui compte est la silhouette et le clair-obscur. Depuis T788
+ *  (B1240) il a la place, la taille et le ton de celui du lieu `bourbon` (`tools/lieux/commun/bourbon_portique.py`), qui le remplace
+ *  à l'ouverture sans saut. Sa façade regarde le nord (repère local : x vers l'ouest, y < 0 vers la place). Emmarchement de six
+ *  marches entre deux massifs, douze colonnes à six pans sous un tailloir, détachées d'un mur de fond dans l'ombre (sans lumière
+ *  d'appoint), frise assombrie sous la corniche, fronton à rampants saillants et relief, toit à deux pentes, drapeau au faîte ;
+ *  de part et d'autre un mur nu, un pavillon bas à l'ouest. */
+export const PALAIS_RIVE = { x: [-19.9, 21.5], y: [-416, -401.4], sol: 4.6, archi: 18.1, frise: 19, egout: 20.6, faite: 27.4, fond: -406.1, axe: -402.1, marches: [-400.9, -389.9], colonnes: [-18.75, 3.564] } as const;
+function palaisRive(m: Maille): void {
+  const Q = PALAIS_RIVE, [x0, x1] = Q.x, w = x1 - x0, d = Q.y[1] - Q.y[0], cx = (x0 + x1) / 2, cy = (Q.y[0] + Q.y[1]) / 2, P = repere(cx, cy, Math.PI);
+  const hw = w / 2, hd = d / 2, hs = Q.sol, he = Q.archi, ht = Q.egout, hf = Q.faite, ep = 1, bx = hw + 0.75, k = (q: number, t: V3 = RIVE): V3 => [t[0] * q, t[1] * q, t[2] * q], ly = (y: number) => cy - y;
   // face verticale tournée vers la place, de x0 à x1 ; dessus horizontal
   const vq = (x0: number, x1: number, ly: number, h0: number, h1: number, t: V3, kb = 1, kt = 1) => m.quad(P(x0, ly, h0), P(x1, ly, h0), P(x1, ly, h1), P(x0, ly, h1), BLANC, t, kb, kt);
   const hq = (x0: number, x1: number, y0: number, y1: number, h: number, t: V3) => m.quad(P(x0, y0, h), P(x1, y0, h), P(x1, y1, h), P(x0, y1, h), BLANC, t);
-  boite(m, cx, cy, w + 4, d + 4, Math.PI, 0, hs, RIVE, RIVE, 0.8);
-  const NM = 6, lm = hw - 5; m.objet(cx, cy);
-  for (let i = 0; i < NM; i++) { const h1 = hs - i * hs / NM, h0 = h1 - hs / NM, ly = av - i;
-    vq(-lm, lm, ly, h0, h1, k(RIVE, 0.62)); if (i + 1 < NM) hq(-lm, lm, ly - 1, ly, h0, k(RIVE, 1.06)); }
-  for (const s of [-1, 1]) boite(m, ...S(s * (lm + 1.6), av - 3), 3.2, 6, Math.PI, 0, hs + 1.3, k(RIVE, 0.96), RIVE, 0.85);
-  // mur de fond à l'ombre, 3,3 m derrière les colonnes : plus sombre vers le plafond, sans lumière d'appoint
-  const ap = m.appoint; m.appoint = null; m.objet(cx, cy);
-  vq(-hw + 4, hw - 4, -hd + 5, hs, he, RIVE_OMBRE, 1.3, 0.62);
-  for (const s of [-1, 1]) m.quad(P(s * (hw - 4), -s * hd, hs), P(s * (hw - 4), s * hd, hs), P(s * (hw - 4), s * hd, he), P(s * (hw - 4), -s * hd, he), BLANC, RIVE_OMBRE);
-  for (const x of [-11.3, 0, 11.3]) vq(x - 1.5, x + 1.5, -hd + 4.9, hs, hs + 9.5, k(RIVE_OMBRE, 0.45));
+  boite(m, cx, cy, w, d, Math.PI, 0, hs, k(0.6), k(0.6));
+  const NM = 6, av = ly(Q.marches[0]), g = (Q.marches[0] - Q.marches[1]) / NM; m.objet(cx, cy);
+  for (let i = 0; i < NM; i++) { const h1 = hs - i * hs / NM, h0 = h1 - hs / NM, y = av - i * g;
+    vq(-hw + 1.5, hw - 1.5, y, h0, h1, k(0.42)); if (i + 1 < NM) hq(-hw + 1.5, hw - 1.5, y - g, y, h0, k(0.7)); }
+  for (const x of [x0 + 0.5, x1 - 0.65]) boite(m, x, (Q.marches[0] + Q.marches[1]) / 2, 2, 11, 0, 0, hs, k(0.8), k(0.8), 0.85);
+  // mur de fond à l'ombre derrière les colonnes : plus sombre vers le plafond, sans lumière d'appoint
+  const ap = m.appoint, yf = ly(Q.fond); m.appoint = null; m.objet(cx, cy);
+  vq(-hw + 1, hw - 1, yf, hs, he, RIVE_OMBRE, 1.25, 0.7);
+  for (const s of [-1, 1]) m.quad(P(s * (hw - 1), -s * hd, hs), P(s * (hw - 1), s * hd, hs), P(s * (hw - 1), s * hd, he), P(s * (hw - 1), -s * hd, he), BLANC, RIVE_OMBRE);
+  for (let q = 1; q < 10; q += 2) { const x = cx - Q.colonnes[0] - (q + 0.5) * Q.colonnes[1]; vq(x - 1, x + 1, yf - 0.3, hs, hs + 6, [0.03, 0.06, 0.07]); }
   m.appoint = ap;
-  for (let c = 0; c < 12; c++) { const lx = -hw + 2.2 + c * (w - 4.4) / 11, t = PIERRES[c % PIERRES.length].map((q, a) => q * RIVE[a]) as V3;
-    futRive(m, ...S(lx, -hd + 1.7), 1.0, hs, he - 1.2, t); boite(m, ...S(lx, -hd + 1.7), 2.6, 2.6, Math.PI, he - 1.2, he, k(t, 1.04)); }
-  boite(m, cx, cy, w, d, Math.PI, he, ht - 0.8, RIVE); boite(m, cx, cy, w + 1.6, d + 1.6, Math.PI, ht - 0.8, ht, k(RIVE, 1.06), TOIT_GRIS);
-  m.objet(cx, cy); vq(-hw, hw, -hd - 0.05, ht - 1.7, ht - 0.8, k(RIVE, 0.5), 1.7, 1);
+  for (let c = 0; c < 12; c++) { const x = Q.colonnes[0] + c * Q.colonnes[1], t = k(1.05 + 0.1 * Math.sin(c * 2.3));
+    futRive(m, x, Q.axe, 0.75, hs, he - 1.3, t); boite(m, x, Q.axe, 1.9, 1.4, Math.PI, he - 1.3, he, k(0.8)); }
+  boite(m, cx, cy, w, d, Math.PI, he, ht - 0.7, k(0.62)); boite(m, cx, cy, w + 1.5, d + 1.5, Math.PI, ht - 0.7, ht, k(0.72), TOIT_GRIS);
+  m.objet(cx, cy); vq(-hw, hw, -hd - 0.3, Q.frise + 0.2, ht - 0.7, k(0.4), 1.4, 1);
   // fronton : tympan en retrait, relief (un groupe central, deux ailes qui s'abaissent), rampants saillants
-  m.tri(P(-hw, -hd + 0.6, ht), P(hw, -hd + 0.6, ht), P(0, -hd + 0.6, hf - ep), k(RIVE, 0.46));
-  const yr = -hd + 0.2, b = ht + 0.4;
-  vq(-3.2, 3.2, yr, b, b + 5.4, k(RIVE, 0.98), 0.85, 1);
-  m.quad(P(-15, yr, b), P(-3.2, yr, b), P(-3.2, yr, b + 4.3), P(-15, yr, b + 1.5), BLANC, k(RIVE, 0.92)); m.quad(P(3.2, yr, b), P(15, yr, b), P(15, yr, b + 1.5), P(3.2, yr, b + 4.3), BLANC, k(RIVE, 0.92));
-  const xi = bx - ep * bx / (hf - ht), ya = -hd - 0.8;
-  m.quad(P(-bx, ya, ht), P(-xi, ya, ht), P(0, ya, hf - ep), P(0, ya, hf), BLANC, k(RIVE, 1.05)); m.quad(P(xi, ya, ht), P(bx, ya, ht), P(0, ya, hf), P(0, ya, hf - ep), BLANC, k(RIVE, 1.05));
+  m.tri(P(-hw, -hd + 0.6, ht), P(hw, -hd + 0.6, ht), P(0, -hd + 0.6, hf - ep), k(0.45));
+  const yr = -hd + 0.3, b = ht + 0.2;
+  for (let q = -6; q <= 6; q++) { const x = q * 2.3, h = (1 - Math.abs(x) / hw) * (hf - ht - ep) * (0.72 + 0.12 * Math.sin(q * 2.7)), l = 0.7 + 0.25 * Math.sin(q * 1.9); vq(x - l, x + l, yr, b, b + h, k(0.75), 0.75, 1.1); }
+  const xi = bx - ep * bx / (hf - ht), ya = -hd - 0.75;
+  m.quad(P(-bx, ya, ht), P(-xi, ya, ht), P(0, ya, hf - ep), P(0, ya, hf), BLANC, k(0.6)); m.quad(P(xi, ya, ht), P(bx, ya, ht), P(0, ya, hf), P(0, ya, hf - ep), BLANC, k(0.6));
   m.quad(P(bx, ya, ht), P(bx, hd, ht), P(0, hd, hf), P(0, ya, hf), BLANC, TOIT_GRIS); m.quad(P(-bx, hd, ht), P(-bx, ya, ht), P(0, ya, hf), P(0, hd, hf), BLANC, TOIT_GRIS);
-  // ailes en retrait de 8 m : hautes baies sombres, bandeau, comble d'ardoise
-  for (const s of [-1, 1]) {
-    boite(m, ...S(s * 46, 4), 30, 8, Math.PI, 0, 15, k(RIVE, s > 0 ? 0.95 : 0.9), RIVE, 0.8); boite(m, ...S(s * 46, 4), 27, 5, Math.PI, 15, 17.4, ARDOISE);
-    m.objet(...S(s * 46, 0));
-    for (let i = 0; i < 6; i++) { const x = s * (33.5 + i * 5); vq(x - 0.9, x + 0.9, -0.4, 4, 11.5, RIVE_BAIE, 1, 0.8); }
-    vq(s > 0 ? 31 : -61, s > 0 ? 61 : -31, -0.5, 13.5, 15, k(RIVE, 1.04), 0.8, 1);
-  }
+  // murs nus de part et d'autre (bandeau, corniche, un bas-relief), pavillon bas à l'ouest
+  for (const [a, e] of [[x1, 38], [-42, x0]]) { const c = (a + e) / 2, y = -415, L = ly(y + 0.5);
+    boite(m, c, y, e - a, 1, Math.PI, 0, 19.6, RIVE, RIVE, 0.85); m.objet(c, y);
+    vq(cx - e, cx - a, L - 0.4, 18.6, 19.6, k(1.05)); vq(cx - e, cx - a, L - 0.3, 4.4, 5, k(0.75)); vq(cx - c - 3, cx - c + 3, L - 0.3, 9, 11, k(0.6)); }
+  boite(m, -43.3, -398.5, 10.4, 35, 0, 0, 6.8, k(0.9), TOIT_GRIS, 0.8);
+  // drapeau, hampe au faîte
+  m.objet(cx, cy); vq(-0.12, 0.12, ya + 0.5, hf - 0.2, hf + 7, k(0.5));
+  ([[0.05, 0.09, 0.32], [0.85, 0.85, 0.85], [0.6, 0.05, 0.07]] as V3[]).forEach((t, q) => vq(-1.2 - q * 1.05, -0.15 - q * 1.05, ya + 0.5, hf + 4.2, hf + 6.4, t));
 }
-export const RIVE: V3 = [0.76, 0.725, 0.65], RIVE_OMBRE: V3 = [0.2, 0.18, 0.155], RIVE_BAIE: V3 = [0.13, 0.14, 0.17];
+/** T788 (B1240) — à l'ouest du palais, la rive du relevé : le quai y part en biais. Corps bas en retrait [x, y, façade, profondeur,
+ *  hauteur, en biais ou non], là où un îlot bordait le fleuve ; à l'est, le corps qui s'éloigne derrière le mur. Les platanes, de bout en bout. */
+export const RIVE_OUEST = { biais: 0.28, corps: [[-92, -452, 58, 14, 12.5, 1], [-171, -473, 66, 18, 18, 1], [-238, -506, 60, 10, 15, 1], [-285, -485, 22, 66, 18.5, 0], [50, -466, 20, 98, 9.5, 0]],
+  arbres: [[-73, -374], [-208, -430]] } as const;
+export const RIVE: V3 = [0.43, 0.405, 0.37], RIVE_OMBRE: V3 = [0.64, 0.585, 0.52];
 /** Fût à six pans dont un regarde la place, un l'ouest (au soleil) : trois tons du plus clair au plus sombre, plus sombre sous le tailloir. */
 function futRive(m: Maille, x: number, y: number, r: number, h0: number, h1: number, t: V3): void {
   m.objet(x, y);
@@ -786,9 +802,10 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // T502 : îlots, rues de traverse et corniche (18 m) de ses deux lieux ; semés à part, les tirages d'avant sont rendus à la suite de la ville
   { const rr = rng(495), pente = -Math.tan(0.302 * Math.PI / 180);
     for (const [x0, x1] of [[115, 154], [164, 227], [236, 305], [317, 404], [427, 575], [585, 641], [651, 741], [752, 787], [830, 934], [956, 1056], [1076, 1180], [1192, 1370]]) {
-      const x = (x0 + x1) / 2; bloc(R, rr, x, 187.89 + (x - 584.2) * pente + 39, x1 - x0, 78, Math.atan(pente), 18, { souches: 3, croupe: false, pierre: PIERRES[0] }); } }
+      const x = (x0 + x1) / 2; bloc(R, rr, x, 187.89 + (x - 584.2) * pente + 39, x1 - x0, 78, Math.atan(pente), 18, { souches: 3, croupe: x0 === 317 || x0 === 427, pierre: PIERRES[0] }); } }   // B1072 : les deux îlots de la rue de Castiglione ont des façades sur elle, pas un pignon aveugle qui flotte devant le ciel
   for (let q = 0; q < 219; q++) r();                                                  // autant que les anciens îlots de la rue
-  for (const [x0, x1] of [[132, 330], [340, 530], [545, 760], [772, 1000]]) for (const [y0, y1] of [[272, 340], [350, 440], [450, 540], [550, 640]]) if (Math.hypot(x0, y0) < 900) fond(x0, y0, x1, y1, 22);
+  for (const [x0, x1] of [[132, 330], [340, 530], [545, 760], [772, 1000]]) for (const [y0, y1] of [[272, 340], [350, 440], [450, 540], [550, 640]]) if (Math.hypot(x0, y0) < 900) (x0 === 340 ? tire : fond)(x0, y0, x1, y1, 22);
+  castiglione(V);                                                                       // B1072 : à la place des quatre îlots de x 340 à 530, tirés sans être dessinés
   tire(-232, 180, -134, 262, 18, { souches: 3 });                                      // l'îlot que l'ambassade remplace (T558) : tiré sans être dessiné
   arbres(-600, 186, -430, 292); arbres(-420, 186, -245, 292);                          // jardins au nord de l'avenue Gabriel
   ambassade(V, cartes);
@@ -834,19 +851,24 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // le palais est à l'ombre (sa façade regarde le nord) : une lumière d'appoint sur ses faces nord le détache depuis le pont
   // (choix de l'orchestrateur) ; les pans de colonnes tournés vers l'ouest restent les plus clairs et les plus chauds
   V.appoint = [0, -1, 0.44, 0.41, 0.35];
-  palaisRive(V, 0, q0 - 8, 62, 16);
+  palaisRive(V);
   V.appoint = null;
-  fond(-62, q0 - 86, 62, q0 - 18, 17, { toit: ARDOISE });
-  { const rr = rng(394); ilot(V, r, 70, q0 - 76, 232, q0, 21, rr); ilot(V, r, 242, q0 - 76, 420, q0, 21, rr); ilot(V, r, -250, q0 - 76, -70, q0, 20, rr);
+  tire(-62, q0 - 86, 62, q0 - 18, 17, { toit: ARDOISE });
+  { const rr = rng(394); ilot(V, r, 70, q0 - 76, 232, q0, 21, rr); ilot(V, r, 242, q0 - 76, 420, q0, 21, rr);
+    // T788 : l'îlot de l'ouest et ses arbres sont tirés dans un maillage perdu ; `RIVE_OUEST` tient sa place
+    const n = FACADES_LOIN.length, vide = new Maille(lum); ilot(vide, r, -250, q0 - 76, -70, q0, 20, rr); FACADES_LOIN.length = n; for (const [x0, x1, h] of [[-248, -172, 17], [-150, -84, 14.5]]) massif(vide, rr, x0, q0 + 4, x1, q0 + 8, h, cartes && []);
     // T394 : les arbres du quai d'en face, par bouts inégaux ; le palais et le débouché du pont restent dégagés
     for (const [x0, x1, h] of RIVE_ARBRES) massif(V, rr, x0, q0 + 4, x1, q0 + 8, h, cartes); }
+  { const ro = rng(788); V.appoint = [0, -1, 0.2, 0.195, 0.185];
+    for (const [x, y, w, d, h, q] of RIVE_OUEST.corps) bloc(V, ro, x, y, w, d, q ? RIVE_OUEST.biais : 0, h, { souches: 2, pierre: [1.02, 1, 0.94] });
+    V.appoint = null; const [[ax, ay], [bx, by]] = RIVE_OUEST.arbres; for (let q = 0; q < 10; q++) { const x = ax + (bx - ax) * q / 9, y = ay + (by - ay) * q / 9; massif(V, ro, x - 4, y - 2, x + 4, y + 2, 13 + ro() * 5, cartes); } }
   // T558 : le musée d'Orsay à sa place relevée (il était à 520, un bloc sous une voûte) ; ses voisins du quai tiennent le reste
   tire(430, q0 - 70, 610, q0, 23, { souches: 0 }); tire(620, q0 - 76, 800, q0, 21);
   { const rn = rng(5581), voisin = (x0: number, x1: number, h: number) => bloc(V, rn, (x0 + x1) / 2, q0 - 35, x1 - x0, 70, 0, h, { souches: 2 }); V.appoint = [0, -1, 0.2, 0.195, 0.185]; voisin(430, 470, 18); voisin(471, 527, 20.5); voisin(717, 760, 21); voisin(761, 800, 22.5); V.appoint = null; }
   const D = new Maille(lum); orsay(D, q0);   // maillage à part, `orsay-loin` : le lieu du quai pourra le remplacer
   fond(-760, q0 - 76, -545, q0, 21);
   for (const [x0, x1] of [[-760, -545], [-250, -70], [-58, 58], [70, 232], [242, 420], [430, 610], [620, 800]]) for (const [y0, y1] of [[-166, -88], [-256, -176], [-346, -266]])
-    if (Math.hypot(x0, q0 + y0) < 880) fond(x0, q0 + y0, x1, q0 + y1, 21);
+    if (Math.hypot(x0, q0 + y0) < 880) (y1 === -88 && (x0 === -250 || x0 === -58) ? tire : fond)(x0, q0 + y0, x1, q0 + y1, 21);   // T788 : `tire` : ils dépasseraient du vrai palais
   sol(V, -495, q0 - 340, -297, q0 - 12, PELOUSE, 0.09); arbres(-532, q0 - 340, -503, q0 - 10); arbres(-290, q0 - 340, -261, q0 - 10);
   // T503 : la passerelle est dans `quai-est` (decor/sud.ts), que le lieu `quai` remplace par la sienne
 
@@ -883,11 +905,14 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // B216 (T118) : la nuit, les massifs d'arbres prennent le bleu sombre des couronnes de la place (ils restaient olive derrière
   // elles). Leur tuile de feuillage se reconnaît à sa coordonnée v (les sols des jardins, hors de cette bande, gardent leur teinte) : une
   // multiplication par sommet, rien par pixel.
-  { const brume = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { brume.call(mat, s, r); s.uniforms.uFeuNuit = FEUILLAGE_LOIN; s.uniforms.uSolNuit = SOL_LOIN; s.uniforms.uMurNuit = MUR_LOIN; s.uniforms.uTemple = TEMPLE_LOIN;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uFeuNuit, uSolNuit, uMurNuit, uTemple;').replace('#include <color_vertex>', `#include <color_vertex>\n if ( uv.y > ${((V_ZINC[1] + V_FEU[0]) / 2).toFixed(3)} && uv.y < ${(V_FEU[1] + 0.005).toFixed(3)} ) vColor.rgb *= uFeuNuit; else if ( uv.y > ${V_SOL_SEUIL.toFixed(3)} ) vColor.rgb *= uSolNuit; else vColor.rgb *= -position.z > ${TEMPLE_Y.toFixed(1)} && -position.z < ${(2 * MADELEINE.y - TEMPLE_Y).toFixed(1)} && abs(position.x) < 23.0 ? uTemple : uMurNuit;`); }; }
+  { const brume = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { brume.call(mat, s, r); s.uniforms.uFeuNuit = FEUILLAGE_LOIN; s.uniforms.uSolNuit = SOL_LOIN; s.uniforms.uMurNuit = MUR_LOIN; s.uniforms.uMurOmbre = MUR_LOIN_OMBRE; s.uniforms.uTemple = TEMPLE_LOIN;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uFeuNuit, uSolNuit, uMurNuit, uMurOmbre, uTemple;').replace('#include <color_vertex>', `#include <color_vertex>\n if ( uv.y > ${((V_ZINC[1] + V_FEU[0]) / 2).toFixed(3)} && uv.y < ${(V_FEU[1] + 0.005).toFixed(3)} ) vColor.rgb *= uFeuNuit; else if ( uv.y > ${V_SOL_SEUIL.toFixed(3)} ) vColor.rgb *= uSolNuit; else vColor.rgb *= -position.z > ${TEMPLE_Y.toFixed(1)} && -position.z < ${(2 * MADELEINE.y - TEMPLE_Y).toFixed(1)} && abs(position.x) < 23.0 ? uTemple : mix( uMurOmbre, uMurNuit, smoothstep( ${LOIN_JOUR.de.toFixed(2)}, ${LOIN_JOUR.a.toFixed(2)}, vColor.g ) );`); }; }
+  // T743 : ce programme sert aussi aux toits de la rue Royale et au dedans des devantures proches
+  const zinc = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true }); voiler(mat, zinc);
   const pont = poserPont(V, new Maille(lum), bank, far, mat);   // pont à pylônes (T562)
+  const serre = serrerSud(V);   // T782
   const gv = V.geo(true), ville = new THREE.Mesh(gv.geo, mat);
-  ville.name = 'lointain-ville'; ville.matrixAutoUpdate = false; ville.frustumCulled = false; scene.add(ville);
+  gv.geo.userData.serre = serre; ville.name = 'lointain-ville'; ville.matrixAutoUpdate = false; ville.frustumCulled = false; scene.add(ville);
   // T192 : le jardin que sa zone remplace, même matériau (aucun programme de plus) ; écarté par le champ comme tout maillage
   const jardin = new THREE.Mesh(J.geo().geo, mat);
   jardin.name = 'tuileries-loin'; jardin.matrixAutoUpdate = false; scene.add(jardin);
@@ -902,8 +927,10 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   const ouest = new THREE.Mesh(W.geo().geo, mat); ouest.name = 'rondpoint-loin'; ouest.matrixAutoUpdate = false; scene.add(ouest);   // T618
   // T618 : témoin sans dessin de l'Arc peint à l'horizon : le lieu qui dessine le vrai le nomme dans `remplace`, sa carte se replie alors
   const arc = new THREE.Object3D(); arc.name = 'arc-loin'; scene.add(arc);
+  // T782 : le même pour le dôme doré, que le lieu `invalides` dessinera
+  const dome = new THREE.Object3D(); dome.name = 'dome-loin'; scene.add(dome);
   reunirLieux(scene, [{ m: jardin }, { m: louvre, coupe: gl.net, pres: () => pres }, { m: rue }, { m: quai }, { m: champs }, { m: ouest }, { m: musee, si: riveMontree(scene) }]);
-  const toits = new THREE.Mesh(royale.geo().geo, new THREE.MeshBasicMaterial({ map: tex, vertexColors: true }));   // brouillard de la scène, comme les façades qu'il coiffe
+  const toits = new THREE.Mesh(royale.geo().geo, zinc);   // brouillard de la scène, comme les façades qu'il coiffe
   toits.name = 'lointain-royale'; toits.matrixAutoUpdate = false; scene.add(toits);
   const pano = new THREE.Mesh(panoramaGeo(L[0], L[2], haze, bank, far), new THREE.MeshBasicMaterial({ map: panoramaTexture(haze), vertexColors: true, transparent: true, alphaTest: 0.05, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false, toneMapped: false }));
   // T295 : l'horizon peint ne passe pas par la fonction de tons, et la dernière ligne du ciel est maintenant, à l'écran, la couleur
@@ -912,7 +939,7 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // compense celle que le monde donne au matériau du panorama, relue seulement quand elle change
   { const g = pano.geometry, m = pano.material as THREE.MeshBasicMaterial, c = g.attributes.color as THREE.BufferAttribute, vu = new THREE.Color(-1, -1, -1);
     FEUX_TOUR.geo = g; g.setDrawRange(0, g.index!.count - 6);
-    pano.onBeforeRender = (_r, _s, cam) => { suivrePanorama(pano, cam.position.x, cam.position.z); poserVrais(g, cam.position, pano.position.x, pano.position.z); plierGrue(g, cam.position.z);
+    pano.onBeforeRender = (_r, _s, cam) => { suivrePanorama(pano, cam.position.x, cam.position.z); poserVrais(g, cam.position, pano.position.x, pano.position.z, dome.visible); plierGrue(g, cam.position.z);
       poserArc(g, cam.position, pano.position.x, pano.position.z, ouest.visible && !ouest.userData.zc, arc.visible); if (g.drawRange.count < g.index!.count || vu.equals(m.color)) return;
       vu.copy(m.color); for (let k = c.count - 4; k < c.count; k++) c.setXYZ(k, TOUR.or[0] / Math.max(vu.r, 1e-3), TOUR.or[1] / Math.max(vu.g, 1e-3), TOUR.or[2] / Math.max(vu.b, 1e-3));
       c.needsUpdate = true; }; }

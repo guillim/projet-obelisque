@@ -3,15 +3,19 @@ Une ligne de `LISTE` par devanture : (rue et côté, s, façade, clef, nom, mét
 (Vignon, Godot) ou l'ouest (Sèze, Mathurins), au milieu de la devanture ; teintes et places vues sur les photos de juin 2025. La ligne fait l'enseigne
 (`enseignes_rue.RUE`), la boutique (`boutiques.BOUTIQUES`) et sa place dans la fiche : `python3 tools/lieux/commun/boutiques_vignon.py` récrit `style.commerces`.
 Tout tient sur la toile, les matières et les pièces de `boutiques_boulevard.py` ; cinq objets de vitrine en plus, et les arcs de marbre de l'ancienne confiserie.
-Appels : un maillage texturé en deux blocs à portée, les glaces ; le relief des devantures et les volumes vont dans les blocs du mobilier."""
+Appels : un maillage texturé en deux blocs à portée, les glaces ; le relief des devantures et les volumes vont dans les blocs du mobilier.
+Devantures dessinées une à une : un fichier par numéro dans `numeros/` (`docs/lieux/devantures.md`)."""
 import json, math, os, sys
 
 if __name__ == '__main__': sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'map')]
 
 import boutiques as BO
 import boutiques_boulevard as BL
+import devantures_outils as DO
 import enseignes_rue as ER
 import grand_magasin as GM
+import maisons_mauroy as MZ
+import numeros
 import pieces_vitrine as PV
 from boutiques import B
 from enseignes_rue import E, cercle, trait
@@ -88,6 +92,7 @@ def mosaique():
     return t
 
 
+PV.METIERS['serrurerie'] = PV.METIERS['vide']                                            # le serrurier garde le sol et le mur peints de son relevé : aucun octet de la rue ne bouge
 PV.PIECES.update({'mosaique-abeilles': mosaique, 'jambons': jambons, 'annonces': annonces, 'clefs': clefs, 'parapluies': parapluies, 'timbres': timbres})
 
 N_ = (24, 24, 26)
@@ -119,7 +124,7 @@ LISTE = [
     ('VE', 115, 7, 'rucher', "LA MAISON DU MIEL", 'bio', 'P', 'D', dict(c=(31, 74, 92), l=(226, 190, 110), cadre=(206, 168, 92), fond='f-alveoles', pieces=('pots', 'bocaux', 'huiles'), bas=0.6, emb=abeille, g='plume')),
     ('VE', 121, 4, 'fleurdelune', 'Belle Fleur', 'beaute', 'E', 'E', dict(c=(232, 200, 204), l=(150, 70, 90), g='main', pieces=('roses',), fond='f-rose', bas=0.25)), ('VE', 131, 5, 'lueurs', "Les Lumières du Temps", 'beaute', 'T', 'E', dict(g='main')),
     ('VE', 136, 4, 'bureaux', 'BUREAUX', 'vide', 'T', 'E', dict(l=(110, 108, 104), pieces=(), fond='f-blanc')), ('VE', 145, 5, 'sakuya', 'KOYA', 'salonthe', 'T', 'D', dict(c=(60, 70, 40), st=(110, 150, 60), l=(240, 236, 214))),
-    ('VE', 150.5, 5, 'serrurerie', 'SERRURERIE', 'vide', 'T', 'K', dict(c=(120, 124, 128), l=BLANC, pieces=('clefs',), fond='f-gris')), ('VE', 157, 3.6, 'angele', "Angélique Chiba", 'chocolat', 'T', 'J', dict(c=(232, 120, 50), l=BLANC, g='plume')),
+    ('VE', 150.5, 5, 'serrurerie', 'SERRURERIE', 'serrurerie', 'T', 'K', dict(c=(120, 124, 128), l=BLANC, pieces=('clefs',), fond='f-gris')), ('VE', 157, 3.6, 'angele', "Angélique Chiba", 'chocolat', 'T', 'J', dict(c=(232, 120, 50), l=BLANC, g='plume')),
     ('VE', 162, 5, 'rouefolle', 'LA ROUE LIBER', 'sport', 'T', 'D', dict(c=(24, 60, 50), l=BLANC, pieces=('velo',), fond='f-gris')), ('VE', 170, 4, 'azur', 'CASA ZUR', 'tables', 'T', 'F', dict(st=(40, 36, 40))),
     ('VE', 175.5, 6, 'marmite', 'Le Roi du Pot-au-Feu', 'brasserie', 'P', 'G', dict(c=(44, 30, 28), st=ROUGE, l=BLANC, g='main', pieces=('table1', 'comptoir'), fond='f-bistro')), ('VE', 183, 4, 'poivresel', 'SPICED', 'tables', 'T', 'G', {}),
     ('VE', 191, 5, 'hartmann', 'WILLMAN', 'mode', 'T', 'A', dict(c=N_)), ('VE', 199, 7, 'agence', 'AGENCE', 'vide', 'T', 'E', dict(c=(222, 206, 160), l=(110, 84, 40), pieces=('annonces',), fond='f-blanc')),
@@ -145,9 +150,9 @@ LISTE = [
     ('GO', 262, 5, 'jambon', 'Jean Bonbeurre', 'pain', 'E', 'E', dict(c=(238, 238, 234), g='main')), ('GO', 292, 14, 'chemins', 'CARROUF CITY', 'bio', 'E', 'D', dict(c=(29, 122, 69), l=BLANC, fond='f-rayons')),
     # --- rue Godot-de-Mauroy, côté est
     ('GE', 7.5, 6, 'equerre', "Hôtel du Triangle d'Or", 'hotel', 'E', 'K', dict(c=(58, 58, 62), g='plume', fond='f-hall', porte=0.5)),
-    ('GE', 14.5, 6, 'dramaturge', 'LE BECKETT', 'cafe', 'T', 'E', dict(p=True, l=(70, 70, 74))), ('GE', 22, 5, 'fleuve', 'TONEGAWA', 'comptoir-japonais', 'T', 'A', dict(f=(236, 236, 232), l=N_)),
-    ('GE', 27, 4.6, 'vents', 'WORLD EXPRESS', 'voyages', 'T', 'C', dict(c=(110, 80, 84), l=BLANC, g='plume')), ('GE', 34, 4, 'charlot', 'Charly', 'or', 'T', 'E', dict(c=(200, 200, 196), f=(40, 60, 150), l=BLANC, g='main')),
-    ('GE', 38.5, 4.6, 'creche', 'CRÈCHE', 'bebe', 'T', 'E', dict(c=(238, 240, 240), l=(40, 110, 190))), ('GE', 50, 6, 'garance', 'MARIE AKANEYA', 'comptoir-japonais', 'T', 'K', dict(p=True, l=(60, 56, 52), g='plume')),
+    ('GE', 21.85, 5.5, 'dramaturge', 'LE BECKETT', 'cafe', 'T', 'E', dict(c=(178, 182, 178), l=(48, 48, 52))), ('GE', 29.3, 5.4, 'fleuve', 'TONEGAWA', 'comptoir-japonais', 'T', 'A', dict(f=(236, 236, 232), l=N_)),   # reprises par numeros/godot_008.py
+    ('GE', 33.8, 3, 'vents', 'WORLD EXPRESS', 'voyages', 'T', 'C', dict(c=(110, 80, 84), l=BLANC, g='plume')), ('GE', 40.9, 3.6, 'charlot', 'Charly', 'or', 'T', 'E', dict(c=(200, 200, 196), f=(40, 60, 150), l=BLANC, g='main')),
+    ('GE', 45.05, 2.7, 'creche', 'CRÈCHE', 'bebe', 'T', 'E', dict(c=(238, 240, 240), l=(40, 110, 190))), ('GE', 50, 6, 'garance', 'MARIE AKANEYA', 'comptoir-japonais', 'T', 'K', dict(p=True, l=(60, 56, 52), g='plume')),
     ('GE', 96, 6, 'semoule', "L'ATELIER DU KOUSKOUS", 'tables', 'T', 'C', {}), ('GE', 107, 5, 'clemence', 'Atelier Clémence', 'salonthe', 'T', 'G', dict(c=(90, 30, 64), l=BLANC, g='main')),
     ('GE', 113, 4.6, 'gris', None, 0, 0, 0, {}), ('GE', 121.5, 6, 'parapluie', 'SMARTI', 'vide', 'E', 'E', dict(p=True, st=(226, 212, 170), l=(120, 90, 40), pieces=('parapluies',), fond='f-sable')),
     ('GE', 127.5, 5, 'delcourt', 'Cédric Delacourt', 'coiffure', 'T', 'E', dict(c=(214, 214, 212), l=(90, 90, 94), g='baton')), ('GE', 137, 5, 'lazuli', 'LAZEN PARIS', 'beaute', 'T', 'A', dict(st=(28, 28, 30))),
@@ -177,15 +182,17 @@ AMBIANCES = (('f-bistro', ('comptoir', 'table1')), ('f-feuilles', ('table2', 'co
 _tour = {}
 for q in sorted((q for q in LISTE if q[4] and q[5] in ('tables', 'cafe') and not (q[0][0] == 'V' and q[1] > 115) and not {'pieces', 'fond'} & set(q[8])), key=lambda q: (q[0], q[1])):
     k = _tour[q[0]] = _tour.get(q[0], -1) + 1; q[8]['fond'], q[8]['pieces'] = AMBIANCES[(k + 2 * (q[0][1] == 'E')) % len(AMBIANCES)]
+# T747 : les numéros dessinés un à un ; leurs lignes viennent après le tour des ambiances, calculé sur la liste ci-dessus : aucune autre boutique ne change
+NU = numeros.charger('vignon'); LISTE, RANGS = NU.appliquer(LISTE, AMBIANCES)
 # T715 : ce qui abrite la porte des hôtels (relevé, « porte, marquise ») : verre sur fers, ou toile pour celui dont le relevé ne dit que la porte ; demi-largeur (m)
 ABRIS = {'vignes': ('verre', 2.1), 'ceruleen': ('verre', 1.5), 'equerre': ('verre', 1.9), 'seze': ('verre', 2.1), 'sylvestre': ('toile', 1.7)}
 ER.ACCENTS.update({'Î': ('I', 0)})
 LETTRES = {'baton': (0.2, 0.22, 0.0, 0.64), 'plume': (0.18, 0.26, 0.0, 0.64), 'main': (0.17, 0.14, 0.2, 0.68)}
-for i, (_, _, _, cle, texte, metier, rang, tn, o) in enumerate(LISTE):
+for i, (_, _, _, cle, texte, metier, rang, tn, o) in zip(RANGS, LISTE):
     if texte is None: assert cle in BO.BOUTIQUES, cle; continue
     c0, st0, l0 = T[tn]; c = o.get('c', c0); store = st0 if o.get('st') is True else o.get('st'); pierre = o.get('p', False); genre = o.get('g', ('baton', 'plume')[i % 2])
-    if texte: ER.RUE[cle] = E(texte, o.get('f', store or (ER.PIERRE if pierre else c)), o.get('l', l0), genre, *LETTRES[genre], emb=o.get('emb'))
-    BO.BOUTIQUES[cle] = B(metier, rang, c, cle if texte else None, i, o.get('porte', (0.5, 0.15, 0.85)[i % 3]), pierre, store, o.get('dr'), o.get('bas', (0.42, 0.3, 0.55)[i % 3]), o.get('cadre'), o.get('pieces'), o.get('fond'), None, o.get('t'))
+    if texte and cle not in NU.facades: ER.RUE[cle] = E(texte, o.get('f', store or (ER.PIERRE if pierre else c)), o.get('l', l0), genre, *LETTRES[genre], emb=o.get('emb'))
+    BO.BOUTIQUES[cle] = B(metier, rang, c, cle if texte and cle not in NU.facades else None, i, o.get('porte', (0.5, 0.15, 0.85)[i % 3]), pierre, store, o.get('dr'), o.get('bas', (0.42, 0.3, 0.55)[i % 3]), o.get('cadre'), o.get('pieces'), o.get('fond'), None, o.get('t'))
 
 
 def places(repere):
@@ -269,6 +276,14 @@ def maisons_de(cote, sa, sb, L, avant, vitrines):
     return m
 
 
+def maison_jaune(cote, sa, sb, L, maisons):
+    """T732 : le n° 8, rue Godot-de-Mauroy (`maisons_mauroy`), à sa place parmi celles de `maisons_de`, coupées à ses deux murs mitoyens."""
+    if cote != MZ.COTE or not min(sa, sb) < MZ.DEBUT < MZ.FIN < max(sa, sb): return maisons
+    a, b = sorted((s - sa) / (sb - sa) * L for s in (MZ.DEBUT, MZ.FIN)); r = [(a, b, MZ.CORNICHE, 4, 'p', 0)]
+    for m in maisons: r += [(x, y, *m[2:]) for x, y in ((m[0], min(m[1], a)), (max(m[0], b), m[1])) if y - x > 0.05]
+    return sorted(r)
+
+
 def lanterne(F, s):
     """Luminaire de façade des quatre rues (photos de 2025) : platine au mur, bras droit de 1,5 m, vasque plate éclairée par-dessous. La rue n'a pas de mâts."""
     z = Z_LANTERNE; F.bloc(s - 0.09, s + 0.09, 0.0, 0.06, z - 0.35, z + 0.25, FER, 'fgd'); F.bloc(s - 0.03, s + 0.03, 0.06, 1.5, z, z + 0.06, FER, 'gdb')
@@ -279,13 +294,15 @@ class Boutiques(BL.Boutiques):
     """Les commerces du lieu : un seul maillage texturé pour l'ombre et le soleil (`boutiques_boulevard`), coupé en deux blocs à portée."""
     coupe = None
 
-    def __init__(self, V, O, liste, passage=False, arcades=(), plus=None): super().__init__(V, O, liste, passage, arcades, {**(plus or {}), 'mosaique-abeilles': (PV.pieces()['mosaique-abeilles'][0], 1, 1, None)}); self.vus = set()
+    def __init__(self, V, O, liste, passage=False, arcades=(), plus=None): super().__init__(V, O, liste, passage, arcades, {**(plus or {}), 'mosaique-abeilles': (PV.pieces()['mosaique-abeilles'][0], 1, 1, None), **NU.images({'mosaique-abeilles', *PV.pieces()})}); self.vus = set()
 
     def poser(self, g, vides, pierre):
         """Comme au boulevard, sans son rez-de-chaussée à plat ; une boutique sans enseigne (fermée, ou la confiserie) donne sa teinte au panneau des lieux voisins."""
         x0, y0, x1, y1, nx, ny = g; F = BL.Devanture(self.E[1 if nx * VERS_SOLEIL[0] + ny * VERS_SOLEIL[1] > 0.3 else -1], (x0, y0), (x1, y1), self); G = BL.Devanture(GM.Etal(self.loin, self.E[-1].O), (x0, y0), (x1, y1), self); en_place = {q[-1] for q in self.places}
         for s0, s1, h, cle in vides:
-            b = BO.BOUTIQUES[cle]; F.boutique(s0, s1, h, cle, pierre); self.vus.add(cle)
+            b = BO.BOUTIQUES[cle]; self.vus.add(cle)
+            if cle in NU.facades: NU.facades[cle](F, s0, s1, h); DO.loin(G, s0, s1, h, NU.loin[cle]); continue
+            F.boutique(s0, s1, h, cle, pierre)
             if cle == 'marbre': self.arcs(F, s0, s1, h)
             if cle in ABRIS: self.abri(F, s0, s1, h, *ABRIS[cle])
             if cle == 'rucher': self.seuil(F, s0, s1)
@@ -351,13 +368,14 @@ def construire(nom, fiche):
                     F = F or BL.Devanture(self.BO.E[1 if nx * VERS_SOLEIL[0] + ny * VERS_SOLEIL[1] > 0.3 else -1], (x0, y0), (x1, y1), self.BO); lanterne(F, s); self.posees.add(k)
                 if genre != 'N' or relief != 2 or not cote or not maisons or L < 7 and not FA.coin:
                     return nue(x0, y0, x1, y1, nx, ny, genre, relief, graine, coupes, maisons, toit)
-                return FA.front(x0, y0, x1, y1, nx, ny, maisons_de(cote, le_long(cote[0], *a)[0], le_long(cote[0], *b)[0], L, maisons, FA.vitrines), toit, graine, coupes, True)
-            FA.rangee = rangee
+                sa, sb = (le_long(cote[0], *q)[0] for q in (a, b))
+                return FA.front(x0, y0, x1, y1, nx, ny, maison_jaune(cote, sa, sb, L, maisons_de(cote, sa, sb, L, maisons, FA.vitrines)), toit, graine, coupes, True)
+            FA.rangee = rangee; pieces = FA.pieces; FA.pieces = lambda T: (pieces(T), MZ.peindre(T)); MZ.VITRINES = lambda: FA.vitrines
 
         def rendre(self):
-            garde, BR.BL = BR.BL, sys.modules[__name__]; ton, FR.TONS[1] = FR.TONS[1], PEINT
+            garde, BR.BL = BR.BL, sys.modules[__name__]; ton, FR.TONS[1] = FR.TONS[1], PEINT; hotel, BR.MA.HP = BR.MA.HP, MZ
             try: return super().rendre()
-            finally: BR.BL = garde; FR.TONS[1] = ton; print('lanternes posées : %d sur %d' % (len(self.posees), len(CONSOLES)))
+            finally: BR.BL = garde; FR.TONS[1] = ton; BR.MA.HP = hotel; print('lanternes posées : %d sur %d' % (len(self.posees), len(CONSOLES)))
 
         def _matieres(self, mailles, textures, mats, copies):
             # volumes et relief des devantures dans les blocs du mobilier : quatre appels de moins
@@ -368,6 +386,8 @@ def construire(nom, fiche):
 
     f = os.path.join(BR.DONNEES, nom + '.json')
     if not os.path.exists(f): raise SystemExit('relevé absent : python3 tools/lieux/lieu.py %s --releve' % nom)
+    st = fiche['paquet']['style']
+    if st['commerces'] != places(st['repere']): raise SystemExit('la fiche ne suit plus la liste des commerces : python3 tools/lieux/commun/boutiques_vignon.py, puis relancer')
     return Lieu(nom, fiche, json.load(open(f, encoding='utf-8'))).rendre()
 
 

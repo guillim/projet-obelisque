@@ -1,9 +1,9 @@
 // T594 : côté jeu des surfaces en pente (règles : shared/pentes.ts). Moi à pied ou sur un engin, les voitures que ce téléphone
 // simule, ce qu'on voit de celles et de ceux des autres, et les effets d'une retombée. La hauteur des autres ne voyage pas : chaque
 // téléphone la lit sous leur position (une voiture envoie la sienne en vol, dans les champs du looping).
-import { atan2, cos, hypot, sin } from '@shared/maths';
-import { planer, reliefAuto } from '@shared/car';
-import { appui, assiette, DEMI_AUTO, hauteurPente, pasRelief, razRelief, relief, type Assiette, type Relief } from '@shared/pentes';
+import { cos, hypot, sin } from '@shared/maths';
+import { AUTOUR, planer, reliefAuto } from '@shared/car';
+import { appui, assiette, DEMI_AUTO, gradientPente, hauteurPente, lacher, pasRelief, presPente, razRelief, relief, tangageVol, tenueK, type Assiette, type Gradient, type Relief } from '@shared/pentes';
 import { thud } from '../audio';
 import { cars, DT, fx, meBody, walker } from './monde';
 import { carOf } from '../tuning';
@@ -29,6 +29,7 @@ function retombee(x: number, y: number, z: number, choc: number): void {
   for (let k = 0; k < 4; k++) fx.puff(x + cos(k * 1.6) * 0.9, y + sin(k * 1.6) * 0.9, nowMs, z);
 }
 
+const gPied: Gradient = { gx: 0, gy: 0 };
 /** Après mon pas, parti de (x0, y0). `sous` : le relief de l'engin que je monte, qui a déjà fait son pas vertical (null : à pied). */
 export function pasPied(x0: number, y0: number, sous: Relief | null): void {
   engin = sous;
@@ -38,7 +39,10 @@ export function pasPied(x0: number, y0: number, sous: Relief | null): void {
     retombee(walker.x, walker.y, sous.z, sous.choc); sous.choc = 0;
   } else {
     if (walker.z !== pied.z) { razRelief(pied); pied.z = walker.z ?? 0; }
-    if (!pied.air && hauteurPente(x0, y0) > 0) { walker.x = x0 + (walker.x - x0) * PENTE_PIED; walker.y = y0 + (walker.y - y0) * PENTE_PIED; }
+    if (!pied.air && hauteurPente(x0, y0) > 0) {
+      gradientPente(x0, y0, gPied);
+      if (gPied.gx || gPied.gy) { walker.x = x0 + (walker.x - x0) * PENTE_PIED; walker.y = y0 + (walker.y - y0) * PENTE_PIED; }
+    }
     if (pied.z > 0 || hauteurPente(walker.x, walker.y) > 0) { pasRelief(pied, walker, x0, y0, false, DT); retombee(walker.x, walker.y, pied.z, pied.choc); }
     walker.z = pied.z;
   }
@@ -59,22 +63,22 @@ export function pasEnVol(c: Auto, i: number): boolean {
   planer(c.s, carOf(i), DT);
   return true;
 }
-/** Après le pas d'une voiture simulée ici : sa hauteur, la pente qui la retient, l'envol et la retombée. */
-export function suivreRelief(c: Auto, menee: boolean): void {
+/** Après le pas d'une voiture simulée ici : sa hauteur, la pente qui la retient, l'envol et la retombée ; `gaz` : j'accélère ou je freine. */
+export function suivreRelief(c: Auto, menee: boolean, gaz = false): void {
   const s = c.s, r = reliefDe(c);
-  if (r.z === 0 && !r.air && appui(s.x, s.y, s.h, DEMI_AUTO) === 0) { if (c.pose.r) poser(c, r, 0, 0); return; }
-  if (reliefAuto(s, r, c.px, c.py, menee, DT)) {
+  if (r.z === 0 && !r.air && !(gaz && presPente(s.x, s.y, AUTOUR)) && appui(s.x, s.y, s.h, DEMI_AUTO) === 0) { lacher(r); if (c.pose.r) poser(c, r, 0, 0); return; }
+  if (reliefAuto(s, r, c.px, c.py, menee, DT, gaz)) {
     retombee(s.x, s.y, r.z, r.choc);
     // la caisse plonge sur ses ressorts, puis se relève
     if (r.choc >= CHOC_RETOMBEE) c.pitch = -Math.min(0.12, r.choc * 0.008);
   }
-  if (r.air) poser(c, r, atan2(r.vz, Math.max(4, hypot(s.vx, s.vy))), 0);
+  if (r.air) poser(c, r, tangageVol(r, hypot(s.vx, s.vy), s.h), 0);
   else { assiette(s.x, s.y, s.h, !!s.fin, vu, DEMI_AUTO); poser(c, r, vu.p, vu.r); }
 }
 const vu: Assiette = { p: 0, r: 0 };
 // la pose rejoint la surface en un dixième de seconde : aucun saut d'une face à l'autre
 function poser(c: Auto, r: Relief, p: number, roulis: number): void {
-  const o = c.pose, k = Math.min(1, 12 * DT), z = r.air ? r.z : Math.max(r.z, appui(c.s.x, c.s.y, c.s.h, DEMI_AUTO));
+  const o = c.pose, k = Math.min(1, tenueK(r) * DT), z = r.air ? r.z : Math.max(r.z, appui(c.s.x, c.s.y, c.s.h, DEMI_AUTO));
   if (z === 0 && !o.p && !o.r && !o.z) return;
   o.z0 = o.z; o.p0 = o.p; o.z = z;
   o.p += (p - o.p) * k; o.r = (o.r ?? 0) + (roulis - (o.r ?? 0)) * k;

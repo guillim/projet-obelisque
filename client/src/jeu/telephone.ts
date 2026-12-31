@@ -2,6 +2,7 @@
 // rang et de l'heure) ; ici on vérifie seulement que la personne est libre de son corps. Local à chaque téléphone, comme les promeneurs.
 import { telPose, telVu } from '@shared/comportements/telephone';
 import { VENDOR } from '@shared/crepes';
+import { epingle } from '@shared/comportements/caracteres/postes';
 import { holding } from '@shared/balloon';
 import { crepes, goals, minds, PED_N, peds } from './monde';
 import { PEDK, posing } from './calins';
@@ -18,7 +19,7 @@ export const tels = new Uint8Array(PED_N);
  *  Remplit aussi `tels[i]`. Jamais le vendeur ni quelqu'un tiré d'une foule (rangs sans but), jamais pendant autre chose. */
 export function telPed(i: number, occupe: boolean, nowMs: number): boolean {
   const sf = i < goals.n ? goals.sf[i] : 0, p = peds[i], t = nowMs / 1000;
-  const libre = i < goals.n && i !== VENDOR && !occupe && sf === 0 && goals.hd[i] === 0 && !(crepes.hold[i] > 0) && p.tilt <= 0 && p.stag <= 0 && p.lull <= 0
+  const libre = i < goals.n && i !== VENDOR && !epingle(i) && !occupe && sf === 0 && goals.hd[i] === 0 && !(crepes.hold[i] > 0) && p.tilt <= 0 && p.stag <= 0 && p.lull <= 0
     && !holding(p.fly) && !vueDe(grimpeurs.g[i]) && !angry(minds[i]) && !((posing.get(PEDK(i)) ?? 0) > nowMs);
   // en courant le téléphone est rangé (la pose s'efface de 2,4 à 3,6 m/s, personnages/telephone.ts) : le boîtier part à TEL_COURT et ne
   // revient que sous TEL_MARCHE, pour ne pas clignoter autour d'un seuil

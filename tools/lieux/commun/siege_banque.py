@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw, ImageFilter
 import atlas_magasins as AM
 import enseignes_rue as ER
 from silhouettes import teinte
+from zones_outils import VERS_SOLEIL
 
 SUR = AM.SUR
 CLAIRE, BLONDE, SOCLE, ARDOISE, FER, OR = (222, 213, 194), (214, 201, 170), (214, 203, 188), (108, 112, 124), (34, 35, 40), (196, 156, 70)      # relief ; la feuille est peinte à K, son matériau la remonte
@@ -247,6 +248,12 @@ def masques(): return {n: m for n, (_, m, _, _) in _dalles().items() if m.any()}
 
 # ------------------------------------------------------------------ le relief
 
+def hors_soleil(n):
+    """T729 : la normale d'une face à l'ombre portée, couchée jusqu'à ne plus rien prendre du soleil. Le matériau de l'ombre est monté pour des murs qui lui
+    tournent le dos ; un mur tourné vers lui recevait en plus le vrai soleil : pierre saturée, joints effacés, une travée sur deux rue Gluck."""
+    k = sum(a * b for a, b in zip(n, VERS_SOLEIL)); p = [a - k * b for a, b in zip(n, VERS_SOLEIL)]; l = math.hypot(*p) or 1.0; return tuple(v / l for v in p)
+
+
 class Nu:
     """Un mur vu de dehors, droit ou courbe : `s` le long de la ligne `P`, `d` vers la rue, `z`. Sur une courbe, tout se plie à ses sommets et l'ombrage est lisse."""
     def __init__(self, E, R, P, courbe=False):
@@ -267,6 +274,7 @@ class Nu:
         P = [self.q(*v) for v in Q]; p, n = self.lieu(sum(v[0] for v in Q) / len(Q)); w = vers or (0, 1, 0); t = (-n[1], n[0]); w = (n[0] * w[1] + t[0] * w[0], n[1] * w[1] + t[1] * w[0], w[2]); lisse = [(*self.lieu(v[0])[1], 0) for v in Q] if self.courbe and not vers else None
         if c: self.E.rel(P, w, c, k, lisse); return
         N = self.E._normale(P, w); nl, om = self.E.eclat(N, [sum(p[i] for p in P) / len(P) for i in range(3)]); a, b, e, f = self.R.uv(nom, 0, 1, 0, 1)
+        if om: N = hors_soleil(N); lisse = lisse and [hors_soleil(v) for v in lisse]
         self.E._verser(self.E.soleil if nl > 0.2 and not om else self.E.rasant, P, N, lisse, uv=[(a + (b - a) * u, e + (f - e) * v) for u, v in uv])
 
     def pan(self, s0, s1, z0, z1, d, x, u=(0, 1), v=(0, 1), k=1.0):
@@ -371,19 +379,22 @@ def pavillon(N):
 def arc(c, r, a0, a1, n): return [(c[0] - r * math.sin(math.radians(a0 + (a1 - a0) * i / n)), c[1] + r * math.cos(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
 
 
+JOUR_OUEST, JOUR_COTE = 0.7, 0.33                                               # T960 : ce qui séparait la rotonde de l'Opéra de chacune de ses deux ailes, deux fentes sur le ciel ; l'aile y va jusqu'à l'arc, ses autres travées restent où elles étaient
+
+
 def batir(E, R):
     """Tout le siège, de la rotonde de l'est à celle de l'Opéra ; rend les murs qui ferment le trottoir."""
     est = Nu(E, R, arc((18.9, 443.3), 4.95, -38, 90, 12), True); murs = []
     for i in range(4): w = est.L / 4; est.travee(w * i, w * (i + 1))
     ailes = [Nu(E, R, [(13.95, 443.3), (13.6, 412.9)]), Nu(E, R, [(13.4, 398.9), (13.08, 369.6)])]
     for k, A in enumerate(ailes):
-        G = ['nu'] + ['arche'] * 9 if k == 0 else ['arche'] * 4 + ['dab'] + ['arche'] * 3 + ['nu']; w = A.L / len(G); [A.travee(w * i, w * (i + 1), g) for i, g in enumerate(G)]; [A.pilastre(w * i) for i in range(len(G) + 1)]
+        G = ['nu'] + ['arche'] * 9 if k == 0 else ['arche'] * 4 + ['dab'] + ['arche'] * 3 + ['nu']; w = A.L / len(G); n = len(G) - 1; [A.travee(w * i, w * (i + 1) + (JOUR_OUEST if k and i == n else 0.0), g) for i, g in enumerate(G)]; [A.pilastre(w * i) for i in range(len(G) + 1)]
     P = Nu(E, R, [(12.62, 412.9), (12.52, 398.9)]); pavillon(P)
     ouest = Nu(E, R, arc((18.9, 368.7), 5.82, 88, 262, 18), True); w = ouest.L / 6; [ouest.travee(w * i, w * (i + 1)) for i in range(6)]
     for O, n in ((est, 4), (ouest, 6)): [O.pilastre(O.L * i / n) for i in range(n + 1)]
-    cote = Nu(E, R, [(24.75, 368.2), (62.9, 434.4)]); n = round(cote.L / CEL); w = cote.L / n; cote.moulure(0.0, cote.L, 0.0, 0.1, 0.0, Z_SOCLE, SOCLE); cote.moulure(0.0, cote.L, 0.0, 0.9, Z_BAS + 0.3, Z_CORPS, BLONDE); cote.couronne(0.0, cote.L); cote.moulure(0.0, cote.L, 0.0, 0.45, Z_ATTIQUE, Z_COMBLE, BLONDE)
+    cote = Nu(E, R, [(24.75, 368.2), (62.9, 434.4)]); n = round(cote.L / CEL); w = cote.L / n; d = -JOUR_COTE; cote.moulure(d, cote.L, 0.0, 0.1, 0.0, Z_SOCLE, SOCLE); cote.moulure(d, cote.L, 0.0, 0.9, Z_BAS + 0.3, Z_CORPS, BLONDE); cote.couronne(d, cote.L); cote.moulure(d, cote.L, 0.0, 0.45, Z_ATTIQUE, Z_COMBLE, BLONDE)
     for i in range(n):
-        a, b = w * i, w * (i + 1); cote.pan(a, b, Z_SOCLE, Z_BAS, 0.0, 'sg-loin'); cote.pan(a, b, Z_BAS, Z_BAS + 0.35, 0.01, BLONDE); cote.pan(a, b, Z_CORPS, Z_ENTAB, 0.0, 'sg-corps'); cote.pan(a, b, Z_CORNICHE, Z_ATTIQUE, 0.0, 'sg-attique'); cote.pan(a, b, Z_CORPS, Z_CORPS + 1.0, 0.85, 'sg-garde'); cote.pan(a, b, Z_CORNICHE + 0.22, Z_CORNICHE + 1.1, 0.7, 'sg-garde')
+        a, b = w * i if i else d, w * (i + 1); cote.pan(a, b, Z_SOCLE, Z_BAS, 0.0, 'sg-loin'); cote.pan(a, b, Z_BAS, Z_BAS + 0.35, 0.01, BLONDE); cote.pan(a, b, Z_CORPS, Z_ENTAB, 0.0, 'sg-corps'); cote.pan(a, b, Z_CORNICHE, Z_ATTIQUE, 0.0, 'sg-attique'); cote.pan(a, b, Z_CORPS, Z_CORPS + 1.0, 0.85, 'sg-garde'); cote.pan(a, b, Z_CORNICHE + 0.22, Z_CORNICHE + 1.1, 0.7, 'sg-garde')
         cote.face([(a, 0.1, Z_COMBLE), (b, 0.1, Z_COMBLE), (b, -1.35, Z_FAITE), (a, -1.35, Z_FAITE)], 'sg-comble', [(0, 0), (1, 0), (1, 1), (0, 1)], vers=(0, 1, 0.45)); m = (a + b) / 2; cote.pan(m - 0.6, m + 0.6, Z_COMBLE, Z_COMBLE + 2.2, 0.05, 'sg-lucarne'); cote.pan(a, a + 0.6, Z_CORPS + 1, Z_ENTAB, 0.12, BLONDE)
     for N in (est, *ailes, P, ouest, cote):
         pas = 3 if N.courbe else 1; Q = [*N.P[::pas], *([N.P[-1]] if (len(N.P) - 1) % pas else [])]

@@ -189,7 +189,9 @@ AR.FAB.update(mur=lambda: mur('mur', 61, ()), mur2=lambda: mur('mur2', 62, ((2.2
 AR.MATS.update(ventaux=Toile.MAT, **{n: Toile.MAT for n in MORCEAUX['galerie'] if n.startswith('b_')})
 
 
-def preparer(lieu): return AR.preparer(lieu, {**MORCEAUX[lieu], **RG.MORCEAUX})
+def preparer(lieu):
+    import berge_gauche as BG                                                    # ses volumes importent ce fichier
+    return AR.preparer(lieu, {**MORCEAUX[lieu], **RG.MORCEAUX, **BG.MORCEAUX})
 
 
 if __name__ == '__main__':

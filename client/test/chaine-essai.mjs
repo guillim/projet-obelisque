@@ -1,6 +1,6 @@
 // T381 : une chaîne de zones d'essai (place → royale → essai-a → essai-b → essai-c), jamais au catalogue du jeu, aux cotes du relevé T380 : `essai-b`
 // a un bras oblique de 440 m et sa seconde porte, oblique, à 112 m de la première ; on y va jusqu'à 1 200 m de l'obélisque. Sert à zones-chaine.test.mjs et à la sonde du jeu.
-import { deflateSync } from 'node:zlib';
+import { deflateSync, inflateSync } from 'node:zlib';
 
 const COMMUN = { version: 1, octetsMax: 2097152, fermeture: 'barriere', porte: -2 };
 export const ESSAI_A = { nom: 'essai-a', ...COMMUN, parent: 'royale', proto: 3, x: 0, y: 662, nx: 0, ny: 1, aire: [[0, 809.25, 14.2, 150.75]], sansPlace: 40, repli: ['loin'], remplace: [] };
@@ -25,8 +25,9 @@ function boite(m, x, y, hw, hh, h, a, coul) {
   }
   quad([p(-hw, -hh, h), p(hw, -hh, h), p(hw, hh, h), p(-hw, hh, h)], [0, 1, 0]);
 }
-/** Paquet d'essai : sol, deux murs par boîte de l'aire, ses barrières et la vue lointaine de sa zone parente ; `images` textures à décoder. */
-export function paquetEssai(cat, enfants = [], mat = 'vcFlatP', images = 0, { pieces, coupes = {} } = {}) {
+/** Paquet d'essai : sol, deux murs par boîte de l'aire, ses barrières et la vue lointaine de sa zone parente ; `images` textures à décoder ;
+ *  `feuilles` (T736) : textures brutes, chacune avec son matériau `feuille-m<i>` tiré de `mat`, porté par la maille de même rang. */
+export function paquetEssai(cat, enfants = [], mat = 'vcFlatP', images = 0, { pieces, coupes = {}, feuilles = 0 } = {}) {
   const tableaux = []; let taille = 0;
   const ajouter = a => { const o = taille; tableaux.push(Buffer.from(a.buffer)); taille += a.byteLength; return o; };
   const mailles = [], maille = (nom, f) => { const m = { pos: [], nor: [], col: [] }; f(m); const n = m.pos.length / 3;
@@ -46,9 +47,25 @@ export function paquetEssai(cat, enfants = [], mat = 'vcFlatP', images = 0, { pi
   for (const e of enfants) for (const l of e.liens ?? []) if (l.nom && l.avec === cat.nom) maille(`porte-${e.nom}-${l.nom}`, m => barriere(m, l));
   for (const e of enfants) { maille(`porte-${e.nom}`, m => barriere(m, e)); maille(`loin-${e.nom}`, m => boite(m, e.x + e.nx * 2, e.y + e.ny * 2, 0.5, 14, 12, Math.atan2(e.ny, e.nx) * 180 / Math.PI, [0.6, 0.5, 0.4])); }
   }
-  const doc = { v: 2, nom: cat.nom, version: cat.version, source: 'essai', vie: { gens: [], garees: [], mobilier: [] }, tex: Array.from({ length: images }, (_, i) => ({ nom: `image${i}`, l: 4, h: 4, c: 0, o: [ajouter(new Uint8Array(16)), 16], rep: 0, aniso: 1, srgb: 1, type: 'image/png' })), mats: [], sim: { aire: cat.aire, solides: [], trottoirs: [] }, mailles, inst: [] };
+  mailles.slice(0, feuilles).forEach((m, i) => { m.mat = `feuille-m${i}`; });
+  const doc = { v: 2, nom: cat.nom, version: cat.version, source: 'essai', vie: { gens: [], garees: [], mobilier: [] }, tex: Array.from({ length: images }, (_, i) => ({ nom: `image${i}`, l: 4, h: 4, c: 0, o: [ajouter(new Uint8Array(16)), 16], rep: 0, aniso: 1, srgb: 1, type: 'image/png' })).concat(Array.from({ length: feuilles }, (_, i) => ({ nom: `feuille${i}`, l: 4, h: 4, c: 4, o: [ajouter(new Uint8Array(64)), 64], rep: 0, aniso: 1, srgb: 1, type: '' }))), mats: Array.from({ length: feuilles }, (_, i) => ({ nom: `feuille-m${i}`, base: mat, tex: { map: `feuille${i}` } })), sim: { aire: cat.aire, solides: [], trottoirs: [] }, mailles, inst: [] };
   let j = Buffer.from(JSON.stringify(doc)); while (j.length % 4) j = Buffer.concat([j, Buffer.from(' ')]);
   const tete = Buffer.alloc(8); tete.write('ZON1'); tete.writeUInt32LE(j.length, 4);
   const brut = Buffer.concat([tete, j, ...tableaux]), n = Buffer.alloc(4); n.writeUInt32LE(brut.length);
   return Buffer.concat([n, deflateSync(brut)]).toString('base64');
 }
+/** Un paquet d'essai dont le JSON est retouché. */
+export const retoucher = (b64, f) => {
+  const b = inflateSync(Buffer.from(b64, 'base64').subarray(4)), lj = b.readUInt32LE(4), doc = JSON.parse(b.subarray(8, 8 + lj)); f(doc);
+  let j = Buffer.from(JSON.stringify(doc)); while (j.length % 4) j = Buffer.concat([j, Buffer.from(' ')]);
+  const tete = Buffer.from(b.subarray(0, 8)), n = Buffer.alloc(4); tete.writeUInt32LE(j.length, 4); const brut = Buffer.concat([tete, j, b.subarray(8 + lj)]); n.writeUInt32LE(brut.length);
+  return Buffer.concat([n, deflateSync(brut)]).toString('base64');
+};
+const POSES = [['pain', 2, -1, 0.5, 0], ['panier', 5, -1, 0.5, 30], ['pain', 6, -2, 0.5, 0]];
+/** T741 : le paquet d'un métier d'essai, et celui d'une adresse qui s'en sert (ou non). */
+export const metierEssai = (nom, f = () => {}) => retoucher(paquetEssai({ nom: `metier-${nom}`, version: 1, aire: [] }, [], 'vcFlatP', 2, { pieces: [['pain', 0, 0], ['panier', 0, 0]] }), d => {
+  for (const m of d.mailles) { m.modele = true; m.mat = `four-${nom}`; } d.mats = [{ nom: `four-${nom}`, base: 'vcFlatP', tex: { map: 'image0', alphaMap: 'image1' } }]; f(d);
+});
+export const adresseEssai = (p, f = () => {}) => retoucher(paquetEssai({ nom: `essai-t-pres-${p.cle}`, version: 1, aire: [] }, [], 'vcFlatP', 0, { pieces: [['mur', p.x, p.y], ['vitre', p.x, p.y], ...p.metier ? [['salle', p.x, p.y]] : []], feuilles: 2 }), d => {
+  if (p.metier) { d.mailles[2].mat = `four-${p.metier}`; d.metier = { nom: p.metier, version: 1 }; d.pieces = POSES; } f(d);
+});

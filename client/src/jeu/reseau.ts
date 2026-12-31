@@ -1,4 +1,5 @@
 import { hypot } from '@shared/maths';
+import { enGp } from './gp-etat';
 import { poseDistante, reliefDe } from './relief';
 import { CABRE_AR } from '@shared/cabre';
 // Synchro réseau du pas : autres joueurs échantillonnés, voitures tenues par d'autres, ce que je simule moi-même.
@@ -13,6 +14,8 @@ export let remotes: Remote[] = [];
 // T433 : au premier relevé reçu, les voitures libres vont d'un coup là où le serveur les a (un serveur plus ancien les gare ailleurs)
 let rejoint = false;
 export function syncNet(now: number): void {
+  // T733 : en course, les autres joueurs et leurs voitures n'existent pas sur mon circuit
+  if (enGp()) { remotes = []; for (const c of cars) c.remote = false; return; }
   remotes = net.online ? sampleRemotes(now) : [];
   for (let i = 0; i < cars.length; i++) { const c = cars[i]; c.remote = net.online && net.carOwner[i] !== -1 && net.carOwner[i] !== net.id && i !== driving; c.rvx = c.rvy = 0; if (!c.tour && (c.remote || !reliefDe(c).z && !c.pose.r)) c.pose.z = c.pose.p = c.pose.l = c.pose.r = 0; if (net.online && i !== driving && !c.remote) c.cabre.a = c.cabre.w = 0; }
   for (const r of remotes) {

@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 11,
+  "version": 20,
   "constructeur": "boutiques_vignon",
   "releve": {
    "bbox": [
@@ -155,42 +155,42 @@
     ],
     [
      [
-      53.96,
-      0.51
+      54.51,
+      7.84
      ],
-     6.0,
+     5.5,
      "dramaturge"
     ],
     [
      [
-      54.51,
-      7.96
+      55.05,
+      15.27
      ],
-     4.95,
+     5.4,
      "fleuve"
     ],
     [
      [
-      54.89,
-      13.0
+      55.39,
+      19.75
      ],
-     4.55,
+     3.0,
      "vents"
     ],
     [
      [
-      55.4,
-      19.93
+      55.91,
+      26.84
      ],
-     3.95,
+     3.6,
      "charlot"
     ],
     [
      [
-      55.73,
-      24.47
+      56.21,
+      30.97
      ],
-     4.55,
+     2.7,
      "creche"
     ],
     [
@@ -631,7 +631,7 @@
       236.07
      ],
      3.6,
-     "pinson"
+     "majouja"
     ],
     [
      [
@@ -1247,6 +1247,11 @@
    "corbeilles_retrait": 0.5,
    "sans_potelets": [
     [
+     54.7,
+     103.34,
+     1.3
+    ],
+    [
      66.69,
      288.01,
      0.6
@@ -1401,6 +1406,26 @@
        960.05
       ]
      ]
+    ],
+    "garder": [
+     [
+      [
+       14.551,
+       945.835
+      ],
+      [
+       15.588,
+       946.204
+      ],
+      [
+       14.917,
+       948.088
+      ],
+      [
+       13.88,
+       947.719
+      ]
+     ]
     ]
    },
    {
@@ -1540,12 +1565,39 @@
      ]
     ]
    }
-  ]
+  ],
+  "pres": [
+   {
+    "cle": "marmite",
+    "metier": "restaurant",
+    "version": 2,
+    "x": 36.413,
+    "y": 843.098,
+    "nx": -0.960054,
+    "ny": -0.279815,
+    "demi": 3.0,
+    "haut": 3.6
+   }
+  ],
+  "pres_coupe": {
+   "entiers": [
+    "vignon-boutiques-ombre2",
+    "vignon-boutiques-verre",
+    "vignon-mobilier2"
+   ],
+   "tailles": [],
+   "fonds": [
+    "vignon-sol"
+   ]
+  }
  },
- "sha256": "c8a074c6fa5fdc38144725713c0908b9d7f35db8947efb7d42c44e53832586d7",
+ "sha256": "23e02c9d1ad68e0ed59332550e8fdd9055a845bf723a732b5cd771e4d9be3475",
  "annexes": {
   "vignon-tronchet-v1.txt": "f2ddbc06e45f008c22663d7ad5c39094b9955ffdd12f619c590c41c72f089019",
   "vignon-tronchet-vignon-v2.txt": "0af4fc9a78be92da4178442807e4effd5b8587ef3aa4483c32a8329ecf514f9c",
   "vignon-madeleine-v3.txt": "09b0bca67dee648995a95a33a5b33caa89a012dcbdaa544bef63b1921184c2bd"
+ },
+ "pres": {
+  "vignon-pres-marmite-v2.txt": "0f68cd08522376751d96d611f54b986c8051bb168995e7d678267867ea34cec5"
  }
 }

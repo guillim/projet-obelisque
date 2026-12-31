@@ -67,3 +67,14 @@
 - **Dans le jeu** : `horsJeu` retiré, parent `havre`, porte (-127 ; 1228). `catalogue.remplace` : les cinq maillages `loin-amsterdam-*` de `havre` (sol, volumes, fin, mur, mur-dos) ; `repli` : `repli-sol`, `-volumes`, `-mur`, `-mur-dos`, la vue de retour tirée du paquet `havre` (`style.repli`, sol jusqu'à 110 m, `sol_sans` sous la cour du Havre, `atlas_ici` : les pièces de gare de l'atlas de `havre` deviennent des pans unis de pierre).
 - **Ce que ce lieu ne dessine plus** : sa propre cour du Havre (deux boîtes de `fronts_au_voisin`, trois points d'`ouverts`) ; le front `g` du flanc de gare commence à 54,2 m, où finit celui que dessine `havre`.
 - **Mesuré** : 1 637 120 octets (1 219 523 téléchargés), 49 364 triangles au pire, 35 appels, 21,1 Mio. Plafonds de `t623-amsterdam` : voir l'essai. Détail, vues et défauts : `havre.md`, « T666 et T668 ».
+
+## T730 (28 déc. 2026) : paquet v13
+Rebâti après `clichy` v12 et `havre` v21 : seules changent la vue lointaine de la place (`loin-clichy-sol`, 293 → 316 triangles) et celle du retour (`repli-sol`, 145 → 161), avec leurs textures. 1 618 272 octets.
+
+## T745 (29 déc. 2026) : paquet v14
+Land&Donkeys (s 374,4 à 382,4, côté pair) en haute définition : `amsterdam-pres-singes-v1`, sur le métier `boulangerie`. La devanture simple reste dans le paquet et s'efface derrière elle (coupe : 190 triangles, 8 de plus au lieu). 1 618 448 octets. Recette et défauts : `devantures-hd.md`.
+
+## T758 (29 déc. 2026) : paquet v16
+La devanture simple de Land&Donkeys est la photo de sa HD, faite par `lieu.py amsterdam --pres` : 1 617 764 octets en v17 (B1231, une miche avancée ; 684 de moins que sans photo), 32 triangles de moins. `repli-sol` et `loin-clichy-sol` ont cédé les octets de ce que rien n'y lit ; `facade` ne se cède pas, `clichy` la prend. v15 : mêmes photos à 39,9 texels/m, 1 617 128 octets. Règle et écarts : `devantures-hd.md`.
+
+T880 : v20, rebâti après `clichy` v13 (vue lointaine de la place) ; 1 627 096 octets.

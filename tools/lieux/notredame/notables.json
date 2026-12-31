@@ -1,0 +1,518 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {
+   "osm": "r537263",
+   "nom": "Préfecture de police",
+   "x": 2241,
+   "y": -292,
+   "rang": 1,
+   "etat": "fait",
+   "traits": [
+    "longue façade de pierre",
+    "haut comble d'ardoise (supposé)",
+    "porche central (supposé)"
+   ],
+   "sources": [
+    "relevé OpenStreetMap",
+    "docs/details-notredame.md"
+   ],
+   "tache": "T826",
+   "cout": "2 k triangles",
+   "piece": "tools/lieux/commun/facade_parvis.py Mur"
+  },
+  {
+   "osm": "w201611261",
+   "nom": "Cathédrale Notre-Dame de Paris",
+   "x": 2448,
+   "y": -312,
+   "rang": 1,
+   "etat": "fait",
+   "traits": [
+    "deux tours plates de 69 m",
+    "trois portails, galerie des rois et rose",
+    "flèche de plomb de 96 m"
+   ],
+   "sources": [
+    "relevé OpenStreetMap",
+    "docs/details-notredame.md"
+   ],
+   "tache": "T826",
+   "piece": "tools/lieux/commun/cathedrale.py Cathedrale",
+   "cout": "32,8 k triangles, trois maillages"
+  },
+  {
+   "osm": "w55496586",
+   "nom": "Hôtel Colbert",
+   "x": 2466,
+   "y": -505,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "relevé OpenStreetMap"
+   ],
+   "raison": "hors du cadre du lieu (rive gauche, île Saint-Louis ou lieu voisin)"
+  },
+  {
+   "osm": "w19741083",
+   "nom": "Église Saint-Julien-le-Pauvre",
+   "x": 2373,
+   "y": -515,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "relevé OpenStreetMap"
+   ],
+   "raison": "hors du cadre du lieu (rive gauche, île Saint-Louis ou lieu voisin)"
+  },
+  {
+   "osm": "w19740659",
+   "nom": "Église Saint-Séverin",
+   "x": 2266,
+   "y": -556,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "relevé OpenStreetMap"
+   ],
+   "raison": "hors du cadre du lieu (rive gauche, île Saint-Louis ou lieu voisin)"
+  },
+  {
+   "osm": "w20444455",
+   "nom": "Square Jean XXIII",
+   "x": 2589,
+   "y": -347,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "pelouse centrale ceinte d'une clôture basse et de massifs",
+    "fontaine de la Vierge : deux bassins, piédestal à arcatures, colonnettes, flèche",
+    "allées de stabilisé, bancs sous les tilleuls (places à l'estime)"
+   ],
+   "sources": [
+    "relevé OpenStreetMap",
+    "Panoramax, mai 2016 (d1b2002e, b9b7a6b6, 7baf7b65, cd854c18, 05d152d4, 4452c59c)",
+    "docs/details-notredame.md"
+   ],
+   "tache": "T826",
+   "cout": "arbres et grilles",
+   "piece": "tools/lieux/commun/square_notredame.py Square"
+  },
+  {
+   "osm": "w53602684",
+   "nom": "Hôtel-Dieu",
+   "x": 2348,
+   "y": -195,
+   "rang": 1,
+   "etat": "fait",
+   "traits": [
+    "pierre claire à refends",
+    "grandes arcades grillées",
+    "deux tours et une entrée basse à sept arcades"
+   ],
+   "sources": [
+    "relevé OpenStreetMap",
+    "docs/details-notredame.md"
+   ],
+   "tache": "T826",
+   "cout": "3 k triangles",
+   "piece": "tools/lieux/commun/facade_parvis.py entree"
+  },
+  {
+   "osm": "n13611512808",
+   "nom": "Docteur Guillaume Dupuytren",
+   "x": 2353,
+   "y": -183,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "relevé OpenStreetMap"
+   ],
+   "raison": "sans sujet lisible au relevé ou hors des vues du parvis (à confirmer sur photo)"
+  },
+  {
+   "osm": "w78328159",
+   "nom": "Petit-Pont - Cardinal Lustiger",
+   "x": 2292,
+   "y": -390,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "relevé OpenStreetMap"
+   ],
+   "raison": "pont hors de l'aire et du cadre ; au lointain"
+  },
+  {
+   "osm": "w1204514081",
+   "nom": "monument",
+   "x": 2371,
+   "y": -334,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "relevé OpenStreetMap"
+   ],
+   "raison": "sans sujet lisible au relevé ou hors des vues du parvis (à confirmer sur photo)"
+  },
+  {
+   "osm": "w948654101",
+   "nom": "La fontaine de la Vierge",
+   "x": 2624,
+   "y": -326,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "fontaine gothique à flèche",
+    "Vierge à l'Enfant",
+    "bassin rond"
+   ],
+   "sources": [
+    "relevé OpenStreetMap",
+    "docs/details-notredame.md"
+   ],
+   "tache": "T826",
+   "cout": "600 triangles",
+   "piece": "tools/lieux/commun/square_notredame.py fontaine"
+  },
+  {
+   "osm": "w664190173",
+   "nom": "Charlemagne et ses leudes",
+   "x": 2390,
+   "y": -374,
+   "rang": 1,
+   "etat": "fait",
+   "traits": [
+    "cavalier de bronze vert",
+    "deux guerriers à pied",
+    "haut socle de pierre claire, gravé « Charlemagne et ses Leudes »"
+   ],
+   "sources": [
+    "relevé OpenStreetMap",
+    "Wikipédia, « Charlemagne et ses Leudes »",
+    "docs/details-notredame.md"
+   ],
+   "tache": "T826",
+   "cout": "1 500 triangles",
+   "piece": "tools/lieux/commun/cavalier.py sceptre"
+  },
+  {
+   "osm": "n11111197772",
+   "nom": "Notre-Dame de Paris",
+   "x": 2359,
+   "y": -367,
+   "rang": 1,
+   "etat": "fait",
+   "traits": [
+    "deux tours plates de 69 m",
+    "trois portails, galerie des rois et rose",
+    "flèche de plomb de 96 m"
+   ],
+   "sources": [
+    "relevé OpenStreetMap",
+    "docs/details-notredame.md"
+   ],
+   "tache": "T826",
+   "cout": "compris dans la cathédrale",
+   "piece": "tools/lieux/commun/cathedrale.py Cathedrale"
+  },
+  {
+   "osm": "n191031796",
+   "nom": "Point zéro des Routes de France",
+   "x": 2412,
+   "y": -325,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "médaillon rond au sol",
+    "bronze",
+    "rose des vents"
+   ],
+   "sources": [
+    "relevé OpenStreetMap",
+    "docs/details-notredame.md"
+   ],
+   "tache": "T826",
+   "cout": "50 triangles",
+   "piece": "tools/lieux/commun/notredame.py point_zero"
+  },
+  {
+   "osm": "n4631150053",
+   "nom": "Monument au Pape Jean-Paul II",
+   "x": 2510,
+   "y": -391,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "buste (supposé)",
+    "pierre claire",
+    "dans le square le long du flanc sud"
+   ],
+   "sources": [
+    "relevé OpenStreetMap",
+    "docs/details-notredame.md"
+   ],
+   "tache": "T826",
+   "cout": "200 triangles"
+  },
+  {
+   "osm": "n4631205166",
+   "nom": "Buste de Carlo Goldoni",
+   "x": 2590,
+   "y": -347,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "buste",
+    "stèle de pierre",
+    "au chevet"
+   ],
+   "sources": [
+    "relevé OpenStreetMap",
+    "docs/details-notredame.md"
+   ],
+   "tache": "T826",
+   "cout": "150 triangles"
+  },
+  {
+   "osm": "n677597945",
+   "nom": "café, 23 Rue d'Arcole",
+   "x": 2443,
+   "y": -282,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "relevé OpenStreetMap"
+   ],
+   "raison": "sans sujet lisible au relevé ou hors des vues du parvis (à confirmer sur photo)"
+  },
+  {
+   "osm": "w201754180",
+   "nom": "Tour Nord",
+   "x": 2448,
+   "y": -316,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "haute de 69 m",
+    "deux baies hautes par face",
+    "sommet plat"
+   ],
+   "sources": [
+    "relevé OpenStreetMap",
+    "docs/details-notredame.md"
+   ],
+   "tache": "T826",
+   "piece": "tools/lieux/commun/cathedrale.py tour",
+   "cout": "compris dans la cathédrale"
+  },
+  {
+   "osm": "w78329825",
+   "nom": "Pont Saint-Louis",
+   "x": 2703,
+   "y": -264,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "relevé OpenStreetMap"
+   ],
+   "raison": "hors du cadre du lieu ; silhouette lointaine depuis la v11 (fiche, style.fleuve.ponts_loin)"
+  },
+  {
+   "osm": "w78329745",
+   "nom": "Pont de l'Archevêché",
+   "x": 2686,
+   "y": -428,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "relevé OpenStreetMap"
+   ],
+   "raison": "hors du cadre du lieu ; silhouette lointaine depuis la v11 (fiche, style.fleuve.ponts_loin)"
+  },
+  {
+   "osm": "w20444469",
+   "nom": "Square de l'Île-de-France",
+   "x": 2708,
+   "y": -355,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "relevé OpenStreetMap"
+   ],
+   "raison": "hors du cadre du lieu (rive gauche, île Saint-Louis ou lieu voisin)"
+  },
+  {
+   "osm": "w236820131",
+   "nom": "Square René Viviani",
+   "x": 2388,
+   "y": -495,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "relevé OpenStreetMap"
+   ],
+   "raison": "hors du cadre du lieu (rive gauche, île Saint-Louis ou lieu voisin)"
+  },
+  {
+   "osm": "r538026",
+   "nom": "Hôtel de la Motte Montgoubert",
+   "x": 2556,
+   "y": -205,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "relevé OpenStreetMap"
+   ],
+   "raison": "hors du cadre du lieu (rive gauche, île Saint-Louis ou lieu voisin)"
+  },
+  {
+   "osm": "w200164066",
+   "nom": "Port de la Tournelle",
+   "x": 2919,
+   "y": -444,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "relevé OpenStreetMap"
+   ],
+   "raison": "hors du cadre du lieu (rive gauche, île Saint-Louis ou lieu voisin)"
+  },
+  {
+   "osm": "w557906979",
+   "nom": "Place Jacques Duhamel",
+   "x": 2601,
+   "y": -484,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "relevé OpenStreetMap"
+   ],
+   "raison": "hors du cadre du lieu (rive gauche, île Saint-Louis ou lieu voisin)"
+  },
+  {
+   "osm": "r9396191",
+   "nom": "Mémorial des Martyrs de la Déportation",
+   "x": 2740,
+   "y": -376,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "relevé OpenStreetMap"
+   ],
+   "raison": "hors du cadre du lieu (rive gauche, île Saint-Louis ou lieu voisin)"
+  },
+  {
+   "osm": "w492182788",
+   "nom": "Square Restif de la Bretonne",
+   "x": 2537,
+   "y": -500,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "relevé OpenStreetMap"
+   ],
+   "raison": "hors du cadre du lieu (rive gauche, île Saint-Louis ou lieu voisin)"
+  },
+  {
+   "osm": "r536982",
+   "nom": "Palais de Justice de Paris",
+   "x": 2016,
+   "y": -234,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "relevé OpenStreetMap"
+   ],
+   "raison": "hors du cadre du lieu (rive gauche, île Saint-Louis ou lieu voisin)"
+  },
+  {
+   "osm": "w20105409",
+   "nom": "Square André Lefèvre",
+   "x": 2279,
+   "y": -601,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "relevé OpenStreetMap"
+   ],
+   "raison": "hors du cadre du lieu (rive gauche, île Saint-Louis ou lieu voisin)"
+  },
+  {
+   "osm": "w200164063",
+   "nom": "Port de l'Hôtel-de-Ville",
+   "x": 2680,
+   "y": -56,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "relevé OpenStreetMap"
+   ],
+   "raison": "hors du cadre du lieu (rive gauche, île Saint-Louis ou lieu voisin)"
+  },
+  {
+   "osm": "n2183872370",
+   "nom": "Tour de l'Horloge",
+   "x": 2108,
+   "y": -127,
+   "rang": 3,
+   "etat": "pas visible",
+   "traits": [],
+   "sources": [
+    "relevé OpenStreetMap"
+   ],
+   "raison": "hors du cadre du lieu (rive gauche, île Saint-Louis ou lieu voisin)"
+  },
+  {
+   "osm": "w201611269",
+   "nom": "Tour Sud",
+   "x": 2448,
+   "y": -343,
+   "rang": 2,
+   "etat": "fait",
+   "traits": [
+    "haute de 69 m",
+    "deux baies hautes par face",
+    "sommet plat"
+   ],
+   "sources": [
+    "relevé OpenStreetMap",
+    "docs/details-notredame.md"
+   ],
+   "tache": "T826",
+   "piece": "tools/lieux/commun/cathedrale.py tour",
+   "cout": "compris dans la cathédrale"
+  },
+  {
+   "osm": "w55445725",
+   "nom": "hôtel",
+   "x": 2283,
+   "y": -437,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "traits": [],
+   "sources": [
+    "relevé OpenStreetMap"
+   ],
+   "raison": "sans sujet lisible au relevé ou hors des vues du parvis (à confirmer sur photo)"
+  }
+ ]
+}

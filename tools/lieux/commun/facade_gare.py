@@ -210,7 +210,11 @@ def gare(FA, R, v):
         e = v['retrait']; D.trame(a, b, 3, 0, 6.5, e, D.refend, l=3.5, seuil=0.0, haut=5.5, q=VT.FERMEE, creux=0.5); D.corniche(a, b, 6.5, 0.5, 0.35, e); D.trame(a, b, 3, 7.0, 13.0, e, l=2.2, seuil=8.1, haut=12.0, q=VT.VERRIERE); D.trame(a, b, 3, 13.0, h + 1.2, e, l=1.8, seuil=13.6, haut=h, q=BAIE, creux=0, cle=False, cadre=0)
         D.corniche(a, b, h + 1.2, 0.7, 0.7, e, True); D.balustrade(a, b, h + 1.9, 3, e - 0.3); pieds.append((a, e, b, e)); R.plan([(a, e, h + 2), (b, e, h + 2), (b, 20, h + 4), (a, 20, h + 4)], GA.ZINC, (0, -0.1, 1))
     for x, y0, y1, k, sg in ((c0, -av, 7, h, -1), (c1, -av, 7, h, 1), (est[0], 0, 16, H_, -1), (ouest[1], 0, 16, H_, 1)): R.plan([(x, y0, 0), (x, y1, 0), (x, y1, k), (x, y0, k)], PIERRE, (sg, 0, 0))
-    for a, b in (est, ouest): FA.VT.miroir(D, a - 22, b + 22, 40.0, 0.55, 5.0 * (a < 0))   # T453 : de loin en près, les reflets des façades d'en face
+    # T453 : de loin en près, les reflets des façades d'en face. T731 : à l'est, le panneau dépassait du flanc de 15 m et barrait la rue d'Amsterdam ;
+    # il s'arrête 0,8 m avant le flanc et revient le long de lui jusqu'à la façade
+    FA.VT.miroir(D, ouest[0] - 22, ouest[1] + 22, 40.0, 0.55, 5.0)
+    (fx, fd), bord = v['flancs'][0], lambda d: est[1] - 0.8 + (fx - est[1]) * d / fd
+    FA.VT.miroir(D, est[0] - 22, bord(40.0), 40.0, 0.55, 5.0); FA.VT.retour(D, [(bord(d), d) for d in (40.0, 16.0, 6.0, 1.0)], 40.0, 0.55, 5.0)
     FA.VT.miroir(D, c0 - 6, c1 + 6, 17.5, 0.82, 2.0)
     for a, b in (((est[1], 0), v['flancs'][0]), (v['flancs'][1], (ouest[0], 0))):          # les longs côtés, sur les rues qui montent
         S = Repere(FA.P, *R.p(*a), R.rot + math.atan2(b[1] - a[1], b[0] - a[0])); F = Dessin(FA, S); L = math.dist(a, b); k = max(1, round(L / 6.0)); q, w = croisee(4)

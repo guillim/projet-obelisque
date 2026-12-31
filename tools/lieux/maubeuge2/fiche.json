@@ -2,7 +2,7 @@
   "//": "T654. Rue de Maubeuge, de la porte de `maubeuge1` (s 304) à celle de `maubeuge3` (s 678). Dessin dans le repère de la porte (y = le cap de `maubeuge1`, x vers le sud-est) ; la rue s'infléchit à droite de 6 puis 12 degrés.",
   "rang": 33,
   "paquet": {
-    "version": 9,
+    "version": 13,
     "constructeur": "croisee",
     "releve": {
       "bbox": [
@@ -58,6 +58,13 @@
           28.0,
           367.44,
           -11.57
+        ],
+        [
+          -7.782,
+          150.52,
+          -1.782,
+          153.89,
+          -20
         ]
       ],
       "bordures_depuis": [
@@ -281,6 +288,7 @@
         ]
       ],
       "profil": {
+        "mot_bus": true,
         "de": 8,
         "a": 362,
         "axe": [
@@ -359,39 +367,39 @@
       },
       "garees_lignes": [
         [
-          3.2,
+          3.06,
           28.5,
-          3.2,
+          3.06,
           19.7
         ],
         [
-          3.2,
+          3.06,
           43.5,
-          3.2,
+          3.06,
           35.5
         ],
         [
-          3.2,
+          3.06,
           60.5,
-          3.2,
+          3.06,
           50.5
         ],
         [
-          3.2,
+          3.06,
           76.5,
-          3.2,
+          3.06,
           67.5
         ],
         [
-          3.2,
+          3.06,
           92.5,
-          3.2,
+          3.06,
           83.5
         ],
         [
-          3.2,
+          3.06,
           113.3,
-          3.2,
+          3.06,
           99.5
         ],
         [
@@ -1608,7 +1616,7 @@
       ],
       "voisines_distinctes": "fronts",
       "variantes": true,
-      "rdc_sobre": true,
+      "rdc_sobre": "retours",
       "terrasses": 0,
       "recents": [
         [
@@ -1642,6 +1650,17 @@
         ]
       ],
       "pieces": [
+        {
+          "genre": "plaques",
+          "liste": [
+            [
+              18.84,
+              287.05,
+              -101.4,
+              "laiton"
+            ]
+          ]
+        },
         {
           "genre": "impasse",
           "autos": [
@@ -1772,6 +1791,7 @@
           400
         ]
       ],
+      "arceaux": 13,
       "traits_entiers": true,
       "voisin": [
         {
@@ -1828,6 +1848,13 @@
         7.1,
         110.075,
         -39.97
+      ],
+      [
+        952.486,
+        2055.761,
+        1.685,
+        3.0,
+        41.6
       ]
     ],
     "carte": {

@@ -13,10 +13,11 @@ const ctx2d = () => new Proxy({ createImageData: (w: number, h: number) => ({ wi
 (globalThis as unknown as Record<string, unknown>).document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: ctx2d, addEventListener() {} }) };
 
 import { buildFleet } from '../src/cars';
-import { suivreRelief } from '../src/jeu/relief';
+import { reliefDe, suivreRelief } from '../src/jeu/relief';
 import { camPente, memeHauteur, surPente } from '../src/jeu/assiette';
 import { DEFAULT_CAR, makeCar, stepCar } from '@shared/car';
-import { appui, DEMI_AUTO, hauteurPente, PENTES } from '@shared/pentes';
+import { appui, DEMI_AUTO, hauteurPente, PENTES, tangageVol, type Relief } from '@shared/pentes';
+import { car as carCfg, suivreVite } from '../src/tuning';
 import type { Pose } from '../src/people';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
 import { nomPaquet, ZONES } from '@shared/zones';
@@ -100,5 +101,32 @@ describe('pentes, côté jeu', () => {
       const attendu = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.3).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(r, 0.2, 1.9, 'ZYX')));
       expect(lu.angleTo(attendu)).toBeLessThan(0.002);
     }
+  });
+  it('un rebond de 1,5 m ne cabre pas la voiture ; un envol ordinaire garde le nez dans sa trajectoire (B1125)', () => {
+    const vol = (r: object): Relief => ({ z: 1, vz: 0, air: true, choc: 0, pente: 0, nb: 0, ...r });
+    for (const [vz, v] of [[4, 2], [8, 12], [-6, 18]]) expect(tangageVol(vol({ vz }), v, 0.7)).toBe(Math.atan2(vz, Math.max(4, v)));
+    // au vrai pas du jeu, en plein air : 5,4 m/s vers le haut, 2,8 m/s à plat
+    const tangage = (rebond: object): number[] => {
+      const s = makeCar(400, 400, 0.3), c = { s, px: 400, py: 400, pitch: 0, pose: { z: 1, p: 0, l: 0 } } as unknown as Parameters<typeof suivreRelief>[0], r = reliefDe(c), suite = [0];
+      Object.assign(r, vol({ vz: 5.4, ...rebond }));
+      s.vx = 2.8 * Math.cos(0.3); s.vy = 2.8 * Math.sin(0.3); s.vol = true;
+      for (let i = 0; i < 40 && r.air; i++) { suivreRelief(c, true); suite.push(c.pose.p); }
+      return suite;
+    };
+    const pire = (l: number[]): number => Math.max(...l.map(Math.abs)), pas = (l: number[]): number => Math.max(...l.slice(1).map((p, i) => Math.abs(p - l[i])));
+    const doux = tangage({ bx: 2.8 * Math.cos(0.3), by: 2.8 * Math.sin(0.3) }), raide = tangage({});
+    expect(doux.length).toBeGreaterThan(20); expect(pire(doux)).toBeLessThanOrEqual(0.2); expect(pas(doux)).toBeLessThan(0.02);
+    expect(pire(raide)).toBeGreaterThan(0.6); expect(pas(raide)).toBeGreaterThan(0.1);
+  });
+  it('la caméra suit la vitesse au volant telle quelle, et rattrape en douceur un arrêt net (B1125)', () => {
+    const s = makeCar(0, 60, 0), part = (): number => Math.min(1, Math.abs(s.vf) / carCfg.maxSpeed); let vue = 0, vite = 0;
+    for (let i = 0; i < 900; i++) {
+      stepCar(s, { steer: 0, throttle: i < 600 ? 1 : 0, brake: i < 600 ? 0 : 1, handbrake: false }, DEFAULT_CAR, 1 / 60);
+      s.x = 0; s.y = 60;
+      vue = suivreVite(vue, part(), 1 / 60); vite = Math.max(vite, vue); expect(Math.abs(vue - part())).toBeLessThan(0.02);
+    }
+    expect(vite).toBeGreaterThan(0.8);
+    let n = 0; for (vue = 1; vue > 0; n++) { const v = suivreVite(vue, 0, 1 / 60); expect(vue - v).toBeLessThanOrEqual(1 / 60 + 1e-9); vue = v; }
+    expect(n).toBeLessThanOrEqual(61);
   });
 });

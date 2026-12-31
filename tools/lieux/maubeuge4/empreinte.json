@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 6,
+  "version": 13,
   "constructeur": "chapelle",
   "releve": {
    "bbox": [
@@ -89,6 +89,14 @@
     [
      -9,
      -46
+    ],
+    [
+     35,
+     -35
+    ],
+    [
+     50,
+     -27
     ]
    ],
    "etages": [
@@ -300,22 +308,22 @@
      100.0
     ],
     [
-     -112.13,
-     355.14,
-     -50.46,
-     237.22
+     -112.0,
+     355.21,
+     -50.74,
+     237.07
     ],
     [
      -112.18,
      340.41,
-     -61.18,
-     242.91
+     -61.45,
+     242.77
     ],
     [
-     -46.78,
-     230.19,
-     -33.81,
-     205.38
+     -47.12,
+     230.01,
+     -34.22,
+     205.17
     ]
    ],
    "taxis": [
@@ -705,9 +713,10 @@
      "herisson"
     ]
    ],
-   "voisines_distinctes": true,
+   "voisines_distinctes": "fronts",
+   "variantes": true,
    "fronts_par_immeuble": true,
-   "rdc_sobre": true,
+   "rdc_sobre": "retours",
    "terrasses": 0,
    "repli": {
     "nom": "maubeuge3",
@@ -731,10 +740,16 @@
     ],
     "demi": true
    },
+   "ombre_voisin": [
+    [
+     -14,
+     -6
+    ]
+   ],
    "fronts_net": [
     [
      -180,
-     -7.0,
+     0.5,
      0.5,
      425
     ],
@@ -747,5 +762,5 @@
    ]
   }
  },
- "sha256": "f0646c9b91dbdf89350727c5e2a98ec6d8f419dfa94e64df265ae05d7fb942f6"
+ "sha256": "abe69f45a5d139172cbf31c19c19199207acc055339fbf1d3de8d408cfa3a13a"
 }

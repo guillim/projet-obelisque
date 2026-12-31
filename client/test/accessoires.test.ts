@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { inflateRaw } from '../src/blob';
 import { fichierPaquet } from './paquet-commite';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { GENRE_FOULE, GENRE_JOUEUR, PROFILE_COUNT } from '../src/people';
 import { B, NB } from '../src/personnages/squelette';
 import { grainePromeneur, graineTenue } from '../src/personnages/motifs';

@@ -3,7 +3,7 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 24, zone: {
   nom: "amsterdam",
-  version: 12,
+  version: 20,
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,
@@ -18,4 +18,5 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 24, zone: {
   parent: "havre",
   sansPlace: 0,
   repli: ["repli-sol", "repli-volumes", "repli-mur", "repli-mur-dos"],
+  pres: [{"cle": "singes", "version": 2, "x": -277.249, "y": 1575.344, "nx": -0.911403, "ny": -0.411515, "demi": 4.0, "metier": "boulangerie"}],
 } };

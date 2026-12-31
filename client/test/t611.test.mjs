@@ -3,8 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { fermerZone, ouvrirZone, STATICS } from '@shared/world';
-import { fixesPres } from '@shared/walker';
+import { fixesPres, fermerZone, ouvrirZone, STATICS } from '@shared/world';
 import { AIRES, BORNE_M } from '@shared/zones';
 import { AUCUN, lireGrimpe, makeGrimpe } from '@shared/escalade';
 import { banc, jusqua } from './lien-outils.mjs';

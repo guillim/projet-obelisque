@@ -16,6 +16,7 @@ import { mode } from './voiture';
 import { bloquer, effortSkis, enRepos, equip, peutPousser, presGelee, rythme, setEpaulee } from './noel';
 import { setFootYaw } from './etat';
 import { free } from '@shared/actor';
+import { t } from './langue';
 
 export const T = tir();
 let b = REPOS, coupure = 0, posture: Posture = 1, msg = '', sous = '', msgT = 0, battu = 0, tombe = -1, attente = false, cote: -1 | 1 = 1;   // cote : une série part de la gauche, la suivante de la droite
@@ -35,10 +36,10 @@ const impacts: { a: number; e: number; ok: boolean }[] = [];
 export const placer = (x: number, y: number, h: number) => { Object.assign(walker, { x, y, h, vx: 0, vy: 0 }); Object.assign(wPrev, { x, y, h }); setFootYaw(h); };
 /** Du menu, ou devant le pas de tir : l'entraînement commence, au stand. */
 export function sEntrainer(): void {
-  if (!debout() || T.on || course()) return; Object.assign(E, { on: true, tirs: 0, touches: 0 }); epauler(posture); dire('ENTRAÎNEMENT', 5, posture === 1 ? 'Pose le point noir dans l’anneau : vert, tu tires' : 'Glisse un pouce pour viser, puis TIRER');
+  if (!debout() || T.on || course()) return; Object.assign(E, { on: true, tirs: 0, touches: 0 }); epauler(posture); dire(t('entrainement'), 5, posture === 1 ? t('consigneCouche') : t('consigneDebout'));
 }
 export function changerPosture(): void { if (E.on && T.on) { posture = posture === 1 ? 2 : 1; epauler(posture); } }
-export function changerSouffle(): void { if (E.on) { E.souffle = !E.souffle; dire(E.souffle ? 'ESSOUFFLÉ' : 'AU CALME', 1.4); } }
+export function changerSouffle(): void { if (E.on) { E.souffle = !E.souffle; dire(E.souffle ? t('essouffle') : t('auCalme'), 1.4); } }
 export function abandonner(): void { if (T.on) baisser(); E.on = false; msgT = 0; bloquer(false); }
 export const enJoue = () => { if (peutTirer()) sEntrainer(); };
 /** Une série au stand du stade. */
@@ -53,7 +54,7 @@ let pouce = false; const REPOSE = { x: 0, y: 0 };
 let gele = false; export const geler = (on: boolean) => { gele = on; };
 function epauler(p: Posture): void {
   cote = cote < 0 ? 1 : -1; epaule(T, p, cote); impacts.length = 0; setEpaulee(true); coupure = 0; attente = false; petites(p === 1); look.dx = look.dy = 0; tombe = -1; for (let k = 0; k < 5; k++) cacher(k, false);
-  placer(POSTE.x, POSTE.y, Math.PI / 2); dire(p === 1 ? 'TIR COUCHÉ' : 'TIR DEBOUT', 2.2, p === 1 ? 'Petites cibles : le point noir au centre' : 'Grandes cibles : tout le disque noir');
+  placer(POSTE.x, POSTE.y, Math.PI / 2); dire(p === 1 ? t('tirCouche') : t('tirDebout'), 2.2, p === 1 ? t('petitesCibles') : t('grandesCibles'));
 }
 function baisser(): void { T.on = false; retour = null; attente = false; petites(false); setEpaulee(false); look.dx = look.dy = 0; }
 export function tirer(): void {
@@ -75,8 +76,8 @@ export function stepBiathlon(): void {
     const st = readStick(); if (Math.abs(st.x) + Math.abs(st.y) < 0.1) pouce = false;   // arrivé en poussant le stick : il ne vise qu'une fois relâché
     const s = pouce ? REPOSE : st, z = demi() / DEMI[2], k = 0.030 * DT * z, g = 0.00016 * z; viser(T, s.x * Math.abs(s.x) * k + look.dx * g, s.y * Math.abs(s.y) * k - look.dy * g, DT); look.dx = look.dy = 0; coupure = Math.min(1, coupure + DT * 3); if (attente && T.cd <= 0) tirer();
     battu += DT * b / 60; if (battu >= 1) { battu -= 1; coeur(0.35 + 0.65 * (b - 60) / 120); }
-    if (T.fin > 1.3 && E.on) { const m = manquees(T); epauler(posture); dire(m ? `${5 - m} / 5` : 'SANS-FAUTE !', 1.8, 'Les plaques se relèvent'); if (!m) ding(true); }
-    else if (T.fin > 1.3) { const m = manquees(T), f = retour; baisser(); dire(m === 0 ? 'SANS-FAUTE !' : m === 1 ? '1 MANQUÉE' : m + ' MANQUÉES'); if (m === 0) ding(true); f?.(m); }
+    if (T.fin > 1.3 && E.on) { const m = manquees(T); epauler(posture); dire(m ? `${5 - m} / 5` : t('sansFaute'), 1.8, t('plaques')); if (!m) ding(true); }
+    else if (T.fin > 1.3) { const m = manquees(T), f = retour; baisser(); dire(m === 0 ? t('sansFaute') : m === 1 ? t('uneManquee') : t('manquees', { n: m })); if (m === 0) ding(true); f?.(m); }
   }
 }
 export const duree = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
@@ -98,7 +99,7 @@ let points: HTMLElement[] = [], arc: SVGCircleElement | null = null, anneau: HTM
 function majAnneau(): void {
   if (!anneau || !arc) return; const on = peutPousser(); anneau.classList.toggle('on', on); if (!on) return;
   const r = rythme(); arc.style.strokeDashoffset = String(100 * (1 - r.s)); anneau.classList.toggle('juste', r.s >= r.juste); anneau.classList.toggle('bien', r.q === 1); anneau.classList.toggle('tot', r.q >= 0 && r.q < 1);
-  const t = r.q < 0 ? '' : r.q === 1 ? (r.serie > 2 ? `PARFAIT ×${r.serie}` : 'PARFAIT') : 'TROP TÔT', l = anneau.lastElementChild as HTMLElement; if (l.textContent !== t) l.textContent = t;
+  const juste = r.q < 0 ? '' : r.q === 1 ? (r.serie > 2 ? `${t('parfait')} ×${r.serie}` : t('parfait')) : t('tropTot'), l = anneau.lastElementChild as HTMLElement; if (l.textContent !== juste) l.textContent = juste;
 }
 
 // --- Affichage ---
@@ -115,11 +116,12 @@ export function hudBiathlon(): void {
 #biathlon .plaques{position:absolute;left:50%;top:calc(50% - 44vmin);transform:translate(-50%,-50%);display:none;gap:1.6vmin}#biathlon.vise .plaques{display:flex}#biathlon .plaques b{width:5.4vmin;height:5.4vmin;border-radius:50%;background:#0b0f17;border:.5vmin solid #f4f7fb;transition:background .15s}#biathlon.couche .plaques b{background:radial-gradient(circle,#0b0f17 36%,#f4f7fb 40%)}#biathlon .plaques b.ok,#biathlon.couche .plaques b.ok{background:#35d07a}
 #biathlon .bas{position:absolute;left:50%;top:calc(50% + 44vmin);transform:translate(-50%,-50%);display:none;font-size:15px;gap:14px;align-items:center;white-space:nowrap}#biathlon.vise .bas{display:flex}#biathlon .bas em{font-style:normal;color:#ff5a66}#biathlon .bas s{text-decoration:none;letter-spacing:3px}
 #biathlon .msg{position:absolute;left:0;right:0;top:27%;font-size:clamp(24px,8vmin,50px);letter-spacing:.06em;opacity:0;transition:opacity .2s}#biathlon .msg.on{opacity:1}#biathlon.vise .msg{top:14%;font-size:22px}#biathlon .msg small{display:block;font-size:15px;letter-spacing:.01em;margin-top:4px}
+body.stade #biathlon .msg{padding:0 calc(140px + var(--sr)) 0 calc(140px + var(--sl))}
 #biathlon:not(.vise) .impacts{display:none}#biathlon .impacts u{all:unset;position:absolute;left:50%;top:50%;width:1.7vmin;height:1.7vmin;border-radius:50%;background:#ff4a3a;border:.3vmin solid #fff;display:none}#biathlon .impacts u.ok{background:#35d07a}
 #anneau{position:fixed;right:calc(10px + var(--sr));bottom:calc(22px + var(--sb));width:120px;height:120px;pointer-events:none;z-index:5;display:none;color:#fff;font-weight:800}#anneau.on{display:block}#anneau svg{width:100%;height:100%;transform:rotate(-90deg)}#anneau circle{fill:none;stroke-width:5}#anneau .f{stroke:rgba(10,24,58,.5)}#anneau .z{stroke:rgba(53,208,122,.55);stroke-width:9}#anneau .p{stroke:#fff}#anneau.juste .p,#anneau.bien .p{stroke:#35f08a}#anneau.tot .p{stroke:#ff5a4a}#anneau b{position:absolute;left:50%;top:-20px;transform:translateX(-50%);white-space:nowrap;font-size:14px;text-shadow:0 1px 4px rgba(6,16,44,.8)}#anneau.bien b{color:#6dffab}#anneau.tot b{color:#ff9a8c}
 #tirer,#abandon,#posture,#souffle,#pousser{z-index:4}#gelee{position:fixed;left:50%;bottom:calc(122px + var(--sb));transform:translateX(-50%);font-size:13px;font-style:italic;color:rgba(255,255,255,.94);text-shadow:0 1px 5px rgba(0,0,0,.6);opacity:0;transition:opacity .35s;pointer-events:none;white-space:nowrap}#gelee.on{opacity:1}
 body.vise #crosshair,body.vise #punch,body.vise #kick,body.vise #take,body.vise #enter,body.vise #emote,body.vise #hug,body.vise #balloon,body.vise #batte,body.vise #glisser,body.vise #patins,body.vise #skis,body.vise #joyhint,body.vise #pousser{display:none!important}`;
-    document.head.append(st); hudE = document.createElement('div'); hudE.id = 'biathlon'; hudE.innerHTML = '<div class="oeil"><i></i><i></i><u></u></div><div class="plaques"><b></b><b></b><b></b><b></b><b></b></div><div class="bas"><em></em><s></s></div><div class="impacts"><u></u><u></u><u></u><u></u><u></u></div><div class="msg"></div><div id="gelee">Prise dans la glace : elle ne démarrera pas.</div>'; document.body.append(hudE); points = Array.from(hudE.querySelectorAll<HTMLElement>('.impacts u'));
+    document.head.append(st); hudE = document.createElement('div'); hudE.id = 'biathlon'; hudE.innerHTML = '<div class="oeil"><i></i><i></i><u></u></div><div class="plaques"><b></b><b></b><b></b><b></b><b></b></div><div class="bas"><em></em><s></s></div><div class="impacts"><u></u><u></u><u></u><u></u><u></u></div><div class="msg"></div><div id="gelee">' + t('gelee') + '</div>'; document.body.append(hudE); points = Array.from(hudE.querySelectorAll<HTMLElement>('.impacts u'));
     anneau = document.createElement('div'); anneau.id = 'anneau'; anneau.innerHTML = '<svg viewBox="0 0 120 120"><circle class="f" cx="60" cy="60" r="53"/><circle class="z" cx="60" cy="60" r="53" pathLength="100" stroke-dasharray="0 70 30 0"/><circle class="p" cx="60" cy="60" r="53" pathLength="100" stroke-dasharray="100"/></svg><b></b>'; document.body.append(anneau); arc = anneau.querySelector('.p');
   }
   hudE.classList.toggle('on', actif); hudE.classList.toggle('vise', T.on); hudE.classList.toggle('couche', T.on && T.p === 1); body.classList.toggle('vise', T.on); body.classList.toggle('ecole', E.on);

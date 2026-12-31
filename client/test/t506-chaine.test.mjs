@@ -25,7 +25,7 @@ describe('la cour du Louvre, entre trois portes', () => {
     for (let i = 0; i < 8; i++) await aller(s, [[x, y0], [x, y1]], v);
     expect(n.length, n.join(' ')).toBeLessThanOrEqual(3); expect(n.length).toBeGreaterThan(0);
   }, 60000);
-  it('vers le quai puis vers la rue, l\'attente à la barrière reste celle d\'avant (B882)', async () => {
+  it('vers le quai puis vers la rue, aucune attente à la barrière (B882)', async () => {
     const R = [];
     for (const retard of [0.3, 2]) for (const v of [3.2, SPRINT.v]) {
       const s = await dansLaCour('nord'); B.retard = retard; await aller(s, [[1092, 0]], v);
@@ -36,6 +36,6 @@ describe('la cour du Louvre, entre trois portes', () => {
       B.force = true; await rester(s, 0.1); B.force = false;
     }
     if (process.env.VOIR) writeFileSync(process.env.VOIR, R.join(' '));
-    R.forEach((a, i) => expect(a, `cas ${i} : ${R.join(' ')}`).toBeLessThanOrEqual(i === 4 ? 1.7 : 0.15));
+    R.forEach((a, i) => expect(a, `cas ${i} : ${R.join(' ')}`).toBeLessThanOrEqual(0.15));
   }, 120000);
 });

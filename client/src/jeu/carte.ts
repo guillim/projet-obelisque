@@ -10,6 +10,7 @@ import { driving, mode } from './voiture';
 import { remotes } from './reseau';
 import { REPERES } from './carte-data';
 import { cadrer, champLibre, coins, corps, decoder, ecarter, entre, FLECHE, lieux, ouvrir, PASTILLE, placer, ROND, serrer, SIGNES, surLieu, TEINTES, versAngle, versNord, type Choix, type Lieu, type Nom, type Pose, type Pt, type Vue } from './carte-plan';
+import { t } from './langue';
 
 const boite = el('carte'), toile = boite.querySelector('canvas')!, pions = el('pions'), bouton = el('plan'), ville = el('carteVille');
 const ENCRE = '#2a2233', PAPIER = '#fff6e2', DUREE = 480;
@@ -85,7 +86,7 @@ export const basculerCarte = (): void => { if (ouverte) fermerCarte(); else ouvr
 export const etatCarte = () => ({ ouverte, vue: { ...vue }, poses, ecran: (x: number, y: number) => ecran(versNord(x, y)) });
 
 const loin = () => (vol ? vol.b === tout : serrer(vue.k, pres.k, tout.k, serre));
-function dire(): void { const t = loin() ? 'LES LIEUX' : 'TOUT PARIS'; if (ville.textContent !== t) ville.textContent = t; }
+function dire(): void { const titre = loin() ? t('lieux') : t('toutParis'); if (ville.textContent !== titre) ville.textContent = titre; }
 // l'obélisque à l'écran, à la dernière image
 let ox = 0, oy = 0;
 const ecran = ([e, n]: Pt): Pt => [ox + e * vue.k, oy - n * vue.k];

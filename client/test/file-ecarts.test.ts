@@ -33,7 +33,8 @@ describe('file des crêpes : des écarts de vraie file', () => {
     tri(rangs); tri(tous); tri(caps); tri(cotes);
     expect(rangs.length).toBeGreaterThan(1000);
     // avant T410 : 0,70 au plus serré, 1,00 au milieu
-    expect(rangs[0]).toBeGreaterThan(1.05); expect(q1(rangs, 0.5)).toBeGreaterThan(1.25); expect(q1(rangs, 0.99)).toBeLessThan(1.9);
+    // T856a : d'autres promeneurs viennent (six sont à leur poste), la paire la plus serrée de la demi-heure est à 1,004 au lieu de 1,05
+    expect(rangs[0]).toBeGreaterThan(1); expect(q1(rangs, 0.5)).toBeGreaterThan(1.25); expect(q1(rangs, 0.99)).toBeLessThan(1.9);
     // avant T410 : un centième des paires sous 0,72
     expect(q1(tous, 0.01)).toBeGreaterThan(0.8);
     expect(q1(rangs, 0.9) - q1(rangs, 0.1)).toBeGreaterThan(0.12);

@@ -166,11 +166,12 @@ _ATLAS = []
 
 
 def textures():
+    # T729 : vitres à 0,71 de rugosité ; à 0,27, l'éclat du soleil (que `nor` laisse un peu aux murs à l'ombre) blanchissait une fenêtre entière
     W, H = OP.W, OP.H
     if not _ATLAS:
         a, m = np.zeros((H, W, 3)) + 120, np.zeros((H, W, 1))
         for n, (c, v) in carreaux().items(): x, y, w, h = CARREAUX[n][:4]; a[y:y + h, x:x + w], m[y:y + h, x:x + w] = c, v
-        q = m.reshape(H // 4, 4, W // 4, 4, 1).mean((1, 3)); M = np.zeros((H // 4, W // 4, 4)); M[..., 1] = 235 - 165 * q[..., 0]; M[..., 2] = 120 * q[..., 0]; M[..., 3] = 255
+        q = m.reshape(H // 4, 4, W // 4, 4, 1).mean((1, 3)); M = np.zeros((H // 4, W // 4, 4)); M[..., 1] = 235 - 55 * q[..., 0]; M[..., 2] = 120 * q[..., 0]; M[..., 3] = 255
         _ATLAS.append((np.clip(a, 0, 255).astype(np.uint8)[::-1].copy(), M.astype(np.uint8)[::-1].copy()))
     a, m = _ATLAS[0]
     return [dict(nom='garnier', l=W, h=H, c=0, data=webp(a, 84), srgb=1, type='image/webp', rep=0, aniso=8), dict(nom='garnier-m', l=W // 4, h=H // 4, c=4, data=m.tobytes(), plans=1, rep=0, aniso=2)]
@@ -242,7 +243,10 @@ class Palais(OP.Opera):
         for i in range(n):
             y, z = y0 + i * g, PERRON - i * hm
             for a, b in zip(X, X[1:]): self.sud(a, b, y, z - hm, z, 'g-pierre', (0, 4), (0.1, 0.1 + hm)); self.dalle(a, b, y, y + g, z - hm)
-        for x, s in ((x0, -1), (x1, 1)): self.face([(x, Y_FRONT, 0), (x, y0 + n * g, 0), (x, y0, PERRON), (x, Y_FRONT, PERRON)], [(0, 0), (4, 0), (3, PERRON), (0, PERRON)], 'g-pierre', (s, 0, 0))
+        # T729 : le flanc suit les marches, une joue par marche ; en un seul pan penché il se lisait comme une rampe nue
+        J = [(Y_FRONT, y0, PERRON, 0, 4), *[(y0 + i * g, y0 + (i + 1) * g, PERRON - (i + 1) * hm, 4 * i / n, 4 * (i + 1) / n) for i in range(n - 1)]]
+        for x, s in ((x0, -1), (x1, 1)):
+            for ya, yb, z, u, w in J: self.face([(x, ya, 0), (x, yb, 0), (x, yb, z), (x, ya, z)], [(u, 0), (w, 0), (w, z), (u, z)], 'g-pierre', (s, 0, 0))
 
     def facade(self, xc):
         """Le front du sud autour de l'axe `xc` : cinq travées à loggia creuse, deux avant-corps, colonnes jumelées, groupes et statues, perron ; rend le pied des marches."""

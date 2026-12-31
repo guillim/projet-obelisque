@@ -22,6 +22,8 @@ Entrée de la fiche `champs`. Repère du jeu : mètres, origine à l'obélisque,
 
 **Hauteurs.** Grand Palais [R] : murs 19 à 20 m, verrière 25 à 42, dôme jusqu'à 50. Dessiné : corniche à 19, verrière de 22 à 37, dôme de 38,5 à 50, lanterne à 55,4 [E].
 
+**Grand Palais, côté ouest** [photos Panoramax, T703] : angle nord-ouest en creux entre deux piliers, niche sous une table ; pan de 24,3 m à deux étages (baies cintrées, fenêtres presque carrées) entre pilastres ioniques géants ; pilier de 6,6 m à porte de service, cartouche et bloc d'attique. Cour : pilastres, baies cintrées et tables. Palais d'Antin (Palais de la Découverte, avenue Franklin-Roosevelt), 104,5 m : porche cintré au milieu, colonnes géantes jumelées, deux groupes sculptés sur le toit du flanc nord.
+
 **Colonnes du Grand Palais** [E] : ordre ionique, 12,2 m, socle de 4 m.
 
 ## Le Petit Palais d'après photos [P]

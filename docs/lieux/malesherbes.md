@@ -184,3 +184,9 @@ Relevé, teintes et commerces : `docs/details-malesherbes.md`. Plan des quatre l
 - **Parcouru aux commandes, paquets chargés** : trottoir sud-ouest, un arrêt contre une corbeille (-120 ; 538) ; trottoir nord-est, 0 arrêt ; en voiture vers Saint-Augustin à 54 km/h, 0 arrêt, 0 choc ; au retour, 9 chocs légers en faisant demi-tour sur la place Saint-Augustin, aucun sur le boulevard. 0 erreur de page. Après ces parcours, une boîte d'aire a encore bougé de 0,4 m au coin de y 101.
 
 **Non vérifié** : iPhone, temps d'image, suite de rendu, vitest entier, nuit ; Saint-Augustin → rue du Havre à pied (la rue du Havre a été mesurée en venant de la rue Tronchet).
+
+## T742 (29 déc.) : Paulo en haute définition (v13)
+Devanture du SO 444 sur le métier `boulangerie` (`devantures-hd.md`) ; recette dans `tools/lieux/malesherbes/pres.py`, à refaire par `lieu.py malesherbes --pres`. La coupe ajoute 4 triangles au paquet du lieu et 28 octets. **Mesuré** (`node test/lieu.mjs malesherbes`) : 1 843 944 octets (88 %), 1 376 841 téléchargés (86 %), 44 861 triangles au pire (75 %), **40 appels (100 %)**, textures 23,8 Mio (99 %). La devanture n'est pas dans ces chiffres : ses 3 appels et ses 5 987 triangles s'ajoutent à moins de 12 m.
+
+## T758 (29 déc. 2026) : paquet v15
+La devanture simple de Paulo est la photo de sa HD, faite par `lieu.py malesherbes --pres` : 1 839 668 octets, 13 triangles de moins ; `eglise` et `monuments` ont cédé des rangées que rien ne lit. Règle et écarts : `devantures-hd.md`.

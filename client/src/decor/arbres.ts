@@ -7,6 +7,7 @@ import { treeWood, tuftTexture, VENT, ventFeuillage } from '../saison';
 import { arbresLoin, CADRES_MASSIF, eventail, matriceMassif } from './arbres-loin';
 import { allures, poserAllure } from './allure';
 import { effacer } from './efface';
+import { partirAvec } from './ouvre';
 import { boisSousImage, cartes, couronne, JOUEUR, matFeuillage, piedFeuillage, VENT_ARBRES, VOUTE, voute, sansFeuilles } from './feuillage';
 import { EDGE_LAMPS, groundAt, SCENERY_LAMPS, WORLD } from '@shared/world';
 import { buildJardins } from '../sol-vie';
@@ -53,8 +54,8 @@ export function arbres(d: Decor): void {
     const N = trees.length, bc = new THREE.Color(), { opaque, carte, voute: voutMat, bois: boisMat } = matFeuillage();
     // T49 — le vent : couronnes et charpentières qui les portent ; sous 4,6 m le tronc ne bouge pas. Une seule horloge pour la place.
     ventFeuillage(boisMat, 't49-bois', 4.6, 8, VENT_ARBRES.houle, 0, 0, VENT_ARBRES.vite);
-    // T256 : un tronc entre la caméra et le joueur s'efface comme un fût (`efface.ts`), fourche comprise ; la voûte et l'image
-    // de sa couronne restent au-dessus. Sur le matériau du bois lui-même, proche et lointain : aucun programme de plus.
+    // T256 : un tronc entre la caméra et le joueur s'efface comme un fût (`efface.ts`), fourche comprise ; sa couronne s'ouvre
+    // quand elle passe devant lui (B874, `ouvre.ts`). Sur le matériau du bois lui-même, proche et lointain : aucun programme de plus.
     // T261 : nommé, le bois sert aux troncs du paquet d'une zone (cœur des bosquets des Tuileries, docs/domaines/zones.md)
     boisMat.name = 'bois-arbre';
     effacer(boisMat, EFFACE_TRONC[0], EFFACE_TRONC[1]);
@@ -69,6 +70,7 @@ export function arbres(d: Decor): void {
     const tons = TREES.map((t, i) => ALLURES[i].ton.map((v, k) => v * (0.75 + 0.25 * t.tint[k])));
     // T141 : au loin, une image d'arbre à la place du cœur et des touffes (`arbres-loin.ts`) ; `null` sous `?feuilles=0`
     const cl = arbresLoin(scene, loin[0], N), ton = new THREE.Color(); if (cl) boisSousImage(boisMat);
+    partirAvec(boisMat);   // B1051 : l'arbre part et revient entier
     // T250 : la voûte fixe des arbres voisins du joueur (dessous et bas des flancs), avec le bois détaillé ; au-delà, le tronc seul
     const vout = cl ? mk(voute(), voutMat, 't250-voute') : null, voisin = new Uint8Array(N);
     const at = { x: 1e9, y: 1e9 }, proche = new Uint8Array(N); let masque = 0;

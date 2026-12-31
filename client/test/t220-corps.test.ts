@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { WORLD } from '@shared/world';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { crowdMat, ombreRecue } from '../src/personnages/materiaux';
 
 let b: Banc;

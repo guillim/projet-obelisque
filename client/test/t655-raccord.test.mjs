@@ -81,7 +81,9 @@ describe('T655 : raccord de maubeuge2 et de maubeuge3', () => {
   it('B1013 : avant la porte de maubeuge4, les deux rangs garés de maubeuge3 laissent plus de 4,7 m de file libre', () => {
     const c = [...ZONES, ...HORS_JEU].find(z => z.nom === 'maubeuge4'), rang = M.vie.garees.map(g => [(g[0] - c.x) * c.nx + (g[1] - c.y) * c.ny, (g[0] - c.x) * c.ny - (g[1] - c.y) * c.nx]).filter(q => q[0] > -40 && q[0] < 0);
     const gauche = rang.filter(q => q[1] < 0).map(q => q[1]), droite = rang.filter(q => q[1] > 0).map(q => q[1]);
-    expect(gauche.length).toBeGreaterThanOrEqual(3); expect(droite.length).toBeGreaterThanOrEqual(3);
+    // T710 : deux à gauche au lieu de quatre. (1347.6 ; 2546.8) mordait de 0,66 m sur l'avancée de trottoir ; (1344.8 ; 2539.8) ne mordait pas, elle est partie
+    // avec le bout de la rangée, coupée à cet endroit
+    expect(gauche.length).toBeGreaterThanOrEqual(2); expect(droite.length).toBeGreaterThanOrEqual(3);
     // d'axe en axe : 5,3 m avant (3,5 m de file pour des voitures de 1,8 m), 6,7 m maintenant (4,9 m de file)
     expect(Math.min(...droite) - Math.max(...gauche)).toBeGreaterThan(6.5);
   });

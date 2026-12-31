@@ -36,6 +36,9 @@ export function noterImage(now: number, enJeu: boolean): void {
   prec = now;
   while (images.length && now - images[0][0] > GARDE_S * 1000) images.shift();
 }
+// T753 : la dernière téléportation ratée, avec sa raison technique (jeu/teleport.ts)
+let sautRate = '';
+export function noterSaut(t: string): void { sautRate = t.slice(0, 200); }
 const changements: string[] = [];
 let dernierHd = '';
 export function noterFinesseChange(now: number, r: number, raison: string): void {
@@ -106,6 +109,7 @@ export function rapport(): string {
     `personnes proches : ${pp.etat}${pp.raison ? ` (${pp.raison})` : ''}, ${pp.modeles.join('+') || 'aucun modèle posé'}`,
     `ombre dynamique ${ombre ? 'oui' : 'coupée'}, foule ${crowdShown}, spectateurs ${specShown}, ambiance ${ambShown}`,
     ligneZones(),
+    ...(sautRate ? [sautRate] : []),
     `chargement : page lue ${t(nav?.domContentLoadedEventEnd)}, jeu monté ${t(marque('obelisque:fin'))}, préchauffage ${t(chauffe?.ms)}, prêt ${t(marque('obelisque:pret'))}`,
     ...lignesChargement(durees(), annonces, marque('obelisque:pret'), rallonge),
     ligneDepart(),

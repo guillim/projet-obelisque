@@ -12,6 +12,7 @@ import champs_bords as CB
 import facades as FC
 import fiches
 import grand_palais as GP
+import grand_palais_ouest as GO
 import jardins_champs as JC
 import marcheur as MA
 import oeuvres_champs as OC
@@ -210,6 +211,7 @@ class Champs(B.Brouillon):
 
     def immeubles_parc(self):
         self.PF = Volumes()                                                      # détails du Petit Palais : leur propre maillage, à portée
+        self.PO = Volumes()                                                      # T703 : côté ouest du Grand Palais, de même
         for q in self.st.get('pieces', []): getattr(self, 'p_' + q['piece'])(q)
         tous = self.p.immeubles; palais = [next(i for i, (c, _) in enumerate(tous) if dedans(c, *q[3])) for q in PALAIS]
         # sans la tourelle de l'angle nord-est du Grand Palais (3 m) : ses redents gardaient une poche où l'on butait sur rien
@@ -252,6 +254,7 @@ class Champs(B.Brouillon):
     def _flancs(self, c, a, b, h):
         """Le reste du tour d'un palais : murs percés d'une haute baie par travée, corniche, toit plat."""
         c = self._net(c)
+        def coin(v): i = c.index(v); (ax, ay), (bx, by), (dx, dy) = c[i - 1], v, c[(i + 1) % len(c)]; return math.tan(math.remainder(math.atan2(dy - by, dx - bx) - math.atan2(by - ay, bx - ax), math.tau) / 2)
         for p, q in zip(c, c[1:] + c[:1]):
             L = math.dist(p, q); m = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
             if L < 0.5 or self._avance(m, a, b) > (-3.2 if h < 16 else -2.5): continue      # les ailes du Petit Palais sont en retrait de 2,7 m : le mur du tour les cachait
@@ -260,6 +263,7 @@ class Champs(B.Brouillon):
             if vu: PA.mur(R, 0, L, 0, h - 1.4, 0.0, [((i + 0.5) * L / n, 2.2, 3.4, h - 5.0, True) for i in range(n)], 0.4, CB.FOND if n_[1] > 0.3 else PA.PIERRE, nb=4); R.bloc(-0.3, -0.5, L + 0.3, 0.5, h - 1.4, h, PA.CLAIRE, 'hbnoe')
             if vu and n and n_[1] > 0.3: CB.travees(R, L, n, h)
             if not vu and h > 16: CB.pan_nu(R, L, h, CB.FOND if n_[1] > 0.3 else PA.PIERRE)      # T687 : le tour du Grand Palais est fermé, vu aussi du Rond-Point
+            if h > 16: GO.habiller(Repere(self.PO, *q, R.rot), p, q, L, h, coin)      # T703
             R.solide(L / 2, -0.4, L / 2, 0.45, 'zone-pavillon', h)
         for t in oreilles(c): self.T.plan([(*c[i], h - 0.4) for i in t], (142, 148, 150), (0, 0, 1))
 
@@ -283,10 +287,12 @@ class Champs(B.Brouillon):
         F = ReliefRenvoi(self.O, (1, 1, 1), FC.RENVOI, 0.4); RA.barriere_large(Repere(F, x - 0.45, y, math.pi / 2), y, g, y0, y1); mailles.append(dict(nom='porte-rondpoint', mat='vcFlat', m=F, plans=1))
         poses = [(px, py, 180 + a, q) for px, q in ((x + 4, 4 * self.PIXELS), (x + 30, self.PIXELS), (x + 90, self.PIXELS), (x + 200, self.PIXELS)) for py in (y - 30, y - 8, y + 8, y + 30) for a in (-22, 0, 22)]
         n = VL.poser(mailles, textures, mats, 'rondpoint', 'loin-rondpoint', poses, k=4, sans=('rondpoint-peinture', 'rondpoint-eau', 'rondpoint-jet', 'rondpoint-boutiques-verre'), zone=(x - 870, -245, x + 6, 210), sol=(x - 410, x), k_sol=8,
-                     modeles=[('platane-loin', 'platanes')], en='z-mur', a_part=('z-mur-dos',), au_dela={'loin-elysees-mur': 'z-mur', 'loin-elysees-mur-dos': 'z-mur-dos'}, uni={'z-boutique-ombre': VL._point(VL.V.Paquet('rondpoint'), 'z-mur', (58, 54, 50))})
+                     modeles=[('platane-loin', 'platanes')], en='z-mur', a_part=('z-mur-dos',), au_dela={'loin-elysees-mur': 'z-mur', 'loin-elysees-mur-dos': 'z-mur-dos'}, uni={'z-boutique-ombre': VL._point(VL.V.Paquet('rondpoint'), 'z-mur', (58, 54, 50))},
+                     fins=[(-1006, -69, 14, 1)])                                 # T701b : au bout de l'avenue, le mur que les feuilles des rideaux font compter pour caché (T689)
         n += _fronts_lointains(mailles, x - 240)
         # le sol de là-bas sans ses bordures de pelouse (des bandes 2 cm plus haut, sur la feuille qui continue dessous) : à cette finesse elles ne montrent rien
-        m = next(e['m'] for e in mailles if e['nom'] == 'loin-rondpoint-sol'); P = np.asarray(m.a['position'], float).reshape(-1, 3); idx = np.asarray(m.idx).reshape(-1, 3); g = idx[P[idx][:, :, 1].max(1) < P[:, 1].min() + 0.01]
+        # T701b : la feuille est à 0 ; prise au point le plus bas, les bandes de T688 (3 cm dessous) la faisaient ôter : la porte fermée, on voyait le ciel à la place du sol
+        m = next(e['m'] for e in mailles if e['nom'] == 'loin-rondpoint-sol'); P = np.asarray(m.a['position'], float).reshape(-1, 3); idx = np.asarray(m.idx).reshape(-1, 3); g = idx[P[idx][:, :, 1].max(1) < max(0.0, P[:, 1].min()) + 0.01]
         s, inv = np.unique(g, return_inverse=True); nv = m.n(); m.a = {k: np.asarray(v, float).reshape(nv, -1)[s].reshape(-1).tolist() for k, v in m.a.items()}; m.idx = [int(i) for i in inv.reshape(-1)]
         for t in textures:                                                       # même pas de 4 niveaux que la feuille d'ici
             if t['nom'] in ('loin-rondpoint-sol', 'loin-rondpoint-sol-c'): t['data'] = t['data'].translate(bytes(min(255, (v + 2) // 4 * 4) for v in range(256)))
@@ -308,7 +314,7 @@ class Champs(B.Brouillon):
             K = {e['nom']: e for e in mailles}; assert K[a]['mat'] == K[b]['mat'] and K[a].get('portee') == K[b].get('portee'), (a, b); B.VS.joindre(K[b]['m'], K[a]['m']); mailles.remove(K[a])
         for e in mailles:
             if e['nom'].startswith(self.nom + '-mobilier'): _au_pas(e['m'], self.PAS_MOBILIER)
-        mailles.append(dict(nom='champs-palais-fin', mat='vcFlatP', m=self.PF, portee=230)); copies.append(dict(nom='houppiers', modele='arbre-loin', poses=self.poses['houppier']))
+        mailles.append(dict(nom='champs-palais-fin', mat='vcFlatP', m=self.PF, portee=230)); _au_pas(self.PO, GO.PAS); mailles.append(dict(nom='champs-palais-ouest', mat='vcFlatP', m=self.PO, portee=GO.PORTEE)); copies.append(dict(nom='houppiers', modele='arbre-loin', poses=self.poses['houppier']))
         if not any(m['nom'] == 'z-statue' for m in mats): mats.append(dict(nom='z-statue', base='bois-arbre', tex={'uEcorce': 'grain'})); textures.append(dict(nom='grain', l=256, h=256, c=1, data=ST.grain(), rep=1, aniso=2))
         for k, fab in getattr(self, 'bronzes', {}).items(): mailles.append(modele('b-' + k, 'z-statue', lambda m, fab=fab: SC.bronze(m, fab))); copies.append(dict(nom='i-b-' + k, modele='b-' + k, mat='z-statue', niveaux=[['', 110.0]], poses=self.poses['b-' + k]))
         for k, fab, seuil, portee, pose in getattr(self, 'oeuvres', []): mailles += [fab('o-' + k, 1), fab('o-' + k + '-loin', 0)]; copies.append(dict(nom='i-o-' + k, modele='o-' + k, mat='vcMetal', niveaux=[['o-' + k + '-loin', seuil], ['', portee]], poses=pose))

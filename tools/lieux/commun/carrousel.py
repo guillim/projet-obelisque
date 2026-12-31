@@ -11,7 +11,9 @@ from PIL import Image, ImageDraw, ImageFilter
 
 import ailes_carrousel as AI
 import arc_carrousel as ARC
+import evocations as EVO
 import statues_carrousel as STA
+import voisin as VOI
 import vue_lointaine as VL
 import zones_tuileries_feuil as FE
 import zones_tuileries_statues as ST
@@ -35,10 +37,18 @@ AIRE = [(587.0, -13.5, 596.0, 13.5), (593.0, Y_SUD, 785.4, Y_NORD), (782.0, -14.
 FOSSES = [(803.4, 84.4, 816.6, 164.0), (804.6, -180.0, 817.6, -80.6)]          # avenue en tranchée, sous la terrasse
 P_ARC = 62.0
 GORGE, X_LOUVRE, Y_LOUVRE = 13.5, 1000.0, 3.0          # demi-largeur des portes ; milieu de celle de `louvre`
-BANDES = {'lisiere': (0, 352, 20.0), 'plafond': (352, 192, 21.0), 'mur': (544, 256, 12.0), 'haie': (800, 64, 12.0), 'fleurs': (864, 64, 9.0), 'arceaux': (928, 32, 10.0), 'grille': (960, 64, 4.0), 'ailes': (1024, 256, 1024.0)}
-H_AT = 1280
+BANDES = {'lisiere': (0, 352, 20.0), 'plafond': (352, 192, 21.0), 'mur': (544, 256, 12.0), 'haie': (800, 64, 12.0), 'fleurs': (864, 64, 9.0), 'arceaux': (928, 32, 10.0), 'ailes': (960, 256, 1024.0)}
+H_AT = 1216
 SEL = 1
+X_LOUVRE_SOL = 979.06                                 # le dallage de `louvre` s'avance jusque-là par-dessus le sol d'ici
 MARCHE, ECHIFFRE = (222, 212, 188), (198, 188, 164)
+
+
+def _dalles_louvre(d):
+    """Le dallage de `louvre` s'avance de 24 m sur l'aire d'ici, 10 cm plus haut : coupé à la porte (v4), il prenait la place du sable en s'ouvrant. Là où on
+    marche il est à 2 cm du sable (les pieds n'y entrent pas), puis il monte à sa hauteur avant la fin du sol d'ici."""
+    a, b = trancher(d['m'], 'x', X_LOUVRE); b, c = trancher(b, 'x', X_FIN); d['m'] = Maille(a.attrs, a.fixes); [VOI.joindre(d['m'], q) for q in (a, b, c)]; p = d['m'].a['position']
+    for i in range(0, len(p), 3): t = min(1.0, max(0.0, (p[i] - X_LOUVRE) / (X_FIN - X_LOUVRE))); p[i + 1] = 0.02 + (p[i + 1] - 0.02) * t
 
 
 def geo(e): return e.get('s') or e.get('l') or [e['p']]
@@ -57,7 +67,7 @@ def _grille(l, h):
 
 
 def atlas(qualite=52):
-    a = np.zeros((H_AT, 1024, 4)); f = dict(lisiere=FE._lisiere, plafond=FE._plafond, mur=FE._mur, haie=FE._haie, fleurs=FE._fleurs, arceaux=FE._arceaux, grille=_grille, ailes=AI.peindre)
+    a = np.zeros((H_AT, 1024, 4)); f = dict(lisiere=FE._lisiere, plafond=FE._plafond, mur=FE._mur, haie=FE._haie, fleurs=FE._fleurs, arceaux=FE._arceaux, ailes=AI.peindre)
     for n, (y0, h, _) in BANDES.items():
         b = np.array(f[n](1024, h)); vide = b[..., 3] < 8
         if vide.any(): b[vide, :3] = b[~vide][:, :3].mean(0)
@@ -163,7 +173,8 @@ def construire(nom, fiche):
         solides.append(s)
     en_jeu = lambda x, y, m=0.0: any(a + m <= x <= c - m and b + m <= y <= e - m for a, b, c, e in AIRE)
     en_zone = lambda x, y: X_DEB < x < X_FIN and -166 < y < 170
-    T, F, G = Volumes(), Volumes(rv=(1.75, 1.6, 1.35)), FE.Feuillage()
+    from rivoli import H_FER, Fer, feuille_fer                                                 # ici : `rivoli` lit `_grille` dans ce module
+    T, F, G, fer = Volumes(), Volumes(rv=(1.75, 1.6, 1.35)), FE.Feuillage(), Fer()
     AI.occulteurs(O); ARC.occulteurs(O); O.boite(X_DEB, Y_SUD - 26, 797, Y_SUD - 0.6, 0, 4.3)
     AI.construire(T, G); arc_s, arc_o = ARC.construire(O); ARC.solides(solide); sol = Maille({'position': 3, 'normal': 3, 'uv': 2})
 
@@ -176,8 +187,10 @@ def construire(nom, fiche):
     T.bloc(X_DEB, Y_NORD + 0.3, 787.0, Y_NORD + 0.75, 0, 0.5, PIERRE, 'hs'); G.haie_haute((X_DEB, Y_NORD + 0.9), (787.0, Y_NORD + 0.9), 3.4)
     for y0, y1 in ((-130.0, -Y_PERRON - 0.6), (Y_PERRON + 0.6, Y_NORD)):               # mur de haie de la terrasse
         G.haie((MUR_X, y0), (MUR_X, y1), 0.55, 1.9); solide(MUR_X, (y0 + y1) / 2, 0.55, (y1 - y0) / 2, 'zone-haie', 1.9)
+    # B1039 : le fer sur `grille-fer` (mélangée), la feuille de la rue de Rivoli ; coupé à mi-opacité, un barreau de 2 cm se cassait en tirets dès 6 m
+    def rail(a, b, z0, z1): L = math.dist(a, b); fer.cloture(a, b, z0, z1, ((b[1] - a[1]) / L, (a[0] - b[0]) / L), dos=True)
     def grille(a, b, h, z=0.0, porte=None):
-        L = math.dist(a, b); k = [0.95, 0.97, 0.95]; G.bande(a, b, z, z + h, 'grille', k, u0=0.0, dos=[v * 0.8 for v in k]); solide((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, L / 2, 0.06, 'zone-grille', h, (b[0] - a[0]) / L, (b[1] - a[1]) / L)
+        L = math.dist(a, b); rail(a, b, z, z + h); solide((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, L / 2, 0.06, 'zone-grille', h, (b[0] - a[0]) / L, (b[1] - a[1]) / L)
     for s in (-1, 1):                                                                    # grille du bout du jardin, son portail ouvert sur l'axe
         grille((GRILLE_X, s * 4.2), (GRILLE_X, s * 23.4), 2.4); grille((GRILLE_X, s * 23.4), (MUR_X - 0.5, s * 23.4), 2.4); grille((GRILLE_X, s * 4.2), (GRILLE_X + 3.6, s * 4.5), 2.4)
         for y in (4.2, 23.4): T.bloc(GRILLE_X - 0.35, s * y - 0.35, GRILLE_X + 0.35, s * y + 0.35, 0, 2.7, PIERRE_B, 'snoe'); T.bloc(GRILLE_X - 0.45, s * y - 0.45, GRILLE_X + 0.45, s * y + 0.45, 2.7, 2.95, PIERRE_B, 'hbsnoe', 1.04); solide(GRILLE_X, s * y, 0.35, 0.35, 'zone-pile', 2.9)
@@ -189,12 +202,12 @@ def construire(nom, fiche):
         y0, y1 = max(y0, -112.6), min(y1, 131.0); q = [(x0 - 0.25, y0), (x1 + 0.25, y0), (x1 + 0.25, y1), (x0 - 0.25, y1)]
         for a, b in zip(q, q[1:] + q[:1]):
             if abs(a[1]) > 111 and abs(b[1]) > 111: continue
-            L = math.dist(a, b); G.bande(a, b, 0.25, 1.35, 'grille', [0.9] * 3, dos=[0.75] * 3); T.bloc(min(a[0], b[0]) - 0.15, min(a[1], b[1]) - 0.15, max(a[0], b[0]) + 0.15, max(a[1], b[1]) + 0.15, 0, 0.25, PIERRE_B, 'hsnoe')
+            rail(a, b, 0.25, 1.35); T.bloc(min(a[0], b[0]) - 0.15, min(a[1], b[1]) - 0.15, max(a[0], b[0]) + 0.15, max(a[1], b[1]) + 0.15, 0, 0.25, PIERRE_B, 'hsnoe')
         solide((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 + 0.4, (y1 - y0) / 2 + 0.15, 'zone-fosse', 1.35)
     # garde-corps au pied des façades : le bord de l'aire
-    def garde(a, b): T.bloc(min(a[0], b[0]), a[1] - 0.12, max(a[0], b[0]), a[1] + 0.12, 0, 0.3, PIERRE_B, 'hsn'); G.bande(a, b, 0.3, 1.3, 'grille', [0.9] * 3, dos=[0.75] * 3)
+    def garde(a, b): T.bloc(min(a[0], b[0]), a[1] - 0.12, max(a[0], b[0]), a[1] + 0.12, 0, 0.3, PIERRE_B, 'hsn'); rail(a, b, 0.3, 1.3)
     garde((817, 130.7), (1000, 130.7)); garde((787, 130.7), (803, 130.7)); garde((787, -112.5), (804, -112.5)); garde((818, -112.5), (872, -112.5)); garde((872, -112.5), (936.5, -112.5)); garde((936.5, -98.5), (1000.4, -98.5))
-    T.bloc(936.4, -112.6, 936.65, -98.4, 0, 0.3, PIERRE_B, 'hoe'); G.bande((936.5, -112.5), (936.5, -98.5), 0.3, 1.3, 'grille', [0.9] * 3, dos=[0.75] * 3)
+    T.bloc(936.4, -112.6, 936.65, -98.4, 0, 0.3, PIERRE_B, 'hoe'); rail((936.5, -112.5), (936.5, -98.5), 0.3, 1.3)
 
     # bout du lieu : la lisse basse verte du bout du jardin, ouverte devant la place du Carrousel (T499) ; la porte y a sa barrière
     def lisse(m, x, y0, y1):
@@ -252,7 +265,7 @@ def construire(nom, fiche):
         pris.append((x, y, ray)); solide(x, y, *(boite or (ray, ray)), tag, z)
         if ombre: ombres_obj.append(('b', x, y) + tuple(ombre))
         if genre: mobilier.append([genre, round(x, 2), round(y, 2), round(rot, 2)] + ([note] if note else []))
-    statues = STA.cuire(T, F)                                                             # vraies œuvres et figures modelées, sur leurs socles
+    statues = STA.cuire(T, F) + EVO.cuire(T)                                              # vraies œuvres et figures modelées, sur leurs socles ; les deux évocations (B876)
     for n_, x, y, a, z0, hl, ht, haut in statues:
         pris.append((x, y, max(hl, ht))); solide(x, y, hl, ht, 'zone-statue', round(haut, 1), math.cos(a), math.sin(a)); mobilier.append(['statue', round(x, 2), round(y, 2), round(a, 2), n_])
         ca, sa = abs(math.cos(a)), abs(math.sin(a)); w = (hl * ca + ht * sa, hl * sa + ht * ca); ombres_obj += [('b', x, y, w[0], w[1], z0, 0.85), ('b', x, y, w[0] * 0.6, w[1] * 0.6, haut, 0.8)]
@@ -366,20 +379,17 @@ def construire(nom, fiche):
     # les barrières des deux portes, contre l'aire d'ici : la même lisse, qui s'enfonce quand le voisin est prêt
     porte, porte_l = Volumes(rv=F.rv), Volumes(rv=F.rv); lisse(porte, 586.54, -GORGE, GORGE); lisse(porte_l, X_LOUVRE + 0.4, Y_LOUVRE - GORGE, Y_LOUVRE + GORGE)
 
-    # ------------------------------------------------------------------ rangement : blocs coupés en x, pour que ce qui est derrière la caméra sorte du champ
-    def blocs(nom_, mat, m, xs, **k):
-        r_ = []; reste = m
-        for x in xs: a, reste = FE.couper(reste, x); r_.append(a)
-        return [dict(nom=nom_ + '-%d' % i, mat=mat, m=q, **k) for i, q in enumerate(r_ + [reste]) if q.tri()]
-    mailles = [dict(nom='carrousel-sol', mat='z-sol', m=sol, ombre=1), dict(nom='carrousel-pierre', mat='vcFlatP', m=T), dict(nom='carrousel-mobilier', mat='vcFlat', m=F), dict(nom='porte', mat='vcFlat', m=porte), dict(nom='porte-louvre', mat='vcFlat', m=porte_l), dict(nom='carrousel-eau', mat='z-eau', m=EA.eau), *blocs('carrousel-feuillage', 'z-ajoure', G, (800.0,)),
+    # ------------------------------------------------------------------ rangement (feuillages en un appel : l'appel gagné va au fer, le lieu est aux 40)
+    mailles = [dict(nom='carrousel-sol', mat='z-sol', m=sol, ombre=1), dict(nom='carrousel-pierre', mat='vcFlatP', m=T), dict(nom='carrousel-mobilier', mat='vcFlat', m=F), dict(nom='porte', mat='vcFlat', m=porte), dict(nom='porte-louvre', mat='vcFlat', m=porte_l), dict(nom='carrousel-eau', mat='z-eau', m=EA.eau), dict(nom='carrousel-feuillage', mat='z-ajoure', m=G), dict(nom='carrousel-grille', mat='z-fer', m=fer),
                dict(nom='carrousel-jet', mat='nappe-eau', m=EA.jet, ordre=1), dict(nom='carrousel-arc', mat='z-arc', m=arc_s), dict(nom='carrousel-arc-dos', mat='z-arc-dos', m=arc_o)] + modeles
     for i, n in enumerate(('oeuvres-arc', 'oeuvres-arc-loin')): mailles.append(dict(nom=n, mat='z-statue', m=ARC.oeuvres(i), modele=True))
     inst.append(dict(nom='i-oeuvres-arc', modele='oeuvres-arc', mat='z-statue', poses=[ARC.CENTRE[0], ARC.Z_BAS, -ARC.CENTRE[1], 0.0, ARC.ECH], niveaux=[['oeuvres-arc-loin', P_ARC]]))
     for n_, (x, y, cap, _, _, z0) in STA.OEUVRES.items():
         mailles.append(dict(nom='fig-' + n_, mat='z-statue', m=STA.modele_fin(n_), modele=True)); inst.append(dict(nom='i-fig-' + n_, modele='fig-' + n_, mat='z-statue', poses=[x, z0, -y, math.radians(cap), STA.echelle(n_)], niveaux=[['', STA.PORTEE]]))
+    M_, i_ = EVO.foule(); mailles += M_; inst.append(i_)
     for n in ('tronc', 'chaise', 'candelabre'):
         if poses[n]: inst.append(dict(nom='i-' + n, modele=n, mat=next(m['mat'] for m in modeles if m['nom'] == n), poses=poses[n], niveaux=NIVEAUX.get(n), tons=[0.85, 1.6] if n == 'tronc' else None))
-    PAS, FIN = {'position': 512, 'normal': 128, 'uv': 8192, 'color': 256, 'aFen': 1}, {'position': 64, 'normal': 128, 'uv': 2048, 'color': 64}; FIG = {'position': 256, 'normal': 32, 'color': 64}
+    PAS, FIN = {'position': 512, 'normal': 128, 'uv': 8192, 'color': 256, 'aFen': 1}, {'position': 64, 'normal': 128, 'uv': 2048, 'color': 64}; FIG = {'position': 128, 'normal': 32, 'color': 64}
     for e in mailles:
         e['plans'] = 1; pf = FIN if e['mat'] == 'z-ajoure' else FIG if e['mat'] == 'z-statue' else PAS
         for n_, v in e['m'].a.items(): e['m'].a[n_] = (np.round(np.asarray(v) * pf[n_]) / pf[n_]).tolist()
@@ -387,14 +397,15 @@ def construire(nom, fiche):
     for m in (arc_s, arc_o): m.a['position'][1::3] = [max(v, STA.PIED) for v in m.a['position'][1::3]]
     for i in inst: i['poses'] = (np.round(np.asarray(i['poses']) * 256) / 256).tolist()
     textures = [dict(nom='sol', l=Fe.W, h=Fe.H, c=2, data=plein.tobytes(), plans=1, rep=1, aniso=8), dict(nom='sol-c', l=Fe.W // 2, h=Fe.H // 2, c=2, data=demi.tobytes(), plans=1, rep=1, aniso=4), dict(nom='sol-m', l=Fe.W // 4, h=Fe.H // 4, c=4, data=masq.tobytes(), plans=1, rep=1, aniso=1),
-                dict(nom='atlas', l=1024, h=H_AT, c=0, data=atlas(), rep=1, aniso=4, srgb=1, type='image/webp'), dict(nom='grain', l=256, h=256, c=1, data=ST.grain(), rep=1, aniso=2)] + ARC.textures()
-    mats = [dict(nom='z-statue', base='bois-arbre', tex={'uEcorce': 'grain'}), dict(nom='z-ajoure', base='ajoure', tex={'map': 'atlas'}), dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=SEL), dict(nom='z-eau', base='eau-bassin', tex={}, coul=[round(v, 4) for v in lin((70, 92, 78))], opac=0.38)] + ARC.mats()
+                dict(nom='atlas', l=1024, h=H_AT, c=0, data=atlas(), rep=1, aniso=4, srgb=1, type='image/webp'), dict(nom='fer', l=1024, h=H_FER, c=4, data=feuille_fer(), rep=1, aniso=4, srgb=1), dict(nom='grain', l=256, h=256, c=1, data=ST.grain(), rep=1, aniso=2)] + ARC.textures()
+    mats = [dict(nom='z-statue', base='bois-arbre', tex={'uEcorce': 'grain'}), dict(nom='z-ajoure', base='ajoure', tex={'map': 'atlas'}), dict(nom='z-fer', base='grille-fer', tex={'map': 'fer'}), dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=SEL), dict(nom='z-eau', base='eau-bassin', tex={}, coul=[round(v, 4) for v in lin((70, 92, 78))], opac=0.38)] + ARC.mats()
     # l'axe vers la place : la ville et le jardin de loin sont ceux de la place (`horizon` de la fiche) ; ici l'obélisque, trop lourd là-bas, et ce qui faisait un saut
     # quand le vrai jardin part, à 180 m de sa porte (T505) : ses bosquets taillés, ses arbres de l'est, la grande roue et le grand huit
     R = VL.foire(VL.obelisque()); B = VL.jardin([(x, y, 180 + c, 14) for x in (768, 800, 880) for y in (-60, 0, 60) for c in (-25, 0, 25)], BANDES, H_AT, R)
     mailles += [dict(nom='repli-obelisque', mat='vcFlat', m=R, plans=1), dict(nom='repli-feuillage', mat='z-ajoure', m=B, plans=1)]; inst.append(VL.arbres_loin('tuileries', 'arbres-pres', 'repli-arbres'))
-    # la place du Carrousel, la cour et la pyramide, tant que `louvre` n'est pas ouvert (il l'est à 140 m de la porte) : seize pixels d'un triangle à la porte même, huit au-delà
-    VL.poser(mailles, textures, mats, 'louvre', 'loin-louvre', [(x, y, c, 8) for x, Y, C in ((600, (0,), (0,)), (700, (-70, 0, 90), (0,)), (800, (-90, 5, 110), (-25, 0, 25)), (870, (-90, 3, 110), (-35, 0, 35)), (930, (-80, 3, 110), (-50, 0, 50))) for y in Y for c in C] + [(990, y, c, 28) for y in (-60, 3, 90) for c in (-50, 0, 50)], sans=('louvre-ossature', 'louvre-jets'), sol=(X_FIN - 0.06, 1400), entiers=('louvre-verre', 'louvre-chassis'))
+    # la place du Carrousel, la cour et la pyramide, tant que `louvre` n'est pas ouvert (il l'est à 140 m de la porte) : les triangles d'au moins dix pixels (huit avant B876)
+    VL.poser(mailles, textures, mats, 'louvre', 'loin-louvre', [(x, y, c, 10) for x, Y, C in ((600, (0,), (0,)), (700, (-70, 0, 90), (0,)), (800, (-90, 5, 110), (-25, 0, 25)), (870, (-90, 3, 110), (-35, 0, 35)), (930, (-80, 3, 110), (-50, 0, 50))) for y in Y for c in C] + [(990, y, c, 28) for y in (-60, 3, 90) for c in (-50, 0, 50)], sans=('louvre-ossature', 'louvre-jets'), sol=(X_LOUVRE_SOL, 1400), entiers=('louvre-verre', 'louvre-chassis'))
+    _dalles_louvre(next(m for m in mailles if m['nom'] == 'loin-louvre-sol'))
     boites = [[round((a + c) / 2, 2), round((b + e) / 2, 2), round((c - a) / 2, 2), round((e - b) / 2, 2)] for a, b, c, e in AIRE]
     gens = []                                                                             # des visiteurs devant les œuvres du jardin du Carrousel et de l'arc, le regard dessus
     for i, (n_, x, y, a, _, hl, ht, _) in enumerate(q for q in statues if q[1] > 800):

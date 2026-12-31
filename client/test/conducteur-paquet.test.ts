@@ -4,7 +4,7 @@
 // la règle pure, le vrai rendu des personnes (banc) avec le paquet du dépôt, et le branchement de jeu/rendu.ts.
 import { describe, it, expect } from 'vitest';
 import { banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { fichierPaquet } from './paquet-commite';
 import { allureJoueur, conducteurPartagee, lireAllure, MODELES_ALLURE, PEAUX, PROFILS_ALLURE, TEINTES_CHEVEUX } from '../src/cars-conducteur';
 import { PLAYER_COLORS } from '../../shared/proto';

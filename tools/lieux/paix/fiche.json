@@ -1,0 +1,155 @@
+{
+  "//": "T738, T739 : début de la rue de la Paix, n° 1, 3 et 5 dessinés (docs/details-paix.md). Fermé (`horsJeu`), sans raccord avec `vendome`. `style.aire` est tenue à la main, repère du lieu (origine à la porte, y vers l'Opéra, x à droite).",
+  "rang": 36,
+  "paquet": {
+    "version": 3,
+    "constructeur": "brouillon",
+    "releve": {
+      "bbox": [
+        2.3296,
+        48.8678,
+        2.3316,
+        48.8693
+      ],
+      "cadre": [
+        440,
+        515,
+        550,
+        665
+      ],
+      "opencities": true
+    },
+    "style": {
+      "genre": "rue",
+      "gorge": 10.5,
+      "hauteur": 20.0,
+      "maisons": true,
+      "repere": [
+        465.0,
+        555.0,
+        82.13
+      ],
+      "cadre": [
+        -48,
+        48,
+        -8,
+        104
+      ],
+      "barriere": [
+        -12.2,
+        10.2
+      ],
+      "etages_max": 7,
+      "barrieres_basses": true,
+      "terrasses": 0,
+      "main": [],
+      "aire": [
+        [
+          -12.2,
+          -3,
+          10.1,
+          100
+        ]
+      ],
+      "facades_propres": {
+        "front": [
+          -12.4,
+          68.5
+        ]
+      },
+      "garees": true,
+      "garees_plus": [
+        [
+          5.1,
+          9
+        ],
+        [
+          -7.1,
+          14
+        ],
+        [
+          5.1,
+          37
+        ]
+      ],
+      "sol": [
+        1024,
+        1024
+      ]
+    }
+  },
+  "catalogue": {
+    "octetsMax": 2097152,
+    "fermeture": "barriere",
+    "porte": -2,
+    "proto": 16,
+    "x": 465.0,
+    "y": 555.0,
+    "nx": 0.1369,
+    "ny": 0.9906,
+    "aire": [
+      [
+        470.601,
+        603.187,
+        11.15,
+        51.5,
+        -7.87
+      ]
+    ],
+    "carte": {
+      "noms": [
+        [
+          "Rue de la Paix",
+          473,
+          618
+        ]
+      ]
+    },
+    "remplace": [
+      "vendome-loin"
+    ],
+    "voile": [
+      {
+        "recul": 120,
+        "noms": [
+          "t163-peinture",
+          "t244-traces",
+          "ombres-mobilier",
+          "bordure",
+          "eau-bassin",
+          "t111-quai",
+          "t38-seine"
+        ]
+      },
+      {
+        "recul": 200,
+        "noms": [
+          "t64-mosaique",
+          "t64-cabines",
+          "t64-porte",
+          "noel-porte-cabine",
+          "d5-balpierre",
+          "d5-balustres",
+          "d5-drapeaux",
+          "ouv-lisses",
+          "moto-bequille"
+        ]
+      }
+    ],
+    "ecran": {
+      "haut": 17,
+      "baies": [
+        [
+          2.2,
+          5.0
+        ],
+        [
+          24,
+          5.0
+        ]
+      ]
+    },
+    "parent": "vendome"
+  },
+  "horsJeu": "T738 : trois numéros dessinés, pas encore raccordé à `vendome` (B1085)"
+}

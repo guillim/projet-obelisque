@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 12,
+  "version": 15,
   "constructeur": "boutiques_malesherbes",
   "releve": {
    "bbox": [
@@ -1302,7 +1302,38 @@
    ],
    "mure": 1.0,
    "sieges": true
+  },
+  "pres": [
+   {
+    "cle": "paulino",
+    "metier": "boulangerie",
+    "version": 1,
+    "x": -445.822,
+    "y": 801.254,
+    "nx": 0.632976,
+    "ny": 0.774172,
+    "demi": 5.5,
+    "haut": 3.9
+   }
+  ],
+  "pres_coupe": {
+   "entiers": [
+    "malesherbes-boutiques-ombre",
+    "malesherbes-boutiques-verre",
+    "malesherbes-mobilier3"
+   ],
+   "tailles": [],
+   "fonds": [
+    "malesherbes-sol"
+   ],
+   "cede": [
+    "eglise",
+    "monuments"
+   ]
   }
  },
- "sha256": "63e1ca50481545ef626c7bf772fa8026a54e8ff89c5ac10b37fe1a1442f40c1c"
+ "sha256": "6692a0d0cd46e0ab4c69be3f19acbe69ff8d93cb296398b518715b7ae449ef3f",
+ "pres": {
+  "malesherbes-pres-paulino-v1.txt": "abe2345595f57cb248a27d1b91b9e29663a470ce5a48b32bcb2f983c3684c9e4"
+ }
 }

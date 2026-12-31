@@ -7,19 +7,20 @@
    "x": 643,
    "y": 1675,
    "rang": 1,
-   "etat": "à faire",
+   "etat": "fait",
    "traits": [
-    "quatre colonnes corinthiennes",
+    "quatre colonnes corinthiennes en avant du portail, entablement BEATAE·MARIAE·VIRGINI·LAVRETANAE",
     "fronton triangulaire sculpté et trois statues",
-    "nef basse et campanile au fond"
+    "nef et bas-côtés sans fenêtre basse, tour carrée au chevet, une baie cintrée à claustra par face"
    ],
    "sources": [
-    "docs/details-fayette.md",
     "OpenStreetMap",
-    "Wikipédia"
+    "Wikipédia",
+    "docs/details-fayette.md",
+    "docs/lieux/peletier.md"
    ],
-   "tache": "T652",
-   "cout": "volume simple posé (croisee.py, eglise_loin), vu au bout de la rue Laffitte ; détail : 3 000 triangles, 0 appel"
+   "cout": "0 appel ; vue entière au bout de la rue Laffitte depuis le carrefour La Fayette (691,4 ; 1443,9 ; cap 102)",
+   "piece": "tools/lieux/commun/lorette.py def poser"
   },
   {
    "osm": "w69363730",

@@ -33,6 +33,8 @@ def ranger():
 
 
 ZONES, ECHELLE = ranger()
+# B1056 : l'intérieur du passage de l'Horloge, cuit depuis `carree` (passage_horloge.py) dans les vides : aucun autre morceau ne bouge
+CUIT = dict(passage=(1412, 956, 632, 216), voute=(1412, 1184, 632, 64), cour=(1464, 516, 296, 164), pave=(1464, 688, 16, 16)); ZONES.update(CUIT)
 
 
 def uv(nom, a, b):
@@ -255,8 +257,11 @@ MATS = dict(ardoise=Toile.MAT, dehors=Toile.MAT, sombre=Toile.MAT, plomb=Toile.Z
 def peindre():
     """Image et masque (rugosité, métal), première ligne en haut."""
     a, m = np.full((H, L, 3), 128, np.uint8), np.zeros((H, L, 3), np.uint8); m[:] = Toile.PIERRE
-    for n, (x, y, l, h) in ZONES.items():
-        im, v = FAB[n](); a[y:y + h, x:x + l] = np.asarray(im); f = v[..., None] / 255.0; m[y:y + h, x:x + l] = np.array(MATS.get(n, Toile.PIERRE)) * (1 - f) + np.array((0, 60, 105)) * f
+    for n in FAB:
+        (x, y, l, h) = ZONES[n]; im, v = FAB[n](); a[y:y + h, x:x + l] = np.asarray(im); f = v[..., None] / 255.0; m[y:y + h, x:x + l] = np.array(MATS.get(n, Toile.PIERRE)) * (1 - f) + np.array((0, 60, 105)) * f
+    # le passage, sa voûte et la façade du fond, bords prolongés de 4 points dans le vide (niveaux réduits)
+    import passage_horloge as PH
+    for n, im in zip(CUIT, PH.cuire(*(CUIT[n][2:] for n in ('passage', 'voute', 'cour'))) + [np.full((16, 16, 3), PH.PAVE, np.uint8)]): x, y, l, h = CUIT[n]; a[y - 4:y + h + 4, x - 4:x + l + 4] = np.pad(im, ((4, 4), (4, 4), (0, 0)), 'edge')
     return a, m
 
 

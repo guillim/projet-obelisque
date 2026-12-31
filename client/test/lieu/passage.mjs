@@ -2,7 +2,7 @@
 // Partagé avec t652-raccord (`enTravers`) et t711-poches (`pousser`, `libre`, `plageLibre`). Un point « [s, d] » est en mètres depuis la
 // porte : s le long de sa normale (du premier lieu vers le second), d à droite.
 import { staticGap, boxU, boxV } from '@shared/world';
-import { boiteAire, desinscrire, inscrire, PORTES, ZONES } from '@shared/zones';
+import { boiteAire, desinscrire, empriseBoite, inscrire, PORTES, ZONES } from '@shared/zones';
 import { DEFAULT_WALKER, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { HORS_JEU, monter } from './monde.mjs';
 
@@ -25,9 +25,11 @@ export function portesEntre(un, autre) {
 export const versPorte = (p, x, y) => [(x - p.x) * p.nx + (y - p.y) * p.ny, (x - p.x) * p.ny - (y - p.y) * p.nx];
 export const depuisPorte = (p, s, d) => [p.x + p.nx * s + p.ny * d, p.y + p.ny * s - p.nx * d];
 const dansPoly = (p, x, y) => { let d = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < p[i][0] + (y - p[i][1]) * (p[j][0] - p[i][0]) / (p[j][1] - p[i][1])) d = !d; return d; };
+// B1397 : `staticGap` d'une boîte vaut 0 dedans, jamais moins ; et une boîte longue dépasse tout filtre fixe
+const dedansSolide = (s, x, y) => { const r = s.kind === 'circle' ? s.r : Math.hypot(s.hw, s.hh); return Math.abs(s.x - x) <= r && Math.abs(s.y - y) <= r && staticGap(s, x, y) <= 0; };
 /** Libre à la voiture (ou, `pied`, au marcheur) en (x, y) : dans une aire de `sims`, hors des trottoirs, dans aucun solide ni voiture garée. */
 export const libre = (sims, pied = false) => (x, y) => sims.some(s => s.aire.some(b => Math.abs(boxU(b, x, y)) <= b.hw && Math.abs(boxV(b, x, y)) <= b.hh))
-  && (pied || !sims.some(s => s.trottoirs.some(p => dansPoly(p, x, y)))) && !sims.some(q => q.solides.some(s => Math.abs(s.x - x) < 9 && Math.abs(s.y - y) < 9 && staticGap(s, x, y) < 0));
+  && (pied || !sims.some(s => s.trottoirs.some(p => dansPoly(p, x, y)))) && !sims.some(q => q.solides.some(s => dedansSolide(s, x, y)));
 /** Sur la coupe de (x, y) dirigée par (ux, uy), de `de` à `a` m : la plus large plage libre d'un seul tenant, et celle qui contient (x, y). */
 export function plageLibre(bon, x, y, ux, uy, de, a) {
   let l = 0, max = 0, ici = 0, contient = false;
@@ -45,8 +47,10 @@ export const recul = p => Math.max(158, 12 + (ZONES.find(z => z.nom === p.b).ret
 export function chemin(p, sims, pied = false, loin = 158) {
   const PAS = 0.5, R = loin + 25, N = Math.ceil(2 * R / PAS), X0 = p.x - R, Y0 = p.y - R, px = c => X0 + (c % N + 0.5) * PAS, py = c => Y0 + (Math.floor(c / N) + 0.5) * PAS, serre = pied ? 0.7 : 1.1, aise = pied ? 1.5 : 3;
   const cotes = sims.map(sim => {
-    const large = new Float32Array(N * N), a = { ...sim, solides: [], trottoirs: [] }, dedans = libre([a], true);
-    for (let c = 0; c < N * N; c++) large[c] = dedans(px(c), py(c)) ? 99 : 0;
+    const large = new Float32Array(N * N);
+    // T1201 : chaque boîte n'est essayée que sur les cases de son emprise ; `r` : de combien on la rétrécit
+    const dansAires = (r, marque) => { for (const b of sim.aire) { const [x0, x1, y0, y1] = empriseBoite(b); for (let j = Math.max(0, Math.floor((y0 - Y0) / PAS) - 1); j <= Math.min(N - 1, Math.ceil((y1 - Y0) / PAS)); j++) for (let i = Math.max(0, Math.floor((x0 - X0) / PAS) - 1); i <= Math.min(N - 1, Math.ceil((x1 - X0) / PAS)); i++) { const c = j * N + i; if (Math.abs(boxU(b, px(c), py(c))) <= b.hw - r && Math.abs(boxV(b, px(c), py(c))) <= b.hh - r) marque(c); } } };
+    dansAires(0, c => { large[c] = 99; });
     // les trottoirs et les solides des deux lieux, chacun sur son emprise
     const barrer = (x0, y0, x1, y1, f) => { for (let j = Math.max(0, Math.floor((y0 - Y0) / PAS)); j <= Math.min(N - 1, (y1 - Y0) / PAS); j++) for (let i = Math.max(0, Math.floor((x0 - X0) / PAS)); i <= Math.min(N - 1, (x1 - X0) / PAS); i++) if (large[j * N + i] && f(px(i), py(j * N))) large[j * N + i] = 0; };
     for (const s of sims.flatMap(q => q.solides)) { const r = s.kind === 'circle' ? s.r : Math.hypot(s.hw, s.hh); barrer(s.x - r - 0.3, s.y - r - 0.3, s.x + r + 0.3, s.y + r + 0.3, (x, y) => staticGap(s, x, y) < 0.25); }
@@ -56,13 +60,15 @@ export function chemin(p, sims, pied = false, loin = 158) {
     for (let c = 0; c < N * N; c++) { voir(c, c - 1, PAS); voir(c, c - N, PAS); voir(c, c - N - 1, D); voir(c, c - N + 1, D); }
     for (let c = N * N - 1; c >= 0; c--) { voir(c, c + 1, PAS); voir(c, c + N, PAS); voir(c, c + N + 1, D); voir(c, c + N - 1, D); }
     // un corps se tient dans une boîte rétrécie de son rayon : deux boîtes qui se recouvrent moins ne se passent pas
-    const r = pied ? WALKER_R : 0.85; for (let c = 0; c < N * N; c++) if (large[c] && !sim.aire.some(b => Math.abs(boxU(b, px(c), py(c))) <= b.hw - r && Math.abs(boxV(b, px(c), py(c))) <= b.hh - r)) large[c] = 0;
+    const tient = new Uint8Array(N * N); dansAires(pied ? WALKER_R : 0.85, c => { tient[c] = 1; });
+    for (let c = 0; c < N * N; c++) if (!tient[c]) large[c] = 0;
     return large;
   });
   // le départ : au seuil, la case la plus au large, commune aux deux lieux
   let depart = -1, mieux = -Infinity;
   for (let c = 0; c < N * N; c++) { const l = Math.min(cotes[0][c], cotes[1][c]); if (l < serre) continue; const [s, d] = versPorte(p, px(c), py(c)); if (Math.abs(s) > 3.5 || Math.abs(d) > 14) continue; const note = Math.min(l, aise) - 0.1 * Math.abs(d) - 0.05 * Math.abs(s); if (note > mieux) { mieux = note; depart = c; } }
   if (depart < 0) return null;
+  const autour = [[1, 1], [-1, 1], [N, 1], [-N, 1], [N + 1, 1.42], [N - 1, 1.42], [1 - N, 1.42], [-N - 1, 1.42]];
   const vers = cotes.map(large => {
     const cout = new Float32Array(N * N).fill(Infinity), de = new Int32Array(N * N).fill(-1), seaux = [[depart]]; cout[depart] = 0; let but = depart, note = -Infinity;
     // Dijkstra par seaux d'un demi-mètre : on longe le milieu, une case serrée coûte jusqu'à cinq fois plus
@@ -70,7 +76,7 @@ export function chemin(p, sims, pied = false, loin = 158) {
       if (Math.floor(cout[c] / PAS) !== k) continue;
       const v = Math.hypot(px(c) - p.x, py(c) - p.y), n = Math.min(v, loin) - cout[c] / 1000; if (n > note) { note = n; but = c; }
       if (v >= loin) { seaux.length = 0; break; }
-      for (const [q, d] of [[1, 1], [-1, 1], [N, 1], [-N, 1], [N + 1, 1.42], [N - 1, 1.42], [1 - N, 1.42], [-N - 1, 1.42]]) { const w = c + q; if (w < 0 || w >= N * N || !(large[w] >= serre)) continue; const e = cout[c] + d * PAS * (1 + 4 * Math.max(0, 1 - large[w] / aise)); if (e < cout[w] - 1e-4) { cout[w] = e; de[w] = c; (seaux[Math.floor(e / PAS)] ??= []).push(w); } }
+      for (const [q, d] of autour) { const w = c + q; if (w < 0 || w >= N * N || !(large[w] >= serre)) continue; const e = cout[c] + d * PAS * (1 + 4 * Math.max(0, 1 - large[w] / aise)); if (e < cout[w] - 1e-4) { cout[w] = e; de[w] = c; (seaux[Math.floor(e / PAS)] ??= []).push(w); } }
     }
     const r = []; for (let c = but; c >= 0; c = de[c]) r.push([px(c), py(c)]); return r.reverse();
   });
@@ -109,11 +115,13 @@ export function pousser(x, y, h, s) { const w = makeWalker(x, y, h); for (let i 
 /** Les contrôles sans moteur d'une porte : { id: { ok (null : non jugé), mesure, points, aide } }. `A`, `B` : `charger` des deux lieux, dans l'ordre de la porte. */
 export function controlerPorte(p, A, B, sims = monterDuo(A, B)) {
   const r = {}, duo = [A, B], C = chemin(p, sims, !p.voiture);
+  // T701b : à plus de 5 m de la porte, ce n'est plus la barrière (`rondpoint` range dans `porte` les cloisons de ses haies)
   // la barrière que chaque paquet dessine se tient à la porte du catalogue : celle du premier lieu juste après, celle du second avant son aire
   const loinDe = [], centres = [];
   const mesures = [[A, `porte-${p.b}${p.suffixe}`], [B, p.lien ? `porte-${p.a}${p.suffixe}` : 'porte']].map(([q, nom], rang) => {
     const m = q.paquet.mailles.find(v => v.nom === nom); if (!m) { loinDe.push(`${q.cat.nom} ne dessine pas ${nom}`); return '-'; }
-    const a = m.att.position.a; let s0 = 1e9, s1 = -1e9, d0 = 1e9, d1 = -1e9; for (let i = 0; i < a.length; i += 3) { const [s, d] = versPorte(p, a[i], -a[i + 2]); s0 = Math.min(s0, s); s1 = Math.max(s1, s); d0 = Math.min(d0, d); d1 = Math.max(d1, d); }
+    const a = m.att.position.a; let s0 = 1e9, s1 = -1e9, d0 = 1e9, d1 = -1e9; for (let i = 0; i < a.length; i += 3) { const [s, d] = versPorte(p, a[i], -a[i + 2]); if (Math.abs(s) > 5) continue; s0 = Math.min(s0, s); s1 = Math.max(s1, s); d0 = Math.min(d0, d); d1 = Math.max(d1, d); }
+    if (s1 < s0) { loinDe.push(`${nom} de ${q.cat.nom} n'a rien à moins de 5 m de la porte`); return '-'; }
     // une barrière droite tient dans son créneau, une barrière en arc le touche
     const [c0, c1] = rang ? [-4.5, -2.2] : [-1, 2]; centres.push((d0 + d1) / 2);
     if (s1 - s0 < 1.5 ? s0 < c0 || s1 > c1 : s0 > c1 || s1 < c0) loinDe.push(`${nom} de ${q.cat.nom} est de ${m1(s0)} à ${m1(s1)} m le long de la porte, attendu entre ${c0} et ${c1}`);

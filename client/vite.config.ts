@@ -3,6 +3,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { transformSync } from 'esbuild';
+import { traduction } from './src/jeu/vite-textes';
 // version écrite dans le rapport copié depuis l'iPhone (jeu/rapport.ts), dans la page et dans version.txt (T317)
 const build = (() => { try { return execSync('git rev-parse --short HEAD', { cwd: __dirname }).toString().trim(); } catch { return '?'; } })();
 // T94 : Vite pose le script du jeu dans <head>, et il y est mis en ligne (2,8 Mo sur 2,82) : le navigateur ne lisait <body> qu'une fois
@@ -20,10 +21,10 @@ const scriptApresLaPage = (): Plugin => ({
   name: 'obelisque-script-en-fin', enforce: 'post',
   generateBundle: { order: 'post', handler(_o, lot) { for (const f of Object.values(lot)) if (f.type === 'asset' && f.fileName.endsWith('.html')) f.source = scriptEnFin(String(f.source)); } },
 });
-// T317 : la page porte sa version, et version.txt à côté d'elle dit celle qui est publiée (script « maj » d'index.html)
+// T317 : la page porte sa version, et version.txt à côté d'elle dit celle qui est publiée (scripts « maj » et « recharge » d'index.html)
 export const versionPubliee = (id: string): Plugin => ({
   name: 'obelisque-version', apply: 'build',
-  transformIndexHtml: html => html.replace("('__BUILD__')", `(${JSON.stringify(id)})`),
+  transformIndexHtml: html => html.replaceAll("('__BUILD__')", `(${JSON.stringify(id)})`),
   generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.txt', source: id }); },
 });
 // T458 : les petits scripts écrits dans index.html sont publiés sans leurs commentaires ni leurs espaces, que Vite laisse tels quels
@@ -32,7 +33,7 @@ export const scriptsCourts = (html: string): string =>
 const pageCourte = (): Plugin => ({ name: 'obelisque-scripts-courts', apply: 'build', transformIndexHtml: { order: 'post', handler: scriptsCourts } });
 export default defineConfig({
   define: { __BUILD__: JSON.stringify(build) },
-  plugins: [versionPubliee(build), pageCourte(), viteSingleFile(), scriptApresLaPage()],
+  plugins: [versionPubliee(build), traduction(), pageCourte(), viteSingleFile(), scriptApresLaPage()],
   resolve: { alias: { '@shared': path.resolve(__dirname, '../shared') } },
   server: { fs: { allow: ['..'] }, host: true },
   // T444 : es2022 pour l'attente au premier niveau d'un module (Safari 15, comme WebGL2 : aucun téléphone de moins)

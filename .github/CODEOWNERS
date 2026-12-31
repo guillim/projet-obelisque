@@ -2,3 +2,9 @@
 # Ne bloque une fusion que si la règle de main exige l'accord des Code Owners : docs/domaines/livraison.md.
 /docs/personnes-autorisees.md @guillim
 /.github/CODEOWNERS @guillim
+# Structure de la base (T728) : le schéma, sa garde (client/test/garde-base.mjs) et ce qui pourrait la contourner.
+/server/schema.ts @guillim
+/client/test/garde-base.mjs @guillim
+/client/test/garde-base.test.mjs @guillim
+/render.yaml @guillim
+/.github/workflows/ @guillim

@@ -6,7 +6,7 @@ const H = vi.hoisted(() => ({ file: [] as unknown[][], buts: [] as unknown[][], 
 const rien = () => {}, vide = () => new Proxy({}, { has: () => true, get: (_o, k) => (k === 'then' ? undefined : rien) });
 vi.mock('@shared/crepes', async o => ({ ...await o<object>(), stepCrepes: (...a: unknown[]) => { H.file.push(a); return false; } }));
 vi.mock('@shared/but', async o => ({ ...await o<object>(), stepGoals: (...a: unknown[]) => { H.buts.push(a); } }));
-vi.mock('../src/jeu/monde', () => new Proxy(H.M, { has: () => true, get: (o, k) => (k === 'then' ? undefined : o[k as string]) }));
+vi.mock('../src/jeu/monde', async () => (await import('./module-souple')).souple(H.M));
 vi.mock('../src/jeu/voiture', () => ({ mode: 'foot', myState: rien }));
 vi.mock('../src/jeu/coups', async () => ({ ...vide(), K_ME: -1, bodyOf: (k: number) => k < 0 ? H.M.meBody : (H.M.peds as unknown[])[k], hugLulled: () => false }));
 vi.mock('../src/jeu/reseau', () => ({ remotes: [] }));

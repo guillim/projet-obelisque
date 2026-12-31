@@ -7,7 +7,7 @@
 // place, chacun écarté par la caméra quand il est hors champ. Les barrières Vauban sont un maillage instancié de plus,
 // comme les autres familles de mobilier renversable. Au plus 3 draw calls.
 // Aucune marque, aucun texte : panneaux à pictogrammes génériques seulement.
-import { VANTAUX } from './decor/portail';
+import { CLOTURES, VANTAUX } from './decor/portail';
 import { ecrireBloc } from './decor/fusion';
 import * as THREE from 'three';
 import { SH, suivreRenvois } from './soleil';
@@ -275,13 +275,12 @@ const cone = (x: number, y: number, out: THREE.BufferGeometry[]) => {
   const z = groundAt(x, y); out.push(paint(box(0.36, 0.03, 0.36, x, z + 0.015, -y), 0x2a2a2c), paint(cyl(0.035, 0.15, 0.5, 6, x, z + 0.28, -y), 0xe0662a), paint(cyl(0.077, 0.107, 0.12, 6, x, z + 0.3, -y), 0xeeeeea));
 };
 /** Mini-pelles (T297, dessinées par decor/pelle.ts dans le maillage des ornements) : place, cap des chenilles, angle de la tourelle,
- *  portée et hauteur du godet. Celle d'une grande emprise pose son godet sur le tas de granulats, celle du pont au sol. */
+ *  portée et hauteur du godet. Son godet est posé sur le tas de granulats. */
 export const PELLES: { x: number; y: number; h: number; tourne: number; portee: number; zg: number }[] = [
   ...CHANTIERS.filter(([x0, x1, y0, y1]) => (x1 - x0) * (y1 - y0) > 220).map(([x0, x1, y0, y1]) => {
     const dx = 0.15 * (x1 - x0 - 1.8), dy = -0.15 * (y1 - y0 - 1.8);
     return { x: x0 + 0.9 + 0.6 * (x1 - x0 - 1.8), y: y0 + 0.9 + 0.45 * (y1 - y0 - 1.8), h: 0.6, tourne: Math.atan2(dy, dx) - 0.6, portee: Math.hypot(dx, dy) - 0.55, zg: 0.6 };
-  }),
-  { x: 10.5, y: -170.65, h: 0.15, tourne: 0, portee: 2.15, zg: 0 }];
+  })];
 function contents(out: THREE.BufferGeometry[]): void {
   const r = rng(23);
   trenchParts(out);
@@ -352,22 +351,43 @@ function closureNorth(out: THREE.BufferGeometry[]): void {
   }
   barriere(0, Y, 0, GATES[0].pivot, out);
 }
-// Pont : séparateurs et clôture de part et d'autre des deux barrières, deux sens interdits, chantier (tas, palettes ; mini-pelle : PELLES).
+// Pont : séparateurs, clôture et sens interdit de part et d'autre des deux barrières. B1246 : porte ouverte, chaque côté glisse d'un bloc
+// hors du pont (portail.ts) ; rien d'autre derrière, un tas ou une pelle ne s'écarteraient pas.
 function closureSouth(out: THREE.BufferGeometry[]): void {
-  const B = EDGE.bridgeHalf, Y = -168.85, r = rng(83), lo = GATES[1].pivot + 0.3;
-  sepLine(B - 0.1, Y, lo, Y, 9, out); sepLine(-lo, Y, -B + 0.1, Y, 10, out);
-  // parcourue vers l'ouest : pictogrammes vers la place
-  herasLine(B - 0.2, Y - 0.75, lo, Y - 0.75, 77, 3, 0.3, out); herasLine(-lo, Y - 0.75, -B + 0.2, Y - 0.75, 78, 3, 0.3, out);
-  for (const x of [-9.5, 9.5]) noEntry(x, Y - 0.4, Math.PI / 2, out);
-  heap(-11, Y - 1.75, 1.1, 0.9, 0x8f8a80, out); heap(8, Y - 1.8, 0.9, 0.7, 0xb9a27a, out);
-  pallet(-8.5, Y - 1.6, 0.2, 1, out, r); pallet(-15, Y - 1.7, 1.7, 3, out, r); pallet(14, Y - 1.6, 0.1, 2, out, r);
+  const B = EDGE.bridgeHalf, Y = -168.85, lo = GATES[1].pivot + 0.3;
+  for (const s of [1, -1]) {
+    let k = out.length;
+    // parcourues vers l'ouest : pictogrammes vers la place
+    const [a, b] = s > 0 ? [B - 0.1, lo] : [-lo, -B + 0.1], [c, d] = s > 0 ? [B - 0.2, lo] : [-lo, -B + 0.2];
+    sepLine(a, Y, b, Y, s > 0 ? 9 : 10, out); herasLine(c, Y - 0.75, d, Y - 0.75, s > 0 ? 77 : 78, 3, 0.3, out); noEntry(s * 9.5, Y - 0.4, Math.PI / 2, out);
+    for (; k < out.length; k++) out[k].userData.cloture = s;
+  }
   barriere(0, GATES[1].y, Math.PI, GATES[1].pivot, out);
+}
+/** Fer de lance d'une pointe de la grille est (échelle `k`), pied à y = 0 : collet évasé, puis lame, un ton par pan. */
+export function ferDeLance(k: number): THREE.BufferGeometry[] {
+  const TONS = [0xf8d977, 0xb98a2a, 0x9a6f1e, 0xe2b548], bas = 0.07 * k, haut = 0.26 * k, r = 0.04 * k, tour = (j: number): [number, number] => [Math.cos(j * Math.PI / 2) * r * 0.6, Math.sin(j * Math.PI / 2) * r];
+  return TONS.map((ton, j) => {
+    const [ax, az] = tour(j), [bx, bz] = tour(j + 1), g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, ax, bas, az, bx, bas, bz, 0, haut, 0], 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(8).fill(0), 2)); g.setIndex([0, 1, 2, 1, 3, 2]); g.computeVertexNormals();
+    return paint(g, y => y > bas + 0.01 ? 0xfff3c4 : ton);
+  });
+}
+/** B554 : au dos du mur des Tuileries, la caméra voyait le sol lointain gris et nu, entre la face du mur et le jardin peint. Une bande de
+ *  stabilisé, sombre au pied du mur, 4 cm au-dessus de lui et 2 cm sous le sol de la place et du paquet du jardin. */
+export function solJardin(): THREE.BufferGeometry {
+  const [x0, x1, y0, y1] = [106.3, 118, -150, 150];
+  return paint(new THREE.PlaneGeometry(x1 - x0, y1 - y0, 3, 1).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, -0.02, -(y0 + y1) / 2), (_y, x) => x < x0 + 0.1 ? 0x5f5542 : 0xa3946f);
 }
 // Grille des Tuileries, fermée : soubassement de pierre et barreaux à fers de lance dorés de part et d'autre, portail central
 // à deux vantaux plus haut (cintré), montants dorés. Dans le plan du mur de soutènement (x = bord du monde).
 function closureEast(out: THREE.BufferGeometry[]): void {
   const X = 106.3, H = EDGE.gateHalf, G = 3.1, add = (g: THREE.BufferGeometry, c: number) => out.push(paint(g, c));
-  const tip = (y: number, z: number, k = 1) => add(new THREE.ConeGeometry(0.04 * k, 0.22 * k, 3, 1, true).translate(X, z + 0.11 * k, -y), GOLD);
+  // B531 : fers de lance comme ceux de la grille lointaine (`GRILLE`, decor/bords.ts) : lame effilée à quatre pans et collet étroit,
+  // facettes claires et sombres peintes (le matériau n'est pas éclairé) ; `k` : 1 barreaux, 1,2 vantaux, 2 poteaux, 3 montants
+  const tip = (y: number, z: number, k = 1) => { for (const g of ferDeLance(k)) out.push(g.translate(X, z, -y)); };
+  out.push(solJardin());
   for (const s of [-1, 1]) {
     let vantail = out.length;
     const y0 = s * G, y1 = s * H, mid = (y0 + y1) / 2, len = H - G;
@@ -461,6 +481,8 @@ export function chantiers(): { mesh: THREE.Mesh; gabarit: THREE.InstancedMesh; u
   for (const g of parts.slice(0, fixes)) {
     const n = g.attributes.position.count, s = g.userData.vantail as number | undefined;
     if (s) VANTAUX.push({ geo, de, n, s, pos: new Float32Array(g.attributes.position.array), nor: new Float32Array(g.attributes.normal.array) });
+    const c = g.userData.cloture as number | undefined, p = CLOTURES[CLOTURES.length - 1];
+    if (c) { if (p?.geo === geo && p.s === c) p.n += n; else CLOTURES.push({ geo, de, n, s: c, pos: null }); }
     de += n;
   }
   const gabarit = new THREE.InstancedMesh(lisse, mesh.material, 1); gabarit.name = 'ouv-lisses'; gabarit.visible = false;

@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 20,
+  "version": 28,
   "constructeur": "croisee",
   "releve": {
    "bbox": [
@@ -765,13 +765,13 @@
     },
     {
      "genre": "autocar",
-     "x": 54,
+     "x": 84,
      "y": 146,
      "cap": 181
     },
     {
      "genre": "autocar",
-     "x": 54.5,
+     "x": 84.5,
      "y": 151,
      "cap": 2
     },
@@ -1209,10 +1209,10 @@
     ],
     [
      [
-      -66,
+      -64.3,
       131.69
      ],
-     8,
+     5.8,
      "crousti"
     ],
     [
@@ -1222,6 +1222,22 @@
      ],
      15.2,
      "starbrick"
+    ],
+    [
+     [
+      -71.0,
+      131.45
+     ],
+     5,
+     "beykoz"
+    ],
+    [
+     [
+      60.1,
+      157.8
+     ],
+     3.4,
+     "otocos"
     ]
    ],
    "caches": {
@@ -1260,6 +1276,12 @@
       1187,
       -76,
       1320
+     ],
+     [
+      -76,
+      1190,
+      -10,
+      1265
      ]
     ]
    },
@@ -1387,7 +1409,7 @@
   "annexes": [
    {
     "voisin": "pepiniere",
-    "version": 7,
+    "version": 9,
     "coupe": {
      "long": 0,
      "depuis": 0
@@ -1680,10 +1702,62 @@
      "z-mur-ombre": "z-mur-dos"
     }
    }
-  ]
+  ],
+  "pres": [
+   {
+    "cle": "helmia",
+    "version": 1,
+    "x": -64.827,
+    "y": 1077.747,
+    "nx": 0.81212,
+    "ny": 0.5835,
+    "demi": 6.351,
+    "haut": 3.86
+   },
+   {
+    "cle": "marceau",
+    "version": 1,
+    "x": -71.275,
+    "y": 1086.723,
+    "nx": 0.81212,
+    "ny": 0.5835,
+    "demi": 4.401,
+    "haut": 3.48
+   },
+   {
+    "cle": "paulino",
+    "metier": "boulangerie",
+    "version": 2,
+    "x": -77.461,
+    "y": 1095.332,
+    "nx": 0.81212,
+    "ny": 0.5835,
+    "demi": 4.201,
+    "haut": 3.52
+   }
+  ],
+  "pres_coupe": {
+   "entiers": [
+    "havre-boutiques-ombre",
+    "havre-boutiques-verre",
+    "havre-mobilier2"
+   ],
+   "tailles": [
+    "havre-volumes2"
+   ],
+   "fonds": [
+    "havre-sol"
+   ],
+   "cede": "magasins"
+  }
  },
- "sha256": "c44d175eebc6be8134185d8ab53b70f7a88c2ad38077106bf8883da4918467c5",
+ "sha256": "c98e3b17d55f90ad936302ebc4943693b2f9ea7ac31f03e6e9436a79df66098c",
  "annexes": {
-  "havre-pepiniere-v7.txt": "a1e6f7401e7a5bb6cde9b3e9ae421e9eec099c9de817bc0c1fd5ab5ea3fb28e5"
+  "havre-pepiniere-v9.txt": "7bc3972fada2ffa23bb753abf6dfc9d01611e2f5bf979e01cd2b24891ebcdec5"
+ },
+ "pres": {
+  "havre-pres-helmia-v1.txt": "d8efd74a0387461ea8b60a9b824dcb440595b9ce878c5631ad5f415ddb07d9b5",
+  "havre-pres-marceau-v1.txt": "1f1181c21d48dabecd0aaf7b77d44edea724064aa39b953925615507218f3d9f",
+  "havre-pres-paulino-v2.txt": "6640f12c0e2fe298d968431fd53594a59492a4b6063b58935cc1d53dc8fcf0c1"
  }
 }

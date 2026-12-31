@@ -6,7 +6,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type * as THREE from 'three';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { peau, profondeur, type Corps } from './peau-calin';
 import { ATTITUDES } from '../src/personnages/attitudes';
 import { maintienDe } from '../src/personnages/foule';

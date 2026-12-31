@@ -19,8 +19,9 @@ export const trianglesRive = (g: THREE.BufferGeometry): number[] => trianglesDan
  *  (test/lieu/monde.mjs), pour ne pas compter ce qu'un lieu a fait replier. */
 export const PLIS: Record<string, (g: THREE.BufferGeometry) => number[]> = { 'rive-loin': trianglesRive };
 
-/** Pose un interrupteur, que l'appelant nomme : tant qu'il est caché ou retiré, les triangles `triangles` de la ville lointaine sont repliés sur un point. */
-export function plierVille(scene: THREE.Scene, triangles: (g: THREE.BufferGeometry) => number[]): THREE.Mesh | undefined {
+/** Pose un interrupteur, que l'appelant nomme : tant qu'il est caché ou retiré, les triangles `triangles` de la ville lointaine sont repliés sur un point ;
+ *  ou, si leurs sommets sont dans `serre` (sommet : son double), dessinés sur ces doubles (T782 : un objet à cheval sur le cadre, resserré dehors). */
+export function plierVille(scene: THREE.Scene, triangles: (g: THREE.BufferGeometry) => number[], serre?: ReadonlyMap<number, number>): THREE.Mesh | undefined {
   const ville = scene.getObjectByName('lointain-ville') as THREE.Mesh | undefined; if (!ville) return undefined;
   // matériau en liste et aucun groupe : three.js n'a rien à dessiner (un maillage vide compterait un appel)
   const vide = new THREE.BufferGeometry(); vide.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3)); vide.setIndex([]); vide.setDrawRange(0, 0);
@@ -29,7 +30,7 @@ export function plierVille(scene: THREE.Scene, triangles: (g: THREE.BufferGeomet
   const avant = ville.onBeforeRender;
   ville.onBeforeRender = function (...q) {
     const v = rive.visible && !rive.userData.zc;
-    if (v !== montre) { montre = v; T.forEach((i, k) => { for (let c = 0; c < 3; c++) a[i + c] = garde[k * 3 + (v ? c : 0)]; }); index.needsUpdate = true; }
+    if (v !== montre) { montre = v; T.forEach((i, k) => { for (let c = 0; c < 3; c++) { const s = garde[k * 3 + c]; a[i + c] = v ? s : serre?.get(s) ?? garde[k * 3]; } }); index.needsUpdate = true; }
     avant.apply(this, q);
   };
   return rive;

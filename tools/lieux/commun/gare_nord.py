@@ -4,10 +4,12 @@ vitré (`pignon`), halle à trois nefs sous verrière (`halle`, `ecran`), mur-po
 grille de fer de la cour des taxis (`grille`). Tout en relief sur `vcFlat` (`facade_trame.Front`) ; ni marque, ni œuvre."""
 import math
 
-from facade_trame import CIEL, Front, mele, ton
+from facade_trame import CIEL, STORE, Front, mele, ton
 
 PIERRE, CLAIRE, SOMBRE, JOINT = (222, 211, 186), (234, 225, 203), (196, 184, 158), (158, 146, 122)
 VERRE, FER, BOIS, ZINC, VERRIERE, FONTE, BRONZE = (92, 108, 122), (44, 46, 48), (164, 170, 158), (143, 151, 158), (158, 178, 190), (168, 176, 172), (62, 52, 40)
+# carreaux d'une salle qu'on devine, et ciel pâle renvoyé par le haut d'une glace
+SALLE, REFLET = (56, 57, 58), (120, 136, 150)
 POLICE = {'G': '01110 10001 10000 10111 10001 10001 01110', 'A': '01110 10001 10001 11111 10001 10001 10001', 'R': '11110 10001 10001 11110 10100 10010 10001', 'E': '11111 10000 10000 11110 10000 10000 11111',
           'D': '11110 10001 10001 10001 10001 10001 11110', 'U': '10001 10001 10001 10001 10001 10001 01110', 'N': '10001 11001 10101 10011 10001 10001 10001', 'O': '01110 10001 10001 10001 10001 10001 01110'}
 
@@ -29,11 +31,15 @@ def lettres(Fr, texte, sm, z, haut, c, av=0.03):
 def vitrail(Fr, sa, sb, zb, zt, av, cintre=True, bois=BOIS):
     """Menuiserie d'une baie : glace, deux montants, imposte, et l'éventail à trois rayons d'un cintre."""
     w = sb - sa; sm, r = (sa + sb) / 2, w / 2; P = Fr.p
-    Fr.rect(sa, sb, zb, zt, av, VERRE); Fr.rect(sa, sb, zb, zb + 0.8, av + 0.02, ton(bois, 0.8)); Fr.rect(sa, sb, (zb + zt) / 2 - 0.04, (zb + zt) / 2 + 0.04, av + 0.04, bois)
+    # T710, suites (B1024) : à l'ombre, une glace d'une seule teinte lisait bleu nuit ; le ciel est dans l'imposte, la salle derrière les carreaux du bas, aucun n'a le ton de son voisin
+    zm, bords = (zb + zt) / 2, (sa, sa + w / 3, sb - w / 3, sb)
+    for i in range(3):
+        for z0, z1, c in ((zb, zm, SALLE), (zm, zt, REFLET)): Fr.rect(bords[i], bords[i + 1], z0, z1, av, ton(c, 0.86 + 0.09 * ((i * 2 + int(sa * 3) + int(z0)) % 4)))
+    Fr.rect(sa, sb, zb, zb + 0.8, av + 0.02, ton(bois, 0.8)); Fr.rect(sa, sb, (zb + zt) / 2 - 0.04, (zb + zt) / 2 + 0.04, av + 0.04, bois)
     for s in (sa + w / 3, sb - w / 3): Fr.rect(s - 0.055, s + 0.055, zb, zt, av + 0.04, bois)
     Fr.rect(sa, sb, zt - 0.07, zt + 0.07, av + 0.05, bois)
     if cintre:
-        Fr.F.plan(Fr.arc(sm, zt, r, av), mele(VERRE, CIEL, 0.45), Fr.N)
+        Fr.F.plan(Fr.arc(sm, zt, r, av), ton(REFLET, 1.12), Fr.N)
         for i in (2, 4, 6): c, s = math.cos(math.pi * i / 8), math.sin(math.pi * i / 8); Fr.F.plan([P(sm - 0.035 * s, av + 0.04, zt + 0.035 * c), P(sm + r * c - 0.035 * s, av + 0.04, zt + r * s + 0.035 * c), P(sm + r * c + 0.035 * s, av + 0.04, zt + r * s - 0.035 * c), P(sm + 0.035 * s, av + 0.04, zt - 0.035 * c)], bois, Fr.N)
 
 
@@ -69,7 +75,8 @@ def arcades(Fr, sa, sb, h, rdc, pas=5.2, ouv=3.3, etages=2):
             z0 = rdc + k * e; za, zb = z0 + 0.85, z0 + e - 0.7; S = [sa + (j + 0.5 + d) * w for j in range(nb) for d in (-0.23, 0.23)]
             Fr.rect(sa, sb, z0, za, 0.0, PIERRE); Fr.rect(sa, sb, zb, z0 + e, 0.0, PIERRE)
             for i, s in enumerate(S):
-                Fr.rect(sa if i == 0 else S[i - 1] + lf / 2, s - lf / 2, za, zb, 0.0, PIERRE); Fr.creux(s - lf / 2, s + lf / 2, za, zb, 0.22, ton(PIERRE, 0.92), ton(VERRE, 0.8 + 0.25 * ((i * 7 + k * 3) % 5) / 5), appui=False)
+                Fr.rect(sa if i == 0 else S[i - 1] + lf / 2, s - lf / 2, za, zb, 0.0, PIERRE); Fr.creux(s - lf / 2, s + lf / 2, za, zb, 0.22, ton(PIERRE, 0.92), ton(SALLE, 0.85 + 0.3 * ((i * 7 + k * 3) % 5) / 5), appui=False)
+                m_ = zb - (zb - za) * (0.3 + 0.12 * ((i * 5 + k * 2) % 4)); Fr.rect(s - lf / 2, s + lf / 2, m_, zb, -0.205, STORE if (i * 3 + k * 5) % 7 == 0 else ton(REFLET, 0.9 + 0.08 * ((i + k) % 3)))
                 Fr.rect(s - 0.03, s + 0.03, za, zb, -0.19, CLAIRE)
             Fr.rect(S[-1] + lf / 2, sb, za, zb, 0.0, PIERRE)
             if k: Fr.saillie(sa, sb, z0 - 0.1, z0 + 0.1, 0.08, CLAIRE)

@@ -2,12 +2,12 @@
 // descente, sans rendu et sans savoir qui conduit ; le jeu les branche (client/src/jeu/trottinette.ts). Voir docs/domaines/jeu.md.
 import * as det from './maths';
 import { ecartV, enHauteur, rayonV, type CarState } from './car';
-import { collideStatics, crosses, horsVoitures, makeWalker, WALKER_R, type WalkerState } from './walker';
+import { collideStatics, crosses, ecartBassin, horsVoitures, makeWalker, pousserCoin, pousserHors, serre, WALKER_R, type WalkerState } from './walker';
 import { DEUX_ROUES, DR_MOTO } from './deux-roues';
 import { G_MOTO, G_QUAD, G_ROSALIE, G_SCOOTER, G_VELO, GENRES, PARC, rondsDe } from './montures';
 import { boxU, boxV, deplacerRond, poserRonds, propNearest, pushFromProps, SCOOTER_R, SCOOTERS, STATICS, VELOS_PLACE, type Prop, type StaticShape } from './world';
 import { borner, dansAire, ZONES } from './zones';
-import { assiette, estPente, hauteurPente, pasRelief, razRelief, rebondir, relief, type Assiette, type Relief } from './pentes';
+import { assiette, estPente, etale, hauteurPente, pasRelief, razRelief, rebondir, relief, tangageVol, tenueK, type Assiette, type Relief } from './pentes';
 
 // Conduite et cotes de chaque genre d'engin : montures.ts (la trottinette est le genre 0 : 7,2 m/s, 26 km/h).
 export const FY_TROTT = GENRES[0].fy, V_TROTT = GENRES[0].v, FREIN_TROTT = GENRES[0].frein;
@@ -174,22 +174,40 @@ export function aCote(s: Pose2, t: Trott, a: Autour): { x: number; y: number } |
   return null;
 }
 const venu = { x0: 0, y0: 0 }, coin: WalkerState = makeWalker(0, 0, 0);
-// Les coins de la caisse contre les obstacles : le corps recule d'autant qu'ils y entrent.
+// Les coins de la caisse contre les obstacles : le corps recule d'autant qu'ils y entrent. Dans l'eau ils ne comptent pas : leurs
+// poussées contraires annuleraient la sortie à pied (B1084).
 function caisse(m: Monture, s: WalkerState): void {
+  if (!s.vol && (s.eau || ecartBassin(s.x, s.y) <= 0)) return;
   const c = det.cos(s.h), n = det.sin(s.h);
   for (const [av, co] of GENRES[m.genre].caisse) {
     const x = s.x + c * av - n * co, y = s.y + n * av + c * co;
-    coin.z = s.z; coin.x = x; coin.y = y; collideStatics(coin); s.x += coin.x - x; s.y += coin.y - y;
+    coin.z = s.z; coin.vol = s.vol; coin.x = x; coin.y = y; coin.vx = coin.vy = 0; pousserCoin(coin); s.x += coin.x - x; s.y += coin.y - y;
   }
 }
 const COINCE = 0.04, RENTRE = 0.25;
 const essai: WalkerState = makeWalker(0, 0, 0);
 // l'engin posé en (x, y) n'entre dans rien de plus de `tol` : son corps et les coins de sa caisse
 function libre(m: Monture, s: WalkerState, x: number, y: number, tol: number): boolean {
-  essai.z = s.z; essai.h = s.h; essai.x = x; essai.y = y; essai.vx = essai.vy = 0; collideStatics(essai);
-  if (det.hypot(essai.x - x, essai.y - y) > tol) return false;
+  essai.z = s.z; essai.h = s.h; essai.x = x; essai.y = y; essai.vx = essai.vy = 0; pousserHors(essai);
+  // dans l'eau, les poussées peuvent s'annuler (B818) : ce n'est pas une place, le rebond le porte dehors
+  if (det.hypot(essai.x - x, essai.y - y) > tol || ecartBassin(x, y) <= 0 && ecartBassin(essai.x, essai.y) < WALKER_R - 0.1) return false;
   essai.x = x; essai.y = y; caisse(m, essai);
   return det.hypot(essai.x - x, essai.y - y) <= tol;
+}
+const points: number[] = [];
+// peut-il se poser en (x, y) ? Jusqu'à 1 700 points par retombée : ceux où son corps ou un coin entre dans quelque chose sont écartés d'abord, les
+// poussées de `libre` coûtent bien plus, dans l'eau surtout (B1111)
+function posee(m: Monture, s: WalkerState, x: number, y: number): boolean {
+  const c = det.cos(s.h), n = det.sin(s.h), l = GENRES[m.genre].caisse;
+  points.length = 0; points.push(x, y);
+  for (const [av, co] of l) points.push(x + c * av - n * co, y + n * av + c * co);
+  return !serre(points, COINCE) && libre(m, s, x, y, COINCE);
+}
+// en vol à la hauteur z, de combien (m) il entre dans un obstacle en (x, y)
+function entre(m: Monture, s: WalkerState, x: number, y: number, z: number): number {
+  essai.z = z; essai.vol = true; essai.h = s.h; essai.x = x; essai.y = y; essai.vx = essai.vy = 0; pousserHors(essai); caisse(m, essai);
+  essai.vol = false;
+  return det.hypot(essai.x - x, essai.y - y);
 }
 // Vitesse, collisions et cap d'un pas ; rend la vitesse perdue contre un obstacle (m/s).
 function avance(m: Monture, s: WalkerState, a: Autour, dt: number): number {
@@ -200,7 +218,14 @@ function avance(m: Monture, s: WalkerState, a: Autour, dt: number): number {
   const k = !m.rel.air && hauteurPente(s.x, s.y) > 0 ? PENTE_ENGIN : 1;
   s.x += s.vx * k * dt; s.y += s.vy * k * dt;
   const ix = s.x, iy = s.y;
-  caisse(m, s); collideStatics(s); horsVoitures(s, a.cars); borner(s, WALKER_R); venu.x0 = x0; venu.y0 = y0; pushFromProps(a.props, s, WALKER_R, venu);
+  caisse(m, s);
+  // les poussées des coins qui mèneraient vers l'eau ne comptent pas : serré entre un bassin et une haie, elles figeaient l'engin (B1091)
+  if (!s.vol && ecartBassin(s.x, s.y) < WALKER_R - 0.02) { s.x = ix; s.y = iy; }
+  collideStatics(s, x0, y0);
+  const part = etale(det.hypot(s.x - x0, s.y - y0), det.hypot(ix - x0, iy - y0) / dt, dt), px = x0 + (s.x - x0) * part, py = y0 + (s.y - y0) * part;
+  // parti du sec, il ne s'arrête pas dans l'eau en chemin
+  if (part < 1 && (s.vol || ecartBassin(x0, y0) <= 0 || ecartBassin(px, py) > 0)) { s.x = px; s.y = py; }
+  horsVoitures(s, a.cars); borner(s, WALKER_R); venu.x0 = x0; venu.y0 = y0; pushFromProps(a.props, s, WALKER_R, venu);
   const perdu = det.hypot(s.x - ix, s.y - iy) / dt;
   if (s.z !== undefined) {
     const vx = s.vx, vy = s.vy, volait = m.rel.air, rebond = m.rel.bx !== undefined;
@@ -209,7 +234,7 @@ function avance(m: Monture, s: WalkerState, a: Autour, dt: number): number {
     if (volait && !m.rel.air) {
       if (rebond) m.v *= 0.3;
       s.vol = false;
-      if (rebondir(m.rel, s, libre(m, s, s.x, s.y, RENTRE), (x, y) => libre(m, s, x, y, COINCE))) s.vol = true;
+      if (rebondir(m.rel, s, libre(m, s, s.x, s.y, RENTRE), (x, y) => posee(m, s, x, y), (x, y, z) => entre(m, s, x, y, z))) s.vol = true;
     }
     s.z = m.rel.z;
   }
@@ -232,10 +257,12 @@ export const aDeuxRoues = (genre: number): boolean => genre !== G_QUAD && genre 
 const cible: Assiette = { p: 0, r: 0 };
 // la tenue rejoint la surface (ou la trajectoire) en un dixième de seconde
 function tenir(m: Monture, s: WalkerState, dt: number): void {
-  if (m.rel.air) { cible.p = det.atan2(m.rel.vz, Math.max(4, m.v)); cible.r = 0; } else assiette(s.x, s.y, s.h, aDeuxRoues(m.genre), cible);
-  const k = Math.min(1, 12 * dt);
+  if (m.rel.air) { cible.p = tangageVol(m.rel, m.v, s.h); cible.r = 0; } else assiette(s.x, s.y, s.h, aDeuxRoues(m.genre), cible);
+  const k = Math.min(1, tenueK(m.rel) * dt);
   m.tenue.p += (cible.p - m.tenue.p) * k; m.tenue.r += (cible.r - m.tenue.r) * k;
 }
+// Manche tiré en arrière (rad du cap) : demi-tour à V_PIVOT (m/s). T1223 : sans ce plafond, il accélérait et freinait un pas sur trois, par saccades
+const DOS = 2.1, V_PIVOT = 0.6;
 function avancerTrott(m: Monture, l: readonly Trott[], s: WalkerState, mx: number, my: number, a: Autour, dt: number): number {
   if (m.e === M_RIEN) return 0;
   m.coup = 0;
@@ -269,11 +296,11 @@ function avancerTrott(m: Monture, l: readonly Trott[], s: WalkerState, mx: numbe
   else if (force > 0.15) {
     const d = tour(det.atan2(my, mx) - s.h);
     // manche tiré en arrière : on freine ; arrêté, on tourne sur place
-    if (Math.abs(d) > 2.1 && m.v > 0.6) m.v = Math.max(0, m.v - g.frein * force * dt);
+    if (Math.abs(d) > DOS && m.v > V_PIVOT) m.v = Math.max(0, m.v - g.frein * force * dt);
     else {
       const taux = g.lent + (g.vite - g.lent) * Math.min(1, m.v / g.v);
       vire = borne(d, taux * dt); s.h = tour(s.h + vire);
-      const but = g.v * force * (Math.abs(d) > 1.2 ? 0.5 : 1);
+      const but = Math.abs(d) > DOS ? Math.min(V_PIVOT, g.v * force) : g.v * force * (Math.abs(d) > 1.2 ? 0.5 : 1);
       m.v = but > m.v ? Math.min(but, m.v + g.acc * dt) : Math.max(but, m.v - g.libre * dt);
     }
   } else m.v = Math.max(0, m.v - g.libre * dt);

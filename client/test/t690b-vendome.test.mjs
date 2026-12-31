@@ -1,6 +1,6 @@
 // T690 (seconde moitié) : les étages de la place Vendôme recalés sur une photo de face, lus dans le paquet. Lucarnes de pierre à fronton cintré
 // une travée sur deux, dalle des balcons de 2,6 m, rampants du fronton en saillie devant le tympan. Les trois cases d'arrêt de l'angle
-// nord-ouest (B933) sont tenues par la règle `marche-mur-invisible` de `lieu.test.mjs`, sans exception depuis cette passe.
+// nord-ouest (B933) sont tenues par la règle `marche-mur-invisible` de `lieu-banc.mjs`, sans exception depuis cette passe.
 import { beforeAll, expect, it } from 'vitest';
 import fs from 'node:fs';
 import { charger } from './lieu/index.mjs';

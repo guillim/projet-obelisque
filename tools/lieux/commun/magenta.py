@@ -3,16 +3,21 @@ décrit du carrefour. `carrefour` { `lignes` [[x0, y0, x1, y1, demi-largeur, ple
 [[x, y, rayon]] (îlots en granit), `pistes` [[x0, y0, x1, y1, demi-largeur]] (traversées cyclables vertes), `usure` { `axe` [x, y, degrés], `files` [écarts à l'axe], `de`, `a`, `arrets` [[x, y]] } } ; pièces
 `balises` (poteaux blancs à disque bleu des refuges), `fosses` (jardinières basses à bordure de granit), `colonne` (colonne d'affichage
 nue), `crosses` (lampadaires à crosse du boulevard), `arceaux` (arceaux à vélos). Étape 3 : `carrefour.fleches` [[x, y, degrés, genre]] (0 tout droit,
-1 ou -1 à gauche ou à droite, 2 ou -2 les deux), `velos` [[x, y, degrés]] (pictogramme et deux chevrons), `enrobe` { `gain`, `de`, `a` } (teinte de la chaussée). Ni nom, ni enseigne, ni affiche. Champs : docs/lieux/maubeuge3.md."""
+1 ou -1 à gauche ou à droite, 2 ou -2 les deux), `velos` [[x, y, degrés]] (pictogramme et deux chevrons), `enrobe` { `gain`, `de`, `a` } (teinte de la chaussée). B1081 : un 4e
+nombre à un refuge le remplit d'enrobé dans son liseré de granit, un 6e à une piste la peint aussi sur le trottoir ; `feux`, `panneaux`, `bacs`. Ni nom, ni enseigne, ni affiche. Champs : docs/lieux/maubeuge3.md."""
 import json
 import math
 import os
 
 import numpy as np
 
+import boulevard_loin as BD
 import brouillon as B
 import croisee as C
 import mobilier_rue as MR
+import poteaux as PO
+import rue_loin as RU
+from repere import Repere
 
 GRANIT, TERRE = (176, 172, 166), (74, 60, 46)
 FEUILLES = ((62, 96, 50), (78, 112, 58), (54, 86, 48))
@@ -77,6 +82,58 @@ class Magenta(C.Croisee):
                 if self.p.lire(self.p.chaussee, a, b) or not self.ok(a, b, 0.4): print('arceau refusé', a, b); continue
                 D.arceau(a, b, bool(en_y)); self.solide(a, b, hw, hh, 'zone-potelet', 0.84); self.prendre(a, b, 0.45); self.ombre(a, b, hw, hh, 0.8, 0.4)
 
+    def p_poteaux(self, q): PO.poser(self, q)
+
+    def p_feux(self, q):
+        """Feu tricolore d'un îlot : `liste` [[x, y, degrés de la face, embase blanche ?, sens interdit dessous ?]] ; mât gris-vert, lanterne à trois feux, répétiteur bas."""
+        for x, y, cap, embase, interdit in q['liste']:
+            R = Repere(self.F, x, y, math.radians(cap))
+            if embase: R.prisme(0, 0, 0.17, 0.13, 0, 1.05, 8, (222, 220, 210)); R.prisme(0, 0, 0.21, 0.21, 0, 0.09, 8, (206, 202, 192), True)
+            R.prisme(0, 0, 0.065, 0.055, 1.05 if embase else 0, 3.55, 6, (70, 78, 74)); R.bloc(0.05, -0.15, 0.27, 0.15, 2.6, 3.5, (28, 30, 29), 'hbsnoe'); R.bloc(0.05, -0.07, 0.16, 0.07, 1.5, 1.9, (28, 30, 29), 'hbsnoe')
+            for z, e, c in ((3.33, 0.09, (96, 26, 22)), (3.05, 0.09, (110, 84, 24)), (2.77, 0.09, (70, 226, 128)), (1.6, 0.04, (70, 226, 128))):
+                u = 0.275 if z > 2 else 0.165; R.plan([(u, e * math.cos(a), z + e * math.sin(a)) for a in (math.pi / 8 + i * math.pi / 4 for i in range(8))], c, (1, 0, 0))
+                if z > 2: R.plan([(0.27, -0.12, z + 0.12), (0.27, 0.12, z + 0.12), (0.42, 0.1, z + 0.09), (0.42, -0.1, z + 0.09)], (28, 30, 29), (0, 0, 1))
+            if interdit:
+                for u, w, h, c in ((0.08, 0.24, 0.24, (176, 34, 32)), (0.085, 0.17, 0.045, (236, 234, 228))):
+                    R.plan([(u, w * math.cos(a), 2.25 + w * math.sin(a)) for a in (i * math.pi / 5 for i in range(10))] if h == w else [(u, -w, 2.25 - h), (u, w, 2.25 - h), (u, w, 2.25 + h), (u, -w, 2.25 + h)], c, (1, 0, 0))
+                R.plan([(0.075, 0.24 * math.cos(a), 2.25 + 0.24 * math.sin(a)) for a in (i * math.pi / 5 for i in range(10))], (120, 124, 126), (-1, 0, 0))
+            d = 0.17 if embase else 0.08; self.solide(x, y, d, d, 'zone-feu', 3.5); self.prendre(x, y, 0.35); self.ombre(x, y, 0.09, 0.09, 3.5, 0.5)
+
+    def p_panneaux(self, q):
+        """Panneau vitré de trottoir sur un pied, sans affiche : `liste` [[x, y, degrés d'une face]]."""
+        for x, y, cap in q['liste']:
+            R = Repere(self.F, x, y, math.radians(cap), self.solide); R.bloc(-0.12, -0.35, 0.12, 0.35, 0, 0.62, (58, 62, 62), 'hsnoe'); R.bloc(-0.13, -0.66, 0.13, 0.66, 0.62, 2.62, (58, 62, 62), 'hbsnoe')
+            for k in (1, -1):
+                for z0, z1, c in ((0.76, 1.3, (150, 164, 170)), (1.3, 2.46, (206, 210, 204))): R.plan([(k * 0.135, -0.56, z0), (k * 0.135, 0.56, z0), (k * 0.135, 0.56, z1), (k * 0.135, -0.56, z1)], c, (k, 0, 0))
+            R.solide(0, 0, 0.13, 0.66, 'zone-kiosque', 2.62); self.prendre(x, y, 0.8); self.ombre(x, y, 0.15, 0.62, 2.6, 0.6)
+
+    def p_bacs(self, q):
+        """Bac de rue vert à couvercle bombé : `liste` [[x, y, degrés]]."""
+        for x, y, cap in q['liste']:
+            R = Repere(self.F, x, y, math.radians(cap), self.solide); R.bloc(-0.25, -0.27, 0.25, 0.27, 0.06, 0.95, (46, 128, 78), 'snoe'); R.bloc(-0.29, -0.3, 0.29, 0.3, 0.95, 1.03, (38, 108, 66), 'hbsnoe'); R.bloc(-0.2, -0.22, 0.2, 0.22, 1.03, 1.08, (38, 108, 66), 'hsnoe')
+            R.solide(0, 0, 0.28, 0.3, 'zone-corbeille', 1.08); self.prendre(x, y, 0.4); self.ombre(x, y, 0.28, 0.28, 1.0, 0.6)
+
+    # --------------------------------------------------------------- le boulevard au loin (B1082)
+    def bouts(self):
+        """Une bouche de `style.fuites` ne finit pas sur une façade au bord du cadre : le boulevard y file."""
+        return [b for b in super().bouts() if not RU.ferme(self.st.get('fuites', []), b)]
+
+    def immeubles_pierre(self):
+        super().immeubles_pierre()
+        for q in self.st.get('fuites', []): RU.poser(self, q)
+
+    def arbres_releve(self, *cadre):
+        """Les arbres du boulevard d'abord mis de côté : les autres suivent la règle commune, eux viennent après, du plus proche au plus loin."""
+        q = self.st.get('boulevard_loin')
+        if not q: return super().arbres_releve(*cadre)
+        axe = BD.Axe(self.st['carrefour']['usure']['axe']); tous = self.d['ville']['arbres']; ici, self.d['ville']['arbres'] = BD.trier(tous, axe, q)
+        super().arbres_releve(*cadre); self.d['ville']['arbres'] = tous; plantes = BD.planter(self, ici, axe, q)
+        for x, y, _, _ in plantes:
+            if not self.p.x0 < x < self.p.x1: continue
+            self.troncs.append((x, y, 'platane')); self.prendre(x, y, 0.45)
+            if self.p.lire(self.p.elargir(self.p.jouable, 1.0), x, y): self.solide(x, y, 0.3, 0.3, 'zone-arbre', 3.0)
+        BD.sol(self, axe, q, plantes, (B.OMBRE_X, B.OMBRE_Y))
+
     # --------------------------------------------------------------- sol
     def marquer(self):
         """Peinture du carrefour : chaque ligne de la fiche, par pas de 1 m, là où il y a de la chaussée."""
@@ -114,12 +171,15 @@ class Magenta(C.Croisee):
         if e:                                                                     # étape 3 : l'enrobé du relevé, plus clair et plus chaud ; le gain monte depuis chaque porte, sans marche au raccord
             w = np.clip((y - e['de'][0]) / (e['de'][1] - e['de'][0]), 0, 1) * np.clip((e['a'][1] - y) / (e['a'][1] - e['a'][0]), 0, 1); m = ch & util
             Fe.rgb[m] *= 1 + (np.array(e['gain']) - 1) * w[m][:, None]
-        for cx, cy, r in q.get('refuges', []):
+        bord = Fe.lire(p, p.elargir(p.chaussee, 0.65))
+        for cx, cy, r, *enrobe in q.get('refuges', []):
+            if enrobe and enrobe[0]:                                               # B1081 : îlot du boulevard, liseré de granit clair et enrobé dedans, plus rose que la chaussée
+                m = ~ch & util & (np.hypot(x - cx, y - cy) < r); Fe.rgb[m & ~bord] = Fe.rgb[m & ~bord] * 0.18 + np.array([134, 124, 116]) * 0.82; Fe.rgb[m & bord] = Fe.rgb[m & bord] * 0.3 + np.array([198, 192, 182]) * 0.7; continue
             m = ~ch & util & (np.hypot(x - cx, y - cy) < r); joint = (((x + y * 0.31) % 1.0) < 0.07) | (((y - x * 0.31) % 0.5) < 0.05)
             Fe.rgb[m] *= np.array([1.16, 1.15, 1.12]); Fe.rgb[m & joint] *= 0.86
-        for x0, y0, x1, y1, demi in q.get('pistes', []):                           # traversée cyclable peinte en vert, le long d'un passage
+        for x0, y0, x1, y1, demi, *dessus in q.get('pistes', []):                       # traversée cyclable peinte en vert, le long d'un passage
             L = math.dist((x0, y0), (x1, y1)); w = ((x1 - x0) / L, (y1 - y0) / L); a, b = (x - x0) * w[0] + (y - y0) * w[1], (y - y0) * w[0] - (x - x0) * w[1]
-            m = ch & util & (a > 0) & (a < L) & (np.abs(b) < demi); Fe.rgb[m] = Fe.rgb[m] * 0.3 + np.array([58, 116, 84]) * 0.7
+            m = (ch | bool(dessus)) & util & (a > 0) & (a < L) & (np.abs(b) < demi); Fe.rgb[m] = Fe.rgb[m] * 0.3 + np.array([58, 116, 84]) * 0.7
         us = q.get('usure')
         if not us: return
         ax, ay, cap = us['axe']; c, s = math.cos(math.radians(cap)), math.sin(math.radians(cap)); u, v = (x - ax) * c + (y - ay) * s, (y - ay) * c - (x - ax) * s

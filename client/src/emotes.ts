@@ -2,7 +2,11 @@
 // dans des bulles qui font face à la caméra. Un seul appel de dessin pour toutes les bulles (géométrie instanciée + petit shader).
 // Le choix se fait dans une roue qui s'ouvre depuis le bouton 🙂 en haut à gauche ; jamais de texte libre.
 import * as THREE from 'three';
-import { EMOTE_MS, EMOTE_N, EMOTES } from '@shared/emote';
+import { EMOTE_MS, EMOTE_N } from '@shared/emote';
+import { t, type Cle } from './jeu/langue';
+
+/** Le nom de chaque émoticône, dans l'ordre de shared/emote.ts. */
+const NOMS_EMOTES: Cle[] = ['emoteBonjour', 'emoteCoeur', 'emoteRire', 'emotePouce', 'emoteSurprise', 'emoteColere', 'emoteTristesse', 'emoteDanse', 'emoteSelfie'];
 
 const CELL = 128, COLS = 4, ROWS = 3, MAX = 48;
 /** Émoticônes sur l'anneau de la roue : les huit premières gardent leur place, les suivantes (selfie, T129) se rangent à côté. */
@@ -227,13 +231,13 @@ export function initEmoteWheel(atlas: HTMLCanvasElement, pick: (e: number) => vo
   const url = atlas.toDataURL('image/png');
   const btn = document.getElementById('emote')!, wheel = document.getElementById('emowheel')!;
   const cell = (el: HTMLElement, e: number) => { el.style.backgroundImage = `url(${url})`; el.style.backgroundSize = `${COLS * 100}% ${ROWS * 100}%`; el.style.backgroundPosition = `${(e % COLS) / (COLS - 1) * 100}% ${Math.floor(e / COLS) / (ROWS - 1) * 100}%`; };
-  const items = EMOTES.map((name, e) => {
-    const b = document.createElement('button'); b.className = 'emo'; b.id = 'emo' + e; b.setAttribute('aria-label', name);
+  const items = NOMS_EMOTES.map((cle, e) => {
+    const b = document.createElement('button'); b.className = 'emo'; b.id = 'emo' + e; b.setAttribute('aria-label', t(cle));
     const i = document.createElement('i'); cell(i, e); b.appendChild(i); wheel.appendChild(b);
     b.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); close(); pick(e); });
     return b;
   });
-  const shut = document.createElement('button'); shut.className = 'emo shut'; shut.id = 'emoClose'; shut.setAttribute('aria-label', 'Fermer'); shut.textContent = '×'; wheel.appendChild(shut);
+  const shut = document.createElement('button'); shut.className = 'emo shut'; shut.id = 'emoClose'; shut.setAttribute('aria-label', t('fermer')); shut.textContent = '×'; wheel.appendChild(shut);
   shut.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); close(); });
   wheel.addEventListener('pointerdown', ev => { if (ev.target === wheel) { ev.preventDefault(); close(); } });
   function open(): void {

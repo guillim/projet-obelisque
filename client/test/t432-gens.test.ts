@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { fichierPaquet } from './paquet-commite';
 import { inflateRaw } from '../src/blob';
 import { lireGeo } from '../src/personnages/proches';

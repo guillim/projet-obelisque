@@ -7,7 +7,7 @@ import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
 import { gradientPente, hauteurPente, pasRelief, PENTES, relief } from '@shared/pentes';
 import { DEFAULT_CAR, makeCar, planer, reliefAuto, stepCar } from '@shared/car';
 import { DEFAULT_WALKER, makeWalker, sightBlocked, stepWalker } from '@shared/walker';
-import { G_MOTO, G_VELO, GENRES } from '@shared/montures';
+import { G_MOTO, G_TROTT, G_VELO, GENRES } from '@shared/montures';
 import { M_ROULE, makeMonture, pasTrott } from '@shared/trottinette';
 import { fermerZone, ouvrirZone, STATICS } from '@shared/world';
 import { dansAire, nomPaquet, ZONES } from '@shared/zones';
@@ -182,8 +182,7 @@ describe('pyramides : surfaces', () => {
   });
   it('engins lancés de la pointe dans 24 caps : jamais un pas de plus de 0,6 m', () => {
     let pire = 0;
-    // pas la trottinette : au coin d'un bassin, un coin de sa caisse la fait passer une margelle mince, pente ou pas (B930)
-    for (const genre of [G_VELO, G_MOTO]) for (let k = 0; k < 24; k++) {
+    for (const genre of [G_TROTT, G_VELO, G_MOTO]) for (let k = 0; k < 24; k++) {
       const cap = k * Math.PI / 12, s = makeWalker(P.x - Math.cos(cap) * 4, P.y - Math.sin(cap) * 4, cap), m = makeMonture();
       s.z = hauteurPente(s.x, s.y); m.e = M_ROULE; m.genre = genre; m.v = GENRES[genre].v;
       for (let i = 0; i < 700; i++) {

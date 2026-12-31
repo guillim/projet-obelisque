@@ -119,3 +119,54 @@ Mêmes numéros de paquets que T709 (jamais publiés) : `vignon` v8, `madeleine`
 - **Reste** : porte fermée, les rez-de-chaussée au-delà de x 40 sont ceux de l'atlas, sans les commerces de `vignon` ; les étages n'ont pas ses balcons ; la chaussée y relit la feuille peinte de l'amorce, une reprise se devine.
 - **Trajets, dans le jeu, paquets photo et personnages actifs, aucune erreur de page** (au plus appels / triangles) : en voiture, Tronchet → Vignon → Sèze → place 126 / 310 542 ; place → Sèze → Godot → Mathurins → Tronchet 121 / 212 794 ; place → Sèze → Vignon → Tronchet 140 / 257 177 ; tous arrivés, ni arrêt ni choc. Tronchet → Mathurins → Godot → Sèze → place, sur la construction d'avant les quatre derniers noms : 129 / 308 749, de même. À pied, les quatre trajets arrivent sans choc : 130 à 141 appels, sauf **151 au pire à (58 ; 659)**, cap à la place, un de trop (T726, 28 déc. ; 150 au passage d'avant ; 116 sur place sans la foule de ce moment) ; 325 058 triangles au plus. Le trottoir est de Godot a deux arrêts brefs contournés, l'un contre une chaise (89,4 ; 884,2).
 - **Portes**, fermées puis ouvertes : Mathurins 70 puis 88 appels au plus, Madeleine vue de Sèze 33 puis 95.
+
+## T732 (28 déc.) : la maison jaune du 8, rue Godot-de-Mauroy
+
+**État : passe 2 livrée en `vignon` v13, reprise telle quelle en v14 (T750), annexes et voisins inchangés.** Le propriétaire a réduit la tâche de dix numéros à un seul : le 8, entre 19 et 32 m de la rue de Sèze, côté est. Sources : photos Panoramax du 21 juin 2025, regardées seulement.
+
+- **Dessin** (`tools/lieux/commun/maisons_mauroy.py`) : enduit jaune pâle, cinq travées à persiennes blanches (trois closes), appuis moulurés et jardinières au deuxième, corniche, attique, toit de zinc bas (14,6 m) entre deux pignons, porte étroite et plaque « 8 ». Genre `p` de `Maisons.front` : le module prend la place de `hotel_paiva` le temps de `Lieu.rendre`, `maison_jaune` (`boutiques_vignon.py`) coupe les maisons du front à ses deux murs.
+- **Atlas** : trois cases et une teinte entre u 3,12 et 9,18 m, z 24,04 et 28,48 m. Piège : les pièces de gare lisent 28,5 à 31,5 m, et des fronts à plat 24 à 26,1 m à u 0–3,07, 9,2–16,1 et 16,1–23. `Monuments.pieces` n'appelle pas `HP.peindre` : `Lieu` l'enveloppe.
+- **Commerces** : Tonegawa (28,3 m) et Le Beckett (21,15 m) à leur vraie place et largeur ; World Express, Charly et la crèche glissent de 6,5 à 7 m vers le nord pour leur en laisser. Le n° 6, que Le Beckett occupait à tort, montre un rez-de-chaussée de pierre à porte cochère : la photo y a une devanture sombre.
+- **Coût** : 59 187 triangles au pire (58 206 pour la même fiche sans la maison), 27 appels, 1 607 280 octets (v11 : 1 596 188), 21,7 Mio de textures. Il reste 813 triangles : une autre maison de ce genre demande d'abord d'en rendre.
+- **Rebâtir déplace des bornes** : depuis T710, `brouillon.py` écarte les poteaux ; une borne tombait sur une voiture garée (105 ; 782,2), d'où un `sans_potelets` de plus dans la fiche.
+- **Essai** : `t732-godot.test.mjs` (place, mur sans trou, vitrines et porte dégagées) ; ses trois cas tombent sur v11.
+- **Reste** : voisins 6 et 10 génériques. Les n°s 1 à 4, au sud de Sèze, sont hors de ce qu'on atteint, et le pan coupé (127 ; 662,8) → (128,9 ; 657,8) est nu (B1057). Commerces mal placés plus au nord : B1058, `docs/details-vignon.md`.
+
+### Passe 2 (28 déc.) : les devantures de Tonegawa et du Beckett
+
+Le propriétaire a refusé la passe 1 : ce qui compte est la police, les couleurs et la forme des vitrines en gros, ni l'immeuble, ni la place exacte, ni les vraies largeurs. Il a approuvé la passe 2 ; la méthode est dans `devantures.md`. Les deux devantures ont leur dessin à elles, `tools/lieux/commun/numeros/godot_008.py` (`FACADES` : clef de `LISTE` → fonction ; outils dans `devantures_outils.py`, T747 : paquet identique à l'octet) ; l'immeuble ne change pas, sauf la porte, remise entre les deux boutiques, et le 8 de sa plaque, peint dans la feuille : en pavés superposés il se lisait « E » ou « 3 » de biais.
+
+| | Tonegawa | Le Beckett |
+|---|---|---|
+| Place (mètres le long de la maison, du sud au nord) | 26,6 à 32,0 : 5,4 m | 19,1 à 24,6 : 5,5 m ; la porte du 8 est entre les deux |
+| Police | « TONEGAWA » en capitales de chancellerie à la plume large, noires, au milieu du panneau ; « RESTAURANT » et « JAPONAIS » plus petits de part et d'autre, « YAKITORI SUSHI SASHIMI » dessous | « LE BECKETT » en bâtons étroits brun-noir à ombre claire, un peu à gauche du milieu ; « FOOD COCKTAIL WINE » en petit dessous |
+| Couleurs | bois noir, panneau et poteaux blanc chaud | bandeau gris-vert pâle, piles grises, rideaux gris foncé puis gris clair |
+| Forme | panneau blanc de 4,72 × 0,90 m ; cinq poteaux et deux filets blancs ; entrée en retrait à deux portes entre deux fenêtres ; carte sous cadre, affiche rose | bandeau en saillie sur toute la largeur, trois spots ; deux rideaux de fer baissés, le large à lames fines à gauche, l'étroit à lames larges à droite |
+| Enseigne sur la rue | verticale, noire, 0,60 × 1,06 m, à son bout sud | carrée, claire, « N°8 », 0,64 m, à son bout nord |
+
+- **Police** : traits écrits dans le code (`PLUME`, plume tenue à 38°), aucun fichier de police, aucun calque de la photo. Le dessin de l'enseigne est dans le genre de l'original, pas sa copie.
+- **Couleurs, piège** : une teinte de sommet sort bien plus sombre que la même teinte peinte dans la feuille (blanc : 122 contre 200 sur 255, en jeu), et la feuille tire un peu au bleu. `aplat` prend donc le blanc et le gris dans la feuille. Contrôle dans le jeu, à l'ombre : panneau (202, 198, 187), bandeau (161, 161, 151) ; rapport des deux 0,80, comme sur la photo.
+- **Coût** : 59 173 triangles au pire (v12 : 59 187 ; rendus : panneaux de piles, flancs de spots, plinthes noir sur noir), 27 appels comme avant, 1 626 316 octets (v12 : 1 607 280), 22,4 Mio de textures (21,7).
+- **Essai** : `t732-godot.test.mjs`, trois cas de plus (noms à l'endroit et sans étirement, potences lisibles des deux côtés, rideaux jusqu'au trottoir) ; ils tombent sur v12.
+- **Écarts restants avec la photo** : rez-de-chaussée ramené aux 3,85 m du jeu ; la porte du 8 reste en bois brun (grille noire sur la photo) ; ni salissures ni tags sur les rideaux ; le n° 6 est en pierre avec une porte cochère (devanture anthracite sur la photo), World Express est prune (brun-mauve sur la photo) : B1059.
+
+## T750 (29 déc.) : Le Roi du Pot-au-Feu en haute définition (v14)
+Première adresse du métier `restaurant` (`devantures-hd.md`, « Le restaurant »). Recette : `tools/lieux/vignon/pres.py`, clé `marmite`, façade est de 6 m ; paquet `vignon-pres-marmite-v1`.
+- **Choix** : vrai petit restaurant français de la rue, façade déjà relevée sur photo (`docs/details-vignon.md`), place restante dans le lieu.
+- **Dehors** : la façade simple refaite au propre (menuiserie brune, deux glaces, porte à droite, store rouge, nom blanc penché), rien d'inventé sauf deux feuilles sur la porte (« CARTE », « OUVERT MIDI ET SOIR ») et l'ardoise.
+- **Lieu** : `vignon` v13 → v14 : le paquet de T732, maison jaune et devantures du 8 comprises, plus les coupes (`--pres`, sans relevé) ; 1 626 756 octets, 59 181 triangles au pire (v13 : 59 173) ; la façade simple reste entière sans la HD.
+- **Reste** : porte de `tronchet` fermée, la copie simple de cette partie de la rue est inchangée ; une voiture garée cache le bas de la vitrine vue de la chaussée.
+
+## T751 : le 41, rue Godot-de-Mauroy (29 déc., vignon v14)
+
+- Batsha redessiné d'après les photos de juin 2025 (bois bleu nuit, planchette orange à nom noir, store rayé à 17 bandes blanches) ; Chichisan (fermé le 13 nov. 2025) retiré, Majouja à sa place. Dessin : `tools/lieux/commun/numeros/godot_041.py`.
+- **Coût** (v13 → v14) : 59 173 → 59 093 triangles au pire, 27 appels, 1 626 316 → 1 640 492 octets, textures 22,4 → 22,6 Mio sur 24.
+- **À confirmer** : l'allure de Majouja est inventée (aucune photo) ; l'ordre des deux boutiques est déduit de leur position.
+- **Limite** : à 8 m le nom « Batsha » (traits de 2 px environ) se fond avec l'orange et se lit brun très sombre. Rien vu sur un iPhone.
+
+## B1116 : v15, deux v14 réunies (29 déc.)
+
+T750 et T751 avaient publié chacun un `vignon-v14.txt` différent. v15 porte les deux : la coupe de `marmite` et le 41, rue Godot-de-Mauroy. Numéro neuf pour que les téléphones qui gardent l'une des deux v14 redemandent le paquet. Mesuré : 1 640 908 octets (1 224 381 téléchargés), 59 101 triangles au pire, 27 appels, textures 22,6 Mio. La coupe est celle de T750, triangle par triangle (186) ; paquet proche, métiers et annexes inchangés.
+
+## T758 (29 déc. 2026) : paquet v17
+La devanture simple de Le Roi du Pot-au-Feu est la photo de sa HD, faite par `lieu.py vignon --pres` : 1 640 476 octets en v18 (B1231, tables remises ; 432 de moins que sans photo), 68 triangles de moins. `facade` ne peut rien céder : l'annexe `vignon-madeleine-v3` la lit. Règle et écarts : `devantures-hd.md`.

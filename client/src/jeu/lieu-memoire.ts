@@ -1,8 +1,8 @@
 // T481 : le lieu retenu d'une partie solo à la suivante (position et cap, rien d'autre). Logique pure : encodage, lecture d'une
 // valeur qui n'est pas sûre, place libre la plus proche, et quand écrire. Le stockage et le jeu : jeu/souvenir.ts.
 import * as det from '@shared/maths';
-import { fixesPres, horsVoitures, WALKER_R } from '@shared/walker';
-import { STATICS, staticGap } from '@shared/world';
+import { horsVoitures, WALKER_R } from '@shared/walker';
+import { fixesPres, STATICS, staticGap } from '@shared/world';
 import { dansAire, rangEn } from '@shared/zones';
 import type { CarState } from '@shared/car';
 

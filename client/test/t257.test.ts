@@ -10,7 +10,7 @@ import { buildFleet } from '../src/cars';
 import { EVENTAILS, maillagePhares, niveauPhare, PHARES, pharesDeNuit, PLACES, portee, SOMMETS, TRIANGLES } from '../src/decor/phares';
 import { eclairer, NUIT, relever } from '../src/decor/nuit';
 import { NOEL } from '../src/decor/noel';
-import { lointainNuit, MUR_LOIN, MUR_LOIN_NUIT } from '../src/lointain';
+import { LOIN_JOUR, lointainNuit, MUR_LOIN, MUR_LOIN_NUIT, MUR_LOIN_OMBRE } from '../src/lointain';
 import { facteurPierreNuit, PIERRE_NUIT, pierreDeNuit } from '../src/soleil';
 import { kerbMaterial } from '../src/marks';
 import { aoSol } from '../src/contact';
@@ -140,15 +140,16 @@ describe('T257 : les mondes et la ville de nuit', () => {
     expect(MUR_LOIN.value.toArray()).toEqual(new THREE.Vector3(...MUR_LOIN_NUIT).toArray()); expect(MUR_LOIN_NUIT[2]).toBeGreaterThan(MUR_LOIN_NUIT[0] * 1.8); expect(Math.max(...MUR_LOIN_NUIT)).toBeLessThan(1);
     const f = facteurPierreNuit('bordure', 0.06); expect(f[0]).toBeLessThan(0.55); expect(f[0]).toBeLessThan(f[1] * 0.7); expect(facteurPierreNuit('bordure', 0.12)).toEqual(facteurPierreNuit('bordure', 0));
     for (const L of [NOEL, null]) { eclairer(sc, rendu, L); expect(PHARES.nuit).toBe(L !== null); if (!L) expect(sc.getObjectByName('t257-phares')!.visible).toBe(false);
-      expect(MUR_LOIN.value.toArray()).toEqual([1, 1, 1]); expect(facteurPierreNuit('bordure', 0.06)).toEqual([1, 1, 1]); }
-    lointainNuit(true); expect(MUR_LOIN.value.x).toBe(MUR_LOIN_NUIT[0]); lointainNuit(true, NOEL.lointain); expect(MUR_LOIN.value.toArray()).toEqual([1, 1, 1]); lointainNuit(false);
+      // T1160 : de jour la ville lointaine suit le soleil doré ; à Noël et la nuit, une seule teinte pour l'ombre et le soleil
+      expect(MUR_LOIN.value.toArray()).toEqual(L ? [1, 1, 1] : [...LOIN_JOUR.soleil]); expect(MUR_LOIN_OMBRE.value.toArray()).toEqual(L ? [1, 1, 1] : [...LOIN_JOUR.ombre]); expect(facteurPierreNuit('bordure', 0.06)).toEqual([1, 1, 1]); }
+    lointainNuit(true); expect(MUR_LOIN.value.x).toBe(MUR_LOIN_NUIT[0]); expect(MUR_LOIN_OMBRE.value.toArray()).toEqual(MUR_LOIN.value.toArray()); lointainNuit(true, NOEL.lointain); expect(MUR_LOIN.value.toArray()).toEqual([1, 1, 1]); lointainNuit(false);
     expect(nuitSource).toMatch(/pharesDeNuit\(L !== null, scene\)/);
   });
   it('la bordure porte sa classe de nuit à travers `aoSol`, sur la ligne de la pierre de nuit', () => {
     const m = aoSol(kerbMaterial(new THREE.Texture()), 0.3), sh = { uniforms: {} as Record<string, unknown>, vertexShader: ShaderLib.lambert.vertexShader, fragmentShader: ShaderLib.lambert.fragmentShader };
     m.onBeforeCompile(sh as never, null as never);
     expect(sh.uniforms.pierreNuitA).toBe(PIERRE_NUIT.bordure.a); expect(sh.uniforms.pierreNuitB).toBe(PIERRE_NUIT.bordure.b); expect(sh.fragmentShader).toContain('pierreNuitA + pierreNuitB.rgb');
-    pierreDeNuit(true); expect(PIERRE_NUIT.bordure.a.value[0]).toBeLessThan(0.55); pierreDeNuit(false); expect(PIERRE_NUIT.bordure.a.value).toEqual([1, 1, 1]);
+    pierreDeNuit('nuit'); expect(PIERRE_NUIT.bordure.a.value[0]).toBeLessThan(0.55); pierreDeNuit('jour'); expect(PIERRE_NUIT.bordure.a.value).toEqual([1, 1, 1]);
   });
   it('les pelouses des jardins prennent leur teinte la nuit du festival seulement, et le jour revient tel quel', () => {
     eclairer(sc, rendu, null); for (const _ of relever()) { /* relevé de la scène */ }

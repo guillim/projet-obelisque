@@ -54,6 +54,6 @@ describe('page sans serveur', () => {
   });
   it('le HTML arrive désactivé, avant tout script', () => {
     const [html] = Object.values(import.meta.glob('../index.html', { query: '?raw', import: 'default', eager: true })) as string[];
-    expect(html).toContain('<button class="big alt" id="connect" disabled>SE CONNECTER<small>bientôt disponible</small></button>');
+    expect(html).toContain('<button class="big alt" id="connect" disabled data-t="seConnecter">SE CONNECTER<small>bientôt disponible</small></button>');
   });
 });

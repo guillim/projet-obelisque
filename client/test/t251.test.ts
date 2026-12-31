@@ -89,15 +89,15 @@ describe('T251 — fumée des explosions et des épaves', () => {
   it('une explosion : moins de bouffées, plus grandes, et pas plus de surface transparente dans le temps qu\'avant', async () => {
     const { espion, fx, data, BOOM } = await monte(); fx.boom(0, 0, 1e5); fx.update(1e5); espion.mockRestore();
     // surface d'un carré intégrée sur sa vie : taille² × durée × moyenne du carré de sa croissance (fumée et poussière : 0,5 + 1,5 √âge ;
-    // boule de feu : 0,35 + 0,85 âge^0,35), les deux lois du vertex shader, inchangées
-    const G = { fumee: 0.25 + 1 + 1.125, feu: 0.1225 + 0.595 / 1.35 + 0.7225 / 1.7 };
+    // boule de feu : 0,5 + 0,9 âge^0,3 depuis T1225, 0,35 + 0,85 âge^0,35 avant), les lois du vertex shader
+    const G = { fumee: 0.25 + 1 + 1.125, feu: 0.25 + 0.9 / 1.3 + 0.81 / 1.6 }, G0 = 0.1225 + 0.595 / 1.35 + 0.7225 / 1.7;
     let surface = 0, fumee = 0, feu = 0, tailleFumee = 0;
     for (let o = 0; o < data.length; o += 4 * PAS) { const genre = data[o + 10], vie = data[o + 7], t = data[o + 8]; if (data[o] < -1e5 || genre < -0.5 || genre > 1.5) continue;
       surface += t * t * vie * (genre < 0.5 ? G.feu : G.fumee); if (genre === 0) feu++; else if (genre === 1) { fumee++; tailleFumee += t; } }
     expect(fumee).toBe(BOOM.fumee); expect(feu).toBe(BOOM.feu); expect(fumee).toBeLessThan(9); expect(feu).toBeLessThan(22);
     // avant T251 : 9 fumées de 2 à 3,1 m sur 3 à 4,6 s, 22 boules de 2,5 à 4,2 m sur 0,95 à 1,7 s, 14 poussières de 1,3 à 1,9 m sur 1,2 à 1,9 s
     const e2 = (a: number, b: number) => (a + b / 2) ** 2 + b * b / 12;
-    const avant = 9 * e2(2, 1.1) * 3.8 * G.fumee + 22 * e2(2.5, 1.7) * 1.325 * G.feu + 14 * e2(1.3, 0.6) * 1.55 * G.fumee;
+    const avant = 9 * e2(2, 1.1) * 3.8 * G.fumee + 22 * e2(2.5, 1.7) * 1.325 * G0 + 14 * e2(1.3, 0.6) * 1.55 * G.fumee;
     expect(tailleFumee / fumee).toBeGreaterThan(2.55 * 1.15);
     expect(surface).toBeLessThan(avant);
   });

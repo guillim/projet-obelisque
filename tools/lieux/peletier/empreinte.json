@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 11,
+  "version": 16,
   "constructeur": "croisee",
   "releve": {
    "bbox": [
@@ -50,10 +50,10 @@
      201.0
     ],
     [
-     -42.409,
-     175.708,
-     -28.409,
-     279.608,
+     -42.884,
+     176.674,
+     -28.884,
+     279.374,
      52.41
     ],
     [
@@ -69,6 +69,12 @@
      9.594,
      10.86,
      4.44
+    ],
+    [
+     1.16,
+     190,
+     9.16,
+     203
     ]
    ],
    "bordures_depuis": [
@@ -94,13 +100,14 @@
      "genre": "eglise_loin",
      "dans": [],
      "axe": [
-      649.5,
-      1637.5,
-      99.5
+      651.17,
+      1637.56,
+      102.4
      ],
      "rue": [
       10,
-      82
+      82,
+      99.5
      ]
     }
    ],
@@ -112,13 +119,30 @@
      190
     ],
     [
-     -19.6,
-     219.7,
-     -68.3,
-     256.4
+     -31.74,
+     228.85,
+     -40.36,
+     235.35
+    ],
+    [
+     -44.09,
+     237.72,
+     -68.36,
+     256.32
     ]
    ],
    "pieces": [
+    {
+     "genre": "plaques",
+     "liste": [
+      [
+       -68.47,
+       243.58,
+       -37.8,
+       "blanc"
+      ]
+     ]
+    },
     {
      "genre": "potelets",
      "a": [
@@ -791,12 +815,12 @@
      "tarif"
     ]
    ],
-   "voisines_distinctes": true,
+   "voisines_distinctes": "fronts",
    "fronts_par_immeuble": true,
    "terrasses": 0,
    "angles_arrondis": true,
    "variantes": true,
-   "rdc_sobre": true,
+   "rdc_sobre": "retours",
    "voisin": [
     {
      "nom": "maubeuge1",
@@ -878,5 +902,5 @@
    }
   }
  },
- "sha256": "8eec0ef2458fca773a9c28d2e3a8df46c9c8a3ab406e3e8787ad82ce2bc580bb"
+ "sha256": "ccaa8f6942ea1a8387bbe2cb18cbf7f0b106a56928e6cf8b433ae38af6b0f629"
 }

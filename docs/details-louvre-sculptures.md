@@ -52,10 +52,10 @@ Repère du jeu : origine l'obélisque, x vers le Louvre, y vers la Madeleine, en
 | Caïn, Vidal ; La Misère, Hugues | (709,5 ; 13,4) ; (709,4 ; −12,2) | NC 21487850 ; NC 21243174 |
 | Tigre et crocodile ; Tigresse et paon, Cain | (756,6 ; 64,8) ; (756,4 ; −67,9) | M, bronze |
 | Nymphe ; Diane, Lévêque | (764,2 ; 14,2) ; (764,2 ; −13,2) | M |
-| Jules Ferry, Michel ; Sphinx de Sébastopol | (746,6 ; 141,5) ; (795,7 ; −160,2) | M |
+| Jules Ferry, Michel ; Sphinx de Sébastopol (un seul en place, posé dans `galerie` v8) | (746,6 ; 141,5) ; (795,9 ; −160,3) | M |
 | Vases et œuvres sans nom, par paires | x 613,7 ; 622,9 ; 646,4 ; 652,6 ; 678 ; 684 ; 707 ; 716,7 | les vases du lieu `tuileries` |
 
-Encore protégés, laissés de côté : Les Fils de Caïn (Landowski, mort en 1961), La Foule (Mason), Force et Tendresse (Dodeigne).
+Encore protégés : Les Fils de Caïn (Landowski, mort en 1961), laissé de côté ; La Foule (Mason) et Force et Tendresse (Dodeigne), évoquées par des formes originales (B876, `louvre.md`).
 
 ## Où l'on a cherché
 

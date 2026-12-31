@@ -2,7 +2,7 @@
   "//": "Place du Carrousel et cour Napoléon (T497, docs/details-louvre.md). Dessiné dans le repère du palais, tourné de 5 degrés : origine au centre de la grande pyramide, x vers le pavillon de l'Horloge, y vers la rue de Rivoli (constructeur `louvre`).",
   "rang": 9,
   "paquet": {
-    "version": 6,
+    "version": 13,
     "constructeur": "louvre",
     "releve": {
       "bbox": [
@@ -28,7 +28,199 @@
       "sol": [
         1088,
         992
-      ]
+      ],
+      "caches": {
+        "modeles": [
+          "statues-loin"
+        ],
+        "marge": 1.0,
+        "pas": 2.0,
+        "hauteurs": [
+          0.5,
+          1.3,
+          2.35,
+          3.4,
+          5.2,
+          8.0
+        ],
+        "voisins": [
+          "carrousel",
+          "carree",
+          "rohan",
+          "galerie"
+        ],
+        "sommets": [
+          [
+            -12,
+            -12,
+            12.0
+          ],
+          [
+            -12,
+            -12,
+            18.0
+          ],
+          [
+            -12,
+            -12,
+            24.0
+          ],
+          [
+            -12,
+            0,
+            12.0
+          ],
+          [
+            -12,
+            0,
+            18.0
+          ],
+          [
+            -12,
+            0,
+            24.0
+          ],
+          [
+            -12,
+            12,
+            12.0
+          ],
+          [
+            -12,
+            12,
+            18.0
+          ],
+          [
+            -12,
+            12,
+            24.0
+          ],
+          [
+            0,
+            -12,
+            12.0
+          ],
+          [
+            0,
+            -12,
+            18.0
+          ],
+          [
+            0,
+            -12,
+            24.0
+          ],
+          [
+            0,
+            0,
+            12.0
+          ],
+          [
+            0,
+            0,
+            18.0
+          ],
+          [
+            0,
+            0,
+            24.0
+          ],
+          [
+            0,
+            12,
+            12.0
+          ],
+          [
+            0,
+            12,
+            18.0
+          ],
+          [
+            0,
+            12,
+            24.0
+          ],
+          [
+            12,
+            -12,
+            12.0
+          ],
+          [
+            12,
+            -12,
+            18.0
+          ],
+          [
+            12,
+            -12,
+            24.0
+          ],
+          [
+            12,
+            0,
+            12.0
+          ],
+          [
+            12,
+            0,
+            18.0
+          ],
+          [
+            12,
+            0,
+            24.0
+          ],
+          [
+            12,
+            12,
+            12.0
+          ],
+          [
+            12,
+            12,
+            18.0
+          ],
+          [
+            12,
+            12,
+            24.0
+          ]
+        ],
+        "tenus": [
+          [
+            -68.0,
+            63.3,
+            -66.0,
+            68.9
+          ],
+          [
+            -68.0,
+            -69.9,
+            -66.0,
+            -64.2
+          ]
+        ],
+        "creux": [
+          "repli",
+          "loin-",
+          "porte",
+          "z-chassis",
+          "z-ossature",
+          "nappe-eau",
+          "z-haie",
+          "louvre-jets"
+        ],
+        "epreuve": [
+          12000,
+          580
+        ],
+        "dessin": {
+          "R": 1680,
+          "FOC": "0.4f",
+          "HORIZON": "0.65f",
+          "SEUIL": 1
+        }
+      }
     }
   },
   "catalogue": {
@@ -416,6 +608,18 @@
       "zone-rohan-loin-louvre-sol",
       "zone-galerie-loin-louvre-palais",
       "zone-galerie-loin-louvre-sol"
+    ],
+    "rendus": [
+      {
+        "maille": "louvre-mur-dos-place",
+        "voisin": "galerie",
+        "boite": [
+          1027,
+          -142,
+          1103,
+          -134.5
+        ]
+      }
     ],
     "voile": [
       {

@@ -6,7 +6,7 @@ import { setNearPlayer } from '../src/jeu/etat';
 
 const M = vi.hoisted(() => ({}) as Record<string, any>);
 const rien = vi.hoisted(() => () => {});
-vi.mock('../src/jeu/monde', () => new Proxy(M, { has: () => true, get: (o, k) => (k === 'then' ? undefined : o[k as string]) }));
+vi.mock('../src/jeu/monde', async () => (await import('./module-souple')).souple(M));
 vi.mock('../src/jeu/voiture', () => ({ driving: 0, mode: 'foot', myState: () => ({}) }));
 vi.mock('../src/jeu/coups', () => ({ bodyOf: (k: number) => (k >= 0 ? M.peds[k] : M.meBody), K_ME: -2, keyOfHug: (id: number) => (id <= -1000 ? -1000 - id : -2), NOBODY: -9 }));
 vi.mock('../src/jeu/plaquage', () => ({ canAct: () => true, knockKey: rien }));

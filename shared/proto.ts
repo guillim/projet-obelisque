@@ -58,11 +58,22 @@ export const PROTO = 1;
 // 10 (T692) : place Vendôme ; 11 (T695) : positions et gestes jusqu'à 2 500 m (`BORNE_M`), lieux des Champs-Élysées à l'Étoile. Un serveur
 // déployé avant eux disait déjà 10 en s'arrêtant à 2 000 m ; 12 (T667) : la rue d'Amsterdam et la place de Clichy ; 13 (T684) : les rues de liaison et le carrefour
 // 14 (T650) : rues La Fayette et de Maubeuge, positions et gestes jusqu'à 3 500 m
-export const ZONES_PROTO = 14;
+// 15 : le tour de l'Opéra ouvert aux voitures ; un serveur d'avant ramènerait la voiture sur la place pour les autres joueurs
+// 16 (T788) : le pont de la Concorde et le quai (`bourbon`), et le demi-tour de la circulation sur le pont (traffic.ts) ; un serveur d'avant garde le lieu fermé
+// 17 (T789) : l'esplanade des Invalides (`esplanade`), ouverte après `bourbon` : un serveur de niveau 16 ne connaît pas son aire
+// 18 (T822) : `arts`, le quai du Louvre jusqu'au pont des Arts ; (T823) `colonnade`, la place du Louvre : un serveur de niveau 17 les garde fermés
+// 19 (T789) : les Invalides (`invalides`), ouverts au bout de l'esplanade : un serveur de niveau 18 ne connaît pas leur aire
+// 20 (T924) : `capucines`, le début des Grands Boulevards
+// 21 (T824, T825, T826) : `pontneuf`, `orfevres` et `notredame`, le Pont Neuf, la place Dauphine, le quai des Orfèvres et Notre-Dame : un serveur de niveau 20 les garde fermés
+// 22 (T941) : `montmartre`, le boulevard Montmartre : un serveur de niveau 21 le garde fermé
+// 23 (T880) : le boulevard des Batignolles, au-delà de la place de Clichy
+// 24 (T1210) : `villiers`, la suite du même boulevard jusqu'à la place Prosper-Goubaux : un serveur de niveau 23 la garde fermée
+export const ZONES_PROTO = 24;
 // T194 : les voies de la circulation que page et serveur connaissent (champ `vo` de `hello` et de `welcome`). 2 : la rue Royale tourne
 // au carrefour Saint-Honoré ; 3 (T420) : couloir d'une personne élargi, saut du coin seulement si la sortie est libre. PROTO ne bouge pas : un serveur sans ce champ fait rouler la page sur les voies d'avant, et le serveur
 // convertit les abscisses pour une page qui ne l'envoie pas.
 export const VOIES = 3;
+// T764 : { t:'gp' } dans les deux sens et la trame binaire des voitures en course : shared/gp-salon.ts, annoncés par `gp` dans `welcome`.
 /** Niveau des zones annoncé par le serveur joint (0 : aucune) ; chaque zone du catalogue dit le niveau qu'il lui faut. */
 export const niveauZones = (welcome: { z?: unknown }): number => typeof welcome.z === 'number' ? welcome.z : 0;
 /** Vrai si le `welcome` reçu vient d'un serveur qui connaît les zones. */
@@ -146,4 +157,18 @@ export function spawnPoint(id: number): [number, number, number] {
   const k = id % MAX_PLAYERS, n = DEPARTS.length, [x, y, h] = DEPARTS[k % n], g = [0, 0.9, -0.9][Math.floor(k / n) % 3], r = k >= 3 * n ? 1.6 : 0;
   const c = det.cos(h), s = det.sin(h);
   return [x - c * r - s * g, y - s * r + c * g, h];
+}
+
+// Comptage anonyme des joueurs (T970, `POST /stats`) : ce que la page envoie et les bornes que le serveur vérifie. `PROTO` inchangé.
+/** À chaque départ : jamais venu, premier passage du jour, déjà passé aujourd'hui ; et le mode. */
+export type Venue = 'nouveau' | 'jour' | 'repasse';
+export type Mode = 'solo' | 'multi';
+export const VENUES: readonly Venue[] = ['nouveau', 'jour', 'repasse'], MODES: readonly Mode[] = ['solo', 'multi'];
+/** s : au plus, pour un envoi de durée comme pour toute une visite. */
+export const STATS_DUREE_MAX = 4 * 3600;
+const PARIS = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
+/** Le jour à Paris, `AAAA-MM-JJ`, à l'instant `ms`. */
+export function jourParis(ms: number): string {
+  const p = Object.fromEntries(PARIS.formatToParts(ms).map(x => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}`;
 }

@@ -7,8 +7,10 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 import atlas_carree as AC
+import caches as CA
 import fiches
 import palais_louvre as PA
+import passage_horloge as PH
 import pyramide_louvre as PY
 import raccord as RA
 import scans as SC
@@ -20,7 +22,7 @@ import vue_lointaine as VL
 from brouillon import DONNEES, GARE, VOILE
 from copies import modele
 from croisee import FeuilleCroisee
-from repere import Repere, RepereLieu, aire_s, bandes, oreilles
+from repere import Repere, RepereLieu, aire_s, oreilles
 from zones_outils import SH, Maille, ReliefRenvoi, trancher
 from zones_tuileries_statues import grain
 
@@ -31,6 +33,10 @@ PAVE_COUR, BANDE, DALLAGE, HERBE = (188, 187, 174), (206, 203, 189), (194, 189, 
 GRANIT, GRANIT_C, FONTE, PIERRE = (138, 131, 116), (178, 170, 152), (44, 50, 50), (206, 196, 172)
 # passages : centre u, demi-largeur roulable, ouverture (demi-largeur)
 SUD, NORD = [(-149.8, 3.9, 4.3), (-137.7, 3.8, 4.2), (-125.8, 3.8, 4.2)], [(-117.3, 1.65, 1.95), (-109.1, 1.6, 1.85), (-99.2, 1.95, 2.25)]
+PONT = ((1053.6, -178.0), (1087.0, -175.4))                                 # la barrière de `quais.py` au bout du pont du Carrousel, repère du jeu
+# B1070 : ce que `galerie` pose à l'entrée du pont et que la vue porte fermée garde en petites pièces, [x, y, rayon, pixels], repère du jeu :
+# les deux lampadaires proches et les deux de la rive gauche, les statues des deux socles, le passage piéton (un point tous les 2 m)
+PONT_FINS = [(1084.9, -178.1, 1.5, 0.5), (1055.8, -180.9, 1.5, 0.5), (1095.7, -290.0, 1.5, 2), (1066.7, -292.9, 1.5, 2), (1050.6, -176.6, 3.0, 0.5), (1088.8, -173.0, 3.0, 0.5)] + [(1052.0 + 2 * i, -165.5 + 0.148 * i, 2.2, 0.5) for i in range(18)]
 V_SUD, V_NORD, FIN_S, FIN_N = -128.0, 126.6, -142.6, 146.4                    # nus des porches et bouts praticables des passages
 
 
@@ -135,7 +141,7 @@ class Louvre:
         # T505 : la galerie continue de l'aile de Flore, que `carrousel` mène jusqu'à x = 1000, puis son retour jusqu'au nu des guichets (contour OpenStreetMap)
         A, B, C = self.rl.lieu(999.9, -104.2), (-187.0, -111.0), (-186.6, V_SUD - 0.4); Q = F(A, B, (-190, 0)); P.aile_nue(Q, 0, Q.L); Q = F(B, C, (0, -120)); P.aile_nue(Q, 0, Q.L); M(-198, -111.8, -187.2, -145, 21.0)
         T = F((-186.8, V_SUD), (-88, V_SUD), (0, 0)); Y = lambda u: u + 186.8
-        P.aile_nue(T, 0, Y(-167)); P.aile_nue(T, Y(-109), Y(-88)); P.porche(T, Y(-155.4), Y(-119.6), [(Y(c), r, True) for c, _, r in SUD], 15.0, 4.9, 9.4); self.dessus_porche(T, Y(-155.4), Y(-119.6), 9.4)
+        P.aile_nue(T, 0, Y(-167)); P.aile_nue(T, Y(-109), Y(-88)); P.porche(T, Y(-155.4), Y(-119.6), [(Y(c), r, True) for c, _, r in SUD], 15.5, 4.9, 9.4, serre={Y(c): p + 0.06 for c, p, _ in SUD}); self.dessus_porche(T, Y(-155.4), Y(-119.6), 9.4)
         for a, b in ((-167, -155.4), (-119.6, -109)): self.pavillon_guichet(F((a, V_SUD + 1.7), (b, V_SUD + 1.7), (0, 0)), 6.0)
         # nord : guichets de Rohan (cinq arches)
         T = F((-128.6, V_NORD), (-88, V_NORD), (0, 0)); Y = lambda u: u + 128.6; W = F((-197, 133.2), (-128.6, 128.4), (-150, 0))
@@ -157,8 +163,11 @@ class Louvre:
             C = [F.P(c + r * math.cos(math.pi * k / 6), 22.2 + r * math.sin(math.pi * k / 6), d) for k in range(13)]; O = F.P(c, 22.2, d); [self.F.plan([O, C[k], C[k + 1], C[k + 2]], q, F.v(0, 1)) for k in range(0, 12, 2)]
         for x, z in ((0.45, 0.2), (-0.1, 0.72)): e = math.hypot(x, z) / 0.05; self.F.plan([F.P(c + z / e, 22.2 - x / e, 0.12), F.P(c - z / e, 22.2 + x / e, 0.12), F.P(c + x - z / e, 22.2 + z + x / e, 0.12), F.P(c + x + z / e, 22.2 + z - x / e, 0.12)], (40, 40, 40), F.v(0, 1))
         # la baie du milieu est à jour ; ce qui la suit (voûte, jour au bout) et le dôme sont dans un maillage à part, que `carree` remplace
-        for k in (-1, 1): P.flanc(F, c + 2.42 * k, -0.7, -2.9, 0, 5.6, -k, 'nu', (0, 0, 0.44, 1), 'dos'); [L.flanc(F, c + 2.42 * k, -2.9 - 5.7 * i, -2.9 - 5.7 * (i + 1), 0, 5.6, -k, 'nu', (0, 0, 1, 1), 'dos') for i in range(3)]
-        P.plat(F, c - 2.42, c + 2.42, -2.9, -0.7, 5.6, -1, 'sombre', lum='dos'); L.plat(F, c - 2.42, c + 2.42, -20, -2.9, 5.6, -1, 'sombre', lum='dos')
+        # T580 : un ébrasement va du tableau de l'arche (demi-largeur 1,5, naissance 4,3) à la voûte du passage ; murs droits et plafond plat laissaient le ciel autour de l'arche
+        n, a, b = 8, -0.7, -3.0; A, B = ([(c - r * math.cos(math.pi * i / n), z + h * math.sin(math.pi * i / n)) for i in range(n + 1)] for r, z, h in ((1.5, 4.3, 1.5), (PH.RAYON, PH.NAIS, PH.FLECHE)))
+        for k, i in ((1, 0), (-1, n)): P.face([F.P(A[i][0], 0, a), F.P(B[i][0], 0, b), F.P(*B[i], b), F.P(*A[i], a)], F.v(k * 2.3, -0.92), [PA._uv('nu', *q) for q in ((0, 0), (0.44, 0), (0.44, 1), (0, 0.82))], 'dos')
+        for i in range(n): t = math.pi * (i + 0.5) / n; P.face([F.P(*A[i], a), F.P(*B[i], b), F.P(*B[i + 1], b), F.P(*A[i + 1], a)], F.v(math.cos(t), -0.4, -math.sin(t)), [PA._uv('nu', *q) for q in ((0, 0), (0.44, 0), (0.44, 0.15), (0, 0.15))], 'dos')
+        PH.poser(L, F, c)      # B1056 : aux tons du vrai
         L.dome_horloge(F, c, -16.76)
 
     # --------------------------------------------------------------- plan du sol
@@ -238,18 +247,30 @@ class Louvre:
         if solide: self.solide(*m, L / 2 + 0.2, e, 'zone-haie', h, *t)
 
     def bassin(self, poly):
-        """Bassin triangulaire : margelle basse de granit poli à arêtes vives, eau à fleur, jets fins ; solide le long de chaque bord et au cœur."""
+        """Bassin triangulaire : margelle basse de granit poli à arêtes vives, eau à fleur, jets fins ; solide plein, pointes comprises."""
         from volumes import retrait
         if aire_s(poly) < 0: poly = poly[::-1]
         H, large, F, V = 0.52, 0.55, self.F, self.V; int_ = retrait(poly, large); zw = H - 0.09; cx, cy = sum(p[0] for p in poly) / 3, sum(p[1] for p in poly) / 3
         for (a, b), (c, d) in zip(zip(poly, poly[1:] + poly[:1]), zip(int_, int_[1:] + int_[:1])):
             n = (b[1] - a[1], a[0] - b[0], 0); F.plan([(*a, 0), (*b, 0), (*b, H), (*a, H)], GRANIT, n); F.plan([(*a, H), (*b, H), (*d, H), (*c, H)], GRANIT_C, (0, 0, 1)); F.plan([(*c, H), (*d, H), (*d, zw - 0.02), (*c, zw - 0.02)], (84, 86, 84), (-n[0], -n[1], 0))
-            L = math.dist(a, b); t = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); e = 0.28; self.solide((a[0] + b[0]) / 2 - t[1] * e, (a[1] + b[1]) / 2 + t[0] * e, L / 2 - 0.3, e, 'zone-bassin', H, *t)
         V.eau.face([(*p, zw) for p in int_], (0, 0, 1), uv=[(p[0] / 17 + p[1] / 41, p[1] / 17 - p[0] / 41) for p in int_])
-        ext = retrait(poly, 0.4)
-        for xm, u, v in bandes(ext, 1.0, min(p[0] for p in poly), max(p[0] for p in poly)): self.solide(xm, (u + v) / 2, 0.5, (v - u) / 2 - 0.1, 'zone-bassin', H)
+        self.solides_bassin(poly, H)
         for k, h in zip(range(3), (2.6, 1.7, 1.7)): p = (int_[k][0] * 0.42 + cx * 0.58, int_[k][1] * 0.42 + cy * 0.58); V.jet_fin(*p, zw, h)
         V.jet_fin(cx, cy, zw, 3.4 if abs(aire_s(poly)) > 400 else 2.6)
+
+    def solides_bassin(self, poly, H):
+        """B930 : des rectangles inscrits posés sur chaque côté (poly en sens direct), de plus en plus profonds. Le bassin est plein,
+        chaque pointe est couverte, et un corps entré est toujours rendu du côté du bord, jamais à travers la margelle."""
+        S = abs(aire_s(poly)); long = max(math.dist(poly[k], poly[(k + 1) % 3]) for k in range(3)); R = []
+        for a, b, c in ((poly[k], poly[(k + 1) % 3], poly[(k + 2) % 3]) for k in range(3)):
+            L = math.dist(a, b); t = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); h = 2 * S / L; w = (c[0] - a[0]) * t[0] + (c[1] - a[1]) * t[1]
+            # sur le plus long côté un escalier tous les mètres ; sur les deux autres, ce qui en couvre les marches
+            D = [0.06, 0.18, 0.56] + ([float(k) for k in range(1, int(h) + 1)] if L == long else [1.6, 4.5, 8.0])
+            for d in (v for v in D if v < 0.97 * h):
+                u0, u1 = d * w / h, L - d * (L - w) / h; m = (u0 + u1) / 2
+                R.append((d, a[0] + t[0] * m - t[1] * d / 2, a[1] + t[1] * m + t[0] * d / 2, (u1 - u0) / 2, t))
+        # tous côtés confondus, les moins profonds d'abord : la poussée d'un plus profond l'emporte
+        for d, x, y, hw, t in sorted(R): self.solide(x, y, hw, d / 2, 'zone-bassin', H, *t)
 
     def poser(self):
         F, V = self.F, self.V
@@ -346,13 +367,19 @@ class Louvre:
         for n, L, v in (('porte-galerie', SUD, FIN_S - 0.45), ('porte-rohan', NORD, FIN_N + 0.45)):          # une barrière au bout extérieur de chaque passage (T504)
             B = ReliefRenvoi(self.O, (1, 1, 1), (2.0, 1.75, 1.45), 0.4)
             for u, r, _ in L: RA.barriere(Repere(B, *rl.jeu(u, v), rl.a), -r - 0.3 * (v < 0), r + 0.3 * (v < 0), 0.0)
+            if v < 0:                                                      # B1066 : la planche rouge et blanche en travers du pont du Carrousel, face à nous ; `galerie` dessine la vraie dès qu'il ouvre
+                (x0, y0), (x1, y1) = PONT; l = math.dist(*PONT); R = Repere(B, x0, y0, math.atan2(y1 - y0, x1 - x0)); k = round(l / 2.8); e = l / k; R.plan([(0.06, 0.035, 0.68), (l - 0.06, 0.035, 0.68), (l - 0.06, 0.035, 1.03), (0.06, 0.035, 1.03)], RA.BLANC, (0, 1, 0))
+                for i in range(k):
+                    a, b = i * e + 0.06, (i + 1) * e - 0.06; w = lambda j, h: a + (b - a) * j / 4 + (0.09 if h else -0.09) * (0 < j < 4)
+                    for j in range(4):
+                        if (j + i) % 2: R.plan([(w(j, 0), 0.07, 0.68), (w(j + 1, 0), 0.07, 0.68), (w(j + 1, 1), 0.07, 1.03), (w(j, 1), 0.07, 1.03)], RA.ROUGE, (0, 1, 0))
             mailles.append(dict(nom=n, mat='vcFlat', m=B))
         mailles = [e for e in mailles if e['m'].tri()]
         for e in mailles:
             e['plans'] = 1; pas = {'position': 1280 if e['nom'] == 'statues-loin' else 256, 'normal': 64, 'uv': 4096, 'color': 256}
             for n, v in e['m'].a.items():
                 if n in pas: e['m'].a[n] = (np.round(np.asarray(v) * pas[n]) / pas[n]).tolist()
-        VS.elaguer(nom, mailles, ('z-palais',), VOISINS); self.voisins(mailles, textures, mats, copies)
+        VS.elaguer(nom, mailles, ('z-palais',), VOISINS); mailles = CA.retirer(nom, mailles, ('vcFlat',), modeles={'statues-loin': LOIN_K}); self.voisins(mailles, textures, mats, copies)
         aire = [rl.boite([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, (b[2] - b[0]) / 2, (b[3] - b[1]) / 2, *b[4:]]) for b in aire]; j = rl.jeu
         trottoirs = [[[round(v, 2) for v in j(*p)] for p in d] for d in self.dalles]; vie = {'gens': self.gens(), 'garees': [[*rond(j(x, y)), round(h + rl.a, 4), *r] for x, y, h, *r in self.garees()], 'mobilier': [], 'pelouses': [[[round(v, 1) for v in j(*p)] for p in self.ilot]]}
         self.catalogue(aire); return {'aire': aire, 'solides': [rl.solide(s) for s in self.solides], 'trottoirs': trottoirs}, vie, mailles, textures, mats, {'lampadaires': len(self.lampes), 'statues': self.statues[0], 'dés': self.statues[1], 'solides': len(self.solides)}, copies
@@ -360,13 +387,14 @@ class Louvre:
     def voisins(self, mailles, textures, mats, copies):
         """T499 : l'arc et le jardin quand on en est à plus de 180 m (`repli`), la cour Carrée au bout du passage tant qu'elle n'est pas là."""
         c = fiches.fiches(); 
-        VL.poser(mailles, textures, mats, 'carrousel', 'repli', [(x, y, 180 + a, 17) for x in (1168, 1230, 1300) for y in (-25, 8, 40, 75) for a in (-22, 0, 22)], sans=('carrousel-jet', 'carrousel-eau', 'carrousel-arc-soleil'), sol=(560, 979.06), modeles=[('oeuvres-arc-loin', 'i-oeuvres-arc')], plus=VL.obelisque(), en='z-arc-dos')
+        VL.poser(mailles, textures, mats, 'carrousel', 'repli', [(x, y, 180 + a, 17) for x in (1168, 1230, 1300) for y in (-25, 8, 40, 75) for a in (-22, 0, 22)], sans=('carrousel-jet', 'carrousel-eau', 'carrousel-arc-soleil', 'carrousel-grille'), sol=(560, 979.06), modeles=[('oeuvres-arc-loin', 'i-oeuvres-arc')], plus=VL.obelisque(), en='z-arc-dos')
         copies.append(VL.arbres_loin('carrousel', 'arbres-pres', 'repli-arbres')); q = c['carree']['catalogue']; x, y, nx, ny = (q[k] for k in ('x', 'y', 'nx', 'ny')); a = math.degrees(math.atan2(ny, nx))
         VL.poser(mailles, textures, mats, 'carree', 'loin-carree', [(x - nx * d - ny * l, y - ny * d + nx * l, a - s, 24) for d, l, s in ((4, 0, 0), (4, 0, 25), (4, 0, -25), (20, 0, 0), (45, 6, 7), (45, -6, -7), (90, 0, 0))], murs=VL.porche(x, y, nx, ny, 2.45, 5.6) + VL.porche(x + nx * 18, y + ny * 18, nx, ny, 2.45, 5.6), sans=('carree-jet', 'carree-eau'), en='z-carree', uni=AC.uv('pierre', 0.5, 0.5), zone=(1346, -60, 1500, 140), sol=(1335, 1500), k_sol=6)
         # T504 : la rue de Rivoli et le quai par les guichets, tant que ces lieux ne sont pas là
-        VL.par_les_guichets(mailles, textures, mats, 'rohan', 'loin-rohan', self.baies(1), 20.0, 5.4, (-26, 0, 26, 36), 'z-rue', {'vcFlat': (196, 186, 164)}, 5, 36, sans=('rohan-boutiques', 'rohan-grille', 'rohan-pierre'), nez=0.3, fond=90.0)
-        VL.par_les_guichets(mailles, textures, mats, 'galerie', 'loin-galerie', self.baies(-1), 14.6, 8.4, (-30, 0, 30, 46), 'z-rue-dos', {'vcFlat': (196, 186, 164), 't111-quai': (196, 186, 164), 't38-seine': (112, 120, 108)}, 5, 30, sans=('galerie-verdure',), fond=260.0)
+        VL.par_les_guichets(mailles, textures, mats, 'rohan', 'loin-rohan', self.baies(1), 20.0, 5.4, (-26, 0, 26, 36), 'z-rue', {'vcFlat': (196, 186, 164)}, 5, 36, sans=('rohan-boutiques', 'rohan-grille', 'rohan-verdure', 'rohan-pierre'), nez=0.3, fond=90.0)
         q = VL.arbres_loin('galerie', 'arbres-fond', 'loin-galerie-arbres'); P = np.array(q['poses']).reshape(-1, 5); q['poses'] = P[(P[:, 0] > 960) & (P[:, 0] < 1190) & (P[:, 2] > 270)].reshape(-1).tolist(); copies.append(q)
+        VL.par_les_guichets(mailles, textures, mats, 'galerie', 'loin-galerie', self.baies(-1), 14.6, 8.4, (-30, 0, 30, 46), 'z-rue-dos', {'vcFlat': 'propre', 't111-quai': 'propre', 't38-seine': (112, 120, 108)}, 5, 30, sans=('galerie-verdure',), fond=260.0, pieds=[(x, -z) for x, _, z, *_ in P[(P[:, 0] > 960) & (P[:, 0] < 1190) & (P[:, 2] > 270)]], modeles=[('petitot-loin', 'i-petitot')], fins=PONT_FINS,
+                              au_dela={'loin-arts': 'z-rue', 'loin-arts-dos': 'z-rue-dos', 'loin-arts-volumes': 'vcFlat'})      # T822 : l'est du quai, que `galerie` range dans la vue d'`arts`
 
     def baies(self, sens): return VL.Baies(self.rl, FIN_N if sens > 0 else FIN_S, [(u, r) for u, _, r in (NORD if sens > 0 else SUD)], sens)
 

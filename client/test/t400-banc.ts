@@ -5,6 +5,8 @@ import { DEFAULT_CAR, makeCar, type CarState } from '@shared/car';
 import { makeBody, makePeds, type Ped } from '@shared/peds';
 import { collideStatics, makeWalker } from '@shared/walker';
 import { makeCrepes } from '@shared/comportements/file-crepes';
+import { epingle } from '@shared/comportements/caracteres/postes';
+import { VENDOR } from '@shared/camion';
 import { makeLap } from '@shared/lap';
 import { makeBalloons } from '@shared/balloon';
 import { C_BAGARREUR, C_ORDINAIRE, makeMinds, type Mind } from '@shared/npc';
@@ -22,7 +24,7 @@ import { setNowMs } from '../src/jeu/etat';
 const M = vi.hoisted(() => { const v = () => {}; return { allCarStates: [], world: { props: [] }, PED_N: 42, PED_AMB: 36, PROMO_N: 6, SLOT_REMOTE: 50, SLOT_MAX: 60, DT: 1 / 60, PARK: [-190, -190], el2: () => ({ classList: { add: v, remove: v, toggle: v } }) } as Record<string, any>; });
 const H = vi.hoisted(() => ({ x: 0, y: 0, mode: 'foot', envois: [] as unknown[][], dits: [] as [number, number][], remotes: [] as Record<string, number>[], net: { online: false, id: 1, roster: new Map() } as Record<string, unknown> }));
 const rien = vi.hoisted(() => () => {});
-vi.mock('../src/jeu/monde', () => new Proxy(M, { has: () => true, get: (o, k) => (k === 'then' ? undefined : o[k as string]) }));
+vi.mock('../src/jeu/monde', async () => (await import('./module-souple')).souple(M));
 vi.mock('../src/jeu/voiture', () => ({ get mode() { return H.mode; }, get driving() { return H.mode === 'car' ? 0 : -1; }, carFree: () => true, knockPropBy: rien, myState: () => ({}) }));
 vi.mock('../src/jeu/looping', () => ({ enLAir: () => false, entreLooping: rien, looping: () => false }));
 vi.mock('../src/jeu/explosions', () => ({ crash: rien, derive: () => 0, enVrille: () => false, horsService: () => false, obstacle: rien, parkedHit: () => -1, reglages: () => M.cfg, stepEpaves: rien, tonneau: rien, vrille: rien, heurt: {}, FIXE: 0, MOBILIER: 1 }));
@@ -93,6 +95,8 @@ const moiA = (x: number, y: number) => { Object.assign(me.st, { x, y, vx: 0, vy:
 
 /** Promeneur k calme et immobile en (x, y), du caractère donné. */
 function poser(k: number, x: number, y: number, c = C_ORDINAIRE, h = 0): Mind {
+  // un personnage mémorable (T932) ne se bagarre pas : l'essai qui en prend un pour un passant n'observerait rien
+  expect(epingle(k), `rang ${k}`).toBe(false);
   Object.assign(peds[k].st, { x, y, h, vx: 0, vy: 0 }); peds[k].tx = x; peds[k].ty = y; peds[k].wait = 1e6; minds[k].pers.caractere = c; minds[k].g = -1; return minds[k];
 }
 const tourneVers = (k: number, x: number, y: number) => { const s = peds[k].st, a = Math.atan2(y - s.y, x - s.x) - s.h; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); };
@@ -135,12 +139,13 @@ function suivre(l: number[], s: number, chaque: (t: number) => void = rien) {
   return r;
 }
 
-/** Un groupe de cinq promeneurs bagarreurs (rangs a à a + 4) debout autour de moi en (x, y), placés par le tirage `graine` ; je frappe le premier. */
-function auDecor(x: number, y: number, graine: number, a = 0): number[] {
+/** Un groupe de cinq promeneurs bagarreurs (les cinq premiers passants ordinaires à partir du rang a) debout autour de moi en (x, y), placés par le tirage `graine` ; je frappe le premier. */
+function auDecor(x: number, y: number, graine: number, a = 12): number[] {
   remise(); moiA(x, y);
   let r = graine; const tirage = () => ((r = (r * 1664525 + 1013904223) >>> 0) / 4294967296);
   const l: number[] = [];
-  for (let k = a; k < a + 5; k++) {
+  for (let k = a; l.length < 5; k++) {
+    if (epingle(k) || k === VENDOR) continue;
     let px = x + 1, py = y;
     for (let n = 0; n < 200; n++) {
       const t = tirage() * 6.283, d = 1 + tirage() * 7; px = x + Math.cos(t) * d; py = y + Math.sin(t) * d;
@@ -148,7 +153,7 @@ function auDecor(x: number, y: number, graine: number, a = 0): number[] {
     }
     poser(k, px, py, C_BAGARREUR); minds[k].g = 7; peds[k].grp = 7; l.push(k);
   }
-  receivePunch(K_ME, a, 1, -1, 0, 0);
+  receivePunch(K_ME, l[0], 1, -1, 0, 0);
   return l;
 }
 

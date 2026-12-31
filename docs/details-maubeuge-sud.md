@@ -28,7 +28,7 @@ Hauteur à la gouttière en mètres [I], tranche en s ; 7 niveaux au fichier sau
 ## Notables et œuvres
 | Quoi | Vu |
 |---|---|
-| Notre-Dame-de-Lorette (642,1673), rang 1, domaine public | [P] côté chevet : masse aveugle de pierre brun sombre à fronton, haute comme 4 étages ; tour carrée en retrait, d'un tiers environ de sa largeur, une grande baie cintrée à claustra par face, la dépassant d'autant. De la rue (T653, calcul sur la BD TOPO et photo à s 122) : tour et haut du chevet par la rue Lamartine, de s 104 à 134 ; tour de 9 m de côté, sommet à 31 m, pierre claire au soleil (le brun venait d'un contre-jour). Façade à portique non vue |
+| Notre-Dame-de-Lorette (642,1673), rang 1, domaine public | [P] côté chevet : masse aveugle de pierre brun sombre à fronton, haute comme 4 étages ; tour carrée en retrait, d'un tiers environ de sa largeur, une grande baie cintrée à claustra par face, la dépassant d'autant. De la rue (T653, calcul sur la BD TOPO et photo à s 122) : tour et haut du chevet par la rue Lamartine, de s 104 à 134 ; tour de 9 m de côté, sommet à 31 m, pierre claire au soleil (le brun venait d'un contre-jour). Façade à portique non vue. Mesures du LiDAR (B1080) : tour de 7 m de côté, 34,2 m de haut. |
 | Square de Maubeuge, s 561-581, pair | [P] pas un jardin : impasse pavée, chaîne à l'entrée, voitures, immeubles de même pierre à balcons noirs, pignon aveugle blanc ; pharmacie bardée de bois à l'angle (n° 58) |
 | Immeuble inscrit PA00088960 (758,1720), impair | **non identifié avec certitude** ; candidat s 70-90 : porte cintrée bleu nuit sur deux niveaux à encadrement sculpté, balcon sur consoles |
 | Mosaïque d'Invader (806,1751) | protégée, ne pas reproduire ; non vue |

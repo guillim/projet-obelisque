@@ -34,9 +34,11 @@ describe('T559 : le boulevard et l’Opéra', () => {
   it('rien de perdu du lieu d’avant (v12) : solides, arbres, mobilier, voitures garées, vélos, compte par compte', () => {
     // T570 : deux terrasses inventées de moins (2 meubles, 2 solides)
     // T625 : le bras de la rue Scribe (écarts mesurés sur le paquet : solides +3, dont bornes +2, potelets +0, feux +0, réverbères +0, corbeilles +0) : ses barrières de bord en plus, celles de la bouche et les solides passés chez `garnier` en moins ; T651 : la borne plantée au milieu de la chaussée, au bout fermé d'avant, s'en va, la rue La Fayette s'y ouvre (1 solide)
-    expect([paquet.sim.solides.length, paquet.inst[0].poses.length / 5, paquet.vie.mobilier.length, paquet.vie.garees.length, paquet.vie.velos.length]).toEqual([273, 78, 139, 44, 6]);
+    // T729 : le potelet du coin ouest de la rue Scribe (1 solide) ; T710 : cinq bornes au pied des pans coupés d'`opera` (5 solides, 5 meubles)
+    // T991 : le kiosque du carrefour La Fayette, bâti jusque-là comme un immeuble (1 solide, 1 meuble) ; `haussmann` rebâti pour la feuille du sol commune : deux potelets de moins, (-80 ; 1010) et (37 ; 1040)
+    expect([paquet.sim.solides.length, paquet.inst[0].poses.length / 5, paquet.vie.mobilier.length, paquet.vie.garees.length, paquet.vie.velos.length]).toEqual([278, 78, 143, 44, 6]);
     const compte = tag => paquet.sim.solides.filter(s => s.tag === tag).length;
-    expect(['arbre', 'borne', 'potelet', 'feu', 'reverbere', 'terrasse', 'corbeille', 'kiosque'].map(k => compte(`zone-${k}`))).toEqual([74, 80, 52, 14, 37, 0, 15, 1]);
+    expect(['arbre', 'borne', 'potelet', 'feu', 'reverbere', 'terrasse', 'corbeille', 'kiosque'].map(k => compte(`zone-${k}`))).toEqual([74, 85, 51, 14, 37, 0, 15, 2]);
   });
   it('un magasin n’est jamais coupé : ceux de l’ouest finissent avant la porte, ceux de l’est commencent après', () => {
     const s = p => triangles(lot(p, n => /-magasins$/.test(n) && !/^(loin|repli)-/.test(n))).map(t => abscisse(t)[1]);
@@ -52,7 +54,8 @@ describe('T559 : le boulevard et l’Opéra', () => {
     }
     expect(n).toBeGreaterThan(100); expect(Math.abs(lire(O, ['haussmann-sol'], 12, -0.1).h - lire(O, ['haussmann-sol'], 0, -0.1).h)).toBeGreaterThan(0.08);
     for (let t = -12; t <= 12; t++) { expect(lire(O, ['haussmann-sol'], t, 0.3), `${t}`).toBeNull(); expect(lire(E, ['opera-sol'], t, -0.3), `${t}`).toBeNull(); }
-    for (const k of ['sol', 'sol-c', 'sol-m', 'facade', 'facade-m', 'feuilles']) { const [a, b] = [O, E].map(p => p.tex.find(q => q.nom === k)); if (k.startsWith('facade')) continue; expect(Buffer.compare(Buffer.from(a.data), Buffer.from(b.data)), k).toBe(0); }
+    // T710 : `haussmann` n'est pas rebâti : 15 octets du sol (sur 1,2 million) changent au pied de poteaux déplacés, à plus de 80 m de la porte
+    for (const k of ['sol', 'sol-c', 'sol-m', 'facade', 'facade-m', 'feuilles']) { const [a, b] = [O, E].map(p => p.tex.find(q => q.nom === k)); if (k.startsWith('facade')) continue; expect(a.data.length, k).toBe(b.data.length); expect(a.data.reduce((d, v, j) => d + (v !== b.data[j]), 0), k).toBeLessThanOrEqual(k === 'sol' ? 15 : 0); }
   });
   it('chaque vue lointaine est faite des vrais triangles de l’autre lieu, à la même place (témoin : décalés de 5 cm, non)', () => {
     for (const [ici, prefixe, la, min] of [[ouest.paquet, 'loin-opera-', est.paquet, 1500], [est.paquet, 'repli-', ouest.paquet, 2500]]) {
@@ -74,7 +77,8 @@ describe('T559 : le boulevard et l’Opéra', () => {
   });
   it('de la place dans chacun pour la suite : les chiffres de la coupe', () => {
     // [triangles, appels, Mio de texture, octets] à garder libres : à l'est, un peu de marge (T569 y a mis le siège de banque, la Maison et ses commerces) ; à l'ouest, ce que ses commerces ont laissé (T570 : 5 288 triangles, 1 appel, 0,1 Mio, 155 ko)
-    for (const [z, b] of [[est, [6000, 4, 0.5, 300e3]], [ouest, [3000, 1, 0.05, 100e3]]]) {
+    // T960 : 220 ko libres à l'est au lieu de 300, la vue lointaine de la rue La Fayette en a pris 76
+    for (const [z, b] of [[est, [6000, 4, 0.5, 220e3]], [ouest, [3000, 1, 0.05, 100e3]]]) {
       const p = z.paquet, tri = p.mailles.reduce((t, m) => t + (m.modele ? 0 : m.tri), 0), appels = p.mailles.filter(m => !m.modele).length;
       expect(tri + b[0], z.cat.nom).toBeLessThan(60000); expect(appels + b[1], z.cat.nom).toBeLessThanOrEqual(40); expect(p.gpu / 1048576 + b[2], z.cat.nom).toBeLessThanOrEqual(24); expect(p.octets + b[3], z.cat.nom).toBeLessThan(2097152);
     }

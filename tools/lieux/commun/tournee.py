@@ -2,7 +2,9 @@
 
 Un lieu lit les paquets de ses voisins : deux lieux liés ne se bâtissent jamais en même temps, l'enfant passe avant le parent, et le résultat est celui de la même suite l'un après l'autre.
 Chaque construction note les fichiers des lieux qu'elle ouvre (`noter`, posé par fiches.py) : on sait donc, sans le supposer, laquelle a lu un paquet que le voisin a changé depuis."""
-import hashlib, os, sys, threading
+import hashlib, os, re, sys, threading
+
+MARQUE = re.compile(rb'"sha256"\s*:\s*"[^"]*"\s*,?\s*')
 
 
 def noter(journal):
@@ -10,7 +12,8 @@ def noter(journal):
     d = os.open(journal, os.O_WRONLY | os.O_APPEND | os.O_CREAT)
     def crochet(quoi, a):
         if quoi == 'open' and isinstance(a[0], (str, bytes)): sens, f = 'E' if isinstance(a[1], str) and a[1][:1] in ('w', 'x') else 'L', a[0]
-        elif quoi == 'os.rename': sens, f = 'E', a[1]
+        elif quoi == 'os.rename': os.write(d, ('E%s\n' % os.path.realpath(os.fsdecode(a[0]))).encode()); sens, f = 'E', a[1]
+        elif quoi == 'os.remove': sens, f = 'E', a[0]                              # T758 : l'ancienne version qu'il efface
         else: return
         os.write(d, ('%s%s\n' % (sens, os.path.realpath(os.fsdecode(f)))).encode())
     sys.addaudithook(crochet)
@@ -34,7 +37,9 @@ def etat(dossiers):
             for f in F:
                 if f.endswith('.provisoire'): continue                            # fiches.ecrire, d'une construction en cours
                 f = os.path.realpath(os.path.join(racine, f))
-                r[f] = hashlib.sha256(open(f, 'rb').read()).digest()
+                t = open(f, 'rb').read()
+                if os.path.basename(f) == 'fiche.json': t = MARQUE.sub(b'', t)      # T749 : l'empreinte d'un intérieur à part, que sa construction y note
+                r[f] = hashlib.sha256(t).digest()
     return r
 
 

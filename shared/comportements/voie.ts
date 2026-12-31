@@ -15,7 +15,7 @@ const S = makeWalker(0, 0, 0), V = { x: 0, y: 0 };
 
 /** Un promeneur tient-il debout en (x, y), sans que le décor, le mobilier ni le bord de la carte le repoussent ? */
 export function degage(x: number, y: number, props: Prop[] | undefined): boolean {
-  S.x = x; S.y = y; collideStatics(S);
+  S.x = x; S.y = y; S.eau = false; collideStatics(S);
   if (props) pushFromProps(props, S, RAYON);
   borner(S, WALKER_R);
   return det.hypot(S.x - x, S.y - y) < 0.02;
@@ -28,13 +28,13 @@ export type Detour = (x: number, y: number, tx: number, ty: number, out: { x: nu
  *  pas, comme le promeneur le fait. */
 export function marcheLibre(x: number, y: number, tx: number, ty: number, props: Prop[] | undefined, z: readonly number[] | null, via?: Detour): boolean {
   if (z && (x < z[0] || x > z[1] || y < z[2] || y > z[3])) z = null;
-  S.x = x; S.y = y;
+  S.x = x; S.y = y; S.eau = false;
   let ax = x, ay = y, n = 0, pas = PAS;
   for (let reste = 20 + 2 * det.hypot(tx - x, ty - y); reste > 0; reste -= pas) {
     const fin = det.hypot(tx - S.x, ty - S.y); if (fin <= 0.6) return true;
     const ou = via?.(S.x, S.y, tx, ty, V) ?? false, cx = (ou ? V.x : tx) - S.x, cy = (ou ? V.y : ty) - S.y, d = det.hypot(cx, cy), p = d > pas ? pas / d : 1;
-    const px = S.x += cx * p, py = S.y += cy * p;
-    collideStatics(S);
+    const qx = S.x, qy = S.y, px = S.x += cx * p, py = S.y += cy * p;
+    collideStatics(S, qx, qy);
     if (props) pushFromProps(props, S, RAYON);
     n += pas; pas = S.x !== px || S.y !== py ? FIN : PAS;
     if (z) { S.x = Math.max(z[0], Math.min(z[1], S.x)); S.y = Math.max(z[2], Math.min(z[3], S.y)); }

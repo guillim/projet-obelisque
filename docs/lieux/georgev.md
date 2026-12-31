@@ -71,3 +71,32 @@ Même méthode et mêmes clefs de fiche que `elysees` (T616, T619, T622).
 - **Limites** : porte ouverte, les deux lieux dessinés ensemble : pas regardé ; ressaut de 0,7 m entre les deux aires au mur nord et de 3,8 m au mur sud (véranda d'`elysees`), où celui qui longe le mur doit s'écarter ; le repli n'a ni réverbères ni passants.
 
 Paquet v10 (fusion du 27 déc.) : rebâti avec les outils communs, qui savent maintenant écrire « à » et « û » en bas de casse. Seule la feuille des devantures change.
+
+Paquet v12 (T702, 29 déc.) : la vue de l'Étoile gagne candélabres et voitures (`docs/lieux/etoile.md`) : 2 889 à 4 079 triangles, 1 632 736 à 1 638 704 octets. Rebâti avec les outils d'avant, le repli d'`elysees` et quelques potelets changeaient déjà : seuls les `loin-etoile-*` viennent de T702.
+
+## T891 (29 déc. 2026, v14) : les murs que seuls les voisins voient
+
+- **Défaut**, le même qu'au théâtre Marigny (T855) : des 1 224 triangles ôtés, 14 (88 m²) se voyaient de l'aire d'`elysees` et 33 (125 m²) de celle d'`etoile`, ceux-ci à moins de 40 pixels à la contre-épreuve. Le pire : le flanc x -1492,2, y 54,7 à 58,1, haut de 26 m. Du trottoir des Champs, vers (-1445 ; 17) cap 140, on voyait une fente de ciel de 4 pixels sur 633 entre deux boutiques.
+- **Réparé** : `style.caches` { `creux`, `vus_de` [`elysees`, `etoile`], `epreuve` [80 000 caméras, 8 pixels] }. Les voisins gardent 47 triangles de plus, la contre-épreuve 117.
+- **Contre-épreuve** (60 000 autres caméras par aire, plus de 8 pixels) : d'`elysees` 7 triangles manquants avant, 0 après ; d'`etoile` 7, puis 0 ; du lieu même 127, puis 17 (21,4 m², dont une ombre de boutique de 5,8 m² à (-1601 ; -34)).
+- **Mesures** (`node test/lieu.mjs georgev`) : 1 639 504 octets, 54 364 triangles au pire sur 60 000 (54 214 en v13), 39 appels sur 40 (inchangé), textures 21,7 Mio.
+- **Voisins non rebâtis** : dans `etoile`, `repli-volumes` aurait 7 triangles de plus (12,5 m² en tout, à plus de 24 m de haut) : laissé, pas regardé dans le jeu.
+- Essai : `client/test/t891-voisins.test.mjs`.
+
+## T992 (30 déc. 2026, v15) : les deux corps bas ramenés à leur étage (B1442)
+
+- **Défaut**, le même qu'aux vérandas d'`elysees` (T961, T990) : deux avancées d'un étage, (-1600 ; -33) devant la brasserie d'angle et (-1713 ; 28), montaient à 19,5 m avec les fenêtres et le toit du front voisin.
+- **Réparé** dans la fiche : les deux `fronts` s'arrêtent avant elles, quatre `pans` rendent la façade de l'immeuble de derrière (`maisons_fixes`), nue sous 10 m (`pieds`). Les corps bas ont leurs murs à 7,5 m et leur toit de 7,5 à 10,8 m.
+- **Outils communs**, sans effet ailleurs (`elysees` rebâti avec et sans : même fichier) : pas de boutique sur un front `pieds` (elle doublait la vraie, cachée dans le corps bas) ; `style.sans_souche` ôte deux souches de brique plantées devant les nouvelles fenêtres.
+- **Paquets comparés en entier** (v14, v15) : collisions, vie et poses des objets identiques. Hors des deux corps : la maison (-1704 ; 32) passe au soleil ; 110 triangles d'ombre de boutique de plus à la brasserie (caches refaits) ; un triangle de plafond à (-1472 ; -40) ; les vitrines des corps bas, 3,4 m de haut au lieu de 3,9 ; la vue lointaine d'`elysees`, relue dans son v17 (trois vérandas abaissées). Au sol, 224 m² au pied du corps sud retrouvent le soleil, 1,5 m² prennent de l'ombre.
+- **Mesures** (`node test/lieu.mjs georgev`) : 1 641 984 octets (1 639 504 en v14), 54 733 triangles au pire sur 60 000 (54 364), 39 appels sur 40 et textures 21,7 Mio (inchangés).
+- **Voisins non rebâtis** : la vue lointaine d'`elysees` (corps sud) et celle d'`etoile` (corps nord) les montrent encore hauts : au plus 364 et 301 pixels sur 518 400 vus du trottoir, derrière les feuillages (calcul hors du jeu).
+- **Limites** : vu d'en haut, une fente de 0,3 m entre le toit bas et la corniche de derrière, comme partout avec ce générateur ; temps d'image non mesuré, rien vu sur iPhone.
+- Essai : `client/test/t992-georgev.test.mjs` (6 cas sur 10 échouent en v14).
+
+## T1033 (30 déc. 2026, v16) : le jour à la porte d'`elysees` (B1398), le fond des portes en retrait (B1481)
+
+- **B1398** : au nord de la porte, 1,4 m sans façade (le ciel jusqu'au sol) : `repli.net` coupait la dernière maison à x -1465, la première d'`elysees` commence à -1463,6. `repli.net_sauf` la prolonge jusque-là ; `elysees` v18 la reprend dans sa vue lointaine.
+- **B1481** : `lansquenet` montrait un mur nu au fond de sa porte ; le noyau de l'immeuble passait 2 à 5 cm devant. `style.dos_porte` -0,6. L'exception `PORTE_NUE` de `t553-commerces` est retirée.
+- **Mesures** : `georgev` 1 641 984 → 1 645 336 octets, `elysees` 1 655 564 → 1 656 056 ; triangles du paquet, instances comprises : 86 170 → 86 383, et `elysees` 54 351 → 54 451.
+- Essais : `client/test/t1033-passage.test.mjs` (deux cas, rouges sur v15 et v17), `t553-commerces.test.mjs`, `t686-raccord.test.mjs` (rien d'`elysees` dans ces 1,4 m).

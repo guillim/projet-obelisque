@@ -17,6 +17,7 @@ import { ECRAN, ECRAN_JOUR, MAT, mparts, type MP } from '../ornements';
 import type { Decor } from './contexte';
 import { pierreAuSoleil } from '../soleil';
 import { box, canvasTex, colored, lathe, roundRect, speckle, T, type G, type Part } from './outils';
+import { terrasse } from './terrasse';
 import { fondu, teinter } from './volumes';
 
 type P3 = [number, number, number];
@@ -149,7 +150,7 @@ function pierreImage(g: THREE.BufferGeometry, lueur: number): THREE.BufferGeomet
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(Array.from({ length: n }, (_, i) => i)); return rvba(g, lueur);
 }
 /** Rectangle w × h tourné vers +z, qui montre la zone `z` de la texture (1,5 px de marge contre les mipmaps voisins). */
-function image(w: number, h: number, z: Zone, pans = 1, lueur: number = LUEUR.image): THREE.BufferGeometry {
+export function image(w: number, h: number, z: Zone, pans = 1, lueur: number = LUEUR.image): THREE.BufferGeometry {
   const g = new THREE.PlaneGeometry(w, h, pans), uv = g.attributes.uv, m = 1.5, u0 = (z[0] + m) / ATLAS, u1 = (z[0] + z[2] - m) / ATLAS, v0 = 1 - (z[1] + z[3] - m) / ATLAS, v1 = 1 - (z[1] + m) / ATLAS;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
   return rvba(g, lueur);
@@ -270,7 +271,7 @@ export function fonteMobilier(): THREE.BufferGeometry {
   return mergeGeometries(g)!;
 }
 /** Pièce du décor, à placer avant `reverberes`, qui fusionne `d.metal` avec les ornements. */
-export function mobilierMetal(d: Decor): void { d.metal.push(fonteMobilier()); }
+export function mobilierMetal(d: Decor): void { d.metal.push(fonteMobilier(), ...terrasse()); }
 
 /** Géométrie du maillage des images : tambours, pierre, enseignes et plans des bouches, plaques de bus (deux faces).
  *  Dans chaque bouche la pierre précède le couvercle : dessinée après lui, sa profondeur l'effacerait. */
@@ -290,6 +291,16 @@ export function imagesMobilier(): THREE.BufferGeometry {
  *  images au-dessus, où elle vaut exactement 1. Déclaré transparent pour le seul
  *  couvercle des trémies (tout le reste a un alpha de 1 et écrit la profondeur) : son maillage passe en tête des transparents
  *  (`renderOrder` −1, `mobilierFixe`) et demande à suivre la règle du décor tramé (`userData.devant`, T296). */
+/** B668 : la neige de Noël se perd en descendant dans la trémie : entière sur les premières marches, disparue à 60 % de la profondeur.
+ *  Entouré du bloc de neige commun (`neige.ts`), qui ignore la teinte cuite des marches et les laissait blanches jusqu'en bas. */
+export const NEIGE_TREMIE = `
+#ifdef NEIGE
+	vec3 trSec = diffuseColor.rgb; float trY = ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).y + cameraPosition.y;
+#endif
+#include <normal_fragment_maps>
+#ifdef NEIGE
+	diffuseColor.rgb = mix( trSec, diffuseColor.rgb, smoothstep( ${(-0.6 * BOUCHE.n * BOUCHE.contre).toFixed(2)}, -0.15, trY ) );
+#endif`;
 export function materiauImages(): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ map: affichesTex(), vertexColors: true, transparent: true });
   m.userData.devant = true; m.userData.devantSauf = DEVANT_SAUF;
@@ -298,7 +309,8 @@ export function materiauImages(): THREE.MeshLambertMaterial {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uEcran;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * max( uEcran - ${ECRAN_JOUR.toFixed(2)}, 0.0 ) * max( vColor.a - 1.0, 0.0 );
 	{ float boF = clamp( 1.0 - vPnY * pierreNuitB.a, 0.0, 1.0 ); totalEmissiveRadiance -= diffuseColor.rgb * pierreNuitB.rgb * ( boF * boF * ${PLAFONNIER.toFixed(2)} ); }
-	diffuseColor.a = min( diffuseColor.a, 1.0 );`); };
+	diffuseColor.a = min( diffuseColor.a, 1.0 );`)
+      .replace('#include <normal_fragment_maps>', NEIGE_TREMIE); };
   m.customProgramCacheKey = () => 't321-images';
   return aoSol(m);
 }

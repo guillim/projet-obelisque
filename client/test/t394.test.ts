@@ -60,7 +60,8 @@ describe('T394 — rive d\'en face', () => {
   });
   it('des arbres devant eux, aucun devant le palais ni au débouché du pont', () => {
     let n = 0; for (let k = 0; k < CARTES_MASSIFS.length; k += CARTE_N) { const x = CARTES_MASSIFS[k], y = CARTES_MASSIFS[k + 1]; if (y > Q0 && y < Q0 + 13 && Math.abs(x) < 430) { n++; expect(Math.abs(x)).toBeGreaterThan(70); } }
-    expect(n).toBeGreaterThan(20);
+    // T788 : ceux de l'ouest suivent le quai en biais (`t788-lointain.test.ts`)
+    expect(n).toBeGreaterThan(12);
   });
   it('le pont est éclairé la nuit comme la place : ses lanternes sont dans la liste commune, leurs flaques sur le tablier, jamais au-dessus de l\'eau', () => {
     const pont = lampesPont(), ls = lanternes(); expect(pont.filter(l => l.r > 0).length).toBeGreaterThan(6);

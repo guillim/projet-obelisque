@@ -1,6 +1,6 @@
 {
   "//": "Candidats du lieu intérieur `lazare` (docs/lieux/notables.md). L'enveloppe extérieure (gare Saint-Lazare w727994377) est déjà traitée dans tools/lieux/havre/notables.json.",
-  "emprise": [-282, 1169, -201, 1244],
+  "emprise": [-308, 1177, -207, 1287],
   "liste": [
     {
       "osm": "w727994377",

@@ -15,6 +15,7 @@
 import { trierInstances } from './fenetre';
 import * as THREE from 'three';
 import { ATLAS, CADRE, CADRES, ECRANS, ENVELOPPES } from './arbres-loin-data';
+import { GLSL_OUVRE, ouvrir, suivreCouronnes } from './ouvre';
 import { BAS, CARTE_LOIN, GAIN_LOIN, GIVRE, givreImage, glslClair, HAUT, JOUEUR, LUM, sansFeuilles, VENT_ARBRES, VOUTE } from './feuillage';
 import { allure, GLSL_DOME, GLSL_EVASE, GLSL_PORT, poserAllure } from './allure';
 import { VENT, ventBloc } from '../saison';
@@ -80,13 +81,13 @@ const BROUILLARD_CARTE = `#ifdef USE_FOG
 /** T212 — écran opaque de chaque image (`ECRANS`, dans la découpe ; en coque depuis T233) : recul de son bord derrière
  *  l'axe de l'arbre (m ; l'image est à `RECUL_CARTE`, juste derrière lui), et ce qu'il garde de la lumière du ciel et du sol là où l'image est
  *  trouée (du feuillage à l'ombre, vu entre les feuilles). */
-export const ECRAN = { recul: 0.3, ombre: 0.42 } as const;
+export const ECRAN = { recul: 0.3, ombre: 0.42, jour: 0.26 } as const;
 const RECUL_CARTE = 0.4;
 /** T506 — le départ de tronc peint au bas de l'image (sous `sous`, m du modèle), que le vrai bois recouvre : près du joueur il est coupé. Un tronc entre la caméra
  *  et le joueur s'efface (`efface.ts`), pas ce bout-là : il restait en l'air, un bloc noir coupé droit. Entre `de` et `a` m, il revient sans saut. */
 export const MOIGNON = { sous: 4.3, de: 14, a: 22 } as const;
 /** T392 — dessous sombre et cime claire de chaque couronne, le jour (m) : la cime d'un arbre se détache sur le bas de celui de derrière. */
-export const RELIEF = { bas: 0.62, haut: 1.18, de: 5, a: 11, /** part gardée près du joueur, qui n'en voit que le dessous */ pres: 0.4 } as const;
+export const RELIEF = { bas: 0.42, haut: 1.24, de: 5, a: 11, /** part gardée près du joueur, qui n'en voit que le dessous */ pres: 0.4 } as const;
 /** T233 — part de la lumière des lampadaires (`LUM.lampes`, la nuit) que prend une image : les arbres proches, qui la recevaient
  *  sur leur couronne pleine (T88), sont des images. Réglée à l'œil sur une vue de nuit, pas mesurée. */
 const LAMPES_IMAGE = 0.5;
@@ -189,10 +190,10 @@ export function arbresLoin(scene: THREE.Scene, temoin: THREE.Object3D, n: number
   // jaune) presque effacé, comme sous le givre des couronnes pleines ; contre-jour de la couleur du givre ; écran éclairci.
   // (Pas de commentaire dans le GLSL : il part dans la page.)
   const shader = (sh: THREE.WebGLProgramParametersWithUniforms) => {
-    sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uLS = LUM.soleil; sh.uniforms.uLC = LUM.ciel; sh.uniforms.uLG = LUM.sol; sh.uniforms.uLL = LUM.lampes; sh.uniforms.uGainLoin = GAIN_LOIN;
+    sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uLS = LUM.soleil; sh.uniforms.uLC = LUM.ciel; sh.uniforms.uLG = LUM.sol; sh.uniforms.uLL = LUM.lampes; sh.uniforms.uGainLoin = GAIN_LOIN; ouvrir(sh.uniforms);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
 uniform float uVent; uniform vec2 uJoueur; uniform vec3 uLS; uniform vec3 uLC; uniform vec3 uLG; uniform vec3 uLL; uniform float uGainLoin; attribute vec4 aX; attribute vec4 aY;
-varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying float vBrume;`).replace('#include <project_vertex>', `
+varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying float vBrume;${GLSL_OUVRE}`).replace('#include <project_vertex>', `
 	mat4 hm = modelMatrix * instanceMatrix; vec2 hj = instanceMatrix[3].xz;
 	float hs = length( instanceMatrix[1].xyz ), hx = 0.5 * ( length( instanceMatrix[0].xyz ) + length( instanceMatrix[2].xyz ) ), hdj = distance( hj, uJoueur );
 	// propres à chaque arbre, tirés de sa place : hauteur du dôme (la même que celle de sa couronne pleine), image, sens
@@ -222,6 +223,8 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying 
 	float hlo = instanceMatrix[0].w; hk = max( hk, hlo );
 	vec3 hw = hm[3].xyz + vec3( 0.0, ( ${f(BAS)} + ( hp.y - ${f(BAS)} ) * hh ) * hs, 0.0 ) + hR * ( hp.x * hmi * mix( max( hx, ETROIT * hs * min( hh, 1.0 ) ), hx, hlo ) * LARGEUR );
 	hw = mix( hc, hw, hk ) + hF * ( position.z * ${f(COQUE.bombe)} * min( hx, hs ) * hk - RECUL );
+	// B874 : entre la caméra et le joueur, la couronne rentre dans sa cime (ouvre.ts), image d'un massif comprise
+	hw = hOuvre( hw, hm, vec2( hx, hs ) );
 	vec4 mvPosition = viewMatrix * vec4( hw, 1.0 ); gl_Position = projectionMatrix * mvPosition;
 	vBrume = hlo * ( 1.0 - exp( - max( 0.0, - mvPosition.z - ${f(BRUME_LOIN.debut)} ) / ${f(BRUME_LOIN.longueur)} ) );
 	// d'où vient le soleil pour cette carte : de sa droite, de sa gauche, de face (dans le dos de la caméra) ou à contre-jour
@@ -247,9 +250,10 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying 
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying float vBrume;
 #ifdef NEIGE
-#define OMBRE_GIVRE ${f(GIVRE.image.ecran)}
+#define OMBRE_ECRAN ${f(ECRAN.ombre * GIVRE.image.ecran)}
 #else
-#define OMBRE_GIVRE 1.0
+uniform float uGainLoin;
+#define OMBRE_ECRAN mix( ${f(ECRAN.ombre)}, ${f(ECRAN.jour)}, uGainLoin * ${f(1 / GAIN_LOIN.value)} )
 #endif`).replace('#include <fog_fragment>', BROUILLARD_CARTE).replace('#include <map_fragment>', `
 	#ifdef USE_MAP
 	  vec4 hT = texture2D( map, vMapUv, NETTETE ); vec3 hL = hT.rgb * hT.rgb;
@@ -263,9 +267,10 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying 
   // albédo des feuilles (linéaire), part du ciel et du contre-jour : le ton des planches montrées au propriétaire le 23 déc. ;
   // largeur : les couronnes voisines se recouvrent pour faire une seule voûte, comme les cœurs pleins
   mat.defines = { ALBEDO: '0.34, 0.50, 0.10', CIEL: '1.45', CONTRE: '1.15', LARGEUR: '1.17', GIVRE_IMAGE: givreImage().map(f).join(', '), RECUL: f(RECUL_CARTE), NETTETE: '-0.5', ETROIT: f(ETROIT) };
-  matEcran.defines = { ...mat.defines, RECUL: f(ECRAN.recul), OMBRE: `${f(ECRAN.ombre)} * OMBRE_GIVRE` };
+  matEcran.defines = { ...mat.defines, RECUL: f(ECRAN.recul), OMBRE: 'OMBRE_ECRAN' };
   mat.customProgramCacheKey = () => 't141-cartes'; matEcran.customProgramCacheKey = () => 't212-ecrans';
   mat.userData.eclaire = mat.userData.givre = matEcran.userData.eclaire = matEcran.userData.givre = true;
+  mat.userData.devant = matEcran.userData.devant = false; suivreCouronnes(mat);   // B874 : la couronne s'ouvre d'elle-même (ouvre.ts), pas en trame (devant.ts)
   const w = new THREE.InstancedMesh(eventail(ENVELOPPES), mat, n);
   w.setColorAt(0, new THREE.Color()); w.frustumCulled = false; w.name = 't141-cartes'; w.renderOrder = 1; w.count = 0; scene.add(w);
   // les écrans : mêmes arbres que les images, dans le même ordre (mêmes tampons d'instances)

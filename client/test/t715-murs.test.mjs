@@ -3,22 +3,24 @@
 import { describe, expect, it } from 'vitest';
 import { ZONES } from '@shared/zones';
 import { HORS_JEU } from './lieu/index.mjs';
-import { mursDansLaRue, mursDe } from './lieu/murs-voisins.mjs';
+import { carrefoursEntre, mursDansLaRue, mursDe, resteAvec } from './lieu/murs-voisins.mjs';
 
-const ENTRE = l => `ne se touchent pas, le mur part quand ${l}, entre les deux, est montré`;
+/** T1101 : deux raisons vérifiées plus bas. Jamais dessinés ensemble (ni porte, ni carrefour commun) ; ou seulement par un carrefour qui ôte le mur. */
+const JAMAIS = 'jamais dessinés ensemble, mon joueur dans le second';
+const ENTRE = l => `dessinés ensemble au seul carrefour ${l}, qui ôte alors le mur`;
 /** Cas trouvés le 28 déc. et pas corrigés par T715 (autres lieux) : [points au plus, raison]. */
 const CONNUS = {
-  // voisins directs : à corriger, un lieu à la fois
-  'opera > garnier': [221, 'à corriger : loin-fayette-volumes dans la rue'], 'opera > fayette': [18, 'à corriger : murs de l\'angle, trois mètres'],
-  'fayette > garnier': [161, 'à corriger : murs de fayette au bord de la place Diaghilev'], 'louvre > galerie': [244, 'à corriger : mur de fond du guichet'],
-  'pepiniere > malesherbes': [127, 'à corriger : murs au croisement'], 'haussmann > havre': [24, 'loin-augustin-mur, vu du boulevard à 611 pixels au plus : gardé'],
-  'havre > augustin': [206, 'fond de la rue vu de havre à environ 1 000 pixels : gardé'], 'augustin > havre': [728, 'à corriger : murs d\'augustin rue de la Pépinière'],
-  // lieux qui ne se touchent pas
-  'vignon > haussmann': [118, ENTRE('tronchet')], 'royale > malesherbes': [1634, ENTRE('madeleine')], 'madeleine > haussmann': [2, ENTRE('tronchet')], 'tronchet > malesherbes': [291, ENTRE('madeleine')],
-  'haussmann > garnier': [582, ENTRE('opera')], 'haussmann > fayette': [137, ENTRE('opera')], 'havre > clichy': [40, ENTRE('amsterdam')], 'carrousel > rohan': [366, ENTRE('rivoli')],
-  'carrousel > galerie': [488, ENTRE('louvre')], 'rivoli > carrousel': [1592, ENTRE('rohan')], 'rohan > tuileries': [2504, ENTRE('rivoli')], 'rohan > galerie': [122, ENTRE('louvre')],
-  'garnier > fayette': [208, ENTRE('opera')], 'vendome > tuileries': [278, ENTRE('rivoli')], 'pepiniere > haussmann': [167, ENTRE('augustin')],
-  'havre > mathurins': [132, ENTRE('pepiniere')], 'pepiniere > mathurins': [44, ENTRE('augustin')], 'vignon > mathurins': [32, ENTRE('tronchet')], 'mathurins > vignon': [31, ENTRE('tronchet')]
+  // voisins directs, gardés
+  'haussmann > havre': [24, 'loin-augustin-mur, vu du boulevard à 611 pixels au plus : gardé'],
+  'havre > augustin': [206, 'fond de la rue vu de havre à environ 1 000 pixels : gardé'],
+  // `paix` est fermé (`horsJeu`) : la façade qui ferme la rue derrière sa porte doit rester debout jusqu'au raccord (B1085), qui l'ôtera
+  'vendome > paix': [93, 'à ôter au raccord (B1085) : la façade qui ferme la rue de la Paix'], 'rivoli > paix': [197, 'à ôter au raccord (B1085) : la copie lointaine de cette façade, 93, et son sol, 104'],
+  // jamais à l'image là où l'on marche
+  'fayette > garnier': [319, JAMAIS], 'pepiniere > malesherbes': [127, JAMAIS], 'madeleine > haussmann': [2, JAMAIS], 'haussmann > garnier': [582, JAMAIS], 'haussmann > fayette': [137, JAMAIS], 'havre > clichy': [40, JAMAIS],
+  'carrousel > galerie': [244, JAMAIS], 'carrousel > carree': [4, JAMAIS], 'rivoli > carrousel': [1592, JAMAIS], 'rohan > tuileries': [2504, JAMAIS], 'rohan > galerie': [122, JAMAIS], 'garnier > fayette': [208, JAMAIS],
+  'vendome > tuileries': [278, JAMAIS], 'havre > mathurins': [132, JAMAIS],
+  'augustin > havre': [541, ENTRE('pepiniere')], 'vignon > haussmann': [118, ENTRE('tronchet')], 'royale > malesherbes': [1634, ENTRE('madeleine')], 'tronchet > malesherbes': [291, ENTRE('madeleine')],
+  'pepiniere > haussmann': [167, ENTRE('augustin')], 'pepiniere > mathurins': [44, ENTRE('augustin')], 'vignon > mathurins': [32, ENTRE('tronchet')], 'mathurins > vignon': [31, ENTRE('tronchet')]
 };
 
 const LIEUX = await Promise.all([...ZONES, ...HORS_JEU].map(mursDe)), lieu = n => LIEUX.find(l => l.cat.nom === n);
@@ -31,6 +33,24 @@ describe('murs d\'un voisin dans la rue d\'un lieu ouvert (T715)', () => {
     expect(faux).toEqual([]);
   });
   it('un cas connu qui a disparu quitte la liste', () => { expect(Object.keys(CONNUS).filter(k => !trouves[k])).toEqual([]); });
+  it('les raisons tiennent : jamais ensemble, ou un carrefour qui ôte tout', () => {
+    for (const [k, [, raison]] of Object.entries(CONNUS)) {
+      const [a, v] = k.split(' > ');
+      if (raison === JAMAIS) expect(carrefoursEntre(a, v), k).toEqual([]);
+      const h = carrefoursEntre(a, v)?.[0];
+      if (raison.startsWith('dessinés ensemble')) { expect(raison, k).toBe(ENTRE(h)); expect(resteAvec(lieu(a), lieu(v), lieu(h)), k).toEqual({}); }
+    }
+    // témoins : voisins directs, et un mur que le carrefour n'ôte pas
+    expect(carrefoursEntre('augustin', 'pepiniere')).toBe(null); expect(carrefoursEntre('havre', 'augustin')).toEqual(['pepiniere']);
+    expect(resteAvec(lieu('havre'), lieu('augustin'), lieu('pepiniere'))).not.toEqual({});
+  });
+  it('T1101 : les murs rendus au voisin montré reviennent sans la règle du catalogue', async () => {
+    for (const [a, v, n] of [['louvre', 'galerie', 244], ['augustin', 'havre', 187]]) {
+      const cat = ZONES.find(z => z.nom === a), nu = await mursDe({ ...cat, rendus: [] });
+      expect(compter(mursDansLaRue(lieu(a), lieu(v))), a).toBe(CONNUS[`${a} > ${v}`]?.[0] ?? 0);
+      expect(compter(mursDansLaRue(nu, lieu(v))) - compter(mursDansLaRue(lieu(a), lieu(v))), a).toBe(n);
+    }
+  });
   it('témoins : un pan en travers de la rue des Mathurins se voit, un pan dans une façade ou ôté par le lieu ouvert, non', () => {
     const V = lieu('vignon'), pan = (nom, ...s) => mursDansLaRue({ cat: { nom: 'essai' }, solides: [], murs: [{ nom, voisin: '', s }] }, V);
     expect(compter(pan('murs-dos', 31, 961.5, 64, 970))).toBeGreaterThan(100);

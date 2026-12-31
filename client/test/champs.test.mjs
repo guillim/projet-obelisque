@@ -159,3 +159,29 @@ describe('T687 : le tour du Grand Palais est fermé, vu aussi du Rond-Point', ()
     for (const [px, py, qx, qy] of PANS) expect([px, k.monde.statics.filter(s => s.tag === 'zone-palais' && Math.hypot(s.x - (px + qx) / 2, s.y - (py + qy) / 2) < 1).length]).toEqual([px, 1]);
   });
 });
+
+describe('T703 : le côté ouest du Grand Palais a sa façade', () => {
+  const o = paquet.mailles.find(m => m.nom === 'champs-palais-ouest'), P = o?.att.position.a ?? [], C = o?.att.color.a ?? [], I = o?.idx ?? [];
+  /** Les triangles du pan p vers q (dehors à gauche) : le long du mur, écart au mur, hauteurs, clarté. */
+  const surPan = ([px, py, qx, qy]) => {
+    const L = Math.hypot(qx - px, qy - py), ux = (qx - px) / L, uy = (qy - py) / L, r = [];
+    for (let i = 0; i < I.length; i += 3) {
+      const v = [0, 1, 2].map(j => { const k = 3 * I[i + j], x = P[k] - px, y = -P[k + 2] - py; return { s: x * ux + y * uy, d: -x * uy + y * ux, z: P[k + 1], c: C[k] + C[k + 1] + C[k + 2] }; });
+      if (v.every(q => q.s > -1 && q.s < L + 1 && q.d > -0.05 && q.d < 1.3)) r.push({ s: (v[0].s + v[1].s + v[2].s) / 3, d: Math.max(...v.map(q => q.d)), z0: Math.min(...v.map(q => q.z)), z1: Math.max(...v.map(q => q.z)), c: (v[0].c + v[1].c + v[2].c) / 3 });
+    }
+    return { L, r };
+  };
+  const LONG = [-667.6, -114.4, -648.2, -99.7], VUS = [LONG, [-675.2, -115.3, -669.0, -112.9], [-674.7, -120.3, -675.2, -115.3], [-678.7, -125.3, -674.7, -120.3]];
+  it('le pan de 24 m : quatre travées, chacune sa baie sombre à chaque étage, entre cinq pilastres en relief', () => {
+    const { L, r } = surPan(LONG), pierre = Math.max(...r.map(t => t.c)), sombre = r.filter(t => t.c < pierre * 0.2 && t.d < 0.1), l = L / 4;
+    for (let i = 0; i < 4; i++) for (const [bas, haut] of [[3.5, 9.3], [11.1, 13.8]]) expect([i, bas, sombre.some(t => Math.abs(t.s - (i + 0.5) * l) < 1.5 && t.z0 >= bas && t.z1 <= haut)]).toEqual([i, bas, true]);
+    for (let i = 0; i < 5; i++) { const x = Math.min(Math.max(i * l, 0.8), L - 0.8); expect([i, r.some(t => Math.abs(t.s - x) < 0.4 && t.d > 0.3 && t.z0 < 3.2 && t.z1 > 15.5)]).toEqual([i, true]); }
+  });
+  it('chaque pan que l\'on longe a sa corniche en saillie et une balustrade au-dessus du toit', () => {
+    for (const pan of VUS) { const { r } = surPan(pan); expect([pan[0], r.some(t => t.d > 1 && t.z1 > 18.9 && t.z1 < 19.1), r.some(t => t.z1 > 20.1)]).toEqual([pan[0], true, true]); }
+  });
+  it('sous la tête, le relief ne dépasse pas de 25 cm un mur où l\'on peut s\'adosser', () => {
+    for (const pan of VUS) { const bas = surPan(pan).r.filter(t => t.z0 < 2.1 && t.s > 0.3 && t.s < surPan(pan).L - 0.3); expect([pan[0], bas.length > 5, bas.every(t => t.d <= 0.25)]).toEqual([pan[0], true, true]); }
+  });
+  it('rien de plus à dessiner de loin : le maillage a sa portée, le mur nu reste derrière', () => { expect(o.portee).toBeGreaterThan(0); expect(o.portee).toBeLessThanOrEqual(130); });
+});

@@ -20,10 +20,10 @@ const boite = S => ({ haut: Math.max(...S.map(q => q.z)), est: Math.max(...S.map
 const lus = Promise.all([charger('georgev'), charger('etoile')]).then(([g, e]) => ({ g: g.paquet, e: e.paquet }));
 
 describe('T681, les deux paquets', () => {
-  it('vue lointaine de l\'Étoile dans `georgev` : 6 maillages et 3 000 triangles au plus, tous remplacés par `etoile`, qui replie aussi l\'Arc peint', async () => {
+  it('vue lointaine de l\'Étoile dans `georgev` : 6 maillages et 3 900 triangles (dont 1 190 de candélabres et de voitures, T702) au plus, tous remplacés par `etoile`, qui replie aussi l\'Arc peint', async () => {
     const { g, e } = await lus, loin = g.mailles.filter(m => m.nom.startsWith('loin-etoile')), repli = e.mailles.filter(m => m.nom.startsWith('repli'));
     expect(loin.length).toBeGreaterThanOrEqual(4); expect(loin.length).toBeLessThanOrEqual(6);
-    expect(loin.reduce((n, m) => n + m.idx.length / 3, 0)).toBeLessThanOrEqual(3000);
+    expect(loin.reduce((n, m) => n + m.idx.length / 3, 0)).toBeLessThanOrEqual(3900);
     expect(E.zone.remplace).toEqual(['arc-loin', ...loin.map(m => 'zone-georgev-' + m.nom)]); expect(G.zone.remplace).toContain('arc-loin');
     expect(repli.length).toBeGreaterThanOrEqual(4); expect(E.zone.repli).toEqual(repli.map(m => m.nom)); expect(E.zone.parent).toBe('georgev');
     for (const n of ['porte-etoile']) expect(g.mailles.some(m => m.nom === n), n).toBe(true);
@@ -42,9 +42,10 @@ describe('T681, les deux paquets', () => {
     const travers = T.filter(t => t.every(q => q.x > PORTE[0] + 8 && Math.abs(q.y - Y) < 25) && Math.max(...t.map(q => q.z)) > 6);
     expect(travers.length).toBe(0);
   });
+  // T702 : jusqu'à 350 m (300 avant) ; du côté 1, les façades d'avant 273 m, cachées de toute l'aire par un hôtel, sont ôtées du paquet (caches.txt)
   it('avenue aux jardins : passé le cadre, ses deux rangs de façades sont à 60 m de l\'axe, soit 120 m de large', async () => {
     const { e } = await lus, u = [Math.cos(FOCH), Math.sin(FOCH)];
-    const S = sommets(e, /^etoile-murs/).map(q => ({ s: (q.x - CX) * u[0] + (q.y - CY) * u[1], d: (q.y - CY) * u[0] - (q.x - CX) * u[1] })).filter(q => q.s > 250 && q.s < 300 && Math.abs(q.d) < 75);
+    const S = sommets(e, /^etoile-murs/).map(q => ({ s: (q.x - CX) * u[0] + (q.y - CY) * u[1], d: (q.y - CY) * u[0] - (q.x - CX) * u[1] })).filter(q => q.s > 250 && q.s < 350 && Math.abs(q.d) < 75);
     for (const cote of [-1, 1]) { const D = S.filter(q => q.d * cote > 0).map(q => Math.abs(q.d)); expect(D.length, `côté ${cote}`).toBeGreaterThan(20); expect(Math.min(...D)).toBeGreaterThan(59.5); expect(Math.min(...D)).toBeLessThan(60.5); }
   });
 });

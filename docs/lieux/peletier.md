@@ -8,7 +8,7 @@ Deuxième des six lieux de la rue de Maubeuge (`maubeuge.md`) : La Fayette de la
 
 - Constructeur `croisee` (deux tronçons, le second à 52°) : `repere` [622,574 ; 1355,63 ; 47,45°], deux boîtes, la seconde tournée. Largeurs du relevé : 19 m à La Fayette, 14 m à Le Peletier (façades à 14,6 m).
 - Ouvert aux voitures, `proto` 9, `parent` `fayette`, `sansPlace` 0, porte reculée de 3 m. 20 voitures garées sur deux lignes (`garees_lignes`), dans le sens réel.
-- Notre-Dame-de-Lorette ferme la rue Laffitte (vue depuis le carrefour) : volume simple `eglise_loin` (nef, portique, fronton), et `ouverts` pour que le cadre ne bouche pas la rue. Détail à faire : budget réservé 3 000 triangles.
+- Notre-Dame-de-Lorette ferme la rue Laffitte (vue depuis le carrefour) : `eglise_loin`, refaite en B1080 (fin de cette fiche) ; `ouverts` pour que le cadre ne bouche pas la rue.
 - Chaussée : `grain_route` [0,1 ; 0,09] au lieu de [0,32 ; 0,09] : pas de grandes taches sur les vues regardées.
 - Des potelets ferment un coin du virage qui arrêtait sans rien de dessiné.
 
@@ -56,7 +56,6 @@ Toujours **hors jeu**. Relevé et état des noms : `commerces.md`, « La Fayette
 **Mesuré** (`lieu.mjs`), v2, v3 (commerces) puis v4 (dessins communs) : 1 122 848, 1 324 676 puis 1 322 704 octets (+199 856 sur v2 ; 988 453 téléchargés) ; 26 621, 32 883 puis 33 421 triangles au pire (+6 800) ; 20, 24 puis 25 appels ; 15,5 puis 17,7 Mio de textures ; 16 matériaux dérivés, 0 écart. Douze vues à la caméra du jeu, les mêmes en v2 et en v4 ; les dix dans le lieu : 30 à 38 appels devenus 35 à 44, 51 802 à 68 448 triangles devenus 62 104 à 78 781 ; les deux vers la place : 97 et 85 appels devenus 102 et 90, 189 296 et 128 265 triangles devenus 199 873 et 139 035. Trois constructions de v3 et deux de v4 identiques à l'octet. Restent libres 26 579 triangles et 15 appels (réserves de `maubeuge1` et de l'église tenues).
 
 **Reste** :
-- Les retours sur les rues de côté gardent arcades et devantures peintes (B961, comme `fayette`).
 - B969 : rangée 19, troisième immeuble (26 à 45 m après le virage, côté G) : 23,0 m depuis `fronts_par_immeuble`, aucun étage au relevé ; hauteur de l'IGN non consultée.
 - Hors du cadre : Le Rocher Princier, Cuisine de Quartier, Serrurier (s 635 à 637, G), à poser par `maubeuge1`. L'administration de s 586 (G) n'a pas de plaque.
 
@@ -87,7 +86,7 @@ Rebâti parce que `maubeuge1` change (v5) : la vue lointaine lit son paquet, et 
 - **Raccord** : `fayette` montre `peletier` en couleurs de sommet (`style.voisin`), `peletier` montre `fayette` de même (`style.repli`) ; fronts coupés à la porte des deux côtés (`fronts_net`). Clefs neuves de `voisin.py` : `large` (largeur du sol percé à la porte), `fond` (où commence le dessous couleur de chaussée).
 - **Façades en travers de la rue** : `opera`, `maubeuge3` et `maubeuge4` fermaient encore la rue par une façade au bord de leur cadre, à 35 à 97 m de la porte ; le lieu d'à côté ouvert, on la voyait barrer la rue et on la traversait. Vu sur la planche de marche, pas par le contrôle. Ôtées (`ouverts` ; `sans_fermeture` pour `opera`, dont le sol doit rester celui de `haussmann` à l'octet). Essai `t652-raccord.test.mjs`, rouge sur `opera` et `maubeuge3` d'avant.
 - **Retour de `peletier` à `opera` d'une traite** : `peletier` gardait la seconde place jusqu'à 150 m de sa porte, `opera` ne se rouvrait qu'à 118 m de la sienne à 14 m/s et sa façade lointaine passait à 15 m de la voiture. Clef neuve au catalogue, `cedeA` 120 (`peletier`) et `retourA` 195 (`fayette`) : 44 m à 14 m/s, 45 m à 8 m/s. Le prix : les voitures garées de `peletier` disparaissent à 120 m au lieu de 150, vues seulement si l'on se retourne.
-- **En voiture** (`t652-portes.test.mjs`) : la rue entière à 8 et 14 m/s (8 aux carrefours tournants), aller et retour, d'une traite : aucun choc, aucun frein, deux lieux au plus ; façade lointaine la plus proche à 39 m (`maubeuge1`, au retour).
+- **En voiture** (`t652-portes` et `t652-rue-vite.test.mjs`) : la rue entière à 8 et 14 m/s (8 aux carrefours tournants), aller et retour, d'une traite : aucun choc, aucun frein, deux lieux au plus ; façade lointaine la plus proche à 39 m (`maubeuge1`, au retour).
 - **La file** de La Fayette est à 1,8 m à droite de l'axe : à gauche, les refuges de la piste cyclable portent feux et potelets jusqu'à 0,2 m de l'axe.
 - **Notables** : quatre bâtiments « pas visible » et un « rien de particulier » passés au rang 3, que l'essai demande une fois le lieu en jeu ; cinq candidats de `maubeuge1` ajoutés au rang 3.
 - **À pied** (sonde aux flèches, rendu logiciel, 844 × 390, trois trajets) : voir « Mesures » ci-dessous.
@@ -103,3 +102,28 @@ Paquet v8 (fusion du 27 déc.) : rebâti sur `fayette` v9 ; seules les teintes d
 - **Virage** (748 ; 1506) : la première boîte va 5 m plus loin (y 201), son coin nord tombe dans la seconde. Essai rouge sur les boîtes d'avant.
 - **Portes** : deux boîtes de biais, sur les dix premiers mètres, passent de la largeur de `fayette` (20 m) à la nôtre (18,8 m) ; la seconde boîte a la largeur de `maubeuge1` et finit en face de lui (0,3 et 0,2 m de décalage avant).
 - **Vue lointaine** de `maubeuge1` tirée de son v7. 1 513 080 octets, 33 appels.
+
+## T710, suites : rien n'accroche (28 déc., paquet v12)
+
+Redan du carrefour (766 ; 1498) en pan coupé ; poteaux à 0,95 m ; rangées garées ramenées dans la chaussée, la voiture de (756 ; 1533), à 0,90 m sur une avancée de trottoir, ôtée (20 puis 19). 41 222 puis 40 448 triangles. Essai : `t710-suites.test.mjs` ; détail : `maubeuge.md`, « Restes ».
+
+## Mobilier remis (B1050, 28 déc., paquet v13)
+
+Un réverbère et une corbeille revenus (21 et 7, comme avant T710). Restent ôtées : une borne sans passage de 0,95 m et la voiture à 0,90 m sur le trottoir. Causes et règle : `maubeuge.md`, « Restes ».
+
+## T710, suites : plaque et maisons distinctes (B950, B960, 29 déc., paquet v14)
+
+Au « 586 G » (736,9 ; 1581,4), plaque blanche lisse de l'administration à côté de la porte. `voisines_distinctes` "fronts" : 7 couples de maisons voisines du même dessin avant, aucun après. Notre-Dame-de-Lorette ne se voit pas de (685 ; 1424), cap 99,5. Pas vérifié : iPhone, temps d'image.
+
+## B1080 : Notre-Dame-de-Lorette refaite (29 déc., paquet v15, `maubeuge1` v13)
+
+- **Un seul dessin**, `tools/lieux/commun/lorette.py` (`poser`), pour les deux lieux : mêmes volumes, même pierre, même place (portail en (651,17 ; 1637,56), axe à 102,4°). `eglise_loin` ne fait plus que l'appeler ; l'ancien volume et son `chevet` sont ôtés.
+- **Mesures** : emprise d'OpenStreetMap, hauteurs du LiDAR HD de l'IGN : égout du portique 17,6 m, faîte 20,7, bas-côtés 12,1, tour de 7 m de côté centrée à 52,5 m du portail, haute de 34,2 m. L'ancienne tour (9 m, 31 m) était fausse.
+- **Dessin**, d'après photos de Wikimedia Commons et Panoramax (la pierre est celle d'après le ravalement ; en 2021 elle était noire) : quatre colonnes corinthiennes détachées du mur, dédicace BEATAE·MARIAE·VIRGINI·LAVRETANAE, fronton sculpté, trois statues, bas-côtés en retrait, abside, baies cintrées à claustra, grille, bacs plantés.
+- **D'où on la voit** (calcul sur les triangles du paquet, œil à 2,7 m, puis captures) : tout entière au bout de la rue Laffitte, du passage clouté du carrefour La Fayette ((691,4 ; 1443,9) cap 102) ; elle y est petite, à 200 m. Du carrefour de Châteaudun dans `maubeuge1`, un angle du portique seulement ((736,4 ; 1625,6) cap 172). Les rues de Châteaudun et Fléchier qui la bordent sont hors de l'aire : ces deux vues ont été prises en caméra libre.
+- **Coût** (`lieu.mjs`) : 33 appels (inchangé) ; pire vue 40 448 puis 50 349 triangles ; 18 Mio ; paquet 1 494 136 puis 1 590 552 octets, 1 187 199 téléchargés. `maubeuge1` : 38 appels (inchangé), 45 756 puis 54 976 triangles, 1 381 698 octets téléchargés.
+- **Pas vérifié** : temps d'image, iPhone, nuit. Essai : `client/test/b1080.test.mjs`.
+
+## T1022 : les retours sans commerce peint (B1151, 30 déc., paquet v16)
+
+`rdc_sobre` "retours" : les fronts des rues de côté perdent leurs arcades et devantures peintes, comme à `fayette` (B961). 53 803 triangles au pire, 1 590 552 puis 1 632 632 octets. Essai : `b1151-retours.test.mjs`, rouge sur le paquet d'avant.

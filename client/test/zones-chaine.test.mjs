@@ -27,8 +27,8 @@ import { controler } from './lieu/regles.mjs';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
 import { makeCar } from '@shared/car';
 import { CAR_SLOTS } from '@shared/proto';
-import { DEFAULT_WALKER, fixesPres, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
-import { fermerZone, ouvrirZone, staticGap, STATICS, stepClosures } from '@shared/world';
+import { DEFAULT_WALKER, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
+import { fixesPres, fermerZone, ouvrirZone, staticGap, STATICS, stepClosures } from '@shared/world';
 import { admettre, AIRES_V, borner, dansAire, enVue, NIVEAU, nomPaquet, PARENT, porteVers, rangEn, versAire, VUE_M, zoneEn, ZONES } from '@shared/zones';
 import { brancherZones, etatZones, imageZones, pasZones, viesOuvertes } from '../src/zones/zones';
 import { zoneOccupee } from '../src/jeu/zones-mobiles';
@@ -60,7 +60,7 @@ beforeAll(() => {
   brancherZones({ scene, renderer: { initTexture() {}, compileAsync: async () => {} }, camera, veille: on => veilles.push(on) });
 });
 afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
-const E = nom => etatZones().find(z => z.nom === nom), etat = k => E(NOMS[k]).etat, vue = k => E(NOMS[k]).vue, chargee = k => !['repos', 'echec'].includes(etat(k));
+const E = nom => etatZones().find(z => z.nom === nom), etat = k => E(NOMS[k]).etat, vue = k => E(NOMS[k]).vue, plein = z => z.etat !== 'repos' && z.etat !== 'echec', chargee = k => plein(E(NOMS[k]));
 const objet = nom => scene.getObjectByName(nom);
 /** Un pas du jeu pour mon joueur `s`, puis une image. Relève ce qui est retiré de l'image à moins de VUE_M et en vue. */
 function pas(s) {
@@ -68,7 +68,7 @@ function pas(s) {
   pasZones(t, s.x, s.y, s.vx, s.vy, permis, force, zoneOccupee(s, t, force), niveau);
   camera.position.set(s.x, 2.9, -s.y); scene.updateMatrixWorld(); imageZones(false); stepClosures([], DT);
   const e = etatZones(); let c = 0, v = 0;
-  for (let k = 0; k < 5; k++) { if (chargee(k)) c++; if (e[k].vue) v++;
+  for (let k = 0; k < 5; k++) { if (plein(e[k])) c++; if (e[k].vue) v++;
     if (avant[k] && !e[k].vue) { const p = ZONES[porteVers(k, ici)], d = Math.hypot(p.x - s.x, p.y - s.y); if (d < VUE_M && enVue(s.x, s.y, p.x, p.y)) retraits.push([NOMS[k], Math.round(d)]); }
     avant[k] = e[k].vue; }
   max.chargees = Math.max(max.chargees, c); max.vues = Math.max(max.vues, v);
@@ -285,7 +285,8 @@ describe('reprise au dernier lieu (T481)', () => {
     // T531 : ce qui est dit de l'attente, à chaque image : la zone du joueur, puis sa parente
     expect(suivi[0][0].map(z => z.ouverte)).toEqual([false, false]); expect(suivi[0][0][1].arrive).toBe(false);
     expect(suivi.at(-1)[0].map(z => z.ouverte)).toEqual([true, true]); expect(suivi.some(([l]) => l[0].ouverte && !l[1].ouverte)).toBe(true); expect(suivi.some(([l]) => !l[0].ouverte && l[1].ouverte)).toBe(false); expect(suivi.at(-1)[0].map(z => z.arrive)).toEqual([true, true]); expect(suivi.at(-1)[0][0].recu).toBeGreaterThan(1000);
-    expect(t - t0).toBeLessThan(5);
+    // B839 : la barrière entre les deux zones s'ouvre d'un coup derrière l'écran (0,8 s mesurées, 2,2 s avec ses 1,2 s d'enfoncement)
+    expect(t - t0).toBeLessThan(1.4);
     expect([M.walker.x, M.walker.y, M.note.textContent]).toEqual([0, 720, 'seul, là où tu étais']);
   });
   it('près de la porte suivante : la parente n\'est pas abandonnée pour elle, et elle n\'est pas chargée', async () => {
@@ -302,7 +303,8 @@ describe('reprise au dernier lieu (T481)', () => {
   it('zone illisible : départ habituel, sans attendre les 15 s', async () => {
     casse = 'essai-a'; const t0 = t; await reprendre(0, 720);
     expect([M.walker.x, M.walker.y, M.note.textContent]).toEqual([27.8, -58, '']);
-    expect(t - t0).toBeLessThan(5);
+    // B839 : la barrière entre les deux zones s'ouvre d'un coup derrière l'écran (0,8 s mesurées, 2,2 s avec ses 1,2 s d'enfoncement)
+    expect(t - t0).toBeLessThan(1.4);
     // l'échec est oublié avant le test suivant
     casse = ''; await rester(makeWalker(-60, -100, 0), 31);
   });

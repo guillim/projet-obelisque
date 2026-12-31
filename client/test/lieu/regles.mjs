@@ -1,21 +1,27 @@
-// T361 : contrôle d'acceptation d'un lieu, le même pour toute zone de `ZONES`, sans navigateur. Utilisé par `test/lieu.test.mjs`
-// (dans `--fast`) et par `node test/lieu.mjs <nom>`. Chaque règle rend { ok, mesure, valeur, points, aide } ; `valeur` se compare aux
+// T361 : contrôle d'acceptation d'un lieu, le même pour toute zone de `ZONES`, sans navigateur. Utilisé par `test/lieu-banc.mjs`
+// (joué par `lieu-1` à `lieu-10.test.mjs`, dans `--fast`) et par `node test/lieu.mjs <nom>`. Chaque règle rend { ok, mesure, valeur, points, aide } ; `valeur` se compare aux
 // exceptions connues (`exceptions.mjs`), plus grand étant pire.
 import { staticGap } from '@shared/world';
-import { ANNEXE, boiteAire, ZONES } from '@shared/zones';
+import { ANNEXE, boiteAire, coupePres, PRES, ZONES } from '@shared/zones';
+import { refusMetier, refusPres } from '../../src/zones/pres';
 import { defautsChaine, liens } from './chaine.mjs';
 import { garer } from '@shared/comportements/vie-zones';
 import { glisseMur, dansBoite, PRES_MIN, suivi, TAGS_PALAIS, tenirCamera } from '../../src/zones/camera-mur';
 import { niveauModele } from '../../src/zones/inst';
 import { foot } from '../../src/tuning';
+import { hauteurPlateau } from '@shared/pentes';
 import { BAS, baseDe, CORPS, dessiner, EAUX, GENOU, grille, HORS_JEU, marcher, monter, nomsPlace, OEIL, PAS, place, profondeur } from './monde.mjs';
 
 // `coupe` et `masse` (pour mille des poses de caméra) : la caméra à pied n'a pas de collision (B712), aucun lieu avec un mur n'est à 0 ;
 // les plafonds sont ceux des deux zones acceptées (37 ; 19 et 11), arrondis au-dessus
 export const PLAFONDS = { octets: 2_097_152, gzip: 1_600_000, triangles: 60_000, appels: 40, textures: 24 * 1024 * 1024, coupe: 40, masse: 20 };
 /** Attributs de sommet des géométries de la place par matériau de base : un maillage qui diffère lie un programme de plus. */
+// T822 : l'appareil de la pierre des quais part de `aLocal`, comme sur la place (`decor/fusion.ts`) ; un paquet qui ne l'a pas n'a aucun joint
+const JOINTS = { 't111-quai': 'aLocal:3 color:3 normal:3 position:3' };
 const ATTRIBUTS = { sol: 'normal:3 position:3 uv:2', bordure: 'aK:2 normal:3 position:3', peinture: 'aP:4 aQ:4 color:4 normal:3 position:3', 't38-vitres': 'aFen:4 normal:3 position:3 uv:2',
   vcFlat: 'color:3 normal:3 position:3', vcFlatP: 'color:3 normal:3 position:3', 'vcFlat-efface': 'color:3 normal:3 position:3', 'bois-arbre': 'color:3 normal:3 position:3', ajoure: 'color:3 normal:3 position:3 uv:2',
+  // B886 : grilles et garde-corps, sur la matière de la grille du jardin (decor/bords.ts)
+  'grille-fer': 'normal:3 position:3 uv:2',
   'eau-bassin': 'normal:3 position:3 uv:2', 'nappe-eau': 'position:3 uv:2',
   // T503 : pierre des quais et eau de la Seine, matières de la place
   't111-quai': 'color:3 normal:3 position:3', 't38-seine': 'normal:3 position:3 uv:2',
@@ -145,26 +151,50 @@ function annexes(k) {
   const l = k.paquet.annexes ?? [], o = l.reduce((n, a) => n + a.octets, 0), g = l.reduce((n, a) => n + a.gpu, 0), taux = Math.max(o / ANNEXE.OCTETS, g / ANNEXE.TEXTURES);
   return { valeur: o, taux, ok: taux <= 1, mesure: l.length ? `${l.map(a => a.cle).join(', ')} : ${o} octets sur ${ANNEXE.OCTETS} (${part(o, ANNEXE.OCTETS)}), textures ${(g / 1048576).toFixed(2)} Mio sur 4 (${part(g, ANNEXE.TEXTURES)})` : 'aucune annexe', points: [], aide: 'alléger la vue lointaine : `pixels` plus haut, `sol` plus court, `demi`' };
 }
+/** T741 : les triangles d'une devanture montée, pièces de son métier comprises. */
+const trianglesPres = (q, metier) => [...q.mailles, ...(q.pieces ?? []).map(p => metier?.mailles.find(m => m.nom === p[0])).filter(Boolean)].reduce((n, m) => n + m.idx.length / 3, 0);
+/** T736 (docs/lieux/devantures-hd.md) : chaque devanture en haute définition tient dans ses bornes, à part de celles du lieu, ne demande aucun
+ *  programme de plus (bases et attributs de la place), ne nomme que des matériaux et textures connus, et sa devanture simple est coupée du lieu. */
+function pres(k) {
+  const l = k.paquet.pres ?? [], faux = []; let taux = 0;
+  for (const { cle, absent, octets, octetsMax, paquet: q, metier } of l) {
+    if (absent) { faux.push(`${cle} : ${absent} absent`); continue; }
+    const tri = trianglesPres(q, metier), refus = refusPres(q, metier) || (metier && refusMetier(metier)), tex = new Set([...q.tex, ...(metier?.tex ?? []), ...k.paquet.tex].map(t => t.nom)), siens = [...q.mats, ...(metier?.mats ?? [])], mats = [...siens, ...k.paquet.mats];
+    taux = Math.max(taux, octets / octetsMax, tri / PRES.TRIANGLES, q.mailles.length / (PRES.APPELS + +!!metier), (q.gpu + (metier?.gpu ?? 0)) / PRES.TEXTURES);
+    if (octets > octetsMax) faux.push(`${cle} : ${octets} octets sur ${octetsMax}`);
+    if (refus) faux.push(`${cle} : ${refus}`);
+    for (const m of siens) for (const n of Object.values(m.tex)) if (!tex.has(n)) faux.push(`${cle} : texture ${n} absente`);
+    for (const d of materiauxFaux({ mats: siens.map(m => ({ ...m, tex: {} })), tex: [], mailles: [] })) faux.push(`${cle} : ${d}`);
+    for (const m of [...q.mailles, ...(metier?.mailles ?? [])]) for (const d of materiauxFaux({ mats: [], tex: [], mailles: [{ ...m, mat: baseDe({ mats }, m.mat) }] })) faux.push(`${cle} : ${d}`);
+    if (!k.paquet.mailles.some(m => m.coupes?.some(c => c[0] === coupePres(cle)))) faux.push(`${cle} : aucun bout ${coupePres(cle)} dans le paquet du lieu`);
+  }
+  const dits = l.filter(p => !p.absent).map(p => `${p.cle} ${p.octets} octets, ${trianglesPres(p.paquet, p.metier)} triangles, ${p.paquet.mailles.length} appels, ${(p.paquet.gpu / 1048576).toFixed(2)} Mio${p.metier ? ` et ${p.metier.nom} (${p.metier.octets} octets, ${(p.metier.gpu / 1048576).toFixed(2)} Mio)` : ''}`);
+  return { valeur: faux.length, taux, ok: !faux.length, mesure: l.length ? `${[...dits, ...faux].join(' ; ')}` : 'aucune devanture en haute définition', points: [], aide: `bornes d'une devanture (PRES, shared/zones.ts) : ${PRES.OCTETS} octets, ${PRES.TRIANGLES} triangles, ${PRES.APPELS} appels, ${PRES.TEXTURES / 1048576} Mio ; sa coupe se bâtit avec le paquet du lieu` };
+}
 function textures(k) {
   const gpu = k.paquet.gpu - (k.paquet.annexes ?? []).reduce((n, a) => n + a.gpu, 0);
   // T706 : une texture sans un point (coupe à côté de la feuille) peint son maillage d'une couleur au hasard, sans erreur
   const vides = k.paquet.tex.filter(t => !(t.l > 0 && t.h > 0 && t.data.byteLength > 0)).map(t => t.nom);
   return { valeur: Math.round(gpu), taux: gpu / PLAFONDS.textures, ok: gpu <= PLAFONDS.textures && !vides.length, mesure: `textures ${(gpu / 1048576).toFixed(1)} Mio sur 24 (${part(gpu, PLAFONDS.textures)})${vides.length ? ` ; vides : ${vides.join(', ')}` : ''}`, points: [], aide: vides.length ? 'refaire la coupe de ces textures (`voisin._feuille`, `_demi`)' : 'réduire une feuille (dimensions, canaux)' };
 }
-function materiaux(k) {
-  const { paquet } = k, faux = [], tex = new Set(paquet.tex.map(t => t.nom));
+function materiauxFaux(paquet) {
+  const faux = [], tex = new Set(paquet.tex.map(t => t.nom));
   for (const m of paquet.mats) { if (!ATTRIBUTS[m.base]) faux.push(`base ${m.base} inconnue`); for (const n of Object.values(m.tex)) if (!tex.has(n)) faux.push(`texture ${n} absente`); }
   for (const m of paquet.mailles) { const a = Object.keys(m.att).sort().map(n => `${n}:${m.att[n].t}`).join(' '), base = baseDe(paquet, m.mat);
-    if (a !== ATTRIBUTS[base]) faux.push(`${m.nom} (${base}) : attributs ${a}`); }
+    if (a !== ATTRIBUTS[base] && a !== JOINTS[base]) faux.push(`${m.nom} (${base}) : attributs ${a}`); }
+  return faux;
+}
+function materiaux(k) {
+  const { paquet } = k, faux = materiauxFaux(paquet);
   return { valeur: faux.length, ok: !faux.length, mesure: `${paquet.mats.length} matériaux dérivés de ceux de la place, ${faux.length} écart${faux[0] ? ` : ${faux[0]}` : ''}`, points: [], aide: 'donner au maillage les attributs exacts de la géométrie de la place (sinon un programme de plus)' };
 }
 
 // ---------------------------------------------------------------- caméra
-/** Poses tous les 2 m et huit caps : la caméra à pied du jeu (`jeu/rendu.ts` : `camDist` derrière, `camHeight`) puis `glisseMur`. */
+/** Poses tous les 2 m et huit caps : la caméra à pied du jeu (`jeu/rendu.ts` : `camDist` derrière, `camHeight` ; sans le décalage d'épaule de T1120, 0,3 m, qu'un mur annule) puis `glisseMur`. */
 function camera(k) {
   const { G, g, d, cat, monde } = k, z = { aire: monde.sim.aire, cat }, out = [0, 0];
   const dedans = (x, y) => profondeur(cat, x, y) <= 0 || z.aire.some(b => dansBoite(b, x, y)) && !cat.murs?.some(b => dansBoite(b, x, y));
-  const blocs = monde.statics.filter(s => s.kind !== 'circle' && (s.z ?? 0) >= foot.camHeight && Math.min(s.hw, s.hh) >= 0.8);
+  const blocs = monde.statics.filter(s => s.kind !== 'circle' && (s.z ?? 0) - hauteurPlateau(s.x, s.y) >= foot.camHeight && Math.min(s.hw, s.hh) >= 0.8);
   let poses = 0, dehors = 0, derriere = [], coupe = [], masse = [], pres = [];
   // une pose tous les 3 m
   for (let j = 6; j < G.H; j += 12) for (let i = 6; i < G.L; i += 12) {
@@ -175,7 +205,7 @@ function camera(k) {
       let px = x - cx * foot.camDist, py = y - cy * foot.camDist;
       (k.glisse ?? glisseMur)(z, px, py, cx, cy, out); px += out[0]; py += out[1]; poses++;
       // T572, T573 : contre un palais au milieu du lieu, elle longe le mur et monte (`jeu/camera-mur.ts`)
-      const cam = { x: px, y: foot.camHeight, z: -py }, court = !cat.pietons && tenirCamera(suivi(), monde.statics, TAGS_PALAIS, z.aire, false, cam, { x: x + cx * 2, y: 1.5, z: -(y + cy * 2) }, x, y, cx, cy, 1);
+      const cam = { x: px, y: foot.camHeight, z: -py }, court = !cat.pietons && tenirCamera(suivi(), monde.statics, TAGS_PALAIS, z.aire, false, cam, { x: x + cx * 2, y: foot.camVise, z: -(y + cy * 2) }, x, y, cx, cy, 1, foot.camVise);
       px = cam.x; py = -cam.z;
       if (!court && Math.hypot(px - x, py - y) < PRES_MIN - 1e-6) pres.push(pt(x, y, `cap ${h * 45}, caméra à ${arrondi(Math.hypot(px - x, py - y))} m`));
       // de la place derrière soi (le segment est dans l'aire) : la caméra doit y être aussi
@@ -268,7 +298,8 @@ function murs(cat, listes) {
 function raccord(k) {
   const { cat, paquet } = k;
   const hub = murs(cat, place().filter(p => cat.remplace.includes(p.nom)).map(p => [p.geo.attributes.position.array, p.geo.index?.array]));
-  const zone = murs(cat, paquet.mailles.filter(m => !m.modele).map(m => [m.att.position.a, m.idx]));
+  // T701b : un rideau d'arbres taillés (`z-feuilles`, `z-loin-…-feuilles`) est haut, droit et long comme un mur, sans en être un
+  const zone = murs(cat, paquet.mailles.filter(m => !m.modele && !/feuilles/.test(m.mat)).map(m => [m.att.position.a, m.idx]));
   const ecarts = [];
   for (const [cle, a] of hub) {
     const b = zone.get(cle); if (!b) continue;
@@ -311,7 +342,7 @@ function catalogue(k) {
 }
 
 const SIMPLES = { 'marche-mur-invisible': arrets, 'marche-corps': k => traverse(k, CORPS, 0, 'corps'), 'marche-genou': k => traverse(k, GENOU, 4, 'genou'), 'marche-poches': poches, 'solide-sans-dessin': solidesNus, 'marche-eau': eau,
-  'budget-octets': poids, 'budget-triangles': triangles, 'budget-appels': appels, 'budget-textures': textures, 'budget-annexes': annexes, 'budget-materiaux': materiaux, porte, raccord, catalogue };
+  'budget-octets': poids, 'budget-triangles': triangles, 'budget-appels': appels, 'budget-textures': textures, 'budget-annexes': annexes, 'budget-pres': pres, 'budget-materiaux': materiaux, porte, raccord, catalogue };
 
 /** Prépare ce que les règles lisent. `casse` (essais) : { paquet, cat } modifiés. */
 export function preparer(cat, paquet) {

@@ -139,12 +139,12 @@ def tuileries(src, P):
     return sim, vie, mailles, textures, mats, comptes, inst
 
 
-def paquet(nom, version, sim, vie, mailles, textures, mats, inst=()):
+def paquet(nom, version, sim, vie, mailles, textures, mats, inst=(), plus=None):
     """ZON1 : « ZON1 », longueur du JSON (u32), JSON UTF-8 bourré à 4 octets, tableaux binaires ; le tout en zlib, précédé de sa
     taille décodée (u32) ; base64 (l'hôte de l'artefact refuse les fichiers binaires, comme pour tex/). Version 2 du contenu
     (T191) : attributs de sommet libres par maillage, textures (brutes ou images) et matériaux dérivés de ceux de la place.
     T192 : `inst`, des copies instanciées (cinq flottants par pose : x, hauteur, -y, rotation, échelle) d'un modèle de la place ou
-    d'un maillage du paquet marqué `modele`, qui n'est alors jamais dessiné seul."""
+    d'un maillage du paquet marqué `modele`, qui n'est alors jamais dessiné seul. T741 : `plus`, d'autres champs du JSON."""
     binaire, decr, dtex = b'', [], []
     def bloc(fmt, vals, c=0):
         """`c` (T271) : octets rangés en `c` plans (remis par `entrelacer`, paquet.ts) : un maillage se comprime bien mieux ainsi."""
@@ -161,12 +161,13 @@ def paquet(nom, version, sim, vie, mailles, textures, mats, inst=()):
                      'idx': bloc('H' if nv < 65536 else 'I', m.idx, (2 if nv < 65536 else 4) if pl else 0), 'u32': nv >= 65536, 'tri': m.tri(), 'ombre': d.get('ombre', 0), 'ordre': d.get('ordre', 0)})
         if d.get('modele'): decr[-1]['modele'] = True
         if pl: decr[-1]['plans'] = 1
+        if d.get('coupes'): decr[-1]['coupes'] = d['coupes']                      # T854 : bouts rangés à la fin des indices, que le moteur ôte (`limite.rendre`)
         if d.get('portee'): decr[-1]['portee'] = d['portee']                      # T283 : n'est plus dessiné au-delà (m du joueur à sa boîte)
     for t in textures:
         if not (t['l'] > 0 and t['h'] > 0 and len(t['data'])): raise SystemExit('%s : texture vide : %s (%d × %d)' % (nom, t['nom'], t['l'], t['h']))      # T706 : une feuille coupée à côté de sa voisine donnait un sol bleu, sans rien dire
         dtex.append({'nom': t['nom'], 'l': t['l'], 'h': t['h'], 'c': t['c'], 'o': octets(b''.join(t['data'][k::t['c']] for k in range(t['c'])) if t.get('plans') else t['data']), 'rep': t.get('rep', 0), 'aniso': t.get('aniso', 1), 'srgb': t.get('srgb', 0), 'type': t.get('type', '')})
         if t.get('plans'): dtex[-1]['plans'] = 1                                   # T271 : canaux rangés l'un après l'autre (un quart de moins une fois comprimé)
-    doc = {'v': 2, 'nom': nom, 'version': version, 'source': "© les contributeurs d'OpenStreetMap (ODbL)", 'sim': sim, 'vie': vie, 'tex': dtex, 'mats': mats, 'mailles': decr}
+    doc = {'v': 2, 'nom': nom, 'version': version, 'source': "© les contributeurs d'OpenStreetMap (ODbL)", 'sim': sim, 'vie': vie, 'tex': dtex, 'mats': mats, 'mailles': decr, **(plus or {})}
     dinst = []
     for i in inst:
         e = {'nom': i['nom'], 'modele': i['modele'], 'poses': bloc('f', i['poses'])}
@@ -176,6 +177,7 @@ def paquet(nom, version, sim, vie, mailles, textures, mats, inst=()):
         if i.get('teinte'): e['teinte'] = i['teinte']                       # T282 : teinte du dessous du houppier et du bois
         if i.get('tons'): e['tons'] = i['tons']                              # T283 : clarté tirée par copie, de tant à tant
         if i.get('large'): e['large'] = i['large']                         # T271 : arbres élancés (largeur / échelle)
+        if i.get('penche'): e['penche'] = i['penche']                      # T825 : inclinaison la plus forte des arbres du lot (m par m de haut)
         dinst.append(e)
     if dinst: doc['inst'] = dinst
     j = json.dumps(doc, separators=(',', ':'), ensure_ascii=False).encode('utf-8'); j += b' ' * (-len(j) % 4)

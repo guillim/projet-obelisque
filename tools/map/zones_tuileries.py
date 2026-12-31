@@ -14,7 +14,7 @@ from zones_outils import Ombres, Maille, SH, VERS_SOLEIL, lin, trancher
 from zones_tuileries_feuil import Feuillage, atlas, couper, H_AT
 import zones_tuileries_statues as ST
 import vue_lointaine as VL  # noqa: E402  (tools/lieux/commun)
-from jardin import FONTE, H_PAR, HERBE, PAVE, PIERRE, PIERRE_B, TERRE, GRAVIER, VERT_B, Bassins, Volumes, arceaux, buis, buvette, haie_basse, massif_solide, mur_balustre, pavillon  # noqa: E402  (tools/lieux/commun)
+from jardin import FONTE, H_PAR, HERBE, PAVE, PIERRE, PIERRE_B, TERRE, GRAVIER, VERT_B, ARC_H, ARC_L, Arceaux, Bassins, Volumes, arceaux, buis, buvette, haie_basse, massif_solide, feuille_arceaux, mur_balustre, pavillon  # noqa: E402  (tools/lieux/commun)
 import arbre_voyelles as AV  # noqa: E402
 from copies import Moules, chaise_loin, modele, socle_statue  # noqa: E402
 from troncs import tronc, tronc_loin, tronc_moyen  # noqa: E402
@@ -90,7 +90,7 @@ def construire(d):
 
     T = Volumes()                           # pierre : terrasses, murs, bassins, pavillons
     F = Volumes(rv=(1.75, 1.6, 1.35))                           # bois, fonte, clôtures
-    G = Feuillage()                         # atlas ajouré : bosquets taillés, haies, bordures
+    G, fer = Feuillage(), Arceaux()          # atlas ajouré : bosquets taillés, haies, bordures
     # ------------------------------------------------------------------ terrasses : murs, parapets, dessus
     dessus_ter = []                         # triangles des dessus, posés sur la feuille de sol
     for p in P_ter:
@@ -202,7 +202,7 @@ def construire(d):
     for e in d['pelouses']:
         g = net(e['s'])
         if len(g) < 3 or not en_jeu(*centre(e)) or max(p[0] for p in g) > X_JEU or (abs(centre(e)[1]) < 90 and 190 < centre(e)[0] < 262): continue      # les parterres du fer à cheval ont leur haie
-        arceaux(G, solide, g)
+        arceaux(G, solide, g, fer=fer)
     for e in d['fleurs']:
         g = net(e['s'])
         if len(g) >= 3 and X_PLACE < centre(e)[0] < X_FIN and abs(centre(e)[1]) < 140: G.bordure(g, 'fleurs', 0.6, 0.1, [1.05, 1.05, 0.95])
@@ -536,13 +536,13 @@ def construire(d):
     # deux moitiés, coupées à l'est du bassin : en regardant la place depuis le bassin, tout l'est du jardin sort du champ (B571)
     deux = lambda nom, mat, m: [dict(nom=nom + c, mat=mat, m=k) for c, k in zip(('', '-est'), couper(m, X_COUPE))]
     mailles = [dict(nom='tuileries-sol', mat='z-sol', m=sol, ombre=1), *deux('tuileries-pierre', 'vcFlatP', T), *[dict(e, portee=P_MOBILIER) for e in deux('tuileries-mobilier', 'vcFlat', F)], dict(nom='tuileries-eau', mat='z-eau', m=EA.eau), *deux('tuileries-feuillage', 'z-ajoure', G),
-               dict(nom='tuileries-jet', mat=NAPPE, m=EA.jet, ordre=1), dict(nom='loin-carrousel-sol', mat='z-sol', m=sol_l, ombre=1), dict(nom='loin-carrousel-pierre', mat='vcFlatP', m=L_), dict(nom='loin-carrousel-feuillage', mat='z-ajoure', m=G_l), dict(nom='porte-carrousel', mat='vcFlat', m=porte)] + modeles
+               dict(nom='tuileries-arceaux', mat='z-fer', m=fer), dict(nom='tuileries-jet', mat=NAPPE, m=EA.jet, ordre=1), dict(nom='loin-carrousel-sol', mat='z-sol', m=sol_l, ombre=1), dict(nom='loin-carrousel-pierre', mat='vcFlatP', m=L_), dict(nom='loin-carrousel-feuillage', mat='z-ajoure', m=G_l), dict(nom='porte-carrousel', mat='vcFlat', m=porte)] + modeles
     textures = [dict(nom='sol', l=Fe.W, h=Fe.H, c=2, data=plein.tobytes(), plans=1, rep=1, aniso=8), dict(nom='sol-c', l=Fe.W // 2, h=Fe.H // 2, c=2, data=demi.tobytes(), plans=1, rep=1, aniso=4),
                 dict(nom='sol-m', l=Fe.W // 2, h=Fe.H // 2, c=4, data=masq.tobytes(), plans=1, rep=1, aniso=1),
                 dict(nom='atlas', l=1024, h=H_AT, c=0, data=atlas()[0], rep=1, aniso=4, srgb=1, type='image/webp'),
-                dict(nom='grain', l=256, h=256, c=1, data=ST.grain(), rep=1, aniso=2)] + ([dict(nom='ecorce-bronze', l=256, h=256, c=1, data=AV.ecorce(), rep=1, aniso=4)] if ARBRE_VOYELLES else [])
+                dict(nom='fer', l=ARC_L, h=ARC_H, c=4, data=feuille_arceaux(), rep=1, aniso=4, srgb=1), dict(nom='grain', l=256, h=256, c=1, data=ST.grain(), rep=1, aniso=2)] + ([dict(nom='ecorce-bronze', l=256, h=256, c=1, data=AV.ecorce(), rep=1, aniso=4)] if ARBRE_VOYELLES else [])
     # l'eau des bassins de la place, plus pâle : un grand miroir calme sous le ciel (photos), pas le vert sombre d'une vasque
-    mats = [*([dict(nom='z-bronze', base=BOIS_PLACE, tex={'uEcorce': 'ecorce-bronze'})] if ARBRE_VOYELLES else []), dict(nom='z-statue', base=BOIS_PLACE, tex={'uEcorce': 'grain'}), dict(nom='z-ajoure', base=AJOURE, tex={'map': 'atlas'}), dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=SEL), dict(nom='z-eau', base=EAU, tex={}, coul=[round(v, 4) for v in lin((70, 92, 78))], opac=0.38)]
+    mats = [*([dict(nom='z-bronze', base=BOIS_PLACE, tex={'uEcorce': 'ecorce-bronze'})] if ARBRE_VOYELLES else []), dict(nom='z-statue', base=BOIS_PLACE, tex={'uEcorce': 'grain'}), dict(nom='z-ajoure', base=AJOURE, tex={'map': 'atlas'}), dict(nom='z-fer', base='grille-fer', tex={'map': 'fer'}), dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=SEL), dict(nom='z-eau', base=EAU, tex={}, coul=[round(v, 4) for v in lin((70, 92, 78))], opac=0.38)]
     # nombres ronds en binaire (2 mm pour une position) : les octets faibles des flottants sont nuls et le paquet se comprime bien mieux
     # T285 : le feuillage (18 000 triangles de rideaux, de plafonds et de haies) à 1,6 cm près, ses tons à 1/64 : 78 Ko de moins
     PAS = {'position': 512, 'normal': 128, 'uv': 8192, 'color': 256}; PAS_FEUILLES = {'position': 64, 'normal': 128, 'uv': 2048, 'color': 64}

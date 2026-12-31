@@ -1,6 +1,7 @@
 """T717 : essai court des calculs raccourcis, lancé par client/test/t717-calculs.test.mjs.
 
     python3 tools/lieux/commun/essai_calculs.py tournee      # sans numpy : de front = l'un après l'autre, et --tours
+    python3 tools/lieux/commun/essai_calculs.py limite      # B1272, B1187 (`brouillon`) : numpy et Pillow ; une erreur claire plutôt qu'un plantage
     python3 tools/lieux/commun/essai_calculs.py pixels       # numpy et cc : le dessin écourté de caches.c = le dessin entier"""
 import hashlib, os, subprocess, sys, tempfile, threading, time
 
@@ -63,6 +64,27 @@ def pixels():
             connus = hasard < part
             with tempfile.TemporaryDirectory() as d: court = CA.dessiner(d, source, T, Y, connus, reg); entier = CA.dessiner(d, source, T, Y, connus, [*reg, '-DTOUT'])
             assert (court == entier).all() and 5 < (~entier).sum() and 5 < (entier & ~connus).sum(), '%s : %d triangles de différence' % (source, (court != entier).sum())
+
+
+def limite():
+    """B1272 : un triangle de sol au-delà de la dernière marche arrête la construction au lieu de disparaître."""
+    import limite as LM
+    from zones_outils import Maille
+    l = {'repere': [0, 0, 90], 'ligne': [[-1000, 0], [1000, 0]], 'sol': [[50, 0], [2000, 0]], 'cote': 'sud'}
+    def sol(marches):
+        m = Maille({'position': 3, 'normal': 3}); m.face([(-5, 0, 0), (5, 0, 0), (0, 100, 0)], (0, 0, 1)); return LM.Limite({**l, 'sol': marches}).sol(m)
+    moi, lui = sol(l['sol']); assert moi.tri() and lui.tri()
+    try: sol(l['sol'][:1])
+    except SystemExit as e: assert 'au-delà' in str(e), e
+    else: raise AssertionError('sol jeté en silence')
+
+
+def brouillon():
+    """B1187 : `style.aire` sans `repere`, et un `repli` en dictionnaire : la porte est celle de la sortie (AttributeError `porte` avant)."""
+    import brouillon as BR
+    fiche = {'catalogue': {'x': 0, 'y': 0, 'nx': 0, 'ny': 1}, 'paquet': {'style': {'aire': [[-20, -20, 20, 20]], 'repli': {'nom': 'x'}}, 'releve': {'cadre': [-30, 30, -30, 30]}}}
+    B = BR.Brouillon('essai', fiche, {}); B.pris, B.FL = [], None
+    assert B.porte == (0, 0, 0, 1) and B.ok(0, 5, 0.3) and not B.ok(0, -5, 0.3)
 
 
 if __name__ == '__main__': globals()[sys.argv[1]](); print('%s : ok' % sys.argv[1])

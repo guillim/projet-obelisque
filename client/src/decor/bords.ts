@@ -69,7 +69,9 @@ export function bords(d: Decor): void {
   // T256 : une seule face, tournée vers la place. Dos à la grille, la caméra est dans le jardin : barreaux et fers de lance
   // barraient tout l'écran devant le joueur. Vue de derrière, la grille n'est plus tracée ; elle revient par la tranche quand
   // la caméra repasse son plan (rien ne saute), son ombre reste au sol.
-  const fenceMat = new THREE.MeshBasicMaterial({ map: fence, transparent: true, alphaTest: 0.4 });
+  // B886 : un paquet de zone en dérive ses grilles (nom) avec un seuil presque nul : ses barreaux se fondent au lieu d'être coupés
+  // (uniforme, même programme). Ici le seuil reste 0,4 : les lances lointaines doivent disparaître (T250).
+  const fenceMat = new THREE.MeshBasicMaterial({ map: fence, transparent: true, alphaTest: 0.4 }); fenceMat.name = 'grille-fer'; fenceMat.userData.seuilZone = 0.02;
   const sideL = WORLD.halfH - EDGE.gateHalf, sideZ = (WORLD.halfH + EDGE.gateHalf) / 2;
   fence.repeat.x = Math.round(sideL / 0.53);
   for (const sz of [-1, 1]) d.fondre('grille-ouest', add(grilleGeo(sideL), fenceMat, -WORLD.halfW - 0.5, 1.7, sz * sideZ, Math.PI / 2));

@@ -11,7 +11,7 @@ Troisième des six lieux (`maubeuge.md`) : fin de la rue Le Peletier, carrefour 
 - Ouvert aux voitures, `proto` 9, `sansPlace` 0, rue plate, 25 voitures garées à droite (est) sur quatre lignes hors carrefours, dans le sens du sud.
 - Hauteurs : niveaux du relevé ; les gouttières IGN ne sont pas reportées une à une.
 - Chaussée : `grain_route` [0,1 ; 0,09], pas de grandes taches sur les vues regardées.
-- Notre-Dame-de-Lorette : `eglise_loin` avec `chevet`. **Non reconnue** sur les vues prises (les immeubles la cachent) ; 3 000 triangles gardés pour son détail.
+- Notre-Dame-de-Lorette : `eglise_loin`, refaite en B1080 (`peletier.md`) : même dessin et même pierre que dans `peletier`.
 - Deux rangs de potelets ferment les coins du carrefour. Mosaïque : non reproduite.
 
 **Mesuré** (`lieu.mjs maubeuge1 --neuf`, tout OK, aucun ATTENTION) : 1 199 404 octets (57 %), 895 552 téléchargés, 32 282 triangles au pire (54 %), 23 appels (58 %), 16,5 Mio de textures (69 %). Vues : 25 à 90 appels, 50 000 à 154 000 triangles. Réservé à la vue lointaine de `maubeuge2` : 3 000 triangles, 11 appels (libres).
@@ -99,3 +99,23 @@ Fusion du 27 déc. : les clefs `lorgnon`, `lanterne` et `porche` de `style.bouti
 - **Dos au mur, (831 ; 1806), cap -140** : le grand pan beige était le noyau d'un mur mitoyen ; `style.sans_mitoyens` ne le dessine plus qu'au-dessus de l'immeuble voisin. Le sol nu à l'intérieur d'un immeuble ouvert à la caméra est la règle du moteur (T425), pas touchée.
 - **Notre-Dame-de-Lorette** : non vue sur deux vues de plus, (776 ; 1718,6) cap 193 et, dans `peletier`, (685 ; 1424) cap 99,5 : reste « à faire » dans les deux `notables.json`.
 - **Mesuré** (`lieu.mjs maubeuge1`, tout OK), v6 puis v7 : 1 785 856 puis 1 778 468 octets ; 38 appels, inchangé ; 21,8 Mio de textures, inchangé.
+
+## T710, suites : rien n'accroche (28 déc., paquet v10)
+
+Redans de (844 ; 1829) et (728 ; 1645) en pan coupé ; poteaux à 0,95 m ; rangées garées qui passaient la bordure de 0,32 m au plus remises sur la chaussée (25 voitures avant et après). 45 272 puis 43 799 triangles ; la feuille du sol lointain de `maubeuge2` passe de 480 à 308 lignes, à la même finesse (coupe plus courte). Essai : `t710-suites.test.mjs` ; détail : `maubeuge.md`, « Restes ».
+
+## Mobilier remis (B1050, 28 déc., paquet v11)
+
+Un réverbère et une corbeille revenus (22 et 10, comme avant T710), la corbeille à 5,2 m de sa place. Restent ôtées : deux bornes sans passage de 0,95 m. Causes et règle : `maubeuge.md`, « Restes ».
+
+## T710, suites : « BUS », maisons distinctes (B950, B960, 29 déc., paquet v12)
+
+« BUS » peint six fois dans le couloir. `voisines_distinctes` "fronts" : 13 couples de maisons voisines du même dessin avant, aucun après, sans appel de plus. Pas vérifié : iPhone, temps d'image.
+
+## B1080 : Notre-Dame-de-Lorette refaite (29 déc., paquet v13)
+
+Tout est dans `peletier.md`, « B1080 ». Ici : le `chevet` ôté de la fiche ; la tour vraie est plus mince (7 m) et plus haute (34,2 m) que celle décrite plus haut ; `t653-etape2.test.mjs` suit ces mesures. À la caméra du jeu on n'en voit qu'un angle du portique, depuis le carrefour de Châteaudun ; les arbres cachent la tour par la rue Lamartine sur la vue regardée ((787,9 ; 1755) cap -139).
+
+## T1022 : les retours sans commerce peint (B1151, 30 déc., paquet v14)
+
+`rdc_sobre` "retours" : les fronts des rues de côté perdent leurs arcades et devantures peintes, comme à `fayette` (B961). 57 698 triangles au pire, 1 850 480 puis 1 881 240 octets. Essai : `b1151-retours.test.mjs`, rouge sur le paquet d'avant. **Il reste 2 302 triangles** : plus rien ne s'ajoute sans retirer.

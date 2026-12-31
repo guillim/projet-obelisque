@@ -4,6 +4,7 @@ import type { ZoneCat } from '../zones';
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 18, zone: {
   nom: "vendome",
   version: 12,
+  solidesVoisins: [{"x": 411.61, "y": 242.17, "hw": 0.5, "hh": 2.25, "z": 5.3, "ca": 0.9906, "sa": -0.1369}],
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,

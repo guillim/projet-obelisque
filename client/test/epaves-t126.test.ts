@@ -49,7 +49,7 @@ describe('T126 : épaves', () => {
     const scene = new THREE.Scene(), flotte = buildFleet(scene, [0, 1, 0, 1], [0xffffff, 0xffffff, 0xffffff, 0xffffff], 2, 2), s = CAR_MODELS[0];
     const cam = new THREE.PerspectiveCamera(55, 844 / 390, 0.3, 900); cam.position.set(0, 0.8, 0); cam.lookAt(1, 0.8, 0); cam.updateMatrixWorld(true);
     const tous = scene.children.filter(o => (o as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[];
-    const nomme = (nom: string) => tous.filter(o => (o.material as THREE.Material).name === nom), parGeo = (cle: Niveau, k = 0) => tous.filter(o => o.geometry.attributes.position.count === G[0][cle]!.attributes.position.count)[k];
+    const nomme = (nom: string) => tous.filter(o => (o.material as THREE.Material).name === nom), parGeo = (cle: Niveau, k = 0) => tous.filter(o => (o.geometry.index ?? o.geometry.attributes.position).count === G[0][cle]!.attributes.position.count)[k];
     const image = (pos: number[][]) => { pos.forEach(([x, y], i) => flotte.set(i, x, y, 0, 0)); scene.onBeforeRender(null as never, scene, cam, null as never, null as never, null as never); };
     const loin = [-300, 0], etat = (im: THREE.InstancedMesh, k = 0) => (im.userData.casse as THREE.InstancedInterleavedBuffer).array[k * 12 + 7];
     const peinture = nomme('t38-peinture')[0], vitres = nomme('t38-vitres-voiture')[0], roues = nomme('t47-roues')[0], m4 = new THREE.Matrix4(), v = new THREE.Vector3();
@@ -119,7 +119,7 @@ describe('T126 : épaves', () => {
     expect(vitre.vertexShader).toContain('mod( aBosse2.w, 2.0 ) > 0.5 ? 3.0'); expect(vitre.fragmentShader).toContain('if ( vBris.z > 2.5 && vBris.x < 1.5 ) discard;');
     const tole = source(mat('t38-peinture'), std); expect(tole.fragmentShader).toContain('uniform float uFeu;'); expect(tole.fragmentShader).toContain('totalEmissiveRadiance += vec3( 1.0, 0.3, 0.05 )'); expect(tole.uniforms.uFeu).toBeDefined();
     // niveau lointain des voitures : roue repliée et rougeoiement ; monoplace et moto : le même, à leurs foyers (T224)
-    const loin = source(tous.find(o => o.geometry.attributes.position.count === G[0].far.attributes.position.count)!.material as THREE.Material, std);
+    const loin = source(tous.find(o => (o.geometry.index ?? o.geometry.attributes.position).count === G[0].far.attributes.position.count)!.material as THREE.Material, std);
     expect(loin.vertexShader).toContain('floor( mod( aBosse2.w, 16.0 ) * 0.5 ) ) < 0.5 ) transformed = vec3( 0.0, 0.5, 0.0 );'); expect(loin.fragmentShader).toContain('uniform float uFeu;');
     // revue : l'état des vitres ne se lit que sur les vitrages (pièces 2 à 4), jamais sur les roues cuites (5, 6), qui prenaient celui de la lunette
     expect(loin.vertexShader).toContain('else if ( aPiece.x > 1.5 && aPiece.x < 4.5 ) { float bv ='); expect(loin.vertexShader).not.toMatch(/if \( aPiece\.x > 1\.5 \) \{ float bv/);

@@ -38,14 +38,15 @@ describe('T655 : carrefour de maubeuge3', () => {
     expect(L.length).toBe(4);
     for (const [x, y] of L) expect(pose('zone-jardiniere', ...jeu(x, y)), `fosse ${x} ; ${y}`).toBe(true);
   });
-  it('chaque refuge a ses deux poteaux', () => {
-    const L = piece('balises').liste;
-    expect(L.length).toBe(2 * style.carrefour.refuges.length);
-    for (const [x, y] of L) expect(pose('zone-potelet', ...jeu(x, y)), `poteau ${x} ; ${y}`).toBe(true);
+  it('chaque refuge a ses deux bouts marqués, un poteau ou un feu (B1081)', () => {
+    const P = piece('balises').liste.map(([x, y]) => [x, y, 'zone-potelet']), F = piece('feux').liste.map(([x, y]) => [x, y, 'zone-feu']);
+    for (const [x, y, tag] of [...P, ...F]) expect(pose(tag, ...jeu(x, y)), `${tag} ${x} ; ${y}`).toBe(true);
+    const bouts = style.carrefour.refuges.map(([cx, cy, r]) => [...P, ...F].filter(([x, y]) => { const d = Math.hypot(x - cx, y - cy); return d > 2.5 && d < r; }).length);
+    expect(bouts).toEqual([2, 2, 2]);
   });
   it('la fiche garde la peinture, la traversée verte et l’usure du carrefour', () => {
-    expect(style.carrefour.lignes.length).toBe(13);
-    expect(style.carrefour.pistes.length).toBe(1);
+    expect(style.carrefour.lignes.length).toBe(26);
+    expect(style.carrefour.pistes.length).toBe(5);
     expect(style.carrefour.usure.files.length).toBe(6);
     expect(fiche.paquet.constructeur).toBe('magenta');
   });

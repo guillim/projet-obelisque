@@ -3,14 +3,34 @@ ni texture, ni matière, ni appel de plus. De bas en haut : hall vitré en retra
 étage une allège en panneaux de métal, une glace par trame (chacune sa clarté et sa part de ciel, quelques stores baissés), un bandeau
 en saillie ; des lames verticales à chaque trame ; acrotère, terrasse et attique vitré en retrait.
 Clefs de la fiche : `style.recents` [[x, y]] (un point dans l'emprise de chaque immeuble, repère du dessin) et `style.recente`
-{trame, etage, rdc, verre, metal, panneau, bande, attique, stores, piece} (mètres, teintes sRVB, part des stores ; `piece` : une
-pièce sobre derrière chaque glace du rez-de-chaussée, `vitre_sobre.py`)."""
+{trame, etage, rdc, verre, metal, panneau, bande, attique, stores, piece, reflet} (mètres, teintes sRVB, part des stores ; `piece` :
+une pièce sobre derrière chaque glace du rez-de-chaussée, `vitre_sobre.py` ; `reflet` (B961) : les glaces d'étage reflètent ensemble la
+rue d'en face et le ciel au-dessus de ses toits, `reflets`)."""
 import numpy as np
 
 import vitre_sobre as VS
 
 DEFAUT = {'trame': 1.35, 'etage': 3.3, 'rdc': 4.5, 'verre': (118, 132, 148), 'metal': (46, 48, 52), 'panneau': (104, 108, 112), 'bande': (190, 186, 176), 'attique': 3.0, 'stores': 0.14}
 CIEL, STORE, HALL, TERRASSE = (150, 174, 204), (206, 202, 192), (128, 116, 96), (150, 150, 146)
+PIERRE_VUE, TOIT_VU, BAIE_VUE = (150, 138, 118), (92, 98, 108), (62, 66, 74)       # B961 : la rue d'en face dans la glace
+FAITE = 8.2                                                                     # hauteur, sur la glace, où s'arrêtent les toits d'en face vus du trottoir
+
+
+def reflets(F, rect, a, b, za, zb, pr, h, r):
+    """Une glace d'étage (B961) : la pierre d'en face et ses fenêtres sous `FAITE`, un toit, puis le ciel, plus clair vers le bas. Les maisons
+    d'en face ne dépendent que de l'abscisse : le reflet se suit d'une glace à l'autre, chacune à peine décalée (`r`)."""
+    mele = lambda c, d, k: tuple(int(u + (v - u) * k) for u, v in zip(c, d)); s = (a + b) / 2; k = 0.95 + 0.1 * r
+    def fondu(z0, z1, c0, c1, av):
+        n0 = F.n(); rect(a, b, z0, z1, av, (200, 200, 200), k); C, N = F.a['color'], F.n() - n0; l0, l1 = ([(v / 200) ** 2.2 for v in c] for c in (c0, c1))
+        for j in range(N): C[(n0 + j) * 3:(n0 + j) * 3 + 3] = [v * w for v, w in zip(C[(n0 + j) * 3:(n0 + j) * 3 + 3], l0 if F.a['position'][(n0 + j) * 3 + 1] < (z0 + z1) / 2 else l1)]
+    ciel = lambda z: mele((176, 192, 208), (92, 122, 164), max(0.0, min(1.0, (z - FAITE) / max(4.0, h - FAITE))))
+    maison = int(s // 6.1); toit = FAITE + (0.0, 0.9, -0.7, 0.4, -0.2)[maison % 5] + 0.12 * (r - 0.5)
+    if za >= toit: fondu(za, zb, ciel(za), ciel(zb), pr); return
+    fondu(za, min(zb, toit), mele(PIERRE_VUE, BAIE_VUE, 0.42), mele(PIERRE_VUE, BAIE_VUE, 0.22), pr)
+    c = (s % 2.3) - 1.15; g = max(a, s - c - 0.3); d = min(b, s - c + 0.3)
+    if d - g > 0.12: rect(g, d, za + 0.1, min(zb, toit - 0.9), pr + 0.008, BAIE_VUE, k)
+    if zb > toit: fondu(toit, zb, ciel(toit), ciel(zb), pr)
+    if zb > toit - 0.7: rect(a, b, max(za, toit - 0.7), min(zb, toit), pr + 0.012, TOIT_VU, k)
 
 
 def dessiner(F, p, N, T, sa, sb, h, toit, graine, spec=None, pignons=(False, False)):
@@ -42,7 +62,12 @@ def dessiner(F, p, N, T, sa, sb, h, toit, graine, spec=None, pignons=(False, Fal
         z0 = rdc + k * e; za, zb = z0 + 0.8, z0 + e - 0.28
         rect(sa, sb, z0, za, 0.0, ton(panneau, 0.94 + 0.08 * (k % 2)))
         for j in range(nb):
-            a, b = sa + j * w, sa + (j + 1) * w; c = mele(ton(verre, 0.8 + 0.35 * r.rand()), CIEL, 0.15 + 0.3 * k / ne + 0.12 * r.rand()); rect(a, b, za, zb, -0.06, c)
+            a, b = sa + j * w, sa + (j + 1) * w; c = mele(ton(verre, 0.8 + 0.35 * r.rand()), CIEL, 0.15 + 0.3 * k / ne + 0.12 * r.rand())
+            if not q.get('reflet'): rect(a, b, za, zb, -0.06, c)
+            else:
+                reflets(F, rect, a, b, za, zb, -0.06, h, (r2 := np.random.RandomState(graine * 977 + k * 61 + j)).rand())
+                if r2.rand() < q['stores']: rect(a + 0.04, b - 0.04, zb - (0.18 + 0.3 * r2.rand()) * (zb - za), zb, -0.04, mele(STORE, verre, 0.45))
+                continue
             if r.rand() < q['stores']: rect(a + 0.04, b - 0.04, zb - (0.3 + 0.6 * r.rand()) * (zb - za), zb, -0.05, ton(STORE, 0.9 + 0.1 * r.rand()))
         if k + 1 < ne: saillie(sa, sb, zb, z0 + e, 0.1, bande)
         else: rect(sa, sb, zb, z0 + e, 0.0, bande)

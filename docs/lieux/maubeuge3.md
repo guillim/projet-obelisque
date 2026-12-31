@@ -72,7 +72,7 @@ Toujours **hors jeu**. Relevé et état des noms : `commerces.md`, « Maubeuge n
 
 Toujours **hors jeu**. Détail du raccord : `maubeuge4.md`, même titre.
 
-- `voisin` : `loin-maubeuge4-*` (sol, volumes, mur, mur-dos) tirés du paquet de `maubeuge4` v3, `porte-maubeuge4` à 0,45 m au-delà de l'aire (à 0,95 m, quatre cases d'arrêt restaient sans dessin à 1,2 m). `fronts_net` : les fronts s'arrêtent 7 m avant la porte à l'ouest, 1 m avant à l'est.
+- `voisin` : `loin-maubeuge4-*` (sol, volumes, mur, mur-dos) tirés du paquet de `maubeuge4` v3, `porte-maubeuge4` à 0,45 m au-delà de l'aire (à 0,95 m, quatre cases d'arrêt restaient sans dessin à 1,2 m). `fronts_net` : les fronts s'arrêtent 0,5 m après la porte à l'ouest (B1047 ; 7 m avant jusqu'à la v10), 1 m avant à l'est.
 - **B980** : sept clefs passées aux métiers de quartier, relues contre `commerces.md` : `croisette` et `sylvestria` (supérette, épicerie) `epicerie` ; `lucioles` (caviste) `cave` ; `wombat` et `cadence` (pressings) `laverie` ; `siphon` (plombier) `outils` ; `faubourgs` (immobilier) `agence`.
 - **B978** : posés, L'Atelier Renoncule (fleuriste, `fleurs`, s 110 côté pair), Orvia Emploi (s 185 côté impair), Intérim trois fois (s 203 impair, s 270 et 304 pair) et Intérim Technique (s 281 pair), métier `emploi`. Non posés : le second front d'Orvia Emploi, les cycles (aucune pièce), les agences des n° 55 et 76 (places prises ou hors du lieu).
 - Milieu du carrefour et pans nus au loin : non repris (plafond d'appels de l'étape) ; vu sur une capture (1332 ; 2506 ; cap 50) : refuge de granit, poteaux, passants, pas de pan nu.
@@ -81,7 +81,7 @@ Toujours **hors jeu**. Détail du raccord : `maubeuge4.md`, même titre.
 
 ## T655, étape 5 : raccord à `maubeuge2`, porte de `maubeuge4` en voiture (27 déc., paquet v5)
 
-Toujours **hors jeu** (ouverture après `fayette`, `peletier`, `maubeuge1` et `maubeuge2`). Aucun outil commun touché. Essais : `client/test/t655-raccord.test.mjs` (6 cas) et `t655-portes.test.mjs` (6 cas).
+Toujours **hors jeu** (ouverture après `fayette`, `peletier`, `maubeuge1` et `maubeuge2`). Aucun outil commun touché. Essais : `client/test/t655-raccord.test.mjs` (6 cas) et `t655-portes-banc.mjs` (6 cas).
 
 - **Fronts coupés aux mitoyens** (`fronts_net`, deux fiches) : à gauche 4,87 m après la porte, à droite 0,85 m avant (même immeuble lu dans les deux `rangees.json`). Avant, les deux lieux dessinaient les mêmes 72 m de façades (de 34 m avant la porte à 38 m après), une façade de fermeture de `maubeuge2` barrait la rue 34 à 37 m après la porte et une de `maubeuge3` 35 m avant : `ouverts` les retire ([50 ; 400] dans `maubeuge2`, [0 ; -35] ici), `fronts_net` seul ne suffit pas. Au premier jet, trou de 0,26 m à droite (chaque lieu coupe au pas de 0,25 m) : la limite de `maubeuge2` y est à -0,80.
 - **Vue de retour** (`style.repli`, tirée de `maubeuge2` v6 sur 180 m, plus petit triangle gardé 1 000 pixels, textures de moitié) : `repli-sol` 69, `-volumes` 1 558, `-mur` 101, `-mur-dos` 202, `-feuilles` 52 triangles ; 5 appels. Sa zone commence 6 m après la porte : le front gauche de `maubeuge2` va jusqu'à 4,87 m. **Vue lointaine dans `maubeuge2`** (`style.voisin`, sur 200 m) : `loin-maubeuge3-sol` 39, `-volumes` 1 528, `-mur` 77, `-mur-dos` 27, `-feuilles` 43 triangles, `porte-maubeuge3` 312 ; 6 appels. La vue de `maubeuge3` vers `maubeuge4` et celle de `maubeuge2` vers `maubeuge1` sont inchangées (essai).
@@ -91,7 +91,7 @@ Toujours **hors jeu** (ouverture après `fayette`, `peletier`, `maubeuge1` et `m
 
 **Mesuré** (`lieu.mjs --neuf`, toutes les règles passent) : ce lieu, v4 puis v5 : 1 654 172 puis 1 667 336 octets ; 46 222 puis 46 450 triangles au pire ; 31 puis 36 appels (4 libres) ; 20,1 puis 20,2 Mio de textures. `maubeuge2`, v5 puis v6 : 1 535 360 puis 1 543 068 octets ; 40 695 puis 41 171 triangles ; 31 puis 37 appels (3 libres) ; 20,3 puis 20,4 Mio. ATTENTION de `--neuf` (seuils de 75 % d'un premier paquet) : appels et textures des deux, octets et triangles d'ici. Deux tours enfant, parent rendent les mêmes octets. Le texte du paquet de `maubeuge2` épelait par hasard un nom refusé par `docs.mjs` (rouge avec les sels 3, 7 et 12) ; il est vert avec le sel 3 et le bord sud de l'aire reculé de 4 cm (`aire`, -3,04 m au lieu de -3,0). Les sels et reculs intermédiaires n'ont pas été jugés (la boucle d'essai lisait mal le journal). `t655-portes` et `t654-portes` n'ont pas été rejoués depuis ce recul et ce dernier paquet (dernier passage vert : sel 3, aire à -3,0).
 
-**En voiture** (`t655-portes.test.mjs`, banc de `t550-conduite.mjs` ; téléchargement de 0,5 s et chantier de 75 images, des hypothèses), au milieu de la file (1,5 m à droite de l'axe à la porte de `maubeuge3` ; entre les deux rangs puis sous l'arche gauche à celle de `maubeuge4`), à 8 et 14 m/s, aller et retour : aucun choc, aucun frein de barrière, deux lieux chargés au plus, lieu d'arrivée ouvert avec plus d'une seconde de route. Relevé à l'avant-dernier tour (mêmes paquets à l'octet près du sel, mêmes trajets sauf le retour de `maubeuge4`) : `maubeuge2` vers `maubeuge3` ouvert quand la voiture est à 31 m (8 m/s) et 63 m (14 m/s), retour 38 et 75 m ; `maubeuge3` vers `maubeuge4` 44 et 59 m, retour 31 et 40 m. Le premier trajet de retour de `maubeuge4` serrait l'arche trop tôt : choc à 6,9 et 12 m/s contre un potelet, 106 m après la porte, où la chaussée se resserre à gauche (un feu et deux potelets à 2,9 m de l'axe) ; le trajet est corrigé, pas le lieu. Témoin : téléchargement de 20 s, voiture retenue sans choc.
+**En voiture** (`t655-portes-banc.mjs`, banc de `t550-conduite.mjs` ; téléchargement de 0,5 s et chantier de 75 images, des hypothèses), au milieu de la file (1,5 m à droite de l'axe à la porte de `maubeuge3` ; entre les deux rangs puis sous l'arche gauche à celle de `maubeuge4`), à 8 et 14 m/s, aller et retour : aucun choc, aucun frein de barrière, deux lieux chargés au plus, lieu d'arrivée ouvert avec plus d'une seconde de route. Relevé à l'avant-dernier tour (mêmes paquets à l'octet près du sel, mêmes trajets sauf le retour de `maubeuge4`) : `maubeuge2` vers `maubeuge3` ouvert quand la voiture est à 31 m (8 m/s) et 63 m (14 m/s), retour 38 et 75 m ; `maubeuge3` vers `maubeuge4` 44 et 59 m, retour 31 et 40 m. Le premier trajet de retour de `maubeuge4` serrait l'arche trop tôt : choc à 6,9 et 12 m/s contre un potelet, 106 m après la porte, où la chaussée se resserre à gauche (un feu et deux potelets à 2,9 m de l'axe) ; le trajet est corrigé, pas le lieu. Témoin : téléchargement de 20 s, voiture retenue sans choc.
 
 **Vues lointaines de près** : `porte-voiture.mjs` mesure la distance de la voiture à la plus proche façade dessinée d'une vue lointaine de la porte (`facadeLointaine`), toutes les 0,1 s. L'essai tient : jamais deux lectures de suite à moins de 30 m, à 4, 8 et 14 m/s, aux deux portes. Mais à une lecture isolée, dans 5 trajets sur 9, une façade du lieu qui vient d'être bâti (son `repli-volumes`, ou `loin-…-volumes` du lieu qui revient) est notée visible à 3 à 10 m de la voiture ; à 14 m/s à l'aller, jamais sous 53 m. Non tranché : image vraiment dessinée, ou état entre deux appels du banc (B1017). Au jeu, à pied (une lecture par seconde environ) : au plus près 58 m à l'aller, 49 m au retour, plus aucune ensuite.
 
@@ -110,3 +110,54 @@ La façade qui fermait le bord du cadre en travers de la rue (460 m dans le rep�
 - **Porte de `maubeuge4`** : la troisième boîte prend sa largeur (15,7 m au lieu de 14,2) et son axe ; `porte-maubeuge4` élargie à [-7,2 ; 8,5]. La façade de droite est à 0,1 m du bord, comme dans `maubeuge4`.
 - **Carrefour Magenta** : pan coupé au coin sud-ouest, de (-13 ; 357) à (-7,1 ; 343) ; au nord-est, le bord suit celui de la troisième boîte au lieu de laisser un coin fermé de 4,5 m sur 13 m sur le trottoir, où l'on se plantait en suivant la rue tout droit. Cinq boîtes : les deux dernières de la liste (bande de droite, pan coupé) ne sont pas des étapes de la rue.
 - **Vues lointaines** de `maubeuge4` v5 (rez-de-chaussée en pierre) et `maubeuge2` v7. 1 654 452 octets, 45 066 triangles au pire, 36 appels.
+
+## T710, suites : rien n'accroche (28 déc., paquet v10)
+
+Poteaux à 0,95 m ; rangées garées remises sur la chaussée (neuf voitures dépassaient de 0,24 à 0,28 m, une de 0,66), trois voitures ôtées en bout de rang (33 puis 30). 43 506 puis 43 047 triangles. Essai : `t710-suites.test.mjs` ; détail : `maubeuge.md`, « Restes ».
+
+## Mobilier remis, fronts au mitoyen (B1050, B1047, 28 déc., paquet v11)
+
+Revenus : le feu de (1272,2 ; 2420,1), six corbeilles, deux réverbères (9 feux, 13 corbeilles, 27 réverbères, comme avant T710). Ils tombaient à cause des chaînes de potelets posées 0,55 m au-delà de l'aire, où personne ne marche. Un arceau de plus (8). Restent ôtées : deux bornes, trois voitures en bout de rang. À l'ouest de la porte de `maubeuge4`, l'immeuble qui va jusqu'à 0,5 m après la porte est maintenant entier ici (`fronts_net`), et les six potelets de fermeture qu'il recouvre ont disparu. Causes et règle : `maubeuge.md`, « Restes ».
+
+## T710, suites : plaque, « BUS », maisons distinctes (B950, B960, 29 déc., paquet v12)
+
+- **N° 75, ManPro** : plaque de laiton lisse au bout du mur, comme au n° 45 de `maubeuge2` ; vue depuis la chaussée.
+- **« BUS »** peint six fois dans le couloir ; `voisines_distinctes` "fronts" : plus deux maisons de même dessin qui se touchent. Non regardé : la nuit, iPhone, temps d'image.
+
+## B1081 : le milieu du carrefour de Magenta (29 déc., paquet v13)
+
+- **Sources** : orthophoto de l'IGN, plan de voirie et mobilier de la Ville, six photos de rue de 2025. Rien d'autre n'est posé.
+- **Refuges** : bordure de granit clair et cœur d'enrobé, au lieu d'un pavage plein. **Peinture** : lignes d'arrêt nord et sud du terre-plein, axe pointillé du boulevard, lignes de rive, quatre traversées cyclables vertes, une flèche et un vélo.
+- **Mobilier** : trois feux tricolores sur les refuges (un à sens interdit), panneau vitré nu, corbeille verte ; la colonne d'affichage passe à sa vraie place, (10,4 ; 353,4) du repère : l'ancienne était celle du panneau. Le poteau à disque bleu où la photo montre un feu est ôté.
+- **Écart voulu** : le feu du terre-plein nord est à (-1,5 ; 374), au milieu du refuge, 1,5 m à l'est de sa vraie place : là, il arrêtait net une voiture qui file tout droit vers `maubeuge4` (`t652-portes`, `t655-portes`). La corbeille est à 0,88 m du mât : plus près, un corps s'y coinçait (`t710-suites`).
+- **Ce qui reste nu l'est aussi sur les photos** : le milieu est un grand enrobé. Un seul arceau de plus sur deux (le second tombait sur une bordure) ; mobilier de la rive nord non repris.
+- **Coût** (`lieu.mjs`) : 36 appels (inchangé), 45 379 puis 46 001 triangles, 19,8 Mio, paquet 1 635 068 puis 1 644 488 octets, 1 227 243 téléchargés. L'ancienne fiche passée au nouvel outil rend le paquet v12 à l'octet près.
+- **Pas vérifié** : les feux ne changent pas de couleur ; nuit, temps d'image, iPhone.
+
+## B1082 : arbres du boulevard de Magenta et rive nord (29 déc., paquet v14)
+
+- **Cause** : les arbres s'arrêtaient à 40 m et le boulevard butait sur deux murs à 60 m à l'ouest et 48 m à l'est. Le relevé de la Ville est repris plus à l'est et n'est plus coupé.
+- **Boulevard ouvert** : `style.fuites` de genre « nu » (`rue_loin.py`, deux fronts sans arbres ni sol) sur 120 m à l'ouest et 110 m à l'est ; trottoirs et chaussée prolongés à plat. Rien n'y est jouable.
+- **Arbres** : `style.boulevard_loin` (`commun/boulevard_loin.py`), quatre rangs au relevé, chacun à sa place, son genre et sa hauteur : platanes, ormes, micocouliers, sophoras. Houppier entier à moins de 62 m du carrefour, trois cartes d'une face au-delà. Écrits du plus près au plus loin : les cartes proches cachent les suivantes au test de profondeur.
+- **Rive nord** : trois feux, un carré « zone de rencontre » sur poteau brun, un mât à crosse à carré de stationnement et flèche blanche sans texte, un grand panneau vitré **sans affiche**, quatre potelets le long de la bordure, quatre arceaux (`commun/poteaux.py`, pièce `poteaux`). Un mât à crosse reste refusé (-12, rive nord), pris par un arbre.
+- **Sources** : arbres et mobilier de la Ville, orthophoto et photos Panoramax de l'IGN (2025, oct. 2026). Les objets lus sur la seconde photo tombaient de 2 à 3 m dans la chaussée (erreur du GPS) : ramenés sur la bordure. Leur place vaut à 1,5 m près, celle du feu de (10,4 ; 389,3) à 3 m.
+- **Écart voulu** : les fronts au-delà du cadre sont des façades types à la hauteur des voisines, pas les vrais immeubles.
+- **Coût** (`lieu.mjs`) : 36 appels (inchangé), 46 001 puis 49 368 triangles au pire sur 60 000, paquet 1 644 488 puis 1 686 140 octets, 1 227 243 puis 1 258 519 téléchargés, images 19,8 Mio (inchangé). Houppiers : 630 puis 1 590 triangles, en un seul maillage. Feuilles à l'écran, calculées aux six vues du joueur (couche visible au test de profondeur, en écrans pleins) : 0,27 puis 0,21 au pire, vers l'ouest ; 0,09 puis 0,13 vers l'est.
+- **Voisins** : `maubeuge4` rebâti (v11). `maubeuge2` non : son sol lointain ne bouge que de 15 texels, de 3 niveaux sur 255 au plus ; il reste en v12.
+- **Essai** : `client/test/b1082.test.mjs`, rouge sur le paquet v13. **Pas vérifié** : nuit, temps d'image, iPhone.
+
+## B1101 : le coin de la rue de Dunkerque (29 déc., paquet v15)
+
+- **Cause, `maubeuge4` ouvert** : son cadre était fermé par deux façades dressées en travers de la rue de Dunkerque ; le retour de l'une perçait l'immeuble du coin (la bande claire et son aileron au-dessus du toit). Ôtées par `ouverts` de sa fiche (`maubeuge4.md`).
+- **Cause, au repos** : les fronts du relevé s'arrêtaient à 30 m de l'aire et à y 427,7 : pignon brun nu, puis une fente de ciel. `style.portee` passe à 45 m et les boîtes `fronts_net` mènent les fronts au bout de la rue ; un `fonds` (x 47,7) ferme la fente. En deçà de y 300, ces boîtes tiennent les fronts des rues de côté où ils étaient (à 1,9 m près) : sans elles, deux maisons pareilles se touchaient en (38 ; 120) (`t710-maubeuge`).
+- **Raccords** : deux `pans`, l'un sur la fente de 0,5 m au coin sud-est (31,7 ; 388,2), l'autre au bout du front nord (46,2 ; 437,3).
+- **Bascule** : de (1332 ; 2508), chaque état relevé pendant l'ouverture montre la même rue ; avant, une façade entière y surgissait.
+- **Reste** : au raccord du bout, le volume de `maubeuge4` dépasse le pan de 0,8 m, à 93 m (2 pixels sur 4 environ, calculés). Les deux lieux dessinent, à 8 cm l'un de l'autre, le même bout de façade en (-58 ; 417) : aucun scintillement vu (B1113).
+- **Touffe détachée dans l'arbre, de (1336 ; 2507) cap 145** : elle vient du modèle commun (`Houppiers._houppier`, `tools/map/zones_royale_platanes.py`), qui pousse chaque touffe de 0,5 à 1,2 m au-delà du bout de la branche sans suivre l'échelle de l'arbre. Celui-ci, en (1316,3 ; 2517,4), est à 0,51. Rien n'est changé ici (B1112).
+- **Coût** (`lieu.mjs`) : 36 appels (inchangé), 49 368 puis 49 671 triangles au pire, paquet 1 686 140 puis 1 693 824 octets, 1 258 519 puis 1 263 850 téléchargés, images 19,8 Mio (inchangé).
+- **Voisins** : `maubeuge4` rebâti (v12). `maubeuge2` non : sa vue lointaine de ce lieu s'arrête à y 200.
+- **Essai** : `client/test/b1101.test.mjs`, rouge sur v14 et v11. **Pas vérifié** : nuit, temps d'image, iPhone.
+
+## T1022 : les retours sans commerce peint (B1151, 30 déc., paquet v16)
+
+`rdc_sobre` "retours" : les fronts des rues de côté perdent leurs arcades et devantures peintes, comme à `fayette` (B961). 55 078 triangles au pire, 1 693 824 puis 1 747 400 octets. Essai : `b1151-retours.test.mjs`, rouge sur le paquet d'avant.

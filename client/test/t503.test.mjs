@@ -81,7 +81,10 @@ describe('la rive gauche', () => {
   const sommet = (paquet, x0, x1, y0, y1) => { let h = -1e9; for (const m of paquet.mailles) { if (m.modele || /-loin|loin-/.test(m.nom)) continue; const p = m.att.position.a; for (let i = 0; i < p.length; i += 3) if (p[i] > x0 && p[i] < x1 && -p[i + 2] > y0 && -p[i + 2] < y1) h = Math.max(h, p[i + 1]); } return h; };
   it('Orsay a ses deux pavillons d\'horloge au-dessus de sa nef, et l\'Institut sa coupole', async () => {
     const { paquet } = await lire('galerie'), est = sommet(paquet, 697, 717, -365, -340), ouest = sommet(paquet, 575, 595, -365, -340), baies = sommet(paquet, 620, 670, -345, -340);
-    expect(est).toBeCloseTo(40.6, 0); expect(ouest).toBeCloseTo(est, 1); expect(est - baies).toBeGreaterThan(10); expect(sommet(paquet, 1435, 1454, -325, -306)).toBeGreaterThan(43);
+    expect(est).toBeCloseTo(40.6, 0); expect(ouest).toBeCloseTo(est, 1); expect(est - baies).toBeGreaterThan(10);
+    // l'Institut est au lieu d'à côté depuis le raccord (T822) ; de `galerie`, porte fermée, sa coupole reste au lointain qui s'efface
+    expect(sommet((await lire('arts')).paquet, 1435, 1454, -325, -306)).toBeGreaterThan(43);
+    expect(sommet({ mailles: paquet.mailles.filter(m => /^loin-arts/.test(m.nom)).map(m => ({ ...m, nom: '' })) }, 1435, 1454, -325, -306)).toBeGreaterThan(43);
   });
   it('la Légion d\'honneur a sa coupole', async () => { const { paquet } = await lire('quai'); expect(sommet(paquet, 455, 470, -362, -346)).toBeGreaterThan(18); });
 });

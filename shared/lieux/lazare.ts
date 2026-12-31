@@ -3,7 +3,7 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 16, zone: {
   nom: "lazare",
-  version: 2,
+  version: 5,
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,
@@ -13,7 +13,7 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 16, zone: {
   y: 1189.756,
   nx: -0.595384,
   ny: 0.803441,
-  aire: [[-229.889, 1189.957, 7.0, 4.25, 36.54], [-241.826, 1206.066, 34.6, 19.3, 36.54]],
+  aire: [[-232.538, 1193.532, 7.0, 8.7, 36.54], [-246.024, 1211.73, 34.8, 16.95, 36.54], [-285.434, 1241.398, 2.28, 33.35, 36.54], [-274.185, 1249.733, 2.28, 33.35, 36.54], [-262.937, 1258.068, 2.28, 33.35, 36.54]],
   carte: {"noms": [["Salle des pas perdus", -218.7, 1221.9]]},
   remplace: ["zone-havre-loin-lazare-verre"],
   parent: "havre",

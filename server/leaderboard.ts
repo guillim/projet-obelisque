@@ -1,18 +1,17 @@
 // Le leaderboard (T706) : le serveur est seul à parler à la base ; il garde le tableau en mémoire et n'écrit que les nouveaux temps. Routes HTTP
 // `GET /leaderboard`, `POST /leaderboard` (un temps et sa trace), `POST /pseudo` (reprendre un pseudo avec son code). Règles : docs/domaines/reseau.md.
-import { createHash, randomInt } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { cleanName } from '../shared/names';
 import { PAGE_HOTE } from '../shared/proto';
-import { cleNom, lignes, ranger, tableau, type EpreuveRec, type Ligne, type Tableau } from '../shared/records';
+import { cleNom, IDS, lignes, ranger, tableau, type EpreuveRec, type Ligne, type Tableau } from '../shared/records';
 import { verifier } from '../shared/trace/verif';
-import type { Base, Pseudo } from './base';
-import { adresse, cadence, origineAdmise } from './garde';
+import { empreinte, type Base, type Pseudo } from './base';
+import { adresse, cadence, origineAdmise, quotaEcritures, reseauDe } from './garde';
 
 /** Qui peut envoyer un temps : sur Render, la page publique seule ; ailleurs, comme pour la partie. */
 export const origineTemps = (o: string | undefined, surRender: boolean): boolean => (surRender ? o === `https://${PAGE_HOTE}` : origineAdmise(o, false));
 const CORPS_MAX = 32_000, FRAIS_MS = 300_000, REESSAI_MS = 5_000;
-const empreinte = (s: string) => createHash('sha256').update(s).digest('hex');
 const SECRET = /^[A-Za-z0-9_-]{16,64}$/, SIGNES = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const nouveauCode = () => Array.from({ length: 8 }, (_, i) => (i === 4 ? '-' : '') + SIGNES[randomInt(SIGNES.length)]).join('');
 /** Le code tel qu'on le compare : ni casse, ni tiret, ni espace. */
@@ -25,8 +24,9 @@ export interface Leaderboard {
   /** En multi : ce pseudo est-il libre pour qui montre cette clé ? Base pas encore lue : oui. */
   admis(nom: unknown, secret: unknown): boolean;
   charger(): Promise<void>;
-  deposer(corps: Record<string, unknown>): Promise<Reponse>;
-  reprendre(corps: Record<string, unknown>): Promise<Reponse>;
+  /** `qui` : l'adresse à qui compter l'écriture (`reseauDe`) ; inconnue, rien n'est compté. */
+  deposer(corps: Record<string, unknown>, qui?: string): Promise<Reponse>;
+  reprendre(corps: Record<string, unknown>, qui?: string): Promise<Reponse>;
   http(req: IncomingMessage, res: ServerResponse): boolean;
   /** À l'arrêt : l'écriture en cours se termine, puis la base est fermée. */
   finir(): Promise<void>;
@@ -38,6 +38,8 @@ export function ouvrirLeaderboard(base: Base, change: (l: Ligne[]) => void, surR
   let pendant: (() => void)[] = [];
   const retenir = (f: () => void) => { f(); if (enCours) pendant.push(f); };
   const pseudos = new Map<string, Pseudo>(), relus = new Map<string, number>(), limites = new Map<string, Record<string, number>>();
+  // à part de `limites`, qui se vide d'un coup
+  const quota = quotaEcritures(), plein = (qui?: string) => qui !== undefined && !quota.libre(qui, maintenant());
   // le code d'une erreur seulement : son texte peut nommer la machine ou l'utilisateur de la base
   const panne = (e: unknown) => { const c = String((e as { code?: unknown })?.code ?? 'sans code'); if (c !== signale) { signale = c; console.log(`leaderboard : base injoignable (${c.slice(0, 20)})`); } };
   const borne = (qui: string, quoi: string, rafale: number, ms: number) => {
@@ -78,7 +80,7 @@ export function ouvrirLeaderboard(base: Base, change: (l: Ligne[]) => void, surR
     file = r; return r;
   }
 
-  function deposer(m: Record<string, unknown>): Promise<Reponse> {
+  function deposer(m: Record<string, unknown>, qui?: string): Promise<Reponse> {
     // tout est contrôlé avant la première écriture ; `v` sans caractère de contrôle : Postgres refuse le NUL
     const e = m.e as EpreuveRec, n = cleanName(m.n), s = typeof m.s === 'number' ? Math.round(m.s * 100) / 100 : NaN, k = m.k, tr = m.tr, v = m.v ?? '';
     if (!n || !ranger(tableau(), e, n, s) || typeof k !== 'string' || !SECRET.test(k) || typeof tr !== 'string' || typeof v !== 'string' || /[\u0000-\u001f\u007f]/.test(v)) return Promise.resolve([422, { why: 'refuse' }]);
@@ -92,25 +94,32 @@ export function ouvrirLeaderboard(base: Base, change: (l: Ligne[]) => void, surR
       // la même trace, au même pseudo, à la même épreuve et au même temps : le téléphone n'a pas reçu la confirmation, rien à réécrire
       const deja = await base.memeTrace(tr);
       if (deja && (deja.cle !== cle || deja.epreuve !== e || deja.secondes !== s)) return [422, { why: 'doublon' }];
+      const mieux = deja ? null : await base.meilleur(e, cle), ajoute = !deja && (mieux === null || s < mieux);
+      if ((!p || m.sc === 1 || ajoute) && plein(qui)) return [429, { why: 'quota' }];
+      // un envoi compte pour une écriture, dès la première qui a réussi
+      let compte = qui === undefined; const ecrit = () => { if (!compte) { compte = true; quota.compter(qui!, maintenant()); } };
       if (!p) {
         neuf = nouveauCode();
         p = await base.reserver({ cle, pseudo: n, empreinte: e1, code: empreinte(code(neuf)) });
         if (p.empreinte !== e1) return [409, { why: 'pris' }];
+        ecrit();
       } else if (m.sc === 1) {
         // le téléphone n'a pas son code (réponse perdue) : sa clé suffit pour en tirer un autre
-        neuf = nouveauCode(); p = { ...p, code: empreinte(code(neuf)) }; await base.changer(p);
+        neuf = nouveauCode(); p = { ...p, code: empreinte(code(neuf)) }; await base.changer(p); ecrit();
       }
       const moi = p; retenir(() => pseudos.set(cle, moi));
-      if (!deja) {
-        const mieux = await base.meilleur(e, cle);
-        if (mieux === null || s < mieux) await base.ajouter({ epreuve: e, pseudo: p.pseudo, cle, secondes: s, trace: tr, version: v.slice(0, 40) });
+      if (ajoute) {
+        await base.ajouter({ epreuve: e, pseudo: p.pseudo, cle, secondes: s, trace: tr, version: v.slice(0, 40) }); ecrit();
+        // le temps est écrit : un ménage manqué se refait au suivant ou au démarrage
+        await base.elaguer().catch(panne);
       }
-      let entre = false; retenir(() => { entre = ranger(T, e, moi.pseudo, s) || entre; }); if (entre) change(lignes(T));
-      return [200, { l: lignes(T), ...(neuf && { code: neuf }) }];
+      // un temps annulé à la main ne revient pas au tableau par le renvoi de sa trace
+      let entre = false; if (!deja?.annule) retenir(() => { entre = ranger(T, e, moi.pseudo, s) || entre; }); if (entre) change(lignes(T));
+      return [200, { l: lignes(T), ev: IDS, ...(neuf && { code: neuf }) }];
     });
   }
 
-  function reprendre(m: Record<string, unknown>): Promise<Reponse> {
+  function reprendre(m: Record<string, unknown>, qui?: string): Promise<Reponse> {
     const n = cleanName(m.n), k = m.k, c = m.code;
     if (!n || typeof k !== 'string' || !SECRET.test(k) || typeof c !== 'string') return Promise.resolve([422, { why: 'refuse' }]);
     const cle = cleNom(n);
@@ -119,8 +128,9 @@ export function ouvrirLeaderboard(base: Base, change: (l: Ligne[]) => void, surR
     return aSonTour(async () => {
       const p = await base.pseudo(cle);
       if (!p || p.code !== empreinte(code(c))) return [403, { why: 'code' }];
+      if (plein(qui)) return [429, { why: 'quota' }];
       const q = { ...p, empreinte: empreinte(k) };
-      await base.changer(q); retenir(() => pseudos.set(cle, q));
+      await base.changer(q); if (qui !== undefined) quota.compter(qui, maintenant()); retenir(() => pseudos.set(cle, q));
       return [200, { n: q.pseudo }];
     });
   }
@@ -128,7 +138,7 @@ export function ouvrirLeaderboard(base: Base, change: (l: Ligne[]) => void, surR
   function http(req: IncomingMessage, res: ServerResponse): boolean {
     const url = (req.url ?? '/').split('?')[0];
     if (url !== '/leaderboard' && url !== '/pseudo') return false;
-    const o = req.headers.origin, admise = origineTemps(o, surRender), qui = adresse(req.headers, req.socket.remoteAddress, surRender);
+    const o = req.headers.origin, admise = origineTemps(o, surRender), ip = adresse(req.headers, req.socket.remoteAddress, surRender), qui = ip === undefined ? undefined : reseauDe(ip);
     const tete: Record<string, string> = { 'cache-control': 'no-store', vary: 'origin', ...(admise && o && { 'access-control-allow-origin': o }) };
     const rendre = (etat: number, corps?: unknown) => {
       if (res.writableEnded) return;
@@ -140,7 +150,7 @@ export function ouvrirLeaderboard(base: Base, change: (l: Ligne[]) => void, surR
     }
     if (req.method === 'GET' && url === '/leaderboard') {
       if (qui !== undefined && !borne(qui, 'lire', 30, 1000)) rendre(429, { why: 'essais' });
-      else void charger().then(() => (lu ? rendre(200, { l: lignes(T) }) : rendre(503, { why: 'base' })));
+      else void charger().then(() => (lu ? rendre(200, { l: lignes(T), ev: IDS }) : rendre(503, { why: 'base' })));
       return true;
     }
     if (req.method !== 'POST') { rendre(405); return true; }
@@ -156,7 +166,7 @@ export function ouvrirLeaderboard(base: Base, change: (l: Ligne[]) => void, surR
       let m: unknown; try { m = JSON.parse(Buffer.concat(morceaux).toString()); } catch { m = null; }
       if (!m || typeof m !== 'object') { rendre(422, { why: 'refuse' }); return; }
       const corps = m as Record<string, unknown>;
-      void (url === '/pseudo' ? reprendre(corps) : deposer(corps)).then(([etat, r]) => rendre(etat, r)).catch(e => { panne(e); rendre(503, { why: 'base' }); });
+      void (url === '/pseudo' ? reprendre(corps, qui) : deposer(corps, qui)).then(([etat, r]) => rendre(etat, r)).catch(e => { panne(e); rendre(503, { why: 'base' }); });
     });
     return true;
   }

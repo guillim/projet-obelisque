@@ -105,6 +105,16 @@ static void vider(void) {
     for (int y = v * TUILE; y < HAUT && y < (v + 1) * TUILE; y++) { int l = (h + 1) * TUILE > LARGE ? LARGE - h * TUILE : TUILE; memset(Z + y * LARGE + h * TUILE, 0, l * 4); memset(Q + y * LARGE + h * TUILE, 255, l * 4); }
 }
 static void noter(void) {
+#ifdef SEUIL
+  /* B1066 : un triangle n'est vu que s'il couvre plus de SEUIL pixels d'une même image. */
+  static int *compte; if (!compte) compte = calloc(n + 1, sizeof(int));
+#endif
   for (int v = 0; v < TY; v++) for (int h = 0; h < TX; h++) if (utile[v][h])
-    for (int y = v * TUILE; y < HAUT && y < (v + 1) * TUILE; y++) for (int x = h * TUILE; x < LARGE && x < (h + 1) * TUILE; x++) { int q = Q[y * LARGE + x]; if (q >= 0 && !vu[q]) vu[q] = 1; }
+    for (int y = v * TUILE; y < HAUT && y < (v + 1) * TUILE; y++) for (int x = h * TUILE; x < LARGE && x < (h + 1) * TUILE; x++) { int q = Q[y * LARGE + x]; 
+#ifdef SEUIL
+      if (q >= 0 && !vu[q] && ++compte[q] > SEUIL) vu[q] = 1; }
+  for (int j = 0; j < restants; j++) compte[reste[j]] = 0;
+#else
+      if (q >= 0 && !vu[q]) vu[q] = 1; }
+#endif
 }

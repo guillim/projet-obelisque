@@ -54,7 +54,9 @@ export function initInput(): void {
   zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
 
   const lz = document.getElementById('lookzone')!; let lid = -1, lx = 0, ly = 0, lt = 0, lm = 0;
-  const lend = (e: PointerEvent) => { if (e.pointerId === lid) { lid = -1; look.active = false; if (e.type === 'pointerup' && e.timeStamp - lt < 220 && lm < 14) look.tapes++; } };
+  const lend = (e: PointerEvent) => { if (e.pointerId === lid) { lid = -1; look.active = false; if (e.type === 'pointerup' && e.timeStamp - lt < 220 && lm < 14 && !surCoin()) look.tapes++; } };
+  // T752 : un appui dans le coin du rechargement ne commande rien (poussée à skis, vue des manèges)
+  const surCoin = () => { const r = document.getElementById('coin')?.getBoundingClientRect(); return !!r && lx >= r.left && ly < r.bottom; };
   lz.addEventListener('pointerdown', e => { if (lid !== -1 || onButton(e)) return; lid = e.pointerId; lx = e.clientX; ly = e.clientY; lt = e.timeStamp; lm = 0; lz.setPointerCapture(lid); look.active = true; e.preventDefault(); });
   lz.addEventListener('pointermove', e => { if (e.pointerId !== lid) return; look.dx += e.clientX - lx; look.dy += e.clientY - ly; lm += Math.abs(e.clientX - lx) + Math.abs(e.clientY - ly); lx = e.clientX; ly = e.clientY; });
   lz.addEventListener('pointerup', lend); lz.addEventListener('pointercancel', lend);

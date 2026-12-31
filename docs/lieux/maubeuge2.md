@@ -113,3 +113,22 @@ Toujours **hors jeu**. Détail, mesures, voiture et vues : `maubeuge3.md`, même
 - **Porte de `maubeuge1`** : la première boîte tourne de 0,33 degré et finit en face de la sienne ; elle était 0,9 m trop à gauche, d'où un redan de chaque côté. Les murs sont maintenant à 1,3 m à gauche et 0,3 m à droite tout du long (0,45 à 1,22 et 1,17 à 0,56 avant).
 - **Porte de `maubeuge3`** : 1,7 cm de décalage rattrapé (0,01 degré).
 - **Vues lointaines** de `maubeuge1` v7 et `maubeuge3` v7. 1 525 404 octets, 37 appels.
+
+## T710, suites : rien n'accroche (28 déc., paquet v10)
+
+Redan de (950 ; 2057) corrigé ; poteaux à 0,95 m ; six voitures à 0,10 m sur la bordure remises (13 avant et après). 37 413 puis 37 328 triangles. Essai : `t710-suites.test.mjs` ; détail : `maubeuge.md`, « Restes ».
+
+## Mobilier remis (B1050, 28 déc., paquet v11)
+
+Une corbeille revenue à sa place (9, comme avant T710) ; un arceau de plus (16), d'où `style.arceaux` à 13 : au plafond de 12, un arceau gagné en tête de liste faisait tomber le dernier groupe de quatre. Restent ôtées : trois bornes. Causes et règle : `maubeuge.md`, « Restes ».
+
+## T710, suites : plaque, notables regardés, « BUS » (B1012, B950, 29 déc., paquet v12)
+
+- **N° 45, Publi Provence** : plaque de laiton de 50 × 36 cm entre 1,42 et 1,78 m, interphone dessous, à droite de la porte ; lisse, le nom ne s'écrit pas (pièce `plaques`, `fiche.md`). Vue à la caméra du jeu depuis la chaussée, à 6 et 9 m.
+- **Notables regardés en jeu** (quatre vues) : la bibliothèque Valeyre, le conservatoire et l'hôtel (devanture « Hôtel de Paris ») sont des immeubles courants ; la Cité Napoléon ne se voit pas de la rue. Aucun ne demande de modèle (`notables.json`).
+- **« BUS »** peint deux fois dans le couloir (`profil.mot_bus`), dans le sens où l'on y roule.
+- `voisines_distinctes` y était déjà. Pas vérifié : iPhone, temps d'image.
+
+## T1022 : les retours sans commerce peint (B1151, 30 déc., paquet v13)
+
+`rdc_sobre` "retours" : les fronts des rues de côté perdent leurs arcades et devantures peintes, comme à `fayette` (B961). 41 690 triangles au pire, 1 519 820 puis 1 546 556 octets. Essai : `b1151-retours.test.mjs`, rouge sur le paquet d'avant.

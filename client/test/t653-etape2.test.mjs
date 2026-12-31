@@ -15,8 +15,8 @@ const MARGE = 0.2;
 // gouttières de la BD TOPO par tranche de s [début, fin, mètres], recopiées du relevé (« Immeubles »), de s 32 à 304
 const PAIR = [[32, 52, 20.4], [52, 69, 20.4], [69, 87, 20.6], [88, 102, 20.6], [102, 119, 19.7], [143, 156, 18.4], [157, 172, 18.7], [173, 191, 19.7], [192, 206, 20.2], [207, 224, 21.4], [225, 241, 20.9], [241, 256, 24.2], [260, 283, 22.2], [283, 303, 22.0]];
 const IMPAIR = [[32, 59, 18.0], [60, 74, 19.7], [74, 90, 19.5], [109, 134, 20.0], [134, 154, 21.4], [177, 188, 16.6], [189, 200, 17.4], [249, 260, 14.7], [260, 272, 17.3], [273, 289, 17.1], [289, 304, 16.7]];
-// le clocher : milieu de la façade et sens de la nef (fiche), la tour à 51 m de la façade ; mesuré sur photo à 174 m : 9 m de côté, sommet à 31 m
-const [EX, EY, ECAP] = style.volumes.find(v => v.genre === 'eglise_loin').axe, TOUR = [EX + 51 * Math.cos(ECAP * Math.PI / 180), EY + 51 * Math.sin(ECAP * Math.PI / 180)];
+// le clocher (B1080) : milieu de la façade et sens de la nef (fiche), le centre de la tour à 52,5 m de la façade ; relevé laser de l'IGN et OpenStreetMap : fût de 7 m, toit à 34,2 m
+const [EX, EY, ECAP] = style.volumes.find(v => v.genre === 'eglise_loin').axe, TOUR = [EX + 52.5 * Math.cos(ECAP * Math.PI / 180), EY + 52.5 * Math.sin(ECAP * Math.PI / 180)];
 
 /** Les maisons des rangées : front [a, b] dans le jeu, normale, hauteur de corniche. */
 function maisons() {
@@ -70,16 +70,19 @@ describe('T653, étape 2 : volumes et sol du début de la rue de Maubeuge', () =
     const G = P.vie.garees.map(g => lieu(g[0], g[1])).filter(([, y]) => y > de && y < a); expect(G.length).toBeGreaterThan(10);
     for (const [x] of G) expect(x).toBeGreaterThan(Math.max(...serres.map(t => t.x)) + 1);
   });
-  it('la tour de l’église a les proportions mesurées sur la photo : 9 m de côté, sommet à 31 m', async () => {
-    const { paquet: P } = await charger('maubeuge1'), ca = Math.cos(ECAP * Math.PI / 180), sa = Math.sin(ECAP * Math.PI / 180); let haut = 0, u0 = 1e9, u1 = -1e9, n = 0;
+  it('la tour de l’église a les mesures du relevé laser : fût de 7 m, corniche de 8 à 9 m, toit à 34 m, croix au-dessus', async () => {
+    const { paquet: P } = await charger('maubeuge1'), ca = Math.cos(ECAP * Math.PI / 180), sa = Math.sin(ECAP * Math.PI / 180); let haut = 0, toit = 0, n = 0; const fut = [1e9, -1e9], corniche = [1e9, -1e9];
     for (const m of P.mailles) {
       const p = m.att.position.a;
       for (let i = 0; i < p.length; i += 3) {
         const dx = p[i] - TOUR[0], dy = -p[i + 2] - TOUR[1]; if (Math.hypot(dx, dy) > 9 || p[i + 1] < 22) continue;
-        const u = dx * sa - dy * ca; haut = Math.max(haut, p[i + 1]); u0 = Math.min(u0, u); u1 = Math.max(u1, u); n++;
+        const u = dx * sa - dy * ca; const h = p[i + 1]; haut = Math.max(haut, h); if (Math.abs(u) > 1.5) toit = Math.max(toit, h); n++;
+        for (const [B, a, b] of [[fut, 27, 31], [corniche, 31, 34.5]]) if (h > a && h < b) { B[0] = Math.min(B[0], u); B[1] = Math.max(B[1], u); }
       }
     }
-    expect(n).toBeGreaterThan(30); expect(haut).toBeGreaterThan(30); expect(haut).toBeLessThan(32.5); expect(u1 - u0).toBeGreaterThan(8.5); expect(u1 - u0).toBeLessThan(10.5);
+    const large = B => B[1] - B[0]; console.log(`B1080, tour : fût ${large(fut).toFixed(2)} m, corniche ${large(corniche).toFixed(2)} m, toit ${toit.toFixed(2)} m, croix ${haut.toFixed(2)} m`);
+    expect(n).toBeGreaterThan(30); expect(large(fut)).toBeGreaterThan(6.8); expect(large(fut)).toBeLessThan(7.6); expect(large(corniche)).toBeGreaterThan(8); expect(large(corniche)).toBeLessThan(9);
+    expect(toit).toBeGreaterThan(32.5); expect(toit).toBeLessThan(35); expect(haut).toBeGreaterThan(36); expect(haut).toBeLessThan(39);
   });
   it('la tour se voit du carrefour de la rue Lamartine (s 110 à 134, comme au calcul sur la BD TOPO) et de nulle part ailleurs dans la rue', () => {
     const M = maisons(), de = (s0, s1, pas) => { let k = 0; for (let v = s0; v <= s1; v += pas) for (const x of [-5, 0, 5]) if (vu(M, jeu(AXE + x, S0 + v), TOUR, 30)) k++; return k; };

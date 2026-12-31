@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 9,
+  "version": 13,
   "constructeur": "croisee",
   "releve": {
    "bbox": [
@@ -56,6 +56,13 @@
      28.0,
      367.44,
      -11.57
+    ],
+    [
+     -7.782,
+     150.52,
+     -1.782,
+     153.89,
+     -20
     ]
    ],
    "bordures_depuis": [
@@ -279,6 +286,7 @@
     ]
    ],
    "profil": {
+    "mot_bus": true,
     "de": 8,
     "a": 362,
     "axe": [
@@ -357,39 +365,39 @@
    },
    "garees_lignes": [
     [
-     3.2,
+     3.06,
      28.5,
-     3.2,
+     3.06,
      19.7
     ],
     [
-     3.2,
+     3.06,
      43.5,
-     3.2,
+     3.06,
      35.5
     ],
     [
-     3.2,
+     3.06,
      60.5,
-     3.2,
+     3.06,
      50.5
     ],
     [
-     3.2,
+     3.06,
      76.5,
-     3.2,
+     3.06,
      67.5
     ],
     [
-     3.2,
+     3.06,
      92.5,
-     3.2,
+     3.06,
      83.5
     ],
     [
-     3.2,
+     3.06,
      113.3,
-     3.2,
+     3.06,
      99.5
     ],
     [
@@ -1606,7 +1614,7 @@
    ],
    "voisines_distinctes": "fronts",
    "variantes": true,
-   "rdc_sobre": true,
+   "rdc_sobre": "retours",
    "terrasses": 0,
    "recents": [
     [
@@ -1640,6 +1648,17 @@
     ]
    ],
    "pieces": [
+    {
+     "genre": "plaques",
+     "liste": [
+      [
+       18.84,
+       287.05,
+       -101.4,
+       "laiton"
+      ]
+     ]
+    },
     {
      "genre": "impasse",
      "autos": [
@@ -1770,6 +1789,7 @@
      400
     ]
    ],
+   "arceaux": 13,
    "traits_entiers": true,
    "voisin": [
     {
@@ -1801,5 +1821,5 @@
    ]
   }
  },
- "sha256": "f3543073ffc8e0f05a4d7720669afd34d3d643b63eb05cb9898fb87f0d047812"
+ "sha256": "a9e37f26ff1d0a87a3e9a93a9d0377089b4417f3f6eaf3c9884e5b99c7c9c0ae"
 }

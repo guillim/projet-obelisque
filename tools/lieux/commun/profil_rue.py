@@ -8,6 +8,10 @@ import numpy as np
 
 BORDURETTE_H = 0.07
 ROUE, TRAIT = 0.24, 0.035
+# T710, suites (B959) : « BUS » en grand, chaque lettre en lignes brisées dans un carré d'unité (de gauche à droite, du pied à la tête)
+BUS = (((0, 0), (0, 1), (0.7, 1), (1, 0.88), (1, 0.63), (0.7, 0.52), (0, 0.52)), ((0.7, 0.52), (1, 0.4), (1, 0.12), (0.7, 0), (0, 0))), (((0, 1), (0, 0.12), (0.3, 0), (0.7, 0), (1, 0.12), (1, 1)),), \
+    (((1, 0.88), (0.7, 1), (0.3, 1), (0, 0.88), (0, 0.63), (0.3, 0.53), (0.7, 0.47), (1, 0.37), (1, 0.12), (0.7, 0), (0.3, 0), (0, 0.12)),)
+LETTRE, ESPACE, LONG = 0.52, 0.24, 2.8
 
 
 def tenus(ys, v, mini=6.0, saut=0.3):
@@ -48,7 +52,7 @@ class Profil:
         self.xd = float(q['droite']) if 'droite' in q else float(np.median(d)); self.baies, self.fond = q.get('baies', []), q.get('fond', 0.0); self.piste, self.bw = q['piste']; self.xa = self.xd - q['bus'][0]; self.b0, self.b1 = q['bus'][1:]; self.voies = []
         for a, b, x in self.G:                                                    # autant de files d'au moins `file` m que la largeur en laisse
             l = self.xa - (x + self.piste + self.bw); n = max(1, int(l / q['file'])); self.voies.append((a, b, [self.xa - l / n * k for k in range(1, n)]))
-        self.z0, self.z1 = q.get('zigzag', (0, 0)); self.sel = q.get('sel', 651)
+        self.z0, self.z1 = q.get('zigzag', (0, 0)); self.sel = q.get('sel', 651); self.mot = q.get('mot_bus')
         self.passages = sorted(y for x, y in passages if -5 < x - self.ecart(y) < 5 and y0 - 6 < y < y1 + 6)
         self.pleins = [(*k, x) for a, b, x in self.G for k in moins(a, b, self.passages, 3.2)]
         self.ouverts = [(*k, (x0 + x1) / 2) for (_, a, x0), (b, _, x1) in zip(self.G, self.G[1:]) if b - a >= 4 for k in moins(a, b, self.passages, 3.2)]
@@ -92,6 +96,13 @@ class Profil:
         f = y - 1.1
         for a, b in (((x, f), (x, f - 1.3)), ((x, f - 1.3), (x - 0.3, f - 0.9)), ((x, f - 1.3), (x + 0.3, f - 0.9))): self.trait(a, b, 0.05)
 
+    def bus(self, x, y):
+        """« BUS » centré sur la file, le pied des lettres en y, lu par qui roule vers -y comme la flèche du vélo ; étiré : on le voit de biais."""
+        for i, lettre in enumerate(BUS):
+            pt = lambda u, v: (x - (i - 1) * (LETTRE + ESPACE) - (u - 0.5) * LETTRE, y - v * LONG)
+            for ligne in lettre:
+                for a, b in zip(ligne, ligne[1:]): self.trait(pt(*a), pt(*b), 0.06)
+
     def _piste(self):
         m = self.bw / 2; h = BORDURETTE_H
         for a, b, xg in self.pleins:
@@ -102,7 +113,9 @@ class Profil:
                 self.bordurettes += [(x2, a, x2, b, 1, 0, h, m), (x1, b, x1, a, -1, 0, h, m), (x2, b, x1, b, 0, 1, h, 0.01), (x1, a, x2, a, 0, -1, h, 0.01)]
                 self.trait((x2 + 0.14, a), (x2 + 0.14, b), 0.06)                      # la ligne blanche qui la double, côté voitures
             if b - a > 9:
-                for y in ([b - 2.5] if b - a < 70 else [b - 2.5, (a + b) / 2]): self.picto(xg + self.piste / 2, y)
+                for y in ([b - 2.5] if b - a < 70 else [b - 2.5, (a + b) / 2]):
+                    self.picto(xg + self.piste / 2, y)
+                    if self.mot and y - 4.5 - LONG > a + 1: self.bus(xg + self.piste / 2, y - 4.5)
         for a, b, xg in self.ouverts:
             for x in (xg + 0.12, xg + self.piste + m): self.tirets(x, a, b, 0.5, 0.7, 0.06)
             for y in np.arange(a + 1.5, b - 1.0, 3.0):

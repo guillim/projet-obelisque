@@ -1,5 +1,6 @@
 // T721, sans page ni monde : l'appui long sur la carte, le lieu visé, l'arrivée et la marche à suivre. La page : teleport.ts.
 import * as det from '@shared/maths';
+import { t, type Cle } from './langue';
 import { dansAire } from '@shared/zones';
 import { WALKER_R } from '@shared/walker';
 import type { LapState } from '@shared/lap';
@@ -7,6 +8,7 @@ import { degage, placeLibre, zoneAbsente, type Lieu as Point } from './lieu-memo
 import { porteDe, surLieu, versNord, ROND, type Lieu, type Pose } from './carte-plan';
 import { ROT_DEG } from '@shared/map-data';
 import type { CarState } from '@shared/car';
+import type { Panne } from './teleport-panne';
 
 /** Durée de l'appui (ms) et jeu toléré au doigt (px). */
 export const APPUI_MS = 550, TOLERANCE = 9;
@@ -90,8 +92,17 @@ export function arrivee(b: But, voitures: readonly CarState[]): Point | null {
 }
 
 /** Ce qui fait que mon corps n'est pas à moi : une téléportation attend (tous faux pour partir). */
-export type Etats = Record<'passage' | 'manege' | 'chute' | 'prise' | 'geste' | 'lethargie' | 'calin' | 'ballon' | 'grimpe' | 'boucle' | 'vol' | 'portiere' | 'abri', boolean>;
-export const refus = (e: Etats): boolean => Object.values(e).some(Boolean);
+export type Etats = Record<'passage' | 'manege' | 'chute' | 'coup' | 'prise' | 'geste' | 'lethargie' | 'calin' | 'ballon' | 'grimpe' | 'boucle' | 'vol' | 'portiere' | 'abri', boolean>;
+/** La raison à dire au joueur, ou '' s'il est libre (T753). La première vraie l'emporte, dans cet ordre. */
+const MOTIFS: Record<keyof Etats, Cle> = {
+  passage: 'refusPassage', manege: 'refusManege', abri: 'refusAbri', prise: 'refusPrise', chute: 'refusChute',
+  coup: 'refusCoup', boucle: 'refusBoucle', ballon: 'refusBallon', grimpe: 'refusGrimpe', portiere: 'refusPortiere',
+  vol: 'refusVol', calin: 'refusCalin', lethargie: 'refusLethargie', geste: 'refusGeste',
+};
+export const motifRefus = (e: Etats): string => {
+  const k = (Object.keys(MOTIFS) as (keyof Etats)[]).find(x => e[x]);
+  return k ? t(MOTIFS[k]) : '';
+};
 /** Un tour chronométré en cours ne compte plus : le saut ne le termine ni ne l'améliore. */
 export function annulerTour(l: LapState): void { l.running = false; l.time = l.turned = 0; l.justFinished = false; }
 
@@ -104,23 +115,28 @@ export interface Hote {
   depart(): Point;
   /** Quitte voiture, engin, siège. */
   descendre(): void;
-  /** Ouvre les zones du point ; faux : pas ouvertes. */
-  charger(p: Point, de: Point): Promise<boolean>;
+  /** Ouvre les zones du point ; null : ouvertes, sinon pourquoi pas. */
+  charger(p: Point, de: Point): Promise<Panne | null>;
   arrivee(b: But): Point | null;
   poser(p: Point): void;
   annuler(): void;
 }
-/** La marche à suivre. 'echec' : on reste où l'on était (au départ habituel si même cela ne se rouvre pas). La main revient toujours. */
-export async function sauter(h: Hote, b: But): Promise<'ok' | 'refus' | 'echec'> {
+const imprevue = (e: unknown): Panne => ({ quoi: 'autre', technique: String((e as Error)?.message ?? e) });
+/** La marche à suivre. Une panne : on reste où l'on était (au départ habituel si même cela ne se rouvre pas). La main revient toujours. */
+export async function sauter(h: Hote, b: But): Promise<'ok' | 'refus' | Panne> {
   if (h.refuse()) return 'refus';
   h.geler(true);
   try {
     await h.noir(true);
     const de = h.ici();
     h.descendre();
-    const p = await h.charger(b, de).then(ok => (ok ? h.arrivee(b) : null)).catch(() => null);
-    if (p) { h.annuler(); h.poser(p); return 'ok'; }
-    if (!await h.charger(de, b).catch(() => false)) { h.annuler(); h.poser(h.depart()); }
-    return 'echec';
+    let p: Point | null = null, panne: Panne | null;
+    try {
+      panne = await h.charger(b, de);
+      if (!panne) { p = h.arrivee(b); if (!p) panne = { quoi: 'sol', technique: 'aucun sol libre à l\'arrivée' }; }
+    } catch (e) { panne = imprevue(e); }
+    if (!panne) { h.annuler(); h.poser(p!); return 'ok'; }
+    if (await h.charger(de, b).catch(imprevue)) { h.annuler(); h.poser(h.depart()); panne = { ...panne, auDepart: true }; }
+    return panne;
   } finally { h.geler(false); await h.noir(false); }
 }

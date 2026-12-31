@@ -30,7 +30,7 @@ const M = [
   ['but : il regarde un lieu puis repart', 'shared/comportements/regarder.ts', 'kind: K_LOOK, quand: () => true,', 'kind: K_LOOK, quand: () => false,', 'but.test', 'regarde un lieu'],
   // crepes.mjs → crepes.test.ts (déjà là, T26)
   ['crepes : la file se forme, au plus 4', 'shared/comportements/file-crepes.ts', 'export const Q_MAX = 4,', 'export const Q_MAX = 6,', 'crepes.test', 'au plus 4'],
-  ['crepes : un promeneur repart crêpe en main', 'shared/comportements/file-crepes.ts', 'export const HOLD_T = 90;', 'export const HOLD_T = 0;', 'crepes.test', 'repart avec sa crêpe'],
+  ['crepes : un promeneur repart crêpe en main', 'shared/comportements/file-crepes.ts', 'export const HOLD_T = 30;', 'export const HOLD_T = 0;', 'crepes.test', 'repart avec sa crêpe'],
   ['crepes : le joueur fait la queue, servi', 'shared/comportements/file-crepes.ts', 'ME_JOIN = 1.0,', 'ME_JOIN = -1,', 'crepes.test', 'le joueur fait la queue'],
   ['crepes : vendeur frappé / câliné reste dans le camion', 'shared/comportements/file-crepes.ts', 'if (calmPed(v) && !go[VENDOR]) {', 'if (false) {', 'crepes.test', 'poussé dehors'],
   // ballon.mjs → balloon.test.ts (déjà là, T25)

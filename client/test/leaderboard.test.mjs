@@ -6,7 +6,8 @@ import { baseMemoire, basePostgres } from "../../server/base";
 import { origineTemps, ouvrirLeaderboard } from "../../server/leaderboard";
 import { serveurHttp } from "../../server/page";
 import { creerEnvois } from "../src/jeu/envois";
-import { courseStade, STADE, tourEnVoiture } from "./courses";
+import { courseStade, STADE, tourEnVoiture, toursGp } from "./courses";
+import { EPREUVE_GP } from "@shared/records";
 const serveurs = [];
 afterAll(() => {
   for (const s of serveurs) s.close();
@@ -27,13 +28,24 @@ const memoire = () => {
 let graine = 1;
 /** Un téléphone ; `reseau.coupe` : hors ligne. */
 function telephone(url, m = memoire()) {
-  const reseau = { coupe: false }, vu = { demandes: [], codes: [], attentes: [], refus: 0 }, g = graine++;
+  const reseau = { coupe: false, ancien: false, postes: [] }, vu = { demandes: [], codes: [], attentes: [], refus: 0 }, g = graine++;
   const e = creerEnvois({
     api: url,
     memoire: m,
     version: "essai",
     alea: (n) => Uint8Array.from({ length: n }, (_, i) => (i * 7 + g) % 256),
-    aller: (u, o) => reseau.coupe ? Promise.reject(new Error("hors ligne")) : fetch(u, o),
+    aller: async (u, o) => {
+      if (reseau.coupe) throw new Error("hors ligne");
+      const e2 = o?.body ? JSON.parse(o.body).e : void 0;
+      if (e2) reseau.postes.push(e2);
+      // un serveur d'avant T765 : il refuse pour de bon l'épreuve qu'il ne connaît pas, et n'annonce rien
+      if (reseau.ancien && e2 === EPREUVE_GP) return new Response('{"why":"refuse"}', { status: 422 });
+      const r = await fetch(u, o);
+      if (!reseau.ancien || !r.ok) return r;
+      const d = await r.json();
+      delete d.ev;
+      return new Response(JSON.stringify(d), { status: r.status });
+    },
     plusTard: (f) => vu.attentes.push(f),
     demander: (p) => vu.demandes.push(p),
     reserve: (n, c) => vu.codes.push([n, c]),
@@ -324,5 +336,48 @@ describe("base", () => {
     });
     const loin = await serveur(basePostgres(["postgres:", "//x", ":y", "@127.0.0.1:1/x"].join("")));
     expect((await fetch(loin.url + "/leaderboard")).status).toBe(503);
+  });
+});
+
+describe("meilleur tour du Grand Prix (T765)", () => {
+  const [, gp] = toursGp(0, 1);
+  it("serveur d’avant : le temps reste sur le téléphone, les autres partent ; une fois le serveur redéployé, il part et se confirme", async () => {
+    const s = await serveur(baseMemoire()), t = telephone(s.url);
+    t.reseau.ancien = true;
+    await t.e.ouvrir();
+    t.e.nommer("Paul");
+    t.e.noter(EPREUVE_GP, gp.s, gp.tr);
+    t.e.noter("tour", tour.s, tour.tr);
+    await jusqua(() => s.lb.lignes()?.length === 1);
+    await t.e.envoyer();
+    expect(t.reseau.postes).toEqual(["tour"]);
+    expect(t.vu.refus).toBe(0);
+    expect(t.m.getItem("obelisque.envois")).toContain(EPREUVE_GP);
+    // redéployé : la page rouverte l'apprend
+    const u = telephone(s.url, t.m);
+    await u.e.ouvrir();
+    await jusqua(() => u.e.absolu(EPREUVE_GP) !== null);
+    expect(u.e.meilleurs(EPREUVE_GP)).toEqual([["Paul", gp.s]]);
+    expect(u.m.getItem("obelisque.envois")).toBe("{}");
+  });
+  it("noté en roulant : pas de carte avant la fin ; le temps est déjà gardé, et part une fois le pseudo choisi", async () => {
+    const s = await serveur(baseMemoire()), t = telephone(s.url);
+    await t.e.ouvrir();
+    t.e.noter(EPREUVE_GP, gp.s, gp.tr, true);
+    expect(t.vu.demandes).toEqual([]);
+    expect(t.m.getItem("obelisque.envois")).toContain(EPREUVE_GP);
+    t.e.relancer();
+    expect(t.vu.demandes).toEqual([null]);
+    t.e.nommer("Anna");
+    await jusqua(() => t.e.absolu(EPREUVE_GP) !== null);
+    expect(t.e.absolu(EPREUVE_GP)).toEqual({ nom: "Anna", t: gp.s });
+  });
+  it("le serveur refuse un temps qui ne colle pas à sa trace, et annonce ses épreuves", async () => {
+    const s = await serveur(baseMemoire()), r = await poster(s.url, depot({ e: EPREUVE_GP, s: gp.s - 3, tr: gp.tr }));
+    expect([r.status, (await r.json()).why]).toEqual([422, "duree"]);
+    const ok = await poster(s.url, depot({ e: EPREUVE_GP, s: gp.s, tr: gp.tr }));
+    expect(ok.status).toBe(200);
+    expect((await ok.json()).ev).toContain(EPREUVE_GP);
+    expect((await (await fetch(s.url + "/leaderboard")).json()).ev).toContain(EPREUVE_GP);
   });
 });

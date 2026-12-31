@@ -7,6 +7,7 @@ import path from 'node:path';
 import { execFileSync, fork, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { reference } from './lieu/reference.mjs';
 
 const ICI = fileURLToPath(import.meta.url), racine = path.resolve(import.meta.dirname, '..'), depot = path.resolve(racine, '..'), PAQUETS = path.join(racine, 'public/zones');
 const args = process.argv.slice(2), option = n => args.includes(n), valeur = (n, d) => args.find(a => a.startsWith(n + '='))?.slice(n.length + 1) ?? d;
@@ -74,11 +75,13 @@ if (!autre) { console.error('usage : npm run raccord -- <parent> <enfant> [--san
 const vite = await ouvrir(), M = await vite.ssrLoadModule('/test/lieu/passage.mjs').catch(e => { console.error(e); process.exit(2); });
 const arreter = (m, code) => { console.error(m); return vite.close().then(() => process.exit(code)); };
 let portes; try { portes = M.portesEntre(un, autre); } catch (e) { await arreter(e.message, 2); }
-const [A, B] = [portes[0].a, portes[0].b], tirets = n => new RegExp(`^${n}(-(${fs.readdirSync(path.join(depot, 'tools/lieux')).join('|')})(-[a-z]+)?)?-v\\d+\\.txt$`);
+const [A, B] = [portes[0].a, portes[0].b], tirets = n => new RegExp(`^${n}(-(${fs.readdirSync(path.join(depot, 'tools/lieux')).join('|')})(-[a-z]+)?|-pres-[a-z0-9]+)?-v\\d+\\.txt$`);
 const fiche = n => JSON.parse(fs.readFileSync(path.join(depot, 'tools/lieux', n, 'fiche.json'), 'utf8')).paquet;
 /** Les paquets vivants d'un lieu : le sien et ses annexes, à la version de la fiche : { fichier: contenu }. */
-const paquets = n => { const f = fiche(n), noms = new Set([`${n}-v${f.version}.txt`, ...(f.annexes ?? []).map(a => `${n}-${a.voisin}${a.porte ? `-${a.porte}` : ''}-v${a.version}.txt`)]); return Object.fromEntries(fs.readdirSync(PAQUETS).filter(q => tirets(n).test(q) && noms.has(q)).map(q => [q, fs.readFileSync(path.join(PAQUETS, q), 'latin1')])); };
+const paquets = n => { const f = fiche(n), noms = new Set([`${n}-v${f.version}.txt`, ...(f.annexes ?? []).map(a => `${n}-${a.voisin}${a.porte ? `-${a.porte}` : ''}-v${a.version}.txt`), ...(f.pres ?? []).map(d => `${n}-pres-${d.cle}-v${d.version}.txt`)]); return Object.fromEntries(fs.readdirSync(PAQUETS).filter(q => tirets(n).test(q) && noms.has(q)).map(q => [q, fs.readFileSync(path.join(PAQUETS, q), 'latin1')])); };
 
+// la référence se choisit avant de rebâtir : un paquet refait salit le dossier, et le code fusionné ne se reconnaîtrait plus (B1065)
+const json = option('--json'), { ref, nom: nomRef } = json ? { ref: null } : reference(git, valeur('--ref'));
 // 1. rebâtir, l'enfant d'abord, jusqu'à ce que plus rien ne bouge (`lieu.py --tours`, T717)
 if (!option('--sans-bati')) {
   const etat = () => ({ ...paquets(A), ...paquets(B) }), changes = (a, b) => Object.keys(b).filter(f => a[f] !== b[f]), t = Date.now(), depart = etat();
@@ -94,11 +97,10 @@ if (!option('--sans-bati')) {
   }
   bilan.push(['bâti', { ok: !instable, mesure: instable ? `ne se stabilise pas ; ${mesure}` : `stable ; ${mesure}`, points, aide: 'chaque côté copie ces maillages dans l\'autre : figer la zone copiée (`voisin`, `repli`) d\'un des deux' }]);
 }
-// 2. un paquet publié sous un nom ne change plus : comparé à la branche de référence
-const ref = valeur('--ref', 'origin/main'), json = option('--json');
-if (!json) { const connue = git('rev-parse', '-q', '--verify', ref).status === 0, points = [];
-  for (const f of [...Object.keys(paquets(A)), ...Object.keys(paquets(B))]) { const q = git('rev-parse', '-q', '--verify', `${ref}:client/public/zones/${f}`); if (q.status === 0 && q.stdout.trim() !== git('hash-object', `client/public/zones/${f}`).stdout.trim()) points.push(f); }
-  bilan.push(['versions', connue ? { ok: !points.length, points, mesure: points.length ? `même nom que sur ${ref}, contenu différent : ${points.length}` : `aucun paquet de ${ref} changé sous le même nom`, aide: 'monter `paquet.version` (ou `version` de l\'annexe) dans la fiche, puis rebâtir' } : { ok: null, mesure: `${ref} inconnue ici`, points: [] }]); }
+// 2. un paquet publié sous un nom ne change plus : comparé à la référence (`lieu/reference.mjs`)
+if (!json) { const points = [];
+  if (ref) for (const f of [...Object.keys(paquets(A)), ...Object.keys(paquets(B))]) { const q = git('rev-parse', '-q', '--verify', `${ref}:client/public/zones/${f}`); if (q.status === 0 && q.stdout.trim() !== git('hash-object', `client/public/zones/${f}`).stdout.trim()) points.push(f); }
+  bilan.push(['versions', ref ? { ok: !points.length, points, mesure: points.length ? `même nom que sur ${nomRef}, contenu différent : ${points.length}` : `aucun paquet de ${nomRef} changé sous le même nom`, aide: 'monter `paquet.version` (ou `version` de l\'annexe) dans la fiche, puis rebâtir' } : { ok: null, mesure: `${nomRef} : inconnu ici, rien à comparer`, points: [] }]); }
 
 // 3. les contrôles, chacun dans son processus, trois à la fois
 const taches = [...portes.flatMap(p => [['porte', p.cle], ['trajet', p.cle, 'aller'], ['trajet', p.cle, 'retour']]), ['lieu', A], ['lieu', B]], rendus = [], durees = []; let suivante = 0;
@@ -118,8 +120,8 @@ let casse = false;
 rendus.forEach((q, i) => { const [travail, cle] = taches[i], pre = travail !== 'lieu' && portes.length > 1 ? `[${cle}] ` : ''; if (q.erreur) { casse = true; bilan.push([taches[i].join(' '), { ok: false, mesure: 'l\'outil a échoué', points: [q.erreur], aide: 'pas un défaut du lieu : lire l\'erreur' }]); } else for (const [id, r] of Object.entries(q.r)) bilan.push([pre + id, r]); });
 
 if (json) { await vite.close(); console.log(JSON.stringify(bilan)); process.exit(casse ? 2 : 0); }
-// un défaut que la branche de référence a déjà, sans qu'il empire, ne bloque pas cette livraison
-if (!option('--tout') && bilan.some(([id, r]) => r.ok === false && !['bâti', 'versions'].includes(id)) && git('rev-parse', '-q', '--verify', ref).status === 0) { const la = surRef(ref); if (la) for (const [id, r] of bilan) if (M.dejaLa(r, la[id])) r.deja = true; }
+// un défaut que la référence a déjà, sans qu'il empire, ne bloque pas cette livraison
+if (!option('--tout') && bilan.some(([id, r]) => r.ok === false && !['bâti', 'versions'].includes(id)) && ref) { const la = surRef(ref); if (la) for (const [id, r] of bilan) if (M.dejaLa(r, la[id])) r.deja = true; }
 
 // 4. à la demande, une planche par porte, prise dans un seul navigateur
 if (option('--images')) for (const p of portes) {
@@ -143,10 +145,10 @@ const ligne = (titre, L) => console.log(`       ${titre} : ${L.slice(0, 6).join(
 for (const [id, r] of bilan) {
   const avis = r.avis?.length > 0;
   console.log(`${r.ok === null ? '--  ' : r.ok ? avis ? 'AVIS' : 'OK  ' : r.deja ? 'DÉJÀ' : 'FAIL'} ${id} : ${r.mesure}`);
-  if (r.ok === false) ligne(r.deja ? `déjà sur ${ref}, pas pire` : 'où', r.points);
+  if (r.ok === false) ligne(r.deja ? `déjà sur ${nomRef}, pas pire` : 'où', r.points);
   if (avis) ligne('avis', r.avis);
   if (r.ok === false) console.log(`       à faire : ${r.aide}`);
 }
 const nb = f => bilan.filter(([, r]) => f(r)).length, faux = nb(r => r.ok === false && !r.deja), deja = nb(r => r.deja), avis = nb(r => r.avis?.length);
-console.log(`${faux ? `RACCORD À REPRENDRE : ${faux} contrôle${faux > 1 ? 's' : ''} bloquant${faux > 1 ? 's' : ''}` : 'RACCORD BON'} sur ${bilan.length}, ${deja} déjà là, ${avis} avis`);
+console.log(`${faux ? `RACCORD À REPRENDRE : ${faux} contrôle${faux > 1 ? 's' : ''} bloquant${faux > 1 ? 's' : ''}` : 'RACCORD BON'} sur ${bilan.length}, ${deja} déjà là${deja ? ` sur ${nomRef}` : ''}, ${avis} avis`);
 process.exit(casse ? 2 : faux ? 1 : 0);

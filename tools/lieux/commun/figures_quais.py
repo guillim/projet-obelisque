@@ -8,7 +8,8 @@ import math
 import numpy as np
 
 import figures as FI
-from figures import ASSIS, COUCHEE, bloc, boule, cheveux, femme, homme, jambes_drapees, melange, pan, pate, plis, point, poser, roche, tertre, tourner
+import scans
+from figures import APPUI, ASSIS, COUCHEE, bloc, boule, cheveux, femme, homme, jambes_drapees, melange, pan, pate, plis, point, poser, roche, tertre, tourner
 
 c_ = lambda *q: np.array(q, float)
 
@@ -121,6 +122,63 @@ def lion():
     return melange(pate(L, 0.05, 0.02), pate(M, 0.02, 0.018), chapelet([(-0.55, 0, 0.12), (-0.66, 0.2, 0.05), (-0.42, 0.42, 0.045), (-0.1, 0.44, 0.045), (0.0, 0.43, 0.05)], (0.06, 0.05, 0.04, 0.045, 0.07)), bloc(-0.72, -0.36, 0.58, 0.5, 0.05, 0.004))
 
 
+def _nemes():
+    """Némès de la sphinge, en nappe réglée : des anneaux de la tempe à l'autre par la nuque, un cran tous les 5 cm (réduits d'un bloc, ses plis fondaient)."""
+    H = (0.64, 0.72, 0.80, 0.90, 1.0, 1.12, 1.215, 1.27, 1.32, 1.35, 1.362); lit = lambda z, *q: float(np.interp(z, H, q))
+    def anneau(z, e):
+        """Demi-anneau : bord rentré, bord, devant du pan, côté, nuque."""
+        P = [(lit(z, .56, .53, .48, .45, .45, .48, .50, .47, .42, .38, .34), lit(z, .075, .075, .09, .12, .14, .15, .150, .13, .09, .05, .01)), (lit(z, .645, .61, .57, .53, .515, .525, .535, .50, .44, .39, .345), lit(z, .07, .07, .085, .125, .15, .158, .158, .135, .095, .055, .012)),
+             (lit(z, .645, .625, .60, .56, .52, .50, .505, .47, .42, .375, .34), lit(z, .13, .14, .155, .185, .205, .185, .172, .15, .11, .065, .016)), (lit(z, .60, .59, .57, .52, .47, .45, .455, .43, .39, .36, .335), lit(z, .19, .205, .225, .25, .25, .215, .19, .165, .125, .072, .018)),
+             (lit(z, .50, .49, .46, .41, .38, .37, .37, .36, .35, .345, .33), lit(z, .20, .215, .245, .275, .272, .235, .20, .172, .13, .075, .02)), (lit(z, .40, .36, .30, .27, .27, .26, .26, .27, .29, .31, .325), lit(z, .15, .15, .20, .24, .235, .205, .175, .15, .11, .062, .014)), (lit(z, .36, .24, .17, .16, .18, .19, .19, .21, .25, .29, .32), 0.0)]
+        c = np.array([(.36, 0.0)]); P = np.array(P); d = P - c; d /= np.maximum(np.linalg.norm(d, axis=1), 1e-6)[:, None]; P[1:] += d[1:] * e; f = [(P[i] + P[i + 1]) / 2 + d[i] * 0.012 for i in range(1, 6)]; L = [P[0], P[1]] + [q for i in range(5) for q in (f[i], P[i + 2])]
+        return [(x, y, z) for x, y in L] + [(x, -y, z) for x, y in L[-2::-1]]
+    cran = np.arange(0.64, 1.17, 0.05); Z = [(z + d, e, o) for z in cran for d, e, o in ((0.0, 0.0, 0.3), (0.008, 0.011, 0.9), (0.042, 0.009, 1.0))] + [(z, 0.0, 1.0) for z in (1.215, 1.27, 1.32, 1.35, 1.362)]
+    A = [anneau(z, e) for z, e, _ in Z]; m = len(A[0]); V = np.array(A, float).reshape(-1, 3); O = np.repeat([o for _, _, o in Z], m); T = []
+    for i in range(len(Z) - 1):
+        for j in range(m - 1):
+            if Z[i][0] < 0.735 and 7 < j < m - 9: continue                    # plus bas que l'épaule, seuls les deux pans
+            a, b, c, d = i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j; T += [(a, b, c), (a, c, d)]
+    # calotte au-dessus du bandeau, fermée par devant
+    haut = [i for i, z in enumerate(Z) if z[0] >= 1.215]; av = [.60, .575, .50, .42, .345]; k = len(V); V = np.concatenate([V] + [np.array([(V[i * m][0] * (1 - w) + x * w, y * V[i * m][1], Z[i][0]) for y, w in ((0.55, 0.75), (0.0, 1.0), (-0.55, 0.75))]) for i, x in zip(haut, av)]); O = np.r_[O, np.ones(3 * len(haut))]
+    L = [[i * m, k + 3 * n, k + 3 * n + 1, k + 3 * n + 2, i * m + m - 1] for n, i in enumerate(haut)]
+    for a, b in zip(L, L[1:]):
+        for j in range(4): T += [(a[j], b[j + 1], a[j + 1]), (a[j], b[j], b[j + 1])]
+    return V, np.array(T), O
+
+
+def _sphinge():
+    """Les morceaux de la sphinge : tête (deux fois la nature, corps MakeHuman), némès, corps en pâte ; de Carrare, 1845, d'après cinq vues de la rue."""
+    V, T, O = FI.poser('female', dict(APPUI, tete=(0, 4, 0))); o = O['head'][1]; k = 2.05; g = V[T].mean(1)[:, 2] > o[2] - 0.07; tete = lambda x, y, z: c_(0.42 + x * k, y * k, 0.93 + z * k); Q = (V - o) * k + c_(0.42, 0, 0.93)
+    face = Q[T[g]]; m = face.mean(1); face = T[g][(m[:, 0] > 0.40) & (m[:, 2] < 1.27) & (np.abs(m[:, 1]) < 0.18)]; yeux = melange(*[boule(tete(0.083, 0.031 * s, 0.047), 0.026) for s in (-1, 1)])
+    B = [tete(0.088 * math.cos(a) - 0.002, 0.081 * math.sin(a), 0.128 - 0.016 * (1 - math.cos(a))) for a in np.linspace(-1.7, 1.7, 15)]; bandeau = pate([(a + [0, 0, d], b + [0, 0, d], 0.015, 0.015) for a, b in zip(B, B[1:]) for d in (0, 0.03)], 0.012, 0.01)
+    # cou, poitrine de femme, épaules qui descendent en pattes de lionne, corps couché, croupe et cuisses
+    L = [((0.40, 0, 0.98), (0.40, 0, 0.72), 0.12, 0.14), ((0.40, 0.08, 0.62), (0.40, -0.08, 0.62), 0.165, 0.165), ((0.38, 0, 0.5), (0.36, 0, 0.3), 0.23, 0.24), ((0.3, 0, 0.36), (-0.2, 0, 0.27), 0.23, 0.215), ((-0.2, 0, 0.27), (-0.62, 0, 0.29), 0.215, 0.215)]
+    for s in (-1, 1): L += [((0.40, 0.185 * s, 0.63), (0.37, 0.225 * s, 0.42), 0.105, 0.12), ((0.37, 0.225 * s, 0.42), (0.34, 0.245 * s, 0.2), 0.12, 0.105), ((0.30, 0.27 * s, 0.14), (0.74, 0.22 * s, 0.13), 0.095, 0.08), ((-0.62, 0.15 * s, 0.27), (-0.42, 0.22 * s, 0.24), 0.175, 0.165), ((-0.36, 0.26 * s, 0.17), (-0.24, 0.29 * s, 0.14), 0.12, 0.09)]
+    M = [pate(L, 0.075, 0.018), chapelet([(-0.84, 0.05, 0.22), (-0.82, -0.2, 0.1), (-0.6, -0.36, 0.09), (-0.44, -0.4, 0.16), (-0.42, -0.37, 0.27)], (0.05, 0.042, 0.036, 0.036, 0.045), 0.03, 0.013)]
+    for s in (-1, 1):
+        M.append(pate([((0.48, 0.115 * s, 0.60), (0.575, 0.122 * s, 0.568), 0.115, 0.103), ((0.685, 0.13 * s, 0.566), (0.69, 0.13 * s, 0.566), 0.013, 0.013)], 0.03, 0.013))
+        M.append(pate([((0.72, 0.22 * s, 0.12), (0.79, 0.22 * s, 0.105), 0.075, 0.07)] + [((0.77, (0.22 + 0.043 * i) * s, 0.115), (0.862, (0.22 + 0.046 * i) * s, 0.092), 0.036, 0.034) for i in (-1.5, -0.5, 0.5, 1.5)], 0.016, 0.011))
+        M.append(pate([((-0.5, 0.33 * s, 0.1), (-0.14, 0.335 * s, 0.095), 0.055, 0.052)] + [((-0.13, (0.335 + 0.034 * i) * s, 0.1), (-0.06, (0.335 + 0.036 * i) * s, 0.082), 0.03, 0.028) for i in (-1, 0, 1)], 0.02, 0.011))
+    f = lambda a, r, z: c_(0.41 + 0.17 * r * math.cos(a), 0.19 * r * math.sin(a), z - 0.08 * math.cos(a)); K = np.linspace(-1.1, 1.1, 13); collier = pate([(f(a, 1.0, 0.81), f(b, 1.0, 0.81), 0.024, 0.024) for a, b in zip(K, K[1:])] + [(f(a, 1.08, 0.77),) * 2 + (0.024, 0.024) for a in np.linspace(-0.9, 0.9, 7)], 0.012, 0.01)
+    return dict(face=(Q, face), yeux=yeux, bandeau=bandeau, collier=collier, corps=melange(*M)), _nemes()
+
+
+# triangles gardés de près, morceau par morceau : le visage d'abord
+SPHINGE = dict(face=950, yeux=32, bandeau=90, collier=130, corps=900)
+
+
+def fabriquer_sphinge():
+    """Écrit figures/sphinge.json : de près, les morceaux réduits à part et le némès réglé ; de loin, l'ensemble réduit d'un coup."""
+    P, (nv, nt, no) = _sphinge(); brut = melange(*P.values(), (nv, nt)); S, NS = scans.semer(*brut, 200000, scans.normales(*brut)); NS /= np.maximum(np.linalg.norm(NS, axis=1), 1e-9)[:, None]; N1 = []
+    for n, (V, T) in P.items():
+        V, T = scans.nettoyer(V, T); C = V[T].mean(1); N = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); N /= np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None]
+        V, T = scans.nettoyer(V, T[scans.occlusion(C + N * 0.004, N, S) > 0.012])
+        V, T = scans.reduire(V, T, SPHINGE[n], (0.0, 1.0)); a, o = scans.habiller(V, T, S, NS); N1.append((V, a, np.clip(o * 1.15, 0, 1), T))
+    N1.append((nv, scans.normales(nv, nt), no * (0.55 + 0.45 * scans.occlusion(nv, scans.normales(nv, nt), S)), nt)); j, k = [[], [], [], []], 0
+    for V, a, o, T in N1: [l.append(x) for l, x in zip(j, (V, a, o, T + k))]; k += len(V)
+    pres = [np.concatenate(x) for x in j]; V, T = scans.reduire(*scans.grille(*scans.nettoyer(*brut), 14000), 700, (0.5, 4)); loin = (V, *scans.habiller(V, T, S, NS), T); scans.ecrire('sphinge', [pres, loin], len(brut[1])); print('sphinge', [len(x[3]) for x in N1], len(T))
+
+
 UN = (2700, 260)
 QUAIS = {'abondance': (abondance, 3.3, UN), 'industrie': (industrie, 3.3, UN), 'seine': (seine, 3.6, (900, 210)), 'ville-de-paris': (ville_de_paris, 3.4, (900, 210)), 'flore': (flore, 3.3, (2600, 420)), 'france': (france, 4.2, (1200, 260)), 'science': (science, 2.4, (900, 180)),
          'agriculture': (agriculture, 2.6, (900, 180)), 'genie': (genie, 5.4, (1800, 340)), 'lion': (lion, 1.75, (1100, 220))}
@@ -128,7 +186,8 @@ QUAIS = {'abondance': (abondance, 3.3, UN), 'industrie': (industrie, 3.3, UN), '
 if __name__ == '__main__':
     import sys
     from multiprocessing import Pool
-    FI.STATUES.update(QUAIS); a = sys.argv[1:]; sortie = a[a.index('--planche') + 1] if '--planche' in a else None; noms = [n for n in a if n in QUAIS] or list(QUAIS)
+    FI.STATUES.update(QUAIS); a = sys.argv[1:]; sortie = a[a.index('--planche') + 1] if '--planche' in a else None; noms = [n for n in a if n in QUAIS] or ([] if 'sphinge' in a else list(QUAIS))
     if '--voir' not in a:
+        if 'sphinge' in a or not a: fabriquer_sphinge()
         with Pool(3) as p: p.map(FI.fabriquer, noms, 1)
     if sortie: FI.planche(noms, sortie)

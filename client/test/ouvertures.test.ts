@@ -39,8 +39,8 @@ function drive(dx: number, dy: number, face: number, t: number): { nose: number;
 }
 
 describe('ouvertures fermées (T33a)', () => {
-  it('vingt-deux volumes fixes et dix lisses, dans les quatre ouvertures et les deux sorties est (T501), loin des files, des zones de promenade et des points de jeu', () => {
-    expect(CLOSURE_BOXES.length).toBe(22); expect(closures().length).toBe(32);
+  it('vingt-quatre volumes fixes et dix lisses, dans les quatre ouvertures et les deux sorties est (T501), loin des files, des zones de promenade et des points de jeu', () => {
+    expect(CLOSURE_BOXES.length).toBe(24); expect(closures().length).toBe(34);
     const pts: [number, number][] = [...CAR_SPAWNS.map(c => [c[0], c[1]] as [number, number]), ...Array.from({ length: 18 }, (_, i) => spawnPoint(i).slice(0, 2) as [number, number]), ...COINS, ...BALLOON_SPOTS];
     for (const s of closures()) {
       if (s.kind !== 'box') throw new Error('boîte attendue');

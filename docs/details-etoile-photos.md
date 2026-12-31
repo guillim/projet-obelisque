@@ -36,6 +36,8 @@ Les repères de `rondpoint`, `elysees`, `georgev` et `etoile` ont été dessiné
 - **Jeu** (T632) : cube crème de cinq travées, balustrade et toit bas de zinc, seul sur un dallage nu, haie et grille.
 - **Correction** : d'abord les arbres et l'esplanade plantée ; puis le comble d'ardoise haut à lucarnes, la teinte gris-beige, la façade plus longue. **Gros.** Pilastres et frontons : trop loin pour juger [S].
 
+- **T702 (29 déc.), photos de face [V]** : un front de 20 m a **sept travées, en 2 + 3 + 2**, un front de 40 m en a quatorze ; ni cinq ni neuf. Les pilastres cannelés ne passent qu'entre les groupes et aux angles. Rez-de-chaussée à refends et arcades en plein cintre ; balcon de pierre sur consoles au groupe du milieu ; frontons triangulaires à l'étage noble ; balustrade basse à dés et vases ; une lucarne de pierre par travée. Flancs en 1 + 3 + 1. Deux paires des quatorze emprises du relevé se touchent : douze hôtels. Sources : Panoramax, vues des 27 juin 2020 et 15 janvier 2025 (Licence Ouverte 2.0) et du 17 juillet 2025 (CC BY-SA 4.0), regardées seulement, rien n'en est repris dans le jeu.
+
 ## 4. Angle George-V
 
 - **Brasserie [V]** (Le Fouquet's ; à 27 m et 41 m) : immeuble haussmannien crème de six niveaux, à pan coupé ; un petit store rouge à chaque fenêtre des étages ; en bas un grand auvent rouge qui tourne l'angle, lettres dorées ; terrasse à nappes blanches close de jardinières. **Jeu** (T624) : auvent, lettres d'or et tables justes ; pas de stores aux étages ; angle en pavillon bas à toit d'ardoise. **Correction** : stores aux étages, angle de pleine hauteur, nappes blanches, jardinières. **Petit.**
@@ -45,7 +47,7 @@ Les repères de `rondpoint`, `elysees`, `georgev` et `etoile` ont été dessiné
 
 - **Bassins [V]** (deux dates) : sur chaque bassin, un faisceau de fins mâts, plus haut que les lampadaires voisins ; aucune gerbe blanche visible. **Jeu** (T630) : grandes gerbes blanches. **Correction** : mâts fins, eau discrète. Rotation et ruissellement [S]. **Moyen.**
 - **Sol et arbres [V]** : au bord de l'avenue, les arbres sont taillés en bloc carré ; dessous, un sol sablé beige et une allée de dalles grises. **Jeu** : pelouse vert vif partout, arbres en boule. **Correction** : sol sablé sous les arbres, pelouse seulement plus loin [S]. **Moyen.**
-- **Théâtre : aucune photo utilisable** (caché par les arbres à 95 m, aucune vue plus proche). Rotonde du jeu non comparée.
+- **Théâtre, aile ouest [V]** (T701, une photo Panoramax, angle sud-ouest) : enduit crème, socle, deux niveaux de fenêtres droites tous les 3,2 m environ, encadrement blanc mouluré et appui, petite corniche sur deux consoles au-dessus de celles du rez-de-chaussée, chaînes blanches aux angles. **Jeu** : refait ainsi. Rotonde et entrée sans photo : cadres des baies cintrées par estimation [S].
 
 ## 6. Avenue Foch
 

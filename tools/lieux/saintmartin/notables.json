@@ -1,0 +1,268 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md). Œuvres non candidates, à ne pas dessiner : mosaïques de rue d'Invader (auteur vivant), OSM vers (2154;1456) et (2338;1487).",
+ "liste": [
+  {
+   "osm": "w63195971",
+   "nom": "Théâtre de la Porte-Saint-Martin",
+   "x": 2197,
+   "y": 1508,
+   "rang": 1,
+   "etat": "à faire",
+   "traits": [
+    "façade de pierre beige à hautes baies en plein cintre",
+    "figures sculptées entre les baies",
+    "lettres rouges et affiches bleues au-dessus de l'entrée (photo prise entre les deux théâtres : à départager)"
+   ],
+   "sources": [
+    "OpenStreetMap",
+    "Panoramax (CC-BY-SA-4.0), 19 févr. 2025"
+   ],
+   "tache": "T805",
+   "cout": "façade propre dans l'atlas et quelques pièces en volume : non chiffré"
+  },
+  {
+   "osm": "w63201528",
+   "nom": "Théâtre de la Renaissance",
+   "x": 2158,
+   "y": 1492,
+   "rang": 1,
+   "etat": "à faire",
+   "traits": [
+    "voisin immédiat du Théâtre de la Porte-Saint-Martin, côté nord",
+    "façade de pierre sur une soixantaine de mètres (emprise OSM)",
+    "auvent et entrée de salle au rez-de-chaussée (non identifiés sur les photos)"
+   ],
+   "sources": [
+    "OpenStreetMap",
+    "Panoramax (CC-BY-SA-4.0), 19 févr. 2025"
+   ],
+   "tache": "T805",
+   "cout": "façade propre dans l'atlas et quelques pièces en volume : non chiffré"
+  },
+  {
+   "osm": "r3178897",
+   "nom": "Porte Saint-Martin",
+   "x": 2102,
+   "y": 1470,
+   "rang": 1,
+   "etat": "rien de particulier",
+   "traits": [
+    "arc de triomphe de 1674, derrière la porte de départ",
+    "hors de ce lieu : avant la porte (x 2102)",
+    "à dessiner par `saintdenis`"
+   ],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "devant la porte d'entrée : porté par le lieu voisin `saintdenis`"
+  },
+  {
+   "osm": "w56347022",
+   "nom": "Le République",
+   "x": 2582,
+   "y": 1535,
+   "rang": 2,
+   "etat": "rien de particulier",
+   "traits": [
+    "théâtre au-delà de la porte de fin",
+    "hors de ce lieu (x 2582)",
+    "à dessiner par `republique`"
+   ],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "au-delà de la porte de fin : porté par le lieu voisin `republique`"
+  },
+  {
+   "osm": "n3920636763",
+   "nom": "Théâtre B0",
+   "x": 2423,
+   "y": 1502,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "petite salle en rez-de-chaussée d'immeuble",
+    "enseigne au-dessus de la porte (non identifiée sur les photos)",
+    "relevé par OSM, façade étroite"
+   ],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "tache": "T805",
+   "cout": "enseigne et auvent sur la façade : non chiffré"
+  },
+  {
+   "osm": "n5022633096",
+   "nom": "Comédie Saint-Martin",
+   "x": 2307,
+   "y": 1471,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "petite salle en rez-de-chaussée d'immeuble",
+    "enseigne au-dessus de la porte (non identifiée sur les photos)",
+    "relevé par OSM, façade étroite"
+   ],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "tache": "T805",
+   "cout": "enseigne et auvent sur la façade : non chiffré"
+  },
+  {
+   "osm": "w78548956",
+   "nom": "Buste du Baron Taylor",
+   "x": 2441,
+   "y": 1544,
+   "rang": 2,
+   "etat": "à faire",
+   "traits": [
+    "buste sur un socle-fontaine, sur l'esplanade nord",
+    "petit monument de pierre",
+    "auteur du buste : Tony-Noël, mort en 1909 (à vérifier avant de modeler)"
+   ],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "tache": "T805",
+   "cout": "un buste et un socle en volume : environ un millier de triangles, non mesuré"
+  },
+  {
+   "osm": "w78548940",
+   "nom": "Buste de Johann Strauss",
+   "x": 2405,
+   "y": 1539,
+   "rang": 2,
+   "etat": "pas visible",
+   "traits": [
+    "buste sur socle, sur l'esplanade nord",
+    "auteur et date non vérifiés",
+    "œuvre peut-être protégée : à ne pas modeler sans accord"
+   ],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "droits non vérifiés : non dessiné en attendant le propriétaire"
+  },
+  {
+   "osm": "w63201446",
+   "nom": "hôtel, 40 Rue René Boulanger",
+   "x": 2480,
+   "y": 1606,
+   "rang": 2,
+   "etat": "rien de particulier",
+   "traits": [
+    "hôtel en façade d'immeuble courant",
+    "sur la rue René-Boulanger, au-delà de l'aire utile",
+    "pas de trait distinctif relevé"
+   ],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "immeuble courant, sur une amorce"
+  },
+  {
+   "osm": "w63202689",
+   "nom": "Hôtel de Rosambo",
+   "x": 2315,
+   "y": 1562,
+   "rang": 2,
+   "etat": "pas visible",
+   "traits": [
+    "hôtel classé côté rue René-Boulanger",
+    "façade non vue sur les photos",
+    "à 9 m de l'aire"
+   ],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "en retrait de l'aire, non vu"
+  },
+  {
+   "osm": "w63195535",
+   "nom": "Hôtel de Sechtré",
+   "x": 2290,
+   "y": 1576,
+   "rang": 2,
+   "etat": "pas visible",
+   "traits": [
+    "hôtel classé côté rue René-Boulanger",
+    "façade non vue sur les photos",
+    "à 27 m de l'aire"
+   ],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "en retrait de l'aire, non vu"
+  },
+  {
+   "osm": "w63202943",
+   "nom": "Centre Jean Verdier",
+   "x": 2383,
+   "y": 1643,
+   "rang": 2,
+   "etat": "pas visible",
+   "traits": [
+    "centre culturel et bibliothèque",
+    "à 54 m de l'aire",
+    "non vu sur les photos"
+   ],
+   "sources": [
+    "OpenStreetMap"
+   ],
+   "raison": "trop loin de l'aire"
+  },
+  {
+   "osm": "n706744257",
+   "nom": "hôtel",
+   "x": 2545,
+   "y": 1573,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "raison": "immeuble courant",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ]
+  },
+  {
+   "osm": "w63196115",
+   "nom": "hôtel",
+   "x": 2155,
+   "y": 1517,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "raison": "immeuble courant",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ]
+  },
+  {
+   "osm": "w63201739",
+   "nom": "hôtel",
+   "x": 2416,
+   "y": 1581,
+   "rang": 3,
+   "etat": "rien de particulier",
+   "raison": "immeuble courant",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ]
+  },
+  {
+   "osm": "w63200578",
+   "nom": "hôtel",
+   "x": 2226,
+   "y": 1525,
+   "rang": 3,
+   "etat": "pas visible",
+   "raison": "non visible de l'aire",
+   "traits": [],
+   "sources": [
+    "OpenStreetMap"
+   ]
+  }
+ ]
+}

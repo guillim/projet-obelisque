@@ -2,7 +2,7 @@
   "//": "Brouillon de lieu.py --nouveau : `aire`, `voile`, `coiffes`, `ecran` sont réécrits à chaque construction, sauf ceux que nomme `style.main`.",
   "rang": 7,
   "paquet": {
-    "version": 12,
+    "version": 15,
     "constructeur": "champs",
     "releve": {
       "bbox": [
@@ -34,6 +34,35 @@
         85,
         2
       ],
+      "caches": {
+        "creux": [
+          "loin-",
+          "porte-",
+          "champs-palais-ouest",
+          "champs-palais-fin"
+        ],
+        "vus_de": [
+          "rondpoint",
+          "elysees"
+        ],
+        "epreuve": [
+          80000,
+          5,
+          8
+        ],
+        "dessin": {
+          "SEUIL": 1
+        },
+        "fines": 0.25,
+        "tenus": [
+          [
+            -670,
+            -170,
+            -660,
+            -142
+          ]
+        ]
+      },
       "pages_utiles": [
         4,
         8

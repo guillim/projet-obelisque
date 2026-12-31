@@ -2,7 +2,7 @@
   "//": "Boulevard Malesherbes, de la Madeleine à Saint-Augustin (T583, docs/details-malesherbes.md). Dessiné dans son repère : origine au débouché, y vers Saint-Augustin (cap 140,73°), x vers le nord-est ; les cotes de `style` y sont.",
   "rang": 26,
   "paquet": {
-    "version": 12,
+    "version": 15,
     "constructeur": "boutiques_malesherbes",
     "releve": {
       "bbox": [
@@ -1304,9 +1304,40 @@
       ],
       "mure": 1.0,
       "sieges": true
+    },
+    "pres": [
+      {
+        "cle": "paulino",
+        "metier": "boulangerie",
+        "version": 1,
+        "x": -445.822,
+        "y": 801.254,
+        "nx": 0.632976,
+        "ny": 0.774172,
+        "demi": 5.5,
+        "haut": 3.9
+      }
+    ],
+    "pres_coupe": {
+      "entiers": [
+        "malesherbes-boutiques-ombre",
+        "malesherbes-boutiques-verre",
+        "malesherbes-mobilier3"
+      ],
+      "tailles": [],
+      "fonds": [
+        "malesherbes-sol"
+      ],
+      "cede": [
+        "eglise",
+        "monuments"
+      ]
     }
   },
   "catalogue": {
+    "solidesVoisins": [
+      {"x": -440.7, "y": 835.7, "hw": 0.3, "hh": 0.3, "z": 3, "ca": 0.9694, "sa": 0.2453}
+    ],
     "octetsMax": 2097152,
     "fermeture": "barriere",
     "porte": -2,

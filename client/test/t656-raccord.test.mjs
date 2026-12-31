@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { charger } from './lieu/index.mjs';
+import { sol } from './lieu/raccord.mjs';
 
 const texte = f => fs.readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
 const fiche = n => JSON.parse(texte(`tools/lieux/${n}/fiche.json`));
@@ -17,6 +18,11 @@ const sommets = (P, garde) => { const V = []; for (const m of P.mailles) { if (m
 const noms = P => P.mailles.map(m => m.nom);
 
 describe('T656 : raccord de maubeuge4 à maubeuge3', () => {
+  it('B1047 : au-delà de la porte, la chaussée garde l’ombre de l’immeuble que `maubeuge3` dessine', () => {
+    // l'immeuble de l'ouest est chez le voisin : sans `ombre_voisin`, une bande de soleil barrait la rue (ombre 0 à 10 sur 255 de 7 à 11 m)
+    const jeu = (x, y) => [OX + x * c - y * s, OY + x * s + y * c], ombre = (x, y) => sol(M4.paquet, ['maubeuge4-sol'], ...jeu(x, y)).ombre;
+    for (const x of [-3, 0, 3, 6]) for (let y = 7; y <= 13; y++) expect(Math.abs(ombre(x, y) - ombre(x, 24)), `${x} ; ${y}`).toBeLessThanOrEqual(10);
+  });
   it('chaque paquet dessine sa barrière et la vue lointaine de l’autre, que le catalogue nomme', () => {
     const loin = noms(M3.paquet).filter(n => n.startsWith('loin-maubeuge4-')), repli = noms(M4.paquet).filter(n => n.startsWith('repli-'));
     expect(noms(M3.paquet)).toContain('porte-maubeuge4'); expect(noms(M4.paquet)).toContain('porte');

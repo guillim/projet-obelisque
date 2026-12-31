@@ -1,7 +1,7 @@
 // Crochets de test (window.__game) et lancement.
 import { avecTrame, etatDevant, inscrire } from '../decor/devant';
 import { elephantsEtat } from './elephants';
-import { attenteZones, etatZones, placeLoin, zoneVeille, paquetsArrives } from './zones';
+import { attenteZones, etatZones, placeLoin, presZones, zoneVeille, paquetsArrives } from './zones';
 import { ecranZones } from '../zones/zones';
 import { inscrits } from './place-loin';
 import { VUE } from '../zones/recul';
@@ -43,6 +43,8 @@ import { annonces, durees, essai, rallonge } from './chargement';
 import { advance, begin, calibFait, chauffe, chauffer, departs, frame, monte, monteFini, pret, setAcc, shadowsOn, setHdSansGarde, setGardeOn, forcerFinesse } from './boucle';
 import { started, nearCar, setNowMs, nowMs, setCamH, setShake, shake, setFootYaw, setStarted } from './etat';
 import { remotes, syncNet } from './reseau';
+import { epingle } from '@shared/comportements/caracteres/postes';
+import { caracteres } from './caracteres';
 import { concertClock, someoneNear, promote } from './foule';
 
 let testClock: number | null = null;
@@ -113,7 +115,7 @@ if (TEST || BOUCLE) {
     send: netSend,
     acts,
     pedAct,
-    minds,
+    minds, caracteres,
     crowd: (n?: number) => { if (n !== undefined) { setCrowdShown(n); setPedVus(n); } return crowdShown; },
     A_PUNCH,
     A_TAKE,
@@ -134,6 +136,8 @@ if (TEST || BOUCLE) {
     // T190 : état des zones au-delà de la place (cycle, mesures du dernier chargement), ce qui les retient, veille
     zones: () => ({ zones: etatZones(), attente: attenteZones(), paquets: paquetsArrives(), veille: zoneVeille(), lisses: Array.from(GATE_LIFT), recul: VUE.recul, loin: inscrits() }),
     placeLoin,
+    // T736 : `presZones(false)` retire les devantures en haute définition sans les rendre ; leur état : `zones().zones[k].pres`
+    presZones,
     ecranZones,
     // Concert (T24) : foule, places de réserve (spectateur porté, -1), sortie forcée d'un spectateur, spectateurs affichés (garde-fou)
     concertCrowd: crowd,
@@ -156,7 +160,7 @@ if (TEST || BOUCLE) {
     SLOT_SPEC,
     devant: etatDevant,
     saut: etatSaut,
-    npcCalm: (on: boolean) => { for (const m of minds) { m.calm = on; if (on) Object.assign(m, { mode: 0, act: 0, cd: 0 }); } },
+    npcCalm: (on: boolean) => { for (let i = 0; i < minds.length; i++) { const m = minds[i]; m.calm = on || epingle(i); if (on) Object.assign(m, { mode: 0, act: 0, cd: 0 }); } },
     camera,
   };
   // crochets des actions (jeu/actions/) : un nom déjà pris ici fait échouer le chargement

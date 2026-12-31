@@ -23,9 +23,12 @@ export interface Entree {
   /** La porte par où mon joueur entrerait dans la zone d'où il est (la sienne, ou celle de sa voisine s'il est au-delà, ou un lien). */ lien?: Passage;
   /** Mon joueur est dans cette zone, ou n'y est pas (la profondeur derrière la porte ne le dit plus : il peut être dans la suivante). */ ici?: boolean;
   /** Zone qui ne touche pas celle où est mon joueur : elle ne s'approche pas d'ici. */ hors?: boolean;
+  /** B882 : avec `ceder`, une barrière fermée attend cette place à deux pas : la zone la rend même si sa règle d'approche joue encore. */ presse?: boolean;
   /** T481 : voulue d'emblée (le joueur va y être posé) : la règle d'approche joue où qu'il soit. */ vise?: boolean;
   /** T499 : rien ne cache la porte (chaîne sans murs) : la voisine prend la place de son image de loin (LARGE m), pas à PRES m, en pleine vue. */ large?: boolean;
   /** Le chemin du retour : la zone s'ouvre quel que soit le nombre d'échecs, sans attendre REPRISE. */ retour?: boolean;
+  /** T737b : gardée, mais montée avec un autre déblai que celui qu'il lui faut : elle se referme et se recharge, même avec mon joueur dedans (il est dans la cabine, écran noir). */ refaire?: boolean;
+  /** T735 : gardée pour la course, qui l'attend pour partir : après un échec, nouvel essai au bout d'INSISTE s. */ insiste?: boolean;
   /** T651 : distance d'approche propre à ce passage (m), à la place de PRES et de LARGE : le `retourA` du lieu où est mon joueur, pour sa parente. */ pres?: number;
   /** T625 : mon joueur conduit une voiture (un lieu `pietons` d'une chaîne, derrière des murs, ne charge pas à son seul passage). */ roule?: boolean;
 }
@@ -42,8 +45,8 @@ export function droits(o: { enLigne: boolean; serveurZones: boolean; ailleurs: b
   vers.peutCharger = !doitFermer && o.attente === ''; vers.doitFermer = doitFermer; vers.raison = sourd ? 'serveur sans zones' : o.attente;
   return vers;
 }
-/** Distance de la porte au bord de la place, le long de la sortie (1,7 m rue Royale). */
-export const bordPlace = (z: ZoneCat): number => (z.nx ? PLACE.halfW : PLACE.halfH) - Math.abs(z.x * z.nx + z.y * z.ny);
+/** Distance de la porte au bord de la place, le long de la sortie (1,7 m rue Royale ; 0 pour une zone autonome hors de la place). */
+export const bordPlace = (z: ZoneCat): number => Math.max(0, (z.nx ? PLACE.halfW : PLACE.halfH) - Math.abs(z.x * z.nx + z.y * z.ny));
 export const REGLES = {
   /** Charge à moins de PRES m de la porte… */ PRES: 60, /** T499 : …de LARGE dans une chaîne sans murs (10 m sous FERME_D : rien ne clignote). */ LARGE: 140,
   /** T582 : un carrefour charge toutes ses voisines à moins de CARREFOUR m d'une de ses portes, et les garde jusqu'à LOIN_M. */ CARREFOUR: 90,
@@ -57,7 +60,7 @@ export const REGLES = {
   /** Ligne de veille : à VEILLE m au-delà de la porte on est « dedans » ; on en ressort à VEILLE - MARGE. */ VEILLE: 30, MARGE: 2.5,
   /** Signe à la porte d'une zone retenue : SIGNE_S s au plus, puis lisse immobile (un téléphone qui reste à la finesse minimale n'ouvrira pas). */ SIGNE_S: 20,
   /** Après un échec, nouvel essai au bout de REESSAI s ; à ECHECS échecs de suite, un seul essai toutes les REESSAI + REPRISE s (T441 :
-   *  la porte ne se ferme jamais pour de bon). */ REESSAI: 30, ECHECS: 3, REPRISE: 120,
+   *  la porte ne se ferme jamais pour de bon). */ REESSAI: 30, ECHECS: 3, REPRISE: 120, /** T735 */ INSISTE: 4,
   /** T441 : un chargement échoue après ARRET s sans rien recevoir ni décoder, ou LONG s en tout, comptées en temps de jeu : la page en
    *  arrière-plan ne compte pas. */ ARRET: 20, LONG: 120,
   /** T600 : le paquet du lieu reçu, ses annexes ont encore ANNEXE s (de jeu) ; au-delà il s'ouvre sans elles. */ ANNEXE: 8,
@@ -84,12 +87,13 @@ export function approche(zone: ZoneCat, e: Entree): boolean {
   // T626 : seulement derrière des murs. Dans une chaîne sans murs (`large` : le Louvre), le voisin remplace son image en pleine vue : il se
   // charge à LARGE qu'on conduise ou non (sans cela la cour Carrée n'était demandée qu'à 45,5 m de sa porte à 8 m/s, au lieu de 139,8).
   const d = distancePorte(z, e.x, e.y), vite = hypot(e.vx, e.vy);
-  if (d < (e.pres ?? (e.large ? REGLES.LARGE : REGLES.PRES)) && !(e.roule && e.lien && !e.large && zone.pietons && vite > REGLES.VITE)) return true;
+  if (d < (e.pres ?? (e.large ? REGLES.LARGE : REGLES.PRES)) && !(e.roule && e.lien && !e.large && (zone.pietons || zone.aCote) && vite > REGLES.VITE)) return true;
   if (d >= REGLES.PORTEE) return false;
   const v = ((z.x - e.x) * e.vx + (z.y - e.y) * e.vy) / d;   // vitesse de rapprochement
-  if (v > 0 && d < v * REGLES.TEMPS) return true;
-  // pas vers un jardin où l'on n'entre pas en voiture
-  return vite > REGLES.VITE && !zone.pietons && chemin(z, e.x, e.y, e.vx, e.vy) < vite * REGLES.TEMPS_V;
+  // une porte sur le côté (`aCote`) n'est jamais sur ma route avant le dernier virage : on la demande de plus loin à qui s'en rapproche en voiture
+  if (v > 0 && d < v * (e.roule && zone.aCote ? REGLES.TEMPS_V : REGLES.TEMPS)) return true;
+  // pas vers un jardin où l'on n'entre pas en voiture, ni vers une porte sur le côté (règle d'au-dessus)
+  return vite > REGLES.VITE && !zone.pietons && !zone.aCote && chemin(z, e.x, e.y, e.vx, e.vy) < vite * REGLES.TEMPS_V;
 }
 
 /** T196 : la zone est voulue (la règle d'approche joue) mais retenue par une garde qui peut se lever d'elle-même (finesse au
@@ -101,6 +105,7 @@ export const retenue = (c: Cycle, z: ZoneCat, e: Entree): boolean => c.etat === 
 export function avancer(c: Cycle, z: ZoneCat, e: Entree): Ordre {
   const va = (etat: Etat, o: Ordre): Ordre => { c.etat = etat; c.depuis = e.t; c.loin = -1; return o; };
   const p = profondeur(z, e.x, e.y), horsPlace = e.ici ?? p > bordPlace(z);
+  if (e.refaire && (c.etat === 'chantier' || c.etat === 'ouverte' || c.etat === 'dedans')) return va('repos', 'liberer');
   switch (c.etat) {
     case 'repos':
       if (c.echecs >= REGLES.ECHECS && !e.retour && e.t - c.depuis >= REGLES.REPRISE) c.echecs = REGLES.ECHECS - 1;
@@ -120,7 +125,7 @@ export function avancer(c: Cycle, z: ZoneCat, e: Entree): Ordre {
       // T195 : fermeture immédiate, sans attendre les lisses (une voiture automatique les tient levées la moitié du temps) : l'aire,
       // les solides et les maillages partent dans le pas ; les lisses redescendent ensuite d'elles-mêmes, comme derrière une voiture.
       if (e.doitFermer) return va('repos', 'liberer');
-      if (e.ceder && !e.occupee && !approche(z, e)) return va('repos', 'liberer');
+      if (e.ceder && !e.occupee && (e.presse || !approche(z, e))) return va('repos', 'liberer');
       if (e.occupee || distancePorte(e.lien ?? z, e.x, e.y) <= REGLES.FERME_D || approche(z, e)) c.loin = -1;
       else { if (c.loin < 0) c.loin = e.t; if (e.t - c.loin >= REGLES.FERME_S) return va('repos', 'liberer'); }
       return 'rien';
@@ -128,6 +133,6 @@ export function avancer(c: Cycle, z: ZoneCat, e: Entree): Ordre {
     case 'dedans':
       return p < REGLES.VEILLE - REGLES.MARGE || e.ici === false ? va('ouverte', 'reveil') : 'rien';
     case 'echec':
-      return e.t - c.depuis >= REGLES.REESSAI ? va('repos', 'rien') : 'rien';
+      return e.t - c.depuis >= (e.insiste ? REGLES.INSISTE : REGLES.REESSAI) ? va('repos', 'rien') : 'rien';
   }
 }

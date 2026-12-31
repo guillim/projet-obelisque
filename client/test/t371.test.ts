@@ -6,7 +6,7 @@ import { makeCrowd } from '@shared/concert';
 import { addAmbient } from '@shared/ambiance';
 import { makeProps } from '@shared/world';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { fichierPaquet } from './paquet-commite';
 import { buildConcertView, type ConcertView } from '../src/concert';
 import { FIN_LOD } from '../src/foule-fin-data';

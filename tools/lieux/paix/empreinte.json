@@ -1,0 +1,80 @@
+{
+ "paquet": {
+  "version": 3,
+  "constructeur": "brouillon",
+  "releve": {
+   "bbox": [
+    2.3296,
+    48.8678,
+    2.3316,
+    48.8693
+   ],
+   "cadre": [
+    440,
+    515,
+    550,
+    665
+   ],
+   "opencities": true
+  },
+  "style": {
+   "genre": "rue",
+   "gorge": 10.5,
+   "hauteur": 20.0,
+   "maisons": true,
+   "repere": [
+    465.0,
+    555.0,
+    82.13
+   ],
+   "cadre": [
+    -48,
+    48,
+    -8,
+    104
+   ],
+   "barriere": [
+    -12.2,
+    10.2
+   ],
+   "etages_max": 7,
+   "barrieres_basses": true,
+   "terrasses": 0,
+   "main": [],
+   "aire": [
+    [
+     -12.2,
+     -3,
+     10.1,
+     100
+    ]
+   ],
+   "facades_propres": {
+    "front": [
+     -12.4,
+     68.5
+    ]
+   },
+   "garees": true,
+   "garees_plus": [
+    [
+     5.1,
+     9
+    ],
+    [
+     -7.1,
+     14
+    ],
+    [
+     5.1,
+     37
+    ]
+   ],
+   "sol": [
+    1024,
+    1024
+   ]
+  }
+ },
+ "sha256": "22ec91c61133edd2daedd32cfd8f2d1589838f8e588dcb5eea642ab7363945c0"
+}

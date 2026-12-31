@@ -182,14 +182,14 @@ function formesFixes(): Forme[] {
   fixes.push(forme(SINGER.x, SINGER.y, 0.3, 0.3, 0.3, STAGE.z + 1.8, 'non'), forme(MIC.x, MIC.y, 0.14, 0.14, 0.14, STAGE.z + 1.5, 'non'));
   return fixes;
 }
-/** T301 : le dessus d'un banc est son assise, devant le dossier ; un long banc double en a deux, dos à dos. */
+/** T301 : le dessus d'un banc est son assise, devant le dossier (au milieu d'un banc de pierre, qui n'en a pas) ; un long banc double en a deux, dos à dos. */
 function assises(o: (typeof STATICS)[number], a: Assise, haut: number): Forme[] {
   const cotes: [number, number][] = a.double ? [[1, 0], [-1, 0]] : [a.avant];
   return cotes.map(([ax, ay]) => {
     const f = deStatic(o, haut, 'dessus');
     if (a.double) { f.x += ax * 0.36; f.hw = f.pw = 0.22; }
-    else { f.x += ax * 0.06; f.y += ay * 0.06; if (Math.abs(ax) > Math.abs(ay)) f.hw = f.pw = 0.24; else f.hh = f.ph = 0.24; }
-    f.dos = [ax, ay];
+    else { if (!a.sansDos) { f.x += ax * 0.06; f.y += ay * 0.06; } if (Math.abs(ax) > Math.abs(ay)) f.hw = f.pw = 0.24; else f.hh = f.ph = 0.24; }
+    if (!a.sansDos) f.dos = [ax, ay];
     return f;
   });
 }

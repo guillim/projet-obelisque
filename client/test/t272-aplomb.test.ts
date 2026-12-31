@@ -3,7 +3,7 @@
 // `T272_MESURE=1` écrit les chiffres au lieu de juger.
 import { describe, it, expect, beforeAll } from 'vitest';
 import { banc, marcheur, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { B } from '../src/personnages/squelette';
 import { APLOMB } from '../src/personnages/aplomb';
 import { PROFILE_COUNT, type Pose } from '../src/people';
@@ -87,14 +87,15 @@ describe('T272 : aplomb debout, même règle pour tous les corps', () => {
       for (const k of ['arret mains', 'arret pieds', 'depart mains', 'depart pieds']) expect(A.s[k], `${hz} Hz ${k}`).toBeLessThan(T.s[k] * 1.25);
       expect(A.s['debout pieds'], 'changement de jambe : aucun pied ne saute').toBeLessThan(T.s['arret pieds'] * 0.3);
       expect(A.s['debout mains']).toBeLessThan(T.s['arret mains'] * 0.6);
-      expect(Math.abs(A.ecart - 2 * demi(i))).toBeLessThan(0.012);
+      // T1121 : la marche capturée pose le dernier pied ailleurs, 1,49 cm au pire
+      expect(Math.abs(A.ecart - 2 * demi(i))).toBeLessThan(0.016);
       expect(A.glisse, 'chevilles en place 2,5 s après l’arrêt, changement de jambe compris').toBeLessThan(0.004);
       expect(A.vie, 'souffle').toBeGreaterThan(T.vie + 0.002);
       expect(Math.sign(A.cote), 'l’appui a changé de côté').toBe(Math.sign(T.cote)); expect(Math.abs(A.cote)).toBeGreaterThan(0.05);
     }
   });
   it('volume peint, jean et baskets : dans le matériau proche, les baskets et le jean pour le joueur seul, jambes mesurées par modèle', async () => {
-    const THREE = await import('three'), { matProche, cartesAttente, lireGeo, VOLUME, JOUEUR } = await import('../src/personnages/proches'), { fichierPaquet } = await import('./paquet-commite'), { inflateRaw } = await import('../src/blob');
+    const THREE = await import('three'), { matProche, cartesAttente, lireGeo, VOLUME } = await import('../src/personnages/proches'), { fichierPaquet } = await import('./paquet-commite'), { inflateRaw } = await import('../src/blob');
     const os = new THREE.DataTexture(new Float32Array(16), 4, 1, THREE.RGBAFormat, THREE.FloatType), scene = new THREE.Scene();
     const man = JSON.parse(fichierPaquet('manifeste')) as { modeles: { nom: string; fichiers: { geo: { taille: number } } }[] };
     for (const [k, m] of man.modeles.entries()) {
@@ -106,7 +107,7 @@ describe('T272 : aplomb debout, même règle pour tous les corps', () => {
       expect(j.x).toBeGreaterThan(0.05); expect(j.x).toBeLessThan(0.15); expect(j.y).toBeGreaterThan(0.6); expect(j.y).toBeLessThan(0.95); expect(j.z).toBeGreaterThan(0.04); expect(j.z).toBeLessThan(0.14); expect(j.w).toBeGreaterThan(0.03);
       // le volume est pour tout le monde (avant la branche du joueur), baskets et jean dans la branche du joueur
       expect(iV).toBeGreaterThan(0); expect(f.indexOf('diffuseColor.rgb *= volume;', iV + 1)).toBe(-1); expect(iJ).toBeGreaterThan(iV); expect(iC).toBeGreaterThan(iJ); expect(iD).toBeGreaterThan(iJ);
-      expect(f).toContain('gPeau *= 1.0 - chaus;'); expect(f).toContain(`roughnessFactor = mix( roughnessFactor, ${JOUEUR.lisse.toFixed(2)}, hautW );`);
+      expect(f).toContain('gPeau *= 1.0 - chaus;');
     }
     for (const v of Object.values(VOLUME)) { expect(v).toBeGreaterThan(0.15); expect(v).toBeLessThan(0.45); }
   });

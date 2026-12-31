@@ -63,9 +63,7 @@ RUE_GAUCHE = [(13, 'cy-canon'), (16, 'cy-allo'), (28, 'cy-bulle'), (33, 'cy-pin'
 LARGE = 5.2                                       # devanture d'un commerce de la rue ; deux voisins se poussent de 0,4 m
 BLOC, PORTEE = 80.0, (90.0, 200.0)                # T624 : mobilier et relief des devantures en blocs de 80 m le long de la rue, dessinés à 90 m ; celui de la place à 200 m
 BAS_POSES = 100.0                                 # T661 : sous cette cote, les commerces de la rue (19 lignes prêtes) ne sont pas posés (T624 : 125 m) ; posés tous, le lieu passait à 46 155 triangles au pire
-BAS_DE_RUE = 176.0                                # T624 : sous cette cote, les devantures de la rue sont un maillage à part, dessiné à 200 m : de la place, il ne l'est plus
 COULOIR = 20.0                                    # T661 : demi-largeur de ce qu'un bloc de la rue garde, dans son avant-dernier bloc (m)
-TERRASSE = 6.5                                    # T624 : largeur du trottoir rendu devant la terrasse couverte de la brasserie
 for _cle, (_m, _r, _c, _nom, _g, _plus) in ENSEIGNES.items():
     _f = _plus.get('store') or _c; _clair = _f[0] * 0.3 + _f[1] * 0.59 + _f[2] * 0.11 > 150
     if _nom: ER.RUE[_cle] = ER.E(_nom, _f, (44, 38, 36) if _clair else (250, 242, 224), _g, 0.2 if _g == 'plume' else 0.18, 0.26)
@@ -123,23 +121,6 @@ class Clichy(CR.Croisee):
         super().__init__(nom, fiche, d); self.st = {**self.st, 'commerces': self.st.get('commerces', []) + rue_commerces() + auto}; self.habiller(); vu, ep = self.p.se_voit, self.p.epaisseur; self.p.se_voit = lambda r: vu(r) or self.vu_de_la_place(r)
         # un front de plus de 6 m sur un îlot mince (7 m au plus : la pointe entre deux rues) restait un mur nu sous son toit
         self.p.epaisseur = lambda *r: max(ep(*r), 7.2) if math.dist(r[:2], r[2:4]) > 6 and self.vu_de_la_place(r) else ep(*r)
-        self.p.chaussee &= ~self.p.masque(self.trottoirs_rendus())
-
-    def trottoirs_rendus(self):
-        """T624 : ce que le relevé laisse en chaussée et qui est un trottoir. La terrasse couverte de la brasserie donnait sur l'enrobé,
-        ses arbres avec (bordures de la Ville ouvertes) : une bande de `TERRASSE` m devant son front à commerces ; et l'îlot de la bouche
-        de métro que le sol n'avait pas, sous son entourage."""
-        R = []
-        for _, _, genre, E in self.bas:
-            for a, b, n, L, spans in E if genre == 'veranda' else []:
-                if not spans: continue
-                t = ((b[0] - a[0]) / L * 1.5, (b[1] - a[1]) / L * 1.5); a, b = (a[0] - t[0], a[1] - t[1]), (b[0] + t[0], b[1] + t[1])
-                R.append([a, b, (b[0] + n[0] * TERRASSE, b[1] + n[1] * TERRASSE), (a[0] + n[0] * TERRASSE, a[1] + n[1] * TERRASSE)])
-        for q in self.st.get('pieces', []):
-            if q['genre'] != 'guimard': continue
-            c, s, l, w = math.cos(math.radians(q['cap'])), math.sin(math.radians(q['cap'])), q.get('l', 5.2) / 2 + 2.2, q.get('w', 3.0) / 2 + 1.6
-            R.append([(q['x'] + u * c - v * s, q['y'] + u * s + v * c) for u, v in ((-l, -w), (l, -w), (l, w), (-l, w))])
-        return R
 
     def _matieres(self, mailles, textures, mats, copies):
         """T624 : le mobilier et le relief des devantures (même matériau) sont fondus puis coupés en blocs de `BLOC` m le long de la rue,
@@ -161,8 +142,6 @@ class Clichy(CR.Croisee):
             if k == n - 2: g, a = trancher(a, 'x', -COULOIR); a, d = trancher(a, 'x', COULOIR); joindre(g, d); loin = g
             if k == n - 1 and loin is not None and loin.tri(): joindre(a, loin)
             if a.tri(): mailles.append(dict(nom='%s-mobilier%d' % (nom, k + 1), mat='vcFlat', m=a, portee=PORTEE[k == n]))
-        for e in [e for e in mailles if e['nom'].startswith(nom + '-boutiques-')]:
-            bas, haut = trancher(e['m'], 'y', BAS_DE_RUE); k = mailles.index(e); mailles[k:k + 1] = [dict(e, m=haut)] + [dict(e, nom=e['nom'] + '-bas', m=bas, portee=PORTEE[1])] * bool(bas.tri())
 
     def vu_de_la_place(self, r):
         """Un front que le plan dit caché (un mur nu et son toit) garde sa façade s'il se voit de l'anneau par-dessus la chaussée :

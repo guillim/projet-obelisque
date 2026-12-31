@@ -13,8 +13,8 @@ from zones_outils import Toile
 J = lambda X, Y: (-(Y + 172.0), X - 590.0)
 BLOND, FER, BRONZE = np.array([233, 216, 184.0]), np.array([74, 84, 82.0]), (86, 112, 98)
 # largeur et hauteur vraies, pixels par mètre
-MORCEAUX = dict(r_orsay=(14.57, 23.0, 19), r_horloge=(20.0, 31.0, 19), r_hotel=(4.6, 25.0, 17), r_verriere=(6.0, 6.0, 12), r_cdc=(4.7, 19.0, 17), r_quai1=(6.6, 19.5, 17), r_quai2=(6.6, 19.5, 17), r_quai3=(6.6, 19.5, 17), r_comble=(6.6, 4.6, 17),
-                r_institut=(5.0, 17.0, 16), r_aile=(5.0, 13.0, 15), r_dome=(2.4, 12.0, 14), r_tambour=(3.6, 9.0, 16), r_legion=(4.8, 11.0, 16))
+MORCEAUX = dict(r_orsay=(14.57, 23.0, 14), r_horloge=(20.0, 31.0, 14), r_hotel=(4.6, 25.0, 12), r_verriere=(6.0, 6.0, 9), r_cdc=(4.7, 19.0, 12), r_comble=(6.6, 4.6, 13), r_institut=(5.0, 17.0, 13), r_aile=(5.0, 13.0, 12),
+                r_dome=(2.4, 12.0, 12), r_tambour=(3.6, 9.0, 13), r_legion=(4.8, 11.0, 13), r_tesse=(4.5, 19.4, 13), r_duban=(6.2, 17.0, 13), **{'r_quai%d' % k: (l, 23.2, 12) for k, l in ((1, 6.6), (2, 6.6), (3, 6.6), (4, 7.2), (5, 5.4), (6, 6.6))})
 
 
 # ------------------------------------------------------------------ images
@@ -45,19 +45,37 @@ def horloge():
     c.usure(0.12); c.coulures(16.6, 18, 0.2); c.coulures(8.2, 6, 0.14); return c.fin()
 
 
-def rangs(nom, g, teinte, w, bas, etages, cols, corniche, balcons=(), volets=False, arc=False):
+def rangs(nom, g, teinte, w, bas, etages, cols, corniche, balcons=(), volets=None, arc=False, brique=None):
     """Façade de quai ordinaire : rez-de-chaussée, étages à croisées, corniche. `etages` : (bas, haut) des baies."""
-    c = Champ(nom, g, teinte); c.mur(0.6, 1.5, 0.5, 0.12); r = c.r; p = w / cols; c.pan(0, bas - 0.35, w, bas, 11, CLAIR)
+    c = Champ(nom, g, teinte); c.mur(0.6, 1.5, 0.5, 0.12); r = c.r; p = w / cols
+    if brique is not None: q = c.y > bas; c.met(q, 0, brique); [c.met(q & (np.abs(c.x - x) < 0.4 + 0.18 * ((c.y / 0.45).astype(int) % 2)), 4, CLAIR) for x in (0.0, w)]; [c.pan(0, y0 - 0.75, w, y0 - 0.45, 5, CLAIR) for y0, _ in etages]
+    c.pan(0, bas - 0.35, w, bas, 11, CLAIR)
     for i in range(cols):
         m = p * (i + 0.5)
         if arc: q = c.dist(m, bas - 2.1); h = c.y >= bas - 2.1; b = (np.abs(c.x - m) < 1.0) & ~h | h & (q < 1.0); c.met((q < 1.4) & h, 7, CLAIR); c.met(b, -9, np.array([60, 62, 60.0])); c.v |= b
         else: t = (np.array([52, 70, 66.0]), np.array([96, 52, 44.0]), np.array([58, 62, 78.0]), np.array([110, 100, 82.0]))[r.randint(4)]; c.pan(m - p * 0.46, 0.0, m + p * 0.46, bas - 0.5, 4, t); q = (np.abs(c.x - m) < p * 0.4) & (c.y > 0.6) & (c.y < bas - 1.2); c.met(q, -8, np.array([50, 52, 52.0])); c.v |= q
         for y0, y1 in etages:
             c.cadre(m - 0.62, y0, m + 0.62, y1, 0.2, 6, CLAIR); c.croisee(m - 0.62, y0, m + 0.62, y1, 2, 3, clair=0.85)
-            if volets: [c.pan(m + s * 0.98 - 0.32, y0, m + s * 0.98 + 0.32, y1, 4, np.array([206, 204, 192.0])) for s in (-1, 1)]
+            if volets is not None: [c.pan(m + s * 0.98 - 0.32, y0, m + s * 0.98 + 0.32, y1, 4, np.array(volets, float)) for s in (-1, 1)]
             if y0 not in balcons: c.pan(m - 0.7, y0, m + 0.7, y0 + 0.85, 3, FER * 0.7 + teinte * 0.3)
     for y in balcons: c.pan(0, y - 0.25, w, y, 13, CLAIR); q = (c.y > y) & (c.y < y + 0.95); c.met(q & ((c.x % 0.24) < 0.1), 9, FER * 0.7); c.pan(0, y + 0.9, w, y + 1.0, 10, FER * 0.7)
     c.moulures(((corniche - 0.8, corniche - 0.45, 8), (corniche - 0.45, corniche, 15))); c.usure(0.14); c.coulures(corniche - 0.8, 10, 0.16); return c.fin()
+
+
+def tesse():
+    """Hôtel de Tessé (quai Voltaire) : arcades à refends, ordre ionique sur deux étages, croisées à fronton, entablement et attique."""
+    c = Champ('r_tesse', 415, BLOND * 1.02); c.mur(0.6, 1.5, 0.6, 0.12); m = 2.25; j = (c.y / 0.62) % 1 < 0.17; c.met((c.y < 5.0) & j, -3, PIERRE * 0.62); c.met(c.arche(m, 1.45, 0.0, 2.8), 5, CLAIR); a = c.arche(m, 1.12, 0.0, 2.8); c.met(a, -9, np.array([58, 62, 60.0])); c.v |= a; c.pan(0, 4.95, 4.5, 5.5, 13, CLAIR)
+    for x in (0.0, 4.5): c.pan(x - 0.5, 5.5, x + 0.5, 14.2, 11, CLAIR); c.pan(x - 0.66, 13.5, x + 0.66, 14.2, 15, CLAIR); c.pan(x - 0.6, 5.5, x + 0.6, 6.1, 14, CLAIR)
+    c.cadre(m - 0.7, 6.2, m + 0.7, 9.6, 0.24, 6, CLAIR); c.croisee(m - 0.7, 6.2, m + 0.7, 9.6, 2, 4); c.pan(m - 1.1, 9.85, m + 1.1, 10.2, 14, CLAIR); c.cadre(m - 0.66, 11.0, m + 0.66, 13.2, 0.2, 5, CLAIR); c.croisee(m - 0.66, 11.0, m + 0.66, 13.2, 2, 3)
+    c.moulures(((14.2, 14.7, 8), (14.7, 15.2, 4), (15.2, 15.9, 18))); [c.pan(0.1 + 0.45 * k, 14.9, 0.34 + 0.45 * k, 15.2, 13, CLAIR) for k in range(10)]; c.cadre(m - 0.6, 16.5, m + 0.6, 18.2, 0.18, 5, CLAIR); c.croisee(m - 0.6, 16.5, m + 0.6, 18.2, 2, 2); c.moulures(((18.8, 19.4, 13),)); c.usure(0.12); c.coulures(15.2, 9, 0.18); return c.fin()
+
+
+def duban():
+    """Salle d'exposition des Beaux-Arts (quai Malaquais) : soubassement bas à petites baies, très grandes verrières cintrées entre des colonnes engagées, frise et corniche."""
+    c = Champ('r_duban', 416, CLAIR * 0.98); c.mur(0.7, 1.7, 1.0, 0.16); m = 3.1; c.met((c.y < 5.6) & ((c.y / 0.7) % 1 < 0.16), -3, PIERRE * 0.62); c.cadre(m - 0.95, 1.2, m + 0.95, 4.0, 0.26, 7, CLAIR); c.croisee(m - 0.95, 1.2, m + 0.95, 4.0, 2, 3); c.pan(0, 5.4, 6.2, 6.0, 14, CLAIR)
+    c.met(c.arche(m, 2.25, 6.6, 11.0), 8, CLAIR); a = c.arche(m, 1.8, 6.8, 11.0); c.met(a, -9, VERRE); c.t[a] *= (0.7 + 0.6 * np.clip((c.y - 6.8) / 6, 0, 1))[a][:, None]; c.v |= a; b = a & ((np.abs((c.x - m + 0.3) % 0.6 - 0.3) < 0.05) | (np.abs((c.y - 6.8) % 1.4) < 0.07) | (np.abs(np.abs(c.x - m) - 0.9) < 0.11) | (np.abs(c.y - 11.0) < 0.14)); c.met(b, -5, np.array([116, 128, 118.0])); c.v &= ~b; c.pan(m - 0.4, 12.6, m + 0.4, 13.7, 13, CLAIR); [c.met(c.dist(m + s * 2.35, 12.7) < 0.5, 7, np.array([150, 120, 92.0])) for s in (-1, 1)]
+    for x in (0.0, 6.2): c.pan(x - 0.55, 6.0, x + 0.55, 13.6, 11, CLAIR); c.pan(x - 0.7, 12.9, x + 0.7, 13.6, 15, CLAIR)
+    c.moulures(((13.7, 14.2, 8), (14.2, 15.0, 4), (15.0, 15.8, 17), (16.4, 17.0, 10))); [c.pan(0.15 + 0.52 * k, 14.3, 0.45 + 0.52 * k, 14.9, 9, PIERRE * 0.8) for k in range(12)]; c.usure(0.14); c.coulures(15.0, 9, 0.2); return c.fin()
 
 
 def comble():
@@ -102,10 +120,13 @@ def legion():
     c.moulures(((8.7, 9.1, 8), (9.1, 9.7, 4), (9.7, 10.3, 16), (10.3, 11.0, 7))); [c.pan(0.1 + 0.4 * k, 9.45, 0.3 + 0.4 * k, 9.7, 13, CLAIR) for k in range(12)]; c.usure(0.12); c.coulures(9.7, 8, 0.16); return c.fin()
 
 
-E3 = ((5.2, 7.9), (8.9, 11.4), (12.2, 14.4), (15.4, 17.3))
+# hauteurs des étages d'une maison : (bas, haut) des croisées ; l'image va jusqu'au septième niveau, chaque maison n'en montre que les siens (`immeubles`)
+NIV = ((5.2, 7.9), (8.9, 11.4), (12.2, 14.4), (15.4, 17.3), (18.1, 19.9), (20.7, 22.3)); T3 = lambda *v: np.array(v, float)
+maison = lambda k, g, teinte, w, cols, **o: {'r_quai%d' % k: lambda: rangs('r_quai%d' % k, g, T3(*teinte), w, 4.4, NIV, cols, 23.8, **o)}
 AR.FAB.update(r_orsay=orsay, r_horloge=horloge, r_hotel=lambda: rangs('r_hotel', 404, BLOND, 4.6, 4.8, ((5.6, 8.4), (9.6, 12.4), (13.6, 16.2), (17.4, 19.6), (20.8, 22.6)), 2, 25.0, (9.6,), arc=True), r_verriere=verriere, r_comble=comble,
-              r_cdc=lambda: rangs('r_cdc', 405, np.array([228, 214, 186.0]), 4.7, 5.2, ((6.2, 8.8), (10.0, 12.6), (13.8, 16.0)), 1, 18.4, (), arc=True), r_quai1=lambda: rangs('r_quai1', 406, np.array([232, 218, 190.0]), 6.6, 4.4, E3, 2, 19.5, (5.2,)), r_quai2=lambda: rangs('r_quai2', 407, np.array([236, 230, 214.0]), 6.6, 4.2, E3, 3, 19.5, (), True),
-              r_quai3=lambda: rangs('r_quai3', 408, np.array([216, 194, 158.0]), 6.6, 4.4, E3, 2, 19.5, (5.2, 15.4)), r_institut=institut, r_aile=aile, r_dome=dome, r_tambour=tambour, r_legion=legion)
+              r_cdc=lambda: rangs('r_cdc', 405, np.array([228, 214, 186.0]), 4.7, 5.2, ((6.2, 8.8), (10.0, 12.6), (13.8, 16.0)), 1, 18.4, (), arc=True), r_institut=institut, r_aile=aile, r_dome=dome, r_tambour=tambour, r_legion=legion, r_tesse=tesse, r_duban=duban,
+              **maison(1, 406, (226, 206, 170), 6.6, 2, balcons=(5.2,)), **maison(2, 407, (240, 236, 224), 6.6, 3, volets=(222, 220, 210)), **maison(3, 408, (208, 184, 146), 6.6, 2, balcons=(5.2, 15.4)),
+              **maison(4, 417, (220, 206, 178), 7.2, 2, brique=T3(168, 104, 78)), **maison(5, 418, (196, 192, 182), 5.4, 2, arc=True, balcons=(8.9,)), **maison(6, 419, (222, 186, 146), 6.6, 3, volets=(118, 134, 138)))
 AR.MATS.update(r_comble=Toile.MAT, r_dome=Toile.MAT, r_verriere=Toile.ZINC)
 
 
@@ -156,10 +177,17 @@ def orsay_volume(P, F, statue=None):
     suite(P, f, 'r_hotel', 0, 25.0, 4.6, 0.4, o1); toit(P, f, o1, f.L, 25.0, 4.6, prof=30.0, bouts=False); g = pan((543, -343.1), (543, -376)); suite(P, g, 'r_hotel', 0, 25.0, 4.6); toit(P, g, 0, g.L, 25.0, 4.6, bouts=False); bandeau(P, f, o1, f.L + 0.4, 24.5, 25.1, 0.9)
 
 
+COINS = (404, 834, 898, 905, 1146, 1156, 1313, 1319, 1373, 1512)                                       # bouts de maison sur une rue : ils ont leurs croisées, les autres pignons sont aveugles
+
+
 def immeubles(P, B, graine):
-    """Maisons d'un quai : (x est, x ouest, y est, y ouest, étages, image) ; chacune à sa hauteur, avec son comble et ses souches."""
+    """Maisons d'un quai : (x est, x ouest, y est, y ouest, niveaux, image) ; l'image est coupée au toit, jamais étirée : un niveau de plus est une rangée de croisées de plus."""
     r = np.random.RandomState(graine)
-    for a, b, ya, yb, et, k in B: f = pan((a, ya), (b, yb)); h = 3.1 * et + 0.6 * r.rand() - 0.6; suite(P, f, 'r_quai%d' % k, 0, h, 6.6); bandeau(P, f, 0, f.L, h - 0.35, h + 0.05, 0.5); toit(P, f, 0, f.L, h, 3.6 + 1.2 * r.rand())
+    for a, b, ya, yb, et, k in B:
+        f = pan((a, ya), (b, yb)); rue = [(s, e) for x, s, e in ((a, -0.25, -1), (b, f.L + 0.25, 1)) if x in COINS]
+        if isinstance(k, str): h, w = {n: (q[1], q[0]) for n, q in MORCEAUX.items()}[k]; suite(P, f, k, 0, h, w); bandeau(P, f, 0, f.L, h - 0.5, h + 0.05, 0.6); toit(P, f, 0, f.L, h, 1.6 if k == 'r_duban' else 3.2, bouts=k != 'r_duban'); [P.flanc(f, x, -6.0 * i, -6.0 * (i + 1), 0, h, e, k, (0, 0, 1, 1)) for x, e in rue for i in (0, 1)]; continue
+        haut = NIV[et - 2][1] + 0.95; h = haut * (0.95 + 0.1 * r.rand()); w = MORCEAUX['r_quai%d' % k][0]; n = max(1, round(f.L / w)); l = f.L / n; m = r.rand() > 0.5
+        [P.pan(f, i * l, 0, (i + 1) * l, h, 0, 'r_quai%d' % k, (1 if m else 0, 0, 0 if m else 1, haut / 23.2)) for i in range(n)]; bandeau(P, f, 0, f.L, h - 0.35, h + 0.05, 0.5); toit(P, f, 0, f.L, h, 3.2 + 1.8 * r.rand()); [P.flanc(f, x, -6.0 * i, -6.0 * (i + 1), 0, h, e, 'r_quai%d' % k, (0, 0, 1, haut / 23.2)) for x, e in rue for i in (0, 1)]
 
 
 def caisse(P):
@@ -201,12 +229,12 @@ def institut_volume(P, F):
 
 def ouest(P, F):
     """À l'ouest d'Orsay : hôtels du quai Anatole-France derrière leurs jardins, Légion d'honneur, mur du quai."""
-    immeubles(P, [(300, 246, -384, -384, 4, 1), (352, 304, -380, -380, 4, 2), (418, 356, -384, -384, 4, 1)], 5); legion_volume(P, F); w = pan((420, -345), (243, -345)); F.plan([w.P(0, 0), w.P(w.L, 0), w.P(w.L, 2.4), w.P(0, 2.4)], (196, 186, 164), w.v(0, 1))
+    immeubles(P, [(280, 236, -389, -389, 4, 1), (302, 284, -384, -384, 6, 3), (321, 302, -384, -384, 5, 5), (343, 322, -349, -349, 6, 6), (364, 343, -349, -349, 7, 3), (386, 364, -348, -348, 6, 2), (404, 386, -348, -348, 5, 4)], 5); legion_volume(P, F); w = pan((321, -349), (240, -349)); F.plan([w.P(0, 0), w.P(w.L, 0), w.P(w.L, 2.4), w.P(0, 2.4)], (196, 186, 164), w.v(0, 1))
 
 
 def est(P, F, statue=None):
     """D'Orsay à l'Institut."""
     orsay_volume(P, F, statue); caisse(P)
-    immeubles(P, [(849, 834, -342, -342, 7, 3), (864, 849, -342, -342, 7, 1), (898, 864, -343, -343, 5, 2), (924, 905, -344, -344, 6, 1), (944, 924, -344, -344, 7, 3), (964, 944, -344, -344, 6, 2), (981, 964, -345, -345, 6, 1), (1000, 981, -345, -345, 6, 2), (1008, 1000, -346, -346, 5, 3), (1026, 1008, -346, -346, 6, 1), (1040, 1026, -346, -346, 5, 2), (1057, 1040, -347, -347, 6, 3), (1084, 1057, -347, -347, 6, 1), (1101, 1084, -348, -348, 6, 2), (1118, 1101, -347, -347, 5, 1), (1146, 1118, -347, -347, 5, 3),
-                  (1169, 1156, -344, -344, 6, 1), (1191, 1169, -344, -344, 7, 3), (1240, 1191, -340, -343, 4, 2), (1292, 1240, -335, -340, 4, 1), (1313, 1294, -331, -333, 5, 3), (1339, 1319, -324, -328, 5, 1), (1356, 1339, -322, -324, 5, 2), (1373, 1356, -315, -319, 5, 3), (1545, 1512, -291, -296, 4, 1), (1600, 1545, -284, -291, 4, 2)], 7)
+    immeubles(P, [(849, 834, -342, -342, 7, 3), (864, 849, -342, -342, 6, 2), (882, 864, -343, -343, 5, 6), (898, 882, -343, -343, 6, 5), (924, 905, -344, -344, 6, 1), (934, 924, -344, -344, 7, 2), (944, 934, -344, -344, 5, 4), (964, 944, -344, -344, 6, 3), (981, 964, -345, -345, 5, 5), (991, 981, -345, -345, 6, 6), (1000, 991, -345, -345, 5, 2), (1008, 1000, -346, -346, 5, 4), (1026, 1008, -346, -346, 6, 1), (1040, 1026, -346, -346, 4, 6), (1057, 1040, -347, -347, 6, 3), (1070, 1057, -347, -347, 5, 2), (1084, 1070, -347, -347, 7, 5), (1101, 1084, -348, -348, 6, 1), (1118, 1101, -347, -347, 5, 6), (1146, 1118, -347, -347, 5, 'r_tesse'),
+                  (1169, 1156, -344, -344, 6, 4), (1183, 1169, -344, -344, 7, 3), (1191, 1183, -344, -344, 5, 2), (1240, 1191, -340, -343, 4, 1), (1292, 1240, -335, -340, 4, 'r_duban'), (1313, 1294, -331, -333, 5, 5), (1339, 1319, -324, -328, 5, 2), (1356, 1339, -322, -324, 5, 6), (1373, 1356, -315, -319, 6, 3), (1545, 1512, -291, -296, 4, 1), (1572, 1545, -288, -291, 5, 2), (1600, 1572, -284, -288, 5, 4)], 7)
     institut_volume(P, F)

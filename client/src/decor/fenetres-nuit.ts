@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { FACADES_LOIN, RDC_LOIN } from '../lointain';
 import { arcX, ARC, LANTERNE } from '../facades';
+import { FIGE } from '../zones/pres-lumiere';
 import { OSM_REF } from '@shared/map-data';
 import { groundAt } from '@shared/world';
 import { ROYALE_MURS } from '@shared/zones';
@@ -63,8 +64,11 @@ export const FEN_NOEL = { chaud: [2.3, 1.02, 0.22], froid: [1.5, 1.45, 1.3] };
 export const FEN_LOIN = { debut: 40, etendue: 100, gain: 2.6 };
 export const gainLoin = (d: number) => 1 + FEN_LOIN.gain * Math.min(1, Math.max(0, (d - FEN_LOIN.debut) / FEN_LOIN.etendue));
 export const FEN = { chaud: { value: [0, 0, 0] }, froid: { value: [0, 0, 0] } };
-/** Allume (nuit du festival, Noël) ou éteint (jour) les fenêtres : seules deux valeurs d'uniformes changent. */
+/** Lueur des portes vitrées des palais (`portesAllumees`, portes.ts) : nulle de jour. */
+export const LUEUR_PORTES = { value: 0 }, PORTES_FORCE = 1.5;
+/** Allume (nuit du festival, Noël) ou éteint (jour) les fenêtres : seules trois valeurs d'uniformes changent. */
 export function fenetresDeNuit(n: boolean, R = FEN_REGLAGE): void {
+  LUEUR_PORTES.value = n ? PORTES_FORCE : 0;
   FEN.chaud.value = n ? [...R.chaud] : [0, 0, 0]; FEN.froid.value = n ? [...R.froid] : [0, 0, 0];
 }
 /** Jumeau TypeScript de la ligne du shader : lueur ajoutée pour un état, une valeur `r` du masque et une hauteur `v`. */
@@ -72,12 +76,20 @@ export function lueurFenetre(e: Fen, r: number, v: number): number[] {
   const k = e[0] * r * (v * e[3] < e[2] ? 1 : 0);
   return FEN.chaud.value.map((c, i) => (c + (FEN.froid.value[i] - c) * e[1]) * k);
 }
+// T767 : un pixel dont la lumière est cuite sort ici, avant l'éclairage ; rien dans `aFen.w` ailleurs que dans une devanture proche
+const SORTIE_FIGEE = `#include <color_fragment>
+	if ( vFenB.y < ${(FIGE / 2).toFixed(1)} ) { vec3 outgoingLight = diffuseColor.rgb * vFenC + uVoileFige;
+	#include <opaque_fragment>
+	#include <tonemapping_fragment>
+	#include <colorspace_fragment>
+	return; }`;
 /** Crochet du matériau vitré des façades (standard, avec carte et masque de métal). */
 export function fenetreShader(sh: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }): void {
-  sh.uniforms.fenChaud = FEN.chaud; sh.uniforms.fenFroid = FEN.froid;
+  sh.uniforms.fenChaud = FEN.chaud; sh.uniforms.fenFroid = FEN.froid; sh.uniforms.uVoileFige = { value: [0, 0, 0] };
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFen;\nuniform vec3 fenChaud;\nuniform vec3 fenFroid;\nvarying vec3 vFenC;\nvarying vec2 vFenB;')
-    .replace('#include <project_vertex>', `#include <project_vertex>\n\tvFenC = aFen.x * mix( fenChaud, fenFroid, aFen.y ) * ( 1.0 + ${FEN_LOIN.gain.toFixed(2)} * clamp( ( - mvPosition.z - ${FEN_LOIN.debut.toFixed(1)} ) / ${FEN_LOIN.etendue.toFixed(1)}, 0.0, 1.0 ) ); vFenB = aFen.zw;`);
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFenC;\nvarying vec2 vFenB;')
+    .replace('#include <project_vertex>', `#include <project_vertex>\n\tvFenC = aFen.x * mix( fenChaud, fenFroid, aFen.y ) * ( 1.0 + ${FEN_LOIN.gain.toFixed(2)} * clamp( ( - mvPosition.z - ${FEN_LOIN.debut.toFixed(1)} ) / ${FEN_LOIN.etendue.toFixed(1)}, 0.0, 1.0 ) ); vFenB = aFen.zw;\n\tif ( aFen.w < ${(FIGE / 2).toFixed(1)} ) vFenC = aFen.xyz;`);
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uVoileFige;\nvarying vec3 vFenC;\nvarying vec2 vFenB;')
+    .replace('#include <color_fragment>', SORTIE_FIGEE)
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += vFenC * ( texelMetalness.r * step( vMapUv.y * vFenB.y, vFenB.x ) );');
 }
 

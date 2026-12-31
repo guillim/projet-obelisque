@@ -55,6 +55,10 @@ def ponter(ext, trous):
     return p
 
 
+# T1060 : OpenStreetMap range parmi les « building » les bateaux à demeure ; ils flottent sur la Seine, ce ne sont pas des immeubles
+BATEAUX = {'boat', 'houseboat', 'ship'}
+
+
 class Plan:
     """`d` : relevé ; `cadre` [x0, x1, y0, y1] ; `s` : sortie (x, y, nx, ny). Masques [rang de y, rang de x]."""
     def __init__(self, d, cadre, s, style, marge=6.0, hub=HUB):
@@ -65,6 +69,7 @@ class Plan:
         self.X = self.x0 + (np.arange(self.l) + 0.5) * PAS; self.Y = self.y0 + (np.arange(self.h) + 0.5) * PAS
         self.immeubles = []
         for b in d.get('batiments', []):
+            if b.get('building') in BATEAUX: continue
             p = net(b['s']) if len(b.get('s', ())) >= 3 else []
             if len(p) >= 3 and abs(aire_s(p)) >= 12 and any(self.ici(x, y) for x, y in p): self.immeubles.append((p if aire_s(p) > 0 else p[::-1], b))
         self.bati = self.masque([p for p, _ in self.immeubles]) | self.masque([[(a, b), (c, b), (c, e), (a, e)] for a, b, c, e in self.hub])

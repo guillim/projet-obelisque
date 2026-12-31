@@ -10,6 +10,8 @@ import { driving, mode } from './voiture';
 import { PEDK, pedOfHug, remoteVisuals } from './calins';
 import { nowMs, started } from './etat';
 import { marquer } from './emus';
+import { epingle } from '@shared/comportements/caracteres/postes';
+import { noteEmote, silence } from './caracteres';
 import { remotes } from './reseau';
 
 // --- Émoticônes (T23) : un émoji au-dessus de la tête pendant 3 s, jamais de texte. Mêmes règles pour tous : joueurs et
@@ -61,8 +63,8 @@ export function poseEmote<T extends Partial<Pose>>(key: number, slot: number, p:
   return p;
 }
 const emoRnd = () => { emoRng.r = (emoRng.r * 1664525 + 1013904223) >>> 0; return emoRng.r / 4294967296; };
-// qui : l'occupant de la place au moment où c'est dit
-const emoLater: { at: number; key: number; e: number; qui: number }[] = [];
+// qui : l'occupant de la place au moment où c'est dit ; vu : réponse à une émoticône, tue quand un des six parle à côté (T856)
+const emoLater: { at: number; key: number; e: number; qui: number; vu: boolean }[] = [];
 // Pointe de la bulle : posée sur le haut de la tête de son propriétaire (taille de son profil), plus bas quand la personne est au sol
 const headY = (slot: number, z: number, tilt: number) => { const H = people.height(slot); return H + z - Math.min(1, tilt / 1.5) * (H - 0.45); };
 function emotePosTete(k: number): [number, number, number] | null {
@@ -74,15 +76,17 @@ function emotePosTete(k: number): [number, number, number] | null {
 // la bulle d'un selfie se pose plus haut, au-dessus de la main levée et du téléphone (T129)
 function emotePos(k: number): [number, number, number] | null { if (autreQue(k)) return null; const p = emotePosTete(k); if (p) p[2] += bulleHaut(k); return p; }
 // Un personnage non joueur répond après un court délai : toujours à un geste reçu (câlin, coup, plaquage), au plus toutes les 4 s à un émoji vu de près
-function npcSay(key: number, e: number, delay: number, seen = false): void {
+function npcSay(key: number, e: number, delay: number, seen = false, calin = false): void {
   // T482 : un enfant heurté ne dit rien
   const i = pedOfHug(key); if (i >= 0 && peds[i].enf) return;
+  // T856 : les six personnages répondent à leur façon à une émoticône ou à un câlin
+  if (i >= 0 && epingle(i) && (seen || calin)) return;
   if (e < 0 || (seen && nowMs - (npcEmo.get(key) ?? -1e9) < 4000)) return;
   npcEmo.set(key, nowMs); if (i >= 0) marquer(i);   // T401 : une bulle écarte d'une bagarre
-  emoLater.push({ at: nowMs + delay, key, e, qui: occupant(key) });
+  emoLater.push({ at: nowMs + delay, key, e, qui: occupant(key), vu: seen });
 }
 export function npcDit(key: number, e: number): void { npcSay(key, e, 500); }   // T314 : reconnaissance, protestation
-export function npcReact(key: number, ev: number): void { npcSay(key, npcEmote(ev, emoRnd), ev === EV_HUGGED ? 700 : 450); }
+export function npcReact(key: number, ev: number): void { npcSay(key, npcEmote(ev, emoRnd), ev === EV_HUGGED ? 700 : 450, false, ev === EV_HUGGED); }
 // Un joueur fait un émoji en (x, y) : un ou deux personnages proches répondent peut-être
 function npcHear(x: number, y: number, e: number): void {
   let n = 0;
@@ -92,7 +96,7 @@ function npcHear(x: number, y: number, e: number): void {
 // Mon émoji : limite d'un par seconde (comme le serveur), affiché tout de suite chez moi
 export function emote(e: number): boolean {
   if (emoteId(e) < 0 || !started || !emoteAllowed(myEmo, nowMs)) return false;
-  montre(net.id, e); if (net.online) sendEmote(e);
+  montre(net.id, e); noteEmote(e); if (net.online) sendEmote(e);
   const p = mode === 'car' ? cars[driving].s : walker; npcHear(p.x, p.y, e);
   return true;
 }
@@ -102,7 +106,7 @@ net.onEmote = (from, e) => {
   const r = remotes.find(q => q.id === from); if (r) npcHear(r.x, r.y, e);
 };
 export function renderEmotes(): void {
-  for (let j = emoLater.length - 1; j >= 0; j--) if (nowMs >= emoLater[j].at) { const l = emoLater[j]; if (l.qui === occupant(l.key)) montre(l.key, l.e); emoLater.splice(j, 1); }
+  for (let j = emoLater.length - 1; j >= 0; j--) if (nowMs >= emoLater[j].at) { const l = emoLater[j]; const i = pedOfHug(l.key); if (l.qui === occupant(l.key) && !(l.vu && i >= 0 && silence(pedSt[i].x, pedSt[i].y))) montre(l.key, l.e); emoLater.splice(j, 1); }
   emo.update(nowMs, emotePos, camera);
 }
 export const emoWheel = initEmoteWheel(emo.atlas, e => { emote(e); }, () => started);

@@ -9,7 +9,7 @@ import { addAmbient, stepAmbient } from '@shared/ambiance';
 import { APPUI } from '@shared/escalade';
 import { makeProps } from '@shared/world';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { buildConcertView, type ConcertView } from '../src/concert';
 import { SAC, porte } from '../src/personnages/accessoires';
 import { graineTenue } from '../src/personnages/motifs';
@@ -85,7 +85,7 @@ describe('liste des états (Couche.etat, `etats` de rendu.ts)', () => {
       // bouchées comptées par crêpe dessinée (makeMorsures), pas par la pose ; suite de tirages du clignement, propre à la place
       'crepe.ts': ['vu', 'pris'], 'visage.ts': ['seed'],
       // l'habit (look) et ce que commit refait à chaque image
-      'rendu.ts': ['eff', 'genre', 'corpsN', 'attDep', 'tenRang', 'ten', 'codeJ', 'prof', 'col', 'nearD', 'cand', 'crowdD', 'caches', 'palier', 'hors'],
+      'rendu.ts': ['eff', 'genre', 'corpsN', 'attDep', 'tenRang', 'ten', 'dejaVu', 'codeJ', 'prof', 'col', 'nearD', 'cand', 'crowdD', 'caches', 'palier', 'hors'],
     };
     let vus = 0;
     for (const [chemin, source] of Object.entries(SOURCES)) {

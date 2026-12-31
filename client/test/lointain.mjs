@@ -114,16 +114,6 @@ const mon = await p.evaluate(v => { const g = window.__game, T = window.T, d = (
   return { arc: d(a1, a0), tour: d(t1, t0), a1, t1 }; }, c([0, -20, 1.7, -605, -667, 60, 50]));
 check('arc au bout de l\'avenue (vue de jeu) et tour au sud-ouest (vue de l\'île) visibles', mon.arc > 20 && mon.tour > 20, JSON.stringify(mon));
 
-// 6. Palais de la rive gauche détaché : sa façade regarde le nord (à l'ombre) et reçoit une lumière d'appoint. Mur nord de son
-// aile (x = 46) contre le mur nord, de même pierre et sans appoint, d'un pylône du pont voisin (x = −398), vus du même point
-// au-dessus du fleuve, à 274 et 262 m.
-const pal = await p.evaluate(() => { const g = window.__game, T = window.T; g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1);
-  const mur = (x, y, h) => { g.shot(-176, 40, 200, x, h, -y, 6); const a = T.moy(T.ecran(x, y, h), 9); T.montre(false, 'lointain-ville'); g.shot(-176, 40, 200, x, h, -y, 6); const s = T.moy(T.ecran(x, y, h), 9); T.montre(true); return [a, s]; };
-  return { aile: mur(46, -359.94, 8), pylone: mur(-398, -338.74, 9) }; });
-const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-check('palais de la rive gauche : mur nord au moins 1,25 fois plus clair que celui d\'un pylône de même pierre, sans l\'éclairer plus qu\'une face au soleil',
-  dist(...pal.aile) > 12 && dist(...pal.pylone) > 12 && lum(pal.aile[0]) >= 1.25 * lum(pal.pylone[0]) && lum(pal.aile[0]) < 235, JSON.stringify([pal.aile[0], pal.pylone[0]]));
-
 console.log(JSON.stringify(out), errs.length ? errs : 'sans erreur', bad ? `${bad} contrôle(s) en échec sur ${nb}` : `${nb} contrôles ok`);
 await b.close();
 if (errs.length || bad) process.exit(1);

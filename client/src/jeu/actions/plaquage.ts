@@ -5,6 +5,7 @@ import { lulled } from '../calins';
 import { K_ME, safeUntil, takeBtn } from '../coups';
 import { busy, chokeMine, duoCamEssai, duoCamK, duoEl, duoOf, duos, findTake, holdPed, npcDuo, pedDo, peutPlaquer, takedown } from '../plaquage';
 import { action } from '../actions';
+import { t } from '../langue';
 
 let chokeShown = false;
 action({
@@ -13,7 +14,7 @@ action({
   fait: takedown,
   hud: () => {
     const choke = chokeMine(), canTake = choke || peutPlaquer(); body.classList.toggle('cantake', canTake); takeBtn.classList.toggle('cd', !choke && canTake && (meBody.tcd > 0 || lulled()));
-    if (choke !== chokeShown) { chokeShown = choke; takeBtn.lastChild!.textContent = choke ? 'ÉTRANGLER' : 'PLAQUER'; takeBtn.classList.toggle('choke', choke); }   // T28 : au sol, la seconde pression étrangle
+    if (choke !== chokeShown) { chokeShown = choke; takeBtn.lastChild!.textContent = choke ? t('etrangler') : t('plaquer'); takeBtn.classList.toggle('choke', choke); }   // T28 : au sol, la seconde pression étrangle
   },
   crochets: {
     takedown,

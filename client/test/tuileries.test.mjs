@@ -73,7 +73,7 @@ describe('paquet du jardin des Tuileries', () => {
     for (const i of paquet.inst) { expect(MODELES_PLACE.includes(i.modele) || modeles.has(i.modele), i.nom).toBe(true); expect(i.poses.length % 5).toBe(0); expect(i.poses.length).toBeGreaterThan(0); expect(i.poses.every(Number.isFinite)).toBe(true); }
   });
   it('matériaux : ceux de la place ou dérivés d\'eux, avec exactement les attributs de la géométrie de la place (sinon un programme de plus)', () => {
-    const ATT = { sol: 'normal:3 position:3 uv:2', 'eau-bassin': 'normal:3 position:3 uv:2', vcFlat: 'color:3 normal:3 position:3', vcFlatP: 'color:3 normal:3 position:3', 'bois-arbre': 'color:3 normal:3 position:3', 'vcFlat-efface': 'color:3 normal:3 position:3', 'nappe-eau': 'position:3 uv:2', ajoure: 'color:3 normal:3 position:3 uv:2' };
+    const ATT = { sol: 'normal:3 position:3 uv:2', 'eau-bassin': 'normal:3 position:3 uv:2', vcFlat: 'color:3 normal:3 position:3', vcFlatP: 'color:3 normal:3 position:3', 'bois-arbre': 'color:3 normal:3 position:3', 'vcFlat-efface': 'color:3 normal:3 position:3', 'nappe-eau': 'position:3 uv:2', ajoure: 'color:3 normal:3 position:3 uv:2', 'grille-fer': 'normal:3 position:3 uv:2' };
     const base = new Map(Object.keys(ATT).map(k => [k, k])), tex = new Set(paquet.tex.map(t => t.nom));
     for (const d of paquet.mats) { expect(ATT[d.base], d.base).toBeDefined(); base.set(d.nom, d.base); for (const k in d.tex) expect(tex.has(d.tex[k]), d.tex[k]).toBe(true); }
     for (const m of paquet.mailles) { expect(base.has(m.mat), m.mat).toBe(true); expect(Object.keys(m.att).sort().map(k => `${k}:${m.att[k].t}`).join(' '), m.nom).toBe(ATT[base.get(m.mat)]); }
@@ -83,8 +83,8 @@ describe('paquet du jardin des Tuileries', () => {
     expect(fs.readFileSync(path.resolve(import.meta.dirname, '../src/decor/monuments.ts'), 'utf8')).toContain('\'eau-bassin\'');
   });
   it('textures : multiples de 256, au plus 24 Mo en mémoire graphique', () => {
-    expect(paquet.tex.map(t => t.nom)).toEqual(['sol', 'sol-c', 'sol-m', 'atlas', 'grain', 'ecorce-bronze']);
-    for (const t of paquet.tex) { expect(t.l % 256).toBe(0); expect(t.h % 256).toBe(0); if (t.c) expect(t.data.length).toBe(t.l * t.h * t.c); else expect(t.type).toBe('image/webp'); }
+    expect(paquet.tex.map(t => t.nom)).toEqual(['sol', 'sol-c', 'sol-m', 'atlas', 'fer', 'grain', 'ecorce-bronze']);
+    for (const t of paquet.tex) { expect(t.l % 256).toBe(0); expect(t.h % (t.nom === 'fer' ? 64 : 256)).toBe(0); if (t.c) expect(t.data.length).toBe(t.l * t.h * t.c); else expect(t.type).toBe('image/webp'); }
     expect(paquet.gpu).toBeCloseTo(paquet.tex.reduce((n, t) => n + t.l * t.h * (t.c || 4) * 4 / 3, 0), 0);
   });
   it('rien ne se traverse : chaque arbre dessiné avec son tronc, chaque statue, banc, lampe et caisse a son solide ; mobilier listé dans l\'aire', () => {

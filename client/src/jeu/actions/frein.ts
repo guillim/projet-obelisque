@@ -3,11 +3,12 @@
 import { freinTenu, tenirFrein } from '../../input';
 import { mode } from '../voiture';
 import { action } from '../actions';
+import { t } from '../langue';
 
 let doigt = -1;
 action({
   boutons: [{ id: 'frein', evt: 'pointerdown', fait: () => tenirFrein(true), cree: {
-    texte: 'FREIN<br>À MAIN', icone: 'frein', couleur: 'rgba(214,52,32,.94)', aria: 'Tenir le frein à main',
+    texte: t('frein'), icone: 'frein', couleur: 'rgba(214,52,32,.94)', aria: t('freinAria'),
     css: '#frein{right:calc(12px + var(--sr));bottom:calc(8px + var(--sb));width:86px;height:86px;font-size:9px;display:none;--d:64px;-webkit-user-select:none;user-select:none}body.car #frein{display:flex}',
   } }],
   hud: () => { bouton.classList.toggle('on', mode === 'car' && freinTenu()); },

@@ -47,9 +47,17 @@ def _coupes(a, b, h, bas):
     return [(pt(s0), pt(s1), k) for s0, s1, k in R + [(s, L, h)] if s1 - s0 > 0.01]
 
 
-def noyau(F, c, h, vu, couvert=lambda x, y, nx, ny: False, bas=(), mitoyen=None):
+def rogner(c, x, y, ux, uy):
+    """T789 : le contour `c` sans ce qui dépasse la droite passant par (x, y), côté (ux, uy) : un immeuble dont le rang s'arrête avant le bout du relevé."""
+    g = lambda q: (q[0] - x) * ux + (q[1] - y) * uy; s = []
+    for a, b in zip(c, c[1:] + c[:1]):
+        if g(a) <= 0: s.append(a)
+        if g(a) * g(b) < 0: t = g(a) / (g(a) - g(b)); s.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+    return s
+def noyau(F, c, h, vu, couvert=lambda x, y, nx, ny: False, bas=(), mitoyen=None, pan=None):
     """Le dedans d'un immeuble ordinaire, nu, 70 cm derrière ses murs, là où aucune façade ne le cache (`couvert`).
-    `mitoyen(x, y)` (T711) : la hauteur de l'immeuble qui touche ce point ; un mur mitoyen ne se voit qu'au-dessus de lui."""
+    `mitoyen(x, y)` (T711) : la hauteur de l'immeuble qui touche ce point ; un mur mitoyen ne se voit qu'au-dessus de lui.
+    `pan(a, b, z, h, n)` (T702) : le lieu dessine ce mur lui-même s'il rend vrai."""
     c = retrait(contour(c), 0.7)
     for a, b in zip(c, c[1:] + c[:1]):
         L = math.dist(a, b)
@@ -58,4 +66,4 @@ def noyau(F, c, h, vu, couvert=lambda x, y, nx, ny: False, bas=(), mitoyen=None)
         if any(vu(x + n[0] * 3, y + n[1] * 3) for x, y in q) and not all(couvert(x, y, *n) for x, y in (a, *q, b)):
             z = min(mitoyen(x + n[0] * 1.8, y + n[1] * 1.8) for x, y in q) if mitoyen else 0.0; z = z - 1.0 if z > 1 else 0.0
             for a2, b2, k in _coupes(a, b, h, bas):
-                if k > z + 1.2: F.plan([(*a2, z), (*b2, z), (*b2, k), (*a2, k)], PIERRE, (*n, 0))
+                if k > z + 1.2 and not (pan and pan(a2, b2, z, k, n)): F.plan([(*a2, z), (*b2, z), (*b2, k), (*a2, k)], PIERRE, (*n, 0))

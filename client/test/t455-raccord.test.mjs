@@ -9,7 +9,7 @@ import { defautsChaine } from './lieu/chaine.mjs';
 import { charger, lignee, preparer } from './lieu/index.mjs';
 import { sol } from './lieu/raccord.mjs';
 
-// `louvre`, carrossable derrière un lieu à pied : ses voitures garées (`vie.garees`, comptées par lieu.test.mjs) l'y autorisent
+// `louvre`, carrossable derrière un lieu à pied : ses voitures garées (`vie.garees`, comptées par lieu-banc.mjs) l'y autorisent
 const garees = nom => nom === 'louvre';
 let B, A, E, n;
 // T673, T684, T709 : les deux seuls défauts admis du catalogue (test/lieu/exceptions.mjs, `malesherbes` et `vignon`, « sansPlace »)

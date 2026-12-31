@@ -1,0 +1,14 @@
+{
+ "//": "Écrit par lieu.py bonnenouvelle --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [1446, 1307, 1550, 1455],
+ "liste": [
+  {"osm": "w55178129", "nom": "Église Notre-Dame-de-Bonne-Nouvelle", "genre": "culte", "x": 1711, "y": 1330, "dist": 138, "vu": "oui", "facade": 29, "rang": 1},
+  {"osm": "n690982176", "nom": "Le Grand Rex", "genre": "cinéma", "x": 1507, "y": 1353, "dist": 0, "vu": "oui", "facade": 104, "rang": 2, "aussi": ["Rex Studio"]},
+  {"osm": "n4537624075", "nom": "Lycée Edgard Poe", "genre": "connu", "x": 1515, "y": 1406, "dist": 1, "vu": "oui", "facade": 13, "rang": 2},
+  {"osm": "n7527003433", "nom": "Jamel Comedy Club", "genre": "théâtre", "x": 1551, "y": 1406, "dist": 3, "vu": "oui", "facade": 11, "rang": 2},
+  {"osm": "n12731365910", "nom": "boutique, 12 Rue du Faubourg Poissonnière", "genre": "enseigne", "x": 1481, "y": 1473, "dist": 7, "vu": "oui", "facade": 15, "rang": 2},
+  {"osm": "r549743", "nom": "Hôtel Rivié", "genre": "classé", "x": 1447, "y": 1284, "dist": 20, "vu": "oui", "facade": 69, "rang": 2},
+  {"osm": "r549744", "nom": "af83", "genre": "connu", "x": 1556, "y": 1226, "dist": 75, "vu": "oui", "facade": 17, "rang": 2},
+  {"osm": "n1209893702", "nom": "Musée du chocolat", "genre": "musée", "x": 1666, "y": 1437, "dist": 116, "vu": "oui", "facade": 14, "rang": 2},
+  {"osm": "w63195400", "nom": "Théâtre du Gymnase Marie Bell", "genre": "théâtre", "x": 1564, "y": 1409, "dist": 18, "vu": "non", "facade": 2, "rang": 3, "aussi": ["Golden Comedy Club"]}
+ ]
+}

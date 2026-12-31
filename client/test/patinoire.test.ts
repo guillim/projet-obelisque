@@ -16,7 +16,7 @@ vi.mock('../src/jeu/calins', () => ({ lulled: () => false }));
 vi.mock('../src/jeu/plaquage', () => ({ busy: () => false }));
 vi.mock('../src/jeu/foire', () => ({ setAilleurs: (o: boolean) => { H.manege = o ? 9 : -1; } }));
 vi.mock('../src/jeu/biathlon', async () => { const M = await import('../src/jeu/monde'); return { placer: (x: number, y: number, h: number) => Object.assign(M.walker, { x, y, h, vx: 0, vy: 0 }) }; });
-vi.mock('../src/decor/efface', () => ({ viserSujet: rien }));
+vi.mock('../src/decor/efface', async vrai => ({ ...await vrai<object>(), viserSujet: rien }));
 vi.mock('../src/audio', () => new Proxy({}, { has: () => true, get: (_o, k) => (k === 'then' ? undefined : k === 'coupures' ? [] : k === 'sonCommun' ? () => null : rien) }));
 vi.mock('../src/input', () => ({ look: { tapes: 0, dx: 0, dy: 0 }, touchesTenues: () => false }));
 vi.mock('../src/decor/noel', () => ({ enNoel: () => H.noel, heureTraineau: (t: number) => t + H.avance, avancerTraineau: (s: number) => { H.avance += s; }, betesNoel: () => ({ poser: (e: string, i: number, ...v: number[]) => { poses.set(e + i, v); }, fin: rien }) }));

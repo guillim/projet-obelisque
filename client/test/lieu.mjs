@@ -1,6 +1,8 @@
 // T361 : contrôle d'acceptation d'un lieu (docs/lieux/controle.md).
-//   node test/lieu.mjs <nom> [--json] [--images | --court] [--vue x,y,cap ...] [--neuf]   (depuis client/ ; sans nom : toutes les zones)
+//   node test/lieu.mjs <nom> [--json] [--images | --court] [--vue x,y,cap ...] [--net] [--neuf]   (depuis client/ ; sans nom : toutes les zones)
 //   --court : cinq vues sans la nuit ; --vue : ses propres vues, à répéter, cap en degrés (0 = est, 90 = vers la Madeleine), une seule sonde
+//   --net (T748) : vues à `deviceScaleFactor: 2` (1688 × 780), gardées une à une (qa/lieu/<nom>-net-01.jpg…) : la matière de la planche « noms cachés »
+//     (la même chose par `npm run check -- --lieu <nom> --images --net --vue x,y,cap`)
 //   --seul (T626) : avec --vue ou --court, le lieu monté sans son parent ni ses enfants : ses vues `repli-*`, et la porte fermée d'un enfant
 //   node test/lieu.mjs --raccord <parent> [--porte x,y,nx,ny] [<enfant>] : AVANT de dessiner un raccord (T716) ; sortie 0 possible, 1 à
 //     alléger, 3 impossible, 2 erreur ; --paquet <fichier> : un autre paquet du parent (ancienne version sortie de Git)
@@ -8,7 +10,7 @@
 import path from 'node:path';
 import { createServer } from 'vite';
 
-const args = process.argv.slice(2), json = args.includes('--json'), court = args.includes('--court'), neuf = args.includes('--neuf'), seul = args.includes('--seul');
+const args = process.argv.slice(2), json = args.includes('--json'), court = args.includes('--court'), neuf = args.includes('--neuf'), seul = args.includes('--seul'), net = args.includes('--net');
 // `--vue x,y,cap` ou `--vue=x,y,cap` ; les valeurs ne sont pas des noms de lieux
 const libres = [], noms = [], opts = {};
 for (let i = 0; i < args.length; i++) {
@@ -17,7 +19,7 @@ for (let i = 0; i < args.length; i++) {
   if (v !== null) { const n = String(v).split(',').map(Number); if (n.length !== 3 || n.some(Number.isNaN)) { console.error(`--vue attend x,y,cap (mètres, degrés) : ${v}`); process.exit(2); } libres.push(n); }
   else if (!a.startsWith('--')) noms.push(a);
 }
-const images = args.includes('--images') || court || libres.length > 0;
+const images = args.includes('--images') || court || net || libres.length > 0;
 const racine = path.resolve(import.meta.dirname, '..');
 // les sources TypeScript, chargées comme vitest les charge
 const vite = await createServer({ configFile: false, root: racine, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true },
@@ -54,9 +56,11 @@ try {
     if (images) {
       const horsJeu = seul || L.HORS_JEU.includes(cat);
       const { planche } = await import('./lieu/images.mjs');
-      const p = await planche(racine, L.preparer(cat, (await L.charger(nom)).paquet), { court, libres, chemin: horsJeu ? [cat] : L.lignee(cat), horsJeu });
+      const p = await planche(racine, L.preparer(cat, (await L.charger(nom)).paquet), { court, libres, net, chemin: horsJeu ? [cat] : L.lignee(cat), horsJeu });
       sortie[sortie.length - 1].images = p;
       if (!json) console.log(`  planche : ${p.fichier} (${p.secondes} s)\n${p.vues.map(v => `    ${v.nom} : ${v.appels} appels, ${v.triangles} triangles`).join('\n')}`);
+      if (!json) console.log(`  temps : ${Object.entries(p.temps).map(([n, t]) => `${n} ${t} s`).join(', ')}`);
+      if (!json) for (const f of p.nettes) console.log(`  net : ${f}`);
       if (p.erreurs.length) { code = 1; console.log(`  FAIL erreurs de page : ${p.erreurs.slice(0, 3).join(' | ')}`); }
     }
   }

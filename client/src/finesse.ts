@@ -106,7 +106,7 @@ export const parier = (g: Garde): void => { g.pari = PARI_S; };
 export interface Etat { r: number; min: number; hd: boolean; ombre: boolean; foule: boolean }
 export type Action = { type: 'finesse'; r: number; raison: string; photos?: false } | { type: 'hd' } | { type: 'ombre' } | { type: 'foule' } | null;
 /** Foule réduite par le garde-fou (dernier recours) : promeneurs encore affichés. */
-export const FOULE_REDUITE = 12;
+export const FOULE_REDUITE = 18;
 export function seconde(g: Garde, ips: number, e: Etat): Action {
   if (g.pari) {
     if (ips >= IPS_CIBLE) g.pari = 0;

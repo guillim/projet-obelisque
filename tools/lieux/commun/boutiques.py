@@ -25,17 +25,17 @@ PORTES = 0.6                                                                    
 PIERRE, BRONZE, SEUIL = (206, 196, 174), (70, 58, 46), (168, 160, 146)
 
 
-def B(metier, rang, c, ens=None, rang0=0, porte=0.5, pierre=False, store=None, dr=None, bas=0.42, cadre=None, pieces=None, fond=None, bande=None, terrasse=None, faste=False):
+def B(metier, rang, c, ens=None, rang0=0, porte=0.5, pierre=False, store=None, dr=None, bas=0.42, cadre=None, pieces=None, fond=None, bande=None, terrasse=None, faste=False, raye=None, chaises=None, traverse=False):
     """`c` : bois de la devanture ; `rang0` : où elle prend ses pièces et son fond dans son métier ; `porte` : sa place, 0 à 1, None : aucune ; `pierre` : bandeau et
     piles de la maison ; `store` : couleur, le nom passe alors sur le lambrequin ; `dr` : drapeau ; `bas` : hauteur de l'allège ; `terrasse` : rangs de tables ; `faste` : brasserie de 1900 (T557), piles de mosaïque,
-    marquise de verre et banc d'huîtres."""
-    return dict(metier=metier, rang=rang, c=c, ens=ens, rang0=rang0, porte=porte, pierre=pierre, store=store, dr=dr, bas=bas, cadre=cadre or teinte(c, 1.35), pieces=pieces, fond=fond, bande=bande, terrasse=terrasse, faste=faste)
+    marquise de verre et banc d'huîtres ; `raye` : la seconde couleur d'un store rayé (T931), sa guirlande d'ampoules avec ; `chaises` : les deux couleurs de sa terrasse, sinon rouge et paille ; `traverse` : le bas de son châssis d'acier, celui de la HD."""
+    return dict(metier=metier, rang=rang, c=c, ens=ens, rang0=rang0, porte=porte, pierre=pierre, store=store, dr=dr, bas=bas, cadre=cadre or teinte(c, 1.35), pieces=pieces, fond=fond, bande=bande, terrasse=terrasse, faste=faste, raye=raye, chaises=chaises, traverse=traverse)
 
 
 NOIR, ARDOISE, BLANC, ACIER = (30, 29, 31), (50, 55, 58), (232, 228, 218), (72, 76, 80)
 BOUTIQUES = {
-    'colonnade': B('cafe', 'E', (96, 48, 36), 'colonnade', store=(186, 46, 40), terrasse=(0.75,)), 'kujtali': B('maille', 'T', (188, 178, 158), 'kujtali', pierre=True, bas=0.2, cadre=ACIER), 'cluzeraie': B('chocolat', 'E', (24, 38, 33), 'cluzeraie', store=(24, 38, 33), pieces=('coffrets', 'macarons')), 'saintcorentin': B('marin', 'E', (92, 62, 42), 'saintcorentin', store=(38, 40, 72)),
-    'belleroche': B('optique', 'T', (96, 64, 44), 'belleroche', dr='dr-besicles', cadre=(196, 156, 88)), 'kozeme': B('mode', 'E', (188, 178, 158), 'kozeme', pierre=True, bas=0.12, cadre=ACIER, fond='f-blanc', pieces=('tailleur2', 'manteau2', 'tailleur1')), 'filacier': B('couteaux', 'T', NOIR, 'filacier', dr='dr-couteau', bas=0.6),
+    'colonnade': B('cafe', 'E', (96, 48, 36), 'colonnade', store=(186, 46, 40), terrasse=(0.75,)), 'kujtali': B('maille', 'T', (188, 178, 158), 'kujtali', pierre=True, traverse=True, bas=0.2, cadre=ACIER), 'cluzeraie': B('chocolat', 'E', (24, 38, 33), 'cluzeraie', store=(24, 38, 33), pieces=('coffrets', 'macarons')), 'saintcorentin': B('marin', 'E', (92, 62, 42), 'saintcorentin', store=(38, 40, 72)),
+    'belleroche': B('optique', 'T', (96, 64, 44), 'belleroche', dr='dr-besicles', cadre=(196, 156, 88)), 'kozeme': B('mode', 'E', (188, 178, 158), 'kozeme', pierre=True, traverse=True, bas=0.12, cadre=ACIER, fond='f-blanc', pieces=('tailleur2', 'manteau2', 'tailleur1')), 'filacier': B('couteaux', 'T', NOIR, 'filacier', dr='dr-couteau', bas=0.6),
     'baleine': B('enfant', 'P', (228, 224, 212), 'baleine', dr='dr-baleine', cadre=(250, 248, 240), fond='f-marine', pieces=('enfant1', 'enfant3', 'enfant2', 'enfant5')), 'ferme1': B('vide', 'T', NOIR, 'travaux', fond='f-kraft'), 'ferme2': B('vide', 'T', (64, 74, 82), fond='f-rideau', bas=0.2, porte=None), 'iksolo': B('enfant', 'T', (214, 212, 206), 'iksolo', store=(238, 236, 230), pieces=('enfant5', 'enfant6', 'enfant2')),
     'jacadabra': B('enfant', 'E', (76, 92, 106), 'jacadabra', 2, pieces=('enfant3', 'enfant6', 'enfant5'), dr='dr-lune'), 'dimanche': B('cafe', 'E', (112, 46, 36), 'dimanche', store=(158, 52, 40), terrasse=(0.75, 2.05)), 'tourmaline': B('montres', 'T', NOIR, 'tourmaline', dr='dr-cadran', bas=0.7, porte=0.8), 'artus': B('calecon', 'P', (126, 34, 34), 'artus', dr='dr-artus', cadre=(224, 196, 150), porte=0.14),
     'vapeur': B('ecran', 'T', (232, 232, 230), 'vapeur', porte=0.8), 'etamine': B('lingerie', 'P', NOIR, 'etamine', dr='dr-noeud', bas=0.25, fond='f-rose', porte=0.86), 'serenade': B('image', 'E', NOIR, 'serenade', bas=0.3, pieces=('drap', 'dessous3', 'dessous1'), fond='f-noir', porte=0.14), 'orchange': B('or', 'T', (40, 50, 96), 'orchange', bas=0.8, porte=0.8),
@@ -43,7 +43,7 @@ BOUTIQUES = {
     'gris': B('vide', 'T', (30, 44, 72), 'ouverture', porte=None, fond='f-toits', cadre=(206, 170, 92), bas=0.55), 'louer': B('vide', 'T', (34, 74, 60), 'bientot', fond='f-feuilles', cadre=(214, 190, 130)), 'lainiers': B('mode', 'E', NOIR, 'lainiers', 3, dr='dr-cintre', bas=0.25, fond='f-penderie', pieces=('maille1', 'manteau1', 'robe2', 'tailleur1')), 'marionnette': B('beaute', 'E', (226, 226, 218), 'marionnette', dr='dr-flacon', cadre=(72, 160, 116)), 'epice': B('bain', 'E', (44, 54, 54), 'epice', bas=0.25, porte=0.85),
     'erenie': B('bain', 'E', (236, 234, 228), 'erenie', cadre=NOIR, bas=0.15, fond='f-sable', pieces=('bain3', 'soies', 'bain1', 'bain2')), 'vaudelin': B('bijoux', 'E', (222, 214, 202), 'vaudelin', dr='dr-bague', bas=0.75, fond='f-nuit'), 'carelise': B('chaussures', 'E', (214, 196, 168), 'carelise', store=(222, 144, 118)), 'madurelle': B('rideaux', 'P', (146, 58, 42), 'madurelle', dr='dr-rideau', cadre=(222, 178, 100)),
     'falconetta': B('maille', 'E', (212, 198, 178), 'falconetta', fond='f-plis', bas=0.3), 'christelle': B('mode', 'T', (190, 180, 160), 'christelle', 4, pierre=True, cadre=ACIER, fond='f-sable', pieces=('robe3', 'manteau2', 'robe2')), 'sacocherie': B('sacs', 'E', (234, 226, 214), 'sacocherie', dr='dr-sac', cadre=(120, 112, 104)), 'chaudron': B('cuisine', 'P', ARDOISE, 'chaudron', dr='dr-cocotte', bas=0.5, cadre=(96, 102, 106)),
-    'temple': B('cafe', 'E', (40, 36, 34), 'temple', store=(30, 28, 28), terrasse=(0.75, 2.05), cadre=(178, 150, 108)), 'tisanes': B('the', 'E', (36, 30, 72), 'tisanes', dr='dr-tasse', cadre=(206, 170, 92), porte=0.85), 'marechal': B('hotel', 'T', (56, 50, 48), 'marechal', store=(26, 26, 28), terrasse=(0.75,)), 'embruline': B('mode', 'T', (88, 136, 82), 'embruline', 1, pieces=('robe1',), porte=0.8), 'bolivelle': B('meubles', 'E', (196, 196, 188), 'bolivelle', dr='dr-fauteuil', bas=0.25),
+    'temple': B('cafe', 'E', (40, 36, 34), 'temple', store=(30, 28, 28), terrasse=(0.75, 2.05), cadre=(178, 150, 108), raye=(204, 188, 158), chaises=((38, 36, 36), (204, 188, 158))), 'tisanes': B('the', 'E', (36, 30, 72), 'tisanes', dr='dr-tasse', cadre=(206, 170, 92), porte=0.85), 'marechal': B('hotel', 'T', (56, 50, 48), 'marechal', store=(26, 26, 28), terrasse=(0.75,)), 'embruline': B('mode', 'T', (88, 136, 82), 'embruline', 1, pieces=('robe1',), porte=0.8), 'bolivelle': B('meubles', 'E', (196, 196, 188), 'bolivelle', dr='dr-fauteuil', bas=0.25),
     'celadon': B('hotel', 'T', (232, 230, 220), 'celadon', bas=0.3), 'clairiere': B('bas', 'T', (108, 128, 150), 'clairiere', cadre=(170, 188, 204)), 'clarence': B('mariee', 'P', (228, 224, 216), 'clarence', cadre=(248, 246, 240), bas=0.25, fond='f-nuit'), 'welline': B('mode', 'T', (238, 236, 230), 'welline', 5, fond='f-blanc', pieces=('manteau2', 'manteau1')), 'helice': B('coiffure', 'T', (238, 240, 238), 'helice', cadre=(64, 178, 176)), 'natalune': B('bebe', 'E', (240, 238, 230), 'natalune', cadre=(250, 248, 242), porte=0.85),
     'edensquare': B('homme', 'E', (36, 41, 48), 'edensquare', dr='dr-cintre', cadre=(92, 100, 110)), 'cafelin': B('homme', 'T', (36, 40, 56), 'cafelin', 2, fond='f-plis', pieces=('chemise1', 'chemise3', 'chemise2')),
     # rue du Havre et abords de la gare (T557)
@@ -130,6 +130,23 @@ def garnir(b):
     fonds, sol, mur, P = PV.METIERS[b['metier']]; P = P if b['pieces'] is None else b['pieces']; k = b['rang0'] % max(1, len(P)); return b['fond'] or fonds[b['rang0'] % len(fonds)], sol, mur, [*P[k:], *P[:k]]
 
 
+def rayures(L, l):
+    """T931 : les bandes d'un store rayé de `L` mètres, noires aux deux bouts, et celles que couvre le cartouche du nom, large de `l` : (combien, première, après la dernière, de, à)."""
+    n = max(3, round(L / 0.5) // 2 * 2 + 1); w = L / n; k = math.ceil((l + 0.05) / w); k += 1 - k % 2; i = (n - k) // 2; return n, i, i + k, w * i, w * (i + k)
+def ampoules(L, pas=0.5):
+    """T931 : la guirlande qui pend sous un lambrequin : [(s, combien plus bas)], en festons de quatre ampoules."""
+    n = round(L / pas); return [(L * (k + 0.5) / n, 0.03 + 0.09 * math.sin(math.pi * (k % 4 + 0.5) / 4)) for k in range(n)]
+
+
+def partage(b, s0, s1, H, glace):
+    """Où sont les piles, la porte et les glaces d'une boutique (T995 : lu aussi par `pres_auto.py`) : haut des glaces, hauteur et haut du bandeau, avancée des
+    boiseries, largeur de la porte, bords intérieurs des piles, début de la porte, [(début, fin)] des vitrines ; aucune glace de plus de 3,2 m."""
+    zh = min(glace, H - 0.8); hf = min(0.68, H - zh - 0.12); av = 0.02 if b['pierre'] else 0.1; pile = 0.5 if b['faste'] else 0.34 if b['pierre'] else 0.2
+    lp = min(1.3, (s1 - s0) * 0.34) if b['porte'] is not None else 0.0; i0, i1 = s0 + pile, s1 - pile; p0 = i0 + (i1 - i0 - lp) * (b['porte'] or 0.0); p0 = i0 if p0 - i0 < 0.75 else i1 - lp if i1 - lp - p0 < 0.75 else p0
+    vides = [(i0, p0 - 0.1), (p0 + lp + 0.1, i1)] if lp else [(i0, i1)]
+    return zh, hf, zh + hf, av, lp, i0, i1, p0, [(max(i0, x), min(i1, y)) for x, y in vides if y - x > 0.5]
+
+
 class Devanture(GM.Front):
     """Un front vu de dehors, sur la feuille des boutiques."""
     def __init__(self, E, a, b, R, jour=None): super().__init__(E, a, b); self.R, self.jour = R, jour or self.n      # `jour` : la normale que voit la lumière (facade_gare.py, `Rasant`)
@@ -172,7 +189,7 @@ class Devanture(GM.Front):
 
     def porte(self, a, b, zh, c, fond, sol, mur):
         """Porte vitrée 26 cm derrière le bandeau : on voit la boutique au travers."""
-        d = -0.26; ha = min(2.3, zh - 0.25); q = self.q; self.mur(a, b, 0.05, zh, -0.7, fond, (0.3, 0.3 + (b - a) / 3.5), (0, 1)); self.plat(a, b, -0.7, 0.1, 0.05, SEUIL); self.plat(a, b, -0.7, 0.06, zh, (246, 238, 222), False, 1.0, lampe=True)
+        d = -0.26; ha = min(2.3, zh - 0.25); q = self.q; self.mur(a, b, 0.05, zh, getattr(self.R, 'dos_porte', -0.7), fond, (0.3, 0.3 + (b - a) / 3.5), (0, 1)); self.plat(a, b, -0.7, 0.1, 0.05, SEUIL); self.plat(a, b, -0.7, 0.06, zh, (246, 238, 222), False, 1.0, lampe=True)
         for x, g in ((a, 1), (b, -1)): self.joue(x, -0.7, 0.1, 0.0, zh, c, g, 0.9)
         for x0, x1, z0, z1 in ((a, a + 0.09, 0.05, ha), (b - 0.09, b, 0.05, ha), (a + 0.09, b - 0.09, 0.05, 0.3), (a, b, ha, ha + 0.1)): self.pan(x0, x1, z0, z1, d, teinte(c, 1.12))
         self.pan(b - 0.2, b - 0.17, 0.9, 1.45, d + 0.05, GM.OR); self.verre(a, b, 0.3, zh, d - 0.02, False)
@@ -183,9 +200,8 @@ class Devanture(GM.Front):
 
     def boutique(self, s0, s1, H, cle, pierre):
         """Une boutique entre `s0` et `s1`, sous l'entablement de la maison à `H` ; `pierre(a, b, z0, z1)` : le mur de la maison."""
-        b = BOUTIQUES[cle]; L = s1 - s0; c, cadre, rang = b['c'], b['cadre'], b['rang']; fond, sol, mur, P = garnir(b); prof, zs = PROF[rang], b['bas']; zh = min(getattr(self.R, 'glace', 3.1), H - 0.8); hf = min(0.68, H - zh - 0.12); zf = zh + hf; av = 0.02 if b['pierre'] else 0.1; pile = 0.5 if b['faste'] else 0.34 if b['pierre'] else 0.2
-        # --- partage : piles, porte, glaces ; aucune glace de plus de 3,2 m
-        lp = min(1.3, L * 0.34) if b['porte'] is not None else 0.0; i0, i1 = s0 + pile, s1 - pile; p0 = i0 + (i1 - i0 - lp) * (b['porte'] or 0.0); p0 = i0 if p0 - i0 < 0.75 else i1 - lp if i1 - lp - p0 < 0.75 else p0; vides = [(i0, p0 - 0.1), (p0 + lp + 0.1, i1)] if lp else [(i0, i1)]; vides = [(max(i0, x), min(i1, y)) for x, y in vides if y - x > 0.5]
+        b = BOUTIQUES[cle]; L = s1 - s0; c, cadre, rang = b['c'], b['cadre'], b['rang']; fond, sol, mur, P = garnir(b); prof, zs = PROF[rang], b['bas']
+        zh, hf, zf, av, lp, i0, i1, p0, vides = partage(b, s0, s1, H, getattr(self.R, 'glace', 3.1))
         piles = [(s0, i0), (i1, s1)] + ([(x, x + 0.1) for x in (p0 - 0.1, p0 + lp) if i0 < x < i1 - 0.05] if lp else [])
         if lp: self.porte(p0, p0 + lp, zh, c if not b['pierre'] else cadre, fond, sol, mur)
         k0 = 0
@@ -193,6 +209,7 @@ class Devanture(GM.Front):
             n = max(1, math.ceil((y - x) / 3.2)); self.pan(x, y, 0.0, zs, av - 0.02, c if not b['pierre'] else teinte(PIERRE, 0.9)); self.plat(x, y, 0.0, av - 0.02, zs, cadre); self.boite(x, y, zs, zh, prof, fond, sol, mur); self.verre(x, y, zs, zh, 0.0, rang != 'T', prof)
             if not b['pierre'] and zs > 0.35: self.pan(x + 0.12, y - 0.12, 0.1, zs - 0.07, av - 0.005, teinte(c, 1.22))
             for k in range(n + 1): m = x + (y - x) * k / n; self.pan(max(x, m - 0.035), min(y, m + 0.035), zs, zh, 0.04, cadre)
+            if b['traverse']: self.pan(x, y, zs, zs + 0.055, 0.042, cadre)
             self.pan(x, y, zh - 0.06, zh, 0.045, cadre); [self.joue(m, -0.02, av, zs, zh, c, g, 0.8) for m, g in ((x, 1), (y, -1))]; k0 = self.etaler(x, y, zs, prof, P, rang, k0)
         for x, y in piles:
             if b['pierre'] and y - x > 0.2: pierre(x, y, 0.0, zh)
@@ -205,7 +222,7 @@ class Devanture(GM.Front):
         for x, g in ((s0, -1), (s1, 1)): self.joue(x, 0.0, db, zh, zf, c, g)
         if ens and not b['store']: l = self.R.large(cle, L, hf); self.noms(s0, s1, zh, zf, db, ens, l, 2 if L > 15 else 1)
         else: self.pan(s0, s1, zh, zf, db, c if not b['pierre'] else PIERRE)
-        self.bloc(s0, s1, 0.0, 0.24, zf, zf + 0.09, teinte(c, 1.15) if not b['pierre'] else PIERRE, 'fhb')
+        self.bloc(s0, s1, 0.0, 0.24, zf, zf + 0.09, teinte(c, 1.15) if not b['pierre'] else PIERRE, 'fhbgd' if getattr(self.R, 'flancs', False) else 'fhb')      # T934, `style.flancs` : les bouts de la corniche ; ouverts, le ciel s'y voyait en triangle bleu
         if H - zf > 0.12:
             if b['pierre'] or H - zf > 1.0: pierre(s0, s1, zf + 0.09, H)
             else: self.pan(s0, s1, zf + 0.09, H, 0.05, c)
@@ -240,9 +257,14 @@ class Devanture(GM.Front):
     def store(self, s0, s1, z0, cle, d1):
         """Banne de toile en pente et son lambrequin, qui porte le nom ; jamais plus bas que 2,75 m."""
         b = BOUTIQUES[cle]; c = b['store']; h = 0.44; z1 = max(2.75 + h, z0 - 0.16 - 0.24 * d1); d0 = 0.15; l = min(self.R.prop(cle) * h, s1 - s0 - 0.1); q = self.q; z0 = max(z0, z1 + 0.12)
-        self.plat(s0, s1, d0, d1, z0, c, z1=z1); self.plat(s0, s1, d0, d1, z0 - 0.02, teinte(c, 0.9), False, 1.1, z1=z1 - 0.02); self.E.rel([q(s0, d1 - 0.01, z1 - h), q(s1, d1 - 0.01, z1 - h), q(s1, d1 - 0.01, z1), q(s0, d1 - 0.01, z1)], (-self.n[0], -self.n[1], 0), teinte(c, 0.8))
-        self.noms(s0, s1, z1 - h, z1, d1, b['ens'], l); n = max(1, round((s1 - s0) / 1.6)) if b['terrasse'] else 0
+        N, i0, i1, m0, m1 = rayures(s1 - s0, l) if b['raye'] else (1, 0, 1, 0.0, s1 - s0); w = (s1 - s0) / N
+        for i in range(N):
+            e = b['raye'] if i % 2 else c; self.plat(s0 + w * i, s0 + w * (i + 1), d0, d1, z0, e, z1=z1)
+            if not i0 <= i < i1: self.pan(s0 + w * i, s0 + w * (i + 1), z1 - h, z1, d1, e)
+        self.plat(s0, s1, d0, d1, z0 - 0.02, teinte(c, 0.9), False, 1.1, z1=z1 - 0.02); self.E.rel([q(s0, d1 - 0.01, z1 - h), q(s1, d1 - 0.01, z1 - h), q(s1, d1 - 0.01, z1), q(s0, d1 - 0.01, z1)], (-self.n[0], -self.n[1], 0), teinte(c, 0.8))
+        self.noms(s0 + m0, s0 + m1, z1 - h, z1, d1, b['ens'], l); n = max(1, round((s1 - s0) / 1.6)) if b['terrasse'] else 0
         for k in range(n): m = s0 + (s1 - s0) * (k + 0.5) / n; self.plat(m - 0.05, m + 0.05, d1 - 0.35, d1 - 0.25, z1 + 0.0, DV.BLANC, False, 5.0, lampe=True)
+        for s, z in ampoules(s1 - s0) if b['raye'] else (): self.pan(s0 + s - 0.035, s0 + s + 0.035, z1 - h - z - 0.07, z1 - h - z, d1 + 0.03, DV.BLANC, 3.0, lampe=True)
         for s, g in ((s0, -1), (s1, 1)): self.E.rel([q(s, d0, z0), q(s, d1, z1), q(s, d1, z1 - h)], (self.t[0] * g, self.t[1] * g, 0), c)
         self.E.couverts.append([self.q(*v, 0)[:2] for v in ((s0, 0), (s0, d1), (s1, d1), (s1, 0))])
 
@@ -256,7 +278,7 @@ class Devanture(GM.Front):
 class Boutiques:
     """Tous les commerces d'un lieu : la feuille qu'ils partagent, puis chacun posé sur le front qui le porte. `plus` : {nom: (image, 1, 1, None)}, d'autres images de la feuille."""
     def __init__(self, V, O, liste, passage=False, arcades=(), plus=None):
-        self.liste = [tuple(q) for q in liste if len(q) == 4]; self.places = [tuple(q) for q in liste if len(q) == 3]; self.tables, self.etals = [], []; self.V = V; self.E = {g: GM.Etal(V, O) for g in (-1, 1)}; self.E[1].verre = self.E[-1].verre; T = dict(plus or {}); toutes = PV.pieces()
+        self.liste = [tuple(q) for q in liste if len(q) == 4]; self.places = [tuple(q) for q in liste if len(q) == 3]; self.chaises = {}; self.tables, self.etals = [], []; self.V = V; self.E = {g: GM.Etal(V, O) for g in (-1, 1)}; self.E[1].verre = self.E[-1].verre; T = dict(plus or {}); toutes = PV.pieces()
         for a, b, cle in [q[1:] for q in self.liste] + [(0.0, L, cle) for _, L, cle in self.places] + [(0.0, 3.5, cle) for cle in arcades]:
             q = BOUTIQUES[cle]; fond, _, _, P = garnir(q)
             for n in [fond, *P, *(('f-mosaique', 'f-mer') if q['faste'] else ())] if cle not in arcades else (): T[n] = toutes[n]
@@ -300,9 +322,13 @@ class Boutiques:
         """`g` : le front ; `vides` : [(s0, s1, hauteur, clef)] laissés par `Maisons.front`."""
         x0, y0, x1, y1, nx, ny = g; F = Devanture(self.E[1 if nx * VERS_SOLEIL[0] + ny * VERS_SOLEIL[1] > 0.3 else -1], (x0, y0), (x1, y1), self)
         for s0, s1, h, cle in vides:
-            F.boutique(s0, s1, h, cle, pierre); en_place = any(q[-1] == cle for q in self.places)
-            if en_place and BOUTIQUES[cle]['terrasse']: self.tables.append((*F.q((s0 + s1) / 2, 0.0, 0)[:2], nx, ny, s1 - s0, BOUTIQUES[cle]['terrasse']))
+            self.dessiner(F, s0, s1, h, cle, pierre); en_place = any(q[-1] == cle for q in self.places)
+            if en_place and BOUTIQUES[cle]['terrasse']: self.tables.append((*F.q((s0 + s1) / 2, 0.0, 0)[:2], nx, ny, s1 - s0, BOUTIQUES[cle]['terrasse'])); self.chaises[self.tables[-1][:2]] = BOUTIQUES[cle]['chaises']
         self.etals += [(*F.q((a + b) / 2, (c + d) / 2, 0)[:2], nx, ny, (b - a) / 2, (d - c) / 2) for a, b, c, d in getattr(F, 'bancs', [])]
+
+    def dessiner(self, F, s0, s1, h, cle, pierre):
+        """Une boutique sur son front ; `boutiques_numeros.py` y met les devantures dessinées une à une (T769)."""
+        F.boutique(s0, s1, h, cle, pierre)
 
     def arcades(self, a, b, jour, n, liste):
         """T557 : commerces sous les `n` arcades de l'hôtel, du mur de `a` à `b` ; `liste` [[première, dernière, clef]] : store ou panneau au nom, une fois par arcade."""

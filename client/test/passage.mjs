@@ -2,7 +2,7 @@ import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 // Passage secret (T64a), hors ligne, caméra du jeu : les toilettes au pied du pavillon de Lyon ; près de la porte de la cabine du
 // passage, MONTER devient ENTRER (et seulement là) ; MONTER inchangé près d'une voiture ; séquence complète (porte, noir, lueur,
-// titre), arrivée de nuit devant la même porte avec RETOUR À PARIS, retour de jour ; commandes gelées ; annulation par un coup.
+// titre), arrivée de nuit devant la même porte avec QUITTER, retour de jour ; commandes gelées ; annulation par un coup.
 // Images : qa/t64a/planche.jpg (planche de la séquence), qa/t64a/cabines.jpg (les cabines à la caméra du jeu, depuis la demi-place).
 // puce graphique sur Mac, rendu logiciel sous Linux (navigateur.mjs, T86)
 const b = await lancer();
@@ -63,7 +63,7 @@ check('écran assombri pendant le noir', (vu.titre?.expo ?? 9) < 0.1, JSON.strin
 check('titre affiché', titreVu?.fond > 0.9 && titreVu?.texte > 0.9 && await p.evaluate(() => document.getElementById('passage').textContent.includes('CONCORDE PLAYA')), JSON.stringify(titreVu));
 check('arrivée de nuit', apres?.monde === 'nuit', JSON.stringify(apres));
 check('ressorti devant la même porte, joystick tenu tout du long sans effet', Math.hypot(apres.x - x0.x, apres.y - x0.y) < 0.1, `${JSON.stringify(x0)} → ${JSON.stringify(apres)}`);
-await tick(4); s = await etat(); check('de nuit, devant la porte : RETOUR À PARIS', s.bouton === 'RETOUR À PARIS', JSON.stringify(s));
+await tick(4); s = await etat(); check('de nuit, devant la porte : QUITTER', s.bouton === 'QUITTER', JSON.stringify(s));
 check('de nuit, l\'exposition est basse', s.expo < 0.5, String(s.expo));
 await p.keyboard.down('KeyS'); await tick(40); await p.keyboard.up('KeyS');   // la caméra regarde le long des cabines : on recule pour s'en éloigner
 s = await etat(); check('les commandes reviennent après le passage', Math.hypot(s.x - x0.x, s.y - x0.y) > 0.5, JSON.stringify(s));

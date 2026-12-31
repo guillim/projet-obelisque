@@ -28,13 +28,15 @@ export const ACT = { fire: 0, follow: 0, rally: 0, defend: 0, spont: 0, crossed:
 async function load() {
   vi.resetModules();
   return { ...(await import('@shared/but')), ...(await import('@shared/peds')), ...(await import('@shared/npc')), ...(await import('@shared/friend')),
-    ...(await import('@shared/crepes')), ...(await import('@shared/traffic')), ...(await import('@shared/world')) };
+    ...(await import('@shared/crepes')), ...(await import('@shared/traffic')), ...(await import('@shared/world')),
+    ...(await import('@shared/comportements/caracteres/pas')), ...(await import('@shared/comportements/caracteres/etat')),
+    ...(await import('@shared/comportements/caracteres/postes')) };
 }
 async function run(seed: number, seconds: number): Promise<string[]> {
   const { makeGoals, stepGoals, knockPed, makePeds, stepPeds, A_HUG, A_KICK, A_PUNCH, A_TAKE, makeMinds, mindFired, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER,
-    onHugged, onPunched, onTaken, rally, spontaneous, stepMind, befriend, rescue, F_GO, F_STAND, FOLLOW, stepFriend, makeCrepes, seedCrepes, stepCrepes, makeTraffic, stepTraffic, makeProps } = await load();
+    onHugged, onPunched, onTaken, rally, spontaneous, stepMind, befriend, rescue, F_GO, F_STAND, FOLLOW, stepFriend, makeCrepes, seedCrepes, stepCrepes, makeTraffic, stepTraffic, makeProps, stepCaracteres, makeCaracteres, POSTES, entreeVide } = await load();
   const peds = makePeds(N, 77 + seed), minds = makeMinds(N, 31 + seed), goals = makeGoals(AMB, 5151 + seed), crepes = makeCrepes(AMB, 1337 + seed);
-  const props = makeProps(), ai = makeTraffic(14);
+  const props = makeProps(), ai = makeTraffic(14), car = makeCaracteres(POSTES.slice(0, 6)), muets = POSTES.map(() => () => {}), entree = entreeVide();
   minds.forEach((m, i) => { m.g = peds[i].grp; });                                // petits groupes : ils ripostent ensemble (main.ts)
   seedCrepes(crepes, peds, AMB);
   const go: (PedGo | null)[] = new Array(N).fill(null), spont = { r: 977 + seed, me: 0 }, cands: Cand[] = [], movers: Mover[] = [];
@@ -92,6 +94,7 @@ async function run(seed: number, seconds: number): Promise<string[]> {
     stepCrepes(crepes, peds, AMB, go, n % 1200 < 600 ? me : null, DT, i => minds[i].fr > 0);
     movers.length = 0; for (const c of ai) movers.push({ x: c.st.x, y: c.st.y, v: det.hypot(c.st.vx, c.st.vy) });
     stepGoals(goals, peds, AMB, go, movers, DT, i => minds[i].fr > 0 || crepes.arr[i] >= 0);
+    entree.x = me.x; entree.y = me.y; stepCaracteres(car, peds, AMB, go, entree, DT, muets);                 // les six places (T856a), en dernier, sans la conduite de personne : en ajouter ou en changer une ne touche pas GOLD
     stepPeds(peds, [{ x: me.x, y: me.y, fast: false }], DT, go, props, AMB, ai.map(c => c.st));
     // Effets qui s'écoulent (dans le jeu : actor.ts et main.ts)
     for (const p of peds) { if (p.stag > 0) p.stag = Math.max(0, p.stag - DT); if (p.lull > 0) p.lull = Math.max(0, p.lull - DT); }
@@ -150,10 +153,21 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 // T420 : relevées de nouveau (deux lancers identiques) : les voitures freinent pour une personne jusqu'à 1,8 m de leur voie.
 // T501 : deux dernières empreintes de la graine 1 relevées exprès, deux lancers identiques. Sonde pas à pas : à 86,4 s le promeneur 15, projeté dans
 // l'angle sud-est, touche en (104,4, -171) le coffret de la nouvelle barrière ; tous les autres suivent le même chemin jusque-là.
+// T856a : les trois graines relevées exprès, deux lancers identiques : six promeneurs (RANGS) tiennent leur poste. Le tirage des autres
+// n'a pas bougé (caracteres-postes.test.ts).
+// T856b : relevées exprès, deux lancers identiques : le serveur recule de 0,4 m vers sa table. Remis à y = 169,2, table et chaise pleines gardées,
+// les empreintes d'avant reviennent toutes (vérifié) : elles ne gênent personne.
+// T858b (29 Dec) : les trois graines relevées exprès, deux lancers identiques : le poste du taxi passe de (54,5 ; 164,45) à (55,17 ; 164,31),
+// son dos contre la tôle. À l'ancien poste, les empreintes d'avant reviennent toutes (vérifié).
+// T932 (30 déc.) : les trois graines relevées exprès, deux lancers identiques : un rang par personnage à caractère (RANGS), rangs 30 et 26
+// déplacés, les promeneurs contournent les personnages, retour à la file après la crêpe à 30 s, tête de file hors de portée qui renonce.
+// Ces changements retirés ensemble, les empreintes d'avant reviennent toutes (vérifié).
+// B697 (30 déc.) : relevées exprès, un suiveur dont la place tombe hors de la zone ou dans le décor se met derrière ou de l'autre côté.
+// Cette règle retirée, les empreintes d'avant reviennent toutes (vérifié).
 const S = 100, GOLD: Record<number, string[]> = {
-  0: ['1548e3af', '7ad85c06', 'c7b1a1dc', '00d94bd3', '7f175644', 'eb0defa6', 'cfd5e56c', 'c778d167', '9008e70d', '15224ebf'],
-  1: ['f143b57d', '23221155', 'cce64fb1', '1b00ee64', '08fdc15a', '22bbc1ea', '16440344', '7db49e9d', '342898eb', '0cbeef97'],
-  2: ['4a0a401f', '6f19af38', 'f6fb43a1', '01666137', '0276df28', '5f2d03dc', 'e05e9a94', '07a4cda7', '595dd3bf', '715399fb'],
+  0: ['eaf47f7a', '3474597d', '97f6ec61', '2aa671e3', '618fa871', '7ac03d1a', '6749f345', '83493121', 'abd880ac', 'b52c0c36'],
+  1: ['5ee13aa4', '02bd1648', '7241aec1', '5469dd44', '443a13a1', 'dc84fdaa', '719f21a5', '11cf8a26', 'd7f7e372', '1db3e13e'],
+  2: ['ce16c98b', 'd57b67cb', '29ec738b', 'c38a7350', '8d5af761', '7346433c', '77690be0', 'a0515e6f', 'd84c42a0', '637b7b57'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

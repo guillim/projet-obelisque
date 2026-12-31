@@ -44,6 +44,7 @@ describe('T630 : le Rond-Point, jardins, théâtre, fontaine', () => {
     // dalles à 0,10 m (`SLAB_H`), bandes à 0,12 m ; rondpoint v3 n'avait aucun sommet du sol entre 0,11 et 0,13 m
     const sol = M['rondpoint-sol'];
     expect(sol.filter(v => v[2] > 0.095 && v[2] < 0.105).length).toBeGreaterThan(0);
-    expect(sol.filter(v => v[2] > 0.11 && v[2] < 0.13).length).toBeGreaterThanOrEqual(1200);
+    // T701b : les sommets identiques sont réunis dans le paquet (749 places distinctes, avant comme après) : on compte des places
+    expect(new Set(sol.filter(v => v[2] > 0.11 && v[2] < 0.13).map(v => v.join())).size).toBeGreaterThanOrEqual(700);
   });
 });

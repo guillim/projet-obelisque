@@ -8,18 +8,17 @@ import { box, canvasTex, colored, cyl, G, lam, Part, speckle, T, texBox, vcFlatP
 import { OSM_REF } from '@shared/map-data';
 import { aoSol } from '../contact';
 import { arcadesMur, corniche, futColonne, LOG_COLS, LOGGIA, loggiaMur, loggiaPlan, logX, ombreGalerie, ombreLoggia, ombreNue, ombrer, PORTE, reliefPierre } from '../facades';
-import { OMBRE_FACADE, OMBRE_FONCE, OMBRE_JOUR, ombreMur, ombreSurSol, PIERRE_SOLEIL_JOUR, pierreAuSoleil, renvoyer, SH, SOL_SOLEIL_JOUR, suivreRenvois, type Monde } from '../soleil';
+import { MASSE_JOUR, OMBRE_DU_JOUR, OMBRE_FACADE, OMBRE_FONCE, OMBRE_FONCE_JOUR, OMBRE_JOUR, SOL_SOLEIL_DU_JOUR, ombreMur, ombreSurSol, PIERRE_SOLEIL_JOUR, pierreAuSoleil, renvoyer, SH, SOL_SOLEIL_JOUR, suivreRenvois, type Monde } from '../soleil';
 import { flags } from '../saison';
 import { FENETRES, fenetreShader, lueurMasque, poserFen, poserFenPavillon } from './fenetres-nuit';
-import { ATLAS, peindreAtlas, peindrePorte, PORTES, portesPres, soubassement, surAtlas } from './portes';
-import { appareil, bois, coulure, MENUISERIE, peindreBois, peindreCarreaux, vitrageShader, type Vis } from './vitrages';
+import { ATLAS, peindreAtlas, peindrePorte, PORTES, portesAllumees, portesPres, soubassement, surAtlas } from './portes';
+import { appareil, bois, coulure, MENUISERIE, peindreBois, peindreCarreaux, VITRE_LEVEE, VITRE_REFLET, vitrageShader, type Vis } from './vitrages';
 import { CLE_ARCADES, hdInscrire, hdMurShader } from '../hd';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LANTERNON, lanternonGeo } from './lanternon';
 import { frontonParts } from './fronton';
 import type { Decor } from './contexte';
 
-const VITRE_REFLET = 1.9, VITRE_LEVEE = 0.22;   // T38 : gain du reflet d'environnement sur les vitres des façades (1 + gain), relèvement de leur normale
 const STONE = '#dfdcd3';
 function stoneBase(g: G, w: number, h: number, color = STONE, seed = 2): void { g.fillStyle = color; g.fillRect(0, 0, w, h); speckle(g, w, h, w * h / 60, 0.035, seed); }
 
@@ -262,7 +261,7 @@ export function palais(d: Decor): void {
   const colonne = (monde: Monde) => mergeGeometries([futColonne(0xeae7df, LOGGIA.plafond - 7.2, 1.8, monde), colored([[box(1.75, 0.6, 1.75, 0, 0.3, 0), 0xdfdcd3], [box(1.7, 0.7, 1.7, 0, 12.15, 0), ombrer(0xe5e1d9, ombreNue(monde))],
     [new THREE.CylinderGeometry(0.8, 0.62, 0.4, 14, 1, true).translate(0, 11.6, 0), ombrer(0xdfdcd3, ombreNue(monde))]])])!, colGeo = suivreCouleurs(colonne('jour'), colonne);
   // T48 : faces lointaines (une par palais) et proches (les deux palais dans un seul draw call par matériau) des arcades et de la loggia
-  const arcM = hdInscrire(lam(0xffffff, { map: rep(tex.arcade, 1) }), 'mur'); arcM.onBeforeCompile = sh => hdMurShader(sh, false); arcM.customProgramCacheKey = () => CLE_ARCADES;
+  const arcM = hdInscrire(lam(0xffffff, { map: rep(tex.arcade, 1) }), 'mur'); arcM.onBeforeCompile = sh => { hdMurShader(sh, false); portesAllumees(sh); }; arcM.customProgramCacheKey = () => CLE_ARCADES;
   const vitM = glazed(tex.loggia, orm.loggia, 1, 1, VIS.loggia), arcLoin: THREE.Mesh[] = [], logLoin: THREE.Mesh[] = [];
   const cols: THREE.Matrix4[] = [];
   // T84 : mur d'un pavillon d'about : la face (trois travées et l'ombre de son portique, u de 0 à 0,75) et les deux flancs (trois fois
@@ -413,7 +412,9 @@ export function palais(d: Decor): void {
   // part de soleil que les façades d'en face lui renvoient (`ROYALE_REBOND`, la même que dans la feuille de sol du paquet). Déjà à l'ombre,
   // elle ne reçoit pas celle des nuages (T436).
   const chaussee = lam(0xafab94), so = ombreSurSol(0.3, OMBRE_JOUR, OMBRE_FONCE).map((v, i) => v * (1 - ROYALE_REBOND) + SOL_SOLEIL_JOUR[i] * ROYALE_REBOND);
-  chaussee.color.setRGB(chaussee.color.r * so[0], chaussee.color.g * so[1], chaussee.color.b * so[2]);
+  // T1160 : de jour, l'ombre de la feuille de sol du paquet (couverture 1 − `ROYALE_REBOND`, un peu fermée par `MASSE_JOUR`) et sa teinte
+  const reste = 1 - (1 - ROYALE_REBOND) * (1 + MASSE_JOUR.plein * (1 - ROYALE_REBOND) ** 2), sj = ombreSurSol(0.3, OMBRE_DU_JOUR, OMBRE_FONCE_JOUR).map((v, i) => v * (1 - reste) + SOL_SOLEIL_DU_JOUR[i] * reste);
+  renvoyer(chaussee, chaussee.color.toArray().map((v, i) => v * so[i]), sj.map((v, i) => v / so[i]));
   add(mergeGeometries([ch(-RUE, RUE, WORLD.halfH, ra[0]), ch(-ra[2], ra[3], ra[0], ra[1]), ch(-ra[2] - 14, ra[3] + 14, ra[1], rb[0]), ch(-rb[2], rb[3], rb[0], 475)]), chaussee).name = 'royale-chaussee';
 }
 

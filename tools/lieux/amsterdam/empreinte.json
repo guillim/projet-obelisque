@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 12,
+  "version": 20,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -1164,7 +1164,38 @@
      0.3
     ]
    ]
+  },
+  "pres": [
+   {
+    "cle": "singes",
+    "metier": "boulangerie",
+    "version": 2,
+    "x": -277.249,
+    "y": 1575.344,
+    "nx": -0.911403,
+    "ny": -0.411515,
+    "demi": 4.0,
+    "haut": 3.31
+   }
+  ],
+  "pres_coupe": {
+   "entiers": [
+    "amsterdam-boutiques-soleil",
+    "amsterdam-boutiques-verre",
+    "amsterdam-boutiques-relief"
+   ],
+   "tailles": [],
+   "fonds": [
+    "amsterdam-sol"
+   ],
+   "cede": [
+    "repli-sol",
+    "loin-clichy-sol"
+   ]
   }
  },
- "sha256": "15e92e57a4c1bf053c3b74e6b8227fd9fbb2329bc2a32d5e2d728044f25d8f9a"
+ "sha256": "38c2a5e5eb58b84091480d13c87c516dc13f84768975185da4b0b74995f982b2",
+ "pres": {
+  "amsterdam-pres-singes-v2.txt": "334f7e86f39136490030a1236e4844781c6cb50f0414e68d56ab5c3749d7b2a1"
+ }
 }

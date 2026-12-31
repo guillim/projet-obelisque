@@ -41,7 +41,7 @@ Toujours **hors jeu**. Photos regardées : Panoramax, juin 2020 (motocultrice, C
 Toujours **hors jeu** (`horsJeu`), comme `maubeuge3` : la chaîne s'ouvre quand `maubeuge2` sera raccordé.
 
 - **Raccord** (`fiche.md`, « Raccord à une porte en biais ») : `repli` tire de `maubeuge3` v4 sa vue lointaine (`repli-sol`, `-volumes`, `-mur`, `-mur-dos`, `-feuilles`) ; `maubeuge3` tire d'ici `loin-maubeuge4-*` et dessine `porte-maubeuge4` ; le catalogue les nomme (`remplace`, `repli`). Le sol change de paquet 7 m après la porte. Deux tours enfant puis parent rendent les mêmes octets.
-- **Un front, un seul lieu** : `fronts_net` coupe les fronts des deux lieux à la même ligne, à l'ouest 7 m avant la porte (mitoyen estimé d'après la BD TOPO, non vu), à l'est 1 m avant (début de l'annexe de la gare). `fronts_au_voisin`, essayé d'abord, juge une rangée entière à son milieu : la rangée ouest, qui enjambe la porte, passait toute à ce lieu et `maubeuge3` restait sans façade ni café d'angle (vu sur capture : un pan gris).
+- **Un front, un seul lieu** : `fronts_net` coupe les fronts des deux lieux à la même ligne, à l'ouest 0,5 m après la porte (mitoyen du relevé, B1047 ; 7 m avant jusqu'à la v7, au milieu d'un immeuble), à l'est 1 m avant (début de l'annexe de la gare). `fronts_au_voisin`, essayé d'abord, juge une rangée entière à son milieu : la rangée ouest, qui enjambe la porte, passait toute à ce lieu et `maubeuge3` restait sans façade ni café d'angle (vu sur capture : un pan gris).
 - **Pile centrale de la passerelle (B976), gardée** : îlot bordé en losange autour d'elle (`bordures`, 2,7 m de large, 16 m de long), zébras et lignes continues qui s'écartent 12 m avant et après (`carrefour.lignes`). Les voitures garées s'arrêtent 16 m avant et après (`garees_lignes`) : elles barraient l'arche droite. Entre deux piles : 6,4 m ; entre l'îlot et chaque trottoir : 3,5 m à la fiche, non mesuré dans le paquet. Aucune voiture IA n'entre dans un lieu (les files sont celles de la place).
 - **Constructeur** : `chapelle` descend maintenant de `magenta` (peinture, flèches, refuges du carrefour utilisables ici). Deux flèches au nord, dans le sens unique vers le sud.
 - **Cause de `marche-mur-invisible`** : la règle veut un dessin sous 2 m de haut à 1,2 m de chaque arrêt. Sans potelets, 313 cases : le pied de ces immeubles est ouvert ou en retrait (pilotis de l'immeuble à ailettes et de l'angle vitré, trame vitrée, piliers de l'aile de la gare), le dessin le plus proche était à 1,2 à 1,5 m. Maintenant : rien devant un mur plein à moins de 0,6 m (`MUR_PRES` : arcades, halle, immeubles à trame sans pilotis), des potelets devant les autres. Solides : 549 puis 320. Restent 14 potelets au nord de la passerelle, où le bord de l'aire s'écarte du mur de l'annexe.
@@ -76,3 +76,32 @@ Essai : `client/test/t711-poches.test.mjs`.
 - **Fonds** (pièce `fond`) : façades de l'hôpital au bout de la trouée derrière la grille, immeubles du boulevard au-dessus du viaduc et chaussée à leur pied ; l'horizon vide et le pignon beige ne se voient plus aux vues de la relecture. Dessin supposé, d'après aucune photo.
 - **Reste** : vitres des étages du flanc est bleu nuit à l'ombre ; B1024 (`maubeuge.md`).
 - **Mesuré** (`lieu.mjs maubeuge4`, tout OK), v4 puis v5 : 1 620 640 puis 1 682 804 octets (1 256 029 téléchargés) ; triangles au pire 50 138 (v3 : 44 205) ; 31 appels et 20,6 Mio de textures, comme en v3. Douze vues à la caméra du jeu, 4 et 8 m des façades : 33 à 61 appels avant, 35 à 60 après.
+
+## T710, suites : rien n'accroche (28 déc., paquet v7)
+
+Poteaux à 0,95 m ; rangées garées remises sur la chaussée (jusqu'à 0,42 m de débord), aucune au milieu de la rue (déjà réglé par T711), 35 voitures avant et après ; un vélo attaché au lieu de trois : la borne de (1398,75 ; 2747,80) avait glissé de 1,6 m sur la place de l'arceau de (1398,06 ; 2749,29), réglé en v8 (B1049). 49 502 puis 48 344 triangles. Au banc, la vue lointaine de ce lieu restait dessinée jusqu'à 33,9 m de la voiture à l'aller (B1047, réglé en v8). Essai : `t710-suites.test.mjs` ; détail : `maubeuge.md`, « Restes ».
+
+## Arceaux remis, fronts au mitoyen (B1049, B1047, 28 déc., paquet v8)
+
+Huit arceaux (six avant T710, cinq après) et trois vélos à prendre. À l'ouest, les fronts commencent au mitoyen du relevé, 0,5 m après la porte : la vue lointaine s'efface à 47 m de la voiture à 8 m/s, 54 m à 14 m/s, 47 m à 4 m/s (33,9 m avant), et `borneLoin` a disparu des essais. L'immeuble passé chez `maubeuge3` garde son ombre ici (`ombre_voisin`), sinon la chaussée était au soleil de 7 à 11 m après la porte. Restent ôtées : deux bornes. Causes et règle : `maubeuge.md`, « Restes ».
+
+## T710, suites : vitres de la gare, maisons distinctes (B1024, B960, 29 déc., paquet v9)
+
+- **Vitres** : les baies de l'annexe et du flanc est étaient d'un seul bleu nuit à l'ombre. Chaque baie montre maintenant une salle sombre en bas et un ciel pâle renvoyé en haut, carreau par carreau ; un store baissé sur sept aux étages (`gare_nord.py`). La grande verrière du pignon n'a pas changé.
+- `variantes` et `voisines_distinctes` "fronts" allumés : ils manquaient. Pas vérifié : iPhone, temps d'image.
+
+## B1081 (29 déc., paquet v10)
+
+Rebâti parce qu'il montre le sol de `maubeuge3` v13 à sa porte ; rien d'autre ne change.
+
+## B1082 (29 déc., paquet v11)
+
+Rebâti parce qu'il montre le carrefour, les arbres et la rive nord de `maubeuge3` v14 à sa porte ; rien d'autre ne change. Seuls les maillages et images `repli-*` ont changé d'octets.
+
+## B1101 : plus de façades en travers de la rue de Dunkerque (29 déc., paquet v12)
+
+Deux points de plus dans `ouverts` ôtent les deux façades qui fermaient le cadre en travers de la rue de Dunkerque : `maubeuge3` v15 dessine cette rue jusqu'au bout. Cause, reste et essai : `maubeuge3.md`, B1101. 31 appels, 49 842 triangles au pire, paquet 1 682 420 puis 1 681 428 octets.
+
+## T1022 : les retours sans commerce peint (B1151, 30 déc., paquet v13)
+
+`rdc_sobre` "retours" : les fronts des rues de côté perdent leurs arcades et devantures peintes, comme à `fayette` (B961). 52 591 triangles au pire, 1 681 428 puis 1 710 744 octets. Essai : `b1151-retours.test.mjs`, rouge sur le paquet d'avant.

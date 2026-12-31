@@ -32,7 +32,7 @@ Toujours **hors jeu**. Détail des champs : `fiche.md`, « Profil d'une rue à s
 
 **Reste, pour les étapes suivantes** :
 - B942, façades : le front G de s 204 à 316 n'a qu'une hauteur pour quatre immeubles de 20,7 à 24,1 m, et celui de s 132 à 189 est à 19,9 m pour 18,3 (essayer `fronts_par_immeuble`).
-- B1010, façades : angle de la rue Pillet-Will côté D (s 258, x 10 à 15) : 5 m de mur nu entre deux rangées, vu de la rue.
+- B1010, façades : angle de la rue Pillet-Will côté D (s 258, x 10 à 15) : 5 m de mur nu entre deux rangées, vu de la rue. **Réglé en v5** (étape 3 bis), son bas en v17.
 - Près de la porte (s 0 à 50), rien de changé : le carrefour reste sans files, et les volumes du grand magasin et de la banque attendent le raccord.
 - Le couloir de bus réel est plus long ; voitures garées : 12 d'un seul côté, contre 6 à D dans le relevé (étape « vie »).
 
@@ -52,8 +52,8 @@ Toujours **hors jeu**. Relevé des commerces : `commerces.md`, « La Fayette et 
 **Mesuré** (`lieu.mjs`), v2 puis v3 : 1 179 692 puis 1 446 388 octets (+266 696 ; 1 079 635 téléchargés) ; 18 200 puis 27 679 triangles au pire (+9 479) ; 21 puis 25 appels ; 16,7 puis 19,3 Mio de textures ; 14 puis 17 matériaux dérivés, 0 écart. Huit vues à la caméra du jeu, les mêmes avant et après : 30 à 41 appels devenus 35 à 46, 43 000 à 69 000 triangles devenus 57 000 à 83 000. Deux constructions de suite identiques à l'octet.
 
 **Reste** :
-- B1010, pas réglé : le pan de 5 m à l'angle de la rue Pillet-Will (s 258, D) est toujours un mur nu sur toute sa hauteur (vue 590,9 ; 1318,2 ; cap -60,5). Un commerce posé dessus par `[[x, y], longueur, clef]` n'a rien donné : essai retiré.
-- B949 : l'immeuble vitré récent (s 277 à 310, D) garde une façade de pierre, aucun outil de façade de bureaux n'existe ; pas de métier primeur, intérim ni jeux dans `pieces_vitrine.py` (La Cagette et La Case Noire ont des vitrines de bazar et de librairie, les agences celle d'une banque) ; les rez-de-chaussée sans commerce au relevé gardent arcades et librairies vertes répétées.
+- B1010, réglé en v5 (étape 3 bis) : le pan de 5 m à l'angle de la rue Pillet-Will (s 258, D) est toujours un mur nu sur toute sa hauteur (vue 590,9 ; 1318,2 ; cap -60,5). Un commerce posé dessus par `[[x, y], longueur, clef]` n'a rien donné : essai retiré.
+- B949, réglé en v5 (façade vitrée) et v17 (glaces, métiers, bas des retours) : l'immeuble vitré récent (s 277 à 310, D) garde une façade de pierre, aucun outil de façade de bureaux n'existe ; pas de métier primeur, intérim ni jeux dans `pieces_vitrine.py` (La Cagette et La Case Noire ont des vitrines de bazar et de librairie, les agences celle d'une banque) ; les rez-de-chaussée sans commerce au relevé gardent arcades et librairies vertes répétées.
 - Près de la porte (s 0 à 50) : rien de changé.
 
 **Pas vérifié** : lecture des noms à 8 m autrement que sur des vignettes de 600 pixels de large ; nuit ; un mât devant un nom (`mats_cap` non réglé, l'essai `t553-commerces` ne couvre pas ce lieu) ; temps d'image ; iPhone.
@@ -70,7 +70,7 @@ Toujours **hors jeu**. Clefs de la fiche : `fiche.md`, « Angles, immeuble réce
 
 **Mesuré** (`lieu.mjs`), v4 puis v5 : 1 447 608 puis 1 458 348 octets (+10 740 ; 1 088 430 téléchargés) ; 27 679 puis 29 169 triangles au pire (+1 490) ; 25 puis 26 appels (`fayette-murs-ombre`, 24 triangles : l'ombre portée sur les pans neufs) ; 19,3 Mio de textures, inchangé ; 17 matériaux dérivés, 0 écart. Six vues à la caméra du jeu, les mêmes avant et après : 39 à 107 appels devenus 40 à 108. Deux constructions de suite identiques à l'octet. `maubeuge3` rebâti : identique à l'octet ; `maubeuge2` rebâti : le même paquet avec et sans ce changement, mais différent du paquet commité (relevé ou outils d'avant, hors de cette étape).
 
-**Reste** (B961) :
+**Reste** (B961, réglé en v17, voir la dernière section) :
 - Les retours sur les rues de côté (fronts à plat de l'atlas) gardent arcades et devantures peintes.
 - Au-dessus du troisième étage, les variantes sortent du cadre à la caméra du jeu quand on longe la façade ; de loin elles se lisent peu. Aucun essai ne les compte (seule l'empreinte de `lieux.test.mjs` les tient), ni `rdc_sobre`.
 - Verre en aplats : pas de reflet ; stores en grandes plaques claires.
@@ -91,6 +91,7 @@ Toujours **hors jeu**. Clefs de la fiche : `fiche.md`, « Angles, immeuble réce
 **Raccord à `opera` (B973), découpage inverse.** Le carrefour entier reste à `opera` : sol, immeubles, les quatre grands noms de T569, son arbre et son réverbère. `fayette` commence en travers de sa rue, 60 m après l'origine de son dessin (`repli.ligne`), et ne dessine aucun front là où le paquet d'`opera` a déjà une façade (`repli.fronts`, lu dans le paquet : `voisin.murs_du_voisin`). Mesuré dans les paquets : les murs d'`opera` longent la rue jusqu'à 104,8 m à gauche et 92,8 m à droite ; ceux de `fayette` commencent à 95,5 et 93,8 m. Sans `opera`, `fayette` montre le carrefour en couleurs de sommet (`repli-volumes`, `cuit`) sur le sol d'`opera` recopié (`repli-sol`) ; `opera` montre la rue de même (`loin-fayette-volumes`) et garde son sol passé la ligne dans `loin-fayette-sol` et `loin-fayette-bordures-20` (`sol_ici`).
 
 - **Retour : `retourA` 170 au catalogue.** Le repli ne doit se voir que de loin. Sans cette clef, `opera` refermé n'était redemandé qu'à 60 m de la porte (ou à 9 s de route) et s'ouvrait à 44,9 m à 5 m/s et à 82,5 m à 14 m/s : on longeait ses fronts en couleurs de sommet. Avec elle, la parente est redemandée à 170 m de la porte (`pres` dans `zones/cycle.ts`, rempli par `zones.ts` pour la seule parente du lieu où l'on est) : ouverte à 154,8 m à 5 m/s et à 127,4 m à 14 m/s, soit 22,6 m avant son premier front (`t651-portes.test.mjs`, qui exige 20 m et échoue sans la clef). Toujours deux lieux au plus.
+- **`cedeA` 85 (28 déc.)** : en remontant le boulevard, la rue garde la seconde place jusqu'à 85 m de sa porte au lieu de 150, sinon le tour de l'Opéra (`garnier`) s'ouvrait 2 m devant la voiture. Le prix : ses voitures garées disparaissent à 85 m, vues seulement si l'on se retourne.
 - **Bâtir** `fayette` puis `opera` (chacun lit le paquet de l'autre : fronts et repli d'un côté, vue lointaine de l'autre). `haussmann` (v16) et `augustin` (v9) ne sont pas rebâtis ; `tools/lieux/haussmann` ne doit pas changer pendant qu'on bâtit `opera` (avec le `rangees.json` d'un autre essai, 257 triangles de mur changeaient et `t559-raccord` était rouge). Le sel d'un lieu enfant d'un `partage` est maintenant le sien (`style.sel`, `partage.py`) : celui d'`opera` est à 3, le base64 du paquet écrivait par hasard un nom refusé par `docs.mjs`.
 - **Mesuré** (`t651-raccord.test.mjs`, relevé par `T651_MESURES`) : hauteurs égales de part et d'autre de la ligne sur 22 points de 25 (vue lointaine 22, repli 25) ; clarté de la chaussée 174,5 côté `opera` et 173,6 côté `fayette` à la ligne (`repli.clarte` 1,2, revenu à 1 en 30 m ; 145,2 à 45 m) ; part des façades de `fayette` posées sur celles d'`opera` 0,0007 ; repli posé sur `opera` à 0,924 (4442 triangles) ; vue lointaine posée sur `fayette` à 1,000 (6876 triangles au-dessus de 4 m). Mesures prises avant la fusion de la branche commune ; après elle, `fayette` rebâti change de 4 octets et les mêmes essais passent. Paquets : `fayette` v7 1 672 896 octets, `opera` v5 1 755 284 octets (limite 2 097 152).
 - **Barrière** `porte-fayette` à 0,55 m passé la porte (0,95 avant) : la règle `marche-mur-invisible` trouvait 32 cases d'arrêt à plus de 1,2 m de tout dessin.
@@ -121,3 +122,39 @@ Paquet v9 (fusion du 27 déc.) : rebâti avec les outils et `opera` v7 réunis ;
 
 - **Poche au retour** : la seconde boîte commence 3,6 m plus tôt (y 8,4 au lieu de 12) ; son coin ouest dépassait la première, et le joueur qui rentrait vers `opera` s'y plantait en (405 ; 1140). L'arrêt noté en (435 ; 1119) était le bord sud du carrefour, abordé de face : l'essai prenait pour cap de la première boîte son grand côté, qui est en travers de la rue ; il prend maintenant celui de la porte.
 - Une borne de plus, le reste du mobilier du bord glisse de 0,1 m environ. 1 549 192 octets, 44 246 triangles au pire, 28 appels.
+
+## T710, suites : rien n'accroche (28 déc., paquet v14)
+
+Mobilier seulement : poteaux à 0,95 m au moins les uns des autres. 43 322 puis 43 173 triangles. Essai : `t710-suites.test.mjs` ; détail : `maubeuge.md`, « Restes ».
+
+## Mobilier remis (B1050, 28 déc., paquet v15)
+
+Un réverbère revenu (18, comme avant T710), glissé de moins de 3 m ; un arceau et un vélo à prendre, qu’un poteau empêchait, vers (586 ; 1318). Causes et règle : `maubeuge.md`, « Restes ».
+
+## T710, suites : maisons distinctes (B960, 29 déc., paquet v16)
+
+`voisines_distinctes` "fronts" au lieu de `true` : quatre couples de maisons voisines du même dessin d'un front au suivant avant, aucun après. `opera`, qui montre `fayette` de loin, est rebâti (v14) : seule sa maille `loin-fayette-volumes` change, au même nombre de sommets. Pas vérifié : iPhone, temps d'image.
+
+## B961 : restes de l'étape 3 bis (29 déc., paquet v17)
+
+- **Retours et pans coupés** (`rdc_sobre` "retours", au lieu de `true`) : les rangées restées à plat (rues de côté, pans de moins de 7 m) montraient les arcades et devantures peintes de l'atlas, jusque sur le trottoir. `Maisons.poser_rez_plat` les remplace jusqu'à 3,56 m (sous l'entablement du dessin) par des refends, des croisées et une porte d'immeuble par maison de plus de 7 m. Fenêtres renfoncées de 27 cm, tableaux et appui là où le relief est celui d'un front vu de près ; posées à 3 cm du mur ailleurs.
+- **Immeuble récent** : `recente.piece` (clef de T711) met une pièce derrière chaque glace du rez-de-chaussée, presque noir avant. `recente.reflet` (nouveau) : les glaces d'étage reflètent ensemble la rue d'en face (pierre, fenêtres, toits, arrêtés vers 8,2 m sur la glace) puis un ciel en dégradé par sommet ; stores plus courts, teintés par la glace. Ni texture, ni matière, ni programme.
+- **Métiers** : « RAPPEL MÉDICAL » et « randstade » passent de `banque` à `emploi`, « LE DAMIER DE L'OPÉRA » de `culture` à `jeux`, métier neuf (`damier` : échiquier, pions, dés ; `jeux` : pile de boîtes). `primeur` existait depuis B980.
+- **Taches sombres de la chaussée** : cause trouvée et corrigée en v6 (grain non lissé, étape 5 ; tenu par `t651-chaussee`). Aucune tache relevée sur les douze vues ; les ombres mouvantes sont celles des nuages du jeu.
+- **Essai** : `b961-fayette.test.mjs` compte les hauts de maison des fronts longés (9 simples, 4 à persiennes, 2 à attique, 2 à haut comble), interdit toute arcade ou boutique peinte au bas des rangées, et veut des glaces en dégradé. Rouge sur v16 (57 rangées peintes, glaces unies) ; comptes rouges sur un paquet bâti sans `variantes`.
+- **Mesuré** (`lieu.mjs`), v16 puis v17 : 1 547 272 puis 1 582 116 octets (1 150 346 puis 1 176 227 téléchargés) ; 44 187 puis 47 698 triangles au pire ; 28 appels, 18 matériaux dérivés, inchangés ; 19,9 puis 19,8 Mio de textures. Douze vues à la caméra du jeu, mêmes poses : 32 à 82 appels dans les deux cas, 57 790 à 116 623 puis 59 072 à 117 478 triangles (foule comprise). `maubeuge2` bâti avec et sans ce changement : identique à l'octet. `rangees.json` inchangé : `opera` et `peletier` ne sont pas rebâtis.
+- **Limites** : aux étages, les retours restent à plat ; le reflet est peint pour un regard depuis le trottoir, il ne bouge pas avec la caméra ; les fonds d'îlot, à 50 m de la rue, gardent sur leur tranche le dessin de l'atlas.
+
+**Pas vérifié** : nuit ; temps d'image ; iPhone. Aucune suite de rendu lancée.
+
+## T991 : le coin de la rue Halévy rendu à `opera` (B1440, 30 déc., paquet v19)
+
+- **Défaut** : rue ouverte, `fayette` posait sa copie de la maison du coin (445 à 458 ; 1092 à 1115) devant la boutique rouge d'`opera`, l'enseigne et la vitrine se mêlaient au mur. La maison passe en `volumes` de genre `voisin` : `fayette` n'en garde que l'ombre au sol, `opera` la dessine seul.
+- **`opera` rendu** (cédé à plus de 150 m, redemandé à 195) : le coin ne se voit pas à plus de 72 m de l'origine de la rue. S'il tarde à revenir, `repli.garder` tient la maison entière dans la vue de remplacement : 1 143 triangles, jamais dessinés avec `opera`. Sans cela, un quart des rayons tirés sur le coin passaient au travers.
+- **Tout le lieu comparé** (v18, v19) : seuls partent les murs, la pierre et les volumes de cette maison (342 triangles) ; les feuilles `sol`, `sol-c` et `route-00` changent sous son ombre ; mobilier et collisions inchangés. `loin-fayette-volumes` d'`opera` reçoit 14 petits triangles de mobilier que la copie cachait, (464 à 472 ; 1096 à 1104). `peletier` ne dessine pas ce coin.
+- **Coût** : 1 588 140 puis 1 601 288 octets ; 47 100 puis 47 901 triangles au paquet, 342 de moins à l'image quand `opera` est là.
+- **Essai** : `t991-carrefour.test.mjs` (47 rayons sur la boutique cachés en v18, aucun ensuite ; le coin plein dans la vue de remplacement).
+
+**Pas vérifié** : nuit ; temps d'image ; iPhone. Aucune suite de rendu lancée.
+
+Paquet v20 (T1022) : rebâti pour la vue lointaine de `peletier` v16 (B1151), 1 599 084 octets ; rien d'autre ne change.

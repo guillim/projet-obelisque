@@ -123,5 +123,5 @@ def tremie(R):
     bas = lambda p: z(p[0]); xm = x0 + (X - x0) * math.ceil((x1 - x0) / (X - x0) * n) / n; pierre(R, (xm, y0), (x0, y0), 0, 0.0, bas); pierre(R, (x0, y1), (xm, y1), 0, 0.0, bas)       # murs de soutènement en pierre (T506 : du béton uni)
     F.plan([(X, y0, z(X)), (X, y1, z(X)), (X, y1, 0.2), (X, y0, 0.2)], (14, 14, 15), (-1, 0, 0)); F.plan([(x1, y0, -0.02), (X, y0, -0.02), (X, y1, -0.02), (x1, y1, -0.02)], (40, 38, 36), (0, 0, -1))
     F.bloc(x1 - 0.5, y0 - 0.5, x1 + 0.1, y1 + 0.5, -0.35, 1.0, PIERRE, 'hbsn'); pierre(R, (x1 - 0.5, y1 + 0.5), (x1 - 0.5, y0 - 0.5), -0.35, 1.0); F.bloc(x1 - 0.62, y0 - 0.6, x1 + 0.1, y1 + 0.6, 1.0, 1.18, (214, 207, 188), 'ohb')
-    for y, s in ((y0, -1), (y1, 1)): F.bloc(x0 + 0.4, min(y, y + s * 0.3), x1, max(y, y + s * 0.3), 0, 0.42, PIERRE, 'ohsn'); R.G.bande((x0 + 0.4, y + s * 0.15), (x1, y + s * 0.15), 0.42, 1.42, 'balcon', [0.9] * 3, dos=[0.8] * 3)
+    for y, s in ((y0, -1), (y1, 1)): F.bloc(x0 + 0.4, min(y, y + s * 0.3), x1, max(y, y + s * 0.3), 0, 0.42, PIERRE, 'ohsn'); R.fer.pan((x0 + 0.4, y + s * 0.15), (x1, y + s * 0.15), 0.42, 1.42, 'balcon', (0, -1), dos=True)
 

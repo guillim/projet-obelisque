@@ -70,8 +70,8 @@ describe('T650, le relais', () => {
     if (srv && srv.exitCode === null) await new Promise(r => { srv.removeAllListeners('exit'); srv.on('exit', r); srv.kill(); });
   });
 
-  it('le serveur annonce le niveau 14', () => {
-    expect(A.log.find(o => o.t === 'welcome').z).toBe(14);
+  it('le serveur annonce ZONES_PROTO', () => {
+    expect(A.log.find(o => o.t === 'welcome').z).toBe(ZONES_PROTO);
   });
 
   it('un joueur au bout de la rue est relayé tel quel', async () => {

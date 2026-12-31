@@ -644,6 +644,25 @@ def billard():
     return t
 
 
+def damier():
+    """Grand échiquier de bois debout sur sa tablette, ses pions, un roi et une dame, deux dés (B961) : magasins de jeux."""
+    t = Toile(1.25, 1.5); n, i = (58, 38, 30), (240, 226, 196); t.rect(0.04, 0.0, 1.21, 0.3, (128, 36, 40), 0.01); t.rect(0.02, 0.28, 1.23, 0.34, BOIS, 0.01); t.rect(0.15, 0.36, 1.1, 1.48, (110, 68, 42), 0.02)
+    [t.rect(0.2 + 0.10625 * a, 0.56 + 0.10625 * b, 0.30625 + 0.10625 * a, 0.66625 + 0.10625 * b, i if (a + b) % 2 else n) for a in range(8) for b in range(8)]
+    def pion(x, h, c, tete): t.poly([(x - 0.06, 0.34), (x + 0.06, 0.34), (x + 0.022, 0.34 + 0.7 * h), (x - 0.022, 0.34 + 0.7 * h)], c); t.rect(x - 0.065, 0.34, x + 0.065, 0.375, c); t.ell(x, 0.34 + 0.8 * h, 0.036, 0.036, tete)
+    for x, h, c in ((0.24, 0.34, i), (0.4, 0.24, i), (0.54, 0.24, i), (0.86, 0.24, n), (1.0, 0.36, n)): pion(x, h, c, c if h < 0.3 else LAITON)
+    for x, c in ((0.65, (206, 52, 46)), (0.74, BLANC)): t.rect(x - 0.04, 0.34, x + 0.04, 0.42, c, 0.008); [t.ell(x + u, 0.38 + v, 0.008, 0.008, BLANC if x < 0.7 else ENCRE) for u, v in ((-0.02, -0.02), (0.0, 0.0), (0.02, 0.02))]
+    return t
+
+
+def jeux():
+    """Pile de boîtes de jeux de société, chacune son motif (cases, disque, losange), sans un mot (B961)."""
+    t = Toile(1.3, 1.35); z = 0.0
+    for k, (c, d, l) in enumerate((((40, 84, 140), (244, 206, 84), 1.2), ((196, 52, 46), BLANC, 1.1), ((52, 128, 92), (246, 226, 170), 1.14), ((236, 170, 60), (120, 44, 60), 0.94))):
+        x = 0.05 + 0.04 * (k % 3); h = 0.17; t.rect(x, z, x + l, z + h, c, 0.008); t.rect(x, z, x + l, z + 0.03, teinte(c, 0.7)); [t.rect(x + 0.1 + 0.09 * i, z + 0.06, x + 0.16 + 0.09 * i, z + 0.13, d if i % 2 else teinte(c, 1.35)) for i in range(4 + k % 3)]; t.ell(x + l - 0.16, z + 0.095, 0.05, 0.05, d); z += h + 0.004
+    t.rect(0.3, z, 0.94, z + 0.62, (92, 52, 110), 0.01); t.rect(0.34, z + 0.04, 0.9, z + 0.58, (246, 226, 170)); t.poly([(0.62, z + 0.1), (0.84, z + 0.31), (0.62, z + 0.52), (0.4, z + 0.31)], (206, 52, 46)); t.ell(0.62, z + 0.31, 0.09, 0.09, (244, 206, 84))
+    return t
+
+
 PIECES = {
     'manteau1': lambda: manteau((200, 156, 104), (58, 56, 64), (120, 56, 44)), 'manteau2': lambda: manteau((72, 92, 86), (214, 202, 184)), 'tailleur1': lambda: tailleur((58, 66, 96), BLANC), 'tailleur2': lambda: tailleur((196, 184, 166), (250, 240, 226)), 'costume': lambda: tailleur((70, 72, 80), (226, 234, 244), True),
     'robe1': lambda: robe((222, 92, 76), (250, 226, 180), 0.5, 0.31, 7), 'robe2': lambda: robe((38, 36, 44), (196, 160, 96), 0.62, 0.2), 'robe3': lambda: robe((92, 132, 112), (240, 232, 208), 0.24, 0.3, 3, True), 'maille1': lambda: maille((240, 230, 210), (166, 84, 54)), 'maille2': lambda: maille((178, 62, 58), (72, 70, 80), False),
@@ -662,7 +681,7 @@ PIECES = {
     'bouquets1': lambda: bouquets([(236, 96, 120), (250, 206, 80), (246, 240, 232), (232, 120, 60), (176, 120, 200), (226, 60, 70)]), 'bouquets2': lambda: bouquets([(250, 206, 80), (246, 240, 232), (240, 150, 180), (150, 110, 200), (236, 96, 60), (250, 226, 150)]), 'plantes': plantes,
     'etal1': lambda: etal([(238, 140, 40), (200, 44, 40), (246, 214, 70), (110, 170, 70), (214, 60, 48), (120, 60, 110), (150, 190, 80), (240, 170, 60), (190, 40, 60)]), 'etal2': lambda: etal([(120, 176, 76), (240, 196, 60), (206, 50, 44), (236, 130, 44), (86, 140, 66), (246, 226, 110), (200, 44, 40), (160, 200, 96), (232, 150, 50)]), 'cabas': cabas,
     'tonneau': tonneau, 'casier': casier, 'linge': linge, 'aquarium': aquarium, 'arbre-chat': arbre_chat, 'valises': valises, 'plage': plage, 'moto1': lambda: moto((196, 44, 40)), 'moto2': lambda: moto((40, 92, 76)),
-    'annonces1': lambda: annonces([(120, 190, 226), (236, 196, 140), (150, 196, 130), (226, 150, 120), (176, 170, 210)], False), 'annonces2': lambda: annonces([(206, 60, 50), (56, 110, 160), (240, 170, 50)], True), 'bureau': bureau, 'clefs': clefs, 'outils': outils, 'billard': billard}
+    'annonces1': lambda: annonces([(120, 190, 226), (236, 196, 140), (150, 196, 130), (226, 150, 120), (176, 170, 210)], False), 'annonces2': lambda: annonces([(206, 60, 50), (56, 110, 160), (240, 170, 50)], True), 'bureau': bureau, 'clefs': clefs, 'outils': outils, 'billard': billard, 'damier': damier, 'jeux': jeux}
 
 
 # ------------------------------------------------------------------ fonds : 3,5 × 2,3 m
@@ -831,7 +850,7 @@ METIERS = {
     # B980 : métiers de quartier
     'fleurs': (('f-vert',), (150, 140, 120), (60, 88, 68), ('bouquets1', 'plantes', 'bouquets2')), 'primeur': (('f-vert', 'f-sable'), (176, 150, 116), (226, 214, 190), ('etal1', 'etal2')), 'epicerie': (('f-rayons',), (214, 206, 190), (240, 236, 226), ('etal1', 'cabas', 'etal2')),
     'cave': (('f-cave',), (110, 78, 56), (86, 58, 44), ('tonneau', 'casier')), 'laverie': (('f-laverie',), (190, 196, 200), (206, 222, 232), ('linge',)), 'animaux': (('f-sable', 'f-vert'), (190, 170, 130), (226, 220, 200), ('aquarium', 'arbre-chat')), 'voyages': (('f-sable', 'f-nuit'), (200, 180, 150), (236, 228, 210), ('valises', 'plage')),
-    'motos': (('f-blanc', 'f-sable'), (150, 150, 152), (220, 220, 218), ('moto1', 'moto2')), 'agence': (('f-nuit', 'f-sable'), (150, 150, 156), (228, 226, 220), ('annonces1', 'bureau')), 'emploi': (('f-sable', 'f-nuit'), (150, 150, 156), (228, 226, 220), ('annonces2', 'bureau')),
+    'motos': (('f-blanc', 'f-sable'), (150, 150, 152), (220, 220, 218), ('moto1', 'moto2')), 'agence': (('f-nuit', 'f-sable'), (150, 150, 156), (228, 226, 220), ('annonces1', 'bureau')), 'jeux': (('f-boites',), (120, 82, 58), (112, 74, 52), ('damier', 'jeux')), 'emploi': (('f-sable', 'f-nuit'), (150, 150, 156), (228, 226, 220), ('annonces2', 'bureau')),
     'cles': (('f-noir', 'f-boites'), (120, 100, 84), (90, 70, 58), ('clefs', 'outils')), 'outils': (('f-boites', 'f-noir'), (120, 100, 84), (90, 70, 58), ('outils', 'clefs')), 'billard': (('f-prune', 'f-noir'), (90, 70, 60), (70, 40, 48), ('billard', 'lampe2'))}
 
 

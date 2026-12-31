@@ -7,7 +7,7 @@ import { START_LINE, STATICS, staticGap } from '@shared/world';
 import { OSM_FOUNTAINS } from '@shared/map-data';
 import { WALKER_R } from '@shared/walker';
 import { lieux, porteDe, versNord, type Pose } from '../src/jeu/carte-plan';
-import { annulerTour, AppuiLong, APPUI_MS, arrivee, butSous, entreeSous, rayon, refus, sauter, viser, type But, type Etats, type Hote } from '../src/jeu/teleport-plan';
+import { annulerTour, AppuiLong, APPUI_MS, arrivee, butSous, entreeSous, motifRefus, rayon, sauter, viser, type But, type Etats, type Hote } from '../src/jeu/teleport-plan';
 
 afterEach(() => vi.useRealTimers());
 const sous = (x: number, y: number, k = 0.5, L = lieux(ZONES), poses: Pose[] = []) => { const [e, n] = versNord(x, y); return { e, n, x: e * k, y: -n * k, k, L, poses }; };
@@ -75,7 +75,7 @@ describe('la marche à suivre', () => {
     const vu: string[] = [], h: Hote = {
       refuse: () => false, geler: on => vu.push(`gel ${on}`), noir: on => { vu.push(`noir ${on}`); return Promise.resolve(); },
       ici: () => ({ x: 1, y: 2, h: 0 }), depart: () => ({ x: 9, y: 9, h: 0 }), descendre: () => vu.push('descendre'),
-      charger: p => { vu.push(`charger ${p.x}`); return Promise.resolve(true); }, arrivee: b => ({ x: b.x, y: b.y, h: b.h }),
+      charger: p => { vu.push(`charger ${p.x}`); return Promise.resolve(null); }, arrivee: b => ({ x: b.x, y: b.y, h: b.h }),
       poser: p => vu.push(`poser ${p.x}`), annuler: () => vu.push('annuler'), ...o,
     };
     return { h, vu };
@@ -87,17 +87,22 @@ describe('la marche à suivre', () => {
   it('corps pris (coup reçu entre la confirmation et ALLER) : rien ne bouge', async () => {
     const { h, vu } = hote({ refuse: () => true }); expect(await sauter(h, but)).toBe('refus'); expect(vu).toEqual([]);
   });
-  it.each([['refusé', () => Promise.resolve(false)], ['cassé', () => Promise.reject(new Error('réseau'))]])('chargement %s : on rouvre le départ, on n\'y bouge pas, aucune course annulée', async (_, rate) => {
-    let n = 0; const { h, vu } = hote({ charger: () => (n++ ? Promise.resolve(true) : rate()) });
-    expect(await sauter(h, but)).toBe('echec'); expect(vu.filter(v => v.startsWith('poser') || v === 'annuler')).toEqual([]); expect(vu.slice(-2)).toEqual(['gel false', 'noir false']);
+  const panne = { quoi: 'lent', technique: 't' } as const;
+  it.each([['refusé', () => Promise.resolve(panne), 'lent'], ['cassé', () => Promise.reject(new Error('réseau')), 'autre']] as const)('chargement %s : on rouvre le départ, on n\'y bouge pas, aucune course annulée, la raison rendue', async (_, rate, quoi) => {
+    let n = 0; const { h, vu } = hote({ charger: () => (n++ ? Promise.resolve(null) : rate()) });
+    const fin = await sauter(h, but); expect(fin).toMatchObject({ quoi }); expect(fin).not.toHaveProperty('auDepart'); expect(vu.filter(v => v.startsWith('poser') || v === 'annuler')).toEqual([]); expect(vu.slice(-2)).toEqual(['gel false', 'noir false']);
   });
   it('même le départ ne se rouvre pas : départ habituel, jamais dans le vide', async () => {
-    const { h, vu } = hote({ charger: () => Promise.resolve(false) }); expect(await sauter(h, but)).toBe('echec'); expect(vu).toContain('poser 9'); expect(vu.slice(-2)).toEqual(['gel false', 'noir false']);
+    const { h, vu } = hote({ charger: () => Promise.resolve(panne) }); expect(await sauter(h, but)).toMatchObject({ quoi: 'lent', auDepart: true }); expect(vu).toContain('poser 9'); expect(vu.slice(-2)).toEqual(['gel false', 'noir false']);
   });
-  it('tout état qui tient le corps refuse', () => {
-    const libre = Object.fromEntries(['passage', 'manege', 'chute', 'prise', 'geste', 'lethargie', 'calin', 'ballon', 'grimpe', 'boucle', 'vol', 'portiere', 'abri'].map(k => [k, false])) as Etats;
-    expect(refus(libre)).toBe(false);
-    for (const k of Object.keys(libre)) expect(refus({ ...libre, [k]: true }), k).toBe(true);
+  it('zones ouvertes mais aucun sol à l\'arrivée : la raison le dit, et l\'on reste', async () => {
+    const { h, vu } = hote({ arrivee: () => null }); expect(await sauter(h, but)).toMatchObject({ quoi: 'sol' }); expect(vu).not.toContain('poser 500');
+  });
+  it('tout état qui tient le corps refuse, et dit pourquoi', () => {
+    const libre = Object.fromEntries(['passage', 'manege', 'chute', 'coup', 'prise', 'geste', 'lethargie', 'calin', 'ballon', 'grimpe', 'boucle', 'vol', 'portiere', 'abri'].map(k => [k, false])) as Etats;
+    expect(motifRefus(libre)).toBe('');
+    const dits = Object.keys(libre).map(k => motifRefus({ ...libre, [k]: true }));
+    expect(dits.every(Boolean)).toBe(true); expect(new Set(dits).size).toBe(dits.length); expect(motifRefus({ ...libre, chute: true })).toBe('tu es à terre');
   });
   it('un tour en cours est perdu : repasser la ligne ne le compte pas (témoin : sans le saut, il comptait)', () => {
     const tourner = (saut: boolean) => {

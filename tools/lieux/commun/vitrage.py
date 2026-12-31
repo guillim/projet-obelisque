@@ -128,6 +128,15 @@ class Vitrages:
         p = EN_FACE; v0, v1 = (p.y + 1) / H, (p.y + p.h - 1) / H; u = lambda x: (x + decale) / 36.0 / ech; h = 23.0 * ech
         self.fond.face([(*D.R.p(x, recul), z) for x, z in ((x0, 0), (x1, 0), (x1, h), (x0, h))], D.n, uv=[(u(x0), v0), (u(x1), v0), (u(x1), v1), (u(x0), v1)])
 
+    def retour(self, D, coins, recul, ech, decale=0.0, oeil=(0.0, 14.0, 1.7)):
+        """T731 : le bout d'un `miroir` replié le long du flanc du bâtiment, au lieu de dépasser dans la rue d'à côté. `coins` [(x, d)] : du bout du
+        panneau à la façade, à l'intérieur du flanc. Vu de `oeil` (x, distance à la façade, hauteur), chaque coin porte le point et la hauteur
+        qu'aurait montrés le panneau prolongé : le reflet continue sans marche."""
+        p = EN_FACE; v0, v1 = (p.y + 1) / H, (p.y + p.h - 1) / H; ox, od, oz = oeil; q = []
+        for x, d in coins: k = (od + d) / (od + recul); q.append((x, d, oz + (23.0 * ech - oz) * k, (ox + (x - ox) / k + decale) / 36.0 / ech))
+        for (x0, d0, h0, u0), (x1, d1, h1, u1) in zip(q, q[1:]):
+            self.fond.face([(*D.R.p(x0, d0), 0), (*D.R.p(x1, d1), 0), (*D.R.p(x1, d1), h1), (*D.R.p(x0, d0), h0)], D.n, uv=[(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+
     def case(self, p):
         """Coordonnées (0 à 1) dans la case `p` ; une case large comme l'image se répète en long."""
         return lambda u, v: (u if p.l == L else (p.x + 0.5 + u * (p.l - 1)) / L, (p.y + 0.5 + v * (p.h - 1)) / H)

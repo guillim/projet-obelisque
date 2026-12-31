@@ -65,11 +65,16 @@ def porteuse(R, s, z0):
     for dx, dz in ((-0.32, 2.27), (0.32, 2.27), (0.0, 2.5)): lanterne(R, s + dx, 0, z0 + dz, 0.095, 4)
 
 
+def borne(R, s=0.0):
+    """Une borne de fonte."""
+    R.prisme(s, 0, 0.075, 0.05, 0.0, 0.9, 4, FONTE, True, math.pi / 4)
+
+
 def chaine(R, l, lampes):
     """Bornes de fonte à lisse, de 0 à `l` : devant les immeubles la ceinture laisse voir les commerces. Une borne entre deux candélabres."""
     n = max(1, round(l / 6.5))
     for k in range(n + 1):
-        if all(abs(l * k / n - s) > 0.6 for s in lampes): R.prisme(l * k / n, 0, 0.075, 0.05, 0.0, 0.9, 4, FONTE, True, math.pi / 4)
+        if all(abs(l * k / n - s) > 0.6 for s in lampes): borne(R, l * k / n)
     for v in (-1, 1): R.plan([(0, 0, 0.64), (l, 0, 0.64), (l, 0, 0.71), (0, 0, 0.71)], FONTE, (0, v, 0))
 
 

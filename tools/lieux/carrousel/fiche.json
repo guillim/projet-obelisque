@@ -2,7 +2,7 @@
   "//": "Fin du jardin des Tuileries (x 590) et jardin du Carrousel jusqu'à l'arc (T496, docs/lieux/louvre.md). À pied, derrière `tuileries`.",
   "rang": 8,
   "paquet": {
-    "version": 4,
+    "version": 7,
     "constructeur": "carrousel",
     "releve": {
       "bbox": [

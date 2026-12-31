@@ -75,8 +75,9 @@ class Palais:
         e = d if d1 is None else d1; n = F.v(0, z1 - z0, d - e)
         self.face([F.P(s0, z0, d), F.P(s1, z0, d), F.P(s1, z1, e), F.P(s0, z1, e)], n, [_uv(case, q[0], q[1]), _uv(case, q[2], q[1]), _uv(case, q[2], q[3]), _uv(case, q[0], q[3])], lum)
 
-    def flanc(self, F, s, d0, d1, z0, z1, sens, case='nu', q=(0, 0, 0.3, 1), lum=None):
-        self.face([F.P(s, z0, d0), F.P(s, z0, d1), F.P(s, z1, d1), F.P(s, z1, d0)], F.v(sens, 0), [_uv(case, q[0], q[1]), _uv(case, q[2], q[1]), _uv(case, q[2], q[3]), _uv(case, q[0], q[3])], lum)
+    def flanc(self, F, s, d0, d1, z0, z1, sens, case='nu', q=(0, 0, 0.3, 1), lum=None, s1=None):
+        """Mur de côté ; `s1` : sa place au bout, pour un mur de biais."""
+        e = s if s1 is None else s1; self.face([F.P(s, z0, d0), F.P(e, z0, d1), F.P(e, z1, d1), F.P(s, z1, d0)], F.v(sens * abs(d1 - d0), sens * (e - s) * (1 if d1 < d0 else -1)) if e != s else F.v(sens, 0), [_uv(case, q[0], q[1]), _uv(case, q[2], q[1]), _uv(case, q[2], q[3]), _uv(case, q[0], q[3])], lum)
 
     def plat(self, F, s0, s1, d0, d1, z, sens=1, case='nu', q=(0, 0, 1, 0.2), lum=None):
         self.face([F.P(s0, z, d0), F.P(s1, z, d0), F.P(s1, z, d1), F.P(s0, z, d1)], (0, 0, sens), [_uv(case, q[0], q[1]), _uv(case, q[2], q[1]), _uv(case, q[2], q[3]), _uv(case, q[0], q[3])], lum)
@@ -314,8 +315,9 @@ class Palais:
         self.boite(F, hs * 0.3, hs * 1.7, -hd * 1.7, -hd * 0.3, z + haut, z + haut + 1.3, 'crete', 3.0, 'adgr'); self.plat(F, hs * 0.3, hs * 1.7, -hd * 1.7, -hd * 0.3, z + haut + 0.8, 1, 'plomb')
 
     # --------------------------------------------------------------- guichets
-    def porche(self, F, s0, s1, arches, prof, zi, zh, bout=None):
-        """Bas d'un corps de passage : mur percé d'arches (centre, demi-largeur, ouverte), leurs voûtes sur `prof` m, et au bout, `bout` m plus loin, le dehors."""
+    def porche(self, F, s0, s1, arches, prof, zi, zh, bout=None, serre=None):
+        """Bas d'un corps de passage : mur percé d'arches (centre, demi-largeur, ouverte), leurs voûtes sur `prof` m, et au bout, `bout` m plus loin, le dehors.
+        T580 : `serre` { centre : demi-largeur au bout } : le passage se resserre jusqu'à l'arche du lieu voisin ; plus large qu'elle, il laissait voir le ciel autour de son bandeau."""
         A = sorted(arches); bords = [s0] + [v for c, r, _ in A for v in (c - r, c + r)] + [s1]
         def mur(a, b, za, zb):
             n = max(1, round((b - a) / 5))
@@ -328,8 +330,9 @@ class Palais:
                 self.face([F.P(a, za), F.P(b, zb), F.P(b, zh), F.P(a, zh)], F.v(0, 1), [_uv('nu', (x - c + r) / (2 * r), y / zh) for x, y in ((a, za), (b, zb), (b, zh), (a, zh))])
                 self.face([F.P(a, za, 0.12), F.P(b, zb, 0.12), F.P(c + (b - c) * 1.1, zi + (zb - zi) * 1.1, 0.12), F.P(c + (a - c) * 1.1, zi + (za - zi) * 1.1, 0.12)], F.v(0, 1), [_uv('corniche', x, y) for x, y in ((0, 0.42), (0.1, 0.42), (0.1, 1), (0, 1))])
                 for d0, d1, lum in ((0.12, -1.5, None), (-1.5, -p, 'dos')):
-                    if d1 < d0 and p > -d0: self.face([F.P(a, za, d0), F.P(b, zb, d0), F.P(b, zb, max(d1, -p)), F.P(a, za, max(d1, -p))], F.v(c - (a + b) / 2, 0, zi - (za + zb) / 2 - 1e-3), [_uv('nu', x, y) for x, y in ((0, 0), (0.15, 0), (0.15, 1), (0, 1))], lum)
-            for s, k in ((c - r, 1), (c + r, -1)): self.flanc(F, s, 0, -1.5 if p > 1.5 else -p, 0, zi, k, 'nu', (0, 0, 0.3, 1)); [self.flanc(F, s, -1.5 - (p - 1.5) * i / 3, -1.5 - (p - 1.5) * (i + 1) / 3, 0, zi, k, 'nu', (0, 0, 1, 1), 'dos') for i in range(3 if p > 1.5 else 0)]
+                    k = (serre or {}).get(c, r) / r if lum else 1.0; h = k / q if k < 1 else 1.0; v = lambda u, z: (c + (u - c) * k, zi + (z - zi) * h)
+                    if d1 < d0 and p > -d0: self.face([F.P(a, za, d0), F.P(b, zb, d0), F.P(*v(b, zb), max(d1, -p)), F.P(*v(a, za), max(d1, -p))], F.v(c - (a + b) / 2, 0, zi - (za + zb) / 2 - 1e-3), [_uv('nu', x, y) for x, y in ((0, 0), (0.15, 0), (0.15, 1), (0, 1))], lum)
+            for s, k in ((c - r, 1), (c + r, -1)): self.flanc(F, s, 0, -1.5 if p > 1.5 else -p, 0, zi, k, 'nu', (0, 0, 0.3, 1)); e = r - (serre or {}).get(c, r); [self.flanc(F, s + k * e * i / 3, -1.5 - (p - 1.5) * i / 3, -1.5 - (p - 1.5) * (i + 1) / 3, 0, zi, k, 'nu', (0, 0, 1, 1), 'dos', s + k * e * (i + 1) / 3) for i in range(3 if p > 1.5 else 0)]
             if ouvert and bout is not None: self.face([F.P(c - 14, 0, -prof - bout), F.P(c + 14, 0, -prof - bout), F.P(c + 14, 18, -prof - bout), F.P(c - 14, 18, -prof - bout)], F.v(0, 1), [_uv('dehors', x, y) for x, y in ((0, 0), (1, 0), (1, 1), (0, 1))], 'dos')
             elif not ouvert: self.pan(F, c - r, 0, c + r, zi + r * q, -p, 'galerie', (0.2, 0, 0.8, 0.8), 'dos')
 

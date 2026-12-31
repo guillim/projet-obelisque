@@ -59,6 +59,14 @@ describe('cycle', () => {
     }
     for (let k = 0; k < 100; k++) expect(avancer(c, Z, a(5, { t: t + k }))).toBe('rien');
   });
+  it('T735 : une zone que la course attend est redemandée 4 s après chaque échec, autant de fois qu\'il faut', () => {
+    const c = cycleNeuf(), g = { insiste: true, retour: true, vise: true }; let t = 0;
+    for (let k = 0; k < REGLES.ECHECS * 3; k++) {
+      expect(avancer(c, Z, a(900, { t, ...g })), `essai ${k}`).toBe('charger'); avancer(c, Z, a(900, { t, ...g, paquet: 'echec' })); expect(c.etat).toBe('echec');
+      avancer(c, Z, a(900, { t: t + REGLES.INSISTE - 0.1, ...g })); expect(c.etat).toBe('echec');
+      t += REGLES.INSISTE; avancer(c, Z, a(900, { t, ...g })); expect(c.etat).toBe('repos');
+    }
+  });
   it('un passage pendant le chargement ou le chantier abandonne tout', () => {
     const c = cycleNeuf(); avancer(c, Z, a(50)); expect(avancer(c, Z, a(50, { doitFermer: true }))).toBe('abandonner'); expect(c.etat).toBe('repos');
     avancer(c, Z, a(50)); avancer(c, Z, a(50, { paquet: 'recu' })); expect(avancer(c, Z, a(50, { doitFermer: true, paquet: 'recu' }))).toBe('liberer'); expect(c.etat).toBe('repos');

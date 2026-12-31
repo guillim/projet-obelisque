@@ -59,7 +59,9 @@ describe('B282 : la ville lointaine suit la pierre et la lumière de la place', 
   it('pierre des monuments lointains et du palais de la rive : gris pâle chaud, plus sable', () => {
     // part de rouge que le bleu n'a pas : 0,36 et 0,24 avant T172
     expect((CLAIR[0] - CLAIR[2]) / CLAIR[0]).toBeLessThan(0.2); expect((RIVE[0] - RIVE[2]) / RIVE[0]).toBeLessThan(0.16);
-    for (const c of [CLAIR, RIVE]) { expect(c[0]).toBeGreaterThanOrEqual(c[1]); expect(c[1]).toBeGreaterThan(c[2]); expect(c[0]).toBeGreaterThan(0.7); }
+    for (const c of [CLAIR, RIVE]) { expect(c[0]).toBeGreaterThanOrEqual(c[1]); expect(c[1]).toBeGreaterThan(c[2]); }
+    // T788 : la rive prend le ton du palais de `bourbon`, mesuré à l'écran porte ouverte
+    expect(CLAIR[0]).toBeGreaterThan(0.7); expect(RIVE[0]).toBeGreaterThan(0.35); expect(RIVE[0]).toBeLessThan(0.5);
   });
   it('lumière cuite : le soleil de T91 et la part d\'ombre de `OMBRE_JOUR`, canal par canal', () => {
     const lum = lumiereCuite(SH), dessous = lum(0, -1, 0), dessus = lum(0, 1, 0), el = Math.atan(1 / SH.k);

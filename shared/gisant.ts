@@ -2,9 +2,9 @@
 // ne finit ni la poitrine ni la tête dedans, sur le dos comme à plat ventre. Mêmes règles pour tous les corps. Les voitures sont
 // traitées à part (contacts.ts), le joueur et le promeneur à pied restent des cercles (walker.ts, pushFromProps).
 import * as det from './maths';
-import { collideStatics, fixesPres, WALKER_R } from './walker';
+import { collideStatics, WALKER_R } from './walker';
 import { hauteurPente } from './pentes';
-import { boxU, boxV, halfX, halfY, leveesLisses, mobilierPres, propNearest, pushFromProps, staticGap, revSolides, STATICS, turnX, turnY, type Prop, type StaticShape } from './world';
+import { fixesPres, boxU, boxV, halfX, halfY, leveesLisses, mobilierPres, propNearest, pushFromProps, staticGap, revSolides, STATICS, turnX, turnY, type Prop, type StaticShape } from './world';
 import type { Ped } from './peds';
 import { bornerCorps, dansAire } from './zones';
 
@@ -204,7 +204,7 @@ function recule(p: Ped, props: Prop[] | undefined, dt: number): void {
   for (let n = 0; n < 3 && reste > 1e-4 && pire.pen > 0.005; n++) {
     const d = Math.min(reste, pire.pen), ux = pire.dx, uy = pire.dy, x0 = s.x, y0 = s.y;
     s.x += ux * d; s.y += uy * d; reste -= d;
-    collideStatics(s); if (props) pushFromProps(props, s, RACINE_R);
+    collideStatics(s, x0, y0); if (props) pushFromProps(props, s, RACINE_R);
     // sa vitesse vers l'obstacle s'arrête là
     const vn = s.vx * ux + s.vy * uy; if (vn < 0) { s.vx -= vn * ux; s.vy -= vn * uy; }
     if (det.hypot(s.x - x0, s.y - y0) < d * 0.5) break;

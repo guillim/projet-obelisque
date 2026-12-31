@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { OSM_REF } from '@shared/map-data';
 import { riveLoin } from './decor/rive-loin';
 import { vendomeLoin } from './decor/vendome-loin';
+import { massifsSud, sudLoin } from './decor/sud-loin';
 import { buildLointain, CARTES_MASSIFS, MASSIFS_CHAMPS, MASSIFS_JARDIN, MASSIFS_LOUVRE, MASSIFS_ROND_POINT, MASSIFS_TERRASSES, platanesLoin } from './lointain';
 import { massifsJardin, massifsLouvre, massifsOuest } from './decor/arbres-loin';
 import { verdureEtMassifs } from './decor/verdure';
@@ -33,9 +34,11 @@ import { mosaique } from './decor/mosaique';
 import { nuit } from './decor/nuit';
 import { fusion } from './decor/fusion';
 import { listeDeLoin } from './decor/fenetre';
-import { canvasTex, roundRect } from './decor/outils';
+import { buildLabel, canvasTex } from './decor/outils';
 
 export { OMBRE_CENTRE, SH };   // définis dans soleil.ts
+// défini dans decor/outils.ts : qui n'a besoin que de l'étiquette ne charge pas tout le décor
+export { buildLabel };
 
 /** Pièces du décor, dans l'ordre de construction (celui d'avant T59d : maillages et matériaux sont créés dans cet ordre, dont
  *  dépendent le tri du rendu, le préchauffage T34 et les tâches différées). Un nouvel élément de décor : un fichier dans
@@ -46,9 +49,9 @@ const PIECES: [string, Piece][] = [
   ['mobilier-metal', mobilierMetal], ['reverberes', reverberes], ['renversables', renversables], ['deux-roues', deuxRoues], ['halos', halos], ['mobilier-fixe', mobilierFixe],
   ['palais', palais], ['sud', sud], ['bords', bords], ['arbres', arbres], ['herbes', herbes], ['tags', tags], ['drapeaux', drapeaux],
   // Lointain (T40) : la ville au-delà de la place, en plans successifs voilés par la distance (voir lointain.ts)
-  ['lointain', d => { buildLointain(d.scene, SH, HAZE, OSM_REF.south.bankY, OSM_REF.south.farBankY); riveLoin(d.scene); vendomeLoin(d.scene); }],
+  ['lointain', d => { buildLointain(d.scene, SH, HAZE, OSM_REF.south.bankY, OSM_REF.south.farBankY); riveLoin(d.scene); vendomeLoin(d.scene); sudLoin(d.scene); }],
   // T210 : les massifs d'arbres de cette ville lointaine, en images (le matériau est celui des arbres de la place, créé par `arbres`)
-  ['massifs', d => { verdureEtMassifs(d.scene, CARTES_MASSIFS, platanesLoin()); massifsJardin(d.scene, MASSIFS_JARDIN, MASSIFS_TERRASSES.n); massifsLouvre(d.scene, MASSIFS_LOUVRE); massifsOuest(d.scene, MASSIFS_CHAMPS, MASSIFS_ROND_POINT); }],
+  ['massifs', d => { verdureEtMassifs(d.scene, CARTES_MASSIFS, platanesLoin()); massifsSud(d.scene); massifsJardin(d.scene, MASSIFS_JARDIN, MASSIFS_TERRASSES.n); massifsLouvre(d.scene, MASSIFS_LOUVRE); massifsOuest(d.scene, MASSIFS_CHAMPS, MASSIFS_ROND_POINT); }],
   // Passage secret (T64a) : toilettes de chantier au pied du pavillon de Lyon ; ajoutées en dernier, rien n'est déplacé pour elles
   ['cabines', cabines],
   ['looping', looping],
@@ -170,17 +173,6 @@ export function buildTagMarker(): THREE.Sprite {
 }
 
 // ---------- Étiquettes et cœurs ----------
-
-export function buildLabel(text: string): THREE.Sprite {
-  const tex = canvasTex(256, 64, g => {
-    g.font = '600 30px -apple-system, "Segoe UI", Roboto, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const w = Math.min(244, g.measureText(text).width + 28);
-    g.fillStyle = 'rgba(42,34,51,0.72)'; roundRect(g, 128 - w / 2, 10, w, 44, 14); g.fill();
-    g.fillStyle = '#fff'; g.fillText(text, 128, 33, 228);
-  });
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-  sp.scale.set(2.0, 0.5, 1); return sp;
-}
 
 let _heart: THREE.CanvasTexture | null = null;
 export function buildHeart(): THREE.Sprite {

@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 13,
+  "version": 20,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -455,7 +455,7 @@
      "part": 0.6
     },
     "casenoire": {
-     "metier": "culture",
+     "metier": "jeux",
      "rang": "T",
      "c": [
       20,
@@ -581,7 +581,7 @@
      "rang0": 2
     },
     "interimsante": {
-     "metier": "banque",
+     "metier": "emploi",
      "rang": "T",
      "c": [
       232,
@@ -607,7 +607,7 @@
      "pierre": true
     },
     "rondeval": {
-     "metier": "banque",
+     "metier": "emploi",
      "rang": "T",
      "c": [
       30,
@@ -821,10 +821,10 @@
      "loggia"
     ]
    ],
-   "voisines_distinctes": true,
+   "voisines_distinctes": "fronts",
    "angles_arrondis": true,
    "variantes": true,
-   "rdc_sobre": true,
+   "rdc_sobre": "retours",
    "recents": [
     [
      16.0,
@@ -832,6 +832,8 @@
     ]
    ],
    "recente": {
+    "piece": true,
+    "reflet": true,
     "trame": 1.35,
     "verre": [
      118,
@@ -846,6 +848,30 @@
    },
    "repli": {
     "nom": "opera",
+    "garder": [
+     [
+      [
+       444.5,
+       1101.0
+      ],
+      [
+       450.0,
+       1099.0
+      ],
+      [
+       461.0,
+       1108.0
+      ],
+      [
+       460.0,
+       1117.0
+      ],
+      [
+       444.5,
+       1117.0
+      ]
+     ]
+    ],
     "zone": [
      -75,
      -115,
@@ -899,6 +925,16 @@
       ]
      ],
      "haut": 25.0
+    },
+    {
+     "genre": "voisin",
+     "dans": [
+      [
+       50.0,
+       12.0
+      ]
+     ],
+     "haut": 22.7
     }
    ],
    "fronts_au_voisin": [
@@ -969,5 +1005,5 @@
    ]
   }
  },
- "sha256": "c2e7a62f1e1f10107d9c5b03b29d751a992b14ade0a8c6b616440db50349a7e3"
+ "sha256": "4ae45c819344bc3660cacf9b24c7ed42565dd86b3597cfaa98f272a0f50328e7"
 }

@@ -27,7 +27,7 @@ Haussmann, Chaussée-d'Antin (s 0-45, feux, métro) ; cité d'Antin G (120) ; Ta
 ## Notables et œuvres
 | Quoi (rang) | Position, silhouette, taille | Droit |
 |---|---|---|
-| Notre-Dame-de-Lorette (1) | (643,1674), 42 × 69 m [S] ; portail au sud sur Châteaudun : 4 colonnes corinthiennes, fronton triangulaire sculpté, 3 statues au-dessus, nef basse, campanile au fond ; fronton à 18 m environ [E] (BD TOPO : 10,5). Vue de Kossuth, à l'ouest, et [E] au bout de la rue Laffitte depuis s 416 (Sacré-Cœur derrière, non vérifié) | domaine public (Lebas, 1823-1836) |
+| Notre-Dame-de-Lorette (1) | (643,1674), 42 × 69 m [S] ; portail au sud sur Châteaudun : 4 colonnes corinthiennes, fronton triangulaire sculpté, 3 statues au-dessus, nef basse, campanile au fond ; fronton à 18 m environ [E] (BD TOPO : 10,5). Vue de Kossuth, à l'ouest, et [E] au bout de la rue Laffitte depuis s 416 (Sacré-Cœur derrière, non vérifié). Modelée en B1080, mesures dans `docs/lieux/peletier.md`. | domaine public (Lebas, 1823-1836) |
 | 42 rue La Fayette / 23 rue Chauchat, PA00088939 (2) | (778,1502), 22 × 24 m, 18,4 m ; façades et toit inscrits, attribué à Viollet-le-Duc (notice tierce) | domaine public |
 | Grand magasin (1) | s 0-55 G, déjà rendu par `opera` | |
 | Immeuble de 1934, Jasson et Coquet (2) | (572,1253), 39 × 55 m, 22 m, D | **à vérifier** |

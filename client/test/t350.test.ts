@@ -9,8 +9,9 @@ import { stepHumeur } from '@shared/foule-humeur';
 import { addAmbient, stepAmbient } from '@shared/ambiance';
 import { makeProps } from '@shared/world';
 import { banc, type Banc } from './banc-pose';
-import { chargerPaquet } from './main-tenue.test';
+import { chargerPaquet } from './banc-tenue';
 import { buildConcertView, type ConcertView } from '../src/concert';
+import { ecartDe } from '../src/personnages/aplomb';
 import { FOULE } from '../src/personnages/foule';
 import { B } from '../src/personnages/squelette';
 import { PASSE_EO, parolesFoule, type Paroles } from '../src/personnages/foule-parole';
@@ -27,17 +28,19 @@ beforeAll(async () => {
   ((b.S.getObjectByName('lot-foule-0') as THREE.Mesh).material as THREE.Material).onBeforeCompile(sh as never, null as never); const im = sh.uniforms.uBones.value.image; os = im.data; L = os.length / im.height;
 });
 const M = new THREE.Matrix4(), I = new THREE.Matrix4(), R = new THREE.Vector3();
-type Corps = { complet: boolean; p: THREE.Vector3[] };
+type Corps = { complet: boolean; p: THREE.Vector3[]; s?: number };
 function corps(i: number): Corps {
   const k = vue.near.indexOf(i); if (k >= 0) return { complet: true, p: OS.map(o => { b.P.os(1 + k, o, M, R); return R.clone().applyMatrix4(M); }) };
   for (const m of foules) for (let j = 0; j < m.count; j++) { m.getMatrixAt(j, I); if (Math.abs(I.elements[12] - specX(c, i)) > 1e-3 || Math.abs(I.elements[14] + specY(c, i)) > 1e-3) continue;
     const s = +m.name[6], r = Math.round((m.geometry.getAttribute('aRow') as THREE.BufferAttribute).getX(j));
-    return { complet: false, p: OS.map(o => { const q = r * L + o * 12, J = FOULE[s].joints[o]; M.set(os[q], os[q + 1], os[q + 2], os[q + 3], os[q + 4], os[q + 5], os[q + 6], os[q + 7], os[q + 8], os[q + 9], os[q + 10], os[q + 11], 0, 0, 0, 1); return new THREE.Vector3(J[0], J[1], J[2]).applyMatrix4(M).applyMatrix4(I); }) }; }
+    return { complet: false, s, p: OS.map(o => { const q = r * L + o * 12, J = FOULE[s].joints[o]; M.set(os[q], os[q + 1], os[q + 2], os[q + 3], os[q + 4], os[q + 5], os[q + 6], os[q + 7], os[q + 8], os[q + 9], os[q + 10], os[q + 11], 0, 0, 0, 1); return new THREE.Vector3(J[0], J[1], J[2]).applyMatrix4(M).applyMatrix4(I); }) }; }
   throw new Error('personne ' + i + ' pas dessinée');
 }
 // T391 : la caméra passe de l'autre côté quand la toile de fond cacherait la personne (elle ne serait pas dessinée)
 const cadrer = (i: number, d: number) => { const x = specX(c, i), y = specY(c, i), c0 = c.h[i] + 0.5, cap = cachee(x + d * Math.cos(c0), y + d * Math.sin(c0), 2.9, x, y, 0) ? c0 + Math.PI : c0; cam.position.set(x + d * Math.cos(cap), 2.9, -(y + d * Math.sin(cap))); cam.lookAt(x, 1.2, -y); cam.updateMatrixWorld(); vue.update(t, cam, c.n0, t); };
 const image = (i: number, d: number, dt = 1 / 60) => { stepAmbient(c, dt, []); stepCrowd(c, [], dt); stepHumeur(c, [], [], dt); t += dt; cadrer(i, d); return corps(i); };
+/** Écart des chevilles que veut le modèle de la personne i (T1023 : 33 cm au plus, 27 pour les femmes du paquet), lu sur son corps de foule. */
+const voulu = (i: number) => { cadrer(i, 20); const { s } = corps(i); return 2 * ecartDe(FOULE[s!].joints.map(j => new THREE.Vector3(j[0], j[1], j[2]))); };
 /** Déplacement (m) d'une image à l'autre, relatif au bassin. */
 const pas = (a: Corps, z: Corps, l: number[]) => Math.max(...l.map(o => a.p[o].clone().sub(a.p[0]).distanceTo(z.p[o].clone().sub(z.p[0]))));
 const chevilles = (r: Corps) => Math.hypot(r.p[4].x - r.p[5].x, r.p[4].z - r.p[5].z);
@@ -174,17 +177,17 @@ describe('public au repos, marcheurs arrêtés (B641)', () => {
     // qui danse bouge les mains ou le bassin sur une mesure ; qui écoute à peine : mesuré sur chacun, à la même distance, en deux secondes
     const suivi = danse.map(i => { cadrer(i, 20); return corps(i); }), course = danse.map(() => 0); let large = 9;
     for (let k = 0; k < 24; k++) danse.forEach((i, q) => { if (q === 0) t += 1 / 12; cadrer(i, 20); const r = corps(i); course[q] = Math.max(course[q], Math.hypot(r.p[0].x - suivi[q].p[0].x, r.p[0].z - suivi[q].p[0].z)); });
-    const calmes = danse.filter((_, q) => course[q] < 0.03); for (const i of calmes) { cadrer(i, 20); large = Math.min(large, chevilles(corps(i))); }
-    dire('spectateurs qui se balancent', danse.length - calmes.length, ', qui écoutent debout', calmes.length, ': bassin', (100 * Math.max(...danse.flatMap((_, q) => course[q] < 0.03 ? [course[q]] : []))).toFixed(1), 'cm contre', (100 * Math.min(...course.filter(x => x >= 0.03))).toFixed(1), '; chevilles', large.toFixed(2), 'm au moins');
-    expect(calmes.length).toBeGreaterThan(0.15 * danse.length); expect(calmes.length).toBeLessThan(0.35 * danse.length); expect(large).toBeGreaterThan(0.29);
+    const calmes = danse.filter((_, q) => course[q] < 0.03); for (const i of calmes) { cadrer(i, 20); large = Math.min(large, chevilles(corps(i)) / voulu(i)); }
+    dire('spectateurs qui se balancent', danse.length - calmes.length, ', qui écoutent debout', calmes.length, ': bassin', (100 * Math.max(...danse.flatMap((_, q) => course[q] < 0.03 ? [course[q]] : []))).toFixed(1), 'cm contre', (100 * Math.min(...course.filter(x => x >= 0.03))).toFixed(1), '; chevilles', large.toFixed(2), 'fois l\'écart voulu au moins');
+    expect(calmes.length).toBeGreaterThan(0.15 * danse.length); expect(calmes.length).toBeLessThan(0.35 * danse.length); expect(large).toBeGreaterThan(0.29 / 0.33);
   });
   it('un marcheur qui s\'arrête finit pieds écartés, le poids d\'un côté, sur les deux corps', () => {
     for (const [d, complet] of [[20, false], [10, true]] as const) { const l: number[] = [], poids: number[] = []; let n = 0;
       for (let i = c.n0; i < c.amb.fin && n < 8; i++) { if (c.amb.kind[i] !== 1) continue; let att = 0; while (c.loop[i] === 5 && att++ < 4000) stepAmbient(c, 1 / 60); if (c.loop[i] === 5) continue; while (c.loop[i] !== 5 && att++ < 8000) stepAmbient(c, 1 / 60);
         let r = image(i, d); for (let k = 0; k < 60; k++) r = image(i, d); while (c.loop[i] === 5 && att++ < 14000) r = image(i, d); if (c.loop[i] === 5) continue;
         // la simulation est arrêtée là : il reste debout deux secondes et demie
-        for (let k = 0; k < 150; k++) { t += 1 / 60; cadrer(i, d); r = corps(i); } n++; expect(r.complet).toBe(complet); l.push(chevilles(r)); const m = r.p[4].clone().add(r.p[5]).multiplyScalar(0.5), e = Math.hypot(r.p[0].x - m.x, r.p[0].z - m.z); poids.push(e); }
-      dire('marcheurs arrêtés à', d, 'm :', n, '; chevilles', l.map(x => x.toFixed(2)).join(' '), '; bassin hors du milieu', poids.map(x => (100 * x).toFixed(0)).join(' '), 'cm');
-      expect(n).toBeGreaterThanOrEqual(4); expect(Math.min(...l)).toBeGreaterThan(0.27); expect(Math.min(...poids)).toBeGreaterThan(0.02); }
+        for (let k = 0; k < 150; k++) { t += 1 / 60; cadrer(i, d); r = corps(i); } n++; expect(r.complet).toBe(complet); l.push(chevilles(r) / voulu(i)); const m = r.p[4].clone().add(r.p[5]).multiplyScalar(0.5), e = Math.hypot(r.p[0].x - m.x, r.p[0].z - m.z); poids.push(e); }
+      dire('marcheurs arrêtés à', d, 'm :', n, '; chevilles, en part de l\'écart voulu', l.map(x => x.toFixed(2)).join(' '), '; bassin hors du milieu', poids.map(x => (100 * x).toFixed(0)).join(' '), 'cm');
+      expect(n).toBeGreaterThanOrEqual(4); expect(Math.min(...l)).toBeGreaterThan(0.27 / 0.33); expect(Math.min(...poids)).toBeGreaterThan(0.02); }
   });
 });

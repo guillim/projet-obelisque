@@ -11,9 +11,9 @@ Cotes, commerces, œuvres : `docs/details-rondpoint.md`. Enfant de `champs` (por
 
 ## T618, le lointain de la place découpé (27 déc.), paquet v2
 
-- **Le lointain de la place ne traverse plus le lieu.** Ce que `lointain.ts` posait dans le cadre (chaussée qui monte de 8 m vers l'Arc, trottoirs, alignements, deux îlots, trois massifs) est dans `rondpoint-loin` et `rondpoint-massifs` ; la chaussée grise de `bords.ts` (x -706 à -606) dans `rondpoint-chaussee`. Les trois sont dans `remplace` (`docs/domaines/decor.md`, « The west cut »). C'est cette chaussée grise, posée sur le sol du paquet, qui faisait l'enrobé près de la porte : le sol du paquet y était déjà pavé (relevé : `sett` de x -583 à -878).
+- **Le lointain de la place ne traverse plus le lieu.** Ce que `lointain.ts` posait dans le cadre (chaussée qui monte de 8 m vers l'Arc, trottoirs, alignements, deux îlots, trois massifs) est dans `rondpoint-loin` et `rondpoint-massifs` ; la chaussée grise de `bords.ts` (x -706 à -606) dans `rondpoint-chaussee`. Les trois sont dans `remplace` (`docs/domaines/decor/lointain.md`, « The west cut »). C'est cette chaussée grise, posée sur le sol du paquet, qui faisait l'enrobé près de la porte : le sol du paquet y était déjà pavé (relevé : `sett` de x -583 à -878).
 - **`sansPlace` 410** (il était à 90) : plus que la profondeur de l'aire (393,75 m), ce qui dit que la place se voit de partout (`moteur.md`, T556) : elle reste dessinée dans tout le lieu, l'obélisque se voit dans l'axe, pâle dans la brume à 700 et 900 m. Le contrôle exige une valeur dans une chaîne. `elysees` en hérite : sans `sansPlace` à lui, la place sortirait du dessin 10 m après sa porte, d'un coup, en vue.
-- **Exception `raccord`** : les îlots lointains que le lieu remplace ne suivent pas ses fronts (5,25 m en plan, 9,1 m au faîte) ; ils sont tirés tels quels de la ville, pour que rien ne change vu de la place (B936).
+- **Raccord** : l'exception de B936 est retirée (T701b) : le lieu n'a plus de mur en commun avec les îlots lointains qu'il remplace.
 - **Plus d'immeuble en travers de l'avenue** au bord ouest : `sans_bout` "o" (le bout que le brouillon pose au bord du cadre). L'aire y reste fermée par son bac et sa haie.
 - **L'Arc** se voit dans l'axe depuis la porte ; sa carte vient de l'horizon peint de la place, à sa vraie place et à sa vraie taille (`poserArc`).
 - **Contrôle** : les deux exceptions du lointain (5 714 et 2 926 cases) sont ôtées ; il reste une case à hauteur de corps en (-815,6 ; -40,4), qu'elles cachaient, en exception (B935).
@@ -70,7 +70,7 @@ Façades, théâtre et enseignes sans photo ; luminaires des bassins non dessin�
 
 - **`style.porte_large` [-40, 37]** : la boîte de la porte va de y -40 à 37 (elle allait de -14 à 8), le muret du bord est ne reste qu'au-delà, la barrière `porte` (884 triangles) couvre toute la largeur. `gorge` 11 reste la demi-largeur de la chaussée.
 - **Grand Palais** : son emprise est mise à part (`GRAND_PALAIS`, comme Marigny) : les immeubles posés dessus dépassaient l'aile que `champs` dessine (le pan beige vu vers (-640 ; -95), pignons ôtés par T571). T687 (v7) : `champs` v10 ferme tout le tour de l'emprise (`pan_nu`, `docs/lieux/champs.md`) ; l'image `repli-volumes` le prend en entier (2 870 triangles, 2 155 avant).
-- **Image de `champs` (`repli-volumes`, 2 155 triangles, 1 584 avant)** : tout ce que `champs` dessine à l'ouest de x -606 y est entier (`poser`, `tout`), vu ou non des poses : Marigny et l'aile du Grand Palais, autour desquels on marche. L'éclat clair vu de (-850 ; 40) était trois triangles du toit de Marigny restés seuls (teinte 1,41) ; non regardé à nouveau de près.
+- **Image de `champs` (`repli-volumes`, 2 155 triangles, 1 584 avant)** : tout ce que `champs` dessine à l'ouest de x -606 y est pris (`poser`, `tout`), vu ou non des poses : Marigny et l'aile du Grand Palais, autour desquels on marche. « Pris » n'était pas « entier » : `champs` avait déjà ôté le côté ouest de Marigny (`caches.txt`), l'image avait donc le même trou, jusqu'à T855. L'éclat clair vu de (-850 ; 40) était trois triangles du toit de Marigny restés seuls (teinte 1,41) ; non regardé à nouveau de près.
 - **Arceau à vélos** en (-605,9 ; -16,4), passé l'ancien bord : pas de dessin, son solide est ôté (`rendre`).
 - **Mesures v6** : 1 884 532 octets, 1 408 515 téléchargés, 49 060 triangles au pire, 34 appels. Vues : 57 à 108 appels, 107 967 à 222 028 triangles.
 - **Reste** : au nord de la chaussée, côté Rond-Point, la promenade est une allée de 3,2 m entre des pelouses (le relevé donne le Carré Marigny comme un parc entier) : on y marche droit, mais sur l'herbe.
@@ -90,3 +90,40 @@ Façades, théâtre et enseignes sans photo ; luminaires des bassins non dessin�
 - **Mesures** (`node test/lieu.mjs`) : dans `PROGRESS.md`, « T689 ». Il reste moins de 3 ko sous `octetsMax`. Essai : `client/test/t689-bouches.test.mjs`.
 
 Paquet v12 (fusion du 27 déc.) : rebâti avec les outils communs, qui savent maintenant écrire « à » et « û » en bas de casse. Seule la feuille des devantures change. 2 094 668 octets : 2,4 ko sous `octetsMax`.
+
+## T701, arbres en rideaux, haie du bord nord, baies du théâtre (29 déc.), paquet v14
+
+- **Arbres** : `style.arbres_tailles` ne taille que les rangs de l'avenue (`Brouillon.en_rang`, `commun/rondpoint_allees.py`) ; le reste du jardin garde ses houppiers, un arbre tous les 17 m au moins (clef `allees`). Aucun arbre sur le seuil de `champs` : le plan s'arrête à 6 m du bord, le tronc y serait sans solide.
+- **Sable** sous les rangs et entre deux rangs voisins (grain `GRAIN_SABLE`, teinte en produit pour garder les ombres cuites) ; la pelouse et sa bordure suivent le nouveau contour.
+- **Haie** : elle touchait déjà le sol, mais sur un bac du même gris que les dalles, et son bout coupé était creux. Elle sort maintenant de terre : cœur sombre, feuilles jusqu'au sol côté joueur, liseré de terre. Le solide n'a pas changé. Un trait noir restait au sol là où la caméra l'efface ; il est parti en ôtant le fond du cœur et en remontant ses faces intérieures à 6 cm (les deux ensemble : cause exacte non isolée).
+- **Théâtre** : aile à deux niveaux de fenêtres droites, d'après photo ; rotonde et entrée gardent leurs baies cintrées, encadrées par estimation.
+- **Coût** : 2 092 212 → 2 081 332 octets, 56 063 → 57 229 triangles, 42 appels et 21,2 Mio de textures inchangés. Temps d'image non mesuré.
+- **Limites** : les murs d'arbres du lointain restent en boules (`champs` et `elysees` : refaits par T701b).
+- Essai : `client/test/t701-allees.test.mjs`.
+
+## T701b, les vues lointaines d'accord avec leurs voisins (29 déc.), paquet v15
+
+- **Grand Palais** : la vue de `champs` (`repli-volumes`) montrait un mur nu à l'angle nord-ouest, et le relief de `champs-palais-ouest` sautait à l'ouverture. Elle porte maintenant ce relief, tel quel : 2 245 de ses 2 567 triangles, ceux qu'on voit d'au moins un point des jardins (`palais_vu`). Aucun appel de plus. Résidu connu : le vrai maillage apparaît à 130 m, la vue le montre à toute distance.
+- **`souder`** réunit les sommets identiques en tout et garde l'ordre qui se comprime le mieux : même dessin, au bit près ; c'est ce qui paie le relief (sans elle, le paquet passait le plafond et **le jeu refusait de l'ouvrir**). Un essai qui compte des sommets doit donc compter des places.
+- **Taches sombres au sol** (poses -800 ; 128,5 et -846 ; 128,5) : un défaut, pas l'ombre des arbres. C'était la terre brune peinte sous les haies en v14, large de 1,5 m et floue (texel de 0,25 à 0,4 m), que la caméra découvre quand elle efface la haie dans son dos. Le pied des haies est maintenant le sol lui-même, à 82 % de sa clarté.
+- **Coût** : 2 081 332 → 2 090 232 octets (reste 6 920), 42 appels et 21,2 Mio de textures inchangés, 59 755 triangles au pire. Temps d'image non mesuré.
+- Essais : `t701-allees.test.mjs` (quatre cas T701b, qui tombent sur les anciens paquets).
+
+## T855, le théâtre Marigny entier (29 déc.), paquet v16
+
+- L'image de `champs` porte le théâtre avec ses douze pans, aux mêmes triangles que `champs` v15 : rien ne change quand la porte s'ouvre. Cause et outil : `champs.md`, « T855 ».
+- **Payé par** `caches.txt` refait : yeux de `champs` et d'`elysees` en plus des siens ; une face de plus de 0,15 m² qui ne couvre jamais plus de 2 pixels d'un œil est ôtée, sauf si une des 80 000 caméras libres en montre plus de 8.
+- **Mesures** (`node test/lieu.mjs rondpoint`) : 2 093 908 octets (reste 3 244), 59 912 triangles au pire (reste 88), 42 appels. **Presque plein** : toute pièce de plus se paie ici.
+- **Limites** : des pieds de mur de moins de 50 cm de haut, contre le sol, manquent vus de quelques points éloignés ; quelques pilastres du Grand Palais à plus de 200 m ne sont pas dans l'image (les poses de `poser` ne les voient pas).
+
+## T961, deux retours sans mur au fond de la bouche nord-ouest (30 déc.), paquet v17
+
+- L'immeuble à (-988 ; -58) n'avait pas de mur sur deux retours courts du relevé (2,5 m à x -988,3 ; 1 m à x -991,7) : du trottoir on voyait à travers lui les pignons d'`elysees`, comme deux plaques dans le ciel (B1312), porte ouverte ou fermée.
+- **Réparé** par `style.fonds` (`style.pans` est sans effet ici : ce lieu n'a pas de `repere`), quatre étages, 13,8 m contre 13,7 pour le front voisin. Collisions et portes identiques.
+- `loin-elysees-*` suit `elysees` v16.
+- **Coût** (`node test/lieu.mjs rondpoint`) : 2 093 908 → 2 095 248 octets (reste 1 904), 59 912 → 59 960 triangles au pire (reste 40), 42 appels inchangés.
+- Essai : `client/test/t961-elysees.test.mjs`.
+
+## T990 (30 déc.), paquet v18
+
+`loin-elysees-*` suit `elysees` v17 (mur de côté de l'hôtel bas) ; tout le reste est identique à la v17. 2 095 176 octets (reste 1 976), 59 960 triangles au pire (reste 40), 42 appels.

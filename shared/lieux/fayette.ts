@@ -3,7 +3,8 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 30, zone: {
   nom: "fayette",
-  version: 13,
+  version: 20,
+  solidesVoisins: [{"x": 448.6, "y": 1153.6, "hw": 1.4, "hh": 1.4, "z": 3.3, "ca": 0.9694, "sa": 0.2453, "plein": true}],
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,
@@ -11,6 +12,7 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 30, zone: {
   parent: "opera",
   sansPlace: 0,
   retourA: 195,
+  cedeA: 85,
   x: 411.2,
   y: 1127.5,
   nx: 0.969445,
@@ -19,4 +21,5 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 30, zone: {
   carte: {"noms": [["Rue La Fayette", 521, 1244]]},
   remplace: ["zone-opera-loin-fayette-sol", "zone-opera-loin-fayette-bordures-20", "zone-opera-loin-fayette-volumes"],
   repli: ["repli-sol", "repli-volumes", "repli-feuilles"],
+  velos: [[586.72, 1317.48, 0.79]],
 } };
