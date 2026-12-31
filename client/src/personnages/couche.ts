@@ -42,8 +42,6 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   porteX?: number; porteY?: number;
   /** T1023 (assis.ts) : bras le long du corps, mains à plat de part et d'autre des hanches sur le siège haut qu'on quitte (0 à 1). */
   appui?: number;
-  /** T1227 (reaction-genres.ts) : réaction visible, son âge et sa durée (s), cap monde vers la cause (rad), force 0 à 1. */
-  reac?: number; reacT?: number; reacD?: number; reacVers?: number; reacW?: number;
   /** T352 (assis.ts) : mains sur le dessus d'une pierre derrière soi : à `recul` m derrière les pieds, à `haut` m au-dessus d'eux ; w : 0 à 1. */
   pierre?: { recul: number; haut: number; w: number };
   /** Monde de Noël (glisse.ts) : 1 patins, 2 skis de fond, 3 assis au guidon ; gPhase : avancement du cycle (0 à 1), gPousse : force de la poussée
