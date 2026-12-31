@@ -86,7 +86,7 @@ La vidéo du propriétaire n'a pas pu être lue (contrôle anti-robot) ; seules 
 ## Files
 
 Écrits par T1226 à T1230 ; chaque tâche ajoute les siens ici.
-T1227 : `shared/comportements/{reaction-genres,reactions}.ts`, `client/src/jeu/reactions.ts` ; branchements `jeu/{pnj,temoins,explosions,rendu}.ts`.
+T1227 : `shared/comportements/reaction-genres.ts`, `shared/comportements/reactions.ts`, `client/src/jeu/reactions.ts` ; branchements dans `pnj.ts`, `temoins.ts`, `explosions.ts`, `rendu.ts`.
 
 ## Checks
 
