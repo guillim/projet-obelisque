@@ -1,5 +1,5 @@
 // T1249 : la Butte dans le jeu, par le vrai moteur, le vrai catalogue et le vrai paquet : on y saute depuis la carte et l'on en revient ; un serveur
-// de niveau 24 la garde fermée ; les cabines et le manège suivent l'heure commune, et plus rien ne tourne quand le lieu n'est pas affiché.
+// de niveau 25 la garde fermée ; les cabines et le manège suivent l'heure commune, et plus rien ne tourne quand le lieu n'est pas affiché.
 import fs from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -45,13 +45,13 @@ describe('T1249 : la Butte dans le jeu', () => {
       expect(await m.sauter(PLACE, ou)).toBeNull(); expect([m.ouvert(), m.etat(), m.W.STATICS.length, m.maille('cabines')]).toEqual([false, 'repos', fixes, null]);
     }
   }, 90_000);
-  it('serveur de niveau 24 : le saut est refusé avant toute demande, je reste où je suis, et la place se tient ; à 25 il réussit', async () => {
-    const m = await monter(); expect([m.cat.proto, m.P.ZONES_PROTO >= 25]).toEqual([25, true]); await m.tenir(PLACE); const fixes = m.W.STATICS.length;
-    Object.assign(M.net, { online: true, zones: true, niveauZones: 24 });
+  it('serveur de niveau 25 : le saut est refusé avant toute demande, je reste où je suis, et la place se tient ; à 26 il réussit', async () => {
+    const m = await monter(); expect([m.cat.proto, m.P.ZONES_PROTO >= 26]).toEqual([26, true]); await m.tenir(PLACE); const fixes = m.W.STATICS.length;
+    Object.assign(M.net, { online: true, zones: true, niveauZones: 25 });
     expect(await m.sauter(m.ici, PLACE)).toMatchObject({ quoi: 'serveur' }); await m.tenir(PLACE, 60);
     // même tenu là-bas (un joueur qui y était quand le serveur a changé), rien ne se charge
     await m.tenir(m.ici, 60); expect([m.ouvert(), m.etat(), m.demandes(), m.W.STATICS.length]).toEqual([false, 'repos', 0, fixes]);
-    M.net.niveauZones = 25; expect(await m.sauter(m.ici, PLACE)).toBeNull(); expect(m.ouvert()).toBe(true);
+    M.net.niveauZones = 26; expect(await m.sauter(m.ici, PLACE)).toBeNull(); expect(m.ouvert()).toBe(true);
   }, 60_000);
   it('les cabines et le manège suivent l\'heure commune, une lecture par image ; rien n\'est lu avant l\'arrivée ni après le départ', async () => {
     const m = await monter(); await m.tenir(PLACE); expect(M.heures).toBe(0);

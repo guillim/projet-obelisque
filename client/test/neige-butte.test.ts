@@ -1,4 +1,4 @@
-// T1251 : l'état de la neige de la Butte (jeu/neige-butte.ts) : ordre des abonnés, fondu, attente bornée du chantier, sorties en cours de route.
+// T1254 : l'état de la neige de la Butte (jeu/neige-butte.ts) : ordre des abonnés, fondu, attente bornée du chantier, sorties en cours de route.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { arreterNeige, brancherNeige, demarrerNeige, enNeige, FONDU, neigeButte, pasNeige } from '../src/jeu/neige-butte';
 

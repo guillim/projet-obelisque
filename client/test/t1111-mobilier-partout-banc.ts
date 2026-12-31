@@ -21,7 +21,9 @@ export const essais = (part: number) => T.jouer(part);
 
 const fin = <T,>(g: Generator<void, T, void>): T => { for (;;) { const r = g.next(); if (r.done) return r.value; } };
 /** Lieux sans pièce au dessin commun (docs/lieux/moteur.md, « Mobilier commun ») ; tout autre, présent ou futur, doit en remplacer. */
-const SANS = ['tuileries', 'carrousel', 'louvre', 'carree', 'rivoli', 'rohan', 'lazare', 'cardinet'];
+// `butte` (T1249) : lampes et bancs de jardin en copies, comme aux Tuileries, un autre dessin que celui de la bibliothèque ; ni potelet, ni corbeille, ni feu,
+// ni kiosque, ni métro ; ses arbres sont dans l'herbe, le sable ou les pavés, donc sans grille (vérifié dans `t1249-mobilier.test.ts`)
+const SANS = ['tuileries', 'carrousel', 'louvre', 'carree', 'rivoli', 'rohan', 'lazare', 'cardinet', 'butte'];
 interface Lieu { /** aire, par matériau `vcFlat`, avant et après la coupe des lisses, et la plus longue étape (triangles neufs) */ coupe: [number, number]; /** triangles de sol en plus autour des bouches de métro */ tremies: number; p: PaquetZone; mob: Mobilier | null; cachees: Set<string>; index: THREE.BufferAttribute[]; avant: ArrayLike<number>[]; pos: ArrayLike<number>[] }
 const L = new Map<string, Lieu>(), J = { x: 0, y: 0 };
 beforeAll(async () => {
@@ -147,7 +149,7 @@ test('barrières de trottoir, bornes à lisse et lanternes : combien par lieu, e
     const l = (mob?.pieces ?? []).filter(q => q.genre === 'lanterne').length; if (l) T[`${nom} lanterne`] = `${l}`;
   }
   expect(T).toEqual({ 'haussmann travee': '92/92', 'augustin travee': '138/148', 'opera travee': '52/52', 'vendome travee': '33/33', 'mathurins travee': '25/75', 'maubeuge4 travee': '20/20', 'capucines travee': '68/68',
-    'villiers travee': '108/112', 'montmartre travee': '45/58', 'batignolles travee': '82/85', 'invalides travee': '87/101', 'garnier chaine': '131/142', 'garnier lanterne': '134' });
+    'monceau travee': '93/99', 'villiers travee': '107/107', 'montmartre travee': '45/58', 'batignolles travee': '82/85', 'invalides travee': '87/101', 'garnier chaine': '131/142', 'garnier lanterne': '134' });
 });
 test('de près, chaque poteau d’une rangée est dessiné une fois, simple ou détaillé', () => {
   const M = new THREE.MeshBasicMaterial(); let vus = 0;

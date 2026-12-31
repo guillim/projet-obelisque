@@ -28,7 +28,8 @@ export function scriptTextes(html: string): string {
 }
 
 export const poserTextes = (html: string): string => html
-  .replace('<meta charset="utf-8">', m => `${m}\n<script id="textes">${scriptTextes(html)}</script>`)
+  // après les balises d'aperçu des messageries (T1261), qui doivent précéder tout script
+  .replace(/<meta charset="utf-8">(?:\n<(?:!--.*?--|meta [^>]*)>)*/, m => `${m}\n<script id="textes">${scriptTextes(html)}</script>`)
   .replace(/<!--traduire-->/g, '<script id="traduit">traduire()</script>');
 
 export const traduction = (): Plugin => ({ name: 'traduction', transformIndexHtml: { order: 'pre', handler: poserTextes } });

@@ -224,3 +224,7 @@ Paquet v19 (fusion du 27 déc., T710) : v17 et v18 de `main`, plus la vue lointa
 ## T715 (28 déc.)
 
 Paquet v20 : la rue des Mathurins est à `vignon` jusqu'à x 88,4. Le bout qui la fermait commence à (88,39 ; 975,98), à la limite de deux panneaux, avec les maisons d'avant (`rangees.json`) ; un pan rejoint l'angle (78,3 ; 979,8). La façade nord (36,9 ; 965) → (78,3 ; 979,8) ne se voyait d'aucun point de l'aire ; ce qui part à l'ouest de x 66 ne se voyait que de la bouche de la rue Tronchet (où `tronchet` et `vignon` sont montrés) et pour 693 pixels au plus de (168 ; 1050) (lancer de rayons). Ses vues lointaines d'`augustin` et de `havre` ont suivi leurs paquets du jour. Un paquet bâti sur la même rue entière, `opera`, est rebâti avec (v10). **`tronchet` porte une copie de l'ancien mur (`loin-haussmann-mur`) : à rebâtir après celui-ci**, `t389-raccord` le dit.
+
+## T1250 (31 déc.)
+
+Pavés, caniveau et usure des trottoirs sur 140 m, peints au montage : paquet inchangé (v23). Règles : `moteur.md`, « Paved pavements ».

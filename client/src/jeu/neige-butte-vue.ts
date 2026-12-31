@@ -1,4 +1,4 @@
-// T1251 : la neige de la Butte branchée au jeu : les skis contre le mur, le bouton qui les prend et les repose, le voile et son carton, les skis
+// T1254 : la neige de la Butte branchée au jeu : les skis contre le mur, le bouton qui les prend et les repose, le voile et son carton, les skis
 // sur l'épaule, et tout ce qui rend l'été. L'état est dans neige-butte.ts, l'image dans decor/neige-butte*.ts, les solides dans
 // shared/neige-butte.ts. Notice : docs/domaines/jeu/neige-butte.md.
 import * as THREE from 'three';

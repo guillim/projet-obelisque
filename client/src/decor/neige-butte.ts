@@ -1,4 +1,4 @@
-// T1251 : la Butte sous la neige. Aucun programme nouveau : la neige est un second jeu de couleurs de sommet, sur des géométries jumelles qui
+// T1254 : la Butte sous la neige. Aucun programme nouveau : la neige est un second jeu de couleurs de sommet, sur des géométries jumelles qui
 // partagent positions, normales et indices avec celles de l'été ; le sol garde son matériau, avec trois petites textures à lui. Tout est
 // construit par morceaux pendant le fondu et rendu à la sortie : les maillages du lieu reprennent alors les objets mêmes de l'été.
 // La piste, les filets, les flocons : decor/neige-butte-piste.ts. Notice : docs/domaines/jeu/neige-butte.md.

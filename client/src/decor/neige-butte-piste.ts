@@ -1,4 +1,4 @@
-// T1251 : ce que la neige ajoute à la Butte : le manteau de la piste (la surface même que lit le skieur, `altitudeNeige`), ses filets, ses
+// T1254 : ce que la neige ajoute à la Butte : le manteau de la piste (la surface même que lit le skieur, `altitudeNeige`), ses filets, ses
 // bottes de paille, son portillon, la pancarte du funiculaire et les flocons ; et, l'été, les skis contre le mur. Matériaux de la
 // place, sous une forme de dessin déjà compilée (`vcSmooth` n'y est dessiné qu'en copies : le manteau est une copie unique).
 import * as THREE from 'three';

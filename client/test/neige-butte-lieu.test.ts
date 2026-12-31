@@ -1,4 +1,4 @@
-// T1251 : la Butte sous la neige, avec le vrai paquet du lieu : les skis se rejoignent à pied, le manteau est bien la surface du skieur et ferme la
+// T1254 : la Butte sous la neige, avec le vrai paquet du lieu : les skis se rejoignent à pied, le manteau est bien la surface du skieur et ferme la
 // piste aux marcheurs, l'été revient à l'identique, et l'hiver ne crée aucun objet par image.
 import './faux-page';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
@@ -104,7 +104,7 @@ describe('neige de la Butte : l\'image', () => {
   });
   it('avec tout l\'hiver d\'un seul regard, le lieu reste dans ses budgets', () => {
     // le pire point de l'été, écrit par le contrôle du lieu (docs/details-butte.md)
-    const f = readFileSync(new URL('../../docs/details-butte.md', import.meta.url), 'utf8') as string, m = /([\d ]+) triangles au pire point sur 60 000 \(80 %\), (\d+) appels sur 40.*?textures ([\d,]+) Mio sur 24/.exec(f)!;
+    const f = readFileSync(new URL('../../docs/details-butte.md', import.meta.url), 'utf8') as string, m = /([\d ]+) triangles au pire point sur 60 000 \(\d+ %\), (\d+) appels sur 40.*?textures ([\d,]+) Mio sur 24/.exec(f)!;
     let tri = Number(m[1].replace(/ /g, '')), appels = Number(m[2]), mio = Number(m[3].replace(',', '.')); const { s } = decor(), T = new Set<THREE.Texture>();
     const compte = (o: THREE.Object3D) => { const q = o as THREE.Mesh, g = q.geometry; tri += (g.index?.count ?? g.attributes.position.count) / 3; appels++; };
     vi.spyOn(rendu, 'initTexture').mockImplementation(((t: THREE.Texture) => { T.add(t); }) as never); tomber(s); s.traverse(o => { if (o.name.startsWith('neige-')) compte(o); }); compte(skisPortes());

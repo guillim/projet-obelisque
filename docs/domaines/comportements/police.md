@@ -1,6 +1,6 @@
 # The police of the Butte (T1247, wired by T1252)
 
-**In the game:** the police come with the snow of the Butte (`brancherNeige` in `jeu/actions/esquiver.ts`) and go with it. Five walkers lend their bodies (dark habit, cap, `POLICE` on the back, no insignia, no weapon), `?` and `!` above the head, ESQUIVER (key N) replaces PIED, takedown without strangle, handcuffs, fine card, fade, back to the foot of the hill. PUNCH and PLAQUER still work on an officer. Nothing of it is sent online (`setNpcMuet`, T1251).
+**In the game:** the police come with the snow of the Butte (`brancherNeige` in `jeu/actions/esquiver.ts`) and go with it. Five walkers lend their bodies (dark habit, cap, `POLICE` on the back, no insignia, no weapon), `?` and `!` above the head, ESQUIVER (key N) replaces PIED, takedown without strangle, handcuffs, fine card, fade, back to the foot of the hill. PUNCH and PLAQUER still work on an officer. Nothing of it is sent online (`setNpcMuet`, T1254).
 
 ## Rules in force
 

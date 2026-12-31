@@ -143,7 +143,7 @@ describe('T1244 : la Butte à pied', () => {
   });
   it('les gens et les bancs ne sont ni dans le couloir de descente, ni dans un monument', () => {
     const copies = nom => { const d = paquet.inst.find(q => q.nom === nom).poses; return Array.from({ length: d.length / 5 }, (_, i) => lieu(d[5 * i], -d[5 * i + 2])); }, gens = paquet.vie.gens.map(g => lieu(g[0], g[1])), bancs = copies('bancs');
-    expect([gens.length, bancs.length, copies('platanes').length]).toEqual([46, 25, 38]);
+    expect([gens.length, bancs.length, copies('platanes').length]).toEqual([46, 25, 50]);
     // toute la profondeur de la butte est habitée : la place, le bas, le milieu et le haut du square, le parvis
     for (const [v0, v1] of [[-60, -10], [-10, 40], [40, 90], [90, 130], [130, 175]]) { expect(gens.filter(q => q[1] >= v0 && q[1] < v1).length, `gens ${v0}`).toBeGreaterThan(4); }
     for (const [nom, l] of Object.entries({ gens, bancs, platanes: copies('platanes'), lampes: copies('lampes') })) for (const [u, v] of l) {

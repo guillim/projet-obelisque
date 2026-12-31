@@ -31,7 +31,8 @@ from zones_outils import SH, Maille, ReliefRenvoi, trancher
 
 ICI = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'butte')
 MUR, COURONNE, MARCHE, CONTRE = (201, 191, 168), (214, 206, 186), (198, 191, 175), (178, 170, 153)
-PELOUSE, DALLE, BITUME, PAVE, TERRASSE = (150, 172, 84), (196, 188, 170), (92, 93, 96), (148, 143, 134), (226, 212, 176)
+HUMUS = (150, 128, 90)
+PELOUSE, DALLE, BITUME, PAVE, TERRASSE = (150, 172, 84), (196, 188, 170), (136, 132, 124), (148, 143, 134), (226, 212, 176)
 LOIN_BASILIQUE = 110                            # m : au-delà, 4 552 triangles au lieu de 16 000
 DEPASSE = 0.088                                 # un limon dépasse la pente du pied de moins que la tolérance de 9 cm
 
@@ -340,16 +341,20 @@ class Butte:
 
     ARBRES = [(-29, -36), (-22, -36), (-5, -36), (21, -36), (29, -36), (37, -36), (-11, -25), (27, -4), (34.5, -9), (34.5, -16), (34.5, -23), (-27, 6), (-30, 16), (-13, 14), (-28, 24), (-29, 44), (-13, 38.5), (-27, 52), (-13, 67),
               (-29, 72), (36, 15), (28, 30), (26, 40), (38, 52), (27, 64), (28, 72), (-20, 113), (-16, 137), (-28, 141), (22, 113), (32, 112.5), (22, 137), (37.8, 132), (-57, -30), (-47, -34), (-40, -22), (-57, -17), (-46, -16)]
+    # hors du sol praticable : le talus de l'est, le long de la grille, et le coteau au nord de la halle
+    TALUS = [(53, -14), (55, 1), (52.5, 15), (56, 28), (51.5, 46), (60, 58), (53, 74), (66, 82), (78, 66), (57, 100), (74, 104), (92, 92)]
 
     def dans_monument(self, u, v):
         return any(min(p[0] for p in q) < u < max(p[0] for p in q) and min(p[1] for p in q) < v < max(p[1] for p in q) for q in self.reserves)
 
     def arbres(self):
         self.H_ = PL.Houppiers(self.O); r = np.random.RandomState(1889); a = self.H_.a['position']
-        for i, (u, v) in enumerate(self.ARBRES):
-            if self.pris(u, v, 0.7) or self.dans_monument(u, v): raise SystemExit('butte : arbre %s sur une voie, un mur ou le couloir' % ((u, v),))
+        for i, (u, v) in enumerate(self.ARBRES + self.TALUS):
+            marche = i < len(self.ARBRES)
+            if marche and self.pris(u, v, 0.7) or self.dans_monument(u, v): raise SystemExit('butte : arbre %s sur une voie, un mur ou le couloir' % ((u, v),))
             z = float(self.H(u, v)) - 0.08; rot, ech = r.rand() * 2 * math.pi, 0.62 + 0.2 * r.rand(); n = len(a); self.H_.arbre(u, v, rot, ech); a[n + 1::3] = [q + z for q in a[n + 1::3]]
-            self.poses['platane'] += [u, z, -v, rot, ech]; self.solide(u, v, 0.3, 0.3, 'zone-arbre', z + 3.0)
+            self.poses['platane'] += [u, z, -v, rot, ech]
+            if marche: self.solide(u, v, 0.3, 0.3, 'zone-arbre', z + 3.0)
             # l'ombre du houppier tombe sur une pente : sa portée dépend de la cote où elle arrive
             h = 7.5 * ech; du, dv = SH[0] * SH[2] * h, SH[1] * SH[2] * h; pente = (float(self.H(u + du * 0.7, v + dv * 0.7)) - z) / h; f = 1 / (1 + max(-0.6, pente)) if pente > -0.6 else 2.0
             for k, c in ((0.75, 3.4), (1.0, 3.8), (1.25, 3.0)): self.taches.append(('d', u + du * f * k, v + dv * f * k, c * ech / 0.8, 0.72))
@@ -397,7 +402,10 @@ class Butte:
         for q in BP.AVANT: mettre(r(*q[:4]), TERRASSE, SABLE_) if 78 <= q[1] < 109 and q[1] != 96 else None
         # rues et places : trottoirs dallés, chaussées
         mettre(Y < -38, DALLE, DALLE_); mettre((Y > -47.6) & (Y < -40.4), BITUME, HERBE_); mettre((np.abs(Y + 47.6) < 0.14) | (np.abs(Y + 40.4) < 0.14), PIERRE_B, DALLE_)
-        mettre((X < -34) & (Y >= -38) & (Y < -10), PAVE, PAVE_); mettre((X > 47) & (X < 70) & (Y > -40), BITUME, HERBE_); mettre(r(47, -40, 52, -25), DALLE, DALLE_); mettre((X >= 45.4) & (X <= 47) & (Y > -25), DALLE, DALLE_); mettre((X >= 70), DALLE, DALLE_)
+        mettre((X < -34) & (Y >= -38) & (Y < -10), PAVE, PAVE_); mettre(r(47, -40, 52, -25), DALLE, DALLE_); mettre((X >= 45.4) & (X <= 46.4) & (Y > -25), DALLE, DALLE_)
+        # à l'est de la grille : talus planté, puis la rue qui longe la halle ; au nord de la halle, le coteau. On ne fait que les voir
+        for u, v in self.TALUS: a_ = np.arctan2(Y - v, X - u); mettre(np.hypot(X - u, Y - v) < 2.3 + 0.5 * np.sin(3 * a_ + u) + 0.3 * np.sin(7 * a_ + v), HUMUS, SABLE_)
+        mettre(r(58.6, -40.4, 126, 44), DALLE, DALLE_); mettre(r(60.2, -40.4, 60.5, 37) | r(67.5, -40.4, 67.8, 37), PIERRE_B, DALLE_); mettre(r(60.5, -47.6, 67.5, 37), BITUME, HERBE_)
         mettre((X < -52.4) & (Y >= -10), DALLE, DALLE_); u0, v0, u1, v1 = BP.FUNICULAIRE; mettre(r(u0 - 2.4, v0, u1, v1), (150, 144, 132), SABLE_)
         c = BP.axe_rue(X); w = np.abs(Y - c); rue = (X > -62) & (X < 56)
         for e, k, m in ((5.0, DALLE, DALLE_), (3.24, PIERRE_B, DALLE_), (3.0, PAVE, PAVE_)): mettre(rue & (w < e), k, m)

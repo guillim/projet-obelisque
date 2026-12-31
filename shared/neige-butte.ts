@@ -1,4 +1,4 @@
-// T1251 : la neige de la Butte, partie pure : où attendent les skis, et ce que la neige rend solide. À pied, la piste est fermée : le manteau
+// T1254 : la neige de la Butte, partie pure : où attendent les skis, et ce que la neige rend solide. À pied, la piste est fermée : le manteau
 // (jusqu'à 11 m d'épaisseur au pied du grand mur) est un obstacle plein, bordé de filets ; ailleurs la neige est peinte, on marche sur le
 // sol ordinaire. Le skieur (`shared/bosses.ts`) ne lit pas ces solides. Notice : docs/domaines/jeu/neige-butte.md.
 import { altitudeNeige, PISTE, REPERE, versJeu, versLieu } from './bosses';

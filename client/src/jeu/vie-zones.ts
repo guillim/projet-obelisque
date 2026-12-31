@@ -29,7 +29,7 @@ const CACHE_M = 1e6;
 const la: Peuple[] = [];
 /** 1 : pas encore paru. */
 const attente = new Uint8Array(ZGENS_N);
-/** T1251 : là où cette règle dit oui, aucun passant du lieu n'est montré (la piste de ski de la Butte) ; il s'efface puis revient comme s'il était loin. */
+/** T1254 : là où cette règle dit oui, aucun passant du lieu n'est montré (la piste de ski de la Butte) ; il s'efface puis revient comme s'il était loin. */
 let cache: ((x: number, y: number) => boolean) | null = null;
 export function cacherPassants(regle: typeof cache): void { cache = regle; }
 export const vieLa = (): boolean => la.length > 0;

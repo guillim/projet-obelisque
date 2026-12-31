@@ -1,4 +1,4 @@
-// T1251 : la neige de la Butte, un état de ce téléphone (rien n'en passe par le réseau). Ce n'est pas un monde (`Monde`, shared/passage.ts) : le
+// T1254 : la neige de la Butte, un état de ce téléphone (rien n'en passe par le réseau). Ce n'est pas un monde (`Monde`, shared/passage.ts) : le
 // lieu `butte` reste ouvert et la place reste de jour. Ici la règle et le temps seulement ; l'image est dans decor/neige-butte.ts, le bouton
 // et le branchement dans actions/neige-butte.ts. Les gendarmes (T1252) et le ski (T1253) s'y abonnent par `brancherNeige`.
 // Notice : docs/domaines/jeu/neige-butte.md.

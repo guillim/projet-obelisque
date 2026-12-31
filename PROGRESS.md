@@ -11907,6 +11907,13 @@ Demande du joueur : câlin qui vibre, train de Pont-Cardinet qui vibre à la mar
 - **Limites.** Les durées GitHub des morceaux dans `durees-essais.json` sont des parts estimées de la durée d'avant, pas des mesures : le premier passage de `main` les refait (T1200). Le premier essai d'une tranche part d'un état neuf au lieu de celui laissé par l'essai d'avant : aucun écart d'état ni d'`expect` ici, sur une passe par morceau. Le total de CPU monte de 1 à 9 s par fichier coupé (le jeu est importé dans chaque morceau). `shared/gp-enligne.ts` cite l'ancien nom (B1626).
 - **Non lancé** : vitest entier, `--fast`, essais de rendu.
 
+## 2026-12-31 — T1251 : boulevard de Courcelles, de Villiers au parc Monceau (`monceau`)
+
+- **Fait** : 486 m de boulevard au bout de `villiers`, ouverts aux piétons et aux voitures : contre-allées plantées, carrefour Malesherbes, 190 m de grille du parc Monceau, ses deux portails, la rotonde de Chartres, deux entrées de métro Guimard, 19 devantures. `ZONES_PROTO` 25 : fermé en ligne tant que le serveur n'est pas redéployé.
+- **Coût** : 78 % des octets, 71 % des triangles, 85 % des appels, 84 % des textures ; `villiers` v2 à 85, 87, 93 et 86 %. Barrières de `villiers` 112 → 107 : son cadre s'arrête à y = 500, les autres étaient au-delà de la porte.
+- **Corrigé** : `villiers` peignait encore « Chez Gladinette » au lieu de « Chez Gladinas ».
+- **Écarts** : au-dessus des 75 % visés pour un premier paquet ; on n'entre pas dans le parc.
+- **Non vérifié** : iPhone, temps d'image réel.
 ## T1230b — Rue d'Amsterdam : intérieurs posés par l'outil (31 déc. 2026)
 
 T1230 jusqu'à la fusion : `main` avait donné ce numéro à la tête du héros. B1631, réservé ici, a aussi été pris sur `main` : tout est en B1630. Les messages de commit et deux commentaires de `pres_auto.py` disent encore T1230.
@@ -11948,6 +11955,12 @@ Hôtel : deux garnitures seulement jusqu'à 5,30 m, quatre à 6,35 m (variantes 
 **Outil, seconde correction : la vue lointaine n'est plus taillée** (rouge de `t666` sur la PR, absent de ma première liste d'essais). Les salles posées découpaient à leur bord `loin-amsterdam-volumes` dans `havre` (186 triangles devenus 414) et `repli-volumes` dans `clichy` (252 devenus 312) : 107 éclats de moins de 0,90 m pour 71 admis. Ces mailles sont masquées dès que `amsterdam` est ouvert, et une boutique n'est montrée que son lieu ouvert : `percer` range maintenant entiers leurs triangles qui traversent une salle (8 et 17), sans les tailler. Ne plus y toucher du tout a été essayé et repris : `t995` (B1477) exige que ces murs soient rangés. `havre` pèse 2 070 308 octets au lieu de 2 073 104, `clichy` 1 657 756 au lieu de 1 658 676. Paquets d'`amsterdam` et des boutiques alors posées identiques à l'octet. Autres lieux : aucun ne porte de coupe de ce genre, et la coupe passée sur chacun des 54 paquets, avant et après la correction, rend le même résultat à l'octet. Seuls `havre` et `clichy` changent.
 
 **Contrôles**, `main` (a9864b6b7) fusionné : `check --lieu amsterdam clichy havre` vert (457 essais), `tsc` et `docs.mjs` verts ; `garnitures`, `t736`, `t737`, `t758` 109 verts sur 109 ; les 157 autres fichiers d'essais qui citent `amsterdam`, `havre` ou `clichy`, ou qui parcourent les lieux (trouvés par grep, avec `t666`, `t743`, `t995`, `b1108`, `t1028` et `commerces`) : 2 157 verts sur 2 157, plus aucun rouge. Paquets des autres lieux identiques à l'octet à ceux de `main`. **Non faits** : vitest entier, essais de rendu, photos après le retrait des huit boutiques, temps d'image, iPhone, nuit.
+
+**Relecture après la fusion (PR 465)** : aucun défaut visible trouvé. À régler avant de poser une autre rue :
+
+- `pres_auto.py`, `effacee` accepte un ancêtre à n'importe quelle profondeur pour une maille `repli`, alors que `client/src/zones/zones.ts` ne la cache que si son parent direct est montré. Une face entière rangée chez le voisin pourrait alors manquer à l'image. Aucun triangle dans ce cas aujourd'hui ; que l'état soit atteignable n'est pas prouvé.
+- Aucun essai ne vérifie qu'une face rangée entière vient bien d'une maille que le client cache : ce défaut passerait au vert.
+- Une face entière qui traverse les salles de deux lieux va au premier : la boutique du second serait refusée à la pose (lu dans le code, non essayé).
 
 ## 2026-12-31 — T1227 : réactions visibles, le cerveau autour du joueur
 
@@ -12182,12 +12195,50 @@ Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T124
 - **Ombre du soleil** (B1646) : la carte d'ombre restait à la hauteur 0, le joueur n'avait pas d'ombre au parvis (51 m) ; `hautOmbre` la fait suivre, par texels entiers (`t1249-ombre.test.ts`). Corps couchés et étreintes restent au backlog : chaque pose lit une seule hauteur pour deux corps, ce n'est pas petit.
 - **Relevé** : `butte` n'est pas un choix de `tools/map/releves.py` ; les notables se refont avec les relevés locaux de T1243, non versionnés.
 - **Ciel sous les pieds en descendant la rue Foyatier** : `decor/devant.ts` comptait les hauteurs depuis 0 et effaçait les marches entre la caméra et le joueur. Elles se comptent maintenant depuis le sol le plus haut entre les deux (`solDevant`, 9 lectures du relief par image, seulement si un relief est chargé ; même programme GPU). `test/t1249-devant.test.ts` échoue sans le correctif ; vu corrigé sur trois captures (u,v = -57,60 ; -57,75 ; -57,95).
+- **Trois défauts vus par la CI (PR 473)** : `jeu/horloge` n'avait pas de couche dans `jeu-domaines.test.ts` (elle va dans la plus basse, avec `etat`, le seul module qu'elle lit) ; `commerces.md` donnait les Coupons de Saint-Pierre sous leur vrai nom, alors que la table des marques dit « Poupons de Saint-Pierre » (tableau seul : aucune enseigne de la butte n'est lettrée, paquet inchangé) ; la butte entre dans `SANS` de `t1111-mobilier-partout-banc.ts`, car elle n'a que des lampes et bancs de jardin en copies et aucun de ses 38 arbres n'est sur des dalles (`t1249-mobilier.test.ts` tombe si cela change).
+- **Relecture, héros caché dos aux murs de soutènement** : deux causes. `solDevant` prenait la terrasse pour sol, le mur ne s'ouvrait pas : si le sol lui-même coupe le regard, on revient au sol du joueur, en fondu. Et la caméra montait à 1,1 m au-dessus de la terrasse, dont la nappe cachait tout : `solSousCamera` retire ce qui monte à plus de 45° (`Relief.raide`, exact case par case, sans seuil). Essai `t1249-devant.test.ts` (mur de 9 m, pente, éloignement par pas de 5 cm).
+- **Trou de ciel dans l'escalier vu de biais** (rue Foyatier, vu en refaisant la planche, antérieur à la relecture) : le seuil d'effacement était horizontal, les marches qui montent sur le côté le dépassaient. Il penche avec le sol (`devers`, trois lectures du relief par image, même programme GPU) ; essai qui tombe sans lui.
+- **Les 13 autres fiches à `relief`** : c'est le relief des façades ; seul le paquet de la butte porte `sim.relief` (essai sur tous les paquets, `t1249-mobilier.test.ts`). Rien n'y change.
+- **Talus noir à l'est** : tout y était peint en chaussée. Talus planté, rue, pelouse ; `BITUME` de (92, 93, 96) à (136, 132, 124). Paquet v4 : 48 551 triangles, 25 appels.
+- **Arrivée réelle** (vrai serveur, en ligne, doigt simulé, rendu logiciel) : appui long, « Butte Montmartre », arrivée en 3,6 s, retour à la Concorde, seconde arrivée en 3,4 s, aucune erreur ; 28 appels et 36 774 triangles à l'arrivée. On garde son cap : on peut arriver dos à la basilique.
 - **Non vérifié** : image par seconde, iPhone, deux téléphones, vitest entier, essais de rendu, bascule de la basilique à 110 m image par image.
 
 ## T1227 à T1231 (réactions) : clôture avant fusion (31 décembre)
 
 - Fusion acceptée par le propriétaire avec l'empoignade réservée aux passants ; l'empoignade du joueur est B1636. Lignes archivées (`PLAN-archive.md`, « Tâches terminées »), avec une précision après le numéro : T1230 et T1231 ont aussi été pris par les têtes (PR 466).
 - Non essayé : les essais de rendu (`npm run check`, `regression`, `multi`, `perf`), le mouvement jugé à l'œil depuis les derniers correctifs, deux téléphones, iPhone. Le temps d'image des réactions en jeu n'est pas mesuré.
+
+## T1250 : sol des trottoirs, essai sur le boulevard Haussmann (31 décembre)
+
+- **Demande (propriétaire, 31 déc.)** : sur un seul bout, ce que le sol de la place a déjà (B1530) : pavés le long de la bordure, caniveau, usure. 140 m, les deux côtés, de 64 à 200 m le long du boulevard, soit de la rue du Havre à la porte d'`opera`.
+- **Méthode** : `zones/trottoirs.ts` peint des copies des trois feuilles de sol au montage, d'après les bordures du paquet. Peindre dans les textures aurait demandé de rebâtir le paquet de chaque rue, sa version et les vues lointaines de ses voisins. Aucun paquet touché. Règles : `docs/lieux/moteur.md`, « Paved pavements ».
+- **Essayé** : éventails partout (nets, mais pas des rangs droits) ; rangs droits à 80 % (treillis, trop fort) ; joint sombre de 20 % derrière la bande (se lisait comme une ombre) ; poussière à + 20 % (se lisait comme une tache de soleil).
+- **Coûts** : appels 39 sur 40, triangles 54 969 et textures 23,6 Mio sur 24 au contrôle, inchangés ; page 5 063 301 → 5 065 348 octets ; étape de montage 9 ms à froid, 3 à 10 ms ensuite (Node, Mac M5).
+- **Temps d'image** (`ab-zones.mjs`, 6 paires, rendu logiciel) : `trottoir-nord` - 0,4 %, `trottoir-sud` + 0,6 % ; témoins A/A avant et après : - 1,1 et + 1,3 %, 0,0 et + 0,2 %. Dans le bruit. Mesuré avant la dernière retouche (bouts des refuges), qui ne change que des octets de texture ; de même pour le mouvement.
+- **Mouvement à l'image** (écart moyen par pixel entre deux images à 2,5 cm d'intervalle, trois trajets) : + 5 à + 17 % dans le tiers bas de l'image, + 5 à + 13 % au milieu, + 2 % au plus au loin.
+- **Vu en jeu** : les deux trottoirs, l'angle sud, un passage piéton, les deux bouts, de haut et à 1,2 m du sol. Aucune entrée de garage n'est dessinée sur ce bout.
+- **Trouvé par l'essai** : la face courte au bout d'un refuge a « un trottoir » derrière elle, dans la longueur ; des pavés débordaient sur la chaussée à côté. Faces de moins de 1,3 m écartées.
+- **Essai** : `t1250-trottoirs.test.ts` (6 ; échecs : 5 si rien n'est peint, 2 si la bande déborde de 0,9 m sur la chaussée, 1 si les bouts de refuge comptent).
+
+Non lancés : vitest entier, `regression`, `demarrage`, les autres essais de rendu. iPhone : non vérifié.
+## T1280 : à l'arrêt, la caméra encore plus près (31 décembre)
+
+Calcul et vitest seulement, aucun navigateur (pas d'accord du propriétaire). `CAM_PRES` : 2 / 1,55 / 0,7 / 0,81 → 1,2 / 1,62 / 0,6 / 1,029 (recul, hauteur, côté, point visé). Marche, sprint et voiture inchangés.
+
+| Héros de 1,75 m (part de la hauteur de l'image, même valeur aux deux écrans) | marche 2,6 m | arrêt avant, 2 m | arrêt, 1,2 m |
+|---|---|---|---|
+| Part qu'il occupe | 52 % | 70 % | 76 % |
+| Haut de la tête, depuis le bas | 60 % | 75 % | 76 % |
+| Tête (25 cm) | 8,3 % | 11,4 % | 18,7 % |
+| Coupé à | entier | entier | 0,60 m, au-dessus du genou |
+| Sommet à 2 m (grand et coiffé) | 69 % | 87 % | 96 % |
+
+- **Côté** : corps de 21 à 40 % de la largeur en 844 × 390, de 22 à 41 % en 667 × 297 ; le repère du manche finit à 144 px. Le visage de qui est de 0,8 à 2 m devant est à découvert à droite de sa tête.
+- **Plan proche (0,5 m)** : sur toute la course du pouce, un cylindre de 0,45 m autour du héros reste à 0,51 m au moins.
+- **Mouvement** : 3,26 cm par image au plus à 60 images par seconde (départ en marche et arrêt → sprint), 1,63 à l'approche. Retour à moitié en 0,45 s, à 90 % en 1,03 s (0,6 s avant) ; approche à 90 % 2 s après l'attente. Attentes inchangées.
+- **`glisseMur`** : sous `PRES_MIN`, la boucle ne tournait plus et la caméra ne glissait plus de côté ; corrigé.
+- **Coût** : aucune allocation. La tête sculptée passe au niveau fin (5 177 triangles au lieu de 2 703, plus de mèches) en approchant à 1,59 m et le quitte à 1,90 m, sans fondu ; pas d'autre palier du corps par distance à cette portée relevé dans le code. Appels, triangles et temps d'image : non mesurés.
+- **Preuves** : remis à 2 m, à 1,5 m de haut, à 0,3 m de côté, sans la correction du mur, avec l'ancien retour ou l'ancienne portée des bulles, les essais échouent.
 
 ## T1260 : caméra variable selon l'action, essai (31 décembre)
 
@@ -12213,7 +12264,7 @@ Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T124
 - **Réglage** : au premier jet, descente en 17 à 22 s et martèlement à 16 Hz à 74 sur 100. Traînée portée à 0,035, pentes des appels à 0,58 et 0,38, appui doublé ou pendant la raideur puni.
 - **Robots** (note ; temps) : slalom 0,25 avec saut périlleux 100 ; 22,2 s. Slalom 0,4 : 93 ; 24,2 s. Tout droit : 55 ; 20,5 s. Sans détente : 73 ; 26,7 s. Appui en retard de 0,3 s : 22 ; 30,8 s. Rien touché : 0 ; 32,8 s, 4 chutes.
 - **Non vérifié** : rien dans un navigateur ni sur iPhone, jamais joué par une personne, image de la neige non dessinée, vitest entier non lancé.
-## T1251 : la neige de la Butte et les skis cachés (31 déc.)
+## T1254 : la neige de la Butte et les skis cachés (31 déc.)
 
 - **Fait** : état local `jeu/neige-butte.ts`, habillage `decor/neige-butte*.ts`, vue et bouton `jeu/neige-butte-vue.ts`, partie pure `shared/neige-butte.ts`. Règles, coûts, interface et limites : `docs/domaines/jeu/neige-butte.md`.
 - **Aucun programme de plus** (133 été, 133 hiver) : géométries jumelles qui partagent leurs tampons, `variante` du sol, lumières de la scène relevées puis rendues.
@@ -12224,7 +12275,7 @@ Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T124
 
 ## T1252 : les policiers de la Butte dans le jeu (31 déc.)
 
-- **Fait** : `jeu/police.ts`, `police-chasse.ts`, `police-habits.ts`, `actions/esquiver.ts`, `personnages/menottes.ts` ; fusion de T1251, les policiers viennent et partent avec la neige.
+- **Fait** : `jeu/police.ts`, `police-chasse.ts`, `police-habits.ts`, `actions/esquiver.ts`, `personnages/menottes.ts` ; fusion de T1254, les policiers viennent et partent avec la neige.
 - **Trouvé en route** : la caméra du plaquage passait sous le sol sur la butte (hauteur du sol ajoutée, pour tous les plaquages) ; les mains dans le dos étaient écrasées par les couches suivantes (rang 117,5) ; l'annonce de `frapper` était vidée par le pas de la règle.
 - **Piste** : quatre rondes la traversaient, déplacées ; le banc des robots joue désormais sous la neige (60 parties au choix des rondes : flanc ouest pris 60 et 44, Foyatier passé 57).
 - **Pas fait** : allègement du calcul (B1667), équilibre par l'est (B1668).
@@ -12237,3 +12288,29 @@ Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T124
 - **Ciel noir de la planche de T1252** : leur sonde ; après fusion le ciel est gris l'hiver et bleu l'été dans les captures.
 - **Mesuré (rendu logiciel, scène entière, `renderer.info`)** : été au portillon 34 appels et 69 k triangles ; pire point vu avec les policiers 46 appels et 127 k ; en course 42 à 53 appels, 70 à 98 k. Page 5 115,41 → 5 143,15 ko (2 574,33 → 2 584,71 compressés).
 - **Non vérifié** : iPhone, image par seconde, sons à l'oreille, joueur distant, montée à pied jusqu'au portillon, partie jouée par une personne, suites de rendu, vitest entier.
+
+### Corrections de la relecture (31 décembre)
+
+- **Branchement** : `t1260-allure.test.ts` exécute les expressions mêmes de `rendu.ts` (`ordinaire`, `pose`, `gene`, `pasAllure(…)`, `ecarterDuMur(…)`). Remplacer `pose` par `true`, `gene` par `false` ou `reculPied(al)` par `reculPied(0)` donne à chaque fois un essai rouge (vérifié, avec huit autres coupures). Le témoin de `PRES_MIN` existe : sans le recul réel, la caméra passe sous la limite de plus de 0,3 m.
+- **Gestes et bulles** : `enGeste(q)` lit la pose complète ; `emo.pres` et `coeursPres` comptent bulles et cœurs à moins de 1,5 m (2 m une fois revenue), sans objet créé. Hauteur à l'écran calculée (1 : bord haut ; la même à 844 × 390 et 667 × 297, l'ouverture verticale étant fixe), héros de 1,75 m : sa bulle 1,02 à 2 m, 0,59 à 2,6 m ; celle du selfie 1,43 et 0,88 ; cœur d'ami au plus haut, au-dessus du héros, 1,21 et 0,71. Cœurs de câlin (2,6 à 4,1 m) : naissance 1,50 et 0,91, fin 3,31 et 2,10 : ils sortaient déjà du cadre à 2,6 m.
+- **Pompage** : 3,5 s d'attente après un geste. **Gêne** : levée à 0,5 m de l'endroit gêné, à toute vitesse, donc aussi après un déplacement d'un coup. **Arrêt puis sprint** : 5,15 cm par image à 60 images par seconde avant, 2,57 après (1,29 à 120) ; le sprint est atteint à 90 % en 1,3 s.
+- **Voitures** : places vides de la Concorde (`vide`) et des rues (`sorties`) ignorées. **Mur** : `reculCourt(x, y)` ne vaut qu'à moins de 1 m de l'endroit mesuré.
+- **Non fait** : aucun navigateur ni rendu, donc aucun de ces cas vu à l'écran ; `emo.pres` et `coeursPres` n'ont pas d'essai propre ; temps d'image ; vitest entier (GitHub).
+
+## T1262 : README et images « Paris en monde ouvert » (31 décembre)
+
+- **Demande du propriétaire** : le README et les images parlent de tout Paris, plus seulement de la Concorde ; puis, le même jour, garder les images de la Concorde, « la place la mieux faite ». Phrase : « Paris en monde ouvert, dans le navigateur de ton téléphone. » (`FR`, `EN` de `docs/marketing/source/compose.mjs`).
+- **Captures** : les six de la Concorde (23 déc.) sont intactes ; quatre ajoutées, `07-arc`, `08-louvre`, `09-tremplin`, `10-notre-dame`, prises sur la base `0134402`. Le carré montre la Concorde, l'Arc, la pyramide et la nuit ; la story la Concorde et le Louvre ; bannière et aperçu GitHub gardent la Concorde.
+- **`captures.mjs`, ailleurs que sur la place** : une vue porte `lieu: [x, y, cap]`. La page `#test` n'ouvre pas les rues ; `pageDuLieu` pose donc `obelisque.lieu` avant le chargement (la partie reprend là), fait tourner la vraie boucle dans une fenêtre de 104×58 sans dessiner et à l'horloge pressée (`voile.mjs`), puis l'arrête et photographie par pas. Des vues qui se suivent au même `lieu` partagent la page. En rendu logiciel : 98 s pour trois vues et deux lieux.
+- **Deux pannes corrigées** : `paquetsPoses` attendait exactement 5 modèles de personnes, il y en a 8 (attente sans fin) ; `--essai` ne montrait que le coin haut gauche (page de réduction mobile sans `viewport`, large de 980 px).
+- **Chiffres du README** relevés dans le code : 48 lieux (`LIEUX`), contre 42 écrits ; page 5,1 Mo (2,6 compressée), contre 4,5 (2,3) ; photos 1,6 Mo ; personnes 10,8 Mo. République, Saint-Martin, Saint-Denis, Bonne-Nouvelle, Poissonnière et la rue de la Paix sont dans `HORS_JEU` : non cités.
+- **Limites** : place de l'Opéra non prise. Reprise au milieu de la place (406 ; 905), le lieu `garnier` ne s'ouvre pas dans les 15 s de `LIEU_MAX_MS` en rendu logiciel et le joueur repart de la place ; piste, reprendre devant sa porte comme `07-arc`. À Notre-Dame, le haut des tours sort du cadre. Le dossier passe de 1,8 à 2,5 Mo.
+## T1261 : la carte d'aperçu du lien du jeu (31 décembre)
+
+- **Demande (propriétaire, 31 déc.)** : que le lien du jeu se déplie en carte dans une messagerie ; textes sur Paris, image prise à la Concorde.
+- **Deux pages, mêmes balises** : `client/index.html` et `client/public/jouer.html` (2 159 octets), qui ouvre `./` en gardant paramètres et ancre. Le lien à partager est `…/jouer` : la page du jeu dépasse 5 Mo, et Signal sur iPhone abandonnerait l'aperçu au-delà de 2 Mio (rapport d'un utilisateur de son dépôt, pas sa documentation).
+- **Ordre dans la page construite** : `poserTextes` glissait 46 Ko de script des langues juste après le jeu de caractères, donc avant les balises. Il les pose maintenant après : `og:type` à l'octet 372 au lieu de 46 782, premier script à 1 238, `</head>` à 65 074 au lieu de 63 899 (1 175 octets de plus). Rien d'autre ne change au démarrage.
+- **Image** : `partage-v1.jpg`, 1200 × 630, 148 081 octets, sans retouche hors réduction et crédit. Trois cadrages comparés à 1200 px, 300 px et en coupe carrée : moto en roue arrière (retenue : silhouette lisible à 300 px, obélisque et moto dans le carré), voiture rouge (un lampadaire penche dans l'image, l'arrière sort du carré), fontaine et palais (un lampadaire la barre, rien au premier plan). La moto dans la boucle, essayée avant, était petite et coupée. Vue `partage` de `docs/marketing/source/vues.mjs`.
+- **Essai** : `partage.test.mjs` (5). Rouges : balise `og:image` ôtée 3, image ôtée 1, ancien ordre du script des langues 1.
+- **Vérifié en local** : `/jouer?a=1&b=deux#test` arrive sur le jeu avec `?a=1&b=deux#test`, sans laisser la page dans l'historique ; script coupé, le lien « Jouer » est visible (petit serveur local, Chromium).
+- **Non vu** : l'aperçu dans une messagerie et `/jouer` sans `.html` sur GitHub Pages, visibles seulement après publication. Non lancés : vitest entier, essais de rendu.

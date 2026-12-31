@@ -1,6 +1,6 @@
 # Game: the snow of the Butte (`jeu/neige-butte.ts`)
 
-T1251. A hidden winter of the place `butte`, on this phone only. It is **not a world** (`Monde`, `GEL.ailleurs`): the zone stays open, the square stays in daylight, nothing goes through the network.
+T1254. A hidden winter of the place `butte`, on this phone only. It is **not a world** (`Monde`, `GEL.ailleurs`): the zone stays open, the square stays in daylight, nothing goes through the network.
 
 ## In the game
 
@@ -13,7 +13,7 @@ T1251. A hidden winter of the place `butte`, on this phone only. It is **not a w
 - **Passers-by** standing in the run are hidden in winter (`cacherPassants`, `jeu/vie-zones.ts`), then return like any distant one.
 - **Skis on the shoulder** of the player, held in the resting pose of the bat; a real bat or a gesture comes first. Other players do not see them. `sendNpc` is muted (`setNpcMuet`).
 
-## Cost (T1251, software renderer; frame time not measured)
+## Cost (T1254, software renderer; frame time not measured)
 
 - Place alone, upper bound with the whole winter in one view: 30 calls of 40, 56,521 triangles of 60,000, 20.2 MiB of textures of 24 (summer: 25, 48,111, 19.9). The test recomputes it.
 - Whole frames: 133 programs in summer and in winter; 266 geometries and 169 textures in summer, at most 285 and 175 in winter, 266 and 169 again after. Low square: 41 calls and 66,953 triangles in summer, 47 and 77,881 in winter; parvis in winter 46 and 85,801.

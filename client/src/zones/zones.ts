@@ -33,6 +33,7 @@ import { hdBase } from '../hd';
 import { rives } from './rives';
 import { monterMobilier, reserveNeuve, servir, type Mobilier, type Reserve } from './mobilier';
 import { relever } from './travees';
+import { paver } from './trottoirs';
 import { platanePres, SOMMETS_PLATANE } from './mobilier-modeles';
 import { VITRE_LEVEE, VITRE_REFLET, vitreSansPalais } from '../decor/vitrages';
 
@@ -88,7 +89,7 @@ interface Active {
 /** Ce que le jeu ajoute à une zone (la foire des Tuileries, jeu/foire.ts) : ses obstacles, inscrits avec ceux du paquet, ses maillages, montés
  *  par le même chantier puis montrés avec les autres (un maillage de `mobiles` règle lui-même sa vue), et l'annonce de l'ouverture. */
 export interface Plus { solides: () => SolidShape[]; aires?: () => BoxShape[]; mailles: () => Generator<void, { mailles: THREE.Mesh[]; mobiles: THREE.Mesh[] }, void>; montrer: (on: boolean) => void }
-/** T1251 : la neige arrête les cabines et le manège de la butte là où ils sont ; relâchés, ils reprennent l'heure commune. */
+/** T1254 : la neige arrête les cabines et le manège de la butte là où ils sont ; relâchés, ils reprennent l'heure commune. */
 let figee = false; export const figerMobiles = (on: boolean): void => { figee = on; };
 const PLUS = new Map<string, Plus>();
 export function completerZone(nom: string, p: Plus): void { PLUS.set(nom, p); }
@@ -296,6 +297,8 @@ function* chantier(a: Active): Generator<true | void, void, void> {
   const mats = a.mats = new Map(), tex = a.tex = new Map<string, THREE.Texture>();
   // le masque des matières du sol, gardé d'ici au mobilier : la texture envoyée, ses octets sont lâchés
   let attendu = 0, platane = 0; const masque = p.tex.find(t => t.nom === 'sol-m')?.data;
+  // T1250 : après `masque`, qui garde les octets du paquet
+  paver(p); yield;
   for (const t of p.tex) {
     // B549 : une texture ne s'envoie pas dans l'image où un autre paquet envoie les siennes, sauf à attendre trop longtemps
     while (envoiEnCours && attendu < ATTENTE_MAX) { attendu++; yield; }
