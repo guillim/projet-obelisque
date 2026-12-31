@@ -5,6 +5,7 @@ import type { Trouvee } from './travees';
 import { inflateRaw } from '../blob';
 import { rendre } from './rendus';
 import { boiteAire, type ZoneCat, type ZoneSim } from '@shared/zones';
+import { grilleFautive, type ReliefGrille } from '@shared/relief';
 import { CABINE_R, COURSE, HOTE, TOUTES_CABINES } from '@shared/passage';
 import { STATIC_Z, type SolidShape } from '@shared/world';
 
@@ -43,7 +44,7 @@ export interface PaquetZone { /** T1170 : barrières, bornes à lisse et lantern
 interface Doc {
   metier?: { nom: string; version: number }; pieces?: PosePiece[];
   v: number; nom: string; version: number; source: string; vie: VieZone;
-  sim: { aire: number[][]; solides: { x: number; y: number; hw: number; hh: number; tag: string; z: number; ca?: number; sa?: number; rv?: number }[]; trottoirs: [number, number][][] };
+  sim: { aire: number[][]; solides: { x: number; y: number; hw: number; hh: number; tag: string; z: number; ca?: number; sa?: number; rv?: number }[]; trottoirs: [number, number][][]; relief?: ReliefGrille };
   tex: { nom: string; l: number; h: number; c: number; o: [number, number]; rep: number; plans?: number; aniso: number; srgb: number; type: string }[]; mats: MatZone[];
   inst?: { nom: string; modele: string; mat?: string; ombre?: number; large?: number; penche?: number; teinte?: TeinteArbre; tons?: [number, number]; niveaux?: [string, number][]; poses: [number, number] }[];
   mailles: { modele?: boolean; plans?: number; portee?: number; coupes?: [string, number][]; nom: string; mat: string; att: Record<string, [number, number, number]>; idx: [number, number]; u32: boolean; tri: number; ombre: number; ordre: number }[];
@@ -100,6 +101,8 @@ export function lirePaquet(brut: Uint8Array, cat: Pick<ZoneCat, 'nom' | 'version
     // `rv` : une borne ronde, plus large pour les véhicules que pour un corps à pied (T280, B1247)
     solides: doc.sim.solides.map((s): SolidShape => s.rv ? { kind: 'circle', x: s.x, y: s.y, r: s.hw, rv: s.rv, tag: s.tag, z: s.z } : ({ kind: 'box', x: s.x, y: s.y, hw: s.hw, hh: s.hh, tag: s.tag, z: s.z, ...s.ca !== undefined && { ca: s.ca, sa: s.sa } })) };
   sim.pietons = cat.pietons;
+  // T1240 : refusée ici, une grille abîmée est un chargement manqué ; levée à l'ouverture, elle casserait l'image en cours
+  if (doc.sim.relief) { const f = grilleFautive(doc.sim.relief); if (f) throw new Error(`paquet de zone : ${f}`); sim.relief = doc.sim.relief; }
   sim.dessus = (cat.coiffes ?? []).flatMap(c => doc.sim.solides.filter(s => s.tag === c.sur).map((s): SolidShape => ({ kind: 'box', x: s.x, y: s.y, hw: c.demi, hh: c.demi, tag: 'zone-dessus', z: c.z, z0: c.z - 0.45 })));
   for (const m of cat.murs ?? []) sim.solides.push({ kind: 'box', ...m, tag: 'zone-mur', z: 20 });
   for (const { plein, ...v } of cat.solidesVoisins ?? []) if (plein) sim.solides.push({ kind: 'box', ...v, tag: 'zone-voisin' });
