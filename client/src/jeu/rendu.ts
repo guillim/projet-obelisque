@@ -25,7 +25,7 @@ import { peindreGarees } from './garees';
 import { imageVieZone } from './vie-zones';
 import { ecarterDuMur, reculCourt } from './camera-mur';
 import { voitureContre } from './camera-voiture';
-import { creerAllure, oublierAllure, pasAllure } from './allure-vue';
+import { BULLES, creerAllure, enGeste, oublierAllure, pasAllure } from './allure-vue';
 import { enManege, imageFoire, trierFoire, vueFoire } from './foire';
 import { enTrain, imageTrain, preparerTrain, vueTrain } from './train';
 import { vueTraineau } from './traineau';
@@ -49,7 +49,7 @@ import { setShake, shake, lerpAngle, setCamH, camH, setFootYaw, footYaw, nowMs }
 import { remotes } from './reseau';
 import { posee } from './poses';
 import { eclaircirPromeneurs, concertClock, someoneNear } from './foule';
-import { mainsSelfie, poseEmote, renderEmotes } from './emoticones';
+import { emo, mainsSelfie, poseEmote, renderEmotes } from './emoticones';
 import { dessinerVelo, poseCaractere, renderAllures } from './allures';
 import { noteCamera, sortie } from './caracteres';
 import { cameraSelfie, oublierSelfie } from './selfie';
@@ -121,6 +121,12 @@ function renderHearts(): void {
     else { hrt.sp.position.set(hrt.x + Math.sin(hrt.ph + a * 5) * 0.18, 2.6 + a * 1.5, hrt.z); const sc = 0.28 + a * 0.3; hrt.sp.scale.set(sc, sc, 1); }
     hrt.sp.material.opacity = 1 - a * a;
   }
+}
+
+/** T1260 : un cœur encore visible à moins de r m de (x, y) ? */
+function coeursPres(x: number, y: number, r: number): boolean {
+  for (let i = 0; i < hearts.length; i++) { const h = hearts[i], dx = h.x - x, dy = -h.z - y; if (h.sp.visible && dx * dx + dy * dy < r * r) return true; }
+  return false;
 }
 
 // Ballons : aux poteaux, tenus par qui vole (moi, promeneurs, autres joueurs), et ceux qui s'envolent une fois lâchés
@@ -390,9 +396,10 @@ export function render(alpha: number, dt: number): void {
     const engin = poidsTrott(maTrott);
     const ordinaire = seul && engin === 0 && camBal < 0.05 && duoCamK() <= 0.001;
     if (tournerRegard(yeux, look.dy, look.active, speed > 1.5 || drift > 0.6, ordinaire, dt)) look.dy = 0;
-    // T1260 : plus près à l'arrêt, debout au sol et sans coup en cours ; un peu plus loin au sprint
-    const cx = Math.cos(footYaw), cy = Math.sin(footYaw), gene = reculCourt || allureVue.arret > 0 && !allureVue.bloque && voitureContre(x - cx * CAM_PRES.dist + cy * CAM_PRES.cote * yeux.cote, y - cy * CAM_PRES.dist - cx * CAM_PRES.cote * yeux.cote);
-    const al = pasAllure(allureVue, speed, partSprint(), ordinaire, !an && meBody.down <= 0 && meBody.stag <= 0 && !jeSuisAssis() && maPente() === 0 && meBody.fly.alt + meBody.z + truckFloor(x, y) < 0.05, gene, dt);
+    // T1260 : plus près à l'arrêt, debout au sol, sans geste, bulle ni cœur ; un peu plus loin au sprint
+    const cx = Math.cos(footYaw), cy = Math.sin(footYaw), gene = reculCourt(x, y) || allureVue.arret > 0 && !allureVue.bloque && voitureContre(x - cx * CAM_PRES.dist + cy * CAM_PRES.cote * yeux.cote, y - cy * CAM_PRES.dist - cx * CAM_PRES.cote * yeux.cote);
+    const rb = allureVue.repos > 0 ? BULLES.sort : BULLES.entre, pose = !enGeste(q) && !emo.pres(x, y, rb) && !coeursPres(x, y, rb) && meBody.down <= 0 && meBody.stag <= 0 && !jeSuisAssis() && maPente() === 0 && meBody.fly.alt + meBody.z + truckFloor(x, y) < 0.05;
+    const al = pasAllure(allureVue, x, y, speed, partSprint(), ordinaire, pose, gene, dt);
     camLarge += ((seul ? engin : 1) - camLarge) * Math.min(1, dt * 3);
     const sk = secousse(dt, 0.07, 0.7);
     // Au ballon : la caméra monte avec moi (lissée), recule un peu et plonge vers le sol pour qu'on voie la place d'en haut (T25)

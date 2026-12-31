@@ -13,6 +13,7 @@ Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la 
 
 ## Done (one line per merged task, newest first)
 - 31 déc. : rangées fusionnées restées ouvertes dans `PLAN.md`, archivées par T1249 : T1122 à T1126 et T1131 à T1135 (documents courts, PR 440, 443 à 447), T1170 (PR 455), T1205 (PR 469), T1220 (PR 460), T1226 (pigeons), T1240 (PR 468), T1241 (PR 470).
+- 31 déc. : T1260 (PR 472), caméra variable : à pied 2 m à l'arrêt, 2,6 en marche, 3 au sprint ; voiture 6,3 m. Corrections de la relecture sur `t1260-corrections`. Non mesuré : temps d'image, iPhone.
 - 31 déc. : T1230b (PR 465), 37 intérieurs de magasins posés par l'outil rue d'Amsterdam. Relue après la fusion : aucun défaut visible trouvé. À voir avant la prochaine rue : fin de la section de `PROGRESS.md`. Non faits : temps d'image, nuit, iPhone.
 - 31 déc. : T1227 à T1231 des réactions (PR 462), passants et foules qui réagissent autour du joueur et entre eux, empoignade. Seul le passant empoigne pour l'instant (B1636). Non essayé : rendu, mouvement à l'œil, deux téléphones, iPhone.
 - 31 déc. : T1204 (PR 464), essais sur seize lots, nombre lu sur la matrice. Jusqu'à « Vérifications », tous les essais : 199 s sur le passage de la PR, 194 s (52945530636) et 209 s (52946373235) sur `main`.
@@ -458,6 +459,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
+- 31 déc., builder-visual : T1260, corrections de la relecture : gestes, bulles, cœurs, places vides, pompage, essais qui exécutent le branchement.
 - 31 déc., Straussette : T1220 à T1225 à relire, passe des défauts (course, train, câlin, trottinette, moteurs, explosion).
 - 30 déc., orchestrator : T1100 à relire, page de test de charge pour iPhone, hors du jeu, en artefact privé ; aucun chiffre d'iPhone encore.
 - 29 déc., builder-visual : T759 (d'abord T757) à relire, Grand Prix : DRS derrière un adversaire (quatre lignes droites, pas au premier tour), 231 spectateurs, deux porteurs de drapeau, bouton « Quitter » ; `main` fusionnée dans la branche (textes du Grand Prix en dix langues).
@@ -601,6 +603,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Tâches terminées
+| T1260 | Caméra variable selon l'action, essai (propriétaire, 31 déc.) | done | builder-visual | PR 472. À pied 2 m à l'arrêt, 2,6 en marche (inchangé), 3 au sprint ; voiture 6,3 m. Pas d'approche contre un mur, une voiture, ni pendant un geste, une bulle ou des cœurs. Non mesuré : temps d'image, iPhone. |
 | T1227 (réactions) | Réactions visibles, le cerveau : nuances et déclencheurs autour du joueur | done | builder-gameplay | PR 462, fusion acceptée par le propriétaire (31 déc.). Essais vitest ; sans essai de rendu, deux téléphones ni iPhone. |
 | T1228 (réactions) | Réactions visibles dans les foules | done | builder-gameplay | PR 462. Une sonde visuelle ; sans essai de rendu ni temps d'image ; rien au-delà de 14 m. |
 | T1229 (réactions) | Réactions entre PNJ : frôlement, témoins, groupe, regard suivi | done | builder-gameplay | PR 462. Pas les foules ; sans essai de rendu ni iPhone. |

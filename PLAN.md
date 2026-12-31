@@ -50,7 +50,6 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1245 | Butte Montmartre : funiculaire, halle Saint-Pierre, carrousel, prêts à poser | review | builder-visual | `docs/lieux/monuments-butte.md`. 3 916 triangles, 5 appels, aucune texture ; cabines (fermées) et manège sur l'heure commune. Reste : pose et `animerButte` dans `butte` (T1244), altitudes à recaler, hauteurs estimées. Jamais vu en jeu. |
 | T1249 | Butte Montmartre : assemblage et entrée dans le jeu | review | builder-visual | Funiculaire, halle et carrousel posés de plain-pied, cabines et manège à l'heure commune, vie sur le relief, ouverte par la carte (niveau 25). 48 551 triangles au pire, 25 appels, 1,21 Mo compressés. **Serveur à redéployer AVANT la page**, sinon lieu gris. Reste : ski et police (PR suivante), B1663, B1664 ; image par seconde et iPhone non mesurés. Détail : `docs/details-butte.md`, `PROGRESS.md`. |
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
-| T1260 | Caméra variable, essai (propriétaire, 31 déc.) | review | builder-visual | À pied 2 m à l'arrêt, 2,6 en marche (inchangé), 3 au sprint ; voiture 6,3 m. Pas d'approche contre une voiture : près des garées, souvent 2,6 m. Non mesuré : temps d'image. Reste : avis sur planches, iPhone |
 
 ## Rues en cours
 
