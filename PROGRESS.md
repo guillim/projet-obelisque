@@ -13195,3 +13195,14 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Sans saut** (`horsPierre`) : à cause de la pierre, l'œil monte à 6 m/s au plus (il attend à plat le temps de monter) et redescend à 2,5 m/s ; aucune allocation.
 - **Mesures (avant, après), essais sans navigateur** : 562 192 poses à l'arrêt, dans la pierre ou le fanion 1 763 → 0 ; geste rapide près du pavillon, 0,63 m par image → 0,19 à 60 i/s (le geste seul), 186 à 724 images dans la pierre → 0 (30/60/120 i/s) ; demi-tour contre massif ou pavillon, 1,31 m par image → 0,10 à 60 i/s, 610 à 2 338 images dedans → 0.
 - **Restes** : le mât de la manche à air, sur le pavillon, est encore coupé (3 124 poses sur 562 192) ; la vue au repos monte près du pavillon (3,15 m) et du présentoir (3,27 m), au lieu de 3,4 m dans l'emprise et 2,3 m ailleurs. Aucun navigateur, aucun iPhone, aucun temps d'image.
+
+## T1398 : les 22 joueurs et l'arbitre, corps, tenues, numéros, allure (1er janv. 2027)
+
+- **Preuve (b) passée** : le short peint sur un corps en pantalon se lit comme un short à la caméra du match (26 m, 14 m de haut, 30°) et à 4 m ; le teint le plus foncé reste brun. Le corps sculpté à part n'est pas nécessaire.
+- **Tenues** (`personnages/motifs.ts`, codes 9 et 10) : maillot, short, bas, chaussures, barbe et coupe peints dans la pose de repos ; `jambeFoot` ramène le pantalon à l'épaisseur d'une jambe, `coupeFoot` donne du volume aux cheveux. Le joueur habillé garde la tête de son corps (`poserTete` rend 0), sans maillage de tête en plus. Gardiens en vert et en violet, arbitre en jaune.
+- **Corps** (`match/corps.ts`) : h1 et h5 du paquet, 23 places prises sur celles du concert (`SLOT_SPEC`), rendues par `rendre`. `loin` : jamais de corps détaillé à la caméra du match.
+- **Dos** (`match/cousu.ts`) : un maillage de 2 112 triangles, un atlas de 1 024 pixels. **Piège** : la pièce fait 0,44 m de haut au repos, sous le seuil `DEVANT.plat` ; non inscrite, sa matière coûtait un 128e programme. Sa boîte est celle d'un joueur debout : 127 programmes.
+- **Texte des nuanceurs** : les tenues le portaient à 4 354 196 caractères (plafond 4 300 000) ; les lignes de commentaire des huit programmes des corps ne partent plus à la carte : 4 289 804. Le plafond ne bouge pas.
+- **Comptes, 23 corps à la caméra du match** : 26 221 triangles de corps, tous au niveau le plus léger, et 2 112 de dos.
+- **Allures** (`match/allures.ts`) : une ligne par joueur ; tailles, teints et coupes viennent de la culture générale, **non vérifiés** sur une source.
+- **Limites** : deux visages pour 23 personnes ; col et fines côtes du polo visibles à moins de 4 m ; bord de manche un peu cranté de près ; yeux encore clairs sur les teints foncés en gros plan (moins de 2 m). Ni temps d'image, ni iPhone, ni `regression` : non vérifiés.
