@@ -13072,3 +13072,18 @@ Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `d
 - **B1770** : sous la traverse haute du châssis, de biais et de près, un fil clair pointillé d'un pixel (jour entre deux pièces) ; vu sur quatre boutiques regardées sur cinq, code commun à toutes les rues posées, pas corrigé ici.
 - **B1771** : pharmacies de rue. Aucun nombre de rayons ne va à 4 et 5 m ; et `garnitures.salle` ne recule pas leurs parties `fond` et `cote` avec la cloison (lu dans le code, sans doute la cause du refus de `pharmacie3`).
 - **B1718** : « Gandhi Jis » (`jasmin`) a la salle d'un restaurant ordinaire, « Malatang Chenpanpan » (`marmite`) celle d'un bistrot, lu dans la fiche.
+## T1372 : la carte de résultat commune aux courses de lévriers (1er janvier)
+
+- **Carte** (`ecrireBilan`, `levriers-vue.ts`), seulement avec un pari sur la course : gain de tous mes paris en grand, « Ton record » (avant la course), trois premiers et mes paris dans la liste, bourse et prochaine course dessous, bouton QUITTER. Perdu : « Raté pour cette fois. », sans score. Sans pari : le panneau d'avant.
+- **Forme complète** : la courte n'a ni liste ni bouton. Elle porte son QUITTER parce qu'elle peut couvrir celui de l'écran.
+- **Record** : `record` de la bourse devient le plus gros gain d'une course (somme contre somme) ; même format gardé. Une ancienne valeur (un seul pari) peut être un peu basse : un « Record personnel » généreux, une fois.
+- **Modèle** : `Resultat.unite` pour les croquettes ; les autres cartes gardent « pts ». Textes `levJeu`, `levGain`, `levUnite` (dix langues, non relus), `levTuGagnes` retiré.
+- **Essais** : `levriers-carte.test.ts` (8), 7 rouges avant le code. Avec les autres fichiers touchant lévriers, carte, textes et records : 16 fichiers, 208 essais verts ; types propres. Page : 5 444,40 à 5 445,65 kB (gzip 2 713,83 à 2 714,30).
+- **Pas lancé** : tout essai à navigateur (`test/levriers.mjs` compris), vitest entier, temps d'image. La mise en page n'a pas été vue ; pas vérifié sur iPhone.
+
+### Après relecture et captures (1er janvier)
+
+- **Corrigé** : le délai ne récrit que son texte (`carte.detail`) ; une croquette au singulier dans les dix langues (`unite1`, `levCroquette1`) ; record 0 : « Premier record », cartouche « Pas encore de gain » ; résultat à 80,18 s dans la doc ; un seul QUITTER ; noms des chiens à la ligne sous 640 px de large ; carte réduite sous 290 px de haut (à 568 × 260, le bouton sortait).
+- **Défilement au doigt** : `input.ts` annule tout glissé sur la page, donc aucune liste de carte ne défilait. La liste qui déborde garde maintenant son `touchmove`. Vérifié au doigt simulé : 65 px, gardés quand la seconde change, aucun nœud recréé (liste forcée à 130 px : avec cinq paris elle ne déborde à aucune taille essayée).
+- **Captures** (Chrome logiciel, page construite, serveur local, accord du propriétaire pour ces seules captures) : 844 × 390 record battu, sous le record, perdu, arabe ; 568 × 320 gagné, perdu ; 568 × 270 ; portrait 390 × 844 (le panneau « Tourne ton téléphone » couvre tout le jeu, carte comprise).
+

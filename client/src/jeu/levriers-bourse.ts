@@ -3,8 +3,8 @@
 import { BOURSE, gain, HORAIRE, MISES, N_CHIENS, PARIS_MAX, RESULTAT, SECOURS, type Pari } from '@shared/levriers';
 
 export const CLE_BOURSE = 'obelisque.levriers.1';
-export interface Regle { pari: Pari; gain: number }
-export interface Bourse { solde: number; paris: Pari[]; /** Le plus gros gain, et les courses jouées. */ record: number; courses: number }
+export interface Regle { pari: Pari; gain: number; /** Le record à battre avant sa course ; null : aucune course jouée. */ avant: number | null }
+export interface Bourse { solde: number; paris: Pari[]; /** Le plus gros gain d'une course (tous ses paris ensemble), et les courses jouées. */ record: number; courses: number }
 const entier = (x: unknown, max: number): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= max;
 const pariSur = (p: unknown): p is Pari => {
   const q = p as Pari; return !!q && entier(q.n, 1e9) && entier(q.mise, 1e9) && q.mise > 0 && ['gagnant', 'place', 'tierce'].includes(q.genre) && Array.isArray(q.chiens) && q.chiens.length === (q.genre === 'tierce' ? 3 : 1) && q.chiens.every(c => entier(c, N_CHIENS - 1)) && new Set(q.chiens).size === q.chiens.length;
@@ -22,9 +22,15 @@ export function miser(b: Bourse, p: Pari): Refus | null {
 }
 /** Paie les courses dont l'arrivée est affichée à l'heure `h` ; rend les paris réglés. */
 export function regler(b: Bourse, h: number): Regle[] {
-  const o: Regle[] = [], vues = new Set<number>();
-  for (const p of b.paris) if (h >= p.n * HORAIRE.cycle + RESULTAT) { const g = gain(p); o.push({ pari: p, gain: g }); b.solde = Math.min(1e9, b.solde + g); b.record = Math.max(b.record, g); vues.add(p.n); }
-  if (o.length) { b.paris = b.paris.filter(p => !o.some(r => r.pari === p)); b.courses += vues.size; }
+  const o: Regle[] = [], dus = b.paris.filter(p => h >= p.n * HORAIRE.cycle + RESULTAT);
+  if (!dus.length) return o;
+  // course après course, de la plus ancienne : chacune se compare au record d'avant elle, somme contre somme
+  for (const n of [...new Set(dus.map(p => p.n))].sort((x, y) => x - y)) {
+    const avant = b.courses ? b.record : null; let total = 0;
+    for (const p of dus) if (p.n === n) { const g = gain(p); o.push({ pari: p, gain: g, avant }); total += g; }
+    b.solde = Math.min(1e9, b.solde + total); b.record = Math.max(b.record, Math.min(1e9, total)); b.courses++;
+  }
+  b.paris = b.paris.filter(p => !dus.includes(p));
   return o;
 }
 /** Plus de quoi miser et rien en jeu : la maison offre une ration. */
