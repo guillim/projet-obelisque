@@ -332,6 +332,6 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1777 | (T1331) Photo de loin trop sombre au soleil (-33 %, `peletier`) |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |
 | B1763 | (T1372b) Boulevard vu de `tronchet` : y peindre les mêmes décors |
-| B1780 | (T1294) Vue du haut de l'Arc : alléger l'ouest (+5 %) et, Wagram ouverte, le nord (86 000 triangles, budget 60 000) |
+| B1780 | (T1294) Haut de l'Arc : alléger l'ouest (+5 %) et, Wagram ouverte, le nord (86 000 triangles, budget 60 000) |
 | B1764 | (T1395) Vie par fenêtre, 16 lieux restants (`decor/facades.md`) |
 | B1795 | (T1395) Angle d'immeuble moucheté, `notredame` |
