@@ -21,6 +21,7 @@
  "mcdonard": {"version": 1, "sha256": "90467a0bf66d2389d8b7488d7d8dae0ad483d8b3cbe0bfecf55111e710746c75"},
  "opticien": {"version": 1, "sha256": "74a8685709fe6b2cacba36e6a2ca329a4db839ac543cd05206726a9ddaa2c472"},
  "pharmacie": {"version": 1, "sha256": "787c10f3c8603613dcfa7db1ba82522a7d1dd21a71cb094794b96fba8398d28f"},
+ "quik": {"version": 1, "sha256": "cb2654dd3e0c387ad75180dfa978ca23fa55aaf73f2a3ed0d083e0dbdb0f5d50"},
  "quincaillerie": {"version": 1, "sha256": "14b60bcf307b9d2ca6ff222c48362c100b7f5021c5db118995f07635ce113a94"},
  "rapide": {"version": 1, "sha256": "2464401aaa718ef39d13a0aff951cac5c95de49979828dcd3e18dc9d75a6eb57"},
  "restaurant": {"version": 1, "sha256": "1ddf5de27061d0afaef9712dd4e0b3c72b3d9b1bf5c3d44b13c3f3fb54a46af2"},
