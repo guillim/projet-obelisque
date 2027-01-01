@@ -23,10 +23,16 @@ export interface Monde {
 interface Attente { s: number; tr: string; v: string }
 const VIDE: [string, number][] = [];
 const PSEUDO = 'obelisque.name', CLE = 'obelisque.cle', CODE = 'obelisque.code', FILE = 'obelisque.envois', TABLEAU = 'obelisque.leaderboard';
-/** Un code collé (espaces, retour à la ligne, minuscules, tiret d'une autre forme ou absent) tel que le serveur le donne : ABCD-EFGH. */
+// B1820 : les lettres cyrilliques qui s'écrivent comme une lettre du code, et les chiffres arabes, persans et devanagari
+const JUMELLES: Record<string, string> = { А: 'A', В: 'B', Е: 'E', Ѕ: 'S', Ј: 'J', К: 'K', М: 'M', Н: 'H', Р: 'P', С: 'C', Т: 'T', У: 'Y', Х: 'X' };
+const signe = (c: string): string => { const n = c.charCodeAt(0), zero = [0x660, 0x6f0, 0x966].find(z => n >= z && n < z + 10); return zero === undefined ? JUMELLES[c] ?? c : String(n - zero); };
+/** Un code collé (espaces, retour à la ligne, minuscules, tiret d'une autre forme ou absent) tel que le serveur le donne : ABCD-EFGH. Une lettre
+ *  ou un chiffre inconnu reste en place : le code n'est alors pas complet, plutôt qu'amputé. */
 export function lireCode(s: string): string {
-  const c = s.normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g, ''); return c.length === 8 ? `${c.slice(0, 4)}-${c.slice(4)}` : c;
+  const c = Array.from(s.normalize('NFKC').toUpperCase(), signe).join('').replace(/[^\p{L}\p{N}]/gu, ''); return c.length === 8 ? `${c.slice(0, 4)}-${c.slice(4)}` : c;
 }
+/** Huit signes de ceux que le serveur tire (ni O, ni I, ni 0, ni 1) : sinon rien ne part, et aucun essai n'est usé. */
+export const codeComplet = (s: string): boolean => /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(lireCode(s));
 export const RETOUR_MS = 30_000, RETOUR_MAX_MS = 300_000;
 
 export function creerEnvois(m: Monde) {
@@ -169,6 +175,7 @@ export function creerEnvois(m: Monde) {
     /** Reprendre un pseudo réservé avec son code ; « essais » : trop d'essais ; « panne » : pas de réponse. */
     async reprendre(nom: string, tape: string): Promise<'ok' | 'code' | 'essais' | 'panne'> {
       if (!m.api) return 'panne';
+      if (!codeComplet(tape)) return 'code';
       const code = lireCode(tape);
       try {
         const r = await appeler('/pseudo', { n: nom, code, k: cle() });
