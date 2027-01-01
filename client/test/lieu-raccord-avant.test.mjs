@@ -67,8 +67,8 @@ describe('avant un raccord (T716)', () => {
     expect(c('havre', ['amsterdam', 9.5])).toMatch(/un mur tiré/); expect(c('havre', ['malesherbes', 0])).toBe(''); expect(c('haussmann', ['opera', 9])).not.toMatch(/un seul/);
     expect(c('havre', ['haussmann', 12])).toMatch(/^ {2}haussmann : un seul/); expect(c('haussmann', ['havre', 12], ['amsterdam', 14])).toMatch(/^ {2}havre, amsterdam : un seul/);
     expect(c('havre', ['haussmann', 12], ['amsterdam', 9.5])).toMatch(/un mur tiré.*,.*haussmann : un seul/);
-    // lu dans les fiches
-    expect(conseilAtlas('havre', [['clichy', 12]]).join()).toMatch(/clichy : un seul/); expect(conseilAtlas('haussmann', [['havre', 12]]).join()).not.toMatch(/un seul/);
+    // lu dans les fiches ; T1343 : `clichy`, sali, n'est plus le témoin propre, c'est `malesherbes`
+    expect(conseilAtlas('havre', [['malesherbes', 12]]).join()).toMatch(/malesherbes : un seul/); expect(conseilAtlas('haussmann', [['havre', 12]]).join()).not.toMatch(/un seul/);
   });
 
   // sans python3, numpy ou Pillow (GitHub), sautée

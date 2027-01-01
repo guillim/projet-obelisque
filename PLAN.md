@@ -300,7 +300,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1704 | Arc : la voile ne traverse plus arbres et murs près du sol. |
 | B1705 | Le dôme du ciel suit la caméra : il cache tout au-delà de 585 m à l'ouest de l'Arc. |
 | B1706 | `ab-zones.mjs` cale à `champs` avant `etoile`. |
-| B1675 | (T1270) Propres près d'un sali : `poissonniere`, `clichy`, `madeleine`, `malesherbes` (`PROGRESS.md`, T1340), `elysees`, `esplanade` | todo |
+| B1675 | (T1270) Propres près d'un sali : `poissonniere`, `madeleine`, `malesherbes`, `elysees`, `esplanade`, `orfevres` | todo |
 | B1707 | Arc : au pied, un client modifié peut encore se dire protégé (`ar` 1). |
 | B1708 | (T1291) Porte `opera`/`garnier` : les mêmes immeubles ont une autre façade dans chaque paquet (colonnes d'atlas) |
 | B1709 | (T1286) `calin`, `t5`, `ami.mjs` visent aussi des rangs de personnages : à vérifier. |
@@ -315,7 +315,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1732 | (T1312) `havre` : 2,5 Ko libres ; le serrer sans perte (`annexe.serrer`) en rend 54 |
 | B1733 | (T1312) Murs lisant l'image du lieu et non celle de l'annexe : rebâtir `madeleine-malesherbes-v6`, `mathurins-augustin-v3`, `vignon-madeleine-v3` | todo |
 | B1735 | (T1340) `augustin` : 132 triangles de pied de mur entre vitrines encore nets, au prochain bâti | todo |
-| B1736 | (T1340) Vues d'`amsterdam` chez `havre` et `clichy` : pied de mur encore clair, au prochain bâti | todo |
+| B1736 | (T1340) `amsterdam` vu de `havre` : pied de mur clair, à rebâtir | todo |
 | B1737 | (T1340) Rue d'Amsterdam, `havre` pas chargé : sa vue lointaine a des façades trouées (déjà en ligne) | todo |
 | B1738 | (T1340) Saleté de `malesherbes` : bornes que le rebâti ôte, premiers rangs de 2,1 et 3,1 m ; prendre v18 ou plus | todo |
 | B1718 | (T1305, T1306) Pièce sans rapport avec l'enseigne : 4 tables du monde de `villiers`, `libellule`, `enigmes` (`maubeuge3`), `Compote` (`malesherbes`), 4 tables de `maubeuge2` (B1725), « Kaplan Retouches » (`monceau`, B1727). Avec B1686. |
