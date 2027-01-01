@@ -1,11 +1,13 @@
 // T1440 : les premiers pas dans la page (règles : jeu/debut-plan.ts, mémoire : jeu/debut-memoire.ts). Une ligne et la croix « Passer »
-// (#debut dans index.html), le bouton concerné cerclé d'or. Fini, tout est ôté de la page et plus rien n'est lu.
+// (#debut dans index.html), le bouton concerné cerclé d'or, et à la fin l'offre du Grand Prix (jeu/guide.ts). Fini, tout est ôté de la page
+// et plus rien n'est lu.
 import { flying } from '@shared/balloon';
 import { hypot } from '@shared/maths';
 import { look, stick } from '../input';
 import { lulled } from './calins';
 import { carteOuverte, touche } from './carte';
 import { noterDebut, NEUF } from './debut-memoire';
+import { grandPrixOuvert, lancerGuide } from './guide';
 import { creerDebut, type Ligne, type Vu } from './debut-plan';
 import { abri, verrou } from './etat';
 import { horsService } from './explosions';
@@ -23,12 +25,12 @@ const AILLEURS = ['passage', 'ailleurs', 'manege', 'saut', 'gp', 'arc', 'pigeon'
 const PAR_DESSUS = '.cr-carte,#fiche.on,#frais.on,#tele.on,#emowheel.open';
 
 let debut = NEUF ? creerDebut() : null;
-let montree: Ligne | null = null, note = false;
+let montree: Ligne | null = null, note = false, guide: ReturnType<typeof lancerGuide> | null = null;
 const boite = typeof document === 'undefined' ? null : document.getElementById('debut');
 const couche = debut ? matchMedia('(orientation:portrait) and (pointer:coarse)') : null;
 
 const vu: Vu = {
-  dt: DT, marche: false, regard: 0, monte: false, carte: false, occupe: false,
+  dt: DT, marche: false, regard: 0, monte: false, carte: false, occupe: false, offrePossible: grandPrixOuvert,
   voitureLibre: () => cars.some((c, i) => carFree(i) && !horsService(i) && hypot(c.s.x - walker.x, c.s.y - walker.y) < PRES),
 };
 const occupe = (): boolean => verrou || abri || meBody.down > 0 || meBody.stag > 0 || lulled() || busy() || flying(meBody.fly) || document.hidden
@@ -39,14 +41,24 @@ function montrer(l: Ligne | null): void {
   montree = l;
   boite!.classList.toggle('on', l !== null);
   boite!.classList.toggle('secrets', l === 'secrets');
+  boite!.classList.toggle('offre', l === 'offre');
+  const b = el('debutPasser').querySelector('b')!;
+  b.removeAttribute('data-t'); b.textContent = t(l === 'offre' ? 'debutTard' : 'passer');
   cercler('joyhint', l === 'glisse'); cercler('plan', l === 'carte');
-  if (l) boite!.querySelector('span')!.textContent = l === 'glisse' ? t('debutGlisse') : l === 'monter' ? t('debutMonter', { bouton: t('monter') }) : l === 'carte' ? t('debutCarte') : t('debutSecrets');
+  if (l) boite!.querySelector('span')!.textContent = l === 'glisse' ? t('debutGlisse') : l === 'monter' ? t('debutMonter', { bouton: t('monter') }) : l === 'carte' ? t('debutCarte') : l === 'secrets' ? t('debutSecrets') : t('debutOffre');
+  if (l === 'offre') el('debutOui').textContent = t('debutOui');
 }
-function finir(): void { montrer(null); cercler('enter', false); boite!.remove(); debut = null; }
+function finir(garder = false): void { montrer(null); cercler('enter', false); if (!garder) boite!.remove(); debut = null; }
+// l'offre acceptée : la boîte passe au guide, son second bouton disparaît
+function accepter(): void {
+  if (!debut || montree !== 'offre') return;
+  finir(true); el('debutOui').remove(); boite!.classList.add('route');
+  guide = lancerGuide(boite!, el('debutPasser').querySelector('b')!, () => { guide = null; });
+}
 
 /** Un pas de jeu. Rien n'est alloué ; une fois fini, un seul test. */
 export function pasDebut(): void {
-  if (!debut) return;
+  if (!debut) { guide?.pas(occupe() || carteOuverte()); return; }
   const auVolant = mode === 'car';
   vu.marche = !auVolant && hypot(stick.x, stick.y) > 0.3;
   vu.regard = look.vu;
@@ -62,5 +74,7 @@ export function pasDebut(): void {
   if (debut.fini) finir();
 }
 
-if (debut) touche(el('debutPasser'), () => { if (!debut) return; debut.passer(); noterDebut(); finir(); });
-else boite?.remove();
+if (debut) {
+  touche(el('debutPasser'), () => { if (guide) guide.arreter(); else if (debut) { debut.passer(); noterDebut(); finir(); } });
+  touche(el('debutOui'), accepter);
+} else boite?.remove();

@@ -46,7 +46,7 @@ On foot the stick alone walks, runs or sprints; the player climbs barriers, boll
 - **`shared/` stays deterministic**, with no rendering import and no server change slipped in: heights and states ride on existing fields (`fy`, `cz`, `cp`), an older page must still draw something sensible.
 - **A failure shown to the player says why** (owner, 29 Dec), and no control is ever locked by a view.
 - **No emoji in a button, never `backdrop-filter`, no animation that repaints continuously**; a new round label is measured in the ten languages.
-- **Secret things stay secret:** no hint of the passage or the teleport in the start screen, the HUD or `README.md`, and nothing of where the other worlds are or how to enter them; only the map shows the activities, « ? » without name until found (`jeu/carte.md`). The one allowed mention (T1440, `jeu/interface.md`): the « ? » hide secrets, even worlds.
+- **Secret things stay secret:** no hint of the passage or the teleport in the start screen, the HUD or `README.md`, and nothing of where the other worlds are or how to enter them; only the map shows the activities, « ? » without name until found (`jeu/carte.md`). The one allowed mention (T1440, `jeu/interface.md`): the « ? » hide secrets, even worlds; and, after it, the opt-in guide to the Grand Prix cabin (`jeu/gp.md`), to that cabin only.
 
 ## Traps (symptom: rule)
 

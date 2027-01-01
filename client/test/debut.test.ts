@@ -2,13 +2,13 @@
 // joueur qui a déjà joué, stockage bloqué. Sans page ni rendu.
 /// <reference types="vite/client" />
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ATTENTE_CARTE_S, creerDebut, IGNOREE_S, LUE_S, SECRETS_S, type Ligne, type Vu } from '../src/jeu/debut-plan';
+import { ATTENTE_CARTE_S, creerDebut, IGNOREE_S, LUE_S, OFFRE_S, SECRETS_S, type Ligne, type Vu } from '../src/jeu/debut-plan';
 import { CLE_DEBUT, coupe, estNeuf } from '../src/jeu/debut-memoire';
 import { JEU, type Langue } from '../src/jeu/textes';
 
 const DT = 1 / 60;
 function partie(depart: Partial<Vu> = {}) {
-  const d = creerDebut(), vu: Vu = { dt: DT, marche: false, regard: 0, monte: false, carte: false, occupe: false, voitureLibre: () => true, ...depart };
+  const d = creerDebut(), vu: Vu = { dt: DT, marche: false, regard: 0, monte: false, carte: false, occupe: false, voitureLibre: () => true, offrePossible: () => false, ...depart };
   let l: Ligne | null = null;
   const passer = (s: number, change: Partial<Vu> = {}) => { Object.assign(vu, change); for (let i = 0; i < Math.round(s / DT); i++) l = d.pas(vu); return l; };
   /** Les lignes montrées, dans l'ordre, et le temps de chacune. */
@@ -68,6 +68,31 @@ describe('premiers pas (T1440)', () => {
     const { suite, passer } = partie();
     suite(40);
     expect(passer(1, { carte: true })).toBe('secrets');
+  });
+  it('Grand Prix ouvert : carte jamais ouverte, l’offre suit la ligne de la carte ; sans réponse, « plus tard » au bout de 10 s', () => {
+    const { suite, d } = partie({ offrePossible: () => true });
+    const vues = suite(45);
+    expect(vues.map(v => v[0])).toEqual(['glisse', 'monter', 'carte', 'offre']);
+    expect(Math.abs(vues[3][1] - OFFRE_S)).toBeLessThan(0.05);
+    expect(d.fini).toBe(true);
+  });
+  it('l’offre suit la lecture des « ? » ; la carte rouverte ou un écran pris l’attendent, « Passer » la refuse', () => {
+    const { passer, d } = partie({ offrePossible: () => true });
+    passer(1, { ...marcher, monte: true });
+    expect(passer(LUE_S, { carte: true })).toBe('secrets');
+    expect(passer(1, { carte: false })).toBe('offre');
+    expect(passer(30, { occupe: true })).toBeNull();
+    expect(passer(1, { occupe: false })).toBe('offre');
+    expect(passer(1, { carte: true })).toBe('secrets');
+    expect(passer(SECRETS_S, {})).toBeNull();
+    expect(passer(1, { carte: false })).toBe('offre');
+    d.passer();
+    expect(passer(1)).toBeNull();
+    expect(d.fini).toBe(true);
+  });
+  it('Grand Prix hors d’atteinte : aucune offre', () => {
+    const { suite } = partie({ offrePossible: () => false });
+    expect(suite(60).map(v => v[0])).not.toContain('offre');
   });
   it('sans voiture libre à côté, on passe à la carte ; la question n’est posée qu’une fois', () => {
     const libre = vi.fn(() => false);
