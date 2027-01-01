@@ -8,9 +8,9 @@ import { lireTete, type Tetes3D } from '../src/personnages/tete-fichier';
 import { ACT_HIT_HEAD } from '../src/personnages/gestes';
 import { GENRE_JOUEUR } from '../src/people';
 import { SANS_PEAU, SANS_TETE, detacherCheveux, garderCheveux, type Proche } from '../src/personnages/proches';
-import { SEUILS, TetesSculptees, matBrins, matTete, niveauTete, partBrins, partVisage, tailleTete, type Mine } from '../src/personnages/tete-heros';
+import { LARGE_MINE, SEUILS, TetesSculptees, matBrins, matTete, niveauTete, partBrins, partVisage, tailleTete, type Mine } from '../src/personnages/tete-heros';
 import { BONNET, formeTete } from '../src/personnages/hiver';
-import { E_ANGRY, E_HEART, E_SURPRISE } from '@shared/emote';
+import { E_ANGRY, E_HEART, E_SAD, E_SURPRISE } from '@shared/emote';
 
 /** Position (m) du sommet `i` du visage `v`, puis du point de brin `i`. */
 const pos = (t: Tetes3D, i: number, v = 0): number[] => { const s = (v * t.n + i) * 8, q = new Uint16Array(t.forme.buffer); return [0, 1, 2].map(x => t.p0[x] + q[s + x] * t.ps[x]); };
@@ -47,10 +47,24 @@ describe('fichier', () => {
   });
   it('relu deux fois, il donne les mêmes tampons', () => { expect(teteDe('heros')).toEqual(t); expect(teteDe('gens')).toEqual(g); });
   it('huit visages sur une topologie plus légère que celle du héros, un par corps, tous différents', () => {
-    expect(g.visages.map(v => v.corps)).toEqual(['h1', 'f1', 'h2', 'h3', 'f2', 'h4', 'h5', 'f3']); const tri = g.idx.map(a => a.length / 3); tri.forEach((k, l) => expect(k, `niveau ${l}`).toBeLessThan([4700, 2050, 600][l])); tri.forEach((k, l) => expect(k).toBeLessThan(t.idx[l].length / 3));
+    expect(g.visages.map(v => v.corps)).toEqual(['h1', 'f1', 'h2', 'h3', 'f2', 'h4', 'h5', 'f3']); const tri = g.idx.map(a => a.length / 3); tri.forEach((k, l) => expect(k, `niveau ${l}`).toBeLessThan([4800, 2050, 600][l])); tri.forEach((k, l) => expect(k).toBeLessThan(t.idx[l].length / 3));
     // l'écart entre deux visages, une fois leurs yeux au même endroit : au moins un millimètre en moyenne sur la peau
     for (let a = 0; a < 8; a++) for (let b = 0; b < a; b++) { let s = 0, k = 0; const [A, B] = [g.visages[a].yeux, g.visages[b].yeux]; for (let i = 0; i < g.n; i++) if (g.part[i] === 0) { const p = pos(g, i, a), q = pos(g, i, b); s += Math.hypot(p[0] - A[0] - q[0] + B[0], p[1] - A[1] - q[1] + B[1], p[2] - q[2]); k++; } expect(s / k, `${a} et ${b}`).toBeGreaterThan(0.001); }
     for (const v of g.visages) { expect(v.clin).toBeGreaterThan(1); if (v.coupe! < 0) expect(v.garde!.some(x => x)).toBe(true); }
+  });
+  it('T1357 : paupières fermées, plus un point du globe ne se voit de face ; ouvertes, on le voit', () => {
+    for (const f of [t, g]) for (const [n, v] of f.visages.entries()) {
+      const [, ey, ez, r] = v.yeux, pres = f.idx[0], R = 21;
+      // rayons tirés de face sur l'œil : la première surface touchée est-elle le globe ?
+      const vus = (clin: number): number => { const P = (i: number) => pos(f, i, n).map((x, c) => x + (i < f.bouge ? f.morphe[i * 21 + c] * f.ech * v.taille * clin : 0)); let vu = 0;
+        for (const cote of [1, -1]) { const devant = new Float64Array(R * R).fill(-9), quoi = new Uint8Array(R * R);
+          for (let k = 0; k < pres.length; k += 3) { const q = f.part[pres[k]]; if (q > 2) continue; const [A, B, C] = [P(pres[k]), P(pres[k + 1]), P(pres[k + 2])]; if (Math.hypot(A[1] - ey, A[2] - cote * ez) > 2.5 * r) continue;
+            const d = (B[1] - A[1]) * (C[2] - A[2]) - (B[2] - A[2]) * (C[1] - A[1]); if (Math.abs(d) < 1e-12) continue;
+            for (let j = 0; j < R * R; j++) { const y = ey + ((j / R | 0) / (R - 1) - 0.5) * 1.4 * r, z = cote * ez + (j % R / (R - 1) - 0.5) * 1.4 * r, u = ((y - A[1]) * (C[2] - A[2]) - (z - A[2]) * (C[1] - A[1])) / d, w = ((B[1] - A[1]) * (z - A[2]) - (B[2] - A[2]) * (y - A[1])) / d;
+              if (u < 0 || w < 0 || u + w > 1) continue; const x = A[0] + u * (B[0] - A[0]) + w * (C[0] - A[0]); if (x > devant[j]) { devant[j] = x; quoi[j] = q; } } }
+          vu += quoi.reduce((s, q) => s + +(q === 2), 0); }
+        return vu / (2 * R * R); };
+      const o = vus(0), c = vus(v.clin); console.log(v.corps ?? 'heros', 'ouvert', o.toFixed(3), 'fermé', c.toFixed(4)); expect(o, `${v.corps} ouvert`).toBeGreaterThan(0.15); expect(c, `${v.corps} fermé`).toBeLessThan(0.005); }
   });
   it('T1233 : les huit passants ont leurs cheveux en brins, courts et accrochés à la tête', () => {
     const { n, k } = g.brins[0], F = g.visages.length, refaits = g.visages.map((v, i) => ({ v, i })).filter(x => x.v.coupe! >= 0); expect(refaits.map(x => x.v.corps)).toHaveLength(F);
@@ -132,16 +146,16 @@ describe('dessin', () => {
     const apres = code.slice(fin, code.indexOf('#include', fin)); expect(apres).toContain('textureGrad('); expect(apres).not.toMatch(/dFdx|dFdy|fwidth/);
   });
   it('les têtes d’un même corps vont dans le même appel, rien ne porte d’ombre, tout est rendu à l’image suivante', () => {
-    const h = new TetesSculptees(t, vide(), vide(), new THREE.Scene(), 'essai', 3, [0]), mats = new Float32Array(22 * 12), m: Mine = { sourire: 0, surprise: 0, peur: 0, colere: 0, clin: 0, lacet: 0, tangage: 0, code: 7, trame: 0, chev: [-1, 0, 0], peau: 1, simple: false };
+    const h = new TetesSculptees(t, vide(), vide(), new THREE.Scene(), 'essai', 3, [0]), mats = new Float32Array(22 * 12), m: Mine = { mine: new Float32Array(LARGE_MINE), o: 0, clin: 0, lacet: 0, code: 7, trame: 0, chev: [-1, 0, 0], peau: 1, simple: false };
     h.debut(); for (let i = 0; i < 3; i++) expect(h.poser(0, mats, 0, 2.8, P5, m, 1)).toBe(1); expect(h.poser(0, mats, 0, 2.8, P5, m, 1)).toBe(-1); h.fin();
     expect(h.tetes.map(x => x.count)).toEqual([0, 3, 0]); expect(h.brins.map(x => x.count)).toEqual([0, 3]); expect([...h.tetes, ...h.brins].some(x => x.castShadow)).toBe(false);
     const tri = h.brins[1].geometry.drawRange.count / 3; expect(tri).toBeGreaterThan(100); expect(tri).toBeLessThan(3000);
     h.debut(); h.fin(); expect([...h.tetes, ...h.brins].some(x => x.visible)).toBe(false);
   });
   it('huit visages différents : un seul appel par niveau, chacun lit sa ligne et sa couche', () => {
-    const h = new TetesSculptees(g, vide(), vide(), new THREE.Scene(), 'essai', 40, [0, 1, 2, 3, 4, 5, 6, 7]), mats = new Float32Array(22 * 12), m: Mine = { sourire: 0, surprise: 0, peur: 0, colere: 0, clin: 1, lacet: 0, tangage: 0, code: 7, trame: 0, chev: [-1, 0, 0], peau: 1, simple: false };
+    const h = new TetesSculptees(g, vide(), vide(), new THREE.Scene(), 'essai', 40, [0, 1, 2, 3, 4, 5, 6, 7]), mats = new Float32Array(22 * 12), m: Mine = { mine: new Float32Array(LARGE_MINE), o: 0, clin: 1, lacet: 0, code: 7, trame: 0, chev: [-1, 0, 0], peau: 1, simple: false };
     h.debut(); for (let v = 0; v < 8; v++) h.poser(v, mats, 0, 2.8, P5, m, 1); h.fin(); expect([...h.tetes, ...h.brins].filter(x => x.visible).length).toBeLessThanOrEqual(2); expect(h.tetes[1].count).toBe(8);
-    const f = (h as unknown as { f: Float32Array }).f; expect([0, 1, 2, 3, 4, 5, 6, 7].map(v => f[v * 96 + 87])).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    const f = (h as unknown as { f: Float32Array }).f; expect([0, 1, 2, 3, 4, 5, 6, 7].map(v => f[v * 108 + 87])).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     // teinte demandée : les sourcils peints la suivent, au gain que la carte attend
     h.debut(); h.poser(3, mats, 0, 2.8, P5, { ...m, chev: [0.09, 0.18, 0.27] }, 1); expect([56, 57, 58].map(k => f[k])).toEqual([0.2, 0.4, 0.6].map(x => expect.closeTo(x, 4)));
     // une presse vue par le niveau allégé : douze têtes au deuxième niveau, les suivantes au dernier, aucune avec des brins
@@ -175,19 +189,20 @@ describe('dans le jeu', () => {
       for (let r = 0; r < 8; r++) if (maille(`proche-${r}-0`)[0].count === 1) vus.set(r, maille(`proche-${r}-0-coupe`)[0].count); }
     expect([...vus].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7].map(r => [r, 0]));
   });
-  const fiche = () => { let a: Float32Array | null = null; const q = maille('tete-0-1')[0].material as THREE.Material, s = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; q.onBeforeCompile(s as never, null as never); a = s.uniforms.uFiches.value.image.data as Float32Array; return Array.from(a.subarray(36, 41)); };
+  // humeurs des yeux et des sourcils (sourire, surprise, peur, colère, douleur, tristesse), les mêmes pour la bouche, puis les paupières
+  const fiche = () => { let a: Float32Array | null = null; const q = maille('tete-0-1')[0].material as THREE.Material, s = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; q.onBeforeCompile(s as never, null as never); a = s.uniforms.uFiches.value.image.data as Float32Array; return [36, 37, 38, 39, 100, 101, 96, 97, 98, 99, 102, 103, 40].map(j => a![j]); };
   it('émoticônes et coup : la bonne humeur, à peine plus d’un visage le temps d’un passage, sans saut à 60 ni à 120 images par seconde', () => {
     const film = (n: number, hz: number, plus: (i: number) => object) => { const o: number[][] = []; for (let i = 0; i < n; i++) { T += 1 / hz - 1 / 60; image(2.0, plus(i)); o.push(fiche()); } return o; };
     for (const hz of [60, 120]) { film(3 * hz, hz, () => ({}));
-      for (const [e, rang] of [[E_HEART, 0], [E_SURPRISE, 1], [E_ANGRY, 3]]) { const o = film(hz, hz, i => ({ emo: e, emoT: i / hz })); expect(o[hz - 1][rang], `émoticône ${e}`).toBeGreaterThan(0.7); film(3 * hz, hz, () => ({})); }
-      // un coup reçu, interrompu au bout d'un quart de seconde : surprise, puis peur, puis calme
-      const o = film(3 * hz, hz, i => i < hz / 4 ? { act: ACT_HIT_HEAD, actT: i / hz } : {}), max = (k: number) => Math.max(...o.map(x => x[k])), quand = (k: number) => o.findIndex(x => x[k] === max(k)); expect(max(1)).toBeGreaterThan(0.5); expect(max(2)).toBeGreaterThan(0.4); expect(quand(1)).toBeLessThan(quand(2)); expect(Math.max(...o[3 * hz - 1].slice(0, 4))).toBeLessThan(0.05);
-      let saut = 0; o.forEach((x, i) => { expect(x[0] + x[1] + x[2] + x[3]).toBeLessThan(1.1); if (i) for (let k = 0; k < 4; k++) saut = Math.max(saut, Math.abs(x[k] - o[i - 1][k])); }); expect(saut, `à ${hz} Hz`).toBeLessThan(0.4);
+      for (const [e, rang] of [[E_HEART, 0], [E_SURPRISE, 1], [E_ANGRY, 3], [E_SAD, 5]]) { const o = film(hz, hz, i => ({ emo: e, emoT: i / hz })); expect(o[hz - 1][rang], `émoticône ${e}`).toBeGreaterThan(0.7); const passe = (k: number) => o.findIndex(x => x[k] > 0.5); expect(passe(rang), `émoticône ${e} : les yeux avant la bouche`).toBeLessThan(passe(6 + rang)); film(3 * hz, hz, () => ({})); }
+      // un coup reçu, interrompu au bout d'un quart de seconde : surprise, puis douleur, sans peur, puis calme
+      const o = film(3 * hz, hz, i => i < hz / 4 ? { act: ACT_HIT_HEAD, actT: i / hz } : {}), max = (k: number) => Math.max(...o.map(x => x[k])), quand = (k: number) => o.findIndex(x => x[k] === max(k)); expect(max(1)).toBeGreaterThan(0.5); expect(max(4)).toBeGreaterThan(0.6); expect(max(2), 'plus de peur sous un coup').toBeLessThan(0.3); expect(quand(1)).toBeLessThan(quand(4)); expect(Math.max(o[3 * hz - 1][4], o[3 * hz - 1][10])).toBeLessThan(0.05);
+      let saut = 0; o.forEach((x, i) => { for (const d of [0, 6]) expect(x.slice(d, d + 6).reduce((a, b) => a + b)).toBeLessThan(1.1); if (i) for (let k = 0; k < 12; k++) saut = Math.max(saut, Math.abs(x[k] - o[i - 1][k])); }); expect(saut, `à ${hz} Hz`).toBeLessThan(0.4);
     }
   });
   it('la même émoticône vue au troisième niveau ne coûte et ne montre rien', () => {
     for (let i = 0; i < 60; i++) image(2, { emo: E_HEART, emoT: i / 60 }); expect(fiche()[0]).toBeGreaterThan(0.5);
-    image(12, { emo: E_HEART, emoT: 1 }); expect(comptes()).toEqual([0, 0, 1]); expect(fiche()).toEqual([0, 0, 0, 0, 0]);
+    image(12, { emo: E_HEART, emoT: 1 }); expect(comptes()).toEqual([0, 0, 1]); expect(fiche()).toEqual(Array(13).fill(0));
   });
 });
 

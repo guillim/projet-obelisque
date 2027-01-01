@@ -12,8 +12,14 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 1er janv. : T1371, cartes de résultat corrigées après relecture : aucun record annoncé battu sans réponse du serveur, pseudo demandé à la vraie sortie du stade et de la Butte, ligne du chrono cachée sous la carte du tour, carte courte fermée par le plan, la téléportation et la sortie de voiture, clic fantôme avalé. Non vu : un vrai téléphone.
+- 1er janv. : T1343, saleté des façades de `clichy` (v16), `batignolles` (v5), `villiers` (v5) et `monceau` (v4), vue de `clichy` refaite chez `amsterdam` (v24). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
+- 1er janv. : T1342 (PR 524), saleté des façades de `bourbon` (v16) et `notredame` (v13) ; `vendome` laissé propre (B1749). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
+- 1er janv. : T1360, une carte de résultat commune pour tous les mini-jeux, l'obélisque en jauge du record absolu (`client/src/jeu/carte-resultat.ts`, `docs/domaines/jeu/cartes-resultat.md`) ; le pseudo demandé après la carte ; sortie de secours du pigeon et du Grand Prix sur un trottoir. Non vu : un vrai téléphone.
+- 1er janv. : T1250 (PR 471), pavés et usure des trottoirs sur 140 m du boulevard Haussmann, abandonné et retiré (T1361) sur avis du propriétaire : « ça n'apporte rien ».
 - 1er janv. : T1332, corrections de la relecture de T1318 et T1319 : un policier de la Butte arrêté en pleine poursuite finit son geste au lieu de rester figé (`marcher`, `shared/comportements/police.ts`) ; la caméra s'approche de nouveau 0,8 s après une foule traversée (`enGeste`) ; qui n'est plus coureur, en selle ou caché, oublie geste et élan (`HEURTS.coureur`, `client/src/jeu/calins.ts`). Non vu : images, iPhone.
-- 1er janv. : T1340, saleté des façades d'`amsterdam` (v23) et `pepiniere` (v21) ; `malesherbes` laissé propre (B1738). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
+- 1er janv. : T1341 (PR 522), saleté des façades de `georgev` (v19) et `etoile` (v15) ; `elysees` laissé propre (B1675). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
+- 1er janv. : T1340 (PR 521), saleté des façades d'`amsterdam` (v23) et `pepiniere` (v21) ; `malesherbes` laissé propre (B1738). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
 - 1er janv. : T1312 (PR 509, fusion `ce3dab440`), saleté des façades de `havre` (v31) et `augustin` (v23), passages piétons d'`augustin` gardés (`style.passages_tenus`). Non vu : un vrai téléphone.
 - 1er janv. : T1331, corrections de la relecture du jeu du pigeon : aucun programme ne naît en pleine partie, corps prêtés sans tenue ni objet de la place, compteur jamais sous 0, image fixe à QUITTER, sortie de secours sur la place (`docs/domaines/jeu/pigeon.md`). Non vu : un vrai téléphone.
 - 1er janv. : T1317, T1318 et T1319 (PR 516), suite de la bousculade (T1316) : essais et documents manquants ; qui court (fuyard, poursuivant, ami, police de la Butte) est freiné et déséquilibré comme le joueur (`shared/comportements/bousculade-pnj.ts`) ; dans une foule, les bras écartent les gens tant qu'il y en a (`FRAYE`, `shared/bousculade.ts`). À vérifier : iPhone, temps d'image, rendu dans le public du concert ; relue après la fusion (T1332).
@@ -2372,6 +2378,7 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 ## Points réglés par T1340 (1er janv.)
 
 - B1511 : `amsterdam` rebâti sans rien changer ne différait de sa v22 que par un triangle de `repli-volumes`, la vue de retour de `havre`, prise dans `havre` v31 et non plus v30. Tout le reste est identique.
+
 ## Tâches archivées : T1318, T1319 (1er janv., PR 516)
 
 | ID | Tâche | État | Agent | Notes |
@@ -2379,9 +2386,19 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1318 | Passants et policiers qui courent : freinés et déséquilibrés par les gens percutés, comme moi | review | builder-gameplay | `bousculade-pnj.ts`. Reste : images, iPhone |
 | T1319 | Foule : les bras écartent les gens tant qu'on les touche, pas seulement au début | review | builder-visual | `FRAYE`, `REAC_FRAYE`. Ni vitesse ni poussée changées. Reste : images en jeu, iPhone |
 
-## Tâches archivées : T1340 (1er janv.)
+## Tâches archivées : T1340 (1er janv., PR 521), T1341 (PR 522), T1342 (PR 524), T1343
 
 | ID | Tâche | État | Agent | Notes |
 |---|---|---|---|---|
 | T1340 | Saleté des façades : `amsterdam`, `pepiniere` | review | builder-visual | v23, v21. 0 appel, texture ou programme en plus. `malesherbes` laissé propre (B1738). Temps d'image non mesuré, décision du propriétaire (1er janv.) |
-| B1558 | (T1125) Silhouettes de loin dans `performance.md` : corrigé par T1133 | review |
+| T1341 | Saleté des façades : `georgev`, `etoile` | review | builder-visual | v19, v15. Sale contre propre : 0 triangle, appel ou texture en plus. `elysees` laissé propre : l'hôtel de la Païva est peint dans la bande du pied de mur (B1675). Temps d'image non mesuré, décision du propriétaire (1er janv.) |
+| T1342 | Saleté des façades : `bourbon`, `notredame` | review | builder-visual | v16, v13. 0 triangle, texture ou programme en plus. `vendome` laissé propre : ses murs ont leur propre code et ses enseignes prenaient les coulures (B1749). Temps d'image non mesuré, décision du propriétaire (1er janv.) |
+| T1343 | Saleté des façades : `clichy`, `batignolles`, `villiers`, `monceau` | review | builder-visual | v16, v5, v5, v4 (et `amsterdam` v24). Sale contre propre : 0 triangle, texture ou programme en plus. Contre la version en ligne : `clichy` + 68 triangles (vues lointaines). Temps d'image non mesuré, décision du propriétaire (1er janv.) |
+| B1558 | (T1125) Silhouettes de loin dans `performance.md` : corrigé par T1133 | review | | |
+
+## Tâches archivées : T1250 abandonnée, B1530 abandonné (1er janv., T1361)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | dropped | builder-visual | Essai presque invisible à la caméra de jeu ; le propriétaire : « il faut les retirer, ça n'apporte rien ». Retiré par T1361 |
+| B1530 | (T1070, T1250) Étendre T1250 aux autres rues : une ligne de `PAVEES` par lieu, après l'avis du propriétaire | dropped | | Sans objet : l'essai est retiré. Ne pas le refaire sans qu'il le demande |

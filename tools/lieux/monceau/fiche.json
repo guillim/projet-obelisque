@@ -2,7 +2,7 @@
   "//": "Boulevard de Courcelles, de la place Prosper-Goubaux (métro Villiers) à la rotonde du parc Monceau (docs/details-monceau.md). Troisième morceau de la liaison Clichy – Étoile. `repere` : l'axe du boulevard est l'axe y, la porte l'origine, x > 0 du côté du 17e, le parc à x < 0. Enfant de `villiers`.",
   "rang": 67,
   "paquet": {
-    "version": 3,
+    "version": 4,
     "constructeur": "monceau",
     "releve": {
       "bbox": [
@@ -86,6 +86,8 @@
       "sans_mitoyens": true,
       "portee": 125.0,
       "clarte": 1.24,
+      "salete": true,
+      "pied_nu": true,
       "grain_route": [
         0.06,
         0.03
@@ -1566,7 +1568,18 @@
         "haut": 3.1
       }
     ],
-    "pres_coupe": {"entiers": ["monceau-boutiques-ombre", "monceau-boutiques-verre", "monceau-boutiques-relief"], "tailles": [], "fonds": ["monceau-sol"], "autos": true}
+    "pres_coupe": {
+      "entiers": [
+        "monceau-boutiques-ombre",
+        "monceau-boutiques-verre",
+        "monceau-boutiques-relief"
+      ],
+      "tailles": [],
+      "fonds": [
+        "monceau-sol"
+      ],
+      "autos": true
+    }
   },
   "catalogue": {
     "octetsMax": 2097152,

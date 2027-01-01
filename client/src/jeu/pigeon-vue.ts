@@ -15,6 +15,7 @@ import { B } from '../personnages/squelette';
 import { HAUTS_REPLI } from '../personnages/tenues';
 import { brancheGeo, COU, CROUPION, dessus, feuillageGeo, goutteGeo, parapluieGeo, pigeonGeo, tacheGeo } from '../pigeon-modele';
 import { nowMs } from './etat';
+import { montrerCarte, type Carte } from './carte-resultat';
 import { icone } from './icones';
 import { bloc, t } from './langue';
 import { camera, people, scene, SLOT_ME, SLOT_PED } from './monde';
@@ -37,22 +38,22 @@ const STYLE = `body.pigeon #rotate{display:none!important}body.pigeon .pedal:not
 .pigeon-pts{position:absolute;left:0;top:0;opacity:0;font-size:25px;white-space:nowrap;will-change:transform}.pigeon-pts span{display:block;transform:translate(-50%,-50%)}
 .pigeon-pts.va{animation:pgPts 1.1s ease-out forwards}@keyframes pgPts{0%{opacity:0;margin-top:0}12%{opacity:1;margin-top:-16px}70%{opacity:1}100%{opacity:0;margin-top:-58px}}
 .pigeon-pts.or{color:#ffd34d;font-size:31px}.pigeon-pts.peu{font-size:17px;color:#dfe5ee}
-#pigeon-note{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;box-sizing:border-box;width:min(310px,82vw);max-height:calc(100% - 20px);overflow:auto;padding:16px 18px;border-radius:18px;background:rgba(14,20,32,.9);text-align:center;text-shadow:none;font-weight:600;font-size:15px;line-height:1.35;pointer-events:auto}
-#pigeon-note p{margin:8px 0;text-align:start}#pigeon-note p.r{display:flex;justify-content:space-between;margin:4px 0}#pigeon-note strong{display:block;font-size:46px;line-height:1.1}#pigeon-note small{display:block;opacity:.85}#pigeon-note .neuf{color:#ffd34d;opacity:1;font-weight:800}
-#pigeon-note button{margin:10px 4px 0;padding:13px 18px;border:0;border-radius:12px;font:800 14px inherit;font-family:inherit;color:#fff;background:#d7343c;touch-action:none}#pigeon-note button+button{background:#46536b}
+#pigeon-aide{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;box-sizing:border-box;width:min(310px,82vw);max-height:calc(100% - 20px);overflow:auto;padding:16px 18px;border-radius:18px;background:rgba(14,20,32,.9);text-align:center;text-shadow:none;font-weight:600;font-size:15px;line-height:1.35;pointer-events:auto}
+#pigeon-aide p{margin:8px 0;text-align:start}
+#pigeon-aide button{margin-top:10px;padding:13px 18px;border:0;border-radius:12px;font:800 14px inherit;font-family:inherit;color:#fff;background:#d7343c;touch-action:none}
 #pigeon-voile{position:absolute;inset:0;background:#10131a;opacity:0}#pigeon-voile.va{animation:pgVoile .45s}@keyframes pgVoile{0%{opacity:1}100%{opacity:0}}
-@media (max-height:430px){#pigeon-note{padding:10px 18px;font-size:13px}#pigeon-note p{margin:4px 0}#pigeon-note strong{font-size:34px}}`;
-const HTML = (): string => `<div id="pigeon-voile"></div>${'<div class="pigeon-pts"><span></span></div>'.repeat(5)}<div id="pigeon-haut"><b>0</b><span></span><em></em></div><button type="button" id="pigeon-quitter">${t('quitter')}</button><div id="pigeon-ventre">${'<i><s></s></i>'.repeat(COUPS)}</div><button type="button" id="pigeon-lacher" class="pedal" aria-label="${t('pigeonLacherAria')}">${icone('fiente')}<b>${t('pigeonLacher')}</b></button><div id="pigeon-note"></div>`;
-let ecran: HTMLElement | null = null, voile: HTMLElement, eScore: HTMLElement, eTemps: HTMLElement, eCombo: HTMLElement, bouton: HTMLElement, note: HTMLElement, eVentre: HTMLElement, pips: HTMLElement[], bulles: HTMLElement[];
+@media (max-height:430px){#pigeon-aide{padding:10px 18px;font-size:13px}#pigeon-aide p{margin:4px 0}}`;
+const HTML = (): string => `<div id="pigeon-voile"></div>${'<div class="pigeon-pts"><span></span></div>'.repeat(5)}<div id="pigeon-haut"><b>0</b><span></span><em></em></div><button type="button" id="pigeon-quitter">${t('quitter')}</button><div id="pigeon-ventre">${'<i><s></s></i>'.repeat(COUPS)}</div><button type="button" id="pigeon-lacher" class="pedal" aria-label="${t('pigeonLacherAria')}">${icone('fiente')}<b>${t('pigeonLacher')}</b></button><div id="pigeon-aide"></div>`;
+let ecran: HTMLElement | null = null, voile: HTMLElement, eScore: HTMLElement, eTemps: HTMLElement, eCombo: HTMLElement, bouton: HTMLElement, aide: HTMLElement, sortie: HTMLElement, eVentre: HTMLElement, pips: HTMLElement[], bulles: HTMLElement[];
 /** L'écran du jeu naît à la première entrée, pas avec la page. */
 function monter(): void {
   if (ecran) return;
   const style = document.createElement('style'); style.textContent = STYLE; document.head.append(style);
   const e = ecran = document.createElement('div'); e.id = 'pigeon-ecran'; e.innerHTML = HTML(); document.body.append(e);
   const un = (q: string): HTMLElement => e.querySelector<HTMLElement>(q)!, tous = (q: string): HTMLElement[] => Array.from(e.querySelectorAll<HTMLElement>(q));
-  voile = un('#pigeon-voile'); eScore = un('#pigeon-haut b'); eTemps = un('#pigeon-haut span'); eCombo = un('#pigeon-haut em'); bouton = un('#pigeon-lacher'); note = un('#pigeon-note'); eVentre = un('#pigeon-ventre');
+  voile = un('#pigeon-voile'); eScore = un('#pigeon-haut b'); eTemps = un('#pigeon-haut span'); eCombo = un('#pigeon-haut em'); bouton = un('#pigeon-lacher'); aide = un('#pigeon-aide'); sortie = un('#pigeon-quitter'); eVentre = un('#pigeon-ventre');
   pips = tous('#pigeon-ventre s'); bulles = tous('.pigeon-pts');
-  appui(bouton, lacher); appui(un('#pigeon-quitter'), () => partir());
+  appui(bouton, lacher); appui(sortie, () => partir());
 }
 /** Un appui : `pointerdown`, hors du registre des actions, que le verrou rend sourd. */
 const appui = (e: HTMLElement, fait: () => void): void => e.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); fait(); });
@@ -60,6 +61,9 @@ const relance = (e: HTMLElement, classe: string): void => { e.classList.remove(c
 
 type Etape = 'aide' | 'jeu' | 'fin';
 let etape: Etape = 'aide', p: Partie | null = null, graine = 1, lu = 0, repos = 0, tenu = true;
+/** La carte de fin, tant qu'elle est ouverte. */
+let carte: Carte | null = null;
+function fermerCarte(): void { carte?.fermer(); carte = null; }
 let partir: () => void = () => {};
 /** `quitter` : ce que fait QUITTER (jeu/passage.ts : l'écran s'éteint, on ressort de la cabine). */
 export function brancherPigeon(quitter: () => void): void { partir = quitter; }
@@ -67,25 +71,29 @@ export function brancherPigeon(quitter: () => void): void { partir = quitter; }
 const garde = () => { let s: string | null = null; try { s = localStorage.getItem(CLE_RECORD_PIGEON); } catch { /* privé */ } return lireRecordPigeon(s); };
 const garder = (r: ReturnType<typeof garde>): void => { try { localStorage.setItem(CLE_RECORD_PIGEON, JSON.stringify(r)); } catch { /* privé */ } };
 function aller(e: Etape): void {
-  etape = e; note.style.display = e === 'jeu' ? 'none' : 'block'; bouton.classList.toggle('la', e === 'jeu'); eVentre.style.display = e === 'jeu' ? 'flex' : 'none';
+  etape = e; aide.style.display = e === 'aide' ? 'block' : 'none'; sortie.style.display = e === 'fin' ? 'none' : 'block'; bouton.classList.toggle('la', e === 'jeu'); eVentre.style.display = e === 'jeu' ? 'flex' : 'none';
   // le doigt qui martelait LÂCHER ne valide pas la carte qui vient de paraître
   repos = e === 'fin' ? 0.6 : 0; tenu = true;
 }
 function aider(): void {
-  note.innerHTML = [1, 2, 3].map(k => `<p>${t(`pigeonAide${k as 1 | 2 | 3}`)}</p>`).join('') + `<button type="button">${t('pigeonPartir')}</button>`;
-  appui(note.querySelector('button')!, commencer); aller('aide');
+  aide.innerHTML = [1, 2, 3].map(k => `<p>${t(`pigeonAide${k as 1 | 2 | 3}`)}</p>`).join('') + `<button type="button">${t('pigeonPartir')}</button>`;
+  appui(aide.querySelector('button')!, commencer); aller('aide');
 }
 function commencer(): void {
   if (!p || repos > 0) return;
   const r = garde(); if (!r.vu) garder({ ...r, vu: true });
   if (etape === 'fin') { recommencer(p, ++graine); oublier(); relance(voile, 'va'); }
-  aller('jeu'); roucoule(0.8);
+  fermerCarte(); aller('jeu'); roucoule(0.8);
 }
 function conclure(): void {
-  const { r, neuf } = noterRecord(garde(), p!); garder(r); sonFin();
-  const ligne = (nom: string, v: string | number) => `<p class="r"><span>${nom}</span><span>${v}</span></p>`;
-  note.innerHTML = `<strong>${p!.score}</strong><small${neuf ? ' class="neuf"' : ''}>${neuf ? t('pigeonRecordNeuf') : t('pigeonRecord', { n: r.score })}</small>${ligne(t('pigeonTetes'), p!.tetes)}${ligne(t('pigeonEpaules'), p!.epaules)}${ligne(t('pigeonSerie'), bloc(`×${Math.max(1, p!.meilleur)}`))}<button type="button">${t('rejouerSki')}</button><button type="button">${t('quitter')}</button>`;
-  const [encore, sortie] = Array.from(note.querySelectorAll('button')); appui(encore, commencer); appui(sortie, () => partir()); aller('fin');
+  const avant = garde(), fin = p!; garder(noterRecord(avant, fin).r); sonFin(); fermerCarte();
+  carte = montrerCarte({
+    jeu: t('cartePigeon'), lieu: 'Rue de Maubeuge', mesure: 'points', sens: 'haut', score: fin.score, legende: t('carteScore'),
+    // pas encore de tableau commun : le record de tous remplacera 'perso', ici seulement
+    absolu: 'perso', perso: avant.score || null,
+    details: [{ nom: t('pigeonTetes'), valeur: String(fin.tetes) }, { nom: t('pigeonEpaules'), valeur: String(fin.epaules) }, { nom: t('pigeonSerie'), valeur: bloc(`×${Math.max(1, fin.meilleur)}`) }],
+  }, { boutons: [{ texte: t('rejouerSki'), principal: true, fait: () => { repos = 0; commencer(); } }, { texte: t('quitter'), fait: () => partir() }] });
+  aller('fin');
 }
 function lacher(): void { if (etape === 'jeu' && p && appuyer(p)) { pousse(); relacher = false; } }
 
@@ -125,7 +133,7 @@ export function entrerPigeon(): void {
 }
 export function sortirPigeon(): void {
   if (!enPigeon()) return;
-  fixerPigeon(false); cacherPassants(null); document.body.classList.remove('pigeon'); bouton.classList.remove('la'); note.style.display = 'none'; camera.up.set(0, 1, 0);
+  fixerPigeon(false); cacherPassants(null); document.body.classList.remove('pigeon'); bouton.classList.remove('la'); fermerCarte(); aide.style.display = 'none'; camera.up.set(0, 1, 0);
   for (let i = 0; i < PASSANTS; i++) { const q = placeDe(PREMIERE + i); people.look(SLOT_PED + PREMIERE + i, (q * 7 + 3) % 10, HAUTS_REPLI[(q * 5) % HAUTS_REPLI.length]); }
   if (o) { o.groupe.removeFromParent(); for (const m of o.groupe.children) { (m as THREE.Mesh).geometry.dispose(); if (m instanceof THREE.InstancedMesh) m.dispose(); } o.ombreMat.dispose(); o = null; }
 }
