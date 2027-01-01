@@ -43,7 +43,7 @@ The lights of the day and what every tone-mapped pixel goes through. Shadow colo
 
 ## Files
 
-- T1441: `client/src/pellicule.ts` (flag, `PELLICULE_REGLAGE`, `inverse`, `tracer`)
+- T1441: `pellicule.ts` (flag, `PELLICULE_REGLAGE`, `inverse`, `tracer`)
 
 - T1090, golden hour: `personnages/gens-dores.ts` (the people's three terms, `GENS`); in `soleil.ts`: `LUMIERES_JOUR`, `rapportDore`, `OMBRE_DU_JOUR`, `SOL_SOLEIL_DU_JOUR`, `TONS.dore`; in `decor/air.ts`: `AIR.soleil`; in `decor/ciel.ts`: `NUAGES_DORES`, `partNuage`, `pixelDore`
 - `soleil.ts` (T254: night stone, `PIERRE_NUIT`, `pierreDeNuit`, `facteurPierreNuit`; sun direction, shadow tint, state of the dynamic shadow; T91: day lights `JOUR`, tone function `TONS`, `glslTons`, `tons`, granite tint)

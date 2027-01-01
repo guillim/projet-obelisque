@@ -24,7 +24,6 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |-|-|-|-|-|
-| B1821 | Docs PSEUDO après T1410, T1420, B1820 | review | | Docs seuls. `classement.md`, `interface.md` |
 | T1357 | Visages : expressions plus fortes, douleur, tristesse, jamais figés à l'arrêt | review | builder-visual | Reste : avis iPhone. `tete.md` |
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
@@ -49,7 +48,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1431 | Arc : marge de l'essai de mémoire | review | | |
 | T1431 | Retirer les 14 pièces de la Concorde | review | builder-gameplay | Fait. Serveur à redéployer. Essais navigateur non faits. |
-| T1441 | Expérience : passe plein écran « pellicule » (`?pellicule`, éteinte par défaut) | review | builder-visual | Halo net la nuit, jour presque inchangé. Éteinte : mêmes programmes que la base. Allumée : 8 appels et 5 programmes de plus ; temps logiciel +0 à +17 % selon la vue, dans le bruit sauf une mesure. Règle « pas de passe plein écran » inchangée. Reste : avis du propriétaire sur les images, mesure sur iPhone. `lumiere/jour.md` |
+| T1441 | Essai d'une passe plein écran (`?pellicule`) | review | | Reste : avis, iPhone. `jour.md` |
 
 ## Rues en cours
 
@@ -87,8 +86,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 
 | ID | Idea |
 |-|-|
-| B1822 | (T1441) Mesurer `?pellicule` sur l'iPhone du propriétaire, éteint puis allumé, avant toute décision sur la règle « pas de passe plein écran » | todo |
-| B1823 | (T1441) Alléger la passe si elle plaît : cible R11G11B10F (moitié de la mémoire de couleur), 2 échantillons ; supprimer les 5 programmes de plus, le plafond de 127 étant plein | todo |
 | B1550 | (T1120, d'après le code) Manèges, traîneau, train : le pouce ne tourne plus la vue à l'horizontale, `rendu.ts` remet `look.dx` à zéro avant que leur caméra le lise ; la verticale marche | todo |
 | B1551 | (T1120) Trous étroits du sol au pied d'une façade : `tronchet` (-14,3 ; 934,1), `orfevres` vers (2116 ; -414) et (2117 ; -411) ; trouvés par les essais, non vus en jeu | todo |
 | B1594 | (T1161) À plusieurs, quand le vrai tissu passe d'un joueur à un autre (0,5 s), les manches de l'autre paraissent déchirées en vue agrandie | todo |

@@ -13359,3 +13359,4 @@ Expérience demandée par le propriétaire, derrière `?pellicule`, éteinte par
 - **À retenir** : le rendu logiciel ne dit rien du débit mémoire d'un téléphone. Calcul, non mesuré : à 1688 × 780, couleur et profondeur à 4 échantillons font environ 63 Mo, plus 10,5 Mo pour l'image réduite.
 - **Non vérifié** : iPhone, Noël, neige, mode photo, autres lieux, `regression`, vitest entier (GitHub). Non adapté : le seuil lavé (`gardienne-sol.ts`).
 - Outils : deux pages `#test`, hasard fixé, horloge pas à pas ; la rue Royale demande `#boucle` pour ouvrir sa zone.
+- **Suites proposées** (hors de `PLAN.md`, à son plafond de taille) : B1822, mesurer `?pellicule` sur l'iPhone du propriétaire, éteint puis allumé, avant toute décision sur la règle ; B1823, si l'image plaît, alléger (cible R11G11B10F, moitié de la mémoire de couleur, 2 échantillons) et revenir sous le plafond de programmes.
