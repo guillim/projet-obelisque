@@ -215,7 +215,7 @@ function filmer(dt: number): void {
   // T1285 : le glissement vertical ne sert que sur la terrasse, mais se consomme partout : gardé, il renversait la caméra d'un coup en arrivant là-haut ou au sol
   const dy = look.dy; look.dy = 0;
   const e = arc.etape, s = arc.s, g = arc.g, portrait = camera.aspect < 0.8;
-  corps.set(M.x, M.z, -M.y); let vite = 6, tient = 0.6; champ = 0;
+  corps.set(M.x, M.z, -M.y); let vite = 6, tient = 0.6, aSol = false, cote = 0; champ = 0;
   // le pouce droit a tourné `footYaw` : au mur, c'est un pas de côté qui se défait tout seul
   const tourne = Math.atan2(Math.sin(footYaw - capVu), Math.cos(footYaw - capVu)); capVu = footYaw;
   if (g) {
@@ -240,11 +240,11 @@ function filmer(dt: number): void {
     const bas = Math.min(1, M.z / 6), r = (portrait ? 11.5 : 9) * (0.72 + 0.28 * bas), a = derriere(s.cap, r);
     oeil.set(-Math.cos(a) * r, 2 + 1.6 * bas, Math.sin(a) * r); vise.set(0, 2 + 1.4 * bas, 0); vite = 4; tient = 1.4;
   } else {
-    // posé : en paysage, la fiche vient en haut à droite ; le personnage passe de l'autre côté
+    // posé : en paysage, la fiche vient en haut à droite ; le personnage passe de l'autre côté, la vue glissée en parallèle
     // au sol, il reprend le dos dès qu'il y a la place : le contournement gardé de la voile le montrait de côté
     const r = portrait ? 5.6 : 5; if (contour && !dansArc(M.x - Math.cos(M.h) * r, M.y - Math.sin(M.h) * r, 1, 1)) contour = 0;
     const a = derriere(M.h, r); av.set(Math.cos(a), 0, -Math.sin(a)); co.set(-av.z, 0, av.x);
-    oeil.copy(av).multiplyScalar(-r); oeil.y = 2.1; vise.set(0, portrait ? -0.1 : 0.9, 0); if (!portrait) vise.addScaledVector(co, 1.4); vite = 2.6;
+    aSol = true; cote = portrait ? 0 : 1.2; oeil.copy(av).multiplyScalar(-r).addScaledVector(co, cote); oeil.y = 2.1; vise.copy(co).multiplyScalar(cote); vise.y = portrait ? -0.1 : 0.9; vite = 3;
   }
   if (!camPrete) {
     // la prise en main part de la dernière image du jeu : la caméra ordinaire, évitée par le mur, vient de reculer de 2 m d'un coup
@@ -252,7 +252,14 @@ function filmer(dt: number): void {
     if (suite) { suite = false; dOeil.copy(oeil); dVise.copy(vise); }
   }
   suivi.lerp(corps, 1 - Math.exp(-9 * dt)); av.copy(suivi).sub(corps); const l = av.length(); if (l > tient) suivi.copy(corps).addScaledVector(av, tient / l);
-  const k = 1 - Math.exp(-vite * dt); dOeil.lerp(oeil, k); dVise.lerp(vise, k);
+  const k = 1 - Math.exp(-vite * dt);
+  if (aSol) {
+    // le regard tourne d'un seul côté jusqu'à son dos, par le plus court, et le reste suit cet angle : en ligne droite d'une vue à l'autre,
+    // l'œil passait par lui et la direction allait et venait
+    av.copy(dVise).sub(dOeil); let a = Math.atan2(-av.z, av.x), r = Math.hypot(av.x, av.z);
+    const bx = vise.x - oeil.x, bz = vise.z - oeil.z, but = Math.atan2(-bz, bx); a += Math.atan2(Math.sin(but - a), Math.cos(but - a)) * k; r += (Math.hypot(bx, bz) - r) * k;
+    co.set(Math.sin(a) * cote, vise.y, Math.cos(a) * cote); dVise.lerp(co, k); dOeil.set(dVise.x - Math.cos(a) * r, dOeil.y + (oeil.y - dOeil.y) * k, dVise.z + Math.sin(a) * r);
+  } else { dOeil.lerp(oeil, k); dVise.lerp(vise, k); }
   camera.position.copy(suivi).add(dOeil);
   // jamais dans la pierre : l'œil est poussé dehors, du côté où est le corps
   if (s && s.etape !== 'elan') {

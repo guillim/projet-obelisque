@@ -9,7 +9,7 @@ Owner, 31 Dec: on foot at the foot of the Arc, climb it as in a climbing video g
 3. **Top.** Free walk on the terrace. The parachute stand is always there: S'ÉQUIPER (1 s). Stairs (as in the real one) bring back to the foot: DESCENDRE, a short fade. Never trapped up there.
 4. **Jump.** Parachute on, within 3 m of an edge: SAUTER, three steps of run-up and the leap.
 5. **Fall**, about 4 s. OUVRIR: a big button, and any tap outside the stick opens too (a reaction game). The score is the height at that instant: the lower the better.
-6. **Canopy**, steered with the stick, soft landing. He stays where he lands (owner, T1293), gathers the canopy into the bag (1.2 s) and is free at once. **Card**: height in metres to 0.1, medal, record, climb time, top right; no button, closed by a touch or after 6 s. No way back up: a new jump needs a new climb.
+6. **Canopy**, steered with the stick, soft landing. He stays where he lands (owner, T1293; `escalader()` is closed while `arcTient()`, or the crossing arms a way back down), gathers the canopy into the bag (1.2 s) and is free at once. **Card**: height in metres to 0.1, medal, record, climb time, top right; no button, closed by a touch or after 6 s. No way back up: a new jump needs a new climb.
 
 ## Climb rule
 
@@ -79,6 +79,7 @@ Metres, radians, seconds. **Two height references:** in `VueArc`, heights (`main
 
 - `client/test/arc.test.ts` with the robots of `arc-robot.ts`: hands and feet within 8 cm of the mesh of the pack, climbs, falls, limbs without a jump between frames, jumps from the four sides, 30/60/120 images, no allocation, record.
 - `client/test/arc-vue.test.ts` (no browser, the real rule under a fake page): the whole loop by the buttons, record stored and read back, too late and never opened, four families of exits at nine moments, 40 random games, landings on four faces (place, heading, view, card); hidden page (T1292): one resume per climb, what stops with it (field, camera, sounds, button), the word shown.
+- `client/test/arc-pas.test.ts` (T1293, real path `jeu/pas.ts` + `escalade.ts` + Arc): once free, same place 2 s without stick, walks at the first step, after every kind of exit; view ends behind him, one way, never turns by itself.
 - `client/test/arc-serveur.test.ts`: the real server, height and step, every gesture between the ground and the wall.
 - `test/arc-dessin.test.ts` (no browser): hands within 3 cm of reachable holds, out-of-reach targets, a gesture cut by another at 120 Hz, remote steps, lines at the shoulders, calls, no allocation.
 - `test/arc-sons.test.ts` (no browser): wind, heartbeat, loops made once and stopped.

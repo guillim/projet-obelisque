@@ -12728,13 +12728,16 @@ Foule debout, relais vers la silhouette (50 → 56 m, cinq personnes d'un groupe
 
 ## T1293 : posé, il reste là, range sa voile et repart
 
-Propriétaire (version en ligne) : « ramené au début du point d'escalade » après le saut. Mesure avant correction, 200 sauts (4 faces, 5 sticks, 5 ouvertures, 2 vues) : position 0,000 m, cap 0°, mais la vue sautait de 0 à 180° au QUITTER (`sortie()` laissait `footYaw` à sa valeur de la terrasse) ; c'est sans doute ce qu'il a vu, sans preuve. Après : position 0,000 m, cap 0°, vue à 16° au plus de la dernière image (le décalage de cadrage en paysage).
+Propriétaire (version en ligne) : « ramené au début du point d'escalade » après le saut. Cause principale, trouvée par l'essai au navigateur : le franchissement d'obstacles (`shared/escalade.ts`) tournait pendant que l'Arc tenait le joueur. La hauteur de l'Arc, lue comme un toit, appelait `lacher()`, qui armait un retour au sol vers le départ de la montée ; l'Arc réécrivant la place à chaque pas, il se jouait une fois libre (18 m en 2 s, stick ignoré). Le premier diagnostic (la vue seule, `footYaw`) était insuffisant : les 200 sauts simulés ne passaient pas par `jeu/pas.ts` ni `escalade.ts`.
 
 - Étapes : `pose` finit le geste d'arrivée, `range` (1,2 s) ramasse la voile dans le sac, puis `sortir()` et la fiche. Étapes `note` et bouton QUITTER retirés. Record gardé dès le toucher du sol.
 - Fiche en haut à droite, sans bouton : un toucher, 6 s, voiture, carte, saut de plus de 3 m ou nouvelle escalade la ferment.
 - Caméra posée : elle reprend le dos du sauteur quand la place le permet (le contournement de la voile pouvait rester jusqu'à 1,3 rad).
 - Les autres joueurs : rien de neuf sur le réseau, ils voient un marcheur pendant le rangement (comme pendant la note).
 - Aucun navigateur : le geste, la toile et la place de la fiche ne sont pas vus à l'écran.
+- Règle : `jeu/escalade.ts`, `escalader()` ne fait rien et oublie tout tant que `arcTient()`. Client seul, rien à redéployer. `test/arc-pas.test.ts` passe par `pas.ts`, `escalade.ts` et l'Arc : atterrissages, LÂCHER, DESCENDRE, saut interrompu, voiture, téléportation, chute.
+- La voile passait devant l'œil (61 % de l'écran au rangement, jusqu'à 4,8 m derrière lui) : suspentes molles avant la bascule, 2,2 m au plus, 6 % (calcul, caméra de 5 m, 60°, 2,16). Élévateurs et suspentes rentrent dans le sac avant de s'éteindre.
+- Vue posée : l'angle tourne d'un seul côté jusqu'au dos du sauteur, la fiche laisse place par une glissade parallèle (1,2 m en paysage) ; à la sortie la vue du jeu garde la même direction (avant : 15° de rotation).
 - Relecture de T1292, même `sortie()` : `suite` remise à zéro, `wPrev` suit un corps déplacé d'un coup, et à la seconde page cachée la bulle d'aide dit « Saut interrompu : remonte pour ressauter » (6 s). Essais gardant aussi `finSonArc()` et `camPrete = false` au retour ; chaque remise retirée seule fait rougir un essai.
 ## T1316 : bousculer quelqu'un me ralentit et me déséquilibre (1er janvier)
 

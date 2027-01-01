@@ -99,6 +99,43 @@ describe('T1282 : sac, voile, prises', () => {
       vider();
     }
   });
+  it('posé, la voile reste près de lui : jamais devant l’œil, du toucher à la fin du rangement, aux trois arrivées (T1293)', () => {
+    for (const [arrive, ge, duree] of [[0, ARC_POSE, 0.8], [1, ARC_ROULE, 1.3], [2, ARC_BOULE, 4]]) {
+      const a = creerVueArc(), q = { x: 0, y: 0, h: 0, phase: 0, speed: 0, lift: 0, arc: a } as Pose; let t = 0, recul = 0; T += 5;
+      let couvre = 0; const oeil = new THREE.PerspectiveCamera(60, 2.16, 0.5, 1600), v = new THREE.Vector3(); oeil.position.set(-5, 2.1, 0); oeil.lookAt(0, 0.9, 0); oeil.updateMatrixWorld();
+      const image = (g: number, k: number): void => {
+        a.geste = g; a.k = k; a.t = t; a.arrive = arrive; t += 1 / 60; b.P.pose(1, q, T + t); ob.equiper(0, 1, a, true, 0, t); ob.maj(t);
+        const p = ob.mesures().corps.geometry.attributes.position.array as Float32Array, n = ob.mesures().corps.geometry.drawRange.count, ix = ob.mesures().corps.geometry.index!.array;
+        // l'avant est +x : la vue du sol est à 5 m derrière lui, à 2,1 m de haut (jeu/arc-vue.ts) ; à moins de 2,5 m derrière, rien ne passe à moins de 2,5 m de l'œil
+        for (let i = 0; i < n; i++) { const o = ix[i] * 3; if (p[o] || p[o + 1] || p[o + 2]) recul = Math.max(recul, -p[o]); }
+        // et ce que la toile couvre de l'écran, vu de là, pendant qu'elle se range
+        if (g === ARC_RANGE) { let x0 = 1, x1 = -1, y0 = 1, y1 = -1; for (let i = 0; i < n; i++) { const o = ix[i] * 3; if (!p[o] && !p[o + 1] && !p[o + 2]) continue; v.set(p[o], p[o + 1], p[o + 2]).project(oeil); x0 = Math.min(x0, Math.max(-1, v.x)); x1 = Math.max(x1, Math.min(1, v.x)); y0 = Math.min(y0, Math.max(-1, v.y)); y1 = Math.max(y1, Math.min(1, v.y)); } couvre = Math.max(couvre, Math.max(0, x1 - x0) * Math.max(0, y1 - y0) / 4); }
+      };
+      for (let i = 0; i <= duree * 60; i++) image(ge, i / (duree * 60));
+      for (let i = 0; i <= 72; i++) image(ARC_RANGE, i / 72);
+      expect(recul, `arrivée ${arrive} : la toile à ${recul.toFixed(2)} m derrière lui`).toBeLessThan(2.5);
+      expect(couvre, `arrivée ${arrive} : la toile couvre ${(couvre * 100).toFixed(0)} % de l’écran au rangement`).toBeLessThan(0.2);
+      vider();
+    }
+  });
+  it('les quatre élévateurs rentrent dans le sac avec la toile : leur longueur tombe à zéro avant qu’ils s’éteignent (T1293)', () => {
+    const a = creerVueArc(), q = { x: 0, y: 0, h: 0, phase: 0, speed: 0, lift: 0, arc: a } as Pose; let t = 0; T += 5;
+    const longueurs = (g: number, k: number): number[] | null => {
+      a.geste = g; a.k = k; a.t = t; a.arrive = 0; t += 1 / 120; b.P.pose(1, q, T + t); ob.equiper(0, 1, a, true, 0, t); ob.maj(t);
+      return ob.mesures().elevateurs();
+    };
+    for (let i = 0; i < 96; i++) longueurs(ARC_POSE, i / 96);
+    let avant = longueurs(ARC_POSE, 1)!, pire = 0;
+    expect(Math.min(...avant)).toBeGreaterThan(0.2);
+    for (let i = 0; i <= 144; i++) {
+      const l = longueurs(ARC_RANGE, i / 144);
+      // éteints : ils n'avaient plus de longueur à l'image d'avant
+      if (!l) { pire = Math.max(pire, ...avant); avant = [0, 0, 0, 0]; continue; }
+      pire = Math.max(pire, ...l.map((v, e) => avant[e] - v)); avant = l;
+    }
+    expect(pire, `${(pire * 100).toFixed(1)} cm d’un coup`).toBeLessThan(0.05);
+    vider();
+  });
   it('rien de créé par image : pose, sac, voile et tas de toile', () => {
     const a = creerVueArc(), q = { x: 0, y: 0, h: 0, phase: 0, speed: 0, lift: H, arc: a } as Pose, gestes = [ARC_TIENT, ARC_MAIN, ARC_CHUTE, ARC_OUVRE, ARC_VOILE, ARC_POSE, ARC_BOULE, ARC_RANGE]; let n = 0; tenir(a); T += 5;
     const o = reguliers(() => { n++; a.geste = gestes[(n >> 4) % gestes.length]; a.k = (n & 15) / 15; a.arrive = (n >> 7) % 3; a.t = n / 60; b.P.pose(0, q, T + n / 60); ob.equiper(0, 0, a, true, 0, n / 60); ob.maj(n / 60); ob.viser(n & 7, n / 60); }, 336, 1500);

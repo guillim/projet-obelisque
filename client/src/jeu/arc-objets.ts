@@ -151,7 +151,7 @@ export interface ObjetsArc {
   /** Une fois par image, après les `equiper`. */
   maj(t: number): void;
   /** Tests : bouts des suspentes au corps et à la voile, appels et triangles en cours. */
-  mesures(): { epaules: Float32Array; triangles: number; appels: number; corps: THREE.Mesh; prises: THREE.Mesh; halo: THREE.Mesh };
+  mesures(): { epaules: Float32Array; elevateurs(): number[] | null; triangles: number; appels: number; corps: THREE.Mesh; prises: THREE.Mesh; halo: THREE.Mesh };
 }
 
 /** Un seul exemplaire, à l'identité : un maillage simple et lisse ferait lier un programme de plus au chargement, le décor n'en a qu'en instances. */
@@ -226,6 +226,8 @@ export function creerObjetsArc(scene: THREE.Scene, people: Pick<People, 'os'>): 
     const g = gonflee(a), d = M[m].debut, nh = HAUTS.length; vif[m] = 1; tt = a.t; vire = a.geste === ARC_VOILE ? Math.max(-1, Math.min(1, a.vire)) : 0; sA = affalee(a);
     // le paquet part vers le haut au bout de ses fils, s'étale, puis prend l'air
     sR = 0.12 + 0.88 * sstep(0, 0.45, g); sS = (0.07 + 0.93 * sstep(0.28, 1, g)) * (1 - 0.3 * sA); sC = 0.22 + 0.78 * sstep(0.2, 0.75, g); sG = sstep(0.4, 1, g) * (1 - 0.85 * sA); froisse = sstep(0, 0.2, g) * (1 - sstep(0.55, 1, g)) + 0.5 * sA * (1 - sA);
+    // T1293 : posée, ses suspentes mollissent avant qu'elle bascule ; le tas reste à ses pieds, loin de l'œil qui le suit
+    const mou = sstep(0, 0.6, sA); sR *= 1 - 0.65 * mou; sC *= 1 - 0.5 * mou;
     const ro = 0.36 * vire + 0.02 * Math.sin(tt * 1.7), ta = -0.05 + 1.5 * sA; cR = Math.cos(ro); siR = Math.sin(ro); cP = Math.cos(ta); siP = Math.sin(ta);
     for (let c = 0; c < VOILE.caissons; c++) for (let e = 0; e < 3; e++) {
       const o = d + (c * 3 + e) * NC, u = (c + e / 2) / VOILE.caissons * 2 - 1, b = e === 1 ? 1 : 0;
@@ -242,6 +244,8 @@ export function creerObjetsArc(scene: THREE.Scene, people: Pick<People, 'os'>): 
     for (let e = 0; e < 4; e++) { const f = e & 1 ? -1 : 1, s = e < 2 ? 0 : 1, q = p * 12 + e * 3; ha.set(epaules[q], epaules[q + 1], epaules[q + 2]); bouts[e].copy(ha).addScaledVector(w, 0.34).addScaledVector(av, 0.05 * f).addScaledVector(dr, s ? -0.05 : 0.05); rs.copy(ha); fil(D + (NERVURES * 3 + e) * 6, rs, bouts[e], 0.014); }
     let o = D; for (let n = 0; n < NERVURES; n++) for (let r = 0; r < 3; r++, o += 6) { const u = n / VOILE.caissons * 2 - 1; point(v, u, RANGS[r], 0, 0); fil(o, bouts[(u > 0 ? 0 : 2) + (r ? 1 : 0)], v, 0.006); }
     o += 24; for (let s = 0; s < 2; s++) { const sg = s ? -1 : 1; rs.copy(mains[s]).addScaledVector(w, 0.09); for (let j = 0; j < 2; j++, o += 6) { point(v, sg * (j ? 0.92 : 0.55), 1, 0, 0); fil(o, rs, v, 0.006); } fil(D + (FILS - 2 + s) * 6, rs, mains[s], 0.02); }
+    // rangement : élévateurs, suspentes et poignées rentrent dans le sac, sans longueur quand ils s'éteignent
+    if (rm > 0) { const e = sstep(0.4, 0.82, a.k); for (let q = D; q < D + FILS * 6; q++) { const j = q * 3; met(q, pos[j] + (paquet.x - pos[j]) * e, pos[j + 1] + (paquet.y - pos[j + 1]) * e, pos[j + 2] + (paquet.z - pos[j + 2]) * e); } }
     normales(m + 1);
   };
   /** Le tas de toile : une coque plissée autour du corps, poussée par la tête, les pieds et les coudes ; elle retombe à plat quand `k` baisse. */
@@ -323,7 +327,7 @@ export function creerObjetsArc(scene: THREE.Scene, people: Pick<People, 'os'>): 
       let fin = -1; for (let q = 0; q < vif.length; q++) if (vif[q]) fin = q; corps.visible = fin >= 0; if (fin < 0) return;
       const nv = (M[fin].debut + M[fin].n) * 3; geo.setDrawRange(0, I[fin].debut + I[fin].n); for (let q = 0; q < 2; q++) { tranches[q].count = nv; A[q].needsUpdate = true; }
     },
-    mesures: () => ({ epaules, triangles: (corps.visible ? geo.drawRange.count / 3 : 0) + (pmesh.visible ? pg.drawRange.count / 3 : 0) + (halo.visible ? hi.length / 3 : 0), appels: +corps.visible + +pmesh.visible + +halo.visible, corps, prises: pmesh, halo }),
+    mesures: () => ({ epaules, elevateurs: (): number[] | null => vif[3] ? [0, 1, 2, 3].map(e => { const o = (M[3].debut + (NERVURES * 3 + e) * 6) * 3, d = [0, 1, 2].map(c => (pos[o + c] + pos[o + 3 + c] + pos[o + 6 + c] - pos[o + 9 + c] - pos[o + 12 + c] - pos[o + 15 + c]) / 3); return Math.hypot(d[0], d[1], d[2]); }) : null, triangles: (corps.visible ? geo.drawRange.count / 3 : 0) + (pmesh.visible ? pg.drawRange.count / 3 : 0) + (halo.visible ? hi.length / 3 : 0), appels: +corps.visible + +pmesh.visible + +halo.visible, corps, prises: pmesh, halo }),
   };
 }
 const RIEN = { geste: -1 } as VueArc;
