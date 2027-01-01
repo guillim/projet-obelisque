@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 19,
+  "version": 20,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -1301,7 +1301,7 @@
    "autos": true
   }
  },
- "sha256": "016d3e86e33cf411b024334222c1b7accc6a8edb077751a3524831b44c15b67e",
+ "sha256": "a1d222a9f75d87259048e414255051d8831514bb6ca80f0d4c508024b6525108",
  "pres": {
   "elysees-pres-micheblonde-v1.txt": "45b63b6f22f3b8505e92750e112dfbde172bfa9bd99c96980d6c30aa31e8aeb5",
   "elysees-pres-tisserand-v1.txt": "e91a8c02b85b410e5ae0140cc1c0fe71e81a2be585ef70ac3a0560e9bd1ac972",
