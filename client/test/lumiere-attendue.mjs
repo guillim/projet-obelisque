@@ -6,6 +6,13 @@ export const recu = (n, L, reflets) => [0, 1, 2].map(c => {
   const haut = (1 + n[1]) / 2, face = Math.max(0, n[0] * L.vers[0] + n[1] * L.vers[1] + n[2] * L.vers[2]);
   return (L.ciel[c] * haut + L.sol[c] * (1 - haut) + L.soleil[c] * face) / Math.PI + L.env * reflets[c];
 });
+/** La clarté d'un sommet mat vu dans la direction `vue` : ce qu'il reçoit du ciel et du sol perd tout ce que la matière renvoie (`part`) ; le soleil direct ne perd que la part de Fresnel au demi-angle
+ *  entre la vue et le soleil (F0 0,04), comme la matière physique de Three.js (B1712). */
+export function clarte(n, L, reflets, part, vue) {
+  const h = [0, 1, 2].map(k => vue[k] + L.vers[k]), vh = Math.max(0, vue.reduce((s, v, k) => s + v * h[k], 0) / (Math.hypot(...h) || 1)), fresnel = 0.04 + 0.96 * (1 - vh) ** 5;
+  const ombre = recu(n, { ...L, soleil: [0, 0, 0] }, reflets);
+  return recu(n, L, reflets).map((e, c) => ombre[c] * (1 - part) + (e - ombre[c]) * (1 - fresnel));
+}
 /** Part de la lumière qu'une matière non métallique renvoie sans la diffuser, à la rugosité `r`, vue sous le cosinus `nv` : la loi de reflet
  *  physique (GGX, Smith, Schlick, F0 0,04) sommée sur toutes les directions d'où vient la lumière. Vue par l'envers (B1087), la matière compte
  *  comme rasante. Vue rasante d'un vernis, presque tout vient d'un pinceau autour du miroir (l = v, f = π) : 96 × 96 directions régulières le
@@ -29,8 +36,8 @@ export function comparer(b, K, p, L, reflets, oui, gain) {
   const P = b.att.position.a, N = b.att.normal.a, uv = b.att.uv.a, oeil = [p.x + 3 * p.nx, 1.7, -p.y - 3 * p.ny]; let lus = 0, pire = 0, bas = 1, haut = 0;
   for (let i = 0; i < P.length / 3; i++) {
     const { rug, met } = texel(K, uv[2 * i], uv[2 * i + 1]); if (met || !oui(i)) continue; lus++;
-    const n = [N[3 * i], N[3 * i + 1], N[3 * i + 2]], d = [0, 1, 2].map(k => oeil[k] - P[3 * i + k]), nv = Math.max(0, d.reduce((s, v, k) => s + v * n[k], 0) / Math.hypot(...d)), part = renvoi(rug / 255, nv);
-    bas = Math.min(bas, part); haut = Math.max(haut, part); recu(n, L, reflets).forEach((e, c) => { pire = Math.max(pire, Math.abs(gain(i, c) / (e * (1 - part)) - 1)); });
+    const n = [N[3 * i], N[3 * i + 1], N[3 * i + 2]], d = [0, 1, 2].map(k => oeil[k] - P[3 * i + k]), vue = d.map(v => v / Math.hypot(...d)), nv = Math.max(0, vue.reduce((s, v, k) => s + v * n[k], 0)), part = renvoi(rug / 255, nv);
+    bas = Math.min(bas, part); haut = Math.max(haut, part); clarte(n, L, reflets, part, vue).forEach((e, c) => { pire = Math.max(pire, Math.abs(gain(i, c) / e - 1)); });
   }
   return { lus, pire, voile: [0, 1, 2].map(c => [L.env * reflets[c] * bas, L.env * reflets[c] * haut]) };
 }

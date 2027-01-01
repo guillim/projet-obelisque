@@ -1,0 +1,1488 @@
+{
+  "//": "Avenue de Wagram, de la place des Ternes à la place de l'Étoile (docs/details-wagram.md). Dernier morceau de la liaison Clichy – Étoile. `repere` : l'axe de l'avenue est l'axe y vers l'Arc (cap 270°), la porte l'origine, x > 0 à l'ouest (17e). Enfant de `ternes`, voisin d'`etoile` par une annexe.",
+  "rang": 71,
+  "paquet": {
+    "version": 1,
+    "constructeur": "wagram",
+    "releve": {
+      "bbox": [
+        2.2925,
+        48.8735,
+        2.3012,
+        48.8792
+      ],
+      "cadre": [
+        -2310.0,
+        -1940.0,
+        50.0,
+        600.0
+      ],
+      "opencities": true
+    },
+    "style": {
+      "genre": "rue",
+      "gorge": 18.0,
+      "hauteur": 20.0,
+      "maisons": true,
+      "repere": [
+        -2126.2,
+        476.0,
+        270.0
+      ],
+      "cadre": [
+        -62,
+        62,
+        -12,
+        358
+      ],
+      "etages_max": 7,
+      "barrieres_basses": true,
+      "main": [
+        "ecran",
+        "voile"
+      ],
+      "barriere": [
+        -17.2,
+        17.6
+      ],
+      "essences": {
+        "Celtis": [
+          [
+            0.86,
+            0.98,
+            0.62
+          ],
+          1.0,
+          1.0
+        ],
+        "Ulmus": [
+          [
+            0.84,
+            0.95,
+            0.6
+          ],
+          1.0,
+          1.05
+        ],
+        "Tilia": [
+          [
+            0.95,
+            1.05,
+            0.62
+          ],
+          1.0,
+          1.0
+        ]
+      },
+      "arbres_mini": 0.4,
+      "garees": true,
+      "sol": [
+        768,
+        1152
+      ],
+      "relief": 1.5,
+      "hauteurs": "mesurees",
+      "angles_arrondis": true,
+      "sans_mitoyens": true,
+      "portee": 125.0,
+      "clarte": 1.24,
+      "grain_route": [
+        0.06,
+        0.03
+      ],
+      "ombrage": [
+        0.5,
+        0.32,
+        4
+      ],
+      "pied": [
+        0.3,
+        1.8
+      ],
+      "ombre_chaude": [
+        0.13,
+        0.04,
+        -0.1
+      ],
+      "voisines_distinctes": "fronts",
+      "sans_axe": true,
+      "sans_verandas": 4.5,
+      "terrasses": 0,
+      "fronts_large": 20,
+      "blocs_volumes": 1,
+      "pas_sol": 4,
+      "pas": {
+        "position": 128,
+        "normal": 64,
+        "uv": 1024,
+        "color": 64
+      },
+      "mobilier_copies": [
+        "reverbere",
+        "potelet",
+        "borne",
+        "corbeille"
+      ],
+      "trottoir_enrobe": {
+        "ton": [
+          161,
+          167,
+          151
+        ],
+        "route": [
+          0.97,
+          1.01,
+          1.03
+        ],
+        "reprises": 40
+      },
+      "flancs": true,
+      "blocs_mobilier": 2,
+      "sans_bout": "o",
+      "rdc_sobre": "retours",
+      "cadres_rdc": true,
+      "variantes": true,
+      "fronts_par_immeuble": true,
+      "recente": {
+        "trame": 2.6,
+        "etage": 3.0,
+        "rdc": 3.6,
+        "verre": [
+          96,
+          110,
+          124
+        ],
+        "metal": [
+          70,
+          72,
+          76
+        ],
+        "panneau": [
+          214,
+          210,
+          200
+        ],
+        "bande": [
+          222,
+          218,
+          208
+        ],
+        "stores": 0.3
+      },
+      "arbres_releve": [
+        -46,
+        46,
+        3,
+        352
+      ],
+      "aire": [
+        [
+          -17.2,
+          -3,
+          17.6,
+          12
+        ],
+        [
+          -17.2,
+          9.6,
+          17.6,
+          159
+        ],
+        [
+          -17.4,
+          156.4,
+          16.9,
+          284
+        ],
+        [
+          -17.4,
+          281,
+          14.0,
+          311
+        ],
+        [
+          -17.4,
+          308,
+          16.9,
+          320
+        ],
+        [
+          -12.5,
+          317,
+          9.5,
+          342.5
+        ]
+      ],
+      "bordures_depuis": [
+        0,
+        70
+      ],
+      "bordures_aussi": [
+        [
+          -8,
+          60
+        ],
+        [
+          8,
+          60
+        ],
+        [
+          -8,
+          200
+        ],
+        [
+          8,
+          200
+        ],
+        [
+          -8,
+          300
+        ],
+        [
+          8,
+          300
+        ],
+        [
+          -8,
+          340
+        ],
+        [
+          8,
+          340
+        ]
+      ],
+      "debouches": [
+        [
+          17,
+          -9,
+          7
+        ],
+        [
+          -17,
+          -9,
+          1
+        ],
+        [
+          -17,
+          110,
+          122
+        ],
+        [
+          17,
+          157,
+          171
+        ],
+        [
+          17,
+          208,
+          223
+        ],
+        [
+          17,
+          271,
+          287
+        ],
+        [
+          -17,
+          260,
+          283
+        ],
+        [
+          -17,
+          308,
+          322
+        ],
+        [
+          17,
+          308,
+          322
+        ]
+      ],
+      "lignes": [
+        [
+          -4.6,
+          6,
+          150,
+          0.06,
+          3.0,
+          3.0
+        ],
+        [
+          4.6,
+          6,
+          150,
+          0.06,
+          3.0,
+          3.0
+        ],
+        [
+          -4.6,
+          170,
+          300,
+          0.06,
+          3.0,
+          3.0
+        ],
+        [
+          4.6,
+          170,
+          300,
+          0.06,
+          3.0,
+          3.0
+        ],
+        [
+          0.0,
+          6,
+          150,
+          0.05,
+          99,
+          0.1
+        ],
+        [
+          0.0,
+          170,
+          300,
+          0.05,
+          99,
+          0.1
+        ]
+      ],
+      "terre_plein": {
+        "demi": 1,
+        "voie_plus": [],
+        "voie_moins": [],
+        "enrobe": [
+          [
+            -60,
+            -10.4,
+            -12,
+            360
+          ],
+          [
+            10.4,
+            60,
+            -12,
+            360
+          ]
+        ],
+        "terre": [],
+        "jardins": [],
+        "voies": [],
+        "garees": [
+          [
+            -9.2,
+            28,
+            82,
+            -1
+          ],
+          [
+            -9.2,
+            124,
+            152,
+            -1
+          ],
+          [
+            -9.2,
+            170,
+            196,
+            -1
+          ],
+          [
+            -9.2,
+            232,
+            256,
+            -1
+          ],
+          [
+            9.0,
+            16,
+            60,
+            1
+          ],
+          [
+            9.0,
+            66,
+            146,
+            1
+          ],
+          [
+            9.0,
+            176,
+            204,
+            1
+          ],
+          [
+            9.0,
+            226,
+            268,
+            1
+          ],
+          [
+            8.6,
+            290,
+            303,
+            1
+          ],
+          [
+            -9.0,
+            286,
+            302,
+            -1
+          ]
+        ]
+      },
+      "parc": {
+        "x": -999,
+        "massifs": [],
+        "grilles": [],
+        "portails": [],
+        "fourres": [],
+        "services": []
+      },
+      "verrieres": [],
+      "volumes": [],
+      "sans_batis": [
+        [
+          16.3,
+          234
+        ],
+        [
+          16.3,
+          186
+        ],
+        [
+          16.4,
+          204
+        ],
+        [
+          16.3,
+          258
+        ],
+        [
+          16,
+          265
+        ],
+        [
+          16,
+          293
+        ],
+        [
+          16,
+          304
+        ],
+        [
+          13.5,
+          9.7
+        ],
+        [
+          12.5,
+          339
+        ],
+        [
+          12.5,
+          347
+        ]
+      ],
+      "vagues": [
+        18.25,
+        -1,
+        69.2,
+        100.6,
+        4.5,
+        23.4
+      ],
+      "ceramic": [
+        -17.7,
+        1,
+        88.75,
+        97.85
+      ],
+      "recents": [
+        [
+          30,
+          110
+        ],
+        [
+          -25,
+          140
+        ],
+        [
+          -25,
+          160
+        ]
+      ],
+      "boutiques": {
+        "wa-hippo": {
+          "metier": "brasserie",
+          "rang": "E",
+          "c": [
+            120,
+            28,
+            30
+          ],
+          "nom": "HIPPOPOTAMOS",
+          "store": [
+            184,
+            34,
+            34
+          ],
+          "terrasse": [
+            0.8
+          ]
+        },
+        "wa-tel": {
+          "metier": "telephones",
+          "rang": "T",
+          "c": [
+            30,
+            40,
+            60
+          ]
+        },
+        "wa-moustaches": {
+          "metier": "animaux",
+          "rang": "E",
+          "c": [
+            26,
+            24,
+            26
+          ],
+          "nom": "MOUSTACHES"
+        },
+        "wa-jld": {
+          "metier": "coiffure",
+          "rang": "E",
+          "c": [
+            30,
+            28,
+            30
+          ],
+          "nom": "JEAN LOUIS DAVIT"
+        },
+        "wa-valise": {
+          "metier": "bottines",
+          "rang": "T",
+          "c": [
+            34,
+            34,
+            40
+          ],
+          "nom": "SAMSOUNITE"
+        },
+        "wa-literie": {
+          "metier": "meubles",
+          "rang": "T",
+          "c": [
+            238,
+            236,
+            230
+          ],
+          "nom": "LITERIE STORE"
+        },
+        "wa-paradis": {
+          "metier": "brasserie",
+          "rang": "E",
+          "c": [
+            40,
+            70,
+            44
+          ],
+          "nom": "LE PARADIS DU BRUIT",
+          "store": [
+            176,
+            84,
+            92
+          ],
+          "terrasse": [
+            0.8
+          ]
+        },
+        "wa-sport": {
+          "metier": "motos",
+          "rang": "E",
+          "c": [
+            38,
+            50,
+            84
+          ],
+          "nom": "DÉCATHLAN",
+          "lettres": [
+            236,
+            236,
+            240
+          ]
+        },
+        "wa-sport2": {
+          "metier": "homme",
+          "rang": "E",
+          "c": [
+            38,
+            50,
+            84
+          ]
+        },
+        "wa-regards": {
+          "metier": "optique",
+          "rang": "E",
+          "c": [
+            28,
+            28,
+            30
+          ],
+          "nom": "BEST REGARDS"
+        },
+        "wa-cesar": {
+          "metier": "brasserie",
+          "rang": "E",
+          "c": [
+            26,
+            24,
+            26
+          ],
+          "nom": "CÉSAR",
+          "genre": "plume",
+          "store": [
+            30,
+            28,
+            30
+          ],
+          "terrasse": [
+            0.8
+          ]
+        },
+        "wa-coif": {
+          "metier": "coiffure",
+          "rang": "T",
+          "c": [
+            34,
+            34,
+            38
+          ],
+          "nom": "MOD'S HARE"
+        },
+        "wa-pharmacie": {
+          "metier": "beaute",
+          "rang": "T",
+          "c": [
+            30,
+            96,
+            66
+          ],
+          "nom": "PHARMACIE DE L'ARC"
+        },
+        "wa-azur": {
+          "metier": "grill",
+          "rang": "T",
+          "c": [
+            210,
+            190,
+            150
+          ],
+          "nom": "TERRE D'AZUR"
+        },
+        "wa-civette": {
+          "metier": "bazar",
+          "rang": "T",
+          "c": [
+            96,
+            104,
+            112
+          ],
+          "nom": "LA CIVETTE WAGRAM"
+        },
+        "wa-vin": {
+          "metier": "cave",
+          "rang": "T",
+          "c": [
+            120,
+            26,
+            34
+          ],
+          "nom": "VINICOLAS"
+        },
+        "wa-leila": {
+          "metier": "brasserie",
+          "rang": "T",
+          "c": [
+            60,
+            90,
+            40
+          ],
+          "nom": "LEÏLA",
+          "store": [
+            120,
+            160,
+            52
+          ],
+          "terrasse": [
+            0.8
+          ]
+        },
+        "wa-flamme": {
+          "metier": "brasserie",
+          "rang": "E",
+          "c": [
+            70,
+            30,
+            28
+          ],
+          "nom": "LA FLAMME",
+          "store": [
+            70,
+            30,
+            28
+          ],
+          "terrasse": [
+            0.8
+          ]
+        },
+        "wa-etoile": {
+          "metier": "brasserie",
+          "rang": "E",
+          "c": [
+            24,
+            60,
+            46
+          ],
+          "nom": "L'ÉTOILE 1903",
+          "genre": "plume",
+          "store": [
+            28,
+            84,
+            62
+          ],
+          "terrasse": [
+            0.8
+          ]
+        },
+        "wa-acuitis": {
+          "metier": "optique",
+          "rang": "E",
+          "c": [
+            26,
+            34,
+            44
+          ],
+          "nom": "ACUITISSE"
+        },
+        "wa-place": {
+          "metier": "brasserie",
+          "rang": "E",
+          "c": [
+            200,
+            150,
+            50
+          ],
+          "nom": "THE PLACE TO...",
+          "store": [
+            60,
+            96,
+            54
+          ],
+          "terrasse": [
+            0.8
+          ]
+        },
+        "wa-glace": {
+          "metier": "the",
+          "rang": "T",
+          "c": [
+            110,
+            28,
+            44
+          ],
+          "nom": "HÄAGEN-DASS"
+        },
+        "wa-petit": {
+          "metier": "brasserie",
+          "rang": "E",
+          "c": [
+            110,
+            40,
+            34
+          ],
+          "nom": "LE PETIT WAGRAM",
+          "genre": "plume",
+          "store": [
+            140,
+            44,
+            38
+          ],
+          "terrasse": [
+            0.8
+          ]
+        },
+        "wa-chaussures": {
+          "metier": "chaussures",
+          "rang": "T",
+          "c": [
+            40,
+            34,
+            32
+          ],
+          "nom": "FINSBERRY"
+        },
+        "wa-scarpa": {
+          "metier": "chaussures",
+          "rang": "T",
+          "c": [
+            60,
+            40,
+            30
+          ],
+          "nom": "LA SCARPA"
+        },
+        "wa-xxl": {
+          "metier": "meubles",
+          "rang": "E",
+          "c": [
+            40,
+            36,
+            84
+          ],
+          "nom": "MAISON XXL"
+        },
+        "wa-hotel": {
+          "metier": "hotel",
+          "rang": "E",
+          "c": [
+            36,
+            40,
+            46
+          ],
+          "nom": "RENAISSENCE"
+        },
+        "wa-uniklo": {
+          "metier": "mode",
+          "rang": "E",
+          "c": [
+            176,
+            30,
+            34
+          ],
+          "nom": "UNIKLO"
+        },
+        "wa-quatorze": {
+          "metier": "chaussures",
+          "rang": "T",
+          "c": [
+            44,
+            40,
+            38
+          ],
+          "nom": "QUATORZE"
+        },
+        "wa-monde": {
+          "metier": "meubles",
+          "rang": "E",
+          "c": [
+            60,
+            56,
+            52
+          ],
+          "nom": "MAISONS DU RONDE"
+        },
+        "wa-darti": {
+          "metier": "cuisine",
+          "rang": "T",
+          "c": [
+            176,
+            30,
+            34
+          ],
+          "nom": "DARTI CUISINE"
+        },
+        "wa-thai": {
+          "metier": "brasserie",
+          "rang": "T",
+          "c": [
+            184,
+            34,
+            34
+          ],
+          "nom": "THAÏ SIAM",
+          "store": [
+            184,
+            34,
+            34
+          ],
+          "terrasse": [
+            0.8
+          ]
+        },
+        "wa-starbocks": {
+          "metier": "cafe",
+          "rang": "E",
+          "c": [
+            28,
+            84,
+            62
+          ],
+          "nom": "STARBOCKS"
+        },
+        "wa-plaza": {
+          "metier": "hotel",
+          "rang": "T",
+          "c": [
+            50,
+            50,
+            54
+          ],
+          "nom": "HÔTEL PLAZA ÉTOILE"
+        },
+        "wa-general": {
+          "metier": "brasserie",
+          "rang": "E",
+          "c": [
+            184,
+            34,
+            34
+          ],
+          "nom": "LE GÉNÉRAL",
+          "store": [
+            206,
+            40,
+            36
+          ],
+          "terrasse": [
+            0.8
+          ]
+        },
+        "wa-tacos": {
+          "metier": "grill",
+          "rang": "T",
+          "c": [
+            34,
+            30,
+            30
+          ],
+          "nom": "O'TOCOS"
+        },
+        "wa-heure": {
+          "metier": "bijoux",
+          "rang": "T",
+          "c": [
+            40,
+            40,
+            60
+          ],
+          "nom": "L'HEURE D'ÉCRIRE"
+        },
+        "wa-donard": {
+          "metier": "grill",
+          "rang": "E",
+          "c": [
+            30,
+            54,
+            40
+          ],
+          "nom": "MCDONARD'S"
+        },
+        "wa-monte": {
+          "metier": "brasserie",
+          "rang": "E",
+          "c": [
+            28,
+            26,
+            30
+          ],
+          "nom": "MONTE CARLO",
+          "genre": "plume",
+          "store": [
+            30,
+            28,
+            30
+          ],
+          "terrasse": [
+            0.8
+          ]
+        },
+        "wa-burger": {
+          "metier": "grill",
+          "rang": "E",
+          "c": [
+            120,
+            60,
+            34
+          ],
+          "nom": "BURGER KINQ"
+        }
+      },
+      "commerces": [
+        [
+          -1,
+          1.5,
+          24,
+          "wa-hippo"
+        ],
+        [
+          -1,
+          27.5,
+          33,
+          "wa-tel"
+        ],
+        [
+          -1,
+          36.5,
+          46,
+          "wa-moustaches"
+        ],
+        [
+          -1,
+          46.2,
+          53,
+          "wa-jld"
+        ],
+        [
+          -1,
+          64,
+          70,
+          "wa-valise"
+        ],
+        [
+          -1,
+          71.5,
+          77,
+          "wa-literie"
+        ],
+        [
+          -1,
+          99.5,
+          108.5,
+          "wa-paradis"
+        ],
+        [
+          -1,
+          122.5,
+          131,
+          "wa-sport"
+        ],
+        [
+          -1,
+          132,
+          141,
+          "wa-sport2"
+        ],
+        [
+          -1,
+          190.5,
+          198.5,
+          "wa-regards"
+        ],
+        [
+          -1,
+          213.8,
+          221.5,
+          "wa-cesar"
+        ],
+        [
+          -1,
+          221.8,
+          226.8,
+          "wa-coif"
+        ],
+        [
+          -1,
+          228,
+          233,
+          "wa-pharmacie"
+        ],
+        [
+          -1,
+          235.2,
+          239.8,
+          "wa-azur"
+        ],
+        [
+          -1,
+          241,
+          245,
+          "wa-civette"
+        ],
+        [
+          -1,
+          246.5,
+          251.5,
+          "wa-vin"
+        ],
+        [
+          -1,
+          254,
+          260,
+          "wa-leila"
+        ],
+        [
+          -1,
+          283,
+          291.5,
+          "wa-flamme"
+        ],
+        [
+          -1,
+          293,
+          307,
+          "wa-etoile"
+        ],
+        [
+          1,
+          8,
+          15.8,
+          "wa-acuitis"
+        ],
+        [
+          1,
+          25,
+          37,
+          "wa-place"
+        ],
+        [
+          1,
+          40,
+          45,
+          "wa-glace"
+        ],
+        [
+          1,
+          45.4,
+          52.4,
+          "wa-petit"
+        ],
+        [
+          1,
+          53.4,
+          59,
+          "wa-chaussures"
+        ],
+        [
+          1,
+          62,
+          67.5,
+          "wa-scarpa"
+        ],
+        [
+          1,
+          71.5,
+          87,
+          "wa-xxl"
+        ],
+        [
+          1,
+          89,
+          98,
+          "wa-hotel"
+        ],
+        [
+          1,
+          112,
+          124,
+          "wa-uniklo"
+        ],
+        [
+          1,
+          128.5,
+          134.5,
+          "wa-quatorze"
+        ],
+        [
+          1,
+          144,
+          157,
+          "wa-monde"
+        ],
+        [
+          1,
+          170,
+          177,
+          "wa-darti"
+        ],
+        [
+          1,
+          182,
+          190.4,
+          "wa-thai"
+        ],
+        [
+          1,
+          192.5,
+          198.5,
+          "wa-starbocks"
+        ],
+        [
+          1,
+          201,
+          207.5,
+          "wa-plaza"
+        ],
+        [
+          1,
+          223,
+          238.4,
+          "wa-general"
+        ],
+        [
+          1,
+          243,
+          248.5,
+          "wa-tacos"
+        ],
+        [
+          1,
+          250,
+          255,
+          "wa-heure"
+        ],
+        [
+          1,
+          261,
+          270,
+          "wa-donard"
+        ],
+        [
+          1,
+          287,
+          300.5,
+          "wa-monte"
+        ],
+        [
+          1,
+          301.8,
+          307.6,
+          "wa-burger"
+        ]
+      ],
+      "repli": {
+        "nom": "ternes",
+        "zone": [
+          -60,
+          -4,
+          60,
+          150
+        ],
+        "sol": [
+          -18,
+          -7,
+          18,
+          110
+        ],
+        "pixels": 700,
+        "yeux": [
+          8,
+          300,
+          8
+        ],
+        "fondre": {
+          "z-mur-ombre": "z-mur-dos"
+        },
+        "fond_reel": true,
+        "sans_arbres": true,
+        "atlas_ici": true,
+        "large": 18
+      },
+      "fronts_au_voisin": [
+        [
+          -2206.2,
+          477.5,
+          -2046.1999999999998,
+          557.5
+        ]
+      ]
+    },
+    "annexes": [
+      {
+        "voisin": "etoile",
+        "version": 1,
+        "portee": 400,
+        "oter": [
+          [
+            [
+              -2200,
+              100
+            ],
+            [
+              -2142.7,
+              100
+            ],
+            [
+              -2142.7,
+              156.3
+            ],
+            [
+              -2200,
+              156.3
+            ]
+          ],
+          [
+            [
+              -2108.0,
+              100
+            ],
+            [
+              -2040,
+              100
+            ],
+            [
+              -2040,
+              156.3
+            ],
+            [
+              -2108.0,
+              156.3
+            ]
+          ]
+        ],
+        "coupe": {
+          "large": 60,
+          "large_murs": 60,
+          "depuis": -5,
+          "murs": 0,
+          "long": 60,
+          "marge": 0
+        },
+        "zone": [
+          -130,
+          -20,
+          130,
+          330
+        ],
+        "sol": [
+          -60,
+          -5,
+          60,
+          120
+        ],
+        "pixels": 700,
+        "yeux": [
+          4,
+          300,
+          24
+        ],
+        "demi": true,
+        "atlas_ici": true,
+        "barriere": [
+          -11.0,
+          11.0,
+          3.75
+        ]
+      }
+    ]
+  },
+  "catalogue": {
+    "octetsMax": 2097152,
+    "fermeture": "barriere",
+    "porte": -2,
+    "proto": 29,
+    "x": -2126.2,
+    "y": 476.0,
+    "nx": 0,
+    "ny": -1,
+    "carte": {
+      "noms": [
+        [
+          "Avenue de Wagram",
+          -2126,
+          300
+        ]
+      ]
+    },
+    "voile": [
+      {
+        "recul": 120,
+        "noms": [
+          "t163-peinture",
+          "t244-traces",
+          "ombres-mobilier",
+          "bordure",
+          "eau-bassin",
+          "t111-quai",
+          "t38-seine"
+        ]
+      },
+      {
+        "recul": 200,
+        "noms": [
+          "t64-mosaique",
+          "t64-cabines",
+          "t64-porte",
+          "noel-porte-cabine",
+          "d5-balpierre",
+          "d5-balustres",
+          "d5-drapeaux",
+          "ouv-lisses",
+          "moto-bequille"
+        ]
+      }
+    ],
+    "ecran": {
+      "haut": 17,
+      "baies": [
+        [
+          2.2,
+          5.0
+        ]
+      ]
+    },
+    "parent": "ternes",
+    "remplace": [
+      "arc-loin",
+      "zone-ternes-loin-wagram-sol",
+      "zone-ternes-loin-wagram-volumes",
+      "zone-ternes-loin-wagram-mur",
+      "zone-ternes-loin-wagram-mur-dos",
+      "zone-ternes-loin-wagram-feuilles"
+    ],
+    "aire": [
+      [
+        -2126.4,
+        471.5,
+        17.4,
+        7.5
+      ],
+      [
+        -2126.4,
+        391.7,
+        17.4,
+        74.7
+      ],
+      [
+        -2125.95,
+        255.8,
+        17.15,
+        63.8
+      ],
+      [
+        -2124.5,
+        180.0,
+        15.7,
+        15.0
+      ],
+      [
+        -2125.95,
+        162.0,
+        17.15,
+        6.0
+      ],
+      [
+        -2124.7,
+        146.25,
+        11.0,
+        12.75
+      ]
+    ],
+    "liens": [
+      {
+        "avec": "etoile",
+        "x": -2124.7,
+        "y": 137.0,
+        "nx": 0.0,
+        "ny": 1.0
+      }
+    ],
+    "repli": [
+      "repli-sol",
+      "repli-volumes",
+      "repli-mur",
+      "repli-mur-dos"
+    ]
+  }
+}

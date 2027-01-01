@@ -76,7 +76,7 @@ export interface LumiereDedans { couleurs: Float32Array; voile: [number, number,
 /** Lumière des sommets de la salle `m` : ce que la matière éclairée du jeu multiplierait à son atlas. Le masque du métier (`l` × `h`, vert : rugosité,
  *  bleu : métal) dit où est le laiton ; la matière mate ne dépend que de la normale, calculée une fois. `oeil` : voir OEIL. */
 export function* lumiereDedans(m: MailleZone, masque: { l: number; h: number; data: ArrayLike<number> }, ciel: CielBas, L: Lumiere, M: Metal, oeil: V3): Generator<void, LumiereDedans, void> {
-  const p = m.att.position.a, no = m.att.normal.a, uv = m.att.uv.a, n = p.length / 3, sortie = new Float32Array(3 * n), mats = new Map<string, { diffus: V3; rebond: V3; un: number }>(), vus = new Map<string, V3>(), voile: [number, number, number] = [0, 0, 0]; const aires = new Float32Array(n), ix = m.idx; let metaux = 0, mates = 0;
+  const p = m.att.position.a, no = m.att.normal.a, uv = m.att.uv.a, n = p.length / 3, sortie = new Float32Array(3 * n), mats = new Map<string, { diffus: V3; soleil: number; rebond: V3; un: number }>(), vus = new Map<string, V3>(), voile: [number, number, number] = [0, 0, 0]; const aires = new Float32Array(n), ix = m.idx; let metaux = 0, mates = 0;
   // le voile, le même partout, se moyenne sur ce que l'œil voit : chaque triangle tourné vers lui, selon la place qu'il prend dans la vue
   for (let i = 0; i + 2 < ix.length; i += 3) {
     if (i % 1536 === 1533) yield;
@@ -94,10 +94,13 @@ export function* lumiereDedans(m: MailleZone, masque: { l: number; h: number; da
       const e = flouCiel(ciel, N, 1), s = 0.5 + 0.5 * N[1], k = Math.max(0, N[0] * L.vers[0] + N[1] * L.vers[1] + N[2] * L.vers[2]), [fx, fy] = partReflet(rug, Math.round(nvm * 8) / 8);
       const un = 0.04 * fx + fy, ems = 1 - fx - fy, mo = 0.04 + 0.96 * 0.047619, multi = un * mo / (1 - ems * mo) * ems;   // F0 0,04 et rebonds, comme la matière physique
       const recu = [0, 1, 2].map(c => (L.sol[c] * (1 - s) + L.ciel[c] * s) / Math.PI + e[c] * L.env);
-      mats.set(cle + pas, mat = { diffus: recu.map((v, c) => v * (1 - un - multi) + L.soleil[c] * k / Math.PI) as unknown as V3, rebond: recu.map(v => v * multi) as unknown as V3, un }); yield;
+      mats.set(cle + pas, mat = { diffus: recu.map(v => v * (1 - un - multi)) as unknown as V3, soleil: k / Math.PI, rebond: recu.map(v => v * multi) as unknown as V3, un }); yield;
     }
+    // le soleil direct : la matière éclairée lui ôte la seule part de Fresnel au demi-angle (F0 0,04), pas tout ce qu'elle renvoie (B1712) ; elle dépend de l'œil, sommet par sommet
+    const vh = Math.sqrt(Math.max(0, (1 + vers[0] * L.vers[0] + vers[1] * L.vers[1] + vers[2] * L.vers[2]) / 2)), direct = mat.soleil * (0.96 - 0.96 * (1 - vh) ** 5);
+    const diffus = [0, 1, 2].map(c => mat.diffus[c] + L.soleil[c] * direct);
     if (met < 0.02) {
-      sortie.set(mat.diffus, 3 * i);
+      sortie.set(diffus, 3 * i);
       // la direction vue : le miroir de l'œil, ramené vers la normale à mesure que la matière est rugueuse ; à normale retournée (B1087) elle change beaucoup d'un point à l'autre
       const q = rug ** 4, d = 2 * (N[0] * vers[0] + N[1] * vers[1] + N[2] * vers[2]), r = unite((d * N[0] - vers[0]) * (1 - q) + N[0] * q, (d * N[1] - vers[1]) * (1 - q) + N[1] * q, (d * N[2] - vers[2]) * (1 - q) + N[2] * q);
       const ou = Math.round(rug * 16) + ',' + r.map(v => Math.round(v * 5)).join(); let vu = vus.get(ou); if (!vu) { vus.set(ou, vu = flouCiel(ciel, r, rug)); if (vus.size % 16 === 0) yield; }
@@ -107,7 +110,7 @@ export function* lumiereDedans(m: MailleZone, masque: { l: number; h: number; da
     const [a, b, c] = unite(N[0], N[1] + M.levee * met, N[2]), v = unite(oeil[0] - p[3 * i], oeil[1] - p[3 * i + 1], oeil[2] - p[3 * i + 2]), nv = Math.max(0.05, a * v[0] + b * v[1] + c * v[2]);
     const r = unite(2 * nv * a - v[0], 2 * nv * b - v[1], 2 * nv * c - v[2]), e = flouCiel(ciel, r, rug), nl = Math.max(0, a * L.vers[0] + b * L.vers[1] + c * L.vers[2]);
     const H = unite(v[0] + L.vers[0], v[1] + L.vers[1], v[2] + L.vers[2]), nh = Math.max(0, a * H[0] + b * H[1] + c * H[2]), al = rug * rug, q = nh * nh * (al * al - 1) + 1, vis = 0.5 / Math.max(1e-4, 2 * nl * nv * (1 - al) + (nl + nv) * al);
-    for (let k = 0; k < 3; k++) sortie[3 * i + k] = mat.diffus[k] * (1 - met) + met * (e[k] * L.env * (1 + M.reflet * met) + L.soleil[k] * nl * vis * al * al / (Math.PI * q * q));
+    for (let k = 0; k < 3; k++) sortie[3 * i + k] = diffus[k] * (1 - met) + met * (e[k] * L.env * (1 + M.reflet * met) + L.soleil[k] * nl * vis * al * al / (Math.PI * q * q));
     if (++metaux % 24 === 0) yield;
   }
   return { couleurs: sortie, voile: voile.map(v => v / (mates || 1)) as [number, number, number] };

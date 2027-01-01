@@ -1,0 +1,13 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {"nom": "Grilles du parc Monceau, côté ouest", "x": -1601, "y": 1008, "rang": 1, "etat": "fait", "traits": ["muret et grille basse à piques le long de 250 m de boulevard", "haie et massifs hauts derrière la grille", "double rang de platanes sur terre battue"], "sources": ["docs/details-courcelles.md", "OpenStreetMap (étiquettes du relevé)"], "piece": "tools/lieux/commun/courcelles.py grille"},
+  {"osm": "n3670563992", "nom": "Métropolitain, station Monceau", "x": -1748, "y": 892, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": ["docs/details-courcelles.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "point du relevé au milieu de la chaussée, à l’opposé de la vraie entrée : celle-ci est dessinée par `monceau`"},
+  {"osm": "n11144474532", "nom": "Frédéric Chopin", "x": -1670, "y": 917, "rang": 3, "etat": "pas visible", "traits": [], "sources": ["docs/details-courcelles.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "dans le parc, derrière la grille et les massifs ; on n’y entre pas"},
+  {"osm": "n6421666286", "nom": "Hôtel Henri Menier", "x": -1692, "y": 827, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": ["docs/details-courcelles.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "rue Alfred-de-Vigny, à 60 m : dans l’enfilade de la rue rien ne le détache des immeubles voisins (photo du 8 septembre 2025)"},
+  {"osm": "n5251467424", "nom": "Organisation Mondiale de la Santé Animale", "x": -1656, "y": 1123, "rang": 3, "etat": "pas visible", "traits": [], "sources": ["docs/details-courcelles.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "rue de Prony, à 76 m, derrière les immeubles du boulevard"},
+  {"osm": "n4511012834", "nom": "Alfred de Musset", "x": -1582, "y": 910, "rang": 3, "etat": "pas visible", "traits": [], "sources": ["docs/details-courcelles.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "au fond du parc, derrière les massifs, à 84 m"},
+  {"osm": "w68828954", "nom": "Maison de Loo", "x": -1428, "y": 700, "rang": 3, "etat": "pas visible", "traits": [], "sources": ["docs/details-courcelles.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "rue de Courcelles, à 333 m, cachée par l’enfilade des immeubles"},
+  {"osm": "n4086285039", "nom": "Ambassade d'Arabie Saoudite", "x": -1782, "y": 787, "rang": 3, "etat": "pas visible", "traits": [], "sources": ["docs/details-courcelles.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "à 17 m, derrière les immeubles du boulevard"}
+ ]
+}

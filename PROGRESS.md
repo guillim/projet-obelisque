@@ -12479,6 +12479,18 @@ Résultat, chiffres et limites : `docs/lieux/devantures-hd.md`, « Les boutiques
 - Premier paquet 2 596 octets au-dessus de la v21, alors que l'outil le disait plus léger que le lieu sans photo : la clé `octets_en_moins` (4 408).
 - Outil : 47 s pour refaire le lieu.
 - Non faits : temps d'image, essais de rendu autres que la mesure de l'échange, iPhone.
+
+## T1297 à T1299 : du parc Monceau à l'Étoile (31 décembre)
+
+Résultat, coûts et limites : `docs/lieux/courcelles.md`, `ternes.md`, `wagram.md`. Ici, ce qui a été essayé.
+
+- **Sens du lien** : la normale de `catalogue.liens` entre dans le lieu qui porte le lien. À l'envers, l'annexe coupait l'avenue au lieu de la place.
+- **Annexe `wagram-etoile`** : 4,54 Mio de textures avec l'atlas du voisin recopié, plafond de 4. D'où `atlas_ici` : l'atlas du lieu, déjà en mémoire, a la même disposition.
+- **Annexe `etoile-wagram`** : avec feuillages et volumes, `etoile` passait son plafond de triangles ; murs et sol seulement.
+- **Hôtel de Günsburg** : à cheval sur la porte, dessiné des deux côtés, il laissait des bouts de fenêtres en l'air. Un seul lieu le dessine, `etoile`.
+- **Boîtes d'aire** : le cercle du joueur doit tenir entier dans une boîte. Deux boîtes qui se touchent à peine font un mur invisible ; elles se recouvrent d'un mètre au moins.
+- **Cathédrale Saint-Alexandre-Nevsky** : posée d'abord d'après la photo seule, 5 m à côté de l'axe de la rue, à moitié cachée. Recalée sur les flèches d'OpenStreetMap.
+- **Fusion** : `etoile` était devenu v13 avec la terrasse de l'Arc (T1283) ; la coupe est refaite sur ce paquet, en v14. `t620` lit `etoile` sans annexe : le fond de l'avenue de Wagram n'est ôté qu'avec elle.
 ## T1285 : l'Arc après relecture (31 décembre)
 
 Résultat et chiffres : `docs/lieux/moteur.md`, « Around a monument » ; règle du serveur : `docs/domaines/jeu/arc.md`, « Seen by the others ».
@@ -12972,6 +12984,14 @@ Résultat, chiffres et endroits à regarder : sections T1341 de `docs/lieux/geor
 - Essais : quatre nouveaux (`t1318.test.ts`, `t1260-allure.test.ts`), rouges sans la correction. Aucun seuil existant changé.
 - Pas lancé : essais de rendu, vitest entier. Pas vérifié sur iPhone.
 
+## T1351 : les causes qui faisaient refuser un lieu entier
+
+- `t758` (poids de référence) : fausse alerte. Le témoin était compressé par Node, le paquet par Python (2 à 3 % d'écart, déjà en ligne). Témoin compressé par Python, borne de 1 % inchangée, cas rouge (2 % de bruit en plus).
+- `t556` (côtés de vitrine chez les voisins) : vrai défaut. `vues_voisines.py` ôte des `repli-<rue>` et `loin-<rue>` d'un voisin les triangles de vitrine que les photos ont ôtés de la rue, s'il reste une face sur leur ligne. En ligne, au prochain rebâti : `rondpoint` et `elysees` en perdent quelques-uns.
+- `t282` (plats de porte) : vrai défaut, `simple_pres.preparer_auto` prenait le premier mobilier venu. En ligne, `malesherbes` l'a encore (8 boutiques) : il se corrige à son prochain rebâti des photos.
+- `t854` contre `t995` : le bout `fayette/voisin` dans une vue que `fayette` efface ne se voit dans aucun état ; `t854` l'admet (et lui seul), la protection de la place (`garnier/voisin`) est inchangée.
+- `TRACE_AUTO` non monté : aucun paquet en ligne ne change ici.
+
 ## T1370 : tableaux communs du pigeon et du saut de l'Arc (1er janv.)
 
 - Épreuves `pigeon-1` (points, le plus grand devant) et `arc-1` (hauteur d'ouverture, **la plus basse devant** : c'est le score du saut, pas « le plus haut »), dernières d'`IDS`, dans `RECENTES`. Le numéro de l'identifiant monte quand la règle change le résultat d'une relecture.
@@ -12984,6 +13004,7 @@ Résultat, chiffres et endroits à regarder : sections T1341 de `docs/lieux/geor
 - Postgres 16 local jetable : `LEADERBOARD_PG=<adresse> npx vitest run test/leaderboard.test.mjs` (2 passés ; 1 rouge avec `ORDRE` réduit à `secondes`) ; `leaderboard` 21, `t727` 13, `stats` 10, chacun sur une base vide. Hors dépôt : ancien `basePostgres` (origin/main) contre le neuf sur 900 lignes de 9 épreuves d'avant (ex æquo, annulées, empreintes vides) : `charger`, 63 `meilleur` et la table après `elaguer` identiques ; serveur construit, envoi HTTP des deux jeux, arrêt, relance : records présents.
 - Relecture de `550a7f64a`, sept points confirmés (cinq essais rouges avant correction) : une seule écriture par film (graine à zéro devant, `=` ôté, répétition coupée), exposant accepté, relecture après pseudo, doublon et quota, hors bornes ni carte ni envoi (`entre`, `jeu/envois.ts`), pire envoi compté en pas (40 000 au plus) au lieu de l'horloge, essais du sens du tri (4 mutants rouges : `meilleurs`, `elaguer`, file, retour de `noter`). Arc : 4,07 m, le plus bas possible, confirmé. Restent : un film modifié exprès passe encore ; adresse inconnue sans cadence (déjà avant).
 - Les essais Postgres, d’abord dans leur propre fichier, faisaient échouer la garde de la base (SQL de schéma, import de `pg`) : déplacés dans `leaderboard.test.mjs`, qu’elle admet, sans SQL de structure ; garde non modifiée.
+
 ## T1350 : `pres_auto.py … --rue` plus rapide (1er janvier)
 
 Marche à suivre et temps : `docs/lieux/devantures-hd.md` (« Une rue entière », « Une nouvelle rue : temps »). Aucune borne ni essai changé.
@@ -13030,3 +13051,12 @@ Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `d
 - **Clic fantôme** : confirmé au doigt dans Chromium (page d'essai, appui de 0, 120 et 350 ms), pas à la souris : le clic du lever atteignait le menu ouvert par le bouton. `avaler()` le retient pour tous les jeux ; revérifié, le second toucher atteint bien le menu.
 - **Témoins** : 11 essais échouent sur le code d'avant ; les autres essais neufs (visite en ligne, ce qui part, FERMER, sortie de l'aire) gardent un comportement qui marchait. 76 fichiers vitest verts (983 essais, 6 déjà sautés). Vu dans le jeu, Chromium sous Linux : carte du tour à 667 × 375 et 844 × 390.
 - Pas lancé : essais de rendu, `test/stade.mjs`, vitest entier, temps d'image. Pas vérifié sur iPhone.
+
+## T1352 : moins de boutiques refusées par la pose automatique
+
+- Clarté (B1712) : le moteur n'ôtait rien au soleil direct d'une salle, l'essai lui ôtait tout ce que la matière renvoie. Les deux ôtent la seule part de Fresnel au demi-angle, comme Three (`pres-lumiere.ts`, `lumiere-attendue.mjs`).
+- Mur (B1686) : `t995` lit `boutsCaches` du moteur au lieu de n'accepter que `<lieu>/voisin`. Un bout d'une rue fermée ou d'une autre boutique reste un mur (cas rouge). Planche de 6 vues (rue de la Pépinière) : aucun mur visible.
+- Retour du mur : l'outil pose des joues de bout jusqu'à la pierre d'à côté là où le retour de la devanture simple ne l'atteint pas (`joues`). `b1108` inchangé.
+- Rejoué à blanc dans une copie jetable, 93 boutiques écartées sur 112, 48 passent : clarté 15 sur 21, retour du mur 12 sur 25, mur 13 sur 23, garniture 4 sur 6, autres 4 sur 18. Les gains ne sont pas tous démontrés dus à T1352 (pas de rejeu témoin sans la correction). Aucune boutique livrée.
+- Reste : étoile de soleil (0 sur 8, et plusieurs boutiques y arrivent après leur premier refus), plancher de triangles des façades de 6 à 12 m (bureaux), `b1108` entre deux devantures en saillie ou à une baie ouverte au pied, mobilier du lieu dans la salle (6), clarté 0,023 à 0,039 (6, cause non cherchée).
+- Pas lancé : `regression`, vitest entier. Pas vérifié sur iPhone.

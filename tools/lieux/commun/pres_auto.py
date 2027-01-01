@@ -83,8 +83,8 @@ def _relever(nom):
         boutiques.Devanture.boutique = origine
         if open(chemin, encoding='utf-8').read() != texte: fiches.ecrire(chemin, texte)      # un constructeur remet sa fiche en page
     if not vues: raise SystemExit('%s : aucune devanture simple relevée' % nom)
-    for k, v in releve(nom).items() if os.path.exists(fichier(nom)) else ():           # `retraits` les écrit au bâti : relever à blanc ne les perd pas
-        if k in vues and (v['a'], v['b']) == (vues[k]['a'], vues[k]['b']): vues[k].update({x: v[x] for x in ('retrait', 'ecartee') if x in v and (x == 'retrait' or v['commerce'] == vues[k]['commerce'])})
+    for k, v in releve(nom).items() if os.path.exists(fichier(nom)) else ():           # `retraits` et `joues` les écrivent au bâti : relever à blanc ne les perd pas
+        if k in vues and (v['a'], v['b']) == (vues[k]['a'], vues[k]['b']): vues[k].update({x: v[x] for x in ('retrait', 'joues', 'ecartee') if x in v and (x != 'ecartee' or v['commerce'] == vues[k]['commerce'])})
     noter(nom, vues); return vues
 def noter(nom, vues): fiches.ecrire(fichier(nom), '{\n' + ',\n'.join(' %s: %s' % (json.dumps(k), json.dumps(v, ensure_ascii=False)) for k, v in vues.items()) + '\n}\n')
 
@@ -228,6 +228,44 @@ def retraits(nom):
     for c, g in G.items():
         if g != [BORDS, BORDS]: vues[c]['retrait'] = g; print('%s : cloisons à %.2f et %.2f m de ses bouts, devant la vitrine d\'un voisin' % (c, *g))
     noter(nom, vues)
+def couvre(T, d, z):
+    """Un des triangles `T` (…, (profondeur, hauteur)) passe-t-il par (`d`, `z`) ?"""
+    a, u, v = T[:, 0], T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]; D = u[:, 0] * v[:, 1] - v[:, 0] * u[:, 1]; q = np.array((d, z)) - a; ok = np.abs(D) > 1e-9
+    i = (q[ok, 0] * v[ok, 1] - v[ok, 0] * q[ok, 1]) / D[ok]; j = (u[ok, 0] * q[ok, 1] - q[ok, 0] * u[ok, 1]) / D[ok]
+    return bool(((i >= -1e-4) & (j >= -1e-4) & (i + j <= 1.0001)).any())
+def hauteurs_ouvertes(pierre, bout, L):
+    """[[bout (0 : début), z0, z1, profondeur]] où aucun retour n'atteint la pierre d'à côté, mesurée 3 cm après le bout comme le fait `b1108`.
+    `pierre`, `bout` : triangles en (le long depuis le début, devant, hauteur), du lieu et de ses retours."""
+    sortie = []
+    for k, s in ((0, 0.0), (1, L)):
+        dehors = s + (0.03 if k else -0.03); P = pierre[(pierre[..., 0].min(1) <= dehors) & (pierre[..., 0].max(1) >= dehors)]
+        B = bout[(np.abs(bout[..., 0] - s) < 0.03).all(1)][..., 1:]; run = None
+        a, u, v = P[:, 0], P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]; D = u[:, 0] * v[:, 2] - v[:, 0] * u[:, 2]; ok = np.abs(D) > 1e-9; a, u, v, D = a[ok], u[ok], v[ok], D[ok]
+        for z in np.arange(SOL - 0.02, 3.25, 0.01):
+            qs, qz = dehors - a[:, 0], z - a[:, 2]; i = (qs * v[:, 2] - v[:, 0] * qz) / D; j = (u[:, 0] * qz - qs * u[:, 2]) / D
+            d = (a[:, 1] + i * u[:, 1] + j * v[:, 1])[(i >= -1e-4) & (j >= -1e-4) & (i + j <= 1.0001)]; d = d[d < 0.08]
+            d = float(d.max()) if len(d) else -1.0
+            if d < -0.3 or couvre(B, d + 0.002, z): run = None; continue
+            fond = round(d + 0.004, 3)
+            if run and abs(run[3] - fond) < 0.003: run[2] = round(float(z) + 0.01, 3); run[3] = max(run[3], fond)
+            else: run = [k, round(float(z) - 0.005, 3), round(float(z) + 0.01, 3), fond]; sortie.append(run)
+    return sortie
+def joues(nom):
+    """Ferme les bouts d'une boutique `auto` là où ses retours n'atteignent pas la pierre d'à côté : un soubassement voisin qui avance, un mur au-dessus du bandeau (B1108). Écrit `joues` dans `devantures.json`."""
+    import annexe as AN
+    vues = releve(nom); l = {p['cle'] for p in fiches.fiches()[nom]['paquet']['pres'] if p.get('auto')}; [v.pop('joues', None) for v in vues.values()]; R = pieces(nom, {c: v for c, v in vues.items() if c in l})
+    f = fiches.fiches()[nom]; ici = os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, f))
+    if not os.path.exists(ici): return      # comme `retraits` : sans paquet, rien à mesurer (il se bâtit après)
+    doc, b = AN.lire(ici)
+    mailles = [(m['nom'], *tableaux(m, b), m) for m in dessinees(doc) if not re.search('loin|repli|verre', m['nom'])]
+    for cle, r in R.items():
+        pierre, simple = [np.empty((0, 3, 3))], [np.empty((0, 3, 3))]
+        for n, A, I, m in mailles:
+            tete, bout = bouts(m, I); q = au_mur(A['position'][:, :3][np.concatenate([tete, *(i for k, i in bout if k != 'pres/' + cle)])], r)
+            q = q[(q[..., 0] > -1).any(1) & (q[..., 0] < r[3] + 1).any(1) & (np.abs(q[..., 1]) < 0.3).any(1)]; pierre.append(q)
+            if re.search('-boutiques-(ombre|soleil|relief)|-mobilier', n): simple.append(q)
+        if (g := hauteurs_ouvertes(np.concatenate(pierre), np.concatenate(simple), r[3])): vues[cle]['joues'] = g; print('%s : %d joue(s) de bout jusqu\'à la pierre d\'à côté' % (cle, len(g)))
+    noter(nom, vues)
 def oubliees(mailles, R, siens):
     """{maille: [clés]} : le décor de la devanture simple qui resterait debout dans une pièce, faute d'être dans `entiers`. `mailles` : [(nom, sommets, triangles gardés, [[clé, triangles]])]."""
     trouves = {}
@@ -302,9 +340,10 @@ def ouvrir_chez(nom, doc, b):
     n = sum(n for m in doc['mailles'] for _, n in m.get('coupes', [])) - avant; print('%s : %d triangles de murs cachés rangés pour les boutiques d\'un voisin (%s)' % (nom, n, ', '.join(neufs))); return doc, bytes(b), n
 def ouvrir_lieu(nom):
     """`ouvrir_chez` sur le paquet livré d'un lieu sans devantures HD (les autres le font dans `pres_paquets.construire`, avant leurs photos) ; monte sa version si elle est en ligne."""
-    import annexe as AN
+    import annexe as AN, vues_voisines
     fiche = fiches.fiches()[nom]; ici = os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, fiche)); doc, b, n = ouvrir_chez(nom, *AN.lire(ici))
-    if not n: return
+    doc, b, m = vues_voisines.oter(nom, doc, b)      # T1351
+    if not n + m: return
     AN.ecrire(doc, b, {}, ici); f = fiches.nom_paquet(nom, fiche)
     if fiches.change_en_ligne(f, open(ici, 'rb').read()):
         doc, b = AN.lire(ici); doc['version'] = fiche['paquet']['version'] = fiches.monter(nom); AN.ecrire(doc, b, {}, os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, fiche))); os.remove(ici)
@@ -484,6 +523,8 @@ def chassis(A, v):
         E.soubassement(A, a, b, Z, 'bois', av - 0.02 if av > 0.05 else av + 0.03, max(1, round((b - a) / 0.95)) if relief else 0, 'cadre', 'use'); E.cadre(A, a, b, Z, V, 'cadre', max(1, math.ceil((b - a) / 3.2)), d1=min(0.05, av + 0.02))
         if av <= 0.05: bout_de_pied(A, a, -1, Z, av + 0.03); bout_de_pied(A, b, 1, Z, av + 0.03)
     for x, g in ((i0, 1), (i1, -1)): A.joue(x, -0.09, av, SOL - 0.02, V + 0.006, 'bois', g, 0.9); A.pan(*sorted((x, x - g * 0.02)), SOL - 0.02, V + 0.006, -0.02, 'bois')      # une patte derrière la pile : son bord dessiné s'écarte de la joue de 1 à 3 mm (T1056)
+    L = math.dist(v['a'], v['b'])
+    for k, z0, z1, d in v.get('joues', ()): A.joue(L * k, -0.02, d, z0, z1, 'bois', -1 if k else 1, 0.9)
     if v['porte']:
         p0, p1 = v['porte']; mat = 'cadre' if v['pierre'] else 'bois'
         for a, b in ((p0 - 0.1, p0), (p1, p1 + 0.1)):
@@ -578,7 +619,7 @@ def batir(nom, livrees=None, voisins=True):
     if not l: raise SystemExit('%s : aucune boutique posée par l\'outil : `--poser` d\'abord' % nom)
     verifier(nom, l, True); noms = sorted({p['metier'] for p in l})
     for n in noms: fiches.verifier_versions(n)
-    retraits(nom); debut = time.time(); m = metiers(noms); milieu = time.time(); neuves = {p['cle'] for p in l if (not os.path.exists(paquet_de(nom, p)) if livrees is None else p['cle'] not in livrees)}
+    retraits(nom); joues(nom); debut = time.time(); m = metiers(noms); milieu = time.time(); neuves = {p['cle'] for p in l if (not os.path.exists(paquet_de(nom, p)) if livrees is None else p['cle'] not in livrees)}
     for p in list(l):
         if (vu := signature(nom, p)) and FAITS.get((nom, p['cle'])) == vu: continue
         try: PP.paquet(nom, p, None, m); FAITS[nom, p['cle']] = signature(nom, p)

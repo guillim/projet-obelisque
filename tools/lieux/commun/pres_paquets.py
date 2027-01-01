@@ -21,6 +21,7 @@ import avant_photos
 import fiches
 import pres_auto
 import simple_pres
+import vues_voisines
 import zones as Z
 from zones_outils import Maille
 
@@ -196,6 +197,7 @@ def construire(nom, paquets=True, refaire=(), accepter=False):
         m = {n: metier(n) for n in noms}; [paquet(nom, p, recettes, m) for p in l]
     f = fiches.nom_paquet(nom, fiche); ici = paquet_du_lieu(nom, fiche); doc, b = avant_photos.lire(nom, ici)      # T758 : toujours depuis le lieu d'avant ses photos (B1161)
     doc, b, _ = pres_auto.ouvrir_chez(nom, doc, b)      # B1477 : ses murs cachés qui traversent une boutique d'un voisin
+    doc, b, _ = vues_voisines.oter(nom, doc, b)         # T1351 : ses vues lointaines d'une rue dont les photos ont ôté des joues
     with tempfile.TemporaryDirectory() as d:
         coupe, neuf = (os.path.join(d, x) for x in ('coupe.txt', 'neuf.txt')); couper(nom, fiche, doc, b, coupe)
         if simple_pres.peindre(nom, fiche, coupe, ici, neuf, sum(m['tri'] for m in doc['mailles'])): octets = avant_photos.noter(nom, doc, b, neuf); print('%s : lieu d\'avant les photos gardé, %d octets' % (nom, octets))
@@ -203,6 +205,8 @@ def construire(nom, paquets=True, refaire=(), accepter=False):
     if fiches.change_en_ligne(f, open(ici, 'rb').read()):
         doc, b = AN.lire(ici); doc['version'] = fiche['paquet']['version'] = fiches.monter(nom); AN.ecrire(doc, b, {}, os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, fiche)), serre=AN.serree(fiche['paquet'].get('pres_coupe', {}))); enlever(f)
     fiches.empreinte(nom, fiche)
+    for n in vues_voisines.voisins_a_recouper(nom):
+        construire(n, paquets=False) if fiches.fiches()[n]['paquet'].get('pres') else pres_auto.ouvrir_lieu(n)
 
 
 if __name__ == '__main__': refaire_metier(sys.argv[2]) if sys.argv[1] == '--metier' else construire(sys.argv[1], '--coupe' not in sys.argv, [a.split('=', 1)[1] for a in sys.argv if a.startswith('--refaire-a-part=')], '--accepter-les-changements' in sys.argv)
