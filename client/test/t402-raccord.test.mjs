@@ -62,11 +62,13 @@ describe('T402 : le boulevard et la rue du Havre', () => {
     // chaque sommet lointain lit le point d'atlas que lit le même sommet dans le paquet de la gare, à 1 cm d'atlas près (l'arrondi du paquet en prend 0,6 ; un texel fait 2,2 cm)
     const cle = (m, i) => [0, 1, 2].map(j => Math.round(m.att.position.a[3 * i + j] * 50)).join(' '), uv = (m, i) => [m.att.uv.a[2 * i] * 23, m.att.uv.a[2 * i + 1] * 46], nb = m => m.att.position.a.length / 3;
     const vrais = new Map(), lit = (m, i, dv) => { const [u, v] = uv(m, i); return (vrais.get(cle(m, i)) ?? []).some(q => Math.abs(q[0] - u) < 0.01 && Math.abs(q[1] - v - dv) < 0.01); };
-    let tous = 0, bons = 0, decales = 0;
+    // T1312 : la rue du Havre est salie, pas encore sa copie chez le boulevard (B1731) : un pied de mur, et lui seul, y lit l'ancien ton quand le vrai lit la bande éclaboussée
+    const pied = (m, i) => m.att.position.a[3 * i + 1] < 1.4 && (vrais.get(cle(m, i)) ?? []).some(q => q[1] > 27.05 && q[1] < 28.45);
+    let tous = 0, bons = 0, decales = 0, pieds = 0;
     for (const m of H.paquet.mailles) if (mur(m) && !/^(loin|repli)-/.test(m.nom)) for (let i = 0; i < nb(m); i++) { const c = cle(m, i); if (!vrais.has(c)) vrais.set(c, []); vrais.get(c).push(uv(m, i)); }
-    for (const m of B.paquet.mailles) if (mur(m) && m.nom.startsWith('loin-havre-')) for (let i = 0; i < nb(m); i++) { tous++; bons += lit(m, i, 0); decales += lit(m, i, 1.5); }
-    expect(tous).toBeGreaterThan(3000); expect(bons).toBe(tous); expect(decales / tous).toBeLessThan(0.1);
-    // la bande éclaboussée (`MA.Z_PIED`, 27,1 à 28,4 m de l'atlas de 46 m, l'ancien ton 2) : seulement des pieds de mur, et aucun de la rue du Havre, dont l'atlas y a encore le ton
+    for (const m of B.paquet.mailles) if (mur(m) && m.nom.startsWith('loin-havre-')) for (let i = 0; i < nb(m); i++) { tous++; if (lit(m, i, 0)) bons++; else if (pied(m, i)) pieds++; decales += lit(m, i, 1.5); }
+    expect(tous).toBeGreaterThan(3000); expect(bons + pieds).toBe(tous); expect(pieds / tous).toBeLessThan(0.03); expect(decales / tous).toBeLessThan(0.1);
+    // la bande éclaboussée (`MA.Z_PIED`, 27,1 à 28,4 m de l'atlas de 46 m, l'ancien ton 2) : seulement des pieds de mur, et aucun de la copie de la rue du Havre, bâtie avant que celle-ci soit salie (B1731)
     const hauts = prefixe => { const r = []; for (const m of B.paquet.mailles) if (mur(m) && m.nom.startsWith(prefixe)) { const I = m.idx.a ?? m.idx; for (let i = 0; i < I.length; i += 3) { const c = [0, 1, 2].map(j => I[i + j]), v = c.map(q => m.att.uv.a[2 * q + 1] * 46); if (Math.max(...v) > 27.12 && Math.min(...v) < 28.38) r.push(Math.max(...c.map(q => m.att.position.a[3 * q + 1]))); } } return r; };
     expect(hauts('haussmann-').length).toBeGreaterThan(100); expect(hauts('loin-havre-')).toEqual([]);
     for (const y of hauts('loin-')) expect(y).toBeLessThan(1.4);

@@ -6,6 +6,8 @@ import { hypot } from '@shared/maths';
 import type { Ped } from '@shared/peds';
 import type { Pose } from '../people';
 import { A_COTE, PIED_A_TERRE } from '../personnages/selle';
+import { guidon, menerGuidon, montrerGuidons } from '../guidon';
+import { nowMs } from './etat';
 import { BEQUILLE, type Trottinettes } from './trottinettes';
 
 /** Monter, descendre, être arraché de sa selle (1/s) ; le pied qui se pose ou repart (1/s) ; le vélo lâché qui revient (1/s, et m/s). */
@@ -25,6 +27,7 @@ export interface VeloCaractere {
 export function creerVelo(): VeloCaractere {
   // s : part en selle ; pied : part du pied à terre ; lien : 1, le vélo suit son homme ; tient : part de la main sur le guidon du vélo poussé ; (x, y, h) : son homme ; (lx, ly, lh) : là où il l'a lâché
   let s = 0, pied = 0, lien = 1, tient = 1, phase = 0, x = NaN, y = 0, h = 0, lx = 0, ly = 0, lh = 0, v = 0, enSelle = false, pris = false, pose = false, vu = false, avant = false;
+  const dir = guidon();
   return {
     poser(q, p, velo) {
       vu = velo === EN_SELLE || velo === POUSSE; if (!vu) return;
@@ -34,7 +37,7 @@ export function creerVelo(): VeloCaractere {
       x = q.x; y = q.y; h = q.h;
       if (lien === 1) { lx = x; ly = y; lh = h; }
       const w = doux(s), k = doux(pied);
-      q.trottGenre = G_VELO; q.trott = w; q.trottPhase = phase; q.trottPied = k; q.trottRoulis = PIED_A_TERRE.couche * k; q.trottCote = (1 - w) * doux(tient);
+      montrerGuidons(nowMs); q.trottBraq = dir.a; q.trottGenre = G_VELO; q.trott = w; q.trottPhase = phase; q.trottPied = k; q.trottRoulis = PIED_A_TERRE.couche * k; q.trottCote = (1 - w) * doux(tient);
       q.speed *= 1 - w;
     },
     dessiner(m) {
@@ -44,6 +47,8 @@ export function creerVelo(): VeloCaractere {
     },
     suivre(dt) {
       avant = vu; if (!vu) return; vu = false;
+      // sa teinte tient lieu de rang : aucun vélo du parc n'a celui-là (trottinette.ts, `trotts`)
+      menerGuidon(dir, G_VELO, TEINTE, -1, x, y, h, v, enSelle, nowMs, dt);
       s = Math.max(0, Math.min(1, s + dt * (enSelle ? MONTE : pris ? -ARRACHE : -DESCEND)));
       pied = Math.max(0, Math.min(1, pied + dt * (pose ? PIED : -PIED)));
       if (pris) { const l = doux(lien); lx += (x - lx) * l; ly += (y - ly) * l; lh += tour(h - lh) * l; lien = 0; }

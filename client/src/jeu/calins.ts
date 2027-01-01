@@ -32,6 +32,7 @@ import { remotes } from './reseau';
 import { enChemin, garde, pasDe } from './escalade';
 import { MEME_H, memeNiveau } from '@shared/punch';
 import { placePossible, promote } from './foule';
+import { jeBouscule, toucher } from './bousculade';
 
 // --- Autres joueurs ---
 export interface RemoteVisual extends Range { slot: number; label: THREE.Sprite | null; x: number; y: number; phase: number; name: string; color: number; chute: VueChute; arc: LoinArc }
@@ -167,13 +168,16 @@ export function faceHug(id: number, h: number, x: number, y: number): number {
 export const DOUX = 0.05;
 // m : plus serrés que cela, je recule aussi de toute la correction ; acculé, il ne peut pas céder sa part, et en courant sur lui je le traversais
 const SERRE = 0.5;
+/** T1316 : on se touche sans se bousculer : mon ami à mes côtés, mon partenaire de câlin, la file où j'attends aussi ; et qui se bat contre
+ *  moi : en courant je leur échappe (T400), les heurter en partant ne me retient pas. */
+const entreNous = (i: number): boolean => (minds[i].fr > 0 && minds[i].fl === K_ME) || minds[i].bg?.cible === K_ME || hugWith.has(PEDK(i)) || (crepes.line.includes(crepes.n) && crepes.line.includes(i));
 export function sepFromPeople(): void {
   const mx = walker.x, my = walker.y;
   // T1222 : pendant l'étreinte je tiens ma place (stepHugs). Un tiers trop proche me repoussait, l'étreinte me ramenait, à chaque pas :
   // le couple tremblait. C'est au tiers de céder tout l'écart, un autre joueur le fait sur son téléphone.
-  const tenu = (posing.get(net.id) ?? 0) > nowMs ? hugPair.get(net.id) : undefined;
-  for (let i = 0; i < PED_N; i++) { const pd = peds[i]; if (!shown(i)) continue; const tiers = tenu !== undefined && tenu !== PEDK(i); const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = hypot(dx, dy); if (pd.down === 0 && Math.abs(pd.fly.alt - meBody.fly.alt) < 1 && memeNiveau(meBody, pd) && d < 0.8 && d > 0.01) { const px = pd.st.x, py = pd.st.y, o = Math.min(hugPush(PEDK(i), 0.8 - d, d), DOUX + (hypot(walker.vx, walker.vy) + hypot(pd.st.vx, pd.st.vy)) * DT) / d, c = crepes.passe >= 0 && (i === crepes.passe || i === VENDOR) && d > SERRE ? 0 : tiers ? 1 : 0.7, e = tiers ? 0 : d > SERRE ? 1 - c : 1; pd.st.x += dx * o * c; pd.st.y += dy * o * c; garde(pd, px, py); walker.x -= dx * o * e; walker.y -= dy * o * e; } }
-  for (const r of remotes) { const ry = r.fy + solDe(r); if (r.m !== 0 || (tenu !== undefined && tenu !== r.id) || Math.abs(ry - meBody.fly.alt) >= (walker.z ? 1.5 : 1) || (!walker.z && meBody.sur > 0 && Math.abs(ry - meBody.sur) > MEME_H)) continue; const dx = walker.x - r.x, dy = walker.y - r.y, d = hypot(dx, dy); if (d < 0.8 && d > 0.01) { const o = Math.min(hugPush(r.id, 0.8 - d, d), DOUX + (hypot(walker.vx, walker.vy) + hypot(r.vx ?? 0, r.vy ?? 0)) * DT) / d; walker.x += dx * o; walker.y += dy * o; } }
+  const tenu = (posing.get(net.id) ?? 0) > nowMs ? hugPair.get(net.id) : undefined, heurte = jeBouscule();
+  for (let i = 0; i < PED_N; i++) { const pd = peds[i]; if (!shown(i)) continue; const tiers = tenu !== undefined && tenu !== PEDK(i); const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = hypot(dx, dy); if (pd.down === 0 && Math.abs(pd.fly.alt - meBody.fly.alt) < 1 && memeNiveau(meBody, pd) && d < 0.8 && d > 0.01) { if (heurte && !entreNous(i)) toucher(dx, dy, pd.st.vx, pd.st.vy); const px = pd.st.x, py = pd.st.y, o = Math.min(hugPush(PEDK(i), 0.8 - d, d), DOUX + (hypot(walker.vx, walker.vy) + hypot(pd.st.vx, pd.st.vy)) * DT) / d, c = crepes.passe >= 0 && (i === crepes.passe || i === VENDOR) && d > SERRE ? 0 : tiers ? 1 : 0.7, e = tiers ? 0 : d > SERRE ? 1 - c : 1; pd.st.x += dx * o * c; pd.st.y += dy * o * c; garde(pd, px, py); walker.x -= dx * o * e; walker.y -= dy * o * e; } }
+  for (const r of remotes) { const ry = r.fy + solDe(r); if (r.m !== 0 || (tenu !== undefined && tenu !== r.id) || Math.abs(ry - meBody.fly.alt) >= (walker.z ? 1.5 : 1) || (!walker.z && meBody.sur > 0 && Math.abs(ry - meBody.sur) > MEME_H)) continue; const dx = walker.x - r.x, dy = walker.y - r.y, d = hypot(dx, dy); if (d < 0.8 && d > 0.01) { if (heurte && r.tilt <= 0.3 && !hugWith.has(r.id)) toucher(-dx, -dy, r.vx ?? 0, r.vy ?? 0); const o = Math.min(hugPush(r.id, 0.8 - d, d), DOUX + (hypot(walker.vx, walker.vy) + hypot(r.vx ?? 0, r.vy ?? 0)) * DT) / d; walker.x += dx * o; walker.y += dy * o; } }
   if (crepes.passe >= 0) collideStatics(walker);                                  // écarté par qui sort du camion : jusqu'à la paroi, pas dedans
   garde(meBody, mx, my);
 }

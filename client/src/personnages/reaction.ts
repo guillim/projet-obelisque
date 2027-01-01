@@ -175,6 +175,16 @@ export const reaction: FabriqueCouche = k => {
           // l'épaule du côté de la cause s'efface, la tête reste dans l'axe de la marche
           but[LACET] = g * 0.58; but[REGARD] = -g * 0.42; but[ROULIS] = g * 0.05;
           break;
+        case G.REAC_HEURT:
+          // l'épaule heurtée part en arrière, le buste plonge un peu, l'autre bras s'ouvre pour l'équilibre
+          dur.fill(24); but[LACET] = g * 0.7; but[REGARD] = -g * 0.4; but[ROULIS] = g * 0.26; but[TANGAGE] = T < 0.1 ? 0.06 : -0.24; but[EPAULES] = 0.12; but[BAS] = 0.03;
+          bras(t, s, m, DEVANT, 0.7); bras(t, s, 1 - m, ECART, 1);
+          break;
+        case G.REAC_TREBUCHE:
+          // arrêté net par l'épaule, puis le buste passe devant les pieds et se balance, bras écartés, le temps de rattraper ses appuis
+          dur.fill(20); but[LACET] = T < 0.14 ? g * 0.6 : g * 0.3 * Math.cos(T * 7); but[REGARD] = -but[LACET] * 0.6; but[TANGAGE] = T < 0.1 ? 0.1 : -0.5; but[ROULIS] = g * 0.36 * Math.cos(T * 7);
+          but[EPAULES] = 0.16; but[BAS] = 0.07; but[NUQUE] = 0.06; bras(t, s, m, T < 0.14 ? DEVANT : ECART, 1); bras(t, s, 1 - m, ECART, 1);
+          break;
         case G.REAC_BRAS_CROISES:
           dur.fill(12); but[TANGAGE] = 0.05; but[NUQUE] = 0.04; but[COTE] = g * 0.055; but[ROULIS] = -g * 0.04; but[BAS] = 0.012; but[REGARD] = borne(a, -0.6, 0.6); bras(t, s, m, CROISE_A, 1); bras(t, s, 1 - m, CROISE_B, 1);
           break;

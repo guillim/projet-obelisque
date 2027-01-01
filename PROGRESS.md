@@ -12535,6 +12535,18 @@ Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capu
 - **Temps d'image et scintillement** : douze vues, 24 paires, de − 1,4 à + 2,0 % ; variation d'un pixel de mur en avançant, sale / propre, de 0,89 à 1,06 sur huit vues.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
+## T1309 : boulevard de Courcelles, `monceau`, 14 intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py monceau --rue`, une commande, aucune retouche, outil non modifié : 14 façades posées sur 19, 49 min 52 s de machine (trois rues en même temps sur quatre cœurs), dont environ 31 min à essayer douze garnitures chez Repar Phone.
+
+- **Lieu v2 → v3** : 1 632 340 → 1 636 212 octets, 36 526 → 36 299 triangles, textures 20,132 Mio inchangées, photos de loin à 17,9 texels/m. 14 paquets, 315 156 octets, le plus lourd 34 340.
+- **Voisin** : `villiers` v3 → v4, deux triangles de sa vue lointaine de `monceau` rangés ; aucun sommet perdu, photos toujours à 12,9 texels/m, ses 24 paquets de boutique identiques à l'octet.
+- **Laissées de côté, 5** (vitrine peinte intacte) : 4 sans garniture (voyages, laverie, épicerie, fleurs), `morepar` pour la clarté (0,115, borne 0,02, même valeur aux douze garnitures : B1712).
+- **Vu** (navigateur logiciel : deux vues du boulevard, `moloretto` et `molenotte` de part et d'autre de l'échange, `monicolao`, `banque`, `mocave` et `moclub` des deux biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. La photo de loin est floue juste avant l'échange. Les 8 autres n'ont pas été regardées de près.
+- **B1727, pièce qui ne va pas avec l'enseigne** (même cause que B1718) : « Kaplan Retouches » (`mokapland`) est rangée sous le commerce `bazar` et reçoit jouets et ballons ; la garniture de couture existe. À traiter dans la PR dédiée.
+- **B1728, tableaux de fenêtres et de portes en plein soleil sur une façade à l'ombre** : au rez-de-chaussée, côté `monicolao`, le flanc de chaque baie sort crème vif. Déjà là avant la pose (les maillages des murs n'ont pas changé) ; cause non recherchée.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
 ## T1308 : rue de Maubeuge, `maubeuge2`, 24 intérieurs posés par l'outil (1er janvier)
 
 `pres_auto.py maubeuge2 --rue`, une commande, aucune retouche, outil non modifié : 24 façades posées sur 48, 58 min 28 s de machine (trois rues en même temps sur quatre cœurs), dont 38 min à essayer des garnitures de rechange.
@@ -12579,6 +12591,19 @@ Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capu
 - **Vu** (navigateur logiciel : deux vues de rue, `pistache` et `siphon` de part et d'autre de l'échange, `tamanoir` et `libellule` de biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. La photo de loin est nettement floue juste avant l'échange ; chez `siphon`, l'imposte de la porte, claire de loin, montre la pièce de près. Les 27 autres n'ont pas été regardées de près.
 - B1721 : pièce qui ne va pas avec l'enseigne, parce que l'outil suit le commerce de la fiche : `libellule` (« Sao Mai ») en bistrot à nappes vichy, vu à l'image ; `enigmes` (« You have Sixty Minutes ») en librairie, lu dans la fiche. À traiter dans la PR dédiée (commerce ou `SAUF`), pas au cas par cas.
 - B1722 : l'enseigne de `mistigri` porte le nom d'une vraie chaîne de coiffure, déjà avant la pose ; à renommer (`docs/lieux/enseignes.md`), ce qui rebâtit le lieu.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1312 : Rond-Point des Champs-Élysées (`rondpoint`), 5 intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py rondpoint --rue`, aucune retouche par boutique : 5 façades posées sur 20 (`candide`, `pharmacieest`, `audition`, `sakura`, `corolle`). 1 h 59 min de machine en cinq passes, dont quatre arrêtées par les défauts ci-dessous ; la dernière, sans erreur, 20 min 49 s. Elle repart des refus déjà notés dans `devantures.json`.
+
+- **Lieu v19 → v20** : 2 095 288 → 2 043 912 octets (plafond 2 097 152), 56 673 → 56 687 triangles, textures 21,245 Mio inchangées, photos de loin à 20,7 texels/m. 5 paquets, 135 176 octets, le plus lourd 31 908. Voisin recoupé : `champs` v15 → v16 (+100 octets). `elysees` : aucun fichier changé, ses 16 intérieurs restent.
+- **Laissées de côté, 15** (vitrine peinte intacte) : 8 retour du mur (`b1108` : `tablesquare`, `pharmacieouest`, `gucielli`, `corvelle`, `balustrade`, `ombeline`, `aurelle`, `sorel`), 2 clarté (`jacinthe`, `saphir` : 0,259 à toutes les garnitures, comme B1712), 2 garniture (`elegant`, `francmarche`), 2 mur (`glycines`, `tilleuls`), 1 cantine asiatique (`kiyomizu`).
+- **Défauts de l'outil corrigés** : (1) le lieu, déjà à 1 864 octets de son plafond, le passait une fois coupé, et `t743` accusait toutes les boutiques : `pres_coupe.serre`, sans perte, posé par l'outil au besoin ; (2) les photos pouvaient coûter plus de triangles qu'elles n'en ôtent (56 morceaux, +36) : elles cèdent alors comme pour les octets. Sans la clé `serre`, l'écriture est la même ; les autres lieux n'ont pas été rebâtis.
+- **Décor de `t743` complété** : `rondpoint` copie les arbres de la place, absents de la scène de l'essai, et tout le lieu était refusé. Les mêmes faux arbres que dans `zones-paquet.mjs` ; aucune assertion ni borne changée.
+- **Vu** (navigateur logiciel, les 5 boutiques, trois vues de rue, trois de ces poses comparées à la v19) : ni trou neuf, ni mur debout, ni vitrine superposée. `audition` vend des lunettes sous une enseigne d'audition (B1718).
+- B1743 : fentes claires au bout de deux devantures vertes sans enseigne, à gauche de `candide` et à droite de `sakura`, et bande claire sur la façade près de `candide` ; déjà là en v19.
+- B1744 : des haies cachent le bas des vitrines de `candide`, `corolle` et `sakura` vues de la chaussée ; déjà là en v19.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
 ## T1303 : avenue des Champs-Élysées, 16 intérieurs posés par l'outil (1er janvier)
@@ -12634,6 +12659,7 @@ Résultat, chiffres et endroits à regarder : sections T1310 de `docs/lieux/maub
 - **Images et temps d'image** pris avant la fusion des intérieurs de `maubeuge1` (T1301), non repris après.
 - **`havre` v30 ne se rebâtit pas à l'octet** : 2 072 508 octets contre 2 070 872 publiés (v29 : 2 072 060 contre 2 070 308, déjà avant T1296).
 - **Comparer deux images** : les nuages glissent avec l'horloge du jeu ; sans `__game.clock` fixé à la même valeur, l'avant et l'après n'ont pas la même lumière.
+
 ## T1311 : la saleté des façades à `tronchet`, `vignon` et `mathurins` (1er janvier)
 
 Résultat, chiffres et endroits à regarder : sections T1311 de `docs/lieux/tronchet.md`, `vignon.md` et `mathurins.md`. Ici, ce qui a été appris.
@@ -12664,6 +12690,8 @@ Résultat, chiffres et endroits à regarder : sections T1311 de `docs/lieux/tron
 - Page cachée pendant l'élan ou la chute : une seule reprise au bord par montée (`arc.repris`, remise à zéro par une nouvelle escalade). La fois suivante, `sortir()` : debout à la sortie de l'escalier, sans fiche ni record, caméra du sol prise d'emblée et tournée comme lui. Voile ouverte : inchangé.
 - Joueurs d'avant (`activites.ts`) : un temps du Grand Prix en attente est reconnu à son préfixe `gp-` (tiré d'`EPREUVE_GP`, tracés d'avant compris ; la clé `gp` cherchée n'existait pas), un temps de patinage de vitesse aussi. L'essai lit la file écrite par `envois.ts`.
 - Vérifié sans navigateur seulement. Pas vu : le retour d'une page cachée dans le jeu, un téléphone.
+- **Suite (essai au navigateur)** : après l'arrêt en pleine chute, le champ restait à 72° au sol au lieu de 60°. La remise à zéro (champ, vue de l'Arc, ESCALADER d'avant la montée) est dans `sortie()`, par où passent tous les arrêts, avec ou sans fondu ; la reprise au bord pose corps et boutons sans attendre le premier pas. Essais rouges sur l'ancien code (4 sur 52), et chaque remise retirée seule fait rougir. Page cachée toujours simulée ; ni téléphone ni vraie mise en arrière-plan.
+
 ## T1232 : passants de loin ressemblant à leur tête sculptée (1er janvier)
 
 **Livré**
@@ -12695,7 +12723,6 @@ Foule debout, relais vers la silhouette (50 → 56 m, cinq personnes d'un groupe
 **Restent** : coque sans mèches ni reflet (cheveux sombres unis à 32 m), pointes sur les côtés de h3 et f3, visage en éclats de h3 et h4 au niveau 2 (déjà là avant), fente sombre dans le bonnet clair de h3 entre 34 et 46 m, tête carrée des silhouettes.
 
 **Non faits** : `regression`, `multi`, `perf`, `proches.mjs`, `npm run check`, vitest entier (GitHub), relais en mouvement image par image, iPhone.
-- **Suite (essai au navigateur)** : après l'arrêt en pleine chute, le champ restait à 72° au sol au lieu de 60°. La remise à zéro (champ, vue de l'Arc, ESCALADER d'avant la montée) est dans `sortie()`, par où passent tous les arrêts, avec ou sans fondu ; la reprise au bord pose corps et boutons sans attendre le premier pas. Essais rouges sur l'ancien code (4 sur 52), et chaque remise retirée seule fait rougir. Page cachée toujours simulée ; ni téléphone ni vraie mise en arrière-plan.
 ## T1234 : corrections de la relecture de T1233 (31 décembre)
 
 - **Bonnet et cheveux gris** : le nuanceur des brins ne cachait sous la laine que les familles 0 et 1 ; les cheveux gris de h4 partagent la famille 2 avec sa barbe. 74 de ses 467 brins de famille 2 ont un point au-dessus du bord du bonnet. La règle prend maintenant les familles 0 à 2 : sa barbe reste au moins 49 mm sous le bord, les sourcils du héros 22 mm, les cils (famille 3) ne sont pas concernés. Aucun autre passant n'a de brin de famille 2.
@@ -12724,3 +12751,100 @@ Résultat, chiffres et limites : `docs/lieux/etoile.md`, section T1294 ; voile :
 - **Essais adaptés** : `arc-vue` (chemins à pied autour du bloc), `arc`, `t295`, `t1090` (texte du GLSL), `t1283-sommet` (plafonds sans cadrage : 80 000 à 95 000 triangles, 74 à 76 appels ; au sol 67 585 à 67 752), `t620` (poids du paquet : 1 990 000 à 2 010 000 octets).
 - **Vitest entier** (machine partagée, 54 min) : 9 096 réussis, 4 rouges ; `t620`, corrigé ci-dessus, et trois de `t758` (devantures d'Amsterdam) arrêtés par leur délai de 240 à 300 s, verts relancés seuls (435 s).
 - **Non lancés** : navigateur (`t1294-vues-banc.mjs` est prêt), temps d'image, iPhone.
+
+## T1293 : posé, il reste là, range sa voile et repart
+
+Propriétaire (version en ligne) : « ramené au début du point d'escalade » après le saut. Cause principale, trouvée par l'essai au navigateur : le franchissement d'obstacles (`shared/escalade.ts`) tournait pendant que l'Arc tenait le joueur. La hauteur de l'Arc, lue comme un toit, appelait `lacher()`, qui armait un retour au sol vers le départ de la montée ; l'Arc réécrivant la place à chaque pas, il se jouait une fois libre (18 m en 2 s, stick ignoré). Le premier diagnostic (la vue seule, `footYaw`) était insuffisant : les 200 sauts simulés ne passaient pas par `jeu/pas.ts` ni `escalade.ts`.
+
+- Étapes : `pose` finit le geste d'arrivée, `range` (1,2 s) ramasse la voile dans le sac, puis `sortir()` et la fiche. Étapes `note` et bouton QUITTER retirés. Record gardé dès le toucher du sol.
+- Fiche en haut à droite, sans bouton : un toucher, 6 s, voiture, carte, saut de plus de 3 m ou nouvelle escalade la ferment.
+- Caméra posée : elle reprend le dos du sauteur quand la place le permet (le contournement de la voile pouvait rester jusqu'à 1,3 rad).
+- Les autres joueurs : rien de neuf sur le réseau, ils voient un marcheur pendant le rangement (comme pendant la note).
+- Aucun navigateur : le geste, la toile et la place de la fiche ne sont pas vus à l'écran.
+- Règle : `jeu/escalade.ts`, `escalader()` ne fait rien et oublie tout tant que `arcTient()`. Client seul, rien à redéployer. `test/arc-pas.test.ts` passe par `pas.ts`, `escalade.ts` et l'Arc : atterrissages, LÂCHER, DESCENDRE, saut interrompu, voiture, téléportation, chute.
+- La voile passait devant l'œil (61 % de l'écran au rangement, jusqu'à 4,8 m derrière lui) : suspentes molles avant la bascule, 2,2 m au plus, 6 % (calcul, caméra de 5 m, 60°, 2,16). Élévateurs et suspentes rentrent dans le sac avant de s'éteindre.
+- Vue posée : l'angle tourne d'un seul côté jusqu'au dos du sauteur, la fiche laisse place par une glissade parallèle (1,2 m en paysage) ; à la sortie la vue du jeu garde la même direction (avant : 15° de rotation).
+- Relecture de T1292, même `sortie()` : `suite` remise à zéro, `wPrev` suit un corps déplacé d'un coup, et à la seconde page cachée la bulle d'aide dit « Saut interrompu : remonte pour ressauter » (6 s). Essais gardant aussi `finSonArc()` et `camPrete = false` au retour ; chaque remise retirée seule fait rougir un essai.
+## T1323 : le jeu du pigeon, rue de Maubeuge (1er janvier)
+
+Tâche renumérotée à la fusion de main : ses commits s'appellent T1315, numéro pris sur main par les roues avant des engins (PR 511).
+
+Cabine de chantier en (764,36 ; 1704,47), lieu `maubeuge1`, contre le platane (765,2 ; 1706,4). Règle, décisions, limites : `docs/domaines/jeu/pigeon.md`.
+
+- **Parties jouées** (navigateur logiciel, vrais contacts, 390 × 844 et 844 × 390) : aide, 60 s, fiche, REJOUER, QUITTER en pleine partie, carte « RUE DE MAUBEUGE », marche dans la rue. Un robot qui anticipe bien : 6 325 points et 11 têtes en portrait, 4 175 et 12 en paysage. Rotation et page cachée (simulée) en pleine partie : la partie continue, aucune erreur.
+- **Difficulté** sur 24 parties simulées : 50 points sans anticiper, 1 844 à ± 0,28 s, 4 117 en visant juste.
+- **Temps d'image**, même rue à pied pour référence, 6 paires par vue : d'abord + 19, + 32 et + 15 % (douze corps détaillés, `near`) ; corps tenus aux niveaux lointains, branche et taches allégées : − 16, − 6 et − 5 %. Vue : 50 à 53 appels, 121 000 à 133 000 triangles.
+- **Page** : 5 278,8 → 5 318,7 ko (gzip 2 640,1 → 2 657,5), contre le commit 8a005bf16.
+- **Défaut ancien corrigé en passant** : la seconde ligne des cartes de passage s'écrivait dans le dessin placé après elle (`lastElementChild`) ; le sous-titre restait vide et la silhouette de Paris était effacée, pour toutes les cabines. Le faux élément de `t761.test.ts` le cachait.
+- **Corrigé à l'image** : faces du modèle à l'envers, branche flottante (elle naît maintenant à la fourche), pigeon coupé en paysage, pattes en retard sur le corps.
+- **Après la fusion de main** : rejoué, et un rameau ôté, celui qui cachait le trottoir visé au bout de la branche, téléphone tenu debout (`pigeon-modele.test.ts` : 792 points devant la zone de visée avant, 0 après).
+- Non faits : vitest entier, `check`, `regression`, `multi`, mesure avec le paquet de personnes, iPhone.
+
+## T1312 : la saleté des façades à `havre` et `augustin` (1er janvier)
+
+Résultat, chiffres et endroits à regarder : sections T1312 de `docs/lieux/havre.md` et `augustin.md`. Ici, ce qui a été appris.
+
+- **Annexe d'un voisin propre** : elle ne trouve plus son atlas dans le lieu dès que celui-ci est sali, et l'embarque en entier (`havre-pepiniere`, 511 364 octets). `annexe._atlas_d_ici` reconnaît le même dessin une fois sali et s'en sert : 89 392 octets. Vaut pour tout lieu sali à annexe vers un voisin propre de même atlas.
+- **Un pan uni se choisit dans l'atlas tel qu'il sera posé** : `voisin._atlas_ici` le cherchait dans l'atlas propre, 18 triangles de la vue d'`amsterdam` lisaient ensuite la bande éclaboussée.
+- **`atlas_vide` et la saleté** : les rangs 1 206 à 1 264 (`MA.Z_PIED`) servent dès que le lieu ou un voisin copié est sali. Ne pas les ôter.
+- **Un lieu publié par `--annexes` cache les changements d'outil** : `augustin` v18 à v22 reprenaient le bâti du v17 ; le premier vrai rebâti repasse la pose du mobilier, qui ôtait 9 poteaux de passage (remis, voir plus bas).
+- **`haussmann` non rebâti** : ses vues lointaines des deux lieux lisent déjà son atlas sali ; seules leurs saillies gardent la teinte claire (45,6 % de 903 et 45,5 % de 651 triangles communs). Comparées au vrai lieu à la porte, rien ne saute à l'œil. À reprendre à son prochain bâti (B1731). `amsterdam`, `malesherbes`, `pepiniere`, `mathurins`, `tronchet` non rebâtis non plus.
+- **Essais adaptés** : `t1270-salete` prenait `havre` pour témoin propre, `lieu-raccord-avant` aussi : c'est `pepiniere` maintenant. Empreintes d'atlas ajoutées pour les deux lieux. `t402-raccord` admet que 75 des 3 400 sommets de la vue lointaine de la rue du Havre, tous au pied des murs, lisent l'ancien ton (`haussmann` non rebâti). `t715-murs` : `havre > augustin` 206 → 209 points, mêmes murs, deux bornes d'`augustin` déplacées de 0,4 m ; vérifié en croisant anciens et nouveaux paquets.
+- **Photographier à l'identique** : l'horloge figée ne vaut que par `g.render()`, pas dans la boucle du jeu.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone, la nuit.
+- **Passants d'`augustin` (`t996-voisins`, rouge sur GitHub)** : le rebâti change les cases libres, donc le tirage des passants (124 sur 150 bougent) ; le 103 traversait un potelet de `haussmann` (-77,11 ; 994,66) qu'`augustin` n'a jamais eu, v22 comprise. Boîte ajoutée à `catalogue.solidesVoisins`.
+- **Mobilier d'`augustin` revu pièce par pièce** : 8 potelets et 1 feu étaient ôtés (moins de 1,05 m d'un arbre ou d'un réverbère, règle T710 `degage`), dont le seul feu du passage devant la rue Pasquier. `style.passages_tenus`, lu par le seul `augustin`, les décale : tous remis. Un feu d'abord refusé par une autre règle le reste (un premier essai en ajoutait 4). Le détail est dans `augustin.md`.
+- **Une annexe qui porte une image doit porter le matériau qui la lit** : `annexe.py` ôtait ce matériau dès qu'il ressemblait à celui du lieu, au nom près de l'image. Écart moyen des murs de `malesherbes` à leur vraie image, sur 255 : 26,7 en ligne, 29,7 une fois le lieu sali. Corrigé à `augustin`, par l'outil ; quatre annexes à rebâtir (B1733).
+- **`lieu.py havre --annexes`** ne rend pas les mêmes octets que `lieu.py havre` (4 de moins, mêmes meubles et solides) : bâtir en entier avant de commiter.
+## T1315 : les roues avant des engins tournent (1er janvier)
+
+- **Constat, lu dans le code puis vu à l'image** : aucun engin ne braquait. Un maillage d'un bloc par genre (`jeu/trottinettes.ts`), sans angle ; les scooters et motos de la place, même roulés, sont dessinés par `decor/deux-roues.ts` (`world.deuxRoue`) ; les scooters des lieux par `trottinettes.ts` (genre 5).
+- **Angle** (`client/src/guidon.ts`) : tiré du changement de cap et de la vitesse, filtré par pas (0,13 s) puis par image (0,07 s). Butées, en rad : trottinette 0,46, vélo et cross 0,42, quad, scooter et moto 0,36, rosalie 0,34 (volant 2,2 fois plus). Rien de nouveau sur le réseau.
+- **Dessin** : sommets marqués (`aAxe`) et un flottant par instance (`aBraq`) dans le nuanceur de trottinettes.ts ; pour la place, la plage de sommets déjà réécrite l'est avec deux matrices.
+- **Mains** : elles tournent avec le guidon, les épaules suivent, le buste se penche de ce qui manque aux bras. Écart mesuré en butée, pire des dix corps : 0 pour vélo, rosalie et quad, 0,5 cm pour le cross, 6,8 cm pour la trottinette, 9,1 cm pour scooter et moto. Tout droit, l'écart d'avant (jusqu'à 23 cm sur le scooter, 18 cm sur la moto) tombe à 5,4 et 1,2 cm.
+- **Retouches de forme pour laisser passer la roue** : châssis et poteaux avant de la rosalie, marchepieds du quad, ouïes et réservoir du cross, garde-boue du scooter, tubes de la moto.
+- **Coût** : aucun maillage ni matériau en plus ; page 5 277 389 → 5 282 706 octets (+5 317), 2 628 098 → 2 629 943 compressée (+1 845). Rosalie 1 286 → 1 306 triangles. Dans les captures, mêmes comptes d'appels avant et après, à un près (foule non identique).
+- **Tests** : `t1315-guidon.test.ts`, 35 cas au premier rendu, vus tomber en retirant les autres joueurs, en inversant le signe, en rendant `avant` inerte, en figeant la place, en gardant le guidon braqué à la descente.
+- **À l'image** (navigateur logiciel, gauche et droite, avant et après, caméra de jeu et de près) : bon côté partout. Non couvert par le test d'encombrement : trottinette et scooter, dont la roue rentrait déjà dans le tablier tout droit ; rien de choquant à l'image.
+- Non faits : temps d'image, `regression`, `multi`, iPhone. Le vitest entier est parti une fois par erreur (chemin avalé par une option) et a été coupé.
+- **Posture tout droit, changée par le buste qui se penche** (mesurée sur les dix corps, avant et après, os de la tête) : moto 7,8 à 17,1 cm plus avant et 5,9 à 16,4 cm plus bas ; scooter 15,6 à 21,9 cm plus avant et 6,0 à 10,5 cm plus bas ; moto-cross 7,3 et 6,1 cm au plus ; vélo et quad 5,4 et 4,4 cm au plus ; rosalie 4,6 et 1,1 cm au plus ; trottinette inchangée. Certains corps seulement hors scooter et moto : ceux dont les bras étaient trop courts.
+- **Relecture** : un joueur distant dont l'engin est inconnu ici (rang -1) et qui descend en plein virage reçoit un rang emprunté, pris pour un autre engin ; son guidon tombait à 0 en une image (0,325 rad à vélo, 0,238 en trottinette). Un rang appris ou perdu garde maintenant l'angle : 0,014 à 0,019 rad par image au plus selon le genre, engin et mains. L'essai couvre désormais tous les genres de `GENRES`, rang connu ou non, et fixe la tolérance des mains par genre (64 cas).
+## T1322 : roues avant qui tournent, F1, Grand Prix et moto de course (1er janvier)
+(Commits nommés T1314 puis T1316 : numéros pris entre-temps par les intérieurs automatiques, puis par la PR 510.)
+
+Demande : « quand on tourne, les roues avant tournent aussi. J'ai pas l'impression que ce soit bien fait ». Vérifié d'abord dans node, sur les matrices des roues du code d'avant (`buildFleet`).
+
+- **Avant.** La roue proche dessinait exactement le braquage simulé. F1, manche à fond : 35,5° à l'arrêt, 15,2° à 20 m/s, 11,8° à 30, 7,5° à 56 ; à mi-manche 13,9, 6,0, 4,6 et 2,9°. Rivaux, estimés par le changement de cap à 20 m/s : 5,6° sur 30 m de rayon, 3,4° sur 50, 1,7° sur 100. Grille : `poser` remet `s.steer` à zéro à chaque pas, roues toujours droites. Moto : roue à 28,6°, fourche fixe. À 45 m : roues cuites, toujours droites.
+- **Loi** (`client/src/braquage.ts`) : `max * tanh(gain * s / max)`, lissée à 16 /s dans `commit`. Borne de la F1 tirée de la géométrie : aucun point de la caisse dans le pneu jusqu'à 0,40 rad, bras de suspension touché de 4 mm à 0,45, de 42 à 52 mm à 0,62. Voitures ordinaires : la tôle n'est jamais touchée, même à 0,62 ; seule la doublure noire cachée l'est.
+- **Butées revues à la relecture** : voitures ordinaires 0,48 → 0,87 (asymptote ; 35,5° à l'arrêt comme avant, au lieu de 25,4°) : rien de visible ne bornait 0,48 ; à fond, le pneu dépasse le bord d'aile de 10 cm (SUV) et 8 cm (citadine). Moto 0,30 → 0,36 : le gant du pilote entre dans le réservoir à 0,36 rad ; elle atteint 0,335 rad (19,2° au lieu de 16,6°).
+- **Rivaux** : leur `steer` passe à `fleet.set` pendant la course. Sur 60 s de course simulée : 22,5° au plus, 3,45° par image au pire, 0,34 retournement par seconde et par voiture.
+- **Grille** : `braquageGrille()` suit le manche à la vitesse de la simulation et s'efface au vert.
+- **Moto** : pièces marquées `PIECE_DIRECTION`, tournées dans le shader autour de la ligne de fourche ; aucun maillage de plus. L'angle voyage dans la partie fractionnaire de `aVitre.x` par pas de 0,1°.
+- **Roues cuites** (intermédiaire, lointain) : tournées dans le même shader ; écart sous 0,0025 rad d'un niveau à l'autre, de 6 à 90 m par pas de 0,2 m. La coque garde ses roues droites.
+- **Coût** : aucun appel de dessin, matière ni texture de plus ; page +2 017 octets (+2 005 avant la relecture ; 5 284 123 sans T1322, 5 286 140 avec). Temps d'image : mini-mesure plus bas.
+- **Essais** : `braquage-t1322.test.ts` et `grille-t1322.test.ts`. Sur le code d'avant, 7 des 9 premiers tombaient ; les deux qui passent (la loi, la borne) ne lisent que le fichier nouveau et les géométries.
+- **Mini-mesure (T1315 et T1322, 1er janvier, oui du propriétaire)** : `test/ab.mjs`, 6 paires, A = base de fusion 30feb4398, B = c0f37f8b7, limite +5 % par vue. `t1315-velos` (3 vélos et 4 trottinettes de près) −0,5 % ; `t155-loin` (23 voitures dessinées, moto garée comprise, modèles lointains) +1,5 % ; `gp-grille` (8 F1 sur la grille, lancée seule, lieux du circuit non chargés) +0,7 %. Charge de la machine : 1,4 à 1,6 (4 cœurs). Rendu logiciel : un rapport, rien sur l'iPhone. Non mesuré : scooters et motos garés de près, engins du parc des Tuileries, course lancée, décor du circuit chargé.
+- Mini-mesure prise avant les butées revues à la relecture ; celles-ci ne changent que des constantes, deux valeurs de départ et un test du shader (`abs` en plus).
+- **À l'image** (navigateur logiciel, oui du propriétaire, instants figés) : moto pilotée (0, 8,9, 15,0 et 19,2°, mains sur les poignées, rien ne traverse), rivaux dans trois virages (16,8, 13,8 et 13,3°), voiture et F1 à 45 et 85 m. Bon côté partout ; angle dessiné à moins de 0,1° de l'angle visé. À la caméra du jeu, 9 m derrière, le braquage d'un rival se lit à peine.
+- Vus, hors de cette tâche : au modèle lointain, la roue opposée se réduit à un arc (face intérieure non dessinée, roues droites aussi) ; bords dentelés entre couches de livrée de la moto.
+
+## T1316 : bousculer quelqu'un me ralentit et me déséquilibre (1er janvier)
+
+- Cause : `sepFromPeople` et `stepConcert` écartaient les autres (ou ma position), jamais ma vitesse. Règle pure `shared/bousculade.ts`, câblage `jeu/bousculade.ts`, appelée dans les boucles existantes ; deux poses dans `personnages/reaction.ts`.
+- Plafond d'allure plutôt qu'une vitesse coupée : l'accélération de 34 m/s² rendait une coupure en 0,2 s.
+- Mesures (`T1316_MESURE=1 npx vitest run test/t1316.test.ts --silent=false`). De face, passant arrêté : marche 1,50 à 1,34 m/s (90 % gardés, repris en 0,22 s, sans geste) ; course 6,20 à 2,05 (33 %, 1,30 s, épaule) ; sprint 10,0 à 2,72 (27 %, 2,00 s, faux pas). En frôlant : 100 %, 78 % (0,40 s), 69 % (0,73 s).
+- Public du concert, 14,3 m, avec la règle / sans : marche 10,8 / 9,6 s, course 9,5 / 2,3 s, sprint 9,3 / 1,4 s ; un faux pas au plus, jamais sous 1 m/s. Passants à trois de front, 6 s : course 28,8 m contre 35,8, sprint 27,9 contre 55,8.
+- Autre joueur, en courant : arrêté 46 % gardés, venant vers moi 28 %, courant avec moi 100 %.
+- Vu à la caméra de jeu sur deux profils (rendu logiciel) ; roulis et bras renforcés après la première planche, où le choc en courant ne se lisait pas de dos. Temps d'image non mesuré, rien sur iPhone.
+- Relecture : à skis, sur l'Arc et au volant, `courir` n'est pas appelé ; un faux pas en cours y gardait sa pose figée et un contact comptait encore. `oublierBouscule` efface l'état à chaque pas dans ces trois cas (`jeu/pas.ts`).
+- Essais GitHub de la PR : les membres d'une bagarre qui me vise, collés à moi au départ, me tenaient à 1,3 m/s et me frappaient (`t400-course.test.ts`, « au coup » : 3 coups à chacun des 8 caps, 5 à 14 m ; sans compter ces contacts : 0 coup, 65 à 71 m). Ils ne comptent plus (`entreNous`, `jeu/calins.ts`) ; un passant heurté pendant la fuite coûte toujours (41 % gardés).
+- Commits nommés T1314 : le numéro a changé avant la PR, déjà pris par les intérieurs automatiques.
+
+## T1321 : écran de chargement, des phrases qui ne bougent plus (1er janvier)
+
+- **Défaut** (capture du propriétaire, iPhone, 667 x 375) : deux phrases à la fois, pleinement visibles, toutes deux tranchées. T458, T473 et T760 gardaient une bande de douze lignes déplacée derrière une fenêtre : tout décalage faux, quelle qu'en soit la cause, montre deux moitiés.
+- **Correctif** : plus de bande, de déplacement ni de fenêtre. Douze phrases empilées dans la même case, chacune avec sa seule animation d'opacité sur le tour entier, même `startTime` donné par le script. Sans animation, la première seule se voit.
+- **Cause : compatible, pas prouvée.** Décalages en pixels du portrait gardés par WebKit après rotation (1,446 ligne au lieu de 1) : rejoués dans Chrome, ils donnent la même image à 2 à 4 pixels de capture près, dont 2 se retrouvent sur le temps restant. Chrome n'a pas le défaut ; aucun WebKit ici.
+- **Vu dans Chrome**, écran seul, mouvement réduit : 667 x 375, 390 x 844 et 320 x 568 pendant 29,5 s chacun (1 032 à 1 035 relevés), puis ouverture en portrait tournée en paysage, fil principal bloqué 4 s et rotation pendant le blocage (320 relevés) : jamais deux phrases, jamais une phrase hors de sa place. Dix langues, phrases, panne, réseau lent, temps restant et bouton à 320 x 568, 390 x 844, 568 x 250, 568 x 320 et 667 x 375 : rien de tranché ni hors de l'écran.
+- **Essais** : trois nouveaux dans `ecran-charge.test.mjs`. Rouges avec : fenêtre remise, `transform` remis, départ commun retiré, fondus qui se recouvrent, opacité de repos retirée ; tout le fichier est rouge sur l'ancienne page, qui n'a plus la même structure.
+- **Coût** : page 5 278 828 → 5 278 725 octets (-103) ; couches dessinées 16 → 27, surface des phrases cinq fois moindre. Temps par image non mesuré. **Pas vérifié** : iPhone, WebKit, tests de rendu, vitest entier.

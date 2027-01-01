@@ -399,6 +399,7 @@ def _atlas_ici(m, P, T, textures, ecart=10.0, pas=4, bord=6):
     lire = lambda im, n, l: im[np.clip((pts[..., 1] * n).astype(int), 0, n - 1), np.clip((pts[..., 0] * l).astype(int), 0, l - 1)]
     autre = np.flatnonzero(np.abs(lire(ici, H, W) - lire(la, H, W)).mean((1, 2)) > ecart)
     if not len(autre): return 0
+    if P.sale_ici and not P.sale: t_ = dict(tex['facade']); SA.facades([t_, tex['facade-m']], MA); ici = _image(t_, t_['data'])                # T1312 : le pan se choisit dans l'atlas tel qu'il sera posé, sali : un pan uni du ton 2 tombait ensuite sur un joint ou sur la bande éclaboussée
     # pans unis de l'atlas d'ici : un texel tous les `pas`, dont le voisinage (2 * `bord` + 1) ne varie presque pas, niveaux de détail compris
     S = np.pad(np.concatenate([ici, ici ** 2], 2).cumsum(0).cumsum(1), ((1, 0), (1, 0), (0, 0))); y, x = np.mgrid[bord:H - bord:pas, bord:W - bord:pas]; n = (2 * bord + 1) ** 2
     som = S[y + bord + 1, x + bord + 1] - S[y - bord, x + bord + 1] - S[y + bord + 1, x - bord] + S[y - bord, x - bord]; moy = som[..., :3] / n; var = np.maximum(som[..., 3:] / n - moy ** 2, 0).sum(2)
