@@ -13200,6 +13200,23 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Reflets du ciel** : le nuanceur interne de Three.js lit le même bloc sans notre en-tête et ne se compilait plus (tout devenait brun) ; le bloc est gardé par `#ifdef PENTE_VUE`.
 - **Limites** : les bouts d'un immeuble de plus de 40 m penchent encore un peu ; la caméra ignore la pente, donc un mur en contrebas l'arrête comme à plat. Pas vérifié sur iPhone.
 
+## T1390, étape 1 : l'intérieur de la chaîne « McDonard's » (1er janv. 2027)
+
+- **Base commune** `chaine_rapide.py`, réglages seuls dans `metier_mcdonard.py` : chêne clair, vert sombre, jaune ; bornes, menus allumés, banquettes. Quik, Burger Kinq, KFD et Five Gars restent à faire, après l'avis du propriétaire sur l'image.
+- **Posé** : `wa-donard` (`wagram` v2), par l'outil automatique, sans toucher à un contrôle. Lieu 1 363 976 octets (-52), 38 770 triangles (-70), textures 20,468 Mio (+0). `etoile` v18 suit, comme voisin.
+- **Autres restaurants** : raisons dans `devantures-hd.md`, « Les chaînes de restauration rapide ».
+- **B1782** : `client/test/banc-metier.mjs` ne s'ouvre plus en mode développement : `Cannot access 'K_ME' before initialization` (`jeu/reactions.ts`, import circulaire avec `coups`). La construction n'est pas touchée.
+- **B1781** : poser la chaîne au 119 rue Saint-Lazare (`mcdonard`, `havre`) : recette à la main, façade par numéro à retirer, 2 512 octets de marge dans le lieu.
+- **Murs cédés et borne de hauteur** : la coupe du mur d'`etoile` derrière la boutique rangeait ses morceaux après `haut.fin` ; au-dessus de 42 m, `wagram` fermé, un mur de 16,8 m disparaissait (`t1283-sommet`, rouge). `ouvrir_maille` garde chaque morceau du côté de la borne dont il vient.
+- Ce que ce mur cède au voisin reste en fin d'indices, coupé à 5 m de côté au plus (`menues`) ; `etoile` v18 refaite : 2 007 616 octets (+20), 66 160 triangles (+4). Un maillage à part coûtait un appel (80 pour 79), ôter la borne 25 triangles de trop (85 025 pour 85 000). Essai dans `t1300-rue-entiere`.
+- **Pas vérifié** : iPhone, temps d'image.
+
+## T1391 : l'intérieur de la chaîne « Quik » (1er janv. 2027)
+
+- **Fait** : `metier_quik.py` sur `chaine_rapide.py` : carrelage blanc, rouge, anthracite, noyer ; cornet rayé peint, globes, coques, banquettes rouges. Cinq réglages facultatifs et le matériau `'mural'` ajoutés à la base ; paquet `mcdonard` identique à l'octet.
+- **Posé** : `cy-burger` (`clichy` v17), par l'outil automatique. L'outil ne voyait aucune façade de `clichy` : son tri « à chacune les siennes » (`royale`, `madeleine`) écartait tout commerce absent de la fiche, même ajouté par le constructeur du lieu. Il n'écarte plus que ceux qu'un autre lieu déclare. Aucun contrôle, borne ou budget changé.
+- **Refusés** : `vif` (`georgev`), 15,4 m pour 14 ; `ita27-rapide` (`capucines`), façade par numéro, aucune devanture simple au relevé.
+- **Pas vérifié** : iPhone, temps d'image, façade large en photo (banc photo cassé, B1780).
 ## T1385 : caméra du pavillon de l'escalier et du présentoir (1er janv. 2027)
 
 - **Cause** : l'élargissement de T1384 (`baisse`) n'était complet qu'à -0,1 rad ; au repos, le plan proche entrait dans le toit dessiné juste hors de l'emprise élargie, et le plancher sautait avec le tangage.
@@ -13214,6 +13231,16 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Correction** : la pierre ne fait plus que lever l'œil (descente à 2,5 m/s gardée). Pentes du toit et du fanion ramenées de 1,3 à 0,7 : à 1,3, la vue au repos montait plus vite qu'avant T1385. La vue au repos se lève donc à partir de 2,2 m du toit et 2,35 m du fanion (1,6 et 1,7 m avant).
 - **Pas vertical par image, avant T1385 → après**, vue à plat, 2 / 3 / 6 rad/s : 30 i/s 0,29 / 0,29 / 0,55 → 0,19 / 0,28 / 0,50 ; 60 i/s 0,15 / 0,19 / 0,39 → 0,10 / 0,14 / 0,25. Vue baissée : égal ou moindre partout. Demi-tour : 2,06 / 1,39 / 0,73 → 1,32 / 1,14 / 0,59 m (30 / 60 / 120 i/s). À plat : le pas de la caméra seule, comme avant T1385.
 - **Bornes de test remplacées** : « 6 m/s à la montée » ne tenait qu'en retenant l'œil à plat ; les bornes sont celles d'avant T1385.
-- **Escalade, chute, voile, pose** : 52 trajets scriptés, positions de l'œil identiques à T1385 ; seul l'élan près du fanion diffère (0,39 m au plus).
+- **Escalade, chute, voile, pose** : 52 trajets scriptés, positions de l'œil identiques à T1385 ; seul l'élan près du fanion diffère (0,41 m au plus).
 - **Pavillon** (`decor/devant.ts`, `EDICULE`) : obstacle de la règle commune quand le joueur est sur la terrasse ; rien ne s'ouvre sous le niveau des dalles. Sur 8 032 poses à moins de 5 m (modèle de l'œil au repos), 1 097 s’ouvrent, dont 707 en plein cadre. Aucun appel de dessin ajouté.
 - **Restes** : ouverture vérifiée par le jumeau du calcul de pixel seulement (le maillage de l'Arc suit-il la règle, à quoi ressemble le plein cadre : à voir au navigateur). Aucun iPhone, aucun temps d'image.
+
+## T1387 : les planchers de la terrasse de l'Arc ne jouent plus d'en bas (1er janv. 2027)
+
+- **Cause, prouvée par test** : `plancherToit` ne regardait que la place de l'œil à plat. Depuis T1386 la zone du toit (5,45 m) atteint la grande arche. ESCALADER à la bouche ouest, jambage sud, caméra 2,6 m devant : œil de 1,92 à 49,66 m en une image.
+- **Correction** (`jeu/arc-vue.ts`, `partPlancher`) : planchers entiers quand le corps est à 49,04 m ou plus, nuls sous 46,54 m, fondus entre les deux. Terrasse et élan : part 1.
+- **Balayage des départs** (13 824 : 8 voies, caméra devant, derrière, de côté à 1,2, 2,6, 3 m, 30 images) : pas vertical le plus fort 49,56 m avant, 0,06 m après ; à plat 0,53 m avant et après ; œil à 1,86 m au plus après. Une zone à la fois, avant : toit et fanion font un bond, sac et massif aucun.
+- **Rien d'autre ne bouge** : 6 trajets scriptés (20 967 images) avant et après, positions de l'œil identiques sur la terrasse, à l'élan, en chute, sous la voile et au sol ; diffèrent seulement les images d'escalade où une caméra restée de l'autre côté de l'Arc traversait les zones.
+- **Dalles** (`decor/devant.ts`) : leur niveau est gardé jusqu'au bout du fondu quand il quitte la terrasse, la caméra encore au-dessus. En test : part tramée la plus forte 0,94 sans, 0 avec.
+- **Garde de hauteur de `surArc`** épinglée par un test à 0,15 et 0,05 m sous la terrasse.
+- **Non vérifié** : navigateur, iPhone, temps d'image. La caméra ordinaire sous la voûte n'a pas été vue à l'écran.
