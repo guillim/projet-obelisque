@@ -3,6 +3,7 @@
 // les mains, avec l'avancée de la pierre devant le bassin et devant le buste. D'une prise à l'autre, chaque point passe par-dessus le relief
 // par la corde la plus courte, tendue une fois au départ du geste. Ni l'allure, ni le souffle, ni le réseau n'en dépendent.
 import { ARC, FACES, GRIMPE, nouvelOu, surface, VOIES, type Grimpeur, type OuGrimpe, type Prise, type Voie } from '@shared/arc';
+import { hypot } from '@shared/maths';
 import type { VueArc } from '../personnages/grimpeur';
 
 const doux = (k: number): number => { const u = k < 0 ? 0 : k > 1 ? 1 : k; return u * u * (3 - 2 * u); };
@@ -56,7 +57,7 @@ function placer(v: Voie, p: Prise, o: Float32Array, r: number): void {
       for (let c = -2; c <= 2; c++) {
         let a = -9, b = -9; for (let q = -2; q <= 2; q++) { const n = j * L + 8 + i + c + q; a = Math.max(a, haut[n]); b = Math.max(b, bas[n]); }
         // d'abord les bras à leur portée, ensuite au plus près de la prise de la règle
-        let e = 4 * Math.max(0, a - l - 0.1) + RELIEF * (saillie - l) + Math.max(0, b - l - 0.25) + 0.5 * Math.abs(g - d) + 0.3 * Math.hypot(i, j - 2) * PAS + 0.5 * Math.abs(c) * PAS; if (e >= mieux) continue;
+        let e = 4 * Math.max(0, a - l - 0.1) + RELIEF * (saillie - l) + Math.max(0, b - l - 0.25) + 0.5 * Math.abs(g - d) + 0.3 * hypot(i, j - 2) * PAS + 0.5 * Math.abs(c) * PAS; if (e >= mieux) continue;
         const k = s + c * PAS; e += 2 * (perce(v, k - 0.18, a + 0.16, z - 0.35, s - m, g + 0.05, z - 0.1) + perce(v, k + 0.18, a + 0.16, z - 0.35, s + m, d + 0.05, z - 0.1));
         if (e < mieux) { mieux = e; S = s; Z = z; C = k; }
       }
@@ -68,7 +69,7 @@ function placer(v: Voie, p: Prise, o: Float32Array, r: number): void {
     const s0 = C + (c ? m : -m), z0 = Math.max(0.05, Z - (c ? 1.55 : 1.3));
     if (p.levre) { met(9 + c * 3, C + (c ? 0.12 : -0.12), bassin + RETRAIT, Z - (c ? 1.75 : 1.7)); continue; }
     let mieux = 1e9; for (let i = -3; i <= 3; i++) for (let j = -2; j <= 4; j++) {
-      const s = s0 + i * 0.07, z = Math.max(0.05, z0 + j * PAS), d = surface(v, s, z), e = Math.max(0, bassin - 0.1 - d) + 0.4 * Math.hypot(i * 0.07, j * PAS) + 3 * perce(v, C + (c ? 0.1 : -0.1), bassin + 0.16, Z - 0.85, s, d + 0.15, z); if (e < mieux) { mieux = e; met(9 + c * 3, s, d, z); }
+      const s = s0 + i * 0.07, z = Math.max(0.05, z0 + j * PAS), d = surface(v, s, z), e = Math.max(0, bassin - 0.1 - d) + 0.4 * hypot(i * 0.07, j * PAS) + 3 * perce(v, C + (c ? 0.1 : -0.1), bassin + 0.16, Z - 0.85, s, d + 0.15, z); if (e < mieux) { mieux = e; met(9 + c * 3, s, d, z); }
     }
   }
 }
@@ -77,8 +78,8 @@ const PLACES = VOIES.map(v => { const o = new Float32Array(v.prises.length * NP)
 /** Direction vers la pierre (repère du monde, unitaire) à (`s`, `z`), adoucie sur 12 cm et jamais à plus de 50° du mur. */
 function versPierre(v: Voie, s: number, z: number, o: Float64Array, r: number): void {
   const f = FACES[v.face], e = 0.06; let a = (surface(v, s + e, z) - surface(v, s - e, z)) / (2 * e), b = (surface(v, s, z + e) - surface(v, s, z - e)) / (2 * e);
-  const p = Math.hypot(a, b); if (p > 1.2) { a *= 1.2 / p; b *= 1.2 / p; }
-  const n = 1 / Math.hypot(1, a, b); o[r] = (-f.nx + f.tx * a) * n; o[r + 1] = (-f.ny + f.ty * a) * n; o[r + 2] = b * n;
+  const p = hypot(a, b); if (p > 1.2) { a *= 1.2 / p; b *= 1.2 / p; }
+  const n = 1 / Math.sqrt(1 + a * a + b * b); o[r] = (-f.nx + f.tx * a) * n; o[r + 1] = (-f.ny + f.ty * a) * n; o[r + 2] = b * n;
 }
 /** Milieu dessiné d'une prise, monde (x, y, hauteur) ; `o[r + 3..5]` : vers la pierre. */
 export function priseDessinee(voie: number, i: number, o: Float64Array): void {
