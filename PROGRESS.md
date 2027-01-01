@@ -12944,6 +12944,15 @@ Résultat, chiffres et endroits à regarder : sections T1341 de `docs/lieux/geor
 - Essais : quatre nouveaux (`t1318.test.ts`, `t1260-allure.test.ts`), rouges sans la correction. Aucun seuil existant changé.
 - Pas lancé : essais de rendu, vitest entier. Pas vérifié sur iPhone.
 
+## T1350 : `pres_auto.py … --rue` plus rapide (1er janvier)
+
+Marche à suivre et temps : `docs/lieux/devantures-hd.md` (« Une rue entière », « Une nouvelle rue : temps »). Aucune borne ni essai changé.
+
+- **Mesure, `monceau` (19 façades, 14 posées, même départ)** : 3 469 s avant, 769 s après ; `shared/lieux`, `client/public/zones`, `tools/lieux/monceau`, `metiers.json` identiques à l'octet près (`diff -r`). Avant, `t995` prenait 2 533 s en 15 passes : environ 130 de ses 150 s sondent les murs cachés, lieu par lieu, et chaque garniture essayée repassait tout.
+- **Gains** : une garniture essayée repasse seule (`t743`, `b1108` de cette boutique), puis tout ; deux vitest à la fois ; `utiles` ôte en cours de route les sondes des lieux non recoupés et `B1161` (photos d'`amsterdam`) ; à la reprise, la première passe n'est pas refaite.
+- **Tri préalable** (`--essai`) : sur `peletier` de `main`, refus `t758` (0,0210 pour moins de 0,01) en 205 s, avant la pose.
+- **Dans `--rue`** : `t715`, `t282`, `t556`, `t854`, `t666`, `t1028`, `lieu.mjs` ; délai dépassé relancé ; panne d'une boutique ou d'une façade : laissée de côté.
+- **Non fait** : les coupes des voisins sont refaites si une boutique tombe après les murs (aucun voisin recoupé sur `monceau`, donc non mesuré) ; rue de 30 boutiques non mesurée.
 ## T1342 : la saleté des façades à `bourbon` et `notredame`, pas à `vendome` (1er janvier)
 
 Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `docs/details-notredame.md` et `docs/lieux/vendome.md`.
