@@ -12695,6 +12695,7 @@ Foule debout, relais vers la silhouette (50 → 56 m, cinq personnes d'un groupe
 **Restent** : coque sans mèches ni reflet (cheveux sombres unis à 32 m), pointes sur les côtés de h3 et f3, visage en éclats de h3 et h4 au niveau 2 (déjà là avant), fente sombre dans le bonnet clair de h3 entre 34 et 46 m, tête carrée des silhouettes.
 
 **Non faits** : `regression`, `multi`, `perf`, `proches.mjs`, `npm run check`, vitest entier (GitHub), relais en mouvement image par image, iPhone.
+- **Suite (essai au navigateur)** : après l'arrêt en pleine chute, le champ restait à 72° au sol au lieu de 60°. La remise à zéro (champ, vue de l'Arc, ESCALADER d'avant la montée) est dans `sortie()`, par où passent tous les arrêts, avec ou sans fondu ; la reprise au bord pose corps et boutons sans attendre le premier pas. Essais rouges sur l'ancien code (4 sur 52), et chaque remise retirée seule fait rougir. Page cachée toujours simulée ; ni téléphone ni vraie mise en arrière-plan.
 ## T1234 : corrections de la relecture de T1233 (31 décembre)
 
 - **Bonnet et cheveux gris** : le nuanceur des brins ne cachait sous la laine que les familles 0 et 1 ; les cheveux gris de h4 partagent la famille 2 avec sa barbe. 74 de ses 467 brins de famille 2 ont un point au-dessus du bord du bonnet. La règle prend maintenant les familles 0 à 2 : sa barbe reste au moins 49 mm sous le bord, les sourcils du héros 22 mm, les cils (famille 3) ne sont pas concernés. Aucun autre passant n'a de brin de famille 2.
