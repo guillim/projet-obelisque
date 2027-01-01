@@ -21,6 +21,8 @@ const PAS_ETAGE = 21, PAR_QUAD = 128, GRAINES = 2048;
 export const GRAINE_MIN = 16;
 /** Un garde-corps est au plus à cette distance de la vitre qu'il cache (m). */
 const RETRAIT = 1.3;
+/** Une pièce peinte tout entière dans ce bas de vitre (m), au premier étage, est posée devant la croisée : elle en prend le numéro, comme un garde-corps. */
+const BASSE = 1;
 /** Deux quads partis du même point à cela près (m) lisent le même dessin : tiré d'une vitre étroite, ce point a jusqu'à un demi-mètre d'erreur. */
 const MEME = 0.6;
 /** Maillages qui la reçoivent : les murs de ces lieux (`<lieu>-murs…`), sur un atlas entier, sans fenêtre à deux décors (`t1372b.test.mjs`). Nom entier : `maubeuge1`
@@ -59,7 +61,7 @@ const ecart = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 export function* grainesDeVie(mailles: MailleZone[], mats: MatZone[]): Generator<void, number, void> {
   const A = ATLAS, TRIS = 24, murs = mailles.filter(m => VIE_LIEUX.test(m.nom) && m.att.aFen && mats.find(d => d.nom === m.mat)?.tex.map === 'facade');
   // une origine par quad : point du monde en (0, 0) de l'atlas, et un mètre plus loin (deux façades partent parfois du même angle) ; les murs rangés par cases de 4 m au sol, pour les balcons
-  const quads: { o: V3; x: V3; s: number }[] = [], cases = new Map<number, number[]>(), pris = new Set<number>(), sol = new Map<number, Pan[]>(), balcons: { f: Float32Array; i: number[]; c: V3[]; u: number[] }[] = [];
+  const quads: { o: V3; x: V3; s: number }[] = [], cases = new Map<number, number[]>(), pris = new Set<number>(), sol = new Map<number, Pan[]>(), balcons: { f: Float32Array; i: number[]; c: V3[]; o: [V3, V3] | null; u: number[] }[] = [];
   const graine = (o: V3, x: V3): number => {
     const r = o.map(Math.round) as V3;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) for (const q of cases.get(brasser(r[0] + a, r[1] + b, r[2] + c)) ?? [])
@@ -79,7 +81,8 @@ export function* grainesDeVie(mailles: MailleZone[], mats: MatZone[]): Generator
       const p = point(i[0]), e = ecart(point(i[1]), p), g = ecart(point(i[2]), p);
       // le point du monde peint en (x, y) de l'atlas
       const lieu = (x: number, y: number): V3 => { const s = ((x - u[0]) * d - c * (y - v[0])) / det, q = (a * (y - v[0]) - (x - u[0]) * b) / det; return [p[0] + s * e[0] + q * g[0], p[1] + s * e[1] + q * g[1], p[2] + s * e[2] + q * g[2]]; };
-      if (r === 2) { const l = croisees(DESSINS, u0, u1); balcons.push({ f: F, i, u: l, c: l.map(x => lieu(x, A.balcon + 0.6)) }); continue; }
+      const bas = Math.min(...v), haut = Math.max(...v);
+      if (r === 2 || (bas > A.rdc + APPUI && haut < A.rdc + APPUI + BASSE)) { const l = croisees(DESSINS, u0, u1), y = r === 2 ? A.balcon + 0.6 : (bas + haut) / 2; balcons.push({ f: F, i, u: l, c: l.map(x => lieu(x, y)), o: r === 2 ? null : [lieu(0, 0), lieu(1, 0)] }); continue; }
       // le second triangle d'un quad prend la graine du premier, par ses sommets communs
       const s = F[4 * i[0] + 2] || F[4 * i[1] + 2] || F[4 * i[2] + 2] || graine(lieu(0, 0), lieu(1, 0)); for (const k of i) F[4 * k + 2] ||= s;
       const x = i.map(k => P[3 * k]), z = i.map(k => P[3 * k + 2]), n = pv3(e, g), q = 1 / Math.hypot(...n), mur: Pan = { p, e, g, n: [n[0] * q, n[1] * q, n[2] * q], u, v, f: F, k: 4 * i[0] + 2 };
@@ -88,7 +91,7 @@ export function* grainesDeVie(mailles: MailleZone[], mats: MatZone[]): Generator
     }
   }
   // un balcon filant laisse voir le bas des croisées de son étage : le numéro lu sur le mur, droit derrière chaque croisée ; muet ou en désaccord, l'ancienne vitre reste
-  for (const { f, i, c, u } of balcons) {
+  for (const { f, i, c, u, o: seul } of balcons) {
     if (++faits % TRIS === 0) yield;
     const lus = new Set<number>();
     c.forEach((o, j) => {
@@ -101,7 +104,7 @@ export function* grainesDeVie(mailles: MailleZone[], mats: MatZone[]): Generator
       }
       lus.add(s);
     });
-    const [s] = lus; if (lus.size === 1 && s) for (const k of i) f[4 * k + 2] ||= s;
+    const s = lus.size === 1 && [...lus][0] || (seul && graine(seul[0], seul[1])); if (s) for (const k of i) f[4 * k + 2] ||= s;
   }
   return quads.length;
 }

@@ -47,7 +47,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1254 | Butte : la neige et les skis cachés | review | builder-visual | Skis derrière la gare basse, fondu de 3 s, jour gris, piste, filets, passants écartés, retour de l'été à l'identique. Aucun programme de plus ; au pire 30 appels et 56 521 triangles sur 60 000. À pied, la piste est fermée. Interface pour T1252 et T1253 : `docs/domaines/jeu/neige-butte.md`. Reste : image par seconde et iPhone non mesurés. |
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Viennent et partent avec la neige : cinq corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. Interface T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), image par seconde, tenue avec le paquet de personnes, iPhone. |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
-| T1372b | La vie par fenêtre, essai sur `haussmann` | review | builder-visual | En place : 0 triangle, appel ou programme de plus ; temps d'image dans le bruit. Reste : avis du propriétaire, iPhone, suite (B1764) |
+| T1390 | La vie par fenêtre sur 21 lieux de plus | review | builder-visual | 21 lieux allumés, aucun retiré ; PR 541, une seule pour le lot (accord du propriétaire). Aucun paquet refait, page +349 octets. Clichy, temps d'image : +0,0 % à l'ombre, +1,5 % au soleil (témoins -1,5 % et -0,2 %) ; appels et triangles identiques. Captures avant/après sur 5 lieux, une vue des 16 autres. Limites : `decor/facades.md`. Non vérifié : iPhone, nuit, scintillement en mouvement. Reste : avis du propriétaire |
 | T1294 | Arc : sommet et vue de Paris plus réalistes depuis la terrasse (propriétaire, 1er janv.) | review | builder-visual | Terrasse vers l'ouest : +5,9 puis +4,9 %, accepté par le propriétaire. Suite : alléger cette vue. Sans visiteurs |
 
 ## Rues en cours
@@ -329,4 +329,5 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1771 | (T1314) Pharmacies étroites refusées ; `garnitures.salle`. |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |
 | B1763 | (T1372b) Boulevard vu de `tronchet` : y peindre les mêmes décors |
-| B1764 | (T1372b) Étendre la vie par fenêtre : 21 lieux tels quels, 9 à regarder, 7 non (`PROGRESS.md`) |
+| B1764 | (T1372b, T1390) Vie par fenêtre, 16 lieux restants : 9 à regarder, 7 à adapter (`decor/facades.md`) |
+| B1781 | (T1390) Angle d'immeuble moucheté noir et blanc, `notredame` |

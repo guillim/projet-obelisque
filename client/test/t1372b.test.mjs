@@ -22,6 +22,37 @@ const ALLUMES = { haussmann: ['', '-dos'], havre: ['-b', '-dos-b', '-ombre-a', '
   clichy: ['', '-dos'], malesherbes: ['', '-dos'], mathurins: ['', '-dos'], vignon: ['', '-dos'], fayette: ['', '-dos', '-ombre'], maubeuge1: ['', '-dos'],
   maubeuge2: ['', '-dos'], maubeuge4: ['', '-dos'], capucines: ['', '-dos', '-b', '-dos-b'], bourbon: ['', '-dos'], batignolles: ['', '-dos', '-ombre'], notredame: ['', '-dos'],
   villiers: ['', '-dos', '-ombre'], monceau: ['', '-dos'], butte: ['', '-dos'], courcelles: ['', '-dos'], ternes: ['', '-dos'], wagram: ['', '-dos'] };
+/** Le paquet du boulevard sert de référence à chaque lieu : lu une fois. */
+let boulevard; const verreBoulevard = () => (boulevard ??= verre(ZONES.find(c => c.nom === 'haussmann')));
+/** Bas de croisée qui ne montre pas le décor de la vitre au même aplomb (une pièce basse est posée à 0,40 m devant) : [bas, vitre]. */
+const basFaux = (bas, fen) => { const cases = new Map(), cle = (x, z) => `${Math.floor(x / 2)} ${Math.floor(z / 2)}`; for (const w of fen) { const c = cle(w.p[0], w.p[2]); (cases.get(c) ?? cases.set(c, []).get(c)).push(w); }
+  return bas.flatMap(b => { let r = 0.6, m = null; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const w of cases.get(cle(b.p[0] + 2 * i, b.p[2] + 2 * j)) ?? []) { const dy = w.p[1] - b.p[1], e = Math.hypot(w.p[0] - b.p[0], w.p[2] - b.p[2]); if (dy > 0.2 && dy < 1.2 && e < r) { r = e; m = w; } }
+    return m && m.d?.no !== b.d?.no ? [[b, m]] : []; }); };
+/** Par lieu : façades, fenêtres peuplées, fenêtres à l'ancien verre, bas de garde-corps, dont muets, empreinte. Change si l'on touche à la graine, à l'atlas ou au paquet d'un lieu : à relire avant de le recopier. */
+const RELEVES = {
+  amsterdam: '616 3111 36 278 0 8e3ac76c1b14',
+  batignolles: '530 3156 0 397 99 a24faa55ca88',
+  bourbon: '127 925 0 38 12 0288155e5d6b',
+  butte: '87 614 0 0 0 65ddfc32dedd',
+  capucines: '343 2305 0 210 25 c34bbcb3baa3',
+  clichy: '743 5368 468 402 36 4de0f30fee01',
+  courcelles: '378 3120 0 240 124 932f339ea8de',
+  fayette: '381 2708 108 163 13 ef7537819fe8',
+  garnier: '398 2646 0 296 1 8e5eef6204da',
+  haussmann: '335 2238 0 268 48 20851e684141',
+  havre: '443 2871 267 411 156 004871d117ec',
+  malesherbes: '547 4638 0 315 261 4e3df4c88bc1',
+  mathurins: '497 2384 72 305 0 5634ee7b0656',
+  maubeuge1: '625 3251 0 292 19 c7377c7271be',
+  maubeuge2: '519 2998 114 279 33 219e7b530430',
+  maubeuge4: '245 1986 0 49 4 a035a3ce328f',
+  monceau: '378 3138 0 246 73 31026a03791b',
+  notredame: '448 3309 0 94 0 20aedfae601e',
+  ternes: '503 4023 0 226 36 132457c38809',
+  vignon: '795 4014 60 639 12 9d3b806a7ecf',
+  villiers: '487 3394 0 252 59 c1c54b493f19',
+  wagram: '445 2645 0 168 21 cff8301180ba',
+};
 const z = (m, t) => [0, 1, 2].map(k => m.att.aFen.a[4 * m.idx[t + k] + 2]);
 
 it('Haussmann : une graine par quad, toujours la même, et rien d\'autre de changé dans le lieu', async () => {
@@ -96,7 +127,7 @@ it('deux quads qui se partagent une fenêtre ont la même graine, un autre immeu
   expect(z(m, 0)[0]).toBeGreaterThanOrEqual(GRAINE_MIN); expect(z(m, 6)).toEqual(z(m, 0)); expect(z(m, 12)[0]).not.toBe(z(m, 0)[0]);
 });
 
-const releves = {}, verre = async cat => { const p = await lire(cat), t = p.tex.find(t => t.nom === 'facade-m'), o = [];
+const verre = async cat => { const p = await lire(cat), t = p.tex.find(t => t.nom === 'facade-m'), o = [];
   // le masque des vitres, lu dans chaque croisée des trois dessins et des lucarnes
   const lu = (u, v) => t.data[(Math.floor(v / ATLAS.h * t.h) * t.l + Math.floor(u / ATLAS.l * t.l)) * t.c + 2] > 127;
   const rang = (d, z, haut) => { for (const [x, n, b, w] of d) for (let c = 0; c < n; c++) for (let a = -0.95; a < 1; a += 0.1) for (let h = 0.45; h < haut; h += 0.1) o.push(lu(x + (c + 0.5) * b + a * w, z + h)); };
@@ -104,50 +135,23 @@ const releves = {}, verre = async cat => { const p = await lire(cat), t = p.tex.
   return o; };
 it.each(Object.keys(ALLUMES))('%s : un décor par fenêtre, un numéro par décor, toujours dans une vitre, par petites tranches', async nom => {
   const cat = ZONES.find(c => c.nom === nom), p = await lire(cat), murs = p.mailles.filter(m => VIE_LIEUX.test(m.nom)), tris = murs.reduce((s, m) => s + m.idx.length / 3, 0);
+  for (const x of ALLUMES[nom]) expect(murs.map(m => m.nom)).toContain(`${nom}-murs${x}`);
   const { l: L, h: H } = p.tex.find(t => t.nom === 'facade'); expect([L, H]).toEqual([1024, 2048]);
   // les vitres de ce lieu sont celles du boulevard, pour qui le décor est réglé
-  const v = await verre(cat), ref = await verre(ZONES.find(c => c.nom === 'haussmann')); expect(ref.filter(x => x).length / ref.length).toBeGreaterThan(0.5); expect(v.filter((x, i) => x !== ref[i]).length).toBe(0);
+  const v = await verre(cat), ref = await verreBoulevard(); expect(ref.filter(x => x).length / ref.length).toBeGreaterThan(0.5); expect(v.filter((x, i) => x !== ref[i]).length).toBe(0);
   const poses = murs.map(m => m.att.aFen.a), compter = () => poses.reduce((s, a) => { let c = 0; for (let i = 2; i < a.length; i += 4) if (a[i]) c++; return s + c; }, 0);
   const g = grainesDeVie(p.mailles, p.mats); let tranches = 0, avant = 0, pire = 0, n; do { n = g.next(); tranches++; const c = compter(); pire = Math.max(pire, c - avant); avant = c; } while (!n.done);
   expect(tranches).toBeGreaterThan(tris / 30); expect(pire).toBeLessThanOrEqual(72);
-  const { l, conflits } = croisees(p, VIE_LIEUX, DESSINS), fen = l.filter(w => !w.garde), pleines = fen.filter(w => w.d), gardes = l.filter(w => w.garde), no = new Set(pleines.map(w => w.d.no));
+  const { l, conflits, bas, mixtes } = croisees(p, VIE_LIEUX, DESSINS), fen = l.filter(w => !w.garde), pleines = fen.filter(w => w.d), gardes = l.filter(w => w.garde), no = new Set(pleines.map(w => w.d.no));
   expect(conflits.map(([a]) => a.p.map(Math.round))).toEqual([]); expect(no.size).toBe(pleines.length); expect(Math.max(...no)).toBeLessThan(2 ** 19);
   expect(pleines.filter(({ d }) => Math.abs(d.x) > 0.02 || d.y < 0.4 || d.y > 0.6)).toEqual([]);
+  // trois sommets, une graine ; et la pièce basse posée devant une vitre montre le même décor qu'elle
+  expect(mixtes).toEqual([]); expect(bas.length).toBeGreaterThan(200); expect(basFaux(bas, fen)).toEqual([]);
   // le garde-corps montre le décor de la croisée qu'il cache
   let muets = 0; for (const b of gardes) { if (!b.d) { muets++; continue; }
     let r = 9, m = null; for (const w of fen) if (w.p[1] > b.p[1] - 0.3 && w.p[1] < b.p[1] + 1.8) { const e = Math.hypot(w.p[0] - b.p[0], w.p[2] - b.p[2]); if (e < r) { r = e; m = w; } }
     expect(r).toBeLessThan(1.3); expect(b.d.no, `garde-corps ${b.p}`).toBe(m.d?.no); }
-  releves[nom] = [n.value, pleines.length, fen.length - pleines.length, gardes.length, muets, empreinte(...poses)].join(' ');
-}, 20000);
-
-it('relevé des lieux allumés : façades, fenêtres peuplées, fenêtres à l\'ancien verre, bas de garde-corps, dont muets, empreinte', () => {
-  // change si l'on touche à la graine, à l'atlas ou au paquet d'un lieu : à relire avant de le recopier
-  expect(releves).toMatchInlineSnapshot(`
-    {
-      "amsterdam": "616 3111 36 278 0 8e3ac76c1b14",
-      "batignolles": "530 3156 0 397 99 a24faa55ca88",
-      "bourbon": "127 925 0 38 12 0288155e5d6b",
-      "butte": "87 614 0 0 0 65ddfc32dedd",
-      "capucines": "343 2305 0 210 25 583adf616cfd",
-      "clichy": "743 5368 468 402 36 4de0f30fee01",
-      "courcelles": "378 3120 0 240 124 932f339ea8de",
-      "fayette": "381 2708 108 163 13 ef7537819fe8",
-      "garnier": "398 2646 0 296 1 8e5eef6204da",
-      "haussmann": "335 2238 0 268 48 20851e684141",
-      "havre": "443 2871 267 411 156 004871d117ec",
-      "malesherbes": "547 4638 0 315 261 4e3df4c88bc1",
-      "mathurins": "497 2384 72 305 0 5634ee7b0656",
-      "maubeuge1": "625 3251 0 292 19 b474f31eddaa",
-      "maubeuge2": "519 2998 114 279 33 219e7b530430",
-      "maubeuge4": "245 1986 0 49 4 a035a3ce328f",
-      "monceau": "378 3138 0 246 73 31026a03791b",
-      "notredame": "448 3309 0 94 0 c91dd6778e18",
-      "ternes": "503 4023 0 226 36 132457c38809",
-      "vignon": "795 4014 60 639 12 20bf5e89bddd",
-      "villiers": "487 3394 0 252 59 c1c54b493f19",
-      "wagram": "445 2645 0 168 21 cff8301180ba",
-    }
-  `);
+  expect([n.value, pleines.length, fen.length - pleines.length, gardes.length, muets, empreinte(...poses)].join(' ')).toBe(RELEVES[nom]);
 });
 
 it('aucun autre lieu, ni les fenêtres de nuit des palais, n\'entre dans ce calcul', async () => {
@@ -164,7 +168,7 @@ it('aucun autre lieu, ni les fenêtres de nuit des palais, n\'entre dans ce calc
   }
   expect(touches.sort()).toEqual(Object.entries(ALLUMES).flatMap(([n, l]) => l.map(x => `${n}/${n}-murs${x}`)).sort());
   for (const p of Object.values(FENETRES)) for (const e of [...Object.values(p.loggia), ...p.pavillons.flatMap(x => Object.values(x))]) expect(e[2]).toBeLessThan(GRAINE_MIN - 1);
-}, 60000);
+});
 
 it('le décor vit dans le programme vitré, sans réglage, sans texture et sans carte de plus', () => {
   const s = { uniforms: {}, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; vitrageShader(s, null, [0.22, 1.9]);
