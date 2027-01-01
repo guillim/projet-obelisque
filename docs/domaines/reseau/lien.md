@@ -18,7 +18,7 @@ Where a page finds a server, what happens when the link drops, and what keeps a 
 
 ## Limits
 
-- A bare machine name, a tunnel, a VPN address or a cloud dev host counts as public; the owner's blog copy is on `PAGE_HOTE` too, so its button is active.
+- A bare machine name, a tunnel, a VPN address or a cloud dev host counts as public.
 - Not cheat-proof: someone who forges the origin from a script can fill the 48 places, from one address.
 - The traffic count restarts at zero on a sleep, restart or deploy, and does not count the TLS added by the proxy: ten days at 500 MB pass the 5 GB.
 - A visit of the public page wakes the server for 15 min (accepted).
