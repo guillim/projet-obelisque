@@ -78,6 +78,21 @@ Teintes : pierre nettoyée (214, 201, 176) (supposé ; médiane mesurée sur la 
 - Faible : ombre en marches sur le mur de terrasse arrière, près de la barrière de la Cité ; socle de Charlemagne à l'ombre ; au loin, l'ouest du pont Notre-Dame n'a pas le grand bras ; jour vertical entre deux maisons de la rive gauche, vu de (2285 ; -360), déjà là avant.
 - Reste : douze vraies boutiques, monument à Jean-Paul II.
 
+## T1342 : la saleté des façades (1er janv. 2027), paquet v13
+`"salete": true`, même dosage que le boulevard (`docs/lieux/haussmann.md`, T1270). Salies : les maisons au nord de la cathédrale et les façades lointaines des deux rives. Ni la cathédrale, ni l'Hôtel-Dieu et son enseigne, ni la caserne.
+
+| | v12 propre | v13 sale |
+|---|---|---|
+| Fichier (octets) | 1 772 264 | 1 794 440 (+22 176) |
+| Triangles, maillages, modèles | 66 166, 29, 5 | pareil |
+| Textures, matériaux | 17, 20 | pareil |
+| Programmes, appels (8 vues) | 133, 39 à 73 | pareil |
+
+- Mobilier, potelets, arbres : ceux de v12 (le rebâti propre est identique à l'octet). `orfevres` rebâti contre v13 : identique, pas de version nouvelle.
+- À regarder : rue du Cloître, de (2480 ; -294,5) vers l'est, dessous des balcons ; arcades à l'ombre, de (2560 ; -294,5) vers l'ouest ; maisons à gauche de la cathédrale, au soleil, du parvis (2385 ; -330).
+- Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vérifié : iPhone, nuit.
+
+
 ## Sources
 Panoramax (instance OpenStreetMap France, photos de 2025) : 0ca5d80e, 174b5861, 9f84e93c, 8cf17a79, 35db8e7c, 7e4a7e2c, dcab37ce, bc3059b1, aef7fa2b ; square, 26 mai 2016 : d1b2002e, b9b7a6b6, 7baf7b65, cd854c18, 05d152d4, 4452c59c. © les contributeurs d'OpenStreetMap (ODbL), Ville de Paris (ODbL), OpenCities.
 Wikipédia (CC BY-SA, faits et cotes seulement, aucun texte repris) : « Cathédrale Notre-Dame de Paris », « Flèche de Notre-Dame de Paris », « Square Jean-XXIII », « Charlemagne et ses Leudes », lus les 29 et 30 déc. 2026.

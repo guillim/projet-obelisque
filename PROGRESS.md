@@ -12900,3 +12900,16 @@ Résultat, chiffres et endroits à regarder : sections T1340 des fiches des deux
 - Vrai aussi en le lisant : qui `HEURTS.coureur` refusait (en selle, caché) gardait `bo` et son élan (`cvx`, que la foule lit). Oubliés là (`calins.ts`), sauf le corps prêté à la police.
 - Essais : quatre nouveaux (`t1318.test.ts`, `t1260-allure.test.ts`), rouges sans la correction. Aucun seuil existant changé.
 - Pas lancé : essais de rendu, vitest entier. Pas vérifié sur iPhone.
+
+## T1342 : la saleté des façades à `bourbon` et `notredame`, pas à `vendome` (1er janvier)
+
+Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `docs/details-notredame.md` et `docs/lieux/vendome.md`.
+
+- **Témoin propre d'abord** : `bourbon` et `notredame` rebâtis propres sont identiques à l'octet à la version en ligne ; `vendome` non.
+- **Ce qui change dans un paquet sali** : l'image `facade`, les points d'atlas des murs, la couleur des saillies. Simulation, vie et matériaux identiques.
+- **`pied_nu` sans effet** sur ces deux lieux (paquet identique à l'octet) : tous les triangles de premier rang lisent déjà le pied éclaboussé (209 et 100). Pas mis dans les fiches.
+- **Voisins** : `orfevres` identique contre le nouveau `notredame` ; `esplanade` ne changerait que 47 couleurs de saillie (0,129 au plus), laissé tel quel, propre.
+- **Portes** : luminance moyenne du haut de l'image, propre puis sale : `bourbon` vers `esplanade` 115,8 et 115,8 ; `orfevres` vers `notredame` 105,6 et 105,1 ; retour 93,9 et 93,8.
+- **Marche de 0,7 m, 14 images** (écart moyen d'une image à ses voisines, moitié haute) : `bourbon` 5,32 puis 5,35 au soleil, 7,41 puis 7,39 dans la rue ; `notredame` 6,35 puis 6,11, et 4,43 puis 4,49 à l'ombre. Pas de scintillement de plus.
+- **Triangles à l'écran** : les mêmes dans 10 vues sur 14 dès la première passe. Les écarts des quatre autres vues (de -767 à +116) viennent de la foule : aux trois vues comptées maillage par maillage, deux sont identiques, et la troisième ne diffère que par un passant proche et son ombre (`lot-foule-0`, `ombres-toutes`), ce qui fait aussi varier les appels d'un.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone, la nuit. Temps d'image non mesuré, décision du propriétaire (1er janv.).
