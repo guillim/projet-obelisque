@@ -27,14 +27,12 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1233 | Cheveux et barbe des 8 passants proches en brins | review | builder-visual | Fait, + 5 % tenu. Reste : iPhone, moins de relief que le héros. `personnages/tete.md` |
 | T1232 | **Passants de loin ressemblant aux nouveaux** : niveaux moyens, foule et silhouettes reprennent peau, coiffure, barbe et carrure de la personne ; relais sans saut visible | todo | builder-visual | Après T1231, qui garde les visages d'origine : personne ne change au relais. À reprendre au-delà de 28 m : fin de T1231 dans `PROGRESS.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
-| T1290 | Rue d'Amsterdam : de loin, les 37 boutiques automatiques montrent la photo de leur salle | review | builder-visual | v22, 9,5 texels/m, plus léger que v21. Écart de couleur à l'échange divisé par deux de face. Reste : le flou, avis iPhone, autres rues (B1681). |
-| T1291 | Saleté des façades : `garnier` et `fayette` | review | builder-visual | `garnier` v12, `fayette` v21, `opera` v21, `haussmann` v25. 0 triangle, 0 appel, 0 texture ; image − 0,2 à + 0,6 % (24 paires). Reste : B1675, B1683, avis du propriétaire |
-| T1320 | Courses de lévriers | review | | `docs/domaines/jeu/levriers.md` |
 | T1310 | Saleté des façades : `maubeuge2`, `maubeuge3`, `maubeuge4` | review | builder-visual | v15, v17, v14 ; `maubeuge1` v17. 0 triangle, 0 appel ; image − 0,8 à + 0,3 % (24 paires). Reste : avis du propriétaire |
 | T1301–T1305 | Intérieurs automatiques, suite : `maubeuge1`, `batignolles`, `elysees`, `malesherbes`, `villiers` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. T1302 (PR 494) : 23 posées sur 42, `batignolles` v3, `clichy` v15. T1301 : 34 sur 53, `maubeuge1` v16. Suite : « Rues à poser », `devantures-hd.md` |
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
 | T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |
 | T1251 | Bd de Courcelles, Villiers – parc Monceau | review | | `docs/lieux/monceau.md` |
+| T1320 | Courses de lévriers | review | | `docs/domaines/jeu/levriers.md` |
 | T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | In the game; `rue:` rows in `PLAN-archive.md`. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
 | T822 | `arts`: quai, pont des Arts | review | builder | v13, porte est ouverte (T824) ; `details-arts.md` |
 | T972 | **Devantures de la gare, seconde vague (`pepiniere`, `amsterdam`)** : rues et relevé T770 (`docs/details-havre.md`) | todo | builder-devanture-simple | 8 rue d'Amsterdam fait (T1042). Le reste, 25 devantures, est arrêté par le propriétaire (30 déc.) : ne rien lancer sans son accord. Intérieurs : T1230b. Un dessinateur par numéro, `devantures.md` |
