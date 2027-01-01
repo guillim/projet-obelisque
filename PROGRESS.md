@@ -12606,3 +12606,12 @@ Résultat, chiffres et endroits à regarder : sections T1310 de `docs/lieux/maub
 - Page cachée pendant l'élan ou la chute : une seule reprise au bord par montée (`arc.repris`, remise à zéro par une nouvelle escalade). La fois suivante, `sortir()` : debout à la sortie de l'escalier, sans fiche ni record, caméra du sol prise d'emblée et tournée comme lui. Voile ouverte : inchangé.
 - Joueurs d'avant (`activites.ts`) : un temps du Grand Prix en attente est reconnu à son préfixe `gp-` (tiré d'`EPREUVE_GP`, tracés d'avant compris ; la clé `gp` cherchée n'existait pas), un temps de patinage de vitesse aussi. L'essai lit la file écrite par `envois.ts`.
 - Vérifié sans navigateur seulement. Pas vu : le retour d'une page cachée dans le jeu, un téléphone.
+## T1305 : boulevard des Batignolles côté Villiers, intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py villiers --rue`, une commande, aucune retouche : 24 façades posées sur 31, 45 min 48 s de machine (deux autres rues posées en même temps), dont environ 20 min pour les douze garnitures du Savoureux.
+
+- **Lieu v3** : 1 783 312 octets (−100), 43 755 triangles (−443), textures inchangées (20,6 Mio), photos à 12,9 texels/m ; 24 paquets, 614 468 octets, le plus lourd 33 724. Voisins, murs cachés rangés seulement : `batignolles` v4 (+40 octets, photos toujours à 12,7 texels/m), `monceau` v2 (+64).
+- **Laissées de côté**, vitrine peinte gardée (raison au tri, ou dans `devantures.json`) : 5 sans garniture (épicerie 2, primeur, voyages, animaux) ; `vikebab` (`rapide`) pour la clarté, 0,084 pour 0,02 aux douze garnitures, comme B1712 ; `vibastide` pour un mur, `villiers-mobilier2`, comme B1713 (cause non recherchée).
+- **À l'image** (navigateur logiciel, six vues : deux de la rue, Pages Blanches avant et après l'échange, Suzane et la pharmacie de biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. Avant l'échange, la photo de la pièce est nettement floue ; une voiture garée cache le bas de Pages Blanches. Les 21 autres boutiques n'ont pas été regardées.
+- **B1718** : Sakata, Izumi Sushi, Raja's et Au Bon Couscous sont rangés sous le commerce `tables` et reçoivent la salle de bistrot, comme Yamato (T1302). Le commerce se corrige dans la fiche du lieu, pas dans l'outil ; à voir avec la PR des boutiques laissées de côté.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
