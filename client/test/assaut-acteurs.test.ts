@@ -8,12 +8,14 @@ import { creerMain } from '../src/assaut/acteurs/main';
 import { creerObjets } from '../src/assaut/acteurs/objets';
 import { Pose } from '../src/assaut/acteurs/pose';
 import { creerSoldats, eloigne, MAX } from '../src/assaut/acteurs/soldats';
+import { AU_SOL, creerSol } from '../src/assaut/acteurs/sol';
+import { Partie } from '@shared/assaut/partie';
 import { rangBip, RECETTES } from '../src/assaut/sons-synthese';
 import { B } from '../src/personnages/squelette';
 import { reguliers } from './jauge-alloc';
 
-const soldat = (id: number, camp: 'attaque' | 'defense', x: number, y: number, yaw: number): Soldat => ({ id, equipe: camp === 'attaque' ? 0 : 1, camp, bot: true, x, y, z: 0, vx: 0, vy: 0, vz: 0, yaw, pitch: 0, accroupi: false, hauteur: 1.8, auSol: true, vivant: true, pv: 100, armure: 0, casque: false, kit: false, argent: 0, enMain: 'assaut', principale: { id: 'assaut', chargeur: 30, reserve: 90 }, secondaire: null, grenades: { explosive: 0, fumigene: 0, aveuglante: 0 }, porteCharge: false, vise: false, recharge: 0, aveugle: 0, tues: 0, morts: 0 });
-const etat = (soldats: Soldat[]): EtatPartie => ({ pas: 0, phase: 'action', restant: 60, manche: 1, score: [0, 0], attaquants: 0, vainqueur: null, soldats, charge: { etat: 'absente', porteur: null, x: 0, y: 0, z: 0, site: null, restant: 0, progression: 0, duree: 0, desamorceur: null }, grenades: [], fumees: [] });
+const soldat = (id: number, camp: 'attaque' | 'defense', x: number, y: number, yaw: number): Soldat => ({ id, equipe: camp === 'attaque' ? 0 : 1, camp, bot: true, x, y, z: 0, vx: 0, vy: 0, vz: 0, yaw, pitch: 0, accroupi: false, hauteur: 1.8, auSol: true, vivant: true, pv: 100, armure: 0, casque: false, kit: false, argent: 0, enMain: 'assaut', principale: { id: 'assaut', chargeur: 30, reserve: 90 }, secondaire: null, grenades: { explosive: 0, fumigene: 0, aveuglante: 0 }, porteCharge: false, vise: false, recharge: 0, aveugle: 0, tues: 0, morts: 0, reculYaw: 0, reculPitch: 0, dispersion: 0 });
+const etat = (soldats: Soldat[]): EtatPartie => ({ pas: 0, phase: 'action', restant: 60, manche: 1, score: [0, 0], attaquants: 0, vainqueur: null, soldats, charge: { etat: 'absente', porteur: null, x: 0, y: 0, z: 0, site: null, restant: 0, progression: 0, duree: 0, desamorceur: null }, grenades: [], fumees: [], armesSol: [] });
 /** Glissement le plus grand (m par image) d'un pied posé, mesuré sur l'os dessiné (balle du pied, dans la scène). */
 function glisse(v: number, cap: number): { pire: number; appuis: number } {
   const p = new Pose(), s = soldat(0, 'attaque', 0, 0, 0), a = [new THREE.Vector3(), new THREE.Vector3()], b = new THREE.Vector3(), pose = [false, false]; s.vx = Math.cos(cap) * v; s.vy = Math.sin(cap) * v; let pire = 0, appuis = 0;
@@ -49,4 +51,20 @@ describe('sons', () => {
     console.log(t.map(x => `${x.nom} ${x.hz} Hz ${x.ms} ms`).join(', ')); expect(t).toHaveLength(7); for (const a of t) for (const b of t) if (a !== b) expect(Math.abs(Math.log(a.hz / b.hz)) + Math.abs(Math.log(a.ms / b.ms)), a.nom + '/' + b.nom).toBeGreaterThan(0.15);
   });
   it("les bips de la charge s'accélèrent de 1 s à 0,14 s", () => { const t: number[] = []; let b = rangBip(40); for (let r = 40; r > 0; r -= 1 / 60) { const n = rangBip(r); if (n !== b) { expect(n).toBe(b + 1); t.push(r); b = n; } } expect(t[0] - t[1]).toBeGreaterThan(0.9); expect(t[t.length - 2] - t[t.length - 1]).toBeLessThan(0.2); });
+});
+
+describe('vraie partie de bots', () => {
+  it('chaque arme tombée va de la main à la place du jeu, sans valeur folle', () => {
+    const P = new Partie({ graine: 3, niveau: 'normal', parEquipe: 4, humains: [] }), objets = creerObjets(MAX + PLACES + AU_SOL), soldats = creerSoldats(objets), main = creerMain(), effets = creerEffets(soldats, objets, main), sol = creerSol(objets, soldats, MAX + PLACES), cam = new THREE.PerspectiveCamera(70, 2, 0.05, 200), rien = new Map();
+    const la = new THREE.Vector3(), ici = new THREE.Vector3(), age = new Map<number, number>(); let posees = 0, tris = 0;
+    for (let i = 0; i < 60 * 150; i++) {
+      P.pas(rien); const e = P.etat, s = e.soldats[0], ev = P.evenements; cam.position.set(s.x, s.z + 1.6, -s.y); cam.updateMatrixWorld(true);
+      if (ev.some(a => a.type === 'debutManche')) { soldats.vider(); main.vider(); effets.vider(); sol.vider(); age.clear(); }
+      soldats.pas(1 / 60, e, ev, 0, cam); main.pas(1 / 60, s, e, ev, cam, 1); effets.pas(1 / 60, e, ev, 0, cam); sol.pas(1 / 60, e, ev); tris = Math.max(tris, objets.triangles());
+      for (const m of objets.M) if (!m.elements.every(Number.isFinite)) throw new Error(`valeur folle au pas ${i}`);
+      // une arme tombée depuis plus d'une demi-seconde est dessinée exactement là où on la ramasse
+      for (const a of e.armesSol.slice(-AU_SOL)) { const n = (age.get(a.num) ?? 0) + 1; age.set(a.num, n); if (n < 30) continue; let d = 9; for (let k = 0; k < AU_SOL; k++) { ici.setFromMatrixPosition(objets.M[MAX + PLACES + k]); d = Math.min(d, ici.distanceTo(la.set(a.x, a.z + 0.035, -a.y))); } expect(d).toBeLessThan(0.001); posees++; }
+    }
+    console.log(`armes au sol : ${age.size} en fin d'essai, objets ${tris} triangles au plus`); expect(posees).toBeGreaterThan(500);
+  }, 60000);
 });

@@ -60,6 +60,7 @@ export function creerSons(ctx: AudioContext, sortie: AudioNode): Sons {
           case 'achat': case 'ramassage': if (a.soldat === moi) plat('achat', 0.8); break;
           case 'pas': { const s = e.soldats[a.soldat]; if (!s) break; tour++; const nom = 'pas_' + SON_PAS[a.matiere] + tour % 3; if (a.soldat === moi) partir(nom, 0.26, 7000, tour & 1 ? 0.12 : -0.12, 0, varie(), 1); else loin(nom, a.x, a.y, a.z, s.camp === e.soldats[moi]?.camp ? 0.45 : 0.85, 7, cam, 3, varie()); break; }
           case 'atterrissage': if (a.soldat === moi) partir('pas_pierre0', Math.min(0.9, 0.2 + a.vitesse * 0.08), 3500, 0, 0, 0.75, 3); else loin('pas_pierre0', a.x, a.y, a.z, 1, 7, cam, 3, 0.75); break;
+          case 'abandon': loin('rebond', a.x, a.y, a.z + 0.1, 0.7, 7, cam, 3, 0.7); break;
           case 'pose': case 'desamorcage': { const s = e.soldats[a.soldat]; if (s) loin('touches', s.x, s.y, s.z + 0.3, 1, 6, cam, 6); break; }
           case 'poseFin': loin('pose', a.x, a.y, a.z, 1, 25, cam, 8); break;
           case 'desamorcageFin': loin('desamorce', e.charge.x, e.charge.y, e.charge.z, 1, 25, cam, 8); break;

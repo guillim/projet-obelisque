@@ -44,7 +44,8 @@ export class Pose {
   lancer(): void { this.tLance = 0; }
   /** Coup reçu, venant de la direction (ax, az) du repère du corps. */
   encaisser(ax: number, az: number, f: number): void { this.vz += ax * f * 5; this.vy += az * f * 4; }
-  tomber(ax: number, az: number, graine: number): void { this.tMort = 0; this.graine = graine; this.chute = (ax > 0 ? 1 : 0) + (az > 0 ? 2 : 0); this.vrille = ((graine * 0.618) % 1 - 0.5) * 1.1 + az * 0.35; for (let b = 0; b < NB; b++) this.Q0[b].copy(this.os.Q[b]); this.p0.copy(this.os.P[0]); }
+  /** Coup de face ou de dos : le côté de la chute change d'un soldat à l'autre. */
+  tomber(ax: number, az: number, graine: number): void { this.tMort = 0; this.graine = graine; this.chute = (ax > 0 ? 1 : 0) + ((Math.abs(az) > 0.45 ? az > 0 : graine & 1) ? 2 : 0); this.vrille = ((graine * 0.618) % 1 - 0.5) * 1.1 + az * 0.35; for (let b = 0; b < NB; b++) this.Q0[b].copy(this.os.Q[b]); this.p0.copy(this.os.P[0]); }
   get morte(): boolean { return this.tMort >= 0; }
   get depuisMort(): number { return this.tMort; }
   get objet(): ObjetId { return this.enMain; }
