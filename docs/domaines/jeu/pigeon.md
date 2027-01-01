@@ -17,3 +17,17 @@ Asked by the owner on 1 January (T1315): a site cabin beside a tree; inside, one
 - **Camera** (`OEIL`): behind and above the pigeon, pitched about 70° down, one setting for portrait and one for landscape, blended on the screen ratio. The game is the only one that stays playable in portrait (the « turn your phone » panel is hidden during it).
 - **Hosted cabin:** a cabin outside the square carries its `hote` in `shared/passage.ts` (place, colour, emergency exit); drawing, solid, waiting and map read it. A new one is one more entry of `TOUTES_CABINES`.
 
+## Limits
+
+- Solo, first version: no leaderboard, no traffic on the pavement from other players.
+- Coming back takes the same black screen as the other cabins.
+
+## Files
+
+- `shared/pigeon.ts`: place, passers, drop, points, round, local record. Pure and seeded; names of the twelve bodies are not in it.
+- `client/src/jeu/`: `pigeon-vue.ts` (screen, camera, step, drawing), `pigeon-etat.ts` (flag read by the crowds), `actions/pigeon.ts` (registration).
+- `client/src/pigeon-modele.ts`: bird, branch, leaves, drop, splat, umbrella. `client/src/audio-pigeon.ts`: coo, squeeze, splat, grumble, made in code.
+
+## Checks
+
+- `pigeon.test.ts` (rule, aim, difficulty), `pigeon-lieu.test.ts` (cabin, lanes, languages), `pigeon-modele.test.ts` (faces outward, feet on the bark).

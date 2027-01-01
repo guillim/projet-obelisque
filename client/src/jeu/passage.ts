@@ -64,7 +64,7 @@ function commencer(): void {
   depart = { x: walker.x, y: walker.y, h: walker.h };
   body.classList.add('passage'); setVerrou(true);
   // le titre n'est écrit dans la page qu'au passage : rien ne le trahit avant d'avoir franchi la porte
-  const but = vers(), [a, b] = TITRES[but]; ecran.firstElementChild!.textContent = a; ecran.lastElementChild!.textContent = but === 'jour' && ici.n === PIGEON ? 'RUE DE MAUBEUGE' : b;
+  const but = vers(), [a, b] = TITRES[but]; ecran.firstElementChild!.textContent = a; ecran.children[1].textContent = but === 'jour' && ici.n === PIGEON ? 'RUE DE MAUBEUGE' : b;
   ecran.classList.toggle('givre', but === 'noel'); ecran.classList.toggle('gp', but === 'gp'); ecran.classList.toggle('retour', but === 'jour');
 }
 // T733 : « Quitter » touché pendant la course, à pied devant la cabine

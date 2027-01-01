@@ -112,14 +112,26 @@ const RAMEAUX: readonly (readonly [number, number, number, number])[][] = [
   [[3.45, -0.05, 0, 0.042], [3.62, 0.1, -0.16, 0.03], [3.72, 0.3, -0.34, 0.02], [3.7, 0.52, -0.52, 0.008]],
   [[3.3, -0.06, 0, 0.035], [3.42, -0.04, 0.22, 0.022], [3.52, 0.02, 0.5, 0.007]],
   [[2.9, -0.08, 0, 0.03], [3.0, -0.14, -0.3, 0.018], [3.16, -0.12, -0.62, 0.006]],
-  [[0.45, -0.05, 0, 0.045], [0.4, 0.1, -0.24, 0.03], [0.26, 0.3, -0.5, 0.018], [0.18, 0.46, -0.72, 0.007]],
-  [[0.32, -0.08, 0, 0.032], [0.3, -0.16, -0.36, 0.02], [0.14, -0.2, -0.7, 0.007]],
+  [[0.4, -0.36, 0, 0.045], [0.3, -0.22, -0.24, 0.03], [0.14, 0, -0.5, 0.018], [0.04, 0.16, -0.72, 0.007]],
+  [[0.22, -0.66, 0, 0.032], [0.14, -0.7, -0.36, 0.02], [-0.05, -0.72, -0.7, 0.007]],
 ];
+/** Le coude : la branche naît à la fourche du platane, 2,3 m plus bas, et se couche avant la course du pigeon. */
+const COUDE = { x: 0.75, bas: -2.35, long: 2.35, rangs: 90 };
+/** Axe de la branche à l'abscisse `s` le long du bois (négative dans le coude) : x, hauteur, et la direction du dessus (nx, ny). */
+const AXE = { x: 0, y: 0, nx: 0, ny: 1 };
+function axe(s: number): typeof AXE {
+  if (s >= COUDE.x) { AXE.x = s; AXE.y = dessus(s) - grosseur(s); AXE.nx = 0; AXE.ny = 1; return AXE; }
+  const t = Math.max(0, 1 + (s - COUDE.x) / COUDE.long), m = 1 - t, y1 = dessus(COUDE.x) - grosseur(COUDE.x), a = m * m * m, b = 3 * m * m * t, c = 3 * m * t * t, d = t * t * t;
+  AXE.x = b * 0.05 + c * 0.3 + d * COUDE.x; AXE.y = a * COUDE.bas + b * -0.75 + (c + d) * y1;
+  const tx = m * m * 0.05 + 2 * m * t * 0.25 + t * t * (COUDE.x - 0.3), ty = m * m * (-0.75 - COUDE.bas) + 2 * m * t * (y1 + 0.75), n = Math.hypot(tx, ty);
+  AXE.nx = -ty / n; AXE.ny = tx / n; return AXE;
+}
 export function brancheGeo(): THREE.BufferGeometry {
-  // les mailles sont serrées sur le dessus, que la caméra regarde
-  const K = new THREE.Color(), tour = (v: number): number => 2 * Math.PI * v - 0.62 * Math.sin(2 * Math.PI * v);
-  const t = [nappe(280, 36, (u, v, p) => { const s = 0.1 + (BOUT - 0.1) * u, a = tour(v), r = Math.max(0.012, grosseur(s)) * (1 + 0.1 * (bruit(s * 9, Math.cos(a) * 2 + 5) - 0.5)) + 0.006 * ecorce(s, a, K), ax = dessus(s) - grosseur(s); p.set(s, ax + Math.cos(a) * r, Math.sin(a) * r); },
-    (u, v, c) => { ecorce(0.1 + (BOUT - 0.1) * u, tour(v), c); }, true, true)];
+  // les mailles sont serrées sur le dessus, que la caméra regarde, et lâches dans le coude
+  const K = new THREE.Color(), tour = (v: number): number => 2 * Math.PI * v - 0.62 * Math.sin(2 * Math.PI * v), N = 226 + COUDE.rangs, u0 = COUDE.rangs / N;
+  const S = (u: number): number => u < u0 ? COUDE.x - COUDE.long * (1 - u / u0) : COUDE.x + (BOUT - COUDE.x) * (u - u0) / (1 - u0);
+  const t = [nappe(N, 36, (u, v, p) => { const s = S(u), a = tour(v), g = grosseur(Math.max(0.3, s)), r = Math.max(0.012, g) * (1 + 0.1 * (bruit(s * 9 + 40, Math.cos(a) * 2 + 5) - 0.5)) + 0.006 * ecorce(s + 4, a, K), q = axe(s); p.set(q.x + q.nx * Math.cos(a) * r, q.y + q.ny * Math.cos(a) * r, Math.sin(a) * r); },
+    (u, v, c) => { ecorce(S(u) + 4, tour(v), c); }, true, true)];
   for (const r of RAMEAUX) t.push(bois(r, 9, 1.1));
   return mergeGeometries(t)!;
 }

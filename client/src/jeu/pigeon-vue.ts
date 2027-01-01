@@ -141,7 +141,7 @@ const sort = (): number => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; ret
 /** La tête : où elle regarde, où elle va. */
 const regard = { lacet: 0, tangage: 0, versL: 0, versT: 0, quand: 0 };
 /** Les deux pattes : prises sur l'écorce, ou en train de faire un pas. */
-const pattes = [{ s: 0, de: 0, a: 0, k: 1 }, { s: 0, de: 0, a: 0, k: 1 }], ECART = 0.033, PAS_S = 0.12;
+const pattes = [{ s: 0, de: 0, a: 0, k: 1 }, { s: 0, de: 0, a: 0, k: 1 }], ECART = 0.033, PAS_S = 0.065, TRAINE = 0.08;
 function oublier(): void {
   lu = 0; qui.fill(-1); for (const x of taches) x.age = 1e9; salie.fill(-1); relacher = false; roucoulera = 4 + 4 * sort(); queueV = queueA = corpsV = corpsA = 0;
   const s = p ? p.s : 2; for (let k = 0; k < 2; k++) { const f = pattes[k]; f.s = f.de = f.a = s + (k ? -ECART : ECART); f.k = 1; }
@@ -200,7 +200,9 @@ function animer(dt: number): void {
   for (let k = 0; k < 2; k++) {
     const f = pattes[k], autre = pattes[1 - k], voulu = p!.s + (k ? -ECART : ECART);
     if (f.k < 1) { f.k = Math.min(1, f.k + dt / PAS_S); f.s = f.de + (f.a - f.de) * f.k * f.k * (3 - 2 * f.k); }
-    else if (autre.k >= 1 || autre.k > 0.6) { const e = voulu - f.s, seuil = Math.abs(p!.vs) > 0.1 ? 0.05 : 0.012; if (Math.abs(e) > seuil && Math.abs(e) >= Math.abs(p!.s + (k ? ECART : -ECART) - autre.s) - 0.02) { f.de = f.s; f.a = voulu + p!.vs * PAS_S * 1.1; f.k = 0; } }
+    else if (autre.k >= 1 || autre.k > 0.6) { const e = voulu - f.s, seuil = Math.abs(p!.vs) > 0.1 ? 0.05 : 0.012; if (Math.abs(e) > seuil && Math.abs(e) >= Math.abs(p!.s + (k ? ECART : -ECART) - autre.s) - 0.02) { f.de = f.s; f.a = voulu + p!.vs * PAS_S * 1.5; f.k = 0; } }
+    // une patte ne reste jamais derrière le corps
+    f.s = Math.max(voulu - TRAINE, Math.min(voulu + TRAINE, f.s));
   }
 }
 let tremble = 0, scoreVu = -1, tempsVu = -1, comboVu = -1; const ventreVu = new Int8Array(COUPS).fill(-1);
@@ -214,7 +216,7 @@ function afficher(): void {
 
 // ------------------------------------------------------------------ une image
 /** L'œil : recul derrière le pigeon, hauteur au-dessus de la branche, plongée (rad), champ vertical (degrés) ; en hauteur puis en largeur. */
-export const OEIL = { portrait: { recul: 0.78, haut: 1.02, plongee: 1.24, champ: 74 }, paysage: { recul: 0.8, haut: 0.95, plongee: 1.22, champ: 58 } };
+export const OEIL = { portrait: { recul: 0.78, haut: 1.02, plongee: 1.24, champ: 74 }, paysage: { recul: 0.95, haut: 1.25, plongee: 1.2, champ: 61 } };
 let camS = 2;
 const entre = (a: number, b: number, k: number): number => a + (b - a) * k;
 function poserPassants(alpha: number): void {

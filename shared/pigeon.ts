@@ -210,7 +210,7 @@ export function avancer(p: Partie, dt: number, cote: number): void {
 
 /** La rue continue pendant l'aide et la carte de fin : les passants vont leur chemin, le chronomètre et le pigeon ne bougent pas. */
 export function flaner(p: Partie, dt: number): void {
-  p.s0 = p.s;
+  p.s0 = p.s; p.vs = 0;
   for (const q of p.passants) if (q.la) marcher(p, q, dt);
   p.prochain -= dt; if (p.prochain <= 0) { entrer(p); p.prochain += cadence(p.t); }
 }
