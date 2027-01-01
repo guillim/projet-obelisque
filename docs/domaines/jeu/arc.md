@@ -1,6 +1,6 @@
 # Game: climb the Arc de Triomphe, then BASE jump (T1281 to T1284)
 
-Owner, 31 Dec: on foot at the foot of the Arc, climb it as in a climbing video game; at the top a parachute is always there, to be put on after the climb; jump, and **open the parachute as late as possible**. Look and gameplay are left to us. This file is the contract between the four tasks, then the topic's rule file: each task corrects here what it changes.
+Owner, 31 Dec: on foot at the foot of the Arc, climb it as in a climbing video game; at the top a parachute is always there, to be put on after the climb; jump, and **open the parachute as late as possible**. Look and gameplay are left to us.
 
 ## The loop
 
@@ -46,8 +46,8 @@ Owner, 31 Dec: on foot at the foot of the Arc, climb it as in a climbing video g
 Drawing (T1282) reads plain numbers, never the rule: see "Drawing" below. `arc-vue.ts` fills them.
 
 **In the client (T1284).** `jeu/arc.ts`: pure steps `non`, `grimpe`, `terrasse`, `equipe`, `saut`, `pose`, `note`, `fondu`. `jeu/arc-vue.ts`: buttons, cameras, gauge, altimeter, card, sounds, my place at each step (no walker collision up there). While the game holds, the player is sheltered and locked (`setAbri`, `setVerrou`), vertical drag is consumed at every frame (T1285), and the coins, the rides and the vehicle button are off.
-- **Every way out ends in `sortir()`**, on the ground, outside the stone, buttons back: LÂCHER or a fall (the ordinary fall of the game, away from the wall), DESCENDRE on a ledge or at the stairs, QUITTER, map teleport (`quitterArc` in `teleport.ts`), moved more than 3 m by someone else, no longer on foot, laid down or caught in spite of the shelter.
-- **Page hidden** during the run-up or the fall: back at the edge, bag on, nothing lost. On the wall and on the terrace the game waits.
+- **Every way out ends in `sortir()`**, on the ground, outside the stone, buttons back: LÂCHER or a fall (the ordinary fall of the game, away from the wall), DESCENDRE on a ledge or at the stairs, QUITTER, map teleport (`quitterArc` in `teleport.ts`), moved more than 3 m by someone else, no longer on foot, laid down or caught in spite of the shelter, page hidden a second time in the air.
+- **Page hidden** in the run-up or the fall: once per climb (T1292), back at the edge, bag on (a call received); the next time, `sortir()` to the foot, no card or record. Under the canopy, on the wall and on the terrace the game waits.
 - **Cameras:** `filmer()`, relative to the body. It rises with the climber at the last pull-up and slows for the change to the terrace one (0.18 m a frame at most there, 0.54 before). The height thresholds of the pack (5.5, 12, 42 m) are each crossed once going up and once coming down. The entry starts from the last picture before the button (the ordinary camera, pushed by the wall, would otherwise step back 2.3 m in one frame); 0.45 s back to the ordinary camera on leaving. Fall: +12° of field.
 - **Map opened, tab asleep or server lost on the wall:** the climb waits or goes on, same hold, buttons there; the bag stays on its stand after S'ÉQUIPER, the one worn has its orange.
 - **Phones play in landscape** (`#rotate` covers portrait): the portrait branches exist, nobody sees them on a phone.

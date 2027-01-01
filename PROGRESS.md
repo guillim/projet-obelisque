@@ -12587,3 +12587,9 @@ Résultat, chiffres et endroits à regarder : sections T1310 de `docs/lieux/maub
 - **Outil corrigé (T1300, vues lointaines) passé sur la v16** : aucune maille `loin-*` ni `repli-*` taillée, aucun mur à reprendre chez un voisin, aucun raccord refusé. Rien à recouper, la pose reste telle quelle.
 - Les 19 boutiques laissées gardent leur vitrine peinte et leur raison (`devantures.json`) : le propriétaire veut une PR dédiée plus tard, aucun contrôle n'est assoupli pour elles.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1292 : Arc et carte, corrections de la relecture de la PR 492 (1er janvier)
+
+- Page cachée pendant l'élan ou la chute : une seule reprise au bord par montée (`arc.repris`, remise à zéro par une nouvelle escalade). La fois suivante, `sortir()` : debout à la sortie de l'escalier, sans fiche ni record, caméra du sol prise d'emblée et tournée comme lui. Voile ouverte : inchangé.
+- Joueurs d'avant (`activites.ts`) : un temps du Grand Prix en attente est reconnu à son préfixe `gp-` (tiré d'`EPREUVE_GP`, tracés d'avant compris ; la clé `gp` cherchée n'existait pas), un temps de patinage de vitesse aussi. L'essai lit la file écrite par `envois.ts`.
+- Vérifié sans navigateur seulement. Pas vu : le retour d'une page cachée dans le jeu, un téléphone.

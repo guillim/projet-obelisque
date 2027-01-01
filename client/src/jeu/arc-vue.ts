@@ -298,8 +298,13 @@ brancherArc({
 });
 /** Tout s'arrête, au sol et libre de ses mouvements (téléportation : jeu/teleport.ts). */
 export function quitterArc(place = false): void { surPlace = place; sortir(); surPlace = false; }
-// écran éteint ou page quittée : la chute n'a pas lieu sans lui, il se retrouve au bord ; le mur et la terrasse l'attendent
-document.addEventListener('visibilitychange', () => { appuiSaut = appuiOuvrir = appuiLacher = false; if (document.hidden && arcTient()) { reprendreSaut(); camPrete = false; suite = true; finSonArc(); } });
+// écran éteint ou page quittée : la chute n'a pas lieu sans lui (`reprendreSaut`) ; le mur et la terrasse l'attendent
+document.addEventListener('visibilitychange', () => {
+  appuiSaut = appuiOuvrir = appuiLacher = false; if (!document.hidden || !arcTient()) return;
+  reprendreSaut(); camPrete = false; finSonArc();
+  // au retour : la vue du jeu de l'Arc prise d'emblée ; s'il s'est arrêté (T1292), celle du sol, derrière lui, sans vol depuis le haut
+  suite = arcTient(); if (!suite) { sortie = 0; setFootYaw(lieu.h); }
+});
 
 // ------------------------------------------------------------------ le pas et l'image
 const voieOfferte = (): number => (!arcTient() && Math.abs(walker.x - ARC.x) < 20 && Math.abs(walker.y - ARC.y) < 32 && mode === 'foot' && libre() && !policeTient() ? voieSous(walker.x, walker.y, walker.h) : -1);
