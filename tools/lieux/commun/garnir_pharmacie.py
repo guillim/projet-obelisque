@@ -1,5 +1,5 @@
 """Pharmacies posées toutes seules (T1050). Contrat : `garnitures.py`. Elles sont rangées sous d'autres commerces : chacune est nommée. La croix verte est déjà dehors, sur la devanture simple."""
-from garnitures import SOL, file, rampes, salle
+from garnitures import SOL, Refus, file, rampes, salle
 
 COMMERCES = {}
 BOUTIQUES = {'am-pharma': 'moderne', 'am-pharma2': 'ancien', 'pharmacie-s': 'moderne', 'pharmacie-g': 'moderne', 'pharmacie-v': 'ancien', 'mt-pharmacie': 'moderne', 'pharmacie': 'moderne', 'pharmacie-ouest': 'ancien', 'pharmacie-est': 'moderne'}
@@ -18,7 +18,9 @@ RAYONS, BOISERIES = ('visage', 'corps', 'solaire', 'bebe', 'sante'), ('faience',
 
 def murs(P, neuf, a, b):
     """Les travées du fond et des côtés : ce qui se délivre derrière le comptoir (`a`, `b`), le reste à tour de rôle ; un mot de bandeau ne se lit qu'une fois par boutique."""
-    L, v = P.L, P.v; n = max(2, round((L - 0.12) / 1.06)); n -= n > 2 and (L - 0.12) / n < 0.986 and (L - 0.12) / (n - 1) < 1.197; w = (L - 0.12) / n; milieu = [0.06 + w * (k + 0.5) for k in range(n)]; suite = RAYONS if neuf else BOISERIES; dits, l, r = set(), [], v
+    L, v = P.L, P.v; n = max(2, round((L - 0.12) / 1.06)); n -= n > 2 and (L - 0.12) / n < 0.986 and (L - 0.12) / (n - 1) < 1.197; w = (L - 0.12) / n
+    if not 0.93 <= (x := (P.fond - 0.12) / n) / 1.06 <= 1.13: raise Refus('pharmacie : ses rayons, à leur vraie taille, ne tiennent pas dans %.2f m (%d travées de %.2f m)' % (P.fond, n, x))      # T1314 : les bornes de `salle`, qui arrêtait toute la rue
+    milieu = [0.06 + w * (k + 0.5) for k in range(n)]; suite = RAYONS if neuf else BOISERIES; dits, l, r = set(), [], v
     def dire(q): deja = q in dits; dits.add(q); return '-' + q if deja else q
     derriere = [k for k, s in enumerate(milieu) if a - 0.2 < s < b + 0.2] or [min(range(n), key=lambda k: abs(milieu[k] - (a + b) / 2))]; coeur = derriere[len(derriere) // 2]
     libre = [k for k in range(n) if k not in derriere]; nu = libre[v % len(libre)] if neuf and n > 4 and libre else None      # un pan uni pour l'affiche, jamais derrière le comptoir
