@@ -90,6 +90,6 @@ describe('T759 : le DRS', () => {
     const f1s = (scene.children as THREE.InstancedMesh[]).filter(o => ['f1-garnitures', 't47-garnitures'].includes((o.material as THREE.Material)?.name) && (o.geometry.index ?? o.geometry.attributes.position).count === f.trim.attributes.position.count);
     const lu = () => { flotte.set(0, 5, 0, 0, 0); flotte.set(1, 12, -3, 0, 0); scene.onBeforeRender(null as never, scene, cam, null as never, null as never, null as never); const im = f1s.filter(o => o.count > 0); expect(im.length).toBe(1); return (im[0].userData.casse as THREE.InstancedInterleavedBuffer).array[6]; };
     expect(lu()).toBeCloseTo(0, 6); flotte.volet(1, 1); expect(lu()).toBe(-1); flotte.volet(1, 0.5); expect(lu()).toBe(-0.5); flotte.volet(1, 0); expect(lu()).toBeCloseTo(0, 6);
-    const sh = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {} }; (f1s[0].material as THREE.Material).onBeforeCompile(sh as never, null as never); expect(f1s.length).toBe(2); expect(sh.vertexShader).toContain('if ( aBosse2.z < 0.0 && aPiece.x < 0.5 && aPiece.y > 0.5 )');
+    const sh = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {} }; (f1s[0].material as THREE.Material).onBeforeCompile(sh as never, null as never); expect(f1s.length).toBe(2); expect(sh.vertexShader).toContain('if ( aBosse2.z < 0.0 && abs( aPiece.x ) < 0.5 && aPiece.y > 0.5 )');
   });
 });

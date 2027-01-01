@@ -2,6 +2,8 @@
 
 T1230: the player wearing pack body h1 has a sculpted head: skin, real eyelids and gaze, mouth, hair and beard made of strands, five expressions. T1231: the woman player (f1) and every pedestrian drawn with a pack body wear one too, on the same topology and programs. Base mesh: ICT-FaceKit (MIT, USC Institute for Creative Technologies). The hero's face, skin and hair are made by the scripts; the eight others keep the face, skin colour and haircut of their own pack body (invented people, MIT). The pack: `paquet.md`; the outfit and collar under it: `heros.md`. T1233: all eight also have their hair redone, shell and strands, like the hero's, h4 his beard too. Measurements: `PROGRESS.md`, "T1230", "T1231", "T1233".
 
+Why it was done this way, dead ends, remaining defects and next ideas: `synthese-graphismes.md` (only to improve the look).
+
 ## Rules in force
 
 - **Who wears what** (`poserTete` in `rendu.ts`): the h1 player wears the hero's head; the f1 player and all pedestrians wear their own body's face (`p1` for h1). The body underneath hides its whole head for the hero (`SANS_TETE`, 512 added to the pattern code in `aShirt.w`), its skin and eyes only for the others (`SANS_PEAU`, 1024): their hair is redone (below); a face without a haircut in the file would keep the body's.

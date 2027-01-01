@@ -1,4 +1,5 @@
 // Rendu d'une image : cœurs, ballons, joueurs distants, champ, secousse, caméra.
+import { braquageGrille } from './gp';
 import { enGp } from './gp-etat';
 import { hauteurPente, type Assiette } from '@shared/pentes';
 import { camPente, enginSur, surPente } from './assiette';
@@ -8,7 +9,7 @@ import { hypot } from '@shared/maths';
 import './hud';
 import * as THREE from 'three';
 import { CHARGE_MAX } from '@shared/drift';
-import { CAR_SPAWNS, MOTO_SLOT } from '@shared/proto';
+import { CAR_SPAWNS, F1_SLOT, MOTO_SLOT } from '@shared/proto';
 import { lunging } from '@shared/actor';
 import { flying, holding, BALLOON_SPOTS } from '@shared/balloon';
 import { buildHeart, buildLabel } from '../scene';
@@ -69,6 +70,8 @@ import { imageNeige } from './neige-butte-vue';
 import { arcTient } from './arc';
 import { champArc, equiperLoin, imageArc, loinArc, poserArc, poserLoin } from './arc-vue';
 import { imageDescente } from './descente-vue';
+import { enPigeon, EMPRUNTES } from './pigeon-etat';
+import { imagePigeon } from './pigeon-vue';
 import { DEBUT_RUE, distantes, glisses, maTrott, poseMaTrott, poseTrottDe, trotts } from './trottinette';
 import { G_CROSS, G_MOTO, G_SCOOTER, GENRES } from '@shared/montures';
 import { cadrerZones } from '../zones/zones';
@@ -302,11 +305,11 @@ export function render(alpha: number, dt: number): void {
     } else c.roll += (THREE.MathUtils.clamp(s.vf * c.yawRate * 0.006 + s.slip * 0.012, -0.16, 0.16) + c.drift.sg * c.drift.q / CHARGE_MAX * 0.3 - c.roll) * k;   // trop serré : elle se lève avant de partir en tonneau
     c.pitch += (THREE.MathUtils.clamp(c.accel * 0.0045, -0.07, 0.07) - c.pitch) * k;
     if (i === MOTO_SLOT && enNoel()) { vueS.x = x; vueS.y = y; vueS.h = lerpAngle(c.ph, s.h, alpha); fleet.conduit(i, 0); fleet.set(i, 4000, 4000, 0); const o = c.pose, z0 = o.z0 ?? o.z, p0 = o.p0 ?? o.p; vueS.tour = false; if (c.tour) scooterEnBoucle(z0 + (o.z - z0) * alpha, p0 + (o.p - p0) * alpha, o.l); return; }   // à sa place, le scooter des neiges (noel.ts)
-    fleet.set(i, x, y, lerpAngle(c.ph, s.h, alpha), s.steer, c.roll, c.pitch); fleet.fond(i, partAuto(x, y)); fleet.patine(i, c.patine.k * 26);
+    fleet.set(i, x, y, lerpAngle(c.ph, s.h, alpha), i === F1_SLOT && enGp() ? s.steer + braquageGrille() : s.steer, c.roll, c.pitch); fleet.fond(i, partAuto(x, y)); fleet.patine(i, c.patine.k * 26);
     const o = c.pose, z0 = o.z0 ?? o.z, p0 = o.p0 ?? o.p; fleet.tour(i, z0 + (o.z - z0) * alpha, p0 + (o.p - p0) * alpha, o.l, o.r ?? 0);
   });
   for (let i = 0; i < parked.length; i++) { const k = cars.length + AI_N + i; fleet.set(k, parked[i].x, parked[i].y, parked[i].h, 0); fleet.fond(k, partAuto(parked[i].x, parked[i].y)); if (parked[i].vide) fleet.fond(k, 0); }
-  for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleet.fond(cars.length + i, fonduBout(ai[i].lane, ai[i].s, ai[i].wait < COIN_MAX_S ? ai[i].v : Infinity, voieDe(ai[i])) * partAuto(ai[i].st.x, ai[i].st.y)); if (enGp()) fleet.fond(cars.length + i, 1); fleetColors[cars.length + i] = aiColor(i, ai[i].gen);
+  for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h, enGp() ? ai[i].st.steer : undefined); fleet.fond(cars.length + i, fonduBout(ai[i].lane, ai[i].s, ai[i].wait < COIN_MAX_S ? ai[i].v : Infinity, voieDe(ai[i])) * partAuto(ai[i].st.x, ai[i].st.y)); if (enGp()) fleet.fond(cars.length + i, 1); fleetColors[cars.length + i] = aiColor(i, ai[i].gen);
     fleet.conduit(cars.length + i, conducteurCirculation(i, ai[i], chocsDe(cars.length + i), battue(cars.length + i))); }
   for (let j = CAR_SPAWNS.length; j < cars.length; j++) if (carSrc[j] >= 0) { const k = Math.floor(carSrc[j] / 1000); fleetModels[j] = aiModel(k); fleetColors[j] = aiColor(k, carSrc[j] % 1000); }
   peindreGarees();
@@ -318,8 +321,11 @@ export function render(alpha: number, dt: number): void {
   gTaille.fill(0); for (let i = 0; i < PED_N; i++) if (peds[i].grp >= 0) gRang[i] = gTaille[peds[i].grp]++;
   // B313 : le client au comptoir tend la main vers la crêpe qu'on lui offre
   const pren = preneur(crepes, peds, mode === 'foot' ? walker : null);
+  const prises = enPigeon() ? EMPRUNTES : 0;
   eclaircirPromeneurs(dt);
   for (let i = 0; i < PED_N; i++) {
+    // T1323 : ces places dessinent les passants du jeu du pigeon (pigeon-vue.ts)
+    if (i < prises) continue;
     // T193 : vu d'une zone, le promeneur trop loin pour être lu s'enfonce puis n'est plus dessiné (zones/recul.ts)
     const p = peds[i], kl = shown(i) ? fonduPersonne(hypot(p.st.x - camera.position.x, p.st.y + camera.position.z)) * sortie(i) : 0; if (kl <= 0 || (truckFloor(p.st.x, p.st.y) > 0 && emporte(p.st.x, p.st.y, truckFloor(p.st.x, p.st.y)))) { people.hide(SLOT_PED + i); continue; }
     const an = pedAct[i] >= 0 ? actOf(pedAct[i], pedActT[i]) : null; if (!an) pedAct[i] = -1;
@@ -432,6 +438,7 @@ export function render(alpha: number, dt: number): void {
     champ(cam.fov + 7 * partSprint() + champSkis() + champArc() + (GENRES[maTrott.genre].moteur && maTrott.e ? 9 * maTrott.v / 17 : 0), dt);
   }
   vueTir(); imageFoire(nowMs / 1000); imageTrain(); if (vueFoire(dt) || vueTraineau(dt) || vueTrain(dt)) people.hide(SLOT_ME);
+  if (enPigeon()) imagePigeon(alpha, dt);   // T1323 : avant la vue imposée du banc de mesure
   vueImposee?.();
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
   crepeView.update(nowMs / 1000, camera, crepes, people, pedVus, SLOT_PED, mode === 'foot' ? SLOT_ME : -1, tels, mainsSelfie);

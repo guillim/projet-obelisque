@@ -1525,7 +1525,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `capucines`, `montmartre` | 1 / 1, 1 / 2 | l'une l'autre |
 | `havre`, `maubeuge4` | 0 / 3, 0 / 2 | |
 | `clichy`, `esplanade`, `notredame` | aucune façade relevée | |
-| `augustin` | non compté | son bâti ordinaire (`lieu.py augustin`) tombe : `atlas_serre.serrer`, « lit les rangs » (B1685) |
+| `augustin` | non compté | son bâti ordinaire tombait (`atlas_serre.serrer`, « lit les rangs », B1685) ; réglé par T1312, à compter de nouveau |
 
 Garnitures qui manquent le plus, toutes rues : cantine asiatique 22, épicerie 13, agence 12, emploi 11, voyages 8, laverie 6, primeur et écran 5.
 
@@ -1595,5 +1595,5 @@ Défauts vus sur les photos : marchandises lisses, un peu jouet ; ardoise « PAI
 - B1382 : (T934) Thin N in EDENNE and LAND&DONKEYS (HD): `francs='N'`
 - B1680 : (T1290) hand-made shops: the simple front is a little darker than the HD (Land&Donkeys: L +6.1); measure a gain like `CLARTE`
 - B1681 : (T1290, ex-B1478) streets already posed without it (`tronchet`, `mathurins`): `pres_coupe.autos`, then `--pres`; `tronchet` has little texture room. New streets: `--rue` does it (T1300)
-- B1685 : (T1300) `lieu.py augustin` fails before any shop work: `atlas_serre.serrer`, « repli-mur lit les rangs [1176, 1568] », with the OSM survey of the day; until then no shop can be placed there
+- B1685 (T1300), réglé par T1312 : `lieu.py augustin` se rebâtit (`docs/lieux/augustin.md`, section T1312) ; aucune boutique n'y a encore été posée
 - B1686 : (T1300) `t995` counts as standing the walls ranged under `<rue>` or `<rue>-<porte>/voisin`, which the game removes: 8 shops of `pepiniere` set aside for that. Owner, 31 Dec: not now; the refused shops keep their painted window, the test does not change, and one PR for the problem shops of all streets comes later

@@ -11,29 +11,29 @@ import { coins, corps, decoder, cadrer, FLECHE, INCONNU, lieux, nomsCarte, ouvri
 import { ACTIVITES, estActivite } from '../src/jeu/activites';
 import { arrivee, butSous, type But } from '../src/jeu/teleport-plan';
 
-const NOMS = { playa: 'Concorde Playa', patin: 'Concorde on Ice', course: 'Grand Prix', parachute: 'Base jump' } as const;
+const NOMS = { playa: 'Concorde Playa', patin: 'Concorde on Ice', course: 'Grand Prix', parachute: 'Base jump', pigeon: 'Pigeon parisien' } as const;
 const activites = (N: readonly Nom[]) => N.filter(n => estActivite(n.signe));
 const large = (n: Nom) => n.t.length * corps(n) * 0.58;
 const ECRANS = [[568, 320], [667, 311], [667, 375], [844, 390], [932, 430]];
 
 describe('ce que la carte écrit', () => {
-  it('au départ : quatre « ? » sans nom, ni « tenu », et aucun de leurs noms nulle part', () => {
+  it('au départ : cinq « ? » sans nom, ni « tenu », et aucun de leurs noms nulle part', () => {
     const N = nomsCarte(lieux(ZONES), () => false), A = activites(N);
     expect(A.map(n => n.signe)).toEqual([...ACTIVITES]);
     for (const n of A) expect([n.t, !!n.tenu]).toEqual(['', false]);
-    expect(N.map(n => n.t).join(' ')).not.toMatch(/playa|on ice|grand prix|base jump/i);
+    expect(N.map(n => n.t).join(' ')).not.toMatch(/playa|on ice|grand prix|base jump|pigeon/i);
   });
   it.each(ACTIVITES)('%s trouvée : elle seule prend son nom', a => {
     const A = activites(nomsCarte(lieux(ZONES), s => s === a));
     expect(A.filter(n => n.t).map(n => [n.signe, n.t])).toEqual([[a, NOMS[a]]]);
   });
-  it('lieu de l\'Étoile fermé : pas de repère de l\'Arc, même trouvé ; les trois autres restent', () => {
+  it('lieu de l\'Étoile fermé : pas de repère de l\'Arc, même trouvé ; les quatre autres restent', () => {
     const L = lieux(ZONES, z => z.nom !== 'etoile');
-    for (const t of [true, false]) expect(activites(nomsCarte(L, () => t)).map(n => n.signe)).toEqual(['playa', 'patin', 'course']);
+    for (const t of [true, false]) expect(activites(nomsCarte(L, () => t)).map(n => n.signe)).toEqual(['playa', 'patin', 'course', 'pigeon']);
   });
   it('un signe et une teinte à part pour l\'Arc ; le « ? » a son tracé', () => {
     expect(SIGNES.parachute).toBeTruthy(); expect(SIGNES.parachute).not.toBe(SIGNES.arc); expect(INCONNU).toBeTruthy();
-    expect(new Set(ACTIVITES.map(a => TEINTES[a])).size).toBe(4);
+    expect(new Set(ACTIVITES.map(a => TEINTES[a])).size).toBe(5);
   });
 });
 

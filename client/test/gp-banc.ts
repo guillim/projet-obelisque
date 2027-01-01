@@ -7,7 +7,7 @@ import { desinscrire, inscrire } from '@shared/zones';
 
 export const DT = 1 / 60;
 
-export function courir(secondes: number, suivi?: (s: number, ecart: number, v: number) => void) {
+export function courir(secondes: number, suivi?: (s: number, ecart: number, v: number, a: CarState) => void) {
   const c = nouvelleCourse(), autos: CarState[] = c.grille.map(r => { const g = grille(r); return makeCar(g.x, g.y, g.h); });
   const inp: CarInput[] = autos.map(() => ({ steer: 0, throttle: 0, brake: 0, handbrake: false }));
   let horsPiste = -Infinity;
@@ -19,7 +19,7 @@ export function courir(secondes: number, suivi?: (s: number, ecart: number, v: n
     autos.forEach((a, k) => { const f1 = reglageDrs(drs, k); stepCar(a, piloter(c, autos, k, f1, DT, inp[k]), f1, DT); gaz[k] = inp[k].throttle; frein[k] = inp[k].brake; });
     for (let a = 0; a < autos.length; a++) for (let b = a + 1; b < autos.length; b++) collideCars(autos[a], autos[b], F1_CAR);
     stepCourse(c, autos, DT); stepDrs(drs, c, autos, gaz, frein, DT); ouvrirDrs(drs, 0, gaz[0], frein[0]);
-    for (const a of autos) { const q = projeter(a.x, a.y, c.pilotes[autos.indexOf(a)].s); horsPiste = Math.max(horsPiste, Math.abs(q.ecart) - demi(q.s)); suivi?.(q.s, q.ecart, Math.hypot(a.vx, a.vy)); }
+    for (const a of autos) { const q = projeter(a.x, a.y, c.pilotes[autos.indexOf(a)].s); horsPiste = Math.max(horsPiste, Math.abs(q.ecart) - demi(q.s)); suivi?.(q.s, q.ecart, Math.hypot(a.vx, a.vy), a); }
   }
   desinscrire(COULOIR.nom);
   return { c, autos, horsPiste };

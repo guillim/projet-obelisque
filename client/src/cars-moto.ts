@@ -2,6 +2,7 @@
 // l'axe : la flotte (cars.ts) n'en dessine que deux et les penche avec le reste. Le pilote est un maillage à part, montré seulement quand
 // quelqu'un conduit ; il a quatre attitudes (couché, relevé au freinage, déhanché à gauche ou à droite) que `Pilote` mélange.
 import * as THREE from 'three';
+import { PIECE_DIRECTION } from './braquage';
 import { Buf, CAR_MODELS, PAINT, TAIL, type ModelGeo, type Out, type Spec, type V3 } from './cars';
 import { barre, ring4, ring8, skin, tour } from './cars-hd';
 
@@ -113,7 +114,10 @@ function caisse(o: Out, lv: number): void {
   cyl(T, [[[0.0, 0.24, 0.1], 0.03], [[-0.18, 0.25, 0.17], 0.034], [[-0.34, 0.285, 0.198], 0.044], [[-0.46, 0.325, 0.208], 0.052], [[-0.58, 0.368, 0.214], 0.05]], i => chauffe[i], seg, false);
   cyl(T, [[[-0.42, 0.76, 0.03], 0.03], [[-0.6, 0.845, 0.02], 0.036], [[-0.78, 0.935, 0.01], 0.042], [[-0.95, 1.012, 0], 0.04]], i => chauffe[i + 1], seg, false);
   T.mat(0.8, 0, 0); cyl(T, [[[-0.5, 0.339, 0.21], 0.044], [[-0.565, 0.363, 0.2135], 0.044]], SOMBRE, seg); cyl(T, [[[-0.85, 0.968, 0.005], 0.034], [[-0.935, 1.005, 0], 0.034]], SOMBRE, seg);
+  // T1322 : ce qui tourne avec le guidon est marqué, le shader le braque autour de l'axe de la fourche (braquage.ts)
+  const direction = (on: boolean) => { T.piece = P.piece = on ? PIECE_DIRECTION : 0; T.bord = P.bord = on ? () => 1 : null; };
   // fourche : tubes dorés, plongeurs, pied et étrier à fixation radiale
+  direction(true);
   for (const m of [(l: [V3, number][]) => l, deux]) {
     T.mat(0.25, 0.7, 0); cyl(T, m([[[0.475, 0.9, 0.103], 0.025], [[0.5, 0.84, 0.104], 0.027], [[0.6, 0.59, 0.107], 0.027], [[0.605, 0.58, 0.107], 0.02]]), OR, seg);
     T.mat(0.22, 0.3, 0); cyl(T, m([[[0.598, 0.6, 0.107], 0.024], [[0.61, 0.57, 0.108], 0.036], [[0.65, 0.47, 0.109], 0.038], [[0.692, 0.375, 0.11], 0.03]]), i => (i === 1 ? NOIR : BLEU), seg);
@@ -122,6 +126,7 @@ function caisse(o: Out, lv: number): void {
   P.mat(0.2, 0.3, 0);
   const bavette = new Nappe([-1.15, -0.7, -0.2, 0.3, 0.72].map((a, i) => { const r = R + [0.03, 0.026, 0.024, 0.024, 0.026][i], w = [0.052, 0.08, 0.09, 0.086, 0.05][i], pt = (rr: number, z: number): V3 => [AV + Math.sin(a) * rr, R + Math.cos(a) * rr, z]; return [pt(r + 0.008, 0), pt(r, w * 0.6), pt(r - 0.032, w)]; }), [0, 1, 0]);
   T.mat(0.22, 0.3, 0); bavette.trace(T, NOIR, q(12), q(5)); bavette.trace(P, PAINT, q(12), 2, [0, 1, 0.58, 0.96], 0.0015); bavette.trace(T, CITRON, q(12), 1, [0.1, 0.9, 0.5, 0.56], 0.0018);
+  direction(false);
   // ailerons : une lame qui sort du nez, descend et revient au flanc ; une seconde plus bas, de fines cloisons
   T.mat(0.25, 0.2, 0);
   const lame = (l: [number, number, number, number][], col: number, ep = 1) => { for (const s of [1, -1]) skin(T, l.map(([x, y, z, c]) => [[x, y + 0.004, s * z], [x - c * 0.35, y + 0.009 * ep, s * z * (1 + 0.012 * (ep - 1))], [x - c, y - 0.006 + 0.012 * (ep - 1), s * z], [x - c * 0.35, y - 0.002 * ep, s * z * (1 - 0.012 * (ep - 1))]] as V3[]), col, { cap0: true, cap1: true }); };
@@ -143,13 +148,15 @@ function caisse(o: Out, lv: number): void {
   const nez: (e: number) => Pose = e => (a, b) => { const [u, v] = CAPOT.uv(0.845 - b * 1.05, Math.abs(a), 2), s = a > 0 ? -1 : 1; return [CAPOT.sur(u, Math.abs(v), e, s), CAPOT.n(u, Math.abs(v), s)]; };
   numero(T, nez(0.0042), 0.088, BLANC, 0.3); numero(T, nez(0.0062), 0.088, ORANGE, 0.21);
   // guidon-bracelets, leviers et leur protection, tableau de bord, repose-pieds, étriers, chaîne, amortisseur
+  direction(true);
   for (const m of [(l: [V3, number][]) => l, deux]) {
     T.mat(0.5, 0.3, 0); cyl(T, m([[[0.485, 0.885, 0.1], 0.012], [[0.41, 0.868, 0.24], 0.012], [[0.385, 0.86, 0.35], 0.012]]), CARBONE, 8); cyl(T, m([[[0.418, 0.87, 0.225], 0.018], [[0.388, 0.861, 0.345], 0.018]]), SOMBRE, 8);
-    cyl(T, m([[[0.46, 0.872, 0.2], 0.006], [[0.475, 0.86, 0.29], 0.005], [[0.44, 0.852, 0.365], 0.005], [[0.39, 0.858, 0.375], 0.006]]), METAL, 6); cyl(T, m([[[-0.25, 0.4, 0.15], 0.011], [[-0.26, 0.4, 0.255], 0.01]]), METAL, 8);
+    cyl(T, m([[[0.46, 0.872, 0.2], 0.006], [[0.475, 0.86, 0.29], 0.005], [[0.44, 0.852, 0.365], 0.005], [[0.39, 0.858, 0.375], 0.006]]), METAL, 6);
   }
+  direction(false); T.mat(0.5, 0.3, 0); for (const m of [(l: [V3, number][]) => l, deux]) cyl(T, m([[[-0.25, 0.4, 0.15], 0.011], [[-0.26, 0.4, 0.255], 0.01]]), METAL, 8);
   barre(T, [0.56, 0.955, 0], [0.52, 0.985, 0], 0.055, 0.004, 0x10243a, Z);
-  T.mat(0.3, 0.6, 0); for (const s of [1, -1]) skin(T, ([[0.665, 0.4], [0.625, 0.36], [0.6, 0.3], [0.605, 0.25]] as const).map(([x, y], i) => ring8([x, y, s * 0.095], Z, [0.9, -0.43 + i * 0.25, 0], 0.024, [0.016, 0.03, 0.03, 0.018][i], 0.008)), OR, { cap0: true, cap1: true });
-  skin(T, [ring8([-0.62, 0.23, -0.09], Z, Y, 0.018, 0.02, 0.006), ring8([-0.69, 0.18, -0.09], Z, Y, 0.018, 0.022, 0.006)], OR, { cap0: true, cap1: true });
+  T.mat(0.3, 0.6, 0); direction(true); for (const s of [1, -1]) skin(T, ([[0.665, 0.4], [0.625, 0.36], [0.6, 0.3], [0.605, 0.25]] as const).map(([x, y], i) => ring8([x, y, s * 0.095], Z, [0.9, -0.43 + i * 0.25, 0], 0.024, [0.016, 0.03, 0.03, 0.018][i], 0.008)), OR, { cap0: true, cap1: true });
+  direction(false); skin(T, [ring8([-0.62, 0.23, -0.09], Z, Y, 0.018, 0.02, 0.006), ring8([-0.69, 0.18, -0.09], Z, Y, 0.018, 0.022, 0.006)], OR, { cap0: true, cap1: true });
   barre(T, [-0.3, 0.465, -0.105], [AR, R + 0.085, -0.105], 0.005, 0.009, OR); barre(T, [-0.3, 0.375, -0.105], [AR, R - 0.085, -0.105], 0.005, 0.009, OR);
   cyl(T, [[[-0.3, 0.72, 0], 0.022], [[-0.33, 0.6, 0], 0.024], [[-0.36, 0.48, 0], 0.018]], OR, 8);
   // rivets quart de tour
@@ -248,8 +255,10 @@ function dessinePilote(p: Attitude): THREE.BufferGeometry {
   for (const s of [1, -1]) {
     const ep = au(0.455, 0.015, s * 0.185), main = V(0.4, 0.885, s * 0.29), coude = plier(ep, main, 0.3, 0.3, V(-0.2, -0.45 + (s * p.roulis > 0 ? -0.3 : 0), s)), ext = coude.clone().sub(ep.clone().lerp(main, 0.5)).normalize();
     membre(ep, coude, [[-0.16, 0.04], [-0.08, 0.075], [0.08, 0.086], [0.35, 0.074], [0.7, 0.06], [0.95, 0.056], [1.06, 0.035]], (i, j) => (j < 0 ? NOIR : i < 2 ? VIF : j >= 8 && j <= 10 ? NOIR : i === 2 ? BLANC : BLEU), 0.004);
-    membre(coude, main, [[-0.07, 0.035], [0.02, 0.056], [0.25, 0.058], [0.6, 0.046], [0.72, 0.05], [0.8, 0.052], [1, 0.036]], (i, j) => (i > 3 ? VIF : i === 3 ? BLANC : j >= 7 && j <= 10 ? NOIR : BLEU), 0.004);
-    membre(main.clone().add(V(-0.045, 0.012, 0)), main.clone().add(V(0.05, -0.022, 0)), [[-0.1, 0.02], [0.1, 0.042], [0.6, 0.044], [1, 0.03], [1.08, 0.015]], () => VIF); galet(main.clone().add(V(0.03, 0.022, 0)), V(0.35, 1, 0), 0.032, 0.012, BLANC); galet(coude.clone().addScaledVector(ext, 0.046), ext, 0.042, 0.016, VIF); galet(ep.clone().add(uz.clone().multiplyScalar(s * 0.05)).addScaledVector(uy, 0.042), uz.clone().multiplyScalar(s * 0.8).add(uy), 0.062, 0.018, VIF); galet(ep.clone().add(uz.clone().multiplyScalar(s * 0.056)).addScaledVector(uy, 0.05), uz.clone().multiplyScalar(s * 0.8).add(uy), 0.04, 0.016, BLANC);
+    // T1322 : l'avant-bras suit le guidon de plus en plus, du coude à la main ; la main le tient
+    const ab = main.clone().sub(coude), suit = (q: V3) => THREE.MathUtils.clamp(((q[0] - coude.x) * ab.x + (q[1] - coude.y) * ab.y + (q[2] - coude.z) * ab.z) / ab.lengthSq(), 0, 1);
+    T.piece = PIECE_DIRECTION; T.bord = suit; membre(coude, main, [[-0.07, 0.035], [0.02, 0.056], [0.25, 0.058], [0.6, 0.046], [0.72, 0.05], [0.8, 0.052], [1, 0.036]], (i, j) => (i > 3 ? VIF : i === 3 ? BLANC : j >= 7 && j <= 10 ? NOIR : BLEU), 0.004);
+    T.bord = () => 1; membre(main.clone().add(V(-0.045, 0.012, 0)), main.clone().add(V(0.05, -0.022, 0)), [[-0.1, 0.02], [0.1, 0.042], [0.6, 0.044], [1, 0.03], [1.08, 0.015]], () => VIF); galet(main.clone().add(V(0.03, 0.022, 0)), V(0.35, 1, 0), 0.032, 0.012, BLANC); T.piece = 0; T.bord = null; galet(coude.clone().addScaledVector(ext, 0.046), ext, 0.042, 0.016, VIF); galet(ep.clone().add(uz.clone().multiplyScalar(s * 0.05)).addScaledVector(uy, 0.042), uz.clone().multiplyScalar(s * 0.8).add(uy), 0.062, 0.018, VIF); galet(ep.clone().add(uz.clone().multiplyScalar(s * 0.056)).addScaledVector(uy, 0.05), uz.clone().multiplyScalar(s * 0.8).add(uy), 0.04, 0.016, BLANC);
     const ha = au(-0.04, -0.03, s * 0.09), pied = V(-0.3, 0.465, s * 0.222), genou = plier(ha, pied, 0.46, 0.44, V(1, 0.15, s * (s > 0 ? p.dz : p.gz))), gx = V(0.35, -0.1, s).normalize();
     membre(ha, genou, [[-0.14, 0.05], [-0.05, 0.095], [0.12, 0.108], [0.45, 0.094], [0.8, 0.07], [0.98, 0.066], [1.08, 0.04]], (i, j) => (j < 0 || i < 1 ? NOIR : i === 5 ? NOIR : s > 0 ? (j >= 4 && j <= 7 ? NOIR : j === 3 || j === 8 ? BLANC : BLEU) : j >= 10 || j <= 1 ? NOIR : j === 9 || j === 2 ? BLANC : BLEU), 0.008);
     membre(genou, pied, [[-0.07, 0.04], [0.03, 0.066], [0.25, 0.07], [0.42, 0.062], [0.46, 0.066], [0.8, 0.048], [1, 0.046]], (i, j) => (i === 0 || i === 3 ? NOIR : i > 3 && (j === 2 || j === 9) ? NOIR : i === 2 && (j === 0 || j === 5) ? VIF2 : VIF), -0.008);
@@ -282,6 +291,6 @@ export function buildMoto(): ModelGeo {
   const s: Spec = { ...CAR_MODELS[1], xF: 1.0, xR: -1.0, axF: AV, axR: AR, wr: R, tw: 0.17, wz: 0, hw: [[1, 0.3], [-1, 0.3]] };
   const o: Out = { paint: new Buf(), glass: new Buf(true), trim: new Buf(), lamps: new Buf(), simple: new Buf(), hd: null };
   caisse(o, 2);
-  const seul = (lv: 0 | 1) => { const b = new Buf(); caisse({ paint: b, glass: b, trim: b, lamps: b, simple: b, hd: null }, lv); for (const x of [AV, AR]) b.geo(roue(lv ? 14 : 9).build().translate(x, R, 0), 0x1c1d20); return b.build(); };
+  const seul = (lv: 0 | 1) => { const b = new Buf(); caisse({ paint: b, glass: b, trim: b, lamps: b, simple: b, hd: null }, lv); for (const x of [AV, AR]) { b.piece = x === AV ? PIECE_DIRECTION : 0; b.bord = x === AV ? () => 1 : null; b.geo(roue(lv ? 14 : 9).build().translate(x, R, 0), 0x1c1d20); } return b.build(); };
   return { trimHD: o.trim.build(true), wheelHD: roue(30).build(true), paint: o.paint.build(), glass: o.glass.build(), trim: o.trim.build(), lamps: o.lamps.build(), wheel: roue().build(true), mid: seul(1), far: seul(0), spec: s };
 }
