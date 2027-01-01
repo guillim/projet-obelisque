@@ -334,3 +334,4 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1780 | (T1294) Haut de l'Arc : alléger l'ouest (+5 %) et, Wagram ouverte, le nord (86 000 triangles, budget 60 000) |
 | B1764 | (T1395) Vie par fenêtre, 16 lieux restants (`decor/facades.md`) |
 | B1795 | (T1395) Angle d'immeuble moucheté, `notredame` |
+| B1796 | (T1396) Tête, prise surprises ; plongeon |

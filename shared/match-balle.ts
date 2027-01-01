@@ -14,6 +14,8 @@ export interface Etat extends Match {
   niveau: number;
   pas: number;
   readonly alea: Uint32Array;
+  /** 1 : le geste en cours a été lancé avant que le ballon n'arrive (le corps ne l'a pas encore touché) */
+  readonly devance: Uint8Array;
   /** vitesse vraie, vitesse voulue, cap voulu (NaN : suivre la course, ou regarder le ballon à l'arrêt) */
   readonly vx: Float64Array; readonly vy: Float64Array; readonly dx: Float64Array; readonly dy: Float64Array; readonly cap: Float64Array;
   /** place visée, écart de démarquage, 1 si le joueur s'est posé à sa place */
@@ -53,7 +55,7 @@ export function creerEtat(graine: number, niveau: number): Etat {
     actif: 9, vise: -1, phase: 0, phaseT: 0, periode: 1, t: 0, minute: 0, score: [0, 0], remise: { x: 0, y: 0, camp: PSG },
     tirs: [0, 0], cadres: [0, 0], passes: [0, 0], reussies: [0, 0], possession: [0, 0],
     buts: new Int8Array(32), butsMin: new Uint8Array(32), butsCamp: new Uint8Array(32), nButs: 0, ev: new Float32Array(EV_MAX * EV_N), nEv: 0,
-    niveau, pas: 0, alea: new Uint32Array([graine]), vx: f64(), vy: f64(), dx: f64(), dy: f64(), cap: f64().fill(NaN), tx: f64(), ty: f64(), ex: f64(), ey: f64(),
+    niveau, pas: 0, alea: new Uint32Array([graine]), devance: new Uint8Array(N_CORPS), vx: f64(), vy: f64(), dx: f64(), dy: f64(), cap: f64().fill(NaN), tx: f64(), ty: f64(), ex: f64(), ey: f64(),
     pose: new Uint8Array(N_CORPS), appel: f64(), gene: f64(), interdit: f64(), rate: new Uint8Array(N_J), eta: f64(),
     prevu: new Float64Array(PREVU_N * 3), prevuDans: 0, chasse: new Int32Array([9, 20]), couvre: new Int32Array([-1, -1]),
     blocX: 0, blocY: 0, possede: PSG, coup: 0, coupJ: -1, coupX: 0, coupY: 0, coupZ: 0, coupV: 0, coupEffet: 0, coupVers: -1, coupA: 0,
@@ -82,7 +84,7 @@ export function evenement(m: Etat, code: number, joueur: number, x: number, y: n
   const k = m.nEv++ * EV_N; m.ev[k] = code; m.ev[k + 1] = joueur; m.ev[k + 2] = x; m.ev[k + 3] = y;
 }
 export function faire(m: Etat, i: number, geste: number, duree: number, k = 0): void {
-  m.geste[i] = geste; m.gesteT[i] = 0; m.gesteD[i] = duree; m.gesteK[i] = k;
+  m.geste[i] = geste; m.gesteT[i] = 0; m.gesteD[i] = duree; m.gesteK[i] = k; m.devance[i] = 0;
 }
 /** Le corps est pris par un geste qui l'empêche de courir et de jouer. */
 export const occupe = (m: Etat, i: number) => { const g = m.geste[i]; return g === GESTE.tacle || g === GESTE.auSol || g === GESTE.plongeon; };

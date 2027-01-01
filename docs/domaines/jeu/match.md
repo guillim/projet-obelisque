@@ -84,7 +84,18 @@ Tout est synthétisé. La foule est un bruit filtré à trois voies dont le volu
 - **L'ombre s'écarte** de 0,6 m par mètre de hauteur, du côté opposé au soleil, et pâlit : l'écart vrai du soleil la sortirait de l'image sur une balle haute.
 - **La traînée** naît entre 15 et 23 m/s, 2,6 m au plus, jamais quand quelqu'un porte le ballon ; elle grandit en huit images et s'éteint vers sa queue et ses bords.
 
+## Le contact (T1396, `match-regles.ts`, `football.ts`)
+
+Le ballon change de vitesse quand le corps dessiné le touche (à 2 pas près, au milieu des contacts mesurés).
+
+- **L'élan** : la tête (8 pas), le contrôle (7) et la prise (8) partent avant le contact (`devancer`, qui prévoit le ballon sur une copie). Les règles de contact, le tirage et les trajectoires ne changent pas ; un geste lancé pour rien va à son terme et n'interdit pas le tacle (`Etat.devance`).
+- **La volée du gardien** : toute frappe ballon en main se dessine en dégagement, et le ballon est lâché puis tombe à `VOLEE.pied` (0,66 m). La trajectoire et la durée restent celles de la passe ou du dégagement ; seul le départ est plus bas.
+- **Le membre va au ballon** (`Pose.footB`, `ballonVu`) : pied qui joue, bassin à la tête et au contrôle, épaules et mains à la prise, à 7 m/s au plus. Le pied y va même quand le coureur a repris ses jambes au geste.
+- **Équilibre** (1 000 matchs, niveau 0,5, mêmes graines) : PSG gagne 42,1 % (avant 45,3), nul 25,6 (24,1), perd 32,3 (30,6). Sur les 200 graines des essais : 40 / 32,5 / 27,5 (avant 45 / 26,5 / 28,5), 3,33 buts (3,6). Un lot de 200 varie d'environ 5 points d'un échantillon à l'autre.
+
 ## Limites
+
+- Un ballon surgi à moins de 8 pas (contre, frappe de près) ne laisse pas d'élan : tête et prise restent à 27-32 cm au 9e contact sur 10. Le plongeon n'a pas d'instant de contact dessiné : ses mains suivent le ballon (16 cm au milieu, 25 au 9e sur 10).
 
 - Paris est arrêté pendant le match : piétons et voitures sans conducteur reprennent où ils étaient. Les autres joueurs, eux, avancent.
 - Le nom « Parc des Princes » tient dans la carte sur tous les écrans essayés ; sur un petit, il s'éloigne de son point (83 px à 568 × 320).
@@ -103,6 +114,7 @@ Tout est synthétisé. La foule est un bruit filtré à trois voies dont le volu
 
 - `match-jeu.test.ts` : le jeu entier sans navigateur ; rien au chargement, entrée, pannes, silence de 20 s, envoi en ligne, sortie objet par objet, et toute garde `enGp()` qui oublierait le match.
 - `carte.test.ts` (le point), `teleport.test.ts` (toucher bref), `sons.test.ts` (sortie commune).
+- `match-contact.test.ts` (banc `match-contact-banc.ts`) : à chaque geste de 3 matchs, écart en pas entre la règle et le geste dessiné, vide entre le membre et le ballon, saut par image. `SANS=1` retire le membre qui va au ballon : 8 essais sur 10 échouent.
 - `match-partie.test.ts` : un match entier joué par de vrais événements du doigt, la carte, le record, rejouer, deux doigts, doigt annulé, trace, portrait, but passé d'un toucher ; les visages (taille, distance, soleil, couloir libre, annonce, sans à-coup).
 - `match-camera.test.ts` : taille des joueurs, place de la tribune, ballon toujours dans l'image, aucun à-coup sur 2 min à 60 et 120 images par seconde.
 - `alloc-match.test.ts` (aucun objet par image), `match-sons.test.ts` (sons sur un faux contexte).
