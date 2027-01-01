@@ -2,6 +2,7 @@
 // mitoyens, vues lointaines tirées du paquet de l'autre, barrières, sol sans trou, plus de façade en travers de la rue.
 import fs from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { empreinte, SALIS } from './lieu/empreintes.mjs';
 import { charger } from './lieu/index.mjs';
 import { sol } from './lieu/raccord.mjs';
 
@@ -71,5 +72,10 @@ describe('T654 : raccord de maubeuge1 et de maubeuge2', () => {
     }
     console.log(`T654 raccord : plus grand écart de clarté du sol entre les deux paquets : ${pire} sur ${lus} points`);
     expect(doubles).toBe(0); expect(lus).toBeGreaterThanOrEqual(120); expect(pire).toBeLessThanOrEqual(8);
+  });
+
+  // T1310 : `maubeuge1` montre des murs de `maubeuge2` avec son propre atlas, et l'inverse : sali d'un seul côté, le mur changeait de lumière à la porte
+  it('les deux paquets portent la même image de façade, salie', () => {
+    const image = p => empreinte(p.tex.find(q => q.nom === 'facade')); expect([image(P), image(M)]).toEqual([SALIS.maubeuge1.facade, SALIS.maubeuge2.facade]); expect(image(P)).toBe(image(M));
   });
 });
