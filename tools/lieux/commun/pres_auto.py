@@ -305,20 +305,36 @@ def percer(A, reste, salles, entieres=()):
         A, dedans, dehors_ = PP.tailler(A, [f for f, v in zip(reste, vus) if v], lambda P: au_mur(P[:, :3], r), plans, 0.04 if v else 0.3); reste = [f for f, v in zip(reste, vus) if not v] + dehors_; pris.setdefault(cle, []).extend(dedans)
     return A, reste, {k: f for k, f in pris.items() if f}
 PETITE = 5.0      # m : une pièce de la fin des indices (`haut.fin`) n'a pas de côté plus long
+def milieu(A, q, milieux):
+    """Le sommet au milieu de l'arête `q` (i < j), fait une seule fois."""
+    if q not in milieux:
+        milieux[q] = len(A['position'])
+        for v in A.values(): v.append((v[q[0]] + v[q[1]]) / 2)
+    return milieux[q]
+def au_plus_court(A, f, milieux):
+    """T1392 : la face convexe `f` en triangles, ses bords trop longs coupés d'abord, puis par les diagonales les plus courtes. En éventail, chaque longue diagonale se recoupait : huit triangles pour un pan de 5,8 m, six suffisent."""
+    P = lambda i: A['position'][i][:3]; k = 0
+    while k < len(f):
+        a, b = f[k], f[(k + 1) % len(f)]
+        if np.linalg.norm(P(a) - P(b)) > PETITE: f.insert(k + 1, milieu(A, (min(a, b), max(a, b)), milieux))
+        else: k += 1
+    n = len(f); D = [[float(np.linalg.norm(P(i) - P(j))) for j in f] for i in f]; plat = lambda i, j, k: np.linalg.norm(np.cross(P(f[j]) - P(f[i]), P(f[k]) - P(f[i]))) < 1e-4
+    @functools.lru_cache(None)
+    def mieux(i, j):      # le morceau i … j : (arête la plus longue, triangles) ; un triangle plat ne compte jamais comme une solution
+        if j - i < 2: return 0.0, ()
+        return min(((max(D[i][j], g[0], h[0], 1e9 * plat(i, k, j)), (*g[1], [f[i], f[k], f[j]], *h[1])) for k in range(i + 1, j) for g, h in ((mieux(i, k), mieux(k, j)),)), key=lambda q: q[0])
+    return [list(t) for t in mieux(0, n - 1)[1]]
 def menues(A, pris):
-    """T1390 : un pan cédé se range à la fin des indices, derrière la borne de hauteur : ses triangles {clé: [trois sommets]} coupés au milieu du plus long côté, jusqu'à `PETITE`, comme toute pièce de cette fin.
+    """T1390 : un pan cédé se range à la fin des indices, derrière la borne de hauteur : ses faces convexes {clé: [sommets]} coupées au milieu du plus long côté, jusqu'à `PETITE`, comme toute pièce de cette fin.
     En jeu le mur cédé reste dessiné de haut : autour d'un monument, le moteur met les bouts coupés dans un maillage à eux, sans borne (`boutsAPart`)."""
     A, milieux, r = {k: list(v) for k, v in A.items()}, {}, {}
     for cle, l in pris.items():
-        l, r[cle] = [list(map(int, t)) for t in l], []
+        l, r[cle] = [t for f in l for t in au_plus_court(A, list(map(int, f)), milieux)], []
         while l:
             t = l.pop(); d = [float(np.linalg.norm(A['position'][t[k]][:3] - A['position'][t[k - 2]][:3])) for k in range(3)]; k = int(np.argmax(d))
             if d[k] <= PETITE: r[cle].append(t); continue
             a, b, c = t[k], t[k - 2], t[k - 1]; q = (min(a, b), max(a, b))
-            if q not in milieux:
-                milieux[q] = len(A['position'])
-                for v in A.values(): v.append((v[a] + v[b]) / 2)
-            l += [[a, milieux[q], c], [milieux[q], b, c]]
+            x = milieu(A, q, milieux); l += [[a, x, c], [x, b, c]]
     return {k: np.array(v, np.float32) for k, v in A.items()}, r
 def ouvrir_maille(m, b, salles, entieres=()):
     """`percer` sur un maillage entier : range ce qui est dedans sous la clé de sa salle ; un bout déjà rangé le reste, sauf une face rangée entière qui traverse aussi la salle d'une autre rue (T1300). Rend (attributs, indices), ou None si rien ne traverse."""
@@ -334,7 +350,7 @@ def ouvrir_maille(m, b, salles, entieres=()):
     for cle, f in autres.items(): pris.setdefault(cle, []).extend(f)
     if not pris: return None
     eventail = lambda l: np.array([(f[0], a, c) for f in l for a, c in zip(f[1:], f[2:])], int).reshape(-1, 3)
-    if fin: fin[0] = 3 * len(eventail(reste)); A, pris = menues(A, {c: eventail(f) for c, f in pris.items()})
+    if fin: fin[0] = 3 * len(eventail(reste)); A, pris = menues(A, pris)
     reste = reste + petites
     for cle, f in pris.items():
         ici = next((q for q in l if q[0] == cle), None)

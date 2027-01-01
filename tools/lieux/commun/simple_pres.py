@@ -336,7 +336,7 @@ def peindre(nom, fiche, chemin, livre, neuf, bati):
     regle, l, la = fiche['paquet']['pres_coupe'], *partage(fiche)
     cedes = [regle['cede']] if isinstance(regle.get('cede'), str) else regle.get('cede', [])
     for c, qui, regle_ in fiches.prises(nom, cedes): raise SystemExit('%s : la feuille %s ne peut pas céder, %s la prend dans ce paquet (`%s` de sa fiche)' % (nom, c, qui, regle_))
-    hd = {p['cle']: {f: sha(f) for f in fichiers_hd(nom, p)} for p in l}; doc, b = AN.lire(chemin); places = [{k: p[k] for k in ('cle', 'x', 'y', 'nx', 'ny', 'demi', 'haut')} for p in l]
+    hd = {p['cle']: {f: sha(f) for f in fichiers_hd(nom, p)} for p in l}; doc, b = AN.lire(chemin); places = [{k: p[k] for k in ('cle', 'x', 'y', 'nx', 'ny', 'demi', 'haut', 'clair', 'garde') if k in p} for p in l]      # les réglages de la photo aussi : sans eux, changer `clair` ne la refaisait pas (T1396)
     marque = hashlib.sha256(json.dumps([(TRACE, TRACE_GLACE, *([TRACE_CIEL] if regle.get('ciel') else [])) if regle.get('bords') == 'glace' else TRACE, hd, regle, places, {k: v for k, v in doc.items() if k != 'version'}, *([TRACE_AUTO, hd_autos(nom, la), [{k: p[k] for k in ('cle', 'x', 'y', 'nx', 'ny', 'demi', 'haut')} for p in la]] if la else [])]).encode() + b).hexdigest()[:12]
     d2, b2 = AN.lire(livre)
     if d2.get('simple') == marque and os.path.exists(etat(nom)): AN.ecrire(d2, b2, {}, neuf, serre=AN.serree(regle)); print('%s : devantures simples à jour (%s)' % (nom, marque)); return False
@@ -378,7 +378,7 @@ def poser_photos(nom, fiche, chemin, neuf, bati, densite, cedes, hd, marque, ten
         if densite == DENSITE: print('%s : %d baies, %d joues, %.1f m² de glace' % (p['cle'], len(siennes), len(cotes), sum((x[1] - x[0]) * (x[3] - x[2]) for x in siennes)))
         for im in plans.values():
             vide = np.isnan(im[..., 0]); im[vide] = np.nanmean(im.reshape(-1, 3), 0) if vide.any() and not vide.all() else 0
-        dehors(p, src, M, R, bout, regle, neuves, tenues.setdefault((cle, 'dehors'), {}))
+        if not p.get('garde'): dehors(p, src, M, R, bout, regle, neuves, tenues.setdefault((cle, 'dehors'), {}))      # T1396, `garde` : un voisin dessine aussi ce dehors, avec ses teintes d'origine ; c'est à la HD de les suivre
         if bords: deplier(p, src, M, R, bout, cartes, siennes, vues[p['cle']], neuves)
         enseignes += enseigne(p, M[cartes][0], R[cartes], bout(cartes)[1], t, vues[p['cle']].setdefault('cotes', []) if bords else None)      # un nom qui touche le bord de sa carte teindrait le bandeau de sa dernière lettre (Centrale d'Optique), et deux texels de WebP le teignaient de deux tons (Cosy, T934)
         for n in R:                                                                # ce que la photo remplace

@@ -1072,6 +1072,7 @@
         "cle": "macadamsg",
         "metier": "mcdonard",
         "perce": true,
+        "garde": true,
         "clair": [2.9, 2.6, 2.1],
         "version": 1,
         "x": -1816.55,
