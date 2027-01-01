@@ -1,13 +1,14 @@
 // Record absolu du meilleur tour du Grand Prix (T765) : chaque tour bouclé est chronométré, tracé et proposé au leaderboard ; l'écran des
-// résultats montre le record à battre et les trois meilleurs ; un record battu est annoncé. La course elle-même reste dans gp.ts.
+// résultats (carte commune) montre mon meilleur tour face au record d'avant la course ; un record battu est annoncé. La course elle-même reste dans gp.ts.
 import type { Course } from '@shared/gp';
 import { TOURS } from '@shared/gp';
 import { EPREUVE_GP } from '@shared/records';
 import { fmtTime } from '@shared/lap';
 import { debut, finir, makeTrace, noter as tracer } from '@shared/trace/trace';
 import { el } from './monde';
-import { t as texte } from './langue';
-import { envois, noter } from './records';
+import { bloc, ordinal, t as texte } from './langue';
+import { montrerCarte, type Bouton, type Carte, type Ligne, type Resultat } from './carte-resultat';
+import { avant, envois, noter } from './records';
 
 /** Durée de l'annonce d'un record battu (s). */
 const ANNONCE_S = 4;
@@ -15,18 +16,22 @@ const trace = makeTrace();
 /** `conduit` : secondes de course conduites ici, pas à pas. Le tour se chronomètre ainsi, comme en solo : en ligne, `c.t` suit l'heure
  *  du serveur et saute après un arrêt du jeu, ce qui laisserait un trou que la relecture refuse. */
 let conduit = 0;
-/** `depuis` : ce chrono au début du tour en cours ; `tour` : tours déjà relevés ; `reste` : ce qui reste de l'annonce ; `battu` : le record
- *  est tombé pendant cette course ; `montre` : la liste affichée aux résultats. */
-let depuis = 0, tour = 0, reste = 0, battu = false, montre: [string, number][] | null = null;
-let annonce: HTMLElement, fiche: HTMLElement;
+/** `depuis` : ce chrono au début du tour en cours ; `tour` : tours déjà relevés ; `reste` : ce qui reste de l'annonce. */
+let depuis = 0, tour = 0, reste = 0;
+/** Mon meilleur tour de cette course (Infinity : aucun) et le record absolu auquel il se compare, lu avant la course. */
+let meilleur = Infinity, aBattre: Resultat['absolu'] = 'inconnu', valable = true, carte: Carte | null = null;
+/** Mon meilleur tour de toujours, gardé sur le téléphone. */
+const CLE_TOUR = 'obelisque.gp.tour';
+function monRecord(): number | null { let v = NaN; try { v = parseFloat(localStorage.getItem(CLE_TOUR) ?? ''); } catch { /* ignoré */ } return v > 0 ? v : null; }
+let annonce: HTMLElement;
 
-export function brancherRecordGp(): void { annonce = el('gpRecord'); fiche = el('gpAbsolu'); }
+export function brancherRecordGp(): void { annonce = el('gpRecord'); }
 /** Sur la grille, au départ comme à « Encore » : la trace repart, et un temps resté sans pseudo est redemandé. */
 export function departRecordGp(s: { x: number; y: number }): void {
-  arretRecordGp(); conduit = depuis = tour = 0; battu = false; debut(trace, s.x, s.y);
+  arretRecordGp(); conduit = depuis = tour = 0; meilleur = Infinity; aBattre = avant(EPREUVE_GP); valable = true; debut(trace, s.x, s.y);
 }
 /** La course est finie ou quittée : la carte du pseudo peut se montrer sans gêner la conduite. */
-export function arretRecordGp(): void { trace.vive = false; reste = 0; montre = null; annonce.textContent = fiche.textContent = ''; envois.relancer(); }
+export function arretRecordGp(): void { trace.vive = false; reste = 0; carte?.fermer(); carte = null; annonce.textContent = ''; envois.relancer(); }
 
 /** Un pas, après `stepCourse` ; `s` : ma voiture. */
 export function pasRecordGp(c: Course, s: { x: number; y: number }, dt: number): void {
@@ -36,22 +41,23 @@ export function pasRecordGp(c: Course, s: { x: number; y: number }, dt: number):
   const moi = c.pilotes[0];
   if (moi.tour > tour) {
     const temps = conduit - depuis; tour = moi.tour; depuis = conduit;
-    if (noter(EPREUVE_GP, temps, finir(trace, temps, s.x, s.y), true)) {
-      battu = true; reste = ANNONCE_S; montre = null; annonce.textContent = `${texte('recordAbsolu')} ${fmtTime(temps)}`;
+    const r = noter(EPREUVE_GP, temps, finir(trace, temps, s.x, s.y), true);
+    // le tableau n'est arrivé qu'après le départ : aucun de mes tours n'y est encore
+    if (aBattre === 'inconnu' && tour === 1) aBattre = r;
+    if (temps < meilleur) {
+      meilleur = temps; valable = r !== 'inconnu';
+      // au dernier tour, c'est la carte d'arrivée qui le dit
+      if (tour < TOURS && valable && typeof aBattre === 'object' && Math.round(temps * 100) < Math.round(aBattre.v * 100)) { reste = ANNONCE_S; annonce.textContent = `${texte('recordAbsolu')} ${fmtTime(temps)}`; }
     }
     if (tour < TOURS) debut(trace, s.x, s.y); else envois.relancer();
   } else tracer(trace, conduit - depuis, s.x, s.y);
-  if (c.ph === 'fini') resultats();
 }
-/** Le record à battre et les trois meilleurs, refaits quand le tableau change. */
-function resultats(): void {
-  const l = envois.meilleurs(EPREUVE_GP);
-  if (l === montre) return;
-  montre = l; fiche.replaceChildren();
-  // les noms viennent d'ailleurs : du texte, jamais du HTML
-  const ligne = (balise: 'b' | 'div', t: string) => { const e = document.createElement(balise); e.textContent = t; fiche.append(e); };
-  if (battu) ligne('b', texte('recordAbsolu'));
-  if (!l.length) return;
-  ligne('b', texte('recordAbsoluDe', { t: fmtTime(l[0][1]), nom: l[0][0] }));
-  if (l.length > 1) ligne('div', l.slice(1).map(([nom, t], i) => `${i + 2}. ${nom} ${fmtTime(t)}`).join(' · '));
+/** La carte d'arrivée : mon meilleur tour face au record absolu, ma place au sceau, le classement à côté. */
+export function montrerArriveeGp(classement: Ligne[], boutons: Bouton[]): void {
+  const perso = monRecord(), score = meilleur === Infinity ? null : meilleur; carte?.fermer();
+  if (score !== null && score < (perso ?? Infinity)) try { localStorage.setItem(CLE_TOUR, String(score)); } catch { /* ignoré */ }
+  carte = montrerCarte({
+    jeu: 'Grand Prix', lieu: 'Champs-Élysées', mesure: 'temps', sens: 'bas', score, legende: texte('carteTour'), absolu: valable ? aBattre : 'inconnu', perso,
+    sceau: { texte: ordinal(classement.findIndex(x => x.moi) + 1), sous: bloc(`/ ${classement.length}`) }, classement,
+  }, { boutons });
 }

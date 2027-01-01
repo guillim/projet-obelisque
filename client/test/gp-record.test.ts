@@ -8,13 +8,17 @@ import { cleNom, IDS, lignes, PLANCHERS, ranger, rangerTout, tableau } from '@sh
 import { debut, finir, lire, makeTrace, noter, sauter, type Point } from '@shared/trace/trace';
 import { verifier } from '@shared/trace/verif';
 import { courseGp, toursGp } from './courses';
+import type { Resultat } from '../src/jeu/carte-resultat';
 
-const vu = vi.hoisted(() => ({ notes: [] as { id: string; t: number; tr: string | null; muet?: boolean }[], relances: 0, texte: new Map<string, string>() }));
+const vu = vi.hoisted(() => ({ notes: [] as { id: string; t: number; tr: string | null; muet?: boolean }[], relances: 0, battre: 0, cartes: [] as { r: Resultat; ouverte: boolean }[], texte: new Map<string, string>() }));
 vi.mock('../src/jeu/monde', () => ({ el: (id: string) => ({ set textContent(t: string) { vu.texte.set(id, t); }, get textContent() { return vu.texte.get(id) ?? ''; }, replaceChildren() {}, append() {} }) }));
 vi.mock('../src/jeu/records', () => ({
-  noter: (id: string, t: number, tr: string | null, muet?: boolean) => { vu.notes.push({ id, t, tr, muet }); return vu.notes.length === 2; },
+  noter: (id: string, t: number, tr: string | null, muet?: boolean) => { vu.notes.push({ id, t, tr, muet }); return { v: vu.battre, nom: 'Léa' }; },
+  avant: () => ({ v: vu.battre, nom: 'Léa' }),
   envois: { relancer: () => { vu.relances++; }, meilleurs: () => [] },
 }));
+
+vi.mock('../src/jeu/carte-resultat', () => ({ montrerCarte: (r: Resultat) => { const c = { r, ouverte: true }; vu.cartes.push(c); return { maj() {}, fermer() { c.ouverte = false; } }; } }));
 
 const juge = (s: number, tr: string) => verifier(EPREUVE_GP, s, tr);
 /** Refait une trace à partir de points (le dernier porte le temps). */
@@ -109,6 +113,7 @@ describe('meilleur tour du Grand Prix : le reste est refusé', () => {
 describe('meilleur tour du Grand Prix : le jeu (jeu/gp-record.ts)', () => {
   it('propose chaque tour, départ arrêté compris, sans carte pendant la course ; annonce le record battu puis l’efface', async () => {
     const R = await import('../src/jeu/gp-record');
+    const [premier] = toursGp(0, 1); vu.battre = premier.s - 0.5;
     R.brancherRecordGp(); let parti = false, annonce = '';
     const c = courseGp(0, 1, (c, s, dt) => {
       if (!parti) { R.departRecordGp(s); parti = true; }
@@ -118,10 +123,17 @@ describe('meilleur tour du Grand Prix : le jeu (jeu/gp-record.ts)', () => {
     expect(vu.notes.map(n => n.id)).toEqual(Array(TOURS).fill(EPREUVE_GP));
     for (const n of vu.notes) { expect(n.muet).toBe(true); expect(juge(n.t, n.tr!)).toBe(null); }
     expect(Math.min(...vu.notes.map(n => n.t))).toBeCloseTo(c.pilotes[0].meilleur, 6);
-    // le deuxième bat le record (le faux plus haut) : annoncé, puis effacé avant l'arrivée
+    // le premier tour, départ arrêté, ne le bat pas ; un tour lancé le bat : annoncé, puis effacé avant l'arrivée
     expect(annonce).toContain('1:'); expect(vu.texte.get('gpRecord')).toBe('');
     // à l'arrivée et au départ : la carte du pseudo peut se montrer
     expect(vu.relances).toBeGreaterThanOrEqual(2);
     const n = nouvelleCourse(); expect(n.pilotes[0].tour).toBe(0);
+    // la carte : mon meilleur tour face au record d'avant la course, ma place au sceau ; la course suivante la ferme
+    R.montrerArriveeGp([{ rang: 1, nom: 'Anna', valeur: '5:00' }, { rang: 2, nom: 'moi', valeur: '5:01', moi: true }], []);
+    const { r } = vu.cartes[0]; expect(r.score).toBe(Math.min(...vu.notes.map(x => x.t))); expect([r.absolu, r.perso, r.sens]).toEqual([{ v: vu.battre, nom: 'Léa' }, null, 'bas']);
+    expect(r.sceau!.sous).toContain('2'); expect(r.classement).toHaveLength(2);
+    R.departRecordGp({ x: 0, y: 0 }); expect(vu.cartes[0].ouverte).toBe(false);
+    // aucun tour bouclé : pas de temps, rien d'inventé
+    R.montrerArriveeGp([{ rang: 1, nom: 'moi', valeur: '', moi: true }], []); expect(vu.cartes[1].r.score).toBe(null); R.arretRecordGp();
   }, 30_000);
 });

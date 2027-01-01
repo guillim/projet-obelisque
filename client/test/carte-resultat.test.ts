@@ -1,8 +1,8 @@
 // Carte de résultat des mini-jeux (T1341) : l'écart au record absolu dans les deux sens, les états, les pseudos écrits en texte, les langues.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ATTENTE_MS, lire, montrerCarte, MOTS, PRES, type Resultat } from '../src/jeu/carte-resultat';
+import { ATTENTE_MS, lire, montrerCarte, PRES, type Resultat } from '../src/jeu/carte-resultat';
 import source from '../src/jeu/carte-resultat.ts?raw';
-import type { Langue } from '../src/jeu/textes';
+import { JEU, type Langue } from '../src/jeu/textes';
 
 const LANGUES: Langue[] = ['fr', 'en', 'es', 'de', 'it', 'pt', 'ru', 'ar', 'zh', 'hi'];
 
@@ -14,6 +14,13 @@ describe('lecture du résultat', () => {
   it('points : le plus haut gagne', () => {
     expect(lire(points, 'fr')).toMatchObject({ etat: 'loin', ecart: 1240, persoBattu: false, phrase: 'Il te manque 1\u202F240\u00A0pts', perso: '3\u202F640' });
     expect(lire({ ...points, score: 4630 }, 'fr')).toMatchObject({ etat: 'absolu', ecart: 210, niveau: 1, persoBattu: true, phrase: '210\u00A0pts de mieux', perso: '4\u202F630' });
+  });
+  it('Arc sans tableau commun : ouvrir plus bas bat mon record, plus haut non, et la pointe de la jauge est le plus bas', () => {
+    const saut = (score: number) => lire({ ...arc, absolu: 'perso', perso: 5, score }, 'fr');
+    const bas = saut(4.3), haut = saut(7.2), plus = saut(9);
+    expect([bas.etat, bas.niveau, bas.persoBattu, bas.ecart]).toEqual(['perso', 1, true, 0.7]); expect(bas.phrase).toContain('de mieux'); expect(bas.ancien!).toBeLessThan(1);
+    expect([haut.etat, haut.persoBattu, haut.ecart]).toEqual(['loin', false, 2.2]); expect(haut.phrase).toContain('de trop');
+    expect(plus.niveau).toBeLessThan(haut.niveau);
   });
   it('temps et hauteur : le plus bas gagne', () => {
     expect(lire(temps, 'fr')).toMatchObject({ etat: 'loin', ecart: 0.82, phrase: '0.82\u00A0s de trop', score: '38.42 s' });
@@ -44,14 +51,20 @@ describe('lecture du résultat', () => {
     expect(lire({ ...points, score: 99999, absolu: 'inconnu' }, 'fr')).toMatchObject({ etat: 'inconnu', ecart: null, record: '–', titre: 'Record personnel !' });
     expect(lire({ ...points, absolu: 'aucun', perso: null }, 'fr')).toMatchObject({ etat: 'premier', niveau: 1, perso: '3\u202F180' });
   });
+  it('sans tableau commun : la pointe est mon record, jamais un record absolu', () => {
+    const seul: Resultat = { ...points, absolu: 'perso' };
+    expect(lire(seul, 'fr')).toMatchObject({ etat: 'loin', ecart: 460, record: '3\u202F640', phrase: 'Il te manque 460\u00A0pts' });
+    expect(lire({ ...seul, score: 3900 }, 'fr')).toMatchObject({ etat: 'perso', ecart: 260, niveau: 1, titre: 'Record personnel !', phrase: '260\u00A0pts de mieux' });
+    expect(lire({ ...seul, perso: null }, 'fr')).toMatchObject({ etat: 'premier', titre: 'Premier record !', record: '–', phrase: 'Première partie' });
+    for (const l of LANGUES) for (const score of [100, 3640, 3900]) for (const perso of [null, 3640]) expect(lire({ ...seul, score, perso }, l).titre, l).not.toBe(JEU.recordAbsolu[l]);
+  });
   it('partie ratée : un score meilleur que tout ne bat rien', () => {
     const echec = { titre: 'Trop tard !', raison: 'Il fallait ouvrir plus haut' };
     expect(lire({ ...arc, score: 1, echec }, 'fr')).toMatchObject({ etat: 'rate', persoBattu: false, ecart: null, perso: '5.0 m', titre: echec.titre, phrase: echec.raison });
     expect(lire({ ...arc, score: null, echec }, 'fr').score).toBe('–');
   });
-  it('dix langues : chaque texte existe, chaque écart est écrit', () => {
+  it('dix langues : chaque écart est écrit', () => {
     for (const l of LANGUES) {
-      for (const [cle, mot] of Object.entries(MOTS)) expect(mot[l], `${cle} ${l}`).toBeTruthy();
       for (const [r, n] of [[points, '1\u202F240'], [{ ...points, score: 4630 }, '210'], [temps, '0.82']] as const) {
         const p = lire(r, l).phrase; expect(p, l).toContain(n); expect(p, l).not.toMatch(/[{}]/);
       }
@@ -108,6 +121,15 @@ describe('carte dans la page', () => {
   it('la forme courte n’a ni bouton ni classement', () => {
     const c = montrerCarte({ ...points, classement: [{ rang: 1, nom: 'A', valeur: '1' }] }, { compacte: true, boutons: [{ texte: 'REJOUER', fait() {} }] });
     const el = c.el as unknown as Faux; expect(el.tous().some(x => x.balise === 'button' || x.balise === 'ol')).toBe(false); expect(el.attributs.role).toBe('status');
+  });
+  it('sans tableau commun, le cartouche se nomme « Ton record », une seule fois', () => {
+    const c = montrerCarte({ ...points, absolu: 'perso' }), dits = (c.el as unknown as Faux).textes();
+    expect(dits.filter(x => x.trim() === 'Ton record')).toHaveLength(1); expect(dits.join()).not.toMatch(/absolu/i);
+  });
+  it('la forme courte ne se touche que si le jeu le demande', () => {
+    const touche = vi.fn(), carte = (toucher?: () => void) => (montrerCarte(points, { compacte: true, toucher }).el as unknown as Faux).querySelector('.cr-carte')!;
+    expect(carte().ecoute.pointerdown).toBeUndefined(); expect(carte().style.pointerEvents).toBeUndefined();
+    const q = carte(touche); expect(q.style.pointerEvents).toBe('auto'); q.ecoute.pointerdown(appui()); expect(touche).toHaveBeenCalledTimes(1);
   });
   it('style : rien qui repeint sans fin, aucune ressource externe', () => {
     const debut = source.indexOf('const STYLE = `'), css = source.slice(debut, source.indexOf('`;', debut));

@@ -2,8 +2,8 @@
 // absolu : l'obélisque sert de jauge, sa pointe dorée est le record et mon repère monte le long du fût. Règles, états et interdits :
 // docs/domaines/jeu/cartes-resultat.md. Tout texte venu d'ailleurs (pseudos) passe par textContent, jamais par innerHTML.
 import { fmtTime } from '@shared/lap';
-import { bloc, LANGUE, t } from './langue';
-import type { Langue } from './textes';
+import { bloc, LANGUE, t, type Cle } from './langue';
+import { JEU, type Langue } from './textes';
 
 export interface Resultat {
   /** Nom du jeu, et où il se joue : la plaque de rue. */
@@ -15,15 +15,16 @@ export interface Resultat {
   score: number | null;
   /** Ce que le score mesure : « Meilleur tour », « Parachute ouvert à ». */
   legende?: string;
-  /** Le record absolu AVANT cette partie ; « aucun » : le tableau est vide ; « inconnu » : hors ligne, ou serveur sans réponse. */
-  absolu: { v: number; nom: string } | 'aucun' | 'inconnu';
+  /** Le record absolu AVANT cette partie ; « aucun » : le tableau est vide ; « inconnu » : hors ligne, ou serveur sans réponse ;
+   *  « perso » : ce jeu n'a pas de tableau commun, la pointe dorée est mon record et la carte le dit. */
+  absolu: { v: number; nom: string } | 'aucun' | 'inconnu' | 'perso';
   /** Mon record AVANT cette partie. */
   perso: number | null;
   /** Partie ratée : ne compte jamais comme record, quel que soit le score. */
   echec?: { titre: string; raison: string };
   /** Cachet rond : médaille, note sur 100, place à l'arrivée. */
   sceau?: { texte: string; sous?: string; ton?: 'bronze' | 'argent' | 'or' | 'diamant' };
-  /** Trois ou quatre chiffres de la partie, déjà écrits. */
+  /** Trois ou quatre chiffres de la partie, déjà écrits ; `nom` vide quand la valeur se lit seule (« sans faute »). */
   details?: { nom: string; valeur: string }[];
   classement?: Ligne[];
 }
@@ -33,6 +34,8 @@ export interface Options {
   boutons?: Bouton[];
   /** Forme courte, en haut de l'écran : ne retient aucun toucher, n'a aucun bouton. */
   compacte?: boolean;
+  /** Forme courte seulement : son rectangle, et lui seul, se touche, et appelle ceci. */
+  toucher?: () => void;
 }
 export interface Carte { el: HTMLElement; maj(r: Resultat): void; fermer(): void }
 
@@ -41,30 +44,13 @@ export const ATTENTE_MS = 600;
 /** À partir de cette hauteur sur l'obélisque, on est « tout près ». */
 export const PRES = 0.95;
 
-// ------------------------------------------------------------------ textes
-type Mot = 'absolu' | 'ancien' | 'manque' | 'deTrop' | 'mieux' | 'pres' | 'egal' | 'perso' | 'premier' | 'personne' | 'inconnu' | 'points';
-export const MOTS: Record<Mot, Record<Langue, string>> = {
-  absolu: { fr: 'Record absolu', en: 'All-time record', es: 'Récord absoluto', de: 'Allzeit-Rekord', it: 'Record assoluto', pt: 'Recorde absoluto', ru: 'Абсолютный рекорд', ar: 'الرقم القياسي المطلق', zh: '历史最佳', hi: 'सर्वकालिक रिकॉर्ड' },
-  ancien: { fr: 'Ancien record', en: 'Previous record', es: 'Récord anterior', de: 'Alter Rekord', it: 'Record precedente', pt: 'Recorde anterior', ru: 'Прежний рекорд', ar: 'الرقم السابق', zh: '原纪录', hi: 'पिछला रिकॉर्ड' },
-  manque: { fr: 'Il te manque {e}', en: '{e} short', es: 'Te faltan {e}', de: 'Es fehlen {e}', it: 'Ti mancano {e}', pt: 'Faltam {e}', ru: 'Не хватило {e}', ar: 'ينقصك {e}', zh: '还差 {e}', hi: '{e} की कमी' },
-  deTrop: { fr: '{e} de trop', en: '{e} over', es: '{e} de más', de: '{e} zu viel', it: '{e} di troppo', pt: '{e} a mais', ru: 'Лишние {e}', ar: 'زيادة {e}', zh: '多了 {e}', hi: '{e} ज़्यादा' },
-  mieux: { fr: '{e} de mieux', en: '{e} better', es: '{e} mejor', de: '{e} besser', it: '{e} meglio', pt: '{e} melhor', ru: 'Лучше на {e}', ar: 'أفضل بفارق {e}', zh: '超出 {e}', hi: '{e} बेहतर' },
-  pres: { fr: 'Si près !', en: 'So close!', es: '¡Casi!', de: 'So knapp!', it: 'Così vicino!', pt: 'Por pouco!', ru: 'Почти!', ar: 'قريب جدًا!', zh: '就差一点！', hi: 'बहुत क़रीब!' },
-  egal: { fr: 'Record égalé !', en: 'Record tied!', es: '¡Récord igualado!', de: 'Rekord eingestellt!', it: 'Record eguagliato!', pt: 'Recorde igualado!', ru: 'Рекорд повторён!', ar: 'عادلت الرقم القياسي!', zh: '追平纪录！', hi: 'रिकॉर्ड की बराबरी!' },
-  perso: { fr: 'Record personnel !', en: 'Personal best!', es: '¡Récord personal!', de: 'Persönlicher Rekord!', it: 'Record personale!', pt: 'Recorde pessoal!', ru: 'Личный рекорд!', ar: 'رقم شخصي جديد!', zh: '个人新纪录！', hi: 'निजी रिकॉर्ड!' },
-  premier: { fr: 'Premier record !', en: 'First record!', es: '¡Primer récord!', de: 'Erster Rekord!', it: 'Primo record!', pt: 'Primeiro recorde!', ru: 'Первый рекорд!', ar: 'أول رقم قياسي!', zh: '首个纪录！', hi: 'पहला रिकॉर्ड!' },
-  personne: { fr: 'Personne avant toi', en: 'Nobody before you', es: 'Nadie antes que tú', de: 'Niemand vor dir', it: 'Nessuno prima di te', pt: 'Ninguém antes de você', ru: 'До тебя никого', ar: 'لا أحد قبلك', zh: '你是第一个', hi: 'तुमसे पहले कोई नहीं' },
-  inconnu: { fr: 'Introuvable pour l’instant', en: 'Not available right now', es: 'No disponible por ahora', de: 'Gerade nicht abrufbar', it: 'Non disponibile ora', pt: 'Indisponível agora', ru: 'Сейчас недоступен', ar: 'غير متاح الآن', zh: '暂时无法获取', hi: 'अभी उपलब्ध नहीं' },
-  points: { fr: 'pts', en: 'pts', es: 'pts', de: 'Pkt.', it: 'pt', pt: 'pts', ru: 'очк.', ar: 'نقطة', zh: '分', hi: 'अंक' },
-};
-
 // ------------------------------------------------------------------ lecture des données (sans page)
-export type Etat = 'rate' | 'inconnu' | 'premier' | 'absolu' | 'egal' | 'pres' | 'loin';
+export type Etat = 'rate' | 'inconnu' | 'premier' | 'absolu' | 'perso' | 'egal' | 'pres' | 'loin';
 export interface Vue {
   etat: Etat; persoBattu: boolean;
   /** Ma hauteur sur l'obélisque, 0 à 1 (la pointe) ; `ancien` : celle du record que je viens de battre. */
   niveau: number; ancien: number | null;
-  /** Écart au record absolu, toujours positif ; null s'il n'y a rien à comparer. */
+  /** Écart au record absolu (ou au mien, sans tableau commun), toujours positif ; null s'il n'y a rien à comparer. */
   ecart: number | null;
   score: string; record: string; perso: string;
   titre: string; phrase: string;
@@ -75,44 +61,46 @@ function hauteur(v: number, ref: number, sens: Resultat['sens']): number {
   const h = sens === 'haut' ? (ref > 0 ? v / ref : 1) : ref / (ref + 4 * (v - ref) || 1);
   return Math.max(0.05, Math.min(1, h));
 }
+/** Un texte du jeu dans la langue `l` (les essais les lisent toutes). */
+const mot = (cle: Cle, l: Langue): string => JEU[cle][l];
 const espacer = (n: number): string => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202F');
 
 export function lire(r: Resultat, l: Langue = LANGUE): Vue {
   // on compare ce qui est affiché : un écart caché sous l'arrondi donnerait « 0.00 s de trop »
   const pas = PAS[r.mesure], rond = (v: number) => Math.round(v * pas) / pas;
   const score = r.score === null ? null : rond(r.score), perso = r.perso === null ? null : rond(r.perso);
-  const abs = typeof r.absolu === 'object' ? { v: rond(r.absolu.v), nom: r.absolu.nom } : null;
+  const seul = r.absolu === 'perso', abs = typeof r.absolu === 'object' ? rond(r.absolu.v) : seul ? perso : null;
   const mieux = (a: number, b: number) => r.sens === 'haut' ? a > b : a < b;
-  const minutes = [score, perso, abs?.v].some(v => (v ?? 0) >= 60);
-  const unite = r.mesure === 'points' ? MOTS.points[l] : r.mesure === 'temps' ? 's' : t('arcMetres');
+  const minutes = [score, perso, abs].some(v => (v ?? 0) >= 60);
+  const unite = r.mesure === 'points' ? mot('cartePoints', l) : r.mesure === 'temps' ? 's' : mot('arcMetres', l);
   const ecrire = (v: number) => bloc(r.mesure === 'points' ? espacer(v) : r.mesure === 'temps' ? (minutes ? fmtTime(v) : `${v.toFixed(2)} s`) : `${v.toFixed(1)} ${unite}`);
   const delta = (v: number) => bloc(r.mesure === 'points' ? `${espacer(v)}\u00A0${unite}` : r.mesure === 'temps' && v >= 60 ? fmtTime(v) : `${v.toFixed(r.mesure === 'temps' ? 2 : 1)}\u00A0${unite}`);
   const reussi = score !== null && !r.echec;
   const persoBattu = reussi && perso !== null && mieux(score, perso);
-  const ecart = reussi && abs ? rond(Math.abs(score - abs.v)) : null;
+  const ecart = reussi && abs !== null ? rond(Math.abs(score - abs)) : null;
   let etat: Etat = 'rate', niveau = 0, ancien: number | null = null;
   if (reussi) {
-    if (!abs) { etat = r.absolu === 'aucun' ? 'premier' : 'inconnu'; niveau = etat === 'premier' ? 1 : perso === null ? 0.5 : mieux(score, perso) ? 0.8 : 0.8 * hauteur(score, perso, r.sens); }
+    if (abs === null) { etat = r.absolu === 'aucun' || seul ? 'premier' : 'inconnu'; niveau = etat === 'premier' ? 1 : perso === null ? 0.5 : mieux(score, perso) ? 0.8 : 0.8 * hauteur(score, perso, r.sens); }
     else if (ecart === 0) { etat = 'egal'; niveau = 1; }
-    else if (mieux(score, abs.v)) { etat = 'absolu'; niveau = 1; ancien = Math.min(0.97, hauteur(abs.v, score, r.sens)); }
-    else { niveau = Math.min(0.97, hauteur(score, abs.v, r.sens)); etat = niveau >= PRES ? 'pres' : 'loin'; }
+    else if (mieux(score, abs)) { etat = seul ? 'perso' : 'absolu'; niveau = 1; ancien = Math.min(0.97, hauteur(abs, score, r.sens)); }
+    else { niveau = Math.min(0.97, hauteur(score, abs, r.sens)); etat = niveau >= PRES ? 'pres' : 'loin'; }
   }
-  const phrase = (cle: Mot) => MOTS[cle][l].replace('{e}', () => ecart === null ? '' : delta(ecart));
+  const phrase = (cle: Cle) => mot(cle, l).replace('{e}', () => ecart === null ? '' : delta(ecart));
   const meilleur = persoBattu || (reussi && perso === null) ? score : perso;
   return {
     etat, persoBattu, niveau, ancien, ecart,
-    score: score === null ? '–' : ecrire(score), record: abs ? ecrire(abs.v) : '–', perso: meilleur === null ? '–' : ecrire(meilleur),
-    titre: etat === 'rate' ? r.echec?.titre ?? '' : etat === 'absolu' ? t('recordAbsolu') : etat === 'egal' ? phrase('egal') : etat === 'premier' ? phrase('premier')
-      : persoBattu ? phrase('perso') : etat === 'pres' ? phrase('pres') : '',
-    phrase: etat === 'rate' ? r.echec?.raison ?? '' : etat === 'absolu' ? phrase('mieux') : etat === 'pres' || etat === 'loin' ? phrase(r.sens === 'haut' ? 'manque' : 'deTrop')
-      : etat === 'premier' ? phrase('personne') : '',
+    score: score === null ? '–' : ecrire(score), record: abs === null ? '–' : ecrire(abs), perso: meilleur === null ? '–' : ecrire(meilleur),
+    titre: etat === 'rate' ? r.echec?.titre ?? '' : etat === 'absolu' ? mot('recordAbsolu', l) : etat === 'egal' ? phrase('carteEgal') : etat === 'premier' ? phrase('cartePremier')
+      : persoBattu ? phrase('cartePerso') : etat === 'pres' ? phrase('cartePres') : '',
+    phrase: etat === 'rate' ? r.echec?.raison ?? '' : etat === 'absolu' || etat === 'perso' ? phrase('carteMieux') : etat === 'pres' || etat === 'loin' ? phrase(r.sens === 'haut' ? 'carteManque' : 'carteDeTrop')
+      : etat === 'premier' ? phrase(seul ? 'cartePremiere' : 'cartePersonne') : '',
   };
 }
 
 // ------------------------------------------------------------------ dessin
 // Pierre de taille claire et plaque de rue émaillée ; le record absolu battu retourne la carte en émail bleu et en or.
-const STYLE = `.cr{--f:clamp(11px,3.6vh,17px);position:fixed;inset:0;z-index:4;box-sizing:border-box;display:flex;align-items:center;justify-content:center;pointer-events:none;padding:calc(2.1em + var(--st,0px)) calc(8px + var(--sr,0px)) calc(8px + var(--sb,0px)) calc(8px + var(--sl,0px));font-size:var(--f);line-height:1.2;text-align:left;text-shadow:none;font-variant-numeric:tabular-nums}
-.cr *{box-sizing:border-box}
+const STYLE = `.cr{--f:clamp(11px,3.6vh,17px);position:fixed;inset:0;z-index:6;box-sizing:border-box;display:flex;align-items:center;justify-content:center;pointer-events:none;padding:calc(2.1em + var(--st,0px)) calc(8px + var(--sr,0px)) calc(8px + var(--sb,0px)) calc(8px + var(--sl,0px));font-size:var(--f);line-height:1.2;text-align:left;text-shadow:none;font-variant-numeric:tabular-nums}
+body.passage .cr{display:none}.cr *{box-sizing:border-box}
 .cr-carte{--fond:#fbf1dc;--trait:#2a2233;--texte:#2a2233;--doux:#6a5d5c;--fort:#a52a1c;--puits:#efdfc0;pointer-events:auto;position:relative;display:flex;gap:1.9em;max-width:100%;max-height:100%;padding:.9em 1.1em .9em 1em;color:var(--texte);border:2px solid var(--trait);border-radius:1.1em;background:var(--fond);box-shadow:0 .5em 1.6em rgba(42,34,51,.38)}
 .cr-corps{position:relative;display:flex;flex-direction:column;gap:.55em;width:31em;max-width:100%;min-width:0;flex:0 1 auto}
 .cr-tete{display:flex;align-items:center;justify-content:space-between;gap:.8em}
@@ -155,17 +143,17 @@ const STYLE = `.cr{--f:clamp(11px,3.6vh,17px);position:fixed;inset:0;z-index:4;b
 .cr.absolu .cr-carte{--fond:#173d80;--trait:#f0bd45;--texte:#fff8ea;--doux:#c9d6f0;--fort:#ffd662;--puits:#22498f;border-color:#f0bd45}
 .cr.absolu .cr-plaque{background:#0f2a5c}.cr.absolu .cr-score{color:#ffd662}.cr.absolu .cr-verdict{order:1}.cr.absolu .cr-verdict b{flex-basis:100%;font-size:1.3em;line-height:1.05;overflow-wrap:anywhere}.cr.absolu .cr-duel{order:2}.cr.absolu .cr-bas{order:3}.cr.absolu .cr-boutons{order:4}
 .cr.absolu .cr-record{background:none;border:0;border-left:2px solid #f0bd45;border-radius:0;color:#fff8ea}.cr.absolu .cr-record small.cr-l{color:#c9d6f0}.cr.absolu .cr-record b{font-size:1.35em}
-.cr.absolu .cr-plein,.cr.egal .cr-plein,.cr.premier .cr-plein{background:linear-gradient(90deg,#ffdf80 50%,#d79a1e 50%)}.cr.absolu .cr-bas{border-color:rgba(255,255,255,.3)}.cr.absolu .cr-rail.vieux i{background:#173d80}
+.cr.absolu .cr-plein,.cr.egal .cr-plein,.cr.perso .cr-plein,.cr.premier .cr-plein{background:linear-gradient(90deg,#ffdf80 50%,#d79a1e 50%)}.cr.absolu .cr-bas{border-color:rgba(255,255,255,.3)}.cr.absolu .cr-rail.vieux i{background:#173d80}
 .cr.absolu .or{background:#ffd662;border-color:#ffd662;color:#2a2233}.cr.absolu li.moi{background:#ffd662;color:#2a2233}.cr.absolu .cr-rail u{background:#ffd662;color:#2a2233}
 .cr.inconnu .cr-pointe,.cr.premier.creuse .cr-pointe{background:linear-gradient(90deg,#dccbad 50%,#c9b592 50%)}
 .cr.rate .cr-verdict b{padding:.05em .45em;border:.14em solid var(--fort);border-radius:.25em;margin-bottom:.15em;transform:rotate(-2deg)}.cr.rate .cr-score{color:var(--doux);text-decoration:line-through;text-decoration-thickness:.07em}.cr.rate .cr-score.rien{text-decoration:none}
 .cr.compacte{align-items:flex-start;--f:clamp(11px,3.3vh,15px);padding-top:calc(1.9em + var(--st,0px))}
 .compacte .cr-carte{pointer-events:none;gap:.9em;padding:.55em 1em .6em .5em;align-items:stretch}.compacte .cr-ob{width:3.2em;margin-top:-1.9em}.compacte .cr-pointe{width:1.1em;height:1em}.compacte .cr-tour{min-height:3.2em}.compacte .cr-fut{inset:0 .88em}.compacte .cr-socle{width:2.5em;height:.7em}.compacte .cr-rail u,.compacte .cr-rayons,.compacte .cr-fut svg{display:none}
-.compacte .cr-corps{width:auto;max-width:27em;gap:.15em}.compacte .cr-duel{align-items:center;justify-content:flex-start;gap:1.1em}.compacte .cr-score{font-size:2.5em}.compacte .cr-score.long{font-size:2.1em}.compacte .cr-record{padding:.22em .7em .28em}.compacte .cr-record b{display:inline;font-size:1.15em}.compacte .cr-record span{display:inline;margin-left:.45em}.compacte .cr-verdict{font-size:1.1em}.cr.absolu.compacte .cr-verdict b{flex-basis:auto;font-size:1em}.cr.absolu.compacte .cr-verdict{order:3}.compacte .cr-sceau{margin:0 0 0 auto}
+.compacte .cr-corps{width:auto;max-width:27em;gap:.15em}.compacte .cr-duel{align-items:center;justify-content:flex-start;gap:1.1em}.compacte .cr-score{font-size:2.5em}.compacte .cr-score.long{font-size:2.1em}.compacte .cr-record{padding:.22em .7em .28em}.compacte .cr-record b{display:inline;font-size:1.15em}.compacte .cr-record span{display:inline;margin-left:.45em}.compacte .cr-verdict{font-size:1.1em}.compacte .cr-bas{font-size:.9em;border:0;padding:0}.cr.absolu.compacte .cr-verdict b{flex-basis:auto;font-size:1em}.cr.absolu.compacte .cr-verdict{order:3}.compacte .cr-sceau{margin:0 0 0 auto}
 @media (orientation:portrait){.cr{--f:clamp(12px,3.9vw,18px);align-items:flex-end;padding-bottom:calc(1.4em + var(--sb,0px))}.cr-carte{width:25em;flex-wrap:wrap}.cr-corps,.cr.avec-liste .cr-corps{flex:1 1 0;width:0}.cr-duel{flex-direction:column;gap:.5em}.cr:not(.compacte) .cr-verdict{font-size:1.3em}.cr-record{max-width:none}.cr-boutons{flex-wrap:wrap}.cr-boutons button{flex-basis:8em}.cr-boutons .or{flex-basis:100%;min-height:3.5em}.cr-liste{flex:1 1 100%;max-height:14.7em}.cr-score,.cr.avec-liste .cr-score{font-size:4.1em}.cr-score.long,.cr.avec-liste .cr-score.long{font-size:3.3em}
 .cr.compacte{--f:clamp(11px,3.5vw,15px)}.compacte .cr-carte{width:auto}.compacte .cr-corps{flex:0 1 auto;width:auto}.compacte .cr-duel{flex-direction:row}.cr.compacte .cr-score{font-size:2.3em}.cr.compacte .cr-score.long{font-size:1.9em}}
 @media (orientation:landscape) and (max-height:440px){.cr.absolu:not(.compacte) .cr-carte{padding-top:.6em;padding-bottom:.6em}.cr.absolu .cr-corps{gap:.35em}.cr.absolu .cr-record b{font-size:1.2em}}
-@media (prefers-reduced-motion:no-preference){.cr.neuve .cr-carte{animation:crCarte .28s ease-out both}.cr.neuve .cr-plein{animation:crPlein .75s .18s cubic-bezier(.2,.7,.2,1) both}.cr.neuve .cr-rail.moi{animation:crRail .75s .18s cubic-bezier(.2,.7,.2,1) both}
+@media (prefers-reduced-motion:no-preference){.cr.neuve .cr-carte{animation:crCarte .28s ease-out both}.cr.neuve .cr-plein{animation:crPlein .75s .18s cubic-bezier(.2,.7,.2,1) both}.cr.neuve .cr-liste li{animation:crCarte .28s ease-out both}.cr.neuve .cr-rail.moi{animation:crRail .75s .18s cubic-bezier(.2,.7,.2,1) both}
 .cr.neuve.absolu .cr-rayons{animation:crRayons .6s .7s ease-out both}.cr.neuve.absolu .cr-verdict b{animation:crCoup .35s .75s ease-out both}.cr.neuve .cr-feuilles i{animation:crFeuille 1.5s .8s ease-in both}.cr.neuve.rate .cr-verdict b{animation:crCoup .3s .2s ease-out both}}
 @keyframes crCarte{from{opacity:0;transform:translateY(1.2em)}}@keyframes crPlein{from{transform:scaleY(0)}}@keyframes crRail{from{transform:none}}@keyframes crRayons{from{opacity:0;transform:scale(.3) rotate(-25deg)}}@keyframes crCoup{from{opacity:0;transform:scale(1.6)}}@keyframes crFeuille{0%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translate(1.5em,17em) rotate(300deg)}}`;
 // Signes gravés du fût, inventés ici : soleil, oiseau, Seine, roue, porte, étoile
@@ -187,24 +175,31 @@ function obelisque(v: Vue): HTMLElement {
   return o;
 }
 function cartouche(r: Resultat, v: Vue): HTMLElement {
-  const connu = typeof r.absolu === 'object', nom = typeof r.absolu === 'object' ? r.absolu.nom : MOTS[r.absolu === 'aucun' ? 'personne' : 'inconnu'][LANGUE];
-  return noeud('div', `cr-record${connu ? '' : ' vide'}`, noeud('small', 'cr-l', MOTS[v.etat === 'absolu' ? 'ancien' : 'absolu'][LANGUE]), connu ? noeud('b', '', v.record) : null, noeud('span', '', nom));
+  const nom = typeof r.absolu === 'object' ? r.absolu.nom : r.absolu === 'perso' ? (v.record === '–' ? t('cartePremiere') : null) : t(r.absolu === 'aucun' ? 'cartePersonne' : 'carteInconnu');
+  const titre = t(v.etat === 'absolu' || v.etat === 'perso' ? 'carteAncien' : r.absolu === 'perso' ? 'tonRecord' : 'carteAbsolu');
+  return noeud('div', `cr-record${v.record === '–' ? ' vide' : ''}`, noeud('small', 'cr-l', titre), v.record === '–' ? null : noeud('b', '', v.record), nom === null ? null : noeud('span', '', nom));
 }
 function remplir(carte: HTMLElement, r: Resultat, v: Vue, boutons: HTMLElement | null, compacte: boolean): HTMLElement | null {
   const score = noeud('strong', `cr-score${v.score.length > 6 ? ' long' : ''}${r.score === null ? ' rien' : ''}`, v.score);
   const sceau = r.sceau ? noeud('div', `cr-sceau ${r.sceau.ton ?? ''}${r.sceau.texte.length > 4 ? ' mot' : ''}`, noeud('b', '', r.sceau.texte), r.sceau.sous ? noeud('small', '', r.sceau.sous) : null) : null;
-  const duel = noeud('div', 'cr-duel', noeud('div', 'cr-moi', r.legende && !compacte ? noeud('small', 'cr-l', r.legende) : null, score), cartouche(r, v), compacte ? sceau : null);
+  const duel = noeud('div', 'cr-duel', noeud('div', 'cr-moi', r.legende ? noeud('small', 'cr-l', r.legende) : null, score), cartouche(r, v), compacte ? sceau : null);
   // la phrase du premier record est déjà dans le cartouche
   const verdict = noeud('div', 'cr-verdict', v.titre ? noeud('b', '', v.titre) : null, v.phrase && v.etat !== 'premier' ? noeud('span', '', v.phrase) : null);
   const corps = noeud('div', 'cr-corps');
   let liste: HTMLElement | null = null;
-  if (compacte) corps.append(duel, verdict);
+  const chiffre = (nom: string, valeur: string) => noeud('span', '', nom && `${nom} `, noeud('b', '', valeur)), details = (r.details ?? []).map(d => chiffre(d.nom, d.valeur));
+  // mon record est déjà dans le cartouche quand le jeu n'en a pas d'autre ; la forme courte ne montre que ses détails
+  if (!compacte && r.absolu !== 'perso') details.unshift(chiffre(t('tonRecord'), v.perso));
+  const bas = details.length ? noeud('div', 'cr-bas', ...details) : null;
+  if (compacte) corps.append(duel, verdict, ...(bas ? [bas] : []));
   else {
-    const chiffre = (nom: string, valeur: string) => noeud('span', '', `${nom} `, noeud('b', '', valeur));
-    corps.append(noeud('div', 'cr-tete', noeud('div', 'cr-plaque', r.jeu, r.lieu ? noeud('small', '', r.lieu) : null), sceau), duel, verdict,
-      noeud('div', 'cr-bas', chiffre(t('tonRecord'), v.perso), ...(r.details ?? []).map(d => chiffre(d.nom, d.valeur))));
+    corps.append(noeud('div', 'cr-tete', noeud('div', 'cr-plaque', r.jeu, r.lieu ? noeud('small', '', r.lieu) : null), sceau), duel, verdict, ...(bas ? [bas] : []));
     if (boutons) corps.append(boutons);
-    if (r.classement) liste = noeud('ol', 'cr-liste', ...r.classement.map(x => noeud('li', `${x.moi ? 'moi' : ''}${x.enCours ? ' cours' : ''}`, noeud('i', '', x.rang === null ? '' : String(x.rang)), noeud('span', '', x.nom), noeud('b', '', x.valeur))));
+    if (r.classement) liste = noeud('ol', 'cr-liste', ...r.classement.map((x, i, l) => {
+      const li = noeud('li', `${x.moi ? 'moi' : ''}${x.enCours ? ' cours' : ''}`, noeud('i', '', x.rang === null ? '' : String(x.rang)), noeud('span', '', x.nom), noeud('b', '', x.valeur));
+      // à l'entrée, le classement se dévoile du dernier au premier
+      li.style.animationDelay = `${(0.25 + (l.length - 1 - i) * 0.12).toFixed(2)}s`; return li;
+    }));
   }
   carte.replaceChildren(obelisque(v), corps, ...(liste ? [liste] : []));
   return liste;
@@ -215,7 +210,11 @@ export function montrerCarte(r: Resultat, o: Options = {}): Carte {
   if (!style) { style = document.createElement('style'); style.textContent = STYLE; document.head.append(style); }
   const compacte = !!o.compacte, carte = noeud('div', 'cr-carte'), el = noeud('div', 'cr', carte);
   let boutons: HTMLElement | null = null, liste: HTMLElement | null = null, reveil: ReturnType<typeof setTimeout> | undefined;
-  if (compacte) el.setAttribute('role', 'status');
+  if (compacte) {
+    el.setAttribute('role', 'status');
+    const { toucher } = o;
+    if (toucher) { carte.style.pointerEvents = 'auto'; carte.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); toucher(); }); }
+  }
   else {
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', r.jeu);
     carte.addEventListener('pointerdown', e => e.stopPropagation());

@@ -1,6 +1,8 @@
 // Interface en jeu : chrono, vitesse, pièces, poursuite, état réseau.
 import { hypot } from '@shared/maths';
-import { coinBest, coinCount, coinDoneAt, coinT0 } from './pas';
+import { absolu } from './records';
+import { montrerCarte, type Carte } from './carte-resultat';
+import { coinBest, coinCount, coinDoneAt, coinT0, prendreFin } from './pas';
 import { fmtTime } from '@shared/lap';
 import { COINS, spawnPoint } from '@shared/proto';
 import { claim, net, revenir, sendState } from '../net';
@@ -11,10 +13,8 @@ import { deNom } from '@shared/names';
 import { hugged, JOUEUR, lulled, lullFrom, PASSANT } from './calins';
 import { hudActions } from './actions';
 import { hudLooping } from './looping';
-import { absolu, neuf } from './records';
 import { LANGUE, t } from './langue';
 
-const absEtoiles = () => { const a = absolu('etoiles'); return a ? t('absoluDe', { t: fmtTime(a.t), nom: a.nom }) : ''; };
 /** La phrase du câlin reçu : d'un passant, d'un joueur sans nom, ou d'un nom (« de » élidé en français seulement). */
 function phraseCalin(qui: string, n: number): string {
   if (qui === PASSANT) return t('calinPassant', { n });
@@ -25,22 +25,29 @@ let needReclaim = false;
 export const lapBox = el('lap'), lapTime = el('lapTime'), lapBest = el('lapBest'), kmh = el('kmh'), fpsEl = el('fps');
 const lullEl = el('lull'), coinsEl = el('coins'), tagEl = el('tag');
 const netState = el('netState'), boardEl = el('board');
-let flashUntil = 0, hudTick = 0;
+/** La carte courte d'un tour ou d'une collecte : elle ne retient aucun toucher et s'en va seule. */
+const CARTE_MS = 6000;
+let carte: Carte | null = null, carteFin = 0, hudTick = 0;
+function suivreCarte(now: number): void {
+  const f = prendreFin();
+  if (!f) { if (carte && now > carteFin) { carte.fermer(); carte = null; } return; }
+  carte?.fermer(); carteFin = now + CARTE_MS;
+  const jeu = t(f.jeu === 'tour' ? 'cartePlace' : 'carteEtoiles');
+  carte = montrerCarte({ jeu, legende: jeu, mesure: 'temps', sens: 'bas', score: f.score, perso: f.perso, absolu: f.absolu }, { compacte: true });
+}
 export function setHudTick(v: number): void { hudTick = v; }
 export function hud(now: number): void {
-  if (lap.justFinished) { flashUntil = now + 2500; lapBox.classList.add('flash'); }
-  if (flashUntil && now > flashUntil) { flashUntil = 0; lapBox.classList.remove('flash'); }
+  suivreCarte(now);
   if (++hudTick % 3) return;
-  coinsEl.classList.toggle('done', !!coinDoneAt);
-  coinsEl.textContent = coinDoneAt ? `★ ${fmtTime((coinDoneAt - coinT0) / 1000)}${coinBest !== null ? ` · ${t('record')} ` + fmtTime(coinBest) : ''}${absEtoiles()}` : `★ ${coinCount}/${COINS.length}` + (coinCount ? '  ' + fmtTime((now - coinT0) / 1000) : coinBest !== null ? `  ${t('record')} ` + fmtTime(coinBest) : '');   // pendant la chasse, la pastille reste courte
+  coinsEl.textContent = `★ ${coinCount}/${COINS.length}` + (coinCount ? '  ' + fmtTime(((coinDoneAt || now) - coinT0) / 1000) : coinBest !== null ? `  ${t('record')} ` + fmtTime(coinBest) : '');
   tagEl.classList.toggle('on', net.it !== -1); tagEl.classList.toggle('me', net.it === net.id);
   if (net.it !== -1) tagEl.textContent = net.it === net.id ? t('chatMoi') : t('chatDe', { nom: net.roster.get(net.it)?.name ?? '…' });
   hudActions(now);
   hudLooping(mode === 'car' ? driving : -1);
   const lu = lulled(); lullEl.classList.toggle('on', lu);
   if (lu) lullEl.firstElementChild!.textContent = phraseCalin(lullFrom, Math.ceil(((hugged.get(net.id) ?? 0) - now) / 1000));
-  lapTime.textContent = flashUntil ? fmtTime(lap.last) : lap.running ? fmtTime(lap.time) : '--:--.--';
-  { const a = absolu('tour'), l = flashUntil && neuf.tour ? t('recordAbsolu') : (lap.best !== null ? t('meilleurTour', { t: fmtTime(lap.best) }) : lap.running ? t('faisTour') : t('franchisLigne')) + (a ? t('absoluDe', { t: fmtTime(a.t), nom: a.nom }) : ''); if (lapBest.textContent !== l) lapBest.textContent = l; }
+  lapTime.textContent = lap.running ? fmtTime(lap.time) : '--:--.--';
+  { const a = absolu('tour'), l = (lap.best !== null ? t('meilleurTour', { t: fmtTime(lap.best) }) : lap.running ? t('faisTour') : t('franchisLigne')) + (a ? t('absoluDe', { t: fmtTime(a.t), nom: a.nom }) : ''); if (lapBest.textContent !== l) lapBest.textContent = l; }
   if (mode === 'car') kmh.textContent = String(Math.round(Math.abs(cars[driving].tour?.v ?? hypot(cars[driving].s.vx, cars[driving].s.vy)) * 3.6));
 }
 
