@@ -23,9 +23,12 @@ export const GRAINE_MIN = 16;
 const RETRAIT = 1.3;
 /** Deux quads partis du même point à cela près (m) lisent le même dessin : tiré d'une vitre étroite, ce point a jusqu'à un demi-mètre d'erreur. */
 const MEME = 0.6;
-/** Maillages qui la reçoivent : les murs du lieu, sur un atlas entier. Pas leur image chez un voisin (`loin-haussmann-mur…`) : l'atlas de `tronchet` est
- *  raccourci, le décor y tomberait à côté des vitres. */
-export const VIE_LIEUX = /^haussmann-mur/;
+/** Maillages qui la reçoivent : les murs de ces lieux (`<lieu>-murs…`), sur un atlas entier, sans fenêtre à deux décors (`t1372b.test.mjs`). Nom entier : `maubeuge1`
+ *  n'entraîne pas `maubeuge3`. Pas leur image chez un voisin (`loin-haussmann-mur…`) : l'atlas de `tronchet` est raccourci, le décor y tomberait à côté des vitres. */
+export const VIE_LIEUX = new RegExp(`^(?:${['haussmann',
+  // T1390
+  'havre', 'garnier', 'amsterdam', 'clichy', 'malesherbes', 'mathurins', 'vignon', 'fayette', 'maubeuge1', 'maubeuge2', 'maubeuge4', 'capucines', 'bourbon', 'batignolles', 'notredame',
+  'villiers', 'monceau', 'butte', 'courcelles', 'ternes', 'wagram'].join('|')})-murs(?:-|$)`);
 
 type V3 = [number, number, number];
 /** Un triangle de mur : plan, côtés, coordonnées d'atlas de ses sommets ; `f` et `k` : où lire sa graine. */
