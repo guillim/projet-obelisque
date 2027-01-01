@@ -12203,6 +12203,12 @@ Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T124
 - **Arrivée réelle** (vrai serveur, en ligne, doigt simulé, rendu logiciel) : appui long, « Butte Montmartre », arrivée en 3,6 s, retour à la Concorde, seconde arrivée en 3,4 s, aucune erreur ; 28 appels et 36 774 triangles à l'arrivée. On garde son cap : on peut arriver dos à la basilique.
 - **Non vérifié** : image par seconde, iPhone, deux téléphones, vitest entier, essais de rendu, bascule de la basilique à 110 m image par image.
 
+## 2026-12-31 — T1295 : les marches du grand huit et de la grande roue se montent
+
+- **Défaut** (capture de Paul) : l'escalier de la gare n'était que dessiné ; le joueur y entrait jusqu'à la taille.
+- **Fait** : l'escalier et le quai du grand huit, et les deux marches de la grande roue, sont des surfaces de `PLATEAUX`. Rambardes et colonnes arrêtent le joueur ; passants, voitures et montures restent au pied (`foire-marches`). Le bouton du grand huit se propose 80 cm plus au sud, devant la première marche.
+- **Vérifié** : `t1295-marches-foire.test.mjs`, et quatre vues en jeu (deux marches, le quai, la grande roue).
+- **Limite** : le plancher de la grande roue reste fermé, ses nacelles y passent.
 ## T1227 à T1231 (réactions) : clôture avant fusion (31 décembre)
 
 - Fusion acceptée par le propriétaire avec l'empoignade réservée aux passants ; l'empoignade du joueur est B1636. Lignes archivées (`PLAN-archive.md`, « Tâches terminées »), avec une précision après le numéro : T1230 et T1231 ont aussi été pris par les têtes (PR 466).
@@ -12960,6 +12966,15 @@ Résultat, chiffres et endroits à regarder : sections T1341 de `docs/lieux/geor
 - Essais : quatre nouveaux (`t1318.test.ts`, `t1260-allure.test.ts`), rouges sans la correction. Aucun seuil existant changé.
 - Pas lancé : essais de rendu, vitest entier. Pas vérifié sur iPhone.
 
+## T1350 : `pres_auto.py … --rue` plus rapide (1er janvier)
+
+Marche à suivre et temps : `docs/lieux/devantures-hd.md` (« Une rue entière », « Une nouvelle rue : temps »). Aucune borne ni essai changé.
+
+- **Mesure, `monceau` (19 façades, 14 posées, même départ)** : 3 469 s avant, 769 s après ; `shared/lieux`, `client/public/zones`, `tools/lieux/monceau`, `metiers.json` identiques à l'octet près (`diff -r`). Avant, `t995` prenait 2 533 s en 15 passes : environ 130 de ses 150 s sondent les murs cachés, lieu par lieu, et chaque garniture essayée repassait tout.
+- **Gains** : une garniture essayée repasse seule (`t743`, `b1108` de cette boutique), puis tout ; deux vitest à la fois ; `utiles` ôte en cours de route les sondes des lieux non recoupés et `B1161` (photos d'`amsterdam`) ; à la reprise, la première passe n'est pas refaite.
+- **Tri préalable** (`--essai`) : sur `peletier` de `main`, refus `t758` (0,0210 pour moins de 0,01) en 205 s, avant la pose.
+- **Dans `--rue`** : `t715`, `t282`, `t556`, `t854`, `t666`, `t1028`, `lieu.mjs` ; délai dépassé relancé ; panne d'une boutique ou d'une façade : laissée de côté.
+- **Non fait** : les coupes des voisins sont refaites si une boutique tombe après les murs (aucun voisin recoupé sur `monceau`, donc non mesuré) ; rue de 30 boutiques non mesurée.
 ## T1342 : la saleté des façades à `bourbon` et `notredame`, pas à `vendome` (1er janvier)
 
 Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `docs/details-notredame.md` et `docs/lieux/vendome.md`.
