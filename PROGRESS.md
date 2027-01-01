@@ -13225,3 +13225,13 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Dalles** (`decor/devant.ts`) : leur niveau est gardé jusqu'au bout du fondu quand il quitte la terrasse, la caméra encore au-dessus. En test : part tramée la plus forte 0,94 sans, 0 avec.
 - **Garde de hauteur de `surArc`** épinglée par un test à 0,15 et 0,05 m sous la terrasse.
 - **Non vérifié** : navigateur, iPhone, temps d'image. La caméra ordinaire sous la voûte n'a pas été vue à l'écran.
+
+## T1397 : le McDonard's du 119 rue Saint-Lazare a son intérieur HD (1er janv. 2027, réalise B1781)
+
+- **Dedans** : celui de la chaîne (T1390), rangé par `disposer` pour la porte de cette façade, rien de redessiné. **Dehors** : redessiné d'après `numeros/saint_lazare_119.py`, mêmes cotes, teintes et dessins : menuiserie vert-noir, 24 balustres tournés et leur main courante, M en relief, nom, grand store, M en potence.
+- **Chiffres** : 5 899 triangles (borne 6 000), 77 360 octets, 3,92 Mio. Lieu `havre` v32 : 2 055 364 octets, marge 41 788 (2 512 avant) ; 63 772 triangles (64 064 avant) ; photos de loin à 42,0 texels/m comme avant.
+- **Place trouvée sans rien ôter** : `serre` (T1312, mêmes octets une fois ouvert) et, nouveau, `petit: 6` : des morceaux de photo plus courts remplissent la feuille. Sans lui, les trois autres boutiques tombaient à 40,4 texels/m.
+- **Outil commun** : `facade_main.py` (relevé d'une façade dans le paquet en ligne, lettre en relief, grand store, nom peint, ombre sous le store) ; `HD` dans un fichier de numéro ; `plaques`, `flancs` par adresse ; `porte(prises=)`. Rien ne change pour qui ne les demande pas. Recette : `devantures-hd.md`, « Une façade refaite par numéro ».
+- **Corrigé en route** : l'ombre posée sur toute la façade la rendait froide (l'échange se voyait) ; la coupe prenait le nom latéral de Beykoz ; filet clair au-dessus du nom et sous la porte.
+- **Autres boutiques** : paquets de `helmia`, `marceau`, `paulino` et de `wa-donard` identiques.
+- **Restes** : de bout, contre le mur, la menuiserie prend un reflet gris ; la simple garde, comme avant, un jour de quelques pixels contre Beykoz. **Non vérifié** : iPhone, temps d'image, passage en jeu de la simple à la HD.
