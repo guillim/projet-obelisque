@@ -162,9 +162,12 @@ export const tacheGeo = (): THREE.BufferGeometry => {
   const bord = (b: number) => 0.8 + 0.16 * Math.sin(3 * b + 1) + 0.13 * Math.sin(5 * b + 0.4) + 0.06 * Math.sin(9 * b), g = nappe(3, 15, (u, v, p) => { const b = v * 2 * Math.PI, r = u * bord(b); p.set(r * Math.cos(b), 0.3 * Math.sqrt(Math.max(0, 1 - u * u)) + 0.04 * Math.sin(b * 4) * u * (1 - u), r * Math.sin(b)); }, (u, v, c) => { fondu(c, 0xffffff, 0xe3e5dd, u); if (u < 0.5 && Math.sin(v * 12.5 + 1) > 0.2) c.lerp(A2.setHex(0x8d9183), 0.5 * (1 - u)); }, true, true);
   return mergeGeometries([g, bille(0.16, 0.95, 0.03, 0.42, 1, 0.5, 1, 0xf4f5f0, 4), bille(0.11, -0.62, 0.03, -0.88, 1, 0.5, 1, 0xf4f5f0, 4), bille(0.09, -0.98, 0.03, 0.3, 1, 0.5, 1, 0xf4f5f0, 4)])!;
 };
-/** Parapluie ouvert : huit pans, baleines, manche ; pointe de la toile à l'origine, rayon 1 pour la toile, manche de `m` m vers le bas. */
-export function parapluieGeo(rayon: number, m: number): THREE.BufferGeometry {
+/** Parapluie ouvert : huit pans, baleines, manche ; pointe de la toile à l'origine, manche de `m` m vers le bas. T1331 : sa teinte est dans ses
+ *  sommets ; une couleur par exemplaire sur `vcSmooth` serait un programme de plus (decor/foire.ts, arbres.ts). */
+export function parapluieGeo(rayon: number, m: number, teinte = 0xffffff): THREE.BufferGeometry {
   const toile = (dessous: boolean) => nappe(4, 32, (u, v, p) => { const b = v * 2 * Math.PI, creux = Math.abs(Math.cos(b * 4)), r = rayon * u * (1 - 0.09 * creux * u); p.set(r * Math.cos(b), -0.2 * u * u - 0.022 * creux * u - (dessous ? 0.006 : 0), r * Math.sin(b)); }, (u, v, c) => { const pan = Math.floor(v * 8) % 2; c.setScalar((dessous ? 0.55 : 1) * (pan ? 0.86 : 1) * (1 - 0.1 * u)); }, true, !dessous);
   const acier: Teinte = (_u, _v, c) => { c.setHex(0x30333a); };
-  return mergeGeometries([toile(false), toile(true), tube([[0, 0.05, 0, 0.006], [0, -0.3, 0, 0.008], [0, -m, 0, 0.009]], 6, acier), tube([[0, -m + 0.02, 0, 0.016], [0, -m - 0.08, 0, 0.016]], 6, acier)])!;
+  const g = mergeGeometries([toile(false), toile(true), tube([[0, 0.05, 0, 0.006], [0, -0.3, 0, 0.008], [0, -m, 0, 0.009]], 6, acier), tube([[0, -m + 0.02, 0, 0.016], [0, -m - 0.08, 0, 0.016]], 6, acier)])!;
+  const k = new THREE.Color(teinte), c = g.getAttribute('color'); for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * k.r, c.getY(i) * k.g, c.getZ(i) * k.b);
+  return g;
 }
