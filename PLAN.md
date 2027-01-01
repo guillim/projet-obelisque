@@ -49,6 +49,8 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1361 | Retirer l'essai T1250, sol des trottoirs (propriétaire : « ça n'apporte rien ») | review | builder-gameplay | Fait, B1530 abandonné. Types, essais des zones et construction ; aucun rendu. |
 | T1384 | Arc, suites de T1294 : caméra de la terrasse hors du massif central ; fiche cachée pendant une téléportation | review | builder-gameplay | Relecture de la PR 538. Reste à part : alléger la vue ouest (+4,9 à +5,9 %, acceptée) |
+| T1372b | La vie par fenêtre, essai sur `haussmann` | review | builder-visual | En place : 0 triangle, appel ou programme de plus ; temps d'image dans le bruit. Reste : avis du propriétaire, iPhone, suite (B1764) |
+| T1294 | Arc : sommet et vue de Paris plus réalistes depuis la terrasse (propriétaire, 1er janv.) | review | builder-visual | Terrasse vers l'ouest : +5,9 puis +4,9 %, accepté par le propriétaire. Suite : alléger cette vue. Sans visiteurs |
 
 ## Rues en cours
 
@@ -328,3 +330,5 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1770 | (T1314) Fil clair sous le haut du châssis, vu de biais. |
 | B1771 | (T1314) Pharmacies étroites refusées ; `garnitures.salle`. |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |
+| B1763 | (T1372b) Boulevard vu de `tronchet` : y peindre les mêmes décors |
+| B1764 | (T1372b) Étendre la vie par fenêtre : 21 lieux tels quels, 9 à regarder, 7 non (`PROGRESS.md`) |
