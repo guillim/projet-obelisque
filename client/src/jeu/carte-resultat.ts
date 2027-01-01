@@ -9,6 +9,8 @@ export interface Resultat {
   /** Nom du jeu, et où il se joue : la plaque de rue. */
   jeu: string; lieu?: string;
   mesure: 'points' | 'temps' | 'hauteur';
+  /** Pour `points` : le mot de l'unité, déjà traduit, quand ce n'est pas « pts ». */
+  unite?: string;
   /** Le meilleur est le plus haut (points) ou le plus bas (temps, hauteur d'ouverture). */
   sens: 'haut' | 'bas';
   /** Ce qui se compare au record absolu ; null : rien à montrer (jamais ouvert, pas arrivé). */
@@ -72,7 +74,7 @@ export function lire(r: Resultat, l: Langue = LANGUE): Vue {
   const seul = r.absolu === 'perso', abs = typeof r.absolu === 'object' ? rond(r.absolu.v) : seul ? perso : null;
   const mieux = (a: number, b: number) => r.sens === 'haut' ? a > b : a < b;
   const minutes = [score, perso, abs].some(v => (v ?? 0) >= 60);
-  const unite = r.mesure === 'points' ? mot('cartePoints', l) : r.mesure === 'temps' ? 's' : mot('arcMetres', l);
+  const unite = r.mesure === 'points' ? r.unite ?? mot('cartePoints', l) : r.mesure === 'temps' ? 's' : mot('arcMetres', l);
   const ecrire = (v: number) => bloc(r.mesure === 'points' ? espacer(v) : r.mesure === 'temps' ? (minutes ? fmtTime(v) : `${v.toFixed(2)} s`) : `${v.toFixed(1)} ${unite}`);
   const delta = (v: number) => bloc(r.mesure === 'points' ? `${espacer(v)}\u00A0${unite}` : r.mesure === 'temps' && v >= 60 ? fmtTime(v) : `${v.toFixed(r.mesure === 'temps' ? 2 : 1)}\u00A0${unite}`);
   const reussi = score !== null && !r.echec;

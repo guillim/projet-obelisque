@@ -4,7 +4,7 @@ Owner, 31 Dec: greyhound races on the Invalides, everything invented; players be
 
 ## The loop
 
-One race every 100 s, the same for everybody (`HORAIRE`, from the wall clock): parade and bets 0 to 42 s, boxes, start at 50 s, 1.5 laps (382 m, 27.4 s, the finish in slow motion), result at 82.5 s, back to the kennel. On foot in front of the counter the shared use button reads PARIER (`ajouterUsageMonter`, no new button); QUITTER gives the control back at once.
+One race every 100 s, the same for everybody (`HORAIRE`, from the wall clock): parade and bets 0 to 42 s, boxes, start at 50 s, 1.5 laps (382 m, 27.4 s, the finish in slow motion), result at 82.5 s (the result card for whoever bet, the finish panel for the others), back to the kennel. On foot in front of the counter the shared use button reads PARIER (`ajouterUsageMonter`, no new button); QUITTER gives the control back at once.
 
 ## Rules in force
 
@@ -14,6 +14,8 @@ One race every 100 s, the same for everybody (`HORAIRE`, from the wall clock): p
 - **Incidents never cheat the draw**: a fall, a pee, a wrong way, a sit-down only happen to dogs drawn last (8th to 10th); a stumble may hit a top-three dog, who recovers. A dog that falls always gets up and finishes: nobody is hurt.
 - **Purse** (`obelisque.levriers.1`): 200 to start, stakes 10, 50, 100 or all, five bets per race; under 10 with no bet running, 100 are given. Bets settle once, by race number, even after a reload.
 - **`shared/levriers.ts` is pure and deterministic**: two phones see the same race with no server message.
+- **Result (T1372):** with a bet on the race, the common card (`cartes-resultat.md`): the race's gain (all my bets) against my best gain of one race before it, never an absolute record (no server board); the first three and my bets are its list, purse and next race below. A lost race is `echec` (no score). No bet: the finish panel, no card. `record` of the purse is the best gain of one **race** (`Regle.avant` keeps the value to beat); same saved format.
+- The card is full, not short: the short form has no list for the finish and the bets. It covers the screen's QUITTER on a narrow phone, so it carries its own; it closes on quitting and when the next race opens. Countdown rewritten only 1.5 s after it appears (the entrance would be cut).
 - **TV direction** (`levriers-vue.ts`, `choisirPlan`): boxes, side, front, high, incident, line, winner; VUE rides behind my dog. The view-opening rule is off while the TV is on (`viserSujet(…, false)`).
 - **A dog is one skin over a skeleton of 29 bones**, sculpted once at mount (`sculpture`), posed by `animer`: a planted foot stays where it is (the phase advances with the ground covered, `foulee`), the back folds and stretches, each part of the gait is joined gently. Never set a pose value in one step: go through `vers`.
 - **The run is read as a curve** (`lire`, a B-spline), not point to point: at 20 points a second a straight reading jerks. The camera rolls with the pack and only catches up its offsets; both advance on the race clock, never on the frame.
@@ -31,6 +33,7 @@ One race every 100 s, the same for everybody (`HORAIRE`, from the wall clock): p
 ## Checks
 
 - `client/test/levriers.test.ts`: odds against 60,000 draws, order kept, suspense, incidents, no dog out of the track or through another, no jump over the 100 s, solids off the track, purse.
+- `client/test/levriers-carte.test.ts`: the card of the real counter (won, lost, record, no bet), its closing, the record per race.
 - `client/test/levriers-chien.test.ts`: skin on its surface, planted feet within 2 cm, no bone that jumps, no jerk in the run read at 60 images a second.
 - `client/test/levriers.mjs` (step `levriers`): the real buttons, two bets paid, the next race, control given back, budgets. `COURSE=<number>` picks a race, an argument `47,53,60.5` the seconds photographed (`qa/levriers/`).
 
@@ -40,5 +43,7 @@ Against the esplanade without the track (`ab-zones.mjs esplanade`, 6 pairs, soft
 
 ## Known limits
 
+- A purse saved before T1372 holds its best single bet as record, possibly below a race where several bets won: the first « Record personnel » may be generous once.
+- The card hides most of the winner's shot. Its layout was not looked at in a browser.
 - Other players' bets are not shown. Dogs can brush each other for a few frames (about 5 a race).
 - Not tried on an iPhone.

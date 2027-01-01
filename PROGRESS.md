@@ -13030,3 +13030,12 @@ Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `d
 - **Clic fantôme** : confirmé au doigt dans Chromium (page d'essai, appui de 0, 120 et 350 ms), pas à la souris : le clic du lever atteignait le menu ouvert par le bouton. `avaler()` le retient pour tous les jeux ; revérifié, le second toucher atteint bien le menu.
 - **Témoins** : 11 essais échouent sur le code d'avant ; les autres essais neufs (visite en ligne, ce qui part, FERMER, sortie de l'aire) gardent un comportement qui marchait. 76 fichiers vitest verts (983 essais, 6 déjà sautés). Vu dans le jeu, Chromium sous Linux : carte du tour à 667 × 375 et 844 × 390.
 - Pas lancé : essais de rendu, `test/stade.mjs`, vitest entier, temps d'image. Pas vérifié sur iPhone.
+
+## T1372 : la carte de résultat commune aux courses de lévriers (1er janvier)
+
+- **Carte** (`ecrireBilan`, `levriers-vue.ts`), seulement avec un pari sur la course : gain de tous mes paris en grand, « Ton record » (avant la course), trois premiers et mes paris dans la liste, bourse et prochaine course dessous, bouton QUITTER. Perdu : « Raté pour cette fois. », sans score. Sans pari : le panneau d'avant.
+- **Forme complète** : la courte n'a ni liste ni bouton. Elle porte son QUITTER parce qu'elle peut couvrir celui de l'écran.
+- **Record** : `record` de la bourse devient le plus gros gain d'une course (somme contre somme) ; même format gardé. Une ancienne valeur (un seul pari) peut être un peu basse : un « Record personnel » généreux, une fois.
+- **Modèle** : `Resultat.unite` pour les croquettes ; les autres cartes gardent « pts ». Textes `levJeu`, `levGain`, `levUnite` (dix langues, non relus), `levTuGagnes` retiré.
+- **Essais** : `levriers-carte.test.ts` (8), 7 rouges avant le code. Avec les autres fichiers touchant lévriers, carte, textes et records : 16 fichiers, 208 essais verts ; types propres. Page : 5 444,40 à 5 445,65 kB (gzip 2 713,83 à 2 714,30).
+- **Pas lancé** : tout essai à navigateur (`test/levriers.mjs` compris), vitest entier, temps d'image. La mise en page n'a pas été vue ; pas vérifié sur iPhone.
