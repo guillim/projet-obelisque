@@ -4,9 +4,9 @@ import { creerEsquive, creerPolice, esquiver, frapper, intouchable, pasEsquive, 
 import { BUTTE_POLICE, PIED_BUTTE } from '@shared/comportements/police-butte';
 import type { CarState } from '@shared/car';
 import type { Disc, DuoAnchor } from '@shared/duo';
-import type { Autre, Ped } from '@shared/peds';
+import type { Ped } from '@shared/peds';
 import { razBouscule } from '@shared/bousculade';
-import { heurtsCoureur, surSesJambes, type Heurts } from '@shared/comportements/bousculade-pnj';
+import { heurtsCoureur, surSesJambes, BRANCHE } from '@shared/comportements/bousculade-pnj';
 import { flying } from '@shared/balloon';
 import { hypot } from '@shared/maths';
 
@@ -28,8 +28,6 @@ export interface Hote {
   preter(i: number, oui: boolean): void;
   aPied(): boolean; abri(): boolean;
   cars(): readonly CarState[]; discs(): readonly Disc[];
-  /** T1318 : les personnes à éviter de ce pas (moi d'abord), et qui se touche sans se bousculer */
-  eviter?(): readonly Autre[]; heurts?: Heurts;
   /** plaquage à deux, sans étranglement ni message */
   plaquer(i: number, a: DuoAnchor): void;
   /** fin de la prise si elle dure encore, et me voici debout */
@@ -120,7 +118,7 @@ export function pasChasse(c: Chasse, elance: boolean, dt: number): boolean {
   for (let k = 0; k < p.effectif; k++) {
     const i = c.rangs[k], a = p.agents[k], b = h.peds[i], court = a.etat === 'poursuite' && surSesJambes(b);
     b.cvx = court ? a.corps.vx : 0; b.cvy = court ? a.corps.vy : 0;
-    if (court && h.heurts) heurtsCoureur(h.peds, i, h.eviter?.() ?? [], h.heurts);
+    if (court && BRANCHE.police) heurtsCoureur(h.peds, i, BRANCHE.eviter, BRANCHE.police);
   }
   // après trois arrestations de suite, deux corps repartent chez eux
   for (let k = p.effectif; k < debout; k++) { const i = c.rangs[k]; h.peds[i].amp = 0; liberer(h.peds[i]); h.preter(i, false); }

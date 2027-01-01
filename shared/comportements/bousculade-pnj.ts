@@ -2,7 +2,6 @@
 // Ici : qui court, qui se touche sans se bousculer, et les contacts avec les passants et les joueurs. La foule : concert.ts (pushOut).
 import { heurter, pasBouscule, type Bouscule } from '../bousculade';
 import * as det from '../maths';
-import { memeNiveau } from '../punch';
 import { DEFAULT_WALKER, type WalkerConfig } from '../walker';
 import { occupe } from '../escalade';
 import { type Mind, M_CHASE, M_HOLD, M_LATER } from './esprit';
@@ -31,6 +30,9 @@ export function freinerCoureur(cfg: WalkerConfig, b: Bouscule, vx: number, vy: n
   return DEVIE;
 }
 
+/** Ce que le jeu donne aux promeneurs et à la police (jeu/calins.ts) : ni le pas ni la police n'ont à lire ses modules. */
+export const BRANCHE: { heurts?: Heurts; police?: Heurts; eviter: readonly Autre[] } = { eviter: [] };
+
 const vise = (m: Mind, k: number) => m.to === k && (m.mode === M_CHASE || m.mode === M_HOLD || m.mode === M_LATER);
 /** Liens entre le PNJ i et k (un PNJ, k >= 0, ou la clé d'un joueur, k < 0) : poursuivant et cible, même bagarre, ami, même groupe. */
 export function entreEux(i: number, k: number, minds: readonly Mind[], peds: readonly Ped[]): boolean {
@@ -49,7 +51,7 @@ export function heurtsCoureur(peds: readonly Ped[], i: number, avoid: readonly A
   for (let j = 0; j < peds.length; j++) {
     const o = peds[j], dx = o.st.x - s.x, dy = o.st.y - s.y;
     if (j === i || Math.abs(dx) >= ENTRE_PNJ || Math.abs(dy) >= ENTRE_PNJ || dx * dx + dy * dy >= ENTRE_PNJ * ENTRE_PNJ) continue;
-    if (!surSesJambes(o) || !memeNiveau(p, o) || h.entre(i, j)) continue;
+    if (!surSesJambes(o) || Math.abs(p.fly.alt - o.fly.alt) >= 1 || h.entre(i, j)) continue;
     heurter(p.bo, p.cvx, p.cvy, dx, dy, o.st.vx, o.st.vy);
   }
   for (let k = 0; k < avoid.length; k++) {

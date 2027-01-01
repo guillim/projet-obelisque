@@ -37,7 +37,7 @@ export const REAC_CHASSE = 11
 export const REAC_MONTRE = 12
 export const REAC_EMPOIGNE = 13
 export const REAC_EMPOIGNE_SUBIE = 14  // T1230 : la personne tenue
-export const REAC_HEURT = 15  // T1316 : le joueur seul, écrit par `jeu/bousculade.ts`
+export const REAC_HEURT = 15  // T1316, T1318 : bousculade, écrite par `jeu/bousculade.ts`
 export const REAC_TREBUCHE = 16
 ```
 

@@ -1,5 +1,5 @@
 // Autres joueurs, câlins face à face, amis (T22), ballons cœur (T25).
-import { entreEux, type Heurts } from '@shared/comportements/bousculade-pnj';
+import { entreEux, type Heurts, BRANCHE } from '@shared/comportements/bousculade-pnj';
 import { CYCLISTE } from '@shared/comportements/caracteres/postes';
 import { SANS_VELO } from '@shared/comportements/caracteres/velo';
 import { caracteres } from './caracteres';
@@ -26,7 +26,7 @@ import { epingle } from '@shared/comportements/caracteres/postes';
 import { releaseAll } from '../input';
 import { thud, whoosh } from '../audio';
 import { net, sendBalloon, sendHug, sendNpc, sendState } from '../net';
-import { allCarStates, balloons, cars, crepes, DT, meBody, minds, PED_AMB, PED_N, pedFlyIn, pedGo, peds, shown, SLOT_MAX, SLOT_ME, SLOT_PED, SLOT_REMOTE, walker, world } from './monde';
+import { allCarStates, avoid, balloons, cars, crepes, DT, meBody, minds, PED_AMB, PED_N, pedFlyIn, pedGo, peds, shown, SLOT_MAX, SLOT_ME, SLOT_PED, SLOT_REMOTE, walker, world } from './monde';
 import { bodyOf, K_ME, keyOfHug, NOBODY } from './coups';
 import type { LoinArc } from './arc-vue';
 import { canAct, knockKey } from './plaquage';
@@ -176,7 +176,7 @@ export const DOUX = 0.05;
 const SERRE = 0.5;
 /** T1316 : on se touche sans se bousculer : mon ami à mes côtés, mon partenaire de câlin, la file où j'attends aussi ; et qui se bat contre
  *  moi : en courant je leur échappe (T400), les heurter en partant ne me retient pas. */
-export const entreNous = (i: number): boolean => (minds[i].fr > 0 && minds[i].fl === K_ME) || minds[i].bg?.cible === K_ME || hugWith.has(PEDK(i)) || (crepes.line.includes(crepes.n) && crepes.line.includes(i));
+const entreNous = (i: number): boolean => (minds[i].fr > 0 && minds[i].fl === K_ME) || minds[i].bg?.cible === K_ME || hugWith.has(PEDK(i)) || (crepes.line.includes(crepes.n) && crepes.line.includes(i));
 export function sepFromPeople(): void {
   const mx = walker.x, my = walker.y;
   // T1222 : pendant l'étreinte je tiens ma place (stepHugs). Un tiers trop proche me repoussait, l'étreinte me ramenait, à chaque pas :
@@ -261,9 +261,11 @@ export const HEURTS: Heurts = {
     if (k >= 0) return !shown(k) || entreEux(i, k, minds, peds) || hugPair.get(PEDK(i)) === PEDK(k) || (enRixe(i) && enRixe(k)) || (enFile(i) && enFile(k)) || assisPnj(k);
     // les personnes à éviter : moi d'abord, puis les autres joueurs dans l'ordre de `remotes` (pas.ts)
     const r = k === -1 ? null : remotes[-2 - k];
-    if (!r) return meBody.z >= 1 || aloft(meBody.fly) || Math.abs(peds[i].fly.alt - meBody.fly.alt) >= 1 || !memeNiveau(meBody, peds[i]) || entreNous(i) || entreEux(i, K_ME, minds, peds);
+    if (!r) return meBody.z >= 1 || meBody.sur > 0 || Math.abs(peds[i].fly.alt - meBody.fly.alt) >= 1 || entreNous(i) || entreEux(i, K_ME, minds, peds);
     return r.tilt > 0.3 || r.fy + r.z >= 1 || hugPair.get(PEDK(i)) === r.id || entreEux(i, RK(r.id), minds, peds);
   },
 };
 /** Les policiers : ni moi, qu'ils poursuivent, ni leurs collègues. */
 export const HEURTS_POLICE: Heurts = { coureur: HEURTS.coureur, entre: (i, k) => k === -1 || (k >= 0 && pretes[k] === 1) || HEURTS.entre(i, k) };
+// donnés aux promeneurs et à la police sans que le pas ni la police n'aient à lire ce module
+BRANCHE.heurts = HEURTS; BRANCHE.police = HEURTS_POLICE; BRANCHE.eviter = avoid;
