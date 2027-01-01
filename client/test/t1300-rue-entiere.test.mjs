@@ -85,6 +85,21 @@ print(json.dumps([essai(['un', 'deux'], (0, 1, 2), (3, 4, 5)), essai(['un'], (0,
     expect(une).toEqual([{ 'un/voisin': [[0, 1, 2], [3, 4, 5]] }, 0]);
   }, 60000);
 
+  // T1390 : `etoile-murs-dos` gardait sa borne [11847, 42], et huit grands triangles du mur coupé passaient derrière : plus de mur vu du haut de l'Arc
+  it('un mur à borne de hauteur (`haut.fin`) taillé pour un voisin : ses morceaux restent avant la borne, ce qu\'il cède part dans un maillage sans borne', () => {
+    const r = lancer(`
+R = PA.pieces('amsterdam', {'un': {'a': [0, 0], 'b': [4, 0]}}); P = np.zeros((9, 4), np.float32); P[:, :3] = [[-1, 0, -1.5], [21, 0, -1.5], [10, 9, -1.5], [60, 0, 9], [61, 0, 9], [60, 1, 9], [70, 0, 9], [71, 0, 9], [70, 1, 9]]
+for sens in (1, -1):
+    PA.tableaux = lambda m, b: ({'position': P.copy()}, np.array([(0, 1, 2)[::sens], (3, 4, 5), (6, 7, 8)]))
+    m = {'nom': 'mur', 'mat': 'z', 'haut': {'fin': [3, 42]}, 'coupes': [['un', 1]]}; x = PA.ouvrir_maille(m, b'', [('un/voisin', R['un'])])
+    if x: break
+doc = {'mailles': [m]}; neufs = {'mur': x}; PA.bouts_sans_borne(doc, neufs); grand = lambda n, a, b: [bool(np.ptp(neufs[n][0]['position'][t, 0]) > 1.5 or np.ptp(neufs[n][0]['position'][t, 1]) > 1.5) for t in neufs[n][1][a:b]]
+k = m['haut']['fin'][0] // 3
+print(json.dumps({'mailles': [[q['nom'], q.get('haut'), q.get('coupes')] for q in doc['mailles']], 'avant': k, 'petits': grand('mur', k, None), 'x': float(neufs['mur'][0]['position'][neufs['mur'][1][:k], 0].max()), 'cedes': len(neufs['mur-voisin'][1])}))`);
+    expect(r.avant).toBeGreaterThan(1); expect(r.x).toBeLessThan(22); expect(r.petits).toEqual([false, false]);      // tout le grand mur avant la borne, les deux petites pièces après
+    expect(r.mailles).toEqual([['mur', { fin: [3 * r.avant, 42] }, [['un', 1]]], ['mur-voisin', null, [['un/voisin', r.cedes]]]]); expect(r.cedes).toBeGreaterThan(0);
+  }, 60000);
+
   it('les refus des essais vont à leur boutique, avec la mesure en clair', () => {
     const r = lancer(`
 faux = [('t743-paquets-reels.test.mjs', 'amsterdam kiosque', 'A.lus', 'AssertionError: expected 212 to be greater than 300', '212'),

@@ -13182,6 +13182,8 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Base commune** `chaine_rapide.py`, réglages seuls dans `metier_mcdonard.py` : chêne clair, vert sombre, jaune ; bornes, menus allumés, banquettes. Quik, Burger Kinq, KFD et Five Gars restent à faire, après l'avis du propriétaire sur l'image.
 - **Posé** : `wa-donard` (`wagram` v2), par l'outil automatique, sans toucher à un contrôle. Lieu 1 363 976 octets (-52), 38 770 triangles (-70), textures 20,468 Mio (+0). `etoile` v18 suit, comme voisin.
 - **Autres restaurants** : raisons dans `devantures-hd.md`, « Les chaînes de restauration rapide ».
-- **B1780** : `client/test/banc-metier.mjs` ne s'ouvre plus en mode développement : `Cannot access 'K_ME' before initialization` (`jeu/reactions.ts`, import circulaire avec `coups`). La construction n'est pas touchée.
+- **B1782** : `client/test/banc-metier.mjs` ne s'ouvre plus en mode développement : `Cannot access 'K_ME' before initialization` (`jeu/reactions.ts`, import circulaire avec `coups`). La construction n'est pas touchée.
 - **B1781** : poser la chaîne au 119 rue Saint-Lazare (`mcdonard`, `havre`) : recette à la main, façade par numéro à retirer, 2 512 octets de marge dans le lieu.
+- **Murs cédés et borne de hauteur** : la coupe du mur d'`etoile` derrière la boutique rangeait ses morceaux après `haut.fin` ; au-dessus de 42 m, `wagram` fermé, un mur de 16,8 m disparaissait (`t1283-sommet`, rouge). `ouvrir_maille` garde chaque morceau du côté de la borne dont il vient.
+- Ce qu'un maillage à borne cède part dans `<nom>-voisin`, sans borne (`bouts_sans_borne`, `pres_auto.py`) ; `etoile` v18 refaite : 2 007 672 octets (+76). Essai dans `t1300-rue-entiere`.
 - **Pas vérifié** : iPhone, temps d'image.

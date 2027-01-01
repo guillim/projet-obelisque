@@ -313,15 +313,30 @@ def ouvrir_maille(m, b, salles, entieres=()):
             for autre, *s in salles:
                 if autre != q[0]: deux |= traversent(A, q[1], *s)
             if deux.any(): reprises += q[1][deux].tolist(); q[1] = q[1][~deux]
-    l = [q for q in l if len(q[1])]; A, reste, pris = percer(A, [*map(list, tete), *reprises], salles, entieres)
+    fin = (m.get('haut') or {}).get('fin'); k = fin[0] // 3 if fin else len(tete)      # T1390 : au-delà de la borne, rien n'est dessiné de haut ; chaque morceau reste du côté de la face dont il vient
+    l = [q for q in l if len(q[1])]; A, reste, pris = percer(A, [*map(list, tete[:k]), *reprises], salles, entieres); A, petites, autres = percer(A, [*map(list, tete[k:])], salles, entieres)
+    for cle, f in autres.items(): pris.setdefault(cle, []).extend(f)
     if not pris: return None
     eventail = lambda l: np.array([(f[0], a, c) for f in l for a, c in zip(f[1:], f[2:])], int).reshape(-1, 3)
+    if fin: fin[0] = 3 * len(eventail(reste))
+    reste = reste + petites
     for cle, f in pris.items():
         ici = next((q for q in l if q[0] == cle), None)
         if ici: ici[1] = np.concatenate([ici[1], eventail(f)])
         else: l.append([cle, eventail(f)])
     sert, tout = np.unique(np.concatenate([eventail(reste), *(i for _, i in l)]), return_inverse=True); m['coupes'] = [[k, len(i)] for k, i in l]
     return {k: v[sert] for k, v in A.items()}, tout.reshape(-1, 3)
+def bouts_sans_borne(doc, neufs):
+    """T1390 : ce qu'un maillage à borne de hauteur (`haut.fin`) vient de céder (`pres/<clé>`, `<lieu>/voisin`) part dans un maillage à lui, `<nom>-voisin`, sans borne : rangé après elle,
+    un mur entier disparaissait de haut tant que le voisin est fermé. Pas d'appel de plus : le moteur mettait déjà ce bout à part (`boutsAPart`)."""
+    for m in [m for m in doc['mailles'] if m['nom'] in neufs and 'fin' in (m.get('haut') or {})]:
+        A, I = neufs[m['nom']]; tete, l = bouts(m, I); cedes = [q for q in l if '/' in q[0]]; l = [q for q in l if '/' not in q[0]]
+        if not cedes: continue
+        nom = m['nom'] + '-voisin'
+        if any(q['nom'] == nom for q in doc['mailles']): raise SystemExit('%s : existe déjà, repartir du paquet d\'avant la coupe (bâti entier du lieu)' % nom)
+        def serrer(I): sert, i = np.unique(I, return_inverse=True); return {k: v[sert] for k, v in A.items()}, i.reshape(-1, 3)
+        x = json.loads(json.dumps(m)); x.update(nom=nom, coupes=[[k, len(i)] for k, i in cedes]); del x['haut']['fin']; x['haut'] or x.pop('haut'); doc['mailles'].insert(doc['mailles'].index(m) + 1, x); neufs[nom] = serrer(np.concatenate([i for _, i in cedes]))
+        m['coupes'] = [[k, len(i)] for k, i in l]; l or m.pop('coupes'); neufs[m['nom']] = serrer(np.concatenate([tete, *(i for _, i in l)]))
 def ouvrir_chez(nom, doc, b):
     """Dans le paquet du lieu `nom` : les murs qui traversent une boutique `auto` d'un AUTRE lieu passent sous `<autre>/voisin`, ôtés tant que cet autre lieu est ouvert, là sinon. Lu dans les fiches des autres lieux : un voisin rebâti seul le refait de lui-même. Rend (doc, tableaux, triangles rangés)."""
     import tempfile, annexe as AN
@@ -336,6 +351,7 @@ def ouvrir_chez(nom, doc, b):
         cachees = {k for k in clefs if effacee(k.split('/')[0], nom, m['nom'], F)}      # une fois par rue : demandé pour chaque boutique, il relisait toutes les fiches à chaque fois, et l'essai T1056 dépassait dix minutes (T1230)
         if (x := ouvrir_maille(m, b, [s for s in salles if len(s) < 3 or s[0] not in cachees and not (LOINTAINE.match(m['nom']) and jamais_vue(s[0].split('/')[0], nom, m['nom'], s[2], F))], cachees)): neufs[m['nom']] = x
     if not neufs: return doc, b, 0
+    bouts_sans_borne(neuf, neufs)
     with tempfile.TemporaryDirectory() as d: AN.ecrire(neuf, b, neufs, os.path.join(d, 'x')); doc, b = AN.lire(os.path.join(d, 'x'))
     n = sum(n for m in doc['mailles'] for _, n in m.get('coupes', [])) - avant; print('%s : %d triangles de murs cachés rangés pour les boutiques d\'un voisin (%s)' % (nom, n, ', '.join(neufs))); return doc, bytes(b), n
 def ouvrir_lieu(nom):
