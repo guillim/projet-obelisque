@@ -12535,6 +12535,19 @@ Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capu
 - **Temps d'image et scintillement** : douze vues, 24 paires, de − 1,4 à + 2,0 % ; variation d'un pixel de mur en avançant, sale / propre, de 0,89 à 1,06 sur huit vues.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
+## T1306 : rue de Maubeuge, `maubeuge3`, 31 intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py maubeuge3 --rue`, une commande, aucune retouche, outil non modifié : 31 façades posées sur 47, 58 min 46 s de machine (trois rues en même temps sur quatre cœurs), dont 39 min à essayer des garnitures de rechange (douze chacune pour les deux refusées pour la clarté).
+
+- **Lieu v17 → v18** : 1 783 240 → 1 789 372 octets, 52 990 → 52 177 triangles, textures 19,831 Mio inchangées, photos de loin à 11,4 texels/m. 31 paquets, 813 076 octets, le plus lourd 35 748.
+- **Voisin** : `maubeuge2` v16, quatre triangles de sa vue lointaine de `maubeuge3` rangés ; aucun triangle perdu ni changé. `maubeuge4` n'est pas recoupé.
+- **Saleté de T1310 gardée** : dans chacun des deux lieux, tous les triangles communs avec la version d'avant (50 468 et 40 130) ont la même couleur et la même place dans l'atlas, et l'atlas des façades est le même à l'octet ; seule la feuille des boutiques de `maubeuge3` change (les photos des pièces).
+- **Laissées de côté, 16** (vitrine peinte intacte, raison dans `devantures.json`) : 13 sans garniture (emploi 5, épicerie 2, laverie 2, écran, fleurs, beignets, agence), 1 local vide (`pharmam3`), 2 pour la clarté (`colombe` 0,119, `heron` 0,041, borne 0,02 : B1712).
+- **Vu** (navigateur logiciel : deux vues de rue, `pistache` et `siphon` de part et d'autre de l'échange, `tamanoir` et `libellule` de biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. La photo de loin est nettement floue juste avant l'échange ; chez `siphon`, l'imposte de la porte, claire de loin, montre la pièce de près. Les 27 autres n'ont pas été regardées de près.
+- B1721 : pièce qui ne va pas avec l'enseigne, parce que l'outil suit le commerce de la fiche : `libellule` (« Sao Mai ») en bistrot à nappes vichy, vu à l'image ; `enigmes` (« You have Sixty Minutes ») en librairie, lu dans la fiche. À traiter dans la PR dédiée (commerce ou `SAUF`), pas au cas par cas.
+- B1722 : l'enseigne de `mistigri` porte le nom d'une vraie chaîne de coiffure, déjà avant la pose ; à renommer (`docs/lieux/enseignes.md`), ce qui rebâtit le lieu.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
 ## T1303 : avenue des Champs-Élysées, 16 intérieurs posés par l'outil (1er janvier)
 
 `pres_auto.py elysees --rue`, aucune retouche par boutique : 16 façades posées sur 43. Dernière passe 14 min 33 s ; environ 2 h 40 en tout avec les passes perdues à trouver les deux défauts ci-dessous (trois rues en même temps sur quatre cœurs).
