@@ -95,7 +95,7 @@ python3 tools/lieux/commun/pres_auto.py <lieu> --retirer <clé> …       # au b
 - *Boutique d'angle* : plus rien à vérifier au plan. L'outil mesure la profondeur libre avant l'autre rue et refuse s'il manque de la place (il en faut 3 m).
 - *Coin de rue : sa salle croise celle de …* (T1063) : une boutique d'angle a deux ou trois façades, et leurs salles de 3 m se traverseraient dans l'immeuble. L'outil garde celles déjà posées, puis la plus large ; le pan coupé garde sa vitrine peinte. Rien à faire.
 - *Mur qu'on ne peut pas ôter*, ou `LAISSÉE DE CÔTÉ` pendant `--batir` : la boutique garde sa devanture simple, la rue continue.
-- *Trop étroite ou trop large* : 2,4 à 14 m, et les trois plages de la pharmacie.
+- *Trop étroite ou trop large* : 2,4 à 14 m, et les trois plages de la pharmacie. Une pharmacie dont les rayons ne tiennent pas à leur vraie taille (4 et 5 m à `fayette`) est laissée de côté, la rue continue (T1314).
 - *Faite à la main*, *à part* : on n'y touche jamais.
 - *La façade a changé depuis la pose* (T1064). Déplacée, élargie, ou commerce changé : `--batir` refuse et la nomme, `--poser <clé>` met la fiche à jour et le dit ; un commerce changé y reçoit aussi la `variante` du nouveau métier. Disparue du relevé : la fiche la garde et l'outil le dit à chaque pose ; elle ne sort que par `--retirer <clé>`.
 
@@ -1515,7 +1515,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `rondpoint` | 19 / 20 | `champs`, `elysees` |
 | `tronchet` | 24 / 76 | 14 posées ; `havre`, `vignon` |
 | `garnier` | 23 / 23 | `capucines`, `fayette`, `opera` |
-| `fayette` | 21 / 28 | `opera`, `peletier` |
+| `fayette` | 21 / 28 | posée (T1314, 14 façades) : `opera`, `peletier` (paquets changés : les deux) |
 | `peletier` | 17 / 22 | `fayette`, `opera` |
 | `mathurins` | 17 / 34 | 16 posées |
 | `monceau` | 15 / 19 | posée (T1309, 14 façades) : `villiers` |
