@@ -12825,3 +12825,14 @@ Demande : « quand on tourne, les roues avant tournent aussi. J'ai pas l'impress
 - Décidé : dans `t315.test.ts`, « peureux : tous fuient » demande `+ 3` m au lieu de `+ 4`. Les fuyards traversent un autre groupe de figurants et y sont freinés, ce que la règle demande (gains mesurés : +4,12 et +3,36 m). Essai toujours rouge si personne ne fuit.
 - Pas lancé : essais de rendu, vitest entier. Pas vérifié sur iPhone.
 
+
+## T1319 : se frayer un passage avec les bras, tant qu'il y a des gens (1er janvier)
+
+- Cause mesurée : dans la foule les chocs de T1316 repartent encore, mais les bras ne jouaient que 41 % du temps de contact au pas, 46 % en courant ou au sprint, avec des trous de 1,50, 1,07 et 1,42 s. Après : 99,7 %, 100 % et 100 %, plus long trou 0,03 s.
+- Sur le vrai squelette, part du temps de contact où une main levée (moins de 0,3 m sous l'épaule) a sa main ou son coude à plus de 0,15 m hors de l'épaule : 0 puis 72 % au pas, 4 puis 72 % en courant. Le reste, ce sont les chocs, prioritaires, aux bras plus bas.
+- Règle `FRAYE` de `shared/bousculade.ts` : `croiser` compte les gens dans les boucles de contact déjà là, élargies de 0,45 m, `pasFraye` en tire force, main et cap. Allure, chocs et durée de traversée identiques (641 pas des deux côtés). Un passant frôlé : 0,98 s, force 0,47. Sortie : bras baissés après 0,38 s. Fuyard parmi 24 passants : 91 % du temps ; au pas ou seul : 0.
+- Pose `REAC_FRAYE` de `reaction.ts`. Les bras se mêlent maintenant os par os, chacun dans le repère de celui qui le porte : mêlé dans le repère du monde, un avant-bras ramené devant le buste passait le demi-tour et la main sautait (plus de 25 m/s en une image). Cela vaut pour toutes les réactions ; `t1231-reaction.test.ts` passe sans changement. Main la plus rapide à 120 Hz : 5,5 m/s de plus que la marche.
+- Coût en node, 3 passages alternés, médianes : pas complet dans le public 962 µs avant, 977 après ; `stepCrowd` 30,7 et 31,5 ; pose d'un corps 25,6 et 35,2 pendant le geste (rien sans lui). Aucun objet créé, aucun appel de dessin.
+- Chaque essai de `t1319.test.ts` et `t1319-pose.test.ts` a rougi quand on a retiré ce qu'il surveille (20 retraits).
+- Limites : les mains visent un côté, pas une épaule précise, elles peuvent entrer un peu dans un corps collé ; les gens écartés n'ont pas de geste en réponse ; un autre joueur ne voit pas ce geste (protocole).
+- Pas lancé : essais de rendu, vitest entier. Pas vérifié sur iPhone.

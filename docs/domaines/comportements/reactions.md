@@ -39,6 +39,7 @@ export const REAC_EMPOIGNE = 13
 export const REAC_EMPOIGNE_SUBIE = 14  // T1230 : la personne tenue
 export const REAC_HEURT = 15  // T1316, T1318 : bousculade, écrite par `jeu/bousculade.ts`
 export const REAC_TREBUCHE = 16
+export const REAC_FRAYE = 17  // T1319 : tenu tant que des gens me touchent
 ```
 
 `Pose` porte `reac` (genre), `reacT` (âge en s), `reacD` (durée en s), `reacVers` (cap monde vers la cause, en radians) et `reacW` (force 0 à 1), plus `reacSur` (T1230 : place de rendu de l'autre, pour l'empoignade). Le corps fait seul montée, tenue et descente.
@@ -61,6 +62,7 @@ export const REAC_TREBUCHE = 16
 | empoigné | secousse en arrière, buste qui résiste et balance, une main monte sur l'avant-bras qui tient | le temps de la tenue |
 | heurt (T1316) | épaule touchée rejetée en arrière, buste qui vrille, penche et roule, l'autre bras s'ouvre | 0,55 s |
 | trébuche (T1316) | arrêté par l'épaule, puis buste qui plonge devant les pieds et tangue, les deux bras écartés | 0,95 s |
+| fraye (T1319) | avant-bras levés, une main passe devant puis écarte, l'autre garde le buste, coudes au large ; `reacW` règle l'ampleur, `reacT` la brasse | tenu |
 
 ## Déclencheurs
 

@@ -1,6 +1,6 @@
 // T1318 : le PNJ qui court et percute quelqu'un le paie comme moi : la règle et ses réglages sont ceux de bousculade.ts (T1316).
 // Ici : qui court, qui se touche sans se bousculer, et les contacts avec les passants et les joueurs. La foule : concert.ts (pushOut).
-import { heurter, pasBouscule, type Bouscule } from '../bousculade';
+import { croiser, FRAYE, pasBouscule, type Bouscule } from '../bousculade';
 import * as det from '../maths';
 import { DEFAULT_WALKER, type WalkerConfig } from '../walker';
 import { occupe } from '../escalade';
@@ -10,7 +10,7 @@ import type { Autre, Ped } from '../peds';
 /** m/s : au-delà, un PNJ court (la marche s'arrête là : poing.ts, V_MARCHE) ; en deçà il contourne et recule, sans rien perdre. */
 export const COURSE_PNJ = 2.4;
 /** m : centres de deux personnes qui se touchent, deux PNJ (2 x BODY_R) puis un PNJ et un joueur (calins.ts, sepFromPeople). */
-const ENTRE_PNJ = 0.72, AU_JOUEUR = 0.8;
+const ENTRE_PNJ = 0.72, AU_JOUEUR = 0.8, PNJ_SENTI = ENTRE_PNJ + FRAYE.devant, JOUEUR_SENTI = AU_JOUEUR + FRAYE.devant;
 
 /** Ce que le jeu sait et que la simulation ignore. `coureur` : ses jambes sont à stepPeds (ni policier, qui a sa règle, ni cycliste).
  *  `entre` : i et k se touchent sans se bousculer ; k >= 0 : le PNJ k, k < 0 : la personne à éviter de rang -1 - k. */
@@ -50,13 +50,13 @@ export function heurtsCoureur(peds: readonly Ped[], i: number, avoid: readonly A
   const p = peds[i], s = p.st;
   for (let j = 0; j < peds.length; j++) {
     const o = peds[j], dx = o.st.x - s.x, dy = o.st.y - s.y;
-    if (j === i || Math.abs(dx) >= ENTRE_PNJ || Math.abs(dy) >= ENTRE_PNJ || dx * dx + dy * dy >= ENTRE_PNJ * ENTRE_PNJ) continue;
+    if (j === i || Math.abs(dx) >= PNJ_SENTI || Math.abs(dy) >= PNJ_SENTI || dx * dx + dy * dy >= PNJ_SENTI * PNJ_SENTI) continue;
     if (!surSesJambes(o) || Math.abs(p.fly.alt - o.fly.alt) >= 1 || h.entre(i, j)) continue;
-    heurter(p.bo, p.cvx, p.cvy, dx, dy, o.st.vx, o.st.vy);
+    croiser(p.bo, p.cvx, p.cvy, dx, dy, o.st.vx, o.st.vy, dx * dx + dy * dy < ENTRE_PNJ * ENTRE_PNJ);
   }
   for (let k = 0; k < avoid.length; k++) {
     const o = avoid[k], dx = o.x - s.x, dy = o.y - s.y;
-    if (o.fast || o.gisant || dx * dx + dy * dy >= AU_JOUEUR * AU_JOUEUR || h.entre(i, -1 - k)) continue;
-    heurter(p.bo, p.cvx, p.cvy, dx, dy, o.vx ?? 0, o.vy ?? 0);
+    if (o.fast || o.gisant || dx * dx + dy * dy >= JOUEUR_SENTI * JOUEUR_SENTI || h.entre(i, -1 - k)) continue;
+    croiser(p.bo, p.cvx, p.cvy, dx, dy, o.vx ?? 0, o.vy ?? 0, dx * dx + dy * dy < AU_JOUEUR * AU_JOUEUR);
   }
 }
