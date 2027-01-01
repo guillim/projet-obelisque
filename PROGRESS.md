@@ -13042,3 +13042,12 @@ Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `d
 - **Clic fantôme** : confirmé au doigt dans Chromium (page d'essai, appui de 0, 120 et 350 ms), pas à la souris : le clic du lever atteignait le menu ouvert par le bouton. `avaler()` le retient pour tous les jeux ; revérifié, le second toucher atteint bien le menu.
 - **Témoins** : 11 essais échouent sur le code d'avant ; les autres essais neufs (visite en ligne, ce qui part, FERMER, sortie de l'aire) gardent un comportement qui marchait. 76 fichiers vitest verts (983 essais, 6 déjà sautés). Vu dans le jeu, Chromium sous Linux : carte du tour à 667 × 375 et 844 × 390.
 - Pas lancé : essais de rendu, `test/stade.mjs`, vitest entier, temps d'image. Pas vérifié sur iPhone.
+
+## T1352 : moins de boutiques refusées par la pose automatique
+
+- Clarté (B1712) : le moteur n'ôtait rien au soleil direct d'une salle, l'essai lui ôtait tout ce que la matière renvoie. Les deux ôtent la seule part de Fresnel au demi-angle, comme Three (`pres-lumiere.ts`, `lumiere-attendue.mjs`).
+- Mur (B1686) : `t995` lit `boutsCaches` du moteur au lieu de n'accepter que `<lieu>/voisin`. Un bout d'une rue fermée ou d'une autre boutique reste un mur (cas rouge). Planche de 6 vues (rue de la Pépinière) : aucun mur visible.
+- Retour du mur : l'outil pose des joues de bout jusqu'à la pierre d'à côté là où le retour de la devanture simple ne l'atteint pas (`joues`). `b1108` inchangé.
+- Rejoué à blanc dans une copie jetable, 93 boutiques écartées sur 112, 48 passent : clarté 15 sur 21, retour du mur 12 sur 25, mur 13 sur 23, garniture 4 sur 6, autres 4 sur 18. Les gains ne sont pas tous démontrés dus à T1352 (pas de rejeu témoin sans la correction). Aucune boutique livrée.
+- Reste : étoile de soleil (0 sur 8, et plusieurs boutiques y arrivent après leur premier refus), plancher de triangles des façades de 6 à 12 m (bureaux), `b1108` entre deux devantures en saillie ou à une baie ouverte au pied, mobilier du lieu dans la salle (6), clarté 0,023 à 0,039 (6, cause non cherchée).
+- Pas lancé : `regression`, vitest entier. Pas vérifié sur iPhone.
