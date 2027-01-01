@@ -637,7 +637,7 @@ GATE_LIFT.forEach((_, arm) => setGate(arm, 0)); STATICS.push(...GATE_BOX);
 
 // ---------- Densité (T39) : voitures garées, trottinettes ----------
 // Voitures garées le long des bordures : sur la chaussée, contre un trottoir, un refuge, un ancien fossé ou le terre-plein, hors de
-// portée des files (aucune voiture automatique ne les frôle), loin des points d'apparition, du mobilier. Fixes et
+// portée des files (aucune voiture automatique ne les frôle), loin des points d'apparition et du mobilier. Fixes et
 // solides (trois cercles le long de la caisse) : on ne peut pas les prendre (seules les voitures de la circulation le peuvent, T21).
 export interface Parked { x: number; y: number; h: number; model: number; color: number; /** T300 : sa voiture est sortie, la place est libre */ vide?: boolean }
 export const PARKED_R = 0.95, PARKED_OFF = 1.35;
