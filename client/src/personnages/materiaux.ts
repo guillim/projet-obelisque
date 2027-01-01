@@ -138,8 +138,13 @@ export function matFondu<T extends THREE.Material>(mat: T): T {
 // sans le paquet, ou sur un triangle sans UV (mèches, coque de cheveux), la couleur par sommet d'avant.
 const VIDE = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); VIDE.needsUpdate = true;
 /** T262 : contraste des corps de foule au loin. LOIN_FOULE : de zéro à plein entre ces distances à la caméra (m) ; LOIN_OMBRE : exposant
- *  de l'ombre propre cuite ; LOIN_COTE : lumière du ciel gardée du côté opposé au soleil ; LOIN_CLASSE : cheveux, bas, chaussures et le reste. */
-export const CONTRASTE_LOIN = 'const vec2 LOIN_FOULE = vec2( 14.5, 18.5 ); const float LOIN_OMBRE = 3.0, LOIN_COTE = 0.4; const vec3 LOIN_CLASSE = vec3( 0.72, 0.78, 0.55 );';
+ *  de l'ombre propre cuite ; LOIN_COTE : lumière du ciel gardée du côté opposé au soleil ; LOIN_CLASSE : bas, puis chaussures et le reste (peau et cheveux n'ont pas ce contraste, T1232). */
+export const CONTRASTE_LOIN = 'const vec2 LOIN_FOULE = vec2( 14.5, 18.5 ); const float LOIN_OMBRE = 3.0, LOIN_COTE = 0.4; const vec2 LOIN_CLASSE = vec2( 0.78, 0.55 );';
+/** T1232 : rang de h4 dans le paquet, teinte linéaire et force de sa barbe, grise comme sur sa tête sculptée ; les autres gardent la leur. */
+const BARBE_GRISE = 5, BARBE = new THREE.Vector4(0.4, 0.34, 0.28, 0.9), SANS_BARBE = new THREE.Vector4(0, 0, 0, 0);
+/** T1232 : tête des corps de foule et des silhouettes, mesurée contre la tête sculptée au relais de 28 à 32 m : soleil reçu par les cheveux
+ *  selon nS (cosinus de la normale au soleil), lumière de la peau du visage. */
+export const TETE_LOIN = 'const vec3 PEAU_TETE = vec3( 1.6, 1.45, 1.35 );\n#define POIL_SOLEIL mix( 0.75, 1.0, smoothstep( -0.2, 0.8, nS ) )\n';
 export const GAINS = 'const float GAIN_HAUT = 0.08, GAIN_PEAU = 0.08, GAIN_CHEV = 0.05;';
 // lumière d'ambiance et reflet constants du ciel (voir crowdMat) ; les silhouettes lointaines (silhouettes.ts, T155) les reprennent
 export const ENV_FOULE = 'const vec3 ENV_AMB = vec3( 0.12, 0.135, 0.165 );', REFLET_FOULE = 'const vec3 ENV_REFLET = vec3( 0.0017, 0.0033, 0.0055 );';
@@ -158,7 +163,7 @@ export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.S
   const pli = (l: number) => 0.55 + 0.45 * THREE.MathUtils.smoothstep(l, 0.03, 0.2);
   m.onBeforeCompile = sh => {
     suivreLumiere(scene);
-    Object.assign(sh.uniforms, cartes, { uBones: { value: bones }, uVifs: { value: bones.userData.vifs ?? new THREE.Vector2(1e9, 0) }, uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U, ...NUAGE_U, ...FEUX, ...HIVER_U, ...uniformesYeux(rang), ...uniformesBonnet(rang), uCoupe: { value: bras },
+    Object.assign(sh.uniforms, cartes, { uBones: { value: bones }, uVifs: { value: bones.userData.vifs ?? new THREE.Vector2(1e9, 0) }, uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U, ...NUAGE_U, ...FEUX, ...HIVER_U, ...uniformesYeux(rang), ...uniformesBonnet(rang), uCoupe: { value: bras }, uBarbe: { value: rang === BARBE_GRISE ? BARBE : SANS_BARBE },
       uOmbreK: { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) },
       uTissu: { value: new THREE.Vector4(1 / Math.max(lum[0], 0.02), pli(lum[0]), 1 / Math.max(lum[1], 0.02), pli(lum[1])) }, uChev: { value: new THREE.Vector2(1 / Math.max(lum[2], 0.01), pli(lum[2])) }, uCorps: { value: corps }, uMoy: { value: moy } });
     // Les personnages complets reçoivent aussi le ciel de la scène (scene.environment : éclairage diffus et reflet), que ce matériau
@@ -174,7 +179,8 @@ export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.S
     // complet (tête −3 / −7 / −11 niveaux sur 255, haut −5 / −9 / −9, bas −3 / −5 / −5 ; un pantalon noir virait au bleu canard).
     // Le reflet constant passe à 0,3 fois sa valeur et les gains à 0,36 fois la leur ; de nuit les deux corps s'accordaient déjà et
     // ces termes, comptés avec uEnv, n'y pèsent presque rien.
-    sh.vertexShader = sh.vertexShader.replace('void main() {', `${ENV_FOULE} ${GAINS} ${CONTRASTE_LOIN} ${TEINTE_CHEVEUX} ${MOTIF_GLSL} ${HIVER_GLSL} ${TASSER_GLSL} ${FEUX_GLSL}
+    sh.vertexShader = sh.vertexShader.replace('void main() {', `${ENV_FOULE} ${GAINS}
+${TETE_LOIN}${CONTRASTE_LOIN} ${TEINTE_CHEVEUX} ${MOTIF_GLSL} ${HIVER_GLSL} ${TASSER_GLSL} ${FEUX_GLSL}
 attribute vec2 aUv; varying vec2 vUvF; flat varying vec3 vShirtF; flat varying vec3 vBasF; flat varying vec4 vChevF;
 uniform vec2 uCorps; uniform vec3 uMoy; uniform float uTex; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;
 attribute vec2 aRow; attribute vec2 aOs; attribute float aPoids; attribute vec3 aCouleur; attribute float aClasse; attribute vec3 aShirt; attribute vec3 aBas; attribute vec4 aChev;
@@ -202,23 +208,28 @@ void main() {
 	// T158 : motif du haut (motifs.ts), seulement avec les textures du paquet (uTex), comme sur les corps proches ; par sommet (triangles
 	// sans texture) les raies sont leur teinte moyenne ; sans le paquet, base et seconde couleur mêlées à leur part : la teinte elle-même
 	else if ( aClasse > 0.5 ) { if ( aShirt.r >= 0.0 ) alb = min( pow( lumT * uTissu.x, uTissu.y ) * mix( aShirt, motifTeinte( vBaseM, deuxM, motifPart( position, aMotif, uCorps, 0.004, 1.0 ) ), uTex ), vec3( 0.94 ) ); }
-	if ( uHiver > 0.5 && aClasse > 2.5 ) { float peauV = step( 3.5, aClasse ); alb = hiver( alb, posB, aMotif, uCorps, uCoupe.x, 0.004, mix( vBaseM, deuxM, motifPart( position, aMotif, uCorps, 0.004, 1.0 ).x ), aBas, lumT * uCoupe.y, 1.0 - peauV, peauV ); }
+	if ( uHiver > 0.5 && aClasse > 2.5 && ( aClasse > 3.5 || uTex < 0.5 ) ) { float peauV = step( 3.5, aClasse ); alb = hiver( alb, posB, aMotif, uCorps, uCoupe.x, 0.004, mix( vBaseM, deuxM, motifPart( position, aMotif, uCorps, 0.004, 1.0 ).x ), aBas, lumT * uCoupe.y, 1.0 - peauV, peauV ); }
 	alb *= 1.0 + ( aClasse > 3.5 ? GAIN_PEAU : aClasse > 2.5 ? GAIN_CHEV : aClasse > 0.5 && aClasse < 1.5 ? GAIN_HAUT : 0.0 ) * min( uEnv, 1.0 );
 	vAlb = alb; vAlbF = alb; vK = aClasse; vKF = aClasse; vUvF = aUv; vShirtF = aShirt; vBasF = aBas; vChevF = aChev;
 	// T258 : ombre propre cuite (foule-ombre.ts), portée par la longueur de la normale ; le soleil n'en prend qu'une part
 	float occ = length( normal );
-	// T262 : au loin (25 à 50 px de haut) c'est le contraste de valeur qui se lit : l'ombre propre creusée, le côté opposé au soleil
-	// assombri, cheveux, bas et chaussures plus foncés ; rien sous 14,5 m (accord des deux corps à la bascule de 14 à 16 m),
-	// et sur les promeneurs (T391, lignes d'os après uVifs.x), qui sortent à 30 m de leur corps du paquet : pas de bas foncés ; rien du tout la nuit et à Noël (uVifs.y)
-	float vif = step( uVifs.x, aRow.x ), loinF = smoothstep( LOIN_FOULE.x, LOIN_FOULE.y, distance( cameraPosition, instanceMatrix[ 3 ].xyz ) ) * ( 1.0 - vif * uVifs.y );
+	// T262 : au loin (25 à 50 px de haut) c'est le contraste de valeur qui se lit sur le public debout : l'ombre propre de ses habits creusée, leur
+	// côté opposé au soleil assombri, le bas et les chaussures plus foncés ; rien sous 14,5 m (bascule de 14 à 16 m), ni sur les promeneurs (T391,
+	// lignes d'os après uVifs.x), qui sortent à 30 m de leur corps du paquet, ni sur la peau et les cheveux (T1232), que la tête sculptée garde clairs
+	float vif = step( uVifs.x, aRow.x ), loinF = aClasse > 2.5 ? 0.0 : smoothstep( LOIN_FOULE.x, LOIN_FOULE.y, distance( cameraPosition, instanceMatrix[ 3 ].xyz ) ) * ( 1.0 - vif );
 	occ = mix( occ, pow( occ, LOIN_OMBRE ), loinF );
-	float cote = mix( 1.0, LOIN_COTE + ( 1.0 - LOIN_COTE ) * smoothstep( -0.6, 0.5, dot( wn, uSunDir ) ), loinF ) * mix( 1.0, aClasse > 3.5 ? 1.0 : aClasse > 2.5 ? LOIN_CLASSE.x : aClasse > 1.5 ? LOIN_CLASSE.y : aClasse > 0.5 ? 1.0 : LOIN_CLASSE.z, loinF * ( aClasse > 2.5 ? 1.0 : 1.0 - vif ) );
-	vLit = ( mix( uGensSol, uGensCiel, 0.5 + 0.5 * wn.y ) * occ * cote + uSun * max( dot( wn, uSunDir ), 0.0 ) * mix( 1.0, cote, 0.5 ) * soleil * mix( 1.0, occ, 0.8 ) ) * RECIPROCAL_PI + ENV_AMB * uEnv * occ * cote; vLit += ( feuRecu( wp, wn ) + lampeRecue( wp, wn ) ) * RECIPROCAL_PI;`);
+	float cote = mix( 1.0, LOIN_COTE + ( 1.0 - LOIN_COTE ) * smoothstep( -0.6, 0.5, dot( wn, uSunDir ) ), loinF ) * mix( 1.0, aClasse > 1.5 ? LOIN_CLASSE.x : aClasse > 0.5 ? 1.0 : LOIN_CLASSE.y, loinF );
+	// T1232 : la tête d'un adulte (uVifs.y) s'éclaire comme sa tête sculptée : les brins laissent passer le soleil de derrière, la peau garde les
+	// rebonds et la lumière diffusée sous elle
+	float tete = uVifs.y * ( abs( aOs.x - 5.0 ) < 0.5 ? aPoids : abs( aOs.y - 5.0 ) < 0.5 ? 1.0 - aPoids : 0.0 ), nS = dot( wn, uSunDir ), dS = aClasse > 2.5 && aClasse < 3.5 ? mix( max( nS, 0.0 ), POIL_SOLEIL, tete ) : max( nS, 0.0 );
+	if ( aClasse > 3.5 ) occ = mix( occ, 1.0, 0.8 * tete );
+	vLit = ( mix( uGensSol, uGensCiel, 0.5 + 0.5 * wn.y ) * occ * cote + uSun * dS * mix( 1.0, cote, 0.5 ) * soleil * mix( 1.0, occ, 0.8 ) ) * RECIPROCAL_PI + ENV_AMB * uEnv * occ * cote; vLit += ( feuRecu( wp, wn ) + lampeRecue( wp, wn ) ) * RECIPROCAL_PI;
+	if ( aClasse > 3.5 ) vLit *= mix( vec3( 1.0 ), PEAU_TETE, tete );`);
     // triangle dont les trois sommets sont de la même classe : couleur lissée ; triangle à cheval sur deux classes : celle de son
     // dernier sommet, qui porte sa classe (foule.mjs), donc un bord net entre vêtements, peau et chaussures sans sommet en plus
     // T96 : les lectures de texture sont sous une condition uniforme (uTex), jamais sous une condition par pixel ; un triangle
     // sans UV (vUvF.x < 0) garde la couleur par sommet par le mélange final
-    sh.fragmentShader = `uniform float uEnv; uniform sampler2D uCarte; uniform sampler2D uMasque; uniform float uTex; uniform vec4 uTissu; uniform vec2 uChev; uniform vec2 uCorps; uniform vec3 uCoupe; ${REFLET_FOULE} ${GAINS} ${TEINTE_CHEVEUX} ${MOTIF_GLSL} ${HIVER_GLSL} ${YEUX_GLSL}
+    sh.fragmentShader = `uniform float uEnv; uniform sampler2D uCarte; uniform sampler2D uMasque; uniform float uTex; uniform vec4 uTissu; uniform vec2 uChev; uniform vec2 uCorps; uniform vec3 uCoupe; uniform vec4 uBarbe; ${REFLET_FOULE} ${GAINS} ${TEINTE_CHEVEUX} ${MOTIF_GLSL} ${HIVER_GLSL} ${YEUX_GLSL}
 varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM; varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF; varying vec2 vUvF; flat varying vec3 vShirtF; flat varying vec3 vBasF; flat varying vec4 vChevF;
 ` + sh.fragmentShader.replace('#include <map_fragment>', `vec3 albF = abs( vK - vKF ) < 0.01 ? vAlb : vAlbF;
 	if ( uTex > 0.0 ) {
@@ -227,17 +238,21 @@ varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM; varying
 		float pxM = length( fwidth( vRepos ) ) * 0.6;
 		// T437 : les yeux du modèle entier, à tous les niveaux de la foule (yeux.ts)
 		float blancV; vec4 yV = yeuxDe( vRepos, pxM, blancV ); yV.a *= tete; tx = mix( tx, yV.rgb, yV.a ); mc *= 1.0 - yV.a; mq.b = mix( mq.b, 1.0 - blancV, yV.a );
+		// T1232 : barbe grise de h4, brune dans l'atlas de l'ancien modèle : ses poils sombres, de la moustache au menton, prennent la teinte de la tête sculptée
+		float dyB = vRepos.y - uYeuxV.y; tx = mix( tx, uBarbe.rgb, uBarbe.a * tete * ( 1.0 - smoothstep( -0.064, -0.052, dyB ) ) * smoothstep( -0.145, -0.125, dyB ) * ( 1.0 - smoothstep( 0.12, 0.35, lumT ) ) );
 		vec3 hautM = motifTeinte( vBaseM, vMotif.rgb, motifPart( vRepos, vMotif.a, uCorps, pxM, pxM ) );
 		tx = mix( tx, min( pow( lumT * uTissu.x, uTissu.y ) * hautM, vec3( 0.94 ) ), mh * step( 0.0, vShirtF.r ) );
 		tx = mix( tx, teinteCheveux( vChevF.rgb, lumT, uChev ), mc * step( 0.0, vChevF.r ) );
 		tx = mix( tx, min( pow( lumT * uTissu.z, uTissu.w ) * vBasF, vec3( 0.94 ) ), mq.a * step( 0.0, vBasF.r ) );
+		// T1232 : la coque des cheveux, sans UV, prend son bonnet par pixel aussi : par sommet, la laine coulait jusqu'aux pointes
+		float coqueC = uHiver * step( vUvF.x, -0.001 ) * step( 2.5, vK ) * step( vK, 3.5 ); tx = mix( tx, albF, coqueC ); mh *= 1.0 - coqueC; mc *= 1.0 - coqueC; mq *= 1.0 - coqueC;
 		if ( uHiver > 0.5 ) { float peauF = mq.b; tx = hiver( tx, vRepos, vMotif.a, uCorps, uCoupe.x, pxM, hautM, vBasF, lumT * uCoupe.y, max( mh, mq.a ), peauF ); mq.b = peauF; }
 		tx = mix( tx, vec3( dot( tx, vec3( 0.3, 0.59, 0.11 ) ) ), 0.14 * mq.b ); tx.r *= 1.0 - 0.05 * mq.b; tx *= mix( 1.0, vChevF.a, mq.b );
 		tx *= 1.0 + ( GAIN_HAUT * mh + GAIN_CHEV * mc + GAIN_PEAU * mq.b ) * min( uEnv, 1.0 );
-		albF = mix( albF, tx, step( 0.0, vUvF.x ) * uTex );
+		albF = mix( albF, tx, max( step( 0.0, vUvF.x ), coqueC ) * uTex );
 	}
 	diffuseColor.rgb = diffuseColor.rgb * albF * vLit + ENV_REFLET * uEnv;${coupe ? ' diffuseColor.a = texture2D( uCarte, vUvF ).a; if ( uHiver > 0.5 ) diffuseColor.a *= 1.0 - sousBonnet( vRepos, vMotif.a, 0.004 );' : ''}`);
-    if (!sh.vertexShader.includes('aPoids * pBone( aOs.x )') || !sh.vertexShader.includes('* soleil * mix( 1.0, occ, 0.8 ) ) * RECIPROCAL_PI + ENV_AMB * uEnv * occ') || !sh.vertexShader.includes('lampeRecue( wp, wn )') || !sh.fragmentShader.includes('albF = mix( albF, tx, step( 0.0, vUvF.x ) * uTex );') || !sh.vertexShader.includes('vUvF = aUv;') || !sh.fragmentShader.includes('* hautM,') || !sh.vertexShader.includes('motifPart( position, aMotif')) throw new Error('people : nuanceur de la foule');
+    if (!sh.vertexShader.includes('aPoids * pBone( aOs.x )') || !sh.vertexShader.includes('* soleil * mix( 1.0, occ, 0.8 ) ) * RECIPROCAL_PI + ENV_AMB * uEnv * occ') || !sh.vertexShader.includes('lampeRecue( wp, wn )') || !sh.fragmentShader.includes('albF = mix( albF, tx, max( step( 0.0, vUvF.x ), coqueC ) * uTex );') || !sh.vertexShader.includes('vUvF = aUv;') || !sh.fragmentShader.includes('* hautM,') || !sh.vertexShader.includes('motifPart( position, aMotif')) throw new Error('people : nuanceur de la foule');
   };
   m.customProgramCacheKey = () => coupe ? 'foule-meches' : 'foule';
   return m;

@@ -44,11 +44,11 @@ Wholly invented ICT faces were tried first for pedestrians and dropped: orange, 
 
 - f2's neck keeps a faint, slightly paler sliver above the necklace at 0.6 m.
 - Redone hair: less relief than the hero's, whose hair is longer and in locks; from behind in full sun, darker than the pack's. h1 stays a little darker than his original, the temples of h1 and h4 are cleaner than real ones, and the tips of f2's bob show small teeth at 0.6 m.
-- During a blink the eyelids show a jagged dark brown edge at 0.6 m (since T1231).
-- Beyond 28 to 32 m, and in the standing crowd, people keep their old heads (T1232). Same face, hair and tones, so the person does not change.
+- During a blink the eyelids show a jagged dark brown edge at 0.6 m (since T1231, B1715).
+- Beyond 28 to 32 m, and in the standing crowd, the head is the crowd body's, fitted to the sculpted one (T1232, `foule.md`): hair is a plain shell, without strands or highlight, and eyes and mouth are those of the body's atlas.
 - Mouth corners at level 1 may show one darker pixel at the game camera.
 - The nose's shadow ignores expressions and what shades the head from outside; the brows and the hair keep the soft baked one.
-- Hair does not move with the wind or the run (B1640). Strands of a close head are drawn with alpha to coverage: they need the canvas's antialiasing.
+- Hair does not move with the wind or the run (B1640). Strands of a close head, and the edges and curls of the redone shells, are drawn with alpha to coverage: they need the canvas's antialiasing.
 - Expressions stop where the head is about 30 px high. The tongue and the inside of the mouth are plain.
 - Not checked: an iPhone, every frame of a hug or a punch seen close, a driver in a car.
 
@@ -59,5 +59,5 @@ Wholly invented ICT faces were tried first for pedestrians and dropped: orange, 
 
 ## Checks
 
-- `npx vitest run test/tete-heros.test.ts` (no browser): file sound and within the triangle ceilings, cut or foreign file refused; the two sections of the nose follow the skin; levels and margins by 0.2 m steps; strands and expressions at zero before level 2; hero and pedestrians share their programs, eight faces one call, no shadow, the crush rule; kept hair never shares a triangle with hidden skin; the eight redone heads have their strands near the head, none in front of the eyes, and none of the body's locks; a passer-by has no strand left at 5 m; player and pedestrian on one body each wear their own, at every distance; expressions without a jump at 60 and 120 images a second, interrupted blow included.
+- `npx vitest run test/tete-heros.test.ts` (no browser): file sound and within the triangle ceilings, cut or foreign file refused; the two sections of the nose follow the skin; levels and margins by 0.2 m steps; strands and expressions at zero before level 2; hero and pedestrians share their programs, eight faces one call, no shadow, the crush rule; kept hair never shares a triangle with hidden skin; the eight redone heads have their strands near the head, none in front of the eyes, and none of the body's locks; a passer-by has no strand left at 5 m; player and pedestrian on one body each wear their own, at every distance; under a winter hat every strand point above its edge is hidden, families 0 to 2 (h4's grey hairs share family 2 with his beard, which stays 49 mm below the edge), and nothing below it; a player whose sculpted head file is missing keeps his cut locks (T1161); no screen derivative inside the curls branch; expressions without a jump at 60 and 120 images a second, interrupted blow included.
 - `test/t298-chargement.test.ts` (load order, each missing file, heads too slow, common files asked once), `test/premier-dessin.test.ts` (the real heads are born at load, no new state), `test/paquet-empreintes.test.ts` (shipped bytes), `test/elague.test.ts` (program caps).
