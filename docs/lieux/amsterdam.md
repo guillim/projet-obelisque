@@ -1,5 +1,9 @@
 # Rue d'Amsterdam (lieu `amsterdam`, T616)
 
+## T1343 (1er janv., v24)
+
+Seule la vue de `clichy`, sali à son tour, change : 1 678 536 → 1 678 852 octets, 45 787 triangles et autant d'objets qu'en v23. `clichy` vu d'ici : clarté 0,93 → 1,00 du vrai mur ; d'ici vu de là-bas 1,09 → 1,00 (mesure de T1343, sur les seuls murs communs).
+
 ## T1340, la saleté des façades (1er janv., v23)
 
 Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete` ; `pied_nu` pour le mur entre les vitrines.

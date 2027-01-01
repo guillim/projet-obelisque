@@ -67,6 +67,13 @@ describe('T666 : la porte de la rue d’Amsterdam dans la chaîne du jeu', () =>
       for (const t of vue) { const o = origine.get(t.clef); if (!o) perdus++; else if (!uni(t)) { expect(lit(t), t.nom).toBe(lit(o)); memes++; } }
       if (tous) expect(perdus, String(re)).toBe(0); expect(memes, String(re)).toBeGreaterThan(vue.length / 2);
     }
+    // T1343 : `clichy` est sali aussi, avec le même atlas : aux deux portes, chaque mur copié lit exactement le point du vrai, sans décalage (332 et 315 triangles) ; le pied éclaboussé est des deux côtés (témoin : lu dans les refends, non)
+    const exact = (t, d = 0) => t.uv.map(([u, v]) => `${u.toFixed(5)},${(d && v > 27.05 / 46 && v < 28.45 / 46 ? v + d : v).toFixed(4)}`).sort().join(';');
+    for (const [ici, re, la, source] of [[C, /^repli-mur/, A, /^amsterdam-murs-/], [A, /^loin-clichy-mur/, C, /^clichy-murs/]]) {
+      const origine = new Map(triangles(la.paquet, source).map(t => [t.clef, t])), paires = triangles(ici.paquet, re).filter(t => origine.has(t.clef)).map(t => [t, origine.get(t.clef)]);
+      expect(paires.length, String(re)).toBeGreaterThan(300);
+      expect(paires.filter(([t, o]) => exact(t) !== exact(o)), String(re)).toEqual([]); expect(paires.filter(([t, o]) => exact(t) !== exact(o, 0.25647)).length, String(re)).toBeGreaterThan(0);
+    }
     expect(triangles(A.paquet, /^amsterdam-murs-/).filter(uni)).toEqual([]); expect(triangles(C.paquet, /^repli-mur/).filter(uni)).toEqual([]); expect(triangles(C.paquet, /^repli-mur/).length).toBeGreaterThan(0);
   });
 });

@@ -81,3 +81,18 @@ Fichier : `commun/bourbon_decor.py`. Essai : `client/test/t783-decor.test.mjs`.
   - Bassin de l'hôtel de Lassay : place et rayon (4,2 m) du relevé ; margelle à 0,58 m, eau à 0,40 m et jet de 3,5 m **à l'estime**, aucune photo trouvée. Eau sur le matériau de la Seine, jet immobile en pierre blanche : aucun appel de plus.
 - **Raccord à l'ouverture (B1240, fait)** : porte fermée, le lointain a le palais, le quai en biais et les platanes à leur vraie place et au même ton ; restent un saut de détail et, à l'est, des immeubles plus bruns. Le sol « plus sombre » est l'ombre des nuages, qui dérive : à la même heure, il est identique.
 - **Voisins** (3e brief) : `lieu.mjs` OK sur `royale`, `tuileries`, `champs`, `quai`, `rivoli` et `bourbon` ; nom « Pont de la Concorde » et « Quai d'Orsay » sur la carte (les noms de lieux ne se traduisent pas) ; crédits ajoutés à `README.md`.
+
+## T1342 : la saleté des façades (1er janv. 2027), paquet v16
+`"salete": true`, même dosage et même image d'atlas que le boulevard (`docs/lieux/haussmann.md`, T1270). Salies : les maisons à l'est du palais (x ≥ 76 m), et quelques murs derrière lui (x < 75 m, environ 790 m²), hors de la zone où l'on marche. Le palais, le pont, les statues et les grilles n'ont pas bougé.
+
+| | v15 propre | v16 sale |
+|---|---|---|
+| Fichier (octets) | 1 547 964 | 1 562 868 (+14 904) |
+| Triangles, maillages, modèles | 40 040, 36, 7 | pareil |
+| Textures, matériaux | 22, 20 | pareil |
+| Programmes, appels (6 vues) | 133, 36 à 49 | pareil |
+
+- Mobilier, feux, arbres : ceux de v15 (le rebâti propre est identique à l'octet).
+- `esplanade` reste propre, pas rebâti : les 47 sommets de saillie qu'il copie d'ici restent clairs chez lui.
+- À regarder : angle du quai vu de (45 ; -362) ; premier étage au soleil, rue de (66 ; -425), coulures sous les appuis ; palais vu du pont, inchangé.
+- Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vérifié : iPhone, nuit.
