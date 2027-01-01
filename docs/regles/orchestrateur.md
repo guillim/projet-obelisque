@@ -21,7 +21,7 @@ The main session is an **orchestrator**. It keeps its own context small: a long 
 - **It delegates every task** to a `builder` subagent (`.claude/agents/builder.md`), one task ID from `PLAN.md` per subagent. Independent tasks run in parallel; tasks touching the same files run one after another. A wide search where only the conclusion matters goes to the built-in `Explore` agent.
 - **It owns three things itself:** talking with the owner, ordering `PLAN.md`, and the final publish and push.
 - **Model, task size, waiting, compacting:** `docs/lieux/modeles.md`, before a brief.
-- New session: read `CLAUDE.md`, `PLAN.md`, check "Waiting on the owner", then take the first `todo` task in "Next" and delegate it.
+- New session, and every task after it: `docs/regles/boucle.md` (§10); `node tools/docs/suivant.mjs` says what to take.
 
 **Places (owner, 28 and 30 Dec; `docs/lieux/modeles.md`, skill `ajouter-un-lieu`)**
 
