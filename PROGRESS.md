@@ -12610,6 +12610,7 @@ Résultat, chiffres et endroits à regarder : sections T1311 de `docs/lieux/tron
 - **Aucun des trois ne se rebâtit propre à l'octet** : causes dans leurs fiches. `vignon` et `mathurins` portent donc deux petits écarts venus d'outils changés depuis leur publication.
 - **Ni `haussmann`, ni `madeleine`, ni `augustin` rebâtis** : `haussmann`, déjà salie, tenait une copie de `tronchet` qui s'accorde maintenant au vrai mur ; `madeleine` n'a que 20 triangles de mur de `tronchet` dans sa vue lointaine ; `augustin` n'en a que 7 en commun avec `mathurins` (6 % d'écart).
 - **Temps d'image** : huit vues à 24 paires et une à 48, de − 0,7 à + 0,5 %. Lire aussi les appels et les triangles de `ab-zones.mjs` : un écart de 14 appels trahissait une vue incomplète d'un côté, à refaire. Scintillement sale / propre : de 0,93 à 1,05 sur six vues.
+- **Coulures sur les cadres des boutiques peintes** (rue Pasquier) : même image qu'à `garnier`, même force qu'à `haussmann`. Elles s'y voient plus parce que le rez-de-chaussée dessiné y est en plein soleil et dégagé. Les raccourcir se fait dans `salete.py` et change l'atlas de tous les lieux salis : à décider pour tous, pas pour un seul.
 - **Photographier une vue lointaine** : le jeu ouvre le voisin trop vite ; bloquer le téléchargement de son paquet garde la vue lointaine à l'écran.
 
 ## T1301 : début de la rue de Maubeuge, 34 intérieurs posés par l'outil (31 décembre)
