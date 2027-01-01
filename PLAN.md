@@ -24,6 +24,8 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
+| T1314 | **Roues avant qui tournent : F1, Grand Prix, moto de course** (propriétaire, 1er janv.) : rivaux au vrai braquage, roues libres sur la grille, angle visible en vitesse, fourche et guidon de la moto avec la roue | doing | builder-visual | Affichage seul, `shared/` inchangé |
+| T1315 | **Roues avant qui tournent : vélo, trottinette, scooter, moto-cross, quad, rosalie** (propriétaire, 1er janv.) | doing | builder-visual | Aucun appel de dessin en plus |
 | T1232 | **Passants de loin ressemblant aux nouveaux** : corps de foule, public et silhouettes reprennent cheveux, peau et barbe de la tête sculptée | review | builder-visual | Budgets tenus. Reste : iPhone, relais en mouvement, coque sans mèches à 32 m. `personnages/foule.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
 | T1311 | Saleté des façades : `tronchet`, `vignon`, `mathurins` | review | builder-visual | v38, v21, v12. Reste : avis du propriétaire |
