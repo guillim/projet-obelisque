@@ -28,7 +28,7 @@ const L = 1.4, W = 1.7, E = 1.4, HAUT = 0.07;
 const FORME = [[L, 0], [-L + E, W], [-L + E, -W], [L - E, 0], [-L, W], [-L, -W]];
 const FACES = [0, 1, 4, 0, 4, 3, 0, 3, 5, 0, 5, 2];
 
-function chevrons() {
+export function chevrons() {
   const geo = new THREE.BufferGeometry(), pos = new THREE.BufferAttribute(new Float32Array(CHEVRONS * FORME.length * 3), 3);
   geo.setAttribute('position', pos);
   geo.setIndex(Array.from({ length: CHEVRONS }, (_, i) => FACES.map(k => i * FORME.length + k)).flat());
