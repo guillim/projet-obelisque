@@ -83,7 +83,7 @@ Metres, radians, seconds. **Two height references:** in `VueArc`, heights (`main
 - `client/test/arc-vue.test.ts` (real rule, fake page): the whole loop by the buttons, record, too late and never opened, four families of exits at nine moments, 40 random games, landings on four faces (place, heading, view, card); hidden page (T1292); terrace eye (T1384 to T1387): rest poses, both screens, no lift at climb starts; turns at 30/60/120; floor fade, entry around him (T1388); card, teleport.
 - `client/test/arc-pas.test.ts` (T1293, real path `jeu/pas.ts` + `escalade.ts` + Arc): after every exit: same place 2 s without stick, walks at the first step; view ends behind him, one way.
 - `client/test/arc-serveur.test.ts`: the real server, height and step, gestures ground to wall.
-- `test/arc-dessin.test.ts` (no browser): hands within 3 cm of reachable holds, a cut gesture, remote steps, calls, no allocation.
+- `test/arc-dessin.test.ts`: hands within 3 cm of reachable holds, a cut gesture, remote steps, calls, no allocation (`arc-pierre-alloc`).
 - `test/arc-sons.test.ts`: wind, heartbeat, loops.
-- `test/arc-relief.test.ts`: body, hands, marks against the real mesh, 30/60.
+- `test/arc-relief.test.ts`: body, hands, marks, real mesh, 30/60.
 - `classes-body.test.ts` (T1288): no `<body>` class is bare in `index.html` (`.vol` faded the jump).

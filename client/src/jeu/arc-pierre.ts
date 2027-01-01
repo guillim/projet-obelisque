@@ -2,7 +2,7 @@
 // seul, chaque prise reçoit une fois pour toutes une place dessinée : là où la pierre, à moins de 0,4 m, laisse de la place au corps sans éloigner
 // les mains, avec l'avancée de la pierre devant le bassin et devant le buste. D'une prise à l'autre, chaque point passe par-dessus le relief
 // par la corde la plus courte, tendue une fois au départ du geste. Ni l'allure, ni le souffle, ni le réseau n'en dépendent.
-import { ARC, FACES, GRIMPE, nouvelOu, surface, VOIES, type Grimpeur, type OuGrimpe, type Prise, type Voie } from '@shared/arc';
+import { ARC, FACES, GRIMPE, nouvelOu, surface, surfaceMax, VOIES, type Grimpeur, type OuGrimpe, type Prise, type Voie } from '@shared/arc';
 import { hypot } from '@shared/maths';
 import type { VueArc } from '../personnages/grimpeur';
 
@@ -12,18 +12,22 @@ const BASSIN = [-1.3, -0.72], BUSTE = [-0.72, 0], LARGE = 0.2, PAS = 0.1;
 /** Du nu du mur à la racine du corps : la pierre du bassin, plus ceci (comme `corps` dans la règle). */
 const RETRAIT = 0.3;
 /** Avancée de la pierre devant une partie du corps, prise en main à `z`. */
-function devant(v: Voie, s: number, z: number, [bas, haut]: number[]): number {
-  let m = -9; for (let b = bas; b < haut + 0.01; b += 0.12) for (let a = -2; a <= 2; a++) { const d = surface(v, s + a * LARGE / 2, Math.max(0.1, z + b)); if (d > m) m = d; }
+function devant(v: Voie, s: number, z: number, partie: number[]): number {
+  let m = -9; for (let b = partie[0], haut = partie[1]; b < haut + 0.01; b += 0.12) for (let a = -2; a <= 2; a++) { const d = surface(v, s + a * LARGE / 2, Math.max(0.1, z + b)); if (d > m) m = d; }
   return m;
 }
 
 /** La même, aux bords adoucis : au-delà de sa largeur et de sa hauteur, la pierre compte de moins en moins (3 m par mètre). Lue sur un quadrillage
  *  fixe du mur, elle varie sans saut quand le corps passe devant une arête. */
-function devantDoux(v: Voie, s: number, z: number, [bas, haut]: number[]): number {
-  const z0 = z + bas, z1 = z + haut, b1 = Math.ceil((z1 + 0.5) / PAS), a1 = Math.ceil((s + 0.6) / PAS); let m = surface(v, s, Math.max(0.1, (z0 + z1) / 2));
-  for (let b = Math.max(1, Math.floor((z0 - 0.5) / PAS)); b <= b1; b++) for (let a = Math.floor((s - 0.6) / PAS); a <= a1; a++) {
-    const x = a * PAS, y = b * PAS, e = 3 * (Math.max(0, Math.abs(x - s) - LARGE) + Math.max(0, z0 - y, y - z1)); if (3 - e <= m) continue;
-    const d = surface(v, x, y) - e; if (d > m) m = d;
+function devantDoux(v: Voie, s: number, z: number, partie: number[]): number {
+  const z0 = z + partie[0], z1 = z + partie[1], b1 = Math.ceil((z1 + 0.5) / PAS), a1 = Math.ceil((s + 0.6) / PAS); let m = surface(v, s, Math.max(0.1, (z0 + z1) / 2));
+  for (let b = Math.max(1, Math.floor((z0 - 0.5) / PAS)); b <= b1; b++) {
+    // une rangée qui, au mieux, n'avancerait pas plus que ce qu'on tient déjà ne se lit pas (la pointe au changement de prise, T1430)
+    const y = b * PAS, ez = Math.max(0, z0 - y, y - z1), top = Math.min(3, surfaceMax(v, y)); if (top - 3 * ez <= m) continue;
+    for (let a = Math.floor((s - 0.6) / PAS); a <= a1; a++) {
+      const x = a * PAS, e = 3 * (Math.max(0, Math.abs(x - s) - LARGE) + ez); if (top - e <= m) continue;
+      const d = surface(v, x, y) - e; if (d > m) m = d;
+    }
   }
   return m;
 }
@@ -93,14 +97,18 @@ export interface Epouse extends OuGrimpe { ventre: number; buste: number; paumes
 export const nouvelEpouse = (): Epouse => ({ ...nouvelOu(), ventre: 9, buste: 9, paumes: new Float64Array(6) });
 /** Avancée de chaque point tout au long du geste, tendue par-dessus la pierre : bassin, mains, pieds, buste ; `N + 1` valeurs chacun. */
 const N = 24, tendu = new Float32Array(6 * (N + 1)); let cle = -1, ecarte = 0;
+/** De `x` (prise de départ) à `y` (d'arrivée), au pas `w` du geste (borné à lui). */
+const entre = (x: number, y: number, w: number): number => x + (y - x) * Math.max(0, Math.min(1, w / N));
 function tendre(v: Voie, t: Float32Array, a: number, b: number): void {
   for (let i = 0; i < 6; i++) {
     const r = i === 5 ? 0 : i * 3, e = i === 5 ? BU : r + 1, o = i * (N + 1);
+    // le point suit la ligne droite entre les deux prises : (s, z) au départ et à l'arrivée
+    const sa = t[a + r], sb = t[b + r], za = t[a + r + 2], zb = t[b + r + 2];
     for (let q = 0; q <= N; q++) {
-      const lieu = (w: number, k: number): number => t[a + r + k] + (t[b + r + k] - t[a + r + k]) * Math.max(0, Math.min(1, w / N)), bord = a === b || q === 0 || q === N; let m = bord ? t[(q === N ? b : a) + e] : -9;
-      if (r === 0) m = Math.max(m, devantDoux(v, lieu(q, 0), lieu(q, 2) + GRIMPE.corps, i ? BUSTE : BASSIN));
+      const bord = a === b || q === 0 || q === N; let m = bord ? t[(q === N ? b : a) + e] : -9;
+      if (r === 0) m = Math.max(m, devantDoux(v, entre(sa, sb, q), entre(za, zb, q) + GRIMPE.corps, i ? BUSTE : BASSIN));
       // un pas et demi avant et après : la main ou le pied est déjà passé quand l'arête arrive
-      else if (!bord) for (let w = -1.5; w <= 1.5; w += 0.75) m = Math.max(m, surface(v, lieu(q + w, 0), lieu(q + w, 2)) + 0.02);
+      else if (!bord) for (let w = -1.5; w <= 1.5; w += 0.75) m = Math.max(m, surface(v, entre(sa, sb, q + w), entre(za, zb, q + w)) + 0.02);
       tendu[o + q] = m;
     }
     // la corde la plus courte au-dessus de la pierre, puis ses angles adoucis
