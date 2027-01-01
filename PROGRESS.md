@@ -12862,6 +12862,7 @@ Résultat, chiffres et endroits à regarder : sections T1343 des fiches des quat
 - `vitest --disable-console-intercept <fichier>` prend le fichier pour la valeur de l'option et lance toute la série : écrire `--disableConsoleIntercept=true`.
 - Temps d'image non mesuré, décision du propriétaire (1er janv.).
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone, la nuit.
+
 ## T1357 : des expressions plus fortes et un visage jamais immobile (1er janvier)
 
 - **Expressions** (`cuit.py`, `EL`) : sourire, surprise, peur et colère resculptés, douleur et tristesse nouvelles. Déplacement de peau le plus grand (mm) : clin 9,6, sourire 20,1, surprise 13,9, peur 14,4, colère 13,4, douleur 18,0, tristesse 9,9. Forme du visage, peau et cheveux gardés ; la reprise ci-dessous change en plus les dents, quelques normales de lèvre et le trait des cils.
@@ -12933,6 +12934,7 @@ Résultat, chiffres et endroits à regarder : sections T1341 de `docs/lieux/geor
 - **Essais adaptés** : `t620-etoile`, plafond de réserve 1 990 000 → 1 995 000 octets (la saleté en coûte 4 788) ; `lieu/exceptions.mjs` et `t1283-sommet`, 67 585 → 67 752 triangles à `etoile` (sol de `georgev` depuis T1307, pas la saleté). Étendus : `t1270-salete` et `lieu/empreintes.mjs`. T1340 avait pris `etoile` pour témoin propre dans `t1270-salete` et `lieu-raccord-avant` : c'est `malesherbes` maintenant, dont l'image des murs est, au point près, celle d'`etoile` v14. Le jour où `malesherbes` sera sali (B1738), il faudra un autre témoin. Aucun `solidesVoisins` à ajouter, `t996-voisins` passe.
 - **Appels à l'écran, sale contre témoin propre**, cinq vues de `georgev` (porte d'`elysees`, les deux rives, pied de mur) : 68, 78, 75, 53 et 43 des deux côtés ; triangles égaux sur trois, à 1 191 près sur les deux autres (foule non identique). Contre la version en ligne, 15 vues par lieu : jusqu'à 2 appels de plus à `georgev` (une seconde prise de la même version varie déjà de 1), jamais plus à `etoile`.
 - Temps d'image non mesuré, décision du propriétaire (1er janv.). Non faits : `regression`, `multi`, vitest entier, iPhone, la nuit.
+
 ## T1332 : gestes de bousculade figés, caméra après la foule (1er janvier)
 
 - Relecture de T1318 et T1319. Police : `marcher` n'avançait `bo` qu'en mouvement ; un agent arrêté en pleine poursuite (autour d'un collègue qui me tient, ou là où il m'a perdu) gardait son geste. Il passe par `pasBouscule` à l'arrêt, comme `peds.ts`, une fois par pas. Poursuite libre inchangée.
