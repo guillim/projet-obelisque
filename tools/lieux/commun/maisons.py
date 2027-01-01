@@ -115,11 +115,11 @@ class Maisons(FC.Facades):
         self.front(x0, y0, x1, y1, nx, ny, [(a, b, h, max(1, round((h - A.RDC) / A.ETAGE)), 'e' if int(d) == 3 else 'c' if graine in self.civils else 'hlr'[int(d)], int(d)) for a, b, h, d in M], toit, graine, coupes, True)
 
     def refends(self, x0, y0, x1, y1, nx, ny):
-        """T570 : (s0, s1, z0, z1) -> un mur de pierre à refends de l'atlas sur ce front, sans la façade percée de `front` ; T1323 : avec `pied_nu`, son premier rang est éclaboussé."""
+        """T570 : (s0, s1, z0, z1) -> un mur de pierre à refends de l'atlas sur ce front, sans la façade percée de `front`."""
         L = math.dist((x0, y0), (x1, y1)); t = ((x1 - x0) / L, (y1 - y0) / L); M = self.soleil if nx * VERS_SOLEIL[0] + ny * VERS_SOLEIL[1] > DOS else self.dos; q = lambda s, z: (x0 + t[0] * s, y0 + t[1] * s, z)
         def mur(a, b, z0, z1):
             n = max(1, round((z1 - z0) / 2.1))
-            for k in range(n): u, v = (z0 + (z1 - z0) * i / n for i in (k, k + 1)); M.face([q(a, u), q(b, u), q(b, v), q(a, v)], (nx, ny, 0), uv=[(s / A.AL, ((Z_PIED if self.pied_nu and u == 0 else Z_REFEND) + e) / A.AH) for s, e in ((a % 9, 0.01), (a % 9 + b - a, 0.01), (a % 9 + b - a, 1.29), (a % 9, 1.29))])
+            for k in range(n): u, v = (z0 + (z1 - z0) * i / n for i in (k, k + 1)); M.face([q(a, u), q(b, u), q(b, v), q(a, v)], (nx, ny, 0), uv=[(s / A.AL, (Z_REFEND + e) / A.AH) for s, e in ((a % 9, 0.01), (a % 9 + b - a, 0.01), (a % 9 + b - a, 1.29), (a % 9, 1.29))])
         return mur
 
     def poser_rez_plat(self, m, p, N, G, sa, sb, n, graine, relief):

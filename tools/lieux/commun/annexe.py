@@ -300,7 +300,7 @@ def _atlas_d_ici(doc, binaire, t):
 
 
 def _atlas_coupe(doc, binaire, t, vide):
-    """T1323 : le voisin est sali comme le lieu d'ici, mais son atlas est coupé (`atlas_serre`) et souvent réduit (`demi`). Rend le nom de celui d'ici quand, coupé aux mêmes rangs
+    """T1340 : le voisin est sali comme le lieu d'ici, mais son atlas est coupé (`atlas_serre`) et souvent réduit (`demi`). Rend le nom de celui d'ici quand, coupé aux mêmes rangs
     et mis à la même taille, c'est le même dessin : ses murs relus (`rendre`) y tombent juste, plus nets, et l'annexe n'en porte pas. Sinon rien : `serrer` recoupe alors leurs coordonnées."""
     ici = next((e for e in doc['tex'] if e['nom'] == 'facade'), None)
     if not ici or ici['h'] != AS.H: return None
@@ -335,7 +335,7 @@ def annexe(nom, fiche, F, a, principal):
     # textures partagées par leur contenu avec le paquet principal : l'annexe les nomme comme lui et ne les porte pas
     la = {empreinte_tex(doc, binaire, t): t['nom'] for t in doc['tex']}; nom_de, gardees = {}, []
     vide, tex = VS.Paquet(a['voisin']).vide, {t['nom']: t for t in textures}
-    if vide and 'facade' in tex:                                                  # T1323 : les murs relus visent l'atlas entier, celui du voisin est coupé : ils lisaient un autre étage
+    if vide and 'facade' in tex:                                                  # T1340 : les murs relus visent l'atlas entier, celui du voisin est coupé : ils lisaient un autre étage
         ici = _atlas_coupe(doc, binaire, tex['facade'], vide)
         if ici: nom_de |= {n: n for n in ('facade', 'facade-m') if n in tex}; textures = [t for t in textures if t['nom'] not in nom_de]
         else: AS.serrer(mailles, [], vide)

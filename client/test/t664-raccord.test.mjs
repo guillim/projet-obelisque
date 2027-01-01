@@ -88,7 +88,7 @@ describe('T664 : la rue d’Amsterdam jusqu’à la place de Clichy', () => {
       expect(vus / tous, prefixe).toBeGreaterThan(0.99); expect(faux / tous, prefixe).toBeLessThan(0.1); expect(derriere, prefixe).toBe(0);
     }
   });
-  // T1323 : `amsterdam` est sali, `clichy` pas encore : le même dessin, donc le même masque à l'octet près, sous une autre image
+  // T1340 : `amsterdam` est sali, `clichy` pas encore : le même dessin, donc le même masque à l'octet près, sous une autre image
   it('l’atlas des façades de clichy est celui d’amsterdam, sali depuis, qui porte en plus le verre de la gare (témoin : les devantures, propres à chacun)', () => {
     const memes = t => { const [a, b] = [A, C].map(k => k.paquet.tex.find(q => q.nom === t)); expect([a.l, a.h], t).toEqual([b.l, b.h]); return Buffer.compare(Buffer.from(a.data), Buffer.from(b.data)) === 0; };
     expect(memes('facade-m')).toBe(true); expect(memes('facade')).toBe(false);

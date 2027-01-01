@@ -21,7 +21,7 @@
       ["e", 459, 467, "castelmont"], ["e", 469.4, 477, "falaise"], ["e", 490, 501, "kenzaro"], ["e", 510, 545, "heptathlon"], ["e", 562, 580, "mirandole"],
       ["e", 582, 600, "londinium"], ["e", 600.4, 607.8, "marellina"], ["e", 608.2, 621, "figarolle"], ["e", 626, 634, "banque-m"], ["e", 641, 661.6, "oyshana"]
     ]},
-    "annexes": [{"voisin": "malesherbes", "version": 7, "coupe": {"long": 900, "large": 14.6, "marge": 0}, "retirer": [[-900, 526.6, -64.3, 562.9], [-900, 562.9, -79.6, 1200], [-65.6, 493.5, -64.9, 497.4]],
+    "annexes": [{"voisin": "malesherbes", "version": 6, "coupe": {"long": 900, "large": 14.6, "marge": 0}, "retirer": [[-900, 526.6, -64.3, 562.9], [-900, 562.9, -79.6, 1200], [-65.6, 493.5, -64.9, 497.4]],
       "zone": [-33, 0, 520, 640], "sol": [-19, 0, 120, 140], "pixels": 4000, "yeux": [3, 110, 50], "fin": [495, 610, 40, 70], "demi": true, "repli": true,
       "fondre": {"z-mur-ombre": "z-mur-dos", "z-mur-b": "z-mur", "z-mur-dos-b": "z-mur-dos", "z-mur-ombre-b": "z-mur-dos", "z-monument-dos": "z-monument"}, "barriere": [-18.4, 50.8, 0.8]},
       {"voisin": "vignon", "version": 3, "garde": true, "coupe": {"depuis": 0, "long": 120, "large": 5.2, "large_murs": 0},

@@ -1,5 +1,17 @@
 # Rue d'Amsterdam (lieu `amsterdam`, T616)
 
+## T1340, la saleté des façades (1er janv., v23)
+
+Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete` ; `pied_nu` pour le mur entre les vitrines.
+- **Paquet** : 1 634 092 → 1 678 536 octets ; il reste 418 616 octets. Sale contre propre, même outil : 0 triangle, maillage, texture ou programme en plus. Contre la version en ligne : + 1 triangle.
+- **B1511 (réglé)** : ce triangle est l'écart du rebâti à l'identique. La vue de retour de `havre` (`repli-volumes`) vient maintenant de `havre` v31, et non du v30 ; tout le reste sort pareil.
+- **Mobilier** : 405 solides, rien d'ôté ni de déplacé. Devantures, intérieurs et photos identiques.
+- **Pied de mur** : 226 triangles de mur au sol, tous éclaboussés.
+- **Portes**, clarté de la copie sur celle du vrai mur : `havre` vu d'ici 1,11 → 1,04 ; `amsterdam` vu de `havre` 0,93 → 1,05, son pied 1,36 (`havre` n'est pas rebâti, B1736) ; à la bascule, rien ne saute à l'image. `clichy`, encore propre : vu d'ici 1,00 → 0,87, et d'ici vu de là-bas 1,00 → 1,14.
+- **Où regarder** : trottoir au soleil, au-dessus de « Maxi Destockage » et de « Santé Confort » ; à l'ombre, au-dessus de « Club des Vapeurs », « La Gavotte », « Saga des Marquis ».
+- **Scintillement** en marche avant, sale / propre : soleil 0,97, ombre 0,95.
+@@am@@
+
 ## Brouillon (27 déc.)
 - `horsJeu` : pas encore raccordée à `havre` (tâche à part : porte, vues lointaines des deux côtés, `remplace`, `repli`). `proto` 12, comme `ZONES_PROTO` (11 est aux Champs-Élysées, T695).
 - Constructeur `brouillon`, repère [-127, 1228, 114,3], aire de 11,2 m entre les fronts (à 12 m entiers, `camera-coupe` à 40,4 pour mille) et parvis de la place de Budapest.

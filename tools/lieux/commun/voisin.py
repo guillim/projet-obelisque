@@ -473,7 +473,7 @@ def raccorder(B, mailles, textures, mats, nom, porte, pre, sens, r):
     if r.get('sol_ici'): mailles.append(dict(nom=pre + '-volumes', mat='vcFlat', m=F))
     else: sol, tex, mat = _feuille(P, q, r['sol'], [r['zone'][0], r.get('fond', 0.0), *r['zone'][2:]], pre + '-', bool(r.get('fond_reel'))); textures += tex; mats.append(mat); mailles += [dict(nom=pre + '-sol', mat=mat['nom'], m=sol, ombre=1), dict(nom=pre + '-volumes', mat='vcFlat', m=F)]
     if r.get('facades'):                                                          # l'atlas du voisin, quand il contient les pièces de celui d'ici
-        # T1323 : un lieu propre derrière un parent sali (`clichy`, `amsterdam`) repeint l'atlas propre de ce parent (celui de `brouillon`, avec ses vitrages) ; les murs du parent sont déjà relus au propre (`Paquet.maille`)
+        # T1340 : un lieu propre derrière un parent sali (`clichy`, `amsterdam`) repeint l'atlas propre de ce parent (celui de `brouillon`, avec ses vitrages) ; les murs du parent sont déjà relus au propre (`Paquet.maille`)
         if P.sale and not P.sale_ici: FA = MA.Maisons(B.O, B.F, 0.4); FA.fronts = 1; FA.verre = bool(fiches.fiches()[nom]['paquet']['style'].get('verre_gare')); repeint = {t['nom']: t for t in FA.textures()}
         else: repeint = {n: dict({k: v for k, v in T[n].items() if k != 'o'}, data=P.octets(T[n])) for n in ('facade', 'facade-m')}
         B.atlas_sali = bool(P.sale)                                               # T1270 : `rendre` ne le salit pas deux fois

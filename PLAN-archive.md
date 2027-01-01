@@ -2362,6 +2362,6 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 |---|---|---|---|---|
 | T1312 | Saleté des façades : `havre`, `augustin` | review | builder-visual | v31, v23. 0 triangle, 0 appel sale contre propre. Reste : avis du propriétaire |
 
-## Points réglés par T1323 (1er janv.)
+## Points réglés par T1340 (1er janv.)
 
 - B1511 : `amsterdam` rebâti sans rien changer ne différait de sa v22 que par un triangle de `repli-volumes`, la vue de retour de `havre`, prise dans `havre` v31 et non plus v30. Tout le reste est identique.

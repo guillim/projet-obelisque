@@ -30,6 +30,9 @@ const VUES = {
   // T1312 : là où la saleté emplit le plus l'écran
   augustin: { mobilier: [-454.8, 912.8, 0], 'facades-porte': [-50, 1008.7, 190], 'facades-soleil': [-300, 945, 40], 'facades-ombre': [-330.8, 937.6, 270] },
   havre: { 'facades-porte': [-22, 1046, 135], 'facades-soleil': [-90, 1131, 65], 'facades-ombre': [-77.1, 1112.3, 244] },
+  // T1340 : de même ; rue de la Pépinière, le soleil ne frappe les façades qu'au carrefour
+  amsterdam: { 'facades-porte': [-132.8, 1240.8, 294.3], 'facades-soleil': [-237.6, 1465.6, 69.3], 'facades-ombre': [-266.2, 1543.7, 159.3] },
+  pepiniere: { 'facades-porte': [-487.6, 933.7, 213.1], 'facades-place': [-270.6, 1075.2, 13.1], 'facades-ombre': [-335.1, 1036.7, -11.9] },
   maubeuge3: { mobilier: [1120.5, 2267.5, 300], // T1310, voir `maubeuge2`
     'facades-porte': [1085.5, 2208.1, 50.0], 'facades-soleil': [1153.8, 2295.7, 13.1], 'facades-ombre': [1156.7, 2286.8, 86.9] },
   // T1284 : au pied de l'Arc, là où ESCALADER paraît, et face à l'Arc depuis l'esplanade ; les Champs-Élysées vus de l'avenue George-V

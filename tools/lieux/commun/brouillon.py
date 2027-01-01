@@ -885,8 +885,7 @@ class Brouillon:
         elif self.genre == 'rue':
             for x, y, rot, nx, ny in self.le_long(self.st.get('pas_bornes', 2 * A.TRAVEE), 0.45, 2.0):
                 # T620 : `potelets` : potelets de fonte au lieu de bornes de pierre, aucun le long d'un rang garé (`garees_rangs`)
-                # T1323 : `bornes_tenues` : une borne sans place à 2 m près va jusqu'à 6,4 m le long du trottoir, comme une corbeille, au lieu d'être ôtée
-                q = au_large(x, y, rot, 0.2, 0.2, libre, GLISSE_LOIN if self.st.get('bornes_tenues') else GLISSE, 'borne' if self.st.get('bornes_tenues') else '')
+                q = au_large(x, y, rot, 0.2, 0.2, libre)
                 if q and not any(c * x > 0 and a - 2 <= y <= b + 2 for c, a, b in self.st.get('garees_rangs', [])): poser(*q, *((0.0, 0.12, 'potelet') if self.st.get('potelets') else (rot, 0.22, 'borne')))
         # T628, `style.bornes_plus` [[x, y] du jeu] : une borne posée à la main, là où l'aire s'arrête sans rien de dessiné
         for q in plus: poser(*q, 0.0, 0.22, 'borne')

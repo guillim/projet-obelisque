@@ -12794,3 +12794,16 @@ Demande : « quand on tourne, les roues avant tournent aussi. J'ai pas l'impress
 - **Vu dans Chrome**, écran seul, mouvement réduit : 667 x 375, 390 x 844 et 320 x 568 pendant 29,5 s chacun (1 032 à 1 035 relevés), puis ouverture en portrait tournée en paysage, fil principal bloqué 4 s et rotation pendant le blocage (320 relevés) : jamais deux phrases, jamais une phrase hors de sa place. Dix langues, phrases, panne, réseau lent, temps restant et bouton à 320 x 568, 390 x 844, 568 x 250, 568 x 320 et 667 x 375 : rien de tranché ni hors de l'écran.
 - **Essais** : trois nouveaux dans `ecran-charge.test.mjs`. Rouges avec : fenêtre remise, `transform` remis, départ commun retiré, fondus qui se recouvrent, opacité de repos retirée ; tout le fichier est rouge sur l'ancienne page, qui n'a plus la même structure.
 - **Coût** : page 5 278 828 → 5 278 725 octets (-103) ; couches dessinées 16 → 27, surface des phrases cinq fois moindre. Temps par image non mesuré. **Pas vérifié** : iPhone, WebKit, tests de rendu, vitest entier.
+
+## T1340 : la saleté des façades à `amsterdam` et `pepiniere` (1er janvier)
+
+Résultat, chiffres et endroits à regarder : sections T1340 des fiches des deux lieux. Ici, ce qui a été appris. (Premiers commits nommés T1323, numéro pris entre-temps.)
+
+- **Voisin à l'atlas coupé** (`atlas_vide`, `augustin` seul) : ses murs relus (`AS.rendre`) visent 2 048 rangs ; une annexe qui porte son atlas coupé les fait lire un autre étage. Écart par point jusqu'à 27 fois, alors que la moyenne (0,96) semblait bonne : regarder la dispersion, pas la seule moyenne. `annexe._atlas_coupe` prend l'atlas d'ici si c'est le même dessin (écart moyen 2,6 sur 255), sinon `serrer` recoupe les murs. `mathurins-augustin` v3 en profitera à son rebâti.
+- **Voisin sali, lieu propre** : `voisin.facades` repeint l'atlas propre ; sans cela, `clichy` ne se bâtissait plus.
+- **`malesherbes`, laissé intact (v16)** : il lui fallait du code à lui. Son rebâti ôte 4 bornes, que seule une règle de pose nouvelle gardait ; ses premiers rangs de mur font 2,1 et 3,1 m, et `maisons.refends` ne lit la bande éclaboussée que pour 1,3 m ; ses photos de devantures changeaient de finesse sans `pres_coupe.octets_en_moins` 300. Le tout marchait : commit « T1323 : saleté des façades à amsterdam (v23), pepiniere (v21) et malesherbes (v17) » de la branche, à reprendre de là.
+- **`lieu.py <parent> --annexes`** monte aussi le numéro du paquet principal et le refait : paquet en ligne de `havre` remis à l'octet près, seule son annexe `havre-pepiniere` change.
+- **Essais adaptés** : `t1270-salete` (témoins propres : `etoile`, `poissonniere`), `lieu-raccord-avant` (`etoile`, `clichy`), `t664-raccord` (`clichy` et `amsterdam` : même masque, l'un sali), `t666-raccord` (la vue d'`amsterdam` dans `havre`, pas rebâti, lit ses pieds de mur 11,8 m plus haut dans l'atlas, là où le même dessin est propre).
+- **Vu en passant, déjà en ligne** : en haut de la rue d'Amsterdam, pendant le chargement de la rue du Havre, sa vue lointaine a des façades trouées (B1737).
+@@pr@@
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone, la nuit.

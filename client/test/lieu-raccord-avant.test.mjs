@@ -53,10 +53,10 @@ describe('avant un raccord (T716)', () => {
     expect(r.code).toBe(0);
   });
 
-  // sans python3, numpy et Pillow (GitHub), la comparaison est sautée et la commande le dit. T1323 : trois atlas salis, le même à `pepiniere` et `malesherbes`, un autre à `amsterdam`
+  // sans python3, numpy et Pillow (GitHub), la comparaison est sautée et la commande le dit. T1340 : trois atlas salis, le même à `pepiniere` et `haussmann`, un autre à `amsterdam`
   it('compare deux atlas de façades', async () => {
     const atlas = async n => (await charger(n, false)).paquet.tex.find(t => t.nom === 'facade').data;
-    const e = ecartsAtlas(await atlas('pepiniere'), [await atlas('malesherbes'), await atlas('amsterdam')]);
+    const e = ecartsAtlas(await atlas('pepiniere'), [await atlas('haussmann'), await atlas('amsterdam')]);
     if (e === null) return;
     expect(e[0]).toBe(0);
     expect(e[1]).toBeGreaterThan(1);

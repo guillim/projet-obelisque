@@ -61,7 +61,7 @@ describe('T666 : la porte de la rue d’Amsterdam dans la chaîne du jeu', () =>
     for (const [ici, re, la, source, tous] of [[H, /^loin-amsterdam-mur/, A, /^amsterdam-murs-/, true], [A, /^repli-mur/, H, /^havre-murs-|^repli-mur/, false]]) {
       const vue = triangles(ici.paquet, re), origine = new Map(triangles(la.paquet, source).map(t => [t.clef, t])), unis = vue.filter(uni);
       expect(unis.length, String(re)).toBeGreaterThan(0); expect(unis.length, String(re)).toBeLessThan(vue.length / 2);
-      // T1323 : le pied éclaboussé d'`amsterdam` (27,1 à 28,4 m de l'atlas) est la copie de ses refends (38,9 à 40,2 m), que `havre`, pas rebâti, lit encore : 11,8 m plus haut, le même dessin
+      // T1340 : le pied éclaboussé d'`amsterdam` (27,1 à 28,4 m de l'atlas) est la copie de ses refends (38,9 à 40,2 m), que `havre`, pas rebâti, lit encore : 11,8 m plus haut, le même dessin
       const lit = t => t.uv.map(([u, v]) => `${u.toFixed(5)},${(v > 27.05 / 46 && v < 28.45 / 46 ? v + 0.25647 : v).toFixed(4)}`).sort().join(';');
       let memes = 0, perdus = 0;
       for (const t of vue) { const o = origine.get(t.clef); if (!o) perdus++; else if (!uni(t)) { expect(lit(t), t.nom).toBe(lit(o)); memes++; } }
