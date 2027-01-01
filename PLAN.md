@@ -26,8 +26,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 |---|---|---|---|---|
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
-| T1340 | Saleté des façades : `amsterdam`, `pepiniere` | review | builder-visual | v23, v21. 0 appel, texture ou programme en plus. `malesherbes` laissé propre (B1738). Temps d'image non mesuré, décision du propriétaire (1er janv.) |
-| T1301–T1314 | Intérieurs automatiques, suite : `rondpoint`, `madeleine`, `fayette` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. Faites et à faire : table « Rues à poser » de `devantures-hd.md` |
+| T1301–T1331 | Intérieurs automatiques : restent `fayette`, `peletier` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. Faites et à faire : table « Rues à poser » de `devantures-hd.md` |
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
 | T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |
 | T1251 | Bd de Courcelles, Villiers – parc Monceau | review | | `docs/lieux/monceau.md` |
@@ -49,6 +48,8 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Viennent et partent avec la neige : cinq corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. Interface T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), image par seconde, tenue avec le paquet de personnes, iPhone. |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
+| T1293 | Arc : rester où l'on atterrit, ranger son parachute | review | builder-gameplay | Même place, même vue après le saut ; toile ramassée ; fiche non bloquante |
+| T1294 | Arc : sommet et vue de Paris plus réalistes depuis la terrasse (propriétaire, 1er janv.) | doing | builder-visual | Bloc central et sa coupole basse, garde-corps à pointes, sol ocre, visiteurs ; toits, avenues plantées, Bois et Défense vus de 50 m. |
 | T1293 | Arc : rester où l'on atterrit, ranger son parachute | doing | builder-gameplay | Même place, même cap, même vue après le saut ; toile ramassée ; fiche de score qui ne bloque plus, sans QUITTER ni REMONTER |
 
 ## Rues en cours
@@ -270,7 +271,6 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1552 | (T1122) Fichiers de `docs/domaines/` trop gros pour « lire en entier » : 1 500 197 octets ; `decor` 310 899, `personnages` 266 176, `comportements` 209 918, `jeu` 165 564 |
 | B1554 | (T1123) `.claude/agents/builder-devanture.md` et la compétence `ajouter-un-lieu` disent encore « `decor.md` par section (grep) » : depuis T1123 c'est `decor.md` en entier (10 ko) puis les sujets touchés ; non modifiés par le builder (réglages des agents) | todo |
 | B1556 | (T1062) `Atelier.face` (`devanture_pres.py`) perd sans le dire les points d'un contour au-delà du quatrième. Un seul appel en dépend : les joues de l'abat-jour de `lampe` (`metier_librairie.py`), contours de 5 points, un triangle manque à chacune. Découper cette joue en deux (`poly` de `metier_couture.py`), `lieu.py --metier librairie`, puis lever une erreur dans `face`, avec un essai |
-| B1558 | (T1125) Silhouettes de loin dans `performance.md` : corrigé par T1133 | review |
 | B1562 | (T1131) La compétence `ajouter-un-lieu` dit encore « `decor.md`, `lumiere.md` par section (grep) » alors que ces deux documents sont courts avec des sujets : le corriger demande de raccourcir ailleurs, la compétence est à 7 167 octets pour 7 168 permis (`docs.mjs`). Les deux agents `builder-devanture` et `builder-interieur` sont corrigés pour `lumiere.md`. |
 | B1624 | (T1202) `lieu-*.test` : le temps est dans le banc `client/test/lieu/` (`poser` 18 % sur `lieu-1`, puis `camera`, `arrets`, `tri` au profil) : calculs répétés à retirer. |
 | B1646 | (T1240) Corps couchés et étreintes (posés à plat, `personnages/calin.ts`), contact au pied des murs, ombre et caméra des voitures ignorent le relief d'un lieu ; l'ombre du soleil le suit depuis T1249 (liste : `PROGRESS.md`, T1240). |
@@ -315,12 +315,13 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1731 | (T1312) Saillies encore claires dans les vues lointaines de `havre`, `augustin` chez `haussmann`, et dans `mathurins-augustin-v3` : au prochain bâti | todo |
 | B1732 | (T1312) `havre` : 2,5 Ko libres ; le serrer sans perte (`annexe.serrer`) en rend 54 |
 | B1733 | (T1312) Murs lisant l'image du lieu et non celle de l'annexe : rebâtir `madeleine-malesherbes-v6`, `mathurins-augustin-v3`, `vignon-madeleine-v3` | todo |
-| B1735 | (T1340) `augustin` : 132 triangles de pied de mur entre les vitrines encore nets, à son prochain bâti | todo |
-| B1736 | (T1340) Vues lointaines d'`amsterdam` chez `havre` et `clichy` : pied de mur encore clair, à leur prochain bâti | todo |
-| B1737 | (T1340) Rue d'Amsterdam vers la gare, pendant que `havre` charge : sa vue lointaine a des façades trouées (déjà en ligne) | todo |
+| B1735 | (T1340) `augustin` : 132 triangles de pied de mur entre vitrines encore nets, au prochain bâti | todo |
+| B1736 | (T1340) Vues d'`amsterdam` chez `havre` et `clichy` : pied de mur encore clair, au prochain bâti | todo |
+| B1737 | (T1340) Rue d'Amsterdam, `havre` pas chargé : sa vue lointaine a des façades trouées (déjà en ligne) | todo |
 | B1738 | (T1340) Saleté de `malesherbes` : bornes que le rebâti ôte, premiers rangs de 2,1 et 3,1 m ; prendre v18 ou plus | todo |
 | B1718 | (T1305, T1306) Pièce sans rapport avec l'enseigne : 4 tables du monde de `villiers`, `libellule`, `enigmes` (`maubeuge3`), `Compote` (`malesherbes`), 4 tables de `maubeuge2` (B1725), « Kaplan Retouches » (`monceau`, B1727). Avec B1686. |
 | B1726 | (T1308) Trait clair d'un pixel en haut de certaines glaces, de biais (linteau de `chassis` ?). |
 | B1728 | (T1309) `monceau` : flancs des baies du rez-de-chaussée crème vif sur façade à l'ombre. |
+| B1742 | (T1313, T1330) `madeleine`, `royale` bloquées par `t556`, `t282`, `t758` : `PROGRESS.md` de leurs branches `claude/t13*`. Avec B1686. |
 | B1722 | (T1306) `mistigri` (`maubeuge3`) porte le nom d'une vraie chaîne : à renommer. |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |

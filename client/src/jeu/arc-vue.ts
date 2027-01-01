@@ -1,4 +1,4 @@
-// T1284 : le jeu de l'Arc à l'écran et sous les doigts : ESCALADER au pied, les boutons de chaque étape, le souffle, l'altimètre, la note,
+// T1284 : le jeu de l'Arc à l'écran et sous les doigts : ESCALADER au pied, les boutons de chaque étape, le souffle, l'altimètre, la fiche,
 // les caméras, les sons, et ma place écrite à chaque pas (sans les collisions du marcheur). Les étapes sont dans arc.ts, la règle dans
 // shared/arc.ts, les dessins dans arc-objets.ts et personnages/grimpeur.ts. Notice : docs/domaines/jeu/arc.md.
 import * as THREE from 'three';
@@ -9,14 +9,14 @@ import { knockPed } from '@shared/peds';
 import { claqueVoile, coeurArc, elanArc, enfileSac, finSonArc, glisseArc, mainPierre, pierreFriable, sonArc, tasDeToile, touchArc } from '../audio-arc';
 import { look, readStick, touchesTenues } from '../input';
 import type { Pose } from '../people';
-import { ARC_BOULE, ARC_CHUTE, ARC_ELAN, ARC_GLISSE, ARC_MAIN, ARC_OUVRE, ARC_POIGNEE, ARC_POSE, ARC_REPOS, ARC_RETABLIT, ARC_ROULE, ARC_SAC, ARC_SAUT, ARC_TIENT, ARC_VOILE, creerVueArc, vueDeLoin, type VueArc } from '../personnages/grimpeur';
-import { arc, arcTient, auBord, auRebord, brancherArc, descendreEscalier, DUREES, escaladerArc, etapeReseau, lieu, marcheur, pasArc, presDuSac, presEscalier, quitterNote, renoncer, reprendreSaut, sauterArc, sEquiper, sortir, type EntreeArc, type Etape } from './arc';
+import { ARC_BOULE, ARC_CHUTE, ARC_ELAN, ARC_GLISSE, ARC_MAIN, ARC_OUVRE, ARC_POIGNEE, ARC_POSE, ARC_RANGE, ARC_REPOS, ARC_RETABLIT, ARC_ROULE, ARC_SAC, ARC_SAUT, ARC_TIENT, ARC_VOILE, creerVueArc, vueDeLoin, type VueArc } from '../personnages/grimpeur';
+import { arc, arcTient, auBord, auRebord, brancherArc, descendreEscalier, DUREES, escaladerArc, etapeReseau, lieu, marcheur, pasArc, presDuSac, presEscalier, renoncer, reprendreSaut, sauterArc, sEquiper, sortir, type EntreeArc, type Etape } from './arc';
 import { creerObjetsArc, PLACES, poussiereArc, PRISE_FRIABLE, PRISE_MAIN, PRISE_REBORD } from './arc-objets';
 import { batteEnMain, lacheBatte } from './batte';
 import { enSaut, footYaw, nowMs, setAbri, setFootYaw, setVerrou } from './etat';
 import { icone } from './icones';
 import { t } from './langue';
-import { camera, DT, fade, fx, meBody, people, scene, SLOT_ME, walker } from './monde';
+import { camera, DT, fade, fx, meBody, people, scene, SLOT_ME, walker, wPrev } from './monde';
 import { libre } from './neige-butte-vue';
 import { figePolice, policeTient } from './police';
 import { mode, type UsageMonter } from './voiture';
@@ -39,11 +39,10 @@ style.textContent = `body.arc .pedal:not(.arc),body.arc #emote,body.arc #coins,b
 #arc-alti em{position:absolute;left:0;width:22px;height:3px;margin-bottom:-1px}#arc-alti em.lim{left:-10px;width:32px;height:4px;background:${ROUGE}}#arc-alti em span{position:absolute;right:28px;top:-9px;font:800 15px/20px inherit;font-style:normal;color:#ff8d86;white-space:nowrap}
 #arc-alti p{position:absolute;left:-4px;top:0;margin:0;height:0;width:22px;border-top:4px solid #fff;will-change:transform}#arc-alti p b{position:absolute;left:30px;top:-25px;font-size:42px;line-height:46px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #arc-alti.rouge p{border-color:${ROUGE}}#arc-alti.rouge p b{color:#ff6a60}
-#arc-note{position:fixed;z-index:6;left:50%;bottom:calc(20px + var(--sb));transform:translateX(-50%);display:none;box-sizing:border-box;width:min(300px,calc(100vw - 32px));padding:14px 16px;border-radius:18px;background:rgba(14,20,32,.9);color:#fff;text-align:center;font-weight:600;font-size:14px}
-#arc-note strong{display:block;font-size:46px;line-height:1.1;font-variant-numeric:tabular-nums}#arc-note strong.non{font-size:32px;color:#ff6a60;margin-bottom:4px}#arc-note small{display:block;opacity:.85;font-size:13px;margin:3px 0}
-#arc-note em{display:inline-block;margin:4px 0 6px;padding:3px 14px;border-radius:12px;color:#14202c;font-style:normal;font-weight:800;letter-spacing:.08em}
-#arc-note button{margin:8px 4px 0;min-width:112px;min-height:46px;padding:10px 14px;border:0;border-radius:12px;font:800 14px inherit;color:#fff;background:#46536b;touch-action:none}
-@media (orientation:landscape){#arc-note{left:auto;right:calc(12px + var(--sr));bottom:auto;top:50%;transform:translateY(-50%)}#arc-alti{left:calc(196px + var(--sl));top:16%;height:62vh}}
+#arc-note{position:fixed;z-index:6;right:calc(10px + var(--sr));top:calc(8px + var(--st));display:none;box-sizing:border-box;width:min(250px,calc(100vw - 32px));padding:9px 14px;border-radius:16px;background:rgba(14,20,32,.88);color:#fff;text-align:center;font-weight:600;font-size:13px}
+#arc-note strong{display:block;font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums}#arc-note strong.non{font-size:26px;color:#ff6a60;margin-bottom:3px}#arc-note small{display:block;opacity:.85;font-size:12px;margin:2px 0}
+#arc-note em{display:inline-block;margin:3px 0 4px;padding:2px 12px;border-radius:12px;color:#14202c;font-style:normal;font-weight:800;letter-spacing:.08em}
+@media (orientation:landscape){#arc-alti{left:calc(196px + var(--sl));top:16%;height:62vh}}
 @media (orientation:portrait){#arc-aide{bottom:calc(250px + var(--sb));max-width:calc(100vw - 40px)}}`;
 document.head.append(style);
 
@@ -74,7 +73,7 @@ function agir(): void {
 }
 function redescendre(): void { if (offreBas === 'lacher') appuiLacher = true; else if (offreBas === 'renoncer') renoncer(); }
 const montrer = (e: HTMLElement, oui: boolean, facon = 'flex'): void => { e.style.display = oui ? facon : 'none'; };
-type Aide = '' | 'arcAideMur' | 'arcAideRebord' | 'arcAideVide' | 'arcAideSac' | 'arcAideBord' | 'arcAideSaut';
+type Aide = '' | 'arcAideMur' | 'arcAideRebord' | 'arcAideVide' | 'arcAideSac' | 'arcAideBord' | 'arcAideSaut' | 'arcInterrompu';
 function dire(cle: Aide): void { if (cle === dite) return; dite = cle; if (cle) aide.textContent = t(cle, { m: H_MIN }); montrer(aide, cle !== '', 'block'); }
 /** Aides déjà lues sur cet appareil (bits) : 1 le mur, 2 le rebord. */
 const CLE_VU = 'obelisque.arc.vu';
@@ -86,7 +85,7 @@ function ecran(): void {
   const e = arc.etape, s = arc.s, vol: typeof montre = e === 'saut' && s!.etape === 'chute' ? 'chute' : e;
   if (vol !== montre) {
     montre = vol; document.body.classList.toggle('arc', e !== 'non'); document.body.classList.toggle('arc-vol', e === 'saut');
-    montrer(hud, e === 'grimpe', 'block'); montrer(bPrise, e === 'grimpe'); montrer(bOuvrir, vol === 'chute'); montrer(alti, e === 'saut', 'block'); montrer(note, e === 'note', 'block'); fade.classList.toggle('on', e === 'fondu');
+    montrer(hud, e === 'grimpe', 'block'); montrer(bPrise, e === 'grimpe'); montrer(bOuvrir, vol === 'chute'); montrer(alti, e === 'saut', 'block'); fade.classList.toggle('on', e === 'fondu');
     affiche = -1;
   }
   const a: Geste = presDuSac() ? 'sac' : arc.sac && auBord() >= 0 ? 'saut' : presEscalier() ? 'bas' : '';
@@ -151,6 +150,8 @@ function geste(alpha: number): boolean {
     return true;
   }
   if (!s) return false;
+  // posé : il ramasse sa voile ; `t` suit l'horloge du sol, la toile ne saute pas d'un geste à l'autre
+  if (e === 'range') { a.geste = ARC_RANGE; a.t = tSol; a.k = Math.min(1, arc.t / DUREES.range); a.arrive = s.arrivee === 'boule' ? 2 : s.arrivee === 'roule' ? 1 : 0; return true; }
   a.t = s.tEtape;
   if (s.etape === 'elan') { a.geste = ARC_ELAN; a.k = Math.min(1, s.tEtape / REGLES_SAUT.elan); }
   else if (s.etape === 'chute') { a.geste = ARC_CHUTE; a.k = 1; }
@@ -214,7 +215,7 @@ function filmer(dt: number): void {
   // T1285 : le glissement vertical ne sert que sur la terrasse, mais se consomme partout : gardé, il renversait la caméra d'un coup en arrivant là-haut ou au sol
   const dy = look.dy; look.dy = 0;
   const e = arc.etape, s = arc.s, g = arc.g, portrait = camera.aspect < 0.8;
-  corps.set(M.x, M.z, -M.y); let vite = 6, tient = 0.6; champ = 0;
+  corps.set(M.x, M.z, -M.y); let vite = 6, tient = 0.6, aSol = false, cote = 0; champ = 0;
   // le pouce droit a tourné `footYaw` : au mur, c'est un pas de côté qui se défait tout seul
   const tourne = Math.atan2(Math.sin(footYaw - capVu), Math.cos(footYaw - capVu)); capVu = footYaw;
   if (g) {
@@ -239,9 +240,11 @@ function filmer(dt: number): void {
     const bas = Math.min(1, M.z / 6), r = (portrait ? 11.5 : 9) * (0.72 + 0.28 * bas), a = derriere(s.cap, r);
     oeil.set(-Math.cos(a) * r, 2 + 1.6 * bas, Math.sin(a) * r); vise.set(0, 2 + 1.4 * bas, 0); vite = 4; tient = 1.4;
   } else {
-    // posé : le panneau tient en bas en portrait, à droite en paysage ; le personnage passe de l'autre côté
-    const r = portrait ? 5.6 : 5, a = derriere(M.h, r); av.set(Math.cos(a), 0, -Math.sin(a)); co.set(-av.z, 0, av.x);
-    oeil.copy(av).multiplyScalar(-r); oeil.y = 2.1; vise.set(0, portrait ? -0.1 : 0.9, 0); if (!portrait) vise.addScaledVector(co, 1.4); vite = 2.6;
+    // posé : en paysage, la fiche vient en haut à droite ; le personnage passe de l'autre côté, la vue glissée en parallèle
+    // au sol, il reprend le dos dès qu'il y a la place : le contournement gardé de la voile le montrait de côté
+    const r = portrait ? 5.6 : 5; if (contour && !dansArc(M.x - Math.cos(M.h) * r, M.y - Math.sin(M.h) * r, 1, 1)) contour = 0;
+    const a = derriere(M.h, r); av.set(Math.cos(a), 0, -Math.sin(a)); co.set(-av.z, 0, av.x);
+    aSol = true; cote = portrait ? 0 : 1.2; oeil.copy(av).multiplyScalar(-r).addScaledVector(co, cote); oeil.y = 2.1; vise.copy(co).multiplyScalar(cote); vise.y = portrait ? -0.1 : 0.9; vite = 3;
   }
   if (!camPrete) {
     // la prise en main part de la dernière image du jeu : la caméra ordinaire, évitée par le mur, vient de reculer de 2 m d'un coup
@@ -249,7 +252,14 @@ function filmer(dt: number): void {
     if (suite) { suite = false; dOeil.copy(oeil); dVise.copy(vise); }
   }
   suivi.lerp(corps, 1 - Math.exp(-9 * dt)); av.copy(suivi).sub(corps); const l = av.length(); if (l > tient) suivi.copy(corps).addScaledVector(av, tient / l);
-  const k = 1 - Math.exp(-vite * dt); dOeil.lerp(oeil, k); dVise.lerp(vise, k);
+  const k = 1 - Math.exp(-vite * dt);
+  if (aSol) {
+    // le regard tourne d'un seul côté jusqu'à son dos, par le plus court, et le reste suit cet angle : en ligne droite d'une vue à l'autre,
+    // l'œil passait par lui et la direction allait et venait
+    av.copy(dVise).sub(dOeil); let a = Math.atan2(-av.z, av.x), r = hypot(av.x, av.z);
+    const bx = vise.x - oeil.x, bz = vise.z - oeil.z, but = Math.atan2(-bz, bx); a += Math.atan2(Math.sin(but - a), Math.cos(but - a)) * k; r += (hypot(bx, bz) - r) * k;
+    co.set(Math.sin(a) * cote, vise.y, Math.cos(a) * cote); dVise.lerp(co, k); dOeil.set(dVise.x - Math.cos(a) * r, dOeil.y + (oeil.y - dOeil.y) * k, dVise.z + Math.sin(a) * r);
+  } else { dOeil.lerp(oeil, k); dVise.lerp(vise, k); }
   camera.position.copy(suivi).add(dOeil);
   // jamais dans la pierre : l'œil est poussé dehors, du côté où est le corps
   if (s && s.etape !== 'elan') {
@@ -275,10 +285,29 @@ function ecrireNote(n: NoteSaut): void {
   const lu = n.valide ? Math.max(H_MIN, h).toFixed(1) : (Math.floor(n.hauteur * 10) / 10).toFixed(1);
   note.innerHTML = (n.valide ? `<small>${t('arcOuvert')}</small><strong>${lu} ${m}</strong>${n.medaille ? `<em style="background:${TEINTES[n.medaille]}">${t(`arcMedaille${n.medaille}` as 'arcMedaille1')}</em>` : ''}`
     : `<strong class="non">${t('arcTropTard')}</strong><small>${n.raison === 'jamais' ? t('arcJamais') : `${t('arcOuvert')} ${lu} ${m}`}</small><small>${t('arcIlFallait', { m: H_MIN })}</small>`)
-    + (r.hauteur ? `<small>${t('record')} : ${r.hauteur.toFixed(1)} ${m}${neuf ? ' ★' : ''}</small>` : '') + `<small>${t('arcMontee')} : ${arc.montee.toFixed(1)} s · ${t('record')} ${r.montee.toFixed(1)} s</small>`
-    // pas de raccourci vers le haut (propriétaire, 31 déc.) : pour ressauter, il faut ré-escalader
-    + `<button type="button" id="arc-quitter">${t('quitter')}</button>`;
-  appui(note.querySelector('#arc-quitter') as HTMLElement, quitterNote);
+    + (r.hauteur ? `<small>${t('record')} : ${r.hauteur.toFixed(1)} ${m}${neuf ? ' ★' : ''}</small>` : '') + `<small>${t('arcMontee')} : ${arc.montee.toFixed(1)} s · ${t('record')} ${r.montee.toFixed(1)} s</small>`;
+}
+// ------------------------------------------------------------------ la fiche
+/** Temps qui reste à la fiche (s) ; 0 : cachée. Elle ne retient rien : un toucher la ferme, et elle s'en va seule. */
+let ficheReste = 0, ficheX = 0, ficheY = 0;
+const FICHE_S = 6;
+function cacherFiche(): void { ficheReste = 0; montrer(note, false); }
+appui(note, cacherFiche);
+/** Chaque pas, une fois libre : partie après son temps, en voiture, carte ouverte, ou déplacé d'un coup (téléportation, manège). */
+function suivreFiche(): void {
+  if (ficheReste <= 0) return;
+  const loin = Math.abs(walker.x - ficheX) > 3 || Math.abs(walker.y - ficheY) > 3; ficheX = walker.x; ficheY = walker.y; ficheReste -= DT;
+  if (ficheReste <= 0 || loin || mode !== 'foot' || document.getElementById('carte')?.classList.contains('on')) cacherFiche();
+}
+
+/** La place d'avant suit un corps déplacé d'un coup. */
+const poserAvant = (p: { x: number; y: number; h: number }): void => { wPrev.x = p.x; wPrev.y = p.y; wPrev.h = p.h; };
+/** Temps qui reste au mot d'un saut interrompu (s), dit dans la bulle d'aide ; elle s'en va comme la fiche. */
+let avisReste = 0;
+function suivreAvis(): void {
+  if (avisReste <= 0) return;
+  avisReste -= DT;
+  if (avisReste <= 0 || mode !== 'foot' || document.getElementById('carte')?.classList.contains('on')) { avisReste = 0; dire(''); }
 }
 
 /** Je reste où un autre m'a mis (carte, serveur) : la sortie ne me déplace pas. */
@@ -286,13 +315,17 @@ let surPlace = false;
 brancherArc({
   haut(montee) { garder(0, montee); lue(3); touchArc(0.4); setFootYaw(C.h); },
   note: ecrireNote,
-  sortie(tombe) {
+  fiche() { ficheReste = FICHE_S; ficheX = walker.x; ficheY = walker.y; montrer(note, true, 'block'); },
+  sortie(tombe, auSol) {
     // une téléportation ou un policier gardent leur verrou
-    setAbri(enSaut); setVerrou(enSaut || figePolice()); marquer(-1); objets.viser(-1, 0); objets.ranger(0); finSonArc(); appuiSaut = appuiOuvrir = appuiLacher = false;
+    setAbri(enSaut); setVerrou(enSaut || figePolice()); marquer(-1); objets.viser(-1, 0); objets.ranger(0); finSonArc(); cacherFiche(); appuiSaut = appuiOuvrir = appuiLacher = false;
     meBody.fly.alt = 0; pose = false; sortie = !surPlace && montre !== 'fondu' ? 0.45 : 0;
     // tout arrêt passe ici, avec ou sans fondu : le champ de la chute, la vue de l'Arc et l'ESCALADER d'avant la montée ne restent pas (T1292)
-    champ = 0; camPrete = false; offerte = -1;
-    if (!surPlace) { walker.x = lieu.x; walker.y = lieu.y; walker.h = lieu.h; walker.vx = walker.vy = 0; if (montre === 'fondu') setFootYaw(lieu.h); }
+    champ = 0; camPrete = false; suite = false; offerte = -1;
+    // `wPrev` aussi quand la place change vraiment, sinon une image se dessine entre les deux
+    if (!surPlace) { if (Math.abs(walker.x - lieu.x) + Math.abs(walker.y - lieu.y) > 0.01) poserAvant(lieu); walker.x = lieu.x; walker.y = lieu.y; walker.h = lieu.h; walker.vx = walker.vy = 0; if (montre === 'fondu') setFootYaw(lieu.h);
+      // posé d'un saut : la vue reste celle de l'atterrissage, derrière lui (`contour` : tournée si derrière était dans la pierre)
+      else if (auSol) setFootYaw(lieu.h + contour); }
     // tombé du mur : la chute ordinaire du jeu, vers le large ; il se relève seul
     if (tombe) { const n = lieu.h + Math.PI; meBody.safe = 0; knockPed(meBody, Math.cos(n) * 1.6, Math.sin(n) * 1.6); touchArc(0.8); }
     ecran();
@@ -305,9 +338,9 @@ document.addEventListener('visibilitychange', () => {
   appuiSaut = appuiOuvrir = appuiLacher = false; if (!document.hidden || !arcTient()) return;
   const avant = arc.etape; reprendreSaut(); camPrete = false; finSonArc();
   // reprise au bord : corps et boutons posés tout de suite, la première image au retour peut précéder le premier pas
-  if (avant === 'saut' && arc.etape === 'terrasse') { pose = false; placer(); ecran(); }
+  if (avant === 'saut' && arc.etape === 'terrasse') { pose = false; placer(); poserAvant(walker); ecran(); }
   // au retour : la vue du jeu de l'Arc prise d'emblée ; s'il s'est arrêté (T1292), celle du sol, derrière lui, sans vol depuis le haut
-  suite = arcTient(); if (!suite) { sortie = 0; setFootYaw(lieu.h); }
+  suite = arcTient(); if (!suite) { sortie = 0; setFootYaw(lieu.h); avisReste = FICHE_S; dire('arcInterrompu'); }
 });
 
 // ------------------------------------------------------------------ le pas et l'image
@@ -317,7 +350,7 @@ function prendre(): boolean {
   // le bouton commun ne prend ni voiture ni engin tant que je tiens le mur
   if (arcTient()) return true;
   const v = voieOfferte(); if (v < 0 || !escaladerArc(v, walker.x, walker.y)) return false;
-  if (batteEnMain()) lacheBatte(); pose = false; horloge = 0; gesteA = ''; trouver('parachute'); setAbri(true); setVerrou(true); capVu = footYaw; marquer(v); ecran(); return true;
+  if (batteEnMain()) lacheBatte(); cacherFiche(); avisReste = 0; pose = false; horloge = 0; gesteA = ''; trouver('parachute'); setAbri(true); setVerrou(true); capVu = footYaw; marquer(v); ecran(); return true;
 }
 /** Le bouton du contexte, au pied d'une face (actions/arc.ts). */
 export const usageEscalader: UsageMonter = { pret: () => offerte >= 0 && !arcTient(), prend: prendre, libelle: () => t('escalader'), aria: () => t('escaladerAria'), icone: 'grimpe' };
@@ -325,7 +358,7 @@ export const usageEscalader: UsageMonter = { pret: () => offerte >= 0 && !arcTie
 const entree: EntreeArc = { x: 0, y: 0, mx: 0, my: 0, saut: false, lacher: false, ouvrir: false }, TOUCHE = ['Space'];
 export function pasVueArc(): void {
   if (!arcTient()) {
-    offerte = voieOfferte(); if (offerte >= 0) marquer(offerte); else if (voieVue >= 0) marquer(-1);
+    suivreFiche(); suivreAvis(); offerte = voieOfferte(); if (offerte >= 0) marquer(offerte); else if (voieVue >= 0) marquer(-1);
     return;
   }
   // déplacé par un autre (carte, serveur), ou plus à pied : tout s'arrête là où je suis
@@ -399,4 +432,4 @@ export function imageArc(s: number, dt: number): void {
   for (let p = autres + 1; p < PLACES; p++) objets.ranger(p); autres = 0;
   objets.maj(s);
 }
-export const etatArc = () => ({ arc, lieu, marcheur, vue: moi, offerte, etape: etapeReseau(), prendre, agir, redescendre, sauter: () => { appuiSaut = true; }, ouvrir: () => { appuiOuvrir = true; }, quitter: quitterNote, cible: () => (arc.g ? cibleSaut(arc.g, 0, 0) : -1), objets: objets.mesures() });
+export const etatArc = () => ({ arc, lieu, marcheur, vue: moi, offerte, etape: etapeReseau(), prendre, agir, redescendre, sauter: () => { appuiSaut = true; }, ouvrir: () => { appuiOuvrir = true; }, cible: () => (arc.g ? cibleSaut(arc.g, 0, 0) : -1), objets: objets.mesures() });

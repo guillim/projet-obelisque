@@ -1291,6 +1291,7 @@ Bornes du banc : 6 000 triangles dont 4 500 au plus dedans, 4 Mio dont 1,4 laiss
 - **Clarté** : la pièce HD n'a pas d'éclairage calculé et sort plus claire que la feuille du lieu. `CLARTE` (ombre) et `CLARTE_SOLEIL` le corrigent, mesurés en jeu.
 - **Au soleil, la photo reste dans la maille de son trottoir**, tournée vers la rue. Dans la maille à l'ombre, comme les autres, celle-ci couvrait les deux trottoirs et chaque vue de face dessinait une maille de plus.
 - **`octets_en_moins`** (facultatif, même clé `pres_coupe`) baisse la limite : le lieu reste sous son poids en ligne. La référence habituelle, le lieu sans photo, est ici plus lourde que la v21.
+- **`serre`** (T1312, même clé, posée par `--rue` seulement si le lieu coupé passe `octetsMax`) : le lieu est écrit par `annexe.serrer`, mêmes octets une fois ouvert. Sans lui, le jeu refuse tout le lieu et `t743` accuse chaque boutique. S'il dépasse encore, l'outil s'arrête sans rien écarter. Les photos profitent des octets gagnés, jamais au-delà de `octetsMax` ; depuis, leurs triangles en trop les font céder aussi.
 
 **`amsterdam` v22** : 37 boutiques sur 37 ont leur photo, aucune en teintes seules ; 9,5 texels/m. Land&Donkeys reste à 42,0. 1 634 092 octets (v21 : 1 636 820), 45 786 triangles (46 940 sans photo), textures décodées inchangées, 36 maillages et 19 matières comme avant.
 
@@ -1512,7 +1513,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `villiers` | 26 / 31 | posée (T1305, 24 façades) : `batignolles`, `monceau` |
 | `elysees` | 30 / 43 | posée (T1303, 16 façades) : `georgev`, `rondpoint` |
 | `georgev` | 24 / 43 | posée (T1307, 19 façades) : `elysees`, `etoile` |
-| `rondpoint` | 19 / 20 | `champs`, `elysees` |
+| `rondpoint` | 19 / 20 | posée (T1312, 5 façades) : `champs`, `elysees` |
 | `tronchet` | 24 / 76 | 14 posées ; `havre`, `vignon` |
 | `garnier` | 23 / 23 | `capucines`, `fayette`, `opera` |
 | `fayette` | 21 / 28 | `opera`, `peletier` |
@@ -1596,4 +1597,6 @@ Défauts vus sur les photos : marchandises lisses, un peu jouet ; ardoise « PAI
 - B1680 : (T1290) hand-made shops: the simple front is a little darker than the HD (Land&Donkeys: L +6.1); measure a gain like `CLARTE`
 - B1681 : (T1290, ex-B1478) streets already posed without it (`tronchet`, `mathurins`): `pres_coupe.autos`, then `--pres`; `tronchet` has little texture room. New streets: `--rue` does it (T1300)
 - B1685 (T1300), réglé par T1312 : `lieu.py augustin` se rebâtit (`docs/lieux/augustin.md`, section T1312) ; aucune boutique n'y a encore été posée
+- B1743 : `rondpoint`: light slits at the ends of two unnamed green fronts (left of `candide`, right of `sakura`) and a light strip on the façade near `candide`; already there in v19
+- B1744 : `rondpoint`: hedges hide the lower half of `candide`, `corolle` and `sakura` from the road; already there in v19
 - B1686 : (T1300) `t995` counts as standing the walls ranged under `<rue>` or `<rue>-<porte>/voisin`, which the game removes: 8 shops of `pepiniere` set aside for that. Owner, 31 Dec: not now; the refused shops keep their painted window, the test does not change, and one PR for the problem shops of all streets comes later
