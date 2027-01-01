@@ -13323,4 +13323,14 @@ Demande du propriétaire : la documentation seule. Aucun code, essai, texte du j
 - Effets perdus : `clearUpdateRanges` appelé à chaque pas effaçait les particules nées pendant un pas sans dessin. Three.js le fait lui-même après l'envoi.
 - Banc privé (hors dépôt, décor de boîtes) : 8 soldats qui tirent, fumée, explosion, arme en main : 13 appels, 59 496 triangles, image des ombres comprise. 12 programmes, tous compilés dans `creerActeurs`.
 - Sons : 66 tableaux, 6,34 Mio à 32 kHz. Contexte réel dans Chromium : gauche et droite inversées comme attendu (66 contre 7,9), niveau à 28 m divisé par 8 par rapport à 4 m. Jamais écoutés.
+- Une vraie `Partie` de bots (240 s simulées, 8 soldats) passe dans les acteurs sans valeur folle : 0,085 ms de calcul par image en moyenne sur la machine, 7,8 ms au pire.
+- Captures prises sur la carte d'avant la refonte en grandes masses.
 - Non fait : mesure du temps d'image (monde pas encore branché), iPhone, essais de rendu du dépôt, vitest entier.
+Carte refaite le jour même (la première, 350 boîtes et quelque 80 écrans isolés, était illisible et trop grande) : cour 52 × 72 m, trois lignes entre l'atelier et le dépôt, mur de la brèche, échafaudage ; 200 boîtes. Délais : attaque A 13,4–14 s, B 20,2–20,8 s ; défense A 10,1–10,7 s, B 7,1–7,9 s. Vues de plus de 60 m hors ligne du tireur : 0,47 % des paires, 98 m au plus. `droit` (lissage) vérifie désormais l'appui réel du corps : un bot coupait un escalier par le côté. Les chiffres de carte du paragraphe ci-dessus valent pour l'ancienne.
+
+## T1432 : l'Assaut des Invalides, armes, manches, argent et bots
+
+- API et décisions : `docs/domaines/jeu/assaut.md`, « Partie and bots ».
+- Équilibre : à la première mesure, l'attaque gagnait 70 à 80 % des manches (l'attaque arrive groupée sur un site tenu par deux). Le levier retenu est la mise en joue d'un bot immobile, plus pour le défenseur (0,35 contre 0,7 ; 1,35 en mouvement) ; la rotation à la mort d'un défenseur seule n'y suffisait pas. Après réglage : 55 / 61 / 63 % sur 30 parties par niveau ; essai des 20 parties : 110/83, sites 47 et 40 poses, plus long blocage 190 pas (3,2 s), fins 165 éliminations, 14 explosions, 13 désamorçages, 1 temps. Le temps écoulé est rare entre bots : il est vérifié dans les règles, plus exigé des 20 parties.
+- Coût : deux recherches de chemin à la construction (première recherche à froid : 14 ms). Le pire pas d'un processus froid reste bien au-delà de 3 ms (24 à 100 ms selon l'essai) ; après 40 000 pas, 5,9 ms.
+- Non vérifié : navigateur, iPhone, plaisir de jeu, effet des grenades aveuglantes et fumigènes sur les bots (pas d'essai propre), `imposer` avec un serveur. La suite vitest entière n'a pas été lancée.

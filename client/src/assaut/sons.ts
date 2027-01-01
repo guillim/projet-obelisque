@@ -57,7 +57,7 @@ export function creerSons(ctx: AudioContext, sortie: AudioNode): Sons {
             if (a.soldat === moi) { if (coups) for (let j = 0; j < 4; j++) partir('cartouche', 0.55, 12000, -0.15, total2 * (0.12 + j * 0.2), varie(), 5); else { partir('chargeur_sort', 0.6, 12000, -0.15, total2 * 0.18, 1, 5); partir('chargeur_entre', 0.7, 12000, -0.15, total2 * 0.62, 1, 5); } partir(coups ? 'pompe' : 'culasse', 0.5, 12000, 0.1, total2 * 0.84, 1.1, 5); }
             else loin('chargeur_sort', s.x, s.y, s.z + 1.3, 0.5, PRES, cam, 2); break;
           }
-          case 'achat': if (a.soldat === moi) plat('achat', 0.8); break;
+          case 'achat': case 'ramassage': if (a.soldat === moi) plat('achat', 0.8); break;
           case 'pas': { const s = e.soldats[a.soldat]; if (!s) break; tour++; const nom = 'pas_' + SON_PAS[a.matiere] + tour % 3; if (a.soldat === moi) partir(nom, 0.26, 7000, tour & 1 ? 0.12 : -0.12, 0, varie(), 1); else loin(nom, a.x, a.y, a.z, s.camp === e.soldats[moi]?.camp ? 0.45 : 0.85, 7, cam, 3, varie()); break; }
           case 'atterrissage': if (a.soldat === moi) partir('pas_pierre0', Math.min(0.9, 0.2 + a.vitesse * 0.08), 3500, 0, 0, 0.75, 3); else loin('pas_pierre0', a.x, a.y, a.z, 1, 7, cam, 3, 0.75); break;
           case 'pose': case 'desamorcage': { const s = e.soldats[a.soldat]; if (s) loin('touches', s.x, s.y, s.z + 0.3, 1, 6, cam, 6); break; }

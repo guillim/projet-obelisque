@@ -1,7 +1,7 @@
 // L'Assaut des Invalides (T1431) : parcours des bots. Grille de 0,5 m à plusieurs niveaux (sol, marches, plateaux) tirée des boîtes,
 // A* et lissage sur des tampons réutilisés. Les bots ne sautent pas : seuls les écarts d'une marche relient deux nœuds.
 import { DEPARTS, EMPRISE } from './carte';
-import { HAUT_DEBOUT, MARCHE_MAX, type Monde, RAYON, chevauche, mondeAssaut } from './collision';
+import { HAUT_DEBOUT, MARCHE_MAX, type Monde, RAYON, chevauche, mondeAssaut, support } from './collision';
 import type { Vec3 } from './types';
 
 export const MAILLE = 0.5;
@@ -147,15 +147,15 @@ export class Navigation {
     return (Math.max(dx, dy) + 0.41421356 * Math.min(dx, dy)) * MAILLE;
   }
 
-  /** Segment marchable en ligne droite : nœuds à chaque quart de mètre, d'une marche au plus, et le corps ne mord rien. */
+  /** Segment marchable en ligne droite : à chaque quart de mètre, le corps ne mord rien et ses appuis ne sautent pas plus d'une marche. */
   droit(ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean {
     const dx = bx - ax, dy = by - ay, n = Math.ceil(Math.sqrt(dx * dx + dy * dy) / 0.25);
     let z = az;
     for (let s = 1; s <= n; s++) {
-      const x = ax + dx * s / n, y = ay + dy * s / n, k = this.caseDe(x, y) * NIV;
-      let h = NaN;
-      for (let l = 0; l < NIV; l++) if (Math.abs(this.haut[k + l] - z) <= MARCHE_MAX) { h = this.haut[k + l]; break; }
-      if (h !== h || chevauche(this.m, x, y, Math.max(h, z), HAUT_DEBOUT)) return false;
+      const x = ax + dx * s / n, y = ay + dy * s / n;
+      // L'appui réel du corps à cet endroit, non celui de la maille : au bord d'un escalier, les deux diffèrent.
+      const i = support(this.m, x, y, z + MARCHE_MAX), h = i < 0 ? 0 : this.m.boites[i].z1;
+      if (Math.abs(h - z) > MARCHE_MAX || chevauche(this.m, x, y, Math.max(h, z), HAUT_DEBOUT)) return false;
       z = h;
     }
     return Math.abs(z - bz) < 0.05;
