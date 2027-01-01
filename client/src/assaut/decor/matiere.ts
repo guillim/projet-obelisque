@@ -34,7 +34,9 @@ ${GLSL_CIEL}
 void main() {
   vec4 t = texture(uTex, vec3(vUv, vGenre.x));
   vec3 teinte = vTeinte.rgb; float brille = vTeinte.a, relief = vGenre.y;
-  vec4 reb = texture2D(uReb, vCarte); float so = smoothstep(.1, .9, texture2D(uSol, vCarte).r), eau = 0.;
+  vec4 reb = texture2D(uReb, vCarte); float so = texture2D(uSol, vCarte).r, eau = 0.;
+  // bord d'ombre resserré ; au soleil, l'usure cuite (ornières, pieds de mur) reste lisible
+  so *= smoothstep(.06, .6, so) * 1.1;
 #ifdef POCHOIR
   float alpha = t.b; if (alpha < .03) discard;
   t = vec4(.5, .5, .86, .5);
@@ -44,7 +46,7 @@ void main() {
   if (vGenre.z > .5 && vGenre.z < 1.5) {
     vec4 g = texture(uTex, vec3(vUv * 1.37, 3.));
     float m = min(reb.a * 2., 1.), mouille = max(reb.a * 2. - 1., 0.), k = smoothstep(-.14, .14, m * 1.5 - .25 - t.a * .75 + (g.a - .5) * .45);
-    t = mix(t, g, k); teinte *= mix(vec3(1.), vec3(1.02, .93, .78), k);
+    t = mix(t, g, k); teinte *= mix(vec3(1.), vec3(.9, .85, .76), k);
     eau = smoothstep(.35, .62, mouille + (.5 - t.a) * .35);
     teinte *= 1. - .34 * min(mouille * 2., 1.); relief *= 1. - .94 * eau; brille = mix(brille + .25 * min(mouille * 2., 1.), 1., eau); t.b = mix(t.b, .55, eau);
   }
@@ -56,7 +58,7 @@ void main() {
   // pas de trou noir : un fond de ciel partout
   G = max(G, vec3(.045, .05, .06));
   // l'œil s'habitue à l'ombre : elle remonte, et se refroidit un peu face au soleil doré
-  G *= (1.25 + 1.1 * exp(-3.5 * dot(G, vec3(.33)))) * vec3(.95, 1., 1.1);
+  G *= (1.25 + 1.1 * exp(-3.5 * dot(G, vec3(.33)))) * vec3(.89, 1., 1.16);
   // creux du relief : moins de ciel ; la face penchée vers le haut en prend plus
   float creux = mix(.72, 1.06, smoothstep(.15, .7, t.a)), nl = max(dot(N, uSoleil), 0.) * smoothstep(-.02, .12, dot(N0, uSoleil));
   G *= mix(1., creux, min(relief, 1.)) * (1. + .45 * (N.y - N0.y));
@@ -69,7 +71,7 @@ void main() {
   vec3 eclat = uEclat * so;
   if (vGenre.z > 2.5 && vGenre.z < 3.5) {
     float p = mix(10., 90., brille);
-    c = alb * (G * .8 + eclat * nl * .5) + alb * env * ouvert * (.7 + .9 * brille) + (alb + .04) * eclat * pow(rs, p) * p * .05;
+    c = alb * (G * .8 + eclat * nl * mix(.2, 1., brille)) + alb * env * ouvert * (.7 + .9 * brille) + (alb + .04) * eclat * pow(rs, p) * p * .05;
   } else if (vGenre.z > 1.5 && vGenre.z < 2.5) c = teinte * 4.2;
   else {
     c = alb * (G + eclat * nl);

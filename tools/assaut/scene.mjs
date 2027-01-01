@@ -34,5 +34,5 @@ function cour(S) {
   }
   const a = C.angle(S, 'angle-a', 2.9, 1.35), b = C.angle(S, 'angle-b', 1.35, 2.9);
   S.poser(a, 26, 36, 0, 0); S.poser(a, -26, -36, 0, Math.PI); S.poser(b, -26, 36, 0, Math.PI / 2); S.poser(b, 26, -36, 0, -Math.PI / 2);
-  C.portail(S, oeuvre('roi')); S.poser(S.modeles.at(-1), 0, 36);
+  S.poser(C.portail(S, oeuvre('roi')), 0, 36);
 }
