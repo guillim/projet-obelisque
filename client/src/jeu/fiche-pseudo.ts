@@ -45,7 +45,7 @@ export function demanderPseudo(a: Actions, pris: string | null): void {
 }
 /** Les mots de l'interface que les modes d'emploi citent, tels qu'ils sont écrits sur les boutons. */
 export const boutons = () => ({ page: t('champPseudo').toUpperCase(), copier: t('copier'), ai: t('aiUnCode') });
-const modeEmploi = (): string => `${t('ouEstLeCode', boutons())} ${t('ancienPerd')}`;
+const modeEmploi = (): string => `${t('ouEstLeCode', boutons())} ${t('deuxGardent')}`;
 /** Reprendre un pseudo avec son code ; le mode d'emploi est sous les champs, que le clavier ne couvre pas. */
 export function demanderCode(a: Actions, nom: string, retour: () => void, fait: () => void = () => {}): void {
   const b = ouvrir(`<p>${t('pseudoEtCode')}</p><form class="l" novalidate><input type="text" maxlength="40" placeholder="${t('champPseudo')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><input type="text" maxlength="60" placeholder="${t('champCode')}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><button>${t('ok')}</button></form><p class="m"></p><p class="aide">${modeEmploi()}</p><button type="button" data-a="non">${t('retour')}</button>`);

@@ -13244,3 +13244,17 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Poids** : page 5 493 655 → 5 510 231 octets (+16 576), compressée +4 726.
 - **Sonde** (Chromium, dix langues, 568 × 320, 667 × 375, 844 × 390 avec encoches, avec et sans code) : rien ne sort de l'écran, boutons et champs d'au moins 44 px, bas du champ du pseudo à 90 px au plus du haut. En portrait au doigt, l'écran « Tourne ton téléphone » couvre la page, comme le reste de l'accueil.
 - **Non vérifié** : iPhone (presse-papiers, clavier, appui long), traductions non relues par un natif, temps d'image, `accueil.mjs`.
+
+## T1420 : un pseudo réservé sur cinq téléphones (1er janv. 2027)
+
+Demande du propriétaire : deux téléphones avec le même code ; cinq, « 3 c'est trop peu ».
+
+- **Sans changement de structure** : `pseudos.empreinte` porte jusqu'à cinq SHA-256 séparés par une espace, du premier ajouté au dernier ; une valeur seule (pseudos d'avant) se lit telle quelle. `server/schema.ts` inchangé.
+- `POST /pseudo` avec le bon code ajoute (`Base.ajouterTelephone`, une seule instruction SQL) ; le sixième retire le plus anciennement ajouté ; un téléphone déjà reconnu n'écrit et ne compte rien. `changer` est remplacé par `changerCode` : un code neuf ne réécrit plus les empreintes.
+- `sc: 1` : code neuf seulement quand le pseudo n'a qu'un téléphone ; à plusieurs, il tuerait le code des autres. Prix : un téléphone qui a perdu son code sur un pseudo partagé n'en reçoit pas d'autre.
+- **Multijoueur**, vu avec deux connexions sur le serveur construit (port 4020, base en mémoire) : les deux téléphones entrent, tous deux nommés « Léo », numéros 1 et 2, le premier reste connecté ; un troisième sans clé reconnue est refusé (`non` `pseudo`). Rien de changé : deux joueurs de même nom sont deux joueurs.
+- Texte `ancienPerd` remplacé par `deuxGardent` (dix langues, toutes plus courtes que l'ancien ; non regardé à 568 × 320).
+- Page PSEUDO sans code (`sansCode`, `sansCodeAutre`) : elle promettait un code qui ne vient pas sur un pseudo partagé ; elle dit maintenant qu'il arrive au premier résultat classé d'un pseudo neuf, sinon qu'on le lit sur l'autre téléphone. La phrase sur le pseudo libre à taper ailleurs est retirée.
+- **Retour à l'ancien serveur** : un pseudo à deux téléphones ou plus n'en reconnaît aucun jusqu'à ce que l'un retape le code (les autres sortent alors).
+- Essais : `t1420.test.mjs` (6), l'ajout SQL dans `leaderboard.test.mjs` (la garde de la base n'y permet que là d'importer `pg`), `t1410`, `leaderboard`, `t727`, `jeux-classes-serveur`, `stats`, avec `LEADERBOARD_PG` ; 14 sabotages (mémoire, service, SQL, texte) font chacun échouer au moins un essai.
+- Non fait : aucun essai qui ouvre un navigateur, vitest entier, `multi`, base Neon, iPhone. Le serveur est à redéployer à la main ; une page d'avant dit encore que l'ancien téléphone perd le pseudo.
