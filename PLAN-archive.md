@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 1er janv. : T1395 (PR 541), la vie par fenêtre sur 21 lieux de plus, sans triangle, appel, texture ni programme ; place de Clichy : +0,0 et +1,5 % de temps d'image sur ordinateur. Restent 16 lieux (B1764) et les 6 fermés (B1796). Non vu : un vrai téléphone, la nuit.
 - 1er janv. : T1361 (PR 525), essai T1250 du sol des trottoirs retiré ; T1293 (PR 512), à l'Arc on reste où l'on atterrit et on ramasse sa toile. Non vu : un vrai téléphone.
 - 1er janv. : T1372, la carte de résultat commune aux courses de lévriers, quand on a parié : gain de la course face à son meilleur gain, arrivée et paris ; dans tous les jeux, une liste de carte qui déborde défile au doigt (`docs/domaines/jeu/cartes-resultat.md`). Non vu : un vrai téléphone.
 - 1er janv. : T1370, tableaux communs du jeu du pigeon (points, le plus grand) et du saut de l'Arc (hauteur d'ouverture, la plus basse ; B1700), rejoués par le serveur, sans changement de table. Branchés sur les cartes de fin. Requêtes passées sur un Postgres 16 local. Pas essayés : navigateur, Neon, vrai téléphone.
@@ -2428,4 +2429,5 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | ID | Tâche | État | Agent | Notes |
 |---|---|---|---|---|
 | T1372b | La vie par fenêtre, essai sur `haussmann` | done | builder-visual | PR 535 fusionnée le 1er janvier. 0 triangle, appel ou programme de plus ; temps d'image dans le bruit. Suite : T1395, B1763, B1764. Pas vérifié sur iPhone |
+| T1395 | La vie par fenêtre sur 21 lieux de plus | done | builder-visual | PR 541 fusionnée le 1er janvier. Clichy : +0,0 et +1,5 % (témoins -1,5 et -0,2). Non vérifié : iPhone, nuit. Limites : `decor/facades.md` |
 | T1385 | Arc, suites de T1384 : caméra du pavillon de l'escalier (au repos, geste rapide), docs | done | builder-gameplay | PR 543 ; relue, saut à plat corrigé par T1386 |
