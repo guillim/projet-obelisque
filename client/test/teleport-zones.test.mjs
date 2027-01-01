@@ -45,6 +45,17 @@ describe('saut à la finesse au minimum', () => {
     expect(zoneOuverte(R.nom)).toBe(true);
     vi.unstubAllGlobals();
   }, 30000);
+  // T1397 : un iPhone resté à la finesse minimale ne sortait plus de la place
+  it('à pied ou en voiture, la porte devant laquelle on attend finit par s\'ouvrir ; en passant, rien ne charge', async () => {
+    vi.resetModules(); vi.stubGlobal('location', { search: '?zonebase=http://essai/', protocol: 'http:' }); vi.stubGlobal('document', { baseURI: 'http://essai/' });
+    const bon = paquet(R, []); let demandes = 0;
+    vi.stubGlobal('fetch', async u => { if (!u.endsWith(nomPaquet(R))) return new Response('', { status: 404 }); demandes++; return new Response(bon); });
+    const { imageDesZones, stepZones } = await import('../src/jeu/zones'), shared = await import('@shared/zones'), loin = { x: 0, y: 0, vx: 0, vy: 0 }, porte = { x: R.x, y: R.y - 4, vx: 0, vy: 0 };
+    let t = 100; const jouer = async (s, n) => { for (let i = 0; i < n; i++) { stepZones(s, t += 0.1, () => []); imageDesZones(true, true, false); await patienter(); } };
+    await jouer(loin, 60); await jouer(porte, 25); await jouer(loin, 60); await jouer(porte, 25); expect(demandes).toBe(0);
+    await jouer(porte, 200); expect(demandes).toBe(1); expect(shared.zoneOuverte(R.nom)).toBe(true);
+    vi.unstubAllGlobals();
+  }, 30000);
   // T754 : un réseau lent, à l'horloge simulée (500 ms par image)
   async function lent({ morceaux, finit = true, cachee = () => false, depart = false }) {
     vi.resetModules();
