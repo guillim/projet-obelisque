@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { hypot } from '@shared/maths';
 import { aoSol, SANS_BRUIT } from '../contact';
 import type { People } from '../people';
-import { ARC_BOULE, ARC_OUVRE, ARC_POSE, ARC_ROULE, ARC_SAC, ARC_VOILE, DOIGTS, type VueArc } from '../personnages/grimpeur';
+import { ARC_BOULE, ARC_OUVRE, ARC_POSE, ARC_RANGE, ARC_ROULE, ARC_SAC, ARC_VOILE, DOIGTS, type VueArc } from '../personnages/grimpeur';
 import { B, sstep } from '../personnages/squelette';
 
 /** Personnes équipées en même temps : le joueur (place 0) et trois autres. */
@@ -18,11 +18,13 @@ export const PRISE_MAIN = 0, PRISE_REBORD = 1, PRISE_FRIABLE = 2;
 /** La voile : demi-angle de l'envergure vu des épaules, longueur des suspentes, corde, épaisseur (m), caissons. */
 export const VOILE = { angle: 0.78, long: 4.1, corde: 2.3, epais: 0.36, caissons: 7 } as const;
 /** L'ouverture : la voile est gonflée en 0,5 s d'une étape `ARC_OUVRE` de 0,7 s. */
-export const gonflee = (a: VueArc): number => a.geste === ARC_OUVRE ? Math.min(1, a.k * 1.4) : a.geste === ARC_VOILE || a.geste === ARC_POSE || a.geste === ARC_ROULE ? 1 : 0;
+export const gonflee = (a: VueArc): number => a.geste === ARC_OUVRE ? Math.min(1, a.k * 1.4) : a.geste === ARC_VOILE || a.geste === ARC_POSE || a.geste === ARC_ROULE || (a.geste === ARC_RANGE && a.arrive !== 2) ? 1 : 0;
 /** Part affalée derrière le corps, à l'atterrissage. */
-export const affalee = (a: VueArc): number => a.geste === ARC_POSE ? sstep(0.3, 1, a.k) : a.geste === ARC_ROULE ? sstep(0, 0.5, a.k) : 0;
+export const affalee = (a: VueArc): number => a.geste === ARC_POSE ? sstep(0.3, 1, a.k) : a.geste === ARC_ROULE ? sstep(0, 0.5, a.k) : a.geste === ARC_RANGE ? 1 : 0;
 /** Part de la toile gonflée autour du corps en boule : elle retombe à ses pieds quand il se redresse. */
 export const toile = (a: VueArc): number => a.geste === ARC_BOULE ? 1 - sstep(0.64, 0.84, a.k) : 0;
+/** Part de la toile rentrée dans le sac, une fois posé. */
+const ramassee = (a: VueArc): number => a.geste === ARC_RANGE ? sstep(0.05, 0.85, a.k) : 0;
 /** Hauteur (m) d'où la toile s'abat sur lui, comme une cloche, au début de `ARC_BOULE`. */
 export const chuteToile = (a: VueArc): number => a.geste === ARC_BOULE ? 1.9 * Math.max(0, 1 - (a.k / 0.07) ** 2) : 0;
 
@@ -192,12 +194,16 @@ export function creerObjetsArc(scene: THREE.Scene, people: Pick<People, 'os'>): 
     for (let q = 0; q < g.n; q++) {
       w.set(x0 + g.pos[q * 3] * ex, y0 + g.pos[q * 3 + 1], g.pos[q * 3 + 2] * ez).applyMatrix4(m3);
       if (au < 1) { ha.set(v.x + g.pos[q * 3 + 2] * dr.x + g.pos[q * 3] * av.x * 0.7, v.y - 0.06 + g.pos[q * 3 + 1], v.z + g.pos[q * 3 + 2] * dr.z + g.pos[q * 3] * av.z * 0.7); w.lerp(ha, 1 - au); }
+      // rangé, il se referme sur lui-même et n'est plus là ; après la boule, il reparaît d'abord
+      if (a && a.geste === ARC_RANGE) w.lerp(paquet, 1 - (1 - sstep(0.8, 1, a.k)) * (a.arrive === 2 ? sstep(0, 0.25, a.k) : 1));
       met(d + q, w.x, w.y, w.z);
     }
     normales(m);
   };
   // ce qui place un point de la voile : gonflage, affalement, roulis, sol, horloge
-  let sG = 1, sS = 1, sR = 1, sC = 1, sA = 0, cR = 1, siR = 0, cP = 1, siP = 0, solY = 0, vire = 0, tt = 0, froisse = 0;
+  let sG = 1, sS = 1, sR = 1, sC = 1, sA = 0, cR = 1, siR = 0, cP = 1, siP = 0, solY = 0, vire = 0, tt = 0, froisse = 0, rm = 0;
+  /** où se range la toile : le sac, dans le dos */
+  const paquet = new THREE.Vector3(), vt = new THREE.Vector3();
   /** Point de la voile : u de −1 à 1 (gauche, droite), c de 0 à 1 le long de la corde, h : part de l'épaisseur (0 dessous, 1 dessus), b : bombé du caisson. */
   const point = (o: THREE.Vector3, u: number, c: number, h: number, b: number): THREE.Vector3 => {
     const th = u * VOILE.angle * sS, prof = 2.6 * Math.sqrt(c) * (1 - c) * (1 - 0.25 * c), tire = Math.max(0, vire * u) * c * c * 0.42, bat = Math.sin(tt * 13 + u * 6) * 0.022 * c * c * sG;
@@ -207,6 +213,7 @@ export function creerObjetsArc(scene: THREE.Scene, people: Pick<People, 'os'>): 
     const y1 = y * cR - z * siR; z = z * cR + y * siR; const x2 = x * cP - y1 * siP; y = x * siP + y1 * cP; x = x2;
     o.set(base.x + av.x * x + dr.x * z, base.y + y, base.z + av.z * x + dr.z * z);
     if (sA > 0) { const pli = solY + 0.05 + h * (0.05 + 0.1 * Math.abs(Math.sin(u * 9 + c * 5))) + 0.05 * Math.abs(Math.sin(u * 23 - c * 12)); if (o.y < pli) o.y = pli; else o.y += (pli - o.y) * sA * sA * sA; }
+    if (rm > 0) o.lerp(paquet, rm);
     return o;
   };
   const fil = (o: number, a: THREE.Vector3, b: THREE.Vector3, r: number): void => {
@@ -246,7 +253,8 @@ export function creerObjetsArc(scene: THREE.Scene, people: Pick<People, 'os'>): 
       const s = e === TU ? 0 : e, an = s / TU * Math.PI * 2, el = j / TV * Math.PI / 2, ce = Math.cos(el), x = Math.cos(an) * ce, y = Math.sin(el), z = Math.sin(an) * ce, pli = (s & 1 ? 0.05 : -0.03) * ce + 0.03 * Math.sin(an * 5 + j * 1.3);
       let r = 0.52 + 0.14 * ce; for (let b = 0; b < 5; b++) { const c = x * bosses[b].x + y * bosses[b].y + z * bosses[b].z; if (c > 0.2) { const c2 = c * c, l = bossesL[b] + 0.17 - r; if (l > 0) r += l * c2 * c2 * c2; } }
       r += pli + 0.02 * Math.sin(t * 9 + an * 3 + j) * k; const rx = r * (1 + 0.55 * plat), h = r * y * (1 - 0.94 * plat * plat * (3 - 2 * plat));
-      met(o, centre.x + x * rx, sol + 0.02 + haut + Math.max(0, h) + (j === 0 ? 0 : 0.025 * (s & 1)), centre.z + z * rx);
+      vt.set(centre.x + x * rx, sol + 0.02 + haut + Math.max(0, h) + (j === 0 ? 0 : 0.025 * (s & 1)), centre.z + z * rx); if (rm > 0) vt.lerp(paquet, rm);
+      met(o, vt.x, vt.y, vt.z);
     }
     normales(m);
   };
@@ -300,13 +308,14 @@ export function creerObjetsArc(scene: THREE.Scene, people: Pick<People, 'os'>): 
       // repère du corps à plat : l'avant et la droite des épaules (le lacet du buste compris)
       v.copy(ru).applyMatrix4(m3); w.set(ru.x, ru.y, -ru.z).applyMatrix4(m3); dr.copy(v).sub(w); dr.y = 0; dr.normalize(); if (!(dr.lengthSq() > 0.5)) dr.set(0, 0, 1); av.set(dr.z, 0, -dr.x); base.copy(v).add(w).multiplyScalar(0.5);
       const z = Math.abs(ru.z), x0 = rs.x - 0.12, ex = 0.52 + 2.8 * z; for (let e = 0; e < 4; e++) { const q = p * 12 + e * 3; v.set(x0 + (e & 1 ? 0.02 : 0.12) * ex, ru.y + 0.47 * z - (e & 1 ? 0.03 : -0.005), (e < 2 ? 1 : -1) * z * 0.5).applyMatrix4(m3); epaules[q] = v.x; epaules[q + 1] = v.y; epaules[q + 2] = v.z; }
+      rm = a ? ramassee(a) : 0; if (rm > 0 || ge === ARC_RANGE) paquet.set(x0, ru.y + 0.47 * z, 0).applyMatrix4(m3);
       if (porte && (ge !== ARC_SAC || a!.k > 0.04) && ge !== ARC_BOULE) sac(m, i, a); else eteindre(m);
       if (gonflee(a ?? RIEN) > 0) {
         for (let s = 0; s < 2; s++) { people.os(i, s ? B.lowerarm_l : B.lowerarm_r, mh, ra); people.os(i, s ? B.hand_l : B.hand_r, mh, rh); v.copy(rh).sub(ra).normalize().multiplyScalar(DOIGTS).add(rh); mains[s].copy(v).applyMatrix4(mh); }
         // le corps bascule pendant l'ouverture : la voile garde le cap, pas le lacet des épaules
-        solY = sol; voile(m + 1, p, a!); if (ge === ARC_ROULE && a!.k > 0.12) eteindre(m + 2);
+        solY = sol; voile(m + 1, p, a!); if ((ge === ARC_ROULE && a!.k > 0.12) || (ge === ARC_RANGE && (a!.arrive === 1 || a!.k > 0.85))) eteindre(m + 2);
       } else { eteindre(m + 1); eteindre(m + 2); }
-      const k = a ? toile(a) : 0; if (ge === ARC_BOULE) tas(m + 3, i, k, chuteToile(a!), sol, t); else eteindre(m + 3);
+      const k = a ? toile(a) : 0; if (ge === ARC_BOULE || (ge === ARC_RANGE && a!.arrive === 2)) tas(m + 3, i, k, chuteToile(a!), sol, t); else eteindre(m + 3);
     },
     ranger(p) { if (!prise[p]) return; prise[p] = 0; sale = true; for (let q = 0; q < 4; q++) eteindre(1 + p * 4 + q); },
     maj(t) {

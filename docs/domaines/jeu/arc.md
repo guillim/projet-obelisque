@@ -9,7 +9,7 @@ Owner, 31 Dec: on foot at the foot of the Arc, climb it as in a climbing video g
 3. **Top.** Free walk on the terrace. The parachute stand is always there: S'ÉQUIPER (1 s). Stairs (as in the real one) bring back to the foot: DESCENDRE, a short fade. Never trapped up there.
 4. **Jump.** Parachute on, within 3 m of an edge: SAUTER, three steps of run-up and the leap.
 5. **Fall**, about 4 s. OUVRIR: a big button, and any tap outside the stick opens too (a reaction game). The score is the height at that instant: the lower the better.
-6. **Canopy**, steered with the stick, soft landing. **Card**: height in metres to 0.1, medal, record, climb time; QUITTER only (owner, 31 Dec): no way back up from the card, a new jump needs a new climb.
+6. **Canopy**, steered with the stick, soft landing. He stays where he lands (owner, T1293), gathers the canopy into the bag (1.2 s) and is free at once. **Card**: height in metres to 0.1, medal, record, climb time, top right; no button, closed by a touch or after 6 s. No way back up: a new jump needs a new climb.
 
 ## Climb rule
 
@@ -45,9 +45,10 @@ Owner, 31 Dec: on foot at the foot of the Arc, climb it as in a climbing video g
 
 Drawing (T1282) reads plain numbers, never the rule: see "Drawing" below. `arc-vue.ts` fills them.
 
-**In the client (T1284).** `jeu/arc.ts`: pure steps `non`, `grimpe`, `terrasse`, `equipe`, `saut`, `pose`, `note`, `fondu`. `jeu/arc-vue.ts`: buttons, cameras, gauge, altimeter, card, sounds, my place at each step (no walker collision up there). While the game holds, the player is sheltered and locked (`setAbri`, `setVerrou`), vertical drag is consumed at every frame (T1285), and the coins, the rides and the vehicle button are off.
-- **Every way out ends in `sortir()`**, on the ground, outside the stone, buttons back: LÂCHER or a fall (the ordinary fall of the game, away from the wall), DESCENDRE on a ledge or at the stairs, QUITTER, map teleport (`quitterArc` in `teleport.ts`), moved more than 3 m by someone else, no longer on foot, laid down or caught in spite of the shelter, page hidden a second time in the air. `sortie()` resets field, camera and ESCALADER (T1292).
-- **Page hidden** in the run-up or the fall: once per climb (T1292), back at the edge, bag on (a call received); the next time, `sortir()` to the foot, no card or record. Under the canopy, on the wall and on the terrace the game waits.
+**In the client (T1284).** `jeu/arc.ts`: pure steps `non`, `grimpe`, `terrasse`, `equipe`, `saut`, `pose` (the landing gesture ends), `range` (canopy into the bag), `fondu`. `jeu/arc-vue.ts`: buttons, cameras, gauge, altimeter, card, sounds, my place at each step (no walker collision up there). While the game holds, the player is sheltered and locked (`setAbri`, `setVerrou`), vertical drag is consumed at every frame (T1285), and the coins, the rides and the vehicle button are off.
+- **Every way out ends in `sortir()`**, on the ground, outside the stone, buttons back: LÂCHER or a fall (the ordinary fall of the game, away from the wall), DESCENDRE on a ledge or at the stairs, the end of `range`, map teleport (`quitterArc` in `teleport.ts`), moved more than 3 m by someone else, no longer on foot, laid down or caught in spite of the shelter, page hidden a second time in the air. `sortie()` resets field, camera and ESCALADER (T1292). Once landed, whatever the way out: same place and heading, and `footYaw` takes the landing view.
+- **Card:** set by `fiche()`, locks nothing; also hidden by a car, the map, a jump of over 3 m (teleport) or a new climb. Record stored at touchdown.
+- **Page hidden** in the run-up or the fall: once per climb (T1292), back at the edge, bag on (a call received); the next time, `sortir()` to the foot, no card or record, and the help pill says why for 6 s (`arcInterrompu`). `sortie()` also clears `suite` and moves `wPrev` with a displaced body. Under the canopy, on the wall and on the terrace the game waits.
 - **Cameras:** `filmer()`, relative to the body. It rises with the climber at the last pull-up and slows for the change to the terrace one. The height thresholds of the pack (5.5, 12, 42 m) are each crossed once going up and once coming down. The entry starts from the last picture before the button (the ordinary camera, pushed by the wall, would otherwise step back 2.3 m in one frame); 0.45 s back to the ordinary camera on leaving. Fall: +12° of field.
 - **Map opened, tab asleep or server lost on the wall:** the climb waits or goes on, same hold, buttons there; the bag stays on its stand after S'ÉQUIPER (the worn one is orange).
 - **Phones play in landscape** (`#rotate` covers portrait): the portrait branches exist, nobody sees them on a phone.
@@ -62,34 +63,11 @@ Drawing (T1282) reads plain numbers, never the rule: see "Drawing" below. `arc-v
 Metres, radians, seconds. **Two height references:** in `VueArc`, heights (`mains`, `pieds`, `vz`) are above the same drawn ground as `Pose.lift` (which is the height of the feet); in `arc-objets.ts` (`prises`, `sol`, dust) they are world heights.
 
 - **Body** (`grimpeur.ts`): one `VueArc` per person (`creerVueArc()`), rewritten each frame and passed as `Pose.arc`; none = walker. `Pose.h` faces the wall. Inputs: `geste`, `k` 0 to 1, `t` seconds since the step began (on the wall, any steady clock), `souffle` (arms tremble under 0.35), `bouge` (moving hand: 0 none, 1 left, 2 right, 3 both), `pend` 1 when the feet hang (cornice), `vire` -1 left to 1 right, `vx vy vz` and `voit` (next hold looked at), `mains` and `pieds` (left xyz, then right xyz).
-- **Gestures:** wall `ARC_TIENT`, `MAIN`, `SAUT`, `RETABLIT`, `REPOS`, `GLISSE`; jump `ARC_SAC` (k over 1 s), `ELAN`, `CHUTE` (reads `t`), `POIGNEE` (0.25 s), `OUVRE` (0.7 s), `VOILE`, `POSE` (0.8 s), `ROULE` (1.3 s), `BOULE` (4 s, the person is standing again at the end).
+- **Gestures:** wall `ARC_TIENT`, `MAIN`, `SAUT`, `RETABLIT`, `REPOS`, `GLISSE`; jump `ARC_SAC` (k over 1 s), `ELAN`, `CHUTE` (reads `t`), `POIGNEE` (0.25 s), `OUVRE` (0.7 s), `VOILE`, `POSE` (0.8 s), `ROULE` (1.3 s), `BOULE` (4 s, the person is standing again at the end), `RANGE` (k over 1.2 s; `arrive` 0 standing, 1 rolled, 2 in the ball; `ramassee()` draws every cloth point into the bag, then the bag leaves the back).
 - **Objects** (`arc-objets.ts`): `creerObjetsArc(scene, people)` once at load. `prises(n, xyz, normale, sorte)` once; `montrer(debut, n)` the face in use; `viser(i, t)` halo on the next hold, -1 none; `cedee`, `eclater` for a crumbling hold. After `people.pose`: `equiper(place, rank, vue or null, sac, sol, t)`, place 0 for the player and 1 to 3 for the others; `ranger(place)`; then `maj(t)` once per frame. `poussiereArc(effects, x, y, z, force, nowMs)` reuses the existing puff.
 - **Remote player:** `vueDeLoin(vue, pas, depuis, x, y, haut, h, t)` with `LOIN_MUR` 1, `LOIN_TERRASSE` 2, `LOIN_CHUTE` 3, `LOIN_VOILE` 4, `LOIN_BOULE` 5; `depuis`: seconds since this page saw the step begin. False: draw a walker. Hands go from point to point of a fixed grid of the wall, not to the real holds.
 - **Sounds** (`audio-arc.ts`): each frame `sonArc(speed, height, voile 0 to 1)` and `coeurArc(height, t)` (falling only, under 14 m); one-shots `mainPierre`, `elanArc`, `glisseArc`, `pierreFriable(avant)`, `enfileSac`, `claqueVoile`, `touchArc`, `tasDeToile`; `finSonArc()` on leaving.
 - **Cost:** 3 meshes at most: marks 1 call (43 triangles per hold shown), halo 1 (120), bags, canopies and cloth of all four people 1 (one person: bag 276, canopy 804, cloth heap 1,200, stone shards included). No new shader program at load (`test/elague.test.ts`): marks and bags are instanced meshes of ONE copy (`seul`), since the scenery has its smooth vertex-colour program in instances only; a plain mesh linked three more. The bag and canopy material also carries the scenery's ordinary key (`|devant`, same text) but is never registered for the dither, which would pierce them. Marks are one merged geometry: three shapes in one call.
-
-## Tasks
-
-| Task | What | Files |
-|---|---|---|
-| T1281 | the rule, its robots, the server's height | `shared/`, `server/` |
-| T1282 | poses, parachute, holds, sounds | `personnages/`, one drawing file in `jeu/`, one `audio-` file |
-| T1283 | the terrace and Paris seen from 50 m | `tools/lieux/`, pack `etoile`, `zones/` |
-| T1284 | steps, buttons, cameras, gauge, altimeter, card, texts; whole loop played once | `client/src/jeu/` |
-
-## Budgets
-
-- On the ground nothing changes: what belongs to the climb and the top is created at load, hidden, and shown only near or above. No full-screen pass, no new light.
-- From the foot to the top: at most 60,000 triangles for the place in the worst direction, the city included (T1285, `docs/lieux/moteur.md`; player and sky come on top), and 150 draw calls; at most 1 extra texture of 512.
-- Cost on the wall: at most 4 extra calls.
-
-## Limits
-
-- If the groups of the Arc are redrawn, `arc-relief.ts` must be redone: the mesh check fails first.
-- Played by a script through the real buttons, at 844 × 390 (T1284), never by hand or on a phone.
-- Sounds not heard. In the landing roll the seated frame floats slightly above the ground.
-- The lines vanish when the jumper rolls or is under the cloth; the canopy does not collide with trees or walls.
-- **Tag game kept as is (owner, 31 Dec):** a « chat » up there cannot touch the ground players; no rule passes the role after a delay.
 
 ## Files
 
@@ -100,7 +78,7 @@ Metres, radians, seconds. **Two height references:** in `VueArc`, heights (`main
 ## Checks
 
 - `client/test/arc.test.ts` with the robots of `arc-robot.ts`: hands and feet within 8 cm of the mesh of the pack, climbs, falls, limbs without a jump between frames, jumps from the four sides, 30/60/120 images, no allocation, record.
-- `client/test/arc-vue.test.ts` (no browser, the real rule under a fake page): the whole loop by the buttons, record stored and read back, too late and never opened, four families of exits at eight moments, 40 random games.
+- `client/test/arc-vue.test.ts` (no browser, the real rule under a fake page): the whole loop by the buttons, record stored and read back, too late and never opened, four families of exits at nine moments, 40 random games, landings on four faces (place, heading, view, card); hidden page (T1292): one resume per climb, what stops with it (field, camera, sounds, button), the word shown.
 - `client/test/arc-serveur.test.ts`: the real server, height and step, every gesture between the ground and the wall.
 - `test/arc-dessin.test.ts` (no browser): hands within 3 cm of reachable holds, out-of-reach targets, a gesture cut by another at 120 Hz, remote steps, lines at the shoulders, calls, no allocation.
 - `test/arc-sons.test.ts` (no browser): wind, heartbeat, loops made once and stopped.

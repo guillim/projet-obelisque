@@ -6,12 +6,12 @@ import { banc, type Banc } from './banc-pose';
 import { chargerPaquet } from './banc-tenue';
 import { reguliers } from './jauge-alloc';
 import { creerObjetsArc, PRISE_FRIABLE, type ObjetsArc } from '../src/jeu/arc-objets';
-import { ARC_BOULE, ARC_CHUTE, ARC_ELAN, ARC_GLISSE, ARC_MAIN, ARC_OUVRE, ARC_POIGNEE, ARC_POSE, ARC_REPOS, ARC_RETABLIT, ARC_ROULE, ARC_SAC, ARC_SAUT, ARC_TIENT, ARC_VOILE, creerVueArc, DOIGTS, POIGNET, LOIN_BOULE, LOIN_CHUTE, LOIN_MUR, LOIN_TERRASSE, LOIN_VOILE, trajetArc, vueDeLoin, type VueArc } from '../src/personnages/grimpeur';
+import { ARC_BOULE, ARC_CHUTE, ARC_ELAN, ARC_GLISSE, ARC_MAIN, ARC_OUVRE, ARC_POIGNEE, ARC_POSE, ARC_RANGE, ARC_REPOS, ARC_RETABLIT, ARC_ROULE, ARC_SAC, ARC_SAUT, ARC_TIENT, ARC_VOILE, creerVueArc, DOIGTS, POIGNET, LOIN_BOULE, LOIN_CHUTE, LOIN_MUR, LOIN_TERRASSE, LOIN_VOILE, trajetArc, vueDeLoin, type VueArc } from '../src/personnages/grimpeur';
 import type { Pose } from '../src/people';
 import { B } from '../src/personnages/squelette';
 import { GENRE_JOUEUR } from '../src/personnages/rendu';
 
-const MUR = 0.42, H = 5, NOMS = ['tient', 'main', 'saut', 'retablit', 'repos', 'glisse', '', '', '', '', 'sac', 'elan', 'chute', 'poignee', 'ouvre', 'voile', 'pose', 'roule', 'boule'];
+const MUR = 0.42, H = 5, NOMS = ['tient', 'main', 'saut', 'retablit', 'repos', 'glisse', '', '', '', '', 'sac', 'elan', 'chute', 'poignee', 'ouvre', 'voile', 'pose', 'roule', 'boule', 'range'];
 let b: Banc, ob: ObjetsArc, T = 100;
 const m4 = new THREE.Matrix4(), r = new THREE.Vector3(), r2 = new THREE.Vector3();
 beforeAll(async () => { b = await banc(6); chargerPaquet(b); ob = creerObjetsArc(b.S, b.P); for (let i = 0; i < 6; i++) b.P.look(i, i, 0x808080, GENRE_JOUEUR); });
@@ -37,7 +37,8 @@ describe('T1282 : le corps du grimpeur', () => {
   });
   it('un geste coupé par un autre, à 120 Hz : aucune main, aucun pied ne saute (15 cm par image contre le bassin, 17 au choc de l\'ouverture), course avant et marche après', () => {
     const suites: [number, number][][] = [[[ARC_TIENT, 0.4], [ARC_MAIN, 0.13], [ARC_GLISSE, 0.35], [ARC_REPOS, 0.5]], [[ARC_TIENT, 0.4], [ARC_SAUT, 0.37], [ARC_GLISSE, 0.4]], [[ARC_TIENT, 0.3], [ARC_RETABLIT, 1], [ARC_REPOS, 0.4]],
-      [[ARC_SAC, 0.45], [ARC_ELAN, 0.9], [ARC_CHUTE, 0.3], [ARC_POIGNEE, 0.1], [ARC_OUVRE, 0.7], [ARC_VOILE, 0.6], [ARC_POSE, 0.8]], [[ARC_CHUTE, 1], [ARC_OUVRE, 0.3], [ARC_ROULE, 1.3]], [[ARC_CHUTE, 1], [ARC_BOULE, 4]]];
+      [[ARC_SAC, 0.45], [ARC_ELAN, 0.9], [ARC_CHUTE, 0.3], [ARC_POIGNEE, 0.1], [ARC_OUVRE, 0.7], [ARC_VOILE, 0.6], [ARC_POSE, 0.8]], [[ARC_CHUTE, 1], [ARC_OUVRE, 0.3], [ARC_ROULE, 1.3]], [[ARC_CHUTE, 1], [ARC_BOULE, 4]],
+      [[ARC_POSE, 0.8], [ARC_RANGE, 1.2]], [[ARC_ROULE, 1.3], [ARC_RANGE, 1.2]], [[ARC_BOULE, 4], [ARC_RANGE, 1.2]]];
     const lignes: string[] = []; let pire = 0;
     for (const [n, suite] of suites.entries()) {
       const i = n % 4, J = b.P.probe(i), q = { x: 0, y: 0, h: 0, phase: 0, speed: 6 } as Pose, a = creerVueArc(), av = new Float32Array(15); T += 5; let premier = true; b.P.hide(i);
@@ -77,9 +78,30 @@ describe('T1282 : sac, voile, prises', () => {
     const large = (k: number): number => { equipe(ARC_OUVRE, k); const p = ob.mesures().corps.geometry.attributes.position.array as Float32Array; let a = 9, z = -9; for (let o = 0; o < p.length; o += 3) { if (!p[o + 1]) continue; a = Math.min(a, p[o + 2]); z = Math.max(z, p[o + 2]); } vider(); return z - a; };
     const l = [0.1, 0.4, 0.7, 1].map(large); expect(l[1]).toBeGreaterThan(l[0] - 0.3); expect(l[2]).toBeGreaterThan(l[1] + 1); expect(l[3]).toBeGreaterThan(5);
   });
+  it('posé, la voile se ramasse dans le sac puis le sac quitte le dos : sans à-coup depuis chaque arrivée (T1293)', () => {
+    for (const [arrive, ge] of [[0, ARC_POSE], [1, ARC_ROULE], [2, ARC_BOULE]]) {
+      const a = creerVueArc(), q = { x: 0, y: 0, h: 0, phase: 0, speed: 0, lift: 0, arc: a } as Pose; let t = 0; T += 5;
+      const image = (g: number, k: number): Float32Array => { a.geste = g; a.k = k; a.t = t; a.arrive = arrive; t += 1 / 120; b.P.pose(1, q, T + t); ob.equiper(0, 1, a, true, 0, t); ob.maj(t); return (ob.mesures().corps.geometry.attributes.position.array as Float32Array).slice(); };
+      // étendue (m) de ce qui est dessiné
+      const etendue = (p: Float32Array): number => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let o = 0; o < p.length; o += 3) { if (!p[o] && !p[o + 1] && !p[o + 2]) continue; for (let e = 0; e < 3; e++) { lo[e] = Math.min(lo[e], p[o + e]); hi[e] = Math.max(hi[e], p[o + e]); } } return Math.max(0, hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]); };
+      for (let i = 0; i < 119; i++) image(ge, i / 120);
+      let avant = image(ge, 1), pire = 0; const debut = etendue(avant), milieu: number[] = [];
+      for (let i = 0; i <= 144; i++) {
+        const p = image(ARC_RANGE, i / 144);
+        // le tout premier changement de geste : la toile ne saute pas
+        if (i === 0) expect(Math.abs(etendue(p) - debut), `arrivée ${arrive}`).toBeLessThan(0.25);
+        // une toile qui bouge : les points allumés d'une image à l'autre (un morceau éteint ou rallumé ne compte pas)
+        for (let o = 0; o < p.length; o += 3) if ((p[o] || p[o + 1] || p[o + 2]) && (avant[o] || avant[o + 1] || avant[o + 2])) pire = Math.max(pire, Math.hypot(p[o] - avant[o], p[o + 1] - avant[o + 1], p[o + 2] - avant[o + 2]));
+        if (i === 40 || i === 72 || i === 144) milieu.push(etendue(p)); avant = p;
+      }
+      expect(debut, `arrivée ${arrive}`).toBeGreaterThan(1); expect(milieu[1], `arrivée ${arrive}`).toBeLessThan(milieu[0]); expect(milieu[2], `arrivée ${arrive}`).toBeLessThan(0.05);
+      expect(pire, `arrivée ${arrive} : ${(pire * 100).toFixed(1)} cm par image`).toBeLessThan(0.2);
+      vider();
+    }
+  });
   it('rien de créé par image : pose, sac, voile et tas de toile', () => {
-    const a = creerVueArc(), q = { x: 0, y: 0, h: 0, phase: 0, speed: 0, lift: H, arc: a } as Pose, gestes = [ARC_TIENT, ARC_MAIN, ARC_CHUTE, ARC_OUVRE, ARC_VOILE, ARC_POSE, ARC_BOULE]; let n = 0; tenir(a); T += 5;
-    const o = reguliers(() => { n++; a.geste = gestes[(n >> 4) % gestes.length]; a.k = (n & 15) / 15; a.t = n / 60; b.P.pose(0, q, T + n / 60); ob.equiper(0, 0, a, true, 0, n / 60); ob.maj(n / 60); ob.viser(n & 7, n / 60); }, 336, 1500);
+    const a = creerVueArc(), q = { x: 0, y: 0, h: 0, phase: 0, speed: 0, lift: H, arc: a } as Pose, gestes = [ARC_TIENT, ARC_MAIN, ARC_CHUTE, ARC_OUVRE, ARC_VOILE, ARC_POSE, ARC_BOULE, ARC_RANGE]; let n = 0; tenir(a); T += 5;
+    const o = reguliers(() => { n++; a.geste = gestes[(n >> 4) % gestes.length]; a.k = (n & 15) / 15; a.arrive = (n >> 7) % 3; a.t = n / 60; b.P.pose(0, q, T + n / 60); ob.equiper(0, 0, a, true, 0, n / 60); ob.maj(n / 60); ob.viser(n & 7, n / 60); }, 336, 1500);
     vider(); expect(o.parAppel).toBeLessThan(0.5);
   });
 });
