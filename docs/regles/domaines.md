@@ -20,6 +20,7 @@ The decisions, budgets, traps, file map, limits and checks of each part of the g
 | `server/`, `shared/proto.ts`, `shared/instantane.ts`, `shared/diffusion.ts`, `shared/records.ts`, `shared/trace/`, `client/src/net.ts`, `client/src/jeu/reseau.ts` | `docs/domaines/reseau.md` |
 | `client/src/prechauffe.ts`, `client/src/elague.ts`, `client/src/finesse.ts`, `client/src/jeu/boucle.ts`, `client/src/blob.ts`, `client/src/ycc.ts`, `client/charge/`, `tools/blob.py`, and any new mesh, texture, material or draw call, anywhere | `docs/domaines/performance.md` |
 | `client/src/hd.ts`, `client/public/tex/`, `tools/tex/` | `docs/domaines/textures-hd.md` |
+| `shared/match*.ts` | `docs/domaines/jeu.md` |
 | `client/test/`, `client/package.json`, `client/package-lock.json`, `client/tsconfig.json`, `client/vitest.config.ts`, `qa/`, `docs/`, `tools/docs/`, `.claude/`, and any document at the root (what `docs.mjs` enforces) | `docs/domaines/tests.md` |
 | `.github/`, `.githooks/`, `deploy/`, `render.yaml`, `client/vite.config.ts`, `client/public/jouer.html`, `client/public/partage-*`, `client/build-cdn.mjs`, `client/dist-cdn/`, publishing | `docs/domaines/livraison.md` |
 | `client/src/zones/`, `client/public/zones/`, `shared/zones.ts`, `shared/relief.ts`, `shared/portes.ts`, `shared/foire*.ts`, `shared/train*.ts`, `shared/butte-mobiles.ts`, `tools/map/zones*.py`, `shared/lieux/`, `tools/lieux/` | `docs/domaines/zones.md` |
