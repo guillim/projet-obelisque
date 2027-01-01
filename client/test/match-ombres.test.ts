@@ -12,10 +12,10 @@ import { OMBRE_CENTRE, SH, ombreStade, soleilStade } from '../src/soleil';
 
 let M: typeof import('../src/jeu/monde'), D: typeof import('../src/decor/devant'), O: typeof import('../src/match/ombres'), c: import('../src/match/types').CorpsMatch, rendu: THREE.WebGLRenderer, t = 10;
 const F = () => new Float32Array(N_CORPS);
-const m = { x: F(), y: F(), h: F(), v: F(), px: F(), py: F(), ph: F(), geste: new Uint8Array(N_CORPS), gesteT: F(), gesteD: F(), gesteK: F() } as unknown as Match;
+const m = { x: F(), y: F(), h: F(), v: F(), px: F(), py: F(), ph: F(), geste: new Uint8Array(N_CORPS), gesteT: F(), gesteD: F(), gesteK: F(), balle: { x: 0, y: 0, z: 0.11, vx: 0, vy: 0, vz: 0, px: 0, py: 0, pz: 0.11, porteur: -1 } } as unknown as Match;
 const placer = (i: number, x: number, y: number, v = 0) => { m.x[i] = m.px[i] = x; m.y[i] = m.py[i] = y; m.v[i] = v; };
 const cam = new THREE.PerspectiveCamera(30, 844 / 390, 0.1, 500); cam.position.set(SITE.x, 13, -SITE.y + 46); cam.lookAt(SITE.x, 0.9, -SITE.y); cam.updateMatrixWorld();
-const image = (x = 0, y = 9, pres = false) => { c.poser(m, 1, 1 / 60, t += 1 / 60); O.imageOmbres(x, y, pres); M.people.commit(cam.position.x, cam.position.z, cam); };
+const image = (x = 0, y = 9, cadre: keyof typeof O.BOITE = 'jeu') => { c.poser(m, 1, 1 / 60, t += 1 / 60); O.imageOmbres(x, y, cadre); M.people.commit(cam.position.x, cam.position.z, cam); };
 const objet = (n: string) => M.scene.getObjectByName(n) as THREE.InstancedMesh, soleil = () => M.scene.children.find(o => (o as THREE.DirectionalLight).isDirectionalLight && o.castShadow) as THREE.DirectionalLight;
 const boite = () => { const s = soleil(), k = s.shadow.camera; return [k.left, k.right, k.bottom, k.top, s.shadow.radius]; };
 const compiler = () => { const a = PROGRAMMES.length; D.inscrire(M.scene); D.avecTrame(true, () => { rendu.compile(M.scene, M.camera); }); rendu.compile(M.scene, M.camera); return PROGRAMMES.length - a; };
@@ -46,8 +46,8 @@ describe('T1403 : les ombres des joueurs', () => {
   });
   it('une tache sous chaque chaussure posée ; en l\'air elles s\'effacent', () => {
     m.v.fill(0); for (let k = 0; k < 90; k++) image(); const P = sol().filter(s => s.t === TACHE.PIEDS), a = P.filter(s => Math.hypot(s.x - m.x[7], s.y - m.y[7]) < 0.6); expect(P.length).toBe(N_CORPS * 2); expect(a.length).toBe(2); expect(a[0].l).toBeGreaterThan(0.3);
-    // tête en plein saut (geste 6) : ni tache ni silhouette pour lui, et son corps quitte le sol
-    m.geste[7] = 6; m.gesteD[7] = 0.9; let haut = 0, min = 9; for (let k = 0; k < 54; k++) { m.gesteT[7] = k / 60; image(); haut = Math.max(haut, Math.min(...corpsDe(7).map(p => p.y))); min = Math.min(min, sol().filter(s => Math.hypot(s.x - m.x[7], s.y - m.y[7]) < 0.8).length); } m.geste[7] = 0;
+    // la joie du buteur saute (geste 11) : ni tache ni silhouette pour lui, et son corps quitte le sol
+    m.geste[7] = 11; m.gesteD[7] = 3; let haut = 0, min = 9; for (let k = 0; k < 180; k++) { m.gesteT[7] = k / 60; image(); haut = Math.max(haut, Math.min(...corpsDe(7).map(p => p.y))); min = Math.min(min, sol().filter(s => Math.hypot(s.x - m.x[7], s.y - m.y[7]) < 0.8).length); } m.geste[7] = 0;
     expect(haut).toBeGreaterThan(0.2); expect(min).toBe(0);
   });
   it('la boîte suit l\'action sans scintiller, et une silhouette prend la suite au-delà du bord', () => {
@@ -66,10 +66,10 @@ describe('T1403 : les ombres des joueurs', () => {
     for (const [x, y] of [[0, 0], [-130, 90], [600, -700], [0, -1900]]) { expect(g(x, y)).toBe(0); expect(soleilStade(x, y)).toBe(1); } expect(partSoleil('gs')).toContain(ombreStade('gs'));
   });
   it('aucun objet par image', () => {
-    const o = reguliers(() => { O.imageOmbres(0, 9, false); }, 300, 1500, 3), garde: number[][] = []; console.log(`ombres : ${o.parAppel.toFixed(3)} objet par image`); expect(o.parAppel).toBeLessThan(0.5);
-    expect(objets(() => { O.imageOmbres(0, 9, false); garde[0] = [1, 2]; }).parAppel, 'témoin').toBeGreaterThan(0.9);
+    const o = reguliers(() => { O.imageOmbres(0, 9, 'jeu'); }, 300, 1500, 3), garde: number[][] = []; console.log(`ombres : ${o.parAppel.toFixed(3)} objet par image`); expect(o.parAppel).toBeLessThan(0.5);
+    expect(objets(() => { O.imageOmbres(0, 9, 'jeu'); garde[0] = [1, 2]; }).parAppel, 'témoin').toBeGreaterThan(0.9);
   }, 60_000);
   it('à la sortie tout est retiré et Paris retrouve sa carte d\'ombre', () => {
-    image(0, 9, true); expect(boite()).not.toEqual(paris); c.rendre(); expect(boite()).toEqual(paris); for (const n of ['match-ombres', 'match-ombres-corps', 'match-ombres-sol']) expect(objet(n)).toBeUndefined(); O.imageOmbres(0, 0, true); expect(boite()).toEqual(paris);
+    image(0, 9, 'pres'); expect(boite()).not.toEqual(paris); c.rendre(); expect(boite()).toEqual(paris); for (const n of ['match-ombres', 'match-ombres-corps', 'match-ombres-sol']) expect(objet(n)).toBeUndefined(); O.imageOmbres(0, 0, 'pres'); expect(boite()).toEqual(paris);
   });
 });

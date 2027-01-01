@@ -88,7 +88,7 @@ describe('le match au Parc des Princes', () => {
     for (let i = 0; i < N_J; i++) { const s = i < 11 ? -1 : 1; expect(m.x[i] * s, `joueur ${i}`).toBeGreaterThan(-1.5); expect(Math.abs(m.y[i])).toBeLessThan(TERRAIN.demil); for (let k = 0; k < i; k++) expect(Math.hypot(m.x[i] - m.x[k], m.y[i] - m.y[k])).toBeGreaterThan(0.5); }
     // tout Paris caché, mais pas les noms et numéros, que match/corps.ts ajoute après l'entrée
     const restent = M.scene.children.filter(o => o.visible && !(o as THREE.Light).isLight && o.userData.corps !== true).map(o => o.name).sort();
-    expect(restent).toEqual(['ciel', 'match-ballon', 'match-dos', 'match-marques', 'parc']);
+    expect(restent).toEqual(['ciel', 'match-ballon', 'match-dos', 'match-marques', 'match-ombres', 'parc']);
     // le ballon part quand on joue : au plus tard après l'attente de l'engagement
     for (let i = 0; i < 60 * 7; i++) boucle(); expect(m.phase).not.toBe(PHASE.engagement);
     expect(marcheur()).toBe(moi);

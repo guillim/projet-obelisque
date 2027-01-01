@@ -13302,7 +13302,16 @@ Réglages principaux et leur effet :
 - **Brins** (`herbeDePres`) : touffes de 30 cm posées sur une grille fixe, un triangle par brin, 270 par touffe, matière du ballon (`vcSmooth`). Entiers sous 5,6 m, rentrés à 7 m ; le rond de 2 m avance de 60 cm vers la caméra ; courts sur les lignes, râpés où l'herbe l'est. Mesuré : 35 100 triangles au plan de la chaussure.
 - **Mesuré** (sonde hors dépôt, rendu logiciel, 844 × 390 densité 3, machine chargée, 2 passes alternées de 10 images) : caméra du match au milieu 803 et 939 ms avant, 789 et 743 après ; devant le but 789 et 805, puis 674 et 650 ; vue basse 778 et 859, puis 738 et 686. Trop peu de passes pour annoncer un gain ; pas de surcoût vu. Montage complet en page : 72 à 78 ms avant, 307 à 422 après ; tranche la plus longue 8 à 9 ms avant, 10 à 18 après (première exécution ; à chaud sous Node, 6,4 au plus). Il se fait derrière l'écran de chargement.
 - **Essayé et rejeté** : teintes larges deux fois plus fortes (pelouse olive, mal tenue) ; brins sur 2,5 m à 168 par touffe (clairsemés) ; brins à pleine hauteur devant le but (un rond vert sur la terre).
-- **Reste** : brancher `herbeDePres` dans la vue du match ; l'autre moitié du terrain, à l'ombre du toit, garde l'obscurité choisie à T1397 ; rien n'est vérifié sur un téléphone.
+- **Reste** : l'autre moitié du terrain, à l'ombre du toit, garde l'obscurité choisie à T1397 ; rien n'est vérifié sur un téléphone.
+
+### T1403 (suite) : les ombres des joueurs (1er janv. 2027)
+
+- **Méthode** : la carte d'ombre de la ville (1024²), recadrée sur l'action, et 13 fuseaux de 20 triangles par corps que seule cette carte dessine ; plus une feuille de taches (semelles, corps couché, silhouettes hors de la boîte). L'ombre suit la pose exacte, se détache en l'air, prend la couleur de l'herbe à l'ombre et disparaît sous le toit, sans programme de plus (154 en page avant et après).
+- **Hors du match** : `soleilStade` et `ombreStade` valent exactement 1 et 0 loin du stade ; `partSoleil` y rend l'ancienne valeur. Six vues de Paris (départ, marine, fontaines, jardins, scène, île), heure et hasard figés : 0 octet d'écart, témoin 0 aussi. Passe faite avant l'allègement des fuseaux, qui ne touche que `match/ombres.ts`.
+- **Appels et triangles**, passe d'ombre comprise, avant puis après : milieu 29 / 80 637, 31 / 86 689 ; devant le but 27 / 78 620, 29 / 84 646 ; présentation 27 / 82 425, 29 / 88 497 ; buteur 21 / 61 609, 23 / 67 655 ; ralenti 25 / 73 403, 27 / 79 423.
+- **Temps d'image** (rendu logiciel, machine chargée, 2 passes alternées, médiane de 41 images, ms) : milieu 71,6 et 69,3, puis 78,1 et 87,4 ; but 70,8 et 68,4, puis 75,1 et 74,5 ; buteur 82,6 et 82,5, puis 87,1 et 88,1. **Au-dessus de la limite de 5 %**, même après l'allègement (36 à 20 triangles par fuseau). Cause supposée, non mesurée : toute la pelouse lit désormais la carte d'ombre.
+- **Brins** : branchés, mais jamais dessinés sur l'entrée, un but et la fin de match : aucun plan ne montre les pieds à moins de 7 m. Essayé et rejeté : les poser sur l'herbe visible la plus proche (24 000 triangles, rien de visible).
+- **Limites** : ballon en plein soleil sous le toit (B1811) ; silhouettes droites si le garde-fou coupe la carte ; rien n'est vérifié sur un téléphone.
 ## T1396 : le match, le ballon part quand le corps le touche (1er janv. 2027)
 
 Détail dans `docs/domaines/jeu/match.md`, « Le contact ». Mesuré sur 3 matchs (graines 1 à 3), instant du geste au contact en s, puis vide membre-ballon en cm (milieu / 9e sur 10).

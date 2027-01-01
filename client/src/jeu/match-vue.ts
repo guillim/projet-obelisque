@@ -13,7 +13,7 @@ import { viserSujet } from '../decor/efface';
 import { LUM } from '../personnages/lum';
 import { nowMs } from './etat';
 import { leMatch } from './match-etat';
-import { VUE, poserCamera, suivre, viser } from './match-camera';
+import { P, VUE, poserCamera, suivre, versEcran, viser } from './match-camera';
 import { imageEcran } from './match-hud';
 import { fermerLecon, lecon, pasDeLecon } from './match-lecon';
 import { MOMENTS, VISAGES, annoncer, cadrerVisage, feter, lireTete, presenter, saluer } from './match-visages';
@@ -136,10 +136,13 @@ function poserCorps(c: Plateau['corps'], m: Match, alpha: number, dt: number, t:
 
 /** Une fois les corps et la caméra en place : la carte d'ombre recadrée sur ce que l'on voit, et les brins d'herbe aux pieds du joueur filmé. */
 function eclairer(vu: Match, i: number): void {
-  const V = VUE; if (i >= 0) herbeDePres(camera, vu.x[i], vu.y[i]); else herbeDePres(camera, V.ax, V.ay);
-  if (plan === PLAN.jeu) { imageOmbres(V.ax, V.y + 55, false); return; }
-  // de près, un peu au-delà du sujet : c'est derrière lui que l'on voit les autres
-  const x = i >= 0 ? vu.x[i] : V.ax, y = i >= 0 ? vu.y[i] : V.ay, dx = V.ax - V.x, dy = V.ay - V.y, k = 6 / Math.max(1, Math.sqrt(dx * dx + dy * dy)); imageOmbres(x + dx * k, y + dy * k, true);
+  const V = VUE, x = i >= 0 ? vu.x[i] : V.ax, y = i >= 0 ? vu.y[i] : V.ay;
+  // pieds sous le cadre (tous les visages d'aujourd'hui) : les brins seraient dessinés pour rien, un point hors d'atteinte les éteint
+  versEcran(camera, x, y, 0); herbeDePres(camera, P.ok && P.y > -1.3 ? x : 1e4, y);
+  if (plan === PLAN.jeu) { imageOmbres(V.ax, V.y + 55, 'jeu'); return; }
+  if (i < 0) { imageOmbres(x, y, 'moyen'); return; }
+  // un visage : un peu au-delà du sujet, c'est derrière lui que l'on voit les autres
+  const dx = V.ax - V.x, dy = V.ay - V.y, k = 6 / Math.max(1, Math.sqrt(dx * dx + dy * dy)); imageOmbres(x + dx * k, y + dy * k, 'pres');
 }
 
 export function imageMatch(alpha: number, dt: number): void {

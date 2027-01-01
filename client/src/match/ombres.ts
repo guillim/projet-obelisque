@@ -19,14 +19,15 @@ const FUSEAUX: readonly (readonly [number, number, number, number, number, numbe
   ] as [number, number, number, number, number, number, number][]),
 ];
 const NF = FUSEAUX.length, PIEDS = [[B.foot_l, B.ball_l], [B.foot_r, B.ball_r]] as const;
-/** Boîte de la carte d'ombre (m) : demi-largeurs en travers du soleil et le long de sa montée (deux fois plus au sol), flou en texels. Vue de jeu ; plans rapprochés. */
-export const BOITE = { jeu: { u: 38, v: 22, flou: 1 }, pres: { u: 14, v: 9, flou: 2 } } as const;
+/** Boîte de la carte d'ombre (m) : demi-largeurs en travers du soleil et le long de sa montée (deux fois plus au sol), flou en texels. Vue de jeu ; ralenti et présentation ; visages. */
+export const BOITE = { jeu: { u: 38, v: 22, flou: 1 }, moyen: { u: 25, v: 18, flou: 1.5 }, pres: { u: 14, v: 9, flou: 2 } } as const;
+type Cadre = keyof typeof BOITE;
 /** Tache d'une chaussure : longueur, largeur (m), hauteur de semelle où elle a disparu. */
 const SEMELLE = { l: 0.46, e: 0.27, haut: 0.2 } as const;
 
-/** Fuseau de rayon 1 et de longueur 1 le long de y, six pans : 36 triangles. */
+/** Fuseau de rayon 1 et de longueur 1 le long de y, cinq pans : 20 triangles. */
 function fuseau(): THREE.BufferGeometry {
-  const g = new THREE.LatheGeometry([[0, 0], [0.8, 0.07], [1, 0.3], [0.86, 0.93], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y)), 6), c = new Float32Array(g.attributes.position.count * 3).fill(1);
+  const g = new THREE.LatheGeometry([[0, 0], [1, 0.14], [0.88, 0.92], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y)), 5), c = new Float32Array(g.attributes.position.count * 3).fill(1);
   g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.deleteAttribute('uv');
   // l'anneau de chaque pôle est réduit à un point : ses triangles plats sont retirés
   const i = g.index!.array, p = g.attributes.position, garde: number[] = [], a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
@@ -34,13 +35,13 @@ function fuseau(): THREE.BufferGeometry {
   g.setIndex(garde); return g;
 }
 
-interface Ombres { groupe: THREE.Group; image(x: number, y: number, pres: boolean): void; liberer(): void }
+interface Ombres { groupe: THREE.Group; image(x: number, y: number, cadre: Cadre): void; liberer(): void }
 let montees: Ombres | null = null;
 /** Les corps `place0`… reçoivent leur ombre dans `scene` ; `retirerOmbres` rend la carte d'ombre à Paris. */
 export function monterOmbres(scene: THREE.Scene, people: People, place0: number): void { retirerOmbres(); montees = creer(scene, people, place0); }
 export function retirerOmbres(): void { montees?.liberer(); montees = null; }
 /** À chaque image, une fois les corps posés et la caméra placée : (x, y), mètres du terrain, est le milieu de ce que l'on voit. */
-export function imageOmbres(x: number, y: number, pres: boolean): void { montees?.image(x, y, pres); }
+export function imageOmbres(x: number, y: number, cadre: Cadre): void { montees?.image(x, y, cadre); }
 
 function creer(scene: THREE.Scene, people: People, place0: number): Ombres {
   const groupe = new THREE.Group(), geo = fuseau(), N = N_CORPS * NF, corps = new THREE.InstancedMesh(geo, vcSmooth, N), { im: sol, tuile } = taches(N_CORPS * 4);
@@ -53,9 +54,9 @@ function creer(scene: THREE.Scene, people: People, place0: number): Ombres {
 
   const soleil = scene.children.find(o => (o as THREE.DirectionalLight).isDirectionalLight && o.castShadow) as THREE.DirectionalLight, cam = soleil.shadow.camera, avant = { l: cam.left, r: cam.right, b: cam.bottom, t: cam.top, flou: soleil.shadow.radius };
   const L = Math.hypot(SH.dx, SH.dy), gx = SH.dx / L, gy = SH.dy / L, montee = Math.hypot(1, SH.k * L), vers = new THREE.Vector3(-SH.dx * SH.k, 1, SH.dy * SH.k).normalize().multiplyScalar(80);
-  let reglee: typeof BOITE.jeu | typeof BOITE.pres | null = null, cu = 0, cs = 0;
-  function cadrer(x: number, y: number, pres: boolean): void {
-    const b = pres ? BOITE.pres : BOITE.jeu;
+  let reglee: typeof BOITE[Cadre] | null = null, cu = 0, cs = 0;
+  function cadrer(x: number, y: number, cadre: Cadre): void {
+    const b = BOITE[cadre];
     if (b !== reglee) { reglee = b; cam.left = -b.u; cam.right = b.u; cam.bottom = -b.v; cam.top = b.v; cam.updateProjectionMatrix(); soleil.shadow.radius = b.flou; }
     // centre par texels entiers de la carte, vus du soleil : l'ombre ne scintille pas quand la caméra glisse
     const tu = 2 * b.u / soleil.shadow.mapSize.x, ts = 2 * b.v / soleil.shadow.mapSize.y * montee, X = SITE.x + x, Y = SITE.y + y;
@@ -80,8 +81,8 @@ function creer(scene: THREE.Scene, people: People, place0: number): Ombres {
   const rien = new THREE.Matrix4().makeScale(0, 0, 0);
   return {
     groupe,
-    image(x, y, pres) {
-      cadrer(x, y, pres); n = 0;
+    image(x, y, cadre) {
+      cadrer(x, y, cadre); n = 0;
       for (let i = 0; i < N_CORPS; i++) {
         const p = place0 + i, e = people.habille(p), vu = people.os(p, B.pelvis, O, R);
         if (!vu) { for (let f = 0; f < NF; f++) corps.setMatrixAt(i * NF + f, rien); continue; }
