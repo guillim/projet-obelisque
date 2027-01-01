@@ -123,7 +123,7 @@ def tablette(A):
 P = CH.PLATS; VERRE = P['gobelet'](ROUGE)
 REGLAGES = dict(
     nom='quik',
-    matieres={'chene': (NOYER, 'bois', 0.16, 0.55, 0.0, 4), 'tuile': ((240, 240, 236), 'peint', 0.04, 0.22, 0.0, 6), 'carreau': ((222, 223, 222), 'pierre', 0.05, 0.4, 0.0, 7), 'skai': ((196, 30, 36), 'peint', 0.06, 0.4, 0.0, 8)},
+    matieres={'chene': (NOYER, 'bois', 0.16, 0.55, 0.0, 4), 'tuile': ((240, 240, 236), 'peint', 0.04, 0.22, 0.0, 6), 'carreau': ((206, 210, 214), 'pierre', 0.05, 0.4, 0.0, 7), 'skai': ((196, 30, 36), 'peint', 0.06, 0.4, 0.0, 8)},
     couleurs={'c-fond': ROUGE, 'c-accent': BLANC, 'c-rouge': (200, 36, 38), 'c-noir': (50, 53, 58), 'c-turquoise': (214, 226, 230)},
     cuisine=(friterie, {}), salon=(cornet_mural, {}),
     menus=[(GRIS, BLANC, 'BURGERS', [(P['burger'], 'CLASSIQUE'), (P['double'], 'DOUBLE'), (P['croustillants'], 'POULET')]),
@@ -132,7 +132,7 @@ REGLAGES = dict(
            (GRIS, BLANC, 'BOISSONS', [(VERRE, 'COLA'), (P['gobelet']((222, 140, 50)), 'ORANGE'), (P['tasse'], 'CAFÉ')])],
     borne=(GRIS, (236, 184, 104), 'BONJOUR', [raye, P['burger'], sauces, P['double'], VERRE, gaufre, saucisse]),
     affiche=(BLANC, ROUGE, raye, 'FRITES'), panneaux=(GRIS, BLANC),
-    bas='tuile', comptoir='tuile', paroi='tuile', caisson='c-noir', chaises=('chaise-blanche', 'chaise-grise'), tabouret='tabouret-rouge', lampe='globe', tablette='flacons',
+    bas='mural', comptoir='mural', paroi='mural', caisson='c-noir', bord=CH.LAME, chaises=('chaise-blanche', 'chaise-grise'), tabouret='tabouret-rouge', lampe='globe', tablette='flacons',
     couleurs_chaises={'chaise-blanche': 'c-papier', 'chaise-grise': 'c-gris'}, couleurs_tabourets={'tabouret-rouge': 'c-rouge'},
     pieces={'chaise-blanche': CH.face_a(coque('c-papier'), 180), 'chaise-grise': CH.face_a(coque('c-gris'), 180), 'banquette': box, 'globe': globe, 'flacons': flacons, 'tabouret-rouge': pivot, 'tablette': tablette})
 CH.installer(globals(), REGLAGES)

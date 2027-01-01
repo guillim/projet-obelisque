@@ -13185,3 +13185,10 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **B1780** : `client/test/banc-metier.mjs` ne s'ouvre plus en mode développement : `Cannot access 'K_ME' before initialization` (`jeu/reactions.ts`, import circulaire avec `coups`). La construction n'est pas touchée.
 - **B1781** : poser la chaîne au 119 rue Saint-Lazare (`mcdonard`, `havre`) : recette à la main, façade par numéro à retirer, 2 512 octets de marge dans le lieu.
 - **Pas vérifié** : iPhone, temps d'image.
+
+## T1391 : l'intérieur de la chaîne « Quik » (1er janv. 2027)
+
+- **Fait** : `metier_quik.py` sur `chaine_rapide.py` : carrelage blanc, rouge, anthracite, noyer ; cornet rayé peint, globes, coques, banquettes rouges. Cinq réglages facultatifs et le matériau `'mural'` ajoutés à la base ; paquet `mcdonard` identique à l'octet.
+- **Posé** : `cy-burger` (`clichy` v17), par l'outil automatique. L'outil ne voyait aucune façade de `clichy` : son tri « à chacune les siennes » (`royale`, `madeleine`) écartait tout commerce absent de la fiche, même ajouté par le constructeur du lieu. Il n'écarte plus que ceux qu'un autre lieu déclare. Aucun contrôle, borne ou budget changé.
+- **Refusés** : `vif` (`georgev`), 15,4 m pour 14 ; `ita27-rapide` (`capucines`), façade par numéro, aucune devanture simple au relevé.
+- **Pas vérifié** : iPhone, temps d'image, façade large en photo (banc photo cassé, B1780).

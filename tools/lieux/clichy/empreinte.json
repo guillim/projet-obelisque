@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 16,
+  "version": 17,
   "constructeur": "clichy",
   "releve": {
    "bbox": [
@@ -1101,7 +1101,33 @@
     ],
     "portee_arbres": 90
    }
+  },
+  "pres": [
+   {
+    "cle": "cyburger",
+    "metier": "quik",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -498.596,
+    "y": 2036.663,
+    "nx": 0.733102,
+    "ny": 0.680119,
+    "demi": 2.205,
+    "haut": 3.1
+   }
+  ],
+  "pres_coupe": {
+   "autos": true,
+   "entiers": [],
+   "tailles": [],
+   "fonds": [
+    "clichy-sol"
+   ]
   }
  },
- "sha256": "506e15c41cd0d18bc80562fd2f32f00f6183b82d5213166f2ca316019f92068a"
+ "sha256": "47c571eda9b6f8a9f71034bc8b43ab34f20a390f665b8615f77dd3e198ee09d3",
+ "pres": {
+  "clichy-pres-cyburger-v1.txt": "10d0aeb86a1e1aea8d3b93a268cbcc914e011e1fa145f9a30a83da829e385482"
+ }
 }

@@ -103,3 +103,6 @@ Remarque d'un joueur : la place dessinée est celle d'avant les travaux. Écarts
 Boîte d'aire tournée jusqu'à la porte de `batignolles`, immeubles qui fermaient le boulevard ôtés, repli et fronts repris par le voisin. Les devantures ne sont plus coupées en deux à y = 176 : trois appels rendus. Mesuré : 1 657 712 octets (79 %), triangles 77 %, appels 93 %. Détail : `batignolles.md`.
 
 T1230b (31 déc.) : v14, murs du repli qui traversaient les salles posées rue d'Amsterdam ôtés quand ce lieu est ouvert (17 triangles, aucun taillé) ; 1 657 756 octets.
+
+## T1391 (1er janv. 2027) : l'intérieur du « Quik » de la place (paquet v17)
+`cy-burger` (-498,6 ; 2036,7) a l'intérieur de sa chaîne (`cyburger`, pose automatique) et sa photo de loin (`pres_coupe.autos`, 28 texels/m). L'outil ne relevait aucune façade ici : il écartait toute devanture absente de `style.commerces`, or `clichy.py` en ajoute (`rue_commerces`, `fronts_bas`). Il n'écarte plus que celles déclarées par un **autre** lieu. Mesuré : OCT octets, TRI triangles au total, textures 19,477 Mio (+0), aucun voisin touché.
