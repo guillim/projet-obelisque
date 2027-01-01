@@ -27,7 +27,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1233 | Cheveux et barbe des 8 passants proches en brins | review | builder-visual | Fait, + 5 % tenu. Reste : iPhone, moins de relief que le héros. `personnages/tete.md` |
 | T1232 | **Passants de loin ressemblant aux nouveaux** : niveaux moyens, foule et silhouettes reprennent peau, coiffure, barbe et carrure de la personne ; relais sans saut visible | todo | builder-visual | Après T1231, qui garde les visages d'origine : personne ne change au relais. À reprendre au-delà de 28 m : fin de T1231 dans `PROGRESS.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
-| T1311 | Saleté des façades : `tronchet`, `vignon`, `mathurins` | doing | builder-visual | En cours |
+| T1311 | Saleté des façades : `tronchet`, `vignon`, `mathurins` | review | builder-visual | Faits : `tronchet` v38, `vignon` v21, `mathurins` v12, même dosage, 0 appel et 0 texture en plus. Pied éclaboussé aussi entre les vitrines (`pied_nu`). `madeleine` et `augustin` restent propres : limite à l'angle de la place et au coin de la rue Pasquier. Reste : relecture, avis du propriétaire |
 | T1301–T1305 | Intérieurs automatiques, suite : `maubeuge1`, `batignolles`, `elysees`, `malesherbes`, `villiers` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. T1302 (PR 494) : 23 posées sur 42, `batignolles` v3, `clichy` v15. T1301 : 34 sur 53, `maubeuge1` v16 (v17 depuis T1310). Suite : « Rues à poser », `devantures-hd.md` |
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
 | T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |

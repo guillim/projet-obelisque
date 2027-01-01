@@ -2,6 +2,18 @@
 
 Relevé et cotes : `docs/details-mathurins.md`. Demande : `rues-liaison.md`.
 
+## T1311, la saleté des façades (1er janv., v12)
+
+Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete`. Rues des Mathurins et Pasquier. Le mur est le même dessin que `haussmann`, au pixel près.
+- **Paquet** : 1 173 280 → 1 205 916 octets (902 702 téléchargés) ; mêmes 16 maillages, 37 224 triangles et 13 textures.
+- **Bâti propre**, il ne redonne pas le v11 publié : 1 173 036 octets, mêmes triangles dans un autre ordre, et une corbeille passée de (−100,9 ; 914,25) à (−99,4 ; 914,79), cause non établie.
+- **Pied de mur** : 434 triangles de mur au sol, tous éclaboussés, avec `pied_nu` (`fiche.md`).
+- **Portes** : aucun mur commun avec `tronchet`, dont les deux angles sont salis aussi. `augustin` reste propre : la limite tombe au coin de la rue Pasquier (« Aroma-Zen », immeuble clair) ; on y voit un immeuble sans coulures, pas de trait (7 triangles de mur communs, 6 % d'écart).
+- **Où regarder** : rue des Mathurins, toute à l'ombre : « Les Mathurins », « Shikoku », « Trajan ». Rue Pasquier, au soleil : « Raynaut », « Plume & Bille ». Au coin des deux rues, les coulures sous les appuis se lisent le plus, deux par fenêtre au-dessus des boutiques.
+- **Temps d'image** (`ab-zones.mjs`, 24 paires, rendu logiciel, contre le paquet publié) : porte − 0,4 %, soleil − 0,6 %, ombre + 3,6 %. Appels 93 → 91, 82, 57 → 71. Le lieu a autant de maillages qu'avant : l'écart vient des objets mobiles (supposé, non mesuré).
+- **Scintillement**, sale / propre : 0,96 au soleil, 0,93 à l'ombre.
+- **Essai** : `t1270-salete.test.mjs`, rouge sur v11. Pas vu sur un vrai téléphone.
+
 ## T587, le brouillon (27 déc.)
 
 Paquet v1, `horsJeu` (porte pas encore ouverte), `parent` `tronchet`, `proto` 13, voitures admises. Brouillon style `rue` tenu à la main dans un repère tourné (`style.repere`), rien de dessiné à la main.
