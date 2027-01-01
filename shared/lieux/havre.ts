@@ -20,6 +20,6 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 5, zone: {
   sansPlace: 0,
   repli: ["repli-sol", "repli-volumes", "repli-mur", "repli-mur-dos", "repli-magasin", "repli-magasin-soleil", "repli-feuilles"],
   velos: [[-145.31, 1163.72, 2.23], [-136.0, 1194.4, 2.12], [-123.94, 1164.94, 4.0], [-124.7, 1165.6, 4.0], [-126.21, 1166.91, 4.0]],
-  annexes: [{"voisin": "pepiniere", "version": 10}],
+  annexes: [{"voisin": "pepiniere", "version": 11}],
   pres: [{"cle": "helmia", "version": 1, "x": -64.827, "y": 1077.747, "nx": 0.81212, "ny": 0.5835, "demi": 6.351}, {"cle": "marceau", "version": 1, "x": -71.275, "y": 1086.723, "nx": 0.81212, "ny": 0.5835, "demi": 4.401}, {"cle": "paulino", "version": 2, "x": -77.461, "y": 1095.332, "nx": 0.81212, "ny": 0.5835, "demi": 4.201, "metier": "boulangerie"}],
 } };

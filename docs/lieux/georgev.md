@@ -11,7 +11,7 @@ Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), p
 - **Portes**, luminance de la copie sur le vrai mur : `etoile` vu d'ici 1,016 → 1,018 ; `elysees`, laissé propre, 0,976 → 0,979.
 - **En marche** : variation d'une image à l'autre, après sur avant, 0,94 au soleil et 0,92 à l'ombre.
 - **Où regarder** : avenue des Champs-Élysées, au soleil, les bandeaux d'étage et la façade grise au-dessus d'« Appel Store » ; à l'ombre, autour de « Sandra ». Les platanes cachent une bonne part des étages : l'effet est discret.
-- **Limites** : environ 20 m de pied de mur entre deux vitrines restent sans éclaboussure (B1683). Temps d'image non mesuré, décision du propriétaire (1er janv.). Rien vérifié sur iPhone.
+- **Limites** : environ 20 m de pied de mur entre deux vitrines restent sans éclaboussure, comme à `opera` (B1683). Temps d'image non mesuré, décision du propriétaire (1er janv.). Rien vérifié sur iPhone.
 
 ## Mesuré au 27 déc. (`node test/lieu.mjs georgev`, paquet v1)
 - 1 490 796 octets sur 2 097 152 (71 %) ; 1 111 266 téléchargés sur 1 600 000.
