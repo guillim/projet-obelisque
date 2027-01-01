@@ -6,14 +6,16 @@
 celle qui échoue essaie les autres garnitures de son métier (`variante`), et si aucune ne tient, elle est laissée de côté avec sa raison (`ecartee`, `devantures.json`) et la rue est recoupée d'où elle est
 partie ; puis les murs des voisins, une seule fois, et les raccords de ces voisins ; 4. la vue de loin : `pres_coupe.autos` et la photo de chaque pièce ; 5. les essais encore, `t758` et `t666` avec eux ; 6. le compte. Aucune borne n'est écrite ici : seuls les essais jugent.
 Une boutique déjà livrée ou faite à la main ne change jamais : si un essai la refuse, l'outil s'arrête et le dit."""
-import collections, glob, hashlib, json, math, os, re, subprocess, tempfile, time
+import collections, concurrent.futures, glob, hashlib, json, math, os, re, subprocess, sys, tempfile, time
 
 import annexe as AN
 import fiches
 import pres_auto as PA
 
 CLIENT = os.path.join(PA.ICI, '..', '..', '..', 'client')
-ESSAIS, ENSEMBLE = ('t743', 't995', 'b1108'), ('t758', 't666')
+ESSAIS, ENSEMBLE = ('t743', 't995', 'b1108'), ('t758', 't666', 't1028')
+LIEU = ('t715-murs', 't715-vignon', 't282', 't556', 't854', 't666')               # T1350 : ceux qui jugent les lieux, sans nommer de boutique
+DELAI = re.compile(r'(Test|Hook) timed out|Timeout calling')
 VARIANTES = 12                                                                    # au-delà, les garnitures reviennent (`Plan`, T1230b)
 # Ce que l'essai mesurait, en clair ; le premier motif trouvé dans l'argument de son `expect` donne la raison.
 RAISONS = [('A.lus', 'sommets lus'), ('A.pire', 'clarté'), ('g.attributes.color.array', 'étoile de soleil'), ('tri', 'triangles'), ('copies', 'garniture en double'), ('pieces', 'garniture'), ('gris', 'mur'), ('reste', 'mur'), ('hauts', 'coupe trop haute')]
@@ -21,22 +23,53 @@ RAISONS = [('A.lus', 'sommets lus'), ('A.pire', 'clarté'), ('g.attributes.color
 
 # ---------------------------------------------------------------- les essais du jeu
 def lancer(fichiers, filtre=None):
-    """Ces essais, par vitest : [(fichier, titre, mesure, message, obtenu)] des refus. S'arrête s'ils ne tournent pas : un essai qui ne part pas ne dit rien de la rue."""
-    with tempfile.TemporaryDirectory() as d:
-        f = os.path.join(d, 'essais.json'); q = subprocess.run(['npx', 'vitest', 'run', *fichiers, *(['-t', filtre] if filtre else []), '--reporter=./test/pose-rapport.mjs'], cwd=CLIENT, env={**os.environ, 'POSE_RAPPORT': f}, capture_output=True, text=True)
-        if not os.path.exists(f): raise SystemExit('essais %s : vitest n\'a rien rendu (`npm ci` dans client/ ?)\n%s' % (' '.join(fichiers), (q.stdout + q.stderr)[-1500:]))
-        r = json.load(open(f, encoding='utf-8'))
+    """Ces essais, par vitest : [(fichier, titre, mesure, message, obtenu)] des refus. S'arrête s'ils ne tournent pas : un essai qui ne part pas ne dit rien de la rue.
+    T1350 : un délai dépassé (machine chargée) n'est pas un refus : les essais se relancent seuls, deux fois au plus."""
+    for tour in (1, 2, 3):
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, 'essais.json'); q = subprocess.run(['npx', 'vitest', 'run', *fichiers, *(['-t', filtre] if filtre else []), '--reporter=./test/pose-rapport.mjs'], cwd=CLIENT, env={**os.environ, 'POSE_RAPPORT': f}, capture_output=True, text=True)
+            if not os.path.exists(f): raise SystemExit('essais %s : vitest n\'a rien rendu (`npm ci` dans client/ ?)\n%s' % (' '.join(fichiers), (q.stdout + q.stderr)[-1500:]))
+            r = json.load(open(f, encoding='utf-8'))
+        if not any(DELAI.search(x) for x in r['arrets'] + [x['message'] for e in r['essais'] for x in e['erreurs']]): break
+        print('essais %s : délai dépassé (passage %d sur 3)' % (' '.join(fichiers), tour), flush=True)
+    else: raise SystemExit('essais %s : délai dépassé trois fois. Ce n\'est pas un refus, rien n\'est écarté : relancer quand la machine est libre' % ' '.join(fichiers))
     if r['arrets']: raise SystemExit('essais %s : arrêtés avant la fin : %s' % (' '.join(fichiers), ' ; '.join(r['arrets'])[:1500]))
     if manque := [x for x in fichiers if not any(e['fichier'].startswith(x) for e in r['essais'])]: raise SystemExit('essais %s : aucun n\'a tourné' % ' '.join(manque))
     return [(e['fichier'], e['titre'], x['mesure'], x['message'], x['obtenu']) for e in r['essais'] if not e['vert'] for x in e['erreurs'] or [{'mesure': '', 'message': 'refusé', 'obtenu': ''}]]
 MURS = ('mur', 'coupe trop haute')
 def pourquoi(mesure): return next((r for m, r in RAISONS if re.search(r'\b' + re.escape(m) + r'\b', mesure)), 'essai')
-def essayer(nom, ensemble=False):
-    """Les refus des essais pour cette rue. `t995` compare les boutiques entre elles : il tourne entier."""
-    return lancer(['t743', 'b1108'], r'%s[ ,]' % nom) + lancer(['t995', *(ENSEMBLE if ensemble else ())])
+def deux(a, b):
+    """T1350 : deux programmes lourds en même temps (jamais plus), leurs refus à la suite."""
+    with concurrent.futures.ThreadPoolExecutor(2) as ex: x, y = ex.submit(a), ex.submit(b); return x.result() + y.result()
+def essayer(nom, ensemble=False, cles=()):
+    """Les refus des essais pour cette rue. `t995` compare les boutiques entre elles : il tourne entier.
+    T1350 : `cles`, les seules boutiques qui viennent de changer de garniture : elles seules repassent (`tamiser` finit toujours par une passe entière)."""
+    if cles: return lancer(['t743', 'b1108'], r'%s,? (%s)\b' % (nom, '|'.join(cles)))
+    return deux(lambda: lancer(['t743', 'b1108'], r'%s[ ,]' % nom), lambda: lancer(['t995', *(ENSEMBLE if ensemble else ())], utiles(nom, ensemble)))
+VERSIONS = {}                                                                     # celles du départ de la rue ; vide : tout compte pour changé
+def utiles(nom, ensemble):
+    """T1350 : le motif `-t` qui laisse de côté ce qu'un changement ici ne peut pas faire changer. Pendant les reprises, `t995` ne sonde les murs cachés (9 s par lieu) que de la rue et des lieux recoupés ;
+    la dernière passe (`ensemble`) les sonde tous. `B1161` de `t758` refait les photos d'`amsterdam` avec l'outil : pour la rue seulement si `amsterdam` est de ceux-là. Un titre qui change : l'essai tourne, sans plus."""
+    ici = changes(nom, VERSIONS); sauf = [] if ensemble else [r'\b(?:%s), aucun mur caché' % '|'.join(n for n in fiches.fiches() if n not in ici)] if len(ici) < len(fiches.fiches()) else []
+    if 'amsterdam' not in ici: sauf.append(r'B1161 ')
+    return '^%s' % ''.join('(?!.*%s)' % s for s in sauf) if sauf else None
+def controle(noms):
+    """T1350 : `test/lieu.mjs` de ces lieux : ses règles non tenues, une ligne chacune."""
+    q = subprocess.run(['node', 'test/lieu.mjs', *noms], cwd=CLIENT, capture_output=True, text=True); refus, lieu = [], ''
+    for ligne in q.stdout.splitlines():
+        if m := re.match(r'(\S+) v\d+ : ', ligne): lieu = m[1]
+        elif ligne.strip().startswith('FAIL'): refus.append('lieu.mjs, %s : %s' % (lieu, ligne.strip()[4:].strip()[:300]))
+    if q.returncode and not refus: raise SystemExit('lieu.mjs %s : arrêté : %s' % (' '.join(noms), (q.stdout + q.stderr)[-1500:]))
+    return refus
+def changes(nom, versions): return [nom] + [n for n, v in fiches.versions().items() if n != nom and n in fiches.fiches() and versions.get(n) != v]
+def autour(nom, versions):
+    """T1350 : les essais qui jugent le lieu et ses voisins recoupés sans nommer de boutique : un refus arrête l'outil, rien à écarter."""
+    return deux(lambda: ['%s, « %s » : %s' % (f.split('.')[0], titre, message.split('\n')[0][:300]) for f, titre, _, message, _ in lancer(LIEU)], lambda: controle(changes(nom, versions)))
+def arreter(nom, quoi, refus):
+    if refus: raise SystemExit('%s : %s, aucune boutique n\'y est nommée, rien n\'est écarté :\n  %s' % (nom, quoi, '\n  '.join(refus)))
 def raccords(nom, versions):
     """Les refus des essais de raccord et de porte qui lisent la rue, ou un lieu que la pose a changé : une vue lointaine taillée n'a plus les sommets du paquet qu'elle représente (T1300)."""
-    changes = [nom] + [n for n, v in fiches.versions().items() if n in fiches.fiches() and versions.get(n) != v]; motif = re.compile(r"['\"](%s)['\"]" % '|'.join(changes))
+    motif = re.compile(r"['\"](%s)['\"]" % '|'.join(changes(nom, versions)))
     l = [os.path.basename(f) for q in ('*raccord*', '*porte*') for f in glob.glob(os.path.join(CLIENT, 'test', q + '.test.mjs')) if motif.search(open(f, encoding='utf-8').read())]
     return ['%s, « %s » : %s' % (f.split('-')[0], titre, message.split('\n')[0]) for f, titre, _, message, _ in lancer(sorted(set(l)))] if l else []
 def accorder(nom, l, loin, versions):
@@ -76,14 +109,16 @@ def octets(nom, p):
 def tamiser(nom, neuves, murs=True):
     """Passe les boutiques aux essais, change la garniture de celles qui échouent, et écarte celles qu'aucune ne sauve. Rend les écartées. `murs=False` : les voisins ne sont pas encore coupés, leurs murs ne comptent pas."""
     import pres_paquets as PP
-    lire = lambda: [p for p in fiches.fiches()[nom]['paquet']['pres'] if p.get('auto')]; vues = PA.releve(nom); debut = {p['cle']: p['variante'] for p in lire()}; vus, dehors, rates = {}, {}, {}; suivante = lambda c: next((v for k in range(1, VARIANTES) if (v := (debut[c] + k) % VARIANTES) not in vus[c]), None)
+    lire = lambda: [p for p in fiches.fiches()[nom]['paquet']['pres'] if p.get('auto')]; vues = PA.releve(nom); debut = {p['cle']: p['variante'] for p in lire()}; vus, dehors, rates, seules = {}, {}, {}, []; suivante = lambda c: next((v for k in range(1, VARIANTES) if (v := (debut[c] + k) % VARIANTES) not in vus[c]), None)
     while True:
-        l = lire(); fautes, seuls = lire_refus(nom, [r for r in essayer(nom) if murs or pourquoi(r[2]) not in MURS], [p['cle'] for p in l])
+        l = lire(); fautes, seuls = lire_refus(nom, [r for r in (essayer(nom, cles=seules) if seules else essayer(nom)) if murs or pourquoi(r[2]) not in MURS], [p['cle'] for p in l])
         for p in l:
             if p['cle'] in neuves and PA.ETOILES.get(p['cle']): fautes.setdefault(p['cle'], ('étoile de soleil', 'aucune place à 24 cm près n\'éteint %s' % ', '.join(PA.ETOILES[p['cle']]), True))
         if seuls: raise SystemExit('%s : un essai échoue sans nommer une boutique de la rue, rien n\'est écarté : %s' % (nom, ' ; '.join(seuls)))
         if livrees := {c: q[1] for c, q in fautes.items() if c not in neuves}: raise SystemExit('%s : des boutiques déjà livrées échouent, l\'outil n\'y touche pas : %s' % (nom, livrees))
-        if not fautes: return dehors
+        if not fautes:
+            if not seules: return dehors
+            seules = []; continue
         change = {}
         for c, (raison, detail, garniture) in fautes.items():
             p = next(q for q in l if q['cle'] == c); soeurs = maison(l, vues, p); faites = vus.setdefault(c, {}); faites[p['variante']] = (raison, detail); rates.setdefault(c, {})[octets(nom, p)] = (raison, detail)
@@ -105,8 +140,8 @@ def tamiser(nom, neuves, murs=True):
                     if (v := suivante(c)) is None: break
                     p['variante'] = v; PP.paquet(nom, p, None, m)
                 PA.FAITS[nom, c] = PA.signature(nom, p)
-            except PA.Refus as e: vus.setdefault(p['cle'], {})[p['variante']] = ('garniture', str(e)); PA.ETOILES[p['cle']] = ['une garniture que la sonde refuse']      # bâtie avec l'ancienne : elle repasse au tour suivant
-        PA.inscrire(nom, f, open(f, encoding='utf-8').read(), l); fiches.generer(); fiches.empreinte(nom, fiches.fiches()[nom])
+            except (PA.Refus, Exception) as e: vus.setdefault(p['cle'], {})[p['variante']] = ('garniture' if isinstance(e, PA.Refus) else 'panne', PA.panne(e)); PA.ETOILES[p['cle']] = ['une garniture que la sonde refuse']      # bâtie avec l'ancienne : elle repasse au tour suivant
+        PA.inscrire(nom, f, open(f, encoding='utf-8').read(), l); fiches.generer(); fiches.empreinte(nom, fiches.fiches()[nom]); seules = sorted(c for c in change if any(p['cle'] == c for p in l))
 
 
 # ---------------------------------------------------------------- d'où la rue est partie
@@ -162,15 +197,47 @@ def photographier(nom):
     fiches.generer(); fiches.empreinte(nom, fiches.fiches()[nom]); return pourquoi
 
 
+# ---------------------------------------------------------------- le tri préalable (T1350)
+AVANT_POSE = 3                                                                    # boutiques d'essai d'une rue neuve
+def a_blanc(nom):
+    """Quelques minutes avant la pose : ce qui refuserait le lieu entier quelles que soient ses boutiques (T1331 : la mesure du poids des photos, `t758`). Les essais du lieu tel qu'il est ; pour une rue sans photos, trois boutiques,
+    la coupe et les photos, puis `t758`. Les fichiers sont remis ensuite. Dans un programme à part (`--essai`) : il n'en reste rien dans celui qui pose."""
+    # lancé seul sur une rue neuve : le relevé d'abord, que `--rue` a déjà fait
+    if not os.path.exists(PA.fichier(nom)) or 'pres_coupe' not in fiches.fiche(nom)['paquet']: PA.relever(nom)
+    versions = fiches.versions(); VERSIONS.update(versions); arreter(nom, 'le lieu est déjà refusé avant toute pose', autour(nom, versions))
+    if fiches.fiche(nom)['paquet'].get('pres_coupe', {}).get('autos'): return
+    depart = Depart(nom); siens = {f: open(f, 'rb').read() for f in depart.siens if os.path.exists(f)}; la = set(glob.glob(os.path.join(fiches.SORTIE, '*')))
+    try:
+        PA.poser(nom); cles = [p['cle'] for p in fiches.fiches()[nom]['paquet']['pres'] if p.get('auto')]
+        if not cles: return
+        for c in cles[AVANT_POSE:]: PA.retirer(nom, c)
+        depart.rendre(); nommer(nom); PA.batir(nom, set(), voisins=False); tenir(nom); flou = photographier(nom)
+        _, seuls = lire_refus(nom, lancer(['t758', 't666'], utiles(nom, False)), cles); arreter(nom, 'le lieu entier serait refusé', seuls + autour(nom, versions))
+        if flou: print('tri préalable : vue de loin impossible avec %d boutiques : %s' % (len(cles[:AVANT_POSE]), flou))
+    finally:
+        depart.rendre()
+        for f in set(glob.glob(os.path.join(fiches.SORTIE, '*'))) - la: os.remove(f)
+        for f, b in siens.items(): fiches.ecrire(f, b)
+def trier_avant(nom):
+    if subprocess.run([sys.executable, os.path.join(PA.ICI, 'pres_auto.py'), nom, '--essai']).returncode: raise SystemExit('%s : refusé au tri préalable, rien n\'est posé (cause ci-dessus)' % nom)
+
+
 # ---------------------------------------------------------------- la rue
+def chronometrer(nom):
+    import pres_paquets as PP, pres_temps as T, simple_pres
+    ici = sys.modules[__name__]
+    for module, f, etape in ((ici, 'trier_avant', 'tri préalable'), (ici, 'essayer', 'essais des boutiques'), (ici, 'autour', 'essais du lieu et lieu.mjs'), (ici, 'raccords', 'essais de raccord et de porte'), (PA, 'poser', 'pose dans la fiche'), (PA, 'metiers', 'métiers'), (PP, 'paquet', 'boutiques'), (PP, 'construire', lambda n, *a: 'coupe du lieu' if n == nom else 'coupe des voisins'), (PA, 'ouvrir_lieu', 'coupe des voisins'),
+                             (PA, 'intrus', 'murs qui traversent'), (PA, 'retraits', 'cloisons'), (simple_pres, 'peindre', 'photos'), (Depart, 'rendre', 'retour au départ')): T.mesurer(module, f, etape)
 def rue(nom, refusees):
     """La rue entière. `refusees` {clé: pourquoi} : celles que le tri n'a pas retenues."""
-    debut = time.time(); autos = lambda: {p['cle'] for p in fiches.fiches()[nom]['paquet'].get('pres', []) if p.get('auto')}; depart, avant = Depart(nom), mesures(nom); versions = fiches.versions()
+    chronometrer(nom); debut = time.time(); autos = lambda: {p['cle'] for p in fiches.fiches()[nom]['paquet'].get('pres', []) if p.get('auto')}; depart, avant = Depart(nom), mesures(nom); versions = fiches.versions()
     livrees = {p['cle'] for p in fiches.fiches()[nom]['paquet'].get('pres', []) if p.get('auto') and os.path.exists(PA.paquet_de(nom, p))}; poids = {}; etape = lambda t: print('--- %s (%.0f s)' % (t, time.time() - debut), flush=True)
+    trier_avant(nom); tamise = False; VERSIONS.update(versions)
     while True:
         PA.poser(nom); voulues = autos()
         if not voulues: raise SystemExit('%s : aucune boutique possible' % nom)
-        etape('%d boutiques à bâtir' % len(voulues)); depart.rendre(); nommer(nom); PA.batir(nom, livrees, voisins=False); tenir(nom); etape('essais'); tamiser(nom, voulues - livrees, murs=False)
+        etape('%d boutiques à bâtir' % len(voulues)); depart.rendre(); nommer(nom); PA.batir(nom, livrees, voisins=False); tenir(nom)
+        if not tamise: etape('essais'); tamiser(nom, voulues - livrees, murs=False); tamise = True      # T1350 : à la reprise, les mêmes paquets ; la passe « murs compris » les rejuge tous
         if autos() != voulues: etape('%d écartées : la rue est recoupée d\'où elle est partie' % len(voulues - autos())); continue
         etape('murs des voisins'); vues = {c: v for c, v in PA.releve(nom).items() if c in voulues - livrees}; loin = PA.intrus(nom, vues, loin=True); l = [p for p in fiches.fiches()[nom]['paquet']['pres'] if p.get('auto')]; reste = PA.intrus(nom, PA.degager(nom, l, sien=False))
         if set(reste) & livrees: raise SystemExit('un mur caché traverse encore : %s' % reste)
@@ -180,9 +247,11 @@ def rue(nom, refusees):
         if not reste and accorder(nom, l, loin, versions): pass
         elif not reste: etape('essais, murs compris'); tamiser(nom, voulues - livrees)
         if autos() != voulues: etape('%d écartées : la rue est recoupée d\'où elle est partie' % len(voulues - autos())); continue
+        etape('essais du lieu'); arreter(nom, 'le lieu est refusé', autour(nom, versions))
         etape('vue de loin'); flou = photographier(nom); etape('essais, vue de loin comprise'); fautes, seuls = lire_refus(nom, essayer(nom, True), sorted(voulues)); seuls += raccords(nom, versions)
-        if seuls or set(fautes) & livrees: raise SystemExit('%s : essais refusés, à lire : %s' % (nom, ' ; '.join(seuls + ['%s : %s' % (c, q[1]) for c, q in fautes.items()])))
-        if not fautes: break
+        arreter(nom, 'essais refusés, à lire', seuls)
+        if set(fautes) & livrees: raise SystemExit('%s : des boutiques déjà livrées échouent, l\'outil n\'y touche pas : %s' % (nom, ' ; '.join('%s : %s' % (c, q[1]) for c, q in fautes.items())))
+        if not fautes: arreter(nom, 'le lieu est refusé avec ses photos', autour(nom, versions)); break
         for p in [p for p in fiches.fiches()[nom]['paquet']['pres'] if p['cle'] in fautes]: PA.ecarter(nom, p, *fautes[p['cle']][:2])
         regler(nom, autos=None)
     apres, vues, l = mesures(nom), PA.releve(nom), autos(); raisons = collections.Counter(v['ecartee']['raison'] for v in vues.values() if 'ecartee' in v); tri = collections.Counter(re.split(r' [:(]', q)[0] for c, q in refusees.items() if 'ecartee' not in vues.get(c, {}) and c not in l)
