@@ -2,6 +2,18 @@
 
 Relevé et cotes : `docs/details-batignolles.md`. Commerces : `commerces.md`. Premier des six morceaux de Clichy à l'Étoile (axe : 2,56 km) ; les suivants : métro Rome – Villiers, boulevard de Courcelles en trois, avenue de Wagram.
 
+## T1343, la saleté des façades (1er janv., v5)
+
+Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete` ; `pied_nu` pour le mur entre les vitrines.
+- **Paquet** : 1 814 412 → 1 830 316 octets ; il reste 266 836 octets. Sale contre propre, même outil : 41 438 triangles, 36 maillages, 22 textures, 19 matériaux des deux côtés.
+- **Mobilier** : 585 solides, bornes, feux et arbres identiques à la version en ligne, pièce par pièce.
+- **Pied de mur** : 257 triangles de mur au sol, tous éclaboussés.
+- **Portes**, clarté de la copie sur celle du vrai mur : `clichy` et `villiers` vus d'ici 1,00 ; `batignolles` vu de `clichy` 1,02 (son atlas est un autre dessin), de `villiers` 1,00.
+- **Photos des boutiques** : 13,4 texels/m au lieu de 12,7, rangées autrement dans la même image ; enseignes identiques.
+- **Où regarder** : trottoir de gauche en venant de la place de Clichy, au-dessus de « Pressing Sekenet » et de « Légende Fruits » ; à droite, au-dessus d'« Olivier Pancer » et « À la Bourse d'Or ».
+- **Scintillement** en marche avant, sale / propre : 1,00 des deux côtés.
+- Temps d'image non mesuré, décision du propriétaire (1er janv.).
+
 ## T880 (29 déc. 2026) : dessin et raccord à `clichy` (paquet v1)
 - **Constructeur `batignolles`** (`tools/lieux/commun/batignolles.py`, sous-classe du brouillon, de ce seul lieu). `style.terre_plein` { `piste` (axe), `demi`, `terre` [[x0, x1, y0, y1]], `jardins` { `genre` : `massif`, `grille`, `terrain`, `cadre` }, `wallace`, `sanisettes`, `domes` [[x, y, z, rayon]], `garees` [x à gauche, x à droite, y de fin] }. `volumes` de genre `temple` { `nef` [x, y0, y1, fond], `gouttiere`, `tour` [x, y, demi-côté, haut, flèche], `annexes` }.
 - **Sol** : la feuille a un pixel de 14 × 38 cm ; ce qui doit être net (rives de la piste, pieds ronds, traits du terrain) est posé en volumes de 1 cm au-dessus. Bruit de l'enrobé en 16 paliers : un bruit par pixel coûtait 200 Ko.

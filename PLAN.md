@@ -27,6 +27,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
 | T1301–T1331 | Intérieurs automatiques : restent `fayette`, `peletier` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. Faites et à faire : table « Rues à poser » de `devantures-hd.md` |
+| T1343 | Saleté de `clichy` à `monceau` | review | | Fiches |
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
 | T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |
 | T1251 | Bd de Courcelles, Villiers – parc Monceau | review | | `docs/lieux/monceau.md` |
@@ -300,7 +301,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1704 | Arc : la voile ne traverse plus arbres et murs près du sol. |
 | B1705 | Le dôme du ciel suit la caméra : il cache tout au-delà de 585 m à l'ouest de l'Arc. |
 | B1706 | `ab-zones.mjs` cale à `champs` avant `etoile`. |
-| B1675 | (T1270) Encore propres à côté d'un voisin sali : `poissonniere`, `clichy`, `madeleine`, `malesherbes` (code à lui : `PROGRESS.md`, T1340) | todo |
+| B1675 | (T1270) Encore propres à côté d'un voisin sali : `poissonniere`, `madeleine`, `malesherbes` (`PROGRESS.md`, T1340) | todo |
 | B1707 | Arc : au pied, un client modifié peut encore se dire protégé (`ar` 1). |
 | B1708 | (T1291) Porte `opera`/`garnier` : les mêmes immeubles ont une autre façade dans chaque paquet (colonnes d'atlas) |
 | B1709 | (T1286) `calin`, `t5`, `ami.mjs` visent aussi des rangs de personnages : à vérifier. |
@@ -316,7 +317,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1732 | (T1312) `havre` : 2,5 Ko libres ; le serrer sans perte (`annexe.serrer`) en rend 54 |
 | B1733 | (T1312) Murs lisant l'image du lieu et non celle de l'annexe : rebâtir `madeleine-malesherbes-v6`, `mathurins-augustin-v3`, `vignon-madeleine-v3` | todo |
 | B1735 | (T1340) `augustin` : 132 triangles de pied de mur entre vitrines encore nets, au prochain bâti | todo |
-| B1736 | (T1340) Vues d'`amsterdam` chez `havre` et `clichy` : pied de mur encore clair, au prochain bâti | todo |
+| B1736 | (T1340) Vue d'`amsterdam` chez `havre` : pied de mur clair, au prochain bâti | todo |
 | B1737 | (T1340) Rue d'Amsterdam, `havre` pas chargé : sa vue lointaine a des façades trouées (déjà en ligne) | todo |
 | B1738 | (T1340) Saleté de `malesherbes` : bornes que le rebâti ôte, premiers rangs de 2,1 et 3,1 m ; prendre v18 ou plus | todo |
 | B1718 | (T1305, T1306) Pièce sans rapport avec l'enseigne : 4 tables du monde de `villiers`, `libellule`, `enigmes` (`maubeuge3`), `Compote` (`malesherbes`), 4 tables de `maubeuge2` (B1725), « Kaplan Retouches » (`monceau`, B1727). Avec B1686. |

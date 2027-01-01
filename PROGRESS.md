@@ -12851,6 +12851,18 @@ Demande : « quand on tourne, les roues avant tournent aussi. J'ai pas l'impress
 - **Essais** : trois nouveaux dans `ecran-charge.test.mjs`. Rouges avec : fenêtre remise, `transform` remis, départ commun retiré, fondus qui se recouvrent, opacité de repos retirée ; tout le fichier est rouge sur l'ancienne page, qui n'a plus la même structure.
 - **Coût** : page 5 278 828 → 5 278 725 octets (-103) ; couches dessinées 16 → 27, surface des phrases cinq fois moindre. Temps par image non mesuré. **Pas vérifié** : iPhone, WebKit, tests de rendu, vitest entier.
 
+## T1343 : la saleté des façades à `clichy`, `batignolles`, `villiers` et `monceau` (1er janvier)
+
+Résultat, chiffres et endroits à regarder : sections T1343 des fiches des quatre lieux. Ici, ce qui a été appris. Aucun code nouveau : `style.salete` et `pied_nu` dans les fiches, et un rebâti.
+
+- **Témoin propre** : aucun des quatre rebâtis n'ôte ni ne déplace de borne, de feu ou de meuble ; ni `passages_tenus` ni `solidesVoisins` à ajouter.
+- **Lire un paquet pendant `--tours`** : entre l'assemblage et le retrait des photos, `batignolles` montre 557 triangles de trop. Ne comparer qu'après la fin du bâti.
+- **`clichy` et `batignolles` n'ont pas le même atlas** : 109 triangles communs sur 604 lisent un autre point (sol, et pièces unies qui lisent un seul point de mur nu) ; c'était déjà ainsi, et l'écart de clarté est de 2 %.
+- **Essais** : égalité stricte de l'atlas d'`amsterdam` et de `clichy` remise (`t664-raccord`) ; les murs copiés lisent le point exact du vrai, sans décalage (`t666-raccord`) ; `lieu-raccord-avant` a `malesherbes` pour témoin propre ; quatre portes et quatre lieux de plus dans `t1270-salete`.
+- `vitest --disable-console-intercept <fichier>` prend le fichier pour la valeur de l'option et lance toute la série : écrire `--disableConsoleIntercept=true`.
+- Temps d'image non mesuré, décision du propriétaire (1er janv.).
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone, la nuit.
+
 ## T1340 : la saleté des façades à `amsterdam` et `pepiniere` (1er janvier)
 
 Résultat, chiffres et endroits à regarder : sections T1340 des fiches des deux lieux. Ici, ce qui a été appris. (Premiers commits nommés T1323, numéro pris entre-temps.)
