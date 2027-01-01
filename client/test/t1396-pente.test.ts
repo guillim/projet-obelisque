@@ -82,4 +82,9 @@ describe('T1396 : les lieux', () => {
           pire = Math.max(pire, Math.abs(denivele((q[a] + q[b]) / 2, -(q[a + 2] + q[b + 2]) / 2) - (denivele(q[a], -q[a + 2]) + denivele(q[b], -q[b + 2])) / 2)); } }
       expect(pire, nom).toBeLessThan(0.03); }
   });
+  test('la peinture au sol n’est jamais empilée (Wagram : la même ligne des centaines de fois, 34 760 m²)', async () => {
+    for (const nom of ['wagram', 'ternes', 'courcelles', 'monceau', 'villiers', 'batignolles', 'clichy', 'amsterdam']) { let aire = 0;
+      for (const m of (await paquetLu(nom)).mailles) if (m.nom.includes('peinture')) { const q = m.att.position.a; for (let t = 0; t < m.idx.length; t += 3) { const [a, b, c] = [m.idx[t] * 3, m.idx[t + 1] * 3, m.idx[t + 2] * 3]; aire += Math.abs((q[b] - q[a]) * (q[c + 2] - q[a + 2]) - (q[b + 2] - q[a + 2]) * (q[c] - q[a])) / 2; } }
+      expect(aire, nom).toBeLessThan(2500); }
+  });
 });
