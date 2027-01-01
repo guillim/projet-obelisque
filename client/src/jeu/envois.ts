@@ -1,7 +1,7 @@
 // Les temps qui partent au leaderboard (T706), sans DOM ni jeu : en attente sur le téléphone jusqu'à ce que le serveur les confirme (hors ligne,
 // serveur endormi), tableau reçu qui remplace celui du téléphone, pseudo réservé et son code. Le jeu n'attend jamais.
 import { cleanName } from '@shared/names';
-import { entrerait, EPREUVE_PIGEON, EPREUVE_SAUT, IDS, lignes, rang, RECENTES, rangerTout, tableau, type EpreuveRec, type Tableau } from '@shared/records';
+import { cleNom, entrerait, EPREUVE_PIGEON, EPREUVE_SAUT, IDS, lignes, rang, RECENTES, rangerTout, tableau, type EpreuveRec, type Tableau } from '@shared/records';
 
 export interface Memoire { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
 export interface Monde {
@@ -23,6 +23,10 @@ export interface Monde {
 interface Attente { s: number; tr: string; v: string }
 const VIDE: [string, number][] = [];
 const PSEUDO = 'obelisque.name', CLE = 'obelisque.cle', CODE = 'obelisque.code', FILE = 'obelisque.envois', TABLEAU = 'obelisque.leaderboard';
+/** Un code collé (espaces, retour à la ligne, minuscules, tiret d'une autre forme ou absent) tel que le serveur le donne : ABCD-EFGH. */
+export function lireCode(s: string): string {
+  const c = s.normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g, ''); return c.length === 8 ? `${c.slice(0, 4)}-${c.slice(4)}` : c;
+}
 export const RETOUR_MS = 30_000, RETOUR_MAX_MS = 300_000;
 
 export function creerEnvois(m: Monde) {
@@ -42,6 +46,15 @@ export function creerEnvois(m: Monde) {
   const file: Partial<Record<EpreuveRec, Attente>> = (lire(FILE) as Partial<Record<EpreuveRec, Attente>> | null) ?? {};
   const garder = () => ecrire(FILE, JSON.stringify(file));
   const pseudo = (): string | null => cleanName(texte(PSEUDO));
+
+  // T1410 : un code par pseudo réservé (`tous`, rangé par `cleNom` comme au serveur). `n` et `code`, seuls avant, restent le dernier reçu.
+  const codes = (): Record<string, unknown> => {
+    const g = lire(CODE) as { n?: unknown; code?: unknown; tous?: Record<string, unknown> } | null;
+    return { ...g?.tous, ...(typeof g?.n === 'string' && { [cleNom(g.n)]: g.code }) };
+  };
+  const code = (nom: string): string | null => { const c = codes()[cleNom(nom)]; return typeof c === 'string' && lireCode(c) || null; };
+  const garderCode = (nom: string, c: string) => ecrire(CODE, JSON.stringify({ n: nom, code: c, tous: { ...codes(), [cleNom(nom)]: c } }));
+  let change = (): void => {};
 
   /** La carte ne s'ouvre qu'une fois par question : « Plus tard » tient jusqu'à la prochaine ouverture de la page, le temps reste en attente. */
   let posee: string | null | undefined;
@@ -104,8 +117,7 @@ export function creerEnvois(m: Monde) {
         const a = file[id]; if (!a || (RECENTES.includes(id) && !connues.has(id))) continue;
         if (!entre(id, a.s)) { delete file[id]; garder(); continue; }
         const nom = pseudo(); if (!nom) break;
-        const garde = lire(CODE) as { n?: string } | null;
-        const r = await appeler('/leaderboard', { e: id, n: nom, s: a.s, k: cle(), tr: a.tr, v: a.v, ...(garde?.n !== nom && { sc: 1 }) });
+        const r = await appeler('/leaderboard', { e: id, n: nom, s: a.s, k: cle(), tr: a.tr, v: a.v, ...(!code(nom) && { sc: 1 }) });
         if (r.status === 409) { demander(nom); break; }
         // refusé pour de bon : il ne repartira pas, et le joueur le sait
         if (r.status === 422) { if (file[id] === a) { delete file[id]; garder(); m.refuse(); } continue; }
@@ -115,7 +127,7 @@ export function creerEnvois(m: Monde) {
         const rep = (await r.json()) as { l?: unknown; ev?: unknown; code?: string };
         annonce(rep.ev); recevoir(rep.l); delai = RETOUR_MS;
         if (file[id] === a) { delete file[id]; garder(); }
-        if (rep.code) { ecrire(CODE, JSON.stringify({ n: nom, code: rep.code })); m.reserve(nom, rep.code); }
+        if (rep.code) { garderCode(nom, rep.code); change(); m.reserve(nom, rep.code); }
       }
     } catch { plusTard = true; }
     if (plusTard) revenir();
@@ -125,6 +137,12 @@ export function creerEnvois(m: Monde) {
 
   return {
     ouvrir, envoyer, recevoir, cle, pseudo,
+    /** Le code de ce pseudo gardé sur ce téléphone, ou null. C'est un secret du joueur : il ne part que vers `/pseudo`. */
+    code,
+    /** Un serveur tient-il un tableau pour cette page ? (ni artefact, ni fichier local) */
+    possible: m.api !== null,
+    /** `f` est appelé quand le pseudo ou son code vient de changer. */
+    surChangement(f: () => void): void { change = f; },
     /** Les trois meilleurs du tableau (vide tant qu'on n'en sait rien) ; la même liste tant que le tableau n'est pas remplacé. */
     meilleurs(id: EpreuveRec): [string, number][] { return recu ? T[id] : VIDE; },
     /** Le serveur a répondu pendant cette visite : un tableau vide veut alors dire « personne ». Celui gardé d'une autre visite peut être
@@ -147,16 +165,17 @@ export function creerEnvois(m: Monde) {
       return !!a && rang(id, s) < rang(id, a.t);
     },
     /** Le pseudo choisi sur la carte : les temps en attente partent sous ce nom. */
-    nommer(nom: string): void { posee = undefined; ecrire(PSEUDO, nom); void envoyer(); },
+    nommer(nom: string): void { posee = undefined; ecrire(PSEUDO, nom); change(); void envoyer(); },
     /** Reprendre un pseudo réservé avec son code ; « essais » : trop d'essais ; « panne » : pas de réponse. */
-    async reprendre(nom: string, code: string): Promise<'ok' | 'code' | 'essais' | 'panne'> {
+    async reprendre(nom: string, tape: string): Promise<'ok' | 'code' | 'essais' | 'panne'> {
       if (!m.api) return 'panne';
+      const code = lireCode(tape);
       try {
         const r = await appeler('/pseudo', { n: nom, code, k: cle() });
         if (r.status === 403) return 'code';
         if (r.status === 429) return 'essais';
         if (!r.ok) return 'panne';
-        posee = undefined; ecrire(PSEUDO, nom); ecrire(CODE, JSON.stringify({ n: nom, code: code.toUpperCase() })); void envoyer();
+        posee = undefined; ecrire(PSEUDO, nom); garderCode(nom, code); change(); void envoyer();
         return 'ok';
       } catch { return 'panne'; }
     },

@@ -8,7 +8,10 @@ jamais modifié d'ici : son atlas et ses boutiques ne bougent pas.
     cuisine=(motif, {teintes}), salon=(motif, {teintes})      les deux pans peints du mur du fond, pris dans `MOTIFS`
     menus=[(fond, encre, titre, [(dessin, 'NOM'), …]), …]     trois panneaux ou quatre, de gauche à droite ; `dessin` : une fonction de `PLATS`
     borne=(fond, encre, titre, [dessins]), affiche=(fond, bande, dessin, titre)
-    bas='lames', comptoir='lames', chaises=(…), tabouret='…', lampe='…')      matières et pièces ; `bas` : des murs de côté"""
+    bas='lames', comptoir='lames', chaises=(…), tabouret='…', lampe='…')      matières et pièces ; `bas` : des murs de côté
+  Facultatif (T1391) : `pieces={nom: dessin}`, des pièces à la chaîne, à la place de celles d'ici ou en plus ; `caisson`, `paroi` : matières du caisson des menus et du mur
+  derrière les bornes ; `tablette` : la pièce posée sur la tablette de vitrine ; `'mural'`, pour `bas`, `comptoir`, `paroi` : le mur peint du salon, prolongé ; `bord` : où
+  commence la bande répétée au bord du salon, hors de l'ombre de la hotte voisine. Un pan peint peut être une fonction au lieu d'un nom de `MOTIFS`."""
 import math, random
 
 import numpy as np
@@ -167,7 +170,10 @@ COMMUNES = {'borne-a': borne('a'), 'borne-b': borne('b'), 'banquette': banquette
 
 
 # ---------------------------------------------------------------- la salle
-def salle(A, comptoir, zones, plan=None, bas='lames', facade='lames', prof=PROF, haut=HAUT):
+def mural(A, P, a, b, z0, z1, n, k=1.0):
+    """Le matériau `'mural'` : le bas du pan du salon (sous son motif : 1,2 m), tendu de `a` à `b`. `P(s, z)` : le point. La lumière est peinte : rien à couper."""
+    while b - a > 1e-3: e = min(b, a + PAN); A.face([P(a, z0), P(e, z0), P(e, z1), P(a, z1)], ('fond', (PAN / MUR, (z0 - SOL) / (HAUT - SOL), (PAN + e - a) / MUR, (z1 - SOL) / (HAUT - SOL))), n, k=k); a = e
+def salle(A, comptoir, zones, plan=None, bas='lames', facade='lames', prof=PROF, haut=HAUT, caisson='chene', bord=0.0):
     """`comptoir`, `plan` : (s0, s1) ou None. `zones` : le mur du fond, [(s0, s1, 'cuisine' | 'salon' | matière)], sans trou."""
     s0, s1 = 0.06, A.L - 0.06; h = SOL + 1.2; R = random.Random(23)
     if haut > HAUT + 1e-9: raise SystemExit('%s : plafond à %.2f m, le mur peint finit à %.2f' % (A.cle, haut, HAUT))
@@ -178,15 +184,17 @@ def salle(A, comptoir, zones, plan=None, bas='lames', facade='lames', prof=PROF,
             while s < s1 - 1e-6: f = min(s1, s + 3.5); x = (r % 2) * e + 0.5 * R.randint(0, 1); A.face([(s, b, SOL), (f, b, SOL), (f, a, SOL), (s, a, SOL)], 'carreau', (0, 0, 1), u=[x, x + f - s, x + f - s, x]); s = f
         A.part = 'piece'; A.plat(s0, s1, -prof, -0.07, haut, 'c-blanc', False, 1.0); A.pan(s0, s1, 2.62, haut, -0.08, 'c-blanc', 1.5, dos=True)
         for x, g in ((s0, 1), (s1, -1)):
-            A.joue(x, -prof, -0.07, h, haut, 'c-fond', g, 0.75); A.joue(x, -prof, -0.07, SOL, h, bas, g, 1.0); b = x + g * 0.02
+            A.joue(x, -prof, -0.07, h, haut, 'c-fond', g, 0.75); b = x + g * 0.02
+            mural(A, lambda s, z: (x, s, z), -prof, -0.07, SOL, h, (g, 0, 0)) if bas == 'mural' else A.joue(x, -prof, -0.07, SOL, h, bas, g, 1.0)
             A.face([(b, -prof, h - 0.03), (b, -0.07, h - 0.03), (b, -0.07, h + 0.01), (b, -prof, h + 0.01)], 'chene', (g, 0, 0)); A.plat(min(x, b), max(x, b), -prof, -0.07, h + 0.01, 'chene')
         y = (haut - SOL) / (HAUT - SOL)
         for a, b, quoi in zones:
             a, b = max(a, s0), min(b, s1)
-            if quoi not in ('cuisine', 'salon'): A.pan(a, b, SOL, haut, -prof, quoi, 0.9); continue
+            if quoi not in ('cuisine', 'salon', 'mural'): A.pan(a, b, SOL, haut, -prof, quoi, 0.9); continue
             m0 = 0.0 if quoi == 'cuisine' else PAN; l = b - a; m = max(0.0, (PAN - l) / 2); c = [(m, PAN - m)]          # un pan plus étroit que son dessin en garde le milieu
-            if quoi == 'salon':                                                       # plus large : un seul dessin, au milieu, et de part et d'autre les lames du bord, deux par deux
-                r = max(0.0, (l - PAN) / 2); k, q = divmod(r, 2 * LAME); bord = [(0.0, 2 * LAME)] * int(k); q = [(2 * LAME - q, 2 * LAME)] if q > 1e-3 else []; c = q + bord + c + [(PAN - y, PAN - x) for x, y in bord + q]
+            if quoi == 'mural': n = max(1, round(l / (2 * LAME))); c = [(bord, bord + 2 * LAME)] * n       # le bord du salon, sans son motif
+            elif quoi == 'salon':                                                     # plus large : un seul dessin, au milieu, et de part et d'autre les lames du bord, deux par deux
+                r = max(0.0, (l - PAN) / 2); k, q = divmod(r, 2 * LAME); f = bord + 2 * LAME; B = [(bord, f)] * int(k); q = [(f - q, f)] if q > 1e-3 else []; c = q + B + c + [(PAN - y, PAN - x) for x, y in B + q]
             else:                                                                     # la cuisine repart en miroir
                 while (r := l - sum(abs(y - x) for x, y in c)) > 1e-3: c.append((PAN, max(0.0, PAN - r)) if len(c) % 2 else (0.0, min(PAN, r)))
             s, e = a, l / sum(abs(y - x) for x, y in c)
@@ -194,12 +202,12 @@ def salle(A, comptoir, zones, plan=None, bas='lames', facade='lames', prof=PROF,
         for a, b in zip(zones, zones[1:]): x = a[1]; A.bloc(x - 0.03, x + 0.03, -prof, -prof + 0.04, SOL, haut, 'chene', 'fgd')
         n = max(1, round((s1 - s0) / 1.5)); [A.plat(x - 0.45, x + 0.45, d - 0.07, d + 0.07, haut - 0.012, 'lumiere', False, k=2.6) for k in range(n) for x in (s0 + (s1 - s0) * (k + 0.5) / n,) for d in (-0.85, -2.45)]
         if plan: a, b = plan; A.part = 'plan'; A.bloc(a, b, -prof + 0.02, DP, K - 0.05, K, 'inox', 'fagdh'); A.pan(a, b, SOL + 0.1, K - 0.05, DP - 0.03, 'inox', 0.7); A.pan(a, b, SOL, SOL + 0.1, DP - 0.06, 'c-noir'); [A.joue(x, -prof + 0.02, DP - 0.03, SOL, K - 0.05, 'inox', g, 0.7) for x, g in ((a, -1), (b, 1))]
-        if comptoir: devant(A, *comptoir, facade, haut)
-def devant(A, a, b, facade, haut):
+        if comptoir: devant(A, *comptoir, facade, haut, caisson)
+def devant(A, a, b, facade, haut, caisson='chene'):
     """Le comptoir : plinthe noire, façade, filet de lumière sous un dessus clair ; au-dessus, le caisson de bois d'où pendent les menus."""
     A.part = 'comptoir'; z, y = C, SOL + 0.1; A.pan(a, b, SOL, y, D1 - 0.04, 'c-noir'); A.pan(a, b, SOL, z - 0.04, D0, 'inox', 1.2, dos=True); [A.joue(x, D0, D1, SOL, z - 0.04, 'c-fond', g) for x, g in ((a, -1), (b, 1))]
-    A.pan(a, b, y, z - 0.13, D1, facade, 0.9); A.pan(a, b, z - 0.13, z - 0.06, D1 - 0.02, 'c-fond'); A.pan(a, b, z - 0.06, z - 0.04, D1 - 0.01, 'lumiere', k=2.2); A.bloc(a - 0.03, b + 0.03, D0 - 0.02, D1 + 0.05, z - 0.04, z, 'c-marbre', 'fgdhab', 0.8)
-    A.part = 'caisson'; z = ZM + HM + 0.012; A.bloc(a - 0.05, b + 0.05, -2.02, -1.9, z, haut, 'chene', 'fgdb', 0.9); A.pan(a - 0.05, b + 0.05, z + 0.02, z + 0.035, -1.898, 'c-accent', k=1.3)
+    mural(A, lambda s, v: (s, D1, v), a, b, y, z - 0.13, (0, 1, 0)) if facade == 'mural' else A.pan(a, b, y, z - 0.13, D1, facade, 0.9); A.pan(a, b, z - 0.13, z - 0.06, D1 - 0.02, 'c-fond'); A.pan(a, b, z - 0.06, z - 0.04, D1 - 0.01, 'lumiere', k=2.2); A.bloc(a - 0.03, b + 0.03, D0 - 0.02, D1 + 0.05, z - 0.04, z, 'c-marbre', 'fgdhab', 0.8)
+    A.part = 'caisson'; z = ZM + HM + 0.012; A.bloc(a - 0.05, b + 0.05, -2.02, -1.9, z, haut, caisson, 'fgdb', 0.9); A.pan(a - 0.05, b + 0.05, z + 0.02, z + 0.035, -1.898, 'c-accent', k=1.3)
 
 
 # ---------------------------------------------------------------- la disposition, pour n'importe quelle façade
@@ -222,12 +230,12 @@ def disposer(M, L, porte, prof=PROF):
     if bornes: P.append(('panneau-borne', X(sum(x) / len(x)) if len(x) > 1 else min(max(bornes[0], 0.75), L - 0.75), -2.5, 2.16))
     if places: s, i = places[0]; P.append(('plateau-burger', X(s) - 0.04, -1.98, T, -5))
     P += [(R['lampe'], X(s), -1.95, 2.1 if R['lampe'] == 'tambour' else 2.2) for s, _ in places[:3]]
-    if q0 > 1.9: s = min(1.25, q0 / 2); P += [('tablette', X(s), -0.38, SOL), (R['tabouret'], X(s - 0.36), -0.82, SOL), (R['tabouret'], X(s + 0.34), -0.85, SOL, 20)]
+    if q0 > 1.9: s = min(1.25, q0 / 2); P += [('tablette', X(s), -0.38, SOL), (R['tabouret'], X(s - 0.36), -0.82, SOL), (R['tabouret'], X(s + 0.34), -0.85, SOL, 20)] + ([(R['tablette'], X(s + 0.08), -0.38, SOL + RA.BARRE)] if 'tablette' in R else [])
     if L - q1 > MODULE + 0.3: P += [('tri-droite' if gauche else 'tri-gauche', L - 0.3 if gauche else 0.3, -0.56, SOL)]
     elif q0 > 3.4: P.append(('plante-haute', X(q0 - 0.45), -0.55, SOL))
-    P.append(('affiche', 0.09 if gauche else L - 0.09, -0.95, 1.75, 90 * g)); zones = [(0.0, fin, 'cuisine')]; (salons and salons[0][0] < q0) and zones.append((fin, a, 'salon')); fin_z = b if L - q1 > MODULE + 0.3 else L; zones.append((zones[-1][1], fin_z, 'lames')); fin_z < L and zones.append((fin_z, L, 'salon'))
+    P.append(('affiche', 0.09 if gauche else L - 0.09, -0.95, 1.75, 90 * g)); zones = [(0.0, fin, 'cuisine')]; (salons and salons[0][0] < q0) and zones.append((fin, a, 'salon')); fin_z = b if L - q1 > MODULE + 0.3 else L; zones.append((zones[-1][1], fin_z, R.get('paroi', 'lames'))); fin_z < L and zones.append((fin_z, L, 'salon'))
     zones = zones if gauche else [(L - b_, L - a_, m_) for a_, b_, m_ in zones[::-1]]
-    return dict(largeur=L, porte=porte, pieces=P, salle=dict(comptoir=bar, plan=paire(0.25, fin), zones=zones, bas=R['bas'], facade=R['comptoir'], prof=prof), lampes=lampes(L))
+    return dict(largeur=L, porte=porte, pieces=P, salle=dict(comptoir=bar, plan=paire(0.25, fin), zones=zones, bas=R['bas'], facade=R['comptoir'], prof=prof, **{k: R[k] for k in ('caisson', 'bord') if k in R}), lampes=lampes(L))
 def ranger(bord, g, objets):
     """[(rang, pièce, largeur, d, z, angle)] du mur vers la porte : les rangs les plus utiles d'abord, tant qu'il y a de la place, puis un même jeu entre tous."""
     a, b = bord; pris, reste = [], b - a
@@ -252,6 +260,7 @@ def installer(G, R):
     chaises, tabourets = {n: face_a(RA.chaise(m), 180) for n, m in R['couleurs_chaises'].items()}, {n: RA.tabouret(m) for n, m in R['couleurs_tabourets'].items()}
     pieces = {**COMMUNES, **{'menu-%d' % k: menu(k) for k in range(len(R['menus']))}, **chaises, **tabourets, **({R['lampe']: RA.cloche('c-accent')} if R['lampe'] not in COMMUNES else {})}
     if R['lampe'] != 'tambour': pieces.pop('tambour')
+    pieces.update(R.get('pieces', {}))
     def peindre(Q):
         Z = random.Random(31); x, l, y, long, _ = Q.mat['c-verre']; Q.mat['c-verre'] = (x, l, y, long, True); Q.masque[y // 4:(y + 32) // 4, int(x - 4) // 4:int(x + 28) // 4, 2] = round(0.3 * 255)
         CA._colonnes(Q, 'carreau', [z for k in range(8) for c in [teinte(Z, (246, 246, 246) if k % 2 else (226, 224, 220), 0.03)] for z in ((64 * k, 64 * (k + 1), c), (64 * k, 64 * k + 1, (168, 164, 156)))])
@@ -259,7 +268,7 @@ def installer(G, R):
         CA._colonnes(Q, 'tuile', [z for k in range(31) for c in [teinte(Z, (238, 238, 238), 0.09)] for z in ((16 * k, 16 * k + 15, c), (16 * k + 15, 16 * k + 16, (150, 160, 150)))])
         CA._colonnes(Q, 'skai', [(12 * k + i, 12 * k + i + 1, (int(150 + 100 * math.sin(math.pi * (i + 0.5) / 12)),) * 3) for k in range(42) for i in range(12)])
         p = Peinture(MUR, HAUT - SOL, (704, 256), (230, 224, 210))
-        for k, pan in enumerate((R['cuisine'], R['salon'])): MOTIFS[pan[0]](p, PAN * k, PAN, random.Random(8 + k), pan[1])
+        for k, pan in enumerate((R['cuisine'], R['salon'])): (pan[0] if callable(pan[0]) else MOTIFS[pan[0]])(p, PAN * k, PAN, random.Random(8 + k), pan[1])
         Q.fond(p.finir(lambda X, Y: 0.86 + 0.42 * np.exp(-((Y - 1.75) / 0.8) ** 2)) * np.array(CHAUD))
         for k, q in enumerate(R['menus']): Q.tuile('menu-%d' % k, feuille(192, 70, q[0], _menu(*q)) * 1.55, 0.5)
         for k, n in enumerate('ab'): Q.tuile('borne-' + n, feuille(58, 104, (250, 246, 236), _borne(*R['borne'], 3 * k)) * 1.3, 0.5)
