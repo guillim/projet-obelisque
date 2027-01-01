@@ -48,14 +48,14 @@ def taille():
     d, num, q = appareil(r, 3.0, 5, 0.9); t = rng.uniform(-1, 1, q)[num]; u = rng.uniform(-1, 1, q)[num]
     grain, gros = bruit(1.0, 20, 250), bruit(2.0, 2, 30); trous = 0.5 * lisse(2.0, 2.8, bruit(0.7, 20, 90)); stries = np.sin((X + Y * (0.7 + 0.25 * np.sign(u))) * 0.9 + gros) * 0.5
     eclat = lisse(0.9, 2.0, bruit(1.4, 8, 60)) * lisse(14, 3, d)
-    H = lisse(-1.0, 4.0, d - eclat * 7) * (0.72 + 0.07 * t) + 0.035 * grain + 0.05 * gros + 0.02 * stries - 0.3 * trous * (d > 3)
-    L = 0.62 + 0.075 * t + 0.03 * grain + 0.06 * gros - 0.16 * trous - 0.22 * lisse(2.5, -1.5, d) + 0.05 * lisse(3, 5, d) * lisse(9, 5, d) - 0.06 * eclat
+    H = lisse(-1.0, 4.0, d) * (0.72 + 0.07 * t) + 0.04 * grain + 0.06 * gros + 0.025 * stries - 0.1 * trous * (d > 3) - 0.13 * flou(eclat, 1.2)
+    L = 0.62 + 0.075 * t + 0.03 * grain + 0.06 * gros - 0.1 * trous - 0.22 * lisse(2.5, -1.5, d) + 0.05 * lisse(3, 5, d) * lisse(9, 5, d) - 0.06 * eclat
     return H, L
 
 
 def brute():
     grain, gros, strate = bruit(0.9, 20, 250), bruit(2.0, 1, 24), bruit(1.6, 2, 60, 0.35, 2.2); trous = lisse(1.5, 2.4, bruit(0.7, 14, 80)); fin = lisse(1.8, 2.6, bruit(0.3, 60, 200))
-    H = 0.66 + 0.09 * gros + 0.05 * grain + 0.05 * strate - 0.34 * trous - 0.2 * fin; L = 0.61 + 0.05 * gros + 0.035 * grain + 0.045 * strate - 0.17 * trous - 0.1 * fin
+    H = 0.66 + 0.05 * gros + 0.05 * grain + 0.03 * strate - 0.26 * trous - 0.2 * fin; L = 0.61 + 0.03 * gros + 0.03 * grain + 0.022 * strate - 0.12 * trous - 0.07 * fin
     return H, L
 
 
@@ -67,7 +67,7 @@ def pave():
     grain, gros = bruit(1.0, 16, 250), bruit(2.0, 2, 30); eclat = lisse(0.9, 2.0, bruit(1.4, 8, 60)) * lisse(22, 4, d); trous = lisse(1.8, 2.6, bruit(0.8, 16, 90))
     fente = np.abs(bruit(2.4, 2, 50)); fente = lisse(0.035, 0.0, fente) * (u[0][num] > 0.62) * (d > 2)
     bombe = lisse(-2, 20, d); pente = (X - N / 2) / N * 0
-    H = (0.16 + 0.5 * lisse(-1.5, 6, d - eclat * 9)) + 0.16 * bombe + 0.07 * t + 0.03 * grain + 0.05 * gros + pente - 0.14 * trous - 0.3 * fente
+    H = (0.16 + 0.5 * lisse(-1.5, 6, d)) - 0.13 * flou(eclat, 1.5) + 0.16 * bombe + 0.07 * t + 0.03 * grain + 0.05 * gros + pente - 0.07 * trous - 0.3 * fente
     L = 0.6 + 0.085 * t + 0.035 * grain + 0.05 * gros + 0.06 * bombe - 0.24 * lisse(3, -2, d) - 0.09 * trous - 0.2 * fente - 0.05 * eclat
     return H, L
 
@@ -238,8 +238,8 @@ def nuages():
     def fumee(p, ex, ey, lo, hi):
         fx, fy = np.fft.fftfreq(L) * L, np.fft.fftfreq(2 * H) * 2 * H; r = np.hypot(fx[None] * ex, fy[:, None] * ey); a = np.where((r >= lo) & (r <= hi), np.maximum(r, 1e-3) ** -p, 0)
         n = np.fft.ifft2(np.fft.fft2(g.standard_normal((2 * H, L))) * a).real[:H]; return n / n.std()
-    v = np.linspace(1, 0, H)[:, None]; gros = fumee(1.35, 1, 2.2, 2, 60) + 0.42 * np.abs(fumee(1.1, 1, 1.7, 12, 200)); voile = fumee(1.5, 1, 7, 3, 160)
-    d = lisse(0.55, 1.75, gros - 1.1 * np.abs(v - 0.28)) * lisse(0.0, 0.12, v) + 0.34 * lisse(0.1, 2.0, voile) * lisse(0.25, 0.6, v); d = np.clip(d, 0, 1)
+    v = np.linspace(1, 0, H)[:, None]; gros = fumee(1.75, 1, 2.4, 2, 90) + 0.2 * np.abs(fumee(1.3, 1, 1.9, 14, 220)); voile = fumee(1.5, 1, 7, 3, 160)
+    d = lisse(0.35, 2.3, gros - 0.9 * np.abs(v - 0.25)) * lisse(0.0, 0.12, v) + 0.34 * lisse(0.1, 2.0, voile) * lisse(0.25, 0.6, v); d = np.clip(d, 0, 1)
     o = sum(np.roll(d, k * 5, 1) * np.exp(-k / 3) for k in range(1, 9)) + 0.6 * np.roll(d, -7, 0); c = np.clip(1.02 - 0.42 * o / (0.5 + d + o) * 1.6 * lisse(0.1, 0.9, d), 0, 1)
     return np.concatenate([d, c])
 

@@ -46,7 +46,7 @@ function atelier(S, B) {
   f.mat('vieux'); for (const y of [-18.5, -15, -12, -8.8, -5.5]) { f.barre([-14.8, y, 4.1], [-7.2, y, 4.1], 0.16, 0.18); for (const s of [-1, 1]) f.barre([-11 + s * 3.9, y, 4.13], [-11, y, z1 - 0.12], 0.12, 0.14, { bouts: false }); f.barre([-11, y, 4.15], [-11, y, z1 - 0.15], 0.12, 0.12, { bouts: false }); }
   for (const s of [-1, 1]) f.barre([-11 + s * 2, -21.9, 4.8], [-11 + s * 2, -2.1, 4.8], 0.1, 0.12, { bouts: false });
   // suspensions : trois lampes d'atelier
-  for (const y of [-18.5, -12, -5.5]) { f.mat('noir'); f.tube([-11, y, 3.3], [-11, y, 4.05], 0.01, 3); f.mat('tole'); f.tour(-11, y, [[0.05, 3.34], [0.3, 3.12]], 10); f.tour(-11, y, [[0.295, 3.12], [0.045, 3.33]], 10, {}); f.mat('lampe'); f.tour(-11, y, [[0, 3.05], [0.075, 3.1], [0.06, 3.2]], 7); S.lampes.push({ p: [-11, y, 2.98], e: 2.6, c: [1, 0.72, 0.4] }); }
+  for (const y of [-18.5, -12, -5.5]) { f.mat('noir'); f.tube([-11, y, 3.3], [-11, y, 4.05], 0.01, 3); f.mat('tole'); f.tour(-11, y, [[0.05, 3.34], [0.3, 3.12]], 10); f.tour(-11, y, [[0.295, 3.12], [0.045, 3.33]], 10, {}); f.mat('lampe'); f.tour(-11, y, [[0, 3.05], [0.075, 3.1], [0.06, 3.2]], 7); S.lampes.push({ p: [-11, y, 2.98], e: 6, c: [1, 0.72, 0.4] }); }
   // rangement : panneaux d'outils plats et étagères hautes, hors de portée d'un abri
   const o = S.unique('atelier-outils', 0.8), P = new Mur(o, [-14.7, -21.7], [0, 1]);
   for (const u0 of [1.2, 12.4]) { o.mat('boisclair'); P.boite(u0, 1.1, u0 + 2.6, 2.3, -0.04, 0.02, 'fgdhb'); for (let i = 0; i < 7; i++) { const u = u0 + 0.22 + i * 0.36, l = 0.45 + (i * 37 % 5) * 0.08; o.mat(i % 3 ? 'bois' : 'vieux'); P.boite(u - 0.017, 2.15 - l, u + 0.017, 2.15, 0.02, 0.05, 'fgd', { f: 0.4 }); o.mat('fer'); P.boite(u - (i % 2 ? 0.1 : 0.05), 2.15 - l - 0.1, u + (i % 2 ? 0.1 : 0.05), 2.15 - l, 0.02, 0.07, 'fgdhb', { f: 0.4 }); } }
@@ -89,7 +89,7 @@ function grandeStatue(S, b, statue) {
 }
 /** Plateaux d'échafaudage : poteaux jumelés, longrines, platelage, toiles, escaliers pleins. */
 function plateaux(S, P, Q, T, M) {
-  const m = S.unique('echafaud', 1), t = (a, b, r = 0.03) => m.tube(a, b, r, 6);
+  const m = S.unique('echafaud', 1), t = (a, b, r = 0.03) => m.tube(a, b, r, r < 0.03 ? 4 : 6);
   for (const b of Q) {
     const [x0, y0, x1, y1] = [b.x0 + 0.03, b.y0 + 0.03, b.x1 - 0.03, b.y1 - 0.03]; m.mat('tube'); for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) t([x, y, 0.04], [x, y, 2.8]);
     for (let z = 0.3; z < 2.7; z += 0.6) { t([x0, y0, z], [x1, y1, z], 0.02); t([x1, y0, z + 0.3], [x0, y1, z + 0.3], 0.02); } m.mat('jaune'); m.boite(b.x0, b.y0, 1.5, b.x1, b.y1, 1.72, 'oesnhb', { f: 0.5 }); m.mat('fer'); m.boite(b.x0, b.y0, 0, b.x1, b.y1, 0.05, 'oesnh', { f: 0.5 });

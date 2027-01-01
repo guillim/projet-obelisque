@@ -4,9 +4,9 @@ import { hasard } from './fabrique.mjs';
 import { DECA } from './matieres.mjs';
 import { drapee, pochoir } from './objets.mjs';
 
-const seau = S => { const m = S.modele('seau', 0.6); m.mat('tole'); m.tour(0, 0, [[0.1, 0], [0.14, 0.28], [0.13, 0.28], [0.095, 0.06]], 9, { cassures: [1, 2] }); m.mat('bloc'); m.tour(0, 0, [[0.13, 0.19], [0, 0.2]], 8); m.mat('fer'); m.fil([-0.14, 0, 0.27], [0.14, 0, 0.27], -0.14, 0.006, 6); return m; };
-const touret = S => { const m = S.modele('touret', 0.7); m.mat('boisclair'); for (const z of [0, 0.3]) m.tour(0, 0, [[0.001, z], [0.27, z], [0.27, z + 0.035], [0.001, z + 0.035]], 14, { dur: false, cassures: [1, 2] }); m.mat('noir'); m.tour(0, 0, [[0.19, 0.03], [0.2, 0.16], [0.19, 0.3]], 12); m.mat('fer'); m.tour(0, 0, [[0.05, 0.335], [0.05, 0.345], [0, 0.345]], 8); return m; };
-const rouleau = S => { const m = S.modele('rouleau', 0.6); m.mat('corde'); for (let k = 0; k < 3; k++) m.tour(0.01 * k, 0, [[0.14, 0.02 + k * 0.05], [0.2 - k * 0.01, 0 + k * 0.05], [0.25 - k * 0.01, 0.025 + k * 0.05], [0.2 - k * 0.01, 0.055 + k * 0.05], [0.14, 0.03 + k * 0.05]], 12); return m; };
+const seau = S => { const m = S.modele('seau', 0.6); m.mat('tole'); m.tour(0, 0, [[0.1, 0], [0.14, 0.28], [0.13, 0.28], [0.095, 0.06]], 7, { cassures: [1, 2] }); m.mat('bloc'); m.tour(0, 0, [[0.13, 0.19], [0, 0.2]], 7); m.mat('fer'); m.fil([-0.14, 0, 0.27], [0.14, 0, 0.27], -0.14, 0.006, 6); return m; };
+const touret = S => { const m = S.modele('touret', 0.7); m.mat('boisclair'); for (const z of [0, 0.3]) m.tour(0, 0, [[0.001, z], [0.27, z], [0.27, z + 0.035], [0.001, z + 0.035]], 10, { dur: false, cassures: [1, 2] }); m.mat('noir'); m.tour(0, 0, [[0.19, 0.03], [0.19, 0.3]], 10); return m; };
+const rouleau = S => { const m = S.modele('rouleau', 0.6); m.mat('corde'); for (let k = 0; k < 3; k++) m.tour(0.01 * k, 0, [[0.14, 0.02 + k * 0.05], [0.2 - k * 0.01, 0 + k * 0.05], [0.25 - k * 0.01, 0.025 + k * 0.05], [0.14, 0.05 + k * 0.05]], 9); return m; };
 const eclats = S => { const m = S.modele('eclats', 0.5), h = hasard(5); m.mat('bloc'); for (let i = 0; i < 14; i++) { const w = h() * 6.28, r = 0.75 * Math.sqrt(h()), s = 0.03 + 0.06 * h(), x = r * Math.cos(w), y = r * Math.sin(w), a = h() * 6, P = [0, 2.2, 4.1].map(k => [x + s * Math.cos(a + k), y + s * Math.sin(a + k), 0]), t = [x, y, s * 0.9]; for (let k = 0; k < 3; k++) m.poly([P[k], P[(k + 1) % 3], t], { f: 0.5 }); } return m; };
 const planche = S => { const m = S.modele('madrier', 0.7); m.mat('bois'); m.boite(-1.6, -0.11, 0, 1.6, 0.11, 0.045, 'oesnh', { rot: true }); return m; };
 const pigeon = S => { const m = S.modele('pigeon', 0.3); m.mat('plomb'); m.grille([[-0.17, 0.0, 0.1], [-0.08, 0.05, 0.11], [0.02, 0.062, 0.12], [0.09, 0.045, 0.16], [0.12, 0.03, 0.21], [0.16, 0.022, 0.23], [0.19, 0.0, 0.22]].map(([x, r, z]) => Array.from({ length: 6 }, (_, i) => { const w = -i / 5 * 2 * Math.PI; return [x, Math.cos(w) * r, z + Math.sin(w) * r]; })), { ferme: true }); return m; };
@@ -15,7 +15,7 @@ export function habillage(S) {
   const h = hasard(21), m = S.unique('habillage', 0.8), seaux = seau(S), tr = touret(S), ro = rouleau(S), ec = eclats(S), pl = planche(S), pi = pigeon(S);
   // dans les mains des ouvriers, posé contre un mur ou sur un abri (x, y, z)
   for (const [x, y, z] of [[-14.3, -12.2, 0], [-9.3, -2.9, 0], [5.6, -25.8, 2], [30.6, -12.8, 0], [-30.6, -12.9, 0], [-20.6, -2.4, 1], [14.4, 31.6, 2.6], [20.6, 57.1, 2], [-22.2, 56.6, 2], [-17.5, 9, 3], [-27.9, 55, 3], [27.3, -33.6, 0], [1.2, 24.4, 1.1]]) S.poser(seaux, x, y, z, h() * 6);
-  for (const [x, y, z] of [[1.3, -26.3, 1.2], [-20.3, -26.3, 1], [17, 23.7, 1], [-20.9, 56.7, 1], [26.9, 47.8, 1.2], [18.1, -25.3, 1]]) S.poser(tr, x, y, z, h() * 6);
+  for (const [x, y, z] of [[6.3, -25.7, 2], [-21.6, 56.8, 2], [-17.3, 12.6, 3], [-29, 57.2, 3], [20, 57.3, 2]]) S.poser(tr, x, y, z, h() * 6);
   for (const [x, y, z] of [[3.3, -26.1, 1.2], [20.7, 4.9, 1], [-12.4, 10, 3], [-10.5, -6.2, 1], [30.5, 3, 0], [-30.5, 24.5, 0], [-13.4, -9.3, 0]]) S.poser(ro, x, y, z, h() * 6);
   for (const [x, y] of [[-5.9, -7.5], [-6, -17.8], [6.1, -18], [14.9, -6.8], [-16, -5], [19, 7], [-25.2, -6], [5.2, 9], [9.6, 24.8], [-10, 25], [21.5, 30], [-9.5, -9.5], [-12.6, -17], [24, -14], [-14.6, 52], [14.7, 60], [-4, 76], [5, 80]]) S.poser(ec, x, y, 0, h() * 6, { e: [0.8 + 0.5 * h(), 0.8 + 0.5 * h(), 1] });
   for (const [x, y, c] of [[-6.1, -4.5, 1.5], [-5.8, -5.2, 1.42], [15, -18, 1.62], [15.3, -17.2, 1.5], [-19.6, 11, 1.57], [-19.9, 10.4, 1.5], [5.9, 27, 1.6], [-25, 20, 1.6], [24.8, 8, 1.55], [-16, 66, 0.1], [22, 46, 0.05]]) S.poser(pl, x, y, 0, c);
@@ -35,6 +35,8 @@ function guirlandes(S, m) {
 /** Lettres des sites et flèches discrètes, au pochoir sur les murs et le sol. */
 function lettres(S) {
   const m = S.unique('lettres', 0.4), mur = (x, y, t) => new Mur(m, [x, y], t), R = 'peintureR', B = 'peintureB';
+  // appliques à plat au chevet : elles réchauffent le mur d'ombre que la défense voit d'abord
+  for (const x of [15.6, 6.5, 0, -6.5, -16.4]) { const W = mur(x, 70, [-1, 0]); m.mat('noir'); W.boite(-0.13, 2.95, 0.13, 3.45, 0, 0.1, 'fgdhb', { f: 0.3 }); m.mat('lampe'); W.rect(-0.09, 3, 0.09, 3.4, 0.104, { f: 0.3 }); S.lampes.push({ p: [x, 70.45, 3.15], e: 3, c: [1, 0.72, 0.42] }); }
   // sol : la lettre se lit en arrivant du sud
   const sol = (cas, x, y, l, cap, mat = B) => { const k = DECA[cas], r = { fleche: 2 }[cas] ?? 1, c = Math.cos(cap), s = Math.sin(cap), P = (u, v) => [x + u * c - v * s, y + u * s + v * c, 0.006]; m.mat(mat); m.image(P(-l / 2, -l / r / 2), P(l / 2, -l / r / 2), P(l / 2, l / r / 2), P(-l / 2, l / r / 2), k, { f: 0.5 }); };
   sol('A', 15.2, 20.9, 2.6, -0.2); sol('B', -24.9, 55.4, 2.4, 0); sol('B', -19, 59.5, 2.2, Math.PI * 0.9);
@@ -44,6 +46,7 @@ function lettres(S) {
   for (const [W, k, u, z, l, mat, mir] of [
     [mur(-31, 45, [0, 1]), 'B', 4, 2.2, 2.4, R], [mur(-31, 69, [1, 0]), 'B', 4, 2.3, 2.4, R], [mur(-13, 45, [-1, 0]), 'B', 9, 2.2, 2, R],
     [mur(-31, 41, [1, 0]), 'B', 6.2, 1.9, 1.3, R], [mur(-31, 41, [1, 0]), 'fleche', 4.9, 1.9, 1.1, R, true], [mur(-31, 41, [1, 0]), 'B', 10.9, 1.9, 1.3, R], [mur(13, 41, [1, 0]), 'A', 9.5, 1.9, 1.3, R], [mur(31, 38, [0, -1]), 'A', 9, 1.8, 1.4, R],
+    [mur(13, 70, [-1, 0]), 'fleche', 1.3, 2.25, 1.5, R, true], [mur(13, 70, [-1, 0]), 'A', 3.3, 2.25, 1.9, R], [mur(13, 70, [-1, 0]), 'B', 26.8, 2.25, 1.9, R], [mur(13, 70, [-1, 0]), 'fleche', 28.9, 2.25, 1.5, R],
     [mur(13, 69, [1, 0]), 'A', 3, 2, 1.5, R], [mur(13, 69, [1, 0]), 'fleche', 4.6, 2, 1, R, true],
   ]) pochoir(W, k, u, z, l, k === 'fleche' ? l / 2 : l, 0.012, mat, !!mir);
 }

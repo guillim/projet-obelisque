@@ -6,9 +6,9 @@ import { NAIS, PAS, toit } from './cour.mjs';
 /** Fond de galerie, une travée : pilastre à l'axe du pilier et, au milieu, une arcade aveugle (ou une porte close, ou rien). */
 export function fondGalerie(S, nom, genre) {
   const m = S.modele(nom, 0.8), M = new Mur(m, [0, 0], [1, 0]), l = PAS / 2;
-  m.mat('fond'); const b = { u: 0, l: 0.85, z0: 0, z1: 2.1, f: 0.85, prof: 0.1, fond: (W, q, d) => { if (genre === 'porte') { m.mat('porte'); W.image(-0.85, 0, 0.85, 2.75, d, ORNE.porte); W.rect(-0.85, 2.75, 0.85, 2.96, d); } else { m.mat('pierre'); W.rect(-0.85, 0, 0.85, 2.96, d); } m.mat('fond'); } };
-  M.panneau(-l, l, 0, 4.3, genre === 'nu' ? [] : [b], 0, { pans: 8 });
-  m.mat('pale'); if (genre !== 'nu') M.cadre(b, 0.16, 0.05, 0, 0, 8);
+  m.mat('fond'); const b = { u: 0, l: 0.85, z0: 0, z1: 2.1, f: 0.85, prof: 0.1, fond: (W, q, d) => { if (genre === 'porte') { m.mat('porte'); W.image(-0.85, 0, 0.85, 2.75, d, ORNE.porte); W.rect(-0.85, 2.75, 0.85, 2.96, d); } else { m.mat('voute'); W.rect(-0.85, 0, 0.85, 2.96, d); } m.mat('fond'); } };
+  M.panneau(-l, l, 0, 4.3, genre === 'nu' ? [] : [b], 0, { pans: 6 });
+  m.mat('pale'); if (genre !== 'nu') M.cadre(b, 0.16, 0.05, 0, 0, 6);
   for (const s of [-1, 1]) { const u = s * (l - 0.2); M.boite(u - 0.2, 0, u + 0.2, NAIS - 0.08, 0, 0.06, s < 0 ? 'fd' : 'fg'); M.boite(u - 0.2, NAIS - 0.08, u + 0.2, NAIS + 0.08, 0, 0.1, s < 0 ? 'fdhb' : 'fghb'); }
   m.mat('socle'); M.boite(-l, 0, genre === 'nu' ? l : -1.03, 0.3, 0, 0.035, 'fh'); if (genre !== 'nu') M.boite(1.03, 0, l, 0.3, 0, 0.035, 'fh');
   return m;
@@ -35,8 +35,8 @@ export function batiment(S, nom, nue) {
 }
 /** Mur de clôture (4 m de long, 5,4 m de haut) : arcade aveugle, bandeau, chaperon de pierre. Le ciel passe au-dessus. */
 export function cloture(S, nom, aveugle) {
-  const m = S.modele(nom, 0.75), M = new Mur(m, [0, 0], [1, 0]), b = { u: 0, l: 1.25, z0: 0.8, z1: 2.9, f: 1.25, prof: 0.09, fond: (W, q, d) => { m.mat('pierre'); W.rect(-1.25, 0.8, 1.25, 4.15, d); m.mat('taille'); } };
-  m.mat('taille'); M.panneau(-2, 2, 0, 4.9, aveugle ? [b] : [], 0, { pans: 8 }); m.mat('pale'); if (aveugle) M.cadre(b, 0.18, 0.05, 0, 0.8, 8); M.moulure(-2, 2, [[0, 4.8], [0.1, 4.86], [0.1, 4.98], [0.2, 5.06], [0.2, 5.2], [0, 5.34], [-0.5, 5.44]]);
+  const m = S.modele(nom, 0.75), M = new Mur(m, [0, 0], [1, 0]), b = { u: 0, l: 1.25, z0: 0.8, z1: 2.9, f: 1.25, prof: 0.09, fond: (W, q, d) => { m.mat('fond'); W.rect(-1.25, 0.8, 1.25, 4.15, d); m.mat('taille'); } };
+  m.mat('taille'); M.panneau(-2, 2, 0, 4.9, aveugle ? [b] : [], 0, { pans: 6 }); m.mat('pale'); if (aveugle) M.cadre(b, 0.18, 0.05, 0, 0.8, 6); M.moulure(-2, 2, [[0, 4.8], [0.1, 4.86], [0.1, 4.98], [0.2, 5.06], [0.2, 5.2], [0, 5.34], [-0.5, 5.44]]);
   for (const s of [-1, 1]) M.boite(s > 0 ? 1.75 : -2, 0, s > 0 ? 2 : -1.75, 4.8, 0, 0.07, s > 0 ? 'fg' : 'fd');
   m.mat('socle'); M.boite(-2, 0, 2, 0.8, 0, 0.1, 'fh'); return m;
 }
@@ -68,7 +68,7 @@ export function murs(S, G) {
   murNu(u, [31, -41], [3, -41], 4.3, [[1.5, 5, 2.5, 1.4]]); murNu(u, [-3, -41], [-31, -41], 4.3, [[23, 26.5, 2.5, 1.4]]);
   // porche : deux murs et un berceau surbaissé
   murNu(u, [-3, -47], [-3, -41], 2.72); murNu(u, [3, -41], [3, -47], 2.72);
-  const A = Mur.arc(0, 3, 2.7, 1.42, 12); u.mat('voute'); for (let i = 0; i < 2; i++) u.grille([-41 - 3 * i, -44 - 3 * i].map(y => A.map(([x, z]) => [x, y, z])).reverse().map(r => r), {}); u.mat('pale');
+  const A = Mur.arc(0, 3, 2.7, 1.42, 12); u.mat('voute'); for (let i = 0; i < 2; i++) u.grille([-41 - 3 * i, -44 - 3 * i].map(y => A.map(([x, z]) => [x, y, z])), {}); u.mat('pale');
   for (const y of [-41.1, -43.8, -46.6]) { const k = (e, dy) => A.map(([x, z]) => [x * (3 - e) / 3, y + dy, 2.7 + (z - 2.7) * (1.42 - e) / 1.42]); u.grille([k(0, -0.25), k(0.1, -0.25), k(0.1, 0.25), k(0, 0.25)], { dur: true }); }
   for (const [x0, x1] of [[-3, 3]]) { const M = new Mur(u, [x1, -41], [-1, 0]); u.mat('fond'); const R = Mur.arc(3, 3, 2.7, 1.42, 12); u.grille([R.map(([x, z]) => M.p(x, 0, z)).reverse().reverse(), R.map(([x]) => M.p(x, 0, 4.3))], { dur: true, ...M._uvplan(R, 4.3, {}) }); }
   // parvis : façade du porche, bâtiment, mur de la grille
@@ -113,7 +113,7 @@ function cours(S, { pose, B, C, F }) {
 }
 /** Les sols, un grand rectangle par partie, découpés à 8 m (la brume se calcule au sommet). */
 export function sols(S) {
-  const R = [['sol', -26.8, -36.8, 26.8, 36.8], ['dalle', -31, -41, -26.8, 41], ['dalle', 26.8, -41, 31, 41], ['dalle', -26.8, -41, 26.8, -36.8], ['dalle', -26.8, 36.8, 26.8, 41], ['sol', -12, -58, 12, -47], ['dalle', -3, -47, 3, -41],
+  const R = [['sol', -26.8, -36.8, 26.8, 36.8], ['dalle', -31.12, -41, -26.8, 41.12], ['dalle', 26.8, -41, 31.12, 41.12], ['dalle', -26.8, -41, 26.8, -36.8], ['dalle', -26.8, 36.8, 26.8, 41.12], ['sol', -12, -58, 12, -47], ['dalle', -3, -47, 3, -41],
     ['sol', 12, -55, 29.5, -51], ['sol', 26, -51, 29.5, -41], ['sol', -29.5, -55, -12, -51], ['sol', -29.5, -51, -26, -41], ['sol', -31, 45, -13, 69], ['sol', 13, 45, 31, 69], ['sol', -31, 70, 31, 83],
     ['dalle', -30.5, 41, -27, 45], ['dalle', -19, 41, -15.5, 45], ['dalle', 15.5, 41, 19, 45], ['dalle', 27, 41, 30.5, 45], ['dalle', -23, 69, -19.5, 70], ['dalle', 18, 69, 21.5, 70]];
   R.forEach(([mat, x0, y0, x1, y1], k) => {

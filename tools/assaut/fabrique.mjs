@@ -19,6 +19,8 @@ export class Modele {
   constructor(nom, finesse = 1) { this.nom = nom; this.finesse = finesse; this.p = []; this.n = []; this.uv = []; this.ch = []; this.cu = []; this.m = []; this.w = []; this.i = []; this.feuilles = []; this.couleur = 'pierre'; }
   /** Matière des faces suivantes. */
   mat(nom) { if (!(nom in MATIERES)) throw new Error('matière inconnue : ' + nom); this.couleur = nom; return this; }
+  /** Modèle jumeau des détails fins (chants, cales), posé avec lui : il ne se dessine que de près. */
+  fin(nom) { if (!this._fin) { this._fin = this.scene.modele(this.nom + '-fin', this.finesse); if (this.seul) this.scene.poser(this._fin, 0, 0, 0, 0, this.seul); } return this._fin.mat(nom ?? this.couleur); }
   get nv() { return this.p.length / 3; }
   _feuille(l, h, f = 1) { this.feuilles.push({ l: Math.max(l, 0.01), h: Math.max(h, 0.01), f: f * this.finesse }); return this.feuilles.length - 1; }
   _s(p, n, uv, c, cu, w = 0) { this.p.push(...p); this.n.push(...n); this.uv.push(...uv); this.ch.push(c); this.cu.push(...cu); this.m.push(NOMS.indexOf(this.couleur)); this.w.push(w); return this.nv - 1; }
@@ -151,8 +153,8 @@ export class Modele {
 /** La scène : modèles et poses. Une pose : x, y, z, cap (rad), échelles (négative : miroir), clarté, pâté (bloc d'affichage). */
 export class Scene {
   constructor() { this.modeles = []; this.poses = []; this.lampes = []; }
-  modele(nom, finesse) { const m = new Modele(nom, finesse); this.modeles.push(m); return m; }
-  poser(m, x = 0, y = 0, z = 0, cap = 0, o = {}) { this.poses.push({ m, x, y, z, cap, e: o.e ?? [1, 1, 1], clair: o.clair ?? 1, calque: o.calque ?? 0 }); return this; }
+  modele(nom, finesse) { const m = new Modele(nom, finesse); m.scene = this; this.modeles.push(m); return m; }
+  poser(m, x = 0, y = 0, z = 0, cap = 0, o = {}) { this.poses.push({ m, x, y, z, cap, e: o.e ?? [1, 1, 1], clair: o.clair ?? 1, calque: o.calque ?? 0 }); if (m._fin) this.poser(m._fin, x, y, z, cap, o); return this; }
   /** Modèle posé une seule fois, écrit directement dans le repère de la carte. */
-  unique(nom, finesse, o) { const m = this.modele(nom, finesse); this.poser(m, 0, 0, 0, 0, o); return m; }
+  unique(nom, finesse, o) { const m = this.modele(nom, finesse); m.seul = o ?? {}; this.poser(m, 0, 0, 0, 0, o); return m; }
 }

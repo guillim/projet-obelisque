@@ -12,7 +12,7 @@ vec3 cielDe(vec3 d) {
 }`;
 const SOMMET = /* glsl */`
 attribute vec4 aTan; attribute vec2 aCarte; attribute vec4 aMat;
-uniform vec4 uMat[2 * NB_MAT]; uniform float uTemps;
+uniform vec4 uMat[2 * NB_MAT]; uniform float uTemps, uBrume;
 varying vec3 vPos, vN, vT, vB; varying vec2 vUv, vCarte; varying vec4 vTeinte, vBrume; flat varying vec4 vGenre;
 ${GLSL_CIEL}
 void main() {
@@ -23,7 +23,7 @@ void main() {
   vPos = p; vN = normal; vT = aTan.xyz; vB = cross(normal, aTan.xyz) * sign(aTan.w); vUv = uv; vCarte = aCarte;
   vec3 d = p - cameraPosition; float l = length(d); d /= l;
   float s = max(dot(d, uSoleil), 0.);
-  vBrume = vec4(uHorizon * .78 + uLueur * (.3 * s * s + .8 * s * s * s * s * s * s), 1. - exp(-max(l - 6., 0.) * .0052));
+  vBrume = vec4(uHorizon * .78 + uLueur * (.3 * s * s + .8 * s * s * s * s * s * s), 1. - exp(-max(l - 6., 0.) * uBrume));
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`;
 const FOND = /* glsl */`
@@ -53,6 +53,8 @@ void main() {
   vec3 b = vec3((t.rg * 2. - 1.) * relief, 1.), N0 = normalize(vN), N = normalize(vT * b.x + vB * b.y + N0);
   vec3 alb = teinte * (t.b * 1.18);
   vec3 G = reb.rgb * reb.rgb * uMaxG;
+  // l'œil s'habitue à l'ombre : elle remonte, et se refroidit un peu face au soleil doré
+  G *= (1.25 + 1.1 * exp(-3.5 * dot(G, vec3(.33)))) * vec3(.95, 1., 1.1);
   // creux du relief : moins de ciel ; la face penchée vers le haut en prend plus
   float creux = mix(.72, 1.06, smoothstep(.15, .7, t.a)), nl = max(dot(N, uSoleil), 0.) * smoothstep(-.02, .12, dot(N0, uSoleil));
   G *= mix(1., creux, min(relief, 1.)) * (1. + .45 * (N.y - N0.y));
@@ -65,7 +67,7 @@ void main() {
   vec3 eclat = uEclat * so;
   if (vGenre.z > 2.5 && vGenre.z < 3.5) {
     float p = mix(10., 90., brille);
-    c = alb * (G * .45 + eclat * nl * .35) + alb * env * ouvert * (.5 + .9 * brille) + (alb + .04) * eclat * pow(rs, p) * p * .05;
+    c = alb * (G * .75 + eclat * nl * .4) + alb * env * ouvert * (.5 + .9 * brille) + (alb + .04) * eclat * pow(rs, p) * p * .05;
   } else if (vGenre.z > 1.5 && vGenre.z < 2.5) c = teinte * 4.2;
   else {
     c = alb * (G + eclat * nl);
@@ -86,7 +88,7 @@ export type Uniformes = Record<string, THREE.IUniform>;
 export function uniformes(t: Entete): Uniformes {
   const [x, y, z] = t.lumiere.soleil, L = t.lumiere, v = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]), c = new THREE.Color();
   return {
-    uSoleil: { value: new THREE.Vector3(x, z, -y) }, uZenith: { value: v(L.zenith) }, uHorizon: { value: v(L.horizon) }, uLueur: { value: v(L.lueur) }, uEclat: { value: v(L.eclat) }, uMaxG: { value: L.maxg }, uTemps: { value: 0 },
+    uSoleil: { value: new THREE.Vector3(x, z, -y) }, uZenith: { value: v(L.zenith) }, uHorizon: { value: v(L.horizon) }, uLueur: { value: v(L.lueur) }, uEclat: { value: v(L.eclat) }, uMaxG: { value: L.maxg }, uTemps: { value: 0 }, uBrume: { value: 0.0042 },
     uMat: { value: t.matieres.flatMap(m => { c.setRGB(m[0] / 255, m[1] / 255, m[2] / 255, THREE.SRGBColorSpace); return [new THREE.Vector4(c.r, c.g, c.b, m[4]), new THREE.Vector4(m[3], m[5], m[6], 0)]; }) },
   };
 }

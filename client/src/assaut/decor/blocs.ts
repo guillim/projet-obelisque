@@ -4,18 +4,26 @@ import * as THREE from 'three';
 import type { Paquet } from './lecture';
 import { souffler } from './textures';
 
-export interface Bloc { nom: string; mesh: THREE.Mesh; boite: THREE.Box3; bit: number; triangles: number }
+/** `fins` : nombre d'indices dessinés pour chaque rang : gros œuvre, puis voûtes et dos d'arcs, puis petits objets et chants ; `rang` : celui d'à présent. */
+export interface Bloc { nom: string; mesh: THREE.Mesh; boite: THREE.Box3; bit: number; fins: [number, number, number]; rang: number }
+/** Distance (m) où un bloc perd ses petits objets, et marge pour ne pas hésiter. */
+export const LOIN = 30, MARGE = 3;
+/** Rang à dessiner : tout de près ; de loin le gros œuvre, avec les voûtes pour qui est sous la galerie et les voit d'enfilade. */
+export const rangDe = (d: number, galerie: boolean, avant: number): number => d < (avant === 2 ? LOIN : LOIN - MARGE) ? 2 : galerie ? 1 : 0;
+/** Sous les galeries de la cour (repère du jeu), avec 60 cm de marge à la sortie. */
+export const sousGalerie = (x: number, y: number, avant: boolean): boolean => { const e = avant ? 0.3 : -0.3, a = Math.abs(x), b = Math.abs(y); return b < 41 && (a > 26.4 - e || b > 36.4 - e); };
 const att = (A: Float32Array | Int8Array | Uint8Array | Uint16Array, n: number, norme = false) => new THREE.BufferAttribute(A, n, norme);
 export async function monter(P: Paquet, mur: THREE.Material, pochoir: THREE.Material): Promise<Bloc[]> {
   const nb = P.t.blocs.length, V = new Uint32Array(nb), I = new Uint32Array(nb), [lg, hg] = P.t.carte;
-  for (let p = 0; p < P.t.poses; p++) { const m = P.modeles[P.de[2 * p]], b = P.de[2 * p + 1]; V[b] += m.nv; I[b] += m.ni; }
+  const par = [0, 1, 2].map(() => new Uint32Array(nb));
+  for (let p = 0; p < P.t.poses; p++) { const m = P.modeles[P.de[2 * p]], q = P.de[2 * p + 1], b = q & 255; V[b] += m.nv; I[b] += m.ni; par[q >> 8][b] += m.ni; }
   // 36 octets par sommet : position, normale, tangente, matière, place dans la carte de lumière, (matière, vent, clarté)
   const F = Array.from(V, n => ({ p: new Float32Array(3 * n), n: new Int8Array(4 * n), t: new Int8Array(4 * n), uv: new Float32Array(2 * n), c: new Uint16Array(2 * n), m: new Uint8Array(4 * n), i: n < 65536 ? new Uint16Array(0) : new Uint32Array(0) }));
   F.forEach((f, b) => { f.i = V[b] < 65536 ? new Uint16Array(I[b]) : new Uint32Array(I[b]); });
-  const v0 = new Uint32Array(nb), i0 = new Uint32Array(nb);
+  const v0 = new Uint32Array(nb), i0 = new Uint32Array(nb), i1 = par[0].slice(), i2 = par[1].map((n, b) => n + par[0][b]), suite = [i0, i1, i2];
   let r = 0;
   for (let p = 0; p < P.t.poses; p++) {
-    const M = P.modeles[P.de[2 * p]], b = P.de[2 * p + 1], q = 8 * p, [x0, y0, z0, cap, ex, ey, ez, clair] = P.poses.subarray(q, q + 8), c = Math.cos(cap), s = Math.sin(cap), f = F[b]; let nc = 0;
+    const M = P.modeles[P.de[2 * p]], fin = suite[P.de[2 * p + 1] >> 8], b = P.de[2 * p + 1] & 255, q = 8 * p, [x0, y0, z0, cap, ex, ey, ez, clair] = P.poses.subarray(q, q + 8), c = Math.cos(cap), s = Math.sin(cap), f = F[b]; let nc = 0;
     for (let v = 0; v < M.nv; v++) {
       const k = v0[b] + v, x = M.p[3 * v] * ex, y = M.p[3 * v + 1] * ey, h = M.ch[v]; if (h >= nc) nc = h + 1;
       f.p[3 * k] = x0 + x * c - y * s; f.p[3 * k + 1] = z0 + M.p[3 * v + 2] * ez; f.p[3 * k + 2] = -(y0 + x * s + y * c);
@@ -26,8 +34,8 @@ export async function monter(P: Paquet, mur: THREE.Material, pochoir: THREE.Mate
       const g = 4 * (r + h); f.c[2 * k] = (P.rects[g] + 0.5 + M.cu[2 * v] / 65535 * P.rects[g + 2]) / lg * 65535; f.c[2 * k + 1] = (P.rects[g + 1] + 0.5 + M.cu[2 * v + 1] / 65535 * P.rects[g + 3]) / hg * 65535;
       f.m[4 * k] = M.m[v]; f.m[4 * k + 1] = M.w[v]; f.m[4 * k + 2] = Math.min(255, clair * 128);
     }
-    const a = v0[b]; for (let k = 0; k < M.ni; k++) f.i[i0[b] + k] = M.i[k] + a;
-    v0[b] += M.nv; i0[b] += M.ni; r += nc; if (p % 160 === 159) await souffler();
+    const a = v0[b]; for (let k = 0; k < M.ni; k++) f.i[fin[b] + k] = M.i[k] + a;
+    v0[b] += M.nv; fin[b] += M.ni; r += nc; if (p % 160 === 159) await souffler();
   }
   return P.t.blocs.map((nom, b) => {
     const g = new THREE.BufferGeometry(), f = F[b];
@@ -36,6 +44,6 @@ export async function monter(P: Paquet, mur: THREE.Material, pochoir: THREE.Mate
     const boite = new THREE.Box3().setFromBufferAttribute(g.getAttribute('position') as THREE.BufferAttribute);
     g.boundingBox = boite; g.boundingSphere = boite.getBoundingSphere(new THREE.Sphere());
     const mesh = new THREE.Mesh(g, b === nb - 1 ? pochoir : mur); mesh.name = `assaut-${nom}`; mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; mesh.renderOrder = b === nb - 1 ? 2 : 0; mesh.userData.bloc = nom;
-    return { nom, mesh, boite, bit: b, triangles: I[b] / 3 };
+    return { nom, mesh, boite, bit: b, fins: [par[0][b], par[0][b] + par[1][b], I[b]], rang: 2 };
   });
 }

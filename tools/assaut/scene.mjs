@@ -20,15 +20,15 @@ export function construire() {
   const S = new Scene(); sols(S); cour(S); murs(S); dome(S); chantier(S, BOITES, oeuvre('minerve')); habillage(S); return S;
 }
 function cour(S) {
-  const T = C.travee(S, 'travee'), P = C.pilier(S), L = C.lucarne(S), pot = C.potafeu(S), ch = C.cheminee(S), la = C.lanterne(S), V = C.voute(S, 'voute', 4.2, PAS), Vc = C.voute(S, 'voute-coin', 4.2, 4.2, 7), S0 = C.grandeBaie(S, 'baie-porche');
-  const lampe = (x, y) => { S.poser(la, x, y); S.lampes.push({ p: [x, y, 3.2], e: 1.5, c: [1, 0.7, 0.38] }); };
+  const T = C.travee(S, 'travee'), P = C.pilier(S), L = C.lucarne(S), pot = C.potafeu(S), ch = C.cheminee(S), la = C.lanterne(S), V = C.voute(S, 'voute', 4.2, PAS), Vc = C.voute(S, 'voute-coin', 4.2, 4.2, 7), S0 = C.grandeBaie(S, 'baie-porche', 3), S1 = C.grandeBaie(S, 'baie-eglise');
+  const lampe = (x, y) => { S.poser(la, x, y); S.lampes.push({ p: [x, y, 3.2], e: 3, c: [1, 0.72, 0.42] }); };
   for (const s of [-1, 1]) {
     const cap = -s * Math.PI / 2; for (let k = -9; k < 9; k++) { const y = (k + 0.5) * PAS; S.poser(T, s * 26, y, 0, cap); S.poser(V, s * 28.9, y); if (k % 3 === 0) lampe(s * 28.9, y); }
     for (let k = -9; k <= 9; k++) { S.poser(P, s * 26.4, k * PAS); if (Math.abs(k) < 9) S.poser(k % 2 ? pot : L, s * (k % 2 ? 26.15 : 26.1), k * PAS, EGOUT + 0.1, cap); }
     for (const k of [-6, -1, 5]) S.poser(ch, s * (26 + C.RECUL), (k + 0.3) * PAS, FAITE - 0.6, Math.PI / 2);
-    for (let k = -6; k <= 6; k++) if (!(s < 0 && k === 0) && !(s > 0 && k === -1)) S.poser(P, k * PAS, s * 36.4);
-    for (let k = -6; k < 6; k++) { const x = (k + 0.5) * PAS; S.poser(V, x, s * 38.9, 0, Math.PI / 2); if (s < 0 ? k !== -1 && k !== 0 : k !== -2 && k !== -1) S.poser(T, x, s * 36, 0, s > 0 ? 0 : Math.PI); if ((k + 6) % 3 === 1) lampe(x, s * 38.9); }
-    S.poser(S0, s < 0 ? 0 : -PAS, s * 36, 0, s > 0 ? 0 : Math.PI);
+    for (let k = -6; k <= 6; k++) if (k !== -1 && !(s < 0 && k === 0)) S.poser(P, k * PAS, s * 36.4);
+    for (let k = -6; k < 6; k++) { const x = (k + 0.5) * PAS; S.poser(V, x, s * 38.9, 0, Math.PI / 2); if (k !== -2 && k !== -1 && !(s < 0 && k === 0)) S.poser(T, x, s * 36, 0, s > 0 ? 0 : Math.PI); if ((k + 6) % 3 === 1) lampe(x, s * 38.9); }
+    S.poser(s < 0 ? S0 : S1, s < 0 ? -PAS / 2 : -PAS, s * 36, 0, s > 0 ? 0 : Math.PI);
     for (let k = -5; k <= 5; k++) if (s < 0 || Math.abs(k) > 1) S.poser(k % 2 ? pot : L, k * PAS, s * (k % 2 ? 36.15 : 36.1), EGOUT + 0.1, s > 0 ? 0 : Math.PI);
     for (const t of [-1, 1]) { S.poser(Vc, t * 28.9, s * 38.9); S.poser(V, t * 28.9, s * 35.725, 0, 0, { e: [1, 2.15 / PAS, 1] }); S.poser(V, t * 24.95, s * 38.9, 0, Math.PI / 2, { e: [1, 3.7 / PAS, 1] }); lampe(t * 28.9, s * 38.9); }
   }

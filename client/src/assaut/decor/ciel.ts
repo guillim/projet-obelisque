@@ -16,8 +16,8 @@ void main() {
   vec2 q = vec2(atan(d.z, d.x) / 6.2831853 + uTemps * .00012, (1. - clamp(asin(h) / 1.5708 * 1.15, .004, .996)) * .5);
   // l'angle fait un tour : sans ces pentes écrites, une couture d'un pixel
   float n = texture2D(uNuages, q).r, l = texture2D(uNuages, q + vec2(0., .5)).r, fin = smoothstep(.95, .7, h);
-  vec3 nuage = mix(vec3(.52, .55, .68), vec3(1.5, 1.2, .9), l) + uLueur * s * s * s * .7;
-  c = mix(c, nuage, n * fin * .85);
+  vec3 nuage = mix(vec3(.5, .55, .7), vec3(1.2, 1.05, .9), l) + uLueur * s * s * s * .7;
+  c = mix(c, nuage, n * fin * .8);
   float s2 = s * s; s2 *= s2; s2 *= s2; c += vec3(1., .72, .42) * (pow(s, 90.) * .5 + pow(s, 1400.) * 14.);
   // voile au ras des toits
   c = mix(c, uHorizon * .95 + uLueur * .5 * s2, exp(-h * 9.) * .75);

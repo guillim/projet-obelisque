@@ -11,9 +11,10 @@ export class Mur {
   image(u0, z0, u1, z1, d, k, o) { this.m.image(this.p(u0, d, z0), this.p(u1, d, z0), this.p(u1, d, z1), this.p(u0, d, z1), k, o); return this; }
   /** Boîte adossée, de `d0` à `d1` devant le mur. Faces : f face, g gauche, d droite, h dessus, b dessous, a arrière. */
   boite(u0, z0, u1, z1, d0, d1, faces = 'fgdh', o) {
-    const P = (u, d, z) => this.p(u, d, z), q = (a, b, c, d) => this.m.quad(a, b, c, d, o);
-    if (faces.includes('f')) q(P(u0, d1, z0), P(u1, d1, z0), P(u1, d1, z1), P(u0, d1, z1));
-    if (faces.includes('a')) q(P(u1, d0, z0), P(u0, d0, z0), P(u0, d0, z1), P(u1, d0, z1));
+    // les chants d'une pièce appliquée de moins de 13 cm ne se voient que de près
+    const P = (u, d, z) => this.p(u, d, z), chants = d1 - d0 < 0.13 && /[gdhb]/.test(faces) ? this.m.fin() : this.m, q = (a, b, c, d) => chants.quad(a, b, c, d, o);
+    if (faces.includes('f')) this.m.quad(P(u0, d1, z0), P(u1, d1, z0), P(u1, d1, z1), P(u0, d1, z1), o);
+    if (faces.includes('a')) this.m.quad(P(u1, d0, z0), P(u0, d0, z0), P(u0, d0, z1), P(u1, d0, z1), o);
     if (faces.includes('g')) q(P(u0, d0, z0), P(u0, d1, z0), P(u0, d1, z1), P(u0, d0, z1));
     if (faces.includes('d')) q(P(u1, d1, z0), P(u1, d0, z0), P(u1, d0, z1), P(u1, d1, z1));
     if (faces.includes('h')) q(P(u0, d1, z1), P(u1, d1, z1), P(u1, d0, z1), P(u0, d0, z1));
@@ -43,7 +44,7 @@ export class Mur {
         const A = Mur.arc(b.u, b.l, b.z1, f, n);
         // écoinçons : une grille de l'arc jusqu'au haut du panneau
         this.m.grille([A.map(([x, z]) => this.p(x, d, z)), A.map(([x]) => this.p(x, d, z1))], { dur: true, ...o, uvs: undefined, ...this._uvplan(A, z1, o) });
-        if (b.prof) this.m.grille([A.map(([x, z]) => this.p(x, d - b.prof, z)), A.map(([x, z]) => this.p(x, d, z))], { rot: true });
+        if (b.prof) this.m.grille([A.map(([x, z]) => this.p(x, d - b.prof, z)), A.map(([x, z]) => this.p(x, d + (b.nez ?? 0), z))], { rot: true });
       } else { this.rect(a, b.z1, c, z1, d, o); if (b.prof) this.m.quad(this.p(a, d - b.prof, b.z1), this.p(c, d - b.prof, b.z1), this.p(c, d, b.z1), this.p(a, d, b.z1)); }
       if (b.prof) {
         this.m.quad(this.p(a, d, b.z0), this.p(a, d - b.prof, b.z0), this.p(a, d - b.prof, b.z1), this.p(a, d, b.z1));
@@ -62,13 +63,13 @@ export class Mur {
     return { uvs: (i, j) => { const [x, z] = A[Math.round(i * n)], q = this.p(x, 0, 0); return [(q[0] * a[0] + q[1] * a[1]) / t, (j < 0.5 ? z : z1) / t]; } };
   }
   /** Encadrement mouluré autour d'une baie : largeur `l`, saillie `s`. `bas` : hauteur où il commence. */
-  cadre(b, l, s, d = 0, bas = b.z0, n = 10) {
+  cadre(b, l, s, d = 0, bas = b.z0, n = 10, ouvert = false) {
     const A = b.f ? Mur.arc(b.u, b.l, b.z1, b.f, n) : [[b.u - b.l, b.z1], [b.u + b.l, b.z1]];
     const k = b.f ? [(b.l + l) / b.l, (b.f + l) / b.f] : [(b.l + l) / b.l, 1];
     const loin = ([u, z]) => [b.u + (u - b.u) * k[0], b.f ? b.z1 + (z - b.z1) * k[1] : z + l];
     const In = [[b.u - b.l, bas], ...A, [b.u + b.l, bas]], Ex = [[b.u - b.l - l, bas], ...A.map(loin), [b.u + b.l + l, bas]];
     const r = (L, e) => L.map(([u, z]) => this.p(u, d + e, z));
-    this.m.grille([r(In, 0), r(In, s), r(Ex, s), r(Ex, 0)], { dur: true });
+    this.m.grille([r(In, s), r(Ex, s)], { dur: true }); const F = this.m.fin(); F.grille([r(Ex, s), r(Ex, 0)], { dur: true }); if (!ouvert) F.grille([r(In, 0), r(In, s)], { dur: true });
     return this;
   }
   /** Pilastre plat avec base et chapiteau. */
@@ -85,6 +86,6 @@ export function colonne(m, x, y, z0, z1, r, n = 10) {
   m.boite(x - r * 1.35, y - r * 1.35, z1 - r * 0.35, x + r * 1.35, y + r * 1.35, z1, 'oesnb');
 }
 /** Profils de corniche : [avancée, hauteur] à partir du bas. */
-export const CORNICHE = [[0, 0], [0.06, 0.02], [0.06, 0.14], [0.1, 0.16], [0.1, 0.36], [0.2, 0.42], [0.42, 0.46], [0.42, 0.58], [0.5, 0.68], [0, 0.7]];
-export const BANDEAU = [[0, 0], [0.08, 0.03], [0.08, 0.14], [0.14, 0.2], [0.14, 0.27], [0, 0.3]];
+export const CORNICHE = [[0, 0], [0.1, 0.05], [0.1, 0.36], [0.42, 0.46], [0.42, 0.58], [0.5, 0.68], [0, 0.7]];
+export const BANDEAU = [[0, 0], [0.08, 0.04], [0.14, 0.2], [0.14, 0.27], [0, 0.3]];
 export const releve = (prof, z, k = 1) => prof.map(([d, h]) => [d * k, z + h * k]);

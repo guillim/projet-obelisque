@@ -6,11 +6,13 @@ import { lanceur } from './rayons.mjs';
 export const BLOCS = ['parvis', 'couloir-o', 'couloir-e', 'so', 's', 'se', 'o', 'c', 'e', 'no', 'n', 'ne', 'cour-o', 'cour-e', 'eglise', 'pied', 'dome', 'pochoirs'], POCHOIRS = BLOCS.length - 1;
 const decal = mat => MATIERES[NOMS[mat]].couche === 8;
 export function blocDe(x, y, z, calque) {
-  if (calque) return 16; if (y < -41.05) return x < -12.02 ? 1 : x > 12.02 ? 2 : 0;
+  if (calque) return z < 16 && y < 84 ? 15 : 16; if (y < -41.05) return x < -12.02 ? 1 : x > 12.02 ? 2 : 0;
   if (y > 41.05) return y > 69.55 ? 15 : x < -12.95 ? 12 : x > 12.95 ? 13 : 14;
   return 3 + (y < -14 ? 0 : y < 14 ? 3 : 6) + (x < -13.5 ? 0 : x < 13.5 ? 1 : 2);
 }
 /** Rend la liste des poses à écrire : { m, x, y, z, cap, e, clair, rects, bloc }. */
+/** Écrits à la fin de leur bloc, retirés au-delà de 30 m (client/src/assaut/decor/blocs.ts) : 1, voûtes et dos d'arcs, gardés pour qui est sous la galerie ; 2, petits objets et chants. */
+const VOUTES = ['voute', 'voute-coin', 'travee-fin'], PETITS = ['lanterne', 'seau', 'touret', 'rouleau', 'eclats', 'madrier', 'pigeon', 'ampoule'];
 export function decouper(S, rects) {
   const fois = new Map(); for (const p of S.poses) fois.set(p.m, (fois.get(p.m) ?? 0) + 1); const sortie = [];
   S.poses.forEach((p, ip) => {
@@ -26,6 +28,7 @@ export function decouper(S, rects) {
     }
     sortie.push(...de);
   });
+  for (const p of sortie) { const nom = p.m.nom.replace(/:\d+$/, ''); p.rang = VOUTES.includes(nom) ? 1 : PETITS.includes(nom) || nom.endsWith('-fin') ? 2 : 0; }
   return sortie;
 }
 /** Bloc de chaque triangle du monde, dans l'ordre de `monde()` de la cuisson. */

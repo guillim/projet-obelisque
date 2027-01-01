@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { charger, type Paquet } from './lecture';
 import { matiere, uniformes, type Uniformes } from './matiere';
 import { preparer, souffler } from './textures';
-import { monter, type Bloc } from './blocs';
+import { monter, rangDe, sousGalerie, type Bloc } from './blocs';
 import { ciel, poussiere } from './ciel';
 
 export interface Decor { groupe: THREE.Group; installer(scene: THREE.Scene): void; pas(dt: number, cam: THREE.Camera): void; liberer(): void }
@@ -18,14 +18,14 @@ function soleilEn(P: Paquet, x: number, y: number, z: number): number {
 }
 export async function creerDecor(renderer: THREE.WebGLRenderer): Promise<Decor> {
   const P = await charger(), T = await preparer(P), u: Uniformes = { ...uniformes(P.t), uTex: { value: T.tableau }, uSol: { value: T.soleil }, uReb: { value: T.rebond } };
-  const mur = matiere(u, false), pochoir = matiere(u, true); let blocs: Bloc[] | null = await monter(P, mur, pochoir);
+  const mur = matiere(u, false), pochoir = matiere(u, true); let blocs: Bloc[] = await monter(P, mur, pochoir);
   const voute = ciel(u, T.nuages), grains = poussiere(u, P.t, P.soleil), groupe = new THREE.Group(); groupe.name = 'assaut-decor'; groupe.matrixAutoUpdate = false;
   groupe.add(...blocs.map(b => b.mesh), voute, grains.points);
   groupe.userData.soleil = (x: number, y: number, z: number): number => soleilEn(P, x, y, z);
   for (const t of [T.tableau, T.rebond, T.soleil, T.nuages]) { renderer.initTexture(t); await souffler(); }
   await renderer.compileAsync(groupe, new THREE.PerspectiveCamera());
 
-  const lumieres: THREE.Object3D[] = [], L = P.t.lumiere, [CASE, NX, NY, X0, Y0] = P.t.cases, cone = new THREE.Frustum(), M = new THREE.Matrix4(), ou = new THREE.Vector3(); let lieu: THREE.Scene | null = null, temps = 0;
+  const lumieres: THREE.Object3D[] = [], L = P.t.lumiere, [CASE, NX, NY, X0, Y0] = P.t.cases, cone = new THREE.Frustum(), M = new THREE.Matrix4(), ou = new THREE.Vector3(); let lieu: THREE.Scene | null = null, temps = 0, galerie = false;
   const taille = new THREE.Vector2(), pixels = (grains.points.material as THREE.ShaderMaterial).uniforms.uPixels;
   return {
     groupe,
@@ -38,12 +38,19 @@ export async function creerDecor(renderer: THREE.WebGLRenderer): Promise<Decor> 
     pas(dt, cam) {
       temps += dt; u.uTemps.value = temps; cam.updateMatrixWorld(); ou.setFromMatrixPosition(cam.matrixWorld); cone.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
       pixels.value = renderer.getDrawingBufferSize(taille).y;
+      // vu d'en haut, l'air est plus clair : la cour entière reste lisible
+      u.uBrume.value = 0.0042 / (1 + Math.max(ou.y - 8, 0) * 0.08);
       const i = Math.floor((ou.x - X0) / CASE), j = Math.floor((-ou.z - Y0) / CASE), v = ou.y > PLAFOND || i < 0 || j < 0 || i >= NX || j >= NY ? 0xffffffff : P.vis[j * NX + i];
-      for (const b of blocs!) b.mesh.visible = (v >>> b.bit & 1) === 1 && cone.intersectsBox(b.boite);
+      galerie = sousGalerie(ou.x, -ou.z, galerie);
+      for (const b of blocs) {
+        b.mesh.visible = (v >>> b.bit & 1) === 1 && cone.intersectsBox(b.boite);
+        const r = rangDe(b.boite.distanceToPoint(ou), galerie, b.rang);
+        if (r !== b.rang) { b.rang = r; b.mesh.geometry.setDrawRange(0, b.fins[r]); }
+      }
     },
     liberer() {
       groupe.removeFromParent(); for (const l of lumieres) { l.removeFromParent(); if (l instanceof THREE.Light) l.dispose(); }
-      for (const b of blocs ?? []) b.mesh.geometry.dispose(); blocs = [];
+      for (const b of blocs) b.mesh.geometry.dispose(); blocs = [];
       voute.geometry.dispose(); (voute.material as THREE.Material).dispose(); mur.dispose(); pochoir.dispose(); grains.liberer(); T.liberer();
       if (lieu) { lieu.background = null; lieu.fog = null; lieu = null; }
     },
