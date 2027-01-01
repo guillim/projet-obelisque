@@ -1509,7 +1509,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `maubeuge1`, `maubeuge2`, `maubeuge3` | 39 / 53, 29 / 48, 33 / 47 | l'une l'autre, de proche en proche |
 | `batignolles` | 32 / 42 | `clichy`, `villiers` |
 | `villiers` | 26 / 31 | `batignolles`, `monceau` |
-| `elysees` | 30 / 43 | `georgev`, `rondpoint` |
+| `elysees` | 30 / 43 | posée (T1303, 16 façades) : `georgev`, `rondpoint` |
 | `georgev` | 24 / 43 | `elysees`, `etoile` |
 | `rondpoint` | 19 / 20 | `champs`, `elysees` |
 | `tronchet` | 24 / 76 | 14 posées ; `havre`, `vignon` |

@@ -12534,6 +12534,18 @@ Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capu
 - **Empreintes** des atlas salis à un seul endroit : `client/test/lieu/empreintes.mjs`. `b1151-retours` attend le rang éclaboussé dans un lieu sali. `t1270-salete` sur les anciens paquets : 4 échecs sur 8.
 - **Temps d'image et scintillement** : douze vues, 24 paires, de − 1,4 à + 2,0 % ; variation d'un pixel de mur en avançant, sale / propre, de 0,89 à 1,06 sur huit vues.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+## T1303 : avenue des Champs-Élysées, 16 intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py elysees --rue`, aucune retouche par boutique : 16 façades posées sur 43. Dernière passe 14 min 33 s ; environ 2 h 40 en tout avec les passes perdues à trouver les deux défauts ci-dessous (trois rues en même temps sur quatre cœurs).
+
+- **Lieu v19** : 1 661 372 octets (+5 316), 53 830 triangles (−621), textures inchangées (20,7 Mio), photos à 7,9 texels/m ; 16 paquets, 410 484 octets, le plus lourd 43 204. Murs cachés rangés : `georgev` v17, `rondpoint` v19. `etoile` n'est pas recoupé.
+- **Laissées de côté, 27** (raison dans `devantures.json`) : 7 trop étroites ou trop larges, 5 retour du mur, 3 essai, 2 clarté, 2 garniture, 2 mur, 1 triangles, 3 sans garniture, 1 salle qui sort de l'immeuble, 1 coin de rue. Elles attendent la PR dédiée (B1686).
+- **Outil, mur du fond** : `garnir_vetements` compte ses panneaux sur la largeur réelle de la salle (`t1303-mur-du-fond`).
+- **Outil, vue de loin** : sur l'avenue, des vitrines ont pour fond une glace à 0,75 m sans carte peinte, des portes n'ont pas de carte, et des panneaux sombres restaient derrière les photos ; 12 boutiques sur 15 étaient refusées. `simple_pres.py` photographie ces fonds et ôte les seuls triangles cachés en entier (`t1303-fond-de-verre`). Témoin : Pépinière et Amsterdam rephotographiées rendent leur paquet livré à l'octet près. Aucun essai existant ni aucune borne n'a changé.
+- **B1714, devanture en double** : `pabloruban` et `pabloruban2` sont dessinées sur le même mur (7,25 m communs), déjà avant la pose. Enseigne coupée (« PACO (O CABANNE »), deux portes de loin contre une de près, et de loin un rectangle sombre en haut à gauche de la vitrine. Seul cas parmi les 16. À corriger dans le dessin du lieu.
+- **B1715, vitrines sans fond** : `traineau` et `montboisseau` n'ont rien derrière leur glace, la photo n'a pas où se poser.
+- **À l'image** (navigateur logiciel, 6 vues, 2 boutiques de près) : ni trou, ni mur debout. À l'échange, la photo est floue ; chez Thermès le haut des vitrines passe du beige au brun et l'imposte de la porte, vitrée de loin, est pleine de près. Les 14 autres n'ont pas été regardées de près.
+
 ## T1301 : début de la rue de Maubeuge, 34 intérieurs posés par l'outil (31 décembre)
 
 `pres_auto.py maubeuge1 --rue`, une commande, aucune retouche : 56 min de machine, à trois rues en même temps sur 4 cœurs ; puis 20 min pour recouper la rue sur le v15 de T1296 (mur sali), arrivé dans `main` entre-temps : mêmes 34 boutiques, paquets identiques à l'octet.
