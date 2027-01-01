@@ -1,6 +1,6 @@
 // T1440 : les premiers pas d'un joueur neuf, une ligne courte à la fois sur la partie qui tourne. Machine à états pure (ni page ni rendu),
-// avancée à chaque pas par jeu/debut.ts. Marcher et regarder, monter en voiture, ouvrir la carte ; et, dès que la carte est ouverte, ce que
-// disent les « ? » ; enfin, s'il est ouvert, l'offre d'être guidé jusqu'au Grand Prix. Rien ne bloque : un geste fait retire sa ligne, une
+// avancée à chaque pas par jeu/debut.ts. Marcher et regarder, monter en voiture, ouvrir la carte ; puis ce que disent les « ? » de la
+// carte (dès qu'elle est ouverte, sinon après les trois lignes) ; enfin, s'il est ouvert, l'offre d'être guidé jusqu'au Grand Prix. Rien ne bloque : un geste fait retire sa ligne, une
 // ligne ignorée s'efface, « Passer » arrête tout.
 export type Ligne = 'glisse' | 'monter' | 'carte' | 'secrets' | 'offre';
 
@@ -10,8 +10,6 @@ export const IGNOREE_S = 10;
 export const BLANC_S = 0.5;
 /** La ligne des « ? » sur la carte (s), et le temps au-delà duquel elle compte comme lue si la carte se referme. */
 export const SECRETS_S = 8, LUE_S = 2.5;
-/** Une fois les trois premières passées, on attend la carte au plus ce temps de jeu (s), sans rien montrer. */
-export const ATTENTE_CARTE_S = 120;
 /** L'offre du Grand Prix sans réponse vaut « plus tard » au bout de ce temps (s). */
 export const OFFRE_S = 10;
 /** Marche : manche poussé ce temps (s). Regard : glissement cumulé (pixels). */
@@ -38,7 +36,7 @@ export interface Vu {
 const ORDRE = ['glisse', 'monter', 'carte'] as const;
 
 export function creerDebut() {
-  let rang = 0, t = 0, blanc = 0, marcheS = 0, secretsS = 0, attente = 0, secretsLue = false, fini = false, offreS = 0;
+  let rang = 0, t = 0, blanc = 0, marcheS = 0, secretsS = 0, surCarte = false, secretsLue = false, fini = false, offreS = 0;
   let monte = false, carte = false, offerte = false;
   const suivante = (): void => { rang++; t = 0; blanc = BLANC_S; };
   return {
@@ -50,12 +48,12 @@ export function creerDebut() {
       if (v.marche) marcheS += v.dt;
       monte ||= v.monte;
       carte ||= v.carte;
-      // la carte refermée : la ligne des « ? » vue assez longtemps ne revient pas
-      if (!v.carte && secretsS >= LUE_S && !secretsLue) { secretsLue = true; blanc = BLANC_S; }
+      // la carte refermée : la ligne des « ? » vue dessus assez longtemps ne revient pas
+      if (!v.carte && surCarte) { surCarte = false; if (secretsS >= LUE_S && !secretsLue) { secretsLue = true; blanc = BLANC_S; } }
       if (v.occupe) return null;
       if (v.carte) {
         if (secretsLue) return null;
-        secretsS += v.dt;
+        surCarte = true; secretsS += v.dt;
         if (secretsS < SECRETS_S) return 'secrets';
         secretsLue = true; return null;
       }
@@ -72,16 +70,19 @@ export function creerDebut() {
         if (t >= IGNOREE_S) { suivante(); continue; }
         return e;
       }
-      // l'offre finit les premiers pas ; hors d'atteinte, on attend seulement la carte pour ses « ? »
-      if (offreS > 0 || v.offrePossible()) {
+      // les « ? » sont dits même à qui n'a pas ouvert la carte, avant l'offre
+      if (!secretsLue) {
         if (blanc > 0) { blanc -= v.dt; return null; }
-        offreS += v.dt;
-        if (offreS < OFFRE_S) return 'offre';
-        fini = true; return null;
+        secretsS += v.dt;
+        if (secretsS < SECRETS_S) return 'secrets';
+        secretsLue = true; blanc = BLANC_S; return null;
       }
-      attente += v.dt;
-      if (secretsLue || attente >= ATTENTE_CARTE_S) fini = true;
-      return null;
+      // l'offre finit les premiers pas ; la question n'est posée qu'une fois
+      if (offreS === 0 && !v.offrePossible()) { fini = true; return null; }
+      if (blanc > 0) { blanc -= v.dt; return null; }
+      offreS += v.dt;
+      if (offreS < OFFRE_S) return 'offre';
+      fini = true; return null;
     },
   };
 }
