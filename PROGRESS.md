@@ -13195,3 +13195,11 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Sans saut** (`horsPierre`) : à cause de la pierre, l'œil monte à 6 m/s au plus (il attend à plat le temps de monter) et redescend à 2,5 m/s ; aucune allocation.
 - **Mesures (avant, après), essais sans navigateur** : 562 192 poses à l'arrêt, dans la pierre ou le fanion 1 763 → 0 ; geste rapide près du pavillon, 0,63 m par image → 0,19 à 60 i/s (le geste seul), 186 à 724 images dans la pierre → 0 (30/60/120 i/s) ; demi-tour contre massif ou pavillon, 1,31 m par image → 0,10 à 60 i/s, 610 à 2 338 images dedans → 0.
 - **Restes** : le mât de la manche à air, sur le pavillon, est encore coupé (3 124 poses sur 562 192) ; la vue au repos monte près du pavillon (3,15 m) et du présentoir (3,27 m), au lieu de 3,4 m dans l'emprise et 2,3 m ailleurs. Aucun navigateur, aucun iPhone, aucun temps d'image.
+
+## T1400 : socle du match PSG – Arsenal au Parc des Princes (1er janv. 2027)
+
+État : socle prêt à recevoir les parties A (T1396), B (T1397), C (T1398) et D (T1399). Décisions, contrat et propriété des fichiers : `docs/domaines/jeu/match.md`.
+
+- **Contrat** : les blocs de `client/src/match/types.ts` et `jeu/match-etat.ts` n'avaient pas leurs `import type` ; ajoutés en tête, le reste mot pour mot.
+- **Écarts à l'architecture** : `userData.corps` est posé à un seul endroit (`horsDevant(…, 'corps')`, `monde.ts`) au lieu des fichiers de `personnages/` ; le toucher court vit dans `teleport.ts` (qui a déjà l'appui long), pas dans `carte.ts` ; le son de la ville passe par une sortie commune d'`audio.ts` au lieu de deux drapeaux ; gardes ajoutées dans `zones.ts`, `sons.ts`, `cube.ts`, `explosions.ts`, appelés hors de `step` et `render`.
+- **Gardes `enGp()` revues** : `explosions.ts` et l'envoi en ligne pensent au match ; `gp`, `rendu`, `vie-zones`, `garees`, `souvenir`, `reseau` n'en ont pas besoin, raisons dans `match-jeu.test.ts`.
