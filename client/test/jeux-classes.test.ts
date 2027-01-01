@@ -102,6 +102,12 @@ describe('la preuve du saut de l’Arc', () => {
     const s = sauter(20, 5e-7);
     expect(s.preuve.split(':')[2]).toBe('5e-7'); expect(rejouerSaut(s.preuve)).toBe(s.hauteur);
   });
+  it('un départ très près de zéro passe, quelle que soit l’écriture de ses nombres (jusqu’à 22 décimales ou en exposant)', () => {
+    for (const y of [1.2345678901234567e-6, -9.876543210987654e-6, 0.00012345678901234567, 1.2345678901234567e-7, -1.0000000000000002e-7, 5e-324, -0]) {
+      const s = sauter(20, y);
+      expect(rejouerSaut(s.preuve), String(y)).toBe(s.hauteur);
+    }
+  });
   it('la même suite de gestes donne la même hauteur (sinon : nouveau numéro d’épreuve)', () => {
     expect([EPREUVE_SAUT, Math.round(sauter(10).hauteur * 100) / 100]).toEqual(['arc-1', 9.88]);
   });

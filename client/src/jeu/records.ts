@@ -11,13 +11,19 @@ function stockage(): Memoire {
   try { if (typeof localStorage !== 'undefined' && localStorage) return localStorage; } catch { /* bloqué */ }
   return { getItem: () => null, setItem: () => {}, removeItem: () => {} };
 }
+// pigeon et Arc : aucun panneau sur une manche ni sur une carte de résultat, il attend la sortie
+let occupe = (): boolean => false; const attente: (() => void)[] = [];
+export const occupeTant = (f: () => boolean): void => { occupe = f; };
+const aSonHeure = (f: () => void): void => { if (occupe()) attente.push(f); else f(); };
+/** Chaque pas : ouvre ce qui attendait. */
+export function liberer(): void { if (attente.length && !occupe()) for (const f of attente.splice(0)) f(); }
 export const envois = creerEnvois({
   api: typeof location === 'undefined' ? null : apiServeur(location.protocol, location.hostname, location.host),
   memoire: stockage(), aller: (u, o) => fetch(u, o), version: typeof __BUILD__ === 'string' ? __BUILD__ : '?',
   alea: n => crypto.getRandomValues(new Uint8Array(n)),
   plusTard: (f, ms) => { setTimeout(f, ms); },
-  demander: pris => demanderPseudo(envois, pris),
-  reserve: montrerCode,
+  demander: pris => aSonHeure(() => demanderPseudo(envois, pris)),
+  reserve: (nom, code) => aSonHeure(() => montrerCode(nom, code)),
   refuse: () => net.onAvis('temps'),
 });
 export const absolu = (id: EpreuveRec) => envois.absolu(id);

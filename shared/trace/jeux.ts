@@ -62,13 +62,17 @@ export function noterCote(f: FilmPigeon, cote: number): number {
 }
 /** La preuve : graine, pas d'attente, gestes ; null si la manche a été trop longue pour être notée. */
 export const preuvePigeon = (f: FilmPigeon, p: Pick<Partie, 'graine'>): string | null => (f.plein ? null : `${p.graine}.${f.attente}.${emballer(f)}`);
-/** Rejoue la manche ; le score, ou null si la preuve n'en est pas une (forme, geste impossible, manche inachevée ou pas en trop). */
-export function rejouerPigeon(preuve: unknown): number | null {
+/** La forme seule, sans rejeu : graine, attente et gestes bornés, écrits comme la page les écrit ; sinon null. */
+export function lirePigeon(preuve: unknown): { graine: number; attente: number; f: NonNullable<ReturnType<typeof deballer>> } | null {
   if (typeof preuve !== 'string') return null;
   const m = /^(\d{1,10})\.(\d{1,5})\.([A-Za-z0-9+/=]*)$/.exec(preuve); if (!m) return null;
   const graine = Number(m[1]), attente = Number(m[2]), f = graine <= 0xffffffff && attente <= ATTENTE_MAX ? deballer(m[3], 1, PAS_PIGEON) : null;
-  if (!f || preuve !== `${graine}.${attente}.${emballer(f)}`) return null;
-  const p = nouvellePartie(graine);
+  return f && preuve === `${graine}.${attente}.${emballer(f)}` ? { graine, attente, f } : null;
+}
+/** Rejoue la manche ; le score, ou null si la preuve n'en est pas une (forme, geste impossible, manche inachevée ou pas en trop). */
+export function rejouerPigeon(preuve: unknown): number | null {
+  const l = lirePigeon(preuve); if (!l) return null;
+  const { graine, attente, f } = l, p = nouvellePartie(graine);
   for (let i = 0; i < attente; i++) flaner(p, PAS_JEU);
   for (let i = 0; i < f.n; i++) {
     const o = f.o[i], c = o & ~APPUI;
@@ -93,14 +97,19 @@ export function noterSautPas(f: FilmSaut, s: Saut, e: EntreeSaut): void {
   f.o[f.n * 3] = x; f.o[f.n * 3 + 1] = y; f.o[f.n * 3 + 2] = e.ouvrir ? 1 : 0; f.n++;
 }
 export const preuveSaut = (f: FilmSaut): string | null => (f.plein ? null : `${f.face}:${f.x}:${f.y}:${emballer(f)}`);
-/** Rejoue le saut ; la hauteur d'ouverture (m), ou null : forme, départ hors de la terrasse ou loin du bord, ouverture absente, trop basse ou suivie de pas. */
-export function rejouerSaut(preuve: unknown): number | null {
+/** La forme seule, sans rejeu : face, départ sur la terrasse et près de son bord, gestes bornés ; sinon null. */
+export function lireSaut(preuve: unknown) {
   if (typeof preuve !== 'string') return null;
-  // un départ tout près de zéro s'écrit en exposant (`5e-7`)
-  const m = /^([0-3]):(-?\d{1,6}(?:\.\d{1,20})?(?:e-\d{1,3})?):(-?\d{1,6}(?:\.\d{1,20})?(?:e-\d{1,3})?):([A-Za-z0-9+/=]*)$/.exec(preuve); if (!m) return null;
+  // tout ce que `String` écrit : jusqu'à 22 décimales près de zéro (`0.0000012345678901234567`), en exposant en deçà (`5e-7`)
+  const m = /^([0-3]):(-?\d{1,6}(?:\.\d{1,24})?(?:e-\d{1,3})?):(-?\d{1,6}(?:\.\d{1,24})?(?:e-\d{1,3})?):([A-Za-z0-9+/=]*)$/.exec(preuve); if (!m) return null;
   const face = Number(m[1]), x = Number(m[2]), y = Number(m[3]), F = FACES[face];
   if (!surTerrasse(x, y) || F.fond - (x - ARC.x) * F.nx - (y - ARC.y) * F.ny > REGLES_SAUT.bord) return null;
-  const f = deballer(m[4], 3, PAS_SAUT); if (!f || preuve !== `${face}:${x}:${y}:${emballer(f)}`) return null;
+  const f = deballer(m[4], 3, PAS_SAUT); return f && preuve === `${face}:${x}:${y}:${emballer(f)}` ? { face, x, y, f } : null;
+}
+/** Rejoue le saut ; la hauteur d'ouverture (m), ou null : forme (`lireSaut`), geste impossible, ouverture absente, trop basse ou suivie de pas. */
+export function rejouerSaut(preuve: unknown): number | null {
+  const l = lireSaut(preuve); if (!l) return null;
+  const { face, x, y, f } = l;
   const s = nouveauSaut(x, y, face), e: EntreeSaut = { x: 0, y: 0, ouvrir: false };
   for (let i = 0; i < f.n; i++) {
     const a = f.o[i * 3], b = f.o[i * 3 + 1], c = f.o[i * 3 + 2];

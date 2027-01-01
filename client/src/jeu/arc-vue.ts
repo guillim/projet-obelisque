@@ -20,9 +20,10 @@ import { bloc, t } from './langue';
 import { camera, DT, fade, fx, meBody, people, scene, SLOT_ME, walker, wPrev } from './monde';
 import { libre } from './neige-butte-vue';
 import { EPREUVE_SAUT } from '@shared/records';
-import { envois, noterJeu } from './records';
+import { envois, liberer, noterJeu, occupeTant } from './records';
 import { figePolice, policeTient } from './police';
 import { mode, type UsageMonter } from './voiture';
+import { enPigeon } from './pigeon-etat';
 
 // ------------------------------------------------------------------ page
 /** Le sceau de la fiche, par médaille. */
@@ -301,6 +302,7 @@ function ecrireNote(n: NoteSaut): void {
 let ficheReste = 0, ficheX = 0, ficheY = 0;
 const FICHE_S = 6;
 let fiche: Carte | null = null;
+occupeTant(() => enPigeon() || arcTient() || ficheReste > 0);
 function cacherFiche(relance = true): void {
   ficheReste = 0; if (!fiche) return; fiche.fermer(); fiche = null;
   // la carte du pseudo attendait que celle-ci soit partie ; pas quand je repars escalader
@@ -371,7 +373,7 @@ export const usageEscalader: UsageMonter = { pret: () => offerte >= 0 && !arcTie
 const entree: EntreeArc = { x: 0, y: 0, mx: 0, my: 0, saut: false, lacher: false, ouvrir: false }, TOUCHE = ['Space'];
 export function pasVueArc(): void {
   if (!arcTient()) {
-    suivreFiche(); suivreAvis(); offerte = voieOfferte(); if (offerte >= 0) marquer(offerte); else if (voieVue >= 0) marquer(-1);
+    liberer(); suivreFiche(); suivreAvis(); offerte = voieOfferte(); if (offerte >= 0) marquer(offerte); else if (voieVue >= 0) marquer(-1);
     return;
   }
   // déplacé par un autre (carte, serveur), ou plus à pied : tout s'arrête là où je suis

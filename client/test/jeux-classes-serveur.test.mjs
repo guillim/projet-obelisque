@@ -72,15 +72,42 @@ it('hors des bornes de l’épreuve, tableau pas encore reçu : ni carte du pseu
 });
 
 it('les contrôles bon marché répondent avant la relecture : pseudo pris, puis quota, puis la preuve', async () => {
-  const srv = ouvrirLeaderboard(baseMemoire(), () => {}, false), m = jouer(1315), faux = 'x';
+  const srv = ouvrirLeaderboard(baseMemoire(), () => {}, false), m = jouer(1315), faux = jouer(7).preuve;
   await srv.charger();
   const envoyer = (n, s, tr, k = n, qui) => srv.deposer({ e: EPREUVE_PIGEON, n, s, tr, k: k.repeat(32).slice(0, 32), v: 'essai' }, qui);
   expect((await envoyer('aa', m.p.score, m.preuve))[0]).toBe(200);
   expect(await envoyer('aa', 900, faux, 'b')).toEqual([409, { why: 'pris' }]);
-  expect(await envoyer('cc', 900, faux)).toEqual([422, { why: 'trace' }]);
-  expect(await srv.deposer({ e: EPREUVE_PIGEON, n: 'cc', s: 900, tr: faux, k: 'c'.repeat(32), v: 'essai' })).toEqual([422, { why: 'trace' }]);
+  expect(await envoyer('cc', 900, faux)).toEqual([422, { why: 'score' }]);
+  expect(await srv.deposer({ e: EPREUVE_PIGEON, n: 'cc', s: 900, tr: faux, k: 'c'.repeat(32), v: 'essai' })).toEqual([422, { why: 'score' }]);
   // le pseudo d'une preuve refusée n'est pas réservé
-  expect((await envoyer('cc', m.p.score, faux, 'd'))[1]).toEqual({ why: 'trace' });
+  expect((await envoyer('cc', 900, faux, 'd'))[1]).toEqual({ why: 'score' });
   for (let i = 0; i < 100; i++) expect((await srv.deposer({ e: EPREUVE_PIGEON, n: 'aa', s: m.p.score, tr: m.preuve, k: 'a'.repeat(32), v: 'essai', sc: 1 }, 'adresse'))[0]).toBe(200);
   expect(await envoyer('ee', 900, faux, 'e', 'adresse')).toEqual([429, { why: 'quota' }]);
+});
+
+const monde = () => {
+  const lignesBase = [], memoire = baseMemoire(lignesBase), appels = [];
+  const base = new Proxy(memoire, { get: (b, k) => (...a) => { appels.push(k); return b[k](...a); } });
+  return { lignesBase, appels, srv: ouvrirLeaderboard(base, () => {}, false) };
+};
+const depot = (e, n, s, tr) => ({ e, n, s, tr, k: n[0].repeat(32), v: 'essai' });
+
+it('à l’Arc, le même film venu d’un autre pseudo égale le premier sans refus ni seconde ligne ; au pigeon il reste refusé', async () => {
+  const { lignesBase, srv } = monde(), a = sauter(10), h = Math.round(a.hauteur * 100) / 100, m = jouer(1315);
+  await srv.charger();
+  expect((await srv.deposer(depot(EPREUVE_SAUT, 'aa', h, a.preuve)))[0]).toBe(200);
+  expect(await srv.deposer(depot(EPREUVE_SAUT, 'bb', h, a.preuve))).toEqual([200, { l: [[EPREUVE_SAUT, 'aa', h]], ev: expect.any(Array) }]);
+  expect(lignesBase).toHaveLength(1);
+  // ni un autre score sous ce film
+  expect(await srv.deposer(depot(EPREUVE_SAUT, 'bb', h - 0.5, a.preuve))).toEqual([422, { why: 'doublon' }]);
+  expect((await srv.deposer(depot(EPREUVE_PIGEON, 'aa', m.p.score, m.preuve)))[0]).toBe(200);
+  expect(await srv.deposer(depot(EPREUVE_PIGEON, 'bb', m.p.score, m.preuve))).toEqual([422, { why: 'doublon' }]);
+});
+
+it('un film mal formé est refusé sans toucher à la base', async () => {
+  const { appels, srv } = monde();
+  await srv.charger();
+  appels.length = 0;
+  for (const tr of ['x', '', '1.0.!!', '01.0.', '1.99999.AA==', `1.0.${btoa('\x01\x01').repeat(5000)}`, '0:1:1:AA', '9:1:1:', `0:1:1:${'A'.repeat(30_000)}`]) for (const [e, s] of [[EPREUVE_PIGEON, 900], [EPREUVE_SAUT, 9]]) expect(await srv.deposer(depot(e, 'aa', s, tr))).toEqual([422, { why: 'trace' }]);
+  expect(appels).toEqual([]);
 });

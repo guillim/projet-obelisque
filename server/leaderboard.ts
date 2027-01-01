@@ -5,6 +5,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { cleanName } from '../shared/names';
 import { PAGE_HOTE } from '../shared/proto';
 import { cleNom, IDS, lignes, rang, ranger, tableau, type EpreuveRec, type Ligne, type Tableau, EPREUVE_PIGEON, EPREUVE_SAUT } from '../shared/records';
+import { lirePigeon, lireSaut } from '../shared/trace/jeux';
 import { verifier } from '../shared/trace/verif';
 import { empreinte, type Base, type Pseudo } from './base';
 import { adresse, cadence, origineAdmise, quotaEcritures, reseauDe } from './garde';
@@ -85,7 +86,8 @@ export function ouvrirLeaderboard(base: Base, change: (l: Ligne[]) => void, surR
     const e = m.e as EpreuveRec, n = cleanName(m.n), s = typeof m.s === 'number' ? Math.round(m.s * 100) / 100 : NaN, k = m.k, tr = m.tr, v = m.v ?? '';
     if (!n || !ranger(tableau(), e, n, s) || typeof k !== 'string' || !SECRET.test(k) || typeof tr !== 'string' || typeof v !== 'string' || /[\u0000-\u001f\u007f]/.test(v)) return Promise.resolve([422, { why: 'refuse' }]);
     // un temps se contrôle tout de suite ; une partie classée se rejoue plus bas, après le pseudo, le doublon et le quota, moins chers
-    const jeu = e === EPREUVE_PIGEON || e === EPREUVE_SAUT, faute = jeu ? null : verifier(e, s, tr);
+    // d'un film, seule la forme : un film illisible ne coûte rien à la base
+    const jeu = e === EPREUVE_PIGEON || e === EPREUVE_SAUT, faute = !jeu ? verifier(e, s, tr) : (e === EPREUVE_PIGEON ? lirePigeon : lireSaut)(tr) ? null : 'trace';
     if (faute) return Promise.resolve([422, { why: faute }]);
     return aSonTour(async () => {
       await charger(); if (!lu) return [503, { why: 'base' }];
@@ -94,6 +96,8 @@ export function ouvrirLeaderboard(base: Base, change: (l: Ligne[]) => void, surR
       if (p && p.empreinte !== e1) { pseudos.set(cle, p); return [409, { why: 'pris' }]; }
       // la même trace, au même pseudo, à la même épreuve et au même temps : le téléphone n'a pas reçu la confirmation, rien à réécrire
       const deja = await base.memeTrace(tr);
+      // à l'Arc, deux joueurs partis du même coin sans toucher au manche font le même film : le second égale le premier, sans refus ni ligne
+      if (deja && e === EPREUVE_SAUT && deja.cle !== cle && deja.epreuve === e && deja.secondes === s) return [200, { l: lignes(T), ev: IDS }];
       if (deja && (deja.cle !== cle || deja.epreuve !== e || deja.secondes !== s)) return [422, { why: 'doublon' }];
       const mieux = deja ? null : await base.meilleur(e, cle), ajoute = !deja && (mieux === null || rang(e, s) < rang(e, mieux));
       if ((!p || m.sc === 1 || ajoute) && plein(qui)) return [429, { why: 'quota' }];

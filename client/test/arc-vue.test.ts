@@ -9,8 +9,8 @@ import { verifier } from '@shared/trace/verif';
 import type { Options, Resultat } from '../src/jeu/carte-resultat';
 
 // T1370 : ce que la page envoie au tableau commun, et quand elle peut demander un pseudo
-const envoi = await vi.hoisted(async () => ({ envoyes: [] as [string, number | null, string | null][], relances: 0 }));
-vi.mock('../src/jeu/records', () => ({ noterJeu: (id: string, v: number | null, tr: string | null) => { envoi.envoyes.push([id, v, tr]); return 'perso'; }, envois: { relancer: () => { envoi.relances++; } } }));
+const envoi = await vi.hoisted(async () => ({ envoyes: [] as [string, number | null, string | null][], relances: 0, liberes: 0, occupe: (): boolean => false }));
+vi.mock('../src/jeu/records', () => ({ noterJeu: (id: string, v: number | null, tr: string | null) => { envoi.envoyes.push([id, v, tr]); return 'perso'; }, envois: { relancer: () => { envoi.relances++; } }, liberer: () => { envoi.liberes++; }, occupeTant: (f: () => boolean) => { envoi.occupe = f; } }));
 
 const h = await vi.hoisted(async () => {
   const pages = new Map<string, any>(), ecoute: Record<string, (() => void)[]> = {}, classes = new Set<string>(), garde = new Map<string, string>();
@@ -306,6 +306,12 @@ describe('T1293 : posé, il reste là, range sa voile et repart', () => {
     expect(Math.hypot(moi().x - ESCALIER.bx, moi().y - ESCALIER.by)).toBeGreaterThan(3);
   });
   const pose = () => { sauter(0, 25); fiche(); };
+  it('aucun panneau tant que le jeu tient ou que la fiche est ouverte ; chaque pas au sol libère ce qui attendait', () => {
+    expect(envoi.occupe()).toBe(false);
+    pose(); expect(envoi.occupe()).toBe(true);
+    toucherFiche(); expect(envoi.occupe()).toBe(false);
+    const n = envoi.liberes; pas(1); expect(envoi.liberes).toBeGreaterThan(n);
+  });
   it('la fiche : un toucher la ferme', () => { pose(); toucherFiche(); expect(vu('arc-note')).toBe(false); });
   it('la fiche : elle part seule après 6 s, on marche pendant ce temps', () => {
     pose(); for (let i = 0; i < 59 * 6; i++) { moi().x += 0.08; pas(); } expect(vu('arc-note')).toBe(true); pas(15); expect(vu('arc-note')).toBe(false);

@@ -3,19 +3,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EPREUVE_PIGEON, EPREUVE_SAUT, RECENTES, type EpreuveRec } from '@shared/records';
 import { lire } from '../src/jeu/carte-resultat';
 
-const fiche = await vi.hoisted(async () => ({ demandes: 0 }));
-vi.mock('../src/jeu/fiche-pseudo', () => ({ demanderPseudo: () => { fiche.demandes++; }, montrerCode: () => {} }));
+const fiche = await vi.hoisted(async () => ({ demandes: 0, codes: 0 }));
+vi.mock('../src/jeu/fiche-pseudo', () => ({ demanderPseudo: () => { fiche.demandes++; }, montrerCode: () => { fiche.codes++; } }));
 
 /** La page neuve devant ce serveur : `null`, il ne répond pas ; `ev`, les épreuves qu'il annonce. `garde` : le tableau d'une autre visite. */
-async function page(serveur: { l: unknown[]; ev: readonly string[] } | null, garde: unknown[] = []) {
-  vi.resetModules(); fiche.demandes = 0;
+async function page(serveur: { l: unknown[]; ev: readonly string[] } | null, garde: unknown[] = [], envoi = 200) {
+  vi.resetModules(); fiche.demandes = fiche.codes = 0;
   const m = new Map<string, string>([['obelisque.leaderboard', JSON.stringify(garde)]]), postes: string[] = [];
   vi.stubGlobal('localStorage', { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => m.set(k, v), removeItem: (k: string) => m.delete(k) });
   vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost', host: 'localhost:1' });
   vi.stubGlobal('fetch', async (_u: string, o: { body?: string }) => {
     if (!serveur) throw new Error('hors ligne');
     if (o.body) postes.push(o.body);
-    return { ok: true, status: 200, json: async () => serveur };
+    const status = o.body ? envoi : 200;
+    return { ok: status === 200, status, json: async () => (o.body ? { ...serveur, code: 'ABCD' } : serveur) };
   });
   const R = await import('../src/jeu/records');
   await R.envois.ouvrir();
@@ -57,6 +58,37 @@ describe('carte de fin du pigeon et de l’Arc', () => {
       const p = await page({ l: TABLEAU, ev: RECENTES });
       expect([p.carte(id, battu, null).absolu, p.file()]).toEqual(['inconnu', []]);
       expect(typeof p.carte(id, manque, null).absolu).toBe('object');
+    }
+  });
+});
+
+// les panneaux (pseudo pris, code de réservation, pseudo demandé quand le serveur répond tard)
+describe('rien ne s’ouvre sur une manche ni sur une carte', () => {
+  it('le panneau attend que le joueur soit sorti ; hors pigeon et Arc, il s’ouvre tout de suite', async () => {
+    const p = await page({ l: [], ev: RECENTES });
+    let occupe = true;
+    p.R.occupeTant(() => occupe);
+    p.carte(EPREUVE_PIGEON, 500);
+    p.R.envois.relancer();
+    p.R.liberer();
+    expect(fiche.demandes).toBe(0);
+    occupe = false; p.R.liberer(); expect(fiche.demandes).toBe(1);
+    p.R.liberer(); expect(fiche.demandes).toBe(1);
+    const q = await page({ l: [], ev: RECENTES });
+    q.carte(EPREUVE_PIGEON, 500); q.R.envois.relancer(); expect(fiche.demandes).toBe(1);
+  });
+  it('« pseudo pris » et le code de réservation, arrivés pendant une manche, attendent aussi', async () => {
+    for (const etat of [409, 200]) {
+      const p = await page({ l: [], ev: RECENTES }, [], etat);
+      let occupe = true;
+      p.R.occupeTant(() => occupe);
+      localStorage.setItem('obelisque.name', 'Lea');
+      p.carte(EPREUVE_PIGEON, 500);
+      await vi.waitFor(() => expect(p.postes).toHaveLength(1));
+      await new Promise(r => setTimeout(r, 0));
+      expect([fiche.demandes, fiche.codes]).toEqual([0, 0]);
+      occupe = false; p.R.liberer();
+      expect([fiche.demandes, fiche.codes]).toEqual(etat === 409 ? [1, 0] : [0, 1]);
     }
   });
 });
