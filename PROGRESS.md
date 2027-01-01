@@ -12736,7 +12736,8 @@ Foule debout, relais vers la silhouette (50 → 56 m, cinq personnes d'un groupe
 - **Tests** : `t1315-guidon.test.ts`, 35 cas, vus tomber en retirant les autres joueurs, en inversant le signe, en rendant `avant` inerte, en figeant la place, en gardant le guidon braqué à la descente.
 - **À l'image** (navigateur logiciel, gauche et droite, avant et après, caméra de jeu et de près) : bon côté partout. Non couvert par le test d'encombrement : trottinette et scooter, dont la roue rentrait déjà dans le tablier tout droit ; rien de choquant à l'image.
 - Non faits : temps d'image, `regression`, `multi`, iPhone. Le vitest entier est parti une fois par erreur (chemin avalé par une option) et a été coupé.
-## T1314 : roues avant qui tournent, F1, Grand Prix et moto de course (1er janvier)
+## T1316 : roues avant qui tournent, F1, Grand Prix et moto de course (1er janvier)
+(Numéro T1314 dans les commits : il était aussi pris par les intérieurs automatiques.)
 
 Demande : « quand on tourne, les roues avant tournent aussi. J'ai pas l'impression que ce soit bien fait ». Vérifié d'abord dans node, sur les matrices des roues du code d'avant (`buildFleet`).
 
@@ -12747,4 +12748,4 @@ Demande : « quand on tourne, les roues avant tournent aussi. J'ai pas l'impress
 - **Moto** : pièces marquées `PIECE_DIRECTION`, tournées dans le shader autour de la ligne de fourche ; aucun maillage de plus. L'angle voyage dans la partie fractionnaire de `aVitre.x` par pas de 0,1°.
 - **Roues cuites** (intermédiaire, lointain) : tournées dans le même shader ; écart sous 0,0025 rad d'un niveau à l'autre, de 6 à 60 m par pas de 0,2 m. La coque garde ses roues droites.
 - **Coût** : aucun appel de dessin, matière ni texture de plus ; page de 5 277 389 à 5 279 434 octets (+2 045). Temps d'image : non mesuré.
-- **Essais** : `braquage-t1314.test.ts` et `grille-t1314.test.ts`. Sur le code d'avant, 7 des 9 tombent ; les deux qui passent (la loi, la borne) ne lisent que le fichier nouveau et les géométries.
+- **Essais** : `braquage-t1316.test.ts` et `grille-t1316.test.ts`. Sur le code d'avant, 7 des 9 tombent ; les deux qui passent (la loi, la borne) ne lisent que le fichier nouveau et les géométries.

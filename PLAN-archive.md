@@ -2015,7 +2015,7 @@ Raison, puis ancien texte.
 | B1028 | `havre`→`amsterdam`: far façades at 7–14 m; `pepiniere-sol` (-154 ; 1162): not seen |
 | T611–T695 (not T650–T656), T700–T705 | **Champs-Élysées jusqu'à l'Étoile** : en jeu, serveur redéployé le 28 déc. La suite, dans l'ordre : `docs/lieux/champs-reste.md` ; à faire : T612, T615 | todo | | |
 
-## Tâches fusionnées dans main, pas encore relues (T775, T776 ; B1160 reste en court dans PLAN.md) (29 déc.)
+## Tâches fusionnées dans main, pas encore relues (T775, T776, B1160) (29 déc.)
 
 | Tâche | Sujet | État | Agent | Notes |
 |---|---|---|---|---|
