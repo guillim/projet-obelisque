@@ -12,6 +12,7 @@ const neuve = (): { [K in keyof Required<Pose>]: Pose[K] | undefined } => ({
   batte: undefined, batteT: undefined, batteV: undefined, assise: undefined, appui: undefined, pierre: undefined, wagon: undefined, porteX: undefined, porteY: undefined, bras: undefined, volant: undefined, trott: undefined, trottRoulis: undefined, trottGenre: undefined, trottPhase: undefined, trottBraq: undefined, trottPied: undefined, trottCote: undefined, schuss: undefined, glisse: undefined, gPhase: undefined, gPousse: undefined, vrille: undefined,
   assisRoulis: undefined, ski: undefined, skiPlie: undefined, skiCarre: undefined, skiFig: undefined, skiFaite: undefined, skiChute: undefined, loop: undefined, loopT: undefined, reac: undefined, reacT: undefined, reacD: undefined, reacVers: undefined, reacW: undefined, reacSur: undefined, emo: undefined, emoT: undefined, parle: undefined, maintien: undefined, sobre: undefined, cle: undefined,
   heure: undefined, maintienT: undefined, ax: undefined, ay: undefined, ah: undefined, aw: undefined, carac: undefined, geste: undefined, gesteT: undefined, viseX: undefined, viseY: undefined, viseZ: undefined, viseCas: undefined,
+  foot: 0, footT: 0, footD: 0, footK: 0,
 });
 // littéral : objet à champs « rapides » (rempli champ par champ, il passerait en dictionnaire et le parcourir créerait des objets)
 const VIDE = neuve();
