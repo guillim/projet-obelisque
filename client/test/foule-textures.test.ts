@@ -96,7 +96,7 @@ describe('corps de foule texturés (T96)', () => {
     // la couleur dessinée vient des deux lectures, aux UV du sommet, pesée par uTex
     const f = sh.fragmentShader.replace(/\s+/g, ' ');
     expect(f).toContain('vec3 tx = texture2D( uCarte, vUvF ).rgb; vec4 mq = texture2D( uMasque, vUvF );');
-    expect(f).toContain('albF = mix( albF, tx, step( 0.0, vUvF.x ) * uTex );');
+    expect(f).toContain('albF = mix( albF, tx, max( step( 0.0, vUvF.x ), coqueC ) * uTex );');
     expect(f).toContain('diffuseColor.rgb = diffuseColor.rgb * albF * vLit');
     expect(sh.vertexShader).toContain('vUvF = aUv;');
   });

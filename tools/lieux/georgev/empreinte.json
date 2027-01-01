@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 17,
+  "version": 18,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -1050,7 +1050,289 @@
      -51.0
     ]
    ]
+  },
+  "pres": [
+   {
+    "cle": "pandorine",
+    "metier": "bijoux",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1841.8,
+    "y": 32.311,
+    "nx": 0.002337,
+    "ny": -0.999997,
+    "demi": 4.3,
+    "haut": 3.9
+   },
+   {
+    "cle": "florenord",
+    "metier": "restaurant",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1831.7,
+    "y": 32.335,
+    "nx": 0.002333,
+    "ny": -0.999997,
+    "demi": 4.8,
+    "haut": 3.9
+   },
+   {
+    "cle": "tactheure",
+    "metier": "bijoux",
+    "auto": true,
+    "variante": 3,
+    "version": 1,
+    "x": -1595.1,
+    "y": 33.075,
+    "nx": -0.002531,
+    "ny": -0.999997,
+    "demi": 4.9,
+    "haut": 3.9
+   },
+   {
+    "cle": "menubazar",
+    "metier": "bazar",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1570.85,
+    "y": 33.013,
+    "nx": -0.002526,
+    "ny": -0.999997,
+    "demi": 4.75,
+    "haut": 3.9
+   },
+   {
+    "cle": "eveclocher",
+    "metier": "beaute",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1559.75,
+    "y": 32.985,
+    "nx": -0.002533,
+    "ny": -0.999997,
+    "demi": 5.25,
+    "haut": 3.9
+   },
+   {
+    "cle": "jeandegand",
+    "metier": "chocolatier",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1550.0,
+    "y": 32.96,
+    "nx": -0.002525,
+    "ny": -0.999997,
+    "demi": 4.0,
+    "haut": 3.9
+   },
+   {
+    "cle": "lansquenet",
+    "metier": "maroquinerie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1543.1,
+    "y": 32.943,
+    "nx": -0.00254,
+    "ny": -0.999997,
+    "demi": 2.5,
+    "haut": 3.9
+   },
+   {
+    "cle": "linhdao",
+    "metier": "bijoux",
+    "auto": true,
+    "variante": 4,
+    "version": 1,
+    "x": -1854.8,
+    "y": -38.494,
+    "nx": -0.00261,
+    "ny": 0.999997,
+    "demi": 5.0,
+    "haut": 3.9
+   },
+   {
+    "cle": "santoro",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1539.45,
+    "y": -37.779,
+    "nx": -0.003227,
+    "ny": 0.999995,
+    "demi": 5.95,
+    "haut": 3.9
+   },
+   {
+    "cle": "alphatemps",
+    "metier": "bijoux",
+    "auto": true,
+    "variante": 4,
+    "version": 1,
+    "x": -1551.7,
+    "y": -37.819,
+    "nx": -0.003226,
+    "ny": 0.999995,
+    "demi": 5.3,
+    "haut": 3.9
+   },
+   {
+    "cle": "tandems",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -1563.1,
+    "y": -37.855,
+    "nx": -0.003227,
+    "ny": 0.999995,
+    "demi": 5.5,
+    "haut": 3.9
+   },
+   {
+    "cle": "oasis",
+    "metier": "beaute",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -1572.8,
+    "y": -37.887,
+    "nx": -0.003222,
+    "ny": 0.999995,
+    "demi": 3.6,
+    "haut": 3.9
+   },
+   {
+    "cle": "grandpre",
+    "metier": "maroquinerie",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -1475.15,
+    "y": -37.55,
+    "nx": -0.008771,
+    "ny": 0.999962,
+    "demi": 5.25,
+    "haut": 3.9
+   },
+   {
+    "cle": "panorama",
+    "metier": "bijoux",
+    "auto": true,
+    "variante": 6,
+    "version": 1,
+    "x": -1704.8,
+    "y": 32.433,
+    "nx": 0.005067,
+    "ny": -0.999987,
+    "demi": 4.5,
+    "haut": 3.9
+   },
+   {
+    "cle": "baleineg",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": -1656.65,
+    "y": 32.678,
+    "nx": 0.005078,
+    "ny": -0.999987,
+    "demi": 3.85,
+    "haut": 3.9
+   },
+   {
+    "cle": "oleyoga",
+    "metier": "sport",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1490.75,
+    "y": 32.9,
+    "nx": 0.0,
+    "ny": -1.0,
+    "demi": 6.75,
+    "haut": 3.9
+   },
+   {
+    "cle": "soleillet",
+    "metier": "opticien",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1480.5,
+    "y": 32.9,
+    "nx": 0.0,
+    "ny": -1.0,
+    "demi": 2.9,
+    "haut": 3.9
+   },
+   {
+    "cle": "tribunes",
+    "metier": "cafe",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": -1474.5,
+    "y": 32.9,
+    "nx": 0.0,
+    "ny": -1.0,
+    "demi": 2.9,
+    "haut": 3.9
+   },
+   {
+    "cle": "capfoot",
+    "metier": "sport",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -1468.5,
+    "y": 32.9,
+    "nx": 0.0,
+    "ny": -1.0,
+    "demi": 2.9,
+    "haut": 3.9
+   }
+  ],
+  "pres_coupe": {
+   "entiers": [
+    "georgev-boutiques-ombre",
+    "georgev-boutiques-verre",
+    "georgev-boutiques-relief"
+   ],
+   "tailles": [],
+   "fonds": [
+    "georgev-sol"
+   ],
+   "autos": true
   }
  },
- "sha256": "85ec7c78950cf975b7c53cccb9dc56eaf620b0fc1529eb59d21f7abc209419a3"
+ "sha256": "afe457f4ceddebf64b18fc5c6d572078923999f4f4235066ebe1e81f4cfce99e",
+ "pres": {
+  "georgev-pres-pandorine-v1.txt": "7733941d530ce4daa3cbac9988f5f08ca84a6e58719cb9ad32df2b575887aaf0",
+  "georgev-pres-florenord-v1.txt": "daf79715a7cccdd9ea850e694f1ddb61e6a50e92db4e77e61055c19416e9dc71",
+  "georgev-pres-tactheure-v1.txt": "b59deeb16a42e754f02940cace7ca5e42a64964cc097a128f6cc4440c86cefba",
+  "georgev-pres-menubazar-v1.txt": "44879cd49bf6308d954b0c89546783d654d2eec1a9e0a393f409a98f4fe4271d",
+  "georgev-pres-eveclocher-v1.txt": "64dfe5b8b1642db9e6cdaa2eedfa2f999752e10c31c2023aff9f649559e6119b",
+  "georgev-pres-jeandegand-v1.txt": "e820fcd387f4af8fdfc43fc38b5424f38059b26fb34923814a2ef9aeb13f80c8",
+  "georgev-pres-lansquenet-v1.txt": "79721de86eec56fb82f3603062585d3a597308a7a70ffb297665f8d13dc8a946",
+  "georgev-pres-linhdao-v1.txt": "f20867f957631a87e24895279cb357615841a1f20e469ea4b1f986a32938c3b3",
+  "georgev-pres-santoro-v1.txt": "8a026c68a89b49d2d8117b5f00e0b9f828bccaaa061e70ad266ae23919d4d4ef",
+  "georgev-pres-alphatemps-v1.txt": "862e5dd7ca1c57bd5d1e5f301a17f01ba725fd2c21aa0a6c64ad3743975ad365",
+  "georgev-pres-tandems-v1.txt": "08ae73411b8a86bf1feaee11c43db720c80e2b2b391571f4b307a7406db1b801",
+  "georgev-pres-oasis-v1.txt": "ac801ccf1b17f51eff0da4993941ca4a31cce9577ac32c514e0ab3f80c6d43a2",
+  "georgev-pres-grandpre-v1.txt": "554a82d8894e8cb4e21ea77694999b594888b311dd989874aff62f823eb1ef2b",
+  "georgev-pres-panorama-v1.txt": "4482fc3c40c6a32ff02f12f638e96aca5a68617e79a78ac70692cbcec9a20e41",
+  "georgev-pres-baleineg-v1.txt": "851b536aaa9666ab3117595a28b1200b8eae6e36267871d9e2180e2e5b45df2b",
+  "georgev-pres-oleyoga-v1.txt": "f416103d7ca67febcefbfc8e0c5c309cff376066cc865b8bdde75e6dc212c1be",
+  "georgev-pres-soleillet-v1.txt": "e7bd8f5c1dc3096a1c4daf0f0f2177f8a697b2e961e2f1213a606bd7ba614929",
+  "georgev-pres-tribunes-v1.txt": "c4dd7e3f67d0fe14a061d6bd2a6618856d4b0feed10bccbfe9afdb616176cead",
+  "georgev-pres-capfoot-v1.txt": "09b6e5688cd995327780f216ed2e38e2f8762fb6f2da022f17e3fac4194c325e"
+ }
 }

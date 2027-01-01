@@ -1,11 +1,11 @@
 # Boulevard Haussmann vers l'ouest et place Saint-Augustin (lieu `augustin`)
 
-## T1312, la saleté des façades (1er janv., v22)
+## T1312, la saleté des façades (1er janv., v23)
 
 Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete`. Boulevard Haussmann, rue Pasquier, place.
-- **Paquet** : 2 064 496 → 2 089 996 octets, dont 25 Ko de saleté ; il reste 7 156 octets.
+- **Paquet** : 2 064 996 → 2 090 388 octets, dont 25 Ko de saleté ; il reste 6 764 octets.
 - **« lit les rangs » (B1685, réglé)** : `atlas_vide` ôtait de l'atlas les rangs 1 176 à 1 568. Depuis que `haussmann` est sali, sa copie lit le pied éclaboussé, peint aux rangs 1 206 à 1 264, et l'outil refusait à raison. Coupe ramenée à 1 272-1 568 : atlas de 1 656 à 1 752 rangs, environ 0,5 Mio de texture en plus, aucune image nouvelle.
-- **Bâti propre, pas les octets du v21** : v18 à v21 n'étaient que des recoupes d'annexes du v17. Les règles de pose du mobilier ajoutées depuis (`brouillon.py`) s'appliquent : 224 → 215 meubles (potelets 65 → 57, feux 28 → 27), 446 → 438 solides, quelques corbeilles et bornes décalées d'environ 0,4 m. Devantures inchangées.
+- **Bâti propre, pas les octets du v22** : v18 à v22 n'étaient que des recoupes d'annexes du v17. Les règles de pose du mobilier ajoutées depuis (`brouillon.py`) s'appliquent : 224 → 215 meubles (potelets 65 → 57, feux 28 → 27), 446 → 438 solides, quelques corbeilles et bornes décalées d'environ 0,4 m. Devantures inchangées.
 - **Saleté contre propre, même outil** : zéro triangle, maillage, texture ou programme en plus.
 - **Pied de mur** : 22 triangles de mur au sol, tous éclaboussés (`pied_nu`) ; presque partout le rez-de-chaussée est peint à plat.
 - **Portes**, clarté de la copie sur celle du vrai mur : copie d'ici chez `haussmann` 0,88 → 1,01 ; copie du boulevard ici 1,13 → 0,99 (B1675) ; chez `mathurins` 0,90 → 1,03. `malesherbes` et `pepiniere` restent propres : 1,00 → 1,14 et 1,02 → 1,17 ; à l'image, les coulures s'arrêtent à la barrière, sans trait.

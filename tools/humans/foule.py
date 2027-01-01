@@ -7,6 +7,7 @@ triangle la couleur et la classe (haut, bas, cheveux, peau, reste), transmet les
 
 Usage (depuis la racine du dépôt ; pip install astc-encoder-py numpy ; npm ci dans client/) :
   python3 tools/humans/foule.py [--version p2]
+  cd client && node ../tools/humans/foule_tete.mjs   (ensuite, toujours : cheveux des têtes sculptées, T1232)
 """
 import sys, os, json, base64, zlib, struct, subprocess, tempfile, argparse
 import numpy as np

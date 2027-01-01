@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 22,
+  "version": 23,
   "constructeur": "augustin",
   "releve": {
    "bbox": [
@@ -1770,9 +1770,9 @@
    ]
   }
  },
- "sha256": "8900a73af0b5177ac5403cbc2677efc928c0d0553ce94060c653b543ec9986b9",
+ "sha256": "e750ee2314e8ab99f04e80578d73ade1940e6ac6e8f48ef8ffacacb684855e54",
  "annexes": {
-  "augustin-malesherbes-v8.txt": "c2db7de17f1d0ff88a1686e1df40e40d413b048e33223b04f26a27e4b1e56d48",
+  "augustin-malesherbes-v8.txt": "2c10360b43991e7fb09a55bdfb0bb46c781bd4a75e4252e53485bab537df3822",
   "augustin-pepiniere-v5.txt": "d1a3f0215a0f1af163b830cf656b04e5997a958674e01758baf27952eae3e5ce",
   "augustin-pepiniere-arcade-v4.txt": "b4a2055cecbde312e1289f08021ce2ea0339894dba02b9a2a93fe04ffadd4a09",
   "augustin-pepiniere-rome-v4.txt": "48f43a2558ce13a0f3414ca0bbbb0a4100fb932ccd3db7cf71b2979f3f7dd062",
