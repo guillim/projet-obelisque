@@ -13060,6 +13060,7 @@ Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `d
 - Rejoué à blanc dans une copie jetable, 93 boutiques écartées sur 112, 48 passent : clarté 15 sur 21, retour du mur 12 sur 25, mur 13 sur 23, garniture 4 sur 6, autres 4 sur 18. Les gains ne sont pas tous démontrés dus à T1352 (pas de rejeu témoin sans la correction). Aucune boutique livrée.
 - Reste : étoile de soleil (0 sur 8, et plusieurs boutiques y arrivent après leur premier refus), plancher de triangles des façades de 6 à 12 m (bureaux), `b1108` entre deux devantures en saillie ou à une baie ouverte au pied, mobilier du lieu dans la salle (6), clarté 0,023 à 0,039 (6, cause non cherchée).
 - Pas lancé : `regression`, vitest entier. Pas vérifié sur iPhone.
+
 ## T1372 : la carte de résultat commune aux courses de lévriers (1er janvier)
 
 - **Carte** (`ecrireBilan`, `levriers-vue.ts`), seulement avec un pari sur la course : gain de tous mes paris en grand, « Ton record » (avant la course), trois premiers et mes paris dans la liste, bourse et prochaine course dessous, bouton QUITTER. Perdu : « Raté pour cette fois. », sans score. Sans pari : le panneau d'avant.
