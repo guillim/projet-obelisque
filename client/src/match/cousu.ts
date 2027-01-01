@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { desinscrire, inscrire } from '../decor/devant';
 import type { People } from '../personnages/rendu';
+import { SH, soleilStade } from '../soleil';
 import type { Allure } from './allures';
 
 /** Mètres, corps au repos : largeur et hauteurs de la pièce, écart au tissu ; mailles en largeur et en hauteur. */
@@ -81,7 +82,7 @@ export function coudre(people: People, place0: number, allures: readonly Allure[
   // Même matière que les affiches du décor (tags.ts), inscrite à la même règle : elle prend leur programme, aucun n'est ajouté
   const tex = atlas(allures), mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2 });
   const maille = new THREE.Mesh(geo, mat); maille.name = 'match-dos'; maille.frustumCulled = false; inscrire(maille);
-  const M = new THREE.Matrix4(), R = new THREE.Vector3(), E = new Float32Array(22 * 12), pa = pos.array as Float32Array, na = nor.array as Float32Array;
+  const M = new THREE.Matrix4(), R = new THREE.Vector3(), E = new Float32Array(22 * 12), S = new THREE.Vector3(-SH.dx * SH.k, 1, SH.dy * SH.k).normalize(), pa = pos.array as Float32Array, na = nor.array as Float32Array;
   return {
     maille,
     poser() {
@@ -89,6 +90,8 @@ export function coudre(people: People, place0: number, allures: readonly Allure[
         const p = P[k], o = k * NV * 3; let vu = true;
         for (let b = 0; b < p.os.length && vu; b++) { vu = people.os(place0 + k, p.os[b], M, R); const e = M.elements, w = p.os[b] * 12; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) E[w + r * 4 + c] = e[c * 4 + r]; }
         if (!vu) { pa.fill(0, o, o + NV * 3); continue; }
+        // sous le toit du stade, l'encre s'assombrit avec le maillot : sa normale se détourne du soleil
+        const ombre = 1 - soleilStade(M.elements[12] + M.elements[4], -M.elements[14] - M.elements[6], 1.2);
         for (let q = 0; q < NV; q++) {
           const s = q * 3, x = p.pos[s], y = p.pos[s + 1], z = p.pos[s + 2], nx = p.nor[s], ny = p.nor[s + 1], nz = p.nor[s + 2];
           for (let r = 0; r < 3; r++) {
@@ -96,6 +99,7 @@ export function coudre(people: People, place0: number, allures: readonly Allure[
             for (let j = 0; j < 4; j++) { const w = p.bw[q * 4 + j]; if (w === 0) continue; const m = p.bi[q * 4 + j] * 12 + r * 4; a += w * (E[m] * x + E[m + 1] * y + E[m + 2] * z + E[m + 3]); n += w * (E[m] * nx + E[m + 1] * ny + E[m + 2] * nz); }
             pa[o + s + r] = a; na[o + s + r] = n;
           }
+          if (ombre > 0) { const g = o + s, l = ombre * Math.max(0, na[g] * S.x + na[g + 1] * S.y + na[g + 2] * S.z); na[g] -= l * S.x; na[g + 1] -= l * S.y; na[g + 2] -= l * S.z; }
         }
       }
       pos.needsUpdate = true; nor.needsUpdate = true;

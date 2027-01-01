@@ -7,11 +7,13 @@ import { sonsDuPas } from '../audio-match';
 import { jumeler } from '../decor/devant';
 import { look, readStick } from '../input';
 import type { BallonVue, CorpsMatch, Parc } from '../match/types';
+import { imageOmbres } from '../match/ombres';
+import { herbeDePres } from '../decor/parc-pelouse';
 import { viserSujet } from '../decor/efface';
 import { LUM } from '../personnages/lum';
 import { nowMs } from './etat';
 import { leMatch } from './match-etat';
-import { poserCamera, suivre, viser } from './match-camera';
+import { VUE, poserCamera, suivre, viser } from './match-camera';
 import { imageEcran } from './match-hud';
 import { fermerLecon, lecon, pasDeLecon } from './match-lecon';
 import { MOMENTS, VISAGES, annoncer, cadrerVisage, feter, lireTete, presenter, saluer } from './match-visages';
@@ -132,6 +134,14 @@ function poserCorps(c: Plateau['corps'], m: Match, alpha: number, dt: number, t:
   m.geste[i] = GESTE.capte; m.gesteT[i] = m.gesteD[i] = 0.5; m.gesteK[i] = 0; c.poser(m, alpha, dt, t); m.geste[i] = GESTE.aucun; m.gesteT[i] = T; m.gesteD[i] = D; m.gesteK[i] = K;
 }
 
+/** Une fois les corps et la caméra en place : la carte d'ombre recadrée sur ce que l'on voit, et les brins d'herbe aux pieds du joueur filmé. */
+function eclairer(vu: Match, i: number): void {
+  const V = VUE; if (i >= 0) herbeDePres(camera, vu.x[i], vu.y[i]); else herbeDePres(camera, V.ax, V.ay);
+  if (plan === PLAN.jeu) { imageOmbres(V.ax, V.y + 55, false); return; }
+  // de près, un peu au-delà du sujet : c'est derrière lui que l'on voit les autres
+  const x = i >= 0 ? vu.x[i] : V.ax, y = i >= 0 ? vu.y[i] : V.ay, dx = V.ax - V.x, dy = V.ay - V.y, k = 6 / Math.max(1, Math.sqrt(dx * dx + dy * dy)); imageOmbres(x + dx * k, y + dy * k, true);
+}
+
 export function imageMatch(alpha: number, dt: number): void {
   const m = leMatch()!, p = plateau!, b = m.balle, t = nowMs / 1000, h = m.phaseT + (alpha - 1) * PAS, q = planDe(m, h), i = VISAGES.vu, coupe = q !== plan || i !== montre;
   // le glissé de caméra ne sert qu'à Paris : accumulé, il la ferait tourner d'un coup à la sortie ;
@@ -150,7 +160,7 @@ export function imageMatch(alpha: number, dt: number): void {
     // première image d'un visage : la tête n'est connue qu'une fois le corps posé, on cadre une seconde fois plutôt que de sauter à l'image suivante
     if (coupe) { cadrerGros(m, i, h, dt, true); poserCamera(camera); }
   }
-  p.ballon.image(vu, part, camera);
+  eclairer(vu, i); p.ballon.image(vu, part, camera);
   p.marques.image(m, alpha, plan === PLAN.jeu && m.phase !== PHASE.fin && m.phase !== PHASE.miTemps && m.phase !== PHASE.but);
   imageEcran(m, plan !== PLAN.jeu || m.phase === PHASE.miTemps, i); imageTraits(dt);
   people.commit(camera.position.x, camera.position.z, camera);

@@ -8,8 +8,8 @@ import { camera, scene } from './monde';
 const voulu = new Map<THREE.Object3D, boolean>();
 let garder: readonly THREE.Object3D[] = [], voute: THREE.Object3D | null = null, caches = false;
 const ouVoute = new THREE.Vector3();
-// `match-dos` : les noms et numéros des maillots, que match/corps.ts ajoute à la scène après l'entrée
-const garde = (o: THREE.Object3D): boolean => (o as THREE.Light).isLight === true || o === voute || o.userData.corps === true || garder.includes(o) || o.name === 'match-dos';
+// `match-dos`, `match-ombres` : les noms et numéros des maillots, les ombres des joueurs, que match/corps.ts ajoute à la scène
+const garde = (o: THREE.Object3D): boolean => (o as THREE.Light).isLight === true || o === voute || o.userData.corps === true || garder.includes(o) || o.name === 'match-dos' || o.name === 'match-ombres';
 
 /** `apporte` : les groupes du match, déjà dans la scène. */
 export function cacherParis(apporte: readonly THREE.Object3D[]): void {

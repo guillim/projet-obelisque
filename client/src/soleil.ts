@@ -8,6 +8,7 @@
 import { Matrix4, Vector4 } from 'three';
 import { ECLAIRS, ECLAIRS_GLSL, ECLAIRS_U, eclairTeinte } from './decor/eclairs';
 import { STAGE } from '@shared/concert';
+import { SITE } from '@shared/match-types';
 export const JOUR = { soleil: 0xffe9c8, soleilI: 3.1, ciel: 0xc2d4f6, sol: 0xd0c0a0, hemiI: 0.5, env: 0.6 };
 /** Heure dorée (T1090, adoptée le 30 déc.) : les lumières que la scène allume de jour. Un soleil de fin d'après-midi plus doré et un
  *  peu plus fort (sa teinte plus chaude porte moins de luminance : la même qu'en T91 à 2 % près, `t1090.test.ts`), un ciel d'appoint
@@ -93,6 +94,17 @@ export function ombrePlateau(p: string, soleil: string): string {
 	float plateau = clamp( ( min( min( max( pa, pb ), max( pc, pd ) ), 1.0 ) - max( max( min( pa, pb ), min( pc, pd ) ), 0.0 ) ) * pdz * ${f(Math.hypot(ox, oy) / PLATEAU_BORD)}, 0.0, 1.0 ) * clamp( ( ${f(S.z - 0.02)} - ${p}.y ) * 10.0, 0.0, 1.0 );
 	${soleil} *= 1.0 - plateau;`;
 }
+/** T1403 : le bord du toit du stade vu du soleil, celui que `tools/parc/parc.py` (`ombre`) a cuit dans la pelouse : un contour arrondi de demi-axes
+ *  `a`, `b`, d'exposant 5, glissé de `h` mètres de hauteur le long du soleil. `raide` : inverse du passage, 1,2 m environ du soleil à l'ombre. */
+const TOIT = { a: 62 + 6.5, b: 41.5 + 6.5, h: 28 + 4.2, raide: 9.5 } as const;
+/** Part de soleil (0 à l'ombre du toit, 1 au soleil) du point (x, y) de la simulation, à `z` m du sol ; 1 partout hors du stade. */
+export function soleilStade(x: number, y: number, z = 0): number {
+  const X = x - SITE.x, Y = y - SITE.y, h = (z - TOIT.h) * SH.k; if (Math.abs(X) > 90 || Math.abs(Y) > 75) return 1;
+  return Math.min(1, Math.max(0, 0.5 - ((Math.abs(X + h * SH.dx) / TOIT.a) ** 5 + (Math.abs(Y + h * SH.dy) / TOIT.b) ** 5 - 1) * TOIT.raide));
+}
+/** Son jumeau dans les nuanceurs des personnes : part d'OMBRE du point `gs`, déjà glissé au sol le long du soleil. Zéro exactement hors du stade. */
+export const ombreStade = (gs: string): string => { const f = (v: number) => v.toFixed(6), x = f(SITE.x), y = f(SITE.y);
+  return `step( abs( ${gs}.x - ${x} ), 90.0 ) * step( abs( ${gs}.y - ( ${y} ) ), 75.0 ) * clamp( 0.5 + ( pow( abs( ${gs}.x - ${f(SITE.x + TOIT.h * SH.k * SH.dx)} ) * ${f(1 / TOIT.a)}, 5.0 ) + pow( abs( ${gs}.y - ( ${f(SITE.y + TOIT.h * SH.k * SH.dy)} ) ) * ${f(1 / TOIT.b)}, 5.0 ) - 1.0 ) * ${f(TOIT.raide)}, 0.0, 1.0 )`; };
 /** L'ombre unique (T81) : ce qu'une ombre garde de la lumière du sol au soleil, par canal, en linéaire. Un gris froid à peine
  *  relevé par le ciel, le même pour l'ombre cuite, l'ombre dynamique et les taches (uniforme partagé : la nuit le change).
  *  Le rouge est tenu près du bleu : le pied de la courbe de tons (Neutral) retire à chaque canal une part du plus faible, ce qui

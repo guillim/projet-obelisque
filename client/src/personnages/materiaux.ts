@@ -8,7 +8,7 @@ import { planeTexture } from '../ycc';
 import { WORLD } from '@shared/world';
 import { OMBRE_U } from '../decor/sol-texture';
 import { NUAGE_PARS, NUAGE_U, nuageEnHaut } from '../decor/nuages';
-import { ombrePlateau, SH, T36 } from '../soleil';
+import { ombrePlateau, ombreStade, SH, T36 } from '../soleil';
 import { TEINTE_CHEVEUX } from './meches';
 import { LUM } from './lum';
 import { MOTIF_GLSL } from './motifs';
@@ -68,9 +68,9 @@ if (!SKIN_LIGHT.includes('directLight.color * vSoleil;') || !SKIN_LIGHT.includes
 /** T220 (B455) — part de soleil (0 à l'ombre, 1 au soleil) lue dans la couche des ombres cuites au point du sol `gs` (x, y de la place).
  *  Hors de la place la couche n'existe pas : la lecture rendrait son dernier texel, étiré à l'infini ; plein soleil, joint sur
  *  OMBRE_BORD m en deçà du bord, comme les voitures (`ombreCuite`, cars.ts). Même texte pour les quatre corps : personne proche,
- *  corps de foule, silhouette lointaine, objet porté. */
+ *  corps de foule, silhouette lointaine, objet porté. T1403 : au stade, l'ombre du toit prend la place de la couche absente ; nulle ailleurs. */
 const OMBRE_BORD = 2;
-export const partSoleil = (gs: string) => `1.0 - texture2D( uOmbre, vec2( 0.5 + ${gs}.x * uOmbreK.x, 0.5 - ${gs}.y * uOmbreK.y ) ).r * clamp( ( 0.5 - abs( ${gs}.x * uOmbreK.x ) ) * ${(2 * WORLD.halfW / OMBRE_BORD).toFixed(2)}, 0.0, 1.0 ) * clamp( ( 0.5 - abs( ${gs}.y * uOmbreK.y ) ) * ${(2 * WORLD.halfH / OMBRE_BORD).toFixed(2)}, 0.0, 1.0 )`;
+export const partSoleil = (gs: string) => `1.0 - max( texture2D( uOmbre, vec2( 0.5 + ${gs}.x * uOmbreK.x, 0.5 - ${gs}.y * uOmbreK.y ) ).r * clamp( ( 0.5 - abs( ${gs}.x * uOmbreK.x ) ) * ${(2 * WORLD.halfW / OMBRE_BORD).toFixed(2)}, 0.0, 1.0 ) * clamp( ( 0.5 - abs( ${gs}.y * uOmbreK.y ) ) * ${(2 * WORLD.halfH / OMBRE_BORD).toFixed(2)}, 0.0, 1.0 ), ${ombreStade(gs)} )`;
 /** Ombre cuite de la place reçue par une personne (T74) : par sommet, on lit la couche des ombres du sol au point que le même
  *  rayon de soleil atteint (le sommet est en coordonnées du monde après le squelette) ; vSoleil (0 à l'ombre, 1 au soleil) coupe la
  *  lumière directe dans le nuanceur de fragments, qui déclare `varying float vSoleil`. Une lecture de texture par sommet. */
