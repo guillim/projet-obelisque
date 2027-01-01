@@ -24,7 +24,7 @@ export const affalee = (a: VueArc): number => a.geste === ARC_POSE ? sstep(0.3, 
 /** Part de la toile gonflée autour du corps en boule : elle retombe à ses pieds quand il se redresse. */
 export const toile = (a: VueArc): number => a.geste === ARC_BOULE ? 1 - sstep(0.64, 0.84, a.k) : 0;
 /** Part de la toile rentrée dans le sac, une fois posé. */
-export const ramassee = (a: VueArc): number => a.geste === ARC_RANGE ? sstep(0.05, 0.85, a.k) : 0;
+const ramassee = (a: VueArc): number => a.geste === ARC_RANGE ? sstep(0.05, 0.85, a.k) : 0;
 /** Hauteur (m) d'où la toile s'abat sur lui, comme une cloche, au début de `ARC_BOULE`. */
 export const chuteToile = (a: VueArc): number => a.geste === ARC_BOULE ? 1.9 * Math.max(0, 1 - (a.k / 0.07) ** 2) : 0;
 
