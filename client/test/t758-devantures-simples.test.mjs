@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { deflateSync, inflateSync } from 'node:zlib';
+import { inflateSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { nomPaquet, paquetMetier, paquetPres, ZONES } from '@shared/zones';
 import { aLaMain, autos, photographiees } from './pres-auto.mjs';
@@ -33,6 +33,8 @@ function avantPhotos(nom, livre) {
   for (const [k, p] of morceaux(s.doc)) (gardes.get(k) ?? ici.get(k) ?? Buffer.alloc(0)).copy(b, p);
   return { doc: s.doc, b, texte: j.subarray('{"doc":'.length, j.lastIndexOf(',"long":')), sha256: s.sha256, gardes }; // le texte même : Python écrit 1.0, et l'empreinte est la sienne
 }
+/** Le poids d'un paquet tel que `annexe.ecrire` l'écrit (base64 de la longueur et du zlib de Python, niveau 9). */
+const poids = brut => { const q = spawnSync('python3', ['-c', 'import sys, zlib; print(len(zlib.compress(sys.stdin.buffer.read(), 9)))'], { input: brut, encoding: 'utf8', maxBuffer: 1e6 }); expect(q.status, q.stderr).toBe(0); return Math.ceil((4 + Number(q.stdout)) / 3) * 4; };
 const triangles = d => d.mailles.reduce((n, m) => n + m.tri, 0), textures = d => d.tex.reduce((n, x) => n + x.l * x.h * (x.c || 4), 0);
 const texte = z => fs.readFileSync(new URL(nomPaquet(z), racine), 'utf8');
 
@@ -133,9 +135,11 @@ describe('T758 : la devanture simple suit la HD', () => {
     it('les photos n\'alourdissent pas le lieu : octets, triangles, textures décodées', () => {
       const t = texte(z), livre = ouvrir(t), s = avantPhotos(z.nom, livre), a = e.avant;
       expect(t.length).toBeLessThanOrEqual(a.octets + enPlus(z.nom)); expect(triangles(livre.doc)).toBeLessThanOrEqual(a.triangles); expect(textures(livre.doc)).toBeLessThanOrEqual(a.textures);
-      // cette référence est bien le poids du lieu de la source, coupe comprise (Node ne compresse pas tout à fait comme Python : un centième)
-      const long = Buffer.alloc(8, 'ZON1'); long.writeUInt32LE(s.texte.length, 4); const nu = Math.ceil((4 + deflateSync(Buffer.concat([long, s.texte, s.b]), { level: 9 }).length) / 3) * 4;
-      expect(Math.abs(a.octets / nu - 1)).toBeLessThan(0.01); expect(a.textures).toBe(textures(s.doc));
+      // cette référence est bien le poids du lieu de la source, coupe comprise : compressé par Python comme l'outil l'écrit (T1351 : celle de Node s'en écarte de 2 à 3 %)
+      const long = Buffer.alloc(8, 'ZON1'); long.writeUInt32LE(s.texte.length, 4); const brut = Buffer.concat([long, s.texte, s.b]), nu = poids(brut);
+      expect(Math.abs(a.octets / nu - 1)).toBeLessThan(0.01);
+      // le témoin : 2 % d'octets en plus (du bruit, qui ne se compresse pas) sortent de la borne
+      expect(Math.abs(a.octets / poids(Buffer.concat([brut, crypto.randomBytes(Math.ceil(nu * 0.02))])) - 1)).toBeGreaterThan(0.01); expect(a.textures).toBe(textures(s.doc));
       expect(a.triangles - a.coupe).toBe(triangles(s.doc)); expect(a.coupe).toBeGreaterThanOrEqual(0); expect(a.coupe).toBeLessThanOrEqual(100 * z.pres.length);
     });
   });

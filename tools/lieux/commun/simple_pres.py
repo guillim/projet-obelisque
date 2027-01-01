@@ -476,6 +476,8 @@ def preparer_auto(nom, p, doc, M, bouts, noms, noms_verre, coul_de, neuves, tenu
     Son enseigne, ses piles et son châssis restent : l'outil les a taillés dans la HD sur ceux de la simple."""
     vers, _ = repere(p); cle = 'pres/' + p['cle']; feuilles = [m['nom'] for m in mailles_de(doc, FEUILLE)]; noms = [n for n in dict.fromkeys([*noms, *feuilles]) if n in M]; R = {n: vers(M[n][0]['position']) for n in noms}
     bout = lambda n: next((x for x in bouts[n] if x[0] == cle), [cle, np.zeros((0, 3), int)]); cartes = max(feuilles, key=lambda n: len(bout(n)[1])); L = 2 * p['demi']
+    # T1351 : les plats vont au relief du pavé de la boutique, le premier qui porte un bout `pres/<cle>` ; dans un autre pavé ils seraient dessinés pour rien
+    reliefs = [n for n in noms if n not in feuilles and n not in noms_verre and 'color' in M[n][0] and 'uv' not in M[n][0]]; relief = next((n for n in reliefs if len(bout(n)[1])), reliefs[0])
     verre = [(q[:, 0].min(), q[:, 0].max(), q[:, 1].max()) for n in noms_verre for _, i in bouts[n] for q in R[n][i] if (q[:, 0] > -0.05).all() and (q[:, 0] < L + 0.05).all() and (abs(q[:, 1]) < PLAN).all() and q[:, 2].max() < p['haut'] + 0.1]      # la glace de la rue reste au lieu, hors de la coupe
     glaces = [(q[:, 0].min(), q[:, 0].max(), q[:, 2].min(), q[:, 2].max(), q[:, 1].max()) for n in noms_verre for k, i in bouts[n] for q in R[n][i] if k == cle or q[:, 0].min() > -0.05 and q[:, 0].max() < L + 0.05 and -0.4 < q[:, 1].min() and q[:, 1].max() < -0.2 and q[:, 2].max() < p['haut'] + 0.1]      # celle de sa porte reste au lieu
     baies = fonds_de_verre(baies_de(R[cartes], bout(cartes)[1], verre), glaces); src = tenues.get(cle) or tenues.setdefault(cle, lire_hd(nom, p)); coul = coul_de(cartes if src[5] is None else max(feuilles, key=lambda n: coul_de(n)[0])); plans = {}; pas = 2 * AUTO
@@ -493,7 +495,6 @@ def preparer_auto(nom, p, doc, M, bouts, noms, noms_verre, coul_de, neuves, tenu
         for i in np.nonzero((q[:, 0] > s0 - 0.06) & (n[:, 0] < s1 + 0.06) & (n[:, 1] - q[:, 1] < 0.005) & (q[:, 1] > -0.35) & (n[:, 1] < -0.01) & (n[:, 2] < p['haut']) & (larg.min(1) > 0.035) & (larg.prod(1) > 0.024))[0]:
             A = src[3][H[i]]
             if A.shape[0] == 2: plats.append(T[i]); teintes.append(A[0, int(U[i, 0, 0] * A.shape[1])])
-    relief = next(n for n in noms if n not in feuilles and n not in noms_verre and 'color' in M[n][0] and 'uv' not in M[n][0])
     return dict(p=p, baies=baies, plans=plans, pas=pas, coul=coul, toile=cartes, clarte=CLARTE if src[5] is None else CLARTE_SOLEIL, relief=relief, plats=np.array(plats).reshape(-1, 3), teintes=np.repeat(np.array(teintes).reshape(-1, 3), 3, 0), face=np.array((p['nx'], 0, -p['ny'])))
 
 

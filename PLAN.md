@@ -320,7 +320,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1718 | (T1305, T1306) Pièce sans rapport avec l'enseigne : 4 tables du monde de `villiers`, `libellule`, `enigmes` (`maubeuge3`), `Compote` (`malesherbes`), 4 tables de `maubeuge2` (B1725), « Kaplan Retouches » (`monceau`, B1727). Avec B1686. |
 | B1726 | (T1308) Trait clair d'un pixel en haut de certaines glaces, de biais (linteau de `chassis` ?). |
 | B1728 | (T1309) `monceau` : flancs des baies du rez-de-chaussée crème vif sur façade à l'ombre. |
-| B1742 | `madeleine`, `royale` bloquées par `t556`, `t282`, `t758` : T1351 |
+| B1742 | `malesherbes`, `rondpoint`, `elysees` : photos à rebâtir (T1351) |
 | B1749 | (T1342) Saleté de `vendome` : code à lui | todo |
 | B1754 | (T1352) Bureaux de 6 à 12 m : trop peu garnis pour `t743` (6) | todo |
 | B1755 | (T1352) Étoile de soleil : premier refus restant (14) | todo |
