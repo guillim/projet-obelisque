@@ -274,7 +274,7 @@ def ouest(A):
     c = (232, 232, 228)
     for n in (-45.5, 45.5): bloc(-4710, n, 19, 40, -10, 112, c)
     bloc(-4708, 0, 112, 40, 92, 112, c)
-    N = 36; da = 2 * DEMI / N; bas = [-0.15] * (N + 1)      # `bas` : pente (hauteur sur distance) où commence le rideau suivant
+    N = 36; da = 2 * DEMI / N; bas = [-(OEIL + 1.5) / devant_anneau(-DEMI + da * k, 14.0) for k in range(N + 1)]      # `bas` : pente (hauteur sur distance) où commence le rideau suivant ; le premier, 1,5 m sous le sol
     def rideau(recul, lo, haut, ton, bosse=0.0):
         """Un rideau vu à sa vraie hauteur pour la distance `lo` ; ses deux bouts plongent, et l'anneau reprend."""
         pt = lambda a, t: (-devant_anneau(a, recul) * math.cos(a), -devant_anneau(a, recul) * math.sin(a), OEIL + t * devant_anneau(a, recul)); A_ = [-DEMI + da * k for k in range(N + 1)]
