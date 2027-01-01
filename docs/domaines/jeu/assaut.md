@@ -25,16 +25,23 @@ Metres, `x` right, `y` forward (towards the Dôme), `z` up; origin at the centre
 
 | Zone | Extent | Role |
 |---|---|---|
-| Forecourt and porch | x −14…14, y −78…−62; passage x −3.2…3.2 to y −50, plus a side door to each gallery | attackers' spawn |
-| Court (`MILIEU`) | x ±32, y ±50 | open, cut by cover; scaffold with a deck at z 3 on the west side, two stairs |
-| Galleries (`OUEST`, `EST`) | x 32…37 and −37…−32, y ±50; north and south galleries 5 m deep | arcades every 3.85 m, pillars as cover, sight cut at least every 25 m |
-| Site **A** | court, south-east quarter, about (19, 32), 10 × 10 m | cannons, stone blocks, crates |
-| Site **B** | west yard, x −37…−15, y 55…82, centre about (−27, 69) | scaffold, crates, walls; entered from the west gallery, the south gallery and the Dôme side |
-| East yard | x 15…37, y 55…82 | defenders' way to A, flank for the attackers |
-| Church | x ±14, y 55…82 | solid, closed |
-| Foot of the Dôme | x ±37, y 82…97 | defenders' spawn; the Dôme rises behind, out of reach |
+| Forecourt and porch | x −12…12, y −58…−47; passage x −3…3 to y −41, plus one corridor to each side gallery | attackers' spawn |
+| Court | x ±26, y ±36 | three lanes between two solid islands |
+| Galleries | side x 26…31, north and south y 36…41 deep | arcades every 3.85 m, two crate stacks each |
+| Atelier (west island) | x −15…−7, y −22…−2, 4 m | wooden hut walked through: north, south and west doors, window onto mid; thin walls |
+| Dépôt (east island) | x 7…14, y −24…0, 3.6 m | two stone masses with a 3 m passage |
+| Mid | x ±7 | statue crate off centre (x −3…3.6, y 1…6) leaves one sniper line, x −7…−3 |
+| Brèche | wall x 7…8.2, y 7…34, open y 18…22 | connector mid → A |
+| Scaffold | deck z 3, x −18…−12, y 7…15, two stairs | watches mid and the way to A, exposed to the west gallery |
+| Site **A** | x 10…20, y 19…30 | two cannons, tall double crate, low stone row; entered from the east gallery, the long lane and the Brèche |
+| Site **B** | west yard x −31…−13, y 45…69; site x −27…−17, y 52…61 | small deck, crates; entered from the west gallery, the south gallery and the Dôme side |
+| East yard | x 13…31, y 45…69 | defenders' way to A, flank for the attackers |
+| Church | x ±13, y 41…69 | solid, closed |
+| Foot of the Dôme | x ±31, y 70…83 | defenders' spawn; the Dôme rises behind, out of reach |
 
-Measured at 5.2 m/s (T1431): attackers reach A in 19.5–20 s and B in 28 s, defenders A in 11–14 s and B in 8.5–11 s (the targets 16–20 and 7–11 s cannot all be met with these extents: B is at least 125 m from the porch). Sight over 60 m: the sniper lane (x −10…−6, up to 106 m), elsewhere 0.017 % of the pairs of walkable points, 92 m at most. Spawns never see each other.
+Measured at 5.2 m/s (T1431): attackers reach A in 13.4–14 s and B in 20.2–20.8 s, defenders A in 10.1–10.7 s and B in 7.1–7.9 s. The sniper line sees up to 78 m; elsewhere 0.47 % of the pairs of walkable points (one every 2 m) see each other over 60 m, 98 m at most. Spawns never see each other.
+
+Layout rule: few big readable masses, no isolated screens; at most 55 pieces of loose cover, each in a cluster with a purpose; between two obstacles, they touch or leave 1.6 m.
 
 ## Rules
 
@@ -55,13 +62,13 @@ Measured at 5.2 m/s (T1431): attackers reach A in 19.5–20 s and B in 28 s, def
 ## Files
 
 - `shared/assaut/types.ts`: boxes, `Commande`, `Soldat`, `EtatPartie`, `Evenement`, `InterfacePartie` (class `Partie`: T1432).
-- `shared/assaut/carte.ts`: `BOITES` (shell = complement of the free areas), `DEPARTS`, `SITES`, `ACHAT`, `ZONES`/`zoneDe`, `COULOIR_TIREUR`. The ground is the plane z = 0, not a box; `toit` and `facade` boxes above 2.5 m are overhead.
+- `shared/assaut/carte.ts`: `BOITES` (shell = complement of the free areas), `DEPARTS`, `SITES`, `POSES` (default plant spots), `ACHAT`, `ZONES`/`zoneDe`, `COULOIR_TIREUR`. The ground is the plane z = 0, not a box; `toit` and `facade` boxes above 2.5 m are overhead.
 - `shared/assaut/collision.ts`: body (half-width 0.35, 1.8 or 1.3 m), `piloter`, `bouger`, `rayon` (`fines` false: bullets cross thin boxes), `visible`, `chevauche`. Crouching in the air lifts the feet (1.1 m jump).
 - `shared/assaut/chemins.ts`: `navigation()` (0.5 m nodes, stairs and decks, no jumps), `chemin`, `droit`. `points.ts`: `POINTS`.
 
 ## Checks
 
-- `test/assaut-carte.test.ts`: airtight shell, spawns, travel times, headroom, long sight lines (with a control without the tall screens).
+- `test/assaut-carte.test.ts`: airtight shell, box and cover budgets, no gap under 1.6 m, spawns, travel times, headroom, long sight lines (with a control without the big masses).
 - `test/assaut-parcours.test.ts`: collisions, rays, each tactical point walked along its path, determinism, cost (logged).
 
-Limits: nothing drawn nor played yet; gaps of 0.5–1.4 m remain behind some cover (none is the only way through).
+Limits: nothing drawn nor played yet; balance not tried.

@@ -24,7 +24,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |-|-|-|-|-|
-| T1431 | **L'Assaut des Invalides** (propriétaire, 1er janv.) : carte solide, types communs, parcours des bots | review | builder-gameplay | Socle dans `shared/assaut/` (350 boîtes). Écarts au contrat : attaque → B 28 s, défense → A 11–14 s, quelques vues de 60 à 92 m hors couloir. Rien de dessiné ni joué |
+| T1431 | **L'Assaut des Invalides** (propriétaire, 1er janv.) : carte solide, types communs, parcours des bots | review | builder-gameplay | Socle dans `shared/assaut/` ; carte refaite en grandes masses (cour 52 × 72 m, atelier, dépôt, brèche ; 200 boîtes). Rien de dessiné ni joué, équilibre non éprouvé |
 | T1432 | Assaut : armes, manches, argent, bots (`shared/assaut/`) | todo | builder-gameplay | Après T1431 |
 | T1433 | Assaut : décor de la cour, du Dôme et du chantier | todo | builder-visual | Après T1431 |
 | T1434 | Assaut : soldats, armes en main, sang, effets, sons | todo | builder-visual | Après T1431 |

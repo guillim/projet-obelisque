@@ -13314,3 +13314,5 @@ Demande du propriétaire : la documentation seule. Aucun code, essai, texte du j
 - Délais à 5,2 m/s : attaque A 19,5–19,9 s, B 27,7–28,2 s ; défense A 11,4–13,8 s, B 8,5–10,9 s.
 - Coût mesuré (vitest, cette machine) : 10 µs le pas de 8 corps, 0,5 µs le rayon, 2,5 ms le chemin moyen.
 - Non vérifié : rien dans un navigateur ni sur iPhone ; équilibre du jeu à éprouver avec les bots.
+
+Carte refaite le jour même (la première, 350 boîtes et quelque 80 écrans isolés, était illisible et trop grande) : cour 52 × 72 m, trois lignes entre l'atelier et le dépôt, mur de la brèche, échafaudage ; 200 boîtes. Délais : attaque A 13,4–14 s, B 20,2–20,8 s ; défense A 10,1–10,7 s, B 7,1–7,9 s. Vues de plus de 60 m hors ligne du tireur : 0,47 % des paires, 98 m au plus. `droit` (lissage) vérifie désormais l'appui réel du corps : un bot coupait un escalier par le côté. Les chiffres de carte du paragraphe ci-dessus valent pour l'ancienne.
