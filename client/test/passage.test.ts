@@ -1,7 +1,7 @@
 // T64a : toilettes de chantier du passage secret. Disposition (dans le fossé, hors de tout le reste), porte atteignable, solides
 // (on ne traverse pas une cabine), séquence de durée fixe.
 import { describe, expect, it } from 'vitest';
-import { ARRET, CABINE_R, CABINES, COURSE, GIVREE, devantPorte, DUREE_PASSAGE, TOUTES_CABINES, ENGAGE, ETAPES, etapeA, finDirecte, PORTEE, presPorte, SECRETE } from '@shared/passage';
+import { ARRET, CABINE_R, CABINES, COURSE, GIVREE, devantPorte, DUREE_PASSAGE, TOUTES_CABINES, ENGAGE, ETAPES, etapeA, finDirecte, PIGEON, PORTEE, presPorte, SECRETE } from '@shared/passage';
 import { staticGap, CHANTIERS, STATICS, surfaceAt } from '@shared/world';
 import { makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { STAGE } from '@shared/concert';
@@ -58,7 +58,9 @@ describe('passage secret : séquence', () => {
     expect(jouees(COURSE, true)).toEqual(['approche', 'ouvre', 'entre', 'ferme', 'noir', 'titre']);
     expect(jouees(COURSE, false)).toEqual(tout);
     for (const n of [SECRETE, GIVREE]) for (const a of [true, false]) expect(jouees(n, a)).toEqual(tout);
-    expect(TOUTES_CABINES.filter(c => c.direct)).toEqual([TOUTES_CABINES[COURSE]]);
+    // T1315 : celle du pigeon aussi, et elle seule avec la course
+    expect(jouees(PIGEON, true)).toEqual(jouees(COURSE, true)); expect(jouees(PIGEON, false)).toEqual(tout);
+    expect(TOUTES_CABINES.filter(c => c.direct)).toEqual([TOUTES_CABINES[COURSE], TOUTES_CABINES[PIGEON]]);
   });
   it('durée fixe, étapes dans l\'ordre, fin bornée', () => {
     expect(DUREE_PASSAGE).toBeGreaterThan(8); expect(DUREE_PASSAGE).toBeLessThan(13);

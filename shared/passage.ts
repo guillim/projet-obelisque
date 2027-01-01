@@ -12,6 +12,8 @@ export interface Cabine {
   x: number; y: number;
   /** Cap vers lequel la porte regarde (0 = est, sens trigonométrique). */ h: number;
   /** T736b : le monde de cette cabine donne sa place au joueur dès l'écran noir levé (la course : au volant) ; à l'aller, il n'en ressort pas à pied. */ direct?: true;
+  /** T737b, T1315 : cabine posée dans un lieu, hors de la place : son nom (le retour l'attend écran noir, le lieu la rend solide), la teinte de sa coque,
+   *  et où l'on est posé si le lieu ne se rouvre pas. */ hote?: { lieu: string; teinte: number; secours: { x: number; y: number; h: number } };
 }
 
 // Bord sud-ouest du fossé, de (84,2 ; −101,4) vers (52,7 ; −84,8) : les cabines sont alignées à 2 m à l'intérieur, portes
@@ -29,10 +31,14 @@ export const GIVREE = 4;
 /** La cabine du Grand Prix (T733) : à part du rang. T737b (demande du propriétaire) : sur le trottoir pavé de l'avenue Winston-Churchill,
  *  à hauteur de la ligne de départ, à 13 m de sa barrière, porte vers la ligne et le Petit Palais ; elle est dans le lieu HOTE, que le passage attend écran noir. */
 export const COURSE = 5;
-/** Toutes les cabines : le rang, puis celle du Grand Prix. */
-export const TOUTES_CABINES: Cabine[] = [...CABINES, { x: -529.2, y: -97, h: 0.39, direct: true }];
-/** T737b : le lieu de la cabine du Grand Prix ; où l'on est posé, au bas de l'avenue, s'il ne se rouvre pas au retour ; combien de secondes on l'attend. */
-export const HOTE = 'champs', SECOURS = { x: -96, y: 14, h: 0 }, ATTENTE_HOTE = 12;
+/** T1315 : la cabine du jeu du pigeon, rue de Maubeuge, entre le platane du jeu (shared/pigeon.ts) et le caniveau, porte vers la façade ouest. */
+export const PIGEON = 6;
+/** T737b : le lieu de la cabine du Grand Prix, et combien de secondes on attend un lieu. */
+export const HOTE = 'champs', ATTENTE_HOTE = 12;
+/** Toutes les cabines : le rang, puis celles qui sont dans un lieu (Grand Prix, orange chantier, secours au bas de l'avenue ; pigeon, gris-bleu). */
+export const TOUTES_CABINES: Cabine[] = [...CABINES,
+  { x: -529.2, y: -97, h: 0.39, direct: true, hote: { lieu: HOTE, teinte: 0xd9822b, secours: { x: -96, y: 14, h: 0 } } },
+  { x: 764.6, y: 1704.34, h: 2.646, direct: true, hote: { lieu: 'maubeuge1', teinte: 0x6d7f96, secours: { x: 762.9, y: 1706.2, h: -2.066 } } }];
 
 /** Point devant la porte d'une cabine, à d m de la façade (0 : sur le seuil). */
 export function devantPorte(c: Cabine, d: number): { x: number; y: number } {
