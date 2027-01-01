@@ -12683,6 +12683,8 @@ Résultat, chiffres et endroits à regarder : sections T1311 de `docs/lieux/tron
 - Page cachée pendant l'élan ou la chute : une seule reprise au bord par montée (`arc.repris`, remise à zéro par une nouvelle escalade). La fois suivante, `sortir()` : debout à la sortie de l'escalier, sans fiche ni record, caméra du sol prise d'emblée et tournée comme lui. Voile ouverte : inchangé.
 - Joueurs d'avant (`activites.ts`) : un temps du Grand Prix en attente est reconnu à son préfixe `gp-` (tiré d'`EPREUVE_GP`, tracés d'avant compris ; la clé `gp` cherchée n'existait pas), un temps de patinage de vitesse aussi. L'essai lit la file écrite par `envois.ts`.
 - Vérifié sans navigateur seulement. Pas vu : le retour d'une page cachée dans le jeu, un téléphone.
+- **Suite (essai au navigateur)** : après l'arrêt en pleine chute, le champ restait à 72° au sol au lieu de 60°. La remise à zéro (champ, vue de l'Arc, ESCALADER d'avant la montée) est dans `sortie()`, par où passent tous les arrêts, avec ou sans fondu ; la reprise au bord pose corps et boutons sans attendre le premier pas. Essais rouges sur l'ancien code (4 sur 52), et chaque remise retirée seule fait rougir. Page cachée toujours simulée ; ni téléphone ni vraie mise en arrière-plan.
+
 ## T1232 : passants de loin ressemblant à leur tête sculptée (1er janvier)
 
 **Livré**
@@ -12714,7 +12716,6 @@ Foule debout, relais vers la silhouette (50 → 56 m, cinq personnes d'un groupe
 **Restent** : coque sans mèches ni reflet (cheveux sombres unis à 32 m), pointes sur les côtés de h3 et f3, visage en éclats de h3 et h4 au niveau 2 (déjà là avant), fente sombre dans le bonnet clair de h3 entre 34 et 46 m, tête carrée des silhouettes.
 
 **Non faits** : `regression`, `multi`, `perf`, `proches.mjs`, `npm run check`, vitest entier (GitHub), relais en mouvement image par image, iPhone.
-- **Suite (essai au navigateur)** : après l'arrêt en pleine chute, le champ restait à 72° au sol au lieu de 60°. La remise à zéro (champ, vue de l'Arc, ESCALADER d'avant la montée) est dans `sortie()`, par où passent tous les arrêts, avec ou sans fondu ; la reprise au bord pose corps et boutons sans attendre le premier pas. Essais rouges sur l'ancien code (4 sur 52), et chaque remise retirée seule fait rougir. Page cachée toujours simulée ; ni téléphone ni vraie mise en arrière-plan.
 ## T1234 : corrections de la relecture de T1233 (31 décembre)
 
 - **Bonnet et cheveux gris** : le nuanceur des brins ne cachait sous la laine que les familles 0 et 1 ; les cheveux gris de h4 partagent la famille 2 avec sa barbe. 74 de ses 467 brins de famille 2 ont un point au-dessus du bord du bonnet. La règle prend maintenant les familles 0 à 2 : sa barbe reste au moins 49 mm sous le bord, les sourcils du héros 22 mm, les cils (famille 3) ne sont pas concernés. Aucun autre passant n'a de brin de famille 2.
@@ -12732,6 +12733,19 @@ Foule debout, relais vers la silhouette (50 → 56 m, cinq personnes d'un groupe
 - **B1718** : Sakata, Izumi Sushi, Raja's et Au Bon Couscous sont rangés sous le commerce `tables` et reçoivent la salle de bistrot, comme Yamato (T1302). Le commerce se corrige dans la fiche du lieu, pas dans l'outil ; à voir avec la PR des boutiques laissées de côté.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
+## T1293 : posé, il reste là, range sa voile et repart
+
+Propriétaire (version en ligne) : « ramené au début du point d'escalade » après le saut. Cause principale, trouvée par l'essai au navigateur : le franchissement d'obstacles (`shared/escalade.ts`) tournait pendant que l'Arc tenait le joueur. La hauteur de l'Arc, lue comme un toit, appelait `lacher()`, qui armait un retour au sol vers le départ de la montée ; l'Arc réécrivant la place à chaque pas, il se jouait une fois libre (18 m en 2 s, stick ignoré). Le premier diagnostic (la vue seule, `footYaw`) était insuffisant : les 200 sauts simulés ne passaient pas par `jeu/pas.ts` ni `escalade.ts`.
+
+- Étapes : `pose` finit le geste d'arrivée, `range` (1,2 s) ramasse la voile dans le sac, puis `sortir()` et la fiche. Étapes `note` et bouton QUITTER retirés. Record gardé dès le toucher du sol.
+- Fiche en haut à droite, sans bouton : un toucher, 6 s, voiture, carte, saut de plus de 3 m ou nouvelle escalade la ferment.
+- Caméra posée : elle reprend le dos du sauteur quand la place le permet (le contournement de la voile pouvait rester jusqu'à 1,3 rad).
+- Les autres joueurs : rien de neuf sur le réseau, ils voient un marcheur pendant le rangement (comme pendant la note).
+- Aucun navigateur : le geste, la toile et la place de la fiche ne sont pas vus à l'écran.
+- Règle : `jeu/escalade.ts`, `escalader()` ne fait rien et oublie tout tant que `arcTient()`. Client seul, rien à redéployer. `test/arc-pas.test.ts` passe par `pas.ts`, `escalade.ts` et l'Arc : atterrissages, LÂCHER, DESCENDRE, saut interrompu, voiture, téléportation, chute.
+- La voile passait devant l'œil (61 % de l'écran au rangement, jusqu'à 4,8 m derrière lui) : suspentes molles avant la bascule, 2,2 m au plus, 6 % (calcul, caméra de 5 m, 60°, 2,16). Élévateurs et suspentes rentrent dans le sac avant de s'éteindre.
+- Vue posée : l'angle tourne d'un seul côté jusqu'au dos du sauteur, la fiche laisse place par une glissade parallèle (1,2 m en paysage) ; à la sortie la vue du jeu garde la même direction (avant : 15° de rotation).
+- Relecture de T1292, même `sortie()` : `suite` remise à zéro, `wPrev` suit un corps déplacé d'un coup, et à la seconde page cachée la bulle d'aide dit « Saut interrompu : remonte pour ressauter » (6 s). Essais gardant aussi `finSonArc()` et `camPrete = false` au retour ; chaque remise retirée seule fait rougir un essai.
 ## T1323 : le jeu du pigeon, rue de Maubeuge (1er janvier)
 
 Tâche renumérotée à la fusion de main : ses commits s'appellent T1315, numéro pris sur main par les roues avant des engins (PR 511).
