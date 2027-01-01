@@ -3,7 +3,7 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 20, zone: {
   nom: "rondpoint",
-  version: 19,
+  version: 20,
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,
@@ -21,4 +21,5 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 20, zone: {
   sansPlace: 410,
   repli: ["repli-volumes", "repli-ajoure", "repli-feuilles", "repli-sol", "repli-arbres"],
   velos: [[-891.19, 111.0, 0.0], [-891.21, 108.0, 0.0], [-605.4, -16.39, 1.57], [-715.0, 14.6, 1.57], [-714.0, 14.59, 1.57], [-820.4, -115.4, 3.62]],
+  pres: [{"cle": "candide", "version": 1, "x": -950.057, "y": 72.321, "nx": 0.897725, "ny": 0.440557, "demi": 4.5, "metier": "vetements"}, {"cle": "pharmacieest", "version": 1, "x": -874.17, "y": 87.885, "nx": 0.897525, "ny": -0.440963, "demi": 3.0, "metier": "pharmacie"}, {"cle": "audition", "version": 1, "x": -866.186, "y": -100.693, "nx": 0.885437, "ny": 0.46476, "demi": 3.0, "metier": "opticien"}, {"cle": "sakura", "version": 1, "x": -901.183, "y": 93.3, "nx": 0.99977, "ny": -0.021457, "demi": 3.5, "metier": "asiatique"}, {"cle": "corolle", "version": 1, "x": -886.907, "y": 82.251, "nx": -0.131202, "ny": -0.991356, "demi": 2.7, "metier": "maroquinerie"}],
 } };

@@ -338,9 +338,9 @@ def peindre(nom, fiche, chemin, livre, neuf, bati):
     hd = {p['cle']: {f: sha(f) for f in fichiers_hd(nom, p)} for p in l}; doc, b = AN.lire(chemin); places = [{k: p[k] for k in ('cle', 'x', 'y', 'nx', 'ny', 'demi', 'haut')} for p in l]
     marque = hashlib.sha256(json.dumps([(TRACE, TRACE_GLACE, *([TRACE_CIEL] if regle.get('ciel') else [])) if regle.get('bords') == 'glace' else TRACE, hd, regle, places, {k: v for k, v in doc.items() if k != 'version'}, *([TRACE_AUTO, hd_autos(nom, la), [{k: p[k] for k in ('cle', 'x', 'y', 'nx', 'ny', 'demi', 'haut')} for p in la]] if la else [])]).encode() + b).hexdigest()[:12]
     d2, b2 = AN.lire(livre)
-    if d2.get('simple') == marque and os.path.exists(etat(nom)): AN.ecrire(d2, b2, {}, neuf, serre=regle.get('bords') == 'glace'); print('%s : devantures simples à jour (%s)' % (nom, marque)); return False
+    if d2.get('simple') == marque and os.path.exists(etat(nom)): AN.ecrire(d2, b2, {}, neuf, serre=AN.serree(regle)); print('%s : devantures simples à jour (%s)' % (nom, marque)); return False
     if not l and not la:                                                            # aucune faite à la main, ni `autos` : rien à photographier, la feuille ne bouge pas
-        n = AN.ecrire({**doc, 'simple': marque}, b, {}, neuf, serre=regle.get('bords') == 'glace'); tri = sum(m['tri'] for m in doc['mailles'])
+        n = AN.ecrire({**doc, 'simple': marque}, b, {}, neuf, serre=AN.serree(regle)); tri = sum(m['tri'] for m in doc['mailles'])
         fiches.ecrire(etat(nom), json.dumps({'marque': marque, 'hd': {}, 'avant': {'octets': n, 'triangles': tri, 'coupe': tri - bati, 'textures': gpu(doc)}, 'densite': DENSITE, 'baies': [], 'joues': [], 'tuiles': [], 'enseignes': [], 'apres': {'octets': n, 'triangles': tri, 'textures': gpu(doc)}}, ensure_ascii=False) + '\n'); print('%s : aucune photo à prendre' % nom); return True
     vues, trop, plafond = {}, None, [AUTO]; essai = lambda densite: poser_photos(nom, fiche, chemin, neuf, bati, densite, cedes, hd, marque, vues, plafond[0])
     pris = essai(DENSITE)
@@ -355,6 +355,7 @@ def poser_photos(nom, fiche, chemin, neuf, bati, densite, cedes, hd, marque, ten
     """Un essai à cette densité : son paquet (`octets`), son `simple.json` (`etat`), la densité trouvée et ce qui dépasse. `tenues` garde d'un essai à l'autre ce qui ne dépend pas de la densité."""
     regle, l, la = fiche['paquet']['pres_coupe'], *partage(fiche); doc, b = AN.lire(chemin); accorde = regle.get('octets_en_plus', 0) - regle.get('octets_en_moins', 0)
     avant = dict(octets=os.path.getsize(chemin), tri=sum(m['tri'] for m in doc['mailles']), gpu=gpu(doc)); M = {}; neuves = set(); bouts = {}
+    if regle.get('serre'): accorde = min(accorde, fiche['catalogue'].get('octetsMax', 2097152) - avant['octets'])      # T1312 : la référence, non serrée comme partout, peut passer le plafond du lieu ; le lieu livré, jamais
     noms_cartes, noms_verre = ([m['nom'] for m in doc['mailles'] if m['nom'] in regle['entiers'] and next((q for q in doc['mats'] if q['nom'] == m['mat']), {}).get('tex', {}).get('map') == t] for t in (FEUILLE, 'vitrine'))
     decor = decor_des_autos(fiche, doc) if la else []
     for m in doc['mailles']:
@@ -438,12 +439,12 @@ def poser_photos(nom, fiche, chemin, neuf, bati, densite, cedes, hd, marque, ten
         if m['nom'] in bouts and any(x[0] for x in bouts[m['nom']]): m['coupes'] = [[k, len(q)] for k, q in bouts[m['nom']] if k and len(q)]
     neufs = {}
     for n in neuves: q = np.concatenate([x[1] for x in bouts[n]]); sert, q = np.unique(q, return_inverse=True); neufs[n] = ({k: v[sert] for k, v in M[n][0].items()}, q.reshape(-1, 3))
-    doc['simple'] = marque; octets = AN.ecrire(doc, b, neufs, neuf, serre=regle.get('bords') == 'glace'); tri = sum(m['tri'] for m in doc['mailles'])
+    doc['simple'] = marque; octets = AN.ecrire(doc, b, neufs, neuf, serre=AN.serree(regle)); tri = sum(m['tri'] for m in doc['mailles'])
     dit = '%s : photos à %.1f texels/m en %d morceaux, %.1f %% de points trop clairs ; %d octets (%+d), %d triangles (%+d), textures %.3f Mio (%+d octets)' % (nom, d, len(pris['tuiles']), 100 * np.mean(brule or [0]), octets, octets - avant['octets'], tri, tri - avant['tri'], gpu(doc) / 786432, gpu(doc) - avant['gpu'])
     if la: dit += '\n%s : %d boutiques `auto`, photos à %.1f texels/m en %d morceaux%s' % (nom, len(la), d_auto, len(tuiles), ''.join(' ; %s : aucune baie, garde son dessin' % v['p']['cle'] for v in autos if not v['baies']))
     if octets > avant['octets'] + accorde - VERSION: print('%s : %+d octets à %.1f texels/m, moins fin' % (nom, octets - avant['octets'], d)); dit += '\nATTENTION %s : la devanture simple pèse plus que ce qu\'elle remplace%s' % (nom, ' et %d octets accordés' % accorde if accorde > 0 else '')
     etat_ = {'marque': marque, 'hd': hd, 'avant': {'octets': avant['octets'], 'triangles': avant['tri'], 'coupe': avant['tri'] - bati, 'textures': avant['gpu']}, **{k: pris[k] for k in ('densite', 'baies', 'joues', 'tuiles', 'enseignes')}, **({'otees': rangees} if rangees else {}), **({'autos': {'densite': d_auto, 'hd': hd_autos(nom, la), 'baies': [{'cle': v['p']['cle'], 'baie': x} for v in autos for x in v['baies']], 'tuiles': tuiles}} if la else {})}
-    return {'auto': d_auto, 'octets': open(neuf, 'rb').read(), 'etat': json.dumps(etat_, ensure_ascii=False) + '\n', 'densite': d, 'surplus': octets - avant['octets'] - accorde + VERSION, 'dit': dit}
+    return {'auto': d_auto, 'octets': open(neuf, 'rb').read(), 'etat': json.dumps(etat_, ensure_ascii=False) + '\n', 'densite': d, 'surplus': max(octets - avant['octets'] - accorde + VERSION, tri - avant['tri']), 'dit': dit}      # T1312 : un triangle de trop compte aussi, 56 morceaux en coûtaient 36
 
 
 def partage(fiche):
