@@ -2,7 +2,7 @@
   "//": "T652. Rue La Fayette (suite, de la porte à s 311) puis rue Le Peletier jusqu'à la porte de `maubeuge1` (s 606). Dessin dans le repère de la rue La Fayette (y = la rue, x vers le sud-est) ; Le Peletier part à gauche, à 52 degrés, vers y = 198.",
   "rang": 31,
   "paquet": {
-    "version": 18,
+    "version": 19,
     "constructeur": "croisee",
     "releve": {
       "bbox": [
@@ -903,7 +903,192 @@
         "pas": 3.0,
         "fond": -7.0
       }
-    }
+    },
+    "pres": [
+      {
+        "cle": "teinte",
+        "metier": "beaute",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": 764.223,
+        "y": 1547.157,
+        "nx": -0.369833,
+        "ny": 0.929098,
+        "demi": 3.0,
+        "haut": 2.78
+      },
+      {
+        "cle": "verdurine",
+        "metier": "boulangerie",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": 683.511,
+        "y": 1397.019,
+        "nx": -0.396614,
+        "ny": 0.917985,
+        "demi": 3.5,
+        "haut": 2.93
+      },
+      {
+        "cle": "banque",
+        "metier": "agence",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": 675.253,
+        "y": 1393.451,
+        "nx": -0.396626,
+        "ny": 0.91798,
+        "demi": 3.5,
+        "haut": 2.93
+      },
+      {
+        "cle": "tourteau",
+        "metier": "restaurant",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": 700.862,
+        "y": 1455.82,
+        "nx": 0.738022,
+        "ny": -0.674777,
+        "demi": 3.25,
+        "haut": 3.1
+      },
+      {
+        "cle": "encheres",
+        "metier": "maison",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": 706.159,
+        "y": 1461.614,
+        "nx": 0.738024,
+        "ny": -0.674774,
+        "demi": 4.0,
+        "haut": 3.1
+      },
+      {
+        "cle": "framboisine",
+        "metier": "restaurant",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": 718.372,
+        "y": 1474.972,
+        "nx": 0.738034,
+        "ny": -0.674764,
+        "demi": 3.7,
+        "haut": 2.78
+      },
+      {
+        "cle": "frisquet",
+        "metier": "coiffeur",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": 650.464,
+        "y": 1371.294,
+        "nx": -0.738883,
+        "ny": 0.673833,
+        "demi": 3.0,
+        "haut": 2.93
+      },
+      {
+        "cle": "dentelure",
+        "metier": "image",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": 636.044,
+        "y": 1355.482,
+        "nx": -0.738885,
+        "ny": 0.673832,
+        "demi": 2.8,
+        "haut": 3.1
+      },
+      {
+        "cle": "papaye",
+        "metier": "rapide",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": 770.576,
+        "y": 1560.488,
+        "nx": 0.375439,
+        "ny": -0.926847,
+        "demi": 3.2,
+        "haut": 3.1
+      },
+      {
+        "cle": "decoudre",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": 770.585,
+        "y": 1502.382,
+        "nx": -0.739072,
+        "ny": 0.673626,
+        "demi": 2.8,
+        "haut": 2.78
+      },
+      {
+        "cle": "cadran",
+        "metier": "cafe",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": 759.497,
+        "y": 1539.066,
+        "nx": -0.993661,
+        "ny": -0.112422,
+        "demi": 2.6,
+        "haut": 3.1
+      },
+      {
+        "cle": "nonna",
+        "metier": "epicerie",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": 760.087,
+        "y": 1533.85,
+        "nx": -0.993659,
+        "ny": -0.112436,
+        "demi": 2.3,
+        "haut": 3.1
+      },
+      {
+        "cle": "cordonnier",
+        "metier": "chaussures",
+        "auto": true,
+        "variante": 2,
+        "version": 1,
+        "x": 745.129,
+        "y": 1534.127,
+        "nx": 0.985035,
+        "ny": 0.172354,
+        "demi": 1.7,
+        "haut": 3.1
+      },
+      {
+        "cle": "estampille",
+        "metier": "rapide",
+        "auto": true,
+        "variante": 3,
+        "version": 1,
+        "x": 742.099,
+        "y": 1521.45,
+        "nx": 0.164753,
+        "ny": -0.986335,
+        "demi": 3.25,
+        "haut": 2.78
+      }
+    ],
+    "pres_coupe": {"entiers": ["peletier-boutiques-ombre", "peletier-boutiques-soleil", "peletier-boutiques-verre", "peletier-boutiques-relief"], "tailles": [], "fonds": ["peletier-sol"], "autos": true}
   },
   "catalogue": {
     "octetsMax": 2097152,
