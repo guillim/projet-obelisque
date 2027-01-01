@@ -13225,3 +13225,12 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Dalles** (`decor/devant.ts`) : leur niveau est gardé jusqu'au bout du fondu quand il quitte la terrasse, la caméra encore au-dessus. En test : part tramée la plus forte 0,94 sans, 0 avec.
 - **Garde de hauteur de `surArc`** épinglée par un test à 0,15 et 0,05 m sous la terrasse.
 - **Non vérifié** : navigateur, iPhone, temps d'image. La caméra ordinaire sous la voûte n'a pas été vue à l'écran.
+
+## T1389 : du haut de l'Arc, le bout des Champs clignotait (1er janv. 2027)
+
+- **Défaut prouvé par calcul** : dans `etoile-horizon-est`, façades (190, 182, 162) et arbres (112, 128, 98) se recouvraient dans un même plan, à 706 m. Aire commune : huit paires de triangles, 185 m² de chaque côté de l'axe (à l'échelle du dessin).
+- **Simulation** (sommets et profondeur en simple précision, tampon 24 bits ou flottant 32, 1 688 × 780) : 347 pixels en double ; en tournant de 0,1° par image, 56 changent de teinte à chaque image ; en marchant de 2,5 cm par image, 3 ; immobile, 0. Un vrai téléphone arrondit à sa façon : l'ampleur n'y est pas vérifiée.
+- **Écartés, mesurés** au vrai moteur : aucune zone ne s'ouvre ni ne se ferme pendant 3 min sur la terrasse (`georgev` cède à sa vue de loin dès le pied de l'Arc, 20 s avant d'être libéré) ; en tournant de ±12° ou en marchant sur la terrasse, aucune pièce du fond des Champs ne bascule (seuls des secteurs et lots au bord de l'image ou derrière la pierre).
+- **Cadence** : lieu seul, 37 appels et 41 089 triangles vers les Champs ; 28 à 42 appels et 29 945 à 41 139 triangles sur les 24 caps. Parmi les plus chers, sans pic. Temps d'image non mesuré.
+- **Correction** : deux contours convexes au lieu d'un en creux (`etoile_paris.py`). `etoile` v18 se refait à l'octet avant le changement ; v19 : 2 007 616 à 2 007 644 octets, 467 triangles dans ce maillage avant et après, les 39 autres identiques.
+- **Non vérifié** : rendu dans un navigateur, iPhone.
