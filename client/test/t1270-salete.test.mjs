@@ -116,8 +116,8 @@ describe('T1270 : saleté des façades', () => {
       expect(l.length, n).toBeGreaterThan(au); expect(l.every(Boolean), n).toBe(true); expect(d.n, n).toBeGreaterThan(1000); expect(d.part, n).toBeGreaterThan(part); }
   });
   it('T1343 : `clichy`, `batignolles`, `villiers` et `monceau` aussi, pied du mur entre les vitrines compris', () => {
-    // mesuré : 432, 257, 162 et 744 triangles au sol ; sous-faces 27, 33, 15 et 33 %
-    for (const [n, au, part] of [['clichy', 400, 0.25], ['batignolles', 240, 0.3], ['villiers', 150, 0.14], ['monceau', 700, 0.3]]) { const l = auSol(suite[n], new RegExp(`^${n}-murs`)), d = degrades(suite[n]);
+    // mesuré : 432, 257, 162 et 686 triangles au sol (744 avant T1297 : le bout du boulevard est passé à `courcelles`) ; sous-faces 27, 33, 15 et 33 %
+    for (const [n, au, part] of [['clichy', 400, 0.25], ['batignolles', 240, 0.3], ['villiers', 150, 0.14], ['monceau', 640, 0.3]]) { const l = auSol(suite[n], new RegExp(`^${n}-murs`)), d = degrades(suite[n]);
       expect(l.length, n).toBeGreaterThan(au); expect(l.every(Boolean), n).toBe(true); expect(d.n, n).toBeGreaterThan(1000); expect(d.part, n).toBeGreaterThan(part); }
   });
   it('T1343 : de la rue d’Amsterdam au parc Monceau, un immeuble dessiné des deux côtés d’une porte a la même teinte et lit le même point de l’atlas', () => {

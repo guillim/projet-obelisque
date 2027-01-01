@@ -282,6 +282,8 @@ function* rangerAutour(a: Active, m: Monument): Generator<void, void, void> {
     if (o instanceof THREE.InstancedMesh || !g.index || g.index.count < 3 * TOUR_MIN || o.userData.annexe || o.userData.vus || h && !h.fin || (o.material as THREE.Material).transparent) continue;
     // T1299 : ce qu'une annexe remplace part dans un maillage à lui (mêmes sommets), pour que le reste se range comme les autres
     const k = a.coupes.findIndex(c => c.g === g);
+    // sauf le repli, montré et caché par son nom : il garde l'ordre du paquet, comme avant
+    if (k >= 0 && a.cat.repli?.some(n => o.name === `zone-${a.cat.nom}-${n}`)) continue;
     if (k >= 0) { const b = boutsAPart(o, a.coupes[k].d); g.setIndex(new THREE.BufferAttribute(a.coupes[k].d.tete, 1)); a.coupes[k] = b.coupe; nes.push(b.o); a.geometries.push(b.o.geometry); }
     const t = parSecteurs(g.attributes.position.array, g.index.array as Uint16Array, m, h?.fin?.[0]), i = new THREE.BufferAttribute(t.idx, 1);
     // l'ordre du paquet tant qu'aucune image n'a choisi : jamais tout le tampon, qui porte chaque triangle plusieurs fois
