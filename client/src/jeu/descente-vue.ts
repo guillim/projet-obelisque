@@ -15,12 +15,13 @@ import { groundSmooth } from '@shared/world';
 import { brancherSki, chausser, DUREES, elancer, ou, passer, pasSki, PORTILLON, rejouer, ski, skiTient, sortir, SORTIE, type Etape } from './descente';
 import { setAbri, setVerrou } from './etat';
 import { icone } from './icones';
-import { t } from './langue';
+import { bloc, t } from './langue';
 import { camera, DT, meBody, people, scene, SLOT_ME, walker } from './monde';
 import { arreterNeige, brancherNeige, enNeige, mettreSurEpaule, neigeButte, surEpaule } from './neige-butte';
 import { libre } from './neige-butte-vue';
 import { arreterPolice, figePolice, policeTient } from './police';
-import { absolu, noter as inscrire } from './records';
+import { montrerCarte, type Carte, type Resultat } from './carte-resultat';
+import { faceA, noter as inscrire } from './records';
 import { mode, type UsageMonter } from './voiture';
 
 // ------------------------------------------------------------------ page
@@ -32,10 +33,7 @@ style.textContent = `body.descente .pedal:not(.ski){display:none!important}
 #ski-hud b{display:block;font-size:26px;font-variant-numeric:tabular-nums}#ski-hud i{display:block;width:150px;height:6px;margin:3px auto;border-radius:3px;background:rgba(0,0,0,.45);overflow:hidden}
 #ski-hud i s{display:block;height:100%;width:100%;background:#ffb020;transform-origin:left;transform:scaleX(0)}#ski-hud em{display:block;height:20px;font-style:normal;font-size:17px;letter-spacing:.1em}
 #ski-passer{position:fixed;inset:0;z-index:5;display:none;border:0;background:none;color:#fff;font:800 14px inherit;text-align:right;padding:0 calc(20px + var(--sr)) calc(20px + var(--sb)) 0;touch-action:none;text-shadow:0 1px 3px rgba(0,0,0,.8)}
-#ski-passer span{position:absolute;right:calc(20px + var(--sr));bottom:calc(20px + var(--sb))}
-#ski-note{position:fixed;z-index:6;right:calc(12px + var(--sr));top:50%;transform:translateY(-50%);display:none;width:min(270px,70vw);padding:12px 16px;border-radius:16px;background:rgba(14,20,32,.88);color:#fff;text-align:center;font-weight:600;font-size:14px}
-#ski-note p{display:flex;justify-content:space-between;margin:4px 0}#ski-note strong{display:block;font-size:40px;line-height:1.1}#ski-note small{display:block;opacity:.8;margin:2px 0}
-#ski-note button{margin:8px 4px 0;padding:10px 16px;border:0;border-radius:10px;font:800 14px inherit;color:#fff;background:#d7343c;touch-action:none}#ski-note button+button{background:#46536b}`;
+#ski-passer span{position:absolute;right:calc(20px + var(--sr));bottom:calc(20px + var(--sb))}`;
 document.head.append(style);
 
 function creer<K extends keyof HTMLElementTagNameMap>(balise: K, id: string, html = ''): HTMLElementTagNameMap[K] {
@@ -50,9 +48,10 @@ const appui = (e: HTMLElement, fait: () => void): void => e.addEventListener('po
 const bElancer = pedale('ski-elancer', t('elancer'), t('elancerAria'), 'skis', 'rgba(214,52,32,.96)');
 const bAbsorber = pedale('ski-absorber', t('absorber'), t('absorberAria'), 'skis', 'rgba(38,168,98,.96)');
 const bVue = pedale('ski-vue', t('vue'), t('vueAria'), 'oeil', 'rgba(56,132,214,.94)');
-const hud = creer('div', 'ski-hud', '<b></b><i><s></s></i><em></em>'), bPasser = creer('button', 'ski-passer', `<span>${t('passerRalenti')} ▸▸</span>`), panneau = creer('div', 'ski-note');
+const hud = creer('div', 'ski-hud', '<b></b><i><s></s></i><em></em>'), bPasser = creer('button', 'ski-passer', `<span>${t('passerRalenti')} ▸▸</span>`);
 const chrono = hud.querySelector('b')!, jauge = hud.querySelector('s') as HTMLElement, mot = hud.querySelector('em')!;
 
+let carte: Carte | null = null, bilan: Omit<Resultat, 'absolu'> | null = null;
 let tenu = false, vue = false, quand = 0, motFin = 0, affiche = -1, desequilibre = -1;
 bAbsorber.addEventListener('pointerdown', ev => { ev.preventDefault(); tenu = true; bAbsorber.setPointerCapture?.(ev.pointerId); });
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) bAbsorber.addEventListener(n, () => { tenu = false; });
@@ -65,7 +64,7 @@ appui(bPasser, () => { if (passer()) montrer(); });
 function montrer(): void {
   const e = ski.etape, course = e === 'depart' || e === 'course';
   bElancer.style.display = e === 'pret' ? 'flex' : 'none'; bAbsorber.style.display = bVue.style.display = course ? 'flex' : 'none';
-  hud.style.display = course ? 'block' : 'none'; bPasser.style.display = e === 'ralenti' ? 'block' : 'none'; panneau.style.display = e === 'note' ? 'block' : 'none';
+  hud.style.display = course ? 'block' : 'none'; bPasser.style.display = e === 'ralenti' ? 'block' : 'none'; if (e === 'note') montrerNote(); else { carte?.fermer(); carte = null; }
 }
 
 // ------------------------------------------------------------------ skis et bâtons : un seul maillage, réécrit à chaque image
@@ -211,17 +210,25 @@ const trace = makeTrace();
 let attendu: { t: number; trace: ReturnType<typeof finirTrace> } | null = null;
 function envoyer(): void { if (attendu) inscrire('bosses', attendu.t, attendu.trace); attendu = null; }
 const garde = (): Note | null => { try { return lireRecordBosses(localStorage.getItem(CLE_RECORD)); } catch { return null; } };
+/** Mon meilleur temps : le record gardé ci-dessus est celui de la meilleure note, pas du plus vite. */
+const CLE_TEMPS = 'obelisque.bosses.temps';
+function monTemps(note: Note | null): number | null { let v = NaN; try { v = parseFloat(localStorage.getItem(CLE_TEMPS) ?? ''); } catch { /* ignoré */ } return v > 0 ? v : note?.t ?? null; }
+/** À la ligne : les records gardés, et ce que la carte dira. */
 function ecrireNote(): void {
-  const n = ski.note, avantLui = garde(), neuf = !avantLui || n.total > avantLui.total, a = absolu('bosses');
-  if (neuf) try { localStorage.setItem(CLE_RECORD, JSON.stringify(n)); } catch { /* ignoré */ }
-  const ligne = (nom: string, v: number, sur: number) => `<p><span>${nom}</span><span>${v} / ${sur}</span></p>`;
-  panneau.innerHTML = `<small>${t('skiDescente')} · ${n.t.toFixed(2)} s</small>${ligne(t('skiVirages'), n.virages, 60)}${ligne(t('skiSauts'), n.sauts, 20)}${ligne(t('skiVitesse'), n.vitesse, 20)}<strong>${n.total}<small>/ 100</small></strong>`
-    + `<small>${t('record')} : ${neuf ? n.total : avantLui!.total} / 100</small>${a ? `<small>🏆 ${a.t.toFixed(2)} s</small>` : ''}<button type="button">${t('rejouerSki')}</button><button type="button">${t('quitter')}</button>`;
-  // le nom du détenteur est un texte libre : jamais dans le HTML
-  if (a) panneau.querySelectorAll('small')[3].append(` · ${a.nom}`);
-  const [encore, partir] = Array.from(panneau.querySelectorAll('button'));
-  appui(encore, () => { if (rejouer()) montrer(); });
-  appui(partir, quitter);
+  const n = ski.note, avantLui = garde(), neuf = !avantLui || n.total > avantLui.total, perso = monTemps(avantLui);
+  try { if (neuf) localStorage.setItem(CLE_RECORD, JSON.stringify(n)); localStorage.setItem(CLE_TEMPS, String(Math.min(n.t, perso ?? n.t))); } catch { /* ignoré */ }
+  const sur = (v: number, max: number) => bloc(`${v} / ${max}`);
+  bilan = {
+    jeu: t('skiDescente'), lieu: 'Butte Montmartre', mesure: 'temps', sens: 'bas', score: n.t, legende: t('carteTemps'), perso,
+    sceau: { texte: String(n.total), sous: bloc('/ 100') },
+    details: [{ nom: t('skiVirages'), valeur: sur(n.virages, 60) }, { nom: t('skiSauts'), valeur: sur(n.sauts, 20) }, { nom: t('skiVitesse'), valeur: sur(n.vitesse, 20) }, { nom: t('carteNote'), valeur: String(neuf ? n.total : avantLui!.total) }],
+  };
+}
+/** La carte, après le ralenti. Le temps de cette descente ne part qu'en la quittant : `faceA` rend bien le record d'avant elle. */
+function montrerNote(): void {
+  if (carte || !bilan) return;
+  carte = montrerCarte({ ...bilan, absolu: faceA('bosses', ski.note.t, attendu?.trace ?? null) }, { boutons: [
+    { texte: t('rejouerSki'), principal: true, fait: () => { if (rejouer()) montrer(); } }, { texte: t('quitter'), fait: quitter }] });
 }
 /** QUITTER : le joueur au pied de la piste, hors du manteau, et l'été revient. */
 export function quitter(): void {
