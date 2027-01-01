@@ -36,3 +36,35 @@ Text moved as it was from `docs/domaines/reseau.md` by `tools/docs/domaine.py`. 
 - `test/leaderboard.test.mjs` (T706): the page's queue against the server's routes, no browser: solo offline then online, name taken and given back by code, every refusal, origin and rate, restart, cancellation, base down, blocked storage, « Plus tard », a hung request, a reload overlapping a write. `LEADERBOARD_PG=<url of an empty base>` adds the same on a real Postgres (run once on 28 Dec against Postgres 16, not in CI, not against Neon). `test/verif.test.ts`: honest runs played with the game's rules (`test/courses.ts`) pass for every event, tampered ones do not.
 - `test/stats.test.mjs`, `test/comptage.test.ts` (T970, sans navigateur) : totaux, origine et formes refusées, cadence, base muette ou en panne, vidage à l'arrêt, clé absente ou fausse, jour de Paris, durée comptée une fois ; Postgres avec `LEADERBOARD_PG`.
 - `test/t727.test.mjs` (T727): the 100 writes, what does not count, /64, flood of addresses, erased traces and their replay, a cancelled row, the phone's 429; with `LEADERBOARD_PG` (**it drops the two tables: a throwaway base only**) the same on Postgres plus the upgrade of a T706 table. Run once on 28 Dec against Postgres 16, not in CI, not on Neon.
+
+## T1420: five phones per pseudo, in place of one (1 Jan 2027)
+
+- **Rule replaced.** Since T706 a reserved name belonged to one phone: `pseudos.empreinte` held one SHA-256, and the 8-character code MOVED the name (the code rewrote the fingerprint through `changer`, so the old phone lost the name; the card said so, text `ancienPerd`). Owner, 1 Jan: two phones with the same code, then five ("3 is too few").
+- **What replaced it.** The right code ADDS a phone (`Base.ajouterTelephone`): up to five SHA-256 separated by a space in the same column, from the first added to the last; a sixth removes the one added first. A single older value reads as is, so `server/schema.ts` did not change. `changer` became `changerCode`, which no longer rewrites the fingerprints. Text `deuxGardent` in ten languages instead of `ancienPerd`.
+- **One SQL `update` for the add**, so that two servers writing at once follow each other on the row (the second starts from what the first wrote). The memory base does the same in one step.
+- **`sc: 1`** (a phone without its code asks for a new one) is honoured only while the name has one phone: a new code would kill the one the other phones hold. Price: a phone that lost its code on a shared name gets none.
+- **Seen in multiplayer** on the built server (memory base, two connections): both phones join, both named the same, numbered 1 and 2, the first stays connected; a third without a known secret is refused (`non` `pseudo`).
+- **Rolling back** to a server from before: a name with two phones or more recognises none until one retypes the code, which drops the others.
+- **Trials (as reported by T1420 in `PROGRESS.md`, not redone since).** `t1420.test.mjs`, 6 tests; the SQL add in `leaderboard.test.mjs`, the only file the base guard lets import `pg`; `t1410`, `leaderboard`, `t727`, `jeux-classes-serveur`, `stats` run with `LEADERBOARD_PG` on a local Postgres; 14 sabotages (memory, service, SQL, text) each made at least one test fail. Not done: any browser step, the whole vitest, `multi`, Neon, a real phone.
+- **Limits found by the review (B1820, B1821; left as they are, owner 1 Jan).** Read in the code, not tried:
+  - tries are counted per name before the code is compared (`reprendre`, `borne('pseudo ' + cle, 'code', 10, 360_000)` in `server/leaderboard.ts`), so every send counts, the right code from a known phone included;
+  - five sends with a leaked code, each under another secret, remove the five real phones and use five tries; five wrong codes use the other five; the real phone then gets one try per 6 min, which the same sender can keep taking. Per address the route allows five sends then one per 2 min, so this takes two addresses or a few minutes;
+  - `deposer` reads the name, then calls `changerCode` when it saw one phone and `sc: 1`. During a redeploy two servers can be alive: if the other one adds a phone between the read and the write, that phone has stored the old code, now dead. It stays recognised by its secret; its PSEUDO page shows a code that no longer works.
+
+## T1410 and B1820: codes on the phone (1 Jan 2027)
+
+- `obelisque.code` went from `{n, code}` to `{n, code, tous}`; the old format is read. Changing name loses nothing, going back finds the code. `sc: 1` leaves only when the phone holds no code for the name.
+- `lireCode` removes spaces and hyphens and upper-cases; B1820 added Arabic, Persian and Devanagari digits and the look-alike Cyrillic letters, and `codeComplet` (8 signs of the server's alphabet, no O, I, 0, 1) so that no incomplete code is sent.
+- Check `t1410.test.mjs` as written before B1821: one code per name, old format, damaged storage, second phone with a loosely pasted code (the first keeps the name), no needless new code, code sent only to `/pseudo`.
+
+## Detail moved out of the topic file to make room (B1821, 1 Jan 2027)
+
+Moved as written; the rules stay in `classement.md`.
+
+- Arc, lowest opening that counts, 4.07 m: the next step of the fall is 3.91, too late; stick and face change nothing; swept 1 Jan.
+- Pigeon bounds 25 to 47,500: 38 drops, 250, x5.
+- A film has one writing: refused rewritings are a leading zero, a missing `=`, a split repeat.
+- Quota: an IPv4 written as IPv6 is counted like the IPv4.
+- Trace erasure: the upgrade of an older table runs by itself in one transaction and can be replayed.
+- Checks, T1370: `jeux-classes-carte.test.ts` covers what each end card compares with: old server, empty, beaten, tied, missed, offline. The two new events on Postgres are at the end of `leaderboard.test.mjs` (they empty the throwaway base first).
+- Checks, T706 and T727: the full lists of cases are above, "Checks (as written before the split)"; both Postgres runs were made once on 28 Dec against Postgres 16, not in CI, not on Neon.
