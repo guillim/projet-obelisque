@@ -5,16 +5,16 @@ import { beforeAll, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { SITE, TERRAIN as T } from '@shared/match-types';
 import type { Parc } from '../src/match/types';
-import { PRETES } from '../src/decor/outils';
+import { PRETES, vcSmooth } from '../src/decor/outils';
 import { chargerParc, lireParc, monterParc, PARC } from '../src/decor/parc';
 import { Public, VIE } from '../src/decor/parc-public';
-import { FILET } from '../src/decor/parc-pelouse';
+import { FILET, HERBE } from '../src/decor/parc-pelouse';
 
 const fichier = new URL(`../public/match/${PARC.FICHIER}`, import.meta.url), texte = readFileSync(fichier, 'latin1');
 const avant = Object.keys(PRETES).length;
 let parc: Parc, tranches = 0;
 const monte = async () => { const p = await lireParc(texte); let r: Parc | null = null; for (tranches = 0; !r; tranches++) r = monterParc(p, 0); r.groupe.updateMatrixWorld(true); return r; };
-const mailles = (p = parc) => p.groupe.children as THREE.Mesh[], tri = (o: THREE.Mesh) => o.geometry.index!.count / 3, de = (nom: string) => mailles().filter(o => o.name.startsWith('parc-' + nom));
+const mailles = (p = parc) => p.groupe.children.filter(o => o.name !== 'parc-brins') as THREE.Mesh[], tri = (o: THREE.Mesh) => o.geometry.index!.count / 3, de = (nom: string) => mailles().filter(o => o.name.startsWith('parc-' + nom));
 beforeAll(async () => {
   for (const k of ['plat', 'carte', 'grille'] as const) PRETES[k] ??= k === 'carte' ? new THREE.MeshLambertMaterial() : new THREE.MeshBasicMaterial();
   parc = await monte();
@@ -36,8 +36,8 @@ it('budget : 1,2 Mo, 20 appels, 70 000 triangles, aucune ombre portée, rien au 
 });
 
 it('lignes : bord extérieur aux cotes du terrain', () => {
-  // les bandes ont un tiers de blanc : le bord du blanc est à un tiers de la bande peinte, qui déborde d'autant
-  const l = de('lignes')[0], b = boite(l, () => true), large = 0.12;
+  // la bande peinte déborde du blanc de sa marge d'herbe
+  const l = de('lignes')[0], b = boite(l, () => true), large = HERBE.marge;
   expect(b.max.x).toBeCloseTo(T.demiL + large, 2); expect(b.min.x).toBeCloseTo(-T.demiL - large, 2); expect(b.max.y).toBeCloseTo(T.demil + large, 2); expect(b.min.y).toBeCloseTo(-T.demil - large, 2);
 });
 
@@ -57,7 +57,7 @@ it('buts : ouverture entre les poteaux et sous la barre aux cotes du terrain, fi
 
 it('aucun trou : du bord du terrain, tout regard sous le toit touche une face vue de devant', () => {
   const r = new THREE.Raycaster(), o = new THREE.Vector3(), d = new THREE.Vector3(), rates = (sans?: string) => {
-    let n = 0; const cibles = mailles().filter(m => !/filets|usure|lignes/.test(m.name) && m.name !== sans);
+    let n = 0; const cibles = mailles().filter(m => !/filets|lignes/.test(m.name) && m.name !== sans);
     for (const [x, y] of [[0, 0], [40, 20], [-40, -20]]) for (let a = 0; a < 48; a++) for (const h of [0.01, 0.06, 0.11, 0.16, 0.2, 0.25]) {
       d.set(Math.cos(a * 0.1309 + 0.05), h, Math.sin(a * 0.1309 + 0.05)).normalize(); r.set(o.set(x + SITE.x, 1.7, -y - SITE.y), d);
       if (!r.intersectObjects(cibles, false).length) n++;
@@ -95,8 +95,9 @@ it('filet : poussé vers le dehors, borné, sans à-coup, puis exactement au rep
 it('liberer() rend toutes les géométries, images et matières, jamais les matières prêtées', async () => {
   const p = await monte(), n = new Set<unknown>(), vus = new Set<unknown>(), suivre = (o: THREE.EventDispatcher<{ dispose: object }>) => { vus.add(o); o.addEventListener('dispose', () => n.add(o)); };
   for (const o of mailles(p)) { suivre(o.geometry as never); suivre(o.material as never); suivre((o.material as THREE.MeshBasicMaterial).map as never); }
+  let brins = 0; vcSmooth.addEventListener('dispose', () => brins++); suivre(p.groupe.getObjectByName('parc-brins') as never); suivre((p.groupe.getObjectByName('parc-brins') as THREE.Mesh).geometry as never);
   let base = 0; for (const m of Object.values(PRETES)) m!.addEventListener('dispose', () => base++);
-  const scene = new THREE.Scene(); scene.add(p.groupe); p.liberer(); expect(vus.size).toBeGreaterThan(30); expect(n.size).toBe(vus.size); expect(base).toBe(0); expect(scene.children.length).toBe(0); expect(p.groupe.children.length).toBe(0);
+  const scene = new THREE.Scene(); scene.add(p.groupe); p.liberer(); expect(vus.size).toBeGreaterThan(30); expect(brins, 'la matière des brins est celle du ballon').toBe(0); expect(n.size).toBe(vus.size); expect(base).toBe(0); expect(scene.children.length).toBe(0); expect(p.groupe.children.length).toBe(0);
 });
 
 it('téléchargement : avance comptée, refus d’un paquet trop lourd, arrêt demandé', async () => {

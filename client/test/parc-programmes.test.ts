@@ -5,6 +5,7 @@ import { PROGRAMMES } from './faux-page';
 import { readFileSync } from 'node:fs';
 import { beforeAll, expect, it } from 'vitest';
 import * as THREE from 'three';
+import { SITE } from '@shared/match-types';
 
 let M: typeof import('../src/jeu/monde'), O: typeof import('../src/decor/outils'), r: THREE.WebGLRenderer, debut = 0;
 beforeAll(async () => {
@@ -25,6 +26,8 @@ it('les trois matières prêtées, avec une autre image : aucun programme de plu
 });
 it('le stade entier, monté depuis son paquet : aucun programme de plus', async () => {
   const P = await import('../src/decor/parc'), p = await P.lireParc(readFileSync(new URL(`../public/match/${P.PARC.FICHIER}`, import.meta.url), 'latin1')); let parc = null; while (!parc) parc = P.monterParc(p, 50);
+  // les brins des plans rapprochés compris : montrés devant la caméra
+  const c = M.camera.clone(); c.position.set(SITE.x, 1, -SITE.y + 2); (await import('../src/decor/parc-pelouse')).herbeDePres(c, 0, 0); const b = parc.groupe.getObjectByName('parc-brins') as THREE.InstancedMesh; expect(b.visible && b.count > 100).toBe(true);
   M.scene.add(parc.groupe); r.compile(parc.groupe, M.camera, M.scene); expect(parc.groupe.children.length).toBeGreaterThan(10); parc.liberer(); expect(PROGRAMMES.length - debut).toBe(0);
 });
 it('contrôle : une matière du même genre mais non prêtée en lie un, et le compte le voit', () => {

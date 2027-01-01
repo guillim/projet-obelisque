@@ -6,11 +6,11 @@ import { SITE } from '@shared/match-types';
 import type { ChargerParc, MonterParc, PaquetParc, Parc } from '../match/types';
 import { deBase64, decompresser, entrelacer } from '../zones/paquet';
 import { preter } from './outils';
-import { Filets, peindreHerbe } from './parc-pelouse';
+import { Brins, donnerBrins, Filets, HERBE, peindreHerbe, tondre } from './parc-pelouse';
 import { Public } from './parc-public';
 
 /** Version du paquet, dans son nom ; `MAX` : octets au-dessus desquels il est refusé. `gains` : clarté donnée à chaque matière. */
-export const PARC = { FICHIER: 'parc-v1.txt', MAX: 1_200_000, gains: { public: 1.7, planche: 1.3, herbe: 1.25, ligne: 1.25, filet: 0.8, usure: 0.5 } };
+export const PARC = { FICHIER: 'parc-v1.txt', MAX: 1_200_000, gains: { public: 1.7, planche: 1.3, herbe: 1.45, ligne: 1.45, filet: 0.8 } };
 type Zone = [debut: number, n: number];
 interface DocTex { nom: string; l: number; h: number; pal?: Zone; px: Zone }
 export interface DocMaille { nom: string; mat: keyof typeof PARC.gains; n: number; tri: number; pas: number; du: number; p: Zone; u: Zone; c?: Zone; nor?: Zone; i: Zone }
@@ -72,17 +72,17 @@ function* monter({ doc, corps }: Paquet): Generator<void, Parc> {
     }
     yield;
   }
-  const herbe = yield* peindreHerbe(); image('herbe', herbe.l, herbe.l, herbe.px, 8); image('ligne', herbe.l, herbe.hl, herbe.ligne, 8); yield;
+  const herbe = yield* peindreHerbe(); image('herbe', HERBE.cote, HERBE.haut, herbe.px, 8); images.herbe.wrapS = THREE.ClampToEdgeWrapping; image('ligne', HERBE.trait, HERBE.ligne, herbe.ligne, 8); yield;
   const matiere = (nom: DocMaille['mat'], map: THREE.Texture): THREE.Material => {
-    const genre = nom === 'herbe' || nom === 'ligne' ? 'carte' : nom === 'filet' || nom === 'usure' ? 'grille' : 'plat', m = preter(genre, map) as THREE.MeshBasicMaterial;
+    const genre = nom === 'herbe' || nom === 'ligne' ? 'carte' : nom === 'filet' ? 'grille' : 'plat', m = preter(genre, map) as THREE.MeshBasicMaterial;
     m.color.setScalar(PARC.gains[nom]); matieres.push(m);
     if (genre === 'grille') { m.alphaTest = 0.02; m.depthWrite = false; }
-    // posées à un ou deux centimètres de l'herbe : sans ce décalage elles clignoteraient avec elle au loin
-    if (nom === 'ligne') { m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -2; } else if (nom === 'usure') { m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -1; }
+    // posées à un centimètre ou deux de l'herbe : sans ce décalage elles clignoteraient avec elle au loin
+    if (nom === 'ligne') { m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -2; }
     return m;
   };
   const communes = new Map<string, THREE.Material>(), groupe = new THREE.Group(); groupe.name = 'parc'; groupe.position.set(SITE.x, 0, -SITE.y); groupe.userData.devant = false;
-  const foule = new Public(); let filets: Filets | null = null;
+  const foule = new Public(); let filets: Filets | null = null, brins: Brins | null = null;
   for (const d of doc.mailles) {
     const g = new THREE.BufferGeometry(); g.name = d.nom;
     g.setAttribute('position', new THREE.BufferAttribute(cumul(i16(d.p), 3, d.pas), 3)); g.setAttribute('uv', new THREE.BufferAttribute(cumul(i16(d.u), 2, d.du), 2));
@@ -95,13 +95,14 @@ function* monter({ doc, corps }: Paquet): Generator<void, Parc> {
     // un temps par famille de gradins : la même image, décalée (une seule copie sur la carte graphique)
     if (d.mat === 'public') { const t = images.public.clone(); t.needsUpdate = true; textures.push(t); m = matiere('public', t); } else if (!m) communes.set(d.mat, m = matiere(d.mat, images[d.mat]));
     const o = new THREE.Mesh(g, m); o.name = 'parc-' + d.nom; o.userData.devant = false; o.matrixAutoUpdate = false; o.receiveShadow = d.mat === 'herbe' || d.mat === 'ligne'; groupe.add(o);
-    if (d.mat === 'usure') o.renderOrder = -1;
-    if (/^(gradin|bustes)/.test(d.nom)) foule.ajouter(o); else if (d.nom === 'filets') filets = new Filets(o);
+    if (o.receiveShadow) tondre(o);
+    if (/^(gradin|bustes)/.test(d.nom)) foule.ajouter(o); else if (d.nom === 'filets') filets = new Filets(o); else if (d.nom === 'pelouse') brins = new Brins(o);
     yield;
   }
+  groupe.add(brins!.maille); donnerBrins(brins);
   return {
     groupe, ambiance: k => foule.viser(k), filet: (c, x, y, z) => filets!.choc(c, x, y, z), image(t, dt) { foule.image(t, dt); filets!.image(dt); },
-    liberer() { groupe.removeFromParent(); for (const o of groupe.children) (o as THREE.Mesh).geometry.dispose(); for (const t of textures) t.dispose(); for (const m of matieres) m.dispose(); groupe.clear(); },
+    liberer() { donnerBrins(null); brins!.maille.dispose(); groupe.removeFromParent(); for (const o of groupe.children) (o as THREE.Mesh).geometry.dispose(); for (const t of textures) t.dispose(); for (const m of matieres) m.dispose(); groupe.clear(); },
   };
 }
 const enCours = new WeakMap<PaquetParc, Generator<void, Parc>>();
