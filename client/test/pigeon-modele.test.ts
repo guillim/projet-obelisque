@@ -1,5 +1,9 @@
 // T1323 : les modèles du jeu du pigeon montrent leurs faces du bon côté (le matériau commun ne dessine pas l'envers) et restent légers.
+import { PerspectiveCamera, Vector3 } from 'three';
 import type * as THREE from 'three';
+import { rng } from '../src/decor/outils';
+import VUE from '../src/jeu/pigeon-vue.ts?raw';
+import { BUTEE } from '@shared/pigeon';
 import { expect, it } from 'vitest';
 import { brancheGeo, dessus, feuillageGeo, goutteGeo, parapluieGeo, pigeonGeo, tacheGeo } from '../src/pigeon-modele';
 
@@ -33,4 +37,15 @@ it('la patte se pose sur le dessus de l\'écorce', () => {
 it('le tout pèse moins de 60 000 triangles', () => {
   const total = tris(oiseau.corps) + tris(oiseau.tete) + tris(oiseau.queue) + 2 * tris(oiseau.patte) + tris(brancheGeo()) + tris(feuillageGeo(Math.random)) + 4 * tris(goutteGeo()) + 26 * tris(tacheGeo()) + 12 * tris(parapluieGeo(0.56, 0.92));
   expect(total).toBeLessThan(60000);
+});
+it('tenu debout, le feuillage ne passe jamais devant le trottoir visé', () => {
+  // le cadre du jeu (pigeon-vue.ts) : au-dessus et en arrière du pigeon, tourné vers +z et vers le bas
+  const oeil = /portrait: \{ recul: ([\d.]+), haut: ([\d.]+), plongee: ([\d.]+), champ: ([\d.]+) \}/.exec(VUE)!.slice(1).map(Number), [recul, haut, plongee, champ] = oeil;
+  const cam = new PerspectiveCamera(champ, 390 / 844, 0.05, 50), p = feuillageGeo(rng(1315)).getAttribute('position'), v = new Vector3(); let pire = 0;
+  for (let s = BUTEE[0]; s <= BUTEE[1] + 1e-6; s += 0.05) {
+    cam.position.set(s, haut, -recul); cam.up.set(0, 0, 1); cam.lookAt(s, haut - Math.sin(plongee), -recul + Math.cos(plongee)); cam.updateMatrixWorld(); let n = 0;
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).project(cam); if (Math.abs(v.x) < 0.6 && v.y > -0.8 && v.y < 0.3 && v.z < 1) n++; }
+    pire = Math.max(pire, n);
+  }
+  expect(pire).toBe(0);
 });

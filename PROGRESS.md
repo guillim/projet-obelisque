@@ -12738,6 +12738,7 @@ Cabine de chantier en (764,6 ; 1704,34), lieu `maubeuge1`, contre le platane (76
 - **Page** : 5 278,8 → 5 318,7 ko (gzip 2 640,1 → 2 657,5), contre le commit 8a005bf16.
 - **Défaut ancien corrigé en passant** : la seconde ligne des cartes de passage s'écrivait dans le dessin placé après elle (`lastElementChild`) ; le sous-titre restait vide et la silhouette de Paris était effacée, pour toutes les cabines. Le faux élément de `t761.test.ts` le cachait.
 - **Corrigé à l'image** : faces du modèle à l'envers, branche flottante (elle naît maintenant à la fourche), pigeon coupé en paysage, pattes en retard sur le corps.
+- **Après la fusion de main** : rejoué, et un rameau ôté, celui qui cachait le trottoir visé au bout de la branche, téléphone tenu debout (`pigeon-modele.test.ts` : 792 points devant la zone de visée avant, 0 après).
 - Non faits : vitest entier, `check`, `regression`, `multi`, mesure avec le paquet de personnes, iPhone.
 
 ## T1312 : la saleté des façades à `havre` et `augustin` (1er janvier)
