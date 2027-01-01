@@ -7,6 +7,7 @@ import { REAC_PROTEGE, REAC_PROTESTE, REAC_SURSAUT } from '@shared/comportements
 import { groundSmooth } from '@shared/world';
 import { ecrase, fin as sonFin, lache, pousse, rale, roucoule } from '../audio-pigeon';
 import { rng, vcSmooth } from '../decor/outils';
+import { matierePhares } from '../decor/phares';
 import { viserSujet } from '../decor/efface';
 import { readStick, touchesTenues } from '../input';
 import { placeDe } from '../personnages/sosies';
@@ -102,11 +103,11 @@ function construire(): Objets {
   const inst = (nom: string, geo: THREE.BufferGeometry, n: number): THREE.InstancedMesh => { const m = new THREE.InstancedMesh(geo, vcSmooth, n); m.name = 'pigeon-' + nom; m.frustumCulled = false; m.userData.devant = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < n; i++) m.setMatrixAt(i, M.makeScale(0, 0, 0)); groupe.add(m); return m; };
   versRue(0, 0, xy); sol = groundSmooth(xy.x, xy.y);
   const branche = inst('branche', brancheGeo(), 1); branche.setMatrixAt(0, M.makeRotationY(CAP_A).setPosition(lieu(0, 0, BRANCHE_Z, P0)));
-  // l'ombre à l'aplomb : un disque au bord fondu ; mêmes réglages que la lueur des cabines, donc même programme
+  // l'ombre à l'aplomb : un disque au bord fondu ; la matière des phares, donc son programme ; seul le mélange change, pour assombrir
   const disque = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), pos = disque.getAttribute('position'), col = new Float32Array(pos.count * 4);
   for (let i = 0; i < pos.count; i++) col[i * 4 + 3] = i ? 0 : 1;
   disque.setAttribute('color', new THREE.BufferAttribute(col, 4));
-  const ombreMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.62, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const ombreMat = matierePhares(); ombreMat.setValues({ blending: THREE.NormalBlending, opacity: 0.62, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const ombre = new THREE.Mesh(disque, ombreMat); ombre.name = 'pigeon-ombre'; ombre.frustumCulled = false; ombre.userData.devant = false; groupe.add(ombre);
   const toiles = inst('parapluies', parapluieGeo(PARAPLUIE.r, 0.92), PASSANTS); toiles.setColorAt(0, TEINTE.set(0xffffff)); toiles.count = 0;
   return { groupe, corps: inst('corps', g.corps, 1), tete: inst('tete', g.tete, 1), queue: inst('queue', g.queue, 1), pattes: inst('pattes', g.patte, 2), feuilles: inst('feuilles', feuillageGeo(rng(1315)), 1), gouttes: inst('gouttes', goutteGeo(), 4), taches: inst('taches', tacheGeo(), TACHES_N + PASSANTS), toiles, ombre, ombreMat };

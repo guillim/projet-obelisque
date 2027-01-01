@@ -31,14 +31,14 @@ export const GIVREE = 4;
 /** La cabine du Grand Prix (T733) : à part du rang. T737b (demande du propriétaire) : sur le trottoir pavé de l'avenue Winston-Churchill,
  *  à hauteur de la ligne de départ, à 13 m de sa barrière, porte vers la ligne et le Petit Palais ; elle est dans le lieu HOTE, que le passage attend écran noir. */
 export const COURSE = 5;
-/** T1323 : la cabine du jeu du pigeon, rue de Maubeuge, entre le platane du jeu (shared/pigeon.ts) et le caniveau, porte vers la façade ouest. */
+/** T1323 : la cabine du jeu du pigeon, rue de Maubeuge, contre le platane du jeu (shared/pigeon.ts), en retrait des bornes du caniveau (une voiture la frôlait), porte vers la façade ouest. */
 export const PIGEON = 6;
 /** T737b : le lieu de la cabine du Grand Prix, et combien de secondes on attend un lieu. */
 export const HOTE = 'champs', ATTENTE_HOTE = 12;
 /** Toutes les cabines : le rang, puis celles qui sont dans un lieu (Grand Prix, orange chantier, secours au bas de l'avenue ; pigeon, gris-bleu). */
 export const TOUTES_CABINES: Cabine[] = [...CABINES,
   { x: -529.2, y: -97, h: 0.39, direct: true, hote: { lieu: HOTE, teinte: 0xd9822b, secours: { x: -96, y: 14, h: 0 } } },
-  { x: 764.6, y: 1704.34, h: 2.646, direct: true, hote: { lieu: 'maubeuge1', teinte: 0x6d7f96, secours: { x: 762.9, y: 1706.2, h: -2.066 } } }];
+  { x: 764.36, y: 1704.47, h: 2.646, direct: true, hote: { lieu: 'maubeuge1', teinte: 0x6d7f96, secours: { x: 762.9, y: 1706.2, h: -2.066 } } }];
 
 /** Point devant la porte d'une cabine, à d m de la façade (0 : sur le seuil). */
 export function devantPorte(c: Cabine, d: number): { x: number; y: number } {

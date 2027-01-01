@@ -12730,7 +12730,7 @@ Foule debout, relais vers la silhouette (50 → 56 m, cinq personnes d'un groupe
 
 Tâche renumérotée à la fusion de main : ses commits s'appellent T1315, numéro pris sur main par les roues avant des engins (PR 511).
 
-Cabine de chantier en (764,6 ; 1704,34), lieu `maubeuge1`, contre le platane (765,2 ; 1706,4). Règle, décisions, limites : `docs/domaines/jeu/pigeon.md`.
+Cabine de chantier en (764,36 ; 1704,47), lieu `maubeuge1`, contre le platane (765,2 ; 1706,4). Règle, décisions, limites : `docs/domaines/jeu/pigeon.md`.
 
 - **Parties jouées** (navigateur logiciel, vrais contacts, 390 × 844 et 844 × 390) : aide, 60 s, fiche, REJOUER, QUITTER en pleine partie, carte « RUE DE MAUBEUGE », marche dans la rue. Un robot qui anticipe bien : 6 325 points et 11 têtes en portrait, 4 175 et 12 en paysage. Rotation et page cachée (simulée) en pleine partie : la partie continue, aucune erreur.
 - **Difficulté** sur 24 parties simulées : 50 points sans anticiper, 1 844 à ± 0,28 s, 4 117 en visant juste.

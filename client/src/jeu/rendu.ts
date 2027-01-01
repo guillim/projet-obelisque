@@ -321,8 +321,11 @@ export function render(alpha: number, dt: number): void {
   gTaille.fill(0); for (let i = 0; i < PED_N; i++) if (peds[i].grp >= 0) gRang[i] = gTaille[peds[i].grp]++;
   // B313 : le client au comptoir tend la main vers la crêpe qu'on lui offre
   const pren = preneur(crepes, peds, mode === 'foot' ? walker : null);
+  const prises = enPigeon() ? EMPRUNTES : 0;
   eclaircirPromeneurs(dt);
-  for (let i = enPigeon() ? EMPRUNTES : 0; i < PED_N; i++) {
+  for (let i = 0; i < PED_N; i++) {
+    // T1323 : ces places dessinent les passants du jeu du pigeon (pigeon-vue.ts)
+    if (i < prises) continue;
     // T193 : vu d'une zone, le promeneur trop loin pour être lu s'enfonce puis n'est plus dessiné (zones/recul.ts)
     const p = peds[i], kl = shown(i) ? fonduPersonne(hypot(p.st.x - camera.position.x, p.st.y + camera.position.z)) * sortie(i) : 0; if (kl <= 0 || (truckFloor(p.st.x, p.st.y) > 0 && emporte(p.st.x, p.st.y, truckFloor(p.st.x, p.st.y)))) { people.hide(SLOT_PED + i); continue; }
     const an = pedAct[i] >= 0 ? actOf(pedAct[i], pedActT[i]) : null; if (!an) pedAct[i] = -1;

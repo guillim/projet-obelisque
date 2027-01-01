@@ -19,6 +19,7 @@ Asked by the owner on 1 January (T1323): a site cabin beside a tree; inside, one
 - **Cost** (software rendering, landscape, 6 pairs a view, same street on foot as reference, limit +5 %): −16, −6 and −5 % at the start, the middle and the end of a round; 50 to 53 draw calls, 121,000 to 133,000 triangles. In the street: the cabin, 2 draw calls, 648 triangles. Page 5,278.8 → 5,318.7 kB (gzip 2,640.1 → 2,657.5).
 - **Difficulty** (24 seeded rounds, `pigeon.test.ts`): whoever presses when the head is plumb below scores 50 on average (0.6 head of 16 shots); with the right lead give or take 0.28 s, 1,844; with the right lead, 4,117 (11.2 heads). Keep the first under a tenth of the last.
 - **No foliage over the aimed pavement:** held upright, no leaf may pass in front of it from any place on the branch (`pigeon-modele.test.ts`).
+- **The cabin stands behind the line of kerb bollards:** nearer the gutter, a car hugging the kerb clipped it (`t652-portes`, `t652-rue-vite`, `t654-portes`).
 - **Hosted cabin:** a cabin outside the square carries its `hote` in `shared/passage.ts` (place, colour, emergency exit); drawing, solid, waiting and map read it. A new one is one more entry of `TOUTES_CABINES`.
 
 ## Limits

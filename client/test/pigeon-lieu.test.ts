@@ -29,6 +29,11 @@ describe('la cabine du pigeon', () => {
     const s = (c.x - ARBRE.x) * A.x + (c.y - ARBRE.y) * A.y;
     expect(FACADE - s - CABINE_R).toBeGreaterThan(2);
   });
+  it('reste en retrait des bornes : aucune voiture ne peut la toucher sans monter sur le trottoir', () => {
+    const versCaniveau = (x: number, y: number, r: number) => -((x - ARBRE.x) * A.x + (y - ARBRE.y) * A.y) + r;
+    const bornes = rue.sim.solides.filter(s => s.tag === 'zone-borne' && Math.hypot(s.x - c.x, s.y - c.y) < 12); expect(bornes.length).toBeGreaterThan(2);
+    for (const b of bornes) expect(versCaniveau(c.x, c.y, CABINE_R)).toBeLessThan(versCaniveau(b.x, b.y, 0));
+  });
   it('se prend depuis le trottoir : abord dégagé, sortie de secours aussi, aucune autre porte à portée', () => {
     const p = devantPorte(c, ARRET), autres = rue.sim.solides.filter(s => s.tag !== 'cabine');
     for (const q of [p, devantPorte(c, 1.2), c.hote!.secours]) expect(Math.min(...autres.map(s => staticGap(s, q.x, q.y)))).toBeGreaterThan(0.3);
