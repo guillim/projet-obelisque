@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 1er janv. : T1311 (PR 502, fusion `74d6987fc`), saleté des façades de `tronchet` (v38), `vignon` (v21) et `mathurins` (v12), pied compris (`style.pied_nu`). Non vu : un vrai téléphone.
 - 1er janv. : T1310 (PR 497), saleté des façades de `maubeuge2` (v15), `maubeuge3` (v17) et `maubeuge4` (v14), jusqu'à la gare du Nord ; `maubeuge1` v17. Non vu : un vrai téléphone.
 - 31 déc. : T1296 (PR 490), saleté des façades de `capucines` (v14), `montmartre` (v11), `peletier` (v17) et `maubeuge1` (v15), copies rebâties : `garnier` v13, `fayette` v22, `maubeuge2` v14. Non vu : un vrai téléphone.
 - 31 déc. : T1231 (PR 479), têtes sculptées de la joueuse et des sept autres corps du paquet, sur le maillage et les programmes du héros. À vérifier : iPhone, étreinte et coup vus de près. La suite : cheveux en brins, T1233 ; passants de loin, T1232.
@@ -2337,3 +2338,9 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | ID | Tâche | État | Agent | Notes |
 |---|---|---|---|---|
 | T1310 | Saleté des façades : `maubeuge2`, `maubeuge3`, `maubeuge4` | review | builder-visual | v15, v17, v14 ; `maubeuge1` v17. 0 triangle, 0 appel ; image − 0,8 à + 0,3 % (24 paires). Reste : avis du propriétaire |
+
+## Tâches archivées : T1311 (1er janv., PR 502)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1311 | Saleté des façades : `tronchet`, `vignon`, `mathurins` | review | builder-visual | v38, v21, v12. Reste : avis du propriétaire |

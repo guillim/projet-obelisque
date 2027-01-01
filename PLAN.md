@@ -27,7 +27,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1233 | Cheveux et barbe des 8 passants proches en brins | review | builder-visual | Fait, + 5 % tenu. Reste : iPhone, moins de relief que le héros. `personnages/tete.md` |
 | T1232 | **Passants de loin ressemblant aux nouveaux** : niveaux moyens, foule et silhouettes reprennent peau, coiffure, barbe et carrure de la personne ; relais sans saut visible | todo | builder-visual | Après T1231, qui garde les visages d'origine : personne ne change au relais. À reprendre au-delà de 28 m : fin de T1231 dans `PROGRESS.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
-| T1311 | Saleté des façades : `tronchet`, `vignon`, `mathurins` | review | builder-visual | v38, v21, v12. Reste : avis du propriétaire |
+| T1312 | Saleté des façades : `havre`, `augustin` | review | builder-visual | v31, v22. 0 triangle, 0 appel. Reste : avis du propriétaire |
 | T1301–T1307 | Intérieurs automatiques, suite : `malesherbes`, `georgev` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. Faites : `batignolles` 23, `maubeuge1` 34, `elysees` 16, `villiers` 24, `maubeuge3` 31. Suite : « Rues à poser », `devantures-hd.md` |
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
 | T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |
@@ -305,19 +305,19 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1704 | Arc : la voile ne traverse plus arbres et murs près du sol. |
 | B1705 | Le dôme du ciel suit la caméra : il cache tout au-delà de 585 m à l'ouest de l'Arc. |
 | B1706 | `ab-zones.mjs` cale à `champs` avant `etoile`. |
-| B1675 | (T1270) À la prochaine reconstruction de `havre` ou `augustin` propres, leur copie du boulevard prendra les saillies assombries et l'atlas `magasins` : à juger. Encore propre : `poissonniere` |
+| B1675 | (T1270) Encore propre à côté d'un voisin sali : `poissonniere` ; `amsterdam`, `pepiniere`, `malesherbes` depuis T1312 |
 | B1707 | Arc : au pied, un client modifié peut encore se dire protégé (`ar` 1). |
 | B1708 | (T1291) Porte `opera`/`garnier` : les mêmes immeubles ont une autre façade dans chaque paquet (colonnes d'atlas) |
 | B1709 | (T1286) `calin`, `t5`, `ami.mjs` visent aussi des rangs de personnages : à vérifier. |
 | B1676 | (T1270) Le paquet de `haussmann` porte deux fois la texture `vitrine` : 0,33 Mio à reprendre à sa prochaine version, comme `opera` v20 (`partage.matieres`). |
-| B1685 | (T1300) `lieu.py augustin` tombe (`atlas_serre`, « lit les rangs ») : pas de pose possible là. |
 | B1686 | (T1300) `t995` tient pour debout des murs que le jeu ôte (clé `<rue>`, `<rue>-<porte>/voisin`) : 8 boutiques écartées. Propriétaire, 31 déc. : plus tard, une PR dédiée aux boutiques problématiques de toutes les rues ; essai inchangé. |
 | B1710 | (T1301) Façade rasée par le soleil (`lorgnoncie`) : l'essai et le jeu se contredisent sur l'éclairage. Avec B1686. |
 | B1712 | (T1302, T1301) Pièces brillantes (`rapide`, `telephones`) à l'ombre : l'essai de clarté compte autrement que le moteur, 7 boutiques écartées. Avec B1686 (B1711 : même sujet). |
 | B1713 | (T1302) 3 boutiques écartées pour « mur », sans doute la terrasse devant la vitre. Avec B1686. |
 | B1715 | (T1303) `elysees` : `traineau`, `montboisseau` sans fond derrière leur glace ; `pabloruban` et `pabloruban2` dessinées sur le même mur (B1720), enseigne coupée. |
-| B1714 | (T1310) `havre` v30 ne se rebâtit pas à l'octet près : 2 072 508 octets contre 2 070 872 publiés (v29 déjà, avant T1296). À comprendre avant d'y toucher. |
 | B1730 | (T1310) `peletier` v17, `vignon` v20, `mathurins` v11 : rebâtis, pas identiques à l'octet. `PROGRESS.md`, T1310 et T1311 |
+| B1731 | (T1312) Prochain bâti de `haussmann` : saillies encore claires dans ses vues lointaines de `havre`, `augustin` ; à peine visible |
+| B1732 | (T1312) `havre` : 2,5 Ko libres ; le serrer sans perte (`annexe.serrer`) en rend 54 |
 | B1718 | (T1305, T1306) Pièce qui ne va pas avec l'enseigne : 4 tables du monde de `villiers`, `libellule` et `enigmes` de `maubeuge3`. Avec B1686. |
 | B1722 | (T1306) `mistigri` (`maubeuge3`) porte le nom d'une vraie chaîne : à renommer. |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |

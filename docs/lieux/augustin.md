@@ -1,5 +1,19 @@
 # Boulevard Haussmann vers l'ouest et place Saint-Augustin (lieu `augustin`)
 
+## T1312, la saleté des façades (1er janv., v22)
+
+Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete`. Boulevard Haussmann, rue Pasquier, place.
+- **Paquet** : 2 064 496 → 2 089 996 octets, dont 25 Ko de saleté ; il reste 7 156 octets.
+- **« lit les rangs » (B1685, réglé)** : `atlas_vide` ôtait de l'atlas les rangs 1 176 à 1 568. Depuis que `haussmann` est sali, sa copie lit le pied éclaboussé, peint aux rangs 1 206 à 1 264, et l'outil refusait à raison. Coupe ramenée à 1 272-1 568 : atlas de 1 656 à 1 752 rangs, environ 0,5 Mio de texture en plus, aucune image nouvelle.
+- **Bâti propre, pas les octets du v21** : v18 à v21 n'étaient que des recoupes d'annexes du v17. Les règles de pose du mobilier ajoutées depuis (`brouillon.py`) s'appliquent : 224 → 215 meubles (potelets 65 → 57, feux 28 → 27), 446 → 438 solides, quelques corbeilles et bornes décalées d'environ 0,4 m. Devantures inchangées.
+- **Saleté contre propre, même outil** : zéro triangle, maillage, texture ou programme en plus.
+- **Pied de mur** : 22 triangles de mur au sol, tous éclaboussés (`pied_nu`) ; presque partout le rez-de-chaussée est peint à plat.
+- **Portes**, clarté de la copie sur celle du vrai mur : copie d'ici chez `haussmann` 0,88 → 1,01 ; copie du boulevard ici 1,13 → 0,99 (B1675) ; chez `mathurins` 0,90 → 1,03. `malesherbes` et `pepiniere` restent propres : 1,00 → 1,14 et 1,02 → 1,17 ; à l'image, les coulures s'arrêtent à la barrière, sans trait.
+- **Monuments** : église, chapelle et Cercle ont leur propre image, restée propre.
+- **Où regarder** : boulevard Haussmann, à l'ombre, au-dessus de « L'Arcade », « Pavot » et « grandoptimal » ; rue Pasquier, au soleil, au-dessus d'« Aroma-Zen » ; boulevard Malesherbes, rive gauche au soleil, l'immeuble clair aux deux vitrines vertes.
+@@A@@
+- **Essai** : `t1270-salete.test.mjs`. Pas vu sur un vrai téléphone.
+
 ## T454, le relevé et le brouillon (26 déc.)
 
 Cotes, choix de la porte et sources : `docs/details-augustin.md`. Dans le jeu depuis T455.
@@ -56,7 +70,7 @@ Paquet v8. Tableau : `docs/details-augustin.md` ; noms : `commerces.md` ; pièce
 - **Le paquet était plein** (58 627 triangles, 22,9 Mio, 2 031 876 octets). La place vient de :
   - `rdc_plat` : le front garde son dessin peint entre les commerces au lieu d'un rez-de-chaussée en volume (environ 9 000 triangles de moins que la première construction) ; les courts intervalles sont en pierre à refends, avec une porte ;
   - `caches.txt` : 3 086 triangles qu'on ne voit de nulle part (dos des monuments, noyaux d'immeubles, bords d'objets derrière leur voisin). **À refaire par `python3 tools/lieux/commun/caches.py augustin` quand le bâti change** : un triangle déplacé ne correspond plus et reste dessiné, donc un fichier périmé coûte des triangles, jamais un trou ;
-  - `atlas_vide` : 392 rangs de l'atlas des façades qu'aucun mur ne lit, 2,1 Mio ; qualité de l'image 80 au lieu de 86 ;
+  - `atlas_vide` : 392 rangs de l'atlas des façades qu'aucun mur ne lit, 2,1 Mio (296 rangs depuis T1312) ; qualité de l'image 80 au lieu de 86 ;
   - `relief_nu` au fond des rues de côté fermées (plus de 35 m de l'axe), et barrières basses à une seule face, celle de l'aire.
 - **Pièges** : le test de visibilité part de toute l'aire et 4 m autour, à quatre hauteurs jusqu'à 7,5 m, tous les 3 m, et de la rue du voisin sur 120 m ; une caméra plus haute (vol) verrait des trous. Un lieu voisin qui relit ces murs remet les rangs ôtés (`atlas_serre.rendre`, appelé par `voisin.Paquet`).
 - **Le mur de fond des façades (T284) passait devant l'intérieur des vitrines** : 55 cm derrière la pierre, pour des vitrines de 62 cm à 1,3 m ; le fond peint n'était vu de nulle part, et le jeu montrait du sombre. `Croisee.mailler_sol` le recule de 1 m derrière un commerce, comme sur le boulevard (T386), et l'arrête plus tôt aux deux bouts : au pan coupé, celui de la rue voisine traversait la boutique. `havre` v11 en profite.

@@ -12601,6 +12601,7 @@ Résultat, chiffres et endroits à regarder : sections T1310 de `docs/lieux/maub
 - **Images et temps d'image** pris avant la fusion des intérieurs de `maubeuge1` (T1301), non repris après.
 - **`havre` v30 ne se rebâtit pas à l'octet** : 2 072 508 octets contre 2 070 872 publiés (v29 : 2 072 060 contre 2 070 308, déjà avant T1296).
 - **Comparer deux images** : les nuages glissent avec l'horloge du jeu ; sans `__game.clock` fixé à la même valeur, l'avant et l'après n'ont pas la même lumière.
+
 ## T1311 : la saleté des façades à `tronchet`, `vignon` et `mathurins` (1er janvier)
 
 Résultat, chiffres et endroits à regarder : sections T1311 de `docs/lieux/tronchet.md`, `vignon.md` et `mathurins.md`. Ici, ce qui a été appris.
@@ -12635,3 +12636,16 @@ Résultat, chiffres et endroits à regarder : sections T1311 de `docs/lieux/tron
 - **À l'image** (navigateur logiciel, six vues : deux de la rue, Pages Blanches avant et après l'échange, Suzane et la pharmacie de biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. Avant l'échange, la photo de la pièce est nettement floue ; une voiture garée cache le bas de Pages Blanches. Les 21 autres boutiques n'ont pas été regardées.
 - **B1718** : Sakata, Izumi Sushi, Raja's et Au Bon Couscous sont rangés sous le commerce `tables` et reçoivent la salle de bistrot, comme Yamato (T1302). Le commerce se corrige dans la fiche du lieu, pas dans l'outil ; à voir avec la PR des boutiques laissées de côté.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1312 : la saleté des façades à `havre` et `augustin` (1er janvier)
+
+Résultat, chiffres et endroits à regarder : sections T1312 de `docs/lieux/havre.md` et `augustin.md`. Ici, ce qui a été appris.
+
+- **Annexe d'un voisin propre** : elle ne trouve plus son atlas dans le lieu dès que celui-ci est sali, et l'embarque en entier (`havre-pepiniere`, 511 364 octets). `annexe._atlas_d_ici` reconnaît le même dessin une fois sali et s'en sert : 89 388 octets. Vaut pour tout lieu sali à annexe vers un voisin propre de même atlas.
+- **Un pan uni se choisit dans l'atlas tel qu'il sera posé** : `voisin._atlas_ici` le cherchait dans l'atlas propre, 18 triangles de la vue d'`amsterdam` lisaient ensuite la bande éclaboussée.
+- **`atlas_vide` et la saleté** : les rangs 1 206 à 1 264 (`MA.Z_PIED`) servent dès que le lieu ou un voisin copié est sali. Ne pas les ôter.
+- **Un lieu publié par `--annexes` cache les changements d'outil** : `augustin` v18 à v21 reprenaient le bâti du v17 ; le premier vrai rebâti applique d'un coup les règles de mobilier ajoutées depuis (9 meubles de moins).
+- **`haussmann` non rebâti** : ses vues lointaines des deux lieux lisent déjà son atlas sali ; seules leurs saillies gardent la teinte claire (45,6 % de 903 et 45,5 % de 651 triangles communs). Comparées au vrai lieu à la porte, rien ne saute à l'œil. À reprendre à son prochain bâti (B1731). `amsterdam`, `malesherbes`, `pepiniere`, `mathurins`, `tronchet` non rebâtis non plus.
+- **Essais adaptés** : `t1270-salete` prenait `havre` pour témoin propre, `lieu-raccord-avant` aussi : c'est `pepiniere` maintenant. Empreintes d'atlas ajoutées pour les deux lieux.
+- **Photographier à l'identique** : l'horloge figée ne vaut que par `g.render()`, pas dans la boucle du jeu.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone, la nuit.

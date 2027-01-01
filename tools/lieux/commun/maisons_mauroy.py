@@ -8,7 +8,7 @@ VITRINES = lambda: ()                                                           
 H_RDC = H_REF = 3.85                                                               # le haut des devantures
 COTE, DEBUT, FIN, CORNICHE = 'GE', 19.0, 32.0, 14.6                                # place le long de l'axe de la rue (m depuis la rue de Sèze), haut de l'attique
 AXES = (20.95, 23.3, 26.0, 28.75, 30.55)                                           # axes des baies, du sud au nord
-U0, L_CASE, V0, H_CASE, V_UNI = 3.12, 2.02, 33.9, 3.9, 37.86                       # cases de l'atlas (m), sur la bande que `vignon` ne lit pas ; T1311 : à 24,04 m, le pied éclaboussé (`MA.Z_PIED`, 27,1 à 28,4 m) les recouvrait
+U0, L_CASE, V0, H_CASE, V_UNI = 3.12, 2.02, 33.9, 3.9, 37.86                       # cases de l'atlas (m), sur la bande que `vignon` ne lit pas ; T1311 : à 24,04 m, le pied éclaboussé (`MA.Z_PIED`, 27,1 à 28,4 m) les recouvrait ; recouvre à son tour les vitrines peintes 1, 2 et 0,58 m de la 3 : une maison de `vignon` qui les lirait montrerait des volets
 CASES = (U0 - 0.04, V0 - 0.04, U0 + 3 * L_CASE + 0.02, V_UNI + 0.48)                # le rectangle peint ci-dessous, que la saleté des vitrines saute (T1311)
 LX, LZ, DEMI, BAS, HAUT = 2.3, 3.0, 0.52, 0.3, 2.45                                # une case montre une travée d'un étage ; sa baie
 MUR, CLAIR, USE, PERS, FER, BOIS = (238, 212, 160), (246, 230, 194), (172, 146, 108), (240, 236, 226), (36, 36, 38), (242, 240, 234)

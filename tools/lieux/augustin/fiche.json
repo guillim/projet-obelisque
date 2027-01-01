@@ -2,7 +2,7 @@
   "//": "Boulevard Haussmann vers l'ouest et place Saint-Augustin (T454, docs/details-augustin.md). Dessiné dans son repère : y le long du boulevard vers l'ouest (cap 194,2°), x vers le nord ; toutes les cotes de `style` y sont.",
   "rang": 6,
   "paquet": {
-    "version": 21,
+    "version": 22,
     "constructeur": "augustin",
     "releve": {
       "bbox": [
@@ -21,7 +21,7 @@
     "annexes": [
       {
         "voisin": "malesherbes",
-        "version": 7,
+        "version": 8,
         "coupe": {
           "large": 19.5,
           "marge": 0
@@ -334,7 +334,7 @@
       },
       {
         "voisin": "mathurins",
-        "version": 3,
+        "version": 4,
         "portee": 90,
         "garde": true,
         "coupe": {
@@ -510,6 +510,8 @@
         992
       ],
       "clarte": 1.24,
+      "salete": true,
+      "pied_nu": true,
       "aire": [
         [
           -15.3,
@@ -1556,7 +1558,7 @@
       ],
       "rdc_plat": true,
       "atlas_vide": [
-        1176,
+        1272,
         1568
       ],
       "relief_nu": [
@@ -1772,7 +1774,15 @@
   },
   "catalogue": {
     "solidesVoisins": [
-      {"x": -439.81, "y": 840.21, "hw": 0.33, "hh": 0.33, "z": 0.76, "ca": 0.7742, "sa": -0.633}
+      {
+        "x": -439.81,
+        "y": 840.21,
+        "hw": 0.33,
+        "hh": 0.33,
+        "z": 0.76,
+        "ca": 0.7742,
+        "sa": -0.633
+      }
     ],
     "octetsMax": 2097152,
     "fermeture": "barriere",
