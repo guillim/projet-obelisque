@@ -839,7 +839,7 @@ body.debug #stats{display:block}
 #start{background:linear-gradient(rgba(246,215,166,.55),rgba(246,215,166,.55) 40%,rgba(246,215,166,.84) 62%,rgba(240,200,152,.9)),url(./src/jeu/accueil.jpg) 50% 50%/cover #eab683;gap:10px;box-sizing:border-box;padding:calc(10px + var(--st)) calc(16px + var(--sr)) calc(8px + var(--sb)) calc(16px + var(--sl))}
 #start h1{margin:0;font-size:27px;letter-spacing:1.5px}
 #start .step{display:none;flex-direction:column;align-items:center;gap:10px;width:100%}
-#start[data-step=accueil] #sAccueil,#start[data-step=pseudo] #sPseudo,#start[data-step=lien] #sLien{display:flex}
+#start[data-step=accueil] #sAccueil,#start[data-step=pseudo] #sPseudo,#start[data-step=lien] #sLien,#start[data-step=nom] #sNom{display:flex}
 #start .btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
 #start button{font-family:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #start .big{min-width:280px;min-height:128px;padding:8px 22px;border-radius:24px;border:2px solid var(--ink);background:var(--ink);color:#fff;font-size:29px;font-weight:700;letter-spacing:1px}
@@ -851,8 +851,8 @@ body.debug #stats{display:block}
 #start .big:disabled small{opacity:1;font-weight:700}
 #start .lab{font-size:15px}
 #start .row{display:flex;gap:8px;align-items:stretch;justify-content:center;margin:0}
-#start #pseudo{width:250px;height:52px;box-sizing:border-box;padding:0 14px;border-radius:14px;border:2px solid var(--ink);background:#fff8ea;color:var(--ink);font-family:inherit;font-size:19px;font-weight:600;text-align:center;-webkit-user-select:text;user-select:text;touch-action:manipulation;outline:0;-webkit-appearance:none;appearance:none}
-#start #pseudo:focus{background:#fff;box-shadow:0 0 0 3px rgba(42,34,51,.25)}
+#start .champ{width:250px;height:52px;box-sizing:border-box;padding:0 14px;border-radius:14px;border:2px solid var(--ink);background:#fff8ea;color:var(--ink);font-family:inherit;font-size:19px;font-weight:600;text-align:center;-webkit-user-select:text;user-select:text;touch-action:manipulation;outline:0;-webkit-appearance:none;appearance:none}
+#start .champ:focus{background:#fff;box-shadow:0 0 0 3px rgba(42,34,51,.25)}
 #start .reroll{width:52px;height:52px;font-size:22px;font-weight:600;border-radius:14px;border:2px solid var(--ink);background:transparent;color:var(--ink)}
 #start .row .big{min-width:150px;min-height:52px;font-size:18px;border-radius:14px}
 #start .mention{margin:0;font-size:11px;opacity:.75}
@@ -862,10 +862,24 @@ body.debug #stats{display:block}
 #start .back{min-height:44px;padding:0 18px;border:0;background:transparent;color:var(--ink);font-size:15px;font-weight:600;text-decoration:underline}
 #start #solo{display:none}
 #start.echec #solo,#start.attente #solo{display:block}
-#start #pseudo::placeholder{color:var(--ink);opacity:.45;font-weight:500}
-#start[data-step=pseudo]{justify-content:flex-start;gap:6px;padding-top:calc(6px + var(--st))}
-#start[data-step=pseudo] h1{display:none}
-#start[data-step=pseudo] .step{gap:6px}
+#start .champ::placeholder{color:var(--ink);opacity:.45;font-weight:500}
+#start[data-step=pseudo],#start[data-step=nom]{justify-content:flex-start;gap:6px;padding-top:calc(6px + var(--st))}
+#start[data-step=pseudo] h1,#start[data-step=nom] h1{display:none}
+#start[data-step=pseudo] .step,#start[data-step=nom] .step{gap:6px}
+/* T1410 : le bouton PSEUDO et sa page. Deux colonnes : le champ en haut à gauche, au-dessus du clavier ; le code à droite */
+#start .discret{min-height:44px;padding:4px 20px;border-radius:14px;border:1.5px solid var(--ink);background:rgba(255,248,234,.72);color:var(--ink);font-size:15px;font-weight:700}
+#start #monPseudo span{text-transform:uppercase;letter-spacing:.5px}
+#start #monPseudo small{margin-inline-start:8px;font-size:15px;font-weight:500}
+#sNom .cols{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-start;justify-content:center;width:100%;max-width:720px}
+#sNom .cols>div{flex:1 1 250px;min-width:0;max-width:350px;display:flex;flex-direction:column;align-items:center;gap:6px}
+#sNom .row{width:100%}
+#start #nom{flex:1;min-width:0;width:0;padding:0 6px;font-size:17px}
+#start #sNom .row .big{min-width:0;padding:4px 11px;font-size:15px;letter-spacing:.5px}
+#sNom #nomMsg.faute{color:#a3231f}
+#sNom #codeTitre{text-wrap:balance}
+#sNom .code{font-size:28px;line-height:1.2;letter-spacing:3px;direction:ltr;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+#sNom p{margin:0;font-size:14px;line-height:1.3;font-weight:500}
+#sNom .carte{box-sizing:border-box;padding:8px 12px;border-radius:16px;background:rgba(255,248,234,.72)}
 @media (max-height:350px){#speed{font-size:17px;padding:2px 11px}}
 @media (max-height:350px),(max-width:700px){
 #start{gap:6px;padding-top:calc(6px + var(--st));padding-bottom:calc(5px + var(--sb))}
@@ -875,7 +889,7 @@ body.debug #stats{display:block}
 #start .big{min-width:236px;min-height:92px;padding:4px 12px;font-size:25px}
 #start .big small{font-size:12px}
 #start .row .big{min-width:120px}
-#start #pseudo{width:200px}
+#start .champ{width:200px}
 #start .lab{font-size:13px}
 }
 /* Plus petit écran en paysage (568 pt) : le chrono et la ligne du chat partagent la même rangée, elle se serre (T85) */
@@ -895,17 +909,38 @@ body.debug #stats{display:block}
       <button class="big" id="go" data-t="jouer">JOUER<small>seul, tout de suite</small></button>
       <button class="big alt" id="connect" disabled data-t="seConnecter">SE CONNECTER<small>bientôt disponible</small></button>
     </div>
+    <button type="button" class="discret" id="monPseudo" hidden><span data-t="champPseudo">Pseudo</span><small></small></button>
     <p class="mention" data-t="comptage">Les parties sont comptées anonymement.</p>
   </div>
   <div class="step" id="sPseudo">
     <label class="lab" for="pseudo" data-t="tapePseudo">Tape ton pseudo (ou garde celui proposé) : les autres joueurs le verront</label>
     <form class="row" id="pseudoForm" novalidate>
-      <input id="pseudo" type="text" inputmode="text" enterkeyhint="go" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="pseudoMsg">
+      <input id="pseudo" class="champ" type="text" inputmode="text" enterkeyhint="go" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="pseudoMsg">
       <button type="button" class="reroll" id="reroll" data-ta="autrePseudoAria" aria-label="Proposer un autre pseudo">↻</button>
       <button type="submit" class="big" id="valider" data-t="rejoindre">REJOINDRE</button>
     </form>
     <div class="msg" id="pseudoMsg" role="alert"></div>
     <button type="button" class="back" id="retour" data-t="retourFleche">← Retour</button>
+  </div>
+  <div class="step" id="sNom">
+    <div class="cols">
+      <div>
+        <label class="lab" for="nom" data-t="tonPseudo">Ton pseudo</label>
+        <form class="row" id="nomForm" novalidate>
+          <input id="nom" class="champ" type="text" inputmode="text" enterkeyhint="done" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="nomMsg">
+          <button type="submit" class="big" data-t="valider">VALIDER</button>
+        </form>
+        <div class="msg" id="nomMsg" role="status"></div>
+        <button type="button" class="discret" id="nomReprendre" data-t="aiUnCode">J’ai un code</button>
+      </div>
+      <div class="carte">
+        <strong id="codeTitre"></strong>
+        <strong class="code" id="codeVu"></strong>
+        <button type="button" class="discret" id="codeCopier" data-t="copier">Copier</button>
+        <p id="codeAide" role="status"></p>
+      </div>
+    </div>
+    <button type="button" class="back" id="nomRetour" data-t="retourFleche">← Retour</button>
   </div>
   <div class="step" id="sLien">
     <div class="msg" id="lienMsg" role="status"></div>
