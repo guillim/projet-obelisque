@@ -12,7 +12,7 @@ Relevé et cotes : `docs/details-wagram.md`. Commerces : `commerces.md`. Dernier
 - **Raccords** `ternes` et `etoile` : bons.
 
 - **T1390** : « McDonard's » (`wa-donard`) a son intérieur de chaîne (`wadonard`, pose automatique), lieu en v2, photo de loin à 14,7 texels/m.
-- **T1392** : « Burger Kinq » (`wa-burger`) a le sien (`waburger`, pose automatique) ; photos de loin des deux boutiques à 9,6 texels/m.
+- **T1392** : « Burger Kinq » (`wa-burger`) a le sien (`waburger`, pose automatique), lieu en v3 ; photos de loin des deux boutiques à 9,6 texels/m.
 
 ### Limites
 - Salle Wagram, rues de côté : fermées, façades seules.
