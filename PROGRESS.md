@@ -12591,7 +12591,7 @@ Aucun test de rendu : la correction n'a été vue ni dans un navigateur ni sur u
 
 Résultat, chiffres et endroits à regarder : sections T1310 de `docs/lieux/maubeuge1.md` à `maubeuge4.md`. Ici, ce qui a été appris.
 
-- **Relevés** : ceux de `maubeuge3` et `maubeuge4` ont été retéléchargés. Bâtis propres, `maubeuge4`, `3`, `2`, `1` et `peletier` redonnaient les paquets publiés à l'octet près ; plus `peletier` depuis T1301 (ligne « Cascade réelle », B1715).
+- **Relevés** : ceux de `maubeuge3` et `maubeuge4` ont été retéléchargés. Bâtis propres, `maubeuge4`, `3`, `2`, `1` et `peletier` redonnaient les paquets publiés à l'octet près ; plus `peletier` depuis T1301 (ligne « Cascade réelle », B1730).
 - **Aucun code cette fois** : les constructeurs `magenta` et `chapelle` héritent de `croisee`, corrigé par T1296. Atlas, saillies et pied vérifiés dans chaque paquet.
 - **Cascade réelle** : `maubeuge4` v14, `maubeuge3` v17, `maubeuge2` v15, et `maubeuge1` v17 pour sa seule vue de `maubeuge2`, rebâti après fusion sur v16 (T1301, intérieurs). `fayette` v22 se rebâtit à l'octet près, `peletier` v17 aussi avant cette fusion : non montés. Depuis T1301, `peletier` rebâti diffère de 48 octets, avec ou sans T1310 : le sol lointain de `maubeuge1` y serait découpé comme chez lui. Aucun lieu propre ne tient une copie de ces lieux.
 - **Porte `maubeuge1` / `maubeuge2`** : un lieu sali à côté d'un lieu propre ne se voit pas dans `att.color`, il faut lire l'atlas. Rapport médian copie / vrai mur : 0,93 (608 triangles) et 1,05 (284) avant, 1,00 après ; 1,00 aux autres portes.
