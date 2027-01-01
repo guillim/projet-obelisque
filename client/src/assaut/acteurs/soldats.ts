@@ -13,6 +13,8 @@ import { Pose } from './pose';
 export const MAX = 10;
 /** Distance (m, ramenée au champ de 60°) où le corps s'allège, et où il reprend ses détails. */
 const LOIN = 15, PRES = 13;
+/** Corps détaillés à la fois : au-delà, celui qui s'approche attend son tour ; aucun corps déjà détaillé n'est dégradé. */
+const DETAILLES = 4;
 /** Niveau suivant : vrai = éloigné. La marge de 2 m évite tout battement. */
 export const eloigne = (avant: boolean, d: number): boolean => avant ? d > PRES : d > LOIN;
 /** Lecture des os d'un sommet, commune au corps et à son ombre. */
@@ -47,7 +49,7 @@ void main() { mat4 m = peau(); vec4 w = m * vec4( position, 1.0 ); habiller( w.x
 ${MATIERE}
 uniform vec4 uLueur; varying float vCoup;
 #include <fog_pars_fragment>
-void main() { vec3 l = uLueur.xyz - vMonde; float q = dot( l, l ), e = uLueur.w * ( 0.35 + 0.65 * max( 0.0, dot( normalize( vNorm ), l * inversesqrt( q + 1e-4 ) ) ) ) / ( 0.25 + q ); vec3 c = matiere( vec3( 1.0, 0.62, 0.28 ) * e ); gl_FragColor = vec4( c + vCoup * vec3( 0.06, 0.02, 0.01 ), 1.0 );
+void main() { vec3 l = uLueur.xyz - vMonde; float q = dot( l, l ), e = uLueur.w * ( 0.35 + 0.65 * max( 0.0, dot( normalize( vNorm ), l * inversesqrt( q + 1e-4 ) ) ) ) / ( 0.5 + q * 5.0 ); vec3 c = matiere( vec3( 1.0, 0.62, 0.28 ) * e ); gl_FragColor = vec4( c + vCoup * vec3( 0.03, 0.008, 0.005 ), 1.0 );
 	${SORTIE}
 }` });
   const mats = [mat(false), mat(true)], lots: Lot[] = [];
@@ -56,18 +58,18 @@ void main() { vec3 l = uLueur.xyz - vMonde; float q = dot( l, l ), e = uLueur.w 
     const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aSoldat', a); g.instanceCount = 0;
     const mesh = new THREE.Mesh(g, mats[fin ? 0 : 1]); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; groupe.add(mesh); lots.push({ g, a, mesh, tri: s.index!.count / 3 });
   }
-  const poses = Array.from({ length: MAX }, () => new Pose()), jour = new Float32Array(MAX).fill(1), jourVu = new Float32Array(MAX).fill(1), vus = new Uint8Array(MAX), loin = new Uint8Array(MAX), coup = new Float32Array(MAX), vivait = new Uint8Array(MAX).fill(1), camps: (Camp | '')[] = Array(MAX).fill('');
+  const poses = Array.from({ length: MAX }, () => new Pose()), jour = new Float32Array(MAX).fill(1), jourVu = new Float32Array(MAX).fill(1), vus = new Uint8Array(MAX), loin = new Uint8Array(MAX).fill(1), coup = new Float32Array(MAX), vivait = new Uint8Array(MAX).fill(1), camps: (Camp | '')[] = Array(MAX).fill('');
   const laches: Lache[] = Array.from({ length: MAX }, () => ({ oui: false, posee: false, p: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), fin: new THREE.Quaternion(), t: 0 }));
-  const ecran = new THREE.Matrix4(), champ = new THREE.Frustum(), boule = new THREE.Sphere(new THREE.Vector3(), 1.35), o = { x: 0, y: 0, z: 0 }, un = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3(), E = new THREE.Euler(0, 0, 0, 'YXZ'); let image = 0, dernier = 0;
+  const ecran = new THREE.Matrix4(), champ = new THREE.Frustum(), boule = new THREE.Sphere(new THREE.Vector3(), 1.35), o = { x: 0, y: 0, z: 0 }, un = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3(), E = new THREE.Euler(0, 0, 0, 'YXZ'); let image = 0, dernier = 0, fins = 0;
   const trouver = (e: EtatPartie, id: number): Soldat | null => { const s = e.soldats[id]; return s && s.id === id ? s : null; };
 
   function mourir(i: number, s: Soldat, e: EtatPartie, tueur: number | null): void {
     const p = poses[i], t = tueur === null ? null : trouver(e, tueur); let dx = s.vx, dy = s.vy; if (t && t !== s) { dx = s.x - t.x; dy = s.y - t.y; } const n = Math.sqrt(dx * dx + dy * dy) || 1; dx /= n; dy /= n; const c = Math.cos(s.yaw), q = Math.sin(s.yaw);
     p.tomber(dx * c + dy * q, dx * q - dy * c, i + e.manche * 3);
-    const l = laches[i]; l.oui = s.enMain !== 'couteau' && p.armeVue; l.posee = false; l.t = 0; p.arme.decompose(l.p, l.q, v); E.setFromQuaternion(l.q); E.set(0, E.y + 0.5, (i % 2 ? 1 : -1) * Math.PI / 2); l.fin.setFromEuler(E); l.v.set(s.vx * 0.5 + dx * 0.9, 1.3, -s.vy * 0.5 - dy * 0.9);
+    const l = laches[i]; l.oui = s.enMain !== 'couteau' && p.armeVue; l.posee = false; l.t = 0; p.arme.decompose(l.p, l.q, v); E.setFromQuaternion(l.q); E.set(0, E.y + 0.5, (i % 2 ? 1 : -1) * Math.PI / 2); l.fin.setFromEuler(E); l.v.set(s.vx * 0.5 + dx * 0.9, 0.5, -s.vy * 0.5 - dy * 0.9);
   }
   function tomber(l: Lache, dt: number, m: THREE.Matrix4): void {
-    if (!l.posee) { l.t += dt; l.v.y -= 11 * dt; l.p.addScaledVector(l.v, dt); const k = support(monde, l.p.x, -l.p.z, l.p.y + 0.4), sol = (k < 0 ? 0 : monde.boites[k].z1) + 0.035; if (l.t > 0.05) l.q.slerp(l.fin, 1 - Math.exp(-dt * 9)); if (l.p.y <= sol) { l.p.y = sol; l.v.multiplyScalar(0); l.q.slerp(l.fin, 1 - Math.exp(-dt * 16)); if (l.t > 1.4) { l.posee = true; l.q.copy(l.fin); } } }
+    if (!l.posee) { l.t += dt; l.v.y -= 14 * dt; l.p.addScaledVector(l.v, dt); const k = support(monde, l.p.x, -l.p.z, l.p.y + 0.4), sol = (k < 0 ? 0 : monde.boites[k].z1) + 0.035; if (l.t > 0.05) l.q.slerp(l.fin, 1 - Math.exp(-dt * 9)); if (l.p.y <= sol) { l.p.y = sol; l.v.multiplyScalar(0); l.q.slerp(l.fin, 1 - Math.exp(-dt * 16)); if (l.t > 1.4) { l.posee = true; l.q.copy(l.fin); } } }
     m.compose(l.p, l.q, un);
   }
 
@@ -84,7 +86,7 @@ void main() { vec3 l = uLueur.xyz - vMonde; float q = dot( l, l ), e = uLueur.w 
       let n = dernier; for (let k = 0; k < e.grenades.length; k++) { const g = e.grenades[k]; if (g.num > dernier) { if (g.lanceur < MAX) poses[g.lanceur].lancer(); if (g.num > n) n = g.num; } } dernier = n;
       for (let k = 0; k < 4; k++) lots[k].g.instanceCount = 0;
       const nb = Math.min(MAX, e.soldats.length), ch = e.charge;
-      for (let i = nb; i < MAX; i++) { vus[i] = 0; objets.poser(i, null); }
+      for (let i = nb; i < MAX; i++) { vus[i] = 0; if (!loin[i]) { loin[i] = 1; fins--; } objets.poser(i, null); }
       for (let i = 0; i < nb; i++) {
         const s = e.soldats[i], p = poses[i], l = laches[i];
         if (camps[i] !== s.camp) { camps[i] = s.camp; p.neuf = true; }
@@ -94,7 +96,7 @@ void main() { vec3 l = uLueur.xyz - vMonde; float q = dot( l, l ), e = uLueur.w 
         p.calculer(dt, s, ch.duree > 0 && (ch.desamorceur === i || ch.etat === 'portee' && ch.porteur === i)); p.ecrire(data, i * L * 4);
         if ((image + i) % 6 === 0 || image < 2) { o.x = s.x; o.y = s.y; o.z = s.z + (s.vivant ? 1.2 : 0.35); jour[i] = rayon(monde, o, SOLEIL, 70, undefined, false) < 0 ? 1 : 0; if (image < 2) jourVu[i] = jour[i]; }
         jourVu[i] += (jour[i] - jourVu[i]) * (1 - Math.exp(-dt * 9)); coup[i] *= Math.exp(-dt * 14);
-        const dx = s.x - cx, dy = s.z + 1 - cy, dz = -s.y - cz, d = Math.sqrt(dx * dx + dy * dy + dz * dz) * zoom; loin[i] = eloigne(loin[i] === 1, d) ? 1 : 0;
+        const dx = s.x - cx, dy = s.z + 1 - cy, dz = -s.y - cz, d = Math.sqrt(dx * dx + dy * dy + dz * dz) * zoom; if (eloigne(loin[i] === 1, d)) { if (!loin[i]) fins--; loin[i] = 1; } else if (loin[i] && fins < DETAILLES) { loin[i] = 0; fins++; }
         boule.center.set(s.x, s.z + 0.95, -s.y); boule.radius = s.vivant ? 1.35 : 2.2; const cache = i === moi && s.vivant; vus[i] = d / zoom < 45 ? 1 : 0;
         const arme: ObjetId | null = s.vivant ? p.armeVue ? s.enMain : null : l.oui ? s.enMain : null, voir = champ.intersectsSphere(boule);
         objets.soleil[i] = jourVu[i]; objets.poser(i, cache || !arme ? null : arme); if (!s.vivant) { if (l.oui) tomber(l, dt, objets.M[i]); } else objets.M[i].copy(p.arme);

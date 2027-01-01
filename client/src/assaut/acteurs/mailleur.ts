@@ -15,6 +15,8 @@ export class Mailleur {
   /** Étirement du grain le long de z (fil du bois). */
   fil = 1;
   private M = new THREE.Matrix4(); private MN = new THREE.Matrix3(); private pile: THREE.Matrix4[] = [];
+  /** Corps éloigné : moins de côtés, aucun chanfrein. */
+  leger = false;
   constructor(public fin = true) {}
   /** Teinte `#rrggbb` et matière des formes qui suivent. */
   encre(hex: string, f: Fini, ao = 1): this { const k = parseInt(hex.slice(1), 16); this.r = k >> 16; this.v = k >> 8 & 255; this.bl = k & 255; this.f = f; this.sombre = ao; this.fil = 1; return this; }
@@ -74,10 +76,11 @@ export class Mailleur {
   }
   /** Pavé centré (x, y, z), tailles (x, y, z), chants adoucis. */
   pave(x: number, y: number, z: number, sx: number, sy: number, sz: number, b = Math.min(sx, sy, sz) * 0.14, coin = b): this {
-    const a = sz / 2, h = sy / 2; return this.profil([[z - a, y - h], [z + a, y - h], [z + a, y + h], [z - a, y + h]], x - sx / 2, x + sx / 2, b, coin);
+    if (this.leger) b = coin = 0; const a = sz / 2, h = sy / 2; return this.profil([[z - a, y - h], [z + a, y - h], [z + a, y + h], [z - a, y + h]], x - sx / 2, x + sx / 2, b, coin);
   }
   /** Pièce tournée autour de l'axe z passant par (x, y) : points (z, rayon) ; un angle vif reste vif. */
   tour(pts: readonly (readonly [number, number])[], cotes = 16, x = 0, y = 0, plat = 1): this {
+    if (this.leger) cotes = Math.max(6, Math.round(cotes * 0.55));
     const N = this.fin ? cotes : Math.max(5, Math.round(cotes * 0.42)), nr = pts.slice(1).map((c, k) => { const a = pts[k], dz = c[0] - a[0], dr = c[1] - a[1], l = Math.hypot(dz, dr) || 1; return [-dr / l, dz / l]; });
     for (let k = 0; k < nr.length; k++) {
       const a = pts[k], c = pts[k + 1], sg = 1; let na = nr[k], nc = nr[k];
@@ -96,6 +99,7 @@ export class Mailleur {
   }
   /** Tube le long d'une ligne, rayon par point (r, ou [large, haut] avec `cote` pour axe large), bouts arrondis. */
   tube(pts: readonly V3[], ray: readonly (number | readonly [number, number])[], cotes = 8, cote: V3 = [1, 0, 0], bouts = true): this {
+    if (this.leger) cotes = Math.max(4, Math.round(cotes * 0.6));
     const N = this.fin ? cotes : Math.max(4, Math.round(cotes * 0.6)), K = pts.length; let prec: number[] = [], long = 0;
     const P = pts.map(a => new THREE.Vector3(...a)), t = new THREE.Vector3(), U = new THREE.Vector3(...cote), W = new THREE.Vector3(), anneaux: { c: THREE.Vector3; t: THREE.Vector3; r: [number, number]; n: number }[] = [];
     for (let k = 0; k < K; k++) {
