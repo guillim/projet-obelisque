@@ -12499,6 +12499,22 @@ Résultat et chiffres : `docs/lieux/garnier.md` et `docs/lieux/fayette.md`, sect
 - Deux constructions identiques à l'octet pour les quatre paquets.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
+## T1320 : les courses de lévriers des Invalides (31 décembre)
+
+Règles, fichiers, essais, limites : `docs/domaines/jeu/levriers.md`. Ici, ce qui a été appris.
+
+- **Tirer d'abord, écrire ensuite.** L'arrivée est tirée selon les forces des chiens (celles qui font les cotes), puis la course est écrite à rebours : chaque chien reçoit son heure de passage, et des coups de rein et de mou qui s'annulent avant la ligne. Les doublements sont donc libres sans jamais trahir le tirage.
+- **Les bêtises vont aux derniers tirés** : une chute coûte du temps, elle ne peut tomber que sur qui en a à perdre. Seul le trébuchement touche les premiers.
+- **Un maillage mobile ne se dessine pas s'il manque dans `mailles`** : `mobiles` ne fait que marquer ceux dont la vue est réglée ailleurs (première image : une course sans chien).
+- **Caméra qui ne suit plus le joueur** : l'ouverture du décor devant lui faisait un trou dans le guichet ; `viserSujet(…, false)` la suspend.
+- **Classes d'une lettre** dans une feuille de style de page : elles attrapent celles du jeu (`.g`, `.m`). Préfixées `lv-`.
+- **Essai plus court** : la partie reprend sur l'esplanade (`obelisque.lieu`), en petite fenêtre pendant le chargement ; marcher depuis la place dépassait 100 s.
+- **Chiens refaits à la demande du propriétaire** (« mieux faits, des mouvements bien fluides ») : la première version emboîtait des volumes raides. Un corps d'une seule surface sur 29 os, des pieds posés qui ne glissent pas, le dos qui se plie et se tend.
+- **Les à-coups venaient de la course, pas des chiens** : vingt points par seconde lus en ligne droite changent la vitesse vingt fois par seconde. Une courbe, et l'œil ne voit plus rien.
+- **Un `SkinnedMesh` ne s'affiche pas dans le jeu** (rien, sans erreur) : `elague.ts` retire `USE_SKINNING` des programmes. Il s'affichait dans l'aperçu isolé : regarder dans le vrai jeu.
+- **Une caméra lissée sur une cible rapide traîne** de vitesse × durée du lissage : elle avance d'abord du déplacement de la cible, puis ne lisse que l'écart. À l'essai, avancer aussi `Date.now` : la course suit l'heure, pas les images.
+- Non fait : iPhone.
+
 ## T1300 : une rue entière d'intérieurs d'une seule commande (31 décembre)
 
 Usage, chiffres et rues à poser : `docs/lieux/devantures-hd.md`, « Une rue entière : la commande », « Rues à poser ». Ici, ce qui a été appris.
