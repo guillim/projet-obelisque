@@ -14,6 +14,8 @@ Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la 
 ## Done (one line per merged task, newest first)
 - 1er janv. : T1343, saleté des façades de `clichy` (v16), `batignolles` (v5), `villiers` (v5) et `monceau` (v4), vue de `clichy` refaite chez `amsterdam` (v24). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
 - 1er janv. : T1342 (PR 524), saleté des façades de `bourbon` (v16) et `notredame` (v13) ; `vendome` laissé propre (B1749). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
+- 1er janv. : T1250 (PR 471), pavés et usure des trottoirs sur 140 m du boulevard Haussmann, abandonné et retiré (T1361) sur avis du propriétaire : « ça n'apporte rien ».
+- 1er janv. : T1342, saleté des façades de `bourbon` (v16) et `notredame` (v13) ; `vendome` laissé propre (B1749). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
 - 1er janv. : T1332, corrections de la relecture de T1318 et T1319 : un policier de la Butte arrêté en pleine poursuite finit son geste au lieu de rester figé (`marcher`, `shared/comportements/police.ts`) ; la caméra s'approche de nouveau 0,8 s après une foule traversée (`enGeste`) ; qui n'est plus coureur, en selle ou caché, oublie geste et élan (`HEURTS.coureur`, `client/src/jeu/calins.ts`). Non vu : images, iPhone.
 - 1er janv. : T1341 (PR 522), saleté des façades de `georgev` (v19) et `etoile` (v15) ; `elysees` laissé propre (B1675). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
 - 1er janv. : T1340 (PR 521), saleté des façades d'`amsterdam` (v23) et `pepiniere` (v21) ; `malesherbes` laissé propre (B1738). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
@@ -2392,3 +2394,10 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1342 | Saleté des façades : `bourbon`, `notredame` | review | builder-visual | v16, v13. 0 triangle, texture ou programme en plus. `vendome` laissé propre : ses murs ont leur propre code et ses enseignes prenaient les coulures (B1749). Temps d'image non mesuré, décision du propriétaire (1er janv.) |
 | T1343 | Saleté des façades : `clichy`, `batignolles`, `villiers`, `monceau` | review | builder-visual | v16, v5, v5, v4 (et `amsterdam` v24). Sale contre propre : 0 triangle, texture ou programme en plus. Temps d'image non mesuré, décision du propriétaire (1er janv.) |
 | B1558 | (T1125) Silhouettes de loin dans `performance.md` : corrigé par T1133 | review | | |
+
+## Tâches archivées : T1250 abandonnée, B1530 abandonné (1er janv., T1361)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | dropped | builder-visual | Essai presque invisible à la caméra de jeu ; le propriétaire : « il faut les retirer, ça n'apporte rien ». Retiré par T1361 |
+| B1530 | (T1070, T1250) Étendre T1250 aux autres rues : une ligne de `PAVEES` par lieu, après l'avis du propriétaire | dropped | | Sans objet : l'essai est retiré. Ne pas le refaire sans qu'il le demande |
