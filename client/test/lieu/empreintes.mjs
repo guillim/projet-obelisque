@@ -9,5 +9,5 @@ export const SALIS = { haussmann: { ...RUE, magasins: '7b90bb479e' }, opera: { f
   havre: { ...RUE, magasins: 'd040b8caf1' }, augustin: { facade: 'cd823cac93', magasins: 'a62c2b3b3d' },
   bourbon: BOULEVARD, notredame: { facade: '7cf5713010' },
   amsterdam: { facade: 'f6e7eda6b1' }, pepiniere: RUE,
-  georgev: BOULEVARD, etoile: RUE,
+  georgev: { facade: '1444200407' }, etoile: RUE,       // T1396 : l'image du boulevard moins les rangées 1280 à 1568 (`otees`), que plus aucun mur ne lisait
   clichy: { facade: 'f6e7eda6b1' }, batignolles: BOULEVARD, villiers: BOULEVARD, monceau: BOULEVARD };
