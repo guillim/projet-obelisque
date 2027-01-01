@@ -1,14 +1,14 @@
 // Têtes sculptées (T1230 : le héros ; T1231 : la joueuse et les passants), lues dans le paquet commité.
 import * as THREE from 'three';
 import { inflateRaw } from '../src/blob';
-import { TETES_GENS, TETE_HEROS } from '../src/personnages/paquet';
+import { TETES_GENS_FORME, TETE_HEROS_FORME } from '../src/personnages/paquet';
 import { lireTete, type Tetes3D } from '../src/personnages/tete-fichier';
 import type { GroupeTetes, TetesModele } from '../src/personnages/tete-heros';
 
 const FICHIERS = import.meta.glob('../public/tex/v*-tete.txt', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 /** `quoi` : « heros » ou « gens ». */
 export function octetsTete(quoi: 'heros' | 'gens'): Uint8Array {
-  const f = FICHIERS[`../public/tex/${quoi === 'heros' ? `${TETE_HEROS}-h1` : `${TETES_GENS}-gens`}-tete.txt`], k = f.indexOf(':');
+  const f = FICHIERS[`../public/tex/${quoi === 'heros' ? `${TETE_HEROS_FORME}-h1` : `${TETES_GENS_FORME}-gens`}-tete.txt`], k = f.indexOf(':');
   return inflateRaw(Uint8Array.from(atob(f.slice(k + 1)), c => c.charCodeAt(0)), parseInt(f.slice(0, k)));
 }
 export const teteDe = (quoi: 'heros' | 'gens'): Tetes3D => lireTete(octetsTete(quoi).buffer as ArrayBuffer);

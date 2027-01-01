@@ -24,6 +24,8 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |-|-|-|-|-|
+|---|---|---|---|---|
+| T1357 | Visages : expressions plus fortes, douleur, tristesse, jamais figés à l'arrêt | review | builder-visual | Reste : avis iPhone. `tete.md` |
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
 | T1301–T1331 | Intérieurs automatiques : restent `fayette`, `peletier` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. Faites et à faire : table « Rues à poser » de `devantures-hd.md` |
@@ -309,7 +311,6 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1710 | (T1301) Façade rasée par le soleil (`lorgnoncie`) : l'essai et le jeu se contredisent sur l'éclairage. Avec B1686. |
 | B1712 | (T1302, T1307) Pièces brillantes (`rapide`, `telephones`, `couture`) à l'ombre : l'essai de clarté compte autrement que le moteur. Avec B1686. |
 | B1715 | (T1303, T1307) `elysees` : `traineau`, `montboisseau` sans fond ; `pabloruban` en double, comme Saint Laurier de `georgev`. |
-| B1715 | (T1231) Bord de paupière brun en dents de scie pendant un clignement, à 0,6 m. |
 | B1716 | (T1231) Couleur du visage des passants lue dans l'atlas de leur corps au lieu d'une carte à part : environ 1,2 Mo de moins à charger (estimation). |
 | B1730 | (T1310) `peletier` v17, `vignon` v20, `mathurins` v11 : rebâtis, pas identiques à l'octet. `PROGRESS.md`, T1310 et T1311 |
 | B1731 | (T1312) Saillies encore claires dans les vues lointaines de `havre`, `augustin` chez `haussmann`, et dans `mathurins-augustin-v3` : au prochain bâti | todo |
