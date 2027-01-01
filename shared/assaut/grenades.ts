@@ -3,7 +3,7 @@ import { type Monde, creerImpact, rayon } from './collision';
 import { atan2 } from '../maths';
 import type { GrenadeVol, Vec3 } from './types';
 
-export const VITESSE_LANCER = 15, LEVE_LANCER = 0.12, GRAVITE_GRENADE = 11;
+const VITESSE_LANCER = 15, LEVE_LANCER = 0.12, GRAVITE_GRENADE = 11;
 const impact = creerImpact();
 const dir: Vec3 = { x: 0, y: 0, z: 0 };
 const pos: Vec3 = { x: 0, y: 0, z: 0 };

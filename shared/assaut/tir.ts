@@ -88,7 +88,7 @@ export function reculCoup(f: FicheArme, n: number, out: { yaw: number; pitch: nu
 const impact = creerImpact();
 const ray: Vec3 = { x: 0, y: 0, z: 0 };
 /** Le segment traverse-t-il une fumée ? */
-export function enfume(fumees: readonly Fumee[], a: Vec3, b: Vec3): boolean {
+function enfume(fumees: readonly Fumee[], a: Vec3, b: Vec3): boolean {
   const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l2 = dx * dx + dy * dy + dz * dz;
   for (let i = 0; i < fumees.length; i++) {
     const f = fumees[i];

@@ -61,7 +61,7 @@ export const ZONE_DEGATS: Readonly<Record<ZoneCorps, number>> = { tete: 4, torse
 /** Temps pour sortir l'objet pris en main (s). */
 export const SORTIE_ARME = 0.5;
 
-export interface FicheGrenade { nom: string; prix: number; max: number; meche: number }
+interface FicheGrenade { nom: string; prix: number; max: number; meche: number }
 export const GRENADES: Readonly<Record<GrenadeId, FicheGrenade>> = {
   explosive: { nom: 'grenade explosive', prix: 300, max: 1, meche: 1.6 },
   fumigene: { nom: 'grenade fumigène', prix: 300, max: 1, meche: 1.8 },

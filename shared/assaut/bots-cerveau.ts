@@ -23,7 +23,7 @@ export interface FicheNiveau {
 }
 
 export const NIVEAUX: Readonly<Record<Niveau, FicheNiveau>> = {
-  facile: { reaction: 0.75, champ: 0.85, tourne: 2.6, suivi: 5, erreur0: 0.2, erreur: 0.055, corrige: 1.4, rafale: 3, pause: 0.75, semi: 2.4, compense: 0.2, tete: 0.03, ruse: 0 },
+  facile: { reaction: 0.75, champ: 0.85, tourne: 2.6, suivi: 5, erreur0: 0.17, erreur: 0.038, corrige: 1.6, rafale: 3, pause: 0.7, semi: 2.2, compense: 0.2, tete: 0.03, ruse: 0 },
   normal: { reaction: 0.42, champ: 1.05, tourne: 5, suivi: 9, erreur0: 0.12, erreur: 0.022, corrige: 2.5, rafale: 5, pause: 0.4, semi: 1.5, compense: 0.6, tete: 0.18, ruse: 0.6 },
   difficile: { reaction: 0.26, champ: 1.15, tourne: 8, suivi: 13, erreur0: 0.07, erreur: 0.009, corrige: 4, rafale: 7, pause: 0.25, semi: 1.15, compense: 0.9, tete: 0.45, ruse: 1 },
 };
@@ -37,6 +37,8 @@ export interface Cerveau {
   errY: number; errP: number;
   /** Vise la tête de la cible. */
   tete: boolean;
+  /** Facteur du temps de réaction sur cette cible. */
+  lenteur: number;
   /** Avant le prochain appui (s). */
   pause: number;
   /** Détente tenue au pas précédent. */
@@ -67,7 +69,7 @@ export interface Cerveau {
 export function creerCerveau(n: number, yaw: number, x: number, y: number): Cerveau {
   const t = (v: number) => new Array<number>(n).fill(v);
   return {
-    yaw, pitch: 0, depuis: t(-1), vuA: t(-100000), vx: t(0), vy: t(0), vz: t(0), cible: -1, errY: 0, errP: 0, tete: false, pause: 0, gachette: false,
+    yaw, pitch: 0, depuis: t(-1), vuA: t(-100000), vx: t(0), vy: t(0), vz: t(0), cible: -1, errY: 0, errP: 0, tete: false, lenteur: 1, pause: 0, gachette: false,
     cote: 1, coteT: 0, accroupi: false, bx: 0, by: 0, ba: -100000, gx: x, gy: y, gz: 0, regard: yaw, tenir: true, marche: false, etape: 0,
     pts: [], ip: 0, cx: 1e9, cy: 1e9, cz: 0, calcul: -100000, lx: x, ly: y, lp: 0, essais: 0, ecartT: 0, ex: 0, ey: 0, veut: false,
     ax: 0, ay: 0, az: 0, abriA: -100000, lancer: null, ly0: 0, lp0: 0, lA: 0, lances: 0,

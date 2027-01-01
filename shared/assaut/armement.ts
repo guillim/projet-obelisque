@@ -1,6 +1,6 @@
 // L'Assaut des Invalides (T1432) : ce qu'un soldat fait de ses objets (achat, prise en main, tir, rechargement, lancer,
 // ramassage) et les blessures.
-import { ARMES, ARMURE_PRIX, CASQUE_PRIX, ECLAIR, EXPLOSIVE, FUMEE, GRENADES, SECONDAIRES, SORTIE_ARME, ZONE_DEGATS, ARGENT, prixArticle } from './armes';
+import { ARMES, ECLAIR, EXPLOSIVE, FUMEE, GRENADES, SECONDAIRES, SORTIE_ARME, ZONE_DEGATS, ARGENT, prixArticle } from './armes';
 import { ACHAT, dansRect } from './carte';
 import { chevauche, creerImpact, rayon, support } from './collision';
 import { lancer, voler } from './grenades';
@@ -9,7 +9,7 @@ import { type Touche, apresMinces, cone, direction, disperser, minces, reculCoup
 import { atan2, cos, exp, sin } from '../maths';
 import type { ArmeId, ArmePortee, ArticleId, Commande, GrenadeId, GrenadeVol, ObjetId, Soldat, Vec3, ZoneCorps } from './types';
 
-export const estGrenade = (o: ObjetId): o is GrenadeId => o === 'explosive' || o === 'fumigene' || o === 'aveuglante';
+const estGrenade = (o: ObjetId): o is GrenadeId => o === 'explosive' || o === 'fumigene' || o === 'aveuglante';
 export const neuve = (id: ArmeId): ArmePortee => ({ id, chargeur: ARMES[id].chargeur, reserve: ARMES[id].reserve });
 
 /** Arme à feu tenue, ou null (couteau, grenade). */
@@ -20,7 +20,7 @@ export function tenue(s: Soldat): ArmePortee | null {
 }
 export const meilleure = (s: Soldat): ObjetId => s.principale?.id ?? s.secondaire?.id ?? 'couteau';
 
-export function prendreEnMain(jeu: Jeu, s: Soldat, o: ObjetId) {
+function prendreEnMain(jeu: Jeu, s: Soldat, o: ObjetId) {
   if (s.enMain === o) return;
   if (estGrenade(o) ? s.grenades[o] < 1 : o !== 'couteau' && s.principale?.id !== o && s.secondaire?.id !== o) return;
   s.enMain = o; s.recharge = 0; s.vise = false;
@@ -58,7 +58,6 @@ export function acheter(jeu: Jeu, s: Soldat, q: ArticleId): boolean {
   jeu.evenements.push({ type: 'achat', soldat: s.id, article: q });
   return true;
 }
-export const PRIX_PROTECTION = ARMURE_PRIX + CASQUE_PRIX;
 
 // Pose une arme au sol, aux pieds (un peu devant si la place est libre).
 export function poser(jeu: Jeu, s: Soldat, arme: ArmePortee) {
@@ -69,7 +68,7 @@ export function poser(jeu: Jeu, s: Soldat, arme: ArmePortee) {
   jeu.evenements.push({ type: 'abandon', soldat: s.id, objet: arme.id, x, y, z });
 }
 
-export function lacherCharge(jeu: Jeu, s: Soldat) {
+function lacherCharge(jeu: Jeu, s: Soldat) {
   const c = jeu.etat.charge;
   if (c.porteur !== s.id) return;
   s.porteCharge = false;

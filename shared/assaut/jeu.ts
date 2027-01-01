@@ -4,7 +4,7 @@ import type { Monde } from './collision';
 import type { EtatPartie, Evenement, Soldat } from './types';
 
 /** Mémoire d'un soldat hors de l'état lisible (détente, recul, chutes). Donnée simple : elle s'exporte telle quelle. */
-export interface Interne {
+interface Interne {
   /** Avant le prochain coup (s). */
   cadence: number;
   /** Avant que l'objet soit en main (s). */
