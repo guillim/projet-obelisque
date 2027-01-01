@@ -13337,3 +13337,25 @@ Demande du propriétaire : « Personne n'y joue ».
 - `maintiens.ts` : boucle à indice à la place d'un `for…of` qui créait un itérateur par image au lâcher d'un maintien. Poses identiques bit à bit sur 11 730 000 valeurs. Ce correctif seul ne change pas le chiffre de l'essai.
 - `arc-dessin`, « rien de créé par image » : fenêtres de 1344 images au lieu de 336, pour diluer les objets du profileur et de V8. Seuil inchangé (0,5) ; lancé seul dix fois, au pire 0,23 au lieu de 0,41. Une allocation par image ajoutée exprès le fait toujours échouer (1,04).
 - Nouvel essai `maintiens-alloc`, rouge sur l'ancien code. Non vérifié : navigateur, iPhone.
+
+## T1441 : une passe plein écran « pellicule », pour voir (1er janv. 2027)
+
+Expérience demandée par le propriétaire, derrière `?pellicule`, éteinte par défaut. La règle « pas de passe plein écran » n'est pas changée.
+
+- **Fait** (`client/src/pellicule.ts`) : scène en lumière linéaire dans une cible demi-flottante à 4 échantillons ; halo en 4 réductions à partir du quart et 3 remontées ; une composition (halo un peu chaud, `glslTons`, vignette, grain). `isXRRenderTarget` garde dans la cible la marque `TONE_MAPPING` et l'exposition, à quoi les nuanceurs distinguent couleur de scène et couleur d'écran.
+- **Raccords** : brume, horizon peint, lueurs additives et flaques se mêlaient en couleurs d'écran ; ils passent par l'inverse de la courbe. La part de brume est élevée à 1,47 (jour) ou 2,1 (nuit), sinon voile laiteux.
+- **Réglages à l'œil** : halo 0,05 le jour, 1 la nuit ; seuil 1,15 et 0,38. À 0,22 la nuit, le halo ne se voyait presque pas.
+- **Éteint** contre la base `fb4946d62` : 125 programmes au chargement, 130 à la Concorde, 131 la nuit, des deux côtés ; 14 pixels différents sur 1,3 million le jour (un appel de plus dans la scène, horloge de la page), 0 la nuit.
+- **Allumé** : 8 appels de plus à contenu égal (99 → 107 Concorde, 117 → 125 nuit côté phares), 5 programmes de plus (3 passes, 2 variantes), soit au-delà du plafond de 127 s'il fallait l'adopter tel quel. Page : 5 521 886 → 5 529 234 octets, +7 348 (+0,13 %), avant la fusion de `main`.
+- **Temps de trame logiciel**, même build, deux pages entrelacées, 844 × 390, 5 images par mesure ; rapport médian allumé / éteint, [quartiles], puis témoin éteint / éteint. D'autres agents chargeaient la machine :
+
+| Vue | 1re série (10 paires) | 2e série (14 paires) |
+|-|-|-|
+| Rue Royale, jour (circulation différente : 161 000 et 170 000 triangles) | 1,028 [0,965 ; 1,118], témoin 0,907 | non refaite |
+| Concorde, jour | 1,000 [0,870 ; 1,046], témoin 0,952 | 1,031 [0,957 ; 1,140], témoin 1,021 |
+| Nuit de fête, lampadaires | 1,058 [1,005 ; 1,111], témoin 1,049 | 1,031 [0,974 ; 1,112], témoin 1,029 |
+| Nuit, côté phares | 1,165 [1,135 ; 1,183], témoin 0,988 | 1,055 [0,939 ; 1,258], témoin 0,970 |
+
+- **À retenir** : le rendu logiciel ne dit rien du débit mémoire d'un téléphone. Calcul, non mesuré : à 1688 × 780, couleur et profondeur à 4 échantillons font environ 63 Mo, plus 10,5 Mo pour l'image réduite.
+- **Non vérifié** : iPhone, Noël, neige, mode photo, autres lieux, `regression`, vitest entier (GitHub). Non adapté : le seuil lavé (`gardienne-sol.ts`).
+- Outils : deux pages `#test`, hasard fixé, horloge pas à pas ; la rue Royale demande `#boucle` pour ouvrir sa zone.

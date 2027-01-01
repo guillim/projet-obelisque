@@ -33,7 +33,17 @@ The lights of the day and what every tone-mapped pixel goes through. Shadow colo
 - B225 (crowd against detailed people) is closed without a new measurement (`t83.mjs` not run). Only one of the pack's five models is dark-skinned: faces were measured on one.
 - Not verified: an iPhone; frame time with the packs (T91: no timing run; T1090: software rendering without pack, two of three views unreliable); the game without the photo pack; car reflections under the new sky; places other than rue Royale and the Tuileries; the rendering tests whose constants T91 and T1090 move (`ressemblance`, `t81`, `t84`, `t80`, `reflets`, `nuit`, `contact`, `t48`, `lointain`, `hd`, `sol`, `t83`, `regression`).
 
+## Experiment: the "pellicule" pass (T1441), off by default
+
+`?pellicule` in the address (before the `#`) draws the scene in linear light into a half-float target with 4 samples, then one full-screen pass adds bloom, applies `glslTons`, a light vignette and a fine grain. It was authorised to question the "no full-screen pass" rule, which **still stands**. Without the flag: no target, same programs (125, 130 and 131 on both builds), same picture as the base to 14 pixels by day and none by night.
+
+- What the game mixed in screen colours (fog, painted horizon, additive glows, puddles) goes back to scene light through `inverse` / `scene`, the inverse of `tons`. A new material that writes a screen colour must use `toneMapped: false` and the `colorspace_fragment` chunk, otherwise it is wrong in this mode only.
+- Measured in software rendering: +8 draw calls, +5 programs (the budget of 127 is already full), +7,348 bytes of page; frame time +0 to +17 % depending on view and run, noise ±10 %. Software rendering says nothing of a phone's memory bandwidth, the real risk.
+- **Not tried on an iPhone.** Not adapted: the washed doorstep (`caracteres/gardienne-sol.ts`). Not looked at: Christmas, snow, photo mode, other places. Figures: `PROGRESS.md`, T1441.
+
 ## Files
+
+- T1441: `client/src/pellicule.ts` (flag, `PELLICULE_REGLAGE`, `inverse`, `tracer`)
 
 - T1090, golden hour: `personnages/gens-dores.ts` (the people's three terms, `GENS`); in `soleil.ts`: `LUMIERES_JOUR`, `rapportDore`, `OMBRE_DU_JOUR`, `SOL_SOLEIL_DU_JOUR`, `TONS.dore`; in `decor/air.ts`: `AIR.soleil`; in `decor/ciel.ts`: `NUAGES_DORES`, `partNuage`, `pixelDore`
 - `soleil.ts` (T254: night stone, `PIERRE_NUIT`, `pierreDeNuit`, `facteurPierreNuit`; sun direction, shadow tint, state of the dynamic shadow; T91: day lights `JOUR`, tone function `TONS`, `glslTons`, `tons`, granite tint)
@@ -44,6 +54,7 @@ The lights of the day and what every tone-mapped pixel goes through. Shadow colo
 One line per test; what each proves in full: `histoire/jour.md`, "Checks".
 
 - `t1090.test.ts` in vitest (9 tests on the real modules and world switches, the scenery piece that holds the lights registered as in the game): night and Christmas give, value for value, the lights, hemisphere, fog, exposure, shared uniforms, foliage lights and tone function recorded on `main` before the adoption, and the golden day comes back after each; `JOUR`, `OMBRE_JOUR`, `SOL_SOLEIL_JOUR` … Also: `t295.test.ts`, `lumiere.test.ts`, `t200.test.ts`.
+- `t1441-pellicule.test.ts` in vitest: flag off, one render to the screen and shader texts unchanged; flag on, order and sizes of the passes, fog restored; round trip of the inverse under 0.01.
 - `node test/ressemblance.mjs` (T42, the two viewpoints of the owner's photos, captures in `qa/t42/`; slabs and cobbles in the sun read grey granite (red − blue ≤ 18, owner, 23 Dec; 12 before), the underside of the fountain basin reads dark green bronze; 3 checks)
 - Steps listed elsewhere that also cover this domain (`npm run check -- --only=…`; what a change pulls at a merge is in `client/test/impact.mjs`): `sol`, `saison`, `dorures`, `lointain` (baked sun, haze), `t48` (cream stone), `cars` and `t47` (paint, glass), `hd`, `env`, `demarrage` (shadow cut and restored), `perf`, `shots`, `regression`.
 
