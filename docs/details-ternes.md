@@ -15,6 +15,7 @@ Relevé du 31 décembre 2026. Repère du lieu : origine à la porte (-1885,7 ; 7
 
 ## Vu sur photo (hauteurs à l'œil)
 - Halles vertes, toits de tôle verdie à deux pentes, auvents, bouquets en gradins.
+- Vue de `wagram` (`style.voisin`) : `yeux` jusqu'à 190 m et 60 m de côté, 300 pixels ; réglée pour une rue droite (70 m, 16 m), elle laissait, vue de la place, des immeubles en lambeaux.
 - Brasserie La Lorraine à l'angle : bannes rouges, acajou. Boutiques en rez-de-chaussée sur tout le tour.
 - **Cathédrale Saint-Alexandre-Nevsky** : une flèche de pierre à huit pans et bulbe doré au milieu, une plus petite à chaque angle, porche à grand arc, lunette de mosaïque. On ne la voit que par cette rue.
 

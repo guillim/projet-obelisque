@@ -59,7 +59,7 @@ class Ternes(Courcelles):
                 for h in range(3):                                                  # gradins de bouquets
                     d = 1.25 - 0.36 * h; n.bloc(0.4, e - 0.4, 0.05 + 0.3 * h, 0.35 + 0.3 * h, d, VERT_S, 'h')
                     for j in range(int((e - 1.2) / 0.62)):
-                        s = 0.7 + 0.62 * j + 0.15 * r.rand(); f = FLEURS[r.randint(6)]; n.bloc(s - 0.2, s + 0.2, 0.35 + 0.3 * h, 0.62 + 0.3 * h + 0.12 * r.rand(), d - 0.05, f, 'h')
+                        s = 0.7 + 0.62 * j + 0.15 * r.rand(); f = FLEURS[r.randint(6)]; self.bouquet(n, s, 0.35 + 0.3 * h, d - 0.2, f, r)
                 p, q = n.p(0, 2.75, 0.05), n.p(e, 2.75, 0.05); p1, q1 = n.p(0, 2.4, 1.7), n.p(e, 2.4, 1.7)          # auvent
                 V.plan([p1, q1, q, p], TOIT, (0, 0, 1)); V.plan([p, q, q1, p1], VERT_S, (0, 0, -1)); n.rect(0, e, 2.22, 2.42, VERT_C, 1.7)
         h0, h1 = 2.96, z + 4.1; F0, F1 = P(-L / 2 - 0.3, 0), P(L / 2 + 0.3, 0)
@@ -69,6 +69,16 @@ class Ternes(Courcelles):
         for F_, t in ((-1, -1), (1, 1)):
             e = t * (L / 2); T = [(*P(e, -l / 2), h0), (*P(e, l / 2), h0), (*P(e, 0), h1)]; V.plan(T if t > 0 else T[::-1], VERT, (u[0] * t, u[1] * t, 0))
         self.solide(*c, L / 2, l / 2 + 1.2, 'zone-kiosque', 4.0, *u)
+
+    def bouquet(self, n, s, z, d, c, r):
+        """Un bouquet posé sur son gradin : un dôme à cinq pans irréguliers, feuillage au pied, chaque pan de sa nuance. Le dos, contre l'étal, n'est pas dessiné."""
+        V, a0, R, H = self.V, r.rand() * 6.28, 0.25 + 0.06 * r.rand(), 0.24 + 0.1 * r.rand(); T = [a0 + 2 * math.pi * (k + 0.3 * r.rand()) / 5 for k in range(5)]
+        bas, haut = [n.p(s + 0.7 * R * math.cos(t), z, d + 0.5 * R * math.sin(t)) for t in T], [n.p(s + R * math.cos(t), z + H * 0.55, d + 0.75 * R * math.sin(t)) for t in T]; cime = n.p(s, z + H, d)
+        for k in range(5):
+            j = (k + 1) % 5; t = (T[k] + (T[j] if j else T[0] + 2 * math.pi)) / 2; o, w = n.p(0, 0, 0), n.p(math.cos(t), 0, math.sin(t)); N = (w[0] - o[0], w[1] - o[1]); q = 0.78 + 0.34 * r.rand(); f = tuple(min(255, round(v * q)) for v in c)
+            pan = lambda P, col, v: V.plan(P if sum(x * y for x, y in zip(np.cross(np.subtract(P[1], P[0]), np.subtract(P[2], P[0])), v)) > 0 else P[::-1], col, v)
+            if math.sin(t) > -0.3: pan([bas[k], bas[j], haut[j], haut[k]], (70, 110, 52), (N[0], N[1], -0.2))
+            pan([haut[k], haut[j], cime], f, (0.6 * N[0], 0.6 * N[1], 0.8))
 
     def cathedrale(self, c, n):
         """Saint-Alexandre-Nevsky au bout de la rue Pierre-le-Grand, vue à cent mètres : porche à grand arc et mosaïque, flèches de pierre à bulbes dorés.
