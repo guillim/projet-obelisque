@@ -107,9 +107,9 @@ describe('T1283, le paquet', () => {
     }
     console.info(lignes.join('\n'));
   }, 60_000);
-  it('tout ce qui se dessine d’en haut, sans compter le cadrage : 86 000 triangles et 79 appels du lieu à 51 m (T1294 : arbres des avenues, Bois, bloc central), et au sol pas plus qu’avant', () => {
+  it('tout ce qui se dessine d’en haut, sans compter le cadrage : 85 000 triangles et 79 appels du lieu à 51 m (T1294 : arbres des avenues, Bois, bloc central), et au sol pas plus qu’avant', () => {
     const a = (z: number) => { const r = controler(preparer(lieu.cat, aHauteur(lieu.paquet, z)), ['budget-triangles', 'budget-appels']); return [r['budget-triangles'].valeur, r['budget-appels'].valeur]; };
-    const [t, n] = a(51), [ts, ns] = a(3); expect(t).toBeLessThanOrEqual(86000); expect(t).toBeGreaterThan(ts); expect(n).toBeLessThanOrEqual(79);   // 75, plus les quatre maillages de la porte de Wagram (T1299)
+    const [t, n] = a(51), [ts, ns] = a(3); expect(t).toBeLessThanOrEqual(85000); expect(t).toBeGreaterThan(ts); expect(n).toBeLessThanOrEqual(79);   // 75, plus les quatre maillages de la porte de Wagram (T1299)
     expect(ts).toBeLessThanOrEqual(67752); expect(ns).toBeLessThanOrEqual(34);   // 30, plus les mêmes quatre
   }, 60000);
   it('la ville vue du haut tient dans son budget : 35 000 triangles (T1294) en tout, 12 lots au plus par famille', () => {
