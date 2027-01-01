@@ -47,9 +47,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Viennent et partent avec la neige : cinq corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. Interface T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), image par seconde, tenue avec le paquet de personnes, iPhone. |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1385 | Arc, suites de T1384 : caméra du pavillon de l'escalier (au repos, geste rapide), docs | review | builder-gameplay | Relecture de la PR 540 |
-| T1372b | La vie par fenêtre, essai sur `haussmann` | review | builder-visual | En place : 0 triangle, appel ou programme de plus ; temps d'image dans le bruit. Reste : avis du propriétaire, iPhone, suite (B1764) |
 | T1395 | La vie par fenêtre sur 21 lieux de plus | review | builder-visual | PR 541. Clichy : +0,0 et +1,5 % (témoins -1,5 et -0,2). Non vérifié : iPhone, nuit. Limites : `decor/facades.md` |
-| T1384 | Arc, suites de T1294 : caméra de la terrasse hors du massif central ; fiche cachée pendant une téléportation | review | builder-gameplay | Relecture de la PR 538. Reste à part : alléger la vue ouest (+4,9 à +5,9 %, acceptée) |
 
 ## Rues en cours
 
@@ -334,7 +332,6 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1777 | (T1331) Photo de loin trop sombre au soleil (-33 %, `peletier`) |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |
 | B1763 | (T1372b) Boulevard vu de `tronchet` : y peindre les mêmes décors |
-| B1764 | (T1372b) Étendre la vie par fenêtre : 21 lieux tels quels, 9 à regarder, 7 non (`PROGRESS.md`) |
-| B1780 | (T1294) Vue du haut de l'Arc : alléger l'ouest (+5 %, accepté par le propriétaire) et, Wagram ouverte, le nord (71 000 à 86 000 triangles, budget 60 000). |
+| B1780 | (T1294) Vue du haut de l'Arc : alléger l'ouest (+5 %) et, Wagram ouverte, le nord (86 000 triangles, budget 60 000) |
 | B1764 | (T1395) Vie par fenêtre, 16 lieux restants (`decor/facades.md`) |
 | B1795 | (T1395) Angle d'immeuble moucheté, `notredame` |
