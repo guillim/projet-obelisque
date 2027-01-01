@@ -2,7 +2,9 @@
 // un « ? » sans nom à leur place (carte-plan.ts, `nomsCarte`). Gardé sur le téléphone seulement, rien n'est envoyé ; les pages « #test » et le
 // banc ne lisent ni n'écrivent ; stockage bloqué : la mémoire de la session. Sans page ni rendu.
 import { CLE_RECORD_ARC, lireRecordArc } from '@shared/arc';
+import { EPREUVE_GP } from '@shared/records';
 import { EPREUVES, lireRecords } from '@shared/stade';
+import { VITESSE } from '@shared/vitesse';
 
 /** Les activités, du nom de leur signe sur la carte. */
 export const ACTIVITES = ['playa', 'patin', 'course', 'parachute'] as const;
@@ -24,8 +26,11 @@ function deduites(): Activite[] {
   // le Grand Prix n'a pas de record local : il n'en reste qu'un temps qui attend d'être envoyé (envois.ts), comme pour les épreuves d'hiver
   let file: unknown = null; try { file = JSON.parse(lire('obelisque.envois') ?? 'null'); } catch { /* ignoré */ }
   if (file && typeof file === 'object') {
-    if ('gp' in file) out.push('course');
-    if (EPREUVES.some(e => e.id in (file as object))) out.push('patin');
+    const cles = Object.keys(file);
+    // la clé du Grand Prix (`EPREUVE_GP`) change avec le tracé : celle d'un tracé d'avant compte aussi
+    if (cles.some(k => k.startsWith(EPREUVE_GP.slice(0, 3)))) out.push('course');
+    // le patinage de vitesse n'est pas dans EPREUVES (shared/vitesse.ts)
+    if (cles.some(k => k === VITESSE.id || EPREUVES.some(e => e.id === k))) out.push('patin');
   }
   return out;
 }
