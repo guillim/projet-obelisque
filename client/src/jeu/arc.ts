@@ -2,6 +2,7 @@
 // dessin, ni réseau. La règle est dans shared/arc.ts ; l'écran, les boutons et les caméras dans arc-vue.ts. Notice : docs/domaines/jeu/arc.md.
 import { ARC, bordSaut, ESCALIER, ETAPE_ARC, EVT_GRIMPE, EVT_SAUT, noterSaut, nouveauGrimpeur, nouveauSaut, nouvelOu, ouGrimpe, piedVoie, SAC, stepGrimpe, stepSaut, tenirTerrasse, type EntreeGrimpe, type EntreeSaut, type Grimpeur, type NoteSaut, type OuGrimpe, type Saut } from '@shared/arc';
 import { hypot } from '@shared/maths';
+import { filmSaut, noterSautPas, preuveSaut, reprendreFilmSaut } from '@shared/trace/jeux';
 import { avancer, makeWalker, WALKER_R, type WalkerConfig } from '@shared/walker';
 
 /** `equipe` : il enfile le sac. `fondu` : l'écran noir de la descente (escalier, ou renoncement sur un rebord). `pose` : au sol, le temps de finir le geste d'arrivée ; `range` : il ramasse sa voile. */
@@ -22,6 +23,8 @@ export const arc = {
   /** montée de cette partie (s) */
   montee: 0,
   note: { valide: false, hauteur: 0, medaille: 0, raison: '' } as NoteSaut,
+  /** T1370 : les gestes de ce saut jusqu'à l'ouverture, en texte (posé quand le saut est noté) */
+  preuve: null as string | null,
   /** évènements de la règle à ce pas */
   evtsG: 0, evtsS: 0,
 };
@@ -29,7 +32,7 @@ export const arc = {
 export const lieu: OuGrimpe = nouvelOu();
 /** Sur la terrasse, je marche. */
 export const marcheur = makeWalker(0, 0, 0);
-const MARCHE: WalkerConfig = { speed: 5, accel: 30 }, RAYON = WALKER_R, eg: EntreeGrimpe = { x: 0, y: 0, saut: false, lacher: false }, es: EntreeSaut = { x: 0, y: 0, ouvrir: false };
+const MARCHE: WalkerConfig = { speed: 5, accel: 30 }, RAYON = WALKER_R, eg: EntreeGrimpe = { x: 0, y: 0, saut: false, lacher: false }, es: EntreeSaut = { x: 0, y: 0, ouvrir: false }, film = filmSaut();
 
 /** `note` : le saut est noté (record gardé) ; `fiche` : libre, la fiche se montre ; `sortie` : `auSol`, il était posé d'un saut. */
 interface Branche { haut(montee: number): void; note(n: NoteSaut): void; fiche(): void; sortie(tombe: boolean, auSol: boolean): void }
@@ -56,7 +59,7 @@ export const auBord = (): number => (libre() ? bordSaut(marcheur.x, marcheur.y, 
 export function sEquiper(): boolean { if (!presDuSac()) return false; marcheur.vx = marcheur.vy = 0; marcheur.h = Math.atan2(SAC.y - marcheur.y, SAC.x - marcheur.x); etape('equipe'); placerPied(); return true; }
 export function sauterArc(): boolean {
   const f = arc.sac ? auBord() : -1; if (f < 0) return false;
-  arc.s = nouveauSaut(marcheur.x, marcheur.y, f); etape('saut'); placerSaut(); return true;
+  arc.s = nouveauSaut(marcheur.x, marcheur.y, f); reprendreFilmSaut(film, arc.s); etape('saut'); placerSaut(); return true;
 }
 function placerSaut(): void { const s = arc.s!; lieu.x = s.x; lieu.y = s.y; lieu.z = s.z; lieu.h = s.cap; }
 const fondre = (): boolean => { etape('fondu'); return true; };
@@ -92,8 +95,8 @@ export function pasArc(e: EntreeArc, dt: number): void {
   } else if (arc.etape === 'terrasse') { avancer(marcheur, e.mx, e.my, MARCHE, dt); tenirTerrasse(marcheur, RAYON); placerPied(); }
   else if (arc.etape === 'equipe') { if (arc.t >= DUREES.equipe) { arc.sac = true; etape('terrasse'); } }
   else if (arc.etape === 'saut') {
-    const s = arc.s!; es.x = e.x; es.y = e.y; es.ouvrir = e.ouvrir; stepSaut(s, es, dt); arc.evtsS = s.evts; placerSaut();
-    if (s.evts & EVT_SAUT.fini) { noterSaut(s, arc.note); arc.sac = false; etape('pose'); suite.note(arc.note); }
+    const s = arc.s!; es.x = e.x; es.y = e.y; es.ouvrir = e.ouvrir; noterSautPas(film, s, es); stepSaut(s, es, dt); arc.evtsS = s.evts; placerSaut();
+    if (s.evts & EVT_SAUT.fini) { noterSaut(s, arc.note); arc.preuve = preuveSaut(film); arc.sac = false; etape('pose'); suite.note(arc.note); }
   } else if (arc.etape === 'pose') { if (arc.t >= DUREES.pose[arc.s!.arrivee || 'debout']) etape('range'); }
   // rangé : il est libre sur-le-champ, là où il s'est posé
   else if (arc.etape === 'range') { if (arc.t >= DUREES.range) { sortir(); suite.fiche(); } }

@@ -9,7 +9,7 @@ Owner, 31 Dec: on foot at the foot of the Arc, climb it as in a climbing video g
 3. **Top.** Free walk on the terrace. The parachute stand is always there: S'ÉQUIPER (1 s). Stairs (as in the real one) bring back to the foot: DESCENDRE, a short fade. Never trapped up there.
 4. **Jump.** Parachute on, within 3 m of an edge: SAUTER, three steps of run-up and the leap.
 5. **Fall**, about 4 s. OUVRIR: a big button, and any tap outside the stick opens too (a reaction game). The score is the height at that instant: the lower the better.
-6. **Canopy**, steered with the stick, soft landing. He stays where he lands (owner, T1293; `escalader()` is closed while `arcTient()`, or the crossing arms a way back down), gathers the canopy into the bag (1.2 s) and is free at once. **Card** (`cartes-resultat.md`, short form): height to 0.1 m, **lowest wins**, medal, record, climb time; closed by a touch on it or after 6 s. No way back up: a new jump needs a new climb.
+6. **Canopy**, steered with the stick, soft landing. He stays where he lands (owner, T1293; `escalader()` is closed while `arcTient()`, or the crossing arms a way back down), gathers the canopy into the bag (1.2 s) and is free at once. **Card** (`cartes-resultat.md`, short form): height to 0.1 m, **lowest wins**, medal, all players' record (`noterJeu`, mine without it), climb time; closed by a touch on it or after 6 s. No way back up: a new jump needs a new climb.
 
 ## Climb rule
 
@@ -27,7 +27,7 @@ Owner, 31 Dec: on foot at the foot of the Arc, climb it as in a climbing video g
 - **Valid from 4.0 m** (`H_MIN`). Between 4 and 6 m the landing is a roll. Under 4 m or never: « TROP TARD », the card says at what height and why; the canopy wraps the jumper in a ball of cloth that wriggles, then they get up. No blood, no injury.
 - Medals: bronze ≤ 20 m, silver ≤ 12, gold ≤ 8, and the top one ≤ 5.
 - The flight stays outside the Arc's box and within 30 m of its centre (inside the ring of bollards), so the landing is always on a free, walkable spot.
-- Record in the device: `obelisque.arc.1` (lowest valid height, best climb time), bounds checked when read. No world board yet (B1700).
+- Record in the device: `obelisque.arc.1` (lowest valid height, best climb time), bounds checked when read. World board: T1370, `reseau/classement.md`.
 
 ## Interface
 
