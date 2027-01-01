@@ -12473,3 +12473,17 @@ Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capu
 - **Empreintes** des atlas salis à un seul endroit : `client/test/lieu/empreintes.mjs`. `b1151-retours` attend le rang éclaboussé dans un lieu sali. `t1270-salete` sur les anciens paquets : 4 échecs sur 8.
 - **Temps d'image et scintillement** : douze vues, 24 paires, de − 1,4 à + 2,0 % ; variation d'un pixel de mur en avançant, sale / propre, de 0,89 à 1,06 sur huit vues.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1310 : la saleté des façades à `maubeuge2`, `maubeuge3` et `maubeuge4` (31 décembre)
+
+Résultat, chiffres et endroits à regarder : sections T1310 de `docs/lieux/maubeuge1.md` à `maubeuge4.md`. Ici, ce qui a été appris.
+
+- **Relevés** : ceux de `maubeuge3` et `maubeuge4` ont été retéléchargés. Bâtis propres, `maubeuge4`, `3`, `2`, `1` et `peletier` redonnent les paquets publiés à l'octet près.
+- **Aucun code cette fois** : les constructeurs `magenta` et `chapelle` héritent de `croisee`, corrigé par T1296. Atlas, saillies et pied vérifiés dans chaque paquet.
+- **Cascade réelle** : `maubeuge4` v14, `maubeuge3` v17, `maubeuge2` v15, et `maubeuge1` v16 pour sa seule vue de `maubeuge2`. `peletier` v17 et `fayette` v22 se rebâtissent à l'octet près : non montés. Aucun lieu propre ne tient une copie de ces lieux.
+- **Porte `maubeuge1` / `maubeuge2`** : un lieu sali à côté d'un lieu propre ne se voit pas dans `att.color`, il faut lire l'atlas. Rapport médian copie / vrai mur : 0,93 (608 triangles) et 1,05 (284) avant, 1,00 après ; 1,00 aux autres portes.
+- **Essais** : `t1270-salete` vérifie à chaque porte que les deux atlas sont dans le même état, et compare rue de Maubeuge le même point de la même image ; 4 échecs sur 10 sur les anciens paquets, 4 aussi quand seul `maubeuge2` est ancien. `t654`, `t655` et `t656-raccord` rouges aussi. `t559-raccord` ne concerne que `haussmann` et `opera` : inchangé.
+- **Fiches de T1296 corrigées** : limite de `maubeuge1`, sens de l'écart aux portes de `capucines` et de `peletier`, tailles téléchargées (0,6 % trop hautes).
+- **Temps d'image et scintillement** : neuf vues, 24 paires, de − 0,8 à + 0,3 % ; variation d'un pixel de mur en avançant, sale / propre, de 0,93 à 1,03 sur cinq vues.
+- **Comparer deux images** : les nuages glissent avec l'horloge du jeu ; sans `__game.clock` fixé à la même valeur, l'avant et l'après n'ont pas la même lumière.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
