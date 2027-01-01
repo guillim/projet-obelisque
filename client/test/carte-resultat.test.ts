@@ -91,7 +91,13 @@ class Faux {
 }
 describe('carte dans la page', () => {
   let body: Faux;
-  beforeEach(() => { vi.useFakeTimers(); body = new Faux('body'); vi.stubGlobal('document', { createElement: (b: string) => new Faux(b), head: new Faux('head'), body }); });
+  const page = new Map<string, Set<(e: unknown) => void>>();
+  beforeEach(() => {
+    vi.useFakeTimers(); body = new Faux('body'); page.clear();
+    vi.stubGlobal('addEventListener', (k: string, f: (e: unknown) => void, capture: boolean) => { expect(capture).toBe(true); page.set(k, (page.get(k) ?? new Set()).add(f)); });
+    vi.stubGlobal('removeEventListener', (k: string, f: (e: unknown) => void) => { page.get(k)?.delete(f); });
+    vi.stubGlobal('document', { createElement: (b: string) => new Faux(b), head: new Faux('head'), body });
+  });
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
   const appui = (timeStamp = 0) => ({ timeStamp, detail: 0, preventDefault() {}, stopPropagation() {} });
 
@@ -108,6 +114,18 @@ describe('carte dans la page', () => {
     vi.advanceTimersByTime(1); b.ecoute.pointerdown(appui(5000)); b.ecoute.click(appui(5050)); expect(fait).toHaveBeenCalledTimes(1);
     b.ecoute.click(appui(9000)); expect(fait).toHaveBeenCalledTimes(2);
     c.fermer(); expect(body.enfants).toHaveLength(0);
+  });
+  /** Un clic ou un appui vu d'abord par la page : vrai s'il arrive à ce qui est dessous. */
+  const arrive = (k: string, detail = 1) => { let passe = true; for (const f of [...page.get(k) ?? []]) f({ detail, preventDefault() {}, stopImmediatePropagation() { passe = false; } }); return passe; };
+  it('le clic qui suit l’appui n’atteint pas ce que le bouton vient d’ouvrir ; le suivant, si', () => {
+    const c = montrerCarte(points, { boutons: [{ texte: 'AUTRE ÉPREUVE', fait: () => c.fermer() }] }), b = (c.el as unknown as Faux).tous().find(x => x.balise === 'button')!;
+    // endormi, il ne retient rien
+    b.ecoute.pointerdown(appui()); expect(arrive('click')).toBe(true);
+    vi.advanceTimersByTime(ATTENTE_MS); b.ecoute.pointerdown(appui()); expect(arrive('click', 0)).toBe(true); expect(arrive('click')).toBe(false); expect(arrive('click')).toBe(true);
+    // aucun clic n'est venu (doigt glissé) : l'appui suivant ne perd pas le sien ; rien ne reste à l'écoute
+    b.ecoute.pointerdown(appui()); expect(arrive('pointerdown')).toBe(true); expect(arrive('click')).toBe(true); expect([...page.values()].map(x => x.size)).toEqual([0, 0]);
+    const touche = vi.fn(), k = montrerCarte(points, { compacte: true, toucher: touche }).el as unknown as Faux;
+    (k.enfants[0] as Faux).ecoute.pointerdown(appui()); expect(touche).toHaveBeenCalledTimes(1); expect(arrive('click')).toBe(false);
   });
   it('la réécriture garde la position de la liste, ne rendort pas les boutons et ne fête que le record absolu', () => {
     const classement = [{ rang: 1, nom: 'A', valeur: '1' }, { rang: 2, nom: 'B', valeur: '2', moi: true }], q = { ...points, absolu: 'inconnu' as const, classement };

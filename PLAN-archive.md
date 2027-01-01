@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 1er janv. : T1371, cartes de résultat corrigées après relecture : aucun record annoncé battu sans réponse du serveur, pseudo demandé à la vraie sortie du stade et de la Butte, ligne du chrono cachée sous la carte du tour, carte courte fermée par le plan, la téléportation et la sortie de voiture, clic fantôme avalé. Non vu : un vrai téléphone.
 - 1er janv. : T1343, saleté des façades de `clichy` (v16), `batignolles` (v5), `villiers` (v5) et `monceau` (v4), vue de `clichy` refaite chez `amsterdam` (v24). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
 - 1er janv. : T1342 (PR 524), saleté des façades de `bourbon` (v16) et `notredame` (v13) ; `vendome` laissé propre (B1749). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
 - 1er janv. : T1360, une carte de résultat commune pour tous les mini-jeux, l'obélisque en jauge du record absolu (`client/src/jeu/carte-resultat.ts`, `docs/domaines/jeu/cartes-resultat.md`) ; le pseudo demandé après la carte ; sortie de secours du pigeon et du Grand Prix sur un trottoir. Non vu : un vrai téléphone.
