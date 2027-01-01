@@ -15,7 +15,7 @@ import { barreLaNuit, flane, quitteChaussee, suitMeneur } from './comportements/
 import { capRetour, oublie, pietine, surveille, conduitGrimpe, enHauteur, tenteGrimpe, type Grimpeurs } from './comportements/grimpe';
 import { occupe } from './escalade';
 import { bousculeNeuf, pasBouscule, razBouscule, type Bouscule } from './bousculade';
-import { COURSE_PNJ, freinerCoureur, heurtsCoureur, surSesJambes, type Heurts } from './comportements/bousculade-pnj';
+import { COURSE_PNJ, freinerCoureur, heurtsCoureur, surSesJambes, type Heurts, BRANCHE } from './comportements/bousculade-pnj';
 import { auRepos, degage, depart } from './gisant';
 import { aloft, driftFlight, endFlight, flightFloor, FLY_NONE, holding, lowBody, lowCars, makeFlight, stepAlt, type Flight } from './balloon';
 
@@ -167,7 +167,7 @@ const SEP = 0.75, SOLID = 0.5;           // m : un ami s'écarte des corps plus 
  *  vx, vy : sa vitesse (m/s), pour que celui sur qui elle court cède assez vite (T245) ; absente : à l'arrêt. */
 export interface Autre { x: number; y: number; fast: boolean; gisant?: boolean; vx?: number; vy?: number }
 export function stepPeds(peds: Ped[], avoid: readonly Autre[], dt: number, go?: readonly (PedGo | null)[], props?: Prop[], shown = peds.length, cars: readonly CarState[] = NO_CARS, esc?: Grimpeurs, heurts?: Heurts): void {
-  stepPedsInner(peds, avoid, dt, go, shown, cars, esc, props, heurts);
+  stepPedsInner(peds, avoid, dt, go, shown, cars, esc, props, heurts ?? BRANCHE.heurts);
   if (props) for (let i = 0; i < peds.length; i++) if ((!esc || !enHauteur(esc, i, peds[i])) && !auRepos(peds[i])) pushFromProps(props, peds[i].st, BODY_R, peds[i].lg);
   for (let i = 0; i < peds.length; i++) if (!esc || !enHauteur(esc, i, peds[i])) degage(peds[i], props, dt);   // allongé, il ne finit dans rien (B410)
 }
