@@ -2,7 +2,7 @@
   "//": "Avenue de Wagram, de la place des Ternes à la place de l'Étoile (docs/details-wagram.md). Dernier morceau de la liaison Clichy – Étoile. `repere` : l'axe de l'avenue est l'axe y vers l'Arc (cap 270°), la porte l'origine, x > 0 à l'ouest (17e). Enfant de `ternes`, voisin d'`etoile` par une annexe.",
   "rang": 71,
   "paquet": {
-    "version": 1,
+    "version": 2,
     "constructeur": "wagram",
     "releve": {
       "bbox": [
@@ -305,7 +305,7 @@
           150,
           0.06,
           3.0,
-          3.0
+          6.0
         ],
         [
           4.6,
@@ -313,7 +313,7 @@
           150,
           0.06,
           3.0,
-          3.0
+          6.0
         ],
         [
           -4.6,
@@ -321,7 +321,7 @@
           300,
           0.06,
           3.0,
-          3.0
+          6.0
         ],
         [
           4.6,
@@ -329,23 +329,23 @@
           300,
           0.06,
           3.0,
-          3.0
+          6.0
         ],
         [
           0.0,
           6,
           150,
           0.05,
-          99,
-          0.1
+          0,
+          0
         ],
         [
           0.0,
           170,
           300,
           0.05,
-          99,
-          0.1
+          0,
+          0
         ]
       ],
       "terre_plein": {
@@ -1291,7 +1291,7 @@
     "annexes": [
       {
         "voisin": "etoile",
-        "version": 1,
+        "version": 2,
         "portee": 400,
         "oter": [
           [
