@@ -36,7 +36,7 @@ export function engager(m: Etat, camp: number): void {
   }
   const p = camp * 11 + 9, s = sens(camp); placer(m, p, -0.55 * s, 0, camp === PSG ? 0 : Math.PI);
   placer(m, ARBITRE, -7 * s, 8, 0); m.h[ARBITRE] = m.ph[ARBITRE] = atan2(-8, 7 * s);
-  m.prenante = p; m.engage = camp; m.remise.x = m.remise.y = 0; m.remise.camp = m.possede = camp; m.blocX = m.blocY = 0; m.chasse[camp] = p; m.chasse[1 - camp] = (1 - camp) * 11 + 9;
+  m.prenante = p; m.remise.x = m.remise.y = 0; m.remise.camp = m.possede = camp; m.blocX = m.blocY = 0; m.chasse[camp] = p; m.chasse[1 - camp] = (1 - camp) * 11 + 9;
   m.actif = 9; m.depuisActif = 1; m.prise = 1; m.ordreT = m.ordreN = 0; m.fete = -1;
   changer(m, PHASE.engagement);
 }
@@ -93,7 +93,7 @@ function devier(m: Etat, i: number): void {
   const b = m.balle, dx = b.x - m.x[i], dy = b.y - m.y[i], d = Math.max(0.05, hypot(dx, dy)), v = 0.35 * hypot(b.vx, b.vy), a = atan2(dy, dx) + 0.5 * cloche(m);
   b.vx = cos(a) * v; b.vy = sin(a) * v; b.vz = Math.abs(b.vz) * 0.3 + 2.2 * tirage(m); b.effet = 0; b.z = Math.max(b.z, BALLE_R + 0.01);
   if (d < 0.45) { b.x = m.x[i] + dx / d * 0.45; b.y = m.y[i] + dy / d * 0.45; }
-  m.dernier = i; m.recoit = m.vise = m.passeur = -1; m.interdit[i] = 0.25; m.rebonds = 0; prevoir(m); evenement(m, EV.rebond, i, b.x, b.y);
+  m.dernier = i; m.recoit = m.vise = m.passeur = -1; m.interdit[i] = 0.25; prevoir(m); evenement(m, EV.rebond, i, b.x, b.y);
 }
 function compterCadre(m: Etat): void { if (m.tireur >= 0 && !m.cadre) { m.cadre = 1; m.cadres[campDe(m.tireur) as 0 | 1]++; } }
 /** Le gardien touche-t-il ce ballon ? Rend 1 s'il l'a pris ou détourné. */
@@ -151,10 +151,12 @@ function rencontres(m: Etat): void {
   if (m.rate[i]) { if (b.z < 1.85 && v > 4) devier(m, i); return; }
   m.rate[i] = 1;
   if (b.z > 1.3 && i === m.recoit && (sens(c) * b.x < 36 || Math.abs(b.y) > 15) && !(c === PSG && m.ordreT > 0) && tirage(m) < 0.8) { prendre(m, i); return; }
-  if (b.z > 1.3) { if (tirage(m) < (ennemi ? 0.6 : 0.85)) teter(m, i); return; }
+  // le receveur fait écran de son corps : on ne lui prend pas le ballon sous le pied
+  const ecran = ennemi && m.recoit >= 0 && hypot(m.x[m.recoit] - b.x, m.y[m.recoit] - b.y) < 2.5 ? (c === ARSENAL ? 0.1 + 0.5 * m.niveau : 0.8) : 1;
+  if (b.z > 1.3) { if (tirage(m) < (ennemi ? 0.6 * ecran : 0.85)) teter(m, i); return; }
   let p = i === m.recoit ? 1.02 - Math.max(0, w - 21) * 0.05 : ennemi ? 1.2 - w / 27 : 1.1 - w / 32;
-  if (m.tireur >= 0) p = w > 14 ? 0 : p; else if (ennemi && c === ARSENAL) p *= 0.15 + 0.6 * m.niveau;
-  if (tirage(m) < p) prendre(m, i); else if (dq < 0.34 && v > 4) devier(m, i);
+  if (m.tireur >= 0) p = w > 14 ? 0 : p; else if (ennemi && c === ARSENAL) p *= 0.1 + 0.6 * m.niveau;
+  if (tirage(m) < p * ecran) prendre(m, i); else if (ecran === 1 && dq < 0.34 && v > 4) devier(m, i);
 }
 
 // --- ballon porté ---
@@ -310,7 +312,8 @@ export function arbitrer(m: Etat): void {
     case PHASE.sortie: if (m.phaseT >= REGLES.sortie) ouvrirRemise(m); break;
     case PHASE.touche: case PHASE.corner: case PHASE.renvoi: {
       const i = m.prenante;
-      if (b.porteur < 0 && !occupe(m, i) && (hypot(m.x[i] - b.x, m.y[i] - b.y) < 0.95 && m.v[i] < 1.5)) { b.porteur = i; m.dernier = i; m.mains = m.phase === PHASE.touche ? 1 : 0; }
+      // un preneur gêné en route joue quand même au bout de huit secondes : aucune remise ne reste en plan
+      if (b.porteur < 0 && !occupe(m, i) && ((hypot(m.x[i] - b.x, m.y[i] - b.y) < 0.95 && m.v[i] < 1.5) || m.phaseT > 8)) { b.porteur = i; m.dernier = i; m.mains = m.phase === PHASE.touche ? 1 : 0; }
       if (b.porteur === i) attendre(m, m.phase === PHASE.corner ? 2.2 : m.phase === PHASE.touche ? 0.6 : 1.1);
       break;
     }

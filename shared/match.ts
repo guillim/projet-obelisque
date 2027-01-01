@@ -14,7 +14,8 @@ export type { Joueur } from './match-effectif';
 
 /** Un match prêt à entrer sur la pelouse. Seule fonction qui alloue. `niveau` : force d'Arsenal, 0 à 1. */
 export function creerMatch(graine: number, niveau = 0.5): Match {
-  const m = creerEtat(graine >>> 0, Math.min(1, Math.max(0, niveau))); preparerEntree(m); return m;
+  // courbe de difficulté : 0,5 donne à un joueur moyen environ une victoire sur deux ; 0 et 1 gardent leurs bornes
+  const n = Math.min(1, Math.max(0, niveau)), m = creerEtat(graine >>> 0, n * (0.2 + 0.8 * n)); preparerEntree(m); return m;
 }
 /** Un pas de PAS secondes. Aucune allocation. */
 export function pasMatch(match: Match, j: Manche): void {

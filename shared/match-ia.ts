@@ -143,11 +143,11 @@ function porteurArsenal(m: Etat, i: number): void {
     m.pense = 0.5 - 0.25 * n;
     const d = hypot(L + b.x, b.y), face = (L + b.x) / Math.max(1, d), gene = adversaire(m, i);
     const ouvert = ligneLibre(m, PSG, b.x, b.y, -L + 1.6, b.y * 0.1) > 0.2;
-    let envie = face < 0.35 ? 0 : d < 11 ? 0.8 : d < 17 ? 0.35 : d < 22 ? 0.12 : d < 27 ? 0.04 : 0;
+    let envie = face < 0.35 ? 0 : d < 11 ? 0.7 : d < 17 ? 0.28 : d < 22 ? 0.1 : d < 27 ? 0.04 : 0;
     if (!ouvert) envie *= 0.45;
     if (tirage(m) < envie) {
       const cote = tirage(m) < 0.5 ? -1 : 1, v = 20 + 6 * tirage(m);
-      armerTir(m, i, cote * (1.6 + 1.5 * tirage(m)), 0.3 + 1.4 * tirage(m), v, 25 * cloche(m), 0.06 - 0.03 * n); return;
+      armerTir(m, i, cote * (1.6 + 1.5 * tirage(m)), 0.3 + 1.4 * tirage(m), v, 25 * cloche(m), 0.085 - 0.055 * n); return;
     }
     const vers = meilleurePasse(m, i, 0.3 - 0.2 * n), seuil = gene < 2 ? 0.65 : gene < 4.5 ? 1.2 : 1.7;
     if (vers >= 0 && PASSE.note > seuil) { donner(m, i, vers, 0.09 - 0.07 * n); return; }
@@ -161,7 +161,7 @@ function porteurArsenal(m: Etat, i: number): void {
       if (q > mieux) { mieux = q; m.conduite = cap; }
     }
   }
-  const v = pointe(m, i) * (0.74 + 0.12 * m.niveau); m.dx[i] = cos(m.conduite) * v; m.dy[i] = sin(m.conduite) * v;
+  const v = pointe(m, i) * (0.68 + 0.18 * m.niveau); m.dx[i] = cos(m.conduite) * v; m.dy[i] = sin(m.conduite) * v;
 }
 
 /** Gardien : se place sur la bissectrice, sort sur les ballons à sa portée, plonge sur les tirs. */
@@ -259,13 +259,13 @@ export function penser(m: Etat, j: Manche): void {
       } else {
         const p = b.porteur, s = sens(c), d = hypot(b.x - m.x[i], b.y - m.y[i]), anticipe = borne(d * 0.09, 0.05, 0.9);
         const derriere = s * (m.x[i] - b.x) > 0.3 ? 0.9 : 0.1;
-        aller(m, i, b.x + m.vx[p] * anticipe - s * derriere, b.y + m.vy[p] * anticipe - borne(b.y, -1, 1) * 0.15, pointe(m, i) * (c === ARSENAL ? 0.78 + 0.2 * m.niveau : 1), true);
+        aller(m, i, b.x + m.vx[p] * anticipe - s * derriere, b.y + m.vy[p] * anticipe - borne(b.y, -1, 1) * 0.15, pointe(m, i) * (c === ARSENAL ? 0.74 + 0.24 * m.niveau : 1), true);
         if (c === ARSENAL && d < 2 && d > 0.8 && tirage(m) < IA.tacle * (0.3 + 1.4 * m.niveau) * PAS) { tacler(m, i, (b.x - m.x[i]) / d, (b.y - m.y[i]) / d); continue; }
       }
     } else if (ph === PHASE.jeu && i === m.couvre[c] && poss !== c && b.porteur >= 0 && hypot(b.x - m.x[i], b.y - m.y[i]) < 16) {
       const gx = -sens(c) * L - b.x, gy = -b.y * 0.8, g = Math.max(1, hypot(gx, gy));
       // il couvre côté but ; devant sa surface, il serre
-      const r = -sens(c) * b.x > 22 ? 1.6 : 4.5; rejoindre(m, i, b.x + gx / g * r, b.y + gy / g * r, 1.7);
+      const r = -sens(c) * b.x > (c === PSG ? 5 : 22) ? 1.6 : 4.5; rejoindre(m, i, b.x + gx / g * r, b.y + gy / g * r, 1.7);
     } else {
       bloc(m, i, poss === c);
       if (poss === c) {
@@ -285,7 +285,9 @@ function diriger(m: Etat, i: number, j: Manche): void {
   if (m.coup && m.coupJ === i) return;
   const n = hypot(j.x, j.y), porte = m.balle.porteur === i;
   if (!(n > 0.12)) return;
-  const r = n > 1 ? 1 / n : 1, v = pointe(m, i) * (porte ? IA.conduite : 1), k = m.prise * (m.recoit === i ? 0.1 : 1);
+  const r = n > 1 ? 1 / n : 1, v = pointe(m, i) * (porte ? IA.conduite : 1), vise = m.dx[i] * j.x + m.dy[i] * j.y > 0.4 * n * hypot(m.dx[i], m.dy[i]);
+  // en défense, un pouce à peu près vers le ballon suffit : la course reste celle d'un défenseur
+  const k = m.prise * (m.recoit === i ? 0.1 : !porte && vise && m.balle.porteur > 10 ? 0.4 : 1);
   m.dx[i] += (j.x * r * v - m.dx[i]) * k; m.dy[i] += (j.y * r * v - m.dy[i]) * k; m.pose[i] = 0;
   if (porte && i === 0) {
     // ballon en main, il reste dans sa surface

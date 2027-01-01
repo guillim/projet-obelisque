@@ -39,7 +39,7 @@ export function joueurMoyen(graine: number) {
     attente = 0.25 + 0.25 * r();
     const passer = (pression: boolean) => {
       let mieux = -9, k = -1;
-      for (let j = 1; j < 11; j++) { const d = d2(m.x[j], m.y[j], bx, by); if (j === i || d < 5 || d > 32) continue; const n = (m.x[j] - bx) / 15 + Math.min(4, gene(m.x[j], m.y[j])) / 3 + Math.min(2.5, ligne(m.x[j], m.y[j])) / 2 - 0.8 + 0.3 * cloche(); if (n > mieux) { mieux = n; k = j; } }
+      for (let j = 1; j < 11; j++) { const d = d2(m.x[j], m.y[j], bx, by); if (j === i || d < 5 || d > 32) continue; const n = (m.x[j] - bx) / 15 + Math.min(4, gene(m.x[j], m.y[j])) / 3 + Math.min(2.5, ligne(m.x[j], m.y[j])) / 2 - Math.max(0, d - 16) / 12 - 0.3 + 0.3 * cloche(); if (n > mieux) { mieux = n; k = j; } }
       if (k >= 0 && (pression || mieux > 1.9)) ordres[jouerTrait(m, vers(m.x[k] - bx, m.y[k] - by, 0.5))]++;
     };
     if (m.phase === PHASE.jeu) {

@@ -107,7 +107,7 @@ export function frapper(m: Etat): void {
   else { const k = cos(err), s = sin(err), l = 1 + 1.5 * cloche(m) * m.coupA; x = b.x + (dx * k - dy * s) * l; y = b.y + (dx * s + dy * k) * l; }
   const haut = b.z > 0.5 || m.coup !== COUP.passe;
   lancer(b, x, y, haut ? z : BAS, m.coupV, m.coupEffet, !haut);
-  b.porteur = -1; m.mains = 0; m.interdit[i] = 0.5; m.dernier = i; m.rate.fill(0); m.rebonds = 0; m.cadre = 0;
+  b.porteur = -1; m.mains = 0; m.interdit[i] = 0.5; m.dernier = i; m.rate.fill(0); m.cadre = 0;
   m.recoit = m.coupVers; m.passeur = -1; m.tireur = -1;
   if (tir) { m.tireur = i; m.tirs[c as 0 | 1]++; evenement(m, EV.frappe, i, b.x, b.y); }
   else { if (m.coupVers >= 0) { m.passes[c as 0 | 1]++; m.passeur = i; } evenement(m, EV.passe, i, b.x, b.y); }

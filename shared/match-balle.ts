@@ -29,11 +29,11 @@ export interface Etat extends Match {
   /** par camp : celui qui va au ballon, celui qui couvre */
   readonly chasse: Int32Array; readonly couvre: Int32Array;
   /** place du ballon adoucie, pour que le bloc ne sursaute pas */
-  blocX: number; blocY: number; blocK: number;
+  blocX: number; blocY: number;
   possede: number;
   coup: number; coupJ: number; coupX: number; coupY: number; coupZ: number; coupV: number; coupEffet: number; coupVers: number; coupA: number;
   /** receveur attendu (les deux camps), dernier à avoir touché, tireur du ballon en vol, passeur, tir sur la cage déjà compté cadré */
-  recoit: number; dernier: number; tireur: number; passeur: number; cadre: number; dansBut: number; rebonds: number;
+  recoit: number; dernier: number; tireur: number; passeur: number; cadre: number; dansBut: number;
   mains: number;
   garde: number;
   /** secondes depuis le dernier coup de pied */
@@ -42,7 +42,7 @@ export interface Etat extends Match {
   readonly alerte: Float64Array;
   ordreT: number; ordreN: number; ordreForce: number; readonly ordreP: Float32Array;
   prise: number; depuisActif: number;
-  prenante: number; pret: number; engage: number; sortant: number; fete: number;
+  prenante: number; pret: number; sortant: number; fete: number;
 }
 
 export function creerEtat(graine: number, niveau: number): Etat {
@@ -56,10 +56,10 @@ export function creerEtat(graine: number, niveau: number): Etat {
     niveau, pas: 0, alea: new Uint32Array([graine]), vx: f64(), vy: f64(), dx: f64(), dy: f64(), cap: f64().fill(NaN), tx: f64(), ty: f64(), ex: f64(), ey: f64(),
     pose: new Uint8Array(N_CORPS), appel: f64(), gene: f64(), interdit: f64(), rate: new Uint8Array(N_J), eta: f64(),
     prevu: new Float64Array(PREVU_N * 3), prevuDans: 0, chasse: new Int32Array([9, 20]), couvre: new Int32Array([-1, -1]),
-    blocX: 0, blocY: 0, blocK: 0, possede: PSG, coup: 0, coupJ: -1, coupX: 0, coupY: 0, coupZ: 0, coupV: 0, coupEffet: 0, coupVers: -1, coupA: 0,
-    recoit: -1, dernier: -1, tireur: -1, passeur: -1, cadre: 0, dansBut: 0, rebonds: 0, mains: 0, garde: 0, vol: 9, pense: 0, conduite: 0, alerte: f64(),
+    blocX: 0, blocY: 0, possede: PSG, coup: 0, coupJ: -1, coupX: 0, coupY: 0, coupZ: 0, coupV: 0, coupEffet: 0, coupVers: -1, coupA: 0,
+    recoit: -1, dernier: -1, tireur: -1, passeur: -1, cadre: 0, dansBut: 0, mains: 0, garde: 0, vol: 9, pense: 0, conduite: 0, alerte: f64(),
     ordreT: 0, ordreN: 0, ordreForce: 0, ordreP: new Float32Array(2 * TRAIT_MAX), prise: 1, depuisActif: 0,
-    prenante: -1, pret: 0, engage: PSG, sortant: 0, fete: -1,
+    prenante: -1, pret: 0, sortant: 0, fete: -1,
   };
 }
 
@@ -187,7 +187,7 @@ export function volLibre(m: Etat): void {
   const n = pres ? Math.min(12, 1 + Math.floor(v * PAS / 0.07)) : 1;
   for (let k = 0; k < n; k++) {
     const x0 = b.x, y0 = b.y, z0 = b.z, choc = avancer(b, PAS / n);
-    if (choc) { m.rebonds++; if (choc > 1.2) evenement(m, EV.rebond, -1, b.x, b.y); }
+    if (choc > 1.2) evenement(m, EV.rebond, -1, b.x, b.y);
     if (pres) cages(m, x0, y0, z0);
   }
   // la tribune monte derrière la pelouse : le ballon s'y amortit et redescend
@@ -198,7 +198,7 @@ export function volLibre(m: Etat): void {
 /** Le ballon est posé ailleurs : changement de plan, pas un déplacement (l'image ne l'interpole pas). */
 export function poserBalle(m: Etat, x: number, y: number): void {
   const b = m.balle; b.x = b.px = x; b.y = b.py = y; b.z = b.pz = BALLE_R; b.vx = b.vy = b.vz = b.effet = 0; b.porteur = -1;
-  m.dansBut = 0; m.mains = 0; m.coup = 0; m.recoit = m.vise = m.tireur = m.passeur = -1; m.rebonds = 0; m.prevuDans = 0;
+  m.dansBut = 0; m.mains = 0; m.coup = 0; m.recoit = m.vise = m.tireur = m.passeur = -1; m.prevuDans = 0;
 }
 /** Distance du joueur le plus proche du segment (a, b) dans le camp donné, gardien compris : la ligne de passe est-elle libre ? */
 export function ligneLibre(m: Etat, camp: number, ax: number, ay: number, bx: number, by: number): number {
