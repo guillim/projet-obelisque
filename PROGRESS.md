@@ -12277,7 +12277,7 @@ Fusionnée dans `main` le 31 décembre (PR 479, 5ff83dda8), après l'accord du p
 - **Commissures** de f1 nettes. **Reste** : un éclat un peu plus clair au cou de f2, vu à 0,6 m ; la coiffure n'est pas touchée.
 - **Fichiers** : 1 504 199 octets (+ 240), triangles et mémoire inchangés.
 - **Mini-mesure** (rendu logiciel, paquet chargé, A = `origin/main` à `7caa8692e`) : 6 paires, `t1231-six` + 2,9 %, `t83-marcheurs` + 3,0 %, `t1161-six` + 1,7 %, `t1161-dos` + 1,9 %. Trois vues au-dessus de 5 % à 6 paires (`t1161-pres` 8,4, `t83-groupe` 5,5, `visage` 5,4), refaites seules à 16 paires comme le veut la règle : + 0,5, + 4,3 et + 3,2 %. Limite + 5 %.
-- **À numéroter** (B1673, prévu, est pris par une autre branche) : lire la couleur du visage des passants dans l'atlas de leur corps, déjà reçu, au lieu d'une carte à part : environ 1,2 Mo de moins à charger et 0,85 Mo sur la carte graphique.
+- **B1716** : lire la couleur du visage des passants dans l'atlas de leur corps, déjà reçu, au lieu d'une carte à part : environ 1,2 Mo de moins à charger et 0,85 Mo sur la carte graphique.
 - **Non fait** : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, recompte des programmes et de leur texte.
 
 ## T1233 : cheveux en brins des huit passants proches (31 décembre)

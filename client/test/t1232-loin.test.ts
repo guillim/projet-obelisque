@@ -8,6 +8,7 @@ import { banc, type Banc } from './banc-pose';
 import { chargerPaquet } from './banc-tenue';
 import { teteDe } from './tete-commitee';
 import { FOULE, geometriesFoule, teinteLoin } from '../src/personnages/foule';
+import { ANNEAUX, formeSilhouette } from '../src/personnages/silhouettes';
 
 /** Écart moyen admis au contour des cheveux sculptés (cm) : 0,42 à 1,13 aujourd’hui, 1,20 à 3,70 avant pour h1, f1, h3 et f3 aux niveaux 1 et 2. */
 const SEUIL = 1.18;
@@ -41,6 +42,21 @@ describe('T1232 : la tête des corps de foule', () => {
           const l = H.map(porte).sort((x, y) => x - y), loin = l[Math.floor(l.length * 0.98)]; let m = -9; for (const q of tr) for (const p of q.t) m = Math.max(m, porte(p.toArray())); e.push(Math.abs(m - loin) * 100); }
         const moy = e.reduce((x, y) => x + y, 0) / e.length; dire(mo.nom, 'niveau', n, 'contour (cm) : moyenne', moy.toFixed(2), 'pire', Math.max(...e).toFixed(2));
         expect(moy, `${mo.nom}, niveau ${n} (cm)`).toBeLessThan(SEUIL); } });
+  });
+  it('vue de face, la silhouette garde les cheveux du corps de foule qu’elle relaie', () => {
+    // part des cheveux dans la tête vue de face (rayons vers le visage, tous les centimètres) ; la teinte d'une face de la silhouette
+    // passe d'un coin à l'autre, une part de cheveux aussi
+    const part = (tr: { t: THREE.Vector3[]; c: number[] }[]) => { const r = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(-1, 0, 0)), X = new THREE.Vector3(), B = new THREE.Vector3(); let n = 0, chev = 0;
+      const Y = tr.flatMap(q => q.t.map(p => p.y)), h = Math.max(...Y), b = Math.min(...Y);
+      for (let y = b + 0.005; y < h; y += 0.01) for (let z = -0.2; z <= 0.2; z += 0.01) { r.origin.set(3, y, z); let pres = 9, c = 0;
+        for (const q of tr) if (r.intersectTriangle(q.t[0], q.t[1], q.t[2], false, X)) { const d = 3 - X.x; if (d < pres) { pres = d; THREE.Triangle.getBarycoord(X, q.t[0], q.t[1], q.t[2], B); c = B.x * q.c[0] + B.y * q.c[1] + B.z * q.c[2]; } }
+        if (pres < 9) { n++; chev += c; } }
+      return chev / n; };
+    const pr = new Float32Array(ANNEAUX * 4); [[0, .1, .1, .1], [.8, .1, .1, .1], [.8, .1, .15, 0], [1.3, .1, .2, 0], [1.5, .06, .06, 0], [1.5, .09, .08, 0], [1.75, .09, .08, 0]].forEach((a, k) => pr.set(a, k * 4));
+    const f = formeSilhouette(pr), p = f.getAttribute('position'), cl = f.getAttribute('aClasse'), an = f.getAttribute('aAnneau'), ix = f.index!.array, S = [];
+    for (let j = 0; j < ix.length; j += 3) { const k = [ix[j], ix[j + 1], ix[j + 2]]; if (an.getX(k[0]) >= 5) S.push({ t: k.map(i => new THREE.Vector3().fromBufferAttribute(p, i)), c: k.map(i => 4 - cl.getX(i)) }); }
+    const sil = part(S), ecarts = FOULE.map((mo, s) => { const c = part(tete(geos[s][2]).map(q => ({ t: q.t, c: q.chev ? [1, 1, 1] : [0, 0, 0] }))); dire(mo.nom, 'cheveux vus de face', c.toFixed(2), 'silhouette', sil.toFixed(2)); return Math.abs(c - sil); });
+    expect(ecarts.reduce((a, b) => a + b, 0) / ecarts.length).toBeLessThan(0.15);
   });
   it('aucune tête trouée, des yeux au haut du front, tout autour', () => {
     FOULE.forEach((mo, s) => { const C = T.visages[visage(mo.nom)].centre;

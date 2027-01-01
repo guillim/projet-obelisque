@@ -139,15 +139,16 @@ export function formeSilhouette(pr: ArrayLike<number>): THREE.BufferGeometry {
   const pos: number[] = [], nrm: number[] = [], cls: number[] = [], jmb: number[] = [], ann: number[] = [], coin: number[] = [], idx: number[] = [];
   const sommet = (a: number, c: number[], n: number[], k: number, j: number) => { pos.push(...sommetSilhouette(pr, 0, a, c[0], c[1], j)); nrm.push(...n); cls.push(k); jmb.push(j); ann.push(a); coin.push(...c); return pos.length / 3 - 1; };
   // tronçon de l'anneau a à l'anneau b, sans fond ; kf : classe des sommets de devant, ka : des autres (le visage devant, les
-  // cheveux derrière) ; rend les sommets de l'anneau du haut
-  const troncon = (coins: number[][], a: number, b: number, kf: number, ka: number, j: number) => {
+  // cheveux derrière) ; kh : classe de devant sur l'anneau du haut (T1232 : le front passe de la peau aux cheveux, sinon une
+  // personne vue de face devient chauve au relais)
+  const troncon = (coins: number[][], a: number, b: number, kf: number, ka: number, j: number, kh = kf) => {
     const m = coins.length, bas: number[] = [], haut: number[] = [];
-    for (const [r, l] of [[a, bas], [b, haut]] as [number, number[]][]) for (const c of coins) { const q = Math.hypot(c[0], c[1]); l.push(sommet(r, c, [c[0] / q, 0, c[1] / q], c[0] > 0 ? kf : ka, j)); }
+    for (const [r, l, kd] of [[a, bas, kf], [b, haut, kh]] as [number, number[], number][]) for (const c of coins) { const q = Math.hypot(c[0], c[1]); l.push(sommet(r, c, [c[0] / q, 0, c[1] / q], c[0] > 0 ? kd : ka, j)); }
     for (let f = 0; f < m; f++) { const g = (f + 1) % m; idx.push(bas[f], bas[g], haut[g], bas[f], haut[g], haut[f]); }
   };
   for (const s of [-1, 1]) troncon(CARRE, 0, 1, K_BAS, K_BAS, s);
   troncon(HEXA, 2, 3, K_HAUT, K_HAUT, 0); troncon(HEXA, 3, 4, K_HAUT, K_HAUT, 0);
-  troncon(CARRE, 5, 6, K_PEAU, K_CHEV, 0);
+  troncon(CARRE, 5, 6, K_PEAU, K_CHEV, 0, K_CHEV);
   // dessus de la tête : ses propres sommets, tournés vers le ciel
   { const d = CARRE.map(c => sommet(6, c, [0, 1, 0], K_CHEV, 0)); idx.push(d[0], d[1], d[2], d[0], d[2], d[3]); }
   const g = new THREE.BufferGeometry(), f = (a: number[], n: number) => new THREE.BufferAttribute(new Float32Array(a), n);
