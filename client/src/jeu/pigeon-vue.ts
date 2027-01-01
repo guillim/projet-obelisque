@@ -22,7 +22,7 @@ import { posee } from './poses';
 import { cacherPassants } from './vie-zones';
 
 // ------------------------------------------------------------------ écran
-const STYLE = `body.pigeon .pedal:not(#pigeon-lacher),body.pigeon #emote,body.pigeon #tag{display:none!important}
+const STYLE = `body.pigeon #rotate{display:none!important}body.pigeon .pedal:not(#pigeon-lacher),body.pigeon #emote,body.pigeon #coins,body.pigeon #tag{display:none!important}
 #pigeon-ecran{display:none;position:fixed;inset:0;z-index:4;pointer-events:none;color:#fff;font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.75)}body.pigeon:not(.passage) #pigeon-ecran{display:block}
 #pigeon-haut{position:absolute;left:calc(14px + var(--sl));top:calc(10px + var(--st));text-align:left;font-variant-numeric:tabular-nums}
 #pigeon-haut b{display:block;font-size:34px;line-height:1}#pigeon-haut span{display:block;font-size:15px;margin-top:3px}#pigeon-haut em{display:inline-block;min-height:22px;font-style:normal;font-size:19px;color:#ffd34d;transform-origin:0 50%}
