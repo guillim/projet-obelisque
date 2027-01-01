@@ -12,6 +12,11 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 1er janv. : T1332, corrections de la relecture de T1318 et T1319 : un policier de la Butte arrêté en pleine poursuite finit son geste au lieu de rester figé (`marcher`, `shared/comportements/police.ts`) ; la caméra s'approche de nouveau 0,8 s après une foule traversée (`enGeste`) ; qui n'est plus coureur, en selle ou caché, oublie geste et élan (`HEURTS.coureur`, `client/src/jeu/calins.ts`). Non vu : images, iPhone.
+- 1er janv. : T1340, saleté des façades d'`amsterdam` (v23) et `pepiniere` (v21) ; `malesherbes` laissé propre (B1738). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
+- 1er janv. : T1312 (PR 509, fusion `ce3dab440`), saleté des façades de `havre` (v31) et `augustin` (v23), passages piétons d'`augustin` gardés (`style.passages_tenus`). Non vu : un vrai téléphone.
+- 1er janv. : T1331, corrections de la relecture du jeu du pigeon : aucun programme ne naît en pleine partie, corps prêtés sans tenue ni objet de la place, compteur jamais sous 0, image fixe à QUITTER, sortie de secours sur la place (`docs/domaines/jeu/pigeon.md`). Non vu : un vrai téléphone.
+- 1er janv. : T1317, T1318 et T1319 (PR 516), suite de la bousculade (T1316) : essais et documents manquants ; qui court (fuyard, poursuivant, ami, police de la Butte) est freiné et déséquilibré comme le joueur (`shared/comportements/bousculade-pnj.ts`) ; dans une foule, les bras écartent les gens tant qu'il y en a (`FRAYE`, `shared/bousculade.ts`). À vérifier : iPhone, temps d'image, rendu dans le public du concert ; relue après la fusion (T1332).
 - 1er janv. : T1323 (PR 515, premiers commits nommés T1315), le jeu du pigeon, rue de Maubeuge, première version : cabine contre un platane, branche, LÂCHER, parties de 60 s (`docs/domaines/jeu/pigeon.md`). Reste : avis du propriétaire, relecture après la fusion. Non vu : un vrai téléphone, sons à l'oreille, difficulté par une personne.
 - 1er janv. : T1292 (PR 500), Arc et carte, corrections de la relecture de la PR 492 : une seule reprise au bord par montée, clé du Grand Prix et patinage de vitesse dans les activités déduites. Rangée par T1323, pour la place. Non vu : un vrai téléphone.
 - 1er janv. : T1311 (PR 502, fusion `74d6987fc`), saleté des façades de `tronchet` (v38), `vignon` (v21) et `mathurins` (v12), pied compris (`style.pied_nu`). Non vu : un vrai téléphone.
@@ -2357,3 +2362,26 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | ID | Tâche | État | Agent | Notes |
 |---|---|---|---|---|
 | T1311 | Saleté des façades : `tronchet`, `vignon`, `mathurins` | review | builder-visual | v38, v21, v12. Reste : avis du propriétaire |
+
+## Tâches archivées : T1312 (1er janv., PR 509)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1312 | Saleté des façades : `havre`, `augustin` | review | builder-visual | v31, v23. 0 triangle, 0 appel sale contre propre. Reste : avis du propriétaire |
+
+## Points réglés par T1340 (1er janv.)
+
+- B1511 : `amsterdam` rebâti sans rien changer ne différait de sa v22 que par un triangle de `repli-volumes`, la vue de retour de `havre`, prise dans `havre` v31 et non plus v30. Tout le reste est identique.
+## Tâches archivées : T1318, T1319 (1er janv., PR 516)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1318 | Passants et policiers qui courent : freinés et déséquilibrés par les gens percutés, comme moi | review | builder-gameplay | `bousculade-pnj.ts`. Reste : images, iPhone |
+| T1319 | Foule : les bras écartent les gens tant qu'on les touche, pas seulement au début | review | builder-visual | `FRAYE`, `REAC_FRAYE`. Ni vitesse ni poussée changées. Reste : images en jeu, iPhone |
+
+## Tâches archivées : T1340 (1er janv.)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1340 | Saleté des façades : `amsterdam`, `pepiniere` | review | builder-visual | v23, v21. 0 appel, texture ou programme en plus. `malesherbes` laissé propre (B1738). Temps d'image non mesuré, décision du propriétaire (1er janv.) |
+| B1558 | (T1125) Silhouettes de loin dans `performance.md` : corrigé par T1133 | review |

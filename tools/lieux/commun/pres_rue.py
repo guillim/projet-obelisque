@@ -135,6 +135,14 @@ def regler(nom, **cles):
         _, j = json.JSONDecoder().raw_decode(t, u.end()); neuf = t[:u.end()] + json.dumps(r, ensure_ascii=False) + t[j:]
         if json.loads(neuf) == voulu: return fiches.ecrire(f, neuf)
     raise SystemExit('%s : `pres_coupe` introuvable dans sa fiche' % nom)
+def surplus(nom): f = fiches.fiches()[nom]; return mesures(nom)['octets'] - f['catalogue'].get('octetsMax', 2097152)
+def tenir(nom):
+    """T1312 : un lieu au-dessus de son plafond est refusé en entier par le jeu, et `t743` accuserait toutes ses boutiques. Ses tableaux sont alors mieux tassés (`annexe.serrer`, mêmes octets une fois ouvert) ; s'il dépasse encore, l'outil s'arrête sans rien écarter."""
+    if (n := surplus(nom)) <= 0: return
+    if not fiches.fiches()[nom]['paquet']['pres_coupe'].get('serre'):
+        import pres_paquets as PP
+        print('%s : %d octets au-dessus de son plafond, tableaux serrés (`pres_coupe.serre`)' % (nom, n)); regler(nom, serre=True); PP.construire(nom, paquets=False); fiches.generer(); n = surplus(nom)
+    if n > 0: raise SystemExit('%s : le lieu dépasse son plafond de %d octets avec ces boutiques : rien n\'est écarté' % (nom, n))
 def nommer(nom):
     """Une rue neuve : ses maillages de devantures dans `pres_coupe.entiers`, où la photo cherche la glace."""
     r = fiches.fiches()[nom]['paquet']['pres_coupe']; doc, _ = AN.lire(os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, fiches.fiches()[nom])))
@@ -162,7 +170,7 @@ def rue(nom, refusees):
     while True:
         PA.poser(nom); voulues = autos()
         if not voulues: raise SystemExit('%s : aucune boutique possible' % nom)
-        etape('%d boutiques à bâtir' % len(voulues)); depart.rendre(); nommer(nom); PA.batir(nom, livrees, voisins=False); etape('essais'); tamiser(nom, voulues - livrees, murs=False)
+        etape('%d boutiques à bâtir' % len(voulues)); depart.rendre(); nommer(nom); PA.batir(nom, livrees, voisins=False); tenir(nom); etape('essais'); tamiser(nom, voulues - livrees, murs=False)
         if autos() != voulues: etape('%d écartées : la rue est recoupée d\'où elle est partie' % len(voulues - autos())); continue
         etape('murs des voisins'); vues = {c: v for c, v in PA.releve(nom).items() if c in voulues - livrees}; loin = PA.intrus(nom, vues, loin=True); l = [p for p in fiches.fiches()[nom]['paquet']['pres'] if p.get('auto')]; reste = PA.intrus(nom, PA.degager(nom, l, sien=False))
         if set(reste) & livrees: raise SystemExit('un mur caché traverse encore : %s' % reste)

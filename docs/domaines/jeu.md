@@ -20,7 +20,7 @@ On foot the stick alone walks, runs or sprints; the player climbs barriers, boll
 | `jeu/textes.ts`, `langue.ts`, `vite-textes.ts`; any text the player reads | `docs/domaines/jeu/langues.md` |
 | `jeu/carte-resultat.ts`; the result card at the end of a mini-game | `docs/domaines/jeu/cartes-resultat.md` |
 | `jeu/carte*.ts`, `teleport*.ts`, `lieu-memoire.ts`, `attente-lieu.ts`; map, teleport, solo resume | `docs/domaines/jeu/carte.md` |
-| `shared/sprint.ts`, `contourne.ts`, `walker.ts`, `siege.ts`, `balloon.ts`, `jeu/sprint.ts`, `siege.ts`, `balloons.ts`; pace, basins, seats, heart balloons | `docs/domaines/jeu/a-pied.md` |
+| `shared/sprint.ts`, `contourne.ts`, `walker.ts`, `siege.ts`, `balloon.ts`, `bousculade.ts`, `jeu/sprint.ts`, `siege.ts`, `balloons.ts`, `bousculade.ts`; pace, bumping into people, basins, seats, heart balloons | `docs/domaines/jeu/a-pied.md` |
 | `shared/trottinette.ts`, `montures.ts`, `jeu/trottinette*.ts`, `montures-geo.ts`; anything ridden that is not a car | `docs/domaines/jeu/montures.md` |
 | `shared/pentes.ts`, `jeu/relief.ts`, `assiette.ts`; slopes, jumps, the pyramids | `docs/domaines/jeu/pentes.md` |
 | `shared/bosses.ts`; the mogul ski descent of the Butte | `docs/domaines/jeu/bosses.md` |

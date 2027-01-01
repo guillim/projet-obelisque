@@ -12593,6 +12593,19 @@ Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capu
 - B1722 : l'enseigne de `mistigri` porte le nom d'une vraie chaîne de coiffure, déjà avant la pose ; à renommer (`docs/lieux/enseignes.md`), ce qui rebâtit le lieu.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
+## T1312 : Rond-Point des Champs-Élysées (`rondpoint`), 5 intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py rondpoint --rue`, aucune retouche par boutique : 5 façades posées sur 20 (`candide`, `pharmacieest`, `audition`, `sakura`, `corolle`). 1 h 59 min de machine en cinq passes, dont quatre arrêtées par les défauts ci-dessous ; la dernière, sans erreur, 20 min 49 s. Elle repart des refus déjà notés dans `devantures.json`.
+
+- **Lieu v19 → v20** : 2 095 288 → 2 043 912 octets (plafond 2 097 152), 56 673 → 56 687 triangles, textures 21,245 Mio inchangées, photos de loin à 20,7 texels/m. 5 paquets, 135 176 octets, le plus lourd 31 908. Voisin recoupé : `champs` v15 → v16 (+100 octets). `elysees` : aucun fichier changé, ses 16 intérieurs restent.
+- **Laissées de côté, 15** (vitrine peinte intacte) : 8 retour du mur (`b1108` : `tablesquare`, `pharmacieouest`, `gucielli`, `corvelle`, `balustrade`, `ombeline`, `aurelle`, `sorel`), 2 clarté (`jacinthe`, `saphir` : 0,259 à toutes les garnitures, comme B1712), 2 garniture (`elegant`, `francmarche`), 2 mur (`glycines`, `tilleuls`), 1 cantine asiatique (`kiyomizu`).
+- **Défauts de l'outil corrigés** : (1) le lieu, déjà à 1 864 octets de son plafond, le passait une fois coupé, et `t743` accusait toutes les boutiques : `pres_coupe.serre`, sans perte, posé par l'outil au besoin ; (2) les photos pouvaient coûter plus de triangles qu'elles n'en ôtent (56 morceaux, +36) : elles cèdent alors comme pour les octets. Sans la clé `serre`, l'écriture est la même ; les autres lieux n'ont pas été rebâtis.
+- **Décor de `t743` complété** : `rondpoint` copie les arbres de la place, absents de la scène de l'essai, et tout le lieu était refusé. Les mêmes faux arbres que dans `zones-paquet.mjs` ; aucune assertion ni borne changée.
+- **Vu** (navigateur logiciel, les 5 boutiques, trois vues de rue, trois de ces poses comparées à la v19) : ni trou neuf, ni mur debout, ni vitrine superposée. `audition` vend des lunettes sous une enseigne d'audition (B1718).
+- B1743 : fentes claires au bout de deux devantures vertes sans enseigne, à gauche de `candide` et à droite de `sakura`, et bande claire sur la façade près de `candide` ; déjà là en v19.
+- B1744 : des haies cachent le bas des vitrines de `candide`, `corolle` et `sakura` vues de la chaussée ; déjà là en v19.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
 ## T1303 : avenue des Champs-Élysées, 16 intérieurs posés par l'outil (1er janvier)
 
 `pres_auto.py elysees --rue`, aucune retouche par boutique : 16 façades posées sur 43. Dernière passe 14 min 33 s ; environ 2 h 40 en tout avec les passes perdues à trouver les deux défauts ci-dessous (trois rues en même temps sur quatre cœurs).
@@ -12755,6 +12768,20 @@ Cabine de chantier en (764,36 ; 1704,47), lieu `maubeuge1`, contre le platane (7
 - **Après la fusion de main** : rejoué, et un rameau ôté, celui qui cachait le trottoir visé au bout de la branche, téléphone tenu debout (`pigeon-modele.test.ts` : 792 points devant la zone de visée avant, 0 après).
 - Non faits : vitest entier, `check`, `regression`, `multi`, mesure avec le paquet de personnes, iPhone.
 
+### T1331 : les défauts de la relecture (1er janvier)
+
+Les sept constats étaient justes. `test/pigeon-jeu.test.ts` charge le jeu entier sans navigateur et joue de la porte à la sortie ; ses 7 essais échouent sur le jeu d'avant.
+
+- **Programmes** (`renderer.info.programs`, navigateur logiciel). Avant, sans parapluie au départ : 133 après l'écran noir, 134 au premier parapluie (29,7 s de partie), 135 à 35,8 s. Après, deux manches entières, portrait et paysage : 133 du noir à la fin, parapluies compris. Le second programme d'avant n'a pas été identifié ; il ne naît plus.
+- **Corps prêtés** : places 18 à 29 au lieu de 0 à 11. Changer de places ne suffisait pas : `crepes.ts` aurait encore mis en main le téléphone ou la crêpe du promeneur ordinaire de ces places, d'où `objetsDe`.
+- **Compteur** : « 1 s », « 0 s », « -1 s » avant ; s'arrête à 0.
+- **QUITTER** : sur 42 images entre l'appui et le noir, une seule disposition de l'oiseau, des fientes, des taches et de l'œil.
+- **Entrée** : un pas sans verrou ni abri avant ; aucun maintenant, du seuil à la branche.
+- **Langues** : record et secondes en phrases entières (`pigeonRecord`, `pigeonTemps`), multiplicateur et points tenus par `bloc()`.
+- **Secours** : sur la place, (-96 ; 14), celui du Grand Prix.
+- **Page** : 5 328,62 → 5 329,21 ko (gzip 2 662,19 → 2 662,38).
+- Non faits : vitest entier, `check`, `regression`, `multi`, `perf`, temps d'image, iPhone.
+
 ## T1312 : la saleté des façades à `havre` et `augustin` (1er janvier)
 
 Résultat, chiffres et endroits à regarder : sections T1312 de `docs/lieux/havre.md` et `augustin.md`. Ici, ce qui a été appris.
@@ -12823,3 +12850,53 @@ Demande : « quand on tourne, les roues avant tournent aussi. J'ai pas l'impress
 - **Vu dans Chrome**, écran seul, mouvement réduit : 667 x 375, 390 x 844 et 320 x 568 pendant 29,5 s chacun (1 032 à 1 035 relevés), puis ouverture en portrait tournée en paysage, fil principal bloqué 4 s et rotation pendant le blocage (320 relevés) : jamais deux phrases, jamais une phrase hors de sa place. Dix langues, phrases, panne, réseau lent, temps restant et bouton à 320 x 568, 390 x 844, 568 x 250, 568 x 320 et 667 x 375 : rien de tranché ni hors de l'écran.
 - **Essais** : trois nouveaux dans `ecran-charge.test.mjs`. Rouges avec : fenêtre remise, `transform` remis, départ commun retiré, fondus qui se recouvrent, opacité de repos retirée ; tout le fichier est rouge sur l'ancienne page, qui n'a plus la même structure.
 - **Coût** : page 5 278 828 → 5 278 725 octets (-103) ; couches dessinées 16 → 27, surface des phrases cinq fois moindre. Temps par image non mesuré. **Pas vérifié** : iPhone, WebKit, tests de rendu, vitest entier.
+
+## T1340 : la saleté des façades à `amsterdam` et `pepiniere` (1er janvier)
+
+Résultat, chiffres et endroits à regarder : sections T1340 des fiches des deux lieux. Ici, ce qui a été appris. (Premiers commits nommés T1323, numéro pris entre-temps.)
+
+- **Voisin à l'atlas coupé** (`atlas_vide`, `augustin` seul) : ses murs relus (`AS.rendre`) visent 2 048 rangs ; une annexe qui porte son atlas coupé les fait lire un autre étage. Écart par point jusqu'à 27 fois, alors que la moyenne (0,96) semblait bonne : regarder la dispersion, pas la seule moyenne. `annexe._atlas_coupe` prend l'atlas d'ici si c'est le même dessin (écart moyen 2,6 sur 255), sinon `serrer` recoupe les murs. `mathurins-augustin` v3 en profitera à son rebâti.
+- **Voisin sali, lieu propre** : `voisin.facades` repeint l'atlas propre ; sans cela, `clichy` ne se bâtissait plus.
+- **`malesherbes`, laissé intact (v16)** : il lui fallait du code à lui. Son rebâti ôte 4 bornes, que seule une règle de pose nouvelle gardait ; ses premiers rangs de mur font 2,1 et 3,1 m, et `maisons.refends` ne lit la bande éclaboussée que pour 1,3 m ; ses photos de devantures changeaient de finesse sans `pres_coupe.octets_en_moins` 300. Le tout marchait : commit « T1323 : saleté des façades à amsterdam (v23), pepiniere (v21) et malesherbes (v17) » de la branche, à reprendre de là.
+- **`lieu.py <parent> --annexes`** monte aussi le numéro du paquet principal et le refait : paquet en ligne de `havre` remis à l'octet près, seule son annexe `havre-pepiniere` change.
+- **Essais adaptés** : `t1270-salete` (témoins propres : `etoile`, `poissonniere`), `lieu-raccord-avant` (`etoile`, `clichy`), `t664-raccord` (`clichy` et `amsterdam` : même masque, l'un sali), `t666-raccord` (la vue d'`amsterdam` dans `havre`, pas rebâti, lit ses pieds de mur 11,8 m plus haut dans l'atlas, là où le même dessin est propre).
+- **Vu en passant, déjà en ligne** : en haut de la rue d'Amsterdam, pendant le chargement de la rue du Havre, sa vue lointaine a des façades trouées (B1737).
+- **Boutiques proches** : un intérieur absent sur une première capture (« Grandoptimal ») n'était que pas encore chargé ; attendre 25 s et non 9.
+- **Un rebâti propre arrêté par le plafond des annexes** n'a pas ses photos de devantures : ses triangles (50 377 à `pepiniere`) ne se comparent pas ; au même stade, 49 515 propre comme sale.
+- Temps d'image non mesuré, décision du propriétaire (1er janv.).
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone, la nuit.
+## T1317 : bousculade (T1316), essais manquants et documents (1er janvier)
+
+- Aucun code du jeu changé. Sept cas ajoutés à `t1316.test.ts`, chacun rouge quand on retire sa garde, seul à rougir : `!hugWith.has` (`calins.ts`) ; `meBody.z` (`foule.ts`, ballon refusé, 22 pas libres au-dessus de 1 m) ; `!abri`, `stag`, `down` (`jeu/bousculade.ts`) ; `TREBUCHE_REPOS` à 0,96 (écarts mesurés 2,25 à 2,52 s) ; ligne `setShake`.
+- Gardes redondantes de `foule.ts`, retirées une à une sans rougir, donc sans essai : `mode === 'foot'` (au volant, `oublierBouscule` rend déjà `libre` faux), `meBody.sur <= 0` (debout sur quelque chose, `grimpe` est vrai et `courir` n'est pas libre), `meBody.fly.alt` (en vol, `!flying` ; sur un dessus, `grimpe`). Laissées en place.
+- `!abri` ne sert seul que pendant le banc de mesure guidé ; à la foire, au train et pendant un passage, une autre garde l'arrête avant.
+- Documents : genres 15 et 16 dans `reactions.md`, dont les sources et mesures passent dans `histoire/reactions.md` ; cas sans bousculade et boucle sur la foule corrigés dans `a-pied.md`.
+- Pas lancé : essais de rendu, vitest entier.
+
+## T1318 : les passants et les policiers qui courent sont freinés (1er janvier)
+
+- Même règle et mêmes réglages que T1316 (`shared/bousculade.ts`). Qui court et qui se touche sans se bousculer : `shared/comportements/bousculade-pnj.ts` ; le jeu s'y branche par `BRANCHE` (`calins.ts`). Seuls les coureurs cherchent leurs contacts (passants, joueurs ; figurants par `pushOut`). Rien sur le réseau.
+- Face à un passant immobile, allure gardée et reprise : trot 2,6 m/s 70 % et 0,30 s ; fuite 3,6 : 65 % et 0,65 s ; poursuite 5 : 51 % et 0,88 s ; ami 4,6 : 55 % et 0,80 s ; ami 6,4 : 37 % et 1,20 s ; police 7 : 31 % et 1,38 s. Traversée de 10 m de fuite parmi 24 figurants : 4,57 s contre 3,03 s. Groupe de 8 en fuite : aucun heurt entre eux.
+- Pas complet en node (36 passants, branchement final, 8 passages alternés, médiane des passages) : calme 656 µs avant, 682 après (+4 %, les passages se recouvrent : 635 à 691 avant, 629 à 706 après) ; grande fuite 627 avant, 660 après (+5 %).
+- Décidé : dans `t315.test.ts`, « peureux : tous fuient » demande `+ 3` m au lieu de `+ 4`. Les fuyards traversent un autre groupe de figurants et y sont freinés, ce que la règle demande (gains mesurés : +4,12 et +3,36 m). Essai toujours rouge si personne ne fuit.
+- Pas lancé : essais de rendu, vitest entier. Pas vérifié sur iPhone.
+
+
+## T1319 : se frayer un passage avec les bras, tant qu'il y a des gens (1er janvier)
+
+- Cause mesurée : dans la foule les chocs de T1316 repartent encore, mais les bras ne jouaient que 41 % du temps de contact au pas, 46 % en courant ou au sprint, avec des trous de 1,50, 1,07 et 1,42 s. Après : 99,7 %, 100 % et 100 %, plus long trou 0,03 s.
+- Sur le vrai squelette, part du temps de contact où une main levée (moins de 0,3 m sous l'épaule) a sa main ou son coude à plus de 0,15 m hors de l'épaule : 0 puis 72 % au pas, 4 puis 72 % en courant. Le reste, ce sont les chocs, prioritaires, aux bras plus bas.
+- Règle `FRAYE` de `shared/bousculade.ts` : `croiser` compte les gens dans les boucles de contact déjà là, élargies de 0,45 m, `pasFraye` en tire force, main et cap. Allure, chocs et durée de traversée identiques (641 pas des deux côtés). Un passant frôlé : 0,98 s, force 0,47. Sortie : bras baissés après 0,38 s. Fuyard parmi 24 passants : 91 % du temps ; au pas ou seul : 0.
+- Pose `REAC_FRAYE` de `reaction.ts`. Les bras se mêlent maintenant os par os, chacun dans le repère de celui qui le porte : mêlé dans le repère du monde, un avant-bras ramené devant le buste passait le demi-tour et la main sautait (plus de 25 m/s en une image). Cela vaut pour toutes les réactions ; `t1231-reaction.test.ts` passe sans changement. Main la plus rapide à 120 Hz : 5,5 m/s de plus que la marche.
+- Coût en node, 3 passages alternés, médianes : pas complet dans le public 962 µs avant, 977 après ; `stepCrowd` 30,7 et 31,5 ; pose d'un corps 25,6 et 35,2 pendant le geste (rien sans lui). Aucun objet créé, aucun appel de dessin.
+- Chaque essai de `t1319.test.ts` et `t1319-pose.test.ts` a rougi quand on a retiré ce qu'il surveille (20 retraits).
+- Limites : les mains visent un côté, pas une épaule précise, elles peuvent entrer un peu dans un corps collé ; les gens écartés n'ont pas de geste en réponse ; un autre joueur ne voit pas ce geste (protocole).
+- Pas lancé : essais de rendu, vitest entier. Pas vérifié sur iPhone.
+
+## T1332 : gestes de bousculade figés, caméra après la foule (1er janvier)
+
+- Relecture de T1318 et T1319. Police : `marcher` n'avançait `bo` qu'en mouvement ; un agent arrêté en pleine poursuite (autour d'un collègue qui me tient, ou là où il m'a perdu) gardait son geste. Il passe par `pasBouscule` à l'arrêt, comme `peds.ts`, une fois par pas. Poursuite libre inchangée.
+- Caméra : `enGeste` ne compte plus `REAC_FRAYE` ; les chocs comptent comme avant (0,8 s contre 3,5 s).
+- Vrai aussi en le lisant : qui `HEURTS.coureur` refusait (en selle, caché) gardait `bo` et son élan (`cvx`, que la foule lit). Oubliés là (`calins.ts`), sauf le corps prêté à la police.
+- Essais : quatre nouveaux (`t1318.test.ts`, `t1260-allure.test.ts`), rouges sans la correction. Aucun seuil existant changé.
+- Pas lancé : essais de rendu, vitest entier. Pas vérifié sur iPhone.

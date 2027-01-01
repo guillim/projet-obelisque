@@ -179,6 +179,8 @@ function tomber(p: Partie, f: Fiente, dt: number): void {
   if (f.z <= 0.01) { f.z = 0; p.combo = 0; noter(p, SOL, -1, f, 0, 0); }
 }
 
+/** Secondes entières qui restent ; 0, jamais moins, quand la dernière fiente finit sa chute après la fin. */
+export const restant = (p: Partie): number => Math.max(0, Math.ceil(DUREE - p.t - 1e-6));
 /** L'appui sur le bouton : faux si le ventre est vide, si un geste est en cours ou si la partie est finie. */
 export function appuyer(p: Partie): boolean {
   if (p.fini || p.geste >= 0 || p.ventre < 1 || p.t >= DUREE) return false;
