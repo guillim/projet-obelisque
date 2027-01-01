@@ -15,18 +15,23 @@ Asked by the owner on 1 January (T1315): a site cabin beside a tree; inside, one
 - **Built behind the black screen at the door, dropped on the way out:** branch, pigeon, leaves, drops, splats, umbrellas, and the DOM at the first entrance. Outside the game only the cabin exists. Common materials only (`vcSmooth`): no new program or texture.
 - **The step is led by the passage** (`jeu/passage.ts`), which holds the lock and the shelter: the game never leaves without it, so control always comes back. QUITTER works at any moment.
 - **Camera** (`OEIL`): behind and above the pigeon, pitched about 70° down, one setting for portrait and one for landscape, blended on the screen ratio. The game is the only one that stays playable in portrait (the « turn your phone » panel is hidden during it).
+- **Passers keep to the far levels** (`Pose.loin`): with the detailed bodies the view cost 15 to 32 % more than the street on foot; with the far ones it costs less, and they still cast a shadow. Never set `near` on them.
+- **Cost** (software rendering, landscape, 6 pairs a view, same street on foot as reference, limit +5 %): −16, −6 and −5 % at the start, the middle and the end of a round; 50 to 53 draw calls, 121,000 to 133,000 triangles. In the street: the cabin, 2 draw calls, 648 triangles. Page 5,278.8 → 5,318.7 kB (gzip 2,640.1 → 2,657.5).
+- **Difficulty** (24 seeded rounds, `pigeon.test.ts`): whoever presses when the head is plumb below scores 50 on average (0.6 head of 16 shots); with the right lead give or take 0.28 s, 1,844; with the right lead, 4,117 (11.2 heads). Keep the first under a tenth of the last.
 - **Hosted cabin:** a cabin outside the square carries its `hote` in `shared/passage.ts` (place, colour, emergency exit); drawing, solid, waiting and map read it. A new one is one more entry of `TOUTES_CABINES`.
 
 ## Limits
 
 - Solo, first version: no leaderboard, no traffic on the pavement from other players.
-- Coming back takes the same black screen as the other cabins.
+- Played by a script with real touches in a software browser, portrait and landscape; never by a person, never on an iPhone. Sounds not heard. Frame time not measured with the photo people pack.
+- In portrait the street before and after needs the phone in landscape, as everywhere else; only the game itself plays in portrait.
+- A passer on the lane next to the trunk walks over the tree grille, close to the bark.
 
 ## Files
 
-- `shared/pigeon.ts`: place, passers, drop, points, round, local record. Pure and seeded; names of the twelve bodies are not in it.
+- `pigeon.ts` (in `shared/`): place, passers, drop, points, round, local record. Pure and seeded.
 - `client/src/jeu/`: `pigeon-vue.ts` (screen, camera, step, drawing), `pigeon-etat.ts` (flag read by the crowds), `actions/pigeon.ts` (registration).
-- `client/src/pigeon-modele.ts`: bird, branch, leaves, drop, splat, umbrella. `client/src/audio-pigeon.ts`: coo, squeeze, splat, grumble, made in code.
+- `pigeon-modele.ts`: bird, branch, leaves, drop, splat, umbrella. `audio-pigeon.ts`: coo, squeeze, splat, grumble, made in code.
 
 ## Checks
 

@@ -141,7 +141,7 @@ const sort = (): number => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; ret
 /** La tête : où elle regarde, où elle va. */
 const regard = { lacet: 0, tangage: 0, versL: 0, versT: 0, quand: 0 };
 /** Les deux pattes : prises sur l'écorce, ou en train de faire un pas. */
-const pattes = [{ s: 0, de: 0, a: 0, k: 1 }, { s: 0, de: 0, a: 0, k: 1 }], ECART = 0.033, PAS_S = 0.065, TRAINE = 0.08;
+const pattes = [{ s: 0, de: 0, a: 0, k: 1 }, { s: 0, de: 0, a: 0, k: 1 }], ECART = 0.033, PAS_S = 0.065, TRAINE = 0.045;
 function oublier(): void {
   lu = 0; qui.fill(-1); for (const x of taches) x.age = 1e9; salie.fill(-1); relacher = false; roucoulera = 4 + 4 * sort(); queueV = queueA = corpsV = corpsA = 0;
   const s = p ? p.s : 2; for (let k = 0; k < 2; k++) { const f = pattes[k]; f.s = f.de = f.a = s + (k ? -ECART : ECART); f.k = 1; }
@@ -170,11 +170,11 @@ export function pasPigeon(dt: number): void {
     else if (c.quoi === SUR_TOILE) { const q = p.passants[c.qui]; tacher(c.s - q.s, c.d - q.d, 0, 0.12, c.qui); ecrase(0.6); }
     else { salie[c.qui] = 0; marquer(c.points, c.combo, c.s, c.d, c.z + 0.15); ecrase(c.quoi === SUR_TETE ? 1 : 0.7); if (c.quoi === SUR_TETE) rale(0.85 + 0.5 * ((p.passants[c.qui].look >> 3) % 8) / 8); }
   }
-  for (const x of taches) x.age += dt;
+  for (let j = 0; j < TACHES_N; j++) taches[j].age += dt;
   for (let i = 0; i < PASSANTS; i++) {
     const q = p.passants[i]; if (!q.la) { qui[i] = -1; salie[i] = -1; continue; }
     const neuf = qui[i] !== q.n, vs = (q.s - q.s0) / dt, vd = (q.d - q.d0) / dt;
-    if (salie[i] >= 0) salie[i] += dt; if (neuf) { salie[i] = -1; for (const x of taches) if (x.sur === i) x.age = 1e9; }
+    if (salie[i] >= 0) salie[i] += dt; if (neuf) { salie[i] = -1; for (let j = 0; j < TACHES_N; j++) if (taches[j].sur === i) taches[j].age = 1e9; }
     phase0[i] = phase[i]; cap0[i] = cap[i];
     // marche : vers où il va ; arrêté devant la façade il se tourne vers elle ; servi, il finit par faire face au pigeon
     let but = q.va > 0.3 && !neuf ? Math.atan2(A.y * vs + V.y * vd, A.x * vs + V.x * vd) : q.sens > 0 ? CAP_V : CAP_V + Math.PI;
@@ -226,7 +226,7 @@ function poserPassants(alpha: number): void {
     if (!q.la || qui[i] !== q.n) { people.hide(slot); o!.taches.setMatrixAt(tete, N.makeScale(0, 0, 0)); continue; }
     versRue(entre(q.s0, q.s, alpha), entre(q.d0, q.d, alpha), xy);
     const c = posee(slot), dc = Math.atan2(Math.sin(cap[i] - cap0[i]), Math.cos(cap[i] - cap0[i]));
-    c.x = xy.x; c.y = xy.y; c.h = cap0[i] + dc * alpha; c.phase = phase0[i] + (phase[i] - phase0[i]) * alpha; c.speed = q.va; c.near = true;
+    c.x = xy.x; c.y = xy.y; c.h = cap0[i] + dc * alpha; c.phase = phase0[i] + (phase[i] - phase0[i]) * alpha; c.speed = q.va; c.near = false; c.loin = true;
     const u = q.touche;
     if (u >= 0) {
       c.angry = true; c.reacW = 1; c.reacVers = CAP_V + Math.PI;
@@ -263,7 +263,7 @@ function poserOiseau(alpha: number): void {
   N.compose(P1.set(CROUPION.x, CROUPION.y, 0), Q.setFromEuler(E.set(0, tr * 6, -queueA + 0.02 * Math.sin(temps * 1.7))), S.set(1, 1, 1 + 0.35 * Math.max(0, queueA)));
   g.queue.setMatrixAt(0, M.multiplyMatrices(C0, N));
   for (let k = 0; k < 2; k++) { const f = pattes[k]; lieu(f.s, 0, BRANCHE_Z + dessus(f.s) + 0.022 * Math.sin(Math.PI * f.k) - 0.002, P0); g.pattes.setMatrixAt(k, M.compose(P0, Q.setFromEuler(E.set(0, CAP_V, 0)), S.set(1, 1 - 0.3 * plie, 1))); }
-  for (const m of [g.corps, g.tete, g.queue, g.pattes]) m.instanceMatrix.needsUpdate = true;
+  g.corps.instanceMatrix.needsUpdate = g.tete.instanceMatrix.needsUpdate = g.queue.instanceMatrix.needsUpdate = g.pattes.instanceMatrix.needsUpdate = true;
   lieu(s, -0.02, 0.02, P0); g.ombre.position.copy(P0); g.ombre.rotation.y = CAP_V; g.ombre.scale.set(0.24, 1, 0.17);
 }
 function poserFientes(alpha: number): void {

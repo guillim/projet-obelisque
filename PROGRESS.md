@@ -12724,3 +12724,15 @@ Foule debout, relais vers la silhouette (50 → 56 m, cinq personnes d'un groupe
 - **À l'image** (navigateur logiciel, six vues : deux de la rue, Pages Blanches avant et après l'échange, Suzane et la pharmacie de biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. Avant l'échange, la photo de la pièce est nettement floue ; une voiture garée cache le bas de Pages Blanches. Les 21 autres boutiques n'ont pas été regardées.
 - **B1718** : Sakata, Izumi Sushi, Raja's et Au Bon Couscous sont rangés sous le commerce `tables` et reçoivent la salle de bistrot, comme Yamato (T1302). Le commerce se corrige dans la fiche du lieu, pas dans l'outil ; à voir avec la PR des boutiques laissées de côté.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1315 : le jeu du pigeon, rue de Maubeuge (1er janvier)
+
+Cabine de chantier en (764,6 ; 1704,34), lieu `maubeuge1`, contre le platane (765,2 ; 1706,4). Règle, décisions, limites : `docs/domaines/jeu/pigeon.md`.
+
+- **Parties jouées** (navigateur logiciel, vrais contacts, 390 × 844 et 844 × 390) : aide, 60 s, fiche, REJOUER, QUITTER en pleine partie, carte « RUE DE MAUBEUGE », marche dans la rue. Un robot qui anticipe bien : 6 325 points et 11 têtes en portrait, 4 175 et 12 en paysage. Rotation et page cachée (simulée) en pleine partie : la partie continue, aucune erreur.
+- **Difficulté** sur 24 parties simulées : 50 points sans anticiper, 1 844 à ± 0,28 s, 4 117 en visant juste.
+- **Temps d'image**, même rue à pied pour référence, 6 paires par vue : d'abord + 19, + 32 et + 15 % (douze corps détaillés, `near`) ; corps tenus aux niveaux lointains, branche et taches allégées : − 16, − 6 et − 5 %. Vue : 50 à 53 appels, 121 000 à 133 000 triangles.
+- **Page** : 5 278,8 → 5 318,7 ko (gzip 2 640,1 → 2 657,5), contre le commit 8a005bf16.
+- **Défaut ancien corrigé en passant** : la seconde ligne des cartes de passage s'écrivait dans le dessin placé après elle (`lastElementChild`) ; le sous-titre restait vide et la silhouette de Paris était effacée, pour toutes les cabines. Le faux élément de `t761.test.ts` le cachait.
+- **Corrigé à l'image** : faces du modèle à l'envers, branche flottante (elle naît maintenant à la fourche), pigeon coupé en paysage, pattes en retard sur le corps.
+- Non faits : vitest entier, `check`, `regression`, `multi`, mesure avec le paquet de personnes, iPhone.

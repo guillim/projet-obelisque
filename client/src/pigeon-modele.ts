@@ -116,7 +116,7 @@ const RAMEAUX: readonly (readonly [number, number, number, number])[][] = [
   [[0.22, -0.66, 0, 0.032], [0.14, -0.7, -0.36, 0.02], [-0.05, -0.72, -0.7, 0.007]],
 ];
 /** Le coude : la branche naît à la fourche du platane, 2,3 m plus bas, et se couche avant la course du pigeon. */
-const COUDE = { x: 0.75, bas: -2.35, long: 2.35, rangs: 90 };
+const COUDE = { x: 0.75, bas: -2.35, long: 2.35, rangs: 40 };
 /** Axe de la branche à l'abscisse `s` le long du bois (négative dans le coude) : x, hauteur, et la direction du dessus (nx, ny). */
 const AXE = { x: 0, y: 0, nx: 0, ny: 1 };
 function axe(s: number): typeof AXE {
@@ -128,9 +128,9 @@ function axe(s: number): typeof AXE {
 }
 export function brancheGeo(): THREE.BufferGeometry {
   // les mailles sont serrées sur le dessus, que la caméra regarde, et lâches dans le coude
-  const K = new THREE.Color(), tour = (v: number): number => 2 * Math.PI * v - 0.62 * Math.sin(2 * Math.PI * v), N = 226 + COUDE.rangs, u0 = COUDE.rangs / N;
+  const K = new THREE.Color(), tour = (v: number): number => 2 * Math.PI * v - 0.62 * Math.sin(2 * Math.PI * v), N = 190 + COUDE.rangs, u0 = COUDE.rangs / N;
   const S = (u: number): number => u < u0 ? COUDE.x - COUDE.long * (1 - u / u0) : COUDE.x + (BOUT - COUDE.x) * (u - u0) / (1 - u0);
-  const t = [nappe(N, 36, (u, v, p) => { const s = S(u), a = tour(v), g = grosseur(Math.max(0.3, s)), r = Math.max(0.012, g) * (1 + 0.1 * (bruit(s * 9 + 40, Math.cos(a) * 2 + 5) - 0.5)) + 0.006 * ecorce(s + 4, a, K), q = axe(s); p.set(q.x + q.nx * Math.cos(a) * r, q.y + q.ny * Math.cos(a) * r, Math.sin(a) * r); },
+  const t = [nappe(N, 28, (u, v, p) => { const s = S(u), a = tour(v), g = grosseur(Math.max(0.3, s)), r = Math.max(0.012, g) * (1 + 0.1 * (bruit(s * 9 + 40, Math.cos(a) * 2 + 5) - 0.5)) + 0.006 * ecorce(s + 4, a, K), q = axe(s); p.set(q.x + q.nx * Math.cos(a) * r, q.y + q.ny * Math.cos(a) * r, Math.sin(a) * r); },
     (u, v, c) => { ecorce(S(u) + 4, tour(v), c); }, true, true)];
   for (const r of RAMEAUX) t.push(bois(r, 9, 1.1));
   return mergeGeometries(t)!;
@@ -160,8 +160,8 @@ export function feuillageGeo(r: () => number): THREE.BufferGeometry {
 export const goutteGeo = (): THREE.BufferGeometry => nappe(7, 9, (u, v, p) => { const a = u * Math.PI, b = v * 2 * Math.PI, r = Math.sin(a) * (1 + 0.22 * Math.cos(a)); p.set(r * Math.cos(b), -Math.cos(a) * (Math.cos(a) < 0 ? 1.9 : 1), r * Math.sin(b)); }, (u, _v, c) => { fondu(c, 0xffffff, 0xd9dcd6, u); }, true);
 /** La tache : un galet blanc au bord irrégulier, avec son grain gris ; rayon 1, posée à plat. */
 export const tacheGeo = (): THREE.BufferGeometry => {
-  const bord = (b: number) => 0.8 + 0.16 * Math.sin(3 * b + 1) + 0.13 * Math.sin(5 * b + 0.4) + 0.06 * Math.sin(9 * b), g = nappe(5, 22, (u, v, p) => { const b = v * 2 * Math.PI, r = u * bord(b); p.set(r * Math.cos(b), 0.3 * Math.sqrt(Math.max(0, 1 - u * u)) + 0.04 * Math.sin(b * 4) * u * (1 - u), r * Math.sin(b)); }, (u, v, c) => { fondu(c, 0xffffff, 0xe3e5dd, u); if (u < 0.5 && Math.sin(v * 12.5 + 1) > 0.2) c.lerp(A2.setHex(0x8d9183), 0.5 * (1 - u)); }, true, true);
-  return mergeGeometries([g, bille(0.16, 0.95, 0.03, 0.42, 1, 0.5, 1, 0xf4f5f0, 6), bille(0.11, -0.62, 0.03, -0.88, 1, 0.5, 1, 0xf4f5f0, 6), bille(0.09, -0.98, 0.03, 0.3, 1, 0.5, 1, 0xf4f5f0, 6)])!;
+  const bord = (b: number) => 0.8 + 0.16 * Math.sin(3 * b + 1) + 0.13 * Math.sin(5 * b + 0.4) + 0.06 * Math.sin(9 * b), g = nappe(3, 15, (u, v, p) => { const b = v * 2 * Math.PI, r = u * bord(b); p.set(r * Math.cos(b), 0.3 * Math.sqrt(Math.max(0, 1 - u * u)) + 0.04 * Math.sin(b * 4) * u * (1 - u), r * Math.sin(b)); }, (u, v, c) => { fondu(c, 0xffffff, 0xe3e5dd, u); if (u < 0.5 && Math.sin(v * 12.5 + 1) > 0.2) c.lerp(A2.setHex(0x8d9183), 0.5 * (1 - u)); }, true, true);
+  return mergeGeometries([g, bille(0.16, 0.95, 0.03, 0.42, 1, 0.5, 1, 0xf4f5f0, 4), bille(0.11, -0.62, 0.03, -0.88, 1, 0.5, 1, 0xf4f5f0, 4), bille(0.09, -0.98, 0.03, 0.3, 1, 0.5, 1, 0xf4f5f0, 4)])!;
 };
 /** Parapluie ouvert : huit pans, baleines, manche ; pointe de la toile à l'origine, rayon 1 pour la toile, manche de `m` m vers le bas. */
 export function parapluieGeo(rayon: number, m: number): THREE.BufferGeometry {

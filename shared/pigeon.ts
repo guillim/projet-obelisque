@@ -97,7 +97,7 @@ export const cadence = (t: number): number => 2.5 - 1.35 * Math.min(1, t / 45);
 /** Un nouveau passant, déjà `avance` mètres sur son chemin ; rien si la rue est pleine. */
 function entrer(p: Partie, avance = 0): void {
   let q: Passant | null = null;
-  for (const c of p.passants) if (!c.la) { q = c; break; }
+  for (let j = 0; j < p.passants.length; j++) { const c = p.passants[j]; if (!c.la) { q = c; break; } }
   // les tirages se font même rue pleine : la suite de la partie n'en dépend pas
   const a = tirer(p), b = tirer(p), c = tirer(p), e = tirer(p), f = tirer(p), g = tirer(p), h = tirer(p);
   if (!q) return;
@@ -113,7 +113,7 @@ function entrer(p: Partie, avance = 0): void {
   let mieux = 0, pire = Infinity;
   for (let k = 0; k < LIGNES.length; k++) {
     const i = (Math.floor(g * LIGNES.length) + k) % LIGNES.length; let n = 0;
-    for (const o of p.passants) if (o !== q && o.la && Math.abs(o.ligne - LIGNES[i]) < 0.5) n += o.sens === q.sens && Math.abs(o.v - q.v) < 0.5 ? (Math.abs(o.d - q.d) < 2 ? 3 : 0.4) : 1;
+    for (let j = 0; j < p.passants.length; j++) { const o = p.passants[j]; if (o !== q && o.la && Math.abs(o.ligne - LIGNES[i]) < 0.5) n += o.sens === q.sens && Math.abs(o.v - q.v) < 0.5 ? (Math.abs(o.d - q.d) < 2 ? 3 : 0.4) : 1; }
     if (n < pire - 1e-9) { pire = n; mieux = i; }
   }
   q.ligne = q.s = q.s0 = LIGNES[mieux];
@@ -132,7 +132,7 @@ function marcher(p: Partie, q: Passant, dt: number): void {
   }
   // il ne traverse personne : quelqu'un de plus lent ou d'en face, sur sa ligne, se contourne du côté libre
   let cible = q.ligne;
-  if (but > 0) for (const o of p.passants) {
+  if (but > 0) for (let j = 0; j < p.passants.length; j++) { const o = p.passants[j];
     if (o === q || !o.la) continue;
     const devant = (o.d - q.d) * q.sens; if (devant < -0.45 || devant > 2.4) continue;
     if (o.sens === q.sens && o.va >= q.va - 0.05 && devant > 0.6) continue;
@@ -193,7 +193,7 @@ export function avancer(p: Partie, dt: number, cote: number): void {
     p.geste += dt; p.vs = 0;
     if (!p.lache && p.geste >= ACCROUPI) {
       p.lache = true;
-      for (const f of p.fientes) if (!f.la) { f.la = true; f.s = p.s; f.d = 0; f.z = f.z0 = LACHER_Z; f.vz = 0; break; }
+      for (let j = 0; j < p.fientes.length; j++) { const f = p.fientes[j]; if (!f.la) { f.la = true; f.s = p.s; f.d = 0; f.z = f.z0 = LACHER_Z; f.vz = 0; break; } }
     }
     if (p.geste >= ACCROUPI + RELEVE) p.geste = -1;
   } else {
@@ -201,9 +201,9 @@ export function avancer(p: Partie, dt: number, cote: number): void {
     p.vs += Math.max(-NERF * dt, Math.min(NERF * dt, but - p.vs)); p.s += p.vs * dt;
     if (p.s < BUTEE[0]) { p.s = BUTEE[0]; p.vs = 0; } else if (p.s > BUTEE[1]) { p.s = BUTEE[1]; p.vs = 0; }
   }
-  for (const q of p.passants) if (q.la) marcher(p, q, dt);
+  for (let j = 0; j < p.passants.length; j++) { const q = p.passants[j]; if (q.la) marcher(p, q, dt); }
   let enLair = p.geste >= 0 && !p.lache;
-  for (const f of p.fientes) if (f.la) { tomber(p, f, dt); enLair ||= f.la; }
+  for (let j = 0; j < p.fientes.length; j++) { const f = p.fientes[j]; if (f.la) { tomber(p, f, dt); enLair ||= f.la; } }
   p.prochain -= dt; if (p.prochain <= 0) { entrer(p); p.prochain += cadence(p.t); }
   if (p.t >= DUREE && !enLair) { p.t = DUREE; p.fini = true; }
 }
@@ -211,7 +211,7 @@ export function avancer(p: Partie, dt: number, cote: number): void {
 /** La rue continue pendant l'aide et la carte de fin : les passants vont leur chemin, le chronomètre et le pigeon ne bougent pas. */
 export function flaner(p: Partie, dt: number): void {
   p.s0 = p.s; p.vs = 0;
-  for (const q of p.passants) if (q.la) marcher(p, q, dt);
+  for (let j = 0; j < p.passants.length; j++) { const q = p.passants[j]; if (q.la) marcher(p, q, dt); }
   p.prochain -= dt; if (p.prochain <= 0) { entrer(p); p.prochain += cadence(p.t); }
 }
 
