@@ -42,7 +42,9 @@ const VUES = {
   // T1070 : mobilier commun : kiosque et platane, bouche de métro, rang de potelets et d'arbres
   haussmann: { kiosque: [-54.3, 998.6, 194], metro: [50.5, 1042.4, 194], potelets: [10, 1032.2, 14],
     // T1270 : les façades remplissent l'image (angle au soleil, front sud longé, grands magasins)
-    'facades-coin': [72.9, 1046.0, -9.8], 'facades-trottoir': [132.9, 1045.2, 200.2], 'facades-magasins': [131.5, 1050.5, 42.2] },
+    'facades-coin': [72.9, 1046.0, -9.8], 'facades-trottoir': [132.9, 1045.2, 200.2], 'facades-magasins': [131.5, 1050.5, 42.2],
+    // T1372b : le décor des vitres y change 15 % de l'image, le plus des vues essayées
+    'vitres-angle': [95, 1050, -140] },
   // T1270 : l'immeuble de la porte vu du trottoir d'en face, l'angle au soleil, le trottoir nord longé
   opera: { 'facades-porte': [211.4, 1064.6, 104.2], 'facades-soleil': [430, 1090, 14], 'facades-trottoir': [186.2, 1078.8, 22.6], 'magasins-face': [372, 1125, 100], 'magasins-longs': [350, 1119, 40] },
   // T1170 : `bornes` et `lisse`, là où les bornes à lisse et les lanternes sur pied remplissent l'image
