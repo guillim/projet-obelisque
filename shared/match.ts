@@ -1,32 +1,60 @@
-// T1400 : bouchon de la partie A (T1396), qui remplace ce fichier entier : mêmes cinq exports, mêmes signatures (contrat : match-types.ts).
-// Ici vingt-deux joueurs immobiles à leur place et un ballon qui va et vient, pour que la mise en scène ait de quoi s'essayer.
-import { EV_MAX, EV_N, N_CORPS, N_J, ORDRE, PAS, PHASE, campDe, type Manche, type Match, type Trait } from './match-types';
+// T1396 : le match PSG - Arsenal, simulation pure. Un pas : volontés, corps, ballon, règle. Même graine et mêmes ordres : même match au bit près.
+// Contrat : match-types.ts. Ballon : match-balle.ts ; lecture des traits : match-trait.ts ; joueurs : match-ia.ts ; règle : match-regles.ts.
+import { hypot } from './maths';
+import { creerEtat } from './match-balle';
+import { bouger, penser } from './match-ia';
+import { arbitrer, engager, preparerEntree, scene } from './match-regles';
+import { garder, jouerLu, lireTrait, tacler } from './match-trait';
+import { ARSENAL, ORDRE, PHASE, PSG, campDe } from './match-types';
+import type { Etat } from './match-balle';
+import type { Manche, Match, Trait } from './match-types';
 
-/** Places de base d'un camp qui attaque vers +x, gardien d'abord. */
-const PLACES: readonly (readonly [number, number])[] = [[-50, 0], [-32, -22], [-36, -8], [-36, 8], [-32, 22], [-18, -12], [-22, 0], [-18, 12], [-4, -20], [-2, 0], [-4, 20]];
-const ALLER = 30, ROULE = 6;
+export { EFFECTIF } from './match-effectif';
+export type { Joueur } from './match-effectif';
 
-export function creerMatch(graine: number, _niveau = 0.5): Match {
-  const f = () => new Float32Array(N_CORPS), m: Match = {
-    x: f(), y: f(), h: f(), v: f(), px: f(), py: f(), ph: f(), geste: new Uint8Array(N_CORPS), gesteT: f(), gesteD: f(), gesteK: f(),
-    balle: { x: 0, y: 0, z: 0, vx: graine % 2 ? -ROULE : ROULE, vy: 0, vz: 0, px: 0, py: 0, pz: 0, effet: 0, porteur: -1 },
-    actif: 9, vise: -1, phase: PHASE.jeu, phaseT: 0, periode: 1, t: 0, minute: 0, score: [0, 0], remise: { x: 0, y: 0, camp: 0 },
-    tirs: [0, 0], cadres: [0, 0], passes: [0, 0], reussies: [0, 0], possession: [0, 0],
-    buts: new Int8Array(32), butsMin: new Uint8Array(32), butsCamp: new Uint8Array(32), nButs: 0, ev: new Float32Array(EV_MAX * EV_N), nEv: 0,
-  };
-  for (let i = 0; i < N_J; i++) { const c = campDe(i), s = c ? -1 : 1, [x, y] = PLACES[i - 11 * c]; m.x[i] = m.px[i] = s * x; m.y[i] = m.py[i] = s * y; m.h[i] = m.ph[i] = c ? Math.PI : 0; }
-  m.y[N_J] = m.py[N_J] = 12;
-  return m;
+/** Un match prêt à entrer sur la pelouse. Seule fonction qui alloue. `niveau` : force d'Arsenal, 0 à 1. */
+export function creerMatch(graine: number, niveau = 0.5): Match {
+  // courbe de difficulté : 0,5 donne à un joueur moyen environ une victoire sur deux ; 0 et 1 gardent leurs bornes
+  const n = Math.min(1, Math.max(0, niveau)), m = creerEtat(graine >>> 0, n * (0.2 + 0.8 * n)); preparerEntree(m); return m;
 }
-export function pasMatch(m: Match, _j: Manche): void {
-  const b = m.balle; m.nEv = 0; m.phaseT += PAS; m.t += PAS;
-  b.px = b.x; b.py = b.y; b.pz = b.z; b.x += b.vx * PAS;
-  if (Math.abs(b.x) > ALLER) b.vx = b.x > 0 ? -ROULE : ROULE;
+/** Un pas de PAS secondes. Aucune allocation. */
+export function pasMatch(match: Match, j: Manche): void {
+  const m = match as Etat, b = m.balle;
+  m.px.set(m.x); m.py.set(m.y); m.ph.set(m.h); b.px = b.x; b.py = b.y; b.pz = b.z; m.nEv = 0; m.pas++;
+  if (m.phase === PHASE.entree || m.phase === PHASE.but || m.phase === PHASE.miTemps || m.phase === PHASE.fin) scene(m); else penser(m, j);
+  bouger(m); arbitrer(m);
 }
-export function jouerTrait(_m: Match, _t: Trait): number { return ORDRE.rien; }
-export function passerEntree(m: Match): void { m.phase = PHASE.jeu; m.phaseT = 0; }
-export function empreinte(m: Match): number {
-  let h = 2166136261; const mele = (v: number) => { h = Math.imul(h ^ Math.round(v * 1000), 16777619) >>> 0; };
-  for (let i = 0; i < N_CORPS; i++) { mele(m.x[i]); mele(m.y[i]); mele(m.h[i]); }
-  mele(m.balle.x); mele(m.balle.y); mele(m.balle.z); mele(m.t); return h;
+/** Joue un trait du doigt, entre deux pas. Rend ce qui en a été compris (ORDRE). */
+export function jouerTrait(match: Match, t: Trait): number {
+  const m = match as Etat, b = m.balle, i = m.actif, n = Math.min(t.n, t.p.length >> 1);
+  if (m.phase === PHASE.engagement || m.phase === PHASE.touche || m.phase === PHASE.corner || m.phase === PHASE.renvoi) {
+    if (m.remise.camp !== PSG || m.coup || !lireTrait(m, m.prenante, b.x, b.y, t.p, n, t.force)) return ORDRE.rien;
+    garder(m, t); m.ordreT = 0; return ORDRE.remise;
+  }
+  if (m.phase !== PHASE.jeu) return ORDRE.rien;
+  const p = b.porteur, defense = p >= 0 ? campDe(p) === ARSENAL : m.recoit >= 0 ? campDe(m.recoit) === ARSENAL : m.possede === ARSENAL;
+  if (defense) {
+    const ex = t.p[2 * n - 2], ey = t.p[2 * n - 1], d = hypot(ex, ey);
+    if (n < 2 || !(d > 0.5) || m.geste[i] || m.mains) return ORDRE.rien;
+    tacler(m, i, ex / d, ey / d); return ORDRE.tacle;
+  }
+  const ordre = lireTrait(m, i, p === i ? b.x : m.x[i], p === i ? b.y : m.y[i], t.p, n, t.force);
+  if (!ordre) return ordre;
+  if (p === i) { jouerLu(m, i); m.ordreT = 0; } else garder(m, t);
+  return ordre;
+}
+/** Un toucher passe l'entrée des équipes, ou la mi-temps. */
+export function passerEntree(match: Match): void {
+  const m = match as Etat;
+  if (m.phase === PHASE.entree) engager(m, PSG);
+  else if (m.phase === PHASE.miTemps) { m.periode = 2; m.t = 0; engager(m, ARSENAL); }
+}
+/** Empreinte de tout ce qui fait la suite du match, 32 bits. */
+export function empreinte(match: Match): number {
+  const m = match as Etat, b = m.balle; let h = 0x811c9dc5;
+  const mots = (u: Uint32Array) => { for (let k = 0; k < u.length; k++) h = Math.imul(h ^ u[k], 0x01000193); };
+  for (const a of [m.x, m.y, m.h, m.gesteT, m.vx, m.vy, m.alea]) mots(new Uint32Array(a.buffer));
+  mots(new Uint32Array(Uint8Array.from(m.geste)));
+  mots(new Uint32Array(new Float64Array([b.x, b.y, b.z, b.vx, b.vy, b.vz, b.effet, b.porteur, m.phase, m.phaseT, m.t, m.score[0], m.score[1], m.actif, m.vise, m.recoit]).buffer));
+  return h >>> 0;
 }
