@@ -9,7 +9,7 @@ from scipy.spatial import cKDTree
 from PIL import Image
 TON={
  'a':dict(cible=(.128,.066,.043),melange=((0,1.),),detail=0.,poil=(.012,.009,.008),sang=(1.06,.86,.85),sombre=(.55,.47,.44),cerne=.34,rousseur=12,grains=9,pores=1.,ride=.8,levre=((.100,.040,.030),(.158,.070,.056)),graine=5,tempe=.0),
- 'b':dict(cible=(.335,.182,.120),melange=((1,.45),(2,.55)),detail=.75,poil=(.060,.038,.025),sang=(1.06,.58,.58),sombre=(.72,.66,.62),cerne=.30,rousseur=260,grains=16,pores=1.,ride=1.,levre=((.40,.170,.140),(.45,.20,.17)),graine=9,tempe=.0)}
+ 'b':dict(cible=(.335,.182,.120),melange=((1,.45),(2,.55)),detail=.75,poil=(.036,.023,.016),sang=(1.06,.58,.58),sombre=(.72,.66,.62),cerne=.30,rousseur=260,grains=16,pores=1.,ride=1.,levre=((.30,.125,.098),(.335,.142,.114)),graine=9,tempe=.0)}
 up=lambda a,S:cv2.resize(a.astype(np.float32),(S,S),interpolation=cv2.INTER_CUBIC)
 fl=lambda a,s:cv2.GaussianBlur(a.astype(np.float32),(0,0),s,borderType=cv2.BORDER_REPLICATE)
 @nb.njit(cache=True)
@@ -101,7 +101,7 @@ if __name__=='__main__':
         c=sum(PX[f'p{i}m{m}'].astype(np.float32)*a for i,a in K['melange'])*GAIN
         if K['detail']:
             d=np.log(PX[f'p0m{m}'].mean(-1)+.004);d=d-fl(d,9 if m==0 else 4);c=c*np.exp(np.clip(d,-.5,.5)*K['detail']*.6)[...,None]
-        H0=cheveux(Pl,None,nom).astype(np.float32);B0=(up(barbe(nom,F),S) if m==0 else np.zeros((S,S),np.float32));B0=np.clip(B0,0,1)
+        H0=(cheveux(Pl,None,nom)*(1-np.clip(oreille(Pl,F)*6,0,1))).astype(np.float32);B0=(up(barbe(nom,F),S) if m==0 else np.zeros((S,S),np.float32));B0=np.clip(B0,0,1)
         C=np.stack([up(c[...,i],S) for i in range(3)],-1);C=np.maximum(C,.002)
         med=np.median(C[v&(np.abs(Pl[...,0])<6)&(Pl[...,1]<2)&(Pl[...,1]>-4)&(Pl[...,2]>4)],0) if m==0 else Z['med'];Z['med']=med;print('teinte médiane',np.round(med,3))
         # cuir chevelu, oreilles et derrière de la tête : la photo n'y est pas bonne, on repart de la teinte médiane et de son grain
@@ -159,10 +159,10 @@ if __name__=='__main__':
         if nom=='a': rac(H0,(aire*H0).sum()*260,.045,.0042,.95,lambda u,v_:r.uniform(0,6.28,len(u)));rac(B0,(aire*B0).sum()*190,.06,.0042,.9,bas_)
         else: rac(H0,(aire*H0).sum()*190,.16,.0040,.85,(lambda u,v_:np.where(v_<20,-np.pi/2+.3,np.pi/2)) if m==0 else (lambda u,v_:np.full(len(u),np.pi/2)));rac(B0,(aire*B0).sum()*95,.045,.0042,.85,bas_)
         if m==0:
-            so=up(sourcil(nom),S);rac(so,(aire*so).sum()*130,.20,.0038,.55,lambda u,v_:np.where(u<50,np.pi,0)+np.where(u<50,1,-1)*.35)
+            so=up(sourcil(nom),S);C=C*(1-np.clip(fl(so,7*k),0,1)[...,None]*np.array([.58,.56,.52],np.float32)*(1. if nom=='a' else .62));rac(so,(aire*so).sum()*130,.20,.0038,.55,lambda u,v_:np.where(u<50,np.pi,0)+np.where(u<50,1,-1)*.35)
             # duvet de la lèvre, du front : trois fois rien
         ombre=fl(poil,5*k)
-        sousc=(.62*sm(-1.5,6.5,Pl[...,1])+.06) if nom=='a' else .30;C=C*(1-np.clip(fl(H0,(26 if nom=='a' else 16)*k)*sousc+B0*(.30 if nom=='a' else .26),0,1)[...,None]*np.array([1.,.94,.86] if nom=='a' else [1.,.90,.74],np.float32));C=C*(1-poil[...,None])+np.array(K['poil'],np.float32)*poil[...,None]
+        sousc=(.76*sm(-2.5,5.,Pl[...,1])+.06) if nom=='a' else .84*sm(-4.,-1.,Pl[...,1])*(1-np.clip(fl(oreille(Pl,F).astype(np.float32),6*k)*5,0,1));C=C*(1-np.clip(fl(H0,(26 if nom=='a' else 16)*k)*sousc+B0*(.30 if nom=='a' else .26),0,1)[...,None]*np.array([1.,.94,.86] if nom=='a' else [1.,1.,1.],np.float32));C=C*(1-poil[...,None])+np.array(K['poil'],np.float32)*poil[...,None]
         ta=np.zeros((S,S),np.float32);face_=aire*(1-np.clip(H0+B0+(lv if m==0 else 0),0,1));nr=K['rousseur'] if m==0 else K['rousseur']//5
         x,y=semis(r,nr,face_*(up(tache(38,38,12,7)+tache(50,36,8,8)+.3,S) if m==0 else 1),I);ix,iy=x.astype(int),y.astype(int);trous(ta,x,y,(r.uniform(.022,.060,nr)*ech[iy,ix]).astype(np.float32),r.uniform(.08,.30,nr).astype(np.float32),1)
         ng=K['grains'] if m==0 else 4;x,y=semis(r,ng,face_,I);ix,iy=x.astype(int),y.astype(int);rg=r.uniform(.028,.085,ng);gb=np.zeros((S,S),np.float32);trous(gb,x,y,(rg*ech[iy,ix]).astype(np.float32),np.full(ng,1.5,np.float32),1);gb=np.clip(gb,0,1)*.72;h+=gb*.010

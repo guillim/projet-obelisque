@@ -79,7 +79,7 @@ void main(){int i=int(vC.x+.5);float R=uGlobe[i].w,h=sqrt(R*R-.36),cz=h-.529,r=l
 export const LARME = {s: /* glsl */ `
 in vec3 position,normal;uniform mat4 projectionMatrix,viewMatrix;out vec3 vP,vN;void main(){vP=position;vN=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position+normal*.006,1.);}`, f: TRONC + /* glsl */ `
 in vec3 vP,vN;out vec4 oC;void main(){vec3 n=normalize(vN),V=normalize(uCam-vP),H=normalize(uSol+V);n=dot(n,V)<0.?-n:n;float nv=clamp(dot(n,V),.05,1.),s=ombre(vP+n*.04,.05,.0015,6);float f=.03+.97*pow(1.-nv,5.);
- vec3 o=uSolC*s*min(ggx(clamp(dot(n,H),0.,1.),.11)*.05,3.)+reflet(reflect(-V,n),.12)*f*1.3;oC=vec4(max(ton(o)-ton(vec3(0.)),0.)*.8,1.);}`};
+ vec3 o=uSolC*s*min(ggx(clamp(dot(n,H),0.,1.),.11)*.05,3.)+reflet(reflect(-V,n),.12)*f*1.3;oC=vec4(max(ton(o)-ton(vec3(0.)),0.)*.38,1.);}`};
 // Brins : un ruban face à la caméra par poil ; la courbe (quatre points, frisure) est tracée par la carte graphique.
 const COURBE = /* glsl */ `
 in vec2 position;in vec3 p0,p1,p2,p3,nr;in vec4 g;in vec2 h;
@@ -100,8 +100,8 @@ void main(){float e=fract(vD.z*57.31);
 export const TISSU = {s: TETE_S, f: TRONC + /* glsl */ `
 in vec3 vP,vN,vT,vL,vC;in vec2 vU;out vec4 oC;uniform sampler2D uMaille;uniform vec3 uFond,uCol;
 void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);if(!gl_FrontFacing)N=-N;vec3 T=normalize(vT-N*dot(vT,N)),B=cross(N,T),L=uSol;
- float col=step(.5,vC.y),co=vU.x*28.6;vec4 m=texture(uMaille,vU/1.2);vec2 g=(m.xy*2.-1.)*1.1;if(col>.5){float fi=1.-smoothstep(.5,1.6,fwidth(co));g=vec2(-sin(co)*.55*fi,0.);m.z=mix(.65,.5+.5*cos(co),fi);}vec3 n=normalize(N+T*g.x+B*g.y);
- vec3 c=mix(uFond,uCol,col)*(.72+.38*m.z);float s=ombre(vP+N*.06,.10,.002,10),nl=dot(n,L),ao=vC.x,nv=clamp(dot(n,V),.03,1.);
+ float col=step(.5,vC.y),co=vU.x*28.6;vec4 m=texture(uMaille,vU/1.2);vec2 fw=fwidth(vU)*8.;float net=1.-smoothstep(.12,.42,max(fw.x,fw.y));m=mix(vec4(.5,.5,.55,1.),m,net);vec2 g=(m.xy*2.-1.)*.8;if(col>.5){float fi=1.-smoothstep(.5,1.6,fwidth(co));g=vec2(-sin(co)*.55*fi,0.);m.z=mix(.65,.5+.5*cos(co),fi);}vec3 n=normalize(N+T*g.x+B*g.y);
+ vec3 c=mix(uFond,uCol,col)*(.80+.28*m.z);float s=ombre(vP+N*.06,.10,.002,10),nl=dot(n,L),ao=vC.x,nv=clamp(dot(n,V),.03,1.);
  vec3 o=c*(uSolC*clamp((nl+.12)/1.12,0.,1.)*s*.96+ciel(normalize(mix(n,vL,.4)))*ao);
  vec3 H=normalize(L+V);o+=uSolC*s*clamp(nl,0.,1.)*(ggx(clamp(dot(n,H),0.,1.),.30)*.035*.5+pow(1.-clamp(dot(n,H),0.,1.),2.)*.05*(c+.04));o+=reflet(reflect(-V,n),.6)*ao*(.035+.35*pow(1.-nv,4.))*.55*(c*.6+.4)*(.5+.5*m.z);
  oC=vec4(ton(o),1.);}`};

@@ -28,7 +28,7 @@ def couche(p,n,dir_,L,haut,nb=9,leve=.6,mou=.4,meche=None):
         c,s=meche;_,j=cKDTree(p[c]).query(p);t=np.linspace(0,1,nb+1)[None,:,None];X=X+(X[c][j]-X)*(s*t**1.4)
     t=np.linspace(0,1,nb+1);B=np.stack([(1-t)**3,3*(1-t)**2*t,3*(1-t)*t*t,t**3],1);Y=X-B[None,:,:1]*X[:,:1]-B[None,:,3:]*X[:,-1:];C=np.einsum('kt,ntj->nkj',np.linalg.pinv(B[:,1:3]),Y);return X[:,0],C[:,0],C[:,1],X[:,-1]
 o={}
-dh=lambda p,n,q,v:cheveux(p,n,nom)*(1-np.clip(oreille(p,F)*2,0,1))*(n[:,1]>-.75)
+dh=lambda p,n,q,v:cheveux(p,n,nom)*(1-np.clip(np.maximum(oreille(p,F),oreille(p+n*.25,F))*8,0,1))*(n[:,1]>-.75)
 if nom=='a':
     # crépu court : ressorts serrés qui sortent droit de la peau ; longueur de dix millimètres au sommet à rien au-dessus de l'oreille
     p,n,q=graines(118000,dh);y=p[:,1]+.25*bruit(p*.9,7);fo=np.maximum(sm(-3.5,8.2,y),.0)**1.25;L=(.05+.88*fo)*r.uniform(.7,1.12,len(p));L=np.where(y>9.8,np.maximum(L,.62*r.uniform(.8,1.3,len(p))),L);bord=dh(p,n,q,0);L*=.45+.55*bord
@@ -39,21 +39,21 @@ if nom=='a':
     o['barbe']=(range_(p,p+nm(n+d)*l*.33,p+d*l*.72,p+d*l*.9-n*l*.15+r.normal(0,.10,(k,3))*l,n,r.uniform(.0038,.0058,k),.017*r.uniform(.4,1.5,k),L*r.uniform(2.,4.5,k)),6)
 else:
     # coupe courte peignée : côtés ras et fondus, dessus de trois à cinq centimètres couché vers l'arrière et la droite, mèche du front relevée
-    p,n,q=graines(150000,dh);ax=np.abs(p[:,0]);cote=sm(.62,.30,n[:,1]);ar=sm(-4.5,-7.5,p[:,2]);h=sm(-3.5,6.5,p[:,1]+.3*bruit(p*.8,5));L=cote*(.22+1.5*h**1.4)+(1-cote)*(3.3+1.25*sm(1,6.5,p[:,2])-.9*ar);L*=r.uniform(.72,1.1,len(p))*(.5+.5*dh(p,n,q,0));garde=r.random(len(p))<(.62+.20*cote);p,n,L,cote=p[garde],n[garde],L[garde],cote[garde]
+    p,n,q=graines(235000,dh);ax=np.abs(p[:,0]);cote=sm(.62,.30,n[:,1]);ar=sm(-4.5,-7.5,p[:,2]);h=sm(-3.5,6.5,p[:,1]+.3*bruit(p*.8,5));L=cote*(.18+1.05*h**1.5)+(1-cote)*(3.3+1.25*sm(1,6.5,p[:,2])-.9*ar);L*=r.uniform(.72,1.1,len(p))*(.5+.5*dh(p,n,q,0));garde=(r.random(len(p))<(.62+.20*cote))&(p[:,1]>-5.2+.5*bruit(p*.9,9));p,n,L,cote=p[garde],n[garde],L[garde],cote[garde]
     def sens(x,nq):
         c=sm(.66,.34,nq[:,1])[:,None];s=np.sign(x[:,[0]]);de=np.c_[np.full(len(x),.50),np.zeros(len(x)),np.full(len(x),-1.)]+.35*np.stack([bruit(x*.45,61),0*x[:,0],bruit(x*.45,62)],1);av=sm(3.,-1,x[:,2])[:,None];co=np.c_[x[:,0]*0,np.full(len(x),-.95),np.full(len(x),-.55)];return nm(de*(1-c)+co*c)
     for cle,m in(('cheveux',L>1.25),('cheveux2',L<=1.25)):
-        a,b,l,ct=p[m],n[m],L[m],cote[m];k=len(a);ce=r.choice(k,max(k//34,1),replace=False);av=sm(3.5,7,a[:,2])*(1-ct);ha=.10+.16*np.minimum(l,1.5)*ct*.5+(1-ct)*(.55+.75*av+.5*r.random(k)**2);x=couche(a,b,sens(a,b),l,ha,leve=.34 if cle=='cheveux2' else .62,mou=.36,meche=(ce,(np.minimum(.72*(1-ct)+.25,.85)*r.uniform(.5,1,k))[:,None,None]));o[cle]=(range_(*x,b,r.uniform(.0034,.0048,k)),12 if cle=='cheveux' else 5)
+        a,b,l,ct=p[m],n[m],L[m],cote[m];k=len(a);ce=r.choice(k,max(k//34,1),replace=False);av=sm(3.5,7,a[:,2])*(1-ct);ha=.10+.16*np.minimum(l,1.5)*ct*.5+(1-ct)*(.55+.75*av+.5*r.random(k)**2);x=couche(a,b,sens(a,b),l,ha,leve=.34 if cle=='cheveux2' else .62,mou=.36,meche=(ce,(np.minimum(.72*(1-ct)+.25,.85)*r.uniform(.5,1,k))[:,None,None]));bon=np.linalg.norm(np.stack(x[1:],1)-x[0][:,None],axis=2).max(1)<l*1.25;x=[a[bon] for a in x];b=b[bon];k=len(b);o[cle]=(range_(*x,b,r.uniform(.0029,.0041,k)),12 if cle=='cheveux' else 5)
     B=barbe('b',F);p,n,q=graines(150000,lambda p,n,q,v:lis(B,q)*v*.62*(1-.4*sm(-3,1,p[:,1])));k=len(p);bas=nm(np.c_[p[:,0]*.04,np.full(k,-1.),np.full(k,.10)]);L=r.uniform(.07,.17,k)[:,None];d=nm(tang(bas,n)*.8+n*.55+r.normal(0,.22,(k,3)));o['barbe']=(range_(p,p+nm(n+d)*L*.33,p+d*L*.68,p+d*L-n*L*.08,n,r.uniform(.0034,.0052,k)),2)
 # sourcils : couchés vers la tempe, dressés près du nez
-B=sourcil(nom);p,n,q=graines(900000 if nom=='a' else 760000,lambda p,n,q,v:np.clip(lis(B,q),0,1)**1.3*v*.9);k=len(p);s=np.sign(p[:,0]);t=np.clip((np.abs(p[:,0])-1.4)/4.2,0,1);d=nm(np.c_[s*(.35+t*1.1),.85-1.25*t,-.25*t]);d=nm(tang(d,n)+r.normal(0,.17,(k,3)));L=(r.uniform(.45,.85,k)*(1-.35*t))[:,None];x=(p,p+nm(n*.5+d)*L*.33,p+(d+n*.10)*L*.68,p+(d+n*.015)*L+[0,-.02,0]);o['sourcils']=(range_(*x,n,r.uniform(.0036,.0050,k)),6)
+B=sourcil(nom);p,n,q=graines(1700000 if nom=='a' else 1000000,lambda p,n,q,v:np.clip(lis(B,q),0,1)**1.3*v*.9);k=len(p);s=np.sign(p[:,0]);t=np.clip((np.abs(p[:,0])-1.4)/4.2,0,1);d=nm(np.c_[s*(.35+t*1.1),.85-1.25*t,-.25*t]);d=nm(tang(d,n)+r.normal(0,.17,(k,3)));L=(r.uniform(.45,.85,k)*(1-.35*t))[:,None];x=(p,p+nm(n*.5+d)*L*.33,p+(d+n*.10)*L*.68,p+(d+n*.015)*L+[0,-.02,0]);o['sourcils']=(range_(*x,n,r.uniform(.0028,.0040,k)),6)
 # cils : rangée au bord des paupières, retrouvée sur les bandes ICT
 C=np.load(f'{nom}-cils.npz')['P'];R=[]
 for g in G:
     c=C[np.sign(C[:,0])==np.sign(g[0])];e=np.linalg.norm(c-g[:3],axis=1)-g[3];rac=c[e<.13];x0,x1=rac[:,0].min(),rac[:,0].max();x=np.linspace(x0,x1,15);my=np.interp(rac[:,0],[x0,x1],[rac[rac[:,0]<x0+.15][:,1].mean(),rac[rac[:,0]>x1-.15][:,1].mean()]);
     for haut in(1,0):
-        q=rac[(rac[:,1]>my)==bool(haut)];li=np.array([q[np.argsort(np.abs(q[:,0]-a))[:6]].mean(0) for a in x]);li[1:-1]=(li[:-2]+li[1:-1]*2+li[2:])/4;m=170 if haut else 80;u=np.sort(r.random(m))*.94+.03;a=np.stack([np.interp(u,np.linspace(0,1,15),li[:,i]) for i in range(3)],1)+r.normal(0,.012,(m,3));nn=nm(a-g[:3]);f=(a[:,0]-g[0])/1.5;ev=np.c_[f*.55,np.zeros(m),np.zeros(m)];l=((.78 if haut else .42)*(1-.35*np.abs(u-.5)*2)*r.uniform(.65,1.1,m))[:,None];y=np.array([0,1.,0])*(1 if haut else -1)
-        b=nm(nn+ev+y*(-.25 if haut else .1));R.append(range_(a,a+b*l*.35,a+(b+y*.12)*l*.72,a+(nm(b+y*.62))*l+r.normal(0,.03,(m,3)),nn,r.uniform(.0045,.0062,m)))
+        q=rac[(rac[:,1]>my)==bool(haut)];li=np.array([q[np.argsort(np.abs(q[:,0]-a))[:6]].mean(0) for a in x]);li[1:-1]=(li[:-2]+li[1:-1]*2+li[2:])/4;m=170 if haut else 80;u=np.sort(r.random(m))*.94+.03;a=np.stack([np.interp(u,np.linspace(0,1,15),li[:,i]) for i in range(3)],1)+r.normal(0,.012,(m,3));nn=nm(a-g[:3]);f=(a[:,0]-g[0])/1.5;ev=np.c_[f*.55,np.zeros(m),np.zeros(m)];l=((.56 if haut else .26)*(1-.35*np.abs(u-.5)*2)*r.uniform(.65,1.1,m))[:,None];y=np.array([0,1.,0])*(1 if haut else -1)
+        b=nm(nn+ev+y*(-.25 if haut else .1));R.append(range_(a,a+b*l*.35,a+(b+y*.12)*l*.72,a+(nm(b+y*.62))*l+r.normal(0,.03,(m,3)),nn,r.uniform(.0030,.0044,m)))
 o['cils']=(np.concatenate(R),7)
 K=Paquet()
 for k,(a,s) in o.items(): K.met(k,a)
