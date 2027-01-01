@@ -27,7 +27,8 @@ const VUES = {
   notredame: { parvis: [2385, -330, 0], 'parvis-loin': [2320, -332, 3], 'parvis-ouest': [2420, -330, 180], 'flanc-sud': [2470, -382, 25], 'cite-nord': [2282, -236, 75],
     'porte-orfevres-aller': [2263, -360, -2], 'porte-orfevres-retour': [2277, -361, 178], potelets: [2595.3, -287.3, 330], kiosque: [2630, -295.5, 185] },
   // T1111 : là où le mobilier détaillé ajoute le plus de triangles
-  augustin: { mobilier: [-454.8, 912.8, 0] }, maubeuge3: { mobilier: [1120.5, 2267.5, 300] },
+  augustin: { mobilier: [-454.8, 912.8, 0] }, maubeuge3: { mobilier: [1120.5, 2267.5, 300], // T1310, voir `maubeuge2`
+    'facades-porte': [1085.5, 2208.1, 50.0], 'facades-soleil': [1153.8, 2295.7, 13.1], 'facades-ombre': [1156.7, 2286.8, 86.9] },
   // T1284 : au pied de l'Arc, là où ESCALADER paraît, et face à l'Arc depuis l'esplanade ; les Champs-Élysées vus de l'avenue George-V
   georgev: { avenue: [-1840, -3, 0] },
   etoile: { 'pied-arc': [-2104, -19, 180], 'face-arc': [-2070, -3.5, 180], 'anneau-2036': [-2036, 33, 350], 'anneau-2100': [-2100, 88, 75], 'anneau-2193': [-2193, -62, 224], 'anneau-2240': [-2240, -3.5, 180] },
@@ -52,6 +53,9 @@ const VUES = {
   montmartre: { 'facades-porte': [770.8, 1115.6, 40.5], 'facades-soleil': [804.1, 1141.4, 2.7], 'facades-ombre': [781.5, 1124.7, 80.9] },
   peletier: { 'facades-porte': [611.8, 1343.8, 47.4], 'facades-soleil': [619.5, 1361.2, 8.2], 'facades-ombre': [706.1, 1439.2, 83.5] },
   maubeuge1: { 'facades-porte': [733.7, 1584.4, 61.6], 'facades-soleil': [838.7, 1843.7, 35.0], 'facades-ombre': [862.8, 1869.3, 92.2] },
+  // T1310 : la suite de la rue de Maubeuge, façades salies ; dans `maubeuge4` la pierre n'est que d'un côté, à l'ombre : deux vues de ce côté
+  maubeuge2: { 'facades-porte': [876.7, 1905.5, 61.6], 'facades-soleil': [881.7, 1923.3, 24.7], 'facades-ombre': [944.9, 2023.3, 98.5] },
+  maubeuge4: { 'facades-porte': [1349.6, 2543.7, 68.7], 'facades-ombre-porte': [1360.9, 2561.8, 105.6], 'facades-ombre': [1368.2, 2580.4, 105.6] },
   // T930 : la foire des Tuileries, boucle arrêtée et horloge fixée (`jouer`). `manege` : 0 la roue après `pas` pas, 1 les autos (la mienne
   // posée en `auto` = [x, y, cap en rad]), 2 le grand huit à `s` m de voie. Sans `manege` : à pied dans l'allée.
   tuileries: {

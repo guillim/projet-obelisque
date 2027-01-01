@@ -2,6 +2,18 @@
 
 Cinquième des six lieux (`maubeuge.md`), de la porte de `maubeuge2` (1095,8 ; 2220,4) au bout de son aire (1355,4 ; 2558,6), porte de `maubeuge4`. Environ 435 m. Relevé : `../details-maubeuge-nord.md`.
 
+## T1310, la saleté des façades (31 déc., v17)
+
+Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete`. Coulures sous les appuis et les balcons, vitres et boutiques propres, pied de mur sans trait net, vus à la caméra du jeu et en visant les étages.
+- **Paquet** : 1 747 400 → 1 783 240 octets (1 330 522 téléchargés) ; mêmes 32 maillages, 52 750 triangles, 22 textures et 19,83 Mio que v16.
+- **Relevé** retéléchargé le 31 déc. : le lieu propre se rebâtit à l'octet près.
+- **Pied de mur** : 982 triangles de mur au sol, tous éclaboussés.
+- **Portes** : même teinte des deux côtés, atlas compris, avec `maubeuge2` (331 et 116 triangles communs) et `maubeuge4` (969 et 375).
+- **Où regarder** : côté droit en montant, au soleil : « Yamadaya », « Aux Cloches Vertes » ; côté gauche, à l'ombre : « Grande Pharmacie ».
+- **Temps d'image** (`ab-zones.mjs`, 24 paires, rendu logiciel, contre v16) : porte de `maubeuge2` 0,0 %, soleil − 0,1 %, ombre − 0,3 %. Mêmes appels (72, 47, 50).
+- **Scintillement**, comme pour `maubeuge2` : 0,93 au soleil, 1,03 à l'ombre (8,86 → 9,15 niveaux ; les écarts de plus de 25 niveaux baissent, 8,28 → 7,28 %).
+- **Essai** : `t1270-salete.test.mjs` et `t655-raccord.test.mjs`, rouges sur v16. Pas vu sur un vrai téléphone.
+
 ## T655, fiche et premier paquet (27 déc.)
 
 **Hors jeu** (`horsJeu`) jusqu'au raccord avec `maubeuge2`, étape à part.

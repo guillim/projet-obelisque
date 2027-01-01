@@ -58,7 +58,7 @@ export function nomDe(L: readonly Lieu[], x: number, y: number): string {
   for (const l of ici.length ? ici : L) for (const q of l.noms) if (!q.signe) { const r = det.hypot(q.p[0] - e, q.p[1] - n); if (r < d) { d = r; t = q.t; } }
   return t;
 }
-/** Le repère d'une entrée secrète sous le doigt (rond ou nom), le plus proche ; null sinon. `x`, `y` : pixels de la carte. */
+/** Le repère d'une activité sous le doigt (rond ou nom), le plus proche ; null sinon. `x`, `y` : pixels de la carte. */
 export function entreeSous(poses: readonly Pose[], x: number, y: number): string | null {
   let s: string | null = null, d = ROND + 12;
   for (const p of poses) {
@@ -80,7 +80,8 @@ export interface But { t: string; x: number; y: number; h: number; porte: boolea
 /** Ce que désigne l'appui ; null : la ville grise, un lieu fermé, ou aucun sol. Zone déjà là : le but est le point d'arrivée réel. */
 export function butSous(q: { e: number; n: number; x: number; y: number; k: number; L: readonly Lieu[]; poses: readonly Pose[] }, voitures: readonly CarState[], h: number): But | null {
   const e = entreeSous(q.poses, q.x, q.y);
-  if (e) return { ...porteDe(e)!, porte: true, loin: 4 };
+  // T1289 : le nom écrit sur la carte, et lui seul : une activité pas trouvée reste « ? » à la confirmation
+  if (e) return { t: q.poses.find(p => p.r && p.nom.signe === e)!.nom.t || '?', ...porteDe(e)!, porte: true, loin: 4 };
   const R = rayon(q.k), v = versJeu(q.e, q.n), p = viser(q.L, v.x, v.y, R); if (!p) return null;
   const loin = Math.max(LOIN_SOL, R), sur = zoneAbsente({ ...p, h }) ? p : placeLibre({ ...p, h }, voitures, loin);
   return sur ? { t: nomDe(q.L, sur.x, sur.y), x: sur.x, y: sur.y, h, porte: false, loin } : null;
