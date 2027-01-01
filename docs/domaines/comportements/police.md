@@ -37,6 +37,7 @@
 ## Files
 
 - `police.ts` (`shared/comportements/`): the rule (patrol, suspicion, chase, tackle, arrest, dodge).
+- `bousculade-pnj.ts` (`shared/comportements/`): running officers pay their bumps (T1318, rule in `jeu/a-pied.md`).
 - `police-butte.ts` (`shared/comportements/`): patrol lines, `PORTILLON`, `PIED_BUTTE`, `AMENDES`, plan-to-world.
 - `client/src/jeu/`: `police.ts` (host, the calls), `police-chasse.ts` (bodies, events, applause), `police-habits.ts` (cap, back, marks, rings, card, fade), `actions/esquiver.ts` (button, key, snow).
 - `client/src/personnages/menottes.ts`: hands behind the back.

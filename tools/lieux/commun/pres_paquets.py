@@ -199,9 +199,9 @@ def construire(nom, paquets=True, refaire=(), accepter=False):
     with tempfile.TemporaryDirectory() as d:
         coupe, neuf = (os.path.join(d, x) for x in ('coupe.txt', 'neuf.txt')); couper(nom, fiche, doc, b, coupe)
         if simple_pres.peindre(nom, fiche, coupe, ici, neuf, sum(m['tri'] for m in doc['mailles'])): octets = avant_photos.noter(nom, doc, b, neuf); print('%s : lieu d\'avant les photos gardé, %d octets' % (nom, octets))
-        doc, b = AN.lire(neuf); doc['version'] = fiche['paquet']['version']; AN.ecrire(doc, b, {}, ici, serre=fiche['paquet'].get('pres_coupe', {}).get('bords') == 'glace')
+        doc, b = AN.lire(neuf); doc['version'] = fiche['paquet']['version']; AN.ecrire(doc, b, {}, ici, serre=AN.serree(fiche['paquet'].get('pres_coupe', {})))
     if fiches.change_en_ligne(f, open(ici, 'rb').read()):
-        doc, b = AN.lire(ici); doc['version'] = fiche['paquet']['version'] = fiches.monter(nom); AN.ecrire(doc, b, {}, os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, fiche)), serre=fiche['paquet'].get('pres_coupe', {}).get('bords') == 'glace'); enlever(f)
+        doc, b = AN.lire(ici); doc['version'] = fiche['paquet']['version'] = fiches.monter(nom); AN.ecrire(doc, b, {}, os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, fiche)), serre=AN.serree(fiche['paquet'].get('pres_coupe', {}))); enlever(f)
     fiches.empreinte(nom, fiche)
 
 

@@ -2,6 +2,8 @@
 // collègues, un seul plaquage à la fois, saisie, menottes, carton et reprise, esquive du joueur. La DÉCISION seule : corps reçus en entrée
 // (n'importe lesquels), temps (`dt`) et tirages en argument, rien de rendu, aucune allocation par pas. La comédie reste sans arme, blessure
 // ni insigne réel (strictes.md) ; le plaquage est celui de tout le monde (duo.ts), le coup de poing et de pied aussi (punch.ts, kick.ts).
+import { bousculeNeuf, razBouscule, type Bouscule } from '../bousculade';
+import { freinerCoureur } from './bousculade-pnj';
 import * as det from '../maths';
 import { collideStatics, horsVoitures, sightBlocked, stepWalker, WALKER_R, type WalkerConfig, type WalkerState } from '../walker';
 import { fixesPres, staticGap, STATICS } from '../world';
@@ -37,6 +39,7 @@ export const SAISIE_S = DUO_CTRL, MENOTTES_S = 2.5, CARTON_S = 2.5, FONDU_S = 0.
 
 const RONDE: WalkerConfig = { speed: RONDE_V, accel: 10 };
 const COURSE: WalkerConfig = { speed: POURSUITE_V, accel: 16 };    // une accélération modeste : ils glissent un peu
+const FREINE: WalkerConfig = { ...COURSE };
 const REPLAN_S = 0.2, TRACE_PAS = 1, TRACE_N = 96, RETOUR_PAS = 1.5, RETOUR_N = 64;
 
 // ------------------------------------------------------------------ l'interface avec le jeu
@@ -58,6 +61,7 @@ export interface Agent {
   dx: number; dy: number; vx: number; vy: number;
   /** son chemin de poursuite, repris à l'envers pour rentrer */
   retour: Float64Array; nRetour: number; coince: number;
+  /** T1318 : ce que lui coûtent les gens heurtés en courant après moi (celui de son corps, donné par le jeu) */ bo: Bouscule;
 }
 export interface Prise { phase: Phase; t: number; amende: number; /** pas la place d'aller au sol : saisie debout */ debout: boolean; ancre: DuoAnchor | null }
 export interface Police {
@@ -121,7 +125,7 @@ export function creerPolice(lieu: LieuPolice, corps: readonly WalkerState[], tir
   const agents: Agent[] = [];
   for (let i = 0; i < n; i++) {
     const c = corps[i];
-    agents.push({ corps: c, etat: 'ronde', t: 0, perdu: 0, avant: { x: c.x, y: c.y, h: c.h }, sens: 1, pause: 0, regard: 0, vux: 0, vuy: 0, bx: 0, by: 0, replan: 0, dx: 0, dy: 0, vx: 0, vy: 0, retour: new Float64Array(RETOUR_N * 2), nRetour: 0, coince: 0 });
+    agents.push({ corps: c, etat: 'ronde', t: 0, perdu: 0, avant: { x: c.x, y: c.y, h: c.h }, sens: 1, pause: 0, regard: 0, vux: 0, vuy: 0, bx: 0, by: 0, replan: 0, dx: 0, dy: 0, vx: 0, vy: 0, retour: new Float64Array(RETOUR_N * 2), nRetour: 0, coince: 0, bo: bousculeNeuf() });
   }
   const p: Police = {
     lieu, agents, effectif: Math.min(n, arrestations >= LASSE_APRES ? EFFECTIF_LASSE : EFFECTIF), plaqueur: -1,
@@ -178,7 +182,9 @@ function viser(p: Police, a: Agent, x: number, y: number): void {
 }
 function marcher(a: Agent, x: number, y: number, c: WalkerConfig, cars: readonly CarState[], dt: number): number {
   const s = a.corps, dx = x - s.x, dy = y - s.y, d = det.hypot(dx, dy), k = d > 0.25 ? 1 / d : 0;
-  stepWalker(s, dx * k, dy * k, c, cars, dt);
+  // T1318 : à la course, les gens heurtés le freinent et le dévient, à la règle de tout le monde
+  if (c === COURSE && k > 0) { const v = freinerCoureur(FREINE, a.bo, s.vx, s.vy, dx * k, dy * k, c.speed, c.accel, dt); stepWalker(s, v.x, v.y, FREINE, cars, dt); }
+  else stepWalker(s, dx * k, dy * k, c, cars, dt);
   return d;
 }
 function tourner(s: WalkerState, cap: number, dt: number): void { const d = det.atan2(det.sin(cap - s.h), det.cos(cap - s.h)); s.h += d * Math.min(1, 8 * dt); }
@@ -354,7 +360,7 @@ export function pasPolice(p: Police, e: EntreePolice, dt: number): void {
   if (p.prise.phase !== 'aucune') pasPrise(p, e, dt);
   if (p.rameute > 0) p.rameute -= dt;
   noterTrace(p, e.cible);
-  for (let i = 0; i < p.effectif; i++) pasAgent(p, i, e, dt);
+  for (let i = 0; i < p.effectif; i++) { pasAgent(p, i, e, dt); if (p.agents[i].etat !== 'poursuite') razBouscule(p.agents[i].bo, dt); }
   ecarter(p, e.present ? e.cible : null);
 }
 
