@@ -13199,6 +13199,14 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - Ce que ce mur cède au voisin reste en fin d'indices, coupé à 5 m de côté au plus (`menues`) ; `etoile` v18 refaite : 2 007 616 octets (+20), 66 160 triangles (+4). Un maillage à part coûtait un appel (80 pour 79), ôter la borne 25 triangles de trop (85 025 pour 85 000). Essai dans `t1300-rue-entiere`.
 - **Pas vérifié** : iPhone, temps d'image.
 
+## T1392 : l'intérieur de la chaîne « Burger Kinq » (1er janv. 2027)
+
+- **Fait** : `metier_kinq.py` et `garnir_kinq.py` sur la base `chaine_rapide.py` : brique, bois foncé, métal noir, orange ; foyer peint au mur, grill allumé en cuisine, lampes d'atelier. La base gagne trois réglages facultatifs ; paquet `mcdonard` identique à l'octet.
+- **Posé** : `wa-burger` (`wagram` v3), 3 105 triangles, 21 148 octets ; lieu 1 364 264 octets, 38 742 triangles, textures +0. `etoile` v20 suit, comme voisin. La photo de loin du lieu passe de 14,7 à 9,6 texels/m, `wa-donard` compris.
+- **Mur d'`etoile` cédé à `wagram`** : avec la seconde boutique, 3 triangles de trop au sol (67 755 pour 67 752, `t1283`). Borne gardée : `au_plus_court` (`pres_auto.py`) découpe ce que cède un mur à borne de hauteur par ses diagonales les plus courtes, 13 triangles au lieu de 17, soit 67 751. `etoile` v20 est la v19 de T1389, mur non coupé de la v17 remis avant la cession : aucun autre maillage ne change.
+- **Refusés** : cinq façades refaites par numéro, absentes du relevé (`marquis`, `marquisangle`, `marquisretour`, `am-marquisam`, `italiens_036`) ; détail dans `devantures-hd.md`.
+- **Pas vérifié** : iPhone, temps d'image ; façade large vue seulement par le banc chiffré.
+- **Sauté à la demande du propriétaire** : la mesure du temps d'image et, après la dernière fusion de `main` (`etoile` v20), les essais de poids de `t758`. Deux essais B1161 de `t758` ont dépassé leur délai (240 et 300 s) sur la machine chargée ; ils passent avec un délai allongé hors dépôt, et l'outil rend `amsterdam` à l'octet comme `main`, en autant de temps.
 ## T1391 : l'intérieur de la chaîne « Quik » (1er janv. 2027)
 
 - **Fait** : `metier_quik.py` sur `chaine_rapide.py` : carrelage blanc, rouge, anthracite, noyer ; cornet rayé peint, globes, coques, banquettes rouges. Cinq réglages facultatifs et le matériau `'mural'` ajoutés à la base ; paquet `mcdonard` identique à l'octet.
@@ -13293,8 +13301,9 @@ Demande du propriétaire : deux téléphones avec le même code ; cinq, « 3 c'e
 - **Allégé pour tenir** : ni tablette de vitrine, ni plateau servi sur le comptoir, ni gobelets ; le dessus des lettres n'est pas dessiné.
 - **Défauts** : « COMMANDEZ ICI » coupé par le montant de la porte, vu de face ; porte un peu plus bleue dans la photo de loin.
 - **`t1270` rouge sur la PR 560, deux causes** : (1) l'essai lisait l'image `facade` entière, alors que la v20 en ôte les rangées 1280 à 1568, que personne ne lit ; rangs remis (`otees`), les 10 276 triangles de mur communs lisent le même point qu'en v19. L'essai et l'empreinte suivent, aucun seuil ne bouge. (2) Un vrai défaut du paquet, caché derrière : 11 triangles du relief (socle, piles, panneaux) avaient pris la teinte de la HD et ne s'accordaient plus à leur copie dans `etoile`. Clé `garde` : ils gardent leurs teintes ; écart nul sur 1 415 triangles communs. `clair` et `garde` entrent dans la marque des photos : sans cela, les changer ne refaisait rien.
+- **Fusion avec Burger Kinq (T1392)** : `disposer_large` lit aussi les réglages `salle` de la chaîne (`plafond`, `motif`, `cotes`). Rebâtis après la fusion, `metier-mcdonard`, `metier-kinq`, le lieu `georgev` et le paquet de `macadamsg` sont identiques à l'octet. Aucune façade large n'existe encore pour Kinq : ce cas n'a pas été vu.
 - **B1789** : la vue lointaine de `georgev` dans `elysees` n'est pas recoupée (l'outil le propose ; hors de la tâche).
-- **Sauté à la demande du propriétaire** : la mini-mesure du temps d'image n'a pas été faite ici ; les essais de poids de `t758`, verts avant cette demande, n'ont pas été relancés. La fluidité n'est donc pas vérifiée ; GitHub passe tous les essais sur la PR.
+- **Sauté à la demande du propriétaire** : la mini-mesure du temps d'image n'a pas été faite ici ; les essais de poids de `t758`, verts avant cette demande, n'ont pas été relancés, même après le changement du paquet. La fluidité n'est donc pas vérifiée ; GitHub passe tous les essais sur la PR.
 - **Pas vérifié** : iPhone, temps d'image, `disposer_large` à 15,4 m en photo.
 
 ## B1820 : page PSEUDO, défauts de la relecture (1er janv. 2027)

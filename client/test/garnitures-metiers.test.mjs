@@ -657,7 +657,7 @@ print(json.dumps(r))`);
 
 // T1390 : les chaînes de restauration rapide, des réglages sur une seule base (docs/lieux/devantures-hd.md, « Les chaînes de restauration rapide »).
 {
-const lancer = code => JSON.parse(execFileSync('python3', ['-c', `import sys, json, math, contextlib; sys.path[:0] = ['tools/lieux/commun', 'tools/map']\nimport garnitures as G, chaine_rapide as CH, metier_mcdonard as M, metier_quik as QK\n${code}`], { cwd: DEPOT, encoding: 'utf8', timeout: 100000 }).trim().split('\n').pop());
+const lancer = code => JSON.parse(execFileSync('python3', ['-c', `import sys, json, math, contextlib; sys.path[:0] = ['tools/lieux/commun', 'tools/map']\nimport garnitures as G, chaine_rapide as CH, metier_mcdonard as M, metier_quik as QK, metier_kinq as K\n${code}`], { cwd: DEPOT, encoding: 'utf8', timeout: 100000 }).trim().split('\n').pop());
 
 describe.skipIf(!python)('T1390 : les chaînes de restauration rapide', () => {
   it('un « McDonard\'s » reçoit sa chaîne, jamais le comptoir rapide commun', () => {
@@ -678,8 +678,23 @@ print(json.dumps({'quik': [G.ranger({'boutique': b, 'commerce': 'grill'}) for b 
     expect(r.quik).toHaveLength(3); for (const q of r.quik) expect(JSON.stringify(q)).toContain('quik');
     expect(r.pareils).toEqual([]); expect(r.chaises).toEqual([]); expect(r.titres).toEqual([]); expect(r.lampe).toEqual([true, true, false]); expect(r.murs).toEqual([false, true]);
   });
-  it.each(['M', 'QK'])('de 3,5 à 14 m, porte à gauche, au milieu ou à droite : rien ne sort du mur, rien ne se chevauche, les signes de la chaîne sont là (%s)', M => {
+  it('T1392 : un « Burger Kinq » reçoit la sienne, et garde ses signes : brique, grill, lampe d\'atelier', () => {
     const r = lancer(`
+q = K.disposer(5.8, (2.25, 3.55)); s = q['salle']; vus = []
+class Faux:
+    def face(self, p, m, *a, **o): vus.append(m)
+    def pan(self, a, b, z0, z1, d, m, *x, **o): vus.append(m)
+s['cotes'](Faux(), 0, -3.0, -0.07, 1.2, CH.HAUT, 1); murs = len(vus); s['facade'](Faux(), 0.35, 5.05, 0.1, 0.9)
+print(json.dumps({'kinq': [G.ranger({'boutique': b, 'commerce': 'grill'}) for b in ('wa-burger', 'am-marquisam', 'marquis', 'marquisangle', 'marquisretour')],
+  'murs': murs, 'brique': sum(isinstance(m, tuple) and m[0] == 'fond' and -1e-9 <= min(m[1]) and max(m[1]) <= 1 + 1e-9 for m in vus[:murs]), 'facade': [m[0] for m in vus[murs:] if isinstance(m, tuple)],
+  'lampe': [p[0] for p in q['pieces'] if p[0] == 'atelier'], 'pieces': ['atelier' in K.PIECES, 'atelier' in M.PIECES, 'tambour' in K.PIECES], 'plafond': s['plafond']}))`);
+    for (const q of r.kinq) expect(JSON.stringify(q)).toContain('kinq');
+    expect(r.murs).toBeGreaterThan(4); expect(r.brique).toBe(r.murs); expect(r.facade).toEqual(['fond', 'fond']);
+    expect(r.lampe).toEqual(['atelier']); expect(r.pieces).toEqual([true, false, false]); expect(r.plafond).toBe('c-plafond');
+  });
+  it.each(['M', 'QK', 'K'])('%s : de 3,5 à 14 m, porte à gauche, au milieu ou à droite : rien ne sort du mur, rien ne se chevauche, les signes de la chaîne sont là', nom => {
+    const r = lancer(`
+M = ${nom}
 LARGE = {'menu': CH.LM, 'borne': 0.6, 'banquette': CH.MODULE}; fautes = []; n = 0
 class Faux:
     part = ''; cle = 'essai'; n = 0
@@ -691,14 +706,14 @@ class Faux:
 for L10 in range(35, 141, 3):
     L = L10 / 10
     for c in (0.9, L / 2, L - 0.9):
-        q = ${M}.disposer(L, (c - 0.6, c + 0.6)); n += 1; ou = '%.1f m, porte à %.1f' % (L, c); noms = [p[0] for p in q['pieces']]
+        q = M.disposer(L, (c - 0.6, c + 0.6)); n += 1; ou = '%.1f m, porte à %.1f' % (L, c); noms = [p[0] for p in q['pieces']]
         fautes += ['%s : %s hors du mur' % (ou, p[0]) for p in q['pieces'] if not 0 <= p[1] <= L]
         for k, l in LARGE.items():
             s = sorted(p[1] for p in q['pieces'] if p[0].startswith(k)); fautes += ['%s : %s se chevauchent' % (ou, k) for a, b in zip(s, s[1:]) if b - a < l - 0.005]
         fautes += ['%s : sans %s' % (ou, k) for k in ('menu-', 'caisse', 'borne-') if not any(x.startswith(k) for x in noms)]
         fautes += ['%s : %s tournée de %d degrés, elle sortirait orangée' % (ou, p[0], p[4]) for p in q['pieces'] if len(p) > 4 and abs(p[4]) > 45 and p[0] != 'affiche']
         z = q['salle']['zones']; fautes += ['%s : trou dans le mur du fond' % ou] * (abs(z[0][0]) > 1e-6 or abs(z[-1][1] - L) > 1e-6 or any(abs(a[1] - b[0]) > 1e-6 for a, b in zip(z, z[1:])))
-        A = Faux(); A.L = L; ${M}.salle(A, **q['salle'])
+        A = Faux(); A.L = L; M.salle(A, **q['salle'])
 print(json.dumps({'n': n, 'fautes': fautes}))`);
     expect(r.fautes).toEqual([]); expect(r.n).toBe(108);
   }, 110000);
