@@ -13303,3 +13303,20 @@ Réglages principaux et leur effet :
 - **Mesuré** (sonde hors dépôt, rendu logiciel, 844 × 390 densité 3, machine chargée, 2 passes alternées de 10 images) : caméra du match au milieu 803 et 939 ms avant, 789 et 743 après ; devant le but 789 et 805, puis 674 et 650 ; vue basse 778 et 859, puis 738 et 686. Trop peu de passes pour annoncer un gain ; pas de surcoût vu. Montage complet en page : 72 à 78 ms avant, 307 à 422 après ; tranche la plus longue 8 à 9 ms avant, 10 à 18 après (première exécution ; à chaud sous Node, 6,4 au plus). Il se fait derrière l'écran de chargement.
 - **Essayé et rejeté** : teintes larges deux fois plus fortes (pelouse olive, mal tenue) ; brins sur 2,5 m à 168 par touffe (clairsemés) ; brins à pleine hauteur devant le but (un rond vert sur la terre).
 - **Reste** : brancher `herbeDePres` dans la vue du match ; l'autre moitié du terrain, à l'ombre du toit, garde l'obscurité choisie à T1397 ; rien n'est vérifié sur un téléphone.
+## T1396 : le match, le ballon part quand le corps le touche (1er janv. 2027)
+
+Détail dans `docs/domaines/jeu/match.md`, « Le contact ». Mesuré sur 3 matchs (graines 1 à 3), instant du geste au contact en s, puis vide membre-ballon en cm (milieu / 9e sur 10).
+
+| Geste | Avant | Après |
+|---|---|---|
+| passe | 0,167 ; 0 / 9 | 0,167 ; 0 / 0 |
+| frappe | 0,200 ; 0 / 0 | 0,200 ; 0 / 0 |
+| dégagement | 0,217 ; 0 / 0 | 0,217 ; 0 / 0 |
+| volée du gardien (ballon à 1,13 puis 0,76 m) | 0,217 ; 34 / 34 | 0,217 ; 2 / 15 |
+| contrôle | 0,000 ; 52 / 82 | 0,117 ; 5 / 15 |
+| tête | 0,000 ; 62 / 79 | 0,133 ; 0 / 32 |
+| prise | 0,000 ; 30 / 59 | 0,133 ; 7 / 31 |
+| plongeon | 0,217 ; 85 / 150 | 0,23 ; 16 / 25 |
+| touche | 0,350 ; 12 / 12 | 0,350 ; 12 / 12 |
+
+Équilibre et limites : fiche. Toujours jouer en volée au gardien (trajectoire comprise) donnait 35,1 % de défaites sur 1 000 matchs : seul le geste change. Aucun essai de rendu, rien vu dans la page, aucun temps d'image mesuré, aucun iPhone.

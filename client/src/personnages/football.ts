@@ -4,7 +4,8 @@
 // Repère du corps : avant (x), haut (y), droite (z), en mètres d'un corps dont le bassin est à HAUT_REF ; un côté est écrit, l'autre est son miroir.
 // `foot` à 0 et aucun geste qui finit : chaque étape sort à sa première ligne, la pose de Paris n'est pas touchée.
 import * as THREE from 'three';
-import { GESTE } from '@shared/match-types';
+import { DEVANCE } from '@shared/match-regles';
+import { BALLE_R, GESTE, PAS, type Match } from '@shared/match-types';
 import { META } from '../humans-data';
 import { B, eul, NB, SUB, sstep } from './squelette';
 import { deuxOs } from './deux-os';
@@ -13,6 +14,16 @@ import { ORDRE, parProfil, type FabriqueCouche } from './couche';
 /** Part du geste où le pied frappe le ballon (la même que dans shared/match.ts). */
 export const CONTACT = 0.36;
 const HAUT_REF = 0.93, RACCORD = 0.16, N_U = 64;
+// membre qui va au ballon : ce qu'il peut s'écarter de sa clé (m) pour le pied, le corps entier, la main ; vitesse de cet écart (m/s)
+const PORTEE = [0.75, 0.85, 0.7] as const, VIF = 7;
+
+/** Le ballon vu du joueur `i`, dans `out` (`Pose.footB`) : entre le pas d'avant et le pas courant, à la part `alpha`. */
+export function ballonVu(out: Float32Array, m: Match, i: number, alpha: number): Float32Array {
+  const b = m.balle, x = m.px[i] + (m.x[i] - m.px[i]) * alpha, y = m.py[i] + (m.y[i] - m.py[i]) * alpha;
+  out[0] = b.px + (b.x - b.px) * alpha - x; out[1] = b.py + (b.y - b.py) * alpha - y; out[2] = b.pz + (b.z - b.pz) * alpha;
+  out[3] = b.vx - (m.x[i] - m.px[i]) / PAS; out[4] = b.vy - (m.y[i] - m.py[i]) / PAS; out[5] = b.vz;
+  return out;
+}
 
 // --- canaux ---
 // bassin : place (x, z), hauteur (part de celle du repos), penché en avant, roulis à droite, lacet à gauche ; saut (m) ; j : part des jambes et du
@@ -133,6 +144,23 @@ export const football: FabriqueCouche = k => {
   // par personne : poids du geste, part « en mouvement », canaux affichés, écart à résorber et son temps, geste, piste, temps lissé, côté en miroir, pied d'appui tenu (monde), sa part, lâché, virage
   const poids = new Float32Array(n), vite = new Float32Array(n), can = new Float32Array(n * NC), manque = new Float32Array(n * NC), reste = new Float32Array(n), geste = new Uint8Array(n), piste = new Uint8Array(n), temps = new Float32Array(n),
     envers = new Uint8Array(n), tenu = new Float32Array(n * 2), part = new Float32Array(n).fill(-1), lache = new Float32Array(n), couche = new Float32Array(n);
+  // place visée (vue du joueur, axes du match), 1 si elle est connue ; écart appliqué à chaque pied, au corps, à chaque main (un par membre :
+  // quand le geste change de côté, l'écart de l'autre s'efface sans sauter d'un membre à l'autre)
+  const vise = new Float32Array(n * 3), su = new Uint8Array(n), ecart = new Float32Array(n * 15);
+  const bal = new THREE.Vector3(), d3 = new THREE.Vector3(), lance = new THREE.Vector3();
+  /** L'écart `j` de la personne i rejoint `but` sans jamais sauter, et s'ajoute à `vers`. */
+  const tendre = (i: number, j: number, but: THREE.Vector3, dt: number, sec: boolean, vers: THREE.Vector3 | null): void => {
+    const o = i * 15 + j * 3; d3.set(but.x - ecart[o], but.y - ecart[o + 1], but.z - ecart[o + 2]);
+    const l = d3.length(), max = sec ? 9 : VIF * dt; if (l > max) d3.multiplyScalar(max / l);
+    ecart[o] += d3.x; ecart[o + 1] += d3.y; ecart[o + 2] += d3.z;
+    if (vers) { vers.x += ecart[o]; vers.y += ecart[o + 1]; vers.z += ecart[o + 2]; }
+  };
+  /** De `de` vers le ballon, borné à `max`, à la part `w`. */
+  const manque3 = (de: THREE.Vector3, dx: number, dz: number, max: number, w: number): THREE.Vector3 => {
+    v.set(bal.x + dx, bal.y, bal.z + dz).sub(de).multiplyScalar(su[courant] ? 1 : 0);
+    const l = v.length(); return v.multiplyScalar(l > max ? w * max / l : w);
+  };
+  let courant = 0;
   let courbes: Float32Array[] | null = null;
   const F = new Float32Array(NC), J = [[B.thigh_r, B.calf_r, B.foot_r, B.ball_r], [B.thigh_l, B.calf_l, B.foot_l, B.ball_l]], A = [[B.clavicle_r, B.upperarm_r, B.lowerarm_r, B.hand_r], [B.clavicle_l, B.upperarm_l, B.lowerarm_l, B.hand_l]];
   const repos = parProfil(rest, R => ({ s: R[B.pelvis].y / HAUT_REF, epaules: R[B.upperarm_r].clone().add(R[B.upperarm_l]).multiplyScalar(0.5).sub(R[B.spine_03]), bout: [B.hand_r, B.hand_l].map((h, s) => R[h].clone().sub(R[A[s][2]]).setLength(0.15)) }));
@@ -169,10 +197,10 @@ export const football: FabriqueCouche = k => {
     for (let c = 0; c < SEULS.length; c++) F[SEULS[c]] = -F[SEULS[c]];
     for (let c = 0; c < PAIRES.length; c += 3) { const r = PAIRES[c], l = PAIRES[c + 1], sg = PAIRES[c + 2], t = F[r]; F[r] = F[l] * sg; F[l] = t * sg; }
   };
-  return { etat: [poids, vite, can, manque, reste, geste, piste, temps, envers, tenu, part, lache, couche], etapes: [
+  return { etat: [poids, vite, can, manque, reste, geste, piste, temps, envers, tenu, part, lache, couche, vise, su, ecart], etapes: [
     { ordre: ORDRE.FOOT, run(c) {
       const { i, q, dt, R } = c, g = q.foot ?? 0, o = i * NC;
-      if (!g && (poids[i] === 0 || c.fresh)) { poids[i] = 0; geste[i] = 0; return; }
+      if (!g && (poids[i] === 0 || c.fresh)) { poids[i] = 0; geste[i] = 0; ecart.fill(0, i * 15, i * 15 + 15); return; }
       courbes ??= CLES.map(tracer);
       vite[i] = c.fresh ? sstep(0.5, 1.4, q.speed) : vite[i] + (sstep(0.5, 1.4, q.speed) - vite[i]) * c.ease(10);
       if (!g) {
@@ -181,6 +209,8 @@ export const football: FabriqueCouche = k => {
       } else {
         const t = q.footT ?? 0, D = Math.max(0.05, q.footD ?? 1), kk = q.footK ?? 0, neuf = geste[i] !== g || t < temps[i] - 0.05, seul = c.fresh || poids[i] === 0;
         if (neuf) {
+          su[i] = 0;
+          if (c.fresh) ecart.fill(0, i * 15, i * 15 + 15);
           // le pied d'appui du geste quitté était tenu dans le monde : sa place passe dans les canaux, et s'efface avec eux
           if (!seul && part[i] > 0) {
             const a = envers[i] ? K.Rx : K.Lx, e = sstep(0, 1, part[i]), s = repos(c.pf).s * c.ex, ch = Math.cos(c.rh), sh = Math.sin(c.rh), dx = tenu[i * 2] - q.x, dz = tenu[i * 2 + 1] + q.y;
@@ -226,6 +256,21 @@ export const football: FabriqueCouche = k => {
         pied0[d].copy(P[J[d][2]]); genou0[d].copy(P[J[d][1]]).sub(P[J[d][0]]);
         main0[d].copy(P[A[d][3]]).sub(C).applyQuaternion(qC).sub(G.epaules); coude0[d].copy(P[A[d][2]]).sub(P[A[d][1]]).applyQuaternion(qC);
       }
+      // le ballon à aller chercher : où il sera à l'instant du contact, figé ensuite
+      const g = geste[i], tg = temps[i], B3 = c.q.footB;
+      const pied = g === GESTE.passe || g === GESTE.frappe || g === GESTE.degage || g === GESTE.controle, mains = g === GESTE.capte || g === GESTE.plongeon, tete = g === GESTE.tete;
+      const quand = g === GESTE.controle ? DEVANCE.controle * PAS : tete ? DEVANCE.tete * PAS : g === GESTE.capte ? DEVANCE.capte * PAS : CONTACT * (c.q.footD ?? 1);
+      const cr = Math.cos(c.rh), sr = Math.sin(c.rh);
+      let part3 = 0;
+      if (B3 && (pied || mains || tete)) {
+        const dive = g === GESTE.plongeon, r = Math.max(0, quand - tg);
+        if (dive ? Math.hypot(B3[0], B3[1]) < 2.6 : (c.q.footT ?? 0) < quand - 0.001) {
+          vise[i * 3] = B3[0] + (dive ? 0 : B3[3] * r); vise[i * 3 + 1] = B3[1] + (dive ? 0 : B3[4] * r);
+          vise[i * 3 + 2] = Math.max(BALLE_R, B3[2] + (dive || B3[2] <= BALLE_R + 0.02 ? 0 : B3[5] * r - 4.9 * r * r)); su[i] = 1;
+        }
+        part3 = dive ? sstep(0.03, 0.18, tg) * (1 - sstep(0.55, 0.72, tg)) : sstep(quand - 0.13, quand - 0.015, tg) * (1 - sstep(quand + 0.02, quand + 0.2, tg));
+      }
+      courant = i; bal.set((vise[i * 3] * cr + vise[i * 3 + 1] * sr) / c.ex, vise[i * 3 + 2] / c.ey, (vise[i * 3] * sr - vise[i * 3 + 1] * cr) / c.ex);
       // bassin, colonne, tête
       eul(qB, x(K.br), x(K.bl), -x(K.bp)); eul(q1, x(K.sr), x(K.sl), -x(K.sp)); qS.copy(qB).multiply(q1); eul(q1, 0, x(K.hl), -x(K.hp)); qT.copy(qS).multiply(q1);
       Q[B.pelvis].slerp(qB, wj);
@@ -234,8 +279,11 @@ export const football: FabriqueCouche = k => {
       P[B.pelvis].lerp(v.set(x(K.bx) * s, x(K.by) * R[B.pelvis].y + x(K.saut), x(K.bz) * s + R[B.pelvis].z * 0.5), wj);
       for (let d = 0; d < 2; d++) { const sg = d ? -1 : 1, leve = 0.4 * sstep(-0.05, 0.5, x(d ? K.ly : K.ry)) * (1 - x(d ? K.lg : K.rg)); eul(q1, -sg * leve, 0, 0); q1.premultiply(qS); Q[A[d][0]].slerp(q1, w); Q[A[d][1]].slerp(qS, w); Q[A[d][2]].slerp(qS, w); Q[A[d][3]].slerp(qS, w); }
       enfants(R, B.pelvis);
-      // jambes : la cheville vise sa place, jamais l'avant du pied sous l'herbe
-      if (wj > 0) for (let d = 0; d < 2; d++) {
+      // jambes : la cheville vise sa place, jamais l'avant du pied sous l'herbe. Le pied qui va au ballon y va même quand le coureur a repris
+      // ses jambes au geste (wj nul), et son écart s'efface sans sauter
+      for (let d = 0; d < 2; d++) {
+        const vers = pied && d === (envers[i] === 1 ? 1 : 0) ? part3 : 0, o5 = i * 15 + d * 3;
+        if (wj <= 0 && vers <= 0 && Math.abs(ecart[o5]) + Math.abs(ecart[o5 + 1]) + Math.abs(ecart[o5 + 2]) < 1e-3) continue;
         const a = d ? K.Lx : K.Rx, sg = d ? -1 : 1, appui = (d === 0) === (envers[i] === 1) && part[i] >= 0 ? sstep(0, 1, part[i]) : 0;
         eul(q1, 0, -sg * x(a + 4), -x(a + 3));
         cible.set(x(a) * s, R[J[d][2]].y + x(a + 1) * s + x(K.saut), x(a + 2) * s);
@@ -247,19 +295,31 @@ export const football: FabriqueCouche = k => {
         // qui entre dans un geste ou en sort pose ses pieds ailleurs : il les lève, il ne les traîne pas
         const loin = Math.min(0.5, Math.abs(cible.x - pied0[d].x) + Math.abs(cible.z - pied0[d].z));
         cible.sub(pied0[d]).multiplyScalar(wj).add(pied0[d]); cible.y += 0.6 * loin * wj * (1 - wj);
+        // le pied qui joue va au ballon : la cheville un peu en arrière de lui
+        lance.copy(manque3(cible, -0.08 * s, 0, PORTEE[0], vers)); lance.y = Math.min(0.3, Math.max(-0.2, lance.y)); tendre(i, d, lance, c.dt, c.fresh, cible);
         pole.set(1, 0.1, x(a + 5) * sg).applyQuaternion(qB).multiplyScalar(0.4); if (wj < 1) { genou0[d].y = 0; genou0[d].x = Math.max(genou0[d].x, 0.05); pole.multiplyScalar(wj).addScaledVector(genou0[d], 1 - wj); }
         plier(R, J[d], 0, false); Q[J[d][2]].slerp(q1, wj); Q[J[d][3]].slerp(q1, wj);
         P[J[d][3]].copy(v.copy(R[J[d][3]]).sub(R[J[d][2]]).applyQuaternion(Q[J[d][2]])).add(P[J[d][2]]);
       }
+      // le corps entier suit quand le membre n'y suffit pas : le front à la tête, les épaules au plongeon et à la prise
+      lance.set(0, 0, 0);
+      if (tete && part3 > 0) { d3.copy(P[B.head]).y += 0.1; lance.copy(manque3(d3, 0, 0, PORTEE[1], part3)); }
+      // contrôle hors de portée de la jambe : le corps fait le pas qui manque
+      else if (g === GESTE.controle && su[i] && part3 > 0) { const dx = bal.x - P[B.pelvis].x, dz = bal.z - P[B.pelvis].z, l = Math.hypot(dx, dz), k = part3 * Math.min(0.4, Math.max(0, l - 0.7 * s)) / Math.max(l, 1e-6); lance.set(dx * k, 0, dz * k); }
+      else if (mains && su[i] && part3 > 0) { d3.copy(P[B.upperarm_r]).add(P[B.upperarm_l]).multiplyScalar(0.5); const l = d3.distanceTo(bal); lance.copy(bal).sub(d3).multiplyScalar(part3 * Math.min(PORTEE[1], Math.max(0, l - 0.5 * s)) / Math.max(l, 1e-6)); }
+      lance.y = Math.max(-0.4, Math.min(0.5, lance.y)); tendre(i, 2, lance, c.dt, c.fresh, null);
+      lance.set(ecart[i * 15 + 6], ecart[i * 15 + 7], ecart[i * 15 + 8]);
       // bras : la main vise un point du buste, ou un point depuis la racine (ballon, herbe)
       for (let d = 0; d < 2; d++) {
         const a = d ? K.lx : K.rx, sg = d ? -1 : 1;
         cible.set(x(a) * s, x(a + 1) * s, x(a + 2) * s).sub(main0[d]).multiplyScalar(w).add(main0[d]).add(G.epaules).applyQuaternion(Q[B.spine_03]).add(C);
         const g = x(a + 3) * w; if (g > 0) cible.lerp(v.set(x(a + 4) / c.ex, x(a + 5) / c.ey, x(a + 6) / c.ex), g);
+        d3.copy(cible).add(lance); tendre(i, 3 + d, manque3(d3, 0, sg * 0.1, PORTEE[2], mains ? part3 : 0), c.dt, c.fresh, cible);
         cible.y = Math.max(cible.y, 0.04 * w);
         pole.set(-0.35, -0.5, 0.75 * sg).multiplyScalar(0.3 * w).addScaledVector(coude0[d], 1 - w).applyQuaternion(Q[B.spine_03]);
         plier(R, A[d], 1, true);
       }
+      for (let b = 0; b < NB; b++) P[b].add(lance);
       // rien sous l'herbe : le corps entier remonte de ce qui manque (épaisseur du corps, bout des mains et des pieds compris)
       let bas = 0;
       for (let b = 0; b < NB; b++) bas = Math.min(bas, P[b].y - Math.min(EPAIS[b], R[b].y));

@@ -60,6 +60,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   foot?: number; footT?: number; footD?: number; footK?: number;
   /** Virage de footballeur (T1401, football.ts) : part (0 à 1) du corps qui se couche davantage dans un virage serré ; absent ou 0 : la foulée de la ville. */
   footV?: number;
+  /** Ballon vu du joueur, pour que le membre qui le joue aille le chercher (football.ts, `ballonVu`) : écart x, y, hauteur, puis vitesse relative. */
+  footB?: Float32Array;
   /** Mains dans le dos, menotté (T1252, menottes.ts) : poids, 0 à 1. */
   menottes?: number;
   /** Geste du corps avec une émoticône (T119, emote.ts) : emo, rang de l'émoticône montrée (shared/emote.ts) ; emoT, secondes depuis qu'elle l'est. */
