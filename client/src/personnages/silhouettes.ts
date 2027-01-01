@@ -13,13 +13,12 @@ import * as THREE from 'three';
 import { basMonde, hautMonde, MONDE } from './tenues';
 import { enBonnet, HIVER_U, laineDe } from './hiver';
 import { graineTenue, motifDe } from './motifs';
-import { WORLD } from '@shared/world';
 import { OMBRE_U } from '../decor/sol-texture';
 import { NUAGE_PARS, NUAGE_U, nuageEnHaut } from '../decor/nuages';
-import { ombrePlateau, SH } from '../soleil';
+import { ombrePlateau } from '../soleil';
 import { FEUX, FEUX_GLSL } from './feux';
 import { teinteLoin } from './foule';
-import { ENV_FOULE, GAINS, LUM, partSoleil, REFLET_FOULE, suivreLumiere, TETE_LOIN } from './materiaux';
+import { ENV_FOULE, GAINS, LUM, OMBRE_K, partSoleil, REFLET_FOULE, suivreLumiere, TETE_LOIN } from './materiaux';
 
 // Battement des jambes d'un marcheur (rad) : un pas de 0,65 m pour une jambe de 0,9 m.
 const BATTEMENT = 0.36;
@@ -191,7 +190,7 @@ function materiau(scene: THREE.Scene, profil: Float32Array): THREE.MeshBasicMate
   m.onBeforeCompile = sh => {
     suivreLumiere(scene);
     Object.assign(sh.uniforms, { uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U, ...NUAGE_U, ...FEUX, uProfil: { value: profil },
-      uOmbreK: { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) } });
+      uOmbreK: OMBRE_K });
     // mêmes termes de lumière que crowdMat (materiaux.ts) : ENV_FOULE, GAINS et REFLET_FOULE sont ses constantes
     sh.vertexShader = sh.vertexShader.replace('void main() {', `${NUAGE_PARS}${ENV_FOULE} ${GAINS}
 ${TETE_LOIN}${FEUX_GLSL}

@@ -10,12 +10,11 @@ import * as THREE from 'three';
 import { NUAGE_PARS, NUAGE_U, nuageEnHaut } from '../decor/nuages';
 import { OMBRE_U } from '../decor/sol-texture';
 import { sansNeige } from '../neige';
-import { ombrePlateau, SH } from '../soleil';
-import { WORLD } from '@shared/world';
+import { ombrePlateau } from '../soleil';
 import { FEUX, FEUX_GLSL } from './feux';
 import { envoyerLignes } from './envoi';
 import { BONNET, HIVER_GLSL, HIVER_U, TASSER_GLSL, formeTete } from './hiver';
-import { ENV_FOULE, LUM, matFondu, ombreRecue, partSoleil, suivreLumiere } from './materiaux';
+import { ENV_FOULE, LUM, matFondu, ombreRecue, OMBRE_K, partSoleil, suivreLumiere } from './materiaux';
 import { BORD } from './proches';
 import { B } from './squelette';
 import { LARGE_FORME, type Brins, type Tetes3D } from './tete-fichier';
@@ -189,7 +188,7 @@ ${MECHE}${POIL}` + sh.fragmentShader.replace('#include <lights_physical_pars_fra
 export function matBrins(t: Tetes3D, d: Donnees, scene: THREE.Scene): THREE.MeshBasicMaterial {
   const mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, alphaToCoverage: true }); mat.userData.nue = mat.userData.eclaire = true;
   mat.onBeforeCompile = sh => {
-    sansNeige(sh); suivreLumiere(scene); Object.assign(sh.uniforms, { uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U, uOmbreK: { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) }, ...NUAGE_U, ...FEUX, uHiver: HIVER_U.uHiver, uFiches: { value: d.fiches }, uMorphe: { value: d.morphe }, uForme: { value: d.brin }, uParVisage: { value: t.points }, uEch: { value: t.ech } });
+    sansNeige(sh); suivreLumiere(scene); Object.assign(sh.uniforms, { uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U, uOmbreK: OMBRE_K, ...NUAGE_U, ...FEUX, uHiver: HIVER_U.uHiver, uFiches: { value: d.fiches }, uMorphe: { value: d.morphe }, uForme: { value: d.brin }, uParVisage: { value: t.points }, uEch: { value: t.ech } });
     sh.vertexShader = `${ENV_FOULE} ${HIVER_FICHE} ${FEUX_GLSL} ${NUAGE_PARS}uniform sampler2D uOmbre; uniform vec4 uOmbreK; uniform vec3 uSun; uniform vec3 uSunDir; uniform float uEnv;
 varying vec3 vPoil; varying vec2 vBordC;
 ${LIRE}${POIL}` + sh.vertexShader.replace('#include <begin_vertex>', `vec4 etat = fiche( 10 ), cA = fiche( 12 ), cB = fiche( 13 ); mat4 T = osT( 0 );

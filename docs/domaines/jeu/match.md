@@ -88,7 +88,8 @@ Tout est synthétisé. La foule est un bruit filtré à trois voies dont le volu
 
 - **Ombre au soleil** : 13 fuseaux par corps, posés sur ses os, dans un seul maillage que seule la carte d'ombre de la ville dessine (`count` 0 dans l'image). `cadrer` recentre cette carte sur l'action, par texels entiers (`BOITE`) ; `retirerOmbres` la rend à Paris.
 - **Au sol** : une tache par semelle, effacée à 20 cm ; une sous un corps couché ; la silhouette de contact.ts hors de la boîte, ou pour tous si le garde-fou coupe la carte.
-- **Toit** : `soleilStade` et son jumeau `ombreStade` (`soleil.ts`) ; 0 exactement hors du stade.
+- **Pelouse** (classe `Pelouse`) : seuls les triangles qu'une ombre peut toucher lisent la carte ; lue partout, elle coûtait 10 % d'image. Couper l'herbe plus fin coûte plus.
+- **Toit** : pour les corps, `ombrerCorps` remplace pendant le match la couche `OMBRE_U`/`OMBRE_K`.
 - **Brins** : éteints quand les pieds du joueur filmé sont sous le cadre : tous les plans d'aujourd'hui (B1810).
 
 ## Le contact (T1396, `match-regles.ts`, `football.ts`)

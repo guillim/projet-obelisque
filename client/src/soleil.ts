@@ -102,9 +102,6 @@ export function soleilStade(x: number, y: number, z = 0): number {
   const X = x - SITE.x, Y = y - SITE.y, h = (z - TOIT.h) * SH.k; if (Math.abs(X) > 90 || Math.abs(Y) > 75) return 1;
   return Math.min(1, Math.max(0, 0.5 - ((Math.abs(X + h * SH.dx) / TOIT.a) ** 5 + (Math.abs(Y + h * SH.dy) / TOIT.b) ** 5 - 1) * TOIT.raide));
 }
-/** Son jumeau dans les nuanceurs des personnes : part d'OMBRE du point `gs`, déjà glissé au sol le long du soleil. Zéro exactement hors du stade. */
-export const ombreStade = (gs: string): string => { const f = (v: number) => v.toFixed(6), x = f(SITE.x), y = f(SITE.y);
-  return `step( abs( ${gs}.x - ${x} ), 90.0 ) * step( abs( ${gs}.y - ( ${y} ) ), 75.0 ) * clamp( 0.5 + ( pow( abs( ${gs}.x - ${f(SITE.x + TOIT.h * SH.k * SH.dx)} ) * ${f(1 / TOIT.a)}, 5.0 ) + pow( abs( ${gs}.y - ( ${f(SITE.y + TOIT.h * SH.k * SH.dy)} ) ) * ${f(1 / TOIT.b)}, 5.0 ) - 1.0 ) * ${f(TOIT.raide)}, 0.0, 1.0 )`; };
 /** L'ombre unique (T81) : ce qu'une ombre garde de la lumière du sol au soleil, par canal, en linéaire. Un gris froid à peine
  *  relevé par le ciel, le même pour l'ombre cuite, l'ombre dynamique et les taches (uniforme partagé : la nuit le change).
  *  Le rouge est tenu près du bleu : le pied de la courbe de tons (Neutral) retire à chaque canal une part du plus faible, ce qui
