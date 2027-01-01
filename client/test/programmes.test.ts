@@ -60,6 +60,9 @@ async function toutConstruire(): Promise<void> {
   { const { monterCynodrome } = await import('../src/decor/levriers'), pas = monterCynodrome(); let r = pas.next(); while (!r.done) r = pas.next(); scene.add(...r.value.mailles); }
   // le stade du match, monté depuis son paquet
   { const { lireParc, monterParc, PARC } = await import('../src/decor/parc'), p = await lireParc(readFileSync(new URL(`../public/match/${PARC.FICHIER}`, import.meta.url), 'latin1')); let s = null; while (!s) s = monterParc(p, 50); scene.add(s.groupe); }
+  // les numéros au dos des joueurs, cousus à l'arrivée au match (T1398)
+  { const { coudre } = await import('../src/match/cousu'), { ALLURES } = await import('../src/match/allures'), { monterCorps } = await import('../src/match/corps');
+    monterCorps(M.SLOT_SPEC); scene.add(coudre(people, M.SLOT_SPEC, ALLURES.slice(0, 2)).maille); }
   // les policiers de la Butte, faits au premier départ à skis
   (await import('../src/jeu/police-habits')).preparerHabits();
   compiler();

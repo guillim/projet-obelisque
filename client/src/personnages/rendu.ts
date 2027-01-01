@@ -45,7 +45,7 @@ import { mechesHeros } from './coiffe-heros';
 import type { Tenue3D } from './tenue-fichier';
 import { TenueHeros } from './tenue-heros';
 import { LARGE_MINE, TetesSculptees, gabaritsTete, type GroupeTetes, type Mine, type TetesModele } from './tete-heros';
-import { MOTIF_JOUEUR, TENUE_GLSL, corpsMotif, coupeSecours, coupeTenue, grainePromeneur, graineTenue, mesurerMotif, motifDe } from './motifs';
+import { FOOT, MOTIF_JOUEUR, TENUE_GLSL, corpsMotif, coupeSecours, coupeTenue, grainePromeneur, graineTenue, mesurerMotif, motifDe } from './motifs';
 import { DEGAGE_S, PRISE_S, accessoires } from './accessoires';
 import { CHARGE_D, CRANS, cranDe, reglage, suivre, type Reglage } from './charge';
 import { hypot } from '@shared/maths';
@@ -623,9 +623,10 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   const nivTete = new Uint8Array(n).fill(1), tetes: TetesSculptees[] = [], groupes = new Map<GroupeTetes, TetesSculptees>();
   const etats: Etat[] = [...couches.flatMap(k => k.etat), exw, gaze, nextBlink, mine, lastT, snap, vis, px, pz, ph_, prio, gy, couche, lf, crowd, wasNear, wasFar, accK, accFin, capR, couvert, geste, lent, lentOui, vetu, tissu, mats, poings, nivTete];
 
+  // T1398 : un joueur de football garde la tête de son corps, où sa coupe et sa barbe sont peintes
   /** Pose la tête sculptée de la personne `i`, dessinée à la place `k` du corps (`pf`, `lvl`), os dans `src` à partir de `off`. Rend ce qui s'ajoute à son code de motif pour retirer la tête du corps (proches.ts) ; 0 : elle la garde. */
   const poserTete = (i: number, pf: number, lvl: number, k: number, src: Float32Array, off: number, trame: number, cam: THREE.Camera | undefined, cx: number | undefined, cz: number | undefined): number => {
-    const x = meshes[pf][0].tete, v = x && (genre[i] === GENRE_JOUEUR ? x.joueur : x.passant), chev = meshes[pf][lvl].chev; if (!v || !chev) return 0;
+    const x = meshes[pf][0].tete, v = x && (genre[i] === GENRE_JOUEUR ? x.joueur : x.passant), chev = meshes[pf][lvl].chev; if (!v || !chev || codeDe(i) >= FOOT.psg) return 0;
     const h = off + B.head * 12, r = rest[pf][B.head], ox = cam ? cam.position.x : cx ?? px[i], oz = cam ? cam.position.z : cz ?? pz[i], dy = cam ? src[h + 4] * r.x + src[h + 5] * r.y + src[h + 6] * r.z + src[h + 7] - cam.position.y : 0;
     MINE.mine = mine; MINE.o = i * LARGE_MINE; MINE.clin = exw[i * 4]; MINE.lacet = gaze[i]; MINE.code = codeDe(i); MINE.trame = trame;
     MINE.chev[0] = chev.getX(k); MINE.chev[1] = chev.getY(k); MINE.chev[2] = chev.getZ(k); MINE.peau = chev.getW(k); MINE.simple = lvl > 0 && nearD[i] < SERRE_D && i !== vedette;
@@ -829,7 +830,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         if (m.bas && genre[i] === GENRE_PROMENEUR) { const h = hautPlace(pl[i], m.joueur), b = basPlace(pl[i]), v = m.vari!, q = coiffe(i, v, m.joueur) * 4;
           const r = (pf - PROFILE_COUNT) * 3, H = HAUTS[h] < 0 ? ORIGINE_HAUT : HAUTS, hh = HAUTS[h] < 0 ? r : h, B2 = BAS[b] < 0 ? ORIGINE_BAS : BAS, bb = BAS[b] < 0 ? r : b;
           m.shirt.setXYZ(k, H[hh], H[hh + 1], H[hh + 2]); m.bas.setXYZ(k, B2[bb], B2[bb + 1], B2[bb + 2]); const t = habit[i]; if (t) { m.shirt.setXYZ(k, ...t.haut); m.bas.setXYZ(k, ...t.bas); } m.chev!.setXYZW(k, v[q], v[q + 1], v[q + 2], v[q + 3]); m.motif!.setW(k, codeDe(i)); }
-        else if (m.bas && tenRang[i] >= 0) { const o = i * 12; m.motif!.setW(k, motifDe(graineTenue(ten, o))); m.shirt.setXYZ(k, ten[o], ten[o + 1], ten[o + 2]); m.bas.setXYZ(k, ten[o + 3], ten[o + 4], ten[o + 5]); tenueMonde(m.shirt, m.bas, k, ten, o); m.chev!.setXYZW(k, ten[o + 6], ten[o + 7], ten[o + 8], ten[o + 9]); }
+        else if (m.bas && tenRang[i] >= 0) { const o = i * 12; m.motif!.setW(k, codeDe(i) >= FOOT.psg ? codeDe(i) : motifDe(graineTenue(ten, o))); m.shirt.setXYZ(k, ten[o], ten[o + 1], ten[o + 2]); m.bas.setXYZ(k, ten[o + 3], ten[o + 4], ten[o + 5]); tenueMonde(m.shirt, m.bas, k, ten, o); m.chev!.setXYZW(k, ten[o + 6], ten[o + 7], ten[o + 8], ten[o + 9]); }
         else { if (habit[i]) m.shirt.setXYZ(k, ...habit[i].haut); else m.shirt.setXYZ(k, !m.bas && genre[i] === GENRE_JOUEUR ? -1 - col[i * 3] : col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
           // un joueur garde la couleur de son pantalon d'aujourd'hui
           if (genre[i] === GENRE_JOUEUR) m.bas?.setXYZ(k, JEAN_PEINT[0], JEAN_PEINT[1], JEAN_PEINT[2]); else m.bas?.setXYZ(k, -1, 0, 0);

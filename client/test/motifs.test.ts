@@ -100,7 +100,8 @@ describe('T158 : la même personne, le même motif dans ses deux corps', () => {
     const p = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
     matProche(cartesAttente(), os, true, false, scene).onBeforeCompile(p as never, null as never);
     for (const sh of [f, p]) {
-      expect(sh.vertexShader).toContain(MOTIF_GLSL); expect(sh.fragmentShader).toContain(MOTIF_GLSL);
+      // le corps proche part sans ses lignes de commentaire (T1398)
+      const texte = sh === p ? MOTIF_GLSL.replace(/^[ \t]*\/\/.*\n/gm, '') : MOTIF_GLSL; expect(sh.vertexShader).toContain(texte); expect(sh.fragmentShader).toContain(texte);
       expect(sh.fragmentShader).toContain('motifTeinte( vBaseM, vMotif.rgb, motifPart( vRepos, vMotif.a, uCorps, pxM, pxM ) )');
       expect(sh.vertexShader).toMatch(/vBaseM = motifCouleurs\( aShirt(\.rgb)?, aMotif, uMoy, deuxM \)/);
       expect(sh.uniforms.uCorps).toBeDefined(); expect(sh.uniforms.uMoy).toBeDefined();
@@ -143,7 +144,7 @@ describe('T158, deuxième passe : attributs du matériau de foule et tenue du jo
   it('la tenue du joueur n’existe que dans le matériau proche, et sa manche longue couvre la peau du bras', async () => {
     const { f, p } = await nuanceurs();
     expect(p.fragmentShader).toContain(TENUE_GLSL); expect(f.fragmentShader).not.toContain('tenueJoueur'); expect(f.vertexShader).not.toContain('tenueJoueur');
-    expect(p.fragmentShader).toContain('if ( vMotif.a >= 7.0 ) hautM = tenueJoueur( vRepos, vShirt, uCorps, uCoupe, pxM, hautW, pliM, gPeau,');
+    expect(p.fragmentShader).toContain('if ( vMotif.a >= 7.0 && vMotif.a < 9.0 ) hautM = tenueJoueur( vRepos, vShirt, uCorps, uCoupe, pxM, hautW, pliM, gPeau,');
     expect(p.uniforms.uCoupe.value).toBe(coupeTenue(-1));
     expect(TENUE_GLSL).toMatch(/couvre = manche \* \( 1\.0 - smoothstep\( coupe\.x[^;]*\) \* peau;/); expect(TENUE_GLSL).toContain('poids = max( poids, couvre ); peau *= 1.0 - couvre;');
     // un joueur ne reçoit aucun motif de passant

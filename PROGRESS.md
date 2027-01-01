@@ -13217,3 +13217,13 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Poids de page** : 5 493,26 → 5 501,87 ko (gzip 2 729,27 → 2 733,02 ko).
 - **Capture** (844 × 390, rendu logiciel) : carte, TOUT PARIS, toucher du rond, confirmation, pelouse, croix, retour à la place ; aucune erreur de page. Aucun temps d'image mesuré.
 - **B1804** (à inscrire) : reformuler le commentaire de `client/src/match/types.ts:5`, pris à tort pour du code par `docs.mjs`, puis retirer son entrée de `docs-connus.json`. Contrat laissé intact d'ici là.
+## T1398 : les 22 joueurs et l'arbitre, corps, tenues, numéros, allure (1er janv. 2027)
+
+- **Preuve (b) passée** : le short peint sur un corps en pantalon se lit comme un short à la caméra du match (26 m, 14 m de haut, 30°) et à 4 m ; le teint le plus foncé reste brun. Le corps sculpté à part n'est pas nécessaire.
+- **Tenues** (`personnages/motifs.ts`, codes 9 et 10) : maillot, short, bas, chaussures, barbe et coupe peints dans la pose de repos ; `jambeFoot` ramène le pantalon à l'épaisseur d'une jambe, `coupeFoot` donne du volume aux cheveux. Le joueur habillé garde la tête de son corps (`poserTete` rend 0), sans maillage de tête en plus. Gardiens en vert et en violet, arbitre en jaune.
+- **Corps** (`match/corps.ts`) : h1 et h5 du paquet, 23 places prises sur celles du concert (`SLOT_SPEC`), rendues par `rendre`. `loin` : jamais de corps détaillé à la caméra du match.
+- **Dos** (`match/cousu.ts`) : un maillage de 2 112 triangles, un atlas de 1 024 pixels. **Piège** : la pièce fait 0,44 m de haut au repos, sous le seuil `DEVANT.plat` ; non inscrite, sa matière coûtait un 128e programme. Sa boîte est celle d'un joueur debout : 127 programmes.
+- **Texte des nuanceurs** : les tenues le portaient à 4 354 196 caractères (plafond 4 300 000) ; les lignes de commentaire des huit programmes des corps ne partent plus à la carte : 4 289 804. Le plafond ne bouge pas.
+- **Comptes, 23 corps à la caméra du match** : 26 221 triangles de corps, tous au niveau le plus léger, et 2 112 de dos.
+- **Allures** (`match/allures.ts`) : une ligne par joueur ; tailles, teints et coupes viennent de la culture générale, **non vérifiés** sur une source.
+- **Limites** : deux visages pour 23 personnes ; col et fines côtes du polo visibles à moins de 4 m ; bord de manche un peu cranté de près ; yeux encore clairs sur les teints foncés en gros plan (moins de 2 m). Ni temps d'image, ni iPhone, ni `regression` : non vérifiés.
