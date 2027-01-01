@@ -11,8 +11,7 @@ import { releaseAll } from '../../input';
 import { prechauffer } from '../../prechauffe';
 import { bloc, t } from '../langue';
 import { DT, PR_MAX, PR_MIN, pixelRatio, renderer, resize } from '../monde';
-import { creerActeurs, creerDecor, creerSons } from './branchements';
-import type { Acteurs, Decor, Sons } from './simples';
+import { creerActeurs, creerDecor, creerSons, type Acteurs, type Decor, type Sons } from './branchements';
 import { creerManettes, type Manettes, type Suites, type Touche } from './commandes';
 import { bouton, creerEcrans, type Ecrans } from './ecrans';
 import { carteDeFin } from './fin';
@@ -112,7 +111,7 @@ async function preparer(n: number): Promise<void> {
 
   const ac = sonCommun();
   session = {
-    racine, scene, camera, decor, acteurs, sons: ac ? creerSons(ac.ctx, ac.ctx.destination) : null,
+    racine, scene, camera, decor, acteurs, sons: ac ? creerSons(ac.ctx as AudioContext, ac.ctx.destination) : null,
     hud: creerHud(racine), ecrans, manettes, vue: creerVue(camera), source, reglages, boutons, achats, pause, tact,
     montre: false, joue: false, carte: null, finDans: 0, acc: 0, temps: 0, dernierTir: false,
   };
