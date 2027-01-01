@@ -312,7 +312,7 @@ describe('T1384, T1385 : sur la terrasse, l’œil reste hors de la pierre', () 
         pire(ips, () => image(cap, -0.35, 10), 2 * ips, i => [cap + (i <= ips ? Math.PI : Math.PI / 2), -0.35], r);
       }
     }
-    expect([r.dedans.length, r.dedans.slice(0, 3)]).toEqual([0, []]); expect(r.h).toBeLessThan(plat); expect(r.v).toBeLessThan(haut);
+    expect([r.dedans.length, r.dedans.slice(0, 3)]).toEqual([0, []]); expect.soft(r.h).toBeLessThan(plat); expect.soft(r.v).toBeLessThan(haut);
   }, 60000);
   it('en marchant et en tournant, vue basse : jamais dedans, et l’œil ne monte pas plus vite qu’il n’avance', () => {
     monter(); surLeToit(ARC.x + 9, ARC.y - 18); for (let i = 0; i < 240; i++) image(Math.PI / 2, -0.35, 1 / 60);
@@ -352,7 +352,7 @@ describe('T1387 : les planchers de la terrasse ne jouent que là-haut', () => {
   }
   it('le cas prouvé : à la bouche ouest de la grande arche, caméra sous la voûte, l’œil reste au sol', () => {
     const r = depart(ARC.x - 11.4, ARC.y - 7, 0, ARC.x - 8.8, ARC.y - 6.7)!;
-    expect(arc.etape).toBe('grimpe'); expect(r.haut).toBeLessThan(2.5); expect(r.v).toBeLessThan(0.1);
+    expect(arc.etape).toBe('grimpe'); expect(r.haut).toBeLessThan(2.5); expect.soft(r.v).toBeLessThan(0.1);
   });
   it('de tous les départs (8 voies, arches comprises), caméra devant, derrière et de côté à 1,2, 2,6 et 3 m : aucun bond de l’œil', () => {
     const pire = { h: 0, v: 0, haut: 0 }; let departs = 0, ou = '';
@@ -371,6 +371,66 @@ describe('T1387 : les planchers de la terrasse ne jouent que là-haut', () => {
     expect(departs).toBeGreaterThan(5000);
     // mesuré ici sans plancher : 0,058 m en hauteur, 0,53 m à plat, 1,86 m au plus haut ; avec la zone du toit ou du fanion : 49 m
     expect(pire.v, ou).toBeLessThan(0.1); expect(pire.h, ou).toBeLessThan(0.6); expect(pire.haut, ou).toBeLessThan(2);
+  }, 170000);
+});
+describe('T1388 : la part des planchers sur le pavillon vient en fondu avec la hauteur du corps', () => {
+  it('nulle jusqu’à 46,54 m, entière à 49,04 m, sans coupure entre les deux', () => {
+    const p = (dessous: number) => V.partPlancher(ARC.haut - dessous);
+    expect([p(20), p(3.2), p(3)]).toEqual([0, 0, 0]); expect([p(0.5), p(0.2), p(0)]).toEqual([1, 1, 1]);
+    // 0,04 par dixième de mètre : une coupure en ferait 1 d'un coup
+    for (let d = 3; d > 0.5; d -= 0.1) { const saut = p(d - 0.1) - p(d); expect(saut).toBeGreaterThanOrEqual(0); expect(saut).toBeLessThan(0.05); }
+    expect(p(1.75)).toBeCloseTo(0.5, 9);
+  });
+});
+describe('T1388 : la prise en main de l’escalade contourne le joueur', () => {
+  const cam = h.monde.camera, dir = cam.position.clone(), avantDir = cam.position.clone(), point = cam.position.clone();
+  /** Les quatre piles (jusqu’à la terrasse) et les piédestaux des groupes, devant les faces est et ouest. */
+  function pierre(p: { x: number; y: number; z: number }): boolean {
+    const dx = Math.abs(p.x - ARC.x), dy = Math.abs(-p.z - ARC.y), u = Math.abs(dy - ARC.pile);
+    if (p.y >= ARC.haut) return false;
+    if (dx < ARC.demiX) return dx > 4.22 && dy > 7.31 && dy < ARC.demiY;
+    return dx < ARC.demiX + ARC.socleP && u < ARC.socleL && p.y < ARC.socleH;
+  }
+  type Pire = { departs: number; rot: number; h: number; v: number; pres: number; dehors: number; entre: number; ou: string };
+  /** La caméra ordinaire en (`cx`, `cy`) regarde le joueur, puis ESCALADER ; `s` secondes d’images à `ips`. */
+  function depart(r: Pire, ou: string, ips: number, s: number, jx: number, jy: number, cap: number, cx: number, cy: number): void {
+    let n = 0; const image = () => { for (let k = 0; k < 60 / ips; k++) V.pasVueArc(); V.poserArc({} as never, 1); V.imageArc(n++ / ips, 1 / ips); };
+    if (arc.etape !== 'non') V.quitterArc(); for (let i = 0; i < 40; i++) image();
+    Object.assign(moi(), { x: jx, y: jy, h: cap, vx: 0, vy: 0 });
+    const poser = () => { cam.position.set(cx, 1.92, -cy); cam.lookAt(jx, 1.07, -jy); cam.updateMatrixWorld(); };
+    poser(); image(); poser(); image();
+    if (!V.usageEscalader.pret()) return;
+    V.usageEscalader.prend(); poser(); r.departs++;
+    const avant = cam.position.clone(), recul = Math.hypot(cx - jx, cy - jy); let sorti = !pierre(avant);
+    cam.getWorldDirection(avantDir);
+    for (let i = 0; i < s * ips; i++) {
+      image(); cam.updateMatrixWorld(); cam.getWorldDirection(dir);
+      const p = cam.position, l = V.etatArc().lieu, rot = dir.angleTo(avantDir) * 180 / Math.PI, pres = Math.hypot(p.x - l.x, -p.z - l.y) - Math.min(1.2, recul);
+      if (rot > r.rot) { r.rot = rot; r.ou = ou; }
+      r.h = Math.max(r.h, Math.hypot(p.x - avant.x, p.z - avant.z)); r.v = Math.max(r.v, Math.abs(p.y - avant.y)); r.pres = Math.min(r.pres, pres);
+      point.set(moi().x, corps().fly.alt + 1, -moi().y).project(cam); if (Math.abs(point.x) > 0.9 || Math.abs(point.y) > 0.9 || point.z > 1) r.dehors++;
+      if (pierre(p)) { if (sorti) r.entre++; sorti = false; } else sorti = true;
+      avant.copy(p); avantDir.copy(dir);
+    }
+  }
+  // autour de lui 2,7 rad/s, le regard 1,5 en cap et en site : au plus 5,4° par image à 60 images/s, 10,9° à 30. Mesuré : 3,9° et 8,0° ; avant : 88° et 144°.
+  // Le pas en hauteur à 30 images/s est celui d'avant (0,112 m) ; à plat, 0,81 m (avant : 0,99 m)
+  it.each([[60, 5.5, 0.54, 0.06], [30, 10, 0.85, 0.115]])('à %i images/s, sur les 8 voies, caméra devant, derrière et de côté à 1,2, 2,6 et 3 m : au plus %f° par image, le joueur dans l’image', (ips, borne, plat, haut) => {
+    Object.assign(cam, { fov: 60, aspect: 844 / 390, near: 0.5 }); cam.updateProjectionMatrix();
+    const r: Pire = { departs: 0, rot: 0, h: 0, v: 0, pres: 99, dehors: 0, entre: 0, ou: '' };
+    VOIES.forEach((v, k) => {
+      const f = FACES[v.face], face = Math.atan2(-f.ny, -f.nx);
+      for (const u of [-1, -0.5, 0, 0.5, 1]) for (const d of [0.3, 1.3, 2.4]) {
+        const s = v.s0 + u * (v.large + 0.4), x = ARC.x + f.nx * (f.fond + d) + f.tx * s, y = ARC.y + f.ny * (f.fond + d) + f.ty * s;
+        for (const biais of [-0.95, 0, 0.95]) for (const recul of [1.2, 2.6, 3]) for (let q = 0; q < 8; q++) {
+          const cap = face + biais, a = cap + q * Math.PI / 4;
+          depart(r, `voie ${k}, u ${u}, d ${d}, cap ${biais}, caméra ${recul} m côté ${q}`, ips, 4, x, y, cap, x + Math.cos(a) * recul, y + Math.sin(a) * recul);
+        }
+      }
+    });
+    expect(r.departs).toBeGreaterThan(2000);
+    expect.soft(r.rot, r.ou).toBeLessThan(borne); expect.soft(r.h).toBeLessThan(plat); expect.soft(r.v).toBeLessThan(haut);
+    expect.soft(r.dehors).toBe(0); expect.soft(r.entre).toBe(0); expect.soft(r.pres).toBeGreaterThan(-0.1);
   }, 170000);
 });
 describe('T1292 : une seule reprise au bord par montée', () => {

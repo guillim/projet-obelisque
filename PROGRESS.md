@@ -13225,3 +13225,12 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Dalles** (`decor/devant.ts`) : leur niveau est gardé jusqu'au bout du fondu quand il quitte la terrasse, la caméra encore au-dessus. En test : part tramée la plus forte 0,94 sans, 0 avec.
 - **Garde de hauteur de `surArc`** épinglée par un test à 0,15 et 0,05 m sous la terrasse.
 - **Non vérifié** : navigateur, iPhone, temps d'image. La caméra ordinaire sous la voûte n'a pas été vue à l'écran.
+
+## T1388 : départ d'escalade sous l'Arc sans rotation brusque, maintien des dalles borné
+
+- Cause : la prise en main de l'escalade allait en ligne droite d'une vue à l'autre ; parti de devant le joueur, l'œil passait à 0,31 m de son corps et la vue se renversait.
+- `contourner` (`jeu/arc-vue.ts`) : pendant la prise en main seulement, l'œil tourne autour de lui et le regard est compté depuis la direction du joueur ; `glisser` le tient hors des piles et des piédestaux ; 3 s au plus.
+- Mesuré (8640 départs, 8 voies, vitest, sans navigateur), avant puis après : rotation max par image 87,6° et 3,9° (60 ips), 144° et 8,0° (30 ips) ; pas à plat 0,53 et 0,42 m (60), 0,99 et 0,81 m (30) ; pas en hauteur 0,058 m (60) et 0,112 m (30), inchangés ; images joueur hors cadre 12242 et 0, 6120 et 0 ; entrées dans la pierre 28 et 0, 24 et 0.
+- `decor/devant.ts` : les dalles ne sont tenues qu'avec l'œil à l'aplomb de la terrasse. Le retrait du maintien n'a pas été retenu (il sert en vrai saut). Sonde, 1600 sauts : maintien identique avant et après (8 sauts, 3 images au plus). Téléport vers un sol à 52 m : tenu 600 images sur 600 avant, 0 après.
+- Fondu `partPlancher` épinglé par un test (46,54 à 49,04 m).
+- Non vérifié : navigateur, iPhone, temps d'image, vitest complet.
