@@ -10,6 +10,7 @@ import type { BallonVue, CorpsMatch, Parc } from '../match/types';
 import { viserSujet } from '../decor/efface';
 import { LUM } from '../personnages/lum';
 import { nowMs } from './etat';
+import { imageTetes } from '../match/tetes';
 import { leMatch } from './match-etat';
 import { poserCamera, suivre, viser } from './match-camera';
 import { imageEcran } from './match-hud';
@@ -153,6 +154,6 @@ export function imageMatch(alpha: number, dt: number): void {
   p.ballon.image(vu, part, camera);
   p.marques.image(m, alpha, plan === PLAN.jeu && m.phase !== PHASE.fin && m.phase !== PHASE.miTemps && m.phase !== PHASE.but);
   imageEcran(m, plan !== PLAN.jeu || m.phase === PHASE.miTemps, i); imageTraits(dt);
-  people.commit(camera.position.x, camera.position.z, camera);
+  imageTetes(i, coupe, t); people.commit(camera.position.x, camera.position.z, camera);
   jumeler(renderer, camera, scene); renderer.render(scene, camera); images++;
 }

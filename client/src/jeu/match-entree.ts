@@ -9,6 +9,7 @@ import { fermerSons } from '../audio-match';
 import { chargerParc, monterParc } from '../decor/parc';
 import { monterBallon } from '../match/ballon';
 import { monterCorps } from '../match/corps';
+import { fermerTetes, ouvrirTetes } from '../match/tetes';
 import type { PaquetParc } from '../match/types';
 import { trouver } from './activites';
 import { abri, figerParis, nowMs, setAbri, setVerrou, verrou } from './etat';
@@ -119,7 +120,7 @@ function entrer(): void {
   for (let i = 0; i < SLOT_SPEC + NEAR_SPEC; i++) people.hide(i);
   scene.add(p.parc.groupe, p.ballon.groupe, p.marques.groupe); cacherParis([p.parc.groupe, p.ballon.groupe, p.marques.groupe]);
   // les repères au sol, cachés jusqu'au coup d'envoi, se compilent derrière le noir : sinon à la première image de jeu
-  renderer.compile(p.marques.groupe, camera, scene);
+  renderer.compile(p.marques.groupe, camera, scene); ouvrirTetes(SLOT_SPEC);
   couperVille(true); body.classList.add('match'); trouver('match');
 }
 /** Tout est rendu, sans attendre : Paris, caméra, sons, places de la foule. Sans effet hors du match. */
@@ -129,7 +130,7 @@ function fermer(): Promise<void> {
   if (!enMatch()) return Promise.resolve();
   fermerCarte(); fermerSons(); fixerMatch(null); const p = fermerVue(); if (p) liberer(p);
   for (let k = 0; k < NEAR_SPEC; k++) people.hide(SLOT_SPEC + k);
-  concertView.vider(); rendreParis(); couperVille(false); body.classList.remove('match', 'match-gros'); lever();
+  concertView.vider(); rendreParis(); fermerTetes(); couperVille(false); body.classList.remove('match', 'match-gros'); lever();
   return reprendre();
 }
 /** La croix : écran noir, Paris, et les scores qui attendaient partent. */
