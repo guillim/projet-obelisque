@@ -13205,3 +13205,4 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Gardes `enGp()` revues** : `explosions.ts` et l'envoi en ligne pensent au match ; `gp`, `rendu`, `vie-zones`, `garees`, `souvenir`, `reseau` n'en ont pas besoin, raisons dans `match-jeu.test.ts`.
 - **Poids de page** : 5 493,26 → 5 501,87 ko (gzip 2 729,27 → 2 733,02 ko).
 - **Capture** (844 × 390, rendu logiciel) : carte, TOUT PARIS, toucher du rond, confirmation, pelouse, croix, retour à la place ; aucune erreur de page. Aucun temps d'image mesuré.
+- **B1804** (à inscrire) : reformuler le commentaire de `client/src/match/types.ts:5`, pris à tort pour du code par `docs.mjs`, puis retirer son entrée de `docs-connus.json`. Contrat laissé intact d'ici là.

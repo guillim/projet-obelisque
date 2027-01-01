@@ -56,6 +56,14 @@ Un match de football solo (propriétaire, 1er janv. 2027), **sans aucun bouton d
 - Sur un petit écran, dans TOUT PARIS, le bout gauche du nom peut sortir de l'écran ; le rond, non.
 - Aucun temps d'image mesuré, aucun essai sur iPhone.
 
+## Files
+
+- `shared/` : `match-types.ts` (contrat), `match.ts` (bouchon des règles).
+- `client/src/match/` : `types.ts` (contrat), `corps.ts`, `ballon.ts` (bouchons).
+- `client/src/jeu/` : `match-etat.ts` (contrat), `match-entree.ts` (entrée, sortie), `match-paris.ts` (Paris caché puis remis), `match-vue.ts`, `match-hud.ts`, `match-traits.ts`, `actions/match.ts`.
+- `client/src/decor/parc.ts`, `audio-match.ts` (bouchons).
+- Chaque partie ajoute ici ses nouveaux fichiers. La partie B ajoute aussi `tools/parc/` et `client/public/match/` au tableau de `docs/regles/domaines.md` en les créant : un chemin encore absent y est refusé.
+
 ## Essais
 
 - `match-jeu.test.ts` : le jeu entier sans navigateur ; rien au chargement, entrée, pannes, silence de 20 s, envoi en ligne, sortie objet par objet, et toute garde `enGp()` qui oublierait le match.
