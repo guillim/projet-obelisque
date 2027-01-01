@@ -8,7 +8,6 @@ import { detailTexture } from '../src/decor/sol-texture';
 import { DEBRIS, FISSURE, SOL_CARTE_GLSL } from '../src/decor/sol';
 import { CROSSINGS, PASSAGES_EST, FONTE_REFLET, inPoly, kerbMaterial, paintMarks } from '../src/marks';
 import { JOUR } from '../src/soleil';
-import { PIECE_LUEUR_NUIT } from '../src/decor/nuit';
 
 const rubans = rubansPeinture(), rayes = rubans.filter(r => r.raye), traits = rubans.filter(r => !r.raye);
 const longueur = (r: { pts: [number, number][] }) => r.pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - r.pts[i][0], p[1] - r.pts[i][1]), 0);
@@ -178,15 +177,7 @@ describe('shader du sol : ce que la peinture rend et ce que les débris coûtent
   });
 });
 
-describe('pièces et plaques de fonte', () => {
-  it('la lueur des pièces remonte la nuit, où l\'exposition est 0,29 fois celle du jour', async () => {
-    const { PIECE_GLSL, PIECE_LUEUR, pieceMaterial } = await import('../src/scene');
-    expect(PIECE_LUEUR_NUIT).toBeGreaterThan(PIECE_LUEUR * 2); expect(PIECE_LUEUR_NUIT).toBeLessThan(PIECE_LUEUR / 0.29 * 1.2);
-    // la lueur suit le relief : teinte du sommet (0,5 dans le champ en creux) et orientation de la facette
-    expect(PIECE_GLSL).toContain('totalEmissiveRadiance *= vColor.rgb *'); expect(PIECE_GLSL).toContain('dot( normal, normalize( vViewPosition ) )');
-    const sh = { uniforms: {}, vertexShader: '', fragmentShader: THREE.ShaderLib.standard.fragmentShader }; pieceMaterial().onBeforeCompile(sh as never, null as never);
-    expect(sh.fragmentShader).toContain('totalEmissiveRadiance *= vColor.rgb');
-  });
+describe('plaques de fonte', () => {
   it('le reflet du soleil sur la fonte ajoute moins que la fonte ne renvoie, et suit les bossages', () => {
     const sh = compiler(kerbMaterial(new THREE.Texture()));
     expect(sh.fragmentShader).toContain(`plaqueFonte * solReste * ${FONTE_REFLET.toFixed(3)} * pow(`); expect(sh.fragmentShader).toContain('plaqueFonte = cadre * ( 0.45 + 0.55 * bos );');

@@ -9,8 +9,11 @@ export const empreinte = (s: string): string => createHash('sha256').update(s).d
 
 /** Un temps tel qu'il s'écrit (`secondes` porte aussi les points du pigeon et la hauteur de l'Arc, T1370) ; `cle` : le pseudo réduit à ce qui le distingue (shared/records.ts, cleNom). */
 export interface Temps { epreuve: string; pseudo: string; cle: string; secondes: number; trace: string; version: string }
-/** Un pseudo réservé : empreintes de la clé secrète du téléphone et du code de reprise. */
+/** Un pseudo réservé : `empreinte` porte celles des clés secrètes de ses téléphones (T1420 : cinq au plus, du premier ajouté au dernier, séparées par
+ *  une espace ; une seule, comme avant, se lit telle quelle), `code` celle du code de reprise. */
 export interface Pseudo { cle: string; pseudo: string; empreinte: string; code: string }
+export const TELEPHONES_MAX = 5;
+export const telephones = (p: Pseudo): string[] => p.empreinte.split(' ');
 export interface Deja { cle: string; epreuve: string; secondes: number; annule: boolean }
 /** Une ligne de la table, telle que la garde la base en mémoire. */
 export interface Rangee extends Temps { empreinte: string; annule: boolean }
@@ -28,7 +31,9 @@ export interface Base {
   pseudo(cle: string): Promise<Pseudo | null>;
   /** Réserve le pseudo s'il est libre ; rend la réservation qui vaut. */
   reserver(p: Pseudo): Promise<Pseudo>;
-  changer(p: Pseudo): Promise<void>;
+  /** Ajoute en une fois un téléphone au pseudo (déjà là : rien ne change ; au-delà de cinq, le plus ancien sort) ; rend la réservation, ou null. */
+  ajouterTelephone(cle: string, empreinte: string): Promise<Pseudo | null>;
+  changerCode(cle: string, code: string): Promise<void>;
   /** Qui a déjà envoyé exactement cette trace (temps annulés compris) ; reconnue à son empreinte, même une fois la trace effacée. */
   memeTrace(trace: string): Promise<Deja | null>;
   meilleur(epreuve: string, cle: string): Promise<number | null>;
@@ -51,7 +56,13 @@ export function baseMemoire(temps: Rangee[] = []): Base {
     charger: async () => ({ temps: meilleurs(), pseudos: [...pseudos.values()].map(p => ({ ...p })) }),
     pseudo: async cle => { const p = pseudos.get(cle); return p ? { ...p } : null; },
     reserver: async p => { const a = pseudos.get(p.cle) ?? p; pseudos.set(p.cle, { ...a }); return { ...a }; },
-    changer: async p => { pseudos.set(p.cle, { ...p }); },
+    // sans attente entre la lecture et l'écriture : deux ajouts ne se croisent pas
+    ajouterTelephone: async (cle, e) => {
+      const p = pseudos.get(cle); if (!p) return null;
+      if (!telephones(p).includes(e)) p.empreinte = [...telephones(p), e].slice(-TELEPHONES_MAX).join(' ');
+      return { ...p };
+    },
+    changerCode: async (cle, code) => { const p = pseudos.get(cle); if (p) p.code = code; },
     memeTrace: async trace => { const e = empreinte(trace); return temps.find(t => t.empreinte === e) ?? null; },
     meilleur: async (e, cle) => meilleurs().find(t => t.epreuve === e && t.cle === cle)?.secondes ?? null,
     ajouter: async t => { temps.push({ ...t, empreinte: empreinte(t.trace), annule: false }); },
@@ -80,7 +91,7 @@ export function basePostgres(adresse: string): Base {
   // une adresse illisible : le serveur tourne sans tableau, et son texte (un secret) n'est recopié nulle part
   try { url = new URL(adresse); } catch {
     const non = async (): Promise<never> => { throw Object.assign(new Error('base'), { code: 'ADRESSE_ILLISIBLE' }); };
-    return { compter: non, journees: non, charger: non, pseudo: non, reserver: non, changer: non, memeTrace: non, meilleur: non, ajouter: non, elaguer: non, fermer: async () => {} };
+    return { compter: non, journees: non, charger: non, pseudo: non, reserver: non, ajouterTelephone: non, changerCode: non, memeTrace: non, meilleur: non, ajouter: non, elaguer: non, fermer: async () => {} };
   }
   const local = /^(localhost|127\.|\[::1\])/.test(url.hostname) || url.hostname === '';
   // les réglages TLS de l'adresse passeraient devant les nôtres : retirés, le certificat d'une base distante est toujours vérifié
@@ -117,7 +128,11 @@ export function basePostgres(adresse: string): Base {
       await q('insert into pseudos (cle, pseudo, empreinte, code) values ($1, $2, $3, $4) on conflict (cle) do nothing', [p.cle, p.pseudo, p.empreinte, p.code]);
       return (await pseudo(p.cle))!;
     },
-    changer: async p => { await q('update pseudos set empreinte = $2, code = $3 where cle = $1', [p.cle, p.empreinte, p.code]); },
+    // une seule instruction : deux serveurs qui ajoutent en même temps se suivent sur la ligne, le second part de ce que le premier a écrit
+    ajouterTelephone: (cle, e) => un<Pseudo>(`update pseudos set empreinte = case when $2 = any(string_to_array(empreinte, ' ')) then empreinte
+      else array_to_string((string_to_array(empreinte, ' ') || $2::text)[greatest(1, cardinality(string_to_array(empreinte, ' ')) - ${TELEPHONES_MAX - 2}):], ' ') end
+      where cle = $1 returning cle, pseudo, empreinte, code`, [cle, e]),
+    changerCode: async (cle, code) => { await q('update pseudos set code = $2 where cle = $1', [cle, code]); },
     memeTrace: trace => un<Deja>('select cle, epreuve, secondes, annule from leaderboard where empreinte = $1 order by id limit 1', [empreinte(trace)]),
     meilleur: async (e, cle) => (await un<{ s: number }>(`select secondes as s from leaderboard where epreuve = $1 and cle = $2 and not annule order by ${ORDRE} limit 1`, [e, cle]))?.s ?? null,
     ajouter: async t => { await q('insert into leaderboard (epreuve, pseudo, cle, secondes, trace, version, empreinte) values ($1, $2, $3, $4, $5, $6, $7)', [t.epreuve, t.pseudo, t.cle, t.secondes, t.trace, t.version, empreinte(t.trace)]); },

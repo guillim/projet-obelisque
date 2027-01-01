@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 3,
+  "version": 4,
   "constructeur": "wagram",
   "releve": {
    "bbox": [
@@ -1377,6 +1377,19 @@
     "ny": 0.0,
     "demi": 4.5,
     "haut": 2.93
+   },
+   {
+    "cle": "waburger",
+    "metier": "kinq",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -2143.48,
+    "y": 171.3,
+    "nx": 0.999981,
+    "ny": 0.006172,
+    "demi": 2.9,
+    "haut": 2.93
    }
   ],
   "pres_coupe": {
@@ -1392,11 +1405,12 @@
    "autos": true
   }
  },
- "sha256": "5ffb534464db09af8e316a68378cbf24cbbc0c2ad8310227a160a3717af4503b",
+ "sha256": "c144c408a59c976b1137af391ba8759ae3674669508a2816023b47d1e2935666",
  "annexes": {
   "wagram-etoile-v2.txt": "71561b3687236f826b3ed4eba662be60b93db3763717ef61974f941c32c5161f"
  },
  "pres": {
-  "wagram-pres-wadonard-v1.txt": "f256f55a71a78f8e9744260e054647156015587ff073e4711bcf4f087094e58e"
+  "wagram-pres-wadonard-v1.txt": "f256f55a71a78f8e9744260e054647156015587ff073e4711bcf4f087094e58e",
+  "wagram-pres-waburger-v1.txt": "73d88f163d8f4a8568f7e07e09cbd75c0f0d24c737b4c74282280d616559d96e"
  }
 }

@@ -109,21 +109,20 @@ export async function hud({ p, check, vues = true, tag = 'apres' }) {
     const clash = foot.filter(x => ex[0] < x.r[2] && x.r[0] < ex[2] && ex[1] < x.r[3] && x.r[1] < ex[3]).map(x => x.id);
     check(`${w}×${hh} : SORTIR ne recouvre aucun bouton du mode à pied`, clash.length === 0, clash.join(','));
   }
-  // Zones d'information (chrono, étoiles, chat) avec les textes les plus longs : aucun chevauchement, rien sous l'encoche ;
+  // Zones d'information (chrono, chat) avec les textes les plus longs : aucun chevauchement, rien sous l'encoche ;
   // en voiture, puisque le chrono ne se voit que là (T93)
   for (const [w, hh] of [[568, 320], [667, 375], [812, 375], [844, 390], [932, 430]]) {
     await p.setViewportSize({ width: w, height: hh });
     await p.evaluate(() => {
       document.body.className = 'car'; document.getElementById('exit').classList.add('ok');
-      document.getElementById('coins').textContent = '★ 12:34.56 · record 12:20.00'; document.getElementById('coins').classList.add('done');
       document.getElementById('lapBest').textContent = 'Meilleur tour 12:34.56'; document.getElementById('lapTime').textContent = '12:34.56';
       const t = document.getElementById('tag'); t.textContent = 'Tu es le chat : touche quelqu\'un !'; t.classList.add('on');
     });
-    const boxes = await p.evaluate(() => ['lap', 'coins', 'tag', 'emote', 'exit'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return { id, r: [r.left, r.top, r.right, r.bottom] }; }));
+    const boxes = await p.evaluate(() => ['lap', 'tag', 'emote', 'exit'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return { id, r: [r.left, r.top, r.right, r.bottom] }; }));
     const ov = overlaps(boxes);
     const bx = Object.fromEntries(boxes.map(x => [x.id, x.r]));
-    check(`${w}×${hh} : le chrono est une pastille sous les étoiles, même taille de texte, même bord gauche`, bx.lap[1] >= bx.coins[3] && Math.abs(bx.lap[0] - bx.coins[0]) < 1 && bx.lap[3] - bx.lap[1] < 34 && bx.lap[1] >= bx.emote[3], JSON.stringify(bx));
-    check(`${w}×${hh} : chrono, étoiles, chat, émoticônes et SORTIR ne se chevauchent pas (textes longs)`, ov.length === 0 && boxes.every(x => x.r[0] >= 47 - 1 && x.r[2] <= w - 47 + 1), ov.join(' ') + ' ' + boxes.map(x => x.id + ':' + Math.round(x.r[0]) + '-' + Math.round(x.r[2])).join(' '));
+    check(`${w}×${hh} : le chrono est une pastille sous le rang des émoticônes`, bx.lap[3] - bx.lap[1] < 34 && bx.lap[1] >= bx.emote[3], JSON.stringify(bx));
+    check(`${w}×${hh} : chrono, chat, émoticônes et SORTIR ne se chevauchent pas (textes longs)`, ov.length === 0 && boxes.every(x => x.r[0] >= 47 - 1 && x.r[2] <= w - 47 + 1), ov.join(' ') + ' ' + boxes.map(x => x.id + ':' + Math.round(x.r[0]) + '-' + Math.round(x.r[2])).join(' '));
   }
   if (vues) await p.screenshot({ path: `../qa/hud-${tag}-long.jpg`, type: 'jpeg', quality: 80 });
   await p.setViewportSize({ width: 844, height: 390 });

@@ -1,13 +1,13 @@
 // Le leaderboard (T706) : le serveur est seul à parler à la base ; il garde le tableau en mémoire et n'écrit que les nouveaux temps. Routes HTTP
-// `GET /leaderboard`, `POST /leaderboard` (un temps et sa trace), `POST /pseudo` (reprendre un pseudo avec son code). Règles : docs/domaines/reseau.md.
+// `GET /leaderboard`, `POST /leaderboard` (un temps et sa trace), `POST /pseudo` (ajouter ce téléphone à un pseudo avec son code). Règles : docs/domaines/reseau.md.
 import { randomInt } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { cleanName } from '../shared/names';
 import { PAGE_HOTE } from '../shared/proto';
-import { cleNom, IDS, lignes, rang, ranger, tableau, type EpreuveRec, type Ligne, type Tableau, EPREUVE_PIGEON, EPREUVE_SAUT } from '../shared/records';
+import { cleNom, IDS, lignes, rang, ranger, RETIREES, tableau, type EpreuveRec, type Ligne, type Tableau, EPREUVE_PIGEON, EPREUVE_SAUT } from '../shared/records';
 import { lirePigeon, lireSaut } from '../shared/trace/jeux';
 import { verifier } from '../shared/trace/verif';
-import { empreinte, type Base, type Pseudo } from './base';
+import { empreinte, telephones, type Base, type Pseudo } from './base';
 import { adresse, cadence, origineAdmise, quotaEcritures, reseauDe } from './garde';
 
 /** Qui peut envoyer un temps : sur Render, la page publique seule ; ailleurs, comme pour la partie. */
@@ -17,6 +17,8 @@ const SECRET = /^[A-Za-z0-9_-]{16,64}$/, SIGNES = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456
 const nouveauCode = () => Array.from({ length: 8 }, (_, i) => (i === 4 ? '-' : '') + SIGNES[randomInt(SIGNES.length)]).join('');
 /** Le code tel qu'on le compare : ni casse, ni tiret, ni espace. */
 const code = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+const reconnu = (p: Pseudo, e: string): boolean => telephones(p).includes(e);
 
 type Reponse = [number, Record<string, unknown>];
 export interface Leaderboard {
@@ -66,7 +68,7 @@ export function ouvrirLeaderboard(base: Base, change: (l: Ligne[]) => void, surR
     void charger();
     const n = cleanName(nom); if (!n) return true;
     const cle = cleNom(n), p = pseudos.get(cle);
-    if (!p || (typeof secret === 'string' && p.empreinte === empreinte(secret))) return true;
+    if (!p || (typeof secret === 'string' && reconnu(p, empreinte(secret)))) return true;
     // libéré ou repris depuis la lecture : relu pour l'essai suivant
     if (maintenant() - (relus.get(cle) ?? -Infinity) > REESSAI_MS) {
       relus.set(cle, maintenant());
@@ -82,6 +84,7 @@ export function ouvrirLeaderboard(base: Base, change: (l: Ligne[]) => void, surR
   }
 
   function deposer(m: Record<string, unknown>, qui?: string): Promise<Reponse> {
+    if (RETIREES.includes(m.e as string)) return aSonTour(async () => { await charger(); return lu ? [200, { l: lignes(T), ev: IDS }] : [503, { why: 'base' }]; });
     // tout est contrôlé avant la première écriture ; `v` sans caractère de contrôle : Postgres refuse le NUL
     const e = m.e as EpreuveRec, n = cleanName(m.n), s = typeof m.s === 'number' ? Math.round(m.s * 100) / 100 : NaN, k = m.k, tr = m.tr, v = m.v ?? '';
     if (!n || !ranger(tableau(), e, n, s) || typeof k !== 'string' || !SECRET.test(k) || typeof tr !== 'string' || typeof v !== 'string' || /[\u0000-\u001f\u007f]/.test(v)) return Promise.resolve([422, { why: 'refuse' }]);
@@ -93,14 +96,16 @@ export function ouvrirLeaderboard(base: Base, change: (l: Ligne[]) => void, surR
       await charger(); if (!lu) return [503, { why: 'base' }];
       const cle = cleNom(n), e1 = empreinte(k);
       let p = await base.pseudo(cle), neuf = '';
-      if (p && p.empreinte !== e1) { pseudos.set(cle, p); return [409, { why: 'pris' }]; }
+      if (p && !reconnu(p, e1)) { pseudos.set(cle, p); return [409, { why: 'pris' }]; }
       // la même trace, au même pseudo, à la même épreuve et au même temps : le téléphone n'a pas reçu la confirmation, rien à réécrire
       const deja = await base.memeTrace(tr);
       // à l'Arc, deux joueurs partis du même coin sans toucher au manche font le même film : le second égale le premier, sans refus ni ligne
       if (deja && e === EPREUVE_SAUT && deja.cle !== cle && deja.epreuve === e && deja.secondes === s) return [200, { l: lignes(T), ev: IDS }];
       if (deja && (deja.cle !== cle || deja.epreuve !== e || deja.secondes !== s)) return [422, { why: 'doublon' }];
       const mieux = deja ? null : await base.meilleur(e, cle), ajoute = !deja && (mieux === null || rang(e, s) < rang(e, mieux));
-      if ((!p || m.sc === 1 || ajoute) && plein(qui)) return [429, { why: 'quota' }];
+      // T1420 : un code neuf tuerait celui des autres téléphones ; tiré seulement quand le pseudo n'en a qu'un
+      const refaire = m.sc === 1 && !!p && telephones(p).length === 1;
+      if ((!p || refaire || ajoute) && plein(qui)) return [429, { why: 'quota' }];
       // toujours avant la première écriture ; la même preuve déjà reçue (`deja`) a été rejouée à son arrivée
       const fausse = jeu && !deja ? verifier(e, s, tr) : null;
       if (fausse) return [422, { why: fausse }];
@@ -109,11 +114,11 @@ export function ouvrirLeaderboard(base: Base, change: (l: Ligne[]) => void, surR
       if (!p) {
         neuf = nouveauCode();
         p = await base.reserver({ cle, pseudo: n, empreinte: e1, code: empreinte(code(neuf)) });
-        if (p.empreinte !== e1) return [409, { why: 'pris' }];
+        if (!reconnu(p, e1)) return [409, { why: 'pris' }];
         ecrit();
-      } else if (m.sc === 1) {
-        // le téléphone n'a pas son code (réponse perdue) : sa clé suffit pour en tirer un autre
-        neuf = nouveauCode(); p = { ...p, code: empreinte(code(neuf)) }; await base.changer(p); ecrit();
+      } else if (refaire) {
+        // le seul téléphone du pseudo n'a pas son code (réponse perdue) : sa clé suffit pour en tirer un autre
+        neuf = nouveauCode(); p = { ...p, code: empreinte(code(neuf)) }; await base.changerCode(cle, p.code); ecrit();
       }
       const moi = p; retenir(() => pseudos.set(cle, moi));
       if (ajoute) {
@@ -136,9 +141,14 @@ export function ouvrirLeaderboard(base: Base, change: (l: Ligne[]) => void, surR
     return aSonTour(async () => {
       const p = await base.pseudo(cle);
       if (!p || p.code !== empreinte(code(c))) return [403, { why: 'code' }];
-      if (plein(qui)) return [429, { why: 'quota' }];
-      const q = { ...p, empreinte: empreinte(k) };
-      await base.changer(q); if (qui !== undefined) quota.compter(qui, maintenant()); retenir(() => pseudos.set(cle, q));
+      const e1 = empreinte(k); let q: Pseudo = p;
+      // un téléphone déjà reconnu n'écrit rien, et ne compte donc pas
+      if (!reconnu(p, e1)) {
+        if (plein(qui)) return [429, { why: 'quota' }];
+        const ajoute = await base.ajouterTelephone(cle, e1); if (!ajoute) return [403, { why: 'code' }];
+        q = ajoute; if (qui !== undefined) quota.compter(qui, maintenant());
+      }
+      retenir(() => pseudos.set(cle, q));
       return [200, { n: q.pseudo }];
     });
   }

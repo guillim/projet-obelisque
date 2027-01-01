@@ -41,7 +41,7 @@ describe('T1400 : le terrain', () => {
 describe('T1400 : ce qui se dessine', () => {
   test('tout nuanceur écrit à la main suit la pente, ou dit pourquoi il n’en a pas besoin', () => {
     const PLATS: Record<string, string> = {
-      'caracteres/gardienne-sol.ts': 'mouillé d’un trottoir de la place', 'caracteres/bulle.ts': 'posée à l’écran, sa hauteur passe par penteVue', 'decor/foire-moule.ts': 'fête foraine des Tuileries', 'decor/sud.ts': 'la Seine',
+      'caracteres/gardienne-sol.ts': 'mouillé d’un trottoir de la place', 'caracteres/bulle.ts': 'posée à l’écran, sa hauteur passe par penteVue', 'decor/foire-moule.ts': 'fête foraine des Tuileries', 'decor/sud.ts': 'la Seine', 'decor/tribune.ts': 'esplanade des Invalides, plate',
       'saison.ts': 'ajoute le vent à une position déjà sur la pente' };
     for (const [f, t] of Object.entries(SOURCES)) if (/gl_Position\s*=\s*projectionMatrix/.test(t) && !/PENTE_VUE/.test(t)) expect(Object.keys(PLATS).some(k => f.endsWith(k)), f).toBe(true);
     expect(SOURCES['../src/personnages/caracteres/bulle.ts']).toContain('penteVue(');

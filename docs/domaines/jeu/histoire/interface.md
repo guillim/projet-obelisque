@@ -38,3 +38,15 @@ Text moved as it was from `docs/domaines/jeu.md` by `tools/docs/domaine.py`. Nev
 - `node test/accueil.mjs` (T35 start screen: JOUER solo without WebSocket, SE CONNECTER with typed pseudo, refusals, no-server message and solo fallback, layout from 568 × 320 to 932 × 430, 26 checks)
 - `interface-t110.test.ts` in vitest: the tag line's height in a car against SORTIR, the driving hint shown once
 - Also: `t44` (varied strikes), `calin`, and in vitest `actions.test.ts` on `arene.ts`, `jeu-domaines.test.ts`, `coups`, `hug`, `kick`, `emote`, `names`, `balloon`, `serveur.test.ts` (T131: which pages enable SE CONNECTER, no socket opened elsewhere, HTML disabled at load).
+
+## Checks: PSEUDO page (B1820, detail written by B1821, 1 Jan 2027)
+
+`client/test/b1820.test.mjs`, vitest, no browser: the real `jeu/records.ts`, `jeu/fiche-pseudo.ts` and `jeu/page-pseudo.ts` on a fake `document`, against the real leaderboard service on a memory base, reached through a local HTTP server; the test lists every request the page sends. Five tests:
+
+1. **An incomplete code is not sent.** `ABC`, seven signs, a ninth unknown sign, a code holding an O, a code with words before it: the card says the code has 8 signs without O, I, 0 or 1, `envois.reprendre` answers `code`, and no request left. Empty: the card asks for the pseudo and the code.
+2. **Reading a typed code.** Arabic, Persian and Devanagari digits and the look-alike Cyrillic letters give the server's writing (`lireCode`); an unknown letter stays, and the code is then not complete (`codeComplet`).
+3. **Copy refused.** Without a clipboard and with `execCommand` refused, the page says to copy by hand and the code node is not written again after it was selected (the count of writes at the selection is the count at the end).
+4. **Announcements wait.** A code reserved by the server while « J'ai un code » is open with a code half typed changes nothing on the card; the first close shows the reserved code, the second closes. Then: the card opened on a name whose code the phone holds fills it in and speaks only of « cinq au plus »; another name empties it and brings the usual help back; a code typed by hand is not replaced.
+5. **Code accepted.** With a pseudo question and a reservation both waiting, validating a right code drops the question and shows the reservation, once.
+
+B1820 reported nine sabotages, each making the file fail (`PROGRESS.md`, section B1820); not redone by B1821. Not covered: « Retour » from the card to the pseudo question, a queued question that opens again after « Valider », pasting over the filled-in code (`interface.md`, "Limits"); nothing on WebKit or a real phone. `t1410.test.mjs` shares the page's other cases (hidden without a server, name change, copy accepted and refused).
