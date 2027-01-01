@@ -12851,6 +12851,24 @@ Demande : « quand on tourne, les roues avant tournent aussi. J'ai pas l'impress
 - **Essais** : trois nouveaux dans `ecran-charge.test.mjs`. Rouges avec : fenêtre remise, `transform` remis, départ commun retiré, fondus qui se recouvrent, opacité de repos retirée ; tout le fichier est rouge sur l'ancienne page, qui n'a plus la même structure.
 - **Coût** : page 5 278 828 → 5 278 725 octets (-103) ; couches dessinées 16 → 27, surface des phrases cinq fois moindre. Temps par image non mesuré. **Pas vérifié** : iPhone, WebKit, tests de rendu, vitest entier.
 
+## T1357 : des expressions plus fortes et un visage jamais immobile (1er janvier)
+
+- **Expressions** (`cuit.py`, `EL`) : sourire, surprise, peur et colère resculptés, douleur et tristesse nouvelles. Déplacement de peau le plus grand (mm) : clin 9,6, sourire 20,1, surprise 13,9, peur 14,4, colère 13,4, douleur 18,0, tristesse 9,9. Forme du visage, peau et cheveux gardés ; la reprise ci-dessous change en plus les dents, quelques normales de lèvre et le trait des cils.
+- **Qui montre quoi** : coup = sursaut puis douleur ; chute = sursaut, peur 0,7 s, puis douleur ; recul, protection, figé = peur ; emote triste = tristesse. Avant, douleur et tristesse étaient une peur affaiblie.
+- **Deux poids par humeur** : yeux et sourcils d'abord, bouche ensuite, montées et descentes propres à chacune.
+- **Visage vivant** (`vivant.ts`) : fonction pure de la clé et de l'heure. Pire fenêtre de 2 s sur quatre minutes, héros : sourcils 0,22 mm (médiane 1,33), bouche 0,27 (3,67), tête 2,00°, regard 0,94° ; joueuse : 0,31 (1,73), 0,35 (3,77), 1,69°, 0,78°. Plus grand pas par image au repos : peau 0,52 mm à 60 images par seconde, 0,26 à 120 ; tête 1,01° et 0,34° (dont 0,92° déjà là avant, le coup d'oeil du corps).
+- **Foule** : la tête du joueur suivi pouvait devenir simple dans une presse (ni brins ni expression) ; elle ne le peut plus (`vedette`, gratuit).
+- **Défauts trouvés en regardant** : fente pâle au front quand les sourcils montent, réglée ; paupières et bouche écrasées par un fondu trop large, réglées, un essai le garde ; lèvres de la colère entrouvertes, resserrées.
+- **Reprise après relecture** :
+  - Dents : les éclats gris venaient du maillage de base allégé. Deux arcades construites dans `livrer.py` (`bouche`), la rangée du bas derrière celle du haut. 432 triangles au lieu de 440 chez le héros, de 300 chez les passants.
+  - Paupières fermées : la tache brune était de la lumière, pas de la couleur. La normale tournait vers le bas et prenait le rebond du sol ; elle suit maintenant le globe. Un trait de cils est peint au bord libre.
+  - `clin` de chaque visage mesuré colonne par colonne (1,26 à 1,52, au lieu de 1,69 à 2,21) : la paupière pendait en pointe sur la joue. Globe de f3 reculé de 0,8 mm, il perçait sa paupière.
+  - Trait clair des commissures : le liseré du couchant et du ciel, sur des normales de lèvre qui regardaient le ciel. Normales corrigées, liseré éteint là où la peau est occultée.
+  - Héros : yeux rouverts en colère et en sourire ; au repos, lèvres jointes, entrouvertes par moments.
+- **Coût** : 0 appel, 127 programmes, 4 254 731 → 4 256 277 caractères. Passants au niveau 0 : 4 627 → 4 759 triangles ; niveaux 1 et 2 inchangés. Temps par image contre `main` (rendu logiciel), deux passages de 20 puis 30 paires : `visage` +3,5 puis +1,4 %, `d-dense` +3,6 puis +0,1 %, `t83-marcheurs` +0,8 puis +1,0 %. L'écart entre les deux passages dit le bruit de la mesure. `depart` et `amas`, mesurés avant la reprise seulement : -0,8 et -0,4 %. Fichiers : héros 201 815 → 219 263 octets, passants 531 543 → 546 863 ; page 5 337 072 → 5 342 374. Les cartes des huit visages changent de nom (même poids) : elles sont retéléchargées une fois.
+- **Essais** : `visage-vivant.test.ts` (16) ; rouges sans la dérive et sans `vedette`. `tete-heros.test.ts` : paupières fermées, aucun rayon de face ne touche plus le globe sur les neuf têtes ; rouge si le globe de f3 est remis où il était. Le témoin de `regard.test.ts` est passé de 50 m à 7 m : il a lui aussi un visage vivant. Fichiers liés aux personnages : 1 859 essais réussis, 2 sautés ; plafond des têtes de passants porté de 4 700 à 4 800 triangles pour les dents.
+- **Reste** : paupières serrées de la douleur un peu plus sombres que la peau de près. À la caméra de jeu à 2,6 m, le visage est petit : une humeur s'y devine, elle se lit vraiment de près. **Pas vérifié** : iPhone, `regression.mjs`, vitest entier, relais.
+
 ## T1340 : la saleté des façades à `amsterdam` et `pepiniere` (1er janvier)
 
 Résultat, chiffres et endroits à regarder : sections T1340 des fiches des deux lieux. Ici, ce qui a été appris. (Premiers commits nommés T1323, numéro pris entre-temps.)
@@ -12893,6 +12911,17 @@ Résultat, chiffres et endroits à regarder : sections T1340 des fiches des deux
 - Limites : les mains visent un côté, pas une épaule précise, elles peuvent entrer un peu dans un corps collé ; les gens écartés n'ont pas de geste en réponse ; un autre joueur ne voit pas ce geste (protocole).
 - Pas lancé : essais de rendu, vitest entier. Pas vérifié sur iPhone.
 
+## T1341 : la saleté des façades à `georgev` et `etoile`, `elysees` laissé propre (1er janvier)
+
+Résultat, chiffres et endroits à regarder : sections T1341 de `docs/lieux/georgev.md`, `etoile.md` et `elysees.md`. Ici, ce qui a été appris.
+
+- **`elysees` écarté** : l'hôtel de la Païva occupe la bande 27,1 à 28,4 m de l'image des murs. À vérifier pour tout lieu qui appelle `hotel_paiva.py` ou peint une pièce sous 28,4 m. Chez `georgev` et `etoile`, cette bande n'est qu'un ton uni.
+- **Ordre** : `etoile` et `georgev` se lisent l'un l'autre. `etoile` bâti avant `georgev` v19 gardait 24 % de saillies claires dans son retour ; rebâti après, 0 %. `lieu.py etoile georgev` rend ensuite les mêmes octets, y compris après la fusion de `main`.
+- **`pied_nu` sans effet à `georgev`** : ses bouts de mur entre vitrines passent par `Maisons.refends`, qui lit toujours `Z_REFEND`.
+- **`rondpoint` non rebâti** ; sa porte avec `elysees` n'est touchée par aucun octet de cette tâche.
+- **Essais adaptés** : `t620-etoile`, plafond de réserve 1 990 000 → 1 995 000 octets (la saleté en coûte 4 788) ; `lieu/exceptions.mjs` et `t1283-sommet`, 67 585 → 67 752 triangles à `etoile` (sol de `georgev` depuis T1307, pas la saleté). Étendus : `t1270-salete` et `lieu/empreintes.mjs`. T1340 avait pris `etoile` pour témoin propre dans `t1270-salete` et `lieu-raccord-avant` : c'est `malesherbes` maintenant, dont l'image des murs est, au point près, celle d'`etoile` v14. Le jour où `malesherbes` sera sali (B1738), il faudra un autre témoin. Aucun `solidesVoisins` à ajouter, `t996-voisins` passe.
+- **Appels à l'écran, sale contre témoin propre**, cinq vues de `georgev` (porte d'`elysees`, les deux rives, pied de mur) : 68, 78, 75, 53 et 43 des deux côtés ; triangles égaux sur trois, à 1 191 près sur les deux autres (foule non identique). Contre la version en ligne, 15 vues par lieu : jusqu'à 2 appels de plus à `georgev` (une seconde prise de la même version varie déjà de 1), jamais plus à `etoile`.
+- Temps d'image non mesuré, décision du propriétaire (1er janv.). Non faits : `regression`, `multi`, vitest entier, iPhone, la nuit.
 ## T1332 : gestes de bousculade figés, caméra après la foule (1er janvier)
 
 - Relecture de T1318 et T1319. Police : `marcher` n'avançait `bo` qu'en mouvement ; un agent arrêté en pleine poursuite (autour d'un collègue qui me tient, ou là où il m'a perdu) gardait son geste. Il passe par `pasBouscule` à l'arrêt, comme `peds.ts`, une fois par pas. Poursuite libre inchangée.
@@ -12900,3 +12929,16 @@ Résultat, chiffres et endroits à regarder : sections T1340 des fiches des deux
 - Vrai aussi en le lisant : qui `HEURTS.coureur` refusait (en selle, caché) gardait `bo` et son élan (`cvx`, que la foule lit). Oubliés là (`calins.ts`), sauf le corps prêté à la police.
 - Essais : quatre nouveaux (`t1318.test.ts`, `t1260-allure.test.ts`), rouges sans la correction. Aucun seuil existant changé.
 - Pas lancé : essais de rendu, vitest entier. Pas vérifié sur iPhone.
+
+## T1342 : la saleté des façades à `bourbon` et `notredame`, pas à `vendome` (1er janvier)
+
+Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `docs/details-notredame.md` et `docs/lieux/vendome.md`.
+
+- **Témoin propre d'abord** : `bourbon` et `notredame` rebâtis propres sont identiques à l'octet à la version en ligne ; `vendome` non.
+- **Ce qui change dans un paquet sali** : l'image `facade`, les points d'atlas des murs, la couleur des saillies. Simulation, vie et matériaux identiques.
+- **`pied_nu` sans effet** sur ces deux lieux (paquet identique à l'octet) : tous les triangles de premier rang lisent déjà le pied éclaboussé (209 et 100). Pas mis dans les fiches.
+- **Voisins** : `orfevres` identique contre le nouveau `notredame` ; `esplanade` ne changerait que 47 couleurs de saillie (0,129 au plus), laissé tel quel, propre.
+- **Portes** : luminance moyenne du haut de l'image, propre puis sale : `bourbon` vers `esplanade` 115,8 et 115,8 ; `orfevres` vers `notredame` 105,6 et 105,1 ; retour 93,9 et 93,8.
+- **Marche de 0,7 m, 14 images** (écart moyen d'une image à ses voisines, moitié haute) : `bourbon` 5,32 puis 5,35 au soleil, 7,41 puis 7,39 dans la rue ; `notredame` 6,35 puis 6,11, et 4,43 puis 4,49 à l'ombre. Pas de scintillement de plus.
+- **Triangles à l'écran** : les mêmes dans 10 vues sur 14 dès la première passe. Les écarts des quatre autres vues (de -767 à +116) viennent de la foule : aux trois vues comptées maillage par maillage, deux sont identiques, et la troisième ne diffère que par un passant proche et son ombre (`lot-foule-0`, `ombres-toutes`), ce qui fait aussi varier les appels d'un.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone, la nuit. Temps d'image non mesuré, décision du propriétaire (1er janv.).
