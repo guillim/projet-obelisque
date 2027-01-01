@@ -2,8 +2,9 @@
 // noir, sortie de voiture, panne dite), avec un hôte qui charge le stade au lieu d'un lieu de Paris. Le marcheur ne bouge jamais : le match
 // se joue dans la même scène, loin au sud (`SITE`), et sortir suffit pour se retrouver où l'on était.
 import { creerMatch } from '@shared/match';
-import { SITE } from '@shared/match-types';
+import { SITE, type Match } from '@shared/match-types';
 import { couperVille } from '../audio';
+import { fermerSons } from '../audio-match';
 import { chargerParc, monterParc } from '../decor/parc';
 import { monterBallon } from '../match/ballon';
 import { monterCorps } from '../match/corps';
@@ -11,9 +12,13 @@ import type { PaquetParc } from '../match/types';
 import { trouver } from './activites';
 import { setAbri, setVerrou } from './etat';
 import { enMatch, fixerMatch } from './match-etat';
+import { montrerCarte, type Carte } from './carte-resultat';
+import { bloc, t } from './langue';
 import { monterEcran } from './match-hud';
+import { ouvrirLecon } from './match-lecon';
+import { monterMarques } from './match-marques';
 import { cacherParis, rendreParis } from './match-paris';
-import { fermerVue, imagesMatch, ouvrirVue, type Plateau } from './match-vue';
+import { fermerVue, imagesMatch, nouveauMatch, ouvrirVue, type Plateau } from './match-vue';
 import { body, concertView, NEAR_SPEC, people, scene, SLOT_SPEC } from './monde';
 import { envois } from './records';
 import { panneZone, type Panne } from './teleport-panne';
@@ -25,7 +30,31 @@ const horsLigne = (): boolean => typeof navigator !== 'undefined' && navigator.o
 const image = () => new Promise<void>(r => { const fin = () => { clearTimeout(filet); r(); }; const filet = setTimeout(fin, 100); requestAnimationFrame(fin); });
 
 let pret: Plateau | null = null, hote: Hote | null = null, sortie = false;
-function liberer(p: Plateau): void { scene.remove(p.parc.groupe, p.ballon.groupe); p.corps.rendre(); p.parc.liberer(); p.ballon.liberer(); }
+function liberer(p: Plateau): void { scene.remove(p.parc.groupe, p.ballon.groupe, p.marques.groupe); p.corps.rendre(); p.parc.liberer(); p.ballon.liberer(); p.marques.liberer(); }
+
+/** Ce que le téléphone garde : les leçons sues, et le meilleur écart de buts une fois un match gagné ou nul. */
+const CLE = 'obelisque.match';
+interface Garde { vus: number; ecart: number | null }
+function garde(): Garde {
+  try { const g = JSON.parse(localStorage.getItem(CLE) ?? '{}') as Partial<Garde>; return { vus: Number(g.vus) & 7, ecart: Number.isInteger(g.ecart) ? g.ecart as number : null }; } catch { return { vus: 0, ecart: null }; }
+}
+function garder(g: Garde): void { try { localStorage.setItem(CLE, JSON.stringify(g)); } catch { /* stockage refusé : rien n'est gardé */ } }
+let carte: Carte | null = null;
+function fermerCarte(): void { carte?.fermer(); carte = null; }
+/** La fin : la carte commune (docs/domaines/jeu/cartes-resultat.md). Le score est l'écart de buts ; une défaite ne fait jamais un record. */
+function conclure(m: Match): void {
+  const avant = garde(), [a, b] = m.score, ecart = a - b, parts = m.possession[0] + m.possession[1], deux = (v: readonly number[]) => bloc(`${v[0]} - ${v[1]}`);
+  if (ecart >= 0 && (avant.ecart === null || ecart > avant.ecart)) garder({ ...avant, ecart });
+  const issue = t(ecart > 0 ? 'matchVictoire' : ecart ? 'matchDefaite' : 'matchNul');
+  fermerCarte(); carte = montrerCarte({
+    jeu: t('matchNom'), mesure: 'points', sens: 'haut', score: ecart, legende: t('matchEcart'), unite: t('matchButs'), unite1: t('matchUnBut'), absolu: 'perso', perso: avant.ecart,
+    echec: ecart < 0 ? { titre: issue, raison: t('matchRevanche') } : undefined, sceau: { texte: `${a} - ${b}`, sous: issue, ton: ecart > 2 ? 'diamant' : ecart > 0 ? 'or' : ecart ? 'bronze' : 'argent' },
+    details: [{ nom: t('matchTirs'), valeur: deux(m.tirs) }, { nom: t('matchCadres'), valeur: deux(m.cadres) }, { nom: t('matchPossession'), valeur: bloc(`${Math.round(100 * m.possession[0] / (parts || 1))} %`) }, { nom: t('matchPasses'), valeur: deux(m.reussies) }],
+  }, { boutons: [{ texte: t('rejouerSki'), principal: true, fait: rejouer }, { texte: t('retourParis'), fait: () => void quitterMatch() }] });
+}
+const neuf = (): Match => creerMatch((Math.random() * 2 ** 31) | 0);
+function rejouer(): void { if (!enMatch()) return; fermerCarte(); fixerMatch(neuf()); nouveauMatch(); monterEcran(() => void quitterMatch()); }
+function apprendre(vus: number): void { const g = garde(); if (vus !== g.vus) garder({ ...g, vus }); }
 
 /** Télécharge, puis monte ; null : prêt. Un échec ne laisse rien derrière lui. */
 async function preparer(avance: (octets: number) => void): Promise<Panne | null> {
@@ -43,7 +72,7 @@ async function preparer(avance: (octets: number) => void): Promise<Panne | null>
     for (;;) {
       // les joueurs prennent les corps des spectateurs proches : on vide la foule juste avant, dans la même tâche que l'entrée
       viderFoule();
-      const corps = monterCorps(SLOT_SPEC); if (corps) { pret = { parc, corps, ballon: monterBallon() }; return null; }
+      const corps = monterCorps(SLOT_SPEC); if (corps) { pret = { parc, corps, ballon: monterBallon(), marques: monterMarques(), appris: apprendre, fini: conclure }; return null; }
       if (performance.now() > fin) { parc.liberer(); return lent(); }
       await image();
     }
@@ -53,17 +82,17 @@ function viderFoule(): void { concertView.vider(); for (let k = 0; k < NEAR_SPEC
 
 function entrer(): void {
   const p = pret!; pret = null;
-  monterEcran(() => void quitterMatch());
-  fixerMatch(creerMatch((Math.random() * 2 ** 31) | 0)); ouvrirVue(p);
+  monterEcran(() => void quitterMatch()); ouvrirLecon(garde().vus);
+  fixerMatch(neuf()); ouvrirVue(p);
   for (let i = 0; i < SLOT_SPEC + NEAR_SPEC; i++) people.hide(i);
-  scene.add(p.parc.groupe, p.ballon.groupe); cacherParis([p.parc.groupe, p.ballon.groupe]);
+  scene.add(p.parc.groupe, p.ballon.groupe, p.marques.groupe); cacherParis([p.parc.groupe, p.ballon.groupe, p.marques.groupe]);
   couperVille(true); body.classList.add('match'); trouver('match');
 }
 /** Tout est rendu, sans attendre : Paris, caméra, sons, places de la foule. Sans effet hors du match. */
 export function fermerMatch(): void {
   if (pret) { liberer(pret); pret = null; }
   if (!enMatch()) return;
-  fixerMatch(null); const p = fermerVue(); if (p) liberer(p);
+  fermerCarte(); fermerSons(); fixerMatch(null); const p = fermerVue(); if (p) liberer(p);
   for (let k = 0; k < NEAR_SPEC; k++) people.hide(SLOT_SPEC + k);
   concertView.vider(); rendreParis(); couperVille(false); body.classList.remove('match'); setVerrou(false); setAbri(false);
 }

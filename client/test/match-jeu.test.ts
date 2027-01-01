@@ -5,7 +5,8 @@ import './faux-page';
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { N_J, SITE } from '@shared/match-types';
+import { passerEntree } from '@shared/match';
+import { N_J, PHASE, SITE, TERRAIN } from '@shared/match-types';
 import { versNord } from '../src/jeu/carte-plan';
 import type { Hote } from '../src/jeu/teleport-plan';
 import { chargerPaquet } from './banc-tenue';
@@ -76,11 +77,17 @@ describe('le match au Parc des Princes', () => {
     expect(await entrer()).toBe('ok');
     // l'écran ne s'éclaire qu'une fois le stade tracé
     expect(journal).toEqual(['noir 1', 'noir 0 match']); expect(tracees - t0).toBeGreaterThan(1);
-    expect([enMatch(), etat.verrou, etat.abri, duMatch().sort()]).toEqual([true, true, true, ['match-ballon', 'parc', 'parc-pelouse']]);
+    expect([enMatch(), etat.verrou, etat.abri]).toEqual([true, true, true]); for (const n of ['match-ballon', 'match-marques', 'parc', 'parc-pelouse']) expect(duMatch()).toContain(n);
+    const m = leMatch()!, b = m.balle; expect(m.phase).toBe(PHASE.entree);
+    // d'un toucher, on passe l'entrée : au coup d'envoi, chacun dans son camp, le ballon au rond central
+    passerEntree(m); for (let i = 0; i < 20; i++) boucle();
+    expect(m.phase).toBe(PHASE.engagement); expect([b.x, b.y].map(v => Math.abs(v) < 1)).toEqual([true, true]);
+    for (let i = 0; i < N_J; i++) { const s = i < 11 ? -1 : 1; expect(m.x[i] * s, `joueur ${i}`).toBeGreaterThan(-1.5); expect(Math.abs(m.y[i])).toBeLessThan(TERRAIN.demil); for (let k = 0; k < i; k++) expect(Math.hypot(m.x[i] - m.x[k], m.y[i] - m.y[k])).toBeGreaterThan(0.5); }
+    // tout Paris caché, mais pas les noms et numéros, que match/corps.ts ajoute après l'entrée
     const restent = M.scene.children.filter(o => o.visible && !(o as THREE.Light).isLight && o.userData.corps !== true).map(o => o.name).sort();
-    expect(restent).toEqual(['ciel', 'match-ballon', 'parc']);
-    const m = leMatch()!, x0 = [...m.x.subarray(0, N_J)], b0 = m.balle.x; for (let i = 0; i < 60; i++) boucle();
-    expect([...m.x.subarray(0, N_J)]).toEqual(x0); expect(Math.abs(m.balle.x - b0)).toBeCloseTo(6, 1);
+    expect(restent).toEqual(['ciel', 'match-ballon', 'match-dos', 'match-marques', 'parc']);
+    // le ballon part quand on joue : au plus tard après l'attente de l'engagement
+    for (let i = 0; i < 60 * 7; i++) boucle(); expect(m.phase).not.toBe(PHASE.engagement);
     expect(marcheur()).toBe(moi);
   });
   it('en ligne : debout et absent là où l\'on était, aucune voiture envoyée', () => {
