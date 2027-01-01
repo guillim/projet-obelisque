@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { auSoleil, BASE_DEDANS, flouCiel, lumiereDedans, partReflet, reduireCiel, voiler } from '../src/zones/pres-lumiere';
-import { recu, renvoi } from './lumiere-attendue.mjs';
+import { clarte, recu, renvoi } from './lumiere-attendue.mjs';
 
 const finir = it => { for (;;) { const r = it.next(); if (r.done) return r.value; } };
 const VERS = [-0.793, 0.507, 0.336], NOIR = [0, 0, 0];
@@ -36,8 +36,16 @@ describe('T743 : la lumière cuite dans les sommets', () => {
     const L = { ciel: [0.27, 0.33, 0.46], sol: [0.32, 0.26, 0.18], soleil: [3.1, 2.5, 1.8], vers: VERS, env: 0.8 }, gris = [0.24, 0.3, 0.42];
     for (const n of [[0, 1, 0], [0, -1, 0], [1, 0, 0], [-1, 0, 0], [0.6, 0.8, 0]]) {
       const { couleurs } = finir(lumiereDedans(piece(n), MASQUE, uni(gris), L, { levee: 0.22, reflet: 1.9 }, n.map(v => 1e4 * v)));   // vue de face
-      recu(n, L, gris).forEach((e, c) => { expect(Math.abs(couleurs[c] / (e * (1 - renvoi(230 / 255, 1))) - 1), n.join()).toBeLessThan(0.02); });
+      clarte(n, L, gris, renvoi(230 / 255, 1), n).forEach((e, c) => { expect(Math.abs(couleurs[c] / e - 1), n.join()).toBeLessThan(0.02); });
     }
+  });
+  it('B1712 : une pièce brillante qui regarde le soleil, vue de biais : le soleil ne perd que la part de Fresnel, le ciel tout ce qui est renvoyé', () => {
+    const L = { ciel: [0.27, 0.33, 0.46], sol: [0.32, 0.26, 0.18], soleil: [3.1, 2.5, 1.8], vers: VERS, env: 0.8 }, gris = [0.24, 0.3, 0.42], n = [-1, 0, 0];
+    const brillant = { l: 2, h: 1, data: Uint8Array.from([0, 51, 0, 255, 0, 60, 255, 255]) }, vue = [-0.375, Math.sqrt(1 - 0.375 ** 2), 0], nv = 0.375, part = renvoi(51 / 255, nv);
+    const { couleurs } = finir(lumiereDedans(piece(n), brillant, uni(gris), L, { levee: 0.22, reflet: 1.9 }, vue.map(v => 1e4 * v)));
+    clarte(n, L, gris, part, vue).forEach((e, c) => { expect(Math.abs(couleurs[c] / e - 1)).toBeLessThan(0.02); });
+    // le cas rouge : l'ancien essai ôtait au soleil tout ce que la matière renvoie, et refusait la boutique
+    recu(n, L, gris).forEach((e, c) => { expect(Math.abs(couleurs[c] / (e * (1 - part)) - 1)).toBeGreaterThan(0.02); });
   });
   it('une salle face au soleil est reconnue, la même à l\'envers ne l\'est pas', () => {
     expect(auSoleil(piece([-0.96, 0, 0.28]).att.normal.a, VERS)).toBe(true); expect(auSoleil(piece([0.96, 0, -0.28]).att.normal.a, VERS)).toBe(false);
