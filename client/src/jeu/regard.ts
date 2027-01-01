@@ -1,7 +1,7 @@
 // T1120 : le regard à pied. L'appareil se tient à l'épaule du héros et change d'épaule contre un mur ; le pouce droit lève et baisse les
 // yeux, l'appareil tournant alors autour de l'épaule. Règles seules, sans rendu. Repère : (x, y) de la simulation ; l'appareil et son point visé sont dans celui du rendu (x, haut, −y).
 import { hypot } from '@shared/maths';
-import { fixesPres, reliefEn, STATICS, staticGap, staticZ } from '@shared/world';
+import { fixesPres, groundAt, reliefEn, STATICS, staticGap, staticZ } from '@shared/world';
 import { margeAire } from '@shared/zones';
 import { foot } from '../tuning';
 import { RELIEFS } from '@shared/relief';
@@ -72,5 +72,19 @@ export function poserRegard(r: Regard, cam: P3, vise: P3, x: number, y: number, 
 export function solSousCamera(x: number, y: number, cx: number, cy: number): number {
   let sol = reliefEn(cx, cy);
   for (let i = 0; i < RELIEFS.length; i++) { const r = RELIEFS[i]; if (r.raide && r.dedans(x, y)) { sol -= r.raide(x, y, cx, cy); break; } }
+  return sol;
+}
+
+/** Sol (m) sous lequel le regard levé (`poserRegard`) ne descend pas l'appareil en (cx, cy), le joueur étant en (x, y). Sur une pente ou un
+ *  escalier, le sol sous l'appareil : on voit le joueur d'en bas. Un mur de soutènement monte-t-il de l'appareil au joueur : le sol du joueur, pour
+ *  ne pas passer sous sa terrasse (le square vu sous celle de la basilique, iPhone, 1er janv.). `raide` ne compte que ce qui passe 45° ; le premier
+ *  mètre de mur fond l'un dans l'autre, sans saut. */
+export function solRegard(x: number, y: number, cx: number, cy: number): number {
+  const sol = groundAt(cx, cy);
+  for (let i = 0; i < RELIEFS.length; i++) {
+    const r = RELIEFS[i]; if (!r.raide || !r.dedans(x, y)) continue;
+    if (!r.dedans(cx, cy)) break;
+    const mur = r.raide(cx, cy, x, y); return mur > 0 ? sol + Math.min(1, mur) * Math.max(0, groundAt(x, y) - sol) : sol;
+  }
   return sol;
 }

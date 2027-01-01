@@ -20,6 +20,7 @@ Framing on foot and in a car, the gaze, the selfie view, field of view and shake
 - **The path chosen is the path followed (T201, B407):** one rule (`passe`: place free, face in sight over the last 5 %) judges both the choice and every frame; the path is tried every 1 %.
 - **What is around me is listed once a frame (T201; `jeu/voisinage.ts`):** `autourDe` gives centre and reach, the first question of the frame scans statics, standing props, cars and people once, `solidePres` and `quelquunPres` then read that list; nothing kept from one frame to the next, no object created. **A new kind of solid goes in both `solidClear` and `voisinage.ts`** (`selfie-cout.test.ts` compares the two place by place).
 - **Selfie in other modes:** on skates and skis once stopped, never on the snow scooter, and shouldering the rifle stops it for good (`couperSelfie`, `docs/domaines/jeu/noel.md`).
+- **Raised gaze on a terrace (iPhone, 1 Jan):** the camera orbits under the hero when the gaze goes up, down to `solRegard` (`jeu/regard.ts`): the ground under the camera on slopes and stairs, but the hero's own ground when a retaining wall (`raide` of the relief) rises from the camera to him, blended over its first metre. Before, at the edge of the basilica's terrace it sank to the square, 9 m below.
 
 ## Limits
 
@@ -50,3 +51,4 @@ One line per test; what each proves in full: `histoire/camera.md`, "Checks".
 - `selfie-cout.test.ts` (distances computed, not time), `selfie-vue.test.ts`, `selfie-monument.test.ts`, `selfie-colle.test.ts` (B322, T173, T201); `t573.test.mjs` (camera against zone walls).
 
 History, measurements and replaced versions: `histoire/camera.md` (search it, do not read it whole).
+- `t1249-devant.test.ts`, last test (raised gaze at a 9 m terrace edge stays above it and fails with the old floor; slopes unchanged; no jump while walking to the edge). On the Butte's real relief, 206,448 hero/camera pairs: 5,339 could sink over 2 m below the hero before, none across a wall after (the rest are slopes, as intended).
