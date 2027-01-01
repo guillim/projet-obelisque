@@ -11,7 +11,7 @@ Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), p
 - **Portes**, clarté de la copie sur celle du vrai mur : `augustin` vu d'ici 1,14 → 1,00 ; `havre` vu d'ici 1,05 → 1,00 ; d'ici vu de `havre` 0,86 → 1,00.
 - **Où regarder** : à l'ombre, au-dessus de « renaud », « Les Nouveaux Ra… » et « Paaf » ; au soleil, l'immeuble d'angle près de la gare.
 - **Scintillement** en marche avant, sale / propre : 0,96 rive gauche, 0,98 rive droite.
-- **Coût compté** en ligne contre sale : 20 textures, 27 maillages et 20 matériaux dans le paquet des deux côtés. Temps d'image non mesuré, décision du propriétaire (1er janv.).
+- **Coût compté** en ligne contre sale : 20 textures, 27 maillages et 20 matériaux dans le paquet des deux côtés. Dans le jeu, 3 vues : mêmes 153 programmes ; chaque objet dessiné compté par son nom, seuls les passants diffèrent. Temps d'image non mesuré, décision du propriétaire (1er janv.).
 
 ## T585 (27 déc. 2026) : relevé et brouillon
 
