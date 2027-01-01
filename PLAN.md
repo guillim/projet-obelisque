@@ -25,7 +25,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | ID | Task | Status | Owner | Notes |
 |-|-|-|-|-|
 | T1431 | **L'Assaut des Invalides** (propriétaire, 1er janv.) : carte solide, types communs, parcours des bots | review | builder-gameplay | Socle dans `shared/assaut/` ; carte refaite en grandes masses (cour 52 × 72 m, atelier, dépôt, brèche ; 200 boîtes). Rien de dessiné ni joué, équilibre non éprouvé |
-| T1432 | Assaut : armes, manches, argent, bots (`shared/assaut/`) | review | builder-gameplay | Partie complète et bots (`shared/assaut/`), API dans assaut.md. Bots entre eux, 30 parties par niveau : attaque 55/61/63 % (facile/normal/difficile), abattre un homme immobile à 14 m : 5,4/2,4/1,1 s. Pas : 0,02 ms en moyenne ; pire 5,9 ms à chaud, plus à froid (cible 3 non tenue). Non vérifié : jeu au doigt, navigateur, iPhone, `imposer` avec un serveur. |
+| T1432 | Assaut : armes, manches, argent, bots (`shared/assaut/`) | review | builder-gameplay | PROGRESS T1432. Non joué, ni navigateur ni iPhone. |
 | T1433 | Assaut : décor de la cour, du Dôme et du chantier | todo | builder-visual | Après T1431 |
 | T1434 | Assaut : soldats, armes en main, sang, effets, sons | todo | builder-visual | Après T1431 |
 | T1435 | Assaut : cabine, boucle, commandes, HUD, achats, carte de fin | todo | builder-gameplay | Après T1431 |
