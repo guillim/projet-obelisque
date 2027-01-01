@@ -47,7 +47,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Viennent et partent avec la neige : cinq corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. Interface T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), image par seconde, tenue avec le paquet de personnes, iPhone. |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1396–T1403 | **Match PSG–Arsenal au Parc des Princes** (propriétaire, 1er janv.) : règles, stade, joueurs, mode, gestes, visages, pelouse | doing | orchestrator | Solo, sans bouton, traits à l'écran, entrée par la carte. Noms : `docs/personnes-autorisees.md`. B1796–B1811 |
-| T1402 | Têtes de joueurs presque photographiques, maquette hors du jeu (`tools/humans/joueur/`) | review | builder | Deux têtes inventées. Peau validée par le propriétaire ; cheveux, sourcils, barbe et cou refaits (étape 3), à juger. Reste : accord sur les peaux CC0 de MakeHuman, palier léger (3,1 M de triangles par image), 8 programmes alors que le plafond est plein, maillot froissé à la taille à 2 m. Temps par image non mesuré |
+| T1402 | Maquette : têtes | review | builder | `PROGRESS.md` |
 
 ## Rues en cours
 
