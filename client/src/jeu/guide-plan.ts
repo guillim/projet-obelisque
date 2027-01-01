@@ -15,10 +15,10 @@ export const POINTS: readonly (readonly [number, number, number])[] = [
   [-538, -97, 2],
   // le bas des Champs-Élysées et le haut de l'avenue
   [-569, -29, 3], [-567, -14, 4], [-553, -6, 5],
-  // 7 : la porte des Champs-Élysées, par sa voie sud, entre l'îlot et la camionnette
-  [-150, -6, 6], [-116, -5.4, 7], [-94, -5.4, 8],
-  // 10 : la place : le sud (le départ), puis le nord
-  [-56, -10, 9], [-11, -80, 10], [8, -82, 11], [-49, 29, 10], [-7, 82, 13], [18, 78, 14], [47, -17, 12], [28, -58, 12], [23, 43, 15], [49, 71, 14],
+  // 7 : la porte des Champs-Élysées et le bas de l'avenue, du côté de ceux qui montent (le sud est la voie retour des voitures)
+  [-146, 3, 6], [-108, -1.1, 7], [-94, -1.1, 8],
+  // 10 : la place : le sud (le départ), puis le nord ; les voies des voitures s'y traversent en travers (14, 15), jamais à leur rencontre
+  [-56, -10, 9], [-11, -80, 10], [8, -82, 11], [-49, 29, 10], [-40, 55, 13], [-16, 55, 14], [-7, 82, 15], [18, 78, 16], [47, -17, 12], [28, -58, 12], [23, 43, 17], [49, 71, 16],
 ];
 /** Le point où l'on quitte la voiture. */
 export const GARE = 3;
@@ -112,15 +112,17 @@ export const LIMITE_S = 360;
 export const INDISPO_S = 5, DIT_S = 4;
 /** Près de l'arrivée : mètres de route (ou de distance à la porte) en deçà desquels on dit quoi faire. */
 const PRES_M = RESTE_GARE + 25;
-export type LigneGuide = 'route' | 'gare' | 'porte' | 'indispo';
+export type LigneGuide = 'route' | 'loin' | 'gare' | 'porte' | 'indispo';
 export interface VuGuide {
   dt: number; auVolant: boolean;
   /** Autre chose tient l'écran. */
   occupe: boolean;
   /** Le Grand Prix peut être atteint. */
   peut: boolean;
-  /** Le passage de sa cabine a commencé. */
+  /** On est entré dans un monde, celui du Grand Prix compris. */
   entre: boolean;
+  /** Aucun chevron en vue (loin du tracé). */
+  sansFleche: boolean;
 }
 
 export function creerGuide() {
@@ -138,7 +140,7 @@ export function creerGuide() {
       panne = v.peut ? 0 : panne + v.dt;
       if (panne >= INDISPO_S) { dit = DIT_S; return 'indispo'; }
       if (t >= LIMITE_S) { fini = true; return null; }
-      return reste > PRES_M ? 'route' : v.auVolant ? 'gare' : 'porte';
+      return reste > PRES_M ? (v.sansFleche ? 'loin' : 'route') : v.auVolant ? 'gare' : 'porte';
     },
   };
 }

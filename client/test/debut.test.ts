@@ -2,7 +2,7 @@
 // joueur qui a déjà joué, stockage bloqué. Sans page ni rendu.
 /// <reference types="vite/client" />
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ATTENTE_CARTE_S, creerDebut, IGNOREE_S, LUE_S, OFFRE_S, SECRETS_S, type Ligne, type Vu } from '../src/jeu/debut-plan';
+import { creerDebut, IGNOREE_S, LUE_S, OFFRE_S, SECRETS_S, type Ligne, type Vu } from '../src/jeu/debut-plan';
 import { CLE_DEBUT, coupe, estNeuf } from '../src/jeu/debut-memoire';
 import { JEU, type Langue } from '../src/jeu/textes';
 
@@ -38,18 +38,17 @@ describe('premiers pas (T1440)', () => {
     expect(partie().passer(3, { marche: true })).toBe('glisse');
     expect(partie().passer(3, { regard: 500 })).toBe('glisse');
   });
-  it('une ligne ignorée s’efface au bout de 10 s, la carte jamais ouverte ne fait rien annoncer, et tout finit', () => {
+  it('une ligne ignorée s’efface au bout de 10 s ; la carte jamais ouverte, les « ? » sont dits quand même, puis tout finit', () => {
     const { suite, d } = partie();
-    const vues = suite(40);
-    expect(vues.map(v => v[0])).toEqual(['glisse', 'monter', 'carte']);
-    for (const [, s] of vues) expect(Math.abs(s - IGNOREE_S)).toBeLessThan(0.05);
-    expect(d.fini).toBe(false);
-    suite(ATTENTE_CARTE_S);
+    const vues = suite(50);
+    expect(vues.map(v => v[0])).toEqual(['glisse', 'monter', 'carte', 'secrets']);
+    for (const [, s] of vues.slice(0, 3)) expect(Math.abs(s - IGNOREE_S)).toBeLessThan(0.05);
+    expect(Math.abs(vues[3][1] - SECRETS_S)).toBeLessThan(0.05);
     expect(d.fini).toBe(true);
   });
   it('un geste déjà fait saute son étape', () => {
-    expect(partie({ monte: true }).suite(25).map(v => v[0])).toEqual(['glisse', 'carte']);
-    expect(partie({ carte: false }).suite(15, { ...marcher, monte: true }).map(v => v[0])).toEqual(['glisse', 'carte']);
+    expect(partie({ monte: true }).suite(35).map(v => v[0])).toEqual(['glisse', 'carte', 'secrets']);
+    expect(partie({ carte: false }).suite(15, { ...marcher, monte: true }).map(v => v[0])).toEqual(['glisse', 'carte', 'secrets']);
   });
   it('la carte ouverte avant son tour : les « ? » tout de suite, puis la suite sans la ligne de la carte', () => {
     const { passer, suite } = partie();
@@ -64,27 +63,30 @@ describe('premiers pas (T1440)', () => {
     passer(1, { carte: false });
     expect(passer(1, { carte: true })).toBe('secrets');
   });
-  it('la carte ouverte après les trois lignes : les « ? » sont dits alors', () => {
-    const { suite, passer } = partie();
-    suite(40);
-    expect(passer(1, { carte: true })).toBe('secrets');
+  it('la carte ouverte pendant la ligne des « ? » : la ligne continue dessus ; refermée après lecture, elle ne revient pas', () => {
+    const { suite, passer, d } = partie({ offrePossible: () => true });
+    suite(32);
+    expect(passer(DT)).toBe('secrets');
+    expect(passer(LUE_S, { carte: true })).toBe('secrets');
+    expect(passer(1, { carte: false })).toBe('offre');
+    expect(d.fini).toBe(false);
   });
-  it('Grand Prix ouvert : carte jamais ouverte, l’offre suit la ligne de la carte ; sans réponse, « plus tard » au bout de 10 s', () => {
+  it('Grand Prix ouvert : carte jamais ouverte, l’offre suit les « ? » ; sans réponse, « plus tard » au bout de 10 s', () => {
     const { suite, d } = partie({ offrePossible: () => true });
-    const vues = suite(45);
-    expect(vues.map(v => v[0])).toEqual(['glisse', 'monter', 'carte', 'offre']);
-    expect(Math.abs(vues[3][1] - OFFRE_S)).toBeLessThan(0.05);
+    const vues = suite(55);
+    expect(vues.map(v => v[0])).toEqual(['glisse', 'monter', 'carte', 'secrets', 'offre']);
+    expect(Math.abs(vues[4][1] - OFFRE_S)).toBeLessThan(0.05);
     expect(d.fini).toBe(true);
   });
   it('l’offre suit la lecture des « ? » ; la carte rouverte ou un écran pris l’attendent, « Passer » la refuse', () => {
     const { passer, d } = partie({ offrePossible: () => true });
     passer(1, { ...marcher, monte: true });
-    expect(passer(LUE_S, { carte: true })).toBe('secrets');
+    expect(passer(LUE_S + DT, { carte: true })).toBe('secrets');
     expect(passer(1, { carte: false })).toBe('offre');
     expect(passer(30, { occupe: true })).toBeNull();
     expect(passer(1, { occupe: false })).toBe('offre');
-    expect(passer(1, { carte: true })).toBe('secrets');
-    expect(passer(SECRETS_S, {})).toBeNull();
+    // les « ? » lus : la carte rouverte ne les redit pas, l'offre attend qu'elle se referme
+    expect(passer(1, { carte: true })).toBeNull();
     expect(passer(1, { carte: false })).toBe('offre');
     d.passer();
     expect(passer(1)).toBeNull();
@@ -96,7 +98,7 @@ describe('premiers pas (T1440)', () => {
   });
   it('sans voiture libre à côté, on passe à la carte ; la question n’est posée qu’une fois', () => {
     const libre = vi.fn(() => false);
-    expect(partie({ voitureLibre: libre }).suite(25).map(v => v[0])).toEqual(['glisse', 'carte']);
+    expect(partie({ voitureLibre: libre }).suite(35).map(v => v[0])).toEqual(['glisse', 'carte', 'secrets']);
     expect(libre).toHaveBeenCalledTimes(1);
   });
   it('un écran pris ailleurs cache la ligne et arrête son temps', () => {
@@ -131,7 +133,7 @@ describe('une seule fois (T1440)', () => {
       expect(estNeuf(cles('obelisque.finesse', 'obelisque.' + k)), k).toBe(false);
   });
   it('« #test » et le banc ne lisent ni n’écrivent', async () => {
-    expect(coupe('#test', '')).toBe(true); expect(coupe('', '?bench')).toBe(true); expect(coupe('', '?debug')).toBe(false);
+    expect(coupe('#test', '')).toBe(true); expect(coupe('#boucle', '')).toBe(true); expect(coupe('#boucle-fige', '')).toBe(true); expect(coupe('', '?bench')).toBe(true); expect(coupe('', '?debug')).toBe(false);
     for (const [h, q] of [['#test', ''], ['', '?bench']]) {
       const s = { length: 0, key: vi.fn(() => null), setItem: vi.fn() };
       const m = await page(s, h, q);
@@ -153,11 +155,23 @@ describe('une seule fois (T1440)', () => {
     expect(m.NEUF).toBe(true);
     expect(() => m.noterDebut()).not.toThrow();
   });
-  it('les textes ne disent ni lieu, ni monde, ni geste secret, et le nom du bouton reste une variable', () => {
+  it('dans les dix langues, aucune ligne de l’accueil ni du guide ne dit un lieu, un monde ou un geste secret', () => {
+    // la cabine orange et le Grand Prix ne sont permis qu'à l'offre et à son guide
+    const secret = /passage|passag|pasaje|Durchgang|проход|ممر|通道|रास्ता खुल|mosaï|mosaic|mosaico|Mosaik|мозаик|فسيفساء|马赛克|मोज़ेक|appui long|long press|maintiens|hold|mantén|gedrückt|tieni premuto|segure|удерж|مطول|长按|दबाए रख|téléport|teleport|Teleport|телепорт|انتقال|传送|टेलीपोर्ट|Noël|Christmas|Navidad|Weihnacht|Natale|Natal|Рождеств|الميلاد|圣诞|क्रिसमस|Playa|pigeon|paloma|Taube|piccione|pombo|голуб|حمام|鸽|कबूतर/i;
+    const cabine = /cabin|kabine|кабин|كابينة|小屋|केबिन|Grand Prix|Gran Premio|Grande Prêmio|Гран-при|جائزة|السباق|大奖赛|ग्रां प्री/i;
+    const cles = (Object.keys(JEU) as (keyof typeof JEU)[]).filter(k => k.startsWith('debut') || k.startsWith('guide') || k === 'passer');
+    expect(cles.length).toBeGreaterThanOrEqual(14);
+    for (const k of cles) {
+      const textes = JEU[k] as Record<Langue, string>;
+      expect(Object.keys(textes), k).toHaveLength(10);
+      for (const [l, texte] of Object.entries(textes)) {
+        expect(texte, `${k} ${l}`).not.toMatch(secret);
+        if (k.startsWith('debut') && k !== 'debutOffre') expect(texte, `${k} ${l}`).not.toMatch(cabine);
+      }
+    }
     for (const l of Object.keys(JEU.debutSecrets) as Langue[]) {
       expect(JEU.debutSecrets[l]).toMatch(/[?？؟]/);
       expect(JEU.debutMonter[l]).toContain('{bouton}');
     }
-    expect([JEU.debutGlisse.fr, JEU.debutMonter.fr, JEU.debutCarte.fr, JEU.debutSecrets.fr].join(' ')).not.toMatch(/passage|cabine|mosaïque|appui long|maintiens|téléport|Noël|Playa|Grand Prix/i);
   });
 });

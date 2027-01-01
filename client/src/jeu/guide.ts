@@ -2,8 +2,7 @@
 // qui lui prête sa boîte. La ligne porte un cap (où partir quand les chevrons sont dans le dos) ; des chevrons orange sur la chaussée, un seul maillage (un appel de rendu), créé quand on accepte et rendu à la
 // fin : exception à la règle « rien ne naît en jeu », pour un guide que presque personne ne revoit. Rien n'est alloué par pas.
 import * as THREE from 'three';
-import { hypot } from '@shared/maths';
-import { COURSE, presPorte, TOUTES_CABINES } from '@shared/passage';
+import { COURSE, TOUTES_CABINES } from '@shared/passage';
 import { groundAt } from '@shared/world';
 import { ZONES, zoneOuverte } from '@shared/zones';
 import { net } from '../net';
@@ -12,14 +11,15 @@ import { t } from './langue';
 import { camera, cars, DT, scene, walker } from './monde';
 import { driving, mode } from './voiture';
 import { attenteZones } from './zones';
-import { etatZones } from '../zones/zones';
+import { etatZone } from '../zones/zones';
+import { monde } from './passage';
 
 const C = TOUTES_CABINES[COURSE], LIEU = ZONES.findIndex(z => z.nom === C.hote!.lieu);
 /** La cabine du Grand Prix peut-elle être atteinte ? Lieu ouvert, ou que rien n'empêche de charger (serveur, finesse, `?zones=0`, panne). */
 export function grandPrixOuvert(): boolean {
   if (LIEU < 0) return false;
   if (zoneOuverte(ZONES[LIEU].nom)) return true;
-  return attenteZones() === '' && (!net.online || net.niveauZones >= (ZONES[LIEU].proto ?? 0)) && etatZones()[LIEU]?.etat !== 'echec';
+  return attenteZones() === '' && (!net.online || net.niveauZones >= (ZONES[LIEU].proto ?? 0)) && etatZone(LIEU) !== 'echec';
 }
 
 /** Demi-longueur et demi-largeur d'un chevron, épaisseur de sa branche (m), hauteur sur le sol. */
@@ -40,7 +40,7 @@ export function chevrons() {
 
 export function lancerGuide(boite: HTMLElement, bouton: HTMLElement, fin: () => void) {
   const etat = creerGuide(), route = routeNeuve(), dessin = chevrons(), texte = boite.querySelector('span')!;
-  const vu: VuGuide = { dt: DT, auVolant: false, occupe: false, peut: true, entre: false };
+  const vu: VuGuide = { dt: DT, auVolant: false, occupe: false, peut: true, entre: false, sansFleche: false };
   // `pose` : les chevrons déjà écrits ; `dite` et `metres` : le texte déjà écrit
   const pose = new Float32Array(CHEVRONS * 4);
   let posees = -1, dite: LigneGuide | null = null, metres = -1, tour = 0, cap = NaN;
@@ -83,18 +83,19 @@ export function lancerGuide(boite: HTMLElement, bouton: HTMLElement, fin: () => 
     pas(occupe: boolean): void {
       const auVolant = mode === 'car', x = auVolant ? cars[driving].s.x : walker.x, y = auVolant ? cars[driving].s.y : walker.y;
       vu.auVolant = auVolant; vu.occupe = occupe;
-      vu.entre = document.body.classList.contains('passage') && hypot(x - C.x, y - C.y) < 6 && presPorte(x, y, COURSE);
+      vu.entre = monde !== 'jour';
       // la route est retracée quatre fois par seconde
       if (!occupe && tour-- <= 0) { tour = 15; tracer(x, y, route); ecrire(); vu.peut = grandPrixOuvert(); tourner(x, y); }
+      vu.sansFleche = route.n === 0;
       const l = etat.pas(vu, route.reste);
       if (etat.fini) { finir(); return; }
       dessin.mesh.visible = l !== null && l !== 'indispo' && route.n > 0;
       boite.classList.toggle('on', l !== null);
       if (l === null) return;
-      const m = l === 'route' ? Math.round(route.reste / 10) * 10 : 0;
+      const m = l === 'route' || l === 'loin' ? Math.round(route.reste / 10) * 10 : 0;
       if (l === dite && m === metres) return;
       dite = l; metres = m;
-      texte.textContent = l === 'route' ? t('guideRoute', { m }) : l === 'gare' ? t('guideGare', { bouton: t('entrer') })
+      texte.textContent = l === 'route' ? t('guideRoute', { m }) : l === 'loin' ? t('guideLoin', { m }) : l === 'gare' ? t('guideGare', { bouton: t('entrer') })
         : l === 'porte' ? t('guidePorte', { bouton: t('entrer') }) : t('guideIndispo');
     },
   };

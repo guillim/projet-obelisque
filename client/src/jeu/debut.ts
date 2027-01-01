@@ -25,7 +25,7 @@ const AILLEURS = ['passage', 'ailleurs', 'manege', 'saut', 'gp', 'arc', 'pigeon'
 const PAR_DESSUS = '.cr-carte,#fiche.on,#frais.on,#tele.on,#emowheel.open';
 
 let debut = NEUF ? creerDebut() : null;
-let montree: Ligne | null = null, note = false, guide: ReturnType<typeof lancerGuide> | null = null;
+let montree: Ligne | null = null, surCarte = false, note = false, guide: ReturnType<typeof lancerGuide> | null = null;
 const boite = typeof document === 'undefined' ? null : document.getElementById('debut');
 const couche = debut ? matchMedia('(orientation:portrait) and (pointer:coarse)') : null;
 
@@ -38,9 +38,9 @@ const occupe = (): boolean => verrou || abri || meBody.down > 0 || meBody.stag >
 
 const cercler = (id: string, oui: boolean): void => { el(id).classList.toggle('guide', oui); };
 function montrer(l: Ligne | null): void {
-  montree = l;
+  montree = l; surCarte = vu.carte;
   boite!.classList.toggle('on', l !== null);
-  boite!.classList.toggle('secrets', l === 'secrets');
+  boite!.classList.toggle('secrets', l === 'secrets' && surCarte);
   boite!.classList.toggle('offre', l === 'offre');
   const b = el('debutPasser').querySelector('b')!;
   b.removeAttribute('data-t'); b.textContent = t(l === 'offre' ? 'debutTard' : 'passer');
@@ -66,7 +66,8 @@ export function pasDebut(): void {
   vu.carte = carteOuverte();
   vu.occupe = occupe();
   const l = debut.pas(vu);
-  if (l !== montree) montrer(l);
+  // la ligne des « ? » change de place quand la carte s'ouvre ou se ferme
+  if (l !== montree || (l === 'secrets' && vu.carte !== surCarte)) montrer(l);
   // le bouton MONTER ne paraît qu'à portée ; devant tout autre usage (libellé différent), il n'est pas cerclé
   if (l === 'monter') cercler('enter', usageMonter() === null);
   else cercler('enter', false);
