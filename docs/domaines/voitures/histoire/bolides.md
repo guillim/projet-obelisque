@@ -25,3 +25,10 @@ Text moved as it was from `docs/domaines/voitures.md` by `tools/docs/domaine.py`
 - `node test/f1.mjs` (race car sheets and performance)
 - `node test/moto.mjs` (real touch buttons: wheelie from a standstill, comes down alone, stoppie, released, held to a stop without reversing, no jump of the angle, turn, side stand; pictures `qa/moto-*.jpg`; 9 checks), `cabre.test.ts` in vitest (thresholds, dosing, no wheelie while rolling, drift kept in turns) and `moto-livree.test.ts` in vitest (T170: none of the first livery's five tints left on the bike at its three levels, its wheels or the rider, the new green and ivory read back, the paint colour of the slot; fails with the old red or blue put back)
 - `node test/looping.mjs` (motorbike driven; both loops passed both ways above the minimum speed, crash below, roll-back at walking pace, no exit inside; pictures `qa/looping-*.jpg`; 12 checks) and `looping.test.ts` in vitest (threshold for the three tunings, both ways, continuous path, approach tolerance, free place, narrow bike)
+
+## T1322 : front wheels drawn (1 Jan)
+
+- **Before:** the near wheel drew the simulated steer as it is. Race car at full stick: 35.5° stopped, 15.2° at 20 m/s, 11.8° at 30, 7.5° at 56. Rivals guessed from the heading: 3.4° on a 50 m radius. Grid and baked wheels always straight. Motorbike wheel 28.6° through a fixed fork.
+- **Race car bound (0.40 rad):** no body point in the tyre up to 0.40; a suspension arm 4 mm in at 0.45, 42 to 52 mm at 0.62.
+- **Motorbike bound (0.36 rad, 0.335 reached):** glove into the tank at 0.36 both ways. First set at 0.30 by eye.
+- **Ordinary cars:** the paint is never met up to 0.62 rad; only the hidden dark liner is. First capped at 0.48 (25.4° stopped) for the look, raised in review to the simulated 35.5°; the tyre then stands 10 cm (SUV) and 8 cm (citadine) proud of the arch.
