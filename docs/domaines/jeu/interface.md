@@ -30,6 +30,10 @@ What the player touches and reads. Texts and languages: `docs/domaines/jeu/langu
 - No zoom guard inside a text field; the zoom script was never tried on iOS.
 - Someone who never lets go of a full stick sprints past the first car (sprint after 0.25 s).
 - The records sheet zoom was never verified on a real device.
+- **Card « J'ai un code », known and left as they are (B1820, B1821; `apresSaisie`, `jeu/fiche-pseudo.ts`):**
+  - what the server announces while a code is typed waits until the card is closed, and the wait survives « Retour »: back on the pseudo question, it lasts until that card closes too (on the PSEUDO page « Retour » closes the card, so the first announcement shows there);
+  - a pseudo question waiting in that queue is dropped only when a code is accepted: after « Valider » on the pseudo card it can open again. Very rare: the same question is never asked twice, so the pseudo must have changed outside the card meanwhile;
+  - the card fills in the code this phone holds for the name and replaces it only while it is untouched: to paste another code, erase the field first.
 
 ## Files
 

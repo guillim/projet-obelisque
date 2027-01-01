@@ -13270,3 +13270,14 @@ Les cinq constats ont été retrouvés dans le code avant correction (1 par lect
 5. Pendant « J'ai un code », les annonces du serveur (code réservé, pseudo à choisir) attendent la fermeture, une à la fois ; le code accepté, la question du pseudo est abandonnée.
 
 Essais : `b1820.test.mjs` (5) ; neuf sabotages le font chacun échouer. Non fait : aucun navigateur, vitest entier, iPhone, traductions non relues, place de la carte à 568 × 320 non regardée. Serveur et base inchangés.
+
+## B1821 : documentation de la page PSEUDO et des cinq téléphones (1er janv. 2027)
+
+Demande du propriétaire : la documentation seule. Aucun code, essai, texte du jeu ni schéma changé ; les défauts ci-dessous sont décrits, pas corrigés. Chaque fait a été relu dans le code, aucun n'a été essayé.
+
+- `docs/domaines/reseau/histoire/classement.md` : entrée T1420 (la règle « un seul téléphone, le code déplace le pseudo » remplacée par cinq ; essais tels que T1420 les rapporte), entrée T1410 et B1820, et le détail sorti du fichier de sujet.
+- `docs/domaines/reseau/classement.md` : 15 994 → 15 879 octets. Sortis vers l'histoire : détails d'essais et de mesures, aucune règle. Ajoutés aux limites : cinq envois avec un code fuité sortent les cinq vrais téléphones, puis des mauvais codes épuisent les dix essais du pseudo (`reprendre`, `server/leaderboard.ts`) ; tout envoi à `/pseudo` use un essai, même le bon code d'un téléphone reconnu ; deux serveurs actifs pendant un redéploiement peuvent laisser un code périmé au téléphone ajouté à cet instant (`changerCode`, `server/base.ts`).
+- `docs/domaines/jeu/interface.md` : 12 301 → 13 093 octets. Limites de la carte « J'ai un code » : l'attente des annonces (`apresSaisie`) survit à « Retour » vers la question du pseudo ; une question de pseudo en file peut se rouvrir après « Valider » ; le code gardé est prérempli, à effacer avant d'en coller un autre.
+- `docs/domaines/jeu/histoire/interface.md` : ce que prouvent les cinq essais de `b1820.test.mjs`, et ce qu'ils ne couvrent pas.
+- `PLAN.md` : T1410, T1420 et B1820 archivées (PR 553, 555, 556).
+- Contrôles : `node test/docs.mjs`, `node test/garde-base.mjs`. Non lancés : `npm run types` et vitest (rien de compilé ni d'essayé n'a changé), tout essai qui ouvre un navigateur, `multi`, iPhone. Les neuf sabotages de B1820 et les quatorze de T1420 sont cités, pas refaits.

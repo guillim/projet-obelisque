@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 1er janv. : T1410 (PR 553), page PSEUDO à l'accueil : changer de pseudo, code à copier, « J'ai un code » ; T1420 (PR 555), un pseudo réservé tient sur cinq téléphones, le bon code ajoute au lieu de déplacer ; B1820 (PR 556), cinq défauts de la relecture de la page. Serveur à redéployer à la main pour T1420. Limites laissées : `docs/domaines/reseau/classement.md`, `docs/domaines/jeu/interface.md`. Non fait : aucun navigateur, `multi`, base Neon, un vrai téléphone.
 - 1er janv. : T1395 (PR 541), la vie par fenêtre sur 21 lieux de plus, sans triangle, appel, texture ni programme ; place de Clichy : +0,0 et +1,5 % de temps d'image sur ordinateur. Restent 16 lieux (B1764) et les 6 fermés (B1796). Non vu : un vrai téléphone, la nuit.
 - 1er janv. : T1361 (PR 525), essai T1250 du sol des trottoirs retiré ; T1293 (PR 512), à l'Arc on reste où l'on atterrit et on ramasse sa toile. Non vu : un vrai téléphone.
 - 1er janv. : T1372, la carte de résultat commune aux courses de lévriers, quand on a parié : gain de la course face à son meilleur gain, arrivée et paris ; dans tous les jeux, une liste de carte qui déborde défile au doigt (`docs/domaines/jeu/cartes-resultat.md`). Non vu : un vrai téléphone.
@@ -493,6 +494,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
+- 1er janv., B1821 à relire : documentation seule après T1410, T1420 et B1820 (histoire de T1420, limites du code partagé et de la carte « J'ai un code », détail de `b1820.test.mjs`) ; aucun code, essai, texte ni schéma changé.
 - 1er janv., builder-visual : T1372b à relire, la vie par fenêtre sur le boulevard Haussmann, sans rebâtir le paquet. Non vu : un vrai téléphone.
 - 31 déc., builder-visual : T1233 à relire, cheveux des huit passants proches et barbe de h4 refaits en nappe et en brins.
 - 31 déc., orchestrator : copie privée d'essai de la version « nouvelle tête du héros » (T1230, PR 466) créée ce jour, pour essai avant la fusion ; adresse et compte non notés ici.
@@ -2432,3 +2434,6 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1395 | La vie par fenêtre sur 21 lieux de plus | done | builder-visual | PR 541 fusionnée le 1er janvier. Clichy : +0,0 et +1,5 % (témoins -1,5 et -0,2). Non vérifié : iPhone, nuit. Limites : `decor/facades.md` |
 | T1385 | Arc, suites de T1384 : caméra du pavillon de l'escalier (au repos, geste rapide), docs | done | builder-gameplay | PR 543 ; relue, saut à plat corrigé par T1386 |
 | T1386 | Arc, suite de T1385 : œil de la terrasse sans saut à plat, pavillon qui s'ouvre | done | builder-gameplay | PR 548 ; relue, départ d'escalade corrigé par T1387 |
+| T1410 | **Page PSEUDO** à l'accueil : nom, code à copier | done | builder-visual | PR 553 fusionnée le 1er janvier. Un code par pseudo sur le téléphone. Non vérifié : iPhone (presse-papiers, clavier), traductions, aucun navigateur. `reseau/classement.md`, `jeu/interface.md` |
+| T1420 | Pseudo : 5 téléphones | done | | PR 555 fusionnée le 1er janvier. Le bon code ajoute un téléphone, le sixième retire le premier ajouté ; schéma inchangé. Reste : redéployer le serveur à la main. Non fait : `multi`, Neon, iPhone. Limites : `reseau/classement.md` |
+| B1820 | Relecture PSEUDO : cinq défauts de la page | done | | PR 556 fusionnée le 1er janvier. Code incomplet non envoyé, chiffres et lettres d'autres écritures lus, code gardé proposé, annonces en attente. Non fait : navigateur, iPhone. Limites laissées : `jeu/interface.md` (B1821) |
