@@ -10,8 +10,8 @@ const CAP = -68.6 * Math.PI / 180, CA = cos(CAP), SA = sin(CAP), OX = -379, OY =
 export const ANNEAU = { x: -38.05, y: 385, a: 40, r: 12.5, l: 7 } as const;
 const VIRAGE = Math.PI * ANNEAU.r;
 export const TOUR = 4 * ANNEAU.a + 2 * VIRAGE;
-/** Longueur courue ; l'arrivée est à s = 0 de l'anneau, sur la ligne droite de l'allée centrale ; `CHENIL` : la tente d'où sortent les chiens. */
-export const DISTANCE = 382, ARRIVEE_Y = ANNEAU.y + 18, CHENIL = { s: 50, l: 6 } as const;
+/** Longueur courue ; l'arrivée est à s = 0 de l'anneau, sur la ligne droite de l'allée centrale ; `CHENIL` : la tente d'où sortent les chiens, fermée par un rideau à `rideau` m de part et d'autre de son milieu. */
+export const DISTANCE = 382, ARRIVEE_Y = ANNEAU.y + 18, CHENIL = { s: 50, l: 6, rideau: 1.35 } as const;
 export const N_CHIENS = 10;
 export interface Lieu { x: number; y: number; h: number }
 /** Repère de l'esplanade → jeu. */
@@ -144,11 +144,14 @@ export const dansCycle = (heure: number): number => heure - numeroCourse(heure) 
 
 // ------------------------------------------------------------------ la course écrite
 export type Betise = 'chute' | 'pipi' | 'demiTour' | 'assis' | 'trebuche';
-export type Evt = 'depart' | 'tete' | 'chute' | 'pipi' | 'demiTour' | 'assis' | 'trebuche' | 'remonte' | 'tour' | 'droite' | 'photo' | 'gagne';
+export type Evt = 'depart' | 'tete' | 'chute' | 'pipi' | 'demiTour' | 'assis' | 'trebuche' | 'remonte' | 'tour' | 'droite' | 'photo' | 'gagne' | 'echappe' | 'creuse' | 'craque' | 'lache' | 'avale' | 'duel' | 'facile' | 'revenant';
+/** Comment la course se raconte. Le scénario habille une arrivée déjà tirée, il ne la choisit pas. */
+export type Scenario = 'photo' | 'peloton' | 'echappee' | 'rattrape' | 'remontee' | 'duel';
+const SCENARIOS: readonly [Scenario, number][] = [['photo', 0.15], ['peloton', 0.24], ['echappee', 0.16], ['rattrape', 0.14], ['remontee', 0.19], ['duel', 0.12]];
 export interface Moment { /** Temps de course (s). */ t: number; quoi: Evt; chien: number }
 export interface Incident { quoi: Betise; chien: number; t0: number; t1: number }
 export const HZ = 20, DUREE = 44, PAS = DUREE * HZ + 1;
-export interface Course { n: number; partants: Partant[]; arrivee: number[]; /** Abscisse et écart à la lice, par chien puis par pas de 1/20 s. */ s: Float32Array; lat: Float32Array; /** Temps de passage de la ligne, par chien. */ temps: number[]; incidents: Incident[]; moments: Moment[]; photo: boolean }
+export interface Course { n: number; partants: Partant[]; arrivee: number[]; /** Abscisse et écart à la lice, par chien puis par pas de 1/20 s. */ s: Float32Array; lat: Float32Array; /** Temps de passage de la ligne, par chien. */ temps: number[]; incidents: Incident[]; moments: Moment[]; photo: boolean; scenario: Scenario; /** Le chien du scénario : l'échappé, ou celui qui revient de loin ; −1 : personne. */ heros: number }
 /** Vitesse du peloton (m/s) : départ arrêté, puis régulière. */
 const V = 16.2, LANCE = 1.5;
 /** Chemin du peloton (m) à `t` : la vitesse monte de 0 à V selon V(1 − e^(−t/LANCE)). */
@@ -164,6 +167,12 @@ const FACTEUR: Record<Betise, { duree: number; f: (u: number) => number }> = {
   assis: { duree: 3.8, f: u => u < 0.8 ? 1 - doux(u / 0.8) : u < 2.6 ? 0 : doux((u - 2.6) / 1.2) },
   trebuche: { duree: 1.1, f: u => 1 - 0.3 * sin(Math.PI * u / 1.1) },
 };
+/** Écart au peloton (m) du chien du scénario, à chaque point de passage : largué puis revenu, échappé puis repris, seul devant. */
+const DERRIERE = [-1.6, -5.5, -10, -13, -11.5, -7.2], DEVANT = [1.2, 4.5, 8, 10, 10.5, 8.5], SEUL = [1, 2.2, 2, 1.4, 0.8, 0.6];
+/** Part du retard final déjà prise par le peloton distancé. */
+const RECUL = [0, 0.25, 0.6, 0.85, 1, 1.05];
+/** Quand la caméra va chercher celui qui revient de loin (temps de course, s). */
+export const REVIENT = 16.8;
 /** Mètres perdus sur le peloton lancé. */
 export const PERTE = Object.fromEntries((Object.keys(FACTEUR) as Betise[]).map(b => { const { duree, f } = FACTEUR[b]; let p = 0; for (let k = 0; k < 400; k++) p += (1 - f((k + 0.5) * duree / 400)) * V * duree / 400; return [b, p]; })) as Record<Betise, number>;
 /** Largeur et longueur qu'un chien occupe. */
@@ -177,14 +186,17 @@ export function ecrireCourse(n: number): Course {
   pris.sort((x, y) => PERTE[x] - PERTE[y]);
   const inc: (Incident | null)[] = a.map(() => null);
   pris.forEach((quoi, j) => { const t0 = 7 + (T_LIGNE - 15) * (j + 0.15 + 0.7 * r()) / k; inc[a[N_CHIENS - k + j]] = { quoi, chien: a[N_CHIENS - k + j], t0, t1: t0 + FACTEUR[quoi].duree }; });
+  const q = suite(n, 3); let z = q(), scenario: Scenario = 'duel'; for (const [nom, part] of SCENARIOS) { if (z < part) { scenario = nom; break; } z -= part; }
+  // l'échappé tient ou se fait reprendre ; celui qui revient de loin gagne deux fois sur trois, et sinon échoue tout près
+  const heros = scenario === 'echappee' ? a[0] : scenario === 'rattrape' ? a[1 + Math.floor(q() * 3)] : scenario === 'remontee' ? (q() < 0.67 ? a[0] : a[1 + Math.floor(q() * 2)]) : -1;
   // un des premiers trébuche et revient : le cœur s'arrête, l'arrivée ne change pas
-  if (r() < 0.4) { const c = a[Math.floor(r() * 3)], t0 = 9 + 6 * r(); inc[c] = { quoi: 'trebuche', chien: c, t0, t1: t0 + FACTEUR.trebuche.duree }; }
+  if (r() < 0.4) { const c = scenario === 'remontee' ? heros : a[Math.floor(r() * 3)], t0 = scenario === 'remontee' ? 7 + 2 * r() : 9 + 6 * r(); inc[c] = { quoi: 'trebuche', chien: c, t0, t1: t0 + FACTEUR.trebuche.duree }; }
   for (const x of inc) if (x) incidents.push(x); incidents.sort((x, y) => x.t0 - y.t0);
-  // retards sur le premier quand il passe la ligne
-  const photo = r() < 0.45, retard = a.map(() => 0); let d = 0;
+  // retards sur le premier quand il passe la ligne (m) : un souffle, ou un gouffre
+  const photo = scenario === 'photo' || scenario === 'duel' && q() < 0.5, ecart = 8 + 6 * q(), etire = 0.7 + 1.3 * q(), retard = a.map(() => 0); let d = 0;
   for (let i = 1; i < N_CHIENS; i++) {
-    d += i === 1 ? (photo ? 0.08 + 0.18 * r() : 0.5 + 1.3 * r()) : i < 4 ? 0.25 + 1.1 * r() : 0.35 + 1.5 * r();
-    const x = inc[a[i]]; if (x && x.quoi !== 'trebuche') d = Math.max(d, PERTE[x.quoi] - 5 + 3 * r());
+    d += i === 1 ? (photo ? 0.05 + 0.18 * r() : scenario === 'echappee' ? ecart : scenario === 'peloton' ? 1.6 + 2.6 * r() : 0.7 + 1.6 * r()) : i === 2 && scenario === 'duel' ? ecart : i < 4 ? (scenario === 'photo' ? 0.1 + 0.6 * r() : 0.3 + 1.3 * r() * etire) : 0.35 + 1.5 * r() * etire;
+    const x = inc[a[i]]; if (x && x.quoi !== 'trebuche') d = Math.max(d, PERTE[x.quoi] - 5 + 3 * r() + (scenario === 'echappee' || scenario === 'duel' ? ecart : 0));
     retard[a[i]] = d;
   }
   // l'écart de chacun au peloton : des points de passage, reliés en douceur. Au milieu, rien ne dit qui va gagner ; à six secondes de la
@@ -192,19 +204,27 @@ export function ecrireCourse(n: number): Course {
   const s = new Float32Array(N_CHIENS * PAS), lat = new Float32Array(N_CHIENS * PAS), temps = new Array<number>(N_CHIENS).fill(0);
   const rangs = a.map(() => 0); a.forEach((c, i) => { rangs[c] = i; });
   for (let c = 0; c < N_CHIENS; c++) {
-    const x = inc[c], perte = x ? PERTE[x.quoi] : 0, fin = -retard[c] + perte, style = 1.6 * (r() - 0.5), T: number[] = [-1, 0], E: number[] = [0, 0];
+    const x = inc[c], perte = x ? PERTE[x.quoi] : 0, fin = -retard[c] + perte, distance = scenario === 'echappee' && c !== heros || scenario === 'duel' && rangs[c] > 1, style = 1.6 * (r() - 0.5), T: number[] = [-1, 0], E: number[] = [0, 0];
     const temps0 = [2.6, 6, 9.5, 13, 16.5, 20];
     temps0.forEach((t, i) => {
-      const ampl = i === 0 ? 0.8 : 2.6, vers = i / 6; let e = ampl * (2 * r() - 1) + style * (1 - vers) * (i ? 1 : 0.4);
+      // le peloton distancé perd son terrain peu à peu, du sixième au vingtième seconde
+      const ampl = i === 0 ? 0.8 : 2.6, vers = i / 6, recul = distance ? -(x && x.quoi !== 'trebuche' ? ecart : retard[c]) * RECUL[i] : 0; let e = recul + ampl * (2 * r() - 1) + style * (1 - vers) * (i ? 1 : 0.4);
       // le malchanceux court souvent en tête avant sa bêtise ; après, son écart est celui de l'arrivée
       if (x && x.quoi !== 'trebuche') e = t < x.t0 ? e + 1.2 : fin + 0.8 * (r() - 0.5);
-      else if (x) e = t < x.t0 ? e : e * 0.5 + perte * 0.8;
+      else if (x) e = t < x.t0 ? e : recul + (e - recul) * 0.5 + perte * 0.8;
+      if (c === heros) e = (scenario === 'remontee' ? DERRIERE : scenario === 'rattrape' ? DEVANT : SEUL)[i] * (0.85 + 0.3 * q()) + (x && t > x.t0 ? perte : 0);
+      else if (scenario === 'duel' && rangs[c] < 2) e = 1.1 * (2 * q() - 1) + (x && t > x.t0 ? perte : 0);
       T.push(t + 0.9 * (r() - 0.5)); E.push(e);
     });
     if (!x || x.quoi === 'trebuche') {
       // l'arrivée : le vainqueur remonte dans les quatre dernières secondes, les battus d'un souffle ont mené
-      const rg = rangs[c]; E[E.length - 1] = rg === 0 ? -1.6 - 1.8 * r() + perte : rg < 4 ? 0.6 + 1.6 * r() - 0.5 * rg + perte : -0.8 - 0.4 * (rg - 4) + 1.6 * (r() - 0.5);
+      const rg = rangs[c];
+      if (c === heros) { T.push(T_LIGNE - 2.6); E.push((scenario === 'remontee' ? -2.2 : scenario === 'rattrape' ? 3.6 : 0.4) + perte); }
+      else if (distance) { T.push(T_LIGNE - 2.6); E.push(fin + 0.8 * (r() - 0.5)); }
+      else {
+      E[E.length - 1] = rg === 0 ? -1.6 - 1.8 * r() + perte : rg < 4 ? 0.6 + 1.6 * r() - 0.5 * rg + perte : -0.8 - 0.4 * (rg - 4) + 1.6 * (r() - 0.5);
       T.push(T_LIGNE - 2.6); E.push(rg === 0 ? -0.9 - 0.7 * r() + perte : rg < 4 ? 0.5 + 0.7 * r() - 0.35 * rg + perte : 0.6 * fin - 0.4);
+      }
     } else if (T[T.length - 1] < T_LIGNE - 3) { T.push(T_LIGNE - 2.6); E.push(fin); }
     T.push(T_LIGNE, T_LIGNE + 1, T_LIGNE + 30); E.push(fin, fin, fin);
     // tangentes (Catmull-Rom), nulles aux deux bouts
@@ -227,7 +247,7 @@ export function ecrireCourse(n: number): Course {
     }
   }
   placer(s, lat, inc); adoucir(lat);
-  return { n, partants: l, arrivee: a, s, lat, temps, incidents, moments: raconter(s, a, temps, incidents, photo), photo };
+  return { n, partants: l, arrivee: a, s, lat, temps, incidents, moments: raconter(s, a, temps, incidents, photo, scenario, heros), photo, scenario, heros };
 }
 /** Mètres courus après la ligne : le chien ralentit et s'arrête avant le chenil (à `CHENIL.s`), les derniers plus tôt. */
 function apresLigne(t: number, v: number, rang: number): number { const D = 38 - 2.6 * rang, k = v / D; return D * (1 - exp(-k * t)); }
@@ -266,16 +286,27 @@ function adoucir(lat: Float32Array): void {
 export const ligneBoite = (c: number): number => 0.55 + 0.65 * c;
 
 /** Les moments à annoncer, dans l'ordre. */
-function raconter(s: Float32Array, a: readonly number[], temps: readonly number[], inc: readonly Incident[], photo: boolean): Moment[] {
+function raconter(s: Float32Array, a: readonly number[], temps: readonly number[], inc: readonly Incident[], photo: boolean, scenario: Scenario, heros: number): Moment[] {
   const o: Moment[] = [{ t: 0, quoi: 'depart', chien: 0 }]; let tete = -1, vu = 2;
   const premier = (i: number): number => { let m = 0; for (let c = 1; c < N_CHIENS; c++) if (s[c * PAS + i] > s[m * PAS + i]) m = c; return m; };
   for (const x of inc) o.push({ t: x.t0 + (x.quoi === 'pipi' ? 0.7 : 0.1), quoi: x.quoi, chien: x.chien });
   for (let i = 3 * HZ; i < (T_LIGNE - 1) * HZ; i++) { const m = premier(i); if (m !== tete && i / HZ > vu + 1.8) { tete = m; vu = i / HZ; o.push({ t: vu, quoi: 'tete', chien: m }); } }
-  const v = a[0], w = T_LIGNE - 3.4; o.push({ t: w, quoi: 'remonte', chien: a[1 + Math.floor(temps[v] * 1000) % 2] === premier(Math.floor(w * HZ)) ? v : a[1 + Math.floor(temps[v] * 1000) % 2] });
+  const v = a[0], w = T_LIGNE - 3.4, echappe = scenario === 'echappee' || scenario === 'rattrape';
+  // dit quand on le voit : l'avance se mesure sur la course écrite, pas à l'heure du scénario
+  const dire = (quoi: Evt, chien: number, de: number, vrai: (i: number) => boolean): void => { for (let i = Math.round(de * HZ); i < (T_LIGNE - 3) * HZ; i++) if (vrai(i)) { o.push({ t: i / HZ, quoi, chien }); return; } };
+  const avance = (c: number, i: number, avec = -1): number => { let m = -1e9; for (let d = 0; d < N_CHIENS; d++) if (d !== c && d !== avec) m = Math.max(m, s[d * PAS + i]); return s[c * PAS + i] - m; };
+  if (echappe) { dire('echappe', heros, 6, i => avance(heros, i) > 3.5); dire('creuse', heros, 12, i => avance(heros, i) > 7.5); }
+  if (scenario === 'rattrape') dire('craque', heros, 19, i => avance(heros, i) < 5.5);
+  if (scenario === 'remontee') { dire('lache', heros, 10.5, i => avance(heros, i) < -10); dire('avale', heros, REVIENT, () => true); }
+  if (scenario === 'duel') dire('duel', v, 9, i => Math.min(avance(v, i, a[1]), avance(a[1], i, v)) > 3.5);
+  if (scenario === 'remontee' || scenario === 'rattrape') o.push({ t: w, quoi: 'remonte', chien: scenario === 'remontee' ? heros : v });
+  else if (scenario === 'photo' || scenario === 'peloton') o.push({ t: w, quoi: 'remonte', chien: a[1 + Math.floor(temps[v] * 1000) % 2] === premier(Math.floor(w * HZ)) ? v : a[1 + Math.floor(temps[v] * 1000) % 2] });
   const quand = (d: number): number => { let i = 0; while (i < PAS - 1 && s[premier(i) * PAS + i] < d) i++; return i / HZ; };
   o.push({ t: quand(DISTANCE - TOUR), quoi: 'tour', chien: 0 }, { t: quand(DISTANCE - 62), quoi: 'droite', chien: 0 });
-  if (photo) o.push({ t: temps[v] + 0.05, quoi: 'photo', chien: v }); o.push({ t: temps[v] + (photo ? 1.2 : 0.05), quoi: 'gagne', chien: v });
-  return o.sort((x, y) => x.t - y.t);
+  if (photo) o.push({ t: temps[v] + 0.05, quoi: 'photo', chien: v }); o.push({ t: temps[v] + (photo ? 1.2 : 0.05), quoi: photo ? 'gagne' : scenario === 'echappee' ? 'facile' : scenario === 'remontee' && heros === v ? 'revenant' : 'gagne', chien: v });
+  // le tout-venant se tait quand il y a mieux à dire au même moment
+  const banal = (e: Moment): boolean => e.quoi === 'tete' || e.quoi === 'tour' || e.quoi === 'droite';
+  return o.filter(e => !banal(e) || !o.some(f => !banal(f) && f.quoi !== 'depart' && Math.abs(f.t - e.t) < 1.2)).sort((x, y) => x.t - y.t);
 }
 
 // ------------------------------------------------------------------ l'horloge de la course
@@ -300,9 +331,11 @@ const lire = (t: Float32Array, c: number, x: number): number => { const i = Math
 /** La pente de la même courbe, par seconde. */
 const vite = (t: Float32Array, c: number, x: number): number => { const i = Math.floor(x), k = x - i, o = c * PAS, a = P0(t, o, i - 1), b = P0(t, o, i), d = P0(t, o, i + 1), e = P0(t, o, i + 2), k2 = k * k; return (a * (-1 + 2 * k - k2) + b * (-4 * k + 3 * k2) + d * (1 + 2 * k - 3 * k2) + e * k2) * HZ / 2; };
 // du chenil aux boîtes, dans le sens de la course
-const DEFILE = (() => { let d = (BOITES - CHENIL.s) % TOUR; while (d < 0) d += TOUR; return d; })();
+export const DEFILE = (() => { let d = (BOITES - CHENIL.s) % TOUR; while (d < 0) d += TOUR; return d; })();
 /** Les boîtes gênent la piste au deuxième passage : 0 en travers de la piste, 1 rangées à l'intérieur de l'anneau. */
 export const rangees = (cy: number): number => { const t = cy - HORAIRE.depart; return t < 0 ? 1 - doux((cy - 1) / 5) : doux((t - 2.2) / 4.5); };
+/** Les rideaux du chenil, 1 levés : le temps que les chiens rentrent puis sortent ; à terre pendant la course, qui passe dessous. */
+export const rideaux = (cy: number): number => cy < HORAIRE.depart ? 1 - doux((cy - HORAIRE.defile) / 2) : doux((cy - HORAIRE.retour + 5) / 2);
 /** Où est le chien `c` à `cy` s du cycle : défilé, boîte, course, retour au chenil. Rien n'est alloué. */
 export function etatChien(k: Course, c: number, cy: number, o: Etat): Etat {
   o.tourne = 0; o.u = 0; o.cote = 0;
@@ -321,10 +354,10 @@ export function etatChien(k: Course, c: number, cy: number, o: Etat): Etat {
     if (y.quoi === 'chute') o.allure = 'chute'; else if (y.quoi === 'pipi') { if (u > 0.6 && u < 2.9) o.allure = 'pipi'; } else if (y.quoi === 'assis') { if (u > 0.7 && u < 2.7) o.allure = 'assis'; }
     else if (y.quoi === 'demiTour') { o.tourne = Math.PI * (doux((u - 0.4) / 0.6) - doux((u - 2.8) / 0.6)); o.v = Math.abs(o.v); if (o.v < 0.25) o.allure = 'pas'; }
   }
-  // la fête finie, tout le monde rentre au chenil en trottinant
+  // la fête finie, tout le monde rentre au chenil à la file, du premier au dernier, et s'arrête derrière le rideau
   if (cy > HORAIRE.retour) {
-    const d = cy - HORAIRE.retour, but = CHENIL.s, reste = but - o.s, q = Math.max(0, d - c * 0.1), p = 10.5 * (q - 0.8 * (1 - exp(-q / 0.8)));
-    if (p > 0) { if (p >= reste) { o.s = but; o.lat = 3.2; o.v = 0; o.allure = 'cache'; } else { o.s += p; o.v = 10.5 * (1 - exp(-q / 0.8)); o.allure = 'galop'; o.lat += (3.2 - o.lat) * Math.min(1, p / 12); } }
+    const d = cy - HORAIRE.retour, but = CHENIL.s, reste = but - o.s, q = Math.max(0, d - k.arrivee.indexOf(c) * 0.12), p = 8 * (q - 0.8 * (1 - exp(-q / 0.8)));
+    if (p > 0) { if (p >= reste) { o.s = but; o.lat = 3.2; o.v = 0; o.allure = 'cache'; } else { o.s += p; o.v = 8 * (1 - exp(-q / 0.8)); o.allure = 'galop'; o.lat += (3.2 - o.lat) * Math.min(1, p / 12); } }
   }
   return o;
 }

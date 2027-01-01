@@ -13071,6 +13071,13 @@ Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `d
 - **Clic fantôme** : confirmé au doigt dans Chromium (page d'essai, appui de 0, 120 et 350 ms), pas à la souris : le clic du lever atteignait le menu ouvert par le bouton. `avaler()` le retient pour tous les jeux ; revérifié, le second toucher atteint bien le menu.
 - **Témoins** : 11 essais échouent sur le code d'avant ; les autres essais neufs (visite en ligne, ce qui part, FERMER, sortie de l'aire) gardent un comportement qui marchait. 76 fichiers vitest verts (983 essais, 6 déjà sautés). Vu dans le jeu, Chromium sous Linux : carte du tour à 667 × 375 et 844 × 390.
 - Pas lancé : essais de rendu, `test/stade.mjs`, vitest entier, temps d'image. Pas vérifié sur iPhone.
+## T1373 : lévriers, l'attente entre deux courses et les cotes au tiercé (1er janvier)
+
+- **Demande (propriétaire)** : entre deux courses les chiens passaient « avec un sale bug, on les voit mal, ils disparaissent » ; au tiercé, « random total » sans la cote de chaque chien.
+- **Cause, vue en photos** : huit secondes avant la course suivante, la caméra du vainqueur le suivait jusque dans la tente du chenil, où chaque chien s'effaçait d'un coup au milieu d'une toile ouverte, presque l'un dans l'autre, le leurre en gros plan.
+- **Corrigé** : deux rideaux dans la tente, les chiens s'effacent et paraissent entre les deux (à terre pendant la course) ; retour à la file, du premier au dernier ; caméra fixe dehors (`rentree`, et `sortie` au cycle suivant). Le vainqueur est filmé du côté de la piste, la lice ne lui coupe plus les pattes. Pendant les paris, le chien montré était à moitié sous le panneau : recadré à sa droite.
+- **Tiercé** : cote de chaque chien, et sa chance de finir dans les trois premiers à la place de sa forme ; dix langues. Ni tirage ni rapports changés.
+- **Scénarios (propriétaire : « pas 100 % du temps à la photo finish, phrases moins répétitives, retours de loin »)** : le deuxième finissait toujours à moins de 2 m. Six scénarios habillent l'arrivée déjà tirée : photo, peloton, échappée qui tient (8 à 14 m), échappé repris, remontée de 13 m, duel. Photo : une course sur cinq environ. Annonces tirées des écarts mesurés ; 60 phrases environ, à tour de rôle, dix langues. Un plan de caméra pour celui qui remonte ; un échappé reste à l'image.
 
 ## T1352 : moins de boutiques refusées par la pose automatique
 

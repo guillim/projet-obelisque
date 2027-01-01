@@ -30,8 +30,21 @@ describe('la course écrite', () => {
   it('l’arrivée est celle qui a été tirée, et les chiens passent la ligne à l’heure', () => { for (const c of COURSES) { const o = [...c.temps.keys()].sort((a, b) => c.temps[a] - c.temps[b]); expect(o).toEqual(L.arrivee(c.n)); expect(Math.abs(c.temps[o[0]] - L.T_LIGNE)).toBeLessThan(0.1); expect(c.temps[o[9]]).toBeLessThan(L.T_LIGNE + 5); } });
   it('du suspense : des meneurs qui changent, un vainqueur caché à cinq secondes de la ligne', () => {
     let meneurs = 0, devant = 0; const i5 = Math.round((L.T_LIGNE - 5) * L.HZ);
-    for (const c of COURSES) { let m = -1; const s = (d: number, i: number): number => c.s[d * L.PAS + i]; for (let i = 2 * L.HZ; i < L.T_LIGNE * L.HZ; i++) { let b = 0; for (let d = 1; d < 10; d++) if (s(d, i) > s(b, i)) b = d; if (b !== m) { m = b; meneurs++; } } for (let d = 0; d < 10; d++) if (s(d, i5) > s(c.arrivee[0], i5)) devant++; }
-    expect(meneurs / COURSES.length).toBeGreaterThan(5); expect(devant / COURSES.length).toBeGreaterThan(2);
+    const M = COURSES.filter(c => c.scenario === 'photo' || c.scenario === 'peloton'); for (const c of M) { let m = -1; const s = (d: number, i: number): number => c.s[d * L.PAS + i]; for (let i = 2 * L.HZ; i < L.T_LIGNE * L.HZ; i++) { let b = 0; for (let d = 1; d < 10; d++) if (s(d, i) > s(b, i)) b = d; if (b !== m) { m = b; meneurs++; } } for (let d = 0; d < 10; d++) if (s(d, i5) > s(c.arrivee[0], i5)) devant++; }
+    expect(meneurs / M.length).toBeGreaterThan(5); expect(devant / M.length).toBeGreaterThan(2);
+  });
+  it('les courses ne se ressemblent pas : la photo est rare, un échappé tient, un autre craque, un dernier gagne', () => {
+    const s = (c: L.Course, d: number, t: number): number => c.s[d * L.PAS + Math.round(t * L.HZ)], devant = (c: L.Course, d: number, t: number): number => { let m = -1e9; for (let e = 0; e < 10; e++) if (e !== d) m = Math.max(m, s(c, e, t)); return s(c, d, t) - m; };
+    const nb = new Map<L.Scenario, number>(); let serre = 0;
+    for (const c of COURSES) {
+      nb.set(c.scenario, (nb.get(c.scenario) ?? 0) + 1); const h = c.heros, v = c.arrivee[0], ecart = (c.temps[c.arrivee[1]] - c.temps[v]) * 16; if (ecart < 0.5) serre++; if (c.photo) expect(ecart).toBeLessThan(0.5);
+      if (c.scenario === 'echappee') { expect(h).toBe(v); expect(devant(c, h, 18)).toBeGreaterThan(5); expect(ecart).toBeGreaterThan(6); }
+      if (c.scenario === 'rattrape') { expect(h).not.toBe(v); expect(devant(c, h, 16)).toBeGreaterThan(4); expect(c.arrivee.indexOf(h)).toBeLessThan(4); }
+      if (c.scenario === 'remontee') { expect(devant(c, h, 14)).toBeLessThan(-8); expect(c.arrivee.indexOf(h)).toBeLessThan(3); }
+      // une annonce dit ce qu'on voit
+      for (const m of c.moments) { if (m.quoi === 'echappe' || m.quoi === 'creuse') expect(devant(c, m.chien, m.t)).toBeGreaterThan(3); if (m.quoi === 'lache') expect(devant(c, m.chien, m.t)).toBeLessThan(-9); if (['gagne', 'facile', 'revenant'].includes(m.quoi)) expect(m.chien).toBe(v); }
+    }
+    expect(nb.size).toBe(6); for (const k of nb.values()) expect(k).toBeGreaterThan(5); expect(serre / COURSES.length).toBeLessThan(0.35);
   });
   it('les bêtises ne touchent que les derniers ; un trébucheur est dans les trois premiers', () => { let n = 0; for (const c of COURSES) for (const x of c.incidents) { const r = c.arrivee.indexOf(x.chien); if (x.quoi === 'trebuche') expect(r).toBeLessThan(3); else { n++; expect(r).toBeGreaterThanOrEqual(7); } } expect(n).toBeGreaterThan(COURSES.length); });
   it('personne ne recule, sauf qui repart à l’envers ; personne ne file à plus de 80 km/h', () => { for (const c of COURSES) for (let d = 0; d < 10; d++) { const envers = c.incidents.some(x => x.chien === d && x.quoi === 'demiTour'); for (let i = 1; i < L.PAS; i++) { const v = (c.s[d * L.PAS + i] - c.s[d * L.PAS + i - 1]) * L.HZ; if (!envers && v < -0.01) throw new Error(`course ${c.n}, chien ${d}, pas ${i} : ${v}`); if (v > 22.2) throw new Error(`course ${c.n}, chien ${d}, pas ${i} : ${v}`); } } });
@@ -42,6 +55,16 @@ describe('la course écrite', () => {
   it('du chenil aux boîtes, de l’arrivée au chenil : jamais un saut', () => {
     const o = L.etatNeuf(), a = { x: 0, y: 0, h: 0 }, c = COURSES[3];
     for (let d = 0; d < 10; d++) { let x = 0, y = 0; for (let k = 0; k <= 100 * 60; k++) { const cy = Math.min(99.999, k / 60); L.etatChien(c, d, cy, o); L.surPiste(o.s, o.lat, a); const v = Math.sqrt((a.x - x) ** 2 + (a.y - y) ** 2) * 60; if (k && v > 26) throw new Error(`chien ${d}, ${cy.toFixed(2)} s : ${v}`); x = a.x; y = a.y; } expect(o.allure).toBe('cache'); L.etatChien(c, d, 0, o); expect(o.allure).toBe('cache'); L.etatChien(c, d, L.HORAIRE.depart - 6, o); expect(o.allure).toBe('boite'); }
+  });
+  it('personne ne disparaît sous les yeux : on s’efface et on paraît entre les deux rideaux du chenil, à terre quand la course passe', () => {
+    const o = L.etatNeuf(), places = new Float64Array(10), demi = 0.9;   // du museau à la queue, de part et d'autre
+    expect(L.CHENIL.rideau).toBeGreaterThan(demi); expect(L.CHENIL.rideau).toBeLessThan(L.CHENIL.l / 2);
+    for (const c of COURSES.slice(0, 40)) for (let cy = 0; cy < 100; cy += 0.1) {
+      for (let d = 0; d < 10; d++) { L.etatChien(c, d, cy, o); const u = ((o.s - L.CHENIL.s) % L.TOUR + L.TOUR) % L.TOUR; places[d] = o.allure === 'cache' ? NaN : o.s; if (o.allure === 'cache') { expect(Math.min(u, L.TOUR - u)).toBeLessThan(0.01); expect(L.rideaux(cy)).toBe(1); } }
+      if (cy > 50 && cy < L.RESULTAT) expect(L.rideaux(cy)).toBeLessThan(cy < 53 ? 1 : 0.01);
+      // au retour, à la file : plus d'une longueur entre deux chiens
+      if (cy > L.HORAIRE.retour + 1) for (let a = 0; a < 10; a++) for (let b = a + 1; b < 10; b++) if (Math.abs(places[a] - places[b]) < 1.6) throw new Error(`course ${c.n}, ${cy.toFixed(1)} s, chiens ${a} et ${b}`);
+    }
   });
   it('le ralenti de l’arrivée ne casse pas l’horloge', () => { for (let t = -5; t < 40; t += 0.37) expect(L.tempsCourse(L.instantCycle(t))).toBeCloseTo(t, 9); expect(L.RESULTAT).toBeLessThan(L.HORAIRE.retour); });
 });
