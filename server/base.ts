@@ -2,12 +2,12 @@
 // Rien n'interroge la base sans qu'on le demande : elle peut dormir. Ni l'adresse de la base ni le texte d'une erreur ne sortent d'ici.
 import { createHash } from 'node:crypto';
 import pg from 'pg';
-import { RECORDS_N } from '../shared/records';
+import { rang, RECORDS_N } from '../shared/records';
 import { TABLES } from './schema';
 
 export const empreinte = (s: string): string => createHash('sha256').update(s).digest('hex');
 
-/** Un temps tel qu'il s'écrit ; `cle` : le pseudo réduit à ce qui le distingue (shared/records.ts, cleNom). */
+/** Un temps tel qu'il s'écrit (`secondes` porte aussi les points du pigeon et la hauteur de l'Arc, T1370) ; `cle` : le pseudo réduit à ce qui le distingue (shared/records.ts, cleNom). */
 export interface Temps { epreuve: string; pseudo: string; cle: string; secondes: number; trace: string; version: string }
 /** Un pseudo réservé : empreintes de la clé secrète du téléphone et du code de reprise. */
 export interface Pseudo { cle: string; pseudo: string; empreinte: string; code: string }
@@ -23,7 +23,7 @@ export interface Base {
   compter(j: Journee): Promise<void>;
   /** Les jours comptés depuis `depuis` (compris). */
   journees(depuis: string): Promise<Journee[]>;
-  /** Le meilleur temps non annulé de chaque pseudo, par épreuve, du plus ancien au plus récent ; et les pseudos réservés. */
+  /** Le meilleur non annulé de chaque pseudo, par épreuve, du plus ancien au plus récent ; et les pseudos réservés. */
   charger(): Promise<{ temps: Pick<Temps, 'epreuve' | 'pseudo' | 'secondes'>[]; pseudos: Pseudo[] }>;
   pseudo(cle: string): Promise<Pseudo | null>;
   /** Réserve le pseudo s'il est libre ; rend la réservation qui vaut. */
@@ -42,7 +42,7 @@ export function baseMemoire(temps: Rangee[] = []): Base {
   const pseudos = new Map<string, Pseudo>(), jours = new Map<string, Journee>();
   const meilleurs = () => {
     const m = new Map<string, Rangee>();
-    for (const t of temps) { const q = t.epreuve + ' ' + t.cle, a = m.get(q); if (!t.annule && (!a || t.secondes < a.secondes)) m.set(q, t); }
+    for (const t of temps) { const q = t.epreuve + ' ' + t.cle, a = m.get(q); if (!t.annule && (!a || rang(t.epreuve, t.secondes) < rang(a.epreuve, a.secondes))) m.set(q, t); }
     return temps.filter(t => m.get(t.epreuve + ' ' + t.cle) === t);
   };
   return {
@@ -56,20 +56,23 @@ export function baseMemoire(temps: Rangee[] = []): Base {
     meilleur: async (e, cle) => meilleurs().find(t => t.epreuve === e && t.cle === cle)?.secondes ?? null,
     ajouter: async t => { temps.push({ ...t, empreinte: empreinte(t.trace), annule: false }); },
     elaguer: async () => {
-      const bons = meilleurs().sort((a, b) => a.secondes - b.secondes), rang = new Map<string, number>(), gardes = new Set<Rangee>();
-      for (const t of bons) { const r = rang.get(t.epreuve) ?? 0; rang.set(t.epreuve, r + 1); if (r < RECORDS_N) gardes.add(t); }
+      const bons = meilleurs().sort((a, b) => rang(a.epreuve, a.secondes) - rang(b.epreuve, b.secondes)), pris = new Map<string, number>(), gardes = new Set<Rangee>();
+      for (const t of bons) { const r = pris.get(t.epreuve) ?? 0; pris.set(t.epreuve, r + 1); if (r < RECORDS_N) gardes.add(t); }
       for (const t of temps) if (!gardes.has(t)) t.trace = '';
     },
     fermer: async () => {},
   };
 }
 
+/** `rang` de shared/records.ts, en SQL : les points du pigeon vont du plus grand au plus petit. */
+const ORDRE = "(case when epreuve like 'pigeon-%' then -secondes else secondes end)";
+
 // T727. L'empreinte des lignes qui n'en ont pas (écrites par un serveur d'avant), toujours avant d'effacer une trace ; puis l'effacement. Rejouables.
 const MENAGE = `
 update leaderboard set empreinte = encode(sha256(convert_to(trace, 'UTF8')), 'hex') where empreinte = '' and trace <> '';
 update leaderboard set trace = '' where trace <> '' and empreinte <> '' and id not in (
-  select id from (select id, row_number() over (partition by epreuve order by secondes, id) as rang
-    from (select distinct on (epreuve, cle) id, epreuve, secondes from leaderboard where not annule order by epreuve, cle, secondes, id) m) r
+  select id from (select id, row_number() over (partition by epreuve order by ${ORDRE}, id) as rang
+    from (select distinct on (epreuve, cle) id, epreuve, secondes from leaderboard where not annule order by epreuve, cle, ${ORDRE}, id) m) r
   where rang <= ${RECORDS_N});`;
 
 export function basePostgres(adresse: string): Base {
@@ -106,7 +109,7 @@ export function basePostgres(adresse: string): Base {
       from stats_jours where jour >= $1 order by jour`, [depuis]),
     charger: async () => ({
       temps: await q<Temps>(`select epreuve, pseudo, secondes from (select distinct on (epreuve, cle) id, epreuve, pseudo, secondes
-        from leaderboard where not annule order by epreuve, cle, secondes, id) m order by id`),
+        from leaderboard where not annule order by epreuve, cle, ${ORDRE}, id) m order by id`),
       pseudos: await q<Pseudo>('select cle, pseudo, empreinte, code from pseudos'),
     }),
     pseudo,
@@ -116,7 +119,7 @@ export function basePostgres(adresse: string): Base {
     },
     changer: async p => { await q('update pseudos set empreinte = $2, code = $3 where cle = $1', [p.cle, p.empreinte, p.code]); },
     memeTrace: trace => un<Deja>('select cle, epreuve, secondes, annule from leaderboard where empreinte = $1 order by id limit 1', [empreinte(trace)]),
-    meilleur: async (e, cle) => (await un<{ s: number | null }>('select min(secondes) as s from leaderboard where epreuve = $1 and cle = $2 and not annule', [e, cle]))?.s ?? null,
+    meilleur: async (e, cle) => (await un<{ s: number }>(`select secondes as s from leaderboard where epreuve = $1 and cle = $2 and not annule order by ${ORDRE} limit 1`, [e, cle]))?.s ?? null,
     ajouter: async t => { await q('insert into leaderboard (epreuve, pseudo, cle, secondes, trace, version, empreinte) values ($1, $2, $3, $4, $5, $6, $7)', [t.epreuve, t.pseudo, t.cle, t.secondes, t.trace, t.version, empreinte(t.trace)]); },
     elaguer: async () => { await q(MENAGE); },
     fermer: () => pool.end(),

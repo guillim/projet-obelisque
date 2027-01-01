@@ -19,8 +19,11 @@ import { montrerCarte, type Carte, type Resultat } from './carte-resultat';
 import { bloc, t } from './langue';
 import { camera, DT, fade, fx, meBody, people, scene, SLOT_ME, walker, wPrev } from './monde';
 import { libre } from './neige-butte-vue';
+import { EPREUVE_SAUT } from '@shared/records';
+import { envois, liberer, noterJeu, occupeTant } from './records';
 import { figePolice, policeTient } from './police';
 import { mode, type UsageMonter } from './voiture';
+import { enPigeon } from './pigeon-etat';
 
 // ------------------------------------------------------------------ page
 /** Le sceau de la fiche, par médaille. */
@@ -287,8 +290,8 @@ function ecrireNote(n: NoteSaut): void {
     jeu: 'Arc de Triomphe', mesure: 'hauteur', sens: 'bas', legende: t('arcOuvert'),
     // sous la limite, l'arrondi ne doit pas afficher « 4,0 m : trop tard »
     score: n.raison === 'jamais' ? null : n.valide ? Math.max(H_MIN, n.hauteur) : Math.floor(n.hauteur * 10) / 10,
-    // pas encore de tableau commun : le record de tous remplacera 'perso', ici seulement
-    absolu: 'perso', perso,
+    // l'ouverture la plus basse gagne ; un saut manqué n'envoie rien
+    absolu: noterJeu(EPREUVE_SAUT, n.valide ? n.hauteur : null, arc.preuve), perso,
     ...(n.valide ? {} : { echec: { titre: t('arcTropTard'), raison: n.raison === 'jamais' ? `${t('arcJamais')} ${rate}` : rate } }),
     ...(n.medaille ? { sceau: { texte: t(`arcMedaille${n.medaille}` as 'arcMedaille1'), ton: TONS[n.medaille - 1] } } : {}),
     details: [{ nom: t('arcMontee'), valeur: bloc(`${arc.montee.toFixed(1)} s`) }, { nom: t('record'), valeur: bloc(`${garde().montee.toFixed(1)} s`) }],
@@ -299,7 +302,12 @@ function ecrireNote(n: NoteSaut): void {
 let ficheReste = 0, ficheX = 0, ficheY = 0;
 const FICHE_S = 6;
 let fiche: Carte | null = null;
-function cacherFiche(): void { ficheReste = 0; fiche?.fermer(); fiche = null; }
+occupeTant(() => enPigeon() || arcTient() || ficheReste > 0);
+function cacherFiche(relance = true): void {
+  ficheReste = 0; if (!fiche) return; fiche.fermer(); fiche = null;
+  // la carte du pseudo attendait que celle-ci soit partie ; pas quand je repars escalader
+  if (relance) envois.relancer();
+}
 /** Chaque pas, une fois libre : partie après son temps, en voiture, carte ouverte, ou déplacé d'un coup (téléportation, manège). */
 function suivreFiche(): void {
   if (ficheReste <= 0) return;
@@ -322,7 +330,7 @@ let surPlace = false;
 brancherArc({
   haut(montee) { garder(0, montee); lue(3); touchArc(0.4); setFootYaw(C.h); },
   note: ecrireNote,
-  fiche() { cacherFiche(); ficheReste = FICHE_S; ficheX = walker.x; ficheY = walker.y; if (fait) fiche = montrerCarte(fait, { compacte: true, toucher: cacherFiche }); },
+  fiche() { cacherFiche(); ficheReste = FICHE_S; ficheX = walker.x; ficheY = walker.y; if (fait) fiche = montrerCarte(fait, { compacte: true, toucher: () => cacherFiche() }); },
   sortie(tombe, auSol) {
     // une téléportation ou un policier gardent leur verrou
     setAbri(enSaut); setVerrou(enSaut || figePolice()); marquer(-1); objets.viser(-1, 0); objets.ranger(0); finSonArc(); cacherFiche(); appuiSaut = appuiOuvrir = appuiLacher = false;
@@ -357,7 +365,7 @@ function prendre(): boolean {
   // le bouton commun ne prend ni voiture ni engin tant que je tiens le mur
   if (arcTient()) return true;
   const v = voieOfferte(); if (v < 0 || !escaladerArc(v, walker.x, walker.y)) return false;
-  if (batteEnMain()) lacheBatte(); cacherFiche(); avisReste = 0; pose = false; horloge = 0; gesteA = ''; trouver('parachute'); setAbri(true); setVerrou(true); capVu = footYaw; marquer(v); ecran(); return true;
+  if (batteEnMain()) lacheBatte(); cacherFiche(false); avisReste = 0; pose = false; horloge = 0; gesteA = ''; trouver('parachute'); setAbri(true); setVerrou(true); capVu = footYaw; marquer(v); ecran(); return true;
 }
 /** Le bouton du contexte, au pied d'une face (actions/arc.ts). */
 export const usageEscalader: UsageMonter = { pret: () => offerte >= 0 && !arcTient(), prend: prendre, libelle: () => t('escalader'), aria: () => t('escaladerAria'), icone: 'grimpe' };
@@ -365,7 +373,7 @@ export const usageEscalader: UsageMonter = { pret: () => offerte >= 0 && !arcTie
 const entree: EntreeArc = { x: 0, y: 0, mx: 0, my: 0, saut: false, lacher: false, ouvrir: false }, TOUCHE = ['Space'];
 export function pasVueArc(): void {
   if (!arcTient()) {
-    suivreFiche(); suivreAvis(); offerte = voieOfferte(); if (offerte >= 0) marquer(offerte); else if (voieVue >= 0) marquer(-1);
+    liberer(); suivreFiche(); suivreAvis(); offerte = voieOfferte(); if (offerte >= 0) marquer(offerte); else if (voieVue >= 0) marquer(-1);
     return;
   }
   // déplacé par un autre (carte, serveur), ou plus à pied : tout s'arrête là où je suis

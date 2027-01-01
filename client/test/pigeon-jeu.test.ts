@@ -8,7 +8,16 @@ import { ABRI, DUREE, PASSANTS, recommencer, versRue } from '@shared/pigeon';
 import { RANGS } from '@shared/comportements/caracteres/postes';
 import { ARRET, devantPorte, PIGEON, TOUTES_CABINES } from '@shared/passage';
 import { VENDOR } from '@shared/camion';
+import { EPREUVE_PIGEON } from '@shared/records';
+import { verifier } from '@shared/trace/verif';
 import type { Options, Resultat } from '../src/jeu/carte-resultat';
+
+// T1370 : ce que la page envoie au tableau commun, et quand elle peut demander un pseudo
+const envoi = await vi.hoisted(async () => ({ envoyes: [] as [string, number, string | null][], relances: 0 }));
+vi.mock('../src/jeu/records', async vrai => {
+  const R = await vrai<typeof import('../src/jeu/records')>();
+  return { ...R, envois: { ...R.envois, relancer: () => { envoi.relances++; } }, noterJeu: (...a: [typeof EPREUVE_PIGEON, number, string | null]) => { envoi.envoyes.push(a); return R.noterJeu(...a); } };
+});
 
 // la rue n'est pas montée ici (aucun réseau) : `monte` la dit prête, pour la sortie ordinaire ; les autres exports restent vivants
 const lieu = vi.hoisted(() => ({ monte: false }));
@@ -99,13 +108,26 @@ describe('une visite sur la branche', () => {
     expect([r.score, r.sens, r.mesure, r.absolu, r.perso]).toEqual([p.score, 'haut', 'points', 'perso', null]); expect(o.boutons!.map(b => !!b.principal)).toEqual([true, false]);
     for (let i = 0; i < 60; i++) pas(); etatPigeon().commencer(); expect(etatPigeon().etape).toBe('jeu'); expect(cartes[0].ouverte).toBe(false); for (let i = 0; i < 300; i++) pas();
   });
+  it('T1370 : la manche finie s’envoie au tableau, et le serveur la rejoue au même score', () => {
+    const [id, score, preuve] = envoi.envoyes[envoi.envoyes.length - 1];
+    expect([id, score]).toEqual([EPREUVE_PIGEON, etatPigeon().partie!.score]);
+    expect(verifier(EPREUVE_PIGEON, score, preuve!)).toBeNull();
+    // REJOUER repart d'un film neuf : la seconde manche, jouée au stick et au bouton, se relit seule
+    etatPigeon().commencer(); const p = etatPigeon().partie!;
+    for (let i = 0; i < 400; i++) { if (i % 90 === 0) etatPigeon().tirer(); pas(); }
+    jouer(() => p.fini, 20_000); const dernier = envoi.envoyes[envoi.envoyes.length - 1];
+    expect(envoi.envoyes).toHaveLength(2); expect(dernier[1]).toBe(p.score); expect(verifier(EPREUVE_PIGEON, p.score, dernier[2]!)).toBeNull();
+    // REJOUER n'ouvre jamais la carte du pseudo
+    for (let i = 0; i < 60; i++) pas(); etatPigeon().commencer(); for (let i = 0; i < 300; i++) pas();
+    expect(envoi.relances).toBe(0);
+  });
   it('QUITTER en pleine manche : la même image jusqu\'au noir, quel que soit le moment entre deux pas', () => {
     const photo = (alpha: number): string => { image(alpha); return objets().filter(o => o.isInstancedMesh).map(o => Array.from(o.instanceMatrix.array.slice(0, o.count * 16)).join()).join('|') + M.camera.matrixWorld.elements.join(); };
     etatPigeon().tirer(); for (let i = 0; i < 45; i++) pas();
     expect(photo(0.3)).not.toBe(photo(0.8));
-    looks.length = 0; etatPigeon().partir(); const fige = photo(0.5); let n = 0;
+    expect(envoi.relances).toBe(0); looks.length = 0; etatPigeon().partir(); const fige = photo(0.5); let n = 0;
     for (; etatPigeon().la && n < 1000; n++) { expect(photo((n % 2) * 0.5)).toBe(fige); pas(); expect([etat.verrou, etat.abri]).toEqual([true, true]); }
-    expect(n).toBeGreaterThan(60); expect(etatPigeon().la).toBe(false);
+    expect(n).toBeGreaterThan(60); expect(etatPigeon().la).toBe(false); expect(envoi.relances).toBe(1);
   });
   it('à la sortie, les corps reprennent leur tenue et tout est défait', () => {
     for (let i = PREMIERE; i < PREMIERE + PASSANTS; i++) { const q = placeDe(i); expect(looks.filter(l => l[0] === M.SLOT_PED + i).pop()).toEqual([M.SLOT_PED + i, (q * 7 + 3) % 10, HAUTS_REPLI[(q * 5) % HAUTS_REPLI.length]]); }

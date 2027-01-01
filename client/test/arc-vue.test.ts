@@ -4,7 +4,13 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ARC, CLE_RECORD_ARC, ESCALIER, FACES, lireRecordArc, REPLATS, VOIES } from '@shared/arc';
 import { bon, pied } from './arc-robot';
 import { placeArc } from './arc-place';
+import { EPREUVE_SAUT } from '@shared/records';
+import { verifier } from '@shared/trace/verif';
 import type { Options, Resultat } from '../src/jeu/carte-resultat';
+
+// T1370 : ce que la page envoie au tableau commun, et quand elle peut demander un pseudo
+const envoi = await vi.hoisted(async () => ({ envoyes: [] as [string, number | null, string | null][], relances: 0, liberes: 0, occupe: (): boolean => false }));
+vi.mock('../src/jeu/records', () => ({ noterJeu: (id: string, v: number | null, tr: string | null) => { envoi.envoyes.push([id, v, tr]); return 'perso'; }, envois: { relancer: () => { envoi.relances++; } }, liberer: () => { envoi.liberes++; }, occupeTant: (f: () => boolean) => { envoi.occupe = f; } }));
 
 const h = await vi.hoisted(async () => {
   const pages = new Map<string, any>(), ecoute: Record<string, (() => void)[]> = {}, classes = new Set<string>(), garde = new Map<string, string>();
@@ -86,19 +92,29 @@ describe("la boucle entière, par les boutons", () => {
     jusqua(() => arc.s!.z < 9); appuyer('arc-ouvrir'); fiche();
     expect(arc.note.valide).toBe(true); const lu = lireRecordArc(h.garde.get(CLE_RECORD_ARC) ?? null), premiere = arc.montee;
     expect(lu.hauteur).toBeCloseTo(arc.note.hauteur, 1); expect(lu.montee).toBe(premiere); expect(h.fiche!.r.sceau!.texte).toContain('arcMedaille');
-    // premier saut valable : aucun record d'avant, et jamais un record absolu
+    const [id, ouverte, preuve] = envoi.envoyes[envoi.envoyes.length - 1];
+    expect([id, ouverte]).toEqual([EPREUVE_SAUT, arc.note.hauteur]); expect(verifier(EPREUVE_SAUT, Math.round(ouverte! * 100) / 100, preuve!)).toBeNull();
+    // premier saut valable : aucun record d'avant
     expect([h.fiche!.r.perso, h.fiche!.r.absolu, h.fiche!.r.echec]).toEqual([null, 'perso', undefined]);
     // ouvrir le plus bas gagne
     expect([h.fiche!.r.mesure, h.fiche!.r.sens]).toEqual(['hauteur', 'bas']); expect(h.fiche!.r.score).toBeCloseTo(lu.hauteur, 1);
-    sansRetour();
+    // la carte du pseudo attend que la fiche soit fermée ; repartir escalader ne l'ouvre pas
+    expect(envoi.relances).toBe(0); sansRetour(); expect([h.fiche, envoi.relances]).toEqual([null, 1]);
     // le second saut passe par une seconde montée : le sac est de nouveau sur son présentoir, et la note donne le temps de celle-ci
     auMur(); expect(arc.montee).toBe(0); pas(300); grimper(); pas(); expect(arc.sac).toBe(false); auBord(); expect(vu('arc-agir')).toBe(false);
     expect(arc.montee).toBeGreaterThan(premiere); equipe(); auSaut(); fiche();
+    // le saut manqué n'envoie rien
+    expect(envoi.envoyes[envoi.envoyes.length - 1].slice(0, 2)).toEqual([EPREUVE_SAUT, null]);
     // jamais ouvert : dit pourquoi, et le record ne bouge pas
     const f = h.fiche!.r; expect([f.score, f.echec!.titre, f.sceau, f.perso]).toEqual([null, 'arcTropTard', undefined, lu.hauteur]); expect(f.echec!.raison).toMatch(/arcJamais.*arcIlFallait/);
     expect(f.details![0]).toEqual({ nom: 'arcMontee', valeur: `${arc.montee.toFixed(1)} s` });
     expect(lireRecordArc(h.garde.get(CLE_RECORD_ARC) ?? null)).toEqual(lu);
     sansRetour();
+  });
+  it('repartir escalader fiche ouverte la ferme sans ouvrir la carte du pseudo', () => {
+    auMur(); grimper(); equipe(); auSaut(); fiche(); expect(h.fiche).not.toBeNull();
+    const avant = envoi.relances; Object.assign(moi(), pied(1), { vx: 0, vy: 0 }); expect(V.usageEscalader.prend()).toBe(true);
+    expect([h.fiche, envoi.relances]).toEqual([null, avant]);
   });
   it('un doigt posé hors du stick ouvre, en chute seulement', () => {
     auMur(3); grimper(); equipe(); h.look.appuyer(); auSaut(); jusqua(() => arc.s!.etape === 'chute'); pas(20); expect(arc.s!.etape).toBe('chute');
@@ -290,6 +306,12 @@ describe('T1293 : posé, il reste là, range sa voile et repart', () => {
     expect(Math.hypot(moi().x - ESCALIER.bx, moi().y - ESCALIER.by)).toBeGreaterThan(3);
   });
   const pose = () => { sauter(0, 25); fiche(); };
+  it('aucun panneau tant que le jeu tient ou que la fiche est ouverte ; chaque pas au sol libère ce qui attendait', () => {
+    expect(envoi.occupe()).toBe(false);
+    pose(); expect(envoi.occupe()).toBe(true);
+    toucherFiche(); expect(envoi.occupe()).toBe(false);
+    const n = envoi.liberes; pas(1); expect(envoi.liberes).toBeGreaterThan(n);
+  });
   it('la fiche : un toucher la ferme', () => { pose(); toucherFiche(); expect(vu('arc-note')).toBe(false); });
   it('la fiche : elle part seule après 6 s, on marche pendant ce temps', () => {
     pose(); for (let i = 0; i < 59 * 6; i++) { moi().x += 0.08; pas(); } expect(vu('arc-note')).toBe(true); pas(15); expect(vu('arc-note')).toBe(false);
