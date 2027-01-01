@@ -8,7 +8,7 @@ Browser game for iPhone: a small part of Paris done very well, one self-containe
 - Never name the reference game or its studio: say "AAA open-world reference".
 - No real brand, logo or advertising; no real person outside `docs/personnes-autorisees.md`.
 - Assets: generated here, CC0, or a licence §3 allows. Nothing taken from Google Maps or 3D Tiles.
-- Impacts are non-graphic: no blood, no injury; people always get back up.
+- Impacts are non-graphic: no blood, no injury; people always get back up. Sole exception: inside the `assaut` world.
 - `shared/` stays deterministic, with no rendering import.
 - No rendering test (any step that opens a browser) and no merge without the owner's yes.
 - Never force-push `main`, never push to it directly: pull request only.

@@ -24,6 +24,12 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |-|-|-|-|-|
+| T1431 | **L'Assaut des Invalides** (propriétaire, 1er janv.) : carte solide, types communs, parcours des bots | doing | builder-gameplay | Contrat : `docs/domaines/jeu/assaut.md`. Version seule contre bots d'abord |
+| T1432 | Assaut : armes, manches, argent, bots (`shared/assaut/`) | todo | builder-gameplay | Après T1431 |
+| T1433 | Assaut : décor de la cour, du Dôme et du chantier | todo | builder-visual | Après T1431 |
+| T1434 | Assaut : soldats, armes en main, sang, effets, sons | todo | builder-visual | Après T1431 |
+| T1435 | Assaut : cabine, boucle, commandes, HUD, achats, carte de fin | todo | builder-gameplay | Après T1431 |
+| T1436 | Assaut en ligne : serveur et téléphone | todo | builder-gameplay | Après T1432, T1435 |
 | B1821 | Docs PSEUDO après T1410, T1420, B1820 | review | | Docs seuls. `classement.md`, `interface.md` |
 | T1357 | Visages : expressions plus fortes, douleur, tristesse, jamais figés à l'arrêt | review | builder-visual | Reste : avis iPhone. `tete.md` |
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
@@ -43,10 +49,10 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T700, T704, T705 | **Champs-Élysées jusqu'à l'Étoile**, la suite : `docs/lieux/champs-reste.md` | todo | | T700: rendering run, ask the owner |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians look really bad"; he likes cars, fluidity and gameplay) | doing | orchestrator | Stay on WebGL2. Limits: judged on a recent iPhone; same start, at most 25 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Now: T295 (daylight), independent look |
 | T1061 | Rattacher environ 40 commerces à une pièce qui existe (accord du propriétaire, 30 déc. ; après T1062 ; sa propre PR) | todo | builder-devanture | 25 `cantine asiatique` vers `asiatique`, 8 `emploi` et 7 `voyages` vers `agence` ; vérifier chaque enseigne, certaines clés sont mal étiquetées ; aux Mathurins (T1063) : `mtkochi`, `mtbol`, `mthako`, `mthako2`, `mtnouilles`, `mtnusa` |
-| T1249 | Butte Montmartre : assemblage et entrée dans le jeu | review | builder-visual | Funiculaire, halle, carrousel de plain-pied, manèges à l'heure commune, vie sur le relief, ouverte par la carte (niveau 25). **Serveur à redéployer AVANT la page**, sinon lieu gris. Reste : ski et police (PR suivante), B1663, B1664 ; i/s et iPhone non mesurés. Détail : `docs/details-butte.md`, `PROGRESS.md`. |
-| T1254 | Butte : la neige et les skis cachés | review | builder-visual | Skis derrière la gare, fondu 3 s, jour gris, piste, filets, passants écartés, été rendu tel quel. Aucun programme de plus ; au pire 30 appels, 56 521 triangles sur 60 000. Piste fermée à pied. Interface T1252, T1253 : `docs/domaines/jeu/neige-butte.md`. Reste : i/s et iPhone non mesurés. |
-| T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Avec la neige : 5 corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), i/s, tenue avec le paquet de personnes, iPhone. |
-| T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
+| T1249 | Butte Montmartre : assemblage et entrée dans le jeu | review | builder-visual | **Serveur à redéployer AVANT la page**, sinon lieu gris. Reste : B1663, B1664 ; i/s et iPhone non mesurés. `docs/details-butte.md`, `PROGRESS.md` |
+| T1254 | Butte : la neige et les skis cachés | review | builder-visual | `docs/domaines/jeu/neige-butte.md`. Reste : i/s et iPhone non mesurés |
+| T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), i/s, iPhone |
+| T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | `docs/domaines/jeu/bosses.md`. Reste : i/s, sons, iPhone, joueur distant, partie jouée par une personne |
 | T1383, T1388, T1389 | Arc : sculptures, départ sous une arche, bout des Champs | review | | PR 554 |
 
 ## Rues en cours
