@@ -125,15 +125,16 @@ describe('meilleur tour du Grand Prix : le jeu (jeu/gp-record.ts)', () => {
     expect(Math.min(...vu.notes.map(n => n.t))).toBeCloseTo(c.pilotes[0].meilleur, 6);
     // le premier tour, départ arrêté, ne le bat pas ; un tour lancé le bat : annoncé, puis effacé avant l'arrivée
     expect(annonce).toContain('1:'); expect(vu.texte.get('gpRecord')).toBe('');
-    // à l'arrivée et au départ : la carte du pseudo peut se montrer
-    expect(vu.relances).toBeGreaterThanOrEqual(2);
     const n = nouvelleCourse(); expect(n.pilotes[0].tour).toBe(0);
     // la carte : mon meilleur tour face au record d'avant la course, ma place au sceau ; la course suivante la ferme
     R.montrerArriveeGp([{ rang: 1, nom: 'Anna', valeur: '5:00' }, { rang: 2, nom: 'moi', valeur: '5:01', moi: true }], []);
     const { r } = vu.cartes[0]; expect(r.score).toBe(Math.min(...vu.notes.map(x => x.t))); expect([r.absolu, r.perso, r.sens]).toEqual([{ v: vu.battre, nom: 'Léa' }, null, 'bas']);
     expect(r.sceau!.sous).toContain('2'); expect(r.classement).toHaveLength(2);
     R.departRecordGp({ x: 0, y: 0 }); expect(vu.cartes[0].ouverte).toBe(false);
+    // ni à l'arrivée, ni au nouveau départ : la fiche du pseudo couvrirait la carte ou les feux
+    expect(vu.relances).toBe(0);
     // aucun tour bouclé : pas de temps, rien d'inventé
     R.montrerArriveeGp([{ rang: 1, nom: 'moi', valeur: '', moi: true }], []); expect(vu.cartes[1].r.score).toBe(null); R.arretRecordGp();
+    expect([vu.relances, vu.cartes[1].ouverte]).toEqual([1, false]);
   }, 30_000);
 });

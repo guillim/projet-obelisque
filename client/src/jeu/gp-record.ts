@@ -28,10 +28,11 @@ let annonce: HTMLElement;
 export function brancherRecordGp(): void { annonce = el('gpRecord'); }
 /** Sur la grille, au départ comme à « Encore » : la trace repart, et un temps resté sans pseudo est redemandé. */
 export function departRecordGp(s: { x: number; y: number }): void {
-  arretRecordGp(); conduit = depuis = tour = 0; meilleur = Infinity; aBattre = avant(EPREUVE_GP); valable = true; debut(trace, s.x, s.y);
+  arreter(); conduit = depuis = tour = 0; meilleur = Infinity; aBattre = avant(EPREUVE_GP); valable = true; debut(trace, s.x, s.y);
 }
-/** La course est finie ou quittée : la carte du pseudo peut se montrer sans gêner la conduite. */
-export function arretRecordGp(): void { trace.vive = false; reste = 0; carte?.fermer(); carte = null; annonce.textContent = ''; envois.relancer(); }
+const arreter = (): void => { trace.vive = false; reste = 0; carte?.fermer(); carte = null; annonce.textContent = ''; };
+/** La course est quittée : la fiche du pseudo peut se montrer sans gêner la conduite ni couvrir la carte d'arrivée. */
+export function arretRecordGp(): void { arreter(); envois.relancer(); }
 
 /** Un pas, après `stepCourse` ; `s` : ma voiture. */
 export function pasRecordGp(c: Course, s: { x: number; y: number }, dt: number): void {
@@ -49,7 +50,7 @@ export function pasRecordGp(c: Course, s: { x: number; y: number }, dt: number):
       // au dernier tour, c'est la carte d'arrivée qui le dit
       if (tour < TOURS && valable && typeof aBattre === 'object' && Math.round(temps * 100) < Math.round(aBattre.v * 100)) { reste = ANNONCE_S; annonce.textContent = `${texte('recordAbsolu')} ${fmtTime(temps)}`; }
     }
-    if (tour < TOURS) debut(trace, s.x, s.y); else envois.relancer();
+    if (tour < TOURS) debut(trace, s.x, s.y);
   } else tracer(trace, conduit - depuis, s.x, s.y);
 }
 /** La carte d'arrivée : mon meilleur tour face au record absolu, ma place au sceau, le classement à côté. */
