@@ -35,7 +35,7 @@ describe('la caméra du match', () => {
   it('tout un match : jamais d\'à-coup, à 60 comme à 120 images par seconde, et elle devance le PSG', () => {
     for (const pas of [1, 2]) {
       const m = creerMatch(7), j = { x: 1, y: 0 }; passerEntree(m); suivre(m, m.balle.x, m.balle.y, PAS, true);
-      let x = VUE.x, y = VUE.y, vx = 0, vy = 0, vite = 0, brusque = 0;
+      let x = VUE.x, y = VUE.y, vx = 0, vy = 0, vite = 0, brusque = 0, jeu = 0, dehors = 0;
       for (let i = 0; i < 60 * 120; i++) {
         pasMatch(m, j); const coupe = m.phase === PHASE.engagement && m.phaseT < 2 * PAS, b = m.balle;
         for (let k = 1; k <= pas; k++) {
@@ -43,10 +43,11 @@ describe('la caméra du match', () => {
           if (!coupe && i) { vite = Math.max(vite, Math.hypot(ux, uy)); brusque = Math.max(brusque, Math.hypot(ux - vx, uy - vy)); vx = ux; vy = uy; } else vx = vy = 0;
           x = VUE.x; y = VUE.y;
         }
+        if (m.phase === PHASE.jeu && b.z < 2) { poserCamera(cam); const [e, f] = px(b.x, b.y, b.z); jeu++; if (e < 0 || e > W || f < 0 || f > H) dehors++; }
       }
-      console.log(`caméra, ${60 * pas} images/s : au plus ${vite.toFixed(1)} m/s, ${brusque.toFixed(2)} m/s d'une image à l'autre`);
+      console.log(`caméra, ${60 * pas} images/s : au plus ${vite.toFixed(1)} m/s, ${brusque.toFixed(2)} m/s d'une image à l'autre ; ballon hors de l'image ${dehors} pas sur ${jeu}`);
       // le ballon reposé à une remise demande jusqu'à w² × dt × distance : 4,5² / 60 × 35 m = 12 m/s ; un suivi sans ressort en ferait des centaines
-      expect(vite).toBeLessThan(60); expect(brusque).toBeLessThan(12);
+      expect(vite).toBeLessThan(60); expect(brusque).toBeLessThan(12); expect(jeu).toBeGreaterThan(3000); expect(dehors / jeu).toBeLessThan(0.01);
     }
     const m = creerMatch(1); m.phase = PHASE.jeu; m.balle.porteur = 9; for (let i = 0; i < 300; i++) suivre(m, 0, 0, PAS, i === 0); expect(VUE.x).toBeCloseTo(5, 1);
     m.balle.porteur = 15; for (let i = 0; i < 600; i++) suivre(m, 0, 0, PAS, false); expect(VUE.x).toBeCloseTo(-3, 1);

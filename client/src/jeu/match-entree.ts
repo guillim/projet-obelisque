@@ -40,13 +40,13 @@ function garde(): Garde {
 }
 function garder(g: Garde): void { try { localStorage.setItem(CLE, JSON.stringify(g)); } catch { /* stockage refusé : rien n'est gardé */ } }
 let carte: Carte | null = null;
-function fermerCarte(): void { carte?.fermer(); carte = null; }
+function fermerCarte(): void { carte?.fermer(); carte = null; body.classList.remove('match-carte'); }
 /** La fin : la carte commune (docs/domaines/jeu/cartes-resultat.md). Le score est l'écart de buts ; une défaite ne fait jamais un record. */
 function conclure(m: Match): void {
   const avant = garde(), [a, b] = m.score, ecart = a - b, parts = m.possession[0] + m.possession[1], deux = (v: readonly number[]) => bloc(`${v[0]} - ${v[1]}`);
   if (ecart >= 0 && (avant.ecart === null || ecart > avant.ecart)) garder({ ...avant, ecart });
   const issue = t(ecart > 0 ? 'matchVictoire' : ecart ? 'matchDefaite' : 'matchNul');
-  fermerCarte(); carte = montrerCarte({
+  fermerCarte(); body.classList.add('match-carte'); carte = montrerCarte({
     jeu: t('matchNom'), mesure: 'points', sens: 'haut', score: ecart, legende: t('matchEcart'), unite: t('matchButs'), unite1: t('matchUnBut'), absolu: 'perso', perso: avant.ecart,
     echec: ecart < 0 ? { titre: issue, raison: t('matchRevanche') } : undefined, sceau: { texte: `${a} - ${b}`, sous: issue, ton: ecart > 2 ? 'diamant' : ecart > 0 ? 'or' : ecart ? 'bronze' : 'argent' },
     details: [{ nom: t('matchTirs'), valeur: deux(m.tirs) }, { nom: t('matchCadres'), valeur: deux(m.cadres) }, { nom: t('matchPossession'), valeur: bloc(`${Math.round(100 * m.possession[0] / (parts || 1))} %`) }, { nom: t('matchPasses'), valeur: deux(m.reussies) }],

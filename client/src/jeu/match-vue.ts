@@ -98,14 +98,25 @@ export function pasDuMatch(): void {
 }
 
 /** L'angle du buteur, adouci : il tourne vite, la caméra non. */
-let cap = 0;
+let cap = 0, loin = 4.4;
+/** Recul libre derrière le buteur `i`, vers (c, s) : un coéquipier qui accourt laisserait sa nuque devant l'image, la caméra passe devant lui. */
+function reculLibre(m: Match, i: number, x: number, y: number, c: number, s: number): number {
+  let d = 4.4;
+  for (let k = 0; k < N_CORPS; k++) {
+    if (k === i) continue;
+    const u = m.x[k] - x, v = m.y[k] - y, a = u * c + v * s; if (a > 1.9 && a < 5.4 && Math.abs(v * c - u * s) < 1.3) d = Math.min(d, a - 0.9);
+  }
+  return Math.max(2.2, d);
+}
 function cadrerGros(m: Match, alpha: number, dt: number, coupe: boolean): void {
   const i = plan === PLAN.tunnel ? 4 : celuiDuBut(m), x = m.px[i] + (m.x[i] - m.px[i]) * alpha, y = m.py[i] + (m.y[i] - m.py[i]) * alpha;
   if (plan === PLAN.tunnel) { viser(x - 4.6, y - 6.2, 2.1, x + 0.9, y + 2.5, 1.15, 34); return; }
   if (plan === PLAN.rangs) { const a = -13.5 + 3.4 * (m.phaseT - TEMPS.rangs); viser(a, -12.6, 1.75, a + 2.6, -5, 1.15, 34); return; }
   let d = (m.h[i] - cap) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI; cap += d * (coupe ? 1 : 1 - Math.exp(-1.5 * dt));
   // de trois quarts dans son dos, du côté de la tribune : le nom et le numéro, et la foule devant lui
-  const q = cap + Math.PI + (y < 0 ? 0.62 : -0.62), bx = Math.max(-56, Math.min(56, x + 4.4 * Math.cos(q))), by = Math.max(-38, Math.min(38, y + 4.4 * Math.sin(q)));
+  const q = cap + Math.PI + (y < 0 ? 0.62 : -0.62), libre = reculLibre(m, i, x, y, Math.cos(q), Math.sin(q));
+  loin = coupe ? libre : loin + (libre - loin) * (1 - Math.exp(-(libre < loin ? 9 : 1.5) * dt));
+  const bx = Math.max(-56, Math.min(56, x + loin * Math.cos(q))), by = Math.max(-38, Math.min(38, y + loin * Math.sin(q)));
   viser(bx, by, 1.9, x + 0.5 * Math.cos(cap), y + 0.5 * Math.sin(cap), 1.2, 34);
 }
 function cadrerRalenti(b: Match['balle'], alpha: number): void {
