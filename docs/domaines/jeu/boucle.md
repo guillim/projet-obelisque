@@ -17,7 +17,7 @@ How `client/src/jeu/` is organised, how to add a player action, what every step 
 - **Fixed random on test pages (B219; `graine.ts`):** `Math.random` is fixed on `#test` pages, `?graine=N` picks another sequence; the real game is untouched except under `?bench` (so the player's body and colour are fixed there too); a test that already replaced `Math.random` keeps its own.
 - **Test hooks:** `jeu/crochets.ts` holds `window.__game`, one key per line, plus each action's hooks, and the start-up; `jeu/remise.ts` (`__game.remise()`, T63) resets between scenes of the warm-browser check.
 - **New objects are in the scene at load** and the frame loop allocates nothing (`performance.md`: warm-up, calibration, perf guard in `jeu/boucle.ts`).
-- **In the game besides the actions:** a small concert, a crêpe truck with vendor and queue, lap timer and 14 coins (`comportements.md`, `voitures.md`; start line and coins redrawn in T159, `decor.md`; `START_LINE`, `shared/lap.ts` and the coin rules unchanged).
+- **In the game besides the actions:** a small concert, a crêpe truck with vendor and queue, lap timer (`comportements.md`, `voitures.md`; start line redrawn in T159, `decor.md`; `START_LINE`, `shared/lap.ts`).
 
 ## Limits
 
@@ -37,7 +37,7 @@ How `client/src/jeu/` is organised, how to add a player action, what every step 
 - `main.ts` (entry point only: imports `graine`, then `jeu/crochets`)
 - `graine.ts` (B219: fixed `Math.random` on `#test` pages, `?graine=N` picks another sequence; the real game is untouched except under `?bench` (measurement bench, same fixed sequence, so the player's body and colour are fixed too), and a test that already replaced `Math.random` keeps its own)
 - `jeu/` (T59a: the former `main.ts` split by domain; T59e: layered, imports only go down, see "Adding a player action" above; a shared `let` written from another module goes through a `set…` setter): `jeu/etat.ts` (per-step shared values: clock, `started`, shake, camera heading and foot yaw, `near…` reach)
-- `jeu/monde.ts` (renderer, camera, cars, people, pedestrians, crowd and the displayed counts, coins, balloons, me)
+- `jeu/monde.ts` (renderer, camera, cars, people, pedestrians, crowd and the displayed counts, balloons, me)
 - `jeu/comptage.ts` (T970 : compteur anonyme, règles dans `docs/domaines/reseau/classement.md` ; une ligne d'information `.mention` sous les boutons de l'accueil).
 - `jeu/records.ts`, `jeu/envois.ts`, `jeu/fiche-pseudo.ts` (T706: absolute records and the pseudo card, rules in `docs/domaines/reseau/classement.md`; each event records its trace in `pas.ts` and `stade.ts`, so **anything new that moves the player by more than 6 m in one step during a race must call `sauter`**; the best car lap is kept in `obelisque.tour`, read in `monde.ts`, written in `pas.ts`)
 - `jeu/actions.ts` (registry of player actions; T93: puts the icons in the page's buttons, pressed state)
@@ -46,7 +46,7 @@ How `client/src/jeu/` is organised, how to add a player action, what every step 
 - `jeu/zones.ts` (T190: the game side of the zones beyond the square: what forbids loading and what forces closing, the report line; rules in `zones.md`), `jeu/jambes.ts` (T744: `surMesJambes`, true only while my own legs move me: no car, ride, balloon, fairground ride, sleigh or fall)
 - `jeu/zones-mobiles.ts` (T195: what is movable in an open zone besides my player, so that a zone never closes under a car, a pedestrian or another player; solo recall of a free car left there; rules in `zones.md`)
 - `jeu/vie-zones.ts` (T270: passers-by of the open zone on the ambient crowd's reserve places, their appearance out of view, its parked cars on the fleet's reserve places; rules in `zones.md`)
-- `jeu/place-loin.ts` (T193: seen from a zone, the square's small furniture in instances and the coins go by distance; rule in `zones.md`, figures in `docs/lieux/moteur.md`)
+- `jeu/place-loin.ts` (T193: seen from a zone, the square's small furniture in instances goes by distance; rule in `zones.md`, figures in `docs/lieux/moteur.md`)
 - `jeu/caracteres.ts` (T856a: state of the named characters, my emote, horn and image cuts noted for them, `silence`, `sortie`, `deZone`) and `jeu/caracteres-pas.ts` (fills their `Entree`, runs their step after `stepNpcs`): `comportements.md`, "Caractères"
 - `client/src/jeu/allures.ts` (T856b): at each frame, outfit, props, bubble and sound of the named characters, from `Caractere.rang`; recipe in `docs/domaines/personnages/caracteres.md`.
 - `client/src/jeu/velo-caractere.ts` (T866b): the angry cyclist's bike, drawn with the park rides' mesh: ridden, stopped foot down, pushed, left on its stand when he is hit or hugged.
@@ -63,12 +63,12 @@ How `client/src/jeu/` is organised, how to add a player action, what every step 
 - `jeu/explosions.ts` (car-to-car crashes, obstacles, bat hits, see `voitures.md`)
 - `jeu/looping.ts` (the loop, see `voitures.md`), `jeu/actions/frein.ts` (handbrake button, same)
 - `jeu/batte.ts` (baseball bat on cars, see `voitures.md`); its button takes the balloon button's place and hides when a balloon is within reach
-- `jeu/pas.ts` (simulation step, coins, network send)
+- `jeu/pas.ts` (simulation step, network send)
 - `jeu/poses.ts` (T201: the reused pose object of each person slot)
 - `jeu/contacts.ts` (T98: free car against AI car, car against someone lying down; rules in `voitures.md`)
 - `jeu/rendu.ts` (frame render, camera, hearts, remote players, field of view, shake decay)
 - `jeu/boucle.ts` (perf guard, frame loop, warm-up, calibration, `begin`), `jeu/chargement.ts`, `jeu/avancement.ts`, `jeu/ecran-charge.ts` (the loading before the start screen, T444: `performance.md`)
-- `jeu/rapport.ts` (T60: iPhone report opened by five quick taps on the coin counter or the start title; in solo the game waits behind it; rules in `performance.md`)
+- `jeu/rapport.ts` (T60: iPhone report opened by five quick taps on `#rapportZone` (invisible, top left) or the start title; in solo the game waits behind it; rules in `performance.md`)
 - `jeu/attente-lieu.ts` (T531: which zones the remembered place reopens and how long that takes, pure; rules in `performance.md`)
 - `jeu/rapport-lignes.ts` (T472: loading lines of that report and its 4,000-character bound, pure)
 - `jeu/banc.ts` and `jeu/banc-parcours.ts` (T60: guided measurement bench, `?bench` or from the report; rules in `performance.md`; it imposes its camera through `imposerVue` of `jeu/rendu.ts`)

@@ -3,7 +3,7 @@ import { entrerait, rang, tableau, type EpreuveRec } from '@shared/records';
 import { apiServeur, net } from '../net';
 import type { Resultat } from './carte-resultat';
 import { creerEnvois, type Memoire } from './envois';
-import { demanderPseudo, montrerCode } from './fiche-pseudo';
+import { apresSaisie, demanderPseudo, montrerCode } from './fiche-pseudo';
 
 declare const __BUILD__: string;
 /** Sans stockage, ou stockage bloqué par le navigateur (le seul fait de le nommer lève alors une erreur) : rien n'est gardé, le jeu continue. */
@@ -22,8 +22,8 @@ export const envois = creerEnvois({
   memoire: stockage(), aller: (u, o) => fetch(u, o), version: typeof __BUILD__ === 'string' ? __BUILD__ : '?',
   alea: n => crypto.getRandomValues(new Uint8Array(n)),
   plusTard: (f, ms) => { setTimeout(f, ms); },
-  demander: pris => aSonHeure(() => demanderPseudo(envois, pris)),
-  reserve: (nom, code) => aSonHeure(() => montrerCode(nom, code)),
+  demander: pris => aSonHeure(() => apresSaisie(() => demanderPseudo(envois, pris), true)),
+  reserve: (nom, code) => aSonHeure(() => apresSaisie(() => montrerCode(nom, code))),
   refuse: () => net.onAvis('temps'),
 });
 export const absolu = (id: EpreuveRec) => envois.absolu(id);

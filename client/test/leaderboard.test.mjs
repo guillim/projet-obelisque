@@ -204,7 +204,8 @@ describe("pseudo réservé", () => {
     expect(await b.e.reprendre("Paul", a.vu.codes[0][1].toLowerCase())).toBe("ok");
     await jusqua(() => b.m.getItem("obelisque.envois") === "{}");
     expect(s.lb.lignes()).toEqual([["tour", "Paul", tour.s]]);
-    expect(s.lb.admis("Paul", a.e.cle())).toBe(false);
+    // T1420 : le premier téléphone garde le pseudo
+    expect(s.lb.admis("Paul", a.e.cle())).toBe(true);
     const etats = [];
     for (let i = 0; i < 30; i++) {
       s.horloge.t += 12e4;
@@ -385,11 +386,11 @@ describe("meilleur tour du Grand Prix (T765)", () => {
 
 // T1370 : les tableaux du pigeon et de l'Arc. Après les autres : ils vident la base jetable avant d'y écrire ; les tables sont celles que le serveur crée.
 /** [épreuve, pseudo, valeur, annulée] : plusieurs essais par pseudo, des ex æquo, des lignes annulées. */
-const ESSAIS = ['etoiles', EPREUVE_PIGEON, EPREUVE_SAUT].flatMap(e => [[e, 'un', 30], [e, 'deux', 200], [e, 'un', 45], [e, 'un', 12], [e, 'trois', 45], [e, 'quatre', 45], [e, 'deux', 900, true], [e, 'cinq', 5, true], [e, 'cinq', 31]]);
+const ESSAIS = ['sprint', EPREUVE_PIGEON, EPREUVE_SAUT].flatMap(e => [[e, 'un', 30], [e, 'deux', 200], [e, 'un', 45], [e, 'un', 12], [e, 'trois', 45], [e, 'quatre', 45], [e, 'deux', 900, true], [e, 'cinq', 5, true], [e, 'cinq', 31]]);
 const rangees = () => ESSAIS.map(([epreuve, cle, secondes, annule = false], i) => ({ epreuve, pseudo: cle, cle, secondes, trace: 't' + i, version: '', empreinte: empreinte('t' + i), annule }));
 const vu = async base => {
   const meilleurs = [];
-  for (const e of ['etoiles', EPREUVE_PIGEON, EPREUVE_SAUT, 'tour']) for (const c of ['un', 'deux', 'cinq', 'personne']) meilleurs.push([e, c, await base.meilleur(e, c)]);
+  for (const e of ['sprint', EPREUVE_PIGEON, EPREUVE_SAUT, 'tour']) for (const c of ['un', 'deux', 'cinq', 'personne']) meilleurs.push([e, c, await base.meilleur(e, c)]);
   return { temps: (await base.charger()).temps.map(t => [t.epreuve, t.pseudo, t.secondes]), meilleurs };
 };
 
@@ -410,12 +411,12 @@ describe.skipIf(!process.env.LEADERBOARD_PG)("tableaux du pigeon et de l’Arc s
     const base = neuve(), memoire = baseMemoire(lignes), ici = await vu(base);
     expect(ici).toEqual(await vu(memoire));
     const de = (e, c) => ici.meilleurs.find(m => m[0] === e && m[1] === c)[2];
-    expect([de('etoiles', 'un'), de(EPREUVE_PIGEON, 'un'), de(EPREUVE_SAUT, 'un'), de(EPREUVE_PIGEON, 'deux'), de(EPREUVE_SAUT, 'cinq'), de('tour', 'un'), de('etoiles', 'personne')]).toEqual([12, 45, 12, 200, 31, null, null]);
+    expect([de('sprint', 'un'), de(EPREUVE_PIGEON, 'un'), de(EPREUVE_SAUT, 'un'), de(EPREUVE_PIGEON, 'deux'), de(EPREUVE_SAUT, 'cinq'), de('tour', 'un'), de('sprint', 'personne')]).toEqual([12, 45, 12, 200, 31, null, null]);
     await base.elaguer(); await memoire.elaguer();
     const traces = (await sql.query('select trace from leaderboard order by id')).rows.map(r => r.trace);
     expect(traces).toEqual(lignes.map(l => l.trace));
     const gardes = e => lignes.filter(l => l.epreuve === e && l.trace).map(l => [l.cle, l.secondes]);
-    expect(gardes('etoiles')).toEqual([['un', 12], ['trois', 45], ['cinq', 31]]);
+    expect(gardes('sprint')).toEqual([['un', 12], ['trois', 45], ['cinq', 31]]);
     expect(gardes(EPREUVE_SAUT)).toEqual([['un', 12], ['trois', 45], ['cinq', 31]]);
     expect(gardes(EPREUVE_PIGEON)).toEqual([['deux', 200], ['un', 45], ['trois', 45]]);
   }, 30_000);
@@ -435,4 +436,30 @@ describe.skipIf(!process.env.LEADERBOARD_PG)("tableaux du pigeon et de l’Arc s
     const deux = await serveur();
     expect(await deux.lire(deux.url)).toEqual([[EPREUVE_PIGEON, 'Lea', m.p.score], [EPREUVE_SAUT, 'Lea', h]]);
   }, 30_000);
+});
+
+// T1420 : tables créées par le serveur ; seul le pseudo de l'essai est effacé
+describe.skipIf(!process.env.LEADERBOARD_PG)('cinq téléphones par pseudo sur Postgres (T1420)', () => {
+  it('ajouts simultanés par plusieurs connexions, doublon, sixième, ancien format', async () => {
+    const pg = process.env.LEADERBOARD_PG, cle = i => 'telephone-essai-' + i, bases = [basePostgres(pg), basePostgres(pg)];
+    const { default: PG } = await import('../../server/node_modules/pg/lib/index.js'), sql = new PG.Client({ connectionString: pg });
+    const e = i => empreinte(cle(i)), vues = async () => (await bases[0].pseudo('essai1420')).empreinte.split(' ');
+    await bases[0].pseudo('essai1420'); await sql.connect();
+    try {
+      for (let tourne = 0; tourne < 20; tourne++) {
+        await sql.query("delete from pseudos where cle = 'essai1420'");
+        await bases[0].reserver({ cle: 'essai1420', pseudo: 'essai1420', empreinte: e(1), code: 'c' });
+        await Promise.all([2, 3, 4, 5].map(i => bases[i % 2].ajouterTelephone('essai1420', e(i))));
+        expect((await vues()).sort()).toEqual([1, 2, 3, 4, 5].map(e).sort());
+      }
+      const avant = await vues();
+      expect((await bases[1].ajouterTelephone('essai1420', avant[2])).empreinte.split(' ')).toEqual(avant);
+      expect((await bases[1].ajouterTelephone('essai1420', e(6))).empreinte.split(' ')).toEqual([...avant.slice(1), e(6)]);
+      await bases[0].changerCode('essai1420', 'd');
+      expect(await bases[1].pseudo('essai1420')).toMatchObject({ code: 'd', empreinte: [...avant.slice(1), e(6)].join(' ') });
+      expect(await bases[1].ajouterTelephone('personne1420', e(1))).toBeNull();
+    } finally {
+      await sql.query("delete from pseudos where cle = 'essai1420'"); await sql.end(); for (const b of bases) await b.fermer();
+    }
+  });
 });

@@ -117,7 +117,7 @@ describe('la mémoire du téléphone', () => {
     ['temps d\'un ancien tracé du Grand Prix', { 'obelisque.envois': '{"gp-1234-56":{"s":90,"tr":"x","v":"1"}}' }, ['course']],
     ['temps d\'hiver en attente', { 'obelisque.envois': enAttente('groupe') }, ['patin']],
     ['temps de patinage de vitesse en attente', { 'obelisque.envois': enAttente('vitesse') }, ['patin']],
-    ['un tour de la place et les étoiles ne disent rien', { 'obelisque.tour': '40', 'obelisque.coins': '60', 'obelisque.envois': '{"tour":{"s":40}}', 'obelisque.bosses.1': '{"t":30}' }, []],
+    ['un tour de la place ne dit rien', { 'obelisque.tour': '40', 'obelisque.envois': '{"tour":{"s":40}}', 'obelisque.bosses.1': '{"t":30}' }, []],
   ])('joueur d\'avant : %s', async (_c, garde, attendu) => {
     const { m, vues } = await monter(garde); expect(vues()).toEqual(attendu);
     // noté à la lecture : la file des envois se vide ensuite

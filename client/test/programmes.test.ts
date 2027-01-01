@@ -60,6 +60,8 @@ async function toutConstruire(): Promise<void> {
   { const { monterCynodrome } = await import('../src/decor/levriers'), pas = monterCynodrome(); let r = pas.next(); while (!r.done) r = pas.next(); scene.add(...r.value.mailles); }
   // les policiers de la Butte, faits au premier départ à skis
   (await import('../src/jeu/police-habits')).preparerHabits();
+  // les chevrons du guide du Grand Prix (T1440), faits quand on accepte l'offre
+  (await import('../src/jeu/guide')).chevrons();
   compiler();
   // la nuit, puis le monde de Noël avec ses variantes enneigées, puis retour à Paris
   const nuit = await import('../src/decor/nuit'), noel = await import('../src/decor/noel'), { accorder } = await import('../src/neige');

@@ -23,7 +23,7 @@ Ground behind an exit: entry in `ZONES` (fiche `tools/lieux/<nom>/fiche.json` ge
 - **Bikes and scooters are rides** (T563, `jeu.md`): `vie.velos`, `vie.scooters` `[x, y, h]`.
 - **Common furniture (T1111, `mobilier.ts`):** detailed models replace baked pieces near the player; a changed drawing changes `SIMPLES` (`moteur.md`).
 - **Life is automatic:** passers-by, parked cars come from `aire`, `trottoirs`, `solides` (plus `vie.gens, garees, mobilier, pelouses`), as reserve places of the ambient crowd and fleet, shared by the two streets of a chain (T441): no draw call for people, same actions. Seats: pack chairs and benches. Parked cars: streets only.
-- **The square seen from a zone** fades by distance (people, small furniture, coins, `recul.ts`). A walled zone declares `ecran` (wall height, openings); nothing checks it. `voile` lists low hub pieces dropped from deep in a zone.
+- **The square seen from a zone** fades by distance (people, small furniture, `recul.ts`). A walled zone declares `ecran` (wall height, openings); nothing checks it. `voile` lists low hub pieces dropped from deep in a zone.
 - **Beyond the square** sky and horizon follow the camera; the walkers' grid follows the open areas; no baked shadow.
 - **`sansRue` (T1241):** map jump only: `moteur.md`.
 

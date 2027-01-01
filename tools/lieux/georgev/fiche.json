@@ -2,7 +2,7 @@
   "//": "Brouillon de lieu.py --nouveau : `aire`, `voile`, `coiffes`, `ecran` sont réécrits à chaque construction, sauf ceux que nomme `style.main`.",
   "rang": 22,
   "paquet": {
-    "version": 19,
+    "version": 20,
     "constructeur": "brouillon",
     "releve": {
       "bbox": [
@@ -1069,6 +1069,20 @@
         "haut": 3.9
       },
       {
+        "cle": "macadamsg",
+        "metier": "mcdonard",
+        "perce": true,
+        "garde": true,
+        "clair": [2.9, 2.6, 2.1],
+        "version": 1,
+        "x": -1816.55,
+        "y": 32.37,
+        "nx": 0.002337,
+        "ny": -0.999997,
+        "demi": 9.35,
+        "haut": 4.7
+      },
+      {
         "cle": "florenord",
         "metier": "restaurant",
         "auto": true,
@@ -1313,7 +1327,11 @@
       "fonds": [
         "georgev-sol"
       ],
-      "autos": true
+      "autos": true,
+      "serre": true,
+      "cede": [
+        "facade"
+      ]
     }
   },
   "catalogue": {
