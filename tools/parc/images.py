@@ -1,4 +1,4 @@
-# Images du stade (T1397), toutes dessinées ici : public, planche du béton, des bustes et des panneaux, filet, usure.
+# Images du stade (T1397), toutes dessinées ici : public, planche du béton, des bustes et des panneaux, filet.
 # Aucun texte, écusson ni marque : des aplats et des motifs aux couleurs des deux camps.
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -131,16 +131,3 @@ def filet():
     """Une maille carrée de fil blanc, répétée ; l'alpha porte le fil."""
     n = 64; a = np.zeros((n * S, n * S)); e = int(2.6 * S); a[:e] = 1; a[:, :e] = 1
     al = np.asarray(Image.fromarray((a * 255).astype('uint8')).resize((n, n), Image.LANCZOS)); o = np.full((n, n, 4), 244, 'uint8'); o[..., 3] = al; return Image.fromarray(o, 'RGBA')
-
-
-def usure(graine=5):
-    """Terre et herbe rase devant un but : deux images côte à côte, au soleil et à l'ombre du toit. Bords déchirés, jamais ronds."""
-    r = np.random.default_rng(graine); w, h = 256, 256
-    def bruit(n): return np.asarray(Image.fromarray((r.random((n, n)) * 255).astype('uint8')).resize((w, h), Image.BICUBIC)) / 255.
-    b = .3 * bruit(7) + .3 * bruit(18) + .25 * bruit(50) + .15 * bruit(256); yy, xx = np.mgrid[0:h, 0:w]; u, v = xx / w * 2 - 1, yy / h
-    masse = 1.1 * np.exp(-((u / .42) ** 2 + ((v - .22) / .2) ** 2)) + .55 * np.exp(-((u / .2) ** 2 + ((v - .68) / .12) ** 2))
-    a = np.clip((masse * (.35 + 1.3 * b) - .36) * 1.3, 0, .36); bord = np.minimum(np.minimum(1 - abs(u), v), 1 - v); a *= np.clip(bord * 12, 0, 1)
-    o = np.zeros((h, w * 2, 4), 'uint8')
-    for k, f in enumerate((1., .55)):
-        c = np.stack([122 + 40 * b, 124 + 34 * b, 64 + 20 * b], -1) * f; o[:, k * w:(k + 1) * w, :3] = np.clip(c, 0, 255); o[:, k * w:(k + 1) * w, 3] = a * 255
-    return Image.fromarray(o, 'RGBA')

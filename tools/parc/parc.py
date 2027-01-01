@@ -216,16 +216,16 @@ def structure():
 
 
 # --- pelouse : les bandes de tonte et l'ombre du toit sont dans les NORMALES ; la matière au soleil du jeu en fait la lumière,
-# et l'ombre d'un joueur s'efface d'elle-même à l'ombre du toit
-BANDE = 5.25; PEN = .35
-def normale(x, y, bande):
-    """Normale choisie par la part de soleil voulue : un cinquième à l'ombre (le ciel seul la rendait noire et bleue), puis claire ou sombre selon le sens de tonte."""
-    t = .5 * np.sin(x * .21 + 1.3 * np.sin(y * .17)) * np.sin(y * .29 + .8) + .5 * np.sin(x * .53 + y * .41); s = float(np.clip(.5 - ombre(x, y, 0.) / (2 * PEN), 0, 1))
-    k = (s + .2 * (1 - s)) * ((.68 if bande else .50) + .035 * t); e = math.asin(k); h = math.hypot(S[0], S[1]); el = math.asin(S[2])
-    # dans le plan vertical du soleil ; à l'ombre la normale se couche du côté opposé, un peu plus bas dans la bande sombre : moins de ciel
-    a = el + math.pi / 2 - e
-    n = np.array([S[0] / h * math.cos(a), S[1] / h * math.cos(a), math.sin(a)])
-    return n
+# et l'ombre d'un joueur s'efface d'elle-même à l'ombre du toit. Trois nombres par sommet, pas une normale : (c, s, t). La vraie est
+# c × (soleil à plat) + s × (haut) + t × (soleil) × ce que la caméra voit de la tonte : la page la compose à chaque image sans rien
+# ajouter au dessin (decor/parc-pelouse.ts, `Tonte`). t : sens de tonte de la bande, -1 ou 1, un cinquième à l'ombre.
+BANDE = 5.25; PEN = .35; FLOU = .13   # FLOU : demi-largeur du passage d'une bande à l'autre
+def normale(x, y, tonte):
+    """Part de soleil voulue : un cinquième à l'ombre (le ciel seul la rendait noire et bleue), et de larges nuances que rien ne répète."""
+    t = .5 * np.sin(x * .21 + 1.3 * np.sin(y * .17)) * np.sin(y * .29 + .8) + .3 * np.sin(x * .53 + y * .41) + .35 * np.sin(x * .9 - y * 1.1 + 2 * np.sin(y * .33)); s = float(np.clip(.5 - ombre(x, y, 0.) / (2 * PEN), 0, 1)); s += .2 * (1 - s)
+    k = s * (.585 + .035 * t); a = math.asin(S[2]) + math.pi / 2 - math.asin(k)
+    # dans le plan vertical du soleil ; à l'ombre la normale se couche du côté opposé : moins de ciel
+    return np.array([math.cos(a), math.sin(a), s * tonte])
 
 
 def couper(poly, f):
@@ -239,34 +239,60 @@ def couper(poly, f):
     return [p for p in (a, b) if len(p) > 2]
 
 
-def etaler(m, polys, z):
-    for k in range(-10, 11): polys = [q for p in polys for q in couper(p, lambda w: w[0] - k * BANDE)]
+def etaler(m, polys, z, tonte=None):
+    """`tonte(x, y)` : sens de tonte ; sans elle, chaque morceau est coupé aux bandes et pris tout entier dans la sienne."""
+    if not tonte:
+        for k in range(-10, 11): polys = [q for p in polys for q in couper(p, lambda w: w[0] - k * BANDE)]
     for iso in (-PEN, PEN): polys = [q for p in polys for q in couper(p, lambda w: float(ombre(w[0], w[1], 0.)) - iso)]
     for p in polys:
         aire = sum(p[i][0] * p[(i + 1) % len(p)][1] - p[(i + 1) % len(p)][0] * p[i][1] for i in range(len(p))) / 2
         if abs(aire) < 1e-5: continue
         if aire < 0: p = p[::-1]
-        b = math.floor(sum(q[0] for q in p) / len(p) / BANDE) % 2
-        m.quad([(q[0], q[1], z) for q in p], [(q[2], q[3]) for q in p], (1, 1, 1), [normale(q[0], q[1], b) for q in p])
+        b = sens(sum(q[0] for q in p) / len(p)); m.quad([(q[0], q[1], z) for q in p], [(q[2], q[3]) for q in p], (1, 1, 1), [normale(q[0], q[1], tonte(*q[:2]) if tonte else b) for q in p])
 
 
-TUILE = 4.   # mètres par répétition de l'herbe
+def sens(x): return 1 if math.floor(x / BANDE) % 2 else -1
+
+
+# L'image de l'herbe (peinte au montage, `HERBE`) : cinq colonnes côte à côte, chacune large d'une bande et de ses bords : deux bandes
+# ordinaires, puis les trois bandes usées devant un but, d'un seul tenant. En long elle se répète tous les LONG mètres ; chaque bande de
+# la pelouse la prend à un autre endroit, à l'endroit ou retournée. Les mètres usés remplacent l'herbe ordinaire : rien n'est posé dessus.
+H_ = {k: float(v) for k, v in re.findall(r'(\w+): ([\d.]+)', lire('client/src/decor/parc-pelouse.ts', r'HERBE = \{(.*?)\}'))}
+LONG, COL, BORD_ = H_['long'], H_['col'], (H_['col'] - BANDE) / 2
 def pelouse():
-    m = Maille('pelouse', 'herbe'); tour = [tuple(bord(.1, f)) for f in np.arange(N) / N]; polys = []
-    X = [k * BANDE / 2 for k in range(-23, 24)]; Y = [k * 2.5 for k in range(-16, 17)]
-    for a, b in zip(X, X[1:]):
-        for c, d in zip(Y, Y[1:]):
-            p = [(a, c), (b, c), (b, d), (a, d)]
-            for i in range(N):   # ramené dans le contour convexe des panneaux
-                (x0, y0), (x1, y1) = tour[i], tour[(i + 1) % N]; f = lambda w: -((x1 - x0) * (w[1] - y0) - (y1 - y0) * (w[0] - x0))
-                if all(f(w) <= 1e-9 for w in p): continue
-                if all(f(w) >= -1e-9 for w in p): p = []; break
-                p = couper(p, f)[0]
-            if p: polys.append([(x, y, x / TUILE, y / TUILE) for x, y in p])
-    etaler(m, polys, .008); return m   # au-dessus de 5 mm : sous ce seuil les ombres de nuages du jeu (nuages.ts) ne sont pas lues, et les joueurs, eux, les reçoivent
+    m = Maille('pelouse', 'herbe'); tour = [tuple(bord(.1, f)) for f in np.arange(N) / N]; r = np.random.default_rng(1403)
+    D = LONG / 2; Y = [0, 2, 4, D] + [D + 2.6 * k for k in range(1, 14)]; Y = [-y for y in Y[:0:-1]] + Y
+    onde = {(k, j): r.uniform(-.07, .07) for k in range(-12, 13) for j in range(len(Y))}
+    for k in range(-12, 12):
+        i = k if k >= 0 else -1 - k; s = 1 if k >= 0 else -1
+        # colonne ordinaire, décalage en long, retournée ou non ; devant le but et au centre, celui de la partie usée
+        col, dec, tour_ = i % 2, r.uniform(0, LONG), r.choice((-1, 1)); usee = None
+        if i in (7, 8, 9): usee, dec, tour_ = 2 + i - 7, D, s
+        if i == 0: usee, col, dec, tour_ = 2, 1, D + .3 * s, s
+        for j, (c, d) in enumerate(zip(Y, Y[1:])):
+            e = lambda q, n, g: (q * BANDE + onde[q, j + n] + g * FLOU, Y[j + n])
+            quads = [[e(k, 0, 1), e(k + 1, 0, -1), e(k + 1, 1, -1), e(k, 1, 1)]]   # la bande, puis le passage à sa voisine de droite
+            if k < 11: quads.append([e(k + 1, 0, -1), e(k + 1, 0, 1), e(k + 1, 1, 1), e(k + 1, 1, -1)])
+            K = usee if usee is not None and max(abs(c), abs(d)) <= D else col
+            def uv(x, y):
+                a = s * x - i * BANDE          # en travers, du centre vers le but
+                if i == 0: a = BANDE - a
+                return (K * COL + BORD_ + a) / (5 * COL), (tour_ * y + dec) / LONG
+            def tonte(x, y):
+                q = round(x / BANDE); w = np.interp(y, (c, d), (onde.get((q, j), 0), onde.get((q, j + 1), 0))); g = (x - q * BANDE - w) / FLOU
+                return sens(x) if abs(g) > 1 else g * sens(q * BANDE + .1)
+            for p in quads:
+                for t in range(N):   # ramené dans le contour convexe des panneaux
+                    (x0, y0), (x1, y1) = tour[t], tour[(t + 1) % N]; f = lambda w: -((x1 - x0) * (w[1] - y0) - (y1 - y0) * (w[0] - x0))
+                    if all(f(w) <= 1e-9 for w in p): continue
+                    if all(f(w) >= -1e-9 for w in p): p = []; break
+                    p = couper(p, f)[0]
+                if p: etaler(m, [[(x, y, *uv(x, y)) for x, y in p]], .008, tonte)
+    return m   # au-dessus de 5 mm : sous ce seuil les ombres de nuages du jeu (nuages.ts) ne sont pas lues, et les joueurs, eux, les reçoivent
 
 
-TRAIT, MARGE = .12, .12   # largeur d'une ligne, herbe gardée de chaque côté (elle se fond au loin par les niveaux de l'image, sans scintiller)
+TUILE = 4.   # mètres par répétition de l'image d'une ligne
+TRAIT, MARGE = .12, H_['marge']   # largeur d'une ligne, herbe gardée de chaque côté (elle se fond au loin par les niveaux de l'image, sans scintiller)
 def lignes():
     m = Maille('lignes', 'ligne'); H = TRAIT / 2; D = H + MARGE; bas, haut, arcs = .016, .02, .024;   # un arc passe au-dessus de la ligne qu'il touche, sinon la marge d'herbe de celle-ci le coupe
     TR = {}
@@ -309,14 +335,6 @@ def filets():
     return m
 
 
-def usures():
-    m = Maille('usure', 'usure')
-    for s in (-1, 1):
-        o = float(soleil(s * (L - 3), 0, 0)) < .5; u0, u1 = (.5, 1.) if o else (0., .5); u0 += .004; u1 -= .004; a, b = s * (L - .02), s * (L - 14.5); y = 9.
-        q = [(a, y * s, .012), (a, -y * s, .012), (b, -y * s, .012), (b, y * s, .012)][::-1]; m.quad(q, [(u0, 0), (u1, 0), (u1, 1), (u0, 1)], (1, 1, 1))
-    return m
-
-
 # --- écriture
 def palette(im, n):
     q = im.quantize(n, method=0, dither=0); return q.width, q.height, np.array(q.getpalette()[:n * 3], 'uint8'), np.asarray(q, 'uint8')
@@ -327,9 +345,9 @@ def principal():
     def poser(a):
         nonlocal pos
         b = a.tobytes(); o = pos; b += b'\0' * (-len(b) % 4); morceaux.append(b); pos += len(b); return [o, a.size]
-    gr, places = gradins(); bu, reliefs = bustes(); mailles = gr + bu + [structure(), pelouse(), lignes(), filets(), usures()]; D = dict(places=round(places), reliefs=reliefs, tex=[], mailles=[])
+    gr, places = gradins(); bu, reliefs = bustes(); mailles = gr + bu + [structure(), pelouse(), lignes(), filets()]; D = dict(places=round(places), reliefs=reliefs, tex=[], mailles=[])
     for nom, im, n in (('public', images.public(), 96), ('planche', images.planche(), 128)): l, h, p, q = palette(im, n); D['tex'].append(dict(nom=nom, l=l, h=h, pal=poser(p), px=poser(q[::-1])))
-    for nom, im in (('filet', images.filet()), ('usure', images.usure())): a = np.asarray(im)[::-1]; D['tex'].append(dict(nom=nom, l=im.width, h=im.height, px=poser(np.moveaxis(a & np.array([252, 252, 252, 254], 'uint8'), 2, 0).copy())))
+    for nom, im in (('filet', images.filet()),): a = np.asarray(im)[::-1]; D['tex'].append(dict(nom=nom, l=im.width, h=im.height, px=poser(np.moveaxis(a & np.array([252, 252, 252, 254], 'uint8'), 2, 0).copy())))
     for m in mailles:
         p = np.array(m.p); p = np.stack([p[:, 0], p[:, 2], -p[:, 1]], 1); u = np.array(m.u); e = dict(nom=m.nom, mat=m.mat, n=m.k, tri=len(m.i) // 3)
         # les répétitions d'une image ne comptent que modulo 1 : ramenées près de zéro, quad par quad serait plus fin mais inutile ici
@@ -339,7 +357,7 @@ def principal():
         e['p'] = poser(delta(p / pas)); e['u'] = poser(delta(u / du))
         if m.mat in ('public', 'planche'): e['c'] = poser(np.rint(np.clip(np.array(m.c), 0, 1) * 255).astype('uint8').T.copy())
         # les grilles ne sont pas éclairées, mais la présence de normales entre dans la clé de leur programme
-        if m.mat in ('herbe', 'ligne', 'filet', 'usure'): n = np.array(m.n) if m.mat in ('herbe', 'ligne') else np.tile([0., 0., 1.], (len(m.p), 1)); e['nor'] = poser(np.rint(np.stack([n[:, 0], n[:, 2], -n[:, 1]], 1) * 127).astype('int8').T.copy())
+        if m.mat in ('herbe', 'ligne', 'filet'): n = np.array(m.n) if m.mat in ('herbe', 'ligne') else np.tile([0., 1., 0.], (len(m.p), 1)); e['nor'] = poser(np.rint(n * 127).astype('int8').T.copy())
         assert m.k < 65536; e['i'] = poser(np.diff(np.array(m.i, 'int32'), prepend=0).astype('int16')); D['mailles'].append(e)
     j = json.dumps(D, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); brut = b'PRC1' + struct.pack('<I', len(j)) + j + b''.join(morceaux)
     f = base64.b64encode(struct.pack('<I', len(brut)) + zlib.compress(brut, 9)); s = R / 'client/public/match/parc-v1.txt'; s.parent.mkdir(exist_ok=True); s.write_bytes(f)
