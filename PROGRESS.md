@@ -12712,3 +12712,14 @@ Foule debout, relais vers la silhouette (50 → 56 m, cinq personnes d'un groupe
 - **À l'image** (navigateur logiciel, six vues : deux de la rue, Pages Blanches avant et après l'échange, Suzane et la pharmacie de biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. Avant l'échange, la photo de la pièce est nettement floue ; une voiture garée cache le bas de Pages Blanches. Les 21 autres boutiques n'ont pas été regardées.
 - **B1718** : Sakata, Izumi Sushi, Raja's et Au Bon Couscous sont rangés sous le commerce `tables` et reçoivent la salle de bistrot, comme Yamato (T1302). Le commerce se corrige dans la fiche du lieu, pas dans l'outil ; à voir avec la PR des boutiques laissées de côté.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+## T1294 : le sommet de l'Arc et Paris vu d'en haut (1er janvier)
+
+Résultat, chiffres et limites : `docs/lieux/etoile.md`, section T1294 ; voile : `docs/domaines/lumiere/ciel.md`. Ici, ce qui a été essayé.
+
+- **Écarts avec la photo**, du plus visible au moins visible : voile jaune sur l'ouest ; terrasse vide, grise, à palmettes ; avenues presque sans arbres, pas de Bois ; toits nus ; crête et attique sans frise ni zinc.
+- **Voile** : baisser `AIR.soleil` partout aurait changé les rues (T1090). Le facteur dépend de la hauteur et de la distance à l'Arc, ne lit que `cameraPosition`, et vaut 1 exactement sous 12 m.
+- **Rendus successifs** : sol trop orange et en damier ; coupole à cinq anneaux, illisible ; chaussée de la Grande-Armée en pyramide au bout de l'avenue (`bouchon` redessiné) ; présentoir devant la caméra à l'élan nord, d'où les places hors de l'axe.
+- **Budget** : rang d'arbres de 26 m à 48 triangles, 61 784 triangles à 12 m de haut par les vraies caméras ; 30 m à 36 triangles et ville levée de 16 à 28 m au lieu de 12 à 24 : 58 887 au pire.
+- **Trouvé par l'essai** : les joints du socle dépassaient le bloc central de 31 cm à chaque bout, en l'air ; ôtés.
+- **Essais adaptés** : `arc-vue` (chemins à pied autour du bloc), `arc`, `t295`, `t1090` (texte du GLSL), `t1283-sommet` (plafonds sans cadrage : 80 000 à 95 000 triangles, 74 à 76 appels ; au sol 67 585 à 67 752).
+- **Non lancés** : navigateur (`t1294-vues-banc.mjs` est prêt), temps d'image, iPhone.

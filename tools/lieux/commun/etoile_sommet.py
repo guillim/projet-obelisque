@@ -75,7 +75,7 @@ def bloc_central(A):
     trois anneaux concentriques. Il reste sous l'œil du jeu (2,3 m au-dessus des pieds) : on voit toujours Paris par-dessus."""
     _, _, w, h, z = BLOC; A.bloc(-w + 0.1, -h + 0.1, w - 0.1, h - 0.1, Z, Z + 0.56, PIERRE, 'eons'); A.bloc(-w, -h, w, h, Z + 0.56, Z + 0.7, CLAIRE, 'eonshb')
     for sg in (-1, 1):                                     # les joints du socle, tous les 2,2 m, et les deux tables d'orientation, sans un mot d'écrit
-        for k in range(-4, 5): A.plan([(sg * (w - 0.095), k * 2.2 - 0.014, Z + 0.02), (sg * (w - 0.095), k * 2.2 + 0.014, Z + 0.02), (sg * (w - 0.095), k * 2.2 + 0.014, Z + 0.56), (sg * (w - 0.095), k * 2.2 - 0.014, Z + 0.56)], JOINT, (sg, 0, 0))
+        for k in range(-3, 4): A.plan([(sg * (w - 0.095), k * 2.2 - 0.014, Z + 0.02), (sg * (w - 0.095), k * 2.2 + 0.014, Z + 0.02), (sg * (w - 0.095), k * 2.2 + 0.014, Z + 0.56), (sg * (w - 0.095), k * 2.2 - 0.014, Z + 0.56)], JOINT, (sg, 0, 0))
         for k in range(-2, 3): A.plan([(k * 2.2 - 0.014, sg * (h - 0.095), Z + 0.02), (k * 2.2 + 0.014, sg * (h - 0.095), Z + 0.02), (k * 2.2 + 0.014, sg * (h - 0.095), Z + 0.56), (k * 2.2 - 0.014, sg * (h - 0.095), Z + 0.56)], JOINT, (0, sg, 0))
         T = lambda u, d, k=0.0: (sg * (w - 0.06 - 0.5 * d), u, Z + 0.78 + 0.26 * d + k); A.plan([T(-1.5, 0), T(1.5, 0), T(1.5, 1), T(-1.5, 1)], EMAIL, (sg * 0.4, 0, 1)); A.plan([(sg * (w - 0.06), -1.5, Z + 0.7), (sg * (w - 0.06), 1.5, Z + 0.7), T(1.5, 0), T(-1.5, 0)], METAL, (sg, 0, 0))
         for y in (-1.5, 1.5): A.plan([(sg * (w - 0.06), y, Z + 0.7), (sg * (w - 0.56), y, Z + 0.7), T(y, 1), T(y, 0)], METAL, (0, y, 0))
