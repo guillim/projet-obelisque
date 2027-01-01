@@ -38,6 +38,9 @@ beforeAll(async () => {
     const s = texte(nomPaquet(c)), q = lirePaquet(await decompresser(deBase64(s)), c, s.length); for (const m of q.mats) noms.add(m.base); for (const m of [...q.mailles, ...q.inst ?? []]) if (m.mat) noms.add(m.mat);
   }
   for (const n of noms) { const m = new THREE.MeshLambertMaterial(); m.name = n; scene.add(new THREE.Mesh(new THREE.BufferGeometry(), m), new THREE.InstancedMesh(new THREE.BufferGeometry(), m, 1)); }
+  // les arbres de la place, que le Rond-Point reprend en copies (T1312) : sans eux le moteur refuse le lieu entier, et chaque boutique avec lui ; les mêmes que dans `zones-paquet.mjs`
+  for (const n of ['t36-bois', 't36-bois-loin', 't250-voute', 't141-cartes', 't212-ecrans']) { const o = new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial(), 1); o.name = n; scene.add(o); }
+  scene.getObjectByName('t36-bois').userData.arbre = { pied: () => 1, carreau: () => new THREE.BufferGeometry(), massif: (m, x, y, hs, hx) => m.makeScale(hx, hs, hx).setPosition(x, 0, -y) };
   vi.stubGlobal('document', { createElement: toile });
   buildLointain(scene, SH, HAZE, OSM_REF.south.bankY, OSM_REF.south.farBankY); ciel({ scene, renderer: {}, maj: [] });
   // les matières du lointain qui prêtent leur programme : la ville et les toits de la rue Royale

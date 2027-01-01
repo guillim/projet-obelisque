@@ -119,6 +119,11 @@ def serrer(brut, bouts):
     out += struct.pack('>I', zlib.adler32(brut)); assert zlib.decompress(out) == brut; return bytes(out)
 
 
+def serree(regle):
+    """Ce lieu passe par `serrer` : ses vitrines sont refaites avec leurs bords (T931), ou sa coupe le demande (`pres_coupe.serre`, T1312 : sans lui le lieu dépasse son plafond)."""
+    return regle.get('bords') == 'glace' or bool(regle.get('serre'))
+
+
 def ecrire(doc, ancien, neufs, chemin, poses={}, serre=False):
     """Réécrit le paquet : les tableaux des maillages de `neufs` {nom: (attributs, indices)} et les poses des lots de `poses`, les autres octets tels quels. `serre` : passe par `serrer`."""
     out = bytearray(); debuts = []
