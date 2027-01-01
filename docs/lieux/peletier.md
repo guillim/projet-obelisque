@@ -5,9 +5,9 @@ Deuxième des six lieux de la rue de Maubeuge (`maubeuge.md`) : La Fayette de la
 ## T1296, la saleté des façades (31 déc., v17)
 
 Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete`. Coulures sous les appuis et les balcons, vitres et boutiques propres, pied de mur sans trait net, vus à la caméra du jeu et en visant les étages.
-- **Paquet** : 1 632 632 → 1 671 832 octets (1 254 495 téléchargés) ; mêmes 29 maillages, 52 969 triangles et 20 textures que v16. Atlas `facade` sali. L'église Notre-Dame-de-Lorette n'est pas touchée.
+- **Paquet** : 1 632 632 → 1 671 832 octets (1 247 390 téléchargés) ; mêmes 29 maillages, 52 969 triangles et 20 textures que v16. Atlas `facade` sali. L'église Notre-Dame-de-Lorette n'est pas touchée.
 - **Pied de mur** : `croisee.py` remplaçait le bâtisseur de façades par celui des monuments sans lui repasser `salete` : l'atlas était sali, ni les saillies ni le pied. Une ligne la repasse ; `havre`, qui passe par là, se bâtit pareil avec et sans elle.
-- **Portes** : 1 318 triangles d'ici sont aussi dans `fayette` (`loin-peletier-volumes`) ; 14,2 % n'avaient pas la même couleur avec `fayette` v21, aucun avec v22 (B1675). Aucun écart avec `maubeuge1`.
+- **Portes** : 1 318 triangles des façades de `fayette` sont copiés ici ; dans v16, propre, 14,2 % n'avaient pas la même couleur que dans `fayette`, sali ; aucun dans v17. Dans l'autre sens (`loin-peletier-*` de `fayette`, 1 094 triangles), aucun écart avant ; `fayette` v22 évite les 38,2 % que `peletier` v17 aurait créés. Aucun écart avec `maubeuge1`.
 - **Où regarder** : rue La Fayette, côté droit en s'éloignant de l'Opéra, au soleil : « Alliant », « Yvert et Sellier », « Good Nems » ; rue Le Peletier, côté gauche, à l'ombre : « Wowcrab », « Leducq ».
 - **Temps d'image** (`ab-zones.mjs`, 24 paires, rendu logiciel, contre la version d'avant) : porte de `fayette` − 0,4 %, soleil − 0,5 %, ombre − 1,4 %. Mêmes appels (56, 58, 66).
 - **Scintillement**, neuf images à 6 cm d'avance, variation d'un pixel de mur d'une image à l'autre, sale / propre : 0,98 au soleil, 0,97 à l'ombre.

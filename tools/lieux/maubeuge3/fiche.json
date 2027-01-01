@@ -2,7 +2,7 @@
   "//": "T655. Rue de Maubeuge, de la porte de `maubeuge2` (s 678) à celle de `maubeuge4`, carrefour Magenta / Dunkerque compris. Dessin dans le repère de la porte (y = le cap de la fin de `maubeuge2`, x vers le sud-est) ; la rue oblique à gauche de 15 degrés vers y 350.",
   "rang": 34,
   "paquet": {
-    "version": 16,
+    "version": 17,
     "constructeur": "magenta",
     "releve": {
       "bbox": [
@@ -19,6 +19,7 @@
       ]
     },
     "style": {
+      "salete": true,
       "genre": "rue",
       "repere": [
         1095.8,

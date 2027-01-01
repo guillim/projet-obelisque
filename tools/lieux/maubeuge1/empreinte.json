@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 16,
+  "version": 17,
   "constructeur": "croisee",
   "releve": {
    "bbox": [
@@ -2440,7 +2440,7 @@
    "autos": true
   }
  },
- "sha256": "0d7e59ca87e6ed1afe83bb2c88e5f8273769fa1398515f7801c15f88e1609da5",
+ "sha256": "4de75f8737d8f91083737472bc2cb134fd0455bfed7a2df30cdc18005a11eedd",
  "pres": {
   "maubeuge1-pres-coude-v1.txt": "d4c4cdb98a265496d5ca3041c627d31c3c1fd604a45646b49b63e616c0b42c0f",
   "maubeuge1-pres-cases-v1.txt": "93e895d2a27e79d830ed87470c8cdb56f4ff0ea8e5968e1ed952c9bdcb78fb3f",
