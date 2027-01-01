@@ -10,6 +10,8 @@ from PIL import Image
 TON={
  'a':dict(cible=(.128,.066,.043),melange=((0,1.),),detail=0.,poil=(.012,.009,.008),sang=(1.06,.86,.85),sombre=(.55,.47,.44),cerne=.34,rousseur=12,grains=9,pores=1.,ride=.8,levre=((.100,.040,.030),(.158,.070,.056)),graine=5,tempe=.0),
  'b':dict(cible=(.335,.182,.120),melange=((1,.45),(2,.55)),detail=.75,poil=(.036,.023,.016),sang=(1.06,.58,.58),sombre=(.72,.66,.62),cerne=.30,rousseur=260,grains=16,pores=1.,ride=1.,levre=((.30,.125,.098),(.335,.142,.114)),graine=9,tempe=.0)}
+# teinte moyenne du palier léger (T1450), sur la forme de b et avec son tirage : ses pores tombent sur ceux du relief de b
+TON['m']=dict(TON['b'],cible=(.222,.120,.076),melange=((0,.45),(2,.55)),detail=.4,sang=(1.06,.72,.70),sombre=(.63,.56,.52),cerne=.32,levre=((.185,.077,.058),(.230,.100,.079)))
 up=lambda a,S:cv2.resize(a.astype(np.float32),(S,S),interpolation=cv2.INTER_CUBIC)
 fl=lambda a,s:cv2.GaussianBlur(a.astype(np.float32),(0,0),s,borderType=cv2.BORDER_REPLICATE)
 @nb.njit(cache=True)
@@ -84,6 +86,7 @@ GRAINS=dict(a0=[[0.9911,0.8185,0.655,0.4873,0.8153,0.6117,0.3678,0.2138,0.3484],
     b1=[[0.1775,0.2136,0.5968,0.3752],[0.1316,0.1916,0.7894,0.4954],[0.038,0.063,0.031,0.072]])
 # repères de l'oreille, en centimètres : bas, haut, bord avant
 OREILLE=dict(a=(-1.,4.2,.9),b=(-2.2,3.3,.7))
+OREILLE['m']=OREILLE['b'];GRAINS.update(m0=GRAINS['b0'],m1=GRAINS['b1'])
 def dessous(p,nom):
     """aire large où la teinte vient de la peau voisine (les peaux d'origine y montrent des cheveux) ; validée par le propriétaire, à ne pas changer"""
     x,y,z=np.moveaxis(p,-1,0);ax=np.abs(x);b=bruit(p*1.3,77)*.32+bruit(p*5,78)*.16

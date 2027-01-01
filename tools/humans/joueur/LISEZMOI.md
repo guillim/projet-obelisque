@@ -1,6 +1,6 @@
-# Têtes de joueurs pour les plans rapprochés (T1402) : maquette
+# Têtes de joueurs pour les plans rapprochés (T1402, T1450)
 
-Hors du jeu : rien ici n'est lu par `client/`. Fabrique deux têtes inventées (`a`, peau foncée, cheveux crépus en dégradé ; `b`, peau claire, cheveux texturés) et la page Three.js qui les dessine en temps réel.
+Hors du jeu : rien ici n'est lu par `client/`. Fabrique les 22 têtes du match (dernière section) à partir de deux têtes inventées (`a`, peau foncée, cheveux crépus en dégradé ; `b`, peau claire, cheveux texturés) et la page Three.js qui les dessine en temps réel.
 Il faut Python avec `numpy`, `scipy`, `numba`, `pillow`, `opencv-python-headless`, `npm ci` dans `client/`, et environ 6 Go de mémoire libre : **une seule tête à la fois**, deux `peau.py` ensemble sont tués.
 
 Ordre, dans un dossier de travail hors du dépôt : `stade.py`, `iris.py` (une fois), puis par tête `forme.py`, `report.py` (peau d'origine ramenée sur notre maille), `cuit.py` (ombre propre, épaisseur, tangentes), `peau.py` (cartes de couleur et de relief), `poils.py` (un ruban par brin), `maillot.py`. `page/` se réunit avec esbuild ; `capture.mjs` prend les images.
@@ -12,3 +12,26 @@ Ordre, dans un dossier de travail hors du dépôt : `stade.py`, `iris.py` (une f
 - Brins opaques, jamais fondus par l'échantillonnage multiple : au loin on en retire au hasard, sinon ils disparaissent ou scintillent. Les brins de barbe vus par la tranche sont retirés (`uRas`), sinon la mâchoire porte un trait noir.
 - Côtés et dessus se peignent dans le même sens, depuis l'épi : deux sens contraires ouvrent une raie.
 - **Palier léger** (celui qui tient dans les plafonds du jeu) : après les étapes ci-dessus, `peau.py <nom> <nu> nu` (peau sans poils), `leger.py <nom> <plein> <sortie>` puis `cartes.py <nom> <plein> <nu> <sortie>`, et `&tete=bl` dans la page. Peau non subdivisée avec le relief dans la carte ; un poil sur trois livré loin des bords, les autres semés sur l'appareil ; ombre des cheveux par la peau gonflée à la hauteur de la coupe ; teinte nue partagée et petit calque par joueur ; normales livrées au cou seulement. Il faut `npm ci` dans `tools/humans/` et `astc-encoder-py`.
+
+## Les 22 joueurs (T1450)
+
+`joueurs.py` : une ligne par rang d'`ALLURES` (`client/src/match/allures.ts`), rang 12 = `b`, rang 14 = `a`, les vingt autres `j00` à `j21`. **Visages inventés** : une graine et des mesures choisies ici, aucun visage réel regardé. Le teint, les cheveux, la coupe, la barbe et la couleur des yeux viennent seuls de la table d'allures.
+
+Pour un joueur : `forme.py jNN <vue>`, `cuit.py jNN <plein>`, `coupes.py jNN <plein> <sortie>` (forme légère, densités et guides ; un quatrième nom de fichier donne la vue d'argile), `calque.py jNN <sortie>`. Une fois : `peau.py m <nu> nu` (teinte moyenne, `m-forme.npz` et `m-peaux.npz` étant des copies de ceux de `b`), `calque.py partage <nu> <sortie>` (teinte `m`, iris `c` et `d`), `calque.py reglages <sortie>` (`joueurs.json`). `&tete=j07` dans la page. Ni `report.py`, ni `peau.py`, ni `poils.py` par joueur : la peau nue est partagée, le calque est tiré directement.
+
+**Format livré** (chaque `.json` décrit les tableaux de son `.bin` : début, longueur, type, pas, échelle) :
+
+| Fichier | Contenu |
+|---|---|
+| `commun`, `blanc`, `maille`, `iris-{a,b,c,d}` | comme en T1402, pour tous |
+| `{a,b,m}-teinte{0,1}`, `{a,b}-relief{0,1}` | peau nue partagée : foncée, claire, moyenne ; deux reliefs |
+| `joueurs.json` | par rang : `nom` (fichiers `tete`, `poils`, `calque`), `teinte`, `relief`, `oeil`, `maillot` à prendre, `gain` de teinte, huile, force du relief, iris, couleurs des poils. Seul fichier à lire avant de choisir les autres |
+| `<nom>-tete` | comme en T1402 |
+| `<nom>-calque{0,1}` | comme en T1402, mais divisé par 1,15 pour pouvoir éclaircir : `gain` le rend (`uGain`, 1 pour `a` et `b`) |
+| `<nom>-poils` | `<sorte>D0` et `D1` : densité sur la peau, 512² devant et 256² derrière ; `<sorte>I` et `P` : sommets qui portent un poil guide (écarts) et ses trois points ; `cils*` : cils livrés. `brins.<sorte>` : poils par cm² (`par`), segments (`pas`), largeur, longueur, désordre, boucle, mèche. Une sorte qui a un tableau `<sorte>F` garde les poils livrés de T1402 (tout `b`, et `a` sauf ses boucles serrées, que `leger.py` change en densité et guides) |
+| `maillot`, `a-maillot` | maillot commun, et celui au col de la tête `a` |
+
+- `page/coupe.js` (`pousse`) fait naître les poils, sans import : même tirage à chaque fois, 21 nombres par poil comme avant. `cheveux` et `cheveux2` (duvet qui cache le crâne) lisent la même carte.
+- **Plafond** : `budget` (`coupes.py`) tient les poils sous 160 000 triangles en éclaircissant et en élargissant les brins à plusieurs segments ; le reste de la tête en compte 53 519.
+- L'oreille bouge d'une forme à l'autre : `pavillon` (`coupes.py`) la prend sur les sommets de `b`, jamais par une boîte, sinon un carré nu reparaît au-dessus d'elle.
+- `doublure` (`page/leger.js`) colle la doublure du col au cou de chaque joueur.
