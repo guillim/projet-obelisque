@@ -1,4 +1,4 @@
-// T1372 : la vie par fenêtre. Les immeubles ordinaires des lieux répètent trois dessins de l'atlas (`tools/lieux/commun/facade_relief.py`) :
+// T1372b : la vie par fenêtre. Les immeubles ordinaires des lieux répètent trois dessins de l'atlas (`tools/lieux/commun/facade_relief.py`) :
 // même reflet, mêmes rideaux partout. Chaque fenêtre d'étage reçoit ici son décor (voilage, rideaux, store, lames, lampe), calculé dans la
 // vitre par le nuanceur vitré : ni texture, ni triangle, ni programme de plus, et le paquet du lieu ne change pas.
 //  - `grainesDeVie` (une fois, au chargement) : un nombre par quad, tiré de l'endroit du monde où tomberait l'origine de l'atlas. Deux quads qui

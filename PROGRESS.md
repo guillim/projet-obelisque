@@ -13061,9 +13061,9 @@ Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `d
 - Reste : étoile de soleil (0 sur 8, et plusieurs boutiques y arrivent après leur premier refus), plancher de triangles des façades de 6 à 12 m (bureaux), `b1108` entre deux devantures en saillie ou à une baie ouverte au pied, mobilier du lieu dans la salle (6), clarté 0,023 à 0,039 (6, cause non cherchée).
 - Pas lancé : `regression`, vitest entier. Pas vérifié sur iPhone.
 
-## T1372 : la vie par fenêtre, essai sur le boulevard Haussmann (1er janvier)
+## T1372b : la vie par fenêtre, essai sur le boulevard Haussmann (1er janvier)
 
-Demande du propriétaire devant une maquette retouchée : que les fenêtres d'étage ne se répètent plus. Essai sur `haussmann` seul, puis une méthode plus rapide pour la suite.
+Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Demande du propriétaire devant une maquette retouchée : que les fenêtres d'étage ne se répètent plus. Essai sur `haussmann` seul, puis une méthode plus rapide pour la suite.
 
 - **Piste retenue : rien à rebâtir.** Le paquet `haussmann-v25` est inchangé à l'octet. Une graine par fenêtre, calculée au chargement (`decor/vie-fenetres.ts`, `grainesDeVie`), et un bloc dans le nuanceur vitré déjà partagé (`VIE_GLSL`, appelé par `vitrageShader`).
 - **La graine** vient de l'endroit du monde où tomberait l'origine (0, 0) de l'atlas pour chaque quad : deux quads qui se partagent une fenêtre ont la même origine, donc la même graine (regroupées à 25 cm). Vérifié sur le paquet : 7 090 passages de fenêtre, 0 contradiction ; 1 916 fenêtres, toutes peuplées. La caméra n'y entre pas. Elle voyage dans `aFen.z`, déjà dans le paquet et libre hors des palais.
@@ -13076,6 +13076,7 @@ Demande du propriétaire devant une maquette retouchée : que les fenêtres d'é
 - **Ailleurs au pixel près** : place et rue Royale, même image avec le bloc ou sans lui (0 pixel différent à l'horloge figée ; un témoin qui change le reflet en déplace 296 820).
 - **Moins beau que la maquette** : plus discret à la caméra de jeu ; plis et bords plus simples, ni dentelle ni ourlet ; peu de couleurs vives ; voilages un peu gris-violet à l'ombre ; derrière les garde-corps, le tissu se lit par morceaux.
 - **Lieu suivant** : son nom dans `VIE_LIEUX`, l'empreinte du test, deux captures, une mesure (B1764). Pas lancé : vitest entier, essais de rendu. Pas vérifié sur iPhone.
+
 ## T1372 : la carte de résultat commune aux courses de lévriers (1er janvier)
 
 - **Carte** (`ecrireBilan`, `levriers-vue.ts`), seulement avec un pari sur la course : gain de tous mes paris en grand, « Ton record » (avant la course), trois premiers et mes paris dans la liste, bourse et prochaine course dessous, bouton QUITTER. Perdu : « Raté pour cette fois. », sans score. Sans pari : le panneau d'avant.

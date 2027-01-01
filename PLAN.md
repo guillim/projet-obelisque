@@ -48,7 +48,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Viennent et partent avec la neige : cinq corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. Interface T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), image par seconde, tenue avec le paquet de personnes, iPhone. |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1294 | Arc : sommet et vue de Paris plus réalistes depuis la terrasse (propriétaire, 1er janv.) | doing | builder-visual | Bloc central et sa coupole basse, garde-corps à pointes, sol ocre, visiteurs ; toits, avenues plantées, Bois et Défense vus de 50 m. |
-| T1372 | La vie par fenêtre, essai sur `haussmann` | review | builder-visual | En place, sans rebâtir le paquet ni ajouter triangle, appel ou programme ; +2,2 % au plus. Reste : avis du propriétaire, iPhone, autres lieux (B1764). `decor/facades.md` |
+| T1372b | La vie par fenêtre, essai sur `haussmann` | review | builder-visual | En place, sans rebâtir le paquet ni ajouter triangle, appel ou programme ; +2,2 % au plus. Reste : avis du propriétaire, iPhone, autres lieux (B1764). `decor/facades.md` |
 
 ## Rues en cours
 
@@ -326,5 +326,5 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1722 | (T1306) `mistigri` (`maubeuge3`) porte le nom d'une vraie chaîne : à renommer. |
 | B1762 | (T1370) `render.yaml` : dire que rien ne se déploie seul (`livraison/serveur.md`) |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |
-| B1763 | (T1372) Vue lointaine du boulevard chez `tronchet` : lui donner les mêmes décors de fenêtres que le vrai lieu |
-| B1764 | (T1372) Étendre la vie par fenêtre aux autres lieux : `VIE_LIEUX`, sans rebâti |
+| B1763 | (T1372b) Vue lointaine du boulevard chez `tronchet` : lui donner les mêmes décors de fenêtres que le vrai lieu |
+| B1764 | (T1372b) Étendre la vie par fenêtre aux autres lieux : `VIE_LIEUX`, sans rebâti |

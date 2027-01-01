@@ -1,4 +1,4 @@
-// T1372 : la vie par fenêtre. Graines stables et posées au bon endroit, aucun autre lieu touché, aucun programme de plus.
+// T1372b : la vie par fenêtre. Graines stables et posées au bon endroit, aucun autre lieu touché, aucun programme de plus.
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
 import * as THREE from 'three';
