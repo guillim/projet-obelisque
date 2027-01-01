@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { boxU, boxV, reliefEn, SOLIDS, WORLD, type BoxShape, type SolidShape } from '../../../shared/world';
 import { RELIEFS } from '../../../shared/relief';
+import { ARC, ESCALIER, surTerrasse } from '../../../shared/arc';
 import { dansAire, dansZone, zonesOuvertes } from '../../../shared/zones';
 import { dansUnMur, TAGS_MUR, TAGS_PALAIS, type Mur } from '../zones/camera-mur';
 import { sujetVise } from './efface';
@@ -88,6 +89,11 @@ export function obstrue(cam: P3, sujet: P3, corps: readonly [number, number], li
 export const OCCULTE: SolidShape[] = [];
 /** Piles du portail de la Madeleine : dessinées à côté de leur grille, elles ne sont pas dans les obstacles et cachaient le joueur (T425). */
 const PILES: SolidShape[] = [-5, 5].map(x => ({ kind: 'box', x, y: 492, hw: 0.5, hh: 0.5, z: 2.8, tag: 'pile' }));
+
+/** T1386 : le pavillon de l'escalier sur la terrasse de l'Arc, au-dessus de son toit dessiné (etoile_sommet.py). Regardé et compté comme un
+ *  obstacle seulement quand le joueur est là-haut : rien ne s'y ouvre alors sous la terrasse (`solDevant`), dont les dalles restent. */
+const EDICULE: SolidShape[] = [{ kind: 'box', x: ESCALIER.x, y: ESCALIER.y - 0.24, hw: 1.18, hh: 1.74, z0: ARC.haut, z: ARC.haut + 2.6, tag: 'edicule' }];
+const surArc = (j: P3): boolean => j.z > ARC.haut - 0.1 && surTerrasse(j.x, j.y);
 
 /** La vue : avant, droite et haut de la caméra (unitaires, repère de la simulation), demi-ouvertures (tangentes). */
 export interface Vue { f: P3; r: P3; u: P3; tx: number; ty: number }
@@ -489,6 +495,7 @@ const centre = new THREE.Vector3(), CAM: P3 = { x: 0, y: 0, z: 0 }, SUJ: P3 = { 
  *  15 cm de marge pour en revenir. Et 0,2 m de plus (une marche), qui s'annule avec la pente. */
 let falaise = 0;
 function solDevant(c: P3, j: P3, dt: number): number {
+  if (surArc(j)) return ARC.haut + 0.05;
   if (!RELIEFS.length) return 0;
   const bas = Math.max(0, reliefEn(j.x, j.y)), marge = falaise > 0 ? 0.15 : 0; let h = bas, cache = false;
   for (let i = 0; i < 12; i++) {
@@ -512,6 +519,7 @@ export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, larg
   const s = sujetVise(), zones = zonesOuvertes();
   LISTES.length = 0; LISTES.push(SOLIDS, OCCULTE, PILES); for (let i = 0; i < zones.length; i++) LISTES.push(ranger(zones[i].solides));
   CAM.x = camera.position.x; CAM.y = -camera.position.z; CAM.z = camera.position.y; SUJ.x = s.sujet.x; SUJ.y = -s.sujet.z; SUJ.z = s.sujet.y; CORPS[0] = s.corps.x; CORPS[1] = s.corps.y;
+  if (surArc(SUJ)) LISTES.push(EDICULE);
   const auto = CORPS[1] > 1, hc = auto ? DEVANT.tailleAuto : DEVANT.centre;
   camera.updateMatrixWorld(); centre.set(s.sujet.x, s.sujet.y + hc, s.sujet.z).applyMatrix4(camera.matrixWorldInverse);
   // profondeur de vue du joueur ; rien n'est rejeté plus loin que son dos
