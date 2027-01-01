@@ -13292,6 +13292,20 @@ Demande du propriétaire : deux téléphones avec le même code ; cinq, « 3 c'e
 - Essais : `t1420.test.mjs` (6), l'ajout SQL dans `leaderboard.test.mjs` (la garde de la base n'y permet que là d'importer `pg`), `t1410`, `leaderboard`, `t727`, `jeux-classes-serveur`, `stats`, avec `LEADERBOARD_PG` ; 14 sabotages (mémoire, service, SQL, texte) font chacun échouer au moins un essai.
 - Non fait : aucun essai qui ouvre un navigateur, vitest entier, `multi`, base Neon, iPhone. Le serveur est à redéployer à la main ; une page d'avant dit encore que l'ancien téléphone perd le pseudo.
 
+## T1396 : l'intérieur du McDonard's des Champs-Élysées (1er janv. 2027)
+
+- **Fait** : `macadamsg` (`georgev` v20, 18,7 m) a le dedans de la chaîne : quatre bornes en face de la porte, comptoir de 5,7 m sous quatre menus, cinq tables à droite et deux à gauche. Recette à la main (`tools/lieux/georgev/pres.py`), dehors aux cotes de la devanture simple, photo de loin à 42 texels/m.
+- **Base** : `disposer_large` (`chaine_rapide.py`) range les façades de plus de 14 m, pour toute chaîne ; `disposer` n'a pas changé. Détails et pièges : `devantures-hd.md`, « Posé à la main ».
+- **Chiffres** : 5 973 triangles sur 6 000 ; 76 436 octets, métier (176 716) à part, sur 400 000 ; textures 3,51 Mio sur 4. Lieu : 1 699 488 octets (+2 852 sur v19 ; reste 397 664), 50 595 triangles, textures 21,657 Mio.
+- **Photos des 19 autres boutiques** : 19,5 texels/m, contre 11,2 en v19 (`serre`, sans perte). Leurs paquets proches, celui du métier, `elysees`, `etoile` et la boutique de `wagram` sont identiques à l'octet.
+- **Allégé pour tenir** : ni tablette de vitrine, ni plateau servi sur le comptoir, ni gobelets ; le dessus des lettres n'est pas dessiné.
+- **Défauts** : « COMMANDEZ ICI » coupé par le montant de la porte, vu de face ; porte un peu plus bleue dans la photo de loin.
+- **`t1270` rouge sur la PR 560, deux causes** : (1) l'essai lisait l'image `facade` entière, alors que la v20 en ôte les rangées 1280 à 1568, que personne ne lit ; rangs remis (`otees`), les 10 276 triangles de mur communs lisent le même point qu'en v19. L'essai et l'empreinte suivent, aucun seuil ne bouge. (2) Un vrai défaut du paquet, caché derrière : 11 triangles du relief (socle, piles, panneaux) avaient pris la teinte de la HD et ne s'accordaient plus à leur copie dans `etoile`. Clé `garde` : ils gardent leurs teintes ; écart nul sur 1 415 triangles communs. `clair` et `garde` entrent dans la marque des photos : sans cela, les changer ne refaisait rien.
+- **Fusion avec Burger Kinq (T1392)** : `disposer_large` lit aussi les réglages `salle` de la chaîne (`plafond`, `motif`, `cotes`). Rebâtis après la fusion, `metier-mcdonard`, `metier-kinq`, le lieu `georgev` et le paquet de `macadamsg` sont identiques à l'octet. Aucune façade large n'existe encore pour Kinq : ce cas n'a pas été vu.
+- **B1789** : la vue lointaine de `georgev` dans `elysees` n'est pas recoupée (l'outil le propose ; hors de la tâche).
+- **Sauté à la demande du propriétaire** : la mini-mesure du temps d'image n'a pas été faite ici ; les essais de poids de `t758`, verts avant cette demande, n'ont pas été relancés, même après le changement du paquet. La fluidité n'est donc pas vérifiée ; GitHub passe tous les essais sur la PR.
+- **Pas vérifié** : iPhone, temps d'image, `disposer_large` à 15,4 m en photo.
+
 ## B1820 : page PSEUDO, défauts de la relecture (1er janv. 2027)
 
 Les cinq constats ont été retrouvés dans le code avant correction (1 par lecture : réécrire `textContent` remplace le texte sélectionné ; non vu sur WebKit).
@@ -13321,6 +13335,25 @@ Demande du propriétaire : la documentation seule. Aucun code, essai, texte du j
 - `arc-pierre.ts` : plus de fermeture ni d'itérateur, recherche élaguée par `surfaceMax` (`shared/arc.ts`). Dessin identique bit à bit sur 743 296 comparaisons ; pas au changement de prise, p99 de 1,65 à 2,7 ms avant, 0,64 ms après (Node).
 - Non vérifié : navigateur, iPhone.
 
+## T1440 : premiers pas d'un joueur neuf (1er janv. 2027)
+
+Demande du propriétaire (1er janv.) : « un onboarding de 30 secondes » qui dise ce que l'on peut faire et comment explorer la carte ; « très
+simple, très rapide ». Deux options montrées : il choisit B, **la téléportation par appui long reste secrète** ; les « ? » de la carte sont
+dits, le joueur trouve seul.
+
+- Quatre lignes, une à la fois (marcher et regarder, MONTER, la carte, les « ? ») ; règles : `docs/domaines/jeu/interface.md`.
+- Choix : la ligne des « ? » n'est dite que carte ouverte ; jamais ouverte, elle attend en silence 120 s de jeu puis renonce. Carte ouverte
+  plus tôt : dite aussitôt, la ligne « ouvre la carte » est sautée. Deux des cinq « ? » ne sont pas des mondes (saut de l'Arc, pigeon) : la
+  phrase dit « des secrets, et même des mondes ».
+- « Déjà joué » : toute clé `obelisque.*` hors réglage de chargement, tableau et rechargement, lue avant la première écriture de la partie.
+- Coût : aucun objet 3D ; page 5 521 788 → 5 528 517 octets (+6,7 ko), gzip 2 723 892 → 2 726 898 (+3,0 ko), contre un build du parent.
+- Vérifié : tsc, `docs.mjs`, vitest ciblé ; sonde d'une page réelle en rendu logiciel à 844 × 390 (fr) et 568 × 320 (fr, hi) : quatre lignes,
+  « Passer », rien au rechargement, aucune erreur de page. Non vérifié : iPhone ; aucun essai de rendu de la suite lancé ; traductions non
+  relues par des locuteurs.
+
+### Suite : l'offre du Grand Prix (commit séparé)
+
+Après les lignes, « Envie d'un Grand Prix sur les Champs-Élysées ? » (J'y vais / Plus tard, 10 s sans réponse = plus tard), seulement si son lieu peut se charger. Accepté : chevrons orange sur la chaussée, ligne avec cap et mètres, jusqu'à la porte de la cabine orange. Route faite à la main (`jeu/guide-plan.ts`, arbre de points enraciné à la porte), trouvée d'abord par une recherche sur grille puis vérifiée contre les vrais paquets : par la voie sud de la porte des Champs-Élysées, le bas de l'avenue au milieu (les voitures garées serrent le bord sud), l'avenue Winston-Churchill, puis à pied autour de la cabine (sa porte tourne le dos à la chaussée). 760 m ; pilote simulé simple : 55 s du départ au stationnement (pas une mesure de joueur). Premiers essais : les chevrons derrière le joueur au départ (d'où le cap dans la ligne) et trop fins vus de la caméra (élargis). Sonde en rendu logiciel, page servie en local avec `?zones=1` (en rendu logiciel la finesse tombe au minimum, qui ne propose rien) : offre, guidage, prise du volant, « Arrêter », aucune erreur ; la sonde n'a pas roulé jusqu'à la cabine. Page : 5 537 673 o (2 730 921 gzip), soit +15 885 o (+7 029) sur le parent pour toute la tâche. Non vu : iPhone, traductions non relues, en ligne.
 ## T1431 : le jeu des pièces de la Concorde retiré (1er janv. 2027)
 
 Demande du propriétaire : « Personne n'y joue ».
@@ -13370,3 +13403,6 @@ Essai demandé par le propriétaire, sans code dans le dépôt : la géométrie 
 - **À retenir** : le rebond ne paie que sur les surfaces à l'ombre. Même avec lui, l'image reste loin de la référence AAA monde ouvert : l'écart restant tient au contenu (façades plates à fenêtres peintes, sol sans matière, aucun reflet). Une seule flaque réfléchissante attire plus l'œil que tout le rebond.
 - **Limites** : sol gris uni (le pavage vit dans le nuanceur du jeu), gains de fausse lumière des façades remis à 1, ciel constant et faible (ombres plus denses qu'avec un vrai ciel), normales par face, courbe de tons non vérifiée au pixel, vitrines sans vrai verre. Temps : 38 s en direct, 278 s en global à 384 échantillons, sur 4 cœurs.
 - **Suites proposées** (hors de `PLAN.md`, à son plafond de taille) : B1824, décider du soleil de la rue Royale (assumer l'ombre vraie des immeubles sur le sol, avec un ciel plus fort, ou tourner le soleil pour ce lieu) ; B1825, cuire le rebond par sommet sur les seules surfaces à l'ombre, à la place des gains fixes, après un nouvel essai avec un ciel réaliste et la vraie teinte du sol.
+### Suite : défauts relevés à la relecture (seconde PR)
+
+Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'ancien tracé, signale (-150 à -102 ; -6) sur la voie retour et un passage en biais à (-27 ; 57) sur la place ; le tracé prend le côté montant par la porte et traverse les voies de la place en travers (750 m, pilote simulé 55 s dans la circulation à trois moments de sa boucle, aucun contact). L'état du lieu se lit seul (`etatZone`), sans tableau. La ligne des « ? » est dite même carte jamais ouverte, avant l'offre (textes : « Sur la carte, ... ») ; l'attente de 120 s est retirée. `#boucle` coupe l'accueil. Textes « côté gauche / côté droit », « Überspringen ». Entrer dans un monde, quel qu'il soit, finit le guide ; sans chevron, la ligne ne parle plus de flèches. La boîte descend sous la plaque du looping (`:has`, non vu à l'écran). Non vu : iPhone, rendu de ces changements, traductions non relues.

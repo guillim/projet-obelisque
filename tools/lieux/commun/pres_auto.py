@@ -363,7 +363,7 @@ def ouvrir_chez(nom, doc, b):
     import tempfile, annexe as AN
     salles = []
     for n, f in fiches.fiches().items():
-        l = {p['cle'] for p in f.get('paquet', {}).get('pres', []) if p.get('auto')} if n != nom and os.path.exists(fichier(n)) else ()
+        l = {p['cle'] for p in f.get('paquet', {}).get('pres', []) if (p.get('auto') or p.get('perce'))} if n != nom and os.path.exists(fichier(n)) else ()
         if l: vues = {c: v for c, v in releve(n).items() if c in l}; salles += [(n + '/voisin', r, *o) for c, r in pieces(n, vues).items() for o in ((), (vues[c],))]      # la pièce, puis l'ouverture
     if not salles: return doc, b, 0
     neuf, neufs, avant = json.loads(json.dumps(doc)), {}, sum(n for m in doc['mailles'] for _, n in m.get('coupes', []))

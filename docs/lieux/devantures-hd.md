@@ -157,7 +157,7 @@ Précisions du contrat, posées par le moteur :
 
 **Refaire** : `python3 tools/lieux/lieu.py havre --pres` (paquets proches, puis coupe du paquet du lieu ; même fichier à chaque fois). `--annexes` et la construction entière refont la coupe à leur suite.
 
-**Une autre boutique** : une recette dans `tools/lieux/<nom>/pres.py` ; une ligne de `paquet.pres` (`cle`, `version`, `x`, `y`, `nx`, `ny`, `demi`, `haut` : plafond de la pièce ; `devant`, facultatif, 1,3 m par défaut : jusqu'où la devanture simple s'efface côté rue, 1,6 au Café Madeleine pour son store et sa terrasse, 2,9 au Village Madeleine et au Week-end ; `drapeau`, facultatif : hauteur jusqu'où elle s'efface en avant du mur, T971) ; les maillages qui cèdent dans `paquet.pres_coupe` : `entiers` (triangle par triangle), `tailles` (murs coupés aux côtés et au plafond), `fonds` (toile cachée derrière ces murs, sur toute sa hauteur). Le lieu change de version.
+**Une autre boutique** : une recette dans `tools/lieux/<nom>/pres.py` ; une ligne de `paquet.pres` (`cle`, `version`, `x`, `y`, `nx`, `ny`, `demi`, `haut` : plafond de la pièce ; `devant`, facultatif, 1,3 m par défaut : jusqu'où la devanture simple s'efface côté rue, 1,6 au Café Madeleine pour son store et sa terrasse, 2,9 au Village Madeleine et au Week-end ; `drapeau`, facultatif : hauteur jusqu'où elle s'efface en avant du mur, T971 ; `perce`, `clair` et `garde`, facultatifs, T1396 : voir « Posé à la main ») ; les maillages qui cèdent dans `paquet.pres_coupe` : `entiers` (triangle par triangle), `tailles` (murs coupés aux côtés et au plafond), `fonds` (toile cachée derrière ces murs, sur toute sa hauteur). Le lieu change de version.
 
 **Les bouts et la teinte (B1108)**, à vérifier à chaque adresse :
 - **Le retour de chaque bout entre de 3 cm dans la pierre voisine**, du sol au haut du bandeau. La pierre n'est pas partout au même fond : à zéro rue du Havre, rue Vignon et boulevard Malesherbes, à 6 ou 7 cm derrière la façade rue d'Amsterdam (`PIERRE`), où des retours arrêtés à 3 cm laissaient voir le ciel. Le bout des moulures se ferme aussi (`A.face`). Essai : `b1108-retours.test.mjs` lit toutes les adresses de `pres`, une nouvelle y entre seule ; il ne voit ni les moulures ni un jour de moins de 5 cm de haut.
@@ -191,6 +191,7 @@ Précisions du contrat, posées par le moteur :
 | Étame, rue Tronchet (T991, T1010) | 5 813 | 167 284, plus le métier (370 892) | 3,84 Mio, dont métier 2,31 | 3 |
 | Aubaine, rue Tronchet (T991, T1010) | 4 098 | 153 468, plus le métier (370 892) | 3,97 Mio, dont métier 2,31 | 3 |
 | Sophie-flore, rue Tronchet (T991, T1010) | 5 940 | 194 252, plus le métier (370 892) | 3,84 Mio, dont métier 2,31 | 3 |
+| McDonard's, Champs-Élysées (T1396) | 5 973 | 76 436, plus le métier (176 716) | 3,51 Mio, dont métier 2,43 | 3 |
 | **Posées toutes seules** (T995), rue Tronchet, quatorze | 1 331 à 5 897 | 13 880 à 26 428, plus le métier (370 892 ou 246 932) | celles du métier : 2,31 ou 1,95 Mio | 2 |
 
 `havre` v22 : 2 017 708 octets (v21 : 2 015 724). **Éteintes, 80 triangles de plus qu'avant** (59 867 au pire endroit, 59 787 en v21) : les murs et la toile qui passent d'une boutique à l'autre sont partagés au bord de chaque pièce. L'image éteinte est celle de `origin/main` aux cinq poses : seuls passants, voitures, ombres et personnage diffèrent, comme entre deux photos de `main`.
@@ -946,6 +947,7 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 - **Réglages** : `couleurs`, `matieres` ; `cuisine` et `salon` (un dessin de `MOTIFS` et ses teintes) ; `menus` (fond, encre, titre, plats de `PLATS`), `borne`, `affiche`, `panneaux` ; `bas` et `comptoir` (matière) ; `chaises`, `tabouret`, `lampe`. Un autre mur se dessine dans `MOTIFS`, un autre plat dans `PLATS`.
 - **Chaîne suivante** : `metier_<nom>.py`, `garnir_<nom>.py` (ses clés dans `BOUTIQUES`, ôtées de `garnir_rapide.py`), une ligne dans `metiers.json`, puis `lieu.py --metier <nom>` et `pres_auto.py <lieu> --poser <clé>`.
 - **`disposer(L, porte)`** range toute façade de 3,5 à 14 m : comptoir du côté le plus large, bornes face à la porte, salon de l'autre côté ; les pièces les moins utiles partent les premières quand les triangles manquent.
+- **`disposer_large(M, L, porte, sans=())`** (T1396), au-delà de 14 m : quatre bornes en face de la porte, un comptoir de 5,7 m à côté avec les quatre menus et la hotte, le salon au bout, un second de l'autre côté de la porte s'il y a la place d'une table. `sans` : les pièces dont l'adresse se passe. Il faut environ 1,5 m de mur de plus que bornes et comptoir ; sinon il le dit. Essayé à 18,7 et 15,4 m, McDonard's et Quik ; seul 18,7 m McDonard's a été vu en jeu.
 - **Pas de pièce tournée de 90 ou 180 degrés** : à l'ombre elle sort orangée. `face_a` la dessine déjà tournée (chaises, `tri-droite`, `tri-gauche`).
 
 | Pièce | Triangles | Taille (m) |
@@ -962,9 +964,18 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 
 **Mesuré** : paquet du métier 176 716 octets, atlas 704 × 640 (2,43 Mio) ; bancs de 4,8 et 10,6 m : 3 305 et 4 967 triangles sur 6 000.
 
-**Posé** : `wa-donard` (`wagram`, 9 m, paquet d'adresse 21 400 octets). **Les autres** : `macadams-g` (`georgev`) fait 18,7 m pour 14 au plus ; `mcdonard` (`havre`) et `ita34-rapide` (`capucines`, parcelle `italiens_034`) ont une façade refaite par numéro, absente du relevé des devantures simples, et `havre` n'a plus que 2 512 octets de marge ; `macadams` (`rivoli`) est sous les arcades, bâti par `galerie_rivoli.py`, sans devanture simple.
+**Posé** : `wa-donard` (`wagram`, 9 m, paquet d'adresse 21 400 octets). `macadams-g` (`georgev`, 18,7 m, clé `macadamsg`), à la main. **Les autres** : `mcdonard` (`havre`) et `ita34-rapide` (`capucines`, parcelle `italiens_034`) ont une façade refaite par numéro, absente du relevé des devantures simples, et `havre` n'a plus que 2 512 octets de marge ; `macadams` (`rivoli`) est sous les arcades, bâti par `galerie_rivoli.py`, sans devanture simple.
 
-**Défauts** : un montant de la vitrine coupe un titre de menu selon l'angle ; deux menus seulement à 9 m ; les lampes passent devant le burger peint ; la photo de loin est floue.
+**Posé à la main : `macadamsg` (T1396).** Au-delà de 14 m la pose automatique refuse, et son essai (`t995`) demande 330 triangles par mètre : 6 171 pour 18,7 m, plus que la borne. Une recette dans `tools/lieux/<lieu>/pres.py` : dehors aux cotes du relevé (`devantures.json`), dedans par `disposer_large`. Ce qu'il a fallu :
+- **`"perce": true`** sur la ligne de la boutique : le mur de l'immeuble et celui d'un voisin passaient dans la salle ; ils sont ouverts comme pour une `auto` (il faut son relevé).
+- **Façade au soleil rasant** : le gain d'ombre de l'atelier donnait une pierre orange. Le gain du dehors est réglé sur la devanture simple, à la même pose ; la salle, ses pièces et le bandeau tournent le dos au soleil, comme la carte d'enseigne de la simple. **`"clair": [r, v, b]`** : ce que le soleil ajoute aux faces du dehors, pour que la porte photographiée ait leur teinte.
+- **`"garde": true`** : le relief du dehors garde ses teintes d'origine, au lieu de prendre celles de la HD. Il le faut quand un lieu voisin dessine aussi cette devanture (`etoile`, sa copie de loin) : sinon 11 triangles communs changent de teinte d'un seul côté (T1341, `t1270`). C'est alors à la HD de suivre la simple.
+- **Enseigne écrite deux fois** : la photo prenait les deux noms d'un bloc dans la carte d'un seul (quatre noms serrés). `une_seule` (`simple_pres.py`) n'en photographie qu'une ; toutes la montrent.
+- **Joues de baie au-delà de 17,7 m** : le bout de la salle passait derrière l'œil et rayait la photo de noir et blanc ; ces faces sont écartées.
+- **Reflet de la glace** : `E.voiles(ciel=, fenetre=)` plus sourds, sinon la retombée de bois sort grise et les fenêtres d'en face font des taches carrées.
+- **Les photos des voisines** : la sienne prenait leurs octets (11,2 texels/m tombés à 10,1). `serre` les rend, sans perte.
+
+**Défauts** : un montant de la vitrine coupe un titre de menu selon l'angle ; deux menus seulement à 9 m ; les lampes passent devant le burger peint ; la photo de loin est floue. À `macadamsg` : le montant de la porte coupe « COMMANDEZ ICI » vu de face ; la porte de la photo est un peu plus bleue que la vraie.
 
 #### « Quik » (T1391)
 
