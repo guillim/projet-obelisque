@@ -67,11 +67,12 @@ const D = AIR.chaud.map((v, i) => v / AIR.froid[i] - 1);
 /** Fonctions GLSL du voile, déclarées avec les uniformes du brouillard : `airVoile()` et `airCouleur()`, que reprennent les
  *  matériaux qui écrivent leur propre brouillard (`lointain.ts`, `decor/arbres-loin.ts`). De jour : une multiplication et une division pour le voile,
  *  une pour le lobe, une multiplication-addition de trois composantes ; ni exponentielle, ni lecture de texture. Le facteur de
- *  hauteur de `airLobe()` (T1294) ne lit que la position de la caméra, la même pour tous les pixels d'une image. */
+ *  hauteur (T1294) est le même pour toute l'image : calculé au sommet (`AIR_HAUTEUR`), il arrive au pixel dans `vAir.w`, place libre du même varying. */
+const AIR_HAUTEUR = `1.0 - ${f(1 - AIR_HAUT.garde)} * smoothstep( ${f(AIR_HAUT.bas)}, ${f(AIR_HAUT.haut)}, cameraPosition.y ) * ( 1.0 - smoothstep( ${f(AIR_HAUT.rayon[0])}, ${f(AIR_HAUT.rayon[1])}, distance( cameraPosition.xz, vec2( ${f(AIR_HAUT.x)}, ${f(AIR_HAUT.z)} ) ) ) )`;
 export const AIR_PARS = `
 	float airLobe() {
 		float a = max( vAir.x, 0.0 );
-		return a * a / ( dot( vAir.xy, vAir.xy ) + 1e-4 ) * ( 1.0 - ${f(1 - AIR_HAUT.garde)} * smoothstep( ${f(AIR_HAUT.bas)}, ${f(AIR_HAUT.haut)}, cameraPosition.y ) * ( 1.0 - smoothstep( ${f(AIR_HAUT.rayon[0])}, ${f(AIR_HAUT.rayon[1])}, distance( cameraPosition.xz, vec2( ${f(AIR_HAUT.x)}, ${f(AIR_HAUT.z)} ) ) ) ) );
+		return a * a / ( dot( vAir.xy, vAir.xy ) + 1e-4 ) * vAir.w;
 	}
 	float airVoile() {
 		if ( fogNear < 0.0 ) { float x = max( vFogDepth + fogNear, 0.0 ); x *= x; return x / ( x + fogFar * ( 1.0 - ${f(AIR.soleil)} * airLobe() ) ); }
@@ -94,9 +95,9 @@ const AVANT = {
 export function poserAir(blocs: Record<string, string> = THREE.ShaderChunk as unknown as Record<string, string>): void {
   const [sx, sz] = AIR_SOLEIL;
   const APRES = {
-    fog_pars_vertex: 'varying float vFogDepth;\n\tvarying vec3 vAir;',
-    fog_vertex: `vFogDepth = - mvPosition.z;\n\tvAir.xy = vec2( dot( mvPosition.xyz, mat3( viewMatrix ) * vec3( ${f(sx)}, 0.0, ${f(sz)} ) ), dot( mvPosition.xyz, mat3( viewMatrix ) * vec3( ${f(-sz)}, 0.0, ${f(sx)} ) ) );\n\tvAir.z = 1.0;`,
-    fog_pars_fragment: `\t\tuniform float fogFar;\n\t\tvarying vec3 vAir;${AIR_PARS}\n\t#endif`,
+    fog_pars_vertex: 'varying float vFogDepth;\n\tvarying vec4 vAir;',
+    fog_vertex: `vFogDepth = - mvPosition.z;\n\tvAir.xy = vec2( dot( mvPosition.xyz, mat3( viewMatrix ) * vec3( ${f(sx)}, 0.0, ${f(sz)} ) ), dot( mvPosition.xyz, mat3( viewMatrix ) * vec3( ${f(-sz)}, 0.0, ${f(sx)} ) ) );\n\tvAir.z = 1.0;\n\tvAir.w = ${AIR_HAUTEUR};`,
+    fog_pars_fragment: `\t\tuniform float fogFar;\n\t\tvarying vec4 vAir;${AIR_PARS}\n\t#endif`,
     fog_fragment: '\t\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n\t#else\n\t\tgl_FragColor.rgb = mix( gl_FragColor.rgb, airCouleur(), airVoile() );\n\t#endif',
   } as const;
   for (const k of Object.keys(AVANT) as (keyof typeof AVANT)[]) {

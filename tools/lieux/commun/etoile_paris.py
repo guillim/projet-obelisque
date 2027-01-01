@@ -26,14 +26,14 @@ OEIL = 51.0                                                # hauteur de l'œil p
 PIERRES = ((220, 211, 190), (229, 220, 202), (211, 203, 184))
 ARDOISE, ARDOISE_B, ZINC, ZINC_B, ZINC_C = (98, 106, 118), (108, 114, 124), (164, 172, 181), (180, 185, 190), (150, 159, 170)
 SOUCHE, POTS, VITRE, LUCARNE = (196, 180, 156), (186, 112, 74), (66, 74, 86), (214, 206, 190)
-RUES, PAVE, TROTTOIR, PELOUSE = (104, 106, 92), (101, 109, 87), (166, 160, 148), (92, 108, 66)
+RUES, PAVE, TROTTOIR, PELOUSE = (104, 106, 92), (151, 146, 139), (166, 160, 148), (92, 108, 66)
 VERTS = ((98, 122, 22), (124, 148, 34), (72, 92, 16))      # le flanc, le dessus et le pied d'un houppier : le vert jaune des platanes de la place, vu dans la même lumière
 
 
 def devant_anneau(a, recul=0.0):
     """Distance de l'Arc, à `a` rad de l'ouest, où un décor reste devant l'anneau peint d'où que l'on regarde sur la terrasse et en tombant (T1294 :
     posés derrière lui, les rideaux laissaient ses immeubles pâles flotter devant le Bois)."""
-    return 0.996 * (math.sqrt(ANNEAU[1] ** 2 - (ANNEAU[0] * math.sin(a)) ** 2) - ANNEAU[0] * math.cos(a)) - 10 - 20 * abs(math.sin(a)) - recul
+    return 0.996 * (math.sqrt(ANNEAU[1] ** 2 - (ANNEAU[0] * math.sin(a)) ** 2) - ANNEAU[0] * math.cos(a)) - 16 - 20 * abs(math.sin(a)) - recul
 
 
 VILLE = 22.0                                               # la ville s'arrête tant de mètres avant la limite de `devant_anneau`, les rideaux de l'ouest tiennent entre les deux
@@ -68,7 +68,7 @@ def ilot(m):
         m.plan([(x0, 0, -13), (x1, 0, -13), (x1, 0, dz), (x0, 0, dz)], PIERRES[int(x0) % 3], (0, -1, 0)); m.plan([(x0, 0, dz), (x1, 0, dz), (x1, 1.6, dz + 2.8), (x0, 1.6, dz + 2.8)], a, (0, -1, 0.5))
         if x0 != 9: m.plan([(x0 + 1, -0.06, dz - 3.0), (x1 - 1, -0.06, dz - 3.0), (x1 - 1, -0.06, dz - 1.4), (x0 + 1, -0.06, dz - 1.4)], VITRE, (0, -1, 0), 1.5)
         m.plan([(x0, 1.6, dz + 2.8), (x1, 1.6, dz + 2.8), (x1, 26, dz + 5.0), (x0, 26, dz + 5.0)], z, (0, 0, 1))
-        for x, y, l, h in ((x1 - 1.6, 5, 1.6, 6.0), (x0 + 2.5, 14, 3.4, 6.6)): m.plan([(x, y, dz + 3), (x + l, y, dz + 3), (x + l, y, dz + h), (x, y, dz + h)], PIERRES[(int(x0) + y) % 3], (0, -1, 0), 0.96)      # ses murs de cheminées, clairs sur le zinc
+        x, y, l, h = (x0 + 2.5, 10, 3.6, 6.5) if x0 == -6 else (x1 - 3.2, 6, 3.2, 6.3); m.plan([(x, y, dz + 3), (x + l, y, dz + 3), (x + l, y, dz + h), (x, y, dz + h)], PIERRES[(int(x0) + y) % 3], (0, -1, 0), 0.96)      # son mur de cheminées, clair sur le zinc
 
 
 def front(m):
@@ -83,11 +83,11 @@ RANG = 30.0                                                 # longueur d'un rang
 def rang(m):
     """Trente mètres d'un rang d'arbres d'avenue : trois houppiers séparés, chacun de taille, de hauteur et de ton différents, en facettes claires au sommet et
     sombres au pied comme les platanes proches. x le long de l'avenue."""
-    for i, (x, r, h, n0, ton) in enumerate(((-10.2, 5.1, 11.4, 0.3, 1.0), (0.2, 4.5, 12.9, 1.0, 0.86), (10.0, 5.4, 10.6, 0.0, 1.12))):
-        P = [[(x + r * k * (1 + 0.16 * math.sin(i * 2.1 + q * 2.4 + e)) * math.cos(t), r * k * (1 + 0.16 * math.sin(i * 1.7 + q * 3.1 + e)) * math.sin(t), z + 0.9 * math.sin(i + q * 2.7 + e)) for q in range(5) for t in (n0 + e * 0.63 + q * 2 * math.pi / 5,)]
+    for i, (x, r, h, n0, ton) in enumerate(((-10.2, 5.7, 11.4, 0.5, 1.0), (0.2, 5.1, 12.9, 1.2, 0.86), (10.0, 6.0, 10.6, 0.1, 1.12))):
+        P = [[(x + r * k * (1 + 0.16 * math.sin(i * 2.1 + q * 2.4 + e)) * math.cos(t), r * k * (1 + 0.16 * math.sin(i * 1.7 + q * 3.1 + e)) * math.sin(t), z + 0.9 * math.sin(i + q * 2.7 + e)) for q in range(4) for t in (n0 + e * 0.7 + q * math.pi / 2,)]
              for e, (k, z) in enumerate(((1.0, 3.9), (0.72, h - 2.1)))]; c = (x + 0.5 * math.sin(i * 3.0), 0.4, h)
-        for q in range(5):
-            b = (q + 1) % 5; g = ton * (1 + 0.07 * ((q * 3 + i) % 4 - 1.5)); v = (math.cos(n0 + (q + 0.5) * 1.2566), math.sin(n0 + (q + 0.5) * 1.2566), 0.4)
+        for q in range(4):
+            b = (q + 1) % 4; g = ton * (1 + 0.07 * ((q * 3 + i) % 4 - 1.5)); v = (math.cos(n0 + (q + 0.7) * math.pi / 2), math.sin(n0 + (q + 0.7) * math.pi / 2), 0.4)
             m.plan((P[0][q], P[0][b], P[1][q]), VERTS[2], v, g); m.plan((P[0][b], P[1][b], P[1][q]), VERTS[0], v, g); m.plan((P[1][q], P[1][b], c), VERTS[1], (v[0] * 0.3, v[1] * 0.3, 1), g)
 
 
@@ -209,8 +209,9 @@ def avenues(e, A, lots):
         for (x, y), _ in q['bords']: o = (234.7 - y, x + 0.5); P.append((o[0] * u[0] + o[1] * u[1], o[0] * g[0] + o[1] * g[1]))      # (le long, en travers) des deux bouts de front
         d0, d1 = max(p[1] for p in P), min(p[1] for p in P); fin = q['fin']; bout = min(FIN, VOUTE[0] * u[0] + math.sqrt(VOUTE[1] ** 2 - (VOUTE[0] * u[1]) ** 2) - 12, *([devant_anneau(math.atan2(u[1], -u[0]), VILLE)] if u[0] < -math.cos(DEMI) else [])); W = lambda l, d, z=0.0: (u[0] * l + g[0] * d, u[1] * l + g[1] * d, z); wt = max(4.0, q['large'] * 0.17); f = [d1, d1 + wt, d0 - wt, d0]
         bandes = [(d1, d1 + 10, TROTTOIR), (d1 + 10, d1 + 40, PELOUSE), (d1 + 40, d0 - 40, PAVE), (d0 - 40, d0 - 10, PELOUSE), (d0 - 10, d0, TROTTOIR)] if q['jardins'] else [(f[0], f[1], TROTTOIR), (f[1], f[2], PAVE), (f[2], f[3], TROTTOIR)]
-        monte = 0.35 if u[0] < -0.3 else -0.07             # à l'ouest, au-dessus du raccord peint de l'horizon, posé à -5 cm dès 465 m : il barrait l'avenue d'un trait pâle
-        for a, b, c in bandes: A.plan([W(fin + 20, a, -0.07), W(fin + 20, b, -0.07), W(FIN + 30, b, monte), W(FIN + 30, a, monte)], c, (0, 0, 1))
+        l0 = min(fin + 20, 395.0) if u[0] < -0.3 else fin + 20
+        z0, z1 = ((-0.07 + 0.39 * max(0.0, (l - 300.0) / 400.0) if u[0] < -0.3 else -0.07) for l in (l0, FIN + 30))      # à l'ouest, 7 cm au-dessus de la nappe, qui monte elle-même par-dessus le raccord peint de l'horizon (-5 cm dès 465 m) : l'un puis l'autre barraient l'avenue d'un trait pâle
+        for a, b, c in bandes: A.plan([W(l0, a, z0), W(l0, b, z0), W(FIN + 30, b, z1), W(FIN + 30, a, z1)], c, (0, 0, 1))
         if not q['jardins'] and abs(q['cap']) < 175:      # l'avenue tourne : deux façades en travers ferment la perspective
             for d in (-18.2, 18.2): lots.setdefault(('i-fronts', s), []).extend(pose(W(bout + 6, (d0 + d1) / 2 + d)[:2], 20.0, math.atan2(u[0], -u[1]), 1.0))
         for d, sg in ((d0, 1), (d1, -1)):
@@ -267,13 +268,13 @@ def ouest(A):
     Devant l'anneau peint de la page, des rideaux, du plus proche au plus loin : Bois de Boulogne au sud, toits de Neuilly au nord, faubourgs, collines bleutées. Chacun
     commence au ras du précédent : deux surfaces ne se recouvrent nulle part (T1294 : empilés jusqu'à 400 m sous terre, ils coûtaient 10 % de l'image)."""
     T = ((92, 104, 122), (76, 88, 108), (108, 118, 134), (62, 74, 96)); D = devant_anneau(0.0, 6.0)
-    def bloc(e, n, w, p, z0, z1, c): Loin(A, math.hypot(e, n), D).bloc(e, n, w, p, z0, z1, brume(c, 0.74))
+    def bloc(e, n, w, p, z0, z1, c): Loin(A, math.hypot(e, n), D).bloc(e, n, w, p, z0, z1, brume(c, 0.86))
     for i, (n, e, w, p, h) in enumerate(((-610, 4350, 46, 40, 118), (-520, 4100, 40, 40, 165), (-430, 4500, 60, 36, 142), (-335, 4000, 44, 44, 187), (-250, 4400, 62, 40, 156), (-165, 4200, 38, 38, 128), (165, 4150, 48, 36, 178), (240, 4450, 44, 44, 231),
                                           (320, 4050, 66, 34, 151), (405, 4350, 42, 42, 194), (490, 4150, 56, 40, 136), (590, 4500, 46, 46, 168), (690, 4200, 60, 36, 104), (-700, 4550, 54, 40, 96))): bloc(-e, n, w, p, -20, h, T[i % 4])
     c = (232, 232, 228)
     for n in (-45.5, 45.5): bloc(-4710, n, 19, 40, -10, 112, c)
     bloc(-4708, 0, 112, 40, 92, 112, c)
-    N = 46; da = 2 * DEMI / N; bas = [-0.15] * (N + 1)      # `bas` : pente (hauteur sur distance) où commence le rideau suivant
+    N = 36; da = 2 * DEMI / N; bas = [-0.15] * (N + 1)      # `bas` : pente (hauteur sur distance) où commence le rideau suivant
     def rideau(recul, lo, haut, ton, bosse=0.0):
         """Un rideau vu à sa vraie hauteur pour la distance `lo` ; ses deux bouts plongent, et l'anneau reprend."""
         pt = lambda a, t: (-devant_anneau(a, recul) * math.cos(a), -devant_anneau(a, recul) * math.sin(a), OEIL + t * devant_anneau(a, recul)); A_ = [-DEMI + da * k for k in range(N + 1)]
@@ -284,8 +285,8 @@ def ouest(A):
     sud = lambda a, r=0: a > (-0.1, -0.24, -0.38)[r] and not (a < 0.1 and int(a * 90) % 4 == 0)      # a : vers le sud ; plus loin le Bois passe derrière Neuilly, leur limite est mêlée
     for r, (recul, lo, z, part) in enumerate(((14.0, 2000.0, -18.0, 0.12), (11.0, 2900.0, -14.0, 0.3), (8.5, 3900.0, -9.0, 0.46))):
         rideau(recul, lo, lambda a: z if sud(a, r) else z + 5 * math.sin(a * 71 + r) + 4 * math.sin(a * 163), lambda a, k: brume(tuple(v * (0.94 + 0.04 * (k * 5 % 4)) for v in (74, 100, 50)) if sud(a + da / 2, r) else ((150, 152, 156), (140, 146, 154), (146, 150, 158), (154, 155, 157))[(k * 5 + r) % 4], part), 7.0)
-    rideau(3.0, 4700.0, lambda a: -2 + 9 * math.sin(a * 90) * math.sin(a * 37), lambda a, k: brume(((170, 168, 160), (150, 156, 160), (178, 172, 162), (136, 150, 142))[k * 7 % 4], 0.62))
-    rideau(0.0, 6500.0, lambda a: 20 + 16 * math.sin(a * 21) + 11 * math.sin(a * 47 + 1) + 82 * math.exp(-((a - 0.23) / 0.07) ** 2), lambda a, k: brume((112, 134, 130), 0.78))
+    rideau(3.0, 4700.0, lambda a: -2 + 9 * math.sin(a * 90) * math.sin(a * 37), lambda a, k: brume(((170, 168, 160), (150, 156, 160), (178, 172, 162), (136, 150, 142))[k * 7 % 4], 0.7))
+    rideau(0.0, 6500.0, lambda a: 20 + 16 * math.sin(a * 21) + 11 * math.sin(a * 47 + 1) + 82 * math.exp(-((a - 0.23) / 0.07) ** 2), lambda a, k: brume((112, 134, 130), 0.88))
     bouchon(Loin(A, 1.0, 1.0), -devant_anneau(0.0, 17.0), 52.0, -0.05, brume((90, 112, 66), 0.15), (158, 154, 144))
 
 

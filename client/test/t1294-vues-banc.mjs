@@ -29,7 +29,7 @@ const srv = http.createServer((q, r) => {
 await new Promise(ok => srv.listen(0, '127.0.0.1', ok)); fs.mkdirSync(sortie, { recursive: true });
 const b = await lancer({ logiciel: true }), erreurs = [], autres = new Set(); let code = 0;
 try {
-  const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
+  const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage(); p.setDefaultTimeout(180_000);
   p.on('pageerror', e => erreurs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !m.text().includes('404')) erreurs.push(m.text().slice(0, 200)); });
   // un fichier absent du dossier servi (réglages du relais, `/api`) n'est pas une faute du lieu ; un paquet ou une texture, si
   p.on('response', r => { if (r.status() === 404 && /\/(zones|tex)\//.test(r.url())) erreurs.push(r.url()); else if (r.status() === 404) autres.add(new URL(r.url()).pathname); });

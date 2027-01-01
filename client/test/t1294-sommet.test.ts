@@ -3,10 +3,13 @@
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ARC, BLOC, ESCALIER, OBSTACLES, SAC, surTerrasse, TERRASSE, tenirTerrasse } from '@shared/arc';
-import { AIR, AIR_HAUT, AIR_PARS, airHaut } from '../src/decor/air';
+import { AIR, AIR_HAUT, AIR_PARS, airHaut, poserAir } from '../src/decor/air';
+import { decalagePanorama } from '../src/lointain';
+import { WORLD as PLACE } from '@shared/world';
 import { etatHaut, reglerHaut } from '../src/zones/hauteur';
 import { paquetArc, placeArc } from './arc-place';
 
+const nu = { ...(THREE.ShaderChunk as unknown as Record<string, string>) };
 type V = [number, number, number];
 let q: Awaited<ReturnType<typeof paquetArc>>; beforeAll(async () => { q = await paquetArc(); });
 const sommet = (): V[] => q.mailles.filter(m => m.nom === 'etoile-sommet').flatMap(m => { const p = (m.att.position as { a: ArrayLike<number> }).a; return Array.from({ length: p.length / 3 }, (_, i): V => [p[i * 3] - ARC.x, -p[i * 3 + 2] - ARC.y, p[i * 3 + 1] - TERRASSE.z]); });
@@ -25,9 +28,9 @@ describe('le voile doré, vu d’en haut', () => {
     for (let z = 55; z > 0; z -= 0.1) { const d = ici(z - 0.1) - ici(z); expect(d).toBeGreaterThanOrEqual(-1e-12); expect(d).toBeLessThan(0.01); }
     for (let d = 290; d < 410; d += 0.1) expect(Math.abs(ici(51, d + 0.1) - ici(51, d))).toBeLessThan(0.002);
   });
-  it('le shader lit le même facteur, une fois pour la densité et une fois pour la couleur', () => {
-    const f = (v: number) => v.toFixed(4), H = AIR_HAUT;
-    expect(AIR_PARS).toContain(`( 1.0 - ${f(1 - H.garde)} * smoothstep( ${f(H.bas)}, ${f(H.haut)}, cameraPosition.y ) * ( 1.0 - smoothstep( ${f(H.rayon[0])}, ${f(H.rayon[1])}, distance( cameraPosition.xz, vec2( ${f(H.x)}, ${f(H.z)} ) ) ) ) )`);
+  it('le shader lit le même facteur, calculé au sommet et jamais au pixel, une fois pour la densité et une fois pour la couleur', () => {
+    const f = (v: number) => v.toFixed(4), H = AIR_HAUT, B = Object.fromEntries(['fog_pars_vertex', 'fog_vertex', 'fog_pars_fragment', 'fog_fragment'].map(k => [k, nu[k]])); poserAir(B);
+    expect(B.fog_vertex).toContain(`vAir.w = 1.0 - ${f(1 - H.garde)} * smoothstep( ${f(H.bas)}, ${f(H.haut)}, cameraPosition.y ) * ( 1.0 - smoothstep( ${f(H.rayon[0])}, ${f(H.rayon[1])}, distance( cameraPosition.xz, vec2( ${f(H.x)}, ${f(H.z)} ) ) ) );`); expect(AIR_PARS).not.toContain('cameraPosition'); expect(B.fog_pars_vertex + B.fog_pars_fragment).toMatch(/varying vec4 vAir[^]+varying vec4 vAir/);
     expect(AIR_PARS).toContain(`fogFar * ( 1.0 - ${f(AIR.soleil)} * airLobe() )`); expect(AIR_PARS.split('airLobe()')).toHaveLength(4); expect(AIR_PARS).not.toMatch(/uniform|texture/);
   });
 });
@@ -56,6 +59,26 @@ describe('la terrasse', () => {
     const P = [...vu].map(c => c.split(',').map(v => +v * N)), pres = (x: number, y: number) => Math.min(...P.map(p => Math.hypot(ARC.x + p[0] - x, ARC.y + p[1] - y)));
     expect(pres(SAC.x, SAC.y)).toBeLessThan(SAC.portee - 1); expect(pres(ESCALIER.px, ESCALIER.py)).toBeLessThan(0.3); for (const [nx, ny, d] of COTES) expect(pres(ARC.x + nx * (d - 1), ARC.y + ny * (d - 1))).toBeLessThan(0.3);
     expect(OBSTACLES).toHaveLength(3); expect(pres(ARC.x, ARC.y)).toBeGreaterThan(BLOC.hw);
+  });
+});
+
+describe('les lointains de l’ouest', () => {
+  const H = () => q.mailles.filter(m => m.nom.startsWith('etoile-horizon-ouest')), P = (m: { att: Record<string, { a: ArrayLike<number> }> }) => m.att.position.a;
+  it('devant l’anneau peint de la page, d’où qu’on regarde sur la terrasse : sinon ses immeubles pâles flottent devant le Bois', () => {
+    expect(H()).toHaveLength(1);
+    for (const ex of [-22, 0, 13]) { const [dx, dz] = decalagePanorama(ARC.x + ex, -ARC.y, PLACE.halfW, PLACE.halfH); let loin = 0;
+      for (const m of H()) { const p = P(m as never); for (let i = 0; i < p.length; i += 3) loin = Math.max(loin, Math.hypot(p[i] - dx, p[i + 2] - dz)); }
+      // l'anneau : 36 panneaux plats à 640 m, dont le milieu passe à 637,5 m
+      expect(loin, `caméra à ${ex} m de l’axe`).toBeLessThan(640 * Math.cos(Math.PI / 36)); expect(loin).toBeGreaterThan(560); }
+  });
+  it('les rideaux ne se recouvrent pas : chaque point de l’image n’est peint qu’une fois (empilés, ils coûtaient 10 % de l’image)', () => {
+    const g = new THREE.BufferGeometry(), m = H()[0]; g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(P(m as never)), 3)); g.setIndex([...m.idx]);
+    const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), r = new THREE.Raycaster(new THREE.Vector3(ARC.x, 51.8, -ARC.y)); let touches = 0, rayons = 0;
+    for (let a = -0.95; a <= 0.95; a += 0.0131) for (let t = -0.14; t < 0.01; t += 0.0053) { r.ray.direction.set(-Math.cos(a), t, Math.sin(a)).normalize(); const n = r.intersectObject(o).length; if (n) { rayons++; touches += n; } }
+    expect(rayons).toBeGreaterThan(2500); expect(touches / rayons).toBeLessThan(1.15);
+  });
+  it('dessinés après la ville, et la terrasse avant elle : ce qui est caché ne se calcule pas', () => {
+    const ordre = (n: string) => q.mailles.filter(m => m.nom.startsWith(n)).map(m => m.ordre); expect(ordre('etoile-horizon')).toEqual([1, 1]); expect(new Set(ordre('etoile-sommet'))).toEqual(new Set([-1]));
   });
 });
 
