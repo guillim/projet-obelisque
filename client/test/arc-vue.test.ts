@@ -295,4 +295,11 @@ describe('T1293 : posé, il reste là, range sa voile et repart', () => {
     expect(lireRecordArc(h.garde.get(CLE_RECORD_ARC) ?? null).hauteur).toBeCloseTo(arc.note.hauteur, 1);
     corps().down = 2; pas(2); corps().down = 0; rendu(); expect([moi().x, moi().y]).toEqual(ici);
   });
+  it.each(['pose', 'range'])('la carte ouverte pendant %s : la fiche attend qu’on la ferme, puis reste ses 6 s', etape => {
+    sauter(0, 20); jusqua(() => arc.etape === etape);
+    const carte = (globalThis as any).document.createElement(); carte.classList.add('on'); h.pages.set('carte', carte);
+    jusqua(() => arc.etape === 'non'); pas(600); expect(vu('arc-note'), 'sous la carte').toBe(false);
+    carte.classList.remove('on'); pas(); expect(vu('arc-note'), 'carte fermée').toBe(true);
+    pas(350); expect(vu('arc-note'), 'à 5,8 s').toBe(true); pas(20); expect(vu('arc-note'), 'à 6,2 s').toBe(false); h.pages.delete('carte');
+  });
 });
