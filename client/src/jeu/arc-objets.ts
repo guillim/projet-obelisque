@@ -104,6 +104,8 @@ function gabaritEclats(): Gabarit { const g = new Gabarit(); for (let e = 0; e <
 /** Sommets et triangles d'une marque, de même compte pour toutes les sortes : `montrer` choisit une tranche sans rien réécrire. */
 const FISSURE = [[-0.21, 0.07, -0.06, -0.02], [-0.06, -0.02, 0.05, 0.03], [0.05, 0.03, 0.2, -0.06], [-0.05, -0.02, 0.01, -0.15]];
 const TOUR = 9, MV = 1 + 2 * TOUR + 16, MT = 3 * TOUR + 16;
+/** T1383 : la pierre sous les marques. `pente` : sens du dehors de chaque prise (monde, x, y, hauteur) ; `avance` : ce que la pierre avance à (a, b) de son milieu. */
+export interface Relief { pente: ArrayLike<number>; avance: (i: number, a: number, b: number) => number }
 /** Une marque dans le repère de la prise : a vers la droite de qui regarde le mur, b vers le haut, c hors du mur. */
 function marque(sorte: number, g: number, ecrit: (a: number, b: number, c: number, t: number[], k: number) => void, tri: (a: number, b: number, c: number) => void): void {
   const h = (n: number): number => { const v = Math.sin((g + 1) * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
@@ -135,7 +137,7 @@ export function poussiereArc(fx: { puff(x: number, y: number, now: number, z?: n
 
 export interface ObjetsArc {
   /** Marques des prises, une fois (au chargement) : `xyz` monde (x, y, hauteur), `normale` : cap (rad) sortant du mur, `sorte` : PRISE_*. */
-  prises(n: number, xyz: ArrayLike<number>, normale: ArrayLike<number>, sorte: ArrayLike<number>): void;
+  prises(n: number, xyz: ArrayLike<number>, normale: ArrayLike<number>, sorte: ArrayLike<number>, relief?: Relief): void;
   /** Ne dessine que les prises de `debut` à `debut + n − 1` (la face où l'on est) ; n = 0 : aucune. */
   montrer(debut: number, n: number): void;
   /** Une prise friable qui a cédé disparaît (vrai) ou revient (faux). */
@@ -272,7 +274,8 @@ export function creerObjetsArc(scene: THREE.Scene, people: Pick<People, 'os'>): 
   };
 
   // ---------------------------------------------------------------- prises et halo
-  let pg = new THREE.BufferGeometry(), np = 0, xyz0 = new Float32Array(0), nrm = new Float32Array(0), pos0 = new Float32Array(0), vise = -1;
+  const pente0 = (a: Float32Array): Float32Array => { const o = new Float32Array(a.length * 3); a.forEach((t, i) => { o[i * 3] = Math.cos(t); o[i * 3 + 1] = Math.sin(t); }); return o; };
+  let pente: Float32Array = new Float32Array(0), pg = new THREE.BufferGeometry(), np = 0, xyz0 = new Float32Array(0), nrm = new Float32Array(0), pos0 = new Float32Array(0), vise = -1;
   // T1284 : les marques se lisent aussi sur la face à l'ombre (jouée, la craie y devenait grise sur gris) : un peu de lumière propre, même programme
   const pmat = aoSol(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x4a4842 }), undefined, SANS_BRUIT); pmat.name = 't1284-prises';
   const pmesh = seul(pg, pmat); pmesh.name = 't1282-prises'; pmesh.visible = false; pmesh.matrixAutoUpdate = false; pmesh.frustumCulled = false; scene.add(pmesh);
@@ -286,12 +289,12 @@ export function creerObjetsArc(scene: THREE.Scene, people: Pick<People, 'os'>): 
   const tranches = [{ start: 0, count: 0 }, { start: 0, count: 0 }]; for (let q = 0; q < 2; q++) { A[q].updateRanges = [tranches[q]]; A[q].clearUpdateRanges = () => {}; }
   let sale = false;
   return {
-    prises(n, xyz, normale, sorte) {
-      pg.dispose(); np = n; xyz0 = Float32Array.from(xyz); nrm = Float32Array.from(normale); const P3 = new Float32Array(n * MV * 3), C3 = new Float32Array(n * MV * 3), N3 = new Float32Array(n * MV * 3), ix = new Uint32Array(n * MT * 3);
+    prises(n, xyz, normale, sorte, relief) {
+      pg.dispose(); np = n; xyz0 = Float32Array.from(xyz); nrm = Float32Array.from(normale); pente = relief ? Float32Array.from(relief.pente) : pente0(nrm); const P3 = new Float32Array(n * MV * 3), C3 = new Float32Array(n * MV * 3), N3 = new Float32Array(n * MV * 3), ix = new Uint32Array(n * MT * 3);
       for (let i = 0; i < n; i++) {
         const nx = Math.cos(nrm[i]), ny = Math.sin(nrm[i]); let o = i * MV * 3, q = i * MT * 3;
         // à droite de qui regarde le mur : la normale tournée d'un quart de tour dans le sens direct
-        marque(sorte[i], i, (a, b, c, t, k) => { P3[o] = xyz0[i * 3] - ny * a + nx * (c + 0.004); P3[o + 1] = xyz0[i * 3 + 2] + b; P3[o + 2] = -(xyz0[i * 3 + 1] + nx * a + ny * (c + 0.004)); C3[o] = t[0] * k; C3[o + 1] = t[1] * k; C3[o + 2] = t[2] * k; N3[o] = nx; N3[o + 2] = -ny; o += 3; }, (a, b, c) => { ix[q++] = i * MV + a; ix[q++] = i * MV + b; ix[q++] = i * MV + c; });
+        marque(sorte[i], i, (a, b, c, t, k) => { const e = c + 0.004 + (relief ? relief.avance(i, a, b) : 0); P3[o] = xyz0[i * 3] - ny * a + nx * e; P3[o + 1] = xyz0[i * 3 + 2] + b; P3[o + 2] = -(xyz0[i * 3 + 1] + nx * a + ny * e); C3[o] = t[0] * k; C3[o + 1] = t[1] * k; C3[o + 2] = t[2] * k; N3[o] = nx; N3[o + 2] = -ny; o += 3; }, (a, b, c) => { ix[q++] = i * MV + a; ix[q++] = i * MV + b; ix[q++] = i * MV + c; });
       }
       pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(P3, 3)); pg.setAttribute('normal', new THREE.BufferAttribute(N3, 3)); pg.setAttribute('color', new THREE.BufferAttribute(C3, 3)); pg.setIndex(new THREE.BufferAttribute(ix, 1)); pos0 = P3.slice(); pmesh.geometry = pg; pmesh.visible = false;
     },
@@ -302,8 +305,10 @@ export function creerObjetsArc(scene: THREE.Scene, people: Pick<People, 'os'>): 
     },
     viser(i, t) {
       halo.visible = i >= 0 && i < np; if (!halo.visible) { vise = -1; return; }
-      hmat.opacity = 0.72 + 0.2 * Math.sin(t * 5); if (i === vise) return; vise = i; const a = nrm[i], c = Math.cos(a), s = Math.sin(a);
-      halo.matrix.makeRotationY(a + Math.PI / 2).setPosition(xyz0[i * 3] + c * 0.045, xyz0[i * 3 + 2] - 0.02, -xyz0[i * 3 + 1] - s * 0.045); halo.matrixWorldNeedsUpdate = true;
+      hmat.opacity = 0.72 + 0.2 * Math.sin(t * 5); if (i === vise) return; vise = i;
+      // à plat sur la pierre, T1383 : tourné comme elle
+      w.set(pente[i * 3], pente[i * 3 + 2], -pente[i * 3 + 1]); dr.set(w.z, 0, -w.x).normalize(); av.copy(w).cross(dr);
+      halo.matrix.makeBasis(dr, av, w).setPosition(xyz0[i * 3] + w.x * 0.045, xyz0[i * 3 + 2] - 0.02 + w.y * 0.045, -xyz0[i * 3 + 1] + w.z * 0.045); halo.matrixWorldNeedsUpdate = true;
     },
     eclater(i, t) { if (i < 0 || i >= np) return; ec[0] = xyz0[i * 3] + Math.cos(nrm[i]) * 0.06; ec[1] = xyz0[i * 3 + 2]; ec[2] = -xyz0[i * 3 + 1] - Math.sin(nrm[i]) * 0.06; ecT = t; },
     equiper(p, i, a, porte, sol, t) {

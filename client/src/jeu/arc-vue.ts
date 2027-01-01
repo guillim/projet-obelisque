@@ -2,15 +2,16 @@
 // les caméras, les sons, et ma place écrite à chaque pas (sans les collisions du marcheur). Les étapes sont dans arc.ts, la règle dans
 // shared/arc.ts, les dessins dans arc-objets.ts et personnages/grimpeur.ts. Notice : docs/domaines/jeu/arc.md.
 import * as THREE from 'three';
-import { ARC, cibleSaut, CLE_RECORD_ARC, ESCALIER, EVT_GRIMPE, EVT_SAUT, FACES, H_MIN, lireRecordArc, MEDAILLES, mieuxArc, nouvelOu, OBSTACLES, REGLES_SAUT, SAC, voieSous, VOIES, type NoteSaut, type OuGrimpe, type Prise } from '@shared/arc';
+import { ARC, cibleSaut, CLE_RECORD_ARC, ESCALIER, EVT_GRIMPE, EVT_SAUT, FACES, H_MIN, lireRecordArc, MEDAILLES, mieuxArc, OBSTACLES, REGLES_SAUT, SAC, voieSous, VOIES, type NoteSaut, type OuGrimpe } from '@shared/arc';
 import { trouver } from './activites';
 import { hypot } from '@shared/maths';
 import { knockPed } from '@shared/peds';
 import { claqueVoile, coeurArc, elanArc, enfileSac, finSonArc, glisseArc, mainPierre, pierreFriable, sonArc, tasDeToile, touchArc } from '../audio-arc';
 import { look, readStick, touchesTenues } from '../input';
 import type { Pose } from '../people';
-import { ARC_BOULE, ARC_CHUTE, ARC_ELAN, ARC_GLISSE, ARC_MAIN, ARC_OUVRE, ARC_POIGNEE, ARC_POSE, ARC_RANGE, ARC_REPOS, ARC_RETABLIT, ARC_ROULE, ARC_SAC, ARC_SAUT, ARC_TIENT, ARC_VOILE, creerVueArc, vueDeLoin, type VueArc } from '../personnages/grimpeur';
+import { ARC_BOULE, ARC_CHUTE, ARC_ELAN, ARC_GLISSE, ARC_MAIN, ARC_OUVRE, ARC_POIGNEE, ARC_POSE, ARC_RANGE, ARC_REPOS, ARC_RETABLIT, ARC_ROULE, ARC_SAC, ARC_SAUT, ARC_TIENT, ARC_VOILE, creerVueArc, LOIN_MUR, vueDeLoin, type VueArc } from '../personnages/grimpeur';
 import { arc, arcTient, auBord, auRebord, brancherArc, descendreEscalier, DUREES, escaladerArc, etapeReseau, lieu, marcheur, pasArc, presDuSac, presEscalier, renoncer, reprendreSaut, sauterArc, sEquiper, sortir, type EntreeArc, type Etape } from './arc';
+import { avancePierre, epouser, nouvelEpouse, pierreDeLoin, priseDessinee, roche, type Epouse } from './arc-pierre';
 import { creerObjetsArc, PLACES, poussiereArc, PRISE_FRIABLE, PRISE_MAIN, PRISE_REBORD } from './arc-objets';
 import { batteEnMain, lacheBatte } from './batte';
 import { enSaut, footYaw, nowMs, setAbri, setFootYaw, setVerrou } from './etat';
@@ -107,12 +108,12 @@ function ecran(): void {
 // ------------------------------------------------------------------ les marques des prises, une fois au chargement
 const objets = creerObjetsArc(scene, people), debuts: number[] = [];
 {
-  const xyz: number[] = [], nor: number[] = [], sorte: number[] = [];
+  const xyz: number[] = [], nor: number[] = [], sorte: number[] = [], pente: number[] = [], lieux: [number, number][] = [], o = new Float64Array(6);
   for (const v of VOIES) {
     const f = FACES[v.face], n = Math.atan2(f.ny, f.nx); debuts.push(sorte.length);
-    for (const p of v.prises) { xyz.push(ARC.x + f.nx * (f.fond + p.d) + f.tx * p.s, ARC.y + f.ny * (f.fond + p.d) + f.ty * p.s, p.z); nor.push(n); sorte.push(p.genre === 'rebord' ? PRISE_REBORD : p.genre === 'friable' ? PRISE_FRIABLE : PRISE_MAIN); }
+    v.prises.forEach((p, i) => { priseDessinee(VOIES.indexOf(v), i, o); xyz.push(o[0], o[1], o[2]); pente.push(-o[3], -o[4], -o[5]); lieux.push([VOIES.indexOf(v), i]); nor.push(n); sorte.push(p.genre === 'rebord' ? PRISE_REBORD : p.genre === 'friable' ? PRISE_FRIABLE : PRISE_MAIN); });
   }
-  objets.prises(sorte.length, xyz, nor, sorte);
+  objets.prises(sorte.length, xyz, nor, sorte, { pente, avance: (i, a, b) => avancePierre(lieux[i][0], lieux[i][1], a, b) });
 }
 /** Voie dont les marques sont montrées (-1 : aucune) ; prises cédées à rendre au prochain replat. */
 let voieVue = -1; const cedees: number[] = [];
@@ -123,34 +124,37 @@ function marquer(v: number): void {
 function reparer(): void { for (let i = 0; i < cedees.length; i++) objets.cedee(cedees[i], false); cedees.length = 0; }
 
 // ------------------------------------------------------------------ ma place, au pas d'avant (A), à ce pas (C), à l'image (M)
-const A = nouvelOu(), C = nouvelOu(), M = nouvelOu();
+const A = nouvelEpouse(), C = nouvelEpouse(), M = nouvelEpouse();
 const copier = (s: OuGrimpe, o: OuGrimpe): void => { o.x = s.x; o.y = s.y; o.z = s.z; o.h = s.h; for (let i = 0; i < 3; i++) { o.mg[i] = s.mg[i]; o.md[i] = s.md[i]; o.pg[i] = s.pg[i]; o.pd[i] = s.pd[i]; } };
+const suivre = (s: Epouse, o: Epouse): void => { copier(s, o); o.ventre = s.ventre; o.buste = s.buste; o.paumes.set(s.paumes); };
 let pose = false, horloge = 0, virage = 0, tSol = 0, kA = 0, gesteA = '';
 function placer(): void {
-  copier(C, A); copier(lieu, C);
-  if (!pose || Math.abs(C.x - A.x) + Math.abs(C.y - A.y) + Math.abs(C.z - A.z) > 3) { copier(C, A); pose = true; }
+  suivre(C, A); copier(lieu, C); C.ventre = C.buste = 9;
+  if (!pose || Math.abs(C.x - A.x) + Math.abs(C.y - A.y) + Math.abs(C.z - A.z) > 3) { suivre(C, A); pose = true; }
   walker.x = C.x; walker.y = C.y; walker.h = C.h; const m = arc.etape === 'terrasse'; walker.vx = m ? marcheur.vx : 0; walker.vy = m ? marcheur.vy : 0;
   // la hauteur part sur le réseau et tient à l'écart les gestes du sol
   meBody.fly.alt = C.z; meBody.sur = 0; meBody.z = 0; meBody.tilt = 0;
+  // le dessin seul épouse la pierre : le réseau garde la place de la règle
+  if (arc.g) epouser(arc.g, C);
 }
 const mele = (a: number, b: number, k: number): number => a + (b - a) * k;
-const monde = (p: Prise, face: number, o: VueArc): void => { const f = FACES[face]; o.vx = ARC.x + f.nx * (f.fond + p.d) + f.tx * p.s; o.vy = ARC.y + f.ny * (f.fond + p.d) + f.ty * p.s; o.vz = p.z; };
+const ici = new Float64Array(6), monde = (voie: number, i: number, o: VueArc): void => { priseDessinee(voie, i, ici); o.vx = ici[0]; o.vy = ici[1]; o.vz = ici[2]; };
 const moi = creerVueArc();
 /** Le geste montré, d'après l'étape ; faux : je marche ou j'attends debout. */
 function geste(alpha: number): boolean {
-  const e = arc.etape, a = moi, s = arc.s, ici = horloge + (alpha - 1) * DT;
-  a.bouge = 0; a.pend = 0; a.vire = virage; a.voit = 0; a.souffle = 1;
+  const e = arc.etape, a = moi, s = arc.s, t0 = horloge + (alpha - 1) * DT;
+  a.bouge = 0; a.pend = 0; a.relief = null; a.vire = virage; a.voit = 0; a.souffle = 1;
   if (e === 'equipe') { a.geste = ARC_SAC; a.t = arc.t; a.k = Math.min(1, arc.t / DUREES.equipe); return true; }
   if (arc.g) {
     const g = arc.g, v = VOIES[g.voie], p = v.prises[g.de], q = g.vers >= 0 ? v.prises[g.vers] : null, k = g.geste === gesteA && g.k >= kA ? mele(kA, g.k, alpha) : g.k * alpha;
-    a.t = ici; a.k = k; a.souffle = g.souffle; a.pend = (p.levre ? 1 : 0) + ((q?.levre ? 1 : 0) - (p.levre ? 1 : 0)) * k;
+    a.t = t0; a.k = k; a.souffle = g.souffle; a.pend = (p.levre ? 1 : 0) + ((q?.levre ? 1 : 0) - (p.levre ? 1 : 0)) * k;
     if (g.geste === 'main') { a.geste = ARC_MAIN; a.bouge = (q!.s > p.s) === k < 0.5 ? 2 : 1; } else if (g.geste === 'saut') { a.geste = ARC_SAUT; a.bouge = 3; }
     else if (g.geste === 'retablit') a.geste = ARC_RETABLIT; else if (g.geste === 'repos') { if (q) return false; a.geste = ARC_REPOS; }
     else if (g.geste === 'glisse' || g.geste === 'tombe') a.geste = ARC_GLISSE; else if (g.geste === 'approche') { if (k < 0.7) return false; a.geste = ARC_MAIN; a.k = (k - 0.7) / 0.3; a.bouge = 3; } else a.geste = ARC_TIENT;
     if (g.geste === 'tombe') a.k = Math.min(0.5, k);
-    const vise = q && g.geste !== 'tombe' ? q : g.vers < 0 && p.haut >= 0 ? v.prises[p.haut] : null; if (vise) { monde(vise, v.face, a); a.voit = 1; }
+    const vise = q && g.geste !== 'tombe' ? g.vers : g.vers < 0 ? p.haut : -1; if (vise >= 0) { monde(g.voie, vise, a); a.voit = 1; }
     for (let i = 0; i < 3; i++) { a.mains[i] = M.mg[i]; a.mains[i + 3] = M.md[i]; a.pieds[i] = M.pg[i]; a.pieds[i + 3] = M.pd[i]; }
-    return true;
+    a.ventre = M.ventre; a.buste = M.buste; a.paumes.set(M.paumes); roche(a, g.voie, M.x, M.y); return true;
   }
   if (!s) return false;
   // posé : il ramasse sa voile ; `t` suit l'horloge du sol, la toile ne saute pas d'un geste à l'autre
@@ -173,6 +177,7 @@ export function poserArc(p: Pose, alpha: number): Pose {
   if (!arcTient() || !pose) return p;
   M.x = mele(A.x, C.x, alpha); M.y = mele(A.y, C.y, alpha); M.z = mele(A.z, C.z, alpha); M.h = A.h + Math.atan2(Math.sin(C.h - A.h), Math.cos(C.h - A.h)) * alpha;
   for (let i = 0; i < 3; i++) { M.mg[i] = mele(A.mg[i], C.mg[i], alpha); M.md[i] = mele(A.md[i], C.md[i], alpha); M.pg[i] = mele(A.pg[i], C.pg[i], alpha); M.pd[i] = mele(A.pd[i], C.pd[i], alpha); }
+  M.ventre = mele(A.ventre, C.ventre, alpha); M.buste = mele(A.buste, C.buste, alpha); for (let i = 0; i < 6; i++) M.paumes[i] = mele(A.paumes[i], C.paumes[i], alpha);
   p.x = M.x; p.y = M.y; p.h = M.h; p.lift = M.z; p.floor = 0; p.near = true; p.tilt = 0; p.hang = 0; p.batte = undefined; p.act = undefined; p.actT = undefined; p.hug = false; p.lull = false; p.hold = false; p.sert = false; p.loop = undefined;
   const g = arc.g;
   // marcher le long d'un rebord, ou jusqu'au pied du mur : au pas
@@ -187,6 +192,7 @@ let autres = 0;
 /** Un autre joueur à pied : l'étape reçue (`r.cp`) devient sa pose ; sans étape, un marcheur. */
 export function poserLoin(l: LoinArc, p: Pose, pas: number, haut: number, s: number): void {
   if (pas !== l.pas) { l.pas = pas; l.depuis = s; }
+  if (pas === LOIN_MUR) pierreDeLoin(l.vue, p, haut);
   if (pas > 0 && vueDeLoin(l.vue, pas, s - l.depuis, p.x, p.y, haut, p.h, s)) { p.arc = l.vue; p.speed = 0; }
 }
 /** Son sac et sa voile, corps posé : les trois premiers seulement. */

@@ -13242,3 +13242,12 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - `decor/devant.ts` : les dalles ne sont tenues qu'avec l'œil à l'aplomb de la terrasse. Le retrait du maintien n'a pas été retenu (il sert en vrai saut). Sonde, 1600 sauts : maintien identique avant et après (8 sauts, 3 images au plus). Téléport vers un sol à 52 m : tenu 600 images sur 600 avant, 0 après.
 - Fondu `partPlancher` épinglé par un test (46,54 à 49,04 m).
 - Non vérifié : navigateur, iPhone, temps d'image, vitest complet.
+## T1383 : le grimpeur de l'Arc épouse les sculptures (1er janv. 2027)
+
+- **Cause, mesurée** : la règle mène le corps en ligne droite d'une prise à l'autre, à une avancée connue aux prises seulement. Entre elles, et au buste, la pierre des quatre groupes dépasse. Vrais os contre vrai maillage, 60 ips : sur les groupes, le corps entre de plus de 5 cm sur 55 à 62 % des images, 1,12 m au pire en montée ordinaire, 1,40 m en sautant au hasard. Les marques étaient des plaques droites : 36 sur 772 à plus de 15 cm de la pierre, 0,56 m au pire.
+- **Correction, client seul** (`jeu/arc-pierre.ts`) : place dessinée de chaque prise choisie au chargement à 0,4 m au plus ; à chaque geste, une corde tendue par-dessus la pierre pour le bassin, le buste, les mains et les pieds ; coudes et genoux reculés (`grimpeur.ts`) ; marques drapées, halo couché sur la pierre. `shared/` intact : souffle, durées et réseau identiques.
+- **Après, 60 ips** : pire 0,15 m en montée, 0,32 m au hasard ; plus de 5 cm sur 2,1 et 2,2 % des images ; 2 marques à plus de 15 cm, 0,26 m au pire. Autres joueurs : 0,92 et 1,27 m avant, 0,35 et 0,67 m après. Corniches et petites faces : 0,64 et 0,94 m avant, 0,33 et 0,50 m après.
+- **Mouvement** : plus grand pas du bassin par image 0,24 et 0,29 m (avant 0,21 et 0,29) ; membres 0,34 et 0,46 m (avant 0,26 et 1,31). Le corps avance de lui-même là où la pierre avance, d'où le pas un peu plus grand en saut.
+- **Caméra** : `filmer` non touchée ; l'œil reste à 4,2 m au moins devant la pierre (4,1 m avant).
+- **Coût** : table des places 71 ms au chargement, `epouser` 0,06 ms par pas en moyenne, 2 ms au pire (début de geste), sur la machine de test. Aucun triangle ni appel de dessin ajouté.
+- **Restes** : prise 25 de la voie 0, sous un surplomb, mains à 33 cm de la prise (les autres : 9 cm au plus) ; en plein geste une main peut s'écarter de sa trajectoire de 1,39 m au pire (saut au hasard ; 0,12 m pour 95 % des images). Aucune voie sous les arches. Non vérifié : navigateur, iPhone, temps d'image.
