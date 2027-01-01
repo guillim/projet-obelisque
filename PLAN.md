@@ -25,9 +25,9 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | ID | Task | Status | Owner | Notes |
 |-|-|-|-|-|
 | T1431 | **L'Assaut des Invalides** (propriétaire, 1er janv.) : carte solide, types communs, parcours des bots | review | builder-gameplay | Socle dans `shared/assaut/` ; carte refaite en grandes masses (cour 52 × 72 m, atelier, dépôt, brèche ; 200 boîtes). Rien de dessiné ni joué, équilibre non éprouvé |
-| T1432 | Assaut : armes, manches, argent, bots (`shared/assaut/`) | todo | builder-gameplay | Après T1431 |
+| T1432 | Assaut : armes, manches, argent, bots (`shared/assaut/`) | review | builder-gameplay | PROGRESS T1432. Non joué, ni navigateur ni iPhone. |
 | T1433 | Assaut : décor de la cour, du Dôme et du chantier | todo | builder-visual | Après T1431 |
-| T1434 | Assaut : soldats, armes en main, sang, effets, sons | todo | builder-visual | Après T1431 |
+| T1434 | Assaut : soldats, armes en main, sang, effets, sons | review | builder-visual | PROGRESS T1434. Non branché ni mesuré |
 | T1435 | Assaut : cabine, boucle, commandes, HUD, achats, carte de fin | todo | builder-gameplay | Après T1431 |
 | T1436 | Assaut en ligne : serveur et téléphone | todo | builder-gameplay | Après T1432, T1435 |
 | B1821 | Docs PSEUDO après T1410, T1420, B1820 | review | | Docs seuls. `classement.md`, `interface.md` |

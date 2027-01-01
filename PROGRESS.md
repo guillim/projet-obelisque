@@ -13315,4 +13315,23 @@ Demande du propriétaire : la documentation seule. Aucun code, essai, texte du j
 - Coût mesuré (vitest, cette machine) : 10 µs le pas de 8 corps, 0,5 µs le rayon, 2,5 ms le chemin moyen.
 - Non vérifié : rien dans un navigateur ni sur iPhone ; équilibre du jeu à éprouver avec les bots.
 
+## T1434 : Assaut, soldats, armes, effets et sons
+
+- Corps : 5 540 et 5 568 triangles de près, 1 734 et 1 703 de loin. Détail proche réservé aux 4 soldats les plus proches, bascule à 15 m, retour à 13 m.
+- Appuis : la balle du pied posé est fixée au monde, le bassin descend vite (60/s) et remonte doucement (22/s) pour que la jambe atteigne toujours son appui. Glissement mesuré sur l'os dessiné : 0 mm par image en avant à 5 m/s, 6,2 mm en diagonale, 12,3 mm de côté (la course avance de 83 mm par image). Avant ce réglage : 19,4 mm.
+- Mémoire : les appels avec `...` créaient 32 objets par image pour 8 soldats ; remplacés, l'essai en compte moins de 0,5.
+- Effets perdus : `clearUpdateRanges` appelé à chaque pas effaçait les particules nées pendant un pas sans dessin. Three.js le fait lui-même après l'envoi.
+- Banc privé (hors dépôt, décor de boîtes) : 8 soldats qui tirent, 4 armes au sol, fumée, explosion, arme en main : 13 appels, 63 286 triangles, image des ombres comprise ; 67 555 avec 9 armes au sol (budget 65 000 dépassé dans ce cas forcé). 12 programmes, tous compilés dans `creerActeurs`.
+- Sons : 66 tableaux, 6,34 Mio à 32 kHz. Contexte réel dans Chromium : gauche et droite inversées comme attendu (66 contre 7,9), niveau à 28 m divisé par 8 par rapport à 4 m. Jamais écoutés.
+- Une vraie `Partie` de bots (240 s simulées, 8 soldats) passe dans les acteurs sans valeur folle : 0,085 ms de calcul par image en moyenne sur la machine, 7,8 ms au pire.
+- Après la fusion de T1432, l'arme d'un mort disparaissait : le jeu lui remet le couteau et range l'arme dans `armesSol`. `sol.ts` la dessine depuis la main jusqu'à sa place ; l'image des ombres n'envoie plus que les armes tenues (2 196 triangles de moins à 3 soldats).
+- Planches 1 à 4 prises sur la carte d'avant la refonte en grandes masses, planche 5 sur la nouvelle.
+- Non fait : mesure du temps d'image (monde pas encore branché), iPhone, essais de rendu du dépôt, vitest entier.
 Carte refaite le jour même (la première, 350 boîtes et quelque 80 écrans isolés, était illisible et trop grande) : cour 52 × 72 m, trois lignes entre l'atelier et le dépôt, mur de la brèche, échafaudage ; 200 boîtes. Délais : attaque A 13,4–14 s, B 20,2–20,8 s ; défense A 10,1–10,7 s, B 7,1–7,9 s. Vues de plus de 60 m hors ligne du tireur : 0,47 % des paires, 98 m au plus. `droit` (lissage) vérifie désormais l'appui réel du corps : un bot coupait un escalier par le côté. Les chiffres de carte du paragraphe ci-dessus valent pour l'ancienne.
+
+## T1432 : l'Assaut des Invalides, armes, manches, argent et bots
+
+- API et décisions : `docs/domaines/jeu/assaut.md`, « Partie and bots ».
+- Équilibre : à la première mesure, l'attaque gagnait 70 à 80 % des manches (l'attaque arrive groupée sur un site tenu par deux). Le levier retenu est la mise en joue d'un bot immobile, plus pour le défenseur (0,35 contre 0,7 ; 1,35 en mouvement) ; la rotation à la mort d'un défenseur seule n'y suffisait pas. Après réglage : 55 / 61 / 63 % sur 30 parties par niveau ; essai des 20 parties : 110/83, sites 47 et 40 poses, plus long blocage 190 pas (3,2 s), fins 165 éliminations, 14 explosions, 13 désamorçages, 1 temps. Le temps écoulé est rare entre bots : il est vérifié dans les règles, plus exigé des 20 parties.
+- Coût : deux recherches de chemin à la construction (première recherche à froid : 14 ms). Le pire pas d'un processus froid reste bien au-delà de 3 ms (24 à 100 ms selon l'essai) ; après 40 000 pas, 5,9 ms.
+- Non vérifié : navigateur, iPhone, plaisir de jeu, effet des grenades aveuglantes et fumigènes sur les bots (pas d'essai propre), `imposer` avec un serveur. La suite vitest entière n'a pas été lancée.
