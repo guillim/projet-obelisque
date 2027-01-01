@@ -3,7 +3,7 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 30, zone: {
   nom: "fayette",
-  version: 22,
+  version: 23,
   solidesVoisins: [{"x": 448.6, "y": 1153.6, "hw": 1.4, "hh": 1.4, "z": 3.3, "ca": 0.9694, "sa": 0.2453, "plein": true}],
   octetsMax: 2097152,
   fermeture: "barriere",
@@ -22,4 +22,5 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 30, zone: {
   remplace: ["zone-opera-loin-fayette-sol", "zone-opera-loin-fayette-bordures-20", "zone-opera-loin-fayette-volumes"],
   repli: ["repli-sol", "repli-volumes", "repli-feuilles"],
   velos: [[586.72, 1317.48, 0.79]],
+  pres: [{"cle": "marmite", "version": 1, "x": 548.201, "y": 1289.518, "nx": 0.736317, "ny": -0.676637, "demi": 2.5, "metier": "restaurant"}, {"cle": "cascatelle", "version": 1, "x": 496.496, "y": 1233.137, "nx": 0.736681, "ny": -0.676241, "demi": 2.5, "metier": "restaurant"}, {"cle": "eminence", "version": 1, "x": 500.384, "y": 1237.373, "nx": 0.736679, "ny": -0.676242, "demi": 2.75, "metier": "hotel"}, {"cle": "casenoire", "version": 1, "x": 504.949, "y": 1242.346, "nx": 0.736693, "ny": -0.676227, "demi": 3.0, "metier": "librairie"}, {"cle": "tablee", "version": 1, "x": 510.021, "y": 1247.871, "nx": 0.736685, "ny": -0.676236, "demi": 4.0, "metier": "cafe"}, {"cle": "findeserie", "version": 1, "x": 540.509, "y": 1251.445, "nx": -0.737587, "ny": 0.675253, "demi": 2.25, "metier": "bazar"}, {"cle": "saintaubin", "version": 1, "x": 535.951, "y": 1246.466, "nx": -0.737588, "ny": 0.675251, "demi": 4.0, "metier": "vetements"}, {"cle": "jasmin", "version": 1, "x": 511.574, "y": 1219.839, "nx": -0.7376, "ny": 0.675238, "demi": 2.9, "metier": "restaurant"}, {"cle": "ricochet", "version": 1, "x": 507.05, "y": 1214.897, "nx": -0.737589, "ny": 0.67525, "demi": 2.8, "metier": "salonthe"}, {"cle": "poiredemie", "version": 1, "x": 502.796, "y": 1210.251, "nx": -0.737594, "ny": 0.675244, "demi": 3.0, "metier": "boulangerie"}, {"cle": "regent", "version": 1, "x": 491.891, "y": 1198.339, "nx": -0.737586, "ny": 0.675253, "demi": 3.75, "metier": "restaurant"}, {"cle": "sacoche", "version": 1, "x": 486.624, "y": 1192.585, "nx": -0.737589, "ny": 0.675249, "demi": 2.95, "metier": "maroquinerie"}, {"cle": "armand", "version": 1, "x": 482.133, "y": 1187.68, "nx": -0.737583, "ny": 0.675256, "demi": 2.9, "metier": "boulangerie"}, {"cle": "pauline", "version": 1, "x": 477.947, "y": 1183.107, "nx": -0.73758, "ny": 0.67526, "demi": 2.5, "metier": "cafe"}],
 } };
