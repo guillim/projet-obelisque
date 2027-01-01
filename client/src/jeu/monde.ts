@@ -136,7 +136,8 @@ export const PED_AMB = 36, PROMO_N = 6, PED_N = PED_AMB + PROMO_N, SLOT_PED = 0,
 // places de détail de la foule (T83) : NEAR_SPEC personnes des foules proches de la caméra en personnage complet, le plus proche d'abord (concert.ts)
 export const SLOT_SINGER = SLOT_MAX, NEAR_SPEC = 24, SLOT_SPEC = SLOT_MAX + 1;
 await etape('personnes');
-export const people = horsDevant(scene, s => buildPeople(s, SLOT_MAX + 1 + NEAR_SPEC, SPEC_N + AMB_N + ZGENS_N + TACHES_NUIT));
+// T1400 : tout maillage de personne, même arrivé plus tard avec un paquet, porte `userData.corps` : le match les garde quand il cache Paris
+export const people = horsDevant(scene, s => buildPeople(s, SLOT_MAX + 1 + NEAR_SPEC, SPEC_N + AMB_N + ZGENS_N + TACHES_NUIT), 'corps');
 performance.mark('obelisque:personnes');
 await etape('crepes');
 // Trace pour les tests (multi.mjs) : pose du dernier promeneur annoncé (out : envoyé par moi au moment du coup, in : reçu)

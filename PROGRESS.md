@@ -13207,3 +13207,13 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Trou** : le dessous du balcon était tourné à l'envers, le ciel passait ; l'essai « aucun trou » rougit quand on le remet.
 - **Pour l'intégration** : un joueur dans l'ombre du toit (à peu près x < -21 ou y < -27) reste au soleil ; le but touche `filet(cote, x, y, z)` au repère du match ; `client/src/match/types.ts` a deux lignes d'import en plus du texte de l'architecture, sans quoi il ne se compile pas.
 - **Non vérifié** : temps d'image, iPhone, `regression`, mode réel du match (T1400), poids de la page.
+## T1400 : socle du match PSG – Arsenal au Parc des Princes (1er janv. 2027)
+
+État : socle prêt à recevoir les parties A (T1396), B (T1397), C (T1398) et D (T1399). Décisions, contrat et propriété des fichiers : `docs/domaines/jeu/match.md`.
+
+- **Contrat** : les blocs de `client/src/match/types.ts` et `jeu/match-etat.ts` n'avaient pas leurs `import type` ; ajoutés en tête, le reste mot pour mot.
+- **Écarts à l'architecture** : `userData.corps` est posé à un seul endroit (`horsDevant(…, 'corps')`, `monde.ts`) au lieu des fichiers de `personnages/` ; le toucher court vit dans `teleport.ts` (qui a déjà l'appui long), pas dans `carte.ts` ; le son de la ville passe par une sortie commune d'`audio.ts` au lieu de deux drapeaux ; gardes ajoutées dans `zones.ts`, `sons.ts`, `cube.ts`, `explosions.ts`, appelés hors de `step` et `render`.
+- **Gardes `enGp()` revues** : `explosions.ts` et l'envoi en ligne pensent au match ; `gp`, `rendu`, `vie-zones`, `garees`, `souvenir`, `reseau` n'en ont pas besoin, raisons dans `match-jeu.test.ts`.
+- **Poids de page** : 5 493,26 → 5 501,87 ko (gzip 2 729,27 → 2 733,02 ko).
+- **Capture** (844 × 390, rendu logiciel) : carte, TOUT PARIS, toucher du rond, confirmation, pelouse, croix, retour à la place ; aucune erreur de page. Aucun temps d'image mesuré.
+- **B1804** (à inscrire) : reformuler le commentaire de `client/src/match/types.ts:5`, pris à tort pour du code par `docs.mjs`, puis retirer son entrée de `docs-connus.json`. Contrat laissé intact d'ici là.

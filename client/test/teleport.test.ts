@@ -7,7 +7,7 @@ import { START_LINE, STATICS, staticGap } from '@shared/world';
 import { OSM_FOUNTAINS } from '@shared/map-data';
 import { WALKER_R } from '@shared/walker';
 import { lieux, porteDe, versNord, type Pose } from '../src/jeu/carte-plan';
-import { annulerTour, AppuiLong, APPUI_MS, arrivee, butSous, entreeSous, motifRefus, rayon, sauter, viser, type But, type Etats, type Hote } from '../src/jeu/teleport-plan';
+import { annulerTour, AppuiLong, APPUI_MS, arrivee, butSous, entreeSous, motifRefus, rayon, sauter, ToucherBref, viser, type But, type Etats, type Hote } from '../src/jeu/teleport-plan';
 
 afterEach(() => vi.useRealTimers());
 const sous = (x: number, y: number, k = 0.5, L = lieux(ZONES), poses: Pose[] = []) => { const [e, n] = versNord(x, y); return { e, n, x: e * k, y: -n * k, k, L, poses }; };
@@ -30,6 +30,20 @@ describe('appui long', () => {
     const { a, fait } = monter(); a.poser(1, 0, 0); a.poser(2, 50, 0); a.lever(2); vi.advanceTimersByTime(2000); expect(fait).not.toHaveBeenCalled();
     a.lever(1); a.poser(3, 9, 9); vi.advanceTimersByTime(APPUI_MS); expect(fait).toHaveBeenCalledTimes(1);
   });
+});
+
+// T1400 : le Parc des Princes s'ouvre d'un simple toucher
+describe('toucher bref', () => {
+  const monter = () => { let t = 0; const fait = vi.fn(); return { fait, b: new ToucherBref(fait, () => t), passer: (ms: number) => { t += ms; } }; };
+  it('court et sur place : au lever, là où le doigt s\'est posé', () => {
+    const { b, fait, passer } = monter(); b.poser(1, 50, 60); b.bouger(1, 54, 62); passer(APPUI_MS - 1); expect(fait).not.toHaveBeenCalled(); b.lever(1); expect(fait.mock.calls).toEqual([[50, 60]]);
+  });
+  it.each([
+    ['un glissé, même revenu', (b: ToucherBref) => { b.bouger(1, 70, 60); b.bouger(1, 50, 60); }],
+    ['un pincement', (b: ToucherBref) => { b.poser(2, 200, 60); b.lever(2); }],
+    ['la carte fermée', (b: ToucherBref) => b.tout()],
+  ])('%s ne déclenche rien', (_, geste) => { const { b, fait } = monter(); b.poser(1, 50, 60); geste(b); b.lever(1); expect(fait).not.toHaveBeenCalled(); });
+  it('un appui long ne compte pas deux fois', () => { const { b, fait, passer } = monter(); b.poser(1, 0, 0); passer(APPUI_MS); b.lever(1); expect(fait).not.toHaveBeenCalled(); });
 });
 
 describe('le lieu visé', () => {

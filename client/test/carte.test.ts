@@ -3,8 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ZONES, type ZoneCat } from '@shared/zones';
 import * as Lieux from '@shared/lieux';
 import { ARRET, CABINES, devantPorte, GIVREE, SECRETE } from '@shared/passage';
-import { BORDS, cadrer, champLibre, coins, corps, dansChamp, decoder, ecarter, entre, FLECHE, lieux, ouvrir, PASTILLE, placer, ROND, serrer, SIGNES, surLieu, TEINTES, versAngle, versNord, type Choix, type Nom, type Pt, type Vue } from '../src/jeu/carte-plan';
+import { BORDS, cadrer, champLibre, coins, corps, dansChamp, decoder, ecarter, entre, FLECHE, lieux, ouvrir, PASTILLE, placer, ROND, serrer, SIGNES, surLieu, TEINTES, versAngle, versNord, nomsCarte, PARC, type Choix, type Nom, type Pose, type Pt, type Vue } from '../src/jeu/carte-plan';
 import { REPERES } from '../src/jeu/carte-data';
+import { entreeSous } from '../src/jeu/teleport-plan';
 
 // T455 : le catalogue n'écrit cette liste que si un lieu attend encore ; aucun depuis l'ouverture d'`augustin`
 const HORS_JEU = (Lieux as { HORS_JEU?: ZoneCat[] }).HORS_JEU ?? [];
@@ -173,6 +174,27 @@ describe('vues et noms', () => {
     const [e, n] = versNord(27.8, -58), P = placer(noms, v, large, new Map(), (a, b) => surLieu(L, a, b), [[e * v.k, -n * v.k, FLECHE]], true).filter(p => p.c >= 0), B = P.map(boite);
     for (const l of L) expect(P.map(p => p.nom.t)).toContain(l.noms[0].t);
     B.forEach((b, i) => { for (const o of B.slice(i + 1)) expect(b[2] < o[0] || b[0] > o[2] || b[3] <= o[1] || b[1] >= o[3], P[i].nom.t).toBe(true); });
+  });
+});
+
+// T1400 : le Parc des Princes n'est le lieu d'aucune zone ; il se voit et se lit toujours, ce que le doigt touche est son rond ou son nom
+describe('le Parc des Princes', () => {
+  const N = (trouve: boolean) => nomsCarte(lieux(ZONES), () => trouve), du = (P: Pose[]) => P.filter(p => p.nom.signe === 'parc');
+  it('dernier placé, nommé dès le premier jour, à sa vraie place dans le contour de Paris', () => {
+    for (const t of [false, true]) expect(N(t).filter(n => !n.gris).pop()).toMatchObject({ t: 'Parc des Princes', signe: 'parc', p: PARC.p });
+    expect(dedans(decoder('contour')[0], PARC.p)).toBe(true); expect([SIGNES.parc, TEINTES.parc].every(Boolean)).toBe(true);
+  });
+  it.each(ECRANS)('tout Paris puis en s\'approchant (%i × %i) : un rond et un nom entiers, sans toucher un autre nom, et le doigt y trouve le Parc', (w, h) => {
+    const tout = cadrer(decoder('contour')[0], w, h, [12, 12, 12, 12]), L = lieux(ZONES);
+    for (const [v, serre] of [[tout, true], [{ ...tout, k: tout.k * 0.9 }, true], [{ e: PARC.p[0], n: PARC.p[1], k: 0.2 }, false], [{ e: PARC.p[0], n: PARC.p[1], k: 2 }, false]] as const) {
+      const P = placer(N(true), v, large, new Map(), (e, n) => surLieu(L, e, n), [], serre), [p, ...reste] = du(P); expect(reste).toEqual([]);
+      const b = boite(p), r = p.r!, rond = [r[0] - ROND, r[1] - ROND, r[0] + ROND, r[1] + ROND];
+      expect(p.c).toBeGreaterThanOrEqual(0); expect(Math.hypot(r[0] - PARC.p[0] * v.k, r[1] + PARC.p[1] * v.k)).toBeLessThan(63);
+      for (const q of P) if (q !== p && q.c >= 0) { const c = boite(q); for (const z of [b, rond]) expect(z[2] <= c[0] || z[0] >= c[2] || z[3] <= c[1] || z[1] >= c[3], q.nom.t).toBe(true); }
+      // tout Paris : le rond entier dans l'écran sans glisser la carte ; le nom n'en sort pas plus que le plus long de la colonne, à 30 px près
+      if (v === tout) { const long = Math.min(...P.filter(q => q !== p).map(q => q.x)); expect(rond[0] - v.e * v.k, 'à gauche').toBeGreaterThan(-w / 2); expect(b[0]).toBeGreaterThan(Math.min(long, v.e * v.k - w / 2) - 30); expect(Math.max(b[3], rond[3]) + v.n * v.k, 'en bas').toBeLessThan(h / 2); }
+      expect(entreeSous(P, r[0], r[1])).toBe('parc'); expect(entreeSous(P, b[0] + p.w / 2, p.y)).toBe('parc');
+    }
   });
 });
 

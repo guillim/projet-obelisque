@@ -12,6 +12,8 @@ import { ACTIVITES, estActivite } from '../src/jeu/activites';
 import { arrivee, butSous, type But } from '../src/jeu/teleport-plan';
 
 const NOMS = { playa: 'Concorde Playa', patin: 'Concorde on Ice', course: 'Grand Prix', parachute: 'Base jump', pigeon: 'Pigeon parisien' } as const;
+/** `match` (T1400) n'a pas de « ? » : le Parc des Princes est toujours nommé (carte.test.ts). */
+const A_CARTE = ACTIVITES.filter(a => a !== 'match');
 const activites = (N: readonly Nom[]) => N.filter(n => estActivite(n.signe));
 const large = (n: Nom) => n.t.length * corps(n) * 0.58;
 const ECRANS = [[568, 320], [667, 311], [667, 375], [844, 390], [932, 430]];
@@ -19,11 +21,11 @@ const ECRANS = [[568, 320], [667, 311], [667, 375], [844, 390], [932, 430]];
 describe('ce que la carte écrit', () => {
   it('au départ : cinq « ? » sans nom, ni « tenu », et aucun de leurs noms nulle part', () => {
     const N = nomsCarte(lieux(ZONES), () => false), A = activites(N);
-    expect(A.map(n => n.signe)).toEqual([...ACTIVITES]);
+    expect(A.map(n => n.signe)).toEqual(A_CARTE);
     for (const n of A) expect([n.t, !!n.tenu]).toEqual(['', false]);
     expect(N.map(n => n.t).join(' ')).not.toMatch(/playa|on ice|grand prix|base jump|pigeon/i);
   });
-  it.each(ACTIVITES)('%s trouvée : elle seule prend son nom', a => {
+  it.each(A_CARTE)('%s trouvée : elle seule prend son nom', a => {
     const A = activites(nomsCarte(lieux(ZONES), s => s === a));
     expect(A.filter(n => n.t).map(n => [n.signe, n.t])).toEqual([[a, NOMS[a]]]);
   });
@@ -33,7 +35,7 @@ describe('ce que la carte écrit', () => {
   });
   it('un signe et une teinte à part pour l\'Arc ; le « ? » a son tracé', () => {
     expect(SIGNES.parachute).toBeTruthy(); expect(SIGNES.parachute).not.toBe(SIGNES.arc); expect(INCONNU).toBeTruthy();
-    expect(new Set(ACTIVITES.map(a => TEINTES[a])).size).toBe(5);
+    expect(new Set(A_CARTE.map(a => TEINTES[a])).size).toBe(5);
   });
 });
 
@@ -51,17 +53,17 @@ describe('les places sur la carte', () => {
       const villes = (P: Pose[]) => P.filter(p => !p.nom.signe && !p.nom.gris).map(p => [p.nom.t, Math.round(p.x), Math.round(p.y)]);
       expect(villes(inconnu)).toEqual(villes(avant));
       const R = inconnu.filter(p => p.r), Q = R.filter(p => estActivite(p.nom.signe));
-      expect(Q.map(p => p.nom.signe).sort()).toEqual([...ACTIVITES].sort());
+      expect(Q.map(p => p.nom.signe).sort()).toEqual([...A_CARTE].sort());
       for (const p of Q) { expect([p.c, p.w]).toEqual([-1, 0]); for (const o of R) if (o !== p) expect(Math.hypot(p.r![0] - o.r![0], p.r![1] - o.r![1]), o.nom.t).toBeGreaterThanOrEqual(2 * ROND); }
     }
-    // tout Paris : ni rond ni nom d'activité
-    expect(placer(nomsCarte(L, () => true), cadrer(decoder('contour')[0], w, h, [12, 12, 12, 12]), large, new Map(), () => false, [], true).filter(p => p.r)).toEqual([]);
+    // tout Paris : ni rond ni nom d'activité, le Parc des Princes seul
+    expect(placer(nomsCarte(L, () => true), cadrer(decoder('contour')[0], w, h, [12, 12, 12, 12]), large, new Map(), () => false, [], true).filter(p => p.r).map(p => p.nom.signe)).toEqual(['parc']);
   });
 });
 
 describe('l\'appui long', () => {
   const sur = (signe: string, t: string) => butSous({ e: 0, n: 0, x: 0, y: 0, k: 1, L: lieux(ZONES), poses: [{ nom: { t, signe, p: [0, 0], demi: 0 }, x: 0, y: 0, w: 0, c: -1, r: [0, 0] }] }, [], 0)!;
-  it.each(ACTIVITES)('%s : le même but sous « ? », sans dire le nom', a => {
+  it.each(A_CARTE)('%s : le même but sous « ? », sans dire le nom', a => {
     expect(sur(a, '')).toEqual({ t: '?', ...porteDe(a)!, porte: true, loin: 4 }); expect(sur(a, NOMS[a]).t).toBe(NOMS[a]);
   });
   it('l\'Arc : on arrive au pied, face au mur, ESCALADER offert, là où le repère est dessiné', async () => {

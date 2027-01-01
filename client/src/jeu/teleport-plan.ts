@@ -5,7 +5,7 @@ import { dansAire } from '@shared/zones';
 import { WALKER_R } from '@shared/walker';
 import type { LapState } from '@shared/lap';
 import { degage, placeLibre, zoneAbsente, type Lieu as Point } from './lieu-memoire';
-import { porteDe, surLieu, versNord, ROND, type Lieu, type Pose } from './carte-plan';
+import { PARC, porteDe, surLieu, versNord, ROND, type Lieu, type Pose } from './carte-plan';
 import { ROT_DEG } from '@shared/map-data';
 import type { CarState } from '@shared/car';
 import type { Panne } from './teleport-panne';
@@ -28,6 +28,18 @@ export class AppuiLong {
   lever(id: number): void { if (this.doigts.delete(id)) this.abandonner(); }
   oublier(): void { this.doigts.clear(); this.abandonner(); }
   private abandonner(): void { if (this.minuteur !== null) clearTimeout(this.minuteur); this.minuteur = null; }
+}
+
+/** T1400 : un toucher court, à un doigt, sans glisser : `fait` au lever. Passé `APPUI_MS`, c'est un appui long. */
+export class ToucherBref {
+  private doigts = new Set<number>();
+  private depart: { id: number; x: number; y: number; t: number } | null = null;
+  constructor(private fait: (x: number, y: number) => void, private heure: () => number = () => performance.now()) {}
+  poser(id: number, x: number, y: number): void { this.doigts.add(id); this.depart = this.doigts.size > 1 ? null : { id, x, y, t: this.heure() }; }
+  bouger(id: number, x: number, y: number): void { const d = this.depart; if (d && d.id === id && det.hypot(x - d.x, y - d.y) > TOLERANCE) this.depart = null; }
+  lever(id: number): void { const d = this.depart; this.oublier(id); if (d && d.id === id && this.heure() - d.t < APPUI_MS) this.fait(d.x, d.y); }
+  oublier(id: number): void { this.doigts.delete(id); if (this.depart?.id === id) this.depart = null; }
+  tout(): void { this.doigts.clear(); this.depart = null; }
 }
 
 /** Jusqu'où (m) chercher un sol autour du point touché : 20 px de doigt à l'échelle `k`, entre 16 et 150 m. */
@@ -76,11 +88,12 @@ export function capLibre(x: number, y: number, avant: number): number {
   return best;
 }
 /** Le but choisi : une porte (`porte`, cap tourné vers elle) ou un point d'un lieu ouvert. */
-export interface But { t: string; x: number; y: number; h: number; porte: boolean; loin: number }
+export interface But { t: string; x: number; y: number; h: number; porte: boolean; loin: number; /** T1400 : le Parc des Princes, donc le match (match-entree.ts). */ match?: true }
 /** Ce que désigne l'appui ; null : la ville grise, un lieu fermé, ou aucun sol. Zone déjà là : le but est le point d'arrivée réel. */
 export function butSous(q: { e: number; n: number; x: number; y: number; k: number; L: readonly Lieu[]; poses: readonly Pose[] }, voitures: readonly CarState[], h: number): But | null {
   const e = entreeSous(q.poses, q.x, q.y);
   // T1289 : le nom écrit sur la carte, et lui seul : une activité pas trouvée reste « ? » à la confirmation
+  if (e === PARC.signe) return { t: PARC.t, ...porteDe(e)!, porte: true, loin: 4, match: true };
   if (e) return { t: q.poses.find(p => p.r && p.nom.signe === e)!.nom.t || '?', ...porteDe(e)!, porte: true, loin: 4 };
   const R = rayon(q.k), v = versJeu(q.e, q.n), p = viser(q.L, v.x, v.y, R); if (!p) return null;
   const loin = Math.max(LOIN_SOL, R), sur = zoneAbsente({ ...p, h }) ? p : placeLibre({ ...p, h }, voitures, loin);

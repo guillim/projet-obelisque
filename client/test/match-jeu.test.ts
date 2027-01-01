@@ -1,0 +1,120 @@
+// T1400 : le match dans le jeu entier, chargé sans navigateur (faux-page.ts) : rien au chargement, on entre, une panne laisse à Paris, la croix rend
+// Paris exactement comme il était.
+import './faux-page';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import { N_J, SITE } from '@shared/match-types';
+import { versNord } from '../src/jeu/carte-plan';
+import type { Hote } from '../src/jeu/teleport-plan';
+
+const faux = vi.hoisted(() => ({ charger: null as null | ((s: AbortSignal, a: (n: number) => void) => Promise<{ octets: number }>), attendre: 0, envoyes: [] as Record<string, unknown>[], relances: 0 }));
+vi.mock('../src/decor/parc', async vrai => {
+  const P = await vrai<typeof import('../src/decor/parc')>();
+  return { chargerParc: (...a: Parameters<typeof P.chargerParc>) => (faux.charger ?? P.chargerParc)(...a), monterParc: (...a: Parameters<typeof P.monterParc>) => faux.attendre-- > 0 ? null : P.monterParc(...a) };
+});
+vi.mock('../src/net', async vrai => ({ ...await vrai<typeof import('../src/net')>(), sendState: (o: Record<string, unknown>) => { faux.envoyes.push(o); } }));
+vi.mock('../src/jeu/records', async vrai => { const R = await vrai<typeof import('../src/jeu/records')>(); return { ...R, envois: { ...R.envois, relancer: () => { faux.relances++; } } }; });
+
+await import('../src/jeu/crochets');
+const M = await import('../src/jeu/monde'), { step, netSend } = await import('../src/jeu/pas'), { render } = await import('../src/jeu/rendu'), etat = await import('../src/jeu/etat');
+const { sauter, butSous } = await import('../src/jeu/teleport-plan'), { hoteMatch, quitterMatch, fermerMatch } = await import('../src/jeu/match-entree');
+const { PARC, lieux } = await import('../src/jeu/carte-plan'), { enMatch, leMatch } = await import('../src/jeu/match-etat'), { net } = await import('../src/net');
+const { messagePanne } = await import('../src/jeu/teleport-panne');
+
+let now = 10_000, tracees = 0;
+const boucle = () => { etat.setNowMs(now += 1000 / 60); step(); render(1, 1 / 60); };
+M.renderer.render = () => { tracees++; };
+// la boucle du jeu tourne à chaque image demandée, comme dans la page
+globalThis.requestAnimationFrame = ((f: () => void) => setTimeout(() => { boucle(); f(); }, 0)) as never;
+
+const journal: string[] = [], poses: unknown[] = [];
+const HOTE: Hote = {
+  refuse: () => false, noir: async on => { journal.push(`noir ${on ? 1 : 0}${enMatch() ? ' match' : ''}`); },
+  geler: on => { etat.setVerrou(on); etat.setAbri(on); }, ici: () => ({ x: M.walker.x, y: M.walker.y, h: M.walker.h }), depart: () => ({ x: 0, y: 0, h: 0 }),
+  descendre() {}, charger: async () => { throw new Error('Paris ne se recharge pas'); }, arrivee: () => null, poser: p => { poses.push(p); }, annuler() {},
+};
+const but = () => butSous({ e: PARC.p[0], n: PARC.p[1], x: 0, y: 0, k: 1, L: lieux([]), poses: [{ nom: PARC, x: 0, y: 0, w: 0, c: 1, r: [0, 0] }] }, [], 0)!;
+const entrer = (octets: number[] = []) => sauter(hoteMatch(HOTE, n => octets.push(n)), but());
+const duMatch = () => { const l: string[] = []; M.scene.traverse(o => { if (/^(parc|match)/.test(o.name)) l.push(o.name); }); return l; };
+const vus = () => new Map(M.scene.children.map(o => [o, o.visible]));
+const camera = () => [M.camera.fov, ...M.camera.projectionMatrix.elements];
+const marcheur = () => JSON.stringify([M.walker, M.cars.map(c => c.s)]);
+
+beforeAll(() => { for (let i = 0; i < 3; i++) boucle(); });
+
+describe('le match au Parc des Princes', () => {
+  it('au chargement de la page : aucun objet du match, et la ville tourne', () => {
+    expect(duMatch()).toEqual([]); expect([enMatch(), leMatch()]).toEqual([false, null]);
+  });
+  it('le point de la carte mène au terrain, pas à un lieu de Paris', () => {
+    expect(but()).toEqual({ t: 'Parc des Princes', x: SITE.x, y: SITE.y, h: 0, porte: true, loin: 4, match: true });
+    expect(versNord(SITE.x, SITE.y)).not.toEqual(PARC.p);
+  });
+  it.each([
+    ['paquet absent (404)', 'absent'], ['Failed to fetch', 'reseau'], ['plan illisible', 'autre'],
+  ])('téléchargement raté (%s) : on reste où l\'on est, et la raison se dit', async (raison, quoi) => {
+    faux.charger = () => Promise.reject(new Error(raison));
+    const avant = vus(), cam = camera(), moi = marcheur(), p = await entrer(); faux.charger = null;
+    expect(p).toMatchObject({ quoi }); expect(messagePanne(p as never).length).toBeGreaterThan(10);
+    expect([enMatch(), duMatch(), camera(), poses, etat.verrou, etat.abri, marcheur()]).toEqual([false, [], cam, [], false, false, moi]);
+    for (const [o, v] of avant) expect([o.name, o.visible]).toEqual([o.name, v]);
+  });
+  it('plus un octet pendant vingt secondes : abandonné, dit comme un réseau lent', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let coupe = false; faux.charger = (s, avance) => { avance(5000); s.addEventListener('abort', () => { coupe = true; }); return new Promise(() => {}); };
+    const p = entrer(); await vi.advanceTimersByTimeAsync(19_000); expect(coupe).toBe(false);
+    await vi.advanceTimersByTimeAsync(2000); vi.useRealTimers(); faux.charger = null;
+    expect([coupe, await p]).toMatchObject([true, { quoi: 'lent' }]); expect(enMatch()).toBe(false);
+  });
+  it('on entre : Paris caché, 22 joueurs en place, le ballon roule, le marcheur n\'a pas bougé', async () => {
+    faux.attendre = 3; journal.length = 0; const moi = marcheur(), t0 = tracees;
+    expect(await entrer()).toBe('ok');
+    // l'écran ne s'éclaire qu'une fois le stade tracé
+    expect(journal).toEqual(['noir 1', 'noir 0 match']); expect(tracees - t0).toBeGreaterThan(1);
+    expect([enMatch(), etat.verrou, etat.abri, duMatch().sort()]).toEqual([true, true, true, ['match-ballon', 'parc', 'parc-pelouse']]);
+    const restent = M.scene.children.filter(o => o.visible && !(o as THREE.Light).isLight && o.userData.corps !== true).map(o => o.name).sort();
+    expect(restent).toEqual(['ciel', 'match-ballon', 'parc']);
+    const m = leMatch()!, x0 = [...m.x.subarray(0, N_J)], b0 = m.balle.x; for (let i = 0; i < 60; i++) boucle();
+    expect([...m.x.subarray(0, N_J)]).toEqual(x0); expect(Math.abs(m.balle.x - b0)).toBeCloseTo(6, 1);
+    expect(marcheur()).toBe(moi);
+  });
+  it('en ligne : debout et absent là où l\'on était, aucune voiture envoyée', () => {
+    // un corps en l'air partirait tel quel de Paris (`myState`)
+    M.meBody.z = 0.7; net.online = true; M.cars[1].touched = now + 1e6; faux.envoyes.length = 0; netSend(); net.online = false; M.cars[1].touched = 0; M.meBody.z = 0;
+    expect(faux.envoyes).toEqual([{ m: 0, x: M.walker.x, y: M.walker.y, h: M.walker.h, steer: 0, tl: 0, z: 0, fy: 0, bh: 0 }]);
+  });
+  it('la croix : chaque objet, la caméra et les commandes comme avant ; ce qui s\'est allumé entre-temps l\'est, et l\'on peut revenir', async () => {
+    fermerMatch(); const avant = vus(), cam = camera(), ciel = M.scene.getObjectByName('ciel')!.position.clone();
+    expect([...avant.values()].includes(false), 'un objet déjà caché, pour qu\'un simple « tout rallumer » se voie').toBe(true);
+    for (let tour = 0; tour < 2; tour++) {
+      journal.length = faux.relances = 0; expect(await entrer()).toBe('ok');
+      const tard = new THREE.Group(), cache = [...avant].find(([o, v]) => !v && o.userData.corps !== true)![0];
+      M.scene.add(tard); cache.visible = true; boucle(); expect([tard.visible, cache.visible]).toEqual([false, false]);
+      // deux touchers de suite : une seule sortie ; rien ne trace la ville entre la sortie et la lecture
+      const rAF = globalThis.requestAnimationFrame; globalThis.requestAnimationFrame = ((f: () => void) => setTimeout(f, 0)) as never;
+      await Promise.all([quitterMatch(), quitterMatch()]); globalThis.requestAnimationFrame = rAF;
+      expect([tard.visible, cache.visible]).toEqual([true, true]); M.scene.remove(tard); cache.visible = false;
+      for (const [o, v] of avant) expect([o.name, o.visible]).toEqual([o.name, v]);
+      expect([enMatch(), etat.verrou, etat.abri, duMatch(), camera(), faux.relances]).toEqual([false, false, false, [], cam, 1]);
+      expect(M.scene.getObjectByName('ciel')!.position).toEqual(ciel); expect(journal).toEqual(['noir 1', 'noir 0 match', 'noir 1 match', 'noir 0']);
+      boucle();
+    }
+  });
+  it('fermerMatch (remise.ts, entre deux captures) : ferme le match sans attendre', async () => {
+    await entrer(); expect(enMatch()).toBe(true); fermerMatch(); expect([enMatch(), duMatch()]).toEqual([false, []]);
+  });
+});
+
+// Le match arrête `step` et `render` : une garde de la course (`enGp`) lue ailleurs doit donc aussi penser au match, ou dire pourquoi non.
+describe('les autres gardes `enGp()`', () => {
+  const SRC = import.meta.glob('../src/jeu/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+  const REVUS: Record<string, string> = {
+    gp: 'la course elle-même', rendu: 'render() s\'arrête à sa première ligne', 'vie-zones': 'appelé par step() et render()', garees: 'appelé par step() et render()',
+    souvenir: 'le marcheur ne bouge pas : le carnet garde sa place', reseau: 'les autres joueurs avancent, cachés',
+  };
+  it('chaque fichier lit aussi `enMatch()`, ou figure ici avec sa raison', () => {
+    const lus = Object.entries(SRC).filter(([, s]) => /\benGp\(\)/.test(s)).map(([p, s]) => [p.slice(11, -3), /\benMatch\(\)/.test(s)] as const);
+    expect(lus.length).toBeGreaterThan(5); expect(lus.filter(([f, ok]) => !ok && !REVUS[f]).map(([f]) => f)).toEqual([]);
+    for (const f of Object.keys(REVUS)) expect(lus.map(l => l[0]), f).toContain(f);
+  });
+});

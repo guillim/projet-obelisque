@@ -11,6 +11,7 @@ import { baisserConcert } from '../audio';
 import { majTechno } from '../techno';
 import { cars, peds, walker } from './monde';
 import { concertClock } from './foule';
+import { enMatch } from './match-etat';
 
 const o = { x: 0, y: 0 };
 // Promeneurs, voitures partagées et joueur ressortent par la face la plus proche, à l'arrêt, avant que les solides n'arrivent
@@ -22,6 +23,7 @@ quandLeCubeArrive(() => {
 
 /** Une fois par image : (x, y), l'auditeur (à pied ou en voiture). */
 export function imageCube(x: number, y: number): void {
+  if (enMatch()) return;
   const t = concertClock();
   horlogeCube(t);
   const kt = cubePose() ? niveauTechno(hypot(x - CUBE.x, y - CUBE.y), hypot(x - SONO.x, y - SONO.y)) : 0;

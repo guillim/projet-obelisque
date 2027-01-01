@@ -7,8 +7,8 @@ import { EPREUVE_GP } from '@shared/records';
 import { EPREUVES, lireRecords } from '@shared/stade';
 import { VITESSE } from '@shared/vitesse';
 
-/** Les activités, du nom de leur signe sur la carte. */
-export const ACTIVITES = ['playa', 'patin', 'course', 'pigeon', 'parachute'] as const;
+/** Les activités, du nom de leur signe sur la carte ; `match` (T1400) n'y a pas de « ? » : le Parc des Princes y est toujours nommé (`PARC`, carte-plan.ts). */
+export const ACTIVITES = ['playa', 'patin', 'course', 'pigeon', 'parachute', 'match'] as const;
 export type Activite = typeof ACTIVITES[number];
 export const estActivite = (s: string | undefined): s is Activite => (ACTIVITES as readonly string[]).includes(s ?? '');
 export const CLE_ACTIVITES = 'obelisque.activites';

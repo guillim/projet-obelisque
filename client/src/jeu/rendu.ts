@@ -1,6 +1,8 @@
 // Rendu d'une image : cœurs, ballons, joueurs distants, champ, secousse, caméra.
 import { braquageGrille } from './gp';
 import { enGp } from './gp-etat';
+import { enMatch } from './match-etat';
+import { imageMatch } from './match-vue';
 import { hauteurPente, type Assiette } from '@shared/pentes';
 import { camPente, enginSur, surPente } from './assiette';
 import { enVol, maPente, solDe } from './relief';
@@ -283,6 +285,7 @@ export function imposerVue(f: (() => void) | null): void { vueImposee = f; }
 const volant = { mode: 'foot' as 'foot' | 'car', driving: -1, moi: { couleur: 0, pf: 0 }, distant: false, autre: undefined as { color: number; pf: number } | undefined, chocs: 0, modeles: people.modelesJoueurs() };
 
 export function render(alpha: number, dt: number): void {
+  if (enMatch()) { imageMatch(alpha, dt); return; }
   preparerTrain(alpha);
   const k = Math.min(1, dt * 8);
   cars.forEach((c, i) => {

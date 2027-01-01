@@ -28,8 +28,9 @@ import { K_ME } from './coups';
 import { arcTient } from './arc';
 import { quitterArc } from './arc-vue';
 import { aLaFermeture, fermerCarte, lacherDoigts, marquer, planSous, touche } from './carte';
-import { versNord } from './carte-plan';
-import { annulerTour, AppuiLong, arrivee, butSous, motifRefus, sauter, type But, type Hote } from './teleport-plan';
+import { PARC, versNord } from './carte-plan';
+import { hoteMatch } from './match-entree';
+import { annulerTour, AppuiLong, arrivee, butSous, entreeSous, motifRefus, sauter, ToucherBref, type But, type Hote } from './teleport-plan';
 import { t } from './langue';
 
 const boite = el('carte'), modale = el('tele'), mot = el('tele-mot'), noir = el('saut');
@@ -74,7 +75,7 @@ function proposer(sx: number, sy: number): void {
   const b = butSous(q, allCarStates, walker.h); if (!b) return;
   lacherDoigts(); appui.oublier();
   const non = pasAMoi(); if (non) { direPasMaintenant(non); return; }
-  but = b; marquer(versNord(b.x, b.y));
+  but = b; marquer(b.match ? PARC.p : versNord(b.x, b.y));
   el('teleNom').textContent = b.t;
   // la carte de confirmation se met du côté opposé à l'épingle
   modale.classList.toggle('gauche', sx > innerWidth / 2); modale.classList.add('on');
@@ -123,23 +124,25 @@ async function partir(): Promise<void> {
   try {
     const non = pasAMoi(); if (non) { direPasMaintenant(non); return; }
     fermerCarte(); mot.classList.remove('on');
-    const fin = await sauter(HOTE, b);
+    const fin = await sauter(b.match ? hoteMatch(HOTE, recu) : HOTE, b);
     if (typeof fin !== 'string') await direPanne(fin, b.t);
   } finally { enCours = false; }
 }
 
 const appui = new AppuiLong(proposer);
-boite.addEventListener('pointerdown', ev => { if (ev.button > 0 || (ev.target as Element).closest('button')) return; appui.poser(ev.pointerId, ev.clientX, ev.clientY); });
-boite.addEventListener('pointermove', ev => appui.bouger(ev.pointerId, ev.clientX, ev.clientY));
-const lever = (ev: PointerEvent) => appui.lever(ev.pointerId);
-boite.addEventListener('pointerup', lever); boite.addEventListener('pointercancel', lever); boite.addEventListener('lostpointercapture', lever);
+// T1400 : le Parc des Princes n'est pas un secret, un simple toucher suffit ; ailleurs, rien ne se passe
+const bref = new ToucherBref((x, y) => { const q = planSous(x, y); if (q && entreeSous(q.poses, q.x, q.y) === PARC.signe) proposer(x, y); });
+boite.addEventListener('pointerdown', ev => { if (ev.button > 0 || (ev.target as Element).closest('button')) return; appui.poser(ev.pointerId, ev.clientX, ev.clientY); bref.poser(ev.pointerId, ev.clientX, ev.clientY); });
+boite.addEventListener('pointermove', ev => { appui.bouger(ev.pointerId, ev.clientX, ev.clientY); bref.bouger(ev.pointerId, ev.clientX, ev.clientY); });
+const lever = (ev: PointerEvent) => { appui.lever(ev.pointerId); bref.oublier(ev.pointerId); };
+boite.addEventListener('pointerup', ev => { bref.lever(ev.pointerId); lever(ev); }); boite.addEventListener('pointercancel', lever); boite.addEventListener('lostpointercapture', lever);
 // à la souris ou sur Android, un appui long ouvrirait le menu de la page
 boite.addEventListener('contextmenu', ev => ev.preventDefault());
 // Toucher à côté de la confirmation annule. Le doigt qui l'a fait paraître est resté sur la carte : le lever ne presse rien.
 touche(modale, () => annuler());
 for (const e of [el('teleNon'), el('teleOui')]) touche(e, () => { if (e.id === 'teleOui') void partir(); else annuler(); });
 el('teleNom').parentElement!.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); });
-aLaFermeture.push(() => { appui.oublier(); annuler(); });
+aLaFermeture.push(() => { appui.oublier(); bref.tout(); annuler(); });
 
 /** Crochets de test. */
 export const etatSaut = () => ({ enCours, but: but && { ...but }, mot: mot.classList.contains('on') ? mot.textContent : '' });

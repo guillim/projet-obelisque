@@ -20,6 +20,7 @@ The full-screen map, the long-press jump from it, and the place solo starts from
 
 **Secret teleport (T721, owner, 28 Dec; overturns T471's "no teleport")**
 
+- **One exception, not a secret (T1400, owner, 1 Jan 2027):** « Parc des Princes » (`PARC`, `carte-plan.ts`), at its true place, always shown and named, also in TOUT PARIS; a plain tap (`ToucherBref`) opens the confirmation card, and the jump leads to the match (`match.md`). Elsewhere a tap still does nothing.
 - **Secret: no hint, label or help text anywhere.** Map open, one finger still 0.55 s (9 px); a second finger, a slide, a lift or a cancelled pointer aborts; pan and pinch unchanged; same with the mouse.
 - **Target:** any open place or the square; a point off the boxes is brought in within 20 px of the finger (16 to 150 m); grey city or a place closed online: nothing. A pin, then « S'y téléporter ? » ANNULER / ALLER on the side away from the finger. A press on an activity badge or its name goes in front of that door (for the Arc: foot of the climb, facing the wall, ESCALADER offered), ENTRER offered; not found, the box says « ? », never the name.
 - **Going:** black screen; if the destination's zones are not all open (or a jump over 150 m onto the square) every zone closes first (`allerZones` in `jeu/zones.ts`, engine fed with the target), then `chargerZonesDe`; arrival on free ground (`placeLibre`), heading with the most room. Car, scooter, ride or seat are left first; arrival on foot. Under black: controls locked, sheltered (`abri`).
