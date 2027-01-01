@@ -172,8 +172,8 @@ function touche(q: Solide, x: number, y: number, r: number): boolean {
 }
 
 describe('la terrasse', () => {
-  it('bornée, percée de ses deux obstacles ; le marcheur y est retenu', () => {
-    expect(surTerrasse(ARC.x, ARC.y)).toBe(true); expect(surTerrasse(SAC.x, SAC.y)).toBe(false); expect(surTerrasse(ESCALIER.x, ESCALIER.y)).toBe(false); expect(surTerrasse(ARC.x + 10.7, ARC.y)).toBe(false);
+  it('bornée, percée de ses trois obstacles (T1294 : le bloc central) ; le marcheur y est retenu', () => {
+    expect(surTerrasse(ARC.x, ARC.y)).toBe(false); expect(surTerrasse(ARC.x + 8, ARC.y)).toBe(true); expect(surTerrasse(SAC.x, SAC.y)).toBe(false); expect(surTerrasse(ESCALIER.x, ESCALIER.y)).toBe(false); expect(surTerrasse(ARC.x + 10.7, ARC.y)).toBe(false);
     expect(surTerrasse(ESCALIER.px, ESCALIER.py)).toBe(true);
     const r = hasard(5); for (let i = 0; i < 4000; i++) { const p = { x: ARC.x + (r() * 2 - 1) * 14, y: ARC.y + (r() * 2 - 1) * 26 }; tenirTerrasse(p, 0.3); if (!surTerrasse(p.x, p.y)) throw new Error(`${p.x} ${p.y}`); }
     // obstacles et bords : le marcheur a la place de passer partout autour

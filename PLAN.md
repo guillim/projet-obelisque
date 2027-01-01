@@ -49,6 +49,8 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1294 | Arc : sommet et vue de Paris plus réalistes depuis la terrasse (propriétaire, 1er janv.) | doing | builder-visual | Bloc central et sa coupole basse, garde-corps à pointes, sol ocre, visiteurs ; toits, avenues plantées, Bois et Défense vus de 50 m. |
 | T1372b | La vie par fenêtre, essai sur `haussmann` | review | builder-visual | En place, sans rebâtir le paquet ni ajouter triangle, appel ou programme ; temps d'image dans le bruit. Reste : avis du propriétaire, iPhone, autres lieux (B1764). `decor/facades.md` |
+| T1361 | Retirer l'essai T1250, sol des trottoirs (propriétaire : « ça n'apporte rien ») | review | builder-gameplay | Fait, B1530 abandonné. Types, essais des zones et construction ; aucun rendu. |
+| T1294 | Arc : sommet et vue de Paris plus réalistes depuis la terrasse (propriétaire, 1er janv.) | review | builder-visual | Terrasse vers l'ouest : +5,9 puis +4,9 %, accepté par le propriétaire. Suite : alléger cette vue. Sans visiteurs |
 
 ## Rues en cours
 

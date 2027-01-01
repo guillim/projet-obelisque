@@ -81,9 +81,9 @@ describe('T295 : trois plans, deux teintes', () => {
     expect(voileAir(400)).toBeGreaterThan(0.27); expect(voileAir(600)).toBeGreaterThan(0.45); expect(voileAir(1200)).toBeLessThan(0.85);
     for (let d = 0; d < 1500; d += 0.2) { const p = voileAir(d + 0.2) - voileAir(d); expect(p).toBeGreaterThanOrEqual(0); expect(p).toBeLessThan(0.0003); }
   });
-  // T1090 : `fogFar` est réduit dans l'azimut du soleil (`AIR.soleil` × le lobe) ; dos au soleil et de côté, la formule de T295 telle quelle
+  // T1090 : `fogFar` est réduit dans l'azimut du soleil (`AIR.soleil` × le lobe, `airLobe()` depuis T1294) ; dos au soleil et de côté, la formule de T295 telle quelle
   it('le GLSL est la jumelle de `voileAir` : le carré de la distance sur ce carré plus `fogFar`, que la scène pose au carré de la demi-distance', () => {
-    expect(AIR_PARS).toContain('float x = max( vFogDepth + fogNear, 0.0 ); x *= x; float a = max( vAir.x, 0.0 ); return x / ( x + fogFar * ( 1.0 - 0.8800 * a * a / ( dot( vAir.xy, vAir.xy ) + 1e-4 ) ) );');
+    expect(AIR_PARS).toContain('float x = max( vFogDepth + fogNear, 0.0 ); x *= x; return x / ( x + fogFar * ( 1.0 - 0.8800 * airLobe() ) );');
     expect(SOURCES['../src/decor/ciel.ts']).toContain('new THREE.Fog(HAZE, -AIR.debut, AIR.moitie * AIR.moitie)');
     const glsl = (d: number) => { const f = Math.fround; let x = f(Math.max(f(d - AIR.debut), 0)); x = f(x * x); return f(x / f(x + f(AIR.moitie * AIR.moitie))); };
     for (const d of [10, 60, 150, 250, 400, 900]) expect(Math.abs(glsl(d) - voileAir(d))).toBeLessThan(1e-6);
