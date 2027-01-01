@@ -13268,4 +13268,5 @@ Demande du propriétaire : deux téléphones avec le même code ; cinq, « 3 c'e
 - **Allégé pour tenir** : ni tablette de vitrine, ni plateau servi sur le comptoir, ni gobelets ; le dessus des lettres n'est pas dessiné.
 - **Défauts** : « COMMANDEZ ICI » coupé par le montant de la porte, vu de face ; porte un peu plus bleue dans la photo de loin.
 - **B1789** : la vue lointaine de `georgev` dans `elysees` n'est pas recoupée (l'outil le propose ; hors de la tâche).
+- **Sauté à la demande du propriétaire** : la mini-mesure du temps d'image n'a pas été faite ici ; les essais de poids de `t758`, verts avant cette demande, n'ont pas été relancés. La fluidité n'est donc pas vérifiée ; GitHub passe tous les essais sur la PR.
 - **Pas vérifié** : iPhone, temps d'image, `disposer_large` à 15,4 m en photo.
