@@ -14,6 +14,8 @@ Demande du propriétaire, 29 déc. 2026. Sept lieux chaînés après `garnier`, 
 
 Ordre par lieu : volumes et sol, commerces recoupés, façades, devantures (un numéro par agent), notables, arbres et vie, raccord, relecture.
 
+Avant d'ouvrir un des cinq brouillons : saleté et vie par fenêtre (B1796 ; `docs/domaines/decor/facades.md`, « Every new street »).
+
 ## Backlog
 
 | ID | Reste à faire |

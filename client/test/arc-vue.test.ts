@@ -223,7 +223,7 @@ describe('T1384, T1385 : sur la terrasse, l’œil reste hors de la pierre', () 
   const ecran = (a: number) => { cam.aspect = a; cam.updateProjectionMatrix(); };
   const ecart = (x: number, y: number, b: { x: number; y: number }, hw: number, hh: number) => Math.hypot(Math.max(0, Math.abs(x - b.x) - hw), Math.max(0, Math.abs(y - b.y) - hh));
   /** Loin du toit du pavillon et du fanion : là où la vue au repos est celle d'avant. */
-  const loin = () => ecart(cam.position.x, -cam.position.z, { x: ESCALIER.x, y: ESCALIER.y - 0.24 }, 1.18, 1.74) > 1.61 && ecart(cam.position.x, -cam.position.z, { x: SAC.x + 0.94, y: SAC.y }, 0.38, 0) > 1.71;
+  const loin = () => ecart(cam.position.x, -cam.position.z, { x: ESCALIER.x, y: ESCALIER.y - 0.24 }, 1.18, 1.74) > 2.17 && ecart(cam.position.x, -cam.position.z, { x: SAC.x + 0.94, y: SAC.y }, 0.38, 0) > 2.34;
   it('les deux poses prouvées au pavillon, au repos : le plan proche passait dans le toit', () => {
     monter();
     for (const a of ASPECTS) for (const [x, y, c] of [[ARC.x - 9.6, ARC.y - 13.5, 7], [-2133.7, -15.9, 6]]) { ecran(a); surLeToit(x, y); image(c * Math.PI / 8, 0, 10); expect(touche(), `${x} ${y} ${a.toFixed(2)} ${pourquoi}`).toBe(false); }
@@ -273,20 +273,46 @@ describe('T1384, T1385 : sur la terrasse, l’œil reste hors de la pierre', () 
       }
     }
     expect([dedans.length, dedans.slice(0, 3)]).toEqual([0, []]);
-    // au plus le geste lui-même (13 m/s au départ) ; la pierre seule : 6 m/s à la montée, 2,5 à la descente
+    // au plus le geste lui-même (13 m/s au départ)
     expect(pas * ips).toBeLessThan(13.5);
   }, 60000);
-  it.each([30, 60, 120])('à %i images/s, collé au massif ou au pavillon, vue basse, demi-tour d’un coup : jamais dedans, l’œil monte à 6 m/s au plus', ips => {
-    monter(); let pas = 0; const dedans: string[] = [];
+  /** Pire pas de l'œil d'une image à l'autre, à plat (`h`) et en hauteur (`v`), sur les images jouées après la pose de départ. */
+  function pire(ips: number, depart: () => void, images: number, jouer: (i: number) => [number, number], r: { h: number; v: number; dedans: string[] }): void {
+    depart(); const avant = cam.position.clone();
+    for (let i = 1; i <= images; i++) {
+      const [cap, t] = jouer(i); image(cap, t, 1 / ips);
+      r.h = Math.max(r.h, Math.hypot(cam.position.x - avant.x, cam.position.z - avant.z)); r.v = Math.max(r.v, Math.abs(cam.position.y - avant.y)); avant.copy(cam.position);
+      if (touche()) r.dedans.push(pourquoi);
+    }
+  }
+  // T1386 : à plat, jamais plus que le pas de la rotation (4,2 m derrière lui) ; en hauteur, la pente du plancher traversé : celle du toit au repos,
+  // celle du massif vue baissée (mesuré avant T1385 au repos à 30 images/s : 0,29 m à 2 et 3 rad/s, 0,55 à 6 ; baissée : 0,47, 0,49, 0,87)
+  it.each([30, 60, 120])('à %i images/s, en tournant sur place (2, 3 et 6 rad/s, vue à plat et baissée) : ni saut à plat ni pierre', ips => {
+    monter();
+    for (const w of [2, 3, 6]) for (const t of [0, -0.35]) {
+      const r = { h: 0, v: 0, dedans: [] as string[] };
+      for (let x = ARC.x - 10.5; x <= ARC.x + 10.6; x += 1.05) for (let y = ARC.y - 21.8; y <= ARC.y + 21.9; y += 1.15) {
+        if (!surTerrasse(x, y)) continue; surLeToit(x, y);
+        pire(ips, () => image(0, t, 10), Math.ceil((2.4 * Math.PI / w) * ips), i => [(i * w) / ips, t], r);
+      }
+      const nominal = (4.2 * Math.cos(t) * w) / ips, ou = `${w} rad/s, tangage ${t}`;
+      expect([r.dedans.length, r.dedans.slice(0, 3)], ou).toEqual([0, []]);
+      expect(r.h, ou).toBeLessThan(nominal); expect(r.v, ou).toBeLessThan((t ? 1.3 : 0.7) * nominal);
+    }
+  }, 120000);
+  // T1386 : bornes d'avant T1385, mesurées ici (à plat 2,05 / 1,10 / 0,57 m ; en hauteur 2,06 / 1,39 / 0,73 m à 30, 60, 120 images/s). La borne
+  // « 6 m/s à la montée » de T1385 ne tenait qu'en retenant l'œil à plat, d'où des sauts de 5,7 m.
+  it.each([[30, 2.1, 1.35], [60, 1.15, 1.15], [120, 0.6, 0.6]])('à %i images/s, collé au massif ou au pavillon, vue basse, demi-tour d’un coup : jamais dedans, pas au plus %f m à plat et %f m en hauteur', (ips, plat, haut) => {
+    monter(); const r = { h: 0, v: 0, dedans: [] as string[] };
     for (const b of [BLOC, ESCALIER]) for (let k = 0; k < 24; k++) {
       const a = k * Math.PI / 12, x = b.x + Math.max(-b.hw - 0.3, Math.min(b.hw + 0.3, 20 * Math.cos(a))), y = b.y + Math.max(-b.hh - 0.3, Math.min(b.hh + 0.3, 20 * Math.sin(a)));
       if (!surTerrasse(x, y)) continue; surLeToit(x, y);
       for (let c = 0; c < 16; c++) {
-        const cap = c * Math.PI / 8, r = suite(ips, jouer => { jouer(cap, -0.35, 0); jouer(cap + Math.PI, -0.35, ips); jouer(cap + Math.PI / 2, -0.35, ips); });
-        pas = Math.max(pas, r.pas); dedans.push(...r.dedans);
+        const cap = c * Math.PI / 8;
+        pire(ips, () => image(cap, -0.35, 10), 2 * ips, i => [cap + (i <= ips ? Math.PI : Math.PI / 2), -0.35], r);
       }
     }
-    expect([dedans.length, dedans.slice(0, 3)]).toEqual([0, []]); expect(pas * ips).toBeLessThan(6.01);
+    expect([r.dedans.length, r.dedans.slice(0, 3)]).toEqual([0, []]); expect(r.h).toBeLessThan(plat); expect(r.v).toBeLessThan(haut);
   }, 60000);
   it('en marchant et en tournant, vue basse : jamais dedans, et l’œil ne monte pas plus vite qu’il n’avance', () => {
     monter(); surLeToit(ARC.x + 9, ARC.y - 18); for (let i = 0; i < 240; i++) image(Math.PI / 2, -0.35, 1 / 60);

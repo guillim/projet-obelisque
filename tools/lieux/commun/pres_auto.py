@@ -304,6 +304,22 @@ def percer(A, reste, salles, entieres=()):
         if v: plans = lambda q: np.stack([q[..., 2] - v[0]['zh'], v[0]['piles'][0] - q[..., 0], q[..., 0] - v[0]['piles'][1], q[..., 1] - 0.14, -0.07 - q[..., 1]], -1)
         A, dedans, dehors_ = PP.tailler(A, [f for f, v in zip(reste, vus) if v], lambda P: au_mur(P[:, :3], r), plans, 0.04 if v else 0.3); reste = [f for f, v in zip(reste, vus) if not v] + dehors_; pris.setdefault(cle, []).extend(dedans)
     return A, reste, {k: f for k, f in pris.items() if f}
+PETITE = 5.0      # m : une pièce de la fin des indices (`haut.fin`) n'a pas de côté plus long
+def menues(A, pris):
+    """T1390 : un pan cédé se range à la fin des indices, derrière la borne de hauteur : ses triangles {clé: [trois sommets]} coupés au milieu du plus long côté, jusqu'à `PETITE`, comme toute pièce de cette fin.
+    En jeu le mur cédé reste dessiné de haut : autour d'un monument, le moteur met les bouts coupés dans un maillage à eux, sans borne (`boutsAPart`)."""
+    A, milieux, r = {k: list(v) for k, v in A.items()}, {}, {}
+    for cle, l in pris.items():
+        l, r[cle] = [list(map(int, t)) for t in l], []
+        while l:
+            t = l.pop(); d = [float(np.linalg.norm(A['position'][t[k]][:3] - A['position'][t[k - 2]][:3])) for k in range(3)]; k = int(np.argmax(d))
+            if d[k] <= PETITE: r[cle].append(t); continue
+            a, b, c = t[k], t[k - 2], t[k - 1]; q = (min(a, b), max(a, b))
+            if q not in milieux:
+                milieux[q] = len(A['position'])
+                for v in A.values(): v.append((v[a] + v[b]) / 2)
+            l += [[a, milieux[q], c], [milieux[q], b, c]]
+    return {k: np.array(v, np.float32) for k, v in A.items()}, r
 def ouvrir_maille(m, b, salles, entieres=()):
     """`percer` sur un maillage entier : range ce qui est dedans sous la clé de sa salle ; un bout déjà rangé le reste, sauf une face rangée entière qui traverse aussi la salle d'une autre rue (T1300). Rend (attributs, indices), ou None si rien ne traverse."""
     A, I = tableaux(m, b); tete, l = bouts(m, I); reprises = []
@@ -313,9 +329,13 @@ def ouvrir_maille(m, b, salles, entieres=()):
             for autre, *s in salles:
                 if autre != q[0]: deux |= traversent(A, q[1], *s)
             if deux.any(): reprises += q[1][deux].tolist(); q[1] = q[1][~deux]
-    l = [q for q in l if len(q[1])]; A, reste, pris = percer(A, [*map(list, tete), *reprises], salles, entieres)
+    fin = (m.get('haut') or {}).get('fin'); k = fin[0] // 3 if fin else len(tete)      # T1390 : au-delà de la borne, rien n'est dessiné de haut ; chaque morceau reste du côté de la face dont il vient
+    l = [q for q in l if len(q[1])]; A, reste, pris = percer(A, [*map(list, tete[:k]), *reprises], salles, entieres); A, petites, autres = percer(A, [*map(list, tete[k:])], salles, entieres)
+    for cle, f in autres.items(): pris.setdefault(cle, []).extend(f)
     if not pris: return None
     eventail = lambda l: np.array([(f[0], a, c) for f in l for a, c in zip(f[1:], f[2:])], int).reshape(-1, 3)
+    if fin: fin[0] = 3 * len(eventail(reste)); A, pris = menues(A, {c: eventail(f) for c, f in pris.items()})
+    reste = reste + petites
     for cle, f in pris.items():
         ici = next((q for q in l if q[0] == cle), None)
         if ici: ici[1] = np.concatenate([ici[1], eventail(f)])
