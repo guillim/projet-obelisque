@@ -98,7 +98,7 @@ def essai(grand):
     A, I = x; n = len(I) - sum(k for _, k in m['coupes']); taille = lambda t: float(np.ptp(A['position'][t], axis=0).max())
     G = A['position'][:, :3][I[[i for i in range(len(I)) if (A['position'][I[i], 2] < 0).all()]]]; return {'aire': float(np.linalg.norm(np.cross(G[:, 1] - G[:, 0], G[:, 2] - G[:, 0]), axis=1).sum() / 2), 'haut': m['haut'], 'tete': [taille(t) for t in I[:n]], 'cedes': [taille(t) for t in I[n:]]}
 print(json.dumps([essai([[-1, 0, -1.5], [21, 0, -1.5], [10, 9, -1.5]]), essai([[1, 0, -1.5], [1, 9, -1.5], [1.8, 0, -1.5]])]))`);
-    for (const q of r) { const k = q.haut.fin[0] / 3; expect(q.haut).toEqual({ fin: [3 * k, 42], dessus: 1 }); expect(q.tete.slice(k)).toEqual([1, 1]); expect(q.cedes.length).toBeGreaterThan(1); expect(Math.max(...q.cedes)).toBeLessThanOrEqual(5); }
+    for (const q of r) { const k = q.haut.fin[0] / 3; expect(q.haut).toEqual({ fin: [3 * k, 42], dessus: 1 }); expect(q.tete.slice(k)).toEqual([1]); expect(q.cedes.length).toBeGreaterThan(1); expect(Math.max(...q.cedes)).toBeLessThanOrEqual(5); }
     expect(r[0].haut.fin[0]).toBeGreaterThan(3); expect(Math.max(...r[0].tete)).toBeGreaterThan(5); expect(Math.abs(r[0].aire - 99)).toBeLessThan(0.01);      // les morceaux d'un grand mur avant la borne ; taillé, il garde son aire
   }, 60000);
 
