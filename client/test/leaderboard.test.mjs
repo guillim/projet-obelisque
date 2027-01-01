@@ -204,7 +204,8 @@ describe("pseudo réservé", () => {
     expect(await b.e.reprendre("Paul", a.vu.codes[0][1].toLowerCase())).toBe("ok");
     await jusqua(() => b.m.getItem("obelisque.envois") === "{}");
     expect(s.lb.lignes()).toEqual([["tour", "Paul", tour.s]]);
-    expect(s.lb.admis("Paul", a.e.cle())).toBe(false);
+    // T1420 : le premier téléphone garde le pseudo
+    expect(s.lb.admis("Paul", a.e.cle())).toBe(true);
     const etats = [];
     for (let i = 0; i < 30; i++) {
       s.horloge.t += 12e4;
@@ -435,4 +436,30 @@ describe.skipIf(!process.env.LEADERBOARD_PG)("tableaux du pigeon et de l’Arc s
     const deux = await serveur();
     expect(await deux.lire(deux.url)).toEqual([[EPREUVE_PIGEON, 'Lea', m.p.score], [EPREUVE_SAUT, 'Lea', h]]);
   }, 30_000);
+});
+
+// T1420 : tables créées par le serveur ; seul le pseudo de l'essai est effacé
+describe.skipIf(!process.env.LEADERBOARD_PG)('cinq téléphones par pseudo sur Postgres (T1420)', () => {
+  it('ajouts simultanés par plusieurs connexions, doublon, sixième, ancien format', async () => {
+    const pg = process.env.LEADERBOARD_PG, cle = i => 'telephone-essai-' + i, bases = [basePostgres(pg), basePostgres(pg)];
+    const { default: PG } = await import('../../server/node_modules/pg/lib/index.js'), sql = new PG.Client({ connectionString: pg });
+    const e = i => empreinte(cle(i)), vues = async () => (await bases[0].pseudo('essai1420')).empreinte.split(' ');
+    await bases[0].pseudo('essai1420'); await sql.connect();
+    try {
+      for (let tourne = 0; tourne < 20; tourne++) {
+        await sql.query("delete from pseudos where cle = 'essai1420'");
+        await bases[0].reserver({ cle: 'essai1420', pseudo: 'essai1420', empreinte: e(1), code: 'c' });
+        await Promise.all([2, 3, 4, 5].map(i => bases[i % 2].ajouterTelephone('essai1420', e(i))));
+        expect((await vues()).sort()).toEqual([1, 2, 3, 4, 5].map(e).sort());
+      }
+      const avant = await vues();
+      expect((await bases[1].ajouterTelephone('essai1420', avant[2])).empreinte.split(' ')).toEqual(avant);
+      expect((await bases[1].ajouterTelephone('essai1420', e(6))).empreinte.split(' ')).toEqual([...avant.slice(1), e(6)]);
+      await bases[0].changerCode('essai1420', 'd');
+      expect(await bases[1].pseudo('essai1420')).toMatchObject({ code: 'd', empreinte: [...avant.slice(1), e(6)].join(' ') });
+      expect(await bases[1].ajouterTelephone('personne1420', e(1))).toBeNull();
+    } finally {
+      await sql.query("delete from pseudos where cle = 'essai1420'"); await sql.end(); for (const b of bases) await b.fermer();
+    }
+  });
 });
