@@ -13295,6 +13295,7 @@ Demande du propriétaire : deux téléphones avec le même code ; cinq, « 3 c'e
 - **B1789** : la vue lointaine de `georgev` dans `elysees` n'est pas recoupée (l'outil le propose ; hors de la tâche).
 - **Sauté à la demande du propriétaire** : la mini-mesure du temps d'image n'a pas été faite ici ; les essais de poids de `t758`, verts avant cette demande, n'ont pas été relancés. La fluidité n'est donc pas vérifiée ; GitHub passe tous les essais sur la PR.
 - **Pas vérifié** : iPhone, temps d'image, `disposer_large` à 15,4 m en photo.
+
 ## B1820 : page PSEUDO, défauts de la relecture (1er janv. 2027)
 
 Les cinq constats ont été retrouvés dans le code avant correction (1 par lecture : réécrire `textContent` remplace le texte sélectionné ; non vu sur WebKit).
