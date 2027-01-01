@@ -13312,3 +13312,19 @@ Demande du propriétaire : la documentation seule. Aucun code, essai, texte du j
 - L'essai « rien de créé par image » d'`arc-dessin` échouait par moments : `chute.ts` créait une fermeture par personne et par image, que V8 n'élimine qu'une fois le code chaud. Seuil inchangé (0,5), mesuré vers 0,41 seul.
 - `arc-pierre.ts` : plus de fermeture ni d'itérateur, recherche élaguée par `surfaceMax` (`shared/arc.ts`). Dessin identique bit à bit sur 743 296 comparaisons ; pas au changement de prise, p99 de 1,65 à 2,7 ms avant, 0,64 ms après (Node).
 - Non vérifié : navigateur, iPhone.
+
+## T1440 : premiers pas d'un joueur neuf (1er janv. 2027)
+
+Demande du propriétaire (1er janv.) : « un onboarding de 30 secondes » qui dise ce que l'on peut faire et comment explorer la carte ; « très
+simple, très rapide ». Deux options montrées : il choisit B, **la téléportation par appui long reste secrète** ; les « ? » de la carte sont
+dits, le joueur trouve seul.
+
+- Quatre lignes, une à la fois (marcher et regarder, MONTER, la carte, les « ? ») ; règles : `docs/domaines/jeu/interface.md`.
+- Choix : la ligne des « ? » n'est dite que carte ouverte ; jamais ouverte, elle attend en silence 120 s de jeu puis renonce. Carte ouverte
+  plus tôt : dite aussitôt, la ligne « ouvre la carte » est sautée. Deux des cinq « ? » ne sont pas des mondes (saut de l'Arc, pigeon) : la
+  phrase dit « des secrets, et même des mondes ».
+- « Déjà joué » : toute clé `obelisque.*` hors réglage de chargement, tableau et rechargement, lue avant la première écriture de la partie.
+- Coût : aucun objet 3D ; page 5 521 788 → 5 528 517 octets (+6,7 ko), gzip 2 723 892 → 2 726 898 (+3,0 ko), contre un build du parent.
+- Vérifié : tsc, `docs.mjs`, vitest ciblé ; sonde d'une page réelle en rendu logiciel à 844 × 390 (fr) et 568 × 320 (fr, hi) : quatre lignes,
+  « Passer », rien au rechargement, aucune erreur de page. Non vérifié : iPhone ; aucun essai de rendu de la suite lancé ; traductions non
+  relues par des locuteurs.

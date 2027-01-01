@@ -16,7 +16,7 @@ On foot the stick alone walks, runs or sprints; the player climbs barriers, boll
 | `shared/hug.ts`, `punch.ts`, `kick.ts`, `coups.ts`, `takedown.ts`, `chute.ts`, `gisant.ts`, `duo.ts`, `cibles.ts`, `actor.ts`, `jeu/calins.ts`, `coups.ts`, `plaquage.ts`; reach, cooldowns, falls, who can be reached | `docs/domaines/jeu/gestes.md` |
 | `shared/escalade.ts`, `jeu/escalade.ts`; climbing, standing on things, jumping down, strikes up there | `docs/domaines/jeu/escalade.md` |
 | foot, ride and selfie cameras, `jeu/camera*.ts`, `jeu/selfie.ts`, camera constants of `tuning.ts` | `docs/domaines/jeu/camera.md` |
-| `client/index.html`, `input.ts`, `jeu/icones.ts`, `hud.ts`, `accueil.ts`, `emotes.ts`, `shared/emote.ts`, `names.ts`, `lap.ts`; buttons, glass, start screen, zoom guard, records sheets | `docs/domaines/jeu/interface.md` |
+| `client/index.html`, `input.ts`, `jeu/debut*.ts`, `icones.ts`, `hud.ts`, `accueil.ts`, `emotes.ts`, `shared/emote.ts`, `names.ts`, `lap.ts`; buttons, glass, start screen, zoom guard, records sheets | `docs/domaines/jeu/interface.md` |
 | `jeu/textes.ts`, `langue.ts`, `vite-textes.ts`; any text the player reads | `docs/domaines/jeu/langues.md` |
 | `jeu/carte-resultat.ts`; the result card at the end of a mini-game | `docs/domaines/jeu/cartes-resultat.md` |
 | `jeu/carte*.ts`, `teleport*.ts`, `lieu-memoire.ts`, `attente-lieu.ts`; map, teleport, solo resume | `docs/domaines/jeu/carte.md` |
@@ -46,7 +46,7 @@ On foot the stick alone walks, runs or sprints; the player climbs barriers, boll
 - **`shared/` stays deterministic**, with no rendering import and no server change slipped in: heights and states ride on existing fields (`fy`, `cz`, `cp`), an older page must still draw something sensible.
 - **A failure shown to the player says why** (owner, 29 Dec), and no control is ever locked by a view.
 - **No emoji in a button, never `backdrop-filter`, no animation that repaints continuously**; a new round label is measured in the ten languages.
-- **Secret things stay secret:** no hint of the passage, the teleport or the other worlds in the start screen, the HUD or `README.md`; only the map shows the activities (the three entrances and the Arc), « ? » without name until found (`jeu/carte.md`).
+- **Secret things stay secret:** no hint of the passage or the teleport in the start screen, the HUD or `README.md`, and nothing of where the other worlds are or how to enter them; only the map shows the activities, « ? » without name until found (`jeu/carte.md`). The one allowed mention (T1440, `jeu/interface.md`): the « ? » hide secrets, even worlds.
 
 ## Traps (symptom: rule)
 
