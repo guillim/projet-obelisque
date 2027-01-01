@@ -143,6 +143,7 @@ def couper(nom, fiche, doc, binaire, chemin):
     regle = pres_auto.regle_de(fiche, doc['mailles']); prof = charger(nom).PROF; autos = pres_auto.releve(nom) if any(p.get('auto') for p in fiche['paquet']['pres']) else {}; doc = json.loads(json.dumps(doc))
     neufs, avant = {}, sum(m['tri'] for m in doc['mailles'])
     salles = [('pres/' + c, r, *v) for c, r in pres_auto.pieces(nom, {p['cle']: autos[p['cle']] for p in fiche['paquet']['pres'] if p.get('auto')}).items() for v in ((), (autos[c],))]      # la pièce, puis l'ouverture entre les piles
+    salles += list(pres_auto.pieces(nom, {'pres/' + p['cle']: dict(zip('ab', coins(p))) for p in fiche['paquet']['pres'] if p.get('perce')}).items())      # T1398, pour une seule adresse : une façade refaite à la main dont un flanc d'immeuble, rangé avec le décor, traverse la pièce
     for m in doc['mailles']:
         if m['nom'] not in regle['entiers'] + regle['tailles'] + regle['fonds'] + regle['decor']:
             if autos and m in pres_auto.dessinees(doc) and (x := pres_auto.ouvrir_maille(m, binaire, salles)): neufs[m['nom']] = x      # B1477 : un lointain du lieu, qui traverse une pièce posée toute seule

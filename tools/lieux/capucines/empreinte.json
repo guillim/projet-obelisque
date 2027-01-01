@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 15,
+  "version": 16,
   "constructeur": "boutiques_capucines",
   "releve": {
    "bbox": [
@@ -1788,7 +1788,38 @@
      ]
     }
    ]
+  },
+  "pres": [
+   {
+    "cle": "mcdonard34",
+    "metier": "mcdonard",
+    "version": 1,
+    "x": 639.4224,
+    "y": 1027.269,
+    "nx": 0.64804,
+    "ny": -0.76161,
+    "demi": 3.3,
+    "haut": 3.62,
+    "devant": 1.5,
+    "plaques": true,
+    "peint": true,
+    "perce": true
+   }
+  ],
+  "pres_coupe": {
+   "entiers": [
+    "capucines-boutiques-ombre",
+    "capucines-boutiques-verre",
+    "capucines-mobilier2"
+   ],
+   "tailles": [],
+   "fonds": [
+    "capucines-sol"
+   ]
   }
  },
- "sha256": "a22e3a2379039ed3ebba256f47bec68c9c62e0d4314717289647160f0287b072"
+ "sha256": "6d2d18e471eceaae838907d6a45f2af0bdf6cc8b39288d1d5aa6962111a9b425",
+ "pres": {
+  "capucines-pres-mcdonard34-v1.txt": "0063b34d4f89e57de9c9dc3212ba732459318912c7b6fef9b2cfe890614aa45b"
+ }
 }

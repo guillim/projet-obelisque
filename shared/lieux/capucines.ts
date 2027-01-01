@@ -3,7 +3,7 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 38, zone: {
   nom: "capucines",
-  version: 15,
+  version: 16,
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,
@@ -21,4 +21,5 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 38, zone: {
   aCote: true,
   prendA: 130,
   velos: [[584.15, 943.53, 2.27], [620.5, 962.5, 3.02], [620.75, 964.48, 3.02], [751.99, 1155.8, 3.35], [751.79, 1156.78, 3.35], [757.01, 1132.53, 3.35], [756.39, 1135.46, 3.35]],
+  pres: [{"cle": "mcdonard34", "version": 1, "x": 639.4224, "y": 1027.269, "nx": 0.64804, "ny": -0.76161, "demi": 3.3, "metier": "mcdonard"}],
 } };

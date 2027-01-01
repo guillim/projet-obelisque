@@ -310,12 +310,13 @@ def libres_d_annexes(nom, fiche, doc, feuilles):
         if prises: raise SystemExit('%s : l\'annexe %s lit %s, qui ne peut ni céder ni se rogner' % (nom, f, ', '.join(prises)))
 
 
-def baies_de(R, idx, verre):
-    """Les baies d'une devanture : fonds verticaux de la feuille `boutiques`, fondus quand ils se touchent ; à une porte, le plan passe juste derrière son verre."""
+def baies_de(R, idx, verre, peint=False):
+    """Les baies d'une devanture : fonds verticaux de la feuille `boutiques`, fondus quand ils se touchent ; à une porte, le plan passe juste derrière son verre.
+    `peint` (T1398, d'une ligne de la fiche) : une façade de `numeros/` n'a pas de pièce, sa salle est une image collée derrière la glace ; la baie est le fond qui tient dans sa glace."""
     B = []
     for f in idx:
         q = R[f]; lo, hi = q.min(0), q.max(0)
-        if hi[1] > -0.5 or hi[1] - lo[1] > 0.05: continue
+        if hi[1] > (-0.1 if peint else -0.5) or hi[1] - lo[1] > 0.05 or peint and not any(s0 < lo[0] + 0.05 and s1 > hi[0] - 0.05 for s0, s1, _ in verre): continue
         x = next((x for x in B if abs(x[4] - lo[1]) < 0.03 and abs(x[2] - lo[2]) < 0.05 and abs(x[3] - hi[2]) < 0.05 and lo[0] < x[1] + 0.03 and hi[0] > x[0] - 0.03), None)
         if x: x[0], x[1] = min(x[0], lo[0]), max(x[1], hi[0])
         else: B.append([lo[0], hi[0], lo[2], hi[2], lo[1]])
@@ -370,9 +371,9 @@ def poser_photos(nom, fiche, chemin, neuf, bati, densite, cedes, hd, marque, ten
     feuilles = {m['nom'] for m in mailles_de(doc, FEUILLE)}
     for p in l:
         vers, depuis = repere(p); cle = 'pres/' + p['cle']; bout = lambda n: next((x for x in bouts[n] if x[0] == cle), [cle, np.zeros((0, 3), int)]); R = {n: vers(M[n][0]['position']) for n in M if n in regle['entiers'] or n in feuilles}; cartes = max(noms_cartes, key=lambda n: len(bout(n)[1]))      # d'un trottoir à l'autre, les cartes changent de maille : à l'ombre ou au soleil (T901)
-        siennes = baies_de(R[cartes], bout(cartes)[1], [(q[:, 0].min(), q[:, 0].max(), q[:, 1].max()) for n in noms_verre for q in R[n][bout(n)[1]]])
+        siennes = baies_de(R[cartes], bout(cartes)[1], [(q[:, 0].min(), q[:, 0].max(), q[:, 1].max()) for n in noms_verre for q in R[n][bout(n)[1]]], p.get('peint'))
         src = tenues.get(cle) or tenues.setdefault(cle, lire_hd(nom, p)); vue = lambda k, *a, cle=cle, src=src, **o: tenues[cle, k] if (cle, k) in tenues else tenues.setdefault((cle, k), photo(src, *a, **o)); pas = DENSITE * FIN; toile = cartes if src[5] is None else max((m['nom'] for m in mailles_de(doc, FEUILLE)), key=lambda n: coul_de(n)[0]); coul, gain = coul_de(toile), coul_de(toile) / coul_de(cartes); face = np.array((p['nx'], 0, -p['ny'])) * (1 if src[5] is None else -1)
-        ciel = p['cle'] in regle.get('ciel', ()); bords = regle.get('bords') == 'glace' and {o: vue(('glace', o), 2 * p['demi'], p['haut'], DEHORS, pas, BORD, gain, oeil=o) for o in (OEIL, PRES)}; plans = {x[4]: vue(x[4], 2 * p['demi'], p['haut'], -x[4], pas, PORTE if x[4] > -0.4 else DEHORS, gain, ciel=ciel) for x in siennes}; vues[p['cle']] = dict(toile=toile, coul=coul, dehors=coul_de(cartes), face=face, plans=plans, pas=pas, p=p, vue=vue, bords=bords, plafonds=[], unis=[]); baies += [(p['cle'], x) for x in siennes]
+        ciel = p['cle'] in regle.get('ciel', ()); bords = regle.get('bords') == 'glace' and {o: vue(('glace', o), 2 * p['demi'], p['haut'], DEHORS, pas, BORD, gain, oeil=o) for o in (OEIL, PRES)}; plans = {x[4]: vue(x[4], 2 * p['demi'], p['haut'], -x[4], pas, PORTE if x[4] > -0.4 and not p.get('peint') else DEHORS, gain, ciel=ciel) for x in siennes}; vues[p['cle']] = dict(toile=toile, coul=coul, dehors=coul_de(cartes), face=face, plans=plans, pas=pas, p=p, vue=vue, bords=bords, plafonds=[], unis=[]); baies += [(p['cle'], x) for x in siennes]
         cotes = joues_de(R, {n: bout(n)[1] for n in regle['entiers'] if n not in feuilles and n not in noms_verre}, siennes); joues += [(p['cle'], x) for x in cotes]
         for x in cotes: s, c, a, d, z0, z1 = x; im = plans[tuple(x)] = vue(tuple(x), a - d, p['haut'], 0, pas, PORTE if d > -0.4 else DEHORS, gain, joue=(s, c, a, p['demi']), ciel=ciel)
         if densite == DENSITE: print('%s : %d baies, %d joues, %.1f m² de glace' % (p['cle'], len(siennes), len(cotes), sum((x[1] - x[0]) * (x[3] - x[2]) for x in siennes)))
@@ -548,7 +549,8 @@ def poser_autos(M, bouts, autos, tuiles, d, t, feuille, neuves):
 
 
 def dehors(p, src, M, R, bout, regle, neuves, plans):
-    """Le relief peint du dehors prend, couleur par couleur, la teinte médiane de la HD au même endroit."""
+    """Le relief peint du dehors prend, couleur par couleur, la teinte médiane de la HD au même endroit. Avec `peint` (T1398), sans ce qu'une image de la feuille couvre juste devant : une borne noire prenait la teinte de sa carte."""
+    images = np.concatenate([R[n][bout(n)[1]] for n in M if n in R and 'uv' in M[n][0] and len(bout(n)[1])]) if p.get('peint') else np.zeros((0, 3, 3))
     def vue(d):                                                                  # un store avance parfois au-delà de 2 m (Village Madeleine)
         if round(d, 2) not in plans: plans[round(d, 2)] = photo(src, 2 * p['demi'], p['haut'] + 0.9, -d, 40, -recul(d), bord=d + 0.3)
         return plans[round(d, 2)]
@@ -557,7 +559,9 @@ def dehors(p, src, M, R, bout, regle, neuves, plans):
         if 'color' not in A or not len(idx): continue
         lo, hi = q.min(1), q.max(1); face = (hi[:, 1] - lo[:, 1] < 0.02) & (lo[:, 1] > -0.02); teintes = np.round(A['color'][idx][:, 0] * 64).astype(int); vus = {}; bandeau = (regle.get('bords') == 'glace') & (lo[:, 2] > 2.2) & (hi[:, 0] - lo[:, 0] > 1.2 * p['demi'])      # un bandeau peint comme les piles a sa propre teinte en HD (Caramel)
         for i in np.nonzero(face & ((hi[:, 0] - lo[:, 0]) * (hi[:, 2] - lo[:, 2]) > 0.1))[0]:
-            im = vue(lo[i, 1]); a = [max(0, int(v * 40 + 0.5)) for v in (lo[i, 0], hi[i, 0], lo[i, 2], hi[i, 2])]; m = im[a[2]:max(a[3], a[2] + 1), a[0]:max(a[1], a[0] + 1)].reshape(-1, 3); m = m[~np.isnan(m[:, 0])]
+            im = vue(lo[i, 1]).copy() if len(images) else vue(lo[i, 1])
+            for g in images[(abs(images[..., 1] - lo[i, 1] - 0.03) < 0.03).all(1)]: u = [max(0, int(v * 40 + 0.5) + e) for v, e in zip((g[:, 0].min(), g[:, 0].max(), g[:, 2].min(), g[:, 2].max()), (-1, 1, -1, 1))]; im[u[2]:u[3], u[0]:u[1]] = np.nan
+            a = [max(0, int(v * 40 + 0.5)) for v in (lo[i, 0], hi[i, 0], lo[i, 2], hi[i, 2])]; m = im[a[2]:max(a[3], a[2] + 1), a[0]:max(a[1], a[0] + 1)].reshape(-1, 3); m = m[~np.isnan(m[:, 0])]
             if len(m): vus.setdefault((*teintes[i], bandeau[i]), []).append((np.median(m, 0), len(m)))
         for c, l in vus.items():
             k = np.average([x for x, _ in l], 0, [n_ for _, n_ in l]); f = (teintes == c[:3]).all(1) & (bandeau == c[3]) & (q[..., 1].min(1) > -0.2); v = np.unique(idx[f]); A['color'][v, :3] = k; tourner(A, v, p); neuves.add(n)
@@ -601,12 +605,18 @@ def tourner(A, v, p):
 
 
 def plaques(q, f, d):
-    """T1397 (`plaques` d'une ligne de la fiche) : une façade de `numeros/` pose plusieurs images au même plan (un M, puis un mot) ; prises ensemble, elles n'en feraient qu'une. Un groupe par suite de faces qui se touchent."""
+    """T1397 (`plaques` d'une ligne de la fiche) : une façade de `numeros/` pose plusieurs images au même plan (un M, puis un mot) ; prises ensemble, elles n'en feraient qu'une. Un groupe par suite de faces qui se touchent, le long du mur ou, l'une sur l'autre (T1398 : la tête d'une borne et sa carte), en hauteur."""
     ici = np.nonzero(f & (abs(q[:, 0, 1] - d) < 0.02))[0]; L = []; fin = -1e9
     for i in sorted(ici, key=lambda i: q[i, :, 0].min()):
         if q[i, :, 0].min() > fin + 0.05: L.append(np.zeros(len(q), bool))
         L[-1][i] = True; fin = max(fin, q[i, :, 0].max())
-    return L
+    sortie = []
+    for m in L:
+        haut = -1e9
+        for i in sorted(np.nonzero(m)[0], key=lambda i: q[i, :, 2].min()):
+            if q[i, :, 2].min() > haut + 0.05: sortie.append(np.zeros(len(q), bool))
+            sortie[-1][i] = True; haut = max(haut, q[i, :, 2].max())
+    return sortie
 
 
 def enseigne(p, A, R, idx, t, marge=None):
