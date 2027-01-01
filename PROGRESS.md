@@ -12535,6 +12535,19 @@ Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capu
 - **Temps d'image et scintillement** : douze vues, 24 paires, de − 1,4 à + 2,0 % ; variation d'un pixel de mur en avançant, sale / propre, de 0,89 à 1,06 sur huit vues.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
+## T1303 : avenue des Champs-Élysées, 16 intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py elysees --rue`, aucune retouche par boutique : 16 façades posées sur 43. Dernière passe 14 min 33 s ; environ 2 h 40 en tout avec les passes perdues à trouver les deux défauts ci-dessous (trois rues en même temps sur quatre cœurs).
+
+- **Lieu v19** : 1 661 372 octets (+5 316), 53 830 triangles (−621), textures inchangées (20,7 Mio), photos à 7,9 texels/m ; 16 paquets, 410 484 octets, le plus lourd 43 204. Murs cachés rangés : `georgev` v17, `rondpoint` v19. `etoile` n'est pas recoupé.
+- **Laissées de côté, 27** (raison dans `devantures.json`) : 7 trop étroites ou trop larges, 5 retour du mur, 3 essai, 2 clarté, 2 garniture, 2 mur, 1 triangles, 3 sans garniture, 1 salle qui sort de l'immeuble, 1 coin de rue. Elles attendent la PR dédiée (B1686).
+- **Outil, mur du fond** : `garnir_vetements` compte ses panneaux sur la largeur réelle de la salle (`t1303-mur-du-fond`).
+- **Outil, vue de loin** : sur l'avenue, des vitrines ont pour fond une glace à 0,75 m sans carte peinte, des portes n'ont pas de carte, et des panneaux sombres restaient derrière les photos ; 12 boutiques sur 15 étaient refusées. `simple_pres.py` photographie ces fonds et ôte les seuls triangles cachés en entier (`t1303-fond-de-verre`). Témoin : Pépinière et Amsterdam rephotographiées rendent leur paquet livré à l'octet près. Aucun essai existant ni aucune borne n'a changé.
+- **B1720, devanture en double** : `pabloruban` et `pabloruban2` sont dessinées sur le même mur (7,25 m communs), déjà avant la pose. Enseigne coupée (« PACO (O CABANNE »), deux portes de loin contre une de près, et de loin un rectangle sombre en haut à gauche de la vitrine. Seul cas parmi les 16. À corriger dans le dessin du lieu.
+- **B1715, vitrines sans fond** : `traineau` et `montboisseau` n'ont rien derrière leur glace, la photo n'a pas où se poser.
+- **À l'image** (navigateur logiciel, 6 vues, 2 boutiques de près) : ni trou, ni mur debout. À l'échange, la photo est floue ; chez Thermès le haut des vitrines passe du beige au brun et l'imposte de la porte, vitrée de loin, est pleine de près. Les 14 autres n'ont pas été regardées de près.
+- **Grand Prix** : `t767` interdisait toute devanture HD dans les cinq lieux de la course, dont `elysees`, parce que la course met le soir sans fermer les lieux. `gelerPres` les rend toutes avant le soir (montrées, en route ou en chantier) et ne laisse rien charger avant le retour du jour. L'interdiction est remplacée par `t1303-gp-devantures` (vraies entrée et sortie, lumière cuite égale avant et après) : il échoue pour chacune des six façons essayées de défaire la correction.
+
 ## T1287 : plus de REMONTER à l'Arc (31 décembre)
 
 Demande du propriétaire : la fiche du saut n'offre plus de remonter ; pour ressauter, il faut ré-escalader. Retirés : le bouton, le texte `arcRemonter` (dix langues), `remonter`, `arc.monte`, `arc.vers` et le fondu vers le haut. L'escalier pour descendre et son fondu restent. La fiche n'a plus que QUITTER (même taille, même gris), centré. Le temps de montée affiché est toujours celui de la montée qui précède le saut. `server/` et `shared/` non touchés : une page encore ouverte avec l'ancien bouton marche comme avant.

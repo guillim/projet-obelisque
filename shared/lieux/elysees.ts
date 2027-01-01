@@ -3,7 +3,7 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 21, zone: {
   nom: "elysees",
-  version: 18,
+  version: 19,
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,
@@ -19,4 +19,5 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 21, zone: {
   sansPlace: 480,
   parent: "rondpoint",
   repli: ["repli-mur", "repli-mur-dos", "repli-volumes", "repli-boutique-ombre", "repli-feuilles", "repli-sol"],
+  pres: [{"cle": "micheblonde", "version": 1, "x": -1403.45, "y": 33.162, "nx": 0.004361, "ny": -0.99999, "demi": 4.15, "metier": "boulangerie"}, {"cle": "tisserand", "version": 1, "x": -1382.2, "y": 33.255, "nx": 0.004355, "ny": -0.999991, "demi": 5.5, "metier": "bijoux"}, {"cle": "sephirine", "version": 1, "x": -1334.5, "y": 33.463, "nx": 0.004358, "ny": -0.999991, "demi": 6.7, "metier": "beaute"}, {"cle": "lesoixante", "version": 1, "x": -1302.0, "y": 33.604, "nx": 0.00436, "ny": -0.99999, "demi": 5.7, "metier": "vetements"}, {"cle": "tiphaine", "version": 1, "x": -1283.0, "y": 33.687, "nx": 0.004359, "ny": -0.99999, "demi": 3.2, "metier": "bijoux"}, {"cle": "pabloruban", "version": 1, "x": -1373.0, "y": -37.457, "nx": -0.002681, "ny": 0.999996, "demi": 4.7, "metier": "vetements"}, {"cle": "allure", "version": 1, "x": -1383.0, "y": -37.483, "nx": -0.00267, "ny": 0.999996, "demi": 4.7, "metier": "sport"}, {"cle": "horlogernord", "version": 1, "x": -1421.0, "y": -37.585, "nx": -0.002682, "ny": 0.999996, "demi": 2.2, "metier": "bijoux"}, {"cle": "oienord", "version": 1, "x": -1425.375, "y": -37.597, "nx": -0.002667, "ny": 0.999996, "demi": 1.575, "metier": "vetements"}, {"cle": "salamandre", "version": 1, "x": -1109.85, "y": 33.4, "nx": 0.0, "ny": -1.0, "demi": 5.25, "metier": "sport"}, {"cle": "louloucitron", "version": 1, "x": -1097.0, "y": 33.4, "nx": 0.0, "ny": -1.0, "demi": 6.2, "metier": "sport"}, {"cle": "vestale", "version": 1, "x": -1287.125, "y": -37.356, "nx": -0.004288, "ny": 0.999991, "demi": 3.825, "metier": "chaussures"}, {"cle": "mauve", "version": 1, "x": -1184.6, "y": -37.029, "nx": 0.007515, "ny": 0.999972, "demi": 3.3, "metier": "vetements"}, {"cle": "bachabouche", "version": 1, "x": -1017.4, "y": 35.35, "nx": -0.015137, "ny": -0.999885, "demi": 3.25, "metier": "salonthe"}, {"cle": "lanterne", "version": 1, "x": -1187.0, "y": 33.576, "nx": 0.005833, "ny": -0.999983, "demi": 2.7, "metier": "beaute"}, {"cle": "heraldine", "version": 1, "x": -1412.25, "y": 33.124, "nx": 0.004362, "ny": -0.99999, "demi": 3.45, "metier": "maroquinerie"}],
 } };

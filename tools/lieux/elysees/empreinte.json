@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 18,
+  "version": 19,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -1077,7 +1077,247 @@
      8
     ]
    }
+  },
+  "pres": [
+   {
+    "cle": "micheblonde",
+    "metier": "boulangerie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1403.45,
+    "y": 33.162,
+    "nx": 0.004361,
+    "ny": -0.99999,
+    "demi": 4.15,
+    "haut": 3.9
+   },
+   {
+    "cle": "tisserand",
+    "metier": "bijoux",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1382.2,
+    "y": 33.255,
+    "nx": 0.004355,
+    "ny": -0.999991,
+    "demi": 5.5,
+    "haut": 3.9
+   },
+   {
+    "cle": "sephirine",
+    "metier": "beaute",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -1334.5,
+    "y": 33.463,
+    "nx": 0.004358,
+    "ny": -0.999991,
+    "demi": 6.7,
+    "haut": 3.9
+   },
+   {
+    "cle": "lesoixante",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -1302.0,
+    "y": 33.604,
+    "nx": 0.00436,
+    "ny": -0.99999,
+    "demi": 5.7,
+    "haut": 3.9
+   },
+   {
+    "cle": "tiphaine",
+    "metier": "bijoux",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": -1283.0,
+    "y": 33.687,
+    "nx": 0.004359,
+    "ny": -0.99999,
+    "demi": 3.2,
+    "haut": 3.9
+   },
+   {
+    "cle": "pabloruban",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": -1373.0,
+    "y": -37.457,
+    "nx": -0.002681,
+    "ny": 0.999996,
+    "demi": 4.7,
+    "haut": 3.9
+   },
+   {
+    "cle": "allure",
+    "metier": "sport",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1383.0,
+    "y": -37.483,
+    "nx": -0.00267,
+    "ny": 0.999996,
+    "demi": 4.7,
+    "haut": 3.9
+   },
+   {
+    "cle": "horlogernord",
+    "metier": "bijoux",
+    "auto": true,
+    "variante": 6,
+    "version": 1,
+    "x": -1421.0,
+    "y": -37.585,
+    "nx": -0.002682,
+    "ny": 0.999996,
+    "demi": 2.2,
+    "haut": 3.9
+   },
+   {
+    "cle": "oienord",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 3,
+    "version": 1,
+    "x": -1425.375,
+    "y": -37.597,
+    "nx": -0.002667,
+    "ny": 0.999996,
+    "demi": 1.575,
+    "haut": 3.9
+   },
+   {
+    "cle": "salamandre",
+    "metier": "sport",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -1109.85,
+    "y": 33.4,
+    "nx": 0.0,
+    "ny": -1.0,
+    "demi": 5.25,
+    "haut": 3.9
+   },
+   {
+    "cle": "louloucitron",
+    "metier": "sport",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": -1097.0,
+    "y": 33.4,
+    "nx": 0.0,
+    "ny": -1.0,
+    "demi": 6.2,
+    "haut": 3.9
+   },
+   {
+    "cle": "vestale",
+    "metier": "chaussures",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -1287.125,
+    "y": -37.356,
+    "nx": -0.004288,
+    "ny": 0.999991,
+    "demi": 3.825,
+    "haut": 3.9
+   },
+   {
+    "cle": "mauve",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 6,
+    "version": 1,
+    "x": -1184.6,
+    "y": -37.029,
+    "nx": 0.007515,
+    "ny": 0.999972,
+    "demi": 3.3,
+    "haut": 3.9
+   },
+   {
+    "cle": "bachabouche",
+    "metier": "salonthe",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -1017.4,
+    "y": 35.35,
+    "nx": -0.015137,
+    "ny": -0.999885,
+    "demi": 3.25,
+    "haut": 3.9
+   },
+   {
+    "cle": "lanterne",
+    "metier": "beaute",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": -1187.0,
+    "y": 33.576,
+    "nx": 0.005833,
+    "ny": -0.999983,
+    "demi": 2.7,
+    "haut": 3.9
+   },
+   {
+    "cle": "heraldine",
+    "metier": "maroquinerie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1412.25,
+    "y": 33.124,
+    "nx": 0.004362,
+    "ny": -0.99999,
+    "demi": 3.45,
+    "haut": 3.9
+   }
+  ],
+  "pres_coupe": {
+   "entiers": [
+    "elysees-boutiques-ombre",
+    "elysees-boutiques-verre",
+    "elysees-boutiques-relief"
+   ],
+   "tailles": [],
+   "fonds": [
+    "elysees-sol"
+   ],
+   "autos": true
   }
  },
- "sha256": "6eefb457ab10bde174f7554585e8aeb68771147fd3d9a4ae3131588f643d5700"
+ "sha256": "016d3e86e33cf411b024334222c1b7accc6a8edb077751a3524831b44c15b67e",
+ "pres": {
+  "elysees-pres-micheblonde-v1.txt": "45b63b6f22f3b8505e92750e112dfbde172bfa9bd99c96980d6c30aa31e8aeb5",
+  "elysees-pres-tisserand-v1.txt": "e91a8c02b85b410e5ae0140cc1c0fe71e81a2be585ef70ac3a0560e9bd1ac972",
+  "elysees-pres-sephirine-v1.txt": "e8c2e3d835684a5877dba9f990db939d1ac5cae87e5433e4b0dc00cc51839479",
+  "elysees-pres-lesoixante-v1.txt": "c9bb557c181e84bb7bedfef79f6c6bae16f15b2e1793a277073113520e5fbf39",
+  "elysees-pres-tiphaine-v1.txt": "ee1a29de2331b5d642033724543731bf0b6c027ce7de32abd6b5bf7a47222556",
+  "elysees-pres-pabloruban-v1.txt": "4ffacd81c2a1349a9c40f52d0df6787929417ca5bd3388ca92d245c30292b1be",
+  "elysees-pres-allure-v1.txt": "2250697ce114b099a6d05c36ae8e893067cfdd18f4fdaf8f5cd3b25190de3e2d",
+  "elysees-pres-horlogernord-v1.txt": "9b2df3e700221d040051d26d1bfd70b7e521d4be2f621b710647a95506f3250c",
+  "elysees-pres-oienord-v1.txt": "ac9224ee7869ae218d848269376f05d906047943007636f851416e46d0396285",
+  "elysees-pres-salamandre-v1.txt": "fed30809e8a8b1a76e8a3b435facc4358cc4c35f7dcc31b5cdeb4975470b03a0",
+  "elysees-pres-louloucitron-v1.txt": "ad5906c63e2bb6b9c957786795210e963ef4a780f41203c161a5536565733a00",
+  "elysees-pres-vestale-v1.txt": "ba1d495927a60c6826587f74e70bf262f5ac7d5221ac65ee1edd751f39aa1d36",
+  "elysees-pres-mauve-v1.txt": "b5ed30e14f084170fb99578838afebe20fed0127cafbb05bdcd5dcec22b06729",
+  "elysees-pres-bachabouche-v1.txt": "94c99d4814cffa7b80640b206bd0cb3f607daca9cc73171e136bec456b32eeec",
+  "elysees-pres-lanterne-v1.txt": "455655ef5fe83df28aef6facc91d92bd871fb6b3e2878f0943997d2bbfd15a38",
+  "elysees-pres-heraldine-v1.txt": "b7a4a857d2431ae875138139b56c287f14c7d1b09d510423ca8738a76404692f"
+ }
 }
