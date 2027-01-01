@@ -45,7 +45,7 @@ describe('saut à la finesse au minimum', () => {
     expect(zoneOuverte(R.nom)).toBe(true);
     vi.unstubAllGlobals();
   }, 30000);
-  // T1397 : un iPhone resté à la finesse minimale ne sortait plus de la place
+  // T1401 : un iPhone resté à la finesse minimale ne sortait plus de la place
   it('à pied ou en voiture, la porte devant laquelle on attend finit par s\'ouvrir ; en passant, rien ne charge', async () => {
     vi.resetModules(); vi.stubGlobal('location', { search: '?zonebase=http://essai/', protocol: 'http:' }); vi.stubGlobal('document', { baseURI: 'http://essai/' });
     const bon = paquet(R, []); let demandes = 0;

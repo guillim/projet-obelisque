@@ -53,7 +53,7 @@ export function stepZones(s: { x: number; y: number; vx: number; vy: number }, t
   VUE.recul = GEL.ailleurs || !loin ? 0 : reculDe(s.x, s.y);
   VUE.autos = VUE.recul > 0 ? reculDe(s.x, 0) : 0; VUE.x = s.x; VUE.y = s.y;
   const d = droitsJeu();
-  // T1397 : un téléphone à la finesse minimale ne charge rien en passant, mais la porte devant laquelle on attend s'ouvre, et toutes ensuite tant
+  // T1401 : un téléphone à la finesse minimale ne charge rien en passant, mais la porte devant laquelle on attend s'ouvre, et toutes ensuite tant
   // qu'une zone est ouverte ; avant, la sortie restait fermée sans un mot
   const peine = !d.doitFermer && attente === MINIMUM && (AIRES.length > 0 || porteAttendue(t) >= REGLES.PATIENCE);
   pasZones(t, s.x, s.y, s.vx, s.vy, d.peutCharger || peine, d.doitFermer, AIRES.length > 0 ? occupee(s, t, d.doitFermer) : RIEN, net.online ? net.niveauZones : Infinity, roule, pied, peine);

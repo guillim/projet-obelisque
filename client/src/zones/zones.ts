@@ -681,7 +681,7 @@ const close = (i: number) => (manque(PORTES[i].a, i) && ici !== PORTES[i].b) || 
 /** La barrière de chaque porte entre deux zones, de 0 (dressée) à 1 (enfoncée), et ses deux dessins (paquets de `a` et de `b`). */
 const BARRIERES: { lien: number; a: THREE.Mesh | null; b: THREE.Mesh | null }[] = PORTES.map(() => ({ lien: 0, a: null, b: null }));
 const barriere = (k: number, n: string) => zones[k].mailles.find(o => o.name === `zone-${ZONES[k].nom}-${n}`) ?? null;
-/** T1397 : depuis combien de temps (s) la porte la plus patiente attend, voulue mais retenue ; 0 sinon. */
+/** T1401 : depuis combien de temps (s) la porte la plus patiente attend, voulue mais retenue ; 0 sinon. */
 export function porteAttendue(t: number): number { let s = 0; for (const a of zones) if (a.retenue >= 0 && t - a.retenue > s) s = t - a.retenue; return s; }
 /** La zone charge, ou est voulue mais retenue (SIGNE_S s au plus) : ses portes font signe. */
 const faitSigne = (a: Active, t: number) => a.cycle.etat === 'charge' || a.cycle.etat === 'chantier' || (a.cycle.etat === 'repos' && a.retenue >= 0 && t - a.retenue < REGLES.SIGNE_S);
