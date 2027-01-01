@@ -1,4 +1,10 @@
 // Autres joueurs, câlins face à face, amis (T22), ballons cœur (T25).
+import { entreEux, type Heurts, BRANCHE } from '@shared/comportements/bousculade-pnj';
+import { CYCLISTE } from '@shared/comportements/caracteres/postes';
+import { SANS_VELO } from '@shared/comportements/caracteres/velo';
+import { caracteres } from './caracteres';
+import { enRixe } from './rixe';
+import { pretes } from './police-chasse';
 import { solDe } from './relief';
 import { hypot } from '@shared/maths';
 import type { Range } from './rang-joueurs';
@@ -20,7 +26,7 @@ import { epingle } from '@shared/comportements/caracteres/postes';
 import { releaseAll } from '../input';
 import { thud, whoosh } from '../audio';
 import { net, sendBalloon, sendHug, sendNpc, sendState } from '../net';
-import { allCarStates, balloons, cars, crepes, DT, meBody, minds, PED_AMB, PED_N, pedFlyIn, pedGo, peds, shown, SLOT_MAX, SLOT_ME, SLOT_PED, SLOT_REMOTE, walker, world } from './monde';
+import { allCarStates, avoid, balloons, cars, crepes, DT, meBody, minds, PED_AMB, PED_N, pedFlyIn, pedGo, peds, shown, SLOT_MAX, SLOT_ME, SLOT_PED, SLOT_REMOTE, walker, world } from './monde';
 import { bodyOf, K_ME, keyOfHug, NOBODY } from './coups';
 import type { LoinArc } from './arc-vue';
 import { canAct, knockKey } from './plaquage';
@@ -245,3 +251,21 @@ net.onBalloon = (i, w, x, y) => {
 // Prise refusée (quelqu'un d'autre l'a eue d'abord) : je lâche aussitôt, à peine décollé, et retombe sur mes pieds
 net.onBalloonNo = (_i, pi) => { if (pi < 0 && holding(meBody.fly)) meBody.z = Math.max(meBody.z, endFlight(meBody.fly)); };
 net.onBalloons = l => l.forEach((v, i) => { if (i < balloons.left.length) balloons.left[i] = v; });
+
+/** T1318 : ce que le jeu sait des gens qui courent (shared/comportements/bousculade-pnj.ts) : qui a ses jambes, qui se touche sans se bousculer. */
+const assisPnj = (i: number) => { for (const c of caracteres.c) if (c.rang === i) return c.assis > 0; return false; };
+const enFile = (i: number) => crepes.line.includes(i);
+export const HEURTS: Heurts = {
+  coureur(i) { const c = caracteres.c[CYCLISTE]; return shown(i) && !pretes[i] && !(c.rang === i && c.velo !== SANS_VELO); },
+  entre(i, k) {
+    if (k >= 0) return !shown(k) || entreEux(i, k, minds, peds) || hugPair.get(PEDK(i)) === PEDK(k) || (enRixe(i) && enRixe(k)) || (enFile(i) && enFile(k)) || assisPnj(k);
+    // les personnes à éviter : moi d'abord, puis les autres joueurs dans l'ordre de `remotes` (pas.ts)
+    const r = k === -1 ? null : remotes[-2 - k];
+    if (!r) return meBody.z >= 1 || meBody.sur > 0 || Math.abs(peds[i].fly.alt - meBody.fly.alt) >= 1 || entreNous(i) || entreEux(i, K_ME, minds, peds);
+    return r.tilt > 0.3 || r.fy + r.z >= 1 || hugPair.get(PEDK(i)) === r.id || entreEux(i, RK(r.id), minds, peds);
+  },
+};
+/** Les policiers : ni moi, qu'ils poursuivent, ni leurs collègues. */
+export const HEURTS_POLICE: Heurts = { coureur: HEURTS.coureur, entre: (i, k) => k === -1 || (k >= 0 && pretes[k] === 1) || HEURTS.entre(i, k) };
+// donnés aux promeneurs et à la police sans que le pas ni la police n'aient à lire ce module
+BRANCHE.heurts = HEURTS; BRANCHE.police = HEURTS_POLICE; BRANCHE.eviter = avoid;
