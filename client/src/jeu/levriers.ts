@@ -106,9 +106,9 @@ export function imageLevriers(dt: number): void {
   poserBoites(c, rangees(cy), t < 0 ? Math.max(0, 1 - Math.max(0, cy - 1) / 3) : Math.min(1, t / 0.16));
   c.portes.visible = t < 0.16; poserRideaux(c, rideaux(cy));
   // la tribune : calme aux paris, une ola de temps en temps, debout aux boîtes, folle quand la meute passe devant et à l'arrivée
-  const sTete = ((tete % TOUR) + TOUR) % TOUR, passage = t > 0 && t < T_LIGNE ? Math.max(pres2(sTete, 94, 34), pres2(sTete, TOUR - 40, 30)) : 0;
+  const sTete = ((tete % TOUR) + TOUR) % TOUR, passage = t > 0 && t < T_LIGNE ? Math.max(pres2(sTete, 111, 34), pres2(sTete, TOUR - 40, 30)) : 0;
   const voulu = cy < 34 ? 0.12 : cy < HORAIRE.depart ? 0.3 + 0.35 * doux((cy - 40) / 8) : t < T_LIGNE - 5 ? 0.55 + 0.45 * passage : t < T_LIGNE + 6 ? 1 : Math.max(0.15, 1 - (t - T_LIGNE - 6) / 9); feu = Math.abs(voulu - feu) > 0.9 ? voulu : vers(feu, voulu, dt, 0.5);
-  const o = cy % 17, ola = cy < 40 || cy > 92 ? 58 + o * 9 : -99, tifo = cy < 41 || cy > HORAIRE.depart + 1 ? 0 : Math.min(doux((cy - 41) / 1.6), doux((HORAIRE.depart + 1 - cy) / 1.2));
+  const o = cy % 22, ola = cy < 40 || cy > 92 ? 76 + o * 9 : -99, tifo = cy < 41 || cy > HORAIRE.depart + 1 ? 0 : Math.min(doux((cy - 41) / 1.6), doux((HORAIRE.depart + 1 - cy) / 1.2));
   const jet = (a: number, b: number): number => cy > a && cy < b ? Math.min(1, (cy - a) * 5, (b - cy) * 3) : 0, gaz = Math.max(jet(HORAIRE.depart, HORAIRE.depart + 2.2), passage > 0.8 && t > 8 ? 1 : 0, jet(FIN, FIN + 1.4), jet(FIN + 2, FIN + 3.4), jet(FIN + 4, FIN + 6));
   animerTribune(c.tribune, h, feu, ola, ola > 0 ? 1 : 0, tifo, gaz, Math.min(doux((cy - HORAIRE.depart + 6) / 4), doux((94 - cy) / 6)));
   // poussière sous les pattes, confettis pour le vainqueur

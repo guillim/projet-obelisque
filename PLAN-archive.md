@@ -2326,6 +2326,7 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1372 | Lévriers : la carte de résultat commune | done | builder | Avec un pari : gain de la course face à mon meilleur gain d'une course, arrivée et paris dans la liste ; sans pari, panneau inchangé. Les listes de carte défilent au doigt (tous les jeux). Vu en Chrome logiciel à 844 × 390 et 568 × 320. Reste : iPhone réel. |
 | T1320 | Lévriers | review | | `jeu/levriers.md` |
 | T1373 | Lévriers : retour au chenil, cadrage, cotes au tiercé, six scénarios de course | review | | `jeu/levriers.md` |
+| T1374 | Lévriers : trois tribunes, public qui saute, ola, tifo, fumigènes, flammes, tambour | review | | `jeu/levriers.md` |
 | T1326 | Maison dorée, 20 boulevard des Italiens (demande d'un joueur, 31 déc.) | review | | `docs/details-capucines.md` |
 | T1295 | Foire : monter les marches du grand huit | review | | `docs/lieux/tuileries-foire.md` |
 | T1286 | `multi` : cinq échecs du câlin | done | builder-gameplay | PR 491. Essai périmé (rangs des personnages), jeu sain : 91 sur 91. Serveur redéployé sur `45726fa7a` |

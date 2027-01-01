@@ -1,10 +1,10 @@
-// Les tribunes du cynodrome (docs/domaines/jeu/levriers.md) : la grande, le long des boîtes de départ, et la petite, avant l'arrivée. Le
-// public (corps de la foule du concert), ses drapeaux et les gradins tiennent chacun en un maillage ; les gens lèvent les bras, sautent et
+// Les tribunes du cynodrome (docs/domaines/jeu/levriers.md) : la grande, en face, et deux petites, avant et après l'arrivée. Le public
+// (corps de la foule du concert) et ses drapeaux tiennent en un maillage par ligne droite, les gradins en un seul ; les gens lèvent les bras, sautent et
 // font la ola sur la carte graphique : par image, quatre nombres changent. Banderoles et tifo : une seule toile. Fumigènes et flammes : un
 // seul maillage d'instances, dont la place ne dépend que de l'heure. Monté avec l'esplanade (`monterCynodrome`).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { LICE_DEHORS, surPiste, TRIBUNES } from '@shared/levriers';
+import { LICE_DEHORS, surPiste, TOUR, TRIBUNES } from '@shared/levriers';
 import { SLAB_H } from '@shared/world';
 import { FOULE, geometriesFoule } from '../personnages/foule';
 import { PEND, poser, Tas, type Geste } from './gp-public';
@@ -27,27 +27,30 @@ const LEVES: readonly Geste[] = [
 ];
 const CALMES: readonly Geste[] = [[PEND, PEND], [[[0.4, -0.85, 0.25], [0.8, 0.4, -0.42]], [[0.4, -0.85, 0.25], [0.8, 0.4, -0.42]]], [PEND, [[0.65, -0.7, 0.1], [0.7, 0.7, -0.15]]]];
 /** Qui est là : par tribune, rang et place ; les blocs se reconnaissent à leur couleur. Tirage fixe. */
-export function gens(): { s: number; rang: number; corps: number; calme: number; leve: number; haut: number; taille: number; phase: number }[] {
+export function gens(): { t: number; s: number; rang: number; corps: number; calme: number; leve: number; haut: number; taille: number; phase: number }[] {
   const r = rng(1373), o: ReturnType<typeof gens> = [], BLOCS = [1, 0, 6, 4, 5];
-  TRIBUNES.forEach((t, q) => { for (let rang = 0; rang < t.rangs; rang++) for (let s = t.s0 + 0.5; s < t.s1 - 0.4; s += 0.72) {
-    const bloc = Math.floor((s - t.s0) / 12); if ((s - t.s0) % 12 < 0.95 && s - t.s0 > 2 || r() < 0.14) continue;   // un escalier entre deux blocs, quelques places vides
-    o.push({ s: s + 0.24 * (r() - 0.5), rang, corps: Math.floor(r() * FOULE.length), calme: Math.floor(r() * CALMES.length), leve: Math.floor(r() * LEVES.length), haut: r() < 0.68 ? CASAQUES[BLOCS[(bloc + q * 2) % BLOCS.length]][0] : r() < 0.5 ? CASAQUES[Math.floor(r() * 10)][0] : -1, taille: 0.93 + 0.14 * r(), phase: r() });
+  TRIBUNES.forEach((t, q) => { for (let rang = 0; rang < t.rangs; rang++) for (let s = t.s0 + 0.5; s < t.s1 - 0.4; s += 0.64) {
+    const bloc = Math.floor((s - t.s0) / 12); if ((s - t.s0) % 12 < 0.95 && s - t.s0 > 2 || r() < 0.05) continue;   // un escalier entre deux blocs, quelques places vides
+    o.push({ t: q, s: s + 0.24 * (r() - 0.5), rang, corps: Math.floor(r() * FOULE.length), calme: Math.floor(r() * CALMES.length), leve: Math.floor(r() * LEVES.length), haut: r() < 0.68 ? CASAQUES[BLOCS[(bloc + q * 2) % BLOCS.length]][0] : r() < 0.5 ? CASAQUES[Math.floor(r() * 10)][0] : -1, taille: 0.93 + 0.14 * r(), phase: r() });
   } });
   return o;
 }
-function* publicTribune(): Generator<void, THREE.Mesh> {
-  const corps = geometriesFoule(), A = new Tas(), B = new Tas(), marque: number[] = [], p = { x: 0, y: 0, h: 0 }, fait = new Map<string, ReturnType<typeof poser>>(); yield;
+let matPublic: THREE.MeshLambertMaterial | null = null;
+/** Le public d'une ligne droite : les tribunes `quelles`. */
+function* publicTribune(corps: THREE.BufferGeometry[][], quelles: readonly number[]): Generator<void, THREE.Mesh> {
+  const A = new Tas(), B = new Tas(), marque: number[] = [], p = { x: 0, y: 0, h: 0 }, fait = new Map<string, ReturnType<typeof poser>>(); yield;
   const pose = (c: number, k: number, g: Geste): ReturnType<typeof poser> => { const cle = `${c}-${k}`; let q = fait.get(cle); if (!q) { q = poser(corps[c][2], c, g); fait.set(cle, q); } return q; };
   let n = 0;
   for (const g of gens()) {
+    if (!quelles.includes(g.t)) continue;
     surPiste(g.s, latRang(g.rang) + 0.05, p); const o = { x: p.x, y: p.y, h: p.h + Math.PI / 2 + (g.phase - 0.5) * 0.5 }, h = sol(g.rang) - SLAB_H, geo = corps[g.corps][2];
     A.personne(o, geo, pose(g.corps, g.calme, CALMES[g.calme]), g.taille, g.haut, h); B.personne(o, geo, pose(g.corps, 9 + g.leve, LEVES[g.leve]), g.taille, g.haut, h);
-    for (let i = marque.length / 4; i < A.pos.length / 3; i++) marque.push(g.phase, g.s, 1, 0); if (++n % 60 === 0) yield;
+    for (let i = marque.length / 4; i < A.pos.length / 3; i++) marque.push(g.phase, g.s < 60 ? g.s + TOUR : g.s, 1, 0); if (++n % 60 === 0) yield;
   }
   // les drapeaux, portés du haut des gradins : hampe puis tissu à deux bandes, ses deux faces
-  const r = rng(77), c = new THREE.Color();
+  const r = rng(77 + quelles[0]), c = new THREE.Color();
   const sommet = (s: number, lat: number, y: number, m: readonly number[], sens: number): void => { surPiste(s, lat, p); for (const t of [A, B]) { t.pos.push(p.x, y, -p.y); t.nor.push(-Math.sin(p.h) * sens, 0.35, -Math.cos(p.h) * sens); t.col.push(c.r, c.g, c.b); } marque.push(...m); };
-  for (const t of TRIBUNES) for (let s = t.s0 + 2.2; s < t.s1 - 2; s += 4.1) {
+  for (const t of quelles.map(q => TRIBUNES[q])) for (let s = t.s0 + 2.2; s < t.s1 - 2; s += 4.1) {
     const rang = Math.floor(r() * t.rangs), lat = latRang(rang) - 0.15, y0 = sol(rang) + 1.55, H = 2.1, ph = r(), [f, e] = CASAQUES[Math.floor(r() * 10)], m = (d: number, y: number): number[] => [ph, s, d, 0.01 + y];
     const quad = (v: [number, number][], sens = 1): void => { const de = A.pos.length / 3; for (const [d, y] of v) sommet(s + d, lat, y0 + y, m(Math.max(0, d), y), sens); for (const q of [A, B]) q.idx.push(de, de + 1, de + 2, de, de + 2, de + 3); };
     c.setHex(0xc9b48a); quad([[-0.03, -0.4], [0.03, -0.4], [0.03, H], [-0.03, H]]); quad([[-0.03, -0.4], [-0.03, H], [0.03, H], [0.03, -0.4]], -1);
@@ -55,7 +58,8 @@ function* publicTribune(): Generator<void, THREE.Mesh> {
   }
   yield;
   const g = A.geometrie(); g.setAttribute('aLeve', new THREE.Float32BufferAttribute(B.pos, 3)); g.setAttribute('aGens', new THREE.Float32BufferAttribute(marque, 4));
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true }); mat.name = 'levriers-tribune';
+  if (matPublic) return new THREE.Mesh(g, matPublic);
+  const mat = matPublic = new THREE.MeshLambertMaterial({ vertexColors: true }); mat.name = 'levriers-tribune';
   mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
 attribute vec3 aLeve; attribute vec4 aGens; uniform float uT, uFeu; uniform vec2 uOla; uniform vec3 uLong, uVers;`).replace('#include <begin_vertex>', `vec3 transformed = position;
 	if ( aGens.w > 0.0 ) {
@@ -117,8 +121,8 @@ function peindre(g: CanvasRenderingContext2D): void {
 /** Un tissu en bandes de `n` morceaux, face à la piste, de (s0, lat, bas) à (s1, lat + recule, haut) : il ondule de `aOnde` m. */
 function tissu(s0: number, s1: number, l0: number, l1: number, y0: number, y1: number, v0: number, v1: number, onde: number, n = 20, m = 1): THREE.BufferGeometry {
   const pos: number[] = [], uv: number[] = [], o: number[] = [], ix: number[] = [], p = { x: 0, y: 0, h: 0 };
-  // vu de la piste, le dehors devant soi, la course va de gauche à droite en face : l'écriture court donc à l'envers de `s`
-  for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const a = i / n, b = j / m; surPiste(s1 + (s0 - s1) * a, l0 + (l1 - l0) * b, p); pos.push(p.x, y0 + (y1 - y0) * b, -p.y); uv.push(1 - a, 1 - (v0 + (v1 - v0) * (1 - b)) / W); o.push(onde * Math.min(1, 4 * Math.min(a, 1 - a) + 0.15), b); }
+  // vu de la piste, le dehors devant soi, la course va de droite à gauche : l'écriture court donc à l'envers de `s`
+  for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const a = i / n, b = j / m; surPiste(s1 + (s0 - s1) * a, l0 + (l1 - l0) * b, p); pos.push(p.x, y0 + (y1 - y0) * b, -p.y); uv.push(a, 1 - (v0 + (v1 - v0) * (1 - b)) / W); o.push(onde * Math.min(1, 4 * Math.min(a, 1 - a) + 0.15), b); }
   for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; ix.push(a, a + 1, b + 1, a, b + 1, b); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aOnde', new THREE.Float32BufferAttribute(o, 2)); g.setIndex(ix); return g;
 }
@@ -133,24 +137,37 @@ function toiles(): void {
 }
 
 // ------------------------------------------------------------------ fumigènes et flammes
-const FUMEE = 54, FLAMMES = 54, FOYERS = 6, JETS = 6;
+const FUMEE = 96, FLAMMES = 72, FOYERS = 6, JETS = 6;
 const TEINTES = [0xe23b32, 0xf0a020, 0x2f9e57, 0xe23b32, 0x3a78e0, 0xf0a020], foyers = new Float32Array(FOYERS * 3), jets = new Float32Array(JETS * 3);
 const M4 = new THREE.Matrix4(), part = (i: number, k: number): number => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
 
+/** Une bouffée : un carré tourné vers l'œil, au flou bosselé ; la troisième échelle de sa matrice porte son opacité. */
+function bouffees(): THREE.MeshBasicMaterial {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d')!;
+  for (let i = 0; i < 26; i++) { const a = part(i, 7) * 6.283, d = 17 * Math.sqrt(part(i, 8)), x = 32 + d * Math.cos(a), y = 32 + d * Math.sin(a), r = 9 + 6 * part(i, 9), q = g.createRadialGradient(x, y, 0, x, y, r), v = Math.round(200 + 55 * part(i, 10)); q.addColorStop(0, `rgba(${v},${v},${v},0.5)`); q.addColorStop(1, `rgba(${v},${v},${v},0)`); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }
+  const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }); m.name = 'levriers-fumee';
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vOpa;').replace('#include <project_vertex>', `vOpa = length( instanceMatrix[ 2 ].xyz );
+	vec4 mvPosition = modelViewMatrix * vec4( instanceMatrix[ 3 ].xyz, 1.0 ); mvPosition.xy += position.xy * vec2( length( instanceMatrix[ 0 ].xyz ), length( instanceMatrix[ 1 ].xyz ) ); gl_Position = projectionMatrix * mvPosition;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOpa;').replace('#include <map_fragment>', '#include <map_fragment>\n\tdiffuseColor.a *= vOpa;');
+  };
+  m.customProgramCacheKey = () => 'levriers-fumee'; return m;
+}
 export interface Tribune { mailles: THREE.Mesh[]; mobiles: THREE.Mesh[]; tifo: THREE.Mesh; fumee: THREE.InstancedMesh }
 export function* monterTribune(pose: <T extends THREE.Mesh>(o: T, nom: string, mobile?: boolean) => T): Generator<void, Tribune> {
   const g = pose(new THREE.Mesh(gradins().applyMatrix4(repere()), vcFlat), 'gradins'); g.receiveShadow = true; yield;
-  const gens = pose(yield* publicTribune(), 'public'); gens.geometry.computeBoundingSphere(); gens.geometry.boundingSphere!.radius += 1; yield;
-  { const a = { x: 0, y: 0, h: 0 }, b = { x: 0, y: 0, h: 0 }, c = { x: 0, y: 0, h: 0 }; surPiste(90, 0, a); surPiste(91, 0, b); surPiste(90, 1, c); U.uLong.value.set(b.x - a.x, 0, a.y - b.y); U.uVers.value.set(c.x - a.x, 0, a.y - c.y); }
+  const corps = geometriesFoule(); yield;
+  for (const [nom, q] of [['public-face', [0]], ['public-arrivee', [1, 2]]] as const) { const gens = pose(yield* publicTribune(corps, q), nom); gens.geometry.computeBoundingSphere(); gens.geometry.boundingSphere!.radius += 1; yield; }
+  { const a = { x: 0, y: 0, h: 0 }, b = { x: 0, y: 0, h: 0 }, c = { x: 0, y: 0, h: 0 }; surPiste(110, 0, a); surPiste(111, 0, b); surPiste(110, 1, c); U.uLong.value.set(b.x - a.x, 0, a.y - b.y); U.uVers.value.set(c.x - a.x, 0, a.y - c.y); }
   toiles(); const B: THREE.BufferGeometry[] = []; let k = 0, p = { x: 0, y: 0, h: 0 };
   for (const t of TRIBUNES) { const n = Math.round((t.s1 - t.s0) / 13), l = (t.s1 - t.s0) / n; for (let i = 0; i < n; i++) { const q = k++ % MOTS.length, v = TIFO_H + 4 + q * LIGNE; B.push(tissu(t.s0 + i * l + 0.25, t.s0 + (i + 1) * l - 0.25, lat0 + 0.06, lat0 + 0.06, HERBE + 0.2, HERBE + 1.22, v, v + LIGNE, 0.035)); } }
   // et une au dos de la petite, pour qui arrive par l'allée : le même tissu, retourné
   { const t = TRIBUNES[1], f = lat0 + 0.3 + t.rangs * PAS + 0.12, m = (t.s0 + t.s1) / 2, v = TIFO_H + 4, q = tissu(m - 7, m + 7, f, f, HERBE + 1.3, HERBE + 2.4, v, v + LIGNE, 0.035), uv = q.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)); B.push(q); }
   pose(new THREE.Mesh(mergeGeometries(B)!, toile!), 'banderoles'); yield;
-  const t = TRIBUNES[0], m = (t.s0 + t.s1) / 2 - 4, tifo = pose(new THREE.Mesh(tissu(m - 15, m + 15, lat0 + 0.1, latRang(t.rangs - 1) + 0.3, sol(0) + 1.0, sol(t.rangs - 1) + 2.9, 2, TIFO_H - 1, 0.13, 30, 10), toileTifo!), 'tifo', true); tifo.geometry.boundingSphere = null; tifo.frustumCulled = false;
-  const ico = new THREE.IcosahedronGeometry(1, 1), mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, depthWrite: false }); mat.name = 'levriers-fumee';
+  const t = TRIBUNES[0], m = (t.s0 + t.s1) / 2 - 4, tifo = pose(new THREE.Mesh(tissu(m - 15, m + 15, lat0 + 0.1, latRang(t.rangs - 1) + 0.3, sol(0) + 1.7, sol(t.rangs - 1) + 3.2, 2, TIFO_H - 1, 0.13, 30, 10), toileTifo!), 'tifo', true); tifo.geometry.boundingSphere = null; tifo.frustumCulled = false;
+  const ico = new THREE.PlaneGeometry(2, 2), mat = bouffees();
   const fumee = pose(new THREE.InstancedMesh(ico, mat, FUMEE + FLAMMES), 'fumigenes', true); fumee.instanceMatrix.setUsage(THREE.DynamicDrawUsage); fumee.frustumCulled = false; fumee.renderOrder = 3; const c = new THREE.Color();
-  for (let i = 0; i < FUMEE; i++) fumee.setColorAt(i, c.setHex(TEINTES[i % FOYERS]).multiplyScalar(0.85 + 0.3 * part(i, 4))); for (let i = 0; i < FLAMMES; i++) fumee.setColorAt(FUMEE + i, c.setHex([0xff7a1a, 0xffb52e, 0xffe27a][i % 3]).multiplyScalar(1.5));
+  for (let i = 0; i < FUMEE; i++) fumee.setColorAt(i, c.setHex(TEINTES[i % FOYERS]).multiplyScalar(0.8 + 0.45 * part(i, 4))); for (let i = 0; i < FLAMMES; i++) fumee.setColorAt(FUMEE + i, c.setHex([0xff3800, 0xff7400, 0xffb818][i % 3]));
   for (let i = 0; i < FOYERS; i++) { const q = i < 4 ? TRIBUNES[0] : TRIBUNES[1], a = i < 4 ? (i + 0.5) / 4 : (i - 3.6) / 2, rang = (i * 2 + 1) % q.rangs; surPiste(q.s0 + a * (q.s1 - q.s0), latRang(rang), p); foyers.set([p.x, sol(rang) + 2, -p.y], i * 3); }
   for (let i = 0; i < JETS; i++) { surPiste(t.s0 + 2 + i * (t.s1 - t.s0 - 4) / (JETS - 1), lat0 - 0.25, p); jets.set([p.x, HERBE + 0.3, -p.y], i * 3); }
   return { mailles: [], mobiles: [], tifo, fumee };
@@ -160,12 +177,12 @@ export function animerTribune(T: Tribune, t: number, feu: number, ola: number, f
   U.uT.value = t % 3600; U.uFeu.value = feu; U.uOla.value.set(ola, force); const on = depli > 0.02; if (T.tifo.visible !== on) T.tifo.visible = on; DEPLI.value = depli >= 1 ? 2 : depli;
   const f = T.fumee, montre = fume > 0.02 || gaz > 0.02; if (f.visible !== montre) f.visible = montre; if (!montre) return;
   for (let i = 0; i < FUMEE; i++) {
-    const e = i % FOYERS * 3, v = t / 5 + part(i, 1), a = v - Math.floor(v), r = fume * (0.18 + 1.35 * Math.sqrt(a)) * Math.min(1, (1 - a) * 4) * (0.7 + 0.5 * part(i, 2)), w = a * a;
-    M4.makeScale(r, r * 0.9, r).setPosition(foyers[e] + 2.6 * w + 1.3 * (part(i, 3) - 0.5) * a, foyers[e + 1] + 4.6 * a, foyers[e + 2] - 1.4 * w + 1.3 * (part(i, 5) - 0.5) * a); f.setMatrixAt(i, M4);
+    const e = i % FOYERS * 3, v = t / 5 + part(i, 1), a = v - Math.floor(v), r = (0.4 + 3.1 * Math.sqrt(a)) * (0.75 + 0.5 * part(i, 2)), w = a * a;
+    M4.makeScale(r, r * 0.85, Math.max(0.001, fume * 0.95 * Math.min(1, a * 12) * (1 - a))).setPosition(foyers[e] + 2.6 * w + 1.3 * (part(i, 3) - 0.5) * a, foyers[e + 1] + 4.6 * a, foyers[e + 2] - 1.4 * w + 1.3 * (part(i, 5) - 0.5) * a); f.setMatrixAt(i, M4);
   }
   for (let i = 0; i < FLAMMES; i++) {
-    const e = i % JETS * 3, v = t / 0.55 + part(i, 1), a = v - Math.floor(v), r = gaz * 0.42 * (1 - a) * (0.5 + 1.2 * a) * (0.7 + 0.6 * part(i, 2));
-    M4.makeScale(r, r * 2.1, r).setPosition(jets[e] + 0.35 * (part(i, 3) - 0.5) * a, jets[e + 1] + 3.6 * a * (0.5 + 0.5 * gaz), jets[e + 2] + 0.35 * (part(i, 5) - 0.5) * a); f.setMatrixAt(FUMEE + i, M4);
+    const e = i % JETS * 3, v = t / 0.55 + part(i, 1), a = v - Math.floor(v), r = gaz * 1.15 * (1 - a * a) * (0.6 + 0.8 * a) * (0.7 + 0.6 * part(i, 2));
+    M4.makeScale(r, r * 1.5, Math.max(0.001, gaz * (1 - a * 0.7))).setPosition(jets[e] + 0.35 * (part(i, 3) - 0.5) * a, jets[e + 1] + 4.2 * a * (0.5 + 0.5 * gaz), jets[e + 2] + 0.35 * (part(i, 5) - 0.5) * a); f.setMatrixAt(FUMEE + i, M4);
   }
   f.instanceMatrix.needsUpdate = true;
 }

@@ -37,7 +37,7 @@ export const auGuichet = (X: number, Y: number): boolean => { const p = versPist
 const tmp = { x: 0, y: 0 };
 export const LICE_DEDANS = -0.4, LICE_DEHORS = ANNEAU.l + 0.35;
 /** Les tribunes, sur les deux lignes droites, derrière la lice du dehors : de `s0` à `s1` (m), et leurs rangs. */
-export const TRIBUNES = [{ s0: 65, s1: 123, rangs: 6 }, { s0: -62, s1: -33, rangs: 4 }] as const;
+export const TRIBUNES = [{ s0: 82, s1: 140, rangs: 6 }, { s0: -57, s1: -30, rangs: 4 }, { s0: 4, s1: 22, rangs: 4 }] as const;
 /** Profondeur d'une tribune (m), à partir de la lice. */
 export const profondeur = (rangs: number): number => 1.35 + 0.8 * rangs;
 interface Boite { kind: 'box'; x: number; y: number; hw: number; hh: number; tag: string; z: number; ca: number; sa: number }

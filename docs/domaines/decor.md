@@ -65,7 +65,7 @@ A file not listed: `grep -l '<name>.ts' docs/domaines/decor/*.md`. A new scenery
 
 ## Files
 
-The file map is in the "Files" section of each topic file (`docs/domaines/decor/*.md`) (`levrier.ts` and `levriers.ts`, the greyhounds and their track: `docs/domaines/jeu/levriers.md`); `node test/docs.mjs` reads them all. Tools shared by every piece: `client/src/scene.ts`, `client/src/decor/contexte.ts` and `client/src/decor/outils.ts` (`maillages.md`).
+The file map is in the "Files" section of each topic file (`docs/domaines/decor/*.md`) (`levrier.ts` and `levriers.ts`, `tribune.ts`, the greyhounds and their track: `docs/domaines/jeu/levriers.md`); `node test/docs.mjs` reads them all. Tools shared by every piece: `client/src/scene.ts`, `client/src/decor/contexte.ts` and `client/src/decor/outils.ts` (`maillages.md`).
 
 ## Checks
 
