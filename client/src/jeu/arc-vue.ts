@@ -299,20 +299,28 @@ function ecrireNote(n: NoteSaut): void {
 }
 // ------------------------------------------------------------------ la fiche
 /** Temps qui reste à la fiche (s) ; 0 : cachée. Elle ne retient rien : un toucher la ferme, et elle s'en va seule. */
-let ficheReste = 0, ficheX = 0, ficheY = 0;
+// `ficheAttend` : la carte était ouverte quand elle devait venir ; ses secondes ne courent qu'une fois montrée
+let ficheReste = 0, ficheX = 0, ficheY = 0, ficheAttend = false;
+const carteOuverte = (): boolean => !!document.getElementById('carte')?.classList.contains('on');
 const FICHE_S = 6;
 let fiche: Carte | null = null;
 occupeTant(() => enPigeon() || arcTient() || ficheReste > 0);
+function montrerFiche(): void { ficheAttend = false; if (fait) fiche = montrerCarte(fait, { compacte: true, toucher: () => cacherFiche() }); }
 function cacherFiche(relance = true): void {
-  ficheReste = 0; if (!fiche) return; fiche.fermer(); fiche = null;
+  if (!fiche && ficheReste <= 0) return;
+  ficheReste = 0; ficheAttend = false; fiche?.fermer(); fiche = null;
   // la carte du pseudo attendait que celle-ci soit partie ; pas quand je repars escalader
   if (relance) envois.relancer();
 }
 /** Chaque pas, une fois libre : partie après son temps, en voiture, carte ouverte, ou déplacé d'un coup (téléportation, manège). */
 function suivreFiche(): void {
   if (ficheReste <= 0) return;
-  const loin = Math.abs(walker.x - ficheX) > 3 || Math.abs(walker.y - ficheY) > 3; ficheX = walker.x; ficheY = walker.y; ficheReste -= DT;
-  if (ficheReste <= 0 || loin || mode !== 'foot' || document.getElementById('carte')?.classList.contains('on')) cacherFiche();
+  const loin = Math.abs(walker.x - ficheX) > 3 || Math.abs(walker.y - ficheY) > 3; ficheX = walker.x; ficheY = walker.y;
+  if (loin || mode !== 'foot') cacherFiche();
+  // ouverte après la fiche, la carte la ferme ; ouverte avant, la fiche l'attend
+  else if (carteOuverte()) { if (!ficheAttend) cacherFiche(); }
+  else if (ficheAttend) montrerFiche();
+  else if ((ficheReste -= DT) <= 0) cacherFiche();
 }
 
 /** La place d'avant suit un corps déplacé d'un coup. */
@@ -322,7 +330,7 @@ let avisReste = 0;
 function suivreAvis(): void {
   if (avisReste <= 0) return;
   avisReste -= DT;
-  if (avisReste <= 0 || mode !== 'foot' || document.getElementById('carte')?.classList.contains('on')) { avisReste = 0; dire(''); }
+  if (avisReste <= 0 || mode !== 'foot' || carteOuverte()) { avisReste = 0; dire(''); }
 }
 
 /** Je reste où un autre m'a mis (carte, serveur) : la sortie ne me déplace pas. */
@@ -330,10 +338,10 @@ let surPlace = false;
 brancherArc({
   haut(montee) { garder(0, montee); lue(3); touchArc(0.4); setFootYaw(C.h); },
   note: ecrireNote,
-  fiche() { cacherFiche(); ficheReste = FICHE_S; ficheX = walker.x; ficheY = walker.y; if (fait) fiche = montrerCarte(fait, { compacte: true, toucher: () => cacherFiche() }); },
+  fiche() { cacherFiche(); ficheReste = FICHE_S; ficheX = walker.x; ficheY = walker.y; if (carteOuverte()) ficheAttend = true; else montrerFiche(); },
   sortie(tombe, auSol) {
     // une téléportation ou un policier gardent leur verrou
-    setAbri(enSaut); setVerrou(enSaut || figePolice()); marquer(-1); objets.viser(-1, 0); objets.ranger(0); finSonArc(); cacherFiche(); appuiSaut = appuiOuvrir = appuiLacher = false;
+    setAbri(enSaut); setVerrou(enSaut || figePolice()); marquer(-1); objets.viser(-1, 0); objets.ranger(0); finSonArc(); appuiSaut = appuiOuvrir = appuiLacher = false;
     meBody.fly.alt = 0; pose = false; sortie = !surPlace && montre !== 'fondu' ? 0.45 : 0;
     // tout arrêt passe ici, avec ou sans fondu : le champ de la chute, la vue de l'Arc et l'ESCALADER d'avant la montée ne restent pas (T1292)
     champ = 0; camPrete = false; suite = false; offerte = -1;

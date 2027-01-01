@@ -250,7 +250,7 @@ export function dessiner(G, cat, paquet, monde, seulRepli = false) {
         for (let k = 0; k < a.length; k += 3) { P[k] = x + (a[k] * c + a[k + 2] * s) * e; P[k + 1] = a[k + 1] * e + lot.poses[q + 1]; P[k + 2] = lot.poses[q + 2] + (a[k + 2] * c - a[k] * s) * e; }
         echantillons(P, idx, poser, 0.15, rect, zMax); continue;
       }
-      for (let k = 0; k < p.length; k += 3) poser(x + (p[k] * c - p[k + 1] * s) * e, y + (p[k] * s + p[k + 1] * c) * e, p[k + 2] * e + (relief ? lot.poses[q + 1] : 0));
+      for (let k = 0; k < p.length; k += 3) poser(x + (p[k] * c - p[k + 1] * s) * e, y + (p[k] * s + p[k + 1] * c) * e, p[k + 2] * e + (relief || lot.haut ? lot.poses[q + 1] : 0));   // T1294 : une copie posée en haut d'un monument (`haut`) n'est pas au sol
     }
   }
   // la place : ses pièces gardées, là où la grille passe (T383 : la zone d'où l'on vient cache aussi les siennes)
