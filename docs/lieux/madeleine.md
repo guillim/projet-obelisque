@@ -122,3 +122,5 @@ Paquet v9 : les étages du bout fermé de la rue de Sèze ont le rythme et les b
 Paquet v10 : les deux potelets de la traversée de la rue de Sèze (61 et 63,9 ; 664,9) sont ôtés, la voiture qui sort de la rue les accrochait. 59 386 triangles au pire, 47 appels (exception connue).
 
 Paquet v11 (T1022) : le bateau de la voie de service, au nord de l'église (B651) ; 57 055 triangles, 2 044 020 puis 2 046 644 octets (97,6 %). L'annexe `madeleine-malesherbes-v6.txt` est gardée telle quelle.
+
+Paquet v12 (T1313) : 12 boutiques à intérieur, posées par `pres_auto.py madeleine --rue`, photos de leurs pièces dans la vue de loin ; 2 047 412 octets, 56 491 triangles. Boutiques laissées et raisons : `tools/lieux/madeleine/devantures.json` (`ecartee`), `PROGRESS.md` (T1313).

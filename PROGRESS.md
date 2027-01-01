@@ -13076,3 +13076,15 @@ Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `d
 - **Défilement au doigt** : `input.ts` annule tout glissé sur la page, donc aucune liste de carte ne défilait. La liste qui déborde garde maintenant son `touchmove`. Vérifié au doigt simulé : 65 px, gardés quand la seconde change, aucun nœud recréé (liste forcée à 130 px : avec cinq paris elle ne déborde à aucune taille essayée).
 - **Captures** (Chrome logiciel, page construite, serveur local, accord du propriétaire pour ces seules captures) : 844 × 390 record battu, sous le record, perdu, arabe ; 568 × 320 gagné, perdu ; 568 × 270 ; portrait 390 × 844 (le panneau « Tourne ton téléphone » couvre tout le jeu, carte comprise).
 
+
+## T1313 : place de la Madeleine (`madeleine`), 12 intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py madeleine --rue`, aucune retouche, outil non modifié, départ neuf depuis `main` (l'essai de la veille n'est pas repris).
+
+- **Posées, 12 sur 40** : `diaurel`, `chardon`, `tempslent`, `pivoinet`, `faucheval`, `eclusette`, `cousins`, `castelmont`, `falaise`, `kenzaro`, `marellina`, `dartigo` ; 258 052 octets, le plus lourd 28 972. Les deux bords de la place, et le bord nord pour `dartigo`.
+- **Laissées, 28** (vitrine peinte intacte) : 9 trop étroites ou trop larges, 9 bouts de la rue voisine, 7 sans garniture (caviar 2, sculpture, truffe, moutarde, banque, auto), `samsonnet` (sa salle sort de l'immeuble), `cafefaucheval` (clarté), `figarolle` (garniture, `t995`), ces deux-là après douze garnitures.
+- **Lieu v11 → v12** : 2 046 644 → 2 047 412 octets, 57 157 → 56 491 triangles, textures 21,512 Mio inchangées, photos à 14,9 texels/m. Simulation et vie identiques.
+- **Voisins recoupés par l'outil** : `royale` v31 (-288 octets, -6 triangles), `malesherbes` v17 (+260 octets, +10 triangles ; 37 boutiques, fiche et paquets identiques à l'octet, photos à la même finesse). Au passage, les plats de porte de ses 8 boutiques mal rangées sont retournés au mobilier de leur pavé : pour `malesherbes`, B1742 est fait.
+- **Les trois refus de la veille** (`t758`, `t556`, `t282`) ne reviennent pas : corrigés par T1351. `diaurel`, refusée pour la clarté, passe depuis T1352.
+- **Temps** : 36 min 11 s de la commande à la fin (2 131 s mesurées, 2 793 s de processeur), une autre rue posée en même temps : tri préalable 7 min 22 s, essais des boutiques 15 min 28 s.
+- **Vu** (navigateur logiciel, accord du propriétaire pour une petite planche) : les 12 boutiques de près et des deux biais, cinq de part et d'autre de l'échange, la place, et la place vue de la rue Royale. Ni trou, ni mur debout, ni lame grise, ni vitrine superposée, ni pièce trop sombre, ni pièce étrangère à son enseigne. Reste : la photo de loin est floue juste avant l'échange, et la porte y a des montants ou un pied clairs qui deviennent sombres de près (Kenza, Faucon).
