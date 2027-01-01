@@ -4,4 +4,5 @@ import { createHash } from 'node:crypto';
 export const empreinte = tex => createHash('sha1').update(tex.data).digest('hex').slice(0, 10);
 const BOULEVARD = { facade: '7bbfec5246' }, RUE = { facade: '2ed3b6c9bd' };
 export const SALIS = { haussmann: { ...RUE, magasins: '7b90bb479e' }, opera: { facade: '04f9e3c0a8', magasins: 'f287998b34' }, garnier: BOULEVARD, fayette: BOULEVARD,
-  capucines: BOULEVARD, montmartre: BOULEVARD, peletier: RUE, maubeuge1: RUE, maubeuge2: RUE, maubeuge3: RUE, maubeuge4: RUE };
+  capucines: BOULEVARD, montmartre: BOULEVARD, peletier: RUE, maubeuge1: RUE, maubeuge2: RUE, maubeuge3: RUE, maubeuge4: RUE,
+  tronchet: { facade: 'b273e42717', magasins: 'a70d44863c' }, vignon: { facade: 'd83495e0ac' }, mathurins: BOULEVARD };
