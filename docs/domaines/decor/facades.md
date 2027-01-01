@@ -26,7 +26,8 @@ The north palaces, their pavilions, the stone materials. Colours, sun tint, glas
   - **`aFen.z` is shared with the palaces' night band (at most 2): seeds start at `GRAINE_MIN` = 16**; below it the former picture, to the pixel (checked on the square and rue Royale).
   - **Another place: add its name to `VIE_LIEUX`** (walls `<place>-mur…` with the map `facade`, and its far copies `loin-<place>-mur…`), then the seed snapshot of `t1372b`, one capture sunny side and shady side, one frame-time view. Places with their own atlas need their bays in `DESSINS`.
   - `ATLAS` and `DESSINS` copy `zones_royale_facades.py` and `facade_relief.py`: change both sides together.
-  - Far away the glass mask (9 cm texels, no mipmap average) sparkles: a computed window rectangle replaces it from 5 to 10 cm per pixel.
+  - Far away the glass mask (9 cm texels, no mipmap average) sparkles: a computed window rectangle replaces it from 5 to 10 cm per pixel, and mullion, frame and transom are redrawn from 2 to 5 cm per pixel by the share of the pixel they cover. Without them the cloth reads as a walled-up window.
+  - Cloth albedo stays near 0.45, colder than the stone: at 0.72 it merged with the sunny façade.
 - **Budget met by T84:** +1 % frame time at the start, river and balloon views, +2 % with the palace filling the screen. Views to measure a façade change on: `t84-palais`, `pres-facade`, `f-t111-quai`, `t111-mur` (`test/ab.mjs`).
 
 ## Limits
