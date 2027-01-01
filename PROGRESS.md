@@ -12952,3 +12952,8 @@ Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `d
 - Pigeon, suites de relecture : sortie de secours de (-96 ; 14), sur la chaussée, à (-105 ; 20), trottoir ouest, surface vérifiée par l'essai ; essai de la sortie par la porte, rue montée. Parapluies laissés à 5 dessins au plus : un seul demanderait une couleur par exemplaire, donc un programme de plus en pleine partie, ce que T1331 a retiré. Un essai tirait ses tenues de l'heure et pouvait échouer (4 tenues exigées, 3 vues une fois) : il en demande deux.
 - Page : 5 342,45 → 5 360,34 ko (gzip 2 671,91 → 2 678,13), contre le même `main` sans la tâche.
 - Pas lancé : essais de rendu, vitest entier, temps d'image (rien ne se crée pendant une manche). Pas vérifié sur iPhone.
+## T1361 : retrait du sol pavé des trottoirs, essai T1250 (1er janvier)
+
+- **Décision (propriétaire)**, avant/après vu : « il faut les retirer, ça n'apporte rien ». Essai presque invisible à la caméra de jeu ; ne pas le refaire sans qu'il le demande.
+- **Retiré** : `client/src/zones/trottoirs.ts`, son appel et son étape `yield` au montage (`zones.ts`), `t1250-trottoirs.test.ts` (il ne portait que sur la fonction retirée), les vues `trottoir-nord` et `trottoir-sud` d'`ab-zones.mjs`, la section du moteur et celle de `haussmann`. B1530 abandonné. Aucun paquet touché, sol de la place inchangé.
+- **Vérifié** : `npm run types` propre ; 130 fichiers vitest (zones et ceux qui les lisent) verts, 3 219 essais, 19 déjà sautés ; `vite build` ; `docs.mjs`. Page 5 342 456 → 5 340 352 octets (- 2 104). Aucun essai de rendu, vitest entier non lancé, rien vu sur iPhone.
