@@ -13,6 +13,9 @@ Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la 
 
 ## Done (one line per merged task, newest first)
 - 31 déc. : T1296 (PR 490), saleté des façades de `capucines` (v14), `montmartre` (v11), `peletier` (v17) et `maubeuge1` (v15), copies rebâties : `garnier` v13, `fayette` v22, `maubeuge2` v14. Non vu : un vrai téléphone.
+- 31 déc. : T1231 (PR 479), têtes sculptées de la joueuse et des sept autres corps du paquet, sur le maillage et les programmes du héros. À vérifier : iPhone, étreinte et coup vus de près. La suite : cheveux en brins, T1233 ; passants de loin, T1232.
+- 31 déc. : T1285 (PR 487), corrections de l'Arc ; T1242 à T1246 (PR 473), butte Montmartre, dont l'assemblage reste suivi par T1249 dans `PLAN.md`. Rangées par T1300, pour la place ; ce qui reste est dans chaque ligne et au backlog.
+- 31 déc. : T1290 (PR 484), vue de loin des boutiques automatiques rue d'Amsterdam. Rangée ici par T1300, pour la place. Non vu : iPhone.
 - 31 déc. : T1291 (PR 488), saleté des façades de `garnier` (v12) et `fayette` (v21), copies rebâties : `opera` v21, `haussmann` v25. Non vu : un vrai téléphone.
 - 31 déc. : T1281 à T1284 (PR 486), Arc de Triomphe : l'escalader, puis sauter en parachute. Corrections de la relecture : T1285. Non vu : un vrai téléphone, les sons, un second joueur.
 - 31 déc. : T1270 (PR 478 et 483), saleté des façades sur le boulevard Haussmann, puis `opera` (v20) ; constats de la relecture corrigés (deux teintes à la porte, copies des voisins, essais sans Pillow). Non vu : un vrai téléphone.
@@ -466,6 +469,9 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
+- 31 déc., builder-visual : T1233 à relire, cheveux des huit passants proches et barbe de h4 refaits en nappe et en brins.
+- 31 déc., orchestrator : copie privée d'essai de la version « nouvelle tête du héros » (T1230, PR 466) créée ce jour, pour essai avant la fusion ; adresse et compte non notés ici.
+- 31 déc., builder-devanture : T1300, une rue entière d'intérieurs par commande ; rue de la Pépinière, 28 posées sur 72, vue de loin comprise. Non faits : essais de rendu, iPhone.
 - 31 déc., builder-visual : T1260, corrections de la relecture : gestes, bulles, cœurs, places vides, pompage, essais qui exécutent le branchement.
 - 31 déc., Straussette : T1220 à T1225 à relire, passe des défauts (course, train, câlin, trottinette, moteurs, explosion).
 - 30 déc., orchestrator : T1100 à relire, page de test de charge pour iPhone, hors du jeu, en artefact privé ; aucun chiffre d'iPhone encore.
@@ -610,6 +616,13 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Tâches terminées
+| T1231 | **Têtes des passants proches à la même qualité** : même maillage et mêmes programmes, visages, âges, peaux et coiffures variés | done | builder-visual | PR 479, fusion acceptée par le propriétaire (31 déc.). Huit visages, un groupe, 5 appels au plus. 3 570, 2 067, 589 triangles. Temps d'image + 0,5 à + 4,3 % sur sept vues. 127 programmes. Restes : iPhone, défauts à 1 m (tete.md), carte de couleur (journal, à numéroter). `docs/domaines/personnages/tete.md` |
+| T1242 | Basilique du Sacré-Cœur (PR 453, OrqueStoique21) | done | builder-gameplay | PR 473. `commun/sacre_coeur.py`, posée dans `butte` par T1244 (`docs/details-sacre-coeur.md`, §14). Reste : l'image par seconde, le relevé (B1649), les sculptures (B1650). |
+| T1243 | Butte Montmartre : relevé et brouillon du lieu `butte` | done | builder-simple | PR 473. `docs/details-butte.md`, `tools/lieux/butte/`, commerces. Volumes et relief repris par T1244. Teintes et commerces non vérifiés sur photo. |
+| T1244 | Butte Montmartre : sol, relief, murs, marches de `butte`, basilique posée | done | builder-visual | PR 473. Hors jeu. On monte de la place Saint-Pierre au porche (49 m) et on redescend, par chaque volée et chaque allée : `client/test/t1244-butte.test.mjs`. 32 978 triangles de près sans la basilique, 22 appels, textures 19,9 Mio. Reste : funiculaire, halle, carrousel (T1245), ski ; `proto` et serveur avant d'ouvrir. Image par seconde et iPhone non mesurés. Détail : `docs/details-butte.md`, `PROGRESS.md`. |
+| T1245 | Butte Montmartre : funiculaire, halle Saint-Pierre, carrousel, prêts à poser | done | builder-visual | PR 473. `docs/lieux/monuments-butte.md`. 3 916 triangles, 5 appels, aucune texture ; cabines (fermées) et manège sur l'heure commune. Reste : pose et `animerButte` dans `butte` (T1244), altitudes à recaler, hauteurs estimées. Jamais vu en jeu. |
+| T1246 | Butte Montmartre : Paris vu du parvis, façade sud de la basilique | done | builder-visual | PR 473. Hors jeu. Nappe de toits (1 788 triangles, 1 appel), repères à leur vraie direction (témoin `butte-loin`), horizon inchangé ailleurs. Façade sud lisible (la cuisson ignorait la carte d'environnement). Reste : B1657 ; image par seconde et iPhone non mesurés. Détail : `docs/details-butte.md`. |
+| T1290 | Rue d'Amsterdam : de loin, les 37 boutiques automatiques montrent la photo de leur salle | done | builder-visual | PR 484. v22, 9,5 texels/m, plus léger que v21. Écart de couleur à l'échange divisé par deux de face. Reste : le flou, avis iPhone, autres rues (B1681). |
 | T1260 | Caméra variable selon l'action, essai (propriétaire, 31 déc.) | done | builder-visual | PR 472. À pied 2 m à l'arrêt, 2,6 en marche (inchangé), 3 au sprint ; voiture 6,3 m. Pas d'approche contre un mur, une voiture, ni pendant un geste, une bulle ou des cœurs. Non mesuré : temps d'image, iPhone. |
 | T1227 (réactions) | Réactions visibles, le cerveau : nuances et déclencheurs autour du joueur | done | builder-gameplay | PR 462, fusion acceptée par le propriétaire (31 déc.). Essais vitest ; sans essai de rendu, deux téléphones ni iPhone. |
 | T1228 (réactions) | Réactions visibles dans les foules | done | builder-gameplay | PR 462. Une sonde visuelle ; sans essai de rendu ni temps d'image ; rien au-delà de 14 m. |
@@ -2310,3 +2323,8 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | ID | Tâche | État | Agent | Notes |
 |---|---|---|---|---|
 | T1296 | Saleté des façades : `capucines`, `montmartre`, `peletier`, `maubeuge1` | review | builder-visual | v14, v11, v17, v15 ; `garnier` v13, `fayette` v22, `maubeuge2` v14. 0 triangle, 0 appel ; image − 1,4 à + 2,0 %. Reste : avis du propriétaire |
+## Tâches archivées : T1300 (31 déc., PR 489)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1300 | Intérieurs automatiques : une rue par commande, rue de la Pépinière | done | builder-devanture | PR 489, en jeu. `pres_auto.py <lieu> --rue`. 28 posées sur 72, sans retouche ; `pepiniere` v20, 9,4 texels/m de loin. Suite, rue par rue : « Rues à poser », `devantures-hd.md`. Écartées : plus tard (B1686). Non faits : essais de rendu, iPhone |

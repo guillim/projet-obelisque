@@ -51,7 +51,29 @@ Cette section suffit à garnir une rue avec les métiers du tableau. Toutes les 
 - De la marge dans le budget du lieu : l'outil imprime les triangles ajoutés (`+70` aux Mathurins pour deux boutiques) ; `npm run check -- --lieu` refuse un lieu au-dessus de ses bornes. `ATTENTION` à l'écran se lit et se traite.
 - Rien à écrire dans la fiche : `--poser` ajoute lui-même `pres`, `pres_coupe` et `tools/lieux/<lieu>/pres.py` s'ils manquent.
 
-**Les commandes**
+### Une rue entière : la commande (T1300)
+
+```
+git fetch origin                                                       # les versions déjà en ligne se lisent là
+(cd client && npm ci) && (cd server && npm ci)                         # les essais que l'outil lance en ont besoin
+python3 tools/map/releves.py <lieu> --dossier tools/map/data --fetch   # la carte brute, hors dépôt, une fois par copie de travail
+python3 tools/lieux/commun/pres_auto.py <lieu> --rue                   # tout le reste
+```
+
+Rien par numéro, rien à retoucher. Dans l'ordre, `--rue` (`pres_rue.py`) :
+1. relève les façades, trie, inscrit et bâtit toutes les possibles, coupe le lieu ;
+2. passe les vrais essais du jeu (`t743`, `t995`, `b1108`, sans navigateur). Une boutique refusée pour sa garniture (sommets lus, clarté, triangles, étoile de soleil, double) essaie les autres `variante`, douze au plus ; refusée pour son mur, ou à bout de garnitures, elle est **laissée de côté** : hors de la fiche, vitrine peinte intacte, raison écrite sous `ecartee` dans `devantures.json`. La rue est alors recoupée d'où elle est partie ;
+3. coupe les murs des voisins, une fois la liste arrêtée, passe les essais de raccord et de porte de chaque lieu changé (une boutique qui taille une vue lointaine et casse un raccord est laissée de côté, raison `raccord`), et repasse les essais ;
+4. la vue de loin : `pres_coupe.autos` et la photo de chaque pièce, à la finesse qui tient sans alourdir le lieu ; si rien ne tient même au plus bas, il écrit `VUE DE LOIN IMPOSSIBLE` et la rue garde sa vitrine peinte de loin ;
+5. les essais encore, avec `t758` et `t666`, puis le compte : posées, laissées de côté par raison, poids, voisins dont la version monte.
+
+- **Il s'arrête sans rien écarter** si un essai refuse une boutique déjà livrée ou faite à la main, ou ne nomme aucune boutique : c'est l'outil ou le lieu qui est en cause. Aucune borne n'est dans l'outil : elles sont dans les essais, qu'on n'assouplit pas pour une rue.
+- **Reprendre une boutique laissée de côté** : `--poser <clé>`, qui efface sa raison, puis `--rue`. Une façade qui a bougé ou changé de commerce est réessayée d'elle-même.
+- **Deux rues qui se recoupent ne se posent pas en même temps** : l'une recoupe les murs de l'autre et monte sa version. Liste des couples : « Rues à poser », plus bas.
+- Arrêté en route : remettre le lieu et ses voisins à leur état de Git avant de relancer (`tools/lieux`, `shared/lieux`, `client/public/zones`), sinon le départ serait une rue à moitié coupée.
+- Ensuite : « Après le bâti », plus bas (l'image, `check`, et tout valider ensemble).
+
+**Étape par étape, ou pour quelques boutiques**
 
 ```
 python3 tools/map/releves.py <lieu> --dossier tools/map/data --fetch   # 1. une fois par copie de travail : la carte brute, hors dépôt ; rien de publié ne change
@@ -1263,7 +1285,7 @@ Bornes du banc : 6 000 triangles dont 4 500 au plus dedans, 4 Mio dont 1,4 laiss
 
 **Demande du propriétaire** : le près est « incroyable », n'y pas toucher ; mais son échange avec le loin est « trop marqué, du coup ça ressemble à une saccade ». **Cause** : l'outil écartait exprès les `auto` (T995, écrit pour `tronchet`, dont les textures sont pleines). Il ne savait pas non plus lire leur paquet : châssis en aplats, sans image.
 
-**Usage.** `"autos": true` dans `paquet.pres_coupe` de la fiche, puis `python3 tools/lieux/lieu.py <lieu> --pres`. Rien par numéro. Sans la clé, rien ne change : seul `amsterdam` l'a.
+**Usage.** `"autos": true` dans `paquet.pres_coupe` de la fiche, puis `python3 tools/lieux/lieu.py <lieu> --pres`. Rien par numéro. `--rue` (T1300) le fait seul. Sans la clé, rien ne change.
 - **Photo** de chaque vitrine et de chaque porte (sans son vantail), dans la place que les photos faites à la main laissent libre dans la feuille `boutiques`. Joues, sol et plafond étirent le bord de la photo : pas un texel de plus. Montants et traverses de la porte HD, en relief : au plus 18 triangles.
 - **Densité à part** : la plus fine qui tient, d'abord en place, puis en poids (par pas de 5 %). Les `auto` cèdent avant les boutiques faites à la main.
 - **Clarté** : la pièce HD n'a pas d'éclairage calculé et sort plus claire que la feuille du lieu. `CLARTE` (ombre) et `CLARTE_SOLEIL` le corrigent, mesurés en jeu.
@@ -1474,6 +1496,38 @@ Un local de moins de 2,4 m reste refusé par l'outil (`amcarats`, `amcordonnier`
 - **Pied des façades de pierre (`bout_de_pied`, T1064).** Le bas des glaces avance de 5 à 10 cm, la pierre de 2 seulement : ses deux bouts se ferment, sinon le sol de la salle se voit de biais. `b1108` le mesure pour chaque boutique posée. Reste : sur les façades en bois, le rebord dépasse la pile de 3 cm sur 3,5 cm de haut, bout ouvert.
 - **Étoiles connues, rue Tronchet** : `marechal` (lampadaire) et `marionnette` (flacon géant), dites par `--batir`, non reprises.
 
+### Rues à poser (compté par le tri le 31 déc., T1300)
+
+Façades possibles au tri / façades relevées. Les essais en écartent ensuite (rue de la Pépinière : voir les chiffres plus bas). Celles déjà posées par l'outil sont comprises. **Voisins** : lieux dont il faudrait tailler des murs ; ne pas poser un lieu et un de ses voisins en même temps.
+
+| Lieu | Possibles | Voisins |
+|---|---|---|
+| `vignon` | 93 / 132 | `haussmann`, `havre`, `madeleine`, `royale`, `tronchet` |
+| `malesherbes` | 52 / 67 | `augustin`, `pepiniere`, `royale` |
+| `pepiniere` | 49 / 72 | posée (T1300) : `augustin`, `haussmann`, `havre`, `malesherbes`, `tronchet` (paquets changés : `augustin`, `havre`) |
+| `amsterdam` | 45 / 61 | posée (T1230b) |
+| `maubeuge1`, `maubeuge2`, `maubeuge3` | 39 / 53, 29 / 48, 33 / 47 | l'une l'autre, de proche en proche |
+| `batignolles` | 32 / 42 | `clichy`, `villiers` |
+| `villiers` | 26 / 31 | `batignolles`, `monceau` |
+| `elysees` | 30 / 43 | `georgev`, `rondpoint` |
+| `georgev` | 24 / 43 | `elysees`, `etoile` |
+| `rondpoint` | 19 / 20 | `champs`, `elysees` |
+| `tronchet` | 24 / 76 | 14 posées ; `havre`, `vignon` |
+| `garnier` | 23 / 23 | `capucines`, `fayette`, `opera` |
+| `fayette` | 21 / 28 | `opera`, `peletier` |
+| `peletier` | 17 / 22 | `fayette`, `opera` |
+| `mathurins` | 17 / 34 | 16 posées |
+| `monceau` | 15 / 19 | `villiers` |
+| `madeleine` | 14 / 40 | `malesherbes`, `royale` |
+| `haussmann` | 11 / 24 | `augustin`, `havre`, `mathurins`, `opera`, `tronchet` |
+| `royale` | 10 / 13 | `madeleine`, `malesherbes` |
+| `capucines`, `montmartre` | 1 / 1, 1 / 2 | l'une l'autre |
+| `havre`, `maubeuge4` | 0 / 3, 0 / 2 | |
+| `clichy`, `esplanade`, `notredame` | aucune façade relevée | |
+| `augustin` | non compté | son bâti ordinaire (`lieu.py augustin`) tombe : `atlas_serre.serrer`, « lit les rangs » (B1685) |
+
+Garnitures qui manquent le plus, toutes rues : cantine asiatique 22, épicerie 13, agence 12, emploi 11, voyages 8, laverie 6, primeur et écran 5.
+
 ### Une nouvelle rue : temps
 
 Marche à suivre : « Garnir une rue », en tête de ce document.
@@ -1505,8 +1559,13 @@ Marche à suivre : « Garnir une rue », en tête de ce document.
 
 **Rue d'Amsterdam (T1230b, 31 déc.)**, posée sans retouche : 37 façades sur 61 (45, moins huit retirées : `amsterdam.md`, B1630), 7 min 46 s de machine pour poser et bâtir. **Petite façade : moins de 4 m au relevé** (`client/test/pres-auto.mjs`, accord du propriétaire). Deux bornes de `t995` en dépendent, celles des autres ne bougent pas : 330 triangles par mètre se comptent entre ses piles (0,20 m à chaque bout, où rien ne se garnit) ; deux boutiques d'un métier, jamais trois, peuvent y porter la même garniture à plus de 30 m l'une de l'autre, donc jamais montrées ensemble (l'hôtel n'a que deux garnitures sous 5,3 m, faute de place pour son salon). **Mur caché cédé par le lieu** (`t995`) : un triangle tout entier derrière la glace peut monter jusqu'au plafond de la salle, 2,97 m, quel que soit le nom de sa maille ; un seul sommet au nu de la façade, et c'est le haut de la boutique qui compte. **Socle du voisin** (`b1108`, `SOUBASSEMENTS`) : une façade de pierre dont la voisine a un socle avancé de 6 cm s'inscrit dans cette liste ; sous 0,60 m, son retour doit toucher le mur au-dessus du socle, à la profondeur de ce mur. Une rue voisine peut aussi changer de version : ici `clichy` et `havre`. Une maille qu'on ne voit jamais quand la rue est ouverte (sa vue lointaine chez un voisin, `catalogue.remplace`, ou le repli d'un lieu qui en descend) n'est plus taillée au bord des salles : ses triangles qui en traversent une sont rangés entiers, sans quoi la vue lointaine se remplit d'éclats (`t666`). L'outil relisait toutes les fiches pour chaque boutique posée : corrigé, la coupe est passée de 192 à 95 s.
 
+**Rue de la Pépinière (T1300, 31 déc.)**, une seule commande, sans retouche : 28 façades sur 72 en 51 min de machine, essais et vue de loin compris (dont environ 8 min à chaque coupe des voisins, faite deux fois). Lieu v20 : 1 631 628 octets (+3 012), 49 222 triangles (−1 155), textures inchangées, photos à 9,4 texels/m ; 28 paquets, 845 844 octets, le plus lourd 48 432.
+Laissées de côté : 13 locaux vides, 11 murs, 7 retours du mur (`b1108`), 4 murs déjà rangés pour une troisième rue, 6 sans garniture (écran 2, auto, envois, cantine asiatique, huiles), et une chacune pour la clarté, l'étoile de soleil et les triangles, après douze garnitures.
+**Huit des onze murs ne se verraient pas en jeu** (B1686, lu dans le code) : ils portent la clé `pepiniere` ou `pepiniere-rome/voisin`, que `boutsCaches` ôte dès que la rue est montrée ; `t995` n'accepte que `pepiniere/voisin` et les compte debout. L'essai n'a pas été touché.
+Dix vues prises en navigateur logiciel (deux de rue, deux boutiques de part et d'autre de l'échange, `ptapis` et `psentiment` de près) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. Juste avant l'échange, la photo de la pièce est nettement floue (9,4 texels/m) : la place manque pour mieux. Les 24 autres boutiques n'ont pas été regardées de près.
+
 **Écart avec le fait main, sans fard** :
-- **L'échange se voit** : à 12 m la vitrine peinte (mannequins sur fond clair) devient la pièce d'un coup. Très net chez Savon, blanc puis brun ; enseigne, châssis et couleurs ne bougent pas. Réglé rue d'Amsterdam (T1290, plus haut) ; ailleurs, B1681.
+- **L'échange se voit** : à 12 m la vitrine peinte (mannequins sur fond clair) devient la pièce d'un coup. Très net chez Savon, blanc puis brun ; enseigne, châssis et couleurs ne bougent pas. Réglé rue d'Amsterdam (T1290, plus haut) et rue de la Pépinière (T1300) ; ailleurs, B1681.
 - Porte et châssis génériques, en aplats sans usure ; enseigne plate ; aucune affiche ni objet propre à la maison.
 - Les mêmes mannequins reviennent d'une boutique à l'autre ; la boutique d'enfants a les étagères des adultes ; les petites (Andies, Colombine) n'ont qu'un mannequin.
 
@@ -1534,4 +1593,6 @@ Défauts vus sur les photos : marchandises lisses, un peu jouet ; ardoise « PAI
 - B1324 : (T901) One-pixel hole, top corner of the simple Saint Jamais, Centrale, Croizel (`tronchet`)
 - B1382 : (T934) Thin N in EDENNE and LAND&DONKEYS (HD): `francs='N'`
 - B1680 : (T1290) hand-made shops: the simple front is a little darker than the HD (Land&Donkeys: L +6.1); measure a gain like `CLARTE`
-- B1681 : (T1290, ex-B1478) other streets with `auto` shops: `pres_coupe.autos`, then `--pres`; `tronchet` has little texture room
+- B1681 : (T1290, ex-B1478) streets already posed without it (`tronchet`, `mathurins`): `pres_coupe.autos`, then `--pres`; `tronchet` has little texture room. New streets: `--rue` does it (T1300)
+- B1685 : (T1300) `lieu.py augustin` fails before any shop work: `atlas_serre.serrer`, « repli-mur lit les rangs [1176, 1568] », with the OSM survey of the day; until then no shop can be placed there
+- B1686 : (T1300) `t995` counts as standing the walls ranged under `<rue>` or `<rue>-<porte>/voisin`, which the game removes: 8 shops of `pepiniere` set aside for that. Owner, 31 Dec: not now; the refused shops keep their painted window, the test does not change, and one PR for the problem shops of all streets comes later

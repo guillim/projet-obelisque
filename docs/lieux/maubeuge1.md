@@ -2,9 +2,9 @@
 
 Troisième des six lieux (`maubeuge.md`) : fin de la rue Le Peletier, carrefour de Châteaudun, puis la rue de Maubeuge jusqu'à la porte de `maubeuge2` (882,7 ; 1917). Relevé : `../details-maubeuge-sud.md`.
 
-## T1310, la vue de `maubeuge2` salie (31 déc., v16)
+## T1310, la vue de `maubeuge2` salie (31 déc., v17)
 
-Seule la vue lointaine de `maubeuge2` change : 1 923 120 → 1 925 820 octets (1 438 554 téléchargés), mêmes 34 maillages, 55 808 triangles et 24 textures. À la porte, le même mur a la même teinte dans les deux paquets : `maubeuge2.md`.
+Rebâti sur v16 (T1301, 34 intérieurs). Seule la vue lointaine de `maubeuge2` change : 1 924 444 → 1 928 288 octets (1 440 568 téléchargés), mêmes 34 maillages, 55 260 triangles et 24 textures. À la porte, le même mur a la même teinte dans les deux paquets : `maubeuge2.md`.
 
 ## T1296, la saleté des façades (31 déc., v15)
 
