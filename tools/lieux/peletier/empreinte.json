@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 17,
+  "version": 19,
   "constructeur": "croisee",
   "releve": {
    "bbox": [
@@ -901,7 +901,220 @@
     "pas": 3.0,
     "fond": -7.0
    }
+  },
+  "pres": [
+   {
+    "cle": "teinte",
+    "metier": "beaute",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 764.223,
+    "y": 1547.157,
+    "nx": -0.369833,
+    "ny": 0.929098,
+    "demi": 3.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "verdurine",
+    "metier": "boulangerie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 683.511,
+    "y": 1397.019,
+    "nx": -0.396614,
+    "ny": 0.917985,
+    "demi": 3.5,
+    "haut": 2.93
+   },
+   {
+    "cle": "banque",
+    "metier": "agence",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 675.253,
+    "y": 1393.451,
+    "nx": -0.396626,
+    "ny": 0.91798,
+    "demi": 3.5,
+    "haut": 2.93
+   },
+   {
+    "cle": "tourteau",
+    "metier": "restaurant",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 700.862,
+    "y": 1455.82,
+    "nx": 0.738022,
+    "ny": -0.674777,
+    "demi": 3.25,
+    "haut": 3.1
+   },
+   {
+    "cle": "encheres",
+    "metier": "maison",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 706.159,
+    "y": 1461.614,
+    "nx": 0.738024,
+    "ny": -0.674774,
+    "demi": 4.0,
+    "haut": 3.1
+   },
+   {
+    "cle": "framboisine",
+    "metier": "restaurant",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": 718.372,
+    "y": 1474.972,
+    "nx": 0.738034,
+    "ny": -0.674764,
+    "demi": 3.7,
+    "haut": 2.78
+   },
+   {
+    "cle": "frisquet",
+    "metier": "coiffeur",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 650.464,
+    "y": 1371.294,
+    "nx": -0.738883,
+    "ny": 0.673833,
+    "demi": 3.0,
+    "haut": 2.93
+   },
+   {
+    "cle": "dentelure",
+    "metier": "image",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 636.044,
+    "y": 1355.482,
+    "nx": -0.738885,
+    "ny": 0.673832,
+    "demi": 2.8,
+    "haut": 3.1
+   },
+   {
+    "cle": "papaye",
+    "metier": "rapide",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 770.576,
+    "y": 1560.488,
+    "nx": 0.375439,
+    "ny": -0.926847,
+    "demi": 3.2,
+    "haut": 3.1
+   },
+   {
+    "cle": "decoudre",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 770.585,
+    "y": 1502.382,
+    "nx": -0.739072,
+    "ny": 0.673626,
+    "demi": 2.8,
+    "haut": 2.78
+   },
+   {
+    "cle": "cadran",
+    "metier": "cafe",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": 759.497,
+    "y": 1539.066,
+    "nx": -0.993661,
+    "ny": -0.112422,
+    "demi": 2.6,
+    "haut": 3.1
+   },
+   {
+    "cle": "nonna",
+    "metier": "epicerie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 760.087,
+    "y": 1533.85,
+    "nx": -0.993659,
+    "ny": -0.112436,
+    "demi": 2.3,
+    "haut": 3.1
+   },
+   {
+    "cle": "cordonnier",
+    "metier": "chaussures",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": 745.129,
+    "y": 1534.127,
+    "nx": 0.985035,
+    "ny": 0.172354,
+    "demi": 1.7,
+    "haut": 3.1
+   },
+   {
+    "cle": "estampille",
+    "metier": "rapide",
+    "auto": true,
+    "variante": 3,
+    "version": 1,
+    "x": 742.099,
+    "y": 1521.45,
+    "nx": 0.164753,
+    "ny": -0.986335,
+    "demi": 3.25,
+    "haut": 2.78
+   }
+  ],
+  "pres_coupe": {
+   "entiers": [
+    "peletier-boutiques-ombre",
+    "peletier-boutiques-soleil",
+    "peletier-boutiques-verre",
+    "peletier-boutiques-relief"
+   ],
+   "tailles": [],
+   "fonds": [
+    "peletier-sol"
+   ],
+   "autos": true
   }
  },
- "sha256": "d6bf36777e5a93d2a3f918c5b60d36bf2fe971bb4d8dfade8297a19f965cd000"
+ "sha256": "9e4a03e0514d365c8dc43f270bb9b56a4f7765e7f0a174b9d590382a1f61b5ed",
+ "pres": {
+  "peletier-pres-teinte-v1.txt": "2d012673cfff720547ec48d84053e2dfd24463bc2232e8a8bbdb7e1e76e4ad3d",
+  "peletier-pres-verdurine-v1.txt": "0a9b6d0e8ccb951ec158f944bb1143eb3c70200d97267ff38f5b977656a196f6",
+  "peletier-pres-banque-v1.txt": "134afc41b0faced3aa52a2a5f433006d7fe7f293d59e62098850e2562b09196c",
+  "peletier-pres-tourteau-v1.txt": "c91378e725756090898afd569f08cde687386d8829e77dbd535a06b5573196dc",
+  "peletier-pres-encheres-v1.txt": "a4d9f391174a5a8df9863fc23c20e9a45119028bc22618e4aba87f35fb6d6209",
+  "peletier-pres-framboisine-v1.txt": "d3e5206e920a90af056c779f41ed6b996a1da78900dd958007150070199c0bd9",
+  "peletier-pres-frisquet-v1.txt": "cde95c5467c9a6a0c9e91afda218a7355e10b86d7bec9299282a648eb3503540",
+  "peletier-pres-dentelure-v1.txt": "384318b54fb086d8a4bb249cc31748c16063a5eef50ac2342a72d8c62939ff00",
+  "peletier-pres-papaye-v1.txt": "535551597b05416e1ccf43134de2122fb1aea5f3af9b2ac997a75a5741ba0289",
+  "peletier-pres-decoudre-v1.txt": "4c37ff12bb64135e642832471ccc3f82b7f89eab6b72b2fed36a90e6976bdf08",
+  "peletier-pres-cadran-v1.txt": "9bda131aa479ce14b27e6bfb3041d0481beb950a61c6b86a0037396fd3b0cf5f",
+  "peletier-pres-nonna-v1.txt": "f4e8fd8ea12699e300d3a1c22197306a456fece213d9fb844ea5372a2e2f8edb",
+  "peletier-pres-cordonnier-v1.txt": "810c9a59c92441cdb72f9efe91a55489e799484ae5aaa07cc2804cad8f2e1345",
+  "peletier-pres-estampille-v1.txt": "cf5b7e5035311f4749f5f8072810d08f83e26f31b8dbe2e091887c58d1c86b8a"
+ }
 }

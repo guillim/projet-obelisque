@@ -2,7 +2,7 @@
 // les caméras, les sons, et ma place écrite à chaque pas (sans les collisions du marcheur). Les étapes sont dans arc.ts, la règle dans
 // shared/arc.ts, les dessins dans arc-objets.ts et personnages/grimpeur.ts. Notice : docs/domaines/jeu/arc.md.
 import * as THREE from 'three';
-import { ARC, cibleSaut, CLE_RECORD_ARC, ESCALIER, EVT_GRIMPE, EVT_SAUT, FACES, H_MIN, lireRecordArc, MEDAILLES, mieuxArc, nouvelOu, REGLES_SAUT, voieSous, VOIES, type NoteSaut, type OuGrimpe, type Prise } from '@shared/arc';
+import { ARC, cibleSaut, CLE_RECORD_ARC, ESCALIER, EVT_GRIMPE, EVT_SAUT, FACES, H_MIN, lireRecordArc, MEDAILLES, mieuxArc, nouvelOu, OBSTACLES, REGLES_SAUT, voieSous, VOIES, type NoteSaut, type OuGrimpe, type Prise } from '@shared/arc';
 import { trouver } from './activites';
 import { hypot } from '@shared/maths';
 import { knockPed } from '@shared/peds';
@@ -209,6 +209,20 @@ function derriere(cap: number, r: number): number {
   if (!ok(contour, 0.2)) for (let i = 0; i < CONTOURS.length; i++) if (ok(CONTOURS[i], 1)) { contour = CONTOURS[i]; break; }
   return cap + contour;
 }
+/** T1384 : hauteur sous laquelle l'œil entrerait dans le massif, le pavillon de l'escalier ou le présentoir, plan proche compris. Autour de
+ *  chacun, la vue abaissée ne descend pas sous celle du repos (2,3 m) jusqu'à 0,9 m, la portée du plan proche ; au ras et au-dessus, elle passe
+ *  à 0,35 m par-dessus. Les deux descendent en pente (1,3 m par mètre) : continues, l'œil monte et redescend sans saut, et le repos ne change pas.
+ *  Le toit du pavillon dépasse de 0,18 m la cote de la règle (etoile_sommet.py) et va jusqu'au bord sud de son emprise : vue abaissée
+ *  (`baisse`, 0 au repos, 1 dès 0,1 rad), son plancher haut s'élargit de 0,7 m. Loin de tout : aucun plancher. */
+function plancherToit(x: number, y: number, baisse: number): number {
+  let haut = 0;
+  for (let i = 0; i < OBSTACLES.length; i++) {
+    const b = OBSTACLES[i], d = hypot(Math.max(0, Math.abs(x - b.x) - b.hw), Math.max(0, Math.abs(y - b.y) - b.hh));
+    const toit = b === ESCALIER, dessus = b.z + (toit ? 0.18 : 0) + 0.35 - 1.3 * d;
+    haut = Math.max(haut, toit ? dessus + 1.3 * Math.min(d, 0.7 * baisse) : dessus, Math.min(2.3, dessus + 1.3 * 0.9));
+  }
+  return haut > 0 ? ARC.haut + haut : -Infinity;
+}
 function filmer(dt: number): void {
   if (!arcTient() || !pose) {
     champ = 0; camPrete = false;
@@ -271,6 +285,8 @@ function filmer(dt: number): void {
   }
   // le bord de la terrasse ne passe jamais devant l'œil : le plancher monte avec le corps au rétablissement, sans saut d'image
   camera.position.y = Math.max(camera.position.y, M.z > 46 ? Math.min(50.2, M.z - 0.5 + 1.16 * Math.min(1, (M.z - 46) / 3)) : 0.7);
+  // sur l'œil tel qu'il est dessiné, pas sur son but : en retard sur le joueur qui tourne, il couperait par la pierre
+  camera.position.y = Math.max(camera.position.y, plancherToit(camera.position.x, -camera.position.z, Math.min(1, Math.max(0, -10 * tangage))));
   camera.lookAt(av.copy(suivi).add(dVise)); quitteP.copy(camera.position); quitteQ.copy(camera.quaternion);
 }
 /** Au retour d'une page cachée, la caméra est prise d'emblée. */
@@ -299,20 +315,31 @@ function ecrireNote(n: NoteSaut): void {
 }
 // ------------------------------------------------------------------ la fiche
 /** Temps qui reste à la fiche (s) ; 0 : cachée. Elle ne retient rien : un toucher la ferme, et elle s'en va seule. */
-let ficheReste = 0, ficheX = 0, ficheY = 0;
+// `ficheAttend` : la carte était ouverte quand elle devait venir ; ses secondes ne courent qu'une fois montrée
+let ficheReste = 0, ficheX = 0, ficheY = 0, ficheAttend = false;
+const carteOuverte = (): boolean => !!document.getElementById('carte')?.classList.contains('on');
 const FICHE_S = 6;
 let fiche: Carte | null = null;
 occupeTant(() => enPigeon() || arcTient() || ficheReste > 0);
+function montrerFiche(): void { ficheAttend = false; if (fait) fiche = montrerCarte(fait, { compacte: true, toucher: () => cacherFiche() }); }
 function cacherFiche(relance = true): void {
-  ficheReste = 0; if (!fiche) return; fiche.fermer(); fiche = null;
+  if (!fiche && ficheReste <= 0) return;
+  ficheReste = 0; ficheAttend = false; fiche?.fermer(); fiche = null;
   // la carte du pseudo attendait que celle-ci soit partie ; pas quand je repars escalader
   if (relance) envois.relancer();
 }
 /** Chaque pas, une fois libre : partie après son temps, en voiture, carte ouverte, ou déplacé d'un coup (téléportation, manège). */
 function suivreFiche(): void {
   if (ficheReste <= 0) return;
-  const loin = Math.abs(walker.x - ficheX) > 3 || Math.abs(walker.y - ficheY) > 3; ficheX = walker.x; ficheY = walker.y; ficheReste -= DT;
-  if (ficheReste <= 0 || loin || mode !== 'foot' || document.getElementById('carte')?.classList.contains('on')) cacherFiche();
+  // T1384 : la téléportation ferme la carte avant de déplacer : la fiche en attente ne doit pas paraître dans l'intervalle, ni après (même
+  // saut court ou raté) ; la carte du pseudo, elle, attend la fin du saut
+  if (enSaut) { fiche?.fermer(); fiche = null; ficheX = Infinity; return; }
+  const loin = Math.abs(walker.x - ficheX) > 3 || Math.abs(walker.y - ficheY) > 3; ficheX = walker.x; ficheY = walker.y;
+  if (loin || mode !== 'foot') cacherFiche();
+  // ouverte après la fiche, la carte la ferme ; ouverte avant, la fiche l'attend
+  else if (carteOuverte()) { if (!ficheAttend) cacherFiche(); }
+  else if (ficheAttend) montrerFiche();
+  else if ((ficheReste -= DT) <= 0) cacherFiche();
 }
 
 /** La place d'avant suit un corps déplacé d'un coup. */
@@ -322,7 +349,7 @@ let avisReste = 0;
 function suivreAvis(): void {
   if (avisReste <= 0) return;
   avisReste -= DT;
-  if (avisReste <= 0 || mode !== 'foot' || document.getElementById('carte')?.classList.contains('on')) { avisReste = 0; dire(''); }
+  if (avisReste <= 0 || mode !== 'foot' || carteOuverte()) { avisReste = 0; dire(''); }
 }
 
 /** Je reste où un autre m'a mis (carte, serveur) : la sortie ne me déplace pas. */
@@ -330,10 +357,10 @@ let surPlace = false;
 brancherArc({
   haut(montee) { garder(0, montee); lue(3); touchArc(0.4); setFootYaw(C.h); },
   note: ecrireNote,
-  fiche() { cacherFiche(); ficheReste = FICHE_S; ficheX = walker.x; ficheY = walker.y; if (fait) fiche = montrerCarte(fait, { compacte: true, toucher: () => cacherFiche() }); },
+  fiche() { cacherFiche(); ficheReste = FICHE_S; ficheX = walker.x; ficheY = walker.y; if (carteOuverte()) ficheAttend = true; else montrerFiche(); },
   sortie(tombe, auSol) {
     // une téléportation ou un policier gardent leur verrou
-    setAbri(enSaut); setVerrou(enSaut || figePolice()); marquer(-1); objets.viser(-1, 0); objets.ranger(0); finSonArc(); cacherFiche(); appuiSaut = appuiOuvrir = appuiLacher = false;
+    setAbri(enSaut); setVerrou(enSaut || figePolice()); marquer(-1); objets.viser(-1, 0); objets.ranger(0); finSonArc(); appuiSaut = appuiOuvrir = appuiLacher = false;
     meBody.fly.alt = 0; pose = false; sortie = !surPlace && montre !== 'fondu' ? 0.45 : 0;
     // tout arrêt passe ici, avec ou sans fondu : le champ de la chute, la vue de l'Arc et l'ESCALADER d'avant la montée ne restent pas (T1292)
     champ = 0; camPrete = false; suite = false; offerte = -1;

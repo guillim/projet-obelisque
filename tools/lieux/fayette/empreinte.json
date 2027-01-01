@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 22,
+  "version": 24,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -1004,7 +1004,234 @@
      345
     ]
    ]
+  },
+  "pres": [
+   {
+    "cle": "marmite",
+    "metier": "restaurant",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 548.201,
+    "y": 1289.518,
+    "nx": 0.736317,
+    "ny": -0.676637,
+    "demi": 2.5,
+    "haut": 3.1
+   },
+   {
+    "cle": "cascatelle",
+    "metier": "restaurant",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": 496.496,
+    "y": 1233.137,
+    "nx": 0.736681,
+    "ny": -0.676241,
+    "demi": 2.5,
+    "haut": 3.1
+   },
+   {
+    "cle": "eminence",
+    "metier": "hotel",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 500.384,
+    "y": 1237.373,
+    "nx": 0.736679,
+    "ny": -0.676242,
+    "demi": 2.75,
+    "haut": 3.1
+   },
+   {
+    "cle": "casenoire",
+    "metier": "librairie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 504.949,
+    "y": 1242.346,
+    "nx": 0.736693,
+    "ny": -0.676227,
+    "demi": 3.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "tablee",
+    "metier": "cafe",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 510.021,
+    "y": 1247.871,
+    "nx": 0.736685,
+    "ny": -0.676236,
+    "demi": 4.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "findeserie",
+    "metier": "bazar",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 540.509,
+    "y": 1251.445,
+    "nx": -0.737587,
+    "ny": 0.675253,
+    "demi": 2.25,
+    "haut": 2.78
+   },
+   {
+    "cle": "saintaubin",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 535.951,
+    "y": 1246.466,
+    "nx": -0.737588,
+    "ny": 0.675251,
+    "demi": 4.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "alloportable",
+    "metier": "telephones",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 524.64,
+    "y": 1234.112,
+    "nx": -0.737592,
+    "ny": 0.675247,
+    "demi": 2.75,
+    "haut": 3.1
+   },
+   {
+    "cle": "jasmin",
+    "metier": "restaurant",
+    "auto": true,
+    "variante": 4,
+    "version": 1,
+    "x": 511.574,
+    "y": 1219.839,
+    "nx": -0.7376,
+    "ny": 0.675238,
+    "demi": 2.9,
+    "haut": 2.93
+   },
+   {
+    "cle": "ricochet",
+    "metier": "salonthe",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 507.05,
+    "y": 1214.897,
+    "nx": -0.737589,
+    "ny": 0.67525,
+    "demi": 2.8,
+    "haut": 3.1
+   },
+   {
+    "cle": "poiredemie",
+    "metier": "boulangerie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 502.796,
+    "y": 1210.251,
+    "nx": -0.737594,
+    "ny": 0.675244,
+    "demi": 3.0,
+    "haut": 3.1
+   },
+   {
+    "cle": "regent",
+    "metier": "restaurant",
+    "auto": true,
+    "variante": 5,
+    "version": 1,
+    "x": 491.891,
+    "y": 1198.339,
+    "nx": -0.737586,
+    "ny": 0.675253,
+    "demi": 3.75,
+    "haut": 2.78
+   },
+   {
+    "cle": "sacoche",
+    "metier": "maroquinerie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 486.624,
+    "y": 1192.585,
+    "nx": -0.737589,
+    "ny": 0.675249,
+    "demi": 2.95,
+    "haut": 3.1
+   },
+   {
+    "cle": "armand",
+    "metier": "boulangerie",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": 482.133,
+    "y": 1187.68,
+    "nx": -0.737583,
+    "ny": 0.675256,
+    "demi": 2.9,
+    "haut": 3.1
+   },
+   {
+    "cle": "pauline",
+    "metier": "cafe",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 477.947,
+    "y": 1183.107,
+    "nx": -0.73758,
+    "ny": 0.67526,
+    "demi": 2.5,
+    "haut": 3.1
+   }
+  ],
+  "pres_coupe": {
+   "entiers": [
+    "fayette-boutiques-ombre",
+    "fayette-boutiques-soleil",
+    "fayette-boutiques-verre",
+    "fayette-boutiques-relief"
+   ],
+   "tailles": [],
+   "fonds": [
+    "fayette-sol"
+   ],
+   "autos": true
   }
  },
- "sha256": "97be88c254122a1451200f5e13f6a5fc9a59dcbbfc5c27fea6ee50c997fc18b7"
+ "sha256": "0bd67dcc8337bd332774fd23472e5ee623e149f8334459e36b34e3191a1c6e1b",
+ "pres": {
+  "fayette-pres-marmite-v1.txt": "49870bc962dcb3d76635c7fb2a86a4ca2aeb0df48bee8bc5563dae7cd559ed62",
+  "fayette-pres-cascatelle-v1.txt": "f4fe6af6cb181baec436935436f0480ad7f6be7a2de77d7aebc74509deaf689d",
+  "fayette-pres-eminence-v1.txt": "7f479abad91c82c30bd5c0df2f7b83a0eb4923cc8a5fe2093b46acb1a97191a6",
+  "fayette-pres-casenoire-v1.txt": "194288ecaacd74611f2655f2ffc97fb19eecc0a6e5b4df252a6d0eb7fe0c4155",
+  "fayette-pres-tablee-v1.txt": "cae66cdaf33a374cab362ce1b676958237cd6c557db1de7be95f0761ce1277ef",
+  "fayette-pres-findeserie-v1.txt": "4c426faa0fd7871e2dc7814c69e874ca43e4ed6f0677cf265538d78c2c3b770d",
+  "fayette-pres-saintaubin-v1.txt": "4eef5af05c087015f34c0e55240c3145d820ff00b98adcb3aca0d9c5f025afc9",
+  "fayette-pres-alloportable-v1.txt": "7270ebc826bf6342190769931d4f16c2ba30e9801ad99d151a4adabecf39db96",
+  "fayette-pres-jasmin-v1.txt": "8b23e33ecf3bf70089ffd11e2cdaa04a34c07d21e9c4970608df90e11deff0a6",
+  "fayette-pres-ricochet-v1.txt": "aef091bee71787fdb20b76df3935d151bb0cb47a5b837f71a58dec2e4b438351",
+  "fayette-pres-poiredemie-v1.txt": "1d4da73afba17d06126f217c5164d704c6aa976e6c76b60b11fe33a303db7507",
+  "fayette-pres-regent-v1.txt": "6a5352116c0227c2ff421bd44353279ebe73e0ea5392581e0c95f83828ad51bc",
+  "fayette-pres-sacoche-v1.txt": "f1ccb3dc1c98c1c2c9d0de44384cc3fea12a231547e583b38c0b2aa6e477f3bc",
+  "fayette-pres-armand-v1.txt": "958705156aa15437b422160de95f690f8eab3cad5cbfac183b1c6366535aa5df",
+  "fayette-pres-pauline-v1.txt": "a4bf3ee59bf5d14dac941eb8c858c22551f395e57274119495e09bc15df3db89"
+ }
 }

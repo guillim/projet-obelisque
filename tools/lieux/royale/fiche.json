@@ -5,7 +5,7 @@
   },
   "rang": 0,
   "paquet": {
-    "version": 30,
+    "version": 32,
     "constructeur": "zones_royale",
     "style": {"commerces": [
       ["o", 213, 228.6, "maximin"], ["o", 240, 244, "belleroche4"], ["o", 244, 252, "minimin"], ["o", 255.5, 259, "miralune"], ["o", 259, 270.6, "christorelle"],
@@ -17,7 +17,127 @@
       ["e", 392.2, 397, "manivelle"], ["e", 397.4, 405, "rinelli"], ["e", 405.4, 415, "boisnoir"], ["e", 425, 438.6, "duetti"]
     ]},
     "releve": {"bbox": [2.319, 48.8664, 2.328, 48.8722], "cadre": [-115, 115, 165, 640]},
-    "osm_bbox": "2.3195,48.8668,2.3275,48.8716"
+    "osm_bbox": "2.3195,48.8668,2.3275,48.8716",
+    "pres": [
+      {
+        "cle": "brosch",
+        "metier": "table",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -21.4,
+        "y": 390.0,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 4.0,
+        "haut": 3.1
+      },
+      {
+        "cle": "gucielli2",
+        "metier": "couture",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -21.4,
+        "y": 399.5,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 5.1,
+        "haut": 3.1
+      },
+      {
+        "cle": "apcoton",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -21.4,
+        "y": 409.5,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 3.5,
+        "haut": 3.1
+      },
+      {
+        "cle": "diaurel",
+        "metier": "couture",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": -21.4,
+        "y": 438.15,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 4.75,
+        "haut": 3.1
+      },
+      {
+        "cle": "wemperle",
+        "metier": "bijoux",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": 21.4,
+        "y": 370.7,
+        "nx": -1.0,
+        "ny": 0.0,
+        "demi": 4.9,
+        "haut": 3.1
+      },
+      {
+        "cle": "ladorinette",
+        "metier": "salonthe",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": 21.4,
+        "y": 381.0,
+        "nx": -1.0,
+        "ny": 0.0,
+        "demi": 5.0,
+        "haut": 3.1
+      },
+      {
+        "cle": "dentelle",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": 21.4,
+        "y": 389.1,
+        "nx": -1.0,
+        "ny": 0.0,
+        "demi": 2.7,
+        "haut": 3.1
+      },
+      {
+        "cle": "rinelli",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 2,
+        "version": 1,
+        "x": 21.4,
+        "y": 401.2,
+        "nx": -1.0,
+        "ny": 0.0,
+        "demi": 3.8,
+        "haut": 3.1
+      },
+      {
+        "cle": "boisnoir",
+        "metier": "couture",
+        "auto": true,
+        "variante": 2,
+        "version": 1,
+        "x": 21.4,
+        "y": 410.2,
+        "nx": -1.0,
+        "ny": 0.0,
+        "demi": 4.8,
+        "haut": 3.1
+      }
+    ],
+    "pres_coupe": {"entiers": ["royale-boutiques-ombre", "royale-boutiques-soleil", "royale-boutiques-verre"], "tailles": [], "fonds": ["royale-sol"], "autos": true}
   },
   "catalogue": {
     "octetsMax": 2097152,

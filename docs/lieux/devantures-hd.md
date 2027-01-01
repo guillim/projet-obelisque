@@ -1521,13 +1521,13 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `rondpoint` | 19 / 20 | posée (T1312, 5 façades) : `champs`, `elysees` |
 | `tronchet` | 24 / 76 | 14 posées ; `havre`, `vignon` |
 | `garnier` | 23 / 23 | `capucines`, `fayette`, `opera` |
-| `fayette` | 21 / 28 | `opera`, `peletier` |
-| `peletier` | 17 / 22 | `fayette`, `opera` |
+| `fayette` | 21 / 28 | posée (T1314, 15 façades) : `opera`, `peletier` |
+| `peletier` | 17 / 22 | posée (T1331, 14 façades) : `fayette`, `opera` (paquet changé : `fayette`) |
 | `mathurins` | 17 / 34 | 16 posées |
 | `monceau` | 15 / 19 | posée (T1309, 14 façades) : `villiers` |
-| `madeleine` | 14 / 40 | `malesherbes`, `royale` |
+| `madeleine` | 14 / 40 | posée (T1313, 12 façades) : `malesherbes`, `royale` |
 | `haussmann` | 11 / 24 | `augustin`, `havre`, `mathurins`, `opera`, `tronchet` |
-| `royale` | 10 / 13 | `madeleine`, `malesherbes` |
+| `royale` | 10 / 13 | posée (T1330, 9 façades), au nord de la rue Saint-Honoré seulement (B1774) : `madeleine`, `malesherbes` |
 | `capucines`, `montmartre` | 1 / 1, 1 / 2 | l'une l'autre |
 | `havre`, `maubeuge4` | 0 / 3, 0 / 2 | |
 | `clichy`, `esplanade`, `notredame` | aucune façade relevée | |
