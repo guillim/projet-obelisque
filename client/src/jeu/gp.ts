@@ -12,7 +12,7 @@ import { COURSE, devantPorte, ARRET, HOTE, TOUTES_CABINES } from '@shared/passag
 import { poserRuban, STATICS } from '@shared/world';
 import { desinscrire, inscrire } from '@shared/zones';
 import { F1_SLOT } from '@shared/proto';
-import { gardeeRatee, gardeesPretes, garderZones, insisterGardees } from '../zones/zones';
+import { gardeeRatee, gardeesPretes, garderZones, gelerPres, insisterGardees } from '../zones/zones';
 import { deblayer } from '../zones/deblai';
 import { decorGp, RUBAN, type DecorGp } from '../decor/gp';
 import type { PaquetZone } from '../zones/paquet';
@@ -88,7 +88,8 @@ export function entrerGp(): void {
   for (let k = 0; k < PILOTES_IA; k++) { modelesAvant[k] = fleetModels[cars.length + k]; teintesAvant[k] = fleetColors[cars.length + k]; fleetModels[cars.length + k] = 2; fleetColors[cars.length + k] = TEINTES[k]; }
   // tracée une fois, écran noir, à la première course : qui n'y vient pas ne la paie pas
   carte ??= carteGp(el('gpCarte') as HTMLCanvasElement, TEINTES);
-  decor.montrer(true); body.classList.add('gp');
+  // T1303 : les devantures en haute définition partent avant que le soir ne tombe, et ne reviennent qu'avec la lumière de la place
+  gelerPres(true); decor.montrer(true); body.classList.add('gp');
 }
 export function sortirGp(): void {
   if (!enGp()) return; fixerGp(false); course = null; sansDrs(); arretRecordGp(); session.sortir(); pilotes.oter(); fleetColors[F1_SLOT] = maTeinte;
@@ -98,7 +99,7 @@ export function sortirGp(): void {
   for (let k = 0; k < PILOTES_IA; k++) { fleetModels[cars.length + k] = modelesAvant[k]; fleetColors[cars.length + k] = teintesAvant[k]; }
   cars.forEach((c, i) => { const q = autosAvant[i]; poser(c.s, q.x, q.y, q.h); c.px = q.x; c.py = q.y; c.ph = q.h; });
   ai.forEach((a, i) => { const q = circuAvant[i]; poser(a.st, q.x, q.y, q.h); a.v = q.v; a.gone = q.gone; });
-  decor.montrer(false); body.classList.remove('gp'); hud.classList.remove('fini', 'depart');
+  decor.montrer(false); gelerPres(false); body.classList.remove('gp'); hud.classList.remove('fini', 'depart');
 }
 function poser(s: CarState, x: number, y: number, h: number): void { s.x = x; s.y = y; s.h = h; s.vx = s.vy = s.vf = s.slip = s.steer = s.hit = 0; }
 
