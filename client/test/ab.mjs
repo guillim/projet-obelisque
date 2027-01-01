@@ -52,7 +52,7 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   'f-t80-ballon': c([-108, 10, 15, -72, 110, 5, 55]),
   // T1315 : vélos et trottinettes des arceaux du sud-est, de près (engins à monter, roues avant marquées dans le nuanceur)
   't1315-velos': [56, -132, 5.89],
-  // T1316 : la grille du Grand Prix à la caméra de conduite, les huit monoplaces (mise en scène : `grille`, plus bas)
+  // T1322 : la grille du Grand Prix à la caméra de conduite, les huit monoplaces (mise en scène : `grille`, plus bas)
   'gp-grille': [0, 0, 0, 'gp'],
   // T1080 : l'endroit de la place d'où l'on voit le plus de voitures garées à moins de 32 m
   't1080-garees': [-94.7, -56.1, 0],
@@ -137,7 +137,7 @@ const meas = (p, v, n) => p.evaluate(([v, n]) => { const g = window.__game, gl =
   if (fin) { window.__abT = fin; g.clock(fin); if (window.__abC) { g.step(1); window.__abC = 0; } g.render(); }
   if (v[3] === 'joueurs' || v[3] === 'joueuses') for (let k = 0; k < v[4]; k++) g.people.hide(43 + k);
   if (window.__abG) { window.__abG.forEach(([px, py, ph], k) => { const q = g.peds[k].st; q.x = px; q.y = py; q.h = ph; }); window.__abG = null; } if (nuit) g.basculerNuit(false); return ms; }, [v, n]);
-// T1316 : entre dans le Grand Prix (une fois par page) ; en mode test les lieux du circuit ne sont pas chargés, les voitures restent sur la grille
+// T1322 : entre dans le Grand Prix (une fois par page) ; en mode test les lieux du circuit ne sont pas chargés, les voitures restent sur la grille
 const grille = p => p.evaluate(() => { const g = window.__game; if (window.__abGp) return; window.__abGp = true; let t = 5e6; g.changerMonde('gp');
   for (let i = 0; i < 100; i++) { t += 100; g.clock(t); g.step(6); } g.render(); g.render(); });
 const r = {};

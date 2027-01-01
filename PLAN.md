@@ -24,8 +24,8 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T1315 | **Roues avant : vélo, trottinette, scooter, motos, quad, rosalie** | review | builder-visual | Reste : temps d'image, iPhone |
-| T1316 | **Roues avant : F1, Grand Prix, moto de course** | review | builder-visual | Commits « T1314 ». Reste : angle à juger sur iPhone |
+| T1315 | **Roues avant : vélo, trottinette, scooter, motos, quad, rosalie** | review | builder-visual | Reste : iPhone |
+| T1322 | **Roues avant : F1, Grand Prix, moto de course** | review | builder-visual | Reste : angle à juger sur iPhone |
 | T1232 | **Passants de loin ressemblant aux nouveaux** : corps de foule, public et silhouettes reprennent cheveux, peau et barbe de la tête sculptée | review | builder-visual | Budgets tenus. Reste : iPhone, relais en mouvement, coque sans mèches à 32 m. `personnages/foule.md` |
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |

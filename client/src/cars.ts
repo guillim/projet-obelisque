@@ -567,7 +567,7 @@ export function wheelGeo(s: Spec, model: number, lv: 0 | 1): THREE.BufferGeometr
 export const PIECE_ROUE = 5;
 export function bakeWheels(f: Buf, wl: THREE.BufferGeometry, s: Spec) {
   const P = wl.attributes.position, N = wl.attributes.normal, C = wl.attributes.color, srgb = (k: number) => new THREE.Color(C.getX(k), C.getY(k), C.getZ(k)).getHex();   // getHex convertit déjà du linéaire en sRGB
-  const piece = f.piece, place = placeRoue(s.axF, s.wz); f.bord = () => place;   // T1316 : où tourne la roue avant
+  const piece = f.piece, place = placeRoue(s.axF, s.wz); f.bord = () => place;   // T1322 : où tourne la roue avant
   for (const ax of [s.axF, s.axR]) for (let k = 0; k < P.count; k += 3) {
     f.piece = ax === s.axF ? PIECE_ROUE : PIECE_ROUE + 1;
     for (const q of [0, 1, 2]) f.v([P.getX(k + q) + ax, P.getY(k + q) + s.wr, P.getZ(k + q) + s.wz], [N.getX(k + q), N.getY(k + q), N.getZ(k + q)], srgb(k + q));
@@ -880,7 +880,7 @@ const seuilEpave = (m: number): string => ((ROUGE_EPAVE[m] + ROUGE_EPAVE[m - 1])
 function cabosse<M extends THREE.Material>(m: M, partie: Partie, lueur = 0): M {
   const avant = m.onBeforeCompile, cle = m.customProgramCacheKey(), pixel = partie === 'tole' || partie === 'vitre' || partie === 'loin';
   m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r);
-    const braque = partie !== 'vitre' && partie !== 'feu';   // T1316 : ce qui tourne avec la direction
+    const braque = partie !== 'vitre' && partie !== 'feu';   // T1322 : ce qui tourne avec la direction
     sh.vertexShader = `attribute vec2 aPiece; attribute vec4 aBosse; attribute vec4 aBosse2; attribute vec4 aVitre;\n${braque ? BRAQUE_TETE : ''}${partie === 'garniture' || partie === 'loin' ? CONDUCTEUR_TABLES + '\n' : ''}${pixel ? 'varying vec4 vBosse;\n' : ''}${partie === 'vitre' ? 'varying vec3 vBris;\n' : ''}` + sh.vertexShader
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>${braque ? BRAQUE_NORMALE : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>${braque ? '\n' + BRAQUE_SOMMET : ''}${BOSSE_SOMMET}${partie === 'garniture' || partie === 'loin' ? VOLET_SOMMET : ''}
@@ -1127,7 +1127,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
           const im = hd ? mm.wheelHD : mm.wheel, kw = im.count++;
           (hd ? mm.tour : mm.tourN).setXYZ(kw, partie ? 0 : (right ? 1 : -1) * (c.spin + (fr ? 0 : c.spinAr)), partie ? sgn * 3 : c.suie > 1 ? sgn * 2 : sgn, pl ? sp.wr - PLAT : 0); im.setMatrixAt(kw, tmp.premultiply(deux ? m4 : base));
         }
-      } else { const im = mm[maillageLoin(c.hid, !!mm.coque, c.lod)] as THREE.InstancedMesh, k = im.count++; im.setMatrixAt(k, m4); im.setColorAt(k, col); marque(im, k, c.casse, im === mm.coque ? 0 : chiffrer(c.vu)); }   // T1316 : la roue avant cuite braque aussi ; celles de la coque, à plat sur le flanc, restent droites
+      } else { const im = mm[maillageLoin(c.hid, !!mm.coque, c.lod)] as THREE.InstancedMesh, k = im.count++; im.setMatrixAt(k, m4); im.setColorAt(k, col); marque(im, k, c.casse, im === mm.coque ? 0 : chiffrer(c.vu)); }   // T1322 : la roue avant cuite braque aussi ; celles de la coque, à plat sur le flanc, restent droites
       if (sp.wz === 0 && c.qui > 0) { marque(pilote, 0, INTACT, chiffrer(c.vu)); pilote.setMatrixAt(0, m4); pilote.count = 1; pilote.instanceMatrix.needsUpdate = true; }
       else if (sp.wz === 0) { bequille.setMatrixAt(0, m4); bequille.count = 1; bequille.instanceMatrix.needsUpdate = true; }
       if (boucle) continue;   // en l'air : pas de tache au sol
@@ -1191,7 +1191,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
             const target = Math.abs(c.vf) > 0.5 ? Math.max(-0.5, Math.min(0.5, Math.atan((sp.axF - sp.axR) * yaw / c.vf))) : c.steerEst;
             c.steerEst += (target - c.steerEst) * Math.min(1, dt * 6); c.steer = c.steerEst;
           }
-          c.vu += (braquageVu(models[i], c.steer) - c.vu) * (1 - Math.exp(-dt * BRAQUE_LISSE));   // T1316
+          c.vu += (braquageVu(models[i], c.steer) - c.vu) * (1 - Math.exp(-dt * BRAQUE_LISSE));   // T1322
           c.prevVf = c.vf; c.prevH = c.h;
         }
         const L = LAMP[models[i]], sp0 = M[models[i]].spec, cx = Math.cos(c.h), cy = Math.sin(c.h); let bk = c.brake ? 1 : 0.05;   // plein jour (T36) : feux arrière éteints hors freinage, feux de jour discrets à l'avant

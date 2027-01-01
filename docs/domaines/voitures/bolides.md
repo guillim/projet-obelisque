@@ -19,7 +19,7 @@ The special vehicles and the loop-the-loop. The car model, drift and roll they s
 - **Loop camera and HUD:** the camera eases to a three-quarter view, slides from one loop to the next, then back; heading north it stands further aside for the first loop (the statue pavilion would hide it). The speed shown inside is the one along the track. A pill (`hudLooping`) says red or green on the approach, for every vehicle.
 - **Snowmobile (25 Dec, Paul):** its track grips, so 50 km/h are enough (`LOOP_V_SCOOTER`; `Tour.g` is the gravity it feels, scaled so that this speed just holds); it is drawn on the loop with its rider (`vueS`, `jeu/noel.ts`).
 - **A car in the loop** is overhead (`CarState.z`, `docs/domaines/voitures/contacts.md`), stays dark at night, and its baked shade fades with height (`docs/domaines/voitures/ombres.md`).
-- **Front wheels drawn (T1316, `client/src/braquage.ts`; owner, 1 Jan):** one law for every car, `braquageVu(model, steer)`: starts at `gain` times the simulated steer and levels off under `max`, smoothed in `fleet.commit` (`BRAQUE_LISSE`). Display only. Race car 2.4 and 0.40 rad: the tyre meets a suspension arm at 0.45. Ordinary cars 1.25 and 0.48 rad, motorbike 1.2 and 0.30.
+- **Front wheels drawn (T1322, `client/src/braquage.ts`; owner, 1 Jan):** one law for every car, `braquageVu(model, steer)`: starts at `gain` times the simulated steer and levels off under `max`, smoothed in `fleet.commit` (`BRAQUE_LISSE`). Display only. Race car 2.4 and 0.40 rad: the tyre meets a suspension arm at 0.45. Ordinary cars 1.25 and 0.48 rad, motorbike 1.2 and 0.30.
 - **Motorbike steering:** fork, front mudguard, front calipers, bars and the rider's hands and forearms carry `PIECE_DIRECTION` in `aPiece` and turn in the vertex shader about the fork line (`FOURCHE`), like the separate wheel. A new part that steers is built between `direction(true)` and `direction(false)`. The angle travels as the fraction of `aVitre.x`, whose integer stays the windscreen state: never compare it without rounding or a threshold at .5.
 
 ## Limits
@@ -33,7 +33,7 @@ The special vehicles and the loop-the-loop. The car model, drift and roll they s
 - `cars-f1.ts` (the race car, T65)
 - `cars-moto.ts` (the race motorbike, its rider and the rider's poses), `cabre.ts` (`shared/`: wheelie, stoppie)
 - `shared/looping.ts` (loop rules, place, solid parts), `jeu/looping.ts` (entering, leaving, crash, camera), `decor/looping.ts` (its mesh)
-- `braquage.ts` (drawn steering angle, its bounds and its shader, T1316)
+- `braquage.ts` (drawn steering angle, its bounds and its shader, T1322)
 
 ## Checks
 
@@ -44,4 +44,4 @@ One line per test; what each proves in full: `histoire/bolides.md`, "Checks".
 - `node test/looping.mjs` (motorbike driven; both loops passed both ways above the minimum speed, crash below, roll-back at walking pace, no exit inside; pictures `qa/looping-*.jpg`; 12 checks) and `looping.test.ts` in vitest (threshold for the three tunings, both ways, continuous path, approach tolerance, free place, narrow bike)
 
 History, measurements and replaced versions: `histoire/bolides.md` (search it, do not read it whole).
-- `braquage-t1316.test.ts`: F1 angle at speed, bounds taken from the geometry, smoothing, rivals, motorbike fork with its wheel, same angle across every detail level.
+- `braquage-t1322.test.ts`: F1 angle at speed, bounds taken from the geometry, smoothing, rivals, motorbike fork with its wheel, same angle across every detail level.

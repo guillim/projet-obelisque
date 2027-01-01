@@ -101,7 +101,7 @@ export function sortirGp(): void {
   ai.forEach((a, i) => { const q = circuAvant[i]; poser(a.st, q.x, q.y, q.h); a.v = q.v; a.gone = q.gone; });
   decor.montrer(false); gelerPres(false); body.classList.remove('gp'); hud.classList.remove('fini', 'depart');
 }
-/** T1316 : sur la grille, mes roues avant suivent le manche alors que la voiture est tenue (`s.steer` reste nul : le départ ne change pas).
+/** T1322 : sur la grille, mes roues avant suivent le manche alors que la voiture est tenue (`s.steer` reste nul : le départ ne change pas).
  *  Au vert, cet écart s'efface au rythme où la simulation braque à son tour : manche tenu, la roue ne bouge pas. Ajouté au braquage dessiné. */
 let surGrille = 0;
 export const braquageGrille = (): number => surGrille;

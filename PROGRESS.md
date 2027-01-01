@@ -12738,8 +12738,8 @@ Foule debout, relais vers la silhouette (50 → 56 m, cinq personnes d'un groupe
 - Non faits : temps d'image, `regression`, `multi`, iPhone. Le vitest entier est parti une fois par erreur (chemin avalé par une option) et a été coupé.
 - **Posture tout droit, changée par le buste qui se penche** (mesurée sur les dix corps, avant et après, os de la tête) : moto 7,8 à 17,1 cm plus avant et 5,9 à 16,4 cm plus bas ; scooter 15,6 à 21,9 cm plus avant et 6,0 à 10,5 cm plus bas ; moto-cross 7,3 et 6,1 cm au plus ; vélo et quad 5,4 et 4,4 cm au plus ; rosalie 4,6 et 1,1 cm au plus ; trottinette inchangée. Certains corps seulement hors scooter et moto : ceux dont les bras étaient trop courts.
 - **Relecture** : un joueur distant dont l'engin est inconnu ici (rang -1) et qui descend en plein virage reçoit un rang emprunté, pris pour un autre engin ; son guidon tombait à 0 en une image (0,325 rad à vélo, 0,238 en trottinette). Un rang appris ou perdu garde maintenant l'angle : 0,014 à 0,019 rad par image au plus selon le genre, engin et mains. L'essai couvre désormais tous les genres de `GENRES`, rang connu ou non, et fixe la tolérance des mains par genre (64 cas).
-## T1316 : roues avant qui tournent, F1, Grand Prix et moto de course (1er janvier)
-(Numéro T1314 dans les commits : il était aussi pris par les intérieurs automatiques.)
+## T1322 : roues avant qui tournent, F1, Grand Prix et moto de course (1er janvier)
+(Commits nommés T1314 puis T1316 : numéros pris entre-temps par les intérieurs automatiques, puis par la PR 510.)
 
 Demande : « quand on tourne, les roues avant tournent aussi. J'ai pas l'impression que ce soit bien fait ». Vérifié d'abord dans node, sur les matrices des roues du code d'avant (`buildFleet`).
 
@@ -12749,8 +12749,9 @@ Demande : « quand on tourne, les roues avant tournent aussi. J'ai pas l'impress
 - **Grille** : `braquageGrille()` suit le manche à la vitesse de la simulation et s'efface au vert.
 - **Moto** : pièces marquées `PIECE_DIRECTION`, tournées dans le shader autour de la ligne de fourche ; aucun maillage de plus. L'angle voyage dans la partie fractionnaire de `aVitre.x` par pas de 0,1°.
 - **Roues cuites** (intermédiaire, lointain) : tournées dans le même shader ; écart sous 0,0025 rad d'un niveau à l'autre, de 6 à 60 m par pas de 0,2 m. La coque garde ses roues droites.
-- **Coût** : aucun appel de dessin, matière ni texture de plus ; page de 5 277 389 à 5 279 434 octets (+2 045). Temps d'image : non mesuré.
-- **Essais** : `braquage-t1316.test.ts` et `grille-t1316.test.ts`. Sur le code d'avant, 7 des 9 tombent ; les deux qui passent (la loi, la borne) ne lisent que le fichier nouveau et les géométries.
+- **Coût** : aucun appel de dessin, matière ni texture de plus ; page de 5 277 389 à 5 279 434 octets (+2 045). Temps d'image : mini-mesure plus bas.
+- **Essais** : `braquage-t1322.test.ts` et `grille-t1322.test.ts`. Sur le code d'avant, 7 des 9 tombent ; les deux qui passent (la loi, la borne) ne lisent que le fichier nouveau et les géométries.
+- **Mini-mesure (T1315 et T1322, 1er janvier, oui du propriétaire)** : `test/ab.mjs`, 6 paires, A = base de fusion 30feb4398, B = c0f37f8b7, limite +5 % par vue. `t1315-velos` (3 vélos et 4 trottinettes de près) −0,5 % ; `t155-loin` (23 voitures dessinées, moto garée comprise, modèles lointains) +1,5 % ; `gp-grille` (8 F1 sur la grille, lancée seule, lieux du circuit non chargés) +0,7 %. Charge de la machine : 1,4 à 1,6 (4 cœurs). Rendu logiciel : un rapport, rien sur l'iPhone. Non mesuré : scooters et motos garés de près, engins du parc des Tuileries, course lancée, décor du circuit chargé.
 
 ## T1316 : bousculer quelqu'un me ralentit et me déséquilibre (1er janvier)
 
@@ -12772,4 +12773,3 @@ Demande : « quand on tourne, les roues avant tournent aussi. J'ai pas l'impress
 - **Vu dans Chrome**, écran seul, mouvement réduit : 667 x 375, 390 x 844 et 320 x 568 pendant 29,5 s chacun (1 032 à 1 035 relevés), puis ouverture en portrait tournée en paysage, fil principal bloqué 4 s et rotation pendant le blocage (320 relevés) : jamais deux phrases, jamais une phrase hors de sa place. Dix langues, phrases, panne, réseau lent, temps restant et bouton à 320 x 568, 390 x 844, 568 x 250, 568 x 320 et 667 x 375 : rien de tranché ni hors de l'écran.
 - **Essais** : trois nouveaux dans `ecran-charge.test.mjs`. Rouges avec : fenêtre remise, `transform` remis, départ commun retiré, fondus qui se recouvrent, opacité de repos retirée ; tout le fichier est rouge sur l'ancienne page, qui n'a plus la même structure.
 - **Coût** : page 5 278 828 → 5 278 725 octets (-103) ; couches dessinées 16 → 27, surface des phrases cinq fois moindre. Temps par image non mesuré. **Pas vérifié** : iPhone, WebKit, tests de rendu, vitest entier.
-- **Mini-mesure (T1315 et T1316, 1er janvier, oui du propriétaire)** : `test/ab.mjs`, 6 paires, A = base de fusion 30feb4398, B = c0f37f8b7, limite +5 % par vue. `t1315-velos` (3 vélos et 4 trottinettes de près) −0,5 % ; `t155-loin` (23 voitures dessinées, moto garée comprise, modèles lointains) +1,5 % ; `gp-grille` (8 F1 sur la grille, lancée seule, lieux du circuit non chargés) +0,7 %. Charge de la machine : 1,4 à 1,6 (4 cœurs). Rendu logiciel : un rapport, rien sur l'iPhone. Non mesuré : scooters et motos garés de près, engins du parc des Tuileries, course lancée, décor du circuit chargé.

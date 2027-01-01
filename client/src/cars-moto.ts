@@ -114,7 +114,7 @@ function caisse(o: Out, lv: number): void {
   cyl(T, [[[0.0, 0.24, 0.1], 0.03], [[-0.18, 0.25, 0.17], 0.034], [[-0.34, 0.285, 0.198], 0.044], [[-0.46, 0.325, 0.208], 0.052], [[-0.58, 0.368, 0.214], 0.05]], i => chauffe[i], seg, false);
   cyl(T, [[[-0.42, 0.76, 0.03], 0.03], [[-0.6, 0.845, 0.02], 0.036], [[-0.78, 0.935, 0.01], 0.042], [[-0.95, 1.012, 0], 0.04]], i => chauffe[i + 1], seg, false);
   T.mat(0.8, 0, 0); cyl(T, [[[-0.5, 0.339, 0.21], 0.044], [[-0.565, 0.363, 0.2135], 0.044]], SOMBRE, seg); cyl(T, [[[-0.85, 0.968, 0.005], 0.034], [[-0.935, 1.005, 0], 0.034]], SOMBRE, seg);
-  // T1316 : ce qui tourne avec le guidon est marqué, le shader le braque autour de l'axe de la fourche (braquage.ts)
+  // T1322 : ce qui tourne avec le guidon est marqué, le shader le braque autour de l'axe de la fourche (braquage.ts)
   const direction = (on: boolean) => { T.piece = P.piece = on ? PIECE_DIRECTION : 0; T.bord = P.bord = on ? () => 1 : null; };
   // fourche : tubes dorés, plongeurs, pied et étrier à fixation radiale
   direction(true);
@@ -255,7 +255,7 @@ function dessinePilote(p: Attitude): THREE.BufferGeometry {
   for (const s of [1, -1]) {
     const ep = au(0.455, 0.015, s * 0.185), main = V(0.4, 0.885, s * 0.29), coude = plier(ep, main, 0.3, 0.3, V(-0.2, -0.45 + (s * p.roulis > 0 ? -0.3 : 0), s)), ext = coude.clone().sub(ep.clone().lerp(main, 0.5)).normalize();
     membre(ep, coude, [[-0.16, 0.04], [-0.08, 0.075], [0.08, 0.086], [0.35, 0.074], [0.7, 0.06], [0.95, 0.056], [1.06, 0.035]], (i, j) => (j < 0 ? NOIR : i < 2 ? VIF : j >= 8 && j <= 10 ? NOIR : i === 2 ? BLANC : BLEU), 0.004);
-    // T1316 : l'avant-bras suit le guidon de plus en plus, du coude à la main ; la main le tient
+    // T1322 : l'avant-bras suit le guidon de plus en plus, du coude à la main ; la main le tient
     const ab = main.clone().sub(coude), suit = (q: V3) => THREE.MathUtils.clamp(((q[0] - coude.x) * ab.x + (q[1] - coude.y) * ab.y + (q[2] - coude.z) * ab.z) / ab.lengthSq(), 0, 1);
     T.piece = PIECE_DIRECTION; T.bord = suit; membre(coude, main, [[-0.07, 0.035], [0.02, 0.056], [0.25, 0.058], [0.6, 0.046], [0.72, 0.05], [0.8, 0.052], [1, 0.036]], (i, j) => (i > 3 ? VIF : i === 3 ? BLANC : j >= 7 && j <= 10 ? NOIR : BLEU), 0.004);
     T.bord = () => 1; membre(main.clone().add(V(-0.045, 0.012, 0)), main.clone().add(V(0.05, -0.022, 0)), [[-0.1, 0.02], [0.1, 0.042], [0.6, 0.044], [1, 0.03], [1.08, 0.015]], () => VIF); galet(main.clone().add(V(0.03, 0.022, 0)), V(0.35, 1, 0), 0.032, 0.012, BLANC); T.piece = 0; T.bord = null; galet(coude.clone().addScaledVector(ext, 0.046), ext, 0.042, 0.016, VIF); galet(ep.clone().add(uz.clone().multiplyScalar(s * 0.05)).addScaledVector(uy, 0.042), uz.clone().multiplyScalar(s * 0.8).add(uy), 0.062, 0.018, VIF); galet(ep.clone().add(uz.clone().multiplyScalar(s * 0.056)).addScaledVector(uy, 0.05), uz.clone().multiplyScalar(s * 0.8).add(uy), 0.04, 0.016, BLANC);

@@ -1,4 +1,4 @@
-// T1316 — roues avant : l'angle dessiné (une loi pour ma voiture, les concurrents, les autres joueurs), sa borne tirée des géométries, son lissage,
+// T1322 — roues avant : l'angle dessiné (une loi pour ma voiture, les concurrents, les autres joueurs), sa borne tirée des géométries, son lissage,
 // la direction de la moto d'une pièce avec sa roue, et le même angle de part et d'autre d'un changement de niveau de détail. Sans rendu.
 /// <reference types="vite/client" />
 import { expect, it } from 'vitest';
