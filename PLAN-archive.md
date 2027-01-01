@@ -12,8 +12,9 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 1er janv. : T1342, saleté des façades de `bourbon` (v16) et `notredame` (v13) ; `vendome` laissé propre (B1749). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
 - 1er janv. : T1332, corrections de la relecture de T1318 et T1319 : un policier de la Butte arrêté en pleine poursuite finit son geste au lieu de rester figé (`marcher`, `shared/comportements/police.ts`) ; la caméra s'approche de nouveau 0,8 s après une foule traversée (`enGeste`) ; qui n'est plus coureur, en selle ou caché, oublie geste et élan (`HEURTS.coureur`, `client/src/jeu/calins.ts`). Non vu : images, iPhone.
-- 1er janv. : T1341, saleté des façades de `georgev` (v19) et `etoile` (v15) ; `elysees` laissé propre (B1675). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
+- 1er janv. : T1341 (PR 522), saleté des façades de `georgev` (v19) et `etoile` (v15) ; `elysees` laissé propre (B1675). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
 - 1er janv. : T1340 (PR 521), saleté des façades d'`amsterdam` (v23) et `pepiniere` (v21) ; `malesherbes` laissé propre (B1738). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
 - 1er janv. : T1312 (PR 509, fusion `ce3dab440`), saleté des façades de `havre` (v31) et `augustin` (v23), passages piétons d'`augustin` gardés (`style.passages_tenus`). Non vu : un vrai téléphone.
 - 1er janv. : T1331, corrections de la relecture du jeu du pigeon : aucun programme ne naît en pleine partie, corps prêtés sans tenue ni objet de la place, compteur jamais sous 0, image fixe à QUITTER, sortie de secours sur la place (`docs/domaines/jeu/pigeon.md`). Non vu : un vrai téléphone.
@@ -2381,10 +2382,11 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1318 | Passants et policiers qui courent : freinés et déséquilibrés par les gens percutés, comme moi | review | builder-gameplay | `bousculade-pnj.ts`. Reste : images, iPhone |
 | T1319 | Foule : les bras écartent les gens tant qu'on les touche, pas seulement au début | review | builder-visual | `FRAYE`, `REAC_FRAYE`. Ni vitesse ni poussée changées. Reste : images en jeu, iPhone |
 
-## Tâches archivées : T1340 (1er janv., PR 521), T1341
+## Tâches archivées : T1340 (1er janv., PR 521), T1341 (PR 522), T1342
 
 | ID | Tâche | État | Agent | Notes |
 |---|---|---|---|---|
 | T1340 | Saleté des façades : `amsterdam`, `pepiniere` | review | builder-visual | v23, v21. 0 appel, texture ou programme en plus. `malesherbes` laissé propre (B1738). Temps d'image non mesuré, décision du propriétaire (1er janv.) |
 | T1341 | Saleté des façades : `georgev`, `etoile` | review | builder-visual | v19, v15. Sale contre propre : 0 triangle, appel ou texture en plus. `elysees` laissé propre : l'hôtel de la Païva est peint dans la bande du pied de mur (B1675). Temps d'image non mesuré, décision du propriétaire (1er janv.) |
+| T1342 | Saleté des façades : `bourbon`, `notredame` | review | builder-visual | v16, v13. 0 triangle, texture ou programme en plus. `vendome` laissé propre : ses murs ont leur propre code et ses enseignes prenaient les coulures (B1749). Temps d'image non mesuré, décision du propriétaire (1er janv.) |
 | B1558 | (T1125) Silhouettes de loin dans `performance.md` : corrigé par T1133 | review | | |

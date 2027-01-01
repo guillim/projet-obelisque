@@ -92,7 +92,6 @@ Teintes : pierre nettoyée (214, 201, 176) (supposé ; médiane mesurée sur la 
 - À regarder : rue du Cloître, de (2480 ; -294,5) vers l'est, dessous des balcons ; arcades à l'ombre, de (2560 ; -294,5) vers l'ouest ; maisons à gauche de la cathédrale, au soleil, du parvis (2385 ; -330).
 - Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vérifié : iPhone, nuit.
 
-
 ## Sources
 Panoramax (instance OpenStreetMap France, photos de 2025) : 0ca5d80e, 174b5861, 9f84e93c, 8cf17a79, 35db8e7c, 7e4a7e2c, dcab37ce, bc3059b1, aef7fa2b ; square, 26 mai 2016 : d1b2002e, b9b7a6b6, 7baf7b65, cd854c18, 05d152d4, 4452c59c. © les contributeurs d'OpenStreetMap (ODbL), Ville de Paris (ODbL), OpenCities.
 Wikipédia (CC BY-SA, faits et cotes seulement, aucun texte repris) : « Cathédrale Notre-Dame de Paris », « Flèche de Notre-Dame de Paris », « Square Jean-XXIII », « Charlemagne et ses Leudes », lus les 29 et 30 déc. 2026.
