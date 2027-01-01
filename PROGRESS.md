@@ -13242,3 +13242,5 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Secret** : le rapport de bug et le comptage ne lisent pas le stockage local (relu, et test sur les sources) ; le code ne part que vers `/pseudo`.
 - **Essais** : `test/t1410.test.mjs`, 13 essais ; six sabotages (codes écrasés, ancien format ignoré, code collé coupé à 12, copie refusée annoncée réussie, bouton montré sans serveur, double envoi) le font chacun échouer.
 - **Poids** : page 5 493 655 → 5 510 231 octets (+16 576), compressée +4 726.
+- **Sonde** (Chromium, dix langues, 568 × 320, 667 × 375, 844 × 390 avec encoches, avec et sans code) : rien ne sort de l'écran, boutons et champs d'au moins 44 px, bas du champ du pseudo à 90 px au plus du haut. En portrait au doigt, l'écran « Tourne ton téléphone » couvre la page, comme le reste de l'accueil.
+- **Non vérifié** : iPhone (presse-papiers, clavier, appui long), traductions non relues par un natif, temps d'image, `accueil.mjs`.
