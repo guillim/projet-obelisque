@@ -13100,3 +13100,16 @@ Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `d
 - **Les trois refus de la veille** (`t758`, `t556`, `t282`) ne reviennent pas : corrigés par T1351. `diaurel`, refusée pour la clarté, passe depuis T1352.
 - **Temps** : 36 min 11 s de la commande à la fin (2 131 s mesurées, 2 793 s de processeur), une autre rue posée en même temps : tri préalable 7 min 22 s, essais des boutiques 15 min 28 s.
 - **Vu** (navigateur logiciel, accord du propriétaire pour une petite planche) : les 12 boutiques de près et des deux biais, cinq de part et d'autre de l'échange, la place, et la place vue de la rue Royale. Ni trou, ni mur debout, ni lame grise, ni vitrine superposée, ni pièce trop sombre, ni pièce étrangère à son enseigne. Reste : la photo de loin est floue juste avant l'échange, et la porte y a des montants ou un pied clairs qui deviennent sombres de près (Kenza, Faucon).
+
+## T1330 : rue Royale (`royale`), 9 intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py royale --rue`, aucune retouche, outil non modifié, départ neuf depuis `main` ; relevé par `zones.py royale --fetch`, qui marche.
+
+- **Posées, 9 sur 13 relevées** : `brosch`, `gucielli2`, `apcoton`, `diaurel` (côté ouest), `wemperle`, `ladorinette`, `dentelle`, `rinelli`, `boisnoir` (côté est, au soleil) ; 201 912 octets, le plus lourd 33 616. Toutes entre la rue Saint-Honoré et la Madeleine (y 366 à 443, 77 m).
+- **Laissées, 4** (vitrine peinte intacte) : 2 trop larges (`gucielli` 19,6 m, `chanterel` 14,6 m), `manivelle` sans garniture (bain), `duetti` après douze garnitures (`t995`).
+- **B1774** : les 20 commerces du sud (y 213 à 347, sous les arcades de l'ordonnance) ne sont pas relevés : `boutiques_luxe.py` les dessine par `baie`, l'outil ne lit que `boutique`. Ils gardent leur vitrine peinte.
+- **Lieu v31 → v32** : 1 629 432 → 1 629 400 octets, 36 102 → 35 496 triangles, textures 22,333 Mio inchangées, photos à 14,4 texels/m. Simulation et vie identiques.
+- **Voisins recoupés par l'outil** : `madeleine` v13 (-640 octets, -43 triangles ; 12 boutiques), `malesherbes` v18 (+884 octets, +32 triangles ; 37 boutiques). Listes de boutiques et paquets identiques à l'octet ; seuls changent la copie lointaine de la rue voisine et, à `madeleine`, des triangles de `porte`.
+- **Temps** : 35 min 38 s de la commande à la fin (2 114 s mesurées, 2 689 s de processeur), une autre rue posée en même temps : tri préalable 7 min 5 s, essais des boutiques 15 min 29 s.
+- **Vu** (navigateur logiciel, accord du propriétaire pour une petite planche) : les 9 boutiques de près d'un biais, trois de part et d'autre de l'échange, la rue des deux bouts, et depuis la place de la Madeleine. Ni trou, ni mur debout, ni lame grise, ni vitrine superposée, ni pièce trop sombre, ni pièce étrangère à son enseigne. La photo de loin est floue juste avant l'échange. Les deux Glucci voisins de `brosch` diffèrent : l'un a sa pièce, l'autre, trop large, reste peint.
+- **B1775** : de loin, la porte de `brosch` a des montants couleur pierre, noirs de près ; l'échange s'y voit (déjà vu à la Madeleine, T1313).
