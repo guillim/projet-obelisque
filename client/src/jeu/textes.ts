@@ -430,7 +430,7 @@ export const JEU = {
   gpIndispo: { fr: 'CIRCUIT INDISPONIBLE', en: 'TRACK UNAVAILABLE', es: 'CIRCUITO NO DISPONIBLE', de: 'STRECKE NICHT VERFÜGBAR', it: 'CIRCUITO NON DISPONIBILE', pt: 'CIRCUITO INDISPONÍVEL', ru: 'ТРАССА НЕДОСТУПНА', ar: 'الحلبة غير متاحة', zh: '赛道不可用', hi: 'ट्रैक उपलब्ध नहीं' },
   gpAbsent: { fr: 'Le décor n\'arrive pas : touchez QUITTER, ou patientez, il est redemandé', en: 'The scenery isn’t coming: tap QUIT, or wait, it is being requested again', es: 'El decorado no llega: toca SALIR, o espera, se está volviendo a pedir', de: 'Die Kulisse kommt nicht: Tippe auf RAUS oder warte, sie wird neu angefragt', it: 'Lo scenario non arriva: tocca ESCI, o aspetta, viene richiesto di nuovo', pt: 'O cenário não chega: toque em SAIR, ou espere, ele está sendo pedido de novo', ru: 'Трасса не загружается: нажми ВЫЙТИ или подожди, запрос повторяется', ar: 'المشهد لا يصل: المس مغادرة، أو انتظر، يُعاد طلبه', zh: '场景加载不了：点“退出”，或稍等，正在重新请求', hi: 'दृश्य नहीं आ रहा: छोड़ो दबाओ, या रुको, फिर माँगा जा रहा है' },
   gpMeilleur: { fr: '{t} · meilleur {m}', en: '{t} · best {m}', es: '{t} · mejor {m}', de: '{t} · Bestzeit {m}', it: '{t} · migliore {m}', pt: '{t} · melhor {m}', ru: '{t} · лучший {m}', ar: '{t} · الأفضل {m}', zh: '{t} · 最快 {m}', hi: '{t} · सबसे तेज़ {m}' },
-  gpVous: { fr: 'Vous', en: 'You', es: 'Tú', de: 'Du', it: 'Tu', pt: 'Você', ru: 'Ты', ar: 'أنت', zh: '你', hi: 'तुम' },
+  gpVous: { fr: 'Toi', en: 'You', es: 'Tú', de: 'Du', it: 'Tu', pt: 'Você', ru: 'Ты', ar: 'أنت', zh: '你', hi: 'तुम' },
   gpSalon: { fr: 'SALLE D\'ATTENTE {a}/{b}', en: 'WAITING ROOM {a}/{b}', es: 'SALA DE ESPERA {a}/{b}', de: 'WARTERAUM {a}/{b}', it: 'SALA D\'ATTESA {a}/{b}', pt: 'SALA DE ESPERA {a}/{b}', ru: 'ЗАЛ ОЖИДАНИЯ {a}/{b}', ar: 'غرفة الانتظار {a}/{b}', zh: '等候室 {a}/{b}', hi: 'प्रतीक्षा कक्ष {a}/{b}' },
   gpLancer: { fr: 'LANCER À {n}', en: 'START WITH {n}', es: 'SALIR CON {n}', de: 'START ZU {n}', it: 'PARTI IN {n}', pt: 'LARGAR COM {n}', ru: 'СТАРТ · {n}', ar: 'انطلاق · {n}', zh: '{n} 人开赛', hi: '{n} के साथ शुरू' },
   gpSeul: { fr: 'COURIR SEUL', en: 'RACE ALONE', es: 'CORRER SOLO', de: 'ALLEIN FAHREN', it: 'CORRI DA SOLO', pt: 'CORRER SOZINHO', ru: 'ОДИНОЧНАЯ ГОНКА', ar: 'سباق منفرد', zh: '单人比赛', hi: 'अकेले दौड़ें' },
@@ -497,7 +497,7 @@ export const JEU = {
   arcMedaille4: { fr: 'DIAMANT', en: 'DIAMOND', es: 'DIAMANTE', de: 'DIAMANT', it: 'DIAMANTE', pt: 'DIAMANTE', ru: 'АЛМАЗ', ar: 'ماسية', zh: '钻石', hi: 'हीरा' },
   arcMetres: { fr: 'm', en: 'm', es: 'm', de: 'm', it: 'm', pt: 'm', ru: 'м', ar: 'م', zh: '米', hi: 'मी' },
   // T1323 : le jeu du pigeon
-  // T1341 : la carte de résultat des mini-jeux ({e} : l'écart au record, unité comprise)
+  // T1360 : la carte de résultat des mini-jeux ({e} : l'écart au record, unité comprise)
   carteAbsolu: { fr: 'Record absolu', en: 'All-time record', es: 'Récord absoluto', de: 'Allzeit-Rekord', it: 'Record assoluto', pt: 'Recorde absoluto', ru: 'Абсолютный рекорд', ar: 'الرقم القياسي المطلق', zh: '历史最佳', hi: 'सर्वकालिक रिकॉर्ड' },
   carteAncien: { fr: 'Ancien record', en: 'Previous record', es: 'Récord anterior', de: 'Alter Rekord', it: 'Record precedente', pt: 'Recorde anterior', ru: 'Прежний рекорд', ar: 'الرقم السابق', zh: '原纪录', hi: 'पिछला रिकॉर्ड' },
   carteManque: { fr: 'Il te manque {e}', en: '{e} short', es: 'Te faltan {e}', de: 'Es fehlen {e}', it: 'Ti mancano {e}', pt: 'Faltam {e}', ru: 'Не хватило {e}', ar: 'ينقصك {e}', zh: '还差 {e}', hi: '{e} की कमी' },

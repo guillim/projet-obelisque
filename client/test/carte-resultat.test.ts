@@ -1,4 +1,4 @@
-// Carte de résultat des mini-jeux (T1341) : l'écart au record absolu dans les deux sens, les états, les pseudos écrits en texte, les langues.
+// Carte de résultat des mini-jeux (T1360) : l'écart au record absolu dans les deux sens, les états, les pseudos écrits en texte, les langues.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ATTENTE_MS, lire, montrerCarte, PRES, type Resultat } from '../src/jeu/carte-resultat';
 import source from '../src/jeu/carte-resultat.ts?raw';

@@ -35,7 +35,7 @@ export const COURSE = 5;
 export const PIGEON = 6;
 /** T737b : le lieu de la cabine du Grand Prix, et combien de secondes on attend un lieu. */
 export const HOTE = 'champs', ATTENTE_HOTE = 12;
-/** Où l'on ressort quand le lieu de la cabine manque : le trottoir ouest de la place, face à l'obélisque, jamais la chaussée (T1341). */
+/** Où l'on ressort quand le lieu de la cabine manque : le trottoir ouest de la place, face à l'obélisque, jamais la chaussée (T1360). */
 const SECOURS = { x: -105, y: 20, h: 0 };
 /** Toutes les cabines : le rang, puis celles qui sont dans un lieu (Grand Prix, orange chantier ; pigeon, gris-bleu) ; secours sur la place, jamais dans le lieu qui manque. */
 export const TOUTES_CABINES: Cabine[] = [...CABINES,

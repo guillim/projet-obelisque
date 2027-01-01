@@ -8,9 +8,12 @@ import { ABRI, DUREE, PASSANTS, recommencer, versRue } from '@shared/pigeon';
 import { RANGS } from '@shared/comportements/caracteres/postes';
 import { ARRET, devantPorte, PIGEON, TOUTES_CABINES } from '@shared/passage';
 import { VENDOR } from '@shared/camion';
+import type { Options, Resultat } from '../src/jeu/carte-resultat';
 
 // la rue n'est pas montée ici (aucun réseau) : `monte` la dit prête, pour la sortie ordinaire ; les autres exports restent vivants
 const lieu = vi.hoisted(() => ({ monte: false }));
+const cartes = vi.hoisted(() => [] as { r: Resultat; o: Options; ouverte: boolean }[]);
+vi.mock('../src/jeu/carte-resultat', () => ({ montrerCarte: (r: Resultat, o: Options) => { const c = { r, o, ouverte: true }; cartes.push(c); return { maj() {}, fermer() { c.ouverte = false; } }; } }));
 vi.mock('../src/zones/zones', async vrai => {
   const z = await vrai<typeof import('../src/zones/zones')>(), faux = {};
   for (const k of Object.keys(z) as (keyof typeof z)[]) Object.defineProperty(faux, k, { enumerable: true, get: () => k === 'lieuPret' ? (n: string) => lieu.monte || z.lieuPret(n) : z[k] });
@@ -91,7 +94,10 @@ describe('une visite sur la branche', () => {
     jouer(() => p.t > DUREE - 0.1 && p.geste < 0 && p.ventre >= 1, 5000); etatPigeon().tirer(); expect(p.geste).toBeGreaterThanOrEqual(0);
     let apres = 0; jouer(() => { lus.add(temps.textContent); if (p.t > DUREE) apres++; return p.fini; });
     expect(apres).toBeGreaterThan(10); expect([...lus]).toEqual(['1 s', '0 s']);
-    for (let i = 0; i < 60; i++) pas(); etatPigeon().commencer(); expect(etatPigeon().etape).toBe('jeu'); for (let i = 0; i < 300; i++) pas();
+    // la carte commune : mes points face à mon record d'avant, et aucun record de tous annoncé tant qu'il n'y a pas de tableau
+    pas(); expect(cartes).toHaveLength(1); const { r, o } = cartes[0];
+    expect([r.score, r.sens, r.mesure, r.absolu, r.perso]).toEqual([p.score, 'haut', 'points', 'perso', null]); expect(o.boutons!.map(b => !!b.principal)).toEqual([true, false]);
+    for (let i = 0; i < 60; i++) pas(); etatPigeon().commencer(); expect(etatPigeon().etape).toBe('jeu'); expect(cartes[0].ouverte).toBe(false); for (let i = 0; i < 300; i++) pas();
   });
   it('QUITTER en pleine manche : la même image jusqu\'au noir, quel que soit le moment entre deux pas', () => {
     const photo = (alpha: number): string => { image(alpha); return objets().filter(o => o.isInstancedMesh).map(o => Array.from(o.instanceMatrix.array.slice(0, o.count * 16)).join()).join('|') + M.camera.matrixWorld.elements.join(); };

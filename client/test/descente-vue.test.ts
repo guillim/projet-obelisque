@@ -97,7 +97,7 @@ describe('T1253 : arrestation debout au portillon', () => {
   });
 });
 
-describe('T1341 : la carte commune au bout de la descente', () => {
+describe('T1360 : la carte commune au bout de la descente', () => {
   it('vient après le ralenti, face au record d’avant ; le temps ne part qu’en la quittant ; REJOUER la ferme', () => {
     P.arreterPolice(); D.sortir(); Object.assign(h.jeu, { surEpaule: true, verrou: false, abri: false, envoyes: 0 }); h.jeu.effets.length = h.cartes.length = 0;
     h.monde.world.props = []; Object.assign(h.monde.walker, { x: porte.x, y: porte.y, h: 0, vx: 0, vy: 0 }); Object.assign(h.monde.meBody, { down: 0, stag: 0, duo: 0 });

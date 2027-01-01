@@ -1,4 +1,4 @@
-// T1341 : toutes les étoiles ramassées dans le jeu entier, chargé sans navigateur (faux-page.ts) : la carte courte vient une fois, compare au
+// T1360 : toutes les étoiles ramassées dans le jeu entier, chargé sans navigateur (faux-page.ts) : la carte courte vient une fois, compare au
 // record d'avant, et s'en va seule.
 import './faux-page';
 import { expect, it, vi } from 'vitest';

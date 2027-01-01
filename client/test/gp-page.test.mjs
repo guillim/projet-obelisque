@@ -37,7 +37,7 @@ describe('T764 : la page et la salle d\'attente', () => {
     // le premier voit le temps qui lui reste pour faire un geste
     expect(await p.voit(() => /: (4[0-5]) s$/.test(p.note.textContent))).toBe(true);
     p.lancer.onclick(); expect(await p.voit(() => session.ou === 'course')).toBe(true); expect(p.hote.classes.has('salon')).toBe(false);
-    expect([nomPilote(0), nomPilote(1), nomPilote(2)]).toEqual(['Vous', 'Ada', 'Pilote 2']);
+    expect([nomPilote(0), nomPilote(1), nomPilote(2)]).toEqual(['Toi', 'Ada', 'Pilote 2']);
     const c = session.course(); expect(c.grille[0]).toBe(6);
     session['pret'](); a.send({ t: 'gp', a: 'pret' }); expect(await p.voit(() => session.temps() !== null)).toBe(true); expect(session.temps()).toBeGreaterThan(-S.AVANCE_MS / 1000 - 0.5);
     a.send({ t: 'gp', a: 'v', v: [S.code(1, { t: 0, x: -1300, y: 0, h: 0, vx: 0, vy: 0, w: 0, steer: 0, couru: 0, volet: 0 })] });

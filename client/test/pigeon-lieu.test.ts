@@ -42,7 +42,7 @@ describe('la cabine du pigeon', () => {
   });
   it('la sortie de secours est sur la place, dégagée, dans aucun lieu : elle sert quand celui de la cabine manque (T1331)', () => {
     const q = c.hote!.secours; expect(inWorld(q.x, q.y, 1)).toBe(true); expect(Math.min(...STATICS.map(s => staticGap(s, q.x, q.y)))).toBeGreaterThan(2);
-    // sur le trottoir, à un mètre de la chaussée au moins ; l'ancien point (-96 ; 14) était au milieu des voies (T1341)
+    // sur le trottoir, à un mètre de la chaussée au moins ; l'ancien point (-96 ; 14) était au milieu des voies (T1360)
     expect([surfaceAt(q.x, q.y), offRoad(q.x, q.y, 1)]).toEqual(['walk', true]); expect(offRoad(-96, 14)).toBe(false);
     for (const k of TOUTES_CABINES) if (k.hote) expect(k.hote.secours).toEqual(q);
     expect(Math.hypot(q.x - c.x, q.y - c.y)).toBeGreaterThan(1000);
