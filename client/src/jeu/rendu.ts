@@ -70,7 +70,7 @@ import { imageNeige } from './neige-butte-vue';
 import { arcTient } from './arc';
 import { champArc, equiperLoin, imageArc, loinArc, poserArc, poserLoin } from './arc-vue';
 import { imageDescente } from './descente-vue';
-import { enPigeon, EMPRUNTES } from './pigeon-etat';
+import { enPigeon, objetsDe, pretee } from './pigeon-etat';
 import { imagePigeon } from './pigeon-vue';
 import { DEBUT_RUE, distantes, glisses, maTrott, poseMaTrott, poseTrottDe, trotts } from './trottinette';
 import { G_CROSS, G_MOTO, G_SCOOTER, GENRES } from '@shared/montures';
@@ -321,11 +321,10 @@ export function render(alpha: number, dt: number): void {
   gTaille.fill(0); for (let i = 0; i < PED_N; i++) if (peds[i].grp >= 0) gRang[i] = gTaille[peds[i].grp]++;
   // B313 : le client au comptoir tend la main vers la crêpe qu'on lui offre
   const pren = preneur(crepes, peds, mode === 'foot' ? walker : null);
-  const prises = enPigeon() ? EMPRUNTES : 0;
   eclaircirPromeneurs(dt);
   for (let i = 0; i < PED_N; i++) {
     // T1323 : ces places dessinent les passants du jeu du pigeon (pigeon-vue.ts)
-    if (i < prises) continue;
+    if (pretee(i)) continue;
     // T193 : vu d'une zone, le promeneur trop loin pour être lu s'enfonce puis n'est plus dessiné (zones/recul.ts)
     const p = peds[i], kl = shown(i) ? fonduPersonne(hypot(p.st.x - camera.position.x, p.st.y + camera.position.z)) * sortie(i) : 0; if (kl <= 0 || (truckFloor(p.st.x, p.st.y) > 0 && emporte(p.st.x, p.st.y, truckFloor(p.st.x, p.st.y)))) { people.hide(SLOT_PED + i); continue; }
     const an = pedAct[i] >= 0 ? actOf(pedAct[i], pedActT[i]) : null; if (!an) pedAct[i] = -1;
@@ -441,7 +440,7 @@ export function render(alpha: number, dt: number): void {
   if (enPigeon()) imagePigeon(alpha, dt);   // T1323 : avant la vue imposée du banc de mesure
   vueImposee?.();
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
-  crepeView.update(nowMs / 1000, camera, crepes, people, pedVus, SLOT_PED, mode === 'foot' ? SLOT_ME : -1, tels, mainsSelfie);
+  crepeView.update(nowMs / 1000, camera, crepes, people, objetsDe(pedVus), SLOT_PED, mode === 'foot' ? SLOT_ME : -1, tels, mainsSelfie);
   imageVieZone(camera, dt);
   { const a = mode === 'foot' ? alpha : 1; renderTrotts(wPrev.x + (walker.x - wPrev.x) * a, wPrev.y + (walker.y - wPrev.y) * a, lerpAngle(wPrev.h, walker.h, a)); }
   concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car');

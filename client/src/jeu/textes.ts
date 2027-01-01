@@ -510,5 +510,7 @@ export const JEU = {
   pigeonTetes: { fr: 'Têtes', en: 'Heads', es: 'Cabezas', de: 'Köpfe', it: 'Teste', pt: 'Cabeças', ru: 'Головы', ar: 'رؤوس', zh: '命中头部', hi: 'सिर' },
   pigeonEpaules: { fr: 'Épaules', en: 'Shoulders', es: 'Hombros', de: 'Schultern', it: 'Spalle', pt: 'Ombros', ru: 'Плечи', ar: 'أكتاف', zh: '命中肩膀', hi: 'कंधे' },
   pigeonSerie: { fr: 'Meilleure série', en: 'Best streak', es: 'Mejor racha', de: 'Beste Serie', it: 'Serie migliore', pt: 'Melhor sequência', ru: 'Лучшая серия', ar: 'أفضل سلسلة', zh: '最佳连击', hi: 'सबसे लंबी लड़ी' },
+  pigeonRecord: { fr: 'Record : {n}', en: 'Best: {n}', es: 'Récord: {n}', de: 'Rekord: {n}', it: 'Record: {n}', pt: 'Recorde: {n}', ru: 'Рекорд: {n}', ar: 'الرقم القياسي: {n}', zh: '纪录：{n}', hi: 'रिकॉर्ड: {n}' },
+  pigeonTemps: { fr: '{s} s', en: '{s} s', es: '{s} s', de: '{s} s', it: '{s} s', pt: '{s} s', ru: '{s} с', ar: '{s} ث', zh: '{s} 秒', hi: '{s} से.' },
   pigeonRecordNeuf: { fr: 'NOUVEAU RECORD !', en: 'NEW RECORD!', es: '¡NUEVO RÉCORD!', de: 'NEUER REKORD!', it: 'NUOVO RECORD!', pt: 'NOVO RECORDE!', ru: 'НОВЫЙ РЕКОРД!', ar: 'رقم قياسي جديد!', zh: '新纪录！', hi: 'नया रिकॉर्ड!' },
 } satisfies Textes;

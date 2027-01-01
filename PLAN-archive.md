@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 1er janv. : T1331, corrections de la relecture du jeu du pigeon : aucun programme ne naît en pleine partie, corps prêtés sans tenue ni objet de la place, compteur jamais sous 0, image fixe à QUITTER, sortie de secours sur la place (`docs/domaines/jeu/pigeon.md`). Non vu : un vrai téléphone.
 - 1er janv. : T1323 (PR 515, premiers commits nommés T1315), le jeu du pigeon, rue de Maubeuge, première version : cabine contre un platane, branche, LÂCHER, parties de 60 s (`docs/domaines/jeu/pigeon.md`). Reste : avis du propriétaire, relecture après la fusion. Non vu : un vrai téléphone, sons à l'oreille, difficulté par une personne.
 - 1er janv. : T1292 (PR 500), Arc et carte, corrections de la relecture de la PR 492 : une seule reprise au bord par montée, clé du Grand Prix et patinage de vitesse dans les activités déduites. Rangée par T1323, pour la place. Non vu : un vrai téléphone.
 - 1er janv. : T1311 (PR 502, fusion `74d6987fc`), saleté des façades de `tronchet` (v38), `vignon` (v21) et `mathurins` (v12), pied compris (`style.pied_nu`). Non vu : un vrai téléphone.

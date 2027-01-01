@@ -12741,6 +12741,20 @@ Cabine de chantier en (764,36 ; 1704,47), lieu `maubeuge1`, contre le platane (7
 - **Après la fusion de main** : rejoué, et un rameau ôté, celui qui cachait le trottoir visé au bout de la branche, téléphone tenu debout (`pigeon-modele.test.ts` : 792 points devant la zone de visée avant, 0 après).
 - Non faits : vitest entier, `check`, `regression`, `multi`, mesure avec le paquet de personnes, iPhone.
 
+### T1331 : les défauts de la relecture (1er janvier)
+
+Les sept constats étaient justes. `test/pigeon-jeu.test.ts` charge le jeu entier sans navigateur et joue de la porte à la sortie ; ses 7 essais échouent sur le jeu d'avant.
+
+- **Programmes** (`renderer.info.programs`, navigateur logiciel). Avant, sans parapluie au départ : 133 après l'écran noir, 134 au premier parapluie (29,7 s de partie), 135 à 35,8 s. Après, deux manches entières, portrait et paysage : 133 du noir à la fin, parapluies compris. Le second programme d'avant n'a pas été identifié ; il ne naît plus.
+- **Corps prêtés** : places 18 à 29 au lieu de 0 à 11. Changer de places ne suffisait pas : `crepes.ts` aurait encore mis en main le téléphone ou la crêpe du promeneur ordinaire de ces places, d'où `objetsDe`.
+- **Compteur** : « 1 s », « 0 s », « -1 s » avant ; s'arrête à 0.
+- **QUITTER** : sur 42 images entre l'appui et le noir, une seule disposition de l'oiseau, des fientes, des taches et de l'œil.
+- **Entrée** : un pas sans verrou ni abri avant ; aucun maintenant, du seuil à la branche.
+- **Langues** : record et secondes en phrases entières (`pigeonRecord`, `pigeonTemps`), multiplicateur et points tenus par `bloc()`.
+- **Secours** : sur la place, (-96 ; 14), celui du Grand Prix.
+- **Page** : 5 328,62 → 5 329,21 ko (gzip 2 662,19 → 2 662,38).
+- Non faits : vitest entier, `check`, `regression`, `multi`, `perf`, temps d'image, iPhone.
+
 ## T1312 : la saleté des façades à `havre` et `augustin` (1er janvier)
 
 Résultat, chiffres et endroits à regarder : sections T1312 de `docs/lieux/havre.md` et `augustin.md`. Ici, ce qui a été appris.
