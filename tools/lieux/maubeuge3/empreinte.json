@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 16,
+  "version": 17,
   "constructeur": "magenta",
   "releve": {
    "bbox": [
@@ -17,6 +17,7 @@
    ]
   },
   "style": {
+   "salete": true,
    "genre": "rue",
    "repere": [
     1095.8,
@@ -2448,5 +2449,5 @@
    }
   }
  },
- "sha256": "3a4b37a9d10b80801c900e24e93144b6519d58ab320c6fa1484842ca76b93efc"
+ "sha256": "7a11591b4294b7d52848fc782b433ce9a89d3be2ea99db6c755010848f820e99"
 }

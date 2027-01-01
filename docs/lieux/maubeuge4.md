@@ -2,6 +2,19 @@
 
 Dernier des six lieux (`maubeuge.md`), de la porte de `maubeuge3` (1355,4 ; 2558,6) au boulevard de la Chapelle, non compris. Aire : 371 m depuis la porte. Relevé : `../details-maubeuge-nord.md`.
 
+## T1310, la saleté des façades (31 déc., v14)
+
+Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete`. Coulures sous les appuis et les balcons, vitres et boutiques propres, pied de mur sans trait net, vus à la caméra du jeu et en visant les étages.
+- **Ce qui est sali** : les immeubles de pierre, tous du côté gauche en montant, de la porte à environ 120 m, donc à l'ombre. La gare du Nord et les immeubles récents ont d'autres matières et restent propres.
+- **Paquet** : 1 710 744 → 1 727 796 octets (1 289 692 téléchargés) ; mêmes 27 maillages, 51 727 triangles, 21 textures et 20,57 Mio que v13.
+- **Relevé** retéléchargé le 31 déc. : le lieu propre se rebâtit à l'octet près.
+- **Pied de mur** : 374 triangles de mur au sol, tous éclaboussés.
+- **Porte** : même teinte des deux côtés, atlas compris, avec `maubeuge3` (969 et 375 triangles communs).
+- **Où regarder** : côté gauche en montant, à l'ombre, dès la porte : « Pontcode », « Libre Conduite ».
+- **Temps d'image** (`ab-zones.mjs`, 24 paires, rendu logiciel, contre v13) : porte de `maubeuge3` + 0,2 %, ombre près de la porte + 0,2 %, ombre plus loin + 0,3 %. Mêmes appels (72, 53, 59).
+- **Scintillement**, comme pour `maubeuge2` : 0,97 à l'ombre.
+- **Essai** : `t1270-salete.test.mjs` et `t656-raccord.test.mjs`, rouges sur v13. Pas vu sur un vrai téléphone.
+
 ## T656, fiche et premier paquet (27 déc.)
 
 **Hors jeu** (`horsJeu`) jusqu'au raccord avec `maubeuge3`, étape à part.
