@@ -2333,6 +2333,7 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1289 | Carte : repère « Base jump » ; « ? » sans nom sur chaque activité tant qu'on n'y est pas entré (propriétaire, 1er janv.) | done | builder-gameplay | PR 492, en ligne. Vue au navigateur. Skis de la Butte : toujours secrets. Suite : T1292 |
 | T1292 | Arc et carte : corrections de la relecture de la PR 492 | done | builder-gameplay | PR 500, en ligne. Une seule reprise au bord par montée si la page est cachée ; vue rendue à tout arrêt ; activités déjà visitées reconnues. Relue, petits restes dans T1293. Pas testé : iPhone |
 | T1293 | Arc : rester où l'on atterrit, ranger son parachute (propriétaire, 1er janv.) | done | builder-gameplay | PR 512, en ligne. Même place, même vue après le saut ; fiche non bloquante. Relue, petits restes livrés avec T1294. Pas testé : iPhone |
+| T1294 | Arc : sommet et vue de Paris plus réalistes depuis la terrasse (propriétaire, 1er janv.) | done | builder-visual | PR 538, fusionnée. Terrasse vers l'ouest : +5,9 puis +4,9 %, accepté par le propriétaire. Sans visiteurs. Relue, suites dans T1384. Pas testé : iPhone |
 
 ## Lignes raccourcies le 31 déc. (T1231, fusion de `main` pour l'Arc, texte entier)
 

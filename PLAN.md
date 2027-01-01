@@ -48,7 +48,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Viennent et partent avec la neige : cinq corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. Interface T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), image par seconde, tenue avec le paquet de personnes, iPhone. |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1361 | Retirer l'essai T1250, sol des trottoirs (propriétaire : « ça n'apporte rien ») | review | builder-gameplay | Fait, B1530 abandonné. Types, essais des zones et construction ; aucun rendu. |
-| T1294 | Arc : sommet et vue de Paris plus réalistes depuis la terrasse (propriétaire, 1er janv.) | review | builder-visual | Terrasse vers l'ouest : +5,9 puis +4,9 %, accepté par le propriétaire. Suite : alléger cette vue. Sans visiteurs |
+| T1384 | Arc, suites de T1294 : caméra de la terrasse hors du massif central ; fiche cachée pendant une téléportation | doing | builder-gameplay | Relecture de la PR 538. Reste à part : alléger la vue ouest (+4,9 à +5,9 %, acceptée) |
 
 ## Rues en cours
 
