@@ -12415,6 +12415,12 @@ Vitest entier, après la fusion de `main` c7b61fa2c : 800 fichiers verts et 1 sa
 - **Vérifié en local** : `/jouer?a=1&b=deux#test` arrive sur le jeu avec `?a=1&b=deux#test`, sans laisser la page dans l'historique ; script coupé, le lien « Jouer » est visible (petit serveur local, Chromium).
 - **Non vu** : l'aperçu dans une messagerie et `/jouer` sans `.html` sur GitHub Pages, visibles seulement après publication. Non lancés : vitest entier, essais de rendu.
 
+## 2026-12-31, T1326 : la Maison dorée, 20 boulevard des Italiens (demande d'un joueur)
+- **Avant** : une façade ordinaire de six étages et une vitrine de banque. **Maintenant** : l'immeuble modelé d'après une vue Panoramax redressée, `tools/lieux/commun/maison_doree.py` ; cotes, simplifications et coût dans `docs/details-capucines.md`.
+- **Boîte grise au-dessus du toit** : le noyau du même îlot, dessiné aussi par `montmartre` à l'égout moyen du relevé (22,5 m). Rabaissé des deux côtés, d'où `montmartre` v12. Un pignon du voisin, profond de 12 m, flottait au-dessus de la terrasse : 5 m.
+- **Essais** : `t1326-maison-doree` (4) sur les deux paquets.
+- **Non vu** : sur un vrai téléphone. Le pire point de vue de `capucines` passe de 52 604 à 59 596 triangles sur 60 000.
+
 ## B1672 : « aucun objet créé par image » (t1230) rouge par à-coups
 
 Artefact de mesure, pas une allocation du jeu : voir `docs/domaines/tests/histoire/vitest.md`. Mesuré : avant 1 échec sur 12 passages du fichier (deux à la fois) ; après 20 sur 20 verts. Une allocation injectée dans l'empoignade fait échouer l'essai, seul et en fichier entier : un objet par image (6 sur 6), un par cycle du geste (6 sur 6). Non lancés : vitest entier, essais de rendu.
