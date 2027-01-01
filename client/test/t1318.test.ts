@@ -345,6 +345,55 @@ describe('T1318 : la police de la Butte', () => {
     C.pasChasse(r.c, true, DT); expect([r.gens[0].bo.genre, r.gens[0].bo.plaf, r.gens[0].cvx]).toEqual([0, 1000, 0]);
     Object.assign(r.gens[0].bo, { genre: 1, plaf: 2 }); r.gens[0].cvx = 4; C.rendreChasse(r.c); expect([r.gens[0].bo.genre, r.gens[0].bo.plaf, r.gens[0].cvx]).toEqual([0, 1000, 0]);
   });
+  /** T1332 : le policier 0 court, percute le passant puis s'arrête sans quitter la poursuite. Rend ce qui s'est vu après son arrêt. */
+  function arret(preparer: (r: ReturnType<typeof chasse>) => void) {
+    const r = chasse(H1, false), b = r.gens[0].bo;
+    // `chasse` l'a amené jusqu'à moi : il repart de 8 m, lancé
+    Object.assign(r.a.corps, { x: X - 8, y: Y, h: 0 }); r.a.etat = 'poursuite'; r.a.perdu = 0; r.a.replan = 0; r.c.regle.plaqueur = -1; r.c.vit[0] = 7; r.c.vit[1] = 0; preparer(r);
+    let heurt = 0, fige = 0, long = 0, avant = { genre: 0, t: 0 };
+    for (let k = 0; k < 300; k++) {
+      C.pasChasse(r.c, false, DT);
+      const immobile = Math.hypot(r.c.vit[0], r.c.vit[1]) < 0.05 && r.a.etat === 'poursuite';
+      // le geste avance d'un pas par pas, ni plus ni moins, et ne finit qu'à son terme
+      if (avant.genre && b.genre) { if (b.t >= avant.t) expect(b.t - avant.t).toBeCloseTo(DT, 9); }
+      if (avant.genre && !b.genre) expect(avant.t).toBeGreaterThan(b.d - 1.5 * DT);
+      if (immobile && b.genre) heurt++;
+      fige = immobile && (b.genre || poseBouscule({} as Pose, b).reac !== undefined) ? fige + 1 : 0; long = Math.max(long, fige);
+      avant = { genre: b.genre, t: b.t };
+    }
+    return { heurt, long: long * DT, genre: b.genre, reac: poseBouscule({} as Pose, b).reac, plaf: b.plaf, etat: r.a.etat };
+  }
+  it('T1332 : arrêté dans le cercle pendant qu\'un collègue me tient, son geste se termine', () => {
+    const r = arret(({ c, gens }) => {
+      Object.assign(gens[1].st, { x: X - 2.4, y: Y + 0.1 });
+      const b = c.regle.agents[1]; b.etat = 'tient'; b.corps.x = X; b.corps.y = Y + 0.8; c.regle.plaqueur = 1;
+    });
+    // le cas est bien joué : il s'arrête en plein geste
+    expect(r.heurt).toBeGreaterThan(0); expect(r.etat).toBe('poursuite');
+    expect([r.genre, r.reac]).toEqual([0, undefined]); expect(r.long).toBeLessThan(1); expect(r.plaf).toBeGreaterThan(4);
+  });
+  it('T1332 : arrivé là où il m\'a perdu, son geste se termine', () => {
+    // une haie entre nous : il ne me voit plus
+    const zone = (solides: object[]) => { W.fermerZone('essai', -2); W.ouvrirZone({ nom: 'essai', aire: [boiteAire([X, Y, 90, 90])], solides: solides as [], trottoirs: [] }, -2); };
+    zone([{ kind: 'box', x: X + 8, y: Y, hw: 0.4, hh: 10, tag: 'zone-muret', z: 1.2 }]);
+    const r = arret(({ c, a, gens }) => {
+      c.hote.moi.st.x = X + 20; Object.assign(gens[1].st, { x: X - 3, y: Y + 0.1 });
+      a.vux = X - 2.5; a.vuy = Y;
+    });
+    zone([]);
+    expect(r.heurt).toBeGreaterThan(0); expect(r.etat).toBe('poursuite');
+    expect([r.genre, r.reac]).toEqual([0, undefined]); expect(r.long).toBeLessThan(1); expect(r.plaf).toBeGreaterThan(4);
+  });
+  it('T1332 : qui n\'est plus coureur (en selle, caché) est oublié ; le corps prêté à la police, non', () => {
+    const essai = (oter: () => void) => {
+      beforeEachJeu(); Object.assign(peds[0].bo, { genre: 1, d: 0.55, plaf: 2 }); peds[0].cvy = 5; oter();
+      stepPeds(peds, [], DT, peds.map(() => FIXE), undefined, peds.length, [], undefined, HEURTS);
+      const r = [peds[0].bo.genre, peds[0].bo.plaf, peds[0].cvy]; C.pretes[0] = 0; return r;
+    };
+    expect(essai(() => { const c = caracteres.c[CYCLISTE]; c.rang = 0; c.velo = EN_SELLE; })).toEqual([0, 1000, 0]);
+    expect(essai(() => { M.pedOn[0] = 0; })).toEqual([0, 1000, 0]);
+    expect(essai(() => { C.pretes[0] = 1; })).toEqual([1, 2, 5]);
+  });
   it('le jeu les donne aux promeneurs et à la police', async () => {
     vi.resetModules();
     const { BRANCHE } = await import('@shared/comportements/bousculade-pnj'), calins = await import('../src/jeu/calins');
