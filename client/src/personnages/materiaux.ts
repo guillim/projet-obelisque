@@ -138,9 +138,9 @@ export function matFondu<T extends THREE.Material>(mat: T): T {
 // sans le paquet, ou sur un triangle sans UV (mèches, coque de cheveux), la couleur par sommet d'avant.
 const VIDE = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); VIDE.needsUpdate = true;
 /** T262 : contraste des corps de foule au loin. LOIN_FOULE : de zéro à plein entre ces distances à la caméra (m) ; LOIN_OMBRE : exposant
- *  de l'ombre propre cuite ; LOIN_COTE : lumière du ciel gardée du côté opposé au soleil ; LOIN_CLASSE : cheveux, bas, chaussures et le reste. */
+ *  de l'ombre propre cuite ; LOIN_COTE : lumière du ciel gardée du côté opposé au soleil ; LOIN_CLASSE : bas, puis chaussures et le reste (peau et cheveux n'ont pas ce contraste, T1232). */
 export const CONTRASTE_LOIN = 'const vec2 LOIN_FOULE = vec2( 14.5, 18.5 ); const float LOIN_OMBRE = 3.0, LOIN_COTE = 0.4; const vec2 LOIN_CLASSE = vec2( 0.78, 0.55 );';
-/** Rang de h4 dans le paquet (personnages/modeles), et teinte linéaire de sa barbe ; les autres n'en changent pas. */
+/** T1232 : rang de h4 dans le paquet, teinte linéaire et force de sa barbe, grise comme sur sa tête sculptée ; les autres gardent la leur. */
 const BARBE_GRISE = 5, BARBE = new THREE.Vector4(0.4, 0.34, 0.28, 0.9), SANS_BARBE = new THREE.Vector4(0, 0, 0, 0);
 /** T1232 : tête des corps de foule et des silhouettes, mesurée contre la tête sculptée au relais de 28 à 32 m : soleil reçu par les cheveux
  *  selon nS (cosinus de la normale au soleil), lumière de la peau du visage. */

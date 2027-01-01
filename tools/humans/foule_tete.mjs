@@ -2,13 +2,15 @@
 // De près, les passants portent une tête sculptée aux cheveux refaits (tools/humans/tete) ; au loin, leur corps de foule gardait la coiffe de
 // l'ancien modèle : brun-rouge pour tous, et réduite à un éclat de triangle aux deux niveaux simplifiés. Cette coiffe est remplacée, à budget
 // de triangles tenu (COUPE), par une coque : `s` secteurs et `r` rangs autour du crâne, posés sur l'enveloppe des cheveux sculptés, du
-// sommet à la racine. Les triangles de crâne qu'elle cache sont retirés. Relancé, l'outil redonne le même fichier. Réécrit client/src/crowd-data.ts.
+// sommet à la racine. Les triangles de crâne qu'elle cache sont retirés. À lancer une seule fois, sur le fichier que foule.py vient d'écrire (il refuse
+// un fichier déjà coiffé). Réécrit client/src/crowd-data.ts.
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 const { buildSync } = createRequire(process.cwd() + '/')('esbuild');
 const lire = async f => import('data:text/javascript;base64,' + Buffer.from(buildSync({ entryPoints: [f], bundle: true, format: 'esm', write: false }).outputFiles[0].contents).toString('base64'));
 const { unpackBlob, inflateRaw } = await lire('src/blob.ts'), { lireTete } = await lire('src/personnages/tete-fichier.ts'), { CROWD_LOD, CROWD_BIN } = await lire('src/crowd-data.ts');
+if (CROWD_LOD.modeles[0].coque) throw new Error('crowd-data.ts a déjà ses coques : relancer d\'abord foule.py');
 const f = fs.readFileSync('public/tex/v3-gens-tete.txt', 'latin1'), deb = f.indexOf(':');
 const T = lireTete(inflateRaw(Uint8Array.from(Buffer.from(f.slice(deb + 1), 'base64')), parseInt(f.slice(0, deb))).buffer);
 const TETE = 5, CHEV = 3, RAD = Math.PI / 180, DESCENTE = 0.07, RECOUVRE = 0.012;
