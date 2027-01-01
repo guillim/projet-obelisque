@@ -126,7 +126,7 @@ describe('la page PSEUDO', () => {
     expect(valider('LEO')).toBe('C’est noté : tu es « LEO ».'); expect(p.els.codeVu.textContent).toBe(a);
     expect(valider('  Hibou ')).toBe('C’est noté : tu es « Hibou ». Les records de « LEO » restent sous ce nom ; « Hibou » aura son propre code.');
     expect([t.e.pseudo(), p.els.codeVu.hidden, p.els.codeVu.textContent, p.els.codeCopier.hidden]).toEqual(['Hibou', true, '', true]);
-    expect(p.els.codeAide.textContent).toMatch(/^Pas de code sur ce téléphone/);
+    expect(p.els.codeAide.textContent).toBe('Pas de code sur ce téléphone. Pseudo neuf : il arrive au premier résultat classé. Pseudo déjà sur un autre téléphone : lis le code là-bas (PSEUDO), puis touche « J’ai un code ».');
     expect(valider('Panda')).toBe('C’est noté : tu es « Panda ».');
     valider('Léo'); expect(p.els.codeVu.textContent).toBe(a);
   });

@@ -26,7 +26,7 @@ Everything that goes through the Postgres base. The Grand Prix lap and its repla
 ## Limits
 
 - **A leaked code is silent access (T1420):** it adds a phone that can send times under the name, and nobody is told. No list or removal: only five later adds push a phone out, and a shared name never changes code. Remedy: the owner frees the name.
-- A phone that lost its code on a shared name gets no new one, though PSEUDO says one will come.
+- A phone that lost its code on a shared name gets no new one: PSEUDO sends the player to read it on another phone.
 - A page older than T1410 still cached, if it receives a code, rewrites `obelisque.code` without `tous`: the other names' codes are lost on that phone.
 - A modified game within the speeds, or a carefully forged trace, passes; shots and walls are not checked; speed bounds are loose on purpose (a refused honest run is worse); thresholds come from simulated runs, not from people on phones. Cancel in the base what looks wrong.
 - Pigeon and Arc: the replay proves that some inputs give the result, not that a person made them. A script that plays offline passes, and may pick a lucky seed; any Arc height from 4 m up is reachable by a forged film. Bests already on phones are not sent (no proof); a round left over 10 min on the help screen is not sent.
