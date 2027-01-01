@@ -13244,13 +13244,38 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Essais qui comptaient trois boutiques** : `t737` en attend quatre ; les bornes des trois premières ne bougent pas, le 119 a sa boîte (1,6 m de saillie et 4,3 m de haut, pour son store et sa balustrade). `t744` garde les trois voisines et vérifie en plus que le 119, à 117 m, n'est pas chargé. Sortie figée de `t971` refaite : seule l'empreinte de la source change.
 - **Restes** : de bout, contre le mur, la menuiserie prend un reflet gris ; la simple garde, comme avant, un jour de quelques pixels contre Beykoz.
 - **Sauté à la demande du propriétaire** : la mini-mesure du temps d'image ; la fluidité n'est donc pas vérifiée. **Non vérifié** : iPhone, échange simple et HD en marchant (comparé sur deux photos à 12,5 m), nuit et pluie.
+## T1389 : du haut de l'Arc, le bout des Champs clignotait (1er janv. 2027)
+
+- **Défaut prouvé par calcul** : dans `etoile-horizon-est`, façades (190, 182, 162) et arbres (112, 128, 98) se recouvraient dans un même plan, à 706 m. Aire commune : huit paires de triangles, 185 m² de chaque côté de l'axe (à l'échelle du dessin).
+- **Simulation** (sommets et profondeur en simple précision, tampon 24 bits ou flottant 32, 1 688 × 780) : 347 pixels en double ; en tournant de 0,1° par image, 56 changent de teinte à chaque image ; en marchant de 2,5 cm par image, 3 ; immobile, 0. Un vrai téléphone arrondit à sa façon : l'ampleur n'y est pas vérifiée.
+- **Écartés, mesurés** au vrai moteur : aucune zone ne s'ouvre ni ne se ferme pendant 3 min sur la terrasse (`georgev` cède à sa vue de loin dès le pied de l'Arc, 20 s avant d'être libéré) ; en tournant de ±12° ou en marchant sur la terrasse, aucune pièce du fond des Champs ne bascule (seuls des secteurs et lots au bord de l'image ou derrière la pierre).
+- **Cadence** : lieu seul, 37 appels et 41 089 triangles vers les Champs ; 28 à 42 appels et 29 945 à 41 139 triangles sur les 24 caps. Parmi les plus chers, sans pic. Temps d'image non mesuré.
+- **Correction** : deux contours convexes au lieu d'un en creux (`etoile_paris.py`). `etoile` v18 se refait à l'octet avant le changement ; v19 : 2 007 616 à 2 007 644 octets, 467 triangles dans ce maillage avant et après, les 39 autres identiques.
+- **Non vérifié** : rendu dans un navigateur, iPhone.
+## T1388 : départ d'escalade sous l'Arc sans rotation brusque, maintien des dalles borné
+
+- Cause : la prise en main de l'escalade allait en ligne droite d'une vue à l'autre ; parti de devant le joueur, l'œil passait à 0,31 m de son corps et la vue se renversait.
+- `contourner` (`jeu/arc-vue.ts`) : pendant la prise en main seulement, l'œil tourne autour de lui et le regard est compté depuis la direction du joueur ; `glisser` le tient hors des piles et des piédestaux ; 3 s au plus.
+- Mesuré (8640 départs, 8 voies, vitest, sans navigateur), avant puis après : rotation max par image 87,6° et 3,9° (60 ips), 144° et 8,0° (30 ips) ; pas à plat 0,53 et 0,42 m (60), 0,99 et 0,81 m (30) ; pas en hauteur 0,058 m (60) et 0,112 m (30), inchangés ; images joueur hors cadre 12242 et 0, 6120 et 0 ; entrées dans la pierre 28 et 0, 24 et 0.
+- `decor/devant.ts` : les dalles ne sont tenues qu'avec l'œil à l'aplomb de la terrasse. Le retrait du maintien n'a pas été retenu (il sert en vrai saut). Sonde, 1600 sauts : maintien identique avant et après (8 sauts, 3 images au plus). Téléport vers un sol à 52 m : tenu 600 images sur 600 avant, 0 après.
+- Fondu `partPlancher` épinglé par un test (46,54 à 49,04 m).
+- Non vérifié : navigateur, iPhone, temps d'image, vitest complet.
+## T1383 : le grimpeur de l'Arc épouse les sculptures (1er janv. 2027)
+
+- **Cause, mesurée** : la règle mène le corps en ligne droite d'une prise à l'autre, à une avancée connue aux prises seulement. Entre elles, et au buste, la pierre des quatre groupes dépasse. Vrais os contre vrai maillage, 60 ips : sur les groupes, le corps entre de plus de 5 cm sur 55 à 62 % des images, 1,12 m au pire en montée ordinaire, 1,40 m en sautant au hasard. Les marques étaient des plaques droites : 36 sur 772 à plus de 15 cm de la pierre, 0,56 m au pire.
+- **Correction, client seul** (`jeu/arc-pierre.ts`) : place dessinée de chaque prise choisie au chargement à 0,4 m au plus ; à chaque geste, une corde tendue par-dessus la pierre pour le bassin, le buste, les mains et les pieds ; coudes et genoux reculés (`grimpeur.ts`) ; marques drapées, halo couché sur la pierre. `shared/` intact : souffle, durées et réseau identiques.
+- **Après, 60 ips** : pire 0,15 m en montée, 0,32 m au hasard ; plus de 5 cm sur 2,1 et 2,2 % des images ; 2 marques à plus de 15 cm, 0,26 m au pire. Autres joueurs : 0,92 et 1,27 m avant, 0,35 et 0,67 m après. Corniches et petites faces : 0,64 et 0,94 m avant, 0,33 et 0,50 m après.
+- **Mouvement** : plus grand pas du bassin par image 0,24 et 0,29 m (avant 0,21 et 0,29) ; membres 0,34 et 0,46 m (avant 0,26 et 1,31). Le corps avance de lui-même là où la pierre avance, d'où le pas un peu plus grand en saut.
+- **Caméra** : `filmer` non touchée ; l'œil reste à 4,2 m au moins devant la pierre (4,1 m avant). Réunie à T1388, l'essai tombait à 3,75 m : son banc faisait partir chaque montée de la caméra laissée par la précédente, que la prise en main de T1388 ramène plus lentement. Il part maintenant de 4,5 m derrière le joueur et relève l'œil dès la première image : 4,21 m au pire, avec ou sans T1388, seuil inchangé (4 m).
+- **Coût** : table des places 71 ms au chargement, `epouser` 0,06 ms par pas en moyenne, 2 ms au pire (début de geste), sur la machine de test. Aucun triangle ni appel de dessin ajouté.
+- **Restes** : prise 25 de la voie 0, sous un surplomb, mains à 33 cm de la prise (les autres : 9 cm au plus) ; en plein geste une main peut s'écarter de sa trajectoire de 1,39 m au pire (saut au hasard ; 0,12 m pour 95 % des images). Aucune voie sous les arches. Non vérifié : navigateur, iPhone, temps d'image.
 ## T1410 : la page PSEUDO à l'accueil (1er janv. 2027)
 
 - **Accueil** : sous JOUER et SE CONNECTER, un bouton PSEUDO discret avec le pseudo actuel ; caché là où aucun serveur n'est possible. Il ouvre l'étape `nom` (`jeu/page-pseudo.ts`) : changer de pseudo, code en grand, Copier, « J'ai un code ». Rien n'est fait au démarrage, aucune requête de plus.
 - **Un code par pseudo** (`jeu/envois.ts`) : `obelisque.code` devient `{n, code, tous}`, l'ancien format est relu. `sc: 1` (qui fait émettre un code neuf et annule l'ancien) ne part plus que si ce téléphone n'a aucun code pour ce pseudo.
 - **Coller un code** : `lireCode` ôte espaces et tirets et met en capitales ; champ porté de 12 à 60 caractères. Le mode d'emploi est dans la carte `demanderCode`, donc partout où l'on demande un code.
 - **Défaut trouvé au passage** : la police des champs de la carte était écrite en CSS invalide (`inherit` dans `font`), donc petite, ce qui fait zoomer iOS. Corrigé.
-- **Secret** : le rapport de bug et le comptage ne lisent pas le stockage local (relu, et test sur les sources) ; le code ne part que vers `/pseudo`.
+- **Secret** : le rapport de bug ne lit pas le stockage local (relu, et test sur les sources) ; le comptage n'y lit que `obelisque.jour` (relu) ; le code ne part que vers `/pseudo`.
 - **Essais** : `test/t1410.test.mjs`, 13 essais ; six sabotages (codes écrasés, ancien format ignoré, code collé coupé à 12, copie refusée annoncée réussie, bouton montré sans serveur, double envoi) le font chacun échouer.
 - **Poids** : page 5 493 655 → 5 510 231 octets (+16 576), compressée +4 726.
 - **Sonde** (Chromium, dix langues, 568 × 320, 667 × 375, 844 × 390 avec encoches, avec et sans code) : rien ne sort de l'écran, boutons et champs d'au moins 44 px, bas du champ du pseudo à 90 px au plus du haut. En portrait au doigt, l'écran « Tourne ton téléphone » couvre la page, comme le reste de l'accueil.
@@ -13269,3 +13294,44 @@ Demande du propriétaire : deux téléphones avec le même code ; cinq, « 3 c'e
 - **Retour à l'ancien serveur** : un pseudo à deux téléphones ou plus n'en reconnaît aucun jusqu'à ce que l'un retape le code (les autres sortent alors).
 - Essais : `t1420.test.mjs` (6), l'ajout SQL dans `leaderboard.test.mjs` (la garde de la base n'y permet que là d'importer `pg`), `t1410`, `leaderboard`, `t727`, `jeux-classes-serveur`, `stats`, avec `LEADERBOARD_PG` ; 14 sabotages (mémoire, service, SQL, texte) font chacun échouer au moins un essai.
 - Non fait : aucun essai qui ouvre un navigateur, vitest entier, `multi`, base Neon, iPhone. Le serveur est à redéployer à la main ; une page d'avant dit encore que l'ancien téléphone perd le pseudo.
+
+## T1396 : l'intérieur du McDonard's des Champs-Élysées (1er janv. 2027)
+
+- **Fait** : `macadamsg` (`georgev` v20, 18,7 m) a le dedans de la chaîne : quatre bornes en face de la porte, comptoir de 5,7 m sous quatre menus, cinq tables à droite et deux à gauche. Recette à la main (`tools/lieux/georgev/pres.py`), dehors aux cotes de la devanture simple, photo de loin à 42 texels/m.
+- **Base** : `disposer_large` (`chaine_rapide.py`) range les façades de plus de 14 m, pour toute chaîne ; `disposer` n'a pas changé. Détails et pièges : `devantures-hd.md`, « Posé à la main ».
+- **Chiffres** : 5 973 triangles sur 6 000 ; 76 436 octets, métier (176 716) à part, sur 400 000 ; textures 3,51 Mio sur 4. Lieu : 1 699 700 octets (+3 064 sur v19 ; reste 397 452), 50 595 triangles, textures 21,657 Mio.
+- **Photos des 19 autres boutiques** : 19,5 texels/m, contre 11,2 en v19 (`serre`, sans perte). Leurs paquets proches, celui du métier, `elysees`, `etoile` et la boutique de `wagram` sont identiques à l'octet.
+- **Allégé pour tenir** : ni tablette de vitrine, ni plateau servi sur le comptoir, ni gobelets ; le dessus des lettres n'est pas dessiné.
+- **Défauts** : « COMMANDEZ ICI » coupé par le montant de la porte, vu de face ; porte un peu plus bleue dans la photo de loin.
+- **B1789** : la vue lointaine de `georgev` dans `elysees` n'est pas recoupée (l'outil le propose ; hors de la tâche).
+- **Sauté à la demande du propriétaire** : la mini-mesure du temps d'image n'a pas été faite ici ; les essais de poids de `t758`, verts avant cette demande, n'ont pas été relancés. La fluidité n'est donc pas vérifiée ; GitHub passe tous les essais sur la PR.
+- **Pas vérifié** : iPhone, temps d'image, `disposer_large` à 15,4 m en photo.
+
+## B1820 : page PSEUDO, défauts de la relecture (1er janv. 2027)
+
+Les cinq constats ont été retrouvés dans le code avant correction (1 par lecture : réécrire `textContent` remplace le texte sélectionné ; non vu sur WebKit).
+
+1. `peindre()` ne réécrit le code que s'il change : la sélection posée quand la copie est refusée reste.
+2. Un code incomplet ne part plus (`codeComplet`, carte et `envois.reprendre`) : huit signes du serveur, ni O, I, 0, 1. Texte `codeIncomplet` (dix langues).
+3. `lireCode` convertit les chiffres arabes, persans et devanagari et les lettres cyrilliques АВЕЅЈКМНРСТУХ ; une lettre ou un chiffre inconnu reste, donc rien d'amputé ne part.
+4. La carte propose le code que le téléphone garde pour ce pseudo, sans alors renvoyer vers l'ancien téléphone (reste « cinq au plus »).
+5. Pendant « J'ai un code », les annonces du serveur (code réservé, pseudo à choisir) attendent la fermeture, une à la fois ; le code accepté, la question du pseudo est abandonnée.
+
+Essais : `b1820.test.mjs` (5) ; neuf sabotages le font chacun échouer. Non fait : aucun navigateur, vitest entier, iPhone, traductions non relues, place de la carte à 568 × 320 non regardée. Serveur et base inchangés.
+
+## B1821 : documentation de la page PSEUDO et des cinq téléphones (1er janv. 2027)
+
+Demande du propriétaire : la documentation seule. Aucun code, essai, texte du jeu ni schéma changé ; les défauts ci-dessous sont décrits, pas corrigés. Chaque fait a été relu dans le code, aucun n'a été essayé.
+
+- `docs/domaines/reseau/histoire/classement.md` : entrée T1420 (la règle « un seul téléphone, le code déplace le pseudo » remplacée par cinq ; essais tels que T1420 les rapporte), entrée T1410 et B1820, et le détail sorti du fichier de sujet.
+- `docs/domaines/reseau/classement.md` : 15 994 → 15 879 octets. Sortis vers l'histoire : détails d'essais et de mesures, aucune règle. Ajoutés aux limites : cinq envois avec un code fuité sortent les cinq vrais téléphones, puis des mauvais codes épuisent les dix essais du pseudo (`reprendre`, `server/leaderboard.ts`) ; tout envoi à `/pseudo` use un essai, même le bon code d'un téléphone reconnu ; deux serveurs actifs pendant un redéploiement peuvent laisser un code périmé au téléphone ajouté à cet instant (`changerCode`, `server/base.ts`).
+- `docs/domaines/jeu/interface.md` : 12 301 → 13 093 octets. Limites de la carte « J'ai un code » : l'attente des annonces (`apresSaisie`) survit à « Retour » vers la question du pseudo ; une question de pseudo en file peut se rouvrir après « Valider » ; le code gardé est prérempli, à effacer avant d'en coller un autre.
+- `docs/domaines/jeu/histoire/interface.md` : ce que prouvent les cinq essais de `b1820.test.mjs`, et ce qu'ils ne couvrent pas.
+- `PLAN.md` : T1410, T1420 et B1820 archivées (PR 553, 555, 556).
+- Contrôles : `node test/docs.mjs`, `node test/garde-base.mjs`. Non lancés : `npm run types` et vitest (rien de compilé ni d'essayé n'a changé), tout essai qui ouvre un navigateur, `multi`, iPhone. Les neuf sabotages de B1820 et les quatorze de T1420 sont cités, pas refaits.
+
+## T1430 : rien de créé par image sur l'Arc (1er janv. 2027)
+
+- L'essai « rien de créé par image » d'`arc-dessin` échouait par moments : `chute.ts` créait une fermeture par personne et par image, que V8 n'élimine qu'une fois le code chaud. Seuil inchangé (0,5), mesuré vers 0,41 seul.
+- `arc-pierre.ts` : plus de fermeture ni d'itérateur, recherche élaguée par `surfaceMax` (`shared/arc.ts`). Dessin identique bit à bit sur 743 296 comparaisons ; pas au changement de prise, p99 de 1,65 à 2,7 ms avant, 0,64 ms après (Node).
+- Non vérifié : navigateur, iPhone.

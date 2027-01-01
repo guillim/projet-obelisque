@@ -236,6 +236,25 @@ def disposer(M, L, porte, prof=PROF):
     P.append(('affiche', 0.09 if gauche else L - 0.09, -0.95, 1.75, 90 * g)); zones = [(0.0, fin, 'cuisine')]; (salons and salons[0][0] < q0) and zones.append((fin, a, 'salon')); fin_z = b if L - q1 > MODULE + 0.3 else L; zones.append((zones[-1][1], fin_z, R.get('paroi', 'lames'))); fin_z < L and zones.append((fin_z, L, 'salon'))
     zones = zones if gauche else [(L - b_, L - a_, m_) for a_, b_, m_ in zones[::-1]]
     return dict(largeur=L, porte=porte, pieces=P, salle=dict(comptoir=bar, plan=paire(0.25, fin), zones=zones, bas=R['bas'], facade=R['comptoir'], prof=prof, **{k: R[k] for k in ('caisson', 'bord') if k in R}), lampes=lampes(L))
+LARGE = 14.0                                                                        # au-delà, `disposer` laisserait un long salon vide derrière un petit comptoir : `disposer_large`
+def disposer_large(M, L, porte, prof=PROF, sans=()):
+    """T1396 : la même réponse que `disposer`, pour une façade de plus de `LARGE` m : les bornes en face de la porte, un grand comptoir à côté, le salon aux deux bouts.
+    Compté en pièces entières depuis la porte ; rien n'est étiré. Rangé, comme `disposer`, du plus utile au moins utile. `sans` : les pièces dont une adresse se passe ; les autres se resserrent."""
+    garde = lambda *l: [o for o in l if o[1] not in sans]; R = M.REGLAGES; p0, p1 = porte; gauche = p0 <= L - p1; X = (lambda s: s) if gauche else (lambda s: L - s); g = 1 if gauche else -1; m = (p0 + p1) / 2 if gauche else L - (p0 + p1) / 2
+    paire = lambda a, b: tuple(sorted((X(a), X(b)))); pas = 0.78; bornes = [m + (k - 1.5) * pas for k in range(4)]; e0, e1 = bornes[0] - 0.44, bornes[-1] + 0.44
+    c0, c1 = e1 + 0.15, e1 + 0.15 + 5.72; f0 = c1 + 0.15; kd = int((L - 0.1 - f0) / MODULE); kg = max(0, int((e0 - 0.1) / MODULE)); four = (c0 - 0.1, c0 + 5.4)
+    if kd < 1: raise ValueError('une façade de %.1f m, porte à %.1f m : trop courte pour le grand comptoir' % (L, m))
+    places = [(L - 0.1 - MODULE * (i + 0.5), i) for i in range(kd)] + [(0.1 + MODULE * (i + 0.5), i + 1) for i in range(kg)]; fond = L - 0.1 - MODULE * kd - 0.06
+    P = [('menu-%d' % (k if gauche else n - 1 - k), X(c0 + 0.03 + LM / 2 + k * (LM + 0.03)), -1.93, ZM) for n in (len(R['menus']),) for k in range(n)]
+    P += [(('borne-a', 'borne-b')[k % 2], X(s), -2.72, SOL, (2, -3, 1, -2)[k]) for k, s in enumerate(bornes)] + [('panneau-borne', X(m), -2.5, 2.16)]
+    P += [('banquette', X(s), -prof + 0.3, SOL) for s, _ in places] + [('table-chene', X(s), -2.02, SOL, (3, -2)[i % 2]) for s, i in places] + [(R['chaises'][i % len(R['chaises'])], X(s) + (0.03, -0.04)[i % 2], -1.42 - 0.05 * (i % 2), SOL, (9, -14)[i % 2]) for s, i in places]
+    bar = paire(c0, c1); P += ranger(bar, g, garde((0, 'caisse', 0.5, -1.62, C, 2), (1, 'desserts', 0.88, -1.64, C, 0), (3, 'caisse', 0.5, -1.62, C, -4), (2, 'plateau-burger', 0.56, -1.6, C, -6), (4, 'caisse', 0.5, -1.62, C, 3), (5, 'gobelets', 0.45, -1.68, C, 8), (6, 'sacs', 0.42, -1.68, C, 0)))
+    P += ranger(paire(c0 + 0.1, four[1] - 0.1), g, garde((0, 'fontaine', 0.66, -2.74, K, 0), (1, 'boites', 1.06, -2.74, K, 0)))
+    P += [('panneau-retrait', X(c1 - 0.48), -1.84, 2.16), ('tri-droite' if gauche else 'tri-gauche', X(L - 0.3), -0.56, SOL), ('affiche', X(0.09), -0.95, 1.75, 90 * g)]
+    P += [(R['lampe'], X(s), -1.95, 2.1 if R['lampe'] == 'tambour' else 2.2) for s in (*[q for q, _ in places[:kd]][::2], *([0.1 + MODULE * kg / 2] if kg else []))]
+    if e0 > 1.6 and 'tablette' not in sans: s = (e0 - 0.4) / 2 + 0.3; P += [('tablette', X(s), -0.38, SOL), (R['tabouret'], X(s - 0.36), -0.82, SOL), (R['tabouret'], X(s + 0.34), -0.85, SOL, 20)] + ([(R['tablette'], X(s + 0.08), -0.38, SOL + RA.BARRE)] if 'tablette' in R else [])
+    b = e0 if kg else 0.0; zones = [*([(0.0, b, 'tuile')] if kg else []), (b, four[0], R.get('paroi', 'lames')), (*four, 'cuisine'), (four[1], fond, R.get('paroi', 'lames')), (fond, L, 'salon')]; zones = zones if gauche else [(L - y, L - x, q) for x, y, q in zones[::-1]]
+    return dict(largeur=L, porte=porte, pieces=P, salle=dict(comptoir=bar, plan=paire(c0, four[1] - 0.05), zones=zones, bas=R['bas'], facade=R['comptoir'], prof=prof, **{k: R[k] for k in ('caisson', 'bord') if k in R}), lampes=lampes(L))
 def ranger(bord, g, objets):
     """[(rang, pièce, largeur, d, z, angle)] du mur vers la porte : les rangs les plus utiles d'abord, tant qu'il y a de la place, puis un même jeu entre tous."""
     a, b = bord; pris, reste = [], b - a

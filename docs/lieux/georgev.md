@@ -19,6 +19,11 @@ Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), p
 - `vie` : 150 passants, 44 voitures garées, à pied jusqu'à 424 m de la porte.
 - Réglages d'allègement : `allege` 1, `terrasses` 3, `pas_bornes` 12, `sol` 576 × 1408. `relief` 1.5 tombait à 20 840 triangles, façades presque plates : écarté.
 
+## T1396 (1er janv. 2027), v20 : le McDonard's des Champs-Élysées
+- `macadamsg`, x -1816, sud, 18,7 m : seule devanture du lieu faite à la main (`tools/lieux/georgev/pres.py`). Les 19 autres viennent de l'outil.
+- Mesuré : 1 699 700 octets sur 2 097 152, 50 595 triangles, textures 21,657 Mio. `serre` est actif ; `facade` cède des rangées aux photos (`cede`).
+- Pas de vue lointaine refaite dans `elysees` (B1789).
+
 ## Limites
 - `parent` `elysees`, `sansPlace` 0, toujours `horsJeu` : manquent `voisin` et `repli` (la vue de chaque lieu dans l'autre, `fiche.md`) avant de l'ouvrir.
 - Aire en boîtes : 3 cases de « mur invisible » aux coins de l'avenue George-V, en exception (B927).

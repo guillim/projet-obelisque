@@ -53,4 +53,11 @@ t = [[0, 0, 22, 12], [0, 20, 22, 32]]; une = lambda a, b: [[a, .1, 0], [b, .1, 0
 print(json.dumps([S.ranger([(0, 1, 0, 1)], t, 20, 9) is None, len(S.ranger([(0, 1, 0, 1)], t, 20, 9, 6) or []), [int(x.sum()) for x in S.plaques(np.array([une(0, .7), une(.1, .7), une(4, 7)]), np.ones(3, bool), .1)], list(importlib.import_module('numeros.saint_lazare_119').HD)]))`);
     expect(r).toEqual([true, 2, [2, 1], [CLE]]);
   });
+  it.skipIf(!numpy)('l\'outil : avec `plaques`, un nom répété à côté d\'un M ne fait qu\'une carte, celle du premier (T1396)', () => {
+    const r = python(`import numpy as np, simple_pres as S
+une = lambda a, b, u: ([[a, .1, 0], [b, .1, 0], [b, .1, 1]], [[u, 0], [u + 40, 0], [u + 40, 20]])
+c = [une(0, .7, 0), une(2, 4, 100), une(6, 8, 100)]; q, uv = (np.array([x[k] for x in c], float) for k in (0, 1)); g = S.plaques(q, np.ones(3, bool), .1, uv)
+print(json.dumps([[x.tolist() for x in g], [S.une_seule(x, q, uv).tolist() for x in g]]))`);
+    expect(r).toEqual([[[true, false, false], [false, true, true]], [[true, false, false], [false, true, false]]]);
+  });
 });

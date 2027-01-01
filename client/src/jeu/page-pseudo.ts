@@ -27,7 +27,9 @@ export function pagePseudo(el: (id: string) => HTMLElement, e: Envois, aller: (e
     const nom = e.pseudo(), c = nom && e.code(nom);
     bouton.querySelector('small')!.textContent = nom ?? '';
     titre.textContent = nom ? t('codeDe', { nom }) : t('sansPseudo');
-    code.textContent = c || ''; code.hidden = copie.hidden = !c; copie.textContent = t('copier');
+    // réécrire le même texte ôterait la sélection posée par `copier` quand la copie est refusée
+    if (code.textContent !== (c || '')) code.textContent = c || '';
+    code.hidden = copie.hidden = !c; copie.textContent = t('copier');
     aide.textContent = c ? t('codeAilleurs', boutons()) : `${t('sansCode')} ${t('sansCodeAutre', boutons())}`;
   }
   bouton.hidden = false;
