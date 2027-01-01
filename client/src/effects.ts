@@ -3,6 +3,7 @@
 // instance, dans une réserve fixe de TRACES ; elles s'effacent avec l'âge, et les plus vieilles plus tôt quand la réserve se remplit).
 // Les particules vivent dans le vertex shader : le processeur n'écrit qu'à la naissance (tampon circulaire, un seul envoi).
 import * as THREE from 'three';
+import { PENTE_GLSL } from './decor/pente';
 import { groundAt, surfaceAt } from '@shared/world';
 import { hypot } from '@shared/maths';
 import { LUM } from './personnages/materiaux';
@@ -65,7 +66,7 @@ export function buildEffects(scene: THREE.Scene): Effects {
   const mat = new THREE.ShaderMaterial({
     uniforms: { uT, uVent: { value: new THREE.Vector2(VENT_XZ[0], VENT_XZ[1]) }, map: { value: tex }, uSun: LUM.uSun, uSky: LUM.uSky, ...NUAGE_U },
     transparent: true, depthWrite: false,
-    vertexShader: `${NUAGE_PARS}uniform float uT; uniform vec2 uVent; uniform vec3 uSun; uniform vec3 uSky;
+    vertexShader: `${PENTE_GLSL}${NUAGE_PARS}uniform float uT; uniform vec2 uVent; uniform vec3 uSun; uniform vec3 uSky;
 attribute vec3 aPos; attribute vec3 aVel; attribute vec4 aVie; attribute vec4 aCol;
 varying vec3 vUv; varying vec4 vCol;
 void main() {
@@ -75,7 +76,7 @@ void main() {
 	vec3 c = aPos + vec3( aVel.x * k + uVent.x * ( t - k ), aVel.y * t, aVel.z * k + uVent.y * ( t - k ) );
 	float taille = aVie.z * ( 0.5 + 1.9 * sqrt( age ) ), an = aVie.w * 6.283 + ( aVie.w - 0.5 ) * 1.4 * t;
 	vec2 q = mat2( cos( an ), sin( an ), - sin( an ), cos( an ) ) * position.xy;
-	vec4 mv = viewMatrix * vec4( c, 1.0 ); mv.xy += q * taille;
+	vec4 mv = viewMatrix * vec4( c, 1.0 ); mv.xyz += PENTE_VUE( c.xz ); mv.xy += q * taille;
 	gl_Position = projectionMatrix * mv;
 	// hauteur au-dessus du sol de naissance, en parts de la hauteur où le bas de la bouffée fond : le sol ne la coupe plus d'un trait
 	vUv = vec3( position.xy + 0.5, ( c.y - aPos.y + 0.2 + viewMatrix[ 1 ][ 1 ] * q.y * taille ) / ( 0.3 * taille ) );

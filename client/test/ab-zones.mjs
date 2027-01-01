@@ -69,6 +69,10 @@ const VUES = {
   mathurins: { 'facades-porte': [2.6, 947.7, -160.2], 'facades-soleil': [-168.5, 868, -55.8], 'facades-ombre': [-60.7, 922.8, 167.1] },
   // T930 : la foire des Tuileries, boucle arrêtée et horloge fixée (`jouer`). `manege` : 0 la roue après `pas` pas, 1 les autos (la mienne
   // posée en `auto` = [x, y, cap en rad]), 2 le grand huit à `s` m de voie. Sans `manege` : à pied dans l'allée.
+  // T1396 : la pente de Clichy, vue d'en bas, du milieu et d'en haut
+  amsterdam: { bas: [-135, 1246, 114], milieu: [-212, 1416, -66] },
+  clichy: { porte: [-298, 1607, 114], haut: [-425, 1888, -66] },
+  wagram: { nord: [-2126, 420, 90], sud: [-2126, 300, -90] },
   tuileries: {
     axe: [160, 0, 0],
     'huit-rentree': { manege: 2, s: 479 }, 'huit-sommet-loin': { manege: 2, s: 309 },

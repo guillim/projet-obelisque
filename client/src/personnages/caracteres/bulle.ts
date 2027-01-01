@@ -2,6 +2,7 @@
 // et seulement quand l'un d'eux parle (un seul à la fois). Même papier que les émoticônes (emotes.ts). Taille fixe à l'écran :
 // aussi lisible à 12 m qu'à 3. Elle reste dans l'écran, passe à côté de la tête quand la place manque au-dessus, et évite les boutons.
 import * as THREE from 'three';
+import { penteVue } from '../../decor/pente';
 import { PHRASES } from '@shared/comportements/caracteres/textes';
 
 const L = 384, H = 128, COLS = 2, PX = 38, POLICE = `600 ${PX}px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif`, POINTE = 14;
@@ -63,7 +64,7 @@ export function buildBulle(scene: THREE.Scene): Bulle {
   const v = new THREE.Vector3(), place: Place = { x: 0, y: 0 }; let dite = -1, avant = 1e9, cote = 1;
   return { mesh, montrer(id, age, duree, tete, cam) {
     mesh.visible = false; if (id < 0 || id >= n) { dite = -1; return; }
-    cam.updateMatrixWorld(); v.copy(tete).applyMatrix4(cam.matrixWorldInverse); const d = -v.z; if (d < 0.3) return;
+    cam.updateMatrixWorld(); v.copy(tete); v.y += penteVue(tete.x, -tete.z, cam); v.applyMatrix4(cam.matrixWorldInverse); const d = -v.z; if (d < 0.3) return;
     v.applyMatrix4(cam.projectionMatrix); const W = innerWidth, Hh = innerHeight, tx = (v.x + 1) / 2 * W, ty = (1 - v.y) / 2 * Hh;
     // le côté se choisit au début de la phrase, vers le milieu de l'écran, et ne change plus
     if (id !== dite || age < avant) cote = tx > W / 2 ? -1 : 1; dite = id; avant = age;
