@@ -14,7 +14,7 @@ vi.mock('../src/jeu/calins', () => ({ PEDK: (i: number) => i, pedOfHug: () => -1
 vi.mock('../src/jeu/etat', () => ({ nowMs: 5000, started: true }));
 vi.mock('../src/jeu/emus', () => ({ marquer: () => {} }));
 vi.mock('../src/jeu/reseau', () => ({ remotes: [] }));
-vi.mock('../src/jeu/pas', () => ({ coinBest: null, coinCount: 0, coinDoneAt: 0, coinT0: 0 }));
+vi.mock('../src/jeu/pas', () => ({}));
 vi.mock('../src/jeu/actions', () => ({ hudActions: () => {} }));
 vi.mock('../src/jeu/looping', () => ({ hudLooping: () => {} }));
 vi.mock('../src/jeu/records', () => ({ absolu: () => null }));

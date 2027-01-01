@@ -494,6 +494,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
+- 1 janv. 2027 — builder-gameplay — T1431 : jeu des pièces de la Concorde retiré (à relire et fusionner).
 - 1er janv., B1821 à relire : documentation seule après T1410, T1420 et B1820 (histoire de T1420, limites du code partagé et de la carte « J'ai un code », détail de `b1820.test.mjs`) ; aucun code, essai, texte ni schéma changé.
 - 1er janv., builder-visual : T1372b à relire, la vie par fenêtre sur le boulevard Haussmann, sans rebâtir le paquet. Non vu : un vrai téléphone.
 - 31 déc., builder-visual : T1233 à relire, cheveux des huit passants proches et barbe de h4 refaits en nappe et en brins.

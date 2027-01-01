@@ -10,7 +10,7 @@ import { AIRES, PLACE, dansZone, desinscrire, inscrire, revAires, trottoirZone, 
 import { OSM_BALUSTRADES, OSM_BLOCKS, OSM_FOUNTAINS, OSM_ISLAND, OSM_ISLETS, OSM_LAMPS, OSM_PAVILIONS, OSM_PLAZA, OSM_REF, OSM_ROADS, OSM_ROSTRAL, OSM_SIGNALS } from './map-data';
 import { PARIS_DIR_ISLETS } from './marks-data';
 import { BUS_POLES, BUS_SHELTERS, MORRIS, OSM_BIKE_RACKS, OSM_BINS, OSM_CAMERAS, OSM_METRO, PARIS_BORNES, PARIS_BORNES_HAUTES, PARIS_MUSOIRS } from './furniture-data';
-import { CAR_SPAWNS_AVANT, COINS } from './proto';
+import { CAR_SPAWNS_AVANT } from './proto';
 import { LOOP_PANNEAUX, LOOP_PIED_R, LOOP_PIEDS, LOOP_RAMPES, surAcces } from './looping';
 import { TRUCK_BOXES, VENDOR_AREA } from './camion';
 import { STAGE, STAGE_BOXES, SUR_SCENE } from './concert';
@@ -637,12 +637,12 @@ GATE_LIFT.forEach((_, arm) => setGate(arm, 0)); STATICS.push(...GATE_BOX);
 
 // ---------- Densité (T39) : voitures garées, trottinettes ----------
 // Voitures garées le long des bordures : sur la chaussée, contre un trottoir, un refuge, un ancien fossé ou le terre-plein, hors de
-// portée des files (aucune voiture automatique ne les frôle), loin des points d'apparition, des pièces et du mobilier. Fixes et
+// portée des files (aucune voiture automatique ne les frôle), loin des points d'apparition, du mobilier. Fixes et
 // solides (trois cercles le long de la caisse) : on ne peut pas les prendre (seules les voitures de la circulation le peuvent, T21).
 export interface Parked { x: number; y: number; h: number; model: number; color: number; /** T300 : sa voiture est sortie, la place est libre */ vide?: boolean }
 export const PARKED_R = 0.95, PARKED_OFF = 1.35;
 const awayFrom = (x: number, y: number, d: number) => !CAR_SPAWNS_AVANT.some(c => det.hypot(c[0] - x, c[1] - y) < d + 4)
-  && !DEGAGES.some(c => det.hypot(c[0] - x, c[1] - y) < d + 1.5) && !COINS.some(c => det.hypot(c[0] - x, c[1] - y) < d + 1.5);
+  && !DEGAGES.some(c => det.hypot(c[0] - x, c[1] - y) < d + 1.5);
 // T121 : places figées. Elles étaient cherchées le long des files ; les nouvelles files les déplaçaient (deux dans la bouche du
 // pont) et changeaient ce qu'on grimpe. Valeurs relevées sur la base d'avant ; densite.test.ts et trafic.test.ts les vérifient.
 export const PARKED: Parked[] = ([
@@ -917,11 +917,10 @@ const POST_GAPS_N = [25, 50, 75];
 const blocked = (x: number, y: number, r: number) => !STATICS.every(s => TEMP_TAGS.includes(s.tag) || isClosure(s.tag) || (s.kind === 'circle' ? det.hypot(x - s.x, y - s.y) > s.r + r : Math.abs(x - s.x) > s.hw + r || Math.abs(y - s.y) > s.hh + r));
 const nearSpawn = (x: number, y: number, car: number, foot: number) => CAR_SPAWNS_AVANT.some(c => det.hypot(c[0] - x, c[1] - y) < car)
   || DEGAGES.some(c => det.hypot(c[0] - x, c[1] - y) < foot);
-const COINS_NEAR = (x: number, y: number) => COINS.some(c => det.hypot(c[0] - x, c[1] - y) < 1.2);
 export function makeProps(): Prop[] {
   const out: Prop[] = [];
   const free = (x: number, y: number, r: number, d: number) => !out.some(q => det.hypot(q.x - x, q.y - y) < d) && !blocked(x, y, r + 0.25)
-    && !nearSpawn(x, y, 3.5, 1.5) && !COINS_NEAR(x, y);
+    && !nearSpawn(x, y, 3.5, 1.5);
   // Potelets blancs : 0,6 m en retrait du bord de la demi-place, là où la chaussée est à moins de 1,5 m.
   let s0 = 0; PLAZA.forEach(([x, y], i) => { if (x + y < PLAZA[s0][0] + PLAZA[s0][1]) s0 = i; });
   for (const [x0, y0] of alongPoly(PLAZA, 0.6, POST_STEP, s0)) {

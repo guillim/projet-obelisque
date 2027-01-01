@@ -48,6 +48,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Avec la neige : 5 corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), i/s, tenue avec le paquet de personnes, iPhone. |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1430 | Arc : mémoire du dessin, essai instable | review | | essai navigateur non fait |
+| T1431 | Retirer le jeu des 14 pièces de la Concorde (propriétaire, 1er janv. 2027) | review | builder-gameplay | Retiré (jeu, pastille, record `etoiles`, trace). Serveur : accepté et oublié (`RETIREES`), base intacte. Serveur à redéployer. Rapport : `#rapportZone`, au même endroit. Places sans promeneur gardées. Essais navigateur non faits. |
 
 ## Rues en cours
 

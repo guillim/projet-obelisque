@@ -496,7 +496,7 @@ coe 26 50:#d8433aM13 25C-4 13 3-2 13 5c10-7 17 8 0 20z~2a2233 .7 M13 25v24`.spli
   };
 
   // Phrases, par étape. Elles racontent, sans dire l'état exact du travail ; la barre et le temps, eux, disent vrai. Les astuces sont
-  // vérifiées dans le code (FRIEND_T, escalade.ts, drift.ts, BAL_TOP, COINS, looping.ts, siege.ts) ; jamais un mot du passage secret.
+  // vérifiées dans le code (FRIEND_T, escalade.ts, drift.ts, BAL_TOP, looping.ts, siege.ts) ; jamais un mot du passage secret.
   var P = [], A = [], L = [], N = 12, debuts = [0], vu = 0, dits = c.querySelector('.dits');
   (window.tx ? tx.phrases : `page:déplie le plan de la place|réveille les pavés|cherche où se garer|demande son chemin|fait chauffer le soleil|accorde les klaxons|cherche le mode d'emploi
 sol:pose les pavés un par un|cherche la plage sous les pavés|efface les traces de pneus|balaie avant ton arrivée
@@ -612,14 +612,15 @@ astuce:après un câlin, un passant te suit deux minutes|près d'une voiture, to
 #hud{position:fixed;inset:0;pointer-events:none}
 /* T93 : un seul verre sombre pour toute l'interface (--verre, bord --fil), sans backdrop-filter (flouter un canevas WebGL qui bouge coûte cher sur iPhone) */
 .pill{position:absolute;background:var(--verre);border:1px solid var(--fil);color:#fff;border-radius:14px;padding:5px 13px;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.5)}
-#lap{left:calc(8px + var(--sl));top:calc(90px + var(--st));font-size:13px;padding:3px 9px;white-space:nowrap}
+#lap{left:calc(8px + var(--sl));top:calc(58px + var(--st));font-size:13px;padding:3px 9px;white-space:nowrap}
 /* T93 : le chrono des tours ne se voit qu'en voiture */
 body.foot #lap{display:none}
 #lap b{font-size:13px;font-weight:700;letter-spacing:0}
 #lap small{font-size:13px;opacity:.8;font-weight:500;margin-left:6px}
+/* T60 : cinq touchers ici ouvrent le rapport (jeu/rapport.ts) ; rien n'y est dessiné */
+#rapportZone{position:absolute;left:calc(8px + var(--sl));top:calc(58px + var(--st));width:64px;height:28px;pointer-events:none}
 #speed{bottom:calc(4px + var(--sb) * .6);left:50%;transform:translateX(-50%);font-size:20px}
 #speed small{font-size:12px;opacity:.75;margin-left:3px}
-#coins{left:calc(8px + var(--sl));top:calc(58px + var(--st));font-size:13px;padding:3px 9px}
 #tag{top:calc(80px + var(--st));right:calc(10px + var(--sr));font-size:13px;padding:4px 12px;display:none;white-space:nowrap}
 #tag.on{display:block}
 #tag.me{background:var(--gold);color:var(--ink);text-shadow:none}
@@ -701,7 +702,7 @@ body.gp #gp{display:block}body.passage #gp{display:none}body.gp #enter,body.gp #
 <div id="hud">
   <div id="lap" class="pill"><b id="lapTime">--:--.--</b><small id="lapBest" data-t="franchisLigne">Franchis la ligne</small></div>
   <div id="speed" class="pill"><span id="kmh">0</span><small>km/h</small></div>
-  <div id="coins" class="pill">★ 0/14</div>
+  <div id="rapportZone"></div>
   <div id="tag" class="pill"></div>
 </div>
 <button id="emote" data-i="emote" data-ta="emoticonesAria" aria-label="Émoticônes"></button>
