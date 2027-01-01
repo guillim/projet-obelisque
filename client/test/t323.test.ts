@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import monde from '../src/jeu/monde.ts?raw';
+import pellicule from '../src/pellicule.ts?raw';
 import zones from '../src/zones/zones.ts?raw';
 
 const S = 256;
@@ -48,7 +49,9 @@ describe('T323 grillage', () => {
   it('matériau : couverture par échantillons sur le canevas à échantillons multiples ; un maillage (T390), au plus 8 triangles de grillage par panneau', () => {
     const M = [chantiers().mesh], m = M[0].material as THREE.MeshBasicMaterial;
     expect(m.alphaToCoverage).toBe(true); expect(m.transparent).toBe(false); expect(m.alphaTest).toBe(SEUIL); expect(m.map!.mipmaps!.length).toBe(9); expect(m.map!.wrapS).toBe(THREE.RepeatWrapping);
-    expect(monde).toMatch(/OPTIONS_GL = \{ antialias: true/);
+    // T1441 : sans `?pellicule` le canevas garde ses échantillons ; avec, la scène va dans une cible qui a les siens (`samples`)
+    expect(monde).toMatch(/OPTIONS_GL = \{ antialias: !PELLICULE/);
+    expect(pellicule).toMatch(/new THREE\.WebGLRenderTarget\([^;]*samples: PELLICULE_REGLAGE\.echantillons/);
     // aucun triangle du grillage ne lit les rangées voisines des cases opaques
     let grille = 0; for (const x of M) { const uv = x.geometry.attributes.uv, I = x.geometry.index!; for (let i = 0; i < I.count; i += 3) { const v = [0, 1, 2].map(k => uv.getY(I.getX(i + k))); if (Math.min(...v) > 0.505 && Math.max(...v) > 0.99) grille++; } }
     expect(grille % 8).toBe(0); expect(grille).toBeGreaterThan(8 * 60); expect(grille).toBeLessThan(8 * 200);
