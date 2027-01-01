@@ -6,7 +6,7 @@
   },
   "rang": 64,
   "paquet": {
-    "version": 12,
+    "version": 13,
     "constructeur": "notredame",
     "releve": {
       "bbox": [
@@ -24,6 +24,7 @@
       "opencities": true
     },
     "style": {
+      "salete": true,
       "genre": "rue",
       "gorge": 4.0,
       "hauteur": 20.0,
