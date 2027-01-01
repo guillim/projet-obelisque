@@ -14,16 +14,16 @@ export function caisse(m, x0, y0, x1, y1, z0, z1, o = {}) {
   m.mat(fond); m.boite(x0 + e, y0 + e, z0, x1 - e, y1 - e, z1 - e, 'oesnh', { dec: t });
   faces(m, x0, y0, x1, y1).forEach(([W, L], k) => {
     m.mat(latte); const r = { rot: true, dec: [h(), h()], f: 0.9 }, p = { dec: [h(), h()], rot: false, f: 0.9 };
-    W.boite(0, z0, c, z1, -e, 0, 'fd', r); W.boite(L - c, z0, L, z1, -e, 0, 'fg', r); W.boite(c, z0, L - c, z0 + c, -e, 0, 'fh', p); W.boite(c, z1 - c, L - c, z1, -e, 0, 'fb', p);
+    W.boite(0, z0, c, z1, -e, 0, 'f', r); W.boite(L - c, z0, L, z1, -e, 0, 'f', r); W.boite(c, z0, L - c, z0 + c, -e, 0, 'fh', p); W.boite(c, z1 - c, L - c, z1, -e, 0, 'f', p);
     if (L > 2) for (let i = 1; i < Math.round(L / 1.2); i++) { const u = L * i / Math.round(L / 1.2); W.boite(u - c / 2, z0 + c, u + c / 2, z1 - c, -e, 0, 'fgd', r); }
     else if (o.echarpe !== false && (k + (o.sens ?? 0)) % 2 === 0) {
       const a = c, b = L - c, l = c * 0.7, H0 = z0 + c, H1 = z1 - c, d = -0.008;
       m.poly([W.p(a, d, H0), W.p(a + l, d, H0), W.p(b, d, H1 - l), W.p(b, d, H1), W.p(b - l, d, H1), W.p(a, d, H0 + l)], { uvs: undefined, dec: [h(), h()], f: 0.8 });
-      m.poly([W.p(a + l, -e, H0), W.p(b, -e, H1 - l), W.p(b, d, H1 - l), W.p(a + l, d, H0)], { f: 0.2 }); m.poly([W.p(b - l, -e, H1), W.p(a, -e, H0 + l), W.p(a, d, H0 + l), W.p(b - l, d, H1)], { f: 0.2 });
+      const F = m.fin(); F.poly([W.p(a + l, -e, H0), W.p(b, -e, H1 - l), W.p(b, d, H1 - l), W.p(a + l, d, H0)], { f: 0.2 }); F.poly([W.p(b - l, -e, H1), W.p(a, -e, H0 + l), W.p(a, d, H0 + l), W.p(b - l, d, H1)], { f: 0.2 });
     }
   });
   // dessus : cadre
-  m.mat(latte); for (const [a, b, q, r] of [[x0, y0, x1, y0 + c], [x0, y1 - c, x1, y1], [x0, y0 + c, x0 + c, y1 - c], [x1 - c, y0 + c, x1, y1 - c]]) m.boite(a, b, z1 - e, q, r, z1, 'oesnh', { f: 0.8 });
+  m.mat(latte); for (const [a, b, q, r] of [[x0, y0, x1, y0 + c], [x0, y1 - c, x1, y1], [x0, y0 + c, x0 + c, y1 - c], [x1 - c, y0 + c, x1, y1 - c]]) m.boite(a, b, z1 - e, q, r, z1, 'h', { f: 0.8 });
   const P = o.pochoirs ?? [['fragile', 'haut'], ['lot', 'haut']][h() * 2 | 0];
   faces(m, x0, y0, x1, y1).forEach(([W, L], k) => { const q = P[k % P.length]; if (!q) return; const H = z1 - z0, g = ['haut'].includes(q) ? 1 : q === 'lot' || q === 'fleche' ? 2 : 3.1, a = Math.min(H * 0.24, (L - 0.3) / g); pochoir(W, q, L / 2, z0 + H * (q === 'haut' ? 0.66 : 0.34), a * g, a, -0.0005, o.verte ? 'peintureB' : 'encre'); });
 }
@@ -39,7 +39,7 @@ export function caisses(m, b, o = {}) {
 /** Un bloc taillé vu de face : panneau à arêtes abattues, sur un fond en retrait. */
 function parement(W, u0, z0, u1, z1, s, o) {
   const e = 0.05, a = [W.p(u0, -s, z0), W.p(u1, -s, z0), W.p(u1, -s, z1), W.p(u0, -s, z1)], b = [W.p(u0 + e, 0, z0 + e), W.p(u1 - e, 0, z0 + e), W.p(u1 - e, 0, z1 - e), W.p(u0 + e, 0, z1 - e)];
-  W.m.poly(b, o); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; W.m.poly([a[i], a[j], b[j], b[i]], { f: 0.35 }); }
+  W.m.poly(b, o); const F = W.m.fin(); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; F.poly([a[i], a[j], b[j], b[i]], { f: 0.35 }); }
 }
 /** Pile de pierres de taille sur des cales : assises de 0,8 à 1,2 m, blocs de 1 à 1,8 m. */
 export function pile(m, b, o = {}) {
@@ -51,7 +51,7 @@ export function pile(m, b, o = {}) {
       const q = Math.max(1, Math.round(l / (1.25 + 0.5 * h()))); let u = 0;
       for (let i = 0; i < q; i++) { const v = i === q - 1 ? l : Math.min(l - 0.5, l * (i + 1) / q + (h() - 0.5) * 0.3); m.mat(h() < 0.25 ? 'taille' : 'bloc'); parement(W, u, a, v, c, 0.07, { dec: [h(), h()] }); u = v; }
       // cales de chêne sous l'assise
-      m.mat('vieux'); if (f % 2 === 0 || l > 2.5) for (let i = 0; i < Math.max(2, Math.round(l / 1.4)); i++) { const t = (i + 0.5) / Math.max(2, Math.round(l / 1.4)) * l; W.boite(t - 0.06, a - cale, t + 0.06, a, -0.14, -0.02, 'fgd', { f: 0.4 }); }
+      if (f % 2 === 0 || l > 2.5) for (let i = 0; i < Math.max(2, Math.round(l / 1.4)); i++) { const t = (i + 0.5) / Math.max(2, Math.round(l / 1.4)) * l, X = new Mur(m.fin('vieux'), W.o, W.t); X.boite(t - 0.06, a - cale, t + 0.06, a, -0.14, -0.02, 'fgd', { f: 0.4 }); }
     });
   }
   // dessus : deux ou quatre dalles
@@ -84,8 +84,8 @@ export function muret(m, b) {
 /** Mur de sacs de sable. */
 export function sacs(S, m, b) {
   if (!S._sac) {
-    const s = S._sac = S.modele('sac', 0.9); s.mat('sac'); const n = 7, P = [];
-    for (const [x, k] of [[-0.335, 0.2], [-0.27, 0.86], [0, 1.02], [0.27, 0.86], [0.335, 0.2]]) P.push(Array.from({ length: n + 1 }, (_, i) => { const w = -i / n * 2 * Math.PI, c = Math.cos(w), d = Math.sin(w), q = v => Math.sign(v) * Math.abs(v) ** 0.7; return [x, q(c) * 0.205 * (0.5 + 0.5 * k), q(d) * 0.115 * k]; }));
+    const s = S._sac = S.modele('sac', 0.9); s.mat('sac'); const n = 6, P = [];
+    for (const [x, k] of [[-0.335, 0.5], [0, 1], [0.335, 0.5]]) P.push(Array.from({ length: n + 1 }, (_, i) => { const w = -i / n * 2 * Math.PI, c = Math.cos(w), d = Math.sin(w), q = v => Math.sign(v) * Math.abs(v) ** 0.7; return [x, q(c) * 0.205 * (0.5 + 0.5 * k), q(d) * 0.115 * k]; }));
     s.grille(P, { ferme: true, rot: true });
   }
   const L = b.x1 - b.x0, l = b.y1 - b.y0, h = hasard(Math.round(b.x0 * 13 + b.y0) + 300), q = Math.round(L / 0.6), pas = L / q;
@@ -104,7 +104,7 @@ export function canon(m, b) {
   const r = Math.min(0.265, la / 4 - 0.02), prof = [[0, 0], [0.05, 0.02], [0.075, 0.07], [0.04, 0.12], [0.9 * r, 0.15], [r, 0.18], [r, 0.3], [0.9 * r, 0.33], [0.84 * r, lo * 0.42], [0.92 * r, lo * 0.43], [0.92 * r, lo * 0.47], [0.78 * r, lo * 0.48], [0.62 * r, lo - 0.2], [0.82 * r, lo - 0.08], [0.7 * r, lo - 0.01], [0.34 * r, lo - 0.01], [0.3 * r, lo - 0.25]];
   [0.25, 0.75].forEach((t, q) => {
     const v = la * t, z = 0.6 + r * 0.9; m.mat('bronze');
-    m.grille(prof.map(([d, u]) => Array.from({ length: 13 }, (_, i) => { const w = i / 12 * 2 * Math.PI * (long ? 1 : -1); const x = q ? lo - u : u; return V(x, v + Math.cos(w) * d * (q ? -1 : 1), z + Math.sin(w) * d); })), { ferme: true, cassures: [5, 7, 9, 11, 13, 14] });
+    m.grille(prof.map(([d, u]) => Array.from({ length: 13 }, (_, i) => { const w = i / 12 * 2 * Math.PI * (long ? -1 : 1); const x = q ? lo - u : u; return V(x, v + Math.cos(w) * d * (q ? -1 : 1), z + Math.sin(w) * d); })), { ferme: true, cassures: [5, 7, 9, 11, 13, 14] });
     const x = q ? lo * 0.55 : lo * 0.45; m.tube(V(x, v - r * 1.15, z), V(x, v + r * 1.15, z), 0.06, 6); m.mat('vieux'); for (const t2 of [0.22, 0.74]) for (const s of [-1, 1]) { const p = V(lo * t2 - 0.07, v + s * r * 0.8 - 0.06, 0.6), p2 = V(lo * t2 + 0.07, v + s * r * 0.8 + 0.06, 0.72); m.boite(Math.min(p[0], p2[0]), Math.min(p[1], p2[1]), 0.6, Math.max(p[0], p2[0]), Math.max(p[1], p2[1]), 0.71, 'oesnh', { f: 0.4 }); }
   });
 }

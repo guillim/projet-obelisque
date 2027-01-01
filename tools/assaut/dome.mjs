@@ -23,7 +23,7 @@ function facade(S) {
   m.mat('taille'); m.poly([M.p(12.8, 0.35, 17.5), M.p(21.2, 0.35, 17.5), M.p(17, 0.35, 19.7)]); m.mat('ornement'); M.image(16.1, 17.55, 17.9, 19.1, 0.38, ORNE.armes);
   m.mat('pale'); for (const s of [-1, 1]) { const P = [[0.35, -0.1], [0.7, 0], [0.7, 0.22], [-0.3, 0.3]].map(([d, z]) => { const r = [M.p(17 + s * 4.6, d, 17.5 + z), M.p(17, d, 19.8 + z)]; return s < 0 ? r : r.reverse(); }); m.grille(P, { dur: true }); }
   // retours sur les flancs et terrasse
-  m.mat('taille'); for (const s of [-1, 1]) { const W = new Mur(m, s > 0 ? [X, 83] : [-X, 118], [0, s]); W.rect(0, 0, 35, 16.2, 0, { f: 0.5 }); m.mat('pale'); W.moulure(0, 35, releve(CORNICHE, 8.1, 1.9), { f: 0.5 }); W.moulure(0, 35, releve(CORNICHE, 16.2, 1.9), { f: 0.5 }); for (const u of [0.6, 6, 12, 23, 29]) { W.pilastre(u, 0.72, 0, 8.1, 0.09); W.pilastre(u, 0.66, 9.9, 16.2, 0.12); } m.mat('taille'); }
+  m.mat('taille'); for (const s of [-1, 1]) { const W = new Mur(m, s > 0 ? [X, 83] : [-X, 118], [0, s]); W.rect(0, 0, 35, 16.2, 0, { f: 0.5 }); m.mat('pale'); W.moulure(0, 35, releve(CORNICHE, 8.1, 1.9), { f: 0.5 }); W.moulure(0, 35, releve(CORNICHE, 16.2, 1.9), { f: 0.5 }); for (const u of [0.6, 6, 12]) { W.pilastre(u, 0.72, 0, 8.1, 0.09); W.pilastre(u, 0.66, 9.9, 16.2, 0.12); } m.mat('taille'); }
   m.mat('plomb'); m.quad([-X, 83, 17.5], [X, 83, 17.5], [X, 118, 17.5], [-X, 118, 17.5], { f: 0.25 });
 }
 const Z = z => 17.5 + (z - 28.4) * K, R = r => r * K, N = 12, W0 = 2 * Math.PI / N;
@@ -46,7 +46,8 @@ function tambour(S) {
   c.mat('pierre'); const V = [[16, 48], [15.7, 49.4], [14.3, 50.8], [13.7, 53.4], [13, 54.6]].map(([r, z]) => [R(r), Z(z)]);
   c.grille(V.map(([d, z]) => [C.p(-0.35, d, z), C.p(0.35, d, z)]), {}); for (const u of [-0.35, 0.35]) { const P = [C.p(u, R(12.8), Z(48)), ...V.map(([d, z]) => C.p(u, d, z))]; c.poly(u < 0 ? P.reverse() : P, { f: 0.5 }); }
   c.mat('plomb'); { const p = C.p(0, R(13.8), 0); c.tour(p[0], p[1], [[0.2, Z(56)], [0.3, Z(56.5)], [0.2, Z(57.2)], [0.34, Z(57.8)], [0, Z(59.2)]], 6); }
-  for (let i = 0; i < N; i++) { S.poser(t, 0, CY, 0, (i + 0.5) * W0, { calque: 1 }); S.poser(c, 0, CY, 0, i * W0, { calque: 1 }); }
+  // le dos du Dôme n'est vu de nulle part
+  for (let i = -N / 2; i < N / 2; i++) { if (Math.abs(i + 0.5) < 4) S.poser(t, 0, CY, 0, (i + 0.5) * W0, { calque: 1 }); if (Math.abs(i) < 3.1) S.poser(c, 0, CY, 0, i * W0, { calque: 1 }); }
 }
 const PROF = [[13.1, 56.0], [13.05, 58.0], [12.7, 60.4], [12.0, 62.8], [10.9, 65.2], [9.4, 67.4], [7.5, 69.3], [5.9, 70.5], [4.6, 71.2]].map(([r, z]) => [R(r), Z(z)]);
 /** Coupole : plomb, douze côtes dorées, un champ de trophées dorés entre deux côtes. */
@@ -60,7 +61,7 @@ function coupole(S) {
   for (const [j0, j1] of [[0, 4], [4, 8]]) { const P = PROF.slice(j0, j1 + 1); f.mat('dorure'); f.grille(P.map(([r, z]) => Array.from({ length: 4 }, (_, i) => { const w = -Math.PI / 2 - e(r) + 2 * e(r) * i / 3; return [(r + 0.05) * Math.cos(w), (r + 0.05) * Math.sin(w), z + 0.02]; })), { uvs: (i, j) => [k[0] + (k[2] - k[0]) * i, k[1] + (k[3] - k[1]) * j] }); }
   // côte : trois bandes, l'âme de plomb entre deux baguettes d'or
   for (const s of [-1, 1]) { const g = r => s * lim(r), h = r => s * b(r), L = s < 0 ? [g, h] : [h, g]; bande(L[0], L[1], 0.16, 1, 'or'); }
-  for (let i = 0; i < N; i++) S.poser(f, 0, CY, 0, (i + 0.5) * W0, { calque: 1 });
+  for (let i = -4; i < 4; i++) S.poser(f, 0, CY, 0, (i + 0.5) * W0, { calque: 1 });
 }
 /** Lanterne dorée, flèche et croix. */
 function lanterne(S) {

@@ -12,15 +12,18 @@ export function ciel(u: Uniformes, nuages: THREE.Texture): THREE.Mesh {
     fragmentShader: /* glsl */`uniform sampler2D uNuages; uniform float uTemps; varying vec3 vD; ${GLSL_CIEL}
 void main() {
   vec3 d = normalize(vD); float h = clamp(d.y, 0., 1.), s = max(dot(d, uSoleil), 0.);
-  vec3 c = cielDe(d);
+  // plus profond que le ciel qui éclaire, pour que l'or du Dôme soit le point le plus clair
+  vec3 c = cielDe(d) * vec3(.62, .74, .88);
   vec2 q = vec2(atan(d.z, d.x) / 6.2831853 + uTemps * .00012, (1. - clamp(asin(h) / 1.5708 * 1.15, .004, .996)) * .5);
   // l'angle fait un tour : sans ces pentes écrites, une couture d'un pixel
   float n = texture2D(uNuages, q).r, l = texture2D(uNuages, q + vec2(0., .5)).r, fin = smoothstep(.95, .7, h);
-  vec3 nuage = mix(vec3(.52, .55, .68), vec3(1.5, 1.2, .9), l) + uLueur * s * s * s * .7;
-  c = mix(c, nuage, n * fin * .85);
+  vec3 nuage = mix(vec3(.42, .48, .6), vec3(.86, .8, .72), l) + uLueur * s * s * s * .5;
+  c = mix(c, nuage, n * fin * .75);
   float s2 = s * s; s2 *= s2; s2 *= s2; c += vec3(1., .72, .42) * (pow(s, 90.) * .5 + pow(s, 1400.) * 14.);
   // voile au ras des toits
-  c = mix(c, uHorizon * .95 + uLueur * .5 * s2, exp(-h * 9.) * .75);
+  c = mix(c, uHorizon * .8 + uLueur * .4 * s2, exp(-h * 9.) * .6);
+  // sous l'horizon : la ville dans la brume
+  c = mix(c, vec3(.36, .35, .33), smoothstep(.0, -.35, d.y));
   gl_FragColor = vec4(c, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

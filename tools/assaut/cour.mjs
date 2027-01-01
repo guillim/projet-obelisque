@@ -11,13 +11,13 @@ function etage(M, u0, u1, axes, o = {}) {
   const m = M.m;
   m.mat('pale'); M.moulure(u0, u1, releve(BANDEAU, 4.3));
   m.mat('taille');
-  const baies = axes.map(u => ({ u, l: 1.12, z0: 5.5, z1: 6.95, f: 1.12, prof: 0.55 }));
-  M.panneau(u0, u1, ETAGE, 8.36, baies, 0, { pans: 7 });
+  const baies = axes.map(u => ({ u, l: 1.12, z0: 5.5, z1: 6.95, f: 1.12, prof: 0.55, nez: 0.07 }));
+  M.panneau(u0, u1, ETAGE, 8.36, baies, 0, { pans: 6 });
   m.mat('pale');
   for (const b of baies) {
-    M.cadre(b, 0.17, 0.07, 0, 6.95, 7);
-    for (const s of [-1, 1]) M.boite(b.u + s * 1.27 - 0.19, 6.8, b.u + s * 1.27 + 0.19, 6.97, 0, 0.1, 'fgdb');
-    M.boite(b.u - 0.13, 8.02, b.u + 0.13, 8.36, 0, 0.15, 'fgdb');
+    M.cadre(b, 0.17, 0.07, 0, 6.95, 6, true);
+    for (const s of [-1, 1]) M.boite(b.u + s * 1.27 - 0.19, 6.8, b.u + s * 1.27 + 0.19, 6.97, 0, 0.1, 'fb');
+    M.boite(b.u - 0.13, 8.02, b.u + 0.13, 8.36, 0, 0.15, 'fgd');
   }
   m.mat('ornement'); for (const b of baies) M.image(b.u - 1.12, 4.62, b.u + 1.12, 5.52, -0.16, ORNE.balustres);
   // galerie haute : mur du fond et plafond, vus d'en bas par les arcs
@@ -37,16 +37,18 @@ export function toit(M, u0, u1, z = EGOUT, faite = FAITE, recul = RECUL) {
 export function travee(S, nom, o = {}) {
   const m = S.modele(nom), M = new Mur(m, [0, 0], [1, 0]), l = MI - PIL, f = CLE - NAIS, b = { u: 0, l, z0: 0, z1: NAIS, f, prof: 0 };
   m.mat('taille');
-  const A = Mur.arc(0, l, NAIS, f, 10), ecoincon = (d, face) => {
+  const A = Mur.arc(0, l, NAIS, f, 8), ecoincon = (d, face) => {
     const L = face > 0 ? A : [...A].reverse();
-    m.grille([L.map(([x, z]) => M.p(x, d, z)), L.map(([x]) => M.p(x, d, 4.3))], { dur: true, ...M._uvplan(L, 4.3, {}) });
+    (face > 0 ? m : m.fin('fond')).grille([L.map(([x, z]) => M.p(x, d, z)), L.map(([x]) => M.p(x, d, 4.3))], { dur: true, ...M._uvplan(L, 4.3, {}) });
   };
   // arc : face cour, dessous, face galerie
   ecoincon(0, 1); M.rect(-MI, NAIS, -l, 4.3); M.rect(l, NAIS, MI, 4.3);
-  m.mat('pale'); m.grille([A.map(([x, z]) => M.p(x, -0.8, z)), A.map(([x, z]) => M.p(x, 0, z))], { rot: true });
-  m.mat('fond'); ecoincon(-0.8, -1);
+  // le dessous va jusqu'au nez de l'encadrement, qui n'a donc pas besoin de tranche intérieure
+  m.mat('pale'); m.grille([A.map(([x, z]) => M.p(x, -0.8, z)), A.map(([x, z]) => M.p(x, 0.07, z))], { rot: true });
+  // dos de l'arc : de la cour, la voûte le cache
+  m.fin('fond'); ecoincon(-0.8, -1);
   m.quad(M.p(MI, -0.8, NAIS), M.p(l, -0.8, NAIS), M.p(l, -0.8, 4.3), M.p(MI, -0.8, 4.3)); m.quad(M.p(-l, -0.8, NAIS), M.p(-MI, -0.8, NAIS), M.p(-MI, -0.8, 4.3), M.p(-l, -0.8, 4.3));
-  m.mat('pale'); M.cadre(b, 0.2, 0.07, 0, NAIS, 10); M.boite(-0.16, CLE - 0.06, 0.16, 4.3, 0, 0.17, 'fgdb');
+  m.mat('pale'); M.cadre(b, 0.2, 0.07, 0, NAIS, 8, true); M.boite(-0.16, CLE - 0.06, 0.16, 4.3, 0, 0.17, 'fgd');
   etage(M, -MI, MI, [0]);
   return m;
 }
@@ -54,19 +56,19 @@ export function travee(S, nom, o = {}) {
 export function pilier(S) {
   const m = S.modele('pilier'), e = PIL;
   m.mat('taille'); m.boite(-e, -e, 0.42, e, e, NAIS - 0.16, 'oesn');
-  m.mat('socle'); m.boite(-e - 0.035, -e - 0.035, 0, e + 0.035, e + 0.035, 0.42, 'oesnh', { biseau: 0.03 });
-  m.mat('pale'); for (const [d, a, b] of [[0.035, NAIS - 0.18, NAIS - 0.1], [0.07, NAIS - 0.1, NAIS]]) m.boite(-e - d, -e - d, a, e + d, e + d, b, 'oesnhb');
+  m.mat('socle'); m.boite(-e - 0.035, -e - 0.035, 0, e + 0.035, e + 0.035, 0.42, 'oesnh', {});
+  m.mat('pale'); m.boite(-e - 0.07, -e - 0.07, NAIS - 0.16, e + 0.07, e + 0.07, NAIS, 'oesnb', { biseau: 0 }); m.quad([-e - 0.07, -e - 0.07, NAIS], [e + 0.07, -e - 0.07, NAIS], [e + 0.07, e + 0.07, NAIS], [-e - 0.07, e + 0.07, NAIS]);
   return m;
 }
 /** Voûte d'arêtes d'une travée de galerie : centre (0, 0), `a` × `b` m, naissance et clé. */
-export function voute(S, nom, a, b, n = 5) {
+export function voute(S, nom, a, b, n = 4) {
   const m = S.modele(nom, 0.55); m.mat('voute');
   const h = (x, y) => { const c = t => Math.sqrt(Math.max(1 - t * t, 0)); return NAIS + 0.06 + (4.18 - NAIS - 0.06) * Math.max(c(2 * x / a), c(2 * y / b)); };
   // quatre voûtains, pour que les arêtes restent vives
   for (let q = 0; q < 4; q++) {
     const P = [];
-    for (let j = 0; j <= 3; j++) { const L = []; for (let i = 0; i <= n; i++) { const r = j / 3, t = (2 * i / n - 1) * r; const [x, y] = q === 0 ? [t, r] : q === 1 ? [r, -t] : q === 2 ? [-t, -r] : [-r, t]; L.push([x * a / 2, y * b / 2, h(x * a / 2, y * b / 2)]); } P.push(L); }
-    m.grille(P);
+    for (const r of n > 5 ? [0, 0.4, 0.75, 1] : [0, 0.72, 1]) { const L = []; for (let i = 0; i <= n; i++) { const t = (2 * i / n - 1) * r; const [x, y] = q === 0 ? [t, r] : q === 1 ? [r, -t] : q === 2 ? [-t, -r] : [-r, t]; L.push([x * a / 2, y * b / 2, h(x * a / 2, y * b / 2)]); } P.push(L); }
+    m.grille(P.reverse());
   }
   return m;
 }
@@ -92,21 +94,25 @@ export function lucarne(S) {
   return m;
 }
 /** Pot à feu de pierre, entre deux lucarnes. */
-export function potafeu(S) { const m = S.modele('potafeu', 0.7); m.mat('pale'); m.boite(-0.22, -0.22, 0, 0.22, 0.22, 0.4, 'oesnh'); m.tour(0, 0, [[0.1, 0.4], [0.08, 0.5], [0.24, 0.72], [0.27, 0.95], [0.16, 1.04], [0.2, 1.12], [0.14, 1.35], [0.0, 1.62]], 8); return m; }
+export function potafeu(S) { const m = S.modele('potafeu', 0.7); m.mat('pale'); m.boite(-0.22, -0.22, 0, 0.22, 0.22, 0.4, 'oesnh'); m.tour(0, 0, [[0.09, 0.4], [0.25, 0.72], [0.26, 0.95], [0.15, 1.05], [0.2, 1.15], [0.0, 1.62]], 7); return m; }
 /** Souche de cheminée. */
 export function cheminee(S) { const m = S.modele('cheminee', 0.6); m.mat('brique'); m.boite(-0.75, -0.35, 0, 0.75, 0.35, 2.6, 'oesn'); m.mat('pale'); m.boite(-0.85, -0.45, 2.6, 0.85, 0.45, 2.85, 'oesnhb'); m.boite(-0.8, -0.4, 0.9, 0.8, 0.4, 1.02, 'oesnhb'); m.mat('rouille'); for (const x of [-0.45, 0, 0.45]) m.tour(x, 0, [[0.14, 2.85], [0.11, 3.25]], 6); return m; }
 
-/** Grande baie de 7,7 m (arrière-voussure surbaissée), sans pilier au milieu : côté porche, et côté église où elle est étayée. */
-export function grandeBaie(S, nom) {
-  const m = S.modele(nom), M = new Mur(m, [0, 0], [1, 0]), l = PAS - PIL, z = 2.9, f = 1.15, A = Mur.arc(0, l, z, f, 18), b = { u: 0, l, z0: 0, z1: z, f };
+/** Grande baie surbaissée de `nb` travées, sans pilier au milieu : trois côté porche, deux devant l'église, comme les boîtes de la carte. */
+export function grandeBaie(S, nom, nb = 2) {
+  const m = S.modele(nom), M = new Mur(m, [0, 0], [1, 0]), D = nb * MI, l = D - PIL, z = 2.9, f = 1.15, A = Mur.arc(0, l, z, f, 16), b = { u: 0, l, z0: 0, z1: z, f };
   for (const [mat, d, s] of [['taille', 0, 1], ['fond', -0.8, -1]]) {
     m.mat(mat); const L = s > 0 ? A : [...A].reverse(); m.grille([L.map(([x, h]) => M.p(x, d, h)), L.map(([x]) => M.p(x, d, 4.3))], { dur: true, ...M._uvplan(L, 4.3, {}) });
-    for (const c of [-1, 1]) { const a = c < 0 ? [-PAS, -l] : [l, PAS], q = s > 0 ? a : [a[1], a[0]]; m.quad(M.p(q[0], d, NAIS), M.p(q[1], d, NAIS), M.p(q[1], d, 4.3), M.p(q[0], d, 4.3)); }
+    for (const c of [-1, 1]) { const a = c < 0 ? [-D, -l] : [l, D], q = s > 0 ? a : [a[1], a[0]]; m.quad(M.p(q[0], d, NAIS), M.p(q[1], d, NAIS), M.p(q[1], d, 4.3), M.p(q[0], d, 4.3)); }
   }
-  m.mat('pale'); m.grille([A.map(([x, h]) => M.p(x, -0.8, h)), A.map(([x, h]) => M.p(x, 0, h))], { rot: true }); M.cadre(b, 0.24, 0.08, 0, z, 18); M.boite(-0.2, 3.98, 0.2, 4.32, 0, 0.2, 'fgdb');
+  m.mat('pale'); m.grille([A.map(([x, h]) => M.p(x, -0.8, h)), A.map(([x, h]) => M.p(x, 0, h))], { rot: true }); M.cadre(b, 0.24, 0.08, 0, z, 16); M.boite(-0.2, 3.98, 0.2, 4.32, 0, 0.2, 'fgdb');
   // du haut du pilier (2,66) à la naissance de l'arc : un sommier en encorbellement, hors d'atteinte
   for (const c of [-1, 1]) { const u = c * l; for (const [d0, d1, s] of [[-0.8, 0, 1]]) m.quad(M.p(u, c < 0 ? d1 : d0, NAIS), M.p(u, c < 0 ? d0 : d1, NAIS), M.p(u, c < 0 ? d0 : d1, z), M.p(u, c < 0 ? d1 : d0, z)); }
-  etage(M, -PAS, PAS, [-MI, MI]);
+  // la voûte de la galerie suit l'arc : un berceau, et deux retombées sur les piliers voisins
+  const v = S.modele('voute-' + nom, 0.55), W = new Mur(v, [0, 0], [1, 0]), dos = h => A.map(([x, z]) => W.p(x, h, z)); v.mat('voute'); v.grille([dos(-5), dos(-0.8)], { rot: true });
+  for (const c of [-1, 1]) { const a = c < 0 ? -D : l, q = c < 0 ? -l : D; v.quad(W.p(a, -5, z), W.p(q, -5, z), W.p(q, -0.8, z), W.p(a, -0.8, z)); const P = [W.p(c * D, -0.8, z), W.p(c * D, -5, z), W.p(c * D, -5, 4.25), W.p(c * D, -0.8, 4.25)]; v.poly(c > 0 ? P : P.reverse()); }
+  m.voute = v;
+  etage(M, -D, D, Array.from({ length: nb }, (_, i) => (i - (nb - 1) / 2) * PAS));
   return m;
 }
 /** Angle de la cour : la carte n'y a pas de pilier ; les deux façades s'y rejoignent sur un cul-de-lampe, au-dessus des têtes. `L` : longueurs. */
@@ -120,6 +126,8 @@ export function angle(S, nom, lx, ly) {
     const R = [...A].reverse(); m.mat('fond'); m.grille([R.map(([u, z]) => M.p(u, -0.8, z)), R.map(([u]) => M.p(u, -0.8, 4.3))], { dur: true, ...M._uvplan(R, 4.3, {}) });
     m.mat('pale'); m.grille([A.map(([u, z]) => M.p(u, -0.8, z)), A.map(([u, z]) => M.p(u, 0, z))], { rot: true });
     etage(M, 0, L, L > 2 ? [L / 2] : [], { sansToit: true });
+    // le fond de la galerie haute se referme derrière l'angle
+    const g = M.t[0] ? L : -2.6; m.mat('fond'); M.rect(g, 4.6, g + 2.6, 8.6, -2.6, { f: 0.5 }); if (M.t[0]) { m.mat('voute'); m.quad([0, 2.6, 8.55], [2.6, 2.6, 8.55], [2.6, 0, 8.55], [0, 0, 8.55], { f: 0.5 }); }
   }
   m.mat('pale'); m.tour(0.4, 0.4, [[0.02, 2.5], [0.2, 2.62], [0.24, 2.72], [0.42, 2.86], [0.56, 2.95], [0.56, 3.05]], 10);
   // combles : la noue entre les deux pentes

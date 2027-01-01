@@ -18,7 +18,7 @@ export function ecrire(poses, plus, tete) {
     for (const v of m.i) I.push(v);
   }
   const f32 = Float32Array.from(poses.flatMap(p => [p.x, p.y, p.z, p.cap, ...p.e, p.clair])), R = poses.flatMap(p => p.rects.flat());
-  const sections = { p: seize(P, 3), n: huit(N, 3), uv: seize(U, 2), cu: seize(C, 2), ch: seize(F, 1), m: huit(T, 1), w: Uint8Array.from(W), i: seize(I, 1), poses: new Uint8Array(f32.buffer), de: seize(poses.flatMap(p => [M.indexOf(p.m), p.bloc]), 2), rects: seize(R, 4), ...plus };
+  const sections = { p: seize(P, 3), n: huit(N, 3), uv: seize(U, 2), cu: seize(C, 2), ch: seize(F, 1), m: huit(T, 1), w: Uint8Array.from(W), i: seize(I, 1), poses: new Uint8Array(f32.buffer), de: seize(poses.flatMap(p => [M.indexOf(p.m), p.bloc + 256 * p.rang]), 2), rects: seize(R, 4), ...plus };
   const t = { ...tete, modeles, poses: poses.length, sections: {} }; let o = 0; for (const [k, v] of Object.entries(sections)) { t.sections[k] = [o, v.length]; o += v.length; }
   const j = Buffer.from(JSON.stringify(t)), l = Buffer.alloc(4); l.writeUInt32LE(j.length); const brut = Buffer.concat([l, j, ...Object.values(sections).map(v => Buffer.from(v.buffer, v.byteOffset, v.length))]), g = Buffer.alloc(4); g.writeUInt32LE(brut.length);
   return { texte: Buffer.concat([g, deflateSync(brut, { level: 9 })]).toString('base64'), sections: Object.fromEntries(Object.entries(sections).map(([k, v]) => [k, [v.length, deflateSync(v, { level: 9 }).length]])), brut: brut.length };
