@@ -9,6 +9,12 @@ export interface Resultat {
   /** Nom du jeu, et où il se joue : la plaque de rue. */
   jeu: string; lieu?: string;
   mesure: 'points' | 'temps' | 'hauteur';
+  /** Pour `points` : le mot de l'unité, déjà traduit, quand ce n'est pas « pts ». */
+  unite?: string;
+  /** La même au singulier, quand l'écart vaut 1. */
+  unite1?: string;
+  /** `absolu: 'perso'` sans record à montrer : ce que dit le cartouche vide, quand ce n'est pas une première partie. */
+  sansRecord?: string;
   /** Le meilleur est le plus haut (points) ou le plus bas (temps, hauteur d'ouverture). */
   sens: 'haut' | 'bas';
   /** Ce qui se compare au record absolu ; null : rien à montrer (jamais ouvert, pas arrivé). */
@@ -37,7 +43,7 @@ export interface Options {
   /** Forme courte seulement : son rectangle, et lui seul, se touche, et appelle ceci. */
   toucher?: () => void;
 }
-export interface Carte { el: HTMLElement; maj(r: Resultat): void; fermer(): void }
+export interface Carte { el: HTMLElement; maj(r: Resultat): void; /** Récrit le `i`-ième des `details`, et lui seul (un délai qui court). */ detail(i: number, valeur: string): void; fermer(): void }
 
 /** Les boutons dorment ce temps (ms) : le doigt qui jouait encore ne quitte pas la partie. */
 export const ATTENTE_MS = 600;
@@ -72,9 +78,9 @@ export function lire(r: Resultat, l: Langue = LANGUE): Vue {
   const seul = r.absolu === 'perso', abs = typeof r.absolu === 'object' ? rond(r.absolu.v) : seul ? perso : null;
   const mieux = (a: number, b: number) => r.sens === 'haut' ? a > b : a < b;
   const minutes = [score, perso, abs].some(v => (v ?? 0) >= 60);
-  const unite = r.mesure === 'points' ? mot('cartePoints', l) : r.mesure === 'temps' ? 's' : mot('arcMetres', l);
+  const unite = r.mesure === 'points' ? r.unite ?? mot('cartePoints', l) : r.mesure === 'temps' ? 's' : mot('arcMetres', l);
   const ecrire = (v: number) => bloc(r.mesure === 'points' ? espacer(v) : r.mesure === 'temps' ? (minutes ? fmtTime(v) : `${v.toFixed(2)} s`) : `${v.toFixed(1)} ${unite}`);
-  const delta = (v: number) => bloc(r.mesure === 'points' ? `${espacer(v)}\u00A0${unite}` : r.mesure === 'temps' && v >= 60 ? fmtTime(v) : `${v.toFixed(r.mesure === 'temps' ? 2 : 1)}\u00A0${unite}`);
+  const delta = (v: number) => bloc(r.mesure === 'points' ? `${espacer(v)}\u00A0${v === 1 ? r.unite1 ?? unite : unite}` : r.mesure === 'temps' && v >= 60 ? fmtTime(v) : `${v.toFixed(r.mesure === 'temps' ? 2 : 1)}\u00A0${unite}`);
   const reussi = score !== null && !r.echec;
   const persoBattu = reussi && perso !== null && mieux(score, perso);
   const ecart = reussi && abs !== null ? rond(Math.abs(score - abs)) : null;
@@ -176,11 +182,11 @@ function obelisque(v: Vue): HTMLElement {
   return o;
 }
 function cartouche(r: Resultat, v: Vue): HTMLElement {
-  const nom = typeof r.absolu === 'object' ? r.absolu.nom : r.absolu === 'perso' ? (v.record === '–' ? t('cartePremiere') : null) : t(r.absolu === 'aucun' ? 'cartePersonne' : 'carteInconnu');
+  const nom = typeof r.absolu === 'object' ? r.absolu.nom : r.absolu === 'perso' ? (v.record === '–' ? r.sansRecord ?? t('cartePremiere') : null) : t(r.absolu === 'aucun' ? 'cartePersonne' : 'carteInconnu');
   const titre = t(v.etat === 'absolu' || v.etat === 'perso' ? 'carteAncien' : r.absolu === 'perso' ? 'tonRecord' : 'carteAbsolu');
   return noeud('div', `cr-record${v.record === '–' ? ' vide' : ''}`, noeud('small', 'cr-l', titre), v.record === '–' ? null : noeud('b', '', v.record), nom === null ? null : noeud('span', '', nom));
 }
-function remplir(carte: HTMLElement, r: Resultat, v: Vue, boutons: HTMLElement | null, compacte: boolean): HTMLElement | null {
+function remplir(carte: HTMLElement, r: Resultat, v: Vue, boutons: HTMLElement | null, compacte: boolean): { liste: HTMLElement | null; chiffres: HTMLElement[] } {
   const score = noeud('strong', `cr-score${v.score.length > 6 ? ' long' : ''}${r.score === null ? ' rien' : ''}`, v.score);
   const sceau = r.sceau ? noeud('div', `cr-sceau ${r.sceau.ton ?? ''}${r.sceau.texte.length > 4 ? ' mot' : ''}`, noeud('b', '', r.sceau.texte), r.sceau.sous ? noeud('small', '', r.sceau.sous) : null) : null;
   const duel = noeud('div', 'cr-duel', noeud('div', 'cr-moi', r.legende ? noeud('small', 'cr-l', r.legende) : null, score), cartouche(r, v), compacte ? sceau : null);
@@ -188,9 +194,10 @@ function remplir(carte: HTMLElement, r: Resultat, v: Vue, boutons: HTMLElement |
   const verdict = noeud('div', 'cr-verdict', v.titre ? noeud('b', '', v.titre) : null, v.phrase && v.etat !== 'premier' ? noeud('span', '', v.phrase) : null);
   const corps = noeud('div', 'cr-corps');
   let liste: HTMLElement | null = null;
-  const chiffre = (nom: string, valeur: string) => noeud('span', '', nom && `${nom} `, noeud('b', '', valeur)), details = (r.details ?? []).map(d => chiffre(d.nom, d.valeur));
+  const chiffre = (nom: string, valeur: HTMLElement) => noeud('span', '', nom && `${nom} `, valeur), gras = (v: string) => noeud('b', '', v);
+  const chiffres = (r.details ?? []).map(d => gras(d.valeur)), details = chiffres.map((b, i) => chiffre(r.details![i].nom, b));
   // mon record est déjà dans le cartouche quand le jeu n'en a pas d'autre ; la forme courte ne montre que ses détails
-  if (!compacte && r.absolu !== 'perso') details.unshift(chiffre(t('tonRecord'), v.perso));
+  if (!compacte && r.absolu !== 'perso') details.unshift(chiffre(t('tonRecord'), gras(v.perso)));
   const bas = details.length ? noeud('div', 'cr-bas', ...details) : null;
   if (compacte) corps.append(duel, verdict, ...(bas ? [bas] : []));
   else {
@@ -201,9 +208,11 @@ function remplir(carte: HTMLElement, r: Resultat, v: Vue, boutons: HTMLElement |
       // à l'entrée, le classement se dévoile du dernier au premier
       li.style.animationDelay = `${(0.25 + (l.length - 1 - i) * 0.12).toFixed(2)}s`; return li;
     }));
+    // le jeu retient tout glissé sur la page (`input.ts`) : une liste qui déborde garde le sien, sinon le doigt ne la fait pas défiler
+    const l = liste; l?.addEventListener('touchmove', e => { if (l.scrollHeight > l.clientHeight) e.stopPropagation(); }, { passive: true });
   }
   carte.replaceChildren(obelisque(v), corps, ...(liste ? [liste] : []));
-  return liste;
+  return { liste, chiffres };
 }
 
 /** Un bouton agit dès l'appui ; au lever du doigt, la page envoie encore un clic, sur ce qui se trouve alors dessous (un menu que le bouton
@@ -218,7 +227,7 @@ function avaler(): void {
 export function montrerCarte(r: Resultat, o: Options = {}): Carte {
   if (!style) { style = document.createElement('style'); style.textContent = STYLE; document.head.append(style); }
   const compacte = !!o.compacte, carte = noeud('div', 'cr-carte'), el = noeud('div', 'cr', carte);
-  let boutons: HTMLElement | null = null, liste: HTMLElement | null = null, reveil: ReturnType<typeof setTimeout> | undefined;
+  let boutons: HTMLElement | null = null, liste: HTMLElement | null = null, chiffres: HTMLElement[] = [], reveil: ReturnType<typeof setTimeout> | undefined;
   if (compacte) {
     el.setAttribute('role', 'status');
     const { toucher } = o;
@@ -244,7 +253,7 @@ export function montrerCarte(r: Resultat, o: Options = {}): Carte {
   const ecrire = (q: Resultat, neuve: boolean) => {
     const v = lire(q), defile = liste?.scrollTop; etat = v.etat;
     el.className = `cr ${v.etat}${compacte ? ' compacte' : ''}${q.classement && !compacte ? ' avec-liste' : ''}${neuve ? ' neuve' : ''}`;
-    liste = remplir(carte, q, v, boutons, compacte);
+    ({ liste, chiffres } = remplir(carte, q, v, boutons, compacte));
     if (neuve && v.etat === 'absolu' && !compacte) {
       const feuilles = noeud('div', 'cr-feuilles');
       for (let i = 0; i < 12; i++) { const f = noeud('i', ''); f.style.left = `${67 + i * 2.6}%`; f.style.animationDelay = `${0.7 + (i * 5 % 12) * 0.05}s`; feuilles.append(f); }
@@ -259,6 +268,7 @@ export function montrerCarte(r: Resultat, o: Options = {}): Carte {
   return {
     el,
     maj(q) { const y = ecrire(q, etat !== 'absolu' && lire(q).etat === 'absolu'); if (!liste) return; if (y === undefined) centrer(); else liste.scrollTop = y; },
+    detail(i, valeur) { chiffres[i].textContent = valeur; },
     fermer() { clearTimeout(reveil); el.remove(); },
   };
 }
