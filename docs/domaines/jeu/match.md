@@ -47,7 +47,15 @@ Un match de football solo (propriétaire, 1er janv. 2027), **sans aucun bouton d
 
 - `shared/match.ts` : 22 joueurs immobiles, un ballon qui va et vient, aucun trait joué.
 - `decor/parc.ts` : pelouse à bandes, sans lignes, buts ni tribunes ; rien n'est téléchargé.
-- `match/corps.ts` : personne n'est dessiné. `match/ballon.ts` : une boule blanche.
+- `match/corps.ts` : personne n'est dessiné.
+
+## Le ballon dessiné (T1401, `client/src/match/ballon.ts`)
+
+- **Aucun programme de plus** : `vcSmooth` n'est liée qu'instanciée, donc le ballon est un `InstancedMesh` d'un seul exemplaire ; l'ombre est une tache de `contact.ts` ; la traînée a la géométrie des lueurs du décor (couleur à quatre valeurs, normales, pas d'`uv`, une face). Changer un de ces détails lie un programme : `match-ballon.test.ts` les compte.
+- **Il roule de ce qu'il a avancé** (distance sur rayon affiché), au plus 0,5 rad par image : au-delà les pentagones sembleraient tourner à l'envers. Porté à plus de 0,6 m, il ne tourne pas ; remis en jeu ailleurs (2,5 m d'un coup), non plus.
+- **Il grossit** de 1 (à 7 m de la caméra) à 1,6 (dès 24 m), sans palier ; il reste posé sur l'herbe.
+- **L'ombre s'écarte** de 0,6 m par mètre de hauteur, du côté opposé au soleil, et pâlit : l'écart vrai du soleil la sortirait de l'image sur une balle haute.
+- **La traînée** naît entre 15 et 23 m/s, 2,6 m au plus, jamais quand quelqu'un porte le ballon ; elle grandit en huit images et s'éteint vers sa queue et ses bords.
 - `match-traits.ts`, `audio-match.ts` : vides. `match-hud.ts` : la croix seule.
 
 ## Limites

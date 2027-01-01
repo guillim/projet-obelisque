@@ -58,6 +58,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   /** T866b (selle.ts) : à l'arrêt en selle, part du pied gauche posé au sol ; descendu, part de sa main droite sur le guidon du vélo qu'il pousse à sa droite. */ trottPied?: number; trottCote?: number;
   /** T1400 (match-types.ts) : geste de football en cours (GESTE ; 0 : aucun), secondes écoulées, durée (s), et sa nuance (`gesteK`, -1 à 1). `posee` les met à 0. */
   foot?: number; footT?: number; footD?: number; footK?: number;
+  /** Virage de footballeur (T1401, football.ts) : part (0 à 1) du corps qui se couche davantage dans un virage serré ; absent ou 0 : la foulée de la ville. */
+  footV?: number;
   /** Mains dans le dos, menotté (T1252, menottes.ts) : poids, 0 à 1. */
   menottes?: number;
   /** Geste du corps avec une émoticône (T119, emote.ts) : emo, rang de l'émoticône montrée (shared/emote.ts) ; emoT, secondes depuis qu'elle l'est. */
@@ -147,7 +149,7 @@ export type FabriqueCouche = (k: Noyau) => Couche;
 export const ORDRE = {
   LISSAGE: 10, LECTURE: 15, VISAGE: 20, ALLURE: 30, CHUTE: 40,
   REMISE: 49, BASE: 50, BASE_BERCE: 52, BASE_CHUTE: 54, NORMALISE: 59, BRAS: 65, DEMARCHE: 67,
-  PRISE: 70, GESTE: 72, REPOS: 80,
+  PRISE: 70, GESTE: 72, FOOT: 76, REPOS: 80,
   CALIN: 90, TENUE: 92, BALLON: 96, VIRAGE: 100, RACCORD: 105,
   APPUI: 110, APLOMB: 111, REACTION: 111.8, PIEDS: 112, CAP: 116, ETREINTE: 117, MENOTTES: 117.5, ESCALADE: 118, SONDE: 119, RACINE: 120,
 } as const;
