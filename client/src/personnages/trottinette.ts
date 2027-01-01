@@ -6,6 +6,7 @@ import { META } from '../humans-data';
 import { B, eul, SUB, tourner } from './squelette';
 import { ORDRE, type FabriqueCouche } from './couche';
 import { deuxOs } from './deux-os';
+import { avecGuidon, epaules } from '../guidon';
 
 /** Cotes de la trottinette, partagées avec son maillage : dessus du plateau, poignées (avant, hauteur, demi-écart). */
 export const PLATEAU_Y = 0.155, GUIDON = { x: 0.475, y: 1.12, z: 0.17 } as const;
@@ -27,8 +28,9 @@ export const trottinette: FabriqueCouche = k => {
       const R = c.R;
       for (let j = 0; j < 2; j++) pieds[j].copy(P[JAMBES[j][2]]);
       // buste penché vers le guidon, tête droite
-      eul(qa, 0, 0, -0.17 * w); tourner(Q, B.spine_01, qa);
-      eul(qa, 0, 0, 0.13 * w); tourner(Q, B.neck_01, qa);
+      const vire = epaules(0, c.q.trottBraq ?? 0) * w;
+      eul(qa, 0, vire, -0.17 * w); tourner(Q, B.spine_01, qa);
+      eul(qa, 0, -vire * 0.6, 0.13 * w); tourner(Q, B.neck_01, qa);
       // bassin au-dessus du plateau, genoux souples
       avant.copy(P[B.pelvis]);
       P[B.pelvis].x += (R[B.pelvis].x + 0.02 - P[B.pelvis].x) * w;
@@ -47,7 +49,7 @@ export const trottinette: FabriqueCouche = k => {
       }
       for (let a = 0; a < 2; a++) {
         const [ua, la, ha] = BRAS[a], sg = Math.sign(R[ha].z) || (a ? 1 : -1);
-        cible.set(GUIDON.x + POIGNET.x, GUIDON.y + POIGNET.y, sg * GUIDON.z);
+        cible.set(GUIDON.x + POIGNET.x, GUIDON.y + POIGNET.y, sg * GUIDON.z); avecGuidon(cible, 0, c.q.trottBraq ?? 0, 0);
         cible.lerpVectors(P[ha], cible, w);
         pole.set(-0.3, -1, sg * 0.7);
         deuxOs(P, Q, R, ua, la, ha, cible, pole, true);
