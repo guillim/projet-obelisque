@@ -1,4 +1,4 @@
-// T1315 : la cabine du pigeon et sa branche dans la vraie rue de Maubeuge, et les textes du jeu en dix langues.
+// T1323 : la cabine du pigeon et sa branche dans la vraie rue de Maubeuge, et les textes du jeu en dix langues.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { A, ARBRE, FACADE, V, versRue } from '@shared/pigeon';
 import { ARRET, CABINE_R, CABINES, devantPorte, PIGEON, presPorte, TOUTES_CABINES } from '@shared/passage';

@@ -1,4 +1,4 @@
-// T1315 : le jeu du pigeon, règle seule (ni rendu, ni hasard du moteur, ni allocation par pas). On est un pigeon perché sur une branche de
+// T1323 : le jeu du pigeon, règle seule (ni rendu, ni hasard du moteur, ni allocation par pas). On est un pigeon perché sur une branche de
 // platane de la rue de Maubeuge, au-dessus du trottoir ; on vise la tête des passants. Repère du jeu : `s`, mètres le long de la branche,
 // du tronc (0) vers la façade ; `d`, mètres le long du trottoir, le long du regard du pigeon ; `z`, hauteur au-dessus du trottoir.
 // Tout ce que fait un passant est tiré d'une graine : même graine, mêmes gestes, même partie. Dessin et commandes : client/src/jeu/pigeon*.ts.

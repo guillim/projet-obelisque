@@ -24,7 +24,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T1232 | **Passants de loin ressemblant aux nouveaux** : corps de foule, public et silhouettes reprennent cheveux, peau et barbe de la tête sculptée | review | builder-visual | Budgets tenus. Reste : iPhone, relais en mouvement, coque sans mèches à 32 m. `personnages/foule.md` |
+| T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
 | T1311 | Saleté des façades : `tronchet`, `vignon`, `mathurins` | review | builder-visual | v38, v21, v12. Reste : avis du propriétaire |
 | T1301–T1314 | Intérieurs automatiques, suite : `rondpoint`, `madeleine`, `fayette` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. Faites et à faire : table « Rues à poser » de `devantures-hd.md` |
@@ -37,7 +37,6 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T970 | Compteur de joueurs `/stats` | review | builder | `STATS_CLE` |
 | T823 | `colonnade`: Colonnade, place du Louvre | review | builder | v11, en jeu, relue, corrigée ; reste porte sud ; image et iPhone non mesurés : `docs/lieux/colonnade.md` |
 | T800–T806 | **Grands Boulevards, Opéra to République** (owner, 29 Dec): seven chained places; state, order and backlog (B1200–B1218): `docs/lieux/grands-boulevards.md` | blocked | | `capucines` et `montmartre` en jeu ; les cinq autres, brouillons, en pause (propriétaire, 30 déc.) |
-| B1160 | Grand Prix, review of PR #349 | review | builder | Merged; not seen on iPhone; detail: `PLAN-archive.md`, `PROGRESS.md` |
 | T740 | `paix`: the other façades | todo | builder-visual | Textures full (`docs/lieux/paix.md`) |
 | B912 | (T594) Basin rims block three faces | todo | | Owner's choice |
 | B1005 | Place Vendôme, what is left: `docs/lieux/vendome.md`; on the map its name flips twice at scale 0.09 | todo | | Owner decides |
@@ -50,7 +49,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Viennent et partent avec la neige : cinq corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. Interface T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), image par seconde, tenue avec le paquet de personnes, iPhone. |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
-| T1315 | **Le jeu du pigeon**, rue de Maubeuge (propriétaire, 1er janv.) | review | builder-visual | Jouable de la rue à la rue, portrait et paysage : `docs/domaines/jeu/pigeon.md`. Reste : avis du propriétaire, sons à l'oreille, difficulté par une personne, iPhone. |
+| T1323 | **Le jeu du pigeon**, rue de Maubeuge (propriétaire, 1er janv.) | review | builder-visual | Jouable de la rue à la rue, portrait et paysage : `docs/domaines/jeu/pigeon.md`. Reste : avis du propriétaire, sons à l'oreille, difficulté par une personne, iPhone. |
 | T1293 | Arc : rester où l'on atterrit, ranger son parachute | doing | builder-gameplay | Même place, même cap, même vue après le saut ; toile ramassée ; fiche de score qui ne bloque plus, sans QUITTER ni REMONTER |
 
 ## Rues en cours
@@ -250,7 +249,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1496 | `gp-salon.test.mjs` (T764, classement attendu) est instable : rouge une fois sur `main` (30 déc., run 52733574721), 23/23 trois fois de suite en local ; cause non cherchée | todo |
 | B544 | Left of B365/B364 (T246): a relayed player's climb gets no kept speed, no hands along an oblique edge, no reach, no sloped top; needs the message and the server (see B248) |
 | B249 | Climbing (T56c), online: relay path length, edge normal, post centre and radius, share of a jump down. Detail: `PLAN-archive.md` |
-| B492 | Server (T221, B247): gestures between two people on top. `server/index.ts`: feet within 0.35 m of each other (`memeNiveau`) instead of `low`, height carried in `take`, `npc`, `guard`; then lift the online limits (`niveauDistant`, `findTake`, `npcTarget`) and send the friend message from a top. Detail: `PLAN-archive.md` |
+| B492 | Server (T221, B247): gestures between two people on top: same-level test, height in the messages, online limits lifted, friend message from a top. Whole text: `PLAN-archive.md` |
 | B28 | Pedestrians' answers to emotes are decided on each phone and not relayed, so two players can see the same pedestrian answer differently (the gestures themselves were done in T119) |
 | B576 | T270, narrowed by T300: a zone parked car still in its place cannot be dented or climbed (once taken it can); needs the server to know their ranks |
 | B630 | T300: the server should keep which parked place a spare slot holds (snapshot `src`, its own return rule), so late joiners never see a duplicate and abandoned square cars go home online; needs a republished server |

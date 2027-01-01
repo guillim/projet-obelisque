@@ -1,6 +1,6 @@
 # Game: the pigeon of the rue de Maubeuge (`shared/pigeon.ts`, `jeu/pigeon-vue.ts`)
 
-Asked by the owner on 1 January (T1315): a site cabin beside a tree; inside, one is a pigeon on a branch above the pavement and drops on the heads of passers-by. Cabin, door sequence and way back: `docs/domaines/jeu/nuit.md`, `gp.md`.
+Asked by the owner on 1 January (T1323): a site cabin beside a tree; inside, one is a pigeon on a branch above the pavement and drops on the heads of passers-by. Cabin, door sequence and way back: `docs/domaines/jeu/nuit.md`, `gp.md`.
 
 ## Rules in force
 

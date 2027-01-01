@@ -58,7 +58,7 @@ describe('passage secret : séquence', () => {
     expect(jouees(COURSE, true)).toEqual(['approche', 'ouvre', 'entre', 'ferme', 'noir', 'titre']);
     expect(jouees(COURSE, false)).toEqual(tout);
     for (const n of [SECRETE, GIVREE]) for (const a of [true, false]) expect(jouees(n, a)).toEqual(tout);
-    // T1315 : celle du pigeon aussi, et elle seule avec la course
+    // T1323 : celle du pigeon aussi, et elle seule avec la course
     expect(jouees(PIGEON, true)).toEqual(jouees(COURSE, true)); expect(jouees(PIGEON, false)).toEqual(tout);
     expect(TOUTES_CABINES.filter(c => c.direct)).toEqual([TOUTES_CABINES[COURSE], TOUTES_CABINES[PIGEON]]);
   });

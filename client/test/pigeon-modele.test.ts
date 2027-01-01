@@ -1,4 +1,4 @@
-// T1315 : les modèles du jeu du pigeon montrent leurs faces du bon côté (le matériau commun ne dessine pas l'envers) et restent légers.
+// T1323 : les modèles du jeu du pigeon montrent leurs faces du bon côté (le matériau commun ne dessine pas l'envers) et restent légers.
 import type * as THREE from 'three';
 import { expect, it } from 'vitest';
 import { brancheGeo, dessus, feuillageGeo, goutteGeo, parapluieGeo, pigeonGeo, tacheGeo } from '../src/pigeon-modele';

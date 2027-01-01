@@ -1,4 +1,4 @@
-// T1315 : ce qu'on a sous les yeux pendant le jeu du pigeon, modelé ici une fois, à l'entrée du jeu : le pigeon vu de près (corps et ailes
+// T1323 : ce qu'on a sous les yeux pendant le jeu du pigeon, modelé ici une fois, à l'entrée du jeu : le pigeon vu de près (corps et ailes
 // repliées, tête et cou, queue, pattes), sa branche de platane, les parapluies, la fiente. Sommets colorés sur les matériaux communs du décor
 // (`vcSmooth` en instances, `vcFlat`) : aucun programme ni texture de plus. Repère d'un pigeon : avant +x, haut +y, droite +z ; origine
 // entre les pattes, sur le dessus de la branche. Les petits pigeons de la place sont ailleurs (pigeons-dessin.ts).

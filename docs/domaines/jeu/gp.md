@@ -4,7 +4,7 @@ The race world behind the orange cabin (T733 to T765, owner, 28–29 Dec). Messa
 
 ## Rules in force
 
-- **Entrance (T737b):** an orange site cabin with a chequered flag on its door at the start line, (−529.2, −97), heading 0.39, on the pavement of avenue Winston-Churchill; a sixth cabin outside the row, **an exception to the new-world entrance rule** (the pigeon's cabin, T1315, is the other); the map's « Grand Prix » entry leads to its door. ENTRER shows the Grand Prix card (chequered bands, five lights, no rainbow, T734). `direct: true` on a cabin of `TOUTES_CABINES` (`shared/passage.ts`; only the race's) ends the passage when the black lifts, the player at the wheel on the grid (T736b); the way back always walks out.
+- **Entrance (T737b):** an orange site cabin with a chequered flag on its door at the start line, (−529.2, −97), heading 0.39, on the pavement of avenue Winston-Churchill; a sixth cabin outside the row, **an exception to the new-world entrance rule** (the pigeon's cabin, T1323, is the other); the map's « Grand Prix » entry leads to its door. ENTRER shows the Grand Prix card (chequered bands, five lights, no rainbow, T734). `direct: true` on a cabin of `TOUTES_CABINES` (`shared/passage.ts`; only the race's) ends the passage when the black lifts, the player at the wheel on the grid (T736b); the way back always walks out.
 - **Back to Paris (T761; all three secret worlds):** every way back to the day square shows one card of its own, « RETOUR À PARIS » over « PLACE DE LA CONCORDE » (one inline SVG and four CSS rules, `#passage.retour`, static), never the title of the world left. The way in keeps each world's card.
 - **The race:** 3,827 m (T762, T702) from the Petit Palais up the Champs, round the Arc and back, hairpin before pont Alexandre-III; late-afternoon light; 8 single-seaters (`F1_SLOT`, `F1_CAR`), mine last on a staggered grid; 3 laps, classement, « Quitter ». **Rules (`shared/gp.ts`, deterministic):** laps count metres run along the loop (reverse removes them); the race closes when all have finished or 20 s after your flag; no damage or explosion during a race.
 - **Places:** `LIEUX` = champs, rondpoint, elysees, georgev, etoile; `garderZones(LIEUX, degager)` keeps them loaded for the whole race (also at minimal pixel ratio), their pedestrians and parked cars hidden; `COULOIR` (a `ZoneSim` area) lets `stepCar` drive there. **GP meshes carry `userData.mobile`** so the zones do not take them for pieces of the square.
@@ -23,6 +23,7 @@ The race world behind the orange cabin (T733 to T765, owner, 28–29 Dec). Messa
 - **Best-lap record (T765):** each lap goes to the leaderboard; a record is announced 4 s and on the results (`jeu/gp-record.ts`, `shared/records.ts`). **Anything that moves the car by more than 6 m in one step voids the lap** (`sauter`, `docs/domaines/jeu/boucle.md`).
 - **Racing online (T764; `jeu/gp-salon.ts`, `shared/gp-enligne.ts`, `shared/gp-salon.ts`):** a waiting room over the grid; the first in decides (« LANCER À n » from 2; automatic at 8; the lead passes after 45 s without a gesture, B1144); everybody has « COURIR SEUL » and « QUITTER ». Always eight cars, AI in front, humans behind by order of arrival, same grid everywhere; lights together once every phone has its places, 25 s at most. Each phone owns its car, laps and finish; one drives the AI, another takes over. A cut-off driver has 120 s to come back; the first finisher leaves the others 60 s. Offline or with an older server: the solo race at once.
 - **Who is who (B1133, `jeu/gp-pilotes.ts`):** online, a livery per seat (`LIVREES`), the same on every phone; other humans carry the square's name label (`buildLabel`), fading with distance, no on/off threshold. **Racers see each other only in their car (B1140):** `syncNet` draws no figure; each phone still sends a standing figure by the cabin (`etatAbsent`).
+- **Front wheels (T1322):** rivals, mine or online, are drawn with their own `steer`, not one guessed from the heading (`rendu.ts`). While the lights hold the cars, `braquageGrille()` turns my wheels with the stick; `s.steer` stays 0, so the start is unchanged, and it fades at green at the rate the simulation takes over.
 
 ## Limits
 
@@ -30,6 +31,7 @@ The race world behind the orange cabin (T733 to T765, owner, 28–29 Dec). Messa
 - A grid can still give only one pass in the wide stretches; DRS gains were not measured again on the T762 lap.
 - Out of reach: the Concorde, the bridge, the Invalides, the inside of the Grand Palais.
 - People on the square still see a racer standing by the cabin; a phone modified to announce a finish within the bounds is believed; no record without a redeployed server.
+- Online, another player's stick is not sent before the start: on the grid only my own wheels turn (T1322).
 
 ## Files
 
@@ -47,5 +49,6 @@ One line per test; what each proves in full: `histoire/gp.md`, "Checks".
 - `npx vitest run test/gp-cabine.test.mjs` (T759: the walk from the square to the cabin's door and back with the real zone engine and the real areas and solids; ENTRER's zone reached only at the door; the cabin solid while its place is open, gone with it, walked through without its solid)
 - `npx vitest run test/gp-public.test.ts` (T737b: who stands where, behind the barriers and clear of solids and of the cabin's door, one mesh, hidden outside the race; the cabin's place closes around the player only to be rebuilt; T759: the two flag wavers: before the gantry, clear of solids; pole in the hand and arm at the shoulder at every step, no jump at start, stop or restart, cloth above the cars) …
 - `gp-pilotes.test.ts` (B1133), `gp-absents.test.ts` (B1140), `gp-record.test.ts` (T765), `t761.test.ts` (the return card, every exit), `t702-anneau.test.mjs`.
+- `grille-t1322.test.ts`: on the grid my wheels follow the stick, the car does not move, nothing is left after green.
 
 History, measurements and replaced versions: `histoire/gp.md` (search it, do not read it whole).

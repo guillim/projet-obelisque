@@ -499,7 +499,7 @@ export const JEU = {
   arcMedaille3: { fr: 'OR', en: 'GOLD', es: 'ORO', de: 'GOLD', it: 'ORO', pt: 'OURO', ru: 'ЗОЛОТО', ar: 'ذهبية', zh: '金牌', hi: 'स्वर्ण' },
   arcMedaille4: { fr: 'DIAMANT', en: 'DIAMOND', es: 'DIAMANTE', de: 'DIAMANT', it: 'DIAMANTE', pt: 'DIAMANTE', ru: 'АЛМАЗ', ar: 'ماسية', zh: '钻石', hi: 'हीरा' },
   arcMetres: { fr: 'm', en: 'm', es: 'm', de: 'm', it: 'm', pt: 'm', ru: 'м', ar: 'م', zh: '米', hi: 'मी' },
-  // T1315 : le jeu du pigeon
+  // T1323 : le jeu du pigeon
   pigeonSousTitre: { fr: 'VISE BIEN, ATTENDS UN PEU', en: 'AIM WELL, WAIT A LITTLE', es: 'APUNTA BIEN, ESPERA UN POCO', de: 'GUT ZIELEN, KURZ WARTEN', it: 'MIRA BENE, ASPETTA UN PO’', pt: 'MIRE BEM, ESPERE UM POUCO', ru: 'ЦЕЛЬСЯ И ЖДИ', ar: 'صوّب جيدًا وانتظر قليلًا', zh: '瞄准，再等一等', hi: 'निशाना साधो, थोड़ा रुको' },
   pigeonLacher: { fr: 'LÂCHER', en: 'DROP', es: 'SOLTAR', de: 'LOSLASSEN', it: 'SGANCIA', pt: 'SOLTAR', ru: 'СБРОС', ar: 'أسقط', zh: '投放', hi: 'गिराओ' },
   pigeonLacherAria: { fr: 'Lâcher une fiente', en: 'Drop one', es: 'Soltar una caca', de: 'Einen Klecks fallen lassen', it: 'Sganciare una cacchina', pt: 'Soltar uma caca', ru: 'Сбросить помёт', ar: 'أسقط واحدة', zh: '投下一坨鸟粪', hi: 'बीट गिराओ' },

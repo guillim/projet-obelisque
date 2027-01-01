@@ -1,4 +1,4 @@
-// T1315 : les sons du jeu du pigeon, synthétisés sur le contexte commun (audio.ts) : le roucoulement, l'effort, la fiente qui s'écrase.
+// T1323 : les sons du jeu du pigeon, synthétisés sur le contexte commun (audio.ts) : le roucoulement, l'effort, la fiente qui s'écrase.
 // Rien n'est créé tant que le jeu n'est pas ouvert.
 import { sonCommun } from './audio';
 

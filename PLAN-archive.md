@@ -13,6 +13,9 @@ Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la 
 
 ## Done (one line per merged task, newest first)
 - 1er janv. : T1292 (PR 500), Arc et carte, corrections de la relecture de la PR 492 : une seule reprise au bord par montée, clé du Grand Prix et patinage de vitesse dans les activités déduites. Rangée par T1315, pour la place. Non vu : un vrai téléphone.
+- 1er janv. : T1322 et T1315 (PR 511 ; T1322 : commits nommés T1314 puis T1316), les roues avant tournent quand on braque : F1, rivaux du Grand Prix, voitures, moto de course (`client/src/braquage.ts`), puis vélo, trottinette, rosalie, moto-cross, quad, scooter et moto de la place avec leur guidon (`client/src/guidon.ts`). À vérifier : iPhone, angle de la F1 et posture du conducteur (avis du propriétaire), partie en ligne à deux téléphones.
+- 1er janv. : T1232 (PR 506), passants de loin ressemblant à leur tête sculptée : corps de foule, public et silhouettes. À vérifier : iPhone, relais en mouvement, coût en hiver.
+- 1er janv. : T1316 (PR 510 ; premiers commits nommés T1314), bousculer quelqu'un me ralentit et me déséquilibre : passants, foules, autres joueurs (`shared/bousculade.ts`). Fuir des bagarreurs ne coûte rien (T400). À vérifier : iPhone, temps d'image, relecture après la fusion, dosage dans une foule serrée (avis du propriétaire).
 - 1er janv. : T1234 (PR 496), corrections de la relecture de T1233 : bonnet de h4, mèches du héros sans sa tête sculptée, dérivées des boucles. À vérifier : iPhone.
 - 1er janv. : T1310 (PR 497), saleté des façades de `maubeuge2` (v15), `maubeuge3` (v17) et `maubeuge4` (v14), jusqu'à la gare du Nord ; `maubeuge1` v17. Non vu : un vrai téléphone.
 - 31 déc. : T1296 (PR 490), saleté des façades de `capucines` (v14), `montmartre` (v11), `peletier` (v17) et `maubeuge1` (v15), copies rebâties : `garnier` v13, `fayette` v22, `maubeuge2` v14. Non vu : un vrai téléphone.
@@ -2016,7 +2019,7 @@ Raison, puis ancien texte.
 | B1028 | `havre`→`amsterdam`: far façades at 7–14 m; `pepiniere-sol` (-154 ; 1162): not seen |
 | T611–T695 (not T650–T656), T700–T705 | **Champs-Élysées jusqu'à l'Étoile** : en jeu, serveur redéployé le 28 déc. La suite, dans l'ordre : `docs/lieux/champs-reste.md` ; à faire : T612, T615 | todo | | |
 
-## Tâches fusionnées dans main, pas encore relues (T775, T776 ; B1160 reste en court dans PLAN.md) (29 déc.)
+## Tâches fusionnées dans main, pas encore relues (T775, T776, B1160) (29 déc.)
 
 | Tâche | Sujet | État | Agent | Notes |
 |---|---|---|---|---|

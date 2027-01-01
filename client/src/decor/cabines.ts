@@ -11,11 +11,11 @@ import type { Decor } from './contexte';
 import { ecrireBloc } from './fusion';
 import { creerFeuille } from './feuille-records';
 
-const COQUES = [0x1d3566, 0x2a9bb0, 0x2593a8, 0xe6e8e4, 0x1a2f5c, 0xd9822b, TOUTES_CABINES[PIGEON].hote!.teinte];   // une teinte par cabine (orange chantier : le Grand Prix ; gris-bleu de pigeon : T1315) ; la cabine du passage : turquoise
+const COQUES = [0x1d3566, 0x2a9bb0, 0x2593a8, 0xe6e8e4, 0x1a2f5c, 0xd9822b, TOUTES_CABINES[PIGEON].hote!.teinte];   // une teinte par cabine (orange chantier : le Grand Prix ; gris-bleu de pigeon : T1323) ; la cabine du passage : turquoise
 const POUSSIERE = 0xb8a98a;
 const ARC = [0xe8312f, 0xf08a24, 0xf2d230, 0x3fae4a, 0x2f6fd6, 0x7d3fb8];   // bande arc-en-ciel de la cabine du passage
 const GIVRE = [0xffffff, 0xd8f0ff, 0xa9dcff, 0xd8f0ff, 0xffffff];   // cabine du monde de Noël : flocon et lueur glacée
-const ROUCOULE = [0x4fb592, 0x8fd0c0, 0xcfd6e2, 0xb48fc0, 0x8a4a8c];   // T1315 : le vert et le violet du cou d'un pigeon
+const ROUCOULE = [0x4fb592, 0x8fd0c0, 0xcfd6e2, 0xb48fc0, 0x8a4a8c];   // T1323 : le vert et le violet du cou d'un pigeon
 const PORTE_L = 0.86, PORTE_H = 1.98, SEUIL = 0.14;
 
 const melange = (a: number, b: number, k: number) => new THREE.Color(a).lerp(new THREE.Color(b), k).getHex();
@@ -85,7 +85,7 @@ function porte(teinte: number, arc: boolean, flocon = false, damier = false, pig
     for (let k = 0; k < 9; k++) p.push([box(0.012, 0.05 + 0.13 * Math.abs(Math.sin(k * 2.4)), 0.1, 0.042, SEUIL + 0.04, -0.05 - k * 0.095), 0xdcefff]);
   } else if (damier) {   // T733 : un petit drapeau à damier collé sur la porte
     for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) p.push([box(0.012, 0.07, 0.07, 0.026, SEUIL + 1.5 - j * 0.07, -0.12 - i * 0.07), (i + j) % 2 ? 0x15161a : 0xf4f4f0]);
-  } else if (pigeon) {   // T1315 : une silhouette de pigeon posée sur un fil, petite, collée près de la poignée
+  } else if (pigeon) {   // T1323 : une silhouette de pigeon posée sur un fil, petite, collée près de la poignée
     const y = SEUIL + 1.5, z = -0.27, rond = (r: number, h: number, dz: number, sy: number, c: number) => p.push([cyl(r, r, 0.012, 12).rotateZ(Math.PI / 2).scale(1, sy, 1).translate(0.027, y + h, z + dz), c]);
     rond(0.062, 0, 0, 0.72, 0x2c333f); rond(0.03, 0.055, 0.05, 1, 0x2c333f); rond(0.011, -0.085, -0.035, 1.5, 0xf4f4f0);
     p.push([box(0.012, 0.03, 0.09).rotateX(0.35).translate(0.027, y + 0.018, z - 0.085), 0x2c333f], [box(0.012, 0.012, 0.03).translate(0.027, y + 0.05, z + 0.088), 0xe0702c], [box(0.012, 0.01, 0.26).translate(0.027, y - 0.056, z), 0x2c333f]);

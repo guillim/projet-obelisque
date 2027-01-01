@@ -1,4 +1,4 @@
-// T1315 : la règle du jeu du pigeon (shared/pigeon.ts) et la difficulté, jouée par deux joueurs simulés.
+// T1323 : la règle du jeu du pigeon (shared/pigeon.ts) et la difficulté, jouée par deux joueurs simulés.
 import { describe, expect, it } from 'vitest';
 import { ABRI, ACCROUPI, appuyer, ARRET, avancer, BUTEE, chute, COMBO_MAX, COUPS, COURT, DELAI, DUREE, ENTREE, EPAULES, immobile, LACHER_Z, lireRecordPigeon, MARCHE, nouvellePartie, noterRecord,
   PARAPLUIE, PASSANTS, POINTS, REACTION, RECHARGE, recommencer, SOL, SUR_EPAULE, SUR_TETE, SUR_TOILE, TETE, type Genre, type Partie } from '@shared/pigeon';

@@ -12,7 +12,7 @@ export interface Cabine {
   x: number; y: number;
   /** Cap vers lequel la porte regarde (0 = est, sens trigonométrique). */ h: number;
   /** T736b : le monde de cette cabine donne sa place au joueur dès l'écran noir levé (la course : au volant) ; à l'aller, il n'en ressort pas à pied. */ direct?: true;
-  /** T737b, T1315 : cabine posée dans un lieu, hors de la place : son nom (le retour l'attend écran noir, le lieu la rend solide), la teinte de sa coque,
+  /** T737b, T1323 : cabine posée dans un lieu, hors de la place : son nom (le retour l'attend écran noir, le lieu la rend solide), la teinte de sa coque,
    *  et où l'on est posé si le lieu ne se rouvre pas. */ hote?: { lieu: string; teinte: number; secours: { x: number; y: number; h: number } };
 }
 
@@ -31,7 +31,7 @@ export const GIVREE = 4;
 /** La cabine du Grand Prix (T733) : à part du rang. T737b (demande du propriétaire) : sur le trottoir pavé de l'avenue Winston-Churchill,
  *  à hauteur de la ligne de départ, à 13 m de sa barrière, porte vers la ligne et le Petit Palais ; elle est dans le lieu HOTE, que le passage attend écran noir. */
 export const COURSE = 5;
-/** T1315 : la cabine du jeu du pigeon, rue de Maubeuge, entre le platane du jeu (shared/pigeon.ts) et le caniveau, porte vers la façade ouest. */
+/** T1323 : la cabine du jeu du pigeon, rue de Maubeuge, entre le platane du jeu (shared/pigeon.ts) et le caniveau, porte vers la façade ouest. */
 export const PIGEON = 6;
 /** T737b : le lieu de la cabine du Grand Prix, et combien de secondes on attend un lieu. */
 export const HOTE = 'champs', ATTENTE_HOTE = 12;

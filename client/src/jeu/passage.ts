@@ -69,7 +69,7 @@ function commencer(): void {
 }
 // T733 : « Quitter » touché pendant la course, à pied devant la cabine
 brancherGp(() => { ici = PORTES_[2]; commencer(); });
-// T1315 : « Quitter » touché sur la branche ; mon corps n'a pas bougé de la cabine, l'écran s'éteint tout de suite
+// T1323 : « Quitter » touché sur la branche ; mon corps n'a pas bougé de la cabine, l'écran s'éteint tout de suite
 brancherPigeon(() => { if (t >= 0) return; ici = PORTES_[3]; commencer(); t = AVANT_NOIR; });
 function finir(): void {
   t = -1; setAbri(false); vuePassage?.ouvrir(0, ici.n); vuePassage?.lueur(0, 0, ici.n); renderer.toneMappingExposure = expoBase();
@@ -97,11 +97,11 @@ function place(x: number, y: number, h: number): void {
 /** Un pas de simulation (tous modes : hors du mode à pied, aucun passage ne reste actif). Vrai si le passage conduit le joueur : la marche, les gestes et les commandes attendent. */
 export function stepPassage(): boolean {
   // T190 : aucune zone ne charge ni ne reste ouverte pendant un passage ou dans un autre monde que la place de jour
-  // T1315 : la cabine du pigeon ne mène pas ailleurs que dans sa rue, qui reste montée
+  // T1323 : la cabine du pigeon ne mène pas ailleurs que dans sa rue, qui reste montée
   GEL.ailleurs = monde !== 'gp' && ici.n !== PIGEON && (t >= 0 || monde !== 'jour');
   if (t >= 0 && mode !== 'foot') finir();
   vuePassage?.pres(camera.position.x, -camera.position.z); pasFeuilles(monde === 'jour');
-  // T1315 : pendant le jeu du pigeon mon corps attend dans la cabine, commandes tenues, hors d'atteinte ; la branche a les siennes
+  // T1323 : pendant le jeu du pigeon mon corps attend dans la cabine, commandes tenues, hors d'atteinte ; la branche a les siennes
   if (t < 0 && monde === 'pigeon') {
     pret = false; setAbri(true); setVerrou(true); place(ici.dedansP.x, ici.dedansP.y, ici.cab.h); walker.vx = walker.vy = 0; pasPigeon(DT); return true;
   }

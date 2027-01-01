@@ -1,4 +1,4 @@
-// T1315 : le jeu du pigeon côté téléphone. On est perché sur la branche d'un platane de la rue de Maubeuge ; la règle est dans shared/pigeon.ts,
+// T1323 : le jeu du pigeon côté téléphone. On est perché sur la branche d'un platane de la rue de Maubeuge ; la règle est dans shared/pigeon.ts,
 // les formes dans pigeon-modele.ts, les sons dans audio-pigeon.ts. Ici : l'écran (deux commandes, score, aide, carte), l'œil, et ce qu'on voit
 // bouger. Tout se construit à l'entrée, écran noir, et se défait à la sortie ; rien n'est alloué par image entre les deux.
 import * as THREE from 'three';

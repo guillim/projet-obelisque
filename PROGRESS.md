@@ -12725,7 +12725,9 @@ Foule debout, relais vers la silhouette (50 → 56 m, cinq personnes d'un groupe
 - **B1718** : Sakata, Izumi Sushi, Raja's et Au Bon Couscous sont rangés sous le commerce `tables` et reçoivent la salle de bistrot, comme Yamato (T1302). Le commerce se corrige dans la fiche du lieu, pas dans l'outil ; à voir avec la PR des boutiques laissées de côté.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
-## T1315 : le jeu du pigeon, rue de Maubeuge (1er janvier)
+## T1323 : le jeu du pigeon, rue de Maubeuge (1er janvier)
+
+Tâche renumérotée à la fusion de main : ses commits s'appellent T1315, numéro pris sur main par les roues avant des engins (PR 511).
 
 Cabine de chantier en (764,6 ; 1704,34), lieu `maubeuge1`, contre le platane (765,2 ; 1706,4). Règle, décisions, limites : `docs/domaines/jeu/pigeon.md`.
 
@@ -12736,3 +12738,56 @@ Cabine de chantier en (764,6 ; 1704,34), lieu `maubeuge1`, contre le platane (76
 - **Défaut ancien corrigé en passant** : la seconde ligne des cartes de passage s'écrivait dans le dessin placé après elle (`lastElementChild`) ; le sous-titre restait vide et la silhouette de Paris était effacée, pour toutes les cabines. Le faux élément de `t761.test.ts` le cachait.
 - **Corrigé à l'image** : faces du modèle à l'envers, branche flottante (elle naît maintenant à la fourche), pigeon coupé en paysage, pattes en retard sur le corps.
 - Non faits : vitest entier, `check`, `regression`, `multi`, mesure avec le paquet de personnes, iPhone.
+
+## T1315 : les roues avant des engins tournent (1er janvier)
+
+- **Constat, lu dans le code puis vu à l'image** : aucun engin ne braquait. Un maillage d'un bloc par genre (`jeu/trottinettes.ts`), sans angle ; les scooters et motos de la place, même roulés, sont dessinés par `decor/deux-roues.ts` (`world.deuxRoue`) ; les scooters des lieux par `trottinettes.ts` (genre 5).
+- **Angle** (`client/src/guidon.ts`) : tiré du changement de cap et de la vitesse, filtré par pas (0,13 s) puis par image (0,07 s). Butées, en rad : trottinette 0,46, vélo et cross 0,42, quad, scooter et moto 0,36, rosalie 0,34 (volant 2,2 fois plus). Rien de nouveau sur le réseau.
+- **Dessin** : sommets marqués (`aAxe`) et un flottant par instance (`aBraq`) dans le nuanceur de trottinettes.ts ; pour la place, la plage de sommets déjà réécrite l'est avec deux matrices.
+- **Mains** : elles tournent avec le guidon, les épaules suivent, le buste se penche de ce qui manque aux bras. Écart mesuré en butée, pire des dix corps : 0 pour vélo, rosalie et quad, 0,5 cm pour le cross, 6,8 cm pour la trottinette, 9,1 cm pour scooter et moto. Tout droit, l'écart d'avant (jusqu'à 23 cm sur le scooter, 18 cm sur la moto) tombe à 5,4 et 1,2 cm.
+- **Retouches de forme pour laisser passer la roue** : châssis et poteaux avant de la rosalie, marchepieds du quad, ouïes et réservoir du cross, garde-boue du scooter, tubes de la moto.
+- **Coût** : aucun maillage ni matériau en plus ; page 5 277 389 → 5 282 706 octets (+5 317), 2 628 098 → 2 629 943 compressée (+1 845). Rosalie 1 286 → 1 306 triangles. Dans les captures, mêmes comptes d'appels avant et après, à un près (foule non identique).
+- **Tests** : `t1315-guidon.test.ts`, 35 cas au premier rendu, vus tomber en retirant les autres joueurs, en inversant le signe, en rendant `avant` inerte, en figeant la place, en gardant le guidon braqué à la descente.
+- **À l'image** (navigateur logiciel, gauche et droite, avant et après, caméra de jeu et de près) : bon côté partout. Non couvert par le test d'encombrement : trottinette et scooter, dont la roue rentrait déjà dans le tablier tout droit ; rien de choquant à l'image.
+- Non faits : temps d'image, `regression`, `multi`, iPhone. Le vitest entier est parti une fois par erreur (chemin avalé par une option) et a été coupé.
+- **Posture tout droit, changée par le buste qui se penche** (mesurée sur les dix corps, avant et après, os de la tête) : moto 7,8 à 17,1 cm plus avant et 5,9 à 16,4 cm plus bas ; scooter 15,6 à 21,9 cm plus avant et 6,0 à 10,5 cm plus bas ; moto-cross 7,3 et 6,1 cm au plus ; vélo et quad 5,4 et 4,4 cm au plus ; rosalie 4,6 et 1,1 cm au plus ; trottinette inchangée. Certains corps seulement hors scooter et moto : ceux dont les bras étaient trop courts.
+- **Relecture** : un joueur distant dont l'engin est inconnu ici (rang -1) et qui descend en plein virage reçoit un rang emprunté, pris pour un autre engin ; son guidon tombait à 0 en une image (0,325 rad à vélo, 0,238 en trottinette). Un rang appris ou perdu garde maintenant l'angle : 0,014 à 0,019 rad par image au plus selon le genre, engin et mains. L'essai couvre désormais tous les genres de `GENRES`, rang connu ou non, et fixe la tolérance des mains par genre (64 cas).
+## T1322 : roues avant qui tournent, F1, Grand Prix et moto de course (1er janvier)
+(Commits nommés T1314 puis T1316 : numéros pris entre-temps par les intérieurs automatiques, puis par la PR 510.)
+
+Demande : « quand on tourne, les roues avant tournent aussi. J'ai pas l'impression que ce soit bien fait ». Vérifié d'abord dans node, sur les matrices des roues du code d'avant (`buildFleet`).
+
+- **Avant.** La roue proche dessinait exactement le braquage simulé. F1, manche à fond : 35,5° à l'arrêt, 15,2° à 20 m/s, 11,8° à 30, 7,5° à 56 ; à mi-manche 13,9, 6,0, 4,6 et 2,9°. Rivaux, estimés par le changement de cap à 20 m/s : 5,6° sur 30 m de rayon, 3,4° sur 50, 1,7° sur 100. Grille : `poser` remet `s.steer` à zéro à chaque pas, roues toujours droites. Moto : roue à 28,6°, fourche fixe. À 45 m : roues cuites, toujours droites.
+- **Loi** (`client/src/braquage.ts`) : `max * tanh(gain * s / max)`, lissée à 16 /s dans `commit`. Borne de la F1 tirée de la géométrie : aucun point de la caisse dans le pneu jusqu'à 0,40 rad, bras de suspension touché de 4 mm à 0,45, de 42 à 52 mm à 0,62. Voitures ordinaires : la tôle n'est jamais touchée, même à 0,62 ; seule la doublure noire cachée l'est.
+- **Butées revues à la relecture** : voitures ordinaires 0,48 → 0,87 (asymptote ; 35,5° à l'arrêt comme avant, au lieu de 25,4°) : rien de visible ne bornait 0,48 ; à fond, le pneu dépasse le bord d'aile de 10 cm (SUV) et 8 cm (citadine). Moto 0,30 → 0,36 : le gant du pilote entre dans le réservoir à 0,36 rad ; elle atteint 0,335 rad (19,2° au lieu de 16,6°).
+- **Rivaux** : leur `steer` passe à `fleet.set` pendant la course. Sur 60 s de course simulée : 22,5° au plus, 3,45° par image au pire, 0,34 retournement par seconde et par voiture.
+- **Grille** : `braquageGrille()` suit le manche à la vitesse de la simulation et s'efface au vert.
+- **Moto** : pièces marquées `PIECE_DIRECTION`, tournées dans le shader autour de la ligne de fourche ; aucun maillage de plus. L'angle voyage dans la partie fractionnaire de `aVitre.x` par pas de 0,1°.
+- **Roues cuites** (intermédiaire, lointain) : tournées dans le même shader ; écart sous 0,0025 rad d'un niveau à l'autre, de 6 à 90 m par pas de 0,2 m. La coque garde ses roues droites.
+- **Coût** : aucun appel de dessin, matière ni texture de plus ; page +2 017 octets (+2 005 avant la relecture ; 5 284 123 sans T1322, 5 286 140 avec). Temps d'image : mini-mesure plus bas.
+- **Essais** : `braquage-t1322.test.ts` et `grille-t1322.test.ts`. Sur le code d'avant, 7 des 9 premiers tombaient ; les deux qui passent (la loi, la borne) ne lisent que le fichier nouveau et les géométries.
+- **Mini-mesure (T1315 et T1322, 1er janvier, oui du propriétaire)** : `test/ab.mjs`, 6 paires, A = base de fusion 30feb4398, B = c0f37f8b7, limite +5 % par vue. `t1315-velos` (3 vélos et 4 trottinettes de près) −0,5 % ; `t155-loin` (23 voitures dessinées, moto garée comprise, modèles lointains) +1,5 % ; `gp-grille` (8 F1 sur la grille, lancée seule, lieux du circuit non chargés) +0,7 %. Charge de la machine : 1,4 à 1,6 (4 cœurs). Rendu logiciel : un rapport, rien sur l'iPhone. Non mesuré : scooters et motos garés de près, engins du parc des Tuileries, course lancée, décor du circuit chargé.
+- Mini-mesure prise avant les butées revues à la relecture ; celles-ci ne changent que des constantes, deux valeurs de départ et un test du shader (`abs` en plus).
+- **À l'image** (navigateur logiciel, oui du propriétaire, instants figés) : moto pilotée (0, 8,9, 15,0 et 19,2°, mains sur les poignées, rien ne traverse), rivaux dans trois virages (16,8, 13,8 et 13,3°), voiture et F1 à 45 et 85 m. Bon côté partout ; angle dessiné à moins de 0,1° de l'angle visé. À la caméra du jeu, 9 m derrière, le braquage d'un rival se lit à peine.
+- Vus, hors de cette tâche : au modèle lointain, la roue opposée se réduit à un arc (face intérieure non dessinée, roues droites aussi) ; bords dentelés entre couches de livrée de la moto.
+
+## T1316 : bousculer quelqu'un me ralentit et me déséquilibre (1er janvier)
+
+- Cause : `sepFromPeople` et `stepConcert` écartaient les autres (ou ma position), jamais ma vitesse. Règle pure `shared/bousculade.ts`, câblage `jeu/bousculade.ts`, appelée dans les boucles existantes ; deux poses dans `personnages/reaction.ts`.
+- Plafond d'allure plutôt qu'une vitesse coupée : l'accélération de 34 m/s² rendait une coupure en 0,2 s.
+- Mesures (`T1316_MESURE=1 npx vitest run test/t1316.test.ts --silent=false`). De face, passant arrêté : marche 1,50 à 1,34 m/s (90 % gardés, repris en 0,22 s, sans geste) ; course 6,20 à 2,05 (33 %, 1,30 s, épaule) ; sprint 10,0 à 2,72 (27 %, 2,00 s, faux pas). En frôlant : 100 %, 78 % (0,40 s), 69 % (0,73 s).
+- Public du concert, 14,3 m, avec la règle / sans : marche 10,8 / 9,6 s, course 9,5 / 2,3 s, sprint 9,3 / 1,4 s ; un faux pas au plus, jamais sous 1 m/s. Passants à trois de front, 6 s : course 28,8 m contre 35,8, sprint 27,9 contre 55,8.
+- Autre joueur, en courant : arrêté 46 % gardés, venant vers moi 28 %, courant avec moi 100 %.
+- Vu à la caméra de jeu sur deux profils (rendu logiciel) ; roulis et bras renforcés après la première planche, où le choc en courant ne se lisait pas de dos. Temps d'image non mesuré, rien sur iPhone.
+- Relecture : à skis, sur l'Arc et au volant, `courir` n'est pas appelé ; un faux pas en cours y gardait sa pose figée et un contact comptait encore. `oublierBouscule` efface l'état à chaque pas dans ces trois cas (`jeu/pas.ts`).
+- Essais GitHub de la PR : les membres d'une bagarre qui me vise, collés à moi au départ, me tenaient à 1,3 m/s et me frappaient (`t400-course.test.ts`, « au coup » : 3 coups à chacun des 8 caps, 5 à 14 m ; sans compter ces contacts : 0 coup, 65 à 71 m). Ils ne comptent plus (`entreNous`, `jeu/calins.ts`) ; un passant heurté pendant la fuite coûte toujours (41 % gardés).
+- Commits nommés T1314 : le numéro a changé avant la PR, déjà pris par les intérieurs automatiques.
+
+## T1321 : écran de chargement, des phrases qui ne bougent plus (1er janvier)
+
+- **Défaut** (capture du propriétaire, iPhone, 667 x 375) : deux phrases à la fois, pleinement visibles, toutes deux tranchées. T458, T473 et T760 gardaient une bande de douze lignes déplacée derrière une fenêtre : tout décalage faux, quelle qu'en soit la cause, montre deux moitiés.
+- **Correctif** : plus de bande, de déplacement ni de fenêtre. Douze phrases empilées dans la même case, chacune avec sa seule animation d'opacité sur le tour entier, même `startTime` donné par le script. Sans animation, la première seule se voit.
+- **Cause : compatible, pas prouvée.** Décalages en pixels du portrait gardés par WebKit après rotation (1,446 ligne au lieu de 1) : rejoués dans Chrome, ils donnent la même image à 2 à 4 pixels de capture près, dont 2 se retrouvent sur le temps restant. Chrome n'a pas le défaut ; aucun WebKit ici.
+- **Vu dans Chrome**, écran seul, mouvement réduit : 667 x 375, 390 x 844 et 320 x 568 pendant 29,5 s chacun (1 032 à 1 035 relevés), puis ouverture en portrait tournée en paysage, fil principal bloqué 4 s et rotation pendant le blocage (320 relevés) : jamais deux phrases, jamais une phrase hors de sa place. Dix langues, phrases, panne, réseau lent, temps restant et bouton à 320 x 568, 390 x 844, 568 x 250, 568 x 320 et 667 x 375 : rien de tranché ni hors de l'écran.
+- **Essais** : trois nouveaux dans `ecran-charge.test.mjs`. Rouges avec : fenêtre remise, `transform` remis, départ commun retiré, fondus qui se recouvrent, opacité de repos retirée ; tout le fichier est rouge sur l'ancienne page, qui n'a plus la même structure.
+- **Coût** : page 5 278 828 → 5 278 725 octets (-103) ; couches dessinées 16 → 27, surface des phrases cinq fois moindre. Temps par image non mesuré. **Pas vérifié** : iPhone, WebKit, tests de rendu, vitest entier.
