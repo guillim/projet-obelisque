@@ -107,7 +107,7 @@ print(json.dumps(f))`);
     expect(Object.keys(r)).toEqual(['deux']); expect(r.deux[0]).toBe('garniture en double');
     const dit = lancer(`
 cle = next(p['cle'] for p in fiches.fiches()['amsterdam']['paquet']['pres'] if p.get('auto')); avant = open('tools/lieux/amsterdam/fiche.json').read()
-PR.essayer = lambda nom, ensemble=False: [('t743-x', 'amsterdam ' + cle, 'A.lus', 'expected 2 to be greater than 300', '2')]
+PR.essayer = lambda nom, ensemble=False, cles=(): [('t743-x', 'amsterdam ' + cle, 'A.lus', 'expected 2 to be greater than 300', '2')]
 try: PR.tamiser('amsterdam', set()); dit = 'passé'
 except SystemExit as e: dit = str(e)
 print(json.dumps([dit, open('tools/lieux/amsterdam/fiche.json').read() == avant]))`);
@@ -121,7 +121,7 @@ f = fiches.fiches()['amsterdam']; seule = lambda p: len(PR.maison([q for q in f[
 p = next(p for p in f['paquet']['pres'] if p.get('auto') and seule(p)); cle, essais = p['cle'], []
 ecrire = lambda nom, p: open(PA.paquet_de(nom, p), 'w').write('pièce %d' % (p['variante'] % 4)); ecrire('amsterdam', p); passages = []      # quatre pièces différentes pour douze garnitures
 PP.metier = lambda n: {'x': 1}; PP.paquet = lambda nom, p, r, m: (essais.append(p['variante']), ecrire(nom, p)); fiches.generer = lambda: None; fiches.empreinte = lambda *a: None
-PR.essayer = lambda nom, ensemble=False: passages.append(1) or [('t743-x', 'amsterdam ' + cle, 'A.lus', 'expected 2 to be greater than 300', '2')] if any(q['cle'] == cle for q in fiches.fiches()[nom]['paquet']['pres']) else []
+PR.essayer = lambda nom, ensemble=False, cles=(): passages.append(1) or [('t743-x', 'amsterdam ' + cle, 'A.lus', 'expected 2 to be greater than 300', '2')] if any(q['cle'] == cle for q in fiches.fiches()[nom]['paquet']['pres']) else []
 PR.tamiser('amsterdam', {cle}); v = PA.releve('amsterdam')[cle]; tri = lambda: {c: non for c, m, g, non in PA.trier('amsterdam', PA.releve('amsterdam'), fiches.fiches()['amsterdam']['paquet']['pres'])}[cle]
 ici = lambda: any(q['cle'] == cle for q in fiches.fiches()['amsterdam']['paquet']['pres']); un = [ici(), v['ecartee'], tri(), len(set(essais)), p['variante'] in essais]
 PA.poser('amsterdam', [cle]); print(json.dumps(un + [ici(), 'ecartee' in PA.releve('amsterdam')[cle], len(passages)]))`);

@@ -343,12 +343,17 @@ def trier(nom, vues, l):
     """[(clé, métier ou None, ce qu'il vend, pourquoi pas)] ; ne force aucun métier."""
     pris = {p['cle'] for p in l if not p.get('auto')}; prets = fiches.metiers(); sortie = []; bouches = functools.lru_cache(None)(lambda: intrus(nom, {c: {**v, 'retrait': (RETRAIT, RETRAIT)} for c, v in vues.items() if ranger(v)[0] in prets}, True))      # à moins de `RETRAIT` d'un bout, c'est la cloison qui rentre
     for cle, v in vues.items():
-        p = prise(v, l); m, genre, sans = ranger(v); L = math.dist(v['a'], v['b'])
-        non = 'faite à la main (%s)' % p['cle'] if p else 'bout de la rue voisine : à poser dans son lieu' if cle.startswith('bout-') else 'clé prise par une devanture faite à la main' if cle in pris else 'local vide' if v['commerce'] == 'vide' and not m else \
-            'laissée de côté, %s : %s' % (x['raison'], x['detail']) if (x := v.get('ecartee')) else \
-            sans if not m else 'garniture écrite, métier « %s » pas encore prêt' % m if m not in prets else 'trop étroite ou trop large (%.1f m)' % L if not 2.4 < L < 14.001 else 'sa salle croise celle d\'une boutique déjà en HD (%s)' % x if (x := croisee(nom, v)) else \
-            'sa salle sort de l\'immeuble dans la rue d\'à côté : %.1f m de fond à cet angle, il en faut %.1f' % (x, PROF) if (x := fond_libre(v)) < PROF else 'un mur qu\'on ne peut pas ôter traverse sa salle (%s) : il est déjà rangé pour une troisième rue' % ', '.join(x) if (x := bouches().get(cle)) else None
-        sortie.append((cle, None if non else m, genre, non))
+        try:
+            p = prise(v, l); m, genre, sans = ranger(v); L = math.dist(v['a'], v['b'])
+            non = 'faite à la main (%s)' % p['cle'] if p else 'bout de la rue voisine : à poser dans son lieu' if cle.startswith('bout-') else 'clé prise par une devanture faite à la main' if cle in pris else 'local vide' if v['commerce'] == 'vide' and not m else \
+                'laissée de côté, %s : %s' % (x['raison'], x['detail']) if (x := v.get('ecartee')) else \
+                sans if not m else 'garniture écrite, métier « %s » pas encore prêt' % m if m not in prets else 'trop étroite ou trop large (%.1f m)' % L if not 2.4 < L < 14.001 else 'sa salle croise celle d\'une boutique déjà en HD (%s)' % x if (x := croisee(nom, v)) else \
+                'sa salle sort de l\'immeuble dans la rue d\'à côté : %.1f m de fond à cet angle, il en faut %.1f' % (x, PROF) if (x := fond_libre(v)) < PROF else 'un mur qu\'on ne peut pas ôter traverse sa salle (%s) : il est déjà rangé pour une troisième rue' % ', '.join(x) if (x := bouches().get(cle)) else None
+            sortie.append((cle, None if non else m, genre, non))
+        # T1350 : une façade qui fait planter le tri est laissée de côté ; une boutique déjà là arrête, elle ne s'en va pas sur une panne
+        except Exception as e:
+            if any(q['cle'] == cle for q in l): raise
+            sortie.append((cle, None, None, 'panne du tri : %s' % panne(e)))
     coins = coins_de_rue(vues, l, sortie); return [(c, None, g, 'coin de rue : sa salle croise celle de %s' % coins[c]) if c in coins else (c, m, g, non) for c, m, g, non in sortie]
 def entree(cle, metier, v, variante):
     a, b = np.array(v['a']), np.array(v['b']); L = math.dist(a, b); t = (b - a) / L; m = (a + b) / 2
@@ -562,6 +567,9 @@ def metiers(noms):
     return {n: MODELES[n] for n in noms}
 MODELES = {}
 FAITS = {}                                                                        # ce que ce processus a déjà bâti : `pres_rue` recoupe la rue plusieurs fois sans refaire ses boutiques
+def panne(e):
+    """Ce qu'on note d'une boutique qui n'a pas pu être bâtie : le refus de la sonde, ou la panne de l'outil sur elle (T1350 : elle ne tue plus la passe)."""
+    return str(e).split(' : ', 1)[-1] if isinstance(e, Refus) else '%s : %s' % (type(e).__name__, str(e)[:160])
 def signature(nom, p): v = releve(nom).get(p['cle']); return os.path.exists(paquet_de(nom, p)) and json.dumps([p, v], sort_keys=True)
 def batir(nom, livrees=None, voisins=True):
     """Refait les seuls paquets `auto`, puis la coupe du lieu : les faites à la main ne sont ni rebâties ni relues. `livrees` : les clés qu'on ne met jamais de côté (sinon, celles qui ont déjà leur paquet). `voisins=False` : sans couper chez eux, le plus long ; `pres_rue` trie d'abord les boutiques (T1300)."""
@@ -574,9 +582,9 @@ def batir(nom, livrees=None, voisins=True):
     for p in list(l):
         if (vu := signature(nom, p)) and FAITS.get((nom, p['cle'])) == vu: continue
         try: PP.paquet(nom, p, None, m); FAITS[nom, p['cle']] = signature(nom, p)
-        except Refus as e:                                                          # neuve : laissée de côté, la rue continue ; déjà livrée : on s'arrête
+        except (Refus, Exception) as e:                                             # neuve : laissée de côté, la rue continue ; déjà livrée : on s'arrête
             if p['cle'] not in neuves: raise
-            l.remove(p); ecarter(nom, p, 'garniture', str(e).split(' : ', 1)[-1])
+            l.remove(p); ecarter(nom, p, 'garniture' if isinstance(e, Refus) else 'panne', panne(e))
     fin = time.time(); vues = degager(nom, l, voisins=voisins); lieu = time.time(); reste = {c: q for c, q in intrus(nom, vues).items() if voisins or nom in q}
     for c in reste:                                          # T1056 : jamais livrée bouchée
         if c not in neuves: raise SystemExit('un mur caché traverse encore : %s' % reste)
@@ -590,6 +598,7 @@ if __name__ == '__main__':
     nom, *l = sys.argv[1:]
     sys.modules['pres_auto'] = sys.modules['__main__']                         # un seul exemplaire : `pres_paquets` et `pres_rue` l'importent aussi
     if l == ['--batir']: sys.exit(batir(nom))
+    if l == ['--essai']: import pres_rue; sys.exit(pres_rue.a_blanc(nom))       # T1350 : le tri préalable de `--rue`
     if l == ['--ouvrir']: sys.exit(ouvrir_lieu(nom))                          # appelé par `lieu.py` après un bâti entier
     if l[:1] == ['--retirer']: sys.exit(oter(nom, l[1:]))
     vues = relever(nom); sortie = trier(nom, vues, fiches.fiches()[nom]['paquet'].get('pres', []))

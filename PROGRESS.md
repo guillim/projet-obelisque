@@ -12956,6 +12956,15 @@ Résultat, chiffres et endroits à regarder : sections T1341 de `docs/lieux/geor
 - Postgres 16 local jetable : `LEADERBOARD_PG=<adresse> npx vitest run test/leaderboard.test.mjs` (2 passés ; 1 rouge avec `ORDRE` réduit à `secondes`) ; `leaderboard` 21, `t727` 13, `stats` 10, chacun sur une base vide. Hors dépôt : ancien `basePostgres` (origin/main) contre le neuf sur 900 lignes de 9 épreuves d'avant (ex æquo, annulées, empreintes vides) : `charger`, 63 `meilleur` et la table après `elaguer` identiques ; serveur construit, envoi HTTP des deux jeux, arrêt, relance : records présents.
 - Relecture de `550a7f64a`, sept points confirmés (cinq essais rouges avant correction) : une seule écriture par film (graine à zéro devant, `=` ôté, répétition coupée), exposant accepté, relecture après pseudo, doublon et quota, hors bornes ni carte ni envoi (`entre`, `jeu/envois.ts`), pire envoi compté en pas (40 000 au plus) au lieu de l'horloge, essais du sens du tri (4 mutants rouges : `meilleurs`, `elaguer`, file, retour de `noter`). Arc : 4,07 m, le plus bas possible, confirmé. Restent : un film modifié exprès passe encore ; adresse inconnue sans cadence (déjà avant).
 - Les essais Postgres, d’abord dans leur propre fichier, faisaient échouer la garde de la base (SQL de schéma, import de `pg`) : déplacés dans `leaderboard.test.mjs`, qu’elle admet, sans SQL de structure ; garde non modifiée.
+## T1350 : `pres_auto.py … --rue` plus rapide (1er janvier)
+
+Marche à suivre et temps : `docs/lieux/devantures-hd.md` (« Une rue entière », « Une nouvelle rue : temps »). Aucune borne ni essai changé.
+
+- **Mesure, `monceau` (19 façades, 14 posées, même départ)** : 3 469 s avant, 769 s après ; `shared/lieux`, `client/public/zones`, `tools/lieux/monceau`, `metiers.json` identiques à l'octet près (`diff -r`). Avant, `t995` prenait 2 533 s en 15 passes : environ 130 de ses 150 s sondent les murs cachés, lieu par lieu, et chaque garniture essayée repassait tout.
+- **Gains** : une garniture essayée repasse seule (`t743`, `b1108` de cette boutique), puis tout ; deux vitest à la fois ; `utiles` ôte en cours de route les sondes des lieux non recoupés et `B1161` (photos d'`amsterdam`) ; à la reprise, la première passe n'est pas refaite.
+- **Tri préalable** (`--essai`) : sur `peletier` de `main`, refus `t758` (0,0210 pour moins de 0,01) en 205 s, avant la pose.
+- **Dans `--rue`** : `t715`, `t282`, `t556`, `t854`, `t666`, `t1028`, `lieu.mjs` ; délai dépassé relancé ; panne d'une boutique ou d'une façade : laissée de côté.
+- **Non fait** : les coupes des voisins sont refaites si une boutique tombe après les murs (aucun voisin recoupé sur `monceau`, donc non mesuré) ; rue de 30 boutiques non mesurée.
 ## T1342 : la saleté des façades à `bourbon` et `notredame`, pas à `vendome` (1er janvier)
 
 Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `docs/details-notredame.md` et `docs/lieux/vendome.md`.
