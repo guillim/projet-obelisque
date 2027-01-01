@@ -13203,6 +13203,7 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 
 - **Fait** : `metier_kinq.py` et `garnir_kinq.py` sur la base `chaine_rapide.py` : brique, bois foncé, métal noir, orange ; foyer peint au mur, grill allumé en cuisine, lampes d'atelier. La base gagne trois réglages facultatifs ; paquet `mcdonard` identique à l'octet.
 - **Posé** : `wa-burger` (`wagram` v3), 3 105 triangles, 21 148 octets ; lieu 1 364 264 octets, 38 742 triangles, textures +0. `etoile` v19 suit, comme voisin. La photo de loin du lieu passe de 14,7 à 9,6 texels/m, `wa-donard` compris.
+- **Mur d'`etoile` cédé à `wagram`** : avec la seconde boutique, 3 triangles de trop au sol (67 755 pour 67 752, `t1283`). Borne gardée : `au_plus_court` (`pres_auto.py`) découpe ce que cède un mur à borne de hauteur par ses diagonales les plus courtes, 13 triangles au lieu de 17, soit 67 751. `etoile` v19 est repartie du mur non coupé de la v17, seul maillage changé depuis.
 - **Refusés** : cinq façades refaites par numéro, absentes du relevé (`marquis`, `marquisangle`, `marquisretour`, `am-marquisam`, `italiens_036`) ; détail dans `devantures-hd.md`.
 - **Pas vérifié** : iPhone, temps d'image ; façade large vue seulement par le banc chiffré.
 ## T1385 : caméra du pavillon de l'escalier et du présentoir (1er janv. 2027)
