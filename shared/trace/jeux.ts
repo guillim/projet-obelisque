@@ -26,7 +26,8 @@ function emballer(f: Film): string {
   }
   return btoa(s);
 }
-/** Relit un film de `max` pas au plus ; null si le texte n'en est pas un. */
+/** Relit un film de `max` pas au plus ; null si le texte n'en est pas un. L'appelant réécrit la preuve entière et refuse tout autre texte :
+ *  une partie n'a qu'une écriture, reconnue à son empreinte (sinon la même remplirait les trois places sous trois pseudos). */
 function deballer(texte: string, l: number, max: number): Film | null {
   if (texte.length > Math.ceil(max * (l + 1) / 3) * 4) return null;
   let s: string; try { s = atob(texte); } catch { return null; }
@@ -66,7 +67,7 @@ export function rejouerPigeon(preuve: unknown): number | null {
   if (typeof preuve !== 'string') return null;
   const m = /^(\d{1,10})\.(\d{1,5})\.([A-Za-z0-9+/=]*)$/.exec(preuve); if (!m) return null;
   const graine = Number(m[1]), attente = Number(m[2]), f = graine <= 0xffffffff && attente <= ATTENTE_MAX ? deballer(m[3], 1, PAS_PIGEON) : null;
-  if (!f) return null;
+  if (!f || preuve !== `${graine}.${attente}.${emballer(f)}`) return null;
   const p = nouvellePartie(graine);
   for (let i = 0; i < attente; i++) flaner(p, PAS_JEU);
   for (let i = 0; i < f.n; i++) {
@@ -95,10 +96,11 @@ export const preuveSaut = (f: FilmSaut): string | null => (f.plein ? null : `${f
 /** Rejoue le saut ; la hauteur d'ouverture (m), ou null : forme, départ hors de la terrasse ou loin du bord, ouverture absente, trop basse ou suivie de pas. */
 export function rejouerSaut(preuve: unknown): number | null {
   if (typeof preuve !== 'string') return null;
-  const m = /^([0-3]):(-?\d{1,6}(?:\.\d{1,20})?):(-?\d{1,6}(?:\.\d{1,20})?):([A-Za-z0-9+/=]*)$/.exec(preuve); if (!m) return null;
+  // un départ tout près de zéro s'écrit en exposant (`5e-7`)
+  const m = /^([0-3]):(-?\d{1,6}(?:\.\d{1,20})?(?:e-\d{1,3})?):(-?\d{1,6}(?:\.\d{1,20})?(?:e-\d{1,3})?):([A-Za-z0-9+/=]*)$/.exec(preuve); if (!m) return null;
   const face = Number(m[1]), x = Number(m[2]), y = Number(m[3]), F = FACES[face];
   if (!surTerrasse(x, y) || F.fond - (x - ARC.x) * F.nx - (y - ARC.y) * F.ny > REGLES_SAUT.bord) return null;
-  const f = deballer(m[4], 3, PAS_SAUT); if (!f) return null;
+  const f = deballer(m[4], 3, PAS_SAUT); if (!f || preuve !== `${face}:${x}:${y}:${emballer(f)}`) return null;
   const s = nouveauSaut(x, y, face), e: EntreeSaut = { x: 0, y: 0, ouvrir: false };
   for (let i = 0; i < f.n; i++) {
     const a = f.o[i * 3], b = f.o[i * 3 + 1], c = f.o[i * 3 + 2];

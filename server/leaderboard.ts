@@ -4,7 +4,7 @@ import { randomInt } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { cleanName } from '../shared/names';
 import { PAGE_HOTE } from '../shared/proto';
-import { cleNom, IDS, lignes, rang, ranger, tableau, type EpreuveRec, type Ligne, type Tableau } from '../shared/records';
+import { cleNom, IDS, lignes, rang, ranger, tableau, type EpreuveRec, type Ligne, type Tableau, EPREUVE_PIGEON, EPREUVE_SAUT } from '../shared/records';
 import { verifier } from '../shared/trace/verif';
 import { empreinte, type Base, type Pseudo } from './base';
 import { adresse, cadence, origineAdmise, quotaEcritures, reseauDe } from './garde';
@@ -84,7 +84,8 @@ export function ouvrirLeaderboard(base: Base, change: (l: Ligne[]) => void, surR
     // tout est contrôlé avant la première écriture ; `v` sans caractère de contrôle : Postgres refuse le NUL
     const e = m.e as EpreuveRec, n = cleanName(m.n), s = typeof m.s === 'number' ? Math.round(m.s * 100) / 100 : NaN, k = m.k, tr = m.tr, v = m.v ?? '';
     if (!n || !ranger(tableau(), e, n, s) || typeof k !== 'string' || !SECRET.test(k) || typeof tr !== 'string' || typeof v !== 'string' || /[\u0000-\u001f\u007f]/.test(v)) return Promise.resolve([422, { why: 'refuse' }]);
-    const faute = verifier(e, s, tr);
+    // un temps se contrôle tout de suite ; une partie classée se rejoue plus bas, après le pseudo, le doublon et le quota, moins chers
+    const jeu = e === EPREUVE_PIGEON || e === EPREUVE_SAUT, faute = jeu ? null : verifier(e, s, tr);
     if (faute) return Promise.resolve([422, { why: faute }]);
     return aSonTour(async () => {
       await charger(); if (!lu) return [503, { why: 'base' }];
@@ -96,6 +97,9 @@ export function ouvrirLeaderboard(base: Base, change: (l: Ligne[]) => void, surR
       if (deja && (deja.cle !== cle || deja.epreuve !== e || deja.secondes !== s)) return [422, { why: 'doublon' }];
       const mieux = deja ? null : await base.meilleur(e, cle), ajoute = !deja && (mieux === null || rang(e, s) < rang(e, mieux));
       if ((!p || m.sc === 1 || ajoute) && plein(qui)) return [429, { why: 'quota' }];
+      // toujours avant la première écriture ; la même preuve déjà reçue (`deja`) a été rejouée à son arrivée
+      const fausse = jeu && !deja ? verifier(e, s, tr) : null;
+      if (fausse) return [422, { why: fausse }];
       // un envoi compte pour une écriture, dès la première qui a réussi
       let compte = qui === undefined; const ecrit = () => { if (!compte) { compte = true; quota.compter(qui!, maintenant()); } };
       if (!p) {

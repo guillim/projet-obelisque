@@ -62,7 +62,8 @@ export function creerEnvois(m: Monde) {
     if (!Array.isArray(l)) return;
     T = tableau(); rangerTout(T, l); recu = true; ecrire(TABLEAU, JSON.stringify(lignes(T)));
   }
-  const entre = (id: EpreuveRec, s: number) => !recu || entrerait(T, id, pseudo() ?? 'zz', s);
+  // tableau pas encore reçu : un tableau vide juge au moins les bornes de l'épreuve (une manche à 0 point n'ouvre rien)
+  const VIDE_TOUT = tableau(), entre = (id: EpreuveRec, s: number) => entrerait(recu ? T : VIDE_TOUT, id, pseudo() ?? 'zz', s);
   const attend = () => IDS.some(id => file[id]);
   function revenir(): void {
     if (prevu || (!attend() && lu)) return;

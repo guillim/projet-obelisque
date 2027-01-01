@@ -19,8 +19,8 @@ export function jouer(graine: number, attente = 0): { p: Partie; preuve: string;
   return { p, preuve: preuvePigeon(f, p)!, pas };
 }
 /** Un saut depuis le bord est, ouvert à `a` m ou plus bas. */
-export function sauter(a: number): { hauteur: number; preuve: string } {
-  const x = ARC.x + ARC.demiX - 1.3, y = ARC.y + 1.234, s = nouveauSaut(x, y, bordSaut(x, y, 0)), f = filmSaut(), e: EntreeSaut = { x: 0, y: 0, ouvrir: false };
+export function sauter(a: number, y = ARC.y + 1.234): { hauteur: number; preuve: string } {
+  const x = ARC.x + ARC.demiX - 1.3, s = nouveauSaut(x, y, bordSaut(x, y, 0)), f = filmSaut(), e: EntreeSaut = { x: 0, y: 0, ouvrir: false };
   reprendreFilmSaut(f, s);
   for (let i = 0; i < 2000 && s.ouvert < 0 && s.etape !== 'fini'; i++) {
     e.x = Math.sin(i / 11) * 0.4; e.y = 0.33; e.ouvrir = s.etape === 'chute' && s.z <= a; noterSautPas(f, s, e); stepSaut(s, e, PAS_JEU);

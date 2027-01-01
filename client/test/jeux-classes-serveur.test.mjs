@@ -1,6 +1,7 @@
 // T1370 : le serveur et la base des tableaux du pigeon et de l'Arc, en mémoire, avec des lignes déjà là. En `.mjs` comme t727.
 import { describe, expect, it } from 'vitest';
 import { EPREUVE_PIGEON, EPREUVE_SAUT, lignes, tableau } from '../../shared/records';
+import { creerEnvois } from '../src/jeu/envois';
 import { baseMemoire } from '../../server/base';
 import { ouvrirLeaderboard } from '../../server/leaderboard';
 import { jouer, sauter } from './jeux-robots';
@@ -32,4 +33,54 @@ describe('le tableau du pigeon et de l’Arc côté serveur', () => {
     expect(lignesBase.filter(l => l.epreuve === 'etoiles').map(l => [l.secondes, l.trace !== ''])).toEqual([[31.27, true], [44, false], [29.5, true]]);
     expect(lignes(tableau())).toEqual([]);
   });
+});
+
+const vieille = (epreuve, cle, secondes, i) => ({ epreuve, pseudo: cle, cle, secondes, trace: 't' + i, version: '', empreinte: 'e' + i, annule: false });
+it('base en mémoire : plus de trois pseudos, le pire envoyé d’abord ; le plus grand au pigeon, le plus petit à l’Arc, traces comprises', async () => {
+  const valeurs = [['un', 30], ['deux', 200], ['un', 45], ['un', 12], ['trois', 100], ['quatre', 20], ['cinq', 31]];
+  for (const [e, meilleurDeUn, bons] of [[EPREUVE_PIGEON, 45, [['deux', 200], ['un', 45], ['trois', 100]]], [EPREUVE_SAUT, 12, [['un', 12], ['quatre', 20], ['cinq', 31]]]]) {
+    const lignesBase = valeurs.map(([c, s], i) => vieille(e, c, s, i)), base = baseMemoire(lignesBase);
+    expect(await base.meilleur(e, 'un')).toBe(meilleurDeUn);
+    expect((await base.charger()).temps.map(t => [t.pseudo, t.secondes]).filter(t => t[0] === 'un')).toEqual([['un', meilleurDeUn]]);
+    await base.elaguer();
+    expect(lignesBase.filter(l => l.trace).map(l => [l.pseudo, l.secondes])).toEqual(bons);
+  }
+});
+
+/** La page sans réseau ni tableau reçu : ce qu'elle met en file et ce qu'elle demande. */
+function page(nom) {
+  const m = new Map(nom ? [['obelisque.name', nom]] : []), vu = { demandes: 0, appels: 0 };
+  const envois = creerEnvois({ api: 'http://essai', memoire: { getItem: k => m.get(k) ?? null, setItem: (k, x) => m.set(k, x), removeItem: k => m.delete(k) }, version: 'essai',
+    aller: async () => { vu.appels++; throw new Error('hors ligne'); }, alea: n => new Uint8Array(n), plusTard: () => {}, demander: () => { vu.demandes++; }, reserve: () => {}, refuse: () => {} });
+  return { envois, vu, file: () => Object.fromEntries(Object.entries(JSON.parse(m.get('obelisque.envois') ?? '{}')).map(([e, a]) => [e, a.s])) };
+}
+it('file de la page : elle garde le plus grand score et la plus basse ouverture, et dit quand le record absolu tombe', () => {
+  const p = page();
+  for (const s of [500, 900, 700]) p.envois.noter(EPREUVE_PIGEON, s, 'x');
+  for (const s of [20, 8, 12]) p.envois.noter(EPREUVE_SAUT, s, 'x');
+  expect(p.file()).toEqual({ [EPREUVE_PIGEON]: 900, [EPREUVE_SAUT]: 8 });
+  p.envois.recevoir([[EPREUVE_PIGEON, 'Max', 1000], [EPREUVE_SAUT, 'Max', 6]]);
+  expect([p.envois.noter(EPREUVE_PIGEON, 950, 'x'), p.envois.noter(EPREUVE_PIGEON, 1100, 'x'), p.envois.noter(EPREUVE_SAUT, 7, 'x'), p.envois.noter(EPREUVE_SAUT, 5, 'x')]).toEqual([false, true, false, true]);
+});
+it('hors des bornes de l’épreuve, tableau pas encore reçu : ni carte du pseudo, ni file, ni envoi', () => {
+  const p = page();
+  for (const [e, s] of [[EPREUVE_PIGEON, 0], [EPREUVE_PIGEON, 47_501], [EPREUVE_SAUT, 3.91], [EPREUVE_SAUT, 53]]) expect(p.envois.noter(e, s, 'x')).toBe(false);
+  p.envois.relancer();
+  expect([p.file(), p.vu]).toEqual([{}, { demandes: 0, appels: 0 }]);
+  p.envois.noter(EPREUVE_PIGEON, 25, 'x');
+  expect([p.file(), p.vu.demandes]).toEqual([{ [EPREUVE_PIGEON]: 25 }, 1]);
+});
+
+it('les contrôles bon marché répondent avant la relecture : pseudo pris, puis quota, puis la preuve', async () => {
+  const srv = ouvrirLeaderboard(baseMemoire(), () => {}, false), m = jouer(1315), faux = 'x';
+  await srv.charger();
+  const envoyer = (n, s, tr, k = n, qui) => srv.deposer({ e: EPREUVE_PIGEON, n, s, tr, k: k.repeat(32).slice(0, 32), v: 'essai' }, qui);
+  expect((await envoyer('aa', m.p.score, m.preuve))[0]).toBe(200);
+  expect(await envoyer('aa', 900, faux, 'b')).toEqual([409, { why: 'pris' }]);
+  expect(await envoyer('cc', 900, faux)).toEqual([422, { why: 'trace' }]);
+  expect(await srv.deposer({ e: EPREUVE_PIGEON, n: 'cc', s: 900, tr: faux, k: 'c'.repeat(32), v: 'essai' })).toEqual([422, { why: 'trace' }]);
+  // le pseudo d'une preuve refusée n'est pas réservé
+  expect((await envoyer('cc', m.p.score, faux, 'd'))[1]).toEqual({ why: 'trace' });
+  for (let i = 0; i < 100; i++) expect((await srv.deposer({ e: EPREUVE_PIGEON, n: 'aa', s: m.p.score, tr: m.preuve, k: 'a'.repeat(32), v: 'essai', sc: 1 }, 'adresse'))[0]).toBe(200);
+  expect(await envoyer('ee', 900, faux, 'e', 'adresse')).toEqual([429, { why: 'quota' }]);
 });

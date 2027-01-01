@@ -1,10 +1,24 @@
 // T1370 : les deux tableaux communs du pigeon et du saut de l'Arc. La preuve notée pas à pas se rejoue à l'identique ; un score inventé, une
 // preuve retouchée ou démesurée sont refusés ; le sens du tri est juste partout (tableau, base en mémoire, serveur, page) ; les temps ne bougent pas.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EPREUVE_PIGEON, EPREUVE_SAUT, plafond, PLAFOND_PIGEON, PLANCHERS, ranger, RECENTES, IDS, tableau } from '../../shared/records';
 import { filmPigeon, noterAttente, preuvePigeon, rejouerPigeon, rejouerSaut, reprendreFilmPigeon } from '../../shared/trace/jeux';
 import { verifier } from '../../shared/trace/verif';
 import { jouer, sauter } from './jeux-robots';
+
+// les pas de règle rejoués, comptés : le coût d'un envoi se mesure en travail, pas à l'horloge
+const compte = await vi.hoisted(async () => ({ pas: 0 }));
+vi.mock('../../shared/pigeon', async vrai => {
+  const P = await vrai<typeof import('../../shared/pigeon')>();
+  return { ...P, flaner: (...a: Parameters<typeof P.flaner>) => { compte.pas++; P.flaner(...a); }, avancer: (...a: Parameters<typeof P.avancer>) => { compte.pas++; P.avancer(...a); } };
+});
+/** Le même film écrit autrement : paires sans « = » à la fin, ou une répétition coupée en deux. */
+const sansBourrage = (b: string): string => { expect(b.endsWith('=')).toBe(true); return b.replace(/=+$/, ''); };
+const coupe = (b: string, pas: number): string => {
+  const o = atob(b); let i = 0; while (o.charCodeAt(i + pas - 1) < 2) i += pas;
+  const paire = o.slice(i, i + pas - 1), n = o.charCodeAt(i + pas - 1);
+  return btoa(o.slice(0, i) + paire + String.fromCharCode(1) + paire + String.fromCharCode(n - 1) + o.slice(i + pas));
+};
 
 describe('la preuve du pigeon', () => {
   it('rejoue exactement la manche jouée, attente devant l’aide comprise', () => {
@@ -39,12 +53,21 @@ describe('la preuve du pigeon', () => {
   it('la même manche rend toujours le même score (sinon : nouveau numéro d’épreuve)', () => {
     expect([EPREUVE_PIGEON, jouer(1315, 60).p.score]).toEqual(['pigeon-1', 2000]);
   });
-  it('le plus grand score possible est sous le plafond, et le coût de relecture le pire reste petit', () => {
+  it('un envoi coûte au plus 40 000 pas de règle et tient dans le corps admis : au-delà, refusé sans un pas', () => {
     expect(PLAFOND_PIGEON).toBe(47_500);
-    const pire = `7.36000.${btoa(String.fromCharCode(90, 1, 30, 1).repeat(1800))}`, t0 = performance.now();
-    rejouerPigeon(pire); const ms = performance.now() - t0;
-    console.log(`relecture du pire envoi : ${ms.toFixed(1)} ms`);
-    expect(ms).toBeLessThan(500);
+    const film = (pas: number) => btoa(String.fromCharCode(90, 1, 30, 1).repeat(pas / 2));
+    compte.pas = 0; rejouerPigeon(`7.36000.${film(4000)}`);
+    expect(compte.pas).toBeGreaterThan(39_000); expect(compte.pas).toBeLessThanOrEqual(40_000); expect(film(4000).length).toBeLessThan(11_000);
+    compte.pas = 0;
+    for (const trop of [`7.36001.${film(2)}`, `7.0.${film(4002)}`]) expect(rejouerPigeon(trop)).toBeNull();
+    expect(compte.pas).toBe(0);
+  });
+  it('une seule écriture par manche : la même écrite autrement est refusée', () => {
+    let m = jouer(1315, 60);
+    for (let g = 1316; !m.preuve.endsWith('='); g++) m = jouer(g, 60);
+    const [graine, attente, b] = m.preuve.split('.');
+    expect(rejouerPigeon(m.preuve)).toBe(m.p.score);
+    for (const autre of [`0${graine}.${attente}.${b}`, `${graine}.0${attente}.${b}`, `${graine}.${attente}.${sansBourrage(b)}`, `${graine}.${attente}.${coupe(b, 2)}`]) expect(rejouerPigeon(autre), autre.slice(0, 20)).toBeNull();
   });
 });
 
@@ -67,6 +90,17 @@ describe('la preuve du saut de l’Arc', () => {
     expect(rejouerSaut(`${face}:0:0:${gestes}`)).toBeNull();
     expect(rejouerSaut(`1:${x}:${y}:${gestes}`)).toBeNull();
     for (const t of ['', '0:1:2', `7:${x}:${y}:${gestes}`, 5]) expect(rejouerSaut(t)).toBeNull();
+  });
+  it('une seule écriture par saut : le même écrit autrement est refusé', () => {
+    let s = sauter(30);
+    for (let a = 29; !s.preuve.endsWith('='); a--) s = sauter(a);
+    const [face, x, y, b] = s.preuve.split(':');
+    expect(rejouerSaut(s.preuve)).toBe(s.hauteur);
+    for (const autre of [`${face}:${x}0:${y}:${b}`, `${face}:${x}:${y}0:${b}`, `${face}:${x.replace('-', '-0')}:${y}:${b}`, `${face}:${x}:${y}:${sansBourrage(b)}`, `${face}:${x}:${y}:${coupe(b, 4)}`]) expect(rejouerSaut(autre), autre.slice(0, 40)).toBeNull();
+  });
+  it('un départ à moins d’un millionième de zéro, écrit en exposant, passe', () => {
+    const s = sauter(20, 5e-7);
+    expect(s.preuve.split(':')[2]).toBe('5e-7'); expect(rejouerSaut(s.preuve)).toBe(s.hauteur);
   });
   it('la même suite de gestes donne la même hauteur (sinon : nouveau numéro d’épreuve)', () => {
     expect([EPREUVE_SAUT, Math.round(sauter(10).hauteur * 100) / 100]).toEqual(['arc-1', 9.88]);
