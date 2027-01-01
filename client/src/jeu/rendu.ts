@@ -21,7 +21,7 @@ import { net } from '../net';
 import { conducteurCirculation, conducteurPartagee } from '../cars-conducteur';
 import { COIN_MAX_S, voieDe } from '@shared/traffic';
 import { fonduBout } from '../cars-bouts';
-import { ai, AI_N, aiColor, aiModel, allCarStates, balloonFx, balloons, camera, cars, carSrc, coins, concertView, crepes, crepeView, fleet, fleetColors, fleetModels, fx, goals, meBody, minds, parked, PED_N, peds, pedSt, people, renderer, scene, shown, SLOT_ME, SLOT_PED, tagMarker, vie, walker, world, wPrev, pedVus, specShown, ambShown, me, myProfile } from './monde';
+import { ai, AI_N, aiColor, aiModel, allCarStates, balloonFx, balloons, camera, cars, carSrc, concertView, crepes, crepeView, fleet, fleetColors, fleetModels, fx, goals, meBody, minds, parked, PED_N, peds, pedSt, people, renderer, scene, shown, SLOT_ME, SLOT_PED, tagMarker, vie, walker, world, wPrev, pedVus, specShown, ambShown, me, myProfile } from './monde';
 import { peindreGarees } from './garees';
 import { imageVieZone } from './vie-zones';
 import { ecarterDuMur, reculCourt } from './camera-mur';
@@ -348,7 +348,7 @@ export function render(alpha: number, dt: number): void {
     people.pose(SLOT_PED + i, poseReaction(i, poseRasseoir(i, poseLever(i, poseEmote(PEDK(i), SLOT_PED + i, poseGlisse(i, duoPose(i, poseBouscule(q, peds[i].bo))))))), nowMs / 1000);
   }
   if (mode === 'car') { if (enNoel()) poseScooter(vueS.x, vueS.y, vueS.h, cars[driving].roll); else people.hide(SLOT_ME); }
-  renderRemotes(dt); renderHearts(); renderBalloons(alpha); coins.update(nowMs / 1000);
+  renderRemotes(dt); renderHearts(); renderBalloons(alpha);
   // Couronne du chat au-dessus du joueur concerné
   tagMarker.visible = net.it !== -1;
   if (tagMarker.visible) { const r = net.it === net.id ? (mode === 'car' ? cars[driving].s : walker) : remotes.find(q => q.id === net.it);

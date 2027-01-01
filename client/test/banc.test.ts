@@ -1,6 +1,5 @@
 // T60 : le parcours du banc de mesure et ses statistiques.
 import { describe, expect, it, vi } from 'vitest';
-import { COINS } from '@shared/proto';
 import { makeWalker, stepWalker, DEFAULT_WALKER } from '@shared/walker';
 import { surfaceAt } from '@shared/world';
 import { DUREE, mediane, mesure, POSE, VUES } from '../src/jeu/banc-parcours';
@@ -99,7 +98,6 @@ describe('banc de mesure (T60)', () => {
       stepWalker(s, 0, 0, DEFAULT_WALKER, [], 1 / 60);
       expect([v.nom, t, +Math.hypot(s.x - p.x, s.y - p.y).toFixed(3)]).toEqual([v.nom, t, 0]);
       expect([v.nom, t, surfaceAt(p.x, p.y) === 'road']).toEqual([v.nom, t, false]);
-      for (const [x, y] of COINS) expect(Math.hypot(p.x - x, p.y - y)).toBeGreaterThan(3);
     }
   });
   it('calcule la médiane et le 1 % le plus lent', () => {

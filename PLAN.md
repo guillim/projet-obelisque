@@ -28,7 +28,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1357 | Visages : expressions plus fortes, douleur, tristesse, jamais figés à l'arrêt | review | builder-visual | Reste : avis iPhone. `tete.md` |
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
-| T1390–T1394, T1396–T1399 | Fast-foods ; Wagram, Quik, Kinq, McDo Champs-Élysées faits | doing | builder-interieur | 3 McDonard's, KFD, Five Gars |
+| T1390–T1394, T1396–T1399 | Fast-foods ; Wagram, Quik, Kinq, McDo Champs-Élysées et rue Saint-Lazare faits | doing | builder-interieur | 2 McDonard's, KFD, Five Gars |
 | T1297 | Bd de Courcelles, Ternes, av. de Wagram jusqu'à l'Étoile (T1298, T1299) | review | | `docs/lieux/{courcelles,ternes,wagram}.md` |
 | T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | In the game; `rue:` rows in `PLAN-archive.md`. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
 | T822 | `arts`: quai, pont des Arts | review | builder | v13, porte est ouverte (T824) ; `details-arts.md` |
@@ -47,7 +47,9 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1254 | Butte : la neige et les skis cachés | review | builder-visual | Skis derrière la gare, fondu 3 s, jour gris, piste, filets, passants écartés, été rendu tel quel. Aucun programme de plus ; au pire 30 appels, 56 521 triangles sur 60 000. Piste fermée à pied. Interface T1252, T1253 : `docs/domaines/jeu/neige-butte.md`. Reste : i/s et iPhone non mesurés. |
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Avec la neige : 5 corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), i/s, tenue avec le paquet de personnes, iPhone. |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
-| T1430 | Arc : mémoire du dessin, essai instable | review | | essai navigateur non fait |
+| T1440 | Premiers pas, guide Grand Prix | review | builder-gameplay | iPhone, traductions. |
+| T1431 | Arc : marge de l'essai de mémoire | review | | |
+| T1431 | Retirer les 14 pièces de la Concorde | review | builder-gameplay | Fait. Serveur à redéployer. Essais navigateur non faits. |
 
 ## Rues en cours
 
@@ -301,8 +303,8 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1708 | (T1291) Porte `opera`/`garnier` : les mêmes immeubles ont une autre façade dans chaque paquet (colonnes d'atlas) |
 | B1709 | (T1286) `calin`, `t5`, `ami.mjs` visent aussi des rangs de personnages : à vérifier. |
 | B1676 | (T1270) Le paquet de `haussmann` porte deux fois la texture `vitrine` : 0,33 Mio à reprendre à sa prochaine version, comme `opera` v20 (`partage.matieres`). |
-| B1686 | `t995` : restent le mobilier du lieu dans la salle (6) et une terrasse (B1713). Aussi : B1716, B1717. Plus tard, une PR dédiée aux boutiques écartées |
-| B1710 | (T1301) Façade rasée par le soleil (`lorgnoncie`) : l'essai et le jeu se contredisent sur l'éclairage. Avec B1686. |
+| B1686 | `t995` : restent le mobilier du lieu dans la salle (6) et une terrasse (B1713). Et B1716, B1717. PR dédiée plus tard |
+| B1710 | (T1301) Façade rasée par le soleil (`lorgnoncie`) : l'essai et le jeu se contredisent sur l'éclairage |
 | B1712 | Clarté : 6 boutiques refusées (0,023 à 0,039), cause non cherchée |
 | B1715 | (T1303, T1307) `elysees` : `traineau`, `montboisseau` sans fond ; `pabloruban` en double, comme Saint Laurier de `georgev`. |
 | B1716 | (T1231) Couleur du visage des passants lue dans l'atlas de leur corps au lieu d'une carte à part : environ 1,2 Mo de moins à charger (estimation). |
@@ -314,7 +316,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1736 | (T1340) `amsterdam` vu de `havre` : pied de mur clair, à rebâtir | todo |
 | B1737 | (T1340) Rue d'Amsterdam, `havre` pas chargé : sa vue lointaine a des façades trouées (déjà en ligne) | todo |
 | B1738 | (T1340) Saleté de `malesherbes` : bornes que le rebâti ôte, premiers rangs de 2,1 et 3,1 m ; prendre v18 ou plus | todo |
-| B1718 | (T1305, T1306) Pièce sans rapport avec l'enseigne : 4 tables du monde de `villiers`, `libellule`, `enigmes` (`maubeuge3`), `Compote` (`malesherbes`), 4 tables de `maubeuge2` (B1725), « Kaplan Retouches » (`monceau`, B1727). Avec B1686. |
+| B1718 | (T1305, T1306) Pièce sans rapport avec l'enseigne : 4 tables du monde de `villiers`, `libellule`, `enigmes` (`maubeuge3`), `Compote` (`malesherbes`), 4 tables de `maubeuge2` (B1725), « Kaplan Retouches » (`monceau`, B1727) |
 | B1726 | (T1308) Trait clair d'un pixel en haut de certaines glaces, de biais (linteau de `chassis` ?). |
 | B1728 | (T1309) `monceau` : flancs des baies du rez-de-chaussée crème vif sur façade à l'ombre. |
 | B1742 | `rondpoint`, `elysees` : photos à rebâtir (T1351) |
@@ -327,11 +329,10 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1770 | (T1314) Fil clair sous le haut du châssis, vu de biais. |
 | B1771 | (T1314) Pharmacies étroites refusées ; `garnitures.salle`. |
 | B1774 | (T1330) `royale` : 20 commerces sous les arcades, non relevés par l'outil |
-| B1775 | (T1330) Montants de porte clairs de loin, noirs de près |
-| B1776 | (T1331) Refus de clarté : arrêter les garnitures à la 2e mesure égale |
+| B1775 | (T1330) Montants clairs de loin, noirs de près |
+| B1776 | (T1331) Refus de clarté : arrêter à la 2e mesure égale |
 | B1777 | (T1331) Photo de loin trop sombre au soleil (-33 %, `peletier`) |
 | B1782 | `banc-metier.mjs` cassé (`K_ME`) |
-| B1781 | McDonard's St-Lazare : à la main |
 | B1789 | `georgev` vu d'`elysees` : à recouper |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |
 | B1763 | (T1372b) Boulevard vu de `tronchet` : y peindre les mêmes décors |

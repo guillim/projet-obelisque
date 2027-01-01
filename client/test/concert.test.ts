@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { loopPhase, makeCrowd, rejoin, SPEC_N, SPEC_R, specX, specY, STAGE, STAGE_BOXES, STAGE_FRONT, stepCrowd, type Crowd } from '@shared/concert';
 import { TRUCK } from '@shared/crepes';
-import { CAR_SPAWNS, COINS, spawnPoint } from '@shared/proto';
+import { CAR_SPAWNS, spawnPoint } from '@shared/proto';
 import { staticGap, BALLOON_SPOTS, LANES, laneDist, makeProps, START_LINE, STATICS, surfaceAt } from '@shared/world';
 import { collideStatics, makeWalker } from '@shared/walker';
 
@@ -21,7 +21,6 @@ describe('concert', () => {
     const x0 = STAGE.x - STAGE.hw - 1.2, x1 = STAGE.x + STAGE.hw + 1.2, y0 = STAGE.y - STAGE.hh, y1 = STAGE_FRONT + 9;
     for (let x = x0; x <= x1; x += 0.5) for (let y = y0; y <= y1; y += 0.5) expect(surfaceAt(x, y)).not.toBe('road');
     const d = (x: number, y: number) => Math.max(0, x0 - x, x - x1, y0 - y, y - y1);
-    for (const [x, y] of COINS) expect(d(x, y)).toBeGreaterThan(4);
     for (const [x, y] of CAR_SPAWNS) expect(d(x, y)).toBeGreaterThan(8);
     for (const [x, y] of BALLOON_SPOTS) expect(d(x, y)).toBeGreaterThan(8);
     for (let id = 0; id < 18; id++) { const [x, y] = spawnPoint(id); expect(d(x, y)).toBeGreaterThan(8); }

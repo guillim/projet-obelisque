@@ -45,7 +45,7 @@ let horloge = 1e6;
 function descend(cars: CarState[], peds: Ped[], x: number, y: number) {
   const me = makeBody(makeWalker(x, y, 0)); me.fly.ph = FLY_DOWN; me.fly.alt = 2.5;
   Object.assign(M, {
-    cfg: carCfg, ai: [], AI_N: 0, allCarStates: cars, avoid: [], crepes: { passe: -1 }, balloons: makeBalloons(), cars: cars.map(voiture), coinGot: [], coins: { show: rien },
+    cfg: carCfg, ai: [], AI_N: 0, allCarStates: cars, avoid: [], crepes: { passe: -1 }, balloons: makeBalloons(), cars: cars.map(voiture),
     crowd: { n: 0, box: [1e6, 1e6, 1e6, 1e6] }, DT: 1 / 60, folk: [], honkAt: [], lap: makeLap(), meBody: me, minds: peds.map(() => ({ fr: 0 })),
     obstacles: [], PED_N: peds.length, pedCars: [], pedFlyIn: new Map(), pedGo: peds.map(() => null), peds, pedSt: peds.map(p => p.st),
     shown: () => true, specPos: [], TOUCH_MS: 500, walker: me.st, world: { props: [] }, wPrev: { x: 0, y: 0, h: 0 }, pedVus: 0,

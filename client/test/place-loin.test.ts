@@ -1,5 +1,5 @@
 // T193 : la place vue d'une zone s'efface par la distance (docs/lieux/moteur.md, « The square seen from a zone »).
-// Règle pure (zones/recul.ts), mobilier en instances et objets entiers (jeu/place-loin.ts), branchements lus dans le code.
+// Règle pure (zones/recul.ts), mobilier en instances (jeu/place-loin.ts), branchements lus dans le code.
 import { afterEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 // @ts-expect-error module Node, absent des types du client
@@ -67,23 +67,20 @@ describe('mobilier de la place', () => {
     const bornes = pose(new THREE.BoxGeometry(0.2, 1, 0.2).translate(0, 0.5, 0), 10, 0.15, 'bornes'), reverberes = pose(new THREE.BoxGeometry(0.3, 9, 0.3), 2, 0, 'reverberes');
     const mobiles = pose(new THREE.BoxGeometry(0.2, 1, 0.2), 4, 0, 'mobiles'); mobiles.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const balustres = pose(new THREE.BoxGeometry(0.2, 1, 0.2), 4, 7, 'balustres');
-    const pieces = new THREE.InstancedMesh(new THREE.BoxGeometry(0.8, 0.8, 0.1), new THREE.MeshBasicMaterial(), 3); pieces.frustumCulled = false; pieces.name = 'pieces';
-    for (let i = 0; i < 3; i++) pieces.setMatrixAt(i, m4.makeTranslation(i * 40 - 40, 1.25, 90 - 90 * i)); sc.add(pieces);
-    const eclats = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial()); eclats.name = 'pieces-eclats'; sc.add(eclats);
     inscrirePlaceLoin(sc);
-    return { bornes, reverberes, mobiles, balustres, pieces, eclats };
+    return { bornes, reverberes, mobiles, balustres };
   }
   const copie = (im: THREE.InstancedMesh) => ({ m: Float32Array.from(im.instanceMatrix.array), c: Float32Array.from(im.instanceColor!.array), n: im.count });
 
-  it('n\'inscrit que le petit mobilier fixe au sol, et les pièces', () => {
+  it('n\'inscrit que le petit mobilier fixe au sol', () => {
     scene();
-    expect(inscrits().map(e => e.nom)).toEqual(['bornes', 'pieces', 'pieces-eclats']);
-    expect(inscrits()[0].portee).toBe(porteeDe(1)); expect(inscrits()[1].portee).toBe(PORTEE_MIN);
+    expect(inscrits().map(e => e.nom)).toEqual(['bornes']);
+    expect(inscrits()[0].portee).toBe(porteeDe(1));
   });
-  it('sur la place : tableaux, nombre d\'instances et pièces intacts, où que soit la caméra', () => {
+  it('sur la place : tableaux, nombre d\'instances intacts, où que soit la caméra', () => {
     const s = scene(), avant = copie(s.bornes);
     for (const z of [-170, 0, 170, -400]) image(0, z);
-    expect(copie(s.bornes)).toEqual(avant); expect(s.pieces.visible).toBe(true); expect(s.pieces.position.y).toBe(0);
+    expect(copie(s.bornes)).toEqual(avant);
   });
   it('vu d\'une zone : les bornes hors de portée sortent du tableau, les autres gardent matrice et couleur ; au retour tout est remis au bit près', () => {
     const s = scene(), avant = copie(s.bornes), autres = [s.reverberes, s.mobiles, s.balustres].map(copie);
@@ -118,13 +115,6 @@ describe('mobilier de la place', () => {
     VUE.recul = 0; image(0, -140);
     const fin = copie(s.bornes); expect(Array.from(fin.m.subarray(32, 48))).toEqual(Array.from(Float32Array.from(tombee.elements)));
     fin.m.set(avant.m.subarray(32, 48), 32); expect(fin).toEqual(avant);
-  });
-  it('les pièces s\'enfoncent puis ne sont plus dessinées, selon la distance à leur emprise, et reviennent', () => {
-    const s = scene(); VUE.recul = 40;
-    image(0, -150); expect(s.pieces.visible).toBe(true); expect(s.pieces.position.y).toBe(0);
-    image(0, -166); expect(s.pieces.visible).toBe(true); expect(s.pieces.position.y).toBeLessThan(-0.5); expect(s.eclats.position.y).toBe(s.pieces.position.y);
-    image(0, -171); expect(s.pieces.visible).toBe(false); expect(s.eclats.visible).toBe(false);
-    VUE.recul = 0; image(0, -171); expect(s.pieces.visible).toBe(true); expect(s.pieces.position.y).toBe(0); expect(s.eclats.visible).toBe(true);
   });
 });
 

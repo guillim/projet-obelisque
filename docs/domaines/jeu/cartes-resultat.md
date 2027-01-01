@@ -15,7 +15,7 @@ The common model of the card shown at the end of a mini-game: my score against t
 - **A running figure (a countdown) goes through `carte.detail(i, valeur)`:** that text alone changes, the list keeps its scroll and the entrance goes on.
 - **`maj` rewrites the open card** (record arriving late, rival finishing): the list keeps its scroll, the buttons stay awake, the entrance is not replayed unless the record turns out beaten.
 - **Buttons** act on `pointerdown`, sleep 600 ms (`ATTENTE_MS`), at least 44 px high; one `principal` (replay), the others outlined. The `click` the page sends when the finger lifts is swallowed (`avaler()`): it would hit the menu the button has just opened.
-- **Short form (`compacte`):** top of the screen, lets every touch through, no button, no ranking. The game closes it. `toucher` makes the rectangle of the card alone touchable (the Arc: a touch closes it); everywhere else the touch goes to the game. The card of the lap and the stars also closes when the plan opens, on a teleport and on leaving the car, like the Arc's; the lap's hides the lap line (`#lap`, same records, half covered in landscape) while it shows.
+- **Short form (`compacte`):** top of the screen, lets every touch through, no button, no ranking. The game closes it. `toucher` makes the rectangle of the card alone touchable (the Arc: a touch closes it); everywhere else the touch goes to the game. The lap card also closes when the plan opens, on a teleport and on leaving the car, like the Arc's; it hides the lap line (`#lap`, same records, half covered in landscape) while it shows.
 - **Who shows what:**
 
 | Game | Call | Form | Compared with |
@@ -25,7 +25,7 @@ The common model of the card shown at the end of a mini-game: my score against t
 | Stadium (ski, biathlon, speed skating) | `montrerArrivee()`, `jeu/stade.ts` | full, ranking | board |
 | Bumps run of the Butte | `montrerNote()`, `jeu/descente-vue.ts` | full, note /100 as the seal | board, time |
 | Jump from the Arc | `ecrireNote()`, `jeu/arc-vue.ts` | short, closed by a touch | board (`noterJeu`), **lowest wins** |
-| Lap of the square, 14 stars | `suivreCarte()`, `jeu/hud.ts` | short, 6 s | board |
+| Lap of the square | `suivreCarte()`, `jeu/hud.ts` | short, 6 s | board |
 | Greyhound races, only with a bet on the race | `ecrireBilan()`, `jeu/levriers-vue.ts` | full, finish and my bets as the list, one button (QUITTER) | `perso`: best gain of one race |
 
 - **Only boards the server keeps give an absolute record.** Pigeon and Arc (T1370, `noterJeu` in `jeu/records.ts`) keep `'perso'` until the server of this visit announces `pigeon-1` / `arc-1` (older server, no answer); on an empty board a score outside the bounds is not « premier ».
@@ -50,5 +50,5 @@ The common model of the card shown at the end of a mini-game: my score against t
 ## Checks
 
 - `carte-resultat.test.ts`: gap in both directions, rounding, each state, ten languages, hostile pseudo kept as text, sleeping buttons, swallowed click, `maj`, short form, style without endless animation or external resource.
-- `fin-etoiles.test.ts` (stars: one card, the record of before, gone after 6 s, the pseudo only then; plan, teleport, car left, lap line hidden); `records-avant.test.ts` (second visit offline); `stade-pseudo.test.ts` (each way out of the stadium); the card of each other game in `arc-vue.test.ts`, `descente-vue.test.ts`, `gp-record.test.ts`, `pigeon-jeu.test.ts`, `levriers-carte.test.ts`. The stadium card is only checked in a browser (`test/stade.mjs`).
+- `fin-tour.test.ts` (lap card: gone after 6 s, the pseudo only then; plan, teleport, car left, lap line hidden); `records-avant.test.ts` (second visit offline); `stade-pseudo.test.ts` (each way out of the stadium); the card of each other game in `arc-vue.test.ts`, `descente-vue.test.ts`, `gp-record.test.ts`, `pigeon-jeu.test.ts`, `levriers-carte.test.ts`. The stadium card is only checked in a browser (`test/stade.mjs`).
 - Page weight (T1360): 5,342.45 to 5,360.34 kB (gzip 2,671.91 to 2,678.13), against the same `main` without the cards.

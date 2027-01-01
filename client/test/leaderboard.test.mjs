@@ -386,11 +386,11 @@ describe("meilleur tour du Grand Prix (T765)", () => {
 
 // T1370 : les tableaux du pigeon et de l'Arc. Après les autres : ils vident la base jetable avant d'y écrire ; les tables sont celles que le serveur crée.
 /** [épreuve, pseudo, valeur, annulée] : plusieurs essais par pseudo, des ex æquo, des lignes annulées. */
-const ESSAIS = ['etoiles', EPREUVE_PIGEON, EPREUVE_SAUT].flatMap(e => [[e, 'un', 30], [e, 'deux', 200], [e, 'un', 45], [e, 'un', 12], [e, 'trois', 45], [e, 'quatre', 45], [e, 'deux', 900, true], [e, 'cinq', 5, true], [e, 'cinq', 31]]);
+const ESSAIS = ['sprint', EPREUVE_PIGEON, EPREUVE_SAUT].flatMap(e => [[e, 'un', 30], [e, 'deux', 200], [e, 'un', 45], [e, 'un', 12], [e, 'trois', 45], [e, 'quatre', 45], [e, 'deux', 900, true], [e, 'cinq', 5, true], [e, 'cinq', 31]]);
 const rangees = () => ESSAIS.map(([epreuve, cle, secondes, annule = false], i) => ({ epreuve, pseudo: cle, cle, secondes, trace: 't' + i, version: '', empreinte: empreinte('t' + i), annule }));
 const vu = async base => {
   const meilleurs = [];
-  for (const e of ['etoiles', EPREUVE_PIGEON, EPREUVE_SAUT, 'tour']) for (const c of ['un', 'deux', 'cinq', 'personne']) meilleurs.push([e, c, await base.meilleur(e, c)]);
+  for (const e of ['sprint', EPREUVE_PIGEON, EPREUVE_SAUT, 'tour']) for (const c of ['un', 'deux', 'cinq', 'personne']) meilleurs.push([e, c, await base.meilleur(e, c)]);
   return { temps: (await base.charger()).temps.map(t => [t.epreuve, t.pseudo, t.secondes]), meilleurs };
 };
 
@@ -411,12 +411,12 @@ describe.skipIf(!process.env.LEADERBOARD_PG)("tableaux du pigeon et de l’Arc s
     const base = neuve(), memoire = baseMemoire(lignes), ici = await vu(base);
     expect(ici).toEqual(await vu(memoire));
     const de = (e, c) => ici.meilleurs.find(m => m[0] === e && m[1] === c)[2];
-    expect([de('etoiles', 'un'), de(EPREUVE_PIGEON, 'un'), de(EPREUVE_SAUT, 'un'), de(EPREUVE_PIGEON, 'deux'), de(EPREUVE_SAUT, 'cinq'), de('tour', 'un'), de('etoiles', 'personne')]).toEqual([12, 45, 12, 200, 31, null, null]);
+    expect([de('sprint', 'un'), de(EPREUVE_PIGEON, 'un'), de(EPREUVE_SAUT, 'un'), de(EPREUVE_PIGEON, 'deux'), de(EPREUVE_SAUT, 'cinq'), de('tour', 'un'), de('sprint', 'personne')]).toEqual([12, 45, 12, 200, 31, null, null]);
     await base.elaguer(); await memoire.elaguer();
     const traces = (await sql.query('select trace from leaderboard order by id')).rows.map(r => r.trace);
     expect(traces).toEqual(lignes.map(l => l.trace));
     const gardes = e => lignes.filter(l => l.epreuve === e && l.trace).map(l => [l.cle, l.secondes]);
-    expect(gardes('etoiles')).toEqual([['un', 12], ['trois', 45], ['cinq', 31]]);
+    expect(gardes('sprint')).toEqual([['un', 12], ['trois', 45], ['cinq', 31]]);
     expect(gardes(EPREUVE_SAUT)).toEqual([['un', 12], ['trois', 45], ['cinq', 31]]);
     expect(gardes(EPREUVE_PIGEON)).toEqual([['deux', 200], ['un', 45], ['trois', 45]]);
   }, 30_000);
