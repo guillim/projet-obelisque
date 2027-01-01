@@ -43,6 +43,16 @@ describe('la course écrite', () => {
     const o = L.etatNeuf(), a = { x: 0, y: 0, h: 0 }, c = COURSES[3];
     for (let d = 0; d < 10; d++) { let x = 0, y = 0; for (let k = 0; k <= 100 * 60; k++) { const cy = Math.min(99.999, k / 60); L.etatChien(c, d, cy, o); L.surPiste(o.s, o.lat, a); const v = Math.sqrt((a.x - x) ** 2 + (a.y - y) ** 2) * 60; if (k && v > 26) throw new Error(`chien ${d}, ${cy.toFixed(2)} s : ${v}`); x = a.x; y = a.y; } expect(o.allure).toBe('cache'); L.etatChien(c, d, 0, o); expect(o.allure).toBe('cache'); L.etatChien(c, d, L.HORAIRE.depart - 6, o); expect(o.allure).toBe('boite'); }
   });
+  it('personne ne disparaît sous les yeux : on s’efface et on paraît entre les deux rideaux du chenil, à terre quand la course passe', () => {
+    const o = L.etatNeuf(), places = new Float64Array(10), demi = 0.9;   // du museau à la queue, de part et d'autre
+    expect(L.CHENIL.rideau).toBeGreaterThan(demi); expect(L.CHENIL.rideau).toBeLessThan(L.CHENIL.l / 2);
+    for (const c of COURSES.slice(0, 40)) for (let cy = 0; cy < 100; cy += 0.1) {
+      for (let d = 0; d < 10; d++) { L.etatChien(c, d, cy, o); const u = ((o.s - L.CHENIL.s) % L.TOUR + L.TOUR) % L.TOUR; places[d] = o.allure === 'cache' ? NaN : o.s; if (o.allure === 'cache') { expect(Math.min(u, L.TOUR - u)).toBeLessThan(0.01); expect(L.rideaux(cy)).toBe(1); } }
+      if (cy > 50 && cy < L.RESULTAT) expect(L.rideaux(cy)).toBeLessThan(cy < 53 ? 1 : 0.01);
+      // au retour, à la file : plus d'une longueur entre deux chiens
+      if (cy > L.HORAIRE.retour + 1) for (let a = 0; a < 10; a++) for (let b = a + 1; b < 10; b++) if (Math.abs(places[a] - places[b]) < 1.6) throw new Error(`course ${c.n}, ${cy.toFixed(1)} s, chiens ${a} et ${b}`);
+    }
+  });
   it('le ralenti de l’arrivée ne casse pas l’horloge', () => { for (let t = -5; t < 40; t += 0.37) expect(L.tempsCourse(L.instantCycle(t))).toBeCloseTo(t, 9); expect(L.RESULTAT).toBeLessThan(L.HORAIRE.retour); });
 });
 

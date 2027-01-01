@@ -36,10 +36,13 @@ for (const [width, height] of [[844, 390], [844, 310], [667, 320], [568, 270]]) 
   }).map(b => b.textContent)); ok(`en ${width} × ${height}, tout se touche et se lit`, !rates.length, rates);
 }
 await p.setViewportSize({ width: 844, height: 390 });
-await toucher('#lev .lv-g button', 2); for (const i of v.arrivee.slice(0, 3)) await toucher('#lev .lv-c button', i); await toucher('#lev .lv-m button', 1); await pas(20); await photo('02-tierce'); await toucher('#lev .lv-m .lv-v'); v = await guichet(); ok('le tiercé aussi', v.paris === 2 && v.solde === 140, v);
+await toucher('#lev .lv-g button', 2); for (const i of v.arrivee.slice(0, 3)) await toucher('#lev .lv-c button', i); await toucher('#lev .lv-m button', 1); await pas(20); await photo('02-tierce');
+const cotes = await p.evaluate(() => [...document.querySelectorAll('#lev .lv-c button')].map(b => `${b.querySelector('strong').textContent} ${b.querySelector('small').textContent}`)); ok('au tiercé, chaque chien montre sa cote et sa chance de finir dans les trois', cotes.every(c => /^[\d,]+ .*\d+ %$/.test(c)), cotes); await toucher('#lev .lv-m .lv-v'); v = await guichet(); ok('le tiercé aussi', v.paris === 2 && v.solde === 140, v);
 for (const cy of demande ?? [47, 50.6, 53, 55.5, 59, 63, 66, 69, 72, 75, 77.2, 78.2, 80.5]) { await aller(N, cy - 0.25); voir(await pas(15)); v = await guichet(); console.log('   ', cy, v.plan, v.ecran); await photo(`c${cy.toFixed(1).padStart(5, '0')}`); }
 await aller(N, 84); voir(await pas(20)); v = await guichet(); ok('le résultat paie les deux paris', v.ecran === 'fini' && v.regles === 2 && v.paris === 0 && v.solde > 140, v); await photo('90-resultat');
-await aller(N + 1, 2); await pas(2); v = await guichet(); ok('la course suivante rouvre les paris', v.ecran === 'paris', v);
+// la caméra n'entre pas dans la tente avec les chiens : elle les y regarde rentrer, de dehors
+const loin = await p.evaluate(n => { const g = window.__game; let min = 1e9; const plans = new Set(); for (let cy = 91.5; cy < 99.8; cy += 0.12) { window.aller(n, cy); window.pas(1); const l = g.levriers(); if (cy < 92.2) continue; plans.add(l.guichet.plan); for (const q of l.piste.poses) if (q.visible) min = Math.min(min, Math.hypot(q.x - g.camera.position.x, q.z - g.camera.position.z)); } return { min, plans: [...plans], cy: g.levriers().piste.cy }; }, N);
+ok('la meute rentre sous les yeux, sans frôler la caméra', loin.min > 2.5 && loin.plans.join() === 'rentree', loin); await aller(N + 1, 2); await pas(2); v = await guichet(); ok('la course suivante rouvre les paris', v.ecran === 'paris', v);
 await toucher('#lev .lv-f'); await pas(2); v = await guichet(); ok('QUITTER me rend la main', !v.dedans && await p.evaluate(() => !document.body.classList.contains('levriers')), v); await aller(N, 60); await pas(3); await photo('91-dehors');
 ok('budgets d’une vue : 150 appels de dessin, 350 000 triangles', max.dc <= 150 && max.tri <= 350000, max);
 ok('aucune erreur de page', errs.length === 0, errs.slice(0, 3)); await b.close(); srv.close(); process.exit(bad ? 1 : 0);

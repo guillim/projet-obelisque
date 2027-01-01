@@ -10,8 +10,8 @@ const CAP = -68.6 * Math.PI / 180, CA = cos(CAP), SA = sin(CAP), OX = -379, OY =
 export const ANNEAU = { x: -38.05, y: 385, a: 40, r: 12.5, l: 7 } as const;
 const VIRAGE = Math.PI * ANNEAU.r;
 export const TOUR = 4 * ANNEAU.a + 2 * VIRAGE;
-/** Longueur courue ; l'arrivée est à s = 0 de l'anneau, sur la ligne droite de l'allée centrale ; `CHENIL` : la tente d'où sortent les chiens. */
-export const DISTANCE = 382, ARRIVEE_Y = ANNEAU.y + 18, CHENIL = { s: 50, l: 6 } as const;
+/** Longueur courue ; l'arrivée est à s = 0 de l'anneau, sur la ligne droite de l'allée centrale ; `CHENIL` : la tente d'où sortent les chiens, fermée par un rideau à `rideau` m de part et d'autre de son milieu. */
+export const DISTANCE = 382, ARRIVEE_Y = ANNEAU.y + 18, CHENIL = { s: 50, l: 6, rideau: 1.35 } as const;
 export const N_CHIENS = 10;
 export interface Lieu { x: number; y: number; h: number }
 /** Repère de l'esplanade → jeu. */
@@ -300,9 +300,11 @@ const lire = (t: Float32Array, c: number, x: number): number => { const i = Math
 /** La pente de la même courbe, par seconde. */
 const vite = (t: Float32Array, c: number, x: number): number => { const i = Math.floor(x), k = x - i, o = c * PAS, a = P0(t, o, i - 1), b = P0(t, o, i), d = P0(t, o, i + 1), e = P0(t, o, i + 2), k2 = k * k; return (a * (-1 + 2 * k - k2) + b * (-4 * k + 3 * k2) + d * (1 + 2 * k - 3 * k2) + e * k2) * HZ / 2; };
 // du chenil aux boîtes, dans le sens de la course
-const DEFILE = (() => { let d = (BOITES - CHENIL.s) % TOUR; while (d < 0) d += TOUR; return d; })();
+export const DEFILE = (() => { let d = (BOITES - CHENIL.s) % TOUR; while (d < 0) d += TOUR; return d; })();
 /** Les boîtes gênent la piste au deuxième passage : 0 en travers de la piste, 1 rangées à l'intérieur de l'anneau. */
 export const rangees = (cy: number): number => { const t = cy - HORAIRE.depart; return t < 0 ? 1 - doux((cy - 1) / 5) : doux((t - 2.2) / 4.5); };
+/** Les rideaux du chenil, 1 levés : le temps que les chiens rentrent puis sortent ; à terre pendant la course, qui passe dessous. */
+export const rideaux = (cy: number): number => cy < HORAIRE.depart ? 1 - doux((cy - HORAIRE.defile) / 2) : doux((cy - HORAIRE.retour + 5) / 2);
 /** Où est le chien `c` à `cy` s du cycle : défilé, boîte, course, retour au chenil. Rien n'est alloué. */
 export function etatChien(k: Course, c: number, cy: number, o: Etat): Etat {
   o.tourne = 0; o.u = 0; o.cote = 0;
@@ -321,10 +323,10 @@ export function etatChien(k: Course, c: number, cy: number, o: Etat): Etat {
     if (y.quoi === 'chute') o.allure = 'chute'; else if (y.quoi === 'pipi') { if (u > 0.6 && u < 2.9) o.allure = 'pipi'; } else if (y.quoi === 'assis') { if (u > 0.7 && u < 2.7) o.allure = 'assis'; }
     else if (y.quoi === 'demiTour') { o.tourne = Math.PI * (doux((u - 0.4) / 0.6) - doux((u - 2.8) / 0.6)); o.v = Math.abs(o.v); if (o.v < 0.25) o.allure = 'pas'; }
   }
-  // la fête finie, tout le monde rentre au chenil en trottinant
+  // la fête finie, tout le monde rentre au chenil à la file, du premier au dernier, et s'arrête derrière le rideau
   if (cy > HORAIRE.retour) {
-    const d = cy - HORAIRE.retour, but = CHENIL.s, reste = but - o.s, q = Math.max(0, d - c * 0.1), p = 10.5 * (q - 0.8 * (1 - exp(-q / 0.8)));
-    if (p > 0) { if (p >= reste) { o.s = but; o.lat = 3.2; o.v = 0; o.allure = 'cache'; } else { o.s += p; o.v = 10.5 * (1 - exp(-q / 0.8)); o.allure = 'galop'; o.lat += (3.2 - o.lat) * Math.min(1, p / 12); } }
+    const d = cy - HORAIRE.retour, but = CHENIL.s, reste = but - o.s, q = Math.max(0, d - k.arrivee.indexOf(c) * 0.12), p = 8 * (q - 0.8 * (1 - exp(-q / 0.8)));
+    if (p > 0) { if (p >= reste) { o.s = but; o.lat = 3.2; o.v = 0; o.allure = 'cache'; } else { o.s += p; o.v = 8 * (1 - exp(-q / 0.8)); o.allure = 'galop'; o.lat += (3.2 - o.lat) * Math.min(1, p / 12); } }
   }
   return o;
 }

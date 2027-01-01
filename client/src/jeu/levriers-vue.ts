@@ -2,7 +2,7 @@
 // télévision (ou derrière son chien), le classement du moment, les commentaires et le résultat. Les chiens et le décor sont dans
 // levriers.ts, l'argent (des croquettes) dans levriers-bourse.ts, la règle dans shared/levriers.ts.
 import * as THREE from 'three';
-import { auGuichet, BOITES, ECURIE, GUICHET, HORAIRE, instantCycle, MISES, N_CHIENS, rapportsTierce, RESULTAT, SECOURS, surPiste, T_LIGNE, TOUR, versJeu, type Evt, type Genre } from '@shared/levriers';
+import { auGuichet, BOITES, chancesPlace, CHENIL, DEFILE, ECURIE, GUICHET, HORAIRE, instantCycle, MISES, N_CHIENS, rapportsTierce, RESULTAT, SECOURS, surPiste, T_LIGNE, TOUR, versJeu, type Evt, type Forme, type Genre } from '@shared/levriers';
 import { ding } from '../audio';
 import { viserSujet } from '../decor/efface';
 import { CASAQUES } from '../decor/levrier';
@@ -76,13 +76,17 @@ function valider(): void {
   const r = miser(bourse, { n: piste.n, genre, chiens: choix.slice(), mise }); if (r) { dire(t(r === 'plein' ? 'levPlein' : 'levPauvre')); return; }
   garder(); ding(); choix = []; mise = MISES[0]; maj(); dire(t('levPris'));
 }
+const FORMES: Record<Forme, Cle> = { feu: 'levFeu', forme: 'levForme', moyen: 'levMoyen', mou: 'levMou', siesteux: 'levSieste' };
+/** La chance de chaque partant de finir dans les trois premiers. */
+let dans3: number[] = [];
 /** Récrit l'écran des paris. */
 function maj(): void {
   if (!dedans || !piste.course) return; const l = piste.course.partants, joues = parisDe(bourse, piste.n);
   solde.textContent = t('levCroquettes', { n: bourse.solde }); bGenres.forEach((b, i) => { b.classList.toggle('on', GENRES[i][0] === genre); });
-  if (dessine !== piste.n) { dessine = piste.n; const F: Record<string, Cle> = { feu: 'levFeu', forme: 'levForme', moyen: 'levMoyen', mou: 'levMou', siesteux: 'levSieste' }; bChiens.forEach((b, i) => { b.innerHTML = `${pastille(i)}<span>${nomDe(i)}<small>${t(F[l[i].forme])}</small></span><strong></strong>`; }); }
+  if (dessine !== piste.n) { dessine = piste.n; dans3 = chancesPlace(l.map(p => p.p)); bChiens.forEach((b, i) => { b.innerHTML = `${pastille(i)}<span>${nomDe(i)}<small></small></span><strong></strong>`; }); }
   bChiens.forEach((b, i) => {
-    const k = choix.indexOf(i); b.classList.toggle('on', k >= 0); b.querySelector('strong')!.textContent = genre === 'tierce' ? '' : cote(genre === 'place' ? l[i].place : l[i].gagnant);
+    const k = choix.indexOf(i); b.classList.toggle('on', k >= 0); b.querySelector('strong')!.textContent = cote(genre === 'place' ? l[i].place : l[i].gagnant);
+    b.querySelector('small')!.textContent = genre === 'tierce' ? t('levChance3', { n: Math.round(dans3[i] * 100) }) : t(FORMES[l[i].forme]);
     const n = b.querySelector('.lv-n')!, e = n.querySelector('em'); if (genre === 'tierce' && k >= 0) { const m = e ?? document.createElement('em'); m.textContent = String(k + 1); if (!e) n.append(m); } else e?.remove();
   });
   bMises.forEach((b, i) => { b.classList.toggle('on', mise === MISES[i]); }); bTout.classList.toggle('on', !(MISES as readonly number[]).includes(mise));
@@ -127,7 +131,7 @@ function commenter(): void {
 }
 
 // ------------------------------------------------------------------ réalisation
-type Plan = '' | 'vue' | 'defile' | 'boites' | 'cote' | 'haut' | 'devant' | 'incident' | 'ligne' | 'vainqueur' | 'chien';
+type Plan = '' | 'sortie' | 'rentree' | 'defile' | 'boites' | 'cote' | 'haut' | 'devant' | 'incident' | 'ligne' | 'vainqueur' | 'chien';
 let plan: Plan = '', depuis = 0;
 const A = { x: 0, y: 0, h: 0 }, oeil = new THREE.Vector3(), vise = new THREE.Vector3(), oeilV = new THREE.Vector3(), viseV = new THREE.Vector3(), droite = new THREE.Vector3();
 const lieu = (s: number, lat: number, h: number, o: THREE.Vector3): THREE.Vector3 => { surPiste(s, lat, A); return o.set(A.x, SOL + h, -A.y); };
@@ -138,8 +142,9 @@ const LIGNE = instantCycle(T_LIGNE);
 function choisirPlan(): Plan {
   const cy = piste.cy, tt = piste.t, k = piste.course!;
   if (cy >= HORAIRE.depart - 8 && cy < HORAIRE.depart) return 'boites';
-  if (cy < HORAIRE.depart) { const c = choix.length ? choix[choix.length - 1] : Math.floor(cy / 5) % N_CHIENS, a = piste.etats[c].allure; return a === 'cache' ? 'vue' : 'defile'; }
-  if (cy > LIGNE + 2.6) return 'vainqueur'; if (tt > T_LIGNE - 1.5) return 'ligne';
+  if (cy < HORAIRE.depart) { const c = choix.length ? choix[choix.length - 1] : Math.floor(cy / 5) % N_CHIENS, e = piste.etats[c]; return e.allure === 'boite' ? 'boites' : e.allure === 'pas' && e.s - BOITES + DEFILE > 5.5 ? 'defile' : 'sortie'; }
+  // la caméra ne suit personne dans la tente : elle regarde la meute y rentrer
+  if (cy > HORAIRE.retour) return 'rentree'; if (cy > LIGNE + 2.6) return 'vainqueur'; if (tt > T_LIGNE - 1.5) return 'ligne';
   if (embarque) return 'chien'; if (tt < 1.7) return 'boites';
   for (const x of k.incidents) if (x.quoi !== 'trebuche' && tt > x.t0 - 0.15 && tt < x.t0 + 2.6 && tt < T_LIGNE - 5) return 'incident';
   const u = piste.n % 2; return tt < 7 ? 'cote' : tt < 11 ? (u ? 'haut' : 'devant') : tt < 16 ? 'cote' : tt < 20.5 ? (u ? 'devant' : 'haut') : 'cote';
@@ -153,28 +158,31 @@ function filmer(dt: number): void {
   // la caméra roule avec la tête de course et ne rattrape que les écarts : sans cela elle traînait, d'autant plus que l'appareil est lent
   groupe = coupe || Math.abs(groupe - moyen) > 25 ? moyen : groupe + va + (moyen - groupe - va) * (1 - Math.exp(-5 * dt));
   const u = piste.cy - depuis; let f = 46, vite = 9, decal = 0;
-  if (plan === 'vue') { const a = piste.cy * 0.02; lieu(-6, 16 + 3 * Math.sin(a), 9.5, oeil); lieu(48, 2, 0, vise); f = 58; decal = 0.3; vite = 2; }
-  else if (plan === 'defile') { const c = choix.length ? choix[choix.length - 1] : Math.floor(piste.cy / 5) % N_CHIENS, e = E[c]; lieu(e.s + 1.9, e.lat - 3.1, 1.15, oeil); lieu(e.s + 0.15, e.lat, 0.62, vise); f = 38; decal = 0.31; vite = 5; }
-  else if (plan === 'boites') { const a = Math.min(1, u / 9); lieu(BOITES + 8.5 - 2.6 * a, -2.2 + 0.7 * a, 1.5 - 0.35 * a, oeil); lieu(BOITES, 3.4, 0.55, vise); f = 50 - 6 * a; if (piste.t > 0) { vise.lerp(lieu(groupe, 2.6, 0.6, viseV), 0.5); vite = 30; } }
+  if (plan === 'sortie') { lieu(CHENIL.s + 11.5, 1.2, 1.5, oeil); lieu(CHENIL.s + 3, 3.3, 0.95, vise); f = 46; decal = 0.62; }
+  else if (plan === 'rentree') { lieu(CHENIL.s - 14, -2.6, 2.1, oeil); lieu(CHENIL.s - 4, 3.2, 1, vise); f = 46; decal = 0.24; }
+  else if (plan === 'defile') { const c = choix.length ? choix[choix.length - 1] : Math.floor(piste.cy / 5) % N_CHIENS, e = E[c]; lieu(e.s + 1.9, e.lat - 3.1, 1.15, oeil); lieu(e.s + 0.15, e.lat, 0.62, vise); f = 48; decal = 0.64; vite = 5; }
+  else if (plan === 'boites') { const a = Math.min(1, u / 9); lieu(BOITES + 8.5 - 2.6 * a, -2.2 + 0.7 * a, 1.5 - 0.35 * a, oeil); lieu(BOITES, 3.4, 0.55, vise); f = 50 - 6 * a; if (ecran === 'paris') { decal = 0.5; f = 58; } if (piste.t > 0) { vise.lerp(lieu(groupe, 2.6, 0.6, viseV), 0.5); vite = 30; } }
   else if (plan === 'cote') { const pres = piste.t > 21 ? 1 : 0; lieu(groupe + 2.4 + 1.5 * pres, -5.6 + 0.6 * pres, 2.1 - 0.5 * pres, oeil); lieu(groupe - 0.6, 2, 0.5, vise); f = 36 - 2 * pres; }
   else if (plan === 'haut') { lieu(groupe - 10.5, 1.5, 4.6, oeil); lieu(groupe - 1.6, 2.4, 0, vise); f = 42; }
   else if (plan === 'devant') { lieu(tete + 6, 2.6, 0.95, oeil); lieu(groupe - 1, 2.3, 0.4, vise); f = 34; }
   else if (plan === 'incident') { let x = k.incidents[0]; for (const y of k.incidents) if (y.quoi !== 'trebuche' && piste.t > y.t0 - 0.2 && piste.t < y.t0 + 2.7) x = y; const e = E[x.chien]; const r = Math.abs(((e.s - BOITES + TOUR * 3.5) % TOUR) - TOUR / 2) < 7; if (r) lieu(e.s + 6.5, 2.2, 1.1, oeil); else lieu(e.s + 3, Math.min(e.lat, 4) - 4.2, 1.35, oeil); lieu(e.s, e.lat, 0.5, vise); f = 44; vite = 6; }
   else if (plan === 'ligne') { lieu(5.6, 0.1, 1.75, oeil); // au loin, la meute grossit dans l'objectif ; sur la ligne, on ne voit plus qu'elle
     const g = groupe > -1.7 ? -1.7 + Math.min(1.6, (groupe + 1.7) * 0.3) : groupe; lieu(g, 2.7, 0.45, vise); f = Math.max(17, Math.min(50, Math.atan(3.1 / (5.6 - g)) * 360 / Math.PI)); vite = 14; }
-  else if (plan === 'vainqueur') { const e = E[k.arrivee[0]], a = Math.min(1, u / 14); lieu(e.s + 2.7 - 2 * a, e.lat - 2.3 - 0.6 * a, 1.1, oeil); lieu(e.s + 0.1, e.lat, 0.68, vise); f = 42; decal = 0.24; vite = 8; }
+  else if (plan === 'vainqueur') { const e = E[k.arrivee[0]], a = Math.min(1, u / 14), c = e.lat < 3.4 ? 1 : -1; lieu(e.s + 2.7 - 2 * a, e.lat + c * (2.3 + 0.6 * a), 1.1, oeil); // du côté de la piste : la lice ne lui coupe pas les pattes
+    lieu(e.s + 0.1, e.lat, 0.68, vise); f = 42; decal = 0.24; vite = 8; }
   else if (plan === 'chien') { const e = E[monChien()]; lieu(e.s - 3.7, e.lat + 0.25, 1.75, oeil); lieu(e.s + 5, e.lat * 0.8 + 0.4, 0.5, vise); f = 66; vite = 16; }
   if (coupe) { oeilV.copy(oeil); viseV2.copy(vise); } else {
     if (suivi === plan && oeilA.distanceToSquared(oeil) < 9 && viseA.distanceToSquared(vise) < 9) { oeilV.add(oeil).sub(oeilA); viseV2.add(vise).sub(viseA); }
     const r = 1 - Math.exp(-vite * dt); oeilV.lerp(oeil, r); viseV2.lerp(vise, r); }
   oeilA.copy(oeil); viseA.copy(vise); suivi = plan;
-  // le sujet laisse la place au panneau, à gauche de l'écran
+  // le sujet laisse la place au panneau, à gauche de l'écran ; panneau fermé, il revient au milieu sans à-coup
+  decalV = coupe ? decal : decalV + (decal - decalV) * (1 - Math.exp(-4 * dt)); champV = coupe ? f : champV + (f - champV) * (1 - Math.exp(-8 * dt)); if (plan === 'boites') f = champV;
   if (camera.aspect < 1.5) f *= 1.12; if (Math.abs(camera.fov - f) > 0.05) { camera.fov = f; camera.updateProjectionMatrix(); }
-  camera.position.copy(oeilV); viseV.copy(viseV2); if (decal) { droite.subVectors(viseV2, oeilV); const d = droite.length(); droite.set(-droite.z, 0, droite.x).normalize(); viseV.addScaledVector(droite, -decal * 2 * d * Math.tan(f * Math.PI / 360) * camera.aspect * 0.5); }
+  camera.position.copy(oeilV); viseV.copy(viseV2); if (decalV > 0.002) { droite.subVectors(viseV2, oeilV); const d = droite.length(); droite.set(-droite.z, 0, droite.x).normalize(); viseV.addScaledVector(droite, -decalV * 2 * d * Math.tan(f * Math.PI / 360) * camera.aspect * 0.5); }
   camera.up.set(0, 1, 0); camera.lookAt(viseV);
   viserSujet(0, 0, 0, 0.3, 0.3, false);   // la caméra ne me suit plus : rien ne s'ouvre pour me montrer
 }
-const viseV2 = new THREE.Vector3(), oeilA = new THREE.Vector3(), viseA = new THREE.Vector3(); let suivi: Plan = '';
+const viseV2 = new THREE.Vector3(), oeilA = new THREE.Vector3(), viseA = new THREE.Vector3(); let suivi: Plan = '', decalV = 0, champV = 46;
 
 // ------------------------------------------------------------------ chaque image
 /** Après la caméra du jeu : les chiens, puis l'écran si l'on est au guichet. */

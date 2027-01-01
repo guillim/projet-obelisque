@@ -2,13 +2,13 @@
 // image selon l'heure commune (la même course pour tous), le leurre, la poussière, les confettis et les sons. Le guichet, l'écran des paris
 // et les caméras sont dans levriers-vue.ts ; la règle dans shared/levriers.ts.
 import * as THREE from 'three';
-import { BOITES, dansCycle, DISTANCE, ecrireCourse, ECURIE, etatChien, etatNeuf, HORAIRE, instantCycle, LICE_DEDANS, N_CHIENS, numeroCourse, rangees, RESULTAT, solidesLevriers, surPiste, T_LIGNE, tempsCourse, TOUR, type Course, type Etat } from '@shared/levriers';
+import { BOITES, dansCycle, DISTANCE, ecrireCourse, ECURIE, etatChien, etatNeuf, HORAIRE, instantCycle, LICE_DEDANS, N_CHIENS, numeroCourse, rangees, rideaux, RESULTAT, solidesLevriers, surPiste, T_LIGNE, tempsCourse, TOUR, type Course, type Etat } from '@shared/levriers';
 import { hypot } from '@shared/maths';
 import type { SolidShape } from '@shared/world';
 import { aboiement, clameurPublic, foulee as bruitFoulee, ouverture } from '../audio-levriers';
 import { petard, tumble } from '../audio';
 import { CASAQUES, foulee, poseNeuve, type PoseChien } from '../decor/levrier';
-import { GRAINS, monterCynodrome, poserBoites, SOL, type Cynodrome } from '../decor/levriers';
+import { GRAINS, monterCynodrome, poserBoites, poserRideaux, SOL, type Cynodrome } from '../decor/levriers';
 import { completerZone } from '../zones/zones';
 import { heureCommune } from './horloge';
 import { camera, walker } from './monde';
@@ -102,7 +102,7 @@ export function imageLevriers(dt: number): void {
   // le leurre : posé devant les boîtes, il part avant les chiens et garde une dizaine de mètres sur le premier
   const d = t < -1.5 ? 0 : t < 0 ? (t + 1.5) * 5 : 0, tete = piste.etats[piste.rang[0]].s, s = t < 0 ? BOITES + 6 + d : Math.min(TOUR * 0.18, Math.max(BOITES + 13.5, tete + 11)); surPiste(s, LICE_DEDANS, P); c.meute.leurre(P.x, SOL + 0.36, -P.y, P.h, h); c.meute.finir();
   poserBoites(c, rangees(cy), t < 0 ? Math.max(0, 1 - Math.max(0, cy - 1) / 3) : Math.min(1, t / 0.16));
-  c.portes.visible = t < 0.16;
+  c.portes.visible = t < 0.16; poserRideaux(c, rideaux(cy));
   // poussière sous les pattes, confettis pour le vainqueur
   if (t > 0 && avantT <= t && t < 40) for (let i = 0; i < N_CHIENS; i++) { const e = piste.etats[i], p = piste.poses[i]; if (e.v > 7 && Math.random() < pas * (e.allure === 'chute' ? 60 : 7)) grain(p.x - Math.cos(p.h) * 0.5, SOL + 0.06, p.z + Math.sin(p.h) * 0.5, -Math.cos(p.h) * 1.6 + Math.random() - 0.5, 0.9 + Math.random(), Math.sin(p.h) * 1.6 + Math.random() - 0.5, 0.05 + 0.07 * Math.random(), POUDRE); }
   avantT = t; poserGrains(pas); sonner(k, cy, t);
