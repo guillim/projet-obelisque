@@ -91,7 +91,7 @@ describe('T1090 : la lumière de jour adoptée', () => {
     for (const d of [60, 150, 250, 400, 900]) { expect(voileAir(d, 0)).toBe(base(d)); expect(voileAir(d, -1)).toBe(base(d)); expect(voileAir(d)).toBe(base(d)); expect(voileAir(d, 1)).toBeGreaterThan(base(d) * (d <= 400 ? 2 : 1.3)); expect(voileAir(d, 1)).toBeLessThan(1); }
     // ni lointain lavé près de nous, ni mur : moins de 1,5 % à 60 m et moins des deux tiers à 250 m, même face au soleil
     expect(voileAir(60, 1)).toBeLessThan(0.015); expect(voileAir(250, 1)).toBeLessThan(0.67);
-    expect(AIR_PARS).toContain('fogFar * ( 1.0 - 0.8800 * a * a'); expect(AIR_PARS).not.toMatch(/exp\(|pow\(|texture/);
+    expect(AIR_PARS).toContain('fogFar * ( 1.0 - 0.8800 * airLobe() )'); expect(AIR_PARS).not.toMatch(/exp\(|pow\(|texture/);
     // jumelle du GLSL, en simple précision
     const f = Math.fround, glsl = (d: number, cos: number) => { let x = f(Math.max(f(d - AIR.debut), 0)); x = f(x * x); const a = Math.max(cos, 0); return f(x / f(x + f(f(AIR.moitie * AIR.moitie) * f(1 - f(0.88 * a * a))))); };
     for (const d of [60, 150, 250, 400, 900]) for (const cos of [-1, 0, 0.5, 1]) expect(Math.abs(glsl(d, cos) - voileAir(d, cos))).toBeLessThan(1e-6);
