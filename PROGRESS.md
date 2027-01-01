@@ -12535,6 +12535,19 @@ Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capu
 - **Temps d'image et scintillement** : douze vues, 24 paires, de − 1,4 à + 2,0 % ; variation d'un pixel de mur en avançant, sale / propre, de 0,89 à 1,06 sur huit vues.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
+## T1308 : rue de Maubeuge, `maubeuge2`, 24 intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py maubeuge2 --rue`, une commande, aucune retouche, outil non modifié : 24 façades posées sur 48, 58 min 28 s de machine (trois rues en même temps sur quatre cœurs), dont 38 min à essayer des garnitures de rechange.
+
+- **Lieu v16 → v17** : 1 585 996 → 1 588 592 octets, 40 370 → 39 920 triangles, textures 20,095 Mio inchangées, photos de loin à 14,0 texels/m. 24 paquets, 604 872 octets, le plus lourd 35 056.
+- **Voisin** : `maubeuge1` v18, deux triangles de sa vue lointaine de `maubeuge2` rangés ; aucun triangle perdu ni changé, ses 34 paquets de boutique identiques. `maubeuge3` n'est pas recoupé.
+- **Saleté de T1310 gardée** : dans les deux lieux, tous les triangles communs avec la version d'avant (38 467 et 55 260) ont la même couleur et la même place dans l'atlas, et l'atlas des façades est le même à l'octet ; seule la feuille des boutiques de `maubeuge2` change (les photos des pièces).
+- **Laissées de côté, 24** (vitrine peinte intacte, raison dans `devantures.json`) : 15 sans garniture (agence 5, emploi 4, épicerie 2, billard, primeur, fleurs, motos), 2 locaux vides, 2 coins de rue (`m2sepia`, `m2serrurerie`) ; 3 pour la clarté (`m2fringale` 0,03, `m2chou` 0,137, `m2multi` 0,115, borne 0,02 : B1712), 1 étoile de soleil (`m2pigeons`), chacune après douze garnitures ; 1 où la table de coupe traverse la paroi de la salle (`m2bobine`).
+- **Vu** (navigateur logiciel : deux vues de rue, `m2cerfvolant` et `m2coin` de part et d'autre de l'échange, `m2palet`, `m2lucette` et `m2yak` des deux biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. La photo de loin est floue juste avant l'échange. Les 19 autres n'ont pas été regardées de près.
+- **B1725, pièce qui ne va pas avec l'enseigne** (même cause que B1718) : « Tibet Kitchen » (`m2yak`, vu) et « Phô Neuf » (`m2louche`) sont rangés sous le commerce `cuisine` et reçoivent un magasin de casseroles ; « Delices du Sahel » (`m2fennec`, vu) un bistrot à nappes vichy, « Sushi Boubou » (`m2maki`) aussi, lu dans la fiche. À traiter dans la PR dédiée.
+- **B1726, trait clair en pointillé** d'un pixel en haut des glaces, vu de près et de biais (`m2yak`, `m2palet`), déjà là chez `tamanoir` de `maubeuge3` et absent de `m2lucette` : sans doute le joint du linteau que `chassis` ajoute quand le bandeau monte plus haut que le plafond (cause non mesurée). Le corriger change des paquets livrés : non fait.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
 ## T1306 : rue de Maubeuge, `maubeuge3`, 31 intérieurs posés par l'outil (1er janvier)
 
 `pres_auto.py maubeuge3 --rue`, une commande, aucune retouche, outil non modifié : 31 façades posées sur 47, 58 min 46 s de machine (trois rues en même temps sur quatre cœurs), dont 39 min à essayer des garnitures de rechange (douze chacune pour les deux refusées pour la clarté).
