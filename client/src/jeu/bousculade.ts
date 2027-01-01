@@ -1,4 +1,4 @@
-// T1314 : à pied, heurter un promeneur, quelqu'un de la foule ou un autre joueur me coûte de l'allure et un peu d'équilibre
+// T1316 : à pied, heurter un promeneur, quelqu'un de la foule ou un autre joueur me coûte de l'allure et un peu d'équilibre
 // (règle : shared/bousculade.ts). Les contacts viennent des boucles qui existent : sepFromPeople (calins.ts) et stepConcert (foule.ts).
 import { BOUSCULE, bousculeNeuf, heurter, pasBouscule, razBouscule } from '@shared/bousculade';
 import { REAC_HEURT, REAC_TREBUCHE } from '@shared/comportements/reaction-genres';
@@ -20,6 +20,8 @@ export function marcheBousculee(cfg: WalkerConfig, mx: number, my: number, ok: b
   pasBouscule(b, mx, my, devie, DT);
   const m = Math.min(1, hypot(mx, my)); if (m > 1e-3) cfg.speed = Math.min(cfg.speed, b.plaf / m);
 }
+/** Ce n'est plus la marche qui me mène (skis, Arc, volant) : ni geste figé, ni contact compté. */
+export function oublierBouscule(): void { libre = false; razBouscule(b, DT); }
 /** Un contact peut me coûter quelque chose : je suis libre de mes jambes et j'avance. */
 export const jeBouscule = (): boolean => libre && hypot(walker.vx, walker.vy) > BOUSCULE.seuil;
 /** Je touche quelqu'un en (dx, dy) de moi, qui va à (ox, oy) m/s. */

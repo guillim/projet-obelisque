@@ -232,7 +232,7 @@ export function stepConcert(place = true): void {
   }
   // T280 : toucher quelqu'un d'assis le fait se lever (sans place de réserve libre, il reste assis)
   for (const i of touches(crowd, pushList, assisTouches)) { const s = crowd.assis![i]!; if (sortie(s)) promote(i); }
-  // T1314 : la foule cède, mais me coûte mon allure ; lue avant qu'elle s'écarte, et seulement quand j'y suis
+  // T1316 : la foule cède, mais me coûte mon allure ; lue avant qu'elle s'écarte, et seulement quand j'y suis
   if (mode === 'foot' && meBody.sur <= 0 && meBody.z + meBody.fly.alt < 1 && jeBouscule() && nearCrowd(crowd, walker.x, walker.y, CONTACT)) for (let i = 0; i < crowd.n; i++) {
     const dx = specPos[i].x - walker.x, dy = specPos[i].y - walker.y;
     if (Math.abs(dx) < CONTACT && Math.abs(dy) < CONTACT && !specSkip(i) && dx * dx + dy * dy < CONTACT * CONTACT) toucher(dx, dy, 0, 0);

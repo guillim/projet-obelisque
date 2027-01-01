@@ -52,7 +52,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
 | T1292 | Arc et carte : corrections de la relecture de la PR 492 | review | builder-gameplay | Une seule reprise au bord par montée si la page est cachée pendant le saut ; clé du Grand Prix dans `activites.ts` ; patinage de vitesse en attente d'envoi |
 | T1293 | Arc : rester où l'on atterrit, ranger son parachute | doing | builder-gameplay | Même place, même cap, même vue après le saut ; toile ramassée ; fiche de score qui ne bloque plus, sans QUITTER ni REMONTER |
-| T1314 | **Bousculer quelqu'un me ralentit et me déséquilibre** : passants, foules, autres joueurs | review | builder-visual | Demande du propriétaire, 1er janv. |
+| T1316 | **Bousculer quelqu'un me ralentit et me déséquilibre** : passants, foules, autres joueurs | review | builder-visual | Propriétaire, 1er janv. |
 
 ## Rues en cours
 

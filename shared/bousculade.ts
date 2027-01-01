@@ -1,4 +1,4 @@
-// T1314 : ce que coûte à celui qui marche ou court de heurter quelqu'un : de l'allure, un peu d'équilibre, jamais la main ni le sol.
+// T1316 : ce que coûte à celui qui marche ou court de heurter quelqu'un : de l'allure, un peu d'équilibre, jamais la main ni le sol.
 // Le choc compte par la vitesse de rapprochement et par l'axe du contact (de face, tout ; en frôlant, presque rien). Déterministe, sans rendu.
 import * as det from './maths';
 

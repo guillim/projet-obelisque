@@ -62,7 +62,7 @@ import { touchesActions, pasActions } from './actions';
 import { stepPassage } from './passage';
 import { skiTient } from './descente';
 import { courir } from './sprint';
-import { devie } from './bousculade';
+import { devie, oublierBouscule } from './bousculade';
 import { enManege } from './foire';
 import { surMesJambes } from './jambes';
 import { enNoel } from '../decor/noel';
@@ -186,6 +186,7 @@ export function step(): void {
   }
 
   stepGp();   // T733 : la course (sans effet hors de son monde)
+  if (mode === 'car' || skiTient() || arcTient()) oublierBouscule();
   if (mode === 'car') {
     stepPassage();   // le passage ne survit pas hors du mode à pied
     const c = cars[driving], ps = c.s, sol = !enLAir(driving);   // sol : pas en l'air dans le looping

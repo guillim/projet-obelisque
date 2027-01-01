@@ -1,4 +1,4 @@
-// T1314 : heurter quelqu'un me ralentit et me déséquilibre, dans le vrai pas du jeu (pas, sprint, calins, foule) ; chaque cas a son témoin sans personne.
+// T1316 : heurter quelqu'un me ralentit et me déséquilibre, dans le vrai pas du jeu (pas, sprint, calins, foule) ; chaque cas a son témoin sans personne.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CAR, makeCar, type CarState } from '@shared/car';
 import { makeBody, makePeds, type Ped } from '@shared/peds';
@@ -17,10 +17,10 @@ import { setNowMs } from '../src/jeu/etat';
 import type { Pose } from '../src/people';
 
 const M = vi.hoisted(() => { const v = () => {}; return { allCarStates: [], world: { props: [] }, PED_N: 42, PED_AMB: 36, PROMO_N: 6, SLOT_REMOTE: 50, SLOT_MAX: 60, DT: 1 / 60, PARK: [-190, -190], el2: () => ({ classList: { add: v, remove: v, toggle: v } }) } as Record<string, any>; });
-const H = vi.hoisted(() => ({ x: 0, y: 0, dits: [] as [number, number][], remotes: [] as Record<string, number>[], net: { online: false, id: 1, roster: new Map() } as Record<string, unknown> }));
+const H = vi.hoisted(() => ({ auto: false, x: 0, y: 0, dits: [] as [number, number][], remotes: [] as Record<string, number>[], net: { online: false, id: 1, roster: new Map() } as Record<string, unknown> }));
 const rien = vi.hoisted(() => () => {});
 vi.mock('../src/jeu/monde', async () => (await import('./module-souple')).souple(M));
-vi.mock('../src/jeu/voiture', () => ({ mode: 'foot', driving: -1, carFree: () => true, knockPropBy: rien, myState: () => ({}) }));
+vi.mock('../src/jeu/voiture', () => ({ get mode() { return H.auto ? 'car' : 'foot'; }, get driving() { return H.auto ? 0 : -1; }, carFree: () => true, knockPropBy: rien, myState: () => ({}) }));
 vi.mock('../src/jeu/looping', () => ({ enLAir: () => false, entreLooping: rien, looping: () => false }));
 vi.mock('../src/jeu/explosions', () => ({ crash: rien, derive: () => 0, enVrille: () => false, horsService: () => false, obstacle: rien, parkedHit: () => -1, reglages: () => M.cfg, stepEpaves: rien, tonneau: rien, vrille: rien, heurt: {}, FIXE: 0, MOBILIER: 1 }));
 vi.mock('../src/jeu/reseau', () => ({ get remotes() { return H.remotes; }, simulated: () => true }));
@@ -88,11 +88,13 @@ const un = () => { setNowMs(horloge += 1000 / 60); step(); };
 const duree = (s: number, chaque: () => void = rien) => { for (let k = 0; k < s * 60; k++) { un(); chaque(); } };
 const moiA = (x: number, y: number) => { Object.assign(me.st, { x, y, vx: 0, vy: 0 }); me.sur = me.fly.alt = 0; };
 const { setFootYaw } = await import('../src/jeu/etat');
-const { poseBouscule } = await import('../src/jeu/bousculade');
+const { jeBouscule, poseBouscule } = await import('../src/jeu/bousculade');
+const { ski } = await import('../src/jeu/descente');
+const { arc } = await import('../src/jeu/arc');
 const { BOUSCULE, TREBUCHE_S } = await import('@shared/bousculade');
 const SEUIL = BOUSCULE.seuil;
 // @ts-expect-error process : module Node, absent des types du client
-const MESURE = !!process.env.T1314_MESURE;
+const MESURE = !!process.env.T1316_MESURE;
 const dire = (...a: unknown[]) => { if (MESURE) console.error(a.join(' ')); };
 const v = () => Math.hypot(me.st.vx, me.st.vy);
 const MARCHE = 0.3, COURSE = 0.7, SPRINT = 1;
@@ -114,7 +116,7 @@ function suivre(s: number, chaque: () => void = rien) {
 afterEach(() => { BOUSCULE.seuil = SEUIL; });
 const sansRegle = () => { BOUSCULE.seuil = 1e9; };
 
-describe('T1314 : bousculer quelqu\'un me ralentit et me déséquilibre', () => {
+describe('T1316 : bousculer quelqu\'un me ralentit et me déséquilibre', () => {
   it('des passants à trois de front : moins de chemin en 6 s que dans la rue vide, en courant et au sprint', () => {
     for (const [nom, stick, max] of [['course', COURSE, 0.8], ['sprint', SPRINT, 0.7]] as const) {
       const chemin = (gens: boolean) => { rue(stick, 10); if (gens) for (let k = 0; k < 33; k++) debout(k, 3 * Math.floor(k / 3), (k % 3 - 1) * 0.9); const y = me.st.y; duree(6); return me.st.y - y; };
@@ -190,6 +192,17 @@ describe('T1314 : bousculer quelqu\'un me ralentit et me déséquilibre', () => 
     const bord = (gens: boolean) => { beforeEachJeu(); for (let i = 0; i < crowd.n; i++) crowd.out[i] = 1; setFootYaw(Math.PI); moiA(-80, -100); duree(3); H.y = SPRINT; if (gens) joueur(0, 0).x = -104.6, H.remotes[0].y = -99.3; let loin = 0, fort = 0; duree(4, () => { loin = Math.min(loin, me.st.x); fort = Math.max(fort, geste()); }); return { loin, fort }; };
     const seul = bord(false), heurt = bord(true); expect(heurt.fort).toBeGreaterThan(0); expect(heurt.loin).toBeGreaterThanOrEqual(seul.loin - 1e-6);
     setFootYaw(0); H.remotes.length = 0; duree(2); expect(v()).toBeGreaterThan(6);
+  });
+
+  it.each([['à skis', () => { ski.etape = 'pret'; }, () => { ski.etape = 'non'; }], ['sur l\'Arc', () => { arc.etape = 'grimpe'; }, () => { arc.etape = 'non'; }], ['au volant', () => { H.auto = true; }, () => { H.auto = false; }]] as const)('un faux pas en cours, puis %s : plus de geste ni de contact compté, ni au retour à pied', (_nom, prend, rend) => {
+    rue(SPRINT, 25); debout(0, 0, 0); let n = 0; while (geste() !== 2 && n++ < 600) { un(); if (me.st.y < -1) debout(0, 0, 0); }
+    expect(geste()).toBe(2); expect(jeBouscule()).toBe(true);
+    try {
+      prend(); un(); expect(geste()).toBe(0);
+      // la vitesse que me donne ce qui me mène ne fait pas de moi un passant qui bouscule
+      me.st.vy = 8; expect(jeBouscule()).toBe(false); duree(0.3); expect(geste()).toBe(0); expect(jeBouscule()).toBe(false);
+    } finally { rend(); }
+    me.st.vx = me.st.vy = 0; H.y = 0; moiA(33, 40); expect(geste()).toBe(0); un(); expect(geste()).toBe(0);
   });
 
   it('pendant l\'étreinte, ni frein ni déséquilibre, même lancé contre un tiers', () => {

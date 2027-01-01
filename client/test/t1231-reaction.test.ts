@@ -16,7 +16,7 @@ const GENRES = { sursaut: [G.REAC_SURSAUT, 0.6], recul: [G.REAC_RECUL, 0.8], pau
   salutTete: [G.REAC_SALUT_TETE, 0.6], epaule: [G.REAC_EPAULE, 0.7], brasCroises: [G.REAC_BRAS_CROISES, 3], chasse: [G.REAC_CHASSE, 0.9], montre: [G.REAC_MONTRE, 1.5], empoigne: [G.REAC_EMPOIGNE, 1.2],
   heurt: [G.REAC_HEURT, 0.55], trebuche: [G.REAC_TREBUCHE, 0.95] } as const;
 type Nom = keyof typeof GENRES;
-// T1314 à part, après les autres : l'instant où chaque genre est joué (l'attente du corps en dépend) ne change pas pour eux
+// T1316 à part, après les autres : l'instant où chaque genre est joué (l'attente du corps en dépend) ne change pas pour eux
 const MIENS: Nom[] = ['heurt', 'trebuche'], NOMS = (Object.keys(GENRES) as Nom[]).filter(n => !MIENS.includes(n));
 /** Une image : positions (repère du corps) et rotations de chaque os. */
 interface Vue { p: THREE.Vector3[]; q: THREE.Quaternion[] }
@@ -73,7 +73,7 @@ const SILHOUETTE: Record<Nom, [number, (R: Vue, W: Vue) => Record<string, boolea
   chasse: [0.3, (R, W) => ({ main: main(R, 0) > main(W, 0) + 0.25, devant: R.p[B.hand_l].x > R.p[B.spine_03].x + 0.25 })],
   montre: [0.8, R => ({ tendu: R.p[B.hand_l].distanceTo(R.p[B.upperarm_l]) > 0.96 * (R.p[B.lowerarm_l].distanceTo(R.p[B.upperarm_l]) + R.p[B.hand_l].distanceTo(R.p[B.lowerarm_l])), cause: Math.abs(Math.atan2(-(R.p[B.hand_l].z - R.p[B.upperarm_l].z), R.p[B.hand_l].x - R.p[B.upperarm_l].x) - 0.5) < 0.16 })],
   empoigne: [0.6, (R, W) => ({ mains: R.p[B.hand_l].x > R.p[B.spine_03].x + 0.35 && R.p[B.hand_r].x > R.p[B.spine_03].x + 0.35, hautes: Math.abs(main(R, 0)) < 0.2 && Math.abs(main(R, 1)) < 0.2, genoux: R.p[B.pelvis].y < W.p[B.pelvis].y - 0.07, buste: tangage(R.q[B.spine_03]) < tangage(W.q[B.spine_03]) - 0.15 })],
-  // T1314 : l'épaule heurtée (à gauche) recule ; au faux pas, le buste plonge et les deux mains s'écartent du corps
+  // T1316 : l'épaule heurtée (à gauche) recule ; au faux pas, le buste plonge et les deux mains s'écartent du corps
   heurt: [0.3, (R, W) => ({ buste: lacet(R.q[B.spine_03]) - lacet(W.q[B.spine_03]) > 0.35, penche: tangage(R.q[B.spine_03]) < tangage(W.q[B.spine_03]) - 0.08 })],
   trebuche: [0.45, (R, W) => ({ plonge: tangage(R.q[B.spine_03]) < tangage(W.q[B.spine_03]) - 0.35, mains: R.p[B.hand_l].distanceTo(R.p[B.hand_r]) > 0.62 })],
 };
