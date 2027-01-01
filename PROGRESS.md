@@ -12277,7 +12277,7 @@ Fusionnée dans `main` le 31 décembre (PR 479, 5ff83dda8), après l'accord du p
 - **Commissures** de f1 nettes. **Reste** : un éclat un peu plus clair au cou de f2, vu à 0,6 m ; la coiffure n'est pas touchée.
 - **Fichiers** : 1 504 199 octets (+ 240), triangles et mémoire inchangés.
 - **Mini-mesure** (rendu logiciel, paquet chargé, A = `origin/main` à `7caa8692e`) : 6 paires, `t1231-six` + 2,9 %, `t83-marcheurs` + 3,0 %, `t1161-six` + 1,7 %, `t1161-dos` + 1,9 %. Trois vues au-dessus de 5 % à 6 paires (`t1161-pres` 8,4, `t83-groupe` 5,5, `visage` 5,4), refaites seules à 16 paires comme le veut la règle : + 0,5, + 4,3 et + 3,2 %. Limite + 5 %.
-- **À numéroter** (B1673, prévu, est pris par une autre branche) : lire la couleur du visage des passants dans l'atlas de leur corps, déjà reçu, au lieu d'une carte à part : environ 1,2 Mo de moins à charger et 0,85 Mo sur la carte graphique.
+- **B1716** : lire la couleur du visage des passants dans l'atlas de leur corps, déjà reçu, au lieu d'une carte à part : environ 1,2 Mo de moins à charger et 0,85 Mo sur la carte graphique.
 - **Non fait** : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, recompte des programmes et de leur texte.
 
 ## T1233 : cheveux en brins des huit passants proches (31 décembre)
@@ -12664,6 +12664,37 @@ Résultat, chiffres et endroits à regarder : sections T1311 de `docs/lieux/tron
 - Page cachée pendant l'élan ou la chute : une seule reprise au bord par montée (`arc.repris`, remise à zéro par une nouvelle escalade). La fois suivante, `sortir()` : debout à la sortie de l'escalier, sans fiche ni record, caméra du sol prise d'emblée et tournée comme lui. Voile ouverte : inchangé.
 - Joueurs d'avant (`activites.ts`) : un temps du Grand Prix en attente est reconnu à son préfixe `gp-` (tiré d'`EPREUVE_GP`, tracés d'avant compris ; la clé `gp` cherchée n'existait pas), un temps de patinage de vitesse aussi. L'essai lit la file écrite par `envois.ts`.
 - Vérifié sans navigateur seulement. Pas vu : le retour d'une page cachée dans le jeu, un téléphone.
+## T1232 : passants de loin ressemblant à leur tête sculptée (1er janvier)
+
+**Livré**
+- Cheveux : coque fermée posée sur l'enveloppe des cheveux sculptés, aux trois niveaux du corps de foule (`tools/humans/foule_tete.mjs`, `client/src/crowd-data.ts` refait : 123 730 → 121 962 octets). Écart moyen au contour sculpté 0,42 à 1,13 cm ; avant, 1,20 à 3,70 pour h1, f1, h3 et f3 aux niveaux 1 et 2. Têtes trouées : au plus 5 rayons sur 480, avant jusqu'à 373.
+- Couleur et lumière : `teinteLoin` (teinte de palette par modèle), `TETE_LOIN` (cheveux éclairés aussi à contre-jour, peau au ton de la tête sculptée), barbe grise de h4, contraste du public limité à ses vêtements.
+- Silhouettes : mêmes teinte et lumière ; le haut du devant de la tête prend les cheveux. Sans cela, une personne vue de face devenait chauve entre 50 et 56 m, et la peau éclaircie aggravait le saut (ΔE de la passante en bleu 18,8 → 30,0, vu sur la planche de la foule debout).
+- Noël : le bonnet en volume reste tant que le corps du paquet est dessiné. Avant, aucun bonnet entre 17 et 28 m, puis il revenait au relais. Sur le corps de foule, la laine est peinte par pixel sur la coque.
+
+**Écart de couleur au corps du paquet à 26 m** (moyenne des huit, ΔE cheveux / visage, puis erreur d'aire de la tête en %), avant → après, mesuré avant la correction du devant des silhouettes, qui ne touche pas ces vues :
+
+| vue | 34 m | 46 m | 56 m |
+|---|---|---|---|
+| soleil | 6,0 / 7,6 / 6,4 → 4,9 / 3,7 / 1,5 | 6,1 / 7,4 / 13,3 → 4,9 / 3,1 / 4,5 | 12,2 / 10,8 / 26,6 → 5,4 / 5,6 / 7,2 |
+| contre-jour | 9,1 / 13,4 / 6,6 → 3,9 / 2,9 / 1,6 | 7,5 / 13,4 / 13,5 → 3,6 / 3,0 / 3,9 | 5,7 / 11,0 / 25,5 → 4,3 / 2,6 / 6,1 |
+| nuit | 5,5 / 5,3 / 6,1 → 5,1 / 3,3 / 2,3 | aire 12,5 → 4,0 | 8,4 / 8,3 / 25,6 → 5,2 / 5,3 / 6,7 |
+
+Foule debout, relais vers la silhouette (50 → 56 m, cinq personnes d'un groupe du jeu, tête entière) : ΔE moyen 18,1 → 13,3.
+
+**Temps d'image** (`ab.mjs`, rendu logiciel, build final contre `origin/main` 8e9fc2e37, limite +5 %). À 30 paires : `f-t1232-foule` −2,4 %, `t83-marcheurs` +2,1, `t155-loin` +0,2 (à 12 paires : 3,3, 3,3 et 4,8). À 12 paires : `n-t1232-concert` −5,5, `concert-dos` +3,1, `amas` −0,2, `t155-relais` −0,2. Vue d'hiver non mesurée.
+
+**Coût** : 127 programmes, texte 4 251 228 caractères (4 248 408 avant) ; appels inchangés sur sept vues du jeu (63 à 98) ; triangles de −512 à +1 434, au plus 259 791 (relevés avant la correction du devant des silhouettes, qui n'ajoute ni sommet ni triangle) ; page 5 262 406 → 5 262 183 octets.
+
+**Pièges**
+- `SANS_BARBE` doit valoir (0, 0, 0, 0) : un poids de 1 noircit le menton de tous.
+- Une laine peinte par sommet coule sur les pointes de la coque : par pixel seulement.
+- À 6 paires, `amas` et `concert-dos` ont dépassé 5 %, et pas à 16 : prendre 16 paires ou plus pour juger.
+- B1714 a été pris par T1310 sur `main` : la couleur du visage lue dans l'atlas est B1716.
+
+**Restent** : coque sans mèches ni reflet (cheveux sombres unis à 32 m), pointes sur les côtés de h3 et f3, visage en éclats de h3 et h4 au niveau 2 (déjà là avant), fente sombre dans le bonnet clair de h3 entre 34 et 46 m, tête carrée des silhouettes.
+
+**Non faits** : `regression`, `multi`, `perf`, `proches.mjs`, `npm run check`, vitest entier (GitHub), relais en mouvement image par image, iPhone.
 ## T1234 : corrections de la relecture de T1233 (31 décembre)
 
 - **Bonnet et cheveux gris** : le nuanceur des brins ne cachait sous la laine que les familles 0 et 1 ; les cheveux gris de h4 partagent la famille 2 avec sa barbe. 74 de ses 467 brins de famille 2 ont un point au-dessus du bord du bonnet. La règle prend maintenant les familles 0 à 2 : sa barbe reste au moins 49 mm sous le bord, les sourcils du héros 22 mm, les cils (famille 3) ne sont pas concernés. Aucun autre passant n'a de brin de famille 2.

@@ -91,6 +91,8 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   // T1161 : le héros de dos au cadrage serré, puis de près, puis six joueurs habillés devant la caméra du jeu
   't1161-dos': [40, -5, 0.06, 'dos', 2.85, 2.15], 't1161-pres': [40, -5, 0.06, 'dos', 1.25, 1.62], 't1161-six': [40, -5, 0.06, 'joueurs', 5], 't1231-six': [40, -5, 0.06, 'gens', 6],
   // T1233 : cinq joueuses de dos, serrées, à 1,6 m : les chevelures refaites (corps f1) remplissent l'image
+  // T1232 : le public du concert à 16 m et plus (corps de foule et têtes lointaines) plein cadre, caméra fixe, et de dos la nuit
+  'f-t1232-foule': c([71, -50, 2.2, 71, -70, 1.2, 25]), 'n-t1232-concert': [71, -55, -1.5708],
   't1233-coiffes': [40, -5, 0.06, 'joueuses', 5],
   // six passants de coiffures mêlées, de face, à 1,4 m de la caméra
   't1233-melees': [40, -5, 0.06, 'gens', 6, 2.5],

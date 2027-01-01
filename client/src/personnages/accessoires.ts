@@ -29,8 +29,9 @@ export const SAC = 1, SACOCHE = 2, CASQUETTE = 4, PAILLE = 8, LUNETTES = 16;
  *  reste sous la distance où ils prennent un corps complet (14 m, PRES_D de concert.ts) : ils arrivent sans rien et l'objet se
  *  dessine en approchant ; ils le perdent avant de reprendre leur corps de foule (16 m). */
 export const PORTEE = [19, 22] as const, PORTEE_FOULE = [11, 13.5] as const, PORTEE_LUNETTES = [6.5, 9] as const;
-/** T437 : les bonnets : effacés en trame sur la laine peinte, de même volume ; forme fine en deçà de `fin` (m), avec sa marge. */
-export const PORTEE_BONNET = [14, 17] as const, BONNET_FIN = { d: 6, marge: 0.4 } as const;
+/** T437 : les bonnets, forme fine en deçà de `d` (m), avec sa marge. T1232 : sans portée, tant que le corps du paquet est dessiné ; la tête
+ *  sculptée n'a pas de laine peinte, et tout le monde était tête nue de 17 m au relais du corps de foule, qui l'a. */
+export const BONNET_FIN = { d: 6, marge: 0.4 } as const;
 /** T393 : la nuit du festival, ni lunettes de soleil ni chapeau de paille. */
 const NUIT = SAC | SACOCHE | CASQUETTE;
 /** Vitesse (par seconde) à laquelle les objets s'effacent quand un câlin ou une prise commence, et reviennent ensuite. */
@@ -233,8 +234,8 @@ export interface Accessoires {
   fin(): void;
   /** Monde de Noël : tête nue sous le bonnet (ni couvre-chef d'été ni lunettes de soleil) ; les sacs restent. */
   hiver(on: boolean): void;
-  /** T437 : le bonnet de la place i, de code de motif `code` (laine, coupe, ou tête nue), pour toute personne dessinée sur un corps du paquet. */
-  coiffer(i: number, rang: number, code: number, mats: Float32Array, off: number, d: number, k: number, foule: boolean): void;
+  /** T437 : le bonnet de la place i, de code de motif `code` (laine, coupe, ou tête nue), pour toute personne dessinée sur un corps du paquet ; k : ce qu'il reste de ce corps. */
+  coiffer(i: number, rang: number, code: number, mats: Float32Array, off: number, d: number, k: number): void;
   /** Tests : les maillages (sac, sacoche, couvre-chef, lunettes, bonnets fins puis légers). */
   mailles: THREE.InstancedMesh[];
 }
@@ -302,10 +303,10 @@ export function accessoires(cap: number, scene: THREE.Scene): Accessoires {
       }
       if (q & LUNETTES && fl > 0) un(3, mats, off + B.head * 12, a.lunettes, MONTURES[(g >>> 20) % 6], fl);
     },
-    coiffer(i, rang, code, mats, off, d, k, foule) {
-      const f = fondu(d, foule ? PORTEE_FOULE : PORTEE_BONNET) * k; if (f <= 0 || !tetes[rang] || !enBonnet(code)) return;
+    coiffer(i, rang, code, mats, off, d, k) {
+      if (k <= 0 || !tetes[rang] || !enBonnet(code)) return;
       fins[i] = d < BONNET_FIN.d + (fins[i] ? BONNET_FIN.marge : -BONNET_FIN.marge) ? 1 : 0; const c = coupeBonnet(code);
-      un((fins[i] ? 4 : 6) + (c === 1 ? 1 : 0), mats, off + B.head * 12, tetes[rang][c], laine.setHex(laineDe(code)), f);
+      un((fins[i] ? 4 : 6) + (c === 1 ? 1 : 0), mats, off + B.head * 12, tetes[rang][c], laine.setHex(laineDe(code)), k);
     },
     fin() {
       for (let j = 0; j < NOMS.length; j++) { const im = mailles[j], I = im.instanceMatrix.array, A = (im.geometry.attributes.aAcc as THREE.InstancedBufferAttribute).array; im.count = nb[j]; lot.compter(j, nb[j]);

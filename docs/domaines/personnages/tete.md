@@ -44,8 +44,8 @@ Wholly invented ICT faces were tried first for pedestrians and dropped: orange, 
 
 - f2's neck keeps a faint, slightly paler sliver above the necklace at 0.6 m.
 - Redone hair: less relief than the hero's, whose hair is longer and in locks; from behind in full sun, darker than the pack's. h1 stays a little darker than his original, the temples of h1 and h4 are cleaner than real ones, and the tips of f2's bob show small teeth at 0.6 m.
-- During a blink the eyelids show a jagged dark brown edge at 0.6 m (since T1231).
-- Beyond 28 to 32 m, and in the standing crowd, people keep their old heads (T1232). Same face, hair and tones, so the person does not change.
+- During a blink the eyelids show a jagged dark brown edge at 0.6 m (since T1231, B1715).
+- Beyond 28 to 32 m, and in the standing crowd, the head is the crowd body's, fitted to the sculpted one (T1232, `foule.md`): hair is a plain shell, without strands or highlight, and eyes and mouth are those of the body's atlas.
 - Mouth corners at level 1 may show one darker pixel at the game camera.
 - The nose's shadow ignores expressions and what shades the head from outside; the brows and the hair keep the soft baked one.
 - Hair does not move with the wind or the run (B1640). Strands of a close head, and the edges and curls of the redone shells, are drawn with alpha to coverage: they need the canvas's antialiasing.
