@@ -5,6 +5,7 @@
 // et d'autre de la porte, aucune bordure au milieu de la chaussée, des potelets devant les arcades, aucun commerce (raisonné, non rejoué).
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { empreinte, SALIS } from './lieu/empreintes.mjs';
 import { charger } from './lieu/index.mjs';
 import { sol } from './lieu/raccord.mjs';
 
@@ -97,5 +98,10 @@ describe('T656 : raccord de maubeuge4 à maubeuge3', () => {
     const B3 = F3.paquet.style.boutiques;
     expect(['croisette', 'sylvestria', 'lucioles', 'wombat', 'cadence', 'siphon', 'faubourgs'].map(k => B3[k].metier)).toEqual(['epicerie', 'epicerie', 'cave', 'laverie', 'laverie', 'outils', 'agence']);
     expect(B3.renoncule.metier).toBe('fleurs'); expect(B3.orvia.metier).toBe('emploi');
+  });
+
+  // T1310 : `maubeuge3` montre des murs de `maubeuge4` avec son propre atlas, et l'inverse : sali d'un seul côté, le mur changeait de lumière à la porte
+  it('les deux paquets portent la même image de façade, salie', () => {
+    const image = p => empreinte(p.tex.find(q => q.nom === 'facade')); expect([image(M3.paquet), image(M4.paquet)]).toEqual([SALIS.maubeuge3.facade, SALIS.maubeuge4.facade]); expect(image(M3.paquet)).toBe(image(M4.paquet));
   });
 });

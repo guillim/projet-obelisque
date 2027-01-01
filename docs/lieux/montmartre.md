@@ -18,7 +18,7 @@ Grands Boulevards, deuxième tronçon : fin du boulevard des Italiens, carrefour
 ## T1296, la saleté des façades (31 déc., v11)
 
 Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete`. Coulures sous les appuis et les balcons, vitres et boutiques propres, pied de mur sans trait net, vus à la caméra du jeu et en visant les étages.
-- **Paquet** : 1 728 568 → 1 746 420 octets (1 308 735 téléchargés) ; mêmes 26 maillages, 47 467 triangles et 21 textures que v10. Atlas `facade` sali ; les édifices à feuille propre (théâtre, passages, musée de cire) ne changent pas.
+- **Paquet** : 1 728 568 → 1 746 420 octets (1 301 606 téléchargés) ; mêmes 26 maillages, 47 467 triangles et 21 textures que v10. Atlas `facade` sali ; les édifices à feuille propre (théâtre, passages, musée de cire) ne changent pas.
 - **Pied de mur** : `boutiques_montmartre.py` posait ses rez-de-chaussée nus avec le rang propre : 145 triangles sur 197, environ 75 m. Il passe maintenant le rang éclaboussé (`maisons.mur_nu`, `bas`) : 163 sur 197. Reste 21 m, des piles de 1,4 m d'un édifice en rue de côté (B1683).
 - **Portes** : aucun triangle commun avec `capucines` de couleur différente. Le bout est, provisoire, est fermé par le décor du lieu lui-même, sali aussi ; `poissonniere`, le suivant, est hors jeu et propre.
 - **Où regarder** : boulevard des Italiens, côté sud, au soleil : « Le Marivaux » ; boulevard Montmartre, côté sud : « Au P'tit Panam ».

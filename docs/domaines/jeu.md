@@ -43,7 +43,7 @@ On foot the stick alone walks, runs or sprints; the player climbs barriers, boll
 - **`shared/` stays deterministic**, with no rendering import and no server change slipped in: heights and states ride on existing fields (`fy`, `cz`, `cp`), an older page must still draw something sensible.
 - **A failure shown to the player says why** (owner, 29 Dec), and no control is ever locked by a view.
 - **No emoji in a button, never `backdrop-filter`, no animation that repaints continuously**; a new round label is measured in the ten languages.
-- **Secret things stay secret:** no hint of the passage, the teleport or the other worlds in the start screen, the HUD or `README.md`; only the map shows the three entrances.
+- **Secret things stay secret:** no hint of the passage, the teleport or the other worlds in the start screen, the HUD or `README.md`; only the map shows the activities (the three entrances and the Arc), « ? » without name until found (`jeu/carte.md`).
 
 ## Traps (symptom: rule)
 
