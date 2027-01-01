@@ -37,9 +37,6 @@ import { vernisDuMonde } from '../cars-vernis';
 import { carteSol, lampesDuSol, niveauLampe, rythmeSol, solCompte, solDeNuit } from './sol-nuit';
 
 /** Réglages de la nuit (couleurs en hexadécimal sRGB). */
-/** (T163) Lueur propre des pièces la nuit (`PIECE_LUEUR` le jour, `scene.ts`) : l'exposition de nuit est 0,29 fois celle du
- *  jour, la pièce n'y renvoyait presque rien et se confondait avec le sol. */
-export const PIECE_LUEUR_NUIT = 1.5;
 export const NUIT = {
   expo: TONS.expoNuit,                                   // exposition de nuit (0,42 × celle du jour d'avant T91, 1,08 ; la courbe de tons s'y règle)
   brume: 0x1f1830, pres: 40, loin: 620,                  // brume violette, raccord avec le bas du ciel de nuit ; la ville se perd plus tôt
@@ -59,7 +56,7 @@ export const NUIT = {
 };
 
 /** Lumières d'un monde (la nuit du festival, Noël) : tout ce que le décor du jour partage. */
-export interface Lumieres { expo: number; brume: number; pres: number; loin: number; lune: { c: number; i: number }; hemi: { ciel: number; sol: number; i: number }; env: number; plat: number; pano: number; seine: { profond: number; clair: number; quai: number; ville: [number, number, number] }; ombre?: number[]; ecran?: number; piece?: number; lointain?: TeinteLoin; chantier?: [number, number, number] }
+export interface Lumieres { expo: number; brume: number; pres: number; loin: number; lune: { c: number; i: number }; hemi: { ciel: number; sol: number; i: number }; env: number; plat: number; pano: number; seine: { profond: number; clair: number; quai: number; ville: [number, number, number] }; ombre?: number[]; ecran?: number; lointain?: TeinteLoin; chantier?: [number, number, number] }
 interface Etat { scene: THREE.Scene; renderer: THREE.WebGLRenderer; sun: THREE.DirectionalLight; hemi: THREE.HemisphereLight | null }
 let etat: Etat | null = null;
 let horloge = 0;
@@ -67,7 +64,7 @@ let base = 1;
 let nuitActive = false;
 
 // Le jour, retenu au premier appel (avant tout fondu)
-let jour: { expo: number; brume: THREE.Color; pres: number; loin: number; sunC: THREE.Color; sunI: number; hemiC: THREE.Color; hemiS: THREE.Color; hemiI: number; envI: number; piece?: number } | null = null;
+let jour: { expo: number; brume: THREE.Color; pres: number; loin: number; sunC: THREE.Color; sunI: number; hemiC: THREE.Color; hemiS: THREE.Color; hemiI: number; envI: number } | null = null;
 // Ce que les lumières de la scène n'atteignent pas (relevé une fois, au premier passage vers l'un des mondes)
 let commun: {
   voute: THREE.Mesh | null; halo: THREE.Object3D | null; pano: THREE.MeshBasicMaterial | null; panoJour: THREE.Color; seine: THREE.ShaderMaterial | null; domeJour: THREE.Texture | null;
@@ -318,9 +315,6 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   solDeNuit(L === NUIT ? 'nuit' : L ? 'noel' : null);
   // T92 : la toile de fond du concert s'éclaire elle-même davantage (sans cela, un trou noir derrière la chanteuse)
   ECRAN.value = L ? L.ecran ?? ECRAN_NUIT : ECRAN_JOUR;
-  // T163 : les pièces, ternes la nuit depuis que leur lueur propre est faible (T159) ; hors du jour seulement, elle remonte
-  { const pieces = scene.getObjectByName('pieces') as THREE.Mesh | undefined, mp = pieces?.material as THREE.MeshStandardMaterial | undefined;
-    if (mp) { jour.piece ??= mp.emissiveIntensity; mp.emissiveIntensity = L ? L.piece ?? PIECE_LUEUR_NUIT : jour.piece; } }
   lointainNuit(L !== null, L?.lointain); heureMur(L === NUIT ? 'nuit' : L ? 'noel' : 'jour');
   if (hemi) { hemi.color.set(L ? L.hemi.ciel : jour.hemiC); hemi.groundColor.set(L ? L.hemi.sol : jour.hemiS); hemi.intensity = L ? L.hemi.i : jour.hemiI; }
   scene.environmentIntensity = L ? T36.env * L.env : jour.envI;   // T91 : la nuit garde sa part de reflets, réglée sur le jour de T36

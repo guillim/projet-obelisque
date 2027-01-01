@@ -58,7 +58,7 @@ function conduire(x: number, y: number, h: number, n: number, gaz: (i: number) =
   const s = makeCar(x, y, h), me = makeBody(makeWalker(x + 40, y, 0));
   const c = { s, px: x, py: y, ph: h, yawRate: 0, accel: 0, touched: 0, remote: false, rvx: 0, rvy: 0, cabre: { a: 0 }, drift: { t: 0 }, patine: { on: false, k: 0, w: 0 }, tour: null, pose: { z: 0, p: 0, l: 0 } };
   Object.assign(M, {
-    cfg: F1_CAR, ai: [], AI_N: 0, allCarStates: [s], avoid: [], crepes: { passe: -1 }, balloons: makeBalloons(), cars: [c], coinGot: [], coins: { show: rien },
+    cfg: F1_CAR, ai: [], AI_N: 0, allCarStates: [s], avoid: [], crepes: { passe: -1 }, balloons: makeBalloons(), cars: [c],
     crowd: { n: 0, box: [1e6, 1e6, 1e6, 1e6] }, DT: 1 / 60, folk: [], fx: { puff: rien }, honkAt: [], lap: makeLap(), meBody: me, minds: [], obstacles: [], PED_N: 0, pedCars: [],
     pedFlyIn: new Map(), pedGo: [], peds: [], pedSt: [], shown: () => true, specPos: [], TOUCH_MS: 500, walker: me.st, world: { props: [] }, wPrev: { x: 0, y: 0, h: 0 }, pedVus: 0,
   });

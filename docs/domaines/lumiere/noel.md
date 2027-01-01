@@ -15,7 +15,7 @@ What the Christmas world changes in the light. It is built on the festival night
 - **Ice and snow, two exceptions (T1021; `neige.ts`, `decor/mobilier-pres.ts`):** the ice hides the chequered start line (`GIVRE_DEPART`); snow fades out down the metro stairs (`NEIGE_TREMIE`).
 - **Christmas ice reflects (T430, B750; `solDeNuit( 'nuit' | 'noel' | null )` in `decor/sol-nuit.ts`):** the same strip as the festival's carries the lamps, the fir at three heights and the chalets (`lampesDeGlace`), and the headlamps; the ice takes the reflections, the snow (`gNe`) 6 % of them, both take the beam. No light map there (`x` = 0): the snow keeps its additive glows. `pharesDeNuit` is on in both worlds: one more draw call at Christmas when a car is lit.
 - **The Christmas sky** comes from the same generator as the festival's, `peindreCiel( CIEL_NOEL )` (T430, `decor/ciel-nuit.ts`; rules in `nuit.md`).
-- **People (T398; `lampesNoel`, `GENS_NEIGE`):** lamps and headlamps light them (force 5, under `FETE_DES`), their ambient is the hemisphere times `GENS_NEIGE` (`gens.md`). Trees: frost and vault (`arbres.md`). Tuileries wall keeps 40 % of its sun shadows, marble a quarter (`pierre.md`). Coins glow at 1 (`NOEL.piece`). Car paint: its line in `VERNIS` (`reflets.md`).
+- **People (T398; `lampesNoel`, `GENS_NEIGE`):** lamps and headlamps light them (force 5, under `FETE_DES`), their ambient is the hemisphere times `GENS_NEIGE` (`gens.md`). Trees: frost and vault (`arbres.md`). Tuileries wall keeps 40 % of its sun shadows, marble a quarter (`pierre.md`). Car paint: its line in `VERNIS` (`reflets.md`).
 - **Nothing is built by day and nothing allocated per frame** (`alloc-noel.test.ts`: under one object per frame; `noel.mjs`: no new shader program).
 
 ## Limits

@@ -5,7 +5,7 @@ import { makeBody, type Ped } from '../../shared/peds';
 import { tickActor } from '../../shared/actor';
 import { DEFAULT_WALKER, makeWalker, stepWalker, WALKER_R } from '../../shared/walker';
 import { BALLOON_SPOTS, LANES, makeProps, PARKED, SOLIDS, STATICS, surfaceAt, type Prop } from '../../shared/world';
-import { CAR_SPAWNS, COINS } from '../../shared/proto';
+import { CAR_SPAWNS } from '../../shared/proto';
 import { BOUCLES, cerclesFestival, longueurBoucle, surBoucle } from '../../shared/festival';
 import { CABINES, devantPorte, SECRETE } from '../../shared/passage';
 import { makeCrowd, specX, specY, STAGE } from '../../shared/concert';
@@ -59,13 +59,13 @@ describe('cube : la place', () => {
     expect(cubePose()).toBe(false);
     expect(STATICS.some(s => s.tag === 'cube')).toBe(false);
   });
-  it('dégagé du décor, du mobilier, des voitures, des pièces, des ballons, des voies et des autres pièces du festival', () => {
+  it('dégagé du décor, du mobilier, des voitures, des ballons, des voies et des autres pièces du festival', () => {
     const mini = (l: number[]) => Math.min(...l);
     const d = {
       decor: mini(STATICS.map(s => vers(s.x, s.y, s.kind === 'circle' ? s.r : det.hypot(s.hw, s.hh)))),
       mobilier: mini(props.map(p => vers(p.x, p.y, Math.max(p.r, p.l)))),
       garees: mini(PARKED.map(p => vers(p.x, p.y, 2.3))), departs: mini(CAR_SPAWNS.map(([x, y]) => vers(x, y, 2.3))),
-      pieces: mini(COINS.map(([x, y]) => vers(x, y))), ballons: mini(BALLOON_SPOTS.map(([x, y]) => vers(x, y))),
+      ballons: mini(BALLOON_SPOTS.map(([x, y]) => vers(x, y))),
       voies: mini(LANES.flatMap(l => Array.from({ length: l.n }, (_, i) => vers(l.x[i], l.y[i])))),
       festival: mini(cerclesFestival().map(c => vers(c.x, c.y, c.r))),
       velos: mini(BOUCLES.flatMap((_, b) => Array.from({ length: Math.ceil(longueurBoucle(b) * 4) }, (_, i) => { const q = surBoucle(b, i / 4); return vers(q.x, q.y); }))),
@@ -75,7 +75,7 @@ describe('cube : la place', () => {
     };
     console.log('cube, dégagements (m) :', JSON.stringify(Object.fromEntries(Object.entries(d).map(([k, v]) => [k, +v.toFixed(2)]))));
     expect(d.decor).toBeGreaterThan(5); expect(d.mobilier).toBeGreaterThan(5); expect(d.garees).toBeGreaterThan(5); expect(d.departs).toBeGreaterThan(5);
-    expect(d.pieces).toBeGreaterThan(4); expect(d.ballons).toBeGreaterThan(8); expect(d.voies).toBeGreaterThan(12); expect(d.festival).toBeGreaterThan(8);
+    expect(d.ballons).toBeGreaterThan(8); expect(d.voies).toBeGreaterThan(12); expect(d.festival).toBeGreaterThan(8);
     expect(d.velos).toBeGreaterThan(3.5); expect(d.scene).toBeGreaterThan(25); expect(d.file).toBeGreaterThan(3.5); expect(d.banc).toBeGreaterThan(8);
   });
   it('vu depuis la porte des cabines : à moins de 70 m, la scène du concert n\'est pas sur la ligne de vue', () => {

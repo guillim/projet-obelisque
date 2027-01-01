@@ -9,13 +9,17 @@
 // toujours à la vitesse de leur cycle de marche, et s'arrêtent (boucle d'attente) plutôt que de marcher sur place.
 import * as det from './maths';
 import { LOOP, LOOP_DEMI } from './looping';
-import { CAR_SLOTS, CAR_SPAWNS_AVANT, COINS, spawnPoint } from './proto';
+import { CAR_SLOTS, CAR_SPAWNS_AVANT, spawnPoint } from './proto';
 import { COUNTER, TRUCK } from './camion';
 import { SPEC_R, STAGE, type Crowd } from './concert';
 import { cerclesFestival } from './festival';
 import { CUBE } from './cube';
 import { ZONES } from './zones';
 import { BALLOON_SPOTS, CHANTIERS, inWorld, LANES, START_LINE, halfX, halfY, staticGap, STATICS, surfaceSansSorties, TRENCH, WORLD, type BoxShape } from './world';
+
+/** Places sans promeneur arrêté : celles des anciennes pièces de la place (retirées, T1431). Gardées telles quelles : les enlever
+ *  rebattrait le tirage de toute la foule. */
+const PLACES_LIBRES: readonly (readonly [number, number])[] = [[38, 0], [38, 55], [0, 98], [-38, 55], [-38, 0], [-38, -55], [0, -98], [38, -55], [70, 50], [-70, -50], [0, 30], [0, -30], [97, -60], [-97, 60]];
 
 export const AMB_N = 200;
 export const A_IDLE = 3, A_TALK = 4, A_WALK = 5;      // boucles de la foule après les trois du concert (client : people.ts)
@@ -136,7 +140,7 @@ function keepOut(props: readonly { x: number; y: number; r: number; l?: number }
   for (const c of CAR_SLOTS) disc(c[0], c[1], 4.5, 4);
   for (const c of CAR_SPAWNS_AVANT) disc(c[0], c[1], 2.7, 4);   // T433 : là où un serveur pas encore redéployé les gare
   for (let id = 0; id < 18; id++) { const c = spawnPoint(id); disc(c[0], c[1], 2.5, 4); }
-  for (const c of COINS) disc(c[0], c[1], 1.6, 4);
+  for (const c of PLACES_LIBRES) disc(c[0], c[1], 1.6, 4);
   for (let id = 0; id < VUES.length; id++) { const c = spawnPoint(id), cx = det.cos(c[2]), cy = det.sin(c[2]); for (let d = 0; d <= 15; d += 1) disc(c[0] + cx * d, c[1] + cy * d, 1.5, 16); }
   for (let d = 0; d <= DEVANT[0]; d += 1) disc(CAR_SLOTS[0][0], CAR_SLOTS[0][1] + d, 1.8, 16);   // T433 : personne d'arrêté devant la première voiture qu'on conduit
   for (const c of BALLOON_SPOTS) disc(c[0], c[1], 2.6, 4);

@@ -7,7 +7,7 @@ import { lacher, makeDeuxRoues, makeMonture, monter, M_ROULE, pasTrott, trottPro
 import { GENRES, G_MOTO, G_SCOOTER } from '@shared/montures';
 import { makeWalker } from '@shared/walker';
 import { inWorld, KNOCK_SPEED, laneDist, LANES, makeProps, offRoad, PARKED, PED_ZONES, PK, poserRonds, pushFromProps, SCOOTERS, staticGap, STATICS } from '@shared/world';
-import { CAR_SPAWNS, COINS, spawnPoint } from '@shared/proto';
+import { CAR_SPAWNS, spawnPoint } from '@shared/proto';
 import { OSM_KERB_DROPS, PARIS_CROSSINGS } from '@shared/marks-data';
 import { carVsProps, DEFAULT_CAR, makeCar, stepCar } from '@shared/car';
 import * as THREE from 'three';
@@ -39,7 +39,6 @@ describe('T325 : places des deux-roues garés', () => {
       expect(Math.min(...autres.map(q => Math.hypot(q.x - x, q.y - y) - q.l)), ou).toBeGreaterThan(0.9);
       expect(Math.min(...CAR_SPAWNS.map(c => Math.hypot(c[0] - x, c[1] - y))), ou).toBeGreaterThan(5);
       expect(Math.min(...SP.map(c => Math.hypot(c[0] - x, c[1] - y))), ou).toBeGreaterThan(2.5);
-      expect(Math.min(...COINS.map(c => Math.hypot(c[0] - x, c[1] - y))), ou).toBeGreaterThan(2);
       expect(PARIS_CROSSINGS.some(p => inPoly(p, x, y)), ou).toBe(false);
       expect(Math.min(...PARIS_CROSSINGS.flat().map(c => Math.hypot(c[0] - x, c[1] - y))), ou).toBeGreaterThan(2.5);
       expect(Math.min(...OSM_KERB_DROPS.map(c => Math.hypot(c[0] - x, c[1] - y))), ou).toBeGreaterThan(2.5);
