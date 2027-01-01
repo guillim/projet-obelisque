@@ -17,8 +17,12 @@ import { mursDansLaRue, mursDe } from './lieu/murs-voisins.mjs';
 
 const VUE = 'loin-fayette-volumes', NOM = `zone-opera-${VUE}`, CLE = 'garnier' + GARDE;
 const BOULEVARD = [287.4, 1095.1], SEUIL = [300, 1048.8], TOUR = [314.8, 987.3];
+/** T1351 : un lieu posé range sous `<lieu>/voisin` les triangles de ses pièces, même dans une vue qu'il efface tout entière une fois montré (`fayette`). Ce bout-là
+ *  ne change rien à l'image : il est dessiné avec le reste, puis caché avec tout. Tout autre bout compte. */
+const inerte = k => k.endsWith(GARDE) && ZONES[rang(k.slice(0, -GARDE.length))].remplace.includes(NOM);
+const bouts = () => paquetDe('opera').mailles.find(q => q.nom === VUE).coupes;
 /** Triangles dessinés de la vue réduite : 2 entière, 1 sans le bout rendu à `garnier`, 0 cachée. */
-const dessines = () => { const o = pieces('opera', VUE); if (!o.length || !dessine(NOM)) return 0; const g = o[0].geometry; return Math.min(g.drawRange.count, g.index.count) / 3; };
+const dessines = () => { const o = pieces('opera', VUE); if (!o.length || !dessine(NOM)) return 0; const g = o[0].geometry; const inertes = bouts().filter(c => inerte(c[0])).length; return Math.min(g.drawRange.count, g.index.count) / 3 - inertes; };
 /** À chaque image : la vue est entière sans `garnier`, coupée avec lui, cachée avec `fayette`. Compte les images de chaque cas et les fautes. */
 function sonder() {
   const n = { seul: 0, avec: 0, fautes: [] };
@@ -50,7 +54,7 @@ describe('T854 : place Diaghilev, la vue de la rue La Fayette', () => {
   }, 120000);
 
   it('le paquet : le bout rendu est le pan de la place, le reste de la rue La Fayette garde ses triangles', async () => {
-    const m = paquetDe('opera').mailles.find(q => q.nom === VUE); expect(m.coupes.map(c => c[0])).toEqual([CLE]);
+    const m = paquetDe('opera').mailles.find(q => q.nom === VUE); expect(m.coupes.map(c => c[0]).filter(k => !inerte(k))).toEqual([CLE]); expect(inerte(CLE)).toBe(false);
     const O = await mursDe(ZONES[rang('opera')]), G = await mursDe(ZONES[rang('garnier')]), vue = O.murs.filter(w => w.nom === VUE), rendu = vue.filter(w => w.voisin === 'garnier');
     expect(mursDansLaRue(O, G)).toEqual({});
     // témoin : sans la clé, le même pan barre la place, et rien d'autre
@@ -58,7 +62,7 @@ describe('T854 : place Diaghilev, la vue de la rue La Fayette', () => {
     expect(Object.keys(sans)).toEqual([VUE]); expect(sans[VUE].points).toBeGreaterThan(200);
     // le pan : un seul front, de (425 ; 1058) à (458 ; 1093) ; au-delà, la vue lointaine reste
     for (const { s } of rendu) for (const [x, y] of [[s[0], s[1]], [s[2], s[3]]]) { expect(x).toBeGreaterThan(425); expect(x).toBeLessThan(458); expect(y).toBeGreaterThan(1058); expect(y).toBeLessThan(1093.1); }
-    expect(m.coupes[0][1] / m.tri).toBeLessThan(0.15); expect(vue.length - rendu.length).toBeGreaterThan(rendu.length);
+    expect(m.coupes.find(c => c[0] === CLE)[1] / m.tri).toBeLessThan(0.15); expect(vue.length - rendu.length).toBeGreaterThan(rendu.length);
   });
   it('T890 : au coin de la rue Halévy, la vue ne redouble plus l\'immeuble que `opera` dessine', async () => {
     const O = await mursDe(ZONES[rang('opera')]);
