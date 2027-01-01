@@ -75,13 +75,25 @@ Layout rule: few big readable masses, no isolated screens; at most 55 pieces of 
 - `shared/assaut/collision.ts`: body (half-width 0.35, 1.8 or 1.3 m), `piloter`, `bouger`, `rayon` (`fines` false: bullets cross thin boxes), `visible`, `chevauche`. Crouching in the air lifts the feet (1.1 m jump).
 - `shared/assaut/partie.ts` (`Partie`), `manches.ts` (phases, charge, score), `armement.ts` (purchases, weapons, damage), `armes.ts` (all figures), `tir.ts` (zones, thin boxes, smoke, recoil), `grenades.ts`, `jeu.ts`, `alea.ts`; `bots.ts` with `bots-cerveau`, `bots-plan`, `bots-marche`, `bots-combat`.
 - `shared/assaut/chemins.ts`: `navigation()` (0.5 m nodes, stairs and decks, no jumps), `chemin`, `droit`. `points.ts`: `POINTS`.
+- `client/src/assaut/acteurs/` and `client/src/assaut/sons.ts`: see "Actors and sounds".
+
+## Actors and sounds (T1434)
+
+- API: `creerActeurs(renderer)` (`acteurs/index.ts`) gives `groupe` (scene), `enMain` (camera), `pas`, `vider`, `liberer`; `creerSons(ctx, sortie)` gives `jouer`, `liberer`. They only read `EtatPartie` and the events.
+- Soldiers: `corps.ts` (two sewn bodies, near and far), `os.ts`, `pose.ts` (feet planted in the world, legs and arms by inverse kinematics, deaths from the game's own fall clips), `soldats.ts` (four meshes: team × detail; near detail within 13–15 m, for 4 soldiers at most), `ombres.ts` (one silhouette image for all the shadows).
+- Weapons: `mailleur.ts`, `armes.ts`, `armes-petites.ts`, `gants.ts`; `objets.ts` draws every held, dropped or flying object in one call; `sol.ts` takes each weapon of `armesSol` from the hand that drops it to the exact pick-up point (9 drawn at most, the newest); `main.ts` and `flamme.ts` are the first-person view, with its own field of view and depth.
+- Effects: `effets.ts` turns events into `particules.ts` (ring of 420), `marques.ts` (ring of 180 decals), `douilles.ts` (24), `fumee.ts` (6 clouds, 3 slices each, thickness computed); `atlas.ts` holds their images, `chauffe.ts` compiles everything.
+- Sounds: `sons-synthese.ts` (66 sounds, 6.34 MiB in memory, computed 5 ms at a time), `sons.ts` (24 voices, distance, walls, pan). `rangBip` drives both the beep and the light of the charge.
+- Cost, measured with 8 soldiers firing, 4 weapons on the ground, one cloud, one explosion and the weapon in hand, shadow image included: 13 calls, 63 286 triangles, 12 programs; with 9 weapons on the ground 67 555, over the 65 000 budget; textures about 2.8 MiB (computed).
+- Traps: the scene must have a `THREE.Fog` and the final tone mapping before `creerActeurs`, otherwise programs compile again in play; the scenery takes its sun from `SOLEIL` (`acteurs/lumiere.ts`); no `...` spread in per-frame code (it allocates); never call `clearUpdateRanges` before a draw (two steps without a draw would lose particles); `vider()` at each round start; `moi` is hidden from the scene and drawn by `enMain`.
 
 ## Checks
 
+- `test/assaut-acteurs.test.ts`: triangles, planted feet (bone drawn, 1.5 to 5 m/s), detail margin, allocations, finite values for every weapon and material, a 150 s match between bots (each dropped weapon drawn where the game puts it), sounds (level, end, one colour per weapon, beep).
 - `test/assaut-carte.test.ts`: airtight shell, box and cover budgets, no gap under 1.6 m, spawns, travel times, headroom, long sight lines (with a control without the big masses).
 - `test/assaut-parcours.test.ts`: collisions, rays, each tactical point walked along its path, determinism, cost (logged).
 
 - `test/assaut-partie.test.ts`: money, purchases, damage by zone, armour, thin boxes, smoke, recoil, explosive, plant, defusal, drops, half-time, determinism, export/import, human in and out, reaction by level.
 - `test/assaut-bots.test.ts`: 20 matches between bots (no one stuck 5 s, both sites, attack 35–65 %, cost logged).
 
-Limits: nothing drawn nor played by a person; whether facile is beatable with a thumb is not verified; flash and smoke effects on bots have no test of their own; `imposer` not tried with a server.
+Limits: not played by a person; frame time of the actors not measured, sounds checked by figures and not by ear; at 5 m/s sideways a planted foot slips up to 12 mm per frame; whether facile is beatable with a thumb is not verified; flash and smoke effects on bots have no test of their own; `imposer` not tried with a server.

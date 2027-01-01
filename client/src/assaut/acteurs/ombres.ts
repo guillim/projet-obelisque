@@ -20,9 +20,11 @@ uniform vec4 uPied[ ${MAX} ]; uniform vec3 uDir; varying vec2 vCase;
 vec4 caser( vec3 w, int k ) { vec4 p = uPied[ k ]; vec2 d = w.xz - p.xz + uDir.xy * uDir.z * max( 0.0, w.y - p.y ); vec2 c = vec2( ( dot( d, uDir.xy ) - ( ${L0} ) ) / ${(L1 - L0).toFixed(2)}, dot( d, vec2( - uDir.y, uDir.x ) ) / ${(TR * 2).toFixed(2)} + 0.5 ); vCase = c; vec2 o = vec2( float( k % ${COL} ), float( k / ${COL} ) ); return vec4( ( o + c ) / vec2( ${COL}.0, ${LIG}.0 ) * 2.0 - 1.0, 0.0, p.w > 0.0 ? 1.0 : -1.0 ); }`;
   const F = 'varying vec2 vCase; void main() { vec2 a = min( vCase, 1.0 - vCase ); if ( min( a.x, a.y ) < 0.02 ) discard; gl_FragColor = vec4( 1.0 ); }', base = { depthTest: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false } as const;
   const mC = new THREE.ShaderMaterial({ ...base, uniforms: { uOs: soldats.uOs, uPied, uDir }, vertexShader: `${OS_GLSL}\n${PROJ}\nvoid main() { gl_Position = caser( ( peau() * vec4( position, 1.0 ) ).xyz, int( aSoldat.x + 0.5 ) ); }`, fragmentShader: F });
-  const places = objets.M.length, mO = new THREE.ShaderMaterial({ ...base, uniforms: { uM: { value: objets.M }, uPied, uDir }, vertexShader: `attribute vec2 aPlace; uniform mat4 uM[ ${places} ];\n${PROJ}\nvoid main() { int k = int( aPlace.x + 0.5 ); if ( k >= ${MAX} ) { vCase = vec2( 0.0 ); gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 ); } else gl_Position = caser( ( uM[ k ] * vec4( position, 1.0 ) ).xyz, k ); }`, fragmentShader: F });
+  const places = objets.M.length, mO = new THREE.ShaderMaterial({ ...base, uniforms: { uM: { value: objets.M }, uPied, uDir }, vertexShader: `attribute vec2 aPlace; uniform mat4 uM[ ${places} ];\n${PROJ}\nvoid main() { int k = int( aPlace.x + 0.5 ); gl_Position = caser( ( uM[ k ] * vec4( position, 1.0 ) ).xyz, k ); }`, fragmentShader: F });
   const scene = new THREE.Scene(), cam = new THREE.Camera(), rangs = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4), rangsD = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4), lots = soldats.loins.map((s, k) => { const g = new THREE.InstancedBufferGeometry(); g.index = s.index; g.setAttribute('position', s.attributes.position); g.setAttribute('aOs', s.attributes.aOs); g.setAttribute('aSoldat', k ? rangsD : rangs); const m = new THREE.Mesh(g, mC); m.frustumCulled = false; scene.add(m); return g; });
-  const mo = new THREE.Mesh(objets.mesh.geometry, mO); mo.frustumCulled = false; scene.add(mo);
+  // seules les armes tenues font une ombre : elles occupent les premières places, la suite n'est pas envoyée
+  const gO = new THREE.BufferGeometry(), gS = objets.mesh.geometry; gO.index = gS.index; gO.setAttribute('position', gS.attributes.position); gO.setAttribute('aPlace', gS.attributes.aPlace);
+  const mo = new THREE.Mesh(gO, mO); mo.frustumCulled = false; scene.add(mo);
   // au sol
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const aP = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4), aR = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4), aF = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 2), 2); g.setAttribute('aPied', aP); g.setAttribute('aRect', aR); g.setAttribute('aForce', aF); for (const a of [aP, aR, aF, rangs, rangsD]) a.setUsage(THREE.DynamicDrawUsage);
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, uniforms: { uImage: { value: rt.texture }, uDir }, vertexShader: /* glsl */`
@@ -40,7 +42,7 @@ void main() {
   return {
     mesh,
     chauffer(r) { lots[0].instanceCount = lots[1].instanceCount = g.instanceCount = 1; const c = r.getRenderTarget(); r.setRenderTarget(rt); r.render(scene, cam); r.setRenderTarget(c); },
-    liberer() { rt.dispose(); mC.dispose(); mO.dispose(); mat.dispose(); g.dispose(); lots[0].dispose(); lots[1].dispose(); },
+    liberer() { rt.dispose(); mC.dispose(); mO.dispose(); mat.dispose(); g.dispose(); gO.dispose(); lots[0].dispose(); lots[1].dispose(); },
     pas(r, e, s) {
       let nq = 0, na = 0, nd = 0; const P = aP.array, R = aR.array, Fo = aF.array;
       for (let i = 0; i < MAX; i++) {
@@ -50,7 +52,7 @@ void main() {
         Fo[k / 2] = s.jour[i]; Fo[k / 2 + 1] = Math.max(0, 1 - h * 1.2) * (q.vivant ? 1 : 0.4);
         if (s.jour[i] > 0.02) { if (q.camp === 'attaque') rangs.array[na++ * 4] = i; else rangsD.array[nd++ * 4] = i; }
       }
-      g.instanceCount = nq; mesh.visible = nq > 0; if (!nq) return; aP.needsUpdate = aR.needsUpdate = aF.needsUpdate = rangs.needsUpdate = rangsD.needsUpdate = true; lots[0].instanceCount = na; lots[1].instanceCount = nd; scene.children[0].visible = na > 0; scene.children[1].visible = nd > 0; mo.visible = objets.mesh.visible;
+      g.instanceCount = nq; mesh.visible = nq > 0; if (!nq) return; aP.needsUpdate = aR.needsUpdate = aF.needsUpdate = rangs.needsUpdate = rangsD.needsUpdate = true; lots[0].instanceCount = na; lots[1].instanceCount = nd; scene.children[0].visible = na > 0; scene.children[1].visible = nd > 0; gO.setDrawRange(0, objets.avant(MAX)); mo.visible = gO.drawRange.count > 0;
       const cible = r.getRenderTarget(), al = r.getClearAlpha(), xr = r.autoClear; r.getClearColor(avant); r.setRenderTarget(rt); r.setClearColor(blanc, 0); r.autoClear = true; r.render(scene, cam); r.setRenderTarget(cible); r.setClearColor(avant, al); r.autoClear = xr;
     },
   };

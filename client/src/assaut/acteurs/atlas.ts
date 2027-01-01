@@ -6,7 +6,7 @@ import { suite } from './lumiere';
 /** Rang de la première case de chaque image, et nombre de variantes. */
 export const CASE = { volute: 0, flamme: 4, etoile: 8, etincelle: 12, eclat: 13, anneau: 15, sang: 16, flaque: 24, trou: 28, brulure: 32, gouttes: 36, halo: 40 } as const;
 export const COTE = 8;
-export function atlasEffets(): THREE.DataTexture {
+function atlasEffets(): THREE.DataTexture {
   const c = 64, t = c * COTE, d = new Uint8Array(t * t * 4), al = suite(77);
   const bruit2 = (gr: number) => { const g = new Float32Array(33 * 33).map(() => al()); return (x: number, y: number) => { const u = ((x * gr) % 32 + 32) % 32, v = ((y * gr) % 32 + 32) % 32, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, s = a * a * (3 - 2 * a), w = b * b * (3 - 2 * b); return (g[j * 33 + i] * (1 - s) + g[j * 33 + i + 1] * s) * (1 - w) + (g[j * 33 + 33 + i] * (1 - s) + g[j * 33 + 34 + i] * s) * w; }; };
   const n3 = bruit2(3), n7 = bruit2(7), n15 = bruit2(15), fbm = (x: number, y: number) => n3(x, y) * 0.52 + n7(x, y) * 0.31 + n15(x, y) * 0.17;
