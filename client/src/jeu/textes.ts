@@ -542,7 +542,10 @@ export const JEU = {
   levCourse: { fr: 'Course {n}', en: 'Race {n}', es: 'Carrera {n}', de: 'Rennen {n}', it: 'Corsa {n}', pt: 'Corrida {n}', ru: 'Забег {n}', ar: 'السباق {n}', zh: '第 {n} 场', hi: 'दौड़ {n}' },
   levJeu: { fr: 'Lévriers', en: 'Greyhounds', es: 'Galgos', de: 'Windhunde', it: 'Levrieri', pt: 'Galgos', ru: 'Борзые', ar: 'السلوقي', zh: '灵缇赛跑', hi: 'ग्रेहाउंड' },
   levGain: { fr: 'Gagné sur la course', en: 'Won this race', es: 'Ganado en la carrera', de: 'Im Rennen gewonnen', it: 'Vinto nella corsa', pt: 'Ganho na corrida', ru: 'Выигрыш за забег', ar: 'ربح السباق', zh: '本场赢得', hi: 'इस दौड़ में जीत' },
-  levUnite: { fr: 'croquettes', en: 'kibbles', es: 'croquetas', de: 'Leckerlis', it: 'crocchette', pt: 'biscoitos', ru: 'корма', ar: 'حبة', zh: '粒狗粮', hi: 'बिस्किट' },
+  levUnite: { fr: 'croquettes', en: 'kibbles', es: 'croquetas', de: 'Leckerlis', it: 'crocchette', pt: 'biscoitos', ru: 'ед. корма', ar: 'حبة طعام', zh: '粒狗粮', hi: 'बिस्किट' },
+  levUnite1: { fr: 'croquette', en: 'kibble', es: 'croqueta', de: 'Leckerli', it: 'crocchetta', pt: 'biscoito', ru: 'ед. корма', ar: 'حبة طعام', zh: '粒狗粮', hi: 'बिस्किट' },
+  levCroquette1: { fr: '{n} croquette', en: '{n} kibble', es: '{n} croqueta', de: '{n} Leckerli', it: '{n} crocchetta', pt: '{n} biscoito', ru: 'Корм: {n}', ar: '{n} حبة طعام', zh: '{n} 粒狗粮', hi: '{n} बिस्किट' },
+  levAucunGain: { fr: 'Pas encore de gain', en: 'No win yet', es: 'Aún sin ganancias', de: 'Noch kein Gewinn', it: 'Ancora nessuna vincita', pt: 'Ainda sem ganhos', ru: 'Пока без выигрыша', ar: 'لا ربح بعد', zh: '还没赢过', hi: 'अभी कोई जीत नहीं' },
   // T1323 : le jeu du pigeon
   // T1360 : la carte de résultat des mini-jeux ({e} : l'écart au record, unité comprise)
   carteAbsolu: { fr: 'Record absolu', en: 'All-time record', es: 'Récord absoluto', de: 'Allzeit-Rekord', it: 'Record assoluto', pt: 'Recorde absoluto', ru: 'Абсолютный рекорд', ar: 'الرقم القياسي المطلق', zh: '历史最佳', hi: 'सर्वकालिक रिकॉर्ड' },

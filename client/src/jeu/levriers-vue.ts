@@ -40,7 +40,7 @@ style.textContent = `body.levriers .pedal,body.levriers #joy,body.levriers #joyh
 #lev .lv-r{position:absolute;left:50%;top:calc(10px + env(safe-area-inset-top));margin-left:-172px;width:344px;height:38px;display:none;direction:ltr}#lev[data-e=course] .lv-r{display:block}
 #lev .lv-r .lv-n{position:absolute;left:0;top:3px;width:30px;height:30px;transition:transform .28s ease-out;box-shadow:0 1px 4px rgba(0,0,0,.5)}#lev .lv-r .lv-n.moi{outline:3px solid #ffcf4a}
 #lev .lv-k{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:80vw;box-sizing:border-box;padding:8px 18px;border-radius:12px;background:rgba(12,28,20,.86);font-size:17px;text-align:center;display:none}#lev[data-e=course] .lv-k.on{display:block}
-#lev .lv-z{position:absolute;left:calc(12px + var(--sl,0px));top:50%;transform:translateY(-50%);width:min(320px,46vw);max-height:88vh;overflow:hidden;padding:12px 16px;border-radius:16px;background:rgba(12,28,20,.93);display:none;box-sizing:border-box}#lev[data-e=fini] .lv-z{display:block}#lev[data-e=fini] .lv-z:empty{display:none}
+#lev .lv-z{position:absolute;left:calc(12px + var(--sl,0px));top:50%;transform:translateY(-50%);width:min(320px,46vw);max-height:88vh;overflow:hidden;padding:12px 16px;border-radius:16px;background:rgba(12,28,20,.93);display:none;box-sizing:border-box}#lev[data-e=fini] .lv-z{display:block}#lev[data-e=fini] .lv-z:empty{display:none}#lev.lv-carte .lv-f{display:none}
 #lev .lv-z h3{margin:0 0 6px;color:#ffcf4a;font-size:16px}#lev .lv-z p{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:14px}#lev .lv-z p span{flex:1}#lev .lv-z p strong{color:#ffcf4a}#lev .lv-z .lv-n em{display:none}
 #lev .lv-z .lv-q{text-align:center;opacity:.85;font-size:12.5px;font-weight:600;margin-top:6px}#lev .lv-z hr{border:0;border-top:1px solid #35503f;margin:7px 0}
 @media (max-width:740px){#lev .lv-p{width:min(72vw,580px);grid-template-columns:minmax(0,1fr) 108px}#lev .lv-c button{gap:5px;padding:0 5px 0 3px}#lev .lv-c span:not(.lv-n){font-size:12px;line-height:1.05}#lev .lv-h{font-size:11.5px}#lev .lv-s{font-size:13px}}@media (max-height:330px){#lev .lv-p{gap:4px 6px;padding:5px 6px}#lev .lv-g button{height:32px}#lev .lv-c{gap:4px}#lev .lv-d{gap:4px}#lev .lv-m button{height:34px}#lev .lv-m .lv-v{height:42px}}@media (max-height:300px){#lev .lv-c span small{display:none}}`;
@@ -58,6 +58,8 @@ const pastille = (i: number): string => `<span class="lv-n" style="background:${
 let dedans = false, genre: Genre = 'gagnant', choix: number[] = [], mise: number = MISES[0], embarque = false, ecran = '', seconde = -1, dessine = -1, avisFin = 0, regles: Regle[] = [], reglee = -1;
 let bourse: Bourse = lireBourse(null); try { bourse = lireBourse(localStorage.getItem(CLE_BOURSE)); } catch { /* sans mémoire, la bourse de départ */ }
 const garder = (): void => { try { localStorage.setItem(CLE_BOURSE, JSON.stringify(bourse)); } catch { /* ignoré */ } };
+/** La bourse, dite au singulier quand il reste une croquette. */
+const dite = (n: number): string => t(n === 1 ? 'levCroquette1' : 'levCroquettes', { n });
 const cote = (c: number): string => { const s = String(c); return ['fr', 'es', 'de', 'it', 'pt', 'ru'].includes(document.documentElement.lang || 'fr') ? s.replace('.', ',') : s; };
 const nomDe = (i: number): string => ECURIE[piste.course!.partants[i].chien].nom;
 
@@ -81,7 +83,7 @@ function valider(): void {
 /** Récrit l'écran des paris. */
 function maj(): void {
   if (!dedans || !piste.course) return; const l = piste.course.partants, joues = parisDe(bourse, piste.n);
-  solde.textContent = t('levCroquettes', { n: bourse.solde }); bGenres.forEach((b, i) => { b.classList.toggle('on', GENRES[i][0] === genre); });
+  solde.textContent = dite(bourse.solde); bGenres.forEach((b, i) => { b.classList.toggle('on', GENRES[i][0] === genre); });
   if (dessine !== piste.n) { dessine = piste.n; const F: Record<string, Cle> = { feu: 'levFeu', forme: 'levForme', moyen: 'levMoyen', mou: 'levMou', siesteux: 'levSieste' }; bChiens.forEach((b, i) => { b.innerHTML = `${pastille(i)}<span>${nomDe(i)}<small>${t(F[l[i].forme])}</small></span><strong></strong>`; }); }
   bChiens.forEach((b, i) => {
     const k = choix.indexOf(i); b.classList.toggle('on', k >= 0); b.querySelector('strong')!.textContent = genre === 'tierce' ? '' : cote(genre === 'place' ? l[i].place : l[i].gagnant);
@@ -105,20 +107,20 @@ function maCarte(ici: Regle[], s: number): Resultat {
     return { rang: null, nom: `${bloc(r.pari.chiens.map(c => c + 1).join('-'))} · ${t(ordre ? 'levOrdre' : GENRES.find(g => g[0] === r.pari.genre)![1])}`, valeur: bloc(r.gain ? `+ ${r.gain}` : `− ${r.pari.mise}`) };
   });
   return {
-    jeu: t('levJeu'), lieu: `${t('levArrivee')} · ${t('levCourse', { n: duJour(piste.n) })}`, mesure: 'points', unite: t('levUnite'), sens: 'haut',
-    score: total || null, legende: t('levGain'), absolu: 'perso', perso: ici[0].avant, echec: total ? undefined : { titre: t('levPerdu'), raison: '' },
-    details: [{ nom: '', valeur: t('levCroquettes', { n: bourse.solde }) }, { nom: '', valeur: t('levProchaine', { s }) }],
+    jeu: t('levJeu'), lieu: `${t('levArrivee')} · ${t('levCourse', { n: duJour(piste.n) })}`, mesure: 'points', unite: t('levUnite'), unite1: t('levUnite1'), sens: 'haut',
+    score: total || null, legende: t('levGain'), absolu: 'perso', perso: ici[0].avant || null, sansRecord: ici[0].avant === 0 ? t('levAucunGain') : undefined, echec: total ? undefined : { titre: t('levPerdu'), raison: '' },
+    details: [{ nom: '', valeur: dite(bourse.solde) }, { nom: '', valeur: t('levProchaine', { s }) }],
     classement: [...arrivee, ...paris],
   };
 }
-let carte: Carte | null = null, carteNee = 0, miens: Regle[] = [];
-function fermerCarte(): void { carte?.fermer(); carte = null; }
+let carte: Carte | null = null;
+function fermerCarte(): void { carte?.fermer(); carte = null; racine.classList.remove('lv-carte'); }
 /** Le résultat : la carte de mes paris, sinon l'arrivée dans son panneau. */
 function ecrireBilan(): void {
-  const k = piste.course!; miens = regles.filter(r => r.pari.n === piste.n);
-  if (miens.length) { bilan.innerHTML = ''; carteNee = performance.now(); carte = montrerCarte(maCarte(miens, Math.ceil(HORAIRE.cycle - piste.cy)), { boutons: [{ texte: t('quitter'), fait: quitter }] }); return; }
+  const k = piste.course!, ici = regles.filter(r => r.pari.n === piste.n);
+  if (ici.length) { bilan.innerHTML = ''; seconde = Math.ceil(HORAIRE.cycle - piste.cy); carte = montrerCarte(maCarte(ici, seconde), { boutons: [{ texte: t('quitter'), fait: quitter }] }); racine.classList.add('lv-carte'); return; }
   bilan.innerHTML = `<h3>${t('levArrivee')} · ${t('levCourse', { n: duJour(piste.n) })}</h3>` + k.arrivee.slice(0, 3).map(i => `<p>${pastille(i)}<span>${nomDe(i)}</span><strong>${cote(k.partants[i].gagnant)}</strong></p>`).join('') + '<hr>'
-    + `<div class="lv-q">${t('levSansPari')}</div><div class="lv-q">${t('levCroquettes', { n: bourse.solde })}</div><div class="lv-q lv-x"></div>`;
+    + `<div class="lv-q">${t('levSansPari')}</div><div class="lv-q">${dite(bourse.solde)}</div><div class="lv-q lv-x"></div>`;
 }
 
 // ------------------------------------------------------------------ entrer, sortir
@@ -216,11 +218,8 @@ export function imageGuichet(): void {
   }
   if (e === 'paris') { const s = Math.ceil(HORAIRE.ferme - cy); if (s !== seconde) { seconde = s; annonce.textContent = t('levOuverts', { s }); barre.style.transform = `scaleX(${s / HORAIRE.ferme})`; barre.style.background = s < 9 ? '#ff7a5c' : '#6df08e'; if (s <= 3) ding(); } if (avisFin && performance.now() / 1000 > avisFin) { avisFin = 0; maj(); } }
   if (e === 'course') { if (piste.t > 0) commenter(); for (let i = 0; i < N_CHIENS; i++) { const c = piste.t < 0 ? i : piste.rang[i]; if (places[c] !== i) { places[c] = i; pastilles[c].style.transform = `translateX(${i * 34.8}px)`; } } }
-  if (e === 'fini') {
-    const s = Math.ceil(HORAIRE.cycle - cy);
-    // la carte ne se récrit qu'une fois entrée : plus tôt, son entrée serait coupée
-    if (s !== seconde && !(carte && performance.now() - carteNee < 1500)) { seconde = s; if (carte) carte.maj(maCarte(miens, s)); else { const x = bilan.querySelector('.lv-x'); if (x) x.textContent = t('levProchaine', { s }); } }
-  }
+  // sur la carte, le délai est son second chiffre : lui seul se récrit
+  if (e === 'fini') { const s = Math.ceil(HORAIRE.cycle - cy); if (s !== seconde) { seconde = s; const reste = t('levProchaine', { s }); if (carte) carte.detail(1, reste); else { const x = bilan.querySelector('.lv-x'); if (x) x.textContent = reste; } } }
   filmer(dt);
 }
 /** La course de l'écran affiché. */

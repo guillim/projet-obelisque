@@ -136,6 +136,24 @@ describe('carte dans la page', () => {
     c.maj({ ...q, absolu: { v: 3000, nom: 'Mira' } }); expect(el.className).toContain('neuve'); expect(el.querySelector('.cr-feuilles')).not.toBeNull();
     c.maj({ ...q, absolu: { v: 3000, nom: 'Mira' } }); expect(el.className).not.toContain('neuve');
   });
+  it('un chiffre se récrit seul : aucun nœud recréé, l’entrée continue, les autres chiffres ne bougent pas', () => {
+    const c = montrerCarte({ ...points, absolu: 'perso', details: [{ nom: '', valeur: '200' }, { nom: '', valeur: '18 s' }], classement: [{ rang: 1, nom: 'A', valeur: '1' }] }), el = c.el as unknown as Faux;
+    const avant = el.tous(), classes = el.className;
+    c.detail(1, '17 s');
+    const apres = el.tous();
+    expect(apres).toHaveLength(avant.length); apres.forEach((x, i) => expect(x).toBe(avant[i]));
+    expect(el.className).toBe(classes); expect(el.className).toContain('neuve');
+    expect(apres.filter(x => x.textContent).map(x => x.textContent)).toEqual(['17 s']);
+    // après une réécriture entière, le chiffre suit la carte neuve
+    c.maj({ ...points, details: [{ nom: 'Tours', valeur: '3' }] }); c.detail(0, '4');
+    expect(el.querySelector('.cr-bas')!.tous().map(x => x.textContent).filter(Boolean)).toEqual(['4']);
+  });
+  it('cartouche vide sans tableau commun : le jeu peut dire pourquoi, sinon « Première partie »', () => {
+    const vide: Resultat = { ...points, absolu: 'perso', perso: null }, dits = (r: Resultat) => (montrerCarte(r).el as unknown as Faux).textes();
+    expect(dits(vide)).toContain('Première partie');
+    const autre = dits({ ...vide, sansRecord: 'Pas encore de gain' });
+    expect(autre).toContain('Pas encore de gain'); expect(autre).not.toContain('Première partie');
+  });
   it('la forme courte n’a ni bouton ni classement', () => {
     const c = montrerCarte({ ...points, classement: [{ rang: 1, nom: 'A', valeur: '1' }] }, { compacte: true, boutons: [{ texte: 'REJOUER', fait() {} }] });
     const el = c.el as unknown as Faux; expect(el.tous().some(x => x.balise === 'button' || x.balise === 'ol')).toBe(false); expect(el.attributs.role).toBe('status');

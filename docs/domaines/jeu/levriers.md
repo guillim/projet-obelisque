@@ -4,7 +4,7 @@ Owner, 31 Dec: greyhound races on the Invalides, everything invented; players be
 
 ## The loop
 
-One race every 100 s, the same for everybody (`HORAIRE`, from the wall clock): parade and bets 0 to 42 s, boxes, start at 50 s, 1.5 laps (382 m, 27.4 s, the finish in slow motion), result at 82.5 s (the result card for whoever bet, the finish panel for the others), back to the kennel. On foot in front of the counter the shared use button reads PARIER (`ajouterUsageMonter`, no new button); QUITTER gives the control back at once.
+One race every 100 s, the same for everybody (`HORAIRE`, from the wall clock): parade and bets 0 to 42 s, boxes, start at 50 s, 1.5 laps (382 m, 27.4 s, the finish in slow motion), result at 80.18 s (`RESULTAT`; the result card for whoever bet, the finish panel for the others), back to the kennel. On foot in front of the counter the shared use button reads PARIER (`ajouterUsageMonter`, no new button); QUITTER gives the control back at once.
 
 ## Rules in force
 
@@ -15,7 +15,7 @@ One race every 100 s, the same for everybody (`HORAIRE`, from the wall clock): p
 - **Purse** (`obelisque.levriers.1`): 200 to start, stakes 10, 50, 100 or all, five bets per race; under 10 with no bet running, 100 are given. Bets settle once, by race number, even after a reload.
 - **`shared/levriers.ts` is pure and deterministic**: two phones see the same race with no server message.
 - **Result (T1372):** with a bet on the race, the common card (`cartes-resultat.md`): the race's gain (all my bets) against my best gain of one race before it, never an absolute record (no server board); the first three and my bets are its list, purse and next race below. A lost race is `echec` (no score). No bet: the finish panel, no card. `record` of the purse is the best gain of one **race** (`Regle.avant` keeps the value to beat); same saved format.
-- The card is full, not short: the short form has no list for the finish and the bets. It covers the screen's QUITTER on a narrow phone, so it carries its own; it closes on quitting and when the next race opens. Countdown rewritten only 1.5 s after it appears (the entrance would be cut).
+- The card is full, not short: the short form has no list for the finish and the bets. It covers the screen's QUITTER on a narrow phone, so it carries its own; it closes on quitting and when the next race opens. The countdown rewrites its own text only (`carte.detail`), every second from the start; nothing else is rebuilt. Record 0 (played, never won): no « Ton record 0 », the empty box says « Pas encore de gain » (`sansRecord`) and a first gain is « Premier record ». One croquette is singular (`unite1`, `levCroquette1`); Russian says « ед. корма » inside a sentence, « Корм: {n} » alone.
 - **TV direction** (`levriers-vue.ts`, `choisirPlan`): boxes, side, front, high, incident, line, winner; VUE rides behind my dog. The view-opening rule is off while the TV is on (`viserSujet(…, false)`).
 - **A dog is one skin over a skeleton of 29 bones**, sculpted once at mount (`sculpture`), posed by `animer`: a planted foot stays where it is (the phase advances with the ground covered, `foulee`), the back folds and stretches, each part of the gait is joined gently. Never set a pose value in one step: go through `vers`.
 - **The run is read as a curve** (`lire`, a B-spline), not point to point: at 20 points a second a straight reading jerks. The camera rolls with the pack and only catches up its offsets; both advance on the race clock, never on the frame.

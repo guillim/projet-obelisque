@@ -2,6 +2,7 @@
 // vraie bourse ; la page, la carte et le jeu autour sont factices.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as L from '@shared/levriers';
+import { JEU, type Langue } from '../src/jeu/textes';
 import { lire, type Options, type Resultat } from '../src/jeu/carte-resultat';
 import { CLE_BOURSE, lireBourse, miser, regler } from '../src/jeu/levriers-bourse';
 
@@ -17,7 +18,7 @@ const h = await vi.hoisted(async () => {
   const g = globalThis as any;
   g.document = { createElement: () => element(), head: { append() {} }, body: { append(e: any) { pages.push(e); }, classList: element().classList }, documentElement: { lang: 'fr' } };
   g.localStorage = { getItem: (k: string) => garde.get(k) ?? null, setItem: (k: string, v: string) => { garde.set(k, v); } };
-  return { garde, pages, fiches: [] as { r: Resultat; o: Options; maj: number; ouverte: boolean }[], heure: 0, mode: 'foot', monde: {} as any, fermeture: null as null | (() => void) };
+  return { garde, pages, fiches: [] as { r: Resultat; o: Options; maj: number; details: [number, string][]; ouverte: boolean }[], heure: 0, mode: 'foot', monde: {} as any, fermeture: null as null | (() => void) };
 });
 vi.mock('../src/jeu/monde', async () => {
   const THREE = await import('three');
@@ -29,7 +30,7 @@ vi.mock('../src/jeu/levriers', async () => {
   return { piste, cynodromeOuvert: () => true, heureCourses: () => h.heure, duJour: (n: number) => n % 864 + 1, ecouter() {}, siFerme: (f: () => void) => { h.fermeture = f; },
     imageLevriers() { const n = R.numeroCourse(h.heure), cy = R.dansCycle(h.heure); if (piste.n !== n) { piste.n = n; piste.course = R.ecrireCourse(n); } piste.cy = cy; piste.t = R.tempsCourse(cy); for (let i = 0; i < R.N_CHIENS; i++) R.etatChien(piste.course!, i, cy, piste.etats[i]); } };
 });
-vi.mock('../src/jeu/carte-resultat', async vrai => ({ ...await vrai<object>(), montrerCarte: (r: Resultat, o: Options) => { const f = { r, o, maj: 0, ouverte: true }; h.fiches.push(f); return { maj(q: Resultat) { f.r = q; f.maj++; }, fermer() { f.ouverte = false; } }; } }));
+vi.mock('../src/jeu/carte-resultat', async vrai => ({ ...await vrai<object>(), montrerCarte: (r: Resultat, o: Options) => { const f = { r, o, maj: 0, details: [] as [number, string][], ouverte: true }; h.fiches.push(f); return { maj(q: Resultat) { f.r = q; f.maj++; }, detail(i: number, v: string) { f.details.push([i, v]); }, fermer() { f.ouverte = false; } }; } }));
 vi.mock('../src/audio', () => ({ ding() {} }));
 vi.mock('../src/decor/efface', () => ({ viserSujet() {} }));
 vi.mock('../src/decor/levrier', () => ({ CASAQUES: Array.from({ length: 10 }, () => [0, 0]) }));
@@ -91,7 +92,7 @@ describe('arrivée des lévriers', () => {
     expect(lireBourse(h.garde.get(CLE_BOURSE)!).record).toBe(2 * gagne(10));
   });
   it('pari perdu : dit tel quel, jamais un record, même sans record d’avant', async () => {
-    for (const [record, courses, perso] of [[0, 0, null], [0, 4, 0], [55, 4, 55]] as const) {
+    for (const [record, courses, perso] of [[0, 0, null], [0, 4, null], [55, 4, 55]] as const) {
       const p = await page({ solde: 200, paris: [], record, courses });
       p.parier('gagnant', [a[9]]); p.aller(L.RESULTAT + 0.1);
       const r = fiche().r;
@@ -111,23 +112,53 @@ describe('arrivée des lévriers', () => {
     expect(p.panneau()).toContain('Tu n\'avais rien misé.');
     expect(p.panneau()).toContain(L.ECURIE[partants[a[0]].chien].nom);
   });
-  it('la carte compte la prochaine course, sans couper son entrée, et se ferme à la course suivante', async () => {
+  it('le délai coule chaque seconde dès l’ouverture, sans récrire la carte, qui se ferme à la course suivante', async () => {
     const p = await page();
     p.parier('gagnant', [a[0]]);
-    const horloge = vi.spyOn(performance, 'now').mockReturnValue(1000);
-    p.aller(L.RESULTAT + 0.1); horloge.mockReturnValue(2000); p.aller(L.RESULTAT + 1.1);
-    expect(fiche().maj).toBe(0);
-    horloge.mockReturnValue(3000); p.aller(90.5);
-    expect([fiche().maj, fiche().r.details![1].valeur]).toEqual([1, 'Prochaine course dans 10 s']);
+    p.aller(80.5); p.aller(81.5); p.aller(81.6); p.aller(82.5); p.aller(90.5);
+    expect([fiche().maj, fiche().r.details![1].valeur]).toEqual([0, 'Prochaine course dans 20 s']);
+    expect(fiche().details).toEqual([19, 18, 10].map(s => [1, `Prochaine course dans ${s} s`]));
     p.aller(99.9); expect(ouvertes()).toBe(1);
     p.aller(0.1, N + 1); expect([ouvertes(), h.fiches.length]).toEqual([0, 1]);
-    horloge.mockRestore();
+  });
+  it('premier gain après des courses toutes perdues : « Premier record », sans « ancien record 0 » ni « première partie »', async () => {
+    const p = await page({ solde: 200, paris: [], record: 0, courses: 4 });
+    p.parier('gagnant', [a[0]]); p.aller(L.RESULTAT + 0.1);
+    expect([fiche().r.perso, fiche().r.sansRecord]).toEqual([null, 'Pas encore de gain']);
+    expect(lire(fiche().r, 'fr')).toMatchObject({ etat: 'premier', titre: 'Premier record !', record: '–' });
+    // la toute première course reste une première partie
+    const q = await page();
+    q.parier('gagnant', [a[0]]); q.aller(L.RESULTAT + 0.1);
+    expect(fiche().r.sansRecord).toBeUndefined();
+  });
+  it('une croquette au singulier, dans l’écart comme dans la bourse', async () => {
+    for (const [record, phrase] of [[gagne(10) - 1, '1\u00A0croquette de mieux'], [gagne(10) + 1, 'Il te manque 1\u00A0croquette'], [gagne(10) + 2, 'Il te manque 2\u00A0croquettes']] as const) {
+      const p = await page({ solde: 200, paris: [], record, courses: 3 });
+      p.parier('gagnant', [a[0]]); p.aller(L.RESULTAT + 0.1);
+      expect(lire(fiche().r, 'fr').phrase).toBe(phrase);
+    }
+    const p = await page({ solde: 11, paris: [], record: 0, courses: 1 });
+    p.parier('gagnant', [a[9]]); p.aller(L.RESULTAT + 0.1);
+    expect(fiche().r.details![0].valeur).toBe('1 croquette');
+  });
+  it('dix langues : le même mot dans l’écart et dans la bourse, au singulier comme au pluriel', () => {
+    for (const l of ['fr', 'en', 'es', 'de', 'it', 'pt', 'ru', 'ar', 'zh', 'hi'] as Langue[]) {
+      const un = JEU.levUnite1[l], plus = JEU.levUnite[l];
+      // en russe le nombre se détache (« Корм: 3 ») dans la bourse ; dans une phrase, « ед. корма » va avec tout nombre
+      if (l !== 'ru') expect([JEU.levCroquette1[l], JEU.levCroquettes[l]], l).toEqual([`{n} ${un}`, `{n} ${plus}`]);
+      if (['ru', 'ar', 'zh', 'hi'].includes(l)) expect(un, l).toBe(plus); else expect(un, l).not.toBe(plus);
+      const r = (ecart: number): Resultat => ({ jeu: '', mesure: 'points', sens: 'haut', score: 100, absolu: 'perso', perso: 100 + ecart, unite: plus, unite1: un });
+      expect(lire(r(1), l).phrase, l).toContain(`1\u00A0${un}`);
+      expect(lire(r(3), l).phrase, l).toContain(`3\u00A0${plus}`);
+    }
   });
   it('QUITTER, le bouton de la carte, l’esplanade fermée ou le départ du guichet la ferment ; revenu, je la retrouve avec le même record', async () => {
     const p = await page({ solde: 200, paris: [], record: 12, courses: 3 });
     p.parier('gagnant', [a[0]]); p.aller(L.RESULTAT + 0.1);
     for (const sortir of [() => p.V.quitter(), () => fiche().o.boutons![0].fait(), () => h.fermeture!(), () => { h.mode = 'car'; p.aller(86); h.mode = 'foot'; }]) {
-      expect(ouvertes()).toBe(1); sortir();
+      // un seul QUITTER à la fois : celui de l'écran s'efface tant que la carte porte le sien
+      expect([ouvertes(), h.pages[0].classList.contains('lv-carte')]).toEqual([1, true]); sortir();
+      expect(h.pages[0].classList.contains('lv-carte')).toBe(false);
       expect([ouvertes(), p.V.etatGuichet().dedans]).toEqual([0, false]);
       p.V.etatGuichet().entrer(); p.aller(87);
       expect([ouvertes(), fiche().r.perso]).toEqual([1, 12]);
