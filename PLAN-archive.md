@@ -12,9 +12,10 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
-- 1er janv. : T1371, cartes de résultat corrigées après relecture : aucun record annoncé battu sans réponse du serveur, pseudo demandé à la vraie sortie du stade et de la Butte, ligne du chrono cachée sous la carte du tour, carte courte fermée par le plan, la téléportation et la sortie de voiture, clic fantôme avalé. Non vu : un vrai téléphone.
+- 1er janv. : T1370, tableaux communs du jeu du pigeon (points, le plus grand) et du saut de l'Arc (hauteur d'ouverture, la plus basse ; B1700), rejoués par le serveur, sans changement de table. Branchés sur les cartes de fin. Requêtes passées sur un Postgres 16 local. Pas essayés : navigateur, Neon, vrai téléphone.
 - 1er janv. : T1343, saleté des façades de `clichy` (v16), `batignolles` (v5), `villiers` (v5) et `monceau` (v4), vue de `clichy` refaite chez `amsterdam` (v24). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
 - 1er janv. : T1342 (PR 524), saleté des façades de `bourbon` (v16) et `notredame` (v13) ; `vendome` laissé propre (B1749). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
+- 1er janv. : T1371, cartes de résultat corrigées après relecture : aucun record annoncé battu sans réponse du serveur, pseudo demandé à la vraie sortie du stade et de la Butte, ligne du chrono cachée sous la carte du tour, carte courte fermée par le plan, la téléportation et la sortie de voiture, clic fantôme avalé. Non vu : un vrai téléphone.
 - 1er janv. : T1360, une carte de résultat commune pour tous les mini-jeux, l'obélisque en jauge du record absolu (`client/src/jeu/carte-resultat.ts`, `docs/domaines/jeu/cartes-resultat.md`) ; le pseudo demandé après la carte ; sortie de secours du pigeon et du Grand Prix sur un trottoir. Non vu : un vrai téléphone.
 - 1er janv. : T1250 (PR 471), pavés et usure des trottoirs sur 140 m du boulevard Haussmann, abandonné et retiré (T1361) sur avis du propriétaire : « ça n'apporte rien ».
 - 1er janv. : T1332, corrections de la relecture de T1318 et T1319 : un policier de la Butte arrêté en pleine poursuite finit son geste au lieu de rester figé (`marcher`, `shared/comportements/police.ts`) ; la caméra s'approche de nouveau 0,8 s après une foule traversée (`enGeste`) ; qui n'est plus coureur, en selle ou caché, oublie geste et élan (`HEURTS.coureur`, `client/src/jeu/calins.ts`). Non vu : images, iPhone.
@@ -2336,6 +2337,10 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 |---|---|---|---|---|
 | T1231 (texte entier) | **Têtes des passants proches à la même qualité** : même maillage et mêmes programmes, visages, âges, peaux et coiffures variés | review | builder-visual | Huit visages, un groupe, 5 appels au plus : ceux des corps du paquet, resculptés : regard, paupières, humeurs. 3 570, 2 067, 589 triangles. Temps d'image + 0,5 à + 4,3 % sur sept vues. Reçu + 1 504 199 octets, carte graphique + 1 507 664. 127 programmes. Restes : iPhone, défauts à 1 m (tete.md), carte de couleur (journal). `docs/domaines/personnages/tete.md` |
 | T1251 | Bd de Courcelles, Villiers – parc Monceau | review | | `docs/lieux/monceau.md` |
+| T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
+| T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |
+| T1251 | Bd de Courcelles, Villiers – parc Monceau | review | | `docs/lieux/monceau.md` |
+| rue:villiers | `claude/lieu-villiers` | à relire | `batignolles` → `villiers` (-813 ; 1677), n (-0,732 ; -0,681) | `batignolles`, `shared/proto.ts` |
 | rue:monceau | `claude/lieu-courcelles` | à relire | `villiers` → `monceau` (-1151 ; 1381), n (-0,807 ; -0,590) | `villiers`, `shared/proto.ts` |
 
 ## Ligne raccourcie le 31 déc. (T1291, texte entier)

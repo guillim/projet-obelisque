@@ -12203,6 +12203,12 @@ Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T124
 - **Arrivée réelle** (vrai serveur, en ligne, doigt simulé, rendu logiciel) : appui long, « Butte Montmartre », arrivée en 3,6 s, retour à la Concorde, seconde arrivée en 3,4 s, aucune erreur ; 28 appels et 36 774 triangles à l'arrivée. On garde son cap : on peut arriver dos à la basilique.
 - **Non vérifié** : image par seconde, iPhone, deux téléphones, vitest entier, essais de rendu, bascule de la basilique à 110 m image par image.
 
+## 2026-12-31 — T1295 : les marches du grand huit et de la grande roue se montent
+
+- **Défaut** (capture de Paul) : l'escalier de la gare n'était que dessiné ; le joueur y entrait jusqu'à la taille.
+- **Fait** : l'escalier et le quai du grand huit, et les deux marches de la grande roue, sont des surfaces de `PLATEAUX`. Rambardes et colonnes arrêtent le joueur ; passants, voitures et montures restent au pied (`foire-marches`). Le bouton du grand huit se propose 80 cm plus au sud, devant la première marche.
+- **Vérifié** : `t1295-marches-foire.test.mjs`, et quatre vues en jeu (deux marches, le quai, la grande roue).
+- **Limite** : le plancher de la grande roue reste fermé, ses nacelles y passent.
 ## T1227 à T1231 (réactions) : clôture avant fusion (31 décembre)
 
 - Fusion acceptée par le propriétaire avec l'empoignade réservée aux passants ; l'empoignade du joueur est B1636. Lignes archivées (`PLAN-archive.md`, « Tâches terminées »), avec une précision après le numéro : T1230 et T1231 ont aussi été pris par les têtes (PR 466).
@@ -12409,6 +12415,12 @@ Vitest entier, après la fusion de `main` c7b61fa2c : 800 fichiers verts et 1 sa
 - **Vérifié en local** : `/jouer?a=1&b=deux#test` arrive sur le jeu avec `?a=1&b=deux#test`, sans laisser la page dans l'historique ; script coupé, le lien « Jouer » est visible (petit serveur local, Chromium).
 - **Non vu** : l'aperçu dans une messagerie et `/jouer` sans `.html` sur GitHub Pages, visibles seulement après publication. Non lancés : vitest entier, essais de rendu.
 
+## 2026-12-31, T1326 : la Maison dorée, 20 boulevard des Italiens (demande d'un joueur)
+- **Avant** : une façade ordinaire de six étages et une vitrine de banque. **Maintenant** : l'immeuble modelé d'après une vue Panoramax redressée, `tools/lieux/commun/maison_doree.py` ; cotes, simplifications et coût dans `docs/details-capucines.md`.
+- **Boîte grise au-dessus du toit** : le noyau du même îlot, dessiné aussi par `montmartre` à l'égout moyen du relevé (22,5 m). Rabaissé des deux côtés, d'où `montmartre` v12. Un pignon du voisin, profond de 12 m, flottait au-dessus de la terrasse : 5 m.
+- **Essais** : `t1326-maison-doree` (4) sur les deux paquets.
+- **Non vu** : sur un vrai téléphone. Le pire point de vue de `capucines` passe de 52 604 à 59 596 triangles sur 60 000.
+
 ## B1672 : « aucun objet créé par image » (t1230) rouge par à-coups
 
 Artefact de mesure, pas une allocation du jeu : voir `docs/domaines/tests/histoire/vitest.md`. Mesuré : avant 1 échec sur 12 passages du fichier (deux à la fois) ; après 20 sur 20 verts. Une allocation injectée dans l'empoignade fait échouer l'essai, seul et en fichier entier : un objet par image (6 sur 6), un par cycle du geste (6 sur 6). Non lancés : vitest entier, essais de rendu.
@@ -12504,6 +12516,22 @@ Résultat et chiffres : `docs/lieux/garnier.md` et `docs/lieux/fayette.md`, sect
 - **Écart restant à la porte `opera` / `garnier`** (B1708) : les deux paquets dessinent les mêmes immeubles avec d'autres colonnes de l'atlas, avant comme après.
 - Deux constructions identiques à l'octet pour les quatre paquets.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1320 : les courses de lévriers des Invalides (31 décembre)
+
+Règles, fichiers, essais, limites : `docs/domaines/jeu/levriers.md`. Ici, ce qui a été appris.
+
+- **Tirer d'abord, écrire ensuite.** L'arrivée est tirée selon les forces des chiens (celles qui font les cotes), puis la course est écrite à rebours : chaque chien reçoit son heure de passage, et des coups de rein et de mou qui s'annulent avant la ligne. Les doublements sont donc libres sans jamais trahir le tirage.
+- **Les bêtises vont aux derniers tirés** : une chute coûte du temps, elle ne peut tomber que sur qui en a à perdre. Seul le trébuchement touche les premiers.
+- **Un maillage mobile ne se dessine pas s'il manque dans `mailles`** : `mobiles` ne fait que marquer ceux dont la vue est réglée ailleurs (première image : une course sans chien).
+- **Caméra qui ne suit plus le joueur** : l'ouverture du décor devant lui faisait un trou dans le guichet ; `viserSujet(…, false)` la suspend.
+- **Classes d'une lettre** dans une feuille de style de page : elles attrapent celles du jeu (`.g`, `.m`). Préfixées `lv-`.
+- **Essai plus court** : la partie reprend sur l'esplanade (`obelisque.lieu`), en petite fenêtre pendant le chargement ; marcher depuis la place dépassait 100 s.
+- **Chiens refaits à la demande du propriétaire** (« mieux faits, des mouvements bien fluides ») : la première version emboîtait des volumes raides. Un corps d'une seule surface sur 29 os, des pieds posés qui ne glissent pas, le dos qui se plie et se tend.
+- **Les à-coups venaient de la course, pas des chiens** : vingt points par seconde lus en ligne droite changent la vitesse vingt fois par seconde. Une courbe, et l'œil ne voit plus rien.
+- **Un `SkinnedMesh` ne s'affiche pas dans le jeu** (rien, sans erreur) : `elague.ts` retire `USE_SKINNING` des programmes. Il s'affichait dans l'aperçu isolé : regarder dans le vrai jeu.
+- **Une caméra lissée sur une cible rapide traîne** de vitesse × durée du lissage : elle avance d'abord du déplacement de la cible, puis ne lisse que l'écart. À l'essai, avancer aussi `Date.now` : la course suit l'heure, pas les images.
+- Non fait : iPhone.
 
 ## T1300 : une rue entière d'intérieurs d'une seule commande (31 décembre)
 
@@ -12956,6 +12984,27 @@ Résultat, chiffres et endroits à regarder : sections T1341 de `docs/lieux/geor
 - Essais : quatre nouveaux (`t1318.test.ts`, `t1260-allure.test.ts`), rouges sans la correction. Aucun seuil existant changé.
 - Pas lancé : essais de rendu, vitest entier. Pas vérifié sur iPhone.
 
+## T1370 : tableaux communs du pigeon et du saut de l'Arc (1er janv.)
+
+- Épreuves `pigeon-1` (points, le plus grand devant) et `arc-1` (hauteur d'ouverture, **la plus basse devant** : c'est le score du saut, pas « le plus haut »), dernières d'`IDS`, dans `RECENTES`. Le numéro de l'identifiant monte quand la règle change le résultat d'une relecture.
+- Stockage : colonne `secondes`, `server/schema.ts` inchangé. Sens du tri : `rang` (tableau, mémoire, serveur, file de la page) et `ORDRE` (trois requêtes SQL).
+- Contrôle : film des gestes rejoué par la règle (`shared/trace/jeux.ts`). Bornes : pigeon 25 à 47 500, Arc 4 à 52 m. Envoi : moins de 16 000 octets (pigeon), 5 000 (Arc) dans les essais ; pire relecture pigeon construite pour l'essai sous 500 ms exigé.
+- Essais : nouveaux `jeux-classes*`, deux essais Postgres à la fin de `leaderboard.test.mjs`, ajouts à `pigeon-jeu` et `arc-vue` ; `gp-record` suit les deux épreuves ajoutées. Sens du tri retiré (`rang` neutre) : 2 essais rouges sur les nouveaux.
+- Compatibilité, essai hors dépôt sur serveur HTTP local en mémoire, code de `origin/main` contre le neuf : page neuve/serveur neuf (envois acceptés) ; page d'avant/serveur neuf (lit ses temps) ; serveur d'avant sur des lignes neuves (les ignore) ; page neuve/serveur d'avant (rien ne part, tout attend, aucun refus). Un retour à un serveur d'avant effacerait à tort les traces des meilleurs pigeons (son ménage trie en croissant) : sans effet sur le tableau.
+- Page : +1 458 octets (5 337 192 à 5 338 650), gzip +980.
+- Cartes de fin branchées (`noterJeu`, `jeu/records.ts`). Avant la mise en ligne, cinq défauts corrigés (essais rouges avant correction) : même film d'Arc sous un autre pseudo égalé sans refus ni ligne ; départ tout près de zéro (jusqu'à 22 décimales) admis ; film illisible refusé avant la base ; aucun panneau (pseudo, 409, code) sur une manche ou une carte de pigeon ou d'Arc ; documents. Pas lancé : navigateur, vitest entier, Neon, iPhone.
+- Postgres 16 local jetable : `LEADERBOARD_PG=<adresse> npx vitest run test/leaderboard.test.mjs` (2 passés ; 1 rouge avec `ORDRE` réduit à `secondes`) ; `leaderboard` 21, `t727` 13, `stats` 10, chacun sur une base vide. Hors dépôt : ancien `basePostgres` (origin/main) contre le neuf sur 900 lignes de 9 épreuves d'avant (ex æquo, annulées, empreintes vides) : `charger`, 63 `meilleur` et la table après `elaguer` identiques ; serveur construit, envoi HTTP des deux jeux, arrêt, relance : records présents.
+- Relecture de `550a7f64a`, sept points confirmés (cinq essais rouges avant correction) : une seule écriture par film (graine à zéro devant, `=` ôté, répétition coupée), exposant accepté, relecture après pseudo, doublon et quota, hors bornes ni carte ni envoi (`entre`, `jeu/envois.ts`), pire envoi compté en pas (40 000 au plus) au lieu de l'horloge, essais du sens du tri (4 mutants rouges : `meilleurs`, `elaguer`, file, retour de `noter`). Arc : 4,07 m, le plus bas possible, confirmé. Restent : un film modifié exprès passe encore ; adresse inconnue sans cadence (déjà avant).
+- Les essais Postgres, d’abord dans leur propre fichier, faisaient échouer la garde de la base (SQL de schéma, import de `pg`) : déplacés dans `leaderboard.test.mjs`, qu’elle admet, sans SQL de structure ; garde non modifiée.
+## T1350 : `pres_auto.py … --rue` plus rapide (1er janvier)
+
+Marche à suivre et temps : `docs/lieux/devantures-hd.md` (« Une rue entière », « Une nouvelle rue : temps »). Aucune borne ni essai changé.
+
+- **Mesure, `monceau` (19 façades, 14 posées, même départ)** : 3 469 s avant, 769 s après ; `shared/lieux`, `client/public/zones`, `tools/lieux/monceau`, `metiers.json` identiques à l'octet près (`diff -r`). Avant, `t995` prenait 2 533 s en 15 passes : environ 130 de ses 150 s sondent les murs cachés, lieu par lieu, et chaque garniture essayée repassait tout.
+- **Gains** : une garniture essayée repasse seule (`t743`, `b1108` de cette boutique), puis tout ; deux vitest à la fois ; `utiles` ôte en cours de route les sondes des lieux non recoupés et `B1161` (photos d'`amsterdam`) ; à la reprise, la première passe n'est pas refaite.
+- **Tri préalable** (`--essai`) : sur `peletier` de `main`, refus `t758` (0,0210 pour moins de 0,01) en 205 s, avant la pose.
+- **Dans `--rue`** : `t715`, `t282`, `t556`, `t854`, `t666`, `t1028`, `lieu.mjs` ; délai dépassé relancé ; panne d'une boutique ou d'une façade : laissée de côté.
+- **Non fait** : les coupes des voisins sont refaites si une boutique tombe après les murs (aucun voisin recoupé sur `monceau`, donc non mesuré) ; rue de 30 boutiques non mesurée.
 ## T1342 : la saleté des façades à `bourbon` et `notredame`, pas à `vendome` (1er janvier)
 
 Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `docs/details-notredame.md` et `docs/lieux/vendome.md`.
@@ -12978,6 +13027,8 @@ Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `d
 - Pigeon, suites de relecture : sortie de secours de (-96 ; 14), sur la chaussée, à (-105 ; 20), trottoir ouest, surface vérifiée par l'essai ; essai de la sortie par la porte, rue montée. Parapluies laissés à 5 dessins au plus : un seul demanderait une couleur par exemplaire, donc un programme de plus en pleine partie, ce que T1331 a retiré. Un essai tirait ses tenues de l'heure et pouvait échouer (4 tenues exigées, 3 vues une fois) : il en demande deux.
 - Page : 5 342,45 → 5 360,34 ko (gzip 2 671,91 → 2 678,13), contre le même `main` sans la tâche.
 - Pas lancé : essais de rendu, vitest entier, temps d'image (rien ne se crée pendant une manche). Pas vérifié sur iPhone.
+- Branchement sur les cartes (T1360 fusionnée dans la branche) : `noterJeu` (`jeu/records.ts`) remplace `'perso'` au pigeon et à l'Arc ; record lu avant l'envoi ; `faceA` compare par `rang` ; mon record, nommé comme tel, tant que le serveur de la visite n'annonce pas l'épreuve ; carte du pseudo à la sortie du pigeon et à la fermeture de la fiche de l'Arc, jamais en repartant ; un record personnel de 0 point compte (`joue`, `shared/pigeon.ts`). Essais : `jeux-classes-carte.test.ts` et ajouts à `arc-vue`, `pigeon-jeu`, `pigeon` ; 5 mutants rouges. Aucun panneau ne s'ouvre sur une manche ni sur une carte de ces deux jeux (`occupeTant`, `liberer`).
+- Page contre `origin/main` (`38da691`) : +1 791 octets (5 358 162 à 5 359 953), gzip +977. Essais ciblés : 44 fichiers, 476 passés ; Postgres 16 local : 21, 13, 10. Pas lancé : navigateur, vitest entier, Neon, iPhone.
 ## T1361 : retrait du sol pavé des trottoirs, essai T1250 (1er janvier)
 
 - **Décision (propriétaire)**, avant/après vu : « il faut les retirer, ça n'apporte rien ». Essai presque invisible à la caméra de jeu ; ne pas le refaire sans qu'il le demande.
