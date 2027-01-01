@@ -94,7 +94,7 @@ export function fermerMatch(): void {
   if (!enMatch()) return;
   fermerCarte(); fermerSons(); fixerMatch(null); const p = fermerVue(); if (p) liberer(p);
   for (let k = 0; k < NEAR_SPEC; k++) people.hide(SLOT_SPEC + k);
-  concertView.vider(); rendreParis(); couperVille(false); body.classList.remove('match'); setVerrou(false); setAbri(false);
+  concertView.vider(); rendreParis(); couperVille(false); body.classList.remove('match', 'match-gros'); setVerrou(false); setAbri(false);
 }
 /** La croix : écran noir, Paris, et les scores qui attendaient partent. */
 export async function quitterMatch(): Promise<void> {

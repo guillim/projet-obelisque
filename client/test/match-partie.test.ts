@@ -43,11 +43,11 @@ function tracer(points: readonly (readonly [number, number])[], ms = 150, id = 5
   const z = el('match-traits'), e = (i: number) => ({ pointerId: id, clientX: points[i][0], clientY: points[i][1], timeStamp: now + ms * i / (points.length - 1) });
   z.lit('pointerdown', e(0)); for (let i = 1; i < points.length; i++) z.lit('pointermove', e(i)); z.lit(fin, e(points.length - 1));
 }
-/** Le même trait que `t`, tracé du doigt ailleurs sur l'écran : même dessin, même vitesse que sa force. */
-function auDoigt(m: Match, t: Trait): void {
+/** Faux : si court que c'est un toucher. Le même trait que `t`, tracé du doigt ailleurs sur l'écran : même dessin, même vitesse que sa force. */
+function auDoigt(m: Match, t: Trait): boolean {
   const pts: [number, number][] = [], b = m.balle, px = () => [(P.x + 1) * 422, (1 - P.y) * 195] as [number, number]; let long = 0;
   for (let i = 0; i < t.n; i++) { versEcran(M.camera, b.x + t.p[2 * i], b.y + t.p[2 * i + 1], 0); pts.push(px()); if (i) long += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); }
-  const [x0, y0] = pts[0]; tracer(pts.map(([x, y]) => [x - x0 + 640, y - y0 + 210] as const), long / 390 / (0.8 + 4.2 * t.force) * 1000);
+  const [x0, y0] = pts[0]; tracer(pts.map(([x, y]) => [x - x0 + 640, y - y0 + 210] as const), long / 390 / (0.8 + 4.2 * t.force) * 1000); return long >= 15;
 }
 
 beforeAll(async () => { M.world.hater(); await chargerPaquet({ P: M.people, J: new Float32Array(0), S: M.scene }, true); pas(); image(); }, 120_000);
@@ -61,7 +61,7 @@ describe('le match, du doigt à la carte de fin', () => {
     const vraiTrait = (mm: Match, t: Trait) => { const d = faux.doigt; faux.doigt = null; const o = jouerTrait(mm, t); faux.doigt = d; recu[o]++; return o; };
     while (!faux.cartes.length && n++ < 60 * 900) {
       let trace: Trait | null = null; faux.doigt = (_m, t) => { trace = t; return 0; }; q.jouer(m); faux.doigt = vraiTrait;
-      if (trace && m.phase !== PHASE.miTemps && !(m.phase === PHASE.but)) { faits.n++; auDoigt(m, trace); }
+      if (trace && !el('match-traits').classes.has('plein')) { if (auDoigt(m, trace)) faits.n++; }
       faux.pouce.x = q.manche.x; faux.pouce.y = q.manche.y; pas(); if (n % 3 === 0) { image(); lus.add(el('match-actif').textContent); }
       for (let i = 0; i < m.nEv; i++) { const e = m.ev[i * EV_N]; if (e === EV.but) buts++; if (e === EV.filet) filets++; }
     }

@@ -8,12 +8,12 @@ let foule: Foule | null = null, inscrit = false;
 /** Niveaux de la foule au repos et au plus fort : la rumeur grave, puis le souffle clair. */
 const GRAVE = [0.05, 0.13] as const, CLAIR = [0.006, 0.06] as const;
 
-/** La foule s'installe : trois filtres sur la même boucle de bruit, pour tout le match. Sans son permis, on réessaie au pas suivant. */
-function ouvrir(): Foule | null {
-  if (foule) return foule;
-  const c = sonCommun(); if (!c || !c.bruit) return null;
+/** Sans le permis du son, on réessaie au pas suivant. À part d'`installer`, dont les fonctions internes coûteraient un objet par appel. */
+function ouvrir(): Foule | null { const c = sonCommun(); return c?.bruit ? installer(c.ctx, c.bruit) : null; }
+/** La foule s'installe : trois filtres sur la même boucle de bruit, pour tout le match. */
+function installer(ctx: BaseAudioContext, bruit: AudioBuffer): Foule {
   if (!inscrit) { inscrit = true; coupures.push(taire); }
-  const { ctx, bruit } = c, source = ctx.createBufferSource(); source.buffer = bruit; source.loop = true;
+  const source = ctx.createBufferSource(); source.buffer = bruit; source.loop = true;
   const voie = (type: BiquadFilterType, f: number, q: number): GainNode => { const b = ctx.createBiquadFilter(), g = ctx.createGain(); b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; source.connect(b).connect(g).connect(ctx.destination); return g; };
   foule = { ctx, source, grave: voie('bandpass', 330, 0.7), clair: voie('bandpass', 980, 0.8), clameur: voie('bandpass', 640, 0.55) };
   source.start(); return foule;
@@ -50,7 +50,7 @@ function siffler(d: number, retard = 0): void {
 
 /** Après chaque pas : la foule suit le danger `k` (0 à 1), et chaque événement du pas a son bruit (`m.ev` est vidé au pas suivant). */
 export function sonsDuPas(m: Match, k: number): void {
-  const f = ouvrir(); if (!f) return;
+  const f = foule ?? ouvrir(); if (!f) return;
   f.grave.gain.value = GRAVE[0] + (GRAVE[1] - GRAVE[0]) * k; f.clair.gain.value = CLAIR[0] + (CLAIR[1] - CLAIR[0]) * k * k;
   for (let i = 0; i < m.nEv; i++) {
     const e = m.ev[i * EV_N];

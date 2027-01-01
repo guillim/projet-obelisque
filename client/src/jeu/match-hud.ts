@@ -9,7 +9,8 @@ import { brancherTraits } from './match-traits';
 const STYLE = `#match-ecran{display:none;position:fixed;inset:0;z-index:4;pointer-events:none;color:#fff}body.match #match-ecran{display:block}
 body.match .pedal,body.match #emote,body.match #plan,body.match #coins,body.match #tag,body.match #lap,body.match #speed,body.match #lull,body.match #tele-mot{display:none!important}
 #match-quitter{position:absolute;right:calc(12px + var(--sr));top:calc(10px + var(--st));width:44px;height:44px;padding:0;pointer-events:auto;border:1px solid #fff6;border-radius:50%;background:rgba(14,20,32,.6);color:#fff;font:700 18px/1 inherit;font-family:inherit;touch-action:none;-webkit-tap-highlight-color:transparent}
-#match-traits{position:absolute;right:0;top:0;bottom:0;width:54%;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#match-traits.plein{width:100%}
+#match-traits{position:absolute;right:0;top:0;bottom:0;width:54%;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#match-traits.plein{width:100%}#match-traits.trace~#match-lecon i{visibility:hidden}
+body.match #joyhint svg,body.match.match-gros #joyhint,body.match.match-gros #joy{display:none}
 #match-toile{position:absolute;left:0;top:0;width:100%;height:100%;display:none}
 #match-score{position:absolute;left:calc(12px + var(--sl));top:calc(10px + var(--st));direction:ltr;display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-weight:800;font-size:16px;line-height:1;white-space:nowrap}
 #match-score div{display:flex;align-items:center;gap:8px;height:30px;padding:0 11px;border-radius:7px;background:rgba(14,20,32,.72)}
@@ -61,5 +62,5 @@ export function imageEcran(m: Match, gros: boolean): void {
     vu.mot = q; mot.classList.toggle('on', q > 0); mot.classList.toggle('petit', q === 5);
     if (q) { titre.textContent = q === 1 ? 'PSG - Arsenal' : t(q === 2 ? 'matchBut' : q === 3 ? 'matchMiTemps' : q === 4 ? 'matchFin' : 'matchRemise'); sous.textContent = q === 1 ? 'Parc des Princes' : q === 2 ? buteur(m) : q > 2 && q < 5 ? bloc(`${m.score[0]} - ${m.score[1]}`) : ''; }
   }
-  if (vu.gros !== +gros) { vu.gros = +gros; passer.classList.toggle('on', gros); actif.style.display = gros ? 'none' : ''; }
+  if (vu.gros !== +gros) { vu.gros = +gros; passer.classList.toggle('on', gros); document.body.classList.toggle('match-gros', gros); actif.style.display = gros ? 'none' : ''; }
 }

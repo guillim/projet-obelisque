@@ -43,7 +43,7 @@ function colorer(ordre: number): void {
   g.strokeStyle = BORD; g.lineWidth = 12 * k; g.stroke(); g.strokeStyle = COULEURS[ordre]; g.lineWidth = 7.5 * k; g.stroke();
 }
 /** Doigt retiré par le téléphone, écran tourné, plan rapproché : le trait en cours ne compte pas. */
-export function annulerTrait(): void { doigt = -1; n = 0; fini = touche = false; effacer(); }
+export function annulerTrait(): void { zone?.classList.remove('trace'); doigt = -1; n = 0; fini = touche = false; effacer(); }
 /** Pendant un plan rapproché, tout l'écran se touche, et un trait n'est qu'un toucher. */
 export function toutLEcran(on: boolean): void { if (plein === on) return; plein = on; annulerTrait(); zone?.classList.toggle('plein', on); }
 /** Vrai une fois par toucher. */
@@ -56,6 +56,7 @@ export function brancherTraits(z: HTMLElement, c: HTMLCanvasElement): void {
     e.preventDefault(); if (doigt !== -1) return;
     doigt = e.pointerId; z.setPointerCapture(doigt); n = 0; long = 0; fini = touche = false; t0 = e.timeStamp; x1 = e.clientX; y1 = e.clientY; ajouter(x1, y1);
     if (!plein) ouvrirToile();
+    z.classList.add('trace');
   });
   z.addEventListener('pointermove', e => {
     if (e.pointerId !== doigt) return;
@@ -65,7 +66,7 @@ export function brancherTraits(z: HTMLElement, c: HTMLCanvasElement): void {
   });
   z.addEventListener('pointerup', e => {
     if (e.pointerId !== doigt) return;
-    doigt = -1; const d = hypot(e.clientX - x1, e.clientY - y1); if (d > 0) { ajouter(e.clientX, e.clientY); long += d; }
+    doigt = -1; z.classList.remove('trace'); const d = hypot(e.clientX - x1, e.clientY - y1); if (d > 0) { ajouter(e.clientX, e.clientY); long += d; }
     if (plein || long < TOUCHER) { touche = true; n = 0; effacer(); return; }
     trait.duree = Math.max(0.016, (e.timeStamp - t0) / 1000); fini = true;
   });
