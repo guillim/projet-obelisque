@@ -12900,3 +12900,11 @@ Résultat, chiffres et endroits à regarder : sections T1340 des fiches des deux
 - Vrai aussi en le lisant : qui `HEURTS.coureur` refusait (en selle, caché) gardait `bo` et son élan (`cvx`, que la foule lit). Oubliés là (`calins.ts`), sauf le corps prêté à la police.
 - Essais : quatre nouveaux (`t1318.test.ts`, `t1260-allure.test.ts`), rouges sans la correction. Aucun seuil existant changé.
 - Pas lancé : essais de rendu, vitest entier. Pas vérifié sur iPhone.
+
+## T1351 : les causes qui faisaient refuser un lieu entier
+
+- `t758` (poids de référence) : fausse alerte. Le témoin était compressé par Node, le paquet par Python (2 à 3 % d'écart, déjà en ligne). Témoin compressé par Python, borne de 1 % inchangée, cas rouge (2 % de bruit en plus).
+- `t556` (côtés de vitrine chez les voisins) : vrai défaut. `vues_voisines.py` ôte des `repli-<rue>` et `loin-<rue>` d'un voisin les triangles de vitrine que les photos ont ôtés de la rue, s'il reste une face sur leur ligne. En ligne, au prochain rebâti : `rondpoint` et `elysees` en perdent quelques-uns.
+- `t282` (plats de porte) : vrai défaut, `simple_pres.preparer_auto` prenait le premier mobilier venu. En ligne, `malesherbes` l'a encore (8 boutiques) : il se corrige à son prochain rebâti des photos.
+- `t854` contre `t995` : le bout `fayette/voisin` dans une vue que `fayette` efface ne se voit dans aucun état ; `t854` l'admet (et lui seul), la protection de la place (`garnier/voisin`) est inchangée.
+- `TRACE_AUTO` non monté : aucun paquet en ligne ne change ici.

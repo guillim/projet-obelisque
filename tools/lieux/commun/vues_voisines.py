@@ -1,7 +1,7 @@
 """T1351 : la vue lointaine qu'un lieu garde d'une rue suit ce que cette rue dessine. Les photos des devantures (`simple_pres`) ôtent de la rue les joues, les sols et
 les plafonds de ses vitrines ; un voisin bâti avant elles les gardait, cachés derrière sa glace peinte de loin, et ne montrait plus de vrais triangles de l'autre lieu
 (`t556`). Un triangle ne part d'un maillage `repli-<rue>*` ou `loin-<rue>*` que s'il remplit trois conditions : il est dans la rue d'avant ses photos et plus dans la
-rue livrée, il tient dans la vitrine d'une de ses boutiques, et la vue du voisin a une face devant lui. Tout se lit dans les paquets publiés : un voisin rebâti seul le
+rue livrée, il tient dans la vitrine d'une de ses boutiques, et la vue du voisin garde une face sur sa ligne vers la rue (pas de trou). Tout se lit dans les paquets publiés : un voisin rebâti seul le
 refait de lui-même."""
 import os, re, sys
 
@@ -11,8 +11,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import annexe as AN, avant_photos, fiches
 
 PLACE, TEINTE = 0.005, 0.015                                                     # mètres et couleur : les tolérances de `t556`
-FOND, DEVANT, BORD = 1.2, 0.1, 0.1                                               # le volume d'une vitrine : profondeur, avancée devant la façade, jeu aux bouts et en haut
-MASQUE = 1.5                                                                     # la face qui cache est au plus à cette distance devant
+FOND, DEVANT, BORD = 1.5, 0.3, 0.1                                               # le volume d'une vitrine : profondeur, avancée devant la façade, jeu aux bouts et en haut
+APPUI = 1.5                                                                      # la face qui reste est au plus à cette distance, devant ou derrière
 
 
 def chemin(nom, F): return os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, F[nom]))
@@ -56,13 +56,11 @@ def otes_par_les_photos(nom, F):
     return otes
 
 
-def cache(q, n, T):
-    """Depuis quatre points de `q`, vers la rue (`n`), une face de `T` (triangles de la même vue) à moins de `MASQUE` mètres."""
+def couvert(q, n, T):
+    """La droite menée du milieu de `q` vers la rue (`n`), dans les deux sens, rencontre une face de `T` (ce qui reste de la même vue) : le retirer n'ouvre aucun trou."""
     e1, e2 = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]; h = np.cross(n, e2); a = (e1 * h).sum(1); ok = np.abs(a) > 1e-9; f = np.where(ok, 1 / np.where(ok, a, 1), 0)
-    for p in (q.mean(0), *(0.5 * (q.mean(0) + s) for s in q)):
-        s = p - T[:, 0]; u = f * (s * h).sum(1); w = np.cross(s, e1); v = f * (w @ n); t = f * (e2 * w).sum(1)
-        if not (ok & (u >= -1e-3) & (v >= -1e-3) & (u + v <= 1.001) & (t > 0.005) & (t < MASQUE)).any(): return False
-    return True
+    s = q.mean(0) - T[:, 0]; u = f * (s * h).sum(1); w = np.cross(s, e1); v = f * (w @ n); t = f * (e2 * w).sum(1)
+    return bool((ok & (u >= -1e-3) & (v >= -1e-3) & (u + v <= 1.001) & (np.abs(t) < APPUI)).any())
 
 
 def a_oter(nom, doc, b, F=None, seule=None):
@@ -79,7 +77,7 @@ def a_oter(nom, doc, b, F=None, seule=None):
         restent = np.concatenate([np.delete(l, [i for i, _ in d], 0) for l, d in zip(Q, de_trop)])[:, :, :3]
         for m, l, d in zip(mailles, Q, de_trop):
             garde = np.ones(len(l), bool)
-            for i, n in d: garde[i] = not cache(l[i, :, :3], n, restent)
+            for i, n in d: garde[i] = not couvert(l[i, :, :3], n, restent)
             if not garde.all(): sortie[m['nom']] = garde
     return sortie
 
