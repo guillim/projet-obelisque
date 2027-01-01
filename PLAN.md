@@ -24,7 +24,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T1340 | Visages : expressions plus fortes, douleur et tristesse, visage jamais immobile à l'arrêt | review | builder-visual | Parties 1 à 3 ; les rides dans la peau sont écartées. Neuf têtes, joueur homme et femme compris. 0 triangle, 0 appel, 0 programme. Reste : dents anguleuses et paupières closes sombres vues de très près (B1735), avis iPhone. `tete.md` |
+| T1357 | Visages : expressions plus fortes, douleur, tristesse, jamais figés à l'arrêt | review | builder-visual | Reste : avis iPhone. `tete.md` |
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
 | T1301–T1331 | Intérieurs automatiques : restent `fayette`, `peletier` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. Faites et à faire : table « Rues à poser » de `devantures-hd.md` |

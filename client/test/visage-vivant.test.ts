@@ -1,4 +1,4 @@
-// T1340 : le visage vivant. On lit ce qui part au nuanceur (la fiche de chaque tête sculptée) et on le change en millimètres sur la peau avec les
+// T1357 : le visage vivant. On lit ce qui part au nuanceur (la fiche de chaque tête sculptée) et on le change en millimètres sur la peau avec les
 // expressions commitées : à l'arrêt, le joueur et la joueuse ne sont jamais figés, jamais agités, et rien ne saute quand une humeur ou un geste passe.
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
@@ -68,7 +68,7 @@ describe.each(GENRES)('%s, à l’arrêt', (_, pf, groupe, quoi) => {
   });
 });
 
-// Une couture mal choisie dans cuit.py a déjà écrasé paupières et bouche (T1340) : clignement à 0,4 mm, sourire à 11, et aucun autre essai ne le voyait.
+// Une couture mal choisie dans cuit.py a déjà écrasé paupières et bouche (T1357) : clignement à 0,4 mm, sourire à 11, et aucun autre essai ne le voyait.
 it.each(['heros', 'gens'] as const)('%s : chaque expression livrée déplace vraiment la peau', quoi => {
   const t = teteDe(quoi), max = Array(7).fill(0); for (let i = 0; i < t.bouge; i++) if (!t.part[i]) for (let k = 0; k < 7; k++) max[k] = Math.max(max[k], Math.hypot(...[0, 1, 2].map(c => t.morphe[(i * 7 + k) * 3 + c] * t.ech * 1000)));
   console.log(quoi, max.map(m => m.toFixed(1)).join(' ')); [8, 16, 12, 11, 9, 15, 8].forEach((m, k) => expect(max[k], `expression ${k}`).toBeGreaterThan(m));

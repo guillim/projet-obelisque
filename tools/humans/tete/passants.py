@@ -169,7 +169,7 @@ def couleur(te,x,T,DP,CL,CILS,tri,bar,iris,bas,coi):
     if coi:
         for z,v in zip(('nappe','chignon'),coi.matiere(256,1024,256,384)): a,b,l,h=ZONE[z];m[b:b+h,a:a+l]=v
     return m,ch
-# œil rentré (cm) : le globe de f3, saillant, perçait sa paupière fermée (T1340)
+# œil rentré (cm) : le globe de f3, saillant, perçait sa paupière fermée (T1357)
 RENTRE=dict(f3=.08)
 # la clarté moyenne que le nuanceur donne au poil peint, inversée : 0,38 + 0,7 × (1 − CACHE)
 CLAIR_POIL=1/(.38+.7*(1-CACHE))
@@ -211,7 +211,7 @@ def main(sortie,R):
         gl=[globe(a[:3],a[3]) for a in ye];tm=lambda p:sim(p)+dl
         cm=lambda q:np.stack([-q[:,2],q[:,1]-OY,q[:,0]-OX],1)*100;coi=Coiffe(te,cm(pb),TT,COUPES[v]) if v in COUPES else None
         if coi and coi.c['libre']: q=coi.raboter(cm(pb));k=np.linalg.norm(q-cm(pb),axis=1)>.02;pb=np.stack([q[:,2]/100+OX,q[:,1]/100+OY,-q[:,0]/100],1);no=np.where(k[:,None],normales(pb,T,soude)[lisse],no)
-        # le dessous de la lèvre du haut et la commissure : sur une bouche mince, la normale y regardait le ciel ou l'arrière, et le liseré du soir y allumait un éclat clair dès que la bouche bougeait (T1340)
+        # le dessous de la lèvre du haut et la commissure : sur une bouche mince, la normale y regardait le ciel ou l'arrière, et le liseré du soir y allumait un éclat clair dès que la bouche bougeait (T1357)
         q=pe['p'];levre=np.maximum(sm(-.1,-.45,pe['no'][:,1])*(np.abs(q[:,0])<4)*sm(-4.2,-3.9,q[:,1])*sm(-2.2,-2.6,q[:,1]),sm(1.1,.5,np.hypot(np.abs(q[:,0])-2.55,q[:,1]+3.4)))*(q[:,2]>6.7)*(np.linalg.norm(pe['m'][2],axis=1)<.9);levre=levre[:,None];no=nm(no*(1-levre)+np.stack([np.maximum(no[:,0],.45),np.minimum(no[:,1],-.2),no[:,2]],1)*levre)
         cp,cn=coi.maille() if coi else (np.tile(coiffure.CEN,(coiffure.NAPPE+coiffure.CHIGNON,1)),np.tile([0,1.,0],(coiffure.NAPPE+coiffure.CHIGNON,1)))
         Pb=np.concatenate([pb]+[place(a) for a in(tm(bo['p']-[0,0,.15]),tm(cav),gl[0][0],gl[1][0],cp)]);No=np.concatenate([no]+[tourne(a) for a in(bo['no'],nm(-s_.vertices),gl[0][1],gl[1][1],cn)])
@@ -225,7 +225,7 @@ def main(sortie,R):
                 te.garde|=te.anneaux
             # sourcils et yeux, que la peau repeinte sous une frange n'efface pas
             q=cm(pb)[rang];coi.traits_visage=np.concatenate([q[a:b][i]*(1-w_)+q[a:b][i+1]*w_ for a,b in((17,22),(22,27),(36,42),(42,48)) for i in range(b-a-1) for w_ in np.linspace(0,1,5)[None,:,None]]).reshape(-1,3)
-        # part du battement de cils qui ferme cet œil-ci, colonne par colonne : le bord de la paupière du haut va un millimètre sous celui du bas, pas plus (T1340 : deux fois trop, elle pendait en pointe sur la joue)
+        # part du battement de cils qui ferme cet œil-ci, colonne par colonne : le bord de la paupière du haut va un millimètre sous celui du bas, pas plus (T1357 : deux fois trop, elle pendait en pointe sur la joue)
         need=[]
         for g in(1,-1):
             h_,b_=(np.where(c&(pe['p'][:,0]*g>0))[0] for c in(BORD_H,BORD_B));o_=np.argsort(x[b_,0]);d_=x[h_,1]-np.interp(x[h_,0],x[b_,0][o_],x[b_,1][o_])+.10*ech;need.append(d_/(-pe['l'][0][h_,1]*ech))

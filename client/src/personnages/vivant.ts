@@ -1,4 +1,4 @@
-// Visage vivant (T1340) : à l'arrêt, un visage n'est jamais figé. Ce fichier dit ce que font les sourcils, les lèvres, les yeux et la tête d'une
+// Visage vivant (T1357) : à l'arrêt, un visage n'est jamais figé. Ce fichier dit ce que font les sourcils, les lèvres, les yeux et la tête d'une
 // personne que rien n'occupe, à l'instant `t` : une fonction pure de sa clé (son tirage) et du temps, sans état ni allocation ; visage.ts l'efface sous
 // une humeur, un geste ou la marche. Deux couches : des dérives lentes qui ne s'arrêtent jamais (bruits de périodes sans rapport entre elles), et des
 // petits gestes tirés par tranche de temps (lèvres pressées ou entrouvertes, coin qui tire, déglutition, sourcil levé, regard qui va ailleurs).

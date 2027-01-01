@@ -107,7 +107,7 @@ const fichierTenue = (m: Modele): string[] => m.joueurs.length ? [`${TENUE_VERSI
 /** T1230, T1231 : têtes sculptées (tools/humans/tete/), facultatives : sans elles, celle du corps reste. Le héros a la sienne (maillage, couleur, relief) ; les visages des
  *  passants et de la joueuse partagent un maillage et un relief (`gens-tete`), chacun avec sa carte de couleur. */
 export const TETE_HEROS = 'v1', TETES_GENS = 'v4';
-/** T1340 : la forme (maillage, expressions, brins) a sa propre version : la changer ne fait pas retélécharger les cartes. */
+/** T1357 : la forme (maillage, expressions, brins) a sa propre version : la changer ne fait pas retélécharger les cartes. */
 export const TETE_HEROS_FORME = 'v2', TETES_GENS_FORME = 'v4';
 const HEROS = 'h1', GEO_GENS = `${TETES_GENS_FORME}-gens-tete.txt`, carteTete = (nom: string, s: 'c' | 'n'): string => `${nom}-tete-${s}.ktx2.txt`, RELIEF_GENS = carteTete(`${TETES_GENS}-gens`, 'n');
 /** Déjà lus quand le premier corps est posé (`gensTete`) : ne plus les demander d'avance. */

@@ -64,7 +64,7 @@ def cache_soleil(p,no,part,T):
 
 def bouche(G,dans):
     """Les deux arcades, construites et non allégées : les 10 750 triangles du modèle, réduits à 300 ou 440, laissaient des éclats gris, et ses dents du bas traversaient celles du haut.
-    Par dent, deux colonnes sur la face et un creux de chaque côté ; par rangée, la gencive, la face, le tranchant. La rangée du bas passe derrière celle du haut. Chaque rangée bouge d'un bloc, comme la mâchoire qui la porte (T1340)."""
+    Par dent, deux colonnes sur la face et un creux de chaque côté ; par rangée, la gencive, la face, le tranchant. La rangée du bas passe derrière celle du haut. Chaque rangée bouge d'un bloc, comme la mâchoire qui la porte (T1357)."""
     d=G['dents'];p=d['p'];bas=np.linalg.norm(d['m'][2],axis=1)>.2;xs=np.linspace(0,2.4,13);zs=np.array([p[~bas][np.abs(np.abs(p[~bas][:,0])-x)<.15][:,2].max() for x in xs]);a=np.linalg.lstsq(np.c_[np.ones(13),xs**2,xs**4],zs,rcond=None)[0]
     X=np.linspace(0,3.1,200);Z=a[0]+a[1]*X**2+a[2]*X**4;S=np.r_[0,np.cumsum(np.hypot(np.diff(X),np.diff(Z)))];b=[];Tb=[];o=0
     for haut,larg,rec in((1,(.84,.66,.76,.70,.66,.92),0.),(0,(.54,.60,.68,.70,.68,.92),.24)):
@@ -79,7 +79,7 @@ def bouche(G,dans):
         sel=bas if not haut else ~bas;A_=np.c_[p[sel],np.ones(sel.sum())]
         for q in R_:
             A1=np.c_[q['p'],np.ones(len(x))]
-            for m in('l','ln'): q[m]=np.stack([A1@np.linalg.lstsq(A_,f[sel],rcond=None)[0] for f in d[m]])
+            for m in('l','ln'): q[m]=np.stack([A1 @ np.linalg.lstsq(A_,f[sel],rcond=None)[0] for f in d[m]])
             # `m` ne sert plus ici qu'à ranger ses sommets parmi ceux qui bougent
             q['m']=q['l'][:5]
         b+=R_;nc=len(x);j=np.arange(nc-1)

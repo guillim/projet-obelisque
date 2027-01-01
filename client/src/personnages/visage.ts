@@ -1,6 +1,6 @@
 // Visage (T4, T22 ; T59b, tiré de people.ts) : clignements, grimace quand on a mal, colère avant de frapper, sourire (câlin, bercé,
 // ami), regard vers la personne la plus proche devant soi. Des poids envoyés au nuanceur (Noyau.exw, Noyau.gaze).
-// T1340, tête sculptée : six humeurs (Noyau.mine), les yeux et les sourcils un peu avant la bouche, et sous elles le visage vivant de vivant.ts,
+// T1357, tête sculptée : six humeurs (Noyau.mine), les yeux et les sourcils un peu avant la bouche, et sous elles le visage vivant de vivant.ts,
 // qui s'efface à mesure qu'une humeur monte ; sa part de mouvements de la tête tourne le cou et la tête (étape TENUE), par-dessus regard.ts.
 import * as THREE from 'three';
 import { ORDRE, type FabriqueCouche } from './couche';
@@ -19,7 +19,7 @@ const GAZE_R = 4, GAZE_MAX = 0.32;   // au-delà, le bord de la pastille appara�
 
 // T1230 : durée du saisissement, d'un visage d'émoticône (s), et part de sourire de chacune (rang de EMOTES, shared/emote.ts)
 const CHOC_S = 0.45, EMO_S = 2.6, SOURIRES = [0.6, 0.8, 1, 0.65, 0, 0, 0, 0.75, 0.9];
-/** T1340 : qui tombe a peur ce temps-là (s), puis mal. */
+/** T1357 : qui tombe a peur ce temps-là (s), puis mal. */
 const PEUR_S = 0.7;
 /** Réactions de pose (T1231) qui montrent de la peur, et celles qui montrent de la colère. */
 const PEURS = [G.REAC_SURSAUT, G.REAC_RECUL, G.REAC_PAUMES, G.REAC_FIGE, G.REAC_PROTEGE, G.REAC_EMPOIGNE_SUBIE], COLERES = [G.REAC_PROTESTE, G.REAC_CHASSE, G.REAC_EMPOIGNE];
@@ -41,7 +41,7 @@ export const visage: FabriqueCouche = k => {
   const hurtAt = new Float64Array(n).fill(-1e9);
   // T1230, tête sculptée : le saisissement au premier instant d'un coup
   const choc = new Float32Array(n);
-  // T1340 : humeurs lissées (yeux et sourcils, puis bouche), depuis quand on tombe, regard vers quelqu'un, clé du visage vivant, sa part (visage, puis tête) et ce que la tête doit tourner
+  // T1357 : humeurs lissées (yeux et sourcils, puis bouche), depuis quand on tombe, regard vers quelqu'un, clé du visage vivant, sa part (visage, puis tête) et ce que la tête doit tourner
   const hautH = new Float32Array(n * N_HUMEURS), basH = new Float32Array(n * N_HUMEURS), chuteT = new Float32Array(n), vise = new Float32Array(n), cle = new Float64Array(n), part = new Float32Array(n * 2), tete = new Float32Array(n * 3), qa = new THREE.Quaternion();
   const rnd = (i: number) => { seed[i] = (seed[i] * 1664525 + 1013904223) >>> 0; return seed[i] / 4294967296; };
   const plier = (os: number, w: number, p: number): void => { qa.setFromAxisAngle(AX, tete[w + 2] * p); tourner(Q, os, qa); qa.setFromAxisAngle(AZ, tete[w + 1] * p); tourner(Q, os, qa); qa.setFromAxisAngle(AY, tete[w] * p); tourner(Q, os, qa); };
@@ -84,7 +84,7 @@ export const visage: FabriqueCouche = k => {
         exw[ew + 1] = Math.max(c.calin, c.berceA, smileA[i]) * (1 - wc);   // sourire pendant un câlin, bercé, et ami (T22)
         exw[ew + 2] = wc; exw[ew + 3] = frown[i] * (1 - wc) * (1 - c.calin);
         // T1230 : les mêmes causes, l'émoticône montrée en plus ; ensemble jamais plus d'un visage entier.
-        // T1340 : un coup saisit puis fait mal ; une chute saisit, fait peur, puis mal ; qui recule, se protège ou se fige a peur
+        // T1357 : un coup saisit puis fait mal ; une chute saisit, fait peur, puis mal ; qui recule, se protège ou se fige a peur
         const e = (q.emoT ?? 9) < EMO_S ? q.emo ?? -1 : -1, reac = enReaction(q) ? q.reac! : 0, rw = q.reacW ?? 1, saisi = Math.min(1, choc[i] * 1.5), su = Math.max(saisi, e === E_SURPRISE ? 1 : 0, reac === G.REAC_TREBUCHE || reac === G.REAC_HEURT ? 0.6 * rw : 0);
         const enAir = c.tombe === 1 || ak === ACT_FALL || ak === ACT_TAKEN; chuteT[i] = fresh || !enAir ? 0 : chuteT[i] + c.dt; const tombe = enAir ? 1 - sstep(PEUR_S, PEUR_S + 0.25, chuteT[i]) : 0;
         const pe = Math.max(tombe, PEURS.includes(reac) ? 0.8 * rw * (1 - hurtH) : 0) * (1 - 0.6 * saisi), mal = hurtH * (1 - tombe) * (1 - 0.75 * saisi), tr = e === E_SAD ? 1 - hurtH : 0;

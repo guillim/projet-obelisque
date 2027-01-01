@@ -162,7 +162,7 @@ EX=[mix(LR('eyeBlink',1)),
  mix({'browInnerUp':.75,**LR('browOuterUp',.75),**LR('eyeWide',.8),'jawOpen':.34,'mouthFunnel':.10}),
  mix({'browInnerUp':.95,**LR('browDown',.35),**LR('eyeWide',.75),**LR('mouthStretch',.6),**LR('mouthLowerDown',.35),**LR('mouthFrown',.25),'jawOpen':.14}),
  mix({**LR('browDown',.95),**LR('eyeSquint',.55),**LR('noseSneer',.42),**LR('mouthPress',.7),**LR('mouthFrown',.4),'mouthShrugLower':.6,'mouthRollUpper':-.15,'jawForward':.2})]
-# T1340, les expressions livrées (rangs : tete-heros.ts, HUMEURS) : clignement, sourire (un côté plus fort), surprise, peur, colère, douleur, tristesse.
+# T1357, les expressions livrées (rangs : tete-heros.ts, HUMEURS) : clignement, sourire (un côté plus fort), surprise, peur, colère, douleur, tristesse.
 # La douleur ne ferme pas les paupières : le clignement le fait, à l'ouverture de chaque visage (`clin`).
 EL=[mix(LR('eyeBlink',1)),
  mix({**LR('mouthSmile',1.,.84),**LR('cheekSquint',.74,.60),**LR('eyeSquint',.15,.11),**LR('mouthUpperUp',.38,.30),**LR('mouthDimple',.35,.22),**LR('browOuterUp',.14,.06),'jawOpen':.04}),
@@ -174,13 +174,13 @@ EL=[mix(LR('eyeBlink',1)),
 # le crâne (`dos`) ne bouge pas : le visage s'immobilise à leur couture du front et des tempes, sinon une fente s'y ouvre. Ailleurs `dos` passe aussi derrière les paupières et les lèvres : ne jamais s'y fier pour immobiliser.
 dv,vv=np.unique(F[M==1]),np.unique(F[M==0]);co=vv[cKDTree(P[dv]).query(P[vv])[0]<1e-4];co=co[P[co,1]>4];fr=np.ones(len(P));fr[vv]=sm(0,3,cKDTree(P[co]).query(P[vv])[0]);EL=[e*fr[:,None] for e in EL];print('couture du front',len(co),'points')
 dt=np.unique(F[np.isin(M,[2,3])])
-# le clignement passe devant le globe, cornée comprise : sur un visage à l'œil saillant, l'iris perçait la paupière fermée (T1340)
+# le clignement passe devant le globe, cornée comprise : sur un visage à l'œil saillant, l'iris perçait la paupière fermée (T1357)
 for m in (4,6):
     c=P[np.unique(F[M==m])];c=(c.min(0)+c.max(0))/2;q=P[vv]+EL[0][vv]-c;r_=np.linalg.norm(q,axis=1);d=np.linalg.norm(EL[0][vv],axis=1);EL[0][vv]+=q/r_[:,None]*(.09*sm(.1,.4,d)*sm(3.4,2.4,r_)*(P[vv,1]>3.3))[:,None]
 # lèvres serrées (colère, tristesse) : les dents reculent et chaque rangée s'écarte de la fente, sinon elles se voient entre les lèvres des visages à bouche entrouverte ; seul le fond, sombre, y reste
 hd=np.where(np.linalg.norm(EX[2][dt],axis=1)>.2,-1.,1.)[:,None]
 for k,re,ec in ((4,2.2,1.1),(6,1.,.7)): EL[k][dt]=EL[k][dt]-P[dt]*[.22,0,0]-[0,0,re]+hd*[0,ec,0]
-# et la peau des commissures descend d'un bloc : repliée sur elle-même, elle faisait une arête claire (T1340)
+# et la peau des commissures descend d'un bloc : repliée sur elle-même, elle faisait une arête claire (T1357)
 for k in (4,6):
     for g in (1,-1):
         co=vv[(P[vv,0]*g>0)&(np.abs(P[vv,1]+3.1)<1)&(P[vv,2]>6.7)];co=P[co[np.argmin(np.abs(np.abs(P[co,0])-2.45)+np.abs(P[co,1]+3.3))]];ic=vv[np.linalg.norm(P[vv]-co,axis=1)<2.4];w=np.exp(-((P[ic][:,None]-P[ic][None])**2).sum(-1)/(2*.42**2));m_=(w@EL[k][ic])/w.sum(1)[:,None];l=sm(1.9,.8,np.linalg.norm(P[ic]-co,axis=1))[:,None];EL[k][ic]=EL[k][ic]*(1-l)+m_*l
@@ -188,7 +188,7 @@ for k in (4,6):
 NL=[nrm(P+e) for e in EL];cm_=vv[(np.abs(P[vv,0])<4)&(np.abs(P[vv,1]+3.1)<2.2)&(P[vv,2]>6.7)];mi=sm(1.1,1.6,np.abs(P[cm_,0]));po=sm(.60+.37*mi,.40+.35*mi,A[cm_]);pc=sm(1.1,.5,np.hypot(np.abs(P[cm_,0])-2.55,P[cm_,1]+3.4))
 for k in (4,6): n_=NL[k][cm_];n_[:,1]+=(np.minimum(n_[:,1],-.55)-n_[:,1])*po;NL[k][cm_]=n_/np.linalg.norm(n_,axis=1,keepdims=True)
 peau_=np.zeros(len(P));peau_[vv]=1
-# paupière fermée : sa normale tournait vers le bas, sous l'arcade, et n'y prenait que le rebond brun du sol ; fermée, elle suit le globe qu'elle couvre. En douleur le clignement est déjà là : l'expression n'y ajoute rien (T1340)
+# paupière fermée : sa normale tournait vers le bas, sous l'arcade, et n'y prenait que le rebond brun du sol ; fermée, elle suit le globe qu'elle couvre. En douleur le clignement est déjà là : l'expression n'y ajoute rien (T1357)
 for m in (4,6):
     c=P[np.unique(F[M==m])];c=(c.min(0)+c.max(0))/2;q=P+EL[0]-c;d=np.linalg.norm(EL[0],axis=1)
     w=(sm(1.9,1.2,np.abs(q[:,0]))*sm(1.9,1.,q[:,1])*sm(-1.3,-.9,q[:,1])*np.maximum(sm(.1,.3,d),sm(.3,.6,q[:,1]))*sm(-.2,.1,N[:,2])*peau_)[:,None]

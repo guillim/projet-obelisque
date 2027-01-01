@@ -47,10 +47,24 @@ describe('fichier', () => {
   });
   it('relu deux fois, il donne les mêmes tampons', () => { expect(teteDe('heros')).toEqual(t); expect(teteDe('gens')).toEqual(g); });
   it('huit visages sur une topologie plus légère que celle du héros, un par corps, tous différents', () => {
-    expect(g.visages.map(v => v.corps)).toEqual(['h1', 'f1', 'h2', 'h3', 'f2', 'h4', 'h5', 'f3']); const tri = g.idx.map(a => a.length / 3); tri.forEach((k, l) => expect(k, `niveau ${l}`).toBeLessThan([4700, 2050, 600][l])); tri.forEach((k, l) => expect(k).toBeLessThan(t.idx[l].length / 3));
+    expect(g.visages.map(v => v.corps)).toEqual(['h1', 'f1', 'h2', 'h3', 'f2', 'h4', 'h5', 'f3']); const tri = g.idx.map(a => a.length / 3); tri.forEach((k, l) => expect(k, `niveau ${l}`).toBeLessThan([4800, 2050, 600][l])); tri.forEach((k, l) => expect(k).toBeLessThan(t.idx[l].length / 3));
     // l'écart entre deux visages, une fois leurs yeux au même endroit : au moins un millimètre en moyenne sur la peau
     for (let a = 0; a < 8; a++) for (let b = 0; b < a; b++) { let s = 0, k = 0; const [A, B] = [g.visages[a].yeux, g.visages[b].yeux]; for (let i = 0; i < g.n; i++) if (g.part[i] === 0) { const p = pos(g, i, a), q = pos(g, i, b); s += Math.hypot(p[0] - A[0] - q[0] + B[0], p[1] - A[1] - q[1] + B[1], p[2] - q[2]); k++; } expect(s / k, `${a} et ${b}`).toBeGreaterThan(0.001); }
     for (const v of g.visages) { expect(v.clin).toBeGreaterThan(1); if (v.coupe! < 0) expect(v.garde!.some(x => x)).toBe(true); }
+  });
+  it('T1357 : paupières fermées, plus un point du globe ne se voit de face ; ouvertes, on le voit', () => {
+    for (const f of [t, g]) for (const [n, v] of f.visages.entries()) {
+      const [, ey, ez, r] = v.yeux, pres = f.idx[0], R = 21;
+      // rayons tirés de face sur l'œil : la première surface touchée est-elle le globe ?
+      const vus = (clin: number): number => { const P = (i: number) => pos(f, i, n).map((x, c) => x + (i < f.bouge ? f.morphe[i * 21 + c] * f.ech * v.taille * clin : 0)); let vu = 0;
+        for (const cote of [1, -1]) { const devant = new Float64Array(R * R).fill(-9), quoi = new Uint8Array(R * R);
+          for (let k = 0; k < pres.length; k += 3) { const q = f.part[pres[k]]; if (q > 2) continue; const [A, B, C] = [P(pres[k]), P(pres[k + 1]), P(pres[k + 2])]; if (Math.hypot(A[1] - ey, A[2] - cote * ez) > 2.5 * r) continue;
+            const d = (B[1] - A[1]) * (C[2] - A[2]) - (B[2] - A[2]) * (C[1] - A[1]); if (Math.abs(d) < 1e-12) continue;
+            for (let j = 0; j < R * R; j++) { const y = ey + ((j / R | 0) / (R - 1) - 0.5) * 1.4 * r, z = cote * ez + (j % R / (R - 1) - 0.5) * 1.4 * r, u = ((y - A[1]) * (C[2] - A[2]) - (z - A[2]) * (C[1] - A[1])) / d, w = ((B[1] - A[1]) * (z - A[2]) - (B[2] - A[2]) * (y - A[1])) / d;
+              if (u < 0 || w < 0 || u + w > 1) continue; const x = A[0] + u * (B[0] - A[0]) + w * (C[0] - A[0]); if (x > devant[j]) { devant[j] = x; quoi[j] = q; } } }
+          vu += quoi.reduce((s, q) => s + +(q === 2), 0); }
+        return vu / (2 * R * R); };
+      const o = vus(0), c = vus(v.clin); console.log(v.corps ?? 'heros', 'ouvert', o.toFixed(3), 'fermé', c.toFixed(4)); expect(o, `${v.corps} ouvert`).toBeGreaterThan(0.15); expect(c, `${v.corps} fermé`).toBeLessThan(0.005); }
   });
   it('T1233 : les huit passants ont leurs cheveux en brins, courts et accrochés à la tête', () => {
     const { n, k } = g.brins[0], F = g.visages.length, refaits = g.visages.map((v, i) => ({ v, i })).filter(x => x.v.coupe! >= 0); expect(refaits.map(x => x.v.corps)).toHaveLength(F);

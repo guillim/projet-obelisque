@@ -619,7 +619,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   const nE = etapes.length;
   // T245 (B521) : tout l'état d'une personne d'une image à l'autre, couches et cœur ; l'apparence (look) n'en est pas
   /** Niveau de la tête sculptée à l'image d'avant (marge entre deux niveaux). */
-  /** Le joueur que suit la caméra : sa tête n'est jamais allégée par une presse (T1340). */ let vedette = -1;
+  /** Le joueur que suit la caméra : sa tête n'est jamais allégée par une presse (T1357). */ let vedette = -1;
   const nivTete = new Uint8Array(n).fill(1), tetes: TetesSculptees[] = [], groupes = new Map<GroupeTetes, TetesSculptees>();
   const etats: Etat[] = [...couches.flatMap(k => k.etat), exw, gaze, nextBlink, mine, lastT, snap, vis, px, pz, ph_, prio, gy, couche, lf, crowd, wasNear, wasFar, accK, accFin, capR, couvert, geste, lent, lentOui, vetu, tissu, mats, poings, nivTete];
 

@@ -44,7 +44,7 @@ const POINTS_LOIN = (k: number): number[] => k > 5 ? Array.from({ length: Math.c
 export const N_HUMEURS = 6, R_SOURIRE = 0, R_SURPRISE = 1, R_PEUR = 2, R_COLERE = 3, R_DOULEUR = 4, R_TRISTESSE = 5;
 /** Ce que visage.ts écrit par personne : les humeurs des yeux et des sourcils, celles de la bouche, l'écart entre les deux côtés (haut, bas), la hauteur du regard (rad). */
 export const LARGE_MINE = N_HUMEURS * 2 + 3;
-/** Part de paupière que ferme chaque humeur, à l'ouverture de chaque visage (`clin`) : la douleur les serre, la tristesse les baisse ; la colère les rouvre un peu sous ses sourcils bas (T1340). */
+/** Part de paupière que ferme chaque humeur, à l'ouverture de chaque visage (`clin`) : la douleur les serre, la tristesse les baisse ; la colère les rouvre un peu sous ses sourcils bas (T1357). */
 const PAUPIERES = [0, 0, 0, -0.06, 1, 0.22];
 const LARGE = 256, F = 27;   // largeur de la table des expressions ; texels d'une fiche
 const OS = [B.head, B.neck_01, B.spine_03];
@@ -57,7 +57,7 @@ vec4 signes( uint a ) { return max( vec4( ivec4( int( a << 24 ), int( a << 16 ),
 vec4 octets( uint a ) { return vec4( ( uvec4( a, a >> 8, a >> 16, a >> 24 ) ) & 255u ) / 255.0; }
 vec4 fiche( int k ) { return texelFetch( uFiches, ivec2( k, int( aRang + 0.5 ) ), 0 ); }
 mat4 osT( int k ) { vec4 a = fiche( k * 3 ), b = fiche( k * 3 + 1 ), c = fiche( k * 3 + 2 ); return mat4( a.x, b.x, c.x, 0.0, a.y, b.y, c.y, 0.0, a.z, b.z, c.z, 0.0, a.w, b.w, c.w, 1.0 ); }
-// T1340 : les yeux et les sourcils ont leurs poids, la bouche les siens, mêlés entre 2 et 4,4 cm sous les yeux ; ecart : un côté plus fort que l'autre. Une expression au repos ne lit rien
+// T1357 : les yeux et les sourcils ont leurs poids, la bouche les siens, mêlés entre 2 et 4,4 cm sous les yeux ; ecart : un côté plus fort que l'autre. Une expression au repos ne lit rien
 void exprimer( int ligne, inout vec3 p, inout vec3 n ) {
 	if ( ligne < 0 ) return;
 	float taille = fiche( 22 ).w, bas = smoothstep( 0.020, 0.044, ( fiche( 16 ).y - p.y ) / taille ); vec4 ecart = fiche( 26 ), a = mix( fiche( 9 ), fiche( 24 ), bas ), b = fiche( 25 );
@@ -159,7 +159,7 @@ const NORMALE = `if ( vPart < 0.5 ) { float rel = 1.0 - smoothstep( 8.5, 12.5, l
 		// des boucles (vAo.y) : la fibre peinte en vert, cosinus du double de son angle
 		if ( vAo.y > 0.5 ) { normal = normalize( normal + 6.0 * ( tbn[ 0 ] * pente.x + tbn[ 1 ] * pente.y ) ); gFibre = tbn[ 0 ] * sqrt( txC.g ) + tbn[ 1 ] * sqrt( 1.0 - txC.g ); gFibre = normalize( gFibre - normal * dot( gFibre, normal ) ); } }`;
 
-// le liseré du soir et celui du ciel blanchissent un tissu, pas un cheveu : sur le poil ils gardent sa teinte ; et rien ne s'allume là où la tête se fait de l'ombre, ni sous les lèvres (T1340 : l'envers de la lèvre y luisait en éclats clairs)
+// le liseré du soir et celui du ciel blanchissent un tissu, pas un cheveu : sur le poil ils gardent sa teinte ; et rien ne s'allume là où la tête se fait de l'ombre, ni sous les lèvres (T1357 : l'envers de la lèvre y luisait en éclats clairs)
 const BORD_POIL = BORD.replace('vec3( 0.7 ), 0.5 )', 'vec3( 0.7 ), 0.5 * gPeau * gPeau )').replace('vec3( 0.6 ), 0.3 )', 'vec3( 0.6 ), 0.3 * gPeau )').replace('bord *= bord; bord *= bord;', 'bord *= bord; bord *= bord; if ( part < 2 ) bord *= smoothstep( 0.4, 0.9, gOcc );').replace(/float solG = vSoleil/g, 'float solG = ( part < 2 ? smoothstep( 0.4, 0.9, gOcc ) : 1.0 ) / ( 1.0 + exp( - gOmb ) ) * vSoleil');
 if (!BORD_POIL.includes('if ( part < 2 )') || BORD_POIL.split('* gPeau )').length !== 3 || BORD_POIL.split('- gOmb').length !== 3) throw new Error('tête : liseré introuvable');
 
