@@ -27,9 +27,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1357 | Visages : expressions plus fortes, douleur, tristesse, jamais figés à l'arrêt | review | builder-visual | Reste : avis iPhone. `tete.md` |
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
-| T1301–T1331 | Intérieurs automatiques : restent `fayette`, `peletier` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. Faites et à faire : table « Rues à poser » de `devantures-hd.md` |
 | T1297 | Bd de Courcelles, Ternes, av. de Wagram jusqu'à l'Étoile (T1298, T1299) | review | | `docs/lieux/{courcelles,ternes,wagram}.md` |
-| T1301–T1331 | Intérieurs automatiques : premier jet fini ; `fayette`, `madeleine`, `royale`, `peletier` attendent T1351 | doing | builder-devanture | Branches `claude/t13*`. Table « Rues à poser » de `devantures-hd.md` |
 | T1350–T1352 | Outil de pose : plus rapide (T1350), lieux entiers débloqués, moins de refus | doing | builder-gameplay | Une PR par tâche |
 | T1320 | Lévriers | review | | `jeu/levriers.md` |
 | T1326 | Maison dorée, 20 boulevard des Italiens (demande d'un joueur, 31 déc.) | review | | `docs/details-capucines.md` |
