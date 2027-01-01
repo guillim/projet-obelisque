@@ -26,7 +26,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 |---|---|---|---|---|
 | T1232 | **Passants de loin ressemblant aux nouveaux** : corps de foule, public et silhouettes reprennent cheveux, peau et barbe de la tête sculptée | review | builder-visual | Budgets tenus. Reste : iPhone, relais en mouvement, coque sans mèches à 32 m. `personnages/foule.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
-| T1312 | Saleté des façades : `havre`, `augustin` | review | builder-visual | v31, v23. 0 triangle, 0 appel, + 0,3 % au pire. Reste : avis du propriétaire |
+| T1312 | Saleté des façades : `havre`, `augustin` | review | builder-visual | v31, v23. 0 triangle, 0 appel sale contre propre. Reste : avis du propriétaire |
 | T1301–T1314 | Intérieurs automatiques, suite : `rondpoint`, `madeleine`, `fayette` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. Faites et à faire : table « Rues à poser » de `devantures-hd.md` |
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
 | T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |
@@ -315,8 +315,9 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1715 | (T1231) Bord de paupière brun en dents de scie pendant un clignement, à 0,6 m. |
 | B1716 | (T1231) Couleur du visage des passants lue dans l'atlas de leur corps au lieu d'une carte à part : environ 1,2 Mo de moins à charger (estimation). |
 | B1730 | (T1310) `peletier` v17, `vignon` v20, `mathurins` v11 : rebâtis, pas identiques à l'octet. `PROGRESS.md`, T1310 et T1311 |
-| B1731 | (T1312) Prochain bâti de `haussmann` : saillies encore claires dans ses vues lointaines de `havre`, `augustin` ; à peine visible |
+| B1731 | (T1312) Saillies encore claires dans les vues lointaines de `havre`, `augustin` chez `haussmann`, `mathurins-augustin-v3`, `pepiniere-augustin-v6`, `pepiniere-havre-v9` : au prochain bâti |
 | B1732 | (T1312) `havre` : 2,5 Ko libres ; le serrer sans perte (`annexe.serrer`) en rend 54 |
+| B1733 | (T1312) Murs lisant l'image du lieu et non celle de l'annexe : rebâtir `madeleine-malesherbes-v6`, `mathurins-augustin-v3`, `pepiniere-augustin-v6`, `vignon-madeleine-v3` |
 | B1718 | (T1305, T1306) Pièce sans rapport avec l'enseigne : 4 tables du monde de `villiers`, `libellule`, `enigmes` (`maubeuge3`), `Compote` (`malesherbes`), 4 tables de `maubeuge2` (B1725), « Kaplan Retouches » (`monceau`, B1727). Avec B1686. |
 | B1726 | (T1308) Trait clair d'un pixel en haut de certaines glaces, de biais (linteau de `chassis` ?). |
 | B1728 | (T1309) `monceau` : flancs des baies du rez-de-chaussée crème vif sur façade à l'ombre. |

@@ -3,15 +3,18 @@
 ## T1312, la saleté des façades (1er janv., v23)
 
 Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete`. Boulevard Haussmann, rue Pasquier, place.
-- **Paquet** : 2 064 996 → 2 090 388 octets, dont 25 Ko de saleté ; il reste 6 764 octets.
+- **Paquet** : 2 064 996 → 2 091 968 octets, dont 25 Ko de saleté ; il reste 5 184 octets.
 - **« lit les rangs » (B1685, réglé)** : `atlas_vide` ôtait de l'atlas les rangs 1 176 à 1 568. Depuis que `haussmann` est sali, sa copie lit le pied éclaboussé, peint aux rangs 1 206 à 1 264, et l'outil refusait à raison. Coupe ramenée à 1 272-1 568 : atlas de 1 656 à 1 752 rangs, environ 0,5 Mio de texture en plus, aucune image nouvelle.
-- **Bâti propre, pas les octets du v22** : v18 à v22 n'étaient que des recoupes d'annexes du v17. Les règles de pose du mobilier ajoutées depuis (`brouillon.py`) s'appliquent : 224 → 215 meubles (potelets 65 → 57, feux 28 → 27), 446 → 438 solides, quelques corbeilles et bornes décalées d'environ 0,4 m. Devantures inchangées.
-- **Saleté contre propre, même outil** : zéro triangle, maillage, texture ou programme en plus.
+- **Bâti propre, pas les octets du v22** : v18 à v22 n'étaient que des recoupes d'annexes du v17, le premier vrai rebâti repasse la pose du mobilier. Mêmes 224 meubles (65 potelets, 28 feux, 38 bornes, 22 corbeilles) ; 12 bornes glissées de 0,39 à 1,99 m, 6 corbeilles de 0,40 à 1,61 m, 2 feux de 0,41 et 0,80 m, un arceau de plus (-304,86 ; 934,95) là où une corbeille s'est écartée. 446 → 447 solides, devantures inchangées.
+- **Passages piétons** : la règle d'écart (`degage`, T710 : 1,05 m entre un poteau et un arbre ou un réverbère) ôtait 8 potelets et le seul feu du passage devant la rue Pasquier. `style.passages_tenus` les décale au lieu de les ôter : le feu de 0,79 m en retrait (-224,90 ; 954,76), les potelets de 0,24 à 0,99 m. Tous sont remis.
+- **Vélos à emprunter** : 2 → 3, le nouveau contre l'arceau de plus (-305,35 ; 934,83), un autre décalé de 1 m. Le rang d'un vélo n'est pas envoyé au serveur : chaque téléphone le cherche par genre et par distance.
+- **Vue lointaine de `malesherbes`** : son annexe portait l'image propre du voisin sans matériau pour la lire ; murs et feuilles lisaient celle d'ici, coupée, avec des morceaux faux. `annexe.py` garde maintenant ces trois matériaux. Mêmes appels, mêmes images chargées. Quatre autres annexes ont le même défaut (B1733).
+- **Saleté contre propre, même outil** : zéro triangle, maillage, texture ou programme en plus. Contre le paquet publié : + 19 triangles.
 - **Pied de mur** : 22 triangles de mur au sol, tous éclaboussés (`pied_nu`) ; presque partout le rez-de-chaussée est peint à plat.
-- **Portes**, clarté de la copie sur celle du vrai mur : copie d'ici chez `haussmann` 0,88 → 1,01 ; copie du boulevard ici 1,13 → 0,99 (B1675) ; chez `mathurins` 0,90 → 1,03. `malesherbes` et `pepiniere` restent propres : 1,00 → 1,14 et 1,02 → 1,17 ; à l'image, les coulures s'arrêtent à la barrière, sans trait.
+- **Portes**, clarté de la copie sur celle du vrai mur : copie d'ici chez `haussmann` 0,88 → 1,01 ; copie du boulevard ici 1,13 → 0,99 (B1675) ; chez `mathurins` 0,90 → 1,03. Copies d'ici dans `malesherbes` et `pepiniere`, lieux pas encore salis : 1,00 → 1,14 et 1,02 → 1,17 ; à l'image, les coulures s'arrêtent à la barrière, sans trait.
 - **Monuments** : église, chapelle et Cercle ont leur propre image, restée propre.
 - **Où regarder** : boulevard Haussmann, à l'ombre, au-dessus de « L'Arcade », « Pavot » et « grandoptimal » ; rue Pasquier, au soleil, au-dessus d'« Aroma-Zen » ; boulevard Malesherbes, rive gauche au soleil, l'immeuble clair aux deux vitrines vertes.
-- **Temps d'image** (`ab-zones.mjs`, 24 paires, rendu logiciel, contre la version en ligne) : porte + 0,2 %, soleil + 0,3 % (sur la v22 de travail, avant la fusion de `malesherbes` v16), ombre + 0,1 %. Appels 124, 138, 86 → 87 ; triangles à moins de 300 près.
+- **Temps d'image** (`ab-zones.mjs`, 24 paires, rendu logiciel, contre la version en ligne) : porte + 0,2 %, soleil − 0,3 % (sur le paquet final), ombre + 0,1 % (porte et ombre sur un bâti précédent, même saleté). Appels 124, 138, 86 → 87 ; triangles à moins de 300 près.
 - **Scintillement** en marche avant, sale / propre : porte 1,01, soleil 1,00, ombre 0,99, rue Pasquier 0,99.
 - **Essai** : `t1270-salete.test.mjs`. Pas vu sur un vrai téléphone.
 
