@@ -236,7 +236,7 @@ function plancherToit(x: number, y: number): number {
 /** T1387 : part des planchers appliquée, d'après la hauteur du corps : entière sur la terrasse et à l'élan, nulle sous l'attique, fondue entre les
  *  deux (chute, dernier rétablissement). Sans elle, au pied de la grande arche, la pente du toit (à plat, 5,45 m) envoyait à 49,66 m l'œil resté
  *  sous la voûte. */
-const partPlancher = (z: number): number => Math.max(0, Math.min(1, (z - (ARC.haut - 3)) / 2.5));
+export const partPlancher = (z: number): number => Math.max(0, Math.min(1, (z - (ARC.haut - 3)) / 2.5));
 /** T1385 : vitesse à laquelle l'œil redescend après la pierre, en m/s. */
 const DESCEND = 2.5;
 /** L'œil était tenu par la pierre à l'image d'avant. */
@@ -249,6 +249,41 @@ function horsPierre(dt: number, neuf: boolean): void {
   let y = sol > p.y ? p.y + part * (sol - p.y) : p.y;
   if (tenu && !neuf) y = Math.max(y, quitteP.y - DESCEND * dt);
   tenu = y > p.y; p.y = y;
+}
+/** T1388 : la prise en main de l'escalade contourne le joueur. En ligne droite d'une vue à l'autre, l'œil parti de devant lui (côté mur) passait à
+ *  0,31 m de son corps et la vue se renversait (68° en une image à 30 images/s). Ici l'œil tourne autour de lui (`a` : angle depuis la sortie du
+ *  mur, sans jamais repasser par le côté du mur ; `glisser` : ni dans la pierre) et le regard est compté depuis la direction du joueur, qui reste donc dans l'image. Vitesses bornées :
+ *  2,7 rad/s autour de lui, 7 m/s vers lui ou au loin, 1,5 rad/s pour le regard : au plus 5,7 rad/s de vue, et à plat 15 m/s à 5 m. */
+const TOUR = 2.7, ELOIGNE = 7, REGARD = 1.5;
+/** Temps qui reste à la prise en main (s) ; 0 : finie. Borné : contre la pierre, l'œil pourrait ne jamais atteindre son but. */
+let depart = 0;
+const borne = (v: number, m: number): number => Math.max(-m, Math.min(m, v));
+const angle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+/** Dans une pile (les passages font 4,22 et 7,31 m de demi-largeur) ou dans le piédestal d'un groupe ; (`x`, `y`, `z`) : repère du rendu. */
+function dansPierre(x: number, y: number, z: number): boolean {
+  const dx = Math.abs(x - ARC.x), dy = Math.abs(-z - ARC.y);
+  if (dx < ARC.demiX) return y < ARC.haut && dx > 4.22 && dy > 7.31 && dy < ARC.demiY;
+  return dx < ARC.demiX + ARC.socleP && Math.abs(dy - ARC.pile) < ARC.socleL && y < ARC.socleH;
+}
+/** L'œil, sorti de la pierre à l'image d'avant (`q`), n'y entre pas : il glisse le long de la face. Parti dedans, il en sort de lui-même. */
+function glisser(q: THREE.Vector3): void {
+  const x = suivi.x + dOeil.x, y = suivi.y + dOeil.y, z = suivi.z + dOeil.z;
+  if (!dansPierre(x, y, z) || dansPierre(q.x, q.y, q.z)) return;
+  if (!dansPierre(x, y, q.z)) dOeil.z = q.z - suivi.z; else { dOeil.x = q.x - suivi.x; if (dansPierre(q.x, y, z)) dOeil.z = q.z - suivi.z; }
+}
+function contourner(f: (typeof FACES)[number], avant: THREE.Vector3, k: number, dt: number): void {
+  const nz = -f.ny, tz = -f.ty, depuis = (v: THREE.Vector3): number => Math.atan2(v.x * f.tx + v.z * tz, v.x * f.nx + v.z * nz);
+  av.copy(dVise).sub(dOeil); co.copy(vise).sub(oeil);
+  let lacet = angle(Math.atan2(av.z, av.x) - Math.atan2(-dOeil.z, -dOeil.x)), site = Math.atan2(av.y, hypot(av.x, av.z)), loin = av.length();
+  const lacetBut = angle(Math.atan2(co.z, co.x) - Math.atan2(-oeil.z, -oeil.x)), siteBut = Math.atan2(co.y, hypot(co.x, co.z));
+  // pas d'enroulement : l'angle de départ va à celui du jeu par l'avant du mur, jamais à travers lui
+  let a = depuis(dOeil), r = hypot(dOeil.x, dOeil.z); const ea = depuis(oeil) - a, er = hypot(oeil.x, oeil.z) - r, el = angle(lacetBut - lacet), es = siteBut - site;
+  a += borne(ea * k, TOUR * dt); r += borne(er * k, ELOIGNE * dt); lacet += borne(el * k, REGARD * dt); site += borne(es * k, REGARD * dt); loin += (co.length() - loin) * k;
+  const c = Math.cos(a), i = Math.sin(a);
+  dOeil.set((f.nx * c + f.tx * i) * r, dOeil.y + borne((oeil.y - dOeil.y) * k, ELOIGNE * dt), (nz * c + tz * i) * r); glisser(avant);
+  const cap = Math.atan2(-dOeil.z, -dOeil.x) + lacet, h = Math.cos(site) * loin;
+  dVise.set(dOeil.x + Math.cos(cap) * h, dOeil.y + Math.sin(site) * loin, dOeil.z + Math.sin(cap) * h);
+  depart = Math.abs(ea) > 0.02 || Math.abs(er) > 0.05 || Math.abs(el) > 0.02 || Math.abs(es) > 0.02 ? Math.max(0, depart - dt) : 0;
 }
 function filmer(dt: number): void {
   if (!arcTient() || !pose) {
@@ -293,6 +328,7 @@ function filmer(dt: number): void {
   if (neuf) {
     // la prise en main part de la dernière image du jeu : la caméra ordinaire, évitée par le mur, vient de reculer de 2 m d'un coup
     camPrete = true; if (auPied) { auPied = false; camera.position.copy(quitteP); camera.quaternion.copy(quitteQ); } suivi.copy(corps); dOeil.copy(camera.position).sub(corps); camera.getWorldDirection(dVise).multiplyScalar(5).add(dOeil); orbite = tangage = 0; sortie = 0;
+    depart = g && !suite ? 3 : 0;
     if (suite) { suite = false; dOeil.copy(oeil); dVise.copy(vise); }
   }
   suivi.lerp(corps, 1 - Math.exp(-9 * dt)); av.copy(suivi).sub(corps); const l = av.length(); if (l > tient) suivi.copy(corps).addScaledVector(av, tient / l);
@@ -303,7 +339,8 @@ function filmer(dt: number): void {
     av.copy(dVise).sub(dOeil); let a = Math.atan2(-av.z, av.x), r = hypot(av.x, av.z);
     const bx = vise.x - oeil.x, bz = vise.z - oeil.z, but = Math.atan2(-bz, bx); a += Math.atan2(Math.sin(but - a), Math.cos(but - a)) * k; r += (hypot(bx, bz) - r) * k;
     co.set(Math.sin(a) * cote, vise.y, Math.cos(a) * cote); dVise.lerp(co, k); dOeil.set(dVise.x - Math.cos(a) * r, dOeil.y + (oeil.y - dOeil.y) * k, dVise.z + Math.sin(a) * r);
-  } else { dOeil.lerp(oeil, k); dVise.lerp(vise, k); }
+  } else if (depart && g) contourner(FACES[VOIES[g.voie].face], neuf ? camera.position : quitteP, k, dt);
+  else { dOeil.lerp(oeil, k); dVise.lerp(vise, k); }
   camera.position.copy(suivi).add(dOeil);
   // jamais dans la pierre : l'œil est poussé dehors, du côté où est le corps
   if (s && s.etape !== 'elan') {

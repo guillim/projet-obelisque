@@ -94,7 +94,8 @@ const PILES: SolidShape[] = [-5, 5].map(x => ({ kind: 'box', x, y: 492, hw: 0.5,
  *  obstacle seulement quand le joueur est là-haut : rien ne s'y ouvre alors sous la terrasse (`solDevant`), dont les dalles restent. */
 const EDICULE: SolidShape[] = [{ kind: 'box', x: ESCALIER.x, y: ESCALIER.y - 0.24, hw: 1.18, hh: 1.74, z0: ARC.haut, z: ARC.haut + 2.6, tag: 'edicule' }];
 const surArc = (j: P3): boolean => j.z > ARC.haut - 0.1 && surTerrasse(j.x, j.y);
-/** T1387 : les dalles restent jusqu'au bout du fondu quand il quitte la terrasse (saut), tant que la caméra est au-dessus d'elle. */
+/** T1387 : les dalles restent jusqu'au bout du fondu quand il quitte la terrasse (saut), tant que la caméra est au-dessus d'elle. T1388 : à l'aplomb de
+ *  celle-ci, pas seulement plus haut : téléporté sur un relief au-dessus de 49,54 m, vue bouchée, le maintien restait collé. */
 let dalles = false;
 
 /** La vue : avant, droite et haut de la caméra (unitaires, repère de la simulation), demi-ouvertures (tangentes). */
@@ -532,7 +533,7 @@ export function regarderDevant(camera: THREE.PerspectiveCamera, dt: number, larg
   // l'ellipse aussi : entre la façade ouverte et lui, une barrière ou une enseigne n'est pas dans les obstacles
   bouche = envahi || facade || (s.sujet.w > 0 && (dehors(CAM, SUJ, bouche) || obstrue(CAM, SUJ, CORPS, LISTES, bouche)));
   force = fondre(force, bouche, dt); large = fondre(large, envahi, dt);
-  dalles = surArc(SUJ) || (dalles && (force > 0 || large > 0) && CAM.z > ARC.haut);
+  dalles = surArc(SUJ) || (dalles && (force > 0 || large > 0) && CAM.z > ARC.haut && surTerrasse(CAM.x, CAM.y));
   const plat = Math.sqrt(VUE.f.x * VUE.f.x + VUE.f.y * VUE.f.y), cote = VUE.tx / Math.max(0.1, plat - Math.abs(VUE.f.z) * VUE.ty);
   COL.value.z = facade || COL.value.z > 0 ? suivreProfil(CAM, SUJ, VUE, cote, loin, facade, dt, RUE.value) : 0; pose = bouche || force > 0 || COL.value.z > 0;
   // l'objet ouvert est gardé jusqu'à la fin du fondu de retour, sauf si un autre prend sa place ; le joueur qui monte dessus le rend
