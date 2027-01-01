@@ -145,6 +145,19 @@ describe('T1292 : une seule reprise au bord par montée', () => {
     // et la montée suivante part de l'image du jeu, sans sauter à la vue du mur
     auMur(); cam.set(moi().x + 30, 2, -moi().y); images(); expect(cam.x - moi().x).toBeGreaterThan(20);
   });
+  const chute = () => { enChute(); expect(V.champArc()).toBeGreaterThan(0); };
+  it.each<[string, () => void]>([['page cachée', () => { chute(); reprise(); chute(); cacher(); }], ['déplacé', () => { chute(); Object.assign(moi(), { x: 40, y: 12 }); pas(); }]])(
+    'arrêt en pleine chute (%s) : ni champ élargi ni ESCALADER resté ; la montée suivante part de l’image du jeu', (_n, arreter) => {
+    auMur(); grimper(); equipe(); arreter(); expect(arc.etape).toBe('non'); expect(V.champArc()).toBe(0); images(30); expect(V.champArc()).toBe(0);
+    // avant tout pas, le bouton commun ne propose pas l'escalade d'avant la montée
+    expect(V.usageEscalader.pret()).toBe(false);
+    auMur(); const cam = h.monde.camera.position; cam.set(moi().x + 30, 2, -moi().y); images(); expect(cam.x - moi().x).toBeGreaterThan(20);
+  });
+  it.each<[string, () => void]>([['élan', () => { auSaut(); pas(5); }], ['chute', enChute]])('reprise (%s) : au bord dès la première image, avant tout pas', (_n, sauter) => {
+    auMur(); grimper(); equipe(); sauter(); cacher();
+    expect([vu('arc-ouvrir'), vu('arc-alti'), vu('arc-agir'), corps().fly.alt]).toEqual([false, false, true, ARC.haut]);
+    expect([moi().x, moi().y]).toEqual([marcheur.x, marcheur.y]);
+  });
   it('une nouvelle escalade rend la reprise', () => {
     auMur(); grimper(); equipe(); enChute(); reprise(); enChute(); cacher(); rendu();
     auMur(); grimper(); equipe(); enChute(); reprise();
