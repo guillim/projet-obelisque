@@ -13087,7 +13087,7 @@ Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `d
 
 - **Demande (propriétaire)** : « Faudra rajouter une tribune après, un truc bien bien énervé. »
 - **Fait** : trois tribunes le long des deux lignes droites (58 m et six rangs aux boîtes ; 27 et 18 m, quatre rangs, avant et après l'arrivée), environ 640 personnes qui lèvent les bras, sautent et font une ola qui passe d'une tribune à l'autre ; drapeaux, banderoles sur les chiens, tifo de 30 m déployé à la fermeture des paris (plan `tribune`), fumigènes, flammes au départ, au passage de la meute et à l'arrivée, tambour et corne.
-- **Coût** : foule en deux maillages de 66 000 et 34 000 triangles, mus par la carte graphique (quatre nombres par image). En course : 50 appels de dessin et 236 000 triangles au plus (57 et 173 000 avant).
+- **Coût** : foule en deux maillages de 66 000 et 34 000 triangles, mus par la carte graphique (quatre nombres par image). En course : 62 appels de dessin et 279 000 triangles au plus (57 et 173 000 avant).
 - **Erreurs en route** : écriture des banderoles à l'envers ; fumigènes en boules, remplacés par des bouffées tournées vers l'œil ; une tribune posée sur le virage, vue par l'essai « les solides ne barrent pas la piste ».
 - **Corrigé au passage** : à 568 × 270, « Jean-Michel Virage » débordait de sa case au guichet.
 - **Non vérifié** : iPhone.

@@ -44,7 +44,7 @@ One race every 100 s, the same for everybody (`HORAIRE`, from the wall clock): p
 
 ## Cost
 
-Against the esplanade without the track (`ab-zones.mjs esplanade`, 6 pairs, software renderer): frame time −24 % at the counter (it hides the lawn), +1.7 % on the lawn, −3.6 % in the alley; 4 to 11 draw calls and about 39,000 triangles more, dogs included. In a race: 48 draw calls, 171,000 triangles at most (the dogs: one call, 49,000 triangles, 18,000 when the eye is more than `PRES` = 28 m from every dog, `deLoin`).
+Against the esplanade without the track (`ab-zones.mjs esplanade`, 6 pairs, software renderer): frame time −24 % at the counter (it hides the lawn), +1.7 % on the lawn, −3.6 % in the alley; 4 to 11 draw calls and about 39,000 triangles more, dogs included. In a race: 62 draw calls, 279,000 triangles at most with the stands (100,000 for the crowd) (the dogs: one call, 49,000 triangles, 18,000 when the eye is more than `PRES` = 28 m from every dog, `deLoin`).
 
 ## Known limits
 
