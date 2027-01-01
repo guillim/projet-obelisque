@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { TEINTE_CHEVEUX } from '../src/personnages/meches';
 import { inflateRaw } from '../src/blob';
 import { lireGeo, matProche, cartesAttente } from '../src/personnages/proches';
+import { sansNotes } from '../src/personnages/lots';
 import { crowdMat } from '../src/personnages/materiaux';
 import { PROCHES_VERSION } from '../src/personnages/paquet';
 import { nomPaquet } from './paquet-commite';
@@ -61,7 +62,7 @@ describe('T100 — cheveux et oreilles des personnes du paquet', () => {
     const f = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
     crowdMat(os, [0.2, 0.2, 0.2], scene, new THREE.Vector2(0.2, 1.4), new THREE.Vector3(0.2, 0.4, 0.1)).onBeforeCompile(f as never, null as never);
     expect(f.vertexShader).toContain(plafond('aChev')); expect(f.fragmentShader).toContain(plafond('vChevF'));
-    for (const s of [sh.fragmentShader, f.vertexShader, f.fragmentShader]) expect(s).toContain(TEINTE_CHEVEUX);
+    for (const s of [sh.fragmentShader, f.vertexShader, f.fragmentShader]) expect(sansNotes(s)).toContain(sansNotes(TEINTE_CHEVEUX));
     // plus aucun plafond canal par canal sur une teinte de cheveux
     for (const s of [sh.fragmentShader, f.vertexShader, f.fragmentShader]) expect(s).not.toMatch(/uChev\.y \) \* \w+\.rgb, vec3\( 0\.94 \)/);
   });

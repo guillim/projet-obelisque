@@ -11,6 +11,7 @@ import { FOULE } from '../src/personnages/foule';
 import { YEUX_META as M } from '../src/yeux-data';
 import { YEUX_GLSL } from '../src/personnages/yeux';
 import { cartesAttente, matProche } from '../src/personnages/proches';
+import { sansNotes } from '../src/personnages/lots';
 import { crowdMat } from '../src/personnages/materiaux';
 
 const NOMS = ['h1', 'f1', 'h2', 'h3', 'f2', 'h4', 'h5', 'f3'];
@@ -65,9 +66,9 @@ describe('T437 : les yeux à toutes les distances', () => {
     const nu = (l: { vertexShader: string; fragmentShader: string }) => ({ uniforms: {} as Record<string, THREE.IUniform>, vertexShader: l.vertexShader, fragmentShader: l.fragmentShader });
     const p = nu(THREE.ShaderLib.standard), f = nu(THREE.ShaderLib.basic), mp = matProche(cartesAttente(), os, false, false, scene, undefined, 5), mf = crowdMat(os, [0.2, 0.2, 0.1], scene, new THREE.Vector2(0.2, 1.4), new THREE.Vector3(), false, undefined, 5);
     mp.onBeforeCompile(p as never, null as never); mf.onBeforeCompile(f as never, null as never);
-    for (const s of [p, f]) { expect(s.fragmentShader).toContain(YEUX_GLSL); expect(s.fragmentShader.match(/= yeuxDe\( /g)!.length).toBe(1); expect(s.uniforms.uYeuxV.value.toArray()).toEqual([5, M.modeles[5].y, M.modeles[5].x]); }
+    for (const s of [p, f]) { expect(sansNotes(s.fragmentShader)).toContain(sansNotes(YEUX_GLSL)); expect(s.fragmentShader.match(/= yeuxDe\( /g)!.length).toBe(1); expect(s.uniforms.uYeuxV.value.toArray()).toEqual([5, M.modeles[5].y, M.modeles[5].x]); }
     expect(p.uniforms.uYeux.value).toBe(f.uniforms.uYeux.value);
-    expect(p.fragmentShader).toMatch(/! defined\( USE_NORMALMAP \)\n\t\{ float blancV; vec4 yV = yeuxDe/);
+    expect(p.fragmentShader).toMatch(/! defined\( USE_NORMALMAP \)\n\t?\{ float blancV; vec4 yV = yeuxDe/);
     expect([mp.customProgramCacheKey(), mf.customProgramCacheKey()]).toEqual(['proche', 'foule']);
   });
 });

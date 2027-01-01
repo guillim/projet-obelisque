@@ -7,7 +7,8 @@ import { CENTRE_TETE, COIFFES, MECHES, MECHES_GLSL, TEINTE_CHEVEUX, carteMeches 
 import * as THREE from 'three';
 import { B, NB } from './squelette';
 import { HIVER_GLSL, HIVER_U, TASSER_GLSL, uniformesBonnet } from './hiver';
-import { MOTIF_GLSL, TENUE, TENUE_GLSL, coupeTenue, corpsMotif, moyMotif } from './motifs';
+import { sansNotes } from './lots';
+import { FOOT, FOOT_GLSL, FOOT_JAMBE_GLSL, MOTIF_GLSL, TENUE, TETE_FOOT_GLSL, TENUE_GLSL, coupeTenue, corpsMotif, moyMotif } from './motifs';
 import { RENTRER_GLSL, uniformesTenue } from './tenue-heros';
 import { YEUX_GLSL, uniformesYeux } from './yeux';
 import { POING_NUL, poingNuanceur } from './poing';
@@ -113,17 +114,17 @@ const CARTE = `float roughnessFactor = roughness;
 	// coutures et ombres gardés ; uTissu : 1 / moyenne et exposant, qui resserre le contraste d'un tissu sombre éclairci) ; teinte
 	// négative : vêtement d'origine. Ni la peau, ni les cheveux, ni les chaussures ne sont dans ces masques (pack.py).
 	float lumT = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) + 1e-4;
-	float tete = step( 0.66668, vMapUv.y ), oeilV = 0.0;
+	float tete = step( 0.66668, vMapUv.y ), oeilV = 0.0, irisV = 0.0;
 	// T437 : les yeux des niveaux allégés (yeux.ts) ; le corps le plus proche, seul à porter la carte de normales, a de vrais globes
 #if ! defined( DOUBLE_SIDED ) && ! defined( USE_NORMALMAP )
 	{ float blancV; vec4 yV = yeuxDe( vRepos, pxM, blancV ); yV.a *= tete; diffuseColor.rgb = mix( diffuseColor.rgb, yV.rgb, yV.a ); texelRoughness.r *= 1.0 - yV.a;
-	gPeau = mix( gPeau, 1.0 - blancV, yV.a ); roughnessFactor = mix( roughnessFactor, mix( 0.6, 0.3, blancV ), yV.a ); oeilV = yV.a * blancV; lumT = mix( lumT, dot( yV.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ), yV.a ); }
+	gPeau = mix( gPeau, 1.0 - blancV, yV.a ); roughnessFactor = mix( roughnessFactor, mix( 0.6, 0.3, blancV ), yV.a ); oeilV = yV.a * blancV; irisV = yV.a * ( 1.0 - blancV ) * smoothstep( 0.7, 0.9, yV.b / max( yV.r, 0.004 ) ); lumT = mix( lumT, dot( yV.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ), yV.a ); }
 #endif
 	// T158 : la teinte du haut porte le motif de la personne (motifs.ts), calculé dans la pose de repos
 	vec3 hautM = motifTeinte( vBaseM, vMotif.rgb, motifPart( vRepos, vMotif.a, uCorps, pxM, pxM ) );
 	float hautW = texelRoughness.r * ( 1.0 - tete ) * step( 0.0, vShirt.r ), pliM = pow( lumT * uTissu.x, uTissu.y );
 	// tenue du joueur : haut écru à manches remontées (la manche couvre la peau du bras), semelles blanches
-	if ( vMotif.a >= 7.0 ) hautM = tenueJoueur( vRepos, vShirt, uCorps, uCoupe, pxM, hautW, pliM, gPeau, clamp( lumT * uCoupe.y, 0.5, 1.35 ) );
+	if ( vMotif.a >= 7.0 && vMotif.a < 9.0 ) hautM = tenueJoueur( vRepos, vShirt, uCorps, uCoupe, pxM, hautW, pliM, gPeau, clamp( lumT * uCoupe.y, 0.5, 1.35 ) );
 	diffuseColor.rgb = mix( diffuseColor.rgb, min( pliM * hautM, vec3( 0.94 ) ), hautW );
 	// cheveux (tiers bas de l'atlas, même canal que le haut) : teinte de la variante de la personne, même règle que les vêtements,
 	// mais le plafond porte sur le gain et non sur chaque canal : un reflet garde la teinte (T100 : il virait au jaune-vert)
@@ -139,6 +140,34 @@ const CARTE = `float roughnessFactor = roughness;
 	// T393 : tenue d'hiver du monde de Noël (hiver.ts) ; la peau couverte et les cheveux sous le bonnet sortent de leurs masques
 	if ( uHiver > 0.5 ) { diffuseColor.rgb = hiver( diffuseColor.rgb, vRepos, vMotif.a, uCorps, uCoupe.x, pxM, hautM, vBas.rgb, lumT * uCoupe.y, max( hautW, texelRoughness.a ), gPeau ); roughnessFactor = mix( 0.85, roughnessFactor, step( texelRoughness.b, gPeau ) );
 		float laineB = sousBonnet( vRepos, vMotif.a, pxM ); gChev *= 1.0 - laineB; roughnessFactor = mix( roughnessFactor, 0.92, laineB ); }
+	// T1398 : tenue de football peinte sur tout le corps (motifs.ts). Le relief du vêtement d'origine est resserré, celui d'un pantalon ne reste pas sur la peau
+	if ( vMotif.a >= 9.0 && tete > 0.5 ) {
+		// la teinte d'origine des cheveux (vChev.r négatif) ne se demande pas ici : chaque joueur a la sienne
+		// yeux bruns, sauf ceux notés clairs : dans le globe, ce qui n'est ni le blanc ni la pupille
+		float crep = uCoiffe.z, globe = max( oeilV, 1.0 - smoothstep( 0.8, 1.0, length( ( vMapUv - vec2( 0.1325, 0.975 ) ) / vec2( 0.035, 0.0233 ) ) ) ), lumI = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+		if ( mod( floor( vMotif.a * 512.0 + 0.5 ), 2.0 ) < 0.5 ) diffuseColor.rgb = mix( diffuseColor.rgb, lumI * vec3( 0.5, 0.25, 0.13 ), globe * ( 1.0 - smoothstep( 0.2, 0.32, lumI ) ) );
+		vec3 tf = teteFoot( vRepos, vMotif.a, pxM, crep ), poilC = max( vChev.rgb, 0.0 ); float q = mod( floor( vMotif.a * 128.0 + 0.01 ), 4.0 ), mat = crep * step( 0.5, q );
+		// cheveux ras ou crépus : une masse mate au grain fin, sans mèche ni reflet ; la ligne des cheveux est celle de l'atlas
+		// et elle s'éclaircit vers le front, les tempes et la nuque, où la peau paraît : d'un seul noir, elle se lisait comme un bonnet
+		float masse = mat * smoothstep( 0.2, 0.6, gChev ); diffuseColor.rgb = mix( diffuseColor.rgb, uPeau * 0.7, masse );
+		tf.y = mix( tf.y, mix( q == 1.0 ? 0.3 : q == 2.0 ? 0.45 : 0.7, q == 1.0 ? 0.88 : 0.97, chevelure( vRepos - vec3( 0.0, 0.03 + 0.012 * tf.z, 0.0 ), 0.032 ) ), masse ); gChev *= 1.0 - mat;
+		// la barbe de h3 est dans son atlas : rasée si le joueur n'en porte pas
+		if ( crep > 0.5 && tf.x == 0.0 ) diffuseColor.rgb = max( diffuseColor.rgb, uPeau * 0.8 * smoothstep( 0.02, 0.06, vRepos.x ) * ( 1.0 - smoothstep( 1.6, 1.64, vRepos.y ) ) * step( 0.02, abs( vRepos.y - 1.6165 ) + step( 0.03, abs( vRepos.z ) ) ) );
+		// tempes : les mèches claires de l'atlas grisonneraient sous une teinte sombre
+		diffuseColor.rgb = mix( diffuseColor.rgb, min( diffuseColor.rgb, poilC * 1.5 ), smoothstep( 0.0, 0.5, gChev ) );
+		// toute la tête suit le gain de la peau : lèvres et paupières, hors du masque de l'atlas, resteraient claires sur une peau foncée
+		gPeau = max( gPeau, 1.0 - max( gChev, globe ) );
+		float ajout = tf.y * ( 1.0 - gChev ), poil = max( ajout, tf.x * gPeau );
+		diffuseColor.rgb = mix( diffuseColor.rgb, ( poilC * 0.9 + 0.018 * mat ) * ( 1.0 + 0.9 * tf.z ), poil ); gPeau *= 1.0 - poil; roughnessFactor = mix( roughnessFactor, 0.95, max( poil, tf.y ) );
+	} else if ( vMotif.a >= 9.0 ) {
+		vec4 kit = tenueFoot( vRepos, vMotif.a, vShirt, vBas.rgb, uCorps, uCoupe.x, pxM, gPeau );
+		if ( kit.a > 0.5 ) {
+			// peau d'origine gardée aux bras seulement : sur les jambes, l'atlas d'un pantalon ou d'un genou ombré ferait des taches
+			float peauO = gPeau * step( 1.0, vRepos.y ), relief = texelRoughness.r > 0.5 ? pliM : texelRoughness.a > 0.5 ? pow( lumT * uTissu.z, uTissu.w ) : 1.0;
+			gPeau = kit.a == 2.0 ? 1.0 : 0.0; texelRoughness.a = 0.0; hautW = kit.a == 1.0 ? step( 0.86, vRepos.y ) : 0.0; roughnessFactor = kit.a == 3.0 ? 0.45 : 0.82;
+			diffuseColor.rgb = gPeau > 0.5 ? mix( uPeau * ( vRepos.y < 1.0 ? 0.66 + 0.34 * smoothstep( 0.0, 0.06, ${FOOT.short.toFixed(3)} - vRepos.y ) : 1.0 ), diffuseColor.rgb, peauO ) : kit.rgb * clamp( mix( 1.0, relief, 0.38 ), vRepos.y > 0.86 ? 0.9 : 0.74, 1.08 );
+		}
+	}
 	// T272 : volume peint dans la pose de repos, pour tout le monde (quelques opérations, ni carte ni passe) : l'intérieur des jambes
 	// est dans l'ombre de l'autre jambe, le bas sous l'ourlet du haut dans celle du haut, le flanc dans celle du bras qui pend.
 	// uJambes : |z| de la hanche, hauteur de l'entrejambe, hauteur et |z| de la cheville (articulations au repos).
@@ -147,7 +176,7 @@ const CARTE = `float roughnessFactor = roughness;
 	volume *= 1.0 - ${VOLUME.ourlet.toFixed(2)} * texelRoughness.a * ( 1.0 - smoothstep( 0.0, 0.1, uCorps.y + uCoupe.z - vRepos.y ) );
 	volume *= 1.0 - ${VOLUME.flanc.toFixed(2)} * hautW * smoothstep( 0.72 * uCorps.x, uCorps.x, azV ) * ( 1.0 - smoothstep( uCorps.x, uCorps.x + 0.02, azV ) ) * smoothstep( -0.08, -0.16, vRepos.y - uCorps.y );
 	diffuseColor.rgb *= volume;
-	if ( vMotif.a >= 7.0 ) {
+	if ( vMotif.a >= 7.0 && vMotif.a < 9.0 ) {
 		// le joueur. Jean : délavé le long de l'axe de chaque jambe, devant et derrière (avec l'ombre de
 		// l'intérieur, la jambe se lit comme un cylindre et non comme un aplat)
 		float bas = texelRoughness.a;
@@ -166,6 +195,8 @@ const CARTE = `float roughnessFactor = roughness;
 	diffuseColor.rgb = mix( diffuseColor.rgb, uPeau, oeil ); roughnessFactor = mix( roughnessFactor, 0.7, oeil ); gPeau = max( gPeau, oeil );
 	// peau : un peu moins saturée et moins rouge (le soleil chaud du jeu la rougit déjà)
 	diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ), 0.14 * gPeau ); diffuseColor.r *= 1.0 - 0.05 * gPeau;
+	// T1398 : une peau foncée reste chaude (le gain seul la grisait)
+	if ( vMotif.a >= 9.0 ) diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 1.1, 0.97, 0.82 ), gPeau * ( 1.0 - uCoiffe.z ) * saturate( 1.6 - 1.6 * vChev.a ) );
 	// hâle de la variante (vChev.a : gain de la peau)
 	diffuseColor.rgb *= mix( 1.0, vChev.a, gPeau );`;
 // Relief des normales effacé de 8,5 à 12,5 m de la caméra : au passage au niveau lointain (13 m, sans carte de normales) rien ne saute
@@ -230,8 +261,8 @@ export function matProche(k: CartesProche, bones: THREE.DataTexture, pres: boole
     suivreLumiere(scene); sh.uniforms.uCielBord = LUM.uCielBord; sh.uniforms.uJour = LUM.uJour; sh.uniforms.uTissu = { value: tissu }; sh.uniforms.uChev = { value: chev }; sh.uniforms.uPeau = { value: peau }; sh.uniforms.uCorps = { value: corps }; sh.uniforms.uCoupe = { value: taille }; sh.uniforms.uJambes = { value: jambes }; sh.uniforms.uMoy = { value: moyMotif(rang) }; sh.uniforms.uHiver = HIVER_U.uHiver; sh.uniforms.uMeches = { value: carteMeches(co[2]) }; sh.uniforms.uCoiffe = { value: coiffe }; sh.uniforms.uTeteC = { value: teteC }; sh.uniforms.uRacine = { value: new THREE.Vector2(...(mod?.racine ?? [0.25, 0.8])) }; Object.assign(sh.uniforms, uniformesYeux(rang), uniformesBonnet(rang), uniformesTenue(mod?.joints)); ombreRecue(sh);
     // T1161 : `vetu`, part habillée d'un joueur (rendu.ts, HABIT) : seizièmes rangés au-dessus de son code de motif ; à 1 son corps se retire sous le tissu
     // T398 : sur la tête, que les motifs ne touchent pas, vBaseM porte l'axe des mèches (celui de l'épi), dans le repère de la caméra
-    sh.vertexShader = 'uniform vec4 uCoiffe; uniform vec3 uTeteC; attribute vec4 aBas; attribute vec4 aChev; varying vec4 vBas; varying vec4 vChev; uniform vec3 uMoy; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;\n' + MOTIF_GLSL + HIVER_GLSL + TASSER_GLSL + RENTRER_GLSL + sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n\tobjectNormal = norB;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed += posB - position;').replace('attribute vec3 aShirt;', 'attribute vec4 aShirt;').replace('vShirt = aShirt;', `float sansT = floor( max( aShirt.w, 0.0 ) / ${SANS_TETE.toFixed(1)} ), codeA = aShirt.w - ${SANS_TETE.toFixed(1)} * sansT, vetu = floor( codeA / 16.0 ), aMo = codeA - 16.0 * vetu; vetu /= 16.0; vec3 posB = position, norB = normal; if ( uHiver > 0.5 ) tasser( posB, norB, aMo ); vec3 repB = posB; if ( uv.x > 1.5 ) posB = vetu > 0.0 ? posB - normalize( posB - uTeteC ) * 0.035 * ( 1.0 - vetu ) : uTeteC; if ( vetu >= 1.0 ) { int osT = rentrer( posB ); if ( osT >= 0 ) skM = pBone( float( osT ) ); } if ( sansT > 1.5 ? uv.x < 1.5 && uv.y > 0.66668 && aBi.w < 0.5 : sansT > 0.5 && ( uv.x > 1.5 || uv.y > 0.66668 ) ) posB = uTeteC; float aMotif = aMo; vShirt = aShirt.rgb; vBas = aBas; vChev = aChev; vRepos = repB; { vec3 deuxM; vBaseM = motifCouleurs( aShirt.rgb, aMotif, uMoy, deuxM ); vMotif = vec4( deuxM, aMotif ); } if ( uv.y > 0.66668 ) vBaseM = normalize( normalMatrix * ( mat3( skM ) * vec3( uCoiffe.xy, 0.0 ) ) );`);
-    sh.fragmentShader = 'uniform float uJour; uniform vec4 uCielBord; uniform vec4 uTissu; uniform vec2 uChev; uniform vec3 uPeau; uniform vec2 uCorps; uniform vec3 uCoupe; uniform vec4 uJambes; uniform vec2 uRacine; varying float vSoleil; varying vec3 vShirt; varying vec4 vBas; varying vec4 vChev; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;\nfloat gPeau = 0.0; float gFace = 1.0;\n' + MECHES_GLSL + TEINTE_CHEVEUX + MOTIF_GLSL + TENUE_GLSL + HIVER_GLSL + YEUX_GLSL + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUMIERE)
+    sh.vertexShader = 'uniform vec4 uCoiffe; uniform vec3 uTeteC; attribute vec4 aBas; attribute vec4 aChev; varying vec4 vBas; varying vec4 vChev; uniform vec3 uMoy; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;\n' + MOTIF_GLSL + FOOT_JAMBE_GLSL + HIVER_GLSL + TASSER_GLSL + RENTRER_GLSL + sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n\tobjectNormal = norB;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed += posB - position;').replace('attribute vec3 aShirt;', 'attribute vec4 aShirt;').replace('vShirt = aShirt;', `float sansT = floor( max( aShirt.w, 0.0 ) / ${SANS_TETE.toFixed(1)} ), codeA = aShirt.w - ${SANS_TETE.toFixed(1)} * sansT, vetu = floor( codeA / 16.0 ), aMo = codeA - 16.0 * vetu; vetu /= 16.0; vec3 posB = position, norB = normal; if ( uHiver > 0.5 ) tasser( posB, norB, aMo ); vec3 repB = posB; if ( aMo >= 9.0 ) posB = posB.y > 1.5 && uv.x < 1.5 && uv.y > 0.66668 ? coupeFoot( posB, aMo, uTeteC, uCoiffe.z, norB ) : uCoiffe.z > 0.5 ? colFoot( jambeFoot( posB, norB ), norB ) : jambeFoot( posB, norB ); if ( aMo >= 9.0 && uCoiffe.z > 0.5 && uv.y > 0.66668 && uv.x > 0.5 && mod( floor( aMo * 128.0 + 0.01 ), 4.0 ) > 0.5 ) posB = uTeteC; if ( uv.x > 1.5 ) posB = vetu > 0.0 ? posB - normalize( posB - uTeteC ) * 0.035 * ( 1.0 - vetu ) : uTeteC; if ( vetu >= 1.0 ) { int osT = rentrer( posB ); if ( osT >= 0 ) skM = pBone( float( osT ) ); } if ( sansT > 1.5 ? uv.x < 1.5 && uv.y > 0.66668 && aBi.w < 0.5 : sansT > 0.5 && ( uv.x > 1.5 || uv.y > 0.66668 ) ) posB = uTeteC; float aMotif = aMo; vShirt = aShirt.rgb; vBas = aBas; vChev = aChev; vRepos = repB; { vec3 deuxM; vBaseM = motifCouleurs( aShirt.rgb, aMotif, uMoy, deuxM ); vMotif = vec4( deuxM, aMotif ); } if ( uv.y > 0.66668 ) vBaseM = normalize( normalMatrix * ( mat3( skM ) * vec3( uCoiffe.xy, 0.0 ) ) );`);
+    sh.fragmentShader = 'uniform float uJour; uniform vec4 uCielBord; uniform vec4 uTissu; uniform vec2 uChev; uniform vec3 uPeau; uniform vec2 uCorps; uniform vec3 uCoupe; uniform vec4 uJambes; uniform vec2 uRacine; varying float vSoleil; varying vec3 vShirt; varying vec4 vBas; varying vec4 vChev; varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM;\nfloat gPeau = 0.0; float gFace = 1.0;\n' + MECHES_GLSL + TEINTE_CHEVEUX + MOTIF_GLSL + TENUE_GLSL + FOOT_GLSL + TETE_FOOT_GLSL + HIVER_GLSL + YEUX_GLSL + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUMIERE)
       .replace('#include <alphatest_fragment>', CONTOUR).replace('#include <roughnessmap_fragment>', CARTE).replace('#include <normal_fragment_begin>', NORMALE).replace('#include <normal_fragment_maps>', RELIEF + RELIEF_MECHE).replace('#include <opaque_fragment>', BORD).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 	// peau : reflet moins « plastique » (moitié moins fort, jamais plus lisse que 0,62 ; les yeux ne sont pas de la peau)
 	material.specularColor *= 1.0 - 0.55 * gPeau; material.roughness = mix( material.roughness, max( material.roughness, 0.62 ), gPeau );
@@ -244,6 +275,8 @@ export function matProche(k: CartesProche, bones: THREE.DataTexture, pres: boole
 	#endif`);
     // T313 : la main se referme au niveau proche du corps seulement (les mèches n'ont pas de main)
     if (pres && !coupe) poingNuanceur(sh, mod?.poing ?? POING_NUL);
+    // T1398 : les lignes de commentaire ne partent pas à la carte (64 000 caractères sur les huit programmes des corps, plus que les tenues de football)
+    sh.vertexShader = sansNotes(sh.vertexShader); sh.fragmentShader = sansNotes(sh.fragmentShader);
     if (!sh.fragmentShader.includes('gPeau = texelRoughness.b') || !sh.fragmentShader.includes('uCielBord.rgb') || !sh.fragmentShader.includes('material.specularColor *= 1.0 - 0.55') || !sh.vertexShader.includes('vChev = aChev;') || !sh.fragmentShader.includes('lumT, uChev )') || !sh.fragmentShader.includes('smoothstep( 8.5, 12.5') || !sh.vertexShader.includes('vRepos = repB;') || !sh.vertexShader.includes('transformed += posB - position;') || !sh.fragmentShader.includes('* hautM,') || !sh.fragmentShader.includes('diffuseColor.rgb *= volume;') || !sh.fragmentShader.includes('dot( gPente, pxR )') || !sh.fragmentShader.includes('( gMeche.x - 0.5 )') || !sh.fragmentShader.includes('refletMeche( directLight') || !sh.vertexShader.includes('uCoiffe.xy, 0.0')) throw new Error('proches : nuanceur');
   });
   mat.customProgramCacheKey = () => 'proche';

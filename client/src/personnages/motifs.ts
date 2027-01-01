@@ -5,6 +5,7 @@
 // Code d'une personne : partie entière = le motif, partie décimale = le tirage de la seconde couleur.
 //   0 uni · 1 raies fines · 2 raies larges · 3 carreaux · 4 manches contrastées · 5 empiècement (haut du buste et manches) ·
 //   6 bande de poitrine · 7 tenue du joueur (haut écru, bas des manches et petit écusson du dos de sa couleur : `TENUE_GLSL`) ; 8 : la même, sous le tissu de `tenue-heros.ts` (T1161)
+//   9, 10 : tenues de football (T1398, `FOOT_GLSL` plus bas), corps du paquet seulement
 // LA TEINTE D'UNE PERSONNE RESTE LA COULEUR MOYENNE DE SON HAUT. Les silhouettes lointaines (silhouettes.ts), les règles de sosies
 // et les teintes de tenues.ts lisent cette teinte : un motif ne la déplace donc pas. Ses deux couleurs sont tirées de part et
 // d'autre de la teinte M, sur la droite qui va de M à une couleur de contraste : base = M − κ g, seconde = M + κ d, avec
@@ -100,6 +101,115 @@ vec3 tenueJoueur( vec3 p, vec3 C, vec2 corps, vec3 coupe, float px, inout float 
 	return col;
 }
 `;
+
+/** T1398 : tenues de football, corps d'homme du paquet seulement (tous ont le même squelette au repos). Code 9 : bande verticale rouge bordée de blanc
+ *  au milieu du torse (le dos reste uni sous le numéro), bas de la couleur du short ; code 10 : manches blanches, bas de la couleur du maillot. Partie décimale : huitièmes, `uni` (4) pour un
+ *  gardien ou l'arbitre (ni bande ni manches blanches), plus le rang des chaussures (0 à 3) ; puis trente-deuxièmes, la barbe (0 à 3), et
+ *  cent-vingt-huitièmes, la coupe (0 à 3), un deux-cent-cinquante-sixième, le visage (0 ou 1), et un cinq-cent-douzième, les yeux clairs. Mètres ; hauteurs au sol, longueurs depuis l'épaule. */
+export const FOOT = { psg: 9, arsenal: 10, rouge: [0.62, 0.012, 0.03], blanc: [0.80, 0.80, 0.78], bande: 0.05, lisere: 0.068, manche: 0.25, taille: 0.9, short: 0.6, bas: 0.43, revers: 0.035, pied: 0.105,
+  chaussures: [[0.8, 0.8, 0.78], [0.025, 0.026, 0.03], [0.75, 0.16, 0.03], [0.5, 0.72, 0.06]] } as const;
+/** Barbes : rien, de trois jours, courte, pleine. Coupes : celle du corps, rase, courte aux tempes dégradées, bouclée. */
+export const BARBE = { rien: 0, naissante: 1, courte: 2, pleine: 3 } as const, CRANES = { corps: 0, rase: 1, courte: 2, bouclee: 3 } as const;
+/** Code d'une tenue de football : `camp` 0 (PSG) ou 1 (Arsenal). */
+export const codeFoot = (camp: number, uni: boolean, chaussures: number, barbe = 0, coupe = 0, visage = 0, clairs = false): number => FOOT.psg + camp + (uni ? 0.5 : 0) + (chaussures & 3) / 8 + (barbe & 3) / 32 + (coupe & 3) / 128 + (visage & 1) / 256 + (clairs ? 1 / 512 : 0);
+/** Matière d'un point du corps au repos : 1 tissu, 2 peau, 3 chaussure, 0 laissé tel quel (mains). */
+export const PEINT = { rien: 0, tissu: 1, peau: 2, chaussure: 3 } as const;
+// Huit programmes portent ces textes : leurs espaces ne partent pas à la carte
+const serre = (s: string): string => s.replace(/ *([(){},;=+*/<>?:]) */g, '$1');
+// Part de chevelure d'un point de la tête au repos, pour une coupe peinte : front, tempe, dessus de l'oreille, nuque ; d : largeur du bord.
+const CHEVELURE = `
+float chevelure( vec3 p, float d ) {
+	float l = p.x > 0.03 ? mix( 1.69, 1.747, smoothstep( 0.03, 0.06, p.x ) ) + 0.005 * smoothstep( 0.018, 0.045, abs( p.z ) ) * smoothstep( 0.05, 0.07, p.x ) : mix( 1.6, 1.695, smoothstep( -0.045, -0.02, p.x ) );
+	return smoothstep( l - d, l + d, p.y );
+}
+`;
+// Le corps promené dans Paris est en pantalon et en manches longues : short, peau des jambes et bas sont peints dessus, et `jambeFoot` (étage
+// des sommets) ramène le pantalon à l'épaisseur d'une jambe. Axe de la jambe au repos : hanche, genou, cheville du squelette des hommes.
+export const FOOT_JAMBE_GLSL = serre(`
+vec2 axeJambe( float y ) { return y > 0.497 ? mix( vec2( 0.016, 0.109 ), vec2( 0.0, 0.088 ), ( y - 0.497 ) / 0.398 ) : mix( vec2( -0.015, 0.117 ), vec2( 0.016, 0.109 ), ( y - 0.102 ) / 0.395 ); }
+vec3 jambeFoot( vec3 p, inout vec3 nor ) {
+	if ( p.y > 0.84 || p.y < 0.075 || abs( p.z ) > 0.3 ) return p;
+	float s = p.z < 0.0 ? -1.0 : 1.0; vec2 a = axeJambe( p.y ), d = vec2( p.x, p.z * s ) - a; float r = length( d );
+	// épaisseur : cheville, mollet (rejeté en arrière), genou, cuisse nue
+	float y = p.y, m = y < 0.3 ? mix( 0.04, 0.062, smoothstep( 0.1, 0.3, y ) ) : y < 0.47 ? mix( 0.062, 0.056, smoothstep( 0.3, 0.47, y ) ) : mix( 0.056, 0.078, smoothstep( 0.47, ${n(FOOT.short)}, y ) );
+	m += 0.012 * max( 0.0, -d.x / max( r, 1e-3 ) ) * smoothstep( 0.14, 0.3, y ) * ( 1.0 - smoothstep( 0.33, 0.45, y ) );
+	float k = y < ${n(FOOT.short)} - 0.02 ? min( r, m ) / max( r, 1e-4 ) : 1.0 + 0.3 * ( 1.0 - smoothstep( ${n(FOOT.short)} - 0.02, 0.84, y ) ) * smoothstep( -0.06, 0.02, d.y );
+	if ( y < 0.13 ) k = mix( 1.0, k, smoothstep( 0.075, 0.13, y ) );
+	// sous l'ourlet, la jambe rentre sous le short au lieu d'y mener en pente, et son relief est celui d'un cylindre
+	float sous = clamp( ( ${n(FOOT.short)} - y ) / 0.12, 0.0, 1.0 ), hy = y < ${n(FOOT.short)} && y > ${n(FOOT.short - 0.12)} ? ${n(FOOT.short)} - 0.12 * sous * sous : y;
+	if ( y > 0.14 ) nor = normalize( mix( nor, vec3( d.x, 0.0, d.y * s ) / max( r, 1e-4 ), 0.75 * smoothstep( 0.0, 0.3, sous ) ) );
+	d = a + d * k; return vec3( d.x, hy, d.y * s );
+}
+${CHEVELURE}// Tête d'un joueur. Coupe : sur h1 et h5 elle grossit sous la chevelure ; sur h3 (boucles, crep) la boule de cheveux est ramenée sur un
+// ellipsoïde posé sur le crâne, c'est la coupe qui dit de combien. Visage 1 : mâchoire plus large, nez et menton plus forts. Aucun maillage de plus
+vec3 coupeFoot( vec3 p, float code, vec3 c, float crep, inout vec3 nor ) {
+	float e = floor( code * 128.0 + 0.01 ), q = mod( e, 4.0 ), v = step( 0.49, fract( code * 128.0 ) ), az = abs( p.z );
+	if ( crep > 0.5 && q > 0.5 ) {
+		vec3 o = vec3( 0.022, 1.71, 0.0 ), R = vec3( 0.105, 0.103, 0.086 ) * ( q < 1.5 ? 0.97 : q < 2.5 ? 1.0 : 1.1 ), d = p - o; float l = length( d / R );
+		// le front et l'oreille tiennent dans l'ellipsoïde : seuls les cheveux en dépassent
+		float w = max( p.x > 0.03 ? smoothstep( 1.71, 1.72, p.y ) : p.x > -0.05 ? smoothstep( 1.7, 1.71, p.y ) : smoothstep( 1.58, 1.61, p.y ), max( step( 0.099, az ) * step( 1.685, p.y ), step( 0.09, az ) * step( 1.65, p.y ) * step( 0.025, p.x ) ) ) * step( 1.0, l );
+		nor = normalize( mix( nor, d / ( R * R ) * 0.1, w ) ); p = mix( p, o + d / max( l, 1.0 ), w );
+	} else p += normalize( p - c ) * ( q > 2.5 ? 0.012 : q > 1.5 ? 0.006 * smoothstep( 1.72, 1.78, p.y ) : 0.0 ) * chevelure( p, 0.014 );
+	float av = v * smoothstep( 0.02, 0.06, p.x ), nez = smoothstep( 0.115, 0.13, p.x ) * smoothstep( 1.625, 1.64, p.y ) * ( 1.0 - smoothstep( 1.65, 1.675, p.y ) ) * ( 1.0 - smoothstep( 0.025, 0.035, az ) );
+	float mach = smoothstep( 1.53, 1.56, p.y ) * ( 1.0 - smoothstep( 1.61, 1.67, p.y ) );
+	p.z *= 1.0 + av * ( 0.16 * nez + 0.09 * mach ); p.x += av * ( 0.005 * smoothstep( 1.59, 1.57, p.y ) * mach - 0.004 * nez ); return p;
+}
+// Col d'un maillot : la capuche et les revers rentrent contre le cou
+vec3 colFoot( vec3 p, inout vec3 nor ) {
+	float h = p.y - 1.46, s = p.z < 0.0 ? -1.0 : 1.0; if ( h < -0.1 || h > 0.2 || abs( p.z ) > 0.2 ) return p;
+	nor = normalize( mix( nor, normalize( vec3( p.x + 0.02, 0.05, p.z * 0.7 ) ), 0.85 * smoothstep( -0.1, -0.05, h ) * ( 1.0 - smoothstep( 0.1, 0.16, abs( p.z ) ) ) ) );
+	return vec3( clamp( p.x, -mix( 0.13, 0.08, clamp( h / 0.1, 0.0, 1.0 ) ), mix( 0.125, 0.072, min( h * 7.0 + 0.7, 1.0 ) ) ), 1.46 + min( h, 0.075 ), h > 0.03 ? s * min( abs( p.z ), mix( 0.2, 0.084, smoothstep( 0.03, 0.09, h ) ) ) : p.z );
+}
+`);
+// p : repos ; H, S : teintes du maillot et du short ; corps : (z de la couture, y de l'épaule) ; bras : épaule → poignet ; px : pixel (m) ; peau :
+// masque de peau de l'atlas. Rend la teinte et la matière (PEINT). Le jumeau de ce texte est `tenueFoot`.
+export const FOOT_GLSL = serre(`
+vec4 tenueFoot( vec3 p, float code, vec3 H, vec3 S, vec2 corps, float bras, float px, float peau ) {
+	float az = abs( p.z ), dy = p.y - corps.y, t = ( az - corps.x - dy ) * 0.7071, f = fract( code ), uni = step( 0.5, f ); bool psg = code < ${n(FOOT.arsenal)};
+	const vec3 blanc = ${v3(FOOT.blanc)};
+	if ( az > corps.x - 0.01 && az - corps.x + dy > ${n(COUPE.bras)} ) {
+		if ( t > ${n(FOOT.manche)} ) return vec4( H, t < bras - 0.01 ? 2.0 : 0.0 );
+		return vec4( psg ? H : mix( mix( H, blanc, smoothstep( -px, px, az - corps.x ) ), H, max( uni, smoothstep( -px, px, t - ${n(FOOT.manche - 0.018)} ) ) ), 1.0 );
+	}
+	if ( p.y > ${n(FOOT.taille)} ) {
+		if ( peau > 0.5 && dy > -0.09 ) return vec4( H, 0.0 );
+		// le col, ouvert sur ces corps, ne porte pas la bande
+		float b = dy > 0.075 ? 0.0 : psg ? ( 1.0 - uni ) * step( 0.0, p.x ) : 0.0;
+		return vec4( mix( H, mix( ${v3(FOOT.rouge)}, blanc, smoothstep( ${n(FOOT.bande)} - px, ${n(FOOT.bande)} + px, az ) ), b * ( 1.0 - smoothstep( ${n(FOOT.lisere)} - px, ${n(FOOT.lisere)} + px, az ) ) ), 1.0 );
+	}
+	if ( p.y > ${n(FOOT.short)} ) return vec4( S * ( 0.72 + 0.28 * smoothstep( 0.0, 0.045, ${n(FOOT.taille)} - p.y ) ), 1.0 );
+	if ( p.y > ${n(FOOT.bas)} ) return vec4( S, 2.0 );
+	if ( p.y > ${n(FOOT.pied)} ) return vec4( psg ? S : mix( H, blanc, ( 1.0 - uni ) * step( ${n(FOOT.bas - FOOT.revers)}, p.y ) ), 1.0 );
+	int c = int( floor( f * 8.0 + 0.01 ) ) & 3; return vec4( c == 0 ? ${v3(FOOT.chaussures[0])} : c == 1 ? ${v3(FOOT.chaussures[1])} : c == 2 ? ${v3(FOOT.chaussures[2])} : ${v3(FOOT.chaussures[3])}, 3.0 );
+}
+`);
+// Coupe et barbe peintes sur la tête au repos (x vers l'avant ; yeux à 1,686 m, bouche à 1,617) : (part de barbe, part de cheveux, grain)
+export const TETE_FOOT_GLSL = serre(`${CHEVELURE}vec3 teteFoot( vec3 p, float code, float px, float crep ) {
+	float e = floor( code * 128.0 + 0.01 ), q = mod( e, 4.0 ), b = mod( floor( e / 4.0 ), 4.0 ), az = abs( p.z );
+	vec3 g = sin( p * 420.0 ), g2 = sin( p.yzx * 1310.0 + g ); float grain = ( g.x * g.y * g.z * 0.6 + g2.x * g2.y ) * ( 1.0 - smoothstep( 0.0012, 0.004, px ) );
+	// cheveux crépus : un grain sans trame, le produit de sinus se lisait comme un tricot
+	if ( crep > 0.5 ) grain = ( fract( sin( dot( floor( p * 650.0 + g * 0.8 ), vec3( 12.99, 78.23, 37.72 ) ) ) * 43758.5 ) - 0.5 ) * ( 1.0 - smoothstep( 0.0015, 0.006, px ) );
+	// bords fondus et irréguliers : une barbe s'éclaircit vers la joue, le cou et l'oreille
+	float d = max( 0.02, px ), y = p.y + 0.006 * grain, haut = mix( 1.672, 1.612, smoothstep( 0.01, 0.07, p.x ) ), bas = mix( 1.6, 1.553, smoothstep( 0.0, 0.08, p.x ) );
+	float m = smoothstep( -d, d, haut - y ) * smoothstep( -d, d, y - bas ) * smoothstep( -0.005, 0.045, p.x ); d = max( 0.008, px );
+	// moustache, puis les lèvres laissées nues
+	m = max( m, smoothstep( -d, d, 0.03 - az ) * smoothstep( -d, d, 0.004 - abs( y - 1.634 ) ) * step( 0.08, p.x ) );
+	m *= 1.0 - step( 0.08, p.x ) * ( 1.0 - smoothstep( 0.7, 1.3, length( vec2( p.z / 0.027, ( p.y - 1.6165 ) / 0.0095 ) ) ) );
+	d = max( crep > 0.5 ? 0.005 : 0.011, px ); float h = q > 0.5 ? chevelure( p + vec3( 0.0, 0.004 * grain, 0.0 ), d ) : 0.0;
+	if ( q > 1.5 && q < 2.5 && crep < 0.5 ) h *= 0.8 + 0.2 * smoothstep( 1.69, 1.75, p.y );
+	return vec3( m * ( 0.85 + 0.3 * grain ) * ( b < 0.5 ? 0.0 : b < 1.5 ? 0.24 : b < 2.5 ? 0.55 : 0.85 ), q > 0.5 && q < 1.5 ? h * 0.86 : h, grain );
+}
+`);
+/** Le même choix que `tenueFoot` du nuanceur, bords francs : [teinte, matière]. */
+export function tenueFoot(p: readonly number[], code: number, H: readonly number[], S: readonly number[], corps: { x: number; y: number }, bras: number, peau: number): [readonly number[], number] {
+  const az = Math.abs(p[2]), dy = p[1] - corps.y, t = (az - corps.x - dy) * 0.7071, f = code - Math.floor(code), uni = f >= 0.5, psg = code < FOOT.arsenal;
+  if (az > corps.x - 0.01 && az - corps.x + dy > COUPE.bras) return t > FOOT.manche ? [H, t < bras - 0.01 ? PEINT.peau : PEINT.rien] : [psg || uni || az < corps.x || t > FOOT.manche - 0.018 ? H : FOOT.blanc, PEINT.tissu];
+  if (p[1] > FOOT.taille) return peau > 0.5 && dy > -0.09 ? [H, PEINT.rien] : [psg && !uni && p[0] >= 0 && dy <= 0.075 && az < FOOT.lisere ? az < FOOT.bande ? FOOT.rouge : FOOT.blanc : H, PEINT.tissu];
+  if (p[1] > FOOT.short) return [S, PEINT.tissu];
+  if (p[1] > FOOT.bas) return [S, PEINT.peau];
+  if (p[1] > FOOT.pied) return [psg ? S : !uni && p[1] >= FOOT.bas - FOOT.revers ? FOOT.blanc : H, PEINT.tissu];
+  return [FOOT.chaussures[Math.floor(f * 8 + 0.01) & 3], PEINT.chaussure];
+}
 
 /** Les mêmes deux couleurs que `motifCouleurs` du nuanceur, en lumière linéaire : [base, seconde] (tests, mesures). */
 export function couleurs(M: readonly number[], code: number, moy: readonly number[] = MOY_DEFAUT): [number[], number[]] {
