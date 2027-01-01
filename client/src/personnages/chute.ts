@@ -19,6 +19,9 @@ const UP = CLIPS.releve, FALL = CLIPS.chute, UP_AV = [CLIPS.releve_av, miroir(CL
 // rattrape son retard pendant la poussée des bras, avant RATTRAPE : les pas de la fin gardent leur allure d'avant
 const POSE = 0.74, MOU = 2.2, RAMASSE = 5.2, ATTENTE = 0.06, RATTRAPE = 0.33;
 const apres = (r: number) => Math.max(0, r - ATTENTE * (1 - sstep(ATTENTE, RATTRAPE, r)));
+// Image du clip de relevé à l'avancement `r`, depuis le ventre (`ventre`) ou le dos (fonction du module : écrite dans l'étape, c'était
+// deux objets créés par personne et par image tant que V8 ne les avait pas éliminés, T1430)
+const image = (r: number, ventre: number, n: number) => (ventre ? apres(r) : r) * (n - 1);
 // Le côté est lu au début de la chute et pendant COTE_T s (un joueur relayé : son côté peut être faux le temps d'un intervalle
 // d'instantanés, shared/chute.ts ; les deux clips partent de la même pose debout), puis gardé jusqu'à ce que la personne soit debout
 const COTE_T = 0.15;
@@ -76,12 +79,12 @@ export const chute: FabriqueCouche = k => {
         c.tombe = fallen[i]; c.avant = fallen[i] ? av[i] : 0;
       } },
       { ordre: ORDRE.BASE_CHUTE, run(c) {
-        const { i, sol } = c, F = av[i] ? FALL_AV[mir[i]] : FALL, U = av[i] ? UP_AV[mir[i]] : UP, im = (r: number) => (av[i] ? apres(r) : r) * (U.n - 1);
+        const { i, sol } = c, F = av[i] ? FALL_AV[mir[i]] : FALL, U = av[i] ? UP_AV[mir[i]] : UP;
         // T5 : sous une chute jouée par le relevé à l'envers (ACT_FALL, ACT_TAKEN, corps entier), la base passe à 0,5 s (geste à plein poids) à la pose où ce geste finit
         // (première image du relevé) : plus de saut à la fin du geste
         if (fallen[i] === 1) { if (retour[i] > 0) mix.add(U, retour[i] * (U.n - 1), sol); else if (viaUp[i] && fallT[i] > 0.5) mix.add(UP, 0, sol); else mix.add(F, Math.min(F.n - 1, fallT[i] * (av[i] ? 1 : 0.75) * (F.n - 1) / F.dur), sol); }
         else {   // T5 : le relevé part de la pose allongée de la chute en 0,25 s (les bras ne sautent plus d'une pose à l'autre)
-          const kk = fallen[i] === 2 ? sstep(0, 0.25, upT[i]) : 1; mix.add(U, fallen[i] === 2 ? im(rise[i]) : 0, sol * kk); if (kk < 1 && !viaUp[i]) mix.add(F, F.n - 1, sol * (1 - kk)); else if (kk < 1) mix.add(UP, 0, sol * (1 - kk));
+          const kk = fallen[i] === 2 ? sstep(0, 0.25, upT[i]) : 1; mix.add(U, fallen[i] === 2 ? image(rise[i], av[i], U.n) : 0, sol * kk); if (kk < 1 && !viaUp[i]) mix.add(F, F.n - 1, sol * (1 - kk)); else if (kk < 1) mix.add(UP, 0, sol * (1 - kk));
         }
       } },
       // T171 : à plat ventre, posé, le corps se relâche ; après l'appui du cœur, qui a posé les os
