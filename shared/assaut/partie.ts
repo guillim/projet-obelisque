@@ -37,7 +37,7 @@ export class Partie implements InterfacePartie {
     };
     this.jeu = { monde, etat, evenements: [], alea: { a: options.graine | 0 }, internes: soldats.map(creerInterne), num: 1, pertes: [0, 0] };
     this.occupes = soldats.map(() => false);
-    this.bots = new Bots(this.jeu, options.niveau);
+    this.bots = new Bots(this.jeu, options.niveau, this.regles.miTemps);
     nouvelleManche(this.jeu);
   }
 

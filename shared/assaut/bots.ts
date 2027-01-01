@@ -7,7 +7,8 @@ import { abri, budget, cap, marcher } from './bots-marche';
 import { achatBot, centre, planifier, tourner, viserBut } from './bots-plan';
 import { entier, entre, tirer } from './alea';
 import { tenue } from './armement';
-import { type Navigation, navigation } from './chemins';
+import { type Navigation, creerChemin, navigation } from './chemins';
+import { DEPARTS } from './carte';
 import { angleLancer } from './grenades';
 import { type Jeu, dist2, ennemis } from './jeu';
 import { siteDe } from './manches';
@@ -31,9 +32,14 @@ export class Bots {
   private sorties: Commande[];
   private engage: boolean[];
 
-  constructor(private jeu: Jeu, niveau: Niveau) {
+  constructor(private jeu: Jeu, niveau: Niveau, private miTemps: number) {
     this.n = NIVEAUX[niveau];
     this.nav = navigation();
+    // Deux premières recherches faites ici, et non au milieu d'une manche (le moteur JavaScript est alors à froid).
+    for (const site of ['A', 'B'] as const) {
+      const c = centre(site);
+      this.nav.chemin({ ...DEPARTS.attaque[0], z: 0 }, { x: c.x, y: c.y, z: 0 }, creerChemin());
+    }
     const l = jeu.etat.soldats;
     this.cerveaux = l.map(() => null);
     this.connus = [0, 1].map(() => l.map(() => ({ x: 0, y: 0, a: -100000 })));
@@ -53,7 +59,7 @@ export class Bots {
     budget.chemins = 1;
     if (this.manche !== etat.manche) {
       this.manche = etat.manche;
-      this.plans = planifier(this.jeu, 6);
+      this.plans = planifier(this.jeu, this.miTemps);
       for (let i = 0; i < this.cerveaux.length; i++) this.cerveaux[i] = null;
       for (const l of this.connus) for (const k of l) k.a = -100000;
     }
@@ -69,6 +75,8 @@ export class Bots {
     for (let i = 0; i < evenements.length; i++) {
       const e = evenements[i];
       let source = -1, portee = 0;
+      // Un défenseur tombe près d'un site : les autres y vont.
+      if (e.type === 'mort') this.alerter(etat.soldats[e.victime]);
       if (e.type === 'tir') { source = e.tireur; portee = OUIE.tir; }
       else if (e.type === 'pas' || e.type === 'atterrissage' || e.type === 'rechargement' || e.type === 'desamorcage') { source = e.soldat; portee = OUIE[e.type]; }
       else if (e.type === 'touche') { source = e.tireur; portee = 200; }
@@ -85,6 +93,14 @@ export class Bots {
         const k = this.connus[v.equipe][source];
         if (etat.pas - k.a > 30) { k.x = b.bx; k.y = b.by; k.a = etat.pas; }
       }
+    }
+  }
+
+  private alerter(mort: Soldat) {
+    if (mort.camp !== 'defense') return;
+    for (const site of ['A', 'B'] as const) {
+      const c = centre(site);
+      if (dist2(mort.x, mort.y, c.x, c.y) < 20 * 20) this.plans[mort.equipe].rotation = site;
     }
   }
 
@@ -186,7 +202,7 @@ export class Bots {
       // En approchant du but, on regarde déjà ce qu'on va tenir.
       if (b.tenir && dist2(s.x, s.y, b.gx, b.gy) < 36) yaw = b.regard;
       else if (n.ruse > 0) yaw += sin((pas + s.id * 97) * 0.025) * 0.5;
-    } else yaw = b.regard + sin((pas + s.id * 97) * 0.017) * 0.65;
+    } else yaw = b.regard + sin((pas + s.id * 97) * 0.017) * 0.35;
     regarder(n, b, yaw, pitch, mou);
     q.yaw = b.yaw; q.pitch = b.pitch;
     q.accroupi = !marche && b.tenir && n.ruse > 0.8 && (s.id + etat.manche) % 3 === 0;

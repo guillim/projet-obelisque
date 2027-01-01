@@ -48,14 +48,19 @@ export function choisirCible(jeu: Jeu, s: Soldat, b: Cerveau): number {
   return mieux;
 }
 
+const posture = (s: Soldat) => s.vx * s.vx + s.vy * s.vy < 1 ? (s.camp === 'defense' ? 0.35 : 0.7) : 1.35;
+
 /** Nouvelle cible : l'erreur de départ dépasse du côté où l'on tourne. */
 export function accrocher(alea: Alea, n: FicheNiveau, s: Soldat, b: Cerveau, c: Soldat) {
   const tour = ecart(atan2(c.y - s.y, c.x - s.x) - b.yaw);
-  b.errY = (tour >= 0 ? 1 : -1) * n.erreur0 * entre(alea, 0.4, 1.2);
-  b.errP = n.erreur0 * entre(alea, -0.5, 0.5);
+  // Qui tient un angle, immobile, est déjà presque en joue (le défenseur surtout, sans quoi l'attaque groupée l'emporte) ; qui court découvre.
+  const pose = posture(s);
+  b.errY = (tour >= 0 ? 1 : -1) * n.erreur0 * entre(alea, 0.4, 1.2) * pose;
+  b.errP = n.erreur0 * entre(alea, -0.5, 0.5) * pose;
   b.tete = tirer(alea) < n.tete;
   b.accroupi = tirer(alea) < 0.4 * n.ruse;
   b.pause = 0;
+  b.lenteur = pose;
 }
 
 /** Tourne le regard vers (yaw, pitch) avec la nervosité et la vitesse du niveau. */
@@ -85,7 +90,7 @@ export function combattre(jeu: Jeu, n: FicheNiveau, s: Soldat, b: Cerveau, c: So
   if (s.enMain !== voulu) q.arme = voulu;
   const a = tenue(s), id = a?.id;
   const f = ARMES[id ?? 'couteau'];
-  const pret = pas - b.depuis[c.id] >= n.reaction * 60;
+  const pret = pas - b.depuis[c.id] >= n.reaction * 60 * b.lenteur;
   b.pause -= DT;
   const tol = Math.max(n.erreur * 1.7, (id === 'pompe' ? 0.6 : 0.35) / Math.max(1, d));
   const pointe = Math.abs(ecart(yaw - b.yaw)) < tol && Math.abs(pitch - b.pitch) < tol * 1.5;

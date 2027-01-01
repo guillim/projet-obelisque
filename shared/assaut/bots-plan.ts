@@ -2,7 +2,7 @@
 import { type Alea, entier, entre, tirer } from './alea';
 import { achatPossible } from './armement';
 import { DUREES } from './armes';
-import { DEPARTS, SITES } from './carte';
+import { DEPARTS, POSES, SITES } from './carte';
 import type { Navigation } from './chemins';
 import type { Bourse, Cerveau, Connu, Plan, Style } from './bots-cerveau';
 import { type Jeu, dist2 } from './jeu';
@@ -201,7 +201,7 @@ export function viserBut(jeu: Jeu, nav: Navigation, s: Soldat, b: Cerveau, plan:
       if (b.etape === 0 && p) { aller(b, p.x, p.y, p.z, p.yaw, true); b.marche = plan.style === 'lent' && t > 10 * 60 && dist2(s.x, s.y, p.x, p.y) < 100; return; }
     }
     if (s.porteCharge) {
-      const q = SITES[site], x = q.x0 + 1.5 + ((s.id * 2.3 + etat.manche * 1.9) % Math.max(0.5, q.x1 - q.x0 - 3)), y = q.y0 + 1.5 + ((s.id * 1.3 + etat.manche * 3.1) % Math.max(0.5, q.y1 - q.y0 - 3));
+      const p = POSES[site], x = p.x, y = p.y;
       const k = nav.noeud(x, y, 0);
       if (k >= 0) { nav.position(k, vec); aller(b, vec.x, vec.y, vec.z, atan2(base.y - y, base.x - x), true); return; }
     }
@@ -211,6 +211,8 @@ export function viserBut(jeu: Jeu, nav: Navigation, s: Soldat, b: Cerveau, plan:
   }
   // ——— Défense ———
   if (etat.phase === 'posee') {
+    // Seul contre trois : on garde ses armes pour la manche suivante.
+    if (c.desamorceur === null && vivantsDe(jeu, s.equipe) === 1 && vivantsDe(jeu, s.equipe === 0 ? 1 : 0) >= 3) { aller(b, BASES.defense.x, BASES.defense.y, 0, atan2(c.y - s.y, c.x - s.x), true); return; }
     const d = designe(jeu, s.equipe, c.x, c.y);
     const besoin = s.kit ? DUREES.desamorcageKit : DUREES.desamorcage;
     if (c.desamorceur === null && c.restant < besoin - 0.2) { aller(b, BASES.defense.x, BASES.defense.y, 0, atan2(c.y - s.y, c.x - s.x), true); return; }
