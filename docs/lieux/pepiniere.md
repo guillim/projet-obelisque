@@ -1,5 +1,18 @@
 # Lieu `pepiniere` : historique
 
+## T1340, la saleté des façades (1er janv., v21)
+
+Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete` ; `pied_nu` pour le mur entre les vitrines.
+- **Paquet** : 1 631 628 → 1 666 240 octets ; il reste 430 912 octets. 49 222 triangles, autant qu'en ligne ; mêmes maillages, textures et matériaux.
+- **Mobilier** : 405 solides, rien d'ôté ni de déplacé. Devantures, intérieurs et photos identiques.
+- **Pied de mur** : 396 triangles de mur au sol, tous éclaboussés. La caserne et le Cercle (grandes arcades) ont leur propre image, restée propre, comme à `augustin`.
+- **Annexe `pepiniere-augustin` v7** : `augustin` a un atlas coupé (`atlas_vide`), et ses murs, vus d'ici, visaient l'atlas entier. Une fois leur matériau porté par l'annexe (B1733), chacun montrait un autre étage. `annexe._atlas_coupe` reconnaît que c'est le même dessin : l'annexe lit l'atlas d'ici, plus net, et n'en porte plus (173 688 octets).
+- **Autres annexes** : `pepiniere-havre` v10, `havre-pepiniere` v11 (`havre` lui-même inchangé).
+- **Portes**, clarté de la copie sur celle du vrai mur : `augustin` vu d'ici 1,14 → 1,00 ; `havre` vu d'ici 1,05 → 1,00 ; d'ici vu de `havre` 0,86 → 1,00.
+- **Où regarder** : à l'ombre, au-dessus de « renaud », « Les Nouveaux Ra… » et « Paaf » ; au soleil, l'immeuble d'angle près de la gare.
+- **Scintillement** en marche avant, sale / propre : 0,96 rive gauche, 0,98 rive droite.
+- **Coût compté** en ligne contre sale : 20 textures, 27 maillages et 20 matériaux dans le paquet des deux côtés. Dans le jeu, 3 vues : mêmes 153 programmes ; chaque objet dessiné compté par son nom, seuls les passants diffèrent. Temps d'image non mesuré, décision du propriétaire (1er janv.).
+
 ## T585 (27 déc. 2026) : relevé et brouillon
 
 Relevé : `docs/details-pepiniere.md`. Fiche : `tools/lieux/pepiniere/` (constructeur `croisee`, `proto` 13, voitures admises, `parent` `augustin`, `horsJeu`).

@@ -1,11 +1,11 @@
 // T1316 : heurter quelqu'un me ralentit et me déséquilibre, dans le vrai pas du jeu (pas, sprint, calins, foule) ; chaque cas a son témoin sans personne.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CAR, makeCar, type CarState } from '@shared/car';
-import { makeBody, makePeds, type Ped } from '@shared/peds';
+import { knockPed, makeBody, makePeds, type Ped } from '@shared/peds';
 import { makeWalker } from '@shared/walker';
 import { makeCrepes } from '@shared/comportements/file-crepes';
 import { makeLap } from '@shared/lap';
-import { makeBalloons } from '@shared/balloon';
+import { makeBalloons, startFlight } from '@shared/balloon';
 import { C_BAGARREUR, donnerCaracteres, makeMinds, type Mind } from '@shared/npc';
 import { makeCrowd, specX, specY } from '@shared/concert';
 import { addAmbient, type AmbCrowd } from '@shared/ambiance';
@@ -13,7 +13,8 @@ import { makeGoals } from '@shared/but';
 import { reserver } from '@shared/comportements/vie-zones';
 import { makeProps } from '@shared/world';
 import { makeGrimpe } from '@shared/escalade';
-import { setNowMs } from '../src/jeu/etat';
+import { staggerPed } from '@shared/punch';
+import { setAbri, setNowMs, setShake, shake } from '../src/jeu/etat';
 import type { Pose } from '../src/people';
 
 const M = vi.hoisted(() => { const v = () => {}; return { allCarStates: [], world: { props: [] }, PED_N: 42, PED_AMB: 36, PROMO_N: 6, SLOT_REMOTE: 50, SLOT_MAX: 60, DT: 1 / 60, PARK: [-190, -190], el2: () => ({ classList: { add: v, remove: v, toggle: v } }) } as Record<string, any>; });
@@ -228,5 +229,59 @@ describe('T1316 : bousculer quelqu\'un me ralentit et me déséquilibre', () => 
   it('pendant l\'étreinte, ni frein ni déséquilibre, même lancé contre un tiers', () => {
     rue(SPRINT, 25); debout(0, 0, 0); duree(1.5); debout(1, me.st.y + 0.7, 0); onHug(1, PEDK(1)); let fort = 0; debout(2, me.st.y + 0.6, -0.5);
     duree(1, () => { fort = Math.max(fort, geste()); }); expect(posing.size).toBeGreaterThan(0); expect(fort).toBe(0);
+  });
+
+  // T1317 : chaque exception a son essai ; le témoin est la même scène sans elle
+  it('un autre joueur que je viens de câliner : rien', () => {
+    const cas = (calin: boolean) => { rue(COURSE, 15); joueur(0, 0.2); if (calin) { onHug(1, 7); posing.clear(); } return suivre(4); };
+    const temoin = cas(false), calin = cas(true);
+    expect(temoin.fort).toBe(1); expect(calin.fort).toBe(0); expect(calin.part).toBeGreaterThan(0.97);
+  });
+
+  /** Un passant tenu 0,6 m devant moi, au nord, pendant `s` secondes : le plus fort geste. */
+  const contre = (s: number, chaque: () => void = rien) => {
+    let fort = 0; const devant = () => debout(0, me.st.y + 0.6, me.st.x - 33);
+    devant(); duree(s, () => { fort = Math.max(fort, geste()); chaque(); devant(); }); return fort;
+  };
+
+  it('ballon refusé, je retombe : tant que je suis à plus de 1 m, la foule en bas ne me coûte rien', () => {
+    // le serveur refuse la prise après 1,2 s de montée : je suis maître de mes pas, encore en l'air
+    const retombe = (ballon: boolean) => {
+      rue(COURSE, 40); duree(0.5); if (ballon) { startFlight(me.fly); duree(1.2); (H.net.onBalloonNo as (i: number, pi: number) => void)(0, -1); }
+      // là où la foule est lue (`nearCrowd`)
+      me.st.y = -40; let fort = 0, libre = 0; crowd.out[0] = 0;
+      for (let k = 0; k < 40; k++) { Object.assign(M.specPos[0], { x: me.st.x, y: me.st.y + 0.6 }); un(); if (ballon && me.z < 1) break; if (jeBouscule()) libre++; fort = Math.max(fort, geste()); }
+      dire('ballon refusé', ballon, libre, fort); return { libre, fort };
+    };
+    const air = retombe(true), sol = retombe(false);
+    expect(air.libre).toBeGreaterThan(3); expect(air.fort).toBe(0); expect(sol.fort).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['je titube d\'un coup', () => staggerPed(me, 0, 1), rien],
+    ['je suis renversé', () => knockPed(me, 0, 6), rien],
+    // le banc de mesure guidé me pose sur son parcours à chaque pas : là, l'abri est la seule garde
+    ['le banc guidé me conduit, à l\'abri', () => { setAbri(true); me.st.vy = 6; }, () => { me.st.vy = 6; }],
+  ] as const)('%s contre quelqu\'un : ni geste ni contact compté', (_nom, prend, chaque) => {
+    try {
+      rue(0, 10); prend(); const vy = me.st.vy; expect(vy).toBeGreaterThan(2); let compte = 0;
+      expect(contre(0.25, () => { if (jeBouscule()) compte++; chaque(); })).toBe(0); expect(compte).toBe(0);
+      // le témoin : la même vitesse, libre de mes jambes
+      setAbri(false); rue(0, 10); me.st.vy = vy; expect(contre(0.25, () => { me.st.vy = vy; })).toBeGreaterThan(0);
+    } finally { setAbri(false); }
+  });
+
+  it('des chocs violents coup sur coup : jamais deux faux pas à moins de 2,2 s', () => {
+    rue(SPRINT, 30); duree(1.5); const r = joueur(0, 0, -9), debuts: number[] = []; let chocs = 0, avant = 0, t = 0;
+    // un joueur qui vient droit sur moi ; passé ou à mon contact un instant, un autre arrive
+    const revient = () => { r.x = me.st.x; r.y = me.st.y + 3; }; revient();
+    duree(9, () => { t += 1 / 60; r.y += r.vy / 60; const d = Math.hypot(r.x - me.st.x, r.y - me.st.y); if (d < 0.5 || r.y < me.st.y) { chocs++; revient(); } const g = geste(); if (g === 2 && avant !== 2) debuts.push(t); avant = g; });
+    const ecarts = debuts.slice(1).map((a, i) => a - debuts[i]); dire('chocs', chocs, 'faux pas', debuts.length, 'écarts', ecarts.map(a => a.toFixed(2)).join(' '));
+    expect(debuts.length).toBeGreaterThan(2); expect(chocs).toBeGreaterThan(2 * debuts.length); expect(Math.min(...ecarts)).toBeGreaterThan(2.2 - 1.5 / 60);
+  });
+
+  it('la caméra : 0,16 au faux pas, rien à l\'épaule, et jamais moins qu\'une secousse déjà là', () => {
+    const secousse = (stick: number, deja: number) => { rue(stick, 25); debout(0, 0, 0); setShake(deja); const a = suivre(5, () => { if (me.st.y < -1) debout(0, 0, 0); }); return { fort: a.fort, k: shake }; };
+    try { expect(secousse(SPRINT, 0)).toEqual({ fort: 2, k: 0.16 }); expect(secousse(COURSE, 0)).toEqual({ fort: 1, k: 0 }); expect(secousse(SPRINT, 0.5)).toEqual({ fort: 2, k: 0.5 }); } finally { setShake(0); }
   });
 });

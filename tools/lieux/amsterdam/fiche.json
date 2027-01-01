@@ -2,7 +2,7 @@
   "//": "Rue d'Amsterdam, du bout de la gare Saint-Lazare à la rue de Liège (T616, docs/details-amsterdam.md). Repère : y le long de la rue vers la place de Clichy (cap 114,3°), x vers le côté pair ; les cotes de `style` y sont. Raccordée à `clichy` (T664, `voisin`) ; pas encore à `havre`.",
   "rang": 24,
   "paquet": {
-    "version": 22,
+    "version": 23,
     "constructeur": "brouillon",
     "releve": {
       "bbox": [
@@ -97,6 +97,8 @@
         1280
       ],
       "clarte": 1.24,
+      "salete": true,
+      "pied_nu": true,
       "pas": {
         "position": 128,
         "normal": 64,
@@ -1662,7 +1664,8 @@
       }
     ],
     "pres_coupe": {
-      "autos": true, "octets_en_moins": 4408,
+      "autos": true,
+      "octets_en_moins": 4408,
       "entiers": [
         "amsterdam-boutiques-soleil",
         "amsterdam-boutiques-verre",

@@ -5,6 +5,8 @@ import { BUTTE_POLICE, PIED_BUTTE } from '@shared/comportements/police-butte';
 import type { CarState } from '@shared/car';
 import type { Disc, DuoAnchor } from '@shared/duo';
 import type { Ped } from '@shared/peds';
+import { razBouscule } from '@shared/bousculade';
+import { heurtsCoureur, surSesJambes, BRANCHE } from '@shared/comportements/bousculade-pnj';
 import { flying } from '@shared/balloon';
 import { hypot } from '@shared/maths';
 
@@ -57,6 +59,7 @@ export function creerChasse(hote: Hote, elance: boolean, arrestations: number, g
   if (!rangs.length) return null;
   const tirage = { r: graine };
   const regle = creerPolice(BUTTE_POLICE, rangs.map(i => hote.peds[i].st), tirage, arrestations);
+  for (let k = 0; k < regle.agents.length; k++) regle.agents[k].bo = hote.peds[rangs[k]].bo;
   for (let k = 0; k < rangs.length; k++) if (k < regle.effectif) hote.preter(rangs[k], true); else rendreUn(regle, k);
   return {
     hote, regle, rangs, bascule: new Float32Array(rangs.length), signe: new Uint8Array(rangs.length), alerte: new Float32Array(rangs.length), vit: new Float64Array(rangs.length * 2), bravo: -1, bravoT: 0, mains: 0, esquive: creerEsquive(), appui: false, verrou: false,
@@ -64,6 +67,8 @@ export function creerChasse(hote: Hote, elance: boolean, arrestations: number, g
   };
 }
 
+/** T1318 : rendu à sa promenade, plus rien ne le freine. */
+const liberer = (p: Ped) => { razBouscule(p.bo, 0); p.cvx = p.cvy = 0; };
 function rendreUn(p: Police, k: number): void { const a = p.agents[k], s = a.corps; s.x = a.avant.x; s.y = a.avant.y; s.h = a.avant.h; s.vx = s.vy = 0; }
 
 /** Rend la police : chaque corps à sa place, la commande au joueur. */
@@ -71,7 +76,7 @@ export function rendreChasse(c: Chasse): void {
   const n = c.regle.effectif, pris = c.regle.prise.phase !== 'aucune';
   if (pris) c.hote.relacher();
   rendrePolice(c.regle);
-  for (let k = 0; k < n; k++) { const i = c.rangs[k], p = c.hote.peds[i]; p.amp = 0; c.hote.preter(i, false); }
+  for (let k = 0; k < n; k++) { const i = c.rangs[k], p = c.hote.peds[i]; p.amp = 0; liberer(p); c.hote.preter(i, false); }
   if (c.verrou) { c.verrou = false; c.hote.verrouiller(false); }
   c.mains = 0; c.hote.effet('annule', 0, 0);
 }
@@ -109,8 +114,14 @@ export function pasChasse(c: Chasse, elance: boolean, dt: number): boolean {
   const debout = p.effectif;
   for (let k = 0; k < debout; k++) if (p.agents[k].etat !== 'terre') { const s = p.agents[k].corps; s.vx = c.vit[2 * k]; s.vy = c.vit[2 * k + 1]; }
   pasPolice(p, e, dt);
+  // T1318 : qui court après moi paie les gens qu'il percute, et la foule aussi (foule.ts lit son élan)
+  for (let k = 0; k < p.effectif; k++) {
+    const i = c.rangs[k], a = p.agents[k], b = h.peds[i], court = a.etat === 'poursuite' && surSesJambes(b);
+    b.cvx = court ? a.corps.vx : 0; b.cvy = court ? a.corps.vy : 0;
+    if (court && BRANCHE.police) heurtsCoureur(h.peds, i, BRANCHE.eviter, BRANCHE.police);
+  }
   // après trois arrestations de suite, deux corps repartent chez eux
-  for (let k = p.effectif; k < debout; k++) { const i = c.rangs[k]; h.peds[i].amp = 0; h.preter(i, false); }
+  for (let k = p.effectif; k < debout; k++) { const i = c.rangs[k]; h.peds[i].amp = 0; liberer(h.peds[i]); h.preter(i, false); }
   traiter(c);
   if (p.verrou !== c.verrou) { c.verrou = p.verrou; h.verrouiller(p.verrou); }
   const menotte = p.prise.phase === 'menottes' || p.prise.phase === 'carton' || p.prise.phase === 'fondu';
