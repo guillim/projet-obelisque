@@ -12659,6 +12659,13 @@ Résultat, chiffres et endroits à regarder : sections T1311 de `docs/lieux/tron
 - Les 19 boutiques laissées gardent leur vitrine peinte et leur raison (`devantures.json`) : le propriétaire veut une PR dédiée plus tard, aucun contrôle n'est assoupli pour elles.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
+## T1234 : corrections de la relecture de T1233 (31 décembre)
+
+- **Bonnet et cheveux gris** : le nuanceur des brins ne cachait sous la laine que les familles 0 et 1 ; les cheveux gris de h4 partagent la famille 2 avec sa barbe. 74 de ses 467 brins de famille 2 ont un point au-dessus du bord du bonnet. La règle prend maintenant les familles 0 à 2 : sa barbe reste au moins 49 mm sous le bord, les sourcils du héros 22 mm, les cils (famille 3) ne sont pas concernés. Aucun autre passant n'a de brin de famille 2.
+- **Fichier de tête du héros en échec** : h1 reprenait sa tête du paquet sans ses mèches découpées (T1161), 2 832 indices sur 4 392. Un joueur sans tête sculptée les garde toujours. Un fichier seulement trop lent n'était pas touché : `paquet.ts` abandonne alors les deux têtes ensemble.
+- **Dérivées** : celles du carreau des boucles sont prises avant toute branche. Rendu logiciel, h3 et f3 à 1 m, six vues : 8 pixels changés au plus sur 810 000, écart 30 sur 255 au plus. Les coutures redoutées sur un téléphone n'ont pas été observées ici, ni leur disparition.
+- **Mesure** (`ab.mjs`, rendu logiciel, avant contre après) : 6 paires, `visage` + 4,2 %, `t1231-six` + 3,8 %, `t1233-melees` − 0,5 %, pendant que des tests tournaient ; 16 paires au calme, `visage` + 1,3 %, `t1231-six` − 4,1 %.
+- **Tests** (`tete-heros.test.ts`) : trois ajoutés, chacun échoue sur l'ancien code.
 ## T1305 : boulevard des Batignolles côté Villiers, intérieurs posés par l'outil (1er janvier)
 
 `pres_auto.py villiers --rue`, une commande, aucune retouche : 24 façades posées sur 31, 45 min 48 s de machine (deux autres rues posées en même temps), dont environ 20 min pour les douze garnitures du Savoureux.
