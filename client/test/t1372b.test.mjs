@@ -93,11 +93,13 @@ it('aucun autre lieu, ni les fenêtres de nuit des palais, n\'entre dans ce calc
   const touches = [];
   for (const cat of ZONES) {
     const p = await lire(cat); if (!p) continue;
+    // sur un atlas raccourci (`tronchet`, 1 760 lignes), le décor calculé tomberait à côté des vitres
+    if (p.mailles.some(m => VIE_LIEUX.test(m.nom))) { const { l, h } = p.tex.find(t => t.nom === 'facade'); expect([cat.nom, l, h]).toEqual([cat.nom, 1024, 2048]); }
     const avant = p.mailles.map(m => m.att.aFen && empreinte(m.att.aFen.a));
     for (const m of p.mailles) if (m.att.aFen) { let haut = 0; for (let i = 2; i < m.att.aFen.a.length; i += 4) haut = Math.max(haut, m.att.aFen.a[i]); expect(haut, `${cat.nom} ${m.nom}`).toBeLessThan(1.01); }
     semer(p); p.mailles.forEach((m, i) => { if (m.att.aFen && empreinte(m.att.aFen.a) !== avant[i]) touches.push(`${cat.nom}/${m.nom}`); });
   }
-  expect(touches.sort()).toEqual(['haussmann/haussmann-murs', 'haussmann/haussmann-murs-dos', 'tronchet/loin-haussmann-mur', 'tronchet/loin-haussmann-mur-dos', 'tronchet/loin-haussmann-mur-ombre']);
+  expect(touches.sort()).toEqual(['haussmann/haussmann-murs', 'haussmann/haussmann-murs-dos']);
   for (const p of Object.values(FENETRES)) for (const e of [...Object.values(p.loggia), ...p.pavillons.flatMap(x => Object.values(x))]) expect(e[2]).toBeLessThan(GRAINE_MIN - 1);
 }, 60000);
 

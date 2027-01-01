@@ -329,4 +329,4 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1771 | (T1314) Pharmacies étroites refusées ; `garnitures.salle`. |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |
 | B1763 | (T1372b) Vue lointaine du boulevard chez `tronchet` : lui donner les mêmes décors de fenêtres que le vrai lieu |
-| B1764 | (T1372b) Étendre la vie par fenêtre aux autres lieux : `VIE_LIEUX`, sans rebâti |
+| B1764 | (T1372b) Étendre la vie par fenêtre : 21 lieux tels quels, 9 à regarder, 7 non (`PROGRESS.md`) |

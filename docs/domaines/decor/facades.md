@@ -24,7 +24,7 @@ The north palaces, their pavilions, the stone materials. Colours, sun tint, glas
 - **Life per window (T1372b, trial on `haussmann`; `decor/vie-fenetres.ts`).** The ordinary buildings of the places repeat three painted bays; each upper window now gets its own décor (sheers, coloured curtains, blind, slats, lamp, sky reflection; 18 % as before), computed in the glass by the shared glazed shader. No texture, triangle, draw call or program, and **no pack rebuild**.
   - Seed: once at load, `grainesDeVie` puts one number per quad in `aFen.z`, from the world point where the atlas origin would fall; quads sharing a window agree, the camera has no part in it.
   - **`aFen.z` is shared with the palaces' night band (at most 2): seeds start at `GRAINE_MIN` = 16**; below it the former picture, to the pixel (checked on the square and rue Royale).
-  - **Another place: add its name to `VIE_LIEUX`** (walls `<place>-mur…` with the map `facade`, and its far copies `loin-<place>-mur…`), then the seed snapshot of `t1372b`, one capture sunny side and shady side, one frame-time view. Places with their own atlas need their bays in `DESSINS`.
+  - **Another place: add its name to `VIE_LIEUX`** (walls `<place>-mur…` with the map `facade`, on a full 1024 × 2048 atlas), then the seed snapshot of `t1372b`, one capture sunny side and shady side, one frame-time view. Places on a shortened atlas (`madeleine`, `tronchet`, `augustin`, `opera`, `colonnade`) need its rows and height, those with other drawings (`royale`, `vendome`) their bays in `DESSINS`: as is, the décor lands beside the glass.
   - `ATLAS` and `DESSINS` copy `zones_royale_facades.py` and `facade_relief.py`: change both sides together.
   - Far away the glass mask (9 cm texels, no mipmap average) sparkles: a computed window rectangle replaces it from 5 to 10 cm per pixel, and mullion, frame and transom are redrawn from 2 to 5 cm per pixel by the share of the pixel they cover. Without them the cloth reads as a walled-up window.
   - Cloth albedo stays near 0.45, colder than the stone: at 0.72 it merged with the sunny façade.
@@ -36,7 +36,7 @@ The north palaces, their pavilions, the stone materials. Colours, sun tint, glas
 - T111: a curtain layout comes back three or four times in thirteen bays; an inner bay reads 1 % beyond its variant on each side; the glass mask could be stored at half width (about 1.4 MB, not tried). GPU memory of T84 and T111 textures computed, not measured.
 - T159: the tympanum is flat, no sculpture (about ten pixels high at the game camera).
 - T438: the open hall has no light of its own at night (no emissive on the arcade material); one gable painting for all, every other mirrored and 22 % larger (T1022).
-- T1372b: a place's far copy in a neighbour's pack is another drawing: windows change décor when the real place replaces it (B1763). 48 window bottoms out of 268 behind long balconies keep the former glass (the painted band does not line up with the wall). Curtains have no lace, hem or pelmet.
+- T1372b: a place's far copy in a neighbour's pack keeps the former glass (`tronchet` has a shortened atlas): the décors appear when the real place replaces it (B1763). 48 window bottoms out of 268 behind long balconies keep the former glass (the painted band does not line up with the wall). Curtains have no lace, hem or pelmet.
 - With the photo pack the walls keep a faint trace of its small masonry (bounded to 5 % since T95).
 - Frame time of T111 and T159 never measured; nothing verified on an iPhone.
 

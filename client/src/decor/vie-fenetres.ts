@@ -23,8 +23,9 @@ export const GRAINE_MIN = 16;
 const RETRAIT = 1.3;
 /** Deux quads partis du même point à cela près (m) lisent le même dessin : tiré d'une vitre étroite, ce point a jusqu'à un demi-mètre d'erreur. */
 const MEME = 0.6;
-/** Maillages qui la reçoivent, par lieu : ses murs, et leur image chez les voisins (`loin-haussmann-mur…`), pour que rien ne change au loin. */
-export const VIE_LIEUX = /^(loin-)?haussmann-mur/;
+/** Maillages qui la reçoivent : les murs du lieu, sur un atlas entier. Pas leur image chez un voisin (`loin-haussmann-mur…`) : l'atlas de `tronchet` est
+ *  raccourci, le décor y tomberait à côté des vitres. */
+export const VIE_LIEUX = /^haussmann-mur/;
 
 type V3 = [number, number, number];
 /** Un triangle de mur : plan, côtés, coordonnées d'atlas de ses sommets ; `f` et `k` : où lire sa graine. */
