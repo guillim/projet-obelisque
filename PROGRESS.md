@@ -12546,6 +12546,7 @@ Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capu
 - **B1720, devanture en double** : `pabloruban` et `pabloruban2` sont dessinées sur le même mur (7,25 m communs), déjà avant la pose. Enseigne coupée (« PACO (O CABANNE »), deux portes de loin contre une de près, et de loin un rectangle sombre en haut à gauche de la vitrine. Seul cas parmi les 16. À corriger dans le dessin du lieu.
 - **B1715, vitrines sans fond** : `traineau` et `montboisseau` n'ont rien derrière leur glace, la photo n'a pas où se poser.
 - **À l'image** (navigateur logiciel, 6 vues, 2 boutiques de près) : ni trou, ni mur debout. À l'échange, la photo est floue ; chez Thermès le haut des vitrines passe du beige au brun et l'imposte de la porte, vitrée de loin, est pleine de près. Les 14 autres n'ont pas été regardées de près.
+- **Grand Prix** : `t767` interdisait toute devanture HD dans les cinq lieux de la course, dont `elysees`, parce que la course met le soir sans fermer les lieux. `gelerPres` les rend toutes avant le soir (montrées, en route ou en chantier) et ne laisse rien charger avant le retour du jour. L'interdiction est remplacée par `t1303-gp-devantures` (vraies entrée et sortie, lumière cuite égale avant et après) : il échoue pour chacune des six façons essayées de défaire la correction.
 
 ## T1287 : plus de REMONTER à l'Arc (31 décembre)
 
