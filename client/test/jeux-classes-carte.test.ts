@@ -4,7 +4,7 @@ import { EPREUVE_PIGEON, EPREUVE_SAUT, RECENTES, type EpreuveRec } from '@shared
 import { lire } from '../src/jeu/carte-resultat';
 
 const fiche = await vi.hoisted(async () => ({ demandes: 0, codes: 0 }));
-vi.mock('../src/jeu/fiche-pseudo', () => ({ demanderPseudo: () => { fiche.demandes++; }, montrerCode: () => { fiche.codes++; } }));
+vi.mock('../src/jeu/fiche-pseudo', () => ({ demanderPseudo: () => { fiche.demandes++; }, montrerCode: () => { fiche.codes++; }, apresSaisie: (f: () => void) => f() }));
 
 /** La page neuve devant ce serveur : `null`, il ne répond pas ; `ev`, les épreuves qu'il annonce. `garde` : le tableau d'une autre visite. */
 async function page(serveur: { l: unknown[]; ev: readonly string[] } | null, garde: unknown[] = [], envoi = 200) {

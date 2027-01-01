@@ -1,7 +1,7 @@
 // La petite carte du pseudo (T706) : demandée au premier temps qui entre au tableau (ou quand le nôtre est pris), reprise par code, code à noter.
 // En haut de l'écran, au-dessus du clavier d'iOS ; le jeu continue derrière.
 import { cleanName, nameFault, PSEUDO_MAX, PSEUDO_MIN, suggestName } from '@shared/names';
-import { lireCode } from './envois';
+import { codeComplet } from './envois';
 import { t } from './langue';
 
 const STYLE = `#fiche{position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top));transform:translateX(-50%);z-index:30;display:none;box-sizing:border-box;width:min(430px,calc(100vw - 24px));max-height:calc(100% - 12px);overflow:auto;touch-action:pan-y;padding:10px 14px;border-radius:18px;background:rgba(10,24,58,.96);color:#fff;text-align:center;font-size:14px;font-weight:600}
@@ -10,6 +10,7 @@ const STYLE = `#fiche{position:fixed;left:50%;top:calc(6px + env(safe-area-inset
 #fiche button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.14);color:#fff;font-family:inherit;font-size:14px;font-weight:700;touch-action:manipulation}#fiche .aide{margin:2px 0 8px;font-size:13px;font-weight:500;line-height:1.3}#fiche .m{min-height:18px;margin:5px 0 0;color:#ffd23a;font-size:13px}`;
 export const FAUTE = { court: t('pseudoCourt', { min: PSEUDO_MIN }), long: t('pseudoLong', { max: PSEUDO_MAX }), signes: t('signes') };
 export interface Actions {
+  code(nom: string): string | null;
   nommer(nom: string): void;
   reprendre(nom: string, code: string): Promise<'ok' | 'code' | 'essais' | 'panne'>;
 }
@@ -25,7 +26,11 @@ function ouvrir(html: string): HTMLElement {
   }
   boite.innerHTML = html; boite.classList.add('on'); return boite;
 }
-export const fermerFiche = (): void => { boite?.classList.remove('on'); (document.activeElement as HTMLElement | null)?.blur?.(); };
+// B1820 : tant qu'on tape un code, ce que le serveur annonce attend la fermeture de la carte, une annonce à la fois
+let saisie = false, annonces: { montrer: () => void; question: boolean }[] = [];
+/** `question` : on demande un pseudo, ce qui ne vaut plus une fois le code accepté. */
+export function apresSaisie(montrer: () => void, question = false): void { if (saisie) annonces.push({ montrer, question }); else montrer(); }
+export function fermerFiche(): void { boite?.classList.remove('on'); (document.activeElement as HTMLElement | null)?.blur?.(); saisie = false; annonces.shift()?.montrer(); }
 const q = <E extends HTMLElement = HTMLElement>(b: HTMLElement, s: string) => b.querySelector(s) as E;
 
 /** « Choisis ton pseudo » ; `pris` : celui qui est réservé ailleurs. */
@@ -45,19 +50,26 @@ export function demanderPseudo(a: Actions, pris: string | null): void {
 }
 /** Les mots de l'interface que les modes d'emploi citent, tels qu'ils sont écrits sur les boutons. */
 export const boutons = () => ({ page: t('champPseudo').toUpperCase(), copier: t('copier'), ai: t('aiUnCode') });
-const modeEmploi = (): string => `${t('ouEstLeCode', boutons())} ${t('ancienPerd')}`;
+const modeEmploi = (): string => `${t('ouEstLeCode', boutons())} ${t('deuxGardent')}`;
 /** Reprendre un pseudo avec son code ; le mode d'emploi est sous les champs, que le clavier ne couvre pas. */
 export function demanderCode(a: Actions, nom: string, retour: () => void, fait: () => void = () => {}): void {
   const b = ouvrir(`<p>${t('pseudoEtCode')}</p><form class="l" novalidate><input type="text" maxlength="40" placeholder="${t('champPseudo')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><input type="text" maxlength="60" placeholder="${t('champCode')}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"><button>${t('ok')}</button></form><p class="m"></p><p class="aide">${modeEmploi()}</p><button type="button" data-a="non">${t('retour')}</button>`);
-  const l = b.querySelectorAll('input'), champ = l[0], code = l[1], mot = q(b, '.m'); let occupe = false;
-  champ.value = nom;
+  const l = b.querySelectorAll('input'), champ = l[0], code = l[1], mot = q(b, '.m'), aide = q(b, '.aide'); let occupe = false, propose = '';
+  saisie = true; champ.value = nom;
+  // B1820 : ce téléphone garde déjà le code de ce pseudo : il est proposé, sans renvoyer vers un autre téléphone
+  const proposer = (): void => {
+    if (code.value && code.value !== propose) return;
+    code.value = propose = a.code(cleanName(champ.value) ?? '') ?? ''; aide.textContent = propose ? t('deuxGardent') : modeEmploi();
+  };
+  proposer(); champ.oninput = proposer;
   q<HTMLFormElement>(b, 'form').onsubmit = ev => {
     ev.preventDefault(); const n = cleanName(champ.value);
     // un second toucher pendant l'attente userait un essai
     if (occupe) return;
-    if (!n || !lireCode(code.value)) { mot.textContent = t('fautPseudoCode'); return; }
+    if (!n || !code.value.trim()) { mot.textContent = t('fautPseudoCode'); return; }
+    if (!codeComplet(code.value)) { mot.textContent = t('codeIncomplet'); return; }
     mot.textContent = t('instant'); occupe = true;
-    void a.reprendre(n, code.value).then(r => { occupe = false; if (r === 'ok') { fermerFiche(); fait(); } else mot.textContent = REFUS[r]; });
+    void a.reprendre(n, code.value).then(r => { occupe = false; if (r === 'ok') { annonces = annonces.filter(x => !x.question); fermerFiche(); fait(); } else mot.textContent = REFUS[r]; });
   };
   q(b, '[data-a=non]').onclick = retour;
 }
