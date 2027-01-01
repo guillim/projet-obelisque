@@ -106,16 +106,16 @@ vec3 tenueJoueur( vec3 p, vec3 C, vec2 corps, vec3 coupe, float px, inout float 
  *  au milieu du torse (le dos reste uni sous le numéro), bas de la couleur du short ; code 10 : manches blanches, bas de la couleur du maillot. Partie décimale : huitièmes, `uni` (4) pour un
  *  gardien ou l'arbitre (ni bande ni manches blanches), plus le rang des chaussures (0 à 3) ; puis trente-deuxièmes, la barbe (0 à 3), et
  *  cent-vingt-huitièmes, la coupe (0 à 3), un deux-cent-cinquante-sixième, le visage (0 ou 1), et un cinq-cent-douzième, les yeux clairs. Mètres ; hauteurs au sol, longueurs depuis l'épaule. */
-export const FOOT = { psg: 9, arsenal: 10, rouge: [0.62, 0.012, 0.03], blanc: [0.80, 0.80, 0.78], bande: 0.05, lisere: 0.068, manche: 0.25, taille: 0.9, short: 0.6, bas: 0.43, revers: 0.035, pied: 0.105,
+export const FOOT = { psg: 9, arsenal: 10, rouge: [0.62, 0.012, 0.03], blanc: [0.80, 0.80, 0.78], bande: 0.05, lisere: 0.068, manche: 0.25, col: 0.072, cote: 0.014, taille: 0.9, short: 0.6, bas: 0.43, revers: 0.035, pied: 0.105,
   chaussures: [[0.8, 0.8, 0.78], [0.025, 0.026, 0.03], [0.75, 0.16, 0.03], [0.5, 0.72, 0.06]] } as const;
 /** Barbes : rien, de trois jours, courte, pleine. Coupes : celle du corps, rase, courte aux tempes dégradées, bouclée. */
 export const BARBE = { rien: 0, naissante: 1, courte: 2, pleine: 3 } as const, CRANES = { corps: 0, rase: 1, courte: 2, bouclee: 3 } as const;
 /** Code d'une tenue de football : `camp` 0 (PSG) ou 1 (Arsenal). */
 export const codeFoot = (camp: number, uni: boolean, chaussures: number, barbe = 0, coupe = 0, visage = 0, clairs = false): number => FOOT.psg + camp + (uni ? 0.5 : 0) + (chaussures & 3) / 8 + (barbe & 3) / 32 + (coupe & 3) / 128 + (visage & 1) / 256 + (clairs ? 1 / 512 : 0);
-/** Matière d'un point du corps au repos : 1 tissu, 2 peau, 3 chaussure, 0 laissé tel quel (mains). */
-export const PEINT = { rien: 0, tissu: 1, peau: 2, chaussure: 3 } as const;
+/** Matière d'un point du corps au repos : 1 tissu, 2 peau, 3 chaussure. */
+export const PEINT = { tissu: 1, peau: 2, chaussure: 3 } as const;
 // Huit programmes portent ces textes : leurs espaces ne partent pas à la carte
-const serre = (s: string): string => s.replace(/ *([(){},;=+*/<>?:]) */g, '$1');
+export const serre = (s: string): string => s.replace(/ *([(){},;=+*/<>?:]) */g, '$1');
 // Part de chevelure d'un point de la tête au repos, pour une coupe peinte : front, tempe, dessus de l'oreille, nuque ; d : largeur du bord.
 const CHEVELURE = `
 float chevelure( vec3 p, float d ) {
@@ -154,27 +154,30 @@ vec3 coupeFoot( vec3 p, float code, vec3 c, float crep, inout vec3 nor ) {
 	float mach = smoothstep( 1.53, 1.56, p.y ) * ( 1.0 - smoothstep( 1.61, 1.67, p.y ) );
 	p.z *= 1.0 + av * ( 0.16 * nez + 0.09 * mach ); p.x += av * ( 0.005 * smoothstep( 1.59, 1.57, p.y ) * mach - 0.004 * nez ); return p;
 }
-// Col d'un maillot : la capuche et les revers rentrent contre le cou
+// Col d'un maillot : revers, capuche et col de polo rentrent contre le cou et l'épaule ; le devant ouvert est ramené sur une poitrine lisse
 vec3 colFoot( vec3 p, inout vec3 nor ) {
-	float h = p.y - 1.46, s = p.z < 0.0 ? -1.0 : 1.0; if ( h < -0.1 || h > 0.2 || abs( p.z ) > 0.2 ) return p;
-	nor = normalize( mix( nor, normalize( vec3( p.x + 0.02, 0.05, p.z * 0.7 ) ), 0.85 * smoothstep( -0.1, -0.05, h ) * ( 1.0 - smoothstep( 0.1, 0.16, abs( p.z ) ) ) ) );
-	return vec3( clamp( p.x, -mix( 0.13, 0.08, clamp( h / 0.1, 0.0, 1.0 ) ), mix( 0.125, 0.072, min( h * 7.0 + 0.7, 1.0 ) ) ), 1.46 + min( h, 0.075 ), h > 0.03 ? s * min( abs( p.z ), mix( 0.2, 0.084, smoothstep( 0.03, 0.09, h ) ) ) : p.z );
+	float h = p.y - 1.46, s = p.z < 0.0 ? -1.0 : 1.0, az = abs( p.z ), b = h > 0.03 ? min( az, mix( 0.2, 0.084, smoothstep( 0.03, 0.09, h ) ) ) : az; if ( h < -0.24 || h > 0.2 || az > 0.2 ) return p;
+	float w = step( 0.03, p.x ) * step( h, 0.02 ) * smoothstep( -0.24, -0.18, h ) * ( 1.0 - smoothstep( 0.09, 0.12, az ) );
+	nor = normalize( mix( mix( nor, vec3( 0.9, 0.3, p.z * 3.0 ), w ), normalize( vec3( p.x + 0.02, 0.05, p.z * 0.7 ) ), 0.85 * smoothstep( -0.1, -0.05, h ) * ( 1.0 - smoothstep( 0.1, 0.16, az ) ) ) );
+	p.x = mix( p.x, 0.135 - 0.41 * max( 0.0, h + 0.12 ) - 1.5 * p.z * p.z, w );
+	return vec3( h < -0.1 ? p.x : clamp( p.x, -mix( 0.13, 0.08, clamp( h / 0.1, 0.0, 1.0 ) ), mix( 0.125, 0.072, min( h * 7.0 + 0.7, 1.0 ) ) ), 1.46 + min( h, 0.075 - 0.5 * max( 0.0, b - 0.07 ) ), s * b );
 }
 `);
-// p : repos ; H, S : teintes du maillot et du short ; corps : (z de la couture, y de l'épaule) ; bras : épaule → poignet ; px : pixel (m) ; peau :
-// masque de peau de l'atlas. Rend la teinte et la matière (PEINT). Le jumeau de ce texte est `tenueFoot`.
+// p : repos ; H, S : teintes du maillot et du short ; corps : (z de la couture, y de l'épaule) ; bras : épaule → poignet ; px : pixel (m).
+// Rend la teinte et la matière (PEINT). Le jumeau de ce texte est `tenueFoot`.
 export const FOOT_GLSL = serre(`
-vec4 tenueFoot( vec3 p, float code, vec3 H, vec3 S, vec2 corps, float bras, float px, float peau ) {
+vec4 tenueFoot( vec3 p, float code, vec3 H, vec3 S, vec2 corps, float bras, float px ) {
 	float az = abs( p.z ), dy = p.y - corps.y, t = ( az - corps.x - dy ) * 0.7071, f = fract( code ), uni = step( 0.5, f ); bool psg = code < ${n(FOOT.arsenal)};
 	const vec3 blanc = ${v3(FOOT.blanc)};
 	if ( az > corps.x - 0.01 && az - corps.x + dy > ${n(COUPE.bras)} ) {
-		if ( t > ${n(FOOT.manche)} ) return vec4( H, t < bras - 0.01 ? 2.0 : 0.0 );
+		if ( t > ${n(FOOT.manche)} ) return vec4( H, 2.0 );
 		return vec4( psg ? H : mix( mix( H, blanc, smoothstep( -px, px, az - corps.x ) ), H, max( uni, smoothstep( -px, px, t - ${n(FOOT.manche - 0.018)} ) ) ), 1.0 );
 	}
 	if ( p.y > ${n(FOOT.taille)} ) {
-		if ( peau > 0.5 && dy > -0.09 ) return vec4( H, 0.0 );
-		// le col, ouvert sur ces corps, ne porte pas la bande
-		float b = dy > 0.075 ? 0.0 : psg ? ( 1.0 - uni ) * step( 0.0, p.x ) : 0.0;
+		// col rond, plus bas devant (p : surface repliée par colFoot) ; au-dessus, le col et la capuche d'origine sont peints en peau
+		float c = ${n(FOOT.col)} - 0.35 * p.x + 8.0 * az * az - dy, b = psg ? ( 1.0 - uni ) * step( 0.0, p.x ) * step( ${n(FOOT.cote)}, c ) : 0.0;
+		if ( c < 0.0 ) return vec4( H, 2.0 );
+		if ( c < ${n(FOOT.cote)} ) H *= 0.7;
 		return vec4( mix( H, mix( ${v3(FOOT.rouge)}, blanc, smoothstep( ${n(FOOT.bande)} - px, ${n(FOOT.bande)} + px, az ) ), b * ( 1.0 - smoothstep( ${n(FOOT.lisere)} - px, ${n(FOOT.lisere)} + px, az ) ) ), 1.0 );
 	}
 	if ( p.y > ${n(FOOT.short)} ) return vec4( S * ( 0.72 + 0.28 * smoothstep( 0.0, 0.045, ${n(FOOT.taille)} - p.y ) ), 1.0 );
@@ -201,10 +204,10 @@ export const TETE_FOOT_GLSL = serre(`${CHEVELURE}vec3 teteFoot( vec3 p, float co
 }
 `);
 /** Le même choix que `tenueFoot` du nuanceur, bords francs : [teinte, matière]. */
-export function tenueFoot(p: readonly number[], code: number, H: readonly number[], S: readonly number[], corps: { x: number; y: number }, bras: number, peau: number): [readonly number[], number] {
+export function tenueFoot(p: readonly number[], code: number, H: readonly number[], S: readonly number[], corps: { x: number; y: number }, bras: number): [readonly number[], number] {
   const az = Math.abs(p[2]), dy = p[1] - corps.y, t = (az - corps.x - dy) * 0.7071, f = code - Math.floor(code), uni = f >= 0.5, psg = code < FOOT.arsenal;
-  if (az > corps.x - 0.01 && az - corps.x + dy > COUPE.bras) return t > FOOT.manche ? [H, t < bras - 0.01 ? PEINT.peau : PEINT.rien] : [psg || uni || az < corps.x || t > FOOT.manche - 0.018 ? H : FOOT.blanc, PEINT.tissu];
-  if (p[1] > FOOT.taille) return peau > 0.5 && dy > -0.09 ? [H, PEINT.rien] : [psg && !uni && p[0] >= 0 && dy <= 0.075 && az < FOOT.lisere ? az < FOOT.bande ? FOOT.rouge : FOOT.blanc : H, PEINT.tissu];
+  if (az > corps.x - 0.01 && az - corps.x + dy > COUPE.bras) return t > FOOT.manche ? [H, PEINT.peau] : [psg || uni || az < corps.x || t > FOOT.manche - 0.018 ? H : FOOT.blanc, PEINT.tissu];
+  if (p[1] > FOOT.taille) { const c = FOOT.col - 0.35 * p[0] + 8 * az * az - dy; return c < 0 ? [H, PEINT.peau] : c < FOOT.cote ? [H.map(v => v * 0.7), PEINT.tissu] : [psg && !uni && p[0] >= 0 && az < FOOT.lisere ? az < FOOT.bande ? FOOT.rouge : FOOT.blanc : H, PEINT.tissu]; }
   if (p[1] > FOOT.short) return [S, PEINT.tissu];
   if (p[1] > FOOT.bas) return [S, PEINT.peau];
   if (p[1] > FOOT.pied) return [psg ? S : !uni && p[1] >= FOOT.bas - FOOT.revers ? FOOT.blanc : H, PEINT.tissu];
