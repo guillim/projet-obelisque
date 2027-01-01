@@ -9,7 +9,7 @@ import { aboiement, clameurPublic, foulee as bruitFoulee, corne, ouverture, tamb
 import { petard, tumble } from '../audio';
 import { CASAQUES, foulee, poseNeuve, type PoseChien } from '../decor/levrier';
 import { GRAINS, monterCynodrome, poserBoites, poserRideaux, SOL, type Cynodrome } from '../decor/levriers';
-import { animerTribune } from '../decor/tribune';
+import { animerTribune, choisirPublic } from '../decor/tribune';
 import { completerZone } from '../zones/zones';
 import { heureCommune } from './horloge';
 import { camera, walker } from './monde';
@@ -110,7 +110,7 @@ export function imageLevriers(dt: number): void {
   const voulu = cy < 34 ? 0.12 : cy < HORAIRE.depart ? 0.3 + 0.35 * doux((cy - 40) / 8) : t < T_LIGNE - 5 ? 0.55 + 0.45 * passage : t < T_LIGNE + 6 ? 1 : Math.max(0.15, 1 - (t - T_LIGNE - 6) / 9); feu = Math.abs(voulu - feu) > 0.9 ? voulu : vers(feu, voulu, dt, 0.5);
   const o = cy % 22, ola = cy < 40 || cy > 92 ? 76 + o * 9 : -99, tifo = cy < 41 || cy > HORAIRE.depart + 1 ? 0 : Math.min(doux((cy - 41) / 1.6), doux((HORAIRE.depart + 1 - cy) / 1.2));
   const jet = (a: number, b: number): number => cy > a && cy < b ? Math.min(1, (cy - a) * 5, (b - cy) * 3) : 0, gaz = Math.max(jet(HORAIRE.depart, HORAIRE.depart + 2.2), passage > 0.8 && t > 8 ? 1 : 0, jet(FIN, FIN + 1.4), jet(FIN + 2, FIN + 3.4), jet(FIN + 4, FIN + 6));
-  animerTribune(c.tribune, h, feu, ola, ola > 0 ? 1 : 0, tifo, gaz, Math.min(doux((cy - HORAIRE.depart + 6) / 4), doux((94 - cy) / 6)));
+  choisirPublic(c.tribune, camera.position); animerTribune(c.tribune, h, feu, ola, ola > 0 ? 1 : 0, tifo, gaz, Math.min(doux((cy - HORAIRE.depart + 6) / 4), doux((94 - cy) / 6)));
   // poussière sous les pattes, confettis pour le vainqueur
   if (t > 0 && avantT <= t && t < 40) for (let i = 0; i < N_CHIENS; i++) { const e = piste.etats[i], p = piste.poses[i]; if (e.v > 7 && Math.random() < pas * (e.allure === 'chute' ? 60 : 7)) grain(p.x - Math.cos(p.h) * 0.5, SOL + 0.06, p.z + Math.sin(p.h) * 0.5, -Math.cos(p.h) * 1.6 + Math.random() - 0.5, 0.9 + Math.random(), Math.sin(p.h) * 1.6 + Math.random() - 0.5, 0.05 + 0.07 * Math.random(), POUDRE); }
   avantT = t; poserGrains(pas); sonner(k, cy, t);

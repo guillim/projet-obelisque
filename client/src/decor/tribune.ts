@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LICE_DEHORS, surPiste, TOUR, TRIBUNES } from '@shared/levriers';
 import { SLAB_H } from '@shared/world';
 import { FOULE, geometriesFoule } from '../personnages/foule';
-import { PEND, poser, Tas, type Geste } from './gp-public';
+import { PEND, poser, Tas, type Geste, type V } from './gp-public';
 import { CASAQUES } from './levrier';
 import { HERBE, repere, surLaPiste } from './levriers';
 import { box, colored, cyl, rng, vcFlat, type Part } from './outils';
@@ -35,22 +35,39 @@ export function gens(): { t: number; s: number; rang: number; corps: number; cal
   } });
   return o;
 }
+/** Au-delà de cette distance (m) de l'œil, une tribune montre ses gens simplifiés : 48 triangles chacun au lieu de 130. */
+export const LOIN = 32;
+const PEAUX = [0xe8b896, 0xd09a72, 0xa06a46, 0x6e4630], CHEVEUX = [0x2a1d16, 0x4a3222, 0x15120f, 0xb08a4e], BASSES = [0x2b3550, 0x25262b, 0x4b4238, 0x3c4a66];
+/** Un corps simplifié : jambes, buste, tête, deux bras ; mêmes sommets quel que soit le geste. */
+function simple(t: Tas, o: { x: number; y: number; h: number }, geste: Geste, taille: number, haut: number, teinte: number, sol: number): void {
+  const peau = PEAUX[teinte % 4], anneau = (c: V, rx: number, rz: number, n: number): number => { const de = t.pos.length / 3; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * 2 * Math.PI, x = Math.cos(a), z = Math.sin(a); t.sommet(o, (c[0] + rx * x) * taille, sol + c[1] * taille, (c[2] + rz * z) * taille, x * 0.94, 0.34, z * 0.94); } return de; };
+  const joindre = (a: number, b: number, n: number): void => { for (let i = 0; i < n; i++) { const j = (i + 1) % n; t.idx.push(a + i, b + i, b + j, a + i, b + j, a + j); } };
+  t.c.setHex(BASSES[(teinte >> 2) % 4]); joindre(anneau([0, 0, 0], 0.09, 0.15, 4), anneau([0, 0.9, 0], 0.13, 0.19, 4), 4);
+  t.c.setHex(haut >= 0 ? haut : BASSES[(teinte >> 3) % 4]); const b = anneau([0, 0.86, 0], 0.13, 0.19, 4), e = anneau([0, 1.4, 0], 0.15, 0.25, 4); joindre(b, e, 4); t.idx.push(e, e + 2, e + 1, e, e + 3, e + 2);
+  t.c.setHex(peau); const q = anneau([0.02, 1.58, 0], 0.11, 0.1, 5), bas = t.pos.length / 3; t.sommet(o, 0.03 * taille, sol + 1.42 * taille, 0, 0.5, -0.8, 0); t.c.setHex(CHEVEUX[(teinte >> 4) % 4]); t.sommet(o, -0.02 * taille, sol + 1.79 * taille, 0, 0, 1, 0);
+  for (let i = 0; i < 5; i++) { const j = (i + 1) % 5; t.idx.push(q + i, bas + 1, q + j, q + i, q + j, bas); }
+  geste.forEach(([v, w], i) => {
+    const s = i ? 1 : -1, l = Math.hypot(...v), m = Math.hypot(...w), k: V = [0, 1.36, s * 0.22], main: V = [v[0] / l * 0.27 + w[0] / m * 0.32, 1.36 + v[1] / l * 0.27 + w[1] / m * 0.32, s * (0.22 + v[2] / l * 0.27 + w[2] / m * 0.32)];
+    t.c.setHex(haut >= 0 ? haut : peau); const a = anneau(k, 0.06, 0.06, 3); t.c.setHex(peau); joindre(a, anneau(main, 0.045, 0.045, 3), 3);
+  });
+}
 let matPublic: THREE.MeshLambertMaterial | null = null;
-/** Le public d'une ligne droite : les tribunes `quelles`. */
-function* publicTribune(corps: THREE.BufferGeometry[][], quelles: readonly number[]): Generator<void, THREE.Mesh> {
+/** Le public de la tribune `q`, avec le détail des corps de foule ou simplifié (`loin`). */
+function* publicTribune(corps: THREE.BufferGeometry[][], q: number, loin: boolean): Generator<void, THREE.Mesh> {
   const A = new Tas(), B = new Tas(), marque: number[] = [], p = { x: 0, y: 0, h: 0 }, fait = new Map<string, ReturnType<typeof poser>>(); yield;
   const pose = (c: number, k: number, g: Geste): ReturnType<typeof poser> => { const cle = `${c}-${k}`; let q = fait.get(cle); if (!q) { q = poser(corps[c][2], c, g); fait.set(cle, q); } return q; };
   let n = 0;
   for (const g of gens()) {
-    if (!quelles.includes(g.t)) continue;
+    if (g.t !== q) continue;
     surPiste(g.s, latRang(g.rang) + 0.05, p); const o = { x: p.x, y: p.y, h: p.h + Math.PI / 2 + (g.phase - 0.5) * 0.5 }, h = sol(g.rang) - SLAB_H, geo = corps[g.corps][2];
-    A.personne(o, geo, pose(g.corps, g.calme, CALMES[g.calme]), g.taille, g.haut, h); B.personne(o, geo, pose(g.corps, 9 + g.leve, LEVES[g.leve]), g.taille, g.haut, h);
+    if (loin) { const c = Math.floor(g.phase * 997); simple(A, o, CALMES[g.calme], g.taille, g.haut, c, h); simple(B, o, LEVES[g.leve], g.taille, g.haut, c, h); }
+    else { A.personne(o, geo, pose(g.corps, g.calme, CALMES[g.calme]), g.taille, g.haut, h); B.personne(o, geo, pose(g.corps, 9 + g.leve, LEVES[g.leve]), g.taille, g.haut, h); }
     for (let i = marque.length / 4; i < A.pos.length / 3; i++) marque.push(g.phase, g.s < 60 ? g.s + TOUR : g.s, 1, 0); if (++n % 60 === 0) yield;
   }
   // les drapeaux, portés du haut des gradins : hampe puis tissu à deux bandes, ses deux faces
-  const r = rng(77 + quelles[0]), c = new THREE.Color();
+  const r = rng(77 + q), c = new THREE.Color();
   const sommet = (s: number, lat: number, y: number, m: readonly number[], sens: number): void => { surPiste(s, lat, p); for (const t of [A, B]) { t.pos.push(p.x, y, -p.y); t.nor.push(-Math.sin(p.h) * sens, 0.35, -Math.cos(p.h) * sens); t.col.push(c.r, c.g, c.b); } marque.push(...m); };
-  for (const t of quelles.map(q => TRIBUNES[q])) for (let s = t.s0 + 2.2; s < t.s1 - 2; s += 4.1) {
+  const t = TRIBUNES[q]; for (let s = t.s0 + 2.2; s < t.s1 - 2; s += 4.1) {
     const rang = Math.floor(r() * t.rangs), lat = latRang(rang) - 0.15, y0 = sol(rang) + 1.55, H = 2.1, ph = r(), [f, e] = CASAQUES[Math.floor(r() * 10)], m = (d: number, y: number): number[] => [ph, s, d, 0.01 + y];
     const quad = (v: [number, number][], sens = 1): void => { const de = A.pos.length / 3; for (const [d, y] of v) sommet(s + d, lat, y0 + y, m(Math.max(0, d), y), sens); for (const q of [A, B]) q.idx.push(de, de + 1, de + 2, de, de + 2, de + 3); };
     c.setHex(0xc9b48a); quad([[-0.03, -0.4], [0.03, -0.4], [0.03, H], [-0.03, H]]); quad([[-0.03, -0.4], [-0.03, H], [0.03, H], [0.03, -0.4]], -1);
@@ -153,11 +170,17 @@ function bouffees(): THREE.MeshBasicMaterial {
   };
   m.customProgramCacheKey = () => 'levriers-fumee'; return m;
 }
-export interface Tribune { mailles: THREE.Mesh[]; mobiles: THREE.Mesh[]; tifo: THREE.Mesh; fumee: THREE.InstancedMesh }
+/** Le public d'une tribune, détaillé et simplifié, et le segment qui la porte (repère du rendu). */
+interface Public { pres: THREE.Mesh; loin: THREE.Mesh; ax: number; az: number; bx: number; bz: number }
+export interface Tribune { publics: Public[]; tifo: THREE.Mesh; fumee: THREE.InstancedMesh }
 export function* monterTribune(pose: <T extends THREE.Mesh>(o: T, nom: string, mobile?: boolean) => T): Generator<void, Tribune> {
   const g = pose(new THREE.Mesh(gradins().applyMatrix4(repere()), vcFlat), 'gradins'); g.receiveShadow = true; yield;
   const corps = geometriesFoule(); yield;
-  for (const [nom, q] of [['public-face', [0]], ['public-arrivee', [1, 2]]] as const) { const gens = pose(yield* publicTribune(corps, q), nom); gens.geometry.computeBoundingSphere(); gens.geometry.boundingSphere!.radius += 1; yield; }
+  const publics: Public[] = [];
+  for (let q = 0; q < TRIBUNES.length; q++) {
+    const m = [false, true].map(() => null as THREE.Mesh | null); for (const loin of [false, true]) { const o = m[+loin] = pose(yield* publicTribune(corps, q, loin), `public-${q}${loin ? '-loin' : ''}`, true); o.geometry.computeBoundingSphere(); o.geometry.boundingSphere!.radius += 1; yield; }
+    const a = { x: 0, y: 0, h: 0 }, b = { x: 0, y: 0, h: 0 }, l = lat0 + 2; surPiste(TRIBUNES[q].s0, l, a); surPiste(TRIBUNES[q].s1, l, b); publics.push({ pres: m[0]!, loin: m[1]!, ax: a.x, az: -a.y, bx: b.x, bz: -b.y });
+  }
   { const a = { x: 0, y: 0, h: 0 }, b = { x: 0, y: 0, h: 0 }, c = { x: 0, y: 0, h: 0 }; surPiste(110, 0, a); surPiste(111, 0, b); surPiste(110, 1, c); U.uLong.value.set(b.x - a.x, 0, a.y - b.y); U.uVers.value.set(c.x - a.x, 0, a.y - c.y); }
   toiles(); const B: THREE.BufferGeometry[] = []; let k = 0, p = { x: 0, y: 0, h: 0 };
   for (const t of TRIBUNES) { const n = Math.round((t.s1 - t.s0) / 13), l = (t.s1 - t.s0) / n; for (let i = 0; i < n; i++) { const q = k++ % MOTS.length, v = TIFO_H + 4 + q * LIGNE; B.push(tissu(t.s0 + i * l + 0.25, t.s0 + (i + 1) * l - 0.25, lat0 + 0.06, lat0 + 0.06, HERBE + 0.2, HERBE + 1.22, v, v + LIGNE, 0.035)); } }
@@ -170,7 +193,11 @@ export function* monterTribune(pose: <T extends THREE.Mesh>(o: T, nom: string, m
   for (let i = 0; i < FUMEE; i++) fumee.setColorAt(i, c.setHex(TEINTES[i % FOYERS]).multiplyScalar(0.8 + 0.45 * part(i, 4))); for (let i = 0; i < FLAMMES; i++) fumee.setColorAt(FUMEE + i, c.setHex([0xff3800, 0xff7400, 0xffb818][i % 3]));
   for (let i = 0; i < FOYERS; i++) { const q = i < 4 ? TRIBUNES[0] : TRIBUNES[1], a = i < 4 ? (i + 0.5) / 4 : (i - 3.6) / 2, rang = (i * 2 + 1) % q.rangs; surPiste(q.s0 + a * (q.s1 - q.s0), latRang(rang), p); foyers.set([p.x, sol(rang) + 2, -p.y], i * 3); }
   for (let i = 0; i < JETS; i++) { surPiste(t.s0 + 2 + i * (t.s1 - t.s0 - 4) / (JETS - 1), lat0 - 0.25, p); jets.set([p.x, HERBE + 0.3, -p.y], i * 3); }
-  return { mailles: [], mobiles: [], tifo, fumee };
+  return { publics, tifo, fumee };
+}
+/** Montre de chaque tribune le public qui convient à l'œil. */
+export function choisirPublic(T: Tribune, oeil: THREE.Vector3): void {
+  for (const p of T.publics) { const ux = p.bx - p.ax, uz = p.bz - p.az, k = Math.max(0, Math.min(1, ((oeil.x - p.ax) * ux + (oeil.z - p.az) * uz) / (ux * ux + uz * uz))), dx = oeil.x - p.ax - k * ux, dz = oeil.z - p.az - k * uz, loin = dx * dx + dz * dz + oeil.y * oeil.y > LOIN * LOIN; p.loin.visible = loin; p.pres.visible = !loin; }
 }
 /** Chaque image : `t` l'heure (s), `feu` l'énervement, `ola` sa place (m) et `force` ; `depli` du tifo (0 plié) ; `gaz` les flammes ; `fume` les fumigènes (0 à 1). */
 export function animerTribune(T: Tribune, t: number, feu: number, ola: number, force: number, depli: number, gaz: number, fume: number): void {
