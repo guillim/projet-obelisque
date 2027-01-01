@@ -2,7 +2,7 @@
 // télévision (ou derrière son chien), le classement du moment, les commentaires et le résultat. Les chiens et le décor sont dans
 // levriers.ts, l'argent (des croquettes) dans levriers-bourse.ts, la règle dans shared/levriers.ts.
 import * as THREE from 'three';
-import { auGuichet, BOITES, chancesPlace, CHENIL, DEFILE, ECURIE, GUICHET, HORAIRE, instantCycle, MISES, N_CHIENS, rapportsTierce, RESULTAT, SECOURS, surPiste, T_LIGNE, TOUR, versJeu, type Evt, type Forme, type Genre } from '@shared/levriers';
+import { auGuichet, BOITES, chancesPlace, CHENIL, DEFILE, ECURIE, GUICHET, HORAIRE, instantCycle, MISES, N_CHIENS, rapportsTierce, RESULTAT, REVIENT, SECOURS, surPiste, T_LIGNE, TOUR, versJeu, type Evt, type Forme, type Genre } from '@shared/levriers';
 import { ding } from '../audio';
 import { viserSujet } from '../decor/efface';
 import { CASAQUES } from '../decor/levrier';
@@ -119,19 +119,27 @@ export function quitter(): void {
 siFerme(quitter);
 
 // ------------------------------------------------------------------ commentaires
-const PHRASES: Partial<Record<Evt, Cle>> = { depart: 'levDepart', chute: 'levChute', pipi: 'levPipi', demiTour: 'levDemi', assis: 'levAssis', trebuche: 'levTreb', remonte: 'levRemonte', tour: 'levTour', droite: 'levDroite', photo: 'levPhoto', gagne: 'levGagne' };
+const PHRASES: Record<Evt, readonly Cle[]> = {
+  depart: ['levDepart', 'levDepart2', 'levDepart3'], tete: ['levTete', 'levTete2', 'levTete3', 'levTete4', 'levTete5', 'levTete6', 'levTete7'], chute: ['levChute', 'levChute2', 'levChute3'], pipi: ['levPipi', 'levPipi2', 'levPipi3'],
+  demiTour: ['levDemi', 'levDemi2', 'levDemi3'], assis: ['levAssis', 'levAssis2', 'levAssis3'], trebuche: ['levTreb', 'levTreb2', 'levTreb3'], remonte: ['levRemonte', 'levRemonte2', 'levRemonte3'], tour: ['levTour', 'levTour2'], droite: ['levDroite', 'levDroite2', 'levDroite3'],
+  photo: ['levPhoto', 'levPhoto2', 'levPhoto3'], gagne: ['levGagne', 'levGagne2', 'levGagne3'], echappe: ['levEchappe', 'levEchappe2', 'levEchappe3'], creuse: ['levCreuse', 'levCreuse2', 'levCreuse3'], craque: ['levCraque', 'levCraque2', 'levCraque3'],
+  lache: ['levLache', 'levLache2', 'levLache3'], avale: ['levAvale', 'levAvale2', 'levAvale3'], duel: ['levDuel', 'levDuel2'], facile: ['levFacile', 'levFacile2', 'levFacile3'], revenant: ['levRevenant', 'levRevenant2', 'levRevenant3'],
+};
+/** La prochaine phrase de chaque sorte : chacune passe à son tour avant qu'une seule revienne, d'une course à l'autre aussi. */
+const tours = new Map<Evt, number>();
+function phrase(e: Evt): Cle { const l = PHRASES[e], k = tours.get(e) ?? Math.floor(Math.random() * l.length); tours.set(e, (k + 1) % l.length); return l[k]; }
 let dit = -1, ditJusqua = 0;
 function commenter(): void {
   const m = piste.course!.moments; let k = -1; for (let i = 0; i < m.length && m[i].t <= piste.t; i++) k = i;
   if (k !== dit) {
     // un changement de tête ne coupe pas une phrase plus importante qu'on vient de lire
-    const e = k >= 0 ? m[k] : null; if (e && !(e.quoi === 'tete' && piste.cy < ditJusqua)) { parole.textContent = t(e.quoi === 'tete' ? (k % 2 ? 'levTete' : 'levTete2') : PHRASES[e.quoi]!, { nom: nomDe(e.chien) }); parole.classList.add('on'); ditJusqua = piste.cy + (e.quoi === 'tete' ? 1.2 : 2.2); }
+    const e = k >= 0 ? m[k] : null; if (e && !(e.quoi === 'tete' && piste.cy < ditJusqua)) { parole.textContent = t(phrase(e.quoi), { nom: nomDe(e.chien) }); parole.classList.add('on'); ditJusqua = piste.cy + (e.quoi === 'tete' ? 1.2 : 2.2); }
     dit = k;
   } else if (parole.classList.contains('on') && piste.cy > ditJusqua + 1.4) parole.classList.remove('on');
 }
 
 // ------------------------------------------------------------------ réalisation
-type Plan = '' | 'sortie' | 'rentree' | 'defile' | 'boites' | 'cote' | 'haut' | 'devant' | 'incident' | 'ligne' | 'vainqueur' | 'chien';
+type Plan = '' | 'sortie' | 'rentree' | 'defile' | 'boites' | 'cote' | 'haut' | 'devant' | 'incident' | 'ligne' | 'vainqueur' | 'chien' | 'heros';
 let plan: Plan = '', depuis = 0;
 const A = { x: 0, y: 0, h: 0 }, oeil = new THREE.Vector3(), vise = new THREE.Vector3(), oeilV = new THREE.Vector3(), viseV = new THREE.Vector3(), droite = new THREE.Vector3();
 const lieu = (s: number, lat: number, h: number, o: THREE.Vector3): THREE.Vector3 => { surPiste(s, lat, A); return o.set(A.x, SOL + h, -A.y); };
@@ -146,13 +154,17 @@ function choisirPlan(): Plan {
   // la caméra ne suit personne dans la tente : elle regarde la meute y rentrer
   if (cy > HORAIRE.retour) return 'rentree'; if (cy > LIGNE + 2.6) return 'vainqueur'; if (tt > T_LIGNE - 1.5) return 'ligne';
   if (embarque) return 'chien'; if (tt < 1.7) return 'boites';
+  // celui qui revient de loin a son plan, avant toute bêtise ; une échappée se voit de devant, le peloton au fond
+  if (k.scenario === 'remontee' && tt > REVIENT && tt < REVIENT + 2.8) return 'heros';
   for (const x of k.incidents) if (x.quoi !== 'trebuche' && tt > x.t0 - 0.15 && tt < x.t0 + 2.6 && tt < T_LIGNE - 5) return 'incident';
+  if ((k.scenario === 'echappee' || k.scenario === 'rattrape') && tt > 12 && tt < 15) return 'devant';
   const u = piste.n % 2; return tt < 7 ? 'cote' : tt < 11 ? (u ? 'haut' : 'devant') : tt < 16 ? 'cote' : tt < 20.5 ? (u ? 'devant' : 'haut') : 'cote';
 }
 /** Mon chien : le premier de mes paris de cette course, sinon le favori. */
 function monChien(): number { for (const p of bourse.paris) if (p.n === piste.n) return p.chiens[0]; for (const r of regles) if (r.pari.n === piste.n) return r.pari.chiens[0]; const l = piste.course!.partants; let b = 0; for (let i = 1; i < N_CHIENS; i++) if (l[i].p > l[b].p) b = i; return b; }
 function filmer(dt: number): void {
-  const k = piste.course!, E = piste.etats, tete = E[piste.rang[0]].s, moyen = (tete * 2 + E[piste.rang[1]].s + E[piste.rang[2]].s + E[piste.rang[3]].s) / 5, voulu = choisirPlan();
+  const k = piste.course!, E = piste.etats, tete = E[piste.rang[0]].s, proche = (i: number): number => Math.max(E[piste.rang[i]].s, tete - 4), moyen = (tete * 2 + proche(1) + proche(2) + proche(3)) / 5,   // un échappé reste à l'image, même seul
+     voulu = choisirPlan();
   let coupe = false; if (voulu !== plan) { plan = voulu; depuis = piste.cy; coupe = true; }
   const va = (E[piste.rang[0]].v * 2 + E[piste.rang[1]].v + E[piste.rang[2]].v + E[piste.rang[3]].v) / 5 * dt;
   // la caméra roule avec la tête de course et ne rattrape que les écarts : sans cela elle traînait, d'autant plus que l'appareil est lent
@@ -163,6 +175,7 @@ function filmer(dt: number): void {
   else if (plan === 'defile') { const c = choix.length ? choix[choix.length - 1] : Math.floor(piste.cy / 5) % N_CHIENS, e = E[c]; lieu(e.s + 1.9, e.lat - 3.1, 1.15, oeil); lieu(e.s + 0.15, e.lat, 0.62, vise); f = 48; decal = 0.64; vite = 5; }
   else if (plan === 'boites') { const a = Math.min(1, u / 9); lieu(BOITES + 8.5 - 2.6 * a, -2.2 + 0.7 * a, 1.5 - 0.35 * a, oeil); lieu(BOITES, 3.4, 0.55, vise); f = 50 - 6 * a; if (ecran === 'paris') { decal = 0.5; f = 58; } if (piste.t > 0) { vise.lerp(lieu(groupe, 2.6, 0.6, viseV), 0.5); vite = 30; } }
   else if (plan === 'cote') { const pres = piste.t > 21 ? 1 : 0; lieu(groupe + 2.4 + 1.5 * pres, -5.6 + 0.6 * pres, 2.1 - 0.5 * pres, oeil); lieu(groupe - 0.6, 2, 0.5, vise); f = 36 - 2 * pres; }
+  else if (plan === 'heros') { const e = E[Math.max(0, k.heros)]; lieu(e.s + 3.4, e.lat > 3.6 ? 0.2 : 6.6, 1.7, oeil); lieu(e.s + 0.9, e.lat, 0.5, vise); f = 46; vite = 12; }
   else if (plan === 'haut') { lieu(groupe - 10.5, 1.5, 4.6, oeil); lieu(groupe - 1.6, 2.4, 0, vise); f = 42; }
   else if (plan === 'devant') { lieu(tete + 6, 2.6, 0.95, oeil); lieu(groupe - 1, 2.3, 0.4, vise); f = 34; }
   else if (plan === 'incident') { let x = k.incidents[0]; for (const y of k.incidents) if (y.quoi !== 'trebuche' && piste.t > y.t0 - 0.2 && piste.t < y.t0 + 2.7) x = y; const e = E[x.chien]; const r = Math.abs(((e.s - BOITES + TOUR * 3.5) % TOUR) - TOUR / 2) < 7; if (r) lieu(e.s + 6.5, 2.2, 1.1, oeil); else lieu(e.s + 3, Math.min(e.lat, 4) - 4.2, 1.35, oeil); lieu(e.s, e.lat, 0.5, vise); f = 44; vite = 6; }
@@ -172,7 +185,8 @@ function filmer(dt: number): void {
     lieu(e.s + 0.1, e.lat, 0.68, vise); f = 42; decal = 0.24; vite = 8; }
   else if (plan === 'chien') { const e = E[monChien()]; lieu(e.s - 3.7, e.lat + 0.25, 1.75, oeil); lieu(e.s + 5, e.lat * 0.8 + 0.4, 0.5, vise); f = 66; vite = 16; }
   if (coupe) { oeilV.copy(oeil); viseV2.copy(vise); } else {
-    if (suivi === plan && oeilA.distanceToSquared(oeil) < 9 && viseA.distanceToSquared(vise) < 9) { oeilV.add(oeil).sub(oeilA); viseV2.add(vise).sub(viseA); }
+    const saut = piste.t > 0 ? 36 : 9;   // en course, 16 m/s : même à trois images par seconde, la caméra reste avec le chien
+    if (suivi === plan && oeilA.distanceToSquared(oeil) < saut && viseA.distanceToSquared(vise) < saut) { oeilV.add(oeil).sub(oeilA); viseV2.add(vise).sub(viseA); }
     const r = 1 - Math.exp(-vite * dt); oeilV.lerp(oeil, r); viseV2.lerp(vise, r); }
   oeilA.copy(oeil); viseA.copy(vise); suivi = plan;
   // le sujet laisse la place au panneau, à gauche de l'écran ; panneau fermé, il revient au milieu sans à-coup
