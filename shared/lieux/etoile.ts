@@ -3,7 +3,7 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 23, zone: {
   nom: "etoile",
-  version: 15,
+  version: 16,
   gareesVues: 1,
   octetsMax: 2097152,
   fermeture: "barriere",
@@ -19,4 +19,5 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 23, zone: {
   parent: "georgev",
   repli: ["repli-mur", "repli-mur-dos", "repli-volumes", "repli-boutique-ombre", "repli-feuilles", "repli-sol"],
   voile: [{"recul": 5, "noms": ["t36-couronnes-loin", "t36-bois-loin", "t141-cartes", "t212-ecrans", "t210-massifs", "ballons", "tuileries-massifs"]}],
+  annexes: [{"voisin": "wagram", "version": 1}],
 } };

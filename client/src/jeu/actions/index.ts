@@ -24,3 +24,4 @@ import './descente';
 import './arc';
 import './pigeon';
 import './esquiver';
+import './levriers';

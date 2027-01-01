@@ -1369,3 +1369,116 @@ Commerces bordant le cadre marchable, d'après OpenCities/OpenStreetMap (ODbL). 
 | 94, -90 | supérette | Franprix | Franpris | à relever |
 | -67, 93 | bar | Le Corcoran's Sacré Coeur | Le Corcovan's | sans date |
 | -65, 101 | cadeaux | Le Café Cœur Sacré | Le Café Cœur Sacré (réel) | sans date |
+
+## Boulevard de Courcelles, milieu (`courcelles`, T1297, 31 déc.)
+
+Source : OpenStreetMap (© les contributeurs, ODbL) et photos Panoramax de l'IGN (Licence Ouverte 2.0), regardées seulement.
+
+| Côté | Place (jeu) | Métier | Vrai nom | Nom dans le jeu |
+|---|---|---|---|---|
+| 8e | (-1847, 772) | banque | banque | Banque (métier) |
+| 8e | (-1854, 765) | mode | nom non relevé | Sans enseigne |
+| 8e | (-1856, 763) | mode | nom non relevé | Sans enseigne |
+| 8e | (-1860, 759) | boulangerie | Mi-dorée | Mi-dorée (réel) |
+| 8e | (-1864, 755) | épicerie | Franprix | Franpris |
+| 8e | (-1869, 751) | bazar | Stockmarc | Stockmarc (réel) |
+| 17e | (-1575, 1083) | enfants | Jacadi | Jacadit |
+| 17e | (-1771, 894) | restaurant | Le Vigny | Le Vigny (réel) |
+| 17e | (-1778, 887) | décoration | Maison Jo | Maison Jo (réel) |
+| 17e | (-1808, 859) | caviste | Caves à Cigares | Caves à Cigares (réel) |
+| 17e | (-1822, 846) | restaurant | Le Courcelles | Le Courcelles (réel) |
+| 17e | (-1878, 791) | chaussures | J.M. Weston | J.M. Western |
+
+## Boulevard de Courcelles, ouest, et place des Ternes (`ternes`, T1298, 31 déc.)
+
+Source : OpenStreetMap (© les contributeurs, ODbL) et photos Panoramax de l'IGN (Licence Ouverte 2.0), regardées seulement.
+
+| Côté | Place (jeu) | Métier | Vrai nom | Nom dans le jeu |
+|---|---|---|---|---|
+| 8e | (-1880, 740) | magasin | station-service | Station Service (métier) |
+| 8e | (-1884, 736) | agence | agence | Immobilier (métier) |
+| 8e | (-1887, 733) | optique, audition | Benhamou | Benhamou (réel) |
+| 8e | (-1891, 728) | coiffeur | Alex | Alex (réel) |
+| 8e | (-1911, 710) | mode | Wicket | Wicket (réel) |
+| 8e | (-1940, 682) | agence | David Immobilier | David Immobilier (réel) |
+| 8e | (-1951, 671) | boulangerie | La Boulangerie Méditerranéenne | La Boulangerie Méditerranéenne (réel) |
+| 8e | (-1973, 650) | maison | Cinna | Cina |
+| 8e | (-1994, 629) | restaurant | Totti | Totti (réel) |
+| 8e | (-2055, 571) | restaurant | Les Gourmets des Ternes | Les Gourmets des Ternes (réel) |
+| 8e | (-2061, 565) | restaurant | Le Visconti | Le Visconti (réel) |
+| 8e | (-2073, 554) | restaurant | La Lorraine | La Lorraine (réel) |
+| 17e | (-1917, 753) | épicerie | Petrossian | Petrossyan |
+| 17e | (-1923, 747) | restaurant | Mantchouk | Mantchouk (réel) |
+| 17e | (-1932, 739) | pharmacie | pharmacie | Pharmacie de Courcelles (métier) |
+| 17e | (-1957, 714) | agence | Barnes | Barnos |
+| 17e | (-1968, 704) | coiffeur | Atelier Sophie Very | Atelier Sophie Very (réel) |
+| 17e | (-1975, 697) | décoration | galerie | Galerie (métier) |
+| 17e | (-2004, 669) | décoration | Maison Blanche | Maison Blanche (réel) |
+| 17e | (-2020, 654) | mode | nom non relevé | Sans enseigne |
+| 17e | (-2029, 645) | restaurant | Le P'tit Bougnat | Le P'tit Bougnat (réel) |
+| 17e | (-2076, 600) | optique, audition | VivaSon | Vivasonne |
+| place | (-2082, 527) | commerce | La Lorraine | La Lorraine (réel) |
+| place | (-2082, 541) | brasserie | brasserie | Brasserie (métier) |
+| place | (-2100, 479) | commerce | Hippopotamus | Hippopotamos |
+| place | (-2109, 461) | restaurant | restaurant | Steak House (métier) |
+| place | (-2086, 480) | pharmacie | pharmacie | Pharmacie (métier) |
+| place | (-2145, 465) | commerce | Acuitis | Acuitisse |
+| place | (-2156, 470) | commerce | Acuitis | Acuitisse |
+| place | (-2156, 470) | commerce | Save | Sauve |
+| place | (-2176, 520) | banque | banque | Banque (métier) |
+| place | (-2176, 520) | bijoutier | bijoutier | Gemmes (métier) |
+| place | (-2176, 520) | chaussures | chaussures | Chaussures (métier) |
+| place | (-2176, 520) | tabac | tabac | Tabac (métier) |
+| place | (-2176, 538) | chocolatier | chocolatier | Chocolats (métier) |
+| place | (-2175, 546) | commerce | Bowen | Rowen |
+| place | (-2171, 556) | optique | optique | Optique (métier) |
+| place | (-2168, 562) | commerce | La Compagnie du Lit | La Compagnie du Nid |
+| place | (-2142, 592) | banque | banque | Banque (métier) |
+| place | (-2107, 580) | banque | banque | Banque (métier) |
+
+## Avenue de Wagram (`wagram`, T1299, 31 déc.)
+
+Source : OpenStreetMap (© les contributeurs, ODbL) et photos Panoramax de l'IGN (Licence Ouverte 2.0), regardées seulement.
+
+| Côté | Place (jeu) | Métier | Vrai nom | Nom dans le jeu |
+|---|---|---|---|---|
+| 8e | (-2108, 463) | restaurant | Hippopotamus | Hippopotamos |
+| 8e | (-2108, 446) | réparation de téléphones | nom non relevé | Sans enseigne |
+| 8e | (-2108, 435) | chiens et chats | Moustaches | Moustaches (réel) |
+| 8e | (-2108, 426) | coiffeur | Jean Louis David | Jean Louis Davit |
+| 8e | (-2108, 409) | bagages | Samsonite | Samsounite |
+| 8e | (-2108, 402) | maison | Literie Store | Literie Store (réel) |
+| 8e | (-2108, 372) | restaurant | Le Paradis du Fruit | Le Paradis du Bruit |
+| 8e | (-2108, 349) | magasin | Decathlon | Décathlan |
+| 8e | (-2108, 340) | mode | nom non relevé | Sans enseigne |
+| 8e | (-2108, 282) | optique, audition | Best Regards | Best Regards (réel) |
+| 8e | (-2108, 258) | restaurant | César | César (réel) |
+| 8e | (-2108, 252) | coiffeur | Mod's Hair | Mod's Hare |
+| 8e | (-2108, 246) | pharmacie | pharmacie | Pharmacie de l'Arc (métier) |
+| 8e | (-2108, 238) | restauration rapide | Terre d'Azur | Terre d'Azur (réel) |
+| 8e | (-2108, 233) | bazar | La Civette Wagram | La Civette Wagram (réel) |
+| 8e | (-2108, 227) | caviste | Nicolas | Vinicolas |
+| 8e | (-2108, 219) | restaurant | Leïla | Leïla (réel) |
+| 8e | (-2108, 189) | restaurant | La Flamme | La Flamme (réel) |
+| 8e | (-2108, 176) | restaurant | L'Étoile 1903 | L'Étoile 1903 (réel) |
+| 17e | (-2144, 464) | optique, audition | Acuitis | Acuitisse |
+| 17e | (-2144, 445) | restaurant | The Place To... | The Place To... (réel) |
+| 17e | (-2144, 434) | glacier | Häagen-Dazs | Häagen-Dass |
+| 17e | (-2144, 427) | restaurant | Le Petit Wagram | Le Petit Wagram (réel) |
+| 17e | (-2144, 420) | chaussures | Finsbury | Finsberry |
+| 17e | (-2144, 411) | chaussures | La Scarpa | La Scarpa (réel) |
+| 17e | (-2144, 397) | maison | Maison XXL | Maison XXL (réel) |
+| 17e | (-2144, 382) | hôtel | Renaissance | Renaissence |
+| 17e | (-2144, 358) | mode | Uniqlo | Uniklo |
+| 17e | (-2144, 344) | chaussures | Quatorze | Quatorze (réel) |
+| 17e | (-2144, 326) | maison | Maisons du Monde | Maisons du Ronde |
+| 17e | (-2144, 302) | cuisines | Darty Cuisine | Darti Cuisine |
+| 17e | (-2144, 290) | restaurant | Thaï Siam | Thaï Siam (réel) |
+| 17e | (-2144, 280) | café | Starbucks | Starbocks |
+| 17e | (-2144, 272) | hôtel | Hôtel Plaza Étoile | Hôtel Plaza Étoile (réel) |
+| 17e | (-2144, 245) | restaurant | Le Général | Le Général (réel) |
+| 17e | (-2144, 230) | restauration rapide | O'Tacos | O'Tocos |
+| 17e | (-2144, 224) | cadeaux | L'Heure d'Écrire | L'Heure d'Écrire (réel) |
+| 17e | (-2144, 210) | restauration rapide | McDonald's | McDonard's |
+| 17e | (-2144, 182) | restaurant | Monte Carlo | Monte Carlo (réel) |
+| 17e | (-2144, 171) | restauration rapide | Burger King | Burger Kinq |

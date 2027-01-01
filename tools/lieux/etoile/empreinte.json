@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 15,
+  "version": 16,
   "constructeur": "etoile",
   "releve": {
    "bbox": [
@@ -866,7 +866,74 @@
     ]
    },
    "arbres_haut": 12.0
-  }
+  },
+  "annexes": [
+   {
+    "voisin": "wagram",
+    "version": 1,
+    "oter": [
+     [
+      [
+       -2141,
+       137.6
+      ],
+      [
+       -2108.6,
+       137.6
+      ],
+      [
+       -2108.6,
+       143
+      ],
+      [
+       -2141,
+       143
+      ]
+     ]
+    ],
+    "coupe": {
+     "large": 22,
+     "large_murs": 16,
+     "depuis": 5,
+     "murs": 0,
+     "long": 400,
+     "marge": 0
+    },
+    "zone": [
+     -60,
+     0,
+     60,
+     340
+    ],
+    "sol": [
+     -20,
+     5,
+     20,
+     45
+    ],
+    "pixels": 3600,
+    "yeux": [
+     4,
+     150,
+     18
+    ],
+    "demi": true,
+    "atlas_ici": true,
+    "sans": [
+     "feuilles",
+     "volumes"
+    ],
+    "troncs": false,
+    "barriere": [
+     -11.0,
+     11.0,
+     0.6
+    ]
+   }
+  ]
  },
- "sha256": "fa07200ed65ae2137a13b3b19c3aedd8627454943effb1b0403ea989c8c38e42"
+ "sha256": "fc3a8b0de03962ed4f9d83e5768cab79d0e493ac916fbeb4164f65727b2e9a1d",
+ "annexes": {
+  "etoile-wagram-v1.txt": "b6e3af092443d3676b71e5a788cbe2e1457c7ee7359aa42b66424fd10da77c4c"
+ }
 }

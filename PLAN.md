@@ -27,12 +27,9 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1357 | Visages : expressions plus fortes, douleur, tristesse, jamais figés à l'arrêt | review | builder-visual | Reste : avis iPhone. `tete.md` |
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
-| T1301–T1331 | Intérieurs automatiques : premier jet fini ; `fayette`, `madeleine`, `royale`, `peletier` attendent T1351 | doing | builder-devanture | Branches `claude/t13*`. Table « Rues à poser » de `devantures-hd.md` |
+| T1301–T1331 | Intérieurs automatiques : premier jet fini ; `fayette`, `madeleine`, `royale`, `peletier` attendent T1351 | doing | builder-devanture | Branches `claude/t13*` |
+| T1297 | Bd de Courcelles, Ternes, av. de Wagram jusqu'à l'Étoile (T1298, T1299) | review | | `docs/lieux/{courcelles,ternes,wagram}.md` |
 | T1350–T1352 | Outil de pose : plus rapide (T1350), lieux entiers débloqués, moins de refus | doing | builder-gameplay | Une PR par tâche |
-| T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
-| T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |
-| T1251 | Bd de Courcelles, Villiers – parc Monceau | review | | `docs/lieux/monceau.md` |
-| T1295 | Foire : monter les marches du grand huit | review | | `docs/lieux/tuileries-foire.md` |
 | T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | In the game; `rue:` rows in `PLAN-archive.md`. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
 | T822 | `arts`: quai, pont des Arts | review | builder | v13, porte est ouverte (T824) ; `details-arts.md` |
 | T972 | **Devantures de la gare, seconde vague (`pepiniere`, `amsterdam`)** : rues et relevé T770 (`docs/details-havre.md`) | todo | builder-devanture-simple | 8 rue d'Amsterdam fait (T1042). Le reste, 25 devantures, est arrêté par le propriétaire (30 déc.) : ne rien lancer sans son accord. Intérieurs : T1230b. Un dessinateur par numéro, `devantures.md` |
@@ -67,8 +64,9 @@ One row per street being built, kept by its own branch (owner, 28 Dec). Read eve
 | rue:saintmartin | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `saintdenis` → `saintmartin` (2128,6 ; 1458), n (0,993 ; 0,121) ||
 | rue:republique | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `saintmartin` → `republique` (2550 ; 1553,5), n (0,977 ; 0,215) ||
 | rue:batignolles | `claude/lieu-batignolles` | à relire | `clichy` → `batignolles` (-507 ; 1962) | `clichy` |
-| rue:villiers | `claude/lieu-villiers` | à relire | `batignolles` → `villiers` (-813 ; 1677), n (-0,732 ; -0,681) | `batignolles`, `shared/proto.ts` |
-| rue:monceau | `claude/lieu-courcelles` | à relire | `villiers` → `monceau` (-1151 ; 1381), n (-0,807 ; -0,590) | `villiers`, `shared/proto.ts` |
+| rue:courcelles | `claude/courcelles-etoile` | à relire | `monceau` → `courcelles` (-1542 ; 1091), n (-0,720 ; -0,694) | `monceau`, `shared/proto.ts` |
+| rue:ternes | `claude/courcelles-etoile` | à relire | `courcelles` → `ternes` (-1886 ; 759), n (-0,720 ; -0,694) | `courcelles`, `shared/proto.ts` |
+| rue:wagram | `claude/courcelles-etoile` | à relire | `ternes` → `wagram` (-2126 ; 476), n (0 ; -1) ; lien `etoile` (-2125 ; 137) | `etoile`, `shared/proto.ts` |
 
 ## Pris ailleurs (relevé du 30 déc.)
 
@@ -306,9 +304,9 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1708 | (T1291) Porte `opera`/`garnier` : les mêmes immeubles ont une autre façade dans chaque paquet (colonnes d'atlas) |
 | B1709 | (T1286) `calin`, `t5`, `ami.mjs` visent aussi des rangs de personnages : à vérifier. |
 | B1676 | (T1270) Le paquet de `haussmann` porte deux fois la texture `vitrine` : 0,33 Mio à reprendre à sa prochaine version, comme `opera` v20 (`partage.matieres`). |
-| B1686 | (T1300) `t995` tient pour debout des murs que le jeu ôte, ou une terrasse (B1713). Aussi : B1716, B1717 (`PROGRESS.md`, T1304). Propriétaire, 31 déc. : plus tard, une PR dédiée aux boutiques problématiques de toutes les rues ; essai inchangé. |
+| B1686 | `t995` : restent le mobilier du lieu dans la salle (6) et une terrasse (B1713). Aussi : B1716, B1717. Plus tard, une PR dédiée aux boutiques écartées |
 | B1710 | (T1301) Façade rasée par le soleil (`lorgnoncie`) : l'essai et le jeu se contredisent sur l'éclairage. Avec B1686. |
-| B1712 | (T1302, T1307) Pièces brillantes (`rapide`, `telephones`, `couture`) à l'ombre : l'essai de clarté compte autrement que le moteur. Avec B1686. |
+| B1712 | Clarté : 6 boutiques refusées (0,023 à 0,039), cause non cherchée |
 | B1715 | (T1303, T1307) `elysees` : `traineau`, `montboisseau` sans fond ; `pabloruban` en double, comme Saint Laurier de `georgev`. |
 | B1716 | (T1231) Couleur du visage des passants lue dans l'atlas de leur corps au lieu d'une carte à part : environ 1,2 Mo de moins à charger (estimation). |
 | B1730 | (T1310) `peletier` v17, `vignon` v20, `mathurins` v11 : rebâtis, pas identiques à l'octet. `PROGRESS.md`, T1310 et T1311 |
@@ -322,8 +320,11 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1718 | (T1305, T1306) Pièce sans rapport avec l'enseigne : 4 tables du monde de `villiers`, `libellule`, `enigmes` (`maubeuge3`), `Compote` (`malesherbes`), 4 tables de `maubeuge2` (B1725), « Kaplan Retouches » (`monceau`, B1727). Avec B1686. |
 | B1726 | (T1308) Trait clair d'un pixel en haut de certaines glaces, de biais (linteau de `chassis` ?). |
 | B1728 | (T1309) `monceau` : flancs des baies du rez-de-chaussée crème vif sur façade à l'ombre. |
-| B1742 | (T1313, T1330) `madeleine`, `royale` bloquées par `t556`, `t282`, `t758` : `PROGRESS.md` de leurs branches `claude/t13*`. Avec B1686. |
+| B1742 | `madeleine`, `royale` bloquées par `t556`, `t282`, `t758` : T1351 |
 | B1749 | (T1342) Saleté de `vendome` : code à lui | todo |
+| B1754 | (T1352) Bureaux de 6 à 12 m : trop peu garnis pour `t743` (6) | todo |
+| B1755 | (T1352) Étoile de soleil : premier refus restant (14) | todo |
+| B1756 | (T1352) `b1108` : devantures en saillie (2), baie ouverte au pied (3) | todo |
 | B1722 | (T1306) `mistigri` (`maubeuge3`) porte le nom d'une vraie chaîne : à renommer. |
 | B1762 | (T1370) `render.yaml` : dire que rien ne se déploie seul (`livraison/serveur.md`) |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |

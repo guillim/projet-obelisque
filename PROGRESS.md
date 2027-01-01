@@ -12415,6 +12415,12 @@ Vitest entier, après la fusion de `main` c7b61fa2c : 800 fichiers verts et 1 sa
 - **Vérifié en local** : `/jouer?a=1&b=deux#test` arrive sur le jeu avec `?a=1&b=deux#test`, sans laisser la page dans l'historique ; script coupé, le lien « Jouer » est visible (petit serveur local, Chromium).
 - **Non vu** : l'aperçu dans une messagerie et `/jouer` sans `.html` sur GitHub Pages, visibles seulement après publication. Non lancés : vitest entier, essais de rendu.
 
+## 2026-12-31, T1326 : la Maison dorée, 20 boulevard des Italiens (demande d'un joueur)
+- **Avant** : une façade ordinaire de six étages et une vitrine de banque. **Maintenant** : l'immeuble modelé d'après une vue Panoramax redressée, `tools/lieux/commun/maison_doree.py` ; cotes, simplifications et coût dans `docs/details-capucines.md`.
+- **Boîte grise au-dessus du toit** : le noyau du même îlot, dessiné aussi par `montmartre` à l'égout moyen du relevé (22,5 m). Rabaissé des deux côtés, d'où `montmartre` v12. Un pignon du voisin, profond de 12 m, flottait au-dessus de la terrasse : 5 m.
+- **Essais** : `t1326-maison-doree` (4) sur les deux paquets.
+- **Non vu** : sur un vrai téléphone. Le pire point de vue de `capucines` passe de 52 604 à 59 596 triangles sur 60 000.
+
 ## B1672 : « aucun objet créé par image » (t1230) rouge par à-coups
 
 Artefact de mesure, pas une allocation du jeu : voir `docs/domaines/tests/histoire/vitest.md`. Mesuré : avant 1 échec sur 12 passages du fichier (deux à la fois) ; après 20 sur 20 verts. Une allocation injectée dans l'empoignade fait échouer l'essai, seul et en fichier entier : un objet par image (6 sur 6), un par cycle du geste (6 sur 6). Non lancés : vitest entier, essais de rendu.
@@ -12473,6 +12479,18 @@ Résultat, chiffres et limites : `docs/lieux/devantures-hd.md`, « Les boutiques
 - Premier paquet 2 596 octets au-dessus de la v21, alors que l'outil le disait plus léger que le lieu sans photo : la clé `octets_en_moins` (4 408).
 - Outil : 47 s pour refaire le lieu.
 - Non faits : temps d'image, essais de rendu autres que la mesure de l'échange, iPhone.
+
+## T1297 à T1299 : du parc Monceau à l'Étoile (31 décembre)
+
+Résultat, coûts et limites : `docs/lieux/courcelles.md`, `ternes.md`, `wagram.md`. Ici, ce qui a été essayé.
+
+- **Sens du lien** : la normale de `catalogue.liens` entre dans le lieu qui porte le lien. À l'envers, l'annexe coupait l'avenue au lieu de la place.
+- **Annexe `wagram-etoile`** : 4,54 Mio de textures avec l'atlas du voisin recopié, plafond de 4. D'où `atlas_ici` : l'atlas du lieu, déjà en mémoire, a la même disposition.
+- **Annexe `etoile-wagram`** : avec feuillages et volumes, `etoile` passait son plafond de triangles ; murs et sol seulement.
+- **Hôtel de Günsburg** : à cheval sur la porte, dessiné des deux côtés, il laissait des bouts de fenêtres en l'air. Un seul lieu le dessine, `etoile`.
+- **Boîtes d'aire** : le cercle du joueur doit tenir entier dans une boîte. Deux boîtes qui se touchent à peine font un mur invisible ; elles se recouvrent d'un mètre au moins.
+- **Cathédrale Saint-Alexandre-Nevsky** : posée d'abord d'après la photo seule, 5 m à côté de l'axe de la rue, à moitié cachée. Recalée sur les flèches d'OpenStreetMap.
+- **Fusion** : `etoile` était devenu v13 avec la terrasse de l'Arc (T1283) ; la coupe est refaite sur ce paquet, en v14. `t620` lit `etoile` sans annexe : le fond de l'avenue de Wagram n'est ôté qu'avec elle.
 ## T1285 : l'Arc après relecture (31 décembre)
 
 Résultat et chiffres : `docs/lieux/moteur.md`, « Around a monument » ; règle du serveur : `docs/domaines/jeu/arc.md`, « Seen by the others ».
@@ -12498,6 +12516,22 @@ Résultat et chiffres : `docs/lieux/garnier.md` et `docs/lieux/fayette.md`, sect
 - **Écart restant à la porte `opera` / `garnier`** (B1708) : les deux paquets dessinent les mêmes immeubles avec d'autres colonnes de l'atlas, avant comme après.
 - Deux constructions identiques à l'octet pour les quatre paquets.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1320 : les courses de lévriers des Invalides (31 décembre)
+
+Règles, fichiers, essais, limites : `docs/domaines/jeu/levriers.md`. Ici, ce qui a été appris.
+
+- **Tirer d'abord, écrire ensuite.** L'arrivée est tirée selon les forces des chiens (celles qui font les cotes), puis la course est écrite à rebours : chaque chien reçoit son heure de passage, et des coups de rein et de mou qui s'annulent avant la ligne. Les doublements sont donc libres sans jamais trahir le tirage.
+- **Les bêtises vont aux derniers tirés** : une chute coûte du temps, elle ne peut tomber que sur qui en a à perdre. Seul le trébuchement touche les premiers.
+- **Un maillage mobile ne se dessine pas s'il manque dans `mailles`** : `mobiles` ne fait que marquer ceux dont la vue est réglée ailleurs (première image : une course sans chien).
+- **Caméra qui ne suit plus le joueur** : l'ouverture du décor devant lui faisait un trou dans le guichet ; `viserSujet(…, false)` la suspend.
+- **Classes d'une lettre** dans une feuille de style de page : elles attrapent celles du jeu (`.g`, `.m`). Préfixées `lv-`.
+- **Essai plus court** : la partie reprend sur l'esplanade (`obelisque.lieu`), en petite fenêtre pendant le chargement ; marcher depuis la place dépassait 100 s.
+- **Chiens refaits à la demande du propriétaire** (« mieux faits, des mouvements bien fluides ») : la première version emboîtait des volumes raides. Un corps d'une seule surface sur 29 os, des pieds posés qui ne glissent pas, le dos qui se plie et se tend.
+- **Les à-coups venaient de la course, pas des chiens** : vingt points par seconde lus en ligne droite changent la vitesse vingt fois par seconde. Une courbe, et l'œil ne voit plus rien.
+- **Un `SkinnedMesh` ne s'affiche pas dans le jeu** (rien, sans erreur) : `elague.ts` retire `USE_SKINNING` des programmes. Il s'affichait dans l'aperçu isolé : regarder dans le vrai jeu.
+- **Une caméra lissée sur une cible rapide traîne** de vitesse × durée du lissage : elle avance d'abord du déplacement de la cible, puis ne lisse que l'écart. À l'essai, avancer aussi `Date.now` : la course suit l'heure, pas les images.
+- Non fait : iPhone.
 
 ## T1300 : une rue entière d'intérieurs d'une seule commande (31 décembre)
 
@@ -13017,3 +13051,12 @@ Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `d
 - **Clic fantôme** : confirmé au doigt dans Chromium (page d'essai, appui de 0, 120 et 350 ms), pas à la souris : le clic du lever atteignait le menu ouvert par le bouton. `avaler()` le retient pour tous les jeux ; revérifié, le second toucher atteint bien le menu.
 - **Témoins** : 11 essais échouent sur le code d'avant ; les autres essais neufs (visite en ligne, ce qui part, FERMER, sortie de l'aire) gardent un comportement qui marchait. 76 fichiers vitest verts (983 essais, 6 déjà sautés). Vu dans le jeu, Chromium sous Linux : carte du tour à 667 × 375 et 844 × 390.
 - Pas lancé : essais de rendu, `test/stade.mjs`, vitest entier, temps d'image. Pas vérifié sur iPhone.
+
+## T1352 : moins de boutiques refusées par la pose automatique
+
+- Clarté (B1712) : le moteur n'ôtait rien au soleil direct d'une salle, l'essai lui ôtait tout ce que la matière renvoie. Les deux ôtent la seule part de Fresnel au demi-angle, comme Three (`pres-lumiere.ts`, `lumiere-attendue.mjs`).
+- Mur (B1686) : `t995` lit `boutsCaches` du moteur au lieu de n'accepter que `<lieu>/voisin`. Un bout d'une rue fermée ou d'une autre boutique reste un mur (cas rouge). Planche de 6 vues (rue de la Pépinière) : aucun mur visible.
+- Retour du mur : l'outil pose des joues de bout jusqu'à la pierre d'à côté là où le retour de la devanture simple ne l'atteint pas (`joues`). `b1108` inchangé.
+- Rejoué à blanc dans une copie jetable, 93 boutiques écartées sur 112, 48 passent : clarté 15 sur 21, retour du mur 12 sur 25, mur 13 sur 23, garniture 4 sur 6, autres 4 sur 18. Les gains ne sont pas tous démontrés dus à T1352 (pas de rejeu témoin sans la correction). Aucune boutique livrée.
+- Reste : étoile de soleil (0 sur 8, et plusieurs boutiques y arrivent après leur premier refus), plancher de triangles des façades de 6 à 12 m (bureaux), `b1108` entre deux devantures en saillie ou à une baie ouverte au pied, mobilier du lieu dans la salle (6), clarté 0,023 à 0,039 (6, cause non cherchée).
+- Pas lancé : `regression`, vitest entier. Pas vérifié sur iPhone.

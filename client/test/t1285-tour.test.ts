@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { ARC } from '@shared/arc';
+import { finTete } from '../src/zones/annexes';
 import { derriere, horsChamp } from '../src/zones/inst';
 import { derrierePlein, GAGNE, MONUMENTS, plageDuTour, SECTEURS, type Tour } from '../src/zones/tour';
 import { paquetArc, placeArc, type PlaceArc } from './arc-place';
@@ -20,6 +21,14 @@ it('les grands maillages du tour sont rangés, sans triangle perdu ni doublé', 
     const n = s.reduce((k, q) => k + q.nb, 0), a = o.geometry.index!.array; expect(s.length).toBe(SECTEURS); expect(n % 3).toBe(0);
     // la seconde écriture d'une suite est la même que la première : la couture ne se voit pas
     expect(a.slice(s[0].debut, s[0].debut + n)).toEqual(a.slice(s[0].debut + n, s[0].debut + 2 * n));
+  }
+});
+it('T1299 : ce que la vue de l’avenue de Wagram remplace est dans un maillage à part, sans triangle perdu, et s’en va avec elle', async () => {
+  const l = (await paquetArc()).mailles.filter(m => m.coupes && /platanes|mobilier/.test(m.nom)); expect(l.length).toBe(2);
+  for (const m of l) {
+    const o = p.mailles.find(q => q.name === `zone-etoile-${m.nom}-bout`)!, e = p.mailles.find(q => q.name === `zone-etoile-${m.nom}`)!, n = finTete(m), t = e.userData.secteurs as Tour;
+    expect(t.tout.reduce((k, s) => k + s.nb, 0)).toBe(n); expect(o.geometry.index!.count).toBe(m.idx.length - n); expect(o.geometry.attributes.position).toBe(e.geometry.attributes.position);
+    expect(o.geometry.drawRange.count).toBe(0);   // la vue de l’avenue est là : le bout fermé ne se dessine plus
   }
 });
 it('à toute hauteur, chaque secteur visible est dans la plage tracée', () => {
@@ -54,7 +63,7 @@ it('ce que l’Arc est dit cacher l’est par ses vraies faces, et ses passages 
   expect(derrierePlein(arc, v(20, 13, 0), loin(-120, 0))).toBe(false); expect(derrierePlein(arc, v(20, 13, 15), loin(-120, 15))).toBe(true); expect(derrierePlein(arc, v(5, 40, 0), loin(-120, 0))).toBe(false);
 }, 60_000);
 it('le tour entier garde l’ordre du paquet ; dès qu’une part sort, la copie rangée, avec les mêmes triangles visibles', async () => {
-  const brut = new Map((await paquetArc()).mailles.map(m => [`zone-etoile-${m.nom}`, m.idx])), cle = (a: ArrayLike<number>, i: number) => `${a[i]},${a[i + 1]},${a[i + 2]}`;
+  const brut = new Map((await paquetArc()).mailles.map(m => [`zone-etoile-${m.nom}`, m.idx.slice(0, finTete(m))])), cle = (a: ArrayLike<number>, i: number) => `${a[i]},${a[i + 1]},${a[i + 2]}`;
   // au loin sur l'avenue, face à l'Arc : tout le tour est devant ; au pied du mur, une part est dans le dos
   let entiers = 0, parts = 0, bas = 0; const pasVu = (b: THREE.Box3, h: number) => derriere(camera, b) || horsChamp(camera, b) || h > 12 && (horsChamp(camera, b, true) || derrierePlein(arc, camera.position, b));
   for (const [x, a, h] of [[195, 0, 3], [195, 0, 45], [16, 0, 3], [16, 2.5, 3], [16, 2.5, 45]]) {

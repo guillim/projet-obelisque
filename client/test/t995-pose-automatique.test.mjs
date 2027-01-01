@@ -2,7 +2,8 @@
 // ne bougent jamais, le lieu garde sa feuille et ses photos, et le paquet reste léger.
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { nomPaquet, paquetMetier, paquetPres, PRES, ZONES } from '@shared/zones';
+import { cleAnnexe, nomPaquet, paquetMetier, paquetPres, PRES, ZONES } from '@shared/zones';
+import { boutsCaches, GARDE } from '../src/zones/annexes';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
 import { aLaMain, autos, copies, fichePres, largeur, PETITE, photographiees, plancher } from './pres-auto.mjs';
 
@@ -86,6 +87,8 @@ describe('T995 : pose automatique des intérieurs', () => {
       }
     }
   };
+  /** B1686 : les bouts que le jeu ôte au lieu `z` quand `zp` est ouvert : la vraie règle du moteur (`boutsCaches`), avec ses annexes telles qu'elles sont alors (celle de `zp` remplacée et son voisin montré). */
+  const otes = (z, zp) => boutsCaches((z.annexes ?? []).map(x => ({ cle: cleAnnexe(x), coupee: x.voisin === zp.nom, parti: x.voisin === zp.nom })), [zp.nom]);
   /** Ce que le lieu `z` dessine encore quand ces boutiques sont montrées, rogné à leurs pièces : rien ne doit y dépasser, à 6 cm des bouts comme au milieu (des rayons s'arrêtaient à 35 cm : Hôtel Chavanel, Café Bouton). */
   const murs = (z, paq, cas) => {
     const gris = [], rendus = [], sols = paq.mats.filter(m => m.base === 'sol').map(m => m.nom);
@@ -94,7 +97,7 @@ describe('T995 : pose automatique des intérieurs', () => {
       const n = croix(moins(q[1], q[0]), moins(q[2], q[0])); if (n[1] > 0.999 * Math.hypot(...n) || Math.max(...q.map(x => x[2])) < 0.3) continue;      // le dos d'un mur parallèle à la rue n'est pas dessiné
       const [g, h] = releve(zp, p).retrait ?? [0.05, 0.05];                       // où sont ses cloisons : au coin d'une rue, elles passent devant la vitrine du voisin (`retraits`)
       if (rogner(q, [[0, g + 0.02, 2 * p.demi - h - 0.02], [1, -2.95, -0.06], [2, 0.03, 2.89]]) < 0.004) continue;
-      (cle === `pres/${p.cle}` || cle === `${zp.nom}/voisin` && z !== zp ? rendus : gris).push(`${nom} : ${m.nom}`);
+      (cle === `pres/${p.cle}` || otes(z, zp).has(cle) ? rendus : gris).push(`${nom} : ${m.nom}`);
     }
     return { gris, rendus };
   };
@@ -111,12 +114,22 @@ describe('T995 : pose automatique des intérieurs', () => {
       for (const z of [zp, ZONES.find(a => a !== zp)]) expect(murs(z, paq, cas).gris, nom).toContain(`${nom} : mur-ajoute`);
     }
   });
+  it('B1686 : ce que le jeu ôte quand la rue est ouverte n\'est pas un mur debout ; le reste en est un', () => {
+    const zp = ZONES.find(z => z.nom === 'pepiniere'), chez = ZONES.find(z => z.nom === 'augustin'), ailleurs = ZONES.find(z => z.nom === 'havre'), cas = CAS.filter(c => c[1] === zp), [nom, , p] = cas[0], point = (s, d, h) => [p.x - s * p.ny + d * p.nx, h, -(p.y + s * p.nx + d * p.ny)];
+    const mur = cle => ({ mats: [], mailles: [{ nom: 'mur-ajoute', mat: 'x', coupes: [[cle, 1]], att: { position: { a: [...point(0, -0.5, 0.5), ...point(0, -1.5, 0.5), ...point(0, -1.5, 2)] } }, idx: [0, 1, 2] }] }), vu = (z, cle) => murs(z, mur(cle), [cas[0]]).gris.length;
+    // ôtés par le moteur : la vue de cette rue chez son voisin (avec ou sans porte), la part gardée d'un passage, et les siens propres
+    for (const cle of ['pepiniere', 'pepiniere-rome/voisin', 'pepiniere/voisin']) expect(vu(chez, cle), cle).toBe(0);
+    expect(vu(zp, 'pepiniere/voisin')).toBe(0);
+    // toujours là : la part d'une autre rue fermée, la boutique d'à côté, et la même clé chez un lieu sans ce passage
+    for (const [z, cle] of [[chez, 'havre/voisin'], [chez, 'mathurins'], [chez, 'pres/autre'], [ailleurs, 'pepiniere-rome/voisin']]) expect(vu(z, cle), `${z.nom} ${cle}`).toBe(1);
+    expect(murs(chez, mur('pepiniere'), [cas[0]]).rendus).toEqual([`${nom} : mur-ajoute`]);
+  });
   it('T1053 : rien de l\'ancienne devanture ne reste devant la pièce, entre ses piles et sous son bandeau', async () => {
     for (const z of LIEUX) {
       const paq = await lireLieu(z), sauf = new Set([...paq.mats.filter(m => m.base === 'sol').map(m => m.nom), ...vitre(paq)]), reste = [];
       for (const [nom, zp, p] of CAS) if (zp === z) {
         const { baies, porte, zh } = releve(z, p), bords = [...baies, ...porte ? [porte] : []].flatMap(b => [b[0], b[1]]), trou = [[0, Math.min(...bords) + 0.02, Math.max(...bords) - 0.02], [1, -0.06, 0.13], [2, 0.01, zh - 0.02]];      // depuis le sol : à partir de 0,20 m, un pied de mur restait à la porte de Pierrot (T1056)
-        for (const [q, m, cle] of pres(paq, p, sauf)) if (cle !== `pres/${p.cle}` && !BARRIERE.test(cle) && rogner(q, trou) > 0.001) reste.push(`${nom} : ${m.nom}`);
+        for (const [q, m, cle] of pres(paq, p, sauf)) if (cle !== `pres/${p.cle}` && !otes(z, z).has(cle) && !BARRIERE.test(cle) && rogner(q, trou) > 0.001) reste.push(`${nom} : ${m.nom}`);
       }
       expect([...new Set(reste)]).toEqual([]);
     }
