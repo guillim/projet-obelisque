@@ -22,7 +22,7 @@ import { lampesNoel, lampesNuit } from '../personnages/lampes';
 import { basculerNoel, preparerNoel } from '../decor/noel';
 import { entrerNoel, sortirNoel } from './noel';
 import { brancherGp, entrerGp, sortirGp } from './gp';
-import { brancherPigeon, entrerPigeon, pasPigeon, sortirPigeon } from './pigeon-vue';
+import { brancherPigeon, entrerPigeon, figerPigeon, pasPigeon, sortirPigeon } from './pigeon-vue';
 import { grondement, thud } from '../audio';
 import { t as texte } from './langue';
 import { trouver } from './activites';
@@ -70,10 +70,12 @@ function commencer(): void {
 // T733 : « Quitter » touché pendant la course, à pied devant la cabine
 brancherGp(() => { ici = PORTES_[2]; commencer(); });
 // T1323 : « Quitter » touché sur la branche ; mon corps n'a pas bougé de la cabine, l'écran s'éteint tout de suite
-brancherPigeon(() => { if (t >= 0) return; ici = PORTES_[3]; commencer(); t = AVANT_NOIR; });
+brancherPigeon(() => { if (t >= 0) return; ici = PORTES_[3]; commencer(); t = AVANT_NOIR; figerPigeon(); });
 function finir(): void {
-  t = -1; setAbri(false); vuePassage?.ouvrir(0, ici.n); vuePassage?.lueur(0, 0, ici.n); renderer.toneMappingExposure = expoBase();
-  ecran.classList.remove('on'); body.classList.remove('passage'); setVerrou(false);
+  // T1331 : arrivé sur la branche, mon corps reste à l'abri dans la cabine et les commandes tenues, sans un pas de trou
+  const tenu = monde === 'pigeon';
+  t = -1; setAbri(tenu); vuePassage?.ouvrir(0, ici.n); vuePassage?.lueur(0, 0, ici.n); renderer.toneMappingExposure = expoBase();
+  ecran.classList.remove('on'); body.classList.remove('passage'); setVerrou(tenu);
   if (monde !== 'gp') garderZones([]);   // T737b : le lieu de la cabine revient à la règle ordinaire
 }
 basculerNuit(scene, renderer, false);   // retient l'exposition, le ciel et la brume du jour avant tout fondu
@@ -120,7 +122,7 @@ export function stepPassage(): boolean {
     else if (monde === 'jour') { place(hote.secours.x, hote.secours.y, hote.secours.h); wPrev.x = walker.x; wPrev.y = walker.y; wPrev.h = walker.h; walker.vx = walker.vy = 0; finir(); return false; }
   }
   const s = etapeA(t);
-  if (!s || finDirecte(ici.cab, monde !== 'jour', s.e)) { finir(); walker.vx = walker.vy = 0; return false; }
+  if (!s || finDirecte(ici.cab, monde !== 'jour', s.e)) { finir(); walker.vx = walker.vy = 0; return monde === 'pigeon'; }
   if (rang(s.e) < rang(ENGAGE) && (meBody.down > 0 || meBody.stag > 0 || meBody.duo > 0 || flying(meBody.fly))) { finir(); return false; }   // dérangé avant le seuil
   setAbri(rang(s.e) >= rang(ENGAGE));   // le seuil franchi, plus rien ne m'atteint (etat.ts)
   const k = doux(s.k), { seuil, dedansP } = ici, VERS_CABINE = ici.vers, out = ici.cab.h;

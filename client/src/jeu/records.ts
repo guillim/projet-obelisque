@@ -1,6 +1,7 @@
 // Records absolus (leaderboard, T706) côté jeu : branche les envois (jeu/envois.ts) sur la page, la carte du pseudo et le serveur.
 import type { EpreuveRec } from '@shared/records';
 import { apiServeur, net } from '../net';
+import type { Resultat } from './carte-resultat';
 import { creerEnvois, type Memoire } from './envois';
 import { demanderPseudo, montrerCode } from './fiche-pseudo';
 
@@ -20,9 +21,19 @@ export const envois = creerEnvois({
   refuse: () => net.onAvis('temps'),
 });
 export const absolu = (id: EpreuveRec) => envois.absolu(id);
-/** Mon dernier tour en voiture vient de battre le record absolu (affiché le temps de l'éclair du chrono). */
-export const neuf = { tour: false };
-export const noter = (id: EpreuveRec, t: number, trace: string | null, muet?: boolean): boolean => envois.noter(id, t, trace, muet);
+/** Le record absolu comme la carte de résultat l'attend : à lire AVANT `envois.noter`, qui peut le remplacer. */
+export function avant(id: EpreuveRec): Resultat['absolu'] { const a = absolu(id); return a ? { v: a.t, nom: a.nom } : envois.connu() ? 'aucun' : 'inconnu'; }
+/** Ce temps, au centième comme au tableau, bat-il ce record ? */
+export const bat = (t: number, a: Resultat['absolu']): boolean => typeof a === 'object' && Math.round(t * 100) < Math.round(a.v * 100);
+/** Le même, face à ce temps. Un temps qui le bat le rend « inconnu » quand rien ne prouve le record : sans trace, la course ne compte
+ *  pas ; sans réponse du serveur pendant cette visite, le tableau gardé peut être dépassé. */
+export function faceA(id: EpreuveRec, t: number, trace: string | null): Resultat['absolu'] {
+  const a = avant(id); return (trace && envois.connu()) || (typeof a === 'object' && !bat(t, a)) ? a : 'inconnu';
+}
+/** Note mon temps et rend le record absolu d'AVANT, pour la carte. */
+export function noter(id: EpreuveRec, t: number, trace: string | null, muet?: boolean): Resultat['absolu'] {
+  const a = faceA(id, t, trace); envois.noter(id, t, trace, muet); return a;
+}
 net.onRecords = l => envois.recevoir(l);
 // de retour en ligne ou sur la page : ce qui attend repart sans attendre son heure
 if (typeof addEventListener === 'function') {

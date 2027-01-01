@@ -35,10 +35,12 @@ export const COURSE = 5;
 export const PIGEON = 6;
 /** T737b : le lieu de la cabine du Grand Prix, et combien de secondes on attend un lieu. */
 export const HOTE = 'champs', ATTENTE_HOTE = 12;
-/** Toutes les cabines : le rang, puis celles qui sont dans un lieu (Grand Prix, orange chantier, secours au bas de l'avenue ; pigeon, gris-bleu). */
+/** Où l'on ressort quand le lieu de la cabine manque : le trottoir ouest de la place, face à l'obélisque, jamais la chaussée (T1360). */
+const SECOURS = { x: -105, y: 20, h: 0 };
+/** Toutes les cabines : le rang, puis celles qui sont dans un lieu (Grand Prix, orange chantier ; pigeon, gris-bleu) ; secours sur la place, jamais dans le lieu qui manque. */
 export const TOUTES_CABINES: Cabine[] = [...CABINES,
-  { x: -529.2, y: -97, h: 0.39, direct: true, hote: { lieu: HOTE, teinte: 0xd9822b, secours: { x: -96, y: 14, h: 0 } } },
-  { x: 764.36, y: 1704.47, h: 2.646, direct: true, hote: { lieu: 'maubeuge1', teinte: 0x6d7f96, secours: { x: 762.9, y: 1706.2, h: -2.066 } } }];
+  { x: -529.2, y: -97, h: 0.39, direct: true, hote: { lieu: HOTE, teinte: 0xd9822b, secours: SECOURS } },
+  { x: 764.36, y: 1704.47, h: 2.646, direct: true, hote: { lieu: 'maubeuge1', teinte: 0x6d7f96, secours: SECOURS } }];
 
 /** Point devant la porte d'une cabine, à d m de la façade (0 : sur le seuil). */
 export function devantPorte(c: Cabine, d: number): { x: number; y: number } {
