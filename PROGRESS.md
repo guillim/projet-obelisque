@@ -13258,3 +13258,13 @@ Demande du propriétaire : deux téléphones avec le même code ; cinq, « 3 c'e
 - **Retour à l'ancien serveur** : un pseudo à deux téléphones ou plus n'en reconnaît aucun jusqu'à ce que l'un retape le code (les autres sortent alors).
 - Essais : `t1420.test.mjs` (6), l'ajout SQL dans `leaderboard.test.mjs` (la garde de la base n'y permet que là d'importer `pg`), `t1410`, `leaderboard`, `t727`, `jeux-classes-serveur`, `stats`, avec `LEADERBOARD_PG` ; 14 sabotages (mémoire, service, SQL, texte) font chacun échouer au moins un essai.
 - Non fait : aucun essai qui ouvre un navigateur, vitest entier, `multi`, base Neon, iPhone. Le serveur est à redéployer à la main ; une page d'avant dit encore que l'ancien téléphone perd le pseudo.
+
+## T1402 et T1403 : la caméra sous la terrasse de la Butte, enjamber dans les lieux (1er janvier)
+
+- **Demande (propriétaire, capture du jeu public)** : « Sympa le bugg butte Montmartre. Aussi faut qu'on puisse enjamber/ sauter quand on est face à un obstacle type barrière non bloquante ».
+- **Caméra, cause** : le point visé est pris 2 m devant le joueur, au niveau du sol qui s'y trouve. Face au vide du grand mur (9 m), il partait 4 m sous ses pieds ; l'appareil suivait, au ras du sol ou dessous, et l'on voyait la nappe de la terrasse par la tranche.
+- **Corrigé** : ce sol compte pour 2 m d'écart au plus (`viseeRelief`) ; escaliers et pelouses, moins raides, gardent leur cadrage. Le relief sous le joueur compte aussi dans le sol que `poserRegard` ne dépasse pas.
+- **Enjamber, cause** : `CLASSES` ne connaissait que le mobilier de la place ; tout solide de lieu bloquait, et à la Butte les hauteurs, comptées depuis le bas de la colline, auraient tout fait refuser.
+- **Fait** : seize sortes d'obstacles bas des lieux (`BASSES`), à 1,30 m au plus du sol et 1,30 m d'épaisseur, passent d'un bond en poussant le stick. Refusé si l'autre côté est à plus de 1,50 m plus haut ou plus bas.
+- **Mesuré** : chaque obstacle retenu, poussé des deux côtés dans tous les lieux, aucune chute ; à la Butte, tous passent. Ailleurs, une partie refuse ; regardé rue de Maubeuge seulement : l'autre côté y est hors de l'aire où l'on marche.
+- **Non vérifié** : iPhone.

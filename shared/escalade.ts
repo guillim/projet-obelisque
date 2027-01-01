@@ -30,7 +30,7 @@ import { BORNE_M, dansAire } from './zones';
 // T190 : un geste relayé peut venir d'une zone ; le serveur vérifie qu'il est à 5 m du joueur
 import { avancer, stepWalker, WALKER_R, type WalkerConfig, type WalkerState } from './walker';
 import { estMarchable } from './pentes';
-import { PARKED, PARKED_R, PK, halfX, halfY, propNearest, pushFromProps, staticGap, staticZ, revSolides, STATICS, STATICS_UP, type Prop, type SolidShape, type StaticShape } from './world';
+import { PARKED, PARKED_R, PK, halfX, halfY, propNearest, pushFromProps, reliefEn, staticGap, staticZ, revSolides, STATICS, STATICS_UP, type Prop, type SolidShape, type StaticShape } from './world';
 import { ASSISE_Z, type Assise } from './siege';
 import { MIC, SINGER, STAGE } from './concert';
 import { auRepos, CORPS_R, degage, depart, LONG } from './gisant';
@@ -84,6 +84,13 @@ export const CLASSES: Record<string, Classe> = {
   // clôture, d'un seul geste (5 cm entre les deux : aucune place où retomber) ; par ses bouts (2,5 m de long) il bloque
   pile: 'fin',
 };
+// T1402 : dans les lieux, ce qui sépare sans fermer se passe d'un bond, s'il est assez bas et assez mince (`MINCE`, m d'épaisseur : ni la
+// bouche de métro, ni un parterre profond). Jamais les murs, façades, bassins, tables, grilles hautes ; `tenter` cherche la place derrière.
+const BASSES: ReadonlySet<string> = new Set(['zone-potelet', 'zone-borne', 'zone-arceaux', 'zone-barriere', 'zone-haie', 'zone-parapet', 'zone-muret', 'zone-balustrade',
+  'zone-grille', 'zone-cloture', 'zone-jardiniere', 'zone-bac', 'zone-massif', 'zone-corbeille', 'zone-velos', 'zone-chaines']);
+const MINCE = 1.3;
+/** Plus grand écart (m) entre les sols des deux côtés d'un obstacle franchi, là où un lieu a du relief. */
+const MARCHE = 1.5;
 // Hauteurs d'après les maillages, là où elles diffèrent de STATIC_Z (le plancher du vol au ballon)
 // heras (T147) : la lisse haute dessinée est à 2,15–2,165 m du sol (rayons sur le maillage), les mains étaient 12 cm dessous
 const HAUT: Record<string, number> = { scene: STAGE.z, balustrade: 1.08, heras: 2.16, 'zone-banc': ASSISE_Z };
@@ -164,6 +171,11 @@ export interface Entour {
   moi?: { x: number; y: number };
 }
 
+/** Le sol le plus haut au pied d'une forme, en son milieu et à ses bouts : dans un lieu en relief, `z` est compté depuis le point bas du lieu. */
+function solAutour(f: Forme): number {
+  const a = f.hw > f.hh, l = f.r ? 0 : a ? f.hw : f.hh, ux = a ? f.c : -f.s, uy = a ? f.s : f.c;
+  return Math.max(reliefEn(f.x, f.y), reliefEn(f.x + ux * l, f.y + uy * l), reliefEn(f.x - ux * l, f.y - uy * l));
+}
 let fixes: Forme[] = [], fixesN = -1;
 function formesFixes(): Forme[] {
   if (fixesN === revSolides()) return fixes;
@@ -174,6 +186,7 @@ function formesFixes(): Forme[] {
     if (o.tag === 'zone-banc' && assise) { fixes.push(...assises(o, assise, haut)); continue; }
     // un banc sans devant connu n'est pas praticable
     const f = deStatic(o, haut, o.tag === 'zone-banc' ? 'non' : CLASSES[o.tag] ?? 'non');
+    if (BASSES.has(o.tag) && f.top - solAutour(f) <= H_MOYEN && 2 * Math.min(f.hw, f.hh) <= MINCE) { f.top -= solAutour(f); f.cl = 'fin'; }
     if (o.tag === 'cube') f.large = true;
     fixes.push(f);
   }
@@ -409,6 +422,8 @@ function tenter(g: Grimpe, s: WalkerState, z: number, fs: readonly Forme[], hit:
     }
     if (touche) { dedans = true; continue; }
     if (!dedans || !libre(fs, x, y, 0, e)) continue;
+    // T1402 : derrière, le vide d'une terrasse ou un talus : on reste
+    if (Math.abs(reliefEn(x, y) - reliefEn(s.x, s.y)) > MARCHE) return false;
     // T246 : lancé, on retombe plus loin tant que la place reste libre d'un bout à l'autre
     let q = k;
     if (haut <= H_MOYEN) for (const loin = k + LOIN_APRES * lance(det.hypot(s.vx, s.vy)); q + 0.05 <= loin && libre(fs, cx + ix * (q + 0.05), cy + iy * (q + 0.05), 0, e);) q += 0.05;
