@@ -12203,6 +12203,12 @@ Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T124
 - **Arrivée réelle** (vrai serveur, en ligne, doigt simulé, rendu logiciel) : appui long, « Butte Montmartre », arrivée en 3,6 s, retour à la Concorde, seconde arrivée en 3,4 s, aucune erreur ; 28 appels et 36 774 triangles à l'arrivée. On garde son cap : on peut arriver dos à la basilique.
 - **Non vérifié** : image par seconde, iPhone, deux téléphones, vitest entier, essais de rendu, bascule de la basilique à 110 m image par image.
 
+## 2026-12-31 — T1295 : les marches du grand huit et de la grande roue se montent
+
+- **Défaut** (capture de Paul) : l'escalier de la gare n'était que dessiné ; le joueur y entrait jusqu'à la taille.
+- **Fait** : l'escalier et le quai du grand huit, et les deux marches de la grande roue, sont des surfaces de `PLATEAUX`. Rambardes et colonnes arrêtent le joueur ; passants, voitures et montures restent au pied (`foire-marches`). Le bouton du grand huit se propose 80 cm plus au sud, devant la première marche.
+- **Vérifié** : `t1295-marches-foire.test.mjs`, et quatre vues en jeu (deux marches, le quai, la grande roue).
+- **Limite** : le plancher de la grande roue reste fermé, ses nacelles y passent.
 ## T1227 à T1231 (réactions) : clôture avant fusion (31 décembre)
 
 - Fusion acceptée par le propriétaire avec l'empoignade réservée aux passants ; l'empoignade du joueur est B1636. Lignes archivées (`PLAN-archive.md`, « Tâches terminées »), avec une précision après le numéro : T1230 et T1231 ont aussi été pris par les têtes (PR 466).
