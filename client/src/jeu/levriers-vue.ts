@@ -1,15 +1,17 @@
 // Le guichet des courses de lévriers (docs/domaines/jeu/levriers.md) : le bouton PARIER, l'écran des paris, la course filmée comme à la
 // télévision (ou derrière son chien), le classement du moment, les commentaires et le résultat. Les chiens et le décor sont dans
-// levriers.ts, l'argent (des croquettes) dans levriers-bourse.ts, la règle dans shared/levriers.ts.
+// levriers.ts, l'argent (des croquettes) dans levriers-bourse.ts, la règle dans shared/levriers.ts. Qui a parié finit sur la carte de
+// résultat commune (carte-resultat.ts) ; sans pari, l'arrivée reste dans son panneau.
 import * as THREE from 'three';
 import { auGuichet, BOITES, chancesPlace, CHENIL, DEFILE, ECURIE, GUICHET, HORAIRE, instantCycle, MISES, N_CHIENS, rapportsTierce, RESULTAT, REVIENT, SECOURS, surPiste, T_LIGNE, TOUR, versJeu, type Evt, type Forme, type Genre } from '@shared/levriers';
 import { ding } from '../audio';
 import { viserSujet } from '../decor/efface';
 import { CASAQUES } from '../decor/levrier';
 import { css, SOL } from '../decor/levriers';
+import { montrerCarte, type Carte, type Resultat } from './carte-resultat';
 import { setAbri, setVerrou } from './etat';
 import { lulled } from './calins';
-import { t, type Cle } from './langue';
+import { bloc, t, type Cle } from './langue';
 import { CLE_BOURSE, lireBourse, miser, parisDe, regler, secourir, type Bourse, type Regle } from './levriers-bourse';
 import { cynodromeOuvert, duJour, ecouter, heureCourses, imageLevriers, piste, siFerme } from './levriers';
 import { camera, meBody, walker } from './monde';
@@ -38,9 +40,9 @@ style.textContent = `body.levriers .pedal,body.levriers #joy,body.levriers #joyh
 #lev .lv-r{position:absolute;left:50%;top:calc(10px + env(safe-area-inset-top));margin-left:-172px;width:344px;height:38px;display:none;direction:ltr}#lev[data-e=course] .lv-r{display:block}
 #lev .lv-r .lv-n{position:absolute;left:0;top:3px;width:30px;height:30px;transition:transform .28s ease-out;box-shadow:0 1px 4px rgba(0,0,0,.5)}#lev .lv-r .lv-n.moi{outline:3px solid #ffcf4a}
 #lev .lv-k{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:80vw;box-sizing:border-box;padding:8px 18px;border-radius:12px;background:rgba(12,28,20,.86);font-size:17px;text-align:center;display:none}#lev[data-e=course] .lv-k.on{display:block}
-#lev .lv-z{position:absolute;left:calc(12px + var(--sl,0px));top:50%;transform:translateY(-50%);width:min(320px,46vw);max-height:88vh;overflow:hidden;padding:12px 16px;border-radius:16px;background:rgba(12,28,20,.93);display:none;box-sizing:border-box}#lev[data-e=fini] .lv-z{display:block}
+#lev .lv-z{position:absolute;left:calc(12px + var(--sl,0px));top:50%;transform:translateY(-50%);width:min(320px,46vw);max-height:88vh;overflow:hidden;padding:12px 16px;border-radius:16px;background:rgba(12,28,20,.93);display:none;box-sizing:border-box}#lev[data-e=fini] .lv-z{display:block}#lev[data-e=fini] .lv-z:empty{display:none}#lev.lv-carte .lv-f{display:none}@media (max-width:640px){body.levriers .cr-liste li{height:auto;min-height:1.8em}body.levriers .cr-liste span{white-space:normal;line-height:1.15}}@media (max-height:290px){body.levriers .cr{--f:10px;padding-top:1.4em}body.levriers .cr-corps{gap:.25em}}
 #lev .lv-z h3{margin:0 0 6px;color:#ffcf4a;font-size:16px}#lev .lv-z p{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:14px}#lev .lv-z p span{flex:1}#lev .lv-z p strong{color:#ffcf4a}#lev .lv-z .lv-n em{display:none}
-#lev .lv-z .lv-w{font-size:24px;text-align:center;margin:8px 0 2px;color:#6df08e;font-weight:900}#lev .lv-z .lv-q{text-align:center;opacity:.85;font-size:12.5px;font-weight:600;margin-top:6px}#lev .lv-z hr{border:0;border-top:1px solid #35503f;margin:7px 0}
+#lev .lv-z .lv-q{text-align:center;opacity:.85;font-size:12.5px;font-weight:600;margin-top:6px}#lev .lv-z hr{border:0;border-top:1px solid #35503f;margin:7px 0}
 @media (max-width:740px){#lev .lv-p{width:min(72vw,580px);grid-template-columns:minmax(0,1fr) 108px}#lev .lv-c button{gap:5px;padding:0 5px 0 3px}#lev .lv-c span:not(.lv-n){font-size:12px;line-height:1.05}#lev .lv-h{font-size:11.5px}#lev .lv-s{font-size:13px}}@media (max-height:330px){#lev .lv-p{gap:4px 6px;padding:5px 6px}#lev .lv-g button{height:32px}#lev .lv-c{gap:4px}#lev .lv-d{gap:4px}#lev .lv-m button{height:34px}#lev .lv-m .lv-v{height:42px}}@media (max-height:300px){#lev .lv-c span small{display:none}}`;
 document.head.append(style);
 
@@ -56,6 +58,8 @@ const pastille = (i: number): string => `<span class="lv-n" style="background:${
 let dedans = false, genre: Genre = 'gagnant', choix: number[] = [], mise: number = MISES[0], embarque = false, ecran = '', seconde = -1, dessine = -1, avisFin = 0, regles: Regle[] = [], reglee = -1;
 let bourse: Bourse = lireBourse(null); try { bourse = lireBourse(localStorage.getItem(CLE_BOURSE)); } catch { /* sans mémoire, la bourse de départ */ }
 const garder = (): void => { try { localStorage.setItem(CLE_BOURSE, JSON.stringify(bourse)); } catch { /* ignoré */ } };
+/** La bourse, dite au singulier quand il reste une croquette. */
+const dite = (n: number): string => t(n === 1 ? 'levCroquette1' : 'levCroquettes', { n });
 const cote = (c: number): string => { const s = String(c); return ['fr', 'es', 'de', 'it', 'pt', 'ru'].includes(document.documentElement.lang || 'fr') ? s.replace('.', ',') : s; };
 const nomDe = (i: number): string => ECURIE[piste.course!.partants[i].chien].nom;
 
@@ -82,7 +86,7 @@ let dans3: number[] = [];
 /** Récrit l'écran des paris. */
 function maj(): void {
   if (!dedans || !piste.course) return; const l = piste.course.partants, joues = parisDe(bourse, piste.n);
-  solde.textContent = t('levCroquettes', { n: bourse.solde }); bGenres.forEach((b, i) => { b.classList.toggle('on', GENRES[i][0] === genre); });
+  solde.textContent = dite(bourse.solde); bGenres.forEach((b, i) => { b.classList.toggle('on', GENRES[i][0] === genre); });
   if (dessine !== piste.n) { dessine = piste.n; dans3 = chancesPlace(l.map(p => p.p)); bChiens.forEach((b, i) => { b.innerHTML = `${pastille(i)}<span>${nomDe(i)}<small></small></span><strong></strong>`; }); }
   bChiens.forEach((b, i) => {
     const k = choix.indexOf(i); b.classList.toggle('on', k >= 0); b.querySelector('strong')!.textContent = cote(genre === 'place' ? l[i].place : l[i].gagnant);
@@ -96,12 +100,31 @@ function maj(): void {
   else avis.textContent = t(genre === 'tierce' ? 'levChoix3' : 'levChoix1');
 }
 
-/** Le résultat : l'arrivée, mes paris, ma bourse. */
+/** La carte de ma course (T1372) : le gain de tous mes paris face à mon meilleur gain d'avant, l'arrivée, mes paris, ma bourse et la
+ *  course suivante dans `s` secondes. Aucun tableau commun ne garde ce jeu. */
+function maCarte(ici: Regle[], s: number): Resultat {
+  const k = piste.course!, total = ici.reduce((a, r) => a + r.gain, 0), joues = new Set(ici.flatMap(r => r.pari.chiens));
+  const arrivee = k.arrivee.slice(0, 3).map((i, r) => ({ rang: r + 1, nom: `${i + 1} · ${nomDe(i)}`, valeur: cote(k.partants[i].gagnant), moi: joues.has(i) }));
+  // mes paris suivent l'arrivée dans la liste, sans rang : elle défile, la carte ne grandit pas avec eux
+  const paris = ici.map(r => {
+    const ordre = r.pari.genre === 'tierce' && r.gain > 0 && r.pari.chiens.every((c, i) => c === k.arrivee[i]);
+    return { rang: null, nom: `${bloc(r.pari.chiens.map(c => c + 1).join('-'))} · ${t(ordre ? 'levOrdre' : GENRES.find(g => g[0] === r.pari.genre)![1])}`, valeur: bloc(r.gain ? `+ ${r.gain}` : `− ${r.pari.mise}`) };
+  });
+  return {
+    jeu: t('levJeu'), lieu: `${t('levArrivee')} · ${t('levCourse', { n: duJour(piste.n) })}`, mesure: 'points', unite: t('levUnite'), unite1: t('levUnite1'), sens: 'haut',
+    score: total || null, legende: t('levGain'), absolu: 'perso', perso: ici[0].avant || null, sansRecord: ici[0].avant === 0 ? t('levAucunGain') : undefined, echec: total ? undefined : { titre: t('levPerdu'), raison: '' },
+    details: [{ nom: '', valeur: dite(bourse.solde) }, { nom: '', valeur: t('levProchaine', { s }) }],
+    classement: [...arrivee, ...paris],
+  };
+}
+let carte: Carte | null = null;
+function fermerCarte(): void { carte?.fermer(); carte = null; racine.classList.remove('lv-carte'); }
+/** Le résultat : la carte de mes paris, sinon l'arrivée dans son panneau. */
 function ecrireBilan(): void {
-  const k = piste.course!, l = k.partants, ici = regles.filter(r => r.pari.n === piste.n), total = ici.reduce((a, r) => a + r.gain, 0);
-  bilan.innerHTML = `<h3>${t('levArrivee')} · ${t('levCourse', { n: duJour(piste.n) })}</h3>` + k.arrivee.slice(0, 3).map(i => `<p>${pastille(i)}<span>${nomDe(i)}</span><strong>${cote(l[i].gagnant)}</strong></p>`).join('') + '<hr>'
-    + ici.map(r => `<p><span>${r.pari.chiens.map(c => c + 1).join('-')} · ${t(GENRES.find(g => g[0] === r.pari.genre)![1])}${r.pari.genre === 'tierce' && r.gain && r.pari.chiens.every((c, i) => c === k.arrivee[i]) ? `, ${t('levOrdre')}` : ''}</span><strong>${r.gain ? `+ ${r.gain}` : `− ${r.pari.mise}`}</strong></p>`).join('')
-    + `<div class="${total ? 'lv-w' : 'lv-q'}">${total ? t('levTuGagnes', { n: total }) : t(ici.length ? 'levPerdu' : 'levSansPari')}</div><div class="lv-q">${t('levCroquettes', { n: bourse.solde })}</div><div class="lv-q lv-x"></div>`;
+  const k = piste.course!, ici = regles.filter(r => r.pari.n === piste.n);
+  if (ici.length) { bilan.innerHTML = ''; seconde = Math.ceil(HORAIRE.cycle - piste.cy); carte = montrerCarte(maCarte(ici, seconde), { boutons: [{ texte: t('quitter'), fait: quitter }] }); racine.classList.add('lv-carte'); return; }
+  bilan.innerHTML = `<h3>${t('levArrivee')} · ${t('levCourse', { n: duJour(piste.n) })}</h3>` + k.arrivee.slice(0, 3).map(i => `<p>${pastille(i)}<span>${nomDe(i)}</span><strong>${cote(k.partants[i].gagnant)}</strong></p>`).join('') + '<hr>'
+    + `<div class="lv-q">${t('levSansPari')}</div><div class="lv-q">${dite(bourse.solde)}</div><div class="lv-q lv-x"></div>`;
 }
 
 // ------------------------------------------------------------------ entrer, sortir
@@ -114,7 +137,7 @@ function entrer(): void {
   setVerrou(true); setAbri(true); ecouter(1); document.body.classList.add('levriers');
 }
 export function quitter(): void {
-  if (!dedans) return; dedans = false; setVerrou(false); setAbri(false); ecouter(0); document.body.classList.remove('levriers'); camera.fov = champ; camera.updateProjectionMatrix(); plan = '';
+  if (!dedans) return; dedans = false; fermerCarte(); setVerrou(false); setAbri(false); ecouter(0); document.body.classList.remove('levriers'); camera.fov = champ; camera.updateProjectionMatrix(); plan = '';
 }
 siFerme(quitter);
 
@@ -212,14 +235,15 @@ export function imageGuichet(): void {
   if (!dedans) return; if (mode !== 'foot' || !auGuichet(walker.x, walker.y)) { quitter(); return; }
   walker.vx = walker.vy = 0; const cy = piste.cy, e = cy < HORAIRE.ferme ? 'paris' : cy < RESULTAT ? 'course' : 'fini';
   if (e !== ecran || piste.n !== joue) {
-    ecran = e; joue = piste.n; racine.dataset.e = e; seconde = -1;
+    ecran = e; joue = piste.n; racine.dataset.e = e; seconde = -1; fermerCarte();
     if (e === 'paris') { choix = []; regles = []; mise = MISES[0]; if (secourir(bourse)) { garder(); maj(); dire(t('levSecours', { n: SECOURS }), 5); } else maj(); }
     if (e === 'course') { dit = -1; const m = parisDe(bourse, piste.n); pastilles.forEach((p, i) => { p.classList.toggle('moi', m.some(x => x.chiens.includes(i))); }); parole.classList.add('on'); parole.textContent = t('levFermes'); ditJusqua = cy + 2; }
     if (e === 'fini') ecrireBilan();
   }
   if (e === 'paris') { const s = Math.ceil(HORAIRE.ferme - cy); if (s !== seconde) { seconde = s; annonce.textContent = t('levOuverts', { s }); barre.style.transform = `scaleX(${s / HORAIRE.ferme})`; barre.style.background = s < 9 ? '#ff7a5c' : '#6df08e'; if (s <= 3) ding(); } if (avisFin && performance.now() / 1000 > avisFin) { avisFin = 0; maj(); } }
   if (e === 'course') { if (piste.t > 0) commenter(); for (let i = 0; i < N_CHIENS; i++) { const c = piste.t < 0 ? i : piste.rang[i]; if (places[c] !== i) { places[c] = i; pastilles[c].style.transform = `translateX(${i * 34.8}px)`; } } }
-  if (e === 'fini') { const s = Math.ceil(HORAIRE.cycle - cy); if (s !== seconde) { seconde = s; const x = bilan.querySelector('.lv-x'); if (x) x.textContent = t('levProchaine', { s }); } }
+  // sur la carte, le délai est son second chiffre : lui seul se récrit
+  if (e === 'fini') { const s = Math.ceil(HORAIRE.cycle - cy); if (s !== seconde) { seconde = s; const reste = t('levProchaine', { s }); if (carte) carte.detail(1, reste); else { const x = bilan.querySelector('.lv-x'); if (x) x.textContent = reste; } } }
   filmer(dt);
 }
 /** La course de l'écran affiché. */
