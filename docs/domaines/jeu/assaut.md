@@ -69,7 +69,7 @@ Layout rule: few big readable masses, no isolated screens; at most 55 pieces of 
 - Online as built (T1436): « Seul » / « Jouer en ligne · n en ligne » before the match (button only if `welcome.as` >= 1). Rooms of 8 (`SALLES_MAX` 3, the fullest first, the team with fewer humans); the first player sets the bot level. Joining a running round: watch, play from the next one. Leaving, cut or 10 s silent: the bot takes over; empty room destroyed, no clock. Finished match: a new one after 12 s.
 - Messages `{t:'as'}` (`shared/assaut/enligne.ts`, every field checked): phone 15/s (pose, epoch, shots with the step it displayed, requests); server 15/s (positions, changed sections, events). The server refuses an unreachable pose (speed, height, wall) by raising the epoch; a shot is judged against targets where the shooter saw them, at most 250 ms back (`Partie.compenser`).
 - Phone (`jeu/assaut/enligne.ts`): own movement and weapon predicted with the shared rules, own shots shown at once, others about 120 ms behind. Lost link: message, then a new match alone.
-- Warm-up: at the first count or join, path grid and a bot match run in slices. Measured on the dev machine, one full room: 5.1 kB/s down and 1.0 up per phone (uncompressed), server process 6 % of a core, warm-up 1 s with relay ping at worst 64–73 ms.
+- Warm-up: at the first count or join, path grid and a bot match run in slices. Measured on the dev machine, one full room: 5.1 kB/s down and 1.0 up per phone (uncompressed), server process 6 % of a core, warm-up 1 s with relay ping at worst 64–124 ms (the latter with other tests running).
 - End of the match: the common result card (`client/src/jeu/carte-resultat.ts`) with the personal record.
 
 ## Files
