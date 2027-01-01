@@ -13,7 +13,7 @@ import type { CorpsMatch } from '../src/match/types';
 
 let M: typeof import('../src/jeu/monde'), D: typeof import('../src/decor/devant'), K: typeof import('../src/match/corps'), c: CorpsMatch;
 const F = () => new Float32Array(N_CORPS), t = { n: 10 };
-const match = { x: F(), y: F(), h: F(), v: F(), px: F(), py: F(), ph: F(), geste: new Uint8Array(N_CORPS), gesteT: F(), gesteD: F(), gesteK: F() } as unknown as Match;
+const match = { x: F(), y: F(), h: F(), v: F(), px: F(), py: F(), ph: F(), geste: new Uint8Array(N_CORPS), gesteT: F(), gesteD: F(), gesteK: F(), balle: { x: 0, y: 0, z: 0.11, px: 0, py: 0, pz: 0.11, vx: 0, vy: 0, vz: 0 } } as unknown as Match;
 for (let i = 0; i < N_CORPS; i++) { match.x[i] = match.px[i] = i % 6 * 3 - 8; match.y[i] = match.py[i] = Math.floor(i / 6) * 4 - 6; match.h[i] = match.ph[i] = i; match.v[i] = i % 4 * 2; }
 // caméra du match : 26 m de recul, 14 m de haut, 30°
 const cam = new THREE.PerspectiveCamera(30, 844 / 390, 0.1, 500); cam.position.set(SITE.x, 14, -SITE.y + 26); cam.lookAt(SITE.x, 0.9, -SITE.y); cam.updateMatrixWorld();

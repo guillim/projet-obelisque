@@ -1,11 +1,12 @@
 // T1396 : la règle du jeu et les contacts : qui prend le ballon, arrêts, duels, tacles, sorties, remises, buts, mi-temps, fin.
 import { atan2, cos, hypot, sin } from './maths';
-import { COUP, borne, cloche, evenement, faire, occupe, poserBalle, prevoir, sens, tirage, volLibre } from './match-balle';
+import { COUP, avancer, borne, cloche, evenement, faire, occupe, poserBalle, prevoir, sens, tirage, volLibre } from './match-balle';
 import { EFFECTIF } from './match-effectif';
 import { donner, meilleurePasse } from './match-ia';
 import { CONTACT, CONTACT_TOUCHE, LU, armerPasse, frapper, jouerLu, lireTrait } from './match-trait';
 import { ARBITRE, ARSENAL, BALLE_R, EV, GESTE, N_CORPS, N_J, ORDRE, PAS, PERIODE_S, PHASE, PSG, TERRAIN, campDe } from './match-types';
 import type { Etat } from './match-balle';
+import type { Balle } from './match-types';
 
 const L = TERRAIN.demiL, H = TERRAIN.demil;
 export const REGLES = {
@@ -73,6 +74,48 @@ export function scene(m: Etat): void {
 }
 
 // --- prise du ballon ---
+/** Pas entre le début du geste et l'instant où le corps dessiné (personnages/football.ts) est au ballon. */
+export const DEVANCE = { tete: 8, controle: 7, capte: 8 } as const;
+/** Le gardien peut-il prendre ce ballon des mains ? */
+const auxMains = (m: Etat, i: number, x: number) => i % 11 === 0 && sens(campDe(i)) * x < -L + TERRAIN.surfaceX;
+/** Le receveur d'un ballon haut l'amortit-il de la poitrine plutôt que de jouer de la tête ? */
+const deLaPoitrine = (m: Etat, i: number) => i === m.recoit && (sens(campDe(i)) * m.balle.x < 36 || Math.abs(m.balle.y) > 15) && !(campDe(i) === PSG && m.ordreT > 0);
+/** Fait vivre le geste `geste` de `i` s'il n'a pas été lancé d'avance ; sinon il continue. */
+function geste(m: Etat, i: number, g: number, duree: number, k: number): void {
+  if (m.geste[i] !== g || !m.devance[i]) faire(m, i, g, duree, k); else m.devance[i] = 0;
+}
+const futur: Balle = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, px: 0, py: 0, pz: 0, effet: 0, porteur: -1 };
+/** Le ballon libre va-t-il rencontrer quelqu'un dans les prochains pas ? Son geste part dès maintenant, pour que le corps dessiné soit au
+ *  ballon à l'instant où la règle le joue. Rien d'autre ne change : ni tirage, ni trajectoire. */
+function devancer(m: Etat): void {
+  const b = m.balle, e = futur;
+  e.x = b.x; e.y = b.y; e.z = b.z; e.vx = b.vx; e.vy = b.vy; e.vz = b.vz; e.effet = b.effet;
+  for (let k = 1; k <= DEVANCE.tete; k++) {
+    const x0 = e.x, y0 = e.y, ux = (avancer(e, PAS), e.x - x0), uy = e.y - y0, l2 = ux * ux + uy * uy + 1e-9;
+    let qui = -1, tot = 9;
+    for (let i = 0; i < N_J; i++) {
+      const g = m.geste[i]; if (g === GESTE.auSol || g === GESTE.tacle || m.interdit[i] > k * PAS || m.rate[i]) continue;
+      const ax = m.x[i] + m.vx[i] * k * PAS - x0, ay = m.y[i] + m.vy[i] * k * PAS - y0; if (Math.abs(ax) > 3 || Math.abs(ay) > 3) continue;
+      const n = borne((ax * ux + ay * uy) / l2, 0, 1), d = hypot(n * ux - ax, n * uy - ay), mains = auxMains(m, i, e.x);
+      const port = mains ? REGLES.debout : e.z > 1.3 ? REGLES.tete : i === m.recoit ? REGLES.receveur : REGLES.pied;
+      if (d > port || e.z > 2.6 || (!mains && e.z > 2.4)) continue;
+      if (n + d * 0.1 < tot) { tot = n + d * 0.1; qui = i; }
+    }
+    if (qui < 0) continue;
+    const i = qui; if (m.geste[i] && !(m.geste[i] === GESTE.controle && e.z > 1.3)) return;
+    if (auxMains(m, i, e.x)) lancerGeste(m, i, GESTE.capte, 0.5, borne(e.z - 1.1, -1, 1), DEVANCE.capte - k);
+    // le receveur qui l'amortira de la poitrine saute de même : c'est le même élan
+    else if (e.z > 1.3) { lancerGeste(m, i, GESTE.tete, 0.6, borne((e.z - 1.7) / 0.6, -1, 1), DEVANCE.tete - k); }
+    else if (k <= DEVANCE.controle && hypot(e.vx, e.vy) > 5) lancerGeste(m, i, GESTE.controle, 0.35, 0, DEVANCE.controle - k);
+    return;
+  }
+}
+/** Lance d'avance le geste, déjà vieux de `pas` pas si le ballon arrive plus tôt que son contact. */
+function lancerGeste(m: Etat, i: number, g: number, duree: number, k: number, pas: number): void {
+  if (pas < 0) return;
+  faire(m, i, g, duree, k); m.gesteT[i] = pas * PAS; m.devance[i] = 1;
+}
+
 /** Le joueur a le ballon : au pied, ou en main pour un gardien dans sa surface. */
 function prendre(m: Etat, i: number): void {
   const b = m.balle, c = campDe(i), vite = hypot(b.vx, b.vy);
@@ -80,8 +123,8 @@ function prendre(m: Etat, i: number): void {
   b.porteur = i; m.dernier = i; m.recoit = m.vise = m.tireur = m.passeur = -1; m.possede = c; m.pense = c === ARSENAL ? 0.28 - 0.16 * m.niveau : 0; m.conduite = m.h[i];
   m.garde = c === PSG ? 0.6 : 0.35; m.pret = 0; m.coup = 0; b.effet = 0;
   m.mains = i % 11 === 0 && sens(c) * b.x < -L + TERRAIN.surfaceX && Math.abs(b.y) < TERRAIN.surfaceDemi ? 1 : 0;
-  if (m.mains) { if (m.geste[i] !== GESTE.plongeon) faire(m, i, GESTE.capte, 0.5, borne(b.z - 1.1, -1, 1)); }
-  else if (vite > 5 && !occupe(m, i)) faire(m, i, GESTE.controle, 0.35);
+  if (m.mains) { if (m.geste[i] !== GESTE.plongeon) geste(m, i, GESTE.capte, 0.5, borne(b.z - 1.1, -1, 1)); }
+  else if (vite > 5 && !occupe(m, i) && !(b.z > 1.3 && m.geste[i] === GESTE.tete)) geste(m, i, GESTE.controle, 0.35, 0);
   evenement(m, EV.controle, i, b.x, b.y);
   if (c === PSG) {
     if (m.actif !== i) { m.actif = i; m.depuisActif = 0; m.prise = 0; }
@@ -118,6 +161,8 @@ function arreter(m: Etat, i: number, d: number, rx: number, ry: number): number 
 /** Tête : au but devant la cage, sinon dégagée ou remise à un coéquipier. */
 function teter(m: Etat, i: number): void {
   const b = m.balle, c = campDe(i), s = sens(c), u = s * b.x, but = hypot(L - u, b.y);
+  // le saut déjà lancé continue (une passe armée plus bas réécrit le geste)
+  const deja = m.geste[i] === GESTE.tete && m.devance[i] ? m.gesteT[i] : 0;
   let lu = 0;
   if (c === PSG && m.ordreT > 0) { lu = lireTrait(m, i, b.x, b.y, m.ordreP, m.ordreN, m.ordreForce); m.ordreT = 0; }
   if (lu === ORDRE.tir || (!lu && but < 15 && Math.abs(b.y) < 13)) {
@@ -128,7 +173,7 @@ function teter(m: Etat, i: number): void {
     else { m.coupX = borne(b.x + s * 16, 1 - L, L - 1); m.coupY = borne(b.y * 1.3 + 4 * cloche(m), 1 - H, H - 1); m.coupV = 11; m.coupA = 0.1; m.coupVers = -1; }
     m.coup = COUP.haute; m.coupZ = 0.3;
   }
-  m.coupJ = i; m.coupEffet = 0; faire(m, i, GESTE.tete, 0.6, borne((b.z - 1.7) / 0.6, -1, 1)); frapper(m);
+  m.coupJ = i; m.coupEffet = 0; faire(m, i, GESTE.tete, 0.6, borne((b.z - 1.7) / 0.6, -1, 1)); m.gesteT[i] = deja; frapper(m);
 }
 /** Le ballon libre rencontre-t-il quelqu'un pendant ce pas ? Le premier rencontré est servi. */
 function rencontres(m: Etat): void {
@@ -139,18 +184,18 @@ function rencontres(m: Etat): void {
     if (m.interdit[i] > 0 || m.geste[i] === GESTE.auSol || m.geste[i] === GESTE.tacle) continue;
     const ax = m.x[i] - b.px, ay = m.y[i] - b.py; if (Math.abs(ax) > 3 || Math.abs(ay) > 3) continue;
     const k = borne((ax * ux + ay * uy) / l2, 0, 1), ex = k * ux - ax, ey = k * uy - ay, d = hypot(ex, ey);
-    const mainsOk = i % 11 === 0 && sens(campDe(i)) * b.x < -L + TERRAIN.surfaceX;
+    const mainsOk = auxMains(m, i, b.x);
     const port = mainsOk ? 1.8 : b.z > 1.3 ? REGLES.tete : i === m.recoit ? REGLES.receveur : REGLES.pied;
     if (d > port || b.z > 2.6 || (!mainsOk && b.z > 2.4) || (m.rate[i] && d > 0.34)) continue;
     if (k + d * 0.1 < tot) { tot = k + d * 0.1; qui = i; dq = d; rx = ex; ry = ey; }
   }
   if (qui < 0) return;
   const i = qui, c = campDe(i);
-  if (i % 11 === 0 && sens(c) * b.x < -L + TERRAIN.surfaceX) { if (arreter(m, i, dq, rx, ry)) return; if (dq < 0.3 && v > 8 && b.z < 1.9 && tirage(m) < 0.8) devier(m, i); return; }
+  if (auxMains(m, i, b.x)) { if (arreter(m, i, dq, rx, ry)) return; if (dq < 0.3 && v > 8 && b.z < 1.9 && tirage(m) < 0.8) devier(m, i); return; }
   const ennemi = m.tireur >= 0 ? campDe(m.tireur) !== c : m.passeur >= 0 && campDe(m.passeur) !== c, w = hypot(b.vx - m.vx[i], b.vy - m.vy[i]);
   if (m.rate[i]) { if (b.z < 1.85 && v > 4) devier(m, i); return; }
   m.rate[i] = 1;
-  if (b.z > 1.3 && i === m.recoit && (sens(c) * b.x < 36 || Math.abs(b.y) > 15) && !(c === PSG && m.ordreT > 0) && tirage(m) < 0.8) { prendre(m, i); return; }
+  if (b.z > 1.3 && deLaPoitrine(m, i) && tirage(m) < 0.8) { prendre(m, i); return; }
   // le receveur fait écran de son corps : on ne lui prend pas le ballon sous le pied
   const ecran = ennemi && m.recoit >= 0 && hypot(m.x[m.recoit] - b.x, m.y[m.recoit] - b.y) < 2.5 ? (c === ARSENAL ? 0.1 + 0.5 * m.niveau : 0.8) : 1;
   if (b.z > 1.3) { if (tirage(m) < (ennemi ? 0.6 * ecran : 0.85)) teter(m, i); return; }
@@ -160,6 +205,8 @@ function rencontres(m: Etat): void {
 }
 
 // --- ballon porté ---
+/** Volée du gardien : part du geste où il lâche le ballon, hauteur où le pied le prend (m). */
+export const VOLEE = { lache: 0.1, pied: 0.66 } as const;
 function porter(m: Etat): void {
   const b = m.balle, i = b.porteur, h = m.h[i];
   if (m.phase !== PHASE.jeu && !m.mains) { b.vx = b.vy = b.vz = 0; return; }
@@ -170,7 +217,10 @@ function porter(m: Etat): void {
   if (!m.mains) { x = borne(x, 0.3 - L, L - 0.3); y = borne(y, 0.3 - H, H - 0.3); }
   else if (m.phase === PHASE.touche) y = borne(y, -H - 0.05, H + 0.05);
   const ex = x - b.x, ey = y - b.y, e = hypot(ex, ey), k = Math.min(0.35, (0.12 + v * PAS * 1.2) / Math.max(e, 1e-6));
-  b.x += m.vx[i] * PAS * 0.65 + ex * k; b.y += m.vy[i] * PAS * 0.65 + ey * k; b.z += borne((z - b.z) * 0.25, -0.12, 0.12);
+  b.x += m.vx[i] * PAS * 0.65 + ex * k; b.y += m.vy[i] * PAS * 0.65 + ey * k;
+  // dégagement à la volée : lâché des mains, il tombe de plus en plus vite jusqu'à la hauteur du pied
+  const chute = m.mains && m.geste[i] === GESTE.degage ? borne((m.gesteT[i] / m.gesteD[i] - VOLEE.lache) / (CONTACT - VOLEE.lache), 0, 1) : 0;
+  if (chute > 0) b.z = z + (VOLEE.pied - z) * chute * chute; else b.z += borne((z - b.z) * 0.25, -0.12, 0.12);
   b.vx = (b.x - b.px) / PAS; b.vy = (b.y - b.py) / PAS; b.vz = (b.z - b.pz) / PAS; b.effet = 0;
   if (!m.mains && hypot(b.x - m.x[i], b.y - m.y[i]) > 1.7) { lacher(m); return; }
   const s = sens(campDe(i));
@@ -302,7 +352,7 @@ export function arbitrer(m: Etat): void {
   else if (m.phase === PHASE.jeu || m.phase === PHASE.sortie || m.phase === PHASE.but || m.phase === PHASE.miTemps || m.phase === PHASE.fin) {
     if (--m.prevuDans <= 0) prevoir(m);
     volLibre(m);
-    if (m.phase === PHASE.jeu) { rencontres(m); if (m.recoit >= 0 && hypot(b.vx, b.vy) < 2) m.recoit = m.vise = -1; if (b.porteur < 0) sorties(m); }
+    if (m.phase === PHASE.jeu) { rencontres(m); if (m.recoit >= 0 && hypot(b.vx, b.vy) < 2) m.recoit = m.vise = -1; if (b.porteur < 0) sorties(m); if (b.porteur < 0 && m.phase === PHASE.jeu) devancer(m); }
   }
   if (m.phase === avant) m.phaseT += PAS;
   switch (m.phase) {

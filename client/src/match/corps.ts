@@ -6,6 +6,7 @@ import { GENRE_FOULE } from '../personnages/rendu';
 import type { Habit } from '../personnages/caracteres/allure';
 import type { Pose } from '../personnages/couche';
 import { codeFoot } from '../personnages/motifs';
+import { ballonVu } from '../personnages/football';
 import { ALLURES, tenueDe, type Allure } from './allures';
 import { coudre, type Cousu } from './cousu';
 import type { CorpsMatch, MonterCorps } from './types';
@@ -25,7 +26,7 @@ export const habitDe = (i: number, a: Allure): Habit => {
 };
 
 /** Champs de football de `Pose` (personnages/football.ts), ici toujours remplis ; `footV` à 1 : le buste penche dans les virages. */
-type PoseMatch = Pose & Required<Pick<Pose, 'foot' | 'footT' | 'footD' | 'footK' | 'footV'>>;
+type PoseMatch = Pose & Required<Pick<Pose, 'foot' | 'footT' | 'footD' | 'footK' | 'footV' | 'footB'>>;
 const TOUR = Math.PI * 2, REBUT = new THREE.Vector3();
 
 export const monterCorps: MonterCorps = (place0): CorpsMatch | null => {
@@ -35,7 +36,7 @@ export const monterCorps: MonterCorps = (place0): CorpsMatch | null => {
   for (let i = 0; i < N_CORPS; i++) {
     const s = place0 + i, a = ALLURES[i], m = MODELES[a.corps];
     people.ailleurs(s, false); people.hide(s); people.look(s, m.profil, tenueDe(i).haut, GENRE_FOULE, { rang: m.rang, t: nombres(i, a), o: 0 }); people.habiller(s, habitDe(i, a)); people.entree(s, i * 0.381966 % 1);
-    poses.push({ x: 0, y: 0, h: 0, phase: 0, speed: 0, loin: true, floor: 0, foot: 0, footT: 0, footD: 0, footK: 0, footV: 1 });
+    poses.push({ x: 0, y: 0, h: 0, phase: 0, speed: 0, loin: true, floor: 0, foot: 0, footT: 0, footD: 0, footK: 0, footV: 1, footB: new Float32Array(6) });
   }
   let dos: Cousu | null = null;
   return {
@@ -43,7 +44,7 @@ export const monterCorps: MonterCorps = (place0): CorpsMatch | null => {
       for (let i = 0; i < N_CORPS; i++) {
         const p = poses[i]; let d = (m.h[i] - m.ph[i]) % TOUR; if (d > Math.PI) d -= TOUR; else if (d < -Math.PI) d += TOUR;
         p.x = SITE.x + m.px[i] + (m.x[i] - m.px[i]) * alpha; p.y = SITE.y + m.py[i] + (m.y[i] - m.py[i]) * alpha; p.h = m.ph[i] + d * alpha;
-        p.speed = m.v[i]; p.foot = m.geste[i]; p.footT = m.gesteT[i]; p.footD = m.gesteD[i]; p.footK = m.gesteK[i];
+        p.speed = m.v[i]; p.foot = m.geste[i]; p.footT = m.gesteT[i]; p.footD = m.gesteD[i]; p.footK = m.gesteK[i]; if (i < N_J) ballonVu(p.footB, m, i, alpha);
         people.pose(place0 + i, p, tS);
       }
       // les corps prennent leur tenue au `commit` qui suit la première pose : les dos se cousent à l'image d'après

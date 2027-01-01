@@ -13285,3 +13285,21 @@ Réglages principaux et leur effet :
 - **Carte** : sur 568 × 320 et 667 × 375, le nom dépassait de 32,02 et 25,04 px ; il cherche d'abord une place dans le cadre de l'écran (`carte-plan.ts`).
 - **Difficulté**, joueur simulé qui trace au doigt, 16 graines, niveau d'office : 8 victoires, 5 nuls, 3 défaites ; 2,1 buts contre 1,4 ; environ 5 tirs et 62 passes ; 265 à 304 s par match ; 0 à 3 traits non compris.
 - **Mesuré dans la sonde** (844 × 390, rendu logiciel) : 14 à 30 appels, 33 898 à 88 966 triangles, 134 à 137 programmes au match contre 133 à 153 à Paris juste avant l'entrée. Aucun temps d'image mesuré, aucun essai sur iPhone.
+
+## T1396 : le match, le ballon part quand le corps le touche (1er janv. 2027)
+
+Détail dans `docs/domaines/jeu/match.md`, « Le contact ». Mesuré sur 3 matchs (graines 1 à 3), instant du geste au contact en s, puis vide membre-ballon en cm (milieu / 9e sur 10).
+
+| Geste | Avant | Après |
+|---|---|---|
+| passe | 0,167 ; 0 / 9 | 0,167 ; 0 / 0 |
+| frappe | 0,200 ; 0 / 0 | 0,200 ; 0 / 0 |
+| dégagement | 0,217 ; 0 / 0 | 0,217 ; 0 / 0 |
+| volée du gardien (ballon à 1,13 puis 0,76 m) | 0,217 ; 34 / 34 | 0,217 ; 2 / 15 |
+| contrôle | 0,000 ; 52 / 82 | 0,117 ; 5 / 15 |
+| tête | 0,000 ; 62 / 79 | 0,133 ; 0 / 32 |
+| prise | 0,000 ; 30 / 59 | 0,133 ; 7 / 31 |
+| plongeon | 0,217 ; 85 / 150 | 0,23 ; 16 / 25 |
+| touche | 0,350 ; 12 / 12 | 0,350 ; 12 / 12 |
+
+Équilibre et limites : fiche. Toujours jouer en volée au gardien (trajectoire comprise) donnait 35,1 % de défaites sur 1 000 matchs : seul le geste change. Aucun essai de rendu, rien vu dans la page, aucun temps d'image mesuré, aucun iPhone.

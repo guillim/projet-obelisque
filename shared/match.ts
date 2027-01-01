@@ -35,7 +35,8 @@ export function jouerTrait(match: Match, t: Trait): number {
   const p = b.porteur, defense = p >= 0 ? campDe(p) === ARSENAL : m.recoit >= 0 ? campDe(m.recoit) === ARSENAL : m.possede === ARSENAL;
   if (defense) {
     const ex = t.p[2 * n - 2], ey = t.p[2 * n - 1], d = hypot(ex, ey);
-    if (n < 2 || !(d > 0.5) || m.geste[i] || m.mains) return ORDRE.rien;
+    // un geste lancé d'avance vers un ballon pas encore touché n'empêche pas de tacler
+    if (n < 2 || !(d > 0.5) || (m.geste[i] && !m.devance[i]) || m.mains) return ORDRE.rien;
     tacler(m, i, ex / d, ey / d); return ORDRE.tacle;
   }
   const ordre = lireTrait(m, i, p === i ? b.x : m.x[i], p === i ? b.y : m.y[i], t.p, n, t.force);

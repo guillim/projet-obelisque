@@ -82,7 +82,8 @@ export function armerPasse(m: Etat, i: number, vers: number, x: number, y: numbe
   m.coup = touche ? COUP.touche : haute ? COUP.haute : COUP.passe; m.coupJ = i; m.coupX = px; m.coupY = py; m.coupV = v; m.coupEffet = effet; m.coupVers = vers; m.coupA = a;
   m.coupZ = haute ? (m.phase === PHASE.corner ? 1.95 : 0.9) : 0;
   if (touche) { const d = hypot(px - b.x, py - b.y), k = Math.min(1, 24 / Math.max(1, d)); m.coupX = b.x + (px - b.x) * k; m.coupY = b.y + (py - b.y) * k; m.coupZ = 0.7; m.coupV = 9 + 0.35 * d * k; }
-  faire(m, i, touche ? GESTE.touche : longue ? GESTE.degage : GESTE.passe, touche ? 0.7 : longue ? 0.6 : 0.45);
+  // gardien ballon en main : toujours à la volée (geste seul : la trajectoire et la durée restent celles de la passe ou du dégagement)
+  faire(m, i, touche ? GESTE.touche : longue || m.mains ? GESTE.degage : GESTE.passe, touche ? 0.7 : longue ? 0.6 : 0.45);
 }
 /** Arme un tir de `i` vers (y, z) sur la ligne de but adverse. */
 export function armerTir(m: Etat, i: number, y: number, z: number, v: number, effet: number, a: number): void {

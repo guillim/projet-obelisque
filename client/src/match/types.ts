@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 import type { Match } from '@shared/match-types';
 
 export interface Parc {                                  // S/decor/parc.ts (B)
-  readonly groupe: THREE.Group;                          // déjà décalé de SITE ; tous les maillages userData.devant = false
+  readonly groupe: THREE.Group;                          // déjà décalé de SITE ; aucun de ses maillages n’est au premier plan (userData.devant faux)
   ambiance(k: number): void;                             // public : 0 calme .. 1 debout
   filet(cote: 0 | 1, x: number, y: number, z: number): void;   // choc dans le but gauche (0) ou droit (1)
   image(t: number, dt: number): void;                    // aucune allocation
