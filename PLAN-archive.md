@@ -12,7 +12,8 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
-- 1er janv. : T1292 (PR 500), Arc et carte, corrections de la relecture de la PR 492 : une seule reprise au bord par montée, clé du Grand Prix et patinage de vitesse dans les activités déduites. Rangée par T1315, pour la place. Non vu : un vrai téléphone.
+- 1er janv. : T1323 (PR 515, premiers commits nommés T1315), le jeu du pigeon, rue de Maubeuge, première version : cabine contre un platane, branche, LÂCHER, parties de 60 s (`docs/domaines/jeu/pigeon.md`). Reste : avis du propriétaire, relecture après la fusion. Non vu : un vrai téléphone, sons à l'oreille, difficulté par une personne.
+- 1er janv. : T1292 (PR 500), Arc et carte, corrections de la relecture de la PR 492 : une seule reprise au bord par montée, clé du Grand Prix et patinage de vitesse dans les activités déduites. Rangée par T1323, pour la place. Non vu : un vrai téléphone.
 - 1er janv. : T1311 (PR 502, fusion `74d6987fc`), saleté des façades de `tronchet` (v38), `vignon` (v21) et `mathurins` (v12), pied compris (`style.pied_nu`). Non vu : un vrai téléphone.
 - 1er janv. : T1322 et T1315 (PR 511 ; T1322 : commits nommés T1314 puis T1316), les roues avant tournent quand on braque : F1, rivaux du Grand Prix, voitures, moto de course (`client/src/braquage.ts`), puis vélo, trottinette, rosalie, moto-cross, quad, scooter et moto de la place avec leur guidon (`client/src/guidon.ts`). À vérifier : iPhone, angle de la F1 et posture du conducteur (avis du propriétaire), partie en ligne à deux téléphones.
 - 1er janv. : T1232 (PR 506), passants de loin ressemblant à leur tête sculptée : corps de foule, public et silhouettes. À vérifier : iPhone, relais en mouvement, coût en hiver.
