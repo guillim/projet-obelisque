@@ -8,9 +8,10 @@ import { propDiscs, type Disc } from '@shared/duo';
 import { LOOP_CLAP, type Pose } from '../people';
 import { coupDeSifflet, slap, thud, whoosh } from '../audio';
 import { readStick } from '../input';
-import { allCarStates, crepes, meBody, minds, pedVus, peds, people, shown, SLOT_PED, world } from './monde';
+import { allCarStates, avoid, crepes, meBody, minds, pedVus, peds, people, shown, SLOT_PED, world } from './monde';
 import { abri, footYaw, setVerrou } from './etat';
 import { mode } from './voiture';
+import { HEURTS_POLICE } from './calins';
 import { placer } from './biathlon';
 import { pedAct } from './coups';
 import { duoArret, duoRelache } from './plaquage';
@@ -27,6 +28,7 @@ const HOTE: Hote = {
   preter: (i, oui) => { pretes[i] = oui ? 1 : 0; minds[i].calm = oui || epingle(i); pedAct[i] = -1; people.habiller(SLOT_PED + i, oui ? HABIT : null); },
   aPied: () => mode === 'foot', abri: () => abri,
   cars: () => allCarStates, discs: () => propDiscs(world.props, disques),
+  eviter: () => avoid, heurts: HEURTS_POLICE,
   plaquer: (i, a) => duoArret(i, a), relacher: () => duoRelache(), verrouiller: oui => setVerrou(oui), replacer: (x, y, h) => placer(x, y, h),
   effet: (type, loin, amende) => {
     const v = Math.max(0, 1 - loin / 45);

@@ -14,6 +14,8 @@ import { AILLEURS, poser, POSTES, RANGS } from './comportements/caracteres/poste
 import { barreLaNuit, flane, quitteChaussee, suitMeneur } from './comportements/groupe';
 import { capRetour, oublie, pietine, surveille, conduitGrimpe, enHauteur, tenteGrimpe, type Grimpeurs } from './comportements/grimpe';
 import { occupe } from './escalade';
+import { bousculeNeuf, pasBouscule, razBouscule, type Bouscule } from './bousculade';
+import { COURSE_PNJ, freinerCoureur, heurtsCoureur, surSesJambes, type Heurts } from './comportements/bousculade-pnj';
 import { auRepos, degage, depart } from './gisant';
 import { aloft, driftFlight, endFlight, flightFloor, FLY_NONE, holding, lowBody, lowCars, makeFlight, stepAlt, type Flight } from './balloon';
 
@@ -27,7 +29,7 @@ import { aloft, driftFlight, endFlight, flightFloor, FLY_NONE, holding, lowBody,
 // sur : hauteur du dessus (scène, toit, bloc) où il tient, hors geste d'escalade (tenue par escalade.ts) ; 0 : au sol, en plein geste ou au ballon.
 // duo : 1 auteur, 2 personne tenue d'un plaquage au sol à deux (duo.ts), conduit par le jeu, 0 sinon ;
 // tk : 1 pendant un plaquage (jusqu'au relevé) ; safe : secondes d'immunité restantes après un plaquage (voir takedown.ts).
-export interface Ped { st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number; stag: number; pc: PunchCount; tk: number; duo: number; safe: number; lull: number; lead: number; slot: number; grp: number; pcd: number; tcd: number; kcd: number; lock: number; lg: Lunge; fly: Flight; roue: boolean; av: number; sur: number; /** T482 : un enfant (comportements/enfants.ts) */ enf?: boolean; /** T856c : place de personnage que personne ne tient (`absenter`) */ absent?: boolean; /** B770 : en trottinette ou sur un engin ; `lock` n'y refuse que mes gestes, pas ceux qu'on me porte */ enSelle?: boolean }
+export interface Ped { st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number; stag: number; pc: PunchCount; tk: number; duo: number; safe: number; lull: number; lead: number; slot: number; grp: number; pcd: number; tcd: number; kcd: number; lock: number; lg: Lunge; fly: Flight; roue: boolean; av: number; sur: number; /** T1318 : ce que coûtent les heurts à qui court (bousculade.ts) */ bo: Bouscule; /** T1318 : son élan (m/s) tant qu'il court, 0 sinon */ cvx: number; cvy: number; /** T482 : un enfant (comportements/enfants.ts) */ enf?: boolean; /** T856c : place de personnage que personne ne tient (`absenter`) */ absent?: boolean; /** B770 : en trottinette ou sur un engin ; `lock` n'y refuse que mes gestes, pas ceux qu'on me porte */ enSelle?: boolean }
 // Pas vers la cible : de (x0, y0) à (x1, y1) en dur s (t : écoulé) ; v : vitesse affichée
 export interface Lunge { x0: number; y0: number; x1: number; y1: number; t: number; dur: number; v: number }
 const actorInit = () => ({ duo: 0, pcd: 0, tcd: 0, kcd: 0, lock: 0, lg: { x0: 0, y0: 0, x1: 0, y1: 0, t: 0, dur: 0, v: 0 }, fly: makeFlight(), roue: false, av: 0, sur: 0 });
@@ -47,7 +49,8 @@ export function knockPed(p: Ped, vx: number, vy: number): void {
 // Le terre-plein et la demi-place piétonne sont les plus fréquentés.
 const ZONES = PED_ZONES;
 const WEIGHTS = [0, 13, 1, 14, 2, 9, 3, 15, 0, 4, 10, 16, 5, 6, 17, 11, 0, 7, 8, 18, 12, 1, 3, 14];
-const CFG: WalkerConfig = { speed: 1, accel: 7 }, NO_CARS: CarState[] = [];
+const FIN = { x: 0, y: 0 };
+const ACCEL = 7, CFG: WalkerConfig = { speed: 1, accel: ACCEL }, NO_CARS: CarState[] = [];
 function rnd(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
 export function makePeds(n: number, seed = 77): Ped[] {
@@ -57,7 +60,7 @@ export function makePeds(n: number, seed = 77): Ped[] {
     // rangs 30 et 26 (T932) : sur la moitié est (son seul habitant, le 15, joue un personnage de zone) et au bord d'un passage piéton
     // (les 9 et 10 qui y vivaient en jouent deux autres)
     const zone = i === 24 ? 12 : i === 30 ? 11 : i === 26 ? 4 : WEIGHTS[i % WEIGHTS.length], z = ZONES[zone];
-    const p: Ped = { st: makeWalker(z[0] + r() * (z[1] - z[0]), z[2] + r() * (z[3] - z[2]), r() * 6), tx: 0, ty: 0, zone, speed: 1.1 + r() * 0.6, wait: r() * 3, phase: r() * 6, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0, lead: -1, slot: 0, grp: -1, ...actorInit() };
+    const p: Ped = { st: makeWalker(z[0] + r() * (z[1] - z[0]), z[2] + r() * (z[3] - z[2]), r() * 6), tx: 0, ty: 0, zone, speed: 1.1 + r() * 0.6, wait: r() * 3, phase: r() * 6, amp: 0, bo: bousculeNeuf(), cvx: 0, cvy: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0, lead: -1, slot: 0, grp: -1, ...actorInit() };
     p.tx = z[0] + r() * (z[1] - z[0]); p.ty = z[2] + r() * (z[3] - z[2]); out.push(p);
     // Petits groupes : sur neuf promeneurs, un trio (0, 1, 2) et un couple (4, 5) ; les suiveurs marchent aux côtés du meneur
     const k = i % 9, lead = k === 1 || k === 5 ? i - 1 : k === 2 ? i - 2 : -1;
@@ -108,7 +111,7 @@ export function stepFlightBody(p: Ped, dt: number): boolean {
   stepAlt(p.fly, dt, flightFloor(p.st.x, p.st.y, p.fly.alt));
   return holding(p.fly);
 }
-export function makeBody(st: WalkerState): Ped { return { st, tx: 0, ty: 0, zone: 0, speed: 0, wait: 0, phase: 0, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0, lead: -1, slot: 0, grp: -1, ...actorInit() }; }
+export function makeBody(st: WalkerState): Ped { return { st, tx: 0, ty: 0, zone: 0, speed: 0, wait: 0, phase: 0, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0, lead: -1, slot: 0, grp: -1, bo: bousculeNeuf(), cvx: 0, cvy: 0, ...actorInit() }; }
 
 /** Personne ne tient ce rang en ce moment (T856c) : un corps neuf, rangé loin de tout, ni simulé ni dessiné, jusqu'à ce que `poser` (postes.ts) le reprenne. */
 export function absenter(p: Ped): void {
@@ -163,8 +166,8 @@ const SEP = 0.75, SOLID = 0.5;           // m : un ami s'écarte des corps plus 
 /** Une personne (ou une voiture) dont les promeneurs s'écartent ; gisant : couchée ou en l'air, un corps en vol bas l'ignore ;
  *  vx, vy : sa vitesse (m/s), pour que celui sur qui elle court cède assez vite (T245) ; absente : à l'arrêt. */
 export interface Autre { x: number; y: number; fast: boolean; gisant?: boolean; vx?: number; vy?: number }
-export function stepPeds(peds: Ped[], avoid: readonly Autre[], dt: number, go?: readonly (PedGo | null)[], props?: Prop[], shown = peds.length, cars: readonly CarState[] = NO_CARS, esc?: Grimpeurs): void {
-  stepPedsInner(peds, avoid, dt, go, shown, cars, esc, props);
+export function stepPeds(peds: Ped[], avoid: readonly Autre[], dt: number, go?: readonly (PedGo | null)[], props?: Prop[], shown = peds.length, cars: readonly CarState[] = NO_CARS, esc?: Grimpeurs, heurts?: Heurts): void {
+  stepPedsInner(peds, avoid, dt, go, shown, cars, esc, props, heurts);
   if (props) for (let i = 0; i < peds.length; i++) if ((!esc || !enHauteur(esc, i, peds[i])) && !auRepos(peds[i])) pushFromProps(props, peds[i].st, BODY_R, peds[i].lg);
   for (let i = 0; i < peds.length; i++) if (!esc || !enHauteur(esc, i, peds[i])) degage(peds[i], props, dt);   // allongé, il ne finit dans rien (B410)
 }
@@ -200,12 +203,15 @@ function contourneBlocs(peds: readonly Ped[], go: readonly (PedGo | null)[], i: 
   }
 }
 export const BODY_R = 0.36;              // m : rayon d'un corps contre le mobilier (le joueur : 0,42)
-function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: readonly (PedGo | null)[] | undefined, shown: number, cars: readonly CarState[], esc?: Grimpeurs, props?: Prop[]): void {
+function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: readonly (PedGo | null)[] | undefined, shown: number, cars: readonly CarState[], esc?: Grimpeurs, props?: Prop[], heurts?: Heurts): void {
   for (let i = 0; i < peds.length; i++) {
     const p = peds[i], s = p.st, z = ZONES[p.zone]; if (p.absent) continue;
     if (p.safe > 0) p.safe = Math.max(0, p.safe - dt);
     if (p.lull > 0) p.lull = Math.max(0, p.lull - dt);
     tickActor(p, dt);
+    // T1318 : pris par autre chose (chute, vol, geste, obstacle), plus rien ne le freine
+    const coureur = !!heurts && heurts.coureur(i);
+    if (coureur) { p.cvx = p.cvy = 0; if (!surSesJambes(p)) razBouscule(p.bo, dt); }
     if (esc && conduitGrimpe(esc, i, p, go?.[i] ?? null, dt)) continue;               // T56b : geste en cours, ou debout sur un obstacle
     if (esc && occupe(p)) esc.g[i].pousse = 0;                                     // T147 : le compte de la poussée ne survit pas à ce qui prend le corps (comme pour le joueur)
     if (p.duo) { p.amp = 0; continue; }                                            // plaquage au sol à deux (duo.ts) : les deux corps sont conduits par le jeu
@@ -274,7 +280,11 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
     // Reste dans sa zone (ne descend pas sur la chaussée) ; un ami qui suit : dans la zone où il était. Il freine avant le bord (T202)
     const k = g?.keep ? zoneAt(s.x, s.y) : -1, q = !outside && !g ? z : k >= 0 ? ZONES[k] : null;
     if (q && speed > 0) { dx = versBord(dx, speed, s.x, q[0], q[1], dt); dy = versBord(dy, speed, s.y, q[2], q[3], dt); }
-    CFG.speed = speed; CFG.glisse = g?.glisse; if (g?.vrille) s.h += g.vrille * dt;
+    CFG.speed = speed; CFG.accel = ACCEL; CFG.glisse = g?.glisse; if (g?.vrille) s.h += g.vrille * dt;
+    // T1318 : qui court paie ses heurts ; on finit aussi le geste et la reprise d'un coureur qui vient de s'arrêter
+    const court = coureur && speed >= COURSE_PNJ && !g?.glisse && surSesJambes(p);
+    if (court) { const v = freinerCoureur(CFG, p.bo, s.vx, s.vy, dx, dy, speed, ACCEL, dt); dx = v.x; dy = v.y; }
+    else if (coureur) pasBouscule(p.bo, 0, 0, FIN, dt);
     const ox = s.x, oy = s.y, h0 = s.h;
     stepWalker(s, dx, dy, CFG, cars, dt);                                          // une voiture, arrêtée ou non, ne se traverse pas (T51)
     if (g?.face && g.fh !== undefined) { const d = det.atan2(det.sin(g.fh - h0), det.cos(g.fh - h0)), m = (g.pivot ?? 5) * dt; s.h = h0 + Math.max(-m, Math.min(m, d)); }
@@ -297,5 +307,6 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
       if (!g && p.lead >= 0 && det.hypot(s.vx, s.vy) <= 0.4) { const L = peds[p.lead].st; if (L.x < q[0] || L.x > q[1] || L.y < q[2] || L.y > q[3]) turnTo(s, det.atan2(L.y - s.y, L.x - s.x), dt); }
     }
     const v = det.hypot(s.vx, s.vy); p.phase += v * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (v - 2.2) / 3))); p.amp = v;   // amp = vitesse (m/s), lue par l'animation
+    if (court) { p.cvx = s.vx; p.cvy = s.vy; heurtsCoureur(peds, i, avoid, heurts!); }
   }
 }

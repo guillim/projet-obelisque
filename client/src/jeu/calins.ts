@@ -1,4 +1,10 @@
 // Autres joueurs, câlins face à face, amis (T22), ballons cœur (T25).
+import { entreEux, type Heurts } from '@shared/comportements/bousculade-pnj';
+import { CYCLISTE } from '@shared/comportements/caracteres/postes';
+import { SANS_VELO } from '@shared/comportements/caracteres/velo';
+import { caracteres } from './caracteres';
+import { enRixe } from './rixe';
+import { pretes } from './police-chasse';
 import { solDe } from './relief';
 import { hypot } from '@shared/maths';
 import type { Range } from './rang-joueurs';
@@ -170,7 +176,7 @@ export const DOUX = 0.05;
 const SERRE = 0.5;
 /** T1316 : on se touche sans se bousculer : mon ami à mes côtés, mon partenaire de câlin, la file où j'attends aussi ; et qui se bat contre
  *  moi : en courant je leur échappe (T400), les heurter en partant ne me retient pas. */
-const entreNous = (i: number): boolean => (minds[i].fr > 0 && minds[i].fl === K_ME) || minds[i].bg?.cible === K_ME || hugWith.has(PEDK(i)) || (crepes.line.includes(crepes.n) && crepes.line.includes(i));
+export const entreNous = (i: number): boolean => (minds[i].fr > 0 && minds[i].fl === K_ME) || minds[i].bg?.cible === K_ME || hugWith.has(PEDK(i)) || (crepes.line.includes(crepes.n) && crepes.line.includes(i));
 export function sepFromPeople(): void {
   const mx = walker.x, my = walker.y;
   // T1222 : pendant l'étreinte je tiens ma place (stepHugs). Un tiers trop proche me repoussait, l'étreinte me ramenait, à chaque pas :
@@ -245,3 +251,19 @@ net.onBalloon = (i, w, x, y) => {
 // Prise refusée (quelqu'un d'autre l'a eue d'abord) : je lâche aussitôt, à peine décollé, et retombe sur mes pieds
 net.onBalloonNo = (_i, pi) => { if (pi < 0 && holding(meBody.fly)) meBody.z = Math.max(meBody.z, endFlight(meBody.fly)); };
 net.onBalloons = l => l.forEach((v, i) => { if (i < balloons.left.length) balloons.left[i] = v; });
+
+/** T1318 : ce que le jeu sait des gens qui courent (shared/comportements/bousculade-pnj.ts) : qui a ses jambes, qui se touche sans se bousculer. */
+const assisPnj = (i: number) => { for (const c of caracteres.c) if (c.rang === i) return c.assis > 0; return false; };
+const enFile = (i: number) => crepes.line.includes(i);
+export const HEURTS: Heurts = {
+  coureur(i) { const c = caracteres.c[CYCLISTE]; return shown(i) && !pretes[i] && !(c.rang === i && c.velo !== SANS_VELO); },
+  entre(i, k) {
+    if (k >= 0) return !shown(k) || entreEux(i, k, minds, peds) || hugPair.get(PEDK(i)) === PEDK(k) || (enRixe(i) && enRixe(k)) || (enFile(i) && enFile(k)) || assisPnj(k);
+    // les personnes à éviter : moi d'abord, puis les autres joueurs dans l'ordre de `remotes` (pas.ts)
+    const r = k === -1 ? null : remotes[-2 - k];
+    if (!r) return meBody.z >= 1 || aloft(meBody.fly) || Math.abs(peds[i].fly.alt - meBody.fly.alt) >= 1 || !memeNiveau(meBody, peds[i]) || entreNous(i) || entreEux(i, K_ME, minds, peds);
+    return r.tilt > 0.3 || r.fy + r.z >= 1 || hugPair.get(PEDK(i)) === r.id || entreEux(i, RK(r.id), minds, peds);
+  },
+};
+/** Les policiers : ni moi, qu'ils poursuivent, ni leurs collègues. */
+export const HEURTS_POLICE: Heurts = { coureur: HEURTS.coureur, entre: (i, k) => k === -1 || (k >= 0 && pretes[k] === 1) || HEURTS.entre(i, k) };
