@@ -10,12 +10,13 @@ import { verifier } from '@shared/trace/verif';
 import { courseGp, toursGp } from './courses';
 import type { Resultat } from '../src/jeu/carte-resultat';
 
-const vu = vi.hoisted(() => ({ notes: [] as { id: string; t: number; tr: string | null; muet?: boolean }[], relances: 0, battre: 0, cartes: [] as { r: Resultat; ouverte: boolean }[], texte: new Map<string, string>() }));
+const vu = vi.hoisted(() => ({ notes: [] as { id: string; t: number; tr: string | null; muet?: boolean }[], relances: 0, battre: 0, connu: true, cartes: [] as { r: Resultat; ouverte: boolean }[], texte: new Map<string, string>() }));
 vi.mock('../src/jeu/monde', () => ({ el: (id: string) => ({ set textContent(t: string) { vu.texte.set(id, t); }, get textContent() { return vu.texte.get(id) ?? ''; }, replaceChildren() {}, append() {} }) }));
 vi.mock('../src/jeu/records', () => ({
   noter: (id: string, t: number, tr: string | null, muet?: boolean) => { vu.notes.push({ id, t, tr, muet }); return { v: vu.battre, nom: 'Léa' }; },
-  avant: () => ({ v: vu.battre, nom: 'Léa' }),
-  envois: { relancer: () => { vu.relances++; }, meilleurs: () => [] },
+  avant: () => vu.battre ? { v: vu.battre, nom: 'Léa' } : 'inconnu',
+  bat: (t: number, a: Resultat['absolu']) => typeof a === 'object' && Math.round(t * 100) < Math.round(a.v * 100),
+  envois: { relancer: () => { vu.relances++; }, meilleurs: () => [], connu: () => vu.connu },
 }));
 
 vi.mock('../src/jeu/carte-resultat', () => ({ montrerCarte: (r: Resultat) => { const c = { r, ouverte: true }; vu.cartes.push(c); return { maj() {}, fermer() { c.ouverte = false; } }; } }));
@@ -137,4 +138,26 @@ describe('meilleur tour du Grand Prix : le jeu (jeu/gp-record.ts)', () => {
     R.montrerArriveeGp([{ rang: 1, nom: 'moi', valeur: '', moi: true }], []); expect(vu.cartes[1].r.score).toBe(null); R.arretRecordGp();
     expect([vu.relances, vu.cartes[1].ouverte]).toEqual([1, false]);
   }, 30_000);
+  /** Une course entière ; `reponse` : pendant quel tour le serveur répond (0 : avant le départ, null : jamais). Rend le record montré. */
+  const course = async (garde: number, serveur: number, reponse: number | null) => {
+    const R = await import('../src/jeu/gp-record'); vu.cartes.length = 0; vu.connu = reponse === 0; vu.battre = vu.connu ? serveur : garde;
+    R.brancherRecordGp(); let parti = false, annonce = '';
+    courseGp(0, 1, (c, s, dt) => {
+      if (!parti) { R.departRecordGp(s); parti = true; }
+      R.pasRecordGp(c, s, dt); annonce ||= vu.texte.get('gpRecord') ?? '';
+      if (!vu.connu && reponse !== null && c.ph !== 'feux' && c.pilotes[0].tour === reponse - 1) { vu.connu = true; vu.battre = serveur; }
+    });
+    R.montrerArriveeGp([{ rang: 1, nom: 'moi', valeur: '5:01', moi: true }], []); R.arretRecordGp(); vu.connu = true;
+    return { absolu: vu.cartes[0].r.absolu, annonce: annonce !== '' };
+  };
+  it('T1371 : sans réponse du serveur, un tableau gardé ne fait jamais annoncer un record battu', async () => {
+    const t = toursGp(0, 1), mien = Math.min(...t.map(x => x.s)), lent = t[0].s + 5, rapide = mien - 5, lea = (v: number) => ({ v, nom: 'Léa' });
+    expect(await course(lent, lent, 0)).toEqual({ absolu: lea(lent), annonce: true });
+    expect(await course(lent, lent, null)).toEqual({ absolu: 'inconnu', annonce: false });
+    expect(await course(rapide, rapide, null)).toEqual({ absolu: lea(rapide), annonce: false });
+    // la réponse arrive pendant le premier tour : c'est elle qui compte ; plus tard, le tableau a pu recevoir mes tours
+    expect(await course(lent, rapide, 1)).toEqual({ absolu: lea(rapide), annonce: false });
+    expect(await course(0, lent, 1)).toEqual({ absolu: lea(lent), annonce: true });
+    expect(await course(lent, rapide, 2)).toEqual({ absolu: 'inconnu', annonce: false });
+  }, 60_000);
 });

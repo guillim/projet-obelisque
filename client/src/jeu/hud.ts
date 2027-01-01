@@ -6,7 +6,7 @@ import { coinBest, coinCount, coinDoneAt, coinT0, prendreFin } from './pas';
 import { fmtTime } from '@shared/lap';
 import { COINS, spawnPoint } from '@shared/proto';
 import { claim, net, revenir, sendState } from '../net';
-import { cars, el, lap, sx0, sy0, walker } from './monde';
+import { body, cars, el, lap, sx0, sy0, walker } from './monde';
 import { noteKlaxon } from './caracteres';
 import { driving, leaveCarTo, mode } from './voiture';
 import { deNom } from '@shared/names';
@@ -27,12 +27,22 @@ const lullEl = el('lull'), coinsEl = el('coins'), tagEl = el('tag');
 const netState = el('netState'), boardEl = el('board');
 /** La carte courte d'un tour ou d'une collecte : elle ne retient aucun toucher et s'en va seule.
  *  Le pseudo n'est demandé qu'ensuite : sa fiche la couvrirait. */
-const CARTE_MS = 6000;
-let carte: Carte | null = null, carteFin = 0, hudTick = 0;
+const CARTE_MS = 6000, plan = el('carte');
+/** `auVolant` : la carte est venue en voiture ; `dette` : le pseudo reste à demander. */
+let carte: Carte | null = null, carteFin = 0, auVolant = false, dette = false, hudTick = 0;
+const cachee = () => plan.classList.contains('on') || body.classList.contains('saut');
+function fermerCarte(): void { carte?.fermer(); carte = null; lapBox.style.visibility = ''; }
 function suivreCarte(now: number): void {
   const f = prendreFin();
-  if (!f) { if (carte && now > carteFin) { carte.fermer(); carte = null; envois.relancer(); } return; }
-  carte?.fermer(); carteFin = now + CARTE_MS;
+  if (!f) {
+    // le plan, la téléportation et la sortie de voiture la ferment, comme celle de l'Arc
+    if (carte && (now > carteFin || (auVolant && mode !== 'car') || cachee())) fermerCarte();
+    if (dette && !carte && !cachee()) { dette = false; envois.relancer(); }
+    return;
+  }
+  fermerCarte(); carteFin = now + CARTE_MS; auVolant = mode === 'car'; dette = true;
+  // en paysage, elle couvre la fin de la ligne du chrono, qui dit les mêmes records
+  if (f.jeu === 'tour') lapBox.style.visibility = 'hidden';
   const jeu = t(f.jeu === 'tour' ? 'cartePlace' : 'carteEtoiles');
   carte = montrerCarte({ jeu, legende: jeu, mesure: 'temps', sens: 'bas', score: f.score, perso: f.perso, absolu: f.absolu }, { compacte: true });
 }

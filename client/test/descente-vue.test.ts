@@ -39,7 +39,7 @@ vi.mock('../src/jeu/voiture', () => ({ mode: 'foot' }));
 vi.mock('../src/jeu/biathlon', () => ({ placer: (x: number, y: number, a: number) => { Object.assign(h.monde.walker, { x, y, h: a, vx: 0, vy: 0 }); } }));
 vi.mock('../src/jeu/coups', () => ({ pedAct: [] }));
 vi.mock('../src/jeu/plaquage', () => ({ duoArret() {}, duoRelache() {} }));
-vi.mock('../src/jeu/records', () => ({ faceA: (_i: string, _t: number, trace: string | null) => { h.jeu.effets.push(`face ${h.jeu.envoyes}`); return trace ? { v: 5, nom: 'Léa' } : 'inconnu'; }, noter() { h.jeu.envoyes++; } }));
+vi.mock('../src/jeu/records', () => ({ faceA: (_i: string, _t: number, trace: string | null) => { h.jeu.effets.push(`face ${h.jeu.envoyes}`); return trace ? { v: 5, nom: 'Léa' } : 'inconnu'; }, noter: (_i: string, _t: number, _tr: string | null, muet?: boolean) => { h.jeu.envoyes++; if (!muet) h.jeu.effets.push('pseudo'); }, envois: { relancer() { h.jeu.effets.push('pseudo'); } } }));
 vi.mock('../src/jeu/carte-resultat', () => ({ montrerCarte: (r: Resultat, o: Options) => { h.cartes.push({ r, o, ouverte: true }); const c = h.cartes[h.cartes.length - 1]; return { maj() {}, fermer() { c.ouverte = false; } }; } }));
 vi.mock('../src/jeu/langue', () => ({ bloc: (s: string) => s, t: (k: string) => k }));
 vi.mock('../src/jeu/icones', () => ({ icone: () => '' }));
@@ -92,7 +92,7 @@ describe('T1253 : arrestation debout au portillon', () => {
       h.boutons.get('ski-elancer').appuyer();
     }
     expect(P.chassePolice()!.regle.prise.phase).toBe('aucune');
-    expect(h.jeu.effets).toEqual(['carton', 'fondu']); expect(h.jeu.verrou).toBe(false); expect(h.jeu.surEpaule).toBe(true);
+    expect(h.jeu.effets).toEqual(['carton', 'fondu', 'pseudo']); expect(h.jeu.verrou).toBe(false); expect(h.jeu.surEpaule).toBe(true);
     expect([h.monde.walker.x, h.monde.walker.y]).toEqual([PIED_BUTTE.x, PIED_BUTTE.y]);
   });
 });
@@ -110,6 +110,8 @@ describe('T1360 : la carte commune au bout de la descente', () => {
     expect([r.score, r.perso, r.sens, r.sceau!.texte]).toEqual([note.t, null, 'bas', String(note.total)]);
     expect(h.jeu.effets).toEqual(['face 0']); expect(h.jeu.envoyes).toBe(0);
     expect(o.boutons!.map(b => b.texte)).toEqual(['rejouerSki', 'quitter']); o.boutons![0].fait();
-    expect([h.cartes[0].ouverte, h.jeu.envoyes, D.ski.etape]).toEqual([false, 1, 'pret']); D.sortir();
+    expect([h.cartes[0].ouverte, h.jeu.envoyes, D.ski.etape]).toEqual([false, 1, 'pret']);
+    // T1371 : le pseudo n'est demandé qu'en sortant, pas au portillon de la descente suivante
+    for (let i = 0; i < 60; i++) pas(); expect(h.jeu.effets).toEqual(['face 0']); D.sortir(); pas(); pas(); expect(h.jeu.effets).toEqual(['face 0', 'pseudo']);
   }, 30_000);
 });

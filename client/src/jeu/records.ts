@@ -23,11 +23,12 @@ export const envois = creerEnvois({
 export const absolu = (id: EpreuveRec) => envois.absolu(id);
 /** Le record absolu comme la carte de résultat l'attend : à lire AVANT `envois.noter`, qui peut le remplacer. */
 export function avant(id: EpreuveRec): Resultat['absolu'] { const a = absolu(id); return a ? { v: a.t, nom: a.nom } : envois.connu() ? 'aucun' : 'inconnu'; }
-/** Le même, face à ce temps : sans trace la course ne compte pas, un temps qui l'aurait battu le rend donc « inconnu », et la carte
- *  n'annonce pas un record que le serveur n'aura jamais. */
+/** Ce temps, au centième comme au tableau, bat-il ce record ? `id` donne le sens : au pigeon, c'est faire plus grand (`rang`). */
+export const bat = (t: number, a: Resultat['absolu'], id: EpreuveRec = 'tour'): boolean => typeof a === 'object' && Math.round(rang(id, t) * 100) < Math.round(rang(id, a.v) * 100);
+/** Le même, face à ce temps. Un temps qui le bat le rend « inconnu » quand rien ne prouve le record : sans trace, la course ne compte
+ *  pas ; sans réponse du serveur pendant cette visite, le tableau gardé peut être dépassé. */
 export function faceA(id: EpreuveRec, t: number, trace: string | null): Resultat['absolu'] {
-  // `rang` : au pigeon, battre le tableau c'est faire plus grand
-  const a = avant(id); return trace || (typeof a === 'object' && rang(id, t) >= rang(id, a.v)) ? a : 'inconnu';
+  const a = avant(id); return (trace && envois.connu()) || (typeof a === 'object' && !bat(t, a, id)) ? a : 'inconnu';
 }
 /** Note mon temps et rend le record absolu d'AVANT, pour la carte. */
 export function noter(id: EpreuveRec, t: number, trace: string | null, muet?: boolean): Resultat['absolu'] {
