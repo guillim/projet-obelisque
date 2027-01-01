@@ -12712,3 +12712,12 @@ Foule debout, relais vers la silhouette (50 → 56 m, cinq personnes d'un groupe
 - **À l'image** (navigateur logiciel, six vues : deux de la rue, Pages Blanches avant et après l'échange, Suzane et la pharmacie de biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. Avant l'échange, la photo de la pièce est nettement floue ; une voiture garée cache le bas de Pages Blanches. Les 21 autres boutiques n'ont pas été regardées.
 - **B1718** : Sakata, Izumi Sushi, Raja's et Au Bon Couscous sont rangés sous le commerce `tables` et reçoivent la salle de bistrot, comme Yamato (T1302). Le commerce se corrige dans la fiche du lieu, pas dans l'outil ; à voir avec la PR des boutiques laissées de côté.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1314 : bousculer quelqu'un me ralentit et me déséquilibre (1er janvier)
+
+- Cause : `sepFromPeople` et `stepConcert` écartaient les autres (ou ma position), jamais ma vitesse. Règle pure `shared/bousculade.ts`, câblage `jeu/bousculade.ts`, appelée dans les boucles existantes ; deux poses dans `personnages/reaction.ts`.
+- Plafond d'allure plutôt qu'une vitesse coupée : l'accélération de 34 m/s² rendait une coupure en 0,2 s.
+- Mesures (`T1314_MESURE=1 npx vitest run test/t1314.test.ts --silent=false`). De face, passant arrêté : marche 1,50 à 1,34 m/s (90 % gardés, repris en 0,22 s, sans geste) ; course 6,20 à 2,05 (33 %, 1,30 s, épaule) ; sprint 10,0 à 2,72 (27 %, 2,00 s, faux pas). En frôlant : 100 %, 78 % (0,40 s), 69 % (0,73 s).
+- Public du concert, 14,3 m, avec la règle / sans : marche 10,8 / 9,6 s, course 9,5 / 2,3 s, sprint 9,3 / 1,4 s ; un faux pas au plus, jamais sous 1 m/s. Passants à trois de front, 6 s : course 28,8 m contre 35,8, sprint 27,9 contre 55,8.
+- Autre joueur, en courant : arrêté 46 % gardés, venant vers moi 28 %, courant avec moi 100 %.
+- Vu à la caméra de jeu sur deux profils (rendu logiciel) ; roulis et bras renforcés après la première planche, où le choc en courant ne se lisait pas de dos. Temps d'image non mesuré, rien sur iPhone.

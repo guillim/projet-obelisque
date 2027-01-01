@@ -8,7 +8,8 @@ import * as det from './maths';
  *  trébucher ; devie, devieT : écart de la marche (rad) et sa durée (s). */
 export const BOUSCULE = { seuil: 0.6, perte: 0.1, biais: 0.4, perteMax: 0.72, plancher: 1.3, monte: 3.5, tenu: 0.12, repos: 0.3, geste: 1.1, trebuche: 7.6, devie: 0.26, devieT: 0.42 };
 /** Durée (s) du corps déséquilibré, puis temps sans nouveau geste compté depuis son début : une foule n'enchaîne pas les faux pas. */
-export const HEURT_S = 0.55, TREBUCHE_S = 0.95, HEURT_REPOS = 0.9, TREBUCHE_REPOS = 2.2;
+export const TREBUCHE_S = 0.95;
+const HEURT_S = 0.55, HEURT_REPOS = 0.9, TREBUCHE_REPOS = 2.2;
 /** Un geste léger ne devient faux pas que dans ce délai (s) : le choc se précise en avançant. */
 const PRECISE = 0.25;
 const LIBRE = 1e3;
