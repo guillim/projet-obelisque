@@ -21,6 +21,8 @@ The square's single room, who owns which state, the message of each action, when
 - **Not relayed, local to each phone:** standing stances (T73: drawn from the network id and the wall clock, `Pose.cle`, `Pose.heure`), pedestrians, concert spectators, crêpes, crowd reactions, the Christmas world (the others see an ordinary walker; cars another player drives are left alone there).
 - **`multi` must pass before any deployment (T9, T86):** it runs at a merge only when `server/`, `shared/proto.ts`, `shared/instantane.ts`, `net.ts`, `jeu/reseau.ts` or `multi.mjs` change, not in `--profond`, and only after the owner's yes (rendering test). It starts and stops its own server: never kill `server.mjs` processes globally, only one you started, by its PID.
 
+- **Assault online (T1436):** apart from the square's room, `{t:'as'}` messages and level `welcome.as` (`ASSAUT_PROTO`), without `PROTO`; rooms and rules in `server/assaut.ts`, detail in `docs/domaines/jeu/assaut.md`. Its bytes count in the daily traffic guard: a full room is about 150 MB per hour.
+
 ## Limits
 
 - A refused crash has already been shown on its phone, fireball included; at the edge of the 15 % band both phones, or neither, may announce; a relayed crash is shown ahead of the remote cars drawn 130 ms late.

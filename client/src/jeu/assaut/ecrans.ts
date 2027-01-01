@@ -9,13 +9,15 @@ import type { Reglages } from './reglages';
 
 export type Panneau = 'avant' | 'achats' | 'pause' | 'scores' | null;
 export interface Ordres {
-  jouer(): void; reprendre(): void; quitter(): void; acheter(a: ArticleId): void; fermer(): void;
+  jouer(): void; enLigne(): void; reprendre(): void; quitter(): void; acheter(a: ArticleId): void; fermer(): void;
   reglages(): Reglages; regler(r: Partial<Reglages>): void;
 }
 export interface Ecrans {
   readonly ouvert: Panneau;
   ouvrir(p: Panneau): void;
   avant(camp: Camp, clavier: boolean): void;
+  /** Avant la partie : « Jouer en ligne » n'apparaît que si le serveur tient le mode ; `n` : déjà en ligne ; `attend` : demandé. */
+  salle(dispo: boolean, n: number | null, attend: boolean): void;
   /** Tient à jour le panneau ouvert (achats, scores). */
   voir(etat: EtatPartie, moi: number): void;
   /** Garde les achats de la manche, que « racheter » reprendra à la suivante. */
@@ -42,6 +44,7 @@ export function creerEcrans(racine: HTMLElement, ordres: Ordres): Ecrans {
   fond.addEventListener('pointerdown', e => e.stopPropagation());
   let ouvert: Panneau = null;
   let tuiles: { a: ArticleId; b: HTMLButtonElement }[] = [], argent: HTMLElement | null = null, temps: HTMLElement | null = null, rachat: HTMLButtonElement | null = null, conseille: HTMLButtonElement | null = null;
+  let seul: HTMLButtonElement | null = null, enLigne: HTMLButtonElement | null = null;
   let achetes: ArticleId[] = [], dernier: ArticleId[] = [], etatVu: EtatPartie | null = null, moiVu = 0, cleScores = '';
 
   const acheter = (a: ArticleId): void => { achetes.push(a); ordres.acheter(a); };
@@ -52,7 +55,7 @@ export function creerEcrans(racine: HTMLElement, ordres: Ordres): Ecrans {
   }
   const niveau = (): void => choix(t('asNiveau'), NIVEAUX.map(([n, cle]) => [t(cle), ordres.reglages().niveau === n, () => ordres.regler({ niveau: n })]));
 
-  function montrer(q: Panneau): void { ouvert = q; fond.hidden = q === null; p.textContent = ''; tuiles = []; argent = temps = null; rachat = conseille = null; cleScores = ''; }
+  function montrer(q: Panneau): void { ouvert = q; fond.hidden = q === null; p.textContent = ''; tuiles = []; argent = temps = null; rachat = conseille = seul = enLigne = null; cleScores = ''; }
 
   function achats(): void {
     const s = etatVu!.soldats[moiVu];
@@ -118,8 +121,16 @@ export function creerEcrans(racine: HTMLElement, ordres: Ordres): Ecrans {
       niveau();
       for (const c of clavier ? ['asAideClavier'] as const : ['asAideStick', 'asAideVue'] as const) el('p', p, t(c));
       const bas = rang('');
-      bouton(bas, t('asJouer'), () => ordres.jouer(), 'principal');
+      seul = bouton(bas, t('asJouer'), () => ordres.jouer(), 'principal');
+      enLigne = bouton(bas, t('asEnLigne'), () => ordres.enLigne(), 'principal');
+      enLigne.hidden = true;
       bouton(bas, t('quitter'), () => ordres.quitter());
+    },
+    salle(dispo, n, attend) {
+      if (!seul || !enLigne) return;
+      enLigne.hidden = !dispo; enLigne.disabled = attend;
+      ecrire(seul, t(dispo ? 'asSeul' : 'asJouer'));
+      ecrire(enLigne, n ? `${t('asEnLigne')} · ${t('asSalle', { n })}` : t('asEnLigne'));
     },
     voir(etat, moi) {
       etatVu = etat; moiVu = moi;

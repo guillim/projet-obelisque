@@ -157,7 +157,7 @@ function couteau(jeu: Jeu, s: Soldat) {
     // Bras large : trois lignes à ±17°.
     for (let k = -1; k <= 1; k++) {
       direction(s.yaw + k * 0.3, s.pitch, dir);
-      if (toucher(c, oeil, dir, max, touche)) { max = touche.distance; qui = c; proche.zone = touche.zone; }
+      if (toucher(jeu.passe?.(s, c) ?? c, oeil, dir, max, touche)) { max = touche.distance; qui = c; proche.zone = touche.zone; }
     }
   }
   if (!qui) return;
@@ -182,7 +182,7 @@ function feu(jeu: Jeu, s: Soldat, a: ArmePortee) {
     let max = mur < 0 ? f.portee : mur, qui = -1;
     for (let i = 0; i < etat.soldats.length; i++) {
       const c = etat.soldats[i];
-      if (c.vivant && ennemis(s, c) && toucher(c, oeil, dir, max, touche)) { max = touche.distance; qui = i; proche.zone = touche.zone; }
+      if (c.vivant && ennemis(s, c) && toucher(jeu.passe?.(s, c) ?? c, oeil, dir, max, touche)) { max = touche.distance; qui = i; proche.zone = touche.zone; }
     }
     const reste = apresMinces(minces(boitesMinces, oeil, dir, max));
     if (qui >= 0 && reste > 0) {
