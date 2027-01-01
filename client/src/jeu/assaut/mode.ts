@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { ARMES } from '@shared/assaut/armes';
 import { SITES } from '@shared/assaut/carte';
 import { SOUS_YEUX } from '@shared/assaut/collision';
-import type { Commande, Evenement, GrenadeId, ObjetId } from '@shared/assaut/types';
+import { commandeVide, type Commande, type Evenement, type GrenadeId, type ObjetId } from '@shared/assaut/types';
 import { muteAudio, sonCommun, unlockAudio } from '../../audio';
 import { garde, seconde } from '../../finesse';
 import { releaseAll } from '../../input';
@@ -19,6 +19,7 @@ import { actionIci, creerHud, HUD, type Hud } from './hud';
 import { nomObjet } from './noms';
 import { chargerReglages, garderReglages, type Reglages } from './reglages';
 import { partieLocale, type SourcePartie } from './source';
+import { compter, rejoindre, salon, type SourceEnLigne } from './enligne';
 import { STYLE } from './style';
 import { aider, aideVide, TRACTION } from './visee';
 import { CHAMP, creerVue, type Vue } from './vue';
@@ -32,6 +33,8 @@ const GRENADES_ID: readonly GrenadeId[] = ['explosive', 'fumigene', 'aveuglante'
 interface Session {
   racine: HTMLElement; scene: THREE.Scene; camera: THREE.PerspectiveCamera; decor: Decor; acteurs: Acteurs; sons: Sons | null;
   hud: Hud; ecrans: Ecrans; manettes: Manettes; vue: Vue; source: SourcePartie; reglages: Reglages;
+  /** La source quand la partie est en ligne ; `demande` : abandonne une demande de place en cours. */
+  ligne: SourceEnLigne | null; demande: (() => void) | null;
   boutons: Record<Touche, HTMLButtonElement>; achats: HTMLButtonElement; pause: HTMLButtonElement; tact: HTMLElement;
   /** Panneau d'avant-partie montré ; partie lancée ; carte de fin. */
   montre: boolean; joue: boolean; carte: Carte | null; finDans: number;
@@ -93,6 +96,7 @@ async function preparer(n: number): Promise<void> {
   const manettes = creerManettes(() => session!.reglages, suites);
   const ecrans = creerEcrans(racine, {
     jouer: () => { unlockAudio(); commencer(); },
+    enLigne: () => { unlockAudio(); demanderPlace(); },
     reprendre: () => { session!.ecrans.ouvrir(null); },
     quitter: () => quitter(),
     acheter: a => manettes.acheter(a),
@@ -113,7 +117,7 @@ async function preparer(n: number): Promise<void> {
   session = {
     racine, scene, camera, decor, acteurs, sons: ac ? creerSons(ac.ctx as AudioContext, ac.ctx.destination) : null,
     hud: creerHud(racine), ecrans, manettes, vue: creerVue(camera), source, reglages, boutons, achats, pause, tact,
-    montre: false, joue: false, carte: null, finDans: 0, acc: 0, temps: 0, dernierTir: false,
+    montre: false, joue: false, carte: null, finDans: 0, ligne: null, demande: null, acc: 0, temps: 0, dernierTir: false,
   };
   session.vue.noter(source.etat.soldats[source.moi], true);
   acteurs.pas(0, source.etat, [], source.moi, camera);
@@ -125,16 +129,31 @@ async function preparer(n: number): Promise<void> {
   chargement = 'pret';
 }
 
-/** Une partie neuve (JOUER, REJOUER). */
-function commencer(): void {
+/** Une partie neuve : JOUER et REJOUER (seul), ou la place que le serveur vient de donner. */
+function commencer(ligne: SourceEnLigne | null = null): void {
   const q = session!;
+  q.demande?.(); q.demande = null;
+  q.ligne?.quitter(); q.ligne = ligne;
   q.carte?.fermer(); q.carte = null;
-  q.source = partieLocale(q.reglages.niveau, Date.now() | 0);
+  q.source = ligne ?? partieLocale(q.reglages.niveau, Date.now() | 0);
   q.joue = true; q.acc = 0; q.finDans = 0;
   q.hud.vider(); q.acteurs.vider(); q.manettes.lacher(); q.ecrans.ouvrir(null);
   q.vue.noter(q.source.etat.soldats[q.source.moi], true);
   nouvelleManche(q);
   q.hud.evenement({ type: 'debutManche', manche: q.source.etat.manche }, q.source.etat, q.source.moi, q.manettes.regard.yaw);
+  if (ligne?.attente) avis(t('asAttente'));
+}
+
+function demanderPlace(): void {
+  const q = session!;
+  if (q.demande || !salon.ouvert) return;
+  const abandon = rejoindre(q.reglages.niveau, (source, pourquoi) => {
+    if (session !== q || q.demande !== abandon) return;
+    q.demande = null;
+    if (source) commencer(source);
+    else avis(t(pourquoi === 'complet' ? 'asComplet' : 'asRefus'));
+  });
+  q.demande = abandon;
 }
 
 function nouvelleManche(q: Session): void {
@@ -156,6 +175,7 @@ export function entrerAssaut(): void {
 
 export function sortirAssaut(): void {
   numero++; chargement = 'non'; lot.length = 0;
+  session?.demande?.(); session?.ligne?.quitter();
   document.body.classList.remove('assaut');
   const q = session; session = null;
   if (!q) return;
@@ -184,7 +204,10 @@ function regulerFinesse(now: number): void {
 const serrer = (v: number, m: number): number => Math.max(-m, Math.min(m, v));
 
 function unPas(q: Session): void {
-  const src = q.source, cmd: Commande = q.manettes.commande(), s = src.etat.soldats[src.moi];
+  const src = q.source, s = src.etat.soldats[src.moi];
+  let cmd: Commande = q.manettes.commande();
+  // en ligne, la partie ne s'arrête pas pour un panneau de pause : on n'y fait rien
+  if (q.carte || q.ecrans.ouvert === 'pause') { const r = q.manettes.regard; cmd = commandeVide(); cmd.yaw = r.yaw; cmd.pitch = r.pitch; }
   if (q.reglages.tirAuto && s.vivant && aide.dessus) {
     // une arme au coup par coup veut des appuis séparés
     cmd.tir = s.enMain in ARMES && ARMES[s.enMain as keyof typeof ARMES].auto ? true : !q.dernierTir;
@@ -194,7 +217,11 @@ function unPas(q: Session): void {
   q.vue.noter(src.etat.soldats[src.moi]);
   for (const e of src.evenements) {
     lot.push(e); q.vue.evenement(e, src.moi);
-    if (e.type === 'debutManche') nouvelleManche(q);
+    if (e.type === 'debutManche') {
+      // en ligne, la partie suivante commence d'elle-même
+      if (q.carte) { q.carte.fermer(); q.carte = null; }
+      q.finDans = 0; nouvelleManche(q);
+    }
     else if (e.type === 'finPartie') q.finDans = 2.5;
   }
 }
@@ -240,11 +267,15 @@ export function imageAssaut(now: number, dt: number): void {
     const r = q.manettes.regard, m = TRACTION * dt * (1 - aide.frein) * 2;
     r.yaw += serrer(aide.dyaw, m); r.pitch += serrer(aide.dpitch, m);
   }
-  if (q.joue && !q.carte && ouvert !== 'pause' && src0.etat.phase !== 'finPartie') {
+  if (q.joue && (q.ligne || (!q.carte && ouvert !== 'pause' && src0.etat.phase !== 'finPartie'))) {
     q.acc += Math.min(dt, 0.1); let n = 0;
     while (q.acc >= DT && n++ < 5) { unPas(q); q.acc -= DT; }
     if (n > 5) q.acc = 0;
   }
+  // liaison ou place perdue : la partie continue seule
+  if (q.ligne?.perdue) { avis(t('asCoupe')); commencer(); }
+  // pendant une demande de place, rien d’autre n’écoute le serveur
+  if (!q.joue) { if (!q.demande) compter(now); q.ecrans.salle(salon.ouvert, salon.nombre, !!q.demande); }
   const src = q.source, etat = src.etat, moi = src.moi, s = etat.soldats[moi], r = q.manettes.regard;
   if (q.ecrans.ouvert === 'achats' && etat.phase !== 'achat') q.ecrans.ouvrir(null);
   const zoom = s.vivant && r.viser && s.enMain in ARMES ? ARMES[s.enMain as keyof typeof ARMES].zoom[0] ?? 1 : 1;
@@ -269,7 +300,8 @@ export function imageAssaut(now: number, dt: number): void {
   boutonsVisibles(q);
   if (q.finDans > 0 && (q.finDans -= dt) <= 0) {
     q.ecrans.ouvrir(null); q.manettes.lacher(); document.exitPointerLock?.();
-    q.carte = carteDeFin(etat, moi, q.reglages, () => commencer(), () => quitter());
+    // en ligne, REJOUER ferme seulement la carte : le serveur relance la partie
+    q.carte = carteDeFin(etat, moi, q.reglages, () => { if (q.ligne) { q.carte?.fermer(); q.carte = null; } else commencer(); }, () => quitter());
   }
   regulerFinesse(now);
   if (renderer.getPixelRatio() !== finesse) { renderer.setPixelRatio(finesse); renderer.setSize(innerWidth, innerHeight, false); }
@@ -288,4 +320,4 @@ export function etatAssaut() {
   };
 }
 /** Pour les tests : la source (état modifiable) et le regard. */
-export const essaiAssaut = () => session && { source: session.source, regard: session.manettes.regard, lancer: commencer };
+export const essaiAssaut = () => session && { source: session.source, regard: session.manettes.regard, lancer: () => commencer() };

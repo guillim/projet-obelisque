@@ -36,6 +36,8 @@ export interface Jeu {
   num: number;
   /** Défaites de suite, par équipe. */
   pertes: [number, number];
+  /** En ligne : le soldat `cible` tel que `tireur` le voyait en tirant (compensation du retard) ; absent : tel qu'il est. */
+  passe?: (tireur: Soldat, cible: Soldat) => Soldat;
 }
 
 export const DT = 1 / 60;

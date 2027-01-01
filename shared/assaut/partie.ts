@@ -115,6 +115,12 @@ export class Partie implements InterfacePartie {
     }
   }
 
+  /** En ligne : positions passées des cibles, pour juger un tir comme le tireur l'a vu. */
+  compenser(passe: Jeu['passe']): void { this.jeu.passe = passe; }
+
+  /** Attente avant le prochain coup (s) : elle remonte quand un coup part (balle, couteau, lancer). */
+  cadenceDe(id: number): number { return this.jeu.internes[id].cadence; }
+
   achatPossible(id: number, article: ArticleId): boolean { return achatPossible(this.jeu, this.etat.soldats[id], article); }
 
   /** En ligne : la position d'un humain vient de son téléphone, la partie garde les dégâts. Ignorée mort ou pendant l'achat. */

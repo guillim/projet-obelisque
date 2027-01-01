@@ -66,6 +66,10 @@ Layout rule: few big readable masses, no isolated screens; at most 55 pieces of 
 - `shared/assaut/` is deterministic (1/60 s, seeded random, no rendering import) and holds the whole game: a `Partie` receives one `Commande` per actor and step, and gives a readable state plus a list of events (shot, impact, hit, death, purchase, plant…). Drawing, sound and HUD only read them.
 - Alone, the phone runs the `Partie`. Online, the **server** runs the same `Partie` with its bots; each phone moves its own soldier (client-authoritative, as everywhere), sends position, aim and shots, and draws the others with a delay. The server checks cadence, ammunition and line of sight, and alone decides damage, deaths, money and rounds.
 - Online level `ASSAUT_PROTO`, announced in `welcome`, apart from `PROTO`: an older server or page stays playable, the mode is then alone with bots.
+- Online as built (T1436): « Seul » / « Jouer en ligne · n en ligne » before the match (button only if `welcome.as` >= 1). Rooms of 8 (`SALLES_MAX` 3, the fullest first, the team with fewer humans); the first player sets the bot level. Joining a running round: watch, play from the next one. Leaving, cut or 10 s silent: the bot takes over; empty room destroyed, no clock. Finished match: a new one after 12 s.
+- Messages `{t:'as'}` (`shared/assaut/enligne.ts`, every field checked): phone 15/s (pose, epoch, shots with the step it displayed, requests); server 15/s (positions, changed sections, events). The server refuses an unreachable pose (speed, height, wall) by raising the epoch; a shot is judged against targets where the shooter saw them, at most 250 ms back (`Partie.compenser`).
+- Phone (`jeu/assaut/enligne.ts`): own movement and weapon predicted with the shared rules, own shots shown at once, others about 120 ms behind. Lost link: message, then a new match alone.
+- Warm-up: at the first count or join, path grid and a bot match run in slices. Measured on the dev machine, one full room: 5.1 kB/s down and 1.0 up per phone (uncompressed), server process 6 % of a core, warm-up 1 s with relay ping at worst 64–124 ms (the latter with other tests running).
 - End of the match: the common result card (`client/src/jeu/carte-resultat.ts`) with the personal record.
 
 ## Files
@@ -94,6 +98,8 @@ Layout rule: few big readable masses, no isolated screens; at most 55 pieces of 
 - `test/assaut-parcours.test.ts`: collisions, rays, each tactical point walked along its path, determinism, cost (logged).
 
 - `test/assaut-partie.test.ts`: money, purchases, damage by zone, armour, thin boxes, smoke, recoil, explosive, plant, defusal, drops, half-time, determinism, export/import, human in and out, reaction by level.
+- `server/assaut.ts` (rooms), `shared/assaut/enligne.ts` (messages), `client/src/jeu/assaut/enligne.ts` (the phone's source).
+- `test/assaut-enligne.test.ts`: server and phone source end to end, commanded clock (join, buy, move, refused pose, lag compensation with its control, kill, plant, late join, leave, silence, forged messages, room cap). `test/assaut-serveur.test.mjs`: real server, full room (bytes, CPU, old page).
 - `test/assaut-bots.test.ts`: 20 matches between bots (no one stuck 5 s, both sites, attack 35–65 %, cost logged).
 
-Limits: not played by a person; frame time of the actors not measured, sounds checked by figures and not by ear; at 5 m/s sideways a planted foot slips up to 12 mm per frame; whether facile is beatable with a thumb is not verified; flash and smoke effects on bots have no test of their own; `imposer` not tried with a server.
+Limits: not played by a person; frame time of the actors not measured, sounds checked by figures and not by ear; at 5 m/s sideways a planted foot slips up to 12 mm per frame; whether facile is beatable with a thumb is not verified; flash and smoke effects on bots have no test of their own; `imposer` not tried with a server. Online: every position is sent to every phone (a modified page could see through walls); hits by a phone are trusted within the 250 ms; not tried with real latency or on a phone.

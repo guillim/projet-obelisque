@@ -21,14 +21,22 @@ export class Navigation {
   readonly nx = Math.round((EMPRISE.x1 - EMPRISE.x0) / MAILLE);
   readonly ny = Math.round((EMPRISE.y1 - EMPRISE.y0) / MAILLE);
   // Hauteur des pieds par nœud (case × NIV), NaN sans nœud ; seuls les nœuds reliés aux départs sont gardés.
-  readonly haut: Float32Array;
-  private voisins: Int32Array;
-  private g: Float32Array; private f: Float32Array; private pere: Int32Array; private etat: Int32Array;
-  private tas: Int32Array; private place: Int32Array; private route: Int32Array;
+  haut!: Float32Array;
+  private voisins!: Int32Array;
+  private g!: Float32Array; private f!: Float32Array; private pere!: Int32Array; private etat!: Int32Array;
+  private tas!: Int32Array; private place!: Int32Array; private route!: Int32Array;
   private taille = 0; private tour = 0;
 
-  constructor(private m: Monde = mondeAssaut()) {
+  /** `differe` : la grille n'est pas construite ici, l'appelant déroule `construire` par tranches (serveur). */
+  constructor(private m: Monde = mondeAssaut(), differe = false) {
+    if (!differe) for (const _ of this.construire()) { /* d'un trait */ }
+  }
+
+  /** Construit la grille, en rendant la main entre deux tranches de travail. */
+  *construire(): Generator<void> {
+    const m = this.m;
     const total = this.nx * this.ny * NIV;
+    let lot = 0;
     const haut = new Float32Array(total).fill(NaN);
     // Hauteurs possibles d'une case : le sol et le dessus des boîtes sous l'emprise du corps, si le corps debout y tient.
     const tops: number[][] = Array.from({ length: this.nx * this.ny }, () => [0]);
@@ -48,6 +56,7 @@ export class Navigation {
         if (n === NIV || z - avant < 0.05 || chevauche(m, x, y, z, HAUT_DEBOUT)) continue;
         haut[c * NIV + n++] = z; avant = z;
       }
+      if (++lot % 600 === 0) yield;
     }
     // Huit voisins ; une diagonale exige les deux cases de côté (pas de coin coupé).
     const voisins = new Int32Array(total * 8).fill(-1);
@@ -63,12 +72,14 @@ export class Navigation {
       const z = haut[k];
       if (z !== z) continue;
       const c = (k / NIV) | 0;
+      if (++lot % 2000 === 0) yield;
       for (let d = 0; d < 8; d++) {
         const [dx, dy] = D[d];
         if (d >= 4 && (vers(c, dx, 0, z) < 0 || vers(c, 0, dy, z) < 0)) continue;
         voisins[k * 8 + d] = vers(c, dx, dy, z);
       }
     }
+    yield;
     // Ne garder que ce qu'on atteint depuis un départ.
     const garde = new Uint8Array(total), file: number[] = [];
     for (const d of [...DEPARTS.attaque, ...DEPARTS.defense]) {
@@ -80,6 +91,7 @@ export class Navigation {
       if (v >= 0 && !garde[v]) { garde[v] = 1; file.push(v); }
     }
     for (let k = 0; k < total; k++) if (!garde[k]) haut[k] = NaN;
+    yield;
     this.haut = haut; this.voisins = voisins;
     this.g = new Float32Array(total); this.f = new Float32Array(total); this.pere = new Int32Array(total);
     this.etat = new Int32Array(total); this.tas = new Int32Array(total); this.place = new Int32Array(total); this.route = new Int32Array(total);
@@ -216,3 +228,10 @@ export class Navigation {
 let defaut: Navigation | null = null;
 /** Parcours de la carte du jeu, construit une fois (à l'entrée dans le monde). */
 export const navigation = (): Navigation => defaut ??= new Navigation();
+/** La même, construite par tranches : un serveur qui relaie des joueurs ne s'arrête pas pour elle. */
+export function* navigationParTranches(): Generator<void> {
+  if (defaut) return;
+  const n = new Navigation(mondeAssaut(), true);
+  yield* n.construire();
+  defaut ??= n;
+}
