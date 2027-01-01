@@ -12892,3 +12892,11 @@ Résultat, chiffres et endroits à regarder : sections T1340 des fiches des deux
 - Chaque essai de `t1319.test.ts` et `t1319-pose.test.ts` a rougi quand on a retiré ce qu'il surveille (20 retraits).
 - Limites : les mains visent un côté, pas une épaule précise, elles peuvent entrer un peu dans un corps collé ; les gens écartés n'ont pas de geste en réponse ; un autre joueur ne voit pas ce geste (protocole).
 - Pas lancé : essais de rendu, vitest entier. Pas vérifié sur iPhone.
+
+## T1332 : gestes de bousculade figés, caméra après la foule (1er janvier)
+
+- Relecture de T1318 et T1319. Police : `marcher` n'avançait `bo` qu'en mouvement ; un agent arrêté en pleine poursuite (autour d'un collègue qui me tient, ou là où il m'a perdu) gardait son geste. Il passe par `pasBouscule` à l'arrêt, comme `peds.ts`, une fois par pas. Poursuite libre inchangée.
+- Caméra : `enGeste` ne compte plus `REAC_FRAYE` ; les chocs comptent comme avant (0,8 s contre 3,5 s).
+- Vrai aussi en le lisant : qui `HEURTS.coureur` refusait (en selle, caché) gardait `bo` et son élan (`cvx`, que la foule lit). Oubliés là (`calins.ts`), sauf le corps prêté à la police.
+- Essais : quatre nouveaux (`t1318.test.ts`, `t1260-allure.test.ts`), rouges sans la correction. Aucun seuil existant changé.
+- Pas lancé : essais de rendu, vitest entier. Pas vérifié sur iPhone.
