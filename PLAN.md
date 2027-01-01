@@ -24,9 +24,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T1232 | **Passants de loin ressemblant aux nouveaux** : corps de foule, public et silhouettes reprennent cheveux, peau et barbe de la tête sculptée | review | builder-visual | Coques de cheveux à budget de triangles tenu, teintes et lumière recalées, bonnet de Noël gardé jusqu'au relais. Aucun programme ni appel de plus. Reste : iPhone, relais en mouvement, coque sans mèches à 32 m. `personnages/foule.md` |
-| T1234 | Corrections de la relecture de T1233 : bonnet de h4, mèches du héros, dérivées | review | builder-visual | Fait, tests ajoutés. Reste : iPhone |
-| T1232 | **Passants de loin ressemblant aux nouveaux** : niveaux moyens, foule et silhouettes reprennent peau, coiffure, barbe et carrure de la personne ; relais sans saut visible | todo | builder-visual | Après T1231, qui garde les visages d'origine : personne ne change au relais. À reprendre au-delà de 28 m : fin de T1231 dans `PROGRESS.md` |
+| T1232 | **Passants de loin ressemblant aux nouveaux** : corps de foule, public et silhouettes reprennent cheveux, peau et barbe de la tête sculptée | review | builder-visual | Budgets tenus. Reste : iPhone, relais en mouvement, coque sans mèches à 32 m. `personnages/foule.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
 | T1311 | Saleté des façades : `tronchet`, `vignon`, `mathurins` | review | builder-visual | v38, v21, v12. Reste : avis du propriétaire |
 | T1301–T1313 | Intérieurs automatiques, suite : `monceau`, `rondpoint`, `madeleine` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. Faites et à faire : table « Rues à poser » de `devantures-hd.md` |
