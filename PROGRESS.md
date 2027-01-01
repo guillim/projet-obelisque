@@ -12551,6 +12551,44 @@ Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capu
 - **Temps d'image et scintillement** : douze vues, 24 paires, de − 1,4 à + 2,0 % ; variation d'un pixel de mur en avançant, sale / propre, de 0,89 à 1,06 sur huit vues.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
+## T1307 : haut de l'avenue des Champs-Élysées (`georgev`), 19 intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py georgev --rue`, aucune retouche, outil non modifié : 19 façades posées sur 43, 40 min 15 s de machine (trois rues en même temps). Une première passe de 32 min a été perdue au redémarrage de la machine ; ses quatre refus, gardés dans `devantures.json`, n'ont pas été réessayés.
+
+- **Lieu v17 → v18** : 1 645 624 → 1 655 780 octets, 51 738 → 50 818 triangles, textures 21,668 Mio inchangées, photos de loin à 11,2 texels/m. 19 paquets, 494 464 octets, le plus lourd 34 024. Murs cachés rangés chez les voisins : `elysees` v20 (photos toujours à 7,9 texels/m), `etoile` v14.
+- **Laissées de côté, 24** (vitrine peinte intacte) : 14 trop étroites ou trop larges (14,1 à 21,8 m, borne 14), 3 retour du mur (`affleury`, `banque2`, `trouville`), 2 pour la clarté (`saintlaurier`, `saintlaurier2`), 2 sans garniture (voyages), 2 dont la salle sort de l'immeuble, 1 coupe trop haute (`swooch`).
+- **Essai des murs cachés (`t995`, B1710)** : un essai par lieu posé au lieu d'un seul pour tous, paquets des lieux lus une fois. Sur les mêmes 168 boutiques : 77 s en un essai, puis 8 à 20 s chacun (sept essais). Compte égal avant et après : 52 997 triangles examinés, 6 500 rognés. Un essai neuf ajoute un mur dans une pièce de chaque lieu et vérifie qu'il est vu.
+- **Vu** (navigateur logiciel, six vues : deux de l'avenue, `eveclocher` de part et d'autre de l'échange, `tactheure` et `tribunes` de biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. La photo de loin est nettement floue juste avant l'échange ; de près, le haut des vitrines devient un bandeau plein et l'imposte de la porte, claire de loin, est pleine. Les 16 autres n'ont pas été regardées de près.
+- B1723 : `couture` refusée pour la clarté à l'ombre (0,277 pour 0,02, même valeur à toutes les garnitures) ; `chanterelav` d'`elysees` aussi (0,193). Même famille que B1712, cause non recherchée.
+- B1724 : Saint Laurier est relevée deux fois sur le même mur (`saintlaurier` et `saintlaurier2`, x -1838 à -1849) alors que la fiche ne la nomme qu'une fois : devanture dessinée plusieurs fois, déjà avant la pose (v17 : 133 m² de glace sur 10,3 m, contre 30 pour `linhdao`, de même largeur), comme B1720. Pas regardée à l'image.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1306 : rue de Maubeuge, `maubeuge3`, 31 intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py maubeuge3 --rue`, une commande, aucune retouche, outil non modifié : 31 façades posées sur 47, 58 min 46 s de machine (trois rues en même temps sur quatre cœurs), dont 39 min à essayer des garnitures de rechange (douze chacune pour les deux refusées pour la clarté).
+
+- **Lieu v17 → v18** : 1 783 240 → 1 789 372 octets, 52 990 → 52 177 triangles, textures 19,831 Mio inchangées, photos de loin à 11,4 texels/m. 31 paquets, 813 076 octets, le plus lourd 35 748.
+- **Voisin** : `maubeuge2` v16, quatre triangles de sa vue lointaine de `maubeuge3` rangés ; aucun triangle perdu ni changé. `maubeuge4` n'est pas recoupé.
+- **Saleté de T1310 gardée** : dans chacun des deux lieux, tous les triangles communs avec la version d'avant (50 468 et 40 130) ont la même couleur et la même place dans l'atlas, et l'atlas des façades est le même à l'octet ; seule la feuille des boutiques de `maubeuge3` change (les photos des pièces).
+- **Laissées de côté, 16** (vitrine peinte intacte, raison dans `devantures.json`) : 13 sans garniture (emploi 5, épicerie 2, laverie 2, écran, fleurs, beignets, agence), 1 local vide (`pharmam3`), 2 pour la clarté (`colombe` 0,119, `heron` 0,041, borne 0,02 : B1712).
+- **Vu** (navigateur logiciel : deux vues de rue, `pistache` et `siphon` de part et d'autre de l'échange, `tamanoir` et `libellule` de biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. La photo de loin est nettement floue juste avant l'échange ; chez `siphon`, l'imposte de la porte, claire de loin, montre la pièce de près. Les 27 autres n'ont pas été regardées de près.
+- B1721 : pièce qui ne va pas avec l'enseigne, parce que l'outil suit le commerce de la fiche : `libellule` (« Sao Mai ») en bistrot à nappes vichy, vu à l'image ; `enigmes` (« You have Sixty Minutes ») en librairie, lu dans la fiche. À traiter dans la PR dédiée (commerce ou `SAUF`), pas au cas par cas.
+- B1722 : l'enseigne de `mistigri` porte le nom d'une vraie chaîne de coiffure, déjà avant la pose ; à renommer (`docs/lieux/enseignes.md`), ce qui rebâtit le lieu.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1303 : avenue des Champs-Élysées, 16 intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py elysees --rue`, aucune retouche par boutique : 16 façades posées sur 43. Dernière passe 14 min 33 s ; environ 2 h 40 en tout avec les passes perdues à trouver les deux défauts ci-dessous (trois rues en même temps sur quatre cœurs).
+
+- **Lieu v19** : 1 661 372 octets (+5 316), 53 830 triangles (−621), textures inchangées (20,7 Mio), photos à 7,9 texels/m ; 16 paquets, 410 484 octets, le plus lourd 43 204. Murs cachés rangés : `georgev` v17, `rondpoint` v19. `etoile` n'est pas recoupé.
+- **Laissées de côté, 27** (raison dans `devantures.json`) : 7 trop étroites ou trop larges, 5 retour du mur, 3 essai, 2 clarté, 2 garniture, 2 mur, 1 triangles, 3 sans garniture, 1 salle qui sort de l'immeuble, 1 coin de rue. Elles attendent la PR dédiée (B1686).
+- **Outil, mur du fond** : `garnir_vetements` compte ses panneaux sur la largeur réelle de la salle (`t1303-mur-du-fond`).
+- **Outil, vue de loin** : sur l'avenue, des vitrines ont pour fond une glace à 0,75 m sans carte peinte, des portes n'ont pas de carte, et des panneaux sombres restaient derrière les photos ; 12 boutiques sur 15 étaient refusées. `simple_pres.py` photographie ces fonds et ôte les seuls triangles cachés en entier (`t1303-fond-de-verre`). Témoin : Pépinière et Amsterdam rephotographiées rendent leur paquet livré à l'octet près. Aucun essai existant ni aucune borne n'a changé.
+- **B1720, devanture en double** : `pabloruban` et `pabloruban2` sont dessinées sur le même mur (7,25 m communs), déjà avant la pose. Enseigne coupée (« PACO (O CABANNE »), deux portes de loin contre une de près, et de loin un rectangle sombre en haut à gauche de la vitrine. Seul cas parmi les 16. À corriger dans le dessin du lieu.
+- **B1715, vitrines sans fond** : `traineau` et `montboisseau` n'ont rien derrière leur glace, la photo n'a pas où se poser.
+- **À l'image** (navigateur logiciel, 6 vues, 2 boutiques de près) : ni trou, ni mur debout. À l'échange, la photo est floue ; chez Thermès le haut des vitrines passe du beige au brun et l'imposte de la porte, vitrée de loin, est pleine de près. Les 14 autres n'ont pas été regardées de près.
+- **Grand Prix** : `t767` interdisait toute devanture HD dans les cinq lieux de la course, dont `elysees`, parce que la course met le soir sans fermer les lieux. `gelerPres` les rend toutes avant le soir (montrées, en route ou en chantier) et ne laisse rien charger avant le retour du jour. L'interdiction est remplacée par `t1303-gp-devantures` (vraies entrée et sortie, lumière cuite égale avant et après) : il échoue pour chacune des six façons essayées de défaire la correction.
+
 ## T1287 : plus de REMONTER à l'Arc (31 décembre)
 
 Demande du propriétaire : la fiche du saut n'offre plus de remonter ; pour ressauter, il faut ré-escalader. Retirés : le bouton, le texte `arcRemonter` (dix langues), `remonter`, `arc.monte`, `arc.vers` et le fondu vers le haut. L'escalier pour descendre et son fondu restent. La fiche n'a plus que QUITTER (même taille, même gris), centré. Le temps de montée affiché est toujours celui de la montée qui précède le saut. `server/` et `shared/` non touchés : une page encore ouverte avec l'ancien bouton marche comme avant.
@@ -12581,7 +12619,7 @@ Aucun test de rendu : la correction n'a été vue ni dans un navigateur ni sur u
 
 Résultat, chiffres et endroits à regarder : sections T1310 de `docs/lieux/maubeuge1.md` à `maubeuge4.md`. Ici, ce qui a été appris.
 
-- **Relevés** : ceux de `maubeuge3` et `maubeuge4` ont été retéléchargés. Bâtis propres, `maubeuge4`, `3`, `2`, `1` et `peletier` redonnent les paquets publiés à l'octet près.
+- **Relevés** : ceux de `maubeuge3` et `maubeuge4` ont été retéléchargés. Bâtis propres, `maubeuge4`, `3`, `2`, `1` et `peletier` redonnaient les paquets publiés à l'octet près ; plus `peletier` depuis T1301 (ligne « Cascade réelle », B1730).
 - **Aucun code cette fois** : les constructeurs `magenta` et `chapelle` héritent de `croisee`, corrigé par T1296. Atlas, saillies et pied vérifiés dans chaque paquet.
 - **Cascade réelle** : `maubeuge4` v14, `maubeuge3` v17, `maubeuge2` v15, et `maubeuge1` v17 pour sa seule vue de `maubeuge2`, rebâti après fusion sur v16 (T1301, intérieurs). `fayette` v22 se rebâtit à l'octet près, `peletier` v17 aussi avant cette fusion : non montés. Depuis T1301, `peletier` rebâti diffère de 48 octets, avec ou sans T1310 : le sol lointain de `maubeuge1` y serait découpé comme chez lui. Aucun lieu propre ne tient une copie de ces lieux.
 - **Porte `maubeuge1` / `maubeuge2`** : un lieu sali à côté d'un lieu propre ne se voit pas dans `att.color`, il faut lire l'atlas. Rapport médian copie / vrai mur : 0,93 (608 triangles) et 1,05 (284) avant, 1,00 après ; 1,00 aux autres portes.
@@ -12591,6 +12629,18 @@ Résultat, chiffres et endroits à regarder : sections T1310 de `docs/lieux/maub
 - **Images et temps d'image** pris avant la fusion des intérieurs de `maubeuge1` (T1301), non repris après.
 - **`havre` v30 ne se rebâtit pas à l'octet** : 2 072 508 octets contre 2 070 872 publiés (v29 : 2 072 060 contre 2 070 308, déjà avant T1296).
 - **Comparer deux images** : les nuages glissent avec l'horloge du jeu ; sans `__game.clock` fixé à la même valeur, l'avant et l'après n'ont pas la même lumière.
+## T1311 : la saleté des façades à `tronchet`, `vignon` et `mathurins` (1er janvier)
+
+Résultat, chiffres et endroits à regarder : sections T1311 de `docs/lieux/tronchet.md`, `vignon.md` et `mathurins.md`. Ici, ce qui a été appris.
+
+- **« Rien à coder » faux une troisième fois**, pour quatre raisons : croisées peintes de la maison jaune sur la bande du pied (`maisons_mauroy.py`) ; rangées cédées aux photos sur la même bande (`pres_coupe.deplace`) ; pied resté net entre et sous les vitrines (`mur_nu`, corrigé par `style.pied_nu`) ; éclaboussure du bas des vitrines passée en trait sur les croisées une fois déplacées (`FA.cases`). Le dernier ne se voyait qu'à l'image, les essais étaient verts : avant de salir un lieu, chercher ce qui est peint dans les bandes 27,1 à 28,4 m et 33,7 à 38,9 m de son atlas.
+- **`pied_nu` est éteint par défaut** : les lieux déjà salis gardent un pied net entre leurs vitrines et se rebâtissent comme avant. L'allumer chez eux est le sujet de B1683.
+- **Aucun des trois ne se rebâtit propre à l'octet** : causes dans leurs fiches. `vignon` et `mathurins` portent donc deux petits écarts venus d'outils changés depuis leur publication.
+- **Ni `haussmann`, ni `madeleine`, ni `augustin` rebâtis** : `haussmann`, déjà salie, tenait une copie de `tronchet` qui s'accorde maintenant au vrai mur ; `madeleine` n'a que 20 triangles de mur de `tronchet` dans sa vue lointaine ; `augustin` n'en a que 7 en commun avec `mathurins` (6 % d'écart).
+- **Temps d'image** : huit vues à 24 paires et une à 48, de − 0,7 à + 0,5 %. Lire aussi les appels et les triangles de `ab-zones.mjs` : un écart de 14 appels trahissait une vue incomplète d'un côté, à refaire. Scintillement sale / propre : de 0,93 à 1,05 sur six vues.
+- **Coulures sur les cadres des boutiques peintes** (rue Pasquier) : même image qu'à `garnier`, même force qu'à `haussmann`. Elles s'y voient plus parce que le rez-de-chaussée dessiné y est en plein soleil et dégagé. Les raccourcir se fait dans `salete.py` et change l'atlas de tous les lieux salis : à décider pour tous, pas pour un seul.
+- **Photographier une vue lointaine** : le jeu ouvre le voisin trop vite ; bloquer le téléchargement de son paquet garde la vue lointaine à l'écran.
+
 ## T1301 : début de la rue de Maubeuge, 34 intérieurs posés par l'outil (31 décembre)
 
 `pres_auto.py maubeuge1 --rue`, une commande, aucune retouche : 56 min de machine, à trois rues en même temps sur 4 cœurs ; puis 20 min pour recouper la rue sur le v15 de T1296 (mur sali), arrivé dans `main` entre-temps : mêmes 34 boutiques, paquets identiques à l'octet.
@@ -12602,4 +12652,14 @@ Résultat, chiffres et endroits à regarder : sections T1310 de `docs/lieux/maub
 - B1711 : téléphones et comptoir rapide refusés pour la clarté (0,069 à 0,115, borne 0,02), quelle que soit la garniture : la pièce commune du métier est à regarder, pas l'adresse. Aucune boutique de téléphones n'est posée dans le jeu.
 - **Outil corrigé (T1300, vues lointaines) passé sur la v16** : aucune maille `loin-*` ni `repli-*` taillée, aucun mur à reprendre chez un voisin, aucun raccord refusé. Rien à recouper, la pose reste telle quelle.
 - Les 19 boutiques laissées gardent leur vitrine peinte et leur raison (`devantures.json`) : le propriétaire veut une PR dédiée plus tard, aucun contrôle n'est assoupli pour elles.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1305 : boulevard des Batignolles côté Villiers, intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py villiers --rue`, une commande, aucune retouche : 24 façades posées sur 31, 45 min 48 s de machine (deux autres rues posées en même temps), dont environ 20 min pour les douze garnitures du Savoureux.
+
+- **Lieu v3** : 1 783 312 octets (−100), 43 755 triangles (−443), textures inchangées (20,6 Mio), photos à 12,9 texels/m ; 24 paquets, 614 468 octets, le plus lourd 33 724. Voisins, murs cachés rangés seulement : `batignolles` v4 (+40 octets, photos toujours à 12,7 texels/m), `monceau` v2 (+64).
+- **Laissées de côté**, vitrine peinte gardée (raison au tri, ou dans `devantures.json`) : 5 sans garniture (épicerie 2, primeur, voyages, animaux) ; `vikebab` (`rapide`) pour la clarté, 0,084 pour 0,02 aux douze garnitures, comme B1712 ; `vibastide` pour un mur, `villiers-mobilier2`, comme B1713 (cause non recherchée).
+- **À l'image** (navigateur logiciel, six vues : deux de la rue, Pages Blanches avant et après l'échange, Suzane et la pharmacie de biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. Avant l'échange, la photo de la pièce est nettement floue ; une voiture garée cache le bas de Pages Blanches. Les 21 autres boutiques n'ont pas été regardées.
+- **B1718** : Sakata, Izumi Sushi, Raja's et Au Bon Couscous sont rangés sous le commerce `tables` et reçoivent la salle de bistrot, comme Yamato (T1302). Le commerce se corrige dans la fiche du lieu, pas dans l'outil ; à voir avec la PR des boutiques laissées de côté.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.

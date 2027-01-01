@@ -2,7 +2,7 @@
   "//": "Champs-Élysées, avenue basse (T613, docs/details-elysees.md). Tenu à la main dans son repère : y le long de l'avenue vers l'Étoile (ouest), x vers le nord.",
   "rang": 21,
   "paquet": {
-    "version": 18,
+    "version": 20,
     "constructeur": "brouillon",
     "releve": {
       "bbox": [
@@ -1079,7 +1079,218 @@
           8
         ]
       }
-    }
+    },
+    "pres": [
+      {
+        "cle": "micheblonde",
+        "metier": "boulangerie",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -1403.45,
+        "y": 33.162,
+        "nx": 0.004361,
+        "ny": -0.99999,
+        "demi": 4.15,
+        "haut": 3.9
+      },
+      {
+        "cle": "tisserand",
+        "metier": "bijoux",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -1382.2,
+        "y": 33.255,
+        "nx": 0.004355,
+        "ny": -0.999991,
+        "demi": 5.5,
+        "haut": 3.9
+      },
+      {
+        "cle": "sephirine",
+        "metier": "beaute",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": -1334.5,
+        "y": 33.463,
+        "nx": 0.004358,
+        "ny": -0.999991,
+        "demi": 6.7,
+        "haut": 3.9
+      },
+      {
+        "cle": "lesoixante",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": -1302.0,
+        "y": 33.604,
+        "nx": 0.00436,
+        "ny": -0.99999,
+        "demi": 5.7,
+        "haut": 3.9
+      },
+      {
+        "cle": "tiphaine",
+        "metier": "bijoux",
+        "auto": true,
+        "variante": 2,
+        "version": 1,
+        "x": -1283.0,
+        "y": 33.687,
+        "nx": 0.004359,
+        "ny": -0.99999,
+        "demi": 3.2,
+        "haut": 3.9
+      },
+      {
+        "cle": "pabloruban",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 2,
+        "version": 1,
+        "x": -1373.0,
+        "y": -37.457,
+        "nx": -0.002681,
+        "ny": 0.999996,
+        "demi": 4.7,
+        "haut": 3.9
+      },
+      {
+        "cle": "allure",
+        "metier": "sport",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -1383.0,
+        "y": -37.483,
+        "nx": -0.00267,
+        "ny": 0.999996,
+        "demi": 4.7,
+        "haut": 3.9
+      },
+      {
+        "cle": "horlogernord",
+        "metier": "bijoux",
+        "auto": true,
+        "variante": 6,
+        "version": 1,
+        "x": -1421.0,
+        "y": -37.585,
+        "nx": -0.002682,
+        "ny": 0.999996,
+        "demi": 2.2,
+        "haut": 3.9
+      },
+      {
+        "cle": "oienord",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 3,
+        "version": 1,
+        "x": -1425.375,
+        "y": -37.597,
+        "nx": -0.002667,
+        "ny": 0.999996,
+        "demi": 1.575,
+        "haut": 3.9
+      },
+      {
+        "cle": "salamandre",
+        "metier": "sport",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": -1109.85,
+        "y": 33.4,
+        "nx": 0.0,
+        "ny": -1.0,
+        "demi": 5.25,
+        "haut": 3.9
+      },
+      {
+        "cle": "louloucitron",
+        "metier": "sport",
+        "auto": true,
+        "variante": 2,
+        "version": 1,
+        "x": -1097.0,
+        "y": 33.4,
+        "nx": 0.0,
+        "ny": -1.0,
+        "demi": 6.2,
+        "haut": 3.9
+      },
+      {
+        "cle": "vestale",
+        "metier": "chaussures",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": -1287.125,
+        "y": -37.356,
+        "nx": -0.004288,
+        "ny": 0.999991,
+        "demi": 3.825,
+        "haut": 3.9
+      },
+      {
+        "cle": "mauve",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 6,
+        "version": 1,
+        "x": -1184.6,
+        "y": -37.029,
+        "nx": 0.007515,
+        "ny": 0.999972,
+        "demi": 3.3,
+        "haut": 3.9
+      },
+      {
+        "cle": "bachabouche",
+        "metier": "salonthe",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": -1017.4,
+        "y": 35.35,
+        "nx": -0.015137,
+        "ny": -0.999885,
+        "demi": 3.25,
+        "haut": 3.9
+      },
+      {
+        "cle": "lanterne",
+        "metier": "beaute",
+        "auto": true,
+        "variante": 2,
+        "version": 1,
+        "x": -1187.0,
+        "y": 33.576,
+        "nx": 0.005833,
+        "ny": -0.999983,
+        "demi": 2.7,
+        "haut": 3.9
+      },
+      {
+        "cle": "heraldine",
+        "metier": "maroquinerie",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -1412.25,
+        "y": 33.124,
+        "nx": 0.004362,
+        "ny": -0.99999,
+        "demi": 3.45,
+        "haut": 3.9
+      }
+    ],
+    "pres_coupe": {"entiers": ["elysees-boutiques-ombre", "elysees-boutiques-verre", "elysees-boutiques-relief"], "tailles": [], "fonds": ["elysees-sol"], "autos": true}
   },
   "catalogue": {
     "octetsMax": 2097152,

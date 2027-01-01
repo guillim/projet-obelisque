@@ -284,7 +284,7 @@ La piste 1, livrée. Une devanture sans métier (Edenne, Théma, une boutique à
 
 - **Ce qui se fige** (`FIGER`, `aFiger`) : à plus de 0,3 m derrière la façade, dos au soleil, sans métal, **rugosité d'au moins 160/255** sur tout le rectangle d'atlas, sans carte répétée, et aucun sommet commun avec un triangle resté éclairé. Edenne 1 806 triangles sur 4 334, Théma 1 302 sur 5 828. Dehors, glace, laiton et salle au soleil restent éclairés. Les boutiques d'un métier (Paulo, Land&Donkeys, Roi) n'y passent pas.
 - **Pourquoi 160 et non 128** : les objets satinés pendus de Théma (rugosité 150 environ) montraient 13 sur 255 en vue rasante, un peu plus saturés à l'agrandissement ×4. Ils restent éclairés.
-- **Condition, comme T743** : la lumière est celle de l'arrivée ; un monde qui la change ferme les lieux. Le Grand Prix la change sans fermer : pas de devanture HD, avec ou sans métier, dans ses cinq lieux (tenu par `t767-salle-figee.test.mjs`).
+- **Condition, comme T743** : la lumière est celle de l'arrivée ; un monde qui la change ferme les lieux. Le Grand Prix la change sans fermer : de son entrée à sa sortie, aucune devanture HD n'est montrée, chargée ni assemblée, dans aucun lieu (`gelerPres`, `zones/zones.ts`, appelé par `jeu/gp.ts` avant le soir et après le retour du jour) ; un chantier en cours est abandonné, la vitrine peinte reste. Elles reviennent ensuite avec la lumière de la place (T1303, tenu par `t1303-gp-devantures.test.mjs`). Ses cinq lieux peuvent donc en porter.
 - **Limite** : si la lumière changeait devant une devanture déjà montée, sa salle garderait sa clarté de jour ; aucun chemin de jeu connu n'y mène (relecture du 29 déc.).
 - **Clarté tenue par les essais** (t767, t743) : chaque sommet mat des vraies salles, à 2 % près, contre un calcul fait à part (`client/test/lumiere-attendue.mjs` ; pire écart mesuré 1,1 %) ; voile entre des bornes calculées de même ; rugosité de 160 ; formule du pixel. Pas tenus : le laiton des vraies salles, l'image rendue.
 
@@ -1349,6 +1349,7 @@ Dix-huit adresses, `tools/lieux/tronchet/pres.py` : café Madeleine, Kuiten, Cro
 - **Store clair (T962, Kikks)** : la carte du nom n'est pas cuite (lumière 1), le lambrequin l'est (0,84) : elle se lisait comme une étiquette collée. Il prend la teinte `c-lambrequin`, une lumière de 1 et des plis adoucis. Sur un store sombre, l'écart ne se voit pas.
 - **`drapeau(sens=1)` (T962)** : retourne l'image d'une des deux faces quand le dessin a un sens (lune de Jacadit), pour suivre la simple.
 - **`pres_coupe.rogne: ["sol"]` (T962)** : la feuille du sol (640 de large) n'est lue que dans sa moitié gauche ; l'autre s'en va, sans changer un texel lu. **Le grain du dallage, lui, se compte en parts de la feuille** (`sol.ts`) : la v30 a donc montré des dalles deux fois plus étroites en travers. Depuis T971, `rogner()` écrit dans la matière `uGrainX` (½ ici), et une répétition du grain refait 2,72 × 2,72 m comme en v29 (essai `t962`). La place gagnée reste. Une annexe qui lit la feuille fait refuser l'outil, comme pour `cede`. 1,82 Mio rendus, dont une partie va aux rangées de `boutiques` (1 096 → 1 232), ajoutées par pas de 16 et seulement ce qu'il faut. Sans elle, la densité tombait à 35,9 : **la feuille était pleine avant que le poids ne bloque**. Refusé si la feuille se répète. Autres lieux rejoués de force : paquets identiques.
+- **`pres_coupe.deplace` (T1311)** : `{feuille: [[x0, y0, x1, y1, à droite, vers y 0]]}`, en texels de la feuille entière, pas de 16. Passe une carte seule, avec ses triangles, dans le vide d'une bande lue, avant que `bandes` ôte les rangées libres ; s'arrête si la place est lue ou si plus rien ne lit la carte. Sert à `tronchet` : la bande éclaboussée de la saleté tombait dans les rangées cédées aux photos, qui auraient perdu en densité.
 - **Côté ombre : `return a_lombre(A)` (T971)**, pendant d'`au_soleil`, dans `tools/lieux/tronchet/pres.py`. L'atelier laisse au métal et à la laque (donc à tout bois `peint`) leur vraie normale ; il ne sait pas que la maison leur fait de l'ombre, et les flancs des montants, tournés vers le bout de la rue, prenaient le plein soleil : crème sur un bois gris, même sous le store. La recette couche hors des rayons toute normale qui voit le soleil. Posé sur Petit Gâteau, Kikks et Jacadit ; à poser sur chaque nouvelle boutique ouest de la rue. Posé par T991 (B1451) sur Madeleine, Croizel, Jamais et Centrale, dont des montants et des appuis paraissaient crème ; Kuiten et Cosy n'avaient aucune face tournée vers le soleil, leur paquet n'a pas changé.
 - **Éclats de soleil (T962)** : deux chez Jacadit au-dessus de la borne de `t743` (12) : une étoile aux facettes trop raides (adoucies) et une suspension de laiton (déplacée de 15 cm : 8,3 au plus). Lancer `t743` avant de croire une vitrine finie.
 - **Le Week-end, Rubber D, Arthus (T971)** : voisines contiguës, trois métiers (`cafe`, `bijoux`, `vetements`). Ce qui est propre à l'adresse est dessiné dans sa recette : murs jaune et bleu, chaises de rotin à deux tons ; `montre_geante` pendue devant quatre tringles de `bracelets` ; `corde` et ses dix caleçons (`calecon`), bustes (`bassin`), piles pliées (`plies`). `teintes(A, table, PIECES)` recolore une pièce du métier pour l'adresse sans toucher au métier : une montre de sport par couleur de bracelet.
@@ -1506,11 +1507,11 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `malesherbes` | 52 / 67 | `augustin`, `pepiniere`, `royale` |
 | `pepiniere` | 49 / 72 | posée (T1300) : `augustin`, `haussmann`, `havre`, `malesherbes`, `tronchet` (paquets changés : `augustin`, `havre`) |
 | `amsterdam` | 45 / 61 | posée (T1230b) |
-| `maubeuge1`, `maubeuge2`, `maubeuge3` | 39 / 53, 29 / 48, 33 / 47 | l'une l'autre, de proche en proche |
-| `batignolles` | 32 / 42 | `clichy`, `villiers` |
-| `villiers` | 26 / 31 | `batignolles`, `monceau` |
-| `elysees` | 30 / 43 | `georgev`, `rondpoint` |
-| `georgev` | 24 / 43 | `elysees`, `etoile` |
+| `maubeuge1`, `maubeuge2`, `maubeuge3` | 39 / 53, 29 / 48, 33 / 47 | `maubeuge1` et `maubeuge3` posées (T1301, 34 façades ; T1306, 31) ; l'une l'autre, de proche en proche |
+| `batignolles` | 32 / 42 | posée (23 façades) : `clichy`, `villiers` |
+| `villiers` | 26 / 31 | posée (T1305, 24 façades) : `batignolles`, `monceau` |
+| `elysees` | 30 / 43 | posée (T1303, 16 façades) : `georgev`, `rondpoint` |
+| `georgev` | 24 / 43 | posée (T1307, 19 façades) : `elysees`, `etoile` |
 | `rondpoint` | 19 / 20 | `champs`, `elysees` |
 | `tronchet` | 24 / 76 | 14 posées ; `havre`, `vignon` |
 | `garnier` | 23 / 23 | `capucines`, `fayette`, `opera` |

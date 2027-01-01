@@ -56,6 +56,10 @@ const VUES = {
   // T1310 : la suite de la rue de Maubeuge, façades salies ; dans `maubeuge4` la pierre n'est que d'un côté, à l'ombre : deux vues de ce côté
   maubeuge2: { 'facades-porte': [876.7, 1905.5, 61.6], 'facades-soleil': [881.7, 1923.3, 24.7], 'facades-ombre': [944.9, 2023.3, 98.5] },
   maubeuge4: { 'facades-porte': [1349.6, 2543.7, 68.7], 'facades-ombre-porte': [1360.9, 2561.8, 105.6], 'facades-ombre': [1368.2, 2580.4, 105.6] },
+  // T1311 : rues Tronchet, Vignon et des Mathurins, façades salies
+  tronchet: { 'facades-porte': [0, 646, 90], 'facades-soleil': [-4, 747, 53.1], 'facades-ombre': [4, 832, 126.9] },
+  vignon: { 'facades-porte': [5, 948, 19.7], 'facades-soleil': [62.6, 724.8, 79.6], 'facades-ombre': [49.7, 783.5, 132.8] },
+  mathurins: { 'facades-porte': [2.6, 947.7, -160.2], 'facades-soleil': [-168.5, 868, -55.8], 'facades-ombre': [-60.7, 922.8, 167.1] },
   // T930 : la foire des Tuileries, boucle arrêtée et horloge fixée (`jouer`). `manege` : 0 la roue après `pas` pas, 1 les autos (la mienne
   // posée en `auto` = [x, y, cap en rad]), 2 le grand huit à `s` m de voie. Sans `manege` : à pied dans l'allée.
   tuileries: {

@@ -2,6 +2,20 @@
 
 Depuis T556, son parent est `madeleine` (`madeleine.md`), qui porte sa vue lointaine ; lire `madeleine` pour `royale` dans le raccord ci-dessous.
 
+## T1311, la saleté des façades (1er janv., v38)
+
+Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete`. Coulures sous les appuis et les balcons, vitres et boutiques propres, pied de mur éclaboussé.
+- **Paquet** : 1 878 364 → 1 903 368 octets (1 436 314 téléchargés, 193 784 libres) ; mêmes 31 maillages, 52 740 triangles et 16 textures. Annexes `tronchet-mathurins` v5 et `tronchet-vignon` v6.
+- **Bâti propre**, il diffère du v37 publié par ses seules vues lointaines de `haussmann`, salie depuis : v38 les met à jour.
+- **Atlas** : les rangées cédées aux photos de boutiques tombaient sur la bande du pied éclaboussé ; `pres_coupe.deplace` les met ailleurs, à la même densité (42,0 texels/m).
+- **Pied de mur** : 214 triangles de mur au sol, tous éclaboussés, avec `pied_nu` (`fiche.md`).
+- **Porte `haussmann`** : luminosité copie / vrai mur, atlas compris, médiane : 0,94 → 1,00 pour le mur d'ici copié là-bas, 1,05 → 1,00 dans l'autre sens, où 16 % des triangles restent à plus de 5 % (49 % avant, 11 % d'écart au pire).
+- **Limite avec `madeleine`, restée propre** : à l'angle de la place, en haut de la place de la Madeleine. Sa vue d'ici (20 triangles de mur) est 12 % plus claire que le vrai mur (6 % avant). On voit un immeuble clair à côté du premier immeuble marqué, sans trait.
+- **Où regarder** : rue Tronchet en montant vers le boulevard Haussmann. À droite, au soleil : « Falconerie », « Christine Faure », « Hôtel Masséna ». À gauche, à l'ombre : « Michel Croizel », « Arthus », « No Smocking », « Étame ».
+- **Temps d'image** (`ab-zones.mjs`, 24 paires, rendu logiciel, contre le paquet publié) : porte − 0,2 %, soleil − 0,7 %, ombre − 0,1 %. Appels 77, 64, 82.
+- **Scintillement**, neuf images en avançant, variation d'un pixel de mur, sale / propre : 1,05 au soleil, 0,98 à l'ombre.
+- **Essai** : `t1270-salete.test.mjs`, rouge sur v37. Pas vu sur un vrai téléphone.
+
 ## T382, le brouillon (25 déc.)
 
 x ±14 m, y 662 à 960 (±11,4 jusqu'à y 688 : un front en saillie à l'ouest). Style `rue` (et non `boulevard` : rue étroite, pas de bancs doubles ; les deux n'ont pas été comparés à l'image). Cotes : `docs/details-haussmann.md`.
