@@ -4,6 +4,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ARC, CLE_RECORD_ARC, ESCALIER, FACES, lireRecordArc, REPLATS, VOIES } from '@shared/arc';
 import { bon, pied } from './arc-robot';
 import { placeArc } from './arc-place';
+import type { Options, Resultat } from '../src/jeu/carte-resultat';
 
 const h = await vi.hoisted(async () => {
   const pages = new Map<string, any>(), ecoute: Record<string, (() => void)[]> = {}, classes = new Set<string>(), garde = new Map<string, string>();
@@ -17,7 +18,7 @@ const h = await vi.hoisted(async () => {
   g.document = { createElement: () => element(), head: { append() {} }, body: { append(e: any) { pages.set(e.id, e); }, classList: { toggle: (c: string, v: boolean) => (v ? classes.add(c) : classes.delete(c)) } }, getElementById: (i: string) => (i === 'lookzone' ? look : pages.get(i) ?? null), addEventListener(n: string, f: () => void) { (ecoute[n] ??= []).push(f); }, hidden: false };
   g.addEventListener = () => {}; g.innerHeight = 390; g.innerWidth = 844;
   g.localStorage = { getItem: (k: string) => garde.get(k) ?? null, setItem: (k: string, v: string) => { garde.set(k, v); } };
-  return { pages, ecoute, classes, garde, look, fade: element(), stick: { x: 0, y: 0 }, jeu: { verrou: false, abri: false, saut: false, mode: 'foot', police: false, cap: 0, sons: true }, monde: {} as any };
+  return { fiche: null as { r: Resultat; o: Options } | null, pages, ecoute, classes, garde, look, fade: element(), stick: { x: 0, y: 0 }, jeu: { verrou: false, abri: false, saut: false, mode: 'foot', police: false, cap: 0, sons: true }, monde: {} as any };
 });
 vi.mock('../src/jeu/monde', async () => {
   const THREE = await import('three'), { makeBody } = await import('@shared/peds'), { makeWalker } = await import('@shared/walker'), moi = makeBody(makeWalker(0, 0, 0));
@@ -26,18 +27,21 @@ vi.mock('../src/jeu/monde', async () => {
 vi.mock('../src/jeu/etat', () => ({ get enSaut() { return h.jeu.saut; }, get footYaw() { return h.jeu.cap; }, nowMs: 0, setAbri: (v: boolean) => { h.jeu.abri = v; }, setVerrou: (v: boolean) => { h.jeu.verrou = v; }, setFootYaw: (v: number) => { h.jeu.cap = v; } }));
 vi.mock('../src/jeu/arc-objets', () => ({ PLACES: 4, PRISE_MAIN: 0, PRISE_REBORD: 1, PRISE_FRIABLE: 2, poussiereArc() {}, creerObjetsArc: () => ({ prises() {}, montrer() {}, cedee() {}, viser() {}, eclater() {}, equiper() {}, ranger() {}, maj() {}, mesures: () => null }) }));
 vi.mock('../src/audio-arc', () => ({ claqueVoile() {}, coeurArc() {}, elanArc() {}, enfileSac() {}, finSonArc: () => { h.jeu.sons = false; }, glisseArc() {}, mainPierre() {}, pierreFriable() {}, sonArc() {}, tasDeToile() {}, touchArc() {} }));
+vi.mock('../src/jeu/carte-resultat', () => ({ montrerCarte: (r: Resultat, o: Options) => { const f = { r, o }; h.fiche = f; return { maj() {}, fermer() { if (h.fiche === f) h.fiche = null; } }; } }));
 vi.mock('../src/jeu/batte', () => ({ batteEnMain: () => false, lacheBatte() {} }));
 vi.mock('../src/jeu/neige-butte-vue', () => ({ libre: () => h.jeu.mode === 'foot' && h.monde.meBody.down <= 0 }));
 vi.mock('../src/jeu/police', () => ({ figePolice: () => h.jeu.police, policeTient: () => h.jeu.police }));
 vi.mock('../src/jeu/voiture', () => ({ get mode() { return h.jeu.mode; } }));
 // une clé absente des textes du jeu lèverait ici comme en jeu
-vi.mock('../src/jeu/langue', async () => { const { JEU } = await import('../src/jeu/textes'); return { t: (k: keyof typeof JEU) => (JEU[k].fr ? k : '') }; });
+vi.mock('../src/jeu/langue', async () => { const { JEU } = await import('../src/jeu/textes'); return { bloc: (x: string) => x, t: (k: keyof typeof JEU) => (JEU[k].fr ? k : '') }; });
 vi.mock('../src/jeu/icones', () => ({ icone: () => '' }));
 vi.mock('../src/input', () => ({ look: { dx: 0, dy: 0, active: false }, readStick: () => h.stick, touchesTenues: () => false }));
 
 const { look } = await import('../src/input') as unknown as { look: { dx: number; dy: number; active: boolean } }, V = await import('../src/jeu/arc-vue'), { arc, marcheur, etapeReseau } = await import('../src/jeu/arc');
 const moi = () => h.monde.walker, corps = () => h.monde.meBody;
-const BOUTONS = ['arc-prise', 'arc-agir', 'arc-bas', 'arc-ouvrir'], vu = (id: string) => ['flex', 'block'].includes(h.pages.get(id).style.display);
+const BOUTONS = ['arc-prise', 'arc-agir', 'arc-bas', 'arc-ouvrir'], vu = (id: string) => (id === 'arc-note' ? h.fiche !== null : ['flex', 'block'].includes(h.pages.get(id).style.display));
+/** Un toucher sur la carte commune (factice). */
+const toucherFiche = (): void => h.fiche?.o.toucher?.();
 const appuyer = (id: string) => { expect(vu(id), id).toBe(true); h.pages.get(id).appuyer(); };
 const pas = (n = 1) => { for (let i = 0; i < n; i++) V.pasVueArc(); };
 const jusqua = (f: () => boolean, max = 60 * 240, avant?: () => void) => { let n = 0; while (!f()) { avant?.(); pas(); if (++n > max) throw new Error(`jamais arrivé : ${arc.etape} ${arc.g?.geste ?? arc.s?.etape}`); } };
@@ -66,10 +70,10 @@ beforeEach(() => { if (arc.etape !== 'non') V.quitterArc(); Object.assign(h.jeu,
 const fiche = () => jusqua(() => vu('arc-note'));
 /** La fiche n'offre rien : ni QUITTER à chercher, ni chemin vers le haut. Un toucher la ferme. */
 function sansRetour(): void {
-  expect(h.pages.get('arc-note').innerHTML).not.toContain('<button');
+  expect([h.fiche!.o.compacte, h.fiche!.o.boutons]).toEqual([true, undefined]);
   expect([arc.etape, corps().fly.alt, h.jeu.verrou, h.jeu.abri, h.classes.size]).toEqual(['non', 0, false, false, 0]);
   for (const id of BOUTONS) expect(vu(id), id).toBe(false);
-  h.pages.get('arc-note').appuyer(); rendu(); pas(3); rendu();
+  toucherFiche(); rendu(); pas(3); rendu();
 }
 describe("la boucle entière, par les boutons", () => {
   it('grimpe, s’équipe, saute, ouvre tard, lit sa note et quitte ; pour ressauter, il ré-escalade ; le record est gardé et relu', () => {
@@ -81,13 +85,18 @@ describe("la boucle entière, par les boutons", () => {
     equipe(); auSaut(); jusqua(() => arc.s!.etape === 'chute'); expect(vu('arc-ouvrir')).toBe(true);
     jusqua(() => arc.s!.z < 9); appuyer('arc-ouvrir'); fiche();
     expect(arc.note.valide).toBe(true); const lu = lireRecordArc(h.garde.get(CLE_RECORD_ARC) ?? null), premiere = arc.montee;
-    expect(lu.hauteur).toBeCloseTo(arc.note.hauteur, 1); expect(lu.montee).toBe(premiere); expect(h.pages.get('arc-note').innerHTML).toContain('arcMedaille');
+    expect(lu.hauteur).toBeCloseTo(arc.note.hauteur, 1); expect(lu.montee).toBe(premiere); expect(h.fiche!.r.sceau!.texte).toContain('arcMedaille');
+    // premier saut valable : aucun record d'avant, et jamais un record absolu
+    expect([h.fiche!.r.perso, h.fiche!.r.absolu, h.fiche!.r.echec]).toEqual([null, 'perso', undefined]);
+    // ouvrir le plus bas gagne
+    expect([h.fiche!.r.mesure, h.fiche!.r.sens]).toEqual(['hauteur', 'bas']); expect(h.fiche!.r.score).toBeCloseTo(lu.hauteur, 1);
     sansRetour();
     // le second saut passe par une seconde montée : le sac est de nouveau sur son présentoir, et la note donne le temps de celle-ci
     auMur(); expect(arc.montee).toBe(0); pas(300); grimper(); pas(); expect(arc.sac).toBe(false); auBord(); expect(vu('arc-agir')).toBe(false);
     expect(arc.montee).toBeGreaterThan(premiere); equipe(); auSaut(); fiche();
     // jamais ouvert : dit pourquoi, et le record ne bouge pas
-    expect(h.pages.get('arc-note').innerHTML).toMatch(/arcTropTard.*arcJamais.*arcIlFallait/); expect(h.pages.get('arc-note').innerHTML).toContain(`arcMontee : ${arc.montee.toFixed(1)} s`);
+    const f = h.fiche!.r; expect([f.score, f.echec!.titre, f.sceau, f.perso]).toEqual([null, 'arcTropTard', undefined, lu.hauteur]); expect(f.echec!.raison).toMatch(/arcJamais.*arcIlFallait/);
+    expect(f.details![0]).toEqual({ nom: 'arcMontee', valeur: `${arc.montee.toFixed(1)} s` });
     expect(lireRecordArc(h.garde.get(CLE_RECORD_ARC) ?? null)).toEqual(lu);
     sansRetour();
   });
@@ -97,7 +106,7 @@ describe("la boucle entière, par les boutons", () => {
   });
   it('ouvert trop tard : TROP TARD et la hauteur, jamais arrondie à la limite', () => {
     auMur(); grimper(); equipe(); auSaut(); jusqua(() => arc.s!.etape === 'chute' && arc.s!.z < 4.05); appuyer('arc-ouvrir'); fiche();
-    expect(arc.note.valide).toBe(false); sansRetour(); const m = /arcTropTard.*arcOuvert (\d\.\d)/.exec(h.pages.get('arc-note').innerHTML); expect(Number(m![1])).toBeLessThan(4);
+    const f = h.fiche!.r; expect([arc.note.valide, f.echec!.titre]).toEqual([false, 'arcTropTard']); expect(f.score).toBeLessThan(4); expect(f.score! * 10 % 1).toBeCloseTo(0, 6); sansRetour();
   });
 });
 
@@ -247,7 +256,7 @@ describe('T1285 : ce que le jeu dessine de la place', () => {
 });
 
 describe('T1293 : posé, il reste là, range sa voile et repart', () => {
-  beforeEach(() => { h.pages.get('arc-note').appuyer(); h.pages.get('carte')?.classList.remove('on'); });
+  beforeEach(() => { toucherFiche(); h.pages.get('carte')?.classList.remove('on'); });
   /** Saut depuis une face (bord pris sans le chercher à pied), ouvert à `z` (null : jamais), la vue laissée vers l'Arc. */
   const sauter = (face: number, z: number | null): void => {
     const f = FACES[face]; auMur(); grimper(); equipe();
@@ -281,7 +290,7 @@ describe('T1293 : posé, il reste là, range sa voile et repart', () => {
     expect(Math.hypot(moi().x - ESCALIER.bx, moi().y - ESCALIER.by)).toBeGreaterThan(3);
   });
   const pose = () => { sauter(0, 25); fiche(); };
-  it('la fiche : un toucher la ferme', () => { pose(); h.pages.get('arc-note').appuyer(); expect(vu('arc-note')).toBe(false); });
+  it('la fiche : un toucher la ferme', () => { pose(); toucherFiche(); expect(vu('arc-note')).toBe(false); });
   it('la fiche : elle part seule après 6 s, on marche pendant ce temps', () => {
     pose(); for (let i = 0; i < 59 * 6; i++) { moi().x += 0.08; pas(); } expect(vu('arc-note')).toBe(true); pas(15); expect(vu('arc-note')).toBe(false);
   });

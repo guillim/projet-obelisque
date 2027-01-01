@@ -386,20 +386,23 @@ def _image(t, octets):
     return np.frombuffer(octets, np.uint8).reshape(t['h'], t['l'], t['c']).astype(float) if t['c'] else np.asarray(Image.open(io.BytesIO(octets)).convert('RGB')).astype(float)
 
 
-def _atlas_ici(m, P, T, textures, ecart=10.0, pas=4, bord=6):
+def _atlas_ici(m, P, T, textures, sali=False, ecart=10.0, pas=4, bord=6):
     """T668 : deux lieux voisins n'ont pas le même atlas de façades (même taille, même nom, des pièces différentes sur les tons que chacun laisse libres). Les triangles du
     maillage `m`, tiré du voisin `P`, qui lisent une zone où les deux atlas diffèrent (plus de `ecart` sur 255 en moyenne, 12 points par triangle) reçoivent les coordonnées d'un pan uni
-    de l'atlas d'ici, de même teinte et de même masque (rugosité, métal) : les deux triangles d'un panneau, qui lisent la même boîte, reçoivent le même pan. Rend le nombre de triangles changés."""
+    de l'atlas d'ici, de même teinte et de même masque (rugosité, métal) : les deux triangles d'un panneau, qui lisent la même boîte, reçoivent le même pan. Rend le nombre de triangles changés.
+    T1343 : `sali`, l'atlas d'ici l'est déjà (repris d'un parent sali, `facades`) : le salir encore faisait passer des fenêtres pour des pièces différentes."""
     tex = {t['nom']: t for t in textures}; ici, la = _image(tex['facade'], tex['facade']['data']), _image(T['facade'], P.octets(T['facade'])); mi, ml = _image(tex['facade-m'], tex['facade-m']['data']), _image(T['facade-m'], P.octets(T['facade-m']))
-    if P.sale:                                                                    # T1270 : sali contre sali, sinon la saleté passerait pour une pièce différente
-        t = dict(tex['facade']); SA.facades([t, tex['facade-m']], MA); ici = _image(t, t['data'])
+    def salir(f, k): u = dict(f); SA.facades([u, k], MA); return _image(u, u['data'])
+    # T1270 : sali contre sali, sinon la saleté passerait pour une pièce différente
+    if P.sale and not sali: ici = salir(tex['facade'], tex['facade-m'])
+    if sali and not P.sale: la = salir(*(dict(T[n], data=P.octets(T[n])) for n in ('facade', 'facade-m')))
     if ici.shape != la.shape or mi.shape != ml.shape: raise SystemExit('atlas_ici : les deux atlas de façades n\'ont pas la même taille')
     H, W = ici.shape[:2]; h, w = mi.shape[:2]; idx = np.array(m.idx).reshape(-1, 3); uv = np.array(m.a['uv']).reshape(-1, 2); t = uv[idx]
     bary = np.array([(a, b, 12 - a - b) for a in range(1, 11, 3) for b in range(1, 11 - a, 3)] + [(4, 4, 4), (6, 3, 3)], float) / 12; pts = np.einsum('pk,nkd->npd', bary, t) % 1.0
     lire = lambda im, n, l: im[np.clip((pts[..., 1] * n).astype(int), 0, n - 1), np.clip((pts[..., 0] * l).astype(int), 0, l - 1)]
     autre = np.flatnonzero(np.abs(lire(ici, H, W) - lire(la, H, W)).mean((1, 2)) > ecart)
     if not len(autre): return 0
-    if P.sale_ici and not P.sale: t_ = dict(tex['facade']); SA.facades([t_, tex['facade-m']], MA); ici = _image(t_, t_['data'])                # T1312 : le pan se choisit dans l'atlas tel qu'il sera posé, sali : un pan uni du ton 2 tombait ensuite sur un joint ou sur la bande éclaboussée
+    if P.sale_ici and not P.sale and not sali: ici = salir(tex['facade'], tex['facade-m'])                # T1312 : le pan se choisit dans l'atlas tel qu'il sera posé, sali : un pan uni du ton 2 tombait ensuite sur un joint ou sur la bande éclaboussée
     # pans unis de l'atlas d'ici : un texel tous les `pas`, dont le voisinage (2 * `bord` + 1) ne varie presque pas, niveaux de détail compris
     S = np.pad(np.concatenate([ici, ici ** 2], 2).cumsum(0).cumsum(1), ((1, 0), (1, 0), (0, 0))); y, x = np.mgrid[bord:H - bord:pas, bord:W - bord:pas]; n = (2 * bord + 1) ** 2
     som = S[y + bord + 1, x + bord + 1] - S[y - bord, x + bord + 1] - S[y + bord + 1, x - bord] + S[y - bord, x - bord]; moy = som[..., :3] / n; var = np.maximum(som[..., 3:] / n - moy ** 2, 0).sum(2)
@@ -454,7 +457,7 @@ def raccorder(B, mailles, textures, mats, nom, porte, pre, sens, r):
     F = ReliefRenvoi(B.O, (1, 1, 1), RENVOI, 0.4); lots = {}; po = r.get('portee_fin'); Fp = ReliefRenvoi(B.O, (1, 1, 1), RENVOI, 0.4)
     cuit = r.get('cuit', [])
     for n, mat, m, *p in au_loin(nom, r['zone'], yeux, murs, r['pixels'], r.get('avant', r['zone'][1]), q, r.get('fin'), sens < 0 or bool(r.get('repli')), bool(r.get('avec_loin')), sans_bout=r.get('sans_bout'), garder=r.get('garder'), ecarter=r.get('ecarter'), paires=r.get('paires', False), relief=bool(r.get('relief')), partage=bool(po), leger=r.get('leger'), boutiques=cuit is True, pixels_murs=r.get('pixels_murs'), ici=(lambda x, y: any(dans_boite(b, *B.rl.lieu(*q.jeu(x, y))) for b in B.aire)) if r.get('mobilier_hors_aire') else None):
-        if r.get('atlas_ici') and N.get(mat, {}).get('tex', {}).get('map') == 'facade': _atlas_ici(m, P, T, textures)
+        if r.get('atlas_ici') and N.get(mat, {}).get('tex', {}).get('map') == 'facade': _atlas_ici(m, P, T, textures, getattr(B, 'atlas_sali', False) and P.sale_ici)
         if mat == 'z-feuilles' and r.get('sans_arbres'): continue
         if mat in ('vcFlat', 'vcFlatP'): joindre(Fp if p and p[0] else F, m)
         elif mat != 'z-feuilles' and (cuit is True or mat in cuit): cuire(B, F, P, mat, m, q, r.get('pas', 2.0), r.get('grain', 45))      # les feuilles ajourées gardent leur lot : cuites, ce seraient des plaques opaques

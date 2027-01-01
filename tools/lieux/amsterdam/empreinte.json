@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 23,
+  "version": 24,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -1679,7 +1679,7 @@
    ]
   }
  },
- "sha256": "a59d9e22a9a1bd3ae2427d457c40eca9058cda11da432038a59db447e47e529d",
+ "sha256": "688798a78bfab1dba85dd2fcd4b76a60a7aa08d00212db3179ba4f290e807ddd",
  "pres": {
   "amsterdam-pres-singes-v2.txt": "334f7e86f39136490030a1236e4844781c6cb50f0414e68d56ab5c3749d7b2a1",
   "amsterdam-pres-ampharma-v1.txt": "f9d1ea90ed6f86e68e71b9433317e164ebe619d04650000fd72a399485a61276",

@@ -124,6 +124,8 @@ export function creerEnvois(m: Monde) {
     ouvrir, envoyer, recevoir, cle, pseudo,
     /** Les trois meilleurs du tableau (vide tant qu'on n'en sait rien) ; la même liste tant que le tableau n'est pas remplacé. */
     meilleurs(id: EpreuveRec): [string, number][] { return recu ? T[id] : VIDE; },
+    /** Le tableau est arrivé (du serveur, ou gardé d'une autre visite) : vide, il veut dire « personne ». */
+    connu(): boolean { return recu; },
     /** Des temps attendent sans pseudo (notés `muet`) : la carte le demande. */
     relancer(): void { if (m.api && attend() && !pseudo()) demander(null); },
     /** Le meilleur temps du tableau, et de qui ; null tant qu'on n'en sait rien. */
