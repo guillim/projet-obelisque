@@ -19,7 +19,7 @@ import { look, readStick, touchesTenues } from '../input';
 import { body, camera, crepes, DT, el, fx, meBody, minds, PED_AMB, peds, shown, walker } from './monde';
 import { ballesRestantes, dire, duree, enTir, geler, monPouls, placer, sEntrainer, serie, setCourse, setPression } from './biathlon';
 import { montrerCarte, type Carte, type Resultat } from './carte-resultat';
-import { absolu, noter } from './records';
+import { absolu, envois, noter } from './records';
 import { debut as debutTrace, finir as finirTrace, makeTrace, noter as noterTrace, sauter } from '@shared/trace/trace';
 import { bloquer, chausser, courseGlace, equip, F, setBalises, setTenue, souffler } from './noel';
 import { footYaw, nowMs, setShake, shake } from './etat';
@@ -110,6 +110,8 @@ export function lancer(k: number): void {
   engager(e.coureurs - 1 + (glace() ? 0 : PUBLIC)); dire(nomDe(e), 4.6, regleDe(e)); geler(true); bloquer(true); fermerCarte();
 }
 export function abandonnerStade(): void { if (!e) return; e = null; courseGlace(false); moi.ph = 'non'; rivaux.length = chronos.length = 0; sortie = null; liberer(); geler(false); schuss = aspi = 0; fermerCarte(); }
+/** Fini pour de bon : le pseudo n'est demandé que maintenant, sa fiche couvrirait la carte d'arrivée. */
+function quitter(): void { abandonnerStade(); envois.relancer(); }
 
 // --- Le schuss : POUSSER tenu ---
 addEventListener('pointerdown', ev => { if (ev.target instanceof Element && ev.target.closest('#pousser')) tenu = true; }, true);
@@ -119,8 +121,8 @@ for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () =
 const tirage = Math.random;
 /** Un pas, après ma glisse. */
 export function pasStade(): void {
-  if (!enNoel()) { if (e) abandonnerStade(); fermerMenu(); return; }
-  if (e && (mode !== 'foot' || (enCourseStade() && equip !== aux()) || (moi.ph === 'fini' && (glace() ? Math.abs(walker.x) > 27 || Math.abs(walker.y) > 38 : walker.x < 107)))) abandonnerStade();
+  if (!enNoel()) { if (e) quitter(); fermerMenu(); return; }
+  if (e && (mode !== 'foot' || (enCourseStade() && equip !== aux()) || (moi.ph === 'fini' && (glace() ? Math.abs(walker.x) > 27 || Math.abs(walker.y) > 38 : walker.x < 107)))) quitter();
   if (deltaT > 0) deltaT -= DT;
   if (glace()) pasGlace(); else pasRelief(); if (!e) return;
   if (moi.ph === 'decompte') {
@@ -177,7 +179,7 @@ function terminer(): void {
   const mieux = groupe ? !rec || place < (rec.place ?? 9) || (place === rec.place && moi.total < rec.t) : !rec || moi.total < rec.t;
   if (mieux) records[e.id] = { t: +moi.total.toFixed(2), passages: moi.passages.map(x => +x.toFixed(2)), ...(groupe ? { place } : {}) };
   if (mieux || groupe) try { localStorage.setItem('obelisque.stade.2', JSON.stringify(records)); } catch { /* ignoré */ }
-  avantMoi = { perso: avantLui, absolu: noter(e.id, +moi.total.toFixed(2), finirTrace(trace, moi.t, walker.x, walker.y)) };
+  avantMoi = { perso: avantLui, absolu: noter(e.id, +moi.total.toFixed(2), finirTrace(trace, moi.t, walker.x, walker.y), true) };
   ding(true); cris(0.5); dire(groupe ? (place === 1 ? mot('victoire') : place < 4 ? mot('podium', { rang: rang(place) }) : rang(place)) : mot('arrivee'), groupe ? 5 : 2.4, groupe ? duree(moi.total) : mot('classementArrive', { t: duree(moi.total) })); fini = 0;
 }
 /** Mes records et celui de tous, d'avant cette arrivée : la carte s'y compare. */
@@ -306,6 +308,6 @@ function montrerArrivee(ep: Epreuve): void {
   carte = montrerCarte(r, { boutons: [
     { texte: mot('recommencer'), principal: true, fait: () => { abandonnerStade(); lancer(k); } },
     { texte: mot('autreEpreuve'), fait: () => { abandonnerStade(); ouvrirMenu(); } },
-    { texte: mot('fermer'), fait: abandonnerStade }] });
+    { texte: mot('fermer'), fait: quitter }] });
 }
 export const etatStade = () => ({ epreuve: e?.id ?? null, moi: { ...moi, passages: [...moi.passages] }, rivaux: rivaux.map(r => ({ nom: r.p.nom, ph: r.ph, x: r.x, y: r.y, v: r.v, tour: r.tour, s: r.s, pose: r.pose, total: r.total, fautes: r.fautes })), chronos: chronos.map(r => ({ nom: r.p.nom, ph: r.ph, total: r.total, fautes: r.fautes })), sortie: !!sortie, pouls: monPouls(), cadence: F.cadence, schuss, aspi, presse, poudre, vise, v: hypot(walker.vx, walker.vy), pente: pente(walker.x, walker.y, walker.h), descend: pente(walker.x, walker.y, walker.h) < -0.05, air: enLairSkis(), classe, ecart: ecart.d, corps: corps.length, records, cap: footYaw, look: look.active, camera: camera.position.y });

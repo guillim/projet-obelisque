@@ -221,7 +221,7 @@ export function step(): void {
     if (c.s.hit > 3) setShake(Math.min(1, c.s.hit / 14));
     const persoTour = lap.best; stepLap(lap, c.px, c.py, c.s.x, c.s.y, DT);
     const trTour = suivreTour(traceTour, lap, c.s.x, c.s.y);
-    if (lap.justFinished && lap.last !== null) { sendLap(lap.last); fin = { jeu: 'tour', score: lap.last, perso: persoTour, absolu: noter('tour', lap.last, trTour) }; if (lap.last === lap.best && lap.best >= MIN_LAP_S) try { localStorage.setItem(TOUR_CLE, String(lap.best)); } catch { /* ignoré */ } }
+    if (lap.justFinished && lap.last !== null) { sendLap(lap.last); fin = { jeu: 'tour', score: lap.last, perso: persoTour, absolu: noter('tour', lap.last, trTour, true) }; if (lap.last === lap.best && lap.best >= MIN_LAP_S) try { localStorage.setItem(TOUR_CLE, String(lap.best)); } catch { /* ignoré */ } }
   } else {
     wPrev.x = walker.x; wPrev.y = walker.y; wPrev.h = walker.h;
     const manege = enManege() >= 0 || skiTient() || arcTient(), st = readStick(), slow = (enTir() || manege || figePolice() ? 0 : lulled() ? 0.12 : 1) * (meBody.tilt > 0.28 ? 0 : 1);   // pas de déplacement avant d'être presque debout (relevé, B15)
@@ -284,7 +284,7 @@ export function step(): void {
   if (!coinDoneAt && (mode === 'car' || !aloft(meBody.fly))) { const me3 = mode === 'car' ? cars[driving].s : walker, reach = mode === 'car' ? 2.4 : 1.3;
     for (let i = 0; i < COINS.length; i++) { if (coinGot[i] || piecesCachees.has(i) || Math.abs(COINS[i][0] - me3.x) > reach || Math.abs(COINS[i][1] - me3.y) > reach) continue;
       coinGot[i] = true; coins.show(i, false); if (!coinCount++) { coinT0 = nowMs; debutTrace(traceEtoiles, me3.x, me3.y); } else noterTrace(traceEtoiles, (nowMs - coinT0) / 1000, me3.x, me3.y, true);
-      if (coinCount === COINS.length) { coinDoneAt = nowMs; const t = (nowMs - coinT0) / 1000; fin = { jeu: 'etoiles', score: t, perso: coinBest, absolu: noter('etoiles', t, finirTrace(traceEtoiles, t, me3.x, me3.y)) }; if (coinBest === null || t < coinBest) { coinBest = t; try { localStorage.setItem('obelisque.coins', String(t)); } catch { /* ignoré */ } } ding(true); } else ding(); } }
+      if (coinCount === COINS.length) { coinDoneAt = nowMs; const t = (nowMs - coinT0) / 1000; fin = { jeu: 'etoiles', score: t, perso: coinBest, absolu: noter('etoiles', t, finirTrace(traceEtoiles, t, me3.x, me3.y), true) }; if (coinBest === null || t < coinBest) { coinBest = t; try { localStorage.setItem('obelisque.coins', String(t)); } catch { /* ignoré */ } } ding(true); } else ding(); } }
   // pas propre à chaque action, puis ses touches (jeu/actions/)
   pasActions(); touchesActions();
   stepImpacts(); stepDuos(); duoCamStep();

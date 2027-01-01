@@ -1,6 +1,6 @@
 // Interface en jeu : chrono, vitesse, pièces, poursuite, état réseau.
 import { hypot } from '@shared/maths';
-import { absolu } from './records';
+import { absolu, envois } from './records';
 import { montrerCarte, type Carte } from './carte-resultat';
 import { coinBest, coinCount, coinDoneAt, coinT0, prendreFin } from './pas';
 import { fmtTime } from '@shared/lap';
@@ -25,12 +25,13 @@ let needReclaim = false;
 export const lapBox = el('lap'), lapTime = el('lapTime'), lapBest = el('lapBest'), kmh = el('kmh'), fpsEl = el('fps');
 const lullEl = el('lull'), coinsEl = el('coins'), tagEl = el('tag');
 const netState = el('netState'), boardEl = el('board');
-/** La carte courte d'un tour ou d'une collecte : elle ne retient aucun toucher et s'en va seule. */
+/** La carte courte d'un tour ou d'une collecte : elle ne retient aucun toucher et s'en va seule.
+ *  Le pseudo n'est demandé qu'ensuite : sa fiche la couvrirait. */
 const CARTE_MS = 6000;
 let carte: Carte | null = null, carteFin = 0, hudTick = 0;
 function suivreCarte(now: number): void {
   const f = prendreFin();
-  if (!f) { if (carte && now > carteFin) { carte.fermer(); carte = null; } return; }
+  if (!f) { if (carte && now > carteFin) { carte.fermer(); carte = null; envois.relancer(); } return; }
   carte?.fermer(); carteFin = now + CARTE_MS;
   const jeu = t(f.jeu === 'tour' ? 'cartePlace' : 'carteEtoiles');
   carte = montrerCarte({ jeu, legende: jeu, mesure: 'temps', sens: 'bas', score: f.score, perso: f.perso, absolu: f.absolu }, { compacte: true });
