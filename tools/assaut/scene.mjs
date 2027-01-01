@@ -27,8 +27,8 @@ function cour(S) {
     for (let k = -9; k <= 9; k++) { S.poser(P, s * 26.4, k * PAS); if (Math.abs(k) < 9) S.poser(k % 2 ? pot : L, s * (k % 2 ? 26.15 : 26.1), k * PAS, EGOUT + 0.1, cap); }
     for (const k of [-6, -1, 5]) S.poser(ch, s * (26 + C.RECUL), (k + 0.3) * PAS, FAITE - 0.6, Math.PI / 2);
     for (let k = -6; k <= 6; k++) if (k !== -1 && !(s < 0 && k === 0)) S.poser(P, k * PAS, s * 36.4);
-    for (let k = -6; k < 6; k++) { const x = (k + 0.5) * PAS; S.poser(V, x, s * 38.9, 0, Math.PI / 2); if (k !== -2 && k !== -1 && !(s < 0 && k === 0)) S.poser(T, x, s * 36, 0, s > 0 ? 0 : Math.PI); if ((k + 6) % 3 === 1) lampe(x, s * 38.9); }
-    S.poser(s < 0 ? S0 : S1, s < 0 ? -PAS / 2 : -PAS, s * 36, 0, s > 0 ? 0 : Math.PI);
+    for (let k = -6; k < 6; k++) { const x = (k + 0.5) * PAS; if (k !== -2 && k !== -1 && !(s < 0 && k === 0)) S.poser(V, x, s * 38.9, 0, Math.PI / 2); if (k !== -2 && k !== -1 && !(s < 0 && k === 0)) S.poser(T, x, s * 36, 0, s > 0 ? 0 : Math.PI); if ((k + 6) % 3 === 1) lampe(x, s * 38.9); }
+    for (const q of [s < 0 ? S0 : S1, (s < 0 ? S0 : S1).voute]) S.poser(q, s < 0 ? -PAS / 2 : -PAS, s * 36, 0, s > 0 ? 0 : Math.PI);
     for (let k = -5; k <= 5; k++) if (s < 0 || Math.abs(k) > 1) S.poser(k % 2 ? pot : L, k * PAS, s * (k % 2 ? 36.15 : 36.1), EGOUT + 0.1, s > 0 ? 0 : Math.PI);
     for (const t of [-1, 1]) { S.poser(Vc, t * 28.9, s * 38.9); S.poser(V, t * 28.9, s * 35.725, 0, 0, { e: [1, 2.15 / PAS, 1] }); S.poser(V, t * 24.95, s * 38.9, 0, Math.PI / 2, { e: [1, 3.7 / PAS, 1] }); lampe(t * 28.9, s * 38.9); }
   }

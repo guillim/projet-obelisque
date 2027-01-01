@@ -27,6 +27,6 @@ export function solDe([x, y], mat) {
   if (MATIERES[NOMS[mat]].genre !== 1) return 0; const t = fbm(x * 0.42, y * 0.42), dans = Math.abs(x) < 26.8 && Math.abs(y) < 36.8; let g;
   // pavés le long des arcades, devant le porche et sur l'axe du portail ; sable au milieu, grignoté par le passage
   if (dans) { const bord = Math.min(26 - Math.abs(x), 36 - Math.abs(y)), axe = Math.min(Math.abs(x + 2.2 - 1.8 * seuil(-36, -20, y)) - 2.1, 99); g = seuil(-0.25, 0.55, Math.min((bord - 3) * 0.55, axe * 0.9) + (t - 0.5) * 2.2); } else g = seuil(0.52, 0.72, t + (Math.abs(y - 57) < 12 ? 0.1 : 0));
-  let v = g * 127, f = 0; for (const [a, b, c, d] of FLAQUES) { const r = Math.hypot((x - a) / c, (y - b) / d) + (fbm(x * 1.6, y * 1.6) - 0.5) * 0.9; f = Math.max(f, seuil(1.25, 0.62, r)); }
+  let v = g * 127, f = 0; for (const [a, b, c, d] of FLAQUES) { const r = Math.hypot((x - a) / c, (y - b) / d) + (fbm(x * 1.6, y * 1.6) - 0.5) * 0.4; f = Math.max(f, seuil(1.12, 0.7, r)); }
   if (f > 0) v = Math.max(v, 127 * Math.min(1, f * 3)) + 128 * seuil(0.3, 1, f); return Math.min(255, v);
 }

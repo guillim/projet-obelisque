@@ -108,6 +108,10 @@ export function grandeBaie(S, nom, nb = 2) {
   m.mat('pale'); m.grille([A.map(([x, h]) => M.p(x, -0.8, h)), A.map(([x, h]) => M.p(x, 0, h))], { rot: true }); M.cadre(b, 0.24, 0.08, 0, z, 16); M.boite(-0.2, 3.98, 0.2, 4.32, 0, 0.2, 'fgdb');
   // du haut du pilier (2,66) à la naissance de l'arc : un sommier en encorbellement, hors d'atteinte
   for (const c of [-1, 1]) { const u = c * l; for (const [d0, d1, s] of [[-0.8, 0, 1]]) m.quad(M.p(u, c < 0 ? d1 : d0, NAIS), M.p(u, c < 0 ? d0 : d1, NAIS), M.p(u, c < 0 ? d0 : d1, z), M.p(u, c < 0 ? d1 : d0, z)); }
+  // la voûte de la galerie suit l'arc : un berceau, et deux retombées sur les piliers voisins
+  const v = S.modele('voute-' + nom, 0.55), W = new Mur(v, [0, 0], [1, 0]), dos = h => A.map(([x, z]) => W.p(x, h, z)); v.mat('voute'); v.grille([dos(-5), dos(-0.8)], { rot: true });
+  for (const c of [-1, 1]) { const a = c < 0 ? -D : l, q = c < 0 ? -l : D; v.quad(W.p(a, -5, z), W.p(q, -5, z), W.p(q, -0.8, z), W.p(a, -0.8, z)); const P = [W.p(c * D, -0.8, z), W.p(c * D, -5, z), W.p(c * D, -5, 4.25), W.p(c * D, -0.8, 4.25)]; v.poly(c > 0 ? P : P.reverse()); }
+  m.voute = v;
   etage(M, -D, D, Array.from({ length: nb }, (_, i) => (i - (nb - 1) / 2) * PAS));
   return m;
 }

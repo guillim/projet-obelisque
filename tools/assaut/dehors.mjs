@@ -56,7 +56,7 @@ export function murs(S, G) {
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / pas)), cap = Math.atan2(b[1] - a[1], b[0] - a[0]);
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, k = Array.isArray(mod) ? mod[i % mod.length] : mod; S.poser(k, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z, cap, { e: [L / n / pas, 1, 1] }); }
   };
-  const B = batiment(S, 'batiment'), C = cloture(S, 'cloture', true), F = flanc(S), fa = fondGalerie(S, 'fond-arc', 'arc'), fp = fondGalerie(S, 'fond-porte', 'porte');
+  const B = batiment(S, 'batiment'), C = cloture(S, 'cloture', true), MP = cloture(S, 'mur-plein', false), F = flanc(S), fa = fondGalerie(S, 'fond-arc', 'arc'), fp = fondGalerie(S, 'fond-porte', 'porte');
   // fonds des longues galeries : une travée par pilier
   for (const c of [-1, 1]) for (let k = -9; k < 9; k++) S.poser((k + 9) % 4 === 1 ? fp : fa, c * 31, (k + 0.5) * PAS, 0, c > 0 ? -Math.PI / 2 : Math.PI / 2);
   const u = S.unique('fonds', 0.8);
@@ -81,10 +81,10 @@ export function murs(S, G) {
   { const q = S.unique('grille', 0.9), W = new Mur(q, [4, -58], [-1, 0]); q.mat('taille'); W.panneau(0, 8, 0, 6.6, [{ u: 4, l: 2.5, z0: 0, z1: 3.4, f: 1.7, prof: 0.3, fond: (w, k, d) => { q.mat('porte'); w.image(1.5, 0, 4, 5.1, d, ORNE.porte); w.image(4, 0, 6.5, 5.1, d, ORNE.porte); q.mat('taille'); } }], 0, { pans: 12 }); q.mat('pale'); W.cadre({ u: 4, l: 2.5, z0: 0, z1: 3.4, f: 1.7 }, 0.3, 0.1, 0, 0, 12); W.moulure(0, 8, releve(CORNICHE, 6.5)); for (const a of [0.55, 7.45]) W.pilastre(a, 0.7, 0, 6.5, 0.08); q.mat('ornement'); W.image(3.2, 5.25, 4.8, 6.5, 0.05, ORNE.armes); }
   // couloirs : haut du mur sud au-dessus des arcs
   { const q = S.unique('couloirs', 0.7); for (const s of [-1, 1]) { const a = s > 0 ? [26, -41] : [-29.5, -41], W = new Mur(q, a, [1, 0]), k = { u: 1.75, l: 1.749, z0: 0, z1: 2.5, f: 1.4 }; q.mat('taille'); W.panneau(0, 3.5, 0, 8.4, [k]); q.mat('pale'); W.cadre(k, 0.2, 0.08, 0, 2.5); W.moulure(0, 3.5, releve(CORNICHE, 8.3)); toit(W, s > 0 ? 0 : -1.5, s > 0 ? 5 : 3.5); } }
-  cours(S, { pose, B, C, F });
+  cours(S, { pose, B, C, F, MP });
 }
 /** Cours latérales et pied du Dôme. */
-function cours(S, { pose, B, C, F }) {
+function cours(S, { pose, B, C, F, MP }) {
   const q = S.unique('passages', 0.8);
   for (const s of [-1, 1]) {
     // façade nord des galeries, percée de deux portes ; entre elles, des travées de bâtiment sans rez-de-chaussée
@@ -107,7 +107,8 @@ function cours(S, { pose, B, C, F }) {
     q.mat('taille'); q.quad([d[0], 69, 0], [d[0], 70, 0], [d[0], 70, 2.6], [d[0], 69, 2.6]); q.quad([d[1], 70, 0], [d[1], 69, 0], [d[1], 69, 2.6], [d[1], 70, 2.6]); q.quad([d[0], 70, 2.6], [d[1], 70, 2.6], [d[1], 69, 2.6], [d[0], 69, 2.6]);
   }
   // chevet de l'église, côté Dôme
-  pose(C, [13, 70], [-13, 70], 0, 4); q.mat('taille'); q.quad([6, 69, 5], [-6, 69, 5], [-6, 69, 9.5], [6, 69, 9.5]); q.poly([[6, 69, 9.5], [-6, 69, 9.5], [0, 69, 12]]);
+  // pan nu face au départ de la défense : la lettre peinte s'y lit d'un coup
+  pose(MP, [13, 70], [5, 70]); pose(C, [5, 70], [-13, 70], 0, 4.5); q.mat('taille'); q.quad([6, 69, 5], [-6, 69, 5], [-6, 69, 9.5], [6, 69, 9.5]); q.poly([[6, 69, 9.5], [-6, 69, 9.5], [0, 69, 12]]);
   // le pied du Dôme lui-même est dans dome.mjs ; de part et d'autre, la clôture
   pose(C, [-31, 83], [-17, 83]); pose(C, [17, 83], [31, 83]);
 }

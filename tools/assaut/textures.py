@@ -48,8 +48,8 @@ def taille():
     d, num, q = appareil(r, 3.0, 5, 0.9); t = rng.uniform(-1, 1, q)[num]; u = rng.uniform(-1, 1, q)[num]
     grain, gros = bruit(1.0, 20, 250), bruit(2.0, 2, 30); trous = 0.5 * lisse(2.0, 2.8, bruit(0.7, 20, 90)); stries = np.sin((X + Y * (0.7 + 0.25 * np.sign(u))) * 0.9 + gros) * 0.5
     eclat = lisse(0.9, 2.0, bruit(1.4, 8, 60)) * lisse(14, 3, d)
-    H = lisse(-1.0, 4.0, d) * (0.72 + 0.07 * t) + 0.04 * grain + 0.06 * gros + 0.025 * stries - 0.1 * trous * (d > 3) - 0.13 * flou(eclat, 1.2)
-    L = 0.62 + 0.075 * t + 0.03 * grain + 0.06 * gros - 0.1 * trous - 0.22 * lisse(2.5, -1.5, d) + 0.05 * lisse(3, 5, d) * lisse(9, 5, d) - 0.06 * eclat
+    H = (0.25 + 0.75 * lisse(-1.5, 5.0, d)) * (0.72 + 0.05 * t) + 0.04 * grain + 0.06 * gros + 0.025 * stries - 0.1 * trous * (d > 3) - 0.13 * flou(eclat, 1.2)
+    L = 0.62 + 0.055 * t + 0.03 * grain + 0.045 * gros - 0.1 * trous - 0.12 * lisse(3.0, -2, d) + 0.03 * lisse(3, 5, d) * lisse(9, 5, d) - 0.06 * eclat
     return H, L
 
 
@@ -238,8 +238,8 @@ def nuages():
     def fumee(p, ex, ey, lo, hi):
         fx, fy = np.fft.fftfreq(L) * L, np.fft.fftfreq(2 * H) * 2 * H; r = np.hypot(fx[None] * ex, fy[:, None] * ey); a = np.where((r >= lo) & (r <= hi), np.maximum(r, 1e-3) ** -p, 0)
         n = np.fft.ifft2(np.fft.fft2(g.standard_normal((2 * H, L))) * a).real[:H]; return n / n.std()
-    v = np.linspace(1, 0, H)[:, None]; gros = fumee(1.75, 1, 2.4, 2, 90) + 0.2 * np.abs(fumee(1.3, 1, 1.9, 14, 220)); voile = fumee(1.5, 1, 7, 3, 160)
-    d = lisse(0.35, 2.3, gros - 0.9 * np.abs(v - 0.25)) * lisse(0.0, 0.12, v) + 0.34 * lisse(0.1, 2.0, voile) * lisse(0.25, 0.6, v); d = np.clip(d, 0, 1)
+    v = np.linspace(1, 0, H)[:, None]; gros = fumee(2.0, 1, 2.6, 4, 120); voile = fumee(1.7, 1, 7, 3, 160)
+    d = 0.85 * lisse(0.55, 2.6, gros - 1.1 * np.abs(v - 0.3)) * lisse(0.0, 0.12, v) + 0.22 * lisse(0.2, 2.2, voile) * lisse(0.25, 0.6, v); d = np.clip(d, 0, 1)
     o = sum(np.roll(d, k * 5, 1) * np.exp(-k / 3) for k in range(1, 9)) + 0.6 * np.roll(d, -7, 0); c = np.clip(1.02 - 0.42 * o / (0.5 + d + o) * 1.6 * lisse(0.1, 0.9, d), 0, 1)
     return np.concatenate([d, c])
 

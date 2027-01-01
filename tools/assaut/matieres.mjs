@@ -11,11 +11,11 @@ export const MATIERES = {
   // sols
   sol: m([214, 196, 164], 'pave', 3.2, 0.14, 1, 1), dalle: m([216, 200, 170], 'pave', 3.2, 0.2, 0.9), plancher: m([176, 136, 92], 'bois', 1.6, 0.12),
   // chantier
-  bloc: m([236, 222, 192], 'brute', 1.6, 0.1, 1), bois: m([202, 156, 100], 'bois', 1.6, 0.12), boisclair: m([222, 180, 122], 'bois', 1.6, 0.12), vieux: m([150, 122, 92], 'bois', 1.6, 0.1, 1.2), sombre: m([72, 54, 40], 'bois', 1.6, 0.1),
+  bloc: m([236, 222, 192], 'brute', 1.6, 0.1, 1), bois: m([202, 156, 100], 'bois', 1.6, 0.12), boisclair: m([222, 180, 122], 'bois', 1.6, 0.12), vieux: m([150, 122, 92], 'bois', 1.6, 0.1, 1.2), sombre: m([112, 86, 64], 'bois', 1.6, 0.1),
   caisse: m([196, 146, 88], 'bois', 1.3, 0.12), latte: m([216, 170, 110], 'bois', 1.3, 0.14), caissev: m([126, 134, 96], 'bois', 1.3, 0.12), lattev: m([146, 152, 110], 'bois', 1.3, 0.14),
   bache: m([88, 136, 158], 'toile', 1.8, 0.3, 1.2), bachev: m([138, 148, 104], 'toile', 1.8, 0.22, 1.2), drap: m([232, 224, 206], 'toile', 1.8, 0.06, 1), sac: m([190, 164, 116], 'toile', 0.9, 0.05, 1), filet: m([122, 176, 144], 'toile', 1.1, 0.06, 1),
   corde: m([188, 160, 112], 'toile', 0.3, 0.05), fer: m([92, 92, 98], 'brute', 1.2, 0.55, 0.6, 3), tube: m([178, 176, 172], 'brute', 1.2, 0.6, 0.35, 3), rouille: m([146, 84, 52], 'brute', 1.0, 0.2, 0.9), tole: m([128, 130, 130], 'toile', 2.6, 0.35, 0.6, 3),
-  bronze: m([176, 158, 102], 'brute', 1.3, 0.62, 0.45, 3), marbre: m([244, 238, 226], 'brute', 2.2, 0.3, 0.3), lampe: m([255, 206, 130], 'brute', 1, 0, 0, 2), noir: m([44, 42, 44], 'brute', 1, 0.3, 0.5), jaune: m([226, 168, 48], 'brute', 1, 0.3, 0.4), bleu: m([62, 92, 128], 'brute', 1, 0.3, 0.4), rouge: m([168, 62, 44], 'brute', 1, 0.3, 0.4),
+  bronze: m([164, 116, 66], 'brute', 1.3, 0.62, 0.45, 3), marbre: m([244, 238, 226], 'brute', 2.2, 0.3, 0.3), lampe: m([255, 178, 84], 'brute', 1, 0, 0, 2), noir: m([66, 62, 62], 'brute', 1, 0.3, 0.5), jaune: m([226, 168, 48], 'brute', 1, 0.3, 0.4), bleu: m([62, 92, 128], 'brute', 1, 0.3, 0.4), rouge: m([168, 62, 44], 'brute', 1, 0.3, 0.4),
   // peinture au pochoir : posée en transparence, la case donne sa forme
   encre: m([40, 34, 30], 'decalque', 1, 0.05, 0), peintureR: m([186, 52, 36], 'decalque', 1, 0.05, 0), peintureB: m([244, 238, 222], 'decalque', 1, 0.05, 0), craie: m([250, 246, 236], 'decalque', 1, 0.05, 0), suie: m([58, 48, 40], 'decalque', 1, 0.05, 0),
 };

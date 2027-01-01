@@ -12,7 +12,7 @@ export function blocDe(x, y, z, calque) {
 }
 /** Rend la liste des poses à écrire : { m, x, y, z, cap, e, clair, rects, bloc }. */
 /** Écrits à la fin de leur bloc, retirés au-delà de 30 m (client/src/assaut/decor/blocs.ts) : 1, voûtes et dos d'arcs, gardés pour qui est sous la galerie ; 2, petits objets et chants. */
-const VOUTES = ['voute', 'voute-coin', 'travee-fin'], PETITS = ['lanterne', 'seau', 'touret', 'rouleau', 'eclats', 'madrier', 'pigeon', 'ampoule'];
+const PETITS = ['lanterne', 'seau', 'touret', 'rouleau', 'eclats', 'madrier', 'pigeon', 'ampoule'];
 export function decouper(S, rects) {
   const fois = new Map(); for (const p of S.poses) fois.set(p.m, (fois.get(p.m) ?? 0) + 1); const sortie = [];
   S.poses.forEach((p, ip) => {
@@ -28,7 +28,7 @@ export function decouper(S, rects) {
     }
     sortie.push(...de);
   });
-  for (const p of sortie) { const nom = p.m.nom.replace(/:\d+$/, ''); p.rang = VOUTES.includes(nom) ? 1 : PETITS.includes(nom) || nom.endsWith('-fin') ? 2 : 0; }
+  for (const p of sortie) { const nom = p.m.nom.replace(/:\d+$/, ''); p.rang = nom.startsWith('voute') || nom === 'travee-fin' ? 1 : PETITS.includes(nom) || nom.endsWith('-fin') ? 2 : 0; }
   return sortie;
 }
 /** Bloc de chaque triangle du monde, dans l'ordre de `monde()` de la cuisson. */

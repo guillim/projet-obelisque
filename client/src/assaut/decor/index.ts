@@ -39,7 +39,7 @@ export async function creerDecor(renderer: THREE.WebGLRenderer): Promise<Decor> 
       temps += dt; u.uTemps.value = temps; cam.updateMatrixWorld(); ou.setFromMatrixPosition(cam.matrixWorld); cone.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
       pixels.value = renderer.getDrawingBufferSize(taille).y;
       // vu d'en haut, l'air est plus clair : la cour entière reste lisible
-      u.uBrume.value = 0.0042 / (1 + Math.max(ou.y - 8, 0) * 0.08);
+      u.uBrume.value = 0.003 / (1 + Math.max(ou.y - 8, 0) * 0.08);
       const i = Math.floor((ou.x - X0) / CASE), j = Math.floor((-ou.z - Y0) / CASE), v = ou.y > PLAFOND || i < 0 || j < 0 || i >= NX || j >= NY ? 0xffffffff : P.vis[j * NX + i];
       galerie = sousGalerie(ou.x, -ou.z, galerie);
       for (const b of blocs) {
