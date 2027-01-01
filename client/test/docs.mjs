@@ -110,7 +110,7 @@ for (const [dossier, dom] of [['client/src/decor', 'decor'], ['client/src/person
 
 // ---- 6. documents lus par tous les agents : ils ne regrossissent pas
 { // T1122 : CLAUDE.md est lu à chaque session, il ne porte que les interdits et la table « avant de… lis… » ; le reste est dans docs/regles/
-  const REGLES = { 'domaines.md': 6500, 'strictes.md': 5500, 'projet.md': 7000, 'verifications.md': 4500, 'orchestrateur.md': 8500 };
+  const REGLES = { 'domaines.md': 6500, 'strictes.md': 5500, 'projet.md': 7000, 'verifications.md': 4500, 'orchestrateur.md': 8500, 'boucle.md': 6500 };
   const claude = lire('CLAUDE.md'), regles = git('ls-files', 'docs/regles').split('\n').filter(f => f.endsWith('.md') && fs.existsSync(path.join(TOP, f)));
   const nommes = [...new Set([...claude.matchAll(/`(docs\/regles\/[\w-]+\.md)`/g)].map(m => m[1]))];
   const oublies = regles.filter(f => !nommes.includes(f)), disparus = nommes.filter(f => !regles.includes(f)), sansPlafond = regles.filter(f => !(path.basename(f) in REGLES));

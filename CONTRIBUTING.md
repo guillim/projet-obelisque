@@ -114,6 +114,16 @@ Tu travailles sur le dépôt guillim/projet-obelisque. Avant d'ouvrir (ou de met
 9. Rends-moi en 10 lignes maximum : ce qui passe, ce qui a échoué et comment tu l'as corrigé, ce qui n'a pas pu être vérifié.
 ```
 
+### Laisser ton agent enchaîner les tâches
+
+Pour que ton agent prenne lui-même une tâche ouverte, colle-lui :
+
+```
+Tu travailles sur le dépôt guillim/projet-obelisque. Lis CLAUDE.md et docs/regles/boucle.md. Fais un cycle : lance node tools/docs/suivant.mjs, prends la première tâche « À prendre » que personne n'a, réclame-la comme le dit CONTRIBUTING.md (« Prendre une tâche »), fais-la avec ses essais, puis arrête-toi quand sa PR est prête, avec le compte rendu de l'étape 8 ci-dessus. N'invente aucun numéro T… ou B… : demande-le dans la PR.
+```
+
+Retire « Fais un cycle » et « arrête-toi » pour qu'il continue jusqu'à ce que tu l'arrêtes (dans Claude Code : `/loop` sans intervalle, avec ce même texte). Il ne fusionne jamais : c'est le propriétaire.
+
 ### Si tu le fais à la main
 
 ```

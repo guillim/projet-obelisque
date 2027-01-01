@@ -36,6 +36,7 @@ What `node test/docs.mjs` refuses, the guard of the public repository, the datab
 - `tools/docs/domaine.py` (T1123: splits a big domain file into history files by a plan of line numbers, assembles topic files, counts the T/B numbers and file names found again; `tools/docs/plan-decor.txt` is the plan used for `decor.md`; one plan per converted domain, `tools/docs/plan-<nom>.txt`, here `tools/docs/plan-tests.txt`).
 - `docs/marketing/` (T150) — `README.md` (what each file is for, logo usage, colours, ready-to-paste copy in French and English, what may be claimed), `logo/` (icon and horizontal logo as SVG for light and dark backgrounds, icon PNG at 512), `captures/` (ten game captures, 1280×720: six of the Concorde, four elsewhere), `banniere.jpg`, `apercu-github.jpg`, `carre.jpg`, `story.jpg`, `source/` (`logo.mjs` writes the SVGs, lettering drawn by hand, no font; `captures.mjs` and `vues.mjs` take the captures from a build served with both packs; `compose.mjs` renders the compositions and the PNG).
 - `docs/regles/` (the five rule files that `CLAUDE.md` names), `docs/domaines/METHODE.md` (T1123), `.githooks/pre-push` (B374).
+- `tools/docs/suivant.mjs` (§10, `docs/regles/boucle.md`: what the loop takes next, from the "Waiting on the owner" and "Next" tables of `PLAN.md` and the open PRs; `--hors-ligne` without `gh`)
 
 ## Checks
 
@@ -45,3 +46,4 @@ What `node test/docs.mjs` refuses, the guard of the public repository, the datab
 - `python3 tools/docs/domaine.py couverture <old file> docs/domaines/<nom>` (T1123, by hand at a conversion): T/B numbers and file names of the old file found again.
 
 History, measurements and replaced versions: `histoire/depot.md` (search it, do not read it whole).
+- `suivant.test.ts` (tasks to take in the order of "Next", a task with an open PR or the owner's choice or an open task before it waits, a PR touched under 2 h or still 3 days, faulty rows, iPhone opinions grouped)

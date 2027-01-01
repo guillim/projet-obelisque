@@ -34,5 +34,6 @@ Browser game for iPhone: a small part of Paris done very well, one self-containe
 | decide something technical: §1 goals, §2 state, §4 decisions, §5 map | `docs/regles/projet.md` |
 | run, test, measure, hand back, merge: §6 commands, §7 checks | `docs/regles/verifications.md` |
 | brief, orchestrate, answer the owner: §8, §9 | `docs/regles/orchestrateur.md` |
+| go from task to task on your own, resume, stop: §10 | `docs/regles/boucle.md` |
 | start or finish a task | your row of `PLAN.md` (`grep -n '^| T7 ' PLAN.md`), your section of `PROGRESS.md` |
 | build a place, a shop front | skill `ajouter-un-lieu`; `docs/lieux/devantures.md` (always `builder-devanture-simple`) |
