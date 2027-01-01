@@ -1521,7 +1521,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `monceau` | 15 / 19 | posée (T1309, 14 façades) : `villiers` |
 | `madeleine` | 14 / 40 | `malesherbes`, `royale` |
 | `haussmann` | 11 / 24 | `augustin`, `havre`, `mathurins`, `opera`, `tronchet` |
-| `royale` | 10 / 13 | `madeleine`, `malesherbes` |
+| `royale` | 10 / 13 | essayée, pas livrée (T1330 : 6 bâties, arrêtées par `t556`, B1740, et `t758`) : `madeleine`, `malesherbes` |
 | `capucines`, `montmartre` | 1 / 1, 1 / 2 | l'une l'autre |
 | `havre`, `maubeuge4` | 0 / 3, 0 / 2 | |
 | `clichy`, `esplanade`, `notredame` | aucune façade relevée | |
