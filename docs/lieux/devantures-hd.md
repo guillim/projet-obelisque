@@ -1521,7 +1521,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `rondpoint` | 19 / 20 | posée (T1312, 5 façades) : `champs`, `elysees` |
 | `tronchet` | 24 / 76 | 14 posées ; `havre`, `vignon` |
 | `garnier` | 23 / 23 | `capucines`, `fayette`, `opera` |
-| `fayette` | 21 / 28 | `opera`, `peletier` |
+| `fayette` | 21 / 28 | posée (T1314, 15 façades) : `opera`, `peletier` |
 | `peletier` | 17 / 22 | `fayette`, `opera` |
 | `mathurins` | 17 / 34 | 16 posées |
 | `monceau` | 15 / 19 | posée (T1309, 14 façades) : `villiers` |

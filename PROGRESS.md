@@ -13060,3 +13060,15 @@ Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `d
 - Rejoué à blanc dans une copie jetable, 93 boutiques écartées sur 112, 48 passent : clarté 15 sur 21, retour du mur 12 sur 25, mur 13 sur 23, garniture 4 sur 6, autres 4 sur 18. Les gains ne sont pas tous démontrés dus à T1352 (pas de rejeu témoin sans la correction). Aucune boutique livrée.
 - Reste : étoile de soleil (0 sur 8, et plusieurs boutiques y arrivent après leur premier refus), plancher de triangles des façades de 6 à 12 m (bureaux), `b1108` entre deux devantures en saillie ou à une baie ouverte au pied, mobilier du lieu dans la salle (6), clarté 0,023 à 0,039 (6, cause non cherchée).
 - Pas lancé : `regression`, vitest entier. Pas vérifié sur iPhone.
+
+## T1314 : rue La Fayette (`fayette`), 15 intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py fayette --rue`, aucune retouche par boutique, aucune borne changée. 31 min de machine (deux rues en même temps sur quatre cœurs), plus 3 min pour un premier passage arrêté au tri.
+
+- **Posées, 15 sur 28** : `marmite`, `cascatelle`, `eminence`, `casenoire`, `tablee`, `findeserie`, `saintaubin`, `alloportable`, `jasmin`, `ricochet`, `poiredemie`, `regent`, `sacoche`, `armand`, `pauline` ; 374 208 octets, le plus lourd 39 420. Entre s 83 et 214 de la rue, des deux côtés.
+- **Laissées, 13** (vitrine peinte gardée) : 4 sans garniture (beignets, primeur, emploi 2), 3 trop larges (17,8 à 19 m), 2 pharmacies trop étroites pour leurs rayons (4 et 5 m), 1 pharmacie refusée par `t995` (0,06 mesuré, 0,23 attendu), 1 table qui traverse une chaise (`portevoisine`), 1 étoile de soleil (`loggia`), 1 pour la clarté (`douzeheures`, 0,031 pour 0,02).
+- **Lieu v22 → v23** : 1 626 196 → 1 628 220 octets, 47 396 → 46 943 triangles, textures 19,799 Mio inchangées, photos de loin à 15,4 texels/m. **Voisins** : `opera` v22 (+356 octets, 1 triangle de vitrine ôté de sa vue lointaine), `peletier` v18 (+16 octets) ; le reste de leurs paquets est identique, le bout `garnier/voisin` compris. `garnier` n'est pas recoupé.
+- **Outil** : une pharmacie dont les rayons ne tiennent pas arrêtait le tri, et toute la rue ; `garnir_pharmacie.py` la refuse, aux bornes de sa salle. Essai dans `garnitures-metiers`, rouge sans la correction.
+- **B1770** : sous la traverse haute du châssis, de biais et de près, un fil clair pointillé d'un pixel (jour entre deux pièces) ; vu sur quatre boutiques regardées sur cinq, code commun à toutes les rues posées, pas corrigé ici.
+- **B1771** : pharmacies de rue. Aucun nombre de rayons ne va à 4 et 5 m ; et `garnitures.salle` ne recule pas leurs parties `fond` et `cote` avec la cloison (lu dans le code, sans doute la cause du refus de `pharmacie3`).
+- **B1718** : « Gandhi Jis » (`jasmin`) a la salle d'un restaurant ordinaire, « Malatang Chenpanpan » (`marmite`) celle d'un bistrot, lu dans la fiche.
