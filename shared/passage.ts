@@ -23,7 +23,9 @@ const L = det.hypot(B.x - A.x, B.y - A.y), D = { x: (B.x - A.x) / L, y: (B.y - A
 const CAP = det.atan2(-N.y, -N.x);
 // [position le long du bord (m), retrait vers l'intérieur (m), écart de cap (rad)]
 const RANG: [number, number, number][] = [[5.0, 2.1, 0.09], [6.55, 1.9, -0.05], [8.1, 2.2, 0.13], [9.6, 2.0, -0.11], [11.2, 2.25, 0.04]];
-export const CABINES: Cabine[] = RANG.map(([t, r, dh]) => ({ x: +(A.x + D.x * t + N.x * r).toFixed(2), y: +(A.y + D.y * t + N.y * r).toFixed(2), h: +(CAP + dh).toFixed(3) }));
+export const CABINES: Cabine[] = RANG.map(([t, r, dh], i) => ({ ...(i === 0 ? { direct: true as const } : null), x: +(A.x + D.x * t + N.x * r).toFixed(2), y: +(A.y + D.y * t + N.y * r).toFixed(2), h: +(CAP + dh).toFixed(3) }));
+/** T1435 : la cabine de l'Assaut des Invalides, la première du rang : à l'aller elle donne sa place dès l'écran noir levé (`direct`). */
+export const ASSAUT = 0;
 /** La cabine du passage : celle du milieu. */
 export const SECRETE = 2;
 /** La cabine du monde de Noël (Paul, 23 déc.) : la dernière du rang, givrée. */

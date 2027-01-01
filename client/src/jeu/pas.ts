@@ -46,6 +46,7 @@ import { net, sendHit, sendLap, sendState } from '../net';
 import { ai, AI_N, allCarStates, avoid, balloons, cars, coinGot, coins, crowd, DT, folk, honkAt, lap, meBody, minds, obstacles, PED_N, pedCars, pedFlyIn, pedGo, peds, pedSt, shown, specPos, TOUCH_MS, TOUR_CLE, walker, world, wPrev, pedVus } from './monde';
 import { etatAbsent, stepGp } from './gp';
 import { enGp } from './gp-etat';
+import { enAssaut } from './assaut/mode';
 import { carFree, driving, knockPropBy, mode, myState } from './voiture';
 import { hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, sepVolBas, SPEC_HUG, stepHugs, tenirEtreintes } from './calins';
 import { acts, stepImpacts } from './coups';
@@ -329,11 +330,11 @@ function couche(i: number, k: number, v: number): void {
 }
 export function netSend(): void {
   if (!net.online) return;
-  const st: Record<string, unknown> = enGp() ? etatAbsent() : myState();
+  const st: Record<string, unknown> = enGp() || enAssaut() ? etatAbsent() : myState();
   const cs: number[][] = [];
   for (let i = 0; i < cars.length; i++) {
     const c = cars[i];
-    if (!enGp() && i !== driving && c.touched > nowMs && net.carOwner[i] === -1) cs.push([i, +c.s.x.toFixed(2), +c.s.y.toFixed(2), +c.s.h.toFixed(2)]);
+    if (!enGp() && !enAssaut() && i !== driving && c.touched > nowMs && net.carOwner[i] === -1) cs.push([i, +c.s.x.toFixed(2), +c.s.y.toFixed(2), +c.s.h.toFixed(2)]);
   }
   if (cs.length) st.cs = cs;
   if (mode === 'foot' && jeSuisAssis()) st.fy = FY_ASSIS;

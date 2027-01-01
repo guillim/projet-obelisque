@@ -6,7 +6,7 @@ import { ROT_DEG } from '@shared/map-data';
 import { STAGE } from '@shared/concert';
 import { TRUCK } from '@shared/camion';
 import { LOOP } from '@shared/looping';
-import { ARRET, COURSE, devantPorte, GIVREE, PIGEON, SECRETE, TOUTES_CABINES } from '@shared/passage';
+import { ARRET, ASSAUT, COURSE, devantPorte, GIVREE, PIGEON, SECRETE, TOUTES_CABINES } from '@shared/passage';
 import { nouveauGrimpeur, piedVoie, VOIES, FACES } from '@shared/arc';
 import { hypot } from '@shared/maths';
 import { ALPHABET, FOND, REPERES } from './carte-data';
@@ -41,7 +41,7 @@ function dansBoite([bx, by, w, h, a = 0]: readonly number[], x: number, y: numbe
   return Math.abs((x - bx) * c + (y - by) * s) <= w && Math.abs((y - by) * c - (x - bx) * s) <= h;
 }
 /** T721 (owner, 28 déc.) : les entrées secrètes montrées sur la carte, chacune devant SA porte ; leur nom ne s'écrit qu'une fois trouvées (T1289). Rien d'autre du secret n'y est. */
-export const ENTREES = [['playa', 'Concorde Playa', SECRETE], ['patin', 'Concorde on Ice', GIVREE], ['course', 'Grand Prix', COURSE], ['pigeon', 'Pigeon parisien', PIGEON]] as const;
+export const ENTREES = [['playa', 'Concorde Playa', SECRETE], ['patin', 'Concorde on Ice', GIVREE], ['course', 'Grand Prix', COURSE], ['pigeon', 'Pigeon parisien', PIGEON], ['assaut', 'Assaut des Invalides', ASSAUT]] as const;
 export const porteDe = (signe: string): { x: number; y: number; h: number } | null => {
   // T1289 : l'Arc n'a pas de porte ; on arrive au pied d'une voie de la face des Champs-Élysées, face au mur
   if (signe === 'parachute') { const p = { x: 0, y: 0 }, f = FACES[VOIES[0].face]; piedVoie(nouveauGrimpeur(0, 0, 0), p); return { ...p, h: Math.atan2(-f.ny, -f.nx) }; }
@@ -49,7 +49,7 @@ export const porteDe = (signe: string): { x: number; y: number; h: number } | nu
   const c = TOUTES_CABINES[e[2]]; return { ...devantPorte(c, ARRET), h: c.h + Math.PI };
 };
 /** Teinte du rond d'un repère (les autres : encre). */
-export const TEINTES: Record<string, string> = { playa: '#c2491d', patin: '#1f6fb5', course: '#b3262a', parachute: '#6d3fa0', pigeon: '#5a6d8c' };
+export const TEINTES: Record<string, string> = { playa: '#c2491d', patin: '#1f6fb5', course: '#b3262a', parachute: '#6d3fa0', pigeon: '#5a6d8c', assaut: '#8a6a12' };
 /** T1289 : ce que porte le rond d'une activité pas encore trouvée, à l'encre et sans nom. */
 export const INCONNU = 'M8 8.5a4 4 0 1 1 6 3.5c-1.4.8-2 1.6-2 3.5M12 20v.5';
 /** Signes des repères : tracés sur une grille de 24, comme jeu/icones.ts. */
@@ -65,6 +65,7 @@ export const SIGNES: Record<string, string> = {
   patin: 'M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4 12 6.5 14.5 4M9.5 20l2.5-2.5 2.5 2.5',
   course: 'M6 21V3M6 4h13l-3 4.5 3 4.5H6M10.3 4v9M14.6 4v9M6 8.5h10',
   pigeon: 'M17.2 7.2a3 3 0 0 0-5.8 1.1c0 2.7-2.9 3.7-5.4 5.7L2.5 17l6 .6c5.5 0 9-3.1 8.9-8.1zM17.2 7.2l3.3 1.4-3.1.9M14.6 7v.1M11 17.4V21M14 16.2V21M9.5 21h6',
+  assaut: 'M4 21h16M6.5 21v-4h11v4M8.5 17v-3h7v3M8.5 14c0-4 1.5-6 3.5-8c2 2 3.5 4 3.5 8M12 6V2.5',
   parachute: 'M3 11a9 8 0 0 1 18 0q-3-2.5-6 0q-3-2.5-6 0q-3-2.5-6 0zM3 11l9 7 9-7M10.5 19.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0',
 };
 export interface Lieu { boites: BoiteCat[]; jardin: boolean; ouvert: boolean; /** T1241 : lieu sans rue, loin des autres. */ seul?: boolean; noms: Nom[]; dessin: [string, ...number[]][] }
