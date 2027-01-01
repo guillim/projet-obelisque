@@ -17,7 +17,8 @@ import { maPente, pasEnVol, pasPied, reliefDe, solDe, suivreRelief } from './rel
 import { memeHauteur } from './assiette';
 import { enLAir, entreLooping, looping } from './looping';
 import { COINS, HUG_RANGE, MIN_LAP_S } from '@shared/proto';
-import { neuf, noter } from './records';
+import type { Resultat } from './carte-resultat';
+import { noter } from './records';
 import { debut as debutTrace, finir as finirTrace, makeTrace, noter as noterTrace, suivreTour } from '@shared/trace/trace';
 import { piecesCachees } from './partage';
 import { annoncerGrimpe, escalader, grimpeurs, majEntour, niveauDistant } from './escalade';
@@ -62,6 +63,7 @@ import { touchesActions, pasActions } from './actions';
 import { stepPassage } from './passage';
 import { skiTient } from './descente';
 import { courir } from './sprint';
+import { devie, oublierBouscule } from './bousculade';
 import { enManege } from './foire';
 import { surMesJambes } from './jambes';
 import { enNoel } from '../decor/noel';
@@ -71,6 +73,10 @@ import { enTir, stepBiathlon } from './biathlon';
 import { guider, pasStade } from './stade';
 import { figePolice, pasPoliceJeu } from './police';
 
+/** Tour ou collecte qui vient de finir, et les records d'avant ; l'interface le prend et en fait la carte. */
+export interface Fin { jeu: 'tour' | 'etoiles'; score: number; perso: number | null; absolu: Resultat['absolu'] }
+let fin: Fin | null = null;
+export function prendreFin(): Fin | null { const f = fin; fin = null; return f; }
 export let coinCount = 0;
 export let coinT0 = 0;
 const traceTour = makeTrace(), traceEtoiles = makeTrace();
@@ -185,6 +191,7 @@ export function step(): void {
   }
 
   stepGp();   // T733 : la course (sans effet hors de son monde)
+  if (mode === 'car' || skiTient() || arcTient()) oublierBouscule();
   if (mode === 'car') {
     stepPassage();   // le passage ne survit pas hors du mode à pied
     const c = cars[driving], ps = c.s, sol = !enLAir(driving);   // sol : pas en l'air dans le looping
@@ -212,9 +219,9 @@ export function step(): void {
       sendHit(r.id, ps.vx, ps.vy); knockKey(RK(r.id), ps.vx, ps.vy);
     }
     if (c.s.hit > 3) setShake(Math.min(1, c.s.hit / 14));
-    stepLap(lap, c.px, c.py, c.s.x, c.s.y, DT);
+    const persoTour = lap.best; stepLap(lap, c.px, c.py, c.s.x, c.s.y, DT);
     const trTour = suivreTour(traceTour, lap, c.s.x, c.s.y);
-    if (lap.justFinished && lap.last !== null) { sendLap(lap.last); neuf.tour = noter('tour', lap.last, trTour); if (lap.last === lap.best && lap.best >= MIN_LAP_S) try { localStorage.setItem(TOUR_CLE, String(lap.best)); } catch { /* ignoré */ } }
+    if (lap.justFinished && lap.last !== null) { sendLap(lap.last); fin = { jeu: 'tour', score: lap.last, perso: persoTour, absolu: noter('tour', lap.last, trTour, true) }; if (lap.last === lap.best && lap.best >= MIN_LAP_S) try { localStorage.setItem(TOUR_CLE, String(lap.best)); } catch { /* ignoré */ } }
   } else {
     wPrev.x = walker.x; wPrev.y = walker.y; wPrev.h = walker.h;
     const manege = enManege() >= 0 || skiTient() || arcTient(), st = readStick(), slow = (enTir() || manege || figePolice() ? 0 : lulled() ? 0.12 : 1) * (meBody.tilt > 0.28 ? 0 : 1);   // pas de déplacement avant d'être presque debout (relevé, B15)
@@ -239,7 +246,8 @@ export function step(): void {
     const x0 = walker.x, y0 = walker.y;
     // T1253 : à skis, c'est la descente qui me pose (jeu/descente-vue.ts), sans les collisions du marcheur ; T1284 : sur l'Arc aussi (jeu/arc-vue.ts)
     if (!skiTient() && !arcTient()) {
-    stepPied(meBody, grimpe, dx, dy, courir(marche(), dx, dy, !conduit && !siege.actif && !roule && !grimpe && slow === 1 && !enNoel() && !flying(meBody.fly)), allCarStates, world.props, pied, DT);
+    const allure = courir(marche(), dx, dy, !conduit && !etreint && !siege.actif && !roule && !grimpe && slow === 1 && !enNoel() && !flying(meBody.fly));
+    stepPied(meBody, grimpe, devie.x, devie.y, allure, allCarStates, world.props, pied, DT);
     if (siege.tient || roule) pied.percute();
     if (roule && maTrott.e !== M_MONTE && !(maTrott.genre && maTrott.e === M_DESCEND)) pied.repousse();
     pasPied(x0, y0, roule ? maTrott.rel : null);
@@ -276,7 +284,7 @@ export function step(): void {
   if (!coinDoneAt && (mode === 'car' || !aloft(meBody.fly))) { const me3 = mode === 'car' ? cars[driving].s : walker, reach = mode === 'car' ? 2.4 : 1.3;
     for (let i = 0; i < COINS.length; i++) { if (coinGot[i] || piecesCachees.has(i) || Math.abs(COINS[i][0] - me3.x) > reach || Math.abs(COINS[i][1] - me3.y) > reach) continue;
       coinGot[i] = true; coins.show(i, false); if (!coinCount++) { coinT0 = nowMs; debutTrace(traceEtoiles, me3.x, me3.y); } else noterTrace(traceEtoiles, (nowMs - coinT0) / 1000, me3.x, me3.y, true);
-      if (coinCount === COINS.length) { coinDoneAt = nowMs; const t = (nowMs - coinT0) / 1000; noter('etoiles', t, finirTrace(traceEtoiles, t, me3.x, me3.y)); if (coinBest === null || t < coinBest) { coinBest = t; try { localStorage.setItem('obelisque.coins', String(t)); } catch { /* ignoré */ } } ding(true); } else ding(); } }
+      if (coinCount === COINS.length) { coinDoneAt = nowMs; const t = (nowMs - coinT0) / 1000; fin = { jeu: 'etoiles', score: t, perso: coinBest, absolu: noter('etoiles', t, finirTrace(traceEtoiles, t, me3.x, me3.y), true) }; if (coinBest === null || t < coinBest) { coinBest = t; try { localStorage.setItem('obelisque.coins', String(t)); } catch { /* ignoré */ } } ding(true); } else ding(); } }
   // pas propre à chaque action, puis ses touches (jeu/actions/)
   pasActions(); touchesActions();
   stepImpacts(); stepDuos(); duoCamStep();

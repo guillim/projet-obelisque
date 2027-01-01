@@ -88,8 +88,10 @@ describe('T664 : la rue d’Amsterdam jusqu’à la place de Clichy', () => {
       expect(vus / tous, prefixe).toBeGreaterThan(0.99); expect(faux / tous, prefixe).toBeLessThan(0.1); expect(derriere, prefixe).toBe(0);
     }
   });
+  // T1343 : salis tous les deux, la même image à l'octet près (T1340 : `amsterdam` seul l'était, seul le masque était le même)
   it('l’atlas des façades de clichy est celui d’amsterdam, qui porte en plus le verre de la gare (témoin : les devantures, propres à chacun)', () => {
-    for (const t of ['facade', 'facade-m']) { const [a, b] = [A, C].map(k => k.paquet.tex.find(q => q.nom === t)); expect(a.data.length, t).toBe(b.data.length); expect(Buffer.compare(Buffer.from(a.data), Buffer.from(b.data)), t).toBe(0); }
+    const memes = t => { const [a, b] = [A, C].map(k => k.paquet.tex.find(q => q.nom === t)); expect([a.l, a.h], t).toEqual([b.l, b.h]); return Buffer.compare(Buffer.from(a.data), Buffer.from(b.data)) === 0; };
+    expect(memes('facade-m')).toBe(true); expect(memes('facade')).toBe(true);
     const [a, b] = [A, C].map(k => k.paquet.tex.find(q => q.nom === 'boutiques')); expect(a.data.length === b.data.length && Buffer.compare(Buffer.from(a.data), Buffer.from(b.data)) === 0).toBe(false);
   });
   it('fronts et potelets du carrefour : chacun dessine son côté de la porte, sans doublon ni manque (témoin : loin de la porte, chacun a les siens)', () => {

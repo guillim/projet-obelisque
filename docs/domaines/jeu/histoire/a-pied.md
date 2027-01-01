@@ -40,3 +40,12 @@ Text moved as it was from `docs/domaines/jeu.md` by `tools/docs/domaine.py`. Nev
 - `node test/ballon.mjs` (heart balloon: grab, rise to 10 m, drift, descent, landing, respawn, a pedestrian flying, no crossing of the pavilion or obelisk in descent, server-owned posts, grab after a stepped punch, 20 checks before lot 7 (21 Dec), fewer since: rules moved to vitest)
 - `vol-bas.test.ts` in vitest (T117: the real step, landing over a car and over a person).
 - Also: `t44` (varied strikes), `calin`, and in vitest `actions.test.ts` on `arene.ts`, `jeu-domaines.test.ts`, `coups`, `hug`, `kick`, `emote`, `names`, `balloon`, `serveur.test.ts` (T131: which pages enable SE CONNECTER, no socket opened elsewhere, HTML disabled at load).
+
+## Bumping someone: measurements (T1316, 1 Jan)
+
+`T1316_MESURE=1 npx vitest run test/t1316.test.ts --silent=false`, from `client/`.
+
+- Head-on, pedestrian standing: walk 1.50 to 1.34 m/s (90 % kept, back in 0.22 s, no gesture); run 6.20 to 2.05 (33 %, 1.30 s, shoulder); sprint 10.0 to 2.72 (27 %, 2.00 s, stumble). Grazing: 100 %, 78 % (0.40 s), 69 % (0.73 s).
+- Concert audience, 14.3 m, with the rule / without: walk 10.8 / 9.6 s, run 9.5 / 2.3 s, sprint 9.3 / 1.4 s. Pedestrians three abreast, 6 s: run 28.8 m against 35.8, sprint 27.9 against 55.8.
+- Other player, at a run: standing 46 % kept, coming towards me 28 %, running with me 100 %.
+- Running away from the people brawling against me: 2.53 m in 0.6 s, as without the rule (1.65 m if they aim at someone else); a pedestrian bumped afterwards still costs (41 % kept).

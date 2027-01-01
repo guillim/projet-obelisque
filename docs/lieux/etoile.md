@@ -2,6 +2,17 @@
 
 Cotes : `docs/details-arc.md`, `docs/details-etoile.md`. Parent `georgev` (chaîne déclarée), **`horsJeu`** comme lui : raccord des vues à faire.
 
+## T1341 (1er janv., v15) : la saleté des façades
+
+Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete`. Elle ne se voit qu'aux immeubles du départ des avenues, vers « George V » surtout : suie sous les bandeaux et les appuis. L'Arc (maillages et textures) est identique, les hôtels des Maréchaux gardent leur dessin : autour de l'anneau, presque rien ne change.
+- **Paquet** : 1 986 404 → 1 991 476 octets, dont 4 788 de saleté ; 1 496 542 téléchargés (gzip). Plafond de `t620-etoile` 1 990 000 → 1 995 000 ; il reste 105 676 octets sous la limite commune.
+- **Sale contre propre, même outil** : 63 851 triangles, 26 maillages, 21 textures et 20 matériaux des deux côtés.
+- **Contre la v14** : + 169 triangles, sans rapport avec la saleté : le sol de `georgev`, découpé plus finement depuis T1307, est recopié dans le retour. Au pire, 67 585 → 67 752 triangles sur 72 000.
+- **Mobilier** : aucune pièce ôtée ni ajoutée ; solides et passants identiques.
+- **Porte de `georgev`**, luminance de la copie sur le vrai mur : 0,944 → 0,950.
+- **En marche** : variation d'une image à l'autre, après sur avant, 1,02 au soleil et 0,89 à l'ombre.
+- Temps d'image non mesuré, décision du propriétaire (1er janv.). Rien vérifié sur iPhone.
+
 ## Premier brouillon (27 déc.)
 
 - **Constructeur `etoile`** (`commun/etoile.py`), une croisée de rues : aucun style ne couvre une place ronde, et `croisee` donne seule les boîtes tournées, les barrières de ville et la feuille de sol d'un seul tenant. Repère : origine à la porte (-1890 ; -3), y vers l'Arc (cap 180°).

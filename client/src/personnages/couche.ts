@@ -54,7 +54,7 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   /** T1282 (grimpeur.ts) : au mur de l'Arc ou en parachute ; un objet gardé par personne, réécrit à chaque image. */
   arc?: VueArc;
   /** T326 (trottinette.ts) : debout sur une trottinette, part de la pose (0 à 1) ; inclinaison en virage (rad, positive à gauche). */
-  /** pente sous ses pieds : le corps à terre s'y couche (T670) */ incline?: { gx: number; gy: number }; trott?: number; trottRoulis?: number; /** cabré de l'engin sur une pente (rad, nez en l'air, T594) */ trottTangage?: number; /** Rang dans GENRES (shared/montures.ts) et tour du pédalier (rad). */ trottGenre?: number; trottPhase?: number;
+  /** pente sous ses pieds : le corps à terre s'y couche (T670) */ incline?: { gx: number; gy: number }; trott?: number; trottRoulis?: number; /** cabré de l'engin sur une pente (rad, nez en l'air, T594) */ trottTangage?: number; /** Rang dans GENRES (shared/montures.ts) et tour du pédalier (rad). */ trottGenre?: number; trottPhase?: number; /** Angle du guidon (rad, positif à gauche, src/guidon.ts) : les mains le suivent. */ trottBraq?: number;
   /** T866b (selle.ts) : à l'arrêt en selle, part du pied gauche posé au sol ; descendu, part de sa main droite sur le guidon du vélo qu'il pousse à sa droite. */ trottPied?: number; trottCote?: number;
   /** Mains dans le dos, menotté (T1252, menottes.ts) : poids, 0 à 1. */
   menottes?: number;
@@ -86,7 +86,7 @@ export interface Noyau {
   vis: Uint8Array; px: Float32Array; pz: Float32Array; wasNear: Uint8Array;
   /** visage : poids d'expression (4 par personne), écart du regard (rad), prochain clignement (s) */
   exw: Float32Array; gaze: Float32Array; nextBlink: Float64Array;
-  /** humeurs d'une tête sculptée (T1230) : sourire, surprise, peur, colère, 4 par personne (visage.ts) */
+  /** visage d'une tête sculptée (T1230, T1357) : LARGE_MINE nombres par personne (tete-heros.ts), écrits par visage.ts */
   mine: Float32Array;
   /** fermeture des mains (T176, poing.ts) : 2 par personne, droite puis gauche, 0 ouverte à 1 poing */
   poing: Float32Array;

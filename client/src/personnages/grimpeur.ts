@@ -11,7 +11,7 @@ import { ORDRE, parProfil, type Ctx, type FabriqueCouche } from './couche';
 
 /** Gestes de `VueArc.geste` : au mur (0 à 5), puis le saut (10 à 18). */
 export const ARC_TIENT = 0, ARC_MAIN = 1, ARC_SAUT = 2, ARC_RETABLIT = 3, ARC_REPOS = 4, ARC_GLISSE = 5;
-export const ARC_SAC = 10, ARC_ELAN = 11, ARC_CHUTE = 12, ARC_POIGNEE = 13, ARC_OUVRE = 14, ARC_VOILE = 15, ARC_POSE = 16, ARC_ROULE = 17, ARC_BOULE = 18;
+export const ARC_SAC = 10, ARC_ELAN = 11, ARC_CHUTE = 12, ARC_POIGNEE = 13, ARC_OUVRE = 14, ARC_VOILE = 15, ARC_POSE = 16, ARC_ROULE = 17, ARC_BOULE = 18, ARC_RANGE = 19;
 /** Ce que la pose lit ; un seul objet par personne, réécrit à chaque image. Hauteurs : au-dessus du même sol que `Pose.lift`. Le cap de la
  *  personne (`Pose.h`) regarde le mur ; `Pose.lift` est la hauteur de ses pieds. */
 export interface VueArc {
@@ -32,11 +32,13 @@ export interface VueArc {
   vx: number; vy: number; vz: number; voit: number;
   /** points de contact sur les prises, monde (x, y, hauteur) : gauche puis droite */
   mains: Float64Array; pieds: Float64Array;
+  /** `ARC_RANGE` seulement, comment il s'est posé : 0 debout, 1 en roulade, 2 en boule dans la toile */
+  arrive: number;
 }
-export const creerVueArc = (): VueArc => ({ geste: 0, k: 0, t: 0, souffle: 1, bouge: 0, pend: 0, vire: 0, vx: 0, vy: 0, vz: 0, voit: 0, mains: new Float64Array(6), pieds: new Float64Array(6) });
+export const creerVueArc = (): VueArc => ({ geste: 0, k: 0, t: 0, souffle: 1, bouge: 0, pend: 0, vire: 0, vx: 0, vy: 0, vz: 0, voit: 0, arrive: 0, mains: new Float64Array(6), pieds: new Float64Array(6) });
 /** Fermeture des mains (droite, gauche) pour poing.ts : prise à moitié fermée au mur, poignées de la voile serrées, ouvertes en chute. */
 export function serreArc(a: VueArc, o: [number, number]): void {
-  const g = a.geste; o[0] = o[1] = g < ARC_SAC ? 0.2 : g === ARC_VOILE || g === ARC_OUVRE ? 0.85 : g === ARC_CHUTE ? 0.12 : 0.4;
+  const g = a.geste; o[0] = o[1] = g < ARC_SAC ? 0.2 : g === ARC_VOILE || g === ARC_OUVRE || g === ARC_RANGE ? 0.85 : g === ARC_CHUTE ? 0.12 : 0.4;
   if (g === ARC_POIGNEE) { o[0] = 0.9; o[1] = 0.15; }
   if (g === ARC_REPOS) o[repose(a.t) ? 1 : 0] = 0.1;
 }
@@ -265,12 +267,14 @@ export const grimpeur: FabriqueCouche = k => {
   // ---------------------------------------------------------------- le saut
   /** Suite de poses clés : `x` de 0 à `cles.length − 1`, douce à chaque clé. */
   const suite = (cles: Float32Array[], x: number): void => { const e = Math.max(0, Math.min(cles.length - 2, Math.floor(x))); met(cles[e]); mele(cles[e + 1], sstep(0, 1, x - e)); };
-  const S_SAC = [DEBOUT, SAC1, SAC2, SAC3, SAC4, DEBOUT], S_OUVRE = [TIRE, CHOC, CONTRE, VOILE];
+  const S_SAC = [DEBOUT, SAC1, SAC2, SAC3, SAC4, DEBOUT], S_RANGE = [DEBOUT, PLIE, SAC1, DEBOUT], S_OUVRE = [TIRE, CHOC, CONTRE, VOILE];
   /** Le sauteur : écrit V, les pieds posés et le bassin. Rend faux si le corps garde sa pose de course. */
   const saute = (c: Ctx, a: VueArc): boolean => {
     const { pf, i } = c, ge = a.geste, kk = borne(a.k, 1), t = a.t, vire = borne(a.vire, 1); wm[0] = wm[1] = wp[0] = wp[1] = 0; devant = 9; mire[i * 2] *= 0.9; mire[i * 2 + 1] *= 0.9;
     let sol = 0;
     if (ge === ARC_SAC) { suite(S_SAC, kk * 5); sol = 1; }
+    // posé : il se baisse, ramène la toile à lui, la passe dans le sac et se relève
+    else if (ge === ARC_RANGE) { suite(S_RANGE, kk * 3); sol = 1; }
     else if (ge === ARC_ELAN) { if (kk < 0.7) return false; met(RAMASSE); mele(ENVOL, sstep(0.78, 1, kk)); }
     else if (ge === ARC_CHUTE || ge === ARC_POIGNEE) {
       // du bond à plat ventre en 0,7 s ; l'air fait trembler bras et jambes, un virage couche le corps et baisse un bras

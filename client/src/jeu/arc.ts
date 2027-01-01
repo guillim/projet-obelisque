@@ -1,13 +1,14 @@
-// T1284 : le jeu de l'Arc, étape par étape (ESCALADER, monter, la terrasse, S'ÉQUIPER, SAUTER, OUVRIR, se poser, la note). Pur : ni page, ni
+// T1284 : le jeu de l'Arc, étape par étape (ESCALADER, monter, la terrasse, S'ÉQUIPER, SAUTER, OUVRIR, se poser, ranger la voile). Pur : ni page, ni
 // dessin, ni réseau. La règle est dans shared/arc.ts ; l'écran, les boutons et les caméras dans arc-vue.ts. Notice : docs/domaines/jeu/arc.md.
 import { ARC, bordSaut, ESCALIER, ETAPE_ARC, EVT_GRIMPE, EVT_SAUT, noterSaut, nouveauGrimpeur, nouveauSaut, nouvelOu, ouGrimpe, piedVoie, SAC, stepGrimpe, stepSaut, tenirTerrasse, type EntreeGrimpe, type EntreeSaut, type Grimpeur, type NoteSaut, type OuGrimpe, type Saut } from '@shared/arc';
 import { hypot } from '@shared/maths';
 import { avancer, makeWalker, WALKER_R, type WalkerConfig } from '@shared/walker';
 
-/** `equipe` : il enfile le sac. `fondu` : l'écran noir de la descente (escalier, ou renoncement sur un rebord). `pose` : debout au sol, avant la note. */
-export type Etape = 'non' | 'grimpe' | 'terrasse' | 'equipe' | 'saut' | 'pose' | 'note' | 'fondu';
-/** Durées (s) : le sac s'enfile ; le noir monte ; le temps de souffler avant la note. */
-export const DUREES = { equipe: 1, noir: 0.25, pose: 0.7 } as const;
+/** `equipe` : il enfile le sac. `fondu` : l'écran noir de la descente (escalier, ou renoncement sur un rebord). `pose` : au sol, le temps de finir le geste d'arrivée ; `range` : il ramasse sa voile. */
+export type Etape = 'non' | 'grimpe' | 'terrasse' | 'equipe' | 'saut' | 'pose' | 'range' | 'fondu';
+/** Durées (s) : le sac s'enfile ; le noir monte ; ce qui reste du geste d'arrivée une fois la règle finie (debout 0,8 s, roulade 1,3 s dont
+ *  1,1 par la règle, boule 4 s dont 2,4) ; la voile se ramasse. */
+export const DUREES = { equipe: 1, noir: 0.25, pose: { debout: 0.8, roule: 0.3, boule: 1.6 }, range: 1.2 } as const;
 /** Stick (`x` à droite, `y` en avant), le même tourné dans le monde, et les appuis (seul le front compte). */
 export interface EntreeArc { x: number; y: number; mx: number; my: number; saut: boolean; lacher: boolean; ouvrir: boolean }
 
@@ -30,8 +31,9 @@ export const lieu: OuGrimpe = nouvelOu();
 export const marcheur = makeWalker(0, 0, 0);
 const MARCHE: WalkerConfig = { speed: 5, accel: 30 }, RAYON = WALKER_R, eg: EntreeGrimpe = { x: 0, y: 0, saut: false, lacher: false }, es: EntreeSaut = { x: 0, y: 0, ouvrir: false };
 
-interface Branche { haut(montee: number): void; note(n: NoteSaut): void; sortie(tombe: boolean): void }
-let suite: Branche = { haut() {}, note() {}, sortie() {} };
+/** `note` : le saut est noté (record gardé) ; `fiche` : libre, la fiche se montre ; `sortie` : `auSol`, il était posé d'un saut. */
+interface Branche { haut(montee: number): void; note(n: NoteSaut): void; fiche(): void; sortie(tombe: boolean, auSol: boolean): void }
+let suite: Branche = { haut() {}, note() {}, fiche() {}, sortie() {} };
 export const brancherArc = (b: Branche): void => { suite = b; };
 export const arcTient = (): boolean => arc.etape !== 'non';
 const etape = (e: Etape): void => { arc.etape = e; arc.t = 0; };
@@ -62,7 +64,6 @@ export const descendreEscalier = (): boolean => presEscalier() && fondre();
 /** Renoncer, debout sur un rebord : l'écran noir ramène en bas. */
 export const auRebord = (): boolean => arc.etape === 'grimpe' && arc.g!.geste === 'repos' && arc.g!.vers < 0;
 export const renoncer = (): boolean => auRebord() && fondre();
-export const quitterNote = (): boolean => arc.etape === 'note' && sortir();
 /** Page cachée pendant l'élan ou la chute : personne ne doit perdre son saut pour un appel reçu, retour au bord, sac au dos. Une seule fois par
  *  montée (T1292) : ensuite le jeu s'arrête au pied de l'Arc, sinon changer d'application ferait sauter sans fin. */
 export function reprendreSaut(): void {
@@ -74,10 +75,11 @@ export function reprendreSaut(): void {
 /** Le jeu s'arrête, d'où que ce soit ; `lieu` devient une place libre au sol. Faux s'il ne tenait pas. */
 export function sortir(tombe = false): boolean {
   if (!arcTient()) return false;
+  const auSol = !!arc.s && arc.s.z <= 0;
   if (arc.g) piedVoie(arc.g, lieu);
   // déjà au sol : il reste où il s'est posé
-  else if (!arc.s || arc.s.z > 0) { lieu.x = ESCALIER.bx; lieu.y = ESCALIER.by; lieu.h = 0; }
-  lieu.z = 0; arc.g = null; arc.s = null; arc.sac = false; etape('non'); suite.sortie(tombe); return true;
+  else if (!auSol) { lieu.x = ESCALIER.bx; lieu.y = ESCALIER.by; lieu.h = 0; }
+  lieu.z = 0; arc.g = null; arc.s = null; arc.sac = false; etape('non'); suite.sortie(tombe, auSol); return true;
 }
 
 export function pasArc(e: EntreeArc, dt: number): void {
@@ -91,8 +93,10 @@ export function pasArc(e: EntreeArc, dt: number): void {
   else if (arc.etape === 'equipe') { if (arc.t >= DUREES.equipe) { arc.sac = true; etape('terrasse'); } }
   else if (arc.etape === 'saut') {
     const s = arc.s!; es.x = e.x; es.y = e.y; es.ouvrir = e.ouvrir; stepSaut(s, es, dt); arc.evtsS = s.evts; placerSaut();
-    if (s.evts & EVT_SAUT.fini) { noterSaut(s, arc.note); arc.sac = false; etape('pose'); }
-  } else if (arc.etape === 'pose') { if (arc.t >= DUREES.pose) { etape('note'); suite.note(arc.note); } }
+    if (s.evts & EVT_SAUT.fini) { noterSaut(s, arc.note); arc.sac = false; etape('pose'); suite.note(arc.note); }
+  } else if (arc.etape === 'pose') { if (arc.t >= DUREES.pose[arc.s!.arrivee || 'debout']) etape('range'); }
+  // rangé : il est libre sur-le-champ, là où il s'est posé
+  else if (arc.etape === 'range') { if (arc.t >= DUREES.range) { sortir(); suite.fiche(); } }
   else if (arc.etape === 'fondu' && arc.t >= DUREES.noir) sortir();
 }
 /** L'étape dite aux autres joueurs (`st.ar`). */

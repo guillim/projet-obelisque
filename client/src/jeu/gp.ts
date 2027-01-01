@@ -29,11 +29,11 @@ import { readCarInput } from '../input';
 import { reglerF1 } from '../tuning';
 import { neuve } from './explosions';
 import { pasSigne } from './gp-aspi';
-import { arretRecordGp, brancherRecordGp, departRecordGp, pasRecordGp } from './gp-record';
+import { arretRecordGp, brancherRecordGp, departRecordGp, montrerArriveeGp, pasRecordGp } from './gp-record';
 import { hypot } from '@shared/maths';
 
 // Rien ne s'exécute à l'import (cycle avec la voiture et le réseau) : tout se branche par `brancherGp`, depuis jeu/passage.ts
-let decor: DecorGp, hud: HTMLElement, feux: HTMLElement, note: HTMLElement, tour: HTMLElement, rangEl: HTMLElement, temps: HTMLElement, liste: HTMLElement, rampe: HTMLElement, carte: CarteGp | null = null, pilotes: PilotesGp;
+let decor: DecorGp, hud: HTMLElement, feux: HTMLElement, note: HTMLElement, tour: HTMLElement, rangEl: HTMLElement, temps: HTMLElement, rampe: HTMLElement, carte: CarteGp | null = null, pilotes: PilotesGp;
 const RANG_CACHE = -9500, PILOTES_IA = 7;
 /** Seul : les teintes des sept concurrents (la mienne garde la sienne, celle de la Concorde). À plusieurs : gp-pilotes.ts. */
 const TEINTES = [0x1466c8, 0xf2f2f2, 0x15171b, 0xf07818, 0x1e9e5a, 0xf2c21a, 0x8a2bb8];
@@ -101,11 +101,16 @@ export function sortirGp(): void {
   ai.forEach((a, i) => { const q = circuAvant[i]; poser(a.st, q.x, q.y, q.h); a.v = q.v; a.gone = q.gone; });
   decor.montrer(false); gelerPres(false); body.classList.remove('gp'); hud.classList.remove('fini', 'depart');
 }
+/** T1322 : sur la grille, mes roues avant suivent le manche alors que la voiture est tenue (`s.steer` reste nul : le départ ne change pas).
+ *  Au vert, cet écart s'efface au rythme où la simulation braque à son tour : manche tenu, la roue ne bouge pas. Ajouté au braquage dessiné. */
+let surGrille = 0;
+export const braquageGrille = (): number => surGrille;
+function braquerGrille(attend: boolean): void { surGrille += ((attend ? readCarInput().steer * F1_CAR.steerMax : 0) - surGrille) * Math.min(1, F1_CAR.steerResponse * DT); }
 function poser(s: CarState, x: number, y: number, h: number): void { s.x = x; s.y = y; s.h = h; s.vx = s.vy = s.vf = s.slip = s.steer = s.hit = 0; }
 
 /** La grille et le décompte ; à plusieurs, les places que le serveur a données (T764). */
 function partir(): void {
-  course = session.ou === 'course' ? session.course() : nouvelleCourse(); courue = session.etat?.n ?? 0; vert = false; insisterGardees(true); neuve(F1_SLOT); sansDrs(); hud.classList.remove('fini'); dernier = '';
+  surGrille = 0; course = session.ou === 'course' ? session.course() : nouvelleCourse(); courue = session.etat?.n ?? 0; vert = false; insisterGardees(true); neuve(F1_SLOT); sansDrs(); hud.classList.remove('fini'); dernier = '';
   pilotes.partir(session.ou === 'course' ? session : null, nomPilote); carte!.peindre(session.ou === 'course' ? pilotes.teintes : null, pilotes.humains);
   course.grille.forEach((rang, k) => {
     const g = grille(rang);
@@ -136,6 +141,7 @@ export function stepGp(): void {
   if (mode !== 'car' || driving !== F1_SLOT) auVolant(F1_SLOT);
   const c = course, moi = cars[F1_SLOT].s;
   autos.length = 0; autos.push(moi); for (let k = 0; k < PILOTES_IA; k++) autos.push(ai[k].st);
+  braquerGrille(c.ph === 'feux');
   if (c.ph === 'feux') {
     const g = grille(c.grille[0]); poser(moi, g.x, g.y, g.h);
     if (!vert) {
@@ -172,27 +178,29 @@ function afficher(c: Course): void {
   temps.textContent = moi.meilleur !== Infinity ? texte('gpMeilleur', { t: fmtTime(chrono), m: fmtTime(moi.meilleur) }) : fmtTime(chrono);
   if (c.ph === 'fini' && !hud.classList.contains('fini')) {
     hud.classList.add('fini');
-    liste.replaceChildren(...ordre.map(k => { const li = document.createElement('li'), p = c.pilotes[k];
-      li.textContent = `${nomPilote(k)} — ${p.fini !== Infinity ? fmtTime(p.fini) : texte('gpAuTour', { n: Math.min(TOURS, p.tour + 1) })}`; if (k === 0) li.className = 'moi'; return li; }));
+    montrerArriveeGp(ordre.map((k, i) => { const p = c.pilotes[k], arrive = p.fini !== Infinity;
+      return { rang: i + 1, nom: nomPilote(k), valeur: arrive ? fmtTime(p.fini) : texte('gpAuTour', { n: Math.min(TOURS, p.tour + 1) }), moi: k === 0, enCours: !arrive }; }),
+    [{ texte: texte('rejouerSki'), principal: true, fait: encore }, { texte: texte('quitter'), fait: () => quitter() }]);
   }
 }
 
+let quitter: () => void = () => {};
+/** REJOUER : à plusieurs, on se retrouve dans la salle d'attente. */
+function encore(): void { if (!enGp() || !course) return; if (aPlusieurs()) entrerSalon(); else session.sortir(); partir(); }
 /** Au chargement : le décor (caché), l'écran et ses boutons. « Quitter » pose le joueur à pied devant la cabine, d'où le
  *  passage le ramène (`rentrer`, fourni par jeu/passage.ts). MONTER ne sert à rien en course. */
 export function brancherGp(rentrer: () => void): void {
   decor = decorGp(scene); brancherRecordGp();
   pilotes = pilotesGp(scene, buildLabel, () => [maTeinte, ...TEINTES], (k, t) => { fleetColors[place(k)] = t; });
-  hud = el('gp'); feux = el('gpFeux'); note = el('gpNote'); tour = el('gpTour'); rangEl = el('gpPlace'); temps = el('gpTemps'); liste = el('gpListe'); rampe = el('gpRampe'); aspi = el('gpAspi'); aspi.textContent = texte('aspiration');
-  const quitter = (): void => {
+  hud = el('gp'); feux = el('gpFeux'); note = el('gpNote'); tour = el('gpTour'); rangEl = el('gpPlace'); temps = el('gpTemps'); rampe = el('gpRampe'); aspi = el('gpAspi'); aspi.textContent = texte('aspiration');
+  quitter = (): void => {
     if (!enGp() || !course) return;
     const cab = TOUTES_CABINES[COURSE], p = devantPorte(cab, ARRET);
     leaveCarTo(p.x, p.y, cab.h + Math.PI); meBody.down = meBody.stag = 0; walker.vx = walker.vy = 0; course = null; sansDrs(); arretRecordGp(); session.sortir(); pasSalon(hud); pilotes.oter();
     body.classList.remove('gp'); hud.classList.remove('fini', 'depart'); rentrer();
   };
-  // ENCORE : à plusieurs, on se retrouve dans la salle d'attente
-  el('gpEncore').onclick = () => { if (!enGp() || !course) return; if (aPlusieurs()) entrerSalon(); else session.sortir(); partir(); };
   brancherSalon(hud, quitter, t => session.trame(t, courue && session.ou === 'course' ? course : null, autos));
-  el('gpQuitter').onclick = quitter; el('gpRentrer').onclick = quitter;
+  el('gpQuitter').onclick = quitter;
   ajouterUsageMonter({ pret: () => false, prend: () => enGp() && course !== null, libelle: () => texte('monter'), aria: () => texte('monterAria'), icone: 'monter' });
 }
 /** Ce que les autres joueurs voient de moi pendant la course : debout devant la cabine. */

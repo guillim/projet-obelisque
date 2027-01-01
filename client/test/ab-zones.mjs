@@ -27,15 +27,17 @@ const VUES = {
   notredame: { parvis: [2385, -330, 0], 'parvis-loin': [2320, -332, 3], 'parvis-ouest': [2420, -330, 180], 'flanc-sud': [2470, -382, 25], 'cite-nord': [2282, -236, 75],
     'porte-orfevres-aller': [2263, -360, -2], 'porte-orfevres-retour': [2277, -361, 178], potelets: [2595.3, -287.3, 330], kiosque: [2630, -295.5, 185] },
   // T1111 : là où le mobilier détaillé ajoute le plus de triangles
-  augustin: { mobilier: [-454.8, 912.8, 0] }, maubeuge3: { mobilier: [1120.5, 2267.5, 300], // T1310, voir `maubeuge2`
+  // T1312 : là où la saleté emplit le plus l'écran
+  augustin: { mobilier: [-454.8, 912.8, 0], 'facades-porte': [-50, 1008.7, 190], 'facades-soleil': [-300, 945, 40], 'facades-ombre': [-330.8, 937.6, 270] },
+  havre: { 'facades-porte': [-22, 1046, 135], 'facades-soleil': [-90, 1131, 65], 'facades-ombre': [-77.1, 1112.3, 244] },
+  maubeuge3: { mobilier: [1120.5, 2267.5, 300], // T1310, voir `maubeuge2`
     'facades-porte': [1085.5, 2208.1, 50.0], 'facades-soleil': [1153.8, 2295.7, 13.1], 'facades-ombre': [1156.7, 2286.8, 86.9] },
   // T1284 : au pied de l'Arc, là où ESCALADER paraît, et face à l'Arc depuis l'esplanade ; les Champs-Élysées vus de l'avenue George-V
   georgev: { avenue: [-1840, -3, 0] },
   etoile: { 'pied-arc': [-2104, -19, 180], 'face-arc': [-2070, -3.5, 180], 'anneau-2036': [-2036, 33, 350], 'anneau-2100': [-2100, 88, 75], 'anneau-2193': [-2193, -62, 224], 'anneau-2240': [-2240, -3.5, 180] },
   rondpoint: { 'vers-est': [-700, -3, 0], 'vers-ouest': [-800, -3, 180], 'palais-face': [-678, -80, 307], 'palais-biais': [-690, -90, 340] },
   // T1070 : mobilier commun : kiosque et platane, bouche de métro, rang de potelets et d'arbres
-  // T1250 : `trottoir-nord`, `trottoir-sud`, là où les pavés et les dalles usées remplissent le bas de l'image
-  haussmann: { 'trottoir-nord': [106.7, 1059.2, 14.2], 'trottoir-sud': [166.5, 1055.3, 194.2], kiosque: [-54.3, 998.6, 194], metro: [50.5, 1042.4, 194], potelets: [10, 1032.2, 14],
+  haussmann: { kiosque: [-54.3, 998.6, 194], metro: [50.5, 1042.4, 194], potelets: [10, 1032.2, 14],
     // T1270 : les façades remplissent l'image (angle au soleil, front sud longé, grands magasins)
     'facades-coin': [72.9, 1046.0, -9.8], 'facades-trottoir': [132.9, 1045.2, 200.2], 'facades-magasins': [131.5, 1050.5, 42.2] },
   // T1270 : l'immeuble de la porte vu du trottoir d'en face, l'angle au soleil, le trottoir nord longé

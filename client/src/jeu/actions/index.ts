@@ -22,5 +22,6 @@ import './train';
 import './neige-butte';
 import './descente';
 import './arc';
+import './pigeon';
 import './esquiver';
 import './levriers';

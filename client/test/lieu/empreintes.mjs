@@ -5,4 +5,9 @@ export const empreinte = tex => createHash('sha1').update(tex.data).digest('hex'
 const BOULEVARD = { facade: '7bbfec5246' }, RUE = { facade: '2ed3b6c9bd' };
 export const SALIS = { haussmann: { ...RUE, magasins: '7b90bb479e' }, opera: { facade: '04f9e3c0a8', magasins: 'f287998b34' }, garnier: BOULEVARD, fayette: BOULEVARD,
   capucines: BOULEVARD, montmartre: BOULEVARD, peletier: RUE, maubeuge1: RUE, maubeuge2: RUE, maubeuge3: RUE, maubeuge4: RUE,
-  tronchet: { facade: 'b273e42717', magasins: 'a70d44863c' }, vignon: { facade: '0d2d6b3a44' }, mathurins: BOULEVARD };
+  tronchet: { facade: 'b273e42717', magasins: 'a70d44863c' }, vignon: { facade: '0d2d6b3a44' }, mathurins: BOULEVARD,
+  havre: { ...RUE, magasins: 'd040b8caf1' }, augustin: { facade: 'cd823cac93', magasins: 'a62c2b3b3d' },
+  bourbon: BOULEVARD, notredame: { facade: '7cf5713010' },
+  amsterdam: { facade: 'f6e7eda6b1' }, pepiniere: RUE,
+  georgev: BOULEVARD, etoile: RUE,
+  clichy: { facade: 'f6e7eda6b1' }, batignolles: BOULEVARD, villiers: BOULEVARD, monceau: BOULEVARD };

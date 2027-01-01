@@ -15,7 +15,7 @@ Rooms and races between phones, and the lap sent to the board. The race itself: 
 - **Name and floor come from the track (`shared/records.ts`):** `gp-<length>-<sum of half widths / 10>`, so changing the track's length or width opens a new empty board by itself. A change that keeps both sums (a moved corner) keeps the name: rename it there or cancel the rows. Floor: the shortest path at the DRS top speed plus 5 %, not from anyone's laps.
 - **Replay (`tourGp`, `shared/trace/verif.ts`).** Starts on the line or in the grid behind it, ends on the line, follows `PISTE` in 8 m steps, centre never more than 1.2 m plus the edge beyond the half width (`HORS_M`), one turn exactly in the race's direction, no marked jump, no hole of more than 1.2 s (`TROU_S`), 1.15 times the DRS top speed at most (`V_GP`).
 - **What the car can do (B1144, B1141; `impossible`),** on chords of 0.4 s or more: sideways at most 1.5 × grip × slide start (`LATERAL`), and a bounded distance per lap above 1.02 times the top speed without DRS (`EXCES_M`, derived from `ASPI` and `F1_DRS`, never a hand-written figure).
-- **The pseudo card never opens while driving:** the time is queued, the card comes at the finish, on « Recommencer » or on leaving.
+- **The pseudo card never opens while driving:** the time is queued, the card comes on leaving only, never on the results nor on « Recommencer ».
 
 ## Limits
 

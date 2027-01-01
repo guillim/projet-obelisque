@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 4,
+  "version": 5,
   "constructeur": "villiers",
   "releve": {
    "bbox": [
@@ -84,6 +84,8 @@
    "sans_mitoyens": true,
    "portee": 125.0,
    "clarte": 1.24,
+   "salete": true,
+   "pied_nu": true,
    "grain_route": [
     0.06,
     0.03
@@ -1923,7 +1925,7 @@
    "autos": true
   }
  },
- "sha256": "678d732aff979ec6a36ce1187a21c1aa9cf911f61c6e278586e5e0edac7627a5",
+ "sha256": "820357efa6c272870626b74bb52e25bdfa4de6952a4b7b937013dfb82583178c",
  "pres": {
   "villiers-pres-banque-v1.txt": "c1591232785f3f52de260b35a8c5ce8573691d0b4772d8f338ac6c627d4ec48a",
   "villiers-pres-vibriquettes-v1.txt": "cbdbdfc1cc6332b07223e8097288eea95cf41f115698807527fe8c8bb75890e2",

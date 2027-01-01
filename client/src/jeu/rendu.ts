@@ -1,4 +1,5 @@
 // Rendu d'une image : cœurs, ballons, joueurs distants, champ, secousse, caméra.
+import { braquageGrille } from './gp';
 import { enGp } from './gp-etat';
 import { hauteurPente, type Assiette } from '@shared/pentes';
 import { camPente, enginSur, surPente } from './assiette';
@@ -8,7 +9,7 @@ import { hypot } from '@shared/maths';
 import './hud';
 import * as THREE from 'three';
 import { CHARGE_MAX } from '@shared/drift';
-import { CAR_SPAWNS, MOTO_SLOT } from '@shared/proto';
+import { CAR_SPAWNS, F1_SLOT, MOTO_SLOT } from '@shared/proto';
 import { lunging } from '@shared/actor';
 import { flying, holding, BALLOON_SPOTS } from '@shared/balloon';
 import { buildHeart, buildLabel } from '../scene';
@@ -31,6 +32,7 @@ import { enTrain, imageTrain, preparerTrain, vueTrain } from './train';
 import { vueTraineau } from './traineau';
 import { imagePatinoire } from './patinoire';
 import { partSprint } from './sprint';
+import { poseBouscule } from './bousculade';
 import { driving, mode } from './voiture';
 import { coteVu, vueChute } from '@shared/chute';
 import { ranger } from './rang-joueurs';
@@ -69,6 +71,8 @@ import { arcTient } from './arc';
 import { champArc, equiperLoin, imageArc, loinArc, poserArc, poserLoin } from './arc-vue';
 import { imageDescente } from './descente-vue';
 import { imageGuichet } from './levriers-vue';
+import { enPigeon, objetsDe, pretee } from './pigeon-etat';
+import { imagePigeon } from './pigeon-vue';
 import { DEBUT_RUE, distantes, glisses, maTrott, poseMaTrott, poseTrottDe, trotts } from './trottinette';
 import { G_CROSS, G_MOTO, G_SCOOTER, GENRES } from '@shared/montures';
 import { cadrerZones } from '../zones/zones';
@@ -302,11 +306,11 @@ export function render(alpha: number, dt: number): void {
     } else c.roll += (THREE.MathUtils.clamp(s.vf * c.yawRate * 0.006 + s.slip * 0.012, -0.16, 0.16) + c.drift.sg * c.drift.q / CHARGE_MAX * 0.3 - c.roll) * k;   // trop serré : elle se lève avant de partir en tonneau
     c.pitch += (THREE.MathUtils.clamp(c.accel * 0.0045, -0.07, 0.07) - c.pitch) * k;
     if (i === MOTO_SLOT && enNoel()) { vueS.x = x; vueS.y = y; vueS.h = lerpAngle(c.ph, s.h, alpha); fleet.conduit(i, 0); fleet.set(i, 4000, 4000, 0); const o = c.pose, z0 = o.z0 ?? o.z, p0 = o.p0 ?? o.p; vueS.tour = false; if (c.tour) scooterEnBoucle(z0 + (o.z - z0) * alpha, p0 + (o.p - p0) * alpha, o.l); return; }   // à sa place, le scooter des neiges (noel.ts)
-    fleet.set(i, x, y, lerpAngle(c.ph, s.h, alpha), s.steer, c.roll, c.pitch); fleet.fond(i, partAuto(x, y)); fleet.patine(i, c.patine.k * 26);
+    fleet.set(i, x, y, lerpAngle(c.ph, s.h, alpha), i === F1_SLOT && enGp() ? s.steer + braquageGrille() : s.steer, c.roll, c.pitch); fleet.fond(i, partAuto(x, y)); fleet.patine(i, c.patine.k * 26);
     const o = c.pose, z0 = o.z0 ?? o.z, p0 = o.p0 ?? o.p; fleet.tour(i, z0 + (o.z - z0) * alpha, p0 + (o.p - p0) * alpha, o.l, o.r ?? 0);
   });
   for (let i = 0; i < parked.length; i++) { const k = cars.length + AI_N + i; fleet.set(k, parked[i].x, parked[i].y, parked[i].h, 0); fleet.fond(k, partAuto(parked[i].x, parked[i].y)); if (parked[i].vide) fleet.fond(k, 0); }
-  for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleet.fond(cars.length + i, fonduBout(ai[i].lane, ai[i].s, ai[i].wait < COIN_MAX_S ? ai[i].v : Infinity, voieDe(ai[i])) * partAuto(ai[i].st.x, ai[i].st.y)); if (enGp()) fleet.fond(cars.length + i, 1); fleetColors[cars.length + i] = aiColor(i, ai[i].gen);
+  for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h, enGp() ? ai[i].st.steer : undefined); fleet.fond(cars.length + i, fonduBout(ai[i].lane, ai[i].s, ai[i].wait < COIN_MAX_S ? ai[i].v : Infinity, voieDe(ai[i])) * partAuto(ai[i].st.x, ai[i].st.y)); if (enGp()) fleet.fond(cars.length + i, 1); fleetColors[cars.length + i] = aiColor(i, ai[i].gen);
     fleet.conduit(cars.length + i, conducteurCirculation(i, ai[i], chocsDe(cars.length + i), battue(cars.length + i))); }
   for (let j = CAR_SPAWNS.length; j < cars.length; j++) if (carSrc[j] >= 0) { const k = Math.floor(carSrc[j] / 1000); fleetModels[j] = aiModel(k); fleetColors[j] = aiColor(k, carSrc[j] % 1000); }
   peindreGarees();
@@ -320,6 +324,8 @@ export function render(alpha: number, dt: number): void {
   const pren = preneur(crepes, peds, mode === 'foot' ? walker : null);
   eclaircirPromeneurs(dt);
   for (let i = 0; i < PED_N; i++) {
+    // T1323 : ces places dessinent les passants du jeu du pigeon (pigeon-vue.ts)
+    if (pretee(i)) continue;
     // T193 : vu d'une zone, le promeneur trop loin pour être lu s'enfonce puis n'est plus dessiné (zones/recul.ts)
     const p = peds[i], kl = shown(i) ? fonduPersonne(hypot(p.st.x - camera.position.x, p.st.y + camera.position.z)) * sortie(i) : 0; if (kl <= 0 || (truckFloor(p.st.x, p.st.y) > 0 && emporte(p.st.x, p.st.y, truckFloor(p.st.x, p.st.y)))) { people.hide(SLOT_PED + i); continue; }
     const an = pedAct[i] >= 0 ? actOf(pedAct[i], pedActT[i]) : null; if (!an) pedAct[i] = -1;
@@ -339,7 +345,7 @@ export function render(alpha: number, dt: number): void {
     q.sert = i === pren || (i === VENDOR && serviceTendu(crepes) > 0); q.selfie = sf; q.huddle = hd; q.parle = parle;
     if (danse) { const t = concertClock() / BAR + (i % 3 === 0 ? i * 0.37 : i % 3 === 1 ? (i % 4) / 4 : (i % 2) / 2); q.loop = i % 3; q.loopT = t - Math.floor(t); }
     poseCaractere(i, q); posePolice(i, q);
-    people.pose(SLOT_PED + i, poseReaction(i, poseRasseoir(i, poseLever(i, poseEmote(PEDK(i), SLOT_PED + i, poseGlisse(i, duoPose(i, q)))))), nowMs / 1000);
+    people.pose(SLOT_PED + i, poseReaction(i, poseRasseoir(i, poseLever(i, poseEmote(PEDK(i), SLOT_PED + i, poseGlisse(i, duoPose(i, poseBouscule(q, peds[i].bo))))))), nowMs / 1000);
   }
   if (mode === 'car') { if (enNoel()) poseScooter(vueS.x, vueS.y, vueS.h, cars[driving].roll); else people.hide(SLOT_ME); }
   renderRemotes(dt); renderHearts(); renderBalloons(alpha); coins.update(nowMs / 1000);
@@ -387,7 +393,7 @@ export function render(alpha: number, dt: number): void {
     if (maPente() > 0) { q.floor = truckFloor(x, y); surPente(q, x, y, enVol() ? maPente() : hauteurPente(x, y), meBody.z); }
     q.grimpe = maVue(alpha); q.pente = penteDe(maGrimpe, meBody.fly, x, y) ?? q.pente; q.elan = elanDe(maGrimpe); q.hang = holding(meBody.fly) ? 1 : 0; q.tilt = meBody.tilt; q.avant = meBody.av === 1;
     q.hug = (posing.get(net.id) ?? 0) > nowMs; q.avec = hugSlot(net.id); q.lull = lulled(); q.act = an?.act; q.actT = an?.actT; q.hold = crepes.hold[crepes.n] > 0; q.sert = pren === crepes.n;
-    people.pose(SLOT_ME, poserArc(poseMaTrott(poseEmote(net.id, SLOT_ME, poseBatte(-1, poseGlisse(-1, poseSaisi(K_ME, poseActions(duoPose(K_ME, q))))))), alpha), nowMs / 1000);
+    people.pose(SLOT_ME, poserArc(poseMaTrott(poseEmote(net.id, SLOT_ME, poseBatte(-1, poseGlisse(-1, poseSaisi(K_ME, poseActions(duoPose(K_ME, poseBouscule(q)))))))), alpha), nowMs / 1000);
     // T64a : dans la cabine du passage, porte fermée, on ne me dessine pas
     if (dedans()) people.hide(SLOT_ME);
     // Caméra : le pouce droit la fait tourner ; sinon elle se replace doucement derrière la marche
@@ -432,9 +438,10 @@ export function render(alpha: number, dt: number): void {
     champ(cam.fov + 7 * partSprint() + champSkis() + champArc() + (GENRES[maTrott.genre].moteur && maTrott.e ? 9 * maTrott.v / 17 : 0), dt);
   }
   vueTir(); imageFoire(nowMs / 1000); imageTrain(); if (vueFoire(dt) || vueTraineau(dt) || vueTrain(dt)) people.hide(SLOT_ME);
+  if (enPigeon()) imagePigeon(alpha, dt);   // T1323 : avant la vue imposée du banc de mesure
   vueImposee?.();
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
-  crepeView.update(nowMs / 1000, camera, crepes, people, pedVus, SLOT_PED, mode === 'foot' ? SLOT_ME : -1, tels, mainsSelfie);
+  crepeView.update(nowMs / 1000, camera, crepes, people, objetsDe(pedVus), SLOT_PED, mode === 'foot' ? SLOT_ME : -1, tels, mainsSelfie);
   imageVieZone(camera, dt);
   { const a = mode === 'foot' ? alpha : 1; renderTrotts(wPrev.x + (walker.x - wPrev.x) * a, wPrev.y + (walker.y - wPrev.y) * a, lerpAngle(wPrev.h, walker.h, a)); }
   concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car');

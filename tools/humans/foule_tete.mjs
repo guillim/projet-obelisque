@@ -11,7 +11,7 @@ const { buildSync } = createRequire(process.cwd() + '/')('esbuild');
 const lire = async f => import('data:text/javascript;base64,' + Buffer.from(buildSync({ entryPoints: [f], bundle: true, format: 'esm', write: false }).outputFiles[0].contents).toString('base64'));
 const { unpackBlob, inflateRaw } = await lire('src/blob.ts'), { lireTete } = await lire('src/personnages/tete-fichier.ts'), { CROWD_LOD, CROWD_BIN } = await lire('src/crowd-data.ts');
 if (CROWD_LOD.modeles[0].coque) throw new Error('crowd-data.ts a déjà ses coques : relancer d\'abord foule.py');
-const f = fs.readFileSync('public/tex/v3-gens-tete.txt', 'latin1'), deb = f.indexOf(':');
+const f = fs.readFileSync('public/tex/v4-gens-tete.txt', 'latin1'), deb = f.indexOf(':');
 const T = lireTete(inflateRaw(Uint8Array.from(Buffer.from(f.slice(deb + 1), 'base64')), parseInt(f.slice(0, deb))).buffer);
 const TETE = 5, CHEV = 3, RAD = Math.PI / 180, DESCENTE = 0.07, RECOUVRE = 0.012;
 /** Par niveau : secteurs et rangs sous le sommet (triangles : s × (2 r − 1)). */

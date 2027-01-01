@@ -6,7 +6,7 @@ import indexHtml from '../index.html?raw';
 
 const H = vi.hoisted(() => {
   const classes = new Set<string>(), titre = { textContent: '' }, sous = { textContent: '' };
-  const ecran = { firstElementChild: titre, lastElementChild: sous, classList: { add: (c: string) => void classes.add(c), remove: (c: string) => void classes.delete(c), toggle: (c: string, v: boolean) => void (v ? classes.add(c) : classes.delete(c)) } };
+  const ecran = { firstElementChild: titre, children: [titre, sous], classList: { add: (c: string) => void classes.add(c), remove: (c: string) => void classes.delete(c), toggle: (c: string, v: boolean) => void (v ? classes.add(c) : classes.delete(c)) } };
   return { classes, titre, sous, ecran, quitterCourse: null as null | (() => void), monter: null as null | { prend: () => boolean }, walker: { x: 0, y: 0, h: 0, vx: 0, vy: 0 } };
 });
 const rien = vi.hoisted(() => () => {});
