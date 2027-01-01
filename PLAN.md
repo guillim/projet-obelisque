@@ -323,4 +323,5 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1728 | (T1309) `monceau` : flancs des baies du rez-de-chaussée crème vif sur façade à l'ombre. |
 | B1742 | (T1313, T1330) `madeleine`, `royale` bloquées par `t556`, `t282`, `t758` : `PROGRESS.md` de leurs branches `claude/t13*`. Avec B1686. |
 | B1722 | (T1306) `mistigri` (`maubeuge3`) porte le nom d'une vraie chaîne : à renommer. |
+| B1762 | (T1370) `render.yaml` : `autoDeployTrigger` et son commentaire font croire à un déploiement automatique ; `livraison/serveur.md` dit le contraire (service créé depuis l'adresse publique). Le préciser dans le fichier, après avoir vérifié dans Render. |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |

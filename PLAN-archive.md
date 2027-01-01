@@ -12,7 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
-- 1er janv. : T1370, tableaux communs du jeu du pigeon (points, le plus grand) et du saut de l'Arc (hauteur d'ouverture, la plus basse ; B1700), rejoués par le serveur, sans changement de table. Cartes de fin à brancher (`recordAbsolu`). Pas essayés : navigateur, vrai Postgres, vrai téléphone.
+- 1er janv. : T1370, tableaux communs du jeu du pigeon (points, le plus grand) et du saut de l'Arc (hauteur d'ouverture, la plus basse ; B1700), rejoués par le serveur, sans changement de table. Cartes de fin à brancher (`recordAbsolu`). Requêtes passées sur un Postgres 16 local. Pas essayés : navigateur, Neon, vrai téléphone.
 - 1er janv. : T1332, corrections de la relecture de T1318 et T1319 : un policier de la Butte arrêté en pleine poursuite finit son geste au lieu de rester figé (`marcher`, `shared/comportements/police.ts`) ; la caméra s'approche de nouveau 0,8 s après une foule traversée (`enGeste`) ; qui n'est plus coureur, en selle ou caché, oublie geste et élan (`HEURTS.coureur`, `client/src/jeu/calins.ts`). Non vu : images, iPhone.
 - 1er janv. : T1340, saleté des façades d'`amsterdam` (v23) et `pepiniere` (v21) ; `malesherbes` laissé propre (B1738). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
 - 1er janv. : T1312 (PR 509, fusion `ce3dab440`), saleté des façades de `havre` (v31) et `augustin` (v23), passages piétons d'`augustin` gardés (`style.passages_tenus`). Non vu : un vrai téléphone.

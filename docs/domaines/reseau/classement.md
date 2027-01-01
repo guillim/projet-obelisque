@@ -29,7 +29,7 @@ Everything that goes through the Postgres base. The Grand Prix lap and its repla
 - Cancelling a time moves up a row whose trace is gone.
 - The artifact and a local file have no server, hence no leaderboard and no count.
 - Counter: can be inflated by someone determined (30 sends then one per 10 s per address); durations are on the low side (lost on a crash), capped at 4 h a page; places visited are not counted (B1450).
-- Postgres tests ran once against Postgres 16 (28 Dec), not in CI, never against Neon.
+- Postgres tests ran against a local Postgres 16 (28 Dec; 1 Jan, T1370), not in CI, never against Neon. Run one file at a time: several drop the same tables.
 
 ## Files
 
@@ -43,7 +43,7 @@ Everything that goes through the Postgres base. The Grand Prix lap and its repla
 One line per test; what each proves in full: `histoire/classement.md`, "Checks".
 
 - `test/leaderboard.test.mjs` (T706): the page's queue against the server's routes, no browser: solo offline then online, name taken and given back by code, every refusal, origin and rate, restart, cancellation, base down, blocked storage, « Plus tard », a hung request, a reload overlapping a write. `LEADERBOARD_PG=<url of an empty base>` adds the same on a real Postgres (run once on 28 Dec against Postgres 16) … Also: `test/verif.test.ts`, `test/courses.ts`.
-- `test/jeux-classes.test.ts`, `jeux-classes-serveur.test.mjs` (T1370, robots in `jeux-robots.ts`): replay equals the played run, refusals, sort direction, memory base with rows already there; `pigeon-jeu` and `arc-vue` check that the page's own film replays. The Postgres queries for the two new events were not run on Postgres.
+- `test/jeux-classes.test.ts`, `jeux-classes-serveur.test.mjs` (T1370, robots in `jeux-robots.ts`): replay equals the played run, refusals, sort direction, memory base with rows already there; `pigeon-jeu` and `arc-vue` check that the page's own film replays. `jeux-classes-pg.test.mjs` (skipped without `LEADERBOARD_PG`; works in its own schema, dropped at the end) runs the two new events on Postgres.
 - `test/stats.test.mjs`, `test/comptage.test.ts` (T970, sans navigateur) : totaux, origine et formes refusées, cadence, base muette ou en panne, vidage à l'arrêt, clé absente ou fausse, jour de Paris, durée comptée une fois ; Postgres avec `LEADERBOARD_PG`.
 - `test/t727.test.mjs` (T727): the 100 writes, what does not count, /64, flood of addresses, erased traces and their replay, a cancelled row, the phone's 429; with `LEADERBOARD_PG` (**it drops the two tables: a throwaway base only**) the same on Postgres plus the upgrade of a T706 table. Run once on 28 Dec against Postgres 16, not in CI, not on Neon.
 
