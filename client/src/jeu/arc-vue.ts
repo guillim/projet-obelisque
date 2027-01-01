@@ -290,6 +290,8 @@ brancherArc({
     // une téléportation ou un policier gardent leur verrou
     setAbri(enSaut); setVerrou(enSaut || figePolice()); marquer(-1); objets.viser(-1, 0); objets.ranger(0); finSonArc(); appuiSaut = appuiOuvrir = appuiLacher = false;
     meBody.fly.alt = 0; pose = false; sortie = !surPlace && montre !== 'fondu' ? 0.45 : 0;
+    // tout arrêt passe ici, avec ou sans fondu : le champ de la chute, la vue de l'Arc et l'ESCALADER d'avant la montée ne restent pas (T1292)
+    champ = 0; camPrete = false; offerte = -1;
     if (!surPlace) { walker.x = lieu.x; walker.y = lieu.y; walker.h = lieu.h; walker.vx = walker.vy = 0; if (montre === 'fondu') setFootYaw(lieu.h); }
     // tombé du mur : la chute ordinaire du jeu, vers le large ; il se relève seul
     if (tombe) { const n = lieu.h + Math.PI; meBody.safe = 0; knockPed(meBody, Math.cos(n) * 1.6, Math.sin(n) * 1.6); touchArc(0.8); }
@@ -298,8 +300,15 @@ brancherArc({
 });
 /** Tout s'arrête, au sol et libre de ses mouvements (téléportation : jeu/teleport.ts). */
 export function quitterArc(place = false): void { surPlace = place; sortir(); surPlace = false; }
-// écran éteint ou page quittée : la chute n'a pas lieu sans lui, il se retrouve au bord ; le mur et la terrasse l'attendent
-document.addEventListener('visibilitychange', () => { appuiSaut = appuiOuvrir = appuiLacher = false; if (document.hidden && arcTient()) { reprendreSaut(); camPrete = false; suite = true; finSonArc(); } });
+// écran éteint ou page quittée : la chute n'a pas lieu sans lui (`reprendreSaut`) ; le mur et la terrasse l'attendent
+document.addEventListener('visibilitychange', () => {
+  appuiSaut = appuiOuvrir = appuiLacher = false; if (!document.hidden || !arcTient()) return;
+  const avant = arc.etape; reprendreSaut(); camPrete = false; finSonArc();
+  // reprise au bord : corps et boutons posés tout de suite, la première image au retour peut précéder le premier pas
+  if (avant === 'saut' && arc.etape === 'terrasse') { pose = false; placer(); ecran(); }
+  // au retour : la vue du jeu de l'Arc prise d'emblée ; s'il s'est arrêté (T1292), celle du sol, derrière lui, sans vol depuis le haut
+  suite = arcTient(); if (!suite) { sortie = 0; setFootYaw(lieu.h); }
+});
 
 // ------------------------------------------------------------------ le pas et l'image
 const voieOfferte = (): number => (!arcTient() && Math.abs(walker.x - ARC.x) < 20 && Math.abs(walker.y - ARC.y) < 32 && mode === 'foot' && libre() && !policeTient() ? voieSous(walker.x, walker.y, walker.h) : -1);

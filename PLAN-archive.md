@@ -2305,6 +2305,9 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1281–T1284 | Arc de Triomphe : l'escalader, sauter en parachute | done | builder-visual | PR 486. Joué en entier dans le navigateur. Serveur à redéployer pour être vu là-haut. Reste : iPhone, sons, `multi`. `docs/domaines/jeu/arc.md` |
 | T1285 | Arc : corrections de la relecture | done | builder-visual | PR 487. Montée allégée, caméra, serveur ; temps d'image dans le bruit. Pas testé : iPhone, sons, fluidité pendant la chute. Jeu du chat gardé tel quel (propriétaire, 31 déc.) |
 | T1286 | `multi` : cinq échecs du câlin | done | builder-gameplay | PR 491. Essai périmé (rangs des personnages), jeu sain : 91 sur 91. Serveur redéployé sur `45726fa7a` |
+| T1287 | Arc : plus de REMONTER, il faut ré-escalader pour ressauter (propriétaire, 31 déc.) | done | builder-gameplay | PR 492, en ligne. Fiche vue au navigateur. Suite : T1292 |
+| T1288 | Arc : le voile sable qui effaçait l'écran pendant le saut (propriétaire, 1er janv.) | done | builder-gameplay | PR 492, en ligne. Classe `vol` posée sur body, aussi celle de l'écran de chargement. Reproduit puis corrigé au navigateur. Pas testé : iPhone |
+| T1289 | Carte : repère « Base jump » ; « ? » sans nom sur chaque activité tant qu'on n'y est pas entré (propriétaire, 1er janv.) | done | builder-gameplay | PR 492, en ligne. Vue au navigateur. Skis de la Butte : toujours secrets. Suite : T1292 |
 
 ## Lignes raccourcies le 31 déc. (T1231, fusion de `main` pour l'Arc, texte entier)
 
