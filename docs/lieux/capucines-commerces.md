@@ -34,7 +34,7 @@ Dans l'ordre du plus vu au moins vu (jugé : proximité de la porte, longueur, a
 | 20 | 2 Capucines (cinéma) | nord, vers 89, en retrait ; (562 ; 966) | angle de pierre blanche (réaménagement protégé : façade ancienne seule) | vu de biais seulement | enseigne et teintes | 3 |
 | 21 | 31 Italiens (banque, cinéma, kiosque) | sud, 115 à 160 ; (623 ; 968) | pierre brune, échafaudage, lettres de banque vers y 144 | aucun | le cinéma, caché par l'échafaudage | 3 |
 | 22 | 19 Italiens (banque, ancien siège du Crédit Lyonnais) | sud, 260 à 328 ; (743 ; 1069) | pierre claire, ferronneries vert foncé, distributeurs | plaques et bannière bleues ; pas de store | | 3 |
-| 23 | 20-22 Italiens (banque) | nord, 325 à 345 ; (752 ; 1122) | Maison dorée : arcades du pied dans le dessin de l'édifice (T1321) | aucun | | 3 |
+| 23 | 20-22 Italiens (banque) | nord, 325 à 345 ; (752 ; 1122) | Maison dorée : arcades du pied dans le dessin de l'édifice (T1326) | aucun | | 3 |
 | 24 | 13 Italiens (banque) | sud, 362 à 368 ; (798 ; 1115) | front gris foncé à lettres | aucun | au-delà de l'aire (y 362) : au lieu voisin | 3 |
 
 **Sortis ou écartés** : au 30, le pub fermé le 1er juin 2026 (Sirene), son successeur est le premier restaurant du tableau ; au 23, le nom de restaurant d'OpenStreetMap remplacé par celui de la photo ; au 24, un local vacant de 2025, non vu ; au 13, un bureau partagé sans devanture ; au 6, des sociétés d'habillement de Sirene sans enseigne ; au-delà de y 362, un café de la rue de Marivaux. Numéros sans rien : 2 Italiens (hors lieu), 17, 21 et 28 Italiens.

@@ -144,7 +144,7 @@ Mesures sur des vues Panoramax redressées (Etalab 2.0 : 5 nov. 2017, nov. 2024,
 - **Vue de l'enfant** : `style.voisin` tiré du paquet de `montmartre` (3 403 triangles), façades du côté sud depuis 8 m avant la porte : sans elles, un pan nu restait à côté du 15 Italiens.
 - **Aire** : une boîte de plus en biais au coin de la rue du nord ; sans elle, le contrôle y trouvait un piéton coincé en (769 ; 1137).
 
-### Maison dorée (T1321, paquet v15 ; `tools/lieux/commun/maison_doree.py`)
+### Maison dorée (T1326, paquet v15 ; `tools/lieux/commun/maison_doree.py`)
 Le 20, à l'angle des rues Taitbout et Laffitte : c'était une façade ordinaire de six étages et une vitrine de banque. Cotes lues sur une vue Panoramax redressée (Etalab 2.0, 29 oct. 2026), à 0,3 m près ; emprise du relevé.
 
 | Étage | Hauteurs (m) | Dessin |

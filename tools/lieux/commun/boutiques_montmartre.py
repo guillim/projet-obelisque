@@ -209,7 +209,7 @@ DECALES = {
 LAMPES = {-11.3: (219.4, 246.4, 275.8, 302.0, 322.2, 355.4, 373.0), 8.0: (248.2, 276.4, 310.6, 338.2, 357.6, 377.0)}
 # terrasses des cafés : rive, nu de la devanture au sol, de u0 à u1, distance de la première table au nu, couleur des chaises (None : le bois du modèle)
 ROUGE_CHAISE, ORANGE_CHAISE = (176, 34, 30), (222, 98, 32)
-DOREE = (-18.0, -38.3), (-18.0, -20.5)                                                  # T1321 : la façade de la Maison dorée, dessinée par `capucines` : son noyau s'arrête ici aussi sous la corniche
+DOREE = (-18.0, -38.3), (-18.0, -20.5)                                                  # T1326 : la façade de la Maison dorée, dessinée par `capucines` : son noyau s'arrête ici aussi sous la corniche
 TERRASSES = [('IS', 17.3, 23.4, 32.0, 0.8, ROUGE_CHAISE), ('MN', -17.9, 252.4, 263.6, 0.8, ROUGE_CHAISE), ('MN', -18.2, 327.2, 334.8, 1.0, None), ('MS', 15.4, 244.6, 253.4, 0.8, ORANGE_CHAISE),
              ('MS', 15.4, 254.9, 262.7, 0.8, None), ('MS', 15.4, 337.6, 342.4, 0.8, None), ('MS', 15.4, 344.4, 350.0, 0.8, None), ('MS', 15.4, 351.2, 355.8, 0.8, None)]
 # mobilier du relevé de la Ville et d'OpenStreetMap : pièce, u, t (glissé d'un mètre et demi au plus). Le kiosque du 23 (217 au relevé) est posé devant le 21, sans enseigne : à sa place, il cachait Le Phénix
