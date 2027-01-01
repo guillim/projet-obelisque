@@ -13206,6 +13206,12 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Mur d'`etoile` cédé à `wagram`** : avec la seconde boutique, 3 triangles de trop au sol (67 755 pour 67 752, `t1283`). Borne gardée : `au_plus_court` (`pres_auto.py`) découpe ce que cède un mur à borne de hauteur par ses diagonales les plus courtes, 13 triangles au lieu de 17, soit 67 751. `etoile` v19 est repartie du mur non coupé de la v17, seul maillage changé depuis.
 - **Refusés** : cinq façades refaites par numéro, absentes du relevé (`marquis`, `marquisangle`, `marquisretour`, `am-marquisam`, `italiens_036`) ; détail dans `devantures-hd.md`.
 - **Pas vérifié** : iPhone, temps d'image ; façade large vue seulement par le banc chiffré.
+## T1391 : l'intérieur de la chaîne « Quik » (1er janv. 2027)
+
+- **Fait** : `metier_quik.py` sur `chaine_rapide.py` : carrelage blanc, rouge, anthracite, noyer ; cornet rayé peint, globes, coques, banquettes rouges. Cinq réglages facultatifs et le matériau `'mural'` ajoutés à la base ; paquet `mcdonard` identique à l'octet.
+- **Posé** : `cy-burger` (`clichy` v17), par l'outil automatique. L'outil ne voyait aucune façade de `clichy` : son tri « à chacune les siennes » (`royale`, `madeleine`) écartait tout commerce absent de la fiche, même ajouté par le constructeur du lieu. Il n'écarte plus que ceux qu'un autre lieu déclare. Aucun contrôle, borne ou budget changé.
+- **Refusés** : `vif` (`georgev`), 15,4 m pour 14 ; `ita27-rapide` (`capucines`), façade par numéro, aucune devanture simple au relevé.
+- **Pas vérifié** : iPhone, temps d'image, façade large en photo (banc photo cassé, B1780).
 ## T1385 : caméra du pavillon de l'escalier et du présentoir (1er janv. 2027)
 
 - **Cause** : l'élargissement de T1384 (`baisse`) n'était complet qu'à -0,1 rad ; au repos, le plan proche entrait dans le toit dessiné juste hors de l'emprise élargie, et le plancher sautait avec le tangage.
@@ -13220,6 +13226,28 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Correction** : la pierre ne fait plus que lever l'œil (descente à 2,5 m/s gardée). Pentes du toit et du fanion ramenées de 1,3 à 0,7 : à 1,3, la vue au repos montait plus vite qu'avant T1385. La vue au repos se lève donc à partir de 2,2 m du toit et 2,35 m du fanion (1,6 et 1,7 m avant).
 - **Pas vertical par image, avant T1385 → après**, vue à plat, 2 / 3 / 6 rad/s : 30 i/s 0,29 / 0,29 / 0,55 → 0,19 / 0,28 / 0,50 ; 60 i/s 0,15 / 0,19 / 0,39 → 0,10 / 0,14 / 0,25. Vue baissée : égal ou moindre partout. Demi-tour : 2,06 / 1,39 / 0,73 → 1,32 / 1,14 / 0,59 m (30 / 60 / 120 i/s). À plat : le pas de la caméra seule, comme avant T1385.
 - **Bornes de test remplacées** : « 6 m/s à la montée » ne tenait qu'en retenant l'œil à plat ; les bornes sont celles d'avant T1385.
-- **Escalade, chute, voile, pose** : 52 trajets scriptés, positions de l'œil identiques à T1385 ; seul l'élan près du fanion diffère (0,39 m au plus).
+- **Escalade, chute, voile, pose** : 52 trajets scriptés, positions de l'œil identiques à T1385 ; seul l'élan près du fanion diffère (0,41 m au plus).
 - **Pavillon** (`decor/devant.ts`, `EDICULE`) : obstacle de la règle commune quand le joueur est sur la terrasse ; rien ne s'ouvre sous le niveau des dalles. Sur 8 032 poses à moins de 5 m (modèle de l'œil au repos), 1 097 s’ouvrent, dont 707 en plein cadre. Aucun appel de dessin ajouté.
 - **Restes** : ouverture vérifiée par le jumeau du calcul de pixel seulement (le maillage de l'Arc suit-il la règle, à quoi ressemble le plein cadre : à voir au navigateur). Aucun iPhone, aucun temps d'image.
+
+## T1387 : les planchers de la terrasse de l'Arc ne jouent plus d'en bas (1er janv. 2027)
+
+- **Cause, prouvée par test** : `plancherToit` ne regardait que la place de l'œil à plat. Depuis T1386 la zone du toit (5,45 m) atteint la grande arche. ESCALADER à la bouche ouest, jambage sud, caméra 2,6 m devant : œil de 1,92 à 49,66 m en une image.
+- **Correction** (`jeu/arc-vue.ts`, `partPlancher`) : planchers entiers quand le corps est à 49,04 m ou plus, nuls sous 46,54 m, fondus entre les deux. Terrasse et élan : part 1.
+- **Balayage des départs** (13 824 : 8 voies, caméra devant, derrière, de côté à 1,2, 2,6, 3 m, 30 images) : pas vertical le plus fort 49,56 m avant, 0,06 m après ; à plat 0,53 m avant et après ; œil à 1,86 m au plus après. Une zone à la fois, avant : toit et fanion font un bond, sac et massif aucun.
+- **Rien d'autre ne bouge** : 6 trajets scriptés (20 967 images) avant et après, positions de l'œil identiques sur la terrasse, à l'élan, en chute, sous la voile et au sol ; diffèrent seulement les images d'escalade où une caméra restée de l'autre côté de l'Arc traversait les zones.
+- **Dalles** (`decor/devant.ts`) : leur niveau est gardé jusqu'au bout du fondu quand il quitte la terrasse, la caméra encore au-dessus. En test : part tramée la plus forte 0,94 sans, 0 avec.
+- **Garde de hauteur de `surArc`** épinglée par un test à 0,15 et 0,05 m sous la terrasse.
+- **Non vérifié** : navigateur, iPhone, temps d'image. La caméra ordinaire sous la voûte n'a pas été vue à l'écran.
+
+## T1410 : la page PSEUDO à l'accueil (1er janv. 2027)
+
+- **Accueil** : sous JOUER et SE CONNECTER, un bouton PSEUDO discret avec le pseudo actuel ; caché là où aucun serveur n'est possible. Il ouvre l'étape `nom` (`jeu/page-pseudo.ts`) : changer de pseudo, code en grand, Copier, « J'ai un code ». Rien n'est fait au démarrage, aucune requête de plus.
+- **Un code par pseudo** (`jeu/envois.ts`) : `obelisque.code` devient `{n, code, tous}`, l'ancien format est relu. `sc: 1` (qui fait émettre un code neuf et annule l'ancien) ne part plus que si ce téléphone n'a aucun code pour ce pseudo.
+- **Coller un code** : `lireCode` ôte espaces et tirets et met en capitales ; champ porté de 12 à 60 caractères. Le mode d'emploi est dans la carte `demanderCode`, donc partout où l'on demande un code.
+- **Défaut trouvé au passage** : la police des champs de la carte était écrite en CSS invalide (`inherit` dans `font`), donc petite, ce qui fait zoomer iOS. Corrigé.
+- **Secret** : le rapport de bug et le comptage ne lisent pas le stockage local (relu, et test sur les sources) ; le code ne part que vers `/pseudo`.
+- **Essais** : `test/t1410.test.mjs`, 13 essais ; six sabotages (codes écrasés, ancien format ignoré, code collé coupé à 12, copie refusée annoncée réussie, bouton montré sans serveur, double envoi) le font chacun échouer.
+- **Poids** : page 5 493 655 → 5 510 231 octets (+16 576), compressée +4 726.
+- **Sonde** (Chromium, dix langues, 568 × 320, 667 × 375, 844 × 390 avec encoches, avec et sans code) : rien ne sort de l'écran, boutons et champs d'au moins 44 px, bas du champ du pseudo à 90 px au plus du haut. En portrait au doigt, l'écran « Tourne ton téléphone » couvre la page, comme le reste de l'accueil.
+- **Non vérifié** : iPhone (presse-papiers, clavier, appui long), traductions non relues par un natif, temps d'image, `accueil.mjs`.

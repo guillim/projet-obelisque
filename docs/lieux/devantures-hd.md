@@ -20,6 +20,7 @@ Pour un agent qui pose ou reprend une devanture : chaque métier ci-dessous a so
 | `agence` | `metier_agence.py`, `garnir_agence.py` | `agence` (banques), `guichets` (poste, courrier) | 2,4 à 14 m |
 | `rapide` | `metier_rapide.py`, `garnir_rapide.py` | `grec`, `burger`, `roti` (menus) | 2,4 à 14 m |
 | `mcdonard` | `metier_mcdonard.py` (réglages), `chaine_rapide.py`, `garnir_mcdonard.py` | une chaîne, par clé de boutique (T1390) | 3,5 à 14 m |
+| `quik` | `metier_quik.py` (réglages et pièces), `chaine_rapide.py`, `garnir_quik.py` | une chaîne, par clé de boutique (T1391) | 3,5 à 14 m |
 | `kinq` | `metier_kinq.py` (réglages), `chaine_rapide.py`, `garnir_kinq.py` | une chaîne, par clé de boutique (T1392) | 3,5 à 14 m |
 | `asiatique` | `metier_asiatique.py`, `garnir_asiatique.py` | `japon`, `chine`, `vietnam`, `grillades` : 4 décors (2 pour les grillades) | 2,4 à 14 m |
 | `salonthe` | `metier_salonthe.py`, `garnir_salonthe.py` | `salon` (tables, gâteaux), `marchand` (boîtes, vrac, sans siège) : 4 décors chacun | 2,4 à 14 m |
@@ -965,12 +966,32 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 
 **Défauts** : un montant de la vitrine coupe un titre de menu selon l'angle ; deux menus seulement à 9 m ; les lampes passent devant le burger peint ; la photo de loin est floue.
 
-#### `kinq`, « Burger Kinq » (T1392)
+#### « Quik » (T1391)
+
+Friterie de burgers : carrelage blanc en relief sur le comptoir, les murs et derrière les bornes, rouge franc, anthracite, un peu de noyer. Ce qui la sépare de McDonard's d'un coup d'œil : disque rouge et grand cornet rayé gris et blanc au-dessus d'une frise à damier (pas de burger sur lames de bois), globes opale (pas de tambours), coques blanches ou grises sur pieds de noyer, banquette rouge à appui-tête blanc, hotte anthracite. Menus BURGERS, FRITERIE, DOUCEURS, BOISSONS. Le cornet n'est jamais rouge uni en grand : ce serait celui d'une autre enseigne.
+
+**Réglages ajoutés à la base**, tous facultatifs (sans eux, le paquet `mcdonard` est le même à l'octet) : `pieces` (les siennes, à la place ou en plus), `caisson`, `paroi`, `tablette`, `bord` ; le matériau `'mural'` tend le bas du pan du salon sur `bas`, `comptoir` ou `paroi` (vrais carreaux pour deux triangles par 2,76 m, là où une bande de matière ne sait faire que des planches) ; un pan peint peut être une fonction.
+
+| Pièce | Triangles | Taille (m) |
+|---|---|---|
+| `banquette` | 38 | 1,16 × 0,54 × 1,13 |
+| `chaise-blanche`, `chaise-grise` | 78 | 0,43 de large, 0,83 de haut |
+| `tabouret-rouge` (sur colonne) | 71 | 0,34 × 0,74 |
+| `globe` (lampe) | 108 | 0,25 de diamètre |
+| `tablette`, `flacons` (sauces) | 54, 136 | 1,40 et 0,24 de large |
+
+Les autres pièces sont celles de la base. **Mesuré** : paquet du métier 191 248 octets, atlas 2,43 Mio ; bancs de 4,8 et 10,6 m : 3 249 et 4 949 triangles sur 6 000.
+
+**Posé** : `cy-burger` (`clichy`, place de Clichy, 4,4 m) : 2 567 triangles, paquet d'adresse 20 052 octets. **Refusés** : `vif` (`georgev`) fait 15,4 m pour 14 au plus ; `ita27-rapide` (`capucines`, parcelle `italiens_027`) : façade refaite par numéro, aucune devanture simple relevée dans ce lieu. Leurs clés sont déjà dans `garnir_quik.py`.
+
+**Défauts** : aucune façade large posée, celle de 10,6 m n'a été que mesurée ; le globe passe devant le cornet peint de face ; un montant coupe le titre du menu ; le sol carrelé sort crème sous les lampes ; photo de loin floue.
+
+#### « Burger Kinq » (T1392)
 
 Un grill à l'américaine : brique apparente, bois foncé, métal noir, cuir cognac, orange, plafond sombre. **Jamais** de couronne, ni de nom pris entre deux pains : ce serait l'emblème de l'enseigne vue.
 
 - **Ce qui se lit** : à 8 m, la brique, le foyer peint (flammes, spatule et fourchette croisées dans un rond noir), les menus noirs et orange ; à 3 m, le grill allumé dans son passe d'acier noir, la hotte à filet de cuivre, le comptoir de brique, la lampe d'atelier.
-- **Réglages ajoutés à la base**, tous facultatifs, le paquet `mcdonard` reste le même à l'octet : `cuisine` et `salon` acceptent une fonction, comme `comptoir` ; `pieces={nom: fonction}` ; `salle=dict(cotes=…, plafond=…, bord=…)` (haut des murs de côté, plafond, largeur du motif répété sur un mur long).
+- **Réglages ajoutés à la base**, tous facultatifs, le paquet `mcdonard` reste le même à l'octet : `comptoir` accepte une fonction ; `salle=dict(cotes=…, plafond=…, motif=…)` (haut des murs de côté, plafond, largeur du motif répété sur un mur long).
 - **La brique hors du mur du fond** reprend le mur peint (`('fond', (u0, v0, u1, v1))`) : une matière de l'atlas est un dégradé de lumière, elle ne sait dessiner que des colonnes. Côtés : les 46 cm de chaque bord du salon, puis en miroir ; comptoir : le bas de la cuisine, caché derrière lui.
 - **Pièces propres** : `atelier` (lampe) 90 triangles, 0,47 × 0,80 m ; `chaise-noire`, `chaise-orange` 86 ; `tabouret-cognac` 116. Les autres : tableau ci-dessus.
 - **Mesuré** : paquet du métier 194 220 octets, atlas 2,43 Mio ; bancs de 4,8 et 10,6 m : 3 287 et 4 973 triangles sur 6 000 (dedans 4 495 sur 4 500 : toute pièce ajoutée en retire une autre).
@@ -1573,7 +1594,8 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `royale` | 10 / 13 | posée (T1330, 9 façades), au nord de la rue Saint-Honoré seulement (B1774) : `madeleine`, `malesherbes` |
 | `capucines`, `montmartre` | 1 / 1, 1 / 2 | l'une l'autre |
 | `havre`, `maubeuge4` | 0 / 3, 0 / 2 | |
-| `clichy`, `esplanade`, `notredame` | aucune façade relevée | |
+| `clichy` | 31 / 53 | une seule posée (T1391, `cy-burger`) ; relevée depuis que l'outil reconnaît les commerces que `clichy.py` ajoute à sa fiche ; les 30 autres restent à poser |
+| `esplanade`, `notredame` | aucune façade relevée | |
 | `augustin` | non compté | son bâti ordinaire tombait (`atlas_serre.serrer`, « lit les rangs », B1685) ; réglé par T1312, à compter de nouveau |
 
 Garnitures qui manquent le plus, toutes rues : cantine asiatique 22, épicerie 13, agence 12, emploi 11, voyages 8, laverie 6, primeur et écran 5.

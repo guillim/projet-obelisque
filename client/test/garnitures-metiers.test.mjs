@@ -657,7 +657,7 @@ print(json.dumps(r))`);
 
 // T1390 : les chaînes de restauration rapide, des réglages sur une seule base (docs/lieux/devantures-hd.md, « Les chaînes de restauration rapide »).
 {
-const lancer = code => JSON.parse(execFileSync('python3', ['-c', `import sys, json, math, contextlib; sys.path[:0] = ['tools/lieux/commun', 'tools/map']\nimport garnitures as G, chaine_rapide as CH, metier_mcdonard as M, metier_kinq as K\n${code}`], { cwd: DEPOT, encoding: 'utf8', timeout: 100000 }).trim().split('\n').pop());
+const lancer = code => JSON.parse(execFileSync('python3', ['-c', `import sys, json, math, contextlib; sys.path[:0] = ['tools/lieux/commun', 'tools/map']\nimport garnitures as G, chaine_rapide as CH, metier_mcdonard as M, metier_quik as QK, metier_kinq as K\n${code}`], { cwd: DEPOT, encoding: 'utf8', timeout: 100000 }).trim().split('\n').pop());
 
 describe.skipIf(!python)('T1390 : les chaînes de restauration rapide', () => {
   it('un « McDonard\'s » reçoit sa chaîne, jamais le comptoir rapide commun', () => {
@@ -669,6 +669,14 @@ describe.skipIf(!python)('T1390 : les chaînes de restauration rapide', () => {
 H = {}; CH.installer(H, {**M.REGLAGES, 'nom': 'essai', 'couleurs': {**M.REGLAGES['couleurs'], 'c-fond': (120, 30, 30)}, 'menus': M.REGLAGES['menus'][:2]})
 print(json.dumps({'nom': [M.NOM, H['NOM']], 'menus': [sum(n.startswith('menu-') for n in P) for P in (M.PIECES, H['PIECES'])], 'reste': sorted(n for n in set(M.PIECES) ^ set(H['PIECES']))}))`);
     expect(r.nom).toEqual(['mcdonard', 'essai']); expect(r.menus).toEqual([4, 2]); expect(r.reste).toEqual(['menu-2', 'menu-3']);
+  });
+  it('T1391 : un « Quik » reçoit la sienne, qui ne ressemble pas à l\'autre : murs, chaises, lampe, tabouret et menus à elle', () => {
+    const r = lancer(`
+R, S = M.REGLAGES, QK.REGLAGES; pieces = [{p[0] for p in X.disposer(6.0, (2.4, 3.6))['pieces']} for X in (M, QK)]; zones = [{z[2] for z in X.disposer(6.0, (2.4, 3.6))['salle']['zones']} for X in (M, QK)]
+print(json.dumps({'quik': [G.ranger({'boutique': b, 'commerce': 'grill'}) for b in ('cy-burger', 'vif', 'ita27-rapide')], 'pareils': [k for k in ('cuisine', 'salon', 'bas', 'comptoir', 'tabouret', 'lampe', 'affiche') if R[k] == S[k]], 'chaises': sorted(set(R['chaises']) & set(S['chaises'])),
+    'titres': sorted({m[2] for m in R['menus']} & {m[2] for m in S['menus']} - {'BURGERS', 'BOISSONS'}), 'lampe': [R['lampe'] in pieces[0], 'globe' in pieces[1], R['lampe'] in pieces[1]], 'murs': ['mural' in z for z in zones]}))`);
+    expect(r.quik).toHaveLength(3); for (const q of r.quik) expect(JSON.stringify(q)).toContain('quik');
+    expect(r.pareils).toEqual([]); expect(r.chaises).toEqual([]); expect(r.titres).toEqual([]); expect(r.lampe).toEqual([true, true, false]); expect(r.murs).toEqual([false, true]);
   });
   it('T1392 : un « Burger Kinq » reçoit la sienne, et garde ses signes : brique, grill, lampe d\'atelier', () => {
     const r = lancer(`
@@ -684,7 +692,7 @@ print(json.dumps({'kinq': [G.ranger({'boutique': b, 'commerce': 'grill'}) for b 
     expect(r.murs).toBeGreaterThan(4); expect(r.brique).toBe(r.murs); expect(r.facade).toEqual(['fond', 'fond']);
     expect(r.lampe).toEqual(['atelier']); expect(r.pieces).toEqual([true, false, false]); expect(r.plafond).toBe('c-plafond');
   });
-  it.each(['M', 'K'])('%s : de 3,5 à 14 m, porte à gauche, au milieu ou à droite : rien ne sort du mur, rien ne se chevauche, les signes de la chaîne sont là', nom => {
+  it.each(['M', 'QK', 'K'])('%s : de 3,5 à 14 m, porte à gauche, au milieu ou à droite : rien ne sort du mur, rien ne se chevauche, les signes de la chaîne sont là', nom => {
     const r = lancer(`
 M = ${nom}
 LARGE = {'menu': CH.LM, 'borne': 0.6, 'banquette': CH.MODULE}; fautes = []; n = 0

@@ -57,9 +57,9 @@ def relever(nom):
     with jour_du_lieu(fiches.fiches()[nom]['paquet'].get('style', {})): return _relever(nom)
 def _relever(nom):
     import boutiques
-    f = fiches.fiches()[nom]; style = f['paquet'].get('style', {}); vues = {}; origine = boutiques.Devanture.boutique; faire = constructeur(nom, f); siennes = {tuple(q) for q in style.get('commerces', []) if len(q) == 4}
+    f = fiches.fiches()[nom]; style = f['paquet'].get('style', {}); vues = {}; origine = boutiques.Devanture.boutique; faire = constructeur(nom, f); ailleurs = {tuple(q) for n, g in fiches.fiches().items() if n != nom for q in g['paquet'].get('style', {}).get('commerces', []) if len(q) == 4} - {tuple(q) for q in style.get('commerces', []) if len(q) == 4}
     def boutique(self, s0, s1, H, cle, pierre):
-        if (l := getattr(self.R, 'liste', None)) and not {*map(tuple, l)} <= siennes: return origine(self, s0, s1, H, cle, pierre)      # `royale` et `madeleine` se bâtissent d'un seul tenant : à chacune les siennes
+        if {*map(tuple, getattr(self.R, 'liste', None) or [])} & ailleurs: return origine(self, s0, s1, H, cle, pierre)      # `royale` et `madeleine` se bâtissent d'un seul tenant : à chacune les siennes. Celles que le constructeur ajoute lui-même à la fiche (`clichy`, T1391) sont bien à lui
         b = boutiques.BOUTIQUES[cle]; glace = getattr(self.R, 'glace', 3.1); zh, hf, zf, av, lp, i0, i1, p0, vides = boutiques.partage(b, s0, s1, H, glace); a, c = (np.array(self.q(s, 0, 0)[:2]) for s in (s0, s1)); t = (c - a) / np.linalg.norm(c - a); n = np.array([t[1], -t[0]])
         lum = {}; verser = self.E._verser; m = np.array([*((a + c) / 2 + n * 0.05), 1.4])
         for d, v in (('n', (*n, 0)), ('g', (*-t, 0)), ('d', (*t, 0)), ('h', (0, 0, 1)), ('b', (0, 0, -1))):

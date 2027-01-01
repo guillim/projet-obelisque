@@ -114,6 +114,6 @@ REGLAGES = dict(
            (NOIR, CREME, 'DESSERTS', [(P['glace'], 'GLACE'), (P['muffin'], 'MUFFIN'), (P['tasse'], 'CAFÉ')])],
     borne=(ROUILLE, ORANGE, 'BONJOUR', [P['burger'], P['cornet'](ROUILLE), steak, P['gobelet'](ROUILLE), oignons, P['glace'], P['double']]),
     affiche=(CREME, ROUILLE, steak, 'AU GRILL'), panneaux=(NOIR, (250, 196, 112)),
-    bas='lames', comptoir=comptoir, salle=dict(cotes=cotes, plafond='c-plafond', bord=BORD), chaises=('chaise-noire', 'chaise-orange'), tabouret='tabouret-cognac', lampe='atelier', pieces={'atelier': atelier},
+    bas='lames', comptoir=comptoir, salle=dict(cotes=cotes, plafond='c-plafond', motif=BORD), chaises=('chaise-noire', 'chaise-orange'), tabouret='tabouret-cognac', lampe='atelier', pieces={'atelier': atelier},
     couleurs_chaises={'chaise-noire': 'c-noir', 'chaise-orange': 'c-accent'}, couleurs_tabourets={'tabouret-cognac': 'c-accent'})
 CH.installer(globals(), REGLAGES)
