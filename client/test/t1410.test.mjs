@@ -62,13 +62,13 @@ describe('un code par pseudo', () => {
 });
 
 describe('reprise sur un second téléphone', () => {
-  it('le code collé avec des espaces rend le pseudo ; le même code le rend ensuite au premier', async () => {
+  it('le code collé avec des espaces rend le pseudo ; le premier le garde aussi', async () => {
     const url = await serveur(), un = telephone(url), deux = telephone(url), c = await reserver(un, 'Léo');
     expect(await deux.e.reprendre('Léo', 'AAAA-AAAA')).toBe('code'); expect(deux.e.code('Léo')).toBeNull();
     expect(await deux.e.reprendre('Léo', `  ${c.toLowerCase().replace('-', ' – ')} \n`)).toBe('ok');
     expect([deux.e.pseudo(), deux.e.code('Léo')]).toEqual(['Léo', c]);
-    un.e.noter('sprint', sprint.s, sprint.tr); await jusqua(() => un.vu.demandes.length); expect(un.vu.demandes).toEqual(['Léo']);
-    expect(await un.e.reprendre('Léo', un.e.code('Léo'))).toBe('ok');
+    // T1420 : le temps du premier part toujours, sans qu'on lui demande rien
+    un.e.noter('sprint', sprint.s, sprint.tr); await jusqua(() => un.e.meilleurs('sprint')[0]?.[1] === sprint.s); expect(un.vu.demandes).toEqual([]);
   });
   it('lireCode : espaces, tirets et largeur des signes', () => {
     for (const s of ['ABCD-EF23', ' abcd ef23\n', 'A B C D E F 2 3', 'ABCD\u00A0\u2011EF23', 'ＡＢＣＤ－ＥＦ２３']) expect(lireCode(s), s).toBe('ABCD-EF23');
@@ -152,7 +152,7 @@ describe('la page PSEUDO', () => {
   it('« J’ai un code » : la carte donne le mode d’emploi, accepte un code collé large, n’envoie qu’une fois, et la page prend le pseudo', async () => {
     const url = await serveur(), c = await reserver(telephone(url), 'Léo'), t = telephone(url), p = monter(t.e); t.e.surChangement(p.page.peindre);
     const b = ouvrirCarte(() => p.els.nomReprendre.lancer('click'));
-    expect(b.innerHTML).toContain('écran d’accueil du jeu, PSEUDO, « Copier »'); expect(b.innerHTML).toContain('perd alors ce pseudo'); expect(b.innerHTML).not.toContain('maxlength="12"');
+    expect(b.innerHTML).toContain('écran d’accueil du jeu, PSEUDO, « Copier »'); expect(b.innerHTML).toContain('Les deux téléphones gardent ce pseudo, cinq au plus.'); expect(b.innerHTML).not.toContain('maxlength="12"');
     const [nom, code] = b.champs, forme = b.querySelector('form'), envoyer = () => forme.onsubmit({ preventDefault() {} });
     nom.value = 'Léo'; code.value = ' - '; envoyer(); expect(t.vu.envois).toEqual([]);
     code.value = ` ${c.replace('-', ' ')} `; envoyer(); envoyer(); await jusqua(() => p.els.nom.value === 'Léo');
