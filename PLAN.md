@@ -27,9 +27,8 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1357 | Visages : expressions plus fortes, douleur, tristesse, jamais figés à l'arrêt | review | builder-visual | Reste : avis iPhone. `tete.md` |
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
-| T1301–T1331 | Intérieurs automatiques : `fayette` posée ; restent `madeleine`, `royale`, `peletier` | doing | builder-devanture | Branches `claude/t13*` |
+| T1390 | Fast-foods : un intérieur par chaîne (`McDonard's` d'abord), puis la pose | doing | builder-interieur | Image au propriétaire avant les 4 autres. B1780–B1784 |
 | T1297 | Bd de Courcelles, Ternes, av. de Wagram jusqu'à l'Étoile (T1298, T1299) | review | | `docs/lieux/{courcelles,ternes,wagram}.md` |
-| T1350–T1352 | Outil de pose : plus rapide, moins de refus | done | builder-gameplay | PR 529, 532, 533 |
 | T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | In the game; `rue:` rows in `PLAN-archive.md`. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
 | T822 | `arts`: quai, pont des Arts | review | builder | v13, porte est ouverte (T824) ; `details-arts.md` |
 | T972 | **Devantures de la gare, seconde vague (`pepiniere`, `amsterdam`)** : rues et relevé T770 (`docs/details-havre.md`) | todo | builder-devanture-simple | 8 rue d'Amsterdam fait (T1042). Le reste, 25 devantures, est arrêté par le propriétaire (30 déc.) : ne rien lancer sans son accord. Intérieurs : T1230b. Un dessinateur par numéro, `devantures.md` |
@@ -49,6 +48,8 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1385 | Arc, suites de T1384 : caméra du pavillon de l'escalier (au repos, geste rapide), docs | review | builder-gameplay | Relecture de la PR 540 |
 | T1372b | La vie par fenêtre, essai sur `haussmann` | review | builder-visual | En place : 0 triangle, appel ou programme de plus ; temps d'image dans le bruit. Reste : avis du propriétaire, iPhone, suite (B1764) |
+| T1395 | La vie par fenêtre sur 21 lieux de plus | review | builder-visual | PR 541. Clichy : +0,0 et +1,5 % (témoins -1,5 et -0,2). Non vérifié : iPhone, nuit. Limites : `decor/facades.md` |
+| T1384 | Arc, suites de T1294 : caméra de la terrasse hors du massif central ; fiche cachée pendant une téléportation | review | builder-gameplay | Relecture de la PR 538. Reste à part : alléger la vue ouest (+4,9 à +5,9 %, acceptée) |
 
 ## Rues en cours
 
@@ -318,7 +319,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1718 | (T1305, T1306) Pièce sans rapport avec l'enseigne : 4 tables du monde de `villiers`, `libellule`, `enigmes` (`maubeuge3`), `Compote` (`malesherbes`), 4 tables de `maubeuge2` (B1725), « Kaplan Retouches » (`monceau`, B1727). Avec B1686. |
 | B1726 | (T1308) Trait clair d'un pixel en haut de certaines glaces, de biais (linteau de `chassis` ?). |
 | B1728 | (T1309) `monceau` : flancs des baies du rez-de-chaussée crème vif sur façade à l'ombre. |
-| B1742 | `malesherbes`, `rondpoint`, `elysees` : photos à rebâtir (T1351) |
+| B1742 | `rondpoint`, `elysees` : photos à rebâtir (T1351) |
 | B1749 | (T1342) Saleté de `vendome` : code à lui | todo |
 | B1754 | (T1352) Bureaux de 6 à 12 m : trop peu garnis pour `t743` (6) | todo |
 | B1755 | (T1352) Étoile de soleil : premier refus restant (14) | todo |
@@ -327,7 +328,13 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1762 | (T1370) `render.yaml` : dire que rien ne se déploie seul (`livraison/serveur.md`) |
 | B1770 | (T1314) Fil clair sous le haut du châssis, vu de biais. |
 | B1771 | (T1314) Pharmacies étroites refusées ; `garnitures.salle`. |
+| B1774 | (T1330) `royale` : 20 commerces sous les arcades, non relevés par l'outil |
+| B1775 | (T1330) Montants de porte clairs de loin, noirs de près |
+| B1776 | (T1331) Refus de clarté : arrêter les garnitures à la 2e mesure égale |
+| B1777 | (T1331) Photo de loin trop sombre au soleil (-33 %, `peletier`) |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |
 | B1763 | (T1372b) Boulevard vu de `tronchet` : y peindre les mêmes décors |
 | B1764 | (T1372b) Étendre la vie par fenêtre : 21 lieux tels quels, 9 à regarder, 7 non (`PROGRESS.md`) |
 | B1780 | (T1294) Vue du haut de l'Arc : alléger l'ouest (+5 %, accepté par le propriétaire) et, Wagram ouverte, le nord (71 000 à 86 000 triangles, budget 60 000). |
+| B1764 | (T1395) Vie par fenêtre, 16 lieux restants (`decor/facades.md`) |
+| B1795 | (T1395) Angle d'immeuble moucheté, `notredame` |
