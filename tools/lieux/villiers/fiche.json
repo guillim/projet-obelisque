@@ -2,7 +2,7 @@
   "//": "Boulevard des Batignolles, du métro Rome à la place Prosper-Goubaux (métro Villiers) (docs/details-villiers.md). Deuxième morceau de la liaison Clichy – Étoile. `repere` : l'axe du boulevard est l'axe y, la porte l'origine, x > 0 du côté du 17e. Enfant de `batignolles`.",
   "rang": 66,
   "paquet": {
-    "version": 3,
+    "version": 4,
     "constructeur": "villiers",
     "releve": {
       "bbox": [
