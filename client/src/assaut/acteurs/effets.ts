@@ -10,6 +10,7 @@ import { creerMarques } from './marques';
 import type { Objets } from './objets';
 import { creerParticules, type Naissance } from './particules';
 import { MAX, type Soldats } from './soldats';
+import { rangBip } from '../sons-synthese';
 import { B } from '../../personnages/squelette';
 
 /** Places d'objets après celles des soldats : six grenades et la charge. */
@@ -91,7 +92,7 @@ export function creerEffets(soldats: Soldats, objets: Objets, main: Main): Effet
       objets.voyant(0.25); return;
     }
     m.makeRotationY(0.5).setPosition(c.x, c.z, -c.y); if (c.etat !== 'posee') { objets.voyant(c.etat === 'tombee' ? 0.6 : 0); return; }
-    bip += dt; const T = 0.14 + Math.min(1, c.restant / 40) * 0.86; if (bip >= T) { bip = 0; feuCharge = 1; placer(c.x, c.y, c.z + 0.17); n.vie = 0.16; n.t0 = 0.12; n.t1 = 0.34; n.image = CASE.halo; teinte(3, 0.25, 0.1, 0.8); n.lueur = 1; P.naitre(); } feuCharge *= Math.exp(-dt * 12); objets.voyant(0.1 + feuCharge * 4);
+    const b = rangBip(c.restant); if (b !== bip) { bip = b; feuCharge = 1; placer(c.x, c.y, c.z + 0.17); n.vie = 0.16; n.t0 = 0.12; n.t1 = 0.34; n.image = CASE.halo; teinte(3, 0.25, 0.1, 0.8); n.lueur = 1; P.naitre(); } feuCharge *= Math.exp(-dt * 12); objets.voyant(0.1 + feuCharge * 4);
   }
   const DOS = new THREE.Matrix4().makeRotationY(-Math.PI / 2).multiply(pente);
 

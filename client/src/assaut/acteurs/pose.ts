@@ -71,7 +71,7 @@ export class Pose {
     if (!avance) { const a = this.pieds[0], b = this.pieds[1], mx = (a.x + b.x) / 2 - s.x, my = (a.y + b.y) / 2 - s.y; bx += Math.max(-0.12, Math.min(0.12, mx * cy + my * sy)) * 0.5; bz -= Math.max(-0.12, Math.min(0.12, -mx * sy + my * cy)) * 0.5; }
     this.arr += (bx - this.arr) * (this.neuf ? 1 : k10); bx = this.arr;
     for (let i = 0; i < 2; i++) { const f = this.pieds[i]; if (f.vole || this.air > 0.3) continue; const dx = f.x - s.x, dy = f.y - s.y, lx = dx * cy + dy * sy - bx - 0.1, lz = -(-dx * sy + dy * cy) - bz - (i ? 0.1 : -0.1), ho = lx * lx + lz * lz; haut = Math.min(haut, f.z - s.z + 0.08 + f.talon * 0.1 + Math.sqrt(Math.max(0.04, 0.8 - ho))); }
-    this.bassin += (haut - this.bassin) * (this.neuf ? 1 : 1 - Math.exp(-dt * 22));
+    this.bassin += (haut - this.bassin) * (this.neuf ? 1 : 1 - Math.exp(-dt * (haut < this.bassin ? 60 : 22)));
     o.P[0].set(bx, this.bassin, bz);
     // colonne : des hanches au buste, puis au regard
     const veut = occupe ? 0 : longue ? -0.5 : lame ? -0.35 : gren ? -0.4 : -0.06; this.capBuste += (veut - this.capBuste) * (this.neuf ? 1 : k10); const cb = this.capBuste + this.cy, p = s.pitch, pl = -this.penche + this.cz, h = this.hanche;
@@ -130,14 +130,14 @@ export class Pose {
     if (lance) { const t = this.tLance, a = sstep(0, 0.1, t), b = sstep(0.1, 0.22, t), f = 1 - sstep(0.3, 0.45, t); g.x += (-0.3 * a + 0.55 * b) * f; g.y += (0.32 * a - 0.02 * b) * f; g.z += 0.1 * a * f * (1 - b); q.multiply(tourne(q2, 0, 0, (0.9 * a - 1.5 * b) * f)); }
     // la charge, à genoux : les deux mains devant, l'arme dans le dos
     if (occ > 0.02) { const t = this.temps; c.set(0.52, -o.P[0].y + 0.24 + Math.abs(Math.sin(t * 6)) * 0.03, 0.12 + Math.sin(t * 7.7) * 0.03); c.y += o.P[0].y; g.lerp(c, occ); q.slerp(tourne(q2, 0, 0.2, -0.75), occ); }
-    arme(c, ...POIGNET_D, q).add(g); pole.set(-0.35, -1, longue ? 0.75 : 0.45); o.plier(BRAS[1], c, pole); o.Q[B.hand_r].copy(q);
+    arme(c, POIGNET_D[0], POIGNET_D[1], POIGNET_D[2], q).add(g); pole.set(-0.35, -1, longue ? 0.75 : 0.45); o.plier(BRAS[1], c, pole); o.Q[B.hand_r].copy(q);
     if (occ > 0.5) this.arme.compose(ancre.set(-0.33, 0.2, 0.13).applyQuaternion(o.Q[B.spine_03]).add(o.P[B.spine_03]), q2.copy(o.Q[B.spine_03]).multiply(DOS), UN); else this.arme.compose(ancre.copy(g), q2.copy(q).multiply(Y90), UN);
     this.arme.premultiply(this.racine);
 
     // main gauche
     let gx = A.prise[0], gy = A.prise[1], gz = A.prise[2] * 0.88;
     if (inc > 0 && this.total > 0) { const pr = sstep(0.04, 0.16, u) * (1 - sstep(0.7, 0.84, u)), ce = sstep(0.24, 0.38, u) * (1 - sstep(0.46, 0.64, u)); gx += (A.chargeur[0] - gx) * pr; gy += (A.chargeur[1] - gy) * pr; gz += (A.chargeur[2] - gz) * pr; gy -= ce * 0.24; gz += ce * 0.12; gx -= ce * 0.1; this.poing = true; }
-    arme(c, gx, gy, gz, q).add(g); arme(v, ...(this.poing ? POIGNET_POING : POIGNET_COUPE), q).add(c); q2.copy(q);
+    const W = this.poing ? POIGNET_POING : POIGNET_COUPE; arme(c, gx, gy, gz, q).add(g); arme(v, W[0], W[1], W[2], q).add(c); q2.copy(q);
     if (A.gauche === 'libre' || lance) { v.set(lame ? 0.33 : lance ? 0.44 : 0.3, lame ? -0.24 : lance ? -0.1 : -0.34, lame ? -0.1 : -0.2).add(ep); tourne(q2, -0.4, -0.45, lance ? 0.5 : 0.25); this.poing = true; }
     if (occ > 0.02) { c.set(0.5, 0.26 + Math.abs(Math.sin(this.temps * 5 + 1)) * 0.03, -0.13); v.lerp(c, occ); q2.slerp(tourne(Q3, 0, -0.2, -0.75), occ); this.poing = true; }
     pole.set(-0.1, -1, -0.5); o.plier(BRAS[0], v, pole); o.Q[B.hand_l].copy(q2);

@@ -54,7 +54,7 @@ export function creerMain(): Main {
   const matrice = (px: number, py: number, pz: number, rx: number, ry: number, rz2: number, out: THREE.Matrix4) => out.compose(pos.set(px, py, pz), q.setFromEuler(eul.set(rx, ry, rz2)), un);
   /** Avant-bras de `main` (matrice) vers le coude. */
   function manche(out: THREE.Matrix4, main: THREE.Matrix4, poignet: readonly [number, number, number], cx: number, cy: number, cz: number): void {
-    v.set(...poignet).applyMatrix4(main); z.set(cx, cy, cz).sub(v).normalize(); y.set(0, 1, 0).addScaledVector(z, -z.y).normalize(); x.crossVectors(y, z); out.makeBasis(x, y, z).setPosition(v);
+    v.set(poignet[0], poignet[1], poignet[2]).applyMatrix4(main); z.set(cx, cy, cz).sub(v).normalize(); y.set(0, 1, 0).addScaledVector(z, -z.y).normalize(); x.crossVectors(y, z); out.makeBasis(x, y, z).setPosition(v);
   }
   const visible = (o: ObjetId | 'charge' | null, c: Camp | null) => { for (const k in armes) armes[k as ObjetId].visible = k === o; bras.attaque.visible = c === 'attaque'; bras.defense.visible = c === 'defense'; };
 
@@ -141,7 +141,7 @@ export function creerMain(): Main {
       const portrait = cam.aspect < 1 ? 1.25 : 1, f = 1 / Math.tan(CHAMP * portrait / 2), pr = proj.value.elements; pr.fill(0); pr[0] = f / cam.aspect; pr[5] = f; pr[10] = -1.01; pr[11] = -1; pr[14] = -0.0201;
       g1.set(0, P.bouche[0], P.bouche[1]).applyMatrix4(W); eclat.value.copy(g1); force.value = tTir < 0.06 && M.visible ? 3.2 * (1 - tTir / 0.06) : 0;
       flamme.pas(g1, W, tTir, M.visible, s.vise);
-      const k = f / (1 / Math.tan(cam.fov * Math.PI / 360)); bouche.set(g1.x * k, g1.y * k, g1.z).applyMatrix4(cam.matrixWorld); g2.set(...P.ejection).applyMatrix4(W); ejection.set(g2.x * k, g2.y * k, g2.z).applyMatrix4(cam.matrixWorld);
+      const k = f / (1 / Math.tan(cam.fov * Math.PI / 360)); bouche.set(g1.x * k, g1.y * k, g1.z).applyMatrix4(cam.matrixWorld); g2.set(P.ejection[0], P.ejection[1], P.ejection[2]).applyMatrix4(W); ejection.set(g2.x * k, g2.y * k, g2.z).applyMatrix4(cam.matrixWorld);
     },
   };
 }
