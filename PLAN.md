@@ -27,6 +27,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
 | T1312 | Saleté des façades : `havre`, `augustin` | review | builder-visual | v31, v23. 0 triangle, 0 appel sale contre propre. Reste : avis du propriétaire |
+| T1341 | Saleté : `georgev`, `etoile` | review | builder-visual | v19, v15 |
 | T1301–T1331 | Intérieurs automatiques : restent `fayette`, `peletier` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. Faites et à faire : table « Rues à poser » de `devantures-hd.md` |
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
 | T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |
@@ -303,7 +304,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1704 | Arc : la voile ne traverse plus arbres et murs près du sol. |
 | B1705 | Le dôme du ciel suit la caméra : il cache tout au-delà de 585 m à l'ouest de l'Arc. |
 | B1706 | `ab-zones.mjs` cale à `champs` avant `etoile`. |
-| B1675 | (T1270) Encore propre à côté d'un voisin sali : `poissonniere` ; `amsterdam`, `pepiniere`, `malesherbes` depuis T1312 |
+| B1675 | (T1270) Propres près d'un sali : `poissonniere`, `amsterdam`, `pepiniere`, `malesherbes`, `elysees` (pourquoi : sa fiche), `rondpoint` |
 | B1707 | Arc : au pied, un client modifié peut encore se dire protégé (`ar` 1). |
 | B1708 | (T1291) Porte `opera`/`garnier` : les mêmes immeubles ont une autre façade dans chaque paquet (colonnes d'atlas) |
 | B1709 | (T1286) `calin`, `t5`, `ami.mjs` visent aussi des rangs de personnages : à vérifier. |
@@ -323,4 +324,4 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1728 | (T1309) `monceau` : flancs des baies du rez-de-chaussée crème vif sur façade à l'ombre. |
 | B1742 | (T1313, T1330) `madeleine`, `royale` bloquées par `t556`, `t282`, `t758` : `PROGRESS.md` de leurs branches `claude/t13*`. Avec B1686. |
 | B1722 | (T1306) `mistigri` (`maubeuge3`) porte le nom d'une vraie chaîne : à renommer. |
-| B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |
+| B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, 20 m dans `georgev`, un peu dans `garnier` |

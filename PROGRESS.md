@@ -12877,3 +12877,15 @@ Demande : « quand on tourne, les roues avant tournent aussi. J'ai pas l'impress
 - Chaque essai de `t1319.test.ts` et `t1319-pose.test.ts` a rougi quand on a retiré ce qu'il surveille (20 retraits).
 - Limites : les mains visent un côté, pas une épaule précise, elles peuvent entrer un peu dans un corps collé ; les gens écartés n'ont pas de geste en réponse ; un autre joueur ne voit pas ce geste (protocole).
 - Pas lancé : essais de rendu, vitest entier. Pas vérifié sur iPhone.
+
+## T1341 : la saleté des façades à `georgev` et `etoile`, `elysees` laissé propre (1er janvier)
+
+Résultat, chiffres et endroits à regarder : sections T1341 de `docs/lieux/georgev.md`, `etoile.md` et `elysees.md`. Ici, ce qui a été appris.
+
+- **`elysees` écarté** : l'hôtel de la Païva occupe la bande 27,1 à 28,4 m de l'image des murs. À vérifier pour tout lieu qui appelle `hotel_paiva.py` ou peint une pièce sous 28,4 m. Chez `georgev` et `etoile`, cette bande n'est qu'un ton uni.
+- **Ordre** : `etoile` et `georgev` se lisent l'un l'autre. `etoile` bâti avant `georgev` v19 gardait 24 % de saillies claires dans son retour ; rebâti après, 0 %. `lieu.py etoile georgev` rend ensuite les mêmes octets, y compris après la fusion de `main`.
+- **`pied_nu` sans effet à `georgev`** : ses bouts de mur entre vitrines passent par `Maisons.refends`, qui lit toujours `Z_REFEND`.
+- **`rondpoint` non rebâti** ; sa porte avec `elysees` n'est touchée par aucun octet de cette tâche.
+- **Essais adaptés** : `t620-etoile`, plafond de réserve 1 990 000 → 1 995 000 octets (la saleté en coûte 4 788) ; `lieu/exceptions.mjs` et `t1283-sommet`, 67 585 → 67 752 triangles à `etoile` (sol de `georgev` depuis T1307, pas la saleté). Étendus : `t1270-salete` et `lieu/empreintes.mjs`. Aucun `solidesVoisins` à ajouter, `t996-voisins` passe.
+- **Appels à l'écran, sale contre témoin propre**, cinq vues de `georgev` (porte d'`elysees`, les deux rives, pied de mur) : 68, 78, 75, 53 et 43 des deux côtés ; triangles égaux sur trois, à 1 191 près sur les deux autres (foule non identique). Contre la version en ligne, 15 vues par lieu : jusqu'à 2 appels de plus à `georgev` (une seconde prise de la même version varie déjà de 1), jamais plus à `etoile`.
+- Temps d'image non mesuré, décision du propriétaire (1er janv.). Non faits : `regression`, `multi`, vitest entier, iPhone, la nuit.
