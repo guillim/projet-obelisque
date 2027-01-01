@@ -12587,3 +12587,35 @@ Résultat, chiffres et endroits à regarder : sections T1310 de `docs/lieux/maub
 - **Outil corrigé (T1300, vues lointaines) passé sur la v16** : aucune maille `loin-*` ni `repli-*` taillée, aucun mur à reprendre chez un voisin, aucun raccord refusé. Rien à recouper, la pose reste telle quelle.
 - Les 19 boutiques laissées gardent leur vitrine peinte et leur raison (`devantures.json`) : le propriétaire veut une PR dédiée plus tard, aucun contrôle n'est assoupli pour elles.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1232 : passants de loin ressemblant à leur tête sculptée (1er janvier)
+
+**Livré**
+- Cheveux : coque fermée posée sur l'enveloppe des cheveux sculptés, aux trois niveaux du corps de foule (`tools/humans/foule_tete.mjs`, `client/src/crowd-data.ts` refait : 123 730 → 121 962 octets). Écart moyen au contour sculpté 0,42 à 1,13 cm ; avant, 1,20 à 3,70 pour h1, f1, h3 et f3 aux niveaux 1 et 2. Têtes trouées : au plus 5 rayons sur 480, avant jusqu'à 373.
+- Couleur et lumière : `teinteLoin` (teinte de palette par modèle), `TETE_LOIN` (cheveux éclairés aussi à contre-jour, peau au ton de la tête sculptée), barbe grise de h4, contraste du public limité à ses vêtements.
+- Silhouettes : mêmes teinte et lumière ; le haut du devant de la tête prend les cheveux. Sans cela, une personne vue de face devenait chauve entre 50 et 56 m, et la peau éclaircie aggravait le saut (ΔE de la passante en bleu 18,8 → 30,0, vu sur la planche de la foule debout).
+- Noël : le bonnet en volume reste tant que le corps du paquet est dessiné. Avant, aucun bonnet entre 17 et 28 m, puis il revenait au relais. Sur le corps de foule, la laine est peinte par pixel sur la coque.
+
+**Écart de couleur au corps du paquet à 26 m** (moyenne des huit, ΔE cheveux / visage, puis erreur d'aire de la tête en %), avant → après, mesuré avant la correction du devant des silhouettes, qui ne touche pas ces vues :
+
+| vue | 34 m | 46 m | 56 m |
+|---|---|---|---|
+| soleil | 6,0 / 7,6 / 6,4 → 4,9 / 3,7 / 1,5 | 6,1 / 7,4 / 13,3 → 4,9 / 3,1 / 4,5 | 12,2 / 10,8 / 26,6 → 5,4 / 5,6 / 7,2 |
+| contre-jour | 9,1 / 13,4 / 6,6 → 3,9 / 2,9 / 1,6 | 7,5 / 13,4 / 13,5 → 3,6 / 3,0 / 3,9 | 5,7 / 11,0 / 25,5 → 4,3 / 2,6 / 6,1 |
+| nuit | 5,5 / 5,3 / 6,1 → 5,1 / 3,3 / 2,3 | aire 12,5 → 4,0 | 8,4 / 8,3 / 25,6 → 5,2 / 5,3 / 6,7 |
+
+Foule debout, relais vers la silhouette (50 → 56 m, cinq personnes d'un groupe du jeu, tête entière) : ΔE moyen 18,1 → 13,3.
+
+**Temps d'image** (`ab.mjs`, rendu logiciel, contre `origin/main` 0ec537684, limite +5 %) : `f-t1232-foule` +1,7 %, `n-t1232-concert` −4,8, `t83-marcheurs` +0,7, `t155-loin` +1,9, `t155-relais` +1,7 à 6 paires ; `concert-dos` 5,1 puis −1,7 à 16 paires, `amas` 6,9 puis −5,7 à 16 paires. Les vues à 6 paires datent d'avant le bonnet en volume ; aucune n'a été refaite après la correction du devant des silhouettes, qui change une valeur par sommet et aucune instruction. Vue d'hiver non mesurée.
+
+**Coût** : 127 programmes, texte 4 251 228 caractères (4 248 408 avant) ; appels inchangés sur sept vues du jeu (63 à 98) ; triangles de −512 à +1 434, au plus 259 791 ; page 5 261 053 → 5 260 855 octets à base égale, avant la correction des silhouettes.
+
+**Pièges**
+- `SANS_BARBE` doit valoir (0, 0, 0, 0) : un poids de 1 noircit le menton de tous.
+- Une laine peinte par sommet coule sur les pointes de la coque : par pixel seulement.
+- À 6 paires, `amas` et `concert-dos` bougent de plus de 5 % sans cause : 16 paires.
+- B1714 a été pris par T1310 sur `main` : la couleur du visage lue dans l'atlas est B1716.
+
+**Restent** : coque sans mèches ni reflet (cheveux sombres unis à 32 m), pointes sur les côtés de h3 et f3, visage en éclats de h3 et h4 au niveau 2 (déjà là avant), fente sombre dans le bonnet clair de h3 entre 34 et 46 m, tête carrée des silhouettes.
+
+**Non faits** : `regression`, `multi`, `perf`, `proches.mjs`, `npm run check`, vitest entier (GitHub), relais en mouvement image par image, iPhone.
