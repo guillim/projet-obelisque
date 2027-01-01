@@ -36,12 +36,43 @@ def tetes(nom,plein):
     n=F['N'][i];e1,e2=P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]];a1,a2=V[TV[:,1]]-V[TV[:,0]],V[TV[:,2]]-V[TV[:,0]];tg=(e1*a2[:,[1]]-e2*a1[:,[1]])*np.sign(a1[:,0]*a2[:,1]-a2[:,0]*a1[:,1])[:,None];TG=np.zeros((len(u),3));iv=np.argsort(o);[np.add.at(TG,inv[iv][:,k],tg) for k in range(3)];TG=nm(TG-n*(TG*n).sum(1,keepdims=True))
     p=P[i].copy();a,b=(7.5,7.) if nom=='a' else (8.3,7.6);e=np.hypot(p[:,0]/a,(p[:,2]+2)/b);p-=n*(np.clip((e-.94)*9,0,2)*(p[:,1]<-9.5))[:,None]
     print('peau',len(inv),'triangles',len(p),'sommets');return F,j,d,p,n,TG,uv,relu('libre')[i],relu('cuit')[i],inv,int((M==0).sum()*3),i
+def grille():
+    """devant des globes : points gardés de la grille fine de cuit.py, leurs triangles, et le décalage d'un œil à l'autre"""
+    nn,mm=56,96;an=np.r_[np.arange(0,14,2),np.arange(14,24),np.arange(24,57,4)];co=np.arange(0,mm,2);g=(an[:,None]*mm+co).ravel();K=len(co);y,x=np.meshgrid(np.arange(len(an)-1),np.arange(K),indexing='ij');a0=(y*K+x).ravel();b0=(y*K+(x+1)%K).ravel();f=np.concatenate([np.stack([a0,a0+K,b0+K],1),np.stack([a0,b0+K,b0],1)]);return g,f,(nn+1)*mm
+def commun(out,d,uv,I,visage,org):
+    """ce qui est le même pour toutes les têtes"""
+    c=Paquet();c.met('uv',uv,'u2',1/32767);c.met('ind',I,'u2');c.met('sommet',np.diff(org,prepend=0),'u1')
+    g,f,_=grille();ne=2*len(g)
+    c.met('oeilI',np.r_[f,f+len(g),d['larmeI'].astype(int)+ne],'u2');c.ecrit(f'{out}/commun',visage=visage);print('yeux et larmes',2*len(f)+len(d['larmeI']))
+def ecrit_tete(chemin,j,d,p,n,libre,cuit,I,org,h):
+    """ce qui change d'un joueur à l'autre ; h : hauteur des cheveux au-dessus de la peau"""
+    g,_,G=grille()
+    D=np.r_[d['oeilD'][g],d['oeilD'][G+g]];cr=np.r_[d['oeilC'][g],d['oeilC'][G+g]];lp,ln=d['larmeP'],d['larmeN']
+    # normales recalculées sur l'appareil ; livrées seulement où la forme les a retouchées (le cou)
+    fn=np.cross(p[I[:,1]]-p[I[:,0]],p[I[:,2]]-p[I[:,0]]);ca=np.zeros((len(h),3));[np.add.at(ca,org[I[:,k]],fn) for k in range(3)];ec=(nm(ca[org])*nm(n)).sum(1)<np.cos(np.radians(1.5));w_=np.flatnonzero(ec);print('normales livrées',len(w_))
+    t=Paquet();t.met('retI',np.diff(w_,prepend=0),'u2');t.met('retN',n[w_],'i2',1/32767);t.met('pos',p,'i2',.001);t.met('libre',libre,'i1',1/127);t.met('cuit',np.clip(cuit,0,[1,2.55,6])/[1,2.55,6],'u1',1/255);t.met('coupe',h[org],'u1',.01)
+    t.met('oeilP',np.r_[D,lp],'i2',.001);t.met('oeilN',np.r_[D,ln],'i1',1/127);t.met('oeilC',np.r_[cr,np.tile([2.,1.],(len(lp),1))],'u1',1/120);t.ecrit(chemin,globes=j['globes'],iris=j['iris'])
+SERRE=120000
+def serre(po,q,p,n,uv,I,visage):
+    """poils d'une tête déjà implantée -> densité et guides, au format de coupes.py"""
+    from coupes import guides,reduit8,place
+    from outils import raster,porte,comble
+    t=cKDTree(q[:,:3]);S=1024;D=[]
+    for m,(Ti,k) in enumerate(((I[:visage//3],2),(I[visage//3:],4))):
+        w=raster(uv,Ti,S);v=w[0]>=0;d=np.zeros((S,S));d[v]=t.query_ball_point(porte(*w,Ti,p)[v],.13,return_length=True);D.append(comble(d,v))
+    plein=np.percentile(np.concatenate([d[d>0] for d in D]),60);D=[reduit8(d/plein,k) for d,k in zip(D,(2,4))];dos=np.zeros(len(p),bool);dos[I[visage//3:]]=True;dens=np.where(dos,place(D[1],uv),place(D[0],uv))
+    g=(q[:,3:12].reshape(-1,3,3)-q[:,None,:3])[t.query(p,k=6)[1]].mean(1);guides(po,I,'cheveux',g,dens)
+    for m in(0,1): po.met(f'cheveuxD{m}',D[m]/255.,'u1',1/255)
+    aire=.5*np.linalg.norm(np.cross(p[I[:,1]]-p[I[:,0]],p[I[:,2]]-p[I[:,0]]),axis=1);return dict(pas=1,large=1.5,par=round(float(SERRE/(aire*dens[I].mean(1)).sum()),1),epais=(.0036,.0052),lg=(.62,.95),jit=.45,lift=0,frise=(0,0),meche=(0,0,0))
 def main(nom,plein,out):
     os.makedirs(out,exist_ok=True);r=np.random.default_rng(7);F,j,d,p,n,tg,uv,libre,cuit,I,visage,org=tetes(nom,plein)
     # ---- poils : racine sur la maille (triangle, poids), points de la courbe dans le repère du triangle
     jp,dp=lit(f'{plein}/{nom}-poils');A,B,C=(p[I[:,k]] for k in range(3));cen=cKDTree((A+B+C)/3);BN=np.cross(n,tg);haut=np.zeros(len(F['P']));nb=np.zeros(len(F['P']));po=Paquet();brins={};total=0
     for k,a in dp.items():
         q=a.reshape(-1,21);pas,large,part,enfants=COUPE[k]
+        if k=='cheveux' and np.median(q[:,17])>1:
+            # boucles serrées de la tête a, trop fines pour deux segments : elles naissent sur l'appareil en brins droits trois fois plus nombreux, chacun de travers
+            brins[k]=serre(po,q,p,n,uv,I,visage);z=((q[:,3:12].reshape(-1,3,3)-q[:,None,:3])*q[:,None,12:15]).sum(-1).max(1);_,s=cKDTree(p).query(q[:,:3]);np.add.at(haut,org[s],z);np.add.at(nb,org[s],1);total+=SERRE;continue
         # au bord de la coupe chaque poil est livré à sa place ; ailleurs un sur trois, les autres naissent dans le même triangle
         t=cKDTree(q[:,:3]);e_=np.array(t.query_ball_point(q[:,:3],.45,return_length=True));e_=(e_>.72*np.median(e_))*enfants;g=r.random(len(q))<np.where(e_>0,part/(1+e_),1);q,e_=q[g],e_[g]
         _,c=cen.query(q[:,:3],k=10);x=q[:,None,:3];a_,b_,c_=A[c],B[c],C[c];v0,v1,v2=b_-a_,c_-a_,x-a_;d00,d01,d11,d20,d21=((s*t_).sum(-1) for s,t_ in((v0,v0),(v0,v1),(v1,v1),(v2,v0),(v2,v1)));de=np.maximum(d00*d11-d01**2,1e-12)
@@ -57,23 +88,15 @@ def main(nom,plein,out):
     print('poils',total,'triangles');po.ecrit(f'{out}/{nom}-poils',brins=brins)
     h=np.where(nb>3,haut/np.maximum(nb,1),0);Tb=I;ar=org[np.concatenate([Tb[:,[0,1]],Tb[:,[1,2]],Tb[:,[2,0]]])];c=np.bincount(ar.ravel(),minlength=len(h))
     for _ in range(3): z=np.bincount(ar[:,0],h[ar[:,1]],len(h))+np.bincount(ar[:,1],h[ar[:,0]],len(h));h=.5*h+.5*z/np.maximum(c,1)
-    # ---- tête : ce qui est commun à tous, puis ce qui change d'un joueur à l'autre
-    c=Paquet();c.met('uv',uv,'u2',1/32767);c.met('ind',I,'u2');c.met('sommet',np.diff(org,prepend=0),'u1')
-    nn,mm=56,96;an=np.r_[np.arange(0,14,2),np.arange(14,24),np.arange(24,57,4)];co=np.arange(0,mm,2);g=(an[:,None]*mm+co).ravel();K=len(co);y,x=np.meshgrid(np.arange(len(an)-1),np.arange(K),indexing='ij');a0=(y*K+x).ravel();b0=(y*K+(x+1)%K).ravel();f=np.concatenate([np.stack([a0,a0+K,b0+K],1),np.stack([a0,b0+K,b0],1)]);G=(nn+1)*mm
-    D=np.r_[d['oeilD'][g],d['oeilD'][G+g]];cr=np.r_[d['oeilC'][g],d['oeilC'][G+g]];ne=len(D);lp,ln=d['larmeP'],d['larmeN']
-    c.met('oeilI',np.r_[f,f+len(g),d['larmeI'].astype(int)+ne],'u2');c.ecrit(f'{out}/commun',visage=visage);print('yeux et larmes',2*len(f)+len(d['larmeI']))
-    # normales recalculées sur l'appareil ; livrées seulement où la forme les a retouchées (le cou)
-    fn=np.cross(p[I[:,1]]-p[I[:,0]],p[I[:,2]]-p[I[:,0]]);ca=np.zeros((len(h),3));[np.add.at(ca,org[I[:,k]],fn) for k in range(3)];ec=(nm(ca[org])*nm(n)).sum(1)<np.cos(np.radians(1.5));w_=np.flatnonzero(ec);print('normales livrées',len(w_))
-    t=Paquet();t.met('retI',np.diff(w_,prepend=0),'u2');t.met('retN',n[w_],'i2',1/32767);t.met('pos',p,'i2',.001);t.met('libre',libre,'i1',1/127);t.met('cuit',np.clip(cuit,0,[1,2.55,6])/[1,2.55,6],'u1',1/255);t.met('coupe',h[org],'u1',.01)
-    t.met('oeilP',np.r_[D,lp],'i2',.001);t.met('oeilN',np.r_[D,ln],'i1',1/127);t.met('oeilC',np.r_[cr,np.tile([2.,1.],(len(lp),1))],'u1',1/120);t.ecrit(f'{out}/{nom}-tete',globes=j['globes'],iris=j['iris'])
-    # ---- maillot : moins de triangles, mêmes sommets, donc mêmes plis
+    commun(out,d,uv,I,visage,org);ecrit_tete(f'{out}/{nom}-tete',j,d,p,n,libre,cuit,I,org,h)
+    # ---- maillot : moins de triangles, mêmes sommets, donc mêmes plis ; celui de b va à tous les joueurs de forme.py, a garde le sien (cou plus fin)
     jm,m=lit(f'{plein}/{nom}-maillot')
     # le col garde ses rangs (un point sur quatre) et sa couture, pour que les côtes ne sautent pas ; le onzième rang est une doublure jusqu'au cou, pour qu'aucun jour ne se voie derrière
     L=len(m['pos'])-5200;c={k_:v[L:].reshape(520,10,-1)[np.r_[0:520:4,0]] for k_,v in m.items() if k_!='ind'};c['uv']=c['uv'].copy();pas_=m['uv'][L+10,0]-m['uv'][L,0];c['uv'][-1,:,0]+=520*pas_
     haut_=c['pos'][:,8];_,q=cKDTree(p).query(haut_+[0,.1,0]);bas=p[q]-n[q]*.2-[0,.15,0];c={k_:np.concatenate([v,v[:,9:]],1) for k_,v in c.items()};c['pos'][:,10]=bas;c['pos'][:,9]=(haut_+bas)/2-[0,.2,0];c['cuit'][:,9,0]*=.45;c['cuit'][:,10,0]=.12;c['nor'][:,9:]=[0,1,0]
     ng=c['pos'].shape[0];i,l=np.meshgrid(np.arange(ng-1),np.arange(10),indexing='ij');a=(i*11+l).ravel();fc=np.concatenate([np.stack([a,a+11,a+12],1),np.stack([a,a+12,a+1],1)]);g=c['pos'].reshape(-1,3);fn=np.cross(g[fc[:,1]]-g[fc[:,0]],g[fc[:,2]]-g[fc[:,0]])
     if (fn*c['nor'].reshape(-1,3)[fc[:,0]]).sum()<0: fc=fc[:,::-1]
-    I_=m['ind'].reshape(-1,3);I_=I_[I_.max(1)<L];at=np.concatenate([m['nor'][:L]*.9,np.clip(m['cuit'][:L,2:],0,.5),m['cuit'][:L,:1]*.5],1).astype('f4');ou=f'{out}/maillot-brut.bin';open(ou,'wb').write(np.array([L,I_.size,at.shape[1],(MAILLOT-len(fc))*3],'u4').tobytes()+m['pos'][:L].tobytes()+at.tobytes()+I_.astype('u4').tobytes())
+    I_=m['ind'].reshape(-1,3);I_=I_[I_.max(1)<L];at=np.concatenate([m['nor'][:L]*.9,np.clip(m['cuit'][:L,2:],0,.5),m['cuit'][:L,:1]*.5],1).astype('f4');ou=f'{out}/{nom}-brut.bin';open(ou,'wb').write(np.array([L,I_.size,at.shape[1],(MAILLOT-len(fc))*3],'u4').tobytes()+m['pos'][:L].tobytes()+at.tobytes()+I_.astype('u4').tobytes())
     print(subprocess.run(['node',os.path.join(os.path.dirname(os.path.abspath(__file__)),'simplifie.mjs'),ou],capture_output=True,text=True,check=True).stdout.strip());i=np.fromfile(ou+'.ind','u4');os.remove(ou);os.remove(ou+'.ind');s,i=np.unique(i,return_inverse=True);i=np.r_[i.reshape(-1,3),fc+len(s)];m={k_:np.r_[m[k_][s],c[k_].reshape(-1,c[k_].shape[-1])] for k_ in c}
-    k=Paquet();k.met('pos',m['pos'],'i2',.004);k.met('nor',m['nor'],'i1',1/127);k.met('tan',m['tan'],'i1',1/127);k.met('uv',m['uv'],'i2',.005);k.met('libre',m['libre'],'i1',1/127);k.met('cuit',np.clip(m['cuit'],0,[1,1,3])/[1,1,3],'u1',1/255);k.met('ind',i,'u2');k.ecrit(f'{out}/maillot');print('maillot',len(i),'triangles',len(m['pos']),'sommets')
+    k=Paquet();k.met('pos',m['pos'],'i2',.004);k.met('nor',m['nor'],'i1',1/127);k.met('tan',m['tan'],'i1',1/127);k.met('uv',m['uv'],'i2',.005);k.met('libre',m['libre'],'i1',1/127);k.met('cuit',np.clip(m['cuit'],0,[1,1,3])/[1,1,3],'u1',1/255);k.met('ind',i,'u2');k.ecrit(out+('/maillot' if nom=='b' else f'/{nom}-maillot'));print('maillot',len(i),'triangles',len(m['pos']),'sommets')
 if __name__=='__main__': main(*sys.argv[1:4])

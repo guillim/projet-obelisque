@@ -1,0 +1,75 @@
+"""Table des 22 têtes de joueurs INVENTÉES (T1450), rangs 0 à 21 dans l'ordre d'ALLURES (client/src/match/allures.ts) : elle n'en reprend que le teint, les cheveux, la coupe, la barbe et les yeux.
+Les visages sortent d'un tirage fixe (graine) des formes d'identité ICT-FaceKit (MIT) et de mesures choisies ici : aucun visage réel n'a été regardé ni décrit.
+Mesures en centimètres : nez, levres (les deux ensemble), machoire, long (racine du nez au menton), pommettes, yeux (les deux ouvertures, avant le regard posé), bouche ; menton = avancée ajoutée."""
+# rang 12 = tête b (ses brins restent livrés), rang 14 = tête a, validées : formes, peaux et poils d'origine
+VALIDEES={12:'b',14:'a'}
+F=lambda g,nez,levres,machoire,long,pommettes,yeux,bouche,menton=.2:dict(graine=g,mesures=(nez,levres,machoire,long,pommettes,yeux,bouche),menton=menton)
+FORMES={
+ 0:F(1061,2.72,1.75,11.8,12.0,14.5,1.60,5.35,.25),
+ 1:F(2065,3.25,2.55,11.7,11.7,14.5,1.53,5.55),
+ 2:F(593,2.95,2.0,12.2,11.9,15.2,1.43,5.5,.15),
+ 3:F(1051,3.65,2.85,12.9,12.3,15.8,1.43,5.9,.3),
+ 4:F(794,3.3,2.6,11.9,12.5,15.1,1.38,5.5),
+ 5:F(340,3.1,2.35,11.3,12.2,14.3,1.58,5.35,.3),
+ 6:F(840,2.7,2.15,11.5,11.6,14.2,1.60,5.3,.1),
+ 7:F(458,2.6,1.7,11.5,11.5,14.5,1.63,5.2,.3),
+ 8:F(1156,3.2,2.5,12.1,11.7,15.0,1.38,5.5,.1),
+ 9:F(313,3.3,2.4,11.8,12.4,14.6,1.50,5.45,.35),
+ 10:F(950,2.9,1.75,12.2,12.7,14.9,1.43,5.6,.4),
+ 11:F(1818,2.75,1.65,12.1,12.1,15.3,1.48,5.4,.1),
+ 13:F(896,3.7,2.65,12.2,13.1,15.0,1.33,5.9,.4),
+ 15:F(1735,2.8,1.9,12.4,12.5,15.0,1.53,5.55,.35),
+ 16:F(1912,2.85,1.8,12.3,12.5,15.0,1.48,5.7,.3),
+ 17:F(553,3.05,2.25,12.6,12.6,15.6,1.38,5.75,.1),
+ 18:F(1664,2.65,1.75,11.5,12.2,14.3,1.56,5.3,.15),
+ 19:F(1936,3.3,2.3,11.9,12.4,15.5,1.42,5.5,.45),
+ 20:F(2200,2.7,1.7,12.0,12.9,14.4,1.46,5.35,.4),
+ 21:F(1095,2.9,2.0,11.9,11.9,14.6,1.48,5.45,.3)}
+# Coiffures inventées, à partir de la seule table d'allures. dessus, cotes : longueurs en cm ; deg : hauteur du dégradé (cm, plus haut = côtés plus courts) ;
+# front : hauteur de la ligne du front ; pointe : avancée au milieu ; golfe : recul aux tempes ; volume : hauteur des cheveux au-dessus du crâne.
+# barbe : (genre, forme, longueur en cm) ; sourcil : (épaisseur, arc, écart au nez), 1, 0, 0 : ceux de la tête b.
+def C(genre,sens,dessus,cotes,deg=0.,front=0.,pointe=0.,golfe=0.,volume=1.,barbe=None,sourcil=(1.,0.,0.),**k): return dict(genre=genre,sens=sens,dessus=dessus,cotes=cotes,deg=deg,front=front,pointe=pointe,golfe=golfe,volume=volume,barbe=barbe,sourcil=sourcil,**k)
+COIFFES={
+ 0:C('court','droite',2.9,.55,.2,.2,.0,.35,1.,('naissante','pleine',.11),(.95,.1,.1)),
+ 1:C('boucle','libre',2.6,.18,1.3,.0,.0,.0,1.,('naissante','bouc',.12),(1.,.2,.1)),
+ 2:C('court','arriere',2.1,.35,.6,.35,.15,.55,.9,('courte','pleine',.30),(1.05,-.1,-.1)),
+ 3:C('ras','libre',.20,.10,.3,.2,.0,.1,1.,None,(.95,.1,.2)),
+ 4:C('boucle','libre',1.9,.14,1.0,.1,.0,.1,.9,('naissante','collier',.12),(.95,-.1,.1)),
+ 5:C('crepu','libre',1.1,.09,1.9,-.1,.0,.0,1.,None,(1.,.2,.0)),
+ 6:C('court','haut',2.9,.5,.5,.25,.1,.3,1.,('naissante','legere',.10),(.95,.15,.1)),
+ 7:C('court','avant',3.0,.9,-.5,-.35,.0,.0,1.15,None,(.9,.0,.2)),
+ 8:C('boucle','libre',3.6,.45,.3,-.1,.0,.0,1.25,None,(.95,.0,.1)),
+ 9:C('crepu','libre',.62,.10,.9,.25,.0,.25,1.,('naissante','legere',.14),(1.,-.1,.15)),
+ 10:C('long','arriere',8.5,4.2,-1.,.15,.25,.45,1.,('courte','pleine',.38),(1.08,-.15,-.15)),
+ 11:C('court','raie',3.6,.7,.0,.1,.0,.35,.9,('courte','pleine',.26),(1.,.1,.0)),
+ 13:C('ras','libre',.13,.07,.6,.45,.0,.4,1.,('courte','pleine',.24),(1.,.0,.05)),
+ 15:C('long','milieu',9.5,5.,-1.5,.0,.0,.1,1.,('naissante','pleine',.12),(1.,-.05,.0)),
+ 16:C('court','gauche',2.3,.45,.3,.15,.0,.25,.9,('naissante','pleine',.10),(.92,-.1,.15)),
+ 17:C('court','avant',1.5,.32,.8,.4,.0,.6,.8,('courte','bouc',.26),(1.05,.05,-.05)),
+ 18:C('long','cote',7.5,3.2,-.3,.1,.0,.2,.85,None,(.9,.05,.2)),
+ 19:C('crepu','libre',1.9,.12,1.5,.05,.0,.0,1.,('naissante','bouc',.14),(1.,.1,.1)),
+ 20:C('long','raie',8.,3.6,-.7,.2,.0,.4,1.,('naissante','legere',.11),(1.,-.1,.05)),
+ 21:C('court','haut',1.9,.4,.4,.05,.0,.15,1.05,('naissante','bouc',.11),(1.02,.15,.0))}
+# Peau : clarté de la table d'allures, puis nuance (rouge, bleu), âge, rousseurs, grains de beauté, sang aux joues, cernes, force du relief (pores et rides), brillance, œil (carte, intensité)
+def S(clarte,nuance,age,rousseurs,grains,sang,cernes,force,huile,oeil): return dict(clarte=clarte,nuance=nuance,age=age,rousseurs=rousseurs,grains=grains,sang=sang,cernes=cernes,force=force,huile=huile,oeil=oeil)
+PEAUX={
+ 0:S(1.00,(1.02,.97),.5,90,9,.35,.20,1.45,1.08,('c',.75)),
+ 1:S(.62,(1.00,1.02),.35,0,7,.10,.25,1.15,1.00,('a',.45)),
+ 2:S(.78,(1.02,.96),.75,30,14,.15,.40,1.55,1.05,('a',.5)),
+ 3:S(.27,(1.00,.98),.3,0,4,.0,.10,1.05,.90,('a',.34)),
+ 4:S(.34,(1.04,.98),.3,0,8,.05,.20,1.10,.95,('a',.36)),
+ 5:S(.36,(1.00,1.00),.05,0,3,.05,.05,.95,.98,('a',.38)),
+ 6:S(.90,(.98,1.03),.35,160,18,.20,.25,1.30,1.10,('c',.6)),
+ 7:S(.94,(1.03,.95),.1,420,12,.40,.10,1.15,1.06,('c',.7)),
+ 8:S(.42,(1.02,.95),.05,0,5,.08,.08,.95,.95,('a',.42)),
+ 9:S(.33,(.99,1.00),.4,0,9,.0,.30,1.20,.92,('a',.36)),
+ 10:S(.94,(1.02,1.00),.45,60,10,.35,.30,1.50,1.12,('c',.55)),
+ 11:S(.88,(.99,.98),.65,40,16,.20,.35,1.60,1.05,('a',.6)),
+ 13:S(.36,(1.05,.97),.35,0,6,.05,.15,1.15,.90,('a',.36)),
+ 15:S(.92,(1.02,.94),.25,110,13,.30,.15,1.25,1.02,('c',.65)),
+ 16:S(1.00,(1.05,.98),.3,300,11,.55,.15,1.35,1.10,('d',.95)),
+ 17:S(.80,(.97,1.00),.5,0,11,.10,.35,1.40,1.00,('a',.48)),
+ 18:S(1.00,(.99,1.02),.25,220,9,.45,.18,1.20,1.12,('d',.8)),
+ 19:S(.34,(1.02,1.00),.1,0,5,.05,.10,1.00,.94,('a',.38)),
+ 20:S(.98,(1.01,1.04),.35,140,20,.30,.35,1.35,1.08,('b',.85)),
+ 21:S(.92,(1.00,.97),.35,70,8,.25,.22,1.30,1.05,('a',.62))}
