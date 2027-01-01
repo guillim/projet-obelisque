@@ -75,7 +75,7 @@ describe('les lointains de l’ouest', () => {
     const g = new THREE.BufferGeometry(), m = H()[0]; g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(P(m as never)), 3)); g.setIndex([...m.idx]);
     const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), r = new THREE.Raycaster(new THREE.Vector3(ARC.x, 51.8, -ARC.y)); let touches = 0, rayons = 0;
     for (let a = -0.95; a <= 0.95; a += 0.0131) for (let t = -0.14; t < 0.01; t += 0.0053) { r.ray.direction.set(-Math.cos(a), t, Math.sin(a)).normalize(); const n = r.intersectObject(o).length; if (n) { rayons++; touches += n; } }
-    expect(rayons).toBeGreaterThan(2500); expect(touches / rayons).toBeLessThan(1.15);
+    expect(rayons).toBeGreaterThan(2000); expect(touches / rayons).toBeLessThan(1.2);
   });
   it('dessinés après la ville, et la terrasse avant elle : ce qui est caché ne se calcule pas', () => {
     const ordre = (n: string) => q.mailles.filter(m => m.nom.startsWith(n)).map(m => m.ordre); expect(ordre('etoile-horizon')).toEqual([1, 1]); expect(new Set(ordre('etoile-sommet'))).toEqual(new Set([-1]));

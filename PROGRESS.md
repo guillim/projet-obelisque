@@ -12750,7 +12750,12 @@ Résultat, chiffres et limites : `docs/lieux/etoile.md`, section T1294 ; voile :
 - **Trouvé par l'essai** : les joints du socle dépassaient le bloc central de 31 cm à chaque bout, en l'air ; ôtés.
 - **Essais adaptés** : `arc-vue` (chemins à pied autour du bloc), `arc`, `t295`, `t1090` (texte du GLSL), `t1283-sommet` (plafonds sans cadrage : 80 000 à 95 000 triangles, 74 à 76 appels ; au sol 67 585 à 67 752), `t620` (poids du paquet : 1 990 000 à 2 010 000 octets).
 - **Vitest entier** (machine partagée, 54 min) : 9 096 réussis, 4 rouges ; `t620`, corrigé ci-dessus, et trois de `t758` (devantures d'Amsterdam) arrêtés par leur délai de 240 à 300 s, verts relancés seuls (435 s).
-- **Non lancés** : navigateur (`t1294-vues-banc.mjs` est prêt), temps d'image, iPhone.
+- **Seconde passe** (l'ouest coûtait +18,8 %). Cause isolée par variantes, 8 paires, terrasse-O et chute-45-O contre main : tout +16,3 et +7,7 % ; `air.ts` d'origine +18,7 et +4,6 ; géométrie d'origine +1,2 et +1,1 ; sans arbres d'avenue +14,4 et +1,3 ; **sans Bois ni collines +6,3 et -0,4**. Des rideaux empilés jusqu'à 400 m sous terre, dessinés avant la ville : du surdessin.
+- **Corrigé** : rideaux jointifs et dessinés en dernier (+6,2 %), lobe doré au sommet (+4,8 %), arbres à quatre côtés et îlots de 28 triangles (+3,8 %), pied des rideaux juste sous le sol (+2,6 %, 16 paires). Plafonds redescendus : ville 41 000 à 35 000, lieu sans cadrage 95 000 à 86 000 et 76 à 75 appels, paquet 2 010 000 à 2 003 000.
+- **Repris à l'image** : immeubles pâles devant le Bois (l'anneau peint de la page passait devant les rideaux), arbres en haies, tours et colline trop nettes, bande terne en travers des avenues de l'ouest (la nappe passait devant la chaussée, puis un pavé trop vert).
+- **Piège des essais joués** : une boucle de jeu remplacée par `step` et `render` ne déplace pas la voûte du ciel (`imageDesZones`) ; elle cachait l'ouest d'une tache blanche qui n'existe pas en jeu. Faire tourner de vraies images avant la photo.
+- **Joué** (vraies touches, rendu logiciel) : montée, tour du bloc sans y entrer, arrêt contre lui, équipement, élan et saut des quatre côtés, voile et atterrissage valides, descente par l'escalier, nuit.
+- **Non vérifié** : iPhone.
 
 ## T1293 : posé, il reste là, range sa voile et repart
 
