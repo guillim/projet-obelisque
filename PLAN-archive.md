@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 1er janv. : T1361 (PR 525), essai T1250 du sol des trottoirs retiré ; T1293 (PR 512), à l'Arc on reste où l'on atterrit et on ramasse sa toile. Non vu : un vrai téléphone.
 - 1er janv. : T1372, la carte de résultat commune aux courses de lévriers, quand on a parié : gain de la course face à son meilleur gain, arrivée et paris ; dans tous les jeux, une liste de carte qui déborde défile au doigt (`docs/domaines/jeu/cartes-resultat.md`). Non vu : un vrai téléphone.
 - 1er janv. : T1370, tableaux communs du jeu du pigeon (points, le plus grand) et du saut de l'Arc (hauteur d'ouverture, la plus basse ; B1700), rejoués par le serveur, sans changement de table. Branchés sur les cartes de fin. Requêtes passées sur un Postgres 16 local. Pas essayés : navigateur, Neon, vrai téléphone.
 - 1er janv. : T1343, saleté des façades de `clichy` (v16), `batignolles` (v5), `villiers` (v5) et `monceau` (v4), vue de `clichy` refaite chez `amsterdam` (v24). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
@@ -491,6 +492,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
+- 1er janv., builder-visual : T1372b à relire, la vie par fenêtre sur le boulevard Haussmann, sans rebâtir le paquet. Non vu : un vrai téléphone.
 - 31 déc., builder-visual : T1233 à relire, cheveux des huit passants proches et barbe de h4 refaits en nappe et en brins.
 - 31 déc., orchestrator : copie privée d'essai de la version « nouvelle tête du héros » (T1230, PR 466) créée ce jour, pour essai avant la fusion ; adresse et compte non notés ici.
 - 31 déc., builder-devanture : T1300, une rue entière d'intérieurs par commande ; rue de la Pépinière, 28 posées sur 72, vue de loin comprise. Non faits : essais de rendu, iPhone.
@@ -638,6 +640,9 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Tâches terminées
+| T1361 | Retirer l'essai T1250, sol des trottoirs (propriétaire : « ça n'apporte rien ») | done | builder-gameplay | PR 525. Fait, B1530 abandonné. Types, essais des zones et construction ; aucun rendu. |
+| T1301–T1331 | Intérieurs automatiques, premier jet, 16 lieux | done | builder-devanture | Une PR par rue. Reste : boutiques refusées, `augustin` (B1685), rues non commencées (`devantures-hd.md`, « Rues à poser »). Non testé sur iPhone. |
+| T1350–T1352 | Outil de pose : plus rapide, moins de refus | done | builder-gameplay | PR 529, 532, 533 |
 | T1234 | Corrections de la relecture de T1233 : bonnet de h4, mèches du héros, dérivées | done | builder-visual | PR 496, fusion acceptée par le propriétaire (1er janv.). Trois tests ajoutés. Reste : iPhone. `docs/domaines/personnages/tete.md` |
 | T1233 | Cheveux et barbe des 8 passants proches en brins | done | builder-visual | PR 493, fusion acceptée par le propriétaire (31 déc.). Limite de + 5 % de temps d'image tenue. Restes : iPhone, moins de relief que le héros. `docs/domaines/personnages/tete.md` |
 | T1231 | **Têtes des passants proches à la même qualité** : même maillage et mêmes programmes, visages, âges, peaux et coiffures variés | done | builder-visual | PR 479, fusion acceptée par le propriétaire (31 déc.). Huit visages, un groupe, 5 appels au plus. 3 570, 2 067, 589 triangles. Temps d'image + 0,5 à + 4,3 % sur sept vues. 127 programmes. Restes : iPhone, défauts à 1 m (tete.md), carte de couleur (journal, à numéroter). `docs/domaines/personnages/tete.md` |
@@ -2334,6 +2339,8 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1288 | Arc : le voile sable qui effaçait l'écran pendant le saut (propriétaire, 1er janv.) | done | builder-gameplay | PR 492, en ligne. Classe `vol` posée sur body, aussi celle de l'écran de chargement. Reproduit puis corrigé au navigateur. Pas testé : iPhone |
 | T1289 | Carte : repère « Base jump » ; « ? » sans nom sur chaque activité tant qu'on n'y est pas entré (propriétaire, 1er janv.) | done | builder-gameplay | PR 492, en ligne. Vue au navigateur. Skis de la Butte : toujours secrets. Suite : T1292 |
 | T1292 | Arc et carte : corrections de la relecture de la PR 492 | done | builder-gameplay | PR 500, en ligne. Une seule reprise au bord par montée si la page est cachée ; vue rendue à tout arrêt ; activités déjà visitées reconnues. Relue, petits restes dans T1293. Pas testé : iPhone |
+| T1293 | Arc : rester où l'on atterrit, ranger son parachute (propriétaire, 1er janv.) | done | builder-gameplay | PR 512, en ligne. Même place, même vue après le saut ; fiche non bloquante. Relue, petits restes livrés avec T1294. Pas testé : iPhone |
+| T1294 | Arc : sommet et vue de Paris plus réalistes depuis la terrasse (propriétaire, 1er janv.) | done | builder-visual | PR 538, fusionnée. Terrasse vers l'ouest : +5,9 puis +4,9 %, accepté par le propriétaire. Sans visiteurs. Relue, suites dans T1384. Pas testé : iPhone |
 
 ## Lignes raccourcies le 31 déc. (T1231, fusion de `main` pour l'Arc, texte entier)
 

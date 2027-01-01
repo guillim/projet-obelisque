@@ -3,7 +3,7 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 1, zone: {
   nom: "madeleine",
-  version: 11,
+  version: 13,
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,
@@ -23,4 +23,5 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 1, zone: {
   velos: [[-40.3, 627.3, 0.0], [-40.5, 629.3, 0.0], [-40.35, 631.3, 0.0]],
   scooters: [[-40.6, 633.4, 0.0], [-40.6, 634.25, 0.0], [-40.6, 635.1, 0.0]],
   annexes: [{"voisin": "malesherbes", "version": 6}, {"voisin": "vignon", "version": 3}],
+  pres: [{"cle": "diaurel", "version": 1, "x": -21.4, "y": 449.025, "nx": 1.0, "ny": 0.0, "demi": 5.925, "metier": "couture"}, {"cle": "chardon", "version": 1, "x": -64.8, "y": 461.0, "nx": 1.0, "ny": 0.0, "demi": 3.6, "metier": "cave"}, {"cle": "tempslent", "version": 1, "x": -64.8, "y": 468.8, "nx": 1.0, "ny": 0.0, "demi": 3.8, "metier": "vetements"}, {"cle": "pivoinet", "version": 1, "x": -64.8, "y": 476.8, "nx": 1.0, "ny": 0.0, "demi": 3.8, "metier": "bijoux"}, {"cle": "faucheval", "version": 1, "x": -64.8, "y": 579.7, "nx": 1.0, "ny": 0.0, "demi": 3.3, "metier": "chocolatier"}, {"cle": "eclusette", "version": 1, "x": -64.8, "y": 586.6, "nx": 1.0, "ny": 0.0, "demi": 3.2, "metier": "cave"}, {"cle": "cousins", "version": 1, "x": -64.8, "y": 609.7, "nx": 1.0, "ny": 0.0, "demi": 1.7, "metier": "salonthe"}, {"cle": "castelmont", "version": 1, "x": 64.5, "y": 463.0, "nx": -1.0, "ny": 0.0, "demi": 4.0, "metier": "cafe"}, {"cle": "falaise", "version": 1, "x": 64.5, "y": 473.2, "nx": -1.0, "ny": 0.0, "demi": 3.8, "metier": "vetements"}, {"cle": "kenzaro", "version": 1, "x": 64.5, "y": 495.5, "nx": -1.0, "ny": 0.0, "demi": 5.5, "metier": "vetements"}, {"cle": "marellina", "version": 1, "x": 64.5, "y": 604.1, "nx": -1.0, "ny": 0.0, "demi": 3.7, "metier": "vetements"}, {"cle": "dartigo", "version": 1, "x": -56.0, "y": 662.0, "nx": 0.0, "ny": -1.0, "demi": 6.0, "metier": "telephones"}],
 } };
