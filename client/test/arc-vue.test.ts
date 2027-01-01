@@ -1,7 +1,8 @@
 // T1284 : le jeu de l'Arc entier par ses vrais boutons, et toutes les façons d'en sortir : personne ne reste en l'air, verrouillé ou sans
 // boutons. Aucun navigateur : page et jeu factices autour de jeu/arc.ts et jeu/arc-vue.ts ; la règle est la vraie.
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ARC, CLE_RECORD_ARC, ESCALIER, FACES, lireRecordArc, REPLATS, SAC, VOIES } from '@shared/arc';
+import { ARC, BLOC, CLE_RECORD_ARC, ESCALIER, FACES, lireRecordArc, REPLATS, SAC, surTerrasse, VOIES } from '@shared/arc';
+import { sauter as teleporter } from '../src/jeu/teleport-plan';
 import { bon, pied } from './arc-robot';
 import { placeArc } from './arc-place';
 import { EPREUVE_SAUT } from '@shared/records';
@@ -158,6 +159,78 @@ describe.each(MOMENTS)('sortir à tout moment : %s', (nom, aller_) => {
     (globalThis as any).document.hidden = true; h.ecoute.visibilitychange.forEach(f => f()); (globalThis as any).document.hidden = false; h.ecoute.visibilitychange.forEach(f => f()); pas(2);
     expect(arc.etape).toBe(chute ? 'terrasse' : avant); if (chute) { expect(arc.sac).toBe(true); expect(vu('arc-agir')).toBe(true); expect(corps().fly.alt).toBe(ARC.haut); }
     V.quitterArc(); rendu();
+  });
+});
+describe('T1384 : sur la terrasse, l’œil reste hors de la pierre', () => {
+  const cam = h.monde.camera;
+  /** La pierre dessinée (tools/lieux/commun/etoile_sommet.py), en mètres au-dessus de la terrasse : massif, ses trois anneaux, pavillon, présentoir. */
+  const PROFIL = [[0, 1.95], [1.75, 1.84], [1.75, 1.79], [3.45, 1.64], [3.45, 1.58], [4.4, 1.48], [5.08, 1.34]];
+  const dans = (x: number, y: number, b: { x: number; y: number }, hw: number, hh: number) => Math.abs(x - b.x) < hw && Math.abs(y - b.y) < hh;
+  function pierre(x: number, y: number): number {
+    let z = 0;
+    if (dans(x, y, BLOC, BLOC.hw, BLOC.hh)) {
+      z = dans(x, y, BLOC, BLOC.hw - 0.75, BLOC.hh - 0.75) ? 1.15 : 0.7; const r = Math.hypot(x - BLOC.x, y - BLOC.y);
+      if (r < 5.08) { let i = 1; while (i < PROFIL.length - 1 && r > PROFIL[i][0]) i++; const [a, b] = [PROFIL[i - 1], PROFIL[i]]; z = b[0] === a[0] ? a[1] : a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0]); }
+    }
+    // le pavillon : un toit à quatre pentes, de 2,36 m au débord à 2,58 m à la pointe ; ses bancs vont jusqu'à l'emprise
+    if (dans(x, y, ESCALIER, ESCALIER.hw, ESCALIER.hh)) {
+      const u = Math.abs(x - ESCALIER.x) / 1.18, v = Math.abs(y - (ESCALIER.y - 0.24)) / 1.74, r = Math.max(u, v);
+      z = Math.max(z, r <= 1 ? 2.36 + 0.22 * (1 - r) : 0.46);
+    }
+    if (dans(x, y, SAC, SAC.hw, SAC.hh)) z = Math.max(z, SAC.z);
+    return z;
+  }
+  const coin = cam.position.clone(); let pourquoi = '';
+  /** L'œil à 25 cm au moins de la pierre sous lui et autour, et aucun point du plan proche dedans. */
+  function touche(): boolean {
+    const p = cam.position, z = p.y - ARC.haut;
+    for (const dx of [-0.25, 0, 0.25]) for (const dy of [-0.25, 0, 0.25]) if (pierre(p.x + dx, -p.z + dy) > z - 0.25 + 1e-9) { pourquoi = `œil ${z.toFixed(2)} sur ${pierre(p.x + dx, -p.z + dy).toFixed(2)}`; return true; }
+    cam.updateMatrixWorld();
+    for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) { coin.set(u, v, -1).unproject(cam); if (pierre(coin.x, -coin.z) > coin.y - ARC.haut) { pourquoi = `coin ${u} ${v} ${(coin.y - ARC.haut).toFixed(2)} sur ${pierre(coin.x, -coin.z).toFixed(2)} œil ${z.toFixed(2)}`; return true; } }
+    return false;
+  }
+  let tangage = 0, n = 0;
+  const image = (cap: number, vers: number, dt: number) => { h.jeu.cap = cap; look.dy = (vers - tangage) / 0.004; tangage = vers; V.poserArc({} as never, 1); V.imageArc(n++ / 60, dt); };
+  const surLeToit = (x: number, y: number) => { Object.assign(marcheur, { x, y, vx: 0, vy: 0 }); pas(); };
+  function monter(): void {
+    Object.assign(cam, { fov: 60, aspect: 844 / 390, near: 0.5 }); cam.updateProjectionMatrix();
+    auMur(); grimper(); h.stick.x = h.stick.y = 0;
+    // la prise en main de la caméra remet son tangage à zéro
+    look.dy = 0; V.poserArc({} as never, 1); V.imageArc(0, 10); tangage = 0;
+  }
+  it('le cas prouvé : à 8 m à l’est du centre, vers l’est, vue abaissée', () => {
+    monter(); surLeToit(ARC.x + 8, ARC.y); image(0, -0.26, 10);
+    expect(Math.abs(cam.position.x - BLOC.x)).toBeLessThan(BLOC.hw); expect(cam.position.y - ARC.haut).toBeGreaterThanOrEqual(2.25); expect(touche()).toBe(false);
+  });
+  it('partout où l’on marche, à tout cap et tout tangage ; au repos, la vue d’avant', () => {
+    monter(); let essais = 0; const dedans: string[] = [], repos: string[] = [];
+    for (let x = ARC.x - 10.6; x <= ARC.x + 10.6; x += 0.53) for (let y = ARC.y - 21.9; y <= ARC.y + 21.9; y += 0.73) {
+      if (!surTerrasse(x, y)) continue; surLeToit(x, y);
+      for (let c = 0; c < 16; c++) for (const t of [-0.35, -0.26, -0.15, -0.05, 0]) {
+        image(c * Math.PI / 8, t, 10); essais++; const ou = `${(x - ARC.x).toFixed(1)} ${(y - ARC.y).toFixed(1)} cap ${c} tangage ${t}`;
+        if (touche()) dedans.push(`${ou} : ${pourquoi}`);
+        const avant = dans(cam.position.x, -cam.position.z, ESCALIER, ESCALIER.hw + 0.5, ESCALIER.hh + 0.5) ? 3.4 : 2.3;
+        if (t === 0 && Math.abs(cam.position.y - ARC.haut - avant) > 1e-6) repos.push(ou);
+      }
+    }
+    expect(essais).toBeGreaterThan(100000); expect([dedans.length, dedans.slice(0, 3)]).toEqual([0, []]); expect([repos.length, repos.slice(0, 3)]).toEqual([0, []]);
+  }, 60000);
+  it('en marchant et en tournant, vue basse : jamais dedans, et l’œil ne monte pas plus vite qu’il n’avance', () => {
+    monter(); surLeToit(ARC.x + 9, ARC.y - 18); for (let i = 0; i < 240; i++) image(Math.PI / 2, -0.35, 1 / 60);
+    let bas = Infinity, haut = 0, pire = 0, dedans = 0; const pires: number[] = []; const avant = cam.position.clone();
+    const suivre = () => {
+      const d = Math.hypot(cam.position.x - avant.x, cam.position.z - avant.z); pire = Math.max(pire, Math.abs(cam.position.y - avant.y) - 1.3 * d); avant.copy(cam.position);
+      bas = Math.min(bas, cam.position.y); haut = Math.max(haut, cam.position.y); if (touche()) dedans++;
+    };
+    // le long du chemin de ronde est puis ouest, le cap qui tourne sans cesse : 3 m/s et 2 rad/s
+    for (const cote of [9, -9]) {
+      pire = 0;
+      for (let i = 0; i < 700; i++) { surLeToit(ARC.x + cote, ARC.y - 18 + i * 0.05); image(i / 30, -0.35, 1 / 60); if (i > 60) suivre(); else avant.copy(cam.position); }
+      pires.push(pire);
+    }
+    expect(dedans).toBe(0); expect(haut - bas).toBeGreaterThan(1);
+    // à l'est, le massif seul : rien de plus que la pente ; à l'ouest, le pavillon garde sa montée d'avant (le but passe à 3,4 m, adouci)
+    expect(pires[0]).toBeLessThan(1e-6); expect(pires[1]).toBeLessThan(0.16);
   });
 });
 describe('T1292 : une seule reprise au bord par montée', () => {
@@ -341,5 +414,24 @@ describe('T1293 : posé, il reste là, range sa voile et repart', () => {
     jusqua(() => arc.etape === 'non'); pas(); const avant = envoi.relances;
     moi().x += 40; pas(); expect(envoi.relances).toBe(avant + 1);
     h.pages.delete('carte'); pas(10); expect(vu('arc-note')).toBe(false);
+  });
+  // T1384 : la téléportation depuis la carte
+  const carte = (): any => { const c = (globalThis as any).document.createElement(); c.classList.add('on'); h.pages.set('carte', c); return c; };
+  /** L'ordre de teleport.ts : la carte se ferme, le saut gèle dans la foulée, puis fondu (220 ms), déplacement, dégel. */
+  async function sauterDepuisLaCarte(c: any, loin: number): Promise<number> {
+    let vues = 0, fini = false; const images = (n: number) => { for (let i = 0; i < n; i++) { pas(); if (vu('arc-note')) vues++; } };
+    const attentes: (() => void)[] = [], ou = { x: moi().x + loin, y: moi().y, h: 0 };
+    c.classList.remove('on');
+    const saut = teleporter({ refuse: () => false, geler: on => { h.jeu.saut = on; }, noir: () => new Promise<void>(r => { attentes.push(r); }), ici: () => ({ ...ou }), depart: () => ({ ...ou }), descendre() {},
+      charger: async () => null, arrivee: () => ou, poser: q => { Object.assign(moi(), { x: q.x, y: q.y }); }, annuler() {} }, {} as never).then(() => { fini = true; });
+    while (!fini) { images(13); attentes.shift()?.(); await new Promise(r => setTimeout(r, 0)); }
+    await saut; images(600); h.pages.delete('carte'); return vues;
+  }
+  it.each([['loin', 400], ['à deux pas', 1]])('carte ouverte avant la fiche, puis saut %s : elle ne paraît à aucune image', async (_n, loin) => {
+    sauter(0, 20); jusqua(() => arc.etape === 'range'); const c = carte();
+    jusqua(() => arc.etape === 'non'); pas(30); expect(vu('arc-note')).toBe(false);
+    const avant = envoi.relances; expect(await sauterDepuisLaCarte(c, loin)).toBe(0);
+    // la carte du pseudo, qui attendait la fiche, est relancée après le saut
+    expect([envoi.relances, envoi.occupe()]).toEqual([avant + 1, false]);
   });
 });
