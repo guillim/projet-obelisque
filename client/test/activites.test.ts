@@ -5,6 +5,8 @@ import { fermerZone, ouvrirZone } from '@shared/world';
 // @ts-expect-error module JavaScript sans types
 import { charger } from './lieu/monde.mjs';
 import { CLE_RECORD_ARC, voieSous } from '@shared/arc';
+import { EPREUVE_GP, type EpreuveRec } from '@shared/records';
+import { creerEnvois } from '../src/jeu/envois';
 import { coins, corps, decoder, cadrer, FLECHE, INCONNU, lieux, nomsCarte, ouvrir, placer, porteDe, ROND, SIGNES, surLieu, TEINTES, versNord, type Nom, type Pose } from '../src/jeu/carte-plan';
 import { ACTIVITES, estActivite } from '../src/jeu/activites';
 import { arrivee, butSous, type But } from '../src/jeu/teleport-plan';
@@ -73,6 +75,13 @@ describe('l\'appui long', () => {
   });
 });
 
+/** La file telle que le jeu l'écrit (envois.ts) : un temps couru sans pseudo, donc resté sur le téléphone. */
+function enAttente(id: EpreuveRec): string {
+  const m = new Map<string, string>();
+  const envois = creerEnvois({ api: 'http://essai', memoire: { getItem: k => m.get(k) ?? null, setItem: (k, v) => { m.set(k, v); }, removeItem: k => { m.delete(k); } }, aller: () => Promise.reject(new Error('hors ligne')), version: 'essai', alea: n => new Uint8Array(n), plusTard() {}, demander() {}, reserve() {}, refuse() {} });
+  envois.noter(id, 200, 'trace', true);
+  return m.get('obelisque.envois')!;
+}
 describe('la mémoire du téléphone', () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); });
   const monter = async (garde: Record<string, string> = {}, { bloque = false, hash = '', search = '' } = {}) => {
@@ -104,8 +113,10 @@ describe('la mémoire du téléphone', () => {
     ['record de l\'Arc', { [CLE_RECORD_ARC]: '{"hauteur":9.5,"montee":40}' }, ['parachute']],
     ['montée sans saut réussi', { [CLE_RECORD_ARC]: '{"hauteur":0,"montee":52}' }, ['parachute']],
     ['record d\'hiver', { 'obelisque.stade.2': '{"sprint":{"t":200,"passages":[50]}}' }, ['patin']],
-    ['temps du Grand Prix en attente', { 'obelisque.envois': '{"gp":{"s":90}}' }, ['course']],
-    ['temps d\'hiver en attente', { 'obelisque.envois': '{"groupe":{"s":190}}' }, ['patin']],
+    ['temps du Grand Prix en attente', { 'obelisque.envois': enAttente(EPREUVE_GP) }, ['course']],
+    ['temps d\'un ancien tracé du Grand Prix', { 'obelisque.envois': '{"gp-1234-56":{"s":90,"tr":"x","v":"1"}}' }, ['course']],
+    ['temps d\'hiver en attente', { 'obelisque.envois': enAttente('groupe') }, ['patin']],
+    ['temps de patinage de vitesse en attente', { 'obelisque.envois': enAttente('vitesse') }, ['patin']],
     ['un tour de la place et les étoiles ne disent rien', { 'obelisque.tour': '40', 'obelisque.coins': '60', 'obelisque.envois': '{"tour":{"s":40}}', 'obelisque.bosses.1': '{"t":30}' }, []],
   ])('joueur d\'avant : %s', async (_c, garde, attendu) => {
     const { m, vues } = await monter(garde); expect(vues()).toEqual(attendu);

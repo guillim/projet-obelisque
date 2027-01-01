@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 21,
+  "version": 23,
   "constructeur": "augustin",
   "releve": {
    "bbox": [
@@ -19,7 +19,7 @@
   "annexes": [
    {
     "voisin": "malesherbes",
-    "version": 7,
+    "version": 8,
     "coupe": {
      "large": 19.5,
      "marge": 0
@@ -332,7 +332,7 @@
    },
    {
     "voisin": "mathurins",
-    "version": 3,
+    "version": 4,
     "portee": 90,
     "garde": true,
     "coupe": {
@@ -508,6 +508,9 @@
     992
    ],
    "clarte": 1.24,
+   "salete": true,
+   "pied_nu": true,
+   "passages_tenus": true,
    "aire": [
     [
      -15.3,
@@ -1554,7 +1557,7 @@
    ],
    "rdc_plat": true,
    "atlas_vide": [
-    1176,
+    1272,
     1568
    ],
    "relief_nu": [
@@ -1768,12 +1771,12 @@
    ]
   }
  },
- "sha256": "013cce1502d3ef5f30c6a08d7e8050a37b544fa06c58a8438733fe82000e8cec",
+ "sha256": "01f186a2de992ba948fa825a59a52d0b62f675d26cca3b80eabc19d8edb283f2",
  "annexes": {
-  "augustin-malesherbes-v7.txt": "b103d3b8a2520e4c88ef1d205ba084c52b12558598897f9d270e2859c95a2eab",
+  "augustin-malesherbes-v8.txt": "9cf9cc21b4d623a2b9f6039b1e6fbdf4fa986d63c1c1e59863e6824b13c6a64e",
   "augustin-pepiniere-v5.txt": "d1a3f0215a0f1af163b830cf656b04e5997a958674e01758baf27952eae3e5ce",
   "augustin-pepiniere-arcade-v4.txt": "b4a2055cecbde312e1289f08021ce2ea0339894dba02b9a2a93fe04ffadd4a09",
   "augustin-pepiniere-rome-v4.txt": "48f43a2558ce13a0f3414ca0bbbb0a4100fb932ccd3db7cf71b2979f3f7dd062",
-  "augustin-mathurins-v3.txt": "96e54ccb9103ed4af3c01420e431edef790d2a5fa1f61f69ccef7eea5944438c"
+  "augustin-mathurins-v4.txt": "e345d5dfd49ef10c14059588afa8716e3ed3178b2edaf9cca677f54a5267915e"
  }
 }

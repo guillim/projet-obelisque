@@ -1505,10 +1505,10 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | Lieu | Possibles | Voisins |
 |---|---|---|
 | `vignon` | 93 / 132 | `haussmann`, `havre`, `madeleine`, `royale`, `tronchet` |
-| `malesherbes` | 52 / 67 | `augustin`, `pepiniere`, `royale` |
+| `malesherbes` | 52 / 67 | posée (T1304, 36 façades) : `augustin`, `pepiniere`, `royale` (paquet changé : `augustin`) |
 | `pepiniere` | 49 / 72 | posée (T1300) : `augustin`, `haussmann`, `havre`, `malesherbes`, `tronchet` (paquets changés : `augustin`, `havre`) |
 | `amsterdam` | 45 / 61 | posée (T1230b) |
-| `maubeuge1`, `maubeuge2`, `maubeuge3` | 39 / 53, 29 / 48, 33 / 47 | `maubeuge1` et `maubeuge3` posées (T1301, 34 façades ; T1306, 31) ; l'une l'autre, de proche en proche |
+| `maubeuge1`, `maubeuge2`, `maubeuge3` | 39 / 53, 29 / 48, 33 / 47 | posées (T1301, 34 façades ; T1308, 24 ; T1306, 31) ; l'une l'autre, de proche en proche |
 | `batignolles` | 32 / 42 | posée (23 façades) : `clichy`, `villiers` |
 | `villiers` | 26 / 31 | posée (T1305, 24 façades) : `batignolles`, `monceau` |
 | `elysees` | 30 / 43 | posée (T1303, 16 façades) : `georgev`, `rondpoint` |
@@ -1519,14 +1519,14 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `fayette` | 21 / 28 | `opera`, `peletier` |
 | `peletier` | 17 / 22 | `fayette`, `opera` |
 | `mathurins` | 17 / 34 | 16 posées |
-| `monceau` | 15 / 19 | `villiers` |
+| `monceau` | 15 / 19 | posée (T1309, 14 façades) : `villiers` |
 | `madeleine` | 14 / 40 | `malesherbes`, `royale` |
 | `haussmann` | 11 / 24 | `augustin`, `havre`, `mathurins`, `opera`, `tronchet` |
 | `royale` | 10 / 13 | `madeleine`, `malesherbes` |
 | `capucines`, `montmartre` | 1 / 1, 1 / 2 | l'une l'autre |
 | `havre`, `maubeuge4` | 0 / 3, 0 / 2 | |
 | `clichy`, `esplanade`, `notredame` | aucune façade relevée | |
-| `augustin` | non compté | son bâti ordinaire (`lieu.py augustin`) tombe : `atlas_serre.serrer`, « lit les rangs » (B1685) |
+| `augustin` | non compté | son bâti ordinaire tombait (`atlas_serre.serrer`, « lit les rangs », B1685) ; réglé par T1312, à compter de nouveau |
 
 Garnitures qui manquent le plus, toutes rues : cantine asiatique 22, épicerie 13, agence 12, emploi 11, voyages 8, laverie 6, primeur et écran 5.
 
@@ -1596,7 +1596,7 @@ Défauts vus sur les photos : marchandises lisses, un peu jouet ; ardoise « PAI
 - B1382 : (T934) Thin N in EDENNE and LAND&DONKEYS (HD): `francs='N'`
 - B1680 : (T1290) hand-made shops: the simple front is a little darker than the HD (Land&Donkeys: L +6.1); measure a gain like `CLARTE`
 - B1681 : (T1290, ex-B1478) streets already posed without it (`tronchet`, `mathurins`): `pres_coupe.autos`, then `--pres`; `tronchet` has little texture room. New streets: `--rue` does it (T1300)
-- B1685 : (T1300) `lieu.py augustin` fails before any shop work: `atlas_serre.serrer`, « repli-mur lit les rangs [1176, 1568] », with the OSM survey of the day; until then no shop can be placed there
-- B1731 : (T1312) `rondpoint`: light slits at the ends of two unnamed green fronts (left of `candide`, right of `sakura`) and a light strip on the façade near `candide`; already there in v19
-- B1732 : (T1312) `rondpoint`: hedges hide the lower half of `candide`, `corolle` and `sakura` from the road; already there in v19
+- B1685 (T1300), réglé par T1312 : `lieu.py augustin` se rebâtit (`docs/lieux/augustin.md`, section T1312) ; aucune boutique n'y a encore été posée
+- To be numbered (`rondpoint` interiors; B1731 and B1732, planned, were taken by another task): `rondpoint`: light slits at the ends of two unnamed green fronts (left of `candide`, right of `sakura`) and a light strip on the façade near `candide`; already there in v19
+- To be numbered (`rondpoint` interiors; B1731 and B1732, planned, were taken by another task): `rondpoint`: hedges hide the lower half of `candide`, `corolle` and `sakura` from the road; already there in v19
 - B1686 : (T1300) `t995` counts as standing the walls ranged under `<rue>` or `<rue>-<porte>/voisin`, which the game removes: 8 shops of `pepiniere` set aside for that. Owner, 31 Dec: not now; the refused shops keep their painted window, the test does not change, and one PR for the problem shops of all streets comes later

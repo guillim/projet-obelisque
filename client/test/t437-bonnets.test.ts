@@ -11,7 +11,7 @@ import { NB } from '../src/personnages/squelette';
 import { GENRE_JOUEUR } from '../src/people';
 import { BONNET, HIVER_GLSL, TASSER_GLSL, codeJoueur, enBonnet, formeTete, laineDe } from '../src/personnages/hiver';
 import { coupeBonnet, formeBonnet, posesBonnet } from '../src/personnages/bonnets';
-import { BONNET_FIN, PORTEE_BONNET, accessoires } from '../src/personnages/accessoires';
+import { BONNET_FIN, accessoires } from '../src/personnages/accessoires';
 import { MOTIF_JOUEUR, grainePromeneur, motifDe } from '../src/personnages/motifs';
 import { lireGeo } from '../src/personnages/proches';
 import { fichierPaquet } from './paquet-commite';
@@ -81,9 +81,9 @@ describe('T437 : bonnets de Noël', () => {
     for (let i = 0; i < 8; i++) { b.P.hide(i); b.P.look(i, i, 0x336699 + i, i < 2 ? GENRE_JOUEUR : undefined); } const attendus = Array.from({ length: 8 }, (_, i) => enBonnet(b.P.code(i))).filter(Boolean).length;
     expect(image()).toBe(0); b.P.hiver(true); expect(image()).toBe(attendus); expect(attendus).toBeGreaterThan(2); b.P.hiver(false); expect(image()).toBe(0);
     const A = accessoires(4, new THREE.Scene()), os = new Float32Array(NB * 12), code = codeJoueur(1, 1); A.modele(0, lireGeo(inflateRaw(Uint8Array.from(atob(fichierPaquet('h1-geo')), c => c.charCodeAt(0)), (JSON.parse(fichierPaquet('manifeste')) as { modeles: { fichiers: { geo: { taille: number } } }[] }).modeles[0].fichiers.geo.taille).buffer as ArrayBuffer), 0);
-    const niveau = (d: number) => { A.debut(); A.coiffer(0, 0, code, os, 0, d, 1, false); A.fin(); return A.mailles.slice(4).findIndex(m => m.count > 0) >> 1; };
+    const niveau = (d: number, k = 1) => { A.debut(); A.coiffer(0, 0, code, os, 0, d, k); A.fin(); return A.mailles.slice(4).findIndex(m => m.count > 0) >> 1; };
     for (const depart of [BONNET_FIN.d - 3, BONNET_FIN.d + 3]) { const n = niveau(depart); for (const d of [0.2, -0.2, 0.2, -0.2]) expect(niveau(BONNET_FIN.d + d), `depuis ${depart} m`).toBe(n); }
-    expect(niveau(PORTEE_BONNET[1] + 0.01)).toBe(-1);
+    expect(niveau(60)).toBe(1); expect(niveau(30, 0)).toBe(-1);
   });
   it('coût : 120 triangles pour un bonnet léger, 360 pour un fin, 20 et 80 de plus avec le pompon', () => {
     const n = (f: boolean, p: boolean) => formeBonnet(f, p).index!.count / 3; expect([n(false, false), n(false, true), n(true, false), n(true, true)]).toEqual([120, 140, 360, 440]);

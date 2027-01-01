@@ -28,6 +28,9 @@ const RANGS = [10, 10, 10, 10, 11, 10, 0, 1, 2, 5, 6, 7];
 /** Rang du maintien de maintiens.ts (`Pose.maintien`) qui joue le même clip que la boucle l de la foule d'ambiance (3 : attente, 4 : parle, 6 à 11). */
 export const maintienDe = (l: number): number => RANGS[l] ?? 10;   // une personne sur deux un peu plus hâlée (même gain que porte la variante d'un modèle du paquet)
 
+/** T1232 : une composante de la teinte de cheveux d'une personne, pour la coque de son corps de foule s et sa silhouette : sous la même teinte,
+ *  la tête sculptée a le reflet de ses brins, que la coque n'a pas (gain et appoint relevés au relais, foule_tete.mjs). Négative : sans teinte. */
+export const teinteLoin = (s: number, c: number): number => { const q = FOULE[s].coque; return c < 0 ? c : c * q[0] + q[1]; };
 /** Géométries [modèle][niveau] : position, normale (calculée ici, lissée à travers les sommets dédoublés aux frontières de
  *  classe), deux os et le poids du premier, couleur (sRGB), classe et UV par sommet. */
 export function geometriesFoule(): THREE.BufferGeometry[][] {

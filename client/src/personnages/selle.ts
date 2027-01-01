@@ -2,10 +2,12 @@
 // penché, mains au guidon ou au volant, pieds sur les pédales qui tournent ou sur les repose-pieds. Même poids et même roulis que
 // la trottinette (Pose.trott). L'engin a son origine à la racine du corps ; ses cotes, partagées avec son maillage, sont ici.
 import * as THREE from 'three';
+import { hypot } from '@shared/maths';
 import { META } from '../humans-data';
 import { B, eul, SUB, tourner } from './squelette';
 import { ORDRE, type Ctx, type FabriqueCouche } from './couche';
 import { deuxOs } from './deux-os';
+import { avecGuidon, epaules } from '../guidon';
 
 /** Avant x, hauteur y, z à droite (m). bassin : os du bassin ; buste : penché (rad) ; mains : poignées, demi-écart z ; pieds : milieu du
  *  pédalier (rayon > 0) ou repose-pieds, demi-écart z ; cote : décalage du conducteur ; genou, coude : ouverture vers l'extérieur. */
@@ -41,13 +43,35 @@ export const selle: FabriqueCouche = k => {
     if (e < 1) { for (let q = 0; q < 3; q++) Q[BRAS[j][q]].copy(garde[q].slerp(Q[BRAS[j][q]], e)); parent(R, la, ua); parent(R, ha, la); }
     for (const d of SUB[ha]) if (d !== ha) { Q[d].copy(Q[ha]); parent(R, d, META.parent[d]); }
   };
+  /** Poignée que tient la main du côté `sg` (1 : droite), le guidon braqué de `a`. */
+  const poignee = (s: Selle, genre: number, a: number, sg: number): THREE.Vector3 => {
+    t.set(s.mains[0] - 0.07, s.mains[1] + 0.02, s.cote + sg * s.mains[2]); avecGuidon(t, genre, a, s.cote); return t;
+  };
+  /** Ce que le buste doit se pencher de plus (rad, 0,5 au plus) pour que les deux mains atteignent leurs poignées. */
+  const manque = (R: THREE.Vector3[], s: Selle, genre: number, a: number): number => {
+    const o = P[B.spine_01]; let d = 0;
+    for (let j = 0; j < 2; j++) {
+      const [ua, la, ha] = BRAS[j], g = poignee(s, genre, a, Math.sign(R[ha].z) || (j ? 1 : -1)), L = 0.985 * (R[ua].distanceTo(R[la]) + R[la].distanceTo(R[ha]));
+      const x = P[ua].x - o.x, y = P[ua].y - o.y, z = P[ua].z - g.z, r = hypot(x, y);
+      // l'épaule tourne autour du bas du dos ; quatre pas suffisent
+      for (let n = 0; n < 4; n++) { const c = Math.cos(d), q = Math.sin(d); d += Math.max(0, hypot(hypot(o.x + x * c + y * q - g.x, o.y - x * q + y * c - g.y), z) - L) / r; }
+    }
+    return Math.min(0.5, d);
+  };
   const enSelle = (c: Ctx, s: Selle, w: number): void => {
     const R = c.R, ph = c.q.trottPhase ?? 0, pied = c.q.trottPied ?? 0, A = PIED_A_TERRE, buste = s.buste * (1 - pied + pied * A.buste), bx = s.bassin[0] + (A.bassin[0] - s.bassin[0]) * pied, by = s.bassin[1] + (A.bassin[1] - s.bassin[1]) * pied;
     for (let j = 0; j < 2; j++) pieds[j].copy(P[JAMBES[j][2]]);
-    eul(qa, 0, 0, -buste * w); tourner(Q, B.spine_01, qa);
-    eul(qa, 0, 0, buste * 0.8 * w); tourner(Q, B.neck_01, qa);
+    // les épaules tournent avec le guidon : le bras de l'extérieur atteint sa poignée
+    const vire = epaules(c.q.trottGenre!, c.q.trottBraq ?? 0) * w;
+    eul(qa, 0, vire, -buste * w); tourner(Q, B.spine_01, qa);
+    eul(qa, 0, -vire * 0.6, buste * 0.8 * w); tourner(Q, B.neck_01, qa);
     const p = P[B.pelvis]; p.x += (bx - p.x) * w; p.y += (by - p.y) * w; p.z += (s.cote - p.z) * w;
     for (let b = 1; b < NB; b++) parent(R, b, META.parent[b]);
+    const d = manque(R, s, c.q.trottGenre!, c.q.trottBraq ?? 0) * w;
+    if (d > 1e-4) {
+      eul(qa, 0, 0, -d); tourner(Q, B.spine_01, qa); eul(qa, 0, 0, d * 0.8); tourner(Q, B.neck_01, qa);
+      for (let b = 1; b < NB; b++) parent(R, b, META.parent[b]);
+    }
     for (let j = 0; j < 2; j++) {
       const [th, ca, ft, bl] = JAMBES[j], sg = Math.sign(R[ft].z) || (j ? 1 : -1), a = ph + j * Math.PI;
       // la cheville est au-dessus de la pédale, un peu en arrière de la plante
@@ -60,7 +84,7 @@ export const selle: FabriqueCouche = k => {
     }
     for (let j = 0; j < 2; j++) {
       const sg = Math.sign(R[BRAS[j][2]].z) || (j ? 1 : -1), l = 1 - (j ? c.lacheD : c.lacheG);
-      tenir(R, j, t.set(s.mains[0] - 0.07, s.mains[1] + 0.02, s.cote + sg * s.mains[2]), s.coude, w * l, Math.min(1, l * 4));
+      tenir(R, j, poignee(s, c.q.trottGenre!, c.q.trottBraq ?? 0, sg), s.coude, w * l, Math.min(1, l * 4));
     }
     c.lean += ((c.q.trottRoulis ?? 0) - c.lean) * w; c.pitch += (-(c.q.trottTangage ?? 0) - c.pitch) * w;
   };

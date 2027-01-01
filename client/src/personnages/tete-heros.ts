@@ -104,7 +104,7 @@ void sommetTete( out vec3 p, out vec3 n ) {
 }
 `;
 const COULEUR = `vec4 txC = texture( map, vec3( vMapUv, vChevA.w ) ), txN = texture( normalMap, vec3( vMapUv, vChevA.w ) ); float pxO = length( fwidth( vA ) ) * float( textureSize( map, 0 ).x );
-	float brutA = fwidth( txC.a ), pasU = fwidth( vMapUv.x ), gris = 0.0; vec2 pente = vec2( 0.0 ); int part = int( vPart + 0.5 ); vec3 mapT = vec3( txN.xy * 2.0 - 1.0, 0.0 );
+	float brutA = fwidth( txC.a ), pasU = fwidth( vMapUv.x ), gris = 0.0; vec2 pente = vec2( 0.0 ), /* pas du carreau des boucles : une dérivée prise dans une branche n'est pas définie */ gx = dFdx( vMapUv ) * vec2( 2.52, 2.88 ), gy = dFdy( vMapUv ) * vec2( 2.52, 2.88 ); int part = int( vPart + 0.5 ); vec3 mapT = vec3( txN.xy * 2.0 - 1.0, 0.0 );
 	gOcc = 1.0; gRug = txN.b * 0.8; diffuseColor.rgb = txC.rgb; gOmb = vOmb;
 	if ( part == 0 ) { float poil = min( txC.a * 2.0, 1.0 ) * vPeau.a; gOcc = txN.a; gPeau = 1.0 - poil; gMince = vAo.y;
 		{ vec2 on = smoothstep( vec2( -0.0035 ), vec2( 0.0045 ), min( vec2( vA.x, vB.x ), vec2( vA.y, vB.y ) ) ) * smoothstep( vec2( 0.003 ), vec2( 0.008 ), vec2( vA.z, vB.z ) ); gOmb -= 9.0 * max( on.x, on.y ); }
@@ -126,7 +126,7 @@ const COULEUR = `vec4 txC = texture( map, vec3( vMapUv, vChevA.w ) ), txN = text
 			txC.r = saturate( txC.r + 0.50 * a + 0.30 * b + 0.12 * c ); txC.b = saturate( txC.b + 0.55 * a + 0.75 * b + 0.28 * c ); txC.g = saturate( txC.g + 0.25 * b + 0.3 * c );
 			/* au ras de sa maille, la coque est toujours vide : sinon son bord droit se lisait */ bordA += ( 0.5 * a + 0.4 * b ) * smoothstep( 0.02, 0.30, txC.a ); brutA = min( brutA + 220.0 * pasU * f, 0.3 ); }
 		// BOUCLES : un carreau de boucles, à la place du chignon, répété 7 × 3 fois sur la nappe (coiffure.py, pave ; places : passants.py, ZONE)
-		if ( vAo.y > 0.5 ) { vec2 q = vec2( vMapUv.x * 7.0, ( vMapUv.y - 0.83333 ) * 18.0 ), e = vec2( 0.36, 0.16 ), gx = dFdx( q ) * e, gy = dFdy( q ) * e; vec3 c = textureGrad( map, vec3( vec2( 0.6325, 0.67 ) + e * fract( q ), vChevA.w ), gx, gy ).rgb;
+		if ( vAo.y > 0.5 ) { vec2 q = vec2( vMapUv.x * 7.0, ( vMapUv.y - 0.83333 ) * 18.0 ), e = vec2( 0.36, 0.16 ); vec3 c = textureGrad( map, vec3( vec2( 0.6325, 0.67 ) + e * fract( q ), vChevA.w ), gx, gy ).rgb;
 			// le relief des boucles : la pente de leur profondeur
 			pente = c.b - vec2( textureGrad( map, vec3( vec2( 0.6325, 0.67 ) + e * fract( q + vec2( 0.008, 0.0 ) ), vChevA.w ), gx, gy ).b, textureGrad( map, vec3( vec2( 0.6325, 0.67 ) + e * fract( q + vec2( 0.0, 0.016 ) ), vChevA.w ), gx, gy ).b ); c.r *= 0.55 + 1.1 * txC.r; txC.rgb = c;
 			// le contour : vu par la tranche, le creux des boucles laisse voir le jour
@@ -190,7 +190,8 @@ ${LIRE}${POIL}` + sh.vertexShader.replace('#include <begin_vertex>', `vec4 hum =
 	vec4 bonA = fiche( 21 ), bonR = fiche( 22 ), cen = fiche( 23 ); uvec4 q = forme( int( bonA.w + 0.5 ) * uParVisage + ( gl_VertexID >> 1 ) ); uBonA = bonA.xyz; uBonR = bonR.xyz;
 	vec3 p = vec3( ivec3( int( q.x << 16 ), int( q.x ), int( q.y << 16 ) ) >> 16 ) * ( 2.0 / 32767.0 ), nu = vec3( 0.0 ), fibre = signes( q.z ).xyz, transformed; float cote = ( gl_VertexID & 1 ) == 0 ? -1.0 : 1.0, alea = float( q.y >> 24 ) / 255.0, occ = float( ( q.y >> 20 ) & 15u ) / 15.0;
 	uint rang = q.w & 65535u, ligne = q.w >> 16; float g = float( q.z >> 24 ), u = float( ( q.y >> 16 ) & 15u ) / 12.0, larg = clamp( ( cA.w * ${PLEIN.toFixed(3)} - float( rang ) / 65535.0 ) * ${(1 / FONDU_Q).toFixed(2)}, 0.0, 1.0 ) * cB.w;
-	if ( uHiver > 0.5 && g < 1.5 && sousBonnet( p, etat.w, 0.002 ) > 0.5 ) larg = 0.0;
+	// famille 2 comprise : les cheveux gris de h4 (sa barbe, et les sourcils du héros, restent plus de 2 cm sous la laine)
+	if ( uHiver > 0.5 && g < 2.5 && sousBonnet( p, etat.w, 0.002 ) > 0.5 ) larg = 0.0;
 	if ( larg <= 0.0 || g > 3.5 ) { gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 ); vPoil = vec3( 0.0 ); vBordC = vec2( 0.0 ); return; }
 	exprimer( ligne == 65535u ? -1 : int( ligne ), hum, etat.x, bonR.w, p, nu );
 	vec3 wp = ( T * vec4( p, 1.0 ) ).xyz, t = normalize( mat3( T ) * fibre ), wn = normalize( mat3( T ) * ( ( p - cen.xyz ) * vec3( 1.0, 0.8, 1.0 ) ) ), v = cameraPosition - wp; float dv = length( v ); v /= dv;
