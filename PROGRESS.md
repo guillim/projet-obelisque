@@ -13193,8 +13193,10 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Base commune** `chaine_rapide.py`, réglages seuls dans `metier_mcdonard.py` : chêne clair, vert sombre, jaune ; bornes, menus allumés, banquettes. Quik, Burger Kinq, KFD et Five Gars restent à faire, après l'avis du propriétaire sur l'image.
 - **Posé** : `wa-donard` (`wagram` v2), par l'outil automatique, sans toucher à un contrôle. Lieu 1 363 976 octets (-52), 38 770 triangles (-70), textures 20,468 Mio (+0). `etoile` v18 suit, comme voisin.
 - **Autres restaurants** : raisons dans `devantures-hd.md`, « Les chaînes de restauration rapide ».
-- **B1780** : `client/test/banc-metier.mjs` ne s'ouvre plus en mode développement : `Cannot access 'K_ME' before initialization` (`jeu/reactions.ts`, import circulaire avec `coups`). La construction n'est pas touchée.
+- **B1782** : `client/test/banc-metier.mjs` ne s'ouvre plus en mode développement : `Cannot access 'K_ME' before initialization` (`jeu/reactions.ts`, import circulaire avec `coups`). La construction n'est pas touchée.
 - **B1781** : poser la chaîne au 119 rue Saint-Lazare (`mcdonard`, `havre`) : recette à la main, façade par numéro à retirer, 2 512 octets de marge dans le lieu.
+- **Murs cédés et borne de hauteur** : la coupe du mur d'`etoile` derrière la boutique rangeait ses morceaux après `haut.fin` ; au-dessus de 42 m, `wagram` fermé, un mur de 16,8 m disparaissait (`t1283-sommet`, rouge). `ouvrir_maille` garde chaque morceau du côté de la borne dont il vient.
+- Ce que ce mur cède au voisin reste en fin d'indices, coupé à 5 m de côté au plus (`menues`) ; `etoile` v18 refaite : 2 007 616 octets (+20), 66 160 triangles (+4). Un maillage à part coûtait un appel (80 pour 79), ôter la borne 25 triangles de trop (85 025 pour 85 000). Essai dans `t1300-rue-entiere`.
 - **Pas vérifié** : iPhone, temps d'image.
 
 ## T1392 : l'intérieur de la chaîne « Burger Kinq » (1er janv. 2027)
@@ -13207,6 +13209,16 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 
 - **Cause** : l'élargissement de T1384 (`baisse`) n'était complet qu'à -0,1 rad ; au repos, le plan proche entrait dans le toit dessiné juste hors de l'emprise élargie, et le plancher sautait avec le tangage.
 - **Plancher** (`jeu/arc-vue.ts`) : il ne dépend plus que de la place de l'œil. Toit dessiné (2,36 à 2,58 m) : 3,15 m jusqu'à 0,95 m de lui ; fanion du présentoir : 3,27 m de même ; pentes de 1,3. La montée à 3,4 m dans l'emprise (un saut de 2,5 m du but en vue basse) est supprimée. Massif et sac inchangés.
-- **Sans saut** (`horsPierre`) : à cause de la pierre, l'œil monte à 6 m/s au plus (il attend à plat le temps de monter) et redescend à 2,5 m/s ; aucune allocation.
+- **Sans saut vertical seulement** (`horsPierre`) : l'œil montait à 6 m/s au plus en attendant à plat, puis passait la zone relevée d'un bond (jusqu'à 5,7 m). Corrigé par T1386.
 - **Mesures (avant, après), essais sans navigateur** : 562 192 poses à l'arrêt, dans la pierre ou le fanion 1 763 → 0 ; geste rapide près du pavillon, 0,63 m par image → 0,19 à 60 i/s (le geste seul), 186 à 724 images dans la pierre → 0 (30/60/120 i/s) ; demi-tour contre massif ou pavillon, 1,31 m par image → 0,10 à 60 i/s, 610 à 2 338 images dedans → 0.
 - **Restes** : le mât de la manche à air, sur le pavillon, est encore coupé (3 124 poses sur 562 192) ; la vue au repos monte près du pavillon (3,15 m) et du présentoir (3,27 m), au lieu de 3,4 m dans l'emprise et 2,3 m ailleurs. Aucun navigateur, aucun iPhone, aucun temps d'image.
+
+## T1386 : plus de saut à plat de l'œil sur la terrasse de l'Arc, pavillon effacé (1er janv. 2027)
+
+- **Cause, prouvée par test** : `horsPierre` (T1385) retenait l'œil au pied de la pente, puis le posait d'un coup sur son but dès que le plancher y repassait sous la limite. En tournant : jusqu'à 25 fois le pas de la rotation (environ 2,6 m à 3 rad/s et 60 i/s) ; demi-tour : 5,8 m.
+- **Correction** : la pierre ne fait plus que lever l'œil (descente à 2,5 m/s gardée). Pentes du toit et du fanion ramenées de 1,3 à 0,7 : à 1,3, la vue au repos montait plus vite qu'avant T1385. La vue au repos se lève donc à partir de 2,2 m du toit et 2,35 m du fanion (1,6 et 1,7 m avant).
+- **Pas vertical par image, avant T1385 → après**, vue à plat, 2 / 3 / 6 rad/s : 30 i/s 0,29 / 0,29 / 0,55 → 0,19 / 0,28 / 0,50 ; 60 i/s 0,15 / 0,19 / 0,39 → 0,10 / 0,14 / 0,25. Vue baissée : égal ou moindre partout. Demi-tour : 2,06 / 1,39 / 0,73 → 1,32 / 1,14 / 0,59 m (30 / 60 / 120 i/s). À plat : le pas de la caméra seule, comme avant T1385.
+- **Bornes de test remplacées** : « 6 m/s à la montée » ne tenait qu'en retenant l'œil à plat ; les bornes sont celles d'avant T1385.
+- **Escalade, chute, voile, pose** : 52 trajets scriptés, positions de l'œil identiques à T1385 ; seul l'élan près du fanion diffère (0,39 m au plus).
+- **Pavillon** (`decor/devant.ts`, `EDICULE`) : obstacle de la règle commune quand le joueur est sur la terrasse ; rien ne s'ouvre sous le niveau des dalles. Sur 8 032 poses à moins de 5 m (modèle de l'œil au repos), 1 097 s’ouvrent, dont 707 en plein cadre. Aucun appel de dessin ajouté.
+- **Restes** : ouverture vérifiée par le jumeau du calcul de pixel seulement (le maillage de l'Arc suit-il la règle, à quoi ressemble le plein cadre : à voir au navigateur). Aucun iPhone, aucun temps d'image.

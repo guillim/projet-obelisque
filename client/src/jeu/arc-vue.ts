@@ -210,18 +210,19 @@ function derriere(cap: number, r: number): number {
   return cap + contour;
 }
 /** T1384, T1385 : hauteur sous laquelle l'œil entrerait, plan proche compris, dans le massif, le pavillon de l'escalier ou le présentoir. Elle
- *  ne dépend que de la place de l'œil, ni du tangage ni du cap : continue, en pentes de 1,3 m par mètre. Massif et sac : la vue abaissée ne
+ *  ne dépend que de la place de l'œil, ni du tangage ni du cap : continue. Massif et sac, en pentes de 1,3 m par mètre : la vue abaissée ne
  *  descend pas sous celle du repos (2,3 m) jusqu'à 0,9 m, la portée du plan proche ; au ras et au-dessus, elle passe à 0,35 m par-dessus. Toit du
  *  pavillon (dessiné, etoile_sommet.py : il dépasse de 0,18 m la cote de la règle et n'a pas son emprise) et fanion du présentoir : le repos
- *  (2,3 m) est plus bas qu'eux, l'œil passe à 0,57 m au-dessus de leur point le plus haut dès que le plan proche les atteindrait. Loin de tout :
- *  aucun plancher. */
+ *  (2,3 m) est plus bas qu'eux, l'œil passe à 0,57 m au-dessus de leur point le plus haut dès que le plan proche les atteindrait, en pentes douces
+ *  (`PENTE_TOIT`, T1386 : à 1,3, la vue au repos montait plus vite qu'avant T1385). Loin de tout : aucun plancher. */
 const TOIT = { x: ESCALIER.x, y: ESCALIER.y - 0.24, hw: 1.18, hh: 1.74, z: ESCALIER.z + 0.18 + 0.57 };
 /** Le fanion et son mât : de 2,2 à 2,7 m, à l'est du sac. */
 const FANION = { x: SAC.x + 0.94, y: SAC.y, hw: 0.38, hh: 0, z: 2.7 + 0.57 };
 /** Jusqu'où le coin du plan proche atteint, à plat, jusqu'à un écran de rapport 2,5. */
 const PORTEE = 0.95;
+const PENTE_TOIT = 0.7;
 const ecart = (x: number, y: number, b: { x: number; y: number; hw: number; hh: number }): number => hypot(Math.max(0, Math.abs(x - b.x) - b.hw), Math.max(0, Math.abs(y - b.y) - b.hh));
-const parDessus = (x: number, y: number, b: typeof TOIT): number => b.z - 1.3 * Math.max(0, ecart(x, y, b) - PORTEE);
+const parDessus = (x: number, y: number, b: typeof TOIT): number => b.z - PENTE_TOIT * Math.max(0, ecart(x, y, b) - PORTEE);
 function plancherToit(x: number, y: number): number {
   let haut = Math.max(parDessus(x, y, TOIT), parDessus(x, y, FANION));
   for (let i = 0; i < OBSTACLES.length; i++) {
@@ -231,22 +232,15 @@ function plancherToit(x: number, y: number): number {
   }
   return haut > 0 ? ARC.haut + haut : -Infinity;
 }
-/** T1385 : vitesses verticales dues à la pierre, en m/s. */
-const MONTE = 6, DESCEND = 2.5;
+/** T1385 : vitesse à laquelle l'œil redescend après la pierre, en m/s. */
+const DESCEND = 2.5;
 /** L'œil était tenu par la pierre à l'image d'avant. */
 let tenu = false;
-/** Hors de la pierre sans saut, depuis l'image d'avant (`quitteP`) : l'œil ne monte pas plus vite que `MONTE`, il attend à plat le temps de
- *  monter, et redescend à `DESCEND`. `neuf` : pas d'image d'avant. */
+/** Hors de la pierre, vers le haut seulement : à plat, l'œil reste où la caméra le mène (T1386 : retenu au pied de la pente, il la passait d'un
+ *  bond de plusieurs mètres). Le plancher étant continu, il monte au rythme de sa marche. `neuf` : pas d'image d'avant (`quitteP`). */
 function horsPierre(dt: number, neuf: boolean): void {
   const p = camera.position;
-  let sol = plancherToit(p.x, -p.z);
-  const limite = neuf ? Infinity : Math.max(p.y, quitteP.y + MONTE * dt);
-  if (sol > limite) {
-    let a = 0, b = 1;
-    for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (plancherToit(mele(quitteP.x, p.x, m), -mele(quitteP.z, p.z, m)) > limite) b = m; else a = m; }
-    p.x = mele(quitteP.x, p.x, a); p.z = mele(quitteP.z, p.z, a); sol = plancherToit(p.x, -p.z);
-  }
-  let y = Math.max(p.y, sol);
+  let y = Math.max(p.y, plancherToit(p.x, -p.z));
   if (tenu && !neuf) y = Math.max(y, quitteP.y - DESCEND * dt);
   tenu = y > p.y; p.y = y;
 }

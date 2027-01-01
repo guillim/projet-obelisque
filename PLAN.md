@@ -27,7 +27,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1357 | Visages : expressions plus fortes, douleur, tristesse, jamais figés à l'arrêt | review | builder-visual | Reste : avis iPhone. `tete.md` |
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
-| T1390–T1394 | Fast-foods : un intérieur par chaîne, `McDonard's` posé et validé (image) | doing | builder-interieur | T1391 Quik, T1392 Burger Kinq, T1393 KFD, T1394 Five Gars |
+| T1390–T1394 | Fast-foods : intérieurs ; McDonard's fait | doing | builder-interieur | Quik, Burger Kinq, KFD, Five Gars |
 | T1297 | Bd de Courcelles, Ternes, av. de Wagram jusqu'à l'Étoile (T1298, T1299) | review | | `docs/lieux/{courcelles,ternes,wagram}.md` |
 | T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | In the game; `rue:` rows in `PLAN-archive.md`. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
 | T822 | `arts`: quai, pont des Arts | review | builder | v13, porte est ouverte (T824) ; `details-arts.md` |
@@ -46,8 +46,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1254 | Butte : la neige et les skis cachés | review | builder-visual | Skis derrière la gare basse, fondu de 3 s, jour gris, piste, filets, passants écartés, retour de l'été à l'identique. Aucun programme de plus ; au pire 30 appels et 56 521 triangles sur 60 000. À pied, la piste est fermée. Interface pour T1252 et T1253 : `docs/domaines/jeu/neige-butte.md`. Reste : image par seconde et iPhone non mesurés. |
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Viennent et partent avec la neige : cinq corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. Interface T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), image par seconde, tenue avec le paquet de personnes, iPhone. |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
-| T1385 | Arc, suites de T1384 : caméra du pavillon de l'escalier (au repos, geste rapide), docs | review | builder-gameplay | Relecture de la PR 540 |
-| T1395 | La vie par fenêtre sur 21 lieux de plus | review | builder-visual | PR 541. Clichy : +0,0 et +1,5 % (témoins -1,5 et -0,2). Non vérifié : iPhone, nuit. Limites : `decor/facades.md` |
+| T1386 | Arc, suite de T1385 : œil de la terrasse sans saut à plat, pavillon qui s'ouvre | review | builder-gameplay | Relecture de la PR 543 |
 
 ## Rues en cours
 
@@ -330,10 +329,11 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1775 | (T1330) Montants de porte clairs de loin, noirs de près |
 | B1776 | (T1331) Refus de clarté : arrêter les garnitures à la 2e mesure égale |
 | B1777 | (T1331) Photo de loin trop sombre au soleil (-33 %, `peletier`) |
-| B1780 | (T1390) `banc-metier.mjs` cassé en développement (`K_ME`) |
-| B1781 | (T1390) McDonard's, 119 rue St-Lazare : pose à la main |
+| B1782 | `banc-metier.mjs` cassé (`K_ME`) |
+| B1781 | McDonard's St-Lazare : à la main |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |
 | B1763 | (T1372b) Boulevard vu de `tronchet` : y peindre les mêmes décors |
 | B1780 | (T1294) Haut de l'Arc : alléger l'ouest (+5 %) et, Wagram ouverte, le nord (86 000 triangles, budget 60 000) |
 | B1764 | (T1395) Vie par fenêtre, 16 lieux restants (`decor/facades.md`) |
+| B1796 | Saleté et vie par fenêtre avant d'ouvrir `paix`, `poissonniere`, `bonnenouvelle`, `saintdenis`, `saintmartin`, `republique` (`decor/facades.md`) |
 | B1795 | (T1395) Angle d'immeuble moucheté, `notredame` |
