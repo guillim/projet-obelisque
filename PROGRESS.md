@@ -13206,6 +13206,7 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Mur d'`etoile` cédé à `wagram`** : avec la seconde boutique, 3 triangles de trop au sol (67 755 pour 67 752, `t1283`). Borne gardée : `au_plus_court` (`pres_auto.py`) découpe ce que cède un mur à borne de hauteur par ses diagonales les plus courtes, 13 triangles au lieu de 17, soit 67 751. `etoile` v20 est la v19 de T1389, mur non coupé de la v17 remis avant la cession : aucun autre maillage ne change.
 - **Refusés** : cinq façades refaites par numéro, absentes du relevé (`marquis`, `marquisangle`, `marquisretour`, `am-marquisam`, `italiens_036`) ; détail dans `devantures-hd.md`.
 - **Pas vérifié** : iPhone, temps d'image ; façade large vue seulement par le banc chiffré.
+- **Sauté à la demande du propriétaire** : la mesure du temps d'image et, après la dernière fusion de `main` (`etoile` v20), les essais de poids de `t758`. Deux essais B1161 de `t758` ont dépassé leur délai (240 et 300 s) sur la machine chargée ; ils passent avec un délai allongé hors dépôt, et l'outil rend `amsterdam` à l'octet comme `main`, en autant de temps.
 ## T1391 : l'intérieur de la chaîne « Quik » (1er janv. 2027)
 
 - **Fait** : `metier_quik.py` sur `chaine_rapide.py` : carrelage blanc, rouge, anthracite, noyer ; cornet rayé peint, globes, coques, banquettes rouges. Cinq réglages facultatifs et le matériau `'mural'` ajoutés à la base ; paquet `mcdonard` identique à l'octet.
