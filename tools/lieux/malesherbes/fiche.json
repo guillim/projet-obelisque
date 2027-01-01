@@ -1474,19 +1474,6 @@
         "haut": 3.1
       },
       {
-        "cle": "mfrancpanier",
-        "metier": "epicerie",
-        "auto": true,
-        "variante": 0,
-        "version": 1,
-        "x": -284.606,
-        "y": 713.903,
-        "nx": -0.628432,
-        "ny": -0.777864,
-        "demi": 6.1,
-        "haut": 3.1
-      },
-      {
         "cle": "mneretouches",
         "metier": "couture",
         "auto": true,

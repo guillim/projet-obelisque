@@ -1472,19 +1472,6 @@
     "haut": 3.1
    },
    {
-    "cle": "mfrancpanier",
-    "metier": "epicerie",
-    "auto": true,
-    "variante": 0,
-    "version": 1,
-    "x": -284.606,
-    "y": 713.903,
-    "nx": -0.628432,
-    "ny": -0.777864,
-    "demi": 6.1,
-    "haut": 3.1
-   },
-   {
     "cle": "mneretouches",
     "metier": "couture",
     "auto": true,
@@ -1814,7 +1801,7 @@
    "autos": true
   }
  },
- "sha256": "82a4500bbe5395dc57525a1f45f26009869d868ca1d5f3cd21f3931aab91052a",
+ "sha256": "cb2c81ad584590ed0dd37cec31af3f9744b9efe20aba9ceee65d601361f2d7c1",
  "pres": {
   "malesherbes-pres-paulino-v1.txt": "abe2345595f57cb248a27d1b91b9e29663a470ce5a48b32bcb2f983c3684c9e4",
   "malesherbes-pres-mgenereuse2-v1.txt": "7190adc0100b99072966a040cdb791acd7faf41c3e90b0774e90c9f48e492074",
@@ -1829,7 +1816,6 @@
   "malesherbes-pres-mgerance-v1.txt": "ed84bca2de1401ab201dce7d2dc219c933a245f22865e04353feb739e3cbf2e8",
   "malesherbes-pres-mcapeline-v1.txt": "5da9b5281f2aeafb74838e4df9cc4517a055ea53dc3662e923d164cbaa895467",
   "malesherbes-pres-mhotel-v1.txt": "e9d7e35407233ff2f34d26f5450109056fe0eb49550f09cfdab734215c22946f",
-  "malesherbes-pres-mfrancpanier-v1.txt": "4e0ad16f6cc68b1c518d418222315610e54533114b428d2ea088c2391056c363",
   "malesherbes-pres-mneretouches-v1.txt": "bd5ffce60238a2b6cc73e4e1ea613dec3a4f306e9b9f2e4aecbaa73682046981",
   "malesherbes-pres-mnepret-v1.txt": "ab6def6f8188d15ffb9185a89c5cb1ff2cd9aa2361d997a414c77e254c51d308",
   "malesherbes-pres-banquev-v1.txt": "0f6e87f332c9e7fac570ee816b61b99e21354b02e268a3340902858e054c260f",
