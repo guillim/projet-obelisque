@@ -81,34 +81,44 @@ export const VIE_GLSL = `
 		vec2 vieZ = vec2( ${n(APPUI)}, ${n(HAUT)} );
 		if ( vieV > ${n(ATLAS.balcon)} ) vieV -= ${n(ATLAS.balcon)};
 		else if ( vieV > ${n(ATLAS.lucarnes[0])} ) { vieD = vec4( ${n(LUCARNE[0])}, ${n(LUCARNE[2])}, ${n(LUCARNE[3])}, 0.0 ); vieV -= ${n(ATLAS.lucarnes[0])}; vieZ.y = 1.6; }
-		else { vieR = floor( ( vieV - ${n(ATLAS.rdc)} ) / ${n(ATLAS.etage)} ); vieV -= ${n(ATLAS.rdc)} + ${n(ATLAS.etage)} * vieR; }
+		else { vieR = floor( ( vieV - ${n(ATLAS.rdc)} ) / ${n(ATLAS.etage)} ); vieV -= ${n(ATLAS.rdc)} + ${n(ATLAS.etage)} * vieR; vieZ.y -= vieR < 0.5 ? 0.06 : vieR > 4.5 ? 0.16 : 0.0; }
 		float vieB = floor( ( vieU - vieD.x ) / vieD.y ), vieX = ( vieU - vieD.x - ( vieB + 0.5 ) * vieD.y ) / vieD.z, vieY = ( vieV - vieZ.x ) / vieZ.y;
 		float vieI = floor( vFenB.x + 0.5 ) + ${n(PAS_TRAVEE)} * ( vieD.w + vieB + 7.0 * vieT ) + ${n(PAS_ETAGE)} * vieR;
 		vec3 vieH = fract( vieI * vec3( 0.6180340, 0.7548777, 0.5698403 ) ); float vieG = fract( vieH.x * 17.0 + vieH.y * 5.0 );
 		// le décor : demi-ouverture des pans, bas du store, teinte ; hors de la croisée, rien
-		float vieO = 2.0, vieS = 2.0, vieL = 0.0; vec3 vieC = vec3( 0.74, 0.72, 0.68 );
-		if ( vieH.x > 0.86 ) { vieS = vieH.y < 0.4 ? -1.0 : 0.3 + 0.5 * vieH.y; vieL = 1.0; }
-		else if ( vieH.x > 0.66 ) { vieS = 0.2 + 0.65 * vieH.y; vieC = vieH.z < 0.6 ? vec3( 0.78, 0.68, 0.50 ) : vec3( 0.50, 0.50, 0.51 ); }
-		else if ( vieH.x > 0.5 ) { vieO = 0.25 + 0.3 * vieH.z; vieC = vieH.y < 0.34 ? vec3( 0.42, 0.17, 0.10 ) : vieH.y < 0.67 ? vec3( 0.60, 0.39, 0.16 ) : vieH.y < 0.85 ? vieC * 0.9 : vec3( 0.33, 0.41, 0.26 ); }
-		else if ( vieH.x > 0.18 ) vieO = vieH.y < 0.6 ? -2.0 : 0.05 + 0.3 * vieH.z;
+		float vieO = 2.0, vieS = 2.0, vieL = 0.0, vieBr = - 2.0; vec3 vieC = vec3( 0.44, 0.46, 0.47 );
+		if ( vieH.x > 0.86 ) { vieS = vieH.y < 0.25 ? -1.0 : 0.25 + 0.5 * vieH.y; vieL = 1.0; }
+		else if ( vieH.x > 0.66 ) { vieS = 0.2 + 0.65 * vieH.y; vieC = vieH.z < 0.5 ? vec3( 0.40, 0.31, 0.19 ) : vec3( 0.36, 0.38, 0.40 ); }
+		else if ( vieH.x > 0.5 ) { vieO = 0.25 + 0.3 * vieH.z; vieC = vieH.y < 0.36 ? vec3( 0.40, 0.13, 0.075 ) : vieH.y < 0.72 ? vec3( 0.50, 0.29, 0.10 ) : vieH.y < 0.85 ? vieC : vec3( 0.24, 0.32, 0.19 ); }
+		else if ( vieH.x > 0.18 ) { if ( vieH.y < 0.33 ) vieO = - 2.0; else if ( vieH.y < 0.72 ) vieO = 0.15 + 0.4 * vieH.z; else vieBr = 0.45 + 0.2 * vieH.z; }
 		// bords, plis et lames lissés à la taille du pixel, puis remplacés par leur moyenne
 		float viePx = vieP.x / vieD.z, viePy = vieP.y / vieZ.y, vieF = 34.0 * viePx, vieN = 24.0 * viePy;
 		float vieE = abs( vieX + 0.3 * ( vieG - 0.5 ) ) - vieO - 0.08 * ( 0.5 - vieY );
-		float vieK = max( smoothstep( - 0.02 - viePx, 0.02 + viePx, vieE ), smoothstep( - 0.005 - viePy, 0.005 + viePy, vieY - vieS ) );
+		float vieK = max( smoothstep( - 0.02 - viePx, 0.02 + viePx, vieE ), max( smoothstep( - 0.005 - viePy, 0.005 + viePy, vieY - vieS ), 1.0 - smoothstep( - 0.005 - viePy, 0.005 + viePy, vieY - vieBr ) ) );
 		float vieM = vieL > 0.5 ? 1.0 - 0.34 * mix( 0.5, smoothstep( 0.0, 0.8, fract( vieY * 24.0 ) ), 1.0 - smoothstep( 0.3, 0.9, vieN ) )
 			: 1.0 - ( vieS < 1.5 ? 0.0 : 0.5 ) * ( 0.5 + 0.5 * cos( vieX * 34.0 + 2.5 * sin( vieX * 7.0 + vieI ) ) * ( 1.0 - smoothstep( 0.8, 2.6, vieF ) ) );
-		vieM *= ( 0.5 + 0.5 * smoothstep( 1.02, 0.9, vieY ) ) * ( 0.62 + 0.38 * smoothstep( - 1.0, - 0.82, vieX ) );
+		// plis larges, lisibles plus loin ; le haut du tissu reste dans l'ombre du tableau
+		if ( vieS > 1.5 ) vieM *= 0.9 + 0.16 * cos( vieX * 10.0 + 6.0 * vieG );
+		vieM *= mix( 1.12, 0.62, smoothstep( 0.25, 1.0, vieY ) ) * ( 0.5 + 0.5 * smoothstep( 1.02, 0.9, vieY ) ) * ( 0.62 + 0.38 * smoothstep( - 1.0, - 0.82, vieX ) );
 		// bois et fer de la croisée : ceux du dessin ; la vitre nue garde un peu de ses toits d'en face
 		// de loin, le masque (9 cm, sans moyenne) grésille : le rectangle de la croisée prend sa place, à moitié derrière le garde-corps
 		float vieQc = ( 1.0 - smoothstep( 1.0 - viePx, 1.0 + viePx, abs( vieX ) ) ) * ( 1.0 - smoothstep( 1.0 - viePy, 1.0 + viePy, vieY ) ) * mix( 0.4, 1.0, smoothstep( 0.3 - viePy, 0.3 + viePy, vieY ) ) * step( 0.0, vieY );
 		float vieW = mix( smoothstep( 0.3, 0.7, metalnessFactor ), vieQc, smoothstep( 0.05, 0.1, vieP.x ) ) * ( 1.0 - smoothstep( 0.46, 0.6, sampledDiffuseColor.r ) );
+		// montants, dormant et imposte recalculés quand l'atlas les brouille : part du pixel que le bois couvre, donc aucun grésillement
+		vec2 vieQm = vec2( abs( vieX ) * vieD.z, vieY * vieZ.y ), vieQp = max( vieP, vec2( 0.001 ) );
+		float vieTr = vieR > 0.5 && vieR < 1.5 || vieR > 3.5 && vieR < 4.5 && abs( vieD.w - 3.0 ) > 0.5 ? vieZ.y - 0.52 : 9.0;
+		vec4 vieBa = vec4( 0.0, vieD.z - 0.035, vieTr, vieZ.y - 0.035 ), vieBl = vec4( 0.05, 0.04, 0.045, 0.04 );
+		vec4 vieBq = vieQm.xxyy - vieBa, vieBp = 0.5 * vieQp.xxyy;
+		vec4 vieBc = clamp( min( vieBq + vieBp, vieBl ) - max( vieBq - vieBp, - vieBl ), 0.0, 1.0 ) / ( 2.0 * vieBp );
+		float vieBo = max( max( vieBc.x, vieBc.y ), max( vieBc.z, vieBc.w ) ) * vieQc * smoothstep( 0.02, 0.05, vieP.x );
+		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.66, 0.65, 0.62 ), vieBo ); metalnessFactor *= 1.0 - vieBo; vieW *= 1.0 - vieBo;
 		vec3 vieA = ( vieH.x > 0.18 ? mix( diffuseColor.rgb, vec3( 0.13, 0.12, 0.11 ), 0.65 ) : diffuseColor.rgb ) * ( 0.55 + 0.6 * vieG );
 		diffuseColor.rgb = mix( diffuseColor.rgb, mix( vieA, vieC * vieM, vieK ), vieW );
-		if ( vieH.x > 0.18 && vieG > 0.88 ) {
+		if ( vieH.x > 0.18 && vieG > 0.84 ) {
 			vec2 vieQ = vec2( ( vieX - 0.35 ) * vieD.z, ( vieY - 0.42 ) * vieZ.y );
-			totalEmissiveRadiance += vieW * ( vec3( 1.0, 0.5, 0.18 ) * ( 0.07 + 0.42 * exp( - 6.0 * dot( vieQ, vieQ ) ) ) * mix( 1.0, 0.45, vieK ) );
+			totalEmissiveRadiance += vieW * ( vec3( 1.0, 0.5, 0.18 ) * ( 0.1 + 0.55 * exp( - 6.0 * dot( vieQ, vieQ ) ) + 0.5 * exp( - 60.0 * dot( vieQ, vieQ ) ) ) * mix( 1.0, 0.45, vieK ) );
 		}
 		// le tissu prend le jour de la pièce autant que celui de la rue ; le ciel s'y reflète moins, et jamais pareil
-		vieJ = mix( vieJ, mix( vec4( 1.0, 1.0, 1.0, vieH.x > 0.18 ? 0.3 + 0.4 * vieG : 0.75 + 0.25 * vieG ), vec4( 3.1, 2.8, 2.35, 0.5 + 0.5 * vieG ), vieK ), vieW );
+		vieJ = mix( vieJ, mix( vec4( 1.0, 1.0, 1.0, vieH.x > 0.18 ? 0.3 + 0.4 * vieG : 0.75 + 0.25 * vieG ), vec4( 4.7, 4.45, 3.15, 0.6 + 0.4 * vieG ), vieK ), vieW );
 		metalnessFactor = mix( metalnessFactor, 0.04, vieW * vieK );
 	}`;
