@@ -1,0 +1,11 @@
+{
+ "//": "Écrit par lieu.py ternes --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-2174, 476, -1871, 773],
+ "liste": [
+  {"osm": "w70192893", "nom": "Cathédrale Saint-Alexandre-Nevsky", "genre": "culte", "x": -1852, "y": 602, "dist": 102, "vu": "oui", "facade": 44, "rang": 1},
+  {"osm": "n5313847660", "nom": "Métropolitain, station Ternes", "genre": "œuvre", "x": -2112, "y": 526, "dist": 0, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n8608587717", "nom": "Réactivé, immeuble lisse, devanture bleu nuit fondé en 1928", "genre": "œuvre", "x": -1987, "y": 697, "dist": 1, "vu": "oui", "facade": 40, "rang": 2},
+  {"osm": "n1321749751", "nom": "Salle Pleyel", "genre": "théâtre", "x": -1881, "y": 514, "dist": 120, "vu": "oui", "facade": 37, "rang": 2},
+  {"osm": "n3668960962", "nom": "École Active Bilingue Monceau (Collège privé)", "genre": "connu", "x": -2093, "y": 881, "dist": 143, "vu": "oui", "facade": 41, "rang": 2},
+  {"osm": "n6103997385", "nom": "boutique", "genre": "enseigne", "x": -2054, "y": 517, "dist": 5, "vu": "non", "facade": 8, "rang": 3}
+ ]
+}
