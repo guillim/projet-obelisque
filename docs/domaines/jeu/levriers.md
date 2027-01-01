@@ -25,6 +25,7 @@ One race every 100 s, the same for everybody (`HORAIRE`, from the wall clock): p
 
 - `levriers.ts` in `shared/` (track, stable, odds, draw, written run, clock, solids)
 - `client/src/decor/levrier.ts` (the ten dogs in one mesh and one draw call: sculpture, bones, gaits, coats, numbered vests, the sausage lure), `client/src/decor/levriers.ts` (track, rails, arch, kennel, counter, board, boxes)
+- **Betting screen**: the ten dogs take the whole height of the panel, stakes in a column beside them. Stacked below the grid, they covered dogs 5 and 10 on a screen under about 330 px high (`node test/levriers.mjs` taps every corner at four phone sizes).
 - `client/src/jeu/levriers.ts` (the race at each frame), `jeu/levriers-bourse.ts` (purse), `jeu/levriers-vue.ts` (screens, commentary, cameras), `jeu/actions/levriers.ts`, `audio-levriers.ts` in `client/src/`
 
 ## Checks

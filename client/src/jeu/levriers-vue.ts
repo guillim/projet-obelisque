@@ -22,31 +22,33 @@ style.textContent = `body.levriers .pedal,body.levriers #joy,body.levriers #joyh
 #lev button{border:0;color:#fff;font:inherit;font-weight:800;touch-action:none;border-radius:10px;background:#33463c;padding:0 12px}
 #lev .lv-f{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(10px + var(--sr));height:38px;background:#9c2630}
 #lev .lv-o{position:absolute;top:calc(54px + env(safe-area-inset-top));right:calc(10px + var(--sr));height:38px;display:none}#lev[data-e=course] .lv-o{display:block}
-#lev .lv-p{position:absolute;left:calc(8px + var(--sl,0px));top:calc(6px + env(safe-area-inset-top));bottom:calc(6px + env(safe-area-inset-bottom));width:min(56vw,470px);display:none;flex-direction:column;gap:5px;padding:8px 10px;border-radius:16px;background:rgba(12,28,20,.93);box-sizing:border-box}
-#lev[data-e=paris] .lv-p{display:flex}#lev .lv-h{display:flex;justify-content:space-between;align-items:center;font-size:13px}#lev .lv-h b{color:#ffcf4a;font-size:15px}
+#lev .lv-p{position:absolute;left:calc(8px + var(--sl,0px));top:calc(6px + env(safe-area-inset-top));bottom:calc(6px + env(safe-area-inset-bottom));width:min(64vw,580px);display:none;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 124px;gap:6px 8px;padding:8px;border-radius:16px;background:rgba(12,28,20,.93);box-sizing:border-box}
+#lev[data-e=paris] .lv-p{display:grid}
+#lev .lv-g{display:flex;gap:5px}#lev .lv-g button{flex:1;height:36px;min-width:0;padding:0 4px;font-size:13px}#lev button.on{background:#ffcf4a;color:#1b1c20}
+#lev .lv-h{display:flex;flex-direction:column;justify-content:center;gap:5px;font-size:12.5px;text-align:center;line-height:1.1}
 #lev .lv-t{height:5px;border-radius:3px;background:#22382d;overflow:hidden;flex:none}#lev .lv-t i{display:block;height:100%;background:#6df08e;transform-origin:left}
-#lev .lv-g{display:flex;gap:5px}#lev .lv-g button{flex:1;height:32px;padding:0 4px;font-size:13px}#lev button.on{background:#ffcf4a;color:#1b1c20}
-#lev .lv-c{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,1fr);grid-auto-flow:column;gap:4px}
-#lev .lv-c button{display:flex;align-items:center;gap:7px;padding:0 8px 0 4px;background:#1d3529;text-align:start;min-width:0;border:2px solid transparent}#lev .lv-c button.on{background:#3c5a2c;color:#fff;border-color:#ffcf4a}
+#lev .lv-c{min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));grid-auto-flow:column;gap:5px}
+#lev .lv-c button{display:flex;align-items:center;gap:7px;padding:0 8px 0 5px;background:#1d3529;text-align:start;min-width:0;min-height:0;overflow:hidden;border:2px solid transparent}#lev .lv-c button.on{background:#3c5a2c;color:#fff;border-color:#ffcf4a}
 #lev .lv-n{flex:none;width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;position:relative}
-#lev .lv-n em{position:absolute;top:-7px;inset-inline-end:-7px;width:17px;height:17px;border-radius:50%;background:#ffcf4a;color:#1b1c20;font:900 11px/17px sans-serif;text-align:center}
+#lev .lv-n em{position:absolute;top:-5px;inset-inline-end:-6px;width:17px;height:17px;border-radius:50%;background:#ffcf4a;color:#1b1c20;font:900 11px/17px sans-serif;text-align:center}
 #lev .lv-c span:not(.lv-n){flex:1;min-width:0;font-size:12.5px;line-height:1.12;overflow:hidden}#lev .lv-c span small{display:block;font-size:10px;font-weight:600;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lev .lv-c strong{flex:none;color:#ffcf4a;font-size:17px;font-variant-numeric:tabular-nums}
-#lev .lv-m{display:flex;gap:5px;align-items:center}#lev .lv-m button{height:34px;min-width:44px;padding:0 9px}#lev .lv-m .lv-v{flex:1;height:38px;background:#1f9d55;font-size:15px}#lev .lv-m .lv-v:disabled{background:#33463c;opacity:.6}
-#lev .lv-a{min-height:17px;font-size:12.5px;font-weight:600;text-align:center;opacity:.95}
+#lev .lv-d{min-height:0;display:flex;flex-direction:column;gap:6px}#lev .lv-s{color:#ffcf4a;font-size:14px;text-align:center}
+#lev .lv-a{flex:1;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:12.5px;line-height:1.2;font-weight:600;text-align:center;white-space:pre-line}
+#lev .lv-m{display:grid;grid-template-columns:1fr 1fr;gap:5px}#lev .lv-m button{height:38px;min-width:0;padding:0 4px}#lev .lv-m .lv-v{grid-column:1/-1;height:48px;background:#1f9d55;font-size:15px;line-height:1.1}#lev .lv-m .lv-v:disabled{background:#33463c;opacity:.6}
 #lev .lv-r{position:absolute;left:50%;top:calc(10px + env(safe-area-inset-top));margin-left:-172px;width:344px;height:38px;display:none;direction:ltr}#lev[data-e=course] .lv-r{display:block}
 #lev .lv-r .lv-n{position:absolute;left:0;top:3px;width:30px;height:30px;transition:transform .28s ease-out;box-shadow:0 1px 4px rgba(0,0,0,.5)}#lev .lv-r .lv-n.moi{outline:3px solid #ffcf4a}
 #lev .lv-k{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:80vw;box-sizing:border-box;padding:8px 18px;border-radius:12px;background:rgba(12,28,20,.86);font-size:17px;text-align:center;display:none}#lev[data-e=course] .lv-k.on{display:block}
 #lev .lv-z{position:absolute;left:calc(12px + var(--sl,0px));top:50%;transform:translateY(-50%);width:min(320px,46vw);max-height:88vh;overflow:hidden;padding:12px 16px;border-radius:16px;background:rgba(12,28,20,.93);display:none;box-sizing:border-box}#lev[data-e=fini] .lv-z{display:block}
 #lev .lv-z h3{margin:0 0 6px;color:#ffcf4a;font-size:16px}#lev .lv-z p{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:14px}#lev .lv-z p span{flex:1}#lev .lv-z p strong{color:#ffcf4a}#lev .lv-z .lv-n em{display:none}
 #lev .lv-z .lv-w{font-size:24px;text-align:center;margin:8px 0 2px;color:#6df08e;font-weight:900}#lev .lv-z .lv-q{text-align:center;opacity:.85;font-size:12.5px;font-weight:600;margin-top:6px}#lev .lv-z hr{border:0;border-top:1px solid #35503f;margin:7px 0}
-@media (max-height:350px){#lev .lv-p{gap:3px;padding:5px 8px}#lev .lv-g button{height:28px}#lev .lv-n{width:24px;height:24px}}`;
+@media (max-width:740px){#lev .lv-p{width:min(72vw,580px);grid-template-columns:minmax(0,1fr) 108px}#lev .lv-c button{gap:5px;padding:0 5px 0 3px}#lev .lv-c span:not(.lv-n){font-size:12px;line-height:1.05}#lev .lv-h{font-size:11.5px}#lev .lv-s{font-size:13px}}@media (max-height:330px){#lev .lv-p{gap:4px 6px;padding:5px 6px}#lev .lv-g button{height:32px}#lev .lv-c{gap:4px}#lev .lv-d{gap:4px}#lev .lv-m button{height:34px}#lev .lv-m .lv-v{height:42px}}@media (max-height:300px){#lev .lv-c span small{display:none}}`;
 document.head.append(style);
 
 const racine = document.createElement('div'); racine.id = 'lev';
-racine.innerHTML = `<div class="lv-p"><div class="lv-h"><span></span><b></b></div><div class="lv-t"><i></i></div><div class="lv-g"></div><div class="lv-c"></div><div class="lv-a"></div><div class="lv-m"></div></div><div class="lv-r"></div><div class="lv-k" aria-live="polite"></div><div class="lv-z"></div><button type="button" class="lv-o">${t('vue')}</button><button type="button" class="lv-f">${t('quitter')}</button>`;
+racine.innerHTML = `<div class="lv-p"><div class="lv-g"></div><div class="lv-h"><span></span><div class="lv-t"><i></i></div></div><div class="lv-c"></div><div class="lv-d"><b class="lv-s"></b><div class="lv-a"></div><div class="lv-m"></div></div></div><div class="lv-r"></div><div class="lv-k" aria-live="polite"></div><div class="lv-z"></div><button type="button" class="lv-o">${t('vue')}</button><button type="button" class="lv-f">${t('quitter')}</button>`;
 document.body.append(racine);
 const un = <T extends HTMLElement>(s: string): T => racine.querySelector(s) as T;
-const annonce = un('.lv-h span'), solde = un('.lv-h b'), barre = un('.lv-t i'), onglets = un('.lv-g'), liste = un('.lv-c'), avis = un('.lv-a'), mises = un('.lv-m'), bande = un('.lv-r'), parole = un('.lv-k'), bilan = un('.lv-z');
+const annonce = un('.lv-h span'), solde = un('.lv-s'), barre = un('.lv-t i'), onglets = un('.lv-g'), liste = un('.lv-c'), avis = un('.lv-a'), mises = un('.lv-m'), bande = un('.lv-r'), parole = un('.lv-k'), bilan = un('.lv-z');
 const appui = (e: HTMLElement, fait: () => void): void => e.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); fait(); });
 const bouton = (parent: HTMLElement, texte: string, fait: () => void, classe = ''): HTMLButtonElement => { const b = document.createElement('button'); b.type = 'button'; b.className = classe; b.textContent = texte; appui(b, fait); parent.append(b); return b; };
 const pastille = (i: number): string => `<span class="lv-n" style="background:${css(CASAQUES[i][0])};color:${css(CASAQUES[i][1])};flex:none">${i + 1}</span>`;
@@ -86,7 +88,7 @@ function maj(): void {
   bMises.forEach((b, i) => { b.classList.toggle('on', mise === MISES[i]); }); bTout.classList.toggle('on', !(MISES as readonly number[]).includes(mise));
   const plein = choix.length === (genre === 'tierce' ? 3 : 1); bValider.disabled = !plein; bValider.textContent = `${t('levValider')} ${mise}`;
   if (plein) { if (genre === 'tierce') { const r = rapportsTierce(l, choix[0], choix[1], choix[2]); avis.textContent = t('levRapport3', { a: Math.round(mise * r.ordre), b: Math.round(mise * r.desordre) }); } else avis.textContent = t('levRapport', { n: Math.round(mise * (genre === 'place' ? l[choix[0]].place : l[choix[0]].gagnant)) }); }
-  else if (joues.length) avis.textContent = joues.map(p => `${p.chiens.map(c => c + 1).join('-')} · ${t(GENRES.find(g => g[0] === p.genre)![1])} · ${p.mise}`).join('   ');
+  else if (joues.length) avis.textContent = joues.map(p => `${p.chiens.map(c => c + 1).join('-')} · ${t(GENRES.find(g => g[0] === p.genre)![1])} · ${p.mise}`).join('\n');
   else avis.textContent = t(genre === 'tierce' ? 'levChoix3' : 'levChoix1');
 }
 
@@ -151,8 +153,8 @@ function filmer(dt: number): void {
   // la caméra roule avec la tête de course et ne rattrape que les écarts : sans cela elle traînait, d'autant plus que l'appareil est lent
   groupe = coupe || Math.abs(groupe - moyen) > 25 ? moyen : groupe + va + (moyen - groupe - va) * (1 - Math.exp(-5 * dt));
   const u = piste.cy - depuis; let f = 46, vite = 9, decal = 0;
-  if (plan === 'vue') { const a = piste.cy * 0.02; lieu(-6, 16 + 3 * Math.sin(a), 9.5, oeil); lieu(48, 2, 0, vise); f = 58; decal = 0.24; vite = 2; }
-  else if (plan === 'defile') { const c = choix.length ? choix[choix.length - 1] : Math.floor(piste.cy / 5) % N_CHIENS, e = E[c]; lieu(e.s + 1.9, e.lat - 3.1, 1.15, oeil); lieu(e.s + 0.15, e.lat, 0.62, vise); f = 38; decal = 0.26; vite = 5; }
+  if (plan === 'vue') { const a = piste.cy * 0.02; lieu(-6, 16 + 3 * Math.sin(a), 9.5, oeil); lieu(48, 2, 0, vise); f = 58; decal = 0.3; vite = 2; }
+  else if (plan === 'defile') { const c = choix.length ? choix[choix.length - 1] : Math.floor(piste.cy / 5) % N_CHIENS, e = E[c]; lieu(e.s + 1.9, e.lat - 3.1, 1.15, oeil); lieu(e.s + 0.15, e.lat, 0.62, vise); f = 38; decal = 0.31; vite = 5; }
   else if (plan === 'boites') { const a = Math.min(1, u / 9); lieu(BOITES + 8.5 - 2.6 * a, -2.2 + 0.7 * a, 1.5 - 0.35 * a, oeil); lieu(BOITES, 3.4, 0.55, vise); f = 50 - 6 * a; if (piste.t > 0) { vise.lerp(lieu(groupe, 2.6, 0.6, viseV), 0.5); vite = 30; } }
   else if (plan === 'cote') { const pres = piste.t > 21 ? 1 : 0; lieu(groupe + 2.4 + 1.5 * pres, -5.6 + 0.6 * pres, 2.1 - 0.5 * pres, oeil); lieu(groupe - 0.6, 2, 0.5, vise); f = 36 - 2 * pres; }
   else if (plan === 'haut') { lieu(groupe - 10.5, 1.5, 4.6, oeil); lieu(groupe - 1.6, 2.4, 0, vise); f = 42; }

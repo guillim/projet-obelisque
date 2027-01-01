@@ -28,6 +28,14 @@ await aller(N, 12); voir(await pas(3)); await photo('00-guichet');
 await p.evaluate(() => window.__game.enter()); await pas(2); let v = await guichet(); ok('PARIER ouvre l’écran des paris', v.dedans && v.ecran === 'paris' && v.solde === 200, v);
 await aller(N, 20); await pas(2); await toucher('#lev .lv-c button', v.arrivee[0]); await pas(20); voir(await pas(1)); await photo('01-gagnant');
 await toucher('#lev .lv-m .lv-v'); v = await guichet(); ok('la mise est prise', v.paris === 1 && v.solde === 190, v);
+// chaque chien se touche d'un coin à l'autre et son nom se lit, même sur un téléphone peu haut : les deux du bas passaient sous les mises
+for (const [width, height] of [[844, 390], [844, 310], [667, 320], [568, 270]]) {
+  await p.setViewportSize({ width, height }); const rates = await p.evaluate(() => [...document.querySelectorAll('#lev .lv-p button')].filter(b => {
+    const r = b.getBoundingClientRect(), s = b.querySelector('span:not(.lv-n)');
+    return [[0.5, 0.5], [0.1, 0.12], [0.9, 0.12], [0.1, 0.88], [0.9, 0.88]].some(([u, v]) => !b.contains(document.elementFromPoint(r.x + r.width * u, r.y + r.height * v))) || s && (r.height < 36 || s.getBoundingClientRect().height > r.height - 2);
+  }).map(b => b.textContent)); ok(`en ${width} × ${height}, tout se touche et se lit`, !rates.length, rates);
+}
+await p.setViewportSize({ width: 844, height: 390 });
 await toucher('#lev .lv-g button', 2); for (const i of v.arrivee.slice(0, 3)) await toucher('#lev .lv-c button', i); await toucher('#lev .lv-m button', 1); await pas(20); await photo('02-tierce'); await toucher('#lev .lv-m .lv-v'); v = await guichet(); ok('le tiercé aussi', v.paris === 2 && v.solde === 140, v);
 for (const cy of demande ?? [47, 50.6, 53, 55.5, 59, 63, 66, 69, 72, 75, 77.2, 78.2, 80.5]) { await aller(N, cy - 0.25); voir(await pas(15)); v = await guichet(); console.log('   ', cy, v.plan, v.ecran); await photo(`c${cy.toFixed(1).padStart(5, '0')}`); }
 await aller(N, 84); voir(await pas(20)); v = await guichet(); ok('le résultat paie les deux paris', v.ecran === 'fini' && v.regles === 2 && v.paris === 0 && v.solde > 140, v); await photo('90-resultat');
