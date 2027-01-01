@@ -13292,6 +13292,20 @@ Demande du propriétaire : deux téléphones avec le même code ; cinq, « 3 c'e
 - Essais : `t1420.test.mjs` (6), l'ajout SQL dans `leaderboard.test.mjs` (la garde de la base n'y permet que là d'importer `pg`), `t1410`, `leaderboard`, `t727`, `jeux-classes-serveur`, `stats`, avec `LEADERBOARD_PG` ; 14 sabotages (mémoire, service, SQL, texte) font chacun échouer au moins un essai.
 - Non fait : aucun essai qui ouvre un navigateur, vitest entier, `multi`, base Neon, iPhone. Le serveur est à redéployer à la main ; une page d'avant dit encore que l'ancien téléphone perd le pseudo.
 
+## T1396 : l'intérieur du McDonard's des Champs-Élysées (1er janv. 2027)
+
+- **Fait** : `macadamsg` (`georgev` v20, 18,7 m) a le dedans de la chaîne : quatre bornes en face de la porte, comptoir de 5,7 m sous quatre menus, cinq tables à droite et deux à gauche. Recette à la main (`tools/lieux/georgev/pres.py`), dehors aux cotes de la devanture simple, photo de loin à 42 texels/m.
+- **Base** : `disposer_large` (`chaine_rapide.py`) range les façades de plus de 14 m, pour toute chaîne ; `disposer` n'a pas changé. Détails et pièges : `devantures-hd.md`, « Posé à la main ».
+- **Chiffres** : 5 973 triangles sur 6 000 ; 76 436 octets, métier (176 716) à part, sur 400 000 ; textures 3,51 Mio sur 4. Lieu : 1 699 488 octets (+2 852 sur v19 ; reste 397 664), 50 595 triangles, textures 21,657 Mio.
+- **Photos des 19 autres boutiques** : 19,5 texels/m, contre 11,2 en v19 (`serre`, sans perte). Leurs paquets proches, celui du métier, `elysees`, `etoile` et la boutique de `wagram` sont identiques à l'octet.
+- **Allégé pour tenir** : ni tablette de vitrine, ni plateau servi sur le comptoir, ni gobelets ; le dessus des lettres n'est pas dessiné.
+- **Défauts** : « COMMANDEZ ICI » coupé par le montant de la porte, vu de face ; porte un peu plus bleue dans la photo de loin.
+- **`t1270` rouge sur la PR 560, deux causes** : (1) l'essai lisait l'image `facade` entière, alors que la v20 en ôte les rangées 1280 à 1568, que personne ne lit ; rangs remis (`otees`), les 10 276 triangles de mur communs lisent le même point qu'en v19. L'essai et l'empreinte suivent, aucun seuil ne bouge. (2) Un vrai défaut du paquet, caché derrière : 11 triangles du relief (socle, piles, panneaux) avaient pris la teinte de la HD et ne s'accordaient plus à leur copie dans `etoile`. Clé `garde` : ils gardent leurs teintes ; écart nul sur 1 415 triangles communs. `clair` et `garde` entrent dans la marque des photos : sans cela, les changer ne refaisait rien.
+- **Fusion avec Burger Kinq (T1392)** : `disposer_large` lit aussi les réglages `salle` de la chaîne (`plafond`, `motif`, `cotes`). Rebâtis après la fusion, `metier-mcdonard`, `metier-kinq`, le lieu `georgev` et le paquet de `macadamsg` sont identiques à l'octet. Aucune façade large n'existe encore pour Kinq : ce cas n'a pas été vu.
+- **B1789** : la vue lointaine de `georgev` dans `elysees` n'est pas recoupée (l'outil le propose ; hors de la tâche).
+- **Sauté à la demande du propriétaire** : la mini-mesure du temps d'image n'a pas été faite ici ; les essais de poids de `t758`, verts avant cette demande, n'ont pas été relancés, même après le changement du paquet. La fluidité n'est donc pas vérifiée ; GitHub passe tous les essais sur la PR.
+- **Pas vérifié** : iPhone, temps d'image, `disposer_large` à 15,4 m en photo.
+
 ## B1820 : page PSEUDO, défauts de la relecture (1er janv. 2027)
 
 Les cinq constats ont été retrouvés dans le code avant correction (1 par lecture : réécrire `textContent` remplace le texte sélectionné ; non vu sur WebKit).
