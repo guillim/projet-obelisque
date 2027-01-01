@@ -177,8 +177,9 @@ export const BOITES: readonly Boite[] = boites;
 export interface Depart { x: number; y: number; yaw: number }
 const NORD = 1.5707963267948966;
 export const DEPARTS: Record<Camp, readonly Depart[]> = {
-  attaque: [-5, -3, -1, 1, 3, 5].map(x => ({ x, y: -48, yaw: NORD })),
-  defense: [71, 73.2].flatMap(y => [6, 8, 10].map(x => ({ x, y, yaw: -NORD }))),
+  // T1435 : face à l'ouverture de la grille (|x| < 3), jamais le nez contre le mur
+  attaque: [-49, -51].flatMap(y => [-1.8, 0, 1.8].map(x => ({ x, y, yaw: NORD }))),
+  defense: [71, 73.2].flatMap(y => [6, 8, 10].map(x => ({ x, y, yaw: 0 }))),
 };
 export const SITES: Record<NomSite, Rect> = { A: r(10, 19, 20, 30), B: r(-27, 52, -17, 61) };
 /** Où la charge se pose si l'on ne choisit pas (bots) : pieds à z = 0. */

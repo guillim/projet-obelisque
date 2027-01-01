@@ -1,7 +1,7 @@
 // T1431 : la carte de l'Assaut des Invalides : coque étanche, départs, délais, vues longues.
 import { describe, expect, it } from 'vitest';
 import { BOITES, COULOIR_TIREUR, DEPARTS, EMPRISE, SITES, zoneDe } from '../../shared/assaut/carte';
-import { HAUT_DEBOUT, SOUS_YEUX, chevauche, creerMonde, mondeAssaut, visible } from '../../shared/assaut/collision';
+import { HAUT_DEBOUT, SOUS_YEUX, chevauche, creerMonde, mondeAssaut, visible, rayon } from '../../shared/assaut/collision';
 import { creerChemin, navigation } from '../../shared/assaut/chemins';
 import type { Boite, Camp, NomSite, Vec3 } from '../../shared/assaut/types';
 
@@ -59,6 +59,8 @@ describe('carte de l\'Assaut', () => {
     for (const camp of ['attaque', 'defense'] as Camp[]) {
       expect(DEPARTS[camp].length).toBeGreaterThanOrEqual(5);
       for (const d of DEPARTS[camp]) expect(chevauche(m, d.x, d.y, 0, HAUT_DEBOUT)).toBe(false);
+      // T1435 : la vue porte à 8 m au moins devant chaque départ
+      for (const d of DEPARTS[camp]) expect(rayon(m, { x: d.x, y: d.y, z: YEUX }, { x: Math.cos(d.yaw), y: Math.sin(d.yaw), z: 0 }, 8), `${camp} ${d.x} ${d.y}`).toBe(-1);
     }
     for (const s of ['A', 'B'] as NomSite[]) expect(zoneDe((SITES[s].x0 + SITES[s].x1) / 2, (SITES[s].y0 + SITES[s].y1) / 2)).toBe(`SITE ${s}`);
   });
