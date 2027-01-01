@@ -47,7 +47,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1254 | Butte : la neige et les skis cachés | review | builder-visual | Skis derrière la gare, fondu 3 s, jour gris, piste, filets, passants écartés, été rendu tel quel. Aucun programme de plus ; au pire 30 appels, 56 521 triangles sur 60 000. Piste fermée à pied. Interface T1252, T1253 : `docs/domaines/jeu/neige-butte.md`. Reste : i/s et iPhone non mesurés. |
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Avec la neige : 5 corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), i/s, tenue avec le paquet de personnes, iPhone. |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
-| T1383, T1388, T1389 | Arc : sculptures, départ sous une arche, bout des Champs | review | | PR 554 |
+| T1430 | Arc : mémoire du dessin, essai instable | review | | essai navigateur non fait |
 
 ## Rues en cours
 

@@ -13314,3 +13314,9 @@ Demande du propriétaire : la documentation seule. Aucun code, essai, texte du j
 - `docs/domaines/jeu/histoire/interface.md` : ce que prouvent les cinq essais de `b1820.test.mjs`, et ce qu'ils ne couvrent pas.
 - `PLAN.md` : T1410, T1420 et B1820 archivées (PR 553, 555, 556).
 - Contrôles : `node test/docs.mjs`, `node test/garde-base.mjs`. Non lancés : `npm run types` et vitest (rien de compilé ni d'essayé n'a changé), tout essai qui ouvre un navigateur, `multi`, iPhone. Les neuf sabotages de B1820 et les quatorze de T1420 sont cités, pas refaits.
+
+## T1430 : rien de créé par image sur l'Arc (1er janv. 2027)
+
+- L'essai « rien de créé par image » d'`arc-dessin` échouait par moments : `chute.ts` créait une fermeture par personne et par image, que V8 n'élimine qu'une fois le code chaud. Seuil inchangé (0,5), mesuré vers 0,41 seul.
+- `arc-pierre.ts` : plus de fermeture ni d'itérateur, recherche élaguée par `surfaceMax` (`shared/arc.ts`). Dessin identique bit à bit sur 743 296 comparaisons ; pas au changement de prise, p99 de 1,65 à 2,7 ms avant, 0,64 ms après (Node).
+- Non vérifié : navigateur, iPhone.
