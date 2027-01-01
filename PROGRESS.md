@@ -13360,3 +13360,13 @@ Expérience demandée par le propriétaire, derrière `?pellicule`, éteinte par
 - **Non vérifié** : iPhone, Noël, neige, mode photo, autres lieux, `regression`, vitest entier (GitHub). Non adapté : le seuil lavé (`gardienne-sol.ts`).
 - Outils : deux pages `#test`, hasard fixé, horloge pas à pas ; la rue Royale demande `#boucle` pour ouvrir sa zone.
 - **Suites proposées** (hors de `PLAN.md`, à son plafond de taille) : B1822, mesurer `?pellicule` sur l'iPhone du propriétaire, éteint puis allumé, avant toute décision sur la règle ; B1823, si l'image plaît, alléger (cible R11G11B10F, moitié de la mémoire de couleur, 2 échantillons) et revenir sous le plafond de programmes.
+
+## T1442 : la rue Royale tracée hors ligne, pour savoir ce que vaudrait un éclairage global précalculé (1er janv. 2027)
+
+Essai demandé par le propriétaire, sans code dans le dépôt : la géométrie du jeu (135 813 triangles, 59 objets) exportée et rendue par un traceur de chemins libre, même caméra, même soleil, même courbe de tons recopiée. Outils et images restés hors du dépôt.
+
+- **Constat inattendu** : avec le soleil du jeu (ouest-sud-ouest, 30° de haut) et nos propres immeubles, la chaussée et le trottoir de la rue Royale sont presque entièrement dans l'ombre du côté gauche ; le jeu les montre en plein soleil. Seule la façade de droite est éclairée en direct.
+- **Éclairage global contre direct seul** (luminance linéaire par zone) : façade à l'ombre × 5,9, du bleu au chaud (R/B de 0,61 à 2,23) ; trottoir × 3,6 ; chaussée × 3,0 ; façade au soleil × 1,08 et vitrines × 1,09, donc rien de visible. Soleil tourné dans l'axe de la rue : sol × 1,10 à 1,12, façades à l'ombre × 2,3 à 5.
+- **À retenir** : le rebond ne paie que sur les surfaces à l'ombre. Même avec lui, l'image reste loin de la référence AAA monde ouvert : l'écart restant tient au contenu (façades plates à fenêtres peintes, sol sans matière, aucun reflet). Une seule flaque réfléchissante attire plus l'œil que tout le rebond.
+- **Limites** : sol gris uni (le pavage vit dans le nuanceur du jeu), gains de fausse lumière des façades remis à 1, ciel constant et faible (ombres plus denses qu'avec un vrai ciel), normales par face, courbe de tons non vérifiée au pixel, vitrines sans vrai verre. Temps : 38 s en direct, 278 s en global à 384 échantillons, sur 4 cœurs.
+- **Suites proposées** (hors de `PLAN.md`, à son plafond de taille) : B1824, décider du soleil de la rue Royale (assumer l'ombre vraie des immeubles sur le sol, avec un ciel plus fort, ou tourner le soleil pour ce lieu) ; B1825, cuire le rebond par sommet sur les seules surfaces à l'ombre, à la place des gains fixes, après un nouvel essai avec un ciel réaliste et la vraie teinte du sol.
