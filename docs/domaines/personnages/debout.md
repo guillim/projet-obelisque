@@ -23,6 +23,7 @@ How a full body stands still: player, relayed players, detailed pedestrians. The
   - Off on a blocker (fall, hold, balloon, sliding, climbing, standing on a car, concert loop, feet off the ground), above a movement share of 0.6, and for `Pose.loin`.
 - **A gesture that cuts in** (T241): the glance ahead of the phone is limited to 4 per second (`VIF`, `telephone.ts`); the selfie arm comes down in 0.25 s for a hug or a received gesture, 0.17 s for a strike given (`selfie.ts`); detail in `gestes.md`.
 - Members of a walking group that stopped to chat talk with their hands (`Pose.parle`, set in `jeu/rendu.ts`).
+- **No closure and no `for…of` in a layer step** (T1431): each creates an object per image until V8 has optimised the code, and a warm allocation test does not see it; loop by index, and measure with the optimiser off (`maintiens-alloc.test.ts`).
 
 ## Limits
 
@@ -41,6 +42,7 @@ How a full body stands still: player, relayed players, detailed pedestrians. The
 
 One line per test; what each proves in full: `histoire/debout.md`, "Checks".
 
+- `npx vitest run test/maintiens-alloc.test.ts` (T1431): letting a stance go at the first step creates no iterator (optimiser off).
 - `node test/postures.mjs` (T73; `--vues` writes `qa/postures/`; a page given as argument is measured instead: the pre-T73 page fails 6 checks, the first T73 commit e722919 fails 4): 36 standing people at five instants (share of neighbours in the same stance, number of distinct stances), wrist under the shoulder on the 10 profiles; 12 people through standing 20 s, start, stop, interrupted start, punch, cut punch …
 - `npx vitest run test/corps.test.ts` (T124, no browser, about 1 s; `T124_MESURE=1` prints every figure; same bench as `arrets`): B310, 60 people stopped at drawn places and headings, standing from the start or after 3 s of walking: the stride phase reads one value, 0.25 or 0.75, from 10 to 14 s (39 of 60 still turned before). B263, at 120 and 60 Hz …
 - `npx vitest run test/t241` (T241, no browser, a few seconds). `t241-pied`: every strike, hit and takedown standing equals the witness `temoin-gestes.ts` to the bit, and the kick after a half-turn; `t241-batte`: left hand and contact time; `t241-calin` (`peau-calin.ts`): depth of the forearm's skin in the clothes on the 25 pack pairs, closeness of the embrace, and the arm and face checks of `etreinte.mjs` …

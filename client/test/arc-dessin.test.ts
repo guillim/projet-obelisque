@@ -136,9 +136,10 @@ describe('T1282 : sac, voile, prises', () => {
     expect(pire, `${(pire * 100).toFixed(1)} cm d’un coup`).toBeLessThan(0.05);
     vider();
   });
+  // T1431 : fenêtres de 1344 images et non 336, pour diluer les objets du profileur et du compilateur de V8 (le seuil ne change pas)
   it('rien de créé par image : pose, sac, voile et tas de toile', () => {
     const a = creerVueArc(), q = { x: 0, y: 0, h: 0, phase: 0, speed: 0, lift: H, arc: a } as Pose, gestes = [ARC_TIENT, ARC_MAIN, ARC_CHUTE, ARC_OUVRE, ARC_VOILE, ARC_POSE, ARC_BOULE, ARC_RANGE]; let n = 0; tenir(a); T += 5;
-    const o = reguliers(() => { n++; a.geste = gestes[(n >> 4) % gestes.length]; a.k = (n & 15) / 15; a.arrive = (n >> 7) % 3; a.t = n / 60; b.P.pose(0, q, T + n / 60); ob.equiper(0, 0, a, true, 0, n / 60); ob.maj(n / 60); ob.viser(n & 7, n / 60); }, 336, 1500);
+    const o = reguliers(() => { n++; a.geste = gestes[(n >> 4) % gestes.length]; a.k = (n & 15) / 15; a.arrive = (n >> 7) % 3; a.t = n / 60; b.P.pose(0, q, T + n / 60); ob.equiper(0, 0, a, true, 0, n / 60); ob.maj(n / 60); ob.viser(n & 7, n / 60); }, 1344, 1500);
     vider(); expect(o.parAppel).toBeLessThan(0.5);
   });
 });
