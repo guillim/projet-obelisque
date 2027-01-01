@@ -3,7 +3,7 @@ from garnitures import SOL, file, rampes, salle
 
 COMMERCES = {'grill': 'grill', 'rotisserie': 'roti'}
 BOUTIQUES = {**dict.fromkeys(('am-vizir', 'am-brochecoin', 'p-grill', 'beykoz'), 'grec'),
-             **dict.fromkeys(('am-marquisam', 'marquis', 'marquisangle', 'marquisretour', 'cy-burger', 'cy-brioche', 'vif', 'cinqcomperes', 'crousti', 'paindodu', 'billot', 'bimbam'), 'burger')}
+             **dict.fromkeys(('am-marquisam', 'marquis', 'marquisangle', 'marquisretour', 'cy-brioche', 'cinqcomperes', 'crousti', 'paindodu', 'billot', 'bimbam'), 'burger')}
 SAUF = {'mt-nusa': 'cantine asiatique', 'cy-mangoustan': 'cantine asiatique', 'cy-delta': 'cantine asiatique', 'peio': 'charcuterie basque'}
 
 # sur le comptoir, du bout vers la porte (largeur prise) ; sur le plan de cuisine ; sièges, lampes, murs : une ligne par voisin

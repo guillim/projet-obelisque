@@ -13198,6 +13198,13 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Murs cédés et borne de hauteur** : la coupe du mur d'`etoile` derrière la boutique rangeait ses morceaux après `haut.fin` ; au-dessus de 42 m, `wagram` fermé, un mur de 16,8 m disparaissait (`t1283-sommet`, rouge). `ouvrir_maille` garde chaque morceau du côté de la borne dont il vient.
 - Ce que ce mur cède au voisin reste en fin d'indices, coupé à 5 m de côté au plus (`menues`) ; `etoile` v18 refaite : 2 007 616 octets (+20), 66 160 triangles (+4). Un maillage à part coûtait un appel (80 pour 79), ôter la borne 25 triangles de trop (85 025 pour 85 000). Essai dans `t1300-rue-entiere`.
 - **Pas vérifié** : iPhone, temps d'image.
+
+## T1391 : l'intérieur de la chaîne « Quik » (1er janv. 2027)
+
+- **Fait** : `metier_quik.py` sur `chaine_rapide.py` : carrelage blanc, rouge, anthracite, noyer ; cornet rayé peint, globes, coques, banquettes rouges. Cinq réglages facultatifs et le matériau `'mural'` ajoutés à la base ; paquet `mcdonard` identique à l'octet.
+- **Posé** : `cy-burger` (`clichy` v17), par l'outil automatique. L'outil ne voyait aucune façade de `clichy` : son tri « à chacune les siennes » (`royale`, `madeleine`) écartait tout commerce absent de la fiche, même ajouté par le constructeur du lieu. Il n'écarte plus que ceux qu'un autre lieu déclare. Aucun contrôle, borne ou budget changé.
+- **Refusés** : `vif` (`georgev`), 15,4 m pour 14 ; `ita27-rapide` (`capucines`), façade par numéro, aucune devanture simple au relevé.
+- **Pas vérifié** : iPhone, temps d'image, façade large en photo (banc photo cassé, B1780).
 ## T1385 : caméra du pavillon de l'escalier et du présentoir (1er janv. 2027)
 
 - **Cause** : l'élargissement de T1384 (`baisse`) n'était complet qu'à -0,1 rad ; au repos, le plan proche entrait dans le toit dessiné juste hors de l'emprise élargie, et le plancher sautait avec le tangage.
@@ -13225,3 +13232,29 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Dalles** (`decor/devant.ts`) : leur niveau est gardé jusqu'au bout du fondu quand il quitte la terrasse, la caméra encore au-dessus. En test : part tramée la plus forte 0,94 sans, 0 avec.
 - **Garde de hauteur de `surArc`** épinglée par un test à 0,15 et 0,05 m sous la terrasse.
 - **Non vérifié** : navigateur, iPhone, temps d'image. La caméra ordinaire sous la voûte n'a pas été vue à l'écran.
+
+## T1410 : la page PSEUDO à l'accueil (1er janv. 2027)
+
+- **Accueil** : sous JOUER et SE CONNECTER, un bouton PSEUDO discret avec le pseudo actuel ; caché là où aucun serveur n'est possible. Il ouvre l'étape `nom` (`jeu/page-pseudo.ts`) : changer de pseudo, code en grand, Copier, « J'ai un code ». Rien n'est fait au démarrage, aucune requête de plus.
+- **Un code par pseudo** (`jeu/envois.ts`) : `obelisque.code` devient `{n, code, tous}`, l'ancien format est relu. `sc: 1` (qui fait émettre un code neuf et annule l'ancien) ne part plus que si ce téléphone n'a aucun code pour ce pseudo.
+- **Coller un code** : `lireCode` ôte espaces et tirets et met en capitales ; champ porté de 12 à 60 caractères. Le mode d'emploi est dans la carte `demanderCode`, donc partout où l'on demande un code.
+- **Défaut trouvé au passage** : la police des champs de la carte était écrite en CSS invalide (`inherit` dans `font`), donc petite, ce qui fait zoomer iOS. Corrigé.
+- **Secret** : le rapport de bug et le comptage ne lisent pas le stockage local (relu, et test sur les sources) ; le code ne part que vers `/pseudo`.
+- **Essais** : `test/t1410.test.mjs`, 13 essais ; six sabotages (codes écrasés, ancien format ignoré, code collé coupé à 12, copie refusée annoncée réussie, bouton montré sans serveur, double envoi) le font chacun échouer.
+- **Poids** : page 5 493 655 → 5 510 231 octets (+16 576), compressée +4 726.
+- **Sonde** (Chromium, dix langues, 568 × 320, 667 × 375, 844 × 390 avec encoches, avec et sans code) : rien ne sort de l'écran, boutons et champs d'au moins 44 px, bas du champ du pseudo à 90 px au plus du haut. En portrait au doigt, l'écran « Tourne ton téléphone » couvre la page, comme le reste de l'accueil.
+- **Non vérifié** : iPhone (presse-papiers, clavier, appui long), traductions non relues par un natif, temps d'image, `accueil.mjs`.
+
+## T1420 : un pseudo réservé sur cinq téléphones (1er janv. 2027)
+
+Demande du propriétaire : deux téléphones avec le même code ; cinq, « 3 c'est trop peu ».
+
+- **Sans changement de structure** : `pseudos.empreinte` porte jusqu'à cinq SHA-256 séparés par une espace, du premier ajouté au dernier ; une valeur seule (pseudos d'avant) se lit telle quelle. `server/schema.ts` inchangé.
+- `POST /pseudo` avec le bon code ajoute (`Base.ajouterTelephone`, une seule instruction SQL) ; le sixième retire le plus anciennement ajouté ; un téléphone déjà reconnu n'écrit et ne compte rien. `changer` est remplacé par `changerCode` : un code neuf ne réécrit plus les empreintes.
+- `sc: 1` : code neuf seulement quand le pseudo n'a qu'un téléphone ; à plusieurs, il tuerait le code des autres. Prix : un téléphone qui a perdu son code sur un pseudo partagé n'en reçoit pas d'autre.
+- **Multijoueur**, vu avec deux connexions sur le serveur construit (port 4020, base en mémoire) : les deux téléphones entrent, tous deux nommés « Léo », numéros 1 et 2, le premier reste connecté ; un troisième sans clé reconnue est refusé (`non` `pseudo`). Rien de changé : deux joueurs de même nom sont deux joueurs.
+- Texte `ancienPerd` remplacé par `deuxGardent` (dix langues, toutes plus courtes que l'ancien ; non regardé à 568 × 320).
+- Page PSEUDO sans code (`sansCode`, `sansCodeAutre`) : elle promettait un code qui ne vient pas sur un pseudo partagé ; elle dit maintenant qu'il arrive au premier résultat classé d'un pseudo neuf, sinon qu'on le lit sur l'autre téléphone. La phrase sur le pseudo libre à taper ailleurs est retirée.
+- **Retour à l'ancien serveur** : un pseudo à deux téléphones ou plus n'en reconnaît aucun jusqu'à ce que l'un retape le code (les autres sortent alors).
+- Essais : `t1420.test.mjs` (6), l'ajout SQL dans `leaderboard.test.mjs` (la garde de la base n'y permet que là d'importer `pg`), `t1410`, `leaderboard`, `t727`, `jeux-classes-serveur`, `stats`, avec `LEADERBOARD_PG` ; 14 sabotages (mémoire, service, SQL, texte) font chacun échouer au moins un essai.
+- Non fait : aucun essai qui ouvre un navigateur, vitest entier, `multi`, base Neon, iPhone. Le serveur est à redéployer à la main ; une page d'avant dit encore que l'ancien téléphone perd le pseudo.
