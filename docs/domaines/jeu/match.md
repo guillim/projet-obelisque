@@ -89,6 +89,14 @@ Tout est synthétisé. La foule est un bruit filtré à trois voies dont le volu
 - **L'ombre s'écarte** de 0,6 m par mètre de hauteur, du côté opposé au soleil, et pâlit : l'écart vrai du soleil la sortirait de l'image sur une balle haute.
 - **La traînée** naît entre 15 et 23 m/s, 2,6 m au plus, jamais quand quelqu'un porte le ballon ; elle grandit en huit images et s'éteint vers sa queue et ses bords.
 
+## Les ombres des joueurs (T1403, `match/ombres.ts`)
+
+- **Ombre au soleil** : 13 fuseaux par corps, posés sur ses os, dans un seul maillage que seule la carte d'ombre de la ville dessine (`count` 0 dans l'image). `cadrer` recentre cette carte sur l'action, par texels entiers (`BOITE`) ; `retirerOmbres` la rend à Paris.
+- **Au sol** : une tache par semelle, effacée à 20 cm ; une sous un corps couché ; la silhouette de contact.ts hors de la boîte, ou pour tous si le garde-fou coupe la carte.
+- **Pelouse** (classe `Pelouse`) : seuls les triangles qu'une ombre peut toucher lisent la carte ; lue partout, elle coûtait 10 % d'image. Couper l'herbe plus fin coûte plus.
+- **Toit** : pour les corps, `ombrerCorps` remplace pendant le match la couche `OMBRE_U`/`OMBRE_K`.
+- **Brins** : éteints quand les pieds du joueur filmé sont sous le cadre : tous les plans d'aujourd'hui (B1810).
+
 ## Le contact (T1396, `match-regles.ts`, `football.ts`)
 
 Le ballon change de vitesse quand le corps dessiné le touche (à 2 pas près, au milieu des contacts mesurés).
@@ -124,4 +132,4 @@ Le ballon change de vitesse quand le corps dessiné le touche (à 2 pas près, a
 - `match-contact.test.ts` (banc `match-contact-banc.ts`) : à chaque geste de 3 matchs, écart en pas entre la règle et le geste dessiné, vide entre le membre et le ballon, saut par image. `SANS=1` retire le membre qui va au ballon : 8 essais sur 10 échouent.
 - `match-partie.test.ts` : un match entier joué par de vrais événements du doigt, la carte, le record, rejouer, deux doigts, doigt annulé, trace, portrait, but passé d'un toucher ; les visages (taille, distance, soleil, couloir libre, annonce, sans à-coup).
 - `match-camera.test.ts` : taille des joueurs, place de la tribune, ballon toujours dans l'image, aucun à-coup sur 2 min à 60 et 120 images par seconde.
-- `alloc-match.test.ts` (aucun objet par image), `match-sons.test.ts` (sons sur un faux contexte).
+- `alloc-match.test.ts` (aucun objet par image), `match-sons.test.ts` (sons sur un faux contexte), `match-ombres.test.ts`.

@@ -14,10 +14,9 @@ import { Fiches, Lot, boutABout, fiche, lotir, parClasse, type Plan } from './lo
 import { B } from './squelette';
 import { melange } from './motifs';
 import type { Proche } from './proches';
-import { WORLD } from '@shared/world';
 import { OMBRE_U } from '../decor/sol-texture';
-import { ombrePlateau, SH } from '../soleil';
-import { partSoleil } from './materiaux';
+import { ombrePlateau } from '../soleil';
+import { OMBRE_K, partSoleil } from './materiaux';
 import { feuSurCorps } from './feux';
 import { FESTIVAL } from './tenues';
 import { MAILLE_GLSL, MAILLE_NORMALE, coupeBonnet, formeBonnet, posesBonnet } from './bonnets';
@@ -246,7 +245,7 @@ const NOMS = ['sac', 'sacoche', 'chapeau', 'lunettes', 'bonnet', 'pompon', 'bonn
 export function accessoires(cap: number, scene: THREE.Scene): Accessoires {
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0, side: THREE.DoubleSide });
   mat.onBeforeCompile = sh => {
-    sh.uniforms.uOmbre = OMBRE_U; sh.uniforms.uOmbreK = { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) };
+    sh.uniforms.uOmbre = OMBRE_U; sh.uniforms.uOmbreK = OMBRE_K;
     // aAcc : teinte de la personne, puis 2 × sorte + présence (0 à 1) ; aPart : 2 × sorte + 1 si la couleur du sommet est fixe
     // (sorte 0 : dessiné pour toutes les instances) ; aCol : couleur du sommet, puis sa part de poli.
     // L'ombre cuite de la place est lue une fois par sommet, comme sur les personnes (materiaux.ts, ombreRecue).

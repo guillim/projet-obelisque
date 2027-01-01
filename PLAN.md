@@ -48,6 +48,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1396–T1403 | **Match PSG–Arsenal au Parc des Princes** | doing | orchestrator | Solo, sans bouton, traits à l'écran. Noms : `docs/personnes-autorisees.md`. B1796–B1811 |
 | T1450, T1451 | Match : 22 têtes ; têtes dans le jeu | doing | builder-visual | B1830–B1835 |
+| T1396–T1403 | **Match PSG–Arsenal au Parc des Princes** | doing | orchestrator | Solo, sans bouton, traits à l'écran, entrée par la carte. Noms : `docs/personnes-autorisees.md`. B1796–B1811 |
 
 ## Rues en cours
 
@@ -336,3 +337,5 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1764 | (T1395) Vie par fenêtre, 16 lieux restants (`decor/facades.md`) |
 | B1795 | (T1395) Angle d'immeuble moucheté, `notredame` |
 | B1796 | (T1396) Tête, prise surprises ; plongeon |
+| B1810 | (T1403) Plan montrant les pieds : brins |
+| B1811 | (T1403) Ballon sous le toit |

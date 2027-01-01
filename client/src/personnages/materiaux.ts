@@ -70,13 +70,15 @@ if (!SKIN_LIGHT.includes('directLight.color * vSoleil;') || !SKIN_LIGHT.includes
  *  OMBRE_BORD m en deçà du bord, comme les voitures (`ombreCuite`, cars.ts). Même texte pour les quatre corps : personne proche,
  *  corps de foule, silhouette lointaine, objet porté. */
 const OMBRE_BORD = 2;
+/** Échelle de cette lecture (x, y), puis glissement au sol par mètre de hauteur : la même pour tous les corps, car le match la change avec la couche (T1403, match/ombres.ts). */
+export const OMBRE_K = { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) };
 export const partSoleil = (gs: string) => `1.0 - texture2D( uOmbre, vec2( 0.5 + ${gs}.x * uOmbreK.x, 0.5 - ${gs}.y * uOmbreK.y ) ).r * clamp( ( 0.5 - abs( ${gs}.x * uOmbreK.x ) ) * ${(2 * WORLD.halfW / OMBRE_BORD).toFixed(2)}, 0.0, 1.0 ) * clamp( ( 0.5 - abs( ${gs}.y * uOmbreK.y ) ) * ${(2 * WORLD.halfH / OMBRE_BORD).toFixed(2)}, 0.0, 1.0 )`;
 /** Ombre cuite de la place reçue par une personne (T74) : par sommet, on lit la couche des ombres du sol au point que le même
  *  rayon de soleil atteint (le sommet est en coordonnées du monde après le squelette) ; vSoleil (0 à l'ombre, 1 au soleil) coupe la
  *  lumière directe dans le nuanceur de fragments, qui déclare `varying float vSoleil`. Une lecture de texture par sommet. */
 export function ombreRecue(sh: { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }): void {
   feuSurCorps(sh, 'transformed', 'objectNormal');   // T224 : lumière d'une épave qui brûle à côté
-  sh.uniforms.uOmbre = OMBRE_U; sh.uniforms.uOmbreK = { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) };
+  sh.uniforms.uOmbre = OMBRE_U; sh.uniforms.uOmbreK = OMBRE_K;
   sh.vertexShader = 'uniform sampler2D uOmbre; uniform vec4 uOmbreK; varying float vSoleil;\n' + sh.vertexShader.replace('#include <project_vertex>', `{ vec2 gs = vec2( transformed.x, -transformed.z ) + uOmbreK.zw * max( transformed.y, 0.0 );
 	vSoleil = ${partSoleil('gs')};${ombrePlateau('transformed', 'vSoleil')} }
 #include <project_vertex>`);
@@ -164,7 +166,7 @@ export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.S
   m.onBeforeCompile = sh => {
     suivreLumiere(scene);
     Object.assign(sh.uniforms, cartes, { uBones: { value: bones }, uVifs: { value: bones.userData.vifs ?? new THREE.Vector2(1e9, 0) }, uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U, ...NUAGE_U, ...FEUX, ...HIVER_U, ...uniformesYeux(rang), ...uniformesBonnet(rang), uCoupe: { value: bras }, uBarbe: { value: rang === BARBE_GRISE ? BARBE : SANS_BARBE },
-      uOmbreK: { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) },
+      uOmbreK: OMBRE_K,
       uTissu: { value: new THREE.Vector4(1 / Math.max(lum[0], 0.02), pli(lum[0]), 1 / Math.max(lum[1], 0.02), pli(lum[1])) }, uChev: { value: new THREE.Vector2(1 / Math.max(lum[2], 0.01), pli(lum[2])) }, uCorps: { value: corps }, uMoy: { value: moy } });
     // Les personnages complets reçoivent aussi le ciel de la scène (scene.environment : éclairage diffus et reflet), que ce matériau
     // n'échantillonne pas : une lumière d'ambiance et un reflet bleutés constants, ajustés à la main sur la même personne vue en
