@@ -2,7 +2,7 @@
   "//": "Rue de la Pépinière, rue de Rome (gare - boulevard Haussmann), bout nord de la rue de l'Arcade (T585, docs/details-pepiniere.md). Repère : y le long de la rue de la Pépinière vers la gare (cap 33,1°), x vers le sud-est ; les cotes de `style` y sont.",
   "rang": 27,
   "paquet": {
-    "version": 20,
+    "version": 21,
     "constructeur": "pepiniere",
     "releve": {
       "bbox": [
@@ -70,6 +70,8 @@
         624
       ],
       "clarte": 1.24,
+      "salete": true,
+      "pied_nu": true,
       "aire": [
         [
           -11.1,
@@ -1059,7 +1061,7 @@
     "annexes": [
       {
         "voisin": "havre",
-        "version": 9,
+        "version": 10,
         "coupe": {
           "long": 0,
           "depuis": 0
@@ -1361,7 +1363,7 @@
       },
       {
         "voisin": "augustin",
-        "version": 6,
+        "version": 7,
         "coupe": {
           "long": 0,
           "depuis": 0,
@@ -2037,7 +2039,19 @@
         "haut": 2.78
       }
     ],
-    "pres_coupe": {"entiers": ["pepiniere-boutiques-ombre", "pepiniere-boutiques-soleil", "pepiniere-boutiques-verre", "pepiniere-boutiques-relief"], "tailles": [], "fonds": ["pepiniere-sol"], "autos": true}
+    "pres_coupe": {
+      "entiers": [
+        "pepiniere-boutiques-ombre",
+        "pepiniere-boutiques-soleil",
+        "pepiniere-boutiques-verre",
+        "pepiniere-boutiques-relief"
+      ],
+      "tailles": [],
+      "fonds": [
+        "pepiniere-sol"
+      ],
+      "autos": true
+    }
   },
   "catalogue": {
     "octetsMax": 2097152,

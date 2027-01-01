@@ -14,7 +14,7 @@ import { courseGp, toursGp } from './courses';
 
 const vu = vi.hoisted(() => ({ notes: [] as { t: number; tr: string | null }[] }));
 vi.mock('../src/jeu/monde', () => ({ el: () => ({ textContent: '', replaceChildren() {}, append() {} }) }));
-vi.mock('../src/jeu/records', () => ({ noter: (_id: string, t: number, tr: string | null) => { vu.notes.push({ t, tr }); return false; }, envois: { relancer: () => {}, meilleurs: () => [] } }));
+vi.mock('../src/jeu/records', () => ({ noter: (_id: string, t: number, tr: string | null) => { vu.notes.push({ t, tr }); return 'inconnu'; }, avant: () => 'inconnu', bat: () => false, envois: { relancer: () => {}, meilleurs: () => [], connu: () => false } }));
 
 /** Un tour forgé à vitesse constante le long de `ec`. */
 function forge(v: number | ((s: number) => number), ec: (s: number) => number = () => 0): [number, string] {

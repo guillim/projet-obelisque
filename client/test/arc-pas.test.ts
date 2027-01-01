@@ -62,7 +62,8 @@ vi.mock('../src/jeu/arc-objets', () => ({ PLACES: 4, PRISE_MAIN: 0, PRISE_REBORD
 vi.mock('../src/audio-arc', () => new Proxy({}, { has: () => true, get: (_o, k) => (k === 'then' ? undefined : () => {}) }));
 vi.mock('../src/jeu/batte', () => ({ batteEnMain: () => false, lacheBatte() {} }));
 vi.mock('../src/jeu/police', () => ({ figePolice: () => false, policeTient: () => false, pasPoliceJeu() {} }));
-vi.mock('../src/jeu/langue', () => ({ t: (k: string) => k }));
+vi.mock('../src/jeu/carte-resultat', () => ({ montrerCarte: () => ({ maj() {}, fermer() {} }) }));
+vi.mock('../src/jeu/langue', () => ({ bloc: (x: string) => x, t: (k: string) => k }));
 vi.mock('../src/jeu/icones', () => ({ icone: () => '' }));
 const N = 36, TOUT = 42;
 const PRES = new Int16Array(24).fill(-1);

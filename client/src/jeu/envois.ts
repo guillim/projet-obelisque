@@ -1,7 +1,7 @@
 // Les temps qui partent au leaderboard (T706), sans DOM ni jeu : en attente sur le téléphone jusqu'à ce que le serveur les confirme (hors ligne,
 // serveur endormi), tableau reçu qui remplace celui du téléphone, pseudo réservé et son code. Le jeu n'attend jamais.
 import { cleanName } from '@shared/names';
-import { entrerait, IDS, lignes, RECENTES, rangerTout, tableau, type EpreuveRec, type Tableau } from '@shared/records';
+import { entrerait, EPREUVE_PIGEON, EPREUVE_SAUT, IDS, lignes, rang, RECENTES, rangerTout, tableau, type EpreuveRec, type Tableau } from '@shared/records';
 
 export interface Memoire { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
 export interface Monde {
@@ -36,7 +36,7 @@ export function creerEnvois(m: Monde) {
   };
   // T706, départ à zéro : les records gardés par la version d'avant ne sont ni montrés ni envoyés
   try { m.memoire.removeItem('obelisque.absolus'); } catch { /* ignoré */ }
-  let T: Tableau = tableau(), recu = false, enCours = false, encore = false, delai = RETOUR_MS, prevu = false, lu = false, cleGardee = '';
+  let T: Tableau = tableau(), recu = false, repondu = false, enCours = false, encore = false, delai = RETOUR_MS, prevu = false, lu = false, cleGardee = '';
   const garde = m.api ? lire(TABLEAU) : null;
   if (Array.isArray(garde)) { rangerTout(T, garde); recu = true; }
   const file: Partial<Record<EpreuveRec, Attente>> = (lire(FILE) as Partial<Record<EpreuveRec, Attente>> | null) ?? {};
@@ -60,10 +60,13 @@ export function creerEnvois(m: Monde) {
   /** Le tableau du serveur remplace celui du téléphone, sans mélange : un temps annulé disparaît. */
   function recevoir(l: unknown): void {
     if (!Array.isArray(l)) return;
-    T = tableau(); rangerTout(T, l); recu = true; ecrire(TABLEAU, JSON.stringify(lignes(T)));
+    T = tableau(); rangerTout(T, l); recu = repondu = true; ecrire(TABLEAU, JSON.stringify(lignes(T)));
   }
-  const entre = (id: EpreuveRec, s: number) => !recu || entrerait(T, id, pseudo() ?? 'zz', s);
+  // tableau pas encore reçu : un tableau vide juge au moins les bornes de l'épreuve (une manche à 0 point n'ouvre rien)
+  const VIDE_TOUT = tableau(), entre = (id: EpreuveRec, s: number) => entrerait(recu ? T : VIDE_TOUT, id, pseudo() ?? 'zz', s);
   const attend = () => IDS.some(id => file[id]);
+  // pas de carte du pseudo pour le pigeon ou l'Arc seuls tant que le serveur n'annonce pas leur tableau : leur carte n'en montre aucun
+  const sansNom = () => !pseudo() && IDS.some(id => file[id] && (connues.has(id) || (id !== EPREUVE_PIGEON && id !== EPREUVE_SAUT)));
   function revenir(): void {
     if (prevu || (!attend() && lu)) return;
     prevu = true; m.plusTard(() => { prevu = false; void (lu ? envoyer() : ouvrir()); }, delai);
@@ -89,7 +92,7 @@ export function creerEnvois(m: Monde) {
       annonce(d.ev); recevoir(d.l); lu = true; delai = RETOUR_MS;
     } catch { revenir(); return; }
     // un temps resté sans pseudo (« plus tard », page rechargée) : redemandé
-    if (attend() && !pseudo()) demander(null);
+    if (sansNom()) demander(null);
     await envoyer();
   }
   async function envoyer(): Promise<void> {
@@ -124,19 +127,24 @@ export function creerEnvois(m: Monde) {
     ouvrir, envoyer, recevoir, cle, pseudo,
     /** Les trois meilleurs du tableau (vide tant qu'on n'en sait rien) ; la même liste tant que le tableau n'est pas remplacé. */
     meilleurs(id: EpreuveRec): [string, number][] { return recu ? T[id] : VIDE; },
+    /** Le serveur a répondu pendant cette visite : un tableau vide veut alors dire « personne ». Celui gardé d'une autre visite peut être
+     *  dépassé : il montre un record, il ne prouve ni qu'il est battu, ni qu'il n'y en a pas. */
+    connu(): boolean { return repondu; },
     /** Des temps attendent sans pseudo (notés `muet`) : la carte le demande. */
-    relancer(): void { if (m.api && attend() && !pseudo()) demander(null); },
-    /** Le meilleur temps du tableau, et de qui ; null tant qu'on n'en sait rien. */
+    relancer(): void { if (m.api && sansNom()) demander(null); },
+    /** Le serveur de cette visite a annoncé ce tableau (épreuves récentes seulement). */
+    tient(id: EpreuveRec): boolean { return connues.has(id); },
+    /** Le meilleur du tableau (temps, points ou hauteur), et de qui ; null tant qu'on n'en sait rien. */
     absolu(id: EpreuveRec): { nom: string; t: number } | null { const q = recu ? T[id][0] : undefined; return q ? { nom: q[0], t: q[1] } : null; },
-    /** Je viens de finir, `trace` à l'appui (null : la course ne compte pas) : vrai si c'est mieux que le record absolu connu.
+    /** Je viens de finir (`t` : temps, points ou hauteur), `trace` à l'appui (null : cela ne compte pas) : vrai si c'est mieux que le record absolu connu.
      *  `muet` : pas de carte maintenant (on roule), `relancer` la demandera. */
     noter(id: EpreuveRec, t: number, trace: string | null, muet = false): boolean {
       if (!m.api || !trace) return false;
       const s = Math.round(t * 100) / 100, a = this.absolu(id), vieux = file[id];
-      if ((vieux && vieux.s <= s) || !entre(id, s)) return false;
+      if ((vieux && rang(id, vieux.s) <= rang(id, s)) || !entre(id, s)) return false;
       file[id] = { s, tr: trace, v: m.version }; garder();
       if (pseudo()) void envoyer(); else if (!muet) demander(null);
-      return !!a && s < a.t;
+      return !!a && rang(id, s) < rang(id, a.t);
     },
     /** Le pseudo choisi sur la carte : les temps en attente partent sous ce nom. */
     nommer(nom: string): void { posee = undefined; ecrire(PSEUDO, nom); void envoyer(); },

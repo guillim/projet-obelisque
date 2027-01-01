@@ -8,8 +8,9 @@ Ce fichier raconte le chantier T1230 à T1234 (fin décembre 2026, 1er janvier 2
 
 | Distance | Ce qu'on voit | Tâche (PR) |
 |---|---|---|
-| Joueur homme | tête sculptée, pores, paupières et regard réels, mèches, barbe, cinq expressions | T1230 (466) |
+| Joueur homme | tête sculptée, pores, paupières et regard réels, mèches, barbe | T1230 (466) |
 | Passants proches et joueuse | huit têtes de même topologie, cheveux et barbes refaits en mèches | T1231 (479), T1233 (493), T1234 (496) |
+| Toutes les têtes sculptées | six humeurs et un visage jamais immobile | T1357 |
 | Passants lointains | corps de foule, public et silhouettes reprennent cheveux, peau et couleurs de la tête proche | T1232 (506) |
 
 Le propriétaire a jugé le résultat à l'œil, sur images puis sur une copie jouable : « C'est parfait ». **Aucune fluidité n'a été mesurée sur un iPhone** : tous les coûts ci-dessous viennent d'un ordinateur.
@@ -38,6 +39,11 @@ Le propriétaire a jugé le résultat à l'œil, sur images puis sur une copie j
 | Niveau 1 des passants à 1 120 triangles | bouche cassée ; 2 067 gardés en T1231 |
 | 1 100 mèches, niveau 1 à 2 331 triangles, jusqu'à 6,4 m | +6,4 % sur `t83-marcheurs`, au-delà de la limite |
 | Devant des cheveux absent sur les silhouettes | gens chauves à 50-56 m |
+| Fermer la bouche de la colère en rapprochant les bords intérieurs des lèvres (T1357) | ces bords se recouvrent déjà au repos : la bouche s'ouvrait davantage. Serrer plus (`mouthPress`), retrousser moins le nez |
+| Immobiliser le visage près de toute la maille du crâne (T1357) | elle passe aussi derrière les paupières et les lèvres : clignement et sourire écrasés ; seule la couture du front compte |
+| Alléger les dents du maillage de base (T1357) | éclats gris anguleux dès que la bouche s'ouvre : les construire, en deux arcades |
+| Repeindre une paupière fermée trop brune (T1357) | c'était sa normale, tournée vers le sol : elle doit suivre le globe |
+| Un seul bruit pour faire vivre un visage (T1357) | il a des plats de plus de 2 s : il en faut deux, de rythmes sans rapport |
 | Flou de film, halo | passe plein écran, interdite |
 
 ## 4. Ce que ça coûte
@@ -53,7 +59,7 @@ Le propriétaire a jugé le résultat à l'œil, sur images puis sur une copie j
 
 Au palier 4, la perte se voit de près : mèches en segments droits, frange en marches, bord des cheveux net. **À la caméra de jeu, les quatre se ressemblent.**
 
-**Têtes livrées**, triangles par niveau : héros 5 177 / 2 703 / 759 ; passants 4 626 / 1 982 / 565, 900 mèches, éteintes vers 4,5 m.
+**Têtes livrées**, triangles par niveau : héros 5 170 / 2 703 / 759 ; passants 4 759 / 1 982 / 565, 900 mèches, éteintes vers 4,5 m.
 
 **Temps par image**, pour une limite de +5 % par vue :
 
@@ -62,10 +68,11 @@ Au palier 4, la perte se voit de près : mèches en segments droits, frange en m
 | Héros, T1230 | jeu sans cette tête | `visage` +4,0 % | `t1161-dos` +1,6, `t1161-six` +1,0 |
 | Passants proches, T1231 + T1233 | jeu d'avant T1231 | `t1161-pres` +1,6 % | `t83-marcheurs` +1,4, `t1231-six` +1,0 |
 | Lointain, T1232 | jeu sans T1232 | +3,1 % | vue d'hiver non mesurée |
+| Expressions et visage vivant, T1357 | jeu sans T1357 | `visage` +1,4 % (30 paires ; +3,5 sur 20) | `t83-marcheurs` +1,0 (+0,8), `d-dense` +0,1 (+3,6) |
 
 Les pourcentages de lignes différentes n'ont pas la même base : ne les additionne pas.
 
-**Poids** à la fin de T1233 : têtes 1 977 359 octets dans un paquet d'environ 12,8 Mo ; mémoire graphique des personnages environ 9,1 Mo. Programmes : 127 sur 127, **aucune marge**. Caractères après T1232 : 4 251 228 sur 4 300 000.
+**Poids** à la fin de T1233 : têtes 1 977 359 octets dans un paquet d'environ 12,8 Mo ; mémoire graphique des personnages environ 9,1 Mo. Programmes : 127 sur 127, **aucune marge**. Caractères après T1232 : 4 251 228 sur 4 300 000 ; T1357 : 4 256 277 (+1 546). T1357 ajoute 32 768 octets aux deux fichiers de têtes (base64) ; les cartes des huit visages, de même poids, sont renvoyées une fois.
 
 ## 5. La méthode qui a marché
 
@@ -92,8 +99,9 @@ Les pourcentages de lignes différentes n'ont pas la même base : ne les additio
 ## 7. Défauts connus qui restent
 
 - **De loin** : cheveux plats au-delà de 32 m, sans mèches ni reflet ; têtes un peu carrées vers 50 m ; visages de h3 et h4 abîmés au niveau 2 ; fente sombre dans le bonnet clair de h3 entre 34 et 46 m ; hauts sombres trop clairs à l'ombre (B744).
-- **De près** : pointes sur les côtés de h3 et f3 ; petites dents au bout du carré de f2 et liseré pâle à son cou ; h1 plus brun qu'à l'origine ; moins de relief que le héros ; arrière des têtes plus sombre en plein soleil ; bord brun dentelé des paupières pendant un clignement (B1715, rangée T1231).
-- **Héros** : teinte mauve sous la frange, ombre du nez trop droite, peur et colère timides, sourire raide.
+- **De près** : pointes sur les côtés de h3 et f3 ; petites dents au bout du carré de f2 et liseré pâle à son cou ; h1 plus brun qu'à l'origine ; moins de relief que le héros ; arrière des têtes plus sombre en plein soleil.
+- **Héros** : teinte mauve sous la frange, ombre du nez trop droite. Les rides ne se creusent pas avec les expressions : elles ne sont que de la forme.
+- **Expressions de très près** (moins de 0,5 m, T1357) : paupières serrées de la douleur un peu plus sombres que la peau sur f1, h2, h4 et h5 ; petite pointe au milieu du trait des cils, oeil fermé.
 - **Jamais vérifié** : câlin et coup de poing de très près, conducteur dans sa voiture, relais en mouvement image par image, coût en hiver, iPhone.
 
 ## 8. Pistes, et à quelle condition
@@ -107,7 +115,7 @@ Dans l'ordre conseillé. Les gains marqués « estimé » n'ont pas été mesur�
 | Lire la couleur du visage dans l'atlas du corps (B1716) | pour payer un ajout : environ 1,2 Mo de téléchargement et 0,85 Mo de mémoire en moins (estimé) |
 | **Vrais vêtements sur les passants**, plis et matière | le plus gros gain visuel restant. Le tissu du héros coûte +2,6 % en jeu, +5,1 % de près, environ +6 % à six joueurs : il faut une version plus légère, sans nouveau programme ou avec l'accord du propriétaire |
 | Cheveux qui bougent au vent et à la course (B1640, B1590) | si tout tient dans le calcul des sommets, aux niveaux proches seulement |
-| Expressions plus fortes, peur et colère surtout | quand une scène les montre de près. Coût en octets de fichier, pas en temps d'image (estimé) |
+| Rides qui se creusent avec l'expression (front, pattes d'oie) | écartées de T1357 par le propriétaire : du calcul par pixel, à mesurer d'abord |
 | Reflet ou mèches sur les cheveux lointains | si `f-t1232-foule` et une vue d'hiver restent sous +5 % : la dépense touche les pixels de toute la foule |
 | Silhouettes plus rondes | si le total de triangles le permet : chaque triangle est multiplié par la foule |
 | Nouveaux visages | environ 151 Ko à télécharger et 100 Ko de mémoire chacun ; marche à suivre dans `tete.md` |

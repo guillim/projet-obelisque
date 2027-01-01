@@ -2,7 +2,7 @@
 // les formes dans pigeon-modele.ts, les sons dans audio-pigeon.ts. Ici : l'écran (deux commandes, score, aide, carte), l'œil, et ce qu'on voit
 // bouger. Tout se construit à l'entrée, écran noir, et se défait à la sortie ; rien n'est alloué par image entre les deux.
 import * as THREE from 'three';
-import { A, ACCROUPI, ABRI, ARRET, appuyer, avancer, BRANCHE_Z, CLE_RECORD_PIGEON, COMBO_MAX, COUPS, COUPS_GARDES, DUREE, FACADE, flaner, lireRecordPigeon, nouvellePartie, noterRecord, PARAPLUIE, PASSANTS, REACTION, recommencer, SOL, SUR_TETE, SUR_TOILE, V, versRue, type Partie } from '@shared/pigeon';
+import { A, ACCROUPI, ABRI, ARRET, appuyer, avancer, BRANCHE_Z, CLE_RECORD_PIGEON, COMBO_MAX, COUPS, COUPS_GARDES, FACADE, flaner, lireRecordPigeon, nouvellePartie, noterRecord, PARAPLUIE, PASSANTS, REACTION, recommencer, restant, SOL, SUR_TETE, SUR_TOILE, V, versRue, type Partie } from '@shared/pigeon';
 import { REAC_PROTEGE, REAC_PROTESTE, REAC_SURSAUT } from '@shared/comportements/reaction-genres';
 import { groundSmooth } from '@shared/world';
 import { ecrase, fin as sonFin, lache, pousse, rale, roucoule } from '../audio-pigeon';
@@ -15,10 +15,14 @@ import { B } from '../personnages/squelette';
 import { HAUTS_REPLI } from '../personnages/tenues';
 import { brancheGeo, COU, CROUPION, dessus, feuillageGeo, goutteGeo, parapluieGeo, pigeonGeo, tacheGeo } from '../pigeon-modele';
 import { nowMs } from './etat';
+import { montrerCarte, type Carte } from './carte-resultat';
 import { icone } from './icones';
-import { t } from './langue';
+import { bloc, t } from './langue';
 import { camera, people, scene, SLOT_ME, SLOT_PED } from './monde';
-import { enPigeon, fixerPigeon } from './pigeon-etat';
+import { EPREUVE_PIGEON } from '@shared/records';
+import { filmPigeon, noterAppui, noterAttente, noterCote, preuvePigeon, reprendreFilmPigeon } from '@shared/trace/jeux';
+import { envois, noterJeu } from './records';
+import { enPigeon, fixerPigeon, PREMIERE } from './pigeon-etat';
 import { posee } from './poses';
 import { cacherPassants } from './vie-zones';
 
@@ -37,22 +41,22 @@ const STYLE = `body.pigeon #rotate{display:none!important}body.pigeon .pedal:not
 .pigeon-pts{position:absolute;left:0;top:0;opacity:0;font-size:25px;white-space:nowrap;will-change:transform}.pigeon-pts span{display:block;transform:translate(-50%,-50%)}
 .pigeon-pts.va{animation:pgPts 1.1s ease-out forwards}@keyframes pgPts{0%{opacity:0;margin-top:0}12%{opacity:1;margin-top:-16px}70%{opacity:1}100%{opacity:0;margin-top:-58px}}
 .pigeon-pts.or{color:#ffd34d;font-size:31px}.pigeon-pts.peu{font-size:17px;color:#dfe5ee}
-#pigeon-note{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;box-sizing:border-box;width:min(310px,82vw);max-height:calc(100% - 20px);overflow:auto;padding:16px 18px;border-radius:18px;background:rgba(14,20,32,.9);text-align:center;text-shadow:none;font-weight:600;font-size:15px;line-height:1.35;pointer-events:auto}
-#pigeon-note p{margin:8px 0;text-align:start}#pigeon-note p.r{display:flex;justify-content:space-between;margin:4px 0}#pigeon-note strong{display:block;font-size:46px;line-height:1.1}#pigeon-note small{display:block;opacity:.85}#pigeon-note .neuf{color:#ffd34d;opacity:1;font-weight:800}
-#pigeon-note button{margin:10px 4px 0;padding:13px 18px;border:0;border-radius:12px;font:800 14px inherit;font-family:inherit;color:#fff;background:#d7343c;touch-action:none}#pigeon-note button+button{background:#46536b}
+#pigeon-aide{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;box-sizing:border-box;width:min(310px,82vw);max-height:calc(100% - 20px);overflow:auto;padding:16px 18px;border-radius:18px;background:rgba(14,20,32,.9);text-align:center;text-shadow:none;font-weight:600;font-size:15px;line-height:1.35;pointer-events:auto}
+#pigeon-aide p{margin:8px 0;text-align:start}
+#pigeon-aide button{margin-top:10px;padding:13px 18px;border:0;border-radius:12px;font:800 14px inherit;font-family:inherit;color:#fff;background:#d7343c;touch-action:none}
 #pigeon-voile{position:absolute;inset:0;background:#10131a;opacity:0}#pigeon-voile.va{animation:pgVoile .45s}@keyframes pgVoile{0%{opacity:1}100%{opacity:0}}
-@media (max-height:430px){#pigeon-note{padding:10px 18px;font-size:13px}#pigeon-note p{margin:4px 0}#pigeon-note strong{font-size:34px}}`;
-const HTML = (): string => `<div id="pigeon-voile"></div>${'<div class="pigeon-pts"><span></span></div>'.repeat(5)}<div id="pigeon-haut"><b>0</b><span></span><em></em></div><button type="button" id="pigeon-quitter">${t('quitter')}</button><div id="pigeon-ventre">${'<i><s></s></i>'.repeat(COUPS)}</div><button type="button" id="pigeon-lacher" class="pedal" aria-label="${t('pigeonLacherAria')}">${icone('fiente')}<b>${t('pigeonLacher')}</b></button><div id="pigeon-note"></div>`;
-let ecran: HTMLElement | null = null, voile: HTMLElement, eScore: HTMLElement, eTemps: HTMLElement, eCombo: HTMLElement, bouton: HTMLElement, note: HTMLElement, eVentre: HTMLElement, pips: HTMLElement[], bulles: HTMLElement[];
+@media (max-height:430px){#pigeon-aide{padding:10px 18px;font-size:13px}#pigeon-aide p{margin:4px 0}}`;
+const HTML = (): string => `<div id="pigeon-voile"></div>${'<div class="pigeon-pts"><span></span></div>'.repeat(5)}<div id="pigeon-haut"><b>0</b><span></span><em></em></div><button type="button" id="pigeon-quitter">${t('quitter')}</button><div id="pigeon-ventre">${'<i><s></s></i>'.repeat(COUPS)}</div><button type="button" id="pigeon-lacher" class="pedal" aria-label="${t('pigeonLacherAria')}">${icone('fiente')}<b>${t('pigeonLacher')}</b></button><div id="pigeon-aide"></div>`;
+let ecran: HTMLElement | null = null, voile: HTMLElement, eScore: HTMLElement, eTemps: HTMLElement, eCombo: HTMLElement, bouton: HTMLElement, aide: HTMLElement, sortie: HTMLElement, eVentre: HTMLElement, pips: HTMLElement[], bulles: HTMLElement[];
 /** L'écran du jeu naît à la première entrée, pas avec la page. */
 function monter(): void {
   if (ecran) return;
   const style = document.createElement('style'); style.textContent = STYLE; document.head.append(style);
   const e = ecran = document.createElement('div'); e.id = 'pigeon-ecran'; e.innerHTML = HTML(); document.body.append(e);
   const un = (q: string): HTMLElement => e.querySelector<HTMLElement>(q)!, tous = (q: string): HTMLElement[] => Array.from(e.querySelectorAll<HTMLElement>(q));
-  voile = un('#pigeon-voile'); eScore = un('#pigeon-haut b'); eTemps = un('#pigeon-haut span'); eCombo = un('#pigeon-haut em'); bouton = un('#pigeon-lacher'); note = un('#pigeon-note'); eVentre = un('#pigeon-ventre');
+  voile = un('#pigeon-voile'); eScore = un('#pigeon-haut b'); eTemps = un('#pigeon-haut span'); eCombo = un('#pigeon-haut em'); bouton = un('#pigeon-lacher'); aide = un('#pigeon-aide'); sortie = un('#pigeon-quitter'); eVentre = un('#pigeon-ventre');
   pips = tous('#pigeon-ventre s'); bulles = tous('.pigeon-pts');
-  appui(bouton, lacher); appui(un('#pigeon-quitter'), () => partir());
+  appui(bouton, lacher); appui(sortie, () => partir());
 }
 /** Un appui : `pointerdown`, hors du registre des actions, que le verrou rend sourd. */
 const appui = (e: HTMLElement, fait: () => void): void => e.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); fait(); });
@@ -60,40 +64,48 @@ const relance = (e: HTMLElement, classe: string): void => { e.classList.remove(c
 
 type Etape = 'aide' | 'jeu' | 'fin';
 let etape: Etape = 'aide', p: Partie | null = null, graine = 1, lu = 0, repos = 0, tenu = true;
+/** La carte de fin, tant qu'elle est ouverte. */
+let carte: Carte | null = null;
+function fermerCarte(): void { carte?.fermer(); carte = null; }
 let partir: () => void = () => {};
+// T1370 : les gestes de la manche, la preuve du score envoyé au tableau de tous
+const film = filmPigeon();
 /** `quitter` : ce que fait QUITTER (jeu/passage.ts : l'écran s'éteint, on ressort de la cabine). */
 export function brancherPigeon(quitter: () => void): void { partir = quitter; }
 
 const garde = () => { let s: string | null = null; try { s = localStorage.getItem(CLE_RECORD_PIGEON); } catch { /* privé */ } return lireRecordPigeon(s); };
 const garder = (r: ReturnType<typeof garde>): void => { try { localStorage.setItem(CLE_RECORD_PIGEON, JSON.stringify(r)); } catch { /* privé */ } };
 function aller(e: Etape): void {
-  etape = e; note.style.display = e === 'jeu' ? 'none' : 'block'; bouton.classList.toggle('la', e === 'jeu'); eVentre.style.display = e === 'jeu' ? 'flex' : 'none';
+  etape = e; aide.style.display = e === 'aide' ? 'block' : 'none'; sortie.style.display = e === 'fin' ? 'none' : 'block'; bouton.classList.toggle('la', e === 'jeu'); eVentre.style.display = e === 'jeu' ? 'flex' : 'none';
   // le doigt qui martelait LÂCHER ne valide pas la carte qui vient de paraître
   repos = e === 'fin' ? 0.6 : 0; tenu = true;
 }
 function aider(): void {
-  note.innerHTML = [1, 2, 3].map(k => `<p>${t(`pigeonAide${k as 1 | 2 | 3}`)}</p>`).join('') + `<button type="button">${t('pigeonPartir')}</button>`;
-  appui(note.querySelector('button')!, commencer); aller('aide');
+  aide.innerHTML = [1, 2, 3].map(k => `<p>${t(`pigeonAide${k as 1 | 2 | 3}`)}</p>`).join('') + `<button type="button">${t('pigeonPartir')}</button>`;
+  appui(aide.querySelector('button')!, commencer); aller('aide');
 }
 function commencer(): void {
   if (!p || repos > 0) return;
   const r = garde(); if (!r.vu) garder({ ...r, vu: true });
-  if (etape === 'fin') { recommencer(p, ++graine); oublier(); relance(voile, 'va'); }
-  aller('jeu'); roucoule(0.8);
+  if (etape === 'fin') { recommencer(p, ++graine); reprendreFilmPigeon(film); oublier(); relance(voile, 'va'); }
+  fermerCarte(); aller('jeu'); roucoule(0.8);
 }
 function conclure(): void {
-  const { r, neuf } = noterRecord(garde(), p!); garder(r); sonFin();
-  const ligne = (nom: string, v: string | number) => `<p class="r"><span>${nom}</span><span>${v}</span></p>`;
-  note.innerHTML = `<strong>${p!.score}</strong><small${neuf ? ' class="neuf"' : ''}>${neuf ? t('pigeonRecordNeuf') : `${t('record')} : ${r.score}`}</small>${ligne(t('pigeonTetes'), p!.tetes)}${ligne(t('pigeonEpaules'), p!.epaules)}${ligne(t('pigeonSerie'), `×${Math.max(1, p!.meilleur)}`)}<button type="button">${t('rejouerSki')}</button><button type="button">${t('quitter')}</button>`;
-  const [encore, sortie] = Array.from(note.querySelectorAll('button')); appui(encore, commencer); appui(sortie, () => partir()); aller('fin');
+  const avant = garde(), fin = p!; garder(noterRecord(avant, fin).r); sonFin(); fermerCarte();
+  carte = montrerCarte({
+    jeu: t('cartePigeon'), lieu: 'Rue de Maubeuge', mesure: 'points', sens: 'haut', score: fin.score, legende: t('carteScore'),
+    absolu: noterJeu(EPREUVE_PIGEON, fin.score, preuvePigeon(film, fin)), perso: avant.joue ? avant.score : null,
+    details: [{ nom: t('pigeonTetes'), valeur: String(fin.tetes) }, { nom: t('pigeonEpaules'), valeur: String(fin.epaules) }, { nom: t('pigeonSerie'), valeur: bloc(`×${Math.max(1, fin.meilleur)}`) }],
+  }, { boutons: [{ texte: t('rejouerSki'), principal: true, fait: () => { repos = 0; commencer(); } }, { texte: t('quitter'), fait: () => partir() }] });
+  aller('fin');
 }
-function lacher(): void { if (etape === 'jeu' && p && appuyer(p)) { pousse(); relacher = false; } }
+function lacher(): void { if (etape === 'jeu' && p && appuyer(p)) { noterAppui(film); pousse(); relacher = false; } }
 
 // ------------------------------------------------------------------ objets
-interface Objets { groupe: THREE.Group; corps: THREE.InstancedMesh; tete: THREE.InstancedMesh; queue: THREE.InstancedMesh; pattes: THREE.InstancedMesh; feuilles: THREE.InstancedMesh; gouttes: THREE.InstancedMesh; taches: THREE.InstancedMesh; toiles: THREE.InstancedMesh; ombre: THREE.Mesh; ombreMat: THREE.MeshBasicMaterial }
+interface Objets { groupe: THREE.Group; corps: THREE.InstancedMesh; tete: THREE.InstancedMesh; queue: THREE.InstancedMesh; pattes: THREE.InstancedMesh; feuilles: THREE.InstancedMesh; gouttes: THREE.InstancedMesh; taches: THREE.InstancedMesh; toiles: THREE.InstancedMesh[]; ombre: THREE.Mesh; ombreMat: THREE.MeshBasicMaterial }
 let o: Objets | null = null;
 const TACHES_N = 14, TACHE_S = 14, TOILES = [0x8c2f2a, 0x24405f, 0x2f5d46, 0x2a2b31, 0xc08a2e];
-const M = new THREE.Matrix4(), N = new THREE.Matrix4(), C0 = new THREE.Matrix4(), R0 = new THREE.Vector3(), P0 = new THREE.Vector3(), P1 = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), S = new THREE.Vector3(), TEINTE = new THREE.Color(), xy = { x: 0, y: 0 };
+const M = new THREE.Matrix4(), N = new THREE.Matrix4(), C0 = new THREE.Matrix4(), R0 = new THREE.Vector3(), P0 = new THREE.Vector3(), P1 = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), S = new THREE.Vector3(), xy = { x: 0, y: 0 };
 const CAP_V = Math.atan2(V.y, V.x), CAP_A = Math.atan2(A.y, A.x);
 /** Hauteur du trottoir (m), lue une fois à l'entrée. */
 let sol = 0;
@@ -109,7 +121,8 @@ function construire(): Objets {
   disque.setAttribute('color', new THREE.BufferAttribute(col, 4));
   const ombreMat = matierePhares(); ombreMat.setValues({ blending: THREE.NormalBlending, opacity: 0.62, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const ombre = new THREE.Mesh(disque, ombreMat); ombre.name = 'pigeon-ombre'; ombre.frustumCulled = false; ombre.userData.devant = false; groupe.add(ombre);
-  const toiles = inst('parapluies', parapluieGeo(PARAPLUIE.r, 0.92), PASSANTS); toiles.setColorAt(0, TEINTE.set(0xffffff)); toiles.count = 0;
+  // un maillage par teinte, toujours visible même à zéro exemplaire (rien n'est alors tracé) : le premier parapluie ne fait rien naître en pleine partie
+  const toiles = TOILES.map((teinte, k) => { const m = inst('parapluies-' + k, parapluieGeo(PARAPLUIE.r, 0.92, teinte), PASSANTS); m.count = 0; return m; });
   return { groupe, corps: inst('corps', g.corps, 1), tete: inst('tete', g.tete, 1), queue: inst('queue', g.queue, 1), pattes: inst('pattes', g.patte, 2), feuilles: inst('feuilles', feuillageGeo(rng(1315)), 1), gouttes: inst('gouttes', goutteGeo(), 4), taches: inst('taches', tacheGeo(), TACHES_N + PASSANTS), toiles, ombre, ombreMat };
 }
 const autour = (x: number, y: number): boolean => { const dx = x - xyArbre.x, dy = y - xyArbre.y, s = dx * A.x + dy * A.y, d = dx * V.x + dy * V.y; return s > -2.5 && s < FACADE + 1 && d > -9 && d < 17; };
@@ -119,13 +132,16 @@ const xyArbre = versRue(0, 0, { x: 0, y: 0 });
 export function entrerPigeon(): void {
   if (enPigeon()) return;
   monter(); graine = (Date.now() ^ (Math.floor(performance.now()) << 8)) >>> 0; if (p) recommencer(p, graine); else p = nouvellePartie(graine);
+  reprendreFilmPigeon(film);
   o = construire(); scene.add(o.groupe); oublier(); fixerPigeon(true); cacherPassants(autour); document.body.classList.add('pigeon');
   camS = p.s; eTemps.textContent = ''; if (garde().vu) { aller('jeu'); } else aider();
 }
 export function sortirPigeon(): void {
   if (!enPigeon()) return;
-  fixerPigeon(false); cacherPassants(null); document.body.classList.remove('pigeon'); bouton.classList.remove('la'); note.style.display = 'none'; camera.up.set(0, 1, 0);
-  for (let i = 0; i < PASSANTS; i++) { const q = placeDe(i); people.look(SLOT_PED + i, (q * 7 + 3) % 10, HAUTS_REPLI[(q * 5) % HAUTS_REPLI.length]); }
+  fixerPigeon(false); cacherPassants(null); document.body.classList.remove('pigeon'); bouton.classList.remove('la'); fermerCarte(); aide.style.display = 'none'; camera.up.set(0, 1, 0);
+  // en quittant pour de bon, jamais sur REJOUER : la carte du pseudo ne couvre pas la carte de résultat
+  envois.relancer();
+  for (let i = 0; i < PASSANTS; i++) { const q = placeDe(PREMIERE + i); people.look(SLOT_PED + PREMIERE + i, (q * 7 + 3) % 10, HAUTS_REPLI[(q * 5) % HAUTS_REPLI.length]); }
   if (o) { o.groupe.removeFromParent(); for (const m of o.groupe.children) { (m as THREE.Mesh).geometry.dispose(); if (m instanceof THREE.InstancedMesh) m.dispose(); } o.ombreMat.dispose(); o = null; }
 }
 
@@ -152,19 +168,19 @@ function tacher(s: number, d: number, z: number, r: number, sur: number): void {
 function marquer(points: number, combo: number, s: number, d: number, z: number): void {
   lieu(s, d, z, P0).project(camera); if (P0.z > 1) return;
   const e = bulles[bulle++ % bulles.length]; e.style.left = `${((P0.x + 1) * 50).toFixed(2)}%`; e.style.top = `${((1 - P0.y) * 50).toFixed(2)}%`;
-  e.firstElementChild!.textContent = combo > 1 && points > 25 ? `+${points} ×${combo}` : `+${points}`; e.classList.toggle('or', points >= 200); e.classList.toggle('peu', points <= 25); relance(e, 'va');
+  e.firstElementChild!.textContent = bloc(combo > 1 && points > 25 ? `+${points} ×${combo}` : `+${points}`); e.classList.toggle('or', points >= 200); e.classList.toggle('peu', points <= 25); relance(e, 'va');
 }
 export function pasPigeon(dt: number): void {
   if (!p || !o) return;
-  temps += dt; repos = Math.max(0, repos - dt);
+  arrete = false; temps += dt; repos = Math.max(0, repos - dt);
   const k = touchesTenues(ESPACE); if (k && !tenu) { if (etape === 'jeu') lacher(); else commencer(); } tenu = k;
   if (etape === 'jeu') {
     // la droite de l'écran est le côté du tronc
-    avancer(p, dt, -readStick().x);
+    avancer(p, dt, noterCote(film, -readStick().x));
     if (p.lache && p.geste >= 0 && !relacher) { relacher = true; lache(); queueV += 9; corpsV -= 1.2; }
     if (p.fini) conclure();
     if ((roucoulera -= dt) < 0) { roucoulera = 7 + 8 * sort(); roucoule(0.45, 0.94 + 0.12 * sort()); regard.quand = 0; }
-  } else flaner(p, dt);
+  } else { if (etape === 'aide') noterAttente(film); flaner(p, dt); }
   for (; lu < p.nCoups; lu++) {
     const c = p.coups[lu % COUPS_GARDES];
     if (c.quoi === SOL) { tacher(c.s, c.d, 0.006, 0.13, -1); ecrase(0.45); }
@@ -180,7 +196,7 @@ export function pasPigeon(dt: number): void {
     // marche : vers où il va ; arrêté devant la façade il se tourne vers elle ; servi, il finit par faire face au pigeon
     let but = q.va > 0.3 && !neuf ? Math.atan2(A.y * vs + V.y * vd, A.x * vs + V.x * vd) : q.sens > 0 ? CAP_V : CAP_V + Math.PI;
     if (q.touche >= REACTION.cheveux * 0.6) but = CAP_V + Math.PI; else if (q.genre === ARRET && q.reste > 0.3 && q.ligne > 2.4) but = CAP_A;
-    if (neuf) { qui[i] = q.n; phase[i] = phase0[i] = (q.look % 97) / 97 * 6.28; cap[i] = cap0[i] = but; profil[i] = q.look % 10; people.look(SLOT_PED + i, profil[i], HAUTS_REPLI[(q.look >> 4) % HAUTS_REPLI.length]); }
+    if (neuf) { qui[i] = q.n; phase[i] = phase0[i] = (q.look % 97) / 97 * 6.28; cap[i] = cap0[i] = but; profil[i] = q.look % 10; people.look(SLOT_PED + PREMIERE + i, profil[i], HAUTS_REPLI[(q.look >> 4) % HAUTS_REPLI.length]); }
     else { let e = but - cap[i]; e = Math.atan2(Math.sin(e), Math.cos(e)); cap[i] += e * (1 - Math.exp(-dt * 6)); phase[i] += q.va * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (q.va - 2.2) / 3))); }
   }
   animer(dt); afficher();
@@ -209,8 +225,8 @@ function animer(dt: number): void {
 let tremble = 0, scoreVu = -1, tempsVu = -1, comboVu = -1; const ventreVu = new Int8Array(COUPS).fill(-1);
 function afficher(): void {
   const q = p!; if (q.score !== scoreVu) { scoreVu = q.score; eScore.textContent = String(q.score); }
-  const s = Math.ceil(DUREE - q.t - 1e-6); if (s !== tempsVu) { tempsVu = s; eTemps.textContent = `${s} s`; eTemps.classList.toggle('presse', s <= 10); }
-  if (q.combo !== comboVu) { eCombo.textContent = q.combo > 1 ? `×${q.combo}${q.combo === COMBO_MAX ? ' !' : ''}` : ''; if (q.combo > 1) relance(eCombo, 'bat'); comboVu = q.combo; }
+  const s = restant(q); if (s !== tempsVu) { tempsVu = s; eTemps.textContent = t('pigeonTemps', { s }); eTemps.classList.toggle('presse', s <= 10); }
+  if (q.combo !== comboVu) { eCombo.textContent = q.combo > 1 ? bloc(`×${q.combo}${q.combo === COMBO_MAX ? ' !' : ''}`) : ''; if (q.combo > 1) relance(eCombo, 'bat'); comboVu = q.combo; }
   for (let i = 0; i < COUPS; i++) { const k = Math.round(20 * Math.max(0, Math.min(1, q.ventre - i))); if (k !== ventreVu[i]) { ventreVu[i] = k; pips[i].style.transform = `scaleX(${k / 20})`; pips[i].style.opacity = k < 20 ? '.55' : '1'; } }
   bouton.classList.toggle('vide', q.ventre < 1);
 }
@@ -221,9 +237,9 @@ export const OEIL = { portrait: { recul: 0.78, haut: 1.02, plongee: 1.24, champ:
 let camS = 2;
 const entre = (a: number, b: number, k: number): number => a + (b - a) * k;
 function poserPassants(alpha: number): void {
-  let toiles = 0;
+  const toiles = o!.toiles; for (let k = 0; k < toiles.length; k++) toiles[k].count = 0;
   for (let i = 0; i < PASSANTS; i++) {
-    const q = p!.passants[i], slot = SLOT_PED + i, tete = TACHES_N + i;
+    const q = p!.passants[i], slot = SLOT_PED + PREMIERE + i, tete = TACHES_N + i;
     if (!q.la || qui[i] !== q.n) { people.hide(slot); o!.taches.setMatrixAt(tete, N.makeScale(0, 0, 0)); continue; }
     versRue(entre(q.s0, q.s, alpha), entre(q.d0, q.d, alpha), xy);
     const c = posee(slot), dc = Math.atan2(Math.sin(cap[i] - cap0[i]), Math.cos(cap[i] - cap0[i]));
@@ -239,7 +255,7 @@ function poserPassants(alpha: number): void {
     // parapluie : la pointe au-dessus de la tête, le manche dans la main ; servi sous sa toile il ne peut pas l'être
     if (q.genre === ABRI && people.os(slot, B.hand_r, M, R0)) {
       P0.copy(R0).applyMatrix4(M); P1.set(xy.x, sol + PARAPLUIE.z + 0.16, -xy.y); Y.subVectors(P1, P0).normalize(); X.set(Math.cos(c.h), 0, -Math.sin(c.h)); Z.crossVectors(X, Y).normalize(); X.crossVectors(Y, Z);
-      N.makeBasis(X, Y, Z).setPosition(P1); o!.toiles.setMatrixAt(toiles, N); o!.toiles.setColorAt(toiles++, TEINTE.setHex(TOILES[q.look % TOILES.length]));
+      N.makeBasis(X, Y, Z).setPosition(P1); const m = toiles[q.look % TOILES.length]; m.setMatrixAt(m.count++, N); m.instanceMatrix.needsUpdate = true;
     }
     // la tache suit le crâne ou l'épaule
     const a = salie[i];
@@ -249,7 +265,6 @@ function poserPassants(alpha: number): void {
       M.multiply(N).multiply(C0.makeScale(r, r * 1.1, r)); o!.taches.setMatrixAt(tete, M);
     } else o!.taches.setMatrixAt(tete, N.makeScale(0, 0, 0));
   }
-  o!.toiles.count = toiles; o!.toiles.visible = toiles > 0; if (toiles) { o!.toiles.instanceMatrix.needsUpdate = true; o!.toiles.instanceColor!.needsUpdate = true; }
 }
 function poserOiseau(alpha: number): void {
   const g = o!, s = entre(p!.s0, p!.s, alpha), vit = p!.vs, marche = Math.min(1, Math.abs(vit) / 1.2);
@@ -282,9 +297,14 @@ function poserFientes(alpha: number): void {
   }
   g.gouttes.instanceMatrix.needsUpdate = true; g.taches.instanceMatrix.needsUpdate = true;
 }
+/** Aucun pas de simulation ne vient plus : le passage de sortie est engagé. */
+let arrete = false;
+export function figerPigeon(): void { arrete = true; }
 /** À chaque image, après la caméra du jeu et avant le tracé des corps : la mienne, les passants, l'oiseau. */
 export function imagePigeon(alpha: number, dt: number): void {
   if (!p || !o) return;
+  // T1331 : plus de pas depuis QUITTER (jeu/passage.ts), alors l'image reste sur le dernier, jusqu'au noir
+  if (arrete) { alpha = 1; dt = 0; }
   people.hide(SLOT_ME); poserPassants(alpha); poserOiseau(alpha); poserFientes(alpha);
   // le vent : tout le feuillage du cadre, d'un bloc, à peine
   lieu(0, 0, BRANCHE_Z, P0); o.feuilles.setMatrixAt(0, M.compose(P0, Q.setFromEuler(E.set(0.006 * Math.sin(temps * 1.3), CAP_A + 0.004 * Math.sin(temps * 0.9), 0.005 * Math.sin(temps * 1.9))), S.set(1, 1, 1))); o.feuilles.instanceMatrix.needsUpdate = true;

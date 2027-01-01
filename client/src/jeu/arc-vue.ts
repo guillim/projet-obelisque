@@ -15,13 +15,19 @@ import { creerObjetsArc, PLACES, poussiereArc, PRISE_FRIABLE, PRISE_MAIN, PRISE_
 import { batteEnMain, lacheBatte } from './batte';
 import { enSaut, footYaw, nowMs, setAbri, setFootYaw, setVerrou } from './etat';
 import { icone } from './icones';
-import { t } from './langue';
+import { montrerCarte, type Carte, type Resultat } from './carte-resultat';
+import { bloc, t } from './langue';
 import { camera, DT, fade, fx, meBody, people, scene, SLOT_ME, walker, wPrev } from './monde';
 import { libre } from './neige-butte-vue';
+import { EPREUVE_SAUT } from '@shared/records';
+import { envois, liberer, noterJeu, occupeTant } from './records';
 import { figePolice, policeTient } from './police';
 import { mode, type UsageMonter } from './voiture';
+import { enPigeon } from './pigeon-etat';
 
 // ------------------------------------------------------------------ page
+/** Le sceau de la fiche, par médaille. */
+const TONS = ['bronze', 'argent', 'or', 'diamant'] as const;
 const ROUGE = '#ff3b30', TEINTES = ['#8b93a3', '#c9803f', '#c3ccd6', '#f3b81c', '#5fd8ff'];
 /** Place d'une hauteur sur l'altimètre (0 en bas, 1 en haut) : les 14 derniers mètres en prennent les deux tiers. */
 export const surEchelle = (h: number): number => (h <= 0 ? 0 : h < REGLES_SAUT.ralenti ? 0.66 * h / REGLES_SAUT.ralenti : Math.min(1, 0.66 + 0.34 * (h - REGLES_SAUT.ralenti) / (ARC.haut + 1 - REGLES_SAUT.ralenti)));
@@ -39,9 +45,6 @@ style.textContent = `body.arc .pedal:not(.arc),body.arc #emote,body.arc #coins,b
 #arc-alti em{position:absolute;left:0;width:22px;height:3px;margin-bottom:-1px}#arc-alti em.lim{left:-10px;width:32px;height:4px;background:${ROUGE}}#arc-alti em span{position:absolute;right:28px;top:-9px;font:800 15px/20px inherit;font-style:normal;color:#ff8d86;white-space:nowrap}
 #arc-alti p{position:absolute;left:-4px;top:0;margin:0;height:0;width:22px;border-top:4px solid #fff;will-change:transform}#arc-alti p b{position:absolute;left:30px;top:-25px;font-size:42px;line-height:46px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #arc-alti.rouge p{border-color:${ROUGE}}#arc-alti.rouge p b{color:#ff6a60}
-#arc-note{position:fixed;z-index:6;right:calc(10px + var(--sr));top:calc(8px + var(--st));display:none;box-sizing:border-box;width:min(250px,calc(100vw - 32px));padding:9px 14px;border-radius:16px;background:rgba(14,20,32,.88);color:#fff;text-align:center;font-weight:600;font-size:13px}
-#arc-note strong{display:block;font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums}#arc-note strong.non{font-size:26px;color:#ff6a60;margin-bottom:3px}#arc-note small{display:block;opacity:.85;font-size:12px;margin:2px 0}
-#arc-note em{display:inline-block;margin:3px 0 4px;padding:2px 12px;border-radius:12px;color:#14202c;font-style:normal;font-weight:800;letter-spacing:.08em}
 @media (orientation:landscape){#arc-alti{left:calc(196px + var(--sl));top:16%;height:62vh}}
 @media (orientation:portrait){#arc-aide{bottom:calc(250px + var(--sb));max-width:calc(100vw - 40px)}}`;
 document.head.append(style);
@@ -56,7 +59,7 @@ const bPrise = pedale('arc-prise', 'rgba(38,120,214,.96)', () => { appuiSaut = t
   bOuvrir = pedale('arc-ouvrir', 'rgba(222,48,38,.96)', () => { appuiOuvrir = true; });
 const habiller = (b: HTMLElement, ico: string, mot: string, aria: string): void => { b.innerHTML = `${icone(ico)}<b>${mot}</b>`; b.setAttribute('aria-label', aria); };
 habiller(bPrise, 'bond', t('arcSauter'), t('arcPrise')); habiller(bOuvrir, 'parachute', t('arcOuvrir'), t('arcOuvrirAria'));
-const hud = creer('div', 'arc-hud', `<b></b><i><s></s></i><small>${t('souffle')}</small>`), aide = creer('div', 'arc-aide'), note = creer('div', 'arc-note');
+const hud = creer('div', 'arc-hud', `<b></b><i><s></s></i><small>${t('souffle')}</small>`), aide = creer('div', 'arc-aide');
 const alti = creer('div', 'arc-alti', `<u style="height:${surEchelle(H_MIN) * 100}%"></u>${MEDAILLES.map((m, i) => `<em style="bottom:${surEchelle(m) * 100}%;background:${TEINTES[i + 1]}"></em>`).join('')}<em class="lim" style="bottom:${surEchelle(H_MIN) * 100}%"><span>${H_MIN} ${t('arcMetres')}</span></em><p><b></b></p>`);
 const haut = hud.querySelector('b')!, barre = hud.querySelector('i')!, souffle = hud.querySelector('s') as HTMLElement, curseur = alti.querySelector('p') as HTMLElement, chiffre = alti.querySelector('p b') as HTMLElement;
 /** Les hauteurs écrites d'avance : au dixième sous 14 m, au mètre au-dessus. */
@@ -278,21 +281,33 @@ const garde = () => { try { return lireRecordArc(localStorage.getItem(CLE_RECORD
 function garder(hauteur: number, montee: number): void {
   const r = garde(), n = mieuxArc(r, hauteur, montee); if (n !== r) try { localStorage.setItem(CLE_RECORD_ARC, JSON.stringify(n)); } catch { /* ignoré */ }
 }
+/** Ce que la fiche montrera, lu à l'atterrissage : le record est celui d'avant ce saut. */
+let fait: Resultat | null = null;
 function ecrireNote(n: NoteSaut): void {
-  const h = Math.round(n.hauteur * 10) / 10, m = t('arcMetres'), avant = garde().hauteur; if (n.valide) garder(n.hauteur, 0);
-  const r = garde(), neuf = n.valide && r.hauteur !== avant;
-  // sous la limite, l'arrondi ne doit pas afficher « 4,0 m : trop tard »
-  const lu = n.valide ? Math.max(H_MIN, h).toFixed(1) : (Math.floor(n.hauteur * 10) / 10).toFixed(1);
-  note.innerHTML = (n.valide ? `<small>${t('arcOuvert')}</small><strong>${lu} ${m}</strong>${n.medaille ? `<em style="background:${TEINTES[n.medaille]}">${t(`arcMedaille${n.medaille}` as 'arcMedaille1')}</em>` : ''}`
-    : `<strong class="non">${t('arcTropTard')}</strong><small>${n.raison === 'jamais' ? t('arcJamais') : `${t('arcOuvert')} ${lu} ${m}`}</small><small>${t('arcIlFallait', { m: H_MIN })}</small>`)
-    + (r.hauteur ? `<small>${t('record')} : ${r.hauteur.toFixed(1)} ${m}${neuf ? ' ★' : ''}</small>` : '') + `<small>${t('arcMontee')} : ${arc.montee.toFixed(1)} s · ${t('record')} ${r.montee.toFixed(1)} s</small>`;
+  const perso = garde().hauteur || null; if (n.valide) garder(n.hauteur, 0);
+  const rate = t('arcIlFallait', { m: H_MIN });
+  fait = {
+    jeu: 'Arc de Triomphe', mesure: 'hauteur', sens: 'bas', legende: t('arcOuvert'),
+    // sous la limite, l'arrondi ne doit pas afficher « 4,0 m : trop tard »
+    score: n.raison === 'jamais' ? null : n.valide ? Math.max(H_MIN, n.hauteur) : Math.floor(n.hauteur * 10) / 10,
+    // l'ouverture la plus basse gagne ; un saut manqué n'envoie rien
+    absolu: noterJeu(EPREUVE_SAUT, n.valide ? n.hauteur : null, arc.preuve), perso,
+    ...(n.valide ? {} : { echec: { titre: t('arcTropTard'), raison: n.raison === 'jamais' ? `${t('arcJamais')} ${rate}` : rate } }),
+    ...(n.medaille ? { sceau: { texte: t(`arcMedaille${n.medaille}` as 'arcMedaille1'), ton: TONS[n.medaille - 1] } } : {}),
+    details: [{ nom: t('arcMontee'), valeur: bloc(`${arc.montee.toFixed(1)} s`) }, { nom: t('record'), valeur: bloc(`${garde().montee.toFixed(1)} s`) }],
+  };
 }
 // ------------------------------------------------------------------ la fiche
 /** Temps qui reste à la fiche (s) ; 0 : cachée. Elle ne retient rien : un toucher la ferme, et elle s'en va seule. */
 let ficheReste = 0, ficheX = 0, ficheY = 0;
 const FICHE_S = 6;
-function cacherFiche(): void { ficheReste = 0; montrer(note, false); }
-appui(note, cacherFiche);
+let fiche: Carte | null = null;
+occupeTant(() => enPigeon() || arcTient() || ficheReste > 0);
+function cacherFiche(relance = true): void {
+  ficheReste = 0; if (!fiche) return; fiche.fermer(); fiche = null;
+  // la carte du pseudo attendait que celle-ci soit partie ; pas quand je repars escalader
+  if (relance) envois.relancer();
+}
 /** Chaque pas, une fois libre : partie après son temps, en voiture, carte ouverte, ou déplacé d'un coup (téléportation, manège). */
 function suivreFiche(): void {
   if (ficheReste <= 0) return;
@@ -315,7 +330,7 @@ let surPlace = false;
 brancherArc({
   haut(montee) { garder(0, montee); lue(3); touchArc(0.4); setFootYaw(C.h); },
   note: ecrireNote,
-  fiche() { ficheReste = FICHE_S; ficheX = walker.x; ficheY = walker.y; montrer(note, true, 'block'); },
+  fiche() { cacherFiche(); ficheReste = FICHE_S; ficheX = walker.x; ficheY = walker.y; if (fait) fiche = montrerCarte(fait, { compacte: true, toucher: () => cacherFiche() }); },
   sortie(tombe, auSol) {
     // une téléportation ou un policier gardent leur verrou
     setAbri(enSaut); setVerrou(enSaut || figePolice()); marquer(-1); objets.viser(-1, 0); objets.ranger(0); finSonArc(); cacherFiche(); appuiSaut = appuiOuvrir = appuiLacher = false;
@@ -350,7 +365,7 @@ function prendre(): boolean {
   // le bouton commun ne prend ni voiture ni engin tant que je tiens le mur
   if (arcTient()) return true;
   const v = voieOfferte(); if (v < 0 || !escaladerArc(v, walker.x, walker.y)) return false;
-  if (batteEnMain()) lacheBatte(); cacherFiche(); avisReste = 0; pose = false; horloge = 0; gesteA = ''; trouver('parachute'); setAbri(true); setVerrou(true); capVu = footYaw; marquer(v); ecran(); return true;
+  if (batteEnMain()) lacheBatte(); cacherFiche(false); avisReste = 0; pose = false; horloge = 0; gesteA = ''; trouver('parachute'); setAbri(true); setVerrou(true); capVu = footYaw; marquer(v); ecran(); return true;
 }
 /** Le bouton du contexte, au pied d'une face (actions/arc.ts). */
 export const usageEscalader: UsageMonter = { pret: () => offerte >= 0 && !arcTient(), prend: prendre, libelle: () => t('escalader'), aria: () => t('escaladerAria'), icone: 'grimpe' };
@@ -358,7 +373,7 @@ export const usageEscalader: UsageMonter = { pret: () => offerte >= 0 && !arcTie
 const entree: EntreeArc = { x: 0, y: 0, mx: 0, my: 0, saut: false, lacher: false, ouvrir: false }, TOUCHE = ['Space'];
 export function pasVueArc(): void {
   if (!arcTient()) {
-    suivreFiche(); suivreAvis(); offerte = voieOfferte(); if (offerte >= 0) marquer(offerte); else if (voieVue >= 0) marquer(-1);
+    liberer(); suivreFiche(); suivreAvis(); offerte = voieOfferte(); if (offerte >= 0) marquer(offerte); else if (voieVue >= 0) marquer(-1);
     return;
   }
   // déplacé par un autre (carte, serveur), ou plus à pied : tout s'arrête là où je suis

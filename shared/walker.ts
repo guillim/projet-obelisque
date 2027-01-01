@@ -3,7 +3,7 @@ import * as det from './maths';
 import { borner, dansAire } from './zones';
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, ecartV, enHauteur, HAUT_AUTO, rayonV, type CarState } from './car';
 import { BASSIN, fixesPres, GRID_M, mouillees, boxU, boxV, STATICS, staticGap, staticZ, turnX, turnY, type BoxShape, type SolidShape, type StaticShape } from './world';
-import { estPente, hauteurPente, volAuDessus } from './pentes';
+import { estMarchable, hauteurPente, volAuDessus } from './pentes';
 import { avancerGlisse, type Glisse } from './glisse';
 
 export interface WalkerConfig { speed: number; accel: number; glisse?: Glisse | null; freine?: number }   // glisse : patins ou skis aux pieds (glisse.ts) ; freine : force du freinage de ce pas (0 à 1)
@@ -136,7 +136,7 @@ export function ecartBassin(x: number, y: number): number {
   return e;
 }
 /** Un corps en (x, y) entre-t-il de plus de `tol` (m) dans l'objet fixe de rang `i` ? */
-const entame = (i: number, x: number, y: number, tol: number): boolean => WALKER_R - staticGap(STATICS[i], x, y) > tol && !estPente(STATICS[i].tag);
+const entame = (i: number, x: number, y: number, tol: number): boolean => WALKER_R - staticGap(STATICS[i], x, y) > tol && !estMarchable(STATICS[i].tag);
 let refus = 0;
 /** Un corps au sol à l'un des points (x, y à la suite) entre-t-il de plus de `tol` (m) dans un objet fixe ? Arrêté au premier, dont le rang est essayé
  *  d'abord la fois suivante : d'un point au voisin, c'est le plus souvent la même boîte de bassin qui refuse (B1111). */
@@ -185,7 +185,7 @@ function pushStatics(s: WalkerState, list: readonly number[] | null): void {
   const n = list ? list.length : STATICS.length;
   for (let k = 0; k < n; k++) {
     const sh = STATICS[list ? list[k] : k];
-    if (s.z !== undefined && (estPente(sh.tag) || s.vol === true && volAuDessus(s.z, (sh as Partial<SolidShape>).z ?? staticZ(sh)))) continue;
+    if (s.z !== undefined && (estMarchable(sh.tag) || s.vol === true && volAuDessus(s.z, (sh as Partial<SolidShape>).z ?? staticZ(sh)))) continue;
     // rejet rapide, sans effet sur le résultat : au-delà de cette marge, la poussée ci-dessous ne ferait rien
     if (sh.tag === BASSIN) bassin = true;
     if (sh.kind === 'circle') { const rr = sh.r + WALKER_R + 1e-6; if (Math.abs(s.x - sh.x) > rr || Math.abs(s.y - sh.y) > rr) continue; pushFromCircle(s, sh.x, sh.y, sh.r); }
@@ -231,6 +231,6 @@ export function crosses(sh: StaticShape, x0: number, y0: number, x1: number, y1:
 export function sightBlocked(x0: number, y0: number, x1: number, y1: number): boolean {
   // on se voit d'un point à l'autre d'une même pyramide : son solide n'est pas un mur pour qui est dessus (T594)
   const dessus = hauteurPente(x0, y0) > 0 || hauteurPente(x1, y1) > 0;
-  for (let i = 0; i < STATICS.length; i++) if (!(dessus && estPente(STATICS[i].tag)) && crosses(STATICS[i], x0, y0, x1, y1)) return true;
+  for (let i = 0; i < STATICS.length; i++) if (!(dessus && estMarchable(STATICS[i].tag)) && crosses(STATICS[i], x0, y0, x1, y1)) return true;
   return false;
 }

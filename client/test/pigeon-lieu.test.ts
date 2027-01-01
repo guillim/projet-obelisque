@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { A, ARBRE, FACADE, V, versRue } from '@shared/pigeon';
 import { ARRET, CABINE_R, CABINES, devantPorte, PIGEON, presPorte, TOUTES_CABINES } from '@shared/passage';
-import { inWorld, staticGap, STATICS } from '@shared/world';
+import { inWorld, offRoad, staticGap, STATICS, surfaceAt } from '@shared/world';
 import { nomPaquet, ZONES } from '@shared/zones';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
 import { porteDe } from '../src/jeu/carte-plan';
@@ -34,11 +34,18 @@ describe('la cabine du pigeon', () => {
     const bornes = rue.sim.solides.filter(s => s.tag === 'zone-borne' && Math.hypot(s.x - c.x, s.y - c.y) < 12); expect(bornes.length).toBeGreaterThan(2);
     for (const b of bornes) expect(versCaniveau(c.x, c.y, CABINE_R)).toBeLessThan(versCaniveau(b.x, b.y, 0));
   });
-  it('se prend depuis le trottoir : abord dégagé, sortie de secours aussi, aucune autre porte à portée', () => {
+  it('se prend depuis le trottoir : abord dégagé, aucune autre porte à portée', () => {
     const p = devantPorte(c, ARRET), autres = rue.sim.solides.filter(s => s.tag !== 'cabine');
-    for (const q of [p, devantPorte(c, 1.2), c.hote!.secours]) expect(Math.min(...autres.map(s => staticGap(s, q.x, q.y)))).toBeGreaterThan(0.3);
+    for (const q of [p, devantPorte(c, 1.2)]) expect(Math.min(...autres.map(s => staticGap(s, q.x, q.y)))).toBeGreaterThan(0.3);
     expect(presPorte(p.x, p.y, PIGEON)).toBe(true);
     for (let i = 0; i < CABINES.length; i++) expect(presPorte(p.x, p.y, i)).toBe(false);
+  });
+  it('la sortie de secours est sur la place, dégagée, dans aucun lieu : elle sert quand celui de la cabine manque (T1331)', () => {
+    const q = c.hote!.secours; expect(inWorld(q.x, q.y, 1)).toBe(true); expect(Math.min(...STATICS.map(s => staticGap(s, q.x, q.y)))).toBeGreaterThan(2);
+    // sur le trottoir, à un mètre de la chaussée au moins ; l'ancien point (-96 ; 14) était au milieu des voies (T1360)
+    expect([surfaceAt(q.x, q.y), offRoad(q.x, q.y, 1)]).toEqual(['walk', true]); expect(offRoad(-96, 14)).toBe(false);
+    for (const k of TOUTES_CABINES) if (k.hote) expect(k.hote.secours).toEqual(q);
+    expect(Math.hypot(q.x - c.x, q.y - c.y)).toBeGreaterThan(1000);
   });
   it('la carte mène devant sa porte, face à elle', () => {
     const p = porteDe('pigeon')!; expect(presPorte(p.x, p.y, PIGEON)).toBe(true);

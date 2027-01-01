@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { TETES_GENS, fichiersTetes } from '../src/personnages/paquet';
+import { TETES_GENS_FORME, fichiersTetes } from '../src/personnages/paquet';
 
 const RACINE = fileURLToPath(new URL('../..', import.meta.url)), PAQUET = 'client/src/personnages/paquet.ts';
 let t, code;
@@ -38,7 +38,7 @@ it('refuse une forme de nom qu’il ne connaît pas', () => {
   expect(r.dit).toContain('${TETES_GENS}-${m}-chapeau.txt');
 });
 it('refuse un code dont les têtes ont changé de version ou de nom', () => {
-  expect(publier(change(`TETES_GENS = '${TETES_GENS}'`, "TETES_GENS = 'v0'")).dit).toContain('v0-gens-tete.txt');
+  expect(publier(change(`TETES_GENS_FORME = '${TETES_GENS_FORME}'`, "TETES_GENS_FORME = 'v0'")).dit).toContain('v0-gens-tete.txt');
   const r = publier(change('TETES_GENS', 'TETES_AUTRES'));
   expect(r.code).toBe(1);
 });

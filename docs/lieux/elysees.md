@@ -2,6 +2,12 @@
 
 Détails et commerces : `docs/details-elysees.md`.
 
+## T1341 (1er janv.) : la saleté des façades laissée de côté, v20 intacte
+
+`elysees` garde ses façades propres. L'hôtel de la Païva (`tools/lieux/commun/hotel_paiva.py`) est peint dans l'image des murs de 27 à 35,5 m ; la saleté écrit sa bande de pied de mur de 27,1 à 28,4 m, donc sur le bas de sa porte et de ses fenêtres. Il faudrait déplacer ces pièces : du code à écrire, mis de côté par décision du propriétaire (« que les trucs simples »).
+- **Porte de `georgev`, sali** : luminance de la copie sur le vrai mur 0,976 → 0,979 côté `georgev`, 0,959 → 1,007 vu d'ici ; ni couture ni saut à l'image. Dans la vue de `georgev` portée par ce paquet, 18 % de 1 305 triangles communs de saillies gardent la teinte claire, jusqu'au prochain bâti.
+- **Prochain bâti** : un rebâti sans rien changer donne 1 656 532 octets et 52 995 triangles (1 661 584 et 53 078 en ligne).
+
 ## T613 (27 déc. 2026) : relevé et premier brouillon
 - Rang 21, `proto` 11, **`horsJeu`** : le parent `rondpoint` n'était pas poussé. Cadre x -1465 à -1000 ; porte (-1000, -3), normale (-1, 0) ; bout libre à -1465.
 - Repère [-1000, -3, 180] : y local vers l'Étoile, x vers le nord. Aire tenue à la main (crans aux édicules, six bouches de rues) ; `_barrer` pose les barrières.

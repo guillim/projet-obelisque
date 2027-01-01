@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 3,
+  "version": 4,
   "constructeur": "monceau",
   "releve": {
    "bbox": [
@@ -84,6 +84,8 @@
    "sans_mitoyens": true,
    "portee": 125.0,
    "clarte": 1.24,
+   "salete": true,
+   "pied_nu": true,
    "grain_route": [
     0.06,
     0.03
@@ -1577,7 +1579,7 @@
    "autos": true
   }
  },
- "sha256": "067596d840bd076931f048ec55dda45bffe415f7daac7b2358dbd9378be9fbf3",
+ "sha256": "bbfa0c63775fc8943f7646978195d30b63c14b71ff5ab1268737b3f4a5323d6d",
  "pres": {
   "monceau-pres-monicolao-v1.txt": "66ea040567852ceadf69cd4a66aad2987b59681d5be70c4f8907d6a077d99efc",
   "monceau-pres-moangel-v1.txt": "543c8a3686639148784c1486a3d0af34d8bbef8bc90d4f937b8a870749810136",
