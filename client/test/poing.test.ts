@@ -3,6 +3,7 @@
 // image, gestes coupés compris ; la ligne d'os du maillage dessiné est lue pour le fondu avant le changement de niveau. Les dix
 // profils de secours gardent leur main cuite (leurs doigts simplifiés se retournent : personnages.md).
 // `T313_MESURE=1` imprime les chiffres.
+import { sansNotes } from '../src/personnages/lots';
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { banc, marcheur, type Banc } from './banc-pose';
@@ -182,7 +183,7 @@ describe('coût : le nuanceur du niveau proche seulement, sans attribut ni textu
     const { matProche, cartesAttente } = await import('../src/personnages/proches');
     const os = new THREE.DataTexture(new Float32Array(4), 1, 1), texte = (pres: boolean, coupe = false) => { const sh = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; matProche(cartesAttente(), os, pres, coupe, b.S).onBeforeCompile(sh as never, null as never); return sh; };
     const pres = texte(true), loin = texte(false), attributs = (s: string) => (s.match(/attribute /g) ?? []).length;
-    expect(pres.vertexShader).toContain(POING_GLSL); expect(pres.vertexShader).toContain('transformed = pgP;'); expect(pres.vertexShader).toMatch(/poing\( pgP, objectNormal, pgF, aBi\.y, aBi\.z/);
+    expect(sansNotes(pres.vertexShader)).toContain(sansNotes(POING_GLSL).trim()); expect(pres.vertexShader).toContain('transformed = pgP;'); expect(pres.vertexShader).toMatch(/poing\( pgP, objectNormal, pgF, aBi\.y, aBi\.z/);
     expect(loin.vertexShader).not.toContain('uPoing'); expect(texte(true, true).vertexShader).not.toContain('uPoing'); expect(attributs(pres.vertexShader)).toBe(attributs(loin.vertexShader));
     expect((pres.uniforms.uPoing.value as Float32Array).length).toBe(2 * PAR_MAIN * 4);
   });

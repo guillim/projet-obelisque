@@ -148,7 +148,9 @@ const CARTE = `float roughnessFactor = roughness;
 		if ( mod( floor( vMotif.a * 512.0 + 0.5 ), 2.0 ) < 0.5 ) diffuseColor.rgb = mix( diffuseColor.rgb, lumI * vec3( 0.5, 0.25, 0.13 ), globe * ( 1.0 - smoothstep( 0.2, 0.32, lumI ) ) );
 		vec3 tf = teteFoot( vRepos, vMotif.a, pxM, crep ), poilC = max( vChev.rgb, 0.0 ); float q = mod( floor( vMotif.a * 128.0 + 0.01 ), 4.0 ), mat = crep * step( 0.5, q );
 		// cheveux ras ou crépus : une masse mate au grain fin, sans mèche ni reflet ; la ligne des cheveux est celle de l'atlas
-		tf.y = max( tf.y, mat * smoothstep( 0.2, 0.6, gChev ) * ( q == 1.0 ? 0.86 : 1.0 ) ); gChev *= 1.0 - mat;
+		// et elle s'éclaircit vers le front, les tempes et la nuque, où la peau paraît : d'un seul noir, elle se lisait comme un bonnet
+		float masse = mat * smoothstep( 0.2, 0.6, gChev ); diffuseColor.rgb = mix( diffuseColor.rgb, uPeau * 0.7, masse );
+		tf.y = mix( tf.y, mix( q == 1.0 ? 0.3 : q == 2.0 ? 0.45 : 0.7, q == 1.0 ? 0.88 : 0.97, chevelure( vRepos - vec3( 0.0, 0.03 + 0.012 * tf.z, 0.0 ), 0.032 ) ), masse ); gChev *= 1.0 - mat;
 		// la barbe de h3 est dans son atlas : rasée si le joueur n'en porte pas
 		if ( crep > 0.5 && tf.x == 0.0 ) diffuseColor.rgb = max( diffuseColor.rgb, uPeau * 0.8 * smoothstep( 0.02, 0.06, vRepos.x ) * ( 1.0 - smoothstep( 1.6, 1.64, vRepos.y ) ) * step( 0.02, abs( vRepos.y - 1.6165 ) + step( 0.03, abs( vRepos.z ) ) ) );
 		// tempes : les mèches claires de l'atlas grisonneraient sous une teinte sombre

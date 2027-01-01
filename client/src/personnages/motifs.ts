@@ -145,7 +145,7 @@ ${CHEVELURE}// Tête d'un joueur. Coupe : sur h1 et h5 elle grossit sous la chev
 vec3 coupeFoot( vec3 p, float code, vec3 c, float crep, inout vec3 nor ) {
 	float e = floor( code * 128.0 + 0.01 ), q = mod( e, 4.0 ), v = step( 0.49, fract( code * 128.0 ) ), az = abs( p.z );
 	if ( crep > 0.5 && q > 0.5 ) {
-		vec3 o = vec3( 0.022, 1.71, 0.0 ), R = vec3( 0.105, 0.103, 0.086 ) * ( q < 1.5 ? 1.0 : q < 2.5 ? 1.04 : 1.12 ), d = p - o; float l = length( d / R );
+		vec3 o = vec3( 0.022, 1.71, 0.0 ), R = vec3( 0.105, 0.103, 0.086 ) * ( q < 1.5 ? 0.97 : q < 2.5 ? 1.0 : 1.1 ), d = p - o; float l = length( d / R );
 		// le front et l'oreille tiennent dans l'ellipsoïde : seuls les cheveux en dépassent
 		float w = max( p.x > 0.03 ? smoothstep( 1.71, 1.72, p.y ) : p.x > -0.05 ? smoothstep( 1.7, 1.71, p.y ) : smoothstep( 1.58, 1.61, p.y ), max( step( 0.099, az ) * step( 1.685, p.y ), step( 0.09, az ) * step( 1.65, p.y ) * step( 0.025, p.x ) ) ) * step( 1.0, l );
 		nor = normalize( mix( nor, d / ( R * R ) * 0.1, w ) ); p = mix( p, o + d / max( l, 1.0 ), w );
@@ -187,6 +187,8 @@ vec4 tenueFoot( vec3 p, float code, vec3 H, vec3 S, vec2 corps, float bras, floa
 export const TETE_FOOT_GLSL = serre(`${CHEVELURE}vec3 teteFoot( vec3 p, float code, float px, float crep ) {
 	float e = floor( code * 128.0 + 0.01 ), q = mod( e, 4.0 ), b = mod( floor( e / 4.0 ), 4.0 ), az = abs( p.z );
 	vec3 g = sin( p * 420.0 ), g2 = sin( p.yzx * 1310.0 + g ); float grain = ( g.x * g.y * g.z * 0.6 + g2.x * g2.y ) * ( 1.0 - smoothstep( 0.0012, 0.004, px ) );
+	// cheveux crépus : un grain sans trame, le produit de sinus se lisait comme un tricot
+	if ( crep > 0.5 ) grain = ( fract( sin( dot( floor( p * 650.0 + g * 0.8 ), vec3( 12.99, 78.23, 37.72 ) ) ) * 43758.5 ) - 0.5 ) * ( 1.0 - smoothstep( 0.0015, 0.006, px ) );
 	// bords fondus et irréguliers : une barbe s'éclaircit vers la joue, le cou et l'oreille
 	float d = max( 0.02, px ), y = p.y + 0.006 * grain, haut = mix( 1.672, 1.612, smoothstep( 0.01, 0.07, p.x ) ), bas = mix( 1.6, 1.553, smoothstep( 0.0, 0.08, p.x ) );
 	float m = smoothstep( -d, d, haut - y ) * smoothstep( -d, d, y - bas ) * smoothstep( -0.005, 0.045, p.x ); d = max( 0.008, px );
