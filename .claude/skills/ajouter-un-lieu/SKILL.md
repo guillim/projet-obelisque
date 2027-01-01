@@ -7,7 +7,7 @@ description: Ajouter un lieu au jeu au-delà de la place (rue, quai, pont, jardi
 Les agents n'ont pas cette compétence : tout passe par le brief. `<nom>` : un mot en minuscules.
 
 ## Règles du lot
-- **Une PR par lieu, dès qu'il est prêt et raccordé** (propriétaire, 28 déc.), jamais une chaîne entière ; `origin/main` fusionné juste avant. Branche `lieu-<nom>`, un agent à la fois ; voisins en parallèle ; **un lieu dessiné n'attend jamais**.
+- **Une PR par lieu, dès que prêt et raccordé** ; `origin/main` fusionné juste avant. Branche `lieu-<nom>`, un agent à la fois ; voisins en parallèle.
 - **Tableau « Rues en cours » de `PLAN.md`** : avant tout, lire les lignes de toutes les branches (commande sur place), pousser la sienne, la tenir à chaque étape. Une porte inscrite ne bouge plus sans prévenir la voisine.
 - Une tâche et deux numéros B par étape.
 - Budgets donnés au départ : premier paquet à 75 % au plus des octets, triangles et textures (`lieu.mjs --neuf`). Du reste : 1/2 notables, 1/3 sol et façades, 1/6 arbres et vie ; 95 % au plus. Si une rue doit suivre, garder 4 000 triangles, 6 appels, 62 Ko.
@@ -23,7 +23,7 @@ Les agents n'ont pas cette compétence : tout passe par le brief. `<nom>` : un m
 6. **Style** : `--style rue|boulevard|jardin` (`fiche.md`). Rue en biais : `style.repere`. Un pont ou un quai n'en a pas : parapets et eau à la main. La place dessine déjà le lointain de ce côté : la zone le remplace (`remplace`) ; au sud, découper d'abord ce lointain (B716).
 7. Budget des **édifices notables** (`notables.md`) et des **vrais commerces** (`enseignes.md`) réservé d'abord.
 
-## b. Dossier complet, avant tout dessin (règle du 27 déc.)
+## b. Dossier complet, avant tout dessin
 Le relevé rend, **en une fois** : notables et œuvres (`notables.json`), chaque commerce réel avec son nom de jeu essayé aux sons (`commerces.md`), dimensions, teintes. L'orchestrateur pose alors **une seule question groupée** au propriétaire (œuvres protégées, noms douteux, limites) et avance sans attendre. Rien « plus tard ».
 
 ### Relevé et brouillon (`builder`, `model: sonnet` ; 35 appels, contexte 120 k)
@@ -36,14 +36,14 @@ Dans l'ordre : **1. volumes, lumière, sol ; 2. façades ; 2 bis. devantures : t
 
 Au brief, la leçon du sujet :
 - 1 : dimensions avant décor ; teinte des ombres, grain, usure avant les façades.
-- 2 : devantures ordinaires, **constructeur commun `boutiques.py`** (sinon l'aperçu refuse) ; de vrais renfoncements de 0,3 à 0,45 m, encadrements en relief ; deux voisines jamais pareilles.
+- 2 : devantures ordinaires, **constructeur commun `boutiques.py`** (sinon l'aperçu refuse) ; de vrais renfoncements de 0,3 à 0,45 m, encadrements en relief ; deux voisines jamais pareilles. **Façades communes : saleté et vie par fenêtre obligatoires avant d'ouvrir** (`decor/facades.md`).
 - 3 : la silhouette et les proportions d'abord, de près comme du fond.
 - 4 : les arbres se jugent d'en dessous ; bancs et chaises sont des sièges (devant libre) ; passants sur toute la profondeur ; laisser une sortie aux voitures garées.
 - 5 : `npm run raccord -- <parent> <enfant> --images` (depuis `client/` ; `controle.md`, « Raccord ») bâtit, juge, dit où corriger ; aucun script à soi. Il ne voit ni trou de ciel ni pan en l'air : regarder sa planche.
 
 ## d. Relecture unique, avant la fusion (`goldfish-reviewer` ; 30 appels, contexte 120 k) puis une correction (45 appels)
 Correction groupée ; le reste au backlog.
-> Relis `lieu-<nom>` (tâches <T…>, planche <chemin>). `zones.md` en entier, le reste par section. Liste fixe : 1) tout parcouru **en marchant** (flèches), jamais par `setWalker` : mur invisible, traversée, piège ; 2) retour vers la place du fond et du milieu : 150 appels au plus, même aspect porte fermée et ouverte ; 3) `--notables` relancé, chaque « fait » reconnu, un absent est bloquant ; 4) à 4 m et 8 m : ombres, grain, renfoncements, voisines ; 5) arbres d'en dessous, sièges, voitures garées prises ; 6) pans nus, vitrines vides ou répétées, caméra dos aux murs ; 7) aucun vrai nom, enseignes entières, crédits.
+> Relis `lieu-<nom>` (tâches <T…>, planche <chemin>). `zones.md` en entier, le reste par section. Liste fixe : 1) tout parcouru **en marchant** (flèches), jamais par `setWalker` : mur invisible, traversée, piège ; 2) retour vers la place du fond et du milieu : 150 appels au plus, même aspect porte fermée et ouverte ; 3) `--notables` relancé, chaque « fait » reconnu, un absent est bloquant ; 4) à 4 m et 8 m : ombres, grain, saleté, fenêtres, renfoncements, voisines ; 5) arbres d'en dessous, sièges, voitures garées prises ; 6) pans nus, vitrines vides ou répétées, caméra dos aux murs ; 7) aucun vrai nom, enseignes entières, crédits.
 
 ## Fin
 Fusionner la PR (accord du propriétaire, CI verte : elle seule lance vitest entier), publier. **En ligne, le lieu reste fermé tant que le serveur n'est pas redéployé à la main** (`livraison.md`) : seulement si le propriétaire le demande. Histoire dans `docs/lieux/<nom>.md`, règle nouvelle en une ligne dans `zones.md`. Licences, crédits : `CLAUDE.md` §3.
