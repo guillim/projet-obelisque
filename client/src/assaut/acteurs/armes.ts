@@ -22,7 +22,7 @@ export interface PlanArme {
 }
 
 export const ACIER: Fini = { rug: 0.34, metal: 0.95 }, BRONZE: Fini = { rug: 0.42, metal: 0.9 }, MAT: Fini = { rug: 0.55, metal: 0.8 }, POLY: Fini = { rug: 0.58, metal: 0 }, GOMME: Fini = { rug: 0.85, metal: 0 }, BOIS: Fini = { rug: 0.4, metal: 0, taches: 0.42 }, PEINT: Fini = { rug: 0.62, metal: 0.12, taches: 0.3 };
-const bleui = '#3b4048', noir = '#26282c', bois = '#a0592b', boisFonce = '#7a4222', sable = '#a58d67', ardoise = '#4d5862', olive = '#62694a', laiton = '#c9a24a';
+const bleui = '#3b4048', noir = '#26282c', bois = '#8a5230', boisFonce = '#6b3f26', sable = '#a58d67', ardoise = '#4d5862', olive = '#62694a', laiton = '#c9a24a';
 
 const coque = (m: Mailleur, pts: [number, number][], l: number, b = 0.003, coin = 0.006) => m.profil(pts, -l / 2, l / 2, b, coin);
 /** Détente et pontet. */
@@ -70,9 +70,9 @@ function assaut(m: Mailleur): void {
   m.pave(0, 0.062, -0.452, 0.019, 0.042, 0.028).pave(0, 0.04, -0.408, 0.03, 0.02, 0.014); flute(m, 0.052, -0.595, 0.055, 0.012); m.tube([[0, 0.036, -0.44], [0, 0.036, -0.58]], [0.0024, 0.0024], 6);
   mires(m, 0.06, -0.545, -0.19, 0.106); m.encre(bleui, ACIER).pave(0, 0.066, -0.545, 0.02, 0.034, 0.022);
   // chargeur courbe nervuré
-  m.piece(1).encre('#4a3424', { rug: 0.5, metal: 0.35, taches: 0.2 }); const arc = (d: number): [number, number][] => Array.from({ length: 7 }, (_, k) => { const t = k / 6; return [-0.128 + d - t * 0.016 - t * t * 0.072, 0.02 - t * 0.198 + d * t * 0.42]; });
+  m.piece(1).encre('#4b4038', { rug: 0.45, metal: 0.6, taches: 0.2 }); const arc = (d: number): [number, number][] => Array.from({ length: 7 }, (_, k) => { const t = k / 6; return [-0.128 + d - t * 0.016 - t * t * 0.072, 0.02 - t * 0.198 + d * t * 0.42]; });
   m.profil([...arc(0.031), ...arc(-0.031).reverse()], -0.0125, 0.0125, 0.003); m.ao(0.7); if (m.fin) for (const d of [-0.012, 0.01]) m.profil([...arc(d + 0.003).slice(1, 6), ...arc(d - 0.003).slice(1, 6).reverse()], -0.0138, 0.0138, 0.001);
-  m.dans([0, -0.182, -0.213], [0.5, 0, 0], () => m.pave(0, 0, 0, 0.029, 0.009, 0.07));
+  m.dans([0, -0.182, -0.213], [-0.5, 0, 0], () => m.pave(0, 0, 0, 0.029, 0.009, 0.07));
   m.piece(2).encre('#b4b6b8', ACIER).pave(0.014, 0.0745, -0.06, 0.004, 0.012, 0.07, 0.001).tube([[0.012, 0.072, -0.085], [0.036, 0.074, -0.087]], [0.0045, 0.0052], 8); m.piece(0);
 }
 /** Carabine des défenseurs : polymère ardoise, rails, viseur à point, crosse réglable. */
@@ -96,9 +96,10 @@ function carabine(m: Mailleur): void {
   m.encre('#22262a', { rug: 0.5, metal: 0.4 }).pave(0, 0.094, -0.055, 0.03, 0.013, 0.082, 0.002).pave(0.0165, 0.094, -0.05, 0.008, 0.009, 0.02, 0.002);
   for (const s of [-1, 1]) m.profil([[-0.09, 0.098], [-0.03, 0.098], [-0.036, 0.139], [-0.082, 0.139]], s * 0.0185 - 0.002, s * 0.0185 + 0.002, 0.0012); m.pave(0, 0.139, -0.059, 0.041, 0.0035, 0.046, 0.001);
   m.encre('#14161a', { rug: 0.5, metal: 0.4 }); for (const s of [-1, 1]) m.pave(s * 0.016, 0.119, -0.084, 0.0025, 0.036, 0.003, 0.0005);
+  m.encre('#ff2010', POLY); { const a = [[-0.0009, -0.0009], [0.0009, -0.0009], [0.0009, 0.0009], [-0.0009, 0.0009]].map(([x, y]) => m.som(x, 0.119 + y, -0.07, 0, 0, 1)); m.quad(a[0], a[1], a[2], a[3]); }
   // chargeur à fenêtre, levier d'armement
   m.piece(1).encre('#3a4046', POLY); const c = (d: number): [number, number][] => Array.from({ length: 6 }, (_, k) => { const t = k / 5; return [-0.127 + d - t * 0.006 - t * t * 0.03, 0 - t * 0.155 + d * t * 0.2]; });
-  m.profil([...c(0.029), ...c(-0.029).reverse()], -0.0115, 0.0115, 0.003); m.ao(0.7); if (m.fin) for (let k = 0; k < 4; k++) m.dans([0, -0.05 - k * 0.022, -0.131 - k * 0.006], [0.1 + k * 0.03, 0, 0], () => m.pave(0, 0, 0, 0.0245, 0.004, 0.05, 0.0008)); m.encre('#262a2e', GOMME); m.dans([0, -0.158, -0.163], [0.24, 0, 0], () => m.pave(0, 0, 0, 0.027, 0.011, 0.066));
+  m.profil([...c(0.029), ...c(-0.029).reverse()], -0.0115, 0.0115, 0.003); m.ao(0.7); if (m.fin) for (let k = 0; k < 4; k++) m.dans([0, -0.05 - k * 0.022, -0.131 - k * 0.006], [0.1 + k * 0.03, 0, 0], () => m.pave(0, 0, 0, 0.0245, 0.004, 0.05, 0.0008)); m.encre('#262a2e', GOMME); m.dans([0, -0.158, -0.163], [-0.3, 0, 0], () => m.pave(0, 0, 0, 0.027, 0.011, 0.066));
   m.piece(2).encre('#8d9297', ACIER).pave(0.0148, 0.062, -0.075, 0.003, 0.0125, 0.058, 0.0008); m.encre(noir, MAT).pave(0, 0.079, 0.056, 0.036, 0.006, 0.016, 0.002); m.piece(0);
 }
 /** Pistolet-mitrailleur compact, carcasse sable, crosse squelette repliable. */
@@ -110,7 +111,7 @@ function pm(m: Mailleur): void {
   m.encre('#33373c', MAT).tour([[-0.318, 0.0045], [-0.318, 0.0095], [-0.265, 0.0105]], 14, 0, 0.066); m.encre('#26282c', MAT).tour([[-0.333, 0.006], [-0.333, 0.0135], [-0.316, 0.0145], [-0.312, 0.01]], 14, 0, 0.066).rail(-0.24, 0.03, 0.084); mires(m, 0.086, -0.225, 0.008, 0.106);
   m.encre(sable, POLY); coque(m, [[-0.205, 0.016], [-0.243, 0.022], [-0.248, -0.03], [-0.236, -0.056], [-0.212, -0.056], [-0.212, -0.016]], 0.027, 0.008);
   m.encre('#33373c', MAT); for (const s of [-1, 1]) m.tube([[s * 0.0125, 0.064, 0.045], [s * 0.0125, 0.06, 0.2]], [0.0042, 0.0042], 8); m.encre('#1f2225', GOMME); coque(m, [[0.196, 0.076], [0.196, -0.038], [0.214, -0.044], [0.212, 0.08]], 0.032, 0.006); m.pave(0, 0.055, 0.05, 0.031, 0.036, 0.014);
-  m.piece(1).encre('#3a3e43', { rug: 0.45, metal: 0.5 }); const c = (d: number): [number, number][] => Array.from({ length: 6 }, (_, k) => { const t = k / 5; return [-0.125 + d - t * t * 0.035, -0.02 - t * 0.16 + d * t * 0.2]; }); m.profil([...c(0.0185), ...c(-0.0185).reverse()], -0.0095, 0.0095, 0.0025); m.encre('#1d1f22', GOMME); m.dans([0, -0.182, -0.16], [0.36, 0, 0], () => m.pave(0, 0, 0, 0.024, 0.011, 0.045));
+  m.piece(1).encre('#3a3e43', { rug: 0.45, metal: 0.5 }); const c = (d: number): [number, number][] => Array.from({ length: 6 }, (_, k) => { const t = k / 5; return [-0.125 + d - t * t * 0.035, -0.02 - t * 0.16 + d * t * 0.2]; }); m.profil([...c(0.0185), ...c(-0.0185).reverse()], -0.0095, 0.0095, 0.0025); m.encre('#1d1f22', GOMME); m.dans([0, -0.182, -0.16], [-0.38, 0, 0], () => m.pave(0, 0, 0, 0.024, 0.011, 0.045));
   m.piece(2).encre('#8d9297', ACIER).pave(0.0168, 0.066, -0.08, 0.0028, 0.011, 0.046, 0.0006); m.encre(noir, MAT).tube([[-0.014, 0.072, -0.16], [-0.036, 0.074, -0.162]], [0.004, 0.0052], 8); m.piece(0);
 }
 /** Fusil à pompe : bois, acier bleui, cartouches rouges au flanc. */

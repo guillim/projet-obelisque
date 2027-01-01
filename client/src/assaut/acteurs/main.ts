@@ -94,7 +94,7 @@ export function creerMain(): Main {
       let px = (lg ? 0.098 : 0.072) * (0.45 + 0.55 * et), py = lg ? -0.142 : -0.125, pz = lg ? -0.27 : -0.40, ax = 0.02, ay = lg ? 0.05 : 0.055, az = lg ? -0.035 : -0.02;
       if (arme === 'precision') { py -= 0.022; } if (arme === 'pm') pz -= 0.02;
       px = px * hi; py = py * hi - P.visee[0] * vise; pz = pz * hi - P.visee[1] * vise; ax *= hi; ay *= hi; az *= hi;
-      if (gren) { px = 0.13 * et + 0.02; py = -0.13; pz = -0.36; ax = 0.25; ay = 0.35; az = -0.25; } if (arme === 'couteau') { px = 0.14 * et + 0.02; py = -0.155; pz = -0.36; ax = 0.25; ay = 0.62; az = 0.5; }
+      if (gren) { px = 0.13 * et + 0.02; py = -0.095; pz = -0.37; ax = 0.12; ay = 0.5; az = -0.12; } if (arme === 'couteau') { px = 0.14 * et + 0.02; py = -0.13; pz = -0.36; ax = 0.25; ay = 0.62; az = 0.5; }
       px += bx + decX * hi * 0.7; py += by + souffle + decY * hi * 0.6 - chute * 0.05 + air * 0.02 - acc * 0.006 * hi; ay += decX * 1.1; ax += decY * 0.9 + air * 0.05 - chute * 0.12 + souffle * 2; az += decX * 1.4 + bx * 1.2;
       pz += rz; ax += rp * (1 - 0.35 * vise); py += rz * 0.12 * hi; az += rl * 0.6; ay += rl * 0.35;
       // course : l'arme se couche un peu
@@ -108,7 +108,7 @@ export function creerMain(): Main {
       const verrou = arme === 'precision' ? tTir : 9;
       if (verrou < 1.3) { cul = P.course * palier(0.5, 0.66, 0.74, 0.92, verrou); tourne = palier(0.4, 0.5, 0.92, 1.02, verrou); const a = palier(0.3, 0.5, 1, 1.25, verrou); az += 0.14 * a; ax += 0.05 * a; py -= 0.012 * a; }
       if (total > 0) {
-        const u = 1 - s.recharge / total, inc = palier(0, 0.14, 0.86, 1, u); az += inc * (lg ? 0.42 : 0.3); ax += inc * (lg ? 0.14 : 0.24); ay += inc * 0.1; py += inc * (lg ? 0.012 : 0.05); px -= inc * 0.022; pz -= inc * 0.02;
+        const u = 1 - s.recharge / total, inc = palier(0, 0.14, 0.86, 1, u); az -= inc * (lg ? 0.62 : 0.35); ax += inc * (lg ? 0.2 : 0.3); ay += inc * 0.16; py += inc * (lg ? 0.055 : 0.06); px -= inc * 0.022; pz -= inc * 0.02;
         const secousse = Math.exp(-(((u - 0.63) / 0.02) ** 2)); py += secousse * 0.012; ax += secousse * 0.05;
         if (arme === 'pompe') {
           // une cartouche après l'autre
@@ -116,7 +116,7 @@ export function creerMain(): Main {
         } else {
           const prend = palier(0.06, 0.18, 0.68, 0.8, u), sort = palier(0.2, 0.34, 0.44, 0.62, u); gx += (P.chargeur[0] - gx) * prend; gy += (P.chargeur[1] + 0.05 - gy) * prend; gzz += (P.chargeur[2] - gzz) * prend;
           charY = -sort * 0.27; charZ = sort * (lg ? -0.03 : 0.07); charX = -sort * 0.06; charR = sort * (lg ? -0.35 : 0.2); dgx = charX; dgy = charY; dgz = charZ; poing = poing || prend > 0.5; libre = libre && prend < 0.02;
-          if (lg) { const ar = palier(0.76, 0.85, 0.88, 0.94, u); cul = Math.max(cul, P.course * ar); gx += (P.ejection[0] + 0.02 - gx) * ar * 0.0; az -= ar * 0.25; } else cul = P.course * (1 - doux(0.8, 0.86, u)) * doux(0, 0.02, u);
+          if (lg) { const ar = palier(0.76, 0.85, 0.88, 0.94, u); cul = Math.max(cul, P.course * ar); az += ar * 0.3; } else cul = P.course * (1 - doux(0.8, 0.86, u)) * doux(0, 0.02, u);
         }
       }
       // couteau, lancer, pose de la charge
@@ -127,7 +127,7 @@ export function creerMain(): Main {
 
       const M = armes[arme]; visible(arme, s.camp); M.matrix.copy(W); M.matrixWorldNeedsUpdate = true; if (gren && tLance < 0.42 && tLance > 0.17) M.visible = false;
       A.p[0].identity(); matrice(charX, charY, charZ, charR, 0, 0, A.p[1]); if (arme === 'precision' && tourne > 0) { matrice(0, 0.066, cul, 0, 0, tourne * 1.05, A.p[2]); A.p[2].multiply(T.makeTranslation(0, -0.066, 0)); } else A.p[2].makeTranslation(0, 0, cul);
-      if (arme === 'charge') { A.p[1].identity(); voyant.value = Math.sin(temps * 20) > 0 ? 1.6 : 0.1; }
+      voyant.value = arme === 'carabine' ? 2.4 : 0; if (arme === 'charge') { A.p[1].identity(); voyant.value = Math.sin(temps * 20) > 0 ? 1.6 : 0.1; }
       // main droite, parfois sur le levier ; main gauche
       const lev = tourne > 0 ? Math.min(1, tourne * 1.4) : 0; T.makeTranslation(lev * 0.045, lev * 0.045, lev * (0.07 + cul)); G.copy(W).multiply(T); if (arme === 'charge') matrice(0.06 + Math.sin(temps * 11) * 0.008, -0.155 + Math.abs(Math.sin(temps * 7)) * 0.018, -0.42, -0.5, 0.2, 0.3, G); else if (pose > 0.01) { matrice(0.06 * pose, -0.17, -0.42, -0.4, 0.2, 0.3, T); v.setFromMatrixPosition(G).lerp(z.setFromMatrixPosition(T), pose); G.setPosition(v); }
       BR.p[0].copy(G); manche(BR.p[1], G, POIGNET_D, 0.27 * et + 0.05, -0.4, 0.06);

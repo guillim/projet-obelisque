@@ -4,8 +4,8 @@ import type { Camp } from '@shared/assaut/types';
 import type { Mailleur, V3 } from './mailleur';
 
 export const TENUE = {
-  attaque: { manche: '#9c6232', taches: 0.5, gant: '#3a2c20', plaque: '#8f7448', paume: '#241b14', veste: '#a8632c', pantalon: '#7e6a4a', echarpe: '#d9c196', gilet: '#5d4a33', botte: '#4a3422' },
-  defense: { manche: '#4f6076', taches: 0.55, gant: '#23272d', plaque: '#59636e', paume: '#15181c', veste: '#4d6078', pantalon: '#36414f', echarpe: '#2b333d', gilet: '#272e37', botte: '#1b1d21' },
+  attaque: { manche: '#9c6232', taches: 0.5, gant: '#5f4a34', plaque: '#a88a58', paume: '#33261b', veste: '#a8632c', pantalon: '#7e6a4a', echarpe: '#d9c196', gilet: '#5d4a33', botte: '#4a3422' },
+  defense: { manche: '#4f6076', taches: 0.55, gant: '#3b434d', plaque: '#6d7986', paume: '#20252b', veste: '#4d6078', pantalon: '#36414f', echarpe: '#2b333d', gilet: '#272e37', botte: '#1b1d21' },
 } as const;
 /** Poignets, par rapport au centre de la prise. */
 export const POIGNET_D: V3 = [0.03, -0.038, 0.098], POIGNET_COUPE: V3 = [-0.066, -0.066, 0.066], POIGNET_POING: V3 = [-0.04, -0.05, 0.1];
@@ -22,6 +22,11 @@ function doigt(m: Mailleur, pts: V3[], r: number, t: typeof TENUE[Camp], dos: V3
 /** Main droite refermée sur une poignée verticale ; `detente` : l'index est sur la détente, sinon il serre aussi. `gros` : rayon de la prise (gauche par-dessus la droite). */
 export function mainDroite(m: Mailleur, camp: Camp, detente = true, gros = 0): void {
   const t = TENUE[camp], g = gros;
+  if (!m.fin) {
+    // au loin et sur les soldats : paume, trois doigts d'un bloc, index, pouce
+    m.encre(t.gant, tissu).tube([[0.031 + g, -0.038, 0.1], [0.037 + g, -0.036, 0.04], [0.037 + g, -0.035, -0.008]], [[0.03, 0.024], [0.042, 0.02], [0.04, 0.013]], 10, [0, 1, 0]);
+    m.tube([[0.04 + g, -0.048, 0.002], [0.03 + g, -0.05, -0.022], [-0.004, -0.052, -0.026], [-0.026 - g, -0.05, 0.004]], [[0.03, 0.012], [0.03, 0.011], [0.029, 0.011], [0.026, 0.009]], 8, [0, 1, 0]).tube([[0.038, -0.007, -0.008], [0.03, -0.005, -0.05], [0, -0.008, -0.061]], [0.0105, 0.0105, 0.009], 6).tube([[0.026, -0.02, 0.06], [-0.01, -0.002, 0.036], [-0.026, -0.008, -0.022]], [0.017, 0.013, 0.01], 6); return;
+  }
   m.encre(t.gant, tissu).tube([[0.031 + g, -0.038, 0.1], [0.033 + g, -0.037, 0.078], [0.037 + g, -0.036, 0.045], [0.038 + g, -0.036, 0.012], [0.037 + g, -0.035, -0.012]], [[0.029, 0.023], [0.031, 0.022], [0.039, 0.0185], [0.042, 0.0165], [0.039, 0.0115]], 12, [0, 1, 0]);
   // éminence du pouce, puis pouce couché sur le flanc gauche
   m.encre(t.paume, cuir, 0.9).tube([[0.028 + g, -0.03, 0.075], [0.021 + g, -0.012, 0.05], [0.008, -0.004, 0.04 + g]], [0.018, 0.018, 0.0135], 9);
@@ -41,6 +46,10 @@ export function mainDroite(m: Mailleur, camp: Camp, detente = true, gros = 0): v
 /** Main gauche en coupe sous un garde-main. */
 export function mainCoupe(m: Mailleur, camp: Camp): void {
   const t = TENUE[camp], cote: V3 = [0.55, 0, 0.83];
+  if (!m.fin) {
+    m.encre(t.gant, tissu).tube([[-0.066, -0.066, 0.066], [-0.03, -0.051, 0.026], [0.009, -0.043, -0.002]], [[0.029, 0.023], [0.04, 0.019], [0.039, 0.013]], 10, cote);
+    m.tube([[0.004, -0.0435, -0.004], [0.027, -0.037, -0.006], [0.038, -0.015, -0.008], [0.03, 0.013, -0.009]], [[0.04, 0.012], [0.041, 0.011], [0.04, 0.011], [0.036, 0.009]], 8, [0, 0, 1]).tube([[-0.05, -0.044, 0.04], [-0.04, -0.014, 0.006], [-0.034, 0.008, -0.034]], [0.017, 0.012, 0.009], 6); return;
+  }
   m.encre(t.gant, tissu).tube([[-0.066, -0.066, 0.066], [-0.052, -0.06, 0.05], [-0.032, -0.051, 0.028], [-0.01, -0.045, 0.008], [0.009, -0.042, -0.001]], [[0.028, 0.022], [0.03, 0.021], [0.037, 0.0175], [0.04, 0.0155], [0.037, 0.0115]], 12, cote);
   m.encre(t.paume, cuir, 0.9).tube([[-0.052, -0.05, 0.048], [-0.043, -0.036, 0.03], [-0.039, -0.022, 0.012]], [0.0165, 0.0155, 0.0125], 9);
   m.encre(t.gant, tissu).tube([[-0.043, -0.032, 0.024], [-0.0395, -0.014, 0.006], [-0.036, 0.0, -0.014], [-0.0335, 0.009, -0.034]], [0.0125, 0.0115, 0.0105, 0.009], 9);

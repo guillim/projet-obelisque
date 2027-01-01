@@ -18,6 +18,9 @@ export class Mailleur {
   constructor(public fin = true) {}
   /** Teinte `#rrggbb` et matière des formes qui suivent. */
   encre(hex: string, f: Fini, ao = 1): this { const k = parseInt(hex.slice(1), 16); this.r = k >> 16; this.v = k >> 8 & 255; this.bl = k & 255; this.f = f; this.sombre = ao; this.fil = 1; return this; }
+  get sommets(): number { return this.p.length / 3; }
+  /** Position du sommet `k`. */
+  lire(k: number, out: THREE.Vector3): THREE.Vector3 { return out.set(this.p[k * 3], this.p[k * 3 + 1], this.p[k * 3 + 2]); }
   ao(k: number): this { this.sombre = k; return this; }
   piece(k: number): this { this.numero = k; return this; }
   /** Repère des formes dessinées par `f` : déplacement puis angles (rad, ordre YXZ). */
@@ -61,8 +64,10 @@ export class Mailleur {
       const s0 = this.som(xa, a[1], a[0], 0, na[1], na[0]), s1 = this.som(xb, a[1], a[0], 0, na[1], na[0]), s2 = this.som(xb, c[1], c[0], 0, nc[1], nc[0]), s3 = this.som(xa, c[1], c[0], 0, nc[1], nc[0]);
       this.quad(s0, s3, s2, s1);
       if (b > 0) {
+        // arête usée : le chanfrein s'éclaircit vers son bord
+        const o: [number, number, number] = [this.r, this.v, this.bl], us = (c: number) => Math.min(255, c * 1.32 + 16); this.r = us(o[0]); this.v = us(o[1]); this.bl = us(o[2]);
         const g0 = this.som(x1, ra[1], ra[0], 0.96, na[1] * 0.28, na[0] * 0.28), g1 = this.som(x1, rc[1], rc[0], 0.96, nc[1] * 0.28, nc[0] * 0.28); this.quad(s1, s2, g1, g0);
-        const h0 = this.som(x0, ra[1], ra[0], -0.96, na[1] * 0.28, na[0] * 0.28), h1 = this.som(x0, rc[1], rc[0], -0.96, nc[1] * 0.28, nc[0] * 0.28); this.quad(s3, s0, h0, h1);
+        const h0 = this.som(x0, ra[1], ra[0], -0.96, na[1] * 0.28, na[0] * 0.28), h1 = this.som(x0, rc[1], rc[0], -0.96, nc[1] * 0.28, nc[0] * 0.28); this.quad(s3, s0, h0, h1); [this.r, this.v, this.bl] = o;
       }
     }
     return this;
