@@ -302,9 +302,10 @@ def ouvrir_chez(nom, doc, b):
     n = sum(n for m in doc['mailles'] for _, n in m.get('coupes', [])) - avant; print('%s : %d triangles de murs cachés rangés pour les boutiques d\'un voisin (%s)' % (nom, n, ', '.join(neufs))); return doc, bytes(b), n
 def ouvrir_lieu(nom):
     """`ouvrir_chez` sur le paquet livré d'un lieu sans devantures HD (les autres le font dans `pres_paquets.construire`, avant leurs photos) ; monte sa version si elle est en ligne."""
-    import annexe as AN
+    import annexe as AN, vues_voisines
     fiche = fiches.fiches()[nom]; ici = os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, fiche)); doc, b, n = ouvrir_chez(nom, *AN.lire(ici))
-    if not n: return
+    doc, b, m = vues_voisines.oter(nom, doc, b)      # T1351
+    if not n + m: return
     AN.ecrire(doc, b, {}, ici); f = fiches.nom_paquet(nom, fiche)
     if fiches.change_en_ligne(f, open(ici, 'rb').read()):
         doc, b = AN.lire(ici); doc['version'] = fiche['paquet']['version'] = fiches.monter(nom); AN.ecrire(doc, b, {}, os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, fiche))); os.remove(ici)
