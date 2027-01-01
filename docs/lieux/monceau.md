@@ -5,7 +5,7 @@ Relevé et cotes : `docs/details-monceau.md`. Commerces : `commerces.md`. Troisi
 ## T1343, la saleté des façades (1er janv., v4)
 
 Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete` ; `pied_nu` pour le mur entre les vitrines.
-- **Paquet** : 1 636 212 → 1 642 472 octets ; il reste 454 680 octets. Sale contre propre, même outil : 36 298 triangles, 34 maillages, 23 textures, 21 matériaux des deux côtés.
+- **Paquet** : 1 636 212 → 1 642 472 octets ; il reste 454 680 octets. Sale contre propre, même outil : 36 298 triangles, 34 maillages, 23 textures, 21 matériaux des deux côtés. Contre la version en ligne : - 1, dans la vue de retour de `villiers`.
 - **Mobilier** : 497 solides, bornes, feux et arbres identiques à la version en ligne, pièce par pièce.
 - **Pied de mur** : 744 triangles de mur au sol, tous éclaboussés.
 - **Portes**, clarté de la copie sur celle du vrai mur : 1,00 des deux côtés de `villiers`.

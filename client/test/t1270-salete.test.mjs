@@ -121,13 +121,13 @@ describe('T1270 : saleté des façades', () => {
       expect(l.length, n).toBeGreaterThan(au); expect(l.every(Boolean), n).toBe(true); expect(d.n, n).toBeGreaterThan(1000); expect(d.part, n).toBeGreaterThan(part); }
   });
   it('T1343 : de la rue d’Amsterdam au parc Monceau, un immeuble dessiné des deux côtés d’une porte a la même teinte et lit le même point de l’atlas', () => {
-    // mesuré : 254 à 1 056 triangles de même couleur, 167 à 772 au même point, aucun écart. Sauf `batignolles` vu de `clichy`, dont l'atlas est un autre dessin : 109 sur 604 (le sol a sa feuille, les pièces unies lisent un seul point de mur nu)
-    for (const [p, e, relus] of [['amsterdam', 'clichy', 0], ['clichy', 'batignolles', 109], ['batignolles', 'villiers', 0], ['villiers', 'monceau', 0]]) {
+    // mesuré : 254 à 1 056 triangles de même couleur, 167 à 772 au même point, aucun écart. L'atlas de `clichy`, repris déjà sali d'`amsterdam`, était sali une seconde fois pour le comparer à celui de `batignolles` : 109 triangles sur 604 y perdaient leurs fenêtres, aplatis en un seul point (`voisin._atlas_ici`)
+    for (const [p, e] of [['amsterdam', 'clichy'], ['clichy', 'batignolles'], ['batignolles', 'villiers'], ['villiers', 'monceau']]) {
       const vrai = /^(?!loin|repli|voisin|porte)/;
-      for (const [vue, re, de, ecart] of [[e, /^repli/, p, 0], [p, new RegExp(`^loin-${e}-`), e, relus]]) {
+      for (const [vue, re, de] of [[e, /^repli/, p], [p, new RegExp(`^loin-${e}-`), e]]) {
         const c = ecartTeinte(teintes(suite[vue], re), teintes(suite[de], vrai)), u = ecartTeinte(teintes(suite[vue], re, 'uv'), teintes(suite[de], vrai, 'uv'), 0.001);
         expect(c.n, `${de} vu de ${vue}`).toBeGreaterThan(240); expect(c.part, `${de} vu de ${vue}`).toBe(0);
-        expect(u.n, `${de} vu de ${vue}`).toBeGreaterThan(160); expect(Math.round(u.n * u.part), `${de} vu de ${vue}`).toBeLessThanOrEqual(ecart); }
+        expect(u.n, `${de} vu de ${vue}`).toBeGreaterThan(160); expect(Math.round(u.n * u.part), `${de} vu de ${vue}`).toBe(0); }
     }
   });
   // mesuré : 209 et 100 triangles au sol, tous ; sous-faces 67 % à l'est de x = 75 m (les maisons) et 0 sur 177 à l'ouest (palais, pont), 44 % à `notredame`. Propres : 0

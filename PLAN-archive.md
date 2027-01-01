@@ -2391,7 +2391,7 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1340 | Saleté des façades : `amsterdam`, `pepiniere` | review | builder-visual | v23, v21. 0 appel, texture ou programme en plus. `malesherbes` laissé propre (B1738). Temps d'image non mesuré, décision du propriétaire (1er janv.) |
 | T1341 | Saleté des façades : `georgev`, `etoile` | review | builder-visual | v19, v15. Sale contre propre : 0 triangle, appel ou texture en plus. `elysees` laissé propre : l'hôtel de la Païva est peint dans la bande du pied de mur (B1675). Temps d'image non mesuré, décision du propriétaire (1er janv.) |
 | T1342 | Saleté des façades : `bourbon`, `notredame` | review | builder-visual | v16, v13. 0 triangle, texture ou programme en plus. `vendome` laissé propre : ses murs ont leur propre code et ses enseignes prenaient les coulures (B1749). Temps d'image non mesuré, décision du propriétaire (1er janv.) |
-| T1343 | Saleté des façades : `clichy`, `batignolles`, `villiers`, `monceau` | review | builder-visual | v16, v5, v5, v4 (et `amsterdam` v24). Sale contre propre : 0 triangle, texture ou programme en plus. Temps d'image non mesuré, décision du propriétaire (1er janv.) |
+| T1343 | Saleté des façades : `clichy`, `batignolles`, `villiers`, `monceau` | review | builder-visual | v16, v5, v5, v4 (et `amsterdam` v24). Sale contre propre : 0 triangle, texture ou programme en plus. Contre la version en ligne : `clichy` + 68 triangles (vues lointaines). Temps d'image non mesuré, décision du propriétaire (1er janv.) |
 | B1558 | (T1125) Silhouettes de loin dans `performance.md` : corrigé par T1133 | review | | |
 
 ## Tâches archivées : T1250 abandonnée, B1530 abandonné (1er janv., T1361)

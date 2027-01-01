@@ -12853,11 +12853,12 @@ Demande : « quand on tourne, les roues avant tournent aussi. J'ai pas l'impress
 
 ## T1343 : la saleté des façades à `clichy`, `batignolles`, `villiers` et `monceau` (1er janvier)
 
-Résultat, chiffres et endroits à regarder : sections T1343 des fiches des quatre lieux. Ici, ce qui a été appris. Aucun code nouveau : `style.salete` et `pied_nu` dans les fiches, et un rebâti.
+Résultat, chiffres et endroits à regarder : sections T1343 des fiches des quatre lieux. Ici, ce qui a été appris. `style.salete` et `pied_nu` dans les fiches, un rebâti, et une correction de `voisin._atlas_ici`.
 
 - **Témoin propre** : aucun des quatre rebâtis n'ôte ni ne déplace de borne, de feu ou de meuble ; ni `passages_tenus` ni `solidesVoisins` à ajouter.
 - **Lire un paquet pendant `--tours`** : entre l'assemblage et le retrait des photos, `batignolles` montre 557 triangles de trop. Ne comparer qu'après la fin du bâti.
-- **`clichy` et `batignolles` n'ont pas le même atlas** : 109 triangles communs sur 604 lisent un autre point (sol, et pièces unies qui lisent un seul point de mur nu) ; c'était déjà ainsi, et l'écart de clarté est de 2 %.
+- **Un atlas sali deux fois** (trouvé à la relecture, corrigé avant publication) : `batignolles` vu de `clichy` perdait les fenêtres de 109 triangles de mur sur 604 (3 357 m² sur 8 285), aplatis en un seul point de l'atlas ; 0 dans la v15 en ligne. `clichy` reprend l'atlas déjà sali d'`amsterdam` (`facades`), et `_atlas_ici` le salissait encore avant de le comparer à celui de `batignolles`, sali une fois : écart moyen 4,0 et 4,7 sur 255, au lieu de 1,9 et 2,6 tel quel. L'atlas déjà sali n'est plus resali (`sali`), et un voisin propre est alors sali pour la comparaison. Clarté de la copie sur le vrai mur : 1,15 (pied 2,40) avant la correction, 1,00 après, comme en ligne.
+- **Leçon** : un écart entre une copie et le vrai lieu se compare à la version en ligne avant d'écrire « déjà ainsi » ; ici l'essai avait été réglé sur le défaut. Aplatis, avant la saleté puis aujourd'hui, mesurés dans les 27 lieux salis : seul `clichy` était touché. Ceux de la vue de `havre` chez `amsterdam` (323 puis 326) et ceux de `havre` (201, inchangés) sont d'avant la saleté : leurs atlas sont d'autres dessins (T668). Seul `clichy` a à la fois `atlas_ici` et un parent sali par `facades`.
 - **Essais** : égalité stricte de l'atlas d'`amsterdam` et de `clichy` remise (`t664-raccord`) ; les murs copiés lisent le point exact du vrai, sans décalage (`t666-raccord`) ; `lieu-raccord-avant` a `malesherbes` pour témoin propre ; quatre portes et quatre lieux de plus dans `t1270-salete`.
 - `vitest --disable-console-intercept <fichier>` prend le fichier pour la valeur de l'option et lance toute la série : écrire `--disableConsoleIntercept=true`.
 - Temps d'image non mesuré, décision du propriétaire (1er janv.).

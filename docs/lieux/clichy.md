@@ -5,10 +5,10 @@ Relevé et cotes : `docs/details-clichy.md`. Hors du jeu (`horsJeu`) jusqu'au ra
 ## T1343, la saleté des façades (1er janv., v16)
 
 Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete` ; `pied_nu` pour le mur entre les vitrines.
-- **Paquet** : 1 657 776 → 1 684 520 octets ; il reste 412 632 octets. Sale contre propre, même outil : 47 736 triangles, 39 maillages, 24 textures, 21 matériaux des deux côtés.
-- **Mobilier** : 482 solides, bornes, feux et arbres identiques à la version en ligne, pièce par pièce.
+- **Paquet** : 1 657 776 → 1 682 868 octets ; il reste 414 284 octets. Sale contre propre, même outil : 47 736 triangles, 39 maillages, 24 textures, 21 matériaux des deux côtés.
+- **Mobilier** : 453 solides, bornes, feux et arbres identiques à la version en ligne, pièce par pièce.
 - **Pied de mur** : 432 triangles de mur au sol, tous éclaboussés.
-- **Portes**, clarté de la copie sur celle du vrai mur : `amsterdam` vu d'ici 1,09 → 1,00 (B1736 réglé ici), `clichy` vu d'`amsterdam` 0,93 → 1,00, `batignolles` vu d'ici 1,02.
+- **Portes**, clarté de la copie sur celle du vrai mur : `amsterdam` vu d'ici 1,09 → 1,00 (B1736 réglé ici), `clichy` vu d'`amsterdam` 0,93 → 1,00, `batignolles` vu d'ici 1,00 (fenêtres de la vue lointaine intactes : `_atlas_ici` ne salit plus deux fois l'atlas repris d'`amsterdam`).
 - **Atlas** : le même que celui d'`amsterdam`, à l'octet près ; les murs et les saillies copiés de là-bas ont les mêmes points d'atlas et les mêmes couleurs que les vrais (écart nul, `t666-raccord`, `t1270-salete`).
 - **Rebâti propre** : + 68 triangles contre la version en ligne, tous dans les vues lointaines (`batignolles` et `amsterdam` y sont à jour).
 - **Où regarder** : rue d'Amsterdam, trottoir au soleil (à droite en montant), au-dessus de « Loyal », « Vous Anti-Gaspi » et « Kangourous Kids » ; à l'ombre, en face.

@@ -5,10 +5,10 @@ Relevé et cotes : `docs/details-batignolles.md`. Commerces : `commerces.md`. Pr
 ## T1343, la saleté des façades (1er janv., v5)
 
 Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete` ; `pied_nu` pour le mur entre les vitrines.
-- **Paquet** : 1 814 412 → 1 830 316 octets ; il reste 266 836 octets. Sale contre propre, même outil : 41 438 triangles, 36 maillages, 22 textures, 19 matériaux des deux côtés.
+- **Paquet** : 1 814 412 → 1 830 316 octets ; il reste 266 836 octets. Sale contre propre, même outil : 41 438 triangles, 36 maillages, 22 textures, 19 matériaux des deux côtés. Contre la version en ligne : - 13, tous dans la vue lointaine de `villiers`.
 - **Mobilier** : 585 solides, bornes, feux et arbres identiques à la version en ligne, pièce par pièce.
 - **Pied de mur** : 257 triangles de mur au sol, tous éclaboussés.
-- **Portes**, clarté de la copie sur celle du vrai mur : `clichy` et `villiers` vus d'ici 1,00 ; `batignolles` vu de `clichy` 1,02 (son atlas est un autre dessin), de `villiers` 1,00.
+- **Portes**, clarté de la copie sur celle du vrai mur : `clichy` et `villiers` vus d'ici 1,00 ; `batignolles` vu de `clichy` 1,00, de `villiers` 1,00.
 - **Photos des boutiques** : 13,4 texels/m au lieu de 12,7, rangées autrement dans la même image ; enseignes identiques.
 - **Où regarder** : trottoir de gauche en venant de la place de Clichy, au-dessus de « Pressing Sekenet » et de « Légende Fruits » ; à droite, au-dessus d'« Olivier Pancer » et « À la Bourse d'Or ».
 - **Scintillement** en marche avant, sale / propre : 1,00 des deux côtés.
