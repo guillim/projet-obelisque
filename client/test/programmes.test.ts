@@ -58,6 +58,8 @@ async function toutConstruire(): Promise<void> {
   { const { monterRame } = await import('../src/decor/train'), pas = monterRame(); let r = pas.next(); while (!r.done) r = pas.next(); scene.add(...r.value.mailles); }
   // le cynodrome de l'esplanade, monté avec elle
   { const { monterCynodrome } = await import('../src/decor/levriers'), pas = monterCynodrome(); let r = pas.next(); while (!r.done) r = pas.next(); scene.add(...r.value.mailles); }
+  // le ballon du match, monté à l'entrée au Parc
+  scene.add((await import('../src/match/ballon')).monterBallon().groupe);
   // les policiers de la Butte, faits au premier départ à skis
   (await import('../src/jeu/police-habits')).preparerHabits();
   compiler();

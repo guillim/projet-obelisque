@@ -10,13 +10,13 @@ import { sstep } from '../personnages/squelette';
 import type { BallonVue } from './types';
 
 /** Grossissement : 1 jusqu'à PRES m de la caméra, GROS à partir de LOIN. */
-export const GROS = 1.6, PRES = 7, LOIN = 24;
+const GROS = 1.6, PRES = 7, LOIN = 24;
 /** Au plus tant de radians par image : au-delà les pentagones sautent d'une place à l'autre et semblent tourner à l'envers. */
 const TOUR_MAX = 0.5;
 /** Un pas d'avant à plus de tant de mètres : le ballon a été posé ailleurs (remise en jeu), il n'y a pas roulé. */
 const AILLEURS = 2.5;
 // traînée : points gardés, longueur (m), vitesses (m/s) où elle naît et où elle est pleine, éclat
-const N = 20, LONG = 2.6, V0 = 15, V1 = 23, ECLAT = 0.5;
+const N = 20, LONG = 2.6, V0 = 15, V1 = 23, ECLAT = 0.42, N_NAIT = 8;
 /** Écart de l'ombre au sol, en mètres par mètre de hauteur ; celui du soleil l'enverrait hors de l'image sur une balle haute. */
 const ECART = 0.6;
 
@@ -78,7 +78,7 @@ export function monterBallon(): BallonVue {
         d.set(passe[k] - passe[j], passe[k + 1] - passe[j + 1], passe[k + 2] - passe[j + 2]); vue.set(passe[o], passe[o + 1], passe[o + 2]).sub(camera.position);
         cote.crossVectors(d, vue); const c = cote.length(); cote.multiplyScalar(c > 1e-6 ? BALLE_R * s * (0.25 + 0.65 * f) / c : 0);
         // trois points en travers : le milieu éclaire, les bords sont éteints
-        const lu = ECLAT * force * f * f;
+        const lu = ECLAT * force * f * f * Math.min(1, n / N_NAIT);
         for (let t = 0; t < 3; t++) { const k3 = 3 * i + t, w = 1 - t; pos.setXYZ(k3, passe[o] + cote.x * w, passe[o + 1] + cote.y * w, passe[o + 2] + cote.z * w); col.setXYZ(k3, w ? 0 : lu, w ? 0 : lu, w ? 0 : lu); }
       }
       tg.setDrawRange(0, dernier * 12); pos.needsUpdate = col.needsUpdate = true;

@@ -1,16 +1,18 @@
 // T1401 : les gestes de football (personnages/football.ts), posés image par image sans navigateur sur les corps du paquet.
-import { beforeAll, describe, it } from 'vitest';
+import * as THREE from 'three';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { GESTE, PAS } from '@shared/match-types';
 import { banc, type Banc } from './banc-pose';
 import { chargerPaquet } from './banc-tenue';
 import { NB } from '../src/personnages/squelette';
+import { CONTACT } from '../src/personnages/football';
 import type { Pose } from '../src/people';
 
 // @ts-expect-error module Node, absent des types du client
 import process from 'node:process';
 const MESURE = !!process.env.MESURE;
 
-const CAP = 66, MAINS = [9, 13], PIEDS = [16, 20], ORTEILS = [17, 21], CONTACT = 0.36;
+const CAP = 66, MAINS = [9, 13], PIEDS = [16, 20], ORTEILS = [17, 21];
 /** Gestes tels que les joue la simulation : durée, allure, coefficients (côté, portée, hauteur). */
 type Cas = { g: number; D: number; v: number; K: number[]; suite?: { g: number; D: number }; glisse?: number };
 const CAS: Record<string, Cas> = {
@@ -56,24 +58,93 @@ const rel = (m: Image, q: number) => m.monde[q].map((v, a) => v - m.monde[0][a])
 const saut = (l: Image[], os: number[]) => { let d = 0, ou = 0; for (let f = 1; f < l.length; f++) for (const q of os) { const e = loin(rel(l[f], q), rel(l[f - 1], q)); if (e > d) { d = e; ou = l[f].s; } } return [d, ou]; };
 const chaque = (f: (nom: string, c: Cas, k: number, pf: number, i: number) => void) => { for (const [nom, c] of Object.entries(CAS)) for (const k of c.K) for (const [i, pf] of PROFILS.entries()) f(nom, c, k, pf, i); };
 
-describe('mesures', () => {
-  it.runIf(MESURE)('tableau', () => {
-    const L: Record<string, number[]> = {};
-    chaque((nom, c, k, pf, i) => { for (const hz of [60, 120]) {
-      const l = jouer(c, k, pf, i, hz), cle = `${nom} k${k} ${hz}`, m = saut(l, MAINS), p = saut(l, PIEDS), av = l.slice(0, hz * 0.9), pb = saut(av, PIEDS)[0];
-      let bas = 1, qb = 0, sb = 0; for (const im of l) im.os.forEach((o, q) => { if (o[1] < bas) { bas = o[1]; qb = q; sb = im.s; } });
-      const r = [m[0], m[1], p[0], p[1], pb, bas, qb, sb]; if (!L[cle] || r[0] + r[2] > L[cle][0] + L[cle][2]) L[cle] = r;
-    } });
-    console.log('cas | mains cm/img à | pieds à | foulée | bas à\n' + Object.entries(L).map(([n, r]) => `${n.padEnd(28)} ${(r[0] * 100).toFixed(1)} @${r[1].toFixed(2)}  ${(r[2] * 100).toFixed(1)} @${r[3].toFixed(2)}  ${(r[4] * 100).toFixed(1)}  ${(r[5] * 100).toFixed(1)} os${r[6]} @${r[7].toFixed(2)}`).join('\n'));
+/** Plus grand pas d'un os par image autour des instants `t` (s), à `d` près. */
+const pasPres = (l: Image[], os: number[], t: number[], d: number) => saut(l.filter(m => t.some(a => Math.abs(m.s - a) <= d)), os)[0];
+const cm = (v: number) => Math.round(v * 1000) / 10;
+
+describe('chaque geste, image par image', () => {
+  for (const hz of [60, 120]) it(`à ${hz} images par seconde : ni saut, ni corps sous l'herbe, du début à la reprise de la course`, () => {
+    const L: number[][] = [];
+    chaque((nom, c, k, pf, i) => {
+      const l = jouer(c, k, pf, i, hz), fin = c.D + (c.suite?.D ?? 0), ou = `${nom} k${k} corps ${pf}`, r = [saut(l, MAINS)[0], saut(l, PIEDS)[0], pasPres(l, [...MAINS, ...PIEDS], [0], 2.5 / hz), pasPres(l, [...MAINS, ...PIEDS], [fin], 2.5 / hz), Math.min(...l.flatMap(m => m.os.map(o => o[1])))];
+      L.push(r); if (MESURE) { if (r[2] > 0.13 || r[4] < -0.006) { const m = l.reduce((a, q) => Math.min(...q.os.map(o => o[1])) < Math.min(...a.os.map(o => o[1])) ? q : a); console.log('FORT', ou, r.map(cm).join(' '), 'à', m.s.toFixed(2), 'os', m.os.findIndex(o => o[1] === r[4])); } return; }
+      expect.soft(r[0], `mains, ${ou}`).toBeLessThan(hz === 60 ? 0.24 : 0.13); expect.soft(r[1], `pieds, ${ou}`).toBeLessThan(hz === 60 ? 0.27 : 0.145);
+      expect.soft(r[2], `début, ${ou}`).toBeLessThan(hz === 60 ? 0.23 : 0.1); expect.soft(r[3], `fin, ${ou}`).toBeLessThan(hz === 60 ? 0.11 : 0.06);
+      expect.soft(r[4], `sous l'herbe, ${ou}`).toBeGreaterThan(-0.006);
+    });
+    if (MESURE) console.log(`MAX ${hz} : mains pieds debut fin`, [0, 1, 2, 3].map(a => cm(Math.max(...L.map(r => r[a])))), 'bas', cm(Math.min(...L.map(r => r[4]))));
   });
-  it.runIf(MESURE)('contact', () => {
+  it('coupé net à n\'importe quel instant, le corps revient sans saut à la course', () => {
+    const L: number[][] = [];
+    for (const u of [0.1, 0.25, 0.4, 0.6, 0.85]) chaque((nom, c, k, pf, i) => {
+      if (i % 2) return;
+      const t = u * c.D, l = jouer(c, k, pf, i, 60, t), a = pasPres(l, [...MAINS, ...PIEDS], [t], 0.05), bas = Math.min(...l.flatMap(m => m.os.map(o => o[1]))), der = l[l.length - 1]; L.push([a, bas, der.os[0][1]]);
+      if (MESURE) return;
+      expect.soft(a, `${nom} k${k} coupé à ${u}`).toBeLessThan(0.23); expect.soft(bas, `${nom} k${k} coupé à ${u}, sous l'herbe`).toBeGreaterThan(-0.006);
+      expect.soft(der.os[0][1], `${nom} k${k} coupé à ${u} : debout`).toBeGreaterThan(0.8);
+    });
+    if (MESURE) console.log('MAX coupe', cm(Math.max(...L.map(r => r[0]))), 'bas', cm(Math.min(...L.map(r => r[1]))), 'bassin', cm(Math.min(...L.map(r => r[2]))));
+  });
+  it('tacle et plongeon : le corps va à terre, s\'étire, puis tout le monde est debout', () => {
+    const L: number[][] = [];
+    for (const nom of ['tacle manqué', 'tacle gagné', 'plongeon']) for (const k of CAS[nom].K) for (const [i, pf] of PROFILS.entries()) {
+      const c = CAS[nom], l = jouer(c, k, pf, i, 60), dans = l.filter(m => m.g === c.g), bas = Math.min(...dans.map(m => m.os[0][1])), long = Math.max(...dans.map(m => Math.max(...PIEDS.map(p => loin(m.os[p], m.os[MAINS[0]]))))), der = l[l.length - 1].os;
+      // côté de la chute : k positif tombe vers la gauche (-z)
+      const cote = Math.min(...dans.map(m => -Math.sign(k) * m.os[5][2])); L.push([bas, long, der[0][1], der[5][1], cote]);
+      if (MESURE) continue;
+      expect.soft(bas, `${nom} à terre`).toBeLessThan(0.36); expect.soft(der[0][1], `${nom} debout`).toBeGreaterThan(0.8); expect.soft(der[5][1], `${nom} tête haute`).toBeGreaterThan(1.35);
+      if (nom === 'plongeon') expect.soft(long, 'étiré').toBeGreaterThan(1.75);
+    }
+    if (MESURE) console.log('SOL bassin étiré debout tête', L.map(r => r.map(v => v.toFixed(2)).join('/')).join('  '));
+  });
+});
+
+describe('frappe et passe', () => {
+  it('à l\'instant du contact le pied est au ballon, et le pied d\'appui ne glisse pas', () => {
     const L: string[] = [];
     for (const nom of ['passe arrêtée', 'passe en marche', 'passe en course', 'frappe arrêtée', 'frappe en course', 'dégagement au sol']) for (const [i, pf] of PROFILS.entries()) {
-      const c = CAS[nom], l = jouer(c, c.K[0], pf, i, 120), im = l.reduce((a, m) => m.g === c.g && Math.abs(m.s - CONTACT * c.D) < Math.abs(a.s - CONTACT * c.D) ? m : a, l[0]);
-      const f0 = l.indexOf(im), a = loin(rel(im, 16), rel(l[f0 - 2], 16)) > loin(rel(im, 20), rel(l[f0 - 2], 20)) ? 0 : 1, o = im.os[ORTEILS[a]], che = im.os[PIEDS[a]], app = PIEDS[1 - a], posee = l.filter(m => m.s > CONTACT * c.D && m.s < CONTACT * c.D + 0.06);
-      const g = Math.max(...posee.map(m => Math.hypot(m.monde[app][0] - im.monde[app][0], m.monde[app][2] - im.monde[app][2])));
-      L.push(`${nom} pf${pf} ${a ? 'G' : 'D'} cheville ${che.map(v => v.toFixed(2))} orteils ${o.map(v => v.toFixed(2))} balle x ${(0.42 + 0.035 * c.v).toFixed(2)} appui ${im.os[app].map(v => v.toFixed(2))} glisse ${(g * 100).toFixed(1)} bassin ${im.os[0].map(v => v.toFixed(2))}`);
+      const c = CAS[nom], l = jouer(c, c.K[0], pf, i, 120), ic = l.findIndex(m => m.g === c.g && m.s >= CONTACT * c.D - 1e-6), im = l[ic], va = PIEDS.map(p => loin(rel(im, p), rel(l[ic - 2], p))), d = va[0] > va[1] ? 0 : 1;
+      // du centre du ballon au segment cheville-orteils
+      const A = im.os[PIEDS[d]], O = im.os[ORTEILS[d]], bal = [0.42 + 0.035 * c.v, 0.11, 0], ab = O.map((v, a) => v - A[a]), u = Math.max(0, Math.min(1, ab.reduce((s, v, a) => s + v * (bal[a] - A[a]), 0) / ab.reduce((s, v) => s + v * v, 0)));
+      const ecart = loin(A.map((v, a) => v + ab[a] * u), bal), app = PIEDS[1 - d], tenue = l.filter(m => m.s >= CONTACT * c.D && m.s < CONTACT * c.D + 0.06), glisse = Math.max(...tenue.map(m => Math.hypot(m.monde[app][0] - im.monde[app][0], m.monde[app][2] - im.monde[app][2])));
+      L.push(`${nom} ${pf} : ballon à ${cm(ecart)} glisse ${cm(glisse)} hauteur appui ${cm(im.os[app][1])}`); if (MESURE) continue;
+      expect.soft(ecart, `${nom} corps ${pf}, pied au ballon`).toBeLessThan(0.17); expect.soft(glisse, `${nom} corps ${pf}, appui`).toBeLessThan(0.01);
     }
-    console.log(L.join('\n'));
+    if (MESURE) console.log('CONTACT\n' + L.join('\n'));
+  });
+});
+
+describe('le reste de Paris', () => {
+  it('`foot` à 0 : chaque os au bit près comme si la couche n\'existait pas, avec un cas témoin', async () => {
+    vi.resetModules(); vi.doMock('../src/personnages/football', () => ({ football: () => ({ etat: [], etapes: [] }) }));
+    const sans: Banc = await (await import('./banc-pose')).banc(4); await (await import('./banc-tenue')).chargerPaquet(sans);
+    vi.doUnmock('../src/personnages/football');
+    const film = (bb: Banc, champs: Partial<Pose>): Float32Array => {
+      const { P, J } = bb, out = new Float32Array(4 * 240 * J.length); let o = 0;
+      PROFILS.forEach((pf, i) => {
+        P.hide(i); P.look(i, pf, 0x808080); P.probe(i); let x = 0, y = 0, h = 0.3;
+        for (let f = 0; f < 240; f++) {
+          const v = [0, 1.4, 3, 6, 2, 0][Math.floor(f / 40)]; h += v > 2 ? 0.02 : 0; x += v * Math.cos(h) / 60; y += v * Math.sin(h) / 60;
+          P.pose(i, { x, y, h, phase: 0, speed: v, act: i === 3 && f > 200 ? 19 : undefined, actT: (f - 200) / 60, ...champs }, 5000 + 20 * i + f / 60); out.set(J, o); o += J.length;
+        }
+      }); return out;
+    };
+    const a = film(sans, {}), z = film(b, { foot: 0, footT: 0.4, footD: 0.5, footK: 1 }), memes = (p: Float32Array, q: Float32Array) => { let n = 0; const P = new Uint32Array(p.buffer), R = new Uint32Array(q.buffer); for (let e = 0; e < P.length; e++) if (P[e] !== R[e]) n++; return n; };
+    expect(a.some(v => v !== 0)).toBe(true); expect(memes(a, z)).toBe(0);
+    expect(memes(a, film(b, { foot: GESTE.siffle, footT: 0.4, footD: 1 })), 'témoin : un geste change les os').toBeGreaterThan(1000);
+    expect(memes(a, film(b, { footV: 1 })), 'témoin : un virage de footballeur change les os').toBeGreaterThan(1000);
+    // après un geste, la place cachée puis reprise par un passant n'en garde rien
+    expect(memes(film(sans, {}), film(b, {}))).toBe(0);
+  }, 60000);
+  it('en virage, `footV` couche le corps davantage, du même côté, sans à-coup', () => {
+    const penche = (footV: number) => {
+      const { P } = b, M = new THREE.Matrix4(), A = new THREE.Vector3(), B = new THREE.Vector3(); P.hide(0); P.look(0, 3, 0x808080); let x = 0, y = 0, h = 0, max = 0, pas = 0, av = 0; T += 20;
+      for (let f = 0; f < 120; f++) { const v = 5; h += f > 30 ? 3 / 60 : 0; x += v * Math.cos(h) / 60; y += v * Math.sin(h) / 60; P.pose(0, { x, y, h, phase: 0, speed: v, footV }, T + f / 60); P.os(0, 5, M, A); A.applyMatrix4(M); P.os(0, 0, M, B); B.applyMatrix4(M);
+        // écart de la tête au bassin, vers la droite de la marche
+        const l = (A.x - B.x) * Math.sin(h) + (A.z - B.z) * Math.cos(h); if (f) pas = Math.max(pas, Math.abs(l - av)); av = l; if (f > 90) max += l / 29; }
+      return [max, pas];
+    };
+    const [sans] = penche(0), [avec, pas] = penche(1); if (MESURE) { console.log('VIRAGE', sans, avec, pas, penche(0)[1]); return; }
+    expect(Math.sign(avec)).toBe(Math.sign(sans)); expect(Math.abs(avec)).toBeGreaterThan(1.4 * Math.abs(sans)); expect(pas).toBeLessThan(0.1);
   });
 });

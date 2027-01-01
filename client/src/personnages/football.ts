@@ -10,8 +10,8 @@ import { B, eul, NB, SUB, sstep } from './squelette';
 import { deuxOs } from './deux-os';
 import { ORDRE, parProfil, type FabriqueCouche } from './couche';
 
-/** Part du geste où le pied frappe le ballon ; où les mains lâchent la touche. */
-export const CONTACT = 0.36, CONTACT_TOUCHE = 0.5;
+/** Part du geste où le pied frappe le ballon (la même que dans shared/match.ts). */
+export const CONTACT = 0.36;
 const HAUT_REF = 0.93, RACCORD = 0.16, N_U = 64;
 
 // --- canaux ---
@@ -51,10 +51,10 @@ const ARME_DEGAGE: Cle = { ...ARME_FRAPPE, Rx: -0.7, Ry: 0.55, bp: -0.1, br: -0.
 const CLES: readonly Piste[] = [
   // passe : l'intérieur du pied, jambe courte, le pied d'appui à côté du ballon
   [[0, ARME_PASSE], [0.13, ARME_PASSE],
-    [0.36, { Rx: 0.29, Ry: 0.02, Rz: 0, Rp: -0.1, Rl: 1.15, sp: 0.24, sl: 0.1, br: -0.06 }], [0.56, { ...COUP, Rx: 0.56, Ry: 0.24, Rz: -0.04, Rp: -0.2, Rl: 1, sl: 0.3, br: -0.06, rx: -0.3, ry: -0.3, rz: 0.36, lx: 0.4, ly: -0.16, lz: -0.34 }], [1, {}]],
+    [0.36, { Rx: 0.3, Ry: 0.02, Rz: 0, Rp: -0.1, Rl: 1.15, sp: 0.24, sl: 0.1, br: -0.06 }], [0.56, { ...COUP, Rx: 0.56, Ry: 0.24, Rz: -0.04, Rp: -0.2, Rl: 1, sl: 0.3, br: -0.06, rx: -0.3, ry: -0.3, rz: 0.36, lx: 0.4, ly: -0.16, lz: -0.34 }], [1, {}]],
   // frappe : grande jambe en arrière, bras opposé haut et ouvert, cou-de-pied tendu, la jambe finit à hauteur de hanche
   [[0, ARME_FRAPPE], [0.14, ARME_FRAPPE],
-    [0.36, { Rx: 0.28, Ry: 0.08, Rz: 0.01, Rp: 0.75, Rl: 0.1, bl: 0.1, br: -0.24, sp: 0.3, sl: 0.1, by: 0.91 }],
+    [0.36, { Rx: 0.3, Ry: 0.06, Rz: 0.01, Rp: 0.68, Rl: 0.1, bl: 0.1, br: -0.24, sp: 0.3, sl: 0.1, by: 0.91 }],
     [0.58, { ...COUP, Rx: 0.78, Ry: 0.74, Rz: -0.1, Rp: 0.5, bp: -0.1, bl: 0.32, br: -0.1, sp: 0.4, sl: 0.25, Lp: 0.3, rx: -0.4, ry: -0.12, rz: 0.46, lx: 0.42, ly: -0.14, lz: -0.3 }], [0.78, { Rx: 0.42, Ry: 0.25 }], [1, {}]],
   // contrôle : la semelle vient au ballon et se retire avec lui
   [[0, {}], [0.34, { ...COUP, by: 0.91, Lx: 0.06, Rx: 0.3, Ry: 0.1, Rz: 0.03, Rl: 0.95, Rp: -0.25, sp: 0.22, ...bras(0.1, -0.2, 0.52) }], [0.66, { ...COUP, by: 0.91, Lx: 0.06, Rx: 0.2, Ry: 0.07, Rl: 0.9, sp: 0.22, ...bras(0.1, -0.24, 0.48) }], [1, {}]],
@@ -91,7 +91,7 @@ const CLES: readonly Piste[] = [
   [[0, {}], [0.09, { by: 0.82, bp: 0.14, sp: 0.3, ...bras(-0.1, -0.44, 0.34) }], [0.2, { saut: 0.34, by: 0.98, sp: -0.14, hp: -0.25, Rx: -0.1, Ry: 0.1, Rp: 0.9, Lx: 0.06, Lp: 0.9, ...bras(0.08, 0.54, 0.34) }], [0.32, { saut: 0, by: 0.86, sp: 0.12, Rx: 0, Ry: 0, Rp: 0, Lx: 0, Lp: 0, ...bras(0.16, 0.3, 0.4) }],
     [0.4, { by: 0.84, sp: 0.2, ...bras(0.2, 0.1, 0.38) }], [0.51, { saut: 0.3, by: 0.98, sp: -0.14, hp: -0.25, Rp: 0.9, Lx: -0.14, Ly: 0.12, Lp: 0.9, ...bras(0.08, 0.54, 0.34) }], [0.63, { saut: 0, by: 0.88, Rp: 0, Lx: 0, Ly: 0, Lp: 0, ...bras(0.1, 0.44, 0.36) }], [0.84, { ...bras(0.1, 0.48, 0.36), hp: -0.2 }], [1, {}]],
   // joie : bras grands ouverts en courant ou sur place, puis le poing serré ramené
-  [[0, {}], [0.14, { sp: -0.12, hp: -0.18, ...bras(-0.04, 0.12, 0.6) }], [0.34, { sr: 0.16, ...bras(-0.04, 0.16, 0.6) }], [0.52, { sr: -0.16, hp: -0.18, ...bras(-0.04, 0.16, 0.6) }], [0.64, { sr: 0, sp: 0.1, rx: 0.34, ry: 0.36, rz: 0.24, lx: 0.1, ly: -0.1, lz: -0.5 }], [0.74, { sp: 0.3, by: 0.9, rx: 0.3, ry: -0.12, rz: 0.26, lx: 0.3, ly: -0.12, lz: -0.26 }], [0.84, { sp: 0.1, by: 0.94, rx: 0.34, ry: 0.3, rz: 0.24 }], [1, {}]],
+  [[0, {}], [0.14, { sp: -0.12, hp: -0.18, ...bras(0.02, 0.34, 0.54) }], [0.34, { sr: 0.16, ...bras(0.02, 0.38, 0.52) }], [0.52, { sr: -0.16, hp: -0.18, ...bras(0.02, 0.38, 0.52) }], [0.64, { sr: 0, sp: 0.1, rx: 0.34, ry: 0.36, rz: 0.24, lx: 0.1, ly: -0.1, lz: -0.5 }], [0.74, { sp: 0.3, by: 0.9, rx: 0.3, ry: -0.12, rz: 0.26, lx: 0.3, ly: -0.12, lz: -0.26 }], [0.84, { sp: 0.1, by: 0.94, rx: 0.34, ry: 0.3, rz: 0.24 }], [1, {}]],
   // dépit : les deux mains sur la tête
   [[0, {}], [0.2, { sp: -0.06, hp: -0.1, ...bras(0.06, 0.3, 0.13) }], [0.5, { sp: 0.22, hp: 0.3, by: 0.93, ...bras(0.08, 0.3, 0.13) }], [0.76, { sp: 0.26, hp: 0.36, by: 0.93, ...bras(0.1, 0.3, 0.13) }], [1, {}]],
   // dépit : plié, mains sur les genoux, la tête tombe
@@ -193,7 +193,7 @@ export const football: FabriqueCouche = k => {
         if (neuf) { reste[i] = seul ? 0 : RACCORD; if (!seul) for (let a = 0; a < NC; a++) manque[o + a] = can[o + a] - F[a]; }
         else reste[i] = Math.max(0, reste[i] - dt);
         const m = sstep(0, 1, reste[i] / RACCORD); for (let a = 0; a < NC; a++) can[o + a] = F[a] + manque[o + a] * m;
-        poids[i] = Math.min(1, poids[i] + dt / (LENTS >> g & 1 ? 0.18 : g === GESTE.capte ? 0.1 : COUPS >> g & 1 && g !== GESTE.controle ? 0.65 * CONTACT * D : 0.15));
+        poids[i] = Math.min(1, poids[i] + dt / (LENTS >> g & 1 ? 0.18 : g === GESTE.touche ? 0.2 : g === GESTE.capte ? 0.13 : COUPS >> g & 1 && g !== GESTE.controle ? 0.8 * CONTACT * D : 0.15));
         // pied d'appui : il va se poser là où il sera à côté du ballon quand l'autre frappera, y reste dans le monde, et la foulée reprend quand le corps l'a dépassé
         if (COUPS >> g & 1) {
           if (part[i] < 0 && temps[i] >= Math.max(0, CONTACT * D - DEVANT_T)) {
@@ -259,7 +259,7 @@ export const football: FabriqueCouche = k => {
       let bas = 0;
       for (let b = 0; b < NB; b++) bas = Math.min(bas, P[b].y - Math.min(EPAIS[b], R[b].y));
       for (let d = 0; d < 2; d++) bas = Math.min(bas, v.copy(G.bout[d]).applyQuaternion(Q[A[d][3]]).y + P[A[d][3]].y - 0.01);
-      if (bas < 0) for (let b = 0; b < NB; b++) P[b].y -= bas * sstep(0, 0.25, w);
+      if (bas < 0) for (let b = 0; b < NB; b++) P[b].y -= bas * sstep(0, 0.06, w);
     } },
     // le geste tient son propre équilibre : la racine ne penche plus
     { ordre: ORDRE.RACINE - 0.5, run(c) { if (poids[c.i] === 0) return; const w = 1 - jambes(c.i); c.lean *= w; c.pitch *= w; } },

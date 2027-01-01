@@ -18,6 +18,7 @@ Original people drawn at several levels of detail: ten built-in bodies (MakeHuma
 | `locomotion.ts`, `pieds.ts`, `cap.ts`, `freinage.ts`, `jambe-tenue.ts`, `marche-data.ts`, `tools/anim/`: walk, run, turns, braking, setting off, planted feet, heading | `docs/domaines/personnages/marche.md` |
 | `emote.ts`, `regard.ts`, `telephone.ts`, `crepe.ts`, `selfie.ts`, `ballon.ts`, `visage.ts`: one-person gestures, gaze, held things, face | `docs/domaines/personnages/gestes.md` |
 | `calin.ts`, `batte.ts`, `kick.ts`, `poing.ts`, strikes and reactions as poses, hands and fists | `docs/domaines/personnages/contacts.md` |
+| `football.ts`: the gestures of the football match (pass, shot, tackle, dive, throw-in, joy), tight turns | `docs/domaines/personnages/football.md` |
 | `chute.ts`, `ventre.ts`, `sol.ts`: stagger, falls on each side, lying, getting up, ground hold | `docs/domaines/personnages/chutes.md` |
 | `escalade.ts`, `deux-os.ts`, `glisse.ts`, `trottinette.ts`, `selle.ts`, `assis.ts`, `foule-assis.ts`: climbing, sliding, rides, seats | `docs/domaines/personnages/escalade.md` |
 | `paquet.ts`, `proches.ts`, `paquet-cache.ts`, `meches.ts`, `normales.ts`, `yeux.ts`, `proximite.ts`, `humans-data.ts`, `far-data.ts`, `yeux-data.ts`, `tools/humans/`: pack bodies, loading, masks, hair, faces, eyes, people against the lens | `docs/domaines/personnages/paquet.md` |
