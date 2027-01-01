@@ -34,7 +34,10 @@ const VUES = {
     'facades-porte': [1085.5, 2208.1, 50.0], 'facades-soleil': [1153.8, 2295.7, 13.1], 'facades-ombre': [1156.7, 2286.8, 86.9] },
   // T1284 : au pied de l'Arc, là où ESCALADER paraît, et face à l'Arc depuis l'esplanade ; les Champs-Élysées vus de l'avenue George-V
   georgev: { avenue: [-1840, -3, 0] },
-  etoile: { 'pied-arc': [-2104, -19, 180], 'face-arc': [-2070, -3.5, 180], 'anneau-2036': [-2036, 33, 350], 'anneau-2100': [-2100, 88, 75], 'anneau-2193': [-2193, -62, 224], 'anneau-2240': [-2240, -3.5, 180] },
+  // T1294 : `oeil` [est, nord, hauteur, cap, pente] depuis l'axe de l'Arc : caméra de la terrasse (4 m derrière le joueur) et de la chute
+  etoile: { 'terrasse-O': { oeil: [-4, 0, 51.9, 180, -7] }, 'terrasse-E': { oeil: [4, 0, 51.9, 0, -7] }, 'terrasse-N': { oeil: [0, 15, 51.9, 90, -7] }, 'terrasse-S': { oeil: [0, -15, 51.9, 270, -7] },
+    'chute-45-O': { oeil: [-20, 0, 45, 180, -20] }, 'chute-35-SO': { oeil: [-14.1, -21.9, 35, 225, -20] }, 'chute-25-E': { oeil: [20, 0, 25, 0, -20] }, 'chute-15-N': { oeil: [0, 31, 15, 90, -20] },
+    'pied-arc': [-2104, -19, 180], 'face-arc': [-2070, -3.5, 180], 'anneau-2036': [-2036, 33, 350], 'anneau-2100': [-2100, 88, 75], 'anneau-2193': [-2193, -62, 224], 'anneau-2240': [-2240, -3.5, 180] },
   rondpoint: { 'vers-est': [-700, -3, 0], 'vers-ouest': [-800, -3, 180], 'palais-face': [-678, -80, 307], 'palais-biais': [-690, -90, 340] },
   // T1070 : mobilier commun : kiosque et platane, bouche de métro, rang de potelets et d'arbres
   haussmann: { kiosque: [-54.3, 998.6, 194], metro: [50.5, 1042.4, 194], potelets: [10, 1032.2, 14],
@@ -95,6 +98,10 @@ const serveurs = [], servir = async dist => {
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok)); serveurs.push(srv); return `http://127.0.0.1:${srv.address().port}/`;
 };
 const b = await lancer({ logiciel: true }), delai = 180000, erreurs = [];
+// vue d'un point du ciel (`oeil`) : le joueur attend au pied de l'Arc, `__image` rend cette caméra au lieu de celle du jeu
+const viser = (p, v) => p.evaluate(v => { const g = window.__game; if (!v) { window.__vue = null; return; }
+  const [e, n, z, cap, pente] = v, x = -2124.7 + e, y = -3.5 + n, a = cap * Math.PI / 180, i = pente * Math.PI / 180, c = Math.cos(i) * 50;
+  window.__vue = [x, z, -y, x + Math.cos(a) * c, z + Math.sin(i) * 50, -(y + Math.sin(a) * c), 60]; for (let k = 0; k < 3; k++) g.shot(...window.__vue); }, v);
 const geler = p => p.evaluate(() => new Promise(ok => { window.__raf ??= window.requestAnimationFrame.bind(window); window.__file = [];
   window.requestAnimationFrame = f => window.__file.push(f); setTimeout(ok, 1500); }));
 const degeler = p => p.evaluate(() => { window.requestAnimationFrame = window.__raf; for (const f of window.__file.splice(0)) window.__raf(f); });
@@ -109,7 +116,8 @@ const ouvrir = async dist => {
   await p.evaluate(() => { window.__game.garde(false); document.getElementById('go').click(); });
   await p.waitForFunction(() => window.__game.started(), null, { timeout: delai, polling: 200 });
   await p.evaluate(() => { const g = window.__game, r = g.renderer, vrai = r.render.bind(r); g.setProfile?.(0); g.npcCalm(true); g.finesse(1);
-    r.render = (s, c) => { if (s.isScene && s.children.length > 20) window.__scene = s; vrai(s, c); }; });
+    r.render = (s, c) => { if (s.isScene && s.children.length > 20) window.__scene = s; vrai(s, c); };
+    window.__image = () => { if (window.__vue) g.shot(...window.__vue); else g.render(); }; });
   await geler(p);
   return { p, paquets };
 };
@@ -140,10 +148,10 @@ const jouer = (p, v) => p.evaluate(v => {
 }, v);
 // appels, triangles et état des zones de la vue
 const voir = (p, masquer) => p.evaluate(([masquer]) => { const g = window.__game, re = masquer && new RegExp(masquer);
-  g.render(); const s = window.__scene;
+  window.__image(); const s = window.__scene;
   // le masque précédent est d'abord rendu (T1054 : plusieurs masques sur la même page)
   s.traverse(o => { if (o.userData.avantMasque !== undefined) { o.layers.mask = o.userData.avantMasque; delete o.userData.avantMasque; } });
-  if (re) { s.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine) && re.test(o.name)) { o.userData.avantMasque = o.layers.mask; o.layers.set(31); } }); g.render(); }
+  if (re) { s.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine) && re.test(o.name)) { o.userData.avantMasque = o.layers.mask; o.layers.set(31); } }); window.__image(); }
   const i = g.renderer.info.render, c = g.renderer.domElement;
   return { appels: i.calls, triangles: i.triangles, taille: `${c.width}x${c.height}`, etat: g.zones().zones.filter(z => z.etat !== 'repos').map(z => `${z.nom} ${z.etat}`).join(', ') };
 }, [masquer]);
@@ -153,9 +161,9 @@ const detail = p => p.evaluate(() => { const g = window.__game, s = window.__sce
     o.onAfterRender = function (...a) { const geo = a[3], n = o.name || o.parent?.name || o.type, tous = geo.index ? geo.index.count : geo.attributes.position.count;
       const t = Math.round(Math.max(0, Math.min(geo.drawRange.count, tous - geo.drawRange.start)) / 3 * (o.isInstancedMesh ? o.count : geo.isInstancedBufferGeometry ? geo.instanceCount : 1));
       const e = r.get(n) ?? [0, 0]; e[0] += t; e[1]++; r.set(n, e); avant.apply(this, a); }; });
-  g.render(); for (const [o, f] of mis) o.onAfterRender = f;
+  window.__image(); for (const [o, f] of mis) o.onAfterRender = f;
   return [...r].sort((a, b) => b[1][0] - a[1][0]).map(([n, [t, c]]) => `${n} ${t} (${c})`); });
-const mesurer = p => p.evaluate(() => { const g = window.__game, gl = g.renderer.getContext(), px = new Uint8Array(4), image = () => { g.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+const mesurer = p => p.evaluate(() => { const g = window.__game, gl = g.renderer.getContext(), px = new Uint8Array(4), image = () => { window.__image(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
   image(); const t0 = performance.now(); for (let i = 0; i < 6; i++) image(); return (performance.now() - t0) / 6; });
 
 const med = x => { const s = [...x].sort((u, v) => u - v), n = s.length; return (s[(n - 1) >> 1] + s[n >> 1]) / 2; };
@@ -169,20 +177,22 @@ try {
     if (chaineDe(r.lieu).length) await marcher(r, chaineDe(r.lieu));
     await degeler(r.p); await poser(r.p, ...r.pose, 30); await r.p.waitForTimeout(4000); await geler(r.p);
     const i = await voir(r.p, null);
-    if (images) { await r.p.evaluate(() => window.__game.render()); await r.p.screenshot({ path: path.join(images, `ref-${r.lieu}-${r.nom.split(':')[1]}.jpg`), type: 'jpeg', quality: 80, timeout: delai }); }
+    if (images) { await r.p.evaluate(() => window.__image()); await r.p.screenshot({ path: path.join(images, `ref-${r.lieu}-${r.nom.split(':')[1]}.jpg`), type: 'jpeg', quality: 80, timeout: delai }); }
     console.log(`référence ${r.nom} : appels ${i.appels} triangles ${i.triangles} (${i.taille} ; ${i.etat})`);
   }
   console.log(`${lieu} : paquets A ${A.paquets.join(' ')} | B ${B.paquets.join(' ')}`);
   for (const [nom, pose] of vues) {
     for (const x of new Set([A, B])) {
-      if (Array.isArray(pose)) { await degeler(x.p); await poser(x.p, ...pose, 30); await x.p.waitForTimeout(4000); await geler(x.p); }
+      await viser(x.p, pose.oeil);
+      if (pose.oeil) { await degeler(x.p); await poser(x.p, -2098, -19, 180, 30); await x.p.waitForTimeout(4000); await geler(x.p); await viser(x.p, pose.oeil); }
+      else if (Array.isArray(pose)) { await degeler(x.p); await poser(x.p, ...pose, 30); await x.p.waitForTimeout(4000); await geler(x.p); }
       else await jouer(x.p, pose);
     }
     for (const [rang, m] of (masque?.split(';') ?? [null]).entries()) {
     if (ref) {
       const ib = await voir(B.p, null), liste_ = await detail(B.p), r = refs.map(() => []), ms = [];
       if (!liste_.some(n => n.includes(lieu))) throw new Error(`${nom} : rien du lieu à l'écran (${ib.etat}) : ${liste_.slice(0, 30).join(' ; ')}`);
-      if (images) { await B.p.evaluate(() => window.__game.render()); await B.p.screenshot({ path: path.join(images, `${lieu}-${nom}.jpg`), type: 'jpeg', quality: 80, timeout: delai }); }
+      if (images) { await B.p.evaluate(() => window.__image()); await B.p.screenshot({ path: path.join(images, `${lieu}-${nom}.jpg`), type: 'jpeg', quality: 80, timeout: delai }); }
       if (liste) console.log(`  ${nom} : ${liste_.slice(0, 30).join(' ; ')}`);
       for (let k = 0; k < +paires; k++) {
         const pages = [B, ...refs], t = [];
@@ -196,7 +206,7 @@ try {
     // le lieu doit être à l'écran : des maillages à son nom réellement dessinés, sur A comme sur B
     const da_ = await detail(A.p), db_ = await detail(B.p), marque = lieu === 'tuileries' && !Array.isArray(pose) ? 'foire' : lieu, aLui = l => lieu === 'place' || l.some(n => n.includes(marque));
     if ((!m && !aLui(da_)) || !aLui(db_)) throw new Error(`${nom} : rien du lieu à l'écran (${ib.etat}) : ${db_.slice(0, 30).join(' ; ')}`);
-    if (images) for (const [c, x] of [['A', A], ['B', B]]) { await x.p.evaluate(() => window.__game.render()); await x.p.screenshot({ path: path.join(images, `${lieu}-${nom}-${c}${m ? rang : ''}.jpg`), type: 'jpeg', quality: 80, timeout: delai }); }
+    if (images) for (const [c, x] of [['A', A], ['B', B]]) { await x.p.evaluate(() => window.__image()); await x.p.screenshot({ path: path.join(images, `${lieu}-${nom}-${c}${m ? rang : ''}.jpg`), type: 'jpeg', quality: 80, timeout: delai }); }
     if (liste) console.log(`  ${nom} A : ${da_.slice(0, 90).join(' ; ')}\n  ${nom} B : ${db_.slice(0, 90).join(' ; ')}`);
     const r = [];
     for (let k = 0; k < +paires; k++) { let a, bb; if (k % 2) { bb = await mesurer(B.p); a = await mesurer(A.p); } else { a = await mesurer(A.p); bb = await mesurer(B.p); } r.push([a, bb]); }
